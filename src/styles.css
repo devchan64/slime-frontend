@@ -1304,6 +1304,8 @@ body.battle-preview-shell .preview-hud { display: contents; }
 .bag-items li { padding: 12px; border: 1px solid var(--border); border-radius: var(--ui-radius-panel); }
 .bag-items li > div { display: flex; justify-content: space-between; gap: 12px; }
 .bag-items p { margin: 8px 0; font-size: var(--ui-font-body); }
+.bag-item-icon { flex: 0 0 48px; object-fit: contain; align-self: center; }
+.bag-item-icon + strong { flex: 1; align-self: center; }
 .bag-items small { color: var(--muted); }
 
 .bag-items strong { min-width: 0; overflow-wrap: anywhere; }

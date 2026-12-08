@@ -1,5 +1,5 @@
 import { loadBillboardCatalogRecord } from './billboard-catalog.mjs';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
@@ -58,6 +58,16 @@ for (const currentAssetRecord of assetLockRecord.files) {
     if (currentRegistryAsset.width !== currentImageDimensions.width || currentRegistryAsset.height !== currentImageDimensions.height) throw new Error(`스프라이트 등록 크기 불일치: ${currentAssetRecord.source_path}`);
     const currentTextureKey = currentAssetRecord.source_path.slice('assets/billboards/'.length, -'.png'.length);
     validateMapSpriteDimensions(currentRegistryAsset, currentImageDimensions, billboardCategoryRecords.get(currentTextureKey), readLockedAnimationMetadata(currentRegistryAsset.path));
+  }
+}
+if (interfaceAssetsSelected) {
+  const bagIconDirectory = 'assets/ui/bag-icons/active';
+  for (const iconFile of readdirSync(resolve(assetRepositoryDirectory,bagIconDirectory))) {
+    const iconPath = bagIconDirectory+'/'+iconFile;
+    const registryEntry = registeredSourceAssets.get(iconPath);
+    const lockEntry = assetLockRecord.files.find(entry=>entry.source_path===iconPath && entry.path===iconPath);
+    if (!registryEntry || !lockEntry || registryEntry.sha256!==lockEntry.sha256)
+      throw Error(`가방 아이콘 등록부·잠금 목록 불일치: ${iconPath}`);
   }
 }
 if (spriteAssetsSelected) {

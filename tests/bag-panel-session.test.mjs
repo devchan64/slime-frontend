@@ -100,3 +100,15 @@ test('올림 표시 10/10에서도 실제 완충 전에는 가방 회복약을 �
  assert.equal(await inspectDelayedBagResponse(()=>{},false,'consume',{hp:10,maxHp:10,healthFull:false},true),false);
  assert.equal(await inspectDelayedBagResponse(()=>{},false,'consume',{hp:10,maxHp:10,healthFull:true},true),true);
 });
+
+test('동일 배치 속성만 합산하고 한 번에 소비할 수 있는 실재 배치를 선택한다',async()=>{
+  const {outputFiles}=await build({entryPoints:['src/client/bagStacks.ts'],bundle:true,write:false,format:'esm'});
+  const {groupBagSupplies}=await import('data:text/javascript;base64,'+Buffer.from(outputFiles[0].text).toString('base64'));
+  const ration={definitionId:'gel-ration',kind:'consumable',weightG:150,itemLevel:1,performanceVersion:1,
+    useAction:{type:'RESTORE_HP',restorationHp:3,consumedOnSuccess:2}};
+  const entries=[{...ration,id:'production-batch:a',quantity:1},{...ration,id:'production-batch:b',quantity:3},
+    {...ration,id:'production-batch:c',quantity:1,itemLevel:2},{...ration,id:'production-batch:d',quantity:1,performanceVersion:2}];
+  const stacks=groupBagSupplies(entries);
+  assert.deepEqual(stacks.map(stack=>[stack.quantity,stack.usableItemId]),[[4,'production-batch:b'],[1,undefined],[1,undefined]]);
+  assert.equal(entries[0].quantity,1);
+});

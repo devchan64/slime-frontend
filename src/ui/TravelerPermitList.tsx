@@ -1,3 +1,4 @@
+import {BagItemIcon} from './BagItemIcon';
 import {useTranslation} from '../i18n';
 import type {TravelerPermitSummary} from '../client/travelerPermits';
 
@@ -14,7 +15,7 @@ export function TravelerPermitList({currentPermitSummary, currentCharacterName}:
       {!currentPermitSummary.records.length && <p>{translatePermitText('citizenship.permitEmpty')}</p>}
       {!!currentPermitSummary.records.length && <p>{translatePermitText('citizenship.checked')}</p>}
       <ul class="bag-items">{currentPermitSummary.records.map(currentPermitRecord => <li key={currentPermitRecord.instanceId}>
-        <div><strong>{currentPermitRecord.nameTranslations[currentDisplayLocale]} · {currentPermitRecord.cityName}</strong>
+        <div><BagItemIcon itemId="traveler-permit" kind="permit"/><strong>{currentPermitRecord.nameTranslations[currentDisplayLocale]} · {currentPermitRecord.cityName}</strong>
           <span>{translatePermitText(TRAVELER_PERMIT_STATUS_KEYS[currentPermitRecord.status])}</span></div>
         <p>{translatePermitText('citizenship.permitOwner')}: {currentCharacterName}</p>
         <p>{translatePermitText('citizenship.permitIssuer')}: {currentPermitRecord.cityName} · {translatePermitText('citizenship.permitIssuer')}</p>
