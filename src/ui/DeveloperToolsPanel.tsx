@@ -1,3 +1,4 @@
+import type {ComponentChildren} from 'preact';
 import {DeveloperResetPanel} from './DeveloperResetPanel';
 import {useEffect,useRef,useState} from 'preact/hooks';
 import type {Client} from '../client/api';
@@ -13,7 +14,7 @@ type DeveloperAdjustmentPayload = {requestId:string;expectedVersion:number;opera
 type DeveloperReceiptRecord = {requestId:string;actorId:string;characterId:string;asset:DeveloperAssetName|'ITEM';category?:string;itemId?:string;batchId?:string;itemLevel?:number;instanceId?:string;instanceVersion?:number;expectedInstanceVersion?:number;cityId?:string;issuerId?:string;operation:'ADD'|'REMOVE';quantity:number;before:number;after:number;version:number;createdAt:number;ok:boolean;batch?:{batchId:string;productionResult:{productId:string;itemLevel:number}};permit?:{characterId:string;cityId:string;issuerId:string}};
 const DEVELOPER_ASSET_NAMES:DeveloperAssetName[]=['CP','SP','P'];
 
-export function DeveloperToolsPanel({gameSessionClient,actionsAreDisabled}:{gameSessionClient:Client;actionsAreDisabled:boolean}){
+export function DeveloperToolsPanel({gameSessionClient,actionsAreDisabled,children,onAccessVerified}:{onAccessVerified?:()=>void;children?:ComponentChildren;gameSessionClient:Client;actionsAreDisabled:boolean}){
  const {t:translateDeveloperText,locale:currentDisplayLocale}=useTranslation();
  const [currentMapEntries,setCurrentMapEntries]=useState<{mapId:string;nameTranslations:{ko:string;en:string}}[]>([]);
  const [currentSelectedMap,setCurrentSelectedMap]=useState('');
@@ -87,7 +88,7 @@ export function DeveloperToolsPanel({gameSessionClient,actionsAreDisabled}:{game
  useEffect(()=>{
   currentActiveReference.current=true;
   void gameSessionClient.request('/v1/developer/capabilities').then(currentCapabilities=>{
-   if(matchesCurrentDeveloperSession()&&currentCapabilities.accountId===currentOwnerContext.current.owner&&currentCapabilities.targetScope==='SELF')setCurrentAccessAllowed(true);
+   if(matchesCurrentDeveloperSession()&&currentCapabilities.accountId===currentOwnerContext.current.owner&&currentCapabilities.targetScope==='SELF'){setCurrentAccessAllowed(true);onAccessVerified?.();}
   }).catch(currentAccessError=>{if(matchesCurrentDeveloperSession()&&(!(currentAccessError instanceof ApiError)||currentAccessError.status!==403))setCurrentNoticeMessage(currentAccessError as Error);});
   return()=>{currentActiveReference.current=false;};
  },[]);
@@ -155,7 +156,7 @@ export function DeveloperToolsPanel({gameSessionClient,actionsAreDisabled}:{game
   <button class="secondary" aria-expanded={currentPanelOpened} disabled={currentRequestBusy||currentRequestUncertain||currentResetPending} onClick={()=>{
    setCurrentPanelOpened(!currentPanelOpened);if(!currentPanelOpened)void runDeveloperPanelAction(()=>loadDeveloperPanelData());
   }}>{translateDeveloperText('app.developerTitle')}</button>
-  {currentPanelOpened&&<><p>{translateDeveloperText('app.developerSelf')}</p>
+  {currentPanelOpened&&<>{children}<p>{translateDeveloperText('app.developerSelf')}</p>
    <button class="secondary" disabled={currentRequestBusy||currentRequestUncertain||currentResetPending} onClick={()=>void runDeveloperPanelAction(()=>loadDeveloperPanelData())}>{translateDeveloperText('app.developerRefresh')}</button>
    <fieldset disabled={currentResetPending||currentRequestBusy||currentRequestUncertain||currentMutationBlocked}>
     <legend>{translateDeveloperText('app.developerBalance')}</legend>

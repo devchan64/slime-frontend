@@ -24,7 +24,7 @@ currencies: "Spend CP on attributes and SP on skills. Seasonal CP is spent first
 category: "Choose a growth category"
 attributes: "Attributes"
 skills: "Skills"
-skillList: "Physical Activity, Literacy and Speaking are granted at character creation. Skills acquired later also appear here."
+skillList: "You start with a Training Longsword and level 1 Longsword Technique. You can change your weapon and battle skill slots. Skills acquired later also appear here."
 nextCost: "{category} upgraded {count} times · Next cost: {cost} {currency}"
 noEffect: " · No effect"
 raiseLabel: "Raise {name} from level {level} to {next}, spending {cost} {currency}"

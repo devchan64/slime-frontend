@@ -21,3 +21,5 @@ expired: Loan expired · remove from formation
 
 noviceName: "Novice Guild Member"
 noviceTerms: "Guild companion · Free 7-day contract · ±20% earned CP requirement · Allocated materials go to the guild"
+partyOwnerName: "{name} · You (party leader)"
+partyMemberSelf: "{name} · You"

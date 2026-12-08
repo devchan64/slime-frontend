@@ -24,7 +24,7 @@ currencies: "능력치는 CP, 스킬은 SP로 성장합니다. 능력치 성장�
 category: "성장 항목 선택"
 attributes: "능력치"
 skills: "스킬"
-skillList: "신체활동·문해·말하기는 캐릭터 생성 시 제공됩니다. 이후 습득한 스킬도 이 목록에서 관리합니다."
+skillList: "연습용 롱소드와 롱소드 검술 1레벨로 시작합니다. 무기와 전투 슬롯은 교체할 수 있습니다. 이후 습득한 스킬도 이 목록에서 관리합니다."
 nextCost: "{category} 성장 {count}회 · 다음 성장 비용 {cost} {currency}"
 noEffect: " · 효과 없음"
 raiseLabel: "{name} 레벨 {level}에서 {next}로 상승, {cost} {currency} 사용"

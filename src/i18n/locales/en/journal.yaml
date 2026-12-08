@@ -21,3 +21,20 @@ showDestination: Show delivery town
 destinationUnavailable: The delivery town is not available on the current world map.
 
 returnToJournal: Return to quest journal
+storyTitle: "Main story"
+storyChapter: "Season 1 · The escort to Iseulon"
+storyPremise: "On the road to Iseulon with Doyun, you find people in danger. You must decide how to lead them to safety."
+storyPending: "Story progression is in development. Open the quest log to see accepted and completed requests."
+sceneTitle: "Today's cargo"
+departureParty: "Doyun travels with you. Up to two eligible companions from your current formation can join you at departure."
+startScene: "Begin prologue"
+cargoOpening: "Yuna braces the tilting load. “You two can talk once we have a grip.” Doyun stops pulling. “Wait. I hooked it backwards.” How will you help?"
+holdCargo: "I’ll hold the cargo. Hook the rope again."
+retieRope: "I’ll retie the rope. Hold it steady."
+heldCargo: "You take some of the weight beside Yuna. “Much better together.” Doyun secures the rope."
+retiedRope: "Doyun braces the load beside Yuna. You loop the rope back around. Yuna lifts her hand. “It’s holding now.”"
+cargoThanks: "Doyun checks the rope. “On my own I’d have spilled it all at the first bend. Thanks.” Yuna flattens a crumpled tag against the cargo. “I’m Yuna. The load with this mark is mine to look after.”"
+finishScene: "Finish preparing the cart"
+departureReady: "The cart is secured and ready to leave. The next scene is in development."
+fieldRequired: "Return to field exploration to continue."
+sceneCompanions: "Travelling with you: Doyun, {names}"

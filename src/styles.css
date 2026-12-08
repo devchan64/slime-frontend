@@ -1525,3 +1525,9 @@ label > input:is([type="checkbox"], [type="radio"]) { width: auto; min-height: 0
   .app-shell > header .brand { letter-spacing: normal; }
   .app-shell > header .connection { white-space: normal; min-width: 0; }
 }
+
+.field-control-actions { grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr)); }
+.field-player-actions { border-top: 1px solid var(--border); padding-top: 8px; margin-top: 8px; }
+.field-social-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.field-help-card summary { cursor: pointer; padding-block: 8px; }
+.world-drawer:has(.character-sheet) { width: min(820px, calc(100vw - 24px)); }

@@ -31,7 +31,8 @@ test('필드 선택 경로는 시설 출입구·몹 인접 칸을 사용하고 �
  const {selectedFieldRoute}=await import(`data:text/javascript;base64,${Buffer.from(compiledRouteBundle.outputFiles[0].text).toString('base64')}`);
  const currentBuildingDefinition={origin:{column:2,row:2},width:2,height:2,entrance:{column:2,row:4}};
  const currentGameState={battle:null,me:{mode:'FIELD',position:{column:0,row:0}},monsters:[],map:{columns:6,rows:6,blocked:[{column:2,row:2},{column:3,row:2},{column:2,row:3},{column:3,row:3}],buildings:[currentBuildingDefinition]}};
- assert.deepEqual(selectedFieldRoute(currentGameState,{column:3,row:3}).at(-1),currentBuildingDefinition.entrance);
+ assert.equal(selectedFieldRoute(currentGameState,{column:3,row:3}),null);
+ assert.deepEqual(selectedFieldRoute(currentGameState,currentBuildingDefinition.entrance).at(-1),currentBuildingDefinition.entrance);
  assert.deepEqual(selectedFieldRoute(currentGameState,{column:5,row:5}).at(-1),{column:5,row:5});
  const currentMonsterPosition={column:4,row:1};
  currentGameState.monsters=[{position:currentMonsterPosition,state:'AVAILABLE'}];

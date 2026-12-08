@@ -1,3 +1,4 @@
+import {CITY_FACILITY_SERVICES} from './cityFacilityServices';
 import type {ComponentChildren} from 'preact';
 import {useState} from 'preact/hooks';
 import type {Client} from '../client/api';
@@ -26,14 +27,21 @@ export function BuildingFacilityNavigation({currentBuildingDefinition,gameSessio
     serviceContent:<NpcDialogue gameSessionClient={gameSessionClient} currentNpcIdentifier={currentBuildingNpc.id} currentNpcName={currentBuildingNpc.name}
       actionsAreDisabled={actionsAreDisabled} currentCharacterVersion={currentCharacterVersion} embeddedPanelEnabled/>,
   }));
-  if(currentBuildingDefinition.facilityKind==='guild')currentServiceEntries.push(
-    {serviceIdentifier:'formation',serviceLabel:translateBuildingText('city.formation'),serviceAvailable:true,serviceContent:<PartyFormationPanel {...sharedFacilityProperties}/>},
-    {serviceIdentifier:'recruitment',serviceLabel:translateBuildingText('city.recruitment'),serviceAvailable:true,serviceContent:<GuildRecruitmentPanel {...sharedFacilityProperties}/>},
-    {serviceIdentifier:'citizenship',serviceLabel:translateBuildingText('city.citizenship'),serviceAvailable:facilityInteractionAvailable,serviceContent:<CitizenshipPricePanel {...sharedFacilityProperties}/>},
-    {serviceIdentifier:'trade',serviceLabel:translateBuildingText('city.materialSale'),serviceAvailable:facilityInteractionAvailable,serviceContent:<GuildTradePanel {...sharedFacilityProperties}/>},
-  );
-  if(currentBuildingDefinition.facilityKind==='bookshop')currentServiceEntries.push({serviceIdentifier:'cards',serviceLabel:translateBuildingText('cards.shop'),serviceAvailable:facilityInteractionAvailable,serviceContent:<SkillCardPanel {...sharedFacilityProperties}/>});
-  if(currentBuildingDefinition.facilityKind==='workshop')currentServiceEntries.push({serviceIdentifier:'workshop',serviceLabel:translateBuildingText('city.workshopServices'),serviceAvailable:facilityInteractionAvailable,serviceContent:<WorkshopPanel {...sharedFacilityProperties}/>});
+  const facilityServicePanels = {
+    formation: PartyFormationPanel, recruitment: GuildRecruitmentPanel,
+    citizenship: CitizenshipPricePanel, trade: GuildTradePanel,
+    cards: SkillCardPanel, workshop: WorkshopPanel,
+  };
+  if (currentBuildingDefinition.facilityKind !== 'residence') {
+    for (const [serviceIdentifier, serviceLabelKey] of CITY_FACILITY_SERVICES[currentBuildingDefinition.facilityKind]) {
+      const CurrentServicePanel = facilityServicePanels[serviceIdentifier];
+      currentServiceEntries.push({
+        serviceIdentifier, serviceLabel: translateBuildingText(serviceLabelKey),
+        serviceAvailable: facilityInteractionAvailable || serviceIdentifier === 'formation' || serviceIdentifier === 'recruitment',
+        serviceContent: <CurrentServicePanel {...sharedFacilityProperties}/>,
+      });
+    }
+  }
   const activeServiceIdentifier=selectedServiceIdentifier||currentServiceEntries[0]?.serviceIdentifier;
   if(!currentServiceEntries.length)return <p>{translateBuildingText('city.noServices')}</p>;
   return <div class={`building-facility-layout${currentServiceEntries.length===1?' has-single-service':''}`}>

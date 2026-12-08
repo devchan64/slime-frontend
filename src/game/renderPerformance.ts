@@ -17,7 +17,8 @@ export function subscribePerformanceSettings(currentChangeCallback:()=>void){cur
 export function subscribePerformanceReports(currentChangeCallback:()=>void){currentReportListeners.add(currentChangeCallback);return ()=>{currentReportListeners.delete(currentChangeCallback);};}
 function publishPerformanceReport(currentNextReport:PerformanceReport|null){currentReportValue=currentNextReport;currentReportListeners.forEach(currentChangeCallback=>currentChangeCallback());}
 function applyPerformanceEnabled(currentNextEnabled:boolean){currentDisplayEnabled=currentNextEnabled;currentSettingListeners.forEach(currentChangeCallback=>currentChangeCallback());}
-export function initializePerformanceSettings(){
+export function initializePerformanceSettings(developerAccessAllowed: boolean){
+ if(!developerAccessAllowed){applyPerformanceEnabled(false);return;}
  try{const currentStoredValue=localStorage.getItem(PERFORMANCE_STORAGE_KEY);if(currentStoredValue!==null&&!['true','false'].includes(currentStoredValue))throw Error('잘못된 성능 표시 설정');applyPerformanceEnabled(currentStoredValue==='true');}
  catch(currentStorageError){applyPerformanceEnabled(false);throw currentStorageError;}
 }

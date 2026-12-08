@@ -68,6 +68,8 @@ export function PartyFormationPanel({gameSessionClient,currentFacilityIdentifier
     }
     if(!formationSessionMatches())return;
     setCurrentFormationUncertain(false);originalCommandReference.current=null;
+    setCurrentFormationLoaded(false);
+    setCurrentSelectedCandidate(null);
     await loadFormationContents();
     if(formationSessionMatches())setCurrentFormationNotice({key:'formation.saved'});
   });}
@@ -86,7 +88,7 @@ export function PartyFormationPanel({gameSessionClient,currentFacilityIdentifier
     {currentFormationLoaded&&<div>
       <p>{translateFormationText('formation.count',{count:currentSelectedMembers.filter(currentLoanEntry=>!currentLoanEntry.expired).length+1})}</p>
       <p>{translateFormationText(currentFacilityIdentifier?'formation.help':'formation.fieldHelp')}</p>
-      <ul class="bag-items">{currentSelectedMembers.map(currentLoanEntry=><li key={currentLoanEntry.id}><strong>{displayFormationMemberName(currentLoanEntry.sourceCharacterId,currentLoanEntry.name)}</strong>{currentLoanEntry.expired&&<span>{translateFormationText('formation.expired')}</span>}
+      <ul class="bag-items"><li><strong>{translateFormationText(gameSessionClient.state?.party && gameSessionClient.state.party.leader !== gameSessionClient.state.me.id ? 'formation.partyMemberSelf' : 'formation.partyOwnerName',{name:gameSessionClient.state?.me.name ?? translateFormationText('app.unknownPartyMember')})}</strong></li>{currentSelectedMembers.map(currentLoanEntry=><li key={currentLoanEntry.id}><strong>{displayFormationMemberName(currentLoanEntry.sourceCharacterId,currentLoanEntry.name)}</strong>{currentLoanEntry.expired&&<span>{translateFormationText('formation.expired')}</span>}
         <button class="secondary compact" disabled={currentControlsDisabled} onClick={()=>void submitFormationChange({action:'REMOVE',loanId:currentLoanEntry.id,
           path:`/v1/game/borrowed-party/${encodeURIComponent(currentLoanEntry.id)}/remove`,body:{requestId:crypto.randomUUID(),expectedVersion:gameSessionClient.state!.me.version}})}>{translateFormationText('formation.remove')}</button></li>)}</ul>
       {currentCandidatePage&&<>

@@ -23,7 +23,7 @@ test('끄기·숨김·맵 전환·파괴는 관측을 해제하거나 표본을 
  const currentSceneStub={readPerformanceActor:()=>({identity:currentMapIdentity,frame:currentFrameName}),readRenderPerformance:()=>({mapId:currentMapIdentity})};
  function advancePerformanceFrame(){currentTimestampValue+=14;currentGameEmitter.emit('prestep');currentTimestampValue+=2;currentGameEmitter.emit('postrender');}
  try{
-  currentPerformanceModule.initializePerformanceSettings();currentPerformanceModule.attachRenderPerformance({events:currentGameEmitter},currentSceneStub);
+  currentPerformanceModule.initializePerformanceSettings(true);currentPerformanceModule.attachRenderPerformance({events:currentGameEmitter},currentSceneStub);
   assert.equal(currentGameEmitter.listenerCount('postrender'),0);
   currentPerformanceModule.savePerformanceSettings(true);assert.equal(currentGameEmitter.listenerCount('postrender'),1);
   advancePerformanceFrame();currentFrameName='b';advancePerformanceFrame();for(const currentTimerCallback of currentTimerCallbacks.values())currentTimerCallback();
@@ -33,7 +33,12 @@ test('끄기·숨김·맵 전환·파괴는 관측을 해제하거나 표본을 
   currentDocumentTarget.hidden=false;currentDocumentTarget.dispatchEvent(new Event('visibilitychange'));advancePerformanceFrame();advancePerformanceFrame();
   currentMapIdentity='map:b';advancePerformanceFrame();assert.equal(currentPerformanceModule.readPerformanceReport(),null);
   currentPerformanceModule.savePerformanceSettings(false);assert.equal(currentTimerCallbacks.size,0);assert.equal(currentGameEmitter.listenerCount('prestep'),0);
-  currentStoredValue='broken';assert.throws(()=>currentPerformanceModule.initializePerformanceSettings());assert.equal(currentPerformanceModule.readPerformanceEnabled(),false);
+  currentStoredValue='true';
+  currentPerformanceModule.initializePerformanceSettings(false);
+  assert.equal(currentPerformanceModule.readPerformanceEnabled(),false);
+  assert.equal(currentGameEmitter.listenerCount('postrender'),0);
+  assert.equal(currentStoredValue,'true');
+  currentStoredValue='broken';assert.throws(()=>currentPerformanceModule.initializePerformanceSettings(true));assert.equal(currentPerformanceModule.readPerformanceEnabled(),false);
   const currentWorkingStorage=globalThis.localStorage;Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{setItem(){throw Error('storage denied');}}});
   assert.throws(()=>currentPerformanceModule.savePerformanceSettings(true));assert.equal(currentPerformanceModule.readPerformanceEnabled(),false);Object.defineProperty(globalThis,'localStorage',{configurable:true,value:currentWorkingStorage});
   currentPerformanceModule.savePerformanceSettings(true);currentGameEmitter.emit('destroy');assert.equal(currentGameEmitter.listenerCount('postrender'),0);assert.equal(currentTimerCallbacks.size,0);

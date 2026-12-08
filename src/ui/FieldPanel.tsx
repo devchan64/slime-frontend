@@ -111,7 +111,7 @@ export function FieldSelection({ state, selected, disabled, select, command, wal
       {selectedCityBuilding && <div class="field-target"><div class="field-target-summary">
         <strong>{t(`city.${selectedCityBuilding.facilityKind}`)}</strong>
         {!!selectedCityBuilding.npcs?.length && <small>{t('city.staff',{names:selectedCityBuilding.npcs.map(currentFacilityNpc=>currentFacilityNpc.name).join(', ')})}</small>}
-        <small>{atBuildingEntrance?t('city.arrived'):t('city.safeTown')}</small></div>
+        <small>{atBuildingEntrance?t('city.arrived'):t('city.entranceHelp')}</small></div>
         <button class="secondary compact" onClick={()=>select(null)}>{t('field.clear')}</button>
         {!atBuildingEntrance && <button disabled={disabled || !field || !canStep || !currentEntranceRoute?.length}
           onClick={()=>walk(selectedCityBuilding.entrance)}>{t('city.approach')}</button>}</div>}

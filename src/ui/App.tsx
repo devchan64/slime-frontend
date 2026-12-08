@@ -1,3 +1,6 @@
+import {StoryProloguePanel} from './StoryProloguePanel';
+import {CityFacilityGuide} from './CityFacilityGuide';
+import {PartyFormationPanel} from './PartyFormationPanel';
 import {readBattleActionSettings,skipPendingBattleActions} from '../game/battle/actionSettings';
 import {BattleActionSettings,BattleActionPlaybackControls,useBattleActionSettings} from './BattleActionSettings';
 import {MapViewportReturn} from './MapViewportReturn';
@@ -67,7 +70,6 @@ function reportFrontendError(currentErrorStage:"terrain-validation"|"renderer-in
 }
 
 export function App() {
-  const currentPerformanceSettings=useRenderPerformanceSettings();
   const currentBattleActionSettings=useBattleActionSettings();
   const { t, locale } = useTranslation();
   useEffect(() => {
@@ -87,6 +89,9 @@ export function App() {
     [connected, setConnected] = useState(false),
     [statusNotice, setStatus] = useState<Notice>(""),
     [busy, setBusy] = useState(false);
+  const [verifiedDeveloperSession, setVerifiedDeveloperSession] = useState<string | null>(null);
+  const currentDeveloperSession = state && client.tokens ? JSON.stringify([client.tokens.user_id, state.generation]) : null;
+  const currentPerformanceSettings = useRenderPerformanceSettings(!!currentDeveloperSession && currentDeveloperSession === verifiedDeveloperSession);
   const [user, setUser] = useState(""),
     [password, setPassword] = useState(""),
     [name, setName] = useState(""),
@@ -171,7 +176,7 @@ export function App() {
   const userTermsPage = settingsAvailable && characterRoute === "#/terms";
   const gameSettingsPage = settingsAvailable && characterRoute === "#/settings/game";
   const settingsPage = settingsAvailable && characterRoute === "#/characters/settings";
-  const [drawer, setDrawer] = useState<"channels" | "worldMap" | "nearby" | "party" | "chat" | "bag" | "rewards" | "loans" | "journal" | null>(null);
+  const [drawer, setDrawer] = useState<"channels" | "worldMap" | "nearby" | "party" | "chat" | "character" | "skills" | "bag" | "rewards" | "loans" | "journal" | "story" | "facilities" | null>(null);
   const [initialStorageCategory, setInitialStorageCategory] = useState<AccountStorageCategory>('cards');
   function openAccountStorageCategory(selectedStorageCategory: AccountStorageCategory = 'cards') {
     setInitialStorageCategory(selectedStorageCategory);
@@ -243,7 +248,9 @@ export function App() {
       client.disconnect();
     };
   }, []);
+  const pendingFacilityEntrance = useRef<Position | null>(null);
   useEffect(() => {
+    pendingFacilityEntrance.current = null;
     setSelected(null);
     renderer.current?.scene.selectCell(null);
   }, [state?.generation, state?.location.id, state?.map.id, state?.battle?.id, state?.battle?.turnId]);
@@ -274,7 +281,13 @@ export function App() {
           if (disposed) return;
           setSelected(position); setBattleSelectionIntent(value => value + 1);
         }, currentReadyLocation => {
-          if (!disposed) setRenderedLocation(currentReadyLocation);
+          if (disposed) return;
+          setRenderedLocation(currentReadyLocation);
+          if (pendingFacilityEntrance.current && stateRef.current?.location.id === currentReadyLocation) {
+            const selectedFacilityEntrance = pendingFacilityEntrance.current;
+            pendingFacilityEntrance.current = null;
+            renderer.current?.scene.selectCell(selectedFacilityEntrance, true);
+          }
         }, (message,currentFailureDetail) => {
           if (disposed) return;
           if(currentFailureDetail) reportFrontendError(currentFailureDetail.stage,currentFailureDetail.error,stateRef.current?.map.id);
@@ -601,20 +614,33 @@ export function App() {
             <div class="field-card-heading"><h1>{t('app.menu')}</h1><button class="secondary" onClick={() => navigateCharacterPage("#/world")}>{t('app.backToMap')}</button></div>
             {state.me.lastPartyDisband?.reason === "LEADER_OFFLINE" && <p role="status">{t("terms.partyDisbandNotice")}</p>}
             <nav class="field-menu-actions" aria-label={t('app.gameMenu')}>
+              <button class="secondary" aria-haspopup="dialog" onClick={() => setDrawer("character")}>{t("character.identity")}</button>
+              <button class="secondary" aria-haspopup="dialog" onClick={() => setDrawer("skills")}>{t("character.skills")}</button>
               <button class="secondary" aria-haspopup="dialog" onClick={() => setDrawer("bag")}>{t("app.bag")}</button>
               <button class="secondary" aria-haspopup="dialog" onClick={() => openAccountStorageCategory()}>{t("rewards.title")}</button>
-              <button class="secondary" aria-haspopup="dialog" onClick={() => setDrawer("journal")}>{t("journal.title")}</button>
-              <button class="secondary" aria-haspopup="dialog" onClick={() => setDrawer("loans")}>{t("loans.title")}</button>
               <button class="secondary" onClick={()=>navigateCharacterPage('#/menu/automatic-pattern')}>{t('battle.patternTitle')}</button>
               <button class="secondary" onClick={()=>navigateCharacterPage('#/menu/costumes')}>{t('wardrobe.title')}</button>
-              <button class="secondary" onClick={() => navigateCharacterPage("#/settings/game")}>{t("app.gameSettings")}</button>
-              <button class="secondary" onClick={() => navigateCharacterPage("#/terms")}>{t("terms.title")}</button>
-              <button class="secondary" onClick={() => navigateCharacterPage("#/characters/settings")}>{t('common.settings')}</button>
-              <>{state.party && <button class="secondary" aria-haspopup="dialog" onClick={() => setDrawer("party")}>{t('common.party')}</button>}</>
               <button class="secondary" disabled={disabled || state.me.mode !== "FIELD"} onClick={() => command("/v1/world/away")}>{t('common.achievements')}</button>
             </nav>
           </section>
-          <DeveloperToolsPanel key={`developer:${state.generation}:${state.epoch}:${state.me.id}`} gameSessionClient={client} actionsAreDisabled={disabled}/>
+          <section class="card">
+            <h2>{t('app.adventureMenu')}</h2>
+            <nav class="field-menu-actions" aria-label={t('app.adventureMenu')}>
+              <button class="secondary" aria-haspopup="dialog" onClick={() => setDrawer("journal")}>{t("journal.title")}</button>
+              <button class="secondary" aria-haspopup="dialog" onClick={() => setDrawer("story")}>{t("journal.storyTitle")}</button>
+              <button class="secondary" aria-haspopup="dialog" onClick={() => setDrawer("party")}>{t("app.partyHeading")}</button>
+              <button class="secondary" aria-haspopup="dialog" onClick={() => setDrawer("loans")}>{t("loans.title")}</button>
+              <button class="secondary" aria-haspopup="dialog" onClick={() => setDrawer("facilities")}>{t("city.guideTitle")}</button>
+            </nav>
+          </section>
+          <section class="card">
+            <h2>{t('app.preferencesHeading')}</h2>
+            <nav class="field-menu-actions" aria-label={t('app.preferencesHeading')}>
+              <button class="secondary" onClick={() => navigateCharacterPage("#/settings/game")}>{t("app.gameSettings")}</button>
+              <button class="secondary" onClick={() => navigateCharacterPage("#/terms")}>{t("terms.title")}</button>
+            </nav>
+          </section>
+          <DeveloperToolsPanel key={`developer:${state.generation}:${state.epoch}:${state.me.id}`} gameSessionClient={client} onAccessVerified={() => setVerifiedDeveloperSession(currentDeveloperSession)} actionsAreDisabled={disabled}><RenderPerformanceSettings {...currentPerformanceSettings}/></DeveloperToolsPanel>
         </main>
       ) : automaticPatternPage ? (
         <main class="lobby field-menu-page">
@@ -656,7 +682,6 @@ export function App() {
           <div class="field-card-heading"><h1>{t('app.gameSettings')}</h1>
             <button class="secondary" onClick={() => navigateCharacterPage("#/menu")}>{t('app.menu')}</button></div>
           <MapMusicSettingsControl currentMusicController={currentMusicController}/>
-          <RenderPerformanceSettings {...currentPerformanceSettings}/>
           <BattleActionSettings/>
         </section></main>
       ) : settingsPage ? (
@@ -706,7 +731,7 @@ export function App() {
               </p>
             )}
           </section>
-        <DeveloperToolsPanel key={`developer-selection:${state.generation}:${state.epoch}:${state.me.id}`} gameSessionClient={client} actionsAreDisabled={disabled}/>
+        <DeveloperToolsPanel key={`developer-selection:${state.generation}:${state.epoch}:${state.me.id}`} gameSessionClient={client} onAccessVerified={() => setVerifiedDeveloperSession(currentDeveloperSession)} actionsAreDisabled={disabled}><RenderPerformanceSettings {...currentPerformanceSettings}/></DeveloperToolsPanel>
         </main>
       ) : (
         <main class="world-layout world-layout--immersive">
@@ -752,14 +777,21 @@ export function App() {
                 stop={() => { stopWalking.current = true; setWalking(w => w && { ...w, stopping: true }); }} />
               </div>
               <div class="field-card-heading"><div class="field-control-actions">
-              <button class="secondary" aria-haspopup="dialog" onClick={() => setDrawer("chat")}>{t('common.channelChat')}</button>
-              <button class="secondary" aria-haspopup="dialog" onClick={() => setDrawer("channels")}>{t('channels.open')}</button>
                 <button class="secondary" aria-haspopup="dialog" onClick={() => setDrawer("nearby")}>{state.reservation ? t('common.encounter') : t('common.nearby')}</button>
                 <button class="secondary" aria-haspopup="dialog" onClick={() => {setSelectedWorldDestination(undefined);setJournalDestinationOpen(false);setDrawer("worldMap");}}>{t('app.worldMap')}</button>
-                <button class="secondary" disabled={loading} onClick={() => navigateCharacterPage("#/menu")}>{t('app.menu')}</button>
               <FieldRestControls currentPlayerState={state.me} currentServerTime={(clock + serverOffset.current) / 1000}
                 actionsAreDisabled={disabled || !!walking} submitRestCommand={commandPathValue => command(commandPathValue)} />
               </div></div>
+              <nav class="field-control-actions field-player-actions" aria-label={t('app.gameMenu')}>
+              <button class="secondary" aria-haspopup="dialog" onClick={() => setDrawer("character")}>{t("character.identity")}</button>
+              <button class="secondary" aria-haspopup="dialog" onClick={() => setDrawer("skills")}>{t("character.skills")}</button>
+              <button class="secondary" aria-haspopup="dialog" onClick={() => setDrawer("bag")}>{t("app.bag")}</button>
+                <button class="secondary" disabled={loading} onClick={() => navigateCharacterPage("#/menu")}>{t('app.menu')}</button>
+              </nav>
+              <div class="field-social-actions">
+              <button class="secondary" aria-haspopup="dialog" onClick={() => setDrawer("chat")}>{t('common.channelChat')}</button>
+              <button class="secondary" aria-haspopup="dialog" onClick={() => setDrawer("channels")}>{t('channels.open')}</button>
+              </div>
               <div class="field-support-actions"><FieldFirstAid currentGameState={state} actionsAreDisabled={disabled || !!walking}
                 submitFirstAidCommand={(currentBatchIdentifier) => command('/v1/game/skills/first-aid',currentBatchIdentifier?{batchId:currentBatchIdentifier}:{})} /></div>
               <FieldEventShortcuts state={state} selected={selected} select={selectField} disabled={loading || !!walking} />
@@ -776,7 +808,19 @@ export function App() {
           </section>
         </main>
       )}
-          {state && drawer && (inWorld || menuPage || drawer === "rewards") && <WorldDrawer title={drawer === "channels" ? t("channels.title") : drawer === "worldMap" ? t("app.worldMap") : drawer === "journal" ? t("journal.title") : drawer === "loans" ? t("loans.title") : drawer === "rewards" ? t("rewards.title") : drawer === "bag" ? t("app.bag") : drawer === "nearby" ? t('app.nearbyHeading') : drawer === "party" ? t('app.partyHeading') : t('app.chat')} onClose={() => {setDrawer(null);setJournalDestinationOpen(false);}}>
+          {state && drawer && (inWorld || menuPage || drawer === "rewards") && <WorldDrawer title={drawer === "story" ? t("journal.storyTitle") : drawer === "facilities" ? t("city.guideTitle") : drawer === "character" ? t("character.identity") : drawer === "skills" ? t("character.skills") : drawer === "channels" ? t("channels.title") : drawer === "worldMap" ? t("app.worldMap") : drawer === "journal" ? t("journal.title") : drawer === "loans" ? t("loans.title") : drawer === "rewards" ? t("rewards.title") : drawer === "bag" ? t("app.bag") : drawer === "nearby" ? t('app.nearbyHeading') : drawer === "party" ? t('app.partyHeading') : t('app.chat')} onClose={() => {setDrawer(null);setJournalDestinationOpen(false);}}>
+            {drawer === "facilities" && <CityFacilityGuide currentFieldMap={state.map}
+              onSelectFacilityEntrance={state.me.mode === "FIELD" && !battle ? currentEntrancePosition => {
+                setDrawer(null);
+                navigateCharacterPage("#/world");
+                pendingFacilityEntrance.current = currentEntrancePosition;
+                setSelected(currentEntrancePosition);
+              } : undefined}/>}
+            {drawer === "story" && <section><h3>{t('journal.storyChapter')}</h3><p>{t('journal.storyPremise')}</p>
+              <StoryProloguePanel currentCharacterData={state.me} actionsAreDisabled={disabled || !!walking}
+                advanceStoryScene={currentStoryAction => client.command('/v1/game/story/prologue', {action: currentStoryAction})}/>
+              <button class="secondary" onClick={() => setDrawer("journal")}>{t('journal.title')}</button></section>}
+            {(drawer === "character" || drawer === "skills") && !battle && <CharacterSettings key={drawer} expanded initialCharacterCategory={drawer === "skills" ? "skills" : "attributes"} me={state.me} gameSessionClient={client} disabled={disabled || !!walking} command={command} />}
             {drawer === "channels" && <ChannelPanel key={`${state.me.id}:${state.generation}:${state.epoch}:${state.location.id}`} gameSessionClient={client}
               currentGameState={state} actionsAreDisabled={disabled || !!walking} onChannelTransferChange={setTransferPending} />}
             {drawer === "worldMap" && journalDestinationOpen && <button class="secondary" onClick={()=>{setDrawer("journal");setJournalDestinationOpen(false);}}>{t('journal.returnToJournal')}</button>}
@@ -790,13 +834,12 @@ export function App() {
               select={p => { selectField(p); setDrawer(null); }} command={command} />}
             {drawer === "party" && !battle && (
               <section class="card">
-                <h3>
-                  {t('app.partyHeading')} <small>{t('app.partyListedMembers',{count:state.members.length})}</small>
-                </h3>
+                <PartyFormationPanel key={JSON.stringify([state.generation,state.epoch,state.me.id,state.location.id,state.me.position.column,state.me.position.row])}
+                  gameSessionClient={client} actionsAreDisabled={disabled || !!walking || state.me.mode !== "FIELD"} embeddedPanelEnabled/>
                 {state.party ? (
                   <>
                     <p>
-                      {t('app.partySummary',{count:state.party.members.length,leader:state.party.leader})}
+                      {t('app.partySummary',{count:state.party.members.length,leader:state.members.find(currentPartyMember => currentPartyMember.id === state.party?.leader)?.name ?? t('app.unknownPartyMember')})}
                     </p>
                     <button
                       class="secondary"
@@ -832,7 +875,7 @@ export function App() {
                 setChat("");
               })} />}
 
-            {!battle && state.me.lastResult && (
+            {drawer === "nearby" && !battle && state.me.lastResult && (
               <p class="result">
                 {t('app.recentBattle')} {t('app.resultSummary',{result:RESULT_NAMES[state.me.lastResult.result] ? t(RESULT_NAMES[state.me.lastResult.result]) : state.me.lastResult.result,coins:state.me.lastResult.coins})}
               </p>

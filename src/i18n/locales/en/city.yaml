@@ -21,3 +21,9 @@ serviceUnavailable: Finish combat or preparation to use this service.
 workshopNavigation: Workshop services
 workshopRequest: Craft, process and repair
 workshopContracts: Contracts and collection
+entranceHelp: "Move to the entrance to see available services."
+guideTitle: "City facility guide"
+guideHelp: "Current map: {name}. Expand a facility to see its services and entrances. Use its entrance on the map to access services."
+guideEntrance: "{name} · entrance ({column}, {row})"
+guideAbsent: "This facility is absent from the current map."
+showFacilityEntrance: "Show {name} entrance on the map"

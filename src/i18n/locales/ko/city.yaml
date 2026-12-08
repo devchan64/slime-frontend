@@ -21,3 +21,9 @@ serviceUnavailable: 전투 또는 준비 상태를 종료한 후 이용할 수 �
 workshopNavigation: 공방 업무
 workshopRequest: 제작·가공·수리
 workshopContracts: 계약·수령
+entranceHelp: "출입구로 이동하면 이용 가능한 시설을 확인할 수 있습니다."
+guideTitle: "도시 시설 안내"
+guideHelp: "{name} 기준입니다. 시설을 펼쳐 업무와 출입구를 확인하세요. 건물 기능은 맵의 출입구에서 이용합니다."
+guideEntrance: "{name} · 출입구 ({column}, {row})"
+guideAbsent: "현재 맵에 이 시설이 없습니다."
+showFacilityEntrance: "{name} 입구를 지도에서 보기"

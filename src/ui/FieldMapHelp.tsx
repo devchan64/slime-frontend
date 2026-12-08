@@ -23,6 +23,7 @@ export function FieldMapHelp({ currentFieldState, selectedFieldPosition }: {
           <p>{translateHelpMessage('app.fieldHelpEncounter')}</p>
         </> : <FieldLocationHelp state={currentFieldState} selected={selectedFieldPosition} />}
     </div>
+    <details><summary>{translateHelpMessage('app.fieldHelp')}</summary>
     <ul class="field-help-controls" aria-label={translateHelpMessage('app.cameraControls')}>
       <li>{translateHelpMessage('app.fieldHelpSelection')}</li>
       <li>{translateHelpMessage('app.fieldHelpCamera')}</li>
@@ -31,6 +32,7 @@ export function FieldMapHelp({ currentFieldState, selectedFieldPosition }: {
       <li>{translateHelpMessage('field.terrainFpHelp')}</li>
     </ul>
     <TerrainLegend />
+    </details>
     <p class="field-help-position">{translateHelpMessage('app.position', {
       column: currentFieldState.me.position.column, row: currentFieldState.me.position.row,
       status: translateHelpMessage(currentFieldState.me.mode === 'RESERVED' ? 'app.reserved' : 'app.exploring'),

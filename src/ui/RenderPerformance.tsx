@@ -2,12 +2,12 @@ import {readMapViewportStatus,subscribeMapViewportStatus} from '../game/mapViewp
 import {useEffect,useState} from 'preact/hooks';
 import {useTranslation} from '../i18n';
 import {initializePerformanceSettings,readPerformanceEnabled,readPerformanceReport,savePerformanceSettings,subscribePerformanceSettings,subscribePerformanceReports} from '../game/renderPerformance';
-export function useRenderPerformanceSettings(){
+export function useRenderPerformanceSettings(developerAccessAllowed:boolean){
  const [currentDisplayEnabled,setCurrentDisplayEnabled]=useState(readPerformanceEnabled);
  const [currentStorageFailed,setCurrentStorageFailed]=useState(false);
- useEffect(()=>{const currentUnsubscribeSettings=subscribePerformanceSettings(()=>setCurrentDisplayEnabled(readPerformanceEnabled()));try{initializePerformanceSettings();}catch{setCurrentStorageFailed(true);}return currentUnsubscribeSettings;},[]);
+ useEffect(()=>{const currentUnsubscribeSettings=subscribePerformanceSettings(()=>setCurrentDisplayEnabled(readPerformanceEnabled()));try{initializePerformanceSettings(developerAccessAllowed);}catch{setCurrentStorageFailed(true);}return currentUnsubscribeSettings;},[developerAccessAllowed]);
  function changePerformanceSettings(currentNextEnabled:boolean){try{savePerformanceSettings(currentNextEnabled);setCurrentStorageFailed(false);}catch{setCurrentStorageFailed(true);}}
- return {currentDisplayEnabled,currentStorageFailed,changePerformanceSettings};
+ return {currentDisplayEnabled:developerAccessAllowed && currentDisplayEnabled,currentStorageFailed,changePerformanceSettings};
 }
 export function RenderPerformanceSettings(currentSettingsProps:ReturnType<typeof useRenderPerformanceSettings>){
  const {t:translatePerformanceText}=useTranslation();

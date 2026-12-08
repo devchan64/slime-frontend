@@ -7,7 +7,8 @@ const FIELD_MOVEMENT_BATCH_TILES = 3;
 export const FIELD_TILE_MOVEMENT_DURATION_MS = TILE_MOVEMENT_DURATION_MS / FIELD_MOVEMENT_BATCH_TILES;
 export const BATTLE_TILE_MOVEMENT_DURATION_MS = TILE_MOVEMENT_DURATION_MS / FIELD_MOVEMENT_BATCH_TILES;
 const FIELD_MOVEMENT_SETTLE_MILLISECONDS = 90 / CHARACTER_MOVEMENT_SPEED_MULTIPLIER;
-const FIELD_STEP_REQUEST_MILLISECONDS = 300 / CHARACTER_MOVEMENT_SPEED_MULTIPLIER;
+// 서버는 칸별 이동 승인 사이에 최소 250ms를 요구한다. 애니메이션 배속과 독립적이다.
+const FIELD_STEP_REQUEST_MILLISECONDS = 250;
 /** 세 칸까지 먼저 확정하되 각 칸은 서버에서 독립 판정한다. */
 export function calculateFieldMovementPause(currentCompletedSteps: number, currentHasNextStep: boolean): number {
   if (currentCompletedSteps % FIELD_MOVEMENT_BATCH_TILES === 0)

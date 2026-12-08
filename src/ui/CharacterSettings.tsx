@@ -27,16 +27,17 @@ const SKILL_DEFINITIONS = [
 
 type Props = {
   expanded?: boolean;
+  initialCharacterCategory?: "attributes" | "skills";
   gameSessionClient?: Client;
   me: State["me"];
   disabled: boolean;
   command: (path: string, body?: Record<string, unknown>) => unknown;
 };
 
-export function CharacterSettings({ me, disabled, command, expanded = false, gameSessionClient }: Props) {
+export function CharacterSettings({ me, disabled, command, expanded = false, initialCharacterCategory = "attributes", gameSessionClient }: Props) {
   const { t, locale } = useTranslation();
   const [selectedHuntCategory,setSelectedHuntCategory]=useState<"history"|"substitute">("history");
-  const [category, setCategory] = useState<"attributes" | "skills" | "equipment" | "hunts">("attributes");
+  const [category, setCategory] = useState<"attributes" | "skills" | "equipment" | "hunts">(initialCharacterCategory);
   const entries = category === "attributes" ? ATTRIBUTES.map(entry => ({ ...entry, name: t(`character.${entry.id}Name`), description: t(`character.${entry.id}Description`) })) : Object.keys(me.skills).map(id => {
     // 직전 v1 서버는 생성 시 지급 스킬의 메타데이터를 제공하지 않는다.
     const definition = me.skillDefinitions?.[id] ?? SKILL_DEFINITIONS.find(skill => skill.id === id);

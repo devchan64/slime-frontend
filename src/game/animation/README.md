@@ -51,7 +51,7 @@ node scripts/verify-cell-animation-browser.mjs /usr/bin/google-chrome
 
 대기·휴식·걷기와 몬스터 클립은 `createBoardActorAnimation()`을 통해 공용 6fps를 적용한다. 등록 원본도 같은 속도이며 정수 밀리초는 누적 시각 반올림으로 167·166·167ms를 배분한다. 프레임 수를 늘리거나 보간 프레임을 생성하지 않는다.
 
-타일 이동은 한 칸 4프레임(약 333.3ms), 세 칸 12프레임(1초)이다. 약한 ease-out-back을 사용하며 위치·그림자·깊이·카메라는 같은 보간 위치를 따른다. 요청 간격은 movementTransition.ts의 calculateFieldMovementPause가 관리하며 세 칸 묶음은 150·150·745ms로 처리한다. 각 칸 판정은 서버에서 독립 확정하고 기존 이동 대기열과 맵 전환 초기화 규칙을 유지한다.
+타일 이동은 한 칸 4프레임(약 333.3ms), 세 칸 12프레임(1초)이다. 약한 ease-out-back을 사용하며 위치·그림자·깊이·카메라는 같은 보간 위치를 따른다. 요청 간격은 movementTransition.ts의 calculateFieldMovementPause가 관리하며 세 칸 묶음은 250·250·545ms로 처리한다. 각 칸 판정은 서버에서 독립 확정하고 기존 이동 대기열과 맵 전환 초기화 규칙을 유지한다.
 
 ### 휴식 전환
 

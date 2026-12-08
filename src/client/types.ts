@@ -111,6 +111,11 @@ export type State = {
     lastPosition: Position;
     xp: number;
     coins: number;
+    storyPrologue?: {
+      storyId: 'MS-01'; contentVersion: 1; sceneId: 'MS-SC0001'; stage: 'CHOICE' | 'RESULT' | 'COMPLETE';
+      choice?: 'HOLD_CARGO' | 'RETIE_ROPE'; fixedCompanion: 'doyun';
+      optionalCompanions: {loanId: string; name: string}[];
+    } | null;
     borrowedPartyLoanIds?: string[];
     lastPartyDisband?: {reason: "LEADER_OFFLINE"; at: number; processedAt: number; leaderId: string; partyId: string | null};
     skillUseLocks?: Record<string, {reason: "book_sold"; bookId: string; sourceId: string}>;
