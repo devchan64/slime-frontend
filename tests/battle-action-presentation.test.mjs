@@ -115,7 +115,7 @@ const {readFile:readDefinitionFile}=await import('node:fs/promises');
 const currentDefinitionSource=await readDefinitionFile('src/game/battle/actionDefinitions.yaml','utf8');
 test('연출 정의의 미구현 모션·효과 정책은 명시하고 잘못된 게시 데이터를 거절한다',()=>{
  const currentDefinitionRecord=parseBattlePresentationDefinition(currentDefinitionSource);
- assert.equal(currentDefinitionRecord.attackClipPolicy,'registered-idle');
+ assert.equal(currentDefinitionRecord.attackClipPolicy,'monster-attack-or-idle');
  assert.equal(currentDefinitionRecord.projectilePolicy,'instant-effect');
  for(const currentInvalidSource of [
   currentDefinitionSource+'unexpected: true\n',
@@ -174,4 +174,20 @@ test('결과 숫자는 부드럽게 나타나 감속 상승한 뒤 완전히 사
  assert.deepEqual(samplePresentationResultTransition(700),{alpha:0,riseProgress:1});
  assert.ok(samplePresentationResultTransition(600).alpha>0&&samplePresentationResultTransition(600).alpha<1);
  assert.ok(samplePresentationResultTransition(200).riseProgress<samplePresentationResultTransition(400).riseProgress);
+});
+
+test('등록된 모든 몬스터의 공격은 서로 다른 8개 프레임을 6fps로 한 번 재생한다',async()=>{
+  const {parse}=await import('yaml');
+  const monsterAssetDirectory='../slime-assets/assets/sprites/monsters';
+  const monsterCatalogRecord=parse(await readDefinitionFile(monsterAssetDirectory+'/standing-v1/catalog.yaml','utf8'));
+  for(const monsterAssetRecord of monsterCatalogRecord.assets){
+    const attackMetadataPath=monsterAssetDirectory+'/attack-v1/'+monsterAssetRecord.id+'/attack-v1.animation.json';
+    const attackAnimationRecord=JSON.parse(await readDefinitionFile(attackMetadataPath,'utf8'));
+    const [attackClipRecord]=attackAnimationRecord.clips;
+    const attackFrameIdentifiers=attackClipRecord.frames.map(frame=>frame.frameId);
+    assert.equal(new Set(attackFrameIdentifiers).size,8,monsterAssetRecord.id);
+    assert.deepEqual(attackFrameIdentifiers,attackAnimationRecord.frames.map(frame=>frame.frameId));
+    assert.deepEqual(attackClipRecord.frames.map(frame=>frame.durationMs),[167,166,167,167,166,167,167,166]);
+    assert.equal(attackClipRecord.loop,false);
+  }
 });

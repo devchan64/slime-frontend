@@ -1,3 +1,4 @@
+import {queueMonsterAttackAssets} from '../animation/monsterAttack';
 import {BATTLE_BACKGROUND_TEXTURE_KEY, preloadBattleActionEffects, queueFieldBattleBackground} from '../battle/actionEffects';
 import {BattleActionPresentation} from '../battle/actionPresentation';
 import {BOARD_ANIMATION_FRAME_RATE} from '../animation/boardAnimation';
@@ -338,6 +339,7 @@ export class MainScene extends Phaser.Scene {
       this.game.events.off(Phaser.Core.Events.POST_STEP, refreshResizedViewport);
     });
     if (this.state) {
+      if (this.state.battle) queueMonsterAttackAssets(this, this.state.battle);
       this.fieldBackgroundTextureKey = queueFieldBattleBackground(this, this.state.map.id);
       this.load.start();
     }
@@ -473,6 +475,10 @@ export class MainScene extends Phaser.Scene {
         Boolean(this.state.battle) !== Boolean(s.battle) || this.state.me.position.column !== s.me.position.column || this.state.me.position.row !== s.me.position.row)
       this.fieldIdleAction.resetIdleAction(performance.now());
     this.fieldBattleTimeline.synchronizeBattleEvents(s, performance.now());
+    if (this.sys.isActive() && s.battle && this.state?.battle?.id !== s.battle.id) {
+      queueMonsterAttackAssets(this, s.battle);
+      this.load.start();
+    }
     if (this.sys.isActive() && this.state?.map.id !== s.map.id) {
       this.fieldBackgroundTextureKey = queueFieldBattleBackground(this, s.map.id);
       this.load.start();

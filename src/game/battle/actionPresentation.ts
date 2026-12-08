@@ -1,3 +1,4 @@
+import {getMonsterAttackClip,updateMonsterAttackFrame} from '../animation/monsterAttack';
 import {BATTLE_BACKGROUND_TEXTURE_KEY,BATTLE_HEALING_TEXTURE_KEY,BATTLE_IMPACT_TEXTURE_KEY} from './actionEffects';
 import {resolveActorArtworkDirection} from '../animation/facing';
 import {calculatePresentationActorLayout,shouldMirrorPresentationActor} from './actionLayout';
@@ -29,7 +30,7 @@ const PRESENTATION_MAX_DURATION=BATTLE_PRESENTATION_DEFINITION.maximumDurationMs
 const ACTION_LAYOUT_DURATION=BATTLE_PRESENTATION_DEFINITION.layoutDurationMs;
 const ACTION_RECOVERY_DURATION=BATTLE_PRESENTATION_DEFINITION.recoveryDurationMs;
 type PresentationActor={renderImage:Phaser.GameObjects.Image;actorKind:IdleActorKind;displayHeight:number;basePositionX:number;basePositionY:number;frameGeometry:Map<string,SpriteHitGeometry>;actorNameLabel:Phaser.GameObjects.Text};
-type PresentationExecution={actionEntry:BattleActionEntry;startedTimestamp:number;previousElapsedTime:number;hitTimes:number[];hitMarkers:PresentationHitMarker[];visibleHitResults:{text:string;time:number;hitIndex:number;laneIndex:number;originX?:number;originY?:number}[];clipDuration:number;totalDuration:number;actorObjects:PresentationActor[];effectGraphics:Phaser.GameObjects.Graphics;effectImage:Phaser.GameObjects.Image;effectDuration:number;shadowGraphics:Phaser.GameObjects.Graphics;resultTexts:Phaser.GameObjects.Text[];lastHitTimestamp:number|null;lastObservedHitTimestamp:number|null;reactionInitialOffset:number;reactionPeakOffset:number;actorApproachDistance:number;viewportWidth:number;viewportHeight:number};
+type PresentationExecution={actionEntry:BattleActionEntry;startedTimestamp:number;previousElapsedTime:number;hitTimes:number[];hitMarkers:PresentationHitMarker[];visibleHitResults:{text:string;time:number;hitIndex:number;laneIndex:number;originX?:number;originY?:number}[];monsterAttackStart:number|null;clipDuration:number;totalDuration:number;actorObjects:PresentationActor[];effectGraphics:Phaser.GameObjects.Graphics;effectImage:Phaser.GameObjects.Image;effectDuration:number;shadowGraphics:Phaser.GameObjects.Graphics;resultTexts:Phaser.GameObjects.Text[];lastHitTimestamp:number|null;lastObservedHitTimestamp:number|null;reactionInitialOffset:number;reactionPeakOffset:number;actorApproachDistance:number;viewportWidth:number;viewportHeight:number};
 /** 기존 WebGL 장면 위의 전용 객체만 소유하며 서버 상태와 카메라를 변경하지 않는다. */
 export class BattleActionPresentation {
   private currentActionTimeline=new BattleActionTimeline();
@@ -152,19 +153,31 @@ export class BattleActionPresentation {
       }
       const currentActorAnimation=ACTOR_IDLE_ASSETS[currentActorObjects[0].actorKind].animation;
       const currentActorClip=currentActorAnimation.data.clips.find(currentClipRecord=>currentClipRecord.action==='idle')!;
-      const currentFrameDurations=currentActorClip.frames.map(currentFrameRecord=>currentFrameRecord.durationMs);
+      const currentUsesMonsterAttack=currentActionEntry.actorSnapshot.side==='enemy' && currentActionEntry.targetSnapshot.side==='ally'
+        && currentActionEntry.resultRecord.presentationMotion!=='support' && currentActionEntry.resultRecord.healing===undefined;
+      const currentMonsterClip=currentUsesMonsterAttack ? getMonsterAttackClip(currentActorObjects[0].actorKind) : undefined;
+      const currentFrameDurations=(currentMonsterClip ?? currentActorClip).frames.map(currentFrameRecord=>currentFrameRecord.durationMs);
       const currentHitMarkers=resolvePresentationHitMarkers(currentFrameDurations,currentActionEntry.resultRecord);
+      // 다섯 번째 포즈에서 접촉한다. 프레임 속도를 유지하고 후속 타격 간격을 보존한다.
+      let monsterAttackStart:number|null=null;
+      if(currentMonsterClip){
+        const contactPoseTime=currentFrameDurations.slice(0,4).reduce((sum,duration)=>sum+duration,0);
+        const firstResultTime=currentActionEntry.resultRecord.presentationHitTimesMs?.length ? currentHitMarkers[0].time : contactPoseTime;
+        monsterAttackStart=Math.max(0,firstResultTime-contactPoseTime);
+        const visualHitDelay=monsterAttackStart+contactPoseTime-currentHitMarkers[0].time;
+        for(const marker of currentHitMarkers)marker.time+=visualHitDelay;
+      }
       const currentHitTimes=currentHitMarkers.map(currentHitMarker=>currentHitMarker.time);
       const currentClipDuration=currentFrameDurations.reduce((currentDurationSum,currentFrameDuration)=>currentDurationSum+currentFrameDuration,0);
       const currentHealingAction=currentActionEntry.resultRecord.presentationMotion==='support'||currentActionEntry.resultRecord.healing!==undefined;
       const currentEffectDuration=currentHealingAction?BATTLE_PRESENTATION_DEFINITION.healingEffectDurationMs:PRESENTATION_EFFECT_DURATION;
-      const currentTotalDuration=ACTION_LAYOUT_DURATION+Math.max(currentClipDuration,currentHitTimes[currentHitTimes.length-1]+Math.max(ACTION_RECOVERY_DURATION,currentEffectDuration,PRESENTATION_RESULT_DURATION_MS))+ACTION_LAYOUT_DURATION;
+      const currentTotalDuration=ACTION_LAYOUT_DURATION+Math.max((monsterAttackStart??0)+currentClipDuration,currentHitTimes[currentHitTimes.length-1]+Math.max(ACTION_RECOVERY_DURATION,currentEffectDuration,PRESENTATION_RESULT_DURATION_MS))+ACTION_LAYOUT_DURATION;
       if(currentTotalDuration>PRESENTATION_MAX_DURATION)throw Error('액션 연출 재생 한도 초과');
       const currentEffectImage=this.currentRenderScene.add.image(0,0,currentHealingAction?BATTLE_HEALING_TEXTURE_KEY:BATTLE_IMPACT_TEXTURE_KEY).setOrigin(0.5).setDepth(PRESENTATION_LAYER_DEPTH+3).setVisible(false);
       const currentShadowGraphics=this.currentRenderScene.add.graphics().setDepth(PRESENTATION_LAYER_DEPTH+1);
       const currentEffectGraphics=this.currentRenderScene.add.graphics().setDepth(PRESENTATION_LAYER_DEPTH+3);
       const currentResultTexts=currentHitMarkers.map(currentHitMarker=>this.currentRenderScene.add.text(0,0,'',{fontFamily:'sans-serif',fontSize:`${Math.max(PRESENTATION_RESULT_MINIMUM_PIXELS/currentMainCamera.zoom,currentBaseHeight*0.18)}px`,color:currentHitMarker.result.healing!==undefined?'#bcffdc':'#fff3d2',stroke:'#07131b',strokeThickness:2/currentMainCamera.zoom}).setResolution(Math.max(PRESENTATION_TEXT_RESOLUTION_MINIMUM,currentMainCamera.zoom)).setOrigin(0.5,1).setDepth(PRESENTATION_LAYER_DEPTH+4).setAlpha(0));
-      this.activeActionExecution={actionEntry:currentActionEntry,startedTimestamp:currentRenderTimestamp,previousElapsedTime:-1,hitTimes:currentHitTimes,hitMarkers:currentHitMarkers,visibleHitResults:[],clipDuration:currentClipDuration,totalDuration:currentTotalDuration,actorObjects:currentActorObjects,effectGraphics:currentEffectGraphics,effectImage:currentEffectImage,effectDuration:currentEffectDuration,shadowGraphics:currentShadowGraphics,resultTexts:currentResultTexts,lastHitTimestamp:null,lastObservedHitTimestamp:null,reactionInitialOffset:0,reactionPeakOffset:0,actorApproachDistance:(currentInitialGap-currentContactGap)*currentActorLayout.scale,viewportWidth:currentMainCamera.width,viewportHeight:currentMainCamera.height};
+      this.activeActionExecution={actionEntry:currentActionEntry,startedTimestamp:currentRenderTimestamp,previousElapsedTime:-1,hitTimes:currentHitTimes,hitMarkers:currentHitMarkers,visibleHitResults:[],monsterAttackStart,clipDuration:currentClipDuration,totalDuration:currentTotalDuration,actorObjects:currentActorObjects,effectGraphics:currentEffectGraphics,effectImage:currentEffectImage,effectDuration:currentEffectDuration,shadowGraphics:currentShadowGraphics,resultTexts:currentResultTexts,lastHitTimestamp:null,lastObservedHitTimestamp:null,reactionInitialOffset:0,reactionPeakOffset:0,actorApproachDistance:(currentInitialGap-currentContactGap)*currentActorLayout.scale,viewportWidth:currentMainCamera.width,viewportHeight:currentMainCamera.height};
     }finally{for(const currentRenderObject of this.currentRenderScene.children.list)if(!currentSceneChildren.has(currentRenderObject))this.ownedRenderObjects.add(currentRenderObject);}
     console.debug('전투 액션 연출 시작',{executionId:currentActionEntry.executionIdentifier,definitionVersion:BATTLE_PRESENTATION_DEFINITION.definitionVersion,clipPolicy:BATTLE_PRESENTATION_DEFINITION.attackClipPolicy,markers:this.activeActionExecution?.hitTimes});
     publishBattleActionBusy(true);
@@ -175,7 +188,7 @@ export class BattleActionPresentation {
       if(!this.activeActionExecution){const currentNextEntry=this.currentActionTimeline.pendingActionEntries.shift();if(currentNextEntry)this.beginActionPresentation(currentNextEntry,currentRenderTimestamp);}
       const currentExecution=this.activeActionExecution;if(!currentExecution)return;
       if(this.currentRenderScene.cameras.main.width!==currentExecution.viewportWidth||this.currentRenderScene.cameras.main.height!==currentExecution.viewportHeight){this.skipActionPresentation('resized');return;}
-      const currentElapsedTime=(currentRenderTimestamp-currentExecution.startedTimestamp)*(currentExecution.actionEntry.playbackSpeedMultiplier??1);
+      const currentElapsedTime=(currentRenderTimestamp-currentExecution.startedTimestamp)*(currentExecution.monsterAttackStart===null?(currentExecution.actionEntry.playbackSpeedMultiplier??1):1);
       if(currentElapsedTime>PRESENTATION_MAX_DURATION)throw Error('전투 액션 연출 실제 재생 시간 한도 초과');
       for(const currentRenderObject of this.currentRenderScene.children.list){
         if(this.ownedRenderObjects.has(currentRenderObject)||currentRenderObject.getData('characterOutlineLayer'))continue;
@@ -226,7 +239,11 @@ export class BattleActionPresentation {
         currentActorImage.setPosition(currentActorObject.basePositionX+currentAttackDirection*(currentActorIndex===0?(currentPresentationMotion==='melee'?currentApproachOffset+currentAttackOffset:0):currentReactionOffset),currentActorObject.basePositionY);
         currentActorObject.actorNameLabel.setX(currentActorImage.x);
         currentActorImage.setAlpha(currentActorIndex===currentExecution.actorObjects.length-1&&currentReactionResult?.targetHealthDepleted?0.55:1);
-        updateActorIdleFrame(currentActorImage,'down_left',currentActorIndex===0?currentClipElapsed:Math.max(0,currentReactionElapsed===Infinity?currentClipElapsed:currentReactionElapsed));
+        const attackStart=currentExecution.monsterAttackStart;
+        const renderedMonsterAttack = currentActorIndex===0 && attackStart!==null && currentElapsedTime>=ACTION_LAYOUT_DURATION+attackStart
+          && currentClipElapsed<attackStart+currentExecution.clipDuration
+          && updateMonsterAttackFrame(currentActorImage,currentActorObject.actorKind,currentClipElapsed-attackStart);
+        if (!renderedMonsterAttack) updateActorIdleFrame(currentActorImage,'down_left',currentActorIndex===0?currentClipElapsed:Math.max(0,currentReactionElapsed===Infinity?currentClipElapsed:currentReactionElapsed));
         if(currentActorImage.flipX)currentActorImage.setOrigin(1-currentActorImage.originX,currentActorImage.originY);
         currentExecution.shadowGraphics.fillStyle(0x000000,0.45).fillEllipse(currentActorImage.x,currentActorObject.basePositionY,currentActorObject.displayHeight*0.48,currentActorObject.displayHeight*0.10);
       }

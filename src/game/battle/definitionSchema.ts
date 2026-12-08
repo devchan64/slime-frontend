@@ -1,6 +1,6 @@
 import {parseDocument} from 'yaml';
 
-const PRESENTATION_FIXED_POLICIES={schemaVersion:1,definitionVersion:1,attackClipPolicy:'registered-idle',reactionClipPolicy:'registered-idle',hitPointPolicy:'opaque-body-center',missingMarkerPolicy:'last-frame-entry',projectilePolicy:'instant-effect',soundPolicy:'silent'} as const;
+const PRESENTATION_FIXED_POLICIES={schemaVersion:1,definitionVersion:1,attackClipPolicy:'monster-attack-or-idle',reactionClipPolicy:'registered-idle',hitPointPolicy:'opaque-body-center',missingMarkerPolicy:'last-frame-entry',projectilePolicy:'instant-effect',soundPolicy:'silent'} as const;
 const PRESENTATION_NUMERIC_FIELDS=['initialGapViewportRatio','healingEffectDurationMs','layoutDurationMs','recoveryDurationMs','effectDurationMs','maximumDurationMs','heightViewportRatio','groundViewportRatio','contactBodyGapRatio','preparationBodyRatio','attackBodyRatio','hitBodyRatio','guardBodyRatio','missBodyRatio','reactionRiseMs'] as const;
 export type BattlePresentationDefinition=typeof PRESENTATION_FIXED_POLICIES&Record<typeof PRESENTATION_NUMERIC_FIELDS[number],number>;
 /** 게시된 표현 정의만 허용한다. 누락·오타를 암묵적 기본값으로 대체하지 않는다. */
