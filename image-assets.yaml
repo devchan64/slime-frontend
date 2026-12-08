@@ -94,3 +94,51 @@ data:
       path: ../slime-assets/assets/sprites/effects/battle/impact-v1.png
     - managementId: image.backgrounds.battle.forest-clearing-v1
       path: ../slime-assets/assets/backgrounds/battle/forest-clearing-v1.png
+    - managementId: image.backgrounds.battle.meadow-v1
+      path: ../slime-assets/assets/backgrounds/battle/meadow-v1.png
+    - managementId: image.backgrounds.battle.ash-edge-v1
+      path: ../slime-assets/assets/backgrounds/battle/ash-edge-v1.png
+    - managementId: image.backgrounds.battle.dry-creek-v1
+      path: ../slime-assets/assets/backgrounds/battle/dry-creek-v1.png
+    - managementId: image.backgrounds.battle.mist-lake-v1
+      path: ../slime-assets/assets/backgrounds/battle/mist-lake-v1.png
+    - managementId: image.backgrounds.battle.salt-flat-v1
+      path: ../slime-assets/assets/backgrounds/battle/salt-flat-v1.png
+    - managementId: image.backgrounds.battle.boar-ridge-v1
+      path: ../slime-assets/assets/backgrounds/battle/boar-ridge-v1.png
+    - managementId: image.backgrounds.battle.brine-bank-v1
+      path: ../slime-assets/assets/backgrounds/battle/brine-bank-v1.png
+    - managementId: image.backgrounds.battle.mill-ridge-v1
+      path: ../slime-assets/assets/backgrounds/battle/mill-ridge-v1.png
+    - managementId: image.backgrounds.battle.root-trail-v1
+      path: ../slime-assets/assets/backgrounds/battle/root-trail-v1.png
+    - managementId: image.backgrounds.battle.wind-hills-v1
+      path: ../slime-assets/assets/backgrounds/battle/wind-hills-v1.png
+    - managementId: image.backgrounds.battle.cinder-path-v1
+      path: ../slime-assets/assets/backgrounds/battle/cinder-path-v1.png
+    - managementId: image.backgrounds.battle.clover-bank-v1
+      path: ../slime-assets/assets/backgrounds/battle/clover-bank-v1.png
+    - managementId: image.backgrounds.battle.crystal-cut-v1
+      path: ../slime-assets/assets/backgrounds/battle/crystal-cut-v1.png
+    - managementId: image.backgrounds.battle.old-orchard-v1
+      path: ../slime-assets/assets/backgrounds/battle/old-orchard-v1.png
+    - managementId: image.backgrounds.battle.lantern-wood-v1
+      path: ../slime-assets/assets/backgrounds/battle/lantern-wood-v1.png
+    - managementId: image.backgrounds.battle.pebble-shore-v1
+      path: ../slime-assets/assets/backgrounds/battle/pebble-shore-v1.png
+    - managementId: image.backgrounds.battle.silver-marsh-v1
+      path: ../slime-assets/assets/backgrounds/battle/silver-marsh-v1.png
+    - managementId: image.backgrounds.battle.windrow-road-v1
+      path: ../slime-assets/assets/backgrounds/battle/windrow-road-v1.png
+    - managementId: image.backgrounds.battle.broken-quarry-v1
+      path: ../slime-assets/assets/backgrounds/battle/broken-quarry-v1.png
+    - managementId: image.backgrounds.battle.dawn-overlook-v1
+      path: ../slime-assets/assets/backgrounds/battle/dawn-overlook-v1.png
+    - managementId: image.backgrounds.battle.granary-flats-v1
+      path: ../slime-assets/assets/backgrounds/battle/granary-flats-v1.png
+    - managementId: image.backgrounds.battle.moss-clearing-v1
+      path: ../slime-assets/assets/backgrounds/battle/moss-clearing-v1.png
+    - managementId: image.backgrounds.battle.reed-crossing-v1
+      path: ../slime-assets/assets/backgrounds/battle/reed-crossing-v1.png
+    - managementId: image.backgrounds.battle.old-boundary-gate-v1
+      path: ../slime-assets/assets/backgrounds/battle/old-boundary-gate-v1.png

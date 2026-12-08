@@ -1,4 +1,4 @@
-import {preloadBattleActionEffects} from '../battle/actionEffects';
+import {BATTLE_BACKGROUND_TEXTURE_KEY, preloadBattleActionEffects, queueFieldBattleBackground} from '../battle/actionEffects';
 import {BattleActionPresentation} from '../battle/actionPresentation';
 import {BOARD_ANIMATION_FRAME_RATE} from '../animation/boardAnimation';
 import {findNearestWalkableTile} from '../terrain/nearestWalkableTile';
@@ -202,6 +202,7 @@ export class MainScene extends Phaser.Scene {
     }
   }
   private selected: Position | null = null;
+  private fieldBackgroundTextureKey = BATTLE_BACKGROUND_TEXTURE_KEY;
   private currentMapResourceKeys?:Set<string>;
   private currentActorResourceKinds?:string[];
   private rotation: MapRotation = 0;
@@ -267,6 +268,7 @@ export class MainScene extends Phaser.Scene {
     preloadFieldBattleEffects(this);
     if(!this.currentMapResourceKeys)preloadFieldRestEffectSprite(this);
     preloadBattleActionEffects(this);
+    if (this.state) this.fieldBackgroundTextureKey = queueFieldBattleBackground(this, this.state.map.id);
     if(!this.currentMapResourceKeys)preloadSafeBarrierAuraSprite(this);
     if(!this.currentMapResourceKeys)preloadSafeTower(this);
     if(!this.currentMapResourceKeys)preloadFieldScenery(this);
@@ -335,6 +337,10 @@ export class MainScene extends Phaser.Scene {
       this.scale.off(Phaser.Scale.Events.RESIZE, scheduleViewportRefresh);
       this.game.events.off(Phaser.Core.Events.POST_STEP, refreshResizedViewport);
     });
+    if (this.state) {
+      this.fieldBackgroundTextureKey = queueFieldBattleBackground(this, this.state.map.id);
+      this.load.start();
+    }
     try { createTerrainAtlas(this,this.currentMapResourceKeys); }
     catch (terrainInitializationError) {
       console.error(`[${new Date().toISOString()}/world/terrain-validation] 지형 초기화 실패`, terrainInitializationError);
@@ -467,7 +473,12 @@ export class MainScene extends Phaser.Scene {
         Boolean(this.state.battle) !== Boolean(s.battle) || this.state.me.position.column !== s.me.position.column || this.state.me.position.row !== s.me.position.row)
       this.fieldIdleAction.resetIdleAction(performance.now());
     this.fieldBattleTimeline.synchronizeBattleEvents(s, performance.now());
-    if(!this.battleActionPresentation)this.battleActionPresentation=new BattleActionPresentation(this);
+    if (this.sys.isActive() && this.state?.map.id !== s.map.id) {
+      this.fieldBackgroundTextureKey = queueFieldBattleBackground(this, s.map.id);
+      this.load.start();
+    }
+    if(!this.battleActionPresentation)this.battleActionPresentation=new BattleActionPresentation(this, () =>
+      this.textures.exists(this.fieldBackgroundTextureKey) ? this.fieldBackgroundTextureKey : BATTLE_BACKGROUND_TEXTURE_KEY);
     this.battleActionPresentation.synchronizePresentationState(s.battle,`${s.generation}:${s.epoch}:${s.location.id}`);
     this.state = s;
     this.receivedStateTimestamp = performance.now();

@@ -14,7 +14,7 @@ const THEMES: Record<string, number> = {
   "brine-bank": 0xb5caca, "salt-flat": 0xd4dfd5,
   "ash-edge": 0xa99d97, "cinder-path": 0xa99d97,
   "boar-ridge": 0xe0cba1, "dawn-overlook": 0xe0cba1,
-  "broken-quarry": 0xc9b79b, "crystal-cut": 0xc9b79b, "dry-creek": 0xc9b79b,
+  "old-boundary-gate": 0xc9b79b, "broken-quarry": 0xc9b79b, "crystal-cut": 0xc9b79b, "dry-creek": 0xc9b79b,
   "clover-bank": 0xffffff,
   "fallen-canopy": 0x8db69e, "lantern-wood": 0x8db69e, "moss-clearing": 0x8db69e,
   "old-orchard": 0x8db69e, "root-trail": 0x8db69e,

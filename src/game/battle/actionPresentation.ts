@@ -40,7 +40,7 @@ export class BattleActionPresentation {
   private spriteGeometryCache=new Map<string,Map<string,SpriteHitGeometry>>();
   private releaseSettingsListener:()=>void;
   private releaseSkipListener:()=>void;
-  constructor(private currentRenderScene:Phaser.Scene){
+  constructor(private currentRenderScene:Phaser.Scene, private readBackgroundTextureKey = () => BATTLE_BACKGROUND_TEXTURE_KEY){
     initializeBattleActionSettings();
     this.releaseSettingsListener=subscribeBattleActionSettings(()=>{if(!readBattleActionSettings().enabled)this.skipActionPresentation();});
     this.releaseSkipListener=subscribeBattleActionSkip(()=>this.skipActionPresentation());
@@ -114,14 +114,15 @@ export class BattleActionPresentation {
       const currentMaximumRatio=Math.max(...currentActorUnits.map(currentUnitRecord=>actorSize(currentUnitRecord.side==='enemy'?currentUnitRecord:undefined).scale));
       const currentBaseHeight=Math.min(currentViewHeight*PRESENTATION_HEIGHT_RATIO/currentMaximumRatio,currentViewWidth*0.22/currentMaximumRatio);
       const currentGroundPosition=currentViewOrigin.y+currentViewHeight*PRESENTATION_GROUND_RATIO;
-      const currentBackgroundSource=this.currentRenderScene.textures.get(BATTLE_BACKGROUND_TEXTURE_KEY).getSourceImage() as HTMLImageElement;
+      const currentBackgroundTextureKey = this.readBackgroundTextureKey();
+      const currentBackgroundSource=this.currentRenderScene.textures.get(currentBackgroundTextureKey).getSourceImage() as HTMLImageElement;
       const currentBackgroundHeight=currentViewHeight*PRESENTATION_BACKGROUND_HEIGHT_RATIO;
       const currentBackgroundScale=Math.max(currentViewWidth/currentBackgroundSource.width,currentBackgroundHeight/currentBackgroundSource.height);
       const currentBackgroundCropWidth=currentViewWidth/currentBackgroundScale;
       const currentBackgroundCropHeight=currentBackgroundHeight/currentBackgroundScale;
       // 상하 배경을 줄이고 몸체·숫자는 자르지 않는다. 카메라와 실제 전장 크기는 유지한다.
       this.currentRenderScene.add.rectangle(currentViewOrigin.x+currentViewWidth/2,currentViewOrigin.y+currentViewHeight/2,currentViewWidth,currentViewHeight,PRESENTATION_SURROUND_COLOR).setDepth(PRESENTATION_LAYER_DEPTH);
-      this.currentRenderScene.add.image(currentViewOrigin.x+currentViewWidth/2,currentViewOrigin.y+currentViewHeight/2,BATTLE_BACKGROUND_TEXTURE_KEY).setOrigin(0.5).setScale(currentBackgroundScale)
+      this.currentRenderScene.add.image(currentViewOrigin.x+currentViewWidth/2,currentViewOrigin.y+currentViewHeight/2,currentBackgroundTextureKey).setOrigin(0.5).setScale(currentBackgroundScale)
         .setCrop((currentBackgroundSource.width-currentBackgroundCropWidth)/2,(currentBackgroundSource.height-currentBackgroundCropHeight)/2,currentBackgroundCropWidth,currentBackgroundCropHeight).setDepth(PRESENTATION_LAYER_DEPTH);
       const currentActorObjects=currentActorUnits.map((currentUnitRecord,currentActorIndex)=>{
         const currentActorKind=this.resolvePresentationKind(currentUnitRecord);
