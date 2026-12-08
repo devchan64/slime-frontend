@@ -108,3 +108,7 @@ dist/
 /assets/characters/default/cutins/default-punch-v1.png
 /assets/terrain/grass-v4.png
 /assets/terrain/grass-v4.source.json
+
+# 백엔드 전장 미리보기 exporter의 로컬 출력
+/src/dev/battlefield-fixtures.json
+/src/dev/.preview-*/

@@ -1,3 +1,4 @@
+import {createBattlefieldPreviewPlugin} from './battlefield-preview-data.mjs';
 import {createAssetListPlugin} from './asset-list-module.mjs';
 import {build as buildReviewBundle} from 'vite';
 import {readFileSync, writeFileSync, mkdirSync, mkdtempSync, readdirSync} from 'node:fs';
@@ -22,7 +23,7 @@ for(const currentReviewPage of reviewCatalogValue.pages){
 }
 mkdirSync(reviewOutputRoot,{recursive:true});
 console.log(`${reviewStartedTime}/ui-review/build ${reviewOutputRoot}`);
-const currentReviewBuild=await buildReviewBundle({configFile:false,plugins:[createAssetListPlugin()],base:'./',publicDir:false,esbuild:{jsx:'automatic',jsxImportSource:'preact'},build:{outDir:reviewOutputRoot,emptyOutDir:false,rollupOptions:{preserveEntrySignatures:'strict',input:['review/design-system.html','review/battlefield-preview.html','review/design-system-native.ts','review/battlefield-native.ts'].map(currentEntryPath=>resolveReviewPath(currentEntryPath))}}});
+const currentReviewBuild=await buildReviewBundle({configFile:false,plugins:[createBattlefieldPreviewPlugin(),createAssetListPlugin()],base:'./',publicDir:false,esbuild:{jsx:'automatic',jsxImportSource:'preact'},build:{outDir:reviewOutputRoot,emptyOutDir:false,rollupOptions:{preserveEntrySignatures:'strict',input:['review/design-system.html','review/battlefield-preview.html','review/design-system-native.ts','review/battlefield-native.ts'].map(currentEntryPath=>resolveReviewPath(currentEntryPath))}}});
 function collectReviewFiles(currentDirectoryPath){
  return readdirSync(currentDirectoryPath,{withFileTypes:true}).flatMap(currentDirectoryEntry=>{
  const currentAbsolutePath=resolveReviewPath(currentDirectoryPath,currentDirectoryEntry.name);

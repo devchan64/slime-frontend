@@ -1,3 +1,4 @@
+import {prepareBattlefieldPreviewData} from '../scripts/battlefield-preview-data.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
@@ -9,7 +10,7 @@ const moduleAt=async path=>{
 const {project,pickSurface,canStep,cliffFaces}=await moduleAt('src/game/terrain/elevation.ts');
 const {fieldRoute}=await moduleAt('src/ui/fieldNavigation.ts');
 const {buildMeadowRoad}=await moduleAt('src/game/terrain/meadow.ts');
-const fixtures=JSON.parse(await readFile('src/dev/battlefield-fixtures.json','utf8'));
+const fixtures=JSON.parse(await readFile(prepareBattlefieldPreviewData(),'utf8'));
 const {elevationRange}=await moduleAt('src/game/terrain/viewport.ts');
 for(const state of fixtures)test(`${state.battle.field.name}: 지면 선택과 계단 경로`,()=>{
  const d=state.battle.field;
