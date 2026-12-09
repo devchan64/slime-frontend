@@ -202,3 +202,7 @@ patternDelete: "Delete saved pattern"
 patternSaved: "Changes saved."
 
 patternNotRegistered: "There is no saved pattern to delete. Edit the rules and save a pattern first."
+
+resultGuarded: "Guarded"
+resultMiss: "Miss"
+resultImmune: "Immune"

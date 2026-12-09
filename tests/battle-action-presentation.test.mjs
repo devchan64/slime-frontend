@@ -48,11 +48,11 @@ test('공격 결과의 정수 HP 0만으로 생존 대상 연출을 삭제하지
 test('시점 미지정 다중 타격은 모두 마지막 프레임에 연결하고 합산 피해를 복제하지 않는다',()=>{
  const currentHitMarkers=resolvePresentationHitMarkers([100,150,200],{damage:9,presentationHits:[{damage:2},{damage:3},{damage:4}]});
  assert.deepEqual(currentHitMarkers.map(currentHitMarker=>currentHitMarker.time),[250,250,250]);
- assert.deepEqual(currentHitMarkers.map(currentHitMarker=>formatPresentationHitResult(currentHitMarker.result)),['2','3','4']);
+ assert.deepEqual(currentHitMarkers.map(currentHitMarker=>formatPresentationHitResult(currentHitMarker.result)[0].value),['2','3','4']);
  assert.deepEqual(collectCrossedHitIndices(currentHitMarkers.map(currentHitMarker=>currentHitMarker.time),100,900),[0,1,2]);
  assert.deepEqual(resolvePresentationHitMarkers([100],{healing:5}),[{time:0,result:{damage:undefined,healing:5}}]);
- assert.equal(formatPresentationHitResult({healing:5}),'+5');
- assert.equal(formatPresentationHitResult({damage:0}),'0');
+ assert.deepEqual(formatPresentationHitResult({healing:5}),[{kind:'healing',value:'+5'}]);
+ assert.deepEqual(formatPresentationHitResult({damage:0}),[{kind:'damage',value:'0'}]);
 });
 test('마커 누락·초과·잘못된 확정 결과를 기본값으로 덮지 않는다',()=>{
  for(const currentInvalidResult of [
@@ -68,7 +68,7 @@ test('마커 누락·초과·잘못된 확정 결과를 기본값으로 덮지 �
 
 test('서버 버전 1의 대상·타격 ID·판정 계약을 검증하고 방어·회복 수치를 구분한다',()=>{
  const currentResultRecord={presentationVersion:1,targetId:'enemy',presentationHits:[{id:'hit-1',targetId:'enemy',outcome:'guarded',damage:2}]};
- assert.equal(formatPresentationHitResult(resolvePresentationHitMarkers([100],currentResultRecord)[0].result),'방어 / 2');
+ assert.deepEqual(formatPresentationHitResult(resolvePresentationHitMarkers([100],currentResultRecord)[0].result),[{kind:'label',value:'battle.resultGuarded'},{kind:'damage',value:'2'}]);
  for(const currentInvalidRecord of [
   {...currentResultRecord,presentationVersion:2},
   {...currentResultRecord,presentationHits:undefined},
@@ -77,8 +77,8 @@ test('서버 버전 1의 대상·타격 ID·판정 계약을 검증하고 방어
   {...currentResultRecord,presentationHits:[...currentResultRecord.presentationHits,...currentResultRecord.presentationHits]},
   {...currentResultRecord,presentationHits:[{id:'hit-1',targetId:'enemy',outcome:'miss',damage:2}]},
  ])assert.throws(()=>resolvePresentationHitMarkers([100],currentInvalidRecord));
- assert.equal(formatPresentationHitResult({outcome:'miss'}),'빗나감');
- assert.equal(formatPresentationHitResult({outcome:'immune'}),'무효');
+ assert.deepEqual(formatPresentationHitResult({outcome:'miss',damage:0}),[{kind:'label',value:'battle.resultMiss'}]);
+ assert.deepEqual(formatPresentationHitResult({outcome:'immune',damage:0}),[{kind:'label',value:'battle.resultImmune'}]);
 });
 
 const {outputFiles: currentLayoutFiles}=await build({entryPoints:['src/game/battle/actionLayout.ts'],bundle:true,write:false,platform:'node',format:'esm'});
@@ -144,13 +144,13 @@ test('좌측은 오른쪽·우측은 왼쪽을 보되 원본 방향이 같으면
  assert.equal(shouldMirrorPresentationActor('down_left',false),false);
 });
 
-test('지연 표시된 마지막 타격은 숫자·효과·반동 종료 전까지 연출을 유지한다',()=>{
- assert.equal(hasPresentationPlaybackCompleted(3000,1800,0,280,260,1),false);
- assert.equal(hasPresentationPlaybackCompleted(3260,1800,260,280,260,0),false);
- assert.equal(hasPresentationPlaybackCompleted(3280,1800,280,280,260,0),true);
- assert.equal(hasPresentationPlaybackCompleted(3280,1800,280,280,800,0),false);
- assert.equal(hasPresentationPlaybackCompleted(3800,1800,800,280,800,0),true);
- assert.equal(hasPresentationPlaybackCompleted(1000,1800,800,280,800,0),false);
+test('지연된 마지막 타격의 효과와 반동이 끝나면 액션을 종료한다',()=>{
+ assert.equal(hasPresentationPlaybackCompleted(3000,1800,0,280,260),false);
+ assert.equal(hasPresentationPlaybackCompleted(3260,1800,260,280,260),false);
+ assert.equal(hasPresentationPlaybackCompleted(3280,1800,280,280,260),true);
+ assert.equal(hasPresentationPlaybackCompleted(3280,1800,280,280,800),false);
+ assert.equal(hasPresentationPlaybackCompleted(3800,1800,800,280,800),true);
+ assert.equal(hasPresentationPlaybackCompleted(1000,1800,800,280,800),false);
 });
 
 test('누적 로그 끝에 같은 서버 실행 ID가 다시 추가되어도 한 번만 재생한다',()=>{
@@ -167,13 +167,14 @@ test('누적 로그 끝에 같은 서버 실행 ID가 다시 추가되어도 한
  assert.equal(currentTimeline.pendingActionEntries.length,0);
 });
 
-test('결과 숫자는 부드럽게 나타나 감속 상승한 뒤 완전히 사라진다',()=>{
+test('결과 숫자는 400ms 정지한 뒤 상승하며 사라진다',()=>{
  assert.deepEqual(samplePresentationResultTransition(0),{alpha:0,riseProgress:0});
  assert.equal(samplePresentationResultTransition(84).alpha,1);
  assert.equal(samplePresentationResultTransition(385).alpha,1);
  assert.deepEqual(samplePresentationResultTransition(700),{alpha:0,riseProgress:1});
  assert.ok(samplePresentationResultTransition(600).alpha>0&&samplePresentationResultTransition(600).alpha<1);
- assert.ok(samplePresentationResultTransition(200).riseProgress<samplePresentationResultTransition(400).riseProgress);
+ assert.deepEqual(samplePresentationResultTransition(80),{alpha:1,riseProgress:0});
+ assert.deepEqual(samplePresentationResultTransition(480),{alpha:1,riseProgress:0});
 });
 
 test('등록된 모든 몬스터의 공격은 서로 다른 8개 프레임을 6fps로 한 번 재생한다',async()=>{

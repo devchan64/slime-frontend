@@ -90,10 +90,18 @@ export function resolvePresentationHitMarkers(currentFrameDurations:number[],cur
 }
 
 /** 같은 화면 프레임에 도착한 결과도 서버 순서대로 개별 행에 표시한다. */
-export function formatPresentationHitResult(currentHitResult:PresentationHitResult):string {
-  const currentOutcomeLabel=currentHitResult.outcome==='guarded'?'방어':currentHitResult.outcome==='miss'?'빗나감':currentHitResult.outcome==='immune'?'무효':'';
-  return [currentOutcomeLabel,currentHitResult.damage===undefined?'':String(currentHitResult.damage),
-    currentHitResult.healing===undefined?'':'+'+String(currentHitResult.healing)].filter(Boolean).join(' / ');
+export type BattleResultPart = {kind:'label'|'damage'|'healing'; value:string};
+
+export function formatPresentationHitResult(result:PresentationHitResult):BattleResultPart[] {
+  const parts:BattleResultPart[] = [];
+  const outcome = result.outcome;
+  if (outcome === 'guarded' || outcome === 'miss' || outcome === 'immune') {
+    parts.push({kind:'label', value:{guarded:'battle.resultGuarded',miss:'battle.resultMiss',immune:'battle.resultImmune'}[outcome]});
+    if (outcome !== 'guarded') return parts;
+  }
+  if (result.damage !== undefined) parts.push({kind:'damage', value:String(result.damage)});
+  if (result.healing !== undefined) parts.push({kind:'healing', value:'+' + result.healing});
+  return parts;
 }
 
 /** 연속 피격은 이전 반동 위치에서 이어서 움직이며 누적 변위는 증가시키지 않는다. */
@@ -111,20 +119,16 @@ export function selectPresentationReactionResult(currentHitResults:PresentationH
 }
 
 /** 저FPS로 늦게 표시된 마지막 반응도 끝까지 유지한다. 서버 결과 시각은 바꾸지 않는다. */
-export function hasPresentationPlaybackCompleted(currentElapsedTime:number,currentPlannedDuration:number,currentReactionElapsed:number,currentRecoveryDuration:number,currentEffectDuration:number,currentVisibleResultCount:number):boolean {
-  return currentElapsedTime>=currentPlannedDuration&&currentReactionElapsed>=Math.max(currentRecoveryDuration,currentEffectDuration)&&currentVisibleResultCount===0;
+export function hasPresentationPlaybackCompleted(currentElapsedTime:number,currentPlannedDuration:number,currentReactionElapsed:number,currentRecoveryDuration:number,currentEffectDuration:number):boolean {
+  return currentElapsedTime>=currentPlannedDuration&&currentReactionElapsed>=Math.max(currentRecoveryDuration,currentEffectDuration);
 }
 
 
-export const PRESENTATION_RESULT_DURATION_MS=700;
-const PRESENTATION_RESULT_FADE_IN_RATIO=0.12;
-const PRESENTATION_RESULT_FADE_OUT_START=0.55;
-/** 타격 관측 시점부터 부드럽게 나타나 감속 상승하고 사라진다. */
-export function samplePresentationResultTransition(currentResultElapsed:number){
-  const currentTimeProgress=Math.max(0,Math.min(1,currentResultElapsed/PRESENTATION_RESULT_DURATION_MS));
-  const currentFadeInProgress=Math.min(1,currentTimeProgress/PRESENTATION_RESULT_FADE_IN_RATIO);
-  const currentFadeOutProgress=Math.max(0,(currentTimeProgress-PRESENTATION_RESULT_FADE_OUT_START)/(1-PRESENTATION_RESULT_FADE_OUT_START));
-  const currentSmoothFadeIn=currentFadeInProgress*currentFadeInProgress*(3-2*currentFadeInProgress);
-  const currentSmoothFadeOut=currentFadeOutProgress*currentFadeOutProgress*(3-2*currentFadeOutProgress);
-  return {alpha:currentSmoothFadeIn*(1-currentSmoothFadeOut),riseProgress:1-(1-currentTimeProgress)**3};
+export const RESULT_TEXT_TIMING = {appearMs:80, holdMs:400, fadeMs:220} as const;
+
+export function samplePresentationResultTransition(elapsed:number){
+  const {appearMs, holdMs, fadeMs} = RESULT_TEXT_TIMING;
+  const riseProgress = Math.max(0, Math.min(1, (elapsed - appearMs - holdMs) / fadeMs));
+  const alpha = Math.max(0, Math.min(1, elapsed / appearMs)) * (1 - riseProgress);
+  return {alpha, riseProgress};
 }

@@ -202,3 +202,7 @@ patternDelete: "등록 패턴 삭제"
 patternSaved: "변경이 저장되었습니다."
 
 patternNotRegistered: "등록된 패턴이 없어 삭제할 수 없습니다. 규칙을 편집하고 패턴 저장을 눌러 먼저 등록하세요."
+
+resultGuarded: "방어"
+resultMiss: "빗나감"
+resultImmune: "무효"
