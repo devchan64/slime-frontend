@@ -28,7 +28,7 @@ const { outputFiles: fieldBundleOutputs } = await build({
     },
   }],
 });
-const { FieldSelection } = await import(`data:text/javascript;base64,${Buffer.from(fieldBundleOutputs[0].text).toString('base64')}`);
+const { FieldSelection, FieldEventShortcuts, resolveTrackedFieldMonster } = await import(`data:text/javascript;base64,${Buffer.from(fieldBundleOutputs[0].text).toString('base64')}`);
 
 function collectActionButtons(currentRenderedNode) {
   if (!currentRenderedNode || typeof currentRenderedNode !== 'object') return [];
@@ -131,4 +131,32 @@ test('관문은 온라인 파티 이동만 막고 대여 편성의 이동은 유
     assert.equal(currentTravelButton.props.disabled,Boolean(currentPartyIdentifier));
     assert.equal(currentTravelButton.props.title,currentPartyIdentifier?fieldMessageCatalog.partyTravelBlocked:undefined);
   }
+});
+
+test('같은 이름의 몬스터를 선택한 뒤 위치가 바뀌어도 같은 ID로 조우한다', () => {
+  const originalMonsterPosition = {column:2,row:0};
+  const selectedMonsterEntry = {id:'selected',name:'슬라임',state:'AVAILABLE',position:originalMonsterPosition};
+  const otherMonsterEntry = {...selectedMonsterEntry,id:'other',position:{column:3,row:0}};
+  const currentSelectionState = createSelectionFixture([selectedMonsterEntry,otherMonsterEntry]);
+  let selectedMonsterId;
+  const shortcutButtonList = collectActionButtons(FieldEventShortcuts({
+    state:currentSelectionState,selected:null,select(position, monsterId) {selectedMonsterId=monsterId;},
+  }));
+  shortcutButtonList[0].props.onClick();
+  assert.equal(selectedMonsterId,'selected');
+  selectedMonsterEntry.position = {column:1,row:0};
+  otherMonsterEntry.position = originalMonsterPosition;
+  const trackedFieldMonster = resolveTrackedFieldMonster(currentSelectionState.monsters,selectedMonsterId);
+  assert.deepEqual(trackedFieldMonster.position,{column:1,row:0});
+  let reservedMonsterId;
+  const renderedSelectionTree = FieldSelection({
+    state:currentSelectionState,chosenFieldTarget:'monster:'+selectedMonsterId,selected:trackedFieldMonster.position,
+    disabled:false,walking:null,command(path,body) {reservedMonsterId=body.monsterId;},
+  });
+  const reserveActionButton = collectActionButtons(renderedSelectionTree).find(button=>button.props.children==='조우 시작');
+  reserveActionButton.props.onClick();
+  assert.equal(reservedMonsterId,'selected');
+  selectedMonsterEntry.state='COOLDOWN';
+  assert.equal(resolveTrackedFieldMonster(currentSelectionState.monsters,selectedMonsterId),undefined);
+  assert.equal(resolveTrackedFieldMonster([otherMonsterEntry],selectedMonsterId),undefined);
 });

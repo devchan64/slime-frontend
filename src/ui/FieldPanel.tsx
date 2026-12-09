@@ -19,7 +19,8 @@ import { encounterRoute, fieldDistance, fieldRoute, sameCell } from "./fieldNavi
 
 type Props = {
   state: State; selected: Position | null; disabled: boolean; now: number;
-  select: (position: Position | null) => void;
+  select: (position: Position | null, selectedMonsterId?: string) => void;
+  selectedMonsterId?: string;
   command: (path: string, body?: Record<string, unknown>, currentResultHandler?: (currentCommandResult: any) => void) => unknown;
 };
 export type Walking = { completed: number; total: number; stopping: boolean };
@@ -34,7 +35,11 @@ function formatCompactMovementEstimate(fieldMapDefinition: State["map"], selecte
   return t("field.terrainFpCompact", { expected: expectedMovementCost, max: maximumMovementCost });
 }
 
-export function FieldEventShortcuts({ state, selected, select, disabled }: Pick<Props, "state" | "selected" | "select" | "disabled">) {
+export function resolveTrackedFieldMonster(currentMonsterEntries: State["monsters"], selectedMonsterId?: string) {
+  return currentMonsterEntries.find(monster => monster.id === selectedMonsterId && monster.state !== "COOLDOWN");
+}
+
+export function FieldEventShortcuts({ state, selected, select, disabled, selectedMonsterId }: Pick<Props, "state" | "selected" | "select" | "disabled" | "selectedMonsterId">) {
   const { t, locale } = useTranslation();
   const map = localizedFieldMap(state.map, locale);
   const events = [
@@ -50,10 +55,10 @@ export function FieldEventShortcuts({ state, selected, select, disabled }: Pick<
     .slice(0, EVENT_SHORTCUT_LIMIT);
   return <nav class="field-event-shortcuts" aria-label={t('field.nearbyEvents')}>
     {events.map(event => <button key={event.id} class="secondary" disabled={disabled}
-      aria-pressed={!!selected && sameCell(event.position, selected)}
+      aria-pressed={selectedMonsterId ? event.id === `monster:${selectedMonsterId}` : !!selected && sameCell(event.position, selected)}
       title={`${event.kind ? `${event.kind} · ` : ""}${event.name} · ${t('field.gridDistance',{count:event.distance})}`}
       aria-label={`${event.kind ? `${event.kind} · ` : ""}${event.name} · ${t('field.gridDistance',{count:event.distance})}`}
-      onClick={() => select(event.position)}>
+      onClick={() => select(event.position, event.id.startsWith("monster:") ? event.id.slice(8) : undefined)}>
       {event.kind && <MapKindIcon targetMapSafeTown={event.targetSafeTown}/>}<strong class={event.nameClass}>{event.name}</strong><small>{t('field.shortcutDistance',{count:event.distance})}</small>
     </button>)}
     {!events.length && <p>{t('field.noEvents')}</p>}
@@ -149,13 +154,13 @@ export function FieldSelection({ chosenTargetName, chosenFieldTarget, state, sel
   </section>;
 }
 
-export function FieldPanel({ state, selected, disabled, now, select, command }: Props) {
+export function FieldPanel({ state, selected, disabled, now, select, command, selectedMonsterId }: Props) {
   const { t, locale } = useTranslation();
   state = {...state, map: localizedFieldMap(state.map, locale)};
   const monsters = state.monsters.filter(m => m.state !== "COOLDOWN").sort((a, b) => fieldDistance(state.me.position, a.position) - fieldDistance(state.me.position, b.position) || a.id.localeCompare(b.id));
   const renderMonster = (m: State["monsters"][number]) => <button key={m.id}
-    class={`field-monster secondary ${selected && sameCell(selected, m.position) ? "is-selected" : ""}`}
-    aria-pressed={!!selected && sameCell(selected, m.position)} onClick={() => select(m.position)}>
+    class={`field-monster secondary ${(selectedMonsterId ? selectedMonsterId === m.id : selected && sameCell(selected, m.position)) ? "is-selected" : ""}`}
+    aria-pressed={selectedMonsterId ? selectedMonsterId === m.id : !!selected && sameCell(selected, m.position)} onClick={() => select(m.position, m.id)}>
     <span><strong class={`monster-name ${m.disposition === "AGGRESSIVE" ? "is-aggressive" : "is-passive"}`}>{monsterName(localizedMonster(m, locale))}</strong><small>{m.state === "AVAILABLE" ? t('field.available') : t('field.unavailable')}</small></span>
     <span>{t('field.gridDistance',{count:fieldDistance(state.me.position, m.position)})} <span aria-hidden="true">›</span></span>
   </button>;

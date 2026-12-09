@@ -36,7 +36,7 @@ import { approachMonster } from "./encounterNavigation";
 import { ChatPanel } from "./ChatPanel";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { useMinimumLoading } from "./useMinimumLoading";
-import { FieldPanel, FieldSelection, FieldEventShortcuts, type Walking } from "./FieldPanel";
+import { FieldPanel, FieldSelection, FieldEventShortcuts, resolveTrackedFieldMonster, type Walking } from "./FieldPanel";
 import { fieldRoute, sameCell as same } from "./fieldNavigation";
 import { FieldMapHelp, FieldSelectionHelp } from "./FieldMapHelp";
 import { CharacterSettings } from "./CharacterSettings";
@@ -214,7 +214,20 @@ export function App() {
   }, []);
   const [pickedFieldPositions,setPickedFieldPositions] = useState<Map<string,Position>>(new Map());
   const [chosenFieldTarget,setChosenFieldTarget] = useState('');
+  const [trackedMonsterId, setTrackedMonsterId] = useState<string>();
+  const trackedFieldMonster = state && trackedMonsterId ? resolveTrackedFieldMonster(state.monsters, trackedMonsterId) : undefined;
+  const activeFieldPosition = trackedMonsterId ? trackedFieldMonster?.position ?? null : selected;
+  useEffect(() => {
+    if (!trackedMonsterId) return;
+    renderer.current?.scene.selectCell(trackedFieldMonster?.position ?? null);
+    if (!trackedFieldMonster) {
+      setSelected(null);
+      setTrackedMonsterId(undefined);
+      setChosenFieldTarget(`monster:${trackedMonsterId}`);
+    }
+  }, [trackedMonsterId, trackedFieldMonster?.position.column, trackedFieldMonster?.position.row]);
   function clearFieldCandidates() {
+    setTrackedMonsterId(undefined);
     setPickedFieldPositions(new Map());
     setChosenFieldTarget('');
   }
@@ -252,6 +265,7 @@ export function App() {
           const pickedGameState = stateRef.current;
           const pickedTargets = pickedGameState && pickedFieldTargets && pickedFieldTargets.length > 1
             ? readFieldPickTargets(pickedGameState, '').filter(target => pickedFieldTargets.includes(target.id)) : [];
+          setTrackedMonsterId(undefined);
           setPickedFieldPositions(new Map(pickedTargets.map(target => [target.id, {...target.position}])));
           setChosenFieldTarget('');
           if (disposed) return;
@@ -394,8 +408,9 @@ export function App() {
       });
     } finally { setWalking(null); }
   }
-  const selectField = (position: Position | null) => {
+  const selectField = (position: Position | null, selectedMonsterId?: string) => {
     clearFieldCandidates();
+    setTrackedMonsterId(selectedMonsterId);
     setSelected(position);
     renderer.current?.scene.selectCell(position, true);
   };
@@ -408,7 +423,7 @@ export function App() {
     return pickedTargetPosition && same(target.position, pickedTargetPosition);
   }) : [];
   const selectedPickCandidate = currentFieldCandidates.find(target => target.id === chosenFieldTarget);
-  const fieldSelectionExpired = !!chosenFieldTarget && !selectedPickCandidate;
+  const fieldSelectionExpired = (!!chosenFieldTarget && !selectedPickCandidate) || (!!trackedMonsterId && !trackedFieldMonster);
   const battleCommand = (type: string, targetId?: string, selectedActionIdentifier?: string, requestedAutomaticState?: boolean) =>
     !readBattleActionSettings().busy && command("/v1/game/battle/commands", {
       action: {
@@ -696,8 +711,8 @@ export function App() {
                   onClick={() => {setChosenFieldTarget(target.id);setSelected(target.position);renderer.current?.scene.selectCell(target.position);}}>{target.name}</button>)}
               </nav>}
               {fieldSelectionExpired && <p role="status">{t('field.targetChanged')}</p>}
-              <FieldSelectionHelp currentFieldState={state} selectedFieldPosition={fieldSelectionExpired ? null : selected} />
-              <FieldSelection chosenFieldTarget={selectedPickCandidate?.id} chosenTargetName={selectedPickCandidate?.name} state={state} selected={fieldSelectionExpired ? null : selected} disabled={disabled} gameSessionClient={client} now={(clock + serverOffset.current) / 1000}
+              <FieldSelectionHelp currentFieldState={state} selectedFieldPosition={fieldSelectionExpired ? null : activeFieldPosition} />
+              <FieldSelection chosenFieldTarget={trackedMonsterId ? `monster:${trackedMonsterId}` : selectedPickCandidate?.id} chosenTargetName={selectedPickCandidate?.name} state={state} selected={fieldSelectionExpired ? null : activeFieldPosition} disabled={disabled} gameSessionClient={client} now={(clock + serverOffset.current) / 1000}
                 disabledReason={renderFailed ? t('app.reconnectHelp') : !connected ? t('app.connectingHelp') : loading ? t('app.preparingMap') : t('app.processing')}
                 select={selectField} command={command} walking={walking} walk={requestedWalkingDestination => void run(()=>walk(requestedWalkingDestination))} encounter={id => void run(() => approachEncounter(id))}
                 stop={() => { stopWalking.current = true; setWalking(w => w && { ...w, stopping: true }); }} />
@@ -720,7 +735,7 @@ export function App() {
               </div>
               <div class="field-support-actions"><FieldFirstAid currentGameState={state} actionsAreDisabled={disabled || !!walking}
                 submitFirstAidCommand={(currentBatchIdentifier) => command('/v1/game/skills/first-aid',currentBatchIdentifier?{batchId:currentBatchIdentifier}:{})} /></div>
-              <FieldEventShortcuts state={state} selected={selected} select={selectField} disabled={loading || !!walking} />
+              <FieldEventShortcuts state={state} selectedMonsterId={trackedMonsterId} selected={activeFieldPosition} select={selectField} disabled={loading || !!walking} />
 
 </section>}
             {battle && <BattleActionPlaybackControls/>}
@@ -759,8 +774,8 @@ export function App() {
             {(drawer === "journal" || drawer === "worldMap" && journalDestinationOpen) && <div hidden={drawer !== "journal"} key={`${client.tokens?.user_id}:${state.generation}:${state.epoch}:${state.me.id}`}><MainEventJournal gameSessionClient={client} actionsAreDisabled={busy || !connected} onShowDestinationCity={currentCityIdentifier=>{setSelectedWorldDestination(currentCityIdentifier);setJournalDestinationOpen(true);setDrawer("worldMap");}} /><RefiningMissionPanel gameSessionClient={client} actionsAreDisabled={busy || !connected} characterStateVersion={state.me.version}/></div>}
             {drawer === "loans" && <BorrowedLoansPanel key={`${client.tokens?.user_id}:${state.generation}`} gameSessionClient={client} actionsAreDisabled={busy || !connected} />}
             {drawer === "rewards" && <AccountRewardsPanel initialStorageCategory={initialStorageCategory} key={`${client.tokens?.user_id}:${state.generation}`} gameSessionClient={client} actionsAreDisabled={busy || !connected} />}
-            {drawer === "nearby" && !battle && <FieldPanel state={state} selected={selected} disabled={disabled} now={(clock + serverOffset.current) / 1000}
-              select={p => { selectField(p); setDrawer(null); }} command={command} />}
+            {drawer === "nearby" && !battle && <FieldPanel state={state} selectedMonsterId={trackedMonsterId} selected={activeFieldPosition} disabled={disabled} now={(clock + serverOffset.current) / 1000}
+              select={(position, monsterId) => { selectField(position, monsterId); setDrawer(null); }} command={command} />}
             {drawer === "party" && !battle && (
               <section class="card">
                 <PartyFormationPanel key={JSON.stringify([state.generation,state.epoch,state.me.id,state.location.id,state.me.position.column,state.me.position.row])}
