@@ -160,3 +160,25 @@ test('같은 이름의 몬스터를 선택한 뒤 위치가 바뀌어도 같은 
   assert.equal(resolveTrackedFieldMonster(currentSelectionState.monsters,selectedMonsterId),undefined);
   assert.equal(resolveTrackedFieldMonster([otherMonsterEntry],selectedMonsterId),undefined);
 });
+
+test('파티 동료가 대상에서 4칸 떨어지면 접근을 막고 3칸에서 다시 허용한다', () => {
+  const position = {column: 3, row: 2};
+  const state = createSelectionFixture([{id:'rabbit', name:'들토끼', state:'AVAILABLE', position}]);
+  state.me.id = 'leader';
+  state.party = {leader:'leader', members:['leader','guest']};
+  state.members = [{id:'guest', name:'동료', mode:'FIELD', position:{column:0,row:1}}];
+  const encounterButton = () => collectActionButtons(FieldSelection({
+    state, selected:position, disabled:false, now:0, select(){}, command(){}, walking:null,
+    walk(){}, stop(){}, encounter(){},
+  })).find(button => !button.props['aria-label']);
+  assert.equal(encounterButton().props.disabled, true);
+  state.members[0].position.row = 2;
+  assert.equal(encounterButton().props.disabled, false);
+  state.map.startPoint = {column: 0, row: 1};
+  state.map.safeRadius = 1;
+  assert.equal(encounterButton().props.disabled, true);
+  state.members[0].position.column = 1;
+  assert.equal(encounterButton().props.disabled, false);
+  state.members = [];
+  assert.equal(encounterButton().props.disabled, true);
+});

@@ -146,3 +146,7 @@ pickTarget: 겹친 대상 선택
 targetChanged: "선택한 대상이 이동하거나 사라졌습니다."
 namedAction: "{name} · {action}"
 namedEntrance: "{name} 입구로 이동"
+partyLeaderRequired: "파티장이 조우를 시작할 수 있습니다."
+partyMemberFieldRequired: "파티원 모두 같은 필드에서 탐색 중이어야 합니다."
+partyMemberTooFar: "{name}의 대상까지 거리 {distance}칸 · 3칸 이내로 모이면 조우할 수 있습니다."
+partyMemberInsideSafeZone: "{name} 님이 안전구간 안에 있습니다. 안전구간 밖에서 대상과 3칸 이내로 모여 주세요."

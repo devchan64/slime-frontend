@@ -35,6 +35,30 @@ function formatCompactMovementEstimate(fieldMapDefinition: State["map"], selecte
   return t("field.terrainFpCompact", { expected: expectedMovementCost, max: maximumMovementCost });
 }
 
+function formatEncounterApproachCost(fieldMap: State["map"], approachRoute: Position[] | null) {
+  if (!approachRoute) return t('field.noApproach');
+  if (!approachRoute.length) return t('field.adjacentCompact');
+  return fieldMap.movementCosts
+    ? formatCompactMovementEstimate(fieldMap, approachRoute)
+    : t('field.approachCost', {count: approachRoute.length});
+}
+
+function partyEncounterBlockReason(state: State, target: Position) {
+  if (!state.party) return null;
+  if (state.party.leader !== state.me.id) return t('field.partyLeaderRequired');
+  for (const memberId of state.party.members) {
+    if (memberId === state.me.id) continue;
+    const member = state.members.find(entry => entry.id === memberId);
+    if (!member || member.mode !== 'FIELD') return t('field.partyMemberFieldRequired');
+    const distance = fieldDistance(member.position, target);
+    if (distance > 3) return t('field.partyMemberTooFar', { name: member.name, distance });
+    if (fieldDistance(member.position, state.map.startPoint) <= state.map.safeRadius) {
+      return t('field.partyMemberInsideSafeZone', {name: member.name});
+    }
+  }
+  return null;
+}
+
 export function resolveTrackedFieldMonster(currentMonsterEntries: State["monsters"], selectedMonsterId?: string) {
   return currentMonsterEntries.find(monster => monster.id === selectedMonsterId && monster.state !== "COOLDOWN");
 }
@@ -104,11 +128,13 @@ export function FieldSelection({ chosenTargetName, chosenFieldTarget, state, sel
       {monsters.map(m => {
         const distance = fieldDistance(state.me.position, m.position);
         const route = encounterRoute(state.me.position, m.position, state.map);
+        const partyBlock = field && m.state === "AVAILABLE" ? partyEncounterBlockReason(state, m.position) : null;
         return <div class="field-target" key={m.id}><div>
           <strong class={`monster-name ${m.disposition === "AGGRESSIVE" ? "is-aggressive" : "is-passive"}`}>{monsterName(localizedMonster(m, locale))}</strong>
-          <small>{m.state !== "AVAILABLE" ? t('field.encounterBusy') : distance > 1 ? route ? state.map.movementCosts ? formatCompactMovementEstimate(state.map, route) : t('field.approachCost',{count:route.length}) : t('field.noApproach') : t('field.adjacentCompact')}</small></div>
+          <small>{m.state !== "AVAILABLE" ? t('field.encounterBusy') : formatEncounterApproachCost(state.map, route)}</small>
+          {partyBlock && <small role="status">{partyBlock}</small>}</div>
           <button class="secondary compact" aria-label={t('field.clearSelection')} onClick={() => select(null)}>{t('field.clear')}</button>
-          <button class="compact" disabled={disabled || isHealthDepleted(state.me) || !field || m.state !== "AVAILABLE" || (distance > 1 && (!route || !encounter || !canStep))}
+          <button class="compact" disabled={disabled || !!partyBlock || isHealthDepleted(state.me) || !field || m.state !== "AVAILABLE" || (distance > 1 && (!route || !encounter || !canStep))}
             onClick={() => distance > 1 ? encounter?.(m.id) : command("/v1/game/encounters/reserve", { monsterId: m.id })}>{chosenTargetName ? t('field.namedAction',{name:chosenTargetName, action:t(distance > 1 ? 'field.approachEncounter' : 'field.startEncounter')}) : t(distance > 1 ? 'field.approachEncounter' : 'field.startEncounter')}</button>
           {gameSessionClient && !!state.me.borrowedPartyLoanIds?.length && <BorrowedParticipationPreview
             currentGameClient={gameSessionClient} currentGameState={state} currentActionsDisabled={disabled}/>}
@@ -162,7 +188,8 @@ export function FieldPanel({ state, selected, disabled, now, select, command, se
     class={`field-monster secondary ${(selectedMonsterId ? selectedMonsterId === m.id : selected && sameCell(selected, m.position)) ? "is-selected" : ""}`}
     aria-pressed={selectedMonsterId ? selectedMonsterId === m.id : !!selected && sameCell(selected, m.position)} onClick={() => select(m.position, m.id)}>
     <span><strong class={`monster-name ${m.disposition === "AGGRESSIVE" ? "is-aggressive" : "is-passive"}`}>{monsterName(localizedMonster(m, locale))}</strong><small>{m.state === "AVAILABLE" ? t('field.available') : t('field.unavailable')}</small></span>
-    <span>{t('field.gridDistance',{count:fieldDistance(state.me.position, m.position)})} <span aria-hidden="true">›</span></span>
+    <span>{t('field.gridDistance',{count:fieldDistance(state.me.position, m.position)})} <span aria-hidden="true">›</span>
+      {m.state === "AVAILABLE" && <small>{formatEncounterApproachCost(state.map, encounterRoute(state.me.position, m.position, state.map))}</small>}</span>
   </button>;
   const currentWaypointBuildings = state.map.buildings?.filter(currentCityBuilding => currentCityBuilding.facilityKind !== 'residence') ?? [];
   const reservation = state.reservation;

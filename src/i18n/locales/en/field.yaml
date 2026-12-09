@@ -146,3 +146,7 @@ pickTarget: Choose an overlapping target
 targetChanged: "The selected target has moved or disappeared."
 namedAction: "{name} · {action}"
 namedEntrance: "Move to the entrance of {name}"
+partyLeaderRequired: "The party leader starts encounters."
+partyMemberFieldRequired: "All party members must be exploring the same field."
+partyMemberTooFar: "{name} is {distance} tiles from the target. Gather within 3 tiles to start the encounter."
+partyMemberInsideSafeZone: "{name} is inside the safe zone. Gather outside the safe zone within 3 tiles of the target."
