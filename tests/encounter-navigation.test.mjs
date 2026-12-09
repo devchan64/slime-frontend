@@ -44,10 +44,11 @@ test('이동 중인 대상은 최신 위치로 접근 경로 갱신',async()=>{
  assert.equal(events.at(-1)[0],'reserve');
 });
 test('중지·맵 변경·예약된 대상은 자동 조우하지 않음',async()=>{
- for(const reason of ['stop','map','target']) {
+ for(const reason of ['stop','map','RESERVED','ENGAGED','COOLDOWN']) {
   const {state,events,controls}=setup();let stop=false;controls.stopped=()=>stop;
-  controls.pause=async()=>{if(reason==='stop')stop=true;else if(reason==='map')state.location.id='grove';else state.monsters[0].state='RESERVED';};
-  if(reason==='target')await assert.rejects(approachMonster('slime',controls),{name:'LocalizedError',key:'field.approachTargetLost'});
+  controls.pause=async()=>{if(reason==='stop')stop=true;else if(reason==='map')state.location.id='grove';else state.monsters[0].state=reason;};
+  if(reason==='RESERVED'||reason==='ENGAGED')await assert.rejects(approachMonster('slime',controls),{name:'LocalizedError',key:'field.approachTargetBusy'});
+  else if(reason==='COOLDOWN')await assert.rejects(approachMonster('slime',controls),{name:'LocalizedError',key:'field.approachTargetLost'});
   else await approachMonster('slime',controls);
   assert.equal(events.length,1);assert.equal(events[0][0],'move');
  }

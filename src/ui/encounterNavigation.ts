@@ -20,6 +20,9 @@ export async function approachMonster(monsterId: string, controls: {
     if (isHealthDepleted(latest.me)) throw new LocalizedError('field.healthDepleted');
     if (latest.me.fp !== undefined && latest.me.fp < 0) throw new LocalizedError('field.approachFpDebt');
     const monster = latest.monsters.find(m => m.id === monsterId);
+    if (monster?.state === 'RESERVED' || monster?.state === 'ENGAGED') {
+      throw new LocalizedError('field.approachTargetBusy');
+    }
     if (!monster || monster.state !== 'AVAILABLE') throw new LocalizedError('field.approachTargetLost');
     if (fieldDistance(latest.me.position, monster.position) <= 1) {
       await controls.reserve(monsterId);
