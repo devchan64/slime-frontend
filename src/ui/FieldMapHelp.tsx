@@ -5,15 +5,14 @@ import { FieldLocationHelp } from './FieldPanel';
 import { sameCell } from './fieldNavigation';
 import { TerrainLegend } from './TerrainLegend';
 
-export function FieldMapHelp({ currentFieldState, selectedFieldPosition }: {
+export function FieldSelectionHelp({ currentFieldState, selectedFieldPosition }: {
   currentFieldState: State; selectedFieldPosition: Position | null;
 }) {
   const { t: translateHelpMessage } = useTranslation();
   const selectedMonsterPresent = selectedFieldPosition !== null && currentFieldState.monsters.some(
     currentMonsterEntry => currentMonsterEntry.state !== 'COOLDOWN' && sameCell(currentMonsterEntry.position, selectedFieldPosition),
   );
-  return <section class="card field-help-card" aria-label={translateHelpMessage('app.fieldHelp')}>
-    <div class="field-help-context" aria-live="polite">
+  return <div class="field-help-context" aria-live="polite">
       {!selectedFieldPosition ? <p>{translateHelpMessage('app.fieldHelpSelect')}</p>
         : selectedMonsterPresent ? <>
           <p class="field-help-coordinates">{translateHelpMessage('field.compactCoordinates', {
@@ -22,7 +21,12 @@ export function FieldMapHelp({ currentFieldState, selectedFieldPosition }: {
           })}</p>
           <p>{translateHelpMessage('app.fieldHelpEncounter')}</p>
         </> : <FieldLocationHelp state={currentFieldState} selected={selectedFieldPosition} />}
-    </div>
+    </div>;
+}
+
+export function FieldMapHelp({ currentFieldState }: { currentFieldState: State }) {
+  const { t: translateHelpMessage } = useTranslation();
+  return <section class="card field-help-card" aria-label={translateHelpMessage('app.fieldHelp')}>
     <details><summary>{translateHelpMessage('app.fieldHelp')}</summary>
     <ul class="field-help-controls" aria-label={translateHelpMessage('app.cameraControls')}>
       <li>{translateHelpMessage('app.fieldHelpSelection')}</li>

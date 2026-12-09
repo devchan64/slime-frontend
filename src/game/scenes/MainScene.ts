@@ -211,7 +211,7 @@ export class MainScene extends Phaser.Scene {
   private terrainPlan: TerrainPlan | null = null;
   private panStart: MapPointerGesture & {x:number;y:number;scrollX:number;scrollY:number} | null = null;
   private battleMode: "MOVE" | "ATTACK" | null = null;
-  private onSelect: (p: Position) => void;
+  private onSelect: (p: Position, fieldTargetIdentifiers?: string[]) => void;
   private previousMap = "";
   private preparedLocation = "";
   private onReady: (location: string) => void;
@@ -232,7 +232,7 @@ export class MainScene extends Phaser.Scene {
   private cityBuildingRegions: CityBuildingRegion[] = [];
   private safeBarrierSprites: Phaser.GameObjects.Mesh[] = [];
   private reducedMotionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
-  constructor(onSelect: (p: Position) => void, onReady: (location: string) => void, onFailure: (failureNoticeValue: Notice, currentFailureDetail?: {stage:"terrain-validation"|"asset-load"; error:unknown}) => void,currentMapResourceKeys?:string[],currentActorResourceKinds?:string[]) {
+  constructor(onSelect: (p: Position, fieldTargetIdentifiers?: string[]) => void, onReady: (location: string) => void, onFailure: (failureNoticeValue: Notice, currentFailureDetail?: {stage:"terrain-validation"|"asset-load"; error:unknown}) => void,currentMapResourceKeys?:string[],currentActorResourceKinds?:string[]) {
     super("world");
     this.currentActorResourceKinds=currentActorResourceKinds;
     this.currentMapResourceKeys=currentMapResourceKeys?new Set(currentMapResourceKeys):undefined;
@@ -375,6 +375,7 @@ export class MainScene extends Phaser.Scene {
       if (!this.state) return;
       const picked = pickSurface(at.x, at.y, this.viewSurface!, this.terrainPlan!.heights);
       const visibleActorRegions: ActorPickRegion[] = [];
+      const fieldTargetIdentifiers = new Set<string>();
       for (const renderedSceneChild of this.children.list) {
         if (!(renderedSceneChild instanceof Phaser.GameObjects.Image) || !renderedSceneChild.visible) continue;
         const renderedActorPosition = renderedSceneChild.getData('actorSelectionPosition') as Position | undefined;
@@ -389,12 +390,21 @@ export class MainScene extends Phaser.Scene {
           renderedSceneChild.flipY ? renderedSceneChild.height - 1 - actorPixelRow : actorPixelRow,
           renderedSceneChild.texture.key, renderedSceneChild.frame.name);
         if (actorTextureAlpha === null || actorTextureAlpha < ACTOR_PICK_ALPHA_MINIMUM) continue;
+        const actorSelectionIdentifier = renderedSceneChild.getData('actorSelectionIdentifier');
+        if (actorSelectionIdentifier) fieldTargetIdentifiers.add(actorSelectionIdentifier);
         visibleActorRegions.push({position: renderedActorPosition, depth: renderedSceneChild.depth,
           left: renderedImageBounds.left, right: renderedImageBounds.right,
           top: renderedImageBounds.top, bottom: renderedImageBounds.bottom});
       }
       const currentSurfaceCell = picked ? fromView(picked, this.surface(), this.rotation) : null;
-      const currentBuildingHit = this.cityBuildingRegions.some(currentBuildingRegion => currentBuildingRegion.polygons.some(currentBuildingPolygon => Phaser.Geom.Polygon.Contains(currentBuildingPolygon, at.x, at.y)));
+      const matchingBuildingRegions = this.cityBuildingRegions.filter(currentBuildingRegion => currentBuildingRegion.polygons.some(currentBuildingPolygon => Phaser.Geom.Polygon.Contains(currentBuildingPolygon, at.x, at.y)));
+      const currentBuildingHit = matchingBuildingRegions.length > 0;
+      if (!this.state.battle) {
+        for (const matchingBuildingRegion of matchingBuildingRegions) {
+          const selectedBuildingRecord = this.state.map.buildings?.find(building => building.origin.column === matchingBuildingRegion.position.column && building.origin.row === matchingBuildingRegion.position.row);
+          if (selectedBuildingRecord?.entrance) fieldTargetIdentifiers.add('building:' + selectedBuildingRecord.id);
+        }
+      }
       const cell = pickActorPosition(at, visibleActorRegions, this.selected)
         ?? ((currentSurfaceCell || currentBuildingHit) && this.state.map.safeTown && !this.state.battle
           ? findNearestWalkableTile(at, this.state.map, this.project)
@@ -402,7 +412,7 @@ export class MainScene extends Phaser.Scene {
       if (cell) {
         this.selected = cell;
         this.draw();
-        this.onSelect(cell);
+        this.onSelect(cell, this.state.battle ? undefined : [...fieldTargetIdentifiers]);
       }
     });
     this.input.on("pointerupoutside", (currentPointerEvent:Phaser.Input.Pointer) => {
@@ -979,7 +989,7 @@ export class MainScene extends Phaser.Scene {
       createFieldRestEffectSprite(this, p, height, depth + ACTOR_DEPTH.labelOffset);
     }
     for (const createdActorChild of this.children.list.slice(firstChild)) {
-      if (createdActorChild instanceof Phaser.GameObjects.Image && !createdActorChild.getData('characterOutlineLayer')) createdActorChild.setData('actorSelectionPosition', {...pos});
+      if (createdActorChild instanceof Phaser.GameObjects.Image && !createdActorChild.getData('characterOutlineLayer')) createdActorChild.setData({actorSelectionPosition:{...pos}, actorSelectionIdentifier:motionKey});
     }
     if (currentFieldCombatIndicator && !this.state?.battle)
       createFieldCombatIndicator(this, p, height, this.annotationDepth(), currentFieldCombatIndicator);

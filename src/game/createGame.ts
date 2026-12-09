@@ -7,7 +7,7 @@ import { MainScene } from "./scenes/MainScene";
 import type { Position } from "../client/types";
 export function createGame(
   parent: HTMLElement,
-  onSelect: (p: Position) => void,
+  onSelect: (p: Position, fieldTargetIdentifiers?: string[]) => void,
   onReady: (location: string) => void,
   onFailure: (failureNoticeValue: Notice, currentFailureDetail?: {stage:"terrain-validation"|"asset-load"; error:unknown}) => void,
   currentGameConstructor: typeof Phaser.Game = Phaser.Game,

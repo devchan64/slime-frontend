@@ -1,6 +1,6 @@
 import {groupBagSupplies} from '../client/bagStacks';
 import {BagItemIcon} from './BagItemIcon';
-import {formatEquipmentItemName} from '../client/equipment';
+import {type BagEquipmentSelection, formatEquipmentDifference, formatEquipmentItemName} from '../client/equipment';
 import {isHealthFull} from '../client/health-state.mjs';
 import {TravelerPermitList} from './TravelerPermitList';
 import { EquipmentHistory } from './EquipmentHistory';
@@ -14,7 +14,8 @@ import { useTranslation } from '../i18n';
 const BAG_SUPPLIES_PAGE_SIZE = 10;
 const BAG_REFINING_GRADE_KEYS = {low:'app.refiningGradeLow',medium:'app.refiningGradeMedium',high:'app.refiningGradeHigh'} as const;
 
-export function BagPanel({me, gameSessionClient, actionsAreDisabled = true, submitConsumableUse}: {
+export function BagPanel({me, gameSessionClient, actionsAreDisabled = true, submitConsumableUse, openEquipmentLoadout}: {
+  openEquipmentLoadout?: (selectedBagEquipment: BagEquipmentSelection) => void;
   me: State['me']; gameSessionClient: Client; actionsAreDisabled?: boolean; submitConsumableUse?: (currentItemIdentifier: string) => unknown;
 }) {
   const {t: translateBagText, locale: currentLocaleCode} = useTranslation();
@@ -133,6 +134,19 @@ export function BagPanel({me, gameSessionClient, actionsAreDisabled = true, subm
         {currentInventoryPage.items.map(currentEquipmentEntry => <li key={currentEquipmentEntry.instanceId}>
           <div><BagItemIcon itemId={currentEquipmentEntry.definitionId} kind="equipment"/><strong>{formatEquipmentItemName(currentEquipmentEntry,currentLocaleCode)}</strong><span>{translateBagText(currentEquipmentEntry.reserved ? 'equipment.reserved' : currentEquipmentEntry.equippedSlot ? 'equipment.equipped' : 'equipment.emptySlot')}</span></div>
           <p>{translateBagText('equipment.durability')} {currentEquipmentEntry.currentDurability}/{currentEquipmentEntry.maxDurability} · {currentEquipmentEntry.weightG} g</p>
+          <details><summary>{translateBagText('equipment.compareDetails')}</summary>
+            <p>{translateBagText('equipment.comparison', {
+              attack: formatEquipmentDifference(currentEquipmentEntry.statBonus.attackFlat - (currentInventoryPage.slots[currentEquipmentEntry.slot]?.statBonus.attackFlat ?? 0)),
+              defense: formatEquipmentDifference(currentEquipmentEntry.statBonus.defenseFlat - (currentInventoryPage.slots[currentEquipmentEntry.slot]?.statBonus.defenseFlat ?? 0)),
+            })}</p>
+            {currentEquipmentEntry.weaponSkill && <p>{translateBagText('equipment.weaponSkillLevel', {
+              name:currentEquipmentEntry.weaponSkill.nameTranslations[currentLocaleCode],
+              level:me.skills[currentEquipmentEntry.weaponSkill.id] ?? 0,
+            })}</p>}
+            {openEquipmentLoadout && <button class="secondary compact" onClick={() => openEquipmentLoadout({
+              slot:currentEquipmentEntry.slot, instanceId:currentEquipmentEntry.instanceId, pageCursors:equipmentPageCursorHistory,
+            })}>{translateBagText('equipment.manageLoadout')}</button>}
+          </details>
           <button class="secondary compact" onClick={() => setHistoryInstanceIdentifier(currentEquipmentEntry.instanceId)}>{translateBagText('equipment.history')}</button>
           {currentEquipmentEntry.currentDurability === 0 && <p>{translateBagText('equipment.broken')}</p>}
         </li>)}

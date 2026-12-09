@@ -8,6 +8,10 @@ function isNonnegativeInteger(currentNumberValue) {
   return Number.isSafeInteger(currentNumberValue) && (currentNumberValue) >= 0;
 }
 function validateEquipmentInstance(currentInstanceValue) {
+  const relatedWeaponSkill = currentInstanceValue?.weaponSkill;
+  if (relatedWeaponSkill != null && (typeof relatedWeaponSkill.id !== 'string' || !relatedWeaponSkill.id.trim()
+      || !['ko','en'].every(locale => typeof relatedWeaponSkill.nameTranslations?.[locale] === 'string' && relatedWeaponSkill.nameTranslations[locale].trim())))
+    throw new Error('장비 무기술 정보가 올바르지 않습니다.');
   if(currentInstanceValue && (currentInstanceValue.itemLevel!==undefined||currentInstanceValue.performanceVersion!==undefined) && (![1,2].includes(currentInstanceValue.itemLevel)||!Number.isSafeInteger(currentInstanceValue.performanceVersion)||currentInstanceValue.performanceVersion<1))throw new Error('장비 생산 레벨 응답이 올바르지 않습니다.');
   if (!currentInstanceValue || !isEquipmentIdentifier(currentInstanceValue.instanceId)
       || typeof currentInstanceValue.definitionId !== 'string' || !/^[a-z][a-z0-9-]*$/.test(currentInstanceValue.definitionId)

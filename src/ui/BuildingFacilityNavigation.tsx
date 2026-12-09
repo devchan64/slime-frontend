@@ -1,4 +1,4 @@
-import {CITY_FACILITY_SERVICES} from './cityFacilityServices';
+import {canOpenFacilityService, CITY_FACILITY_SERVICES} from './cityFacilityServices';
 import type {ComponentChildren} from 'preact';
 import {useState} from 'preact/hooks';
 import type {Client} from '../client/api';
@@ -37,7 +37,7 @@ export function BuildingFacilityNavigation({currentBuildingDefinition,gameSessio
       const CurrentServicePanel = facilityServicePanels[serviceIdentifier];
       currentServiceEntries.push({
         serviceIdentifier, serviceLabel: translateBuildingText(serviceLabelKey),
-        serviceAvailable: facilityInteractionAvailable || serviceIdentifier === 'formation' || serviceIdentifier === 'recruitment',
+        serviceAvailable: canOpenFacilityService(serviceIdentifier, facilityInteractionAvailable),
         serviceContent: <CurrentServicePanel {...sharedFacilityProperties}/>,
       });
     }

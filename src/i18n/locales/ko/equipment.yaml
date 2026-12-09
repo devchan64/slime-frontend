@@ -50,3 +50,6 @@ nextPage: 다음
 historyPage: "{page}페이지"
 inventoryPagination: 장비 목록 페이지 이동
 inventoryPageHelp: 현재 페이지의 장비 중 선택한 장착 부위에 맞는 장비를 표시합니다.
+compareDetails: 장비 비교
+weaponSkillLevel: "{name} · 현재 {level}레벨"
+manageLoadout: 장착 관리

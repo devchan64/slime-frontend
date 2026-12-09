@@ -3,23 +3,21 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Client } from '../client/api';
 import { ApiError } from '../client/response';
 import { LocalizedError, noticeText, type Notice } from '../client/notice';
-import { formatEquipmentItemName, EQUIPMENT_SLOT_NAMES, parseEquipmentInventory, type EquipmentInventoryPage, type EquipmentInstanceEntry, type EquipmentSlotName, type EquipmentLoadoutCommand } from '../client/equipment';
+import { formatEquipmentDifference, formatEquipmentItemName, EQUIPMENT_SLOT_NAMES, parseEquipmentInventory, type EquipmentInventoryPage, type EquipmentInstanceEntry, type EquipmentSlotName, type EquipmentLoadoutCommand, type BagEquipmentSelection } from '../client/equipment';
 import { useTranslation } from '../i18n';
 import './equipment.css';
 
 const EQUIPMENT_SLOT_LABEL_KEYS = {main_hand:'mainHand', off_hand:'offHand', body:'body', back:'back', feet:'feet', tool:'tool'} as const;
-function formatEquipmentDifference(currentBonusDifference: number) {
-  return currentBonusDifference >= 0 ? `+${currentBonusDifference}` : String(currentBonusDifference);
-}
 
-export function EquipmentPanel({gameSessionClient, actionsAreDisabled, characterStateVersion}: {
-  gameSessionClient: Client; actionsAreDisabled: boolean; characterStateVersion: number;
+
+export function EquipmentPanel({gameSessionClient, actionsAreDisabled, characterStateVersion, initialBagSelection}: {
+  gameSessionClient: Client; actionsAreDisabled: boolean; characterStateVersion: number; initialBagSelection?: BagEquipmentSelection;
 }) {
   const {t: translateEquipmentText, locale: currentLocaleCode} = useTranslation();
   const [historyInstanceIdentifier,setHistoryInstanceIdentifier] = useState<string | null>(null);
   const [currentInventoryPage, setCurrentInventoryPage] = useState<EquipmentInventoryPage | null>(null);
-  const [equipmentPageCursorHistory,setEquipmentPageCursorHistory]=useState<string[]>(['']);
-  const [selectedEquipmentSlot, setSelectedEquipmentSlot] = useState<EquipmentSlotName>('main_hand');
+  const [equipmentPageCursorHistory,setEquipmentPageCursorHistory]=useState<string[]>(initialBagSelection?.pageCursors ?? ['']);
+  const [selectedEquipmentSlot, setSelectedEquipmentSlot] = useState<EquipmentSlotName>(initialBagSelection?.slot ?? 'main_hand');
   const [currentEquipmentNotice, setCurrentEquipmentNotice] = useState<Notice>('');
   const [equipmentRequestPending, setEquipmentRequestPending] = useState(false);
   const [unresolvedEquipmentCommand, setUnresolvedEquipmentCommand] = useState<EquipmentLoadoutCommand | null>(null);
@@ -56,7 +54,7 @@ export function EquipmentPanel({gameSessionClient, actionsAreDisabled, character
   }
   useEffect(() => {equipmentPanelActive.current = true; return () => {equipmentPanelActive.current = false;};}, []);
   useEffect(() => {
-    if (!currentInventoryPage || characterStateVersion > currentInventoryPage.characterVersion) void loadEquipmentInventory();
+    if (!currentInventoryPage || characterStateVersion > currentInventoryPage.characterVersion) void loadEquipmentInventory(currentInventoryPage ? undefined : initialBagSelection?.pageCursors);
   }, [characterStateVersion]);
   async function submitEquipmentCommand(currentLoadoutCommand: EquipmentLoadoutCommand) {
     if (equipmentRequestActive.current || actionsAreDisabled || !equipmentSessionMatches()) return;
@@ -92,6 +90,8 @@ export function EquipmentPanel({gameSessionClient, actionsAreDisabled, character
   const equipmentActionsLocked = actionsAreDisabled || equipmentRequestPending || !!unresolvedEquipmentCommand;
   const selectedSlotEquipment = currentInventoryPage?.slots[selectedEquipmentSlot];
   const matchingEquipmentItems = currentInventoryPage?.items.filter(currentItemEntry => currentItemEntry.slot === selectedEquipmentSlot) ?? [];
+  if (initialBagSelection) matchingEquipmentItems.sort((firstEquipmentEntry, secondEquipmentEntry) =>
+    Number(secondEquipmentEntry.instanceId === initialBagSelection.instanceId) - Number(firstEquipmentEntry.instanceId === initialBagSelection.instanceId));
   return <section class="equipment-panel" aria-label={translateEquipmentText('equipment.title')}>
     <header><h3>{translateEquipmentText('equipment.title')}</h3><button class="secondary" disabled={equipmentActionsLocked} onClick={() => void loadEquipmentInventory()}>{translateEquipmentText('equipment.refresh')}</button></header>
     {currentEquipmentNotice && <p role={currentEquipmentNotice instanceof Error ? 'alert' : 'status'}>{noticeText(currentEquipmentNotice,currentLocaleCode,translateEquipmentText)}</p>}

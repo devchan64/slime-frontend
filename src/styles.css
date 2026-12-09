@@ -1271,10 +1271,10 @@ body.battle-preview-shell .preview-hud { display: contents; }
 .field-control-card .field-target small { display: block; margin-top: 2px; font-size: var(--ui-font-meta); line-height: 1.4; }
 .field-control-card .field-command-body { overflow: visible; }
 .field-location-help { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin-bottom: 6px; }
-.field-help-card .field-location-help p { margin: 0; font-size: var(--ui-font-label); }
-.field-help-card .field-help-context { color: var(--text); }
-.field-help-card .field-help-context p { margin: 0; font-size: var(--ui-font-label); line-height: 1.5; }
-.field-help-card .field-location-help { margin: 0; }
+.field-selected-commands .field-location-help p { margin: 0; font-size: var(--ui-font-label); }
+.field-selected-commands .field-help-context { color: var(--text); }
+.field-selected-commands .field-help-context p { margin: 0; font-size: var(--ui-font-label); line-height: 1.5; }
+.field-selected-commands .field-location-help { margin: 0; }
 .field-help-controls { display: flex; flex-wrap: wrap; gap: 4px 16px; list-style: none; padding: 8px 0; margin: 8px 0 0; border-top: 1px solid var(--border); color: var(--muted); font-size: 11px; line-height: 1.5; }
 .field-help-card .terrain-legend { justify-content: flex-start; gap: 4px 12px; padding: 0; background: transparent; }
 .field-help-card .terrain-legend b { font-size: 14px; }

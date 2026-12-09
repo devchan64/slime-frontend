@@ -7,6 +7,7 @@ export type EquipmentInstanceEntry = {
   instanceId: string; definitionId: string; definitionVersion: number; stateVersion: number;
   nameTranslations: {ko: string; en: string}; description: string; slot: EquipmentSlotName;
   equippedSlot: EquipmentSlotName | null; reserved: boolean;
+  weaponSkill?: {id: string; nameTranslations: {ko: string; en: string}} | null;
   itemLevel?:number; performanceVersion?:number;
   currentDurability: number; maxDurability: number; weightG: number;
   statBonus: {attackFlat: number; defenseFlat: number};
@@ -20,6 +21,7 @@ export type EquipmentInventoryPage = {
   slots: Partial<Record<EquipmentSlotName, EquipmentInstanceEntry>>;
   knownEquipmentWeightG: number; nextCursor: string | null;
 };
+export type BagEquipmentSelection = {slot: EquipmentSlotName; instanceId: string; pageCursors: string[]};
 export type EquipmentLoadoutCommand = {
   requestId: string; expectedVersion: number; slot: EquipmentSlotName;
   instanceId: string | null; expectedInstanceVersion: number | null;
@@ -35,4 +37,8 @@ export function mergeEquipmentInventoryPages(previousInventoryPage: EquipmentInv
   if (receivedInventoryPage.items.some(currentItemEntry => previousInstanceIdentifiers.has(currentItemEntry.instanceId)))
     throw new LocalizedError('equipment.inventoryChanged');
   return {...receivedInventoryPage, ...(receivedInventoryPage.equipActionPoints?{equipActionPoints:{...previousInventoryPage.equipActionPoints,...receivedInventoryPage.equipActionPoints}}:{}), items:[...previousInventoryPage.items, ...receivedInventoryPage.items]};
+}
+
+export function formatEquipmentDifference(currentBonusDifference: number) {
+  return currentBonusDifference >= 0 ? `+${currentBonusDifference}` : String(currentBonusDifference);
 }

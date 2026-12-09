@@ -1,3 +1,4 @@
+import {canUseFacilityServices} from './cityFacilityServices';
 import {BuildingFacilityNavigation} from './BuildingFacilityNavigation';
 import {FieldExploration} from './FieldExploration';
 import {isHealthDepleted} from '../client/health-state.mjs';
@@ -59,7 +60,8 @@ export function FieldEventShortcuts({ state, selected, select, disabled }: Pick<
   </nav>;
 }
 
-export function FieldSelection({ state, selected, disabled, select, command, walking, walk, stop, encounter, disabledReason, gameSessionClient, now }: Props & {
+export function FieldSelection({ chosenFieldTarget, state, selected, disabled, select, command, walking, walk, stop, encounter, disabledReason, gameSessionClient, now }: Props & {
+  chosenFieldTarget?: string;
   gameSessionClient?: Client;
   walking: Walking | null; walk: (requestedWalkingDestination?: Position) => void; stop: () => void; encounter?: (monsterId: string) => void; disabledReason?: string;
 }) {
@@ -78,19 +80,19 @@ export function FieldSelection({ state, selected, disabled, select, command, wal
     <progress value={walking.completed} max={walking.total} aria-label={t('field.progressLabel')} />
   </section>;
   if (!selected) return null;
-  const selectedCityBuilding = findCityBuilding(state.map.buildings,selected);
+  const selectedCityBuilding = !chosenFieldTarget || chosenFieldTarget.startsWith('building:') ? findCityBuilding(state.map.buildings,selected) : undefined;
   const currentBuildingEntrance = selectedCityBuilding?.entrance;
   const currentEntranceRoute = currentBuildingEntrance ? fieldRoute(state.me.position,currentBuildingEntrance,state.map) : null;
   const atBuildingEntrance = currentBuildingEntrance ? sameCell(state.me.position,currentBuildingEntrance) : false;
   const blocked = state.map.blocked.some(p => sameCell(p, selected));
   const path = fieldRoute(state.me.position, selected, state.map);
   const here = sameCell(state.me.position, selected);
-  const monsters = state.monsters.filter(m => m.state !== "COOLDOWN" && sameCell(m.position, selected));
+  const monsters = state.monsters.filter(m => m.state !== "COOLDOWN" && sameCell(m.position, selected) && (!chosenFieldTarget || chosenFieldTarget === "monster:"+m.id));
   const gate = state.map.connections.find(g => sameCell(g, selected));
   const selectedGuardCenter = gate ? findFieldGuardCenter(state.map,gate.id) : undefined;
   const safe = state.map.safeTown || fieldDistance(state.map.startPoint, selected) <= state.map.safeRadius;
   const field = state.me.mode === "FIELD";
-  const facilityInteractionAvailable=field&&!state.me.battleId&&!state.battle&&!state.reservation;
+  const facilityInteractionAvailable = canUseFacilityServices(state);
   const unavailable = !field ? t('field.finishPreparation') : disabled ? disabledReason ?? t('field.busy') : null;
   return <section class="field-selection" aria-label={t('field.selectedLocation')}>
     <div class="field-command-body">
@@ -111,7 +113,7 @@ export function FieldSelection({ state, selected, disabled, select, command, wal
       {selectedCityBuilding && <div class="field-target"><div class="field-target-summary">
         <strong>{t(`city.${selectedCityBuilding.facilityKind}`)}</strong>
         {!!selectedCityBuilding.npcs?.length && <small>{t('city.staff',{names:selectedCityBuilding.npcs.map(currentFacilityNpc=>currentFacilityNpc.name).join(', ')})}</small>}
-        <small>{atBuildingEntrance?t('city.arrived'):t('city.entranceHelp')}</small></div>
+        <small>{atBuildingEntrance ? t('city.arrived') : currentEntranceRoute?.length ? t('city.entranceHelp') : t('field.noRoute')}</small></div>
         <button class="secondary compact" onClick={()=>select(null)}>{t('field.clear')}</button>
         {!atBuildingEntrance && <button disabled={disabled || !field || !canStep || !currentEntranceRoute?.length}
           onClick={()=>walk(selectedCityBuilding.entrance)}>{t('city.approach')}</button>}</div>}
@@ -184,16 +186,15 @@ export function FieldLocationHelp({ state: currentFieldState, selected: selected
   if (!selectedFieldPosition) return null;
   const currentLocalizedMap = localizedFieldMap(currentFieldState.map, currentDisplayLocale);
   const selectedCityBuilding = findCityBuilding(currentLocalizedMap.buildings, selectedFieldPosition);
-  const selectedWalkingDestination = selectedCityBuilding?.entrance ?? selectedFieldPosition;
-  const selectedWalkingRoute = fieldRoute(currentFieldState.me.position, selectedWalkingDestination, currentLocalizedMap);
+  const selectedWalkingRoute = selectedCityBuilding ? null : fieldRoute(currentFieldState.me.position, selectedFieldPosition, currentLocalizedMap);
   const selectedMapConnection = currentLocalizedMap.connections.find(currentMapConnection => sameCell(currentMapConnection, selectedFieldPosition));
   const selectedPositionBlocked = currentLocalizedMap.blocked.some(currentBlockedPosition => sameCell(currentBlockedPosition, selectedFieldPosition));
   const selectedPositionCurrent = sameCell(currentFieldState.me.position, selectedFieldPosition);
   return <div class="field-location-help">
     <p>{translateFieldMessage('field.compactCoordinates', {column: selectedFieldPosition.column, row: selectedFieldPosition.row, height: heightAt(selectedFieldPosition, currentLocalizedMap)})}</p>
-    <p>{selectedCityBuilding ? translateFieldMessage(sameCell(currentFieldState.me.position, selectedCityBuilding.entrance) ? 'city.arrived' : 'city.approach') : selectedPositionBlocked ? translateFieldMessage('field.blockedHelp') : selectedPositionCurrent
+    {!selectedCityBuilding && <p>{selectedPositionBlocked ? translateFieldMessage('field.blockedHelp') : selectedPositionCurrent
       ? translateFieldMessage(selectedMapConnection ? 'field.destinationArrival' : 'field.currentHelp')
       : selectedWalkingRoute ? translateFieldMessage(selectedMapConnection ? 'field.destinationRoute' : 'field.walkRoute', {count: selectedWalkingRoute.length})
-      : translateFieldMessage('field.noRoute')}</p>
+      : translateFieldMessage('field.noRoute')}</p>}
   </div>;
 }
