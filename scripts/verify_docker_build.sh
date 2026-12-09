@@ -10,7 +10,8 @@ mkdir -p "$CURRENT_OUTPUT_DIRECTORY"
 docker compose -f docker-compose.local.yml config --quiet
 docker build --build-context slime-assets=../slime-assets \
   --build-arg "VITE_API_BASE_URL=${VITE_API_BASE_URL:-}" \
-  --build-arg "VITE_IDENTITY_API_BASE_URL=${VITE_IDENTITY_API_BASE_URL:-}" \
+  --build-arg "VITE_COGNITO_DOMAIN=${VITE_COGNITO_DOMAIN:-}" \
+  --build-arg "VITE_COGNITO_CLIENT_ID=${VITE_COGNITO_CLIENT_ID:-}" \
   --iidfile "$CURRENT_OUTPUT_DIRECTORY/image-id.txt" -t "$CURRENT_VALIDATION_IMAGE" .
 docker run --rm --network none "$CURRENT_VALIDATION_IMAGE" nginx -t
 docker run --rm --network none --entrypoint sh "$CURRENT_VALIDATION_IMAGE" -c '
@@ -19,5 +20,5 @@ docker run --rm --network none --entrypoint sh "$CURRENT_VALIDATION_IMAGE" -c '
   test -f /usr/share/nginx/html/index.html
   if [ -n "$1" ]; then grep -Fl -- "$1" /usr/share/nginx/html/assets/*.js >/dev/null; fi
   if [ -n "$2" ]; then grep -Fl -- "$2" /usr/share/nginx/html/assets/*.js >/dev/null; fi
-' verify-built-addresses "${VITE_API_BASE_URL:-}" "${VITE_IDENTITY_API_BASE_URL:-}"
+' verify-built-addresses "${VITE_API_BASE_URL:-}" "${VITE_COGNITO_DOMAIN:-}"
 printf '%s\n' "$CURRENT_VALIDATION_IMAGE" > "$CURRENT_OUTPUT_DIRECTORY/passed-image.txt"

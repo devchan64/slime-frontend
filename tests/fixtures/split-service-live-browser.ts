@@ -17,14 +17,12 @@ async function waitSocketConnection(){
  assertBrowserCondition(currentSocketConnected,'게임 WebSocket 연결 실패');
 }
 (async()=>{try{
- const currentCredentialsRecord={user_id:'splitbrowserhero',password:currentTestContext.password};
  if(currentTestContext.rejectOrigin){
   let currentCorsRejected=false;
-  try{await currentGameClient.request('/v1/auth/register',currentCredentialsRecord);}catch(currentFailureError){currentCorsRejected=currentFailureError instanceof TypeError;}
+  try{await currentGameClient.request('/v1/auth/cognito/exchange',currentTestContext.exchangeRequests[0]);}catch(currentFailureError){currentCorsRejected=currentFailureError instanceof TypeError;}
   assertBrowserCondition(currentCorsRejected,'허용되지 않은 origin의 JSON 가입 요청이 차단되지 않았습니다.');
  }else{
-  await currentGameClient.request('/v1/auth/register',currentCredentialsRecord);
-  assertBrowserCondition(await currentGameClient.login(currentCredentialsRecord.user_id,currentCredentialsRecord.password),'로그인 실패');
+  assertBrowserCondition(await currentGameClient.loginWithCognito(currentTestContext.exchangeRequests.shift()),'로그인 실패');
   await waitSocketConnection();
   await currentGameClient.command('/v1/characters/me',{character_name:'분리브라우저모험가'});
   await currentGameClient.command('/v1/world/enter');
@@ -37,7 +35,7 @@ async function waitSocketConnection(){
   assertBrowserCondition(await currentGameClient.logout(),'로그아웃 실패');
   const currentRevokedResponse=await fetch(currentTestContext.gameOrigin+'/v1/game/state',{headers:{Authorization:'Bearer '+currentPreviousToken},redirect:'error'});
   assertBrowserCondition(currentRevokedResponse.status===401,'로그아웃한 토큰 재사용');
-  assertBrowserCondition(await currentGameClient.login(currentCredentialsRecord.user_id,currentCredentialsRecord.password),'재로그인 실패');
+  assertBrowserCondition(await currentGameClient.loginWithCognito(currentTestContext.exchangeRequests.shift()),'재로그인 실패');
   await waitSocketConnection();
   assertBrowserCondition(currentGameClient.state!.generation===currentGenerationBefore+2,'세대 전환 누락');
   for(const currentFieldName of ['id','name','coins','cp','sp','materials','skills','guildMembership'] as const)

@@ -38,7 +38,7 @@ test('다른 계정으로 로그인하면 이전 계정의 높은 세대와 상�
  const currentTextClient=new TextClient('http://localhost',{fetcher:async()=>Response.json(currentResponses.shift())});
  currentTextClient.tokens={user_id:'first',access_token:'first-token',refresh_token:'first-refresh'};
  currentTextClient.accept(createSessionState('first',99));
- await currentTextClient.login('second','test-password');
+ await currentTextClient.login({client:'cli',code:'test-code',code_verifier:'v'.repeat(43)});
  assert.equal(currentTextClient.state.me.id,'second');
  assert.equal(currentTextClient.state.generation,1);
 });

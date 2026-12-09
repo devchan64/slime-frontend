@@ -1,5 +1,5 @@
 import { createInterface } from 'node:readline/promises';
-import { Writable } from 'node:stream';
+import { authorizeTextClient } from './text-cognito-login.mjs';
 import { TextClient, formatState } from './text-client-core.mjs';
 
 const TERMINAL_TIMEOUT_LIMIT_MS=2147483647;
@@ -106,23 +106,21 @@ retry                  결과 불명 명령을 같은 요청 ID로 재확인
 help / quit            도움말 / 로그아웃 후 종료`;
 
 const args = process.argv.slice(2);
-if ((args.length !== 1 && args.length !== 2) || args[0] === '--help') {
-  console.log('사용법: node scripts/text-client.mjs 게임API주소 [인증API주소]\n아이디·비밀번호는 터미널에서 입력합니다.\n\n' + HELP);
+if (args.length !== 1 || args[0] === '--help') {
+  console.log('사용법: node scripts/text-client.mjs 게임API주소\nCOGNITO_DOMAIN과 COGNITO_CLIENT_ID를 설정하고 표시되는 URL을 같은 컴퓨터의 브라우저에서 여세요.\n\n' + HELP);
   process.exitCode = args[0] === '--help' ? 0 : 1;
 } else if (!process.stdin.isTTY || !process.stdout.isTTY) {
   console.error('비밀번호를 숨길 수 있는 대화형 터미널에서 실행하세요.');
   process.exitCode = 1;
 } else {
-  let hidden = false;
-  const output = new Writable({ write(chunk, encoding, done) { if (!hidden) process.stdout.write(chunk); done(); } });
-  const terminal = createInterface({ input: process.stdin, output, terminal: true });
+  const terminal = createInterface({ input: process.stdin, output: process.stdout, terminal: true });
   const inputClosed = new AbortController();
   let client;
   let timer;
   let queue = Promise.resolve();
   let stopped = false;
   let logoutOnExit = true;
-  let lastRefresh = Date.now();
+  let lastRefresh;
   let currentPrivateDisplayTimer;
   let currentPrivateDisplayActive=false;
   function clearPrivateMessageDisplay(){
@@ -142,15 +140,9 @@ if ((args.length !== 1 && args.length !== 2) || args[0] === '--help') {
   terminal.on('SIGINT', () => { stopped = true; terminal.close(); });
   terminal.on('close', () => { stopped = true; inputClosed.abort(); });
   try {
-    client = new TextClient(args[0],{identityBaseUrl:args[1]});
-    const user = await terminal.question('아이디: ', { signal: inputClosed.signal });
-    process.stdout.write('비밀번호: ');
-    hidden = true;
-    let password;
-    try { password = await terminal.question('', { signal: inputClosed.signal }); }
-    finally { terminal.history = []; hidden = false; process.stdout.write('\n'); }
-    try { await client.login(user, password); }
-    finally { password = undefined; }
+    client = new TextClient(args[0]);
+    await client.login(await authorizeTextClient(inputClosed.signal));
+    lastRefresh = Date.now();
     console.log(formatState(client.state));
     console.log(HELP);
     let maintenancePending = false;
@@ -159,7 +151,7 @@ if ((args.length !== 1 && args.length !== 2) || args[0] === '--help') {
       maintenancePending = true;
       void serialize(async () => {
         if (stopped) return;
-        if (Date.now() - lastRefresh >= 12 * 60 * 1000) {
+        if (Date.now() - lastRefresh >= client.tokens.expires_in * 800) {
           await client.refresh();
           lastRefresh = Date.now();
         }

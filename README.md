@@ -39,7 +39,7 @@ docker compose -f docker-compose.local.yml up -d --build
 
 ## 사용과 검증
 
-- 아이디는 영문 소문자·숫자만, 비밀번호는 공백 없는 ASCII 문자로 가입한다. 기존 계정 로그인은 유지한다.
+- 웹 빌드에 VITE_COGNITO_DOMAIN과 VITE_COGNITO_CLIENT_ID를 지정한다. 로그인 버튼은 Cognito Managed Login을 열고 첫 인증 시 새 게임 계정을 생성한다. 터미널은 COGNITO_DOMAIN과 COGNITO_CLIENT_ID를 읽고 브라우저 인증을 기다린다.
 - 캐릭터 이름만 입력하고 입장한다. 고정 역할·성별 선택은 없다.
 - 맵에서 셀을 선택하고 이동 버튼을 누른다. 방향키로 셀 선택, 휠로 확대·축소, 시점 복귀로 캐릭터를 찾을 수 있다.
 - 연결점 위에서 다른 맵으로 이동한다. 조우 가능한 몹 옆에서는 조우 버튼을 사용한다.
@@ -121,18 +121,15 @@ SLIME_SPONSOR_SDK_FILE=/absolute/path/to/costume.js \
 전체 검사에도 같은 환경 변수를 지정할 수 있다. SDK 소스를 프론트에 복제하거나 형제 저장소 경로를 실행 기본값으로 고정하지 않는다. 테스트 결과와 운영 광고 소재·계약·측정 검증은 구분한다.
 
 
-### 별도 인증 API 주소
+### Cognito와 게임 API 주소
 
-게임과 인증 API를 서로 다른 주소로 제공할 때 브라우저 빌드 설정에 `VITE_API_BASE_URL`(게임)과 `VITE_IDENTITY_API_BASE_URL`(인증)을 지정한다. 인증 주소는 인증 정보·쿼리·프래그먼트 없는 절대 HTTP(S) 주소이며 원격 배포에서는 HTTPS를 사용한다. 이 설정은 공개 서비스 주소이고 비밀값을 포함하지 않는다. 각 서버에 웹 origin의 CORS 허용이 필요하다.
-
-`/v1/auth/*` 요청은 인증 주소로, 게임 HTTP·heartbeat·게임/채팅 WebSocket은 게임 주소로 보낸다. 인증 주소를 생략하면 기존 단일 API 주소를 사용한다. 잘못된 명시 주소는 즉시 거절하며 인증 서버 오류 시 게임 서버로 재전송하지 않는다. 브라우저 HTTP 리다이렉트도 거절한다. 변경한 주소는 새 프론트 빌드에 반영해야 하며 서버 서비스 분리·TLS·라우팅 배포를 자동 수행하지 않는다.
-
+웹 빌드에 `VITE_COGNITO_DOMAIN`, `VITE_COGNITO_CLIENT_ID`, `VITE_API_BASE_URL`을 지정한다. 웹과 터미널은 Cognito의 `/oauth2/token`에서 인증 코드 교환과 토큰 갱신을 수행한다. 게임 세션 시작·조회·종료 요청은 게임 API의 `/v1/auth/session`, `/v1/auth/me`, `/v1/auth/logout`으로 보낸다.
 
 ### Docker 빌드의 공용 에셋과 API 주소
 
 Compose는 `slime-assets`를 별도 BuildKit context로 전달한다. 빌드 단계에서만 `/slime-assets`에 읽기 전용으로 연결해 등록부·잠금 해시를 검사하고 Vite로 번들링한다. 최종 nginx 이미지에는 `dist`만 전달하며 에셋 저장소·제작 산출물을 런타임에 참조하지 않는다. 인접 `../slime-assets` 원본이 없으면 빌드는 실패한다.
 
-`VITE_API_BASE_URL`·`VITE_IDENTITY_API_BASE_URL`은 Compose 빌드 인수로 전달한다. 인증 주소가 비어 있으면 기존 단일 API 설정을 유지한다. 컨테이너 실행 후 환경변수만 바꿔서는 이미 생성된 정적 번들의 주소가 바뀌지 않는다. Docker build를 직접 사용할 경우 `--build-context slime-assets=../slime-assets`와 필요한 `--build-arg`를 지정한다.
+게임 API 주소와 Cognito 공개 설정은 Compose 빌드 인수로 전달한다. 컨테이너 실행 후 환경변수만 바꿔서는 이미 생성된 정적 번들의 주소가 바뀌지 않는다. Docker build를 직접 사용할 경우 `--build-context slime-assets=../slime-assets`와 필요한 `--build-arg`를 지정한다.
 
 `npm run build:docker:verified`는 Compose 설정 검사·별도 검증 이미지 빌드·네트워크 없는 일회 컨테이너의 `nginx -t`와 최종 이미지의 공용 원본 부재·지정 API 주소의 JS 포함 여부를 검사한다. 실행 로그는 `.local/logs/`, 이미지 ID와 성공 표식은 `.tmp/test/frontend-docker-build/<한국 시각>/`에 저장한다. 기존 웹 컨테이너를 재시작하거나 운영 이미지를 배포하지 않는다. 검증 이미지는 `slime-frontend-validation:<한국 시각>`으로 보존하며 삭제는 별도 수동 작업이다. 이는 브라우저 기능·CORS·실제 API 연결 검사를 대신하지 않는다.
 
@@ -152,7 +149,7 @@ Vite 6.4.3·YAML 2.8.3을 고정하고 잠금 파일의 esbuild 0.25.12·PostCSS
 
 ### 분리 서버 브라우저 통신 검사 번들
 
-`node scripts/build-backend-acceptance.mjs split-service <출력 JS 절대 경로>`는 공개 `Client`를 포함한 브라우저 검사 번들을 만든다. 출력은 `.tmp/test/split-service-browser/<한국 시각>/client.js`에 보관하고 서버 검증 측으로 명시적으로 전달한다. 실행 측은 HTML에서 번들보다 먼저 `globalThis.__SLIME_SPLIT_CONTEXT__`에 `gameOrigin`, `identityOrigin`, `password`(일회 테스트 계정용), `rejectOrigin`을 주입하고 `/test-result` POST 결과를 수집한다. 비밀번호·토큰을 번들·실행 로그·Git에 저장하지 않는다.
+`node scripts/build-backend-acceptance.mjs split-service <출력 JS 절대 경로>`는 공개 `Client`를 포함한 브라우저 검사 번들을 만든다. 출력은 `.tmp/test/split-service-browser/<한국 시각>/client.js`에 보관하고 서버 검증 측으로 명시적으로 전달한다. 실행 측은 HTML에서 번들보다 먼저 `globalThis.__SLIME_SPLIT_CONTEXT__`에 `gameOrigin`, `identityOrigin`, `exchangeRequests`(같은 테스트 주체의 일회용 PKCE 인가 코드 요청 두 개), `rejectOrigin`을 주입하고 `/test-result` POST 결과를 수집한다. 비밀번호·토큰을 번들·실행 로그·Git에 저장하지 않는다.
 
 실제 Chrome의 별도 origin에서 인증·게임 HTTP와 게임 WebSocket을 사용한다. 정상 경로는 가입·로그인·생성·입장·토큰 갱신·로그아웃·기존 토큰 401·재로그인 후 캐릭터 보존을 검사한다. `rejectOrigin`은 CORS 미허용 origin의 JSON 가입 요청 차단 검사다. fetch는 목적지 origin/path만 기록하고 실제 요청·응답을 대체하지 않는다. 실제 UI 버튼·전체 WebGL 플레이·운영 TLS 수용을 대신하지 않는다. 번들의 출처와 SHA-256은 실행 측에서 기록한다.
 

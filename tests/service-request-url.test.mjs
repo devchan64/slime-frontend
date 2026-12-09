@@ -2,21 +2,9 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {build} from 'esbuild';
-import {createServiceRequestResolver} from '../src/client/service-request-url.mjs';
 import {TextClient} from '../scripts/text-client-core.mjs';
 
-test('인증 주소 미설정은 기존 API 주소이며 별도 주소는 명시한 인증 경로에만 사용한다',()=>{
- const currentDefaultResolver=createServiceRequestResolver('/gateway');
- assert.equal(currentDefaultResolver('/v1/auth/login'),'/gateway/v1/auth/login');
- const currentSplitResolver=createServiceRequestResolver('https://game.example','https://identity.example/base/');
- assert.equal(currentSplitResolver('/v1/auth/operations/receipt/resolve'),'https://identity.example/base/v1/auth/operations/receipt/resolve');
- for(const currentRequestPath of ['/v1/game/state','/v1/sessions/heartbeat','/v1/authentication','/v2/costumes'])
-  assert.equal(currentSplitResolver(currentRequestPath),'https://game.example'+currentRequestPath);
- for(const currentInvalidAddress of ['', '/identity','ftp://identity.example','https://user:pass@identity.example','https://identity.example/?token=value','https://identity.example/#part'])
-  assert.throws(()=>createServiceRequestResolver('',currentInvalidAddress));
-});
-
-test('실제 두 HTTP 서버에서 GUI와 텍스트의 인증 요청을 분리하고 장애 시 게임으로 재전송하지 않는다',async()=>{
+test('실제 두 HTTP 서버에서 GUI와 텍스트의 게임 세션 요청이 기존 인증 주소로 전달되지 않는다',async()=>{
  const currentReceivedRequests=[];
  async function startTestService(currentServiceName){
   const currentHttpServer=createServer((currentRequest,currentResponse)=>{
@@ -42,9 +30,9 @@ test('실제 두 HTTP 서버에서 GUI와 텍스트의 인증 요청을 분리�
    }}]});
   const {Client}=await import(`data:text/javascript;base64,${Buffer.from(currentBrowserBundle.outputFiles[0].text).toString('base64')}`);
   for(const currentServiceClient of [new Client(),new TextClient(currentGameService.origin,{identityBaseUrl:currentIdentityService.origin})]){
-   for(const currentAuthPath of ['register','login','refresh','logout','operations/receipt/resolve']){
+   for(const currentAuthPath of ['session','me','logout']){
     await currentServiceClient.request('/v1/auth/'+currentAuthPath,{});
-    assert.deepEqual(currentReceivedRequests.at(-1),{service:'identity',path:'/v1/auth/'+currentAuthPath});
+    assert.deepEqual(currentReceivedRequests.at(-1),{service:'game',path:'/v1/auth/'+currentAuthPath});
    }
    await currentServiceClient.request('/v1/characters/me',{});
    assert.deepEqual(currentReceivedRequests.at(-1),{service:'game',path:'/v1/characters/me'});
@@ -53,7 +41,7 @@ test('실제 두 HTTP 서버에서 GUI와 텍스트의 인증 요청을 분리�
    const currentRequestsBeforeFailure=currentReceivedRequests.length;
    await assert.rejects(currentServiceClient.request('/v1/auth/operations/fail/resolve',{}));
    assert.equal(currentReceivedRequests.length,currentRequestsBeforeFailure+1);
-   assert.equal(currentReceivedRequests.at(-1).service,'identity');
+   assert.equal(currentReceivedRequests.at(-1).service,'game');
   }
  }finally{
   await Promise.all([currentGameService,currentIdentityService].map(currentServiceRecord=>new Promise(currentResolveCallback=>currentServiceRecord.server.close(currentResolveCallback))));

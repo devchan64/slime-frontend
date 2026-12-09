@@ -1,4 +1,4 @@
-import {createServiceRequestResolver} from "./service-request-url.mjs";
+import {requestCognitoTokens} from "./cognito-tokens.mjs";
 import { watchUserActivity } from "./userActivity";
 import { LocalizedError, type Notice } from './notice';
 import { getLocale } from "../i18n";
@@ -7,7 +7,6 @@ export { ApiError } from "./response";
 import type { State, Tokens } from "./types";
 const API_BASE =
   (import.meta.env.VITE_API_BASE_URL as string | undefined) || "";
-const resolveHttpRequestUrl=createServiceRequestResolver(API_BASE,import.meta.env?.VITE_IDENTITY_API_BASE_URL as string | undefined);
 const HEARTBEAT_MS = 10000;
 const SOCKET_RESPONSE_TIMEOUT_MS = 30000;
 const RECONNECT_MAX_MS = 5000;
@@ -55,18 +54,18 @@ export class Client {
   onChatStatus: (ready: boolean) => void = () => {};
   onState: (state: State) => void = () => {};
   onStatus: (ready: boolean, message: Notice) => void = () => {};
-  async request(path: string, body?: unknown, currentRequestMethod?: "GET" | "POST" | "PUT"): Promise<any> {
+  async request(path: string, body?: unknown, currentRequestMethod?: "GET" | "POST" | "PUT", accessToken=this.tokens?.access_token): Promise<any> {
     const currentRequestStarted=performance.now();
     const sessionRevision=this.sessionRevision;
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
     try {
-      const response = await fetch(resolveHttpRequestUrl(path), {
+      const response = await fetch(API_BASE + path, {
         method: currentRequestMethod ?? (body === undefined ? "GET" : "POST"),
         headers: {
           "Content-Type": "application/json",
-          ...(this.tokens
-            ? { Authorization: `Bearer ${this.tokens.access_token}` }
+          ...(accessToken
+            ? { Authorization: `Bearer ${accessToken}` }
             : {}),
         },
         body: body === undefined ? undefined : JSON.stringify(body),
@@ -90,18 +89,23 @@ export class Client {
     }
   }
 
-  async login(user_id: string, password: string): Promise<boolean> {
+  async loginWithCognito(currentCodeExchange: {code: string, code_verifier: string}): Promise<boolean> {
     this.disconnect();
+    this.tokens=null;
+    this.state=null;
     const revision=this.sessionRevision;
     try {
-      const response=await this.request("/v1/auth/login", {user_id,password});
+      const tokens=await requestCognitoTokens(import.meta.env.VITE_COGNITO_DOMAIN,import.meta.env.VITE_COGNITO_CLIENT_ID,
+        {grant_type:"authorization_code",redirect_uri:location.origin+"/auth/callback",...currentCodeExchange});
       if (revision!==this.sessionRevision) return false;
-      const tokens=await this.resolve(response,revision);
+      const session=await this.request("/v1/auth/session",{}, "POST", tokens.access_token);
       if (revision!==this.sessionRevision) return false;
-      this.tokens=tokens;
-      const state=await this.request("/v1/game/state");
+      const state=await this.request("/v1/game/state",undefined,"GET",tokens.access_token);
       if (revision!==this.sessionRevision) return false;
+      if (!session.user_id || session.user_id!==state.me.id || session.generation!==state.generation)
+        throw new ApiError("INVALID_API_RESPONSE","로그인 세션과 게임 상태가 일치하지 않습니다.",502);
       this.acceptServerTimestamp(state);
+      this.tokens={...tokens,user_id:session.user_id};
       this.state=state;
       this.onState(state);
       this.stopped=false;
@@ -122,7 +126,7 @@ export class Client {
         this.refreshTimer=null;
         await this.refreshTokens();
       },
-      12 * 60 * 1000,
+      Math.max(1000, (this.tokens?.expires_in ?? 900) * 800),
     );
   }
   private refreshTokens(): Promise<boolean> {
@@ -131,11 +135,12 @@ export class Client {
     const request=(async () => {
       if (this.stopped || !this.tokens) return false;
       try {
-        const tokens = await this.request("/v1/auth/refresh", {
+        const tokens = await requestCognitoTokens(import.meta.env.VITE_COGNITO_DOMAIN,import.meta.env.VITE_COGNITO_CLIENT_ID,{
+          grant_type:"refresh_token",
           refresh_token: this.tokens.refresh_token,
         });
         if (this.stopped || sessionRevision!==this.sessionRevision) return false;
-        this.tokens=tokens;
+        this.tokens={...this.tokens,...tokens};
         this.scheduleRefresh();
         return true;
       } catch (e) {
@@ -459,30 +464,12 @@ export class Client {
     this.socket = null;
     ws?.close();
   }
-  private async resolve(result: any, revision: number): Promise<any> {
-    if (revision!==this.sessionRevision) return null;
-    for (let attempt = 0; result.pending && attempt < 60; attempt++) {
-      this.onStatus(false, {key: "network.transitioning"});
-      await new Promise((resolve) => setTimeout(resolve, 1000));
-      if (revision!==this.sessionRevision) return null;
-      result = await this.request(
-        `/v1/auth/operations/${result.operationId}/resolve`,
-        { receipt: result.receipt },
-      );
-      if (revision!==this.sessionRevision) return null;
-    }
-    if (result.pending)
-      throw new LocalizedError("network.transitionDelayed");
-    return result;
-  }
   async logout(): Promise<boolean> {
     // 이 로그아웃이 발생시킨 소켓 만료가 HTTP 전환 완료를 무효화하지 않게 한다.
     this.disconnect();
     const revision=this.sessionRevision;
     try {
-      const response=await this.request("/v1/auth/logout", {});
-      if (revision!==this.sessionRevision) return false;
-      await this.resolve(response,revision);
+      await this.request("/v1/auth/logout", {});
       if (revision!==this.sessionRevision) return false;
       this.disconnect();
       this.tokens=null;

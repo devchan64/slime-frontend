@@ -17,7 +17,7 @@ test('실제 입력만 전송하고 연속 입력을 병합하며 정리 후 전
  stop();late();assert.equal(count,2);assert.equal(timers.size,0);assert.equal(listeners.size,0);
 });
 
-const bundled=await build({entryPoints:['src/client/api.ts'],bundle:true,write:false,format:'esm',platform:'node',define:{'import.meta.env':'{}'},plugins:[{name:'locale-test',setup(b){b.onResolve({filter:/^\.\.\/i18n$/},()=>({path:'locale',namespace:'test'}));b.onLoad({filter:/.*/,namespace:'test'},()=>({contents:'export const getLocale=()=>"ko";'}));}}]});
+const bundled=await build({entryPoints:['src/client/api.ts'],bundle:true,write:false,format:'esm',platform:'node',define:{'import.meta.env':JSON.stringify({VITE_COGNITO_DOMAIN:'https://login.example',VITE_COGNITO_CLIENT_ID:'web-client'})},plugins:[{name:'locale-test',setup(b){b.onResolve({filter:/^\.\.\/i18n$/},()=>({path:'locale',namespace:'test'}));b.onLoad({filter:/.*/,namespace:'test'},()=>({contents:'export const getLocale=()=>"ko";'}));}}]});
 const {Client,ApiError}=await import(`data:text/javascript;base64,${Buffer.from(bundled.outputFiles[0].text).toString('base64')}`);
 test('유휴 오류는 입력 감시·연결·생존 타이머를 정리하고 자동 재접속하지 않는다',async()=>{
  const originals=Object.fromEntries(['WebSocket','document','location','setInterval','clearInterval','setTimeout','clearTimeout'].map(k=>[k,globalThis[k]]));
@@ -146,14 +146,14 @@ test('이전 세션의 늦은 HTTP 유휴 오류는 새 로그인 연결을 끊�
  } finally {globalThis.fetch=previous;}
 });
 
-test('이전 세션에서 진행 중인 토큰 갱신의 성공·실패는 새 세션을 변경하지 않는다',async()=>{
+test('이전 세션에서 진행 중인 토큰 갱신의 성공·실패는 새 세션을 변경하지 않는다',async t=>{
  const oldSet=globalThis.setTimeout,oldClear=globalThis.clearTimeout;
  const timers=new Map();let id=0;
  try {
   globalThis.setTimeout=(fn,delay)=>{timers.set(++id,{fn,delay});return id;};globalThis.clearTimeout=key=>timers.delete(key);
   for(const fail of [false,true]){
    const client=new Client();client.stopped=false;client.tokens={access_token:'old',refresh_token:'old-refresh'};
-   let resolve,reject;client.request=()=>new Promise((yes,no)=>{resolve=yes;reject=no;});
+   let resolve,reject;t.mock.method(globalThis,"fetch",()=>new Promise((yes,no)=>{resolve=yes;reject=no;}));
    client.scheduleRefresh();const callback=[...timers.values()][0].fn;timers.clear();const pending=callback();
    client.disconnect();client.stopped=false;const current={access_token:'new',refresh_token:'new-refresh'};client.tokens=current;
    client.scheduleRefresh();const scheduled=[...timers.keys()];
@@ -165,33 +165,41 @@ test('이전 세션에서 진행 중인 토큰 갱신의 성공·실패는 새 �
  } finally {globalThis.setTimeout=oldSet;globalThis.clearTimeout=oldClear;}
 });
 
-test('정상 토큰 갱신은 한 번 재예약하고 만료와 종료된 타이머는 정리한다',async()=>{
+test('정상 토큰 갱신은 한 번 재예약하고 만료와 종료된 타이머는 정리한다',async t=>{
  const oldSet=globalThis.setTimeout,oldClear=globalThis.clearTimeout;
  const timers=new Map();let id=0,calls=0;
  try {
   globalThis.setTimeout=(fn,delay)=>{timers.set(++id,{fn,delay});return id;};globalThis.clearTimeout=key=>timers.delete(key);
   const client=new Client();client.stopped=false;client.tokens={access_token:'old',refresh_token:'refresh'};
-  client.request=async()=>{calls++;return {access_token:'updated',refresh_token:'next'};};
+  const providerFetch=t.mock.method(globalThis,'fetch',async()=>{calls++;return Response.json({access_token:'updated',expires_in:900});});
   client.scheduleRefresh();let callback=[...timers.values()][0].fn;assert.equal([...timers.values()][0].delay,720000);timers.clear();
   await callback();assert.equal(calls,1);assert.equal(client.tokens.access_token,'updated');assert.equal(timers.size,1);
   callback=[...timers.values()][0].fn;client.disconnect();await callback();assert.equal(calls,1);assert.equal(timers.size,0);
-  client.stopped=false;client.request=async()=>{throw new ApiError('SESSION_EXPIRED','세션 만료',401);};
+  client.stopped=false;providerFetch.mock.mockImplementation(async()=>new Response(null,{status:400}));
   client.scheduleRefresh();callback=[...timers.values()][0].fn;timers.clear();await callback();
   assert.equal(client.stopped,true);assert.equal(timers.size,0);
  } finally {globalThis.setTimeout=oldSet;globalThis.clearTimeout=oldClear;}
 });
 
-test('겹친 로그인과 늦은 초기 스냅샷은 마지막 로그인만 설치한다',async()=>{
+test('겹친 로그인과 늦은 초기 스냅샷은 마지막 로그인만 설치한다',async t=>{
  const tick=()=>new Promise(resolve=>setImmediate(resolve));
+ const originalLocation=globalThis.location;
+ t.after(()=>{if(originalLocation===undefined)delete globalThis.location;else globalThis.location=originalLocation;});
+ globalThis.location={origin:'http://localhost'};
+ t.mock.method(globalThis,'fetch',async(url,options)=>{
+  assert.equal(url,'https://login.example/oauth2/token');
+  return Response.json({access_token:options.body.get('code'),refresh_token:'refresh',expires_in:900});
+ });
  for(const stage of ['login','snapshot']){
   const client=new Client(),requests=[],installed=[];let connected=0;
   client.request=path=>new Promise((resolve,reject)=>requests.push({path,resolve,reject}));
   client.scheduleRefresh=()=>{};client.connect=async()=>{connected++;};client.onState=s=>installed.push(s);
-  const old=client.login('old','test');
+  const old=client.loginWithCognito({code:'old',code_verifier:'v'.repeat(43)});
+  await tick();
   if(stage==='snapshot'){requests[0].resolve({access_token:'old'});await tick();}
   const oldRequest=requests.at(-1);
-  const current=client.login('new','test');const newLogin=requests.at(-1);
-  newLogin.resolve({access_token:'new'});await tick();
+  const current=client.loginWithCognito({code:'new',code_verifier:'v'.repeat(43)});await tick();const newLogin=requests.at(-1);
+  newLogin.resolve({user_id:'new',generation:2});await tick();
   const newState={generation:2,me:{id:'new'}};requests.at(-1).resolve(newState);
   assert.equal(await current,true);
   oldRequest.resolve(stage==='login'?{access_token:'old'}:{generation:1,me:{id:'old'}});
@@ -210,17 +218,6 @@ test('늦은 로그아웃 결과는 새 세션을 지우지 않고 현재 로그
  assert.equal(client.state,state);assert.equal(client.tokens.access_token,'new');assert.equal(client.stopped,false);
  client.request=async()=>({ok:true});assert.equal(await client.logout(),true);
  assert.equal(client.tokens,null);assert.equal(client.state,null);assert.equal(client.stopped,true);
-});
-
-test('세션이 바뀌면 대기 중 인증 전환의 추가 조회를 중단한다',async()=>{
- const oldSet=globalThis.setTimeout,oldClear=globalThis.clearTimeout;let wake,calls=0;
- try {
-  globalThis.setTimeout=fn=>{wake=fn;return 1;};globalThis.clearTimeout=()=>{};
-  const client=new Client();client.stopped=false;client.request=async()=>{calls++;return {pending:true,operationId:'old',receipt:'test-receipt'};};
-  const pending=client.logout();await new Promise(resolve=>setImmediate(resolve));assert.equal(calls,1);
-  client.disconnect();client.stopped=false;client.state={generation:2};wake();
-  assert.equal(await pending,false);assert.equal(calls,1);assert.equal(client.state.generation,2);client.disconnect();
- } finally {globalThis.setTimeout=oldSet;globalThis.clearTimeout=oldClear;}
 });
 
 test('세션 변경 뒤 이전 게임 명령을 재전송하거나 늦은 결과를 적용하지 않는다',async()=>{
@@ -284,7 +281,7 @@ test('탭 복귀·온라인·페이지 캐시 복원만 재검증하고 이벤�
  stop();browser.dispatchEvent(restored);browser.dispatchEvent(new Event('online'));assert.equal(calls,3);
 });
 
-test('복귀 검증은 진행 중 토큰 갱신을 공유하고 서버 복구 승인까지 입력을 잠근다',async()=>{
+test('복귀 검증은 진행 중 토큰 갱신을 공유하고 서버 복구 승인까지 입력을 잠근다',async t=>{
  const keys=['WebSocket','document','location','setInterval','clearInterval','setTimeout','clearTimeout'];
  const originals=Object.fromEntries(keys.map(k=>[k,globalThis[k]]));
  let ws,finish,id=0;const timers=new Map(),statuses=[],requests=[];
@@ -294,14 +291,15 @@ test('복귀 검증은 진행 중 토큰 갱신을 공유하고 서버 복구 �
   const client=new Client();client.stopped=false;client.tokens={access_token:'old',refresh_token:'refresh'};
   client.state={protocolVersion:1,generation:2,epoch:3,cursor:4,location:{id:'map:meadow'}};
   client.onStatus=(ready)=>statuses.push(ready);
-  client.request=async path=>{requests.push(path);if(path==='/v1/auth/refresh')return new Promise(resolve=>finish=resolve);return {ticket:'test',resumeSupported:true};};
+  t.mock.method(globalThis,'fetch',async url=>{requests.push(url);return new Promise(resolve=>finish=resolve);});
+  client.request=async path=>{requests.push(path);return {ticket:'test',resumeSupported:true};};
   await client.connect();ws.onopen();ws.onmessage({data:JSON.stringify({type:'snapshot',state:client.state})});
   const old=ws;client.scheduleRefresh();const timer=[...timers.values()].find(t=>t.delay===720000);const refresh=timer.fn();
   const resume=client.resumeSession();assert.equal(client.resumeSession(),resume);
   assert.equal(old.closed,true);assert.equal(statuses.at(-1),false);
   old.onmessage({data:JSON.stringify({type:'state',state:{...client.state,cursor:99}})});assert.equal(client.state.cursor,4);
-  finish({access_token:'new',refresh_token:'next'});await refresh;await resume;
-  assert.equal(requests.filter(path=>path==='/v1/auth/refresh').length,1);
+  finish(Response.json({access_token:'new',expires_in:900}));await refresh;await resume;
+  assert.equal(requests.filter(path=>path==='https://login.example/oauth2/token').length,1);
   assert.equal(statuses.at(-1),false);ws.onopen();
   assert.deepEqual(ws.sent,[{ticket:'test',protocolVersion:1,resume:{generation:2,epoch:3,cursor:4}}]);
   ws.onmessage({data:JSON.stringify({type:'resumed',generation:2,epoch:3,cursor:4})});assert.equal(statuses.at(-1),true);
@@ -310,12 +308,12 @@ test('복귀 검증은 진행 중 토큰 갱신을 공유하고 서버 복구 �
  } finally {for(const [key,value] of Object.entries(originals)){if(value===undefined)delete globalThis[key];else globalThis[key]=value;}}
 });
 
-test('복귀 중 세션 교체·갱신 만료는 이전 연결을 재개하지 않는다',async()=>{
+test('복귀 중 세션 교체·갱신 만료는 이전 연결을 재개하지 않는다',async t=>{
  for(const fail of [false,true]){
   const client=new Client();client.stopped=false;client.tokens={access_token:'old',refresh_token:'refresh'};
   let finish,connects=0;const statuses=[];
   client.connect=async()=>{connects++;};client.onStatus=(ready,message)=>statuses.push([ready,message]);
-  client.request=()=>new Promise((resolve,reject)=>finish=fail?reject:resolve);
+  t.mock.method(globalThis,'fetch',()=>new Promise((resolve,reject)=>finish=fail?reject:resolve));
   const pending=client.resumeSession();
   if(!fail){client.disconnect();client.stopped=false;client.tokens={access_token:'new',refresh_token:'new-refresh'};}
   finish(fail?new ApiError('SESSION_EXPIRED','세션 만료',401):{access_token:'late',refresh_token:'late-refresh'});

@@ -42,9 +42,9 @@ import { CharacterSettings } from "./CharacterSettings";
 import { CharacterSelectionCard } from "./CharacterSelectionCard";
 import { WorldDrawer } from "./WorldDrawer";
 import { BattlePanel } from "./BattlePanel";
+import { consumeCognitoCallback, finishCognitoLogout, startCognitoLogin } from "../client/cognitoLogin";
 import { Client } from "../client/api";
 import { watchBrowserResume } from "../client/browserResume";
-import { registrationIssue } from "../client/credentials";
 import type { Position, State } from "../client/types";
 import type { createGame } from "../game/createGame";
 import { calculateFieldMovementPause } from '../game/terrain/movementTransition';
@@ -92,64 +92,9 @@ export function App() {
   const [verifiedDeveloperSession, setVerifiedDeveloperSession] = useState<string | null>(null);
   const currentDeveloperSession = state && client.tokens ? JSON.stringify([client.tokens.user_id, state.generation]) : null;
   const currentPerformanceSettings = useRenderPerformanceSettings(!!currentDeveloperSession && currentDeveloperSession === verifiedDeveloperSession);
-  const [user, setUser] = useState(""),
-    [password, setPassword] = useState(""),
-    [name, setName] = useState(""),
+  const [name, setName] = useState(""),
     [selected, setSelected] = useState<Position | null>(null),
     [chat, setChat] = useState("");
-  const [authPage, setAuthPage] = useState<"login" | "register">(() => location.hash === "#/register" ? "register" : "login");
-  const registering = authPage === "register";
-  function navigateAuth(page: "login" | "register") {
-    history.pushState(null, "", page === "register" ? "#/register" : "#/login");
-    setAuthPage(page);
-    setPassword("");
-    setPasswordVisible(false);
-  }
-  useEffect(() => {
-    const syncAuthPage = () => {
-      setAuthPage(location.hash === "#/register" ? "register" : "login");
-      setPassword("");
-      setPasswordVisible(false);
-      setStatus("");
-    };
-    window.addEventListener("popstate", syncAuthPage);
-    window.addEventListener("hashchange", syncAuthPage);
-    return () => {
-      window.removeEventListener("popstate", syncAuthPage);
-      window.removeEventListener("hashchange", syncAuthPage);
-    };
-  }, []);
-  useEffect(() => { document.getElementById("login-title")?.focus(); }, [authPage]);
-  const [authAction, setAuthAction] = useState<"login" | "register" | null>(null);
-  const [passwordVisible, setPasswordVisible] = useState(false);
-  const passwordInput = useRef<HTMLInputElement>(null);
-  const authPending = useRef(false);
-  async function authenticate(action: "login" | "register") {
-    if (busy || authPending.current) return;
-    authPending.current = true;
-    setAuthAction(action);
-    setStatus("");
-    try {
-      await run(async () => {
-        if (action === "login") {
-          setCharacterPage("select");
-          setWorldGeneration(null);
-          navigateCharacterPage("#/characters");
-          await client.login(user, password);
-        } else {
-          const issue = registrationIssue(user, password);
-          if (issue) throw new LocalizedError(issue);
-          await client.request("/v1/auth/register", { user_id: user, password });
-          navigateAuth("login");
-          setStatus({key:"auth.registered"});
-        }
-      });
-    } finally {
-      authPending.current = false;
-      setAuthAction(null);
-      setPasswordVisible(false);
-    }
-  }
   const [characterPage, setCharacterPage] = useState<"select" | "create" | "settings">("select");
   const [worldGeneration, setWorldGeneration] = useState<number | null>(null);
   const [characterRoute, setCharacterRoute] = useState(location.hash);
@@ -247,6 +192,15 @@ export function App() {
       clearInterval(timer);
       client.disconnect();
     };
+  }, []);
+  useEffect(() => {
+    if (location.pathname === "/auth/callback") {
+      void run(async () => {
+        const currentAuthorizationRequest = consumeCognitoCallback();
+        navigateCharacterPage("#/characters");
+        await client.loginWithCognito(currentAuthorizationRequest);
+      });
+    }
   }, []);
   const pendingFacilityEntrance = useRef<Position | null>(null);
   useEffect(() => {
@@ -450,8 +404,10 @@ export function App() {
               if (current && `${current.generation}:${current.epoch}:${current.location.id}` === sponsorKey)
                 setSponsorApproved(sponsorKey);
             }} onExit={() => void run(async () => {
-              if (!await client.logout()) return; setBattleReport(null); setState(null); setWorldGeneration(null);
-              setConnected(false); setPassword('');
+              if (!await client.logout()) return;
+              finishCognitoLogout();
+              setBattleReport(null); setState(null); setWorldGeneration(null);
+              setConnected(false);
             })} />}
           <div class="loading-progress" role="status">
             <p>{t('app.loadingStepCount',{completed:currentCompletedSteps,total:currentLoadingSteps.length})}</p>
@@ -496,13 +452,13 @@ export function App() {
             onClick={() =>
               run(async () => {
                 if (!await client.logout()) return;
+                finishCognitoLogout();
                 setBattleReport(null);
                 setState(null);
                 setWorldGeneration(null);
                 navigateCharacterPage("#/characters");
                 setConnected(false);
                 setStatus({key:"app.loggedOut"});
-                setPassword("");
               })
             }
           >
@@ -519,7 +475,7 @@ export function App() {
               <div class="eyebrow">{t('auth.eyebrow')}</div>
               <h1 id="welcome-title">{t('auth.headline')}<br /><em>{t('auth.emphasis')}</em></h1>
               <p>{t('auth.intro')}<br />{t('auth.pace')}</p>
-              <a class="login-jump" href={registering ? "#/register" : "#/login"} onClick={event => { event.preventDefault(); document.getElementById("login-title")?.focus(); }}>{t(registering ? 'auth.register' : 'auth.jump')}<span aria-hidden="true">↓</span></a>
+              <a class="login-jump" href="#/login" onClick={event => { event.preventDefault(); document.getElementById("login-title")?.focus(); }}>{t('auth.jump')}<span aria-hidden="true">↓</span></a>
             </div>
             <div class="intro-grid">
               <span>{t('auth.steps')}</span>
@@ -529,79 +485,12 @@ export function App() {
           </section>
           <section class="card auth" aria-labelledby="login-title">
             <div class="eyebrow">{t('common.start')}</div>
-            <h2 id="login-title" tabIndex={-1}>{t(registering ? 'auth.register' : 'auth.welcome')}</h2>
-            <p class="auth-intro">{t(registering ? 'auth.registerSubtitle' : 'auth.subtitle')}</p>
-            <form
-              aria-busy={busy}
-              onSubmit={(e) => {
-                e.preventDefault();
-                void authenticate(authPage);
-              }}
-            >
-              <label>
-                {t('auth.username')}<input
-                  aria-label={t('auth.username')}
-                  aria-describedby="auth-feedback"
-                  autoComplete="username"
-                  enterKeyHint="next"
-                  autoCapitalize="none"
-                  spellcheck={false}
-                  maxLength={40}
-                  value={user}
-                  onInput={(e) => setUser(e.currentTarget.value)}
-                  required
-                />
-              </label>
-              <label for="auth-password">{t('auth.password')}</label>
-              <div class="password-field">
-                <input id="auth-password"
-                  ref={passwordInput}
-                  aria-label={t('auth.password')}
-                  aria-describedby="auth-feedback"
-                  type={passwordVisible ? "text" : "password"}
-                  autoComplete={registering ? "new-password" : "current-password"}
-                  enterKeyHint="go"
-                  maxLength={128}
-                  value={password}
-                  onInput={(e) => setPassword(e.currentTarget.value)}
-                  required
-                />
-              <button type="button" class="password-toggle secondary" aria-pressed={passwordVisible}
-                aria-label={t("auth.showPassword")} title={passwordVisible ? t("auth.hidePassword") : t("auth.showPassword")} aria-controls="auth-password"
-                onMouseDown={event => event.preventDefault()}
-                onClick={() => {
-                  const input = passwordInput.current;
-                  const start = input?.selectionStart, end = input?.selectionEnd;
-                  setPasswordVisible(visible => !visible);
-                  requestAnimationFrame(() => {
-                    input?.focus();
-                    if (start != null && end != null) input?.setSelectionRange(start, end);
-                  });
-                }}>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-                  <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
-                  <circle cx="12" cy="12" r="3" />
-                  {passwordVisible && <path d="m3 3 18 18" />}
-                </svg>
-              </button>
-              </div>
-              <button
-                disabled={busy || !user.trim() || !password}
-                type="submit"
-              >
-                {t(registering ? (authAction ? 'auth.registering' : 'auth.register') : (authAction ? 'auth.signingIn' : 'auth.login'))}<span>→</span>
-              </button>
-              <div id="auth-feedback" class="auth-status" role="status" aria-live="polite" aria-atomic="true">{authAction ? t(authAction === "login" ? "auth.signingIn" : "auth.registering") : status || t("auth.inputHint")}</div>
-              {!registering && <p class="signup-hint">{t('auth.signupHint')}</p>}
-              <button type="button" class="secondary" disabled={busy}
-                onClick={() => { setStatus(""); navigateAuth(registering ? "login" : "register"); }}>
-                {t(registering ? 'auth.backToLogin' : 'auth.register')}
-              </button>
-              {registering && <details class="signup-rules" open>
-                <summary>{t('auth.rules')}</summary>
-                <small>{t('auth.usernameRule')}<br />{t('auth.passwordRule')}</small>
-              </details>}
-            </form>
+            <h2 id="login-title" tabIndex={-1}>{t('auth.welcome')}</h2>
+            <p class="auth-intro">{t('auth.subtitle')}</p>
+            <div>
+              <button disabled={busy} onClick={() => void run(startCognitoLogin)}>{t('auth.login')}</button>
+              <div role="status" aria-live="polite">{status}</div>
+            </div>
           </section>
         </main>
       ) : battleReportIsReady ? (

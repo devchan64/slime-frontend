@@ -10,15 +10,9 @@ Node.js 22 이상과 실행 중인 API, 기존 계정이 필요하다. 추가 �
 node scripts/text-client.mjs http://127.0.0.1:18080
 ```
 
-인증 API가 별도 주소라면 두 번째 인수로 지정한다. 생략하면 게임 API 주소로 인증한다.
+라이브러리에서는 `new TextClient(gameBaseUrl)`로 게임 API 주소를 지정한다.
 
-```bash
-node scripts/text-client.mjs https://game.example https://identity.example
-```
-
-라이브러리는 `new TextClient(gameBaseUrl, {identityBaseUrl})`로 같은 설정을 사용한다. `/v1/auth/*`만 인증 주소를 사용하며 게임 명령·세션 heartbeat는 게임 주소를 유지한다. 인증 장애 시 다른 주소로 재시도하지 않는다.
-
-아이디·비밀번호를 대화형 터미널에서 입력한다. 비밀번호는 숨기며 명령행 인수·환경 파일에 넣지 않는다. 토큰은 메모리에만 유지한다. 원격 접속은 HTTPS 주소를 사용한다. 주소에 인증 정보·쿼리·프래그먼트를 포함할 수 없다. `quit` 또는 Ctrl+C에서 로그아웃을 시도한다. 강제 종료·네트워크 단절은 서버의 세션 만료 또는 다음 로그인 전환으로 처리한다. 동일 계정으로 다른 클라이언트에 로그인하면 기존 세션이 전환될 수 있다.
+COGNITO_DOMAIN과 COGNITO_CLIENT_ID를 설정하고 터미널이 출력한 URL을 같은 컴퓨터의 브라우저에서 연다. 등록된 콜백은 http://127.0.0.1:8765/auth/callback 이다. 토큰은 메모리에만 유지한다. 원격 접속은 HTTPS 주소를 사용한다. 주소에 인증 정보·쿼리·프래그먼트를 포함할 수 없다. `quit` 또는 Ctrl+C에서 로그아웃을 시도한다. 강제 종료·네트워크 단절은 서버의 세션 만료 또는 다음 로그인 전환으로 처리한다. 동일 계정으로 다른 클라이언트에 로그인하면 기존 세션이 전환될 수 있다.
 
 `help`로 전체 명령을 확인한다. 예:
 
@@ -40,13 +34,13 @@ quit
 
 `gate`는 현재 좌표의 유일한 웨이포인트를 사용한다. `gate gate-east`처럼 상태에 표시된 ID를 지정할 수도 있다. 다른 좌표의 웨이포인트로 순간이동하지 않으며 전투 중에는 맵 전환을 요청하지 않는다.
 
-텍스트 클라이언트는 10초마다 세션을 유지하고 토큰을 갱신하지만 상태는 `state` 또는 명령 결과로 갱신한다. 실시간 WebSocket 구독·채팅·회원가입 UI는 포함하지 않는다. 웹과 같은 서버 명령 검증을 적용받으므로 이동 불가·턴 변경·자원 부족은 API 오류로 표시된다.
+텍스트 클라이언트는 10초마다 세션을 유지하고 토큰 수명의 80%가 지난 뒤 갱신한다. 게임 상태는 `state` 또는 명령 결과로 갱신한다. 실시간 WebSocket 구독·채팅·회원가입 UI는 포함하지 않는다. 웹과 같은 서버 명령 검증을 적용받으므로 이동 불가·턴 변경·자원 부족은 API 오류로 표시된다.
 
 ## 인증과 상태 계약
 
-- `POST /v1/auth/login`: `{user_id, password}`. 완료 응답의 `access_token`, `refresh_token`은 출력하거나 저장하지 않는다.
-- `pending: true`이면 `operationId`, `receipt`로 `POST /v1/auth/operations/{operationId}/resolve`에 `{receipt}`를 보내 완료를 확인한다. 로그아웃도 같은 전환 계약을 사용한다.
-- 인증 요청은 `Authorization: Bearer <access_token>`을 사용한다. `POST /v1/auth/refresh`에는 `{refresh_token}`을 보낸다.
+- Cognito의 `POST /oauth2/token`에서 PKCE 인증 코드를 교환한다. 클라이언트는 토큰을 메모리에 보관하고 같은 주소에서 `refresh_token` grant로 갱신한다.
+- 게임 API의 `POST /v1/auth/session`에 Cognito 액세스 토큰을 Bearer 헤더로 보내면 `user_id`와 `generation`을 받는다. 이후 게임 요청에는 최신 액세스 토큰을 사용한다.
+- `GET /v1/auth/me`로 현재 플레이어와 세대를 확인한다. `POST /v1/auth/logout`은 해당 게임 세션을 종료한다.
 - `GET /v1/game/state`의 `protocolVersion`은 현재 1이다. `generation → epoch → cursor` 순서로 이전 스냅샷을 버린다.
 - HTTP 세션 유지는 `POST /v1/sessions/heartbeat`에 빈 객체를 보낸다. 웹은 `/v1/realtime/tickets`로 일회용 티켓을 받아 WebSocket에 `{ticket, protocolVersion: 1}`을 보내며 토큰을 URL에 넣지 않는다.
 - 오류는 HTTP 상태·`code`와 `messages.ko/en`을 확인한다. 이전 응답의 문자열 `message`도 표시할 수 있다. 상태 API가 HTML 또는 빈 응답을 반환하면 프록시·API 주소를 확인한다.

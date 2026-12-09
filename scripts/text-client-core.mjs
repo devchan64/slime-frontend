@@ -1,10 +1,10 @@
+import {requestCognitoTokens} from '../src/client/cognito-tokens.mjs';
 import {executeDeveloperCommand} from './text-developer-commands.mjs';
 import {executeDirectMessageCommand} from './text-direct-messages.mjs';
 import {validateProductionBagItem} from '../src/client/production-bag-validation.mjs';
 import {executeRefiningMissionCommand} from './text-refining-missions.mjs';
 import {validateExplorationResult,describeExplorationReward} from '../src/client/exploration-result.mjs';
 import {isHealthDepleted} from '../src/client/health-state.mjs';
-import {createServiceRequestResolver} from "../src/client/service-request-url.mjs";
 import {validateGuildMembership} from '../src/client/guild-membership-validation.mjs';
 import {executeOnlinePartyCommand} from './text-online-party.mjs';
 import {executeGuildRecruitment} from './text-guild-recruitment.mjs';
@@ -33,22 +33,21 @@ export class ApiFailure extends Error {
 
 // 브라우저·자산·비공개 서버 모듈에 의존하지 않는 HTTP 클라이언트다.
 export class TextClient {
-  constructor(baseUrl, { fetcher = fetch, sleep = ms => new Promise(r => setTimeout(r, ms)), identityBaseUrl } = {}) {
+  constructor(baseUrl, { fetcher = fetch, sleep = ms => new Promise(r => setTimeout(r, ms)) } = {}) {
     const url = new URL(baseUrl);
     if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.search || url.hash)
       throw new Error('인증 정보·쿼리 없는 HTTP(S) API 주소가 필요합니다.');
     this.baseUrl = url.href.replace(/\/$/, '');
-    this.resolveServiceRequest=createServiceRequestResolver(this.baseUrl,identityBaseUrl);
     this.fetcher = fetcher;
     this.sleep = sleep;
     this.tokens = null;
     this.state = null;
     this.directMessageClient=null;
   }
-  async request(path, body, currentRequestMethod) {
-    const response = await this.fetcher(this.resolveServiceRequest(path), {
+  async request(path, body, currentRequestMethod, accessToken=this.tokens?.access_token) {
+    const response = await this.fetcher(this.baseUrl + path, {
       method: currentRequestMethod ?? (body === undefined ? 'GET' : 'POST'),
-      headers: { 'Content-Type': 'application/json', ...(this.tokens ? { Authorization: `Bearer ${this.tokens.access_token}` } : {}) },
+      headers: { 'Content-Type': 'application/json', ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}) },
       body: body === undefined ? undefined : JSON.stringify(body),
       signal: AbortSignal.timeout(10000), redirect: 'error',
     });
@@ -61,19 +60,6 @@ export class TextClient {
   requireAuthenticationContext(currentRequestTokens) {
     if(this.tokens!==currentRequestTokens)
       throw new Error('인증 요청 중 로그인 정보가 변경되어 이전 응답을 처리할 수 없습니다.');
-  }
-  async resolve(result, currentRequestTokens=this.tokens) {
-    this.requireAuthenticationContext(currentRequestTokens);
-    for (let attempt = 0; result.pending && attempt < 60; attempt++) {
-      if (typeof result.operationId !== 'string' || typeof result.receipt !== 'string')
-        throw new ApiFailure('INVALID_API_RESPONSE', '세션 전환 정보가 누락되었습니다.');
-      await this.sleep(1000);
-      this.requireAuthenticationContext(currentRequestTokens);
-      result = await this.request(`/v1/auth/operations/${encodeURIComponent(result.operationId)}/resolve`, { receipt: result.receipt });
-      this.requireAuthenticationContext(currentRequestTokens);
-    }
-    if (result.pending) throw new ApiFailure('TRANSITION_TIMEOUT', '세션 전환이 지연되고 있습니다. 다시 로그인하세요.');
-    return result;
   }
   accept(state) {
     if (state?.protocolVersion !== 1 || !state.me ||
@@ -92,12 +78,16 @@ export class TextClient {
       throw new ApiFailure('INVALID_API_RESPONSE', '로그인 토큰이 누락되었습니다.');
     this.tokens = tokens;
   }
-  async login(user_id, password) {
+  async login(currentAuthorizationRequest) {
     this.directMessageClient?.disposeDirectMessages();this.directMessageClient=null;
     const currentRequestTokens=this.tokens;
-    const currentResponseTokens=await this.resolve(await this.request('/v1/auth/login', { user_id, password }),currentRequestTokens);
+    const currentResponseTokens=await requestCognitoTokens(process.env.COGNITO_DOMAIN,process.env.COGNITO_CLIENT_ID,
+      {grant_type:'authorization_code',redirect_uri:'http://127.0.0.1:8765/auth/callback',
+       code:currentAuthorizationRequest.code,code_verifier:currentAuthorizationRequest.code_verifier},this.fetcher);
     this.requireAuthenticationContext(currentRequestTokens);
-    this.setTokens(currentResponseTokens);
+    const session=await this.request('/v1/auth/session',{},'POST',currentResponseTokens.access_token);
+    this.requireAuthenticationContext(currentRequestTokens);
+    this.setTokens({...currentResponseTokens,user_id:session.user_id,generation:session.generation});
     this.pendingCommandRequest=null;
     this.state=null;
     await this.snapshot();
@@ -116,14 +106,15 @@ export class TextClient {
   async refresh() {
     const currentRequestTokens=this.tokens;
     if(!currentRequestTokens)throw new Error('먼저 로그인하세요.');
-    const currentResponseTokens=await this.request('/v1/auth/refresh', { refresh_token: currentRequestTokens.refresh_token });
+    const currentResponseTokens=await requestCognitoTokens(process.env.COGNITO_DOMAIN,process.env.COGNITO_CLIENT_ID,
+      {grant_type:'refresh_token',refresh_token:currentRequestTokens.refresh_token},this.fetcher);
     this.requireAuthenticationContext(currentRequestTokens);
-    this.setTokens(currentResponseTokens);
+    this.setTokens({...currentRequestTokens,...currentResponseTokens});
   }
   async heartbeat() { await this.request('/v1/sessions/heartbeat', {}); }
   async logout() {
     const currentRequestTokens=this.tokens;
-    await this.resolve(await this.request('/v1/auth/logout', {}),currentRequestTokens);
+    await this.request('/v1/auth/logout', {});
     this.requireAuthenticationContext(currentRequestTokens);
     this.tokens = null;
     this.state = null;

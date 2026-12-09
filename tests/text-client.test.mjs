@@ -4,13 +4,13 @@ import { TextClient, ApiFailure, formatState, formatScoutingResult, formatCharac
 
 function state(extra = {}) {
   return { protocolVersion: 1, generation: 1, epoch: 1, cursor: 1,
-    me: { name: '테스트', mode: 'FIELD', version: 4, cp: 10, sp: 5, position: { column: 0, row: 0 } },
+    me: { id:'test', name: '테스트', mode: 'FIELD', version: 4, cp: 10, sp: 5, position: { column: 0, row: 0 } },
     map: { name: '필드' }, monsters: [], ...extra };
 }
 function setup(responses) {
   const calls = [];
   const client = new TextClient('http://localhost:18080', { sleep: async () => {}, fetcher: async (url, options) => {
-    calls.push({ url, body: options.body ? JSON.parse(options.body) : undefined, headers: options.headers, method:options.method });
+    calls.push({ url, body: options.body instanceof URLSearchParams ? Object.fromEntries(options.body) : options.body ? JSON.parse(options.body) : undefined, headers: options.headers, method:options.method });
     assert.ok(responses.length, '예상하지 않은 요청');
     const result = responses.shift();
     if (result instanceof Error) throw result;
@@ -18,25 +18,39 @@ function setup(responses) {
   } });
   return { client, calls };
 }
-test('로그인 세션 전환 후 같은 v1 API로 조회·이동·전투 턴 명령을 보낸다', async () => {
+test('로그인 세션 전환 후 같은 v1 API로 조회·이동·전투 턴 명령을 보낸다', async currentTestContext => {
+  const savedProviderSettings = {COGNITO_DOMAIN:process.env.COGNITO_DOMAIN,COGNITO_CLIENT_ID:process.env.COGNITO_CLIENT_ID};
+  currentTestContext.after(()=>{for(const [key,value] of Object.entries(savedProviderSettings)){if(value===undefined)delete process.env[key];else process.env[key]=value;}});
+  process.env.COGNITO_DOMAIN='https://login.example';
+  process.env.COGNITO_CLIENT_ID='test-client';
   const battle = { id: 'battle-1', version: 7, turnId: 3, status: 'ACTIVE', order: ['test'], index: 0, units: [], tactics: {} };
   const { client, calls } = setup([
-    { pending: true, operationId: 'op', receipt: 'receipt' },
-    { access_token: 'test-access', refresh_token: 'test-refresh' }, state(),
+    { access_token: 'test-access', refresh_token: 'test-refresh', expires_in: 900 },
+    { user_id: 'test', generation: 1 }, state(),
     { state: state({ cursor: 2 }) }, { state: state({ cursor: 3, battle }) },
     { state: state({ cursor: 4, battle: { ...battle, version: 8 } }) },
+    {access_token:'next-access', expires_in:900}, {ok:true}
   ]);
-  await client.login('test', 'test-only');
+  await client.login({client:'cli',code:'test-code',code_verifier:'v'.repeat(43)});
   await client.execute('move 1 2');
   await client.execute('encounter monster-1');
   await client.execute('attack enemy-1');
-  assert.equal(calls[1].url, 'http://localhost:18080/v1/auth/operations/op/resolve');
+  assert.equal(calls[0].url,'https://login.example/oauth2/token');
+  assert.equal(calls[0].body.code_verifier,'v'.repeat(43));
+  assert.equal(calls[1].url,'http://localhost:18080/v1/auth/session');
+  assert.equal(calls[1].headers.Authorization,'Bearer test-access');
   assert.equal(calls[2].headers.Authorization, 'Bearer test-access');
   assert.equal(calls[3].body.expectedVersion, 4);
   assert.deepEqual(calls[3].body.position, { column: 1, row: 2 });
   assert.equal(calls[5].body.expectedVersion, 7);
   assert.deepEqual(calls[5].body.action, { type: 'ATTACK', battleId: 'battle-1', turnId: 3, targetId: 'enemy-1' });
   assert.equal(client.state.battle.version, 8);
+  await client.refresh();
+  assert.equal(calls[6].url,calls[0].url);
+  assert.deepEqual(calls[6].body,{grant_type:'refresh_token',refresh_token:'test-refresh',client_id:'test-client'});
+  await client.logout();
+  assert.equal(calls[7].headers.Authorization,'Bearer next-access');
+  assert.equal(client.tokens,null);
 });
 test('전송 결과 불명은 같은 ID로 재시도하고 버전 충돌은 상태만 새로 읽는다', async () => {
   const { client, calls } = setup([new TypeError('network'), { state: state({ cursor: 2 }) },
