@@ -142,3 +142,6 @@ exploreFp: "Recover to at least {cost} FP before exploring."
 
 partyTravelBlocked: You cannot travel between maps while in an online party. Leave the party from the party menu before travelling.
 pickTarget: Choose an overlapping target
+targetChanged: "The selected target has moved or disappeared."
+namedAction: "{name} · {action}"
+namedEntrance: "Move to the entrance of {name}"

@@ -53,3 +53,4 @@ inventoryPageHelp: Shows equipment for the selected slot on the current page.
 compareDetails: Compare equipment
 weaponSkillLevel: "{name} · current level {level}"
 manageLoadout: Manage loadout
+returnToBag: Return to bag

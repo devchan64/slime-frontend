@@ -27,3 +27,4 @@ guideHelp: "Current map: {name}. Expand a facility to see its services and entra
 guideEntrance: "{name} · entrance ({column}, {row})"
 guideAbsent: "This facility is absent from the current map."
 showFacilityEntrance: "Show {name} entrance on the map"
+guildAccessHelp: "To view party candidates or register for recruitment, visit the guild entrance with local citizenship. You can withdraw your own registration from any location."

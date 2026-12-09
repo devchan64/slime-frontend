@@ -27,3 +27,4 @@ guideHelp: "{name} 기준입니다. 시설을 펼쳐 업무와 출입구를 확�
 guideEntrance: "{name} · 출입구 ({column}, {row})"
 guideAbsent: "현재 맵에 이 시설이 없습니다."
 showFacilityEntrance: "{name} 입구를 지도에서 보기"
+guildAccessHelp: "파티 후보 조회와 모집 등록은 현지 시민권을 가지고 길드 입구에서 이용합니다. 본인의 모집 등록 해제는 위치와 관계없이 가능합니다."

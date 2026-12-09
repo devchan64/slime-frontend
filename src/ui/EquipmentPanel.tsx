@@ -10,8 +10,8 @@ import './equipment.css';
 const EQUIPMENT_SLOT_LABEL_KEYS = {main_hand:'mainHand', off_hand:'offHand', body:'body', back:'back', feet:'feet', tool:'tool'} as const;
 
 
-export function EquipmentPanel({gameSessionClient, actionsAreDisabled, characterStateVersion, initialBagSelection}: {
-  gameSessionClient: Client; actionsAreDisabled: boolean; characterStateVersion: number; initialBagSelection?: BagEquipmentSelection;
+export function EquipmentPanel({gameSessionClient, actionsAreDisabled, characterStateVersion, initialBagSelection, returnToBagSelection}: {
+  gameSessionClient: Client; actionsAreDisabled: boolean; characterStateVersion: number; initialBagSelection?: BagEquipmentSelection; returnToBagSelection?: () => void;
 }) {
   const {t: translateEquipmentText, locale: currentLocaleCode} = useTranslation();
   const [historyInstanceIdentifier,setHistoryInstanceIdentifier] = useState<string | null>(null);
@@ -93,6 +93,7 @@ export function EquipmentPanel({gameSessionClient, actionsAreDisabled, character
   if (initialBagSelection) matchingEquipmentItems.sort((firstEquipmentEntry, secondEquipmentEntry) =>
     Number(secondEquipmentEntry.instanceId === initialBagSelection.instanceId) - Number(firstEquipmentEntry.instanceId === initialBagSelection.instanceId));
   return <section class="equipment-panel" aria-label={translateEquipmentText('equipment.title')}>
+    {returnToBagSelection && <button class="secondary" disabled={equipmentRequestPending || !!unresolvedEquipmentCommand} onClick={returnToBagSelection}>{translateEquipmentText('equipment.returnToBag')}</button>}
     <header><h3>{translateEquipmentText('equipment.title')}</h3><button class="secondary" disabled={equipmentActionsLocked} onClick={() => void loadEquipmentInventory()}>{translateEquipmentText('equipment.refresh')}</button></header>
     {currentEquipmentNotice && <p role={currentEquipmentNotice instanceof Error ? 'alert' : 'status'}>{noticeText(currentEquipmentNotice,currentLocaleCode,translateEquipmentText)}</p>}
     {unresolvedEquipmentCommand && <div role="status"><p>{translateEquipmentText('equipment.uncertain')}</p><button disabled={actionsAreDisabled || equipmentRequestPending} onClick={() => void submitEquipmentCommand(unresolvedEquipmentCommand)}>{translateEquipmentText('equipment.retry')}</button></div>}

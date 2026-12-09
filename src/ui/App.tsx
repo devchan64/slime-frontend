@@ -70,6 +70,14 @@ function reportFrontendError(currentErrorStage:"terrain-validation"|"renderer-in
   void client.request('/v1/client-errors',{stage:currentErrorStage,mapId:currentMapIdentifier || "unknown",errorType:currentErrorType,message:currentErrorMessage}).catch(()=>{});
 }
 
+function readFieldPickTargets(state: State, fallbackMonsterName: string) {
+  return [
+    ...state.monsters.filter(monster => monster.state !== 'COOLDOWN').map(monster => ({id:'monster:'+monster.id,name:monster.name ?? fallbackMonsterName,position:monster.position})),
+    ...state.members.filter(member => member.mode !== 'IN_BATTLE').map(member => ({id:'member:'+member.id,name:member.name,position:member.position})),
+    ...(state.map.buildings ?? []).map(building => ({id:'building:'+building.id,name:building.name,position:building.entrance})),
+  ];
+}
+
 export function App() {
   const currentBattleActionSettings=useBattleActionSettings();
   const { t, locale } = useTranslation();
@@ -204,10 +212,10 @@ export function App() {
       });
     }
   }, []);
-  const [fieldTargetIdentifiers,setFieldTargetIdentifiers] = useState<string[]>([]);
+  const [pickedFieldPositions,setPickedFieldPositions] = useState<Map<string,Position>>(new Map());
   const [chosenFieldTarget,setChosenFieldTarget] = useState('');
   function clearFieldCandidates() {
-    setFieldTargetIdentifiers([]);
+    setPickedFieldPositions(new Map());
     setChosenFieldTarget('');
   }
   const pendingFacilityEntrance = useRef<Position | null>(null);
@@ -241,7 +249,10 @@ export function App() {
       .then(({ createGame }) => {
         if (disposed || !container.current) return;
         renderer.current = createGame(container.current, (position, pickedFieldTargets) => {
-          setFieldTargetIdentifiers(pickedFieldTargets ?? []);
+          const pickedGameState = stateRef.current;
+          const pickedTargets = pickedGameState && pickedFieldTargets && pickedFieldTargets.length > 1
+            ? readFieldPickTargets(pickedGameState, '').filter(target => pickedFieldTargets.includes(target.id)) : [];
+          setPickedFieldPositions(new Map(pickedTargets.map(target => [target.id, {...target.position}])));
           setChosenFieldTarget('');
           if (disposed) return;
           setSelected(position); setBattleSelectionIntent(value => value + 1);
@@ -392,11 +403,12 @@ export function App() {
   const disabled = !!battleReport || busy || !connected || renderFailed || loading;
   const battle = (battleReport ? battleReportSceneSnapshot.current : state)?.battle,
     turn = battle?.units.find((u) => u.id === battle.order[battle.index]);
-  const currentFieldCandidates = state && fieldTargetIdentifiers.length > 1 ? [
-    ...state.monsters.filter(monster => monster.state !== 'COOLDOWN').map(monster => ({id:'monster:'+monster.id,name:monster.name ?? t('field.monster'),position:monster.position})),
-    ...state.members.filter(member => member.mode !== 'IN_BATTLE').map(member => ({id:'member:'+member.id,name:member.name,position:member.position})),
-    ...(state.map.buildings ?? []).map(building => ({id:'building:'+building.id,name:building.name,position:building.entrance})),
-  ].filter(target => fieldTargetIdentifiers.includes(target.id) && target.position) : [];
+  const currentFieldCandidates = state && pickedFieldPositions.size ? readFieldPickTargets(state, t('field.monster')).filter(target => {
+    const pickedTargetPosition = pickedFieldPositions.get(target.id);
+    return pickedTargetPosition && same(target.position, pickedTargetPosition);
+  }) : [];
+  const selectedPickCandidate = currentFieldCandidates.find(target => target.id === chosenFieldTarget);
+  const fieldSelectionExpired = !!chosenFieldTarget && !selectedPickCandidate;
   const battleCommand = (type: string, targetId?: string, selectedActionIdentifier?: string, requestedAutomaticState?: boolean) =>
     !readBattleActionSettings().busy && command("/v1/game/battle/commands", {
       action: {
@@ -523,7 +535,7 @@ export function App() {
             <nav class="field-menu-actions" aria-label={t('app.gameMenu')}>
               <button class="secondary" aria-haspopup="dialog" onClick={() => setDrawer("character")}>{t("character.identity")}</button>
               <button class="secondary" aria-haspopup="dialog" onClick={() => setDrawer("skills")}>{t("character.skills")}</button>
-              <button class="secondary" aria-haspopup="dialog" onClick={() => setDrawer("bag")}>{t("app.bag")}</button>
+              <button class="secondary" aria-haspopup="dialog" onClick={() => {setSelectedBagEquipment(null);setDrawer("bag");}}>{t("app.bag")}</button>
               <button class="secondary" aria-haspopup="dialog" onClick={() => openAccountStorageCategory()}>{t("rewards.title")}</button>
               <button class="secondary" onClick={()=>navigateCharacterPage('#/menu/automatic-pattern')}>{t('battle.patternTitle')}</button>
               <button class="secondary" onClick={()=>navigateCharacterPage('#/menu/costumes')}>{t('wardrobe.title')}</button>
@@ -679,12 +691,13 @@ export function App() {
 
             {!battle && <section class="card field-command-dock field-control-card" aria-label={t('app.fieldControls')}>
               <div ref={selectedFieldCommands} class="field-selected-commands">
-              {!walking && currentFieldCandidates.length > 1 && <nav class="field-control-actions" aria-label={t('field.pickTarget')}>
+              {!walking && currentFieldCandidates.length > 0 && <nav class="field-control-actions" aria-label={t('field.pickTarget')}>
                 {currentFieldCandidates.map(target => <button key={target.id} class="secondary compact" aria-pressed={chosenFieldTarget === target.id}
                   onClick={() => {setChosenFieldTarget(target.id);setSelected(target.position);renderer.current?.scene.selectCell(target.position);}}>{target.name}</button>)}
               </nav>}
-              <FieldSelectionHelp currentFieldState={state} selectedFieldPosition={selected} />
-              <FieldSelection chosenFieldTarget={currentFieldCandidates.some(target => target.id === chosenFieldTarget && selected && same(target.position,selected)) ? chosenFieldTarget : undefined} state={state} selected={selected} disabled={disabled} gameSessionClient={client} now={(clock + serverOffset.current) / 1000}
+              {fieldSelectionExpired && <p role="status">{t('field.targetChanged')}</p>}
+              <FieldSelectionHelp currentFieldState={state} selectedFieldPosition={fieldSelectionExpired ? null : selected} />
+              <FieldSelection chosenFieldTarget={selectedPickCandidate?.id} chosenTargetName={selectedPickCandidate?.name} state={state} selected={fieldSelectionExpired ? null : selected} disabled={disabled} gameSessionClient={client} now={(clock + serverOffset.current) / 1000}
                 disabledReason={renderFailed ? t('app.reconnectHelp') : !connected ? t('app.connectingHelp') : loading ? t('app.preparingMap') : t('app.processing')}
                 select={selectField} command={command} walking={walking} walk={requestedWalkingDestination => void run(()=>walk(requestedWalkingDestination))} encounter={id => void run(() => approachEncounter(id))}
                 stop={() => { stopWalking.current = true; setWalking(w => w && { ...w, stopping: true }); }} />
@@ -698,7 +711,7 @@ export function App() {
               <nav class="field-control-actions field-player-actions" aria-label={t('app.gameMenu')}>
               <button class="secondary" aria-haspopup="dialog" onClick={() => setDrawer("character")}>{t("character.identity")}</button>
               <button class="secondary" aria-haspopup="dialog" onClick={() => setDrawer("skills")}>{t("character.skills")}</button>
-              <button class="secondary" aria-haspopup="dialog" onClick={() => setDrawer("bag")}>{t("app.bag")}</button>
+              <button class="secondary" aria-haspopup="dialog" onClick={() => {setSelectedBagEquipment(null);setDrawer("bag");}}>{t("app.bag")}</button>
                 <button class="secondary" disabled={loading} onClick={() => navigateCharacterPage("#/menu")}>{t('app.menu')}</button>
               </nav>
               <div class="field-social-actions">
@@ -740,8 +753,8 @@ export function App() {
             {drawer === "worldMap" && <WorldMapPanel key={`${state.me.id}:${state.generation}`} gameSessionClient={client} currentMapIdentifier={state.map.id} initialSelectedMapIdentifier={selectedWorldDestination} />}
             {drawer === "equipment" && selectedBagEquipment && <EquipmentPanel key={`${state.generation}:${state.epoch}:${state.me.id}`} gameSessionClient={client}
               actionsAreDisabled={disabled || !!walking || !!state.me.battleId || !['LOBBY','FIELD','AWAY'].includes(state.me.mode)}
-              characterStateVersion={state.me.version} initialBagSelection={selectedBagEquipment}/>}
-            {drawer === "bag" && <BagPanel openEquipmentLoadout={currentBagSelection => {setSelectedBagEquipment(currentBagSelection);setDrawer("equipment");}} key={`${state.me.id}:${state.generation}`} me={state.me} gameSessionClient={client}
+              characterStateVersion={state.me.version} initialBagSelection={selectedBagEquipment} returnToBagSelection={() => setDrawer("bag")}/>}
+            {drawer === "bag" && <BagPanel initialBagSelection={selectedBagEquipment} openEquipmentLoadout={currentBagSelection => {setSelectedBagEquipment(currentBagSelection);setDrawer("equipment");}} key={`${state.me.id}:${state.generation}`} me={state.me} gameSessionClient={client}
               actionsAreDisabled={disabled || !!walking} submitConsumableUse={currentItemIdentifier => command('/v1/game/consumables/use',{itemId:currentItemIdentifier})} />}
             {(drawer === "journal" || drawer === "worldMap" && journalDestinationOpen) && <div hidden={drawer !== "journal"} key={`${client.tokens?.user_id}:${state.generation}:${state.epoch}:${state.me.id}`}><MainEventJournal gameSessionClient={client} actionsAreDisabled={busy || !connected} onShowDestinationCity={currentCityIdentifier=>{setSelectedWorldDestination(currentCityIdentifier);setJournalDestinationOpen(true);setDrawer("worldMap");}} /><RefiningMissionPanel gameSessionClient={client} actionsAreDisabled={busy || !connected} characterStateVersion={state.me.version}/></div>}
             {drawer === "loans" && <BorrowedLoansPanel key={`${client.tokens?.user_id}:${state.generation}`} gameSessionClient={client} actionsAreDisabled={busy || !connected} />}

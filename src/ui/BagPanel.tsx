@@ -14,7 +14,8 @@ import { useTranslation } from '../i18n';
 const BAG_SUPPLIES_PAGE_SIZE = 10;
 const BAG_REFINING_GRADE_KEYS = {low:'app.refiningGradeLow',medium:'app.refiningGradeMedium',high:'app.refiningGradeHigh'} as const;
 
-export function BagPanel({me, gameSessionClient, actionsAreDisabled = true, submitConsumableUse, openEquipmentLoadout}: {
+export function BagPanel({me, gameSessionClient, actionsAreDisabled = true, submitConsumableUse, openEquipmentLoadout, initialBagSelection}: {
+  initialBagSelection?: BagEquipmentSelection | null;
   openEquipmentLoadout?: (selectedBagEquipment: BagEquipmentSelection) => void;
   me: State['me']; gameSessionClient: Client; actionsAreDisabled?: boolean; submitConsumableUse?: (currentItemIdentifier: string) => unknown;
 }) {
@@ -23,9 +24,11 @@ export function BagPanel({me, gameSessionClient, actionsAreDisabled = true, subm
   const [currentInventoryPage,setCurrentInventoryPage] = useState<BagInventoryPage | null>(null);
   const [currentRequestNotice,setCurrentRequestNotice] = useState<Notice>('');
   const [currentRequestPending,setCurrentRequestPending] = useState(false);
-  const [currentBagCategory,setCurrentBagCategory] = useState<'supplies'|'equipment'|'permits'>('supplies');
+  const [currentBagCategory,setCurrentBagCategory] = useState<'supplies'|'equipment'|'permits'>(initialBagSelection ? 'equipment' : 'supplies');
   const [currentSuppliesPage,setCurrentSuppliesPage] = useState(0);
-  const [equipmentPageCursorHistory,setEquipmentPageCursorHistory] = useState<string[]>(['']);
+  const [equipmentPageCursorHistory,setEquipmentPageCursorHistory] = useState<string[]>(initialBagSelection?.pageCursors ?? ['']);
+  const restoredEquipmentDetails = useRef<HTMLDetailsElement>(null);
+  const pendingEquipmentFocus = useRef(!!initialBagSelection);
   const activeRequestSequence = useRef(0);
   const activePanelReference = useRef(false);
   const initialSessionReference = useRef({owner:gameSessionClient.tokens?.user_id,
@@ -79,9 +82,16 @@ export function BagPanel({me, gameSessionClient, actionsAreDisabled = true, subm
   useEffect(() => {
     activePanelReference.current = true;
     setCurrentInventoryPage(null);
-    void loadBagInventory();
+    void loadBagInventory(equipmentPageCursorHistory);
     return () => {activePanelReference.current = false;activeRequestSequence.current++;};
   }, [me.id, me.version, gameSessionClient]);
+  useEffect(() => {
+    if (pendingEquipmentFocus.current && restoredEquipmentDetails.current) {
+      pendingEquipmentFocus.current = false;
+      restoredEquipmentDetails.current.open = true;
+      restoredEquipmentDetails.current.querySelector('summary')?.focus();
+    }
+  }, [currentInventoryPage]);
   const currentBagSummary = currentInventoryPage?.bag;
   const currentSupplyEntries = groupBagSupplies(currentBagSummary?.items ?? []);
   const currentSuppliesPageCount = Math.max(1,Math.ceil(currentSupplyEntries.length/BAG_SUPPLIES_PAGE_SIZE));
@@ -134,7 +144,7 @@ export function BagPanel({me, gameSessionClient, actionsAreDisabled = true, subm
         {currentInventoryPage.items.map(currentEquipmentEntry => <li key={currentEquipmentEntry.instanceId}>
           <div><BagItemIcon itemId={currentEquipmentEntry.definitionId} kind="equipment"/><strong>{formatEquipmentItemName(currentEquipmentEntry,currentLocaleCode)}</strong><span>{translateBagText(currentEquipmentEntry.reserved ? 'equipment.reserved' : currentEquipmentEntry.equippedSlot ? 'equipment.equipped' : 'equipment.emptySlot')}</span></div>
           <p>{translateBagText('equipment.durability')} {currentEquipmentEntry.currentDurability}/{currentEquipmentEntry.maxDurability} · {currentEquipmentEntry.weightG} g</p>
-          <details><summary>{translateBagText('equipment.compareDetails')}</summary>
+          <details ref={currentEquipmentEntry.instanceId === initialBagSelection?.instanceId ? restoredEquipmentDetails : undefined}><summary>{translateBagText('equipment.compareDetails')}</summary>
             <p>{translateBagText('equipment.comparison', {
               attack: formatEquipmentDifference(currentEquipmentEntry.statBonus.attackFlat - (currentInventoryPage.slots[currentEquipmentEntry.slot]?.statBonus.attackFlat ?? 0)),
               defense: formatEquipmentDifference(currentEquipmentEntry.statBonus.defenseFlat - (currentInventoryPage.slots[currentEquipmentEntry.slot]?.statBonus.defenseFlat ?? 0)),
