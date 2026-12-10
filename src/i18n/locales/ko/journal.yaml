@@ -43,9 +43,9 @@ nextLine: 다음
 startEncounter: 조우 시작
 optionalCompanions: "동행: {names}"
 storyRoute: "목적지 ({x}, {y}) · {steps}칸 · 예상 {fp} FP"
-storyReturnToMeadow: "이슬 초원의 통행 가능한 위치에서 경로를 확인하세요."
+storyReturnToMeadow: "통행 가능한 위치에서 목적지로 가는 경로를 확인하세요."
 raon: 라온
-escortComplete: "라온과 수레가 갈대나루로 향할 길을 확보했습니다."
+escortComplete: "첫 조사를 마쳤습니다. 다음 목표는 구조 요청이 들어온 현장을 확인하는 것입니다."
 cargoImage: "수레의 짐을 받친 유나와 고정줄을 든 도윤"
 forkImage: "갈림길에서 라이트아머 차림의 주인공이 지도를 살핀다."
 chooseAction: "어떤 행동을 할까요?"
@@ -54,3 +54,7 @@ readDialogue: "읽은 대화"
 confirmRoute: "이 경로로 이동"
 readSignedRecordFirst: "먼저 살핀 기록 · 마지막 정상 인계"
 readMissingRecordFirst: "먼저 살핀 기록 · 현재 미도착"
+mire: "미레"
+viewDestination: "{place} · 월드맵"
+
+handoverNote: 인계 기록

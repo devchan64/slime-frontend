@@ -43,9 +43,9 @@ nextLine: Next
 startEncounter: Start encounter
 optionalCompanions: "Travelling with you: {names}"
 storyRoute: "Destination ({x}, {y}) · {steps} tiles · estimated {fp} FP"
-storyReturnToMeadow: "Check the route from a reachable cell in Dew Meadow."
+storyReturnToMeadow: "Check the route to the objective from a reachable cell."
 raon: Raon
-escortComplete: "You secured the road to the ferry for Raon and the cart."
+escortComplete: "The first investigation is complete. Your next objective is to verify the rescue request on site."
 cargoImage: "Yuna braces the cargo while Doyun holds the rope."
 forkImage: "At the fork, the adventurer in light armour studies the map."
 chooseAction: "What will you do?"
@@ -54,3 +54,7 @@ readDialogue: "Dialogue history"
 confirmRoute: "Travel this route"
 readSignedRecordFirst: "First record examined · Last confirmed handover"
 readMissingRecordFirst: "First record examined · Missing delivery"
+mire: "Mire"
+viewDestination: "{place} · World map"
+
+handoverNote: Handover notes

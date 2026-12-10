@@ -262,9 +262,9 @@ export function App() {
     setPickedFieldPositions(new Map());
     setChosenFieldTarget('');
   }
-  const pendingFacilityEntrance = useRef<Position | null>(null);
+  const pendingFieldFocus = useRef<Position | null>(null);
   useEffect(() => {
-    pendingFacilityEntrance.current = null;
+    pendingFieldFocus.current = null;
     clearFieldCandidates();
     setSelected(null);
     renderer.current?.scene.selectCell(null);
@@ -293,21 +293,21 @@ export function App() {
       .then(({ createGame }) => {
         if (disposed || !container.current) return;
         renderer.current = createGame(container.current, (position, pickedFieldTargets) => {
+          if (disposed) return;
           const pickedGameState = stateRef.current;
           const pickedTargets = pickedGameState && pickedFieldTargets && pickedFieldTargets.length > 1
             ? readFieldPickTargets(pickedGameState, '').filter(target => pickedFieldTargets.includes(target.id)) : [];
           setTrackedMonsterId(undefined);
           setPickedFieldPositions(new Map(pickedTargets.map(target => [target.id, {...target.position}])));
           setChosenFieldTarget('');
-          if (disposed) return;
           setSelected(position); setBattleSelectionIntent(value => value + 1);
         }, currentReadyLocation => {
           if (disposed) return;
           setRenderedLocation(currentReadyLocation);
-          if (pendingFacilityEntrance.current && stateRef.current?.location.id === currentReadyLocation) {
-            const selectedFacilityEntrance = pendingFacilityEntrance.current;
-            pendingFacilityEntrance.current = null;
-            renderer.current?.scene.selectCell(selectedFacilityEntrance, true);
+          if (pendingFieldFocus.current && stateRef.current?.location.id === currentReadyLocation) {
+            const selectedFieldFocus = pendingFieldFocus.current;
+            pendingFieldFocus.current = null;
+            renderer.current?.scene.selectCell(selectedFieldFocus, true);
           }
         }, (message,currentFailureDetail) => {
           if (disposed) return;
@@ -776,7 +776,9 @@ export function App() {
                 <button disabled={disabled} onClick={() => void run(async () => {
                   await walk({column:selectedStoryDestination.column,row:selectedStoryDestination.row});
                   if (client.state?.me.mode === 'FIELD' && same(client.state.me.position, selectedStoryDestination)) {
-                    await client.command("/v1/game/story/prologue", {action:"ARRIVE"});
+                    if (state.me.storyPrologue?.objectiveAction === "ARRIVE") {
+                      await client.command("/v1/game/story/prologue", {action:"ARRIVE"});
+                    }
                     setSelected(null);
                     setDrawer("story");
                   }
@@ -843,27 +845,46 @@ export function App() {
                 setDrawer(null);
                 navigateCharacterPage("#/world");
                 clearFieldCandidates();
-                pendingFacilityEntrance.current = currentEntrancePosition;
+                pendingFieldFocus.current = currentEntrancePosition;
                 setSelected(currentEntrancePosition);
               } : undefined}/>}
-            {drawer === "story" && <section><h3>{t('journal.storyChapter')}</h3>{!state.me.storyPrologue && <p>{t('journal.storyPremise')}</p>}
-              <StoryProloguePanel currentCharacterData={state.me} currentFieldMap={state.map} actionsAreDisabled={disabled || !!walking}
+            {drawer === "story" && <section class="story-reader">{!state.me.storyPrologue && <p>{t('journal.storyPremise')}</p>}
+              <StoryProloguePanel openQuestJournal={() => setDrawer("journal")} currentCharacterData={state.me} currentFieldMap={state.map} actionsAreDisabled={disabled || !!walking}
                 advanceStoryScene={async action => {
-                  if (action === 'ARRIVE' && state.me.storyPrologue?.destination) {
+                  if ((action === 'ARRIVE' || action === 'RETURN_TO_ENCOUNTER') && state.me.storyPrologue?.destination) {
                     const target = state.me.storyPrologue.destination;
+                    if (state.map.id !== target.mapId) {
+                      setSelectedWorldDestination(target.mapId);
+                      setJournalDestinationOpen(false);
+                      setDrawer("worldMap");
+                      return;
+                    }
+                    if (!inWorld) pendingFieldFocus.current = target;
                     navigateCharacterPage("#/world");
                     setDrawer(null);
                     selectField({column:target.column, row:target.row});
                     return;
                   }
                   const result = await client.command("/v1/game/story/prologue", {action});
+                  if (action === 'CONTINUE' && state.me.storyPrologue?.sceneId !== result.state.me.storyPrologue?.sceneId &&
+                      result.state.me.storyPrologue?.sceneChoices?.['MS-SC0023'] === 'REST_IN_TOWN' && state.me.storyPrologue?.sceneId === 'MS-SC0023') setDrawer(null);
+                  if (result.state.me.storyPrologue?.stage === 'COMPLETE' && result.state.me.storyPrologue.sceneId === 'MS-SC0033') {
+                    if (result.state.me.storyPrologue.sceneChoices?.['MS-SC0033'] === 'PREPARE_ROUTE') {
+                      setSelectedWorldDestination('broken-quarry');
+                      setJournalDestinationOpen(false);
+                      setDrawer("worldMap");
+                    } else {
+                      setDrawer(null);
+                      if (menuPage) navigateCharacterPage('#/world');
+                    }
+                  }
                   if (action === 'BEGIN_ENCOUNTER') {
                     setDrawer(null);
                     setWorldGeneration(result.state.generation);
                     navigateCharacterPage("#/world");
                   }
                 }} />
-              <button class="secondary" onClick={() => setDrawer("journal")}>{t('journal.title')}</button></section>}
+              </section>}
             {(drawer === "character" || drawer === "skills") && !battle && <CharacterSettings key={drawer} expanded initialCharacterCategory={drawer === "skills" ? "skills" : "attributes"} me={state.me} gameSessionClient={client} disabled={disabled || !!walking} command={command} />}
             {drawer === "channels" && <ChannelPanel key={`${state.me.id}:${state.generation}:${state.epoch}:${state.location.id}`} gameSessionClient={client}
               currentGameState={state} actionsAreDisabled={disabled || !!walking} onChannelTransferChange={setTransferPending} />}
