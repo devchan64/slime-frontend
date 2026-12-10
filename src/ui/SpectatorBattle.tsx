@@ -1,0 +1,80 @@
+import {useEffect, useState} from 'preact/hooks';
+import type {Client} from '../client/api';
+import type {State} from '../client/types';
+import {useTranslation} from '../i18n';
+import {ChatPanel} from './ChatPanel';
+import {WorldDrawer} from './WorldDrawer';
+
+type SpectatorRoomProps = {
+  gameSessionClient: Client;
+  currentBattleIdentifier: string;
+  latestMessageIdentifier?: string | null;
+};
+
+export function SpectatorBattleChat({gameSessionClient, currentBattleIdentifier, latestMessageIdentifier}: SpectatorRoomProps) {
+  const {t} = useTranslation();
+  const [chatPanelOpen, setChatPanelOpen] = useState(false);
+  const [chatMessageText, setChatMessageText] = useState('');
+  const [publicRoomMessages, setPublicRoomMessages] = useState<{id:string; name:string; text:string}[]>([]);
+  const [chatRequestError, setChatRequestError] = useState('');
+  const [sendingChatMessage, setSendingChatMessage] = useState(false);
+  const [lastReadIdentifier, setLastReadIdentifier] = useState(latestMessageIdentifier);
+  useEffect(() => {
+    if (!chatPanelOpen) return;
+    let requestStillCurrent = true;
+    void gameSessionClient.request('/v1/game/spectating/' + encodeURIComponent(currentBattleIdentifier) + '/messages').then(result => {
+      if (requestStillCurrent) {
+        setPublicRoomMessages(result.entries);
+        setLastReadIdentifier(latestMessageIdentifier);
+        setChatRequestError('');
+      }
+    }).catch(error => { if (requestStillCurrent) setChatRequestError(error.message); });
+    return () => { requestStillCurrent = false; };
+  }, [gameSessionClient, currentBattleIdentifier, latestMessageIdentifier, chatPanelOpen]);
+  async function sendPublicMessage() {
+    if (sendingChatMessage || !chatMessageText.trim()) return;
+    setSendingChatMessage(true);
+    try {
+      await gameSessionClient.command('/v1/game/spectating/messages', {battleId:currentBattleIdentifier, text:chatMessageText.trim()});
+      setChatMessageText('');
+      setChatRequestError('');
+    } catch (error) {
+      setChatRequestError(error instanceof Error ? error.message : String(error));
+    } finally {
+      setSendingChatMessage(false);
+    }
+  }
+  return <section class="card">
+    <button class="secondary" aria-expanded={chatPanelOpen} onClick={() => setChatPanelOpen(!chatPanelOpen)}>
+      {t('battle.spectatorChat')}{!chatPanelOpen && latestMessageIdentifier && latestMessageIdentifier !== lastReadIdentifier && ' · ' + t('battle.spectatorUnread')}
+    </button>
+    {chatPanelOpen && <ChatPanel title={t('battle.spectatorAudience')} messages={publicRoomMessages} value={chatMessageText}
+      disabled={sendingChatMessage} onChange={setChatMessageText} onSubmit={() => void sendPublicMessage()}/>}
+    {chatRequestError && <p role="alert">{chatRequestError}</p>}
+  </section>;
+}
+
+const publicActionLabels: Record<string,string> = {MOVE:'battle.move', ATTACK:'battle.attack', GUARD:'battle.guard',
+  END_TURN:'battle.endTurn', SKILL:'battle.skills', SURRENDER:'battle.surrenderVote', WAIT:'battle.wait', AUTO_PLAY:'battle.spectatorAuto'};
+
+export function SpectatorBattleView({currentGameState, gameSessionClient, leaveSpectatorBattle}: {
+  currentGameState:State; gameSessionClient:Client; leaveSpectatorBattle:(id:string)=>void;
+}) {
+  const {t} = useTranslation();
+  const currentBattleView = currentGameState.spectating;
+  const completedBattleResult = currentGameState.me.spectatorResult;
+  const currentBattleIdentifier = currentBattleView?.id ?? completedBattleResult?.id;
+  if (!currentBattleIdentifier || currentGameState.me.mode !== 'FIELD') return null;
+  return <WorldDrawer title={t('battle.spectatorTitle')} onClose={() => leaveSpectatorBattle(currentBattleIdentifier)}>
+    {completedBattleResult ? <p role="status">{t('battle.spectatorResult', {result:t('battle.spectatorResult' + (completedBattleResult.result === 'PREPARATION_FAILED' ? 'PreparationFailed' : completedBattleResult.result))})}</p>
+    : currentBattleView && <>
+      <p role="status">{t('battle.spectatorTurn', {round:currentBattleView.round,name:currentBattleView.currentActor ?? '—'})}</p>
+      <ul>{currentBattleView.units.map((unit,index) => <li key={index}>{t(unit.side === 'ally' ? 'battle.ally' : 'battle.enemy')} · {unit.name}
+        {' (' + unit.position.column + ', ' + unit.position.row + ')'}{unit.healthBand && ' · ' + t('battle.spectatorHealth' + unit.healthBand)}</li>)}</ul>
+      <h3>{t('battle.spectatorActions')}</h3>
+      <ol>{currentBattleView.actions.map((action,index) => <li key={index}>{t('battle.turnNumber',{turn:action.turnId})} · {action.actor} · {publicActionLabels[action.action] ? t(publicActionLabels[action.action]) : action.action}</li>)}</ol>
+      <SpectatorBattleChat key={currentBattleIdentifier} currentBattleIdentifier={currentBattleIdentifier} gameSessionClient={gameSessionClient}
+        latestMessageIdentifier={currentGameState.spectatorChatRevision}/>
+    </>}
+  </WorldDrawer>;
+}

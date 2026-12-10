@@ -1,3 +1,4 @@
+import {SpectatorBattleChat, SpectatorBattleView} from './SpectatorBattle';
 import {EquipmentPanel} from './EquipmentPanel';
 import type {BagEquipmentSelection} from '../client/equipment';
 import {CityFacilityGuide} from './CityFacilityGuide';
@@ -738,6 +739,10 @@ export function App() {
               <FieldEventShortcuts state={state} selectedMonsterId={trackedMonsterId} selected={activeFieldPosition} select={selectField} disabled={loading || !!walking} />
 
 </section>}
+            {!battle && <SpectatorBattleView currentGameState={state} gameSessionClient={client}
+              leaveSpectatorBattle={battleId => command('/v1/game/spectating/leave', {battleId})}/>}
+            {battle?.status === 'ACTIVE' && <SpectatorBattleChat key={battle.id} gameSessionClient={client}
+              currentBattleIdentifier={battle.id} latestMessageIdentifier={state.spectatorChatRevision}/>}
             {battle && <BattleActionPlaybackControls/>}
             {battle && <BattlePanel me={state.me} battle={battle} selectionIntent={battleSelectionIntent} actor={state.me.id} monsterLoreLevel={state.me.skillUseLocks?.monster_lore ? 0 : state.me.skills.monster_lore ?? 0} selected={selected}
               disabled={disabled || currentBattleActionSettings.busy || state.me.requiresStartSpawn} onMode={mode => renderer.current?.scene.setBattleMode(mode)}

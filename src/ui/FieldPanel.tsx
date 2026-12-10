@@ -99,6 +99,7 @@ export function FieldSelection({ chosenTargetName, chosenFieldTarget, state, sel
   const debt = state.me.fp !== undefined && state.me.fp < 0;
   const healthMovementLocked = state.me.healthRecoveryPending === true;
   const canStep = !healthMovementLocked && (state.map.safeTown || state.me.fp === undefined || state.me.fp >= 1);
+  const spectatorControlDisabled = disabled;
   disabled = disabled || debt;
   if (debt) disabledReason = t('field.debtHelp');
   if (walking) return <section class="field-selection field-walking" aria-label={t('field.walkingProgress')}>
@@ -134,8 +135,10 @@ export function FieldSelection({ chosenTargetName, chosenFieldTarget, state, sel
           <small>{m.state !== "AVAILABLE" ? t('field.encounterBusy') : formatEncounterApproachCost(state.map, route)}</small>
           {partyBlock && <small role="status">{partyBlock}</small>}</div>
           <button class="secondary compact" aria-label={t('field.clearSelection')} onClick={() => select(null)}>{t('field.clear')}</button>
-          <button class="compact" disabled={disabled || !!partyBlock || isHealthDepleted(state.me) || !field || m.state !== "AVAILABLE" || (distance > 1 && (!route || !encounter || !canStep))}
-            onClick={() => distance > 1 ? encounter?.(m.id) : command("/v1/game/encounters/reserve", { monsterId: m.id })}>{chosenTargetName ? t('field.namedAction',{name:chosenTargetName, action:t(distance > 1 ? 'field.approachEncounter' : 'field.startEncounter')}) : t(distance > 1 ? 'field.approachEncounter' : 'field.startEncounter')}</button>
+          {m.spectatableBattleId && field ? <button class="compact" disabled={spectatorControlDisabled}
+            onClick={() => command('/v1/game/spectating/join', {monsterId:m.id, battleId:m.spectatableBattleId})}>{t('battle.spectatorTitle')}</button>
+          : <button class="compact" disabled={disabled || !!partyBlock || isHealthDepleted(state.me) || !field || m.state !== "AVAILABLE" || (distance > 1 && (!route || !encounter || !canStep))}
+            onClick={() => distance > 1 ? encounter?.(m.id) : command("/v1/game/encounters/reserve", { monsterId: m.id })}>{chosenTargetName ? t('field.namedAction',{name:chosenTargetName, action:t(distance > 1 ? 'field.approachEncounter' : 'field.startEncounter')}) : t(distance > 1 ? 'field.approachEncounter' : 'field.startEncounter')}</button>}
           {gameSessionClient && !!state.me.borrowedPartyLoanIds?.length && <BorrowedParticipationPreview
             currentGameClient={gameSessionClient} currentGameState={state} currentActionsDisabled={disabled}/>}
           {gameSessionClient && <FieldScouting key={`${state.generation}:${state.me.id}:${state.location.id}:${m.id}`} currentGameState={state} currentTargetMonster={m} currentServerTime={now}
@@ -187,7 +190,7 @@ export function FieldPanel({ state, selected, disabled, now, select, command, se
   const renderMonster = (m: State["monsters"][number]) => <button key={m.id}
     class={`field-monster secondary ${(selectedMonsterId ? selectedMonsterId === m.id : selected && sameCell(selected, m.position)) ? "is-selected" : ""}`}
     aria-pressed={selectedMonsterId ? selectedMonsterId === m.id : !!selected && sameCell(selected, m.position)} onClick={() => select(m.position, m.id)}>
-    <span><strong class={`monster-name ${m.disposition === "AGGRESSIVE" ? "is-aggressive" : "is-passive"}`}>{monsterName(localizedMonster(m, locale))}</strong><small>{m.state === "AVAILABLE" ? t('field.available') : t('field.unavailable')}</small></span>
+    <span><strong class={`monster-name ${m.disposition === "AGGRESSIVE" ? "is-aggressive" : "is-passive"}`}>{monsterName(localizedMonster(m, locale))}</strong><small>{m.state === "AVAILABLE" ? t('field.available') : m.spectatableBattleId ? t('battle.spectatorTitle') : t('field.unavailable')}</small></span>
     <span>{t('field.gridDistance',{count:fieldDistance(state.me.position, m.position)})} <span aria-hidden="true">›</span>
       {m.state === "AVAILABLE" && <small>{formatEncounterApproachCost(state.map, encounterRoute(state.me.position, m.position, state.map))}</small>}</span>
   </button>;

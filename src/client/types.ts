@@ -89,6 +89,10 @@ export type Battle = {
   blocked: Position[];
 };
 export type State = {
+  spectatorChatRevision?: string | null;
+  spectating?: {id:string; round:number; currentActor:string|null;
+    units:{name:string; side:'ally'|'enemy'; position:Position; healthBand?:'LOW'|'HIGH'|'DEFEATED'}[];
+    actions:{turnId:number; actor:string; action:string}[]} | null;
   channel?: import("./channels").ChannelIdentity;
   location: { id: string; kind: "FIELD" | "BATTLE"; mapId: string; chatRoomId: string; roomReady: boolean };
   protocolVersion: number;
@@ -97,6 +101,7 @@ export type State = {
   epoch: number;
   cursor: number;
   me: {
+    spectatorResult?: {id:string; result:string};
     automaticPattern?: AutomaticBattlePattern;
     costumeAppearance?: CostumeAppearanceReference;
     travelerPermitSummary?: import("./travelerPermits").TravelerPermitSummary;
@@ -183,6 +188,7 @@ export type State = {
   };
   mapChatBattleEvents?: MapChatBattleEvent[];
   monsters: (Appearance & {
+    spectatableBattleId?: string;
     combatIndicator?: FieldCombatIndicator;
     name?: string;
     id: string;
