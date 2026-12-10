@@ -117,9 +117,14 @@ export type State = {
     lastPosition: Position;
     xp: number;
     coins: number;
+    storyScriptVersion?: number;
+    storyProloguePending?: boolean;
     storyPrologue?: {
-      storyId: 'MS-01'; contentVersion: 1; sceneId: 'MS-SC0001'; stage: 'CHOICE' | 'RESULT' | 'COMPLETE';
-      choice?: 'HOLD_CARGO' | 'RETIE_ROPE'; fixedCompanion: 'doyun';
+      storyId: 'MS-01'; contentVersion: 1 | 2; sceneId: string; illustration?: string | null; title?: string; canSkip?: boolean; readLines?: [string,string][]; speaker?: string; speakerPortrait?: string; line?: string; options?: Record<string,string>; observations?: string[]; objective?: string; objectiveAction?: string; objectiveLabel?: string; destination?: Position & {mapId:string}; stage: 'PLAY' | 'CHOICE' | 'RESULT' | 'COMPLETE';
+      sceneChoices?: Record<string, string>;
+      handoverComparison?: {mark:string; records:[string,string][]; contact:string; missing:string};
+      reedContact?: {contact:string; missing:string};
+      choice?: 'HOLD_CARGO' | 'RETIE_ROPE'; fixedCompanion: 'doyun' | 'raon' | null;
       optionalCompanions: {loanId: string; name: string}[];
     } | null;
     borrowedPartyLoanIds?: string[];
@@ -154,7 +159,7 @@ export type State = {
     battleId: string | null;
     lastFieldInterruption?: { reason: 'AGGRO'; battleId: string; monsterId: string; mapId: string; position: Position; at: number };
     partyId: string | null;
-    lastResult: { finalAction?: Battle["log"][number]; dissection?: {operatorId:string;usableLevel:number}; rewardDistribution?: PartyRewardReportData; battleId?: string; result: string; xp: number; coins: number; lostMaterials?: Array<{materialId: string; name: string; nameTranslations: Record<"ko" | "en", string>; quantity: number; useAction?: ConsumableUseAction}>; materials?: Array<{materialId: string; name: string; nameTranslations: Record<"ko" | "en", string>; quantity: number; useAction?: ConsumableUseAction}> } | null;
+    lastResult: { storySceneId?: string; finalAction?: Battle["log"][number]; dissection?: {operatorId:string;usableLevel:number}; rewardDistribution?: PartyRewardReportData; battleId?: string; result: string; xp: number; coins: number; lostMaterials?: Array<{materialId: string; name: string; nameTranslations: Record<"ko" | "en", string>; quantity: number; useAction?: ConsumableUseAction}>; materials?: Array<{materialId: string; name: string; nameTranslations: Record<"ko" | "en", string>; quantity: number; useAction?: ConsumableUseAction}> } | null;
   };
   map: Surface & {
     contentGeneration?: number;

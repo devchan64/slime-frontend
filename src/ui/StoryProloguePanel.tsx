@@ -1,15 +1,23 @@
-import {useState} from 'preact/hooks';
+import {useEffect, useRef, useState} from 'preact/hooks';
 import {noticeText, type Notice} from '../client/notice';
 import type {State} from '../client/types';
 import {useTranslation} from '../i18n';
 
-type StorySceneAction = 'START' | 'HOLD_CARGO' | 'RETIE_ROPE' | 'FINISH';
+import {fieldRoute} from './fieldNavigation';
+import {fieldMovementEstimate} from './terrainMovementCost';
 
-export function StoryProloguePanel({currentCharacterData, actionsAreDisabled, advanceStoryScene}: {
-  currentCharacterData: State['me']; actionsAreDisabled: boolean;
+type StorySceneAction = string;
+
+export function StoryProloguePanel({currentCharacterData, currentFieldMap, actionsAreDisabled, advanceStoryScene}: {
+  currentCharacterData: State['me']; currentFieldMap: State['map']; actionsAreDisabled: boolean;
   advanceStoryScene: (currentStoryAction: StorySceneAction) => Promise<unknown>;
 }) {
   const {t, locale} = useTranslation();
+  const storyQuestionHeading = useRef<HTMLHeadingElement>(null);
+  const availableQuestionKeys = Object.keys(currentCharacterData.storyPrologue?.options ?? {}).join(',');
+  useEffect(() => {
+    if (availableQuestionKeys) storyQuestionHeading.current?.focus();
+  }, [availableQuestionKeys]);
   const [currentStoryError, setCurrentStoryError] = useState<Notice>('');
   const [storyCommandPending, setStoryCommandPending] = useState(false);
   async function submitSceneAction(currentStoryAction: StorySceneAction) {
@@ -25,17 +33,26 @@ export function StoryProloguePanel({currentCharacterData, actionsAreDisabled, ad
     }
   }
   const currentSceneProgress = currentCharacterData.storyPrologue;
+  const handoverReadingOrder = currentSceneProgress?.sceneChoices?.['MS-SC0016'];
+  const destination = currentSceneProgress?.destination;
+  const route = destination && destination.mapId === currentFieldMap.id ? fieldRoute(currentCharacterData.position, destination, currentFieldMap) : null;
   const sceneActionsDisabled = storyCommandPending || actionsAreDisabled || currentCharacterData.mode !== 'FIELD';
   if (currentSceneProgress === undefined) return <p>{t('journal.storyPending')}</p>;
   return <section aria-live="polite">
-    <h4>{t('journal.sceneTitle')}</h4>
+    {currentSceneProgress?.illustration && <img src={(import.meta.env.VITE_API_BASE_URL || '') + currentSceneProgress.illustration}
+      alt={t(currentSceneProgress.sceneId === 'MS-SC0001' ? 'journal.cargoImage' : 'journal.forkImage')}
+      style={{width:'100%', maxHeight:'32vh', objectFit:'contain'}} />}
+    <h4>{currentSceneProgress?.title ?? t('journal.sceneTitle')}</h4>
+    {currentSceneProgress?.reedContact && <p>{currentSceneProgress.reedContact.contact} · {currentSceneProgress.reedContact.missing}</p>}
     {currentStoryError && <p role="alert">{noticeText(currentStoryError, locale, t)}</p>}
-    {!!currentSceneProgress?.optionalCompanions.length && <p>{t('journal.sceneCompanions', {
-      names: currentSceneProgress.optionalCompanions.map(currentStoryCompanion => currentStoryCompanion.name).join(', '),
-    })}</p>}
+    {currentSceneProgress && (currentSceneProgress.fixedCompanion || currentSceneProgress.optionalCompanions.length > 0) &&
+      <p>{t('journal.optionalCompanions', {names: [
+        ...(currentSceneProgress.fixedCompanion ? [t(currentSceneProgress.fixedCompanion === 'raon' ? 'journal.raon' : 'journal.doyun')] : []),
+        ...currentSceneProgress.optionalCompanions.map(companion => companion.name),
+      ].join(', ')})}</p>}
     {currentCharacterData.mode !== 'FIELD' && <p>{t('journal.fieldRequired')}</p>}
     {!currentSceneProgress && <><p>{t('journal.departureParty')}</p>
-      <button disabled={sceneActionsDisabled} onClick={() => void submitSceneAction('START')}>{t('journal.startScene')}</button></>}
+      <button disabled={sceneActionsDisabled} onClick={() => void submitSceneAction(currentCharacterData.storyScriptVersion === 2 ? 'START_SCRIPT' : 'START')}>{t('journal.startScene')}</button></>}
     {currentSceneProgress?.stage === 'CHOICE' && <><p>{t('journal.cargoOpening')}</p>
       <div class="field-menu-actions">
         <button disabled={sceneActionsDisabled} onClick={() => void submitSceneAction('HOLD_CARGO')}>{t('journal.holdCargo')}</button>
@@ -44,6 +61,40 @@ export function StoryProloguePanel({currentCharacterData, actionsAreDisabled, ad
     {currentSceneProgress?.stage === 'RESULT' && <><p>{t(currentSceneProgress.choice === 'HOLD_CARGO' ? 'journal.heldCargo' : 'journal.retiedRope')}</p>
       <p>{t('journal.cargoThanks')}</p>
       <button disabled={sceneActionsDisabled} onClick={() => void submitSceneAction('FINISH')}>{t('journal.finishScene')}</button></>}
-    {currentSceneProgress?.stage === 'COMPLETE' && <p>{t('journal.departureReady')}</p>}
+    {currentSceneProgress?.stage === 'COMPLETE' && currentSceneProgress.contentVersion === 1 && <>
+      <p>{t('journal.departureReady')}</p>
+      <button disabled={sceneActionsDisabled} onClick={() => void submitSceneAction('CONTINUE')}>{t('journal.leaveWithCart')}</button></>}
+    {currentSceneProgress?.stage === 'COMPLETE' && currentSceneProgress.contentVersion === 2 && <p>{t('journal.escortComplete')}</p>}
+    {currentSceneProgress?.stage === 'PLAY' && <>
+      {currentSceneProgress.line && <><div class="story-speaker-line">
+        {currentSceneProgress.speakerPortrait && <img key={currentSceneProgress.speakerPortrait}
+          src={(import.meta.env.VITE_API_BASE_URL || '') + currentSceneProgress.speakerPortrait} alt="" width="80" height="80" />}
+        <div><strong>{currentSceneProgress.speaker}</strong><p>{currentSceneProgress.line}</p></div>
+      </div>
+        <button disabled={sceneActionsDisabled} onClick={() => void submitSceneAction('CONTINUE')}>{t('journal.nextLine')}</button></>}
+      {currentSceneProgress.observations?.map(observation => <p key={observation}>{observation}</p>)}
+      {currentSceneProgress.handoverComparison && <section class="story-handover-comparison">
+        <p>{currentSceneProgress.handoverComparison.mark}</p>
+        {handoverReadingOrder === 'READ_HANDOVER' && <p>{t('journal.readSignedRecordFirst')}</p>}
+        {handoverReadingOrder === 'READ_MISSING' && <p>{t('journal.readMissingRecordFirst')}</p>}
+        <dl>{currentSceneProgress.handoverComparison.records.map(([title, receipt]) =>
+          <div key={title}><dt>{title}</dt><dd>{receipt}</dd></div>)}</dl>
+        {currentSceneProgress.objectiveAction === 'CONFIRM_REED_CONTACT' && <p>{currentSceneProgress.handoverComparison.contact} · {currentSceneProgress.handoverComparison.missing}</p>}
+      </section>}
+      {availableQuestionKeys && <h5 ref={storyQuestionHeading} tabIndex={-1}>{t('journal.chooseAction')}</h5>}
+      {currentSceneProgress.options && <div class="field-menu-actions">{Object.entries(currentSceneProgress.options).map(([action,label]) =>
+        <button key={action} disabled={sceneActionsDisabled} onClick={() => void submitSceneAction(action)}>{label}</button>)}</div>}
+      {currentSceneProgress.objective && <p>{currentSceneProgress.objective}</p>}
+      {destination && <p>{route ? t('journal.storyRoute', {x:destination.column,y:destination.row,steps:route.length,
+        fp:Math.ceil(fieldMovementEstimate(currentFieldMap,route).expected)}) : t('journal.storyReturnToMeadow')}</p>}
+      {currentSceneProgress.objectiveAction &&
+        <button disabled={sceneActionsDisabled || !!destination && !route} onClick={() => void submitSceneAction(currentSceneProgress.objectiveAction!)}>{currentSceneProgress.objectiveLabel ?? t('journal.startEncounter')}</button>}
+      {currentSceneProgress.canSkip && <button class="secondary compact" disabled={sceneActionsDisabled}
+        onClick={() => void submitSceneAction('SKIP_DIALOGUE')}>{t('journal.skipDialogue')}</button>}
+    </>}
+    {!!currentSceneProgress?.readLines?.length && <details key={currentSceneProgress.sceneId}>
+      <summary>{t('journal.readDialogue')}</summary>
+      {currentSceneProgress.readLines.map(([speaker,line], index) => <p key={index}><strong>{speaker}</strong> {line}</p>)}
+    </details>}
   </section>;
 }

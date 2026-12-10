@@ -36,13 +36,15 @@ import { FieldPoints } from "./FieldPoints";
 import { AchievementsPage } from "./AchievementsPage";
 import { approachMonster } from "./encounterNavigation";
 import { ChatPanel } from "./ChatPanel";
-import { useEffect, useRef, useState } from "preact/hooks";
+import { useMemo, useEffect, useRef, useState } from "preact/hooks";
 import { useMinimumLoading } from "./useMinimumLoading";
 import { FieldPanel, FieldSelection, FieldEventShortcuts, resolveTrackedFieldMonster, type Walking } from "./FieldPanel";
+import { fieldMovementEstimate } from "./terrainMovementCost";
 import { fieldRoute, sameCell as same } from "./fieldNavigation";
 import { FieldMapHelp, FieldSelectionHelp } from "./FieldMapHelp";
 import { CharacterSettings } from "./CharacterSettings";
 import { CharacterSelectionCard } from "./CharacterSelectionCard";
+import { StoryProloguePanel } from "./StoryProloguePanel";
 import { WorldDrawer } from "./WorldDrawer";
 import { BattlePanel } from "./BattlePanel";
 import { consumeCognitoCallback, finishCognitoLogout, startCognitoLogin, usesLocalReviewProvider } from "../client/cognitoLogin";
@@ -109,6 +111,7 @@ export function App() {
     [selected, setSelected] = useState<Position | null>(null),
     [chat, setChat] = useState("");
   const [characterPage, setCharacterPage] = useState<"select" | "create" | "settings">("select");
+  const [storyEntryGeneration, setStoryEntryGeneration] = useState<number | null>(null);
   const [worldGeneration, setWorldGeneration] = useState<number | null>(null);
   const [characterRoute, setCharacterRoute] = useState(location.hash);
   function navigateCharacterPage(route: string) {
@@ -238,6 +241,12 @@ export function App() {
   const [chosenFieldTarget,setChosenFieldTarget] = useState('');
   const [trackedMonsterId, setTrackedMonsterId] = useState<string>();
   const trackedFieldMonster = state && trackedMonsterId ? resolveTrackedFieldMonster(state.monsters, trackedMonsterId) : undefined;
+  const storyTravelDestination = state?.me.storyPrologue?.destination;
+  const selectedStoryDestination = storyTravelDestination && selected && same(selected, storyTravelDestination)
+    && state?.map.id === storyTravelDestination.mapId ? storyTravelDestination : null;
+  const storyTravelRoute = useMemo(() => state && selectedStoryDestination ?
+    fieldRoute(state.me.position, selectedStoryDestination, state.map) : null,
+    [state?.me.position, state?.map, selectedStoryDestination]);
   const activeFieldPosition = trackedMonsterId ? trackedFieldMonster?.position ?? null : selected;
   useEffect(() => {
     if (!trackedMonsterId) return;
@@ -353,6 +362,14 @@ export function App() {
   const loadingRequested = !battleReport && (transferPending || (inWorld &&
     (renderFailed || sponsorPending || renderedLocation !== state.location.id || !connected || !state.location.roomReady || state.battle?.status === "PREPARING")));
   const { loading, minimumElapsed } = useMinimumLoading(loadingRequested);
+  useEffect(() => {
+    if (!state || storyEntryGeneration !== state.generation || !inWorld || loading || transferPending) return;
+    setStoryEntryGeneration(null);
+    const currentStoryStage = state.me.storyPrologue?.stage;
+    if (state.me.mode === "FIELD" && (state.me.storyProloguePending || currentStoryStage === "PLAY" || currentStoryStage === "CHOICE" || currentStoryStage === "RESULT")) {
+      setDrawer("story");
+    }
+  }, [storyEntryGeneration, inWorld, loading, transferPending, state]);
   const currentLoadingSteps = [
     {label:'app.loadingDestination', complete:!!state && !transferPending},
     {label:'app.loadingMap', complete:!!state && renderedLocation===state.location.id && !renderFailed},
@@ -393,7 +410,14 @@ export function App() {
         const result = await client.command(path, body);
         currentResultHandler?.(result);
         if (path === "/v1/characters/me") { setCharacterPage("select"); setName(""); }
-        if (path === "/v1/world/enter") { setWorldGeneration(result.state.generation); navigateCharacterPage("#/world"); }
+        if (path === "/v1/world/enter") {
+          setWorldGeneration(result.state.generation);
+          setStoryEntryGeneration(result.state.generation);
+          navigateCharacterPage("#/world");
+          if (result.state.me.storyProloguePending && result.state.me.mode === "FIELD" && !result.state.me.storyPrologue) {
+            await client.command("/v1/game/story/prologue", {action: result.state.me.storyScriptVersion === 2 ? "START_SCRIPT" : "START"});
+          }
+        }
         if (path === "/v1/world/resume") navigateCharacterPage("#/menu");
         return result;
       }
@@ -744,16 +768,31 @@ export function App() {
             {!battle && <section class="card field-command-dock field-control-card" aria-label={t('app.fieldControls')}>
               <FieldEventShortcuts state={state} selectedMonsterId={trackedMonsterId} selected={activeFieldPosition} select={selectField} disabled={loading || !!walking} />
               <div ref={selectedFieldCommands} class="field-selected-commands">
+              {selectedStoryDestination && storyTravelRoute && !walking && <div>
+                <strong>{state.me.storyPrologue?.objectiveLabel}</strong>
+                <p>{t('journal.storyRoute', {x:selectedStoryDestination.column,y:selectedStoryDestination.row,steps:storyTravelRoute.length,
+                  fp:Math.ceil(fieldMovementEstimate(state.map,storyTravelRoute).expected)})}</p>
+                <button disabled={disabled} onClick={() => void run(async () => {
+                  await walk({column:selectedStoryDestination.column,row:selectedStoryDestination.row});
+                  if (client.state?.me.mode === 'FIELD' && same(client.state.me.position, selectedStoryDestination)) {
+                    await client.command("/v1/game/story/prologue", {action:"ARRIVE"});
+                    setSelected(null);
+                    setDrawer("story");
+                  }
+                })}>{t('journal.confirmRoute')}</button>
+              </div>}
               {!walking && currentFieldCandidates.length > 0 && <nav class="field-control-actions" aria-label={t('field.pickTarget')}>
                 {currentFieldCandidates.map(target => <button key={target.id} class="secondary compact" aria-pressed={chosenFieldTarget === target.id}
                   onClick={() => {setChosenFieldTarget(target.id);setSelected(target.position);renderer.current?.scene.selectCell(target.position);}}>{target.name}</button>)}
               </nav>}
               {fieldSelectionExpired && <p role="status">{t('field.targetChanged')}</p>}
+              {(!selectedStoryDestination || !storyTravelRoute || walking) && <>
               <FieldSelectionHelp currentFieldState={state} selectedFieldPosition={fieldSelectionExpired ? null : activeFieldPosition} />
               <FieldSelection chosenFieldTarget={trackedMonsterId ? `monster:${trackedMonsterId}` : selectedPickCandidate?.id} chosenTargetName={selectedPickCandidate?.name} state={state} selected={fieldSelectionExpired ? null : activeFieldPosition} disabled={disabled} gameSessionClient={client} now={(clock + serverOffset.current) / 1000}
                 disabledReason={renderFailed ? t('app.reconnectHelp') : !connected ? t('app.connectingHelp') : loading ? t('app.preparingMap') : t('app.processing')}
                 select={selectField} command={command} walking={walking} walk={requestedWalkingDestination => void run(()=>walk(requestedWalkingDestination))} encounter={id => void run(() => approachEncounter(id))}
                 stop={() => { stopWalking.current = true; setWalking(w => w && { ...w, stopping: true }); }} />
+              </>}
               </div>
               <div class="field-travel-actions">
                 <button class="secondary" aria-haspopup="dialog" onClick={() => setDrawer("nearby")}>{state.reservation ? t('common.encounter') : t('common.nearby')}</button>
@@ -806,8 +845,23 @@ export function App() {
                 pendingFacilityEntrance.current = currentEntrancePosition;
                 setSelected(currentEntrancePosition);
               } : undefined}/>}
-            {drawer === "story" && <section><h3>{t('journal.storyChapter')}</h3><p>{t('journal.storyPremise')}</p>
-              <p>{t('journal.storyPending')}</p>
+            {drawer === "story" && <section><h3>{t('journal.storyChapter')}</h3>{!state.me.storyPrologue && <p>{t('journal.storyPremise')}</p>}
+              <StoryProloguePanel currentCharacterData={state.me} currentFieldMap={state.map} actionsAreDisabled={disabled || !!walking}
+                advanceStoryScene={async action => {
+                  if (action === 'ARRIVE' && state.me.storyPrologue?.destination) {
+                    const target = state.me.storyPrologue.destination;
+                    navigateCharacterPage("#/world");
+                    setDrawer(null);
+                    selectField({column:target.column, row:target.row});
+                    return;
+                  }
+                  const result = await client.command("/v1/game/story/prologue", {action});
+                  if (action === 'BEGIN_ENCOUNTER') {
+                    setDrawer(null);
+                    setWorldGeneration(result.state.generation);
+                    navigateCharacterPage("#/world");
+                  }
+                }} />
               <button class="secondary" onClick={() => setDrawer("journal")}>{t('journal.title')}</button></section>}
             {(drawer === "character" || drawer === "skills") && !battle && <CharacterSettings key={drawer} expanded initialCharacterCategory={drawer === "skills" ? "skills" : "attributes"} me={state.me} gameSessionClient={client} disabled={disabled || !!walking} command={command} />}
             {drawer === "channels" && <ChannelPanel key={`${state.me.id}:${state.generation}:${state.epoch}:${state.location.id}`} gameSessionClient={client}
@@ -878,6 +932,7 @@ export function App() {
         setRenderedLocation("");
         setSponsorApproved(null);
         setBattleReport(null);
+        if (battleReport.storySceneId && state?.me.storyPrologue?.stage === 'PLAY') setStoryEntryGeneration(state.generation);
         navigateCharacterPage("#/world");
       }} />}
       <footer role="status">

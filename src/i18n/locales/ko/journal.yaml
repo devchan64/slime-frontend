@@ -35,6 +35,22 @@ heldCargo: "유나 곁에서 짐을 받칩니다. “같이 드니까 낫네요.
 retiedRope: "도윤이 유나와 짐을 받칩니다. 건네받은 줄을 다시 걸자 유나가 손을 뗍니다. “이제 안 움직여요.”"
 cargoThanks: "도윤이 줄을 확인합니다. “혼자 서둘렀으면 첫 굽이에서 쏟았겠다. 고마워.” 유나가 구겨진 표식을 펴서 짐에 붙입니다. “유나예요. 이 표식 붙은 건 제가 맡았어요.”"
 finishScene: "출발 준비 마치기"
-departureReady: "짐을 고정하고 출발 준비를 마쳤습니다. 다음 장면은 준비 중입니다."
+departureReady: "짐을 고정하고 출발 준비를 마쳤습니다."
 fieldRequired: "필드 탐색 상태에서 진행할 수 있습니다."
-sceneCompanions: "동행: 도윤, {names}"
+doyun: 도윤
+leaveWithCart: 수레와 함께 출발
+nextLine: 다음
+startEncounter: 조우 시작
+optionalCompanions: "동행: {names}"
+storyRoute: "목적지 ({x}, {y}) · {steps}칸 · 예상 {fp} FP"
+storyReturnToMeadow: "이슬 초원의 통행 가능한 위치에서 경로를 확인하세요."
+raon: 라온
+escortComplete: "라온과 수레가 갈대나루로 향할 길을 확보했습니다."
+cargoImage: "수레의 짐을 받친 유나와 고정줄을 든 도윤"
+forkImage: "갈림길에서 라이트아머 차림의 주인공이 지도를 살핀다."
+chooseAction: "어떤 행동을 할까요?"
+skipDialogue: "대화 건너뛰기"
+readDialogue: "읽은 대화"
+confirmRoute: "이 경로로 이동"
+readSignedRecordFirst: "먼저 살핀 기록 · 마지막 정상 인계"
+readMissingRecordFirst: "먼저 살핀 기록 · 현재 미도착"

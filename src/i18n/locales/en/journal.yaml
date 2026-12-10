@@ -35,6 +35,22 @@ heldCargo: "You take some of the weight beside Yuna. “Much better together.”
 retiedRope: "Doyun braces the load beside Yuna. You loop the rope back around. Yuna lifts her hand. “It’s holding now.”"
 cargoThanks: "Doyun checks the rope. “On my own I’d have spilled it all at the first bend. Thanks.” Yuna flattens a crumpled tag against the cargo. “I’m Yuna. The load with this mark is mine to look after.”"
 finishScene: "Finish preparing the cart"
-departureReady: "The cart is secured and ready to leave. The next scene is in development."
+departureReady: "The cart is secured and ready to leave."
 fieldRequired: "Return to field exploration to continue."
-sceneCompanions: "Travelling with you: Doyun, {names}"
+doyun: Doyun
+leaveWithCart: Set out with the cart
+nextLine: Next
+startEncounter: Start encounter
+optionalCompanions: "Travelling with you: {names}"
+storyRoute: "Destination ({x}, {y}) · {steps} tiles · estimated {fp} FP"
+storyReturnToMeadow: "Check the route from a reachable cell in Dew Meadow."
+raon: Raon
+escortComplete: "You secured the road to the ferry for Raon and the cart."
+cargoImage: "Yuna braces the cargo while Doyun holds the rope."
+forkImage: "At the fork, the adventurer in light armour studies the map."
+chooseAction: "What will you do?"
+skipDialogue: "Skip dialogue"
+readDialogue: "Dialogue history"
+confirmRoute: "Travel this route"
+readSignedRecordFirst: "First record examined · Last confirmed handover"
+readMissingRecordFirst: "First record examined · Missing delivery"

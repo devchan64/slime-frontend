@@ -1584,3 +1584,11 @@ label > input:is([type="checkbox"], [type="radio"]) { width: auto; min-height: 0
 
 .character-citizenships summary .bag-item-icon,
 .bag-document-heading .bag-item-icon { vertical-align: middle; margin-inline-end: .5rem; }
+
+.story-handover-comparison dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
+.story-handover-comparison dl > div { border: 1px solid currentColor; border-radius: .5rem; padding: .6rem; }
+.story-handover-comparison dd { margin: .35rem 0 0; }
+
+.story-speaker-line { display: flex; align-items: flex-start; gap: .75rem; }
+.story-speaker-line img { width: clamp(3.75rem, 15vw, 5rem); height: auto; flex: none; border-radius: .5rem; }
+.story-speaker-line p { margin-block: .25rem .75rem; }
