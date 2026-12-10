@@ -19,7 +19,6 @@ export function FieldSelectionHelp({ currentFieldState, selectedFieldPosition }:
             column: selectedFieldPosition.column, row: selectedFieldPosition.row,
             height: heightAt(selectedFieldPosition, currentFieldState.map),
           })}</p>
-          <p>{translateHelpMessage('app.fieldHelpEncounter')}</p>
         </> : <FieldLocationHelp state={currentFieldState} selected={selectedFieldPosition} />}
     </div>;
 }
@@ -33,6 +32,7 @@ export function FieldMapHelp({ currentFieldState }: { currentFieldState: State }
       <li>{translateHelpMessage('app.fieldHelpSelect')}</li>
       <li>{translateHelpMessage('app.fieldHelpCamera')}</li>
       <li>{translateHelpMessage('app.fieldHelpReset')}</li>
+      <li>{translateHelpMessage('app.fieldHelpEncounter')}</li>
       <li>{translateHelpMessage('field.restHint')}</li>
       <li>{translateHelpMessage('field.terrainFpHelp')}</li>
     </ul>

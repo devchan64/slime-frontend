@@ -78,7 +78,7 @@ itemWeight: "{weight}g each"
 
 fieldPickHint: "Select a target on the map or from the shortcuts."
 fieldHelpSelect: "Move to a building entrance to use its facilities. At a map exit, select the destination button to travel."
-fieldHelpEncounter: "Use the controls to approach or encounter. Name colors show aggression; danger requires scouting."
+fieldHelpEncounter: "Monsters with coral names can attack first. Scout to learn how dangerous a fight may be."
 fieldHelpSelection: "Tap a character or monster to select its tile. Tap overlapping images again to cycle through their tiles. Arrow keys also select tiles."
 fieldHelpCamera: "Pan · drag / Zoom · wheel or ± / Rotate · ↶↷"
 fieldHelpReset: "Crosshair · return to your position and default zoom"
