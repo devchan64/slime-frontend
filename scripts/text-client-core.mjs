@@ -53,7 +53,7 @@ export class TextClient {
     });
     let result;
     try { result = await response.json(); }
-    catch { throw new ApiFailure('INVALID_API_RESPONSE', '서버가 올바른 JSON을 반환하지 않았습니다.'); }
+    catch { throw new ApiFailure('INVALID_API_RESPONSE', '서버가 올바른 JSON을 반환하지 않았습니다.', response.status); }
     if (!response.ok) throw new ApiFailure(result.code, result.messages?.ko ?? result.message ?? `HTTP ${response.status}`, response.status);
     return result;
   }
@@ -111,7 +111,17 @@ export class TextClient {
     this.requireAuthenticationContext(currentRequestTokens);
     this.setTokens({...currentRequestTokens,...currentResponseTokens});
   }
-  async heartbeat() { await this.request('/v1/sessions/heartbeat', {}); }
+  async heartbeat() {
+    try {
+      await this.request('/v1/sessions/heartbeat', {});
+      return true;
+    } catch (error) {
+      // 서버 재기동 중의 연결 실패는 다음 주기에 재시도한다. 세션 거절은 호출자에게 전달한다.
+      if ((error instanceof TypeError && error.message === 'fetch failed') ||
+          error.name === 'TimeoutError' || (error.status >= 500 && error.status < 600)) return false;
+      throw error;
+    }
+  }
   async logout() {
     const currentRequestTokens=this.tokens;
     await this.request('/v1/auth/logout', {});

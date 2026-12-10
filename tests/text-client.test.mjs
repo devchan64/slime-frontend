@@ -1134,3 +1134,17 @@ test('개발자 초기화는 명시적 확인과 동일 요청 재시도 후 세
  assert.equal(new Set(currentResetRequests.map(currentRequestRecord=>currentRequestRecord.requestId)).size,1);
  assert.equal(currentTextClient.tokens,null);assert.equal(currentTextClient.state,null);
 });
+
+
+test('서버 재시작 후 같은 세션으로 연결을 재시도하고 만료된 세션은 종료 처리에 전달한다', async () => {
+  const { client, calls } = setup([
+    new TypeError('fetch failed'), {status:503, body:{code:'UNAVAILABLE'}}, {ok:true},
+    {status:401, body:{code:'INVALID_SESSION'}}
+  ]);
+  client.setTokens({access_token:'test-access', refresh_token:'test-refresh'});
+  assert.equal(await client.heartbeat(), false);
+  assert.equal(await client.heartbeat(), false);
+  assert.equal(await client.heartbeat(), true);
+  await assert.rejects(client.heartbeat(), error => error.status === 401);
+  assert.ok(calls.every(call => call.headers.Authorization === 'Bearer test-access'));
+});

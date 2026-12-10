@@ -155,7 +155,8 @@ if (args.length !== 1 || args[0] === '--help') {
           await client.refresh();
           lastRefresh = Date.now();
         }
-        await client.heartbeat();
+        if (!await client.heartbeat())
+          console.error('게임 서버에 연결할 수 없습니다. 다음 연결 확인 때 다시 시도합니다.');
       }).catch(error => {
         console.error(`\n연결 유지 실패: ${error.message}`);
         if (error.code === 'IDLE_DISCONNECTED') logoutOnExit = false;
