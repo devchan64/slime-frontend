@@ -1,7 +1,8 @@
-import {useEffect, useState} from 'preact/hooks';
+import {useEffect, useRef, useState} from 'preact/hooks';
 import type {Client} from '../client/api';
 import type {State} from '../client/types';
 import {useTranslation} from '../i18n';
+import {SpectatorBattleCanvas} from './SpectatorBattleCanvas';
 import {ChatPanel} from './ChatPanel';
 import {WorldDrawer} from './WorldDrawer';
 
@@ -44,7 +45,7 @@ export function SpectatorBattleChat({gameSessionClient, currentBattleIdentifier,
       setSendingChatMessage(false);
     }
   }
-  return <section class="card">
+  return <section class="card spectator-chat">
     <button class="secondary" aria-expanded={chatPanelOpen} onClick={() => setChatPanelOpen(!chatPanelOpen)}>
       {t('battle.spectatorChat')}{!chatPanelOpen && latestMessageIdentifier && latestMessageIdentifier !== lastReadIdentifier && ' · ' + t('battle.spectatorUnread')}
     </button>
@@ -61,7 +62,15 @@ export function SpectatorBattleView({currentGameState, gameSessionClient, leaveS
   currentGameState:State; gameSessionClient:Client; leaveSpectatorBattle:(id:string)=>void;
 }) {
   const {t} = useTranslation();
+  const [showBattleRendering, setShowBattleRendering] = useState(false);
+  const [showActionPresentation, setShowActionPresentation] = useState(true);
+  const publicActionList = useRef<HTMLOListElement>(null);
   const currentBattleView = currentGameState.spectating;
+  const latestPublicAction = currentBattleView?.actions.at(-1);
+  useEffect(() => {
+    const list = publicActionList.current;
+    if (list) list.scrollTop = list.scrollHeight;
+  }, [currentBattleView?.id, currentBattleView?.actionCount, currentBattleView?.actions.length, latestPublicAction?.turnId, latestPublicAction?.actor, latestPublicAction?.action]);
   const completedBattleResult = currentGameState.me.spectatorResult;
   const currentBattleIdentifier = currentBattleView?.id ?? completedBattleResult?.id;
   if (!currentBattleIdentifier || currentGameState.me.mode !== 'FIELD') return null;
@@ -69,10 +78,15 @@ export function SpectatorBattleView({currentGameState, gameSessionClient, leaveS
     {completedBattleResult ? <p role="status">{t('battle.spectatorResult', {result:t('battle.spectatorResult' + (completedBattleResult.result === 'PREPARATION_FAILED' ? 'PreparationFailed' : completedBattleResult.result))})}</p>
     : currentBattleView && <>
       <p role="status">{t('battle.spectatorTurn', {round:currentBattleView.round,name:currentBattleView.currentActor ?? '—'})}</p>
+      <label><input type="checkbox" checked={showBattleRendering} onChange={event => setShowBattleRendering(event.currentTarget.checked)}/> {t('battle.spectatorRendering')}</label>
+      {showBattleRendering && <>
+        <label><input type="checkbox" checked={showActionPresentation} onChange={event => setShowActionPresentation(event.currentTarget.checked)}/> {t('battle.spectatorActionEffects')}</label>
+        <SpectatorBattleCanvas battle={currentBattleView} label={t('battle.spectatorRendering')} showEffects={showActionPresentation}/>
+      </>}
       <ul>{currentBattleView.units.map((unit,index) => <li key={index}>{t(unit.side === 'ally' ? 'battle.ally' : 'battle.enemy')} · {unit.name}
         {' (' + unit.position.column + ', ' + unit.position.row + ')'}{unit.healthBand && ' · ' + t('battle.spectatorHealth' + unit.healthBand)}</li>)}</ul>
       <h3>{t('battle.spectatorActions')}</h3>
-      <ol>{currentBattleView.actions.map((action,index) => <li key={index}>{t('battle.turnNumber',{turn:action.turnId})} · {action.actor} · {publicActionLabels[action.action] ? t(publicActionLabels[action.action]) : action.action}</li>)}</ol>
+      <ol ref={publicActionList} class="spectator-actions">{currentBattleView.actions.map((action,index) => <li key={index}>{t('battle.turnNumber',{turn:action.turnId})} · {action.actor} · {publicActionLabels[action.action] ? t(publicActionLabels[action.action]) : action.action}</li>)}</ol>
       <SpectatorBattleChat key={currentBattleIdentifier} currentBattleIdentifier={currentBattleIdentifier} gameSessionClient={gameSessionClient}
         latestMessageIdentifier={currentGameState.spectatorChatRevision}/>
     </>}

@@ -19,7 +19,7 @@ import emberHedgehogAttackMetadata from '../../../../slime-assets/assets/sprites
 import crystalBatAttackMetadata from '../../../../slime-assets/assets/sprites/monsters/attack-v1/crystal-bat/attack-v1.animation.json';
 
 type MonsterAttackAsset = {key: string; animation: CellAnimation; url: () => string};
-const MONSTER_ATTACK_ASSETS: Record<string, MonsterAttackAsset> = {
+export const MONSTER_ATTACK_ASSETS: Record<string, MonsterAttackAsset> = {
   'slime': {key: 'attack-slime', animation: new CellAnimation(slimeAttackMetadata), url: () => new URL('../../../../slime-assets/assets/sprites/monsters/attack-v1/slime/attack-v1.png', import.meta.url).href},
   'beast': {key: 'attack-beast', animation: new CellAnimation(beastAttackMetadata), url: () => new URL('../../../../slime-assets/assets/sprites/monsters/attack-v1/beast/attack-v1.png', import.meta.url).href},
   'giant': {key: 'attack-giant', animation: new CellAnimation(giantAttackMetadata), url: () => new URL('../../../../slime-assets/assets/sprites/monsters/attack-v1/giant/attack-v1.png', import.meta.url).href},

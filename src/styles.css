@@ -1531,3 +1531,13 @@ label > input:is([type="checkbox"], [type="radio"]) { width: auto; min-height: 0
 .field-social-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .field-help-card summary { cursor: pointer; padding-block: 8px; }
 .world-drawer:has(.character-sheet) { width: min(820px, calc(100vw - 24px)); }
+
+.spectator-actions { max-height: 7rem; overflow-y: auto; overscroll-behavior: contain; }
+.spectator-chat .chat-lines, .world-drawer .spectator-chat .chat-lines {
+  height: clamp(5rem, 18dvh, 9rem);
+  max-height: none;
+  flex: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.spectator-battle-canvas { display: block; width: 100%; height: auto; background: #152d34; border-radius: 8px; margin-top: 8px; }

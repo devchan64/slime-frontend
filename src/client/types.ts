@@ -91,8 +91,9 @@ export type Battle = {
 export type State = {
   spectatorChatRevision?: string | null;
   spectating?: {id:string; round:number; currentActor:string|null;
-    units:{name:string; side:'ally'|'enemy'; position:Position; healthBand?:'LOW'|'HIGH'|'DEFEATED'}[];
-    actions:{turnId:number; actor:string; action:string}[]} | null;
+    actionCount?:number; field?:Pick<Battlefield,'columns'|'rows'|'cells'|'elevations'>;
+    units:{name:string; monsterTypeId?:string; side:'ally'|'enemy'; position:Position; healthBand?:'LOW'|'HIGH'|'DEFEATED'}[];
+    actions:{turnId:number; actor:string; action:string; presentation?:{sequence:number;actorIndex:number;targetIndex:number;motion:string;hitTimes:number[];outcomes:string[]}}[]} | null;
   channel?: import("./channels").ChannelIdentity;
   location: { id: string; kind: "FIELD" | "BATTLE"; mapId: string; chatRoomId: string; roomReady: boolean };
   protocolVersion: number;

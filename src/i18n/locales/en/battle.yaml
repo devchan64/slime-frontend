@@ -222,3 +222,5 @@ spectatorHealthLOW: "Half health or lower"
 spectatorHealthHIGH: "Over half health"
 spectatorHealthDEFEATED: "Defeated"
 spectatorResultTIMEOUT: "Time expired"
+spectatorRendering: Show live battlefield
+spectatorActionEffects: Battle action effects
