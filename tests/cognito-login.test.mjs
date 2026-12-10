@@ -21,7 +21,10 @@ for (const currentBrowserOrigin of ['http://localhost:8080','http://127.0.0.1:80
   assert.equal(result.code,'example');
   assert.equal(createHash('sha256').update(result.code_verifier).digest('base64url'),challenge);
   assert.throws(()=>login.consumeCognitoCallback());
-  await login.startCognitoLogin();
+  await login.startCognitoLogin('signup');
+  assert.equal(destination.pathname,'/signup');
+  assert.equal(destination.searchParams.get('redirect_uri'),currentBrowserOrigin+'/auth/callback');
+  assert.equal(destination.searchParams.get('code_challenge_method'),'S256');
   globalThis.location.search='?code=example&state=wrong';
   assert.throws(()=>login.consumeCognitoCallback());
   login.finishCognitoLogout();

@@ -12,9 +12,9 @@ welcome: 어서 오세요.
 subtitle: 오늘도 나만의 속도로 시작해요.
 username: 아이디
 password: 비밀번호
-login: 접속하기
+login: 로그인
 signupHint: 처음 오셨나요? 새 계정을 만들어 주세요.
-register: 새 계정 만들기
+register: 회원가입
 busy: 처리 중이에요. 잠시만 기다려 주세요.
 rules: 가입 조건 확인하기
 usernameRule: "가입 아이디: 영문 소문자·숫자만 허용합니다."
@@ -23,7 +23,7 @@ passwordRule: "비밀번호: 공백 없이 ASCII 문자만 사용할 수 있습�
 inputHint: 아이디와 비밀번호를 입력해 주세요.
 signingIn: 접속 중…
 registering: 계정 만드는 중…
-registered: 가입되었습니다. 접속하기를 눌러 주세요.
+registered: 가입되었습니다. 로그인을 눌러 주세요.
 showPassword: 비밀번호 표시
 hidePassword: 비밀번호 숨기기
 
@@ -31,3 +31,4 @@ registerSubtitle: 사용할 아이디와 비밀번호를 입력해 주세요.
 backToLogin: 로그인으로 돌아가기
 invalidUsername: 아이디는 영문 소문자와 숫자만 사용할 수 있습니다(최대 40자).
 invalidPassword: 비밀번호는 공백 없이 ASCII 문자만 사용할 수 있습니다(최대 128자).
+localRegistrationHelp: 이 검수 환경에서는 기존 테스트 계정으로 로그인할 수 있습니다. 신규 가입은 가입이 열린 인증 서버에서 진행합니다.

@@ -44,7 +44,7 @@ import { CharacterSettings } from "./CharacterSettings";
 import { CharacterSelectionCard } from "./CharacterSelectionCard";
 import { WorldDrawer } from "./WorldDrawer";
 import { BattlePanel } from "./BattlePanel";
-import { consumeCognitoCallback, finishCognitoLogout, startCognitoLogin } from "../client/cognitoLogin";
+import { consumeCognitoCallback, finishCognitoLogout, startCognitoLogin, usesLocalReviewProvider } from "../client/cognitoLogin";
 import { Client } from "../client/api";
 import { watchBrowserResume } from "../client/browserResume";
 import type { Position, State } from "../client/types";
@@ -535,6 +535,8 @@ export function App() {
             <p class="auth-intro">{t('auth.subtitle')}</p>
             <div>
               <button disabled={busy} onClick={() => void run(startCognitoLogin)}>{t('auth.login')}</button>
+              <button class="secondary" disabled={busy || usesLocalReviewProvider} aria-describedby={usesLocalReviewProvider ? "local-registration-help" : undefined} onClick={() => void run(() => startCognitoLogin("signup"))}>{t('auth.register')}</button>
+              {usesLocalReviewProvider && <p id="local-registration-help">{t('auth.localRegistrationHelp')}</p>}
               <div role="status" aria-live="polite">{status}</div>
             </div>
           </section>
