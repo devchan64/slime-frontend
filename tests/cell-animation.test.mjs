@@ -9,6 +9,12 @@ const {CellAnimation,CellActor,readCellAsset,verifyCellSheet}=await import(`data
 const manifest=JSON.parse(readFileSync('tests/fixtures/cell-animation-v2.json','utf8'));
 const copy=()=>structuredClone(manifest.animation);
 
+test('셀 에셋은 기존 및 새 프로젝트 라이선스를 읽고 미확인 라이선스를 거부한다',()=>{
+ for (const licenseId of ['CC-BY-4.0', 'CC-BY-NC-SA-4.0', 'LicenseRef-SLIME-Asset-1.0'])
+  assert.doesNotThrow(()=>readCellAsset({...manifest, licenseId}));
+ assert.throws(()=>readCellAsset({...manifest, licenseId:'unknown'}), /라이선스/);
+});
+
 test('워크플로우 export의 v2 공개 항목을 읽고 정확한 프레임 경계·반복을 재생한다',()=>{
  const asset=readCellAsset(manifest),animation=asset.animation,clip=animation.clip('idle','down_left');
  for(const [time,frame] of [[0,'frame.0'],[99.9,'frame.0'],[100,'frame.1'],[349.9,'frame.1'],[350,'frame.0'],[700,'frame.0']])

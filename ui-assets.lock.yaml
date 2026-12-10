@@ -307,3 +307,18 @@ files:
 - path: assets/ui/bag-icons/active/fallback-equipment-v1.png
   source_path: assets/ui/bag-icons/active/fallback-equipment-v1.png
   sha256: 6550a62aa5ca97bc7d72407ac6c5a74d772a3a000ad180154af0b1ed8d00efe7
+- path: assets/ui/web-public/assets/brand/slime-favicon-v2-32.png
+  source_path: assets/ui/web-public/assets/brand/slime-favicon-v2-32.png
+  sha256: 82530200fc81f03678332088e4b9756ae9de36d864b25c53e81afebe338488b1
+- path: assets/ui/web-public/assets/brand/slime-favicon-v2.ico
+  source_path: assets/ui/web-public/assets/brand/slime-favicon-v2.ico
+  sha256: c3ba42a68665f49dfd71a278d11338591acf64ae131d91c4178b2f99bd86066c
+- path: assets/ui/web-public/assets/brand/slime-favicon-v2.svg
+  source_path: assets/ui/web-public/assets/brand/slime-favicon-v2.svg
+  sha256: 9be893bdc21958d4e22c8c1ff84ae5bf773acd71dd294a7257a0b356d4899c5d
+- path: assets/ui/web-public/assets/brand/slime-touch-icon-v2.png
+  source_path: assets/ui/web-public/assets/brand/slime-touch-icon-v2.png
+  sha256: a799d07801ae12d6de15ed68f87234deb270ca2e5c3cd525456e7956e9affa40
+- path: assets/ui/web-public/favicon.ico
+  source_path: assets/ui/web-public/favicon.ico
+  sha256: c3ba42a68665f49dfd71a278d11338591acf64ae131d91c4178b2f99bd86066c

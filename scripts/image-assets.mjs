@@ -1,4 +1,4 @@
-import { readFileSync, readdirSync, lstatSync } from 'node:fs';
+import { readFileSync, readdirSync, lstatSync, existsSync } from 'node:fs';
 import { resolve, relative, extname, isAbsolute } from 'node:path';
 import { parseDocument } from 'yaml';
 const EXTENSIONS = new Set(['.png', '.webp', '.jpg', '.jpeg', '.svg', '.gif', '.ico', '.bmp', '.tif', '.tiff', '.avif', '.apng']);
@@ -32,7 +32,11 @@ export function validateImages(root, areas = ['src', 'public']) {
       else if (info.isFile() && EXTENSIONS.has(extname(path).toLowerCase())) actual.add(relative(root, path).replaceAll('\\', '/'));
     }
   }
-  for (const area of areas) walk(resolve(root, area));
+  for (const area of areas) {
+    const directory = resolve(root, area);
+    if (area === 'public' && !existsSync(directory)) continue;
+    walk(directory);
+  }
   for (const currentImagePath of paths) {
     if (currentImagePath.startsWith('../slime-assets/assets/')) {
       if (!lstatSync(resolve(root, currentImagePath)).isFile()) throw new Error(`공유 이미지 파일 없음: ${currentImagePath}`);

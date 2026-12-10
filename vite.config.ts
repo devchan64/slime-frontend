@@ -11,6 +11,7 @@ const LOCAL_WATCH_POLL_INTERVAL = 500;
 const LOCAL_WATCH_BINARY_INTERVAL = 1000;
 const LOCAL_WATCH_IGNORED_PATHS = ["**/.local/**", "**/.tmp/**", "**/report/**"];
 export default defineConfig(() => ({
+  publicDir: fileURLToPath(new URL("../slime-assets/assets/ui/web-public/", import.meta.url)),
   plugins: [createBattlefieldPreviewPlugin(), createAssetListPlugin(), createMapMusicPlugin(), createContentImagePlugin(fileURLToPath(new URL('../slime-assets',import.meta.url)))],
   server: {
     fs: { allow: [FRONTEND_PROJECT_ROOT, SHARED_ASSET_ROOT] },

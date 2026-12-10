@@ -7,15 +7,15 @@ data:
     - managementId: image.effects.field.rest-recovery-v1-source
       path: ../slime-assets/assets/sprites/effects/rest/rest-recovery-v1-source.png
     - managementId: image.frontend.public.assets.brand.slime-favicon-v2-32.png
-      path: public/assets/brand/slime-favicon-v2-32.png
+      path: ../slime-assets/assets/ui/web-public/assets/brand/slime-favicon-v2-32.png
     - managementId: image.frontend.public.assets.brand.slime-favicon-v2.ico
-      path: public/assets/brand/slime-favicon-v2.ico
+      path: ../slime-assets/assets/ui/web-public/assets/brand/slime-favicon-v2.ico
     - managementId: image.frontend.public.assets.brand.slime-favicon-v2.svg
-      path: public/assets/brand/slime-favicon-v2.svg
+      path: ../slime-assets/assets/ui/web-public/assets/brand/slime-favicon-v2.svg
     - managementId: image.frontend.public.assets.brand.slime-touch-icon-v2.png
-      path: public/assets/brand/slime-touch-icon-v2.png
+      path: ../slime-assets/assets/ui/web-public/assets/brand/slime-touch-icon-v2.png
     - managementId: image.frontend.public.favicon.ico
-      path: public/favicon.ico
+      path: ../slime-assets/assets/ui/web-public/favicon.ico
     - managementId: image.frontend.src.assets.login.slime-welcome-v4.png
       path: ../slime-assets/assets/ui/login/slime-welcome-v4.png
     - managementId: image.frontend.src.assets.terrain.meadow-backdrop-v2.webp
