@@ -13,7 +13,7 @@ export function FieldSelectionHelp({ currentFieldState, selectedFieldPosition }:
     currentMonsterEntry => currentMonsterEntry.state !== 'COOLDOWN' && sameCell(currentMonsterEntry.position, selectedFieldPosition),
   );
   return <div class="field-help-context" aria-live="polite">
-      {!selectedFieldPosition ? <p>{translateHelpMessage('app.fieldHelpSelect')}</p>
+      {!selectedFieldPosition ? <p>{translateHelpMessage('app.fieldPickHint')}</p>
         : selectedMonsterPresent ? <>
           <p class="field-help-coordinates">{translateHelpMessage('field.compactCoordinates', {
             column: selectedFieldPosition.column, row: selectedFieldPosition.row,
@@ -30,6 +30,7 @@ export function FieldMapHelp({ currentFieldState }: { currentFieldState: State }
     <details><summary>{translateHelpMessage('app.fieldHelp')}</summary>
     <ul class="field-help-controls" aria-label={translateHelpMessage('app.cameraControls')}>
       <li>{translateHelpMessage('app.fieldHelpSelection')}</li>
+      <li>{translateHelpMessage('app.fieldHelpSelect')}</li>
       <li>{translateHelpMessage('app.fieldHelpCamera')}</li>
       <li>{translateHelpMessage('app.fieldHelpReset')}</li>
       <li>{translateHelpMessage('field.restHint')}</li>

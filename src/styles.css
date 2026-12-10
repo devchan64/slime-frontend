@@ -627,7 +627,7 @@ footer {
 .current-unit-health progress { grid-column: 1 / -1; grid-row: 2; width: 100%; accent-color: #94dec0; height: 8px; }
 .battle-command-area .actions button { flex: 1; min-height: 44px; }
 .battle-command-area > button { width: 100%; min-height: 44px; }
-.battle-command-area > .battle-auto-toggle { align-self: flex-start; width: fit-content; max-width: 100%; min-height: var(--ui-control-height); margin-inline: 0; padding-inline: var(--ui-space-block); font-size: var(--ui-font-label); }
+.battle-control-heading > .battle-auto-toggle { flex: none; width: fit-content; max-width: 100%; min-height: var(--ui-control-height); margin-inline: 0; padding-inline: var(--ui-space-block); font-size: var(--ui-font-label); }
 .battle-secondary { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: start; gap: 12px 20px; border-top: 1px solid var(--border); padding-top: 12px; font-size: 12px; }
 .battle-secondary details { flex: 1; min-width: 180px; }
 .battle-secondary summary { cursor: pointer; padding: 10px 0; }
@@ -1119,7 +1119,7 @@ body.battle-preview-shell .preview-hud { display: contents; }
 .battle-help-card .battle-status-details .battle-status { padding: 0; }
 .battle-help-card .battle-records { border-top: 1px solid var(--border); }
 /* 행동 선택·확정·기권은 한 행에 모으고 폭이 부족할 때만 줄바꿈한다. */
-.battle-control-card .battle-control-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.battle-control-card .battle-control-heading { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; margin-bottom: 8px; }
 .battle-control-card .battle-control-heading h3 { margin: 0; font-size: var(--ui-font-body); }
 .battle-control-card .battle-control-heading .battle-step { display: block; margin: 0; padding: 0; font-size: 12px; }
 .world-shell .world.is-battle .battle-control-card .battle-command-area { gap: 8px; }
@@ -1528,8 +1528,11 @@ label > input:is([type="checkbox"], [type="radio"]) { width: auto; min-height: 0
 }
 
 .field-control-actions { grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr)); }
-.field-player-actions { border-top: 1px solid var(--border); padding-top: 8px; margin-top: 8px; }
-.field-social-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.field-travel-actions { display: flex; align-items: start; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.field-player-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 5.5rem), 1fr)); gap: 6px; border-top: 1px solid var(--border); padding-top: 8px; margin-top: 8px; }
+.field-control-card :is(.field-player-actions, .field-travel-actions) button { min-width: 44px; min-height: var(--ui-control-height); margin: 0; padding: 6px 10px; font-size: var(--ui-font-label); }
+.field-travel-actions > button { width: auto; }
+.field-control-card .field-support-actions:empty { display: none; }
 .field-help-card summary { cursor: pointer; padding-block: 8px; }
 .world-drawer:has(.character-sheet) { width: min(820px, calc(100vw - 24px)); }
 
@@ -1551,3 +1554,15 @@ label > input:is([type="checkbox"], [type="radio"]) { width: auto; min-height: 0
 }
 .world-title .battle-playback-setting input { flex: none; }
 .is-battle .map-camera-controls .battle-skip-action { width: auto; padding-inline: 12px; }
+
+.battle-control-heading .battle-player-health { flex: 1 1 7rem; max-width: 15rem; margin-inline-end: auto; }
+.battle-control-card .battle-button-toolbar { grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(5rem, auto) minmax(4rem, auto); }
+.battle-control-card .battle-button-toolbar button { min-height: var(--ui-control-height); margin: 0; }
+.battle-control-card .battle-action-points { flex-wrap: wrap; gap: 2px 12px; }
+.battle-control-card .battle-action-points > div { margin-inline-end: auto; }
+@media (max-width: 480px) {
+  .battle-control-card .battle-button-toolbar { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .battle-control-card .battle-mode-buttons { grid-column: 1 / -1; }
+  .battle-control-card .battle-end-column { grid-column: 1 / 4; }
+  .battle-control-card .battle-submit-row { grid-column: 4 / -1; }
+}

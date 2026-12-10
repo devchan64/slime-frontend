@@ -725,22 +725,20 @@ export function App() {
                 select={selectField} command={command} walking={walking} walk={requestedWalkingDestination => void run(()=>walk(requestedWalkingDestination))} encounter={id => void run(() => approachEncounter(id))}
                 stop={() => { stopWalking.current = true; setWalking(w => w && { ...w, stopping: true }); }} />
               </div>
-              <div class="field-card-heading"><div class="field-control-actions">
+              <div class="field-travel-actions">
                 <button class="secondary" aria-haspopup="dialog" onClick={() => setDrawer("nearby")}>{state.reservation ? t('common.encounter') : t('common.nearby')}</button>
                 <button class="secondary" aria-haspopup="dialog" onClick={() => {setSelectedWorldDestination(undefined);setJournalDestinationOpen(false);setDrawer("worldMap");}}>{t('app.worldMap')}</button>
-              <FieldRestControls currentPlayerState={state.me} currentServerTime={(clock + serverOffset.current) / 1000}
-                actionsAreDisabled={disabled || !!walking} submitRestCommand={commandPathValue => command(commandPathValue)} />
-              </div></div>
-              <nav class="field-control-actions field-player-actions" aria-label={t('app.gameMenu')}>
-              <button class="secondary" aria-haspopup="dialog" onClick={() => setDrawer("character")}>{t("character.identity")}</button>
-              <button class="secondary" aria-haspopup="dialog" onClick={() => setDrawer("skills")}>{t("character.skills")}</button>
-              <button class="secondary" aria-haspopup="dialog" onClick={() => {setSelectedBagEquipment(null);setDrawer("bag");}}>{t("app.bag")}</button>
+                <FieldRestControls currentPlayerState={state.me} currentServerTime={(clock + serverOffset.current) / 1000}
+                  actionsAreDisabled={disabled || !!walking} submitRestCommand={commandPathValue => command(commandPathValue)} />
+              </div>
+              <nav class="field-player-actions" aria-label={t('app.gameMenu')}>
+                <button class="secondary" aria-haspopup="dialog" onClick={() => setDrawer("character")}>{t("character.identity")}</button>
+                <button class="secondary" aria-haspopup="dialog" onClick={() => setDrawer("skills")}>{t("character.skills")}</button>
+                <button class="secondary" aria-haspopup="dialog" onClick={() => {setSelectedBagEquipment(null);setDrawer("bag");}}>{t("app.bag")}</button>
+                <button class="secondary" aria-haspopup="dialog" onClick={() => setDrawer("chat")}>{t('common.channelChat')}</button>
+                <button class="secondary" aria-haspopup="dialog" onClick={() => setDrawer("channels")}>{t('channels.open')}</button>
                 <button class="secondary" disabled={loading} onClick={() => navigateCharacterPage("#/menu")}>{t('app.menu')}</button>
               </nav>
-              <div class="field-social-actions">
-              <button class="secondary" aria-haspopup="dialog" onClick={() => setDrawer("chat")}>{t('common.channelChat')}</button>
-              <button class="secondary" aria-haspopup="dialog" onClick={() => setDrawer("channels")}>{t('channels.open')}</button>
-              </div>
               <div class="field-support-actions"><FieldFirstAid currentGameState={state} actionsAreDisabled={disabled || !!walking}
                 submitFirstAidCommand={(currentBatchIdentifier) => command('/v1/game/skills/first-aid',currentBatchIdentifier?{batchId:currentBatchIdentifier}:{})} /></div>
 

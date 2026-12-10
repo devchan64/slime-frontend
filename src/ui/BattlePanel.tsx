@@ -138,23 +138,23 @@ export function BattlePanel({ me, battle, actor, selected, disabled, select, exe
         <strong>{player.name}</strong><span>HP {player.hp} / {player.maxHp}</span>
         <progress value={player.hp} max={player.maxHp} aria-label={t('battle.healthLabel', {name:player.name})} />
       </div>}
-    </div>
-<div class="battle-command-area">
-    <BattleActionPoints battle={battle} selected={selected} />
-    {apBattle && currentOwnedUnit && battle.status === 'ACTIVE' && <>
+    {apBattle && currentOwnedUnit && battle.status === 'ACTIVE' && (
       <button class="secondary battle-auto-toggle" aria-pressed={currentAutomaticEnabled}
+        title={t('battle.automaticManualHelp')}
         disabled={disabled || (!currentAutomaticEnabled && isHealthDepleted(currentOwnedUnit))}
         onClick={() => execute('AUTO_PLAY', undefined, undefined, !currentAutomaticEnabled)}>
         {t(currentAutomaticEnabled ? 'battle.automaticDisable' : 'battle.automaticEnable')}
       </button>
-      {!currentAutomaticEnabled && <p class="battle-action-hint">{t('battle.automaticManualHelp')}</p>}
-    </>}
+    )}
+    </div>
+<div class="battle-command-area">
+    <BattleActionPoints battle={battle} selected={selected} />
     {player?.healthRecoveryPending && <p class="battle-action-hint" role="status">{t("battle.recoveryPending")}</p>}
-    <p class={`battle-action-hint${apExhausted ? " battle-ap-exhausted" : ""}`} role="status" aria-live="polite">{automaticAllyTurn ? t('battle.automaticAllyTurn', {name: current.name}) : currentAutomaticEnabled ? t('battle.automaticActiveHelp') : apExhausted ? t("battle.apExhausted") : !own ? t('battle.waitFor',{name:current?.name ?? t('battle.participant')}) : mode === "MOVE" ? t('battle.moveHint') : mode === "ATTACK" ? t('battle.attackHint') : t('battle.endHint')}</p>
+    <p class={`battle-action-hint${apExhausted ? " battle-ap-exhausted" : ""}`} role="status" aria-live="polite">{automaticAllyTurn ? t('battle.automaticAllyTurn', {name: current.name}) : currentAutomaticEnabled ? t('battle.automaticActiveHelp') : apExhausted ? t("battle.apExhausted") : !own ? t('battle.waitFor',{name:current?.name ?? t('battle.participant')}) : skillsOpen ? t('battle.selectSkillHelp') : mode === "MOVE" ? t('battle.moveHint') : mode === "ATTACK" ? t('battle.attackHint') : t('battle.endHint')}</p>
     <div class="battle-button-toolbar">
     <div class="battle-mode-buttons" role="group" aria-label={t('battle.actions')}>
       {(["MOVE", "ATTACK"] as Mode[]).map(value => <button
-        class={actionConfirmationVisible && mode === value ? "" : "secondary"} aria-pressed={actionConfirmationVisible && mode === value}
+        class={own && !skillsOpen && mode === value ? "" : "secondary"} aria-pressed={own && !skillsOpen && mode === value}
         disabled={disabled || !own || (value === "MOVE" && ((!apBattle && battle.moved) || battle.tactics.moves.length === 0)) || (value === "ATTACK" && ((!apBattle && battle.acted) || battle.tactics.attacks.length === 0))}
         title={value === "ATTACK" && !battle.acted && battle.tactics.attacks.length === 0 ? t('battle.noTarget') : undefined}
         onClick={() => chooseMode(value)}>{t(LABELS[value])}</button>)}
@@ -212,7 +212,7 @@ export function BattlePanel({ me, battle, actor, selected, disabled, select, exe
   <section class="card battle-help-card" aria-label={t('battle.help')}>
 
     {battle.units.some(currentBattleUnit => same(currentBattleUnit.position, selected)) && <BattleUnitDetails unit={battle.units.find(currentBattleUnit => same(currentBattleUnit.position, selected))} monsterLoreLevel={monsterLoreLevel} />}
-    {skillsOpen && <p class="battle-context-help">{t('battle.selectSkillHelp')}</p>}
+    {apBattle && currentOwnedUnit && !currentAutomaticEnabled && <p class="battle-context-help">{t('battle.automaticManualHelp')}</p>}
     {!skillsOpen && mode === "ATTACK" && <p class="battle-context-help">{t('battle.attackHelpDetail')}</p>}
     {!skillsOpen && mode !== null && <>
     {mode === "MOVE" && <div class="battle-range-legend" aria-label={t('battle.movementLegend')}>
