@@ -232,7 +232,7 @@ test('장비 배치 견적·복구는 선택 수량을 검증하고 카탈로그
  const currentQuoteResponse={...currentQuoteFixture,quote:{...currentQuoteFixture.quote,definitionId:'iron-sword',requestedBatches:currentBatchInputs}};
  assert.equal(parseWorkshopQuote(currentQuoteResponse,'craft',{targetId:'iron-sword',batchInputs:currentBatchInputs}),currentQuoteResponse);
  assert.throws(()=>parseWorkshopQuote(currentQuoteResponse,'craft',{targetId:'iron-sword',batchInputs:[{batchId:'batch-one',quantity:2}]}));
- const currentCatalogResponse={items:[{id:'iron-sword',name:'철 한손검',englishName:'Iron Sword',materialSlots:[{slotId:'wood',requiredQuantity:4,defaultMaterialId:'wood-low',choices:[{materialId:'wood-low',grade:'low',ownedQuantity:4,nameTranslations:{ko:'목재',en:'Wood'}}]}],batchSlots:[{materialId:'leather-cord',requiredQuantity:1,nameTranslations:{ko:'가죽끈',en:'Leather Cord'},choices:[{batchId:'batch-one',ownedQuantity:2,itemLevel:1}]}]}]};
+ const currentCatalogResponse={items:[{id:'iron-sword',name:'철 롱소드',englishName:'Iron Longsword',materialSlots:[{slotId:'wood',requiredQuantity:4,defaultMaterialId:'wood-low',choices:[{materialId:'wood-low',grade:'low',ownedQuantity:4,nameTranslations:{ko:'목재',en:'Wood'}}]}],batchSlots:[{materialId:'leather-cord',requiredQuantity:1,nameTranslations:{ko:'가죽끈',en:'Leather Cord'},choices:[{batchId:'batch-one',ownedQuantity:2,itemLevel:1}]}]}]};
  assert.equal(parseWorkshopCatalog(currentCatalogResponse)[0].batchSlots[0].choices.length,1);
  const currentDuplicateCatalog=structuredClone(currentCatalogResponse);currentDuplicateCatalog.items[0].batchSlots[0].choices.push(currentDuplicateCatalog.items[0].batchSlots[0].choices[0]);
  assert.throws(()=>parseWorkshopCatalog(currentDuplicateCatalog));

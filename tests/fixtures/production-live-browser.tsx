@@ -101,7 +101,7 @@ async function clickProductionButton(currentLocaleKey:string){
  const currentMaterialEntry=currentMaterialInventory.bag.items.find((currentItemEntry:any)=>currentItemEntry.definitionId==='leather-cord');
  assertProductionCondition(currentMaterialEntry?.quantity===4&&currentMaterialEntry.itemLevel===1&&!currentMaterialEntry.useAction,'중간재 4개와 레벨 표시·직접 사용 없음');
  currentBagVisible=false;renderProductionPanel();await waitProductionRender();
- await clickProductionButton('workshop.title');await waitProductionText('철 한손검');
+ await clickProductionButton('workshop.title');await waitProductionText('철 롱소드');
  const currentSwordSelect=document.querySelector('select')!;currentSwordSelect.value='iron-sword';currentSwordSelect.dispatchEvent(new Event('change',{bubbles:true}));await waitProductionRender();
  const currentSwordBatchInput=document.querySelectorAll('fieldset')[2].querySelector('input')!;
  currentSwordBatchInput.value='1';currentSwordBatchInput.dispatchEvent(new Event('input',{bubbles:true}));await waitProductionRender();
