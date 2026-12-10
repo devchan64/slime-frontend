@@ -7,6 +7,7 @@ type World = {
   map: {columns: number; rows: number; blocked: {column: number; row: number}[]};
   coins: number;
   revision: number;
+  encounter: {name: string; position: {column: number; row: number}; remaining: number};
   pendingExploration: string | null;
 };
 
@@ -86,6 +87,18 @@ export function CommunityWorld() {
     } finally { setBusy(false); }
   }
 
+  async function attack() {
+    if (!world || busy) return;
+    setBusy(true);
+    setError('');
+    try {
+      setWorld(await requestWorldApi<World>('/v1/community/attack', token, {revision: world.revision}));
+    } catch (failure) {
+      setError(String(failure));
+      try { setWorld(await requestWorldApi<World>('/v1/community/world', token)); } catch { /* 재접속 시 상태 복원 */ }
+    } finally { setBusy(false); }
+  }
+
   async function explore() {
     if (!world || busy) return;
     setBusy(true);
@@ -119,6 +132,11 @@ export function CommunityWorld() {
             row < 0 || column >= world.map.columns || row >= world.map.rows} onClick={() => move(column, row)}>{label}쪽 이동</button>;
         })}
       </div>
+      <p aria-live="polite">{world.encounter.name} · ({world.encounter.position.column}, {world.encounter.position.row})
+        {' · '}{world.encounter.remaining ? `체력 ${world.encounter.remaining}` : '처치 완료'}</p>
+      <button disabled={busy || !!world.pendingExploration || !world.encounter.remaining ||
+        world.position.column !== world.encounter.position.column || world.position.row !== world.encounter.position.row}
+        onClick={attack}>공격</button>
       <p>보유 코인 <strong>{world.coins}</strong></p>
       <button disabled={busy || !!world.pendingExploration} onClick={explore}>탐사하기</button>
       <p role="status">{world.pendingExploration ? '탐사 중…' : reward !== null ? `탐사 완료 · ${reward}코인 획득` : ''}</p>
