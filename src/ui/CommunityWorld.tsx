@@ -3,6 +3,8 @@ import {useEffect, useState} from 'preact/hooks';
 type World = {
   playerId: string;
   channel: string;
+  position: {column: number; row: number};
+  map: {columns: number; rows: number; blocked: {column: number; row: number}[]};
   coins: number;
   revision: number;
   pendingExploration: string | null;
@@ -71,6 +73,19 @@ export function CommunityWorld() {
     finally { setBusy(false); }
   }
 
+  async function move(column: number, row: number) {
+    if (!world || busy) return;
+    setBusy(true);
+    setError('');
+    try {
+      setWorld(await requestWorldApi<World>('/v1/community/move', token, {column, row, revision: world.revision}));
+      setReward(null);
+    } catch (failure) {
+      setError(String(failure));
+      try { setWorld(await requestWorldApi<World>('/v1/community/world', token)); } catch { /* 다음 이동 시 재확인 */ }
+    } finally { setBusy(false); }
+  }
+
   async function explore() {
     if (!world || busy) return;
     setBusy(true);
@@ -94,6 +109,16 @@ export function CommunityWorld() {
     <h1>커뮤니티 월드</h1>
     {world ? <section>
       <h2>채널 {world.channel}</h2>
+      <p>현재 위치 ({world.position.column}, {world.position.row})</p>
+      <div role="group" aria-label="필드 이동">
+        {([['북', 0, -1], ['서', -1, 0], ['동', 1, 0], ['남', 0, 1]] as const).map(([label, dx, dy]) => {
+          const column = world.position.column + dx;
+          const row = world.position.row + dy;
+          const blocked = world.map.blocked.some(cell => cell.column === column && cell.row === row);
+          return <button key={label} disabled={busy || !!world.pendingExploration || blocked || column < 0 ||
+            row < 0 || column >= world.map.columns || row >= world.map.rows} onClick={() => move(column, row)}>{label}쪽 이동</button>;
+        })}
+      </div>
       <p>보유 코인 <strong>{world.coins}</strong></p>
       <button disabled={busy || !!world.pendingExploration} onClick={explore}>탐사하기</button>
       <p role="status">{world.pendingExploration ? '탐사 중…' : reward !== null ? `탐사 완료 · ${reward}코인 획득` : ''}</p>
