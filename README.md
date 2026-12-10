@@ -1,6 +1,6 @@
 # SLIME 프론트엔드
 
-Preact·TypeScript·Phaser WebGL 클라이언트다. 코드의 비영리 운영과 수정판 소스 게시 조건은 [소프트웨어 라이선스](LICENSE), 프로젝트 에셋의 수정 원본 게시 조건과 개별 고지는 [에셋 라이선스](ASSET_LICENSE.md)를 따른다.
+Preact·TypeScript·Phaser WebGL 클라이언트다. 코드의 비영리 운영과 수정판 소스 게시 조건은 [소프트웨어 라이선스](LICENSE), 프로젝트 에셋의 수정 원본 게시 조건과 개별 고지는 [에셋 라이선스](ASSET_LICENSE.md)를 따른다. 정적 배포에는 코드 라이선스 `LICENSE.txt`, 기존 MIT 고지 `LICENSES/MIT.txt`, 제3자 소프트웨어 고지 `THIRD-PARTY-NOTICES.txt`가 포함된다.
 
 ## 통합 관리 명령
 
