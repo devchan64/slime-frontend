@@ -1592,3 +1592,5 @@ label > input:is([type="checkbox"], [type="radio"]) { width: auto; min-height: 0
 .story-speaker-line { display: flex; align-items: flex-start; gap: .75rem; }
 .story-speaker-line img { width: clamp(3.75rem, 15vw, 5rem); height: auto; flex: none; border-radius: .5rem; }
 .story-speaker-line p { margin-block: .25rem .75rem; }
+
+.story-prop { display: block; max-width: 100%; max-height: 24vh; margin: .5rem auto; border-radius: .5rem; }

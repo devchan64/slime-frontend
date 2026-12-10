@@ -770,6 +770,7 @@ export function App() {
               <div ref={selectedFieldCommands} class="field-selected-commands">
               {selectedStoryDestination && storyTravelRoute && !walking && <div>
                 <strong>{state.me.storyPrologue?.objectiveLabel}</strong>
+                {state.me.storyPrologue?.observations?.map(finding => <p key={finding}>{finding}</p>)}
                 <p>{t('journal.storyRoute', {x:selectedStoryDestination.column,y:selectedStoryDestination.row,steps:storyTravelRoute.length,
                   fp:Math.ceil(fieldMovementEstimate(state.map,storyTravelRoute).expected)})}</p>
                 <button disabled={disabled} onClick={() => void run(async () => {
