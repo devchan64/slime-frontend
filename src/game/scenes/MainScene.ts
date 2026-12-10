@@ -91,6 +91,7 @@ const CENTER = 0.5,
   PATH_WIDTH = 4,
   PATH_NODE_RADIUS = 9,
   PATH_COLOR = 0x9eeeff,
+  PATH_OUTLINE = 0x12343b,
   ARRIVAL_COLOR = 0xffbb66;
 const DEFAULT_TILE_ZOOM = MAP_DEFAULT_ZOOM * GAME_INTERNAL_RESOLUTION_SCALE;
 const MOVE_OVERLAY = {
@@ -702,18 +703,56 @@ export class MainScene extends Phaser.Scene {
       const currentRouteOrigin = s.battle ? s.battle.units.find(currentBattleUnit => currentBattleUnit.id === s.me.id)!.position : s.me.position;
       const points = [currentRouteOrigin, ...currentPreviewPath].map(p => this.project(p));
       g.setData('fieldRoutePreview', s.battle ? null : currentPreviewPath);
-      g.lineStyle(PATH_WIDTH, PATH_COLOR, 1);
-      g.beginPath();
-      g.moveTo(points[0].x, points[0].y);
-      for (const point of points.slice(1)) g.lineTo(point.x, point.y);
-      g.strokePath();
-      for (const [index, point] of points.slice(1).entries()) {
-        if (!s.battle && index !== currentPreviewPath.length - 1) continue;
-        g.fillStyle(PATH_COLOR);
-        g.fillCircle(point.x, point.y, PATH_NODE_RADIUS);
-        if (s.battle) this.add.text(point.x, point.y, String(index + 1), {
-          fontFamily: "sans-serif", fontSize: "13px", fontStyle: "bold", color: "#10202a",
-        }).setOrigin(CENTER).setDepth(this.annotationDepth());
+      if (!s.battle) {
+        const steps = [currentRouteOrigin, ...currentPreviewPath];
+        const routeColor = 0x97f5de;
+        for (let i = 1; i < points.length; i++) {
+          const from = points[i - 1], to = points[i];
+          const length = Math.hypot(to.x - from.x, to.y - from.y);
+          if (!length) continue;
+          const dx = (to.x - from.x) / length, dy = (to.y - from.y) / length;
+          const gap = Math.min(3, length / 5);
+          const next = steps[i + 1];
+          const turns = next && (next.column - steps[i].column !== steps[i].column - steps[i - 1].column ||
+            next.row - steps[i].row !== steps[i].row - steps[i - 1].row);
+          const arrow = length >= 16 && (turns || i % 3 === 1 || i === points.length - 1);
+          const x = (from.x + to.x) / 2, y = (from.y + to.y) / 2;
+          for (const [width, color] of [[5, PATH_OUTLINE], [2, routeColor]]) {
+            g.lineStyle(width, color);
+            g.lineBetween(from.x + dx * gap, from.y + dy * gap, to.x - dx * gap, to.y - dy * gap);
+            if (arrow) {
+              g.beginPath();
+              g.moveTo(x - dx * 3 - dy * 4, y - dy * 3 + dx * 4);
+              g.lineTo(x + dx * 3, y + dy * 3);
+              g.lineTo(x - dx * 3 + dy * 4, y - dy * 3 - dx * 4);
+              g.strokePath();
+            }
+          }
+        }
+        const end = points[points.length - 1];
+        g.fillStyle(PATH_OUTLINE);
+        g.fillEllipse(end.x, end.y, 16, 9);
+        g.lineStyle(2, routeColor);
+        g.strokeEllipse(end.x, end.y, 16, 9);
+        g.lineStyle(4, PATH_OUTLINE);
+        g.lineBetween(end.x, end.y, end.x, end.y - 15);
+        g.fillStyle(PATH_OUTLINE);
+        g.fillTriangle(end.x - 1, end.y - 17, end.x + 14, end.y - 12, end.x - 1, end.y - 6);
+        g.fillStyle(0xffd582);
+        g.fillTriangle(end.x + 1, end.y - 15, end.x + 10, end.y - 12, end.x + 1, end.y - 9);
+      } else {
+        g.lineStyle(PATH_WIDTH, PATH_COLOR, 1);
+        g.beginPath();
+        g.moveTo(points[0].x, points[0].y);
+        for (const point of points.slice(1)) g.lineTo(point.x, point.y);
+        g.strokePath();
+        for (const [index, point] of points.slice(1).entries()) {
+          g.fillStyle(PATH_COLOR);
+          g.fillCircle(point.x, point.y, PATH_NODE_RADIUS);
+          this.add.text(point.x, point.y, String(index + 1), {
+            fontFamily: "sans-serif", fontSize: "13px", fontStyle: "bold", color: "#10202a",
+          }).setOrigin(CENTER).setDepth(this.annotationDepth());
+        }
       }
     }
     this.syncSceneryRenderLayer(s);
