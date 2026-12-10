@@ -1324,3 +1324,6 @@ files:
 - path: assets/monsters/attack-v1/crystal-bat/attack-v1.animation.json
   source_path: assets/sprites/monsters/attack-v1/crystal-bat/attack-v1.animation.json
   sha256: 3bb77335b818b6959c262b83c83a27011596e016fd23ccac572a4c48c0a0dfd5
+- path: assets/structures/stonewarm-limestone-outcrop-v1.png
+  source_path: assets/billboards/versions/1329b464bdb65ebce28536fa767615d97d0255d3dce9962a86e651e8f3b1227d.png
+  sha256: 1329b464bdb65ebce28536fa767615d97d0255d3dce9962a86e651e8f3b1227d

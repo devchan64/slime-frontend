@@ -33,16 +33,16 @@ function createRendererHarness(){
  const currentModulePromise=new Promise((resolveCurrentModule,rejectCurrentModule)=>{resolveRendererModule=resolveCurrentModule;rejectRendererModule=rejectCurrentModule;});
  const recordCurrentEvent=currentEventName=>(...currentEventValues)=>currentRecordedEvents.push([currentEventName,...currentEventValues]);
  const currentEffectContext={inWorld:true,container:{current:{}},renderer:{current:null},stopWalking:{current:false},
-  battleReport:null,battleReportSceneSnapshot:{current:null},stateRef:{current:null},
+  pendingFieldFocus:{current:null},battleReport:null,battleReportSceneSnapshot:{current:null},stateRef:{current:null},
   loadRendererModule:()=>currentModulePromise,client:{disconnect:recordCurrentEvent('disconnect')},reportFrontendError:recordCurrentEvent('reportFrontendError'),console:{error:recordCurrentEvent('error')}};
- for(const currentSetterName of ['setRenderFailed','setRenderError','setRenderedLocation','setConnected','setStatus','setSelected','setBattleSelectionIntent'])currentEffectContext[currentSetterName]=recordCurrentEvent(currentSetterName);
+ for(const currentSetterName of ['setRenderFailed','setRenderError','setRenderedLocation','setConnected','setStatus','setSelected','setTrackedMonsterId','setPickedFieldPositions','setChosenFieldTarget','setBattleSelectionIntent'])currentEffectContext[currentSetterName]=recordCurrentEvent(currentSetterName);
  const cleanupCurrentEffect=vm.runInNewContext(currentEffectJavaScript+'\nexecuteWorldEffect();',currentEffectContext);
  const currentRendererModule={createGame(currentParentElement,currentSelectCallback,currentReadyCallback,currentFailureCallback){
   currentRecordedEvents.push(['create']);
   Object.assign(currentRendererCallbacks,{select:currentSelectCallback,ready:currentReadyCallback,failure:currentFailureCallback});
-  return {scene:{},game:{canvas:{addEventListener(currentEventName,currentEventCallback){currentRendererCallbacks[currentEventName]=currentEventCallback;},removeEventListener:recordCurrentEvent('remove')},destroy:recordCurrentEvent('destroy')}};
+  return {scene:{selectCell:recordCurrentEvent('selectCell')},game:{canvas:{addEventListener(currentEventName,currentEventCallback){currentRendererCallbacks[currentEventName]=currentEventCallback;},removeEventListener:recordCurrentEvent('remove')},destroy:recordCurrentEvent('destroy')}};
  }};
- return {currentRecordedEvents,currentRendererCallbacks,cleanupCurrentEffect,resolveRendererModule:()=>resolveRendererModule(currentRendererModule),rejectRendererModule:()=>rejectRendererModule(new Error('초기화 실패'))};
+ return {currentEffectContext,currentRecordedEvents,currentRendererCallbacks,cleanupCurrentEffect,resolveRendererModule:()=>resolveRendererModule(currentRendererModule),rejectRendererModule:()=>rejectRendererModule(new Error('초기화 실패'))};
 }
 const flushRendererCallbacks=()=>new Promise(currentResolveCallback=>setImmediate(currentResolveCallback));
 
@@ -69,6 +69,17 @@ test('살아 있는 장면 콜백은 적용하고 종료 뒤 준비·선택·실
  assert.deepEqual(currentRendererHarness.currentRecordedEvents,currentOriginalEvents);
 });
 
+test('필드가 열리기 전에 선택한 목적지는 해당 위치의 준비 완료 때 한 번 표시한다',async()=>{
+ const harness=createRendererHarness();
+ harness.resolveRendererModule();await flushRendererCallbacks();
+ const target={column:20,row:16};
+ harness.currentEffectContext.pendingFieldFocus.current=target;
+ harness.currentEffectContext.stateRef.current={location:{id:'landing'}};
+ for(const location of ['old-field','landing','landing'])harness.currentRendererCallbacks.ready(location);
+ assert.deepEqual(harness.currentRecordedEvents.filter(event=>event[0]==='selectCell'),[['selectCell',target,true]]);
+ harness.cleanupCurrentEffect();
+});
+
 test('현재 화면의 초기화 실패는 연결을 끊고 오류를 표시한다',async()=>{
  const currentRendererHarness=createRendererHarness();
  currentRendererHarness.rejectRendererModule();await flushRendererCallbacks();
@@ -77,12 +88,12 @@ test('현재 화면의 초기화 실패는 연결을 끊고 오류를 표시한�
  currentRendererHarness.cleanupCurrentEffect();
 });
 
-test('맵 일부라도 화면 밖이면 그리기를 생략하고 복귀·파괴를 처리한다',async()=>{
+test('맵 전체가 화면 밖이면 그리기를 생략하고 복귀·파괴를 처리한다',async()=>{
  const currentViewportSource=ts.transpileModule(await readFile('src/game/mapViewportRendering.ts','utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}}).outputText;
  const {observeMapViewportRendering}=await import('data:text/javascript;base64,'+Buffer.from(currentViewportSource).toString('base64'));
  const originalViewportObserver=globalThis.IntersectionObserver;
  let receiveViewportEntries;let observedMapElement;let viewportObserverDisconnected=false;
- globalThis.IntersectionObserver=class{constructor(currentObserverCallback,currentObserverOptions){assert.equal(currentObserverOptions.threshold,1);receiveViewportEntries=currentObserverCallback;}observe(currentElementValue){observedMapElement=currentElementValue;}disconnect(){viewportObserverDisconnected=true;}};
+ globalThis.IntersectionObserver=class{constructor(currentObserverCallback,currentObserverOptions){assert.equal(currentObserverOptions.threshold,0);receiveViewportEntries=currentObserverCallback;}observe(currentElementValue){observedMapElement=currentElementValue;}disconnect(){viewportObserverDisconnected=true;}};
  const currentMapStage={dataset:{},inert:false};
  const currentMapElement={dataset:{},closest:()=>currentMapStage};
  const currentFrameEvents=[];
@@ -97,7 +108,7 @@ test('맵 일부라도 화면 밖이면 그리기를 생략하고 복귀·파괴
   assert.equal(currentMapElement.dataset.viewportRendering,'suspended');assert.equal(currentMapStage.inert,true);assert.equal(currentGameInstance.input.enabled,false);
   receiveViewportEntries([{target:currentMapElement,isIntersecting:true,intersectionRatio:1,intersectionRect:{width:100,height:80}}]);currentLoopCallback(3,16);
   assert.equal(currentMapStage.inert,false);assert.equal(currentGameInstance.input.enabled,true);
-  assert.deepEqual(currentFrameEvents,[['update',1],['update',2],['render',3]]);
+  assert.deepEqual(currentFrameEvents,[['render',1],['update',2],['render',3]]);
   releaseViewportObservation();assert.ok(viewportObserverDisconnected);assert.equal(currentGameInstance.step,originalGameStep);assert.equal(currentMapElement.dataset.viewportRendering,undefined);
  }finally{if(originalViewportObserver===undefined)delete globalThis.IntersectionObserver;else globalThis.IntersectionObserver=originalViewportObserver;}
 });

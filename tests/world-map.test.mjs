@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 const {outputFiles:compiledWorldOutputs}=await build({entryPoints:['src/client/worldMap.ts'],bundle:true,write:false,format:'esm',platform:'node'});
-const {parseWorldMapCatalog}=await import(`data:text/javascript;base64,${Buffer.from(compiledWorldOutputs[0].text).toString('base64')}`);
+const {findWorldMapRoute,parseWorldMapCatalog}=await import(`data:text/javascript;base64,${Buffer.from(compiledWorldOutputs[0].text).toString('base64')}`);
 function createWorldMapFixture(){return {version:1,maps:[{id:'field',name:'필드',nameTranslations:{ko:'필드',en:'Field'},safeTown:false,column:0,row:0,connections:[{target:'town',direction:'north'}]},{id:'town',name:'마을',nameTranslations:{ko:'마을',en:'Town'},safeTown:true,column:0,row:-1,connections:[{target:'field',direction:'south'}]}]};}
 test('전체 맵 배치와 마을 유형을 보존한다',()=>{const currentWorldFixture=createWorldMapFixture();assert.deepEqual(parseWorldMapCatalog(currentWorldFixture),currentWorldFixture.maps);});
 test('누락 대상, 중복 위치, 충돌 방향, 알 수 없는 필드를 거부한다',()=>{
@@ -25,4 +25,12 @@ function createThumbnailWorldFixture(){
 test('v2 API의 썸네일과 양방향 웨이포인트를 보존하고 잘못된 참조를 거부한다',()=>{
  const currentValidFixture=createThumbnailWorldFixture();assert.deepEqual(parseWorldMapCatalog(currentValidFixture),currentValidFixture.maps);
  for(const currentMutateFixture of [currentWorldFixture=>delete currentWorldFixture.maps[0].thumbnailId,currentWorldFixture=>currentWorldFixture.maps[0].thumbnailId='../image',currentWorldFixture=>currentWorldFixture.maps[0].connections[0].targetWaypointId='missing']){const currentWorldFixture=createThumbnailWorldFixture();currentMutateFixture(currentWorldFixture);assert.throws(()=>parseWorldMapCatalog(currentWorldFixture));}
+});
+
+test('순환 구간에서도 목적지까지 가장 적은 연결을 첫 이동부터 안내한다',()=>{
+  const connections={start:['ridge','lake'],ridge:['start','forest'],forest:['ridge','town'],lake:['start','town'],town:['forest','lake'],island:[]};
+  const nodes=Object.entries(connections).map(([id,targets])=>({id,connections:targets.map(target=>({target}))}));
+  assert.deepEqual(findWorldMapRoute(nodes,'start','town').map(node=>node.id),['lake','town']);
+  assert.deepEqual(findWorldMapRoute(nodes,'start','start'),[]);
+  assert.deepEqual(findWorldMapRoute(nodes,'start','island'),[]);
 });

@@ -1,3 +1,4 @@
+import {isHealthFull} from '../client/health-state.mjs';
 import type {ComponentChildren} from 'preact';
 import {DeveloperResetPanel} from './DeveloperResetPanel';
 import {useEffect,useRef,useState} from 'preact/hooks';
@@ -14,7 +15,7 @@ type DeveloperAdjustmentPayload = {requestId:string;expectedVersion:number;opera
 type DeveloperReceiptRecord = {requestId:string;actorId:string;characterId:string;asset:DeveloperAssetName|'ITEM';category?:string;itemId?:string;batchId?:string;itemLevel?:number;instanceId?:string;instanceVersion?:number;expectedInstanceVersion?:number;cityId?:string;issuerId?:string;operation:'ADD'|'REMOVE';quantity:number;before:number;after:number;version:number;createdAt:number;ok:boolean;batch?:{batchId:string;productionResult:{productId:string;itemLevel:number}};permit?:{characterId:string;cityId:string;issuerId:string}};
 const DEVELOPER_ASSET_NAMES:DeveloperAssetName[]=['CP','SP','P'];
 
-export function DeveloperToolsPanel({gameSessionClient,actionsAreDisabled,children,onAccessVerified}:{onAccessVerified?:()=>void;children?:ComponentChildren;gameSessionClient:Client;actionsAreDisabled:boolean}){
+export function DeveloperToolsPanel({gameSessionClient,actionsAreDisabled,children,onAccessVerified,onStoryRestarted}:{onStoryRestarted?:(generation:number)=>void;onAccessVerified?:()=>void;children?:ComponentChildren;gameSessionClient:Client;actionsAreDisabled:boolean}){
  const {t:translateDeveloperText,locale:currentDisplayLocale}=useTranslation();
  const [currentMapEntries,setCurrentMapEntries]=useState<{mapId:string;nameTranslations:{ko:string;en:string}}[]>([]);
  const [currentSelectedMap,setCurrentSelectedMap]=useState('');
@@ -152,15 +153,29 @@ export function DeveloperToolsPanel({gameSessionClient,actionsAreDisabled,childr
   }
  }
  if(!currentAccessAllowed)return currentNoticeMessage?<p role="status">{noticeText(currentNoticeMessage,currentDisplayLocale,translateDeveloperText)}</p>:null;
- return <section class="card" aria-label={translateDeveloperText('app.developerTitle')}>
+ return <section class="card developer-menu" aria-label={translateDeveloperText('app.developerTitle')}>
+  <div class="developer-menu-heading">
   <button class="secondary" aria-expanded={currentPanelOpened} disabled={currentRequestBusy||currentRequestUncertain||currentResetPending} onClick={()=>{
    setCurrentPanelOpened(!currentPanelOpened);if(!currentPanelOpened)void runDeveloperPanelAction(()=>loadDeveloperPanelData());
   }}>{translateDeveloperText('app.developerTitle')}</button>
-  {currentPanelOpened&&<>{children}<p>{translateDeveloperText('app.developerSelf')}</p>
-   <button class="secondary" disabled={currentRequestBusy||currentRequestUncertain||currentResetPending} onClick={()=>void runDeveloperPanelAction(()=>loadDeveloperPanelData())}>{translateDeveloperText('app.developerRefresh')}</button>
-   <fieldset disabled={currentResetPending||currentRequestBusy||currentRequestUncertain||currentMutationBlocked}>
+  {currentPanelOpened&&<button class="secondary" disabled={currentRequestBusy||currentRequestUncertain||currentResetPending} onClick={()=>void runDeveloperPanelAction(()=>loadDeveloperPanelData())}>{translateDeveloperText('app.developerRefresh')}</button>}
+  </div>
+  {currentPanelOpened&&<div class="developer-menu-body">
+   <p class="developer-scope">{gameSessionClient.state?.me.name && <strong>{gameSessionClient.state.me.name} · </strong>}{translateDeveloperText('app.developerSelf')}</p>
+   {gameSessionClient.state&&<div class="developer-health">
+    <span aria-live="polite">HP {gameSessionClient.state.me.hp} / {gameSessionClient.state.me.maxHp}</span>
+    <button class="secondary compact" disabled={actionsAreDisabled||currentResetPending||currentRequestBusy||currentRequestUncertain
+     ||!['FIELD','AWAY'].includes(gameSessionClient.state.me.mode)||!!gameSessionClient.state.battle||!!gameSessionClient.state.reservation
+     ||isHealthFull(gameSessionClient.state.me)} onClick={()=>void runDeveloperPanelAction(async()=>{
+      await gameSessionClient.command('/v1/developer/restore-health');
+      if(matchesCurrentDeveloperSession())await loadDeveloperPanelData();
+     })}>{translateDeveloperText('app.developerRestoreHealth')}</button>
+
+   </div>}
+   <fieldset class="developer-adjustment" disabled={currentResetPending||currentRequestBusy||currentRequestUncertain||currentMutationBlocked}>
     <legend>{translateDeveloperText('app.developerBalance')}</legend>
-    <label><input type="checkbox" checked={currentItemMode} onChange={currentInputEvent=>setCurrentItemMode(currentInputEvent.currentTarget.checked)}/>{translateDeveloperText('app.developerItems')}</label>
+    <div class="developer-form-grid">
+    <label class="developer-item-mode"><input type="checkbox" checked={currentItemMode} onChange={currentInputEvent=>setCurrentItemMode(currentInputEvent.currentTarget.checked)}/>{translateDeveloperText('app.developerItems')}</label>
     {currentItemMode?<><label>{translateDeveloperText('app.developerSearch')}<input value={currentItemSearch} onInput={currentInputEvent=>setCurrentItemSearch(currentInputEvent.currentTarget.value)}/></label>
      <label>{translateDeveloperText('app.developerAsset')}<select value={currentSelectedItem} onChange={currentInputEvent=>setCurrentSelectedItem(currentInputEvent.currentTarget.value)}>
       <option value="">{translateDeveloperText('app.developerSelectItem')}</option>
@@ -176,7 +191,8 @@ export function DeveloperToolsPanel({gameSessionClient,actionsAreDisabled,childr
     {currentEquipmentMode&&<><p>{translateDeveloperText('app.developerEquipmentQuantity')}</p>{currentOperationKind==='REMOVE'&&<label>{translateDeveloperText('app.developerInstance')}<select value={currentSelectedInstance} onChange={currentInputEvent=>setCurrentSelectedInstance(currentInputEvent.currentTarget.value)}><option value="">{translateDeveloperText('app.developerSelectItem')}</option>{currentOwnedEquipment.map(currentItemEntry=><option value={currentItemEntry.instanceId} disabled={!currentItemEntry.removable}>{currentItemEntry.instanceId} · v{currentItemEntry.instanceVersion}{!currentItemEntry.removable?' · '+translateDeveloperText('app.developerEquipmentLocked'):''}</option>)}</select></label>}</>}
     {currentItemMode&&currentSelectedDefinition?.category==='skill_card'&&<p>{translateDeveloperText('app.developerCardQuantity')}</p>}
     <label>{translateDeveloperText('app.developerQuantity')}<input type="number" min="1" max="1000000000" step="1" value={currentQuantityInput} onInput={currentInputEvent=>setCurrentQuantityInput(currentInputEvent.currentTarget.value)}/></label>
-    {currentInventoryRecord&&<p>{currentSelectedLabel}: {currentBalanceValue} → {currentAdjustmentIssue?'—':currentProjectedBalance}</p>}
+    </div>
+    {currentInventoryRecord&&<p class="developer-balance-preview">{currentSelectedLabel}: {currentBalanceValue} → {currentAdjustmentIssue?'—':currentProjectedBalance}</p>}
     {currentAdjustmentIssue&&<p role="status" id="developer-adjustment-issue">{translateDeveloperText(currentAdjustmentIssue)}</p>}
     <button ref={currentApplyButton} aria-describedby={currentAdjustmentIssue?"developer-adjustment-issue":undefined} disabled={!!currentAdjustmentIssue} onClick={()=>setCurrentConfirmationOpen(true)}>{translateDeveloperText('app.developerApply')}</button>
    </fieldset>
@@ -189,7 +205,7 @@ export function DeveloperToolsPanel({gameSessionClient,actionsAreDisabled,childr
    </dialog>
    {currentMutationBlocked&&<p>{translateDeveloperText('app.developerFieldOnly')}</p>}
    {currentRequestUncertain&&<><p role="status">{translateDeveloperText('app.developerUncertain')}</p><button disabled={currentRequestBusy} onClick={()=>void runDeveloperPanelAction(()=>submitDeveloperAdjustment(true))}>{translateDeveloperText('app.developerRetry')}</button></>}
-   <DeveloperResetPanel currentGameClient={gameSessionClient} onResetPendingChange={setCurrentResetPending} currentActionsDisabled={actionsAreDisabled||currentRequestBusy||currentRequestUncertain}/>
+
    <fieldset disabled={actionsAreDisabled||currentResetPending||currentRequestBusy||currentRequestUncertain||!!gameSessionClient.state?.battle||!!gameSessionClient.state?.reservation||!!gameSessionClient.state?.me.partyId}>
     <legend>{translateDeveloperText('app.developerMapMove')}</legend>
     <p>{translateDeveloperText('app.developerMapMoveDescription')}</p>
@@ -199,10 +215,21 @@ export function DeveloperToolsPanel({gameSessionClient,actionsAreDisabled,childr
     </select></label>
     <button disabled={!currentSelectedMap} onClick={()=>void runDeveloperPanelAction(async()=>{await gameSessionClient.command('/v1/developer/map-move',{mapId:currentSelectedMap});window.location.hash='/world';})}>{translateDeveloperText('app.developerMapMove')}</button>
    </fieldset>
-   <h3>{translateDeveloperText('app.developerHistory')}</h3>
+   {children}
+   <details class="developer-disclosure"><summary>{translateDeveloperText('app.developerHistory')} ({currentHistoryEntries.length})</summary>
    <ul>{currentHistoryEntries.map(currentEntry=><li key={currentEntry.requestId}>{currentEntry.asset==='ITEM'?currentEntry.category+' '+currentEntry.itemId:currentEntry.asset}: {currentEntry.before} → {currentEntry.after} {currentEntry.batchId&&<small>{currentEntry.batchId} </small>}{currentEntry.instanceId&&<small>{currentEntry.instanceId} </small>}<small>{currentEntry.requestId}</small></li>)}</ul>
    {currentHistoryCursor&&<button disabled={currentRequestBusy||currentRequestUncertain||currentResetPending} onClick={()=>void runDeveloperPanelAction(()=>loadDeveloperPanelData(currentHistoryCursor))}>{translateDeveloperText('app.developerNext')}</button>}
-  </>}
+   </details>
+   <details class="developer-disclosure developer-resets"><summary>{translateDeveloperText('app.developerResetGroup')}</summary>
+    {gameSessionClient.state&&onStoryRestarted&&<button class="secondary compact" disabled={actionsAreDisabled||currentResetPending||currentRequestBusy||currentRequestUncertain
+     ||!gameSessionClient.state.me.name||!['FIELD','AWAY','LOBBY'].includes(gameSessionClient.state.me.mode)||!!gameSessionClient.state.battle||!!gameSessionClient.state.reservation}
+     onClick={()=>{if(window.confirm(translateDeveloperText('app.developerStoryResetConfirm')))void runDeveloperPanelAction(async()=>{
+      const result=await gameSessionClient.command('/v1/developer/story-reset');
+      onStoryRestarted(result.state.generation);
+     });}}>{translateDeveloperText('app.developerStoryReset')}</button>}
+   <DeveloperResetPanel currentGameClient={gameSessionClient} onResetPendingChange={setCurrentResetPending} currentActionsDisabled={actionsAreDisabled||currentRequestBusy||currentRequestUncertain}/>
+   </details>
+  </div>}
   {currentNoticeMessage&&<p role="status">{noticeText(currentNoticeMessage,currentDisplayLocale,translateDeveloperText)}</p>}
  </section>;
 }

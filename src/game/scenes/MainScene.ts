@@ -1,4 +1,6 @@
+import { movementOutlineEdges } from '../battle/movementOutline';
 import {queueMonsterAttackAssets} from '../animation/monsterAttack';
+import registeredEffectProfiles from '../../../../slime-assets/assets/sprites/effects/catalog.yaml';
 import {BATTLE_BACKGROUND_TEXTURE_KEY, preloadBattleActionEffects, queueFieldBattleBackground} from '../battle/actionEffects';
 import {BattleActionPresentation} from '../battle/actionPresentation';
 import {BOARD_ANIMATION_FRAME_RATE} from '../animation/boardAnimation';
@@ -95,8 +97,8 @@ const CENTER = 0.5,
   ARRIVAL_COLOR = 0xffbb66;
 const DEFAULT_TILE_ZOOM = MAP_DEFAULT_ZOOM * GAME_INTERNAL_RESOLUTION_SCALE;
 const MOVE_OVERLAY = {
-  fill: 0x168ee0, alpha: 0.5, pathFill: 0x62dcff, pathAlpha: 0.62,
-  outline: 0x071e35, outlineWidth: 8, edge: 0x9ceaff, edgeWidth: 4,
+  fill: 0x168ee0, alpha: 0.26, pathFill: 0x62dcff, pathAlpha: 0.45,
+  outline: 0x071e35, outlineWidth: 5, edge: 0x9ceaff, edgeWidth: 2.5,
   arrivalInset: 0.72, arrivalWidth: 3, targetWidth: 5,
 };
 const ACTOR_DEPTH = { labelOffset: 0.01 };
@@ -230,6 +232,7 @@ export class MainScene extends Phaser.Scene {
   private sceneryLayerSignature = "";
   private sceneryLayerObjects = new Set<Phaser.GameObjects.GameObject>();
   private terrainCache: TerrainWindowCache<Phaser.GameObjects.GameObject[]> | null = null;
+  private registeredGroundOverrides?: readonly {textureKey:string}[];
   private cityBuildingRegions: CityBuildingRegion[] = [];
   private safeBarrierSprites: Phaser.GameObjects.Mesh[] = [];
   private reducedMotionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -597,6 +600,17 @@ export class MainScene extends Phaser.Scene {
     const s = this.state;
     if (!s || this.loadFailed) return;
     if (!this.prepareCurrentMapImages(s)) return;
+    // 맵의 지면 오버라이드는 원본 이름을 쓰고 클라이언트 기본 타일은 접두어로 등록된다.
+    const currentGroundOverrides = (s.battle?.field ?? s.map).groundOverrides ?? [];
+    if (this.registeredGroundOverrides !== currentGroundOverrides) {
+      for (const currentTextureKey of new Set(currentGroundOverrides.map(record => record.textureKey))) {
+        const currentSourceKey = `terrain-source-${currentTextureKey}`;
+        if (!this.textures.exists(currentTextureKey) && this.textures.exists(currentSourceKey)) {
+          this.textures.addImage(currentTextureKey, this.textures.get(currentSourceKey).getSourceImage() as HTMLImageElement);
+        }
+      }
+      this.registeredGroundOverrides = currentGroundOverrides;
+    }
     this.actorEntries=[];
     this.actorRenderContext=createRenderContentSignature([s.location.id,s.generation,s.epoch,s.battle?.id,this.rotation,this.terrainPlan?.signature,s.map.imageManifest]);
     for (const child of [...this.children.list])
@@ -674,11 +688,18 @@ export class MainScene extends Phaser.Scene {
         if (reachable) {
           g.fillStyle(onPath ? MOVE_OVERLAY.pathFill : MOVE_OVERLAY.fill,
             onPath ? MOVE_OVERLAY.pathAlpha : MOVE_OVERLAY.alpha);
-          g.fillPoints(this.points(polygon), true);
-          g.lineStyle(MOVE_OVERLAY.outlineWidth, MOVE_OVERLAY.outline, 0.95);
-          g.strokePoints(this.points(polygon), true);
-          g.lineStyle(MOVE_OVERLAY.edgeWidth, MOVE_OVERLAY.edge, 1);
-          g.strokePoints(this.points(polygon), true);
+          const corners = this.points(polygon);
+          g.fillPoints(corners, true);
+          g.lineStyle(1, MOVE_OVERLAY.edge, 0.38);
+          g.strokePoints(corners, true);
+          const edges = movementOutlineEdges({ column, row }, this.surface(), this.rotation, this.reachable);
+          for (const [width, color] of [[MOVE_OVERLAY.outlineWidth, MOVE_OVERLAY.outline], [MOVE_OVERLAY.edgeWidth, MOVE_OVERLAY.edge]]) {
+            g.lineStyle(width, color);
+            for (const edge of edges) {
+              const start = corners[edge], end = corners[(edge + 1) % 4];
+              g.lineBetween(start.x, start.y, end.x, end.y);
+            }
+          }
         }
         if (arrivalRange.has(cellKey)) {
           const inset = this.points(polygon).map(p => new Phaser.Geom.Point(
@@ -741,12 +762,21 @@ export class MainScene extends Phaser.Scene {
         g.fillStyle(0xffd582);
         g.fillTriangle(end.x + 1, end.y - 15, end.x + 10, end.y - 12, end.x + 1, end.y - 9);
       } else {
-        g.lineStyle(PATH_WIDTH, PATH_COLOR, 1);
-        g.beginPath();
-        g.moveTo(points[0].x, points[0].y);
-        for (const point of points.slice(1)) g.lineTo(point.x, point.y);
-        g.strokePath();
+        // 밝은 흙길과 어두운 풀밭에서도 같은 경로 윤곽을 읽을 수 있게 한다.
+        for (const [width, color] of [[PATH_WIDTH + 3, PATH_OUTLINE], [PATH_WIDTH, PATH_COLOR]]) {
+          g.lineStyle(width, color);
+          g.beginPath();
+          g.moveTo(points[0].x, points[0].y);
+          for (const point of points.slice(1)) g.lineTo(point.x, point.y);
+          g.strokePath();
+        }
         for (const [index, point] of points.slice(1).entries()) {
+          if (index === points.length - 2) {
+            g.lineStyle(5, PATH_OUTLINE);
+            g.strokeCircle(point.x, point.y, PATH_NODE_RADIUS + 4);
+            g.lineStyle(2, PATH_COLOR);
+            g.strokeCircle(point.x, point.y, PATH_NODE_RADIUS + 4);
+          }
           g.fillStyle(PATH_COLOR);
           g.fillCircle(point.x, point.y, PATH_NODE_RADIUS);
           this.add.text(point.x, point.y, String(index + 1), {
@@ -855,10 +885,18 @@ export class MainScene extends Phaser.Scene {
     const actorId = battle ? currentGameState.me.id : `member:${currentGameState.me.id}`;
     const currentMovementActive = motion.isMovementActive(actorId, currentRenderTimestamp);
     if (!currentMovementActive && !this.cameraFollowPending) return;
-    const currentMotionOffset = motion.offset(actorId, currentRenderTimestamp);
     this.cameraFollowPending = currentMovementActive;
+    this.focusCharacter(currentRenderTimestamp);
+  }
+
+  focusCharacter(currentRenderTimestamp = performance.now()) {
+    const currentGameState = this.state;
+    if (!currentGameState || this.battleActionPresentation?.isPresentationActive()) return;
+    const battle = currentGameState.battle;
+    const actorId = battle ? currentGameState.me.id : `member:${currentGameState.me.id}`;
     const position = battle ? battle.units.find(unit => unit.id === actorId)?.position : currentGameState.me.position;
     if (!position) return;
+    const currentMotionOffset = (battle ? this.battleMotion : this.fieldMotion).offset(actorId, currentRenderTimestamp);
     const currentCharacterPoint = this.calculateActorPlacement(position);
     this.cameras.main.centerOn(
       currentCharacterPoint.x + currentMotionOffset.x,
@@ -955,7 +993,8 @@ export class MainScene extends Phaser.Scene {
       const currentObjectPlacement=resolveFieldSceneryPlacement(currentObjectRecord,this.project(currentObjectRecord.position),{tileWidth:this.currentTileDimensions.width,tileHeight:this.currentTileDimensions.height,rotation:this.rotation});
       drawFieldSceneryObject(this,currentObjectRecord,currentObjectPlacement.screen,resolveFieldSceneryDepth(currentObjectRecord,currentSceneryDepthSurface,{...resolveMapRenderOptions(this.viewSurface!),rotation:this.rotation}),undefined,{...resolveMapRenderOptions(this.viewSurface!),rotation:this.rotation,shadowSurface:this.viewSurface!});
     }
-    mountTerrainEffectLayer(this,currentMapRecord,currentCellPosition=>this.project(currentCellPosition));
+    const currentEffectMap = {effectProfiles:registeredEffectProfiles,...currentMapRecord};
+    mountTerrainEffectLayer(this,currentEffectMap,currentCellPosition=>this.project(currentCellPosition));
     for(const currentSceneObject of this.children.list)if(!previousSceneObjects.has(currentSceneObject))this.sceneryLayerObjects.add(currentSceneObject);
     this.sceneryLayerSignature=currentLayerSignature;
   }

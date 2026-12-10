@@ -151,3 +151,5 @@ partyLeaderRequired: "The party leader starts encounters."
 partyMemberFieldRequired: "{name} needs to start exploring the same field."
 partyMemberTooFar: "{name} is {distance} tiles from the target. Gather within 3 tiles to start the encounter."
 partyMemberInsideSafeZone: "{name} is inside the safe zone. Gather outside the safe zone within 3 tiles of the target."
+
+exploreOptions: Mineral and treasure search

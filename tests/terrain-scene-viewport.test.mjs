@@ -303,3 +303,16 @@ test('마을·야외·전투의 진입과 시점 복귀는 작은 화면에서�
   assert.equal(currentCameraState.zoom / 2,2);
  }
 });
+
+test('내 캐릭터 찾기는 정지 상태에서도 현재 배율로 필드와 전투의 본인 위치를 중심에 둔다',()=>{
+ const scene=new MainScene(()=>{},()=>{},()=>{});
+ const centers=[];
+ scene.cameras={main:{zoom:1.5,centerOn:(x,y)=>centers.push([x,y])}};
+ scene.calculateActorPlacement=({column,row})=>({x:column*10,y:row*10});
+ scene.state={me:{id:'hero',position:{column:2,row:3}},battle:null};
+ scene.focusCharacter();
+ scene.state.battle={units:[{id:'enemy',position:{column:1,row:1}},{id:'hero',position:{column:5,row:6}}]};
+ scene.focusCharacter();
+ assert.deepEqual(centers,[[20,30],[50,60]]);
+ assert.equal(scene.cameras.main.zoom,1.5);
+});

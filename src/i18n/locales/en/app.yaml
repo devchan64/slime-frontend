@@ -22,6 +22,7 @@ zoomOut: "Zoom out"
 zoomIn: "Zoom in"
 rotateLeft: "Rotate map 90 degrees left"
 rotateRight: "Rotate map 90 degrees right"
+focusCharacter: "Find my character"
 resetView: "Reset view"
 mapExplore: "Explore map · Use arrow keys to select a tile"
 fieldControls: "Field controls"
@@ -96,6 +97,7 @@ mapField: "Field"
 mapUnknownKind: "Connected map"
 worldMapHelp: "Explore the relative layout and connections. Drag to pan and use the buttons or mouse wheel to zoom. Select a map to inspect nearby regions. Travel through waypoints in the field."
 worldMapCurrent: "You are here"
+worldMapRoute: "Route from here"
 worldMapConnections: "Connected regions"
 worldMapLoading: "Loading world map…"
 worldMapRetry: "Retry"
@@ -171,6 +173,7 @@ developerResetConfirm: "Type {phrase} to confirm."
 developerResetUncertain: "The reset result is unknown. Check again using the same request."
 
 gameSettings: Game settings
+developerRestoreHealth: Restore full HP
 developerMapMove: Move to map
 developerMapDestination: Destination map
 developerMapMoveDescription: Move to a safe tile beside the barrier tower, or the designated city start. Finish combat and encounter preparation and leave your party first.
@@ -204,7 +207,7 @@ renderPerformanceLimit: "Up to 5 seconds observed. CPU spans update through rend
 
 returnToMap: Return to map
 
-mapRenderingSuspended: Map display and input are paused because part of the map is outside the viewport.
+mapRenderingSuspended: The map is outside the viewport.
 renderPerformanceTabHidden: Measurement is paused while the tab is hidden.
 patternDraftHelp: Unsaved edits survive page navigation in this session, but not reload or logout. Save the pattern to apply it to the game.
 
@@ -231,3 +234,8 @@ snapshotRequests: "Restoration requests"
 snapshotPENDING: "Awaiting review"
 snapshotAPPROVED: "Approved"
 snapshotREJECTED: "Declined"
+
+developerStoryReset: "Restart main story"
+developerStoryResetConfirm: "Clear this character’s story choices, dialogue, findings and progress, and start scene 1 in Dew Meadow? Your level and inventory are kept."
+
+developerResetGroup: "Reset progress"

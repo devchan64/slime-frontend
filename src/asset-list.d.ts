@@ -14,3 +14,4 @@ declare module "*audio/map-bgm.yaml" {
   const registeredMapMusic: Record<string, Partial<Record<"vocal" | "instrumental", string>>>;
   export default registeredMapMusic;
 }
+declare module "*sprites/effects/catalog.yaml" { const registeredEffectProfiles: Record<string,unknown>; export default registeredEffectProfiles; }

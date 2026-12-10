@@ -12,11 +12,8 @@ function encodeAuthorizationBytes(currentRandomBytes: Uint8Array) {
   return btoa(String.fromCharCode(...currentRandomBytes)).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
 }
 
-export const usesLocalReviewProvider = currentProviderDomain === "http://127.0.0.1:18765" || currentProviderDomain === "http://127.0.0.1:18765/";
-
-export async function startCognitoLogin(currentAuthenticationAction: "login" | "signup" | "review" = "login") {
-  const currentAuthorizeUrl = createProviderUrl(currentAuthenticationAction === "signup" ? "/signup" :
-    usesLocalReviewProvider && currentAuthenticationAction === "login" ? "/login" : "/oauth2/authorize");
+export async function startCognitoLogin(currentAuthenticationAction: "login" | "signup" = "login") {
+  const currentAuthorizeUrl = createProviderUrl(currentAuthenticationAction === "signup" ? "/signup" : "/oauth2/authorize");
   const currentRequestState = encodeAuthorizationBytes(crypto.getRandomValues(new Uint8Array(32)));
   const currentCodeVerifier = encodeAuthorizationBytes(crypto.getRandomValues(new Uint8Array(32)));
   const currentChallengeDigest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(currentCodeVerifier));

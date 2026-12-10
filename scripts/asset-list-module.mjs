@@ -22,6 +22,13 @@ export function buildAssetListModule(currentSourceText,currentAssetRoot){
 
 export function createAssetListPlugin(){
  return {name:'registered-tile-yaml',async load(currentModuleId){
+  if(currentModuleId.endsWith('/sprites/effects/catalog.yaml')){
+   this.addWatchFile(currentModuleId);
+   const currentCatalogDocument=parseDocument(await readFile(currentModuleId,'utf8'));
+   if(currentCatalogDocument.errors.length)throw currentCatalogDocument.errors[0];
+   const currentAlignmentProfiles=currentCatalogDocument.toJS().effects.filter(record=>record.alignment).map(record=>[record.alignment.texture,record.alignment]);
+   return 'export default '+JSON.stringify(Object.fromEntries(currentAlignmentProfiles))+';';
+  }
   if(currentModuleId.endsWith('/world-map/thumbnails.yaml')){this.addWatchFile(currentModuleId);return buildWorldThumbnailModule(await readFile(currentModuleId,'utf8'),fileURLToPath(new URL('../../slime-assets',import.meta.url)));}
   if(currentModuleId.endsWith('/field-material-frames.yaml')){this.addWatchFile(currentModuleId);return buildMaterialFrameModule(await readFile(currentModuleId,'utf8'));}
   if(!currentModuleId.endsWith('.asset-list.yaml'))return null;

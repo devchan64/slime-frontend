@@ -37,22 +37,28 @@ export function BattleReport({ result, onReturn }: {
   }, []);
   return <dialog ref={dialog} class="battle-report" aria-labelledby="battle-report-title"
     onCancel={event => { event.preventDefault(); finish(); }}>
-    <h2 id="battle-report-title">{t('battle.reportTitle')}</h2>
-    <p class="battle-report-result">{RESULT_LABELS[result.result] ? t(RESULT_LABELS[result.result]) : result.result}</p>
-    <dl>{result.coins > 0 && <div><dt>{t('battle.earnedCurrency')}</dt><dd>+{result.coins}P</dd></div>}
-      {!result.rewardDistribution && (result.materials ?? []).map(material => <div key={material.materialId}><dt>{material.nameTranslations[locale]}</dt>
-        <dd>×{material.quantity}</dd></div>)}
-    </dl>
-    {result.dissection && result.result !== 'PREPARATION_FAILED' && <p>{t('battle.dissectionApplied',{level:result.dissection.usableLevel})}<br />{t('battle.dissectionRecoveryHint')}</p>}
-    {result.rewardDistribution && <PartyRewardReport rewardReportData={result.rewardDistribution} />}
-    {!result.rewardDistribution && !result.coins && !(result.materials ?? []).length && <p>{t('battle.noLoot')}</p>}
-    {!!result.lostMaterials?.length && <section class="battle-lost-loot">
-      <h3>{t('battle.lostLoot')}</h3>
-      <ul>{result.lostMaterials.map(lostMaterialEntry => <li key={lostMaterialEntry.materialId}>
-        {lostMaterialEntry.nameTranslations[locale]} ×{lostMaterialEntry.quantity}
-      </li>)}</ul>
-    </section>}
-    <p role="status">{t('battle.returnCountdown',{seconds})}</p>
-    <button autoFocus onClick={finish}>{t('battle.acknowledge')}</button>
+    <div class="battle-report-heading" data-outcome={result.result}>
+      <h2 id="battle-report-title">{t('battle.reportTitle')}</h2>
+      <p class="battle-report-result">{RESULT_LABELS[result.result] ? t(RESULT_LABELS[result.result]) : result.result}</p>
+    </div>
+    <div class="battle-report-body">
+      <dl class="battle-report-loot">{result.coins > 0 && <div><dt>{t('battle.earnedCurrency')}</dt><dd>+{result.coins}P</dd></div>}
+        {!result.rewardDistribution && (result.materials ?? []).map(material => <div key={material.materialId}><dt>{material.nameTranslations[locale]}</dt>
+          <dd>×{material.quantity}</dd></div>)}
+      </dl>
+      {result.dissection && result.result !== 'PREPARATION_FAILED' && <p>{t('battle.dissectionApplied',{level:result.dissection.usableLevel})}<br />{t('battle.dissectionRecoveryHint')}</p>}
+      {result.rewardDistribution && <PartyRewardReport rewardReportData={result.rewardDistribution} />}
+      {!result.rewardDistribution && !result.coins && !(result.materials ?? []).length && <p>{t('battle.noLoot')}</p>}
+      {!!result.lostMaterials?.length && <section class="battle-lost-loot">
+        <h3>{t('battle.lostLoot')}</h3>
+        <ul>{result.lostMaterials.map(lostMaterialEntry => <li key={lostMaterialEntry.materialId}>
+          {lostMaterialEntry.nameTranslations[locale]} ×{lostMaterialEntry.quantity}
+        </li>)}</ul>
+      </section>}
+    </div>
+    <div class="battle-report-footer">
+      <span role="timer">{t('battle.returnCountdown',{seconds})}</span>
+      <button autoFocus onClick={finish}>{t('app.backToMap')}</button>
+    </div>
   </dialog>;
 }

@@ -33,3 +33,25 @@ export function parseWorldMapCatalog(receivedWorldCatalog:unknown):WorldMapNode[
   }
   return parsedWorldNodes;
 }
+
+export function findWorldMapRoute(nodes:WorldMapNode[],origin:string,destination:string):WorldMapNode[] {
+  const byId=new Map(nodes.map(node=>[node.id,node]));
+  const start=byId.get(origin);
+  if(!start||origin===destination)return [];
+  const pending=[start];
+  const previous=new Map<string,WorldMapNode>([[origin,start]]);
+  for(const node of pending){
+    for(const {target} of node.connections){
+      const next=byId.get(target);
+      if(!next||previous.has(target))continue;
+      previous.set(target,node);
+      if(target===destination){
+        const route=[next];
+        for(let step=node;step.id!==origin;step=previous.get(step.id)!)route.push(step);
+        return route.reverse();
+      }
+      pending.push(next);
+    }
+  }
+  return [];
+}

@@ -16,11 +16,11 @@ export function FieldExploration({currentGameState,currentTargetPosition,current
  const currentPolicyRecord=currentGameState.me.exploration;
  if(!currentPolicyRecord)return null;
  const currentTargetDistance=Math.abs(currentGameState.me.position.column-currentTargetPosition.column)+Math.abs(currentGameState.me.position.row-currentTargetPosition.row);
- return <div class="field-exploration"><p>{translateExplorationText('field.exploreHelp',{cost:currentPolicyRecord.fpCost})}</p>
+ const currentSafePosition=currentGameState.map.safeTown||fieldDistance(currentGameState.me.position,currentGameState.map.startPoint)<=currentGameState.map.safeRadius;
+ return <details class="field-exploration-options"><summary>{translateExplorationText('field.exploreOptions')}</summary><div class="field-exploration"><p>{translateExplorationText('field.exploreHelp',{cost:currentPolicyRecord.fpCost})}</p>
  {(['mineral','treasure'] as const).map(currentResourceKind=>{
   const currentOptionRecord=currentPolicyRecord.options[currentResourceKind];
   const currentSkillUnavailable=currentOptionRecord.range===0||(currentGameState.me.skills?.literacy??0)<currentPolicyRecord.literacyRequired;
-  const currentSafePosition=currentGameState.map.safeTown||fieldDistance(currentGameState.me.position,currentGameState.map.startPoint)<=currentGameState.map.safeRadius;
   const currentBlockedReason=currentActionsDisabled||currentGameState.me.mode!=='FIELD'||Boolean(currentGameState.reservation)||Boolean(currentGameState.battle)?'exploreBusy':currentSafePosition?'exploreSafe':currentSkillUnavailable?'exploreSkill':currentTargetDistance>currentOptionRecord.range?'exploreRange':(currentGameState.me.fp??0)<currentPolicyRecord.fpCost?'exploreFp':null;
   const currentButtonDisabled=currentBlockedReason!==null;
   return <div><button disabled={currentButtonDisabled} title={translateExplorationText('field.exploreRequirements',{range:currentOptionRecord.range,chance:currentOptionRecord.successPercent})} onClick={()=>{
@@ -33,8 +33,9 @@ export function FieldExploration({currentGameState,currentTargetPosition,current
     setCurrentResultMessage((currentExplorationResult.succeeded?translateExplorationText('field.exploreReward',{reward:describeExplorationReward(currentExplorationResult,currentCommandResult.state?.me.bag?.items,currentLocaleCode)})+' ':'')+translateExplorationText(currentExplorationResult.succeeded?'field.exploreSuccess':'field.exploreFailure'));
    });
    void Promise.resolve(currentCommandPromise).finally(()=>{currentPendingReference.current=false;});
-  }}>{translateExplorationText('field.explore'+(currentResourceKind==='mineral'?'Mineral':'Treasure'))}</button>{currentBlockedReason&&<p>{translateExplorationText('field.'+currentBlockedReason,currentBlockedReason==='exploreRange'?{range:currentOptionRecord.range}:currentBlockedReason==='exploreFp'?{cost:currentPolicyRecord.fpCost}:{})}</p>}</div>;
+  }}>{translateExplorationText('field.explore'+(currentResourceKind==='mineral'?'Mineral':'Treasure'))}</button>{currentBlockedReason&&currentBlockedReason!=='exploreSafe'&&<p>{translateExplorationText('field.'+currentBlockedReason,currentBlockedReason==='exploreRange'?{range:currentOptionRecord.range}:currentBlockedReason==='exploreFp'?{cost:currentPolicyRecord.fpCost}:{})}</p>}</div>;
  })}
+ {currentSafePosition&&<p>{translateExplorationText('field.exploreSafe')}</p>}
  {currentResultMessage&&<p role="status">{currentResultMessage}</p>}
- </div>;
+ </div></details>;
 }

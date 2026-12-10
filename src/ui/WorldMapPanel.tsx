@@ -4,7 +4,7 @@ import {useTranslation} from '../i18n';
 import registeredThumbnailUrls from '../../../slime-assets/assets/ui/world-map/thumbnails.yaml';
 import {MapKindIcon} from './MapKindIcon';
 import {noticeText,type Notice} from '../client/notice';
-import {parseWorldMapCatalog,type WorldMapNode} from '../client/worldMap';
+import {findWorldMapRoute,parseWorldMapCatalog,type WorldMapNode} from '../client/worldMap';
 
 const WORLD_MAP_CELL_WIDTH=190;
 const WORLD_MAP_CELL_HEIGHT=210;
@@ -40,6 +40,7 @@ export function WorldMapPanel({gameSessionClient,currentMapIdentifier,initialSel
   const worldCanvasWidth=(Math.max(...worldMapNodes.map(currentWorldNode=>currentWorldNode.column))-minimumMapColumn+1)*WORLD_MAP_CELL_WIDTH;
   const worldCanvasHeight=(Math.max(...worldMapNodes.map(currentWorldNode=>currentWorldNode.row))-minimumMapRow+1)*WORLD_MAP_CELL_HEIGHT;
   const selectedWorldNode=worldMapNodes.find(currentWorldNode=>currentWorldNode.id===selectedMapIdentifier);
+  const route=findWorldMapRoute(worldMapNodes,currentMapIdentifier,selectedMapIdentifier);
   const worldNodeCenter=(currentWorldNode:WorldMapNode)=>({x:(currentWorldNode.column-minimumMapColumn+0.5)*WORLD_MAP_CELL_WIDTH,y:(currentWorldNode.row-minimumMapRow+0.5)*WORLD_MAP_CELL_HEIGHT});
   const focusWorldMapRegion=(targetMapIdentifier:string)=>{
     const targetWorldNode=worldMapNodes.find(currentWorldNode=>currentWorldNode.id===targetMapIdentifier);
@@ -80,7 +81,7 @@ export function WorldMapPanel({gameSessionClient,currentMapIdentifier,initialSel
     const currentScrollContainer=worldScrollContainer.current;
     if(!currentScrollContainer)return;
     worldMapDragState.current={pointerId:currentPointerEvent.pointerId,startClientX:currentPointerEvent.clientX,startClientY:currentPointerEvent.clientY,startScrollLeft:currentScrollContainer.scrollLeft,startScrollTop:currentScrollContainer.scrollTop,dragged:false};
-    currentScrollContainer.setPointerCapture(currentPointerEvent.pointerId);
+    dragSelectionSuppressed.current=false;
   };
   const moveWorldMapDrag=(currentPointerEvent:PointerEvent)=>{
     const currentDragState=worldMapDragState.current;
@@ -88,7 +89,10 @@ export function WorldMapPanel({gameSessionClient,currentMapIdentifier,initialSel
     if(!currentDragState||!currentScrollContainer||currentDragState.pointerId!==currentPointerEvent.pointerId)return;
     const movementX=currentPointerEvent.clientX-currentDragState.startClientX;
     const movementY=currentPointerEvent.clientY-currentDragState.startClientY;
-    if(Math.abs(movementX)+Math.abs(movementY)>4)currentDragState.dragged=true;
+    if(!currentDragState.dragged && Math.abs(movementX)+Math.abs(movementY)>4){
+      currentDragState.dragged=true;
+      currentScrollContainer.setPointerCapture(currentPointerEvent.pointerId);
+    }
     if(currentDragState.dragged){currentScrollContainer.scrollLeft=currentDragState.startScrollLeft-movementX;currentScrollContainer.scrollTop=currentDragState.startScrollTop-movementY;}
   };
   const finishWorldMapDrag=(currentPointerEvent:PointerEvent)=>{
@@ -103,6 +107,8 @@ export function WorldMapPanel({gameSessionClient,currentMapIdentifier,initialSel
     <p>{translateWorldText('app.worldMapHelp')}</p>
     <div class="world-map-legend"><span><MapKindIcon targetMapSafeTown={true}/>{translateWorldText('app.mapTown')}</span><span><MapKindIcon targetMapSafeTown={false}/>{translateWorldText('app.mapField')}</span></div>
     {worldRequestNotice ? <div role="alert"><p>{noticeText(worldRequestNotice,currentWorldLocale,translateWorldText)}</p><button onClick={()=>setWorldRequestAttempt(worldRequestAttempt+1)}>{translateWorldText('app.worldMapRetry')}</button></div> : !worldMapNodes.length ? <p role="status">{translateWorldText('app.worldMapLoading')}</p> : <>
+      {route.length>0&&<p aria-live="polite"><strong>{translateWorldText('app.worldMapRoute')}</strong>{' '}
+        {route.map(node=>node.nameTranslations[currentWorldLocale]).join(' → ')}</p>}
       <div class="world-map-controls"><button class="secondary compact" aria-label={translateWorldText('app.zoomOut')} onClick={()=>updateWorldMapZoom(worldMapZoom-WORLD_MAP_ZOOM_STEP)}>−</button><output aria-live="polite">{Math.round(worldMapZoom*100)}%</output><button class="secondary compact" aria-label={translateWorldText('app.zoomIn')} onClick={()=>updateWorldMapZoom(worldMapZoom+WORLD_MAP_ZOOM_STEP)}>＋</button><button class="secondary compact" onClick={()=>selectWorldMapRegion(currentMapIdentifier)}>{translateWorldText('app.worldMapCurrent')}</button></div>
       <div ref={worldScrollContainer} class="world-map-scroll" tabIndex={0} aria-label={translateWorldText('app.worldMap')} onPointerDown={beginWorldMapDrag} onPointerMove={moveWorldMapDrag} onPointerUp={finishWorldMapDrag} onPointerCancel={finishWorldMapDrag} onWheel={currentWheelEvent=>{currentWheelEvent.preventDefault();updateWorldMapZoom(worldMapZoom-currentWheelEvent.deltaY*WORLD_MAP_WHEEL_ZOOM_FACTOR,currentWheelEvent.clientX,currentWheelEvent.clientY);}}>
         <div class="world-map-zoom-surface" style={{width:worldCanvasWidth*worldMapZoom,height:worldCanvasHeight*worldMapZoom}}>

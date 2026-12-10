@@ -47,7 +47,7 @@ import { CharacterSelectionCard } from "./CharacterSelectionCard";
 import { StoryProloguePanel } from "./StoryProloguePanel";
 import { WorldDrawer } from "./WorldDrawer";
 import { BattlePanel } from "./BattlePanel";
-import { consumeCognitoCallback, finishCognitoLogout, startCognitoLogin, usesLocalReviewProvider } from "../client/cognitoLogin";
+import { consumeCognitoCallback, finishCognitoLogout, startCognitoLogin } from "../client/cognitoLogin";
 import { Client } from "../client/api";
 import { watchBrowserResume } from "../client/browserResume";
 import type { Position, State } from "../client/types";
@@ -117,6 +117,11 @@ export function App() {
   function navigateCharacterPage(route: string) {
     history.pushState(null, "", route);
     setCharacterRoute(route);
+  }
+  function openRestartedStory(generation: number) {
+    setWorldGeneration(generation);
+    setStoryEntryGeneration(generation);
+    navigateCharacterPage("#/world");
   }
   useEffect(() => {
     const sync = () => setCharacterRoute(location.hash);
@@ -570,25 +575,16 @@ export function App() {
             <img class="login-illustration" src={loginIllustration}
               alt={t('auth.illustration')} width="1536" height="1024" />
             <div class="intro-copy">
-              <div class="eyebrow">{t('auth.eyebrow')}</div>
               <h1 id="welcome-title">{t('auth.headline')}<br /><em>{t('auth.emphasis')}</em></h1>
-              <p>{t('auth.intro')}<br />{t('auth.pace')}</p>
+              <p>{t('auth.intro')}</p>
               <a class="login-jump" href="#/login" onClick={event => { event.preventDefault(); document.getElementById("login-title")?.focus(); }}>{t('auth.jump')}<span aria-hidden="true">↓</span></a>
-            </div>
-            <div class="intro-grid">
-              <span>{t('auth.steps')}</span>
-              <span>{t('auth.together')}</span>
-              <span>{t('auth.daily')}</span>
             </div>
           </section>
           <section class="card auth" aria-labelledby="login-title">
-            <div class="eyebrow">{t('common.start')}</div>
             <h2 id="login-title" tabIndex={-1}>{t('auth.welcome')}</h2>
-            <p class="auth-intro">{t('auth.subtitle')}</p>
-            <div>
+            <div class="welcome-actions">
               <button disabled={busy} onClick={() => void run(startCognitoLogin)}>{t('auth.login')}</button>
               <button class="secondary" disabled={busy} onClick={() => void run(() => startCognitoLogin("signup"))}>{t('auth.register')}</button>
-              {usesLocalReviewProvider && <button class="secondary" disabled={busy} onClick={() => void run(() => startCognitoLogin("review"))}>{t('auth.localReviewLogin')}</button>}
               <div role="status" aria-live="polite">{status}</div>
             </div>
           </section>
@@ -630,7 +626,7 @@ export function App() {
               <button class="secondary" onClick={() => navigateCharacterPage("#/terms")}>{t("terms.title")}</button>
             </nav>
           </section>
-          <DeveloperToolsPanel key={`developer:${state.generation}:${state.epoch}:${state.me.id}`} gameSessionClient={client} onAccessVerified={() => setVerifiedDeveloperSession(currentDeveloperSession)} actionsAreDisabled={disabled}><RenderPerformanceSettings {...currentPerformanceSettings}/></DeveloperToolsPanel>
+          <DeveloperToolsPanel key={`developer:${state.generation}:${state.epoch}:${state.me.id}`} gameSessionClient={client} onStoryRestarted={openRestartedStory} onAccessVerified={() => setVerifiedDeveloperSession(currentDeveloperSession)} actionsAreDisabled={disabled}><RenderPerformanceSettings {...currentPerformanceSettings}/></DeveloperToolsPanel>
         </main>
       ) : automaticPatternPage ? (
         <main class="lobby field-menu-page">
@@ -722,7 +718,7 @@ export function App() {
               </p>
             )}
           </section>
-        <DeveloperToolsPanel key={`developer-selection:${state.generation}:${state.epoch}:${state.me.id}`} gameSessionClient={client} onAccessVerified={() => setVerifiedDeveloperSession(currentDeveloperSession)} actionsAreDisabled={disabled}><RenderPerformanceSettings {...currentPerformanceSettings}/></DeveloperToolsPanel>
+        <DeveloperToolsPanel key={`developer-selection:${state.generation}:${state.epoch}:${state.me.id}`} gameSessionClient={client} onStoryRestarted={openRestartedStory} onAccessVerified={() => setVerifiedDeveloperSession(currentDeveloperSession)} actionsAreDisabled={disabled}><RenderPerformanceSettings {...currentPerformanceSettings}/></DeveloperToolsPanel>
         </main>
       ) : (
         <main class="world-layout world-layout--immersive">
@@ -747,16 +743,20 @@ export function App() {
               {!battle && <FieldPoints fieldRest={state.me.fieldRest} fp={state.me.fp} max={state.me.fpMax} hp={state.me.hp} maxHp={state.me.maxHp} healthRecoveryPending={state.me.healthRecoveryPending} nextChargeAt={state.me.fpNextChargeAt} now={(clock + serverOffset.current) / 1000} />}
             </div>
             <div class={`map-stage card ${battle ? "battle-map-card" : "field-map-card"}`} role="region" aria-label={battle ? t('app.battleMap') : state.map.safeTown ? t('app.townMap') : t('app.fieldMap')}>
-              {!currentBattleActionSettings.busy && <nav class="map-camera-controls" aria-label={t('app.cameraControls')}>              <button class="secondary compact" aria-label={t('app.zoomOut')} onClick={() => renderer.current?.scene.adjustZoom(-MAP_ZOOM_STEP)}>−</button>
-              <button class="secondary compact" aria-label={t('app.zoomIn')} onClick={() => renderer.current?.scene.adjustZoom(MAP_ZOOM_STEP)}>＋</button>
-              <button
-                class="secondary compact"
-                aria-label={t('app.resetView')} title={t('app.resetView')}
-                onClick={() => renderer.current?.scene.resetCameraView()}
-              >
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="6" /><path d="M12 2v4m0 12v4M2 12h4m12 0h4" /><circle cx="12" cy="12" r="1" /></svg>
-              </button>
-</nav>}
+              {!currentBattleActionSettings.busy && <nav class="map-camera-controls" aria-label={t('app.cameraControls')}>
+                <button class="secondary compact" aria-label={t('app.zoomOut')} onClick={() => renderer.current?.scene.adjustZoom(-MAP_ZOOM_STEP)}>−</button>
+                <button class="secondary compact" aria-label={t('app.zoomIn')} onClick={() => renderer.current?.scene.adjustZoom(MAP_ZOOM_STEP)}>＋</button>
+                <button class="secondary compact camera-focus-character" onClick={() => renderer.current?.scene.focusCharacter()}>
+                  {t('app.focusCharacter')}
+                </button>
+                <button
+                  class="secondary compact"
+                  aria-label={t('app.resetView')} title={t('app.resetView')}
+                  onClick={() => renderer.current?.scene.resetCameraView()}
+                >
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="6" /><path d="M12 2v4m0 12v4M2 12h4m12 0h4" /><circle cx="12" cy="12" r="1" /></svg>
+                </button>
+              </nav>}
               {battle && currentBattleActionSettings.busy && <div class="map-camera-controls">
                 <button class="secondary compact battle-skip-action" onClick={skipPendingBattleActions}>{t('app.battleActionSkip')}</button>
               </div>}

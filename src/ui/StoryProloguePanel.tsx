@@ -8,6 +8,10 @@ import {fieldMovementEstimate} from './terrainMovementCost';
 
 type StorySceneAction = string;
 
+function speakerLabel(speaker?: string | null) {
+  return speaker && speaker !== '지문' ? <strong>{speaker}</strong> : null;
+}
+
 export function StoryProloguePanel({currentCharacterData, currentFieldMap, actionsAreDisabled, advanceStoryScene, openQuestJournal}: {
   currentCharacterData: State['me']; currentFieldMap: State['map']; actionsAreDisabled: boolean;
   openQuestJournal: () => void;
@@ -77,7 +81,7 @@ export function StoryProloguePanel({currentCharacterData, currentFieldMap, actio
       {currentSceneProgress.line && <div class="story-dialogue-turn"><div class="story-speaker-line">
         {currentSceneProgress.speakerPortrait && <img key={currentSceneProgress.speakerPortrait}
           src={(import.meta.env.VITE_API_BASE_URL || '') + currentSceneProgress.speakerPortrait} alt="" width="80" height="80" />}
-        <div><strong>{currentSceneProgress.speaker}</strong><p>{currentSceneProgress.line}</p></div>
+        <div>{speakerLabel(currentSceneProgress.speaker)}<p>{currentSceneProgress.line}</p></div>
       </div>
         <button disabled={sceneActionsDisabled} onClick={() => void submitSceneAction('CONTINUE')}>{t('journal.nextLine')}</button></div>}
       {currentSceneProgress.observations?.map(observation => <p key={observation}>{observation}</p>)}
@@ -106,7 +110,7 @@ export function StoryProloguePanel({currentCharacterData, currentFieldMap, actio
     {currentSceneProgress?.reedContact && <details><summary>{t('journal.handoverNote')}</summary><p>{currentSceneProgress.reedContact.contact} · {currentSceneProgress.reedContact.missing}</p></details>}
     {!!currentSceneProgress?.readLines?.length && <details key={currentSceneProgress.sceneId}>
       <summary>{t('journal.readDialogue')}</summary>
-      {currentSceneProgress.readLines.map(([speaker,line], index) => <p key={index}><strong>{speaker}</strong> {line}</p>)}
+      {currentSceneProgress.readLines.map(([speaker,line], index) => <p key={index}>{speakerLabel(speaker)} {line}</p>)}
     </details>}
     <button class="secondary compact" onClick={openQuestJournal}>{t('journal.title')}</button>
     </footer>

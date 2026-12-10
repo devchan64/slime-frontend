@@ -39,6 +39,8 @@ docker compose -f docker-compose.local.yml up -d --build
 
 ## 사용과 검증
 
+로컬 검수에서는 웹과 텍스트 클라이언트 모두 브라우저 로그인 폼에 아이디와 비밀번호를 입력한다. 사용자 전용 계정은 `test`, 검수용 계정은 `test00`~`test09`이다. 미가입 번호는 회원가입으로 만들고, 기존 계정의 비밀번호 변경은 로컬 운영자가 담당한다.
+
 - 웹 빌드에 VITE_COGNITO_DOMAIN과 VITE_COGNITO_CLIENT_ID를 지정한다. 로그인 버튼은 Cognito Managed Login을 열고 첫 인증 시 새 게임 계정을 생성한다. 터미널은 COGNITO_DOMAIN과 COGNITO_CLIENT_ID를 읽고 브라우저 인증을 기다린다.
 - 캐릭터 이름만 입력하고 입장한다. 고정 역할·성별 선택은 없다.
 - 맵에서 셀을 선택하고 이동 버튼을 누른다. 방향키로 셀 선택, 휠로 확대·축소, 시점 복귀로 캐릭터를 찾을 수 있다.
