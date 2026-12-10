@@ -31,4 +31,4 @@ registerSubtitle: 사용할 아이디와 비밀번호를 입력해 주세요.
 backToLogin: 로그인으로 돌아가기
 invalidUsername: 아이디는 영문 소문자와 숫자만 사용할 수 있습니다(최대 40자).
 invalidPassword: 비밀번호는 공백 없이 ASCII 문자만 사용할 수 있습니다(최대 128자).
-localRegistrationHelp: 이 검수 환경에서는 기존 테스트 계정으로 로그인할 수 있습니다. 신규 가입은 가입이 열린 인증 서버에서 진행합니다.
+localReviewLogin: 예약 검수 계정으로 접속

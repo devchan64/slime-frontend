@@ -124,6 +124,7 @@ export function BattlePanel({ me, battle, actor, selected, disabled, select, exe
   const target = battle.units.find(u => !isHealthDepleted(u) && same(u.position, selected));
   const attack = battle.tactics.attacks.find(a => a.targetId === target?.id);
   const valid = own && mode !== null && (mode === "MOVE" ? !!move : mode === "ATTACK" ? !!attack : true);
+  const automaticAllyTurn = battle.status === 'ACTIVE' && current?.side === 'ally' && current.id !== actor && current.automaticPlay === true;
   const actionConfirmationVisible = !surrenderDialogOpen && confirming && valid && mode !== null;
   const slottedSkill = selectedSkill && (me.battleSkillLoadout ?? []).includes(selectedSkill) ? selectedSkill : null;
   const skillAction = availableSkillAction(battle, actor, slottedSkill, slottedSkill ? me.skills[slottedSkill] : 0);
@@ -141,7 +142,7 @@ export function BattlePanel({ me, battle, actor, selected, disabled, select, exe
 <div class="battle-command-area">
     <BattleActionPoints battle={battle} selected={selected} />
     {apBattle && currentOwnedUnit && battle.status === 'ACTIVE' && <>
-      <button class="secondary" aria-pressed={currentAutomaticEnabled}
+      <button class="secondary battle-auto-toggle" aria-pressed={currentAutomaticEnabled}
         disabled={disabled || (!currentAutomaticEnabled && isHealthDepleted(currentOwnedUnit))}
         onClick={() => execute('AUTO_PLAY', undefined, undefined, !currentAutomaticEnabled)}>
         {t(currentAutomaticEnabled ? 'battle.automaticDisable' : 'battle.automaticEnable')}
@@ -149,7 +150,7 @@ export function BattlePanel({ me, battle, actor, selected, disabled, select, exe
       {!currentAutomaticEnabled && <p class="battle-action-hint">{t('battle.automaticManualHelp')}</p>}
     </>}
     {player?.healthRecoveryPending && <p class="battle-action-hint" role="status">{t("battle.recoveryPending")}</p>}
-    <p class={`battle-action-hint${apExhausted ? " battle-ap-exhausted" : ""}`} role="status" aria-live="polite">{currentAutomaticEnabled ? t('battle.automaticActiveHelp') : apExhausted ? t("battle.apExhausted") : !own ? t('battle.waitFor',{name:current?.name ?? t('battle.participant')}) : mode === "MOVE" ? t('battle.moveHint') : mode === "ATTACK" ? t('battle.attackHint') : t('battle.endHint')}</p>
+    <p class={`battle-action-hint${apExhausted ? " battle-ap-exhausted" : ""}`} role="status" aria-live="polite">{automaticAllyTurn ? t('battle.automaticAllyTurn', {name: current.name}) : currentAutomaticEnabled ? t('battle.automaticActiveHelp') : apExhausted ? t("battle.apExhausted") : !own ? t('battle.waitFor',{name:current?.name ?? t('battle.participant')}) : mode === "MOVE" ? t('battle.moveHint') : mode === "ATTACK" ? t('battle.attackHint') : t('battle.endHint')}</p>
     <div class="battle-button-toolbar">
     <div class="battle-mode-buttons" role="group" aria-label={t('battle.actions')}>
       {(["MOVE", "ATTACK"] as Mode[]).map(value => <button

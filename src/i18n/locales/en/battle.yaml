@@ -167,6 +167,7 @@ automaticEnable: Enable automatic battle
 
 automaticDisable: Disable automatic battle
 
+automaticAllyTurn: "It is {name}’s turn. Your ally acts automatically."
 automaticActiveHelp: Automatic battle is active. Disable it before choosing a manual action.
 
 automaticManualHelp: Applies to this battle only. Disconnecting returns you to manual control.

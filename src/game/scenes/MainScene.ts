@@ -131,7 +131,7 @@ export class MainScene extends Phaser.Scene {
   private receivedStateTimestamp = 0;
   private state: State | null = null;
   private fieldMotion = new FieldMotion();
-  private fieldCameraFollowPending = false;
+  private cameraFollowPending = false;
   private battleMotion = new BattleMotion();
   private battleActionPresentation:BattleActionPresentation|null=null;
   private movingObjects: {key:string;object:Phaser.GameObjects.Image;x:number;y:number;depth:number}[] = [];
@@ -161,8 +161,8 @@ export class MainScene extends Phaser.Scene {
     ];
     this.fieldMotion.sync(`${s.location.id}:${s.generation}:${s.epoch}:${this.rotation}`,
       actors.map(a=>({...a,point:this.calculateActorPlacement(a.cell,a.appearance)})),performance.now());
-    if (!s.battle && this.fieldMotion.isMovementActive(`member:${s.me.id}`, performance.now()))
-      this.fieldCameraFollowPending = true;
+    if (s.battle ? this.battleMotion.isMovementActive(s.me.id, performance.now()) : this.fieldMotion.isMovementActive(`member:${s.me.id}`, performance.now()))
+      this.cameraFollowPending = true;
   }
   private fieldRestAnimation = new FieldRestAnimation();
   private fieldIdleAction = new FieldIdleAction();
@@ -292,7 +292,7 @@ export class MainScene extends Phaser.Scene {
     this.buildingLayerObjects.clear();
     this.sceneryLayerSignature = "";
     this.sceneryLayerObjects.clear();
-    this.fieldCameraFollowPending = false;
+    this.cameraFollowPending = false;
     if (this.loadFailed) return;
     const releaseMapGestureListeners=bindMapGestureCancellation(this.game.canvas,document,window,()=>{this.panStart=null;});
     registerSceneCleanup(()=>{
@@ -511,7 +511,7 @@ export class MainScene extends Phaser.Scene {
       return false;
     });
     if (this.backdropLayer?.visible) constrainBackdropCamera(this.backdropLayer, this.cameras.main);
-    this.followMovingFieldCharacter();
+    this.followMovingCharacter();
     this.syncTerrainViewport();
     this.syncActorViewport();
     this.animateFieldActors();
@@ -527,7 +527,7 @@ export class MainScene extends Phaser.Scene {
     if (this.state) {
       this.cameras.main.setZoom(DEFAULT_TILE_ZOOM);
       const point = this.project(
-        this.state.battle ? { column: (this.state.battle.field.columns - 1) / 2, row: (this.state.battle.field.rows - 1) / 2 } : this.state.me.position,
+        this.state.battle?.units.find(unit => unit.id === this.state!.me.id)?.position ?? this.state.me.position,
       );
       this.cameras.main.centerOn(point.x, point.y);
       this.syncActorViewport();
@@ -802,19 +802,25 @@ export class MainScene extends Phaser.Scene {
     calculateActorPlacement(actorLogicalPosition, actorSize(actorAppearanceData).tiles, this.surface(), this.project, this.depth);
   private annotationDepth = () => mapAnnotationDepth(this.viewSurface!);
 
-  /** 필드에서 자기 캐릭터의 보간 이동 구간에만 카메라를 함께 이동한다. */
-  private followMovingFieldCharacter() {
+  /** 자기 캐릭터의 보간 이동 구간에만 카메라를 함께 이동한다. */
+  private followMovingCharacter() {
     const currentGameState = this.state;
-    if (!currentGameState || !currentGameState.me || currentGameState.battle || this.panStart) {
-      this.fieldCameraFollowPending = false;
+    if (!currentGameState || !currentGameState.me || this.panStart) {
+      this.cameraFollowPending = false;
       return;
     }
     const currentRenderTimestamp = performance.now();
-    const currentMovementActive = this.fieldMotion.isMovementActive(`member:${currentGameState.me.id}`, currentRenderTimestamp);
-    if (!currentMovementActive && !this.fieldCameraFollowPending) return;
-    const currentMotionOffset = this.fieldMotion.offset(`member:${currentGameState.me.id}`, currentRenderTimestamp);
-    this.fieldCameraFollowPending = currentMovementActive;
-    const currentCharacterPoint = this.calculateActorPlacement(currentGameState.me.position);
+    if (this.battleActionPresentation?.isPresentationActive()) return;
+    const battle = currentGameState.battle;
+    const motion = battle ? this.battleMotion : this.fieldMotion;
+    const actorId = battle ? currentGameState.me.id : `member:${currentGameState.me.id}`;
+    const currentMovementActive = motion.isMovementActive(actorId, currentRenderTimestamp);
+    if (!currentMovementActive && !this.cameraFollowPending) return;
+    const currentMotionOffset = motion.offset(actorId, currentRenderTimestamp);
+    this.cameraFollowPending = currentMovementActive;
+    const position = battle ? battle.units.find(unit => unit.id === actorId)?.position : currentGameState.me.position;
+    if (!position) return;
+    const currentCharacterPoint = this.calculateActorPlacement(position);
     this.cameras.main.centerOn(
       currentCharacterPoint.x + currentMotionOffset.x,
       currentCharacterPoint.y + currentMotionOffset.y,

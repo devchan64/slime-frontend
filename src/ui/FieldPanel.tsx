@@ -43,20 +43,25 @@ function formatEncounterApproachCost(fieldMap: State["map"], approachRoute: Posi
     : t('field.approachCost', {count: approachRoute.length});
 }
 
-function partyEncounterBlockReason(state: State, target: Position) {
-  if (!state.party) return null;
-  if (state.party.leader !== state.me.id) return t('field.partyLeaderRequired');
-  for (const memberId of state.party.members) {
-    if (memberId === state.me.id) continue;
-    const member = state.members.find(entry => entry.id === memberId);
-    if (!member || member.mode !== 'FIELD') return t('field.partyMemberFieldRequired');
-    const distance = fieldDistance(member.position, target);
-    if (distance > 3) return t('field.partyMemberTooFar', { name: member.name, distance });
-    if (fieldDistance(member.position, state.map.startPoint) <= state.map.safeRadius) {
-      return t('field.partyMemberInsideSafeZone', {name: member.name});
+function partyEncounterBlockReasons(state: State, target: Position) {
+  if (!state.party) return [];
+  if (state.party.leader !== state.me.id) return [t('field.partyLeaderRequired')];
+  const partyBlockReasons: string[] = [];
+  for (const partyMemberId of state.party.members) {
+    if (partyMemberId === state.me.id) continue;
+    const currentPartyMember = state.members.find(entry => entry.id === partyMemberId);
+    if (!currentPartyMember || currentPartyMember.mode !== 'FIELD') {
+      partyBlockReasons.push(t('field.partyMemberFieldRequired', { name: currentPartyMember?.name ?? partyMemberId }));
+      continue;
+    }
+    const distanceFromTarget = fieldDistance(currentPartyMember.position, target);
+    if (fieldDistance(currentPartyMember.position, state.map.startPoint) <= state.map.safeRadius) {
+      partyBlockReasons.push(t('field.partyMemberInsideSafeZone', { name: currentPartyMember.name }));
+    } else if (distanceFromTarget > 3) {
+      partyBlockReasons.push(t('field.partyMemberTooFar', { name: currentPartyMember.name, distance: distanceFromTarget }));
     }
   }
-  return null;
+  return partyBlockReasons;
 }
 
 export function resolveTrackedFieldMonster(currentMonsterEntries: State["monsters"], selectedMonsterId?: string) {
@@ -129,15 +134,15 @@ export function FieldSelection({ chosenTargetName, chosenFieldTarget, state, sel
       {monsters.map(m => {
         const distance = fieldDistance(state.me.position, m.position);
         const route = encounterRoute(state.me.position, m.position, state.map);
-        const partyBlock = field && m.state === "AVAILABLE" ? partyEncounterBlockReason(state, m.position) : null;
+        const partyBlockReasons = field && m.state === "AVAILABLE" ? partyEncounterBlockReasons(state, m.position) : [];
         return <div class="field-target" key={m.id}><div>
           <strong class={`monster-name ${m.disposition === "AGGRESSIVE" ? "is-aggressive" : "is-passive"}`}>{monsterName(localizedMonster(m, locale))}</strong>
           <small>{m.state !== "AVAILABLE" ? t('field.encounterBusy') : formatEncounterApproachCost(state.map, route)}</small>
-          {partyBlock && <small role="status">{partyBlock}</small>}</div>
+          {partyBlockReasons.length > 0 && <div role="status">{partyBlockReasons.map(reason => <small>{reason}</small>)}</div>}</div>
           <button class="secondary compact" aria-label={t('field.clearSelection')} onClick={() => select(null)}>{t('field.clear')}</button>
           {m.spectatableBattleId && field ? <button class="compact" disabled={spectatorControlDisabled}
             onClick={() => command('/v1/game/spectating/join', {monsterId:m.id, battleId:m.spectatableBattleId})}>{t('battle.spectatorTitle')}</button>
-          : <button class="compact" disabled={disabled || !!partyBlock || isHealthDepleted(state.me) || !field || m.state !== "AVAILABLE" || (distance > 1 && (!route || !encounter || !canStep))}
+          : <button class="compact" disabled={disabled || partyBlockReasons.length > 0 || isHealthDepleted(state.me) || !field || m.state !== "AVAILABLE" || (distance > 1 && (!route || !encounter || !canStep))}
             onClick={() => distance > 1 ? encounter?.(m.id) : command("/v1/game/encounters/reserve", { monsterId: m.id })}>{chosenTargetName ? t('field.namedAction',{name:chosenTargetName, action:t(distance > 1 ? 'field.approachEncounter' : 'field.startEncounter')}) : t(distance > 1 ? 'field.approachEncounter' : 'field.startEncounter')}</button>}
           {gameSessionClient && !!state.me.borrowedPartyLoanIds?.length && <BorrowedParticipationPreview
             currentGameClient={gameSessionClient} currentGameState={state} currentActionsDisabled={disabled}/>}

@@ -16,8 +16,8 @@ afterEach(() => {
 });
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
-const {outputFiles}=await build({stdin:{contents:"export {drawGuardCenterSprite,resolveGuardDisplayPosition} from './src/game/terrain/guardCenters.ts'; export {MainScene} from './src/game/scenes/MainScene.ts'; export {ACTOR_IDLE_TEXTURES} from './src/game/animation/idleActors.ts'; export {DEFAULT_CHARACTER_WALK_ASSET} from './src/game/animation/walkingActors.ts';",resolveDir:process.cwd()},bundle:true,write:false,platform:'node',format:'esm',banner:{js:"import {createRequire} from 'node:module';const require=createRequire(process.cwd()+'/package.json');"},
- loader:{'.yaml':'text','.webp':'empty','.png':'empty'},define:{'import.meta.url':'"file:///test/scene.js"'},plugins:[{name:'phaser-double',setup(build){
+const {outputFiles}=await build({stdin:{contents:"export * from './src/game/terrain/guardCenters.ts'; export {MainScene} from './src/game/scenes/MainScene.ts'; export {ACTOR_IDLE_TEXTURES} from './src/game/animation/idleActors.ts'; export {DEFAULT_CHARACTER_WALK_ASSET} from './src/game/animation/walkingActors.ts';",resolveDir:process.cwd()},bundle:true,write:false,platform:'node',format:'esm',banner:{js:"import {createRequire} from 'node:module';const require=createRequire(process.cwd()+'/package.json');const testAssetGlob=()=>({});"},
+ loader:{'.yaml':'text','.webp':'empty','.png':'empty'},define:{'import.meta.glob':'testAssetGlob','import.meta.url':'"file:///test/scene.js"'},plugins:[{name:'phaser-double',setup(build){
   build.onResolve({filter:/i18n$/},()=>({path:'i18n',namespace:'locale-double'}));
   build.onLoad({filter:/.*/,namespace:'locale-double'},()=>({contents:'export const t = currentMessageKey => currentMessageKey;'}));
   build.onResolve({filter:/^phaser$/},()=>({path:'phaser',namespace:'double'}));
@@ -212,17 +212,30 @@ test('필드에서 자기 캐릭터가 보간 이동하면 카메라도 현재 �
  const currentTimestamp=performance.now();
  scene.fieldMotion.sync('map',[{id:'member:hero',cell:{column:2,row:2},point:{x:100,y:50,depth:0}}],currentTimestamp);
  scene.fieldMotion.sync('map',[{id:'member:hero',cell:{column:3,row:2},point:{x:164,y:82,depth:0}}],currentTimestamp);
- scene.followMovingFieldCharacter();
+ scene.followMovingCharacter();
  assert.equal(recordedCenters.length,1);
  assert.ok(recordedCenters[0].horizontalPosition<164);
  assert.ok(recordedCenters[0].verticalPosition<82);
- scene.panStart={};scene.followMovingFieldCharacter();
+ scene.panStart={};scene.followMovingCharacter();
  assert.equal(recordedCenters.length,1,'드래그 중에는 자동 추적하지 않는다');
 });
 
 
 
 
+
+test('전투 이동은 필드 좌표 대신 본인 유닛의 보간 좌표를 추종한다',()=>{
+ const scene=new MainScene(()=>{},()=>{},()=>{});
+ const position={column:6,row:4};
+ scene.state={me:{id:'hero',position:{column:1,row:1}},battle:{units:[{id:'hero',position}]}};
+ scene.battleMotion.isMovementActive=id=>id==='hero';
+ scene.battleMotion.offset=()=>({x:-12,y:-4});
+ scene.calculateActorPlacement=cell=>{assert.deepEqual(cell,position);return {x:100,y:60};};
+ const centers=[];
+ scene.cameras={main:{centerOn:(x,y)=>centers.push([x,y])}};
+ scene.followMovingCharacter();
+ assert.deepEqual(centers,[[88,56]]);
+});
 
 test('프레임 지연으로 이동이 끝나도 카메라를 최종 좌표에 한 번 동기화한다',()=>{
  const currentSceneInstance=new MainScene(()=>{},()=>{},()=>{});
@@ -233,9 +246,9 @@ test('프레임 지연으로 이동이 끝나도 카메라를 최종 좌표에 �
  const expiredMotionTimestamp=performance.now()-1500;
  currentSceneInstance.fieldMotion.sync('map',[{id:'member:hero',cell:{column:2,row:2},point:{x:100,y:50,depth:0}}],expiredMotionTimestamp);
  currentSceneInstance.fieldMotion.sync('map',[{id:'member:hero',cell:{column:3,row:2},point:{x:164,y:82,depth:0}}],expiredMotionTimestamp);
- currentSceneInstance.fieldCameraFollowPending=true;
- currentSceneInstance.followMovingFieldCharacter();
- currentSceneInstance.followMovingFieldCharacter();
+ currentSceneInstance.cameraFollowPending=true;
+ currentSceneInstance.followMovingCharacter();
+ currentSceneInstance.followMovingCharacter();
  assert.deepEqual(recordedCameraCenters,[{x:164,y:82}]);
 });
 
@@ -243,10 +256,11 @@ test('이동 카메라를 적용한 뒤 지형과 개체 표시 범위를 계산
  const currentSceneInstance=new MainScene(()=>{},()=>{},()=>{});
  const recordedRenderStages=[];
  currentSceneInstance.cameras={main:{zoom:0}};
- for(const currentMethodName of ['followMovingFieldCharacter','syncTerrainViewport','syncActorViewport','animateFieldActors'])
+ currentSceneInstance.children={list:[]};
+ for(const currentMethodName of ['followMovingCharacter','syncTerrainViewport','syncActorViewport','animateFieldActors'])
   currentSceneInstance[currentMethodName]=()=>recordedRenderStages.push(currentMethodName);
  currentSceneInstance.update();
- assert.deepEqual(recordedRenderStages,['followMovingFieldCharacter','syncTerrainViewport','syncActorViewport','animateFieldActors']);
+ assert.deepEqual(recordedRenderStages,['followMovingCharacter','syncTerrainViewport','syncActorViewport','animateFieldActors']);
 });
 
 
@@ -275,7 +289,7 @@ test('마을·야외·전투의 진입과 시점 복귀는 작은 화면에서�
   const currentCameraState={width:640,height:480,zoom:1,setZoom(currentZoomValue){this.zoom=currentZoomValue;},centerOn(){}};
   currentSceneInstance.cameras={main:currentCameraState};
   currentSceneInstance.state={map:{safeTown:currentFieldKind==='town'},me:{position:{column:1,row:1}},
-   battle:currentFieldKind==='battle'?{field:{columns:20,rows:20}}:null};
+   battle:currentFieldKind==='battle'?{field:{columns:20,rows:20},units:[]}:null};
   currentSceneInstance.project=()=>({x:80,y:40});
   currentSceneInstance.syncActorViewport=()=>{};
   currentSceneInstance.animateFieldActors=()=>{};

@@ -48,3 +48,21 @@ for (const currentAutomaticEnabled of [false, true]) for (const currentOwnTurn o
  }
  assert.ok(currentRenderedNodes.includes(currentAutomaticEnabled?'battle.automaticActiveHelp':'battle.automaticManualHelp'));
 });
+
+for (const ownerAutomaticEnabled of [false, true]) test('동료 자동 턴 안내 · 진행자 자동전투 ' + ownerAutomaticEnabled, () => {
+ const currentBattleState = {
+  id:'battle', rulesVersion:'1.4.0', status:'ACTIVE', round:1, turnId:2, version:2,
+  index:1, order:['me','loan:guest'], log:[], field:{columns:5,rows:5,cells:[],blocked:[]},
+  tactics:{canAct:false,moves:[],attacks:[]},
+  units:[
+   {id:'me',name:'진행자',side:'ally',hp:10,maxHp:10,ap:3,maxAp:4,automaticPlay:ownerAutomaticEnabled,position:{column:1,row:1}},
+   {id:'loan:guest',name:'동료',side:'ally',hp:10,maxHp:10,ap:4,maxAp:4,automaticPlay:true,position:{column:2,row:1}},
+  ],
+ };
+ const currentRenderedNodes = collectRenderedNodes(BattlePanel({
+  me:{skills:{},battleSkillLoadout:[]},battle:currentBattleState,actor:'me',selected:null,
+  disabled:false,select:()=>{},execute:()=>{},
+ }));
+ assert.ok(currentRenderedNodes.includes('battle.automaticAllyTurn'));
+ assert.ok(!currentRenderedNodes.includes('battle.automaticActiveHelp'));
+});

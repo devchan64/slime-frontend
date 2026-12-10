@@ -6,9 +6,10 @@ import {useTranslation} from '../i18n';
 
 export function DeveloperResetPanel({currentGameClient,currentActionsDisabled,onResetPendingChange,onResetCompleted}:{currentGameClient:Client;currentActionsDisabled:boolean;onResetPendingChange?:(currentPendingValue:boolean)=>void;onResetCompleted?:()=>void}) {
  const {t:translateResetText,locale:currentDisplayLocale}=useTranslation();
+ const confirmationPhrase = `RESET ${currentGameClient.tokens?.user_id}`;
  const [currentConfirmationText,setCurrentConfirmationText]=useState('');
  const [currentRequestBusy,setCurrentRequestBusy]=useState(false);
- const [currentPendingReset,setCurrentPendingReset]=useState<{requestId:string;expectedVersion:number;confirmation:'RESET test'}|null>(null);
+ const [currentPendingReset,setCurrentPendingReset]=useState<{requestId:string;expectedVersion:number;confirmation:string}|null>(null);
  const [currentNoticeMessage,setCurrentNoticeMessage]=useState<Notice>('');
  const currentResetDialog=useRef<HTMLDialogElement>(null);
  const currentResetButton=useRef<HTMLButtonElement>(null);
@@ -19,7 +20,7 @@ export function DeveloperResetPanel({currentGameClient,currentActionsDisabled,on
  function closeResetConfirmation(){currentResetDialog.current?.close();currentResetButton.current?.focus();}
  async function submitCharacterReset(){
   if(currentBusyReference.current)return;
-  const currentResetPayload=currentPendingReset??{requestId:crypto.randomUUID(),expectedVersion:currentGameClient.state!.me.version,confirmation:'RESET test' as const};
+  const currentResetPayload=currentPendingReset??{requestId:crypto.randomUUID(),expectedVersion:currentGameClient.state!.me.version,confirmation:confirmationPhrase};
   currentBusyReference.current=true;setCurrentRequestBusy(true);setCurrentPendingReset(currentResetPayload);onResetPendingChange?.(true);
   try {
    const currentResetReceipt=await currentGameClient.request('/v1/developer/character-reset',currentResetPayload);
@@ -41,9 +42,9 @@ export function DeveloperResetPanel({currentGameClient,currentActionsDisabled,on
   <dialog ref={currentResetDialog} class="battle-confirm-dialog" aria-labelledby="developer-reset-title" onCancel={currentCancelEvent=>{currentCancelEvent.preventDefault();closeResetConfirmation();}}>
    <h2 id="developer-reset-title">{translateResetText('app.developerResetTitle')}</h2>
    <p>{translateResetText('app.developerResetDescription')}</p>
-   <label>{translateResetText('app.developerResetConfirm')}<input value={currentConfirmationText} onInput={currentInputEvent=>setCurrentConfirmationText(currentInputEvent.currentTarget.value)}/></label>
+   <label>{translateResetText('app.developerResetConfirm',{phrase:confirmationPhrase})}<input value={currentConfirmationText} onInput={currentInputEvent=>setCurrentConfirmationText(currentInputEvent.currentTarget.value)}/></label>
    <button autoFocus class="secondary" onClick={closeResetConfirmation}>{translateResetText('app.developerCancel')}</button>
-   <button class="danger" disabled={currentActionsDisabled||currentRequestBusy||currentConfirmationText!=='RESET test'} onClick={()=>{closeResetConfirmation();void submitCharacterReset();}}>{translateResetText('app.developerResetTitle')}</button>
+   <button class="danger" disabled={currentActionsDisabled||currentRequestBusy||currentConfirmationText!==confirmationPhrase} onClick={()=>{closeResetConfirmation();void submitCharacterReset();}}>{translateResetText('app.developerResetTitle')}</button>
   </dialog>
   {currentPendingReset&&!currentRequestBusy&&<><p role="status">{translateResetText('app.developerResetUncertain')}</p><button onClick={()=>void submitCharacterReset()}>{translateResetText('app.developerRetry')}</button></>}
   {currentNoticeMessage&&<p role="alert">{noticeText(currentNoticeMessage,currentDisplayLocale,translateResetText)}</p>}

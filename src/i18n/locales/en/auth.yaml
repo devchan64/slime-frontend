@@ -31,4 +31,4 @@ registerSubtitle: Choose a username and password for your account.
 backToLogin: Back to sign in
 invalidUsername: Use only lowercase letters and digits for your username (up to 40 characters).
 invalidPassword: Use ASCII characters without spaces for your password (up to 128 characters).
-localRegistrationHelp: Sign in with an existing test account here. New accounts can be created on a server with registration enabled.
+localReviewLogin: Use a reserved review account

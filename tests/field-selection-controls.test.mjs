@@ -182,3 +182,40 @@ test('파티 동료가 대상에서 4칸 떨어지면 접근을 막고 3칸에�
   state.members = [];
   assert.equal(encounterButton().props.disabled, true);
 });
+
+test('동료별 안전구간·거리 안내가 함께 표시되고 해결한 동료의 안내만 사라진다', () => {
+  const selectedMonsterPosition = {column: 3, row: 2};
+  const currentGameState = createSelectionFixture([{id: 'rabbit', name: '들토끼', state: 'AVAILABLE', position: selectedMonsterPosition}]);
+  currentGameState.me.id = 'leader';
+  currentGameState.map.startPoint = {column: 2, row: 0};
+  currentGameState.map.safeRadius = 1;
+  currentGameState.party = {leader: 'leader', members: ['leader', 'near', 'far']};
+  const safeZoneMember = {id: 'near', name: '예약검수', mode: 'FIELD', position: {column: 2, row: 0}};
+  const distantPartyMember = {id: 'far', name: '첫걸음검수', mode: 'FIELD', position: {column: 0, row: 1}};
+  currentGameState.members = [safeZoneMember, distantPartyMember];
+
+  function checkEncounterControls(expectedMemberMessages) {
+    const renderedSelectionTree = FieldSelection({
+      state: currentGameState, selected: selectedMonsterPosition, disabled: false,
+      now: 0, select() {}, command() {}, walking: null, encounter() {},
+    });
+    function collectStatusMessages(currentRenderedNode) {
+      if (Array.isArray(currentRenderedNode)) return currentRenderedNode.flatMap(collectStatusMessages);
+      if (currentRenderedNode?.props?.role === 'status') {
+        return currentRenderedNode.props.children.map(currentStatusLine => currentStatusLine.props.children);
+      }
+      return currentRenderedNode?.props ? collectStatusMessages(currentRenderedNode.props.children) : [];
+    }
+    const currentEncounterButton = collectActionButtons(renderedSelectionTree).find(button => !button.props['aria-label']);
+    assert.equal(currentEncounterButton.props.disabled, expectedMemberMessages.length > 0);
+    assert.deepEqual(collectStatusMessages(renderedSelectionTree), expectedMemberMessages);
+  }
+
+  const safeZoneMessage = '예약검수 님이 안전구간 안에 있습니다. 안전구간 밖에서 대상과 3칸 이내로 모여 주세요.';
+  const distantMemberMessage = '첫걸음검수의 대상까지 거리 4칸 · 3칸 이내로 모이면 조우할 수 있습니다.';
+  checkEncounterControls([safeZoneMessage, distantMemberMessage]);
+  safeZoneMember.position = {column: 2, row: 2};
+  checkEncounterControls([distantMemberMessage]);
+  distantPartyMember.position = {column: 0, row: 2};
+  checkEncounterControls([]);
+});

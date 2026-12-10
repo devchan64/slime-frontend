@@ -4,7 +4,7 @@ import type {BagEquipmentSelection} from '../client/equipment';
 import {CityFacilityGuide} from './CityFacilityGuide';
 import {PartyFormationPanel} from './PartyFormationPanel';
 import {readBattleActionSettings,skipPendingBattleActions} from '../game/battle/actionSettings';
-import {BattleActionSettings,BattleActionPlaybackControls,useBattleActionSettings} from './BattleActionSettings';
+import {BattleActionSettings,useBattleActionSettings} from './BattleActionSettings';
 import {MapViewportReturn} from './MapViewportReturn';
 import {useRenderPerformanceSettings,RenderPerformanceSettings,RenderPerformanceOverlay} from './RenderPerformance';
 import {useMapBackgroundMusic, MapMusicSettingsControl} from './MapBackgroundMusic';
@@ -535,8 +535,8 @@ export function App() {
             <p class="auth-intro">{t('auth.subtitle')}</p>
             <div>
               <button disabled={busy} onClick={() => void run(startCognitoLogin)}>{t('auth.login')}</button>
-              <button class="secondary" disabled={busy || usesLocalReviewProvider} aria-describedby={usesLocalReviewProvider ? "local-registration-help" : undefined} onClick={() => void run(() => startCognitoLogin("signup"))}>{t('auth.register')}</button>
-              {usesLocalReviewProvider && <p id="local-registration-help">{t('auth.localRegistrationHelp')}</p>}
+              <button class="secondary" disabled={busy} onClick={() => void run(() => startCognitoLogin("signup"))}>{t('auth.register')}</button>
+              {usesLocalReviewProvider && <button class="secondary" disabled={busy} onClick={() => void run(() => startCognitoLogin("review"))}>{t('auth.localReviewLogin')}</button>}
               <div role="status" aria-live="polite">{status}</div>
             </div>
           </section>
@@ -686,6 +686,7 @@ export function App() {
                 {!battle && state.channel && <small class="current-channel-address">{t('channels.current',{address:state.channel.address})}</small>}
               </div>
               <nav class="map-menu" aria-label={t('app.mapMenu')}>
+                {battle && <BattleActionSettings compact/>}
                 {!battle && <button class="secondary compact" aria-haspopup="dialog" onClick={() => setDrawer("character")}>{state.me.name} · {t("character.identity")}</button>}
                 <span class="world-resources">{battle && `${state.me.name} · `}CP {state.me.cp} · ◈ {state.me.coins}P</span>
               </nav>
@@ -702,12 +703,16 @@ export function App() {
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="6" /><path d="M12 2v4m0 12v4M2 12h4m12 0h4" /><circle cx="12" cy="12" r="1" /></svg>
               </button>
 </nav>}
+              {battle && currentBattleActionSettings.busy && <div class="map-camera-controls">
+                <button class="secondary compact battle-skip-action" onClick={skipPendingBattleActions}>{t('app.battleActionSkip')}</button>
+              </div>}
               <div class="canvas-wrap" ref={container} tabIndex={0} role="region" aria-label={t('app.mapExplore')} />
 </div>
             <MapViewportReturn currentMapReference={container}/>
       {inWorld&&currentPerformanceSettings.currentDisplayEnabled&&<RenderPerformanceOverlay currentLoadingActive={loading} currentMovementRequested={!!walking}/>}
 
             {!battle && <section class="card field-command-dock field-control-card" aria-label={t('app.fieldControls')}>
+              <FieldEventShortcuts state={state} selectedMonsterId={trackedMonsterId} selected={activeFieldPosition} select={selectField} disabled={loading || !!walking} />
               <div ref={selectedFieldCommands} class="field-selected-commands">
               {!walking && currentFieldCandidates.length > 0 && <nav class="field-control-actions" aria-label={t('field.pickTarget')}>
                 {currentFieldCandidates.map(target => <button key={target.id} class="secondary compact" aria-pressed={chosenFieldTarget === target.id}
@@ -738,17 +743,15 @@ export function App() {
               </div>
               <div class="field-support-actions"><FieldFirstAid currentGameState={state} actionsAreDisabled={disabled || !!walking}
                 submitFirstAidCommand={(currentBatchIdentifier) => command('/v1/game/skills/first-aid',currentBatchIdentifier?{batchId:currentBatchIdentifier}:{})} /></div>
-              <FieldEventShortcuts state={state} selectedMonsterId={trackedMonsterId} selected={activeFieldPosition} select={selectField} disabled={loading || !!walking} />
 
 </section>}
             {!battle && <SpectatorBattleView currentGameState={state} gameSessionClient={client}
               leaveSpectatorBattle={battleId => command('/v1/game/spectating/leave', {battleId})}/>}
-            {battle?.status === 'ACTIVE' && <SpectatorBattleChat key={battle.id} gameSessionClient={client}
-              currentBattleIdentifier={battle.id} latestMessageIdentifier={state.spectatorChatRevision}/>}
-            {battle && <BattleActionPlaybackControls/>}
             {battle && <BattlePanel me={state.me} battle={battle} selectionIntent={battleSelectionIntent} actor={state.me.id} monsterLoreLevel={state.me.skillUseLocks?.monster_lore ? 0 : state.me.skills.monster_lore ?? 0} selected={selected}
               disabled={disabled || currentBattleActionSettings.busy || state.me.requiresStartSpawn} onMode={mode => renderer.current?.scene.setBattleMode(mode)}
               select={p => { renderer.current?.scene.selectCell(p); setSelected(p); }} execute={battleCommand} />}
+            {battle?.status === 'ACTIVE' && <SpectatorBattleChat key={battle.id} gameSessionClient={client}
+              currentBattleIdentifier={battle.id} latestMessageIdentifier={state.spectatorChatRevision}/>}
             {!battle && <>
             <FieldMapHelp currentFieldState={state} />
             </>}
