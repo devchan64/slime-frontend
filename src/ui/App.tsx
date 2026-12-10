@@ -17,6 +17,7 @@ import {ChannelPanel} from './ChannelPanel';
 import {WorldMapPanel} from './WorldMapPanel';
 import {RefiningMissionPanel} from './RefiningMissionPanel';
 import {MainEventJournal} from './MainEventJournal';
+import {CharacterSaveSlots} from './CharacterSaveSlots';
 import { FieldRestControls } from './FieldRestControls';
 import { FieldFirstAid } from './FieldFirstAid';
 import { BorrowedLoansPanel } from './BorrowedLoansPanel';
@@ -134,7 +135,7 @@ export function App() {
   const gameSettingsPage = settingsAvailable && characterRoute === "#/settings/game";
   const settingsPage = settingsAvailable && characterRoute === "#/characters/settings";
   const [selectedBagEquipment,setSelectedBagEquipment] = useState<BagEquipmentSelection | null>(null);
-  const [drawer, setDrawer] = useState<"channels" | "worldMap" | "nearby" | "party" | "chat" | "character" | "skills" | "bag" | "rewards" | "loans" | "journal" | "story" | "facilities" | "equipment" | null>(null);
+  const [drawer, setDrawer] = useState<"snapshots" | "channels" | "worldMap" | "nearby" | "party" | "chat" | "character" | "skills" | "bag" | "rewards" | "loans" | "journal" | "story" | "facilities" | "equipment" | null>(null);
   const [initialStorageCategory, setInitialStorageCategory] = useState<AccountStorageCategory>('cards');
   function openAccountStorageCategory(selectedStorageCategory: AccountStorageCategory = 'cards') {
     setInitialStorageCategory(selectedStorageCategory);
@@ -601,6 +602,7 @@ export function App() {
             <h2>{t('app.preferencesHeading')}</h2>
             <nav class="field-menu-actions" aria-label={t('app.preferencesHeading')}>
               <button class="secondary" onClick={() => navigateCharacterPage("#/settings/game")}>{t("app.gameSettings")}</button>
+              <button class="secondary" aria-haspopup="dialog" onClick={() => setDrawer("snapshots")}>{t("app.snapshotTitle")}</button>
               <button class="secondary" onClick={() => navigateCharacterPage("#/terms")}>{t("terms.title")}</button>
             </nav>
           </section>
@@ -640,6 +642,7 @@ export function App() {
           <p>{t('terms.supportLimits')}</p>
           <h2>{t('terms.dataLossHeading')}</h2>
           <p>{t('terms.dataLossPolicy')}</p>
+          <p>{t('app.snapshotReviewPolicy')}</p>
         </article></main>
       ) : gameSettingsPage ? (
         <main class="lobby field-menu-page"><section class="card">
@@ -793,7 +796,8 @@ export function App() {
           </section>
         </main>
       )}
-          {state && drawer && (inWorld || menuPage || drawer === "rewards") && <WorldDrawer title={drawer === "equipment" ? t("equipment.title") : drawer === "story" ? t("journal.storyTitle") : drawer === "facilities" ? t("city.guideTitle") : drawer === "character" ? t("character.identity") : drawer === "skills" ? t("character.skills") : drawer === "channels" ? t("channels.title") : drawer === "worldMap" ? t("app.worldMap") : drawer === "journal" ? t("journal.title") : drawer === "loans" ? t("loans.title") : drawer === "rewards" ? t("rewards.title") : drawer === "bag" ? t("app.bag") : drawer === "nearby" ? t('app.nearbyHeading') : drawer === "party" ? t('app.partyHeading') : t('app.chat')} onClose={() => {setDrawer(null);setJournalDestinationOpen(false);}}>
+          {state && drawer && (inWorld || menuPage || drawer === "rewards") && <WorldDrawer title={drawer === "snapshots" ? t("app.snapshotTitle") : drawer === "equipment" ? t("equipment.title") : drawer === "story" ? t("journal.storyTitle") : drawer === "facilities" ? t("city.guideTitle") : drawer === "character" ? t("character.identity") : drawer === "skills" ? t("character.skills") : drawer === "channels" ? t("channels.title") : drawer === "worldMap" ? t("app.worldMap") : drawer === "journal" ? t("journal.title") : drawer === "loans" ? t("loans.title") : drawer === "rewards" ? t("rewards.title") : drawer === "bag" ? t("app.bag") : drawer === "nearby" ? t('app.nearbyHeading') : drawer === "party" ? t('app.partyHeading') : t('app.chat')} onClose={() => {setDrawer(null);setJournalDestinationOpen(false);}}>
+            {drawer === "snapshots" && <CharacterSaveSlots key={state.me.id+":"+state.generation} client={client}/>}
             {drawer === "facilities" && <CityFacilityGuide currentGameState={state}
               onSelectFacilityEntrance={state.me.mode === "FIELD" && !battle ? currentEntrancePosition => {
                 setDrawer(null);
