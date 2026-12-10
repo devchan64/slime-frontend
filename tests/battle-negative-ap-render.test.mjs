@@ -37,9 +37,9 @@ for (const currentAutomaticEnabled of [false, true]) for (const currentOwnTurn o
     {id:'enemy',name:'슬라임',side:'enemy',hp:5,maxHp:5,position:{column:3,row:3}}]};
  const currentSubmittedCommands = [];
  const currentRenderedNodes = collectRenderedNodes(BattlePanel({me:{skills:{},battleSkillLoadout:[]},battle:currentBattleState,actor:'me',selected:null,disabled:false,select:()=>{},execute:(...currentCommandArguments)=>currentSubmittedCommands.push(currentCommandArguments)}));
- const currentToggleButton = currentRenderedNodes.find(currentRenderNode => currentRenderNode?.type === 'button' && currentRenderNode.props.children === (currentAutomaticEnabled?'battle.automaticDisable':'battle.automaticEnable'));
+ const currentToggleButton = currentRenderedNodes.find(currentRenderNode => currentRenderNode?.type === 'button' && currentRenderNode.props.role === 'switch');
  assert.equal(currentToggleButton.props.disabled, false);
- assert.equal(currentToggleButton.props['aria-pressed'], currentAutomaticEnabled);
+ assert.equal(currentToggleButton.props['aria-checked'], currentAutomaticEnabled);
  currentToggleButton.props.onClick();
  assert.deepEqual(currentSubmittedCommands, [['AUTO_PLAY',undefined,undefined,!currentAutomaticEnabled]]);
  for (const currentButtonLabel of ['battle.endTurn','battle.skills']) {

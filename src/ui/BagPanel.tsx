@@ -2,6 +2,7 @@ import {groupBagSupplies} from '../client/bagStacks';
 import {BagItemIcon} from './BagItemIcon';
 import {type BagEquipmentSelection, formatEquipmentDifference, formatEquipmentItemName} from '../client/equipment';
 import {isHealthFull} from '../client/health-state.mjs';
+import {CharacterCitizenships} from './CharacterCitizenships';
 import {TravelerPermitList} from './TravelerPermitList';
 import { EquipmentHistory } from './EquipmentHistory';
 import { useEffect, useRef, useState } from 'preact/hooks';
@@ -103,10 +104,10 @@ export function BagPanel({me, gameSessionClient, actionsAreDisabled = true, subm
     {currentBagSummary && currentInventoryPage && <>
       <p class="bag-weight">{translateBagText('app.bagWeight',{weight:currentBagSummary.knownWeightG.toLocaleString(currentLocaleCode),capacity:currentBagSummary.capacityG.toLocaleString(currentLocaleCode)})}</p>
       {currentBagSummary.unknownWeightQuantity > 0 && <p>{translateBagText('app.bagUnknownWeight',{count:currentBagSummary.unknownWeightQuantity})}</p>}
-      {!currentBagSummary.items.length && !currentInventoryPage.items.length && !currentInventoryPage.nextCursor && currentInventoryPage.travelerPermitSummary?.records.length === 0 && <p>{translateBagText('app.emptyBag')}</p>}
+      {!currentBagSummary.items.length && !currentInventoryPage.items.length && !currentInventoryPage.nextCursor && me.citizenshipSummary?.records.length === 0 && currentInventoryPage.travelerPermitSummary?.records.length === 0 && <p>{translateBagText('app.emptyBag')}</p>}
       <div class="growth-categories" role="group" aria-label={translateBagText('app.bagCategory')}>
         {(['supplies','equipment','permits'] as const).map(currentCategoryValue=><button class="secondary" key={currentCategoryValue} aria-pressed={currentBagCategory===currentCategoryValue} onClick={()=>setCurrentBagCategory(currentCategoryValue)}>
-          {translateBagText(currentCategoryValue==='supplies'?'app.bagSupplies':currentCategoryValue==='equipment'?'equipment.title':'citizenship.permitTitle')}
+          {translateBagText(currentCategoryValue==='supplies'?'app.bagSupplies':currentCategoryValue==='equipment'?'equipment.title':'citizenship.bagDocuments')}
         </button>)}
       </div>
       {currentBagCategory==='supplies'&&!currentSupplyEntries.length&&<p>{translateBagText('app.bagCategoryEmpty')}</p>}
@@ -161,7 +162,10 @@ export function BagPanel({me, gameSessionClient, actionsAreDisabled = true, subm
           {currentEquipmentEntry.currentDurability === 0 && <p>{translateBagText('equipment.broken')}</p>}
         </li>)}
       </ul></>}
-      {currentBagCategory==='permits' && <TravelerPermitList currentPermitSummary={currentInventoryPage.travelerPermitSummary} currentCharacterName={me.name ?? me.id}/>}
+      {currentBagCategory==='permits' && <>
+        <CharacterCitizenships currentCitizenshipSummary={me.citizenshipSummary} initiallyShowDetails/>
+        <TravelerPermitList currentPermitSummary={currentInventoryPage.travelerPermitSummary} currentCharacterName={me.name ?? me.id}/>
+      </>}
 
     </>}
     {historyInstanceIdentifier && <EquipmentHistory key={historyInstanceIdentifier} gameSessionClient={gameSessionClient} equipmentInstanceIdentifier={historyInstanceIdentifier} closeEquipmentHistory={() => setHistoryInstanceIdentifier(null)} />}

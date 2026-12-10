@@ -163,9 +163,7 @@ expectedDrain: "Self HP healing {healing}"
 
 apRulesFloor: "Move: 1 AP per tile · Basic attack: 3 AP · Recover 50% of maximum AP rounded down each turn · Unused AP carries over"
 
-automaticEnable: Enable automatic battle
-
-automaticDisable: Disable automatic battle
+automaticSwitchLabel: Auto-battle
 
 automaticAllyTurn: "It is {name}’s turn. Your ally acts automatically."
 automaticActiveHelp: Automatic battle is active. Disable it before choosing a manual action.
@@ -225,3 +223,5 @@ spectatorHealthDEFEATED: "Defeated"
 spectatorResultTIMEOUT: "Time expired"
 spectatorRendering: Show live battlefield
 spectatorActionEffects: Battle action effects
+openBattleReport: "View battle report"
+finalHitSummary: "{actor} → {target} · {damage} damage"

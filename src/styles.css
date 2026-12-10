@@ -627,7 +627,22 @@ footer {
 .current-unit-health progress { grid-column: 1 / -1; grid-row: 2; width: 100%; accent-color: #94dec0; height: 8px; }
 .battle-command-area .actions button { flex: 1; min-height: 44px; }
 .battle-command-area > button { width: 100%; min-height: 44px; }
-.battle-control-heading > .battle-auto-toggle { flex: none; width: fit-content; max-width: 100%; min-height: var(--ui-control-height); margin-inline: 0; padding-inline: var(--ui-space-block); font-size: var(--ui-font-label); }
+button.game-switch {
+  display: inline-flex; align-items: center; gap: .45rem; flex: none;
+  min-height: var(--ui-control-height); margin: 0; padding: .25rem;
+  background: transparent; color: var(--ui-text-body); font-size: var(--ui-font-label);
+}
+.game-switch-track {
+  display: inline-flex; align-items: center; width: 2.25rem; height: 1.25rem; padding: 2px;
+  border: 1px solid currentColor; border-radius: 1rem; background: var(--brand-ink);
+}
+.game-switch-track::after {
+  content: ""; width: .8rem; height: .8rem; border-radius: 50%; background: currentColor;
+}
+.game-switch[aria-checked="true"] .game-switch-track {
+  justify-content: flex-end; background: var(--brand-primary); color: var(--brand-ink);
+}
+.game-switch:focus-visible { outline: 2px solid var(--brand-primary); outline-offset: 2px; }
 .battle-secondary { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: start; gap: 12px 20px; border-top: 1px solid var(--border); padding-top: 12px; font-size: 12px; }
 .battle-secondary details { flex: 1; min-width: 180px; }
 .battle-secondary summary { cursor: pointer; padding: 10px 0; }
@@ -1343,10 +1358,7 @@ body.battle-preview-shell .preview-hud { display: contents; }
   .app-shell > header > button { padding-inline: 8px; font-size: 12px; }
 }
 
-.field-rest-controls { display: flex; flex-direction: column; justify-content: center; min-width: 0; gap: 2px; padding: 0; }
-.field-rest-controls button { width: 100%; }
-.field-rest-controls .is-resting { border-color: var(--brand-primary); color: var(--brand-primary); }
-.field-rest-controls small { color: #b6cbd1; font-size: var(--ui-font-meta); text-align: center; overflow-wrap: anywhere; }
+.field-rest-progress { font-variant-numeric: tabular-nums; white-space: normal; }
 
 /* 캐릭터 선택: 정체성 → 보조 행동 → 입장의 일관된 카드 구성. */
 .character-selection-card { --character-selection-gap: 12px; --character-selection-radius: var(--ui-radius-panel); display: grid; gap: var(--character-selection-gap); padding: 16px; border: 1px solid var(--border); border-radius: var(--character-selection-radius); background: #132a23; }
@@ -1566,3 +1578,9 @@ label > input:is([type="checkbox"], [type="radio"]) { width: auto; min-height: 0
   .battle-control-card .battle-end-column { grid-column: 1 / 4; }
   .battle-control-card .battle-submit-row { grid-column: 4 / -1; }
 }
+
+.battle-outcome { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; }
+.battle-outcome button { margin-inline-start: auto; }
+
+.character-citizenships summary .bag-item-icon,
+.bag-document-heading .bag-item-icon { vertical-align: middle; margin-inline-end: .5rem; }

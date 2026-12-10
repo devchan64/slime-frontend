@@ -1,14 +1,15 @@
+import {BagItemIcon} from './BagItemIcon';
 import {useTranslation} from '../i18n';
 import {validateCitizenshipSummary,type CitizenshipSummary} from '../client/citizenshipSummary';
 
-export function CharacterCitizenships({currentCitizenshipSummary}:{currentCitizenshipSummary?:CitizenshipSummary}){
+export function CharacterCitizenships({currentCitizenshipSummary, initiallyShowDetails = false}:{currentCitizenshipSummary?:CitizenshipSummary; initiallyShowDetails?:boolean}){
   const {t:translateCitizenshipText,locale:currentDisplayLocale}=useTranslation();
   const currentValidatedSummary=currentCitizenshipSummary===undefined?undefined:validateCitizenshipSummary(currentCitizenshipSummary);
   function formatCitizenshipTime(currentTimestampValue:number){
     return new Date(currentTimestampValue*1000).toLocaleString(currentDisplayLocale,{year:'numeric',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',timeZoneName:'short'});
   }
-  return <details class="character-citizenships">
-    <summary>{translateCitizenshipText('citizenship.title')}{currentValidatedSummary && ` · ${translateCitizenshipText('citizenship.validCount',{count:currentValidatedSummary.records.filter(currentCitizenshipRecord=>currentCitizenshipRecord.status==='VALID').length})}`}</summary>
+  return <details class="character-citizenships" open={initiallyShowDetails}>
+    <summary><BagItemIcon itemId="city-citizenship" kind="permit"/>{translateCitizenshipText('citizenship.title')}{currentValidatedSummary && ` · ${translateCitizenshipText('citizenship.validCount',{count:currentValidatedSummary.records.filter(currentCitizenshipRecord=>currentCitizenshipRecord.status==='VALID').length})}`}</summary>
     {!currentValidatedSummary?<p>{translateCitizenshipText('citizenship.unavailable')}</p>:<>
       {!currentValidatedSummary.records.length&&<p>{translateCitizenshipText('citizenship.empty')}</p>}
       <ul>{currentValidatedSummary.records.map((currentCitizenshipRecord,currentRecordIndex)=><li key={`${currentCitizenshipRecord.cityId}:${currentRecordIndex}`}>

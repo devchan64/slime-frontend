@@ -58,6 +58,7 @@ const RESULT_NAMES: Record<string, string> = {
   SURRENDER: "battle.resultSurrender",
   PREPARATION_FAILED: "battle.resultPreparationFailed",
 };
+const BATTLE_OUTCOME_READING_MS = 2500;
 const MAP_ZOOM_STEP = 0.15;
 const client = new Client();
 let lastFrontendErrorTime = 0;
@@ -92,6 +93,7 @@ export function App() {
 
   const [battleSelectionIntent, setBattleSelectionIntent] = useState(0);
   const battleReportSceneSnapshot = useRef<State | null>(null);
+  const [battleReportOpened, setBattleReportOpened] = useState(false);
   const [battleReport, setBattleReport] = useState<NonNullable<State["me"]["lastResult"]> | null>(null);
   const [sponsorApproved, setSponsorApproved] = useState<string | null>(null);
   const [chatMessages, setChatMessages] = useState<State['messages']>([]);
@@ -172,13 +174,31 @@ export function App() {
       // 서버가 확정한 진행 전투는 로컬 캐릭터 선택 상태보다 우선한다.
       // 새 필드 입장 명령 없이 기존 전투의 렌더·READY·조작을 복구한다.
       if (s.battle && s.me.mode === "IN_BATTLE" && s.me.battleId === s.battle.id) {
+        battleReportSceneSnapshot.current = null;
+        setBattleReport(null);
         setWorldGeneration(s.generation);
         if (location.hash !== "#/world") navigateCharacterPage("#/world");
       }
       const result = s.me.lastResult;
       if (previous?.me.id === s.me.id && s.me.mode === "FIELD" && !s.me.battleId && result?.battleId
           && result.battleId !== previous.me.lastResult?.battleId) {
-        battleReportSceneSnapshot.current = previous;
+        const observedBattle = previous.battle;
+        const finalAction = result.finalAction;
+        const canObserveResult = observedBattle?.id === result.battleId && previous.generation === s.generation;
+        battleReportSceneSnapshot.current = canObserveResult && observedBattle ? {
+          ...previous,
+          battle: {
+            ...observedBattle,
+            units: observedBattle.units.map(unit => finalAction?.presentationHits?.some(hit =>
+              hit.targetId === unit.id && hit.targetHealthDepleted)
+              ? {...unit, hp: 0, healthDepleted: true, healthFull: false} : unit),
+            log: finalAction && !observedBattle.log.some(event => event.executionId === finalAction.executionId
+              && event.unitId === finalAction.unitId && event.at === finalAction.at)
+              ? [...observedBattle.log, finalAction] : observedBattle.log,
+          },
+        } : null;
+        setDrawer(null);
+        setBattleReportOpened(!canObserveResult);
         setBattleReport(result);
       }
       stateRef.current = s;
@@ -240,7 +260,7 @@ export function App() {
     renderer.current?.scene.selectCell(null);
   }, [state?.generation, state?.location.id, state?.map.id, state?.battle?.id, state?.battle?.turnId]);
   const currentMusicController = useMapBackgroundMusic(state && worldGeneration === state.generation && state.me.mode !== "LOBBY" && state.me.mode !== "AWAY" ? state.map.id : null);
-  const battleReportIsReady = !!battleReport;
+  const battleReportIsReady = !!battleReport && battleReportOpened;
   const inWorld = !battleReportIsReady && !menuPage && !automaticPatternPage && !costumeInventoryPage && !userTermsPage && !settingsPage && !gameSettingsPage && !!state && worldGeneration === state.generation && state.me.mode !== "LOBBY" && state.me.mode !== "AWAY";
   useEffect(() => {
     if (!inWorld || !container.current) return;
@@ -315,6 +335,13 @@ export function App() {
     const currentSceneSnapshot = (battleReport ? battleReportSceneSnapshot.current : null) ?? state;
     if (currentSceneSnapshot) renderer.current?.scene.setState(localizedMonsters({...currentSceneSnapshot, map: localizedFieldMap(currentSceneSnapshot.map, locale)}, locale));
   }, [state, locale, battleReport]);
+  useEffect(() => {
+    if (!battleReport || battleReportOpened || currentBattleActionSettings.busy) return;
+    const reportOpeningTimer = window.setTimeout(() => {
+      if (!readBattleActionSettings().busy) setBattleReportOpened(true);
+    }, BATTLE_OUTCOME_READING_MS);
+    return () => window.clearTimeout(reportOpeningTimer);
+  }, [battleReport, battleReportOpened, currentBattleActionSettings.busy]);
   useEffect(() => {
     if (inWorld && selected && state && !state.battle && renderedLocation === state.location.id) {
       selectedFieldCommands.current?.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" });
@@ -690,7 +717,7 @@ export function App() {
                 {!battle && <button class="secondary compact" aria-haspopup="dialog" onClick={() => setDrawer("character")}>{state.me.name} · {t("character.identity")}</button>}
                 <span class="world-resources">{battle && `${state.me.name} · `}CP {state.me.cp} · ◈ {state.me.coins}P</span>
               </nav>
-              {!battle && <FieldPoints fp={state.me.fp} max={state.me.fpMax} hp={state.me.hp} maxHp={state.me.maxHp} healthRecoveryPending={state.me.healthRecoveryPending} nextChargeAt={state.me.fpNextChargeAt} now={(clock + serverOffset.current) / 1000} />}
+              {!battle && <FieldPoints fieldRest={state.me.fieldRest} fp={state.me.fp} max={state.me.fpMax} hp={state.me.hp} maxHp={state.me.maxHp} healthRecoveryPending={state.me.healthRecoveryPending} nextChargeAt={state.me.fpNextChargeAt} now={(clock + serverOffset.current) / 1000} />}
             </div>
             <div class={`map-stage card ${battle ? "battle-map-card" : "field-map-card"}`} role="region" aria-label={battle ? t('app.battleMap') : state.map.safeTown ? t('app.townMap') : t('app.fieldMap')}>
               {!currentBattleActionSettings.busy && <nav class="map-camera-controls" aria-label={t('app.cameraControls')}>              <button class="secondary compact" aria-label={t('app.zoomOut')} onClick={() => renderer.current?.scene.adjustZoom(-MAP_ZOOM_STEP)}>−</button>
@@ -728,7 +755,7 @@ export function App() {
               <div class="field-travel-actions">
                 <button class="secondary" aria-haspopup="dialog" onClick={() => setDrawer("nearby")}>{state.reservation ? t('common.encounter') : t('common.nearby')}</button>
                 <button class="secondary" aria-haspopup="dialog" onClick={() => {setSelectedWorldDestination(undefined);setJournalDestinationOpen(false);setDrawer("worldMap");}}>{t('app.worldMap')}</button>
-                <FieldRestControls currentPlayerState={state.me} currentServerTime={(clock + serverOffset.current) / 1000}
+                <FieldRestControls currentPlayerState={state.me}
                   actionsAreDisabled={disabled || !!walking} submitRestCommand={commandPathValue => command(commandPathValue)} />
               </div>
               <nav class="field-player-actions" aria-label={t('app.gameMenu')}>
@@ -745,10 +772,19 @@ export function App() {
 </section>}
             {!battle && <SpectatorBattleView currentGameState={state} gameSessionClient={client}
               leaveSpectatorBattle={battleId => command('/v1/game/spectating/leave', {battleId})}/>}
-            {battle && <BattlePanel me={state.me} battle={battle} selectionIntent={battleSelectionIntent} actor={state.me.id} monsterLoreLevel={state.me.skillUseLocks?.monster_lore ? 0 : state.me.skills.monster_lore ?? 0} selected={selected}
+            {battle && battleReport && <section class="card battle-outcome" aria-label={t('app.reportRegion')}>
+              <strong role="status">{t(RESULT_NAMES[battleReport.result] ?? battleReport.result)}</strong>
+              {battleReport.finalAction?.damage != null && <span>{t('battle.finalHitSummary', {
+                actor: battle.units.find(unit => unit.id === battleReport.finalAction?.unitId)?.name ?? '',
+                target: battle.units.find(unit => unit.id === battleReport.finalAction?.targetId)?.name ?? '',
+                damage: battleReport.finalAction.damage,
+              })}</span>}
+              <button onClick={() => setBattleReportOpened(true)}>{t('battle.openBattleReport')}</button>
+            </section>}
+            {battle && !battleReport && <BattlePanel me={state.me} battle={battle} selectionIntent={battleSelectionIntent} actor={state.me.id} monsterLoreLevel={state.me.skillUseLocks?.monster_lore ? 0 : state.me.skills.monster_lore ?? 0} selected={selected}
               disabled={disabled || currentBattleActionSettings.busy || state.me.requiresStartSpawn} onMode={mode => renderer.current?.scene.setBattleMode(mode)}
               select={p => { renderer.current?.scene.selectCell(p); setSelected(p); }} execute={battleCommand} />}
-            {battle?.status === 'ACTIVE' && <SpectatorBattleChat key={battle.id} gameSessionClient={client}
+            {!battleReport && battle?.status === 'ACTIVE' && <SpectatorBattleChat key={battle.id} gameSessionClient={client}
               currentBattleIdentifier={battle.id} latestMessageIdentifier={state.spectatorChatRevision}/>}
             {!battle && <>
             <FieldMapHelp currentFieldState={state} />

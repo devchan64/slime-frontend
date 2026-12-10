@@ -139,11 +139,12 @@ export function BattlePanel({ me, battle, actor, selected, disabled, select, exe
         <progress value={player.hp} max={player.maxHp} aria-label={t('battle.healthLabel', {name:player.name})} />
       </div>}
     {apBattle && currentOwnedUnit && battle.status === 'ACTIVE' && (
-      <button class="secondary battle-auto-toggle" aria-pressed={currentAutomaticEnabled}
+      <button type="button" class="game-switch" role="switch" aria-checked={currentAutomaticEnabled}
         title={t('battle.automaticManualHelp')}
         disabled={disabled || (!currentAutomaticEnabled && isHealthDepleted(currentOwnedUnit))}
         onClick={() => execute('AUTO_PLAY', undefined, undefined, !currentAutomaticEnabled)}>
-        {t(currentAutomaticEnabled ? 'battle.automaticDisable' : 'battle.automaticEnable')}
+        {t('battle.automaticSwitchLabel')}
+        <span class="game-switch-track" aria-hidden="true"/>
       </button>
     )}
     </div>

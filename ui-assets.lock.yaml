@@ -292,6 +292,12 @@ files:
 - path: assets/ui/bag-icons/active/traveler-permit-v1.png
   source_path: assets/ui/bag-icons/active/traveler-permit-v1.png
   sha256: 8a036b07d28feea7d307a2892abfef3d5e4efae139cf0856bdb01ae45f88dde8
+- path: assets/ui/bag-icons/active/city-citizenship-v1.png
+  source_path: assets/ui/bag-icons/active/city-citizenship-v1.png
+  sha256: 77d90251997bf8b18dfc2a3f00b463458d22c42adbebe9258724a940322a94a8
+- path: assets/ui/bag-icons/active/traveler-permit-v2.png
+  source_path: assets/ui/bag-icons/active/traveler-permit-v2.png
+  sha256: 468edf4472e59e80ae32f4c805263b4cd16baf6eca185691e7d9b1e103f0296d
 - path: assets/ui/bag-icons/active/fallback-raw-v1.png
   source_path: assets/ui/bag-icons/active/fallback-raw-v1.png
   sha256: 5207d9987bf5c10a6d7050ae5f6c4179d3c1da6d4bfc76277198425e0f98318d

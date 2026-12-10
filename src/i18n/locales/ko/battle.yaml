@@ -163,9 +163,7 @@ expectedDrain: "자신 HP 회복 {healing}"
 
 apRulesFloor: "이동 1칸당 1 AP · 일반 공격 3 AP · 자기 턴마다 최대 AP의 50% 내림 회복 · 잔여 AP 이월"
 
-automaticEnable: 자동전투 켜기
-
-automaticDisable: 자동전투 끄기
+automaticSwitchLabel: 자동전투
 
 automaticAllyTurn: "{name}의 턴입니다. 동료가 자동으로 행동합니다."
 automaticActiveHelp: 자동전투 중입니다. 수동 행동은 자동전투를 끈 뒤 선택하세요.
@@ -225,3 +223,5 @@ spectatorHealthDEFEATED: "전투불능"
 spectatorResultTIMEOUT: "시간 종료"
 spectatorRendering: 실시간 전장 보기
 spectatorActionEffects: 전투 액션 연출
+openBattleReport: "전투 리포트 보기"
+finalHitSummary: "{actor} → {target} · 피해 {damage}"

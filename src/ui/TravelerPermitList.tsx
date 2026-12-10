@@ -10,12 +10,12 @@ export function TravelerPermitList({currentPermitSummary, currentCharacterName}:
       {year:'numeric',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',timeZoneName:'short'});
   }
   return <section aria-label={translatePermitText('citizenship.permitTitle')}>
-    <h3>{translatePermitText('citizenship.permitTitle')}</h3>
+    <h3 class="bag-document-heading"><BagItemIcon itemId="traveler-permit" kind="permit"/>{translatePermitText('citizenship.permitTitle')}</h3>
     {currentPermitSummary === undefined ? <p>{translatePermitText('citizenship.permitUnavailable')}</p> : <>
       {!currentPermitSummary.records.length && <p>{translatePermitText('citizenship.permitEmpty')}</p>}
       {!!currentPermitSummary.records.length && <p>{translatePermitText('citizenship.checked')}</p>}
       <ul class="bag-items">{currentPermitSummary.records.map(currentPermitRecord => <li key={currentPermitRecord.instanceId}>
-        <div><BagItemIcon itemId="traveler-permit" kind="permit"/><strong>{currentPermitRecord.nameTranslations[currentDisplayLocale]} · {currentPermitRecord.cityName}</strong>
+        <div><strong>{currentPermitRecord.nameTranslations[currentDisplayLocale]} · {currentPermitRecord.cityName}</strong>
           <span>{translatePermitText(TRAVELER_PERMIT_STATUS_KEYS[currentPermitRecord.status])}</span></div>
         <p>{translatePermitText('citizenship.permitOwner')}: {currentCharacterName}</p>
         <p>{translatePermitText('citizenship.permitIssuer')}: {currentPermitRecord.cityName} · {translatePermitText('citizenship.permitIssuer')}</p>
