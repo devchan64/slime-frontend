@@ -4,7 +4,7 @@ import {BattlefieldReviewGame} from './battlefield-game';
 import type {State} from '../src/client/types';
 import {noticeText} from '../src/client/notice';
 import {t,type Locale} from '../src/i18n';
-import currentBattleFixtures from '../src/dev/battlefield-fixtures.json';
+import currentBattleFixtures from '../src/dev/community-battlefield.json';
 
 const BATTLE_REVIEW_POLL_MS=50;
 const BATTLE_REVIEW_ZOOM_STEP=0.15;

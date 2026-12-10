@@ -214,4 +214,8 @@ CloudWatch의 만료 로그 실제 삭제에는 통상 최대 72시간이 추가
 
 ### 전장 미리보기 데이터
 
-전장 검수 화면과 관련 프론트엔드 테스트는 로컬 JSON이 없으면 인접한 `slime-backend` 저장소의 exporter로 생성한다. 백엔드 개발 환경의 `.venv/bin/python`을 사용하며 `PYTHON`으로 인터프리터를 지정할 수 있다. 전장 원본 변경 후에는 프론트엔드에서 `npm run prepare:battlefield-preview`로 갱신한다. 외부 검수 도구나 워크플로우의 전장 상태 테스트를 단독 실행할 때도 이 명령으로 먼저 준비한다. 생성한 파일은 Git에서 제외한다.
+전장 검수 화면과 테스트는 공개 샘플 `src/dev/community-battlefield.json`을 사용한다. `npm run prepare:battlefield-preview`로 샘플을 읽어 확인한다.
+
+### 커뮤니티 서버 모드
+
+공개 서버의 API와 worker를 기동한 뒤 `npm ci`, `npm run dev -- --mode community`를 실행한다. 브라우저에서 서버 운영자가 만든 계정으로 월드에 입장해 탐사를 시작하고, 정산 후 잔액을 확인한다. 정적 빌드는 `npx vite build --mode community --outDir dist-community`로 생성한다. 공개 서버의 `SLIME_CLIENT_DIST`를 이 디렉터리로 지정하면 같은 주소에서 게임과 API를 제공한다.

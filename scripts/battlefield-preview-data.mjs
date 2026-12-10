@@ -1,25 +1,10 @@
-import {execFileSync} from 'node:child_process';
-import {existsSync, mkdirSync, mkdtempSync, renameSync, rmSync} from 'node:fs';
-import {dirname, join} from 'node:path';
+import {readFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 
-const frontendProjectRoot = fileURLToPath(new URL('../', import.meta.url));
-const backendProjectRoot = fileURLToPath(new URL('../../slime-backend/', import.meta.url));
-const previewDataPath = join(frontendProjectRoot, 'src/dev/battlefield-fixtures.json');
+const previewDataPath = fileURLToPath(new URL('../src/dev/community-battlefield.json', import.meta.url));
 
-export function prepareBattlefieldPreviewData(forcePreviewRefresh = false) {
-  if (!forcePreviewRefresh && existsSync(previewDataPath)) return previewDataPath;
-  mkdirSync(dirname(previewDataPath), {recursive: true});
-  const temporaryPreviewDirectory = mkdtempSync(join(dirname(previewDataPath), '.preview-'));
-  const temporaryPreviewPath = join(temporaryPreviewDirectory, 'fixtures.json');
-  try {
-    execFileSync(process.env.PYTHON || join(backendProjectRoot, '.venv/bin/python'),
-      ['-m', 'scripts.export_battlefield_preview', '--output', temporaryPreviewPath],
-      {cwd: backendProjectRoot, stdio: 'inherit'});
-    renameSync(temporaryPreviewPath, previewDataPath);
-  } finally {
-    rmSync(temporaryPreviewDirectory, {recursive: true, force: true});
-  }
+export function prepareBattlefieldPreviewData() {
+  JSON.parse(readFileSync(previewDataPath, 'utf8'));
   return previewDataPath;
 }
 
@@ -28,9 +13,9 @@ export function createBattlefieldPreviewPlugin() {
     name: 'local-battlefield-preview-data',
     enforce: 'pre',
     resolveId(source) {
-      if (source === '../src/dev/battlefield-fixtures.json') return prepareBattlefieldPreviewData();
+      if (source === '../src/dev/community-battlefield.json') return prepareBattlefieldPreviewData();
     },
   };
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) prepareBattlefieldPreviewData(true);
+if (process.argv[1] === fileURLToPath(import.meta.url)) prepareBattlefieldPreviewData();

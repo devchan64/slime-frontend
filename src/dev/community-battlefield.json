@@ -1,0 +1,336 @@
+[
+  {
+    "me": {
+      "id": "sample-visitor",
+      "name": "방문자",
+      "position": {
+        "column": 1,
+        "row": 1
+      },
+      "mode": "BATTLE",
+      "skills": {}
+    },
+    "map": {
+      "columns": 5,
+      "rows": 4,
+      "terrainMovementVersion": 2,
+      "elevations": [
+        [
+          0,
+          0,
+          0,
+          1,
+          1
+        ],
+        [
+          0,
+          0,
+          0,
+          1,
+          1
+        ],
+        [
+          0,
+          0,
+          0,
+          1,
+          1
+        ],
+        [
+          0,
+          0,
+          0,
+          1,
+          1
+        ]
+      ],
+      "blocked": [],
+      "ramps": [
+        {
+          "start": {
+            "column": 2,
+            "row": 1
+          },
+          "end": {
+            "column": 3,
+            "row": 1
+          }
+        }
+      ],
+      "id": "sample-garden",
+      "name": "샘플 정원",
+      "version": 1,
+      "startPoint": {
+        "column": 1,
+        "row": 1
+      },
+      "connections": [
+        {
+          "column": 0,
+          "row": 1,
+          "id": "west",
+          "target": "sample-garden"
+        },
+        {
+          "column": 4,
+          "row": 1,
+          "id": "east",
+          "target": "sample-garden"
+        },
+        {
+          "column": 2,
+          "row": 3,
+          "id": "south",
+          "target": "sample-garden"
+        }
+      ]
+    },
+    "battle": {
+      "id": "sample-match",
+      "field": {
+        "columns": 5,
+        "rows": 4,
+        "terrainMovementVersion": 2,
+        "elevations": [
+          [
+            0,
+            0,
+            0,
+            1,
+            1
+          ],
+          [
+            0,
+            0,
+            0,
+            1,
+            1
+          ],
+          [
+            0,
+            0,
+            0,
+            1,
+            1
+          ],
+          [
+            0,
+            0,
+            0,
+            1,
+            1
+          ]
+        ],
+        "blocked": [],
+        "ramps": [
+          {
+            "start": {
+              "column": 2,
+              "row": 1
+            },
+            "end": {
+              "column": 3,
+              "row": 1
+            }
+          }
+        ],
+        "id": "sample-terrace",
+        "name": "샘플 계단 정원",
+        "version": 1,
+        "selection": "event",
+        "allySpawns": [
+          {
+            "column": 1,
+            "row": 1
+          }
+        ],
+        "enemySpawns": [
+          {
+            "column": 3,
+            "row": 2
+          }
+        ],
+        "cells": [
+          {
+            "column": 0,
+            "row": 0,
+            "terrain": "grass"
+          },
+          {
+            "column": 1,
+            "row": 0,
+            "terrain": "grass"
+          },
+          {
+            "column": 2,
+            "row": 0,
+            "terrain": "grass"
+          },
+          {
+            "column": 3,
+            "row": 0,
+            "terrain": "grass"
+          },
+          {
+            "column": 4,
+            "row": 0,
+            "terrain": "grass"
+          },
+          {
+            "column": 0,
+            "row": 1,
+            "terrain": "grass"
+          },
+          {
+            "column": 1,
+            "row": 1,
+            "terrain": "grass"
+          },
+          {
+            "column": 2,
+            "row": 1,
+            "terrain": "grass"
+          },
+          {
+            "column": 3,
+            "row": 1,
+            "terrain": "grass"
+          },
+          {
+            "column": 4,
+            "row": 1,
+            "terrain": "grass"
+          },
+          {
+            "column": 0,
+            "row": 2,
+            "terrain": "grass"
+          },
+          {
+            "column": 1,
+            "row": 2,
+            "terrain": "grass"
+          },
+          {
+            "column": 2,
+            "row": 2,
+            "terrain": "grass"
+          },
+          {
+            "column": 3,
+            "row": 2,
+            "terrain": "grass"
+          },
+          {
+            "column": 4,
+            "row": 2,
+            "terrain": "grass"
+          },
+          {
+            "column": 0,
+            "row": 3,
+            "terrain": "grass"
+          },
+          {
+            "column": 1,
+            "row": 3,
+            "terrain": "grass"
+          },
+          {
+            "column": 2,
+            "row": 3,
+            "terrain": "grass"
+          },
+          {
+            "column": 3,
+            "row": 3,
+            "terrain": "grass"
+          },
+          {
+            "column": 4,
+            "row": 3,
+            "terrain": "grass"
+          }
+        ],
+        "environment": {
+          "themeId": "meadow",
+          "backdrop": "meadow",
+          "terrainPalette": [
+            "grass"
+          ]
+        }
+      },
+      "units": [
+        {
+          "id": "sample-visitor",
+          "name": "방문자",
+          "side": "ally",
+          "position": {
+            "column": 1,
+            "row": 1
+          },
+          "hp": 5,
+          "maxHp": 5,
+          "range": [
+            1
+          ],
+          "facing": "column_positive"
+        },
+        {
+          "id": "sample-slime",
+          "name": "정원 슬라임",
+          "side": "enemy",
+          "monsterTypeId": "slime",
+          "position": {
+            "column": 3,
+            "row": 2
+          },
+          "healthFull": true,
+          "healthDepleted": false,
+          "facing": "column_negative"
+        }
+      ],
+      "order": [
+        "sample-visitor",
+        "sample-slime"
+      ],
+      "index": 0,
+      "status": "ACTIVE",
+      "version": 1,
+      "visualVersion": 1,
+      "round": 1,
+      "log": [],
+      "blocked": [],
+      "tactics": {
+        "canAct": true,
+        "moves": [
+          {
+            "position": {
+              "column": 2,
+              "row": 1
+            },
+            "path": [
+              {
+                "column": 2,
+                "row": 1
+              }
+            ]
+          }
+        ],
+        "attacks": [],
+        "skillActions": []
+      }
+    },
+    "location": {
+      "id": "sample-garden",
+      "kind": "field"
+    },
+    "members": [],
+    "monsters": [],
+    "messages": [],
+    "mapChatBattleEvents": [],
+    "generation": 1,
+    "epoch": 1,
+    "serverTime": 0
+  }
+]
