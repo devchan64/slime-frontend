@@ -79,8 +79,16 @@ export function WorldMapPanel({gameSessionClient,currentMapIdentifier,initialSel
     setWorldMapZoom(clampedWorldZoom);
     requestAnimationFrame(()=>currentScrollContainer.scrollTo({left:Math.max(0,worldFocusX*clampedWorldZoom-relativeFocusX),top:Math.max(0,worldFocusY*clampedWorldZoom-relativeFocusY)}));
   };
+  const panWithArrowKey=(event:KeyboardEvent)=>{
+    if(event.altKey || event.ctrlKey || event.metaKey || event.shiftKey)return;
+    const offsets:Record<string,[number,number]>={ArrowLeft:[-64,0],ArrowRight:[64,0],ArrowUp:[0,-64],ArrowDown:[0,64]};
+    const offset=offsets[event.key];
+    if(!offset)return;
+    event.preventDefault();
+    worldScrollContainer.current?.scrollBy(offset[0],offset[1]);
+  };
   const beginWorldMapDrag=(currentPointerEvent:PointerEvent)=>{
-    if(currentPointerEvent.button!==0)return;
+    if(currentPointerEvent.button!==0 || !currentPointerEvent.isPrimary)return;
     const currentScrollContainer=worldScrollContainer.current;
     if(!currentScrollContainer)return;
     worldMapDragState.current={pointerId:currentPointerEvent.pointerId,startClientX:currentPointerEvent.clientX,startClientY:currentPointerEvent.clientY,startScrollLeft:currentScrollContainer.scrollLeft,startScrollTop:currentScrollContainer.scrollTop,dragged:false};
@@ -110,11 +118,8 @@ export function WorldMapPanel({gameSessionClient,currentMapIdentifier,initialSel
     <p>{translateWorldText('app.worldMapHelp')}</p>
     <div class="world-map-legend"><span><MapKindIcon targetMapSafeTown={true}/>{translateWorldText('app.mapTown')}</span><span><MapKindIcon targetMapSafeTown={false}/>{translateWorldText('app.mapField')}</span></div>
     {worldRequestNotice ? <div role="alert"><p>{noticeText(worldRequestNotice,currentWorldLocale,translateWorldText)}</p><button onClick={()=>setWorldRequestAttempt(worldRequestAttempt+1)}>{translateWorldText('app.worldMapRetry')}</button></div> : !worldMapNodes.length ? <p role="status">{translateWorldText('app.worldMapLoading')}</p> : <>
-      {route.length>0&&<p aria-live="polite"><strong>{translateWorldText('app.worldMapRoute')}</strong>{' '}
-        {route.map(node=>node.nameTranslations[currentWorldLocale]).join(' → ')}</p>}
-      {nextExit && onSelectExit && <button class="secondary compact" onClick={() => onSelectExit(nextExit)}>{translateWorldText('app.worldMapSelectExit', {place: nextStop.nameTranslations[currentWorldLocale]})}</button>}
-      <div class="world-map-controls"><button class="secondary compact" aria-label={translateWorldText('app.zoomOut')} onClick={()=>updateWorldMapZoom(worldMapZoom-WORLD_MAP_ZOOM_STEP)}>−</button><output aria-live="polite">{Math.round(worldMapZoom*100)}%</output><button class="secondary compact" aria-label={translateWorldText('app.zoomIn')} onClick={()=>updateWorldMapZoom(worldMapZoom+WORLD_MAP_ZOOM_STEP)}>＋</button><button class="secondary compact" onClick={()=>selectWorldMapRegion(currentMapIdentifier)}>{translateWorldText('app.worldMapCurrent')}</button></div>
-      <div ref={worldScrollContainer} class="world-map-scroll" tabIndex={0} aria-label={translateWorldText('app.worldMap')} onPointerDown={beginWorldMapDrag} onPointerMove={moveWorldMapDrag} onPointerUp={finishWorldMapDrag} onPointerCancel={finishWorldMapDrag} onWheel={currentWheelEvent=>{currentWheelEvent.preventDefault();updateWorldMapZoom(worldMapZoom-currentWheelEvent.deltaY*WORLD_MAP_WHEEL_ZOOM_FACTOR,currentWheelEvent.clientX,currentWheelEvent.clientY);}}>
+      <div class="world-map-controls"><button class="secondary compact" disabled={worldMapZoom<=WORLD_MAP_ZOOM_MINIMUM} aria-label={translateWorldText('app.zoomOut')} onClick={()=>updateWorldMapZoom(worldMapZoom-WORLD_MAP_ZOOM_STEP)}>−</button><output aria-live="polite">{Math.round(worldMapZoom*100)}%</output><button class="secondary compact" disabled={worldMapZoom>=WORLD_MAP_ZOOM_MAXIMUM} aria-label={translateWorldText('app.zoomIn')} onClick={()=>updateWorldMapZoom(worldMapZoom+WORLD_MAP_ZOOM_STEP)}>＋</button><button class="secondary compact" onClick={()=>selectWorldMapRegion(currentMapIdentifier)}>{translateWorldText('app.worldMapCurrent')}</button></div>
+      <div ref={worldScrollContainer} class="world-map-scroll" tabIndex={0} role="region" onKeyDown={panWithArrowKey} aria-label={translateWorldText('app.worldMap')} onPointerDown={beginWorldMapDrag} onPointerMove={moveWorldMapDrag} onPointerUp={finishWorldMapDrag} onPointerCancel={finishWorldMapDrag} onWheel={currentWheelEvent=>{currentWheelEvent.preventDefault();updateWorldMapZoom(worldMapZoom-currentWheelEvent.deltaY*WORLD_MAP_WHEEL_ZOOM_FACTOR,currentWheelEvent.clientX,currentWheelEvent.clientY);}}>
         <div class="world-map-zoom-surface" style={{width:worldCanvasWidth*worldMapZoom,height:worldCanvasHeight*worldMapZoom}}>
           <div class="world-map-canvas" style={{width:worldCanvasWidth,height:worldCanvasHeight,transform:`scale(${worldMapZoom})`}}>
           <svg width={worldCanvasWidth} height={worldCanvasHeight} aria-hidden="true">{worldMapNodes.flatMap(currentWorldNode=>currentWorldNode.connections.filter(currentMapLink=>currentWorldNode.id<currentMapLink.target).map(currentMapLink=>{
@@ -129,7 +134,15 @@ export function WorldMapPanel({gameSessionClient,currentMapIdentifier,initialSel
         </div>
       </div>
       {worldMapNodes.length>0&&!selectedWorldNode&&<p role="status">{translateWorldText('journal.destinationUnavailable')}</p>}
-      {selectedWorldNode && <div aria-live="polite"><h3>{selectedWorldNode.nameTranslations[currentWorldLocale]}</h3><img class="world-map-detail-thumbnail" src={registeredThumbnailUrls[selectedWorldNode.thumbnailId!]} alt={selectedWorldNode.nameTranslations[currentWorldLocale]} width="256" height="256"/><p>{translateWorldText('app.worldMapConnections')}</p><div class="world-map-connections">{selectedWorldNode.connections.map(currentMapLink=>{const targetWorldNode=worldMapNodes.find(currentWorldNode=>currentWorldNode.id===currentMapLink.target)!;return <button class="secondary" key={currentMapLink.target} onClick={()=>selectWorldMapRegion(currentMapLink.target)}><MapKindIcon targetMapSafeTown={targetWorldNode.safeTown}/>{targetWorldNode.nameTranslations[currentWorldLocale]}</button>;})}</div></div>}
+      {selectedWorldNode && <div class="world-map-detail" aria-live="polite">
+        <div class="world-map-detail-heading">
+          <img class="world-map-detail-thumbnail" src={registeredThumbnailUrls[selectedWorldNode.thumbnailId!]} alt="" width="48" height="48"/>
+          <div><h3>{selectedWorldNode.nameTranslations[currentWorldLocale]}</h3><small>{translateWorldText('app.worldMapTravelHint')}</small></div>
+        </div>
+      {route.length>0&&<p aria-live="polite"><strong>{translateWorldText('app.worldMapRoute')}</strong>{' '}
+        {route.map(node=>node.nameTranslations[currentWorldLocale]).join(' → ')}</p>}
+      {nextExit && onSelectExit && <button class="secondary compact" onClick={() => onSelectExit(nextExit)}>{translateWorldText('app.worldMapSelectExit', {place: nextStop.nameTranslations[currentWorldLocale]})}</button>}
+        <p>{translateWorldText('app.worldMapConnections')}</p><div class="world-map-connections">{selectedWorldNode.connections.map(currentMapLink=>{const targetWorldNode=worldMapNodes.find(currentWorldNode=>currentWorldNode.id===currentMapLink.target)!;return <button class="secondary" key={currentMapLink.target} onClick={()=>selectWorldMapRegion(currentMapLink.target)}><MapKindIcon targetMapSafeTown={targetWorldNode.safeTown}/>{targetWorldNode.nameTranslations[currentWorldLocale]}</button>;})}</div></div>}
     </>}
   </section>;
 }
