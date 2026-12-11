@@ -65,6 +65,6 @@ export function drawCityBuildingSprite(currentMapScene:Phaser.Scene,currentCityB
  return {appliedTextureIdentifiers:[currentSpriteRecord.textureKey],position:currentOriginPosition,depth:currentBuildingDepth,polygons:[currentImagePolygon],left:currentImageBounds.left,right:currentImageBounds.right,top:currentImageBounds.top,bottom:currentImageBounds.bottom};
  }
  const currentEntrancePoint=resolveBuildingEntranceMarker(currentSpriteRecord.textureKey,currentImageBounds,projectTerrainPosition(currentCityBuilding.entrance));
- const currentEntranceMarker=drawWaypointMarker(currentMapScene,t(`city.${currentCityBuilding.facilityKind}`),currentEntrancePoint.x,currentEntrancePoint.y).setDepth(currentAnnotationDepth);
+ const currentEntranceMarker=drawWaypointMarker(currentMapScene,t(`city.${currentCityBuilding.facilityKind}`),currentEntrancePoint.x,currentEntrancePoint.y,'building').setDepth(currentAnnotationDepth);
  return {appliedTextureIdentifiers:[currentSpriteRecord.textureKey],position:currentOriginPosition,depth:currentBuildingDepth,polygons:[currentImagePolygon],entranceMarker:currentEntranceMarker,left:currentImageBounds.left,right:currentImageBounds.right,top:currentImageBounds.top,bottom:currentImageBounds.bottom};
 }

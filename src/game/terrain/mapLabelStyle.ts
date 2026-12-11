@@ -1,2 +1,46 @@
-/** 건물과 웨이포인트에 공통으로 적용할 글자 크기. */
-export const MAP_LABEL_FONT_SIZE = '20px';
+import type Phaser from 'phaser';
+
+type MapGuideLabelKind = 'exit' | 'building';
+
+const MAP_GUIDE_LABEL_STYLE = {
+  fontSize: '15px', resolution: 4, horizontalPadding: 7, verticalPadding: 3,
+  iconWidth: 10, iconGap: 4, cornerRadius: 5,
+  exit: { background: 0x142d2e, accent: 0x8cdecc },
+  building: { background: 0x322a24, accent: 0xe7c88d },
+};
+
+/** 이동 표지판과 시설 입구는 같은 명패 위에서 실루엣과 색으로 구분한다. */
+export function drawMapGuideLabel(
+  currentMapScene: Phaser.Scene, currentLabelText: string, currentLabelKind: MapGuideLabelKind,
+  currentLabelBottom: number,
+) {
+  const currentLabelStyle = MAP_GUIDE_LABEL_STYLE;
+  const currentLabelPalette = currentLabelStyle[currentLabelKind];
+  const currentNameText = currentMapScene.add.text(0, 0, currentLabelText, {
+    fontFamily: 'system-ui, sans-serif', fontStyle: 'bold', fontSize: currentLabelStyle.fontSize,
+    color: '#fff9e9', resolution: currentLabelStyle.resolution,
+  }).setOrigin(0, 0.5);
+  const currentLabelWidth = currentNameText.width + currentLabelStyle.iconWidth
+    + currentLabelStyle.iconGap + 2 * currentLabelStyle.horizontalPadding;
+  const currentLabelHeight = currentNameText.height + 2 * currentLabelStyle.verticalPadding;
+  const currentLabelLeft = -currentLabelWidth / 2;
+  const currentIconLeft = currentLabelLeft + currentLabelStyle.horizontalPadding;
+  const currentLabelPlate = currentMapScene.add.graphics();
+  currentLabelPlate.fillStyle(currentLabelPalette.background, 0.94)
+    .fillRoundedRect(currentLabelLeft, -currentLabelHeight / 2, currentLabelWidth, currentLabelHeight, currentLabelStyle.cornerRadius)
+    .lineStyle(1, currentLabelPalette.accent, 0.78)
+    .strokeRoundedRect(currentLabelLeft, -currentLabelHeight / 2, currentLabelWidth, currentLabelHeight, currentLabelStyle.cornerRadius)
+    .lineStyle(1.5, currentLabelPalette.accent, 1);
+  if (currentLabelKind === 'exit') {
+    currentLabelPlate.lineBetween(currentIconLeft + 3, -5, currentIconLeft + 3, 5)
+      .fillStyle(currentLabelPalette.accent)
+      .fillRect(currentIconLeft, -4, 7, 4)
+      .fillTriangle(currentIconLeft + 7, -5, currentIconLeft + 10, -2, currentIconLeft + 7, 1);
+  } else {
+    currentLabelPlate.lineBetween(currentIconLeft, 0, currentIconLeft + 5, -5)
+      .lineBetween(currentIconLeft + 5, -5, currentIconLeft + 10, 0)
+      .strokeRect(currentIconLeft + 2, 0, 6, 5);
+  }
+  currentNameText.setX(currentIconLeft + currentLabelStyle.iconWidth + currentLabelStyle.iconGap);
+  return currentMapScene.add.container(0, currentLabelBottom - currentLabelHeight / 2, [currentLabelPlate, currentNameText]);
+}
