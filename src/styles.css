@@ -1434,6 +1434,11 @@ body.battle-preview-shell .preview-hud { display: contents; }
 .world-map-canvas line { stroke:#6d897c;stroke-width:3; }
 .world-map-node { position:absolute;padding:8px;background:#fff;color:#244735;border:2px solid #95aa99;border-radius: var(--ui-radius-panel);display:flex;flex-direction:column;justify-content:center;gap:4px; }
 .world-map-node[aria-pressed="true"] { border-color:#236447;box-shadow:0 0 0 3px #23644744; }
+.world-map-route-line { fill:none;stroke:#176454;stroke-width:8;stroke-linecap:round;stroke-linejoin:round; }
+.world-map-next-action { display:flex;align-items:center;gap:8px;flex-wrap:wrap; }
+.world-map-node .world-map-route-label,.world-map-node .world-map-destination-label { position:absolute;top:4px;padding:2px 5px;border-radius:4px;color:white;font-weight:bold; }
+.world-map-node .world-map-route-label { left:4px;background:#165b48; }
+.world-map-node .world-map-destination-label { right:4px;background:#584227; }
 .world-map-node.is-current { background:#d7f0e0; }
 .world-map-node:focus-visible { outline:3px solid #a45316;outline-offset:3px; }
 .world-drawer[open]:has(.world-map-panel) {

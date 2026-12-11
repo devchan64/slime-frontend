@@ -99,6 +99,8 @@ worldMapHelp: "Drag or use the arrow keys to explore. Select a region to see its
 worldMapTravelHint: "Travel through waypoints in the field."
 worldMapCurrent: "You are here"
 worldMapSelectExit: "Show exit toward {place}"
+worldMapNext: "Next stop"
+worldMapDestination: "Destination"
 worldMapRoute: "Route from here"
 worldMapConnections: "Connected regions"
 worldMapLoading: "Loading world map…"

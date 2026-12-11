@@ -99,6 +99,8 @@ worldMapHelp: "지도를 끌거나 방향키로 둘러보고, 지역을 눌러 �
 worldMapTravelHint: "실제 이동은 필드의 웨이포인트에서 진행합니다."
 worldMapCurrent: "현재 위치"
 worldMapSelectExit: "{place} 방면 출구 표시"
+worldMapNext: "다음 경유지"
+worldMapDestination: "목적지"
 worldMapRoute: "이동 순서"
 worldMapConnections: "연결된 지역"
 worldMapLoading: "월드맵을 불러오는 중…"

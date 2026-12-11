@@ -45,6 +45,12 @@ export function WorldMapPanel({gameSessionClient,currentMapIdentifier,initialSel
   const nextStop = route[0];
   const nextExit = nextStop && fieldConnections.find(exit => exit.target === nextStop.id);
   const worldNodeCenter=(currentWorldNode:WorldMapNode)=>({x:(currentWorldNode.column-minimumMapColumn+0.5)*WORLD_MAP_CELL_WIDTH,y:(currentWorldNode.row-minimumMapRow+0.5)*WORLD_MAP_CELL_HEIGHT});
+  const routeNodes=[worldMapNodes.find(node=>node.id===currentMapIdentifier), ...route];
+  const routePoints=routeNodes.flatMap(node=>{
+    if(!node)return [];
+    const {x,y}=worldNodeCenter(node);
+    return [`${x},${y}`];
+  }).join(' ');
   const focusWorldMapRegion=(targetMapIdentifier:string)=>{
     const targetWorldNode=worldMapNodes.find(currentWorldNode=>currentWorldNode.id===targetMapIdentifier);
     const currentScrollContainer=worldScrollContainer.current;
@@ -125,9 +131,13 @@ export function WorldMapPanel({gameSessionClient,currentMapIdentifier,initialSel
           <svg width={worldCanvasWidth} height={worldCanvasHeight} aria-hidden="true">{worldMapNodes.flatMap(currentWorldNode=>currentWorldNode.connections.filter(currentMapLink=>currentWorldNode.id<currentMapLink.target).map(currentMapLink=>{
             const sourceNodeCenter=worldNodeCenter(currentWorldNode),targetNodeCenter=worldNodeCenter(worldMapNodes.find(targetWorldNode=>targetWorldNode.id===currentMapLink.target)!);
             return <line x1={sourceNodeCenter.x} y1={sourceNodeCenter.y} x2={targetNodeCenter.x} y2={targetNodeCenter.y}/>;
-          }))}</svg>
+          }))}
+            {nextStop && <polyline class="world-map-route-line" points={routePoints}/>}
+          </svg>
           {worldMapNodes.map(currentWorldNode=>{const currentNodeCenter=worldNodeCenter(currentWorldNode);return <button key={currentWorldNode.id} class={`world-map-node ${currentWorldNode.id===currentMapIdentifier?'is-current':''}`} aria-pressed={currentWorldNode.id===selectedMapIdentifier} onClick={currentClickEvent=>{if(dragSelectionSuppressed.current){currentClickEvent.preventDefault();return;}selectWorldMapRegion(currentWorldNode.id);}} style={{left:currentNodeCenter.x-WORLD_MAP_NODE_WIDTH/2,top:currentNodeCenter.y-WORLD_MAP_NODE_HEIGHT/2,width:WORLD_MAP_NODE_WIDTH,height:WORLD_MAP_NODE_HEIGHT}}>
             <img class="world-map-thumbnail" src={registeredThumbnailUrls[currentWorldNode.thumbnailId!]} alt="" width="128" height="128" draggable={false}/><span><MapKindIcon targetMapSafeTown={currentWorldNode.safeTown}/>{currentWorldNode.nameTranslations[currentWorldLocale]}</span>
+            {currentWorldNode.id===nextStop?.id && <small class="world-map-route-label">{translateWorldText('app.worldMapNext')}</small>}
+            {nextStop && currentWorldNode.id===selectedMapIdentifier && <small class="world-map-destination-label">{translateWorldText('app.worldMapDestination')}</small>}
             {currentWorldNode.id===currentMapIdentifier && <small>{translateWorldText('app.worldMapCurrent')}</small>}
           </button>;})}
           </div>
@@ -137,11 +147,15 @@ export function WorldMapPanel({gameSessionClient,currentMapIdentifier,initialSel
       {selectedWorldNode && <div class="world-map-detail" aria-live="polite">
         <div class="world-map-detail-heading">
           <img class="world-map-detail-thumbnail" src={registeredThumbnailUrls[selectedWorldNode.thumbnailId!]} alt="" width="48" height="48"/>
-          <div><h3>{selectedWorldNode.nameTranslations[currentWorldLocale]}</h3><small>{translateWorldText('app.worldMapTravelHint')}</small></div>
+          <div><h3>{nextStop && translateWorldText('app.worldMapDestination')+' · '}{selectedWorldNode.nameTranslations[currentWorldLocale]}</h3><small>{translateWorldText('app.worldMapTravelHint')}</small></div>
         </div>
+        {nextStop && <div class="world-map-next-action">
+          <strong>{translateWorldText('app.worldMapNext')} · {nextStop.nameTranslations[currentWorldLocale]}</strong>
+          {nextExit && onSelectExit && <button class="secondary compact" onClick={() => onSelectExit(nextExit)}>{translateWorldText('app.worldMapSelectExit', {place: nextStop.nameTranslations[currentWorldLocale]})}</button>}
+        </div>}
       {route.length>0&&<p aria-live="polite"><strong>{translateWorldText('app.worldMapRoute')}</strong>{' '}
         {route.map(node=>node.nameTranslations[currentWorldLocale]).join(' → ')}</p>}
-      {nextExit && onSelectExit && <button class="secondary compact" onClick={() => onSelectExit(nextExit)}>{translateWorldText('app.worldMapSelectExit', {place: nextStop.nameTranslations[currentWorldLocale]})}</button>}
+
         <p>{translateWorldText('app.worldMapConnections')}</p><div class="world-map-connections">{selectedWorldNode.connections.map(currentMapLink=>{const targetWorldNode=worldMapNodes.find(currentWorldNode=>currentWorldNode.id===currentMapLink.target)!;return <button class="secondary" key={currentMapLink.target} onClick={()=>selectWorldMapRegion(currentMapLink.target)}><MapKindIcon targetMapSafeTown={targetWorldNode.safeTown}/>{targetWorldNode.nameTranslations[currentWorldLocale]}</button>;})}</div></div>}
     </>}
   </section>;
