@@ -32,3 +32,5 @@ previousPage: Previous
 nextPage: Next
 pageNumber: 'Page {page} of {total}'
 empty: No channels on this map are available to display. Refresh the list to check again.
+chatLocation: '{map} · {address} channel chat'
+onlyCurrent: '{address} is the only open channel on this map.'

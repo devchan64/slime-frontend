@@ -32,3 +32,5 @@ previousPage: 이전
 nextPage: 다음
 pageNumber: '{page} / {total} 페이지'
 empty: 표시할 같은 맵의 채널이 없습니다. 목록을 새로고침해 주세요.
+chatLocation: '{map} · {address} 채널 대화'
+onlyCurrent: '이 맵에 열린 채널은 {address} 하나입니다.'

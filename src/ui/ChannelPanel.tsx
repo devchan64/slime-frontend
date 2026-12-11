@@ -29,7 +29,7 @@ export function ChannelPanel({gameSessionClient,currentGameState,actionsAreDisab
   }
   async function refreshChannelListing(){
     if(pendingRequestReference.current || !channelSessionMatches())return;
-    pendingRequestReference.current=true;setCurrentRequestPending(true);setCurrentChannelNotice('');
+    pendingRequestReference.current=true;setCurrentRequestPending(true);setCurrentChannelNotice('');setCurrentChannelEntries(null);
     try {
       if(currentResultUncertain || !gameSessionClient.state?.channel){
         const currentRecoveredState=await gameSessionClient.request('/v1/game/state');
@@ -95,7 +95,9 @@ export function ChannelPanel({gameSessionClient,currentGameState,actionsAreDisab
       {currentAddressReason && <p role="status">{translateChannelText(currentAddressReason)}</p>}
     </form>
     <h3>{translateChannelText('channels.sameMap')}</h3>
-    <p>{translateChannelText('channels.populationHelp')}</p>
+    <p>{!currentRequestPending && currentMapChannels.length===1 && currentMapChannels[0].id===currentGameState.channel?.id && currentMapChannels[0].status==='OPEN'
+      ? translateChannelText('channels.onlyCurrent',{address:currentMapChannels[0].address})
+      : translateChannelText('channels.populationHelp')}</p>
     {currentChannelPageCount>1 && <nav class="record-page-navigation" aria-label={translateChannelText('channels.pagination')}>
       <button class="secondary" disabled={currentRequestPending||displayedChannelPageIndex===0} onClick={()=>setCurrentChannelPage(displayedChannelPageIndex-1)}>{translateChannelText('channels.previousPage')}</button>
       <span role="status">{translateChannelText('channels.pageNumber',{page:displayedChannelPageIndex+1,total:currentChannelPageCount})}</span>

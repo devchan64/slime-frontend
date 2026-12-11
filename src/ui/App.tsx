@@ -948,7 +948,9 @@ export function App() {
 
               </section>
             )}
-            {drawer === "chat" && <ChatPanel title={battle ? t('common.battleChat') : t('common.channelChat')}
+            {drawer === "chat" && <ChatPanel title={battle ? t('common.battleChat') : state.channel
+              ? t('channels.chatLocation', {map: localizedMapName(state.map.name, state.map.nameTranslations, locale), address: state.channel.address})
+              : t('common.channelChat')}
               messages={chatMessages} value={chat} disabled={disabled || sponsorApproved !== sponsorKey} onChange={setChat}
               onSubmit={() => void run(async () => {
                 await client.command("/v1/game/messages", { text: chat });
