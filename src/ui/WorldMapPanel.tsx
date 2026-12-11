@@ -1,3 +1,4 @@
+import type {State} from '../client/types';
 import {useEffect,useRef,useState} from 'preact/hooks';
 import type {Client} from '../client/api';
 import {useTranslation} from '../i18n';
@@ -15,7 +16,7 @@ const WORLD_MAP_ZOOM_MAXIMUM=1.8;
 const WORLD_MAP_ZOOM_STEP=0.2;
 const WORLD_MAP_WHEEL_ZOOM_FACTOR=0.001;
 type WorldMapDragState={pointerId:number;startClientX:number;startClientY:number;startScrollLeft:number;startScrollTop:number;dragged:boolean};
-export function WorldMapPanel({gameSessionClient,currentMapIdentifier,initialSelectedMapIdentifier=currentMapIdentifier}:{gameSessionClient:Client;currentMapIdentifier:string;initialSelectedMapIdentifier?:string}) {
+export function WorldMapPanel({gameSessionClient,currentMapIdentifier,initialSelectedMapIdentifier=currentMapIdentifier,fieldConnections=[],onSelectExit}:{gameSessionClient:Client;currentMapIdentifier:string;initialSelectedMapIdentifier?:string;fieldConnections?:State['map']['connections'];onSelectExit?:(exit:State['map']['connections'][number])=>void}) {
   const {t:translateWorldText,locale:currentWorldLocale}=useTranslation();
   const worldScrollContainer=useRef<HTMLDivElement>(null);
   const worldMapDragState=useRef<WorldMapDragState|null>(null);
@@ -41,6 +42,8 @@ export function WorldMapPanel({gameSessionClient,currentMapIdentifier,initialSel
   const worldCanvasHeight=(Math.max(...worldMapNodes.map(currentWorldNode=>currentWorldNode.row))-minimumMapRow+1)*WORLD_MAP_CELL_HEIGHT;
   const selectedWorldNode=worldMapNodes.find(currentWorldNode=>currentWorldNode.id===selectedMapIdentifier);
   const route=findWorldMapRoute(worldMapNodes,currentMapIdentifier,selectedMapIdentifier);
+  const nextStop = route[0];
+  const nextExit = nextStop && fieldConnections.find(exit => exit.target === nextStop.id);
   const worldNodeCenter=(currentWorldNode:WorldMapNode)=>({x:(currentWorldNode.column-minimumMapColumn+0.5)*WORLD_MAP_CELL_WIDTH,y:(currentWorldNode.row-minimumMapRow+0.5)*WORLD_MAP_CELL_HEIGHT});
   const focusWorldMapRegion=(targetMapIdentifier:string)=>{
     const targetWorldNode=worldMapNodes.find(currentWorldNode=>currentWorldNode.id===targetMapIdentifier);
@@ -109,6 +112,7 @@ export function WorldMapPanel({gameSessionClient,currentMapIdentifier,initialSel
     {worldRequestNotice ? <div role="alert"><p>{noticeText(worldRequestNotice,currentWorldLocale,translateWorldText)}</p><button onClick={()=>setWorldRequestAttempt(worldRequestAttempt+1)}>{translateWorldText('app.worldMapRetry')}</button></div> : !worldMapNodes.length ? <p role="status">{translateWorldText('app.worldMapLoading')}</p> : <>
       {route.length>0&&<p aria-live="polite"><strong>{translateWorldText('app.worldMapRoute')}</strong>{' '}
         {route.map(node=>node.nameTranslations[currentWorldLocale]).join(' → ')}</p>}
+      {nextExit && onSelectExit && <button class="secondary compact" onClick={() => onSelectExit(nextExit)}>{translateWorldText('app.worldMapSelectExit', {place: nextStop.nameTranslations[currentWorldLocale]})}</button>}
       <div class="world-map-controls"><button class="secondary compact" aria-label={translateWorldText('app.zoomOut')} onClick={()=>updateWorldMapZoom(worldMapZoom-WORLD_MAP_ZOOM_STEP)}>−</button><output aria-live="polite">{Math.round(worldMapZoom*100)}%</output><button class="secondary compact" aria-label={translateWorldText('app.zoomIn')} onClick={()=>updateWorldMapZoom(worldMapZoom+WORLD_MAP_ZOOM_STEP)}>＋</button><button class="secondary compact" onClick={()=>selectWorldMapRegion(currentMapIdentifier)}>{translateWorldText('app.worldMapCurrent')}</button></div>
       <div ref={worldScrollContainer} class="world-map-scroll" tabIndex={0} aria-label={translateWorldText('app.worldMap')} onPointerDown={beginWorldMapDrag} onPointerMove={moveWorldMapDrag} onPointerUp={finishWorldMapDrag} onPointerCancel={finishWorldMapDrag} onWheel={currentWheelEvent=>{currentWheelEvent.preventDefault();updateWorldMapZoom(worldMapZoom-currentWheelEvent.deltaY*WORLD_MAP_WHEEL_ZOOM_FACTOR,currentWheelEvent.clientX,currentWheelEvent.clientY);}}>
         <div class="world-map-zoom-surface" style={{width:worldCanvasWidth*worldMapZoom,height:worldCanvasHeight*worldMapZoom}}>

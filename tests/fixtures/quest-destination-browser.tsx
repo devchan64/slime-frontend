@@ -33,9 +33,20 @@ function showDestinationCity(currentCityIdentifier:string){render(<WorldMapPanel
  render(null,document.getElementById('root')!);showDestinationCity('unpublished');await waitRenderCycle();await waitRenderCycle();
  verifyDestinationCondition(document.body.textContent?.includes(t('journal.destinationUnavailable')),'미공개 목적지 안내');
  verifyDestinationCondition(!document.querySelector('.world-map-node[aria-pressed="true"]'),'미공개 도시를 다른 도시로 대체하지 않음');
+ const fieldExit = {id:'east-gate', target:'reedhaven', column:7, row:3};
+ let selectedExit:Position | undefined;
+ render(null,document.getElementById('root')!);
+ render(<WorldMapPanel gameSessionClient={currentFixtureClient as unknown as Client} currentMapIdentifier="iseulon"
+   initialSelectedMapIdentifier="reedhaven" fieldConnections={[fieldExit]} onSelectExit={exit => {selectedExit=exit;}}/>,document.getElementById('root')!);
+ await waitRenderCycle();await waitRenderCycle();
+ const exitLabel=t('app.worldMapSelectExit',{place:location.hash==='#en'?'Reedhaven':'갈대나루'});
+ const showExit=[...document.querySelectorAll('button')].find(button=>button.textContent===exitLabel);
+ verifyDestinationCondition(showExit && !selectedExit,'출구 표시는 플레이어 입력을 기다림');
+ showExit!.click();
+ verifyDestinationCondition(selectedExit===fieldExit,'첫 경유지의 실제 필드 출구 전달');
  const selectedFacilityEntrances:Position[]=[];
  const currentGuideMap={name:'이슬온',buildings:[{id:'guild',name:'길드',facilityKind:'guild',entrance:{column:2,row:4}}]} as State['map'];
- render(<CityFacilityGuide currentFieldMap={currentGuideMap} onSelectFacilityEntrance={currentEntrancePosition=>selectedFacilityEntrances.push(currentEntrancePosition)}/>,document.getElementById('root')!);
+ render(<CityFacilityGuide currentGameState={{map:currentGuideMap,me:{mode:'FIELD',position:{column:0,row:0}}} as State} onSelectFacilityEntrance={currentEntrancePosition=>selectedFacilityEntrances.push(currentEntrancePosition)}/>,document.getElementById('root')!);
  const currentEntranceActions=document.querySelectorAll<HTMLButtonElement>('details button');
  verifyDestinationCondition(currentEntranceActions.length===1,'배치된 시설에만 지도 동작 표시');
  document.querySelector('details summary')?.dispatchEvent(new MouseEvent('click',{bubbles:true}));

@@ -355,7 +355,7 @@ p[role="alert"] { color: var(--ui-text-danger); font-size: var(--ui-font-label);
   padding-top: 10px;
   border-top: 1px solid #375259;
 }
-footer {
+:where(.app-shell) > footer {
   position: fixed;
   bottom: 0;
   left: 0;
@@ -1203,6 +1203,11 @@ body.battle-preview-shell .preview-hud { display: contents; }
 .world-shell .world.is-field > .world-title > div { min-width: 0; }
 .world-shell .world.is-field .world-title .map-menu { width: auto; margin-left: 0; }
 .world-shell .world.is-field .field-points { margin-left: auto; flex-shrink: 0; text-align: right; }
+
+@media (max-width: 640px) {
+  .world-shell .world.is-field > .world-title { flex-wrap: wrap; }
+  .world-shell .world.is-field .field-points { max-width: min(100%, 15rem); white-space: normal; }
+}
 
 .field-event-shortcuts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .field-event-shortcuts button { display: flex; flex-direction: row; align-items: center; gap: 4px; min-width: 0; padding: 8px; text-align: left; }
