@@ -183,11 +183,11 @@ export function BattlePanel({ me, battle, actor, selected, disabled, select, exe
     <div class="battle-button-toolbar">
     <div class="battle-mode-buttons" role="group" aria-label={t('battle.actions')}>
       {(["MOVE", "ATTACK"] as Mode[]).map(value => <button
-        class={own && !skillsOpen && mode === value ? "" : "secondary"} aria-pressed={own && !skillsOpen && mode === value}
+        class="secondary" aria-pressed={own && !skillsOpen && mode === value}
         disabled={disabled || !own || (value === "MOVE" && ((!apBattle && battle.moved) || battle.tactics.moves.length === 0)) || (value === "ATTACK" && ((!apBattle && battle.acted) || battle.tactics.attacks.length === 0))}
         title={value === "ATTACK" && !battle.acted && battle.tactics.attacks.length === 0 ? t('battle.noTarget') : undefined}
         onClick={() => chooseMode(value)}>{t(LABELS[value])}</button>)}
-    <div class="battle-skill-column"><button class={skillsOpen ? "" : "secondary"} disabled={disabled || !own}
+    <div class="battle-skill-column"><button class="secondary" disabled={disabled || !own}
       aria-expanded={skillsOpen} aria-controls="battle-skill-selection" onClick={() => { setSkillsOpen(!skillsOpen); setConfirming(false); }}>{t("battle.skills")}</button></div>
     </div>
     <div class="battle-end-column"><button class={`${mode === "END_TURN" ? "" : "secondary"}${apExhausted ? " battle-end-suggested" : ""}`}

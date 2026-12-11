@@ -221,3 +221,8 @@ CloudWatch의 만료 로그 실제 삭제에는 통상 최대 72시간이 추가
 ### 커뮤니티 서버 모드
 
 공개 서버의 API와 worker를 기동한 뒤 `npm ci`, `npm run dev -- --mode community`를 실행한다. 브라우저에서 서버 운영자가 만든 계정으로 월드에 입장해 탐사를 시작하고, 정산 후 잔액을 확인한다. 정적 빌드는 `npx vite build --mode community --outDir dist-community`로 생성한다. 공개 서버의 `SLIME_CLIENT_DIST`를 이 디렉터리로 지정하면 같은 주소에서 게임과 API를 제공한다.
+
+공개 모드의 기본 글꼴은 jsDelivr의 Pretendard Variable 1.3.9 가변 동적 서브셋이다.
+외부 요청이 차단되면 시스템 글꼴로 표시한다. 기본 운영 빌드는 같은 버전의
+Pretendard와 장면·문서 제목용 Noto Serif KR을 자체 정적 에셋으로 제공한다.
+재배포 시 dist의 ASSET_LICENSE.md와 licenses/fonts/를 함께 전달한다.

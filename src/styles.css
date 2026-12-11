@@ -1716,4 +1716,21 @@ label > input:is([type="checkbox"], [type="radio"]) { width: auto; min-height: 0
 .battle-map-order small { margin-inline-end: 4px; }
 .battle-map-order img { vertical-align: middle; margin-inline-end: 3px; }
 .battle-map-order [aria-current="step"] { border-color: var(--brand-primary); }
-.battle-map-order [aria-pressed="true"] { box-shadow: inset 0 -2px #efda92; }
+/* 행동 선택과 유닛 선택은 같은 하단선으로, 키보드 초점은 전체 윤곽으로 표시한다. */
+:is(.battle-mode-buttons, .battle-map-order) button { position: relative; }
+.battle-mode-buttons button:enabled:is([aria-pressed="true"], [aria-expanded="true"]),
+.battle-map-order button[aria-pressed="true"] { color: var(--ui-text-primary, #effaf6); }
+.battle-mode-buttons button:enabled:is([aria-pressed="true"], [aria-expanded="true"])::after,
+.battle-map-order button[aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  inset-inline: 4px;
+  bottom: 0;
+  border-bottom: 3px solid var(--brand-primary);
+  pointer-events: none;
+}
+.battle-map-order button:focus-visible { outline-offset: -3px; }
+@media (forced-colors: active) {
+  .battle-mode-buttons button:enabled:is([aria-pressed="true"], [aria-expanded="true"])::after,
+  .battle-map-order button[aria-pressed="true"]::after { border-bottom-color: Highlight; }
+}

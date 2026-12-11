@@ -16,31 +16,49 @@ export function drawMapGuideLabel(
 ) {
   const currentLabelStyle = MAP_GUIDE_LABEL_STYLE;
   const currentLabelPalette = currentLabelStyle[currentLabelKind];
+  const mapLabelFamily = '"Pretendard Variable"';
+  const mapLabelFont = `bold ${currentLabelStyle.fontSize} ${mapLabelFamily}`;
+  const loadedLabelFamily = mapLabelFamily + ', system-ui, sans-serif';
+  const labelFontReady = document.fonts.check(mapLabelFont, currentLabelText);
   const currentNameText = currentMapScene.add.text(0, 0, currentLabelText, {
-    fontFamily: 'system-ui, sans-serif', fontStyle: 'bold', fontSize: currentLabelStyle.fontSize,
+    fontFamily: labelFontReady ? loadedLabelFamily : 'system-ui, sans-serif', fontStyle: 'bold', fontSize: currentLabelStyle.fontSize,
     color: '#fff9e9', resolution: currentLabelStyle.resolution,
   }).setOrigin(0, 0.5);
-  const currentLabelWidth = currentNameText.width + currentLabelStyle.iconWidth
-    + currentLabelStyle.iconGap + 2 * currentLabelStyle.horizontalPadding;
-  const currentLabelHeight = currentNameText.height + 2 * currentLabelStyle.verticalPadding;
-  const currentLabelLeft = -currentLabelWidth / 2;
-  const currentIconLeft = currentLabelLeft + currentLabelStyle.horizontalPadding;
   const currentLabelPlate = currentMapScene.add.graphics();
-  currentLabelPlate.fillStyle(currentLabelPalette.background, 0.94)
-    .fillRoundedRect(currentLabelLeft, -currentLabelHeight / 2, currentLabelWidth, currentLabelHeight, currentLabelStyle.cornerRadius)
-    .lineStyle(1, currentLabelPalette.accent, 0.78)
-    .strokeRoundedRect(currentLabelLeft, -currentLabelHeight / 2, currentLabelWidth, currentLabelHeight, currentLabelStyle.cornerRadius)
-    .lineStyle(1.5, currentLabelPalette.accent, 1);
-  if (currentLabelKind === 'exit') {
-    currentLabelPlate.lineBetween(currentIconLeft + 3, -5, currentIconLeft + 3, 5)
-      .fillStyle(currentLabelPalette.accent)
-      .fillRect(currentIconLeft, -4, 7, 4)
-      .fillTriangle(currentIconLeft + 7, -5, currentIconLeft + 10, -2, currentIconLeft + 7, 1);
-  } else {
-    currentLabelPlate.lineBetween(currentIconLeft, 0, currentIconLeft + 5, -5)
-      .lineBetween(currentIconLeft + 5, -5, currentIconLeft + 10, 0)
-      .strokeRect(currentIconLeft + 2, 0, 6, 5);
+  const currentLabelContainer = currentMapScene.add.container(0, currentLabelBottom, [currentLabelPlate, currentNameText]);
+  function layoutGuideLabel() {
+    const currentLabelWidth = currentNameText.width + currentLabelStyle.iconWidth
+      + currentLabelStyle.iconGap + 2 * currentLabelStyle.horizontalPadding;
+    const currentLabelHeight = currentNameText.height + 2 * currentLabelStyle.verticalPadding;
+    const currentLabelLeft = -currentLabelWidth / 2;
+    const currentIconLeft = currentLabelLeft + currentLabelStyle.horizontalPadding;
+    currentLabelPlate.clear();
+    currentLabelPlate.fillStyle(currentLabelPalette.background, 0.94)
+      .fillRoundedRect(currentLabelLeft, -currentLabelHeight / 2, currentLabelWidth, currentLabelHeight, currentLabelStyle.cornerRadius)
+      .lineStyle(1, currentLabelPalette.accent, 0.78)
+      .strokeRoundedRect(currentLabelLeft, -currentLabelHeight / 2, currentLabelWidth, currentLabelHeight, currentLabelStyle.cornerRadius)
+      .lineStyle(1.5, currentLabelPalette.accent, 1);
+    if (currentLabelKind === 'exit') {
+      currentLabelPlate.lineBetween(currentIconLeft + 3, -5, currentIconLeft + 3, 5)
+        .fillStyle(currentLabelPalette.accent)
+        .fillRect(currentIconLeft, -4, 7, 4)
+        .fillTriangle(currentIconLeft + 7, -5, currentIconLeft + 10, -2, currentIconLeft + 7, 1);
+    } else {
+      currentLabelPlate.lineBetween(currentIconLeft, 0, currentIconLeft + 5, -5)
+        .lineBetween(currentIconLeft + 5, -5, currentIconLeft + 10, 0)
+        .strokeRect(currentIconLeft + 2, 0, 6, 5);
+    }
+    currentNameText.setX(currentIconLeft + currentLabelStyle.iconWidth + currentLabelStyle.iconGap);
+    currentLabelContainer.setY(currentLabelBottom - currentLabelHeight / 2);
   }
-  currentNameText.setX(currentIconLeft + currentLabelStyle.iconWidth + currentLabelStyle.iconGap);
-  return currentMapScene.add.container(0, currentLabelBottom - currentLabelHeight / 2, [currentLabelPlate, currentNameText]);
+  layoutGuideLabel();
+  function applyLoadedFont() {
+    if (!currentLabelContainer.active) return;
+    currentNameText.setFontFamily(loadedLabelFamily);
+    layoutGuideLabel();
+  }
+  if (!labelFontReady) void document.fonts.load(mapLabelFont, currentLabelText).then(applyLoadedFont, () => {
+    // 오프라인에서는 이미 그린 시스템 글꼴과 그 너비를 유지한다.
+  });
+  return currentLabelContainer;
 }
