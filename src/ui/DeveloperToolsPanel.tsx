@@ -17,6 +17,7 @@ const DEVELOPER_ASSET_NAMES:DeveloperAssetName[]=['CP','SP','P'];
 
 export function DeveloperToolsPanel({gameSessionClient,actionsAreDisabled,children,onAccessVerified,onStoryRestarted}:{onStoryRestarted?:(generation:number)=>void;onAccessVerified?:()=>void;children?:ComponentChildren;gameSessionClient:Client;actionsAreDisabled:boolean}){
  const {t:translateDeveloperText,locale:currentDisplayLocale}=useTranslation();
+ const [requestedCharacterName,setRequestedCharacterName]=useState('');
  const [currentMapEntries,setCurrentMapEntries]=useState<{mapId:string;nameTranslations:{ko:string;en:string}}[]>([]);
  const [currentSelectedMap,setCurrentSelectedMap]=useState('');
  const [currentResetPending,setCurrentResetPending]=useState(false);
@@ -162,6 +163,25 @@ export function DeveloperToolsPanel({gameSessionClient,actionsAreDisabled,childr
   </div>
   {currentPanelOpened&&<div class="developer-menu-body">
    <p class="developer-scope">{gameSessionClient.state?.me.name && <strong>{gameSessionClient.state.me.name} · </strong>}{translateDeveloperText('app.developerSelf')}</p>
+   {gameSessionClient.state?.me.name&&<form class="developer-health" onSubmit={event=>{
+    event.preventDefault();
+    if (!event.currentTarget.checkValidity() || !requestedCharacterName.trim() || requestedCharacterName.trim()===gameSessionClient.state?.me.name) return;
+    void runDeveloperPanelAction(async()=>{
+     await gameSessionClient.command('/v1/developer/character-name',{character_name:requestedCharacterName.trim()});
+     if(matchesCurrentDeveloperSession()){
+      setRequestedCharacterName('');
+      setCurrentNoticeMessage({key:'app.developerNameChanged'});
+      await loadDeveloperPanelData();
+     }
+    });
+   }}>
+    <label>{translateDeveloperText('app.developerNewName')}<input value={requestedCharacterName} maxLength={20} required
+     disabled={actionsAreDisabled||currentResetPending||currentRequestBusy||currentRequestUncertain}
+     onInput={event=>setRequestedCharacterName(event.currentTarget.value)}/></label>
+    <button class="secondary compact" disabled={actionsAreDisabled||currentResetPending||currentRequestBusy||currentRequestUncertain
+     ||!['LOBBY','FIELD','AWAY'].includes(gameSessionClient.state.me.mode)||!!gameSessionClient.state.battle||!!gameSessionClient.state.reservation
+     ||!requestedCharacterName.trim()||requestedCharacterName.trim()===gameSessionClient.state.me.name}>{translateDeveloperText('app.developerRename')}</button>
+   </form>}
    {gameSessionClient.state&&<div class="developer-health">
     <span aria-live="polite">HP {gameSessionClient.state.me.hp} / {gameSessionClient.state.me.maxHp}</span>
     <button class="secondary compact" disabled={actionsAreDisabled||currentResetPending||currentRequestBusy||currentRequestUncertain
