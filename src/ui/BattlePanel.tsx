@@ -1,3 +1,4 @@
+import {GameOptionSwitch} from './GameOptionSwitch';
 import { turnPlaque, PLAQUE_HEIGHT } from "../game/battle/turnPlaque";
 import {isHealthDepleted} from '../client/health-state.mjs';
 import {formatSkillEffectPreview} from '../client/skillEffectText';
@@ -161,13 +162,10 @@ export function BattlePanel({ me, battle, actor, selected, disabled, select, exe
         <progress value={player.hp} max={player.maxHp} aria-label={t('battle.healthLabel', {name:player.name})} />
       </div>}
     {apBattle && currentOwnedUnit && battle.status === 'ACTIVE' && (
-      <button type="button" class="game-switch" role="switch" aria-checked={currentAutomaticEnabled}
+      <GameOptionSwitch label={t('battle.automaticSwitchLabel')} checked={currentAutomaticEnabled}
         title={t('battle.automaticManualHelp')}
         disabled={disabled || (!currentAutomaticEnabled && isHealthDepleted(currentOwnedUnit))}
-        onClick={() => execute('AUTO_PLAY', undefined, undefined, !currentAutomaticEnabled)}>
-        {t('battle.automaticSwitchLabel')}
-        <span class="game-switch-track" aria-hidden="true"/>
-      </button>
+        onToggle={() => execute('AUTO_PLAY', undefined, undefined, !currentAutomaticEnabled)}/>
     )}
     </div>
 <div class="battle-command-area">

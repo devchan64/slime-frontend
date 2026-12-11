@@ -1,3 +1,4 @@
+import {GameOptionSwitch} from './GameOptionSwitch';
 import {useEffect, useRef, useState} from 'preact/hooks';
 import {noticeText, type Notice} from '../client/notice';
 import type {State} from '../client/types';
@@ -14,8 +15,6 @@ const openingIllustrationIds = [
   'iseulon-approach-v1',
   'iseulon-courtyard-v1',
   'iseulon-market-awning-v1',
-  'iseulon-wheel-chock-v1',
-  'iseulon-cargo-lashing-v1',
   'iseulon-doyun-greeting-v1'
 ];
 
@@ -52,18 +51,18 @@ export function StoryProloguePanel({currentCharacterData, currentFieldMap, actio
   }
   const [openingFrameIndex, setOpeningFrameIndex] = useState(0);
   const [loadedOpeningFrame, setLoadedOpeningFrame] = useState(-1);
-  const [openingPlaybackPaused, setOpeningPlaybackPaused] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const [openingAutoplayEnabled, setOpeningAutoplayEnabled] = useState(false);
   const openingAtEnd = openingFrameIndex === openingIllustrationIds.length - 1;
   function selectOpeningFrame(frameIndex: number) {
-    setOpeningPlaybackPaused(true);
+    setOpeningAutoplayEnabled(false);
     setOpeningFrameIndex(frameIndex);
   }
   const openingIsPending = currentCharacterData.storyProloguePending && !currentCharacterData.storyPrologue;
   useEffect(() => {
-    if (!openingIsPending || openingPlaybackPaused || loadedOpeningFrame !== openingFrameIndex || openingFrameIndex >= openingIllustrationIds.length - 1) return;
+    if (!openingIsPending || !openingAutoplayEnabled || loadedOpeningFrame !== openingFrameIndex || openingFrameIndex >= openingIllustrationIds.length - 1) return;
     const openingFrameTimer = window.setTimeout(() => setOpeningFrameIndex(openingFrameIndex + 1), 1500);
     return () => window.clearTimeout(openingFrameTimer);
-  }, [openingIsPending, openingPlaybackPaused, openingFrameIndex, loadedOpeningFrame]);
+  }, [openingIsPending, openingAutoplayEnabled, openingFrameIndex, loadedOpeningFrame]);
   const currentSceneProgress = currentCharacterData.storyPrologue;
   const handoverReadingOrder = currentSceneProgress?.sceneChoices?.['MS-SC0016'];
   const destination = currentSceneProgress?.destination;
@@ -78,9 +77,9 @@ export function StoryProloguePanel({currentCharacterData, currentFieldMap, actio
     <div class="opening-playback-controls">
       <span>{openingFrameIndex + 1} / {openingIllustrationIds.length}</span>
       <button class="secondary compact" disabled={openingFrameIndex === 0} onClick={() => selectOpeningFrame(openingFrameIndex - 1)}>{t('journal.previousFrame')}</button>
-      {!openingAtEnd && <button class="secondary compact" onClick={() => setOpeningPlaybackPaused(!openingPlaybackPaused)}>
-        {t(openingPlaybackPaused ? 'journal.resumeOpening' : 'journal.pauseOpening')}</button>}
-      {openingPlaybackPaused && !openingAtEnd && <button class="secondary compact" onClick={() => selectOpeningFrame(openingFrameIndex + 1)}>{t('journal.nextFrame')}</button>}
+      {!openingAtEnd && <GameOptionSwitch label={t('journal.openingAutoplay')} checked={openingAutoplayEnabled}
+        onToggle={() => setOpeningAutoplayEnabled(enabled => !enabled)}/>}
+      {!openingAutoplayEnabled && !openingAtEnd && <button class="secondary compact" onClick={() => selectOpeningFrame(openingFrameIndex + 1)}>{t('journal.nextFrame')}</button>}
       <button class={openingAtEnd ? 'compact' : 'secondary compact'} disabled={sceneActionsDisabled} onClick={() => void submitSceneAction(currentCharacterData.storyScriptVersion === 2 ? 'START_SCRIPT' : 'START')}>
       {t(openingAtEnd ? 'journal.meetDoyun' : 'journal.skipOpening')}
     </button></div>

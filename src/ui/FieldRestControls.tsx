@@ -1,3 +1,4 @@
+import {GameOptionSwitch} from './GameOptionSwitch';
 import type { State } from '../client/types';
 import { useTranslation } from '../i18n';
 
@@ -13,9 +14,6 @@ export function FieldRestControls({ currentPlayerState, actionsAreDisabled, subm
   const isCurrentlyResting = currentRestState.active;
   const restActionDisabled = actionsAreDisabled || currentPlayerState.mode !== 'FIELD'
     || (!isCurrentlyResting && currentPlayerState.fp !== undefined && currentPlayerState.fp < 0);
-  return <button type="button" class="game-switch" role="switch" aria-checked={isCurrentlyResting} disabled={restActionDisabled}
-      onClick={() => submitRestCommand(`/v1/game/rest/${isCurrentlyResting ? 'stop' : 'start'}`)}>
-      {translateRestMessage('field.restStart')}
-      <span class="game-switch-track" aria-hidden="true"/>
-  </button>;
+  return <GameOptionSwitch label={translateRestMessage('field.restStart')} checked={isCurrentlyResting} disabled={restActionDisabled}
+    onToggle={() => submitRestCommand(`/v1/game/rest/${isCurrentlyResting ? 'stop' : 'start'}`)}/>;
 }
