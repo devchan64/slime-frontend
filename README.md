@@ -20,7 +20,7 @@ bash scripts/frontend.sh service preview
 # 최초 1회 및 package-lock.json 변경 때만
 bash scripts/frontend.sh dev setup
 # 매일 실행: 배포 빌드 없이 Vite HMR
-bash scripts/frontend.sh dev start
+./scripts/frontend.sh dev start --watch
 ```
 
 http://localhost:8080 으로 접속한다. 소스 저장 시 Vite가 즉시 반영하며 `npm run build`나 Docker 이미지 빌드는 필요 없다. `npm run dev`로 직접 실행해도 같다. Ctrl+C로 종료한다. 포트가 사용 중이면 다른 포트로 자동 변경하지 않고 오류를 낸다. Docker 웹이 실행 중이면 `docker compose -f docker-compose.local.yml stop web`으로 먼저 종료한다. 기본 `/v1/`·`/v2/` HTTP·WebSocket 프록시는 http://127.0.0.1:18080 의 별도 백엔드를 사용한다. 다른 API를 쓸 때는 비밀이 아닌 빌드 설정 `VITE_API_BASE_URL`을 지정하고 서버에 해당 웹 origin을 등록한다.

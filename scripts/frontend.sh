@@ -23,7 +23,7 @@ print_frontend_group_help() {
 print_frontend_action_help() {
   case "$1:$2" in
     dev:setup) printf '%s\n' '사용: bash scripts/frontend.sh dev setup' 'npm ci로 잠금 파일 기준 의존성을 설치합니다.' ;;
-    dev:start) printf '%s\n' '사용: bash scripts/frontend.sh dev start' '포트 충돌 확인 후 Vite 개발 서버를 실행합니다. Ctrl+C로 종료합니다.' ;;
+    dev:start) printf '%s\n' '사용: ./scripts/frontend.sh dev start [--watch]' '포트 충돌 확인 후 Vite 개발 서버를 실행합니다. --watch는 기본 동작인 파일 변경 감지와 HMR을 명시합니다. Ctrl+C로 종료합니다.' ;;
     dev:stop) printf '%s\n' '사용: bash scripts/frontend.sh dev stop' '개발 서버의 Ctrl+C 종료 방법을 안내합니다.' ;;
     dev:test) cat <<'HELP'
 사용: bash scripts/frontend.sh dev test [--with-checks] tests/<대상>.test.mjs [추가 대상...]
@@ -176,6 +176,10 @@ cd "$frontend_script_root"
 if [[ "$frontend_command_group:$frontend_command_action" == dev:test ]]; then
   if (( $# == 0 )); then print_frontend_action_help "$frontend_command_group" "$frontend_command_action" >&2; exit 2; fi
   exec node scripts/run-regression.mjs "$@"
+fi
+if [[ "$frontend_command_group:$frontend_command_action" == dev:start && $# == 1 && "$1" == --watch ]]; then
+  # Vite 개발 서버는 기본으로 감시한다. 빌드 전용 --watch 인자는 전달하지 않는다.
+  shift
 fi
 if (( $# != 0 )); then printf '%s\n' '지원하지 않는 옵션입니다. 명령별 --help를 확인하세요.' >&2; exit 2; fi
 case "$frontend_command_group:$frontend_command_action" in
