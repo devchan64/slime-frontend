@@ -27,7 +27,7 @@ const PRESENTATION_EFFECT_DURATION=BATTLE_PRESENTATION_DEFINITION.effectDuration
 const PRESENTATION_MAX_DURATION=BATTLE_PRESENTATION_DEFINITION.maximumDurationMs;
 const ACTION_LAYOUT_DURATION=BATTLE_PRESENTATION_DEFINITION.layoutDurationMs;
 const ACTION_RECOVERY_DURATION=BATTLE_PRESENTATION_DEFINITION.recoveryDurationMs;
-type PresentationActor={renderImage:Phaser.GameObjects.Image;actorKind:IdleActorKind;displayHeight:number;basePositionX:number;basePositionY:number;frameGeometry:Map<string,SpriteHitGeometry>;actorNameLabel:Phaser.GameObjects.Text};
+type PresentationActor={renderImage:Phaser.GameObjects.Image;actorKind:IdleActorKind;displayHeight:number;basePositionX:number;basePositionY:number;frameGeometry:Map<string,SpriteHitGeometry>;actorNameLabel:Phaser.GameObjects.Text|null};
 type PresentationExecution={actionEntry:BattleActionEntry;startedTimestamp:number;previousElapsedTime:number;hitTimes:number[];hitMarkers:PresentationHitMarker[];monsterAttackStart:number|null;clipDuration:number;totalDuration:number;actorObjects:PresentationActor[];effectGraphics:Phaser.GameObjects.Graphics;effectImage:Phaser.GameObjects.Image;effectDuration:number;shadowGraphics:Phaser.GameObjects.Graphics;lastHitTimestamp:number|null;lastObservedHitTimestamp:number|null;reactionInitialOffset:number;reactionPeakOffset:number;actorApproachDistance:number;viewportWidth:number;viewportHeight:number};
 /** 기존 WebGL 장면 위의 전용 객체만 소유하며 서버 상태와 카메라를 변경하지 않는다. */
 export class BattleActionPresentation {
@@ -40,7 +40,7 @@ export class BattleActionPresentation {
   private releaseSettingsListener:()=>void;
   private releaseSkipListener:()=>void;
   private battleResultOverlay:BattleResultOverlay;
-  constructor(private currentRenderScene:Phaser.Scene, private readBackgroundTextureKey = () => BATTLE_BACKGROUND_TEXTURE_KEY){
+  constructor(private currentRenderScene:Phaser.Scene, private readBackgroundTextureKey: () => string, private readPlayerCharacterId: () => string | undefined){
     this.battleResultOverlay=new BattleResultOverlay(currentRenderScene,PRESENTATION_LAYER_DEPTH+5);
     initializeBattleActionSettings();
     this.releaseSettingsListener=subscribeBattleActionSettings(()=>{if(!readBattleActionSettings().enabled)this.skipActionPresentation();});
@@ -134,7 +134,7 @@ export class BattleActionPresentation {
         const currentSameSide=currentActorUnits.every(currentOtherUnit=>currentOtherUnit.side===currentUnitRecord.side);
         const currentFacesRight=currentActorUnits.length===1?currentUnitRecord.side==='ally':currentSameSide?currentActorIndex===0:currentUnitRecord.side==='ally';
         currentRenderImage.setFlipX(shouldMirrorPresentationActor(resolveActorArtworkDirection(currentActorKind),currentFacesRight));
-        const currentActorLabel=this.currentRenderScene.add.text(currentBasePositionX,currentGroundPosition+currentBaseHeight*0.12,currentUnitRecord.name,{fontFamily:'sans-serif',fontSize:`${Math.max(PRESENTATION_NAME_MINIMUM_PIXELS/currentMainCamera.zoom,currentBaseHeight*0.11)}px`,color:currentUnitRecord.side==='ally'?'#9eeaff':'#ffbfad',stroke:'#10251b',strokeThickness:3/currentMainCamera.zoom}).setResolution(Math.max(PRESENTATION_TEXT_RESOLUTION_MINIMUM,currentMainCamera.zoom)).setOrigin(0.5,0).setDepth(PRESENTATION_LAYER_DEPTH+4);
+        const currentActorLabel=currentUnitRecord.id===this.readPlayerCharacterId()?null:this.currentRenderScene.add.text(currentBasePositionX,currentGroundPosition+currentBaseHeight*0.12,currentUnitRecord.name,{fontFamily:'"Pretendard Variable", system-ui, sans-serif',fontSize:`${Math.max(PRESENTATION_NAME_MINIMUM_PIXELS/currentMainCamera.zoom,currentBaseHeight*0.11)}px`,color:currentUnitRecord.side==='ally'?'#9eeaff':'#ffbfad',stroke:'#10251b',strokeThickness:3/currentMainCamera.zoom}).setResolution(Math.max(PRESENTATION_TEXT_RESOLUTION_MINIMUM,currentMainCamera.zoom)).setOrigin(0.5,0).setDepth(PRESENTATION_LAYER_DEPTH+4);
         return {renderImage:currentRenderImage,actorKind:currentActorKind,displayHeight:currentDisplayHeight,basePositionX:currentBasePositionX,basePositionY:currentGroundPosition,frameGeometry:this.readSpriteGeometry(currentActorKind),actorNameLabel:currentActorLabel};
       });
       const currentLayoutBounds=currentActorObjects.map((currentActorObject,currentActorIndex)=>({
@@ -149,7 +149,7 @@ export class BattleActionPresentation {
         currentActorObject.basePositionX=currentViewOrigin.x+currentActorLayout.positions[currentActorIndex];
         currentActorObject.displayHeight*=currentActorLayout.scale;
         currentActorObject.renderImage.setScale(currentActorObject.renderImage.scaleX*currentActorLayout.scale).setData('actorDisplayHeight',currentActorObject.displayHeight);
-        currentActorObject.actorNameLabel.setX(currentActorObject.basePositionX).setScale(currentActorLayout.scale);
+        currentActorObject.actorNameLabel?.setX(currentActorObject.basePositionX).setScale(currentActorLayout.scale);
       }
       const currentActorAnimation=ACTOR_IDLE_ASSETS[currentActorObjects[0].actorKind].animation;
       const currentActorClip=currentActorAnimation.data.clips.find(currentClipRecord=>currentClipRecord.action==='idle')!;
@@ -228,7 +228,7 @@ export class BattleActionPresentation {
         const currentAttackOffset=currentClipElapsed<=currentLastMarker?(-BATTLE_PRESENTATION_DEFINITION.preparationBodyRatio+(BATTLE_PRESENTATION_DEFINITION.preparationBodyRatio+BATTLE_PRESENTATION_DEFINITION.attackBodyRatio)*currentPreparationProgress)*currentActorObject.displayHeight:BATTLE_PRESENTATION_DEFINITION.attackBodyRatio*currentActorObject.displayHeight*Math.max(0,1-(currentClipElapsed-currentLastMarker)/ACTION_RECOVERY_DURATION);
         const currentReactionOffset=calculatePresentationReactionOffset(currentReactionElapsed,currentExecution.reactionInitialOffset,currentExecution.reactionPeakOffset,BATTLE_PRESENTATION_DEFINITION.reactionRiseMs,ACTION_RECOVERY_DURATION)*currentActorObject.displayHeight;
         currentActorImage.setPosition(currentActorObject.basePositionX+currentAttackDirection*(currentActorIndex===0?(currentPresentationMotion==='melee'?currentApproachOffset+currentAttackOffset:0):currentReactionOffset),currentActorObject.basePositionY);
-        currentActorObject.actorNameLabel.setX(currentActorImage.x);
+        currentActorObject.actorNameLabel?.setX(currentActorImage.x);
         currentActorImage.setAlpha(currentActorIndex===currentExecution.actorObjects.length-1&&currentReactionResult?.targetHealthDepleted?0.55:1);
         const attackStart=currentExecution.monsterAttackStart;
         const renderedMonsterAttack = currentActorIndex===0 && attackStart!==null && currentElapsedTime>=ACTION_LAYOUT_DURATION+attackStart

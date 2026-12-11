@@ -88,6 +88,12 @@ const TEXT = {
   backgroundColor: "#10222dcc",
   padding: { x: 7, y: 4 },
 };
+const PLAYER_NAME_STYLE = {
+  fontFamily: '"Pretendard Variable", system-ui, sans-serif',
+  fontSize: "13px", fontStyle: "bold", color: "#e8fff7",
+  stroke: "#112d29", strokeThickness: 3, resolution: 3,
+  shadow: { offsetX: 0, offsetY: 1, color: "#10231f", blur: 2, fill: true },
+};
 const CENTER = 0.5,
   LABEL_OFFSET = 33,
   DRAG_THRESHOLD = 6 * GAME_INTERNAL_RESOLUTION_SCALE,
@@ -235,6 +241,7 @@ export class MainScene extends Phaser.Scene {
       }
       if (item.object.getData("fieldCombatIndicator")) animateFieldCombatIndicator(item.object, now);
       item.object.setPosition(item.x + offset.x, item.y + offset.y);
+      if (item.object.getData("playerNameLabel")) item.object.setScale(pixel);
       const leader = item.object.getData("turnPlaqueLeader") as Phaser.GameObjects.Graphics | undefined;
       if (leader) {
         const badge = item.object;
@@ -569,7 +576,7 @@ export class MainScene extends Phaser.Scene {
       this.load.start();
     }
     if(!this.battleActionPresentation)this.battleActionPresentation=new BattleActionPresentation(this, () =>
-      this.textures.exists(this.fieldBackgroundTextureKey) ? this.fieldBackgroundTextureKey : BATTLE_BACKGROUND_TEXTURE_KEY);
+      this.textures.exists(this.fieldBackgroundTextureKey) ? this.fieldBackgroundTextureKey : BATTLE_BACKGROUND_TEXTURE_KEY, () => this.state?.me.id);
     this.battleActionPresentation.synchronizePresentationState(s.battle,`${s.generation}:${s.epoch}:${s.location.id}`);
     this.state = s;
     this.receivedStateTimestamp = performance.now();
@@ -944,7 +951,7 @@ export class MainScene extends Phaser.Scene {
               : unit.id === s.me.id
                 ? COLORS.player
                 : COLORS.other,
-            unit.name,
+            unit.id === s.me.id || (unit.side === "ally" && !unit.owner) ? undefined : unit.name,
             unit.id === s.battle.order[s.battle.index],
             s.battle.order.indexOf(unit.id) + 1,
             s.battle.order.indexOf(unit.id) < s.battle.index,
@@ -982,7 +989,7 @@ export class MainScene extends Phaser.Scene {
           this.queueUnit(`member:${member.id}`,
             member.position,
             member.id === s.me.id ? COLORS.player : COLORS.other,
-            member.name,
+            member.id === s.me.id ? undefined : member.name,
             member.id === s.me.id, undefined, false, undefined, undefined, `member:${member.id}`, member.facing ?? (member.id === s.me.id ? s.me.fieldFacing : undefined),
             member.mode === "FIELD" && (member.id === s.me.id ? !!s.me.fieldRest?.active : !!member.fieldRestActive),
           );
@@ -1192,7 +1199,7 @@ export class MainScene extends Phaser.Scene {
     const left=camera.scrollX+(camera.width-width)/2,top=camera.scrollY+(camera.height-height)/2;
     this.actorCache.sync({left,top,right:left+width,bottom:top+height});
   }
-  private unit(pos: Position, color: number, label: string, active: boolean, rank?: number, completed = false, appearance?: Appearance, health?: Pick<Unit, "hp" | "maxHp" | "side" | "healthVisibility">, motionKey?: string, actorWorldFacing?: WorldFacing, actorRestIsActive = false, currentFieldCombatIndicator?: FieldCombatIndicator) {
+  private unit(pos: Position, color: number, label: string | undefined, active: boolean, rank?: number, completed = false, appearance?: Appearance, health?: Pick<Unit, "hp" | "maxHp" | "side" | "healthVisibility">, motionKey?: string, actorWorldFacing?: WorldFacing, actorRestIsActive = false, currentFieldCombatIndicator?: FieldCombatIndicator) {
     const firstChild=this.children.list.length;
     const p = this.calculateActorPlacement(pos, appearance),
       g = this.add.graphics();
@@ -1235,8 +1242,15 @@ export class MainScene extends Phaser.Scene {
       this.add.image(p.x, turnNumberY(image), plaque.key).setOrigin(CENTER, 1)
         .setAlpha(completed && !highlighted ? 0.82 : 1).setData("turnPlaqueLeader", leader)
         .setDepth(this.annotationDepth() + ACTOR_DEPTH.labelOffset);
-    } else if (!currentFieldCombatIndicator && (active || (this.selected?.column === pos.column && this.selected.row === pos.row))) {
-      this.add.text(p.x, p.y - height - LABEL_OFFSET / 2, label, appearance ? { ...TEXT, color: `#${color.toString(16).padStart(6, "0")}` } : TEXT).setOrigin(CENTER, 1).setDepth(this.annotationDepth() + ACTOR_DEPTH.labelOffset);
+    }
+    if (label && !appearance) {
+      // 전투에서는 머리 위 순번과 겹치지 않도록 발밑에 이름을 둔다.
+      const playerNameBelow = rank !== undefined;
+      this.add.text(p.x, playerNameBelow ? p.y : turnNumberY(image), label, PLAYER_NAME_STYLE)
+        .setOrigin(CENTER, playerNameBelow ? 0 : 1).setData("playerNameLabel", true)
+        .setDepth(this.annotationDepth() + ACTOR_DEPTH.labelOffset);
+    } else if (label && appearance && rank === undefined && !currentFieldCombatIndicator && this.selected?.column === pos.column && this.selected.row === pos.row) {
+      this.add.text(p.x, p.y - height - LABEL_OFFSET / 2, label, { ...TEXT, color: `#${color.toString(16).padStart(6, "0")}` }).setOrigin(CENTER, 1).setDepth(this.annotationDepth() + ACTOR_DEPTH.labelOffset);
     }
     if(motionKey)for(const child of this.children.list.slice(firstChild)){
       const object=child as Phaser.GameObjects.Image;
