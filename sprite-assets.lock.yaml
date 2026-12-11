@@ -1336,3 +1336,6 @@ files:
 - path: assets/effects/field-route/dandelion-drift-v1.webp
   source_path: assets/sprites/effects/field-route/dandelion-drift-v1.webp
   sha256: 3933791d7114559e80a1b4a6fe0c015a5e8e5a7904bc3176e27006ff336a51fc
+- path: assets/effects/field-route/selection-ripple-v1.webp
+  source_path: assets/sprites/effects/field-route/selection-ripple-v1.webp
+  sha256: df9bcc56ff4d1f8aba27787a6eb24ebae76f5c79f829ab48d12450209a14bc6c

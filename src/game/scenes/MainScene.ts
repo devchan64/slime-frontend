@@ -49,6 +49,7 @@ import { drawWaypoint, preloadWaypointGuide } from "../terrain/waypoint";
 import { drawPersonalMarker } from '../terrain/personalMarkers';
 import {drawGuardCenterSprite, preloadGuardCenterSprites} from "../terrain/guardCenters";
 import { fieldRouteFootprints } from "../terrain/fieldRouteFootprints";
+import selectionRippleSheetSource from "../../../../slime-assets/assets/sprites/effects/field-route/selection-ripple-v1.webp";
 import footprintSource from "../../../../slime-assets/assets/sprites/effects/field-route/footprint-v1.webp";
 import meadowWindSheetSource from "../../../../slime-assets/assets/sprites/effects/field-route/dandelion-drift-v1.webp";
 import destinationSource from "../../../../slime-assets/assets/sprites/effects/field-route/destination-v2.webp";
@@ -102,7 +103,11 @@ const MOVE_OVERLAY = {
   arrivalInset: 0.72, arrivalWidth: 1.3,
 };
 const ROUTE_DESTINATION_FRAME_COUNT = 8;
-const MEADOW_SEED_DURATION_MULTIPLIER = 2.5;
+const MEADOW_SELECTION_FRAME_RATE = 8;
+const MEADOW_SELECTION_FRAME_COUNT = 12;
+// 마지막 프레임의 반투명도 50% 윤곽(175×75)을 2:1 타일과 같은 비율로 맞춘다.
+const MEADOW_RIPPLE_HEIGHT_SCALE = 7 / 6;
+const MEADOW_SEED_FLIGHT_TICKS = ROUTE_DESTINATION_FRAME_COUNT * 2.5;
 type WindRoutePoint = { x: number; y: number };
 const meadowSeedFlightFrames = [
   { progress: 0, lift: 0 }, { progress: 0.08, lift: 3 },
@@ -245,6 +250,9 @@ export class MainScene extends Phaser.Scene {
   private cityBuildingRegions: CityBuildingRegion[] = [];
   private safeBarrierSprites: Phaser.GameObjects.Mesh[] = [];
   private meadowRouteSignature = "";
+  private meadowSelectionStartedAt = -Infinity;
+  private meadowDestinationGlow?: Phaser.GameObjects.Image;
+  private meadowDestinationFootprint?: Phaser.GameObjects.Image;
   private meadowWindStartTime = 0;
   private meadowWindSprites: { image: Phaser.GameObjects.Image; delayFrames: number; start: WindRoutePoint; bend?: WindRoutePoint; end: WindRoutePoint }[] = [];
   private routeDestinationImage: Phaser.GameObjects.Image | undefined;
@@ -258,6 +266,7 @@ export class MainScene extends Phaser.Scene {
     this.onFailure = onFailure;
   }
   preload() {
+    this.load.spritesheet("field-selection-ripple", selectionRippleSheetSource, { frameWidth: 192, frameHeight: 96 });
     this.load.image("field-route-footprint", footprintSource);
     this.load.spritesheet("field-route-meadow-wind", meadowWindSheetSource, { frameWidth: 96, frameHeight: 56 });
     this.load.spritesheet("field-route-destination", destinationSource, { frameWidth: 96, frameHeight: 56 });
@@ -430,8 +439,7 @@ export class MainScene extends Phaser.Scene {
           ? findNearestWalkableTile(at, this.state.map, this.project)
           : currentSurfaceCell);
       if (cell) {
-        this.selected = cell;
-        this.draw();
+        this.selectCell(cell);
         this.onSelect(cell, this.state.battle ? undefined : [...fieldTargetIdentifiers]);
       }
     });
@@ -467,8 +475,7 @@ export class MainScene extends Phaser.Scene {
         cell.column < columns &&
         cell.row < rows
       ) {
-        this.selected = cell;
-        this.draw();
+        this.selectCell(cell);
         this.onSelect(cell);
       }
     });
@@ -484,6 +491,17 @@ export class MainScene extends Phaser.Scene {
   }
   selectCell(position: Position | null, focus = false) {
     if(this.battleActionPresentation?.isPresentationActive())return;
+    if (position?.column !== this.selected?.column || position?.row !== this.selected?.row) {
+      // 리소스 대기로 다음 지도 그리기가 지연돼도 이전 선택의 홀씨와 종점은 즉시 지운다.
+      for (const { image } of this.meadowWindSprites) image.destroy();
+      this.meadowWindSprites = [];
+      this.meadowDestinationGlow?.destroy();
+      this.meadowDestinationFootprint?.destroy();
+      this.meadowDestinationGlow = undefined;
+      this.meadowDestinationFootprint = undefined;
+      this.meadowRouteSignature = "";
+      this.meadowSelectionStartedAt = position ? performance.now() : -Infinity;
+    }
     this.selected = position;
     if (this.sys.isActive()) {
       this.draw();
@@ -542,24 +560,42 @@ export class MainScene extends Phaser.Scene {
       if (Number(this.routeDestinationImage.frame.name) !== currentDestinationFrame)
         this.routeDestinationImage.setFrame(currentDestinationFrame);
     }
+    if (this.meadowDestinationGlow?.active) {
+      const currentRippleFrame = this.meadowSelectionFrame();
+      if (Number(this.meadowDestinationGlow.frame.name) !== currentRippleFrame) this.meadowDestinationGlow.setFrame(currentRippleFrame);
+    }
     this.updateMeadowWindFrames();
     updateFieldActorOcclusion(this);
     this.battleActionPresentation?.updateActionPresentation(performance.now());
   }
+  private meadowSelectionFrame() {
+    const finalSelectionFrame = MEADOW_SELECTION_FRAME_COUNT - 1;
+    const elapsedSelectionFrames = Math.floor((performance.now() - this.meadowSelectionStartedAt) * MEADOW_SELECTION_FRAME_RATE / 1000);
+    return this.reducedMotionPreference.matches ? finalSelectionFrame : Math.min(elapsedSelectionFrames, finalSelectionFrame);
+  }
+
   private updateMeadowWindFrames() {
-    const elapsedWindFrames = Math.floor((this.time.now - this.meadowWindStartTime) * BOARD_ANIMATION_FRAME_RATE / (1000 * MEADOW_SEED_DURATION_MULTIPLIER));
+    const elapsedWindFrames = Math.floor((this.time.now - this.meadowWindStartTime) * BOARD_ANIMATION_FRAME_RATE / 1000);
     for (const { image, delayFrames, start, bend, end } of this.meadowWindSprites) {
       const localWindFrame = elapsedWindFrames - delayFrames;
-      const showWindFrame = !this.reducedMotionPreference.matches && localWindFrame >= 0 && localWindFrame < ROUTE_DESTINATION_FRAME_COUNT;
+      const showWindFrame = !this.reducedMotionPreference.matches && localWindFrame >= 0 && localWindFrame < MEADOW_SEED_FLIGHT_TICKS;
       image.setVisible(showWindFrame);
       if (!showWindFrame) continue;
-      const { progress, lift } = meadowSeedFlightFrames[localWindFrame];
+      // 비행 거리만 20틱에 걸쳐 나누고, 홀씨 자세는 매 틱마다 왕복 재생한다.
+      const flightKeyPosition = localWindFrame * (meadowSeedFlightFrames.length - 1) / (MEADOW_SEED_FLIGHT_TICKS - 1);
+      const previousFlightKey = meadowSeedFlightFrames[Math.floor(flightKeyPosition)];
+      const nextFlightKey = meadowSeedFlightFrames[Math.ceil(flightKeyPosition)];
+      const flightKeyFraction = flightKeyPosition % 1;
+      const progress = Phaser.Math.Linear(previousFlightKey.progress, nextFlightKey.progress, flightKeyFraction);
+      const lift = Phaser.Math.Linear(previousFlightKey.lift, nextFlightKey.lift, flightKeyFraction);
+      const lastSpriteFrame = ROUTE_DESTINATION_FRAME_COUNT - 1;
+      const seedSpriteFrame = lastSpriteFrame - Math.abs(lastSpriteFrame - localWindFrame % (2 * lastSpriteFrame));
       // 굽이 중앙을 거쳐야 담장이나 대각선 너머로 지름길을 안내하지 않는다.
       const windPassedBend = bend && progress >= 0.5;
       const windSegmentStart = windPassedBend ? bend : start;
       const windSegmentEnd = bend && !windPassedBend ? bend : end;
       const windSegmentProgress = bend ? (windPassedBend ? progress * 2 - 1 : progress * 2) : progress;
-      image.setFrame(localWindFrame).setFlipX(windSegmentEnd.x < windSegmentStart.x).setPosition(
+      image.setFrame(seedSpriteFrame).setFlipX(windSegmentEnd.x < windSegmentStart.x).setPosition(
         Phaser.Math.Linear(windSegmentStart.x, windSegmentEnd.x, windSegmentProgress),
         Phaser.Math.Linear(windSegmentStart.y, windSegmentEnd.y, windSegmentProgress) - lift
       );
@@ -772,6 +808,8 @@ export class MainScene extends Phaser.Scene {
     const selectedFieldPath = selectedFieldRoute(s,this.selected);
     const currentPreviewPath = selectedMove?.path ?? selectedFieldPath;
     this.meadowWindSprites = [];
+    this.meadowDestinationGlow = undefined;
+    this.meadowDestinationFootprint = undefined;
     const meadowPathSelected = !s.battle && s.map.id === "meadow" && !!currentPreviewPath?.length;
     const meadowRouteSignature = meadowPathSelected ? JSON.stringify([s.me.position, currentPreviewPath]) : "";
     if (this.meadowRouteSignature !== meadowRouteSignature) {
@@ -810,18 +848,20 @@ export class MainScene extends Phaser.Scene {
           const previousRoutePoint = points[routeStepIndex - 1];
           const isRouteDestination = routeStepIndex === last;
           const selectedGroundKind = fieldTerrainAt(s.map, currentRouteCell.column, currentRouteCell.row, meadowRoadCells);
-          if (["grass", "dew", "flowers"].includes(selectedGroundKind)) {
+          const shortRouteArrival = isRouteDestination && last <= 2;
+          if (shortRouteArrival || ["grass", "dew", "flowers"].includes(selectedGroundKind)) {
             const meadowWindImage = this.add.image(projectedRoutePoint.x, projectedRoutePoint.y, "field-route-meadow-wind")
               .setOrigin(0.5, 0.9).setDisplaySize(56, 33).setFlipX(projectedRoutePoint.x < previousRoutePoint.x)
-              .setDepth(this.depth(currentRouteCell) + TERRAIN_DEPTH.overlay);
+              .setDepth(shortRouteArrival ? this.annotationDepth() + 1 : this.depth(currentRouteCell) + TERRAIN_DEPTH.overlay);
             const nextRoutePoint = points[routeStepIndex + 1];
             const windBendPoint = routeStepIndex === firstMeadowBendIndex ? projectedRoutePoint : undefined;
+            const seedDepartureFraction = shortRouteArrival ? 0.65 : 0.45;
             this.meadowWindSprites.push({
               image: meadowWindImage,
-              delayFrames: this.meadowWindSprites.length * 4,
+              delayFrames: shortRouteArrival ? 0 : this.meadowWindSprites.length * (MEADOW_SEED_FLIGHT_TICKS / 2),
               start: {
-                x: Phaser.Math.Linear(previousRoutePoint.x, projectedRoutePoint.x, 0.45),
-                y: Phaser.Math.Linear(previousRoutePoint.y, projectedRoutePoint.y, 0.45)
+                x: Phaser.Math.Linear(previousRoutePoint.x, projectedRoutePoint.x, seedDepartureFraction),
+                y: Phaser.Math.Linear(previousRoutePoint.y, projectedRoutePoint.y, seedDepartureFraction)
               },
               bend: windBendPoint,
               end: windBendPoint ? {
@@ -831,8 +871,11 @@ export class MainScene extends Phaser.Scene {
             });
           }
           if (isRouteDestination) {
-            this.add.image(projectedRoutePoint.x, projectedRoutePoint.y, "field-route-footprint")
-              .setDisplaySize(10, 17).setAlpha(0.78).setDepth(this.annotationDepth())
+            this.meadowDestinationGlow = this.add.image(projectedRoutePoint.x, projectedRoutePoint.y, "field-selection-ripple", this.meadowSelectionFrame())
+              .setDisplaySize(this.currentTileDimensions.width, this.currentTileDimensions.height * MEADOW_RIPPLE_HEIGHT_SCALE)
+              .setAlpha(0.8).setDepth(this.depth(currentRouteCell) + TERRAIN_DEPTH.overlay);
+            this.meadowDestinationFootprint = this.add.image(projectedRoutePoint.x, projectedRoutePoint.y, "field-route-footprint")
+              .setDisplaySize(12, 19).setAlpha(0.94).setDepth(this.annotationDepth())
               .setRotation(Math.atan2(projectedRoutePoint.y - previousRoutePoint.y, projectedRoutePoint.x - previousRoutePoint.x) + Math.PI / 2);
           }
         }
