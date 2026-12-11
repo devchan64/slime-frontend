@@ -121,6 +121,7 @@ export function BattlePanel({ me, battle, actor, selected, disabled, select, exe
   const own = !currentAutomaticEnabled && battle.tactics.canAct && current?.id === actor;
   const apExhausted = own && battle.status === "ACTIVE" && !!current && (actionPoints(current)?.value ?? 1) <= 0;
   const move = battle.tactics.moves.find(m => same(m.position, selected));
+  const currentMoveCostLabel = move ? (move.expectedApCost !== undefined ? ' · ' + t('battle.terrainApPreview',{base:move.apCost!,expected:move.expectedApCost,max:move.maximumApCost!}) : move.apCost !== undefined ? ' · ' + t('battle.apPreview',{cost:move.apCost,remaining:move.apAfter!}) : '') : '';
   const target = battle.units.find(u => !isHealthDepleted(u) && same(u.position, selected));
   const attack = battle.tactics.attacks.find(a => a.targetId === target?.id);
   const valid = own && mode !== null && (mode === "MOVE" ? !!move : mode === "ATTACK" ? !!attack : true);
@@ -129,6 +130,9 @@ export function BattlePanel({ me, battle, actor, selected, disabled, select, exe
   const slottedSkill = selectedSkill && (me.battleSkillLoadout ?? []).includes(selectedSkill) ? selectedSkill : null;
   const skillAction = availableSkillAction(battle, actor, slottedSkill, slottedSkill ? me.skills[slottedSkill] : 0);
   const name = (id: string) => battle.units.find(u => u.id === id)?.name || id;
+  const moveTargetSummary = move?.attacks.length ? t('battle.arrivalTargetNames',{names:move.attacks.map(candidate=>name(candidate.targetId)).join(', ')})
+    : move?.conditionalAttacks?.length ? t('battle.conditionalTargetNames',{names:move.conditionalAttacks.map(candidate=>name(candidate.targetId)).join(', ')})
+    : t('battle.noArrivalTargets');
   return <>
     <BorrowedExclusionNotice currentExcludedEntries={battle.excludedBorrowedParticipants ?? []}/>
   <section class="card battle-panel battle-control-card" aria-label={t('battle.controls')}>
@@ -152,6 +156,12 @@ export function BattlePanel({ me, battle, actor, selected, disabled, select, exe
     <BattleActionPoints battle={battle} selected={selected} />
     {player?.healthRecoveryPending && <p class="battle-action-hint" role="status">{t("battle.recoveryPending")}</p>}
     <p class={`battle-action-hint${apExhausted ? " battle-ap-exhausted" : ""}`} role="status" aria-live="polite">{automaticAllyTurn ? t('battle.automaticAllyTurn', {name: current.name}) : currentAutomaticEnabled ? t('battle.automaticActiveHelp') : apExhausted ? t("battle.apExhausted") : !own ? t('battle.waitFor',{name:current?.name ?? t('battle.participant')}) : skillsOpen ? t('battle.selectSkillHelp') : mode === "MOVE" ? t('battle.moveHint') : mode === "ATTACK" ? t('battle.attackHint') : t('battle.endHint')}</p>
+    {own && !skillsOpen && mode === 'MOVE' && move && <div class="battle-move-choice">
+      <span role="status">{t('battle.destinationCell',{column:move.position.column,row:move.position.row})}{currentMoveCostLabel}</span>
+      <span>{moveTargetSummary}</span>
+      <button class="secondary compact" onClick={()=>{setConfirming(false);select(null);}}>{t('battle.clearSelection')}</button>
+      <button class="compact" disabled={disabled} onClick={()=>setConfirming(true)}>{t('battle.confirmAction',{action:t('battle.move')})}</button>
+    </div>}
     <div class="battle-button-toolbar">
     <div class="battle-mode-buttons" role="group" aria-label={t('battle.actions')}>
       {(["MOVE", "ATTACK"] as Mode[]).map(value => <button
@@ -218,7 +228,7 @@ export function BattlePanel({ me, battle, actor, selected, disabled, select, exe
     {!skillsOpen && mode !== null && <>
     {mode === "MOVE" && <div class="battle-range-legend" aria-label={t('battle.movementLegend')}>
       <span><i class="range-key range-key-move" aria-hidden="true" />{t('battle.moveTiles')}</span>
-      <span><i class="range-key range-key-path" aria-hidden="true">1</i>{t('battle.pathLine')}</span>
+      <span><i class="range-key range-key-path" aria-hidden="true"/>{t('battle.pathLine')}</span>
       {move && <span><i class="range-key range-key-arrival" aria-hidden="true" />{t('battle.arrivalLine')}</span>}
     </div>}
     <div class="battle-command-content">{mode !== "ATTACK" && <div class="command-preview" aria-live="polite">
@@ -230,7 +240,7 @@ export function BattlePanel({ me, battle, actor, selected, disabled, select, exe
       {battle.acted && !apBattle ? <p>{t('battle.moveEndsTurn')}</p> : <>
         <p>{t('battle.arrivalRange',{range:current?.range?.join('~') ?? ''})}</p>
         {move.attacks.length ? <ul>{move.attacks.map(a => <li>{name(a.targetId)} · {t('battle.expectedDamage',{damage:a.damage})}</li>)}</ul>
-          : <p>{t('battle.noArrivalTargets')}</p>}
+          : <p>{moveTargetSummary}</p>}
         <small>{t('battle.moveOnly')}</small>
       </>}
     </div>}
@@ -274,7 +284,7 @@ export function BattlePanel({ me, battle, actor, selected, disabled, select, exe
     confirm={() => { setSurrenderDialogOpen(false); execute("SURRENDER"); }} />}
   {actionConfirmationVisible && mode && <BattleConfirmation
     title={t('battle.confirmAction',{action:t(LABELS[mode])})}
-    summary={mode === "MOVE" && move ? t('battle.moveRoute',{count:move.cost,path:move.path.map(p => `(${p.column}, ${p.row})`).join(' → ')}) + (move.expectedApCost !== undefined ? ' · ' + t('battle.terrainApPreview',{base:move.apCost!,expected:move.expectedApCost,max:move.maximumApCost!}) : move.apCost !== undefined ? ' · ' + t('battle.apPreview',{cost:move.apCost,remaining:move.apAfter!}) : '')
+    summary={mode === "MOVE" && move ? t('battle.moveRoute',{count:move.cost,path:move.path.map(p => `(${p.column}, ${p.row})`).join(' → ')}) + currentMoveCostLabel
       : mode === "ATTACK" && target && attack ? `${target.name} · ${t('battle.expectedDamage',{damage:attack.damage})}` + (attack.apCost !== undefined && current?.ap !== undefined ? ' · ' + t('battle.apPreview',{cost:attack.apCost,remaining:current.ap-attack.apCost}) : '')
       : apBattle ? t(current && current.ap !== undefined && current.ap >= 1 ? 'battle.turnEndChoice' : 'battle.guardEndUnavailable') : battle.acted ? t('battle.endNoGuard') : t('battle.endWithGuard')}
     confirmButtonLabel={apBattle && mode === "END_TURN" ? t('battle.plainEndTurn') : undefined}

@@ -47,8 +47,8 @@ selected: "Selected"
 help: "Battle help"
 movementLegend: "Movement range legend"
 moveTiles: "Blue outline · Movement range"
-pathLine: "Numbers · Steps, double ring · Destination"
-arrivalLine: "Orange inner line · Attack after arrival"
+pathLine: "Footprints · Route, golden leaves · Destination"
+arrivalLine: "Amber inset · Range, paired pointers · Target"
 chooseTile: "Select a shaded blue tile to preview your move."
 endAfterAction: "You have used your action. End the turn without additional guard."
 autoGuardHelp: "Give up remaining movement and guard automatically. Basic attack damage received is halved until your next turn."
@@ -225,3 +225,7 @@ spectatorRendering: Show live battlefield
 spectatorActionEffects: Battle action effects
 openBattleReport: "View battle report"
 finalHitSummary: "{actor} → {target} · {damage} damage"
+
+destinationCell: "Destination ({column}, {row})"
+arrivalTargetNames: "Attack available · {names}"
+conditionalTargetNames: "Attack if enough AP remains · {names}"

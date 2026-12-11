@@ -1327,3 +1327,12 @@ files:
 - path: assets/structures/stonewarm-limestone-outcrop-v1.png
   source_path: assets/billboards/versions/1329b464bdb65ebce28536fa767615d97d0255d3dce9962a86e651e8f3b1227d.png
   sha256: 1329b464bdb65ebce28536fa767615d97d0255d3dce9962a86e651e8f3b1227d
+- path: assets/effects/field-route/footprint-v1.webp
+  source_path: assets/sprites/effects/field-route/footprint-v1.webp
+  sha256: 6c2cbc0196f1b30db01a3eee7ee9790defdf48da1a1e3d5b15a8c190e4ff9e5c
+- path: assets/effects/field-route/destination-v2.webp
+  source_path: assets/sprites/effects/field-route/destination-v2.webp
+  sha256: e53d1b76a1060ec1ec11e0dfcb80f58dfa12f53a8ac7a1b632e373cf07ed4cb1
+- path: assets/effects/field-route/dandelion-drift-v1.webp
+  source_path: assets/sprites/effects/field-route/dandelion-drift-v1.webp
+  sha256: 3933791d7114559e80a1b4a6fe0c015a5e8e5a7904bc3176e27006ff336a51fc

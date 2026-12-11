@@ -1,8 +1,8 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
-const {outputFiles}=await build({stdin:{contents:`export {movementOutlineEdges} from './src/game/battle/movementOutline'; export * from './src/game/terrain/rotation'; export * from './src/game/terrain/elevation'; export {elevationRange} from './src/game/terrain/viewport';`,resolveDir:process.cwd()},bundle:true,write:false,format:'esm',platform:'node'});
-const {movementOutlineEdges,elevationRange,toView,fromView,rotatedSurface,nextRotation,rotateConnections,project,pickSurface,canStep,heightAt,cliffFaces}=await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
+const {outputFiles}=await build({stdin:{contents:`export {fieldRouteFootprints} from './src/game/terrain/fieldRouteFootprints'; export {movementOutlineEdges} from './src/game/battle/movementOutline'; export * from './src/game/terrain/rotation'; export * from './src/game/terrain/elevation'; export {elevationRange} from './src/game/terrain/viewport';`,resolveDir:process.cwd()},bundle:true,write:false,format:'esm',platform:'node'});
+const {fieldRouteFootprints,movementOutlineEdges,elevationRange,toView,fromView,rotatedSurface,nextRotation,rotateConnections,project,pickSurface,canStep,heightAt,cliffFaces}=await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
 test('직사각형 맵의 네 방향 투영과 클릭이 원래 논리 좌표를 보존한다',()=>{
  const map={columns:5,rows:3,elevations:Array.from({length:3},()=>Array(5).fill(0))};
  for(let turn=0;turn<4;turn++){
@@ -94,4 +94,27 @@ test('이동 범위는 회전 후에도 같은 높이의 이동 칸 사이만 �
   assert.deepEqual(movementOutlineEdges(cell,map,turn,allowed),[0,1,2,3].filter(edge=>edge!==hiddenEdge));
  }
  assert.deepEqual(movementOutlineEdges(cell,map,0,new Set(['1,0'])),[0,1,2,3]);
+});
+
+test('경사와 굽이가 있는 이동 경로에서 발끝은 네 시점 모두 다음 칸을 향한다', () => {
+  const map = {columns: 3, rows: 3, elevations: [[0,0,0],[0,1,0],[0,0,0]]};
+  const route = [[0,1],[1,1],[1,2],[0,2],[0,1]].map(([column,row]) => ({column,row}));
+  for (let turn = 0; turn < 4; turn++) {
+    const view = rotatedSurface(map, turn);
+    const points = route.map(cell => project(toView(cell, map, turn), view));
+    assert.equal(fieldRouteFootprints(points.slice(0, 2)).length, 0);
+    const prints = fieldRouteFootprints(points);
+    assert.equal(prints.length, (route.length - 1) * 2);
+    prints.forEach((print, i) => {
+      const segment = Math.floor(i / 2);
+      const from = points[segment], to = points[segment + 1];
+      const dx = to.x - from.x, dy = to.y - from.y;
+      const progress = ((print.x-from.x)*dx + (print.y-from.y)*dy) / (dx*dx+dy*dy);
+      assert.ok(Math.abs(progress - (i % 2 ? 0.75 : 0.25)) < 1e-9);
+      const length = Math.hypot(dx, dy);
+      assert.ok(Math.abs(Math.sin(print.rotation) - dx / length) < 1e-9);
+      assert.ok(Math.abs(-Math.cos(print.rotation) - dy / length) < 1e-9);
+      assert.equal(print.flipX, i % 2 === 1);
+    });
+  }
 });

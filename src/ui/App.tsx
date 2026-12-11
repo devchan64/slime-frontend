@@ -167,6 +167,7 @@ export function App() {
     [renderFailed, setRenderFailed] = useState(false);
   const container = useRef<HTMLDivElement>(null),
     renderer = useRef<ReturnType<typeof createGame> | null>(null);
+  const currentBattleOverlayMode = useRef<"MOVE" | "ATTACK" | null>(null);
   const selectedFieldCommands = useRef<HTMLDivElement>(null);
   const serverOffset = useRef(0);
   const stateRef = useRef(state);
@@ -322,6 +323,7 @@ export function App() {
           setRenderError(message);
           setStatus(message);
         });
+        renderer.current.scene.setBattleMode(currentBattleOverlayMode.current);
         const initialSceneSnapshot = (battleReport ? battleReportSceneSnapshot.current : null) ?? stateRef.current;
         if (initialSceneSnapshot) renderer.current.scene.setState(localizedMonsters({...initialSceneSnapshot,
           map: localizedFieldMap(initialSceneSnapshot.map, getLocale())}, getLocale()));
@@ -827,7 +829,7 @@ export function App() {
               <button onClick={() => setBattleReportOpened(true)}>{t('battle.openBattleReport')}</button>
             </section>}
             {battle && !battleReport && <BattlePanel me={state.me} battle={battle} selectionIntent={battleSelectionIntent} actor={state.me.id} monsterLoreLevel={state.me.skillUseLocks?.monster_lore ? 0 : state.me.skills.monster_lore ?? 0} selected={selected}
-              disabled={disabled || currentBattleActionSettings.busy || state.me.requiresStartSpawn} onMode={mode => renderer.current?.scene.setBattleMode(mode)}
+              disabled={disabled || currentBattleActionSettings.busy || state.me.requiresStartSpawn} onMode={mode => {currentBattleOverlayMode.current=mode;renderer.current?.scene.setBattleMode(mode);}}
               select={p => { renderer.current?.scene.selectCell(p); setSelected(p); }} execute={battleCommand} />}
             {!battleReport && battle?.status === 'ACTIVE' && <SpectatorBattleChat key={battle.id} gameSessionClient={client}
               currentBattleIdentifier={battle.id} latestMessageIdentifier={state.spectatorChatRevision}/>}

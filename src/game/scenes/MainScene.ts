@@ -48,6 +48,10 @@ import { createTerrainAtlas, preloadTerrain, resolveGrassFrameForMap, resolveTow
 import { drawWaypoint, preloadWaypointGuide } from "../terrain/waypoint";
 import { drawPersonalMarker } from '../terrain/personalMarkers';
 import {drawGuardCenterSprite, preloadGuardCenterSprites} from "../terrain/guardCenters";
+import { fieldRouteFootprints } from "../terrain/fieldRouteFootprints";
+import footprintSource from "../../../../slime-assets/assets/sprites/effects/field-route/footprint-v1.webp";
+import meadowWindSheetSource from "../../../../slime-assets/assets/sprites/effects/field-route/dandelion-drift-v1.webp";
+import destinationSource from "../../../../slime-assets/assets/sprites/effects/field-route/destination-v2.webp";
 import { preloadFieldScenery } from "../terrain/scenery";
 import { preloadSafeTower } from "../terrain/safeTower";
 import { drawSafeBoundaryAura } from "../terrain/safeBarrier";
@@ -90,17 +94,22 @@ const CENTER = 0.5,
   FIELD_ZOOM_MAXIMUM = 5.6 * GAME_INTERNAL_RESOLUTION_SCALE / WORLD_UNIT_MIGRATION,
   TURN_BADGE_OFFSET = 21,
   TURN_BADGE_RADIUS = 14,
-  PATH_WIDTH = 4,
-  PATH_NODE_RADIUS = 9,
-  PATH_COLOR = 0x9eeeff,
-  PATH_OUTLINE = 0x12343b,
   ARRIVAL_COLOR = 0xffbb66;
 const DEFAULT_TILE_ZOOM = MAP_DEFAULT_ZOOM * GAME_INTERNAL_RESOLUTION_SCALE;
 const MOVE_OVERLAY = {
-  fill: 0x168ee0, alpha: 0.26, pathFill: 0x62dcff, pathAlpha: 0.45,
-  outline: 0x071e35, outlineWidth: 5, edge: 0x9ceaff, edgeWidth: 2.5,
-  arrivalInset: 0.72, arrivalWidth: 3, targetWidth: 5,
+  fill: 0x168ee0, alpha: 0.13, pathFill: 0x62dcff, pathAlpha: 0.2,
+  outline: 0x071e35, outlineWidth: 3, edge: 0x9ceaff, edgeWidth: 1.5,
+  arrivalInset: 0.72, arrivalWidth: 1.3,
 };
+const ROUTE_DESTINATION_FRAME_COUNT = 8;
+const MEADOW_SEED_DURATION_MULTIPLIER = 2.5;
+type WindRoutePoint = { x: number; y: number };
+const meadowSeedFlightFrames = [
+  { progress: 0, lift: 0 }, { progress: 0.08, lift: 3 },
+  { progress: 0.21, lift: 5 }, { progress: 0.37, lift: 6 },
+  { progress: 0.5, lift: 6 }, { progress: 0.73, lift: 5 },
+  { progress: 0.91, lift: 2 }, { progress: 1, lift: 0 }
+] as const;
 const ACTOR_DEPTH = { labelOffset: 0.01 };
 const ACTOR_PICK_ALPHA_MINIMUM = 1;
 const TERRAIN_FIREFLY_SHEET_SOURCE=new URL('../../../../slime-assets/assets/sprites/effects/terrain/firefly-swarm-sheet-v1.png',import.meta.url).href;
@@ -235,6 +244,10 @@ export class MainScene extends Phaser.Scene {
   private registeredGroundOverrides?: readonly {textureKey:string}[];
   private cityBuildingRegions: CityBuildingRegion[] = [];
   private safeBarrierSprites: Phaser.GameObjects.Mesh[] = [];
+  private meadowRouteSignature = "";
+  private meadowWindStartTime = 0;
+  private meadowWindSprites: { image: Phaser.GameObjects.Image; delayFrames: number; start: WindRoutePoint; bend?: WindRoutePoint; end: WindRoutePoint }[] = [];
+  private routeDestinationImage: Phaser.GameObjects.Image | undefined;
   private reducedMotionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
   constructor(onSelect: (p: Position, fieldTargetIdentifiers?: string[]) => void, onReady: (location: string) => void, onFailure: (failureNoticeValue: Notice, currentFailureDetail?: {stage:"terrain-validation"|"asset-load"; error:unknown}) => void,currentMapResourceKeys?:string[],currentActorResourceKinds?:string[]) {
     super("world");
@@ -245,6 +258,9 @@ export class MainScene extends Phaser.Scene {
     this.onFailure = onFailure;
   }
   preload() {
+    this.load.image("field-route-footprint", footprintSource);
+    this.load.spritesheet("field-route-meadow-wind", meadowWindSheetSource, { frameWidth: 96, frameHeight: 56 });
+    this.load.spritesheet("field-route-destination", destinationSource, { frameWidth: 96, frameHeight: 56 });
     this.load.image('safe-terrain-firefly-swarm',TERRAIN_FIREFLY_SHEET_SOURCE);
     this.load.image('safe-terrain-moth-swarm',TERRAIN_MOTH_SHEET_SOURCE);
     this.load.image('safe-terrain-lake-fog',TERRAIN_FOG_SHEET_SOURCE);
@@ -520,9 +536,37 @@ export class MainScene extends Phaser.Scene {
     this.syncActorViewport();
     this.animateFieldActors();
     this.renderFieldBattleEffects();
+    if (this.routeDestinationImage?.active) {
+      const currentDestinationFrame = this.reducedMotionPreference.matches ? 0
+        : Math.floor(this.time.now * BOARD_ANIMATION_FRAME_RATE / 1000) % ROUTE_DESTINATION_FRAME_COUNT;
+      if (Number(this.routeDestinationImage.frame.name) !== currentDestinationFrame)
+        this.routeDestinationImage.setFrame(currentDestinationFrame);
+    }
+    this.updateMeadowWindFrames();
     updateFieldActorOcclusion(this);
     this.battleActionPresentation?.updateActionPresentation(performance.now());
   }
+  private updateMeadowWindFrames() {
+    const elapsedWindFrames = Math.floor((this.time.now - this.meadowWindStartTime) * BOARD_ANIMATION_FRAME_RATE / (1000 * MEADOW_SEED_DURATION_MULTIPLIER));
+    for (const { image, delayFrames, start, bend, end } of this.meadowWindSprites) {
+      const localWindFrame = elapsedWindFrames - delayFrames;
+      const showWindFrame = !this.reducedMotionPreference.matches && localWindFrame >= 0 && localWindFrame < ROUTE_DESTINATION_FRAME_COUNT;
+      image.setVisible(showWindFrame);
+      if (!showWindFrame) continue;
+      const { progress, lift } = meadowSeedFlightFrames[localWindFrame];
+      // 굽이 중앙을 거쳐야 담장이나 대각선 너머로 지름길을 안내하지 않는다.
+      const windPassedBend = bend && progress >= 0.5;
+      const windSegmentStart = windPassedBend ? bend : start;
+      const windSegmentEnd = bend && !windPassedBend ? bend : end;
+      const windSegmentProgress = bend ? (windPassedBend ? progress * 2 - 1 : progress * 2) : progress;
+      image.setFrame(localWindFrame).setFlipX(windSegmentEnd.x < windSegmentStart.x).setPosition(
+        Phaser.Math.Linear(windSegmentStart.x, windSegmentEnd.x, windSegmentProgress),
+        Phaser.Math.Linear(windSegmentStart.y, windSegmentEnd.y, windSegmentProgress) - lift
+      );
+
+    }
+  }
+
   resetCameraView() {
     if(this.battleActionPresentation?.isPresentationActive())return;
     this.focus();
@@ -632,6 +676,10 @@ export class MainScene extends Phaser.Scene {
       const target = s.battle!.units.find(u => u.id === a.targetId)!;
       return `${target.position.column},${target.position.row}`;
     }));
+    const conditionalTargetCells = new Set((selectedMove?.conditionalAttacks ?? []).map(candidate => {
+      const target = s.battle!.units.find(unit => unit.id === candidate.targetId)!;
+      return `${target.position.column},${target.position.row}`;
+    }));
     const attackCells = new Set((this.battleMode === "ATTACK" ? s.battle?.tactics.attacks || [] : []).map(a => {
       const target = s.battle!.units.find(u => u.id === a.targetId)!;
       return `${target.position.column},${target.position.row}`;
@@ -640,7 +688,7 @@ export class MainScene extends Phaser.Scene {
     const currentAllySpawnKeys=new Set(this.battleSpawnRegionsVisible?(s.battle?.field.allySpawns??[]).map(currentSpawnPosition=>`${currentSpawnPosition.column},${currentSpawnPosition.row}`):[]);
     const currentEnemySpawnKeys=new Set(this.battleSpawnRegionsVisible?(s.battle?.field.enemySpawns??[]).map(currentSpawnPosition=>`${currentSpawnPosition.column},${currentSpawnPosition.row}`):[]);
     for (const {column,row} of overlayCells(s,textured,this.selected,
-      [this.reachable,previewPath,arrivalRange,attackCells,currentAllySpawnKeys,currentEnemySpawnKeys])) {
+      [this.reachable,previewPath,arrivalRange,arrivalTargets,conditionalTargetCells,attackCells,currentAllySpawnKeys,currentEnemySpawnKeys])) {
         const point = this.project({ column, row });
         const g = this.add.graphics().setDepth(this.depth({column,row}) + TERRAIN_DEPTH.overlay);
         const wall = blockedKeys.has(`${column},${row}`);
@@ -690,8 +738,6 @@ export class MainScene extends Phaser.Scene {
             onPath ? MOVE_OVERLAY.pathAlpha : MOVE_OVERLAY.alpha);
           const corners = this.points(polygon);
           g.fillPoints(corners, true);
-          g.lineStyle(1, MOVE_OVERLAY.edge, 0.38);
-          g.strokePoints(corners, true);
           const edges = movementOutlineEdges({ column, row }, this.surface(), this.rotation, this.reachable);
           for (const [width, color] of [[MOVE_OVERLAY.outlineWidth, MOVE_OVERLAY.outline], [MOVE_OVERLAY.edgeWidth, MOVE_OVERLAY.edge]]) {
             g.lineStyle(width, color);
@@ -709,81 +755,94 @@ export class MainScene extends Phaser.Scene {
             g.fillStyle(ARRIVAL_COLOR, 0.18);
             g.fillPoints(inset, true);
           }
-          g.lineStyle(arrivalTargets.has(cellKey) ? MOVE_OVERLAY.targetWidth : MOVE_OVERLAY.arrivalWidth, ARRIVAL_COLOR);
+          g.lineStyle(MOVE_OVERLAY.arrivalWidth, ARRIVAL_COLOR, 0.72);
           g.strokePoints(inset, true);
         }
-        if (!selectedMove && attackCells.has(`${column},${row}`)) {
-          g.lineStyle(4, COLORS.enemy);
-          g.strokePoints(this.points(polygon), true);
+        if (arrivalTargets.has(cellKey) || conditionalTargetCells.has(cellKey) || attackCells.has(cellKey)) {
+          const targetHalfWidth = this.currentTileDimensions.width * 0.38;
+          const targetHalfHeight = this.currentTileDimensions.height * 0.16;
+          for (const side of [-1, 1]) {
+            const x = point.x + side * targetHalfWidth;
+            const tip = x - side * targetHalfHeight;
+            if (!conditionalTargetCells.has(cellKey)) g.fillStyle(0x843b29).fillTriangle(x, point.y-targetHalfHeight, tip, point.y, x, point.y+targetHalfHeight);
+            g.lineStyle(1.5, 0xffcf9e).strokeTriangle(x, point.y-targetHalfHeight, tip, point.y, x, point.y+targetHalfHeight);
+          }
         }
       }
     const selectedFieldPath = selectedFieldRoute(s,this.selected);
     const currentPreviewPath = selectedMove?.path ?? selectedFieldPath;
+    this.meadowWindSprites = [];
+    const meadowPathSelected = !s.battle && s.map.id === "meadow" && !!currentPreviewPath?.length;
+    const meadowRouteSignature = meadowPathSelected ? JSON.stringify([s.me.position, currentPreviewPath]) : "";
+    if (this.meadowRouteSignature !== meadowRouteSignature) {
+      this.meadowRouteSignature = meadowRouteSignature;
+      this.meadowWindStartTime = this.time.now;
+    }
     if (currentPreviewPath?.length) {
-      const g = this.add.graphics().setDepth(this.annotationDepth());
       const currentRouteOrigin = s.battle ? s.battle.units.find(currentBattleUnit => currentBattleUnit.id === s.me.id)!.position : s.me.position;
-      const points = [currentRouteOrigin, ...currentPreviewPath].map(p => this.project(p));
-      g.setData('fieldRoutePreview', s.battle ? null : currentPreviewPath);
-      if (!s.battle) {
-        const steps = [currentRouteOrigin, ...currentPreviewPath];
-        const routeColor = 0x97f5de;
-        for (let i = 1; i < points.length; i++) {
-          const from = points[i - 1], to = points[i];
-          const length = Math.hypot(to.x - from.x, to.y - from.y);
-          if (!length) continue;
-          const dx = (to.x - from.x) / length, dy = (to.y - from.y) / length;
-          const gap = Math.min(3, length / 5);
-          const next = steps[i + 1];
-          const turns = next && (next.column - steps[i].column !== steps[i].column - steps[i - 1].column ||
-            next.row - steps[i].row !== steps[i].row - steps[i - 1].row);
-          const arrow = length >= 16 && (turns || i % 3 === 1 || i === points.length - 1);
-          const x = (from.x + to.x) / 2, y = (from.y + to.y) / 2;
-          for (const [width, color] of [[5, PATH_OUTLINE], [2, routeColor]]) {
-            g.lineStyle(width, color);
-            g.lineBetween(from.x + dx * gap, from.y + dy * gap, to.x - dx * gap, to.y - dy * gap);
-            if (arrow) {
-              g.beginPath();
-              g.moveTo(x - dx * 3 - dy * 4, y - dy * 3 + dx * 4);
-              g.lineTo(x + dx * 3, y + dy * 3);
-              g.lineTo(x - dx * 3 + dy * 4, y - dy * 3 - dx * 4);
-              g.strokePath();
-            }
-          }
-        }
-        const end = points[points.length - 1];
-        g.fillStyle(PATH_OUTLINE);
-        g.fillEllipse(end.x, end.y, 16, 9);
-        g.lineStyle(2, routeColor);
-        g.strokeEllipse(end.x, end.y, 16, 9);
-        g.lineStyle(4, PATH_OUTLINE);
-        g.lineBetween(end.x, end.y, end.x, end.y - 15);
-        g.fillStyle(PATH_OUTLINE);
-        g.fillTriangle(end.x - 1, end.y - 17, end.x + 14, end.y - 12, end.x - 1, end.y - 6);
-        g.fillStyle(0xffd582);
-        g.fillTriangle(end.x + 1, end.y - 15, end.x + 10, end.y - 12, end.x + 1, end.y - 9);
-      } else {
-        // 밝은 흙길과 어두운 풀밭에서도 같은 경로 윤곽을 읽을 수 있게 한다.
-        for (const [width, color] of [[PATH_WIDTH + 3, PATH_OUTLINE], [PATH_WIDTH, PATH_COLOR]]) {
-          g.lineStyle(width, color);
-          g.beginPath();
-          g.moveTo(points[0].x, points[0].y);
-          for (const point of points.slice(1)) g.lineTo(point.x, point.y);
-          g.strokePath();
-        }
-        for (const [index, point] of points.slice(1).entries()) {
-          if (index === points.length - 2) {
-            g.lineStyle(5, PATH_OUTLINE);
-            g.strokeCircle(point.x, point.y, PATH_NODE_RADIUS + 4);
-            g.lineStyle(2, PATH_COLOR);
-            g.strokeCircle(point.x, point.y, PATH_NODE_RADIUS + 4);
-          }
-          g.fillStyle(PATH_COLOR);
-          g.fillCircle(point.x, point.y, PATH_NODE_RADIUS);
-          this.add.text(point.x, point.y, String(index + 1), {
-            fontFamily: "sans-serif", fontSize: "13px", fontStyle: "bold", color: "#10202a",
-          }).setOrigin(CENTER).setDepth(this.annotationDepth());
-        }
+      const steps = [currentRouteOrigin, ...currentPreviewPath];
+      const points = steps.map(p => this.project(p));
+      const last = points.length - 1;
+      for (const print of fieldRouteFootprints(points)) {
+        this.add.image(print.x, print.y, "field-route-footprint")
+          .setDisplaySize(8, 15).setAlpha(0.48).setRotation(print.rotation)
+          .setFlipX(print.flipX).setDepth(this.annotationDepth());
       }
+      if (meadowPathSelected) {
+        const meadowRoadCells = s.map.terrainRows ? new Set<string>() : buildMeadowRoad(s.map);
+        const windCueIndices = new Set([1]);
+        let firstMeadowBendIndex = -1;
+        for (let routeStepIndex = 1; routeStepIndex < last; routeStepIndex++) {
+          const [previousRouteCell, currentRouteCell, nextRouteCell] = steps.slice(routeStepIndex - 1, routeStepIndex + 2);
+          if (currentRouteCell.column - previousRouteCell.column === nextRouteCell.column - currentRouteCell.column &&
+              currentRouteCell.row - previousRouteCell.row === nextRouteCell.row - currentRouteCell.row) continue;
+          const bendGroundKind = fieldTerrainAt(s.map, currentRouteCell.column, currentRouteCell.row, meadowRoadCells);
+          if (["grass", "dew", "flowers"].includes(bendGroundKind)) {
+            firstMeadowBendIndex = routeStepIndex;
+            windCueIndices.add(routeStepIndex);
+            break;
+          }
+        }
+        windCueIndices.add(last);
+        for (const routeStepIndex of windCueIndices) {
+          const currentRouteCell = steps[routeStepIndex];
+          const projectedRoutePoint = points[routeStepIndex];
+          const previousRoutePoint = points[routeStepIndex - 1];
+          const isRouteDestination = routeStepIndex === last;
+          const selectedGroundKind = fieldTerrainAt(s.map, currentRouteCell.column, currentRouteCell.row, meadowRoadCells);
+          if (["grass", "dew", "flowers"].includes(selectedGroundKind)) {
+            const meadowWindImage = this.add.image(projectedRoutePoint.x, projectedRoutePoint.y, "field-route-meadow-wind")
+              .setOrigin(0.5, 0.9).setDisplaySize(56, 33).setFlipX(projectedRoutePoint.x < previousRoutePoint.x)
+              .setDepth(this.depth(currentRouteCell) + TERRAIN_DEPTH.overlay);
+            const nextRoutePoint = points[routeStepIndex + 1];
+            const windBendPoint = routeStepIndex === firstMeadowBendIndex ? projectedRoutePoint : undefined;
+            this.meadowWindSprites.push({
+              image: meadowWindImage,
+              delayFrames: this.meadowWindSprites.length * 4,
+              start: {
+                x: Phaser.Math.Linear(previousRoutePoint.x, projectedRoutePoint.x, 0.45),
+                y: Phaser.Math.Linear(previousRoutePoint.y, projectedRoutePoint.y, 0.45)
+              },
+              bend: windBendPoint,
+              end: windBendPoint ? {
+                x: Phaser.Math.Linear(windBendPoint.x, nextRoutePoint.x, 0.45),
+                y: Phaser.Math.Linear(windBendPoint.y, nextRoutePoint.y, 0.45)
+              } : projectedRoutePoint
+            });
+          }
+          if (isRouteDestination) {
+            this.add.image(projectedRoutePoint.x, projectedRoutePoint.y, "field-route-footprint")
+              .setDisplaySize(10, 17).setAlpha(0.78).setDepth(this.annotationDepth())
+              .setRotation(Math.atan2(projectedRoutePoint.y - previousRoutePoint.y, projectedRoutePoint.x - previousRoutePoint.x) + Math.PI / 2);
+          }
+        }
+        this.updateMeadowWindFrames();
+      } else {
+        this.routeDestinationImage = this.add.image(points[last].x, points[last].y, "field-route-destination", 0)
+          .setOrigin(0.5).setDisplaySize(32, 19).setDepth(this.annotationDepth())
+          .setData('fieldRoutePreview', currentPreviewPath);
+      }
+
     }
     this.syncSceneryRenderLayer(s);
     if (s.battle) {
