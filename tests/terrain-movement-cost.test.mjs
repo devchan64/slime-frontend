@@ -60,10 +60,23 @@ test('도시는 FP 비용 없이 최단 경로를 사용하고 필드 경로 캐
  assert.equal(fieldRoute(currentStartPosition,{column:2,row:2},currentCityMap),null);
 });
 
-test('확장 필드의 16종 표시 이름을 보존하고 미등록 종류를 거절한다',()=>{
- const currentTerrainNames=['grass','dew','road','flowers','water','ash','boulder','gravel','leaf-litter','moss','mud','paving','reed-bed','stone','tree-base','wall'];
- const currentTerrainCodes=Object.fromEntries(currentTerrainNames.map((currentTerrainName,currentTerrainIndex)=>[String.fromCharCode(65+currentTerrainIndex),currentTerrainName]));
- const currentFieldMap={...createWeightedTestMap(),columns:16,terrainRows:[Object.keys(currentTerrainCodes).join('')],terrainCodes:currentTerrainCodes};
- currentTerrainNames.forEach((currentTerrainName,currentTerrainIndex)=>assert.equal(fieldTerrainAt(currentFieldMap,currentTerrainIndex,0,new Set()),currentTerrainName));
- currentFieldMap.terrainCodes.A='unknown';assert.throws(()=>fieldTerrainAt(currentFieldMap,0,0,new Set()));
+test('확장 필드의 지형 표시 이름을 보존하고 퇴역·미등록 종류를 거절한다',()=>{
+ const currentTerrainCodes={
+  a:'ash', b:'boulder', d:'dew', f:'flowers', g:'grass', v:'gravel', l:'leaf-litter',
+  m:'moss', u:'mud', c:'paving', r:'reed-bed', p:'road', s:'stone', x:'wall', w:'water',
+  k:'cactus', h:'shallow-water', q:'deep-water', e:'dry-soil-branches',
+  A:'wind-swept-grass', B:'upland-grass-earth', C:'upland-rock-grass', D:'golden-grain-field',
+  E:'tilled-furrows', F:'farm-embankment', G:'fallen-orchard-fruit', H:'dirt-road',
+  I:'stone-road', J:'fractured-bedrock', K:'angular-quarry-scree',
+ };
+ const currentTerrainRow=Object.keys(currentTerrainCodes).join('');
+ const currentFieldMap={columns:currentTerrainRow.length,rows:1,terrainRows:[currentTerrainRow],terrainCodes:currentTerrainCodes};
+ const fieldRoadCells=new Set();
+ Object.values(currentTerrainCodes).forEach((currentTerrainName,currentTerrainIndex)=>{
+  assert.equal(fieldTerrainAt(currentFieldMap,currentTerrainIndex,0,fieldRoadCells),currentTerrainName);
+ });
+ for(const unsupportedTerrainName of ['tree-base','unknown']){
+  const unsupportedFieldMap={...currentFieldMap,terrainRows:['?'],terrainCodes:{'?':unsupportedTerrainName}};
+  assert.throws(()=>fieldTerrainAt(unsupportedFieldMap,0,0,fieldRoadCells),/지원하지 않는 종류/);
+ }
 });
