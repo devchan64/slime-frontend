@@ -1030,7 +1030,7 @@ body.battle-preview-shell .preview-hud { display: contents; }
 .battle-range-legend { display: flex; flex-wrap: wrap; gap: 6px 12px; flex-shrink: 0; margin: 0 0 8px; color: #d6e9ed; font-size: 12px; }
 .battle-range-legend > span { display: inline-flex; align-items: center; gap: 6px; }
 .range-key { display: inline-block; width: 14px; height: 14px; flex-shrink: 0; }
-.range-key-move { background: #168ee043; border: 2px solid #9ceaff; transform: rotate(45deg) scale(.8); box-shadow: 0 0 0 1px #071e35; }
+.range-key-move { background: #328a964d; border: 1px solid #e2ebcb; box-shadow: inset 0 0 0 1px #2c7778; transform: rotate(45deg) scale(.8); }
 .range-key-path { background: url('../../slime-assets/assets/sprites/effects/field-route/footprint-v1.webp') center / contain no-repeat; }
 .battle-move-choice { display: flex; align-items: center; flex-wrap: wrap; gap: .4rem .7rem; }
 .battle-move-choice span:first-child { font-weight: 600; }
@@ -1705,3 +1705,10 @@ label > input:is([type="checkbox"], [type="radio"]) { width: auto; min-height: 0
   object-fit: contain;
   margin: .5rem auto;
 }
+
+.battle-map-order { display: flex; flex: 0 0 auto; gap: 4px; overflow-x: auto; grid-column: 1; max-width: 100%; min-width: 0; }
+.battle-map-order button { flex: none; min-height: 44px; padding: 4px 8px; font-size: .82rem; white-space: nowrap; }
+.battle-map-order small { margin-inline-end: 4px; }
+.battle-map-order b { color: #dfd4ab; }
+.battle-map-order [aria-current="step"] { border-color: var(--brand-primary); }
+.battle-map-order [aria-pressed="true"] { box-shadow: inset 0 -2px #efda92; }

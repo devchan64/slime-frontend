@@ -46,7 +46,7 @@ import { CharacterSettings } from "./CharacterSettings";
 import { CharacterSelectionCard } from "./CharacterSelectionCard";
 import { StoryProloguePanel } from "./StoryProloguePanel";
 import { WorldDrawer } from "./WorldDrawer";
-import { BattlePanel } from "./BattlePanel";
+import { BattlePanel, BattleTurnOrder } from "./BattlePanel";
 import { consumeCognitoCallback, finishCognitoLogout, startCognitoLogin } from "../client/cognitoLogin";
 import { Client } from "../client/api";
 import { watchBrowserResume } from "../client/browserResume";
@@ -94,7 +94,6 @@ export function App() {
     return () => {window.removeEventListener("error",handleWindowError);window.removeEventListener("unhandledrejection",handleUnhandledRejection);};
   }, []);
 
-  const [battleSelectionIntent, setBattleSelectionIntent] = useState(0);
   const battleReportSceneSnapshot = useRef<State | null>(null);
   const [battleReportOpened, setBattleReportOpened] = useState(false);
   const [battleReport, setBattleReport] = useState<NonNullable<State["me"]["lastResult"]> | null>(null);
@@ -306,7 +305,7 @@ export function App() {
           setTrackedMonsterId(undefined);
           setPickedFieldPositions(new Map(pickedTargets.map(target => [target.id, {...target.position}])));
           setChosenFieldTarget('');
-          setSelected(position); setBattleSelectionIntent(value => value + 1);
+          setSelected(position);
         }, currentReadyLocation => {
           if (disposed) return;
           setRenderedLocation(currentReadyLocation);
@@ -764,6 +763,9 @@ export function App() {
               </div>}
               <div class="canvas-wrap" ref={container} tabIndex={0} role="region" aria-label={t('app.mapExplore')} />
 </div>
+            {battle?.status === 'ACTIVE' && !battleReport && <BattleTurnOrder battle={battle} selected={selected}
+              disabled={disabled || currentBattleActionSettings.busy}
+              select={position => { renderer.current?.scene.selectCell(position, true); setSelected(position); }} />}
             <MapViewportReturn currentMapReference={container}/>
       {inWorld&&currentPerformanceSettings.currentDisplayEnabled&&<RenderPerformanceOverlay currentLoadingActive={loading} currentMovementRequested={!!walking}/>}
 
@@ -828,7 +830,7 @@ export function App() {
               })}</span>}
               <button onClick={() => setBattleReportOpened(true)}>{t('battle.openBattleReport')}</button>
             </section>}
-            {battle && !battleReport && <BattlePanel me={state.me} battle={battle} selectionIntent={battleSelectionIntent} actor={state.me.id} monsterLoreLevel={state.me.skillUseLocks?.monster_lore ? 0 : state.me.skills.monster_lore ?? 0} selected={selected}
+            {battle && !battleReport && <BattlePanel me={state.me} battle={battle} actor={state.me.id} monsterLoreLevel={state.me.skillUseLocks?.monster_lore ? 0 : state.me.skills.monster_lore ?? 0} selected={selected}
               disabled={disabled || currentBattleActionSettings.busy || state.me.requiresStartSpawn} onMode={mode => {currentBattleOverlayMode.current=mode;renderer.current?.scene.setBattleMode(mode);}}
               select={p => { renderer.current?.scene.selectCell(p); setSelected(p); }} execute={battleCommand} />}
             {!battleReport && battle?.status === 'ACTIVE' && <SpectatorBattleChat key={battle.id} gameSessionClient={client}

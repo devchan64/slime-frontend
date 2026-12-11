@@ -93,20 +93,38 @@ const CENTER = 0.5,
   DRAG_THRESHOLD = 6 * GAME_INTERNAL_RESOLUTION_SCALE,
   FIELD_ZOOM_MINIMUM = 0.8 * GAME_INTERNAL_RESOLUTION_SCALE / WORLD_UNIT_MIGRATION,
   FIELD_ZOOM_MAXIMUM = 5.6 * GAME_INTERNAL_RESOLUTION_SCALE / WORLD_UNIT_MIGRATION,
-  TURN_BADGE_OFFSET = 21,
-  TURN_BADGE_RADIUS = 14,
   ARRIVAL_COLOR = 0xffbb66;
 const DEFAULT_TILE_ZOOM = MAP_DEFAULT_ZOOM * GAME_INTERNAL_RESOLUTION_SCALE;
 const MOVE_OVERLAY = {
-  fill: 0x168ee0, alpha: 0.13, pathFill: 0x62dcff, pathAlpha: 0.2,
-  outline: 0x071e35, outlineWidth: 3, edge: 0x9ceaff, edgeWidth: 1.5,
-  arrivalInset: 0.72, arrivalWidth: 1.3,
+  fill: 0x328a96, alpha: 0.30, pathFill: 0x9ad6ca, pathAlpha: 0.40,
+  arrivalInset: 0.72, arrivalWidth: 0.9,
 };
+
+// 투명 여백을 제외한 프레임 윗선을 한 번만 읽고 대기·이동 중에도 번호를 머리에 붙인다.
+const silhouetteTop = new WeakMap<Phaser.Textures.Frame, number>();
+function turnNumberY(image: Phaser.GameObjects.Image): number {
+  const frame = image.frame;
+  let top = silhouetteTop.get(frame);
+  if (top === undefined) {
+    const canvas = document.createElement("canvas");
+    canvas.width = frame.cutWidth;
+    canvas.height = frame.cutHeight;
+    const ctx = canvas.getContext("2d")!;
+    ctx.drawImage(frame.source.image as CanvasImageSource, frame.cutX, frame.cutY, canvas.width, canvas.height,
+      0, 0, canvas.width, canvas.height);
+    const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+    let alpha = 3;
+    while (alpha < pixels.length && pixels[alpha] < 96) alpha += 4;
+    top = alpha >= pixels.length ? 0 : Math.floor(alpha / (4 * canvas.width));
+    silhouetteTop.set(frame, top);
+  }
+  return image.y + (top - image.displayOriginY) * image.scaleY - 1;
+}
 const ROUTE_DESTINATION_FRAME_COUNT = 8;
-const MEADOW_SELECTION_FRAME_RATE = 8;
-const MEADOW_SELECTION_FRAME_COUNT = 12;
+const SELECTION_RIPPLE_FRAME_RATE = 8;
+const SELECTION_RIPPLE_FRAME_COUNT = 12;
 // 마지막 프레임의 반투명도 50% 윤곽(175×75)을 2:1 타일과 같은 비율로 맞춘다.
-const MEADOW_RIPPLE_HEIGHT_SCALE = 7 / 6;
+const SELECTION_RIPPLE_HEIGHT_SCALE = 7 / 6;
 const MEADOW_SEED_FLIGHT_TICKS = ROUTE_DESTINATION_FRAME_COUNT * 2.5;
 type WindRoutePoint = { x: number; y: number };
 const meadowSeedFlightFrames = [
@@ -214,7 +232,7 @@ export class MainScene extends Phaser.Scene {
         if (item.object.flipX) item.object.setOrigin(1 - item.object.originX, item.object.originY);
       }
       if (item.object.getData("fieldCombatIndicator")) animateFieldCombatIndicator(item.object, now);
-      item.object.setPosition(item.x+offset.x,item.y+offset.y);
+      item.object.setPosition(item.x + offset.x, item.y + offset.y);
       const currentActorDepth = item.depth+(item.depth<this.annotationDepth() ? offset.depth : 0);
       if (item.object.depth !== currentActorDepth) item.object.setDepth(currentActorDepth);
     }
@@ -250,8 +268,8 @@ export class MainScene extends Phaser.Scene {
   private cityBuildingRegions: CityBuildingRegion[] = [];
   private safeBarrierSprites: Phaser.GameObjects.Mesh[] = [];
   private meadowRouteSignature = "";
-  private meadowSelectionStartedAt = -Infinity;
-  private meadowDestinationGlow?: Phaser.GameObjects.Image;
+  private selectionStartedAt = -Infinity;
+  private selectionRipple?: Phaser.GameObjects.Image;
   private meadowDestinationFootprint?: Phaser.GameObjects.Image;
   private meadowWindStartTime = 0;
   private meadowWindSprites: { image: Phaser.GameObjects.Image; delayFrames: number; start: WindRoutePoint; bend?: WindRoutePoint; end: WindRoutePoint }[] = [];
@@ -495,12 +513,12 @@ export class MainScene extends Phaser.Scene {
       // 리소스 대기로 다음 지도 그리기가 지연돼도 이전 선택의 홀씨와 종점은 즉시 지운다.
       for (const { image } of this.meadowWindSprites) image.destroy();
       this.meadowWindSprites = [];
-      this.meadowDestinationGlow?.destroy();
+      this.selectionRipple?.destroy();
       this.meadowDestinationFootprint?.destroy();
-      this.meadowDestinationGlow = undefined;
+      this.selectionRipple = undefined;
       this.meadowDestinationFootprint = undefined;
       this.meadowRouteSignature = "";
-      this.meadowSelectionStartedAt = position ? performance.now() : -Infinity;
+      this.selectionStartedAt = position ? performance.now() : -Infinity;
     }
     this.selected = position;
     if (this.sys.isActive()) {
@@ -560,17 +578,17 @@ export class MainScene extends Phaser.Scene {
       if (Number(this.routeDestinationImage.frame.name) !== currentDestinationFrame)
         this.routeDestinationImage.setFrame(currentDestinationFrame);
     }
-    if (this.meadowDestinationGlow?.active) {
-      const currentRippleFrame = this.meadowSelectionFrame();
-      if (Number(this.meadowDestinationGlow.frame.name) !== currentRippleFrame) this.meadowDestinationGlow.setFrame(currentRippleFrame);
+    if (this.selectionRipple?.active) {
+      const currentRippleFrame = this.selectionRippleFrame();
+      if (Number(this.selectionRipple.frame.name) !== currentRippleFrame) this.selectionRipple.setFrame(currentRippleFrame);
     }
     this.updateMeadowWindFrames();
     updateFieldActorOcclusion(this);
     this.battleActionPresentation?.updateActionPresentation(performance.now());
   }
-  private meadowSelectionFrame() {
-    const finalSelectionFrame = MEADOW_SELECTION_FRAME_COUNT - 1;
-    const elapsedSelectionFrames = Math.floor((performance.now() - this.meadowSelectionStartedAt) * MEADOW_SELECTION_FRAME_RATE / 1000);
+  private selectionRippleFrame() {
+    const finalSelectionFrame = SELECTION_RIPPLE_FRAME_COUNT - 1;
+    const elapsedSelectionFrames = Math.floor((performance.now() - this.selectionStartedAt) * SELECTION_RIPPLE_FRAME_RATE / 1000);
     return this.reducedMotionPreference.matches ? finalSelectionFrame : Math.min(elapsedSelectionFrames, finalSelectionFrame);
   }
 
@@ -705,6 +723,10 @@ export class MainScene extends Phaser.Scene {
     this.reachable.clear();
     for (const move of this.battleMode === "MOVE" ? s.battle?.tactics.moves || [] : [])
       this.reachable.add(`${move.position.column},${move.position.row}`);
+    // 출발 칸은 이동 영역에 포함해 캐릭터 발밑에 가짜 내부 경계가 생기지 않게 한다.
+    const movingUnit = s.battle?.units.find(unit => unit.id === s.me.id);
+    if (this.reachable.size && movingUnit)
+      this.reachable.add(`${movingUnit.position.column},${movingUnit.position.row}`);
     const selectedMove = this.battleMode === "MOVE" ? s.battle?.tactics.moves.find(m => this.selected?.column === m.position.column && this.selected.row === m.position.row) : undefined;
     const previewPath = new Set((selectedMove?.path || []).map(p => `${p.column},${p.row}`));
     const arrivalRange = new Set((selectedMove?.attackRange || []).map(p => `${p.column},${p.row}`));
@@ -768,19 +790,26 @@ export class MainScene extends Phaser.Scene {
           g.lineStyle(1, COLORS.edge, 0.5);
           g.strokePoints(this.points(polygon), true);
         }
-        // 지형 명암과 구별되는 이중선으로 서버가 허용한 이동 칸만 표시한다.
+        // 연결된 이동 영역은 지형이 비치는 한 면으로 읽히도록 바깥 변만 그린다.
         if (reachable) {
           g.fillStyle(onPath ? MOVE_OVERLAY.pathFill : MOVE_OVERLAY.fill,
-            onPath ? MOVE_OVERLAY.pathAlpha : MOVE_OVERLAY.alpha);
+            onPath ? MOVE_OVERLAY.pathAlpha : selectedMove ? 0.15 : MOVE_OVERLAY.alpha);
           const corners = this.points(polygon);
           g.fillPoints(corners, true);
           const edges = movementOutlineEdges({ column, row }, this.surface(), this.rotation, this.reachable);
-          for (const [width, color] of [[MOVE_OVERLAY.outlineWidth, MOVE_OVERLAY.outline], [MOVE_OVERLAY.edgeWidth, MOVE_OVERLAY.edge]]) {
-            g.lineStyle(width, color);
-            for (const edge of edges) {
-              const start = corners[edge], end = corners[(edge + 1) % 4];
-              g.lineBetween(start.x, start.y, end.x, end.y);
-            }
+          for (const edge of edges) {
+            const start = corners[edge], end = corners[(edge + 1) % 4];
+            // 경계를 타일 안쪽에 칠해야 앞줄 지형이 절반을 가리지 않는다.
+            // 마름모의 인접 변을 따라 밀어 넣어 같은 방향의 다음 칸과 이음매를 맞춘다.
+            const next = corners[(edge + 2) % 4];
+            const dx = next.x - end.x, dy = next.y - end.y;
+            const band = (fraction: number, color: number, alpha: number) => {
+              g.fillStyle(color, alpha).fillPoints([start, end,
+                { x: end.x + dx * fraction, y: end.y + dy * fraction },
+                { x: start.x + dx * fraction, y: start.y + dy * fraction }], true);
+            };
+            band(0.10, 0x2c7778, 0.55);
+            band(0.042, 0xe2ebcb, selectedMove ? 0.48 : 0.94);
           }
         }
         if (arrivalRange.has(cellKey)) {
@@ -799,16 +828,18 @@ export class MainScene extends Phaser.Scene {
           const targetHalfHeight = this.currentTileDimensions.height * 0.16;
           for (const side of [-1, 1]) {
             const x = point.x + side * targetHalfWidth;
-            const tip = x - side * targetHalfHeight;
-            if (!conditionalTargetCells.has(cellKey)) g.fillStyle(0x843b29).fillTriangle(x, point.y-targetHalfHeight, tip, point.y, x, point.y+targetHalfHeight);
-            g.lineStyle(1.5, 0xffcf9e).strokeTriangle(x, point.y-targetHalfHeight, tip, point.y, x, point.y+targetHalfHeight);
+            const inward = x - side * targetHalfHeight;
+            g.lineStyle(1.6, ARRIVAL_COLOR, 0.95);
+            const gap = conditionalTargetCells.has(cellKey) && !arrivalTargets.has(cellKey) ? targetHalfHeight * 0.35 : 0;
+            g.lineBetween(inward, point.y - targetHalfHeight, x - side * gap, point.y - gap);
+            g.lineBetween(x - side * gap, point.y + gap, inward, point.y + targetHalfHeight);
           }
         }
       }
     const selectedFieldPath = selectedFieldRoute(s,this.selected);
     const currentPreviewPath = selectedMove?.path ?? selectedFieldPath;
     this.meadowWindSprites = [];
-    this.meadowDestinationGlow = undefined;
+    this.selectionRipple = undefined;
     this.meadowDestinationFootprint = undefined;
     const meadowPathSelected = !s.battle && s.map.id === "meadow" && !!currentPreviewPath?.length;
     const meadowRouteSignature = meadowPathSelected ? JSON.stringify([s.me.position, currentPreviewPath]) : "";
@@ -871,15 +902,17 @@ export class MainScene extends Phaser.Scene {
             });
           }
           if (isRouteDestination) {
-            this.meadowDestinationGlow = this.add.image(projectedRoutePoint.x, projectedRoutePoint.y, "field-selection-ripple", this.meadowSelectionFrame())
-              .setDisplaySize(this.currentTileDimensions.width, this.currentTileDimensions.height * MEADOW_RIPPLE_HEIGHT_SCALE)
-              .setAlpha(0.8).setDepth(this.depth(currentRouteCell) + TERRAIN_DEPTH.overlay);
             this.meadowDestinationFootprint = this.add.image(projectedRoutePoint.x, projectedRoutePoint.y, "field-route-footprint")
               .setDisplaySize(12, 19).setAlpha(0.94).setDepth(this.annotationDepth())
               .setRotation(Math.atan2(projectedRoutePoint.y - previousRoutePoint.y, projectedRoutePoint.x - previousRoutePoint.x) + Math.PI / 2);
           }
         }
         this.updateMeadowWindFrames();
+      }
+      if (meadowPathSelected || selectedMove) {
+        this.selectionRipple = this.add.image(points[last].x, points[last].y, "field-selection-ripple", this.selectionRippleFrame())
+          .setDisplaySize(this.currentTileDimensions.width, this.currentTileDimensions.height * SELECTION_RIPPLE_HEIGHT_SCALE)
+          .setAlpha(selectedMove ? 1 : 0.8).setDepth(this.depth(steps[last]) + TERRAIN_DEPTH.overlay);
       } else {
         this.routeDestinationImage = this.add.image(points[last].x, points[last].y, "field-route-destination", 0)
           .setOrigin(0.5).setDisplaySize(32, 19).setDepth(this.annotationDepth())
@@ -1159,7 +1192,7 @@ export class MainScene extends Phaser.Scene {
     const size = actorSize(appearance);
     const depth = p.depth + TERRAIN_DEPTH.actor;
     g.setDepth(depth);
-    const height = drawActor(g, p.x, p.y, color, appearance ? appearance.appearance ?? "slime" : "human",
+    const { height, image } = drawActor(g, p.x, p.y, color, appearance ? appearance.appearance ?? "slime" : "human",
       size.scale, size.tiles, screenFacing(actorWorldFacing ?? "row_positive", this.rotation, !appearance ? CHARACTER_SCREEN_DIRECTION : "down_left"), appearance?.monsterTypeId, motionKey, 0, actorRestIsActive);
     for (const createdActorImage of this.children.list.slice(firstChild)) {
       if (createdActorImage instanceof Phaser.GameObjects.Image && !createdActorImage.getData("characterOutlineLayer")) applyTerrainAmbientTint(createdActorImage,this.surface());
@@ -1181,17 +1214,19 @@ export class MainScene extends Phaser.Scene {
       createFieldCombatIndicator(this, p, height, this.annotationDepth(), currentFieldCombatIndicator);
     const annotation = this.add.graphics().setDepth(this.annotationDepth());
     if (rank !== undefined) {
-      annotation.fillStyle(active ? COLORS.player : completed ? COLORS.blocked : 0x10202a);
-      const badgeY=p.y-height-TURN_BADGE_OFFSET;
-      if (health?.side === "enemy") annotation.fillRoundedRect(p.x-TURN_BADGE_RADIUS,badgeY-TURN_BADGE_RADIUS,TURN_BADGE_RADIUS*2,TURN_BADGE_RADIUS*2,3);
-      else annotation.fillCircle(p.x,badgeY,TURN_BADGE_RADIUS);
-      annotation.lineStyle(3, active ? 0xffffff : color, completed ? 0.4 : 1);
-      if (health?.side === "enemy") annotation.strokeRoundedRect(p.x-TURN_BADGE_RADIUS,badgeY-TURN_BADGE_RADIUS,TURN_BADGE_RADIUS*2,TURN_BADGE_RADIUS*2,3);
-      else annotation.strokeCircle(p.x,badgeY,TURN_BADGE_RADIUS);
-      this.add.text(p.x, p.y - height - TURN_BADGE_OFFSET, String(rank), {
-        fontFamily: "sans-serif", fontSize: "18px", fontStyle: "bold",
-        color: active ? "#10202a" : completed ? "#8395a0" : "#ffffff",
-      }).setOrigin(CENTER).setDepth(this.annotationDepth() + ACTOR_DEPTH.labelOffset);
+      const highlighted = this.selected?.column === pos.column && this.selected?.row === pos.row;
+      const enemy = health?.side === "enemy";
+      if (active) {
+        const arc = Array.from({ length: 13 }, (_, index) => {
+          const angle = Math.PI * index / 12;
+          return new Phaser.Geom.Point(p.x + 12 * Math.cos(angle), p.y + 4 * Math.sin(angle));
+        });
+        annotation.lineStyle(1.6, 0xffdf9c, 0.95).strokePoints(arc);
+      }
+      this.add.text(p.x, turnNumberY(image), String(rank), {
+        fontFamily: "Georgia, serif", fontSize: highlighted ? "15px" : "13px", fontStyle: "bold", resolution: 3,
+        color: highlighted ? "#fff2a6" : completed ? "#d0c9b9" : enemy ? "#ffcca2" : "#d6fff3", stroke: "#302a25", strokeThickness: 2,
+      }).setOrigin(CENTER, 1).setDepth(this.annotationDepth() + ACTOR_DEPTH.labelOffset);
     } else if (!currentFieldCombatIndicator && (active || (this.selected?.column === pos.column && this.selected.row === pos.row))) {
       this.add.text(p.x, p.y - height - LABEL_OFFSET / 2, label, appearance ? { ...TEXT, color: `#${color.toString(16).padStart(6, "0")}` } : TEXT).setOrigin(CENTER, 1).setDepth(this.annotationDepth() + ACTOR_DEPTH.labelOffset);
     }

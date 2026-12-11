@@ -37,7 +37,7 @@ export function drawActor(g: Phaser.GameObjects.Graphics, x: number, y: number, 
   const selectedIdleKind = kind === "human" && actorRestIsActive ? "human-rest" : actorMonsterTypeId && Object.hasOwn(ACTOR_IDLE_ASSETS, actorMonsterTypeId)
     ? actorMonsterTypeId as IdleActorKind : kind;
   if (!actorStableIdentifier) throw new Error("개체 대기 ID가 누락되었습니다.");
-  createActorIdleImage(g.scene, selectedIdleKind, {x, y: y + actorVerticalOffset}, height, actorScreenDirection, actorStableIdentifier)
+  const image = createActorIdleImage(g.scene, selectedIdleKind, {x, y: y + actorVerticalOffset}, height, actorScreenDirection, actorStableIdentifier)
     .setDepth(g.depth + SPRITE_DEPTH_OFFSET);
-  return height;
+  return { height, image };
 }
