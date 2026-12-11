@@ -240,6 +240,6 @@ snapshotAPPROVED: "승인"
 snapshotREJECTED: "미승인"
 
 developerStoryReset: "메인스토리 초기화"
-developerStoryResetConfirm: "현재 캐릭터의 메인스토리 선택·대화·조사·진행 기록을 지우고 이슬 초원에서 1장면을 시작할까요? 레벨과 소지품은 유지됩니다."
+developerStoryResetConfirm: "현재 캐릭터의 메인스토리 선택·대화·조사·진행 기록을 지우고 이슬 초원에서 오프닝부터 다시 시작할까요? 레벨과 소지품은 유지됩니다."
 
 developerResetGroup: "기록 초기화"

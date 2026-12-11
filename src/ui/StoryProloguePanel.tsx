@@ -6,6 +6,19 @@ import {useTranslation} from '../i18n';
 import {fieldRoute} from './fieldNavigation';
 import {fieldMovementEstimate} from './terrainMovementCost';
 
+const openingIllustrationIds = [
+  'meadow-first-light-v1',
+  'meadow-dewdrop-v1',
+  'meadow-slime-crossing-v1',
+  'meadow-cart-tracks-v1',
+  'iseulon-approach-v1',
+  'iseulon-courtyard-v1',
+  'iseulon-market-awning-v1',
+  'iseulon-wheel-chock-v1',
+  'iseulon-cargo-lashing-v1',
+  'iseulon-doyun-greeting-v1'
+];
+
 type StorySceneAction = string;
 
 function speakerLabel(speaker?: string | null) {
@@ -37,12 +50,42 @@ export function StoryProloguePanel({currentCharacterData, currentFieldMap, actio
       setStoryCommandPending(false);
     }
   }
+  const [openingFrameIndex, setOpeningFrameIndex] = useState(0);
+  const [loadedOpeningFrame, setLoadedOpeningFrame] = useState(-1);
+  const [openingPlaybackPaused, setOpeningPlaybackPaused] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const openingAtEnd = openingFrameIndex === openingIllustrationIds.length - 1;
+  function selectOpeningFrame(frameIndex: number) {
+    setOpeningPlaybackPaused(true);
+    setOpeningFrameIndex(frameIndex);
+  }
+  const openingIsPending = currentCharacterData.storyProloguePending && !currentCharacterData.storyPrologue;
+  useEffect(() => {
+    if (!openingIsPending || openingPlaybackPaused || loadedOpeningFrame !== openingFrameIndex || openingFrameIndex >= openingIllustrationIds.length - 1) return;
+    const openingFrameTimer = window.setTimeout(() => setOpeningFrameIndex(openingFrameIndex + 1), 1500);
+    return () => window.clearTimeout(openingFrameTimer);
+  }, [openingIsPending, openingPlaybackPaused, openingFrameIndex, loadedOpeningFrame]);
   const currentSceneProgress = currentCharacterData.storyPrologue;
   const handoverReadingOrder = currentSceneProgress?.sceneChoices?.['MS-SC0016'];
   const destination = currentSceneProgress?.destination;
   const route = destination && destination.mapId === currentFieldMap.id ? fieldRoute(currentCharacterData.position, destination, currentFieldMap) : null;
   const sceneActionsDisabled = storyCommandPending || actionsAreDisabled || currentCharacterData.mode !== 'FIELD';
   if (currentSceneProgress === undefined) return <p>{t('journal.storyPending')}</p>;
+  if (openingIsPending) return <section class="story-opening">
+    <img key={openingFrameIndex} width="960" height="640" style={{width:'100%',height:'auto',display:'block'}}
+      src={(import.meta.env.VITE_API_BASE_URL || '') + '/v1/game/story/illustrations/' + openingIllustrationIds[openingFrameIndex]}
+      alt={t(`journal.openingFrame${openingFrameIndex + 1}`)}
+      onLoad={() => setLoadedOpeningFrame(openingFrameIndex)} onError={() => setLoadedOpeningFrame(openingFrameIndex)} />
+    <div class="opening-playback-controls">
+      <span>{openingFrameIndex + 1} / {openingIllustrationIds.length}</span>
+      <button class="secondary compact" disabled={openingFrameIndex === 0} onClick={() => selectOpeningFrame(openingFrameIndex - 1)}>{t('journal.previousFrame')}</button>
+      {!openingAtEnd && <button class="secondary compact" onClick={() => setOpeningPlaybackPaused(!openingPlaybackPaused)}>
+        {t(openingPlaybackPaused ? 'journal.resumeOpening' : 'journal.pauseOpening')}</button>}
+      {openingPlaybackPaused && !openingAtEnd && <button class="secondary compact" onClick={() => selectOpeningFrame(openingFrameIndex + 1)}>{t('journal.nextFrame')}</button>}
+      <button class={openingAtEnd ? 'compact' : 'secondary compact'} disabled={sceneActionsDisabled} onClick={() => void submitSceneAction(currentCharacterData.storyScriptVersion === 2 ? 'START_SCRIPT' : 'START')}>
+      {t(openingAtEnd ? 'journal.meetDoyun' : 'journal.skipOpening')}
+    </button></div>
+    {currentStoryError && <p role="alert">{noticeText(currentStoryError, locale, t)}</p>}
+  </section>;
   return <section class="story-scene" aria-live="polite">
     <div class="story-scene-heading">
       <small>{t('journal.storyChapter')}</small>

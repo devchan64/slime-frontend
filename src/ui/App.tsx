@@ -420,9 +420,6 @@ export function App() {
           setWorldGeneration(result.state.generation);
           setStoryEntryGeneration(result.state.generation);
           navigateCharacterPage("#/world");
-          if (result.state.me.storyProloguePending && result.state.me.mode === "FIELD" && !result.state.me.storyPrologue) {
-            await client.command("/v1/game/story/prologue", {action: result.state.me.storyScriptVersion === 2 ? "START_SCRIPT" : "START"});
-          }
         }
         if (path === "/v1/world/resume") navigateCharacterPage("#/menu");
         return result;
@@ -844,7 +841,7 @@ export function App() {
           </section>
         </main>
       )}
-          {state && drawer && (inWorld || menuPage || drawer === "rewards") && <WorldDrawer title={drawer === "snapshots" ? t("app.snapshotTitle") : drawer === "equipment" ? t("equipment.title") : drawer === "story" ? t("journal.storyTitle") : drawer === "facilities" ? t("city.guideTitle") : drawer === "character" ? t("character.identity") : drawer === "skills" ? t("character.skills") : drawer === "channels" ? t("channels.title") : drawer === "worldMap" ? t("app.worldMap") : drawer === "journal" ? t("journal.title") : drawer === "loans" ? t("loans.title") : drawer === "rewards" ? t("rewards.title") : drawer === "bag" ? t("app.bag") : drawer === "nearby" ? t('app.nearbyHeading') : drawer === "party" ? t('app.partyHeading') : t('app.chat')} onClose={() => {setDrawer(null);setJournalDestinationOpen(false);}}>
+          {state && drawer && (inWorld || menuPage || drawer === "rewards") && <WorldDrawer title={drawer === "snapshots" ? t("app.snapshotTitle") : drawer === "equipment" ? t("equipment.title") : drawer === "story" ? t(state.me.storyProloguePending ? "journal.openingTitle" : "journal.storyTitle") : drawer === "facilities" ? t("city.guideTitle") : drawer === "character" ? t("character.identity") : drawer === "skills" ? t("character.skills") : drawer === "channels" ? t("channels.title") : drawer === "worldMap" ? t("app.worldMap") : drawer === "journal" ? t("journal.title") : drawer === "loans" ? t("loans.title") : drawer === "rewards" ? t("rewards.title") : drawer === "bag" ? t("app.bag") : drawer === "nearby" ? t('app.nearbyHeading') : drawer === "party" ? t('app.partyHeading') : t('app.chat')} onClose={() => {setDrawer(null);setJournalDestinationOpen(false);}}>
             {drawer === "snapshots" && <CharacterSaveSlots key={state.me.id+":"+state.generation} client={client}/>}
             {drawer === "facilities" && <CityFacilityGuide currentGameState={state}
               onSelectFacilityEntrance={state.me.mode === "FIELD" && !battle ? currentEntrancePosition => {
@@ -854,7 +851,7 @@ export function App() {
                 pendingFieldFocus.current = currentEntrancePosition;
                 setSelected(currentEntrancePosition);
               } : undefined}/>}
-            {drawer === "story" && <section class="story-reader">{!state.me.storyPrologue && <p>{t('journal.storyPremise')}</p>}
+            {drawer === "story" && <section class="story-reader">{!state.me.storyProloguePending && !state.me.storyPrologue && <p>{t('journal.storyPremise')}</p>}
               <StoryProloguePanel openQuestJournal={() => setDrawer("journal")} currentCharacterData={state.me} currentFieldMap={state.map} actionsAreDisabled={disabled || !!walking}
                 advanceStoryScene={async action => {
                   if ((action === 'ARRIVE' || action === 'RETURN_TO_ENCOUNTER') && state.me.storyPrologue?.destination) {
