@@ -1,3 +1,4 @@
+import { turnPlaque, PLAQUE_HEIGHT } from "../game/battle/turnPlaque";
 import {isHealthDepleted} from '../client/health-state.mjs';
 import {formatSkillEffectPreview} from '../client/skillEffectText';
 import {BorrowedExclusionNotice} from './BorrowedParticipation';
@@ -73,11 +74,12 @@ export function BattleTurnOrder({ battle, selected, disabled, select }: {
       const unit = units.find(u => u.id === id);
       if (!unit) return null;
       const current = index === battle.index;
+      const plaque = turnPlaque(index + 1, same(unit.position, selected));
       return <button key={id} class="secondary" aria-current={current ? 'step' : undefined}
         aria-pressed={same(unit.position, selected)} disabled={disabled || isHealthDepleted(unit)}
         onClick={() => select(unit.position)}>
         {(current || index === upcoming) && <small>{t(current ? 'battle.orderCurrent' : 'battle.orderNext')}</small>}
-        <b>{index + 1}</b> {unit.name}
+        <img src={plaque.url} width={plaque.width} height={PLAQUE_HEIGHT} alt={String(index + 1)} /> {unit.name}
       </button>;
     })}
   </nav>;

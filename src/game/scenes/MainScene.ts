@@ -1,3 +1,4 @@
+import { turnPlaque, PLAQUE_HEIGHT, PLAQUE_RESOLUTION } from "../battle/turnPlaque";
 import { movementOutlineEdges } from '../battle/movementOutline';
 import {queueMonsterAttackAssets} from '../animation/monsterAttack';
 import registeredEffectProfiles from '../../../../slime-assets/assets/sprites/effects/catalog.yaml';
@@ -202,6 +203,8 @@ export class MainScene extends Phaser.Scene {
   private fieldRestAnimation = new FieldRestAnimation();
   private fieldIdleAction = new FieldIdleAction();
   private animateFieldActors() {
+    const placed: { x: number; y: number; halfWidth: number }[] = [];
+    const pixel = GAME_INTERNAL_RESOLUTION_SCALE / this.cameras.main.zoom;
     const now=performance.now();
     for(const item of this.movingObjects){
       const offset=item.key.startsWith("battle:") ? this.battleMotion.offset(item.key.slice(7),now) : this.fieldMotion.offset(item.key,now);
@@ -233,6 +236,24 @@ export class MainScene extends Phaser.Scene {
       }
       if (item.object.getData("fieldCombatIndicator")) animateFieldCombatIndicator(item.object, now);
       item.object.setPosition(item.x + offset.x, item.y + offset.y);
+      const leader = item.object.getData("turnPlaqueLeader") as Phaser.GameObjects.Graphics | undefined;
+      if (leader) {
+        const badge = item.object;
+        badge.setScale(pixel / PLAQUE_RESOLUTION);
+        const anchor = badge.x;
+        const bottom = badge.y - 2 * pixel;
+        const halfWidth = badge.displayWidth / 2;
+        const adjacent = placed.filter(other => Math.abs(other.y - bottom) < (PLAQUE_HEIGHT + 1) * pixel);
+        const clearance = (other: typeof placed[number]) => other.halfWidth + halfWidth + pixel;
+        const candidates = [anchor, ...adjacent.flatMap(other => [other.x - clearance(other), other.x + clearance(other)])];
+        const x = candidates.sort((a, b) => Math.abs(a - anchor) - Math.abs(b - anchor))
+          .find(candidate => adjacent.every(other => Math.abs(candidate - other.x) + 0.001 >= clearance(other))) ?? anchor;
+        badge.setPosition(x, bottom);
+        placed.push({ x, y: bottom, halfWidth });
+        leader.clear();
+        if (Math.abs(x - anchor) > halfWidth)
+          leader.lineStyle(pixel, 0xe4d2a6, 0.95).lineBetween(x, bottom - pixel, anchor, bottom + 2 * pixel);
+      }
       const currentActorDepth = item.depth+(item.depth<this.annotationDepth() ? offset.depth : 0);
       if (item.object.depth !== currentActorDepth) item.object.setDepth(currentActorDepth);
     }
@@ -1215,7 +1236,6 @@ export class MainScene extends Phaser.Scene {
     const annotation = this.add.graphics().setDepth(this.annotationDepth());
     if (rank !== undefined) {
       const highlighted = this.selected?.column === pos.column && this.selected?.row === pos.row;
-      const enemy = health?.side === "enemy";
       if (active) {
         const arc = Array.from({ length: 13 }, (_, index) => {
           const angle = Math.PI * index / 12;
@@ -1223,10 +1243,12 @@ export class MainScene extends Phaser.Scene {
         });
         annotation.lineStyle(1.6, 0xffdf9c, 0.95).strokePoints(arc);
       }
-      this.add.text(p.x, turnNumberY(image), String(rank), {
-        fontFamily: "Georgia, serif", fontSize: highlighted ? "15px" : "13px", fontStyle: "bold", resolution: 3,
-        color: highlighted ? "#fff2a6" : completed ? "#d0c9b9" : enemy ? "#ffcca2" : "#d6fff3", stroke: "#302a25", strokeThickness: 2,
-      }).setOrigin(CENTER, 1).setDepth(this.annotationDepth() + ACTOR_DEPTH.labelOffset);
+      const plaque = turnPlaque(rank, highlighted);
+      if (!this.textures.exists(plaque.key)) this.textures.addCanvas(plaque.key, plaque.canvas);
+      const leader = this.add.graphics().setDepth(this.annotationDepth());
+      this.add.image(p.x, turnNumberY(image), plaque.key).setOrigin(CENTER, 1)
+        .setAlpha(completed && !highlighted ? 0.82 : 1).setData("turnPlaqueLeader", leader)
+        .setDepth(this.annotationDepth() + ACTOR_DEPTH.labelOffset);
     } else if (!currentFieldCombatIndicator && (active || (this.selected?.column === pos.column && this.selected.row === pos.row))) {
       this.add.text(p.x, p.y - height - LABEL_OFFSET / 2, label, appearance ? { ...TEXT, color: `#${color.toString(16).padStart(6, "0")}` } : TEXT).setOrigin(CENTER, 1).setDepth(this.annotationDepth() + ACTOR_DEPTH.labelOffset);
     }
