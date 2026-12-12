@@ -58,6 +58,7 @@ storyRequirementInteraction: "Complete the indicated action."
 storyRequirementProgress: "Examined: {completed} / {total}"
 storyRequirementConfirmInspection: "All items examined. Select the confirmation action below."
 storyRequirementReturn: "Return to the encounter location before starting the battle."
+storyRequirementReturnAction: "Return to the objective location before continuing."
 storyRequirementSequence: "Complete this requirement and the dialogue and actions that follow to finish the scene."
 storyReturnToMeadow: "Check the route to the objective from a reachable cell."
 raon: Raon

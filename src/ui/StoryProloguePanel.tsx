@@ -130,7 +130,8 @@ export function StoryProloguePanel({currentCharacterData, currentFieldMap, actio
         {currentSceneProgress.currentRequirement.label && <p>{currentSceneProgress.currentRequirement.label}</p>}
         {currentSceneProgress.currentRequirement.kind === 'inspection' && <p>{t('journal.storyRequirementProgress', {
           completed:currentSceneProgress.currentRequirement.completed ?? 0, total:currentSceneProgress.currentRequirement.total ?? 0})}</p>}
-        {currentSceneProgress.currentRequirement.needsReturn && <p>{t('journal.storyRequirementReturn')}</p>}
+        {currentSceneProgress.currentRequirement.needsReturn && <p>{t(currentSceneProgress.currentRequirement.kind === 'battle'
+          ? 'journal.storyRequirementReturn' : 'journal.storyRequirementReturnAction')}</p>}
         <small>{t('journal.storyRequirementSequence')}</small>
       </section>}
       {currentSceneProgress.propImage && <img class={currentSceneProgress.propImage.kind === 'scene' ? 'story-character-scene' : 'story-prop'} src={(import.meta.env.VITE_API_BASE_URL || '') + currentSceneProgress.propImage.url} alt={currentSceneProgress.propImage.alt} />}

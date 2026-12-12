@@ -875,7 +875,7 @@ export function App() {
             {drawer === "story" && <section class="story-reader">{!state.me.storyProloguePending && !state.me.storyPrologue && <p>{t('journal.storyPremise')}</p>}
               <StoryProloguePanel openQuestJournal={() => setDrawer("journal")} currentCharacterData={state.me} currentFieldMap={state.map} actionsAreDisabled={disabled || !!walking}
                 advanceStoryScene={async action => {
-                  if ((action === 'ARRIVE' || action === 'RETURN_TO_ENCOUNTER') && state.me.storyPrologue?.destination) {
+                  if ((action === 'ARRIVE' || action === 'RETURN_TO_ENCOUNTER' || action === 'RETURN_TO_OBJECTIVE') && state.me.storyPrologue?.destination) {
                     const target = state.me.storyPrologue.destination;
                     if (state.map.id !== target.mapId) {
                       setSelectedWorldDestination(target.mapId);
