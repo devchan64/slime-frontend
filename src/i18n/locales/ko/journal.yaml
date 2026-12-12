@@ -62,7 +62,7 @@ storyRequirementReturnAction: "행동할 현장으로 돌아간 뒤 진행하세
 storyRequirementSequence: "현재 조건을 마친 뒤 이어지는 대화와 행동까지 완료하면 장면이 끝납니다."
 storyReturnToMeadow: "통행 가능한 위치에서 목적지로 가는 경로를 확인하세요."
 raon: 라온
-escortComplete: "첫 조사를 마쳤습니다. 다음 목표는 구조 요청이 들어온 현장을 확인하는 것입니다."
+escortComplete: "첫 조사를 마치고 구조 요청을 접수했습니다. 요청 현장의 위치와 상황은 확인이 필요합니다."
 cargoImage: "수레의 짐을 받친 유나와 고정줄을 든 도윤"
 forkImage: "갈림길에서 라이트아머 차림의 주인공이 지도를 살핀다."
 chooseAction: "어떤 행동을 할까요?"

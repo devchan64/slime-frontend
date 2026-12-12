@@ -894,11 +894,7 @@ export function App() {
                   if (action === 'CONTINUE' && state.me.storyPrologue?.sceneId !== result.state.me.storyPrologue?.sceneId &&
                       result.state.me.storyPrologue?.sceneChoices?.['MS-SC0023'] === 'REST_IN_TOWN' && state.me.storyPrologue?.sceneId === 'MS-SC0023') setDrawer(null);
                   if (result.state.me.storyPrologue?.stage === 'COMPLETE' && result.state.me.storyPrologue.sceneId === 'MS-SC0033') {
-                    if (result.state.me.storyPrologue.sceneChoices?.['MS-SC0033'] === 'PREPARE_ROUTE') {
-                      setSelectedWorldDestination('broken-quarry');
-                      setJournalDestinationOpen(false);
-                      setDrawer("worldMap");
-                    } else {
+                    if (result.state.me.storyPrologue.sceneChoices?.['MS-SC0033'] !== 'PREPARE_ROUTE') {
                       setDrawer(null);
                       if (menuPage) navigateCharacterPage('#/world');
                     }
