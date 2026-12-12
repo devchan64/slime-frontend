@@ -73,8 +73,14 @@ export function StoryProloguePanel({currentCharacterData, currentFieldMap, actio
   const destination = currentSceneProgress?.destination;
   const route = destination && destination.mapId === currentFieldMap.id ? storyDestinationRoute(currentCharacterData.position, destination, currentFieldMap, currentSceneProgress?.markerRegion) : null;
   const sceneActionsDisabled = storyCommandPending || actionsAreDisabled || currentCharacterData.mode !== 'FIELD';
-  if (currentSceneProgress === undefined) return <p>{t('journal.storyPending')}</p>;
+  const currentPendingRewards = currentCharacterData.storyPendingRewards ?? [];
+  const pendingRewardSection = currentPendingRewards.length > 0 && <section aria-live="polite">
+    <p>{t('journal.storyRewardsPending', {count:currentPendingRewards.length, amount:currentPendingRewards.reduce((sum, reward) => sum + reward.moneyP, 0)})}</p>
+    <button class="secondary compact" disabled={sceneActionsDisabled} onClick={() => void submitSceneAction('RETRY_STORY_REWARDS')}>{t('journal.storyRewardsRetry')}</button>
+  </section>;
+  if (currentSceneProgress === undefined) return <>{pendingRewardSection}{currentStoryError && <p role="alert">{noticeText(currentStoryError, locale, t)}</p>}<p>{t('journal.storyPending')}</p></>;
   if (openingIsPending) return <section class="story-opening">
+    {pendingRewardSection}
     <img key={openingFrameIndex} width="960" height="640" style={{width:'100%',height:'auto',display:'block'}}
       src={(import.meta.env.VITE_API_BASE_URL || '') + '/v1/game/story/illustrations/' + openingIllustrationIds[openingFrameIndex]}
       alt={t(`journal.openingFrame${openingFrameIndex + 1}`)}
@@ -91,6 +97,7 @@ export function StoryProloguePanel({currentCharacterData, currentFieldMap, actio
     {currentStoryError && <p role="alert">{noticeText(currentStoryError, locale, t)}</p>}
   </section>;
   return <section class="story-scene" aria-live="polite">
+    {pendingRewardSection}
     <div class="story-scene-heading">
       <small>{t('journal.storyChapter')}</small>
       <h3>{currentSceneProgress?.title ?? t('journal.sceneTitle')}</h3>
@@ -123,7 +130,7 @@ export function StoryProloguePanel({currentCharacterData, currentFieldMap, actio
       <p>{t('journal.departureReady')}</p>
       <button disabled={sceneActionsDisabled} onClick={() => void submitSceneAction('CONTINUE')}>{t('journal.leaveWithCart')}</button></>}
     {currentSceneProgress?.stage === 'COMPLETE' && currentSceneProgress.contentVersion === 2 && <p>{t('journal.escortComplete')}</p>}
-    {(currentSceneProgress?.stage === 'PLAY' || currentSceneProgress?.stage === 'COMPLETE') && currentSceneProgress.lastArrivalReward && <p role="status">{t('journal.storyArrivalRewardReceived', {objective:currentSceneProgress.lastArrivalReward.objectiveLabel, amount:currentSceneProgress.lastArrivalReward.moneyP})}</p>}
+    {(currentSceneProgress?.stage === 'PLAY' || currentSceneProgress?.stage === 'COMPLETE') && currentSceneProgress.lastArrivalReward && <p role="status">{t(currentSceneProgress.lastArrivalReward.status === 'PENDING' ? 'journal.storyArrivalRewardPending' : 'journal.storyArrivalRewardReceived', {objective:currentSceneProgress.lastArrivalReward.objectiveLabel, amount:currentSceneProgress.lastArrivalReward.moneyP})}</p>}
     {currentSceneProgress?.stage === 'PLAY' && <>
       {currentSceneProgress.currentRequirement && <section class="story-requirement" aria-label={t('journal.storyRequirementTitle')}>
         <strong>{t('journal.storyRequirementTitle')}</strong>
