@@ -959,6 +959,17 @@ export class MainScene extends Phaser.Scene {
             unit, `battle:${unit.id}`, unit.facing,
           );
     } else {
+      const currentStoryMarker = s.me.storyPrologue?.markerRegion;
+      if (currentStoryMarker?.mapId === s.map.id) {
+        for (const currentMarkerCell of currentStoryMarker.cells) {
+          const currentMarkerPoint = this.project(currentMarkerCell);
+          const currentStoryGraphic = this.add.graphics({x:currentMarkerPoint.x,y:currentMarkerPoint.y});
+          currentStoryGraphic.fillStyle(0xffd36e, 0.22).fillEllipse(0, 0, 34, 18);
+          currentStoryGraphic.lineStyle(2, 0xffe8a5, 0.95).strokeEllipse(0, 0, 34, 18);
+          currentStoryGraphic.fillStyle(0xffe8a5, 1).fillTriangle(0, -25, -6, -35, 6, -35);
+          currentStoryGraphic.setDepth(this.annotationDepth());
+        }
+      }
       const currentEstimatedServerTime = s.serverTime + (performance.now()-this.receivedStateTimestamp)/1000;
       for (const currentMarkerRecord of s.me.personalMarkers ?? []) {
         if (currentMarkerRecord.mapId !== s.map.id || currentMarkerRecord.expiresAt <= currentEstimatedServerTime) continue;

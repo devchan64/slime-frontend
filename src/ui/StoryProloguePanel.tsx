@@ -19,6 +19,11 @@ const openingIllustrationIds = [
 ];
 
 type StorySceneAction = string;
+const STORY_REQUIREMENT_TRANSLATION = {
+  dialogue:'journal.storyRequirementDialogue', choice:'journal.storyRequirementChoice',
+  inspection:'journal.storyRequirementInspection', arrival:'journal.storyRequirementArrival',
+  battle:'journal.storyRequirementBattle', interaction:'journal.storyRequirementInteraction',
+} as const;
 
 function speakerLabel(speaker?: string | null) {
   return speaker && speaker !== '지문' ? <strong>{speaker}</strong> : null;
@@ -119,6 +124,15 @@ export function StoryProloguePanel({currentCharacterData, currentFieldMap, actio
       <button disabled={sceneActionsDisabled} onClick={() => void submitSceneAction('CONTINUE')}>{t('journal.leaveWithCart')}</button></>}
     {currentSceneProgress?.stage === 'COMPLETE' && currentSceneProgress.contentVersion === 2 && <p>{t('journal.escortComplete')}</p>}
     {currentSceneProgress?.stage === 'PLAY' && <>
+      {currentSceneProgress.currentRequirement && <section class="story-requirement" aria-label={t('journal.storyRequirementTitle')}>
+        <strong>{t('journal.storyRequirementTitle')}</strong>
+        <p>{t(currentSceneProgress.currentRequirement.needsConfirmation ? 'journal.storyRequirementConfirmInspection' : STORY_REQUIREMENT_TRANSLATION[currentSceneProgress.currentRequirement.kind])}</p>
+        {currentSceneProgress.currentRequirement.label && <p>{currentSceneProgress.currentRequirement.label}</p>}
+        {currentSceneProgress.currentRequirement.kind === 'inspection' && <p>{t('journal.storyRequirementProgress', {
+          completed:currentSceneProgress.currentRequirement.completed ?? 0, total:currentSceneProgress.currentRequirement.total ?? 0})}</p>}
+        {currentSceneProgress.currentRequirement.needsReturn && <p>{t('journal.storyRequirementReturn')}</p>}
+        <small>{t('journal.storyRequirementSequence')}</small>
+      </section>}
       {currentSceneProgress.propImage && <img class={currentSceneProgress.propImage.kind === 'scene' ? 'story-character-scene' : 'story-prop'} src={(import.meta.env.VITE_API_BASE_URL || '') + currentSceneProgress.propImage.url} alt={currentSceneProgress.propImage.alt} />}
       {currentSceneProgress.line && <div class="story-dialogue-turn"><div class="story-speaker-line">
         {currentSceneProgress.speakerPortrait && <img key={currentSceneProgress.speakerPortrait}
@@ -136,6 +150,9 @@ export function StoryProloguePanel({currentCharacterData, currentFieldMap, actio
         {currentSceneProgress.objectiveAction === 'CONFIRM_REED_CONTACT' && <p>{currentSceneProgress.handoverComparison.contact} · {currentSceneProgress.handoverComparison.missing}</p>}
       </section>}
       {currentSceneProgress.objective && <p>{currentSceneProgress.objective}</p>}
+      {currentSceneProgress.arrivalReward && <p>{currentSceneProgress.arrivalReward.alreadyClaimed
+        ? t('journal.storyArrivalRewardClaimed') : t('journal.storyArrivalReward', {amount:currentSceneProgress.arrivalReward.moneyP})}</p>}
+      {currentSceneProgress.lastArrivalReward && <p role="status">{t('journal.storyArrivalRewardReceived', {objective:currentSceneProgress.lastArrivalReward.objectiveLabel, amount:currentSceneProgress.lastArrivalReward.moneyP})}</p>}
       {currentSceneProgress.records && <div class="story-handover-comparison"><dl>{currentSceneProgress.records.map(([title, detail]) =>
         <div key={title}><dt>{title}</dt><dd>{detail}</dd></div>)}</dl></div>}
       {availableQuestionKeys && <h4 ref={storyQuestionHeading} tabIndex={-1}>{currentSceneProgress.question ?? t('journal.chooseAction')}</h4>}

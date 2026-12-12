@@ -122,6 +122,11 @@ export type State = {
     storyPrologue?: {
       storyId: 'MS-01'; contentVersion: 1 | 2; sceneId: string; illustration?: string | null; title?: string; canSkip?: boolean; readLines?: [string,string][]; speaker?: string; speakerPortrait?: string; line?: string; options?: Record<string,string>; observations?: string[]; objective?: string; objectiveAction?: string; objectiveLabel?: string; destination?: Position & {mapId:string}; stage: 'PLAY' | 'CHOICE' | 'RESULT' | 'COMPLETE';
       locationLabel?: string; propImage?: {url:string; alt:string; kind?: 'scene'}; question?: string | null; records?: [string,string][];
+      markerRegion?: {mapId:string; cells:Position[]};
+      lastMarkerActivation?: string;
+      arrivalReward?: {moneyP:number; alreadyClaimed:boolean};
+      lastArrivalReward?: {sceneId:string; objectiveLabel:string; moneyP:number};
+      currentRequirement?: {kind:'dialogue'|'choice'|'inspection'|'arrival'|'battle'|'interaction'; label?:string; completed?:number; total?:number; needsConfirmation?:boolean; needsReturn?:boolean};
       sceneChoices?: Record<string, string>;
       handoverComparison?: {mark:string; records:[string,string][]; contact:string; missing:string};
       reedContact?: {contact:string; missing:string};

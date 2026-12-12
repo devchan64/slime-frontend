@@ -370,6 +370,7 @@ export function App() {
   const { loading, minimumElapsed } = useMinimumLoading(loadingRequested);
   useEffect(() => {
     if (!state || storyEntryGeneration !== state.generation || !inWorld || loading || transferPending) return;
+    if (state.me.mode !== "FIELD") return;
     setStoryEntryGeneration(null);
     const currentStoryStage = state.me.storyPrologue?.stage;
     if (state.me.mode === "FIELD" && (state.me.storyProloguePending || currentStoryStage === "PLAY" || currentStoryStage === "CHOICE" || currentStoryStage === "RESULT")) {
@@ -421,6 +422,9 @@ export function App() {
           setStoryEntryGeneration(result.state.generation);
           navigateCharacterPage("#/world");
         }
+        if (path === "/v1/maps/transitions" && result.state.me.storyPrologue?.lastMarkerActivation !== state?.me.storyPrologue?.lastMarkerActivation) {
+          setStoryEntryGeneration(result.state.generation);
+        }
         if (path === "/v1/world/resume") navigateCharacterPage("#/menu");
         return result;
       }
@@ -442,8 +446,15 @@ export function App() {
         if (stopWalking.current || !canContinueFieldAction(context, current)) break;
         if (current.me.healthRecoveryPending) throw new LocalizedError("field.recoveryPending");
         if (!current.map.safeTown && current.me.fp !== undefined && current.me.fp < 1) throw new LocalizedError("app.movementFpError");
-        await client.command("/v1/game/moves", { position: steps[i] });
+        const currentMarkerRegion = current.me.storyPrologue?.markerRegion;
+        const currentMoveResult = await client.command("/v1/game/moves", { position: steps[i] });
         setWalking({ completed: i + 1, total: steps.length, stopping: stopWalking.current });
+        if (currentMarkerRegion && currentMarkerRegion.mapId === current.map.id &&
+            currentMarkerRegion.cells.some(currentMarkerCell => same(currentMarkerCell, steps[i])) &&
+            currentMoveResult.state.me.storyPrologue?.lastMarkerActivation !== current.me.storyPrologue?.lastMarkerActivation) {
+          setStoryEntryGeneration(currentMoveResult.state.generation);
+          break;
+        }
         if (i + 1 < steps.length) await new Promise(resolve => setTimeout(resolve, calculateFieldMovementPause(i + 1, true)));
       }
     } finally { setWalking(null); }
@@ -769,6 +780,15 @@ export function App() {
 
             {!battle && <section class="card field-command-dock field-control-card" aria-label={t('app.fieldControls')}>
               <FieldEventShortcuts state={state} selectedMonsterId={trackedMonsterId} selected={activeFieldPosition} select={selectField} disabled={loading || !!walking} />
+              {storyTravelDestination && state.me.storyPrologue?.markerRegion && <div class="story-arrival-objective">
+                <strong>{t('journal.storyArrivalObjective', {objective:state.me.storyPrologue.objectiveLabel ?? ''})}</strong>
+                {state.me.storyPrologue.arrivalReward && <p>{state.me.storyPrologue.arrivalReward.alreadyClaimed
+                  ? t('journal.storyArrivalRewardClaimed') : t('journal.storyArrivalReward', {amount:state.me.storyPrologue.arrivalReward.moneyP})}</p>}
+                <button class="secondary compact" disabled={disabled || !!walking} onClick={() => {
+                  if (state.map.id === storyTravelDestination.mapId) selectField(storyTravelDestination);
+                  else { setSelectedWorldDestination(storyTravelDestination.mapId); setJournalDestinationOpen(false); setDrawer('worldMap'); }
+                }}>{t('journal.storyShowArrival')}</button>
+              </div>}
               <div ref={selectedFieldCommands} class="field-selected-commands">
               {selectedStoryDestination && storyTravelRoute && !walking && <div>
                 <strong>{state.me.storyPrologue?.objectiveLabel}</strong>
@@ -779,7 +799,8 @@ export function App() {
                 <button disabled={disabled || storyNeedsFp} onClick={() => void run(async () => {
                   await walk({column:selectedStoryDestination.column,row:selectedStoryDestination.row});
                   if (client.state?.me.mode === 'FIELD' && same(client.state.me.position, selectedStoryDestination)) {
-                    if (state.me.storyPrologue?.objectiveAction === "ARRIVE") {
+                    if (client.state.me.storyPrologue?.objectiveAction === 'ARRIVE' &&
+                        !client.state.me.storyPrologue.markerRegion) {
                       await client.command("/v1/game/story/prologue", {action:"ARRIVE"});
                     }
                     setSelected(null);
