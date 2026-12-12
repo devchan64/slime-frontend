@@ -1,4 +1,4 @@
-import {useEffect, useState} from 'preact/hooks';
+import {useEffect, useRef, useState} from 'preact/hooks';
 import type {Client} from '../client/api';
 import {noticeText} from '../client/notice';
 import {useTranslation} from '../i18n';
@@ -20,6 +20,15 @@ export function CharacterSaveSlots({client}:{client:Client}) {
   const [slotActionBusy,setSlotActionBusy]=useState(false);
   const [slotActionError,setSlotActionError]=useState<Error|null>(null);
   const [refreshSequence,setRefreshSequence]=useState(0);
+  const slotActionTrigger = useRef<HTMLButtonElement>(null);
+  function openSlotConfirmation(trigger: HTMLButtonElement, action: SaveSlotAction) {
+    slotActionTrigger.current = trigger;
+    setPendingSlotAction(action);
+  }
+  function cancelSlotConfirmation() {
+    slotActionTrigger.current?.focus();
+    setPendingSlotAction(null);
+  }
   const slotApiPath='/v1/game/save-slots';
   const formatSavedTime=(time:number)=>new Date(time*1000).toLocaleString(locale);
   const formatSavedEntries=(values:Record<string,number>|null)=>Object.entries(values??{}).map(([key,value])=>key+' '+value).join(' · ');
@@ -62,12 +71,12 @@ export function CharacterSaveSlots({client}:{client:Client}) {
             <p>{t('equipment.title')} · {record.equipment.join(', ')||'—'}</p>
             <p>{t('rewards.title')} · {record.storedRewards}</p>
           </details></>:<p>{t('app.snapshotEmpty')}</p>}
-        {slot!=='auto'&&<button disabled={slotActionBusy} onClick={()=>setPendingSlotAction({slot,revision:record?.revision??null,action:'save'})}>{t('app.snapshotSave')}</button>}
-        {record&&<button class="secondary" disabled={slotActionBusy||alreadyRequested} onClick={()=>setPendingSlotAction({slot,revision:record.revision,action:'request'})}>{t('app.snapshotRequest')}</button>}
+        {slot!=='auto'&&<button disabled={slotActionBusy} onClick={event=>openSlotConfirmation(event.currentTarget,{slot,revision:record?.revision??null,action:'save'})}>{t('app.snapshotSave')}</button>}
+        {record&&<button class="secondary" disabled={slotActionBusy||alreadyRequested} onClick={event=>openSlotConfirmation(event.currentTarget,{slot,revision:record.revision,action:'request'})}>{t('app.snapshotRequest')}</button>}
         {pendingSlotAction?.slot===slot&&<div class="save-slot-confirm"><p>{t(pendingSlotAction.action==='request'?'app.snapshotReviewPolicy':record?'app.snapshotOverwrite':'app.snapshotSaveConfirm')}</p>
           <div class="ui-button-row">
             <button disabled={slotActionBusy} onClick={()=>void submitSlotAction(pendingSlotAction)}>{t('battle.acknowledge')}</button>
-            <button class="secondary" disabled={slotActionBusy} onClick={()=>setPendingSlotAction(null)}>{t('battle.cancel')}</button>
+            <button class="secondary" disabled={slotActionBusy} onClick={cancelSlotConfirmation}>{t('battle.cancel')}</button>
           </div>
         </div>}
       </section>;
