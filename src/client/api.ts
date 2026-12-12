@@ -53,7 +53,7 @@ export class Client {
   onChat: (messages: State['messages']) => void = () => {};
   onChatStatus: (ready: boolean) => void = () => {};
   onState: (state: State) => void = () => {};
-  onStatus: (ready: boolean, message: Notice) => void = () => {};
+  onStatus: (ready: boolean, message: Notice, requiresSessionLogin?: boolean) => void = () => {};
   async request(path: string, body?: unknown, currentRequestMethod?: "GET" | "POST" | "PUT", accessToken=this.tokens?.access_token): Promise<any> {
     const currentRequestStarted=performance.now();
     const sessionRevision=this.sessionRevision;
@@ -81,7 +81,7 @@ export class Client {
       // 전송 취소는 서버의 명령 취소·실패 확정을 뜻하지 않는다.
       if (controller.signal.aborted) throw new LocalizedError('network.requestTimeout');
       if (sessionRevision===this.sessionRevision && error instanceof ApiError && error.code === "IDLE_DISCONNECTED") {
-        this.disconnect(); this.onStatus(false, error);
+        this.disconnect(); this.onStatus(false, error, true);
       }
       throw error;
     } finally {
@@ -146,7 +146,7 @@ export class Client {
       } catch (e) {
         if (this.stopped || sessionRevision!==this.sessionRevision) return false;
         this.disconnect();
-        this.onStatus(false, e as Error);
+        this.onStatus(false, e as Error, true);
         return false;
       }
     })();
@@ -291,8 +291,9 @@ export class Client {
           } else if (msg.type === "error") {
             const message = readApiMessage(msg, getLocale());
             if (message === undefined) throw new Error("API 오류 안내가 누락되었습니다.");
-            this.onStatus(false, new ApiError(msg.code ?? "REQUEST_FAILED", message, 0, msg.messages));
-            if (msg.code === "SESSION_EXPIRED" || msg.code === "IDLE_DISCONNECTED") this.disconnect();
+            const requiresSessionLogin = msg.code === "SESSION_EXPIRED" || msg.code === "IDLE_DISCONNECTED";
+            this.onStatus(false, new ApiError(msg.code ?? "REQUEST_FAILED", message, 0, msg.messages), requiresSessionLogin);
+            if (requiresSessionLogin) this.disconnect();
           }
         } catch {
           this.reconnectSocket(ws, {key: "network.invalidMessage"});
@@ -304,8 +305,9 @@ export class Client {
       ws.onerror = () => this.reconnectSocket(ws, {key: "network.reconnecting"});
     } catch (e) {
       if (this.stopped || attempt!==this.connectionAttempt) return;
-      this.onStatus(false, e as Error);
-      if (e instanceof ApiError && (e.status === 401 || e.code === "IDLE_DISCONNECTED")) this.disconnect();
+      const requiresSessionLogin = e instanceof ApiError && (e.status === 401 || e.code === "IDLE_DISCONNECTED");
+      this.onStatus(false, e as Error, requiresSessionLogin);
+      if (requiresSessionLogin) this.disconnect();
       else this.retry();
     }
   }
@@ -374,7 +376,7 @@ export class Client {
           const frame = JSON.parse(event.data);
           if (frame.type === 'error' && frame.code === 'IDLE_DISCONNECTED') {
             const error = new ApiError(frame.code, readApiMessage(frame, getLocale()) ?? frame.code, 409, frame.messages);
-            this.disconnect(); this.onStatus(false, error); reject(error); return;
+            this.disconnect(); this.onStatus(false, error, true); reject(error); return;
           }
           if (frame.type !== 'chat' || frame.generation !== state.generation || frame.epoch !== state.epoch
               || frame.room !== state.location.chatRoomId || !Array.isArray(frame.messages)) throw new Error('채팅 입장 검증에 실패했습니다.');

@@ -47,7 +47,7 @@ import { CharacterSelectionCard } from "./CharacterSelectionCard";
 import { StoryProloguePanel } from "./StoryProloguePanel";
 import { WorldDrawer } from "./WorldDrawer";
 import { BattlePanel, BattleTurnOrder } from "./BattlePanel";
-import { consumeCognitoCallback, finishCognitoLogout, startCognitoLogin } from "../client/cognitoLogin";
+import { consumeCognitoCallback, finishCognitoLogout, InvalidAuthorizationRequestError, startCognitoLogin } from "../client/cognitoLogin";
 import { Client } from "../client/api";
 import { watchBrowserResume } from "../client/browserResume";
 import type { Position, State } from "../client/types";
@@ -101,6 +101,7 @@ export function App() {
   const [chatMessages, setChatMessages] = useState<State['messages']>([]);
   const [state, setState] = useState<State | null>(null),
     [connected, setConnected] = useState(false),
+    [requiresSessionLogin, setRequiresSessionLogin] = useState(false),
     [statusNotice, setStatus] = useState<Notice>(""),
     [busy, setBusy] = useState(false);
   const [verifiedDeveloperSession, setVerifiedDeveloperSession] = useState<string | null>(null);
@@ -213,7 +214,8 @@ export function App() {
       stateRef.current = s;
       setState(s);
     };
-    client.onStatus = (ready, msg) => {
+    client.onStatus = (ready, msg, requiresLogin = false) => {
+      setRequiresSessionLogin(requiresLogin);
       if (!ready) {
         stopWalking.current = true;
       }
@@ -404,7 +406,7 @@ export function App() {
     try {
       await task();
     } catch (e) {
-      setStatus(e as Error);
+      setStatus(e instanceof InvalidAuthorizationRequestError ? {key: "auth.requestExpired"} : e as Error);
     } finally {
       setBusy(false);
     }
@@ -503,6 +505,17 @@ export function App() {
         ...(type === "MOVE" ? { position: selected } : {}),
       },
     });
+  const sessionRecoveryButton = <button class="subtle" disabled={busy} onClick={() => {
+    if (requiresSessionLogin) {
+      client.disconnect();
+      client.tokens = null;
+      client.state = null;
+      setState(null);
+      setStatus({key: "app.sessionRelogin"});
+    } else {
+      void run(() => client.connect());
+    }
+  }}>{t(requiresSessionLogin ? 'common.relogin' : 'app.reconnect')}</button>;
   return (
     <div class={`app-shell ${!state ? "login-shell" : inWorld ? "world-shell" : ""}`}>
       {loading && !battleReport && <div class="location-loading" role="dialog" aria-modal="true" aria-label={t('app.loadingRegion')}>
@@ -528,7 +541,7 @@ export function App() {
             <ul>{currentLoadingSteps.map(currentLoadingStep=><li key={currentLoadingStep.label}>{t(currentLoadingStep.label)} · {t(currentLoadingStep.complete?'app.loadingStepDone':'app.loadingStepWaiting')}</li>)}</ul>
             {state?.battle?.status==='PREPARING'&&<p>{t('app.loadingParticipants',{ready:state.battle.ready?.length??0,total:state.battle.participants.length})}</p>}
           </div>
-          {renderFailed || !connected ? <><p>{renderError || status}</p><button onClick={() => location.reload()}>{t('app.reconnect')}</button></> : null}
+          {renderFailed || !connected ? <><p>{renderError || status}</p>{renderFailed ? <button onClick={() => location.reload()}>{t('app.reconnect')}</button> : sessionRecoveryButton}</> : null}
         </section>
       </div>}
       {state?.me.name && <ParcelArrivalNotice key={`${state.me.id}:${state.generation}`}
@@ -543,21 +556,7 @@ export function App() {
           {state && <i class={connected ? "online" : ""} aria-hidden="true" />}
           {state ? (connected ? t('common.connected') : t('common.connecting')) : t('common.start')}
         </div>
-        {state && !connected && (
-          <button
-            class="subtle"
-            onClick={() => {
-              client.disconnect();
-              client.tokens = null;
-              client.state = null;
-              setState(null);
-              setStatus(
-                {key:"app.sessionRelogin"},
-              );
-            }}
-          >
-            {t('common.relogin')}</button>
-        )}
+        {state && !connected && !loading && sessionRecoveryButton}
         {state && (
           <button
             class="subtle"
@@ -593,8 +592,8 @@ export function App() {
             <h2 id="login-title">{t('auth.welcome')}</h2>
             <p class="welcome-subtitle">{t('auth.subtitle')}</p>
             <div class="welcome-actions" aria-busy={busy}>
-              <button disabled={busy} onClick={() => void run(async () => { setStatus(""); await startCognitoLogin(); })}>{t('auth.login')}</button>
-              <button class="secondary" disabled={busy} onClick={() => void run(async () => { setStatus(""); await startCognitoLogin("signup"); })}>{t('auth.register')}</button>
+              <button disabled={busy} onClick={() => void run(async () => { setStatus(""); await startCognitoLogin("login", locale); })}>{t('auth.login')}</button>
+              <button class="secondary" disabled={busy} onClick={() => void run(async () => { setStatus(""); await startCognitoLogin("signup", locale); })}>{t('auth.register')}</button>
             </div>
             <p class="welcome-status" role="status" aria-live="polite">{busy ? t('auth.busy') : status}</p>
           </section>

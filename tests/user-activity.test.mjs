@@ -669,3 +669,22 @@ for(const currentFailureKind of ['timeout','error','invalid-frame']){
   }
  });
 }
+
+test('접속 티켓의 서버 오류는 재시도하고 인증 종료 시에만 재로그인을 안내한다', async () => {
+  for (const [currentHttpStatus, requiresSessionLogin] of [[500, false], [401, true]]) {
+    const currentGameClient = new Client();
+    currentGameClient.stopped = false;
+    const currentTicketError = new ApiError('REQUEST_FAILED', '티켓 발급 실패', currentHttpStatus);
+    currentGameClient.request = async () => { throw currentTicketError; };
+    const observedConnectionUpdates = [];
+    currentGameClient.onStatus = (...args) => observedConnectionUpdates.push(args);
+    try {
+      await currentGameClient.connect();
+      assert.deepEqual(observedConnectionUpdates, [[false, currentTicketError, requiresSessionLogin]]);
+      assert.equal(currentGameClient.stopped, requiresSessionLogin);
+      assert.equal(currentGameClient.reconnectTimer !== null, !requiresSessionLogin);
+    } finally {
+      currentGameClient.disconnect();
+    }
+  }
+});

@@ -13,6 +13,7 @@ login: Start game · Sign in
 signupHint: New here? Create an account to get started.
 register: Create account
 busy: Please wait a moment…
+requestExpired: The sign-in request expired or was cancelled. Please sign in again.
 rules: Registration requirements
 usernameRule: "Username: lowercase Latin letters and numbers only."
 passwordRule: "Password: use ASCII characters without spaces (maximum 128 characters)."
