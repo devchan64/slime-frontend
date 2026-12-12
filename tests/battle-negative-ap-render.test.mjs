@@ -66,3 +66,15 @@ for (const ownerAutomaticEnabled of [false, true]) test('동료 자동 턴 안�
  assert.ok(currentRenderedNodes.includes('battle.automaticAllyTurn'));
  assert.ok(!currentRenderedNodes.includes('battle.automaticActiveHelp'));
 });
+
+test('선택한 물길은 서버가 차단한 경우에만 이동 불가라고 안내한다',()=>{
+ const currentWaterPosition={column:2,row:1};
+ const currentBattleState={id:'battle',rulesVersion:'1.4.0',status:'ACTIVE',round:1,turnId:1,version:1,index:0,order:['me'],log:[],
+  field:{columns:5,rows:5,cells:[{...currentWaterPosition,terrain:'water'}]},blocked:[currentWaterPosition],
+  tactics:{canAct:true,moves:[{position:{column:1,row:2},path:[{column:1,row:2}],attacks:[]}],attacks:[]},
+  units:[{id:'me',name:'모험가',side:'ally',hp:25,maxHp:25,ap:5,maxAp:5,position:{column:1,row:1}}]};
+ const currentRenderPanel=()=>collectRenderedNodes(BattlePanel({me:{skills:{},battleSkillLoadout:[]},battle:currentBattleState,actor:'me',selected:currentWaterPosition,disabled:false,select:()=>{},execute:()=>{}}));
+ assert.ok(currentRenderPanel().includes('battle.blockedWater'));
+ currentBattleState.blocked=[];
+ assert.ok(!currentRenderPanel().includes('battle.blockedWater'));
+});

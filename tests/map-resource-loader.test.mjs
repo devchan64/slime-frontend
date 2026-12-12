@@ -38,10 +38,28 @@ test('야외·마을·전장은 실제 사용 지형과 해당 오브젝트만 �
  for(const currentRequiredTexture of ['saltford-ashlar-wall-v1','terrain-source-salt-flat-crust-v2','terrain-source-saltford-cream-paving-v1','terrain-source-salt-flat-calm-brine-v1'])assert.ok(currentSaltfordKeys.includes(currentRequiredTexture),currentRequiredTexture);
  const currentSpriteKeys=collectMapResourceKeys({...currentFieldRecord,id:'iseulon',objects:[],buildings:[{id:'iseulon-guild',facilityKind:'guild',sprite:{textureKey:'town-iseulon-guild-v1'}}]},'town');assert.ok(currentSpriteKeys.includes('town-iseulon-guild-v1'));assert.ok(!currentSpriteKeys.some(currentTextureKey=>/building-wall|wood-wall|stonewarm/.test(currentTextureKey)));assert.ok(!currentSpriteKeys.includes('town-reedhaven-guild-v1'));
  const currentBattleKeys=collectMapResourceKeys({id:'battle',cells:[{terrain:'grass',column:0,row:0},{terrain:'rock',column:1,row:0}]},'battle');assert.ok(currentBattleKeys.includes('terrain-source-battle-rock-b'));assert.ok(!currentBattleKeys.includes('orchard-tree'));
+ const currentObstacleKeys=collectMapResourceKeys({id:'battle',cells:[{terrain:'rock',column:0,row:0},{terrain:'thicket',column:1,row:0},{terrain:'water',column:2,row:0}],blocked:[{column:0,row:0},{column:1,row:0},{column:2,row:0}]},'battle');
+ assert.ok(currentObstacleKeys.includes('quarry-weathered-boulders-v1'));assert.ok(currentObstacleKeys.includes('bramble-clump-v1'));
+ const currentUnblockedKeys=collectMapResourceKeys({id:'battle',cells:[{terrain:'rock',column:0,row:0}],blocked:[]},'battle');assert.ok(!currentUnblockedKeys.includes('quarry-weathered-boulders-v1'));
  const currentSharedBattleKeys=collectMapResourceKeys({id:'battle',cells:[{terrain:'upland-grass-earth',column:0,row:0}],objects:[{kind:'billboard',textureKey:'orchard-tree'}],groundOverrides:[{textureKey:'orchard-floor'}]},'battle');
  assert.ok(currentSharedBattleKeys.includes('terrain-source-upland-grass-earth-v1'));
  assert.ok(currentSharedBattleKeys.includes('orchard-tree'));assert.ok(currentSharedBattleKeys.includes('orchard-floor'));
  assert.ok(!currentSharedBattleKeys.includes('terrain-source-upland-grass-earth'));
  assert.throws(()=>collectMapResourceKeys({id:'battle',cells:[{terrain:'unknown-material',column:0,row:0}]},'battle'),/재질 코드/);
  assert.throws(()=>collectMapResourceKeys({...currentFieldRecord,terrainRows:['x']},'field'),/지형 코드/);
+});
+
+test('전장 장애물은 서버 차단 바위·수풀에만 나타나며 기존 배치와 중복되지 않는다',async()=>{
+ const {outputFiles:currentBundledFiles}=await build({entryPoints:['src/game/terrain/battleObstacles.ts'],bundle:true,write:false,platform:'node',format:'esm'});
+ const {createBattleObstacleRecords}=await import('data:text/javascript;base64,'+Buffer.from(currentBundledFiles[0].text).toString('base64'));
+ const currentFieldCells=[{column:0,row:0,terrain:'rock'},{column:1,row:0,terrain:'thicket'},{column:2,row:0,terrain:'water'},{column:3,row:0,terrain:'rock'},{column:4,row:0,terrain:'boulder'}];
+ const currentBlockedPositions=[{column:0,row:0},{column:1,row:0},{column:2,row:0},{column:4,row:0}];
+ const currentExistingObjects=[{id:'existing',kind:'decoration',position:{column:4,row:0},textureKey:'existing',displayHeight:100,anchorX:.5,anchorY:1}];
+ const currentObstacleRecords=createBattleObstacleRecords(currentFieldCells,currentBlockedPositions,currentExistingObjects);
+ assert.deepEqual(currentObstacleRecords.map(currentRecord=>[currentRecord.position.column,currentRecord.textureKey]),[[0,'quarry-weathered-boulders-v1'],[1,'bramble-clump-v1']]);
+ const currentClusterCells=Array.from({length:4},(_,currentColumnIndex)=>({column:currentColumnIndex,row:0,terrain:'rock'}));
+ const currentClusterObstacles=createBattleObstacleRecords(currentClusterCells,currentClusterCells);
+ assert.deepEqual(currentClusterObstacles.map(currentRecord=>currentRecord.position.column),[0,2]);
+ assert.equal(createBattleObstacleRecords([{column:1,row:1,terrain:'rock'}],[{column:1,row:1}]).length,1);
+
 });

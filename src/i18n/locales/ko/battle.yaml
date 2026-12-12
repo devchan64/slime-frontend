@@ -232,3 +232,8 @@ conditionalTargetNames: "AP가 충분히 남으면 공격 가능 · {names}"
 
 orderCurrent: "현재"
 orderNext: "다음"
+
+blockedLegend: "× · 이동 불가 지형"
+blockedWater: "물길 · 이동할 수 없습니다"
+
+bridgeTerrainHelp: "교량 상판은 양끝에서 건널 수 있습니다. 상판 밖 물길은 이동할 수 없습니다."

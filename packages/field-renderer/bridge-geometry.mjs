@@ -1,5 +1,5 @@
 import {enumerateBridgeCells} from '../field-surface/terrain-bridges.mjs';
-import {projectSurfaceVertex,rotateSurfacePosition} from '../field-surface/field-surface.mjs';
+import {projectSurfaceVertex,rotateSurfacePosition,readGroundSurfaceHeight} from '../field-surface/field-surface.mjs';
 const BRIDGE_HALF_WIDTH=.42;
 const BRIDGE_RAIL_HEIGHT=2.4;
 const BRIDGE_FRONT_RAIL_DEPTH=40;
@@ -62,8 +62,8 @@ export function buildBridgeCellGeometry(currentCellPosition,currentMapSurface,cu
   const currentCandidateView=rotateSurfacePosition(currentCandidateCell,currentRenderOptions.rotation??0);
   return currentCandidateView.column+currentCandidateView.row>currentFrontView.column+currentFrontView.row?currentCandidateCell:currentFrontCell;
  });
- const currentArchDepthStart=currentAtlasProfile.straight?currentAtlasProfile.thickness:Math.max(currentAtlasProfile.thickness,currentBridgeRecord.elevation-currentMapSurface.elevations[currentStructuralCells[0].row][currentStructuralCells[0].column]+BRIDGE_PIER_FOOTING_DEPTH);
- const currentArchDepthEnd=currentAtlasProfile.straight?currentAtlasProfile.thickness:Math.max(currentAtlasProfile.thickness,currentBridgeRecord.elevation-currentMapSurface.elevations[currentStructuralCells.at(-1).row][currentStructuralCells.at(-1).column]+BRIDGE_PIER_FOOTING_DEPTH);
+ const currentArchDepthStart=currentAtlasProfile.straight?currentAtlasProfile.thickness:Math.max(currentAtlasProfile.thickness,currentBridgeRecord.elevation-readGroundSurfaceHeight(currentStructuralCells[0],currentMapSurface)+BRIDGE_PIER_FOOTING_DEPTH);
+ const currentArchDepthEnd=currentAtlasProfile.straight?currentAtlasProfile.thickness:Math.max(currentAtlasProfile.thickness,currentBridgeRecord.elevation-readGroundSurfaceHeight(currentStructuralCells.at(-1),currentMapSurface)+BRIDGE_PIER_FOOTING_DEPTH);
  const resolveBridgeSpanDepth=currentSpanFraction=>currentArchDepthStart+(currentArchDepthEnd-currentArchDepthStart)*currentSpanFraction;
  const currentBridgeFaces=[];
  const appendBridgePanel=(currentPanelPart,currentPanelPoints,currentDepthOffset=0,currentStartU=0,currentEndU=1)=>{
@@ -75,11 +75,11 @@ export function buildBridgeCellGeometry(currentCellPosition,currentMapSurface,cu
   const currentContactDirection=currentCellIndex===0?1:-1;
   const currentContactOffset=currentContactDirection*(.5+BRIDGE_CONTACT_OVERLAP);
   const currentInnerOffset=currentContactDirection*(.5-BRIDGE_APPROACH_LENGTH);
-  const currentGroundElevation=currentMapSurface.elevations[currentCellPosition.row][currentCellPosition.column];
+  const currentGroundElevation=readGroundSurfaceHeight(currentCellPosition,currentMapSurface);
   const currentInnerHeight=currentGroundElevation-currentBridgeRecord.elevation+BRIDGE_APPROACH_LIFT;
   const currentThresholdOffset=currentInnerOffset-currentContactDirection*BRIDGE_THRESHOLD_LENGTH;
   const currentAdjacentCell=currentBridgeCells[currentCellIndex===0?1:currentBridgeCells.length-2];
-  const currentFoundationHeight=currentMapSurface.elevations[currentAdjacentCell.row][currentAdjacentCell.column]-currentBridgeRecord.elevation-BRIDGE_PIER_FOOTING_DEPTH;
+  const currentFoundationHeight=readGroundSurfaceHeight(currentAdjacentCell,currentMapSurface)-currentBridgeRecord.elevation-BRIDGE_PIER_FOOTING_DEPTH;
   const currentBankTopHeight=-BRIDGE_ARCH_BANK_INSET;
   const currentInnerBankHeight=currentInnerHeight-BRIDGE_ARCH_BANK_INSET;
   const currentWingInnerOffset=currentContactOffset-currentContactDirection*BRIDGE_CONTACT_WING_LENGTH;

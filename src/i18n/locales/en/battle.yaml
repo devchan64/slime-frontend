@@ -232,3 +232,8 @@ conditionalTargetNames: "Attack if enough AP remains · {names}"
 
 orderCurrent: "Now"
 orderNext: "Next"
+
+blockedLegend: "× · Impassable terrain"
+blockedWater: "Water · Cannot move here"
+
+bridgeTerrainHelp: "Bridge decks can be crossed from either end. Water outside the deck is impassable."

@@ -66,6 +66,17 @@ test('다리 아래 수면 연결은 상판 높이와 난간 이동에 영향받
  assert.equal(currentRoadModule.waterConnections({column:5,row:5},currentBridgeSurface,currentWaterCells),5);
 });
 import {buildBridgeCellGeometry,resolveBridgeTextureKey,resolveBridgeTextureKeys} from '../packages/field-renderer/bridge-geometry.mjs';
+test('회전된 실제 지형의 고도 참조로 교량 전체를 렌더링한다',()=>{
+ for(let currentRotationValue=0;currentRotationValue<4;currentRotationValue++){
+  const currentRotatedSurface=currentRotationModule.rotatedSurface(currentBridgeSurface,currentRotationValue);
+  for(let currentColumnIndex=3;currentColumnIndex<=7;currentColumnIndex++){
+   const currentViewPosition=currentRotationModule.toView({column:currentColumnIndex,row:5},currentBridgeSurface,currentRotationValue);
+   const currentPanelFaces=buildBridgeCellGeometry(currentViewPosition,currentRotatedSurface,FIELD_RENDER_METRICS);
+   assert.ok(currentPanelFaces.some(currentPanelFace=>currentPanelFace.part==='deck'));
+   assert.ok(currentPanelFaces.flatMap(currentPanelFace=>currentPanelFace.points).every(currentPointValue=>Number.isFinite(currentPointValue.x)&&Number.isFinite(currentPointValue.y)));
+  }
+ }
+});
 test('교량 재질별 스프라이트·상판·투명 난간·접속부를 분리한다',()=>{
  for(const currentMaterialName of ['timber','stone','farm-timber'])for(const currentRotationValue of [0,1,2,3]){
   const currentMapSurface=structuredClone(currentBridgeSurface);currentMapSurface.bridges[0].material=currentMaterialName;

@@ -139,6 +139,9 @@ export function BattlePanel({ me, battle, actor, selected, disabled, select, exe
   const own = !currentAutomaticEnabled && battle.tactics.canAct && current?.id === actor;
   const apExhausted = own && battle.status === "ACTIVE" && !!current && (actionPoints(current)?.value ?? 1) <= 0;
   const move = battle.tactics.moves.find(m => same(m.position, selected));
+  const currentSelectedBlocked = selected !== null && battle.blocked.some(currentBlockedPosition => same(currentBlockedPosition, selected));
+  const currentSelectedTerrain = battle.field.cells?.find(currentTerrainCell => same(currentTerrainCell, selected))?.terrain;
+  const currentSelectedWater = currentSelectedTerrain === 'water' || currentSelectedTerrain === 'shallow-water' || currentSelectedTerrain === 'deep-water';
   const currentMoveCostLabel = move ? (move.expectedApCost !== undefined ? ' · ' + t('battle.terrainApPreview',{base:move.apCost!,expected:move.expectedApCost,max:move.maximumApCost!}) : move.apCost !== undefined ? ' · ' + t('battle.apPreview',{cost:move.apCost,remaining:move.apAfter!}) : '') : '';
   const target = battle.units.find(u => !isHealthDepleted(u) && same(u.position, selected));
   const attack = battle.tactics.attacks.find(a => a.targetId === target?.id);
@@ -245,10 +248,11 @@ export function BattlePanel({ me, battle, actor, selected, disabled, select, exe
     {mode === "MOVE" && <div class="battle-range-legend" aria-label={t('battle.movementLegend')}>
       <span><i class="range-key range-key-move" aria-hidden="true" />{t('battle.moveTiles')}</span>
       <span><i class="range-key range-key-path" aria-hidden="true"/>{t('battle.pathLine')}</span>
+      <span>{t('battle.blockedLegend')}</span>
       {move && <span><i class="range-key range-key-arrival" aria-hidden="true" />{t('battle.arrivalLine')}</span>}
     </div>}
     <div class="battle-command-content">{mode !== "ATTACK" && <div class="command-preview" aria-live="polite">
-      {mode === "MOVE" ? move ? t('battle.moveSummary',{count:move.path.length}) : t('battle.chooseTile')
+      {mode === "MOVE" ? move ? t('battle.moveSummary',{count:move.path.length}) : currentSelectedBlocked ? t(currentSelectedWater ? 'battle.blockedWater' : 'field.blockedTerrain') : t('battle.chooseTile')
         : apBattle ? t('battle.turnEndChoice') : battle.acted ? t('battle.endAfterAction') : t('battle.autoGuardHelp')}
     </div>}
     {mode === "MOVE" && move && <div class="arrival-preview" aria-live="polite">
@@ -268,7 +272,7 @@ export function BattlePanel({ me, battle, actor, selected, disabled, select, exe
 
     </div>
     </section>
-    <section class="battle-terrain-help"><h4>{t('battle.terrainControls')}</h4><div class="battle-help-content"><TerrainLegend /><p>{t('battle.terrainHelp')}</p></div></section>
+    <section class="battle-terrain-help"><h4>{t('battle.terrainControls')}</h4><div class="battle-help-content"><TerrainLegend />{Boolean(battle.field.bridges?.length) && <p>{t('battle.bridgeTerrainHelp')}</p>}<p>{t('battle.terrainHelp')}</p></div></section>
     <div class="battle-secondary">
     <section class="battle-roster-details"><h4>{t('battle.unitCount',{count:battle.units.length})}</h4>
     <div class="units" aria-label={t('battle.units')}>

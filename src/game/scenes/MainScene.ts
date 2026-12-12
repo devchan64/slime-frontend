@@ -1,3 +1,4 @@
+import {createBattleObstacleRecords} from '../terrain/battleObstacles';
 import { turnPlaque, PLAQUE_HEIGHT, PLAQUE_RESOLUTION } from "../battle/turnPlaque";
 import { movementOutlineEdges } from '../battle/movementOutline';
 import {queueMonsterAttackAssets} from '../animation/monsterAttack';
@@ -101,6 +102,8 @@ const CENTER = 0.5,
   FIELD_ZOOM_MAXIMUM = 5.6 * GAME_INTERNAL_RESOLUTION_SCALE / WORLD_UNIT_MIGRATION,
   ARRIVAL_COLOR = 0xffbb66;
 const DEFAULT_TILE_ZOOM = MAP_DEFAULT_ZOOM * GAME_INTERNAL_RESOLUTION_SCALE;
+const BLOCKED_WATER_EDGE = { color: 0x193f4a, alpha: 0.9, width: 2 };
+const BLOCKED_OVERLAY = { fill: 0x662b24, alpha: 0.24, line: 0xffd3a0, lineAlpha: 0.85, lineWidth: 1.5 };
 const MOVE_OVERLAY = {
   fill: 0x328a96, alpha: 0.30, pathFill: 0x9ad6ca, pathAlpha: 0.40,
   arrivalInset: 0.72, arrivalWidth: 0.9,
@@ -766,7 +769,7 @@ export class MainScene extends Phaser.Scene {
     const currentAllySpawnKeys=new Set(this.battleSpawnRegionsVisible?(s.battle?.field.allySpawns??[]).map(currentSpawnPosition=>`${currentSpawnPosition.column},${currentSpawnPosition.row}`):[]);
     const currentEnemySpawnKeys=new Set(this.battleSpawnRegionsVisible?(s.battle?.field.enemySpawns??[]).map(currentSpawnPosition=>`${currentSpawnPosition.column},${currentSpawnPosition.row}`):[]);
     for (const {column,row} of overlayCells(s,textured,this.selected,
-      [this.reachable,previewPath,arrivalRange,arrivalTargets,conditionalTargetCells,attackCells,currentAllySpawnKeys,currentEnemySpawnKeys])) {
+      [...(s.battle && this.battleMode === "MOVE" ? [blockedKeys] : []),this.reachable,previewPath,arrivalRange,arrivalTargets,conditionalTargetCells,attackCells,currentAllySpawnKeys,currentEnemySpawnKeys])) {
         const point = this.project({ column, row });
         const g = this.add.graphics().setDepth(this.depth({column,row}) + TERRAIN_DEPTH.overlay);
         const wall = blockedKeys.has(`${column},${row}`);
@@ -794,6 +797,16 @@ export class MainScene extends Phaser.Scene {
         if (!meadow) {
           g.fillStyle(color, textured ? 0 : 1);
           g.fillPoints(this.points(polygon), true);
+        }
+        // 물과 장식 지형의 모양이 아니라 서버의 차단 좌표를 표시한다.
+        if (s.battle && this.battleMode === "MOVE" && textured && wall) {
+          g.fillStyle(BLOCKED_OVERLAY.fill, BLOCKED_OVERLAY.alpha);
+          g.fillPoints(this.points(polygon), true);
+          const currentMarkWidth = this.currentTileDimensions.width * 0.09;
+          const currentMarkHeight = this.currentTileDimensions.height * 0.09;
+          g.lineStyle(BLOCKED_OVERLAY.lineWidth, BLOCKED_OVERLAY.line, BLOCKED_OVERLAY.lineAlpha);
+          g.lineBetween(point.x - currentMarkWidth, point.y - currentMarkHeight, point.x + currentMarkWidth, point.y + currentMarkHeight);
+          g.lineBetween(point.x + currentMarkWidth, point.y - currentMarkHeight, point.x - currentMarkWidth, point.y + currentMarkHeight);
         }
         if(currentAllySpawnKeys.has(cellKey)||currentEnemySpawnKeys.has(cellKey)){
           const currentSpawnColor=currentAllySpawnKeys.has(cellKey)?COLORS.player:COLORS.enemy;
@@ -1089,9 +1102,10 @@ export class MainScene extends Phaser.Scene {
     const cells = new Map(field?.cells?.map(cell => [`${cell.column},${cell.row}`, cell.terrain]));
     const road=field ? new Set([...cells].filter(([,kind])=>isFieldRoadTerrain(kind)).map(([key])=>key)) : buildMeadowRoad(s.map);
     const blockedCells=new Set(blocked.map(p=>`${p.column},${p.row}`));
-    const waterCells = field ? new Set([...cells].filter(([, kind]) => kind === "water").map(([key]) => key))
+    const waterCells = field ? new Set([...cells].filter(([, kind]) => kind === "water" || kind === "shallow-water" || kind === "deep-water").map(([key]) => key))
       : s.map.safeTown ? new Set((s.map.terrainRows ?? []).flatMap((currentTerrainRow,currentRowIndex)=>[...currentTerrainRow].flatMap((currentTerrainCode,currentColumnIndex)=>s.map.terrainCodes?.[currentTerrainCode]==='water'?[`${currentColumnIndex},${currentRowIndex}`]:[])))
       : new Set([...(theme === "mist-lake" ? blockedCells : []), ...(s.map.terrainRows ?? []).flatMap((currentTerrainRow,currentRowIndex)=>[...currentTerrainRow].flatMap((currentTerrainCode,currentColumnIndex)=>s.map.terrainCodes?.[currentTerrainCode]==='water'?[`${currentColumnIndex},${currentRowIndex}`]:[]))]);
+    const currentBlockedWaterCells = new Set([...waterCells].filter(currentWaterKey => blockedCells.has(currentWaterKey)));
     const towerCenterCellKey = field || s.map.safeTown ? null : `${s.map.startPoint.column},${s.map.startPoint.row}`;
     if (towerCenterCellKey) waterCells.delete(towerCenterCellKey);
     const resolveGroundMaterial=(currentViewCell:Position):string=>{
@@ -1100,7 +1114,8 @@ export class MainScene extends Phaser.Scene {
       if(!currentTerrainName)throw new Error('바닥 타일 경계의 지형이 없습니다');
       return currentTerrainName;
     };
-    const currentBillboardRecords=(definition.objects??[]).map(currentObjectRecord=>({...currentObjectRecord,position:this.viewPosition(currentObjectRecord.position)}));
+    const currentBattleObstacles=field ? createBattleObstacleRecords(field.cells ?? [],blocked,field.objects) : [];
+    const currentBillboardRecords=[...(definition.objects??[]),...currentBattleObstacles].map(currentObjectRecord=>({...currentObjectRecord,position:this.viewPosition(currentObjectRecord.position)}));
     this.terrainCache=new TerrainWindowCache((viewColumn,viewRow)=>{
       const objects:Phaser.GameObjects.GameObject[]=[];
       const remember = <T extends Phaser.GameObjects.GameObject>(object:T):T => {
@@ -1117,6 +1132,19 @@ export class MainScene extends Phaser.Scene {
       if(!terrain)throw new Error(`전장 지형이 없습니다: ${column},${row}`);
       const kind=field ? resolveBattleTerrainResourceFrame(terrain,column,row) : terrain;
       const currentCellIsWater=waterCells.has(`${column},${row}`);
+      // 차단된 물가의 연속된 바깥 경계만 강조해 건너기 어려운 지형으로 읽히게 한다.
+      if (field && currentBlockedWaterCells.has(`${column},${row}`)) {
+        const currentWaterCorners = this.points([p.x,p.y-this.currentTileDimensions.height/2,p.x+this.currentTileDimensions.width/2,p.y,p.x,p.y+this.currentTileDimensions.height/2,p.x-this.currentTileDimensions.width/2,p.y]);
+        const currentWaterEdges = movementOutlineEdges(cell,this.surface(),this.rotation,currentBlockedWaterCells);
+        if (currentWaterEdges.length) {
+          const currentWaterOutline = remember(this.add.graphics().setDepth(depth+TERRAIN_DEPTH.overlay));
+          currentWaterOutline.lineStyle(BLOCKED_WATER_EDGE.width,BLOCKED_WATER_EDGE.color,BLOCKED_WATER_EDGE.alpha);
+          for (const currentEdgeIndex of currentWaterEdges) {
+            const currentEdgeStart=currentWaterCorners[currentEdgeIndex],currentEdgeEnd=currentWaterCorners[(currentEdgeIndex+1)%4];
+            currentWaterOutline.lineBetween(currentEdgeStart.x,currentEdgeStart.y,currentEdgeEnd.x,currentEdgeEnd.y);
+          }
+        }
+      }
       if(field||!s.map.safeTown||s.map.elevations?.some(currentHeightRow=>currentHeightRow.some(currentHeightValue=>currentHeightValue>0))){
         const currentConnectionMask=currentCellIsWater?rotateConnections(waterConnections(cell,definition,waterCells),this.rotation):isFieldRoadTerrain(kind)?rotateConnections(roadConnections(cell,definition,road),this.rotation):0;
         const currentTileTextures=field?resolveFieldTileTextures(this,kind,cell,field.id,currentConnectionMask,currentNeighborPosition=>resolveBattleTerrainResourceFrame(resolveGroundMaterial(currentNeighborPosition),currentNeighborPosition.column,currentNeighborPosition.row),field.groundOverrides,field.groundDecals,field.cliffTextureKey,field.cliffOverrides):s.map.safeTown?resolveCityTileTextures(this,kind,s.map.id,currentConnectionMask):resolveFieldTileTextures(this,kind,cell,s.map.id,currentConnectionMask,resolveGroundMaterial,s.map.groundOverrides,s.map.groundDecals,s.map.cliffTextureKey,s.map.cliffOverrides);
@@ -1148,13 +1176,15 @@ export class MainScene extends Phaser.Scene {
   /** 고정 소품과 이펙트는 맵·투영·에셋이 변할 때만 다시 만든다. */
   private syncSceneryRenderLayer(currentSceneState: State) {
     const currentMapRecord = currentSceneState.battle?.field ?? currentSceneState.map;
-    const currentLayerSignature = createRenderContentSignature([this.terrainSignature, currentMapRecord.objects ?? [], currentMapRecord.terrainEffects ?? [], (currentMapRecord as {effectProfiles?:unknown}).effectProfiles ?? null]);
+    const currentBattleObstacles = currentSceneState.battle ? createBattleObstacleRecords(currentSceneState.battle.field.cells ?? [], currentSceneState.battle.blocked, currentMapRecord.objects) : [];
+    const currentSceneryRecords = [...(currentMapRecord.objects ?? []), ...currentBattleObstacles];
+    const currentLayerSignature = createRenderContentSignature([this.terrainSignature, currentSceneryRecords, currentMapRecord.terrainEffects ?? [], (currentMapRecord as {effectProfiles?:unknown}).effectProfiles ?? null]);
     if(currentLayerSignature === this.sceneryLayerSignature)return;
     for(const currentSceneryObject of this.sceneryLayerObjects)currentSceneryObject.destroy();
     this.sceneryLayerObjects.clear();
     const previousSceneObjects = new Set(this.children.list);
-    const currentSceneryDepthSurface={...this.viewSurface!,objects:currentMapRecord.objects??[]};
-    for(const currentObjectRecord of currentMapRecord.objects??[]){
+    const currentSceneryDepthSurface={...this.viewSurface!,objects:currentSceneryRecords};
+    for(const currentObjectRecord of currentSceneryRecords){
       const currentObjectPlacement=resolveFieldSceneryPlacement(currentObjectRecord,this.project(currentObjectRecord.position),{tileWidth:this.currentTileDimensions.width,tileHeight:this.currentTileDimensions.height,rotation:this.rotation});
       drawFieldSceneryObject(this,currentObjectRecord,currentObjectPlacement.screen,resolveFieldSceneryDepth(currentObjectRecord,currentSceneryDepthSurface,{...resolveMapRenderOptions(this.viewSurface!),rotation:this.rotation}),undefined,{...resolveMapRenderOptions(this.viewSurface!),rotation:this.rotation,shadowSurface:this.viewSurface!});
     }
