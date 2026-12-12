@@ -9,14 +9,16 @@ const currentDefaultFixtures=JSON.parse(readFileSync('src/dev/community-battlefi
 
 test('공식 전장을 공개 검수 상태에 결합하되 기존 샘플을 변경하지 않는다',()=>{
  const currentOriginalFixtures=structuredClone(currentDefaultFixtures);
- const currentBattlefield={...structuredClone(currentDefaultFixtures[0].battle.field),id:'official-field',name:'공식 전장',
+ const currentBattlefield={...structuredClone(currentDefaultFixtures[0].battle.field),id:'official-field',name:'공식 전장',sourceMapId:'broken-quarry',
   allySpawns:[{column:2,row:1}],enemySpawns:[{column:4,row:2}],blocked:[{column:3,row:0}]};
  const [currentResult]=createOfficialBattlefieldFixtures([currentBattlefield],currentDefaultFixtures);
  assert.equal(currentResult.battle.field.id,'official-field');
+ assert.equal(currentResult.map.id,'broken-quarry');
  assert.deepEqual(currentResult.battle.units.map(unit=>unit.position),[{column:2,row:1},{column:4,row:2}]);
  assert.deepEqual(currentResult.me.position,{column:2,row:1});
  assert.deepEqual(currentResult.battle.blocked,currentBattlefield.blocked);
  assert.deepEqual(currentDefaultFixtures,currentOriginalFixtures);
  assert.throws(()=>createOfficialBattlefieldFixtures([],currentDefaultFixtures));
+ assert.throws(()=>createOfficialBattlefieldFixtures([{...currentBattlefield,sourceMapId:''}],currentDefaultFixtures));
  assert.throws(()=>createOfficialBattlefieldFixtures([{...currentBattlefield,enemySpawns:[]}],currentDefaultFixtures));
 });
