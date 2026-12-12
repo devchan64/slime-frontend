@@ -6,7 +6,7 @@ files:
   sha256: ef833260e5eccf316d81137900738f2978b4909f4f6c23412f32186b8edc0646
 - path: assets/ui/login/slime-welcome-v1.png
   source_path: assets/ui/login/slime-welcome-v1.png
-  sha256: 28dbc82d86376a503db37d53ea36c688f4371bd44f163bca8f17294466f81ee8
+  sha256: 74e468ca68a81ee84f68d31bb5e25dc6c30ae00b13894bcd8dbc37b5b5aeccb4
 - path: assets/ui/guard-centers.yaml
   source_path: assets/ui/guard-centers.yaml
   sha256: 7152f4b23fbd4bef7ebebeb34e70618c251b7d9e5a73247a28215af88456552c
