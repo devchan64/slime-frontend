@@ -1,26 +1,32 @@
 import {collectMapResourceKeys} from '../packages/field-renderer/map-resource-plan';
 import {createGame} from '../src/game/createGame';
 import {BattlefieldReviewGame} from './battlefield-game';
-import type {State} from '../src/client/types';
+import type {State,Battlefield} from '../src/client/types';
 import {noticeText} from '../src/client/notice';
 import {t,type Locale} from '../src/i18n';
 import currentBattleFixtures from '../src/dev/community-battlefield.json';
+import {createOfficialBattlefieldFixtures} from './battlefield-fixtures';
 
 const BATTLE_REVIEW_POLL_MS=50;
 const BATTLE_REVIEW_ZOOM_STEP=0.15;
 const BATTLE_REVIEW_PREPARE_MS=60000;
 const BATTLE_CANVAS_ASPECT_RATIO='4 / 3';
 const BATTLE_REVIEW_FIXTURES=currentBattleFixtures as unknown as State[];
-const BATTLE_REVIEW_CHOICES:[string,string][]=BATTLE_REVIEW_FIXTURES.map((currentFixtureRecord):[string,string]=>{
- const currentFieldRecord=currentFixtureRecord.battle?.field;
- if(!currentFieldRecord||typeof currentFieldRecord.name!=='string'||!currentFieldRecord.name.trim()||typeof currentFieldRecord.id!=='string'||!currentFieldRecord.id.trim())throw new Error('검수 전장의 이름·ID가 없습니다.');
- return [currentFieldRecord.name,currentFieldRecord.id];
-});
-if(!BATTLE_REVIEW_CHOICES.length)throw new Error('등록된 검수 전장이 없습니다.');
-export const BATTLE_REVIEW_DEFAULT_FIELD=BATTLE_REVIEW_CHOICES[0][1];
 
-export function mountBattlefieldReview(currentReviewRoot:HTMLElement,currentReviewOptions:{field:string;locale:Locale;overview:boolean;controls:boolean}){
- let currentSelectedField=BATTLE_REVIEW_DEFAULT_FIELD;
+
+export function mountBattlefieldReview(currentReviewRoot:HTMLElement,currentReviewOptions:{field:string;locale:Locale;overview:boolean;controls:boolean;fixtures?:State[];battlefields?:Battlefield[]}){
+ if(currentReviewOptions.fixtures&&currentReviewOptions.battlefields)throw new Error('전장 데이터 입력이 중복되었습니다.');
+ const currentReviewFixtures=currentReviewOptions.battlefields?createOfficialBattlefieldFixtures(currentReviewOptions.battlefields,BATTLE_REVIEW_FIXTURES):currentReviewOptions.fixtures??BATTLE_REVIEW_FIXTURES;
+ if(!Array.isArray(currentReviewFixtures)||!currentReviewFixtures.length)throw new Error('등록된 검수 전장이 없습니다.');
+ const currentSeenFields=new Set<string>();
+ const currentReviewChoices:[string,string][]=currentReviewFixtures.map((currentFixtureRecord):[string,string]=>{
+  const currentFieldRecord=currentFixtureRecord?.battle?.field;
+  if(!currentFieldRecord||typeof currentFieldRecord.name!=='string'||!currentFieldRecord.name.trim()||typeof currentFieldRecord.id!=='string'||!currentFieldRecord.id.trim()||currentSeenFields.has(currentFieldRecord.id))throw new Error('검수 전장의 이름·ID가 없거나 중복되었습니다.');
+  currentSeenFields.add(currentFieldRecord.id);
+  return [currentFieldRecord.name,currentFieldRecord.id];
+ });
+ const currentDefaultField=currentReviewChoices[0][1];
+ let currentSelectedField=currentDefaultField;
  let currentReviewStatus='화면 준비 중';
  let currentReviewDisposed=false;
  let currentSelectionEpoch=0;
@@ -35,7 +41,7 @@ export function mountBattlefieldReview(currentReviewRoot:HTMLElement,currentRevi
  currentStatusElement.id='status';
  const currentFieldSelector=document.createElement('select');
  currentFieldSelector.setAttribute('aria-label','전장 선택');
- for(const [currentFieldLabel,currentFieldIdentifier] of BATTLE_REVIEW_CHOICES){
+ for(const [currentFieldLabel,currentFieldIdentifier] of currentReviewChoices){
   const currentFieldOption=document.createElement('option');currentFieldOption.value=currentFieldIdentifier;currentFieldOption.textContent=currentFieldLabel;currentFieldSelector.append(currentFieldOption);
  }
  if(currentReviewOptions.controls){
@@ -54,11 +60,11 @@ export function mountBattlefieldReview(currentReviewRoot:HTMLElement,currentRevi
  }
  function selectReviewField(currentFieldIdentifier:string){
   if(currentReviewDisposed)throw new Error('해제된 전장 검수 화면입니다.');
-  if(!BATTLE_REVIEW_CHOICES.some(currentChoiceRecord=>currentChoiceRecord[1]===currentFieldIdentifier))throw new Error('존재하지 않는 전장입니다.');
+  if(!currentReviewChoices.some(currentChoiceRecord=>currentChoiceRecord[1]===currentFieldIdentifier))throw new Error('존재하지 않는 전장입니다.');
   releaseReviewSelection();
   currentSelectedField=currentFieldIdentifier;
   currentFieldSelector.value=currentFieldIdentifier;
-  const currentFixtureRecord=BATTLE_REVIEW_FIXTURES.find(currentFixtureRecord=>currentFixtureRecord.battle!.field.id===currentSelectedField)!;
+  const currentFixtureRecord=currentReviewFixtures.find(currentFixtureRecord=>currentFixtureRecord.battle!.field.id===currentSelectedField)!;
   const currentRenderEpoch=currentSelectionEpoch;
   updateReviewStatus(`${currentFixtureRecord.battle!.field.name} 준비 중`);
    const currentBattleRecord=currentFixtureRecord.battle!;
@@ -115,9 +121,9 @@ export function mountBattlefieldReview(currentReviewRoot:HTMLElement,currentRevi
  }
  currentFieldSelector.onchange=()=>selectReviewField(currentFieldSelector.value);
  // 이전 전체 비교 링크는 첫 번째 개별 전장으로 전환한다.
- try{selectReviewField(currentReviewOptions.field==='all'?BATTLE_REVIEW_DEFAULT_FIELD:currentReviewOptions.field);}catch(currentMountError){releaseReviewSelection();throw currentMountError;}
+ try{selectReviewField(currentReviewOptions.field==='all'?currentDefaultField:currentReviewOptions.field);}catch(currentMountError){releaseReviewSelection();throw currentMountError;}
  return {
-  readState:()=>({choices:BATTLE_REVIEW_CHOICES.map(currentChoiceRecord=>[...currentChoiceRecord]),field:currentSelectedField,status:currentReviewStatus,cameraReady:currentCameraReady,spawnRegionsVisible:currentSpawnRegionsVisible}),
+  readState:()=>({choices:currentReviewChoices.map(currentChoiceRecord=>[...currentChoiceRecord]),field:currentSelectedField,status:currentReviewStatus,cameraReady:currentCameraReady,spawnRegionsVisible:currentSpawnRegionsVisible}),
   selectField:selectReviewField,
   setSpawnRegionsVisible(currentRegionsVisible:boolean){if(typeof currentRegionsVisible!=='boolean')throw new Error('스폰지역 표시 값은 참/거짓이어야 합니다.');currentSpawnRegionsVisible=currentRegionsVisible;currentSpawnRegionSetter?.(currentRegionsVisible);},
   adjustCamera(currentActionName:string){if(!currentCameraAction)throw new Error('전장을 먼저 불러오세요.');currentCameraAction(currentActionName);},
