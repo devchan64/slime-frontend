@@ -129,6 +129,7 @@ export type State = {
       lastArrivalReward?: {sceneId:string; objectiveLabel:string; moneyP:number; status?:'PAID'|'PENDING'};
       currentRequirement?: {kind:'dialogue'|'choice'|'inspection'|'arrival'|'battle'|'interaction'; label?:string; completed?:number; total?:number; needsConfirmation?:boolean; needsReturn?:boolean};
       sceneChoices?: Record<string, string>;
+      confirmedRecords?: Record<string, Record<string, [string,string][]>>;
       handoverComparison?: {mark:string; records:[string,string][]; contact:string; missing:string};
       reedContact?: {contact:string; missing:string};
       choice?: 'HOLD_CARGO' | 'RETIE_ROPE'; fixedCompanion: 'doyun' | 'raon' | null;

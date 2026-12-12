@@ -40,3 +40,10 @@ test('진행 상태가 생략된 시작 화면의 버튼은 스토리 시작 명
  await Promise.resolve();
  assert.deepEqual(currentActions,['START_SCRIPT']);
 });
+
+test('확인한 현장 자료만 이전 장면 이후에도 열람할 수 있다',()=>{
+ const currentPanel=renderOpeningPanel({storyProloguePending:false,storyPrologue:{contentVersion:2,sceneId:'MS-SC0022',stage:'PLAY',title:'남은 문',optionalCompanions:[],fixedCompanion:null,confirmedRecords:{'MS-SC0021':{'2':[['구출자 다미','발목 부상'],['찾는 동료 이든','미확인']]}}}});
+ assert.ok(findStoryNode(currentPanel,currentNode=>currentNode.type==='summary' && currentNode.props.children==='journal.confirmedStoryRecords'));
+ assert.ok(findStoryNode(currentPanel,currentNode=>currentNode.type==='dt' && currentNode.props.children==='구출자 다미'));
+ assert.ok(findStoryNode(currentPanel,currentNode=>currentNode.type==='dd' && currentNode.props.children==='미확인'));
+});

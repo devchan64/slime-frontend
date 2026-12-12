@@ -177,6 +177,13 @@ export function StoryProloguePanel({currentCharacterData, currentFieldMap, actio
     </>}
     <footer class="story-resources">
     {currentSceneProgress?.reedContact && <details><summary>{t('journal.handoverNote')}</summary><p>{currentSceneProgress.reedContact.contact} · {currentSceneProgress.reedContact.missing}</p></details>}
+    {!!currentSceneProgress?.confirmedRecords && Object.values(currentSceneProgress.confirmedRecords).some(currentSceneRecords => Object.keys(currentSceneRecords).length > 0) &&
+      <details><summary>{t('journal.confirmedStoryRecords')}</summary>
+        {Object.entries(currentSceneProgress.confirmedRecords).flatMap(([currentSceneId, currentSceneRecords]) =>
+          Object.entries(currentSceneRecords).map(([currentBeatId, currentRecords]) => <dl key={`${currentSceneId}:${currentBeatId}`}>
+            {currentRecords.map(([currentTitle, currentDetail], currentIndex) => <div key={`${currentIndex}:${currentTitle}`}><dt>{currentTitle}</dt><dd>{currentDetail}</dd></div>)}
+          </dl>))}
+      </details>}
     {!!currentSceneProgress?.readLines?.length && <details key={currentSceneProgress.sceneId}>
       <summary>{t('journal.readDialogue')}</summary>
       {currentSceneProgress.readLines.map(([speaker,line], index) => <p key={index}>{speakerLabel(speaker)} {line}</p>)}
