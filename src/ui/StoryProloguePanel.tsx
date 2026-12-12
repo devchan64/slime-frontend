@@ -127,11 +127,13 @@ export function StoryProloguePanel({currentCharacterData, currentFieldMap, actio
     {currentSceneProgress?.stage === 'PLAY' && <>
       {currentSceneProgress.currentRequirement && <section class="story-requirement" aria-label={t('journal.storyRequirementTitle')}>
         <strong>{t('journal.storyRequirementTitle')}</strong>
-        <p>{t(currentSceneProgress.currentRequirement.needsConfirmation && !currentSceneProgress.currentRequirement.needsReturn ? 'journal.storyRequirementConfirmInspection' : STORY_REQUIREMENT_TRANSLATION[currentSceneProgress.currentRequirement.kind])}</p>
+        <p>{t(currentSceneProgress.currentRequirement.kind === 'choice' && currentSceneProgress.currentRequirement.needsReturn
+          ? 'journal.storyRequirementReturnAction' : currentSceneProgress.currentRequirement.needsConfirmation && !currentSceneProgress.currentRequirement.needsReturn
+            ? 'journal.storyRequirementConfirmInspection' : STORY_REQUIREMENT_TRANSLATION[currentSceneProgress.currentRequirement.kind])}</p>
         {currentSceneProgress.currentRequirement.label && <p>{currentSceneProgress.currentRequirement.label}</p>}
         {currentSceneProgress.currentRequirement.kind === 'inspection' && <p>{t('journal.storyRequirementProgress', {
           completed:currentSceneProgress.currentRequirement.completed ?? 0, total:currentSceneProgress.currentRequirement.total ?? 0})}</p>}
-        {currentSceneProgress.currentRequirement.needsReturn && <p>{t(currentSceneProgress.currentRequirement.kind === 'battle'
+        {currentSceneProgress.currentRequirement.needsReturn && currentSceneProgress.currentRequirement.kind !== 'choice' && <p>{t(currentSceneProgress.currentRequirement.kind === 'battle'
           ? 'journal.storyRequirementReturn' : 'journal.storyRequirementReturnAction')}</p>}
         <small>{t('journal.storyRequirementSequence')}</small>
       </section>}
