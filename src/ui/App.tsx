@@ -53,7 +53,7 @@ import { watchBrowserResume } from "../client/browserResume";
 import type { Position, State } from "../client/types";
 import type { createGame } from "../game/createGame";
 import { calculateFieldMovementPause } from '../game/terrain/movementTransition';
-const loginIllustration = new URL("../../../slime-assets/assets/ui/login/slime-welcome-v4.png", import.meta.url).href;
+const loginIllustration = new URL("../../../slime-assets/assets/ui/login/slime-welcome-v1.png", import.meta.url).href;
 const RESULT_NAMES: Record<string, string> = {
   WIN: "battle.resultWin",
   LOSE: "battle.resultLose",

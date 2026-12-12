@@ -39,7 +39,7 @@ files:
   sha256: 17c90152a0d5bf30a6d782c2fa895e72b6f833b82b1c4be0ebcb246547698bb1
 - path: assets/monsters/standing-v1/catalog.yaml
   source_path: assets/sprites/monsters/standing-v1/catalog.yaml
-  sha256: 3ccf9d7fd3052b3f02b8f798ae66dfcbf8c026956f1a8cda8dc480040a362e0f
+  sha256: b9fc15676528847c03b9a850d575af0a5ffb77e435c33830a6cc50ead24ade83
 - path: assets/monsters/standing-v1/crystal-lizard-idle-v1.animation.json
   source_path: assets/sprites/monsters/standing-v1/down-left-v1/crystal-lizard-idle-v1.animation.json
   sha256: d3456cf71ed99dc1126b32869b62beb20a607a57d9645811d61a9c397e75e18c
@@ -77,11 +77,11 @@ files:
   source_path: assets/sprites/monsters/standing-v1/down-left-v1/ridge-boar-idle-v1.png
   sha256: 8b3fe6f30b81e984e923af0f1d32422306e2eef19de20d24e24cf5e33f8fa618
 - path: assets/monsters/standing-v1/slime-idle-v1.animation.json
-  source_path: assets/sprites/monsters/standing-v1/down-left-v1/slime-idle-v2.animation.json
-  sha256: 10b9fb6ef4eb6eb9e8ea47f03ac636d5e53f65c6255d079ae65dde71dcaf45a4
+  source_path: assets/sprites/monsters/standing-v1/down-left-v1/slime-idle-v1.animation.json
+  sha256: b62d483b67f94e1c732c8d725f6247945dfe177e93e77c881ffbe9766ce37cac
 - path: assets/monsters/standing-v1/slime-idle-v1.png
-  source_path: assets/sprites/monsters/standing-v1/down-left-v1/slime-idle-v2.png
-  sha256: e1f502d736925c3230bcc17c692753a1ed569f50ce17264df3d71d1906451aa9
+  source_path: assets/sprites/monsters/standing-v1/down-left-v1/slime-idle-v1.png
+  sha256: 05f0dd9ad646d69afaf774532efde0663cb5f1dfc2b69278217bdb955896068c
 - path: assets/monsters/standing-v1/stone-crab-idle-v1.animation.json
   source_path: assets/sprites/monsters/standing-v1/down-left-v1/stone-crab-idle-v1.animation.json
   sha256: 6c7dcaf992c53c7cb2aff8e9a942cfd43c3354abf4cc80e8c5ee91cf6915e6ef
@@ -1236,7 +1236,7 @@ files:
   sha256: aea607be3a8fe50713c0dda1b4477b8dbe5cc44231cffdd6128f738ca4b1a9e8
 - path: assets/monsters/attack-v1/slime/attack-v1.png
   source_path: assets/sprites/monsters/attack-v1/slime/attack-v1.png
-  sha256: 110663fe011567c3f4e06ed8d504f24c981254b09438161e50b134844811175c
+  sha256: 05f800d6026205d3aae8b6bfb5ec44ffc98c7aef3ced5121c101fdedf0c23b4b
 - path: assets/monsters/attack-v1/slime/attack-v1.animation.json
   source_path: assets/sprites/monsters/attack-v1/slime/attack-v1.animation.json
   sha256: e0681486a5e94bc3b513b882afb99b9097b3874a10b561ddcf7f33b3f064f564
