@@ -58,7 +58,7 @@ export function AutomaticBattlePatternPanel({currentCharacterState, currentActio
             {!currentAvailableActions.some(currentActionRecord => currentActionRecord.actionId === currentRuleRecord.actionId) && <option value={currentRuleRecord.actionId ?? ''}>{t('battle.patternMissingSkill')}</option>}
             {currentAvailableActions.map(currentActionRecord => <option value={currentActionRecord.actionId}>{currentActionRecord.name}</option>)}
           </select></label>}
-          <div class="field-menu-actions">
+          <div class="field-menu-actions ui-button-row">
             <button class="secondary" disabled={currentRuleIndex===0} onClick={() => movePatternRule(currentRuleIndex,-1)}>{t('battle.patternMoveUp')}</button>
             <button class="secondary" disabled={currentRuleIndex>=currentPatternRules.length-2} onClick={() => movePatternRule(currentRuleIndex,1)}>{t('battle.patternMoveDown')}</button>
             <button class="secondary" onClick={() => updatePatternRules(currentPatternRules.filter((currentRuleEntry,currentEntryIndex) => currentEntryIndex!==currentRuleIndex))}>{t('battle.patternRemoveRule')}</button>

@@ -51,7 +51,7 @@ export function CharacterSaveSlots({client}:{client:Client}) {
     {savedCollection && CHARACTER_SAVE_SLOTS.map(slot=>{
       const record=savedCollection.slots.find(entry=>entry.slot===slot);
       const alreadyRequested=record&&savedCollection.requests.some(entry=>entry.revision===record.revision);
-      return <section key={slot}><h3>{t('app.snapshot'+slot)}</h3>
+      return <section key={slot} class="save-slot-card"><h3>{t('app.snapshot'+slot)}</h3>
         {record ? <><p>{formatSavedTime(record.savedAt)} · {record.character.name}</p>
           <p>CP {record.character.cp} · SP {record.character.sp} · {record.character.coins}P</p>
           <details><summary>{t('app.snapshotDetails')}</summary>
@@ -64,9 +64,12 @@ export function CharacterSaveSlots({client}:{client:Client}) {
           </details></>:<p>{t('app.snapshotEmpty')}</p>}
         {slot!=='auto'&&<button disabled={slotActionBusy} onClick={()=>setPendingSlotAction({slot,revision:record?.revision??null,action:'save'})}>{t('app.snapshotSave')}</button>}
         {record&&<button class="secondary" disabled={slotActionBusy||alreadyRequested} onClick={()=>setPendingSlotAction({slot,revision:record.revision,action:'request'})}>{t('app.snapshotRequest')}</button>}
-        {pendingSlotAction?.slot===slot&&<div><p>{t(pendingSlotAction.action==='request'?'app.snapshotReviewPolicy':record?'app.snapshotOverwrite':'app.snapshotSaveConfirm')}</p>
-          <button disabled={slotActionBusy} onClick={()=>void submitSlotAction(pendingSlotAction)}>{t('battle.acknowledge')}</button>
-          <button class="secondary" disabled={slotActionBusy} onClick={()=>setPendingSlotAction(null)}>{t('battle.cancel')}</button></div>}
+        {pendingSlotAction?.slot===slot&&<div class="save-slot-confirm"><p>{t(pendingSlotAction.action==='request'?'app.snapshotReviewPolicy':record?'app.snapshotOverwrite':'app.snapshotSaveConfirm')}</p>
+          <div class="ui-button-row">
+            <button disabled={slotActionBusy} onClick={()=>void submitSlotAction(pendingSlotAction)}>{t('battle.acknowledge')}</button>
+            <button class="secondary" disabled={slotActionBusy} onClick={()=>setPendingSlotAction(null)}>{t('battle.cancel')}</button>
+          </div>
+        </div>}
       </section>;
     })}
     {!!savedCollection?.requests.length&&<section><h3>{t('app.snapshotRequests')}</h3><ul>{savedCollection.requests.map(record=><li key={record.revision}>
