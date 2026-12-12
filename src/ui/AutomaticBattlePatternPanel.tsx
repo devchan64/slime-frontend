@@ -1,4 +1,4 @@
-import {useState} from 'preact/hooks';
+import {useLayoutEffect, useRef, useState} from 'preact/hooks';
 import {useTranslation} from '../i18n';
 import type {State, AutomaticBattleRule} from '../client/types';
 
@@ -19,6 +19,16 @@ export function AutomaticBattlePatternPanel({currentCharacterState, currentActio
   const [currentPatternRules, setCurrentPatternRules] = useState<AutomaticBattleRule[]>(() =>
     structuredClone(initialDraftRules??currentCharacterState.automaticPattern?.rules ?? [AUTOMATIC_PATTERN_END_RULE]));
   const [currentSaveComplete, setCurrentSaveComplete] = useState(false);
+  const pendingRuleFocus = useRef<number | null>(null);
+  const ruleEditorFieldset = useRef<HTMLFieldSetElement>(null);
+  const addRuleButton = useRef<HTMLButtonElement>(null);
+  useLayoutEffect(() => {
+    if (pendingRuleFocus.current === null) return;
+    const targetIndex = Math.min(pendingRuleFocus.current, currentPatternRules.length - 2);
+    const conditionSelect = ruleEditorFieldset.current?.querySelectorAll<HTMLSelectElement>('[data-rule-condition]')[targetIndex];
+    (conditionSelect ?? addRuleButton.current)?.focus();
+    pendingRuleFocus.current = null;
+  }, [currentPatternRules]);
   const currentAvailableActions = (currentCharacterState.battleSkillLoadout ?? []).flatMap(currentSkillIdentifier =>
     currentCharacterState.skillUseLocks?.[currentSkillIdentifier] ? [] :
     (currentCharacterState.skillDefinitions?.[currentSkillIdentifier]?.actions ?? []).filter(currentActionRecord =>
@@ -40,11 +50,11 @@ export function AutomaticBattlePatternPanel({currentCharacterState, currentActio
   return <section class={`card automatic-pattern-panel ${showPanelHeading?'':'panel-content-only'}`} aria-label={t('battle.patternTitle')}>
     {showPanelHeading&&<h2>{t('battle.patternTitle')}</h2>}
     <p>{t('battle.patternHelp')}</p>
-    <fieldset disabled={currentActionsDisabled}>
+    <fieldset ref={ruleEditorFieldset} disabled={currentActionsDisabled}>
       {currentPatternRules.map((currentRuleRecord, currentRuleIndex) => <fieldset key={currentRuleIndex}>
         <legend>{t('battle.patternRuleNumber',{number:currentRuleIndex+1})}</legend>
         {currentRuleIndex === currentPatternRules.length-1 ? <p>{t('battle.patternEndRule')}</p> : <>
-          <label>{t('battle.patternCondition')}<select value={currentRuleRecord.condition} onChange={currentInputEvent => {
+          <label>{t('battle.patternCondition')}<select data-rule-condition value={currentRuleRecord.condition} onChange={currentInputEvent => {
             const requestedConditionValue = currentInputEvent.currentTarget.value as AutomaticBattleRule['condition'];
             replacePatternRule(currentRuleIndex,{...currentRuleRecord,condition:requestedConditionValue,hpPercent:requestedConditionValue === 'ALWAYS' ? null : currentRuleRecord.hpPercent ?? 50});
           }}>{AUTOMATIC_PATTERN_CONDITIONS.map(currentConditionValue => <option value={currentConditionValue}>{t(`battle.${AUTOMATIC_PATTERN_CONDITION_LABELS[currentConditionValue]}`)}</option>)}</select></label>
@@ -61,11 +71,14 @@ export function AutomaticBattlePatternPanel({currentCharacterState, currentActio
           <div class="field-menu-actions ui-button-row">
             <button class="secondary" disabled={currentRuleIndex===0} onClick={() => movePatternRule(currentRuleIndex,-1)}>{t('battle.patternMoveUp')}</button>
             <button class="secondary" disabled={currentRuleIndex>=currentPatternRules.length-2} onClick={() => movePatternRule(currentRuleIndex,1)}>{t('battle.patternMoveDown')}</button>
-            <button class="secondary" onClick={() => updatePatternRules(currentPatternRules.filter((currentRuleEntry,currentEntryIndex) => currentEntryIndex!==currentRuleIndex))}>{t('battle.patternRemoveRule')}</button>
+            <button class="secondary" onClick={() => {
+              pendingRuleFocus.current = currentRuleIndex;
+              updatePatternRules(currentPatternRules.filter((_, index) => index !== currentRuleIndex));
+            }}>{t('battle.patternRemoveRule')}</button>
           </div>
         </>}
       </fieldset>)}
-      <button class="secondary" disabled={currentPatternRules.length>=AUTOMATIC_PATTERN_RULE_LIMIT} onClick={() => updatePatternRules([...currentPatternRules.slice(0,-1),{condition:'ALWAYS',action:'ATTACK'},AUTOMATIC_PATTERN_END_RULE])}>{t('battle.patternAddRule')}</button>
+      <button ref={addRuleButton} class="secondary" disabled={currentPatternRules.length>=AUTOMATIC_PATTERN_RULE_LIMIT} onClick={() => updatePatternRules([...currentPatternRules.slice(0,-1),{condition:'ALWAYS',action:'ATTACK'},AUTOMATIC_PATTERN_END_RULE])}>{t('battle.patternAddRule')}</button>
       {currentPatternRules.length>=AUTOMATIC_PATTERN_RULE_LIMIT && <p>{t('battle.patternRuleLimit')}</p>}
       {currentInvalidRules && <p role="alert">{t('battle.patternInvalidRules')}</p>}
       <div class="field-menu-actions">

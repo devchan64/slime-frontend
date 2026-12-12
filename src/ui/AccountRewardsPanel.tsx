@@ -18,6 +18,7 @@ export function AccountRewardsPanel({gameSessionClient, actionsAreDisabled, init
   const [isRewardLoading, setIsRewardLoading] = useState(false);
   const [claimedRewardIdentifier, setClaimedRewardIdentifier] = useState<string | null>(null);
   const [rewardClockValue, setRewardClockValue] = useState(performance.now());
+  const rewardPageStatus = useRef<HTMLSpanElement>(null);
   const rewardClockAnchor = useRef(performance.now());
   const activePanelReference = useRef(false);
   const pendingRewardRequest = useRef(false);
@@ -38,6 +39,10 @@ export function AccountRewardsPanel({gameSessionClient, actionsAreDisabled, init
       setRewardPageCursorHistory(requestedCursorHistory);
     } catch (rewardRequestError) { if (panelSessionMatches()) setCurrentRewardNotice(rewardRequestError as Error); }
     finally { pendingRewardRequest.current = false; if (panelSessionMatches()) setIsRewardLoading(false); }
+  }
+  function navigateRewardPage(requestedCursorHistory: (string | undefined)[]) {
+    rewardPageStatus.current?.focus();
+    void loadRewardPage(requestedCursorHistory);
   }
   useEffect(() => {
     activePanelReference.current = true; void loadRewardPage();
@@ -114,9 +119,9 @@ export function AccountRewardsPanel({gameSessionClient, actionsAreDisabled, init
       </li>;
     })}</ul>
     {storedRewardPage && <nav class="record-page-navigation ui-button-row" aria-label={translateRewardText('rewards.pagination')}>
-      <button class="secondary" disabled={actionsAreDisabled || rewardActionPending || rewardPageCursorHistory.length <= 1} onClick={() => void loadRewardPage(rewardPageCursorHistory.slice(0, -1))}>{translateRewardText('rewards.previous')}</button>
-      <span role="status">{translateRewardText('rewards.page', {page: rewardPageCursorHistory.length})}</span>
-      <button class="secondary" disabled={actionsAreDisabled || rewardActionPending || !storedRewardPage.nextCursor} onClick={() => void loadRewardPage([...rewardPageCursorHistory, storedRewardPage.nextCursor!])}>{translateRewardText('rewards.next')}</button>
+      <button class="secondary" disabled={actionsAreDisabled || rewardActionPending || rewardPageCursorHistory.length <= 1} onClick={() => navigateRewardPage(rewardPageCursorHistory.slice(0, -1))}>{translateRewardText('rewards.previous')}</button>
+      <span ref={rewardPageStatus} role="status" tabIndex={-1} aria-atomic="true">{translateRewardText('rewards.page', {page: rewardPageCursorHistory.length})}</span>
+      <button class="secondary" disabled={actionsAreDisabled || rewardActionPending || !storedRewardPage.nextCursor} onClick={() => navigateRewardPage([...rewardPageCursorHistory, storedRewardPage.nextCursor!])}>{translateRewardText('rewards.next')}</button>
     </nav>}
     </div>
   </section>;
