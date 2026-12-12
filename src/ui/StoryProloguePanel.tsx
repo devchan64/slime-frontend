@@ -129,7 +129,7 @@ export function StoryProloguePanel({currentCharacterData, currentFieldMap, actio
     {currentSceneProgress?.stage === 'COMPLETE' && currentSceneProgress.contentVersion === 1 && <>
       <p>{t('journal.departureReady')}</p>
       <button disabled={sceneActionsDisabled} onClick={() => void submitSceneAction('CONTINUE')}>{t('journal.leaveWithCart')}</button></>}
-    {currentSceneProgress?.stage === 'COMPLETE' && currentSceneProgress.contentVersion === 2 && <p>{t('journal.escortComplete')}</p>}
+    {currentSceneProgress?.stage === 'COMPLETE' && currentSceneProgress.contentVersion === 2 && <p>{t(currentSceneProgress.sceneId === 'MS-SC0034' ? 'journal.storyNextScenePending' : 'journal.escortComplete')}</p>}
     {(currentSceneProgress?.stage === 'PLAY' || currentSceneProgress?.stage === 'COMPLETE') && currentSceneProgress.lastArrivalReward && <p role="status">{t(currentSceneProgress.lastArrivalReward.status === 'PENDING' ? 'journal.storyArrivalRewardPending' : 'journal.storyArrivalRewardReceived', {objective:currentSceneProgress.lastArrivalReward.objectiveLabel, amount:currentSceneProgress.lastArrivalReward.moneyP})}</p>}
     {currentSceneProgress?.stage === 'PLAY' && <>
       {currentSceneProgress.currentRequirement && <section class="story-requirement" aria-label={t('journal.storyRequirementTitle')}>

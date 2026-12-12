@@ -65,6 +65,7 @@ storyRequirementReturnAction: "Return to the objective location before continuin
 storyRequirementSequence: "Complete this requirement and the dialogue and actions that follow to finish the scene."
 storyReturnToMeadow: "Check the route to the objective from a reachable cell."
 raon: Raon
+storyNextScenePending: "The note investigation is complete. The next part of the story is being prepared."
 escortComplete: "The first investigation is complete and the rescue request is recorded. Its location and circumstances still need confirmation."
 cargoImage: "Yuna braces the cargo while Doyun holds the rope."
 forkImage: "At the fork, the adventurer in light armour studies the map."
