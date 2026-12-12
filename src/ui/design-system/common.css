@@ -1,0 +1,84 @@
+/* 전 화면에서 공유하는 기본 컨트롤과 서식이다. 화면별 배치는 별도 스타일에서 관리한다. */
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+}
+button,
+input,
+select {
+  font: inherit;
+}
+button {
+  margin: var(--button-margin);
+  cursor: pointer;
+  background: var(--brand-primary);
+  border: 1px solid transparent;
+  border-radius: var(--ui-radius-control);
+  padding: var(--ui-space-inline) var(--ui-space-block);
+  min-height: var(--ui-control-height);
+  min-width: var(--ui-control-height);
+  max-width: 100%;
+  font-size: var(--ui-font-body);
+  line-height: 1.4;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  color: var(--brand-ink);
+  font-weight: 600;
+  transition: filter 0.15s;
+}
+button:hover:enabled {
+  filter: brightness(1.1);
+}
+button:disabled { cursor: not-allowed; }
+button.secondary,
+button.subtle {
+  background: #18393d;
+  color: var(--ui-text-body);
+  border-color: #344957;
+}
+button.danger {
+  background: #392b30;
+  color: var(--ui-text-danger);
+}
+button.compact {
+  padding: 6px 10px;
+  font-size: var(--ui-font-label);
+}
+input,
+select {
+  display: block;
+  width: 100%;
+  background: #0c2428;
+  color: var(--ui-text-body);
+  border: 1px solid #39505d;
+  border-radius: var(--ui-radius-control);
+  padding: 12px;
+  margin-top: var(--ui-space-label);
+  font-size: var(--ui-font-body);
+  font-weight: 400;
+}
+input:focus,
+select:focus {
+  border-color: var(--brand-primary);
+}
+label {
+  display: block;
+  font-size: var(--ui-font-label);
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--ui-text-body);
+  margin: var(--ui-space-block) 0;
+}
+h1, h2, h3, h4 { color: var(--ui-text-heading); letter-spacing: normal; }
+h1 { font-size: var(--ui-font-page); font-weight: 700; line-height: 1.3; margin: 0 0 var(--ui-space-block); }
+h1 em { font-style: normal; color: inherit; }
+h2 { font-size: var(--ui-font-section); font-weight: 700; line-height: 1.35; margin: var(--ui-space-block) 0; }
+h3, h4 { font-size: var(--ui-font-body); font-weight: 600; line-height: 1.4; margin: 0 0 var(--ui-space-inline); }
+p { font-size: var(--ui-font-body); line-height: 1.5; color: var(--ui-text-body); margin: var(--ui-space-block) 0; overflow-wrap: anywhere; }
+small { font-size: var(--ui-font-meta); line-height: 1.4; color: var(--ui-text-muted); font-weight: 400; }
+strong { font-weight: 600; }
+p a { color: var(--ui-text-accent); text-decoration: underline; text-underline-offset: 3px; }
+input::placeholder, textarea::placeholder { color: var(--ui-text-muted); opacity: 1; }
+p[role="alert"] { color: var(--ui-text-danger); font-size: var(--ui-font-label); }

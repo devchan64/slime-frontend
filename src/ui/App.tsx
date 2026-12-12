@@ -540,7 +540,7 @@ export function App() {
           SLIME<span>{t('common.brand')}</span>
         </a>
         <div class="connection">
-          <i class={connected ? "online" : ""} />
+          {state && <i class={connected ? "online" : ""} aria-hidden="true" />}
           {state ? (connected ? t('common.connected') : t('common.connecting')) : t('common.start')}
         </div>
         {state && !connected && (
@@ -585,18 +585,18 @@ export function App() {
             <img class="login-illustration" src={loginIllustration}
               alt={t('auth.illustration')} width="1536" height="1024" />
             <div class="intro-copy">
-              <h1 id="welcome-title">{t('auth.headline')}<br /><em>{t('auth.emphasis')}</em></h1>
+              <h1 id="welcome-title">{t('common.brand')}</h1>
               <p>{t('auth.intro')}</p>
-              <a class="login-jump" href="#/login" onClick={event => { event.preventDefault(); document.getElementById("login-title")?.focus(); }}>{t('auth.jump')}<span aria-hidden="true">↓</span></a>
             </div>
           </section>
           <section class="card auth" aria-labelledby="login-title">
-            <h2 id="login-title" tabIndex={-1}>{t('auth.welcome')}</h2>
-            <div class="welcome-actions">
-              <button disabled={busy} onClick={() => void run(startCognitoLogin)}>{t('auth.login')}</button>
-              <button class="secondary" disabled={busy} onClick={() => void run(() => startCognitoLogin("signup"))}>{t('auth.register')}</button>
-              <div role="status" aria-live="polite">{status}</div>
+            <h2 id="login-title">{t('auth.welcome')}</h2>
+            <p class="welcome-subtitle">{t('auth.subtitle')}</p>
+            <div class="welcome-actions" aria-busy={busy}>
+              <button disabled={busy} onClick={() => void run(async () => { setStatus(""); await startCognitoLogin(); })}>{t('auth.login')}</button>
+              <button class="secondary" disabled={busy} onClick={() => void run(async () => { setStatus(""); await startCognitoLogin("signup"); })}>{t('auth.register')}</button>
             </div>
+            <p class="welcome-status" role="status" aria-live="polite">{busy ? t('auth.busy') : status}</p>
           </section>
         </main>
       ) : battleReportIsReady ? (
