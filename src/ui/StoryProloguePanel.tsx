@@ -78,7 +78,6 @@ export function StoryProloguePanel({currentCharacterData, currentFieldMap, actio
     <p>{t('journal.storyRewardsPending', {count:currentPendingRewards.length, amount:currentPendingRewards.reduce((sum, reward) => sum + reward.moneyP, 0)})}</p>
     <button class="secondary compact" disabled={sceneActionsDisabled} onClick={() => void submitSceneAction('RETRY_STORY_REWARDS')}>{t('journal.storyRewardsRetry')}</button>
   </section>;
-  if (currentSceneProgress === undefined) return <>{pendingRewardSection}{currentStoryError && <p role="alert">{noticeText(currentStoryError, locale, t)}</p>}<p>{t('journal.storyPending')}</p></>;
   if (openingIsPending) return <section class="story-opening">
     {pendingRewardSection}
     <img key={openingFrameIndex} width="960" height="640" style={{width:'100%',height:'auto',display:'block'}}
@@ -96,6 +95,7 @@ export function StoryProloguePanel({currentCharacterData, currentFieldMap, actio
     </button></div>
     {currentStoryError && <p role="alert">{noticeText(currentStoryError, locale, t)}</p>}
   </section>;
+  if (currentSceneProgress === undefined) return <>{pendingRewardSection}{currentStoryError && <p role="alert">{noticeText(currentStoryError, locale, t)}</p>}<p>{t('journal.storyPending')}</p></>;
   return <section class="story-scene" aria-live="polite">
     {pendingRewardSection}
     <div class="story-scene-heading">
