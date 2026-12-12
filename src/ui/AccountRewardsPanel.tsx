@@ -1,6 +1,6 @@
 import {SkillCardPanel} from './SkillCardPanel';
 import {ParcelPanel} from './ParcelPanel';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { Client } from '../client/api';
 import { noticeText, type Notice } from '../client/notice';
 import { parseAccountRewardPage, parseAccountRewardClaim, parseAccountRewardReceipt, type AccountRewardClaimSummary, rewardRemainingSeconds, REWARD_CLOCK_INTERVAL_MS, type AccountRewardPage } from '../client/accountRewards';
@@ -15,6 +15,7 @@ export function AccountRewardsPanel({gameSessionClient, actionsAreDisabled, init
   const [storedRewardPage, setStoredRewardPage] = useState<AccountRewardPage | null>(null);
   const [latestClaimSummary, setLatestClaimSummary] = useState<AccountRewardClaimSummary | null>(null);
   const [currentRewardNotice, setCurrentRewardNotice] = useState<Notice>('');
+  const [requestedPageNumber, setRequestedPageNumber] = useState<number | null>(null);
   const [isRewardLoading, setIsRewardLoading] = useState(false);
   const [claimedRewardIdentifier, setClaimedRewardIdentifier] = useState<string | null>(null);
   const [rewardClockValue, setRewardClockValue] = useState(performance.now());
@@ -23,12 +24,20 @@ export function AccountRewardsPanel({gameSessionClient, actionsAreDisabled, init
   const activePanelReference = useRef(false);
   const pendingRewardRequest = useRef(false);
   const initialSessionReference = useRef({owner: gameSessionClient.tokens?.user_id, generation: gameSessionClient.state?.generation});
+  useLayoutEffect(() => {
+    const pageStatusElement = rewardPageStatus.current;
+    if (requestedPageNumber !== null && currentRewardNotice && pageStatusElement && document.activeElement === pageStatusElement) {
+      pageStatusElement.closest('nav')?.scrollIntoView({block: 'nearest', inline: 'nearest'});
+    }
+  }, [currentRewardNotice, requestedPageNumber]);
   function panelSessionMatches() {
     return activePanelReference.current && gameSessionClient.tokens?.user_id === initialSessionReference.current.owner
       && gameSessionClient.state?.generation === initialSessionReference.current.generation;
   }
-  async function loadRewardPage(requestedCursorHistory: (string | undefined)[] = [undefined]) {
+  async function loadRewardPage(pageNavigationHistory?: (string | undefined)[]) {
     if (pendingRewardRequest.current || !panelSessionMatches()) return;
+    const requestedCursorHistory = pageNavigationHistory ?? [undefined];
+    setRequestedPageNumber(pageNavigationHistory?.length ?? null);
     pendingRewardRequest.current = true; setIsRewardLoading(true); setCurrentRewardNotice(''); setLatestClaimSummary(null);
     try {
       const afterRewardIdentifier = requestedCursorHistory[requestedCursorHistory.length - 1];
@@ -51,6 +60,7 @@ export function AccountRewardsPanel({gameSessionClient, actionsAreDisabled, init
   }, []);
   async function claimStoredReward(accountRewardIdentifier: string) {
     if (pendingRewardRequest.current || actionsAreDisabled || !panelSessionMatches()) return;
+    setRequestedPageNumber(null);
     pendingRewardRequest.current = true; setClaimedRewardIdentifier(accountRewardIdentifier); setCurrentRewardNotice(''); setLatestClaimSummary(null);
     try {
       const currentClaimResponse = await gameSessionClient.request(`/v1/accounts/me/rewards/${encodeURIComponent(accountRewardIdentifier)}/claim`, {});
@@ -65,6 +75,7 @@ export function AccountRewardsPanel({gameSessionClient, actionsAreDisabled, init
   }
   async function claimAllStoredRewards() {
     if (pendingRewardRequest.current || actionsAreDisabled || !panelSessionMatches()) return;
+    setRequestedPageNumber(null);
     pendingRewardRequest.current = true; setClaimedRewardIdentifier('all'); setCurrentRewardNotice(''); setLatestClaimSummary(null);
     try {
       const receivedClaimSummary = parseAccountRewardClaim(await gameSessionClient.request('/v1/accounts/me/rewards/claim-all', {}));
@@ -106,8 +117,8 @@ export function AccountRewardsPanel({gameSessionClient, actionsAreDisabled, init
     {latestClaimSummary && <p role="status">{latestClaimSummary.claimedCount === 0
       ? translateRewardText('rewards.nothingClaimed')
       : translateRewardText('rewards.claimSummary', {count: latestClaimSummary.claimedCount, quantity: latestClaimSummary.materialQuantity})}</p>}
-    {currentRewardNotice && <p role={currentRewardNotice instanceof Error ? 'alert' : 'status'}>{noticeText(currentRewardNotice, currentLocaleCode, translateRewardText)}</p>}
-    {isRewardLoading && <p role="status">{translateRewardText('rewards.loading')}</p>}
+    {requestedPageNumber === null && currentRewardNotice && <p role={currentRewardNotice instanceof Error ? 'alert' : 'status'}>{noticeText(currentRewardNotice, currentLocaleCode, translateRewardText)}</p>}
+    {requestedPageNumber === null && isRewardLoading && <p role="status">{translateRewardText('rewards.loading')}</p>}
     {storedRewardPage && !storedRewardPage.entries.length && <p>{translateRewardText('rewards.empty')}</p>}
     <ul class="bag-items">{storedRewardPage?.entries.map(storedRewardEntry => {
       const remainingRewardSeconds = rewardRemainingSeconds(storedRewardEntry.expiresAt, storedRewardPage.serverTime, rewardClockValue - rewardClockAnchor.current);
@@ -118,6 +129,10 @@ export function AccountRewardsPanel({gameSessionClient, actionsAreDisabled, init
         <button disabled={actionsAreDisabled || rewardActionPending || remainingRewardSeconds <= 0} onClick={() => void claimStoredReward(storedRewardEntry.id)}>{translateRewardText(claimedRewardIdentifier === storedRewardEntry.id ? 'rewards.claiming' : 'rewards.claim')}</button>
       </li>;
     })}</ul>
+    {requestedPageNumber !== null && isRewardLoading && <p role="status">{translateRewardText('rewards.pageLoading', {page: requestedPageNumber})}</p>}
+    {requestedPageNumber !== null && currentRewardNotice && <p role="alert">
+      {noticeText(currentRewardNotice, currentLocaleCode, translateRewardText)} {translateRewardText('rewards.retryPage', {page: requestedPageNumber})}
+    </p>}
     {storedRewardPage && <nav class="record-page-navigation ui-button-row" aria-label={translateRewardText('rewards.pagination')}>
       <button class="secondary" disabled={actionsAreDisabled || rewardActionPending || rewardPageCursorHistory.length <= 1} onClick={() => navigateRewardPage(rewardPageCursorHistory.slice(0, -1))}>{translateRewardText('rewards.previous')}</button>
       <span ref={rewardPageStatus} role="status" tabIndex={-1} aria-atomic="true">{translateRewardText('rewards.page', {page: rewardPageCursorHistory.length})}</span>
