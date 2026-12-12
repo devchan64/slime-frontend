@@ -1,6 +1,6 @@
 schemaVersion: 1
 definitionVersion: 1
-attackClipPolicy: monster-attack-or-idle
+attackClipPolicy: player-monster-attack-or-idle
 reactionClipPolicy: registered-idle
 hitPointPolicy: opaque-body-center
 missingMarkerPolicy: last-frame-entry

@@ -2,6 +2,7 @@ import type Phaser from 'phaser';
 import type {Battle} from '../../client/types';
 import {CellAnimation} from './cellAnimation';
 import {bindCellTexture} from './cellActor';
+import {queuePlayerSlashAsset} from './playerSlash';
 import slimeAttackMetadata from '../../../../slime-assets/assets/sprites/monsters/attack-v1/slime/attack-v1.animation.json';
 import beastAttackMetadata from '../../../../slime-assets/assets/sprites/monsters/attack-v1/beast/attack-v1.animation.json';
 import giantAttackMetadata from '../../../../slime-assets/assets/sprites/monsters/attack-v1/giant/attack-v1.animation.json';
@@ -38,6 +39,7 @@ export const MONSTER_ATTACK_ASSETS: Record<string, MonsterAttackAsset> = {
 };
 
 export function queueMonsterAttackAssets(currentRenderScene: Phaser.Scene, currentBattleState: Battle) {
+  if(currentBattleState.units.some(unit=>unit.side==='ally'))queuePlayerSlashAsset(currentRenderScene);
   for (const currentEnemyUnit of currentBattleState.units) {
     if (currentEnemyUnit.side !== 'enemy') continue;
     const currentAttackAsset = MONSTER_ATTACK_ASSETS[currentEnemyUnit.monsterTypeId ?? currentEnemyUnit.appearance ?? ''];

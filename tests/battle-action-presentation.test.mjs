@@ -115,7 +115,7 @@ const {readFile:readDefinitionFile}=await import('node:fs/promises');
 const currentDefinitionSource=await readDefinitionFile('src/game/battle/actionDefinitions.yaml','utf8');
 test('연출 정의의 미구현 모션·효과 정책은 명시하고 잘못된 게시 데이터를 거절한다',()=>{
  const currentDefinitionRecord=parseBattlePresentationDefinition(currentDefinitionSource);
- assert.equal(currentDefinitionRecord.attackClipPolicy,'monster-attack-or-idle');
+ assert.equal(currentDefinitionRecord.attackClipPolicy,'player-monster-attack-or-idle');
  assert.equal(currentDefinitionRecord.projectilePolicy,'instant-effect');
  for(const currentInvalidSource of [
   currentDefinitionSource+'unexpected: true\n',

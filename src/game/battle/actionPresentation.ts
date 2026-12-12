@@ -1,4 +1,5 @@
 import {getMonsterAttackClip,updateMonsterAttackFrame} from '../animation/monsterAttack';
+import {PLAYER_SLASH_ASSET,updatePlayerSlashFrame} from '../animation/playerSlash';
 import {BATTLE_BACKGROUND_TEXTURE_KEY,BATTLE_HEALING_TEXTURE_KEY,BATTLE_IMPACT_TEXTURE_KEY} from './actionEffects';
 import {resolveActorArtworkDirection} from '../animation/facing';
 import {calculatePresentationActorLayout,shouldMirrorPresentationActor} from './actionLayout';
@@ -155,13 +156,18 @@ export class BattleActionPresentation {
       const currentActorClip=currentActorAnimation.data.clips.find(currentClipRecord=>currentClipRecord.action==='idle')!;
       const currentUsesMonsterAttack=currentActionEntry.actorSnapshot.side==='enemy' && currentActionEntry.targetSnapshot.side==='ally'
         && currentActionEntry.resultRecord.presentationMotion!=='support' && currentActionEntry.resultRecord.healing===undefined;
+      const currentUsesPlayerSlash=currentActionEntry.actorSnapshot.side==='ally' && currentActionEntry.targetSnapshot.side==='enemy'
+        && currentActionEntry.resultRecord.action==='ATTACK' && currentActionEntry.resultRecord.presentationMotion!=='ranged'
+        && currentActionEntry.resultRecord.presentationMotion!=='support' && currentActionEntry.resultRecord.healing===undefined
+        && this.currentRenderScene.textures.exists(PLAYER_SLASH_ASSET.key);
       const currentMonsterClip=currentUsesMonsterAttack ? getMonsterAttackClip(currentActorObjects[0].actorKind) : undefined;
-      const currentFrameDurations=(currentMonsterClip ?? currentActorClip).frames.map(currentFrameRecord=>currentFrameRecord.durationMs);
+      const currentAttackClip=currentUsesPlayerSlash?PLAYER_SLASH_ASSET.animation.data.clips[0]:currentMonsterClip;
+      const currentFrameDurations=(currentAttackClip ?? currentActorClip).frames.map(currentFrameRecord=>currentFrameRecord.durationMs);
       const currentHitMarkers=resolvePresentationHitMarkers(currentFrameDurations,currentActionEntry.resultRecord);
       // 다섯 번째 포즈에서 접촉한다. 프레임 속도를 유지하고 후속 타격 간격을 보존한다.
       let monsterAttackStart:number|null=null;
-      if(currentMonsterClip){
-        const contactPoseTime=currentFrameDurations.slice(0,4).reduce((sum,duration)=>sum+duration,0);
+      if(currentAttackClip){
+        const contactPoseTime=currentFrameDurations.slice(0,currentUsesPlayerSlash?16:4).reduce((sum,duration)=>sum+duration,0);
         const firstResultTime=currentActionEntry.resultRecord.presentationHitTimesMs?.length ? currentHitMarkers[0].time : contactPoseTime;
         monsterAttackStart=Math.max(0,firstResultTime-contactPoseTime);
         const visualHitDelay=monsterAttackStart+contactPoseTime-currentHitMarkers[0].time;
@@ -231,10 +237,14 @@ export class BattleActionPresentation {
         currentActorObject.actorNameLabel?.setX(currentActorImage.x);
         currentActorImage.setAlpha(currentActorIndex===currentExecution.actorObjects.length-1&&currentReactionResult?.targetHealthDepleted?0.55:1);
         const attackStart=currentExecution.monsterAttackStart;
-        const renderedMonsterAttack = currentActorIndex===0 && attackStart!==null && currentElapsedTime>=ACTION_LAYOUT_DURATION+attackStart
-          && currentClipElapsed<attackStart+currentExecution.clipDuration
-          && updateMonsterAttackFrame(currentActorImage,currentActorObject.actorKind,currentClipElapsed-attackStart);
-        if (!renderedMonsterAttack) updateActorIdleFrame(currentActorImage,'down_left',currentActorIndex===0?currentClipElapsed:Math.max(0,currentReactionElapsed===Infinity?currentClipElapsed:currentReactionElapsed));
+        const attackActive=currentActorIndex===0 && attackStart!==null && currentElapsedTime>=ACTION_LAYOUT_DURATION+attackStart
+          && currentClipElapsed<attackStart+currentExecution.clipDuration;
+        const renderedPlayerSlash=attackActive && currentActorObject.actorKind==='human' && updatePlayerSlashFrame(currentActorImage,currentClipElapsed-attackStart!);
+        const renderedMonsterAttack=attackActive && currentActorObject.actorKind!=='human' && updateMonsterAttackFrame(currentActorImage,currentActorObject.actorKind,currentClipElapsed-attackStart!);
+        if (!renderedPlayerSlash && !renderedMonsterAttack) {
+          if(currentActorImage.getData('slashIdleScale')!==undefined)currentActorImage.setScale(currentActorImage.getData('slashIdleScale')).setData('slashIdleScale',undefined);
+          updateActorIdleFrame(currentActorImage,'down_left',currentActorIndex===0?currentClipElapsed:Math.max(0,currentReactionElapsed===Infinity?currentClipElapsed:currentReactionElapsed));
+        }
         if(currentActorImage.flipX)currentActorImage.setOrigin(1-currentActorImage.originX,currentActorImage.originY);
         currentExecution.shadowGraphics.fillStyle(0x000000,0.45).fillEllipse(currentActorImage.x,currentActorObject.basePositionY,currentActorObject.displayHeight*0.48,currentActorObject.displayHeight*0.10);
       }
