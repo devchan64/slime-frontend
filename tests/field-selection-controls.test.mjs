@@ -161,6 +161,27 @@ test('같은 이름의 몬스터를 선택한 뒤 위치가 바뀌어도 같은 
   assert.equal(resolveTrackedFieldMonster([otherMonsterEntry],selectedMonsterId),undefined);
 });
 
+test('현재 맵의 스토리 복귀 목표를 주변 몬스터보다 먼저 선택할 수 있다', () => {
+  const currentGameState = createSelectionFixture([
+    {id:'near', name:'슬라임', state:'AVAILABLE', position:{column:1,row:0}},
+  ]);
+  currentGameState.map.id = 'meadow';
+  currentGameState.me.storyPrologue = {objectiveAction:'RETURN_TO_ENCOUNTER', objectiveLabel:'조우 현장까지 경로 확인',
+    destination:{mapId:'meadow', column:3, row:3}};
+  let selectedStoryPosition;
+  const renderCurrentShortcuts = () => collectActionButtons(FieldEventShortcuts({state:currentGameState, selected:null,
+    select(position) {selectedStoryPosition=position;}}));
+  const currentShortcuts = renderCurrentShortcuts();
+  assert.match(currentShortcuts[0].props['aria-label'], /조우 현장까지 경로 확인/);
+  currentShortcuts[0].props.onClick();
+  assert.deepEqual(selectedStoryPosition, {mapId:'meadow', column:3, row:3});
+  currentGameState.me.storyPrologue.destination.mapId = 'other';
+  assert.doesNotMatch(renderCurrentShortcuts()[0].props['aria-label'], /조우 현장/);
+  currentGameState.me.storyPrologue.destination.mapId = 'meadow';
+  currentGameState.me.storyPrologue.objectiveAction = 'BEGIN_ENCOUNTER';
+  assert.doesNotMatch(renderCurrentShortcuts()[0].props['aria-label'], /조우 현장/);
+});
+
 test('파티 동료가 대상에서 4칸 떨어지면 접근을 막고 3칸에서 다시 허용한다', () => {
   const position = {column: 3, row: 2};
   const state = createSelectionFixture([{id:'rabbit', name:'들토끼', state:'AVAILABLE', position}]);

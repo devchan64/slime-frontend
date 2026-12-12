@@ -71,7 +71,14 @@ export function resolveTrackedFieldMonster(currentMonsterEntries: State["monster
 export function FieldEventShortcuts({ state, selected, select, disabled, selectedMonsterId }: Pick<Props, "state" | "selected" | "select" | "disabled" | "selectedMonsterId">) {
   const { t, locale } = useTranslation();
   const map = localizedFieldMap(state.map, locale);
+  const currentStoryProgress = state.me.storyPrologue;
+  const currentReturnDestination = ['RETURN_TO_ENCOUNTER', 'RETURN_TO_OBJECTIVE'].includes(currentStoryProgress?.objectiveAction ?? '')
+    && currentStoryProgress?.destination?.mapId === map.id ? currentStoryProgress.destination : null;
   const events = [
+    ...(currentReturnDestination ? [{
+      id: 'story:return', position: currentReturnDestination, name: currentStoryProgress?.objectiveLabel ?? t('journal.storyRequirementReturnAction'),
+      targetSafeTown: undefined as boolean | undefined, kind: '', nameClass: '',
+    }] : []),
     ...state.monsters.filter(monster => monster.state === "AVAILABLE").map(monster => ({
       id: `monster:${monster.id}`, position: monster.position, name: monsterName(localizedMonster(monster, locale)),
       targetSafeTown: undefined as boolean | undefined, kind: "", nameClass: monster.disposition === "AGGRESSIVE" ? "monster-name is-aggressive" : "monster-name is-passive",
@@ -80,7 +87,7 @@ export function FieldEventShortcuts({ state, selected, select, disabled, selecte
       id: `connection:${gate.id}`, position: gate, name: gate.targetName ?? gate.target, targetSafeTown: gate.targetSafeTown, kind: t(gate.targetSafeTown === undefined ? 'app.mapUnknownKind' : gate.targetSafeTown ? 'app.mapTown' : 'app.mapField'), nameClass: "",
     })),
   ].map(event => ({ ...event, distance: fieldDistance(state.me.position, event.position) }))
-    .sort((a, b) => a.distance - b.distance || a.id.localeCompare(b.id))
+    .sort((a, b) => Number(b.id === 'story:return') - Number(a.id === 'story:return') || a.distance - b.distance || a.id.localeCompare(b.id))
     .slice(0, EVENT_SHORTCUT_LIMIT);
   return <nav class="field-event-shortcuts" aria-label={t('field.nearbyEvents')}>
     {events.map(event => <button key={event.id} class="secondary" disabled={disabled}

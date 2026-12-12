@@ -959,7 +959,12 @@ export class MainScene extends Phaser.Scene {
             unit, `battle:${unit.id}`, unit.facing,
           );
     } else {
-      const currentStoryMarker = s.me.storyPrologue?.markerRegion;
+      const currentStoryProgress = s.me.storyPrologue;
+      const currentReturnDestination = ['RETURN_TO_ENCOUNTER', 'RETURN_TO_OBJECTIVE'].includes(currentStoryProgress?.objectiveAction ?? '')
+        ? currentStoryProgress?.destination : undefined;
+      // 복귀 안내는 현재 활성 도착 영역이 아닐 수 있으므로 이동 목표만 표시한다.
+      const currentStoryMarker = currentStoryProgress?.markerRegion ?? (currentReturnDestination
+        ? {mapId:currentReturnDestination.mapId, cells:[currentReturnDestination]} : undefined);
       if (currentStoryMarker?.mapId === s.map.id) {
         for (const currentMarkerCell of currentStoryMarker.cells) {
           const currentMarkerPoint = this.project(currentMarkerCell);
