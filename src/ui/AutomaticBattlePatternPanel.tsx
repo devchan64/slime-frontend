@@ -81,7 +81,7 @@ export function AutomaticBattlePatternPanel({currentCharacterState, currentActio
       <button ref={addRuleButton} class="secondary" disabled={currentPatternRules.length>=AUTOMATIC_PATTERN_RULE_LIMIT} onClick={() => updatePatternRules([...currentPatternRules.slice(0,-1),{condition:'ALWAYS',action:'ATTACK'},AUTOMATIC_PATTERN_END_RULE])}>{t('battle.patternAddRule')}</button>
       {currentPatternRules.length>=AUTOMATIC_PATTERN_RULE_LIMIT && <p>{t('battle.patternRuleLimit')}</p>}
       {currentInvalidRules && <p role="alert">{t('battle.patternInvalidRules')}</p>}
-      <div class="field-menu-actions">
+      <div class="field-menu-actions ui-button-row pattern-save-actions">
         <button disabled={currentInvalidRules} onClick={() => submitPatternCommand('/v1/characters/me/automatic-pattern',{pattern:{version:1,rules:currentPatternRules}},() => {setCurrentSaveComplete(true);onDraftRulesChange?.(null);})}>{t('battle.patternSave')}</button>
         <button class="secondary" onClick={() => updatePatternRules(structuredClone(currentCharacterState.automaticPattern?.rules ?? [AUTOMATIC_PATTERN_END_RULE]))}>{t('battle.patternReload')}</button>
         <button class="secondary" disabled={!currentCharacterState.automaticPattern} onClick={() => submitPatternCommand('/v1/characters/me/automatic-pattern',{pattern:null},() => {

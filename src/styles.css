@@ -1275,6 +1275,9 @@ header .message-notice-button:hover, header .message-notice-button.has-notices {
 .ui-button-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-inline); }
 .field-menu-actions.ui-button-row { display: grid; }
 .ui-button-row > button { margin: 0; }
+@media (max-width: 320px) {
+  .field-menu-actions.pattern-save-actions { grid-template-columns: minmax(0, 1fr); }
+}
 .record-page-navigation [role="status"] { white-space: nowrap; }
 
 .world-map-thumbnail { width:128px;height:128px;object-fit:cover;align-self:center;border-radius: var(--ui-radius-panel);pointer-events:none; }
