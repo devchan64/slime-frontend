@@ -42,6 +42,8 @@ export function WorldMapPanel({gameSessionClient,currentMapIdentifier,initialSel
   const worldCanvasHeight=(Math.max(...worldMapNodes.map(currentWorldNode=>currentWorldNode.row))-minimumMapRow+1)*WORLD_MAP_CELL_HEIGHT;
   const selectedWorldNode=worldMapNodes.find(currentWorldNode=>currentWorldNode.id===selectedMapIdentifier);
   const route=findWorldMapRoute(worldMapNodes,currentMapIdentifier,selectedMapIdentifier);
+  const routeCityNames=route.filter(currentWorldNode=>currentWorldNode.safeTown)
+    .map(currentWorldNode=>currentWorldNode.nameTranslations[currentWorldLocale]);
   const nextStop = route[0];
   const nextExit = nextStop && fieldConnections.find(exit => exit.target === nextStop.id);
   const worldNodeCenter=(currentWorldNode:WorldMapNode)=>({x:(currentWorldNode.column-minimumMapColumn+0.5)*WORLD_MAP_CELL_WIDTH,y:(currentWorldNode.row-minimumMapRow+0.5)*WORLD_MAP_CELL_HEIGHT});
@@ -155,6 +157,7 @@ export function WorldMapPanel({gameSessionClient,currentMapIdentifier,initialSel
         </div>}
       {route.length>0&&<p aria-live="polite"><strong>{translateWorldText('app.worldMapRoute')}</strong>{' '}
         {route.map(node=>node.nameTranslations[currentWorldLocale]).join(' → ')}</p>}
+      {routeCityNames.length>0&&<p>{translateWorldText('app.worldMapCityEntryRequirement', {cities:routeCityNames.join(', ')})}</p>}
 
         <p>{translateWorldText('app.worldMapConnections')}</p><div class="world-map-connections">{selectedWorldNode.connections.map(currentMapLink=>{const targetWorldNode=worldMapNodes.find(currentWorldNode=>currentWorldNode.id===currentMapLink.target)!;return <button class="secondary" key={currentMapLink.target} onClick={()=>selectWorldMapRegion(currentMapLink.target)}><MapKindIcon targetMapSafeTown={targetWorldNode.safeTown}/>{targetWorldNode.nameTranslations[currentWorldLocale]}</button>;})}</div></div>}
     </>}
