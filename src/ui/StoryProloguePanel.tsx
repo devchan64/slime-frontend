@@ -4,7 +4,7 @@ import {noticeText, type Notice} from '../client/notice';
 import type {State} from '../client/types';
 import {useTranslation} from '../i18n';
 
-import {fieldRoute} from './fieldNavigation';
+import {storyDestinationRoute} from './fieldNavigation';
 import {fieldMovementEstimate} from './terrainMovementCost';
 
 const openingIllustrationIds = [
@@ -71,7 +71,7 @@ export function StoryProloguePanel({currentCharacterData, currentFieldMap, actio
   const currentSceneProgress = currentCharacterData.storyPrologue;
   const handoverReadingOrder = currentSceneProgress?.sceneChoices?.['MS-SC0016'];
   const destination = currentSceneProgress?.destination;
-  const route = destination && destination.mapId === currentFieldMap.id ? fieldRoute(currentCharacterData.position, destination, currentFieldMap) : null;
+  const route = destination && destination.mapId === currentFieldMap.id ? storyDestinationRoute(currentCharacterData.position, destination, currentFieldMap, currentSceneProgress?.markerRegion) : null;
   const sceneActionsDisabled = storyCommandPending || actionsAreDisabled || currentCharacterData.mode !== 'FIELD';
   if (currentSceneProgress === undefined) return <p>{t('journal.storyPending')}</p>;
   if (openingIsPending) return <section class="story-opening">
@@ -126,7 +126,7 @@ export function StoryProloguePanel({currentCharacterData, currentFieldMap, actio
     {currentSceneProgress?.stage === 'PLAY' && <>
       {currentSceneProgress.currentRequirement && <section class="story-requirement" aria-label={t('journal.storyRequirementTitle')}>
         <strong>{t('journal.storyRequirementTitle')}</strong>
-        <p>{t(currentSceneProgress.currentRequirement.needsConfirmation ? 'journal.storyRequirementConfirmInspection' : STORY_REQUIREMENT_TRANSLATION[currentSceneProgress.currentRequirement.kind])}</p>
+        <p>{t(currentSceneProgress.currentRequirement.needsConfirmation && !currentSceneProgress.currentRequirement.needsReturn ? 'journal.storyRequirementConfirmInspection' : STORY_REQUIREMENT_TRANSLATION[currentSceneProgress.currentRequirement.kind])}</p>
         {currentSceneProgress.currentRequirement.label && <p>{currentSceneProgress.currentRequirement.label}</p>}
         {currentSceneProgress.currentRequirement.kind === 'inspection' && <p>{t('journal.storyRequirementProgress', {
           completed:currentSceneProgress.currentRequirement.completed ?? 0, total:currentSceneProgress.currentRequirement.total ?? 0})}</p>}
@@ -159,7 +159,7 @@ export function StoryProloguePanel({currentCharacterData, currentFieldMap, actio
       {availableQuestionKeys && <h4 ref={storyQuestionHeading} tabIndex={-1}>{currentSceneProgress.question ?? t('journal.chooseAction')}</h4>}
       {currentSceneProgress.options && <div class="field-menu-actions">{Object.entries(currentSceneProgress.options).map(([action,label]) =>
         <button key={action} disabled={sceneActionsDisabled} onClick={() => void submitSceneAction(action)}>{label}</button>)}</div>}
-      {destination && currentFieldMap.id === destination.mapId && <p>{route ? t('journal.storyRoute', {x:destination.column,y:destination.row,steps:route.length,
+      {destination && currentFieldMap.id === destination.mapId && <p>{route ? t('journal.storyRoute', {x:(route.at(-1) ?? currentCharacterData.position).column,y:(route.at(-1) ?? currentCharacterData.position).row,steps:route.length,
         fp:Math.ceil(fieldMovementEstimate(currentFieldMap,route).expected)}) : t('journal.storyReturnToMeadow')}</p>}
       {currentSceneProgress.objectiveAction &&
         <button disabled={sceneActionsDisabled || !!destination && currentFieldMap.id === destination.mapId && !route} onClick={() => void submitSceneAction(currentSceneProgress.objectiveAction!)}>{destination && destination.mapId !== currentFieldMap.id ? t('journal.viewDestination', {place:currentSceneProgress.objectiveLabel ?? t('app.worldMap')}) : currentSceneProgress.objectiveLabel ?? t('journal.startEncounter')}</button>}

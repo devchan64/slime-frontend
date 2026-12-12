@@ -2,7 +2,16 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 const {outputFiles}=await build({entryPoints:['src/ui/fieldNavigation.ts'],bundle:true,write:false,platform:'node',format:'esm'});
-const {fieldRoute,encounterRoute}=await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
+const {fieldRoute,encounterRoute,storyDestinationRoute}=await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
+test('스토리 경로는 활성 지역의 가까운 도달 가능 셀에서 끝난다',()=>{
+ const currentMap={id:'field',columns:6,rows:3,blocked:[]};
+ const currentStart={column:0,row:1},currentDestination={column:4,row:1};
+ const currentMarker={mapId:'field',cells:[currentDestination,{column:3,row:1}]};
+ assert.deepEqual(storyDestinationRoute(currentStart,currentDestination,currentMap,currentMarker).at(-1),{column:3,row:1});
+ currentMap.blocked=[{column:3,row:1}];
+ assert.deepEqual(storyDestinationRoute(currentStart,currentDestination,currentMap,currentMarker).at(-1),currentDestination);
+ assert.deepEqual(storyDestinationRoute(currentStart,currentDestination,currentMap,{...currentMarker,mapId:'other'}).at(-1),currentDestination);
+});
 test('같은 거리의 인접 칸은 위·왼쪽 순서를 유지하고 몬스터 칸을 통과하지 않는다',()=>{
  const map={columns:5,rows:5,blocked:[]},start={column:0,row:0},target={column:2,row:2};
  assert.deepEqual(encounterRoute(start,target,map),[{column:1,row:0},{column:2,row:0},{column:2,row:1}]);

@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 const {outputFiles:compiledModuleOutputs}=await build({stdin:{contents:`export * from './src/ui/fieldNavigation';export * from './src/ui/terrainMovementCost';export {fieldTerrainAt,buildMeadowRoad} from './src/game/terrain/meadow';`,resolveDir:process.cwd()},bundle:true,write:false,format:'esm',platform:'node'});
-const {fieldRoute,encounterRoute,fieldMovementEstimate,fieldTerrainAt,buildMeadowRoad}=await import(`data:text/javascript;base64,${Buffer.from(compiledModuleOutputs[0].text).toString('base64')}`);
+const {fieldRoute,encounterRoute,storyDestinationRoute,fieldMovementEstimate,fieldTerrainAt,buildMeadowRoad}=await import(`data:text/javascript;base64,${Buffer.from(compiledModuleOutputs[0].text).toString('base64')}`);
 function createWeightedTestMap(){
  return {columns:6,rows:3,startPoint:{column:0,row:1},connections:[],blocked:Array.from({length:6},(_,terrainColumnIndex)=>({column:terrainColumnIndex,row:2})),terrainRows:['pppppp','gmmmmg','wwwwww'],terrainCodes:{p:'road',g:'grass',m:'mud',w:'water'},movementCosts:{version:1,rows:[
  {tileId:'road',fp:{baseCost:1,extraChanceBasisPoints:0,extraCost:0}},
@@ -18,6 +18,15 @@ test('FP 기대 비용이 적은 긴 길을 선택하고 출발 타일은 과금
  assert.deepEqual(fieldMovementEstimate(fieldMapDefinition,[]),{base:0,expected:0,max:0});
  assert.equal(fieldRoute(fieldMapDefinition.startPoint,{column:2,row:2},fieldMapDefinition),null);
  for(let repeatedRouteIndex=0;repeatedRouteIndex<4;repeatedRouteIndex++)assert.deepEqual(fieldRoute(fieldMapDefinition.startPoint,{column:5,row:1},fieldMapDefinition),selectedRouteCells);
+});
+test('스토리 영역은 걸음 수가 아니라 예상 FP 비용이 적은 셀을 선택한다',()=>{
+ const currentMapDefinition={...createWeightedTestMap(),id:'field'};
+ const currentNearbyMud={column:3,row:1},currentDistantRoad={column:4,row:0};
+ const currentMarkerRegion={mapId:'field',cells:[currentNearbyMud,currentDistantRoad]};
+ const currentRoute=storyDestinationRoute(currentMapDefinition.startPoint,currentNearbyMud,currentMapDefinition,currentMarkerRegion);
+ assert.deepEqual(currentRoute.at(-1),currentDistantRoad);
+ assert.equal(currentRoute.length,5);
+ assert.equal(fieldMovementEstimate(currentMapDefinition,currentRoute).expected,5);
 });
 test('몬스터가 있는 칸은 통과하지 않고 비용 정의 누락은 즉시 실패한다',()=>{
  const fieldMapDefinition=createWeightedTestMap(),monsterCellPosition={column:3,row:1};

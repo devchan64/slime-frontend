@@ -12,6 +12,12 @@ export function fieldRoute(start: Position, end: Position, map: State["map"]): P
   return routeToAny(start, [end], map);
 }
 
+/** 활성 마커에서는 도달 가능한 영역 셀 중 이동 비용이 가장 낮은 곳을 찾는다. */
+export function storyDestinationRoute(start: Position, end: Position, map: State['map'],
+  markerRegion?: {mapId:string; cells:Position[]}): Position[] | null {
+  return routeToAny(start, markerRegion?.mapId === map.id ? markerRegion.cells : [end], map);
+}
+
 function routeToAny(start: Position, ends: Position[], map: State['map']): Position[] | null {
   if(map.movementCosts)return findExpectedFieldRoute(start,ends,map);
   const valid = (p: Position) => Number.isInteger(p.column) && Number.isInteger(p.row) && p.column >= 0 && p.row >= 0 && p.column < map.columns && p.row < map.rows;

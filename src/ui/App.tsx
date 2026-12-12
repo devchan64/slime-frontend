@@ -40,7 +40,7 @@ import { useMemo, useEffect, useRef, useState } from "preact/hooks";
 import { useMinimumLoading } from "./useMinimumLoading";
 import { FieldPanel, FieldSelection, FieldEventShortcuts, resolveTrackedFieldMonster, type Walking } from "./FieldPanel";
 import { fieldMovementEstimate } from "./terrainMovementCost";
-import { fieldRoute, sameCell as same } from "./fieldNavigation";
+import { fieldRoute, storyDestinationRoute, sameCell as same } from "./fieldNavigation";
 import { FieldMapHelp, FieldSelectionHelp } from "./FieldMapHelp";
 import { CharacterSettings } from "./CharacterSettings";
 import { CharacterSelectionCard } from "./CharacterSelectionCard";
@@ -250,8 +250,8 @@ export function App() {
   const selectedStoryDestination = storyTravelDestination && selected && same(selected, storyTravelDestination)
     && state?.map.id === storyTravelDestination.mapId ? storyTravelDestination : null;
   const storyTravelRoute = useMemo(() => state && selectedStoryDestination ?
-    fieldRoute(state.me.position, selectedStoryDestination, state.map) : null,
-    [state?.me.position, state?.map, selectedStoryDestination]);
+    storyDestinationRoute(state.me.position, selectedStoryDestination, state.map, state.me.storyPrologue?.markerRegion) : null,
+    [state?.me.position, state?.map, selectedStoryDestination, state?.me.storyPrologue?.markerRegion]);
   const activeFieldPosition = trackedMonsterId ? trackedFieldMonster?.position ?? null : selected;
   useEffect(() => {
     if (!trackedMonsterId) return;
@@ -430,12 +430,12 @@ export function App() {
       }
       finally { if (transfer) setTransferPending(false); }
     });
-  async function walk(requestedWalkingDestination: Position | null = selected) {
+  async function walk(requestedWalkingDestination: Position | null = selected, requestedWalkingRoute?: Position[]) {
     if (!state || !requestedWalkingDestination) return;
     clearFieldCandidates();
     setSelected(requestedWalkingDestination);
     renderer.current?.scene.selectCell(requestedWalkingDestination);
-    const steps = fieldRoute(state.me.position, requestedWalkingDestination, state.map);
+    const steps = requestedWalkingRoute ?? fieldRoute(state.me.position, requestedWalkingDestination, state.map);
     if (!steps) throw new LocalizedError("app.noRouteError");
     const context = fieldActionContext(state);
     stopWalking.current = false;
@@ -793,12 +793,13 @@ export function App() {
               {selectedStoryDestination && storyTravelRoute && !walking && <div>
                 <strong>{state.me.storyPrologue?.objectiveLabel}</strong>
                 {state.me.storyPrologue?.observations?.map(finding => <p key={finding}>{finding}</p>)}
-                <p>{t('journal.storyRoute', {x:selectedStoryDestination.column,y:selectedStoryDestination.row,steps:storyTravelRoute.length,
+                <p>{t('journal.storyRoute', {x:(storyTravelRoute.at(-1) ?? state.me.position).column,y:(storyTravelRoute.at(-1) ?? state.me.position).row,steps:storyTravelRoute.length,
                   fp:Math.ceil(fieldMovementEstimate(state.map,storyTravelRoute).expected)})}</p>
                 {storyNeedsFp && <p role="status">{t('field.insufficientFp')}</p>}
                 <button disabled={disabled || storyNeedsFp} onClick={() => void run(async () => {
-                  await walk({column:selectedStoryDestination.column,row:selectedStoryDestination.row});
-                  if (client.state?.me.mode === 'FIELD' && same(client.state.me.position, selectedStoryDestination)) {
+                  const currentRouteDestination = storyTravelRoute.at(-1) ?? state.me.position;
+                  await walk(currentRouteDestination, storyTravelRoute);
+                  if (client.state?.me.mode === 'FIELD' && same(client.state.me.position, currentRouteDestination)) {
                     if (client.state.me.storyPrologue?.objectiveAction === 'ARRIVE' &&
                         !client.state.me.storyPrologue.markerRegion) {
                       await client.command("/v1/game/story/prologue", {action:"ARRIVE"});
