@@ -920,6 +920,7 @@ body.battle-preview-shell .preview-hud { display: contents; }
 .field-help-card p { font-size: var(--ui-font-label); line-height: 1.6; }
 .field-help-card .map-caption { display: flex; flex-wrap: wrap; padding: 8px 0 0; }
 .field-menu-page { width: min(720px, 100%); margin: 24px auto; padding: 0 12px; }
+.field-menu-page:has(.automatic-pattern-panel) { margin-block-end: calc(var(--ui-control-height) + var(--ui-space-inline)); }
 .field-menu-page .field-card-heading { padding-bottom: 16px; border-bottom: 1px solid var(--border); }
 .field-menu-page .field-card-heading button { width: auto; margin: 0; }
 .field-menu-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(140px, 100%), 1fr)); gap: 12px; margin-top: 16px; }

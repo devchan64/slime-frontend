@@ -7,7 +7,7 @@ dew: Dewy ground
 flowers: Flowers
 road: Dirt path
 legend: Passable terrain legend
-guidance: Use steps to change elevation · Cliffs, rocks, bushes and lakes block movement
+guidance: Move between adjacent tiles up to one elevation level apart · Obstacles block movement
 debt: Negative FP · Field actions are locked until recovery
 destinationHeading: 'Waypoint to {name}'
 travelTo: 'Travel to {name}'

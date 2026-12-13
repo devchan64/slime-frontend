@@ -7,7 +7,7 @@ dew: 이슬 지면
 flowers: 꽃밭
 road: 흙길
 legend: 통행 가능한 지형 범례
-guidance: 계단으로 높이 이동 · 절벽·바위·수풀·호수는 통행 불가
+guidance: 인접 칸의 높이 차가 1 이하면 이동 가능 · 장애물은 통행 불가
 debt: FP가 음수입니다 · 필드 행동은 충전 후 가능합니다
 destinationHeading: '{name} 연결 지점'
 travelTo: '{name} 이동'
