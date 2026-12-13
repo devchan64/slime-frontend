@@ -72,12 +72,6 @@ data:
       path: ../slime-assets/assets/sprites/monsters/standing-v1/down-left-v1/ember-hedgehog-idle-v1.png
     - managementId: image.monsters.crystal-bat.idle
       path: ../slime-assets/assets/sprites/monsters/standing-v1/down-left-v1/crystal-bat-idle-v1.png
-    - managementId: image.character.female.idle-v1.sheet
-      path: ../slime-assets/assets/characters/female-a/animations/idle-v1/down-left-8frames-v2/idle-v1.png
-    - managementId: image.character.female.rest-v1.sheet
-      path: ../slime-assets/assets/characters/female-a/animations/rest-v1/down-left-entry-exit-v2/rest-v1.png
-    - managementId: sprite.characters.female.walk-v1.walk-v1.png
-      path: ../slime-assets/assets/characters/female-a/animations/walk-v1/down-left-12frames-v2/walk-v1.png
     - managementId: sprite.structures.guard-center-wood-v1.png
       path: ../slime-assets/assets/buildings/guard-center-wood-v1.png
     - managementId: sprite.structures.guard-center-red-tile-v1.png
