@@ -16,8 +16,14 @@ const BATTLE_REVIEW_FIXTURES=currentBattleFixtures as unknown as State[];
 
 export function mountBattlefieldReview(currentReviewRoot:HTMLElement,currentReviewOptions:{field:string;locale:Locale;overview:boolean;controls:boolean;fixtures?:State[];battlefields?:Battlefield[]}){
  if(currentReviewOptions.fixtures&&currentReviewOptions.battlefields)throw new Error('전장 데이터 입력이 중복되었습니다.');
- const currentReviewFixtures=currentReviewOptions.battlefields?createOfficialBattlefieldFixtures(currentReviewOptions.battlefields,BATTLE_REVIEW_FIXTURES):currentReviewOptions.fixtures??BATTLE_REVIEW_FIXTURES;
- if(!Array.isArray(currentReviewFixtures)||!currentReviewFixtures.length)throw new Error('등록된 검수 전장이 없습니다.');
+ const currentSourceFixtures=currentReviewOptions.battlefields?createOfficialBattlefieldFixtures(currentReviewOptions.battlefields,BATTLE_REVIEW_FIXTURES):currentReviewOptions.fixtures??BATTLE_REVIEW_FIXTURES;
+ if(!Array.isArray(currentSourceFixtures)||!currentSourceFixtures.length)throw new Error('등록된 검수 전장이 없습니다.');
+ // 검수는 서버의 차단 지형만 보여 준다. 샘플의 전술 경로는 다른 전장의 실제 이동 범위가 아니다.
+ const currentReviewFixtures=currentSourceFixtures.map(currentSourceFixture=>{
+  const currentReviewFixture=structuredClone(currentSourceFixture);
+  if(currentReviewFixture.battle)currentReviewFixture.battle.tactics.moves=[];
+  return currentReviewFixture;
+ });
  const currentSeenFields=new Set<string>();
  const currentReviewChoices:[string,string][]=currentReviewFixtures.map((currentFixtureRecord):[string,string]=>{
   const currentFieldRecord=currentFixtureRecord?.battle?.field;
@@ -34,6 +40,8 @@ export function mountBattlefieldReview(currentReviewRoot:HTMLElement,currentRevi
  let currentCameraReady=false;
  let currentSpawnRegionsVisible=false;
  let currentSpawnRegionSetter:((currentRegionsVisible:boolean)=>void)|null=null;
+ let currentBlockedMarksVisible=true;
+ let currentBlockedMarkSetter:((currentVisible:boolean)=>void)|null=null;
  let currentReleaseCallbacks:(()=>void)[]=[];
  const currentGalleryElement=document.createElement('main');
  currentGalleryElement.id='gallery';
@@ -53,7 +61,7 @@ export function mountBattlefieldReview(currentReviewRoot:HTMLElement,currentRevi
  function updateReviewStatus(currentStatusMessage:string){currentReviewStatus=currentStatusMessage;currentStatusElement.textContent=currentStatusMessage;}
  function releaseReviewSelection(){
   currentSelectionEpoch++;
-  currentCameraAction=null;currentCameraReady=false;currentSpawnRegionSetter=null;
+  currentCameraAction=null;currentCameraReady=false;currentSpawnRegionSetter=null;currentBlockedMarkSetter=null;
   for(const currentReleaseCallback of currentReleaseCallbacks)currentReleaseCallback();
   currentReleaseCallbacks=[];
   currentGalleryElement.replaceChildren();
@@ -94,16 +102,18 @@ export function mountBattlefieldReview(currentReviewRoot:HTMLElement,currentRevi
    },currentFailureNotice=>reportReviewFailure(noticeText(currentFailureNotice,currentReviewOptions.locale,t)),BattlefieldReviewGame,collectMapResourceKeys(currentFieldRecord,'battle'),[...new Set(currentBattleRecord.units.map(currentUnitRecord=>currentUnitRecord.side==='enemy'?(currentUnitRecord.monsterTypeId??currentUnitRecord.appearance??'slime'):'human'))]);
    currentSpawnRegionSetter=currentRegionsVisible=>currentSceneInstance.setBattleSpawnRegions(currentRegionsVisible);
    currentSpawnRegionSetter(currentSpawnRegionsVisible);
+   currentBlockedMarkSetter=currentVisible=>currentSceneInstance.setBattleMode(currentVisible?'MOVE':null);
    currentCameraAction=currentActionName=>{
     if(!currentCameraReady)throw new Error('전장을 불러온 뒤 화면 조정을 사용할 수 있습니다.');
     if(currentActionName==='zoom-out')currentSceneInstance.adjustZoom(-BATTLE_REVIEW_ZOOM_STEP);
     else if(currentActionName==='zoom-in')currentSceneInstance.adjustZoom(BATTLE_REVIEW_ZOOM_STEP);
+    else if(currentActionName==='fit')currentSceneInstance.fitBattlefieldView();
     else if(currentActionName==='reset')currentSceneInstance.focus();
     else throw new Error('지원하지 않는 전장 화면 조정입니다.');
    };
    if(currentReviewOptions.controls){
     const currentCameraMenu=document.createElement('nav');currentCameraMenu.setAttribute('aria-label','맵 화면 조정');
-    for(const [currentActionName,currentButtonLabel] of [['zoom-out','맵 축소'],['zoom-in','맵 확대'],['reset','시점 복귀']]){
+    for(const [currentActionName,currentButtonLabel] of [['zoom-out','맵 축소'],['zoom-in','맵 확대'],['fit','전체 보기'],['reset','시점 복귀']]){
      const currentActionButton=document.createElement('button');currentActionButton.textContent=currentButtonLabel;
      currentActionButton.onclick=()=>currentCameraAction?.(currentActionName);currentCameraMenu.append(currentActionButton);
     }
@@ -115,7 +125,7 @@ export function mountBattlefieldReview(currentReviewRoot:HTMLElement,currentRevi
     if(performance.now()-currentPreparationStarted>BATTLE_REVIEW_PREPARE_MS){reportReviewFailure('지형·장면 준비가 60초 안에 완료되지 않았습니다.');return;}
     if(!currentSceneInstance.sys.isActive()||!currentSceneInstance.textures.exists('meadow-terrain'))return;
     clearInterval(currentPreparationTimer);
-    try{currentSceneInstance.setState(currentFixtureRecord);}catch(currentPreparationError){reportReviewFailure(currentPreparationError instanceof Error?currentPreparationError.message:String(currentPreparationError));}
+    try{currentSceneInstance.setState(currentFixtureRecord);currentBlockedMarkSetter?.(currentBlockedMarksVisible);}catch(currentPreparationError){reportReviewFailure(currentPreparationError instanceof Error?currentPreparationError.message:String(currentPreparationError));}
    },BATTLE_REVIEW_POLL_MS);
    currentReleaseCallbacks.push(()=>{clearInterval(currentPreparationTimer);currentGameInstance.destroy(true);});
  }
@@ -123,9 +133,10 @@ export function mountBattlefieldReview(currentReviewRoot:HTMLElement,currentRevi
  // 이전 전체 비교 링크는 첫 번째 개별 전장으로 전환한다.
  try{selectReviewField(currentReviewOptions.field==='all'?currentDefaultField:currentReviewOptions.field);}catch(currentMountError){releaseReviewSelection();throw currentMountError;}
  return {
-  readState:()=>({choices:currentReviewChoices.map(currentChoiceRecord=>[...currentChoiceRecord]),field:currentSelectedField,status:currentReviewStatus,cameraReady:currentCameraReady,spawnRegionsVisible:currentSpawnRegionsVisible}),
+  readState:()=>({choices:currentReviewChoices.map(currentChoiceRecord=>[...currentChoiceRecord]),field:currentSelectedField,status:currentReviewStatus,cameraReady:currentCameraReady,spawnRegionsVisible:currentSpawnRegionsVisible,blockedMarksVisible:currentBlockedMarksVisible}),
   selectField:selectReviewField,
   setSpawnRegionsVisible(currentRegionsVisible:boolean){if(typeof currentRegionsVisible!=='boolean')throw new Error('스폰지역 표시 값은 참/거짓이어야 합니다.');currentSpawnRegionsVisible=currentRegionsVisible;currentSpawnRegionSetter?.(currentRegionsVisible);},
+  setBlockedMarksVisible(currentVisible:boolean){if(typeof currentVisible!=='boolean')throw new Error('차단 표시 값은 참/거짓이어야 합니다.');currentBlockedMarksVisible=currentVisible;currentBlockedMarkSetter?.(currentVisible);},
   adjustCamera(currentActionName:string){if(!currentCameraAction)throw new Error('전장을 먼저 불러오세요.');currentCameraAction(currentActionName);},
   dispose(){if(currentReviewDisposed)return;currentReviewDisposed=true;releaseReviewSelection();currentReviewRoot.replaceChildren();},
  };

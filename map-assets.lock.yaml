@@ -64,9 +64,6 @@ files:
 - path: assets/terrain/grass-v5.png
   source_path: assets/tiles/terrain/non-road/orchard-grass-v1.png
   sha256: 35d1c4decda530d9c19cb28fa96c12a30d77004f83ff0c0b7bf30652c1923be1
-- path: assets/terrain/cactus-v1.png
-  source_path: assets/tiles/terrain/blocked/sand-cactus-type-a-v1.png
-  sha256: c14562779139b4bed2bcdab30a319b32247b77e343c076acc27ccd5e3b34784c
 - path: assets/terrain/wind-swept-sand-ground-v1.png
   source_path: assets/tiles/terrain/non-road/sand-ground-v1.png
   sha256: 3ffe6179ec7eec62c58ee141c9db54c8662763165e1bf0218716f7170025b59d

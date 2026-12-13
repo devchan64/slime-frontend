@@ -43,7 +43,6 @@ ochrePebbleRoadSource: assets/tiles/terrain/road/ochre-pebble-road-v1.png
 drySoilBranchesSource: assets/tiles/terrain/non-road/orchard-grass-soil-v1.png
 deepWaterTileSource: assets/tiles/terrain/blocked/transparent-deep-water-v2.png
 shallowWaterTileSource: assets/tiles/terrain/blocked/transparent-shallow-water-v2.png
-cactusTileImageSource: assets/tiles/terrain/blocked/sand-cactus-type-a-v1.png
 stoneSlabRoadSource: assets/tiles/terrain/road/granite-slab-road-v1.png
 packedDirtRoadSource: assets/tiles/terrain/road/ochre-pebble-road-v1.png
 extendedAshSource: assets/tiles/terrain/non-road/rock-ground-v1.png

@@ -1,5 +1,6 @@
 import {createBattleObstacleRecords} from '../terrain/battleObstacles';
 import { turnPlaque, PLAQUE_HEIGHT, PLAQUE_RESOLUTION } from "../battle/turnPlaque";
+import { resolveTurnPlaquePosition } from "../battle/turnPlaquePlacement";
 import { movementOutlineEdges } from '../battle/movementOutline';
 import {queueMonsterAttackAssets} from '../animation/monsterAttack';
 import registeredEffectProfiles from '../../../../slime-assets/assets/sprites/effects/catalog.yaml';
@@ -103,7 +104,7 @@ const CENTER = 0.5,
   ARRIVAL_COLOR = 0xffbb66;
 const DEFAULT_TILE_ZOOM = MAP_DEFAULT_ZOOM * GAME_INTERNAL_RESOLUTION_SCALE;
 const BLOCKED_WATER_EDGE = { color: 0x193f4a, alpha: 0.9, width: 2 };
-const BLOCKED_OVERLAY = { fill: 0x662b24, alpha: 0.24, line: 0xffd3a0, lineAlpha: 0.85, lineWidth: 1.5 };
+const BLOCKED_OVERLAY = { fill: 0x662b24, alpha: 0.24, line: 0xffd3a0, lineAlpha: 0.85, lineWidth: 1.5, markScale: 0.09 };
 const MOVE_OVERLAY = {
   fill: 0x328a96, alpha: 0.30, pathFill: 0x9ad6ca, pathAlpha: 0.40,
   arrivalInset: 0.72, arrivalWidth: 0.9,
@@ -214,6 +215,9 @@ export class MainScene extends Phaser.Scene {
     const placed: { x: number; y: number; halfWidth: number }[] = [];
     const pixel = GAME_INTERNAL_RESOLUTION_SCALE / this.cameras.main.zoom;
     const now=performance.now();
+    // 이동 중 표시되는 차단 X가 턴 순번에 가려지지 않도록 같은 투영 좌표를 사용한다.
+    const blockedMarks = this.state?.battle && this.battleMode === "MOVE"
+      ? this.state.battle.blocked.map(position => this.project(position)) : [];
     for(const item of this.movingObjects){
       const offset=item.key.startsWith("battle:") ? this.battleMotion.offset(item.key.slice(7),now) : this.fieldMotion.offset(item.key,now);
       const characterMovementElapsed = item.key.startsWith("battle:")
@@ -252,11 +256,9 @@ export class MainScene extends Phaser.Scene {
         const anchor = badge.x;
         const bottom = badge.y - 2 * pixel;
         const halfWidth = badge.displayWidth / 2;
-        const adjacent = placed.filter(other => Math.abs(other.y - bottom) < (PLAQUE_HEIGHT + 1) * pixel);
-        const clearance = (other: typeof placed[number]) => other.halfWidth + halfWidth + pixel;
-        const candidates = [anchor, ...adjacent.flatMap(other => [other.x - clearance(other), other.x + clearance(other)])];
-        const x = candidates.sort((a, b) => Math.abs(a - anchor) - Math.abs(b - anchor))
-          .find(candidate => adjacent.every(other => Math.abs(candidate - other.x) + 0.001 >= clearance(other))) ?? anchor;
+        const markHalfWidth = this.currentTileDimensions.width * BLOCKED_OVERLAY.markScale + pixel;
+        const markHalfHeight = this.currentTileDimensions.height * BLOCKED_OVERLAY.markScale + pixel;
+        const x = resolveTurnPlaquePosition(anchor,bottom,halfWidth,PLAQUE_HEIGHT*pixel,pixel,placed,blockedMarks,markHalfWidth,markHalfHeight);
         badge.setPosition(x, bottom);
         placed.push({ x, y: bottom, halfWidth });
         leader.clear();
@@ -648,6 +650,23 @@ export class MainScene extends Phaser.Scene {
     if(this.battleActionPresentation?.isPresentationActive())return;
     this.focus();
   }
+  fitBattlefieldView() {
+    const currentBattlefield = this.state?.battle?.field;
+    if (!currentBattlefield || this.battleActionPresentation?.isPresentationActive()) return;
+    const currentProjectedCells = (currentBattlefield.cells ?? []).map(currentCell => this.project(currentCell));
+    if (!currentProjectedCells.length) return;
+    const currentHalfTileWidth = this.currentTileDimensions.width / 2;
+    const currentHalfTileHeight = this.currentTileDimensions.height / 2;
+    const currentMinimumX = Math.min(...currentProjectedCells.map(currentPoint => currentPoint.x)) - currentHalfTileWidth;
+    const currentMaximumX = Math.max(...currentProjectedCells.map(currentPoint => currentPoint.x)) + currentHalfTileWidth;
+    const currentMinimumY = Math.min(...currentProjectedCells.map(currentPoint => currentPoint.y)) - currentHalfTileHeight;
+    const currentMaximumY = Math.max(...currentProjectedCells.map(currentPoint => currentPoint.y)) + currentHalfTileHeight;
+    const currentCamera = this.cameras.main;
+    const currentFitZoom = Math.min(currentCamera.width / (currentMaximumX - currentMinimumX), currentCamera.height / (currentMaximumY - currentMinimumY)) * 0.9;
+    currentCamera.setZoom(Math.min(currentFitZoom, FIELD_ZOOM_MAXIMUM));
+    currentCamera.centerOn((currentMinimumX + currentMaximumX) / 2, (currentMinimumY + currentMaximumY) / 2);
+    this.syncActorViewport();
+  }
   focus() {
     if (this.state) {
       this.cameras.main.setZoom(DEFAULT_TILE_ZOOM);
@@ -802,8 +821,8 @@ export class MainScene extends Phaser.Scene {
         if (s.battle && this.battleMode === "MOVE" && textured && wall) {
           g.fillStyle(BLOCKED_OVERLAY.fill, BLOCKED_OVERLAY.alpha);
           g.fillPoints(this.points(polygon), true);
-          const currentMarkWidth = this.currentTileDimensions.width * 0.09;
-          const currentMarkHeight = this.currentTileDimensions.height * 0.09;
+          const currentMarkWidth = this.currentTileDimensions.width * BLOCKED_OVERLAY.markScale;
+          const currentMarkHeight = this.currentTileDimensions.height * BLOCKED_OVERLAY.markScale;
           g.lineStyle(BLOCKED_OVERLAY.lineWidth, BLOCKED_OVERLAY.line, BLOCKED_OVERLAY.lineAlpha);
           g.lineBetween(point.x - currentMarkWidth, point.y - currentMarkHeight, point.x + currentMarkWidth, point.y + currentMarkHeight);
           g.lineBetween(point.x + currentMarkWidth, point.y - currentMarkHeight, point.x - currentMarkWidth, point.y + currentMarkHeight);
@@ -1114,7 +1133,7 @@ export class MainScene extends Phaser.Scene {
       if(!currentTerrainName)throw new Error('바닥 타일 경계의 지형이 없습니다');
       return currentTerrainName;
     };
-    const currentBattleObstacles=field ? createBattleObstacleRecords(field.cells ?? [],blocked,field.objects) : [];
+    const currentBattleObstacles=field ? createBattleObstacleRecords(field.cells ?? [],blocked,field.objects,field.sourceMapId) : [];
     const currentBillboardRecords=[...(definition.objects??[]),...currentBattleObstacles].map(currentObjectRecord=>({...currentObjectRecord,position:this.viewPosition(currentObjectRecord.position)}));
     this.terrainCache=new TerrainWindowCache((viewColumn,viewRow)=>{
       const objects:Phaser.GameObjects.GameObject[]=[];
@@ -1176,7 +1195,7 @@ export class MainScene extends Phaser.Scene {
   /** 고정 소품과 이펙트는 맵·투영·에셋이 변할 때만 다시 만든다. */
   private syncSceneryRenderLayer(currentSceneState: State) {
     const currentMapRecord = currentSceneState.battle?.field ?? currentSceneState.map;
-    const currentBattleObstacles = currentSceneState.battle ? createBattleObstacleRecords(currentSceneState.battle.field.cells ?? [], currentSceneState.battle.blocked, currentMapRecord.objects) : [];
+    const currentBattleObstacles = currentSceneState.battle ? createBattleObstacleRecords(currentSceneState.battle.field.cells ?? [], currentSceneState.battle.blocked, currentMapRecord.objects, currentSceneState.battle.field.sourceMapId) : [];
     const currentSceneryRecords = [...(currentMapRecord.objects ?? []), ...currentBattleObstacles];
     const currentLayerSignature = createRenderContentSignature([this.terrainSignature, currentSceneryRecords, currentMapRecord.terrainEffects ?? [], (currentMapRecord as {effectProfiles?:unknown}).effectProfiles ?? null]);
     if(currentLayerSignature === this.sceneryLayerSignature)return;
@@ -1272,7 +1291,8 @@ export class MainScene extends Phaser.Scene {
     }
     if (currentFieldCombatIndicator && !this.state?.battle)
       createFieldCombatIndicator(this, p, height, this.annotationDepth(), currentFieldCombatIndicator);
-    const annotation = this.add.graphics().setDepth(this.annotationDepth());
+    // 발밑 표시는 해당 개체 위에 놓되 앞쪽 개체가 가릴 수 있어야 한다.
+    const annotation = this.add.graphics().setDepth(depth + ACTOR_DEPTH.labelOffset * 2);
     if (rank !== undefined) {
       const highlighted = this.selected?.column === pos.column && this.selected?.row === pos.row;
       if (active) {

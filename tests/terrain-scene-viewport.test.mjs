@@ -204,6 +204,44 @@ test('실제 씬은 필드 몸체·그림자·이름표를 함께 이동하고 �
  assert.equal(currentCharacterImages[1].object.frame.name,originalCharacterImage.frame.name);
 });
 
+test('뒤쪽 전투 유닛의 발밑 표시는 앞쪽 유닛의 몸체에 가려진다',()=>{
+ const scene=new MainScene(()=>{},()=>{},()=>{});
+ const originalDocumentDescriptor=Object.getOwnPropertyDescriptor(globalThis,'document');
+ const canvasContext=new Proxy({}, {get:(_,currentKey)=>currentKey==='getImageData'?()=>({data:new Uint8Array(4)}):()=>{}});
+ Object.defineProperty(globalThis,'document',{configurable:true,value:{createElement:()=>({getContext:()=>canvasContext,toDataURL:()=>''})}});
+ try {
+  scene.children={list:[]};scene.events=new EventEmitter();scene.textures=createIdleTextureDouble();
+  const make=(x=0,y=0)=>{
+   const object={scene,x,y,depth:0,width:1024,height:1024,texture:{key:'idle-human'},frame:{name:''},data:{},postFX:{addGlow(){}}};
+   const proxy=new Proxy(object,{get(currentObject,currentKey){if(currentKey in currentObject)return currentObject[currentKey];return (...currentArguments)=>{
+    if(currentKey==='setData')currentObject.data[currentArguments[0]]=currentArguments[1];
+    if(currentKey==='getData')return currentObject.data[currentArguments[0]];
+    if(currentKey==='setTexture'){currentObject.texture={key:currentArguments[0]};currentObject.frame={name:currentArguments[1],cutWidth:1,cutHeight:1,source:{image:{}}};}
+    if(currentKey==='setOrigin'){currentObject.originX=currentArguments[0];currentObject.originY=currentArguments[1];}
+    if(currentKey==='setDepth')currentObject.depth=currentArguments[0];
+    if(currentKey==='strokePoints')currentObject.isSelectionArc=true;
+    return proxy;
+   };}});scene.children.list.push(proxy);return proxy;
+  };
+  scene.add={graphics:()=>make(),image:(x,y)=>{const currentImage=make(x,y);currentImage.type='Image';return currentImage;},text:(x,y)=>make(x,y)};
+  scene.textures.addCanvas=()=>{};
+  scene.project=currentPosition=>({x:0,y:currentPosition.row*40});
+  scene.depth=currentPosition=>100+currentPosition.row*100;
+  scene.cameras={main:{zoom:1}};
+  scene.viewSurface={columns:10,rows:10};scene.state={battle:{field:scene.viewSurface},map:scene.viewSurface,me:{id:'hero'}};
+  scene.unit({column:1,row:1},0xffffff,undefined,true,1,false,undefined,undefined,'battle:rear');
+  scene.unit({column:1,row:2},0xffffff,undefined,false,3,false,undefined,undefined,'battle:front');
+  const currentSelectionArc=scene.children.list.find(currentObject=>currentObject.isSelectionArc===true);
+  const currentCharacterImages=scene.children.list.filter(currentObject=>currentObject.data.actorIdleKind);
+  assert.equal(currentCharacterImages.length,2);
+  assert.ok(currentCharacterImages[0].depth<currentSelectionArc.depth);
+  assert.ok(currentSelectionArc.depth<currentCharacterImages[1].depth,'뒤쪽 원호가 앞쪽 몸체 위에 그려지면 안 된다');
+ } finally {
+  if(originalDocumentDescriptor)Object.defineProperty(globalThis,'document',originalDocumentDescriptor);
+  else delete globalThis.document;
+ }
+});
+
 test('필드에서 자기 캐릭터가 보간 이동하면 카메라도 현재 화면 위치를 따라간다',()=>{
  const scene=new MainScene(()=>{},()=>{},()=>{}),recordedCenters=[];
  scene.state={battle:null,me:{id:'hero',position:{column:3,row:2}}};
