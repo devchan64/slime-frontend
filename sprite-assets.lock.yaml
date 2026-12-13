@@ -9,13 +9,13 @@ files:
   sha256: 5ebc13e35891bbc6c2541388fa670c02d5e50e7aeeed3d711641c542ea8d992f
 - path: assets/characters/default/idle-v6/idle-v6.animation.json
   source_path: assets/characters/default/animations/light-leather/idle/idle-19frames-v1.animation.json
-  sha256: ac9b6e75e15c999f1a6c1c729aeccdb1a4bf6f680679349bae7c3082fcddefb2
+  sha256: 14da5a72f7a619203835aa54612c6560c239eb30ee3626ed5712f58e82dc659b
 - path: assets/characters/default/idle-v6/idle-v6.png
   source_path: assets/characters/default/animations/light-leather/idle/idle-19frames-v1.png
   sha256: f7c7f1d24136747a2274b8027fdf374b22663ef326e1b3d3b7901316cde0074a
 - path: assets/characters/default/idle-v6/source.json
   source_path: assets/characters/default/animations/light-leather/idle/idle-19frames-v1.source.json
-  sha256: 463f6e0dcb53cd3c6922429ce025905aff8d74cdd19d1e790c40e885fde2dc92
+  sha256: 93fc345612fe7b99bba2cf921a2ca172af787f0bd0cd099f5f88820cdd62df65
 - path: assets/characters/default/rest-v2/rest-v2.animation.json
   source_path: assets/characters/default/animations/light-leather/rest/rest-v5.animation.json
   sha256: 0639bc1583f7eb399b320803743a0c9f190dbec16b6d6e908bc76825208b7d56
@@ -1308,19 +1308,16 @@ files:
   sha256: 677f2f482caa0afcb886d841abfd816ca5b3b3d0a5a45f48b293b649b770bcdd
 - path: assets/characters/default/walk-cropped-v1/walk-v1.animation.json
   source_path: assets/characters/default/animations/light-leather/walk/walk-v1.animation.json
-  sha256: 86e85d5020873ce3c950f3ddddf2d3ce60124f2c7bffdc18a27c6a237fd80634
+  sha256: 39f41f319ee39adb644f3cc46e0e98a84df6dcd2598967bcde547577f73cac70
 - path: assets/characters/default/walk-cropped-v1/source.yaml
   source_path: assets/characters/default/animations/light-leather/walk/source.yaml
-  sha256: d65c6a065513f9d5efbae83fbc71746bf76b03ada8657d19452cc792f86e7883
-
+  sha256: 9edfbee6bbd22fc8198f428d7a45a2a5ec1b2d975af55e4de20f5b5d5daca7a6
 - path: assets/characters/default/longsword-slash-v1/slash-v1.animation.json
   source_path: assets/characters/default/animations/light-leather/longsword-slash/slash-v1.animation.json
   sha256: 346b12816051ef3ca2b8b4b2a728e2db01acfe3f44d6f5c450c74fa70cd76cfa
-
 - path: assets/characters/default/longsword-slash-v1/slash-v1.png
   source_path: assets/characters/default/animations/light-leather/longsword-slash/slash-v1.png
   sha256: c27853772a6a8e84b0dac047f9b079be3ab7febbe97a5ce119cedce3b28ac25a
-
 - path: assets/characters/default/longsword-slash-v1/source.yaml
   source_path: assets/characters/default/animations/light-leather/longsword-slash/source.yaml
   sha256: d3def7f2f38c731118c9786f71977b481fc6899a37fa7acb7f2842e80fe39bab
