@@ -179,11 +179,16 @@ test('결과 숫자는 400ms 정지한 뒤 상승하며 사라진다',()=>{
 
 test('등록된 모든 몬스터의 공격은 서로 다른 8개 프레임을 6fps로 한 번 재생한다',async()=>{
   const {parse}=await import('yaml');
+  const {createRequire}=await import('node:module');
+  const currentAttackBundle=await build({entryPoints:['src/game/animation/monsterAttack.ts'],bundle:true,write:false,platform:'node',format:'cjs',loader:{'.yaml':'text'},define:{'import.meta.url':'"file:///tmp/monster-attack-test.js"'}});
+  const currentAttackModule={exports:{}};
+  new Function('module','exports','require',currentAttackBundle.outputFiles[0].text)(currentAttackModule,currentAttackModule.exports,createRequire(import.meta.url));
   const monsterAssetDirectory='../slime-assets/assets/sprites/monsters';
   const monsterCatalogRecord=parse(await readDefinitionFile(monsterAssetDirectory+'/standing-v1/catalog.yaml','utf8'));
   for(const monsterAssetRecord of monsterCatalogRecord.assets){
-    const attackMetadataPath=monsterAssetDirectory+'/attack-v1/'+monsterAssetRecord.id+'/attack-v1.animation.json';
-    const attackAnimationRecord=JSON.parse(await readDefinitionFile(attackMetadataPath,'utf8'));
+    const currentAttackAsset=currentAttackModule.exports.MONSTER_ATTACK_ASSETS[monsterAssetRecord.id];
+    assert.ok(currentAttackAsset,monsterAssetRecord.id);
+    const attackAnimationRecord=currentAttackAsset.animation.data;
     const [attackClipRecord]=attackAnimationRecord.clips;
     const attackFrameIdentifiers=attackClipRecord.frames.map(frame=>frame.frameId);
     assert.equal(new Set(attackFrameIdentifiers).size,8,monsterAssetRecord.id);

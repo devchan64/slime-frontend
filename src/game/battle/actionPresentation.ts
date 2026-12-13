@@ -70,6 +70,7 @@ export class BattleActionPresentation {
   private resolvePresentationKind(currentUnitRecord:Unit):IdleActorKind{
     if(currentUnitRecord.side==='ally')return 'human';
     const currentActorKind=currentUnitRecord.monsterTypeId??currentUnitRecord.appearance;
+    if(currentActorKind==='ash-fox')return 'ash-fox-combat';
     if(!currentActorKind||!Object.hasOwn(ACTOR_IDLE_ASSETS,currentActorKind))throw Error('미등록 전투 액터: '+currentActorKind);
     return currentActorKind as IdleActorKind;
   }

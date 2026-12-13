@@ -1,4 +1,5 @@
 import { resolveCharacterBodyHeight } from './characterBodyHeight';
+import ashFoxCombatIdleMetadata from '../../../../slime-assets/assets/sprites/monsters/registered/ash-fox/idle-v2/sheet.animation.json';
 import {attachCharacterOutlineLayers} from './characterOutline';
 import newMonsterMetadata4 from "../../../../slime-assets/assets/sprites/monsters/registered/crystal-bat/idle-v1/sheet.animation.json";
 import newMonsterMetadata3 from "../../../../slime-assets/assets/sprites/monsters/registered/ember-hedgehog/idle-v1/sheet.animation.json";
@@ -52,6 +53,7 @@ export const ACTOR_IDLE_ASSETS = {
   "lantern-moth": { key: "idle-lantern-moth", url: new URL("../../../../slime-assets/assets/sprites/monsters/registered/lantern-moth/idle-v1/sheet.png", import.meta.url).href, animation: createBoardActorAnimation(actorIdleMetadata7) },
   "reed-crawler": { key: "idle-reed-crawler", url: new URL("../../../../slime-assets/assets/sprites/monsters/registered/reed-crawler/idle-v1/sheet.png", import.meta.url).href, animation: createBoardActorAnimation(actorIdleMetadata8) },
   "ash-fox": { key: "idle-ash-fox", url: new URL("../../../../slime-assets/assets/sprites/monsters/registered/ash-fox/idle-v1/sheet.png", import.meta.url).href, animation: createBoardActorAnimation(actorIdleMetadata9) },
+  "ash-fox-combat": { key: "idle-ash-fox-combat", url: new URL("../../../../slime-assets/assets/sprites/monsters/registered/ash-fox/idle-v2/sheet.png", import.meta.url).href, animation: createBoardActorAnimation(ashFoxCombatIdleMetadata) },
   "crystal-lizard": { key: "idle-crystal-lizard", url: new URL("../../../../slime-assets/assets/sprites/monsters/registered/crystal-lizard/idle-v1/sheet.png", import.meta.url).href, animation: createBoardActorAnimation(actorIdleMetadata10) },
 } as const;
 export type IdleActorKind = keyof typeof ACTOR_IDLE_ASSETS;
