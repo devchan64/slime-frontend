@@ -113,3 +113,18 @@ test('오른쪽 앞 캐릭터 대기는 기존 왼쪽 앞 시트를 사용한다
  assert.equal(resolveActorIdleAsset('human-rest','down_right'),ACTOR_IDLE_ASSETS['human-rest']);
  assert.throws(()=>resolveActorIdleAsset('slime','down_right'));
 });
+
+test('야외필드 대기 시트마다 앵커 위 머리 기준과 체급별 그림자를 등록한다',async()=>{
+ const {parse}=await import('yaml');
+ const {resolveMonsterFieldShadow}=await import('../packages/field-renderer/field-renderer.mjs');
+ for(const [id,asset] of Object.entries(ACTOR_IDLE_ASSETS)){
+  if(id==='human'||id==='human-rest')continue;
+  const source=parse(readFileSync(new URL(asset.url.replace(/\.png$/,'.source.yaml')),'utf8'));
+  const frame=asset.animation.data.frames.find(row=>row.frameId===source.bodyReference?.frameId);
+  assert.ok(frame && source.bodyReference.headY>=0 && source.bodyReference.headY<frame.anchor.y,id);
+  assert.ok(Number.isFinite(source.referenceBodyHeight) && source.referenceBodyHeight>0,id);
+  assert.ok([40,80,120].includes(source.gameBodyHeight),id);
+  const shadow=resolveMonsterFieldShadow(source.fieldShadow,source.gameBodyHeight);
+  assert.equal(shadow.outer.width,2*shadow.outer.height,id);
+ }
+});

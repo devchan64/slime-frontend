@@ -80,3 +80,5 @@ export function sampleTerrainEffectFrame(currentEffectRecord:TerrainEffectRecord
 export function sampleEffectAnimationFrame(currentElapsedMilliseconds: number, currentSeedValue?: number): number;
 export function sampleFogAnimationFrame(currentElapsedMilliseconds: number, currentSeedValue?: number): {frame: number; nextFrame: number; mix: number};
 export function sampleMothAnimationFrame(currentElapsedMilliseconds: number, currentFlightPeriod?: number, currentSeedValue?: number): {frame: number; offsetX: number; offsetY: number};
+export type MonsterFieldShadow = {kind:'ground'|'air';width:number;height:number};
+export function resolveMonsterFieldShadow(profile:MonsterFieldShadow,displayHeight:number):ReturnType<typeof resolveFieldActorContactShadow>;

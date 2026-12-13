@@ -1,10 +1,10 @@
 import { resolveCharacterBodyHeight } from './characterBodyHeight';
 import {attachCharacterOutlineLayers} from './characterOutline';
-import newMonsterMetadata4 from "../../../../slime-assets/assets/sprites/monsters/standing-v1/down-left-v1/crystal-bat-idle-v1.animation.json";
-import newMonsterMetadata3 from "../../../../slime-assets/assets/sprites/monsters/standing-v1/down-left-v1/ember-hedgehog-idle-v1.animation.json";
-import newMonsterMetadata2 from "../../../../slime-assets/assets/sprites/monsters/standing-v1/down-left-v1/sand-scorpion-idle-v1.animation.json";
-import newMonsterMetadata1 from "../../../../slime-assets/assets/sprites/monsters/standing-v1/down-left-v1/mist-frog-idle-v1.animation.json";
-import newMonsterMetadata0 from "../../../../slime-assets/assets/sprites/monsters/standing-v1/down-left-v1/moss-turtle-idle-v1.animation.json";
+import newMonsterMetadata4 from "../../../../slime-assets/assets/sprites/monsters/registered/crystal-bat/idle-v1/sheet.animation.json";
+import newMonsterMetadata3 from "../../../../slime-assets/assets/sprites/monsters/registered/ember-hedgehog/idle-v1/sheet.animation.json";
+import newMonsterMetadata2 from "../../../../slime-assets/assets/sprites/monsters/registered/sand-scorpion/idle-v1/sheet.animation.json";
+import newMonsterMetadata1 from "../../../../slime-assets/assets/sprites/monsters/registered/mist-frog/idle-v1/sheet.animation.json";
+import newMonsterMetadata0 from "../../../../slime-assets/assets/sprites/monsters/registered/moss-turtle/idle-v1/sheet.animation.json";
 import { createBoardActorAnimation } from './boardAnimation';
 import { calculateIdlePhase } from "./idlePhase";
 import type Phaser from "phaser";
@@ -16,15 +16,15 @@ import type { RestPlaybackSample } from "./fieldRestAnimation";
 import characterIdleSourceMetadata from "../../../../slime-assets/assets/characters/default/animations/light-leather/idle/idle-19frames-v1.source.json";
 import actorIdleMetadata0 from "../../../../slime-assets/assets/characters/default/animations/light-leather/idle/idle-19frames-v1.animation.json";
 import actorIdleMetadata1 from "../../../../slime-assets/assets/sprites/monsters/registered/slime/idle-v1/sheet.animation.json";
-import actorIdleMetadata2 from "../../../../slime-assets/assets/sprites/monsters/standing-v1/down-left-v1/beast-idle-v2.animation.json";
-import actorIdleMetadata3 from "../../../../slime-assets/assets/sprites/monsters/standing-v1/down-left-v1/giant-idle-v1.animation.json";
+import actorIdleMetadata2 from "../../../../slime-assets/assets/sprites/monsters/registered/beast/idle-v1/sheet.animation.json";
+import actorIdleMetadata3 from "../../../../slime-assets/assets/sprites/monsters/registered/giant/idle-v1/sheet.animation.json";
 import actorIdleMetadata4 from "../../../../slime-assets/assets/sprites/monsters/registered/field-rabbit/idle-v1/sheet.animation.json";
-import actorIdleMetadata5 from "../../../../slime-assets/assets/sprites/monsters/standing-v1/down-left-v1/stone-crab-idle-v1.animation.json";
-import actorIdleMetadata6 from "../../../../slime-assets/assets/sprites/monsters/standing-v1/down-left-v1/ridge-boar-idle-v1.animation.json";
-import actorIdleMetadata7 from "../../../../slime-assets/assets/sprites/monsters/standing-v1/down-left-v1/lantern-moth-idle-v1.animation.json";
-import actorIdleMetadata8 from "../../../../slime-assets/assets/sprites/monsters/standing-v1/down-left-v1/reed-crawler-idle-v1.animation.json";
-import actorIdleMetadata9 from "../../../../slime-assets/assets/sprites/monsters/standing-v1/down-left-v1/ash-fox-idle-v1.animation.json";
-import actorIdleMetadata10 from "../../../../slime-assets/assets/sprites/monsters/standing-v1/down-left-v1/crystal-lizard-idle-v1.animation.json";
+import actorIdleMetadata5 from "../../../../slime-assets/assets/sprites/monsters/registered/stone-crab/idle-v1/sheet.animation.json";
+import actorIdleMetadata6 from "../../../../slime-assets/assets/sprites/monsters/registered/ridge-boar/idle-v1/sheet.animation.json";
+import actorIdleMetadata7 from "../../../../slime-assets/assets/sprites/monsters/registered/lantern-moth/idle-v1/sheet.animation.json";
+import actorIdleMetadata8 from "../../../../slime-assets/assets/sprites/monsters/registered/reed-crawler/idle-v1/sheet.animation.json";
+import actorIdleMetadata9 from "../../../../slime-assets/assets/sprites/monsters/registered/ash-fox/idle-v1/sheet.animation.json";
+import actorIdleMetadata10 from "../../../../slime-assets/assets/sprites/monsters/registered/crystal-lizard/idle-v1/sheet.animation.json";
 
 const DEFAULT_IDLE_ANIMATION = createBoardActorAnimation(actorIdleMetadata0);
 const DEFAULT_CHARACTER_IDLE_ASSET = {
@@ -38,21 +38,21 @@ export const DEFAULT_IDLE_DIRECTION_ASSETS = {
 export const ACTOR_IDLE_ASSETS = {
   "human-rest": { key: "resting-human", url: new URL("../../../../slime-assets/assets/characters/default/animations/light-leather/rest/rest-v5.png", import.meta.url).href, animation: createBoardActorAnimation(restingCharacterMetadata) },
   "human": DEFAULT_IDLE_DIRECTION_ASSETS.down_left,
-  "moss-turtle": { key: "idle-moss-turtle", url: new URL("../../../../slime-assets/assets/sprites/monsters/standing-v1/down-left-v1/moss-turtle-idle-v1.png", import.meta.url).href, animation: createBoardActorAnimation(newMonsterMetadata0) },
-  "mist-frog": { key: "idle-mist-frog", url: new URL("../../../../slime-assets/assets/sprites/monsters/standing-v1/down-left-v1/mist-frog-idle-v1.png", import.meta.url).href, animation: createBoardActorAnimation(newMonsterMetadata1) },
-  "sand-scorpion": { key: "idle-sand-scorpion", url: new URL("../../../../slime-assets/assets/sprites/monsters/standing-v1/down-left-v1/sand-scorpion-idle-v1.png", import.meta.url).href, animation: createBoardActorAnimation(newMonsterMetadata2) },
-  "ember-hedgehog": { key: "idle-ember-hedgehog", url: new URL("../../../../slime-assets/assets/sprites/monsters/standing-v1/down-left-v1/ember-hedgehog-idle-v1.png", import.meta.url).href, animation: createBoardActorAnimation(newMonsterMetadata3) },
-  "crystal-bat": { key: "idle-crystal-bat", url: new URL("../../../../slime-assets/assets/sprites/monsters/standing-v1/down-left-v1/crystal-bat-idle-v1.png", import.meta.url).href, animation: createBoardActorAnimation(newMonsterMetadata4) },
+  "moss-turtle": { key: "idle-moss-turtle", url: new URL("../../../../slime-assets/assets/sprites/monsters/registered/moss-turtle/idle-v1/sheet.png", import.meta.url).href, animation: createBoardActorAnimation(newMonsterMetadata0) },
+  "mist-frog": { key: "idle-mist-frog", url: new URL("../../../../slime-assets/assets/sprites/monsters/registered/mist-frog/idle-v1/sheet.png", import.meta.url).href, animation: createBoardActorAnimation(newMonsterMetadata1) },
+  "sand-scorpion": { key: "idle-sand-scorpion", url: new URL("../../../../slime-assets/assets/sprites/monsters/registered/sand-scorpion/idle-v1/sheet.png", import.meta.url).href, animation: createBoardActorAnimation(newMonsterMetadata2) },
+  "ember-hedgehog": { key: "idle-ember-hedgehog", url: new URL("../../../../slime-assets/assets/sprites/monsters/registered/ember-hedgehog/idle-v1/sheet.png", import.meta.url).href, animation: createBoardActorAnimation(newMonsterMetadata3) },
+  "crystal-bat": { key: "idle-crystal-bat", url: new URL("../../../../slime-assets/assets/sprites/monsters/registered/crystal-bat/idle-v1/sheet.png", import.meta.url).href, animation: createBoardActorAnimation(newMonsterMetadata4) },
   "slime": { key: "idle-slime", url: new URL("../../../../slime-assets/assets/sprites/monsters/registered/slime/idle-v1/sheet.png", import.meta.url).href, animation: createBoardActorAnimation(actorIdleMetadata1) },
-  "beast": { key: "idle-beast", url: new URL("../../../../slime-assets/assets/sprites/monsters/standing-v1/down-left-v1/beast-idle-v2.png", import.meta.url).href, animation: createBoardActorAnimation(actorIdleMetadata2) },
-  "giant": { key: "idle-giant", url: new URL("../../../../slime-assets/assets/sprites/monsters/standing-v1/down-left-v1/giant-idle-v1.png", import.meta.url).href, animation: createBoardActorAnimation(actorIdleMetadata3) },
+  "beast": { key: "idle-beast", url: new URL("../../../../slime-assets/assets/sprites/monsters/registered/beast/idle-v1/sheet.png", import.meta.url).href, animation: createBoardActorAnimation(actorIdleMetadata2) },
+  "giant": { key: "idle-giant", url: new URL("../../../../slime-assets/assets/sprites/monsters/registered/giant/idle-v1/sheet.png", import.meta.url).href, animation: createBoardActorAnimation(actorIdleMetadata3) },
   "field-rabbit": { key: "idle-field-rabbit", url: new URL("../../../../slime-assets/assets/sprites/monsters/registered/field-rabbit/idle-v1/sheet.png", import.meta.url).href, animation: createBoardActorAnimation(actorIdleMetadata4) },
-  "stone-crab": { key: "idle-stone-crab", url: new URL("../../../../slime-assets/assets/sprites/monsters/standing-v1/down-left-v1/stone-crab-idle-v1.png", import.meta.url).href, animation: createBoardActorAnimation(actorIdleMetadata5) },
-  "ridge-boar": { key: "idle-ridge-boar", url: new URL("../../../../slime-assets/assets/sprites/monsters/standing-v1/down-left-v1/ridge-boar-idle-v1.png", import.meta.url).href, animation: createBoardActorAnimation(actorIdleMetadata6) },
-  "lantern-moth": { key: "idle-lantern-moth", url: new URL("../../../../slime-assets/assets/sprites/monsters/standing-v1/down-left-v1/lantern-moth-idle-v1.png", import.meta.url).href, animation: createBoardActorAnimation(actorIdleMetadata7) },
-  "reed-crawler": { key: "idle-reed-crawler", url: new URL("../../../../slime-assets/assets/sprites/monsters/standing-v1/down-left-v1/reed-crawler-idle-v1.png", import.meta.url).href, animation: createBoardActorAnimation(actorIdleMetadata8) },
-  "ash-fox": { key: "idle-ash-fox", url: new URL("../../../../slime-assets/assets/sprites/monsters/standing-v1/down-left-v1/ash-fox-idle-v1.png", import.meta.url).href, animation: createBoardActorAnimation(actorIdleMetadata9) },
-  "crystal-lizard": { key: "idle-crystal-lizard", url: new URL("../../../../slime-assets/assets/sprites/monsters/standing-v1/down-left-v1/crystal-lizard-idle-v1.png", import.meta.url).href, animation: createBoardActorAnimation(actorIdleMetadata10) },
+  "stone-crab": { key: "idle-stone-crab", url: new URL("../../../../slime-assets/assets/sprites/monsters/registered/stone-crab/idle-v1/sheet.png", import.meta.url).href, animation: createBoardActorAnimation(actorIdleMetadata5) },
+  "ridge-boar": { key: "idle-ridge-boar", url: new URL("../../../../slime-assets/assets/sprites/monsters/registered/ridge-boar/idle-v1/sheet.png", import.meta.url).href, animation: createBoardActorAnimation(actorIdleMetadata6) },
+  "lantern-moth": { key: "idle-lantern-moth", url: new URL("../../../../slime-assets/assets/sprites/monsters/registered/lantern-moth/idle-v1/sheet.png", import.meta.url).href, animation: createBoardActorAnimation(actorIdleMetadata7) },
+  "reed-crawler": { key: "idle-reed-crawler", url: new URL("../../../../slime-assets/assets/sprites/monsters/registered/reed-crawler/idle-v1/sheet.png", import.meta.url).href, animation: createBoardActorAnimation(actorIdleMetadata8) },
+  "ash-fox": { key: "idle-ash-fox", url: new URL("../../../../slime-assets/assets/sprites/monsters/registered/ash-fox/idle-v1/sheet.png", import.meta.url).href, animation: createBoardActorAnimation(actorIdleMetadata9) },
+  "crystal-lizard": { key: "idle-crystal-lizard", url: new URL("../../../../slime-assets/assets/sprites/monsters/registered/crystal-lizard/idle-v1/sheet.png", import.meta.url).href, animation: createBoardActorAnimation(actorIdleMetadata10) },
 } as const;
 export type IdleActorKind = keyof typeof ACTOR_IDLE_ASSETS;
 const IDLE_BODY_HEIGHT_RATIO = 0.75;

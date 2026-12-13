@@ -10,7 +10,7 @@ export {FIELD_TILE_BOUNDARY_ALPHA,FIELD_ELEVATION_EDGE_STYLE,FIELD_GROUND_EDGE_S
 import {FIELD_RENDER_METRICS,projectSurfaceCell,projectSurfaceVertex,rotateSurfacePosition,containsSurfacePoint,readSurfaceHeight,findSurfaceStair,buildSurfaceCliffs,buildSurfaceStairs,resolveCliffTextureScale} from '../field-surface/field-surface.mjs';
 
 /** 게임과 검수가 동일하게 실행하는 Phaser 렌더러. URL·로그인·서비스 상태를 소유하지 않는다. */
-export const FIELD_RENDERER_VERSION = '1.0.180';
+export const FIELD_RENDERER_VERSION = '1.0.260';
 export {resolveMapRenderOptions} from './render-constants.mjs';
 /** 필드 종류와 액터 종류가 달라도 공유하는 접지 그림자 검수 계약이다. */
 const FIELD_EDGE_COORDINATE_EPSILON=.000001;
@@ -796,3 +796,21 @@ export {buildLayeredTraversal,layeredPositionKey} from '../field-surface/layered
 export {projectLayeredPosition,pickLayeredPosition} from '../field-surface/layered-projection.mjs';
 
 export {calculateEffectFramePlacement,sampleMothAnimationFrame,sampleEffectAnimationFrame,sampleFogAnimationFrame} from './terrain-effects.mjs';
+
+/** 몬스터 그림자는 프레임 크기와 무관하게 체급 높이를 한 단위로 고정한다. */
+export function resolveMonsterFieldShadow(profile, displayHeight) {
+ const base=resolveFieldActorContactShadow('contrast');
+ const valid=(v,min,max)=>Number.isFinite(v) && v>=min && v<=max;
+ if(!profile || !['ground','air'].includes(profile.kind) || !Number.isFinite(displayHeight) || displayHeight<=0 ||
+    "offsetX" in profile || "offsetY" in profile ||
+    !valid(profile.width,0.05,3) || profile.height!==profile.width/2)
+   throw new Error('몬스터 그림자 설정을 확인하세요.');
+ const width=displayHeight*profile.width, height=width/2;
+ const opacity=profile.kind==='air' ? 0.55 : 1;
+ const coreScale=base.core.width/base.outer.width;
+ return {
+   color:base.color,
+   outer:{width,height,alpha:base.outer.alpha*opacity},
+   core:{width:width*coreScale,height:height*coreScale,alpha:base.core.alpha*opacity}
+ };
+}

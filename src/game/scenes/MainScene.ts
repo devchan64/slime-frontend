@@ -1272,7 +1272,7 @@ export class MainScene extends Phaser.Scene {
     const depth = p.depth + TERRAIN_DEPTH.actor;
     g.setDepth(depth);
     const { height, image } = drawActor(g, p.x, p.y, color, appearance ? appearance.appearance ?? "slime" : "human",
-      size.scale, size.tiles, screenFacing(actorWorldFacing ?? "row_positive", this.rotation, !appearance ? CHARACTER_SCREEN_DIRECTION : "down_left"), appearance?.monsterTypeId, motionKey, 0, actorRestIsActive);
+      size.scale, size.tiles, screenFacing(actorWorldFacing ?? "row_positive", this.rotation, !appearance ? CHARACTER_SCREEN_DIRECTION : "down_left"), appearance?.monsterTypeId, motionKey, 0, actorRestIsActive, this.state?.location.kind==="FIELD" && !this.state.battle);
     for (const createdActorImage of this.children.list.slice(firstChild)) {
       if (createdActorImage instanceof Phaser.GameObjects.Image && !createdActorImage.getData("characterOutlineLayer")) applyTerrainAmbientTint(createdActorImage,this.surface());
       if (createdActorImage instanceof Phaser.GameObjects.Image && createdActorImage.getData("actorIdleKind")) {
