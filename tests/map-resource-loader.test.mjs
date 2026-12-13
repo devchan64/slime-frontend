@@ -47,7 +47,7 @@ test('야외·마을·전장은 실제 사용 지형과 해당 오브젝트만 �
  assert.ok(currentCactusKeys.includes('quarry-weathered-boulders-v1'));
  const currentCinderCells=Array.from({length:12},(_,column)=>({column,row:0,terrain:'boulder'}));
  const currentCinderKeys=collectMapResourceKeys({id:'cinder-path-field-1',sourceMapId:'cinder-path',cells:currentCinderCells,blocked:currentCinderCells},'battle');
- assert.ok(currentCinderKeys.includes('cinder-path-cooled-rocks-v1'));
+ assert.ok(!currentCinderKeys.includes('cinder-path-cooled-rocks-v1'));
  assert.ok(!collectMapResourceKeys({id:'other-field',sourceMapId:'grove',cells:currentCinderCells,blocked:currentCinderCells},'battle').includes('cinder-path-cooled-rocks-v1'));
  const currentSharedBattleKeys=collectMapResourceKeys({id:'battle',cells:[{terrain:'upland-grass-earth',column:0,row:0}],objects:[{kind:'billboard',textureKey:'orchard-tree'}],groundOverrides:[{textureKey:'orchard-floor'}]},'battle');
  assert.ok(currentSharedBattleKeys.includes('terrain-source-upland-grass-earth-v1'));
@@ -73,6 +73,10 @@ test('전장 장애물은 서버 차단 바위·수풀에만 나타나며 기존
  assert.ok(createBattleObstacleRecords([{column:1,row:1,terrain:'cactus'}],[{column:1,row:1}]).length);
  const currentScatteredCells=Array.from({length:12},(_,currentColumnIndex)=>({column:currentColumnIndex*2,row:0,terrain:'boulder'}));
  assert.ok(new Set(createBattleObstacleRecords(currentScatteredCells,currentScatteredCells).map(currentRecord=>currentRecord.textureKey)).size>1);
+ const currentRoundedCell={column:0,row:4,terrain:'boulder'};
+ const currentCinderRounded=createBattleObstacleRecords([currentRoundedCell],[currentRoundedCell],[],'cinder-path')[0];
+ assert.equal(currentCinderRounded.textureKey,'pebble-shore-rounded-boulders-v1');
+ assert.equal(currentCinderRounded?.displayHeight,80);
  // 조약돌 물가에서 이 단독 바위가 옆 칸을 가리던 회귀를 방지한다.
  const currentIsolatedLimestoneCell={column:11,row:4,terrain:'boulder'};
  const currentIsolatedLimestone=createBattleObstacleRecords([currentIsolatedLimestoneCell],[currentIsolatedLimestoneCell])[0];

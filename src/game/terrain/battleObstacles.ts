@@ -9,7 +9,6 @@ const BATTLE_OBSTACLE_TEXTURES: Readonly<Record<string, readonly string[]>> = {
   thicket: ['bramble-clump-v1', 'bramble-variant-1-v1'],
   'tree-base': ['old-stump-v1', 'stump-variant-1-v1', 'stump-variant-2-v1'],
 };
-const CINDER_BATTLE_BOULDER_TEXTURES = [...BATTLE_OBSTACLE_TEXTURES.boulder, 'cinder-path-cooled-rocks-v1'];
 const resolveObstaclePositionHash = (currentPosition: Position) =>
   ((currentPosition.column * 73856093) ^ (currentPosition.row * 19349663)) >>> 0;
 
@@ -27,8 +26,7 @@ export function createBattleObstacleRecords(
     currentFirstCell.row - currentSecondCell.row || currentFirstCell.column - currentSecondCell.column);
   return currentOrderedCells.flatMap(currentCell => {
     const currentCellKey = `${currentCell.column},${currentCell.row}`;
-    const currentTextureOptions = currentSourceMapIdentifier === 'cinder-path' && currentCell.terrain === 'boulder'
-      ? CINDER_BATTLE_BOULDER_TEXTURES : BATTLE_OBSTACLE_TEXTURES[currentCell.terrain];
+    const currentTextureOptions = BATTLE_OBSTACLE_TEXTURES[currentCell.terrain];
     if (!currentTextureOptions || !currentBlockedKeys.has(currentCellKey) || currentOccupiedKeys.has(currentCellKey)) return [];
     const currentPositionHash = resolveObstaclePositionHash(currentCell);
     // 후보가 4종일 때 좌표 해시의 하위 비트만 쓰면 인접 칸에 규칙적인 줄무늬가 생긴다.
@@ -49,7 +47,7 @@ export function createBattleObstacleRecords(
     const currentIsVegetation = currentCell.terrain === 'thicket' || currentCell.terrain === 'tree-base';
     const currentDisplayHeight = currentIsVegetation ? (currentHasBlockedNeighbor ? 100 : 120) :
       currentHasBlockedNeighbor ? (currentTextureKey === 'pebble-shore-rounded-boulders-v1' ? 40 : 60) :
-      (currentTextureKey === 'pebble-shore-rounded-boulders-v1' ? 60 :
+      (currentTextureKey === 'pebble-shore-rounded-boulders-v1' ? (currentSourceMapIdentifier === 'cinder-path' ? 80 : 60) :
         currentTextureKey === 'quarry-fallen-limestone-v1' ? 75 : 100);
     return [{id:`battle-obstacle-${currentCell.column}-${currentCell.row}`, kind:'decoration' as const,
       position:{column:currentCell.column,row:currentCell.row}, textureKey:currentTextureKey,
