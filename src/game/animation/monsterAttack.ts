@@ -3,10 +3,10 @@ import type {Battle} from '../../client/types';
 import {CellAnimation} from './cellAnimation';
 import {bindCellTexture} from './cellActor';
 import {queuePlayerSlashAsset} from './playerSlash';
-import slimeAttackMetadata from '../../../../slime-assets/assets/sprites/monsters/attack-v1/slime/attack-v1.animation.json';
+import slimeAttackMetadata from '../../../../slime-assets/assets/sprites/monsters/registered/slime/attack-v1/sheet.animation.json';
 import beastAttackMetadata from '../../../../slime-assets/assets/sprites/monsters/attack-v1/beast/attack-v1.animation.json';
 import giantAttackMetadata from '../../../../slime-assets/assets/sprites/monsters/attack-v1/giant/attack-v1.animation.json';
-import fieldRabbitAttackMetadata from '../../../../slime-assets/assets/sprites/monsters/attack-v1/field-rabbit/attack-v1.animation.json';
+import fieldRabbitAttackMetadata from '../../../../slime-assets/assets/sprites/monsters/registered/field-rabbit/attack-v1/sheet.animation.json';
 import stoneCrabAttackMetadata from '../../../../slime-assets/assets/sprites/monsters/attack-v1/stone-crab/attack-v1.animation.json';
 import ridgeBoarAttackMetadata from '../../../../slime-assets/assets/sprites/monsters/attack-v1/ridge-boar/attack-v1.animation.json';
 import lanternMothAttackMetadata from '../../../../slime-assets/assets/sprites/monsters/attack-v1/lantern-moth/attack-v1.animation.json';
@@ -21,10 +21,10 @@ import crystalBatAttackMetadata from '../../../../slime-assets/assets/sprites/mo
 
 type MonsterAttackAsset = {key: string; animation: CellAnimation; url: () => string};
 export const MONSTER_ATTACK_ASSETS: Record<string, MonsterAttackAsset> = {
-  'slime': {key: 'attack-slime', animation: new CellAnimation(slimeAttackMetadata), url: () => new URL('../../../../slime-assets/assets/sprites/monsters/attack-v1/slime/attack-v1.png', import.meta.url).href},
+  'slime': {key: 'attack-slime', animation: new CellAnimation(slimeAttackMetadata), url: () => new URL('../../../../slime-assets/assets/sprites/monsters/registered/slime/attack-v1/sheet.png', import.meta.url).href},
   'beast': {key: 'attack-beast', animation: new CellAnimation(beastAttackMetadata), url: () => new URL('../../../../slime-assets/assets/sprites/monsters/attack-v1/beast/attack-v1.png', import.meta.url).href},
   'giant': {key: 'attack-giant', animation: new CellAnimation(giantAttackMetadata), url: () => new URL('../../../../slime-assets/assets/sprites/monsters/attack-v1/giant/attack-v1.png', import.meta.url).href},
-  'field-rabbit': {key: 'attack-field-rabbit', animation: new CellAnimation(fieldRabbitAttackMetadata), url: () => new URL('../../../../slime-assets/assets/sprites/monsters/attack-v1/field-rabbit/attack-v1.png', import.meta.url).href},
+  'field-rabbit': {key: 'attack-field-rabbit', animation: new CellAnimation(fieldRabbitAttackMetadata), url: () => new URL('../../../../slime-assets/assets/sprites/monsters/registered/field-rabbit/attack-v1/sheet.png', import.meta.url).href},
   'stone-crab': {key: 'attack-stone-crab', animation: new CellAnimation(stoneCrabAttackMetadata), url: () => new URL('../../../../slime-assets/assets/sprites/monsters/attack-v1/stone-crab/attack-v1.png', import.meta.url).href},
   'ridge-boar': {key: 'attack-ridge-boar', animation: new CellAnimation(ridgeBoarAttackMetadata), url: () => new URL('../../../../slime-assets/assets/sprites/monsters/attack-v1/ridge-boar/attack-v1.png', import.meta.url).href},
   'lantern-moth': {key: 'attack-lantern-moth', animation: new CellAnimation(lanternMothAttackMetadata), url: () => new URL('../../../../slime-assets/assets/sprites/monsters/attack-v1/lantern-moth/attack-v1.png', import.meta.url).href},
