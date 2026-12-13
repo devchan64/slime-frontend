@@ -1188,10 +1188,10 @@ files:
   sha256: 57033a5417397b3e7185d213ae8765217de8d81148f77fea8bedc1fdbbd6bf2e
 - path: assets/characters/default/boxing-v1/boxing-v1.animation.json
   source_path: assets/characters/default/animations/light-leather/boxing/boxing-v1.animation.json
-  sha256: 8c3c622b008541d08af8496469b18ab7a57229b85a7a1a61554f8e8caf2d37b0
+  sha256: 45295c6fa44085eafd00c53e03512c9fe3916473dee56b19fdfdda0253c0ed7c
 - path: assets/characters/default/boxing-v1/source.yaml
   source_path: assets/characters/default/animations/light-leather/boxing/source.yaml
-  sha256: 3397caeeb82581447fd2c6a383527ae88098a13f9eae7c13885392b9fd6d16b0
+  sha256: b0ae96bdb85450f7e2cdc1e0f333350acdbaedb484f89e49b705a70a502a5dae
 - path: assets/effects/battle/healing-v1.png
   source_path: assets/sprites/effects/battle/healing-v1.png
   sha256: 871563e3c3703f0b3cf41ee06e3ff353b4c22d6ed05896cfd95d6d0b6fcae8b0
@@ -1230,7 +1230,7 @@ files:
   sha256: 9edfbee6bbd22fc8198f428d7a45a2a5ec1b2d975af55e4de20f5b5d5daca7a6
 - path: assets/characters/default/longsword-slash-v1/slash-v1.animation.json
   source_path: assets/characters/default/animations/light-leather/longsword-slash/slash-v1.animation.json
-  sha256: 346b12816051ef3ca2b8b4b2a728e2db01acfe3f44d6f5c450c74fa70cd76cfa
+  sha256: 49f0b81c575f2520a18c8d51d8a4e0342c716c2e12ae9a6e377cf6d318c4e895
 - path: assets/characters/default/longsword-slash-v1/slash-v1.png
   source_path: assets/characters/default/animations/light-leather/longsword-slash/slash-v1.png
   sha256: c27853772a6a8e84b0dac047f9b079be3ab7febbe97a5ce119cedce3b28ac25a
@@ -1366,6 +1366,15 @@ files:
 - path: assets/monsters/registered/lantern-moth/idle-v1/sheet.source.yaml
   source_path: assets/sprites/monsters/registered/lantern-moth/idle-v1/sheet.source.yaml
   sha256: ab557bcc50d043e3e1baa61b24feed75d93a8be015834d859798b456a17f2569
+- path: assets/monsters/registered/lantern-moth/attack-v1/sheet.png
+  source_path: assets/sprites/monsters/registered/lantern-moth/attack-v1/sheet.png
+  sha256: 931583e6f243e533eb42dbb908a34aafc524a537a43f385a39313aebcf92c438
+- path: assets/monsters/registered/lantern-moth/attack-v1/sheet.animation.json
+  source_path: assets/sprites/monsters/registered/lantern-moth/attack-v1/sheet.animation.json
+  sha256: 5b7d6ad7529879f92b051001113933f24557004d661d9cdbd79996e85b660c9d
+- path: assets/monsters/registered/lantern-moth/attack-v1/sheet.source.yaml
+  source_path: assets/sprites/monsters/registered/lantern-moth/attack-v1/sheet.source.yaml
+  sha256: 6b408f23737bf50e538448bab8854db5f4f1f3d06e20f970c47150b37abc4ce9
 - path: assets/monsters/registered/crystal-bat/idle-v1/sheet.png
   source_path: assets/sprites/monsters/registered/crystal-bat/idle-v1/sheet.png
   sha256: 5b22618bcf6d47497d5168c033dd1f91865ca376c7dd11ca3d87e7a5c9caa3b7
@@ -1429,15 +1438,6 @@ files:
 - path: assets/monsters/registered/giant/idle-v1/sheet.source.yaml
   source_path: assets/sprites/monsters/registered/giant/idle-v1/sheet.source.yaml
   sha256: c851d6d9c9494478de4687525aa8fd5b78da883df5ab3178ca51c7e1fb9e270e
-- path: assets/monsters/registered/lantern-moth/attack-v1/sheet.png
-  source_path: assets/sprites/monsters/registered/lantern-moth/attack-v1/sheet.png
-  sha256: 931583e6f243e533eb42dbb908a34aafc524a537a43f385a39313aebcf92c438
-- path: assets/monsters/registered/lantern-moth/attack-v1/sheet.animation.json
-  source_path: assets/sprites/monsters/registered/lantern-moth/attack-v1/sheet.animation.json
-  sha256: 5b7d6ad7529879f92b051001113933f24557004d661d9cdbd79996e85b660c9d
-- path: assets/monsters/registered/lantern-moth/attack-v1/sheet.source.yaml
-  source_path: assets/sprites/monsters/registered/lantern-moth/attack-v1/sheet.source.yaml
-  sha256: 6b408f23737bf50e538448bab8854db5f4f1f3d06e20f970c47150b37abc4ce9
 - path: assets/monsters/registered/stone-crab/attack-v2/sheet.png
   source_path: assets/sprites/monsters/registered/stone-crab/attack-v2/sheet.png
   sha256: 5aaa528394dfff111ca36c006d385ea32b926cb98badce78f8eae38a91ee5ed8
