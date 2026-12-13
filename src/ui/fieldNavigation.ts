@@ -18,6 +18,14 @@ export function storyDestinationRoute(start: Position, end: Position, map: State
   return routeToAny(start, markerRegion?.mapId === map.id ? markerRegion.cells : [end], map);
 }
 
+/** 이동 명령이 없는 0칸 마커는 서버에 현재 위치를 직접 확인한다. */
+export function shouldConfirmStoryArrival(progress: State['me']['storyPrologue'], mapId: string, position: Position, routeLength: number): boolean {
+  if (progress?.objectiveAction !== 'ARRIVE') return false;
+  if (!progress.markerRegion) return true;
+  return routeLength === 0 && progress.markerRegion.mapId === mapId
+    && progress.markerRegion.cells.some(cell => sameCell(cell, position));
+}
+
 function routeToAny(start: Position, ends: Position[], map: State['map']): Position[] | null {
   if(map.movementCosts)return findExpectedFieldRoute(start,ends,map);
   const valid = (p: Position) => Number.isInteger(p.column) && Number.isInteger(p.row) && p.column >= 0 && p.row >= 0 && p.column < map.columns && p.row < map.rows;

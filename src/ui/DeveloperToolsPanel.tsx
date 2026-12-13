@@ -18,6 +18,10 @@ const DEVELOPER_ASSET_NAMES:DeveloperAssetName[]=['CP','SP','P'];
 export function DeveloperToolsPanel({gameSessionClient,actionsAreDisabled,children,onAccessVerified,onStoryRestarted}:{onStoryRestarted?:(generation:number)=>void;onAccessVerified?:()=>void;children?:ComponentChildren;gameSessionClient:Client;actionsAreDisabled:boolean}){
  const {t:translateDeveloperText,locale:currentDisplayLocale}=useTranslation();
  const [requestedCharacterName,setRequestedCharacterName]=useState('');
+ const [currentStorySceneEntries,setCurrentStorySceneEntries]=useState<{sceneId:string;title:string}[]>([]);
+ const [currentCompletedStoryScenes,setCurrentCompletedStoryScenes]=useState<string[]>([]);
+ const [currentStoryReplayActive,setCurrentStoryReplayActive]=useState(false);
+ const [currentReplaySceneId,setCurrentReplaySceneId]=useState('');
  const [currentMapEntries,setCurrentMapEntries]=useState<{mapId:string;nameTranslations:{ko:string;en:string}}[]>([]);
  const [currentSelectedMap,setCurrentSelectedMap]=useState('');
  const [currentResetPending,setCurrentResetPending]=useState(false);
@@ -73,6 +77,18 @@ export function DeveloperToolsPanel({gameSessionClient,actionsAreDisabled,childr
   if(!matchesCurrentDeveloperSession())return;
   if(!Array.isArray(currentMapCatalog.entries)||currentMapCatalog.entries.some((currentMapEntry:{mapId:string;nameTranslations:{ko:string;en:string}})=>typeof currentMapEntry.mapId!=='string'||typeof currentMapEntry.nameTranslations?.ko!=='string'||typeof currentMapEntry.nameTranslations?.en!=='string'))throw new Error(translateDeveloperText('app.developerInvalid'));
   setCurrentMapEntries(currentMapCatalog.entries);
+  try {
+   const currentStorySceneCatalog=await gameSessionClient.request('/v1/developer/story-scenes');
+   if(!matchesCurrentDeveloperSession())return;
+   if(typeof currentStorySceneCatalog.replayActive!=='boolean'||!Array.isArray(currentStorySceneCatalog.completedScenes)||currentStorySceneCatalog.completedScenes.some((currentSceneId:unknown)=>typeof currentSceneId!=='string')||!Array.isArray(currentStorySceneCatalog.entries)||currentStorySceneCatalog.entries.some((currentSceneEntry:{sceneId:string;title:string})=>typeof currentSceneEntry.sceneId!=='string'||typeof currentSceneEntry.title!=='string'))throw new Error(translateDeveloperText('app.developerInvalid'));
+   setCurrentStorySceneEntries(currentStorySceneCatalog.entries);
+   setCurrentCompletedStoryScenes(currentStorySceneCatalog.completedScenes);
+   setCurrentStoryReplayActive(currentStorySceneCatalog.replayActive);
+  } catch {
+   // 이전 서버에서는 새 목록이 없어도 기존 관리자 기능은 계속 이용한다.
+   if(!matchesCurrentDeveloperSession())return;
+   setCurrentStorySceneEntries([]);
+  }
   const currentHistory=await gameSessionClient.request('/v1/developer/adjustments'+(currentNextCursor?'?after='+encodeURIComponent(currentNextCursor):''));
   if(!matchesCurrentDeveloperSession())return;
   if(currentHistory.characterId!==currentOwnerContext.current.character||!Array.isArray(currentHistory.entries)
@@ -241,8 +257,19 @@ export function DeveloperToolsPanel({gameSessionClient,actionsAreDisabled,childr
    {currentHistoryCursor&&<button disabled={currentRequestBusy||currentRequestUncertain||currentResetPending} onClick={()=>void runDeveloperPanelAction(()=>loadDeveloperPanelData(currentHistoryCursor))}>{translateDeveloperText('app.developerNext')}</button>}
    </details>
    <details class="developer-disclosure developer-resets"><summary>{translateDeveloperText('app.developerResetGroup')}</summary>
+    {gameSessionClient.state&&<fieldset class="developer-adjustment" disabled={actionsAreDisabled||currentResetPending||currentRequestBusy||currentRequestUncertain
+     ||!['FIELD','AWAY'].includes(gameSessionClient.state.me.mode)||!!gameSessionClient.state.battle||!!gameSessionClient.state.reservation}>
+     <legend>{translateDeveloperText('app.developerStoryReplay')}</legend>
+     <p>{translateDeveloperText('app.developerStoryReplayHelp')}</p>
+     {currentStoryReplayActive
+      ? <button class="secondary compact" onClick={()=>{if(window.confirm(translateDeveloperText('app.developerStoryReplayRestoreConfirm')))void runDeveloperPanelAction(async()=>{await gameSessionClient.command('/v1/developer/story-replay',{action:'RESTORE'});await loadDeveloperPanelData();});}}>{translateDeveloperText('app.developerStoryReplayRestore')}</button>
+      : <><label>{translateDeveloperText('app.developerStoryReplayScene')}<select value={currentReplaySceneId} onChange={event=>setCurrentReplaySceneId(event.currentTarget.value)}>
+       <option value="">{translateDeveloperText('app.developerStoryReplaySelect')}</option>
+       {currentStorySceneEntries.filter(currentSceneEntry=>currentCompletedStoryScenes.includes(currentSceneEntry.sceneId)).map(currentSceneEntry=><option value={currentSceneEntry.sceneId} key={currentSceneEntry.sceneId}>{currentSceneEntry.sceneId} · {currentSceneEntry.title}</option>)}
+      </select></label><button class="secondary compact" disabled={!currentReplaySceneId} onClick={()=>{if(window.confirm(translateDeveloperText('app.developerStoryReplayStartConfirm')))void runDeveloperPanelAction(async()=>{await gameSessionClient.command('/v1/developer/story-replay',{action:'START',sceneId:currentReplaySceneId});setCurrentReplaySceneId('');await loadDeveloperPanelData();});}}>{translateDeveloperText('app.developerStoryReplayStart')}</button></>}
+    </fieldset>}
     {gameSessionClient.state&&onStoryRestarted&&<button class="secondary compact" disabled={actionsAreDisabled||currentResetPending||currentRequestBusy||currentRequestUncertain
-     ||!gameSessionClient.state.me.name||!['FIELD','AWAY','LOBBY'].includes(gameSessionClient.state.me.mode)||!!gameSessionClient.state.battle||!!gameSessionClient.state.reservation}
+     ||currentStoryReplayActive||!gameSessionClient.state.me.name||!['FIELD','AWAY','LOBBY'].includes(gameSessionClient.state.me.mode)||!!gameSessionClient.state.battle||!!gameSessionClient.state.reservation}
      onClick={()=>{if(window.confirm(translateDeveloperText('app.developerStoryResetConfirm')))void runDeveloperPanelAction(async()=>{
       const result=await gameSessionClient.command('/v1/developer/story-reset');
       onStoryRestarted(result.state.generation);

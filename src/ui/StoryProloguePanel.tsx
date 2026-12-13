@@ -24,6 +24,11 @@ const STORY_REQUIREMENT_TRANSLATION = {
   inspection:'journal.storyRequirementInspection', arrival:'journal.storyRequirementArrival',
   battle:'journal.storyRequirementBattle', interaction:'journal.storyRequirementInteraction',
 } as const;
+const STORY_MISSING_TRANSLATION = {
+  scene:'journal.storyMissingScene', arrival:'journal.storyMissingArrival', cargo:'journal.storyMissingCargo',
+  ridge:'journal.storyMissingRidge', report:'journal.storyMissingReport', battle:'journal.storyMissingBattle',
+  retreat:'journal.storyMissingRetreat',
+} as const;
 
 function speakerLabel(speaker?: string | null) {
   return speaker && speaker !== '지문' ? <strong>{speaker}</strong> : null;
@@ -129,7 +134,9 @@ export function StoryProloguePanel({currentCharacterData, currentFieldMap, actio
     {currentSceneProgress?.stage === 'COMPLETE' && currentSceneProgress.contentVersion === 1 && <>
       <p>{t('journal.departureReady')}</p>
       <button disabled={sceneActionsDisabled} onClick={() => void submitSceneAction('CONTINUE')}>{t('journal.leaveWithCart')}</button></>}
-    {currentSceneProgress?.stage === 'COMPLETE' && currentSceneProgress.contentVersion === 2 && <p>{t(currentSceneProgress.sceneId !== 'MS-SC0033' ? 'journal.storyNextScenePending' : 'journal.escortComplete')}</p>}
+    {currentSceneProgress?.stage === 'COMPLETE' && currentSceneProgress.contentVersion === 2 && (currentSceneProgress.continuationMissing?.length
+      ? <section role="status"><p>{t('journal.storyContinuationMissing')}</p><ul>{currentSceneProgress.continuationMissing.map(currentMissing => <li key={currentMissing}>{t(STORY_MISSING_TRANSLATION[currentMissing])}</li>)}</ul></section>
+      : <p>{t(currentSceneProgress.sceneId !== 'MS-SC0033' ? 'journal.storyNextScenePending' : 'journal.escortComplete')}</p>)}
     {(currentSceneProgress?.stage === 'PLAY' || currentSceneProgress?.stage === 'COMPLETE') && currentSceneProgress.lastArrivalReward && <p role="status">{t(currentSceneProgress.lastArrivalReward.status === 'PENDING' ? 'journal.storyArrivalRewardPending' : 'journal.storyArrivalRewardReceived', {objective:currentSceneProgress.lastArrivalReward.objectiveLabel, amount:currentSceneProgress.lastArrivalReward.moneyP})}</p>}
     {currentSceneProgress?.stage === 'PLAY' && <>
       {currentSceneProgress.currentRequirement && <section class="story-requirement" aria-label={t('journal.storyRequirementTitle')}>

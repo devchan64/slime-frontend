@@ -47,3 +47,14 @@ test('확인한 현장 자료만 이전 장면 이후에도 열람할 수 있다
  assert.ok(findStoryNode(currentPanel,currentNode=>currentNode.type==='dt' && currentNode.props.children==='구출자 다미'));
  assert.ok(findStoryNode(currentPanel,currentNode=>currentNode.type==='dd' && currentNode.props.children==='미확인'));
 });
+
+test('후속 장면의 선행 기록이 누락되면 준비 중 안내 대신 확인할 항목을 표시한다',()=>{
+ const currentBaseScene={contentVersion:2,sceneId:'MS-SC0035',stage:'COMPLETE',title:'드러난 포위',optionalCompanions:[],fixedCompanion:null};
+ const currentBlockedPanel=renderOpeningPanel({storyPrologue:{...currentBaseScene,continuationMissing:['cargo','battle']}});
+ assert.ok(findStoryNode(currentBlockedPanel,currentNode=>currentNode.type==='p' && currentNode.props.children==='journal.storyContinuationMissing'));
+ for(const currentKey of ['journal.storyMissingCargo','journal.storyMissingBattle'])
+  assert.ok(findStoryNode(currentBlockedPanel,currentNode=>currentNode.type==='li' && currentNode.props.children===currentKey));
+ assert.equal(findStoryNode(currentBlockedPanel,currentNode=>currentNode.type==='p' && currentNode.props.children==='journal.storyNextScenePending'),null);
+ const currentCompletePanel=renderOpeningPanel({storyPrologue:currentBaseScene});
+ assert.ok(findStoryNode(currentCompletePanel,currentNode=>currentNode.type==='p' && currentNode.props.children==='journal.storyNextScenePending'));
+});

@@ -28,6 +28,14 @@ test('스토리 영역은 걸음 수가 아니라 예상 FP 비용이 적은 셀
  assert.equal(currentRoute.length,5);
  assert.equal(fieldMovementEstimate(currentMapDefinition,currentRoute).expected,5);
 });
+test('비용 지형에서도 현재 위치가 마커 안이면 이동 없이 도착 확인 경로를 만든다',()=>{
+ const currentMapDefinition={...createWeightedTestMap(),id:'field'};
+ const currentPosition=currentMapDefinition.startPoint;
+ const currentMarkerRegion={mapId:'field',cells:[currentPosition,{column:5,row:1}]};
+ const currentRoute=storyDestinationRoute(currentPosition,{column:5,row:1},currentMapDefinition,currentMarkerRegion);
+ assert.deepEqual(currentRoute,[]);
+ assert.deepEqual(fieldMovementEstimate(currentMapDefinition,currentRoute),{base:0,expected:0,max:0});
+});
 test('몬스터가 있는 칸은 통과하지 않고 비용 정의 누락은 즉시 실패한다',()=>{
  const fieldMapDefinition=createWeightedTestMap(),monsterCellPosition={column:3,row:1};
  const selectedRouteCells=encounterRoute(fieldMapDefinition.startPoint,monsterCellPosition,fieldMapDefinition);

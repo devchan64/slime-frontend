@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 const {outputFiles}=await build({entryPoints:['src/ui/fieldNavigation.ts'],bundle:true,write:false,platform:'node',format:'esm'});
-const {fieldRoute,encounterRoute,storyDestinationRoute}=await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
+const {fieldRoute,encounterRoute,storyDestinationRoute,shouldConfirmStoryArrival}=await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
 test('스토리 경로는 활성 지역의 가까운 도달 가능 셀에서 끝난다',()=>{
  const currentMap={id:'field',columns:6,rows:3,blocked:[]};
  const currentStart={column:0,row:1},currentDestination={column:4,row:1};
@@ -11,6 +11,16 @@ test('스토리 경로는 활성 지역의 가까운 도달 가능 셀에서 끝
  currentMap.blocked=[{column:3,row:1}];
  assert.deepEqual(storyDestinationRoute(currentStart,currentDestination,currentMap,currentMarker).at(-1),currentDestination);
  assert.deepEqual(storyDestinationRoute(currentStart,currentDestination,currentMap,{...currentMarker,mapId:'other'}).at(-1),currentDestination);
+});
+test('이미 마커 안에 있으면 도착을 확인하고 이동 중 자동 완료는 중복 요청하지 않는다',()=>{
+ const currentPosition={column:18,row:14};
+ const currentProgress={objectiveAction:'ARRIVE',markerRegion:{mapId:'broken-quarry',cells:[currentPosition]}};
+ assert.equal(shouldConfirmStoryArrival(currentProgress,'broken-quarry',currentPosition,0),true);
+ assert.equal(shouldConfirmStoryArrival(currentProgress,'broken-quarry',currentPosition,1),false);
+ assert.equal(shouldConfirmStoryArrival(currentProgress,'other',currentPosition,0),false);
+ assert.equal(shouldConfirmStoryArrival(currentProgress,'broken-quarry',{column:16,row:17},0),false);
+ assert.equal(shouldConfirmStoryArrival({...currentProgress,objectiveAction:'CONTINUE'},'broken-quarry',currentPosition,0),false);
+ assert.equal(shouldConfirmStoryArrival({objectiveAction:'ARRIVE'},'broken-quarry',currentPosition,1),true);
 });
 test('같은 거리의 인접 칸은 위·왼쪽 순서를 유지하고 몬스터 칸을 통과하지 않는다',()=>{
  const map={columns:5,rows:5,blocked:[]},start={column:0,row:0},target={column:2,row:2};

@@ -125,9 +125,11 @@ export type State = {
       locationLabel?: string; propImage?: {url:string; alt:string; kind?: 'scene'}; question?: string | null; records?: [string,string][];
       markerRegion?: {mapId:string; cells:Position[]};
       lastMarkerActivation?: string;
+      continuationMissing?: ('scene'|'arrival'|'cargo'|'ridge'|'report'|'battle'|'retreat')[];
       arrivalReward?: {moneyP:number; alreadyClaimed:boolean};
       lastArrivalReward?: {sceneId:string; objectiveLabel:string; moneyP:number; status?:'PAID'|'PENDING'};
       currentRequirement?: {kind:'dialogue'|'choice'|'inspection'|'arrival'|'battle'|'interaction'; label?:string; completed?:number; total?:number; needsConfirmation?:boolean; needsReturn?:boolean};
+      completedScenes?: string[];
       sceneChoices?: Record<string, string>;
       confirmedRecords?: Record<string, Record<string, [string,string][]>>;
       handoverComparison?: {mark:string; records:[string,string][]; contact:string; missing:string};
@@ -135,6 +137,7 @@ export type State = {
       choice?: 'HOLD_CARGO' | 'RETIE_ROPE'; fixedCompanion: 'doyun' | 'raon' | null;
       mireJoined?: boolean; optionalCompanions: {loanId: string; name: string}[];
     } | null;
+    developerStoryReplayActive?: boolean;
     borrowedPartyLoanIds?: string[];
     lastPartyDisband?: {reason: "LEADER_OFFLINE"; at: number; processedAt: number; leaderId: string; partyId: string | null};
     skillUseLocks?: Record<string, {reason: "book_sold"; bookId: string; sourceId: string}>;

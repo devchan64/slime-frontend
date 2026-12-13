@@ -40,7 +40,7 @@ import { useMemo, useEffect, useRef, useState } from "preact/hooks";
 import { useMinimumLoading } from "./useMinimumLoading";
 import { FieldPanel, FieldSelection, FieldEventShortcuts, resolveTrackedFieldMonster, type Walking } from "./FieldPanel";
 import { fieldMovementEstimate } from "./terrainMovementCost";
-import { fieldRoute, storyDestinationRoute, sameCell as same } from "./fieldNavigation";
+import { fieldRoute, storyDestinationRoute, shouldConfirmStoryArrival, sameCell as same } from "./fieldNavigation";
 import { FieldMapHelp, FieldSelectionHelp } from "./FieldMapHelp";
 import { CharacterSettings } from "./CharacterSettings";
 import { CharacterSelectionCard } from "./CharacterSelectionCard";
@@ -799,8 +799,8 @@ export function App() {
                   const currentRouteDestination = storyTravelRoute.at(-1) ?? state.me.position;
                   await walk(currentRouteDestination, storyTravelRoute);
                   if (client.state?.me.mode === 'FIELD' && same(client.state.me.position, currentRouteDestination)) {
-                    if (client.state.me.storyPrologue?.objectiveAction === 'ARRIVE' &&
-                        !client.state.me.storyPrologue.markerRegion) {
+                    if (shouldConfirmStoryArrival(client.state.me.storyPrologue, client.state.map.id,
+                        client.state.me.position, storyTravelRoute.length)) {
                       await client.command("/v1/game/story/prologue", {action:"ARRIVE"});
                     }
                     setSelected(null);
