@@ -45,7 +45,7 @@ data:
     - managementId: image.frontend.src.assets.characters.character-default-white-shirt-rest-v2.rest-v2.png
       path: ../slime-assets/assets/characters/default/animations/light-leather/rest/rest-v2.png
     - managementId: image.character.default.idle-v6.sheet
-      path: ../slime-assets/assets/characters/default/animations/light-leather/idle/idle-v6.png
+      path: ../slime-assets/assets/characters/default/animations/light-leather/idle/idle-19frames-v1.png
     - managementId: image.terrain.granite-slab-road-v1
       path: ../slime-assets/assets/tiles/terrain/road/granite-slab-road-v1.png
     - managementId: image.terrain.cliff-rock-face-v1
