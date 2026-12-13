@@ -3,13 +3,13 @@ import {CellAnimation} from './cellAnimation';
 import {bindCellTexture} from './cellActor';
 import {resolveCharacterBodyHeight} from './characterBodyHeight';
 import {parseDocument} from 'yaml';
-import metadata from '../../../../slime-assets/assets/characters/default/animations/light-leather/longsword-slash-v1/slash-v1.animation.json';
-import source from '../../../../slime-assets/assets/characters/default/animations/light-leather/longsword-slash-v1/source.yaml?raw';
+import metadata from '../../../../slime-assets/assets/characters/default/animations/light-leather/longsword-slash/slash-v1.animation.json';
+import source from '../../../../slime-assets/assets/characters/default/animations/light-leather/longsword-slash/source.yaml?raw';
 
 const sourceDocument=parseDocument(source,{uniqueKeys:true});
 if(sourceDocument.errors.length)throw Error('베기 에셋 출처 YAML이 올바르지 않습니다.');
 const bodyHeight=resolveCharacterBodyHeight(sourceDocument.toJS(),metadata);
-export const PLAYER_SLASH_ASSET={key:'player-longsword-slash-v1',animation:new CellAnimation(metadata),url:new URL('../../../../slime-assets/assets/characters/default/animations/light-leather/longsword-slash-v1/slash-v1.png',import.meta.url).href};
+export const PLAYER_SLASH_ASSET={key:'player-longsword-slash-v1',animation:new CellAnimation(metadata),url:new URL('../../../../slime-assets/assets/characters/default/animations/light-leather/longsword-slash/slash-v1.png',import.meta.url).href};
 export function queuePlayerSlashAsset(scene:Phaser.Scene){
  if(!scene.textures.exists(PLAYER_SLASH_ASSET.key))scene.load.image(PLAYER_SLASH_ASSET.key,PLAYER_SLASH_ASSET.url);
 }

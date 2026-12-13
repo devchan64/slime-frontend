@@ -13,7 +13,7 @@
 
 파일을 보관하는 것만으로 게임에 등록되지 않는다. 채택한 파일은 프론트엔드 로더에서 명시적으로 참조한다. 비공개 설계와 내부 생성 프롬프트는 이 디렉터리에 포함하지 않는다.
 
-걷기 v2·v3 및 개별 프레임 생성 실험은 사용자 요청으로 폐기했다. 채택된 걷기 v1의 원본은 `slime-assets/assets/characters/default/animations/light-leather/walk-api-cropped/`에서 관리한다. 게임 내 발 접지는 추가 검수가 필요하다.
+걷기 v2·v3 및 개별 프레임 생성 실험은 사용자 요청으로 폐기했다. 채택된 걷기 v1의 원본은 `slime-assets/assets/characters/default/animations/light-leather/walk/`에서 관리한다. 게임 내 발 접지는 추가 검수가 필요하다.
 
 단일 베이스라인은 폐기했다. 애니메이션 외형 참조는 승인된 2×2 베이스라인 시트 전체를 사용한다. 신규 캐릭터는 최대 지원 크기의 2×2 시트로 한 번에 생성한다.
 

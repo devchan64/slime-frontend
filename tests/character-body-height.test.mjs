@@ -18,7 +18,7 @@ test('저장된 기준이 잘못되면 기존 높이로 숨기지 않고 거절�
  assert.throws(()=>resolveCharacterBodyHeight({bodyReference:{frameId:'standing.0',headY:23}},{frames:[currentAnimationRecord.frames[0],currentAnimationRecord.frames[0]]}));
 });
 test('걷기 재생에서 저장된 머리 기준이 실제 표시 배율에 적용된다',async()=>{
- const currentWalkBundle=await build({entryPoints:['src/game/animation/walkingActors.ts'],bundle:true,write:false,format:'esm',platform:'browser',plugins:[{name:'test-walk-reference',setup(build){build.onLoad({filter:/walk-api-cropped\/source\.yaml$/},()=>({contents:'referenceBodyHeight: 304\nbodyReference:\n  frameId: down_right.0\n  headY: 15\n',loader:'text'}));}}],define:{'import.meta.url':JSON.stringify('file:///sprite-test.ts')}});
+ const currentWalkBundle=await build({entryPoints:['src/game/animation/walkingActors.ts'],bundle:true,write:false,format:'esm',platform:'browser',plugins:[{name:'test-walk-reference',setup(build){build.onLoad({filter:/light-leather\/walk\/source\.yaml$/},()=>({contents:'referenceBodyHeight: 304\nbodyReference:\n  frameId: down_right.0\n  headY: 15\n',loader:'text'}));}}],define:{'import.meta.url':JSON.stringify('file:///sprite-test.ts')}});
  const {updateCharacterAnimationFrame}=await import(`data:text/javascript;base64,${Buffer.from(currentWalkBundle.outputFiles[0].text).toString('base64')}`);
  const currentTextureRecord={getSourceImage:()=>({width:804,height:1415}),has:()=>false,add:()=>true};
  const currentCharacterValues=new Map([['actorIdleKind','human'],['actorDisplayHeight',80]]);
