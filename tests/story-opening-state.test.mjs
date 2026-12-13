@@ -48,6 +48,17 @@ test('확인한 현장 자료만 이전 장면 이후에도 열람할 수 있다
  assert.ok(findStoryNode(currentPanel,currentNode=>currentNode.type==='dd' && currentNode.props.children==='미확인'));
 });
 
+test('완료한 조사 내용은 이후 장면에서 읽고 이전 형식 기록과 중복하지 않는다',()=>{
+ const progress={contentVersion:2,sceneId:'MS-SC0035',stage:'PLAY',optionalCompanions:[],fixedCompanion:null,
+  inspectionFindings:{'MS-SC0034':{'1':{A:'종이 안쪽은 마르다',B:'최근 수레 자국'}}},
+  sceneFindings:{'MS-SC0034':{A:'중복된 옛 기록'},'MS-SC0008':{C:'끈이 끊어졌다'}}};
+ const panel=renderOpeningPanel({storyPrologue:progress});
+ assert.ok(findStoryNode(panel,node=>node.type==='summary' && node.props.children==='journal.storyInspectionRecords'));
+ for(const text of ['종이 안쪽은 마르다','최근 수레 자국','끈이 끊어졌다'])
+  assert.ok(findStoryNode(panel,node=>node.type==='li' && node.props.children===text));
+ assert.equal(findStoryNode(panel,node=>node.type==='li' && node.props.children==='중복된 옛 기록'),null);
+});
+
 test('후속 장면의 선행 기록이 누락되면 준비 중 안내 대신 확인할 항목을 표시한다',()=>{
  const currentBaseScene={contentVersion:2,sceneId:'MS-SC0035',stage:'COMPLETE',title:'드러난 포위',optionalCompanions:[],fixedCompanion:null};
  const currentBlockedPanel=renderOpeningPanel({storyPrologue:{...currentBaseScene,continuationMissing:['cargo','battle']}});

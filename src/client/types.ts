@@ -132,6 +132,8 @@ export type State = {
       completedScenes?: string[];
       sceneChoices?: Record<string, string>;
       confirmedRecords?: Record<string, Record<string, [string,string][]>>;
+      inspectionFindings?: Record<string, Record<string, Record<string, string>>>;
+      sceneFindings?: Record<string, Record<string, string>>;
       handoverComparison?: {mark:string; records:[string,string][]; contact:string; missing:string};
       reedContact?: {contact:string; missing:string};
       choice?: 'HOLD_CARGO' | 'RETIE_ROPE'; fixedCompanion: 'doyun' | 'raon' | null;

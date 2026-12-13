@@ -191,6 +191,18 @@ export function StoryProloguePanel({currentCharacterData, currentFieldMap, actio
             {currentRecords.map(([currentTitle, currentDetail], currentIndex) => <div key={`${currentIndex}:${currentTitle}`}><dt>{currentTitle}</dt><dd>{currentDetail}</dd></div>)}
           </dl>))}
       </details>}
+    {currentSceneProgress && (() => {
+      const sceneIds = new Set([...Object.keys(currentSceneProgress.inspectionFindings ?? {}),
+        ...Object.keys(currentSceneProgress.sceneFindings ?? {})]);
+      const findings = [...sceneIds].sort().flatMap(sceneId => {
+        const inspections = currentSceneProgress.inspectionFindings?.[sceneId] ?? {};
+        const steps = Object.keys(inspections).sort((a, b) => Number(a) - Number(b));
+        return steps.length ? steps.flatMap(step => Object.values(inspections[step]))
+          : Object.values(currentSceneProgress.sceneFindings?.[sceneId] ?? {});
+      });
+      return findings.length > 0 && <details><summary>{t('journal.storyInspectionRecords')}</summary>
+        <ul>{findings.map((finding, index) => <li key={index}>{finding}</li>)}</ul></details>;
+    })()}
     {!!currentSceneProgress?.readLines?.length && <details key={currentSceneProgress.sceneId}>
       <summary>{t('journal.readDialogue')}</summary>
       {currentSceneProgress.readLines.map(([speaker,line], index) => <p key={index}>{speakerLabel(speaker)} {line}</p>)}
