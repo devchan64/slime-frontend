@@ -3,7 +3,7 @@ repository: slime-assets
 files:
 - path: assets/ui/animation-labels.yaml
   source_path: assets/ui/animation-labels.yaml
-  sha256: a2ffab90e570031d07a9f4c8f3426e937ca8bb63440d10b164be6b53a0909a76
+  sha256: cc6dcfec4569d1e9b0afb29b1daf0ce3ba6fb8d9714ee5d7441c58ebaf8f73d7
 - path: assets/ui/login/slime-welcome-v1.png
   source_path: assets/ui/login/slime-welcome-v1.png
   sha256: 74e468ca68a81ee84f68d31bb5e25dc6c30ae00b13894bcd8dbc37b5b5aeccb4

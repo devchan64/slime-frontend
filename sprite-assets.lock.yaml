@@ -1198,12 +1198,6 @@ files:
 - path: assets/effects/battle/impact-v1.png
   source_path: assets/sprites/effects/battle/impact-v1.png
   sha256: aea607be3a8fe50713c0dda1b4477b8dbe5cc44231cffdd6128f738ca4b1a9e8
-- path: assets/monsters/attack-v1/field-rabbit/attack-v1.png
-  source_path: assets/sprites/monsters/attack-v1/field-rabbit/attack-v1.png
-  sha256: 89657d4aa14616c691d5332f352971d2ff88e1819a291eb58af69fb5f67ac59a
-- path: assets/monsters/attack-v1/field-rabbit/attack-v1.animation.json
-  source_path: assets/sprites/monsters/attack-v1/field-rabbit/attack-v1.animation.json
-  sha256: 3c641cb814630eaeab375a96c6923f4eda80992e81bc76b1c8a21dddf6d2df94
 - path: assets/structures/stonewarm-limestone-outcrop-v1.png
   source_path: assets/billboards/versions/1329b464bdb65ebce28536fa767615d97d0255d3dce9962a86e651e8f3b1227d.png
   sha256: 1329b464bdb65ebce28536fa767615d97d0255d3dce9962a86e651e8f3b1227d
@@ -1252,9 +1246,6 @@ files:
 - path: assets/monsters/standing-v1/ember-hedgehog-idle-v1.source.yaml
   source_path: assets/sprites/monsters/standing-v1/down-left-v1/ember-hedgehog-idle-v1.source.yaml
   sha256: 5aeb60bec7b585f6eef7f7d1b9285437e207c28a58e1794820b5e1d0e2186d43
-- path: assets/monsters/attack-v1/field-rabbit/attack-v1.source.yaml
-  source_path: assets/sprites/monsters/attack-v1/field-rabbit/attack-v1.source.yaml
-  sha256: 722ade6dbbed23badca9239e45591dc2879291f0455681fb304ca7626e03b3ed
 - path: assets/monsters/standing-v1/field-rabbit-idle-v1.source.yaml
   source_path: assets/sprites/monsters/standing-v1/down-left-v1/field-rabbit-idle-v1.source.yaml
   sha256: 9ed444496ff2a16b5b52ffb51642f386dd144cff3ea474f2b93dfb1f765374a6
@@ -1303,15 +1294,6 @@ files:
 - path: assets/monsters/registered/slime/idle-v1/sheet.source.yaml
   source_path: assets/sprites/monsters/registered/slime/idle-v1/sheet.source.yaml
   sha256: 72bae67871d31d6cbd64fb02f0dbfff91810b9babb0bbd00d522999592567e29
-- path: assets/monsters/registered/slime/attack-v1/sheet.png
-  source_path: assets/sprites/monsters/registered/slime/attack-v1/sheet.png
-  sha256: b6baea866b5621da383e267c319c66bb8d7d8433c27935963949f466c5416a7c
-- path: assets/monsters/registered/slime/attack-v1/sheet.animation.json
-  source_path: assets/sprites/monsters/registered/slime/attack-v1/sheet.animation.json
-  sha256: ada9387599017720455134452391ea2b1668ceb43807b43cb3dbd3d13568bc35
-- path: assets/monsters/registered/slime/attack-v1/sheet.source.yaml
-  source_path: assets/sprites/monsters/registered/slime/attack-v1/sheet.source.yaml
-  sha256: 0e6339fafe97c052eb8301c9a3a95475f3ca483a7fd25624681742bc2edd680b
 - path: assets/monsters/registered/ash-fox/idle-v1/sheet.png
   source_path: assets/sprites/monsters/registered/ash-fox/idle-v1/sheet.png
   sha256: 0583a526543c9df31d22fd1274ca2ce841584226faf467cfa0d03f86a927b6b3
@@ -1555,3 +1537,39 @@ files:
 - path: assets/monsters/registered/mist-frog/attack-v3/sheet.source.yaml
   source_path: assets/sprites/monsters/registered/mist-frog/attack-v3/sheet.source.yaml
   sha256: a2a2ef79d05378b924fe1007120612fe5566b496d7d5832b92577568d6c31e30
+- path: assets/monsters/registered/slime/attack-v2/sheet.png
+  source_path: assets/sprites/monsters/registered/slime/attack-v2/sheet.png
+  sha256: ad56eedb2aeb06f434f592084f22d556346211d0542ffbf0618700b1ed9b7cb5
+- path: assets/monsters/registered/slime/attack-v2/sheet.animation.json
+  source_path: assets/sprites/monsters/registered/slime/attack-v2/sheet.animation.json
+  sha256: a8e81e3baf6ca3483c8759e10380b9263c650654eb333d7080910eaee194ff6a
+- path: assets/monsters/registered/slime/attack-v2/sheet.source.yaml
+  source_path: assets/sprites/monsters/registered/slime/attack-v2/sheet.source.yaml
+  sha256: 162499d19f6b7c381f4ec11931ba6ec36435b9194849959bc64c578130af952e
+- path: assets/monsters/registered/slime/hurt-v1/sheet.png
+  source_path: assets/sprites/monsters/registered/slime/hurt-v1/sheet.png
+  sha256: bfe6dec6b61712f4ad02461da01a995df6375605b266420d3150264aa528093e
+- path: assets/monsters/registered/slime/hurt-v1/sheet.animation.json
+  source_path: assets/sprites/monsters/registered/slime/hurt-v1/sheet.animation.json
+  sha256: 68793a56d254f1f0194849d3e3e1e6b268ea1d698a17e62c9c70a3fa785ff44b
+- path: assets/monsters/registered/slime/hurt-v1/sheet.source.yaml
+  source_path: assets/sprites/monsters/registered/slime/hurt-v1/sheet.source.yaml
+  sha256: d2019a69ec01483b978515672ca7e34eace8f4e04b0eb545fda1880ceb47d157
+- path: assets/monsters/registered/field-rabbit/attack-v2/sheet.png
+  source_path: assets/sprites/monsters/registered/field-rabbit/attack-v2/sheet.png
+  sha256: 4bba8e7f1c2b07af2c47379d72a87712df586a57bb67e668f8d78d27704c5f0a
+- path: assets/monsters/registered/field-rabbit/attack-v2/sheet.animation.json
+  source_path: assets/sprites/monsters/registered/field-rabbit/attack-v2/sheet.animation.json
+  sha256: a81f5359264c39ca025e1d03b6bcd08e66d9b825cca8db72a2f8c4066a9a5f75
+- path: assets/monsters/registered/field-rabbit/attack-v2/sheet.source.yaml
+  source_path: assets/sprites/monsters/registered/field-rabbit/attack-v2/sheet.source.yaml
+  sha256: 6b1a368169200c71c7db7bfa29ca03834a32d35ab76bcc6e60848d32158cc928
+- path: assets/monsters/registered/field-rabbit/hurt-v1/sheet.png
+  source_path: assets/sprites/monsters/registered/field-rabbit/hurt-v1/sheet.png
+  sha256: 42b9046ac65ec6a82663bfefb3fff2f8df44c94041681d7968ba8e3bbac06b06
+- path: assets/monsters/registered/field-rabbit/hurt-v1/sheet.animation.json
+  source_path: assets/sprites/monsters/registered/field-rabbit/hurt-v1/sheet.animation.json
+  sha256: fa878a6f43e06c7cb45d1d7c415599566cfd19686fd4e16fe4c4c02b7db66497
+- path: assets/monsters/registered/field-rabbit/hurt-v1/sheet.source.yaml
+  source_path: assets/sprites/monsters/registered/field-rabbit/hurt-v1/sheet.source.yaml
+  sha256: 95a890f77063b02d7f96d309057a74cb671a9fc99e91156fcdfdc91c70d1ebb6

@@ -19,6 +19,6 @@ export function resolveCharacterBodyHeight(sourceMetadataValue: unknown, animati
   const referenceFrameRecord = matchingFrameRecords[0];
   const anchorPositionY = referenceFrameRecord?.anchor?.y;
   const framePixelHeight = referenceFrameRecord?.rect?.height;
-  if (typeof anchorPositionY !== 'number' || !Number.isFinite(anchorPositionY) || typeof framePixelHeight !== 'number' || !Number.isFinite(framePixelHeight) || bodyReferenceRecord.headY < 0 || bodyReferenceRecord.headY >= anchorPositionY || anchorPositionY >= framePixelHeight) throw new Error('머리 기준과 배치 앵커의 높이가 올바르지 않습니다.');
+  if (typeof anchorPositionY !== 'number' || !Number.isFinite(anchorPositionY) || typeof framePixelHeight !== 'number' || !Number.isFinite(framePixelHeight) || bodyReferenceRecord.headY < 0 || bodyReferenceRecord.headY >= anchorPositionY || bodyReferenceRecord.headY >= framePixelHeight) throw new Error('머리 기준과 배치 앵커의 높이가 올바르지 않습니다.');
   return anchorPositionY - bodyReferenceRecord.headY;
 }

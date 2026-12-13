@@ -1,4 +1,4 @@
-import {getMonsterAttackClip,updateMonsterAttackFrame} from '../animation/monsterAttack';
+import {getMonsterAttackClip,updateMonsterAttackFrame,updateMonsterHurtFrame,shouldPlayMonsterHurt,getMonsterHurtDuration} from '../animation/monsterAttack';
 import {PLAYER_SLASH_ASSET,updatePlayerSlashFrame} from '../animation/playerSlash';
 import {BATTLE_BACKGROUND_TEXTURE_KEY,BATTLE_HEALING_TEXTURE_KEY,BATTLE_IMPACT_TEXTURE_KEY} from './actionEffects';
 import {resolveActorArtworkDirection} from '../animation/facing';
@@ -178,7 +178,8 @@ export class BattleActionPresentation {
       const currentClipDuration=currentFrameDurations.reduce((currentDurationSum,currentFrameDuration)=>currentDurationSum+currentFrameDuration,0);
       const currentHealingAction=currentActionEntry.resultRecord.presentationMotion==='support'||currentActionEntry.resultRecord.healing!==undefined;
       const currentEffectDuration=currentHealingAction?BATTLE_PRESENTATION_DEFINITION.healingEffectDurationMs:PRESENTATION_EFFECT_DURATION;
-      const currentTotalDuration=ACTION_LAYOUT_DURATION+Math.max((monsterAttackStart??0)+currentClipDuration,currentHitTimes[currentHitTimes.length-1]+Math.max(ACTION_RECOVERY_DURATION,currentEffectDuration))+ACTION_LAYOUT_DURATION;
+      const currentTargetHurtDuration=currentActorObjects.length>1?getMonsterHurtDuration(currentActorObjects[currentActorObjects.length-1].actorKind):0;
+      const currentTotalDuration=ACTION_LAYOUT_DURATION+Math.max((monsterAttackStart??0)+currentClipDuration,currentHitTimes[currentHitTimes.length-1]+Math.max(ACTION_RECOVERY_DURATION,currentEffectDuration,currentTargetHurtDuration))+ACTION_LAYOUT_DURATION;
       if(currentTotalDuration>PRESENTATION_MAX_DURATION)throw Error('액션 연출 재생 한도 초과');
       const currentEffectImage=this.currentRenderScene.add.image(0,0,currentHealingAction?BATTLE_HEALING_TEXTURE_KEY:BATTLE_IMPACT_TEXTURE_KEY).setOrigin(0.5).setDepth(PRESENTATION_LAYER_DEPTH+3).setVisible(false);
       const currentShadowGraphics=this.currentRenderScene.add.graphics().setDepth(PRESENTATION_LAYER_DEPTH+1);
@@ -242,7 +243,9 @@ export class BattleActionPresentation {
           && currentClipElapsed<attackStart+currentExecution.clipDuration;
         const renderedPlayerSlash=attackActive && currentActorObject.actorKind==='human' && updatePlayerSlashFrame(currentActorImage,currentClipElapsed-attackStart!);
         const renderedMonsterAttack=attackActive && currentActorObject.actorKind!=='human' && updateMonsterAttackFrame(currentActorImage,currentActorObject.actorKind,currentClipElapsed-attackStart!);
-        if (!renderedPlayerSlash && !renderedMonsterAttack) {
+        const currentSlimeHurtActive=currentActorIndex===currentExecution.actorObjects.length-1&&currentExecution.actorObjects.length>1&&currentReactionResult!==undefined&&shouldPlayMonsterHurt(currentActorObject.actorKind,currentHitOutcome,currentReactionElapsed);
+        const renderedSlimeHurt=currentSlimeHurtActive&&updateMonsterHurtFrame(currentActorImage,currentActorObject.actorKind,currentReactionElapsed);
+        if (!renderedPlayerSlash && !renderedMonsterAttack && !renderedSlimeHurt) {
           if(currentActorImage.getData('slashIdleScale')!==undefined)currentActorImage.setScale(currentActorImage.getData('slashIdleScale')).setData('slashIdleScale',undefined);
           updateActorIdleFrame(currentActorImage,'down_left',currentActorIndex===0?currentClipElapsed:Math.max(0,currentReactionElapsed===Infinity?currentClipElapsed:currentReactionElapsed));
         }
@@ -250,7 +253,9 @@ export class BattleActionPresentation {
         currentExecution.shadowGraphics.fillStyle(0x000000,0.45).fillEllipse(currentActorImage.x,currentActorObject.basePositionY,currentActorObject.displayHeight*0.48,currentActorObject.displayHeight*0.10);
       }
       const currentTargetActor=currentExecution.actorObjects[currentExecution.actorObjects.length-1];
-      const currentFrameGeometry=currentTargetActor.frameGeometry.get(currentTargetActor.renderImage.frame.name)!;
+      // 피격 시트는 대기 시트의 픽셀 맵과 다르므로 프레임과 앵커에서 효과 위치를 계산한다.
+      const currentTargetFrame=currentTargetActor.renderImage.frame;
+      const currentFrameGeometry=currentTargetActor.frameGeometry.get(currentTargetFrame.name)??{anchorX:(currentTargetActor.renderImage.flipX?1-currentTargetActor.renderImage.originX:currentTargetActor.renderImage.originX)*currentTargetFrame.width,anchorY:currentTargetActor.renderImage.originY*currentTargetFrame.height,hitX:currentTargetFrame.width/2,hitY:currentTargetFrame.height/2,minimumY:20,width:currentTargetFrame.width,height:currentTargetFrame.height};
       const currentHitPosition=transformSpriteHitPoint(currentFrameGeometry,{x:currentTargetActor.renderImage.x,y:currentTargetActor.renderImage.y,scale:currentTargetActor.renderImage.scaleX,rotation:currentTargetActor.renderImage.rotation,flipped:currentTargetActor.renderImage.flipX});
       const targetHeadY = currentTargetActor.renderImage.y + (currentFrameGeometry.minimumY! - currentFrameGeometry.anchorY) * currentTargetActor.renderImage.scaleY - currentTargetActor.displayHeight * PRESENTATION_RESULT_GAP_RATIO;
       for (const hitIndex of currentCrossedHits) {

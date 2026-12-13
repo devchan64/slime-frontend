@@ -43,9 +43,9 @@ export function validateCellAnimation(value: unknown): CellAnimationData {
     const x = integer(rect.x), y = integer(rect.y), w = integer(rect.width, 1), h = integer(rect.height, 1);
     if (x > width - w || y > height - h) throw new Error('프레임 영역이 시트 범위를 벗어났습니다.');
     const anchor = object(frame.anchor, ['x','y'], 'anchor');
-    for (const [key, maximum] of [['x', w], ['y', h]] as const) {
+    for (const key of ['x', 'y'] as const) {
       const coordinate = anchor[key];
-      if (typeof coordinate !== 'number' || !Number.isFinite(coordinate) || coordinate < 0 || coordinate > maximum) throw new Error('기준점이 프레임 범위를 벗어났습니다.');
+      if (typeof coordinate !== 'number' || !Number.isFinite(coordinate) || Math.abs(coordinate) > 16777216) throw new Error('기준점 좌표가 허용 범위를 벗어났습니다.');
     }
     frames.set(key, value as CellFrame);
   }

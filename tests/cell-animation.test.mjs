@@ -50,8 +50,12 @@ test('원본 데이터 수정은 컴파일된 재생 상태에 영향을 주지 
  for(const elapsed of [-1,NaN,Infinity,Number.MAX_SAFE_INTEGER+1])assert.throws(()=>animation.sample('idle.down_left',elapsed));
  assert.throws(()=>animation.clip('unknown','down_left'));assert.throws(()=>animation.sample('unknown',0));
 });
+test('프레임 밖 앵커도 재생 좌표를 유지한다',()=>{
+ const data=copy();data.frames[0].anchor={x:-3,y:8};
+ assert.deepEqual(new CellAnimation(data).sample('idle.down_left',0).frame.anchor,{x:-3,y:8});
+});
 test('잘못된 영역·기준점·시간·방향·참조·종료를 대체하지 않는다',()=>{
- for(const change of [d=>d.frames[0].rect.x=4,d=>d.frames[0].anchor.y=3,d=>d.frames[0].anchor.x=NaN,
+ for(const change of [d=>d.frames[0].rect.x=4,d=>d.frames[0].anchor.x=NaN,
   d=>d.clips[0].frames[0].durationMs=0,d=>d.clips[0].frames[0].durationMs=true,
   d=>d.clips.pop(),d=>d.clips[0].direction='north',d=>d.clips[0].frames[0].frameId='missing',
   d=>d.animationId+='\n',d=>d.clips.push(structuredClone(d.clips[0])),d=>d.frames[0].extra=1,d=>d.clips[0].nextClipId='idle.down_right']){

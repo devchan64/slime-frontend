@@ -1,7 +1,7 @@
 schemaVersion: 1
 definitionVersion: 1
 attackClipPolicy: player-monster-attack-or-idle
-reactionClipPolicy: registered-idle
+reactionClipPolicy: registered-hurt-or-idle
 hitPointPolicy: opaque-body-center
 missingMarkerPolicy: last-frame-entry
 projectilePolicy: instant-effect

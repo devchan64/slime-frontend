@@ -177,23 +177,38 @@ test('결과 숫자는 400ms 정지한 뒤 상승하며 사라진다',()=>{
  assert.deepEqual(samplePresentationResultTransition(480),{alpha:1,riseProgress:0});
 });
 
-test('등록된 모든 몬스터의 공격은 서로 다른 8개 프레임을 6fps로 한 번 재생한다',async()=>{
-  const {parse}=await import('yaml');
+test('연결된 몬스터 공격과 슬라임 피격은 여덟 프레임을 한 번 재생한다',async()=>{
   const {createRequire}=await import('node:module');
   const currentAttackBundle=await build({entryPoints:['src/game/animation/monsterAttack.ts'],bundle:true,write:false,platform:'node',format:'cjs',loader:{'.yaml':'text'},define:{'import.meta.url':'"file:///tmp/monster-attack-test.js"'}});
   const currentAttackModule={exports:{}};
   new Function('module','exports','require',currentAttackBundle.outputFiles[0].text)(currentAttackModule,currentAttackModule.exports,createRequire(import.meta.url));
-  const monsterAssetDirectory='../slime-assets/assets/sprites/monsters';
-  const monsterCatalogRecord=parse(await readDefinitionFile(monsterAssetDirectory+'/standing-v1/catalog.yaml','utf8'));
-  for(const monsterAssetRecord of monsterCatalogRecord.assets){
-    const currentAttackAsset=currentAttackModule.exports.MONSTER_ATTACK_ASSETS[monsterAssetRecord.id];
-    assert.ok(currentAttackAsset,monsterAssetRecord.id);
+  const currentAttackAssets=currentAttackModule.exports.MONSTER_ATTACK_ASSETS;
+  assert.ok(currentAttackAssets.slime);
+  for(const [currentMonsterId,currentAttackAsset] of Object.entries(currentAttackAssets)){
     const attackAnimationRecord=currentAttackAsset.animation.data;
     const [attackClipRecord]=attackAnimationRecord.clips;
     const attackFrameIdentifiers=attackClipRecord.frames.map(frame=>frame.frameId);
-    assert.equal(new Set(attackFrameIdentifiers).size,8,monsterAssetRecord.id);
+    assert.equal(new Set(attackFrameIdentifiers).size,8,currentMonsterId);
     assert.deepEqual(attackFrameIdentifiers,attackAnimationRecord.frames.map(frame=>frame.frameId));
     assert.deepEqual(attackClipRecord.frames.map(frame=>frame.durationMs),[167,166,167,167,166,167,167,166]);
     assert.equal(attackClipRecord.loop,false);
   }
+  const currentHurtAnimation=currentAttackModule.exports.SLIME_HURT_ASSET.animation;
+  const currentHurtClip=currentHurtAnimation.data.clips[0];
+  assert.equal(currentHurtClip.action,'hurt');
+  assert.equal(currentHurtClip.loop,false);
+  assert.equal(currentHurtClip.frames.length,8);
+  assert.equal(currentAttackModule.exports.SLIME_HURT_DURATION,1333);
+  for(const currentOutcome of ['miss','immune','healing'])assert.equal(currentAttackModule.exports.shouldPlaySlimeHurt(currentOutcome,0),false);
+  for(const currentOutcome of ['hit','guarded',undefined])assert.equal(currentAttackModule.exports.shouldPlaySlimeHurt(currentOutcome,0),true);
+  assert.equal(currentAttackModule.exports.shouldPlaySlimeHurt('hit',1333),false);
+  const currentRabbitHurt=currentAttackModule.exports.MONSTER_HURT_ASSETS['field-rabbit'].animation.data;
+  assert.equal(currentRabbitHurt.clips[0].action,'hurt');
+  assert.equal(currentRabbitHurt.clips[0].loop,false);
+  assert.equal(currentRabbitHurt.clips[0].frames.length,8);
+  assert.equal(currentAttackModule.exports.getMonsterHurtDuration('field-rabbit'),1333);
+  assert.equal(currentAttackModule.exports.shouldPlayMonsterHurt('field-rabbit','hit',0),true);
+  assert.equal(currentAttackModule.exports.shouldPlayMonsterHurt('field-rabbit','miss',0),false);
+  assert.equal(currentAttackModule.exports.shouldPlayMonsterHurt('field-rabbit','hit',1333),false);
+  assert.equal(currentAttackModule.exports.shouldPlayMonsterHurt('unknown','hit',0),false);
 });
