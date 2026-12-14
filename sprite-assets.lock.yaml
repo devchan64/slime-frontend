@@ -12,10 +12,10 @@ files:
   sha256: ccda0774bd22a4b8c15de8c4cce2e8c51e46c8d593f9775546348bc77ca4a296
 - path: assets/characters/default/idle-v6/idle-v6.png
   source_path: assets/characters/default/animations/light-leather/idle/idle-26frames-v1.png
-  sha256: 4a971aa46f711b21f2c8991fc4daa47fab42c6c6d12e8ede0c4c2273ce96dad8
+  sha256: 676bbbae065e85c8c2eba9d664d7e699377df5ec7e287f9c81330d24477c4174
 - path: assets/characters/default/idle-v6/source.json
   source_path: assets/characters/default/animations/light-leather/idle/idle-26frames-v1.source.json
-  sha256: 6c8a1f985fef7bea913fd9ebf8c32e9978a6b8ecf048d5a0babb3c9b066f9918
+  sha256: a618cfee3c5164f98cd8ef4c1dc71f75de304af28e0f64e94f37783638b217ea
 - path: assets/characters/default/rest-v2/rest-v2.animation.json
   source_path: assets/characters/default/animations/light-leather/rest/rest-v5.animation.json
   sha256: 0639bc1583f7eb399b320803743a0c9f190dbec16b6d6e908bc76825208b7d56
@@ -1215,13 +1215,13 @@ files:
   sha256: df9bcc56ff4d1f8aba27787a6eb24ebae76f5c79f829ab48d12450209a14bc6c
 - path: assets/characters/default/walk-cropped-v1/walk-v1.png
   source_path: assets/characters/default/animations/light-leather/walk/walk-v1.png
-  sha256: dff0005ed92a6d326a1b52862e57a238a76004d3eae06634b58ea33289e89bbe
+  sha256: 549ed21ab4a3c5d74eeff840e2d3dda9b9f44956b3ab2d7d0b149a4927892388
 - path: assets/characters/default/walk-cropped-v1/walk-v1.animation.json
   source_path: assets/characters/default/animations/light-leather/walk/walk-v1.animation.json
   sha256: 8bf9ea7a71570938ff23c63a1b7860ed2e699f9dc3ed493e5adf8871f6a5318e
 - path: assets/characters/default/walk-cropped-v1/source.yaml
   source_path: assets/characters/default/animations/light-leather/walk/source.yaml
-  sha256: 547ac4a9da5635b26c137deeddd164fedd2b37f359cfae5f02fb3371d14488db
+  sha256: 092a7d4dae6ba093c2183f3aeaac3171cb0df5dafff08200f87246737e8cc7ed
 - path: assets/characters/default/longsword-slash-v1/slash-v1.animation.json
   source_path: assets/characters/default/animations/light-leather/longsword-slash/slash-v1.animation.json
   sha256: 49f0b81c575f2520a18c8d51d8a4e0342c716c2e12ae9a6e377cf6d318c4e895
