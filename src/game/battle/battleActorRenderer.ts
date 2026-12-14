@@ -71,11 +71,11 @@ export function renderBattleActorFrame(image:Phaser.GameObjects.Image,sheet:Batt
 }
 
 /** 명중·회복 효과의 표시 시간과 크기는 양쪽 화면에서 동일하게 적용한다. */
-export function renderBattleHitEffect(image:Phaser.GameObjects.Image,options:{visible:boolean;x:number;y:number;bodyHeight:number;elapsed:number;duration:number;healing:boolean}){
+export function renderBattleHitEffect(image:Phaser.GameObjects.Image,options:{visible:boolean;x:number;y:number;bodyHeight:number;referenceHeight:number;elapsed:number;duration:number;healing:boolean}){
   image.setVisible(options.visible);
   if(!options.visible)return;
   const progress=Math.max(0,Math.min(1,options.elapsed/options.duration));
-  const height=options.bodyHeight*(options.healing?1.2:0.75)*(options.healing?0.85+0.15*progress:0.6+0.4*progress);
+  const height=(options.healing?options.bodyHeight:options.referenceHeight)*(options.healing?1.2:2)*(options.healing?0.85+0.15*progress:0.8+0.2*progress);
   image.setPosition(options.x,options.y-(options.healing?options.bodyHeight*0.12*progress:0))
     .setDisplaySize(height,height).setAlpha(options.healing?Math.sin(Math.PI*progress):1-progress);
 }
@@ -104,7 +104,7 @@ export function resolveBattleActorHitPoint(image:Phaser.GameObjects.Image,geomet
 }
 
 /** 한 장면의 전투자와 피격 효과를 같은 순서로 갱신한다. */
-export function renderBattleSceneFrame(options:{actors:Parameters<typeof renderBattleActor>[0][];targetGeometry:Map<string,SpriteHitGeometry>;effect:Phaser.GameObjects.Image;effectState:{visible:boolean;elapsed:number;duration:number;healing:boolean}}){
+export function renderBattleSceneFrame(options:{actors:Parameters<typeof renderBattleActor>[0][];targetGeometry:Map<string,SpriteHitGeometry>;effect:Phaser.GameObjects.Image;effectState:{visible:boolean;elapsed:number;duration:number;healing:boolean;referenceHeight:number}}){
   if(!options.actors.length)throw Error('전투 장면에 전투자가 없습니다.');
   const shadows=options.actors[0].shadows;
   if(options.actors.some(actor=>actor.shadows!==shadows))throw Error('전투 장면의 그림자 레이어가 일치하지 않습니다.');

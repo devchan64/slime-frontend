@@ -3,11 +3,23 @@ import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 
 const {outputFiles}=await build({entryPoints:['src/game/battle/battleActorRenderer.ts'],bundle:true,write:false,platform:'node',format:'esm'});
-const {selectBattleActorSheet,renderBattleActorFrame,renderBattleActor,renderBattleSceneFrame,calculateBattleActorBounds,calculateBattleComposition,placeBattleActors}=await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
+const {selectBattleActorSheet,renderBattleActorFrame,renderBattleActor,renderBattleSceneFrame,renderBattleHitEffect,calculateBattleActorBounds,calculateBattleComposition,placeBattleActors}=await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
 const {outputFiles:scaleBundle}=await build({entryPoints:['src/game/battle/battleSpriteScale.ts'],bundle:true,write:false,platform:'node',format:'esm'});
 const {calculateBattleActorSheetScale}=await import(`data:text/javascript;base64,${Buffer.from(scaleBundle[0].text).toString('base64')}`);
 const {outputFiles:timelineBundle}=await build({entryPoints:['src/game/battle/actionTimeline.ts'],bundle:true,write:false,platform:'node',format:'esm'});
 const {calculateBattleApproach}=await import(`data:text/javascript;base64,${Buffer.from(timelineBundle[0].text).toString('base64')}`);
+
+test('명중 효과는 대상 체급과 무관하게 중형 기준 크기를 사용하고 회복 효과는 기존 크기를 유지한다',()=>{
+ const image={setVisible(){return this;},setPosition(){return this;},setDisplaySize(width,height){this.size=[width,height];return this;},setAlpha(){return this;}};
+ for(const bodyHeight of [40,80,120,160]){
+  renderBattleHitEffect(image,{visible:true,x:0,y:0,bodyHeight,referenceHeight:80,elapsed:0,duration:200,healing:false});
+  assert.ok(Math.abs(image.size[0]-80*1.6)<1e-9);
+  renderBattleHitEffect(image,{visible:true,x:0,y:0,bodyHeight,referenceHeight:80,elapsed:100,duration:200,healing:false});
+  assert.ok(Math.abs(image.size[0]-80*1.8)<1e-9);
+ }
+ renderBattleHitEffect(image,{visible:true,x:0,y:0,bodyHeight:80,referenceHeight:80,elapsed:0,duration:200,healing:true});
+ assert.ok(Math.abs(image.size[0]-80*1.2*.85)<1e-9);
+});
 
 test('타격 시점에 접근 거리는 목표 경계를 넘지 않고 복귀한다',()=>{
  assert.equal(calculateBattleApproach(100,100,200,120,80,0.1,0.2),120);
@@ -111,6 +123,6 @@ test('공통 장면은 선택한 피격 프레임을 그린 뒤 그 위치에 �
  const sheet={key:'candidate',animation};
  const actor={image,label:null,shadows,sheets:{idle:sheet,hurt:sheet},playback:{attackActive:false,hurtActive:true,idleTime:0,attackTime:0,hurtTime:50},x:120,y:200,bodyHeight:80,mirror:false,style:()=>({scale:1,shadow:{width:.5,height:.1,opacity:.4}})};
  const targetGeometry=new Map([['cell:candidate@v1:f1',{anchorX:10,anchorY:35,hitX:6,hitY:12,minimumY:3,width:20,height:40}]]);
- const result=renderBattleSceneFrame({actors:[actor],targetGeometry,effect,effectState:{visible:true,elapsed:50,duration:200,healing:false}});
+ const result=renderBattleSceneFrame({actors:[actor],targetGeometry,effect,effectState:{visible:true,elapsed:50,duration:200,healing:false,referenceHeight:80}});
  assert.equal(result.actors[0].action,'hurt');assert.deepEqual(events,['clear','actor','effect']);assert.deepEqual([effect.x,effect.y],[116,177]);
 });
