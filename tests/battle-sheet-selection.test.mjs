@@ -1,0 +1,32 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile,access} from 'node:fs/promises';
+import {build} from 'esbuild';
+import {parse} from 'yaml';
+
+const {outputFiles}=await build({entryPoints:['src/game/animation/monsterBattleMetadata.ts'],bundle:true,write:false,platform:'node',format:'esm',loader:{'.yaml':'text'},banner:{js:"import {createRequire} from 'node:module'; const require=createRequire(process.cwd()+'/package.json');"}});
+const metadata=await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
+
+test('편집기 시트 선택은 실제 게임에 연결된 모든 등록 시트와 일치한다',async()=>{
+ const source=await readFile('src/game/animation/monsterBattleAssets.ts','utf8');
+ for(const action of ['ready','attack','hurt']){
+  const mapping=metadata[`MONSTER_${action.toUpperCase()}_METADATA`];
+  for(const kind of Object.keys(mapping)){
+   const selected=metadata.registeredMonsterBattleSheetPath(kind,action);
+   assert.ok(source.includes(`slime-assets/${selected}`),`${kind} ${action}: 게임 경로 불일치`);
+   await access(`../slime-assets/${selected}`);
+  }
+ }
+ assert.equal(metadata.registeredMonsterBattleSheetPath('ash-fox-combat','attack'),metadata.registeredMonsterBattleSheetPath('ash-fox','attack'));
+ assert.equal(metadata.registeredMonsterBattleSheetPath('unknown','attack'),undefined);
+});
+
+test('편집기 전투자 목록은 준비 시트와 에셋 명칭 원본을 따른다',async()=>{
+ const labels=parse(await readFile('../slime-assets/assets/ui/animation-labels.yaml','utf8')).animations;
+ assert.deepEqual(metadata.MONSTER_BATTLE_OPTIONS.map(([id])=>id),Object.keys(metadata.MONSTER_READY_METADATA));
+ for(const [id,label] of metadata.MONSTER_BATTLE_OPTIONS){
+  const expected=labels.filter(record=>record.animationId===`monster.${id}.idle`);
+  assert.equal(expected.length,1);
+  assert.equal(`${label} · 대기`,expected[0].displayNameKo);
+ }
+});

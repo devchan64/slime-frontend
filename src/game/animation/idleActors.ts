@@ -1,6 +1,6 @@
 import { resolveCharacterBodyHeight } from './characterBodyHeight';
+import {createBattleActorImage} from '../battle/battleActorRenderer';
 import ashFoxCombatIdleMetadata from '../../../../slime-assets/assets/sprites/monsters/registered/ash-fox/idle-v2/sheet.animation.json';
-import {attachCharacterOutlineLayers} from './characterOutline';
 import newMonsterMetadata4 from "../../../../slime-assets/assets/sprites/monsters/registered/crystal-bat/idle-v1/sheet.animation.json";
 import newMonsterMetadata3 from "../../../../slime-assets/assets/sprites/monsters/registered/ember-hedgehog/idle-v1/sheet.animation.json";
 import newMonsterMetadata2 from "../../../../slime-assets/assets/sprites/monsters/registered/sand-scorpion/idle-v1/sheet.animation.json";
@@ -93,11 +93,9 @@ export function createActorIdleImage(actorRenderScene: Phaser.Scene, actorIdleKi
     .frames.reduce((totalFrameDuration, idleFrameRecord) => totalFrameDuration + idleFrameRecord.durationMs, 0);
   const idlePhaseOffset = calculateIdlePhase(actorStableIdentifier, idleCycleDuration);
   const initialIdleFrame = actorIdleAsset.animation.data.frames[0];
-  const actorRenderImage = actorRenderScene.add.image(actorWorldPosition.x, actorWorldPosition.y, actorIdleAsset.key)
-    .setScale(actorIdleKind === "human" ? actorDisplayHeight / DEFAULT_IDLE_BODY_HEIGHT : actorIdleKind === "human-rest" ? actorDisplayHeight / REST_REFERENCE_BODY_HEIGHT : calculateMonsterIdleScale(actorDisplayHeight, initialIdleFrame.rect.height))
+  const actorRenderImage = createBattleActorImage(actorRenderScene, actorWorldPosition.x, actorWorldPosition.y, actorIdleAsset.key,{scale:actorIdleKind === "human" ? actorDisplayHeight / DEFAULT_IDLE_BODY_HEIGHT : actorIdleKind === "human-rest" ? actorDisplayHeight / REST_REFERENCE_BODY_HEIGHT : calculateMonsterIdleScale(actorDisplayHeight, initialIdleFrame.rect.height),outline:actorIdleKind === 'human' || actorIdleKind === 'human-rest'})
     .setData("actorDisplayHeight", actorDisplayHeight).setData("idlePhaseOffset", idlePhaseOffset).setData("actorIdleKind", actorIdleKind).setData("characterRestingFacing", actorScreenDirection);
   updateActorIdleFrame(actorRenderImage, actorScreenDirection);
-  if (actorIdleKind === 'human' || actorIdleKind === 'human-rest') attachCharacterOutlineLayers(actorRenderImage);
   return actorRenderImage;
 }
 

@@ -3,7 +3,22 @@ export const DIRECTIONS = ['down_left', 'down_right', 'up_left', 'up_right'] as 
 export type Direction = typeof DIRECTIONS[number];
 export type CellFrame = { frameId: string; rect: { x: number; y: number; width: number; height: number }; anchor: { x: number; y: number } };
 export type CellClip = { clipId: string; action: string; direction: Direction; frames: { frameId: string; durationMs: number }[]; loop: boolean; nextClipId: string | null };
-export type CellAnimationData = { animationId: string; version: string; sheet: { width: number; height: number }; frames: CellFrame[]; clips: CellClip[] };
+export type CellFrameMarker = {clipId:string;frameIndex:number;type:'hit'|'hurtStart'};
+export type CellAnimationData = { animationId: string; version: string; sheet: { width: number; height: number }; frames: CellFrame[]; clips: CellClip[]; markers?:CellFrameMarker[] };
+/** 클립의 첫 명중 마커. 마커가 없는 기존 시트는 기존 타이밍을 사용한다. */
+export function firstHitMarkerFrame(data:CellAnimationData,clipId:string):number|undefined {
+  const indices=(data.markers??[]).filter(marker=>marker.clipId===clipId&&marker.type==='hit').map(marker=>marker.frameIndex);
+  return indices.length?Math.min(...indices):undefined;
+}
+export function hitMarkerFrames(data:CellAnimationData,clipId:string):number[] {
+  return (data.markers??[]).filter(marker=>marker.clipId===clipId&&marker.type==='hit').map(marker=>marker.frameIndex).sort((a,b)=>a-b);
+}
+export function hurtMarkerOffset(data:CellAnimationData,clipId:string):number {
+  const clip=data.clips.find(item=>item.clipId===clipId);
+  if(!clip)throw Error('피격 마커의 클립이 없습니다.');
+  const marker=data.markers?.find(item=>item.clipId===clipId&&item.type==='hurtStart');
+  return marker?clip.frames.slice(0,marker.frameIndex).reduce((sum,item)=>sum+item.durationMs,0):0;
+}
 type RecordValue = Record<string, unknown>;
 function object(value: unknown, keys: string[], label: string): RecordValue {
   if (!value || typeof value !== 'object' || Array.isArray(value) || Object.keys(value).length !== keys.length || keys.some(key => !Object.hasOwn(value, key)))
@@ -31,7 +46,8 @@ function freeze<T>(value: T): T {
 }
 
 export function validateCellAnimation(value: unknown): CellAnimationData {
-  const data = object(value, ['animationId','version','sheet','frames','clips'], 'animation');
+  const hasMarkers=!!value&&typeof value==='object'&&Object.hasOwn(value,'markers');
+  const data = object(value, ['animationId','version','sheet','frames','clips',...(hasMarkers?['markers']:[])], 'animation');
   id(data.animationId); id(data.version);
   const sheet = object(data.sheet, ['width','height'], 'sheet');
   const width = integer(sheet.width, 1), height = integer(sheet.height, 1);
@@ -78,6 +94,19 @@ export function validateCellAnimation(value: unknown): CellAnimationData {
     if (!pairs.has(JSON.stringify([action, direction]))) throw new Error('모든 동작의 방향 구성이 같아야 합니다.');
   for (const clip of clips.values()) if (clip.nextClipId !== null && clips.get(clip.nextClipId)?.direction !== clip.direction)
     throw new Error('종료 후 클립은 존재하며 같은 방향이어야 합니다.');
+  if(hasMarkers){
+    if(!Array.isArray(data.markers))throw new Error('프레임 마커는 목록이어야 합니다.');
+    const seen=new Set<string>(), hurtClips=new Set<string>();
+    for(const value of data.markers){
+      const marker=object(value,['clipId','frameIndex','type'],'marker'),clipId=id(marker.clipId),clip=clips.get(clipId),index=integer(marker.frameIndex);
+      if(!clip||index>=clip.frames.length)throw new Error('마커가 존재하지 않는 클립 프레임을 참조합니다.');
+      if(marker.type!=='hit'&&marker.type!=='hurtStart')throw new Error('지원하지 않는 프레임 마커입니다.');
+      const key=JSON.stringify([clipId,index,marker.type]);
+      if(seen.has(key))throw new Error('프레임 마커가 중복되었습니다.');
+      if(marker.type==='hurtStart'&&hurtClips.has(clipId))throw new Error('피격 시작 마커는 클립당 하나만 허용합니다.');
+      seen.add(key);if(marker.type==='hurtStart')hurtClips.add(clipId);
+    }
+  }
   return freeze(structuredClone(value as CellAnimationData));
 }
 

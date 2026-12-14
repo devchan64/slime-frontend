@@ -10,3 +10,11 @@ export function drawBattleBackdrop(scene:Phaser.Scene,key:string,origin:{x:numbe
     .setCrop((source.width-cropWidth)/2,(source.height-cropHeight)/2,cropWidth,cropHeight).setDepth(depth);
   return {backdrop,image};
 }
+
+/** 게임과 검수기가 같은 배경·그림자·효과 레이어를 구성한다. */
+export function createBattleStage(scene:Phaser.Scene,options:{backgroundKey:string;effectKey:string;origin:{x:number;y:number};width:number;height:number;backgroundHeight:number;depth:number}){
+  const backdrop=drawBattleBackdrop(scene,options.backgroundKey,options.origin,options.width,options.height,options.backgroundHeight,options.depth);
+  const shadows=scene.add.graphics().setDepth(options.depth+1);
+  const effect=scene.add.image(0,0,options.effectKey).setOrigin(0.5).setDepth(options.depth+3).setVisible(false);
+  return {...backdrop,shadows,effect};
+}

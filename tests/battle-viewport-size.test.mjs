@@ -6,9 +6,10 @@ const {calculateBattleViewport}=await import(`data:text/javascript;base64,${Buff
 test('소형부터 초대형까지 초대형 기준으로 같은 화면 구도를 쓴다',()=>{
  const views=[0.5,1,1.5,2].map(size=>calculateBattleViewport(720,360,size,2/3,5/6));
  assert.deepEqual(views,[views[0],views[0],views[0],views[0]]);
- assert.equal(views[0].baseHeight,120);
- assert.equal(views[3].baseHeight*2,240);
- assert.equal(views[0].ground,300);
+ assert.equal(views[0].baseHeight,72);
+ assert.equal(views[3].baseHeight*2,144);
+ assert.equal(views[0].ground,252);
  assert.equal(views[0].backgroundHeight,216);
- assert.equal(views[0].ground-views[3].baseHeight*2,60);
+ assert.equal(views[0].ground,72+216*5/6);
+ assert.equal(views[0].ground-views[3].baseHeight*2,108);
 });

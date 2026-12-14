@@ -5,7 +5,21 @@ import {createHash} from 'node:crypto';
 import {EventEmitter} from 'node:events';
 import {build} from 'esbuild';
 const {outputFiles}=await build({stdin:{contents:`export * from './src/game/animation/cellAnimation';export * from './src/game/animation/cellAsset';export * from './src/game/animation/cellActor';`,resolveDir:process.cwd()},bundle:true,write:false,format:'esm',platform:'node'});
-const {CellAnimation,CellActor,readCellAsset,verifyCellSheet}=await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
+const {CellAnimation,CellActor,readCellAsset,verifyCellSheet,hurtMarkerOffset}=await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
+
+test('프레임 마커는 클립 내 프레임만 참조하며 피격 시작은 하나만 허용한다',()=>{
+ const data=copy();
+ data.markers=[{clipId:data.clips[0].clipId,frameIndex:0,type:'hit'}];
+ assert.equal(new CellAnimation(data).data.markers[0].frameIndex,0);
+ assert.throws(()=>new CellAnimation({...data,markers:[{...data.markers[0],frameIndex:999}]}));
+ assert.throws(()=>new CellAnimation({...data,markers:[data.markers[0],data.markers[0]]}));
+});
+test('피격 시작 마커는 앞선 프레임의 길이만큼 재생 시작을 이동한다',()=>{
+ const data=copy(),clip=data.clips[0];
+ data.markers=[{clipId:clip.clipId,frameIndex:1,type:'hurtStart'}];
+ assert.equal(hurtMarkerOffset(new CellAnimation(data).data,clip.clipId),clip.frames[0].durationMs);
+ assert.equal(hurtMarkerOffset({...data,markers:[]},clip.clipId),0);
+});
 const manifest=JSON.parse(readFileSync('tests/fixtures/cell-animation-v2.json','utf8'));
 const copy=()=>structuredClone(manifest.animation);
 

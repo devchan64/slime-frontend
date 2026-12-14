@@ -7,8 +7,9 @@ import {build} from 'esbuild';
 // 실제 연출·타임라인·배치·설정 코드를 실행하고 그래픽 장치와 에셋 로더만 격리한다.
 const currentModuleStubs={
  '../animation/idleActors':`
- const currentAnimationData={animationId:'fixture',version:1,frames:[{frameId:'body',rect:{x:0,y:0,width:10,height:10},anchor:{x:3,y:9}}],clips:[{action:'idle',frames:[{durationMs:100},{durationMs:100}]}]};
- export const ACTOR_IDLE_ASSETS=Object.fromEntries(['human','beast'].map(currentActorKind=>[currentActorKind,{key:currentActorKind,animation:{data:currentAnimationData}}]));
+ const currentAnimationData={animationId:'fixture',version:'v1',sheet:{width:10,height:10},frames:[{frameId:'body',rect:{x:0,y:0,width:10,height:10},anchor:{x:3,y:9}}],clips:[{clipId:'idle',action:'idle',frames:[{durationMs:100},{durationMs:100}]}]};
+ const animation={data:currentAnimationData,sample:()=>({frame:currentAnimationData.frames[0]})};
+ export const ACTOR_IDLE_ASSETS=Object.fromEntries(['human','beast'].map(currentActorKind=>[currentActorKind,{key:currentActorKind,url:'fixture.png',animation}]));
  export function createActorIdleImage(currentRenderScene,currentActorKind,currentActorPosition,currentDisplayHeight){return currentRenderScene.add.image(currentActorPosition.x,currentActorPosition.y,currentActorKind).setScale(currentDisplayHeight/10);}
  export function updateActorIdleFrame(currentRenderImage){currentRenderImage.setOrigin(.3,.9);}
  `,
@@ -16,6 +17,11 @@ const currentModuleStubs={
  '../terrain/sizes':`export function actorSize(currentUnitRecord){return {scale:currentUnitRecord?.sizeScale??1};}`,
  '../mapViewportRendering':`export function readMapViewportStatus(){return 'active';}`,
  './actionEffects':`export const BATTLE_BACKGROUND_TEXTURE_KEY='forest-background'; export const BATTLE_HEALING_TEXTURE_KEY='healing',BATTLE_IMPACT_TEXTURE_KEY='impact';`,
+ '../animation/playerSlash':`export const PLAYER_SLASH_BODY_HEIGHT=80; export const PLAYER_SLASH_ASSET={key:'slash',animation:{data:{clips:[]}}};`,
+ '../animation/monsterAttack':`export const MONSTER_ATTACK_ASSETS={}, MONSTER_HURT_ASSETS={}, MONSTER_READY_ASSETS={}; export function getMonsterAttackClip(){} export function getMonsterHurtDuration(){return 0} export function updateMonsterActionFrame(){return false}`,
+ '../animation/monsterBattleAssets':`export function battleMonsterKind(kind){return kind}`,
+ './battleShadow':`export function resolveBattleSpriteShadow(){return {width:.48,height:.1,opacity:.45}}`,
+ '../../i18n':`export function t(key){return {'battle.resultMiss':'빗나감','battle.resultImmune':'무효'}[key]??key}`,
  phaser:'export default {};',
 };
 const {outputFiles:currentRendererBundle}=await build({stdin:{contents:"export {BattleActionPresentation} from './src/game/battle/actionPresentation.ts'; export {saveBattleActionSettings,readBattleActionSettings} from './src/game/battle/actionSettings.ts';",resolveDir:process.cwd()},bundle:true,write:false,platform:'browser',format:'esm',plugins:[{
@@ -29,24 +35,25 @@ const {BattleActionPresentation,saveBattleActionSettings,readBattleActionSetting
 const currentOpaquePixels=new Uint8ClampedArray(400).fill(255);
 globalThis.document={hidden:false,createElement:()=>({width:10,height:10,getContext:()=>({drawImage(){},getImageData(){return {data:currentOpaquePixels};}})})};
 globalThis.localStorage={getItem:()=>null,setItem(){}};
+globalThis.window={devicePixelRatio:1,matchMedia:()=>({matches:false})};
 
 function createRendererFixture(currentFixtureOptions={}){
- const currentSceneRecord={children:{list:[]},game:{canvas:{dataset:{}}},cameras:{main:{width:currentFixtureOptions.viewportWidth??800,height:currentFixtureOptions.viewportHeight??600,zoom:currentFixtureOptions.cameraZoom??1,getWorldPoint:()=>({x:0,y:0})}},textures:{get:()=>({getSourceImage:()=>({width:10,height:10})})}};
+ const currentSceneRecord={children:{list:[]},game:{canvas:{dataset:{}}},cameras:{main:{width:currentFixtureOptions.viewportWidth??800,height:currentFixtureOptions.viewportHeight??600,zoom:currentFixtureOptions.cameraZoom??1,getWorldPoint(x=0,y=0){return {x:x/this.zoom,y:y/this.zoom}}}},textures:{exists:key=>key==='human'||key==='beast',get:()=>({getSourceImage:()=>({width:10,height:10}),has:()=>false,add:()=>true})}};
  function createRenderObject(currentObjectKind,currentPositionX=0,currentPositionY=0,currentTextureKey=''){
   const currentObjectRecord={scene:currentSceneRecord,kind:currentObjectKind,x:currentPositionX,y:currentPositionY,texture:currentTextureKey,visible:true,scaleX:1,scaleY:1,rotation:0,flipX:false,originX:.3,originY:.9,frame:{name:'cell:fixture@1:body'},data:{},text:'',alpha:1,
    setCrop(currentCropX,currentCropY,currentCropWidth,currentCropHeight){this.crop={x:currentCropX,y:currentCropY,width:currentCropWidth,height:currentCropHeight};return this;},setResolution(currentTextResolution){this.resolution=currentTextResolution;return this;},setDepth(){return this;},setOrigin(currentOriginX,currentOriginY=currentOriginX){this.originX=currentOriginX;this.originY=currentOriginY;return this;},
    setVisible(currentNextVisible){this.visible=currentNextVisible;return this;},setFlipX(currentNextFlip){this.flipX=currentNextFlip;return this;},
    setScale(currentNextScale){this.scaleX=currentNextScale;this.scaleY=currentNextScale;return this;},setData(currentDataKey,currentDataValue){this.data[currentDataKey]=currentDataValue;return this;},getData(currentDataKey){return this.data[currentDataKey];},
    setX(currentNextPosition){this.x=currentNextPosition;return this;},setPosition(currentNextX,currentNextY){this.x=currentNextX;this.y=currentNextY;return this;},
-   setText(currentNextText){this.text=currentNextText;return this;},setAlpha(currentNextAlpha){this.alpha=currentNextAlpha;return this;},setDisplaySize(){return this;},clear(){return this;},fillStyle(){return this;},fillEllipse(){return this;},
-   destroy(){currentSceneRecord.children.list=currentSceneRecord.children.list.filter(currentChildObject=>currentChildObject!==this);this.scene=null;},
+   children:[],width:20,height:20,add(child){this.children.push(child);child.parentContainer=this;return this;},setTexture(key,name){this.texture=key;this.frame.name=name;return this;},setText(currentNextText){this.text=currentNextText;return this;},setAlpha(currentNextAlpha){this.alpha=currentNextAlpha;return this;},setDisplaySize(){return this;},clear(){return this;},fillStyle(){return this;},fillEllipse(){return this;},
+   destroy(){for(const child of this.children)child.destroy();currentSceneRecord.children.list=currentSceneRecord.children.list.filter(currentChildObject=>currentChildObject!==this);this.scene=null;},
   };
   currentSceneRecord.children.list.push(currentObjectRecord);return currentObjectRecord;
  }
- currentSceneRecord.add={rectangle:(...currentArguments)=>createRenderObject('rectangle',...currentArguments),image:(...currentArguments)=>createRenderObject('image',...currentArguments),text:(currentPositionX,currentPositionY,currentLabelText,currentLabelStyle)=>Object.assign(createRenderObject('text',currentPositionX,currentPositionY),{text:currentLabelText,style:currentLabelStyle}),graphics:()=>createRenderObject('graphics')};
+ currentSceneRecord.add={rectangle:(...currentArguments)=>createRenderObject('rectangle',...currentArguments),image:(...currentArguments)=>createRenderObject('image',...currentArguments),text:(currentPositionX,currentPositionY,currentLabelText,currentLabelStyle)=>Object.assign(createRenderObject('text',currentPositionX,currentPositionY),{text:currentLabelText,style:currentLabelStyle}),container:()=>createRenderObject('container'),graphics:()=>createRenderObject('graphics')};
  const currentOriginalObject=createRenderObject('original');
  const currentHiddenObject=createRenderObject('hidden').setVisible(false);
- const currentRendererInstance=new BattleActionPresentation(currentSceneRecord);
+ const currentRendererInstance=new BattleActionPresentation(currentSceneRecord,()=> 'forest-background',()=> 'hero');
  const currentBaseBattle={id:'fixture',status:'ACTIVE',units:[{id:'hero',name:'test',automaticPlay:currentFixtureOptions.automaticPlay??false,side:currentFixtureOptions.actorSide??'ally',appearance:'beast',hp:10,sizeScale:currentFixtureOptions.sizeScale??1},{id:'enemy',name:'beast',side:currentFixtureOptions.targetSide??'enemy',appearance:'beast',hp:10,sizeScale:currentFixtureOptions.sizeScale??.5}],log:[]};
  currentRendererInstance.synchronizePresentationState(currentBaseBattle,'local-test');
  const currentActionBattle={...currentBaseBattle,log:[{action:'ATTACK',unitId:'hero',targetId:'enemy',damage:2,...currentFixtureOptions.resultOverrides}]};
@@ -112,13 +119,15 @@ test('한 렌더 프레임에 소비한 복수 타격의 수치는 한 번씩 �
  currentTestFixture.currentRendererInstance.updateActionPresentation(500);
  const currentResultObjects=currentTestFixture.currentSceneRecord.children.list.filter(currentRenderObject=>['1','2','3'].includes(currentRenderObject.text));
  assert.equal(currentResultObjects.length,3);
- assert.ok(currentResultObjects.every(currentRenderObject=>currentRenderObject.alpha===0));
- const currentInitialPositions=currentResultObjects.map(currentRenderObject=>currentRenderObject.y);
+ const currentResultRows=currentResultObjects.map(currentRenderObject=>currentRenderObject.parentContainer);
+ assert.ok(currentResultRows.every(currentRenderObject=>currentRenderObject.alpha===0));
+ currentTestFixture.currentRendererInstance.updateActionPresentation(501);
+ const currentInitialPositions=currentResultRows.map(currentRenderObject=>currentRenderObject.y);
  assert.equal(new Set(currentInitialPositions).size,3);
  currentTestFixture.currentRendererInstance.updateActionPresentation(600);
- assert.ok(currentResultObjects.every((currentRenderObject,currentResultIndex)=>currentRenderObject.alpha===1&&currentRenderObject.y<currentInitialPositions[currentResultIndex]));
+ assert.ok(currentResultRows.every(currentRenderObject=>currentRenderObject.alpha===1));
  currentTestFixture.currentRendererInstance.updateActionPresentation(1100);
- assert.ok(currentResultObjects.every(currentRenderObject=>currentRenderObject.alpha>0&&currentRenderObject.alpha<1));
+ assert.ok(currentResultRows.every((currentRenderObject,currentResultIndex)=>currentRenderObject.alpha>0&&currentRenderObject.alpha<1&&currentRenderObject.y<currentInitialPositions[currentResultIndex]));
  currentTestFixture.currentRendererInstance.updateActionPresentation(1200);
  assertRendererRestored(currentTestFixture);
 });
@@ -188,14 +197,14 @@ test('서로 다른 타격의 숫자는 이전 숫자의 수명과 고정 좌표
  const currentTestFixture=createRendererFixture({resultOverrides:{presentationHitTimesMs:[0,150],presentationHits:[{damage:4},{damage:7}]}});
  currentTestFixture.currentRendererInstance.updateActionPresentation(140);
  currentTestFixture.currentRendererInstance.updateActionPresentation(240);
- const currentFirstLabel=currentTestFixture.currentSceneRecord.children.list.find(currentRenderObject=>currentRenderObject.text==='4');
+ const currentFirstLabel=currentTestFixture.currentSceneRecord.children.list.find(currentRenderObject=>currentRenderObject.text==='4').parentContainer;
  const currentFirstPosition=currentFirstLabel.x;
  currentTestFixture.currentRendererInstance.updateActionPresentation(290);
- const currentSecondLabel=currentTestFixture.currentSceneRecord.children.list.find(currentRenderObject=>currentRenderObject.text==='7');
+ const currentSecondLabel=currentTestFixture.currentSceneRecord.children.list.find(currentRenderObject=>currentRenderObject.text==='7').parentContainer;
  assert.equal(currentFirstLabel.alpha,1);assert.equal(currentSecondLabel.alpha,0);
  assert.equal(currentFirstLabel.x,currentFirstPosition);
  currentTestFixture.currentRendererInstance.updateActionPresentation(840);
- assert.equal(currentFirstLabel.alpha,0);
+ assert.equal(currentFirstLabel.scene,null);
  assert.ok(currentSecondLabel.alpha>0);
  currentTestFixture.currentRendererInstance.updateActionPresentation(1200);
  assertRendererRestored(currentTestFixture);
@@ -206,12 +215,13 @@ test('화면 배율이 달라도 연출의 화면상 크기·피격점은 유지
  for(const currentCameraZoom of [.5,1,2]){
   const currentTestFixture=createRendererFixture({cameraZoom:currentCameraZoom});
   currentTestFixture.currentRendererInstance.updateActionPresentation(240);
+  currentTestFixture.currentRendererInstance.updateActionPresentation(241);
   const currentTargetImage=currentTestFixture.currentSceneRecord.children.list.find(currentRenderObject=>currentRenderObject.texture==='beast');
   const currentHitCoordinates=currentTestFixture.currentSceneRecord.game.canvas.dataset.battleHitPoint.split(',').map(Number);
   const currentDamageLabel=currentTestFixture.currentSceneRecord.children.list.find(currentRenderObject=>currentRenderObject.text==='2');
-  const currentScreenFontSize=parseFloat(currentDamageLabel.style.fontSize)*currentCameraZoom;
-  assert.ok(Math.abs(currentScreenFontSize-31.68)<.01);
-  assert.equal(currentDamageLabel.resolution,Math.max(1,currentCameraZoom));
+  const currentScreenFontSize=parseFloat(currentDamageLabel.style.fontSize)*currentDamageLabel.parentContainer.scaleX*currentCameraZoom;
+  assert.equal(currentScreenFontSize,20);
+  assert.equal(currentDamageLabel.resolution,1);
   currentScreenMeasurements.push([currentTargetImage.x*currentCameraZoom,currentTargetImage.y*currentCameraZoom,currentTargetImage.scaleX*currentCameraZoom,...currentHitCoordinates.map(currentCoordinateValue=>currentCoordinateValue*currentCameraZoom)]);
   currentTestFixture.currentRendererInstance.skipActionPresentation();
   assert.equal(currentTestFixture.currentSceneRecord.cameras.main.zoom,currentCameraZoom);
@@ -247,6 +257,8 @@ test('자동전투는 수동 연출과 같은 타격·복원 순서를 절반의
   currentTestFixture.currentRendererInstance.updateActionPresentation(240/currentPlaybackSpeed);
   assert.equal(currentTestFixture.currentSceneRecord.game.canvas.dataset.battleEffect,'impact');
   currentTestFixture.currentRendererInstance.updateActionPresentation(1200/currentPlaybackSpeed);
+  assert.equal(currentTestFixture.currentRendererInstance.isPresentationActive(),false);
+  currentTestFixture.currentRendererInstance.updateActionPresentation(2000);
   assertRendererRestored(currentTestFixture);
  }
 });

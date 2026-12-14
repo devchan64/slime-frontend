@@ -1,24 +1,28 @@
 import type Phaser from 'phaser';
 import type {Battle} from '../../client/types';
-import {CellAnimation} from './cellAnimation';
+import {CellAnimation,hurtMarkerOffset} from './cellAnimation';
 import {renderBattleSpriteFrame} from './battleSpriteFrame';
+import {shouldPlayBattleHurt} from '../battle/actionTimeline';
 import {queuePlayerSlashAsset} from './playerSlash';
 import {ACTOR_IDLE_ASSETS} from './idleActors';
 import {MONSTER_ATTACK_ASSETS,MONSTER_HURT_ASSETS,MONSTER_READY_ASSETS,battleMonsterKind,type MonsterBattleAsset} from './monsterBattleAssets';
 export {MONSTER_ATTACK_ASSETS,MONSTER_HURT_ASSETS,MONSTER_READY_ASSETS} from './monsterBattleAssets';
 export const SLIME_HURT_ASSET=MONSTER_HURT_ASSETS.slime;
 export function getMonsterHurtDuration(currentMonsterKind: string) {
-  return MONSTER_HURT_ASSETS[battleMonsterKind(currentMonsterKind)]?.animation.data.clips[0].frames.reduce((currentTotalDuration,currentFrameRecord)=>currentTotalDuration+currentFrameRecord.durationMs,0) ?? 0;
+  const animation=MONSTER_HURT_ASSETS[battleMonsterKind(currentMonsterKind)]?.animation;
+  if(!animation)return 0;
+  const clip=animation.data.clips[0];
+  return clip.frames.reduce((sum,frame)=>sum+frame.durationMs,0)-hurtMarkerOffset(animation.data,clip.clipId);
 }
 export function shouldPlayMonsterHurt(currentMonsterKind: string,currentOutcomeValue: string|undefined,currentElapsedTime: number) {
-  return currentElapsedTime>=0 && currentElapsedTime<getMonsterHurtDuration(currentMonsterKind) && !['miss','immune','healing'].includes(currentOutcomeValue??'');
+  return shouldPlayBattleHurt(currentElapsedTime,getMonsterHurtDuration(currentMonsterKind),currentOutcomeValue);
 }
 export function updateMonsterHurtFrame(currentActorImage: Phaser.GameObjects.Image,currentMonsterKind: string,currentElapsedTime: number) {
   return updateMonsterActionFrame(currentActorImage,MONSTER_HURT_ASSETS[battleMonsterKind(currentMonsterKind)],currentElapsedTime);
 }
 export const SLIME_HURT_DURATION = SLIME_HURT_ASSET.animation.data.clips[0].frames.reduce((currentTotalDuration,currentFrameRecord)=>currentTotalDuration+currentFrameRecord.durationMs,0);
 export function shouldPlaySlimeHurt(currentOutcomeValue:string|undefined,currentElapsedTime:number) {
-  return currentElapsedTime>=0&&currentElapsedTime<SLIME_HURT_DURATION&&!['miss','immune','healing'].includes(currentOutcomeValue??'');
+  return shouldPlayBattleHurt(currentElapsedTime,SLIME_HURT_DURATION,currentOutcomeValue);
 }
 
 export function queueMonsterAttackAssets(currentRenderScene: Phaser.Scene, currentBattleState: Battle) {

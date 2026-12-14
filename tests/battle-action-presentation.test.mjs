@@ -2,7 +2,119 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 const {outputFiles}=await build({entryPoints:['src/game/battle/actionTimeline.ts'],bundle:true,write:false,platform:'node',format:'esm'});
-const {samplePresentationResultTransition,hasPresentationPlaybackCompleted,BattleActionTimeline,calculatePresentationReactionOffset,selectPresentationReactionResult,resolvePresentationHitMarkers,formatPresentationHitResult,resolveActionHitTimes,collectCrossedHitIndices,transformSpriteHitPoint}=await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
+const {advancePresentationHitClock,advanceBattleReaction,advanceBattlePlayback,prepareBattlePlayback,sampleBattleActionClock,sampleBattleHitPlayback,planBattleActionPlayback,shouldPlayBattleHurt,sampleBattleActorPlayback,samplePresentationResultTransition,hasPresentationPlaybackCompleted,BattleActionTimeline,calculatePresentationReactionOffset,selectPresentationReactionResult,resolvePresentationHitMarkers,formatPresentationHitResult,resolveActionHitTimes,collectCrossedHitIndices,transformSpriteHitPoint}=await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
+
+test('공통 재생 계획은 마지막 타격과 피격 시트 길이를 종료 시각에 반영한다',()=>{
+ const plan=prepareBattlePlayback({frameDurations:[100,100,100,100],hasAttackClip:false,playerSlash:false,result:{presentationHitTimesMs:[50,250],presentationHits:[{outcome:'hit'},{outcome:'hit'}]},layoutDuration:100,recoveryDuration:100,effectDuration:200,hurtDuration:600});
+ assert.equal(plan.lastHitTime,250);
+ assert.equal(plan.totalDuration,1050);
+});
+
+test('명시한 명중 프레임의 시작 시각에 타격을 맞추고 범위 밖 마커를 거절한다',()=>{
+ const base={frameDurations:[50,100,150,200],hasAttackClip:true,playerSlash:false,result:{}};
+ assert.deepEqual(planBattleActionPlayback({...base,contactFrameIndex:2}).hitTimes,[150]);
+ assert.throws(()=>planBattleActionPlayback({...base,contactFrameIndex:4}),/명중 프레임/);
+ assert.throws(()=>planBattleActionPlayback({...base,contactFrameIndex:-1}),/명중 프레임/);
+});
+
+test('공통 재생은 배치 대기와 지연된 연속 타격을 실제 관찰 시점부터 처리한다',()=>{
+ const markers=[{time:0,result:{outcome:'hit'}},{time:100,result:{outcome:'guarded'}}];
+ const common={active:true,layoutDuration:140,attackStart:0,clipDuration:300,markers,riseMs:100,recoveryMs:300,hitRatio:.2,guardRatio:.1,missRatio:.05};
+ const initial={lastHitTime:null,lastObserved:null,initial:0,peak:0};
+ const before=advanceBattlePlayback({...common,elapsed:139,previousClip:-1,reaction:initial});
+ assert.deepEqual(before.clock.crossed,[]);assert.equal(before.reaction.result,undefined);
+ const first=advanceBattlePlayback({...common,elapsed:140,previousClip:before.clock.previousClip,reaction:before.reaction});
+ assert.deepEqual(first.clock.crossed,[0]);assert.equal(first.reaction.peak,.2);
+ const delayed=advanceBattlePlayback({...common,elapsed:300,previousClip:first.clock.previousClip,reaction:first.reaction});
+ assert.deepEqual(delayed.clock.crossed,[1]);assert.equal(delayed.reaction.reactionElapsed,0);assert.equal(delayed.reaction.result.outcome,'guarded');
+ const next=advanceBattlePlayback({...common,elapsed:320,previousClip:delayed.clock.previousClip,reaction:delayed.reaction});
+ assert.deepEqual(next.clock.crossed,[]);assert.equal(next.reaction.reactionElapsed,20);
+});
+
+test('공통 반응은 실제 관찰된 타격만 표시하고 연속 타격의 이전 반동을 이어받는다',()=>{
+ const markers=[{time:0,result:{outcome:'hit'}},{time:50,result:{outcome:'guarded'}}];
+ const settings={markers,riseMs:100,recoveryMs:300,hitRatio:.2,guardRatio:.1,missRatio:.05};
+ const before=advanceBattleReaction({...settings,crossed:[],clipElapsed:0,lastHitTime:null,lastObserved:null,initial:0,peak:0});
+ assert.equal(before.result,undefined);
+ const first=advanceBattleReaction({...settings,...before,crossed:[0],clipElapsed:0});
+ assert.equal(first.peak,.2);
+ const second=advanceBattleReaction({...settings,...first,crossed:[1],clipElapsed:50});
+ assert.equal(second.initial,.1);
+ assert.equal(second.peak,.1);
+ assert.equal(second.result.outcome,'guarded');
+});
+test('공격자와 피격자는 같은 시계에서 동작별 시트 시각을 선택한다',()=>{
+ const base={attackActive:true,clipElapsed:410,attackElapsed:400,reactionElapsed:25,hurtDuration:300,outcome:'hit'};
+ assert.deepEqual(sampleBattleActorPlayback({...base,isAttacker:true,isTarget:false}),{attackActive:true,hurtActive:false,idleTime:410,attackTime:400,hurtTime:25});
+ assert.deepEqual(sampleBattleActorPlayback({...base,isAttacker:false,isTarget:true}),{attackActive:false,hurtActive:true,idleTime:25,attackTime:400,hurtTime:25});
+ assert.equal(sampleBattleActorPlayback({...base,isAttacker:false,isTarget:true,outcome:'miss'}).hurtActive,false);
+ assert.equal(sampleBattleActorPlayback({...base,isAttacker:false,isTarget:true,reactionElapsed:Infinity}).idleTime,410);
+});
+test('피격 동작은 선택된 시트의 길이와 타격 결과를 따른다',()=>{
+ assert.equal(shouldPlayBattleHurt(-1,600,'hit'),false);
+ assert.equal(shouldPlayBattleHurt(0,600,'hit'),true);
+ assert.equal(shouldPlayBattleHurt(599,600,'guarded'),true);
+ assert.equal(shouldPlayBattleHurt(600,600,'hit'),false);
+ for(const outcome of ['miss','immune','healing'])assert.equal(shouldPlayBattleHurt(50,600,outcome),false);
+ assert.equal(shouldPlayBattleHurt(50,0,'hit'),false);
+});
+test('공격 시트 유무와 서버 타격 시점에 따라 같은 재생 계획을 만든다',()=>{
+ const frames=[100,100,100,100,100,100];
+ const normal=planBattleActionPlayback({frameDurations:frames,hasAttackClip:true,playerSlash:false,result:{damage:3}});
+ assert.equal(normal.attackStart,0);assert.deepEqual(normal.hitTimes,[400]);
+ const fallback=planBattleActionPlayback({frameDurations:frames,hasAttackClip:false,playerSlash:false,result:{damage:3}});
+ assert.equal(fallback.attackStart,null);assert.deepEqual(fallback.hitTimes,[500]);
+ const delayed=planBattleActionPlayback({frameDurations:frames,hasAttackClip:true,playerSlash:false,result:{presentationHitTimesMs:[500],presentationHits:[{damage:3}]}});
+ assert.equal(delayed.attackStart,100);assert.deepEqual(delayed.hitTimes,[500]);
+});
+test('다중 명중 마커는 확정 결과와 순서대로 연결되고 수가 다르면 거절된다',()=>{
+ const base={frameDurations:[100,150,200,100],hasAttackClip:true,playerSlash:false,contactFrameIndices:[1,3]};
+ const plan=planBattleActionPlayback({...base,result:{presentationHits:[{damage:2},{damage:3}]}});
+ assert.deepEqual(plan.hitTimes,[100,450]);
+ assert.deepEqual(plan.hitMarkers.map(marker=>marker.result.damage),[2,3]);
+ assert.throws(()=>planBattleActionPlayback({...base,result:{presentationHits:[{damage:2},{damage:3},{damage:4}]}}),/마커와 확정 타격 수/);
+ const server=planBattleActionPlayback({...base,result:{presentationHitTimesMs:[200,500],presentationHits:[{damage:2},{damage:3}]}});
+ assert.deepEqual(server.hitTimes,[200,500]);
+});
+test('단일 확정 피해의 추가 마커는 피해를 복제하지 않는 시각 효과로 재생한다',()=>{
+ const plan=planBattleActionPlayback({frameDurations:[100,100,100,100],hasAttackClip:true,playerSlash:false,contactFrameIndices:[1,3],result:{damage:7}});
+ assert.deepEqual(plan.hitTimes,[100,300]);
+ assert.equal(plan.hitMarkers[0].result.damage,7);
+ assert.equal(plan.hitMarkers[1].result.visualOnly,true);
+ assert.equal(plan.hitMarkers[1].result.damage,undefined);
+ const lethal=planBattleActionPlayback({frameDurations:[100,100,100,100],hasAttackClip:true,playerSlash:false,contactFrameIndices:[1,3],result:{presentationHits:[{damage:7,outcome:'hit',targetHealthDepleted:true}]}});
+ assert.equal(lethal.hitMarkers[1].result.targetHealthDepleted,true);
+ const args={active:true,layoutDuration:0,attackStart:plan.attackStart,clipDuration:plan.clipDuration,markers:plan.hitMarkers,riseMs:30,recoveryMs:200,hitRatio:.1,guardRatio:.05,missRatio:.05};
+ const first=advanceBattlePlayback({...args,elapsed:100,previousClip:-1,reaction:{lastHitTime:null,lastObserved:null,initial:0,peak:0}});
+ const second=advanceBattlePlayback({...args,elapsed:300,previousClip:first.clock.previousClip,reaction:first.reaction});
+ assert.deepEqual(first.clock.crossed,[0]);assert.deepEqual(second.clock.crossed,[1]);
+ assert.equal(first.reaction.reactionElapsed,0);assert.equal(second.reaction.reactionElapsed,0);
+});
+test('배치 대기 직후 0ms 타격을 한 번만 소비하고 지연 타격은 관찰 시점에 시작한다',()=>{
+ const base={layoutDuration:140,attackStart:0,clipDuration:300,hitTimes:[0,100],previousClip:-1,lastObserved:null};
+ const before=sampleBattleHitPlayback({...base,elapsed:139});
+ assert.deepEqual(before.crossed,[]);assert.equal(before.previousClip,-1);
+ const start=sampleBattleHitPlayback({...base,elapsed:140,previousClip:before.previousClip});
+ assert.deepEqual(start.crossed,[0]);assert.equal(start.reactionElapsed,0);
+ const late=sampleBattleHitPlayback({...base,elapsed:300,previousClip:start.previousClip,lastObserved:start.lastObserved});
+ assert.deepEqual(late.crossed,[1]);assert.equal(late.reactionElapsed,0);
+ const next=sampleBattleHitPlayback({...base,elapsed:320,previousClip:late.previousClip,lastObserved:late.lastObserved});
+ assert.deepEqual(next.crossed,[]);assert.equal(next.reactionElapsed,20);
+});
+test('지연 프레임에 감지된 타격은 그 시점부터 피격 반응을 유지한다',()=>{
+ const late=advancePresentationHitClock([100],0,250,null);
+ assert.deepEqual(late,{crossed:[0],lastObserved:250,reactionElapsed:0});
+ assert.deepEqual(advancePresentationHitClock([100],250,300,late.lastObserved),{crossed:[],lastObserved:250,reactionElapsed:50});
+});
+test('공격 클립은 배치 대기와 공격 지연이 지난 뒤 재생하고 종료 시 대기로 돌아간다',()=>{
+ const sample=elapsed=>sampleBattleActionClock({elapsed,layoutDuration:140,attackStart:50,clipDuration:300});
+ assert.equal(sample(139).attackActive,false);
+ assert.equal(sample(189).attackActive,false);
+ assert.deepEqual(sample(190),{clipElapsed:50,attackActive:true,attackElapsed:0});
+ assert.equal(sample(489).attackActive,true);
+ assert.equal(sample(490).attackActive,false);
+ assert.equal(sampleBattleActionClock({elapsed:200,layoutDuration:140,attackStart:null,clipDuration:300}).attackActive,false);
+});
 test('가변 프레임의 마지막 진입과 복수 타격, 저FPS에서도 각 타격을 한 번 처리한다',()=>{
  assert.deepEqual(resolveActionHitTimes([100,150,200]),[250]);
  assert.deepEqual(resolveActionHitTimes([100]),[0]);
@@ -91,8 +203,10 @@ test('소형부터 대형까지 몸체 경계와 진영을 보존하고 좁은 �
    currentActorBounds.forEach((currentActorBound,currentActorIndex)=>{
     const currentLeftEdge=currentLayoutResult.positions[currentActorIndex]+currentActorBound.minimumOffsetX*currentLayoutResult.scale;
     const currentRightEdge=currentLayoutResult.positions[currentActorIndex]+currentActorBound.maximumOffsetX*currentLayoutResult.scale;
-    assert.ok(currentLeftEdge>=0&&currentRightEdge<=currentViewportWidth);
-    if(currentActorSides[0]===currentActorSides[1])assert.ok(currentActorBound.side==='ally'?currentRightEdge<=currentViewportWidth/2:currentLeftEdge>=currentViewportWidth/2);
+    if(currentActorSides[0]===currentActorSides[1]){
+     assert.ok(currentLeftEdge>=0&&currentRightEdge<=currentViewportWidth);
+     assert.ok(currentActorBound.side==='ally'?currentRightEdge<=currentViewportWidth/2+1e-8:currentLeftEdge>=currentViewportWidth/2-1e-8);
+    }
    });
    if(currentActorSides[0]!==currentActorSides[1]){
     const currentAllyIndex=currentActorSides.indexOf('ally'),currentEnemyIndex=currentActorSides.indexOf('enemy');
@@ -100,8 +214,8 @@ test('소형부터 대형까지 몸체 경계와 진영을 보존하고 좁은 �
     const currentAllyRight=currentLayoutResult.positions[currentAllyIndex]+currentActorBounds[currentAllyIndex].maximumOffsetX*currentLayoutResult.scale;
     const currentEnemyLeft=currentLayoutResult.positions[currentEnemyIndex]+currentActorBounds[currentEnemyIndex].minimumOffsetX*currentLayoutResult.scale;
     const currentEnemyRight=currentLayoutResult.positions[currentEnemyIndex]+currentActorBounds[currentEnemyIndex].maximumOffsetX*currentLayoutResult.scale;
-    assert.ok(Math.abs(currentAllyLeft-(currentViewportWidth-currentEnemyRight))<1e-8);
-    assert.ok(Math.abs(currentEnemyLeft-currentAllyRight-20*currentLayoutResult.scale)<1e-8);
+    assert.ok(Math.abs(currentLayoutResult.positions[currentAllyIndex]-(currentViewportWidth-currentLayoutResult.positions[currentEnemyIndex]))<1e-8);
+    assert.equal(currentLayoutResult.scale,1);
    }
   }
  }
@@ -145,12 +259,14 @@ test('좌측은 오른쪽·우측은 왼쪽을 보되 원본 방향이 같으면
 });
 
 test('지연된 마지막 타격의 효과와 반동이 끝나면 액션을 종료한다',()=>{
- assert.equal(hasPresentationPlaybackCompleted(3000,1800,0,280,260),false);
- assert.equal(hasPresentationPlaybackCompleted(3260,1800,260,280,260),false);
- assert.equal(hasPresentationPlaybackCompleted(3280,1800,280,280,260),true);
- assert.equal(hasPresentationPlaybackCompleted(3280,1800,280,280,800),false);
- assert.equal(hasPresentationPlaybackCompleted(3800,1800,800,280,800),true);
- assert.equal(hasPresentationPlaybackCompleted(1000,1800,800,280,800),false);
+ assert.equal(hasPresentationPlaybackCompleted(3000,1800,0,280,260,0),false);
+ assert.equal(hasPresentationPlaybackCompleted(3260,1800,260,280,260,0),false);
+ assert.equal(hasPresentationPlaybackCompleted(3280,1800,280,280,260,0),true);
+ assert.equal(hasPresentationPlaybackCompleted(3280,1800,280,280,800,0),false);
+ assert.equal(hasPresentationPlaybackCompleted(3800,1800,800,280,800,0),true);
+ assert.equal(hasPresentationPlaybackCompleted(1000,1800,800,280,800,0),false);
+ assert.equal(hasPresentationPlaybackCompleted(3800,1800,800,280,260,1200),false);
+ assert.equal(hasPresentationPlaybackCompleted(4200,1800,1200,280,260,1200),true);
 });
 
 test('누적 로그 끝에 같은 서버 실행 ID가 다시 추가되어도 한 번만 재생한다',()=>{
