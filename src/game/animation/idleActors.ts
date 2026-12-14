@@ -7,6 +7,7 @@ import newMonsterMetadata2 from "../../../../slime-assets/assets/sprites/monster
 import newMonsterMetadata1 from "../../../../slime-assets/assets/sprites/monsters/registered/mist-frog/idle-v1/sheet.animation.json";
 import newMonsterMetadata0 from "../../../../slime-assets/assets/sprites/monsters/registered/moss-turtle/idle-v1/sheet.animation.json";
 import { createBoardActorAnimation } from './boardAnimation';
+import { calculateMonsterIdleScale } from './actorScale';
 import { calculateIdlePhase } from "./idlePhase";
 import type Phaser from "phaser";
 import { type Direction } from "./cellAnimation";
@@ -57,7 +58,6 @@ export const ACTOR_IDLE_ASSETS = {
   "crystal-lizard": { key: "idle-crystal-lizard", url: new URL("../../../../slime-assets/assets/sprites/monsters/registered/crystal-lizard/idle-v1/sheet.png", import.meta.url).href, animation: createBoardActorAnimation(actorIdleMetadata10) },
 } as const;
 export type IdleActorKind = keyof typeof ACTOR_IDLE_ASSETS;
-const IDLE_BODY_HEIGHT_RATIO = 0.75;
 const REST_REFERENCE_BODY_HEIGHT = resolveCharacterBodyHeight(characterRestSourceMetadata, restingCharacterMetadata);
 const DEFAULT_IDLE_BODY_HEIGHT = resolveCharacterBodyHeight(characterIdleSourceMetadata, actorIdleMetadata0);
 if (!Number.isFinite(DEFAULT_IDLE_BODY_HEIGHT) || DEFAULT_IDLE_BODY_HEIGHT <= 0) throw new Error("기본 캐릭터 기준 높이가 올바르지 않습니다.");
@@ -94,7 +94,7 @@ export function createActorIdleImage(actorRenderScene: Phaser.Scene, actorIdleKi
   const idlePhaseOffset = calculateIdlePhase(actorStableIdentifier, idleCycleDuration);
   const initialIdleFrame = actorIdleAsset.animation.data.frames[0];
   const actorRenderImage = actorRenderScene.add.image(actorWorldPosition.x, actorWorldPosition.y, actorIdleAsset.key)
-    .setScale(actorDisplayHeight / (actorIdleKind === "human" ? DEFAULT_IDLE_BODY_HEIGHT : actorIdleKind === "human-rest" ? REST_REFERENCE_BODY_HEIGHT : initialIdleFrame.rect.height * IDLE_BODY_HEIGHT_RATIO))
+    .setScale(actorIdleKind === "human" ? actorDisplayHeight / DEFAULT_IDLE_BODY_HEIGHT : actorIdleKind === "human-rest" ? actorDisplayHeight / REST_REFERENCE_BODY_HEIGHT : calculateMonsterIdleScale(actorDisplayHeight, initialIdleFrame.rect.height))
     .setData("actorDisplayHeight", actorDisplayHeight).setData("idlePhaseOffset", idlePhaseOffset).setData("actorIdleKind", actorIdleKind).setData("characterRestingFacing", actorScreenDirection);
   updateActorIdleFrame(actorRenderImage, actorScreenDirection);
   if (actorIdleKind === 'human' || actorIdleKind === 'human-rest') attachCharacterOutlineLayers(actorRenderImage);
