@@ -4,6 +4,7 @@ import {presentationContactTime,calculateBattleApproach} from './actionTimeline'
 import {getMonsterAttackClip,updateMonsterAttackFrame,updateMonsterHurtFrame,updateMonsterActionFrame,shouldPlayMonsterHurt,getMonsterHurtDuration,MONSTER_ATTACK_ASSETS,MONSTER_HURT_ASSETS,MONSTER_READY_ASSETS} from '../animation/monsterAttack';
 import {battleMonsterKind} from '../animation/monsterBattleAssets';
 import {calculateMonsterIdleScale} from '../animation/actorScale';
+import {battleSpriteScale} from './battleSpriteScale';
 import {PLAYER_SLASH_ASSET,updatePlayerSlashFrame} from '../animation/playerSlash';
 import {BATTLE_BACKGROUND_TEXTURE_KEY,BATTLE_HEALING_TEXTURE_KEY,BATTLE_IMPACT_TEXTURE_KEY} from './actionEffects';
 import {resolveActorArtworkDirection} from '../animation/facing';
@@ -125,7 +126,7 @@ export class BattleActionPresentation {
       for(const [currentActorIndex,currentActorObject] of currentActorObjects.entries()){
         currentActorObject.basePositionX=currentViewOrigin.x+currentActorLayout.positions[currentActorIndex];
         currentActorObject.displayHeight*=currentActorLayout.scale;
-        currentActorObject.renderImage.setScale(currentActorObject.renderImage.scaleX*currentActorLayout.scale).setData('actorDisplayHeight',currentActorObject.displayHeight);
+        currentActorObject.renderImage.setScale(currentActorObject.renderImage.scaleX*currentActorLayout.scale).setData('actorDisplayHeight',currentActorObject.displayHeight).setData('battleBaseScale',currentActorObject.renderImage.scaleX);
         currentActorObject.actorNameLabel?.setX(currentActorObject.basePositionX).setScale(currentActorLayout.scale);
       }
       const currentActorAnimation=ACTOR_IDLE_ASSETS[currentActorObjects[0].actorKind].animation;
@@ -223,6 +224,11 @@ export class BattleActionPresentation {
           const currentReadyTime=currentActorIndex===0?currentClipElapsed:Math.max(0,currentReactionElapsed===Infinity?currentClipElapsed:currentReactionElapsed);
           if(currentReadyAsset){if(!updateMonsterActionFrame(currentActorImage,currentReadyAsset,currentReadyTime))throw Error('전투 준비 시트가 로드되지 않았습니다: '+currentActorObject.actorKind);}
           else updateActorIdleFrame(currentActorImage,'down_left',currentReadyTime);
+        }
+        if(currentActorObject.actorKind!=='human'){
+          const currentAction=renderedMonsterAttack?'attack':renderedSlimeHurt?'hurt':'ready';
+          const currentAsset=(currentAction==='attack'?MONSTER_ATTACK_ASSETS:currentAction==='hurt'?MONSTER_HURT_ASSETS:MONSTER_READY_ASSETS)[battleMonsterKind(currentActorObject.actorKind)];
+          currentActorImage.setScale(currentActorImage.getData('battleBaseScale')*battleSpriteScale(currentActorObject.actorKind,currentAction,currentAsset.animation.data.version));
         }
         if(currentActorImage.flipX)currentActorImage.setOrigin(1-currentActorImage.originX,currentActorImage.originY);
         const currentShadowActorKind=currentActorObject.actorKind==='ash-fox-combat'?'ash-fox':currentActorObject.actorKind;

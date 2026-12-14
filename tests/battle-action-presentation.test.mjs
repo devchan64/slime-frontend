@@ -200,6 +200,13 @@ test('연결된 몬스터 공격과 슬라임 피격은 여덟 프레임을 한 
     assert.ok(currentAttackModule.exports.getMonsterHurtDuration(currentMonsterId)>0,currentMonsterId);
   }
   assert.equal(currentAttackModule.exports.getMonsterHurtDuration('ash-fox-combat'),currentAttackModule.exports.getMonsterHurtDuration('ash-fox'));
+  const scaleBundle=await build({entryPoints:['src/game/battle/battleSpriteScale.ts'],bundle:true,write:false,platform:'node',format:'cjs'});
+  const scaleModule={exports:{}};
+  new Function('module','exports',scaleBundle.outputFiles[0].text)(scaleModule,scaleModule.exports);
+  const scale=scaleModule.exports.battleSpriteScale;
+  assert.equal(scale('giant','hurt','v1')*415,349);
+  assert.equal(scale('giant','hurt','v2'),1);
+  assert.equal(scale('giant','attack','v3'),1);
   assert.ok(currentAttackAssets.slime);
   for(const [currentMonsterId,currentAttackAsset] of Object.entries(currentAttackAssets)){
     const attackAnimationRecord=currentAttackAsset.animation.data;
