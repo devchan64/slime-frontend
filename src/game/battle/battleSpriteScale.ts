@@ -3,5 +3,6 @@ const BATTLE_SPRITE_SCALE:Record<string,number> = {
   'giant/hurt-v1': 349 / 415,
 };
 export function battleSpriteScale(kind:string,action:'ready'|'attack'|'hurt',version:string):number {
-  return BATTLE_SPRITE_SCALE[`${kind==='ash-fox-combat'?'ash-fox':kind}/${action}-${version}`] ?? 1;
+  const baseVersion=version.split('.edit-')[0];
+  return BATTLE_SPRITE_SCALE[`${kind==='ash-fox-combat'?'ash-fox':kind}/${action}-${baseVersion}`] ?? 1;
 }

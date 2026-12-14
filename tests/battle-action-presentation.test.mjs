@@ -205,6 +205,7 @@ test('연결된 몬스터 공격과 슬라임 피격은 여덟 프레임을 한 
   new Function('module','exports',scaleBundle.outputFiles[0].text)(scaleModule,scaleModule.exports);
   const scale=scaleModule.exports.battleSpriteScale;
   assert.equal(scale('giant','hurt','v1')*415,349);
+  assert.equal(scale('giant','hurt','v1.edit-2026-12-14_15-00-00-abcdef12')*415,349);
   assert.equal(scale('giant','hurt','v2'),1);
   assert.equal(scale('giant','attack','v3'),1);
   assert.ok(currentAttackAssets.slime);
