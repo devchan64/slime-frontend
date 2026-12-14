@@ -1,6 +1,9 @@
+import {drawBattleBackdrop} from './battleBackdrop';
 import {readBattleSpriteGeometry} from './spriteGeometry';
-import {presentationContactTime} from './actionTimeline';
-import {getMonsterAttackClip,updateMonsterAttackFrame,updateMonsterHurtFrame,shouldPlayMonsterHurt,getMonsterHurtDuration,MONSTER_ATTACK_ASSETS,MONSTER_HURT_ASSETS} from '../animation/monsterAttack';
+import {presentationContactTime,calculateBattleApproach} from './actionTimeline';
+import {getMonsterAttackClip,updateMonsterAttackFrame,updateMonsterHurtFrame,updateMonsterActionFrame,shouldPlayMonsterHurt,getMonsterHurtDuration,MONSTER_ATTACK_ASSETS,MONSTER_HURT_ASSETS,MONSTER_READY_ASSETS} from '../animation/monsterAttack';
+import {battleMonsterKind} from '../animation/monsterBattleAssets';
+import {calculateMonsterIdleScale} from '../animation/actorScale';
 import {PLAYER_SLASH_ASSET,updatePlayerSlashFrame} from '../animation/playerSlash';
 import {BATTLE_BACKGROUND_TEXTURE_KEY,BATTLE_HEALING_TEXTURE_KEY,BATTLE_IMPACT_TEXTURE_KEY} from './actionEffects';
 import {resolveActorArtworkDirection} from '../animation/facing';
@@ -75,7 +78,7 @@ export class BattleActionPresentation {
     return currentActorKind as IdleActorKind;
   }
   private readSpriteGeometry(currentActorKind:IdleActorKind){
-    const currentActorAsset=ACTOR_IDLE_ASSETS[currentActorKind];
+    const currentActorAsset=MONSTER_READY_ASSETS[battleMonsterKind(currentActorKind)] ?? ACTOR_IDLE_ASSETS[currentActorKind];
     const currentCachedGeometry=this.spriteGeometryCache.get(currentActorAsset.key);if(currentCachedGeometry)return currentCachedGeometry;
     const currentTextureSource=this.currentRenderScene.textures.get(currentActorAsset.key).getSourceImage() as HTMLImageElement;
     const currentFrameGeometries=readBattleSpriteGeometry(currentTextureSource,currentActorAsset.animation);
@@ -93,20 +96,17 @@ export class BattleActionPresentation {
       const currentBaseHeight=currentViewport.baseHeight;
       const currentGroundPosition=currentViewOrigin.y+currentViewport.ground;
       const currentBackgroundTextureKey = this.readBackgroundTextureKey();
-      const currentBackgroundSource=this.currentRenderScene.textures.get(currentBackgroundTextureKey).getSourceImage() as HTMLImageElement;
-      const currentBackgroundHeight=currentViewport.backgroundHeight;
-      const currentBackgroundScale=Math.max(currentViewWidth/currentBackgroundSource.width,currentBackgroundHeight/currentBackgroundSource.height);
-      const currentBackgroundCropWidth=currentViewWidth/currentBackgroundScale;
-      const currentBackgroundCropHeight=currentBackgroundHeight/currentBackgroundScale;
-      // 상하 배경을 줄이고 몸체·숫자는 자르지 않는다. 카메라와 실제 전장 크기는 유지한다.
-      this.currentRenderScene.add.rectangle(currentViewOrigin.x+currentViewWidth/2,currentViewOrigin.y+currentViewHeight/2,currentViewWidth,currentViewHeight,PRESENTATION_SURROUND_COLOR).setDepth(PRESENTATION_LAYER_DEPTH);
-      this.currentRenderScene.add.image(currentViewOrigin.x+currentViewWidth/2,currentViewOrigin.y+currentViewHeight/2,currentBackgroundTextureKey).setOrigin(0.5).setScale(currentBackgroundScale)
-        .setCrop((currentBackgroundSource.width-currentBackgroundCropWidth)/2,(currentBackgroundSource.height-currentBackgroundCropHeight)/2,currentBackgroundCropWidth,currentBackgroundCropHeight).setDepth(PRESENTATION_LAYER_DEPTH);
+      drawBattleBackdrop(this.currentRenderScene,currentBackgroundTextureKey,currentViewOrigin,currentViewWidth,currentViewHeight,currentViewport.backgroundHeight,PRESENTATION_LAYER_DEPTH);
       const currentActorObjects=currentActorUnits.map((currentUnitRecord,currentActorIndex)=>{
         const currentActorKind=this.resolvePresentationKind(currentUnitRecord);
         const currentDisplayHeight=currentBaseHeight*actorSize(currentUnitRecord.side==='enemy'?currentUnitRecord:undefined).scale;
         const currentBasePositionX=currentViewOrigin.x+currentViewWidth*(currentActorUnits.length===1?0.5:currentActorIndex===0?0.34:0.66);
         const currentRenderImage=createActorIdleImage(this.currentRenderScene,currentActorKind,{x:currentBasePositionX,y:currentGroundPosition},currentDisplayHeight,'down_left',currentUnitRecord.id).setDepth(PRESENTATION_LAYER_DEPTH+2);
+        const currentReadyAsset=MONSTER_READY_ASSETS[battleMonsterKind(currentActorKind)];
+        if(currentReadyAsset){
+          if(!updateMonsterActionFrame(currentRenderImage,currentReadyAsset,0))throw Error('전투 준비 시트가 로드되지 않았습니다: '+currentActorKind);
+          currentRenderImage.setScale(calculateMonsterIdleScale(currentDisplayHeight,currentReadyAsset.animation.data.frames[0].rect.height));
+        }
         // 사용자 지정: 왼쪽 객체는 오른쪽, 오른쪽 객체는 왼쪽을 바라본다.
         const currentSameSide=currentActorUnits.every(currentOtherUnit=>currentOtherUnit.side===currentUnitRecord.side);
         const currentFacesRight=currentActorUnits.length===1?currentUnitRecord.side==='ally':currentSameSide?currentActorIndex===0:currentUnitRecord.side==='ally';
@@ -205,12 +205,9 @@ export class BattleActionPresentation {
       for(const [currentActorIndex,currentActorObject] of currentExecution.actorObjects.entries()){
         const currentActorImage=currentActorObject.renderImage;
         const currentLastMarker=currentExecution.hitTimes[currentExecution.hitTimes.length-1];
-        const currentPreparationProgress=Math.min(1,currentClipElapsed/Math.max(1,currentExecution.hitTimes[0]));
-        const currentApproachProgress=currentPreparationProgress*currentPreparationProgress*(3-2*currentPreparationProgress);
-        const currentApproachOffset=currentExecution.actorApproachDistance*(currentClipElapsed<=currentLastMarker?currentApproachProgress:Math.max(0,1-(currentClipElapsed-currentLastMarker)/ACTION_RECOVERY_DURATION));
-        const currentAttackOffset=currentClipElapsed<=currentLastMarker?(-BATTLE_PRESENTATION_DEFINITION.preparationBodyRatio+(BATTLE_PRESENTATION_DEFINITION.preparationBodyRatio+BATTLE_PRESENTATION_DEFINITION.attackBodyRatio)*currentPreparationProgress)*currentActorObject.displayHeight:BATTLE_PRESENTATION_DEFINITION.attackBodyRatio*currentActorObject.displayHeight*Math.max(0,1-(currentClipElapsed-currentLastMarker)/ACTION_RECOVERY_DURATION);
+        const currentApproachAndAttack=calculateBattleApproach(currentClipElapsed,currentExecution.hitTimes[0],ACTION_RECOVERY_DURATION,currentExecution.actorApproachDistance,currentActorObject.displayHeight,BATTLE_PRESENTATION_DEFINITION.preparationBodyRatio,BATTLE_PRESENTATION_DEFINITION.attackBodyRatio,currentLastMarker);
         const currentReactionOffset=calculatePresentationReactionOffset(currentReactionElapsed,currentExecution.reactionInitialOffset,currentExecution.reactionPeakOffset,BATTLE_PRESENTATION_DEFINITION.reactionRiseMs,ACTION_RECOVERY_DURATION)*currentActorObject.displayHeight;
-        currentActorImage.setPosition(currentActorObject.basePositionX+currentAttackDirection*(currentActorIndex===0?(currentPresentationMotion==='melee'?currentApproachOffset+currentAttackOffset:0):currentReactionOffset),currentActorObject.basePositionY);
+        currentActorImage.setPosition(currentActorObject.basePositionX+currentAttackDirection*(currentActorIndex===0?(currentPresentationMotion==='melee'?currentApproachAndAttack:0):currentReactionOffset),currentActorObject.basePositionY);
         currentActorObject.actorNameLabel?.setX(currentActorImage.x);
         currentActorImage.setAlpha(currentActorIndex===currentExecution.actorObjects.length-1&&currentReactionResult?.targetHealthDepleted?0.55:1);
         const attackStart=currentExecution.monsterAttackStart;
@@ -222,11 +219,14 @@ export class BattleActionPresentation {
         const renderedSlimeHurt=currentSlimeHurtActive&&updateMonsterHurtFrame(currentActorImage,currentActorObject.actorKind,currentReactionElapsed);
         if (!renderedPlayerSlash && !renderedMonsterAttack && !renderedSlimeHurt) {
           if(currentActorImage.getData('slashIdleScale')!==undefined)currentActorImage.setScale(currentActorImage.getData('slashIdleScale')).setData('slashIdleScale',undefined);
-          updateActorIdleFrame(currentActorImage,'down_left',currentActorIndex===0?currentClipElapsed:Math.max(0,currentReactionElapsed===Infinity?currentClipElapsed:currentReactionElapsed));
+          const currentReadyAsset=MONSTER_READY_ASSETS[battleMonsterKind(currentActorObject.actorKind)];
+          const currentReadyTime=currentActorIndex===0?currentClipElapsed:Math.max(0,currentReactionElapsed===Infinity?currentClipElapsed:currentReactionElapsed);
+          if(currentReadyAsset){if(!updateMonsterActionFrame(currentActorImage,currentReadyAsset,currentReadyTime))throw Error('전투 준비 시트가 로드되지 않았습니다: '+currentActorObject.actorKind);}
+          else updateActorIdleFrame(currentActorImage,'down_left',currentReadyTime);
         }
         if(currentActorImage.flipX)currentActorImage.setOrigin(1-currentActorImage.originX,currentActorImage.originY);
         const currentShadowActorKind=currentActorObject.actorKind==='ash-fox-combat'?'ash-fox':currentActorObject.actorKind;
-        const currentShadowSpriteUrl=renderedMonsterAttack?MONSTER_ATTACK_ASSETS[currentShadowActorKind]?.url():renderedSlimeHurt?MONSTER_HURT_ASSETS[currentShadowActorKind]?.url():ACTOR_IDLE_ASSETS[currentActorObject.actorKind].url;
+        const currentShadowSpriteUrl=renderedMonsterAttack?MONSTER_ATTACK_ASSETS[currentShadowActorKind]?.url():renderedSlimeHurt?MONSTER_HURT_ASSETS[currentShadowActorKind]?.url():MONSTER_READY_ASSETS[currentShadowActorKind]?.url() ?? ACTOR_IDLE_ASSETS[currentActorObject.actorKind].url;
         const currentSpriteShadow=resolveBattleSpriteShadow(currentShadowSpriteUrl ?? ACTOR_IDLE_ASSETS[currentActorObject.actorKind].url);
         currentExecution.shadowGraphics.fillStyle(0x000000,currentSpriteShadow.opacity).fillEllipse(currentActorImage.x,currentActorObject.basePositionY,currentActorObject.displayHeight*currentSpriteShadow.width,currentActorObject.displayHeight*currentSpriteShadow.height);
       }

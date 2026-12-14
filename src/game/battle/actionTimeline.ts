@@ -137,3 +137,11 @@ export function samplePresentationResultTransition(elapsed:number){
 export function presentationContactTime(durations:number[],playerSlash:boolean):number {
   return durations.slice(0,playerSlash?16:4).reduce((sum,duration)=>sum+duration,0);
 }
+
+/** 단일 타격에서 공격자의 접근과 복귀 거리를 계산한다. */
+export function calculateBattleApproach(elapsed:number,hitTime:number,recoveryDuration:number,approachDistance:number,bodyHeight:number,preparationRatio:number,attackRatio:number,lastHitTime:number=hitTime):number {
+  const progress=Math.min(1,Math.max(0,elapsed)/Math.max(1,hitTime));
+  const smooth=progress*progress*(3-2*progress);
+  const recovery=Math.max(0,1-(elapsed-lastHitTime)/recoveryDuration);
+  return elapsed<=lastHitTime ? approachDistance*smooth+(-preparationRatio+(preparationRatio+attackRatio)*progress)*bodyHeight : (approachDistance+attackRatio*bodyHeight)*recovery;
+}

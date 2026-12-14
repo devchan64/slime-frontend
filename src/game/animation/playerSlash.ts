@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 import {CellAnimation} from './cellAnimation';
-import {bindCellTexture} from './cellActor';
+import {renderBattleSpriteFrame} from './battleSpriteFrame';
 import {resolveCharacterBodyHeight} from './characterBodyHeight';
 import {parseDocument} from 'yaml';
 import metadata from '../../../../slime-assets/assets/characters/default/animations/light-leather/longsword-slash/slash-v1.animation.json';
@@ -18,8 +18,7 @@ export function updatePlayerSlashFrame(image:Phaser.GameObjects.Image,elapsed:nu
  if(image.getData('slashIdleScale')===undefined)image.setData('slashIdleScale',image.scaleX);
  const animation=PLAYER_SLASH_ASSET.animation;
  const frame=animation.sample(animation.data.clips[0].clipId,elapsed).frame;
- const frameName=`cell:${animation.data.animationId}@${animation.data.version}:${frame.frameId}`;
- if(image.frame.name!==frameName){bindCellTexture(image.scene,PLAYER_SLASH_ASSET.key,animation);image.setTexture(PLAYER_SLASH_ASSET.key,frameName);}
- image.setOrigin(frame.anchor.x/frame.rect.width,frame.anchor.y/frame.rect.height).setScale(image.getData('actorDisplayHeight')/bodyHeight);
+ renderBattleSpriteFrame(image,PLAYER_SLASH_ASSET.key,animation,frame);
+ image.setScale(image.getData('actorDisplayHeight')/bodyHeight);
  return true;
 }

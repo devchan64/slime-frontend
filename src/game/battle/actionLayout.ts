@@ -38,6 +38,6 @@ export function shouldMirrorPresentationActor(currentArtworkDirection:'down_left
 /** 전투 화면과 검수 화면이 공유하는 배경 및 몸체 크기. */
 export function calculateBattleViewport(width:number,height:number,maximumSize:number,heightRatio:number,groundRatio:number){
   if (![width,height,maximumSize,heightRatio,groundRatio].every(Number.isFinite) || width<=0 || height<=0 || maximumSize<=0) throw Error('전투 화면 크기 오류');
-  // 체급에 따라 카메라 기준을 바꾸면 비교 대상까지 함께 확대·축소된다.
-  return {baseHeight:Math.min(height*heightRatio,width*0.22),ground:height*groundRatio,backgroundHeight:height*0.6};
+  // 초대형 160px(중형 80px의 2배)을 기준으로 모든 체급에 같은 배율을 적용한다.
+  return {baseHeight:height*heightRatio/2,ground:height*groundRatio,backgroundHeight:height*0.6};
 }

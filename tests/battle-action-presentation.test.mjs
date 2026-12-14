@@ -183,6 +183,23 @@ test('연결된 몬스터 공격과 슬라임 피격은 여덟 프레임을 한 
   const currentAttackModule={exports:{}};
   new Function('module','exports','require',currentAttackBundle.outputFiles[0].text)(currentAttackModule,currentAttackModule.exports,createRequire(import.meta.url));
   const currentAttackAssets=currentAttackModule.exports.MONSTER_ATTACK_ASSETS;
+  const currentReadyAssets=currentAttackModule.exports.MONSTER_READY_ASSETS;
+  const currentHurtAssets=currentAttackModule.exports.MONSTER_HURT_ASSETS;
+  assert.equal(Object.keys(currentReadyAssets).length,15);
+  assert.deepEqual(Object.keys(currentHurtAssets).sort(),Object.keys(currentReadyAssets).sort());
+  assert.deepEqual(Object.keys(currentAttackAssets).sort(),Object.keys(currentReadyAssets).sort());
+  for(const currentMonsterId of Object.keys(currentReadyAssets)){
+    for(const [action,assets,loop] of [['ready',currentReadyAssets,true],['hurt',currentHurtAssets,false]]){
+      const animation=assets[currentMonsterId].animation;
+      const clip=animation.data.clips[0];
+      assert.equal(clip.action,action,currentMonsterId);
+      assert.equal(clip.loop,loop,currentMonsterId);
+      assert.equal(clip.frames.length,8,currentMonsterId);
+      for(const frame of animation.data.frames)assert.ok(Number.isFinite(frame.anchor.x)&&Number.isFinite(frame.anchor.y),currentMonsterId);
+    }
+    assert.ok(currentAttackModule.exports.getMonsterHurtDuration(currentMonsterId)>0,currentMonsterId);
+  }
+  assert.equal(currentAttackModule.exports.getMonsterHurtDuration('ash-fox-combat'),currentAttackModule.exports.getMonsterHurtDuration('ash-fox'));
   assert.ok(currentAttackAssets.slime);
   for(const [currentMonsterId,currentAttackAsset] of Object.entries(currentAttackAssets)){
     const attackAnimationRecord=currentAttackAsset.animation.data;

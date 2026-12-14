@@ -15,8 +15,8 @@ import { bindCellTexture } from "./cellActor";
 import restingCharacterMetadata from "../../../../slime-assets/assets/characters/default/animations/light-leather/rest/rest-v5.animation.json";
 import characterRestSourceMetadata from "../../../../slime-assets/assets/characters/default/animations/light-leather/rest/rest-v5.source.json";
 import type { RestPlaybackSample } from "./fieldRestAnimation";
-import characterIdleSourceMetadata from "../../../../slime-assets/assets/characters/default/animations/light-leather/idle/idle-19frames-v1.source.json";
-import actorIdleMetadata0 from "../../../../slime-assets/assets/characters/default/animations/light-leather/idle/idle-19frames-v1.animation.json";
+import characterIdleSourceMetadata from "../../../../slime-assets/assets/characters/default/animations/light-leather/idle/idle-26frames-v1.source.json";
+import actorIdleMetadata0 from "../../../../slime-assets/assets/characters/default/animations/light-leather/idle/idle-26frames-v1.animation.json";
 import actorIdleMetadata1 from "../../../../slime-assets/assets/sprites/monsters/registered/slime/idle-v1/sheet.animation.json";
 import actorIdleMetadata2 from "../../../../slime-assets/assets/sprites/monsters/registered/beast/idle-v1/sheet.animation.json";
 import actorIdleMetadata3 from "../../../../slime-assets/assets/sprites/monsters/registered/giant/idle-v1/sheet.animation.json";
@@ -30,7 +30,7 @@ import actorIdleMetadata10 from "../../../../slime-assets/assets/sprites/monster
 
 const DEFAULT_IDLE_ANIMATION = createBoardActorAnimation(actorIdleMetadata0);
 const DEFAULT_CHARACTER_IDLE_ASSET = {
-  key: "idle-human", url: new URL("../../../../slime-assets/assets/characters/default/animations/light-leather/idle/idle-19frames-v1.png", import.meta.url).href,
+  key: "idle-human", url: new URL("../../../../slime-assets/assets/characters/default/animations/light-leather/idle/idle-26frames-v1.png", import.meta.url).href,
   animation: DEFAULT_IDLE_ANIMATION,
 } as const;
 export const DEFAULT_IDLE_DIRECTION_ASSETS = {
