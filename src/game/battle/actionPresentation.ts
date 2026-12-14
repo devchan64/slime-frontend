@@ -1,9 +1,12 @@
-import {getMonsterAttackClip,updateMonsterAttackFrame,updateMonsterHurtFrame,shouldPlayMonsterHurt,getMonsterHurtDuration} from '../animation/monsterAttack';
+import {readBattleSpriteGeometry} from './spriteGeometry';
+import {presentationContactTime} from './actionTimeline';
+import {getMonsterAttackClip,updateMonsterAttackFrame,updateMonsterHurtFrame,shouldPlayMonsterHurt,getMonsterHurtDuration,MONSTER_ATTACK_ASSETS,MONSTER_HURT_ASSETS} from '../animation/monsterAttack';
 import {PLAYER_SLASH_ASSET,updatePlayerSlashFrame} from '../animation/playerSlash';
 import {BATTLE_BACKGROUND_TEXTURE_KEY,BATTLE_HEALING_TEXTURE_KEY,BATTLE_IMPACT_TEXTURE_KEY} from './actionEffects';
 import {resolveActorArtworkDirection} from '../animation/facing';
-import {calculatePresentationActorLayout,shouldMirrorPresentationActor} from './actionLayout';
+import {calculatePresentationActorLayout,shouldMirrorPresentationActor,calculateBattleViewport} from './actionLayout';
 import {BATTLE_PRESENTATION_DEFINITION} from './actionDefinitions';
+import {resolveBattleSpriteShadow} from './battleShadow';
 import Phaser from 'phaser';
 import {BattleResultOverlay} from './battleResultOverlay';
 import type {Battle,Unit} from '../../client/types';
@@ -14,7 +17,6 @@ import {BattleActionTimeline,hasPresentationPlaybackCompleted,resolvePresentatio
 import {initializeBattleActionSettings,readBattleActionSettings,publishBattleActionBusy,subscribeBattleActionSettings,subscribeBattleActionSkip} from './actionSettings';
 
 const PRESENTATION_LAYER_DEPTH=9000000;
-const PRESENTATION_BACKGROUND_HEIGHT_RATIO=0.60;
 const PRESENTATION_SURROUND_COLOR=0x07131b;
 const PRESENTATION_HEIGHT_RATIO=BATTLE_PRESENTATION_DEFINITION.heightViewportRatio;
 const PRESENTATION_GROUND_RATIO=BATTLE_PRESENTATION_DEFINITION.groundViewportRatio;
@@ -22,8 +24,6 @@ const PRESENTATION_BODY_GAP=BATTLE_PRESENTATION_DEFINITION.contactBodyGapRatio;
 const PRESENTATION_RESULT_GAP_RATIO=0.04;
 const PRESENTATION_NAME_MINIMUM_PIXELS=10;
 const PRESENTATION_TEXT_RESOLUTION_MINIMUM=1;
-const PRESENTATION_ALPHA_THRESHOLD=48;
-const PRESENTATION_SAMPLE_STEP=2;
 const PRESENTATION_EFFECT_DURATION=BATTLE_PRESENTATION_DEFINITION.effectDurationMs;
 const PRESENTATION_MAX_DURATION=BATTLE_PRESENTATION_DEFINITION.maximumDurationMs;
 const ACTION_LAYOUT_DURATION=BATTLE_PRESENTATION_DEFINITION.layoutDurationMs;
@@ -78,33 +78,7 @@ export class BattleActionPresentation {
     const currentActorAsset=ACTOR_IDLE_ASSETS[currentActorKind];
     const currentCachedGeometry=this.spriteGeometryCache.get(currentActorAsset.key);if(currentCachedGeometry)return currentCachedGeometry;
     const currentTextureSource=this.currentRenderScene.textures.get(currentActorAsset.key).getSourceImage() as HTMLImageElement;
-    const currentReadCanvas=document.createElement('canvas');currentReadCanvas.width=currentTextureSource.width;currentReadCanvas.height=currentTextureSource.height;
-    const currentReadContext=currentReadCanvas.getContext('2d',{willReadFrequently:true});if(!currentReadContext)throw Error('스프라이트 피격점 분석 캔버스 생성 실패');
-    currentReadContext.drawImage(currentTextureSource,0,0);
-    const currentPixelData=currentReadContext.getImageData(0,0,currentReadCanvas.width,currentReadCanvas.height).data;
-    const currentFrameGeometries=new Map<string,SpriteHitGeometry>();
-    for(const currentFrameRecord of currentActorAsset.animation.data.frames){
-      const currentFrameRect=currentFrameRecord.rect;
-      let currentMinimumX=currentFrameRect.width,currentMaximumX=0,currentMinimumY=currentFrameRect.height,currentMaximumY=0;
-      let currentOpaquePointCount=0;
-      for(let currentPixelY=0;currentPixelY<currentFrameRect.height;currentPixelY+=PRESENTATION_SAMPLE_STEP)for(let currentPixelX=0;currentPixelX<currentFrameRect.width;currentPixelX+=PRESENTATION_SAMPLE_STEP){
-        if(currentPixelData[((currentFrameRect.y+currentPixelY)*currentReadCanvas.width+currentFrameRect.x+currentPixelX)*4+3]<PRESENTATION_ALPHA_THRESHOLD)continue;
-        currentMinimumX=Math.min(currentMinimumX,currentPixelX);currentMaximumX=Math.max(currentMaximumX,currentPixelX);currentMinimumY=Math.min(currentMinimumY,currentPixelY);currentMaximumY=Math.max(currentMaximumY,currentPixelY);currentOpaquePointCount++;
-      }
-      if(!currentOpaquePointCount)throw Error('피격점을 지정할 불투명 영역이 없습니다: '+currentFrameRecord.frameId);
-      const currentBodyCenterX=(currentMinimumX+currentMaximumX)/2,currentBodyCenterY=(currentMinimumY+currentMaximumY)/2;
-      let currentHitPoint={x:currentBodyCenterX,y:currentBodyCenterY};
-      let currentNearestDistance=Infinity;
-      // 픽셀별 객체 배열을 만들지 않고 두 번째 순회에서 몸체 중심에 가장 가까운 픽셀을 찾는다.
-      for(let currentPixelY=currentMinimumY;currentPixelY<=currentMaximumY;currentPixelY+=PRESENTATION_SAMPLE_STEP)
-        for(let currentPixelX=currentMinimumX;currentPixelX<=currentMaximumX;currentPixelX+=PRESENTATION_SAMPLE_STEP){
-          if(currentPixelData[((currentFrameRect.y+currentPixelY)*currentReadCanvas.width+currentFrameRect.x+currentPixelX)*4+3]<PRESENTATION_ALPHA_THRESHOLD)continue;
-          const currentCandidateDistance=(currentPixelX-currentBodyCenterX)**2+(currentPixelY-currentBodyCenterY)**2;
-          if(currentCandidateDistance<currentNearestDistance){currentNearestDistance=currentCandidateDistance;currentHitPoint={x:currentPixelX,y:currentPixelY};}
-        }
-
-      currentFrameGeometries.set(`cell:${currentActorAsset.animation.data.animationId}@${currentActorAsset.animation.data.version}:${currentFrameRecord.frameId}`,{anchorX:currentFrameRecord.anchor.x,anchorY:currentFrameRecord.anchor.y,hitX:currentHitPoint.x,hitY:currentHitPoint.y,minimumX:currentMinimumX,maximumX:currentMaximumX,minimumY:currentMinimumY,width:currentMaximumX-currentMinimumX+1,height:currentMaximumY-currentMinimumY+1});
-    }
+    const currentFrameGeometries=readBattleSpriteGeometry(currentTextureSource,currentActorAsset.animation);
     this.spriteGeometryCache.set(currentActorAsset.key,currentFrameGeometries);return currentFrameGeometries;
   }
   private beginActionPresentation(currentActionEntry:BattleActionEntry,currentRenderTimestamp:number){
@@ -115,11 +89,12 @@ export class BattleActionPresentation {
       const currentViewOrigin=currentMainCamera.getWorldPoint(0,0);
       const currentActorUnits=currentActionEntry.actorSnapshot.id===currentActionEntry.targetSnapshot.id?[currentActionEntry.actorSnapshot]:[currentActionEntry.actorSnapshot,currentActionEntry.targetSnapshot];
       const currentMaximumRatio=Math.max(...currentActorUnits.map(currentUnitRecord=>actorSize(currentUnitRecord.side==='enemy'?currentUnitRecord:undefined).scale));
-      const currentBaseHeight=Math.min(currentViewHeight*PRESENTATION_HEIGHT_RATIO/currentMaximumRatio,currentViewWidth*0.22/currentMaximumRatio);
-      const currentGroundPosition=currentViewOrigin.y+currentViewHeight*PRESENTATION_GROUND_RATIO;
+      const currentViewport=calculateBattleViewport(currentViewWidth,currentViewHeight,currentMaximumRatio,PRESENTATION_HEIGHT_RATIO,PRESENTATION_GROUND_RATIO);
+      const currentBaseHeight=currentViewport.baseHeight;
+      const currentGroundPosition=currentViewOrigin.y+currentViewport.ground;
       const currentBackgroundTextureKey = this.readBackgroundTextureKey();
       const currentBackgroundSource=this.currentRenderScene.textures.get(currentBackgroundTextureKey).getSourceImage() as HTMLImageElement;
-      const currentBackgroundHeight=currentViewHeight*PRESENTATION_BACKGROUND_HEIGHT_RATIO;
+      const currentBackgroundHeight=currentViewport.backgroundHeight;
       const currentBackgroundScale=Math.max(currentViewWidth/currentBackgroundSource.width,currentBackgroundHeight/currentBackgroundSource.height);
       const currentBackgroundCropWidth=currentViewWidth/currentBackgroundScale;
       const currentBackgroundCropHeight=currentBackgroundHeight/currentBackgroundScale;
@@ -168,7 +143,7 @@ export class BattleActionPresentation {
       // 다섯 번째 포즈에서 접촉한다. 프레임 속도를 유지하고 후속 타격 간격을 보존한다.
       let monsterAttackStart:number|null=null;
       if(currentAttackClip){
-        const contactPoseTime=currentFrameDurations.slice(0,currentUsesPlayerSlash?16:4).reduce((sum,duration)=>sum+duration,0);
+        const contactPoseTime=presentationContactTime(currentFrameDurations,currentUsesPlayerSlash);
         const firstResultTime=currentActionEntry.resultRecord.presentationHitTimesMs?.length ? currentHitMarkers[0].time : contactPoseTime;
         monsterAttackStart=Math.max(0,firstResultTime-contactPoseTime);
         const visualHitDelay=monsterAttackStart+contactPoseTime-currentHitMarkers[0].time;
@@ -250,7 +225,10 @@ export class BattleActionPresentation {
           updateActorIdleFrame(currentActorImage,'down_left',currentActorIndex===0?currentClipElapsed:Math.max(0,currentReactionElapsed===Infinity?currentClipElapsed:currentReactionElapsed));
         }
         if(currentActorImage.flipX)currentActorImage.setOrigin(1-currentActorImage.originX,currentActorImage.originY);
-        currentExecution.shadowGraphics.fillStyle(0x000000,0.45).fillEllipse(currentActorImage.x,currentActorObject.basePositionY,currentActorObject.displayHeight*0.48,currentActorObject.displayHeight*0.10);
+        const currentShadowActorKind=currentActorObject.actorKind==='ash-fox-combat'?'ash-fox':currentActorObject.actorKind;
+        const currentShadowSpriteUrl=renderedMonsterAttack?MONSTER_ATTACK_ASSETS[currentShadowActorKind]?.url():renderedSlimeHurt?MONSTER_HURT_ASSETS[currentShadowActorKind]?.url():ACTOR_IDLE_ASSETS[currentActorObject.actorKind].url;
+        const currentSpriteShadow=resolveBattleSpriteShadow(currentShadowSpriteUrl ?? ACTOR_IDLE_ASSETS[currentActorObject.actorKind].url);
+        currentExecution.shadowGraphics.fillStyle(0x000000,currentSpriteShadow.opacity).fillEllipse(currentActorImage.x,currentActorObject.basePositionY,currentActorObject.displayHeight*currentSpriteShadow.width,currentActorObject.displayHeight*currentSpriteShadow.height);
       }
       const currentTargetActor=currentExecution.actorObjects[currentExecution.actorObjects.length-1];
       // 피격 시트는 대기 시트의 픽셀 맵과 다르므로 프레임과 앵커에서 효과 위치를 계산한다.

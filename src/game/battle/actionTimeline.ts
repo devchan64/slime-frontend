@@ -132,3 +132,8 @@ export function samplePresentationResultTransition(elapsed:number){
   const alpha = Math.max(0, Math.min(1, elapsed / appearMs)) * (1 - riseProgress);
   return {alpha, riseProgress};
 }
+
+/** 공격 포즈가 접촉하는 시점. */
+export function presentationContactTime(durations:number[],playerSlash:boolean):number {
+  return durations.slice(0,playerSlash?16:4).reduce((sum,duration)=>sum+duration,0);
+}
