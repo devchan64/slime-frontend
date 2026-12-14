@@ -1828,3 +1828,12 @@ files:
 - path: assets/monsters/registered/ember-hedgehog/hurt-v1/sheet.source.yaml
   source_path: assets/sprites/monsters/registered/ember-hedgehog/hurt-v1/sheet.source.yaml
   sha256: 2796a80412578bdaa1167442b7e0d2591d924a71e1f19c49b46997e74212d6e8
+- path: assets/characters/default/longsword-ready-v1/ready-v1.png
+  source_path: assets/characters/default/animations/light-leather/longsword-ready/ready-v1.png
+  sha256: c56eada1239be74de3a4a1b6c8f210b8b7aa90ad84d85667ca6b37e031ee0912
+- path: assets/characters/default/longsword-ready-v1/ready-v1.animation.json
+  source_path: assets/characters/default/animations/light-leather/longsword-ready/ready-v1.animation.json
+  sha256: 093623873e93d825ab189fcee416e84a33a0130ee7e4372a6680ac6e21975908
+- path: assets/characters/default/longsword-ready-v1/source.yaml
+  source_path: assets/characters/default/animations/light-leather/longsword-ready/source.yaml
+  sha256: 3acccba7cdad4f7ca73dcc5eb86a96d133f7fde23dbbc87435db2a9aff6888db
