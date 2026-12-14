@@ -4,6 +4,7 @@ import {CellAnimation,hurtMarkerOffset} from './cellAnimation';
 import {renderBattleSpriteFrame} from './battleSpriteFrame';
 import {shouldPlayBattleHurt} from '../battle/actionTimeline';
 import {queuePlayerSlashAsset} from './playerSlash';
+import {queuePlayerReadyAsset} from './playerReady';
 import {ACTOR_IDLE_ASSETS} from './idleActors';
 import {MONSTER_ATTACK_ASSETS,MONSTER_HURT_ASSETS,MONSTER_READY_ASSETS,battleMonsterKind,type MonsterBattleAsset} from './monsterBattleAssets';
 export {MONSTER_ATTACK_ASSETS,MONSTER_HURT_ASSETS,MONSTER_READY_ASSETS} from './monsterBattleAssets';
@@ -26,7 +27,7 @@ export function shouldPlaySlimeHurt(currentOutcomeValue:string|undefined,current
 }
 
 export function queueMonsterAttackAssets(currentRenderScene: Phaser.Scene, currentBattleState: Battle) {
-  if(currentBattleState.units.some(unit=>unit.side==='ally'))queuePlayerSlashAsset(currentRenderScene);
+  if(currentBattleState.units.some(unit=>unit.side==='ally')){queuePlayerSlashAsset(currentRenderScene);queuePlayerReadyAsset(currentRenderScene);}
   for (const currentEnemyUnit of currentBattleState.units) {
     if (currentEnemyUnit.side !== 'enemy') continue;
     const currentReadyAsset = MONSTER_READY_ASSETS[battleMonsterKind(currentEnemyUnit.monsterTypeId ?? currentEnemyUnit.appearance ?? '')];
