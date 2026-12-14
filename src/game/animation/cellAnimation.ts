@@ -4,7 +4,7 @@ export type Direction = typeof DIRECTIONS[number];
 export type CellFrame = { frameId: string; rect: { x: number; y: number; width: number; height: number }; anchor: { x: number; y: number } };
 export type CellClip = { clipId: string; action: string; direction: Direction; frames: { frameId: string; durationMs: number }[]; loop: boolean; nextClipId: string | null };
 export type CellFrameMarker = {clipId:string;frameIndex:number;type:'hit'|'hurtStart'};
-export type CellAnimationData = { animationId: string; version: string; sheet: { width: number; height: number }; frames: CellFrame[]; clips: CellClip[]; markers?:CellFrameMarker[] };
+export type CellAnimationData = { animationId: string; version: string; sheet: { width: number; height: number }; frames: CellFrame[]; clips: CellClip[]; fps?:number; markers?:CellFrameMarker[] };
 /** 클립의 첫 명중 마커. 마커가 없는 기존 시트는 기존 타이밍을 사용한다. */
 export function firstHitMarkerFrame(data:CellAnimationData,clipId:string):number|undefined {
   const indices=(data.markers??[]).filter(marker=>marker.clipId===clipId&&marker.type==='hit').map(marker=>marker.frameIndex);
@@ -47,7 +47,9 @@ function freeze<T>(value: T): T {
 
 export function validateCellAnimation(value: unknown): CellAnimationData {
   const hasMarkers=!!value&&typeof value==='object'&&Object.hasOwn(value,'markers');
-  const data = object(value, ['animationId','version','sheet','frames','clips',...(hasMarkers?['markers']:[])], 'animation');
+  const hasPlaybackFps=!!value&&typeof value==='object'&&Object.hasOwn(value,'fps');
+  const data = object(value, ['animationId','version','sheet','frames','clips',...(hasMarkers?['markers']:[]),...(hasPlaybackFps?['fps']:[])], 'animation');
+  if(hasPlaybackFps)integer(data.fps,1);
   id(data.animationId); id(data.version);
   const sheet = object(data.sheet, ['width','height'], 'sheet');
   const width = integer(sheet.width, 1), height = integer(sheet.height, 1);

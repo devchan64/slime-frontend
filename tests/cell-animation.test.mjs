@@ -23,6 +23,14 @@ test('피격 시작 마커는 앞선 프레임의 길이만큼 재생 시작을 
 const manifest=JSON.parse(readFileSync('tests/fixtures/cell-animation-v2.json','utf8'));
 const copy=()=>structuredClone(manifest.animation);
 
+test('FPS 메타데이터를 검증하되 클립의 프레임 재생 시간은 유지한다',()=>{
+ const original=copy(),animation=new CellAnimation({...original,fps:12}),clip=animation.clip('idle','down_left');
+ assert.equal(animation.data.fps,12);
+ assert.equal(animation.sample(clip,99.9).frame.frameId,'frame.0');
+ assert.equal(animation.sample(clip,100).frame.frameId,'frame.1');
+ for(const fps of [0,-1,1.5,'12'])assert.throws(()=>new CellAnimation({...original,fps}));
+});
+
 test('셀 에셋은 기존 및 새 프로젝트 라이선스를 읽고 미확인 라이선스를 거부한다',()=>{
  for (const licenseId of ['CC-BY-4.0', 'CC-BY-NC-SA-4.0', 'LicenseRef-SLIME-Asset-1.0'])
   assert.doesNotThrow(()=>readCellAsset({...manifest, licenseId}));
