@@ -10,8 +10,8 @@ layoutDurationMs: 140
 recoveryDurationMs: 280
 effectDurationMs: 260
 maximumDurationMs: 5000
-heightViewportRatio: 0.50
-groundViewportRatio: 0.75
+heightViewportRatio: 0.6666666666666666
+groundViewportRatio: 0.8333333333333334
 contactBodyGapRatio: 0.12
 preparationBodyRatio: 0.02
 attackBodyRatio: 0.06
