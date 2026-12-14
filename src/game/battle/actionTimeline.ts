@@ -171,8 +171,10 @@ export function presentationContactTime(durations:number[],playerSlash:boolean,c
 }
 
 /** 등록 시트와 확정 결과를 하나의 공격 재생 계획으로 결합한다. */
-export function planBattleActionPlayback(options:{frameDurations:number[];hasAttackClip:boolean;playerSlash:boolean;contactFrameIndex?:number;contactFrameIndices?:number[];result:Parameters<typeof resolvePresentationHitMarkers>[1]}){
-  const hitMarkers=resolvePresentationHitMarkers(options.frameDurations,options.result);
+export function planBattleActionPlayback(options:{frameDurations:number[];hasAttackClip:boolean;playerSlash:boolean;supportWithoutAttack?:boolean;contactFrameIndex?:number;contactFrameIndices?:number[];result:Parameters<typeof resolvePresentationHitMarkers>[1]}){
+  const result=options.supportWithoutAttack&&!options.hasAttackClip&&!options.result.presentationHitTimesMs?.length
+    ? {...options.result,presentationHitTimesMs:(options.result.presentationHits??[null]).map(()=>0)} : options.result;
+  const hitMarkers=resolvePresentationHitMarkers(options.frameDurations,result);
   let attackStart:number|null=null;
   if(options.hasAttackClip){
     const contactIndices=options.contactFrameIndices??[];

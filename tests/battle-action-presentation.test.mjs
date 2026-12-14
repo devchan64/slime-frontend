@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
+import {readFile} from 'node:fs/promises';
 const {outputFiles}=await build({entryPoints:['src/game/battle/actionTimeline.ts'],bundle:true,write:false,platform:'node',format:'esm'});
 const {advancePresentationHitClock,advanceBattleReaction,advanceBattlePlayback,prepareBattlePlayback,sampleBattleActionClock,sampleBattleHitPlayback,planBattleActionPlayback,shouldPlayBattleHurt,sampleBattleActorPlayback,samplePresentationResultTransition,hasPresentationPlaybackCompleted,BattleActionTimeline,calculatePresentationReactionOffset,selectPresentationReactionResult,resolvePresentationHitMarkers,formatPresentationHitResult,resolveActionHitTimes,collectCrossedHitIndices,transformSpriteHitPoint}=await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
 
@@ -8,6 +9,20 @@ test('공통 재생 계획은 마지막 타격과 피격 시트 길이를 종료
  const plan=prepareBattlePlayback({frameDurations:[100,100,100,100],hasAttackClip:false,playerSlash:false,result:{presentationHitTimesMs:[50,250],presentationHits:[{outcome:'hit'},{outcome:'hit'}]},layoutDuration:100,recoveryDuration:100,effectDuration:200,hurtDuration:600});
  assert.equal(plan.lastHitTime,250);
  assert.equal(plan.totalDuration,1050);
+});
+
+test('공격 시트 없는 회복은 긴 등록 대기 시트에서도 시간 한도 내에 표시하고 서버 시각은 보존한다',async()=>{
+ const idle=JSON.parse(await readFile('../slime-assets/assets/characters/default/animations/light-leather/idle/idle-26frames-v1.animation.json','utf8'));
+ const frames=idle.clips[0].frames.map(frame=>frame.durationMs);
+ const base={frameDurations:frames,hasAttackClip:false,playerSlash:false,supportWithoutAttack:true,result:{healing:5},layoutDuration:140,recoveryDuration:280,effectDuration:800,hurtDuration:0};
+ const fallback=prepareBattlePlayback(base);
+ assert.deepEqual(fallback.hitTimes,[0]);
+ assert.equal(fallback.hitMarkers[0].result.healing,5);
+ assert.ok(fallback.totalDuration<=5000);
+ const explicit=prepareBattlePlayback({...base,result:{healing:5,presentationHitTimesMs:[500]}});
+ assert.deepEqual(explicit.hitTimes,[500]);
+ const attack=prepareBattlePlayback({...base,supportWithoutAttack:false,result:{damage:3}});
+ assert.ok(attack.hitTimes[0]>0);
 });
 
 test('명시한 명중 프레임의 시작 시각에 타격을 맞추고 범위 밖 마커를 거절한다',()=>{

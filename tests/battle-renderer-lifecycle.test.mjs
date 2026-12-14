@@ -7,7 +7,7 @@ import {build} from 'esbuild';
 // 실제 연출·타임라인·배치·설정 코드를 실행하고 그래픽 장치와 에셋 로더만 격리한다.
 const currentModuleStubs={
  '../animation/idleActors':`
- const currentAnimationData={animationId:'fixture',version:'v1',sheet:{width:10,height:10},frames:[{frameId:'body',rect:{x:0,y:0,width:10,height:10},anchor:{x:3,y:9}}],clips:[{clipId:'idle',action:'idle',frames:[{durationMs:100},{durationMs:100}]}]};
+ const currentAnimationData={animationId:'fixture',version:'v1',sheet:{width:10,height:10},frames:[{frameId:'body',rect:{x:0,y:0,width:10,height:10},anchor:{x:3,y:9}}],clips:[{clipId:'idle',action:'idle',get frames(){return globalThis.__battleFixtureIdleFrames??[{durationMs:100},{durationMs:100}];}}]};
  const animation={data:currentAnimationData,sample:()=>({frame:currentAnimationData.frames[0]})};
  export const ACTOR_IDLE_ASSETS=Object.fromEntries(['human','beast'].map(currentActorKind=>[currentActorKind,{key:currentActorKind,url:'fixture.png',animation}]));
  export function createActorIdleImage(currentRenderScene,currentActorKind,currentActorPosition,currentDisplayHeight){return currentRenderScene.add.image(currentActorPosition.x,currentActorPosition.y,currentActorKind).setScale(currentDisplayHeight/10);}
@@ -18,6 +18,10 @@ const currentModuleStubs={
  '../mapViewportRendering':`export function readMapViewportStatus(){return 'active';}`,
  './actionEffects':`export const BATTLE_BACKGROUND_TEXTURE_KEY='forest-background'; export const BATTLE_HEALING_TEXTURE_KEY='healing',BATTLE_IMPACT_TEXTURE_KEY='impact';`,
  '../animation/playerSlash':`export const PLAYER_SLASH_BODY_HEIGHT=80; export const PLAYER_SLASH_ASSET={key:'slash',animation:{data:{clips:[]}}};`,
+ '../animation/playerReady':`
+ const frame={frameId:'body',rect:{x:0,y:0,width:10,height:10},anchor:{x:3,y:9}};
+ const data={animationId:'fixture',version:'v1',sheet:{width:10,height:10},frames:[frame],clips:[{clipId:'idle',action:'idle',frames:[{frameId:'body',durationMs:100},{frameId:'body',durationMs:100}]}]};
+ export const PLAYER_READY_BODY_HEIGHT=10; export const PLAYER_READY_ASSET={key:'human',url:'ready.png',animation:{data,sample:()=>({frame})}};`,
  '../animation/monsterAttack':`export const MONSTER_ATTACK_ASSETS={}, MONSTER_HURT_ASSETS={}, MONSTER_READY_ASSETS={}; export function getMonsterAttackClip(){} export function getMonsterHurtDuration(){return 0} export function updateMonsterActionFrame(){return false}`,
  '../animation/monsterBattleAssets':`export function battleMonsterKind(kind){return kind}`,
  './battleShadow':`export function resolveBattleSpriteShadow(){return {width:.48,height:.1,opacity:.45}}`,
@@ -69,6 +73,17 @@ function assertRendererRestored(currentTestFixture){
  assert.deepEqual(currentTestFixture.currentSceneRecord.game.canvas.dataset,{});
  currentTestFixture.currentRendererInstance.destroyActionPresentation();
 }
+test('긴 대기 시트의 자가 회복도 실제 연출에서 효과를 표시하고 화면을 복원한다',()=>{
+ globalThis.__battleFixtureIdleFrames=Array.from({length:26},()=>({durationMs:166}));
+ try{
+  const fixture=createRendererFixture({resultOverrides:{action:'SKILL',targetId:'hero',presentationMotion:'support',healing:5,damage:undefined}});
+  assert.equal(fixture.currentOriginalObject.visible,false);
+  fixture.currentRendererInstance.updateActionPresentation(140);
+  assert.equal(fixture.currentSceneRecord.game.canvas.dataset.battleEffect,'healing');
+  fixture.currentRendererInstance.updateActionPresentation(4900);
+  assertRendererRestored(fixture);
+ }finally{delete globalThis.__battleFixtureIdleFrames;}
+});
 test('지연된 타격도 실제 렌더러에서 효과·반동을 재생하고 전장 객체만 복원한다',()=>{
  const currentTestFixture=createRendererFixture();
  assert.equal(currentTestFixture.currentOriginalObject.visible,false);
