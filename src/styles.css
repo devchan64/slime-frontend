@@ -103,16 +103,6 @@ a.brand {
 .canvas-wrap canvas {
   display: block;
 }
-.map-caption {
-  display: flex;
-  justify-content: space-between;
-  gap: 10px;
-  flex-wrap: wrap;
-  padding: 16px 20px;
-  border-top: 1px solid var(--border);
-  font-size: var(--ui-font-meta);
-  color: #829fac;
-}
 .sidebar {
   display: flex;
   flex-direction: column;
@@ -266,9 +256,6 @@ a.brand {
   .connection {
     font-size: var(--ui-font-meta);
   }
-  .map-caption {
-    font-size: var(--ui-font-meta);
-  }
   .subtle {
     padding: 7px;
     font-size: var(--ui-font-body);
@@ -375,7 +362,6 @@ a.brand {
 .terrain-legend b { font-size: 18px; }
 .legend-grass { color: #a5bb64; }.legend-dew { color: #95d9d4; }.legend-flowers { color: #f0bdcf; }.legend-road { color: #dfcca0; }
 .terrain-legend small { color: #92a9af; font-size: var(--ui-font-meta); }
-.battlefield-description { margin: 0; padding: 8px 14px; background: #122d31; color: #b0ccbf; font-size: 12px; }
 
 /* 필드 선택 정보는 맵 안에서, 보조 정보는 펼쳐서 확인한다. */
 .map-stage { position: relative; }
@@ -397,10 +383,7 @@ a.brand {
 .field-monster small { display: block; color: #a7bdc6; margin-top: 4px; }
 .field-monster.is-selected { border-color: #a0e7c9; background: #24463e; }
 .field-details { margin-top: 14px; border-top: 1px solid var(--border); padding-top: 12px; font-size: 12px; }
-.field-details summary, .map-help summary { cursor: pointer; padding: 6px 0; color: #bbd0d5; }
-.map-help { padding: 8px 20px; font-size: 12px; border-top: 1px solid var(--border); }
-.map-help p { color: #9fb5bf; line-height: 1.7; }
-.map-help .terrain-legend { padding-left: 0; padding-right: 0; }
+.field-details summary { cursor: pointer; padding: 6px 0; color: #bbd0d5; }
 .field-reservation { padding-bottom: 14px; margin-bottom: 8px; border-bottom: 1px solid var(--border); }
 @media (max-width: 640px) {
   .field-selection { position: relative; left: auto; bottom: auto; width: auto; max-height: none; margin: 0 10px 10px; }
@@ -501,7 +484,6 @@ button, summary { touch-action: manipulation; }
   .battle-secondary details { min-width: 0; flex-basis: 100%; }
   .world-bottom-menu { padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); }
   .world-bottom-menu button { flex: 1 1 40%; }
-  .map-caption { flex-wrap: wrap; gap: 6px; padding: 10px 12px; }
   .character-dialog, .world-drawer { max-height: calc(100dvh - 16px); width: calc(100% - 16px); padding: 16px; overflow: auto; overscroll-behavior: contain; }
   .character-dialog-header, .drawer-heading { position: sticky; top: -16px; z-index: 3; padding: 12px 0; background: #102a2a; }
   .character-sheet { grid-template-columns: minmax(0,1fr); }
@@ -522,7 +504,6 @@ button, summary { touch-action: manipulation; }
   .is-battle > .map-stage { grid-column: 1; grid-row: 2; position: sticky; top: 0; }
   .world-layout--immersive .is-battle .canvas-wrap { height: 78dvh; min-height: 220px; }
   .is-battle > .battle-panel { grid-column: 2; grid-row: 2 / span 4; max-height: 78dvh; overflow-y: auto; overscroll-behavior: contain; }
-  .is-battle > .map-help, .is-battle > .map-caption, .is-battle > .battlefield-description { grid-column: 1; }
   .world-layout--immersive .canvas-wrap { height: 76dvh; min-height: 220px; }
   .world-layout--immersive .map-menu { width: auto; }
   .world-resources { flex-basis: auto; }
@@ -578,7 +559,6 @@ button, summary { touch-action: manipulation; }
   .world-shell .world .canvas-wrap { height: 100%; min-height: 0; }
   .world-shell .world-bottom-menu { flex-shrink: 0; flex-wrap: nowrap; overflow-x: auto; padding: 4px 8px; }
   .world-shell .world-bottom-menu button { flex: 0 0 auto; white-space: nowrap; }
-  .map-stage > .map-help { position: absolute; top: 8px; left: 8px; z-index: 4; max-width: calc(100% - 16px); max-height: calc(100% - 16px); overflow: auto; background: #102a2af2; border-radius: var(--ui-radius-panel); padding: 0 10px; }
   .map-stage .field-selection { position: absolute; bottom: 8px; left: 8px; right: 8px; width: auto; max-height: 65%; margin: 0; overflow: auto; }
   .world-shell .world .battle-panel { position: relative; display: block; flex: 0 0 var(--battle-dock-height); height: var(--battle-dock-height); max-height: 42dvh; min-height: 0; padding: 0; overflow: visible; }
   .world-shell .battle-panel .battle-command-area { position: static; height: 100%; max-height: none; width: 100%; box-shadow: none; padding: 8px; }
@@ -599,7 +579,6 @@ button, summary { touch-action: manipulation; }
 @media (max-width: 1024px) {
   .world-shell .world-title { min-height: 40px; }
   .world-shell .world-title h2 { font-size: var(--ui-font-section); }
-  .map-stage > .map-help { max-width: calc(100% - 92px); }
   .terrain-shell > .preview-tools { flex-shrink: 0; max-height: 58px; overflow: auto; padding: 4px; font-size: var(--ui-font-meta); }
   .terrain-shell > .preview-tools #result, .terrain-shell > .preview-tools #character-settings, .terrain-shell > .preview-tools #refresh, .terrain-shell > #legend-root { display: none; }
   .terrain-shell .preview-tools select { margin: 0; padding: 4px; }
@@ -694,12 +673,9 @@ body.battle-preview-shell .preview-hud { display: contents; }
 .battle-auxiliary { display: flex; gap: 4px; flex-shrink: 0; justify-content: space-between; border-top: 1px solid var(--border); padding: 4px; }
 .battle-auxiliary > details:not([open]) { position: static; max-width: none; border: 0; background: transparent; }
 .battle-auxiliary > details > summary { padding: 8px 5px; font-size: var(--ui-font-label); white-space: normal; cursor: pointer; }
-.battle-auxiliary > details[open], .world > .map-help[open] { position: fixed; z-index: 20; top: auto; bottom: 48px; left: 8px; right: 8px; width: auto; max-width: none; max-height: min(60dvh, 420px); overflow: auto; background: #102a2af5; border: 1px solid var(--border); border-radius: var(--ui-radius-panel); }
+.battle-auxiliary > details[open] { position: fixed; z-index: 20; top: auto; bottom: 48px; left: 8px; right: 8px; width: auto; max-width: none; max-height: min(60dvh, 420px); overflow: auto; background: #102a2af5; border: 1px solid var(--border); border-radius: var(--ui-radius-panel); }
 .battle-help-content { padding: 12px; }
-.world > .map-help { flex-shrink: 0; margin: 0; padding: 4px 12px; font-size: var(--ui-font-label); }
-.world > .map-help > summary { cursor: pointer; padding: 6px 0; }
 @media (max-width:1024px) and (orientation:landscape) and (max-height:600px) {
- .world.is-field > .map-help { grid-column: 1; grid-row: 3; }
  .battle-auxiliary { flex-wrap: wrap; justify-content: flex-start; }
 }
 
@@ -749,7 +725,6 @@ body.battle-preview-shell .preview-hud { display: contents; }
 }
 @media (max-width: 1024px) and (orientation: landscape) and (max-height: 600px) {
   .world-shell .world.is-field { grid-template-rows: auto minmax(0,1fr) auto auto; }
-  .world-shell .is-field > .map-help { grid-column: 1 / -1; grid-row: 3; }
   .world-shell .is-field > .world-bottom-menu { grid-row: 4; }
   .world-shell .field-command-dock { max-height: none; }
   .field-selection-hint { display: none; }
@@ -918,7 +893,6 @@ body.battle-preview-shell .preview-hud { display: contents; }
 .field-card-heading h1, .field-card-heading h3, .field-help-card h3 { margin: 0; }
 .field-control-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .field-help-card p { font-size: var(--ui-font-label); line-height: 1.6; }
-.field-help-card .map-caption { display: flex; flex-wrap: wrap; padding: 8px 0 0; }
 .field-menu-page { width: min(720px, 100%); margin: 24px auto; padding: 0 12px; }
 .field-menu-page:has(.automatic-pattern-panel) { margin-block-end: calc(var(--ui-control-height) + var(--ui-space-inline)); }
 .field-menu-page .field-card-heading { padding-bottom: 16px; border-bottom: 1px solid var(--border); }
