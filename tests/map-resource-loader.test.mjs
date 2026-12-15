@@ -56,6 +56,11 @@ test('야외·마을·전장은 실제 사용 지형과 해당 오브젝트만 �
  assert.ok(currentGroundBattleKeys.includes('salt-flat-crust-v2'));
  assert.equal(currentGroundSources['salt-flat-crust-v2'],'/salt.png');
  assert.equal(currentGroundSources.existing,'/other.png');
+ const currentAshBattleKeys=collectMapResourceKeys({id:'cinder-path-field-3',obstacleLayout:'explicit',cells:[{terrain:'gravel',column:0,row:0}],groundOverrides:[{textureKey:'ash'}]},'battle');
+ const currentAshTextureSources={'terrain-source-ash':'/ash.png'};
+ addGroundTextureSourceAliases(currentAshTextureSources);
+ assert.ok(currentAshBattleKeys.includes('ash'));
+ assert.equal(currentAshTextureSources.ash,'/ash.png');
  assert.ok(!currentSharedBattleKeys.includes('terrain-source-upland-grass-earth'));
  assert.throws(()=>collectMapResourceKeys({id:'battle',cells:[{terrain:'unknown-material',column:0,row:0}]},'battle'),/재질 코드/);
  assert.throws(()=>collectMapResourceKeys({...currentFieldRecord,terrainRows:['x']},'field'),/지형 코드/);
