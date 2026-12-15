@@ -776,27 +776,27 @@ export function App() {
                 </h2>
                 {!battle && state.channel && <small class="current-channel-address">{t('channels.current',{address:state.channel.address})}</small>}
               </div>
+            {!battle && fieldPlayback ? <nav class="story-playback-controls" aria-label={t('journal.fieldDirection')}>
+              <button class="secondary compact" onClick={()=>renderer.current?.scene.controlFieldPlayback(fieldPlayback==="paused"?"resume":"pause")}>
+                {t(fieldPlayback==="paused"?"journal.resumeDirection":"journal.pauseDirection")}
+              </button>
+              <button class="secondary compact" disabled={renderer.current?.scene.canSkipFieldDirection===false} onClick={()=>renderer.current?.scene.controlFieldPlayback("skip")}>{t('journal.skipDirection')}</button>
+            </nav> :
               <nav class="map-menu" aria-label={t('app.mapMenu')}>
                 {battle && <BattleActionSettings compact/>}
                 {!battle && <button class="secondary compact" aria-haspopup="dialog" onClick={() => setDrawer("character")}>{state.me.name} · {t("character.identity")}</button>}
                 <span class="world-resources">{battle && `${state.me.name} · `}CP {state.me.cp} · ◈ {state.me.coins}P</span>
-              </nav>
+              </nav>}
               {!battle && <FieldPoints fieldRest={state.me.fieldRest} fp={state.me.fp} max={state.me.fpMax} hp={state.me.hp} maxHp={state.me.maxHp} healthRecoveryPending={state.me.healthRecoveryPending} nextChargeAt={state.me.fpNextChargeAt} now={(clock + serverOffset.current) / 1000} />}
             </div>
             <div class={`map-stage card ${battle ? "battle-map-card" : "field-map-card"}`} role="region" aria-label={battle ? t('app.battleMap') : state.map.safeTown ? t('app.townMap') : t('app.fieldMap')}>
-            {!battle&&fieldPlayback&&<nav class="story-playback-controls" aria-label={t('journal.fieldDirection')}>
-              <button class="secondary compact" onClick={()=>renderer.current?.scene.controlFieldPlayback(fieldPlayback==="paused"?"resume":"pause")}>
-                {t(fieldPlayback==="paused"?"journal.resumeDirection":"journal.pauseDirection")}
-              </button>
-              {(storyCaption||storyPictures.length>0)&&<div role="status" class="story-field-caption">
+              {!battle && fieldPlayback && (storyCaption||storyPictures.length>0)&&<div role="status" class="story-field-caption">
                 {storyPictures.map(picture=><img key={picture.actor} alt={picture.alt}
                   class={picture.actor?"story-portrait":"story-illustration"}
                   src={(import.meta.env.VITE_API_BASE_URL||"")+"/v1/game/story/illustrations/"+encodeURIComponent(picture.asset)}/>)}
                 {storyCaption}
               </div>}
-              <button class="secondary compact" disabled={renderer.current?.scene.canSkipFieldDirection===false} onClick={()=>renderer.current?.scene.controlFieldPlayback("skip")}>{t('journal.skipDirection')}</button>
-            </nav>}
-              {!currentBattleActionSettings.busy && <nav class="map-camera-controls" aria-label={t('app.cameraControls')}>
+              {(battle || !fieldPlayback) && !currentBattleActionSettings.busy && <nav class="map-camera-controls" aria-label={t('app.cameraControls')}>
                 <button class="secondary compact" aria-label={t('app.zoomOut')} onClick={() => renderer.current?.scene.adjustZoom(-MAP_ZOOM_STEP)}>−</button>
                 <button class="secondary compact" aria-label={t('app.zoomIn')} onClick={() => renderer.current?.scene.adjustZoom(MAP_ZOOM_STEP)}>＋</button>
                 <button class="secondary compact camera-focus-character" onClick={() => renderer.current?.scene.focusCharacter()}>

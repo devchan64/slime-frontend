@@ -48,7 +48,9 @@ export function StoryProloguePanel({currentCharacterData, currentFieldMap, actio
 }) {
   const {t, locale} = useTranslation();
   const storyQuestionHeading = useRef<HTMLHeadingElement>(null);
-  const availableQuestionKeys = Object.keys(currentCharacterData.storyPrologue?.options ?? {}).join(',');
+  const options = currentCharacterData.storyPrologue?.options ?? {};
+  const optionOrder = currentCharacterData.storyPrologue?.optionOrder ?? Object.keys(options);
+  const availableQuestionKeys = optionOrder.join(',');
   useEffect(() => {
     if (availableQuestionKeys) storyQuestionHeading.current?.focus();
   }, [availableQuestionKeys]);
@@ -200,7 +202,8 @@ export function StoryProloguePanel({currentCharacterData, currentFieldMap, actio
         {currentSceneProgress.currentRequirement.label && <p>{currentSceneProgress.currentRequirement.label}</p>}
         {currentSceneProgress.currentRequirement.kind === 'inspection' && <p>{t('journal.storyRequirementProgress', {
           completed:currentSceneProgress.currentRequirement.completed ?? 0, total:currentSceneProgress.currentRequirement.total ?? 0})}</p>}
-        {currentSceneProgress.currentRequirement.needsReturn && currentSceneProgress.currentRequirement.kind !== 'choice' && <p>{t(currentSceneProgress.currentRequirement.kind === 'battle'
+        {currentSceneProgress.currentRequirement.needsReturn && currentSceneProgress.currentRequirement.kind !== 'choice' &&
+          !(currentSceneProgress.currentRequirement.kind === 'inspection' && currentSceneProgress.currentRequirement.label) && <p>{t(currentSceneProgress.currentRequirement.kind === 'battle'
           ? 'journal.storyRequirementReturn' : 'journal.storyRequirementReturnAction')}</p>}
         <small>{t('journal.storyRequirementSequence')}</small>
       </section>}
@@ -226,8 +229,8 @@ export function StoryProloguePanel({currentCharacterData, currentFieldMap, actio
       {currentSceneProgress.records && <div class="story-handover-comparison"><dl>{currentSceneProgress.records.map(([title, detail]) =>
         <div key={title}><dt>{title}</dt><dd>{detail}</dd></div>)}</dl></div>}
       {availableQuestionKeys && <h4 ref={storyQuestionHeading} tabIndex={-1}>{currentSceneProgress.question ?? t('journal.chooseAction')}</h4>}
-      {currentSceneProgress.options && <div class="field-menu-actions">{Object.entries(currentSceneProgress.options).map(([action,label]) =>
-        <button key={action} disabled={sceneActionsDisabled} onClick={() => void submitSceneAction(action)}>{label}</button>)}</div>}
+      {currentSceneProgress.options && <div class="field-menu-actions">{optionOrder.map(action =>
+        <button key={action} disabled={sceneActionsDisabled} onClick={() => void submitSceneAction(action)}>{options[action]}</button>)}</div>}
       {destination && currentFieldMap.id === destination.mapId && <p>{route ? t('journal.storyRoute', {x:(route.at(-1) ?? currentCharacterData.position).column,y:(route.at(-1) ?? currentCharacterData.position).row,steps:route.length,
         fp:Math.ceil(fieldMovementEstimate(currentFieldMap,route).expected)}) : t('journal.storyReturnToMeadow')}</p>}
       {currentSceneProgress.objectiveAction &&
