@@ -68,6 +68,11 @@ test('전장 장애물은 서버 차단 바위·수풀에만 나타나며 기존
  const currentClusterCells=Array.from({length:4},(_,currentColumnIndex)=>({column:currentColumnIndex,row:0,terrain:'rock'}));
  const currentClusterObstacles=createBattleObstacleRecords(currentClusterCells,currentClusterCells);
  assert.equal(currentClusterObstacles.length,currentClusterCells.length);
+ const currentBoundaryCells=[{column:0,row:4,terrain:'boulder'},{column:0,row:5,terrain:'boulder'}];
+ const currentBoundaryRocks=createBattleObstacleRecords(currentBoundaryCells,currentBoundaryCells,[],'old-boundary-gate');
+ const currentRoundedCluster=currentBoundaryRocks.filter(record=>record.textureKey==='pebble-shore-rounded-boulders-v1');
+ assert.ok(currentRoundedCluster.length>0);
+ assert.ok(currentRoundedCluster.every(record=>record.displayHeight===50));
  assert.equal(createBattleObstacleRecords([{column:1,row:1,terrain:'rock'}],[{column:1,row:1}]).length,1);
  assert.ok(createBattleObstacleRecords([{column:1,row:1,terrain:'tree-base'}],[{column:1,row:1}])[0].textureKey.includes('stump'));
  assert.ok(createBattleObstacleRecords([{column:1,row:1,terrain:'cactus'}],[{column:1,row:1}]).length);

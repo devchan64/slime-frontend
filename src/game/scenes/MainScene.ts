@@ -483,7 +483,10 @@ export class MainScene extends Phaser.Scene {
           if (selectedBuildingRecord?.entrance) fieldTargetIdentifiers.add('building:' + selectedBuildingRecord.id);
         }
       }
-      const cell = pickActorPosition(at, visibleActorRegions, this.selected)
+      const reachableSurfaceCell = this.battleMode === 'MOVE' && currentSurfaceCell && this.state.battle?.tactics.canAct &&
+        this.state.battle.tactics.moves.some(move => move.position.column === currentSurfaceCell.column && move.position.row === currentSurfaceCell.row)
+        ? currentSurfaceCell : null;
+      const cell = pickActorPosition(at, visibleActorRegions, this.selected, reachableSurfaceCell)
         ?? ((currentSurfaceCell || currentBuildingHit) && this.state.map.safeTown && !this.state.battle
           ? findNearestWalkableTile(at, this.state.map, this.project)
           : currentSurfaceCell);

@@ -18,3 +18,13 @@ test('빈 공간은 타일 선택으로 넘기고 동일 타일의 복수 이미
  assert.deepEqual(pickActorPosition({x:15,y:20},[...actorRegionEntries,actorRegionEntries[1]],{column:2,row:2}),{column:1,row:1});
  assert.deepEqual(pickActorPosition({x:5,y:5},actorRegionEntries,{column:1,row:1}),{column:1,row:1});
 });
+
+test('유닛 이미지에 가려진 이동 가능 칸은 유닛 뒤에 순환하며 같은 좌표는 중복하지 않는다',()=>{
+ const point={x:15,y:20}, floor={column:3,row:3};
+ assert.deepEqual(pickActorPosition(point,actorRegionEntries,null,floor),{column:2,row:2});
+ assert.deepEqual(pickActorPosition(point,actorRegionEntries,{column:2,row:2},floor),{column:1,row:1});
+ assert.deepEqual(pickActorPosition(point,actorRegionEntries,{column:1,row:1},floor),floor);
+ assert.deepEqual(pickActorPosition(point,actorRegionEntries,floor,floor),{column:2,row:2});
+ assert.deepEqual(pickActorPosition(point,actorRegionEntries,{column:1,row:1},{column:2,row:2}),{column:2,row:2});
+ assert.equal(pickActorPosition({x:100,y:100},actorRegionEntries,null,floor),null);
+});
