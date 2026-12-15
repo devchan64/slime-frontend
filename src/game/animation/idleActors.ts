@@ -100,7 +100,7 @@ export function createActorIdleImage(actorRenderScene: Phaser.Scene, actorIdleKi
 }
 
 // 스트레칭 에셋 채택 전에는 현재 대기 한 주기를 대신 재생한다.
-export function calculateFieldIdleDuration(actorScreenDirection: Direction): number {
+export function calculateFieldIdleDuration(): number {
   const selectedIdleClip = DEFAULT_IDLE_ANIMATION.data.clips.find(clipRecordValue => clipRecordValue.action === "idle" && clipRecordValue.direction === "down_left")!;
   return selectedIdleClip.frames.reduce((totalDurationValue, frameRecordValue) => totalDurationValue + frameRecordValue.durationMs, 0);
 }
@@ -112,7 +112,7 @@ export function calculateRestExitDuration(): number {
 }
 
 /** 앉은 마지막 프레임을 고정하고, 해제 종료 뒤에는 기존 대기 재생으로 돌린다. */
-export function updateActorRestPlayback(actorRenderImage: Phaser.GameObjects.Image, actorScreenDirection: Direction, restPlaybackSample: RestPlaybackSample | null): boolean {
+export function updateActorRestPlayback(actorRenderImage: Phaser.GameObjects.Image, restPlaybackSample: RestPlaybackSample | null): boolean {
   if (!restPlaybackSample) {
     if (actorRenderImage.getData('restPlaybackActive')) {
       actorRenderImage.setData('restPlaybackActive', false).setData('actorIdleKind', 'human');

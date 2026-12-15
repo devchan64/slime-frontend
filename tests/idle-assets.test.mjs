@@ -8,11 +8,16 @@ const idleModulePath = pathToFileURL(resolve('src/game/animation/idleActors.ts')
 const idleBundleOutput = await build({entryPoints:['src/game/animation/idleActors.ts'],bundle:true,write:false,format:'esm',platform:'node',define:{'import.meta.url':JSON.stringify(idleModulePath)}});
 const {ACTOR_IDLE_ASSETS,ACTOR_IDLE_TEXTURES,DEFAULT_IDLE_DIRECTION_ASSETS,resolveActorIdleAsset,updateActorIdleFrame,updateActorRestPlayback,calculateRestExitDuration} = await import(`data:text/javascript;base64,${Buffer.from(idleBundleOutput.outputFiles[0].text).toString('base64')}`);
 
-test('캐릭터 대기·휴식과 몬스터 15종의 등록 파일·관리 ID가 중복되지 않는다',()=>{
+test('대기·휴식과 전투 전용 시트는 텍스처 키와 애니메이션 ID·버전 조합이 고유하다',()=>{
  const registeredIdleAssets=Object.values(ACTOR_IDLE_ASSETS);
- assert.equal(registeredIdleAssets.length,17);
- assert.equal(new Set(registeredIdleAssets.map(idleAssetRecord=>idleAssetRecord.key)).size,17);
- assert.equal(new Set(registeredIdleAssets.map(idleAssetRecord=>idleAssetRecord.animation.data.animationId)).size,17);
+ assert.equal(registeredIdleAssets.length,18);
+ assert.equal(new Set(registeredIdleAssets.map(idleAssetRecord=>idleAssetRecord.key)).size,18);
+ const fieldFox=ACTOR_IDLE_ASSETS['ash-fox'].animation.data;
+ const combatFox=ACTOR_IDLE_ASSETS['ash-fox-combat'].animation.data;
+ assert.equal(fieldFox.animationId,combatFox.animationId);
+ assert.notEqual(fieldFox.version,combatFox.version);
+ assert.equal(new Set(registeredIdleAssets.map(({animation:{data}})=>data.animationId)).size,17);
+ assert.equal(new Set(registeredIdleAssets.map(({animation:{data}})=>data.animationId+'@'+data.version)).size,18);
  for(const idleAssetRecord of registeredIdleAssets) assert.ok(existsSync(new URL(idleAssetRecord.url)));
 });
 test('등록된 모든 방향은 지정된 시간 경계와 반복·정지 정책을 따른다',()=>{
@@ -44,33 +49,32 @@ test('첫 프레임이 이미 선택되어 있어도 발 기준점을 적용한�
 });
 
 test('정면왼쪽 대기 시트는 한 번 로드하고 6fps로 재생한다',()=>{
- assert.equal(ACTOR_IDLE_TEXTURES.length,17);
- assert.equal(new Set(ACTOR_IDLE_TEXTURES.map(currentAssetRecord=>currentAssetRecord.key)).size,17);
+ assert.equal(ACTOR_IDLE_TEXTURES.length,18);
+ assert.equal(new Set(ACTOR_IDLE_TEXTURES.map(currentAssetRecord=>currentAssetRecord.key)).size,18);
  const renderedCharacterImage={scene:{time:{now:0}},frame:{name:''},originX:0,originY:0,
   getData(currentDataName){return currentDataName==='actorIdleKind'?'human':0;},
   setTexture(currentTextureKey,currentFrameName){this.textureKey=currentTextureKey;this.frame.name=currentFrameName;return this;},
   setOrigin(currentOriginValueX,currentOriginValueY){this.originX=currentOriginValueX;this.originY=currentOriginValueY;return this;}};
  for(const [currentDirectionName,currentDirectionAsset] of Object.entries(DEFAULT_IDLE_DIRECTION_ASSETS)) {
   assert.ok(existsSync(new URL(currentDirectionAsset.url)));
-  for(const currentFrameTime of [0,1000,2000,3000]) {
+  for(const currentFrameTime of [0,1000,2000,3000,4000,4334]) {
    renderedCharacterImage.scene.time.now=currentFrameTime;
    updateActorIdleFrame(renderedCharacterImage,currentDirectionName);
    assert.equal(renderedCharacterImage.textureKey,currentDirectionAsset.key);
-   assert.match(renderedCharacterImage.frame.name,new RegExp(`${currentDirectionName}\\.${Math.floor((currentFrameTime % 1333)*6/1000)%8}$`));
+   assert.match(renderedCharacterImage.frame.name,new RegExp(`${currentDirectionName}\\.${Math.floor(currentFrameTime*6/1000)%26}$`));
   }
  }
  assert.throws(()=>resolveActorIdleAsset('human','invalid'));
 });
-test('정면왼쪽 대기 8프레임은 4열 2행의 등록된 셀을 사용한다',()=>{
+test('정면왼쪽 대기 26프레임은 4열 7행의 등록된 셀을 사용한다',()=>{
  const currentAnimationData=ACTOR_IDLE_ASSETS.human.animation.data;
- assert.equal(currentAnimationData.frames.length,8);
- assert.deepEqual(currentAnimationData.sheet,{width:1173,height:1341});
+ assert.equal(currentAnimationData.frames.length,26);
+ assert.deepEqual(currentAnimationData.sheet,{width:2048,height:5376});
  assert.deepEqual(Object.keys(DEFAULT_IDLE_DIRECTION_ASSETS),['down_left']);
  currentAnimationData.frames.forEach((currentFrameRecord,frameColumnIndex)=>{
   assert.equal(currentFrameRecord.frameId,`down_left.${frameColumnIndex}`);
   const currentColumnIndex=frameColumnIndex%4, currentRowIndex=Math.floor(frameColumnIndex/4);
-  const currentLeftPosition=Math.floor(currentColumnIndex*1173/4), currentTopPosition=Math.floor(currentRowIndex*1341/2);
-  assert.deepEqual(currentFrameRecord.rect,{x:currentLeftPosition,y:currentTopPosition,width:Math.floor((currentColumnIndex+1)*1173/4)-currentLeftPosition,height:Math.floor((currentRowIndex+1)*1341/2)-currentTopPosition});
+  assert.deepEqual(currentFrameRecord.rect,{x:currentColumnIndex*512,y:currentRowIndex*768,width:512,height:768});
  });
 });
 
@@ -97,15 +101,15 @@ test('휴식 해제 완료 시 이미지의 대기 텍스처와 입식 배율을
   setOrigin(currentOriginValueX,currentOriginValueY){this.originX=currentOriginValueX;this.originY=currentOriginValueY;return this;},
   setScale(currentScaleValue){this.scaleValue=currentScaleValue;return this;}};
  assert.equal(calculateRestExitDuration(),1167);
- assert.equal(updateActorRestPlayback(renderedCharacterImage,'down_left',{actionNameValue:'rest-entry',elapsedTimeValue:10000}),true);
+ assert.equal(updateActorRestPlayback(renderedCharacterImage,{actionNameValue:'rest-entry',elapsedTimeValue:10000}),true);
  assert.match(renderedCharacterImage.frame.name,/down_right\.8$/);
- assert.equal(updateActorRestPlayback(renderedCharacterImage,'down_left',{actionNameValue:'rest-exit',elapsedTimeValue:1999}),true);
+ assert.equal(updateActorRestPlayback(renderedCharacterImage,{actionNameValue:'rest-exit',elapsedTimeValue:1999}),true);
  assert.match(renderedCharacterImage.frame.name,/down_right\.15$/);
- assert.equal(updateActorRestPlayback(renderedCharacterImage,'down_left',null),false);
+ assert.equal(updateActorRestPlayback(renderedCharacterImage,null),false);
  updateActorIdleFrame(renderedCharacterImage,'down_left');
  assert.equal(renderedCharacterImage.textureKey,ACTOR_IDLE_ASSETS.human.key);
  assert.equal(renderedCharacterImage.getData('actorIdleKind'),'human');
- assert.equal(renderedCharacterImage.scaleValue,80/631);
+ assert.equal(renderedCharacterImage.scaleValue,80/708);
 });
 
 test('오른쪽 앞 캐릭터 대기는 기존 왼쪽 앞 시트를 사용한다',()=>{
@@ -120,6 +124,12 @@ test('야외필드 대기 시트마다 앵커 위 머리 기준과 체급별 그
  for(const [id,asset] of Object.entries(ACTOR_IDLE_ASSETS)){
   if(id==='human'||id==='human-rest')continue;
   const source=parse(readFileSync(new URL(asset.url.replace(/\.png$/,'.source.yaml')),'utf8'));
+  if(id==='ash-fox-combat'){
+   assert.equal(source.gameBodyHeight,80);
+   assert.equal(source.referenceBodyHeight,269.25);
+   assert.notEqual(asset.key,ACTOR_IDLE_ASSETS['ash-fox'].key);
+   continue;
+  }
   const frame=asset.animation.data.frames.find(row=>row.frameId===source.bodyReference?.frameId);
   assert.ok(frame && source.bodyReference.headY>=0 && source.bodyReference.headY<frame.anchor.y,id);
   assert.ok(Number.isFinite(source.referenceBodyHeight) && source.referenceBodyHeight>0,id);

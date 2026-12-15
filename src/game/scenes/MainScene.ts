@@ -395,7 +395,7 @@ export class MainScene extends Phaser.Scene {
         if (item.key === `member:${this.state?.me.id}`) {
           const idleActionAllowedFlag = this.state?.location.kind === "FIELD" && !this.state.battle && !document.hidden &&
             item.object.getData("actorIdleKind") === "human" && !actorRestPlayback && offset.x === 0 && offset.y === 0;
-          idleActionElapsedTime = this.fieldIdleAction.sampleIdleAction(now, calculateFieldIdleDuration(selectedScreenFacing), idleActionAllowedFlag);
+          idleActionElapsedTime = this.fieldIdleAction.sampleIdleAction(now, calculateFieldIdleDuration(), idleActionAllowedFlag);
           item.object.setData("fieldIdleAction", idleActionElapsedTime === null ? "idle" : "stretch-placeholder");
         }
         if (currentMovementFacing) item.object.setData("actorWorldFacing", currentMovementFacing);
@@ -405,7 +405,7 @@ export class MainScene extends Phaser.Scene {
         const characterActorFlag = ["human", "human-rest"].includes(currentActorKind);
         const currentArtworkDirection = resolveActorArtworkDirection(currentActorKind);
         item.object.setFlipX(resolveActorSpriteMirror(selectedWorldFacing, this.rotation, currentArtworkDirection, characterActorFlag));
-        if (!updateActorRestPlayback(item.object, selectedScreenFacing, actorRestPlayback))
+        if (!updateActorRestPlayback(item.object, actorRestPlayback))
           updateCharacterFacing(item.object, selectedScreenFacing, idleActionElapsedTime ?? undefined, characterMovementElapsed);
         if (item.object.flipX) item.object.setOrigin(1 - item.object.originX, item.object.originY);
       }

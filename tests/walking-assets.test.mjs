@@ -9,13 +9,13 @@ function createCharacterTestImage(actorIdleKindValue = 'human') {
   const characterDataValues = new Map(Object.entries({actorIdleKind:actorIdleKindValue,idlePhaseOffset:0,actorDisplayHeight:80}));
   const registeredTextureFrames = new Set();
   const walkingTextureRecord = {
-    getSourceImage:()=>({width:804,height:1415}),
+    getSourceImage:()=>({width:1536,height:2304}),
     has:(currentFrameIdentifier)=>registeredTextureFrames.has(currentFrameIdentifier),
     add(currentFrameIdentifier){registeredTextureFrames.add(currentFrameIdentifier);return {};},
   };
   return {
     scene:{time:{now:0},textures:{exists:()=>true,get:()=>walkingTextureRecord}},
-    frame:{name:''},scaleX:80/367.5,originX:0,originY:0,
+    frame:{name:''},scaleX:80/708,originX:0,originY:0,
     getData(currentDataIdentifier){return characterDataValues.get(currentDataIdentifier);},
     setData(currentDataIdentifier,currentDataValue){characterDataValues.set(currentDataIdentifier,currentDataValue);return this;},
     setScale(currentScaleValue){this.scaleX=currentScaleValue;return this;},
@@ -23,20 +23,20 @@ function createCharacterTestImage(actorIdleKindValue = 'human') {
     setOrigin(currentOriginValueX,currentOriginValueY){this.originX=currentOriginValueX;this.originY=currentOriginValueY;return this;},
   };
 }
-test('정면오른쪽 걷기는 16프레임을 반복하고 정지 시 대기 크기·기준점을 복구한다',()=>{
+test('정면오른쪽 걷기는 9프레임을 반복하고 정지 시 대기 크기·기준점을 복구한다',()=>{
   const renderedCharacterImage=createCharacterTestImage();
   renderedCharacterImage.scene.time.now=2371;
   for(const currentDirectionName of ['down_left']) {
-    for(let frameColumnIndex=0;frameColumnIndex<=16;frameColumnIndex++) {
+    for(let frameColumnIndex=0;frameColumnIndex<=9;frameColumnIndex++) {
       renderedCharacterImage.scene.time.now=2371+Math.round(frameColumnIndex*1000/12)+10;
       updateCharacterAnimationFrame(renderedCharacterImage,currentDirectionName,undefined,Math.round(frameColumnIndex*1000/12)+10);
       assert.equal(renderedCharacterImage.textureKey,DEFAULT_CHARACTER_WALK_ASSET.key);
-      assert.ok(renderedCharacterImage.frame.name.endsWith(`down_right.${frameColumnIndex%16}`));
-      assert.equal(renderedCharacterImage.scaleX,80/304);
+      assert.ok(renderedCharacterImage.frame.name.endsWith(`down_right.${frameColumnIndex%9}`));
+      assert.equal(renderedCharacterImage.scaleX,80/698);
     }
     updateCharacterAnimationFrame(renderedCharacterImage,currentDirectionName,undefined,undefined);
     assert.equal(renderedCharacterImage.textureKey,'idle-human');
-    assert.equal(renderedCharacterImage.scaleX,80/367.5);
+    assert.equal(renderedCharacterImage.scaleX,80/708);
   }
 });
 test('이동 재시작은 첫 프레임부터 재생하고 몬스터·휴식은 대기를 유지한다',()=>{
@@ -59,10 +59,10 @@ test('화면 재생성 후에도 이동 경과 시간으로 같은 걷기 프레
  const recreatedCharacterImage=createCharacterTestImage();
  originalCharacterImage.scene.time.now=100;
  recreatedCharacterImage.scene.time.now=2000;
- updateCharacterAnimationFrame(originalCharacterImage,'down_left',undefined,1167);
- updateCharacterAnimationFrame(recreatedCharacterImage,'down_left',undefined,1167);
+ updateCharacterAnimationFrame(originalCharacterImage,'down_left',undefined,680);
+ updateCharacterAnimationFrame(recreatedCharacterImage,'down_left',undefined,680);
  assert.equal(originalCharacterImage.frame.name,recreatedCharacterImage.frame.name);
- assert.ok(recreatedCharacterImage.frame.name.endsWith('down_right.14'));
- updateCharacterAnimationFrame(recreatedCharacterImage,'down_left',undefined,1334);
+ assert.ok(recreatedCharacterImage.frame.name.endsWith('down_right.8'));
+ updateCharacterAnimationFrame(recreatedCharacterImage,'down_left',undefined,750);
  assert.ok(recreatedCharacterImage.frame.name.endsWith('down_right.0'));
 });
