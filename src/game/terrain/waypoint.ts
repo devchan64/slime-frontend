@@ -1,3 +1,4 @@
+import {CHARACTER_BODY_HEIGHT} from '../../../packages/field-renderer/render-constants.mjs';
 import currentWaypointMetadata from '../../../../slime-assets/assets/sprites/effects/waypoint/waypoint-guide-v4.animation.json';
 import Phaser from 'phaser';
 import currentWaypointSource from '../../../../slime-assets/assets/sprites/effects/waypoint/waypoint-guide-v4.png';
@@ -9,7 +10,7 @@ const WAYPOINT_RING_CENTER = {x:0.5,y:0.62};
 const WAYPOINT_GUIDE_SOURCE = currentWaypointSource;
 const WAYPOINT_GUIDE_TEXTURE = 'waypoint-guide-v1';
 const WAYPOINT_GUIDE_ANIMATION = 'waypoint-guide-loop-v1';
-const WAYPOINT_GUIDE_STYLE = {size:90,lift:0,labelY:-50,depth:100,frameRate:6};
+const WAYPOINT_GUIDE_STYLE = {size:90,lift:0,labelY:{exit:-50,building:-(CHARACTER_BODY_HEIGHT+8)},depth:100,frameRate:6};
 const WAYPOINT_DESTINATION_NAMES: Record<string,string> = {meadow:'이슬 초원',grove:'푸른 숲','mist-lake':'안개 호수','wind-hills':'바람 구릉'};
 
 /** 맵 이동 표시는 빌보드와 별도의 이펙트 원본으로 불러온다. */
@@ -43,7 +44,7 @@ export function drawWaypointMarker(currentGameScene:Phaser.Scene,currentDestinat
  prepareWaypointGuideAnimation(currentGameScene);
  const currentGuideSprite=currentGameScene.add.sprite(0,-WAYPOINT_GUIDE_STYLE.lift,WAYPOINT_GUIDE_TEXTURE,'guide-0').setOrigin(WAYPOINT_RING_CENTER.x,WAYPOINT_RING_CENTER.y).setDisplaySize(WAYPOINT_GUIDE_STYLE.size,WAYPOINT_GUIDE_STYLE.size);
  if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches)currentGuideSprite.play(WAYPOINT_GUIDE_ANIMATION);
- const currentGuideLabel=drawMapGuideLabel(currentGameScene,currentDestinationName,currentLabelKind,WAYPOINT_GUIDE_STYLE.labelY);
+ const currentGuideLabel=drawMapGuideLabel(currentGameScene,currentDestinationName,currentLabelKind,WAYPOINT_GUIDE_STYLE.labelY[currentLabelKind]);
  const currentWaypointMarker=currentGameScene.add.container(currentScreenColumn,currentScreenRow,[currentGuideSprite,currentGuideLabel]).setData('fieldOcclusionBaseAlpha',1).setData('fieldOcclusionChildren',[currentGuideSprite]).setDepth(WAYPOINT_GUIDE_STYLE.depth);
  return currentWaypointMarker;
 }
