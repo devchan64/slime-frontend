@@ -47,7 +47,7 @@ import { prepareTerrain, overlayCells, type TerrainPlan } from '../terrain/rende
 import Phaser from "phaser";
 import {drawFieldCellObjects,FIELD_RENDER_METRICS} from '../../../packages/field-renderer/field-renderer.mjs';
 import {MAP_ORIGIN} from '../terrain/elevation';
-import type { State, Position, Unit } from "../../client/types";
+import type { State, Position } from "../../client/types";
 import { buildMeadowRoad, fieldTerrainAt } from "../terrain/meadow";
 import { createTerrainAtlas, preloadTerrain, resolveGrassFrameForMap, resolveTownGroundFrame,resolveReedFrameForMap,resolvePavingFrameForMap, TERRAIN_ATLAS } from "../terrain/textures";
 import { drawWaypoint, preloadWaypointGuide } from "../terrain/waypoint";
@@ -1201,7 +1201,7 @@ export class MainScene extends Phaser.Scene {
             s.battle.order.indexOf(unit.id) + 1,
             s.battle.order.indexOf(unit.id) < s.battle.index,
             unit.side === "ally" ? undefined : unit,
-            unit, `battle:${unit.id}`, unit.facing,
+            `battle:${unit.id}`, unit.facing,
           );
     } else {
       const currentStoryProgress = s.me.storyPrologue;
@@ -1244,7 +1244,7 @@ export class MainScene extends Phaser.Scene {
           m.position,
           m.disposition === "AGGRESSIVE" ? COLORS.enemy : COLORS.passive,
           m.name || "슬라임",
-          false, undefined, false, m, undefined, `monster:${m.id}`, m.facing, false, m.combatIndicator,
+          false, undefined, false, m, `monster:${m.id}`, m.facing, false, m.combatIndicator,
         );
       for (const member of s.members)
         if (member.mode !== "IN_BATTLE")
@@ -1252,7 +1252,7 @@ export class MainScene extends Phaser.Scene {
             member.position,
             member.id === s.me.id ? COLORS.player : COLORS.other,
             member.id === s.me.id ? undefined : member.name,
-            member.id === s.me.id, undefined, false, undefined, undefined, `member:${member.id}`, member.facing ?? (member.id === s.me.id ? s.me.fieldFacing : undefined),
+            member.id === s.me.id, undefined, false, undefined, `member:${member.id}`, member.facing ?? (member.id === s.me.id ? s.me.fieldFacing : undefined),
             member.mode === "FIELD" && (member.id === s.me.id ? !!s.me.fieldRest?.active : !!member.fieldRestActive),
           );
     }
@@ -1480,15 +1480,15 @@ export class MainScene extends Phaser.Scene {
     const left=camera.scrollX+(camera.width-width)/2,top=camera.scrollY+(camera.height-height)/2;
     this.actorCache.sync({left,top,right:left+width,bottom:top+height});
   }
-  private unit(pos: Position, color: number, label: string | undefined, active: boolean, rank?: number, completed = false, appearance?: Appearance, health?: Pick<Unit, "hp" | "maxHp" | "side" | "healthVisibility">, motionKey?: string, actorWorldFacing?: WorldFacing, actorRestIsActive = false, currentFieldCombatIndicator?: FieldCombatIndicator) {
+  private unit(pos: Position, color: number, label: string | undefined, active: boolean, rank?: number, completed = false, appearance?: Appearance, motionKey?: string, actorWorldFacing?: WorldFacing, actorRestIsActive = false, currentFieldCombatIndicator?: FieldCombatIndicator) {
     const firstChild=this.children.list.length;
     const p = this.calculateActorPlacement(pos, appearance),
       g = this.add.graphics();
     const size = actorSize(appearance);
     const depth = p.depth + TERRAIN_DEPTH.actor;
     g.setDepth(depth);
-    const { height, image } = drawActor(g, p.x, p.y, color, appearance ? appearance.appearance ?? "slime" : "human",
-      size.scale, size.tiles, screenFacing(actorWorldFacing ?? "row_positive", this.rotation, !appearance ? CHARACTER_SCREEN_DIRECTION : "down_left"), appearance?.monsterTypeId, motionKey, 0, actorRestIsActive, this.state?.location.kind==="FIELD" && !this.state.battle);
+    const { height, image } = drawActor(g, p.x, p.y, appearance ? appearance.appearance ?? "slime" : "human",
+      size.scale, size.tiles, screenFacing(actorWorldFacing ?? "row_positive", this.rotation, !appearance ? CHARACTER_SCREEN_DIRECTION : "down_left"), appearance?.monsterTypeId, motionKey, actorRestIsActive, this.state?.location.kind==="FIELD" && !this.state.battle);
     for (const createdActorImage of this.children.list.slice(firstChild)) {
       if (createdActorImage instanceof Phaser.GameObjects.Image && !createdActorImage.getData("characterOutlineLayer")) applyTerrainAmbientTint(createdActorImage,this.surface());
       if (createdActorImage instanceof Phaser.GameObjects.Image && createdActorImage.getData("actorIdleKind")) {

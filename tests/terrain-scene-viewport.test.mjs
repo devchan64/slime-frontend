@@ -17,8 +17,11 @@ afterEach(() => {
 });
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
+import {readFile} from 'node:fs/promises';
+import {buildMaterialFrameModule} from '../scripts/asset-list-module.mjs';
 const {outputFiles}=await build({stdin:{contents:"export * from './src/game/terrain/guardCenters.ts'; export {MainScene} from './src/game/scenes/MainScene.ts'; export {ACTOR_IDLE_TEXTURES} from './src/game/animation/idleActors.ts'; export {DEFAULT_CHARACTER_WALK_ASSET} from './src/game/animation/walkingActors.ts';",resolveDir:process.cwd()},bundle:true,write:false,platform:'node',format:'esm',banner:{js:"import {createRequire} from 'node:module';const require=createRequire(process.cwd()+'/package.json');const testAssetGlob=()=>({});"},
  loader:{'.yaml':'text','.webp':'empty','.png':'empty'},define:{'import.meta.glob':'testAssetGlob','import.meta.url':'"file:///test/scene.js"'},plugins:[{name:'phaser-double',setup(build){
+  build.onLoad({filter:/field-material-frames\.yaml$/},async ({path})=>({contents:buildMaterialFrameModule(await readFile(path,'utf8')),loader:'js'}));
   build.onResolve({filter:/i18n$/},()=>({path:'i18n',namespace:'locale-double'}));
   build.onLoad({filter:/.*/,namespace:'locale-double'},()=>({contents:'export const t = currentMessageKey => currentMessageKey;'}));
   build.onResolve({filter:/^phaser$/},()=>({path:'phaser',namespace:'double'}));
@@ -45,15 +48,26 @@ function createIdleTextureDouble() {
  };
 }
 
-test('실제 씬에서 카메라 밖 개체의 몸체·그림자·이름표와 이동 참조를 함께 해제한다',()=>{
+function setupActorCanvas(t){
+ const originalDocumentDescriptor=Object.getOwnPropertyDescriptor(globalThis,'document');
+ const canvasContext=new Proxy({}, {get:(_,currentKey)=>currentKey==='getImageData'?()=>({data:new Uint8Array(4)}):()=>{}});
+ Object.defineProperty(globalThis,'document',{configurable:true,value:{createElement:()=>({getContext:()=>canvasContext,toDataURL:()=>''})}});
+ t.after(()=>{
+  if(originalDocumentDescriptor)Object.defineProperty(globalThis,'document',originalDocumentDescriptor);
+  else delete globalThis.document;
+ });
+}
+
+test('실제 씬에서 카메라 밖 개체의 몸체·그림자·이름표와 이동 참조를 함께 해제한다',t=>{
+ setupActorCanvas(t);
  const scene=new MainScene(()=>{},()=>{},()=>{}),created=[];
  scene.children={list:[]};scene.events=new EventEmitter();scene.textures=createIdleTextureDouble();
  const make=(x=0,y=0)=>{
-  const target={scene,x,y,depth:0,width:1024,height:1024,texture:{key:"idle-human"},frame:{name:""},data:{},postFX:{addGlow(){}},events:new EventEmitter(),destroyed:false};
+  const target={scene,x,y,displayOriginY:1,scaleY:1,depth:0,width:1024,height:1024,texture:{key:"idle-human"},frame:{name:""},data:{},postFX:{addGlow(){}},events:new EventEmitter(),destroyed:false};
   const proxy=new Proxy(target,{get(o,key){if(key in o)return o[key];return (...args)=>{
-   if(key==='setData')o.data[args[0]]=args[1];
+   if(key==='setData'){if(typeof args[0]==='object')Object.assign(o.data,args[0]);else o.data[args[0]]=args[1];}
    if(key==='getData')return o.data[args[0]];
-   if(key==='setTexture'){o.texture={key:args[0]};o.frame={name:args[1]};}
+   if(key==='setTexture'){o.texture={key:args[0]};o.frame={name:args[1],cutWidth:1,cutHeight:1,source:{image:{}}};}
    if(key==='setOrigin'){o.originX=args[0];o.originY=args[1];}
    if(key==='setPosition'){o.x=args[0];o.y=args[1];}
    if(key==='setDepth')o.depth=args[0];
@@ -68,18 +82,19 @@ test('실제 씬에서 카메라 밖 개체의 몸체·그림자·이름표와 �
  scene.add={graphics:()=>make(),image:(x,y)=>{const actorImageDouble=make(x,y);actorImageDouble.type="Image";return actorImageDouble;},text:(x,y)=>make(x,y)};
  scene.project=p=>({x:p.column,y:p.row});scene.depth=()=>100;
  scene.viewSurface={columns:4000,rows:1000};
- scene.state={battle:null,map:scene.viewSurface,me:{id:"hero"}};
+ scene.state={location:{kind:"FIELD"},battle:null,map:scene.viewSurface,me:{id:"hero"}};
  scene.cameras={main:{scrollX:0,scrollY:0,width:200,height:200,zoom:1}};
- scene.queueUnit('near',{column:50,row:50},0xffffff,'주변',true,undefined,false,undefined,undefined,'member:near');
- scene.queueUnit('far',{column:3000,row:50},0xffffff,'먼 곳',true,undefined,false,undefined,undefined,'member:far');
+ scene.queueUnit('near',{column:50,row:50},0xffffff,'주변',true,undefined,false,undefined,'member:near');
+ scene.queueUnit('far',{column:3000,row:50},0xffffff,'먼 곳',true,undefined,false,undefined,'member:far');
  scene.rebuildActorViewport();
- assert.equal(created.length,20);assert.equal(scene.movingObjects.length,4);
+ // 몸체·접지 그림자·이름표와 외곽선 16개. 외곽선은 몸체를 따라간다.
+ assert.equal(created.length,19);assert.equal(scene.movingObjects.length,3);
  assert.ok(scene.movingObjects.every(item=>item.key==='member:near'));
  const initial=[...created];scene.cameras.main.scrollX=2900;scene.update();
- assert.ok(initial.every(item=>item.destroyed));assert.equal(scene.events.listenerCount("postupdate"),1);assert.equal(scene.children.list.length,20);
+ assert.ok(initial.every(item=>item.destroyed));assert.equal(scene.events.listenerCount("postupdate"),1);assert.equal(scene.children.list.length,19);
  assert.ok(scene.movingObjects.every(item=>item.key==='member:far'&&!item.object.destroyed));
  scene.cameras.main.scrollX=0;scene.update();
- assert.equal(scene.children.list.length,20);
+ assert.equal(scene.children.list.length,19);
  assert.ok(scene.movingObjects.every(item=>item.key==='member:near'&&!item.object.destroyed));
  scene.actorCache.clear();assert.equal(scene.children.list.length,0);assert.equal(scene.movingObjects.length,0);assert.equal(scene.events.listenerCount("postupdate"),0);
 });
@@ -87,7 +102,7 @@ test('실제 씬에서 카메라 밖 개체의 몸체·그림자·이름표와 �
 test('실제 씬의 필드 생성·카메라 이동·축소에서 지형 수명과 표시를 갱신한다',()=>{
  const scene=new MainScene(()=>{},()=>{},()=>{}),created=[];
  const object=(x=0,y=0)=>{
-  const target={x,y,width:1024,height:1024,visible:true,destroyed:false,events:new EventEmitter()};
+  const target={x,y,data:{},width:1024,height:1024,visible:true,destroyed:false,events:new EventEmitter()};
   const proxy=new Proxy(target,{get(o,key){if(key in o)return o[key];return (...args)=>{
    if(key==='once')o.events.once(...args);
    if(key==='destroy'){assert.equal(o.destroyed,false);o.events.emit('destroy');o.destroyed=true;}
@@ -103,7 +118,7 @@ test('실제 씬의 필드 생성·카메라 이동·축소에서 지형 수명�
  };
  scene.add={graphics:()=>object(),image:(x,y)=>object(x,y),mesh:(x,y)=>object(x,y)};
  scene.events=new EventEmitter();scene.events.setMaxListeners(0);scene.scale={displayScale:{x:1}};
- scene.sys={isActive:()=>false};scene.textures={exists:()=>true};
+ scene.children={list:[]};scene.sys={isActive:()=>false};scene.textures={exists:()=>true,get:key=>({getSourceImage:()=>({src:key})})};
  scene.cameras={main:{scrollX:700,scrollY:15000,width:800,height:600,zoom:1,setBounds(){},removeBounds(){}}};
  const state={me:{id:'hero',position:{column:2,row:2}},location:{id:'map:meadow'},monsters:[],members:[],map:{id:'meadow',columns:1000,rows:1000,startPoint:{column:2,row:2},safeRadius:3,connections:[],blocked:[]},battle:null};
  scene.setState(state);scene.updateTerrain(state,true);
@@ -142,15 +157,16 @@ test('실제 씬의 필드 생성·카메라 이동·축소에서 지형 수명�
  scene.terrainCache.clear();assert.equal(scene.terrainObjects.size,0);
 });
 
-test('실제 씬은 필드 몸체·그림자·이름표를 함께 이동하고 논리 선택 좌표를 유지한다',()=>{
+test('실제 씬은 필드 몸체·그림자·이름표를 함께 이동하고 논리 선택 좌표를 유지한다',t=>{
+ setupActorCanvas(t);
  const scene=new MainScene(()=>{},()=>{},()=>{});
  scene.children={list:[]};scene.events=new EventEmitter();scene.textures=createIdleTextureDouble();
  const make=(x=0,y=0)=>{
-  const object={scene,x,y,depth:0,width:1024,height:1024,texture:{key:"idle-human"},frame:{name:""},data:{},postFX:{addGlow(){}}};
+  const object={scene,x,y,displayOriginY:1,scaleY:1,depth:0,width:1024,height:1024,texture:{key:"idle-human"},frame:{name:""},data:{},postFX:{addGlow(){}}};
   const proxy=new Proxy(object,{get(o,key){if(key in o)return o[key];return (...args)=>{
-   if(key==='setData')o.data[args[0]]=args[1];
+   if(key==='setData'){if(typeof args[0]==='object')Object.assign(o.data,args[0]);else o.data[args[0]]=args[1];}
    if(key==='getData')return o.data[args[0]];
-   if(key==='setTexture'){o.texture={key:args[0]};o.frame={name:args[1]};}
+   if(key==='setTexture'){o.texture={key:args[0]};o.frame={name:args[1],cutWidth:1,cutHeight:1,source:{image:{}}};}
    if(key==='setOrigin'){o.originX=args[0];o.originY=args[1];}
    if(key==='setPosition'){o.x=args[0];o.y=args[1];}
    if(key==='setDepth')o.depth=args[0];
@@ -158,18 +174,20 @@ test('실제 씬은 필드 몸체·그림자·이름표를 함께 이동하고 �
   };}});scene.children.list.push(proxy);return proxy;
  };
  scene.add={graphics:()=>make(),image:(x,y)=>{const actorImageDouble=make(x,y);actorImageDouble.type="Image";return actorImageDouble;},text:(x,y)=>make(x,y)};
+ scene.cameras={main:{zoom:2}};
  scene.project=()=>({x:164,y:82});scene.depth=()=>30030;
  scene.viewSurface={columns:4000,rows:1000};
- scene.state={battle:null,map:scene.viewSurface,me:{id:"hero"}};
+ scene.state={location:{kind:"FIELD"},battle:null,map:scene.viewSurface,me:{id:"hero"}};
  scene.selected={column:3,row:2};
  const now=performance.now();
  scene.fieldMotion.sync('map',[{id:'monster:s',cell:{column:2,row:2},point:{x:100,y:50,depth:30020}}],now);
  scene.fieldMotion.sync('map',[{id:'monster:s',cell:{column:3,row:2},point:{x:164,y:82,depth:30030}}],now);
- scene.unit({column:3,row:2},0xff0000,'슬라임',false,undefined,false,undefined,undefined,'monster:s');
- assert.equal(scene.movingObjects.length,4);
+ scene.unit({column:3,row:2},0xff0000,'슬라임',false,undefined,false,undefined,'monster:s');
+ assert.equal(scene.movingObjects.length,3);
  scene.animateFieldActors();
  scene.events.emit('postupdate');
  const currentCharacterImage=scene.children.list.find(currentChild=>currentChild.data.actorIdleKind);
+ assert.deepEqual(currentCharacterImage.data.actorSelectionPosition,scene.selected);
  const currentOutlineImages=scene.children.list.filter(currentChild=>currentChild.data.characterOutlineLayer);
  assert.equal(currentOutlineImages.length,16);
  for(const currentOutlineImage of currentOutlineImages){
@@ -191,56 +209,54 @@ test('실제 씬은 필드 몸체·그림자·이름표를 함께 이동하고 �
  assert.ok(scene.annotationDepth()>30030);
  assert.deepEqual(scene.selected,{column:3,row:2});
  // 같은 실제 장면에서 이미지 재생성 이후에도 이동 트래커의 프레임을 따른다.
- const continuedMovementTimestamp=performance.now()-875;
+ // 6fps에 이동 배속 2배를 적용하면 310ms에 네 번째 프레임을 표시한다.
+ const continuedMovementTimestamp=performance.now();
+ const originalClock=Object.getOwnPropertyDescriptor(globalThis,'performance');
+ Object.defineProperty(globalThis,'performance',{configurable:true,value:{now:()=>continuedMovementTimestamp+310}});
+ t.after(()=>Object.defineProperty(globalThis,'performance',originalClock));
  scene.fieldMotion.sync('redrawn',[{id:'monster:s',cell:{column:1,row:2},point:{x:36,y:18,depth:30010}}],continuedMovementTimestamp);
  scene.fieldMotion.sync('redrawn',[{id:'monster:s',cell:{column:2,row:2},point:{x:100,y:50,depth:30020}}],continuedMovementTimestamp);
  scene.fieldMotion.sync('redrawn',[{id:'monster:s',cell:{column:3,row:2},point:{x:164,y:82,depth:30030}}],continuedMovementTimestamp);
  scene.animateFieldActors();
  const originalCharacterImage=scene.movingObjects.find(currentRenderObject=>currentRenderObject.object.type==='Image').object;
- assert.ok(originalCharacterImage.frame.name.endsWith('down_left.7'));
- scene.unit({column:3,row:2},0xff0000,'슬라임',false,undefined,false,undefined,undefined,'monster:s');
+ assert.equal(originalCharacterImage.texture.key,DEFAULT_CHARACTER_WALK_ASSET.key);
+ assert.match(originalCharacterImage.frame.name, /down_right\.3$/);
+ scene.unit({column:3,row:2},0xff0000,'슬라임',false,undefined,false,undefined,'monster:s');
  scene.animateFieldActors();
  const currentCharacterImages=scene.movingObjects.filter(currentRenderObject=>currentRenderObject.object.type==='Image');
  assert.equal(currentCharacterImages.length,2);
  assert.equal(currentCharacterImages[1].object.frame.name,originalCharacterImage.frame.name);
 });
 
-test('뒤쪽 전투 유닛의 발밑 표시는 앞쪽 유닛의 몸체에 가려진다',()=>{
+test('뒤쪽 전투 유닛의 발밑 표시는 앞쪽 유닛의 몸체에 가려진다',t=>{
+ setupActorCanvas(t);
  const scene=new MainScene(()=>{},()=>{},()=>{});
- const originalDocumentDescriptor=Object.getOwnPropertyDescriptor(globalThis,'document');
- const canvasContext=new Proxy({}, {get:(_,currentKey)=>currentKey==='getImageData'?()=>({data:new Uint8Array(4)}):()=>{}});
- Object.defineProperty(globalThis,'document',{configurable:true,value:{createElement:()=>({getContext:()=>canvasContext,toDataURL:()=>''})}});
- try {
-  scene.children={list:[]};scene.events=new EventEmitter();scene.textures=createIdleTextureDouble();
-  const make=(x=0,y=0)=>{
-   const object={scene,x,y,depth:0,width:1024,height:1024,texture:{key:'idle-human'},frame:{name:''},data:{},postFX:{addGlow(){}}};
-   const proxy=new Proxy(object,{get(currentObject,currentKey){if(currentKey in currentObject)return currentObject[currentKey];return (...currentArguments)=>{
-    if(currentKey==='setData')currentObject.data[currentArguments[0]]=currentArguments[1];
-    if(currentKey==='getData')return currentObject.data[currentArguments[0]];
-    if(currentKey==='setTexture'){currentObject.texture={key:currentArguments[0]};currentObject.frame={name:currentArguments[1],cutWidth:1,cutHeight:1,source:{image:{}}};}
-    if(currentKey==='setOrigin'){currentObject.originX=currentArguments[0];currentObject.originY=currentArguments[1];}
-    if(currentKey==='setDepth')currentObject.depth=currentArguments[0];
-    if(currentKey==='strokePoints')currentObject.isSelectionArc=true;
-    return proxy;
-   };}});scene.children.list.push(proxy);return proxy;
-  };
-  scene.add={graphics:()=>make(),image:(x,y)=>{const currentImage=make(x,y);currentImage.type='Image';return currentImage;},text:(x,y)=>make(x,y)};
-  scene.textures.addCanvas=()=>{};
-  scene.project=currentPosition=>({x:0,y:currentPosition.row*40});
-  scene.depth=currentPosition=>100+currentPosition.row*100;
-  scene.cameras={main:{zoom:1}};
-  scene.viewSurface={columns:10,rows:10};scene.state={battle:{field:scene.viewSurface},map:scene.viewSurface,me:{id:'hero'}};
-  scene.unit({column:1,row:1},0xffffff,undefined,true,1,false,undefined,undefined,'battle:rear');
-  scene.unit({column:1,row:2},0xffffff,undefined,false,3,false,undefined,undefined,'battle:front');
-  const currentSelectionArc=scene.children.list.find(currentObject=>currentObject.isSelectionArc===true);
-  const currentCharacterImages=scene.children.list.filter(currentObject=>currentObject.data.actorIdleKind);
-  assert.equal(currentCharacterImages.length,2);
-  assert.ok(currentCharacterImages[0].depth<currentSelectionArc.depth);
-  assert.ok(currentSelectionArc.depth<currentCharacterImages[1].depth,'뒤쪽 원호가 앞쪽 몸체 위에 그려지면 안 된다');
- } finally {
-  if(originalDocumentDescriptor)Object.defineProperty(globalThis,'document',originalDocumentDescriptor);
-  else delete globalThis.document;
- }
+ scene.children={list:[]};scene.events=new EventEmitter();scene.textures=createIdleTextureDouble();
+ const make=(x=0,y=0)=>{
+  const object={scene,x,y,displayOriginY:1,scaleY:1,depth:0,width:1024,height:1024,texture:{key:'idle-human'},frame:{name:''},data:{},postFX:{addGlow(){}}};
+  const proxy=new Proxy(object,{get(currentObject,currentKey){if(currentKey in currentObject)return currentObject[currentKey];return (...currentArguments)=>{
+   if(currentKey==='setData')currentObject.data[currentArguments[0]]=currentArguments[1];
+   if(currentKey==='getData')return currentObject.data[currentArguments[0]];
+   if(currentKey==='setTexture'){currentObject.texture={key:currentArguments[0]};currentObject.frame={name:currentArguments[1],cutWidth:1,cutHeight:1,source:{image:{}}};}
+   if(currentKey==='setOrigin'){currentObject.originX=currentArguments[0];currentObject.originY=currentArguments[1];}
+   if(currentKey==='setDepth')currentObject.depth=currentArguments[0];
+   if(currentKey==='strokePoints')currentObject.isSelectionArc=true;
+   return proxy;
+  };}});scene.children.list.push(proxy);return proxy;
+ };
+ scene.add={graphics:()=>make(),image:(x,y)=>{const currentImage=make(x,y);currentImage.type='Image';return currentImage;},text:(x,y)=>make(x,y)};
+ scene.textures.addCanvas=()=>{};
+ scene.project=currentPosition=>({x:0,y:currentPosition.row*40});
+ scene.depth=currentPosition=>100+currentPosition.row*100;
+ scene.cameras={main:{zoom:1}};
+ scene.viewSurface={columns:10,rows:10};scene.state={location:{kind:"BATTLE"},battle:{field:scene.viewSurface},map:scene.viewSurface,me:{id:'hero'}};
+ scene.unit({column:1,row:1},0xffffff,undefined,true,1,false,undefined,'battle:rear');
+ scene.unit({column:1,row:2},0xffffff,undefined,false,3,false,undefined,'battle:front');
+ const currentSelectionArc=scene.children.list.find(currentObject=>currentObject.isSelectionArc===true);
+ const currentCharacterImages=scene.children.list.filter(currentObject=>currentObject.data.actorIdleKind);
+ assert.equal(currentCharacterImages.length,2);
+ assert.ok(currentCharacterImages[0].depth<currentSelectionArc.depth);
+ assert.ok(currentSelectionArc.depth<currentCharacterImages[1].depth,'뒤쪽 원호가 앞쪽 몸체 위에 그려지면 안 된다');
 });
 
 test('필드에서 자기 캐릭터가 보간 이동하면 카메라도 현재 화면 위치를 따라간다',()=>{
@@ -336,6 +352,7 @@ test('마을·야외·전투의 진입과 시점 복귀는 작은 화면에서�
  for(const currentFieldKind of ['town','outdoor','battle']) {
   const currentSceneInstance=new MainScene(()=>{},()=>{},()=>{});
   const currentCameraState={width:640,height:480,zoom:1,setZoom(currentZoomValue){this.zoom=currentZoomValue;},centerOn(){}};
+  currentSceneInstance.children={list:[]};
   currentSceneInstance.cameras={main:currentCameraState};
   currentSceneInstance.state={map:{safeTown:currentFieldKind==='town'},me:{position:{column:1,row:1}},
    battle:currentFieldKind==='battle'?{field:{columns:20,rows:20},units:[]}:null};
