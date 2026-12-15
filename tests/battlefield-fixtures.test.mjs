@@ -7,7 +7,7 @@ const currentBundle=await build({entryPoints:['review/battlefield-fixtures.ts'],
 const {createOfficialBattlefieldFixtures}=await import(`data:text/javascript;base64,${Buffer.from(currentBundle.outputFiles[0].text).toString('base64')}`);
 const currentDefaultFixtures=JSON.parse(readFileSync('src/dev/community-battlefield.json','utf8'));
 
-test('공개 전장 샘플에는 물 지형과 교량을 배치하지 않는다',()=>{
+test('공개 전투필드 샘플에는 물 지형과 교량을 배치하지 않는다',()=>{
  const currentWaterTerrains=new Set(['water','shallow-water','deep-water']);
  for(const currentFixtureRecord of currentDefaultFixtures){
   const currentBattlefieldRecord=currentFixtureRecord.battle.field;
@@ -17,9 +17,9 @@ test('공개 전장 샘플에는 물 지형과 교량을 배치하지 않는다'
  }
 });
 
-test('공식 전장을 공개 검수 상태에 결합하되 기존 샘플을 변경하지 않는다',()=>{
+test('공식 전투필드를 공개 검수 상태에 결합하되 기존 샘플을 변경하지 않는다',()=>{
  const currentOriginalFixtures=structuredClone(currentDefaultFixtures);
- const currentBattlefield={...structuredClone(currentDefaultFixtures[0].battle.field),id:'official-field',name:'공식 전장',sourceMapId:'broken-quarry',
+ const currentBattlefield={...structuredClone(currentDefaultFixtures[0].battle.field),id:'official-field',name:'공식 전투필드',sourceMapId:'broken-quarry',
   allySpawns:[{column:2,row:1}],enemySpawns:[{column:4,row:2}],blocked:[{column:3,row:0}]};
  const [currentResult]=createOfficialBattlefieldFixtures([currentBattlefield],currentDefaultFixtures);
  assert.equal(currentResult.battle.field.id,'official-field');

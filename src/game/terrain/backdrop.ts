@@ -1,7 +1,7 @@
 import Phaser from "phaser";
 import background from "../../../../slime-assets/assets/backgrounds/meadow-backdrop-v2.webp";
 
-const BACKDROP_KEY = "meadow-backdrop";
+export const BACKDROP_KEY = "meadow-backdrop";
 const BACKDROP_DEPTH = -3;
 // 맵 가장자리의 풍경만 남기고 원본 이미지의 종횡비를 유지한다.
 const HORIZONTAL_MARGIN = 1.15;

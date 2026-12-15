@@ -25,8 +25,11 @@ export {collectMapResourceKeys,loadMapResourceImages} from './map-resource-plan'
 
 import {preloadFieldScenery} from '../../src/game/terrain/scenery';
 import {preloadWaypointGuide} from '../../src/game/terrain/waypoint';
+import {addGroundTextureSourceAliases} from './map-resource-plan';
 export function collectMapTextureSources():Record<string,string>{
  const currentTextureSources=collectTerrainTextureSources();
+ // 지면 외형은 원본 ID를 쓰지만 지형 로더는 같은 이미지를 terrain-source 접두어로 등록한다.
+ addGroundTextureSourceAliases(currentTextureSources);
  const currentSourceCollector={load:{image(currentTextureKey:string,currentAssetPath:string){currentTextureSources[currentTextureKey]=currentAssetPath;}}} as unknown as Phaser.Scene;
  preloadFieldScenery(currentSourceCollector);
  preloadWaypointGuide(currentSourceCollector);

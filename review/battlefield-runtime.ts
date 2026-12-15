@@ -15,10 +15,10 @@ const BATTLE_REVIEW_FIXTURES=currentBattleFixtures as unknown as State[];
 
 
 export function mountBattlefieldReview(currentReviewRoot:HTMLElement,currentReviewOptions:{field:string;locale:Locale;overview:boolean;controls:boolean;fixtures?:State[];battlefields?:Battlefield[]}){
- if(currentReviewOptions.fixtures&&currentReviewOptions.battlefields)throw new Error('전장 데이터 입력이 중복되었습니다.');
+ if(currentReviewOptions.fixtures&&currentReviewOptions.battlefields)throw new Error('전투필드 데이터 입력이 중복되었습니다.');
  const currentSourceFixtures=currentReviewOptions.battlefields?createOfficialBattlefieldFixtures(currentReviewOptions.battlefields,BATTLE_REVIEW_FIXTURES):currentReviewOptions.fixtures??BATTLE_REVIEW_FIXTURES;
- if(!Array.isArray(currentSourceFixtures)||!currentSourceFixtures.length)throw new Error('등록된 검수 전장이 없습니다.');
- // 검수는 서버의 차단 지형만 보여 준다. 샘플의 전술 경로는 다른 전장의 실제 이동 범위가 아니다.
+ if(!Array.isArray(currentSourceFixtures)||!currentSourceFixtures.length)throw new Error('등록된 검수 전투필드가 없습니다.');
+ // 검수는 서버의 차단 지형만 보여 준다. 샘플의 전술 경로는 다른 전투필드의 실제 이동 범위가 아니다.
  const currentReviewFixtures=currentSourceFixtures.map(currentSourceFixture=>{
   const currentReviewFixture=structuredClone(currentSourceFixture);
   if(currentReviewFixture.battle)currentReviewFixture.battle.tactics.moves=[];
@@ -27,7 +27,7 @@ export function mountBattlefieldReview(currentReviewRoot:HTMLElement,currentRevi
  const currentSeenFields=new Set<string>();
  const currentReviewChoices:[string,string][]=currentReviewFixtures.map((currentFixtureRecord):[string,string]=>{
   const currentFieldRecord=currentFixtureRecord?.battle?.field;
-  if(!currentFieldRecord||typeof currentFieldRecord.name!=='string'||!currentFieldRecord.name.trim()||typeof currentFieldRecord.id!=='string'||!currentFieldRecord.id.trim()||currentSeenFields.has(currentFieldRecord.id))throw new Error('검수 전장의 이름·ID가 없거나 중복되었습니다.');
+  if(!currentFieldRecord||typeof currentFieldRecord.name!=='string'||!currentFieldRecord.name.trim()||typeof currentFieldRecord.id!=='string'||!currentFieldRecord.id.trim()||currentSeenFields.has(currentFieldRecord.id))throw new Error('검수 전투필드의 이름·ID가 없거나 중복되었습니다.');
   currentSeenFields.add(currentFieldRecord.id);
   return [currentFieldRecord.name,currentFieldRecord.id];
  });
@@ -48,7 +48,7 @@ export function mountBattlefieldReview(currentReviewRoot:HTMLElement,currentRevi
  const currentStatusElement=document.createElement('div');
  currentStatusElement.id='status';
  const currentFieldSelector=document.createElement('select');
- currentFieldSelector.setAttribute('aria-label','전장 선택');
+ currentFieldSelector.setAttribute('aria-label','전투필드 선택');
  for(const [currentFieldLabel,currentFieldIdentifier] of currentReviewChoices){
   const currentFieldOption=document.createElement('option');currentFieldOption.value=currentFieldIdentifier;currentFieldOption.textContent=currentFieldLabel;currentFieldSelector.append(currentFieldOption);
  }
@@ -67,8 +67,8 @@ export function mountBattlefieldReview(currentReviewRoot:HTMLElement,currentRevi
   currentGalleryElement.replaceChildren();
  }
  function selectReviewField(currentFieldIdentifier:string){
-  if(currentReviewDisposed)throw new Error('해제된 전장 검수 화면입니다.');
-  if(!currentReviewChoices.some(currentChoiceRecord=>currentChoiceRecord[1]===currentFieldIdentifier))throw new Error('존재하지 않는 전장입니다.');
+  if(currentReviewDisposed)throw new Error('해제된 전투필드 검수 화면입니다.');
+  if(!currentReviewChoices.some(currentChoiceRecord=>currentChoiceRecord[1]===currentFieldIdentifier))throw new Error('존재하지 않는 전투필드입니다.');
   releaseReviewSelection();
   currentSelectedField=currentFieldIdentifier;
   currentFieldSelector.value=currentFieldIdentifier;
@@ -79,7 +79,7 @@ export function mountBattlefieldReview(currentReviewRoot:HTMLElement,currentRevi
    const currentFieldRecord=currentBattleRecord.field!;
    const currentSectionElement=document.createElement('section');
    const currentTitleElement=document.createElement('h2');currentTitleElement.textContent=(currentFieldRecord.selection==='random'?'랜덤 · ':'이벤트 고정 · ')+currentFieldRecord.name;
-   const currentCanvasElement=document.createElement('div');currentCanvasElement.setAttribute('role','img');currentCanvasElement.setAttribute('aria-label',`${currentFieldRecord.name} 전장 미리보기 · ${currentFieldRecord.columns}×${currentFieldRecord.rows} 타일`);
+   const currentCanvasElement=document.createElement('div');currentCanvasElement.setAttribute('role','img');currentCanvasElement.setAttribute('aria-label',`${currentFieldRecord.name} 전투필드 미리보기 · ${currentFieldRecord.columns}×${currentFieldRecord.rows} 타일`);
    // WebGL 표시 영역의 종횡비·클리핑만 지정한다. UI 테마는 Gradio가 담당한다.
    currentCanvasElement.style.aspectRatio=BATTLE_CANVAS_ASPECT_RATIO;
    currentCanvasElement.style.position='relative';
@@ -92,7 +92,7 @@ export function mountBattlefieldReview(currentReviewRoot:HTMLElement,currentRevi
    const currentSelectionActive=()=>!currentReviewDisposed&&currentSelectionEpoch===currentRenderEpoch;
    const reportReviewFailure=(currentFailureMessage:string)=>{
     if(!currentSelectionActive())return;
-    updateReviewStatus(`전장 로드 실패: ${currentFailureMessage}`);
+    updateReviewStatus(`전투필드 로드 실패: ${currentFailureMessage}`);
     releaseReviewSelection();
    };
    const {game:currentGameInstance,scene:currentSceneInstance}=createGame(currentCanvasElement,()=>{},()=>{
@@ -104,12 +104,12 @@ export function mountBattlefieldReview(currentReviewRoot:HTMLElement,currentRevi
    currentSpawnRegionSetter(currentSpawnRegionsVisible);
    currentBlockedMarkSetter=currentVisible=>currentSceneInstance.setBattleMode(currentVisible?'MOVE':null);
    currentCameraAction=currentActionName=>{
-    if(!currentCameraReady)throw new Error('전장을 불러온 뒤 화면 조정을 사용할 수 있습니다.');
+    if(!currentCameraReady)throw new Error('전투필드를 불러온 뒤 화면 조정을 사용할 수 있습니다.');
     if(currentActionName==='zoom-out')currentSceneInstance.adjustZoom(-BATTLE_REVIEW_ZOOM_STEP);
     else if(currentActionName==='zoom-in')currentSceneInstance.adjustZoom(BATTLE_REVIEW_ZOOM_STEP);
     else if(currentActionName==='fit')currentSceneInstance.fitBattlefieldView();
     else if(currentActionName==='reset')currentSceneInstance.focus();
-    else throw new Error('지원하지 않는 전장 화면 조정입니다.');
+    else throw new Error('지원하지 않는 전투필드 화면 조정입니다.');
    };
    if(currentReviewOptions.controls){
     const currentCameraMenu=document.createElement('nav');currentCameraMenu.setAttribute('aria-label','맵 화면 조정');
@@ -130,14 +130,14 @@ export function mountBattlefieldReview(currentReviewRoot:HTMLElement,currentRevi
    currentReleaseCallbacks.push(()=>{clearInterval(currentPreparationTimer);currentGameInstance.destroy(true);});
  }
  currentFieldSelector.onchange=()=>selectReviewField(currentFieldSelector.value);
- // 이전 전체 비교 링크는 첫 번째 개별 전장으로 전환한다.
+ // 이전 전체 비교 링크는 첫 번째 개별 전투필드로 전환한다.
  try{selectReviewField(currentReviewOptions.field==='all'?currentDefaultField:currentReviewOptions.field);}catch(currentMountError){releaseReviewSelection();throw currentMountError;}
  return {
   readState:()=>({choices:currentReviewChoices.map(currentChoiceRecord=>[...currentChoiceRecord]),field:currentSelectedField,status:currentReviewStatus,cameraReady:currentCameraReady,spawnRegionsVisible:currentSpawnRegionsVisible,blockedMarksVisible:currentBlockedMarksVisible}),
   selectField:selectReviewField,
   setSpawnRegionsVisible(currentRegionsVisible:boolean){if(typeof currentRegionsVisible!=='boolean')throw new Error('스폰지역 표시 값은 참/거짓이어야 합니다.');currentSpawnRegionsVisible=currentRegionsVisible;currentSpawnRegionSetter?.(currentRegionsVisible);},
   setBlockedMarksVisible(currentVisible:boolean){if(typeof currentVisible!=='boolean')throw new Error('차단 표시 값은 참/거짓이어야 합니다.');currentBlockedMarksVisible=currentVisible;currentBlockedMarkSetter?.(currentVisible);},
-  adjustCamera(currentActionName:string){if(!currentCameraAction)throw new Error('전장을 먼저 불러오세요.');currentCameraAction(currentActionName);},
+  adjustCamera(currentActionName:string){if(!currentCameraAction)throw new Error('전투필드를 먼저 불러오세요.');currentCameraAction(currentActionName);},
   dispose(){if(currentReviewDisposed)return;currentReviewDisposed=true;releaseReviewSelection();currentReviewRoot.replaceChildren();},
  };
 }

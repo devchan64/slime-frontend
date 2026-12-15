@@ -52,6 +52,7 @@ export type Battlefield = Surface & {
   groundOverrides?: {position:Position;textureKey:string}[];
   id: string; version: string; name?: string; description?: string; columns: number; rows: number;
   sourceMapId?: string; sourceMapVersion?: string; selection?: "random" | "fixed"; eventId?: string | null;
+  obstacleLayout?: "explicit";
   environment?: { themeId: string; backdrop: string; terrainPalette: string[] };
   cells?: (Position & { terrain: FieldTerrainKind | "rock" | "thicket" })[];
   blocked?: Position[]; allySpawns?: Position[]; enemySpawns?: Position[];

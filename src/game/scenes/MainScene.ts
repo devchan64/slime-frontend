@@ -2,7 +2,6 @@ import {loadStoryActors} from '../story-actors';
 import {resolveStoryCast, confirmedDirection, playStoryEffect, type FieldDirection} from '../storyDirector.mjs';
 import {drawCharacterContactShadow} from '../terrain/characterContactShadow';
 import {attachCharacterOutlineLayers} from '../animation/characterOutline';
-import {createBattleObstacleRecords} from '../terrain/battleObstacles';
 import { turnPlaque, PLAQUE_HEIGHT, PLAQUE_RESOLUTION } from "../battle/turnPlaque";
 import { resolveTurnPlaquePosition } from "../battle/turnPlaquePlacement";
 import { movementOutlineEdges } from '../battle/movementOutline';
@@ -63,7 +62,7 @@ import { preloadFieldScenery } from "../terrain/scenery";
 import { preloadSafeTower } from "../terrain/safeTower";
 import { drawSafeBoundaryAura } from "../terrain/safeBarrier";
 import { preloadSafeBarrierAuraSprite } from "../animation/safeBarrierAuraSprite";
-import { constrainBackdropCamera, createBackdrop, fitBackdrop, preloadBackdrop } from "../terrain/backdrop";
+import { BACKDROP_KEY, constrainBackdropCamera, createBackdrop, fitBackdrop, preloadBackdrop } from "../terrain/backdrop";
 import { drawActor, preloadActors, updateCharacterFacing, HUMAN_HEIGHT } from "../terrain/actors";
 import { createFieldRestEffectSprite, preloadFieldRestEffectSprite } from "../animation/restEffectSprite";
 import type { Appearance } from "../../client/types";
@@ -521,7 +520,7 @@ export class MainScene extends Phaser.Scene {
     preloadBackdrop(this);
   }
   create() {
-    // 전장 검수의 Game 해제는 SHUTDOWN 없이 DESTROY로 끝날 수도 있다.
+    // 전투필드 검수의 Game 해제는 SHUTDOWN 없이 DESTROY로 끝날 수도 있다.
     const registerSceneCleanup = (currentCleanupCallback: () => void) => {
       const releaseSceneResources = () => {
         this.events.off(Phaser.Scenes.Events.SHUTDOWN, releaseSceneResources);
@@ -542,6 +541,12 @@ export class MainScene extends Phaser.Scene {
       releaseMapGestureListeners();
       this.panStart=null;
     });
+    // 지역 배경은 장면 생성 이후에도 로드될 수 있으므로 완료된 현재 배경만 다시 그린다.
+    const redrawLoadedBattleBackground=(currentTextureKey:string)=>{
+      if(currentTextureKey===this.fieldBackgroundTextureKey && this.state?.battle && this.sys.isActive())this.draw();
+    };
+    this.load.on(Phaser.Loader.Events.FILE_COMPLETE,redrawLoadedBattleBackground);
+    registerSceneCleanup(()=>this.load.off(Phaser.Loader.Events.FILE_COMPLETE,redrawLoadedBattleBackground));
     this.fieldIdleAction.resetIdleAction(performance.now());
     const resetFieldIdleAction = () => this.fieldIdleAction.resetIdleAction(performance.now());
     const recordFieldPointerDrag = (pointerEventValue: PointerEvent) => { if (pointerEventValue.buttons) resetFieldIdleAction(); };
@@ -1019,7 +1024,7 @@ export class MainScene extends Phaser.Scene {
           g.fillPoints(this.points(polygon), true);
         }
         // 물과 장식 지형의 모양이 아니라 서버의 차단 좌표를 표시한다.
-        if (s.battle && this.battleMode === "MOVE" && textured && wall) {
+        if (s.battle && (this.battleMode === "MOVE" || s.battle.field.obstacleLayout !== "explicit") && textured && wall) {
           g.fillStyle(BLOCKED_OVERLAY.fill, BLOCKED_OVERLAY.alpha);
           g.fillPoints(this.points(polygon), true);
           const currentMarkWidth = this.currentTileDimensions.width * BLOCKED_OVERLAY.markScale;
@@ -1311,9 +1316,13 @@ export class MainScene extends Phaser.Scene {
     const theme = field?.environment?.themeId ?? s.map.id;
     const blocked = s.battle?.blocked ?? s.map.blocked;
     if (!this.backdropLayer) this.backdropLayer = createBackdrop(this);
+    const currentBackdropTextureKey=field && this.textures.exists(this.fieldBackgroundTextureKey)
+      ? this.fieldBackgroundTextureKey : BACKDROP_KEY;
+    if(this.backdropLayer.texture.key!==currentBackdropTextureKey)this.backdropLayer.setTexture(currentBackdropTextureKey);
     fitBackdrop(this.backdropLayer, this.cameras.main,
       this.project({column:(definition.columns-1)/2,row:(definition.rows-1)/2}),
       (definition.columns+definition.rows)*this.currentTileDimensions.width/2,(definition.columns+definition.rows)*this.currentTileDimensions.height/2,theme);
+    if(currentBackdropTextureKey!==BACKDROP_KEY)this.backdropLayer.clearTint();
     this.backdropLayer.setAlpha(.5);
     const signature=`${this.rotation}:${this.terrainPlan!.signature}`;
     if(signature===this.terrainSignature && this.terrainCache) { this.syncTerrainViewport(); return; }
@@ -1335,8 +1344,7 @@ export class MainScene extends Phaser.Scene {
       if(!currentTerrainName)throw new Error('바닥 타일 경계의 지형이 없습니다');
       return currentTerrainName;
     };
-    const currentBattleObstacles=field ? createBattleObstacleRecords(field.cells ?? [],blocked,field.objects,field.sourceMapId) : [];
-    const currentBillboardRecords=[...(definition.objects??[]),...currentBattleObstacles].map(currentObjectRecord=>({...currentObjectRecord,position:this.viewPosition(currentObjectRecord.position)}));
+    const currentBillboardRecords=(definition.objects??[]).map(currentObjectRecord=>({...currentObjectRecord,position:this.viewPosition(currentObjectRecord.position)}));
     this.terrainCache=new TerrainWindowCache((viewColumn,viewRow)=>{
       const objects:Phaser.GameObjects.GameObject[]=[];
       const remember = <T extends Phaser.GameObjects.GameObject>(object:T):T => {
@@ -1350,7 +1358,7 @@ export class MainScene extends Phaser.Scene {
         grid.strokePoints(this.points([p.x,p.y-this.currentTileDimensions.height/2,p.x+this.currentTileDimensions.width/2,p.y,p.x,p.y+this.currentTileDimensions.height/2,p.x-this.currentTileDimensions.width/2,p.y]),true);
       }
       const terrain=field ? cells.get(`${column},${row}`) : fieldTerrainAt(s.map,column,row,road);
-      if(!terrain)throw new Error(`전장 지형이 없습니다: ${column},${row}`);
+      if(!terrain)throw new Error(`전투필드 지형이 없습니다: ${column},${row}`);
       const kind=field ? resolveBattleTerrainResourceFrame(terrain,column,row) : terrain;
       const currentCellIsWater=waterCells.has(`${column},${row}`);
       // 차단된 물가의 연속된 바깥 경계만 강조해 건너기 어려운 지형으로 읽히게 한다.
@@ -1397,8 +1405,7 @@ export class MainScene extends Phaser.Scene {
   /** 고정 소품과 이펙트는 맵·투영·에셋이 변할 때만 다시 만든다. */
   private syncSceneryRenderLayer(currentSceneState: State) {
     const currentMapRecord = currentSceneState.battle?.field ?? currentSceneState.map;
-    const currentBattleObstacles = currentSceneState.battle ? createBattleObstacleRecords(currentSceneState.battle.field.cells ?? [], currentSceneState.battle.blocked, currentMapRecord.objects, currentSceneState.battle.field.sourceMapId) : [];
-    const currentSceneryRecords = [...(currentMapRecord.objects ?? []), ...currentBattleObstacles];
+    const currentSceneryRecords = currentMapRecord.objects ?? [];
     const currentLayerSignature = createRenderContentSignature([this.terrainSignature, currentSceneryRecords, currentMapRecord.terrainEffects ?? [], (currentMapRecord as {effectProfiles?:unknown}).effectProfiles ?? null]);
     if(currentLayerSignature === this.sceneryLayerSignature)return;
     for(const currentSceneryObject of this.sceneryLayerObjects)currentSceneryObject.destroy();

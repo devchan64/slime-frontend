@@ -221,7 +221,7 @@ spectatorHealthLOW: "체력 절반 이하"
 spectatorHealthHIGH: "체력 절반 초과"
 spectatorHealthDEFEATED: "전투불능"
 spectatorResultTIMEOUT: "시간 종료"
-spectatorRendering: 실시간 전장 보기
+spectatorRendering: 실시간 전투필드 보기
 spectatorActionEffects: 전투 액션 연출
 openBattleReport: "전투 리포트 보기"
 finalHitSummary: "{actor} → {target} · 피해 {damage}"

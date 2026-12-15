@@ -1,9 +1,18 @@
-import {createBattleObstacleRecords} from '../../src/game/terrain/battleObstacles';
 import {resolveBridgeTextureKeys} from './bridge-geometry.mjs';
 import {resolveFieldTerrainFrame} from '../../src/game/terrain/fieldTileRendering';
 import {resolveCityCliffTexture,resolveTownGroundFrame,resolveGrassFrameForMap,resolvePavingFrameForMap,resolveReedFrameForMap,CLIFF_WALL_TEXTURE,RAMP_TREAD_TEXTURE} from '../../src/game/terrain/textures';
 export {loadMapResourceImages} from './map-resource-loader.mjs';
-export type MapResourceSurface={bridges?:{material:'timber'|'stone'|'farm-timber'}[];id:string;sourceMapId?:string;safeTown?:boolean;terrainRows?:string[];terrainCodes?:Record<string,string>;cells?:{terrain:string;column:number;row:number}[];blocked?:{column:number;row:number}[];objects?:{kind:string;textureKey?:string}[];cliffOverrides?:{position:{column:number;row:number};textureKey:string}[];cliffTextureKey?:string;groundDecals?:{textureKey:string}[];groundOverrides?:{textureKey:string}[];buildings?:{id:string;facilityKind:string;sprite:{textureKey:string}}[];connections?:unknown[];stairs?:unknown[]};
+export type MapResourceSurface={bridges?:{material:'timber'|'stone'|'farm-timber'}[];id:string;sourceMapId?:string;obstacleLayout?:'explicit';safeTown?:boolean;terrainRows?:string[];terrainCodes?:Record<string,string>;cells?:{terrain:string;column:number;row:number}[];blocked?:{column:number;row:number}[];objects?:{kind:string;textureKey?:string}[];cliffOverrides?:{position:{column:number;row:number};textureKey:string}[];cliffTextureKey?:string;groundDecals?:{textureKey:string}[];groundOverrides?:{textureKey:string}[];buildings?:{id:string;facilityKind:string;sprite:{textureKey:string}}[];connections?:unknown[];stairs?:unknown[]};
+
+/** 지면 외형의 원본 ID와 지형 로더의 접두어 키를 같은 이미지에 연결한다. */
+export function addGroundTextureSourceAliases(currentTextureSources:Record<string,string>):void{
+ for(const [currentTextureKey,currentTexturePath] of Object.entries(currentTextureSources)){
+  if(currentTextureKey.startsWith('terrain-source-')){
+   const currentGroundTextureKey=currentTextureKey.slice('terrain-source-'.length);
+   currentTextureSources[currentGroundTextureKey]??=currentTexturePath;
+  }
+ }
+}
 /** 렌더러의 재질 선택 함수를 재사용하여 선택 맵의 텍스처 키를 산출한다. */
 export function collectMapResourceKeys(currentMapRecord:MapResourceSurface,currentMapKind:'field'|'town'|'battle'){
  if(!['field','town','battle'].includes(currentMapKind))throw Error('지원하지 않는 맵 종류');
@@ -19,7 +28,6 @@ export function collectMapResourceKeys(currentMapRecord:MapResourceSurface,curre
  for(const currentBridgeRecord of currentMapRecord.bridges??[])for(const currentTextureKey of resolveBridgeTextureKeys(currentBridgeRecord.material))currentTextureKeys.add(currentTextureKey);
  // 지형 아틀라스가 모든 맵에서 풀 타일을 기본 합성 원본으로 사용한다.
  currentTextureKeys.add('terrain-source-grass');
- if(currentMapKind==='battle') for(const currentObstacleRecord of createBattleObstacleRecords(currentMapRecord.cells ?? [], currentMapRecord.blocked ?? [], [], currentMapRecord.sourceMapId)) currentTextureKeys.add(currentObstacleRecord.textureKey);
  for(const currentTerrainName of currentTerrainNames){
   const currentTerrainFrame=currentMapKind==='field'?resolveFieldTerrainFrame(currentTerrainName,currentMapRecord.id):currentMapKind==='battle'?resolveFieldTerrainFrame(currentTerrainName,currentMapRecord.id):currentTerrainName==='grass'?resolveGrassFrameForMap(currentMapRecord.id):currentTerrainName==='paving'?resolvePavingFrameForMap(currentMapRecord.id):currentTerrainName==='reed-bed'?resolveReedFrameForMap(currentMapRecord.id):resolveTownGroundFrame(currentMapRecord.id,currentTerrainName);
   currentTextureKeys.add('terrain-source-'+currentTerrainFrame);
