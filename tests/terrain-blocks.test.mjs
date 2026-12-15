@@ -25,9 +25,9 @@ test('중복 ID와 잘못된 경사 방향을 거부한다',()=>{
  assert.throws(()=>buildBlockSurfaceFaces([createTestBlock({shape:'ramp'})]));
 });
 
-test('건물 표시는 원본 블록을 바꾸지 않고 한 층을 80px로 그린다',()=>{
+test('건물 표시는 원본 블록을 바꾸지 않고 한 층을 40px로 그린다',()=>{
  const currentSourceBlocks=[createTestBlock(),createTestBlock({id:'b',layer:1})];
  const currentRenderedFaces=buildRenderedBlockFaces(currentSourceBlocks);
- assert.equal(Math.max(...currentRenderedFaces.flatMap(currentSurfaceFace=>currentSurfaceFace.vertices.map(currentVertexPoint=>currentVertexPoint.height))),160);
+ assert.equal(Math.max(...currentRenderedFaces.flatMap(currentSurfaceFace=>currentSurfaceFace.vertices.map(currentVertexPoint=>currentVertexPoint.height))),80);
  assert.equal(currentSourceBlocks[0].height,60);
 });

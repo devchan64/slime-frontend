@@ -69,7 +69,7 @@ export function buildBlockSurfaceFaces(currentBlockRecords:TerrainBlockRecord[])
  return resultingSurfaceFaces;
 }
 
-/** 저장된 블록 단위와 화면 높이를 분리한다. 게임과 검수는 같은 80px 면을 사용한다. */
+/** 저장된 블록 단위와 화면 높이를 분리한다. 게임과 검수는 같은 40px 면을 사용한다. */
 export function buildRenderedBlockFaces(currentBlockRecords:TerrainBlockRecord[]):BlockSurfaceFace[] {
  return buildBlockSurfaceFaces(currentBlockRecords).map(currentSurfaceFace=>({...currentSurfaceFace,vertices:currentSurfaceFace.vertices.map(currentVertexPoint=>({...currentVertexPoint,height:currentVertexPoint.height*BUILDING_RENDER_BLOCK_HEIGHT/BLOCK_LAYER_HEIGHT}))}));
 }

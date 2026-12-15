@@ -1,4 +1,5 @@
 import {test} from 'node:test';
+import {MAP_ORIGIN,MAP_TILE_HEIGHT,MAP_ELEVATION_HEIGHT} from '../packages/field-renderer/render-constants.mjs';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 const compiledPlacementBundle = await build({stdin:{contents:`export * from './src/game/terrain/actorPlacement'; export * from './src/game/terrain/elevation'; export * from './src/game/terrain/rotation';`,resolveDir:process.cwd()},bundle:true,write:false,platform:'node',format:'esm'});
@@ -32,7 +33,7 @@ test('엇갈린 높이의 네 타일을 모두 표시 중심 계산에 반영한
  const actualActorPlacement=calculateActorPlacement({column:0,row:0},2,currentRaisedSurface,projectRaisedPosition,cellDepth);
  const projectedCellCenters=[{column:0,row:0},{column:1,row:0},{column:0,row:1},{column:1,row:1}].map(projectRaisedPosition);
  assert.equal(actualActorPlacement.y,projectedCellCenters.reduce((totalProjectedValue,currentProjectedCell)=>totalProjectedValue+currentProjectedCell.y,0)/4);
- assert.equal(actualActorPlacement.y,68);
+ assert.equal(actualActorPlacement.y,MAP_ORIGIN.y+MAP_TILE_HEIGHT/2-MAP_ELEVATION_HEIGHT);
 });
 
 test('전면 접지점은 같은 점유 영역의 뒤쪽 셀보다 큰 깊이를 사용한다',()=>{
