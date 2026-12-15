@@ -46,7 +46,7 @@ export function createBattleObstacleRecords(
       currentBlockedKeys.has(`${currentCell.column + currentColumnOffset},${currentCell.row + currentRowOffset}`)));
     const currentIsVegetation = currentCell.terrain === 'thicket' || currentCell.terrain === 'tree-base';
     const currentDisplayHeight = currentIsVegetation ? (currentHasBlockedNeighbor ? 100 : 120) :
-      currentHasBlockedNeighbor ? (currentTextureKey === 'pebble-shore-rounded-boulders-v1' ? (currentSourceMapIdentifier === 'old-boundary-gate' ? 50 : 40) : 60) :
+      currentHasBlockedNeighbor ? (currentTextureKey === 'pebble-shore-rounded-boulders-v1' ? (currentSourceMapIdentifier === 'old-boundary-gate' || currentSourceMapIdentifier === 'lantern-wood' ? 50 : 40) : 60) :
       (currentTextureKey === 'pebble-shore-rounded-boulders-v1' ? (currentSourceMapIdentifier === 'cinder-path' ? 80 : 60) :
         currentTextureKey === 'quarry-fallen-limestone-v1' ? 75 : 100);
     return [{id:`battle-obstacle-${currentCell.column}-${currentCell.row}`, kind:'decoration' as const,

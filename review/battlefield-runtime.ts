@@ -38,7 +38,7 @@ export function mountBattlefieldReview(currentReviewRoot:HTMLElement,currentRevi
  let currentSelectionEpoch=0;
  let currentCameraAction:((currentActionName:string)=>void)|null=null;
  let currentCameraReady=false;
- let currentSpawnRegionsVisible=false;
+ let currentSpawnRegionsVisible=true;
  let currentSpawnRegionSetter:((currentRegionsVisible:boolean)=>void)|null=null;
  let currentBlockedMarksVisible=true;
  let currentBlockedMarkSetter:((currentVisible:boolean)=>void)|null=null;
