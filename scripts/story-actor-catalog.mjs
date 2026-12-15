@@ -1,5 +1,6 @@
 import {readFileSync,writeFileSync} from 'node:fs';
 import {resolve} from 'node:path';
+import {parse} from 'yaml';
 
 // 잠금 검사를 통과한 시트만 정적 import로 생성한다. Vite와 검수 번들이 같은 시트를 사용한다.
 export function storyActorModule(files,root) {
@@ -27,7 +28,18 @@ export function storyActorModule(files,root) {
     names.add(id);names.add(profile.displayName);
     const base='../../../slime-assets/'+prefix;
     imports.push("import animation"+i+" from '"+base+".animation.json';","import profile"+i+" from '"+base+".source.json';");
-    entries.push("  {meta:{...animation"+i+",...profile"+i+"},url:()=>new URL('"+base+".png',import.meta.url).href},");
+    entries.push("  {meta:{...animation"+i+",...profile"+i+"},transparent:false,url:()=>new URL('"+base+".png',import.meta.url).href},");
+  }
+  const walk='assets/characters/yuna/animations/walk/walk-v1';
+  if([...sources.keys()].some(path=>path.startsWith(walk))){
+    const folder='assets/characters/yuna/animations/walk/';
+    for(const path of [walk+'.png',walk+'.animation.json',folder+'source.yaml'])if(!sources.has(path))throw Error('유나 걷기 잠금 누락 '+path);
+    const profile=parse(readFileSync(resolve(root,folder+'source.yaml'),'utf8'));
+    const animation=JSON.parse(readFileSync(resolve(root,walk+'.animation.json'),'utf8'));
+    if(profile.sha256!==sources.get(walk+'.png')||animation.animationId!=='character.yuna.walk'||profile.referenceBodyHeight<=0||!animation.frames?.length||animation.fps!==6)throw Error('유나 걷기 등록 정보를 확인하세요.');
+    const base='../../../slime-assets/'+walk;
+    imports.push("import yunaWalk from '"+base+".animation.json';");
+    entries.push("  {meta:{...yunaWalk,actorId:'yuna',displayName:'유나',frames:[{...yunaWalk.frames[0],frameId:'idle.0'},...yunaWalk.frames.map((frame,index)=>({...frame,frameId:'walk.'+index}))],clips:{idle:{fps:1,bodyHeight:"+profile.referenceBodyHeight+"},walk:{fps:6,bodyHeight:"+profile.referenceBodyHeight+"}}},transparent:true,url:()=>new URL('"+base+".png',import.meta.url).href},");
   }
   return [...imports,'export const actors = [',...entries,'];',''].join('\n');
 }

@@ -39,3 +39,19 @@ test('필드 시트는 잠금에 포함된 등록 자료 세 개를 모두 요�
   assert.doesNotMatch(storyActorModule(one,root),/raon/);
   assert.throws(()=>storyActorModule(one.slice(1),root),/누락/);
 });
+
+test('유나는 투명 걷기 시트를 6fps로 사용하고 정지 시 첫 프레임을 표시한다',async()=>{
+  const {outputFiles}=await build({entryPoints:['src/game/story-actors.ts'],bundle:true,write:false,format:'esm',
+    define:{'import.meta.url':JSON.stringify(new URL('../src/game/story-actors.ts',import.meta.url).href)},
+    banner:{js:`class Image { naturalWidth=2048; naturalHeight=3072; async decode(){} }
+    const document={createElement:()=>({getContext:()=>({drawImage(){},getImageData(){throw Error('투명 시트의 색상을 변경하면 안 됩니다.')},putImageData(){}})})};`}});
+  const {loadStoryActors,storyActorClips}=await import('data:text/javascript;base64,'+Buffer.from(outputFiles[0].text).toString('base64'));
+  assert.deepEqual(storyActorClips['유나'],['idle','walk']);
+  const draw=await loadStoryActors(['유나']);
+  const image={frame:{name:''},flipX:false,setData(k,v){this[k]=v;return this;},getData(k){return this[k]},setFrame(name){this.frame={name};return this;},setFlipX(value){this.flipX=value;return this;},setOrigin(x,y){this.anchor=[x,y];return this;},setScale(value){this.scale=value;return this;},once(){}};
+  const scene={textures:{exists:()=>true},add:{image:()=>image},events:{on(){}}};
+  draw(scene,{name:'유나',clip:'idle'},0,0,80);
+  assert.equal(image.frame.name,'idle.0');assert.equal(image.scale,80/656);
+  image.applyStoryPose({name:'유나',clip:'walk',frameMs:500});
+  assert.equal(image.frame.name,'walk.3');assert.equal(image.anchor[1],675/768);
+});

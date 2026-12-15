@@ -8,7 +8,7 @@ export const storyActorClips=Object.fromEntries(actors.flatMap(({meta})=>
   [meta.actorId,meta.displayName].map(name=>[name,Object.keys(meta.clips)])));
 export type StoryActorPose = {name:string;direction?:string;clip?:string|null;frameMs?:number};
 
-async function decodeSheet({meta,url}:typeof actors[number]){
+async function decodeSheet({meta,url,transparent}:typeof actors[number]){
   const source=new Image();
   source.src=url();
   await source.decode();
@@ -18,6 +18,7 @@ async function decodeSheet({meta,url}:typeof actors[number]){
   atlas.height=source.naturalHeight;
   const context=atlas.getContext('2d',{willReadFrequently:true})!;
   context.drawImage(source,0,0);
+  if(transparent)return atlas;
   // The registered frames are unmodified RGB on white. Key once at upload, before filtering.
   const pixels=context.getImageData(0,0,atlas.width,atlas.height);
   const data=pixels.data;
