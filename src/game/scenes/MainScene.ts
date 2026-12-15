@@ -106,7 +106,7 @@ const CENTER = 0.5,
   ARRIVAL_COLOR = 0xffbb66;
 const DEFAULT_TILE_ZOOM = MAP_DEFAULT_ZOOM * GAME_INTERNAL_RESOLUTION_SCALE;
 const BLOCKED_WATER_EDGE = { color: 0x193f4a, alpha: 0.9, width: 2 };
-const BLOCKED_OVERLAY = { fill: 0x662b24, alpha: 0.24, line: 0xffd3a0, lineAlpha: 0.85, lineWidth: 1.5, markScale: 0.09 };
+const BLOCKED_OVERLAY = { fill: 0x662b24, alpha: 0.24, line: 0xffd3a0, lineAlpha: 0.95, lineWidth: 1.5, outline: 0x35251e, outlineAlpha: 0.9, outlineWidth: 3.5, markScale: 0.09 };
 const MOVE_OVERLAY = {
   fill: 0x328a96, alpha: 0.30, pathFill: 0x9ad6ca, pathAlpha: 0.40,
   arrivalInset: 0.72, arrivalWidth: 0.9,
@@ -1028,9 +1028,17 @@ export class MainScene extends Phaser.Scene {
           g.fillPoints(this.points(polygon), true);
           const currentMarkWidth = this.currentTileDimensions.width * BLOCKED_OVERLAY.markScale;
           const currentMarkHeight = this.currentTileDimensions.height * BLOCKED_OVERLAY.markScale;
-          g.lineStyle(BLOCKED_OVERLAY.lineWidth, BLOCKED_OVERLAY.line, BLOCKED_OVERLAY.lineAlpha);
-          g.lineBetween(point.x - currentMarkWidth, point.y - currentMarkHeight, point.x + currentMarkWidth, point.y + currentMarkHeight);
-          g.lineBetween(point.x + currentMarkWidth, point.y - currentMarkHeight, point.x - currentMarkWidth, point.y + currentMarkHeight);
+          // 차단 칸의 X는 장애물 이미지 뒤에 숨지 않도록 별도 안내층에 둔다.
+          const currentBlockedMarkGraphic = this.add.graphics().setDepth(this.annotationDepth());
+          // 밝은 바위와 어두운 수풀 위에서도 같은 표시를 읽을 수 있게 외곽선을 함께 그린다.
+          for (const currentMarkStyle of [
+            { width: BLOCKED_OVERLAY.outlineWidth, color: BLOCKED_OVERLAY.outline, alpha: BLOCKED_OVERLAY.outlineAlpha },
+            { width: BLOCKED_OVERLAY.lineWidth, color: BLOCKED_OVERLAY.line, alpha: BLOCKED_OVERLAY.lineAlpha },
+          ]) {
+            currentBlockedMarkGraphic.lineStyle(currentMarkStyle.width, currentMarkStyle.color, currentMarkStyle.alpha);
+            currentBlockedMarkGraphic.lineBetween(point.x - currentMarkWidth, point.y - currentMarkHeight, point.x + currentMarkWidth, point.y + currentMarkHeight);
+            currentBlockedMarkGraphic.lineBetween(point.x + currentMarkWidth, point.y - currentMarkHeight, point.x - currentMarkWidth, point.y + currentMarkHeight);
+          }
         }
         if(currentAllySpawnKeys.has(cellKey)||currentEnemySpawnKeys.has(cellKey)){
           const currentSpawnColor=currentAllySpawnKeys.has(cellKey)?COLORS.player:COLORS.enemy;
