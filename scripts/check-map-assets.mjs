@@ -12,8 +12,8 @@ const spriteAssetsSelected = process.argv.includes('--sprites');
 const selectedLogArea = interfaceAssetsSelected ? 'ui-assets' : spriteAssetsSelected ? 'sprite-assets' : 'map-assets';
 const selectedLockFilename = interfaceAssetsSelected ? 'ui-assets.lock.yaml' : spriteAssetsSelected ? 'sprite-assets.lock.yaml' : 'map-assets.lock.yaml';
 const selectedSourceDirectory = interfaceAssetsSelected ? 'assets/ui' : spriteAssetsSelected ? 'assets' : 'assets/tiles';
-const allowedTargetPattern = interfaceAssetsSelected ? /^assets\/ui\/[\w./-]+$/ : spriteAssetsSelected ? /^assets\/(characters|effects|monsters|structures)\/[\w./-]+$/ : /^assets\/(terrain|world|backgrounds)\/[\w./-]+$/;
-const allowedSourcePattern = interfaceAssetsSelected ? /^assets\/ui\/[\w./-]+$/ : spriteAssetsSelected ? /^assets\/(characters\/[\w-]+\/(animations|emotion-cutins)|sprites\/(effects|monsters|structures)|billboards|buildings)\/[\w./-]+$/ : /^assets\/(tiles\/(terrain|buildings|decals)|backgrounds)\/[\w./-]+$/;
+const allowedTargetPattern = interfaceAssetsSelected ? /^assets\/ui\/[\w./-]+$/ : spriteAssetsSelected ? /^(?:assets\/(characters|effects|monsters|structures)\/[\w./-]+|assets\/maps\/sprite-display-properties\.yaml)$/ : /^assets\/(terrain|world|backgrounds)\/[\w./-]+$/;
+const allowedSourcePattern = interfaceAssetsSelected ? /^assets\/ui\/[\w./-]+$/ : spriteAssetsSelected ? /^(?:assets\/(characters\/[\w-]+\/(animations|emotion-cutins)|sprites\/(effects|monsters|structures)|billboards|buildings)\/[\w./-]+|assets\/maps\/sprite-display-properties\.yaml)$/ : /^assets\/(tiles\/(terrain|buildings|decals)|backgrounds)\/[\w./-]+$/;
 
 const assetLockDocument = parseDocument(readFileSync(resolve(frontendRootDirectory, selectedLockFilename), 'utf8'), { uniqueKeys: true });
 if (assetLockDocument.errors.length) throw assetLockDocument.errors[0];

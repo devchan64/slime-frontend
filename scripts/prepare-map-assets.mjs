@@ -12,8 +12,8 @@ const spriteAssetsSelected = process.argv.includes('--sprites');
 const selectedLogArea = interfaceAssetsSelected ? 'ui-assets' : spriteAssetsSelected ? 'sprite-assets' : 'map-assets';
 const selectedLockFilename = interfaceAssetsSelected ? 'ui-assets.lock.yaml' : spriteAssetsSelected ? 'sprite-assets.lock.yaml' : 'map-assets.lock.yaml';
 const selectedSourceDirectory = interfaceAssetsSelected ? 'assets/ui' : spriteAssetsSelected ? 'assets/sprites' : 'assets/tiles';
-const allowedTargetPattern = interfaceAssetsSelected ? /^assets\/ui\/[\w./-]+$/ : spriteAssetsSelected ? /^assets\/(characters|effects|monsters|structures)\/[\w./-]+$/ : /^assets\/(terrain|world|backgrounds)\/[\w./-]+$/;
-const allowedSourcePattern = interfaceAssetsSelected ? /^assets\/ui\/[\w./-]+$/ : spriteAssetsSelected ? /^assets\/(characters\/[\w-]+\/(animations|emotion-cutins)|sprites\/(effects|monsters|structures)|billboards|buildings)\/[\w./-]+$/ : /^assets\/(tiles\/(terrain|buildings|decals)|backgrounds)\/[\w./-]+$/;
+const allowedTargetPattern = interfaceAssetsSelected ? /^assets\/ui\/[\w./-]+$/ : spriteAssetsSelected ? /^(?:assets\/(characters|effects|monsters|structures)\/[\w./-]+|assets\/maps\/sprite-display-properties\.yaml)$/ : /^assets\/(terrain|world|backgrounds)\/[\w./-]+$/;
+const allowedSourcePattern = interfaceAssetsSelected ? /^assets\/ui\/[\w./-]+$/ : spriteAssetsSelected ? /^(?:assets\/(characters\/[\w-]+\/(animations|emotion-cutins)|sprites\/(effects|monsters|structures)|billboards|buildings)\/[\w./-]+|assets\/maps\/sprite-display-properties\.yaml)$/ : /^assets\/(tiles\/(terrain|buildings|decals)|backgrounds)\/[\w./-]+$/;
 
 const assetRepositoryDirectory = realpathSync(resolve(frontendRootDirectory, '../slime-assets'));
 function readUniqueDocument(documentFilePath) {
@@ -57,7 +57,7 @@ try {
     const currentRegistryRecord = registeredSourcePaths.get(currentLockRecord.source_path);
     if (!currentRegistryRecord || currentRegistryRecord.sha256 !== currentLockRecord.sha256) throw Error(`에셋 등록·잠금 불일치: ${currentLockRecord.source_path}`);
     const currentSourcePath = realpathSync(resolve(assetRepositoryDirectory, currentLockRecord.source_path));
-    const currentSourceDirectory = spriteAssetsSelected && currentLockRecord.source_path.startsWith('assets/buildings/') ? 'assets/buildings' : spriteAssetsSelected && currentLockRecord.source_path.startsWith('assets/billboards/') ? 'assets/billboards' : spriteAssetsSelected && currentLockRecord.source_path.startsWith('assets/characters/') ? 'assets/characters' : !interfaceAssetsSelected && !spriteAssetsSelected && currentLockRecord.source_path.startsWith('assets/backgrounds/') ? 'assets/backgrounds' : selectedSourceDirectory;
+    const currentSourceDirectory = spriteAssetsSelected && currentLockRecord.source_path === 'assets/maps/sprite-display-properties.yaml' ? 'assets/maps' : spriteAssetsSelected && currentLockRecord.source_path.startsWith('assets/buildings/') ? 'assets/buildings' : spriteAssetsSelected && currentLockRecord.source_path.startsWith('assets/billboards/') ? 'assets/billboards' : spriteAssetsSelected && currentLockRecord.source_path.startsWith('assets/characters/') ? 'assets/characters' : !interfaceAssetsSelected && !spriteAssetsSelected && currentLockRecord.source_path.startsWith('assets/backgrounds/') ? 'assets/backgrounds' : selectedSourceDirectory;
     if (!currentSourcePath.startsWith(resolve(assetRepositoryDirectory, currentSourceDirectory) + sep)) throw Error('에셋 원본 경로 이탈');
     const currentSourceBytes = readFileSync(currentSourcePath);
     if (createHash('sha256').update(currentSourceBytes).digest('hex') !== currentLockRecord.sha256) throw Error(`에셋 원본 해시 불일치: ${currentLockRecord.source_path}`);
