@@ -166,3 +166,58 @@ test('a leaving actor stays drawable until exit and is absent after skip or relo
   assert.deepEqual(short.sample(100).actors,track.transientActors);
   assert.deepEqual(short.sample(500).actors,[]);
 });
+
+test('parallel speech stays on screen with motion and skips no required cue',()=>{
+  const firstStage={mapId:'meadow',anchors:{entry:[1,2]},cast:{guide:{anchor:'entry',direction:'right'}}};
+  const currentDirection={op:'parallel',children:[
+    {id:'say',op:'say',actor:'guide',text:'건너세요.',skippable:false},
+    {id:'music',op:'music',action:'play',asset:'meadow'},
+    {id:'look',op:'emote',actor:'guide',expression:'놀람'}]};
+  const track=confirmedDirection({sceneId:'road',beatIndex:0,fieldStage:firstStage},
+    {sceneId:'road',beatIndex:1,fieldStage:{...firstStage,directions:[currentDirection]}},0,null,field);
+  assert.equal(track.skippable,false);
+  assert.equal(track.sample(1400).music,'meadow');
+  assert.match(track.sample(1400).caption,/놀람.*건너세요/);
+  assert.equal(track.sample(track.length),null);
+});
+
+test('moving to the second map ignores the first map motion history',()=>{
+  const scene={...doc,stage:{...stage,anchors:{},localSteps:[],references:{}},field:{bindings:{stages:{}}}};
+  const frame=prepareDirection(scene,history,field)(150);
+  assert.deepEqual(frame.actors,[]);
+  assert.deepEqual(frame.sounds,[]);
+  assert.equal(frame.camera,null);
+});
+
+test('parallel portraits override speech for the same actor and expire with the illustration',()=>{
+  const step={...group,children:[
+    {id:'speech',op:'say',actor:'guide',text:'여기',portrait:'neutral'},
+    {id:'face',op:'emote',actor:'guide',expression:'놀람',portrait:'surprised'},
+    {id:'picture',op:'show',asset:'map',durationMs:500},
+  ]};
+  const scene={...doc,steps:[enter,step],view:step};
+  assert.deepEqual(prepareDirection(scene,history,field)(0).pictures.map(p=>p.asset),['map','surprised']);
+  assert.deepEqual(prepareDirection({...scene,view:{status:'COMPLETED'}},history,field)(0).pictures,[]);
+});
+
+test('도착 직후 화면 밖 화자의 초상과 카메라는 함께 멈추고 재접속 때 반복하지 않는다',()=>{
+  const stage={mapId:'broken-quarry',anchors:{ridge:[18,14]},cast:{}};
+  const cue={op:'parallel',children:[
+    {id:'overlook',op:'camera',focus:'ridge',durationMs:600,zoom:.75},
+    {id:'lookout',op:'say',actor:'라온',portrait:'raon-face-v2',text:'두 길을 모두 살펴봐.'},
+  ]};
+  const start={sceneId:'ridge',beatIndex:0,fieldStage:stage};
+  const arrived={...start,beatIndex:1,fieldStage:{...stage,directions:[cue]}};
+  const track=confirmedDirection(start,arrived,100,null,field);
+  track.pause(400);
+  const paused=track.sample(900);
+  assert.deepEqual(paused.pictures,[{asset:'raon-face-v2',actor:'라온',alt:'라온'}]);
+  assert.deepEqual(paused.camera.cell,[18,14]);
+  assert.equal(paused.camera.t,.5);
+  assert.deepEqual(paused.actors,[]);
+  track.resume(1000);
+  assert.equal(track.sample(1300).camera.t,1);
+  assert.equal(track.sample(2700),null);
+  assert.equal(confirmedDirection(null,arrived,2700,null,field),null);
+  assert.equal(confirmedDirection(arrived,arrived,2800,null,field),null);
+});

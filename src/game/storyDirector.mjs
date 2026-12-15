@@ -1,6 +1,6 @@
 // Presentation only. The host supplies confirmed history and a map adapter.
 const commands = step => step.children ?? [step];
-export const duration = step => Math.max(...commands(step).map(item => item.durationMs ?? 500));
+export const duration = step => Math.max(...commands(step).map(item => item.durationMs ?? (item.op==="say"?Math.max(2000,Array.from(item.text).length*90):500)));
 const fraction = (item, ms) => Math.min(1, Math.max(0, ms / (item.durationMs ?? 500)));
 
 export function resolveStoryCast(stage,field){
@@ -67,7 +67,7 @@ export function confirmedDirection(previous,next,now,active,field){
     }
   }
   if(!steps.length)return null;
-  const scene={anchors,paths,cast,appearance:stage.cast};
+  const scene={anchors,paths,cast,appearance:stage.cast,initialMusic:previous.fieldStage?.music};
   const history=[];
   let length=0;
   const segments=steps.map(step=>{
@@ -79,7 +79,8 @@ export function confirmedDirection(previous,next,now,active,field){
   });
   let lastTime,lastFrame,pausedAt=null,delay=0,skipped=false;
   const played=new Set();
-  return {started:now,slot,length,transientActors:[...transientActors.values()],
+  const skippable=steps.every(step=>step.skippable!==false&&commands(step).every(child=>child.skippable!==false));
+  return {started:now,slot,length,skippable,transientActors:[...transientActors.values()],
     pause(time){if(pausedAt===null)pausedAt=time;},
     resume(time){if(pausedAt!==null){delay+=Math.max(0,time-pausedAt);pausedAt=null;}},
     skip(){skipped=true;},
@@ -109,7 +110,7 @@ export function confirmedDirection(previous,next,now,active,field){
 export function prepareDirection({steps,stage,cursor,view,field:runtime},history,field) {
   const byId=new Map(steps.map(step=>[step.id,step]));
   const actors=new Map();
-  let camera=null, fade=0, music=null;
+  let camera=null, fade=0, music=stage.initialMusic??null;
   function anchor(key) {
     const cell=stage.anchors[key];
     if(!Array.isArray(cell))throw Error(key+' 지점을 배치하세요.');
@@ -138,19 +139,26 @@ export function prepareDirection({steps,stage,cursor,view,field:runtime},history
       case 'camera': camera={focus:item.focus,mode:item.mode,cell:item.mode==='follow'?null:anchor(item.focus),zoom:item.zoom??camera?.zoom??1,t:t<.5?2*t*t:1-2*(1-t)**2};break;
       case 'fade':fade=item.direction==='out'?t:1-t;break;
       case 'music':music=item.action==='play'?item.asset:null;break;
-      case 'moveActor':case 'arrive':anchor(item.region);break;
-      case 'inspect':item.targets.forEach(anchor);break;
+      case 'moveActor':anchor(item.region);break;
+      case 'arrive':if(!stage.references || Object.hasOwn(stage.anchors,item.region))anchor(item.region);break;
+      case 'inspect':if(!stage.references)item.targets.forEach(anchor);break;
     }
   }
-  for(const actor of resolveStoryCast(stage,field))actors.set(actor.name,actor);
+  const inView=id=>!runtime?.bindings?.stages||!stage.localSteps||stage.localSteps.includes(id);
+  for(const actor of resolveStoryCast(stage,field)){
+    const firstVisibility=steps.filter(step=>inView(step.id)).flatMap(commands)
+      .find(item=>item.actor===actor.name&&(item.op==="appear"||item.op==="disappear"));
+    if(firstVisibility?.op!=="appear")actors.set(actor.name,actor);
+  }
   for(const input of history){
+    if(!inView(input.step))continue;
     const step=byId.get(input.step);
     for(const item of commands(step)){
       if(input.event!=='child'||input.value===item.id)perform(item,Infinity);
     }
   }
   const base=structuredClone({actors,camera,fade,music});
-  const pending=view.status==='COMPLETED'?[]:view.children??commands(byId.get(cursor));
+  const pending=view.status==='COMPLETED'||!inView(cursor)?[]:view.children??commands(byId.get(cursor));
   return ms=>{
     const saved=structuredClone(base);
     actors.clear();
@@ -159,7 +167,19 @@ export function prepareDirection({steps,stage,cursor,view,field:runtime},history
     pending.forEach(item=>perform(item,ms));
     const target=camera?.mode==='follow'?actors.get(camera.focus):camera;
     if(camera&&!target)throw Error(camera.focus+' 추적 대상이 없습니다.');
-    return {actors:[...actors.values()],camera:camera&&{...camera,cell:target.cell,to:target.to,progress:target.progress},
+    const speech=pending.find(item=>item.op==='say');
+    const expressions=pending.filter(item=>item.op==='emote').map(item=>item.actor+' · '+item.expression);
+    const caption=[...expressions,...(speech?[speech.actor+'  '+speech.text]:[])].join('  /  ');
+    const pictures=[];
+    const illustration=pending.find(item=>item.op==='show');
+    if(illustration)pictures.push({asset:illustration.asset,actor:'',alt:illustration.asset});
+    const portraits=new Map();
+    if(speech?.portrait)portraits.set(speech.actor,{asset:speech.portrait,actor:speech.actor,alt:speech.actor});
+    for(const item of pending){
+      if(item.op==='emote'&&item.portrait)portraits.set(item.actor,{asset:item.portrait,actor:item.actor,alt:item.actor+' · '+item.expression});
+    }
+    pictures.push(...portraits.values());
+    return {actors:[...actors.values()],caption,pictures,camera:camera&&{...camera,cell:target.cell,to:target.to,progress:target.progress},
       fade,music,sounds:pending.filter(item=>item.op==='sound').map(item=>item.asset)};
   };
 }

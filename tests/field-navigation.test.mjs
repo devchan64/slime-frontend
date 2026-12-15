@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 const {outputFiles}=await build({entryPoints:['src/ui/fieldNavigation.ts'],bundle:true,write:false,platform:'node',format:'esm'});
-const {fieldRoute,encounterRoute,storyDestinationRoute,storyDestinationRegion,shouldConfirmStoryArrival}=await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
+const {activatedStoryMarker,fieldRoute,encounterRoute,storyDestinationRoute,storyDestinationRegion,shouldConfirmStoryArrival}=await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
 test('복수 장면 진입 셀 중 가까운 곳과 차단되지 않은 곳을 안내한다',()=>{
  const currentMap={id:'broken-quarry',columns:25,rows:25,blocked:[]};
  const currentStart={column:19,row:17},currentDestination={mapId:currentMap.id,column:20,row:16};
@@ -80,4 +80,17 @@ test('필드 선택 경로는 시설 출입구·몹 인접 칸을 사용하고 �
  assert.equal(selectedFieldRoute(currentGameState,{column:5,row:5}),null);
  currentGameState.me.mode='FIELD';currentGameState.battle={};
  assert.equal(selectedFieldRoute(currentGameState,{column:5,row:5}),null);
+});
+
+test('영역 이탈 승인 시에만 남은 경로를 중단한다',()=>{
+ const inside={column:3,row:1}, outside={column:4,row:1};
+ const before={markerRegion:{mapId:'road',cells:[inside],trigger:'exit'},lastMarkerActivation:'a'};
+ const after={lastMarkerActivation:'b'};
+ assert.equal(activatedStoryMarker(before,after,'road',inside,outside),true);
+ assert.equal(activatedStoryMarker(before,after,'road',outside,inside),false);
+ assert.equal(activatedStoryMarker(before,before,'road',inside,outside),false);
+ assert.equal(activatedStoryMarker(before,{},'road',inside,outside),false);
+ assert.equal(activatedStoryMarker(before,after,'other',inside,outside),false);
+ delete before.markerRegion.trigger;
+ assert.equal(activatedStoryMarker(before,after,'road',outside,inside),true);
 });

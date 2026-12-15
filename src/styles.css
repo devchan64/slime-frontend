@@ -1535,5 +1535,11 @@ label > input:is([type="checkbox"], [type="radio"]) { width: auto; min-height: 0
   .login-shell .auth { width: 100%; padding: 20px; border-width: 0 0 0 1px; border-radius: 0 var(--ui-radius-dialog) var(--ui-radius-dialog) 0; box-shadow: none; }
 }
 
-.story-playback-controls{position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:10;width:max-content;max-width:100%;display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
+.story-playback-controls{position:absolute;inset:8px;z-index:10;display:flex;align-items:flex-start;justify-content:center;gap:8px;pointer-events:none}
+.story-playback-controls > *{pointer-events:auto}
+.story-playback-controls ~ .map-camera-controls{display:none}
 .story-playback-controls button{min-height:44px}
+.story-field-caption{position:absolute;bottom:0;width:100%;box-sizing:border-box;padding:.35rem .6rem;display:flex;align-items:center;gap:.5rem;max-height:32%;overflow:auto;border-radius:8px;background:#071920eb;color:#fff;line-height:1.5;max-width:42rem;overflow-wrap:anywhere}
+
+.story-field-caption img{max-width:100%;max-height:min(7rem,18vh);object-fit:contain}
+.story-field-caption .story-portrait{width:clamp(36px,12%,72px);flex-shrink:0}

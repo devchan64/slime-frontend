@@ -27,6 +27,16 @@ export function storyDestinationRegion(progress: State['me']['storyPrologue']): 
   return undefined;
 }
 
+/** 서버가 승인한 마커 전환에서만 남은 자동 이동을 끊는다. */
+export function activatedStoryMarker(before: State['me']['storyPrologue'], after: State['me']['storyPrologue'],
+  mapId: string, origin: Position, destination: Position): boolean {
+  const region = before?.markerRegion;
+  if (!region || region.mapId !== mapId || !after?.lastMarkerActivation ||
+      after.lastMarkerActivation === before.lastMarkerActivation) return false;
+  const contains = (position: Position) => region.cells.some(cell => sameCell(cell, position));
+  return region.trigger === "exit" ? contains(origin) && !contains(destination) : contains(destination);
+}
+
 /** 이동 명령이 없는 0칸 마커는 서버에 현재 위치를 직접 확인한다. */
 export function shouldConfirmStoryArrival(progress: State['me']['storyPrologue'], mapId: string, position: Position, routeLength: number): boolean {
   if (progress?.objectiveAction !== 'ARRIVE') return false;

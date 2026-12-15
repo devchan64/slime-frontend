@@ -1,14 +1,7 @@
 import type Phaser from 'phaser';
-import mire from '../../../slime-assets/assets/characters/mire/animations/field/field-v1.animation.json';
-import raon from '../../../slime-assets/assets/characters/raon/animations/field/field-v1.animation.json';
+import {actors} from './story-actor-catalog';
 
-import mireProfile from '../../../slime-assets/assets/characters/mire/animations/field/field-v1.source.json';
-import raonProfile from '../../../slime-assets/assets/characters/raon/animations/field/field-v1.source.json';
-
-const actors = [
-  {meta:{...mire,...mireProfile},url:()=>new URL('../../../slime-assets/assets/characters/mire/animations/field/field-v1.png',import.meta.url).href},
-  {meta:{...raon,...raonProfile},url:()=>new URL('../../../slime-assets/assets/characters/raon/animations/field/field-v1.png',import.meta.url).href},
-];
+export const storyActorNames=actors.map(({meta})=>meta.displayName);
 const sheets = new Map<string, Promise<HTMLCanvasElement>>();
 const definition = (name:string) => actors.find(({meta})=>meta.actorId===name||meta.displayName===name);
 export const storyActorClips=Object.fromEntries(actors.flatMap(({meta})=>

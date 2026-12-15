@@ -40,7 +40,7 @@ import { useMemo, useEffect, useRef, useState } from "preact/hooks";
 import { useMinimumLoading } from "./useMinimumLoading";
 import { FieldPanel, FieldSelection, FieldEventShortcuts, resolveTrackedFieldMonster, type Walking } from "./FieldPanel";
 import { fieldMovementEstimate } from "./terrainMovementCost";
-import { fieldRoute, storyDestinationRoute, storyDestinationRegion, shouldConfirmStoryArrival, sameCell as same } from "./fieldNavigation";
+import { activatedStoryMarker, fieldRoute, storyDestinationRoute, storyDestinationRegion, shouldConfirmStoryArrival, sameCell as same } from "./fieldNavigation";
 import { FieldMapHelp, FieldSelectionHelp } from "./FieldMapHelp";
 import { CharacterSettings } from "./CharacterSettings";
 import { CharacterSelectionCard } from "./CharacterSelectionCard";
@@ -279,7 +279,11 @@ export function App() {
     setSelected(null);
     renderer.current?.scene.selectCell(null);
   }, [state?.generation, state?.location.id, state?.map.id, state?.battle?.id, state?.battle?.turnId]);
-  const currentMusicController = useMapBackgroundMusic(state && worldGeneration === state.generation && state.me.mode !== "LOBBY" && state.me.mode !== "AWAY" ? state.map.id : null);
+  const [storyCaption,setStoryCaption]=useState("");
+  const [storyPictures,setStoryPictures]=useState<import("../game/storyDirector.mjs").StoryPicture[]>([]);
+  const [playingStoryMusic,setPlayingStoryMusic]=useState<string|null>(null);
+  const storyMusicMap=fieldPlayback?playingStoryMusic:state?.me.storyPrologue?.fieldStage?.music;
+  const currentMusicController = useMapBackgroundMusic(state && worldGeneration === state.generation && state.me.mode !== "LOBBY" && state.me.mode !== "AWAY" ? (state.battle?state.map.id:storyMusicMap??state.map.id) : null);
   const storyVolume=useRef(0);
   storyVolume.current=(currentMusicController.currentMusicPreference?.volume??0)/100;
   useEffect(()=>{
@@ -333,8 +337,11 @@ export function App() {
           setStatus(message);
         });
         renderer.current.scene.storyVolume=storyVolume.current;
+        renderer.current.scene.onStoryCaption=(text,pictures)=>{if(!disposed){setStoryCaption(text);setStoryPictures(pictures);}};
+        renderer.current.scene.onStoryMusic=asset=>{if(!disposed)setPlayingStoryMusic(asset);};
         renderer.current.scene.onFieldPlayback=status=>{
           if(disposed)return;
+          if(!status)setPlayingStoryMusic(null);
           setFieldPlayback(status);
           if(status==="playing"){
             setDrawer(old=>old==="story"?null:old);
@@ -365,6 +372,9 @@ export function App() {
     return () => {
       disposed = true;
       canvas?.removeEventListener("webglcontextlost", lost);
+      setPlayingStoryMusic(null);
+      setStoryPictures([]);
+      setStoryCaption("");
       setFieldPlayback(null);
       renderer.current?.game.destroy(true);
       renderer.current = null;
@@ -472,12 +482,10 @@ export function App() {
         if (stopWalking.current || !canContinueFieldAction(context, current)) break;
         if (current.me.healthRecoveryPending) throw new LocalizedError("field.recoveryPending");
         if (!current.map.safeTown && current.me.fp !== undefined && current.me.fp < 1) throw new LocalizedError("app.movementFpError");
-        const currentMarkerRegion = current.me.storyPrologue?.markerRegion;
         const currentMoveResult = await client.command("/v1/game/moves", { position: steps[i] });
         setWalking({ completed: i + 1, total: steps.length, stopping: stopWalking.current });
-        if (currentMarkerRegion && currentMarkerRegion.mapId === current.map.id &&
-            currentMarkerRegion.cells.some(currentMarkerCell => same(currentMarkerCell, steps[i])) &&
-            currentMoveResult.state.me.storyPrologue?.lastMarkerActivation !== current.me.storyPrologue?.lastMarkerActivation) {
+        if (activatedStoryMarker(current.me.storyPrologue, currentMoveResult.state.me.storyPrologue,
+            current.map.id, current.me.position, currentMoveResult.state.me.position)) {
           setStoryEntryGeneration(currentMoveResult.state.generation);
           break;
         }
@@ -780,7 +788,13 @@ export function App() {
               <button class="secondary compact" onClick={()=>renderer.current?.scene.controlFieldPlayback(fieldPlayback==="paused"?"resume":"pause")}>
                 {t(fieldPlayback==="paused"?"journal.resumeDirection":"journal.pauseDirection")}
               </button>
-              <button class="secondary compact" onClick={()=>renderer.current?.scene.controlFieldPlayback("skip")}>{t('journal.skipDirection')}</button>
+              {(storyCaption||storyPictures.length>0)&&<div role="status" class="story-field-caption">
+                {storyPictures.map(picture=><img key={picture.actor} alt={picture.alt}
+                  class={picture.actor?"story-portrait":"story-illustration"}
+                  src={(import.meta.env.VITE_API_BASE_URL||"")+"/v1/game/story/illustrations/"+encodeURIComponent(picture.asset)}/>)}
+                {storyCaption}
+              </div>}
+              <button class="secondary compact" disabled={renderer.current?.scene.canSkipFieldDirection===false} onClick={()=>renderer.current?.scene.controlFieldPlayback("skip")}>{t('journal.skipDirection')}</button>
             </nav>}
               {!currentBattleActionSettings.busy && <nav class="map-camera-controls" aria-label={t('app.cameraControls')}>
                 <button class="secondary compact" aria-label={t('app.zoomOut')} onClick={() => renderer.current?.scene.adjustZoom(-MAP_ZOOM_STEP)}>−</button>
@@ -809,6 +823,8 @@ export function App() {
 
             {!battle && <section class="card field-command-dock field-control-card" aria-label={t('app.fieldControls')}>
               <FieldEventShortcuts state={state} selectedMonsterId={trackedMonsterId} selected={activeFieldPosition} select={selectField} disabled={loading || !!walking} />
+              {!storyTravelDestination && state.me.storyPrologue?.markerRegion?.trigger==="exit" &&
+                <strong role="status">{state.me.storyPrologue.currentRequirement?.label}</strong>}
               {storyTravelDestination && state.me.storyPrologue?.markerRegion && <div class="story-arrival-objective">
                 <strong>{t('journal.storyArrivalObjective', {objective:state.me.storyPrologue.objectiveLabel ?? ''})}</strong>
                 {state.me.storyPrologue.arrivalReward && <p>{state.me.storyPrologue.arrivalReward.alreadyClaimed
@@ -834,7 +850,7 @@ export function App() {
                       await client.command("/v1/game/story/prologue", {action:"ARRIVE"});
                     }
                     setSelected(null);
-                    setDrawer("story");
+                    setStoryEntryGeneration(client.state.generation);
                   }
                 })}>{t('journal.confirmRoute')}</button>
               </div>}
@@ -897,7 +913,7 @@ export function App() {
           </section>
         </main>
       )}
-          {state && drawer && (inWorld || menuPage || drawer === "rewards") && <WorldDrawer title={drawer === "snapshots" ? t("app.snapshotTitle") : drawer === "equipment" ? t("equipment.title") : drawer === "story" ? t(state.me.storyProloguePending ? "journal.openingTitle" : "journal.storyTitle") : drawer === "facilities" ? t("city.guideTitle") : drawer === "character" ? t("character.identity") : drawer === "skills" ? t("character.skills") : drawer === "channels" ? t("channels.title") : drawer === "worldMap" ? t("app.worldMap") : drawer === "journal" ? t("journal.title") : drawer === "loans" ? t("loans.title") : drawer === "rewards" ? t("rewards.title") : drawer === "bag" ? t("app.bag") : drawer === "nearby" ? t('app.nearbyHeading') : drawer === "party" ? t('app.partyHeading') : t('app.chat')} onClose={() => {setDrawer(null);setJournalDestinationOpen(false);}}>
+          {state && drawer && !(drawer === "story" && fieldPlayback) && (inWorld || menuPage || drawer === "rewards") && <WorldDrawer title={drawer === "snapshots" ? t("app.snapshotTitle") : drawer === "equipment" ? t("equipment.title") : drawer === "story" ? t(state.me.storyProloguePending ? "journal.openingTitle" : "journal.storyTitle") : drawer === "facilities" ? t("city.guideTitle") : drawer === "character" ? t("character.identity") : drawer === "skills" ? t("character.skills") : drawer === "channels" ? t("channels.title") : drawer === "worldMap" ? t("app.worldMap") : drawer === "journal" ? t("journal.title") : drawer === "loans" ? t("loans.title") : drawer === "rewards" ? t("rewards.title") : drawer === "bag" ? t("app.bag") : drawer === "nearby" ? t('app.nearbyHeading') : drawer === "party" ? t('app.partyHeading') : t('app.chat')} onClose={() => {setDrawer(null);setJournalDestinationOpen(false);}}>
             {drawer === "snapshots" && <CharacterSaveSlots key={state.me.id+":"+state.generation} client={client}/>}
             {drawer === "facilities" && <CityFacilityGuide currentGameState={state}
               onSelectFacilityEntrance={state.me.mode === "FIELD" && !battle ? currentEntrancePosition => {
@@ -925,13 +941,14 @@ export function App() {
                     return;
                   }
                   const result = await client.command("/v1/game/story/prologue", {action});
-                  if (action === 'CONTINUE' && state.me.storyPrologue?.sceneId !== result.state.me.storyPrologue?.sceneId &&
-                      result.state.me.storyPrologue?.sceneChoices?.['MS-SC0023'] === 'REST_IN_TOWN' && state.me.storyPrologue?.sceneId === 'MS-SC0023') setDrawer(null);
-                  if (result.state.me.storyPrologue?.stage === 'COMPLETE' && result.state.me.storyPrologue.sceneId === 'MS-SC0033') {
-                    if (result.state.me.storyPrologue.sceneChoices?.['MS-SC0033'] !== 'PREPARE_ROUTE') {
-                      setDrawer(null);
-                      if (menuPage) navigateCharacterPage('#/world');
-                    }
+                  const previousStory = state.me.storyPrologue;
+                  const updatedStory = result.state.me.storyPrologue;
+                  const returnChoice = previousStory?.presentation?.returnToField;
+                  if (action === 'CONTINUE' && previousStory && returnChoice &&
+                      updatedStory?.sceneChoices?.[previousStory.sceneId] === returnChoice &&
+                      (previousStory.sceneId !== updatedStory.sceneId || updatedStory.releaseComplete)) {
+                    setDrawer(null);
+                    if (updatedStory.releaseComplete && menuPage) navigateCharacterPage('#/world');
                   }
                   if (action === 'BEGIN_ENCOUNTER') {
                     setDrawer(null);

@@ -1,3 +1,4 @@
+import {prepareStoryActorModule} from './story-actor-catalog.mjs';
 import { loadBillboardCatalogRecord } from './billboard-catalog.mjs';
 import { readFileSync, realpathSync } from 'node:fs';
 import { createHash } from 'node:crypto';
@@ -70,6 +71,8 @@ try {
     verifiedAssetRecords.push(currentSourcePath);
   }
   if (spriteAssetsSelected) {
+    prepareStoryActorModule(assetLockRecord.files,assetRepositoryDirectory,
+      resolve(frontendRootDirectory,'src/game/story-actor-catalog.ts'),process.argv.includes('--check'));
     for (const currentRegistryRecord of registeredSourcePaths.values()) {
       // 폐기 원본은 이력 보존 대상이며 활성 스프라이트 해상도 검증에서 제외한다.
       if (currentRegistryRecord.source.lifecycle_status === 'retired') continue;

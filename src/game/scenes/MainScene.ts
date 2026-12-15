@@ -203,12 +203,26 @@ export class MainScene extends Phaser.Scene {
   private preparedStoryDirection:FieldDirection|null=null;
   private storyCastRequestId=0;
   onFieldPlayback?:(status:"playing"|"paused"|null)=>void;
+  onStoryCaption?:(text:string,pictures:import('../storyDirector.mjs').StoryPicture[])=>void;
+  private updateStoryCaption(text='',pictures:import('../storyDirector.mjs').StoryPicture[]=[]){
+    const key=text||pictures.length?JSON.stringify([text,pictures]):'';
+    if(key===this.activeStoryCaption)return;
+    this.activeStoryCaption=key;
+    this.onStoryCaption?.(text,pictures);
+  }
+  private activeStoryCaption="";
+  get canSkipFieldDirection(){return this.fieldDirection?.skippable!==false;}
+  onStoryMusic?:(asset:string|null)=>void;
+  private activeStoryMusic:string|null|undefined;
   storyVolume=.5;
-  controlFieldPlayback(action:"pause"|"resume"|"skip"){
+  controlFieldPlayback(action:"pause"|"resume"|"skip",finished=false){
     if(!this.fieldDirection||!this.fieldPlayback)return;
     if(action==="skip"){
+      if(!finished&&!this.canSkipFieldDirection)return;
       this.waitingForField=false;
       this.fieldDirection.skip();
+      this.updateStoryCaption();
+      this.game.canvas.style.removeProperty("opacity");
       this.storyCameraEnabled=false;
       this.fieldPlayback=null;
     }else{
@@ -230,8 +244,14 @@ export class MainScene extends Phaser.Scene {
     const frame=track.sample(now);
     if(!frame){
       this.updateStoryCamera();
-      this.controlFieldPlayback("skip");
+      this.controlFieldPlayback("skip",true);
       return;
+    }
+    this.game.canvas.style.opacity=String(1-frame.fade);
+    this.updateStoryCaption(frame.caption,frame.pictures);
+    if(frame.music!==this.activeStoryMusic){
+      this.activeStoryMusic=frame.music;
+      this.onStoryMusic?.(frame.music);
     }
     for(const name of track.sounds(frame)){
       if(this.sound instanceof Phaser.Sound.WebAudioSoundManager&&!document.hidden&&!this.sound.mute){
@@ -284,7 +304,7 @@ export class MainScene extends Phaser.Scene {
         if(this.storyCastRequestId!==currentRequestId)return;
         this.storyCastKey="";
         this.storyActorRenderer=undefined;
-        if(this.waitingForField&&this.preparedStoryDirection!==this.fieldDirection)this.controlFieldPlayback("skip");
+        if(this.waitingForField&&this.preparedStoryDirection!==this.fieldDirection)this.controlFieldPlayback("skip",true);
         console.error(error);
       });
       return;
@@ -752,6 +772,9 @@ export class MainScene extends Phaser.Scene {
       this.storyCameraOrigin=undefined;
       this.storyCameraEnabled=!!track;
       this.fieldDirection=track;
+      this.game.canvas.style.removeProperty("opacity");
+      this.updateStoryCaption();
+      this.activeStoryMusic=undefined;
       // 같은 필드에서도 첫 등장 시 시트 디코딩이 끝나기 전에는 연출 시간을 소비하지 않는다.
       this.preparedStoryDirection=null;
       this.waitingForField=!!track;

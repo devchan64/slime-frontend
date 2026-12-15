@@ -125,8 +125,8 @@ export type State = {
       storyId: 'MS-01'; contentVersion: 1 | 2; sceneId: string; illustration?: string | null; title?: string; canSkip?: boolean; readLines?: [string,string][]; speaker?: string; speakerPortrait?: string; line?: string; options?: Record<string,string>; observations?: string[]; objective?: string; objectiveAction?: string; objectiveLabel?: string; destination?: Position & {mapId:string}; stage: 'PLAY' | 'CHOICE' | 'RESULT' | 'COMPLETE';
       locationLabel?: string; propImage?: {url:string; alt:string; kind?: 'scene'}; question?: string | null; records?: [string,string][];
       beatIndex?:number;
-      fieldStage?: {slot?:number;directions?:unknown[];movement?:import('../game/storyDirector.mjs').ActorRoute;mapId:string;anchors:Record<string,[number,number]>;cast:Record<string,{anchor:string;direction:'left'|'right'}>};
-      markerRegion?: {mapId:string; cells:Position[]};
+      fieldStage?: {music?:string|null;slot?:number;directions?:unknown[];movement?:import('../game/storyDirector.mjs').ActorRoute;mapId:string;anchors:Record<string,[number,number]>;cast:Record<string,{anchor:string;direction:'left'|'right'}>};
+      markerRegion?: {mapId:string; cells:Position[]; trigger?:"enter"|"exit"};
       requiredPositionCells?: Position[];
       lastMarkerActivation?: string;
       continuationMissing?: string[];
@@ -135,6 +135,10 @@ export type State = {
       lastArrivalReward?: {sceneId:string; objectiveLabel:string; moneyP:number; status?:'PAID'|'PENDING'};
       currentRequirement?: {kind:'dialogue'|'choice'|'inspection'|'arrival'|'battle'|'interaction'; label?:string; completed?:number; total?:number; needsConfirmation?:boolean; needsReturn?:boolean};
       completedScenes?: string[];
+      presentation?: {hideParty?:boolean; illustrationLabel?:'cargoImage'|'forkImage'; readingOrder?:'signed'|'missing'; returnToField?:string};
+      releaseComplete?: boolean;
+      showContact?: boolean;
+      requirements?: {label:string; met:boolean}[];
       sceneChoices?: Record<string, string>;
       confirmedRecords?: Record<string, Record<string, [string,string][]>>;
       inspectionFindings?: Record<string, Record<string, Record<string, string>>>;
