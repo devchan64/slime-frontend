@@ -28,7 +28,7 @@ test('회전은 높이와 계단 통행을 보존하고 도로·물 연결 방�
  for(let mask=0;mask<16;mask++)assert.equal(rotateConnections(rotateConnections(mask,1),3),mask);
 });
 test('높은 앞 지형에 가려진 타일을 반대 방향에서 선택할 수 있다',()=>{
- const map={columns:2,rows:1,elevations:[[0,2]]};
+ const map={columns:2,rows:1,elevations:[[0,4]]};
  const hidden={column:0,row:0};
  let point=project(hidden,map);
  assert.equal(pickSurface(point.x,point.y,map,elevationRange(map)),null);
@@ -63,17 +63,18 @@ test('100만 셀 맵의 회전은 고도 셀을 미리 읽거나 회전 행렬�
  }
 });
 
-test('많은 승강 타일의 투영·선택은 회전별 색인으로 조회하고 목록 방식과 일치한다',()=>{
+test('회전·투영·선택은 과거 계단 목록을 순회하지 않고 현재 지형과 일치한다',()=>{
  const map={columns:200,rows:100,elevations:Array.from({length:100},()=>Array.from({length:200},(_,c)=>c%2)),
   elevationTiles:Array.from({length:10000},(_,i)=>({id:`stairs-${i}`,kind:'stairs',asset:'stone-step-tile',
    cell:{column:(i%100)*2+1,row:Math.floor(i/100)},lower:{column:(i%100)*2,row:Math.floor(i/100)}}))};
  for(let rotation=0;rotation<4;rotation++){
-  const view=rotatedSurface(map,rotation),reference={...view,elevationTileIndex:undefined};
-  const heights=elevationRange(view);
   let reads=0;
-  view.elevationTiles=new Proxy(view.elevationTiles,{get(target,key){
+  const tiles=new Proxy(map.elevationTiles,{get(target,key){
    if(/^\d+$/.test(String(key)))reads++;return Reflect.get(target,key);
   }});
+  const view=rotatedSurface({...map,elevationTiles:tiles},rotation);
+  const reference=rotatedSurface({...map,elevationTiles:[]},rotation);
+  const heights=elevationRange(view);
   for(const source of [{column:0,row:0},{column:1,row:0},{column:100,row:50},{column:101,row:50},{column:199,row:99}]){
    const cell=toView(source,map,rotation),point=project(cell,view);
    assert.deepEqual(point,project(cell,reference));

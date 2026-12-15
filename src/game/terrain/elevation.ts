@@ -27,7 +27,7 @@ export const cellDepth = (p: Position) => TERRAIN_DEPTH.base + (p.column + p.row
 /** 안내 표시는 가장 앞쪽 셀의 지형·개체보다 위에 둔다. */
 export const mapAnnotationDepth = (map: Surface) => Math.max(TERRAIN_DEPTH.annotation,
   cellDepth({column:map.columns-1,row:map.rows-1}) + TERRAIN_DEPTH.stride);
-/** 준비된 표시 지형은 좌표 색인으로, 원본 API 지형은 목록으로 조회한다. */
+/** 외부에서 제공한 색인이 있으면 우선하고 원본 지형은 목록으로 조회한다. */
 export const elevationTileAt = (p: Position, map: Surface): ElevationTile | undefined =>
   map.elevationTileIndex ? map.elevationTileIndex.get(`${p.column},${p.row}`)
     : map.elevationTiles?.find(tile => same(tile.cell,p));
@@ -44,10 +44,6 @@ export const project = (currentCellPosition:Position,currentMapSurface:Surface) 
   }
   return currentProjectedPoint;
 };
-// 이전 저장 전투의 연결 데이터도 별도 오브젝트 없이 높이 전환 타일로 읽는다.
-export function surfaceElevationTiles(map: Surface): ElevationTile[] {
-  return [];
-}
 export type TileFace = { points:{x:number;y:number}[]; top:boolean };
 export function elevationTileFaces(currentStairRecord:ElevationTile,currentMapSurface:Surface):TileFace[]{
   return buildSurfaceStairs(currentStairRecord,currentMapSurface,resolveSurfaceRenderOptions(currentMapSurface));
