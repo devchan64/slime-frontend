@@ -56,6 +56,11 @@ test('야외·마을·전장은 실제 사용 지형과 해당 오브젝트만 �
  assert.ok(currentGroundBattleKeys.includes('salt-flat-crust-v2'));
  assert.equal(currentGroundSources['salt-flat-crust-v2'],'/salt.png');
  assert.equal(currentGroundSources.existing,'/other.png');
+ const currentMixedSaltKeys=collectMapResourceKeys({id:'brine-bank-field-1',cells:[{terrain:'gravel',column:0,row:0}],groundOverrides:[{textureKey:'salt-flat-mixed-soil-v1'}]},'battle');
+ const currentMixedSaltSources={'terrain-source-salt-flat-mixed-soil-v1':'/mixed-salt.png'};
+ addGroundTextureSourceAliases(currentMixedSaltSources);
+ assert.ok(currentMixedSaltKeys.includes('salt-flat-mixed-soil-v1'));
+ assert.equal(currentMixedSaltSources['salt-flat-mixed-soil-v1'],'/mixed-salt.png');
  const currentAshBattleKeys=collectMapResourceKeys({id:'cinder-path-field-3',obstacleLayout:'explicit',cells:[{terrain:'gravel',column:0,row:0}],groundOverrides:[{textureKey:'ash'}]},'battle');
  const currentAshTextureSources={'terrain-source-ash':'/ash.png'};
  addGroundTextureSourceAliases(currentAshTextureSources);
