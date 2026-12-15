@@ -106,7 +106,7 @@ const CENTER = 0.5,
   ARRIVAL_COLOR = 0xffbb66;
 const DEFAULT_TILE_ZOOM = MAP_DEFAULT_ZOOM * GAME_INTERNAL_RESOLUTION_SCALE;
 const BLOCKED_WATER_EDGE = { color: 0x193f4a, alpha: 0.9, width: 2 };
-const BLOCKED_OVERLAY = { fill: 0x662b24, alpha: 0.24, line: 0xffd3a0, lineAlpha: 0.95, lineWidth: 1.5, outline: 0x35251e, outlineAlpha: 0.9, outlineWidth: 3.5, markScale: 0.09 };
+const BLOCKED_OVERLAY = { fill: 0x662b24, alpha: 0.24, line: 0xffd3a0, lineAlpha: 0.95, lineWidth: 1.5, outline: 0x35251e, outlineAlpha: 0.9, outlineWidth: 3.5, markScale: 0.15 };
 const MOVE_OVERLAY = {
   fill: 0x328a96, alpha: 0.30, pathFill: 0x9ad6ca, pathAlpha: 0.40,
   arrivalInset: 0.72, arrivalWidth: 0.9,

@@ -7,7 +7,7 @@ const bundledPanelOutput = await build({entryPoints:['src/ui/BattlePanel.tsx'],b
  bundleBuildContext.onResolve({filter:/^preact\/hooks$|^\.\.\/i18n$/},importPathRecord=>({path:importPathRecord.path,namespace:'render-test'}));
  bundleBuildContext.onLoad({filter:/.*/,namespace:'render-test'},importPathRecord=>({contents:importPathRecord.path==='preact/hooks'?
   'export const useState=(value)=>[typeof value==="function"?value():value,()=>{}];export const useRef=(value)=>({current:value});export const useEffect=()=>{};':
-  'export const useTranslation=()=>({locale:"ko",t:(key,values)=>key==="battle.apRecovery"?key+":"+values.count:key});',loader:'js'}));
+  'export const useTranslation=()=>({locale:"ko",t:(key,values)=>key==="battle.apRecovery"?key+":"+values.count:key==="battle.terrainApPreview"?key+":"+[values.base,values.expected,values.max].join(","):key});',loader:'js'}));
 }}]});
 const { BattlePanel } = await import(`data:text/javascript;base64,${Buffer.from(bundledPanelOutput.outputFiles[0].text).toString('base64')}`);
 function collectRenderedNodes(currentRenderNode) {
@@ -77,4 +77,15 @@ test('선택한 물길은 서버가 차단한 경우에만 이동 불가라고 �
  assert.ok(currentRenderPanel().includes('battle.blockedWater'));
  currentBattleState.blocked=[];
  assert.ok(!currentRenderPanel().includes('battle.blockedWater'));
+});
+
+test('이동 목적지 선택 단계에서 서버의 지형 비용을 안내한다',()=>{
+ const currentDestinationPosition={column:2,row:1};
+ const currentBattleState={id:'battle',rulesVersion:'1.4.0',status:'ACTIVE',round:1,turnId:1,version:1,index:0,order:['me'],log:[],
+  field:{columns:5,rows:5,cells:[]},blocked:[],
+  tactics:{canAct:true,moves:[{position:currentDestinationPosition,path:[currentDestinationPosition],cost:1,apCost:1,apAfter:4,expectedApCost:1.2,maximumApCost:2,attacks:[]}],attacks:[]},
+  units:[{id:'me',name:'모험가',side:'ally',hp:25,maxHp:25,ap:5,maxAp:5,position:{column:1,row:1}}]};
+ const currentRenderedNodes=collectRenderedNodes(BattlePanel({me:{skills:{},battleSkillLoadout:[]},battle:currentBattleState,actor:'me',selected:currentDestinationPosition,disabled:false,select:()=>{},execute:()=>{}}));
+ const currentChoiceNode=currentRenderedNodes.find(currentNode=>currentNode?.props?.class==='battle-move-choice');
+ assert.ok(collectRenderedNodes(currentChoiceNode).includes(' · battle.terrainApPreview:1,1.2,2'));
 });
