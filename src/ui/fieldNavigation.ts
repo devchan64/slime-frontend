@@ -18,6 +18,15 @@ export function storyDestinationRoute(start: Position, end: Position, map: State
   return routeToAny(start, markerRegion?.mapId === map.id ? markerRegion.cells : [end], map);
 }
 
+/** 장면 진입 위치가 여러 칸이면 서버가 허용한 영역 전체를 경로 후보로 사용한다. */
+export function storyDestinationRegion(progress: State['me']['storyPrologue']): {mapId:string; cells:Position[]} | undefined {
+  if (progress?.markerRegion) return progress.markerRegion;
+  if (progress?.objectiveAction === 'RETURN_TO_OBJECTIVE' && progress.destination && progress.requiredPositionCells?.length) {
+    return {mapId:progress.destination.mapId, cells:progress.requiredPositionCells};
+  }
+  return undefined;
+}
+
 /** 이동 명령이 없는 0칸 마커는 서버에 현재 위치를 직접 확인한다. */
 export function shouldConfirmStoryArrival(progress: State['me']['storyPrologue'], mapId: string, position: Position, routeLength: number): boolean {
   if (progress?.objectiveAction !== 'ARRIVE') return false;

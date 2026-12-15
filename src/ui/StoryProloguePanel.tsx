@@ -1,10 +1,11 @@
+import {useStoryPresentation, type StoryPresentation} from './storyPresentation';
 import {GameOptionSwitch} from './GameOptionSwitch';
 import {useEffect, useRef, useState} from 'preact/hooks';
 import {noticeText, type Notice} from '../client/notice';
 import type {State} from '../client/types';
 import {useTranslation} from '../i18n';
 
-import {storyDestinationRoute} from './fieldNavigation';
+import {storyDestinationRoute, storyDestinationRegion} from './fieldNavigation';
 import {fieldMovementEstimate} from './terrainMovementCost';
 
 const openingIllustrationIds = [
@@ -17,6 +18,12 @@ const openingIllustrationIds = [
   'iseulon-market-awning-v1',
   'iseulon-doyun-greeting-v1'
 ];
+
+// 이전 API 버전의 시작 대기 화면도 지원한다.
+const legacyOpening: StoryPresentation = {
+  hash: 'legacy',
+  frames: openingIllustrationIds.map(id => ({id, op:'show', url:'/v1/game/story/illustrations/' + id, durationMs:1500})),
+};
 
 type StorySceneAction = string;
 const STORY_REQUIREMENT_TRANSLATION = {
@@ -59,45 +66,74 @@ export function StoryProloguePanel({currentCharacterData, currentFieldMap, actio
       setStoryCommandPending(false);
     }
   }
-  const [openingFrameIndex, setOpeningFrameIndex] = useState(0);
-  const [loadedOpeningFrame, setLoadedOpeningFrame] = useState(-1);
-  const [openingAutoplayEnabled, setOpeningAutoplayEnabled] = useState(false);
-  const openingAtEnd = openingFrameIndex === openingIllustrationIds.length - 1;
-  function selectOpeningFrame(frameIndex: number) {
-    setOpeningAutoplayEnabled(false);
-    setOpeningFrameIndex(frameIndex);
-  }
+  const [replayingOpening, setReplayingOpening] = useState(false);
   const openingIsPending = currentCharacterData.storyProloguePending && !currentCharacterData.storyPrologue;
+  // 재생 중에는 서버 스냅샷이 갱신되어도 시작 시점의 대본 개정을 유지한다.
+  const showingOpening = Boolean(openingIsPending || replayingOpening);
+  const [sessionFrames, setSessionFrames] = useState<StoryPresentation | null>(null);
+  const [loadError, setLoadError] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
-    if (!openingIsPending || !openingAutoplayEnabled || loadedOpeningFrame !== openingFrameIndex || openingFrameIndex >= openingIllustrationIds.length - 1) return;
-    const openingFrameTimer = window.setTimeout(() => setOpeningFrameIndex(openingFrameIndex + 1), 1500);
-    return () => window.clearTimeout(openingFrameTimer);
-  }, [openingIsPending, openingAutoplayEnabled, openingFrameIndex, loadedOpeningFrame]);
+    if (!showingOpening) {
+      setSessionFrames(null);
+      setLoadError(false);
+      return;
+    }
+    if (currentCharacterData.storyOpening?.frames.length) {
+      setSessionFrames(currentCharacterData.storyOpening);
+      return;
+    }
+    const request = new AbortController();
+    fetch((import.meta.env.VITE_API_BASE_URL || '') + '/v1/game/story/opening', {signal:request.signal})
+      .then(async response => {
+        if (response.status === 404) return legacyOpening;
+        if (!response.ok) throw new Error(String(response.status));
+        const data: StoryPresentation = await response.json();
+        if (!data.frames?.length || data.frames.some(item => item.op !== 'show'
+            || !item.url.startsWith('/v1/game/story/illustrations/') || !(item.durationMs > 0))) {
+          throw new Error('Invalid presentation');
+        }
+        return data;
+      })
+      .then(data => { if (!request.signal.aborted) setSessionFrames(data); })
+      .catch(() => { if (!request.signal.aborted) setLoadError(true); });
+    return () => request.abort();
+  }, [showingOpening, attempt]);
+  const presentation = sessionFrames ?? currentCharacterData.storyOpening ?? legacyOpening;
+  const playback = useStoryPresentation(presentation, showingOpening && !!sessionFrames
+    && currentCharacterData.mode === 'FIELD' && !storyCommandPending);
+  const openingFrameIndex = playback.position;
+  const openingAtEnd = playback.last;
   const currentSceneProgress = currentCharacterData.storyPrologue;
   const handoverReadingOrder = currentSceneProgress?.sceneChoices?.['MS-SC0016'];
   const destination = currentSceneProgress?.destination;
-  const route = destination && destination.mapId === currentFieldMap.id ? storyDestinationRoute(currentCharacterData.position, destination, currentFieldMap, currentSceneProgress?.markerRegion) : null;
+  const route = destination && destination.mapId === currentFieldMap.id ? storyDestinationRoute(currentCharacterData.position, destination, currentFieldMap, storyDestinationRegion(currentSceneProgress)) : null;
   const sceneActionsDisabled = storyCommandPending || actionsAreDisabled || currentCharacterData.mode !== 'FIELD';
   const currentPendingRewards = currentCharacterData.storyPendingRewards ?? [];
   const pendingRewardSection = currentPendingRewards.length > 0 && <section aria-live="polite">
     <p>{t('journal.storyRewardsPending', {count:currentPendingRewards.length, amount:currentPendingRewards.reduce((sum, reward) => sum + reward.moneyP, 0)})}</p>
     <button class="secondary compact" disabled={sceneActionsDisabled} onClick={() => void submitSceneAction('RETRY_STORY_REWARDS')}>{t('journal.storyRewardsRetry')}</button>
   </section>;
-  if (openingIsPending) return <section class="story-opening">
+  if (openingIsPending || replayingOpening) return <section class="story-opening">
     {pendingRewardSection}
-    <img key={openingFrameIndex} width="960" height="640" style={{width:'100%',height:'auto',display:'block'}}
-      src={(import.meta.env.VITE_API_BASE_URL || '') + '/v1/game/story/illustrations/' + openingIllustrationIds[openingFrameIndex]}
+    {loadError && <button class="secondary compact" onClick={() => { setLoadError(false); setAttempt(value => value + 1); }}>{t('journal.retryImage')}</button>}
+    {sessionFrames && <img key={playback.frameKey} width="960" height="640" style={{width:'100%',height:'auto',display:'block'}}
+      src={(import.meta.env.VITE_API_BASE_URL || '') + playback.frame.url}
       alt={t(`journal.openingFrame${openingFrameIndex + 1}`)}
-      onLoad={() => setLoadedOpeningFrame(openingFrameIndex)} onError={() => setLoadedOpeningFrame(openingFrameIndex)} />
+      onLoad={playback.onLoad} onError={playback.onError} />}
+    {playback.failed && <button class="secondary compact" onClick={playback.retry}>{t('journal.retryImage')}</button>}
     <div class="opening-playback-controls">
-      <span>{openingFrameIndex + 1} / {openingIllustrationIds.length}</span>
-      <button class="secondary compact" disabled={openingFrameIndex === 0} onClick={() => selectOpeningFrame(openingFrameIndex - 1)}>{t('journal.previousFrame')}</button>
-      {!openingAtEnd && <GameOptionSwitch label={t('journal.openingAutoplay')} checked={openingAutoplayEnabled}
-        onToggle={() => setOpeningAutoplayEnabled(enabled => !enabled)}/>}
-      {!openingAutoplayEnabled && !openingAtEnd && <button class="secondary compact" onClick={() => selectOpeningFrame(openingFrameIndex + 1)}>{t('journal.nextFrame')}</button>}
-      <button class={openingAtEnd ? 'compact' : 'secondary compact'} disabled={sceneActionsDisabled} onClick={() => void submitSceneAction(currentCharacterData.storyScriptVersion === 2 ? 'START_SCRIPT' : 'START')}>
-      {t(openingAtEnd ? 'journal.meetDoyun' : 'journal.skipOpening')}
-    </button></div>
+      <span aria-live="polite">{openingFrameIndex + 1} / {presentation.frames.length}</span>
+      <button class="secondary compact" disabled={!sessionFrames || openingFrameIndex === 0} onClick={() => playback.selectFrame(openingFrameIndex - 1)}>{t('journal.previousFrame')}</button>
+      {sessionFrames && !openingAtEnd && <GameOptionSwitch label={t('journal.openingAutoplay')} checked={playback.playing} onToggle={playback.toggle}/>}
+      {sessionFrames && !openingAtEnd && <button class="secondary compact" aria-label={t('journal.playbackRate',{rate:playback.rate})} onClick={playback.cycleSpeed}>{playback.rate}×</button>}
+      {sessionFrames && !playback.playing && !openingAtEnd && <button class="secondary compact" onClick={() => playback.selectFrame(openingFrameIndex + 1)}>{t('journal.nextFrame')}</button>}
+      {replayingOpening
+        ? <button class="compact" onClick={() => setReplayingOpening(false)}>{t('journal.returnStory')}</button>
+        : <button class={openingAtEnd ? 'compact' : 'secondary compact'} disabled={sceneActionsDisabled} onClick={() => void submitSceneAction(currentCharacterData.storyScriptVersion === 2 ? 'START_SCRIPT' : 'START')}>
+          {t(openingAtEnd ? 'journal.meetDoyun' : 'journal.skipOpening')}
+        </button>}
+    </div>
     {currentStoryError && <p role="alert">{noticeText(currentStoryError, locale, t)}</p>}
   </section>;
   if (currentSceneProgress === undefined) return <>{pendingRewardSection}{currentStoryError && <p role="alert">{noticeText(currentStoryError, locale, t)}</p>}<p>{t('journal.storyPending')}</p></>;
@@ -107,6 +143,10 @@ export function StoryProloguePanel({currentCharacterData, currentFieldMap, actio
       <small>{t('journal.storyChapter')}</small>
       <h3>{currentSceneProgress?.title ?? t('journal.sceneTitle')}</h3>
     </div>
+    {currentSceneProgress && <button class="secondary compact" onClick={() => {
+      playback.selectFrame(0);
+      setReplayingOpening(true);
+    }}>{t('journal.replayOpening')}</button>}
     {currentSceneProgress?.illustration && <img src={(import.meta.env.VITE_API_BASE_URL || '') + currentSceneProgress.illustration}
       alt={t(currentSceneProgress.sceneId === 'MS-SC0001' ? 'journal.cargoImage' : 'journal.forkImage')}
       style={{width:'100%', maxHeight:'32vh', objectFit:'contain'}} />}
@@ -135,15 +175,20 @@ export function StoryProloguePanel({currentCharacterData, currentFieldMap, actio
       <p>{t('journal.departureReady')}</p>
       <button disabled={sceneActionsDisabled} onClick={() => void submitSceneAction('CONTINUE')}>{t('journal.leaveWithCart')}</button></>}
     {currentSceneProgress?.stage === 'COMPLETE' && currentSceneProgress.contentVersion === 2 && (currentSceneProgress.continuationMissing?.length
-      ? <section role="status"><p>{t('journal.storyContinuationMissing')}</p><ul>{currentSceneProgress.continuationMissing.map(currentMissing => <li key={currentMissing}>{t(STORY_MISSING_TRANSLATION[currentMissing])}</li>)}</ul></section>
+      ? <section role="status"><p>{t('journal.storyContinuationMissing')}</p><ul>{currentSceneProgress.continuationMissing.map(currentMissing => <li key={currentMissing}>
+        {Object.hasOwn(STORY_MISSING_TRANSLATION,currentMissing)
+          ? t(STORY_MISSING_TRANSLATION[currentMissing as keyof typeof STORY_MISSING_TRANSLATION])
+          : currentSceneProgress.continuationLabels?.[currentMissing] || t('journal.storyMissingScene')}
+      </li>)}</ul></section>
       : <p>{t(currentSceneProgress.sceneId !== 'MS-SC0033' ? 'journal.storyNextScenePending' : 'journal.escortComplete')}</p>)}
     {(currentSceneProgress?.stage === 'PLAY' || currentSceneProgress?.stage === 'COMPLETE') && currentSceneProgress.lastArrivalReward && <p role="status">{t(currentSceneProgress.lastArrivalReward.status === 'PENDING' ? 'journal.storyArrivalRewardPending' : 'journal.storyArrivalRewardReceived', {objective:currentSceneProgress.lastArrivalReward.objectiveLabel, amount:currentSceneProgress.lastArrivalReward.moneyP})}</p>}
     {currentSceneProgress?.stage === 'PLAY' && <>
       {currentSceneProgress.currentRequirement && <section class="story-requirement" aria-label={t('journal.storyRequirementTitle')}>
         <strong>{t('journal.storyRequirementTitle')}</strong>
-        <p>{t(currentSceneProgress.currentRequirement.kind === 'choice' && currentSceneProgress.currentRequirement.needsReturn
+        {(currentSceneProgress.currentRequirement.kind !== 'interaction' || !currentSceneProgress.currentRequirement.label) &&
+          <p>{t(currentSceneProgress.currentRequirement.kind === 'choice' && currentSceneProgress.currentRequirement.needsReturn
           ? 'journal.storyRequirementReturnAction' : currentSceneProgress.currentRequirement.needsConfirmation && !currentSceneProgress.currentRequirement.needsReturn
-            ? 'journal.storyRequirementConfirmInspection' : STORY_REQUIREMENT_TRANSLATION[currentSceneProgress.currentRequirement.kind])}</p>
+            ? 'journal.storyRequirementConfirmInspection' : STORY_REQUIREMENT_TRANSLATION[currentSceneProgress.currentRequirement.kind])}</p>}
         {currentSceneProgress.currentRequirement.label && <p>{currentSceneProgress.currentRequirement.label}</p>}
         {currentSceneProgress.currentRequirement.kind === 'inspection' && <p>{t('journal.storyRequirementProgress', {
           completed:currentSceneProgress.currentRequirement.completed ?? 0, total:currentSceneProgress.currentRequirement.total ?? 0})}</p>}
@@ -169,7 +214,7 @@ export function StoryProloguePanel({currentCharacterData, currentFieldMap, actio
       </section>}
       {currentSceneProgress.objective && <p>{currentSceneProgress.objective}</p>}
       {currentSceneProgress.arrivalReward && <p>{currentSceneProgress.arrivalReward.alreadyClaimed
-        ? t('journal.storyArrivalRewardClaimed') : t('journal.storyArrivalReward', {amount:currentSceneProgress.arrivalReward.moneyP})}</p>}
+        ? t('journal.storyArrivalRewardClaimed') : t(currentSceneProgress.arrivalReward.status === 'PENDING' ? 'journal.storyArrivalRewardAlreadyPending' : 'journal.storyArrivalReward', {amount:currentSceneProgress.arrivalReward.moneyP})}</p>}
       {currentSceneProgress.records && <div class="story-handover-comparison"><dl>{currentSceneProgress.records.map(([title, detail]) =>
         <div key={title}><dt>{title}</dt><dd>{detail}</dd></div>)}</dl></div>}
       {availableQuestionKeys && <h4 ref={storyQuestionHeading} tabIndex={-1}>{currentSceneProgress.question ?? t('journal.chooseAction')}</h4>}

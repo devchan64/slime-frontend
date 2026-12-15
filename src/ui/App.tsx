@@ -40,10 +40,11 @@ import { useMemo, useEffect, useRef, useState } from "preact/hooks";
 import { useMinimumLoading } from "./useMinimumLoading";
 import { FieldPanel, FieldSelection, FieldEventShortcuts, resolveTrackedFieldMonster, type Walking } from "./FieldPanel";
 import { fieldMovementEstimate } from "./terrainMovementCost";
-import { fieldRoute, storyDestinationRoute, shouldConfirmStoryArrival, sameCell as same } from "./fieldNavigation";
+import { fieldRoute, storyDestinationRoute, storyDestinationRegion, shouldConfirmStoryArrival, sameCell as same } from "./fieldNavigation";
 import { FieldMapHelp, FieldSelectionHelp } from "./FieldMapHelp";
 import { CharacterSettings } from "./CharacterSettings";
 import { CharacterSelectionCard } from "./CharacterSelectionCard";
+import {observedStoryReturn} from "../game/storyDirector.mjs";
 import { StoryProloguePanel } from "./StoryProloguePanel";
 import { WorldDrawer } from "./WorldDrawer";
 import { BattlePanel, BattleTurnOrder } from "./BattlePanel";
@@ -160,6 +161,8 @@ export function App() {
   const status = noticeText(statusNotice, locale, t);
   const preparationError = noticeText(preparationNotice, locale, t);
   const renderError = noticeText(renderNotice, locale, t);
+  const [fieldPlayback,setFieldPlayback]=useState<"playing"|"paused"|null>(null);
+  const pendingStoryReturn=useRef<State|null>(null);
   const [walking, setWalking] = useState<Walking | null>(null);
   const stopWalking = useRef(false);
   const readyRequest = useRef<string | null>(null);
@@ -252,8 +255,8 @@ export function App() {
   const selectedStoryDestination = storyTravelDestination && selected && same(selected, storyTravelDestination)
     && state?.map.id === storyTravelDestination.mapId ? storyTravelDestination : null;
   const storyTravelRoute = useMemo(() => state && selectedStoryDestination ?
-    storyDestinationRoute(state.me.position, selectedStoryDestination, state.map, state.me.storyPrologue?.markerRegion) : null,
-    [state?.me.position, state?.map, selectedStoryDestination, state?.me.storyPrologue?.markerRegion]);
+    storyDestinationRoute(state.me.position, selectedStoryDestination, state.map, storyDestinationRegion(state.me.storyPrologue)) : null,
+    [state?.me.position, state?.map, selectedStoryDestination, state?.me.storyPrologue]);
   const activeFieldPosition = trackedMonsterId ? trackedFieldMonster?.position ?? null : selected;
   useEffect(() => {
     if (!trackedMonsterId) return;
@@ -277,6 +280,11 @@ export function App() {
     renderer.current?.scene.selectCell(null);
   }, [state?.generation, state?.location.id, state?.map.id, state?.battle?.id, state?.battle?.turnId]);
   const currentMusicController = useMapBackgroundMusic(state && worldGeneration === state.generation && state.me.mode !== "LOBBY" && state.me.mode !== "AWAY" ? state.map.id : null);
+  const storyVolume=useRef(0);
+  storyVolume.current=(currentMusicController.currentMusicPreference?.volume??0)/100;
+  useEffect(()=>{
+    if(renderer.current)renderer.current.scene.storyVolume=storyVolume.current;
+  },[currentMusicController.currentMusicPreference?.volume]);
   const battleReportIsReady = !!battleReport && battleReportOpened;
   const inWorld = !battleReportIsReady && !menuPage && !automaticPatternPage && !costumeInventoryPage && !userTermsPage && !settingsPage && !gameSettingsPage && !!state && worldGeneration === state.generation && state.me.mode !== "LOBBY" && state.me.mode !== "AWAY";
   useEffect(() => {
@@ -324,10 +332,22 @@ export function App() {
           setRenderError(message);
           setStatus(message);
         });
+        renderer.current.scene.storyVolume=storyVolume.current;
+        renderer.current.scene.onFieldPlayback=status=>{
+          if(disposed)return;
+          setFieldPlayback(status);
+          if(status==="playing"){
+            setDrawer(old=>old==="story"?null:old);
+            setStoryEntryGeneration(stateRef.current?.generation??null);
+          }
+        };
         renderer.current.scene.setBattleMode(currentBattleOverlayMode.current);
         const initialSceneSnapshot = (battleReport ? battleReportSceneSnapshot.current : null) ?? stateRef.current;
-        if (initialSceneSnapshot) renderer.current.scene.setState(localizedMonsters({...initialSceneSnapshot,
-          map: localizedFieldMap(initialSceneSnapshot.map, getLocale())}, getLocale()));
+        if (initialSceneSnapshot && renderer.current) {
+          renderer.current.scene.setState(localizedMonsters({...initialSceneSnapshot,
+          map: localizedFieldMap(initialSceneSnapshot.map, getLocale())}, getLocale()), observedStoryReturn(pendingStoryReturn.current,initialSceneSnapshot));
+          pendingStoryReturn.current=null;
+        }
         canvas = renderer.current.game.canvas;
         canvas.addEventListener("webglcontextlost", lost);
       })
@@ -345,13 +365,17 @@ export function App() {
     return () => {
       disposed = true;
       canvas?.removeEventListener("webglcontextlost", lost);
+      setFieldPlayback(null);
       renderer.current?.game.destroy(true);
       renderer.current = null;
     };
   }, [inWorld]);
   useEffect(() => {
     const currentSceneSnapshot = (battleReport ? battleReportSceneSnapshot.current : null) ?? state;
-    if (currentSceneSnapshot) renderer.current?.scene.setState(localizedMonsters({...currentSceneSnapshot, map: localizedFieldMap(currentSceneSnapshot.map, locale)}, locale));
+    if (currentSceneSnapshot && renderer.current) {
+          renderer.current?.scene.setState(localizedMonsters({...currentSceneSnapshot, map: localizedFieldMap(currentSceneSnapshot.map, locale)}, locale), observedStoryReturn(pendingStoryReturn.current,currentSceneSnapshot));
+          pendingStoryReturn.current=null;
+        }
   }, [state, locale, battleReport]);
   useEffect(() => {
     if (!battleReport || battleReportOpened || currentBattleActionSettings.busy) return;
@@ -371,14 +395,14 @@ export function App() {
     (renderFailed || sponsorPending || renderedLocation !== state.location.id || !connected || !state.location.roomReady || state.battle?.status === "PREPARING")));
   const { loading, minimumElapsed } = useMinimumLoading(loadingRequested);
   useEffect(() => {
-    if (!state || storyEntryGeneration !== state.generation || !inWorld || loading || transferPending) return;
+    if (fieldPlayback || !state || storyEntryGeneration !== state.generation || !inWorld || loading || transferPending) return;
     if (state.me.mode !== "FIELD") return;
     setStoryEntryGeneration(null);
     const currentStoryStage = state.me.storyPrologue?.stage;
     if (state.me.mode === "FIELD" && (state.me.storyProloguePending || currentStoryStage === "PLAY" || currentStoryStage === "CHOICE" || currentStoryStage === "RESULT")) {
       setDrawer("story");
     }
-  }, [storyEntryGeneration, inWorld, loading, transferPending, state]);
+  }, [fieldPlayback, storyEntryGeneration, inWorld, loading, transferPending, state]);
   const currentLoadingSteps = [
     {label:'app.loadingDestination', complete:!!state && !transferPending},
     {label:'app.loadingMap', complete:!!state && renderedLocation===state.location.id && !renderFailed},
@@ -752,6 +776,12 @@ export function App() {
               {!battle && <FieldPoints fieldRest={state.me.fieldRest} fp={state.me.fp} max={state.me.fpMax} hp={state.me.hp} maxHp={state.me.maxHp} healthRecoveryPending={state.me.healthRecoveryPending} nextChargeAt={state.me.fpNextChargeAt} now={(clock + serverOffset.current) / 1000} />}
             </div>
             <div class={`map-stage card ${battle ? "battle-map-card" : "field-map-card"}`} role="region" aria-label={battle ? t('app.battleMap') : state.map.safeTown ? t('app.townMap') : t('app.fieldMap')}>
+            {!battle&&fieldPlayback&&<nav class="story-playback-controls" aria-label={t('journal.fieldDirection')}>
+              <button class="secondary compact" onClick={()=>renderer.current?.scene.controlFieldPlayback(fieldPlayback==="paused"?"resume":"pause")}>
+                {t(fieldPlayback==="paused"?"journal.resumeDirection":"journal.pauseDirection")}
+              </button>
+              <button class="secondary compact" onClick={()=>renderer.current?.scene.controlFieldPlayback("skip")}>{t('journal.skipDirection')}</button>
+            </nav>}
               {!currentBattleActionSettings.busy && <nav class="map-camera-controls" aria-label={t('app.cameraControls')}>
                 <button class="secondary compact" aria-label={t('app.zoomOut')} onClick={() => renderer.current?.scene.adjustZoom(-MAP_ZOOM_STEP)}>−</button>
                 <button class="secondary compact" aria-label={t('app.zoomIn')} onClick={() => renderer.current?.scene.adjustZoom(MAP_ZOOM_STEP)}>＋</button>
@@ -782,7 +812,7 @@ export function App() {
               {storyTravelDestination && state.me.storyPrologue?.markerRegion && <div class="story-arrival-objective">
                 <strong>{t('journal.storyArrivalObjective', {objective:state.me.storyPrologue.objectiveLabel ?? ''})}</strong>
                 {state.me.storyPrologue.arrivalReward && <p>{state.me.storyPrologue.arrivalReward.alreadyClaimed
-                  ? t('journal.storyArrivalRewardClaimed') : t('journal.storyArrivalReward', {amount:state.me.storyPrologue.arrivalReward.moneyP})}</p>}
+                  ? t('journal.storyArrivalRewardClaimed') : t(state.me.storyPrologue.arrivalReward.status === 'PENDING' ? 'journal.storyArrivalRewardAlreadyPending' : 'journal.storyArrivalReward', {amount:state.me.storyPrologue.arrivalReward.moneyP})}</p>}
                 <button class="secondary compact" disabled={disabled || !!walking} onClick={() => {
                   if (state.map.id === storyTravelDestination.mapId) selectField(storyTravelDestination);
                   else { setSelectedWorldDestination(storyTravelDestination.mapId); setJournalDestinationOpen(false); setDrawer('worldMap'); }
@@ -808,12 +838,17 @@ export function App() {
                   }
                 })}>{t('journal.confirmRoute')}</button>
               </div>}
+              {selectedStoryDestination && !storyTravelRoute && !walking && <div role="status">
+                <strong>{state.me.storyPrologue?.objectiveLabel}</strong>
+                <p>{t('field.noApproach')}</p>
+                <button class="secondary compact" onClick={() => selectField(null)}>{t('field.clear')}</button>
+              </div>}
               {!walking && currentFieldCandidates.length > 0 && <nav class="field-control-actions" aria-label={t('field.pickTarget')}>
                 {currentFieldCandidates.map(target => <button key={target.id} class="secondary compact" aria-pressed={chosenFieldTarget === target.id}
                   onClick={() => {setChosenFieldTarget(target.id);setSelected(target.position);renderer.current?.scene.selectCell(target.position);}}>{target.name}</button>)}
               </nav>}
               {fieldSelectionExpired && <p role="status">{t('field.targetChanged')}</p>}
-              {(!selectedStoryDestination || !storyTravelRoute || walking) && <>
+              {(!selectedStoryDestination || walking) && <>
               <FieldSelectionHelp currentFieldState={state} selectedFieldPosition={fieldSelectionExpired ? null : activeFieldPosition} />
               <FieldSelection chosenFieldTarget={trackedMonsterId ? `monster:${trackedMonsterId}` : selectedPickCandidate?.id} chosenTargetName={selectedPickCandidate?.name} state={state} selected={fieldSelectionExpired ? null : activeFieldPosition} disabled={disabled} gameSessionClient={client} now={(clock + serverOffset.current) / 1000}
                 disabledReason={renderFailed ? t('app.reconnectHelp') : !connected ? t('app.connectingHelp') : loading ? t('app.preparingMap') : t('app.processing')}
@@ -873,7 +908,7 @@ export function App() {
                 setSelected(currentEntrancePosition);
               } : undefined}/>}
             {drawer === "story" && <section class="story-reader">{!state.me.storyProloguePending && !state.me.storyPrologue && <p>{t('journal.storyPremise')}</p>}
-              <StoryProloguePanel openQuestJournal={() => setDrawer("journal")} currentCharacterData={state.me} currentFieldMap={state.map} actionsAreDisabled={disabled || !!walking}
+              <StoryProloguePanel openQuestJournal={() => setDrawer("journal")} currentCharacterData={state.me} currentFieldMap={state.map} actionsAreDisabled={disabled || !!walking || !!fieldPlayback}
                 advanceStoryScene={async action => {
                   if ((action === 'ARRIVE' || action === 'RETURN_TO_ENCOUNTER' || action === 'RETURN_TO_OBJECTIVE') && state.me.storyPrologue?.destination) {
                     const target = state.me.storyPrologue.destination;
@@ -978,6 +1013,7 @@ export function App() {
             )}
           </WorldDrawer>}
       {battleReportIsReady && battleReport && <BattleReport key={battleReport.battleId} result={battleReport} onReturn={() => {
+        pendingStoryReturn.current=battleReportSceneSnapshot.current;
         battleReportSceneSnapshot.current = null;
         setRenderedLocation("");
         setSponsorApproved(null);

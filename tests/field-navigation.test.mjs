@@ -2,7 +2,22 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 const {outputFiles}=await build({entryPoints:['src/ui/fieldNavigation.ts'],bundle:true,write:false,platform:'node',format:'esm'});
-const {fieldRoute,encounterRoute,storyDestinationRoute,shouldConfirmStoryArrival}=await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
+const {fieldRoute,encounterRoute,storyDestinationRoute,storyDestinationRegion,shouldConfirmStoryArrival}=await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
+test('복수 장면 진입 셀 중 가까운 곳과 차단되지 않은 곳을 안내한다',()=>{
+ const currentMap={id:'broken-quarry',columns:25,rows:25,blocked:[]};
+ const currentStart={column:19,row:17},currentDestination={mapId:currentMap.id,column:20,row:16};
+ const alternatePosition={column:20,row:17};
+ const currentProgress={objectiveAction:'RETURN_TO_OBJECTIVE',destination:currentDestination,requiredPositionCells:[currentDestination,alternatePosition]};
+ const currentRegion=storyDestinationRegion(currentProgress);
+ assert.deepEqual(storyDestinationRoute(currentStart,currentDestination,currentMap,currentRegion).at(-1),alternatePosition);
+ currentMap.blocked=[currentDestination];
+ assert.deepEqual(storyDestinationRoute(currentStart,currentDestination,currentMap,currentRegion).at(-1),alternatePosition);
+ currentMap.blocked.push(alternatePosition);
+ assert.equal(storyDestinationRoute(currentStart,currentDestination,currentMap,currentRegion),null);
+ assert.equal(shouldConfirmStoryArrival(currentProgress,currentMap.id,alternatePosition,0),false);
+ assert.equal(storyDestinationRegion({...currentProgress,objectiveAction:'CONTINUE'}),undefined);
+ assert.equal(storyDestinationRegion({...currentProgress,requiredPositionCells:[]}),undefined);
+});
 test('스토리 경로는 활성 지역의 가까운 도달 가능 셀에서 끝난다',()=>{
  const currentMap={id:'field',columns:6,rows:3,blocked:[]};
  const currentStart={column:0,row:1},currentDestination={column:4,row:1};

@@ -1534,3 +1534,6 @@ label > input:is([type="checkbox"], [type="radio"]) { width: auto; min-height: 0
   .login-shell .intro-copy { padding: 12px; }
   .login-shell .auth { width: 100%; padding: 20px; border-width: 0 0 0 1px; border-radius: 0 var(--ui-radius-dialog) var(--ui-radius-dialog) 0; box-shadow: none; }
 }
+
+.story-playback-controls{position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:10;width:max-content;max-width:100%;display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
+.story-playback-controls button{min-height:44px}

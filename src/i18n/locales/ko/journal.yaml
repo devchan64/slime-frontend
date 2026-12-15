@@ -45,6 +45,7 @@ optionalCompanions: "동행: {names}"
 storyRoute: "목적지 ({x}, {y}) · {steps}칸 · 예상 {fp} FP"
 storyArrivalReward: "도착 목표 보상: {amount}P"
 storyArrivalRewardClaimed: "이 도착 목표의 보상은 이미 받았습니다."
+storyArrivalRewardAlreadyPending: "이 도착 목표의 보상 {amount}P가 지급 대기 중입니다."
 storyArrivalRewardReceived: "도착 목표 완료: {objective} · {amount}P 지급됨"
 storyArrivalRewardPending: "도착 목표 완료: {objective} · {amount}P 지급 대기"
 storyRewardsPending: "지급 대기 중인 스토리 보상 {count}건 · {amount}P. 재원이 확보되면 다시 확인하세요."
@@ -103,3 +104,12 @@ openingFrame8: "회색 나귀가 매인 수레에서 상자가 기울자 도윤�
 previousFrame: "이전 장면"
 openingAutoplay: "자동 재생"
 nextFrame: "다음 장면"
+replayOpening: "오프닝 다시보기"
+returnStory: "이야기로 돌아가기"
+playbackRate: "재생 속도 {rate}배"
+retryImage: "삽화 다시 불러오기"
+
+fieldDirection: 필드 연출
+pauseDirection: 연출 일시정지
+resumeDirection: 이어서 재생
+skipDirection: 연출 건너뛰기

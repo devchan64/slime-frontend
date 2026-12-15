@@ -15,7 +15,7 @@ import { heightAt } from "../game/terrain/elevation";
 import { t, useTranslation } from '../i18n';
 import { localizedFieldMap } from '../client/mapText';
 import type { Position, State } from "../client/types";
-import { encounterRoute, fieldDistance, fieldRoute, sameCell } from "./fieldNavigation";
+import { encounterRoute, fieldDistance, fieldRoute, sameCell, storyDestinationRegion, storyDestinationRoute } from "./fieldNavigation";
 
 type Props = {
   state: State; selected: Position | null; disabled: boolean; now: number;
@@ -74,6 +74,10 @@ export function FieldEventShortcuts({ state, selected, select, disabled, selecte
   const currentStoryProgress = state.me.storyPrologue;
   const currentReturnDestination = ['RETURN_TO_ENCOUNTER', 'RETURN_TO_OBJECTIVE'].includes(currentStoryProgress?.objectiveAction ?? '')
     && currentStoryProgress?.destination?.mapId === map.id ? currentStoryProgress.destination : null;
+  const currentStoryRegion = storyDestinationRegion(currentStoryProgress);
+  const currentStoryRoute = currentReturnDestination && currentStoryRegion
+    ? storyDestinationRoute(state.me.position, currentReturnDestination, map, currentStoryRegion) : null;
+  const currentStoryDistancePosition = currentStoryRoute?.at(-1) ?? (currentStoryRoute ? state.me.position : currentReturnDestination);
   const events = [
     ...(currentReturnDestination ? [{
       id: 'story:return', position: currentReturnDestination, name: currentStoryProgress?.objectiveLabel ?? t('journal.storyRequirementReturnAction'),
@@ -86,7 +90,8 @@ export function FieldEventShortcuts({ state, selected, select, disabled, selecte
     ...map.connections.map(gate => ({
       id: `connection:${gate.id}`, position: gate, name: gate.targetName ?? gate.target, targetSafeTown: gate.targetSafeTown, kind: t(gate.targetSafeTown === undefined ? 'app.mapUnknownKind' : gate.targetSafeTown ? 'app.mapTown' : 'app.mapField'), nameClass: "",
     })),
-  ].map(event => ({ ...event, distance: fieldDistance(state.me.position, event.position) }))
+  ].map(event => ({ ...event, distance: fieldDistance(state.me.position,
+    event.id === 'story:return' && currentStoryDistancePosition ? currentStoryDistancePosition : event.position) }))
     .sort((a, b) => Number(b.id === 'story:return') - Number(a.id === 'story:return') || a.distance - b.distance || a.id.localeCompare(b.id))
     .slice(0, EVENT_SHORTCUT_LIMIT);
   return <nav class="field-event-shortcuts" aria-label={t('field.nearbyEvents')}>

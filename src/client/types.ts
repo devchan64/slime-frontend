@@ -118,15 +118,20 @@ export type State = {
     xp: number;
     coins: number;
     storyScriptVersion?: number;
+    storyOpening?: import('../ui/storyPresentation').StoryPresentation;
     storyProloguePending?: boolean;
     storyPendingRewards?: {storyId:string; sceneId:string; beatIndex:number; moneyP:number}[];
     storyPrologue?: {
       storyId: 'MS-01'; contentVersion: 1 | 2; sceneId: string; illustration?: string | null; title?: string; canSkip?: boolean; readLines?: [string,string][]; speaker?: string; speakerPortrait?: string; line?: string; options?: Record<string,string>; observations?: string[]; objective?: string; objectiveAction?: string; objectiveLabel?: string; destination?: Position & {mapId:string}; stage: 'PLAY' | 'CHOICE' | 'RESULT' | 'COMPLETE';
       locationLabel?: string; propImage?: {url:string; alt:string; kind?: 'scene'}; question?: string | null; records?: [string,string][];
+      beatIndex?:number;
+      fieldStage?: {slot?:number;directions?:unknown[];movement?:import('../game/storyDirector.mjs').ActorRoute;mapId:string;anchors:Record<string,[number,number]>;cast:Record<string,{anchor:string;direction:'left'|'right'}>};
       markerRegion?: {mapId:string; cells:Position[]};
+      requiredPositionCells?: Position[];
       lastMarkerActivation?: string;
-      continuationMissing?: ('scene'|'arrival'|'cargo'|'ridge'|'report'|'battle'|'retreat')[];
-      arrivalReward?: {moneyP:number; alreadyClaimed:boolean};
+      continuationMissing?: string[];
+      continuationLabels?: Record<string,string>;
+      arrivalReward?: {moneyP:number; alreadyClaimed:boolean; status?:'PENDING'};
       lastArrivalReward?: {sceneId:string; objectiveLabel:string; moneyP:number; status?:'PAID'|'PENDING'};
       currentRequirement?: {kind:'dialogue'|'choice'|'inspection'|'arrival'|'battle'|'interaction'; label?:string; completed?:number; total?:number; needsConfirmation?:boolean; needsReturn?:boolean};
       completedScenes?: string[];

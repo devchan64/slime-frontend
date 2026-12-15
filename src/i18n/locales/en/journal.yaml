@@ -45,6 +45,7 @@ optionalCompanions: "Travelling with you: {names}"
 storyRoute: "Destination ({x}, {y}) · {steps} tiles · estimated {fp} FP"
 storyArrivalReward: "Arrival objective reward: {amount}P"
 storyArrivalRewardClaimed: "You have already received this arrival reward."
+storyArrivalRewardAlreadyPending: "This arrival reward of {amount}P is already pending."
 storyArrivalRewardReceived: "Arrival objective completed: {objective} · {amount}P awarded"
 storyArrivalRewardPending: "Arrival objective completed: {objective} · {amount}P pending"
 storyRewardsPending: "Pending story rewards: {count} · {amount}P. Check again when funding is available."
@@ -103,3 +104,12 @@ openingFrame8: "Doyun steadies a tilting crate on the wagon hitched to a gray do
 previousFrame: "Previous scene"
 openingAutoplay: "Autoplay"
 nextFrame: "Next scene"
+replayOpening: "Replay opening"
+returnStory: "Back to story"
+playbackRate: "Playback speed {rate}×"
+retryImage: "Retry illustration"
+
+fieldDirection: Field scene
+pauseDirection: Pause scene
+resumeDirection: Resume scene
+skipDirection: Skip scene animation

@@ -64,3 +64,24 @@ test('맵·버전 변경, 음량, 무음 맵, 자동재생 제한 및 정리를 
   assert.equal(currentAudioElement.paused,true);
   assert.equal(currentHookRuntime.listeners.size,0);
 });
+
+test('필드 등록부 변경은 배경음 재로딩에서 제외하고 음원 변경과 다른 소비자는 유지한다',async()=>{
+  const {createMapMusicPlugin}=await import('../scripts/map-bgm-module.mjs');
+  const {readFileSync}=await import('node:fs');
+  const {resolve}=await import('node:path');
+  const currentMusicPlugin=createMapMusicPlugin();
+  const currentMusicModule={id:resolve('../slime-assets/assets/audio/map-bgm.yaml')};
+  const otherRegisteredModule={id:'other'};
+  const currentRegistryPath=resolve('../slime-assets/asset-registry.yaml');
+  const currentRegistryText=readFileSync(currentRegistryPath,'utf8');
+  currentMusicPlugin.load.call({addWatchFile(){}},currentMusicModule.id);
+  const registryFileNode={file:currentRegistryPath,importers:new Set([currentMusicModule])};
+  const sharedFileNode={file:currentRegistryPath,importers:new Set([currentMusicModule,otherRegisteredModule])};
+  const currentChangedModules=[currentMusicModule,otherRegisteredModule,registryFileNode,sharedFileNode];
+  const filteredMusicModules=contents=>currentMusicPlugin.handleHotUpdate({
+    file:currentRegistryPath,modules:currentChangedModules,read:async()=>contents
+  });
+  assert.deepEqual(await filteredMusicModules(currentRegistryText.replace('image.effects.', 'image.changed.')),[otherRegisteredModule,sharedFileNode]);
+  assert.deepEqual(await filteredMusicModules(currentRegistryText.replace('audio.bgm.', 'audio.changed.')),currentChangedModules);
+  assert.equal(await filteredMusicModules('assets: ['),undefined);
+});

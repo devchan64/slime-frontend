@@ -41,6 +41,24 @@ test('진행 상태가 생략된 시작 화면의 버튼은 스토리 시작 명
  assert.deepEqual(currentActions,['START_SCRIPT']);
 });
 
+test('첫 대사 현장 밖에서는 도착 목표와 경로 확인을 표시한다',()=>{
+ const panel=renderOpeningPanel({storyPrologue:{contentVersion:2,sceneId:'MS-SC0027',stage:'PLAY',
+  fixedCompanion:'raon',optionalCompanions:[],objectiveAction:'RETURN_TO_OBJECTIVE',
+  objectiveLabel:'장면 현장까지 경로 확인',destination:{mapId:'stonewarm',column:12,row:15},
+  currentRequirement:{kind:'arrival',label:'보호 면담 현장에 도착한다'}}});
+ assert.ok(findStoryNode(panel,node=>node.type==='p' && node.props.children==='journal.storyRequirementArrival'));
+ assert.ok(findStoryNode(panel,node=>node.type==='p' && node.props.children==='보호 면담 현장에 도착한다'));
+ assert.equal(findStoryNode(panel,node=>node.type==='p' && node.props.children==='journal.storyRequirementReturnAction'),null);
+});
+
+test('다시 열린 도착 목표는 기존 보상이 지급 대기 중임을 안내한다',()=>{
+ const panel=renderOpeningPanel({storyPrologue:{contentVersion:2,sceneId:'MS-SC0018',stage:'PLAY',
+  optionalCompanions:[],objectiveAction:'ARRIVE',destination:{mapId:'reed-crossing',column:20,row:16},
+  arrivalReward:{moneyP:3,alreadyClaimed:false,status:'PENDING'}}});
+ assert.ok(findStoryNode(panel,node=>node.type==='p' && node.props.children==='journal.storyArrivalRewardAlreadyPending'));
+ assert.equal(findStoryNode(panel,node=>node.type==='p' && node.props.children==='journal.storyArrivalReward'),null);
+});
+
 test('확인한 현장 자료만 이전 장면 이후에도 열람할 수 있다',()=>{
  const currentPanel=renderOpeningPanel({storyProloguePending:false,storyPrologue:{contentVersion:2,sceneId:'MS-SC0022',stage:'PLAY',title:'남은 문',optionalCompanions:[],fixedCompanion:null,confirmedRecords:{'MS-SC0021':{'2':[['구출자 다미','발목 부상'],['찾는 동료 이든','미확인']]}}}});
  assert.ok(findStoryNode(currentPanel,currentNode=>currentNode.type==='summary' && currentNode.props.children==='journal.confirmedStoryRecords'));
@@ -68,4 +86,11 @@ test('후속 장면의 선행 기록이 누락되면 준비 중 안내 대신 �
  assert.equal(findStoryNode(currentBlockedPanel,currentNode=>currentNode.type==='p' && currentNode.props.children==='journal.storyNextScenePending'),null);
  const currentCompletePanel=renderOpeningPanel({storyPrologue:currentBaseScene});
  assert.ok(findStoryNode(currentCompletePanel,currentNode=>currentNode.type==='p' && currentNode.props.children==='journal.storyNextScenePending'));
+});
+
+test('행동 단계에서는 구체적인 행동명을 달성 조건으로 바로 보여 준다',()=>{
+ const currentScenePanel=renderOpeningPanel({storyPrologue:{contentVersion:2,sceneId:'MS-SC0029',stage:'PLAY',
+  fixedCompanion:'raon',optionalCompanions:[],currentRequirement:{kind:'interaction',label:'증언·가공 흔적과 연결한다'}}});
+ assert.ok(findStoryNode(currentScenePanel,currentNode=>currentNode.type==='p' && currentNode.props.children==='증언·가공 흔적과 연결한다'));
+ assert.equal(findStoryNode(currentScenePanel,currentNode=>currentNode.type==='p' && currentNode.props.children==='journal.storyRequirementInteraction'),null);
 });

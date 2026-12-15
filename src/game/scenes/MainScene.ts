@@ -1,3 +1,7 @@
+import {loadStoryActors} from '../story-actors';
+import {resolveStoryCast, confirmedDirection, playStoryEffect, type FieldDirection} from '../storyDirector.mjs';
+import {drawCharacterContactShadow} from '../terrain/characterContactShadow';
+import {attachCharacterOutlineLayers} from '../animation/characterOutline';
 import {createBattleObstacleRecords} from '../terrain/battleObstacles';
 import { turnPlaque, PLAQUE_HEIGHT, PLAQUE_RESOLUTION } from "../battle/turnPlaque";
 import { resolveTurnPlaquePosition } from "../battle/turnPlaquePlacement";
@@ -192,6 +196,147 @@ export class MainScene extends Phaser.Scene {
       for(const currentActorObject of currentCreatedObjects)this.actorRenderObjects.add(currentActorObject);
       return currentCreatedObjects;
     }});
+  }
+  private fieldDirection:FieldDirection|null=null;
+  private fieldPlayback:"playing"|"paused"|null=null;
+  private waitingForField=false;
+  private preparedStoryDirection:FieldDirection|null=null;
+  private storyCastRequestId=0;
+  onFieldPlayback?:(status:"playing"|"paused"|null)=>void;
+  storyVolume=.5;
+  controlFieldPlayback(action:"pause"|"resume"|"skip"){
+    if(!this.fieldDirection||!this.fieldPlayback)return;
+    if(action==="skip"){
+      this.waitingForField=false;
+      this.fieldDirection.skip();
+      this.storyCameraEnabled=false;
+      this.fieldPlayback=null;
+    }else{
+      if(!this.waitingForField)this.fieldDirection[action](performance.now());
+      this.fieldPlayback=action==="pause"?"paused":"playing";
+    }
+    this.onFieldPlayback?.(this.fieldPlayback);
+  }
+  private updateFieldPlayback(){
+    const track=this.fieldDirection;
+    if(!track||!this.fieldPlayback)return;
+    const now=performance.now();
+    if(this.waitingForField){
+      if(this.preparedLocation!==this.state?.location.id||this.preparedStoryDirection!==track||
+         this.fieldPlayback==="paused")return;
+      track.resume(now);
+      this.waitingForField=false;
+    }
+    const frame=track.sample(now);
+    if(!frame){
+      this.updateStoryCamera();
+      this.controlFieldPlayback("skip");
+      return;
+    }
+    for(const name of track.sounds(frame)){
+      if(this.sound instanceof Phaser.Sound.WebAudioSoundManager&&!document.hidden&&!this.sound.mute){
+        playStoryEffect(this.sound.context,name,this.storyVolume,this.sound.destination);
+      }
+    }
+  }
+  private storyCameraEnabled=false;
+  private storyCameraOrigin?:{offset:number;x:number;y:number;zoom:number};
+  private updateStoryCamera(){
+    if(this.waitingForField||!this.storyCameraEnabled||!this.fieldDirection)return;
+    const frame=this.fieldDirection.sample(performance.now(),true);
+    if(!frame){this.storyCameraEnabled=false;return;}
+    const shot=frame.camera;
+    if(!shot)return;
+    const camera=this.cameras.main;
+    if(this.storyCameraOrigin?.offset!==frame.offset){
+      this.storyCameraOrigin={offset:frame.offset,x:camera.midPoint.x,y:camera.midPoint.y,zoom:camera.zoom};
+    }
+    const start=this.storyCameraOrigin;
+    const place=([column,row]:[number,number])=>this.calculateActorPlacement({column,row});
+    const a=place(shot.cell),b=shot.to?place(shot.to):a;
+    const mix=Phaser.Math.Linear;
+    const t=shot.t;
+    if(shot.zoom!==undefined)camera.setZoom(mix(start.zoom,Phaser.Math.Clamp(
+      DEFAULT_TILE_ZOOM*shot.zoom,FIELD_ZOOM_MINIMUM,FIELD_ZOOM_MAXIMUM),t));
+    camera.centerOn(mix(start.x,mix(a.x,b.x,shot.progress??0),t),mix(start.y,mix(a.y,b.y,shot.progress??0),t));
+  }
+  private storyCastKey = "";
+  private storyActorRenderer?: Awaited<ReturnType<typeof loadStoryActors>>;
+  private queueStoryCast(s: State) {
+    const stage=s.me.storyPrologue?.fieldStage;
+    if(!stage||stage.mapId!==s.map.id||s.battle)return;
+    const transientActors=this.fieldDirection?.transientActors??[];
+    const currentActorNames=[...Object.keys(stage.cast),...transientActors.map(actor=>actor.name)].sort();
+    if(!currentActorNames.length){
+      this.preparedStoryDirection=this.fieldDirection;
+      return;
+    }
+    const key=JSON.stringify(currentActorNames);
+    if(key!==this.storyCastKey){
+      this.storyCastKey=key;
+      this.storyActorRenderer=undefined;
+      const currentRequestId=++this.storyCastRequestId;
+      loadStoryActors(currentActorNames).then(draw=>{
+        if(this.storyCastRequestId!==currentRequestId)return;
+        this.storyActorRenderer=draw;
+        if(this.sys?.isActive())this.draw();
+      }).catch(error=>{
+        if(this.storyCastRequestId!==currentRequestId)return;
+        this.storyCastKey="";
+        this.storyActorRenderer=undefined;
+        if(this.waitingForField&&this.preparedStoryDirection!==this.fieldDirection)this.controlFieldPlayback("skip");
+        console.error(error);
+      });
+      return;
+    }
+    const draw=this.storyActorRenderer;
+    if(!draw)return;
+    const actors=resolveStoryCast(stage,{
+      check:([column,row])=>{
+        if(column<0||row<0||column>=s.map.columns||row>=s.map.rows)throw Error('Invalid field cast position');
+      },
+    });
+    for(const actor of [...actors,...transientActors]){
+      const [column,row]=actor.cell;
+      const point=this.calculateActorPlacement({column,row});
+      const depth=point.depth+TERRAIN_DEPTH.actor;
+      const motion=this.fieldDirection;
+      const signature=this.actorRenderContext+createRenderContentSignature([actor,point,motion?.started]);
+      this.actorEntries.push({id:'story:'+actor.name,...point,signature,create:()=>{
+        const first=this.children.list.length;
+        const image=draw(this,actor,point.x,point.y,HUMAN_HEIGHT);
+        if(!image)return [];
+        const shadow=this.add.graphics().setDepth(depth);
+        drawCharacterContactShadow(shadow,point);
+        if(motion){
+          const place=([column,row]:[number,number])=>this.calculateActorPlacement({column,row});
+          const tick=()=>{
+            const frame=motion.sample(performance.now());
+            const pose=frame?frame.actors.find(item=>item.name===actor.name):stage.cast[actor.name]?actor:null;
+            if(!frame)this.events.off('update',tick);
+            image.setVisible(!!pose);
+            shadow.setVisible(!!pose);
+            if(!pose)return;
+            const a=place(pose.cell),b=pose.to?place(pose.to):a;
+            const mix=(from:number,to:number)=>from+(to-from)*(pose.progress??0);
+            const x=mix(a.x,b.x),y=mix(a.y,b.y),z=mix(a.depth,b.depth)+TERRAIN_DEPTH.actor;
+            image.setPosition(x,y).setDepth(z+.01).setData('movingStoryActor',!!frame);
+            shadow.setPosition(x-point.x,y-point.y).setDepth(z);
+            image.getData('applyStoryPose')({...pose,frameMs:frame?(pose.frameMs??0):performance.now(),
+              direction:pose.to?(b.x<a.x?'left':'right'):pose.direction});
+          };
+          this.events.on('update',tick);
+          image.once('destroy',()=>this.events.off('update',tick));
+          tick();
+        }
+        applyTerrainAmbientTint(image.setDepth(depth+.01),s.map);
+        attachCharacterOutlineLayers(image);
+        const objects=this.children.list.slice(first);
+        for(const object of objects)this.actorRenderObjects.add(object);
+        return objects;
+      }});
+    }
+    this.preparedStoryDirection=this.fieldDirection;
   }
   private syncFieldMotion() {
     const s=this.state!;
@@ -439,6 +584,7 @@ export class MainScene extends Phaser.Scene {
       if (!p.isDown || !this.panStart || !updateMapPointerGesture(this.panStart,p.id,p.x,p.y,DRAG_THRESHOLD)) return;
       const dx=p.x-this.panStart.x,dy=p.y-this.panStart.y;
       if (!this.panStart.currentDragOccurred) return;
+      this.storyCameraEnabled=false;
       this.cameras.main.setScroll(this.panStart.scrollX-dx/this.cameras.main.zoom,
         this.panStart.scrollY-dy/this.cameras.main.zoom);
     });
@@ -498,6 +644,7 @@ export class MainScene extends Phaser.Scene {
     this.input.on("pointerupoutside", (currentPointerEvent:Phaser.Input.Pointer) => {
       if(this.panStart?.currentPointerIdentifier===currentPointerEvent.id)this.panStart=null;
     });
+    this.input.on("wheel",()=>{this.storyCameraEnabled=false;});
     this.input.on("wheel", (_p: unknown, _o: unknown, _x: number, dy: number) =>
       !this.battleActionPresentation?.isPresentationActive() && this.cameras.main.setZoom(
         Phaser.Math.Clamp(this.cameras.main.zoom - dy * 0.001 * GAME_INTERNAL_RESOLUTION_SCALE / WORLD_UNIT_MIGRATION, FIELD_ZOOM_MINIMUM, FIELD_ZOOM_MAXIMUM),
@@ -534,6 +681,7 @@ export class MainScene extends Phaser.Scene {
     this.draw();
   }
   adjustZoom(delta: number) {
+    this.storyCameraEnabled=false;
     if(this.battleActionPresentation?.isPresentationActive())return;
     this.cameras.main.setZoom(Phaser.Math.Clamp(this.cameras.main.zoom+delta * GAME_INTERNAL_RESOLUTION_SCALE / WORLD_UNIT_MIGRATION,FIELD_ZOOM_MINIMUM,FIELD_ZOOM_MAXIMUM));
   }
@@ -563,7 +711,7 @@ export class MainScene extends Phaser.Scene {
       }
     }
   }
-  setState(s: State) {
+  setState(s: State, observedReturn?:State['me']['storyPrologue']|null) {
     validateSceneCostumeReferences(s);
     if (!this.state || this.state.location.id !== s.location.id || this.state.generation !== s.generation || this.state.epoch !== s.epoch || Boolean(this.state.battle) !== Boolean(s.battle))
       this.fieldRestAnimation.resetRestAnimations();
@@ -586,6 +734,31 @@ export class MainScene extends Phaser.Scene {
     if(!this.battleActionPresentation)this.battleActionPresentation=new BattleActionPresentation(this, () =>
       this.textures.exists(this.fieldBackgroundTextureKey) ? this.fieldBackgroundTextureKey : BATTLE_BACKGROUND_TEXTURE_KEY, () => this.state?.me.id);
     this.battleActionPresentation.synchronizePresentationState(s.battle,`${s.generation}:${s.epoch}:${s.location.id}`);
+    const sameField=this.state&&!this.state.battle&&!s.battle&&this.state.location.id===s.location.id
+      &&this.state.epoch===s.epoch&&this.state.generation===s.generation;
+    const storyTime=performance.now();
+    let track:FieldDirection|null=null;
+    if((sameField||observedReturn)&&!s.battle&&!this.reducedMotionPreference.matches){
+      try{
+        track=confirmedDirection(observedReturn??this.state?.me.storyPrologue,s.me.storyPrologue,storyTime,this.fieldDirection,{
+          check:([x,y])=>{
+            if(!Number.isInteger(x)||!Number.isInteger(y)||x<0||x>=s.map.columns||y<0||y>=s.map.rows)
+              throw Error('Invalid field direction position');
+          },
+        });
+      }catch(error){console.error(error);}
+    }
+    if(track!==this.fieldDirection){
+      this.storyCameraOrigin=undefined;
+      this.storyCameraEnabled=!!track;
+      this.fieldDirection=track;
+      // 같은 필드에서도 첫 등장 시 시트 디코딩이 끝나기 전에는 연출 시간을 소비하지 않는다.
+      this.preparedStoryDirection=null;
+      this.waitingForField=!!track;
+      if(this.waitingForField)track?.pause(storyTime);
+      this.fieldPlayback=track?"playing":null;
+      this.onFieldPlayback?.(this.fieldPlayback);
+    }
     this.state = s;
     this.receivedStateTimestamp = performance.now();
     this.terrainPlan = prepareTerrain(this.state!, this.rotation, this.terrainPlan);
@@ -602,6 +775,8 @@ export class MainScene extends Phaser.Scene {
     });
     if (this.backdropLayer?.visible) constrainBackdropCamera(this.backdropLayer, this.cameras.main);
     this.followMovingCharacter();
+    this.updateFieldPlayback();
+    this.updateStoryCamera();
     this.syncTerrainViewport();
     this.syncActorViewport();
     this.animateFieldActors();
@@ -1028,6 +1203,7 @@ export class MainScene extends Phaser.Scene {
         const p = this.project(gate);
         drawWaypoint(this, gate, p.x, p.y).setDepth(this.annotationDepth());
       }
+      this.queueStoryCast(s);
       for (const m of s.monsters.filter(monster => monster.state !== "COOLDOWN"))
         this.queueUnit(`monster:${m.id}`,
           m.position,

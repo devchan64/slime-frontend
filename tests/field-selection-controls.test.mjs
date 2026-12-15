@@ -182,6 +182,16 @@ test('현재 맵의 스토리 복귀 목표를 주변 몬스터보다 먼저 선
   assert.doesNotMatch(renderCurrentShortcuts()[0].props['aria-label'], /조우 현장/);
 });
 
+test('복수 장면 진입 칸 바로가기는 실제 경로 목적지의 격자 거리를 표시한다', () => {
+  const currentGameState = createSelectionFixture([]);
+  currentGameState.map.id = 'broken-quarry';
+  currentGameState.me.position = {column:0,row:1};
+  currentGameState.me.storyPrologue = {objectiveAction:'RETURN_TO_OBJECTIVE', objectiveLabel:'장면 현장',
+    destination:{mapId:'broken-quarry',column:3,row:0}, requiredPositionCells:[{column:3,row:0},{column:3,row:1}]};
+  const currentShortcut = collectActionButtons(FieldEventShortcuts({state:currentGameState,selected:null,select() {}}))[0];
+  assert.match(currentShortcut.props['aria-label'], /격자 거리 3칸/);
+});
+
 test('파티 동료가 대상에서 4칸 떨어지면 접근을 막고 3칸에서 다시 허용한다', () => {
   const position = {column: 3, row: 2};
   const state = createSelectionFixture([{id:'rabbit', name:'들토끼', state:'AVAILABLE', position}]);

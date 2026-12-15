@@ -1840,3 +1840,21 @@ files:
 - path: assets/characters/default/longsword-ready-v1/source.yaml
   source_path: assets/characters/default/animations/light-leather/longsword-ready/source.yaml
   sha256: 3acccba7cdad4f7ca73dcc5eb86a96d133f7fde23dbbc87435db2a9aff6888db
+- path: assets/characters/mire/animations/field/field-v1.png
+  source_path: assets/characters/mire/animations/field/field-v1.png
+  sha256: fafd466276c187ad8c77b0263f45ac51d61785b31a793008a606a36af68daaf7
+- path: assets/characters/mire/animations/field/field-v1.animation.json
+  source_path: assets/characters/mire/animations/field/field-v1.animation.json
+  sha256: e559c50ff7e09f74850d347be51058de1b7014a4469d81a91f743a086c53d856
+- path: assets/characters/raon/animations/field/field-v1.png
+  source_path: assets/characters/raon/animations/field/field-v1.png
+  sha256: b7c29c1b86982d75d026ea8fc1ba5401b1bc1cc534fcd573b4c6c70c63dde727
+- path: assets/characters/raon/animations/field/field-v1.animation.json
+  source_path: assets/characters/raon/animations/field/field-v1.animation.json
+  sha256: 587b74145570a9d64892034aa1381bde5f371f18286c412a8154a0f687e6e977
+- path: assets/characters/mire/animations/field/field-v1.source.json
+  source_path: assets/characters/mire/animations/field/field-v1.source.json
+  sha256: 6a94067626f68c058e25ec0e492a32156ed0ed5375542603194858ef0473c168
+- path: assets/characters/raon/animations/field/field-v1.source.json
+  source_path: assets/characters/raon/animations/field/field-v1.source.json
+  sha256: a5c6d4770d59a904d4971fce13be5fc01a0ae0f8d7080af16096f012d6e315a8

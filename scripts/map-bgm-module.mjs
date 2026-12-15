@@ -10,10 +10,36 @@ function readStrictYamlFile(currentFilePath) {
   return currentYamlDocument.toJS();
 }
 export function createMapMusicPlugin() {
-  return {name: 'registered-map-music', load(currentModulePath) {
+  const currentRegistryPath = REGISTERED_ASSET_ROOT + 'asset-registry.yaml';
+  const loadedMusicModules = new Map();
+  function musicRegistrySignature(currentRegistryEntries) {
+    return JSON.stringify(currentRegistryEntries.filter(entry=>entry.managementId?.startsWith('audio.bgm.'))
+      .map(({managementId,path,sha256,version})=>[managementId,path,sha256,version]).sort());
+  }
+  return {name: 'registered-map-music',
+    async handleHotUpdate(currentUpdateContext) {
+      if (currentUpdateContext.file !== currentRegistryPath || !loadedMusicModules.size) return;
+      // 맵 배치 갱신이 무관한 배경음 모듈까지 무효화해 진행 중인 게임을 끊지 않도록 한다.
+      const currentRegistryDocument = parseDocument(await currentUpdateContext.read(), {uniqueKeys:true});
+      if (currentRegistryDocument.errors.length) {
+        loadedMusicModules.clear();
+        return;
+      }
+      const currentRegistrySignature = musicRegistrySignature(currentRegistryDocument.toJS().assets);
+      const unchangedMusicModule = currentModuleRecord =>
+        loadedMusicModules.get(currentModuleRecord.id) === currentRegistrySignature;
+      return currentUpdateContext.modules.filter(currentUpdatedModule => {
+        if (unchangedMusicModule(currentUpdatedModule)) return false;
+        // Vite는 addWatchFile 의존성을 별도의 파일 노드로 전달한다.
+        const currentModuleImporters = [...(currentUpdatedModule.importers ?? [])];
+        return currentUpdatedModule.file !== currentRegistryPath || !currentModuleImporters.length ||
+          !currentModuleImporters.every(unchangedMusicModule);
+      });
+    },
+    load(currentModulePath) {
     if (!currentModulePath.endsWith('/audio/map-bgm.yaml')) return null;
     const currentCatalogRecord = readStrictYamlFile(currentModulePath);
-    const currentRegistryPath = REGISTERED_ASSET_ROOT + 'asset-registry.yaml';
+    loadedMusicModules.delete(currentModulePath);
     const currentRegistryEntries = readStrictYamlFile(currentRegistryPath).assets;
     const currentImportStatements = [], currentMapEntries = [];
     this.addWatchFile(currentModulePath);
@@ -35,6 +61,7 @@ export function createMapMusicPlugin() {
       }
       currentMapEntries.push(JSON.stringify(currentMapIdentifier)+':{'+currentVariantEntries.join(',')+'}');
     }
+    loadedMusicModules.set(currentModulePath,musicRegistrySignature(currentRegistryEntries));
     return currentImportStatements.join('\n')+'\nexport default {'+currentMapEntries.join(',')+'};';
   }};
 }
