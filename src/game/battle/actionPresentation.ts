@@ -9,7 +9,7 @@ import {calculateBattleActorSheetScale} from './battleSpriteScale';
 import {PLAYER_SLASH_ASSET,PLAYER_SLASH_BODY_HEIGHT} from '../animation/playerSlash';
 import {PLAYER_READY_ASSET,PLAYER_READY_BODY_HEIGHT} from '../animation/playerReady';
 import {renderBattleActor,renderBattleActorFrame,renderBattleSceneFrame,placeBattleActors,createBattleActorLabel} from './battleActorRenderer';
-import {BATTLE_BACKGROUND_TEXTURE_KEY,BATTLE_HEALING_TEXTURE_KEY,BATTLE_IMPACT_TEXTURE_KEY} from './actionEffects';
+import {BATTLE_HEALING_TEXTURE_KEY,BATTLE_IMPACT_TEXTURE_KEY} from './actionEffects';
 import {resolveActorArtworkDirection} from '../animation/facing';
 import {shouldMirrorPresentationActor,calculateBattleViewport} from './actionLayout';
 import {BATTLE_PRESENTATION_DEFINITION} from './actionDefinitions';
@@ -24,7 +24,6 @@ import {BattleActionTimeline,hasPresentationPlaybackCompleted,type PresentationH
 import {initializeBattleActionSettings,readBattleActionSettings,publishBattleActionBusy,subscribeBattleActionSettings,subscribeBattleActionSkip} from './actionSettings';
 
 const PRESENTATION_LAYER_DEPTH=9000000;
-const PRESENTATION_SURROUND_COLOR=0x07131b;
 const PRESENTATION_HEIGHT_RATIO=BATTLE_PRESENTATION_DEFINITION.heightViewportRatio;
 const PRESENTATION_GROUND_RATIO=BATTLE_PRESENTATION_DEFINITION.groundViewportRatio;
 const PRESENTATION_BODY_GAP=BATTLE_PRESENTATION_DEFINITION.contactBodyGapRatio;

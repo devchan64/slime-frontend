@@ -518,8 +518,7 @@ export function App() {
   };
   useEffect(()=>{if(!connected)skipPendingBattleActions();},[connected]);
   const disabled = !!battleReport || busy || !connected || renderFailed || loading;
-  const battle = (battleReport ? battleReportSceneSnapshot.current : state)?.battle,
-    turn = battle?.units.find((u) => u.id === battle.order[battle.index]);
+  const battle = (battleReport ? battleReportSceneSnapshot.current : state)?.battle;
   const currentFieldCandidates = state && pickedFieldPositions.size ? readFieldPickTargets(state, t('field.monster')).filter(target => {
     const pickedTargetPosition = pickedFieldPositions.get(target.id);
     return pickedTargetPosition && same(target.position, pickedTargetPosition);

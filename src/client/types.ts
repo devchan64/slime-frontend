@@ -13,7 +13,6 @@ export type AutomaticBattleRule = {
 export type AutomaticBattlePattern = {version: 1; rules: AutomaticBattleRule[]};
 import type {GuildMembershipSummary} from './guildMembership';
 import type {CostumeAppearanceReference} from './costumeAppearance';
-import type {TerrainBlockRecord} from '../game/terrain/blockGeometry';
 import type { WorldFacing } from "../game/animation/facing";
 import type { FieldTerrainKind } from "../game/terrain/meadow";
 import type { Surface } from "../game/terrain/elevation";

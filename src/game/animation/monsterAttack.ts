@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 import type {Battle} from '../../client/types';
-import {CellAnimation,hurtMarkerOffset} from './cellAnimation';
+import {hurtMarkerOffset} from './cellAnimation';
 import {renderBattleSpriteFrame} from './battleSpriteFrame';
 import {shouldPlayBattleHurt} from '../battle/actionTimeline';
 import {queuePlayerSlashAsset} from './playerSlash';

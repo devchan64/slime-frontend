@@ -1,4 +1,4 @@
-import {resolveMapRenderOptions,MAP_TILE_WIDTH,MAP_TILE_HEIGHT,GAME_TILE_SOURCE_SIZES,TOWN_TILE_WIDTH,TOWN_TILE_HEIGHT} from '../../../packages/field-renderer/render-constants.mjs';
+import {resolveMapRenderOptions,GAME_TILE_SOURCE_SIZES} from '../../../packages/field-renderer/render-constants.mjs';
 export {MAP_DEFAULT_ZOOM,MAP_TILE_WIDTH,MAP_TILE_HEIGHT,GAME_TILE_SOURCE_SIZES,CHARACTER_BODY_HEIGHT,MAP_ELEVATION_HEIGHT,MAP_BASE_THICKNESS,WORLD_UNIT_MIGRATION,TOWN_TILE_WIDTH,TOWN_TILE_HEIGHT} from '../../../packages/field-renderer/render-constants.mjs';
 /** 게임 월드 좌표의 기준값. 원본 이미지 픽셀·논리 셀·화면 고정 UI와 구분한다. */
 /** 등록된 지형 원본 해상도. 화면 타일 크기와 독립적으로 검증한다. */

@@ -16,7 +16,6 @@ import {loadMapResourceImages} from '../../../packages/field-renderer/map-resour
 import {FieldBattleTimeline} from '../animation/fieldBattleTimeline';
 import {FieldBattleEffectLayer, preloadFieldBattleEffects, createFieldCombatIndicator, animateFieldCombatIndicator} from '../animation/fieldBattleEffects';
 import type {FieldCombatIndicator} from '../../client/types';
-import {CLIFF_WALL_TEXTURE} from '../terrain/textures';
 import {resolveBattleTerrainResourceFrame} from '../../../packages/field-renderer/map-resource-plan';
 import {collectMapTextureSources} from '../../../packages/field-renderer/town-renderer';
 import {isFieldRoadTerrain} from '../../../packages/field-renderer/road-materials.mjs';

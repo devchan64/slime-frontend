@@ -1,4 +1,5 @@
 import {EventEmitter} from 'node:events';
+import {resolveGuardDisplayPlacement,projectGuardDisplayCenter} from '../packages/field-renderer/guard-placement.mjs';
 import {test, beforeEach, afterEach} from 'node:test';
 let originalWindowDescriptor;
 let currentMotionPreference;
@@ -23,7 +24,7 @@ const {outputFiles}=await build({stdin:{contents:"export * from './src/game/terr
   build.onResolve({filter:/^phaser$/},()=>({path:'phaser',namespace:'double'}));
   build.onLoad({filter:/.*/,namespace:'double'},()=>({contents:'export default {Math:{Clamp:(currentZoomValue,minimumZoomValue,maximumZoomValue)=>Math.min(maximumZoomValue,Math.max(minimumZoomValue,currentZoomValue))},Scene:class {time={now:0};},GameObjects:{Image:class {static [Symbol.hasInstance](renderedObjectValue){return renderedObjectValue.type==="Image";}}},Geom:{Point:class {constructor(x,y){this.x=x;this.y=y;}}}};'}));
  }}]});
-const {MainScene,ACTOR_IDLE_TEXTURES,DEFAULT_CHARACTER_WALK_ASSET,drawGuardCenterSprite,resolveGuardDisplayPosition}=await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
+const {MainScene,ACTOR_IDLE_TEXTURES,DEFAULT_CHARACTER_WALK_ASSET,drawGuardCenterSprite}=await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
 
 
 function createIdleTextureDouble() {
@@ -315,8 +316,18 @@ test('도시별 경비센터 외형을 발급 접점 옆에 표시하고 미등�
   assert.ok(currentGuardImage.scale>0);
  }
  assert.equal(currentCreatedImages.length,5);
- assert.deepEqual(resolveGuardDisplayPosition({column:16,row:0},{columns:32,rows:32}),{column:16,row:1});
- assert.deepEqual(resolveGuardDisplayPosition({column:31,row:16},{columns:32,rows:32}),{column:30,row:16});
+ const terrainCodes={R:'road',G:'grass'};
+ for(const [gate,terrainRows,center] of [
+  [{column:1,row:0},['RRR','GGG','GGG'],{column:0.5,row:1.5}],
+  [{column:2,row:1},['GGR','GGR','GGR'],{column:0.5,row:0.5}],
+ ]){
+  const placement=resolveGuardDisplayPlacement(gate,{columns:3,rows:3,terrainCodes,terrainRows});
+  assert.deepEqual(placement.position,center);
+  assert.equal(placement.cells.length,4);
+  assert.ok(placement.cells.every(({column,row})=>terrainRows[row]?.[column]==='G'));
+  assert.deepEqual(projectGuardDisplayCenter(placement,({column,row})=>({x:column*80,y:row*40})),
+   {x:center.column*80,y:center.row*40});
+ }
  assert.throws(()=>drawGuardCenterSprite(currentSceneDouble,'unknown-city',{x:0,y:0}),/미등록/);
 });
 
