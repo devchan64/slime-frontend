@@ -16,6 +16,7 @@ const ACTION_BACKGROUND_IDS=new Set(Object.keys(ACTION_BACKGROUND_SOURCES).map(p
 const TERRAIN_BACKGROUNDS = import.meta.glob<string>(
   [
     '../../../../slime-assets/assets/backgrounds/battlefield/*-v1.png',
+    '../../../../slime-assets/assets/backgrounds/battlefield/broken-quarry-v2.png',
     '../../../../slime-assets/assets/backgrounds/battlefield/mist-lake-v2.png',
   ],
   { eager: true, query: '?url', import: 'default' },
@@ -23,7 +24,7 @@ const TERRAIN_BACKGROUNDS = import.meta.glob<string>(
 
 export function queueBattleBackgrounds(scene: Phaser.Scene, mapId: string) {
   const action = queueActionBackground(scene, mapId);
-  const version = mapId === 'mist-lake' ? 'v2' : 'v1';
+  const version = mapId === 'mist-lake' || mapId === 'broken-quarry' ? 'v2' : 'v1';
   const url = TERRAIN_BACKGROUNDS[`../../../../slime-assets/assets/backgrounds/battlefield/${mapId}-${version}.png`];
   if (!url) return { action, terrain: action };
   const terrain = `battlefield-${mapId}-${version}`;

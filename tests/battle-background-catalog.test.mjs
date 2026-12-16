@@ -46,7 +46,7 @@ test('채택한 전투필드 배경은 액션 원본과 분리하고 나머지 �
     const {action, terrain} = queueBattleBackgrounds(scene, id);
     if (id === 'grove') assert.equal(action, 'battle-forest-clearing-v1');
     else assert.ok(images.get(action).endsWith('/battle/' + id + '-v1.png'), id);
-    const version = id === 'mist-lake' ? 'v2' : 'v1';
+    const version = ['mist-lake', 'broken-quarry'].includes(id) ? 'v2' : 'v1';
     assert.equal(terrain, `battlefield-${id}-${version}`);
     const path = `assets/backgrounds/battlefield/${id}-${version}.png`;
     assert.ok(images.get(terrain)?.endsWith('/' + path), id);
