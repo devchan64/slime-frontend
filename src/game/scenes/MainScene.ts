@@ -71,6 +71,7 @@ import { calculateActorPlacement } from "../terrain/actorPlacement";
 import { findCityBuilding } from "../terrain/cityBuildings";
 import { drawCityBuildingSprite, type CityBuildingRegion } from "../terrain/citySpriteRendering";
 import { actorSize } from "../terrain/sizes";
+import {battleRoadEdges, composeBattleRoad} from "../terrain/battleRoadEdges";
 import { roadConnections, selectFieldRoadFrame, waterConnections } from "../terrain/roadTiles";
 import { addRampWallPatterns, addCliffWallPatterns, drawCliffs, drawElevationTile } from "../terrain/terraces";
 import {project, pickSurface, resolveCityGroundDepth, mapAnnotationDepth, TERRAIN_DEPTH} from "../terrain/elevation";
@@ -1397,6 +1398,7 @@ export class MainScene extends Phaser.Scene {
       return currentTerrainName;
     };
     const currentBillboardRecords=(definition.objects??[]).map(currentObjectRecord=>({...currentObjectRecord,position:this.viewPosition(currentObjectRecord.position)}));
+    const roadEdges = field && battleRoadEdges(field, cell => this.viewPosition(cell));
     this.terrainCache=new TerrainWindowCache((viewColumn,viewRow)=>{
       const objects:Phaser.GameObjects.GameObject[]=[];
       const remember = <T extends Phaser.GameObjects.GameObject>(object:T):T => {
@@ -1429,6 +1431,8 @@ export class MainScene extends Phaser.Scene {
       if(field||!s.map.safeTown||s.map.elevations?.some(currentHeightRow=>currentHeightRow.some(currentHeightValue=>currentHeightValue>0))){
         const currentConnectionMask=currentCellIsWater?rotateConnections(waterConnections(cell,definition,waterCells),this.rotation):isFieldRoadTerrain(kind)?rotateConnections(roadConnections(cell,definition,road),this.rotation):0;
         const currentTileTextures=field?resolveFieldTileTextures(this,kind,cell,field.id,currentConnectionMask,currentNeighborPosition=>resolveBattleTerrainResourceFrame(resolveGroundMaterial(currentNeighborPosition),currentNeighborPosition.column,currentNeighborPosition.row),field.groundOverrides,field.groundDecals,field.cliffTextureKey,field.cliffOverrides):s.map.safeTown?resolveCityTileTextures(this,kind,s.map.id,currentConnectionMask):resolveFieldTileTextures(this,kind,cell,s.map.id,currentConnectionMask,resolveGroundMaterial,s.map.groundOverrides,s.map.groundDecals,s.map.cliffTextureKey,s.map.cliffOverrides);
+        const edge = roadEdges?.(viewColumn, viewRow);
+        if (edge) currentTileTextures.ground = composeBattleRoad(this, edge);
         const currentRenderOptions={...resolveMapRenderOptions(this.viewSurface!),tileWidth:this.currentTileDimensions.width,tileHeight:this.currentTileDimensions.height,originX:MAP_ORIGIN.x,originY:MAP_ORIGIN.y};
         for(const currentRenderObject of drawFieldCellObjects(this,this.viewPosition(cell),this.viewSurface!,currentRenderOptions,currentTileTextures,depth,false,currentBillboardRecords))remember(currentRenderObject);
       }else{
