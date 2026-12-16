@@ -1596,6 +1596,7 @@ label > input:is([type="checkbox"], [type="radio"]) { width: auto; min-height: 0
 .story-reader .story-dialogue-turn .story-speaker-line { max-height: 30dvh; overflow: auto; }
 
 .story-reader .story-narration {
+  white-space: pre-line;
   line-height: 1.8;
   word-break: keep-all;
   padding: .35rem .5rem;
