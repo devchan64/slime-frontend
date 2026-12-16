@@ -91,6 +91,7 @@
         "columns": 5,
         "rows": 4,
         "terrainMovementVersion": 2,
+        "obstacleLayout": "explicit",
         "elevations": [
           [
             0,
