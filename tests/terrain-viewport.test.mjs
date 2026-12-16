@@ -61,3 +61,22 @@ test('먼 거리 이동과 확대 시 새 타일 생성 전에 화면 밖 자원
  assert.equal(currentPeakCount,225);
  currentTileCache.clear();assert.equal(currentLiveCount,0);
 });
+
+test('판 전체 그림자는 카메라 이동 중에 유지하고 캐시 초기화 시 한 번만 해제한다', () => {
+  let created = 0, disposed = 0;
+  const cache = new TerrainWindowCache(
+    () => 'tile',
+    value => { if (value === 'shadow') disposed++; },
+    () => { created++; return 'shadow'; },
+  );
+  const windowAt = column => ({firstRow:0,lastRow:1,firstColumn:column,lastColumn:column+1});
+  cache.sync(windowAt(0));
+  cache.sync(windowAt(10));
+  assert.deepEqual([created,disposed],[1,0]);
+  cache.clear();
+  cache.clear();
+  assert.deepEqual([created,disposed],[1,1]);
+  cache.sync(windowAt(10));
+  assert.deepEqual([created,disposed],[2,1]);
+  cache.clear();
+});

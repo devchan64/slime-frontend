@@ -4,6 +4,7 @@ import {drawCharacterContactShadow} from '../terrain/characterContactShadow';
 import {attachCharacterOutlineLayers} from '../animation/characterOutline';
 import { turnPlaque, PLAQUE_HEIGHT, PLAQUE_RESOLUTION } from "../battle/turnPlaque";
 import { resolveTurnPlaquePosition } from "../battle/turnPlaquePlacement";
+import { drawBoardContact, isBoardEdge } from '../battle/boardContact';
 import { movementOutlineEdges } from '../battle/movementOutline';
 import {queueMonsterAttackAssets} from '../animation/monsterAttack';
 import registeredEffectProfiles from '../../../../slime-assets/assets/sprites/effects/catalog.yaml';
@@ -109,7 +110,7 @@ const DEFAULT_TILE_ZOOM = MAP_DEFAULT_ZOOM * GAME_INTERNAL_RESOLUTION_SCALE;
 const BLOCKED_WATER_EDGE = { color: 0x193f4a, alpha: 0.9, width: 2 };
 const BLOCKED_OVERLAY = { fill: 0x662b24, alpha: 0.24, line: 0xffd3a0, lineAlpha: 0.95, lineWidth: 1.5, outline: 0x35251e, outlineAlpha: 0.9, outlineWidth: 3.5, markScale: 0.15 };
 const MOVE_OVERLAY = {
-  fill: 0x328a96, alpha: 0.30, pathFill: 0x9ad6ca, pathAlpha: 0.40,
+  fill: 0x328a96, alpha: 0.14, pathFill: 0x9ad6ca, pathAlpha: 0.40,
   arrivalInset: 0.72, arrivalWidth: 0.9,
 };
 
@@ -1059,10 +1060,11 @@ export class MainScene extends Phaser.Scene {
         // 연결된 이동 영역은 지형이 비치는 한 면으로 읽히도록 바깥 변만 그린다.
         if (reachable) {
           g.fillStyle(onPath ? MOVE_OVERLAY.pathFill : MOVE_OVERLAY.fill,
-            onPath ? MOVE_OVERLAY.pathAlpha : selectedMove ? 0.15 : MOVE_OVERLAY.alpha);
+            onPath ? MOVE_OVERLAY.pathAlpha : selectedMove ? 0.07 : MOVE_OVERLAY.alpha);
           const corners = this.points(polygon);
           g.fillPoints(corners, true);
           const edges = movementOutlineEdges({ column, row }, this.surface(), this.rotation, this.reachable);
+          const viewCell = this.viewPosition({column, row});
           for (const edge of edges) {
             const start = corners[edge], end = corners[(edge + 1) % 4];
             // 경계를 타일 안쪽에 칠해야 앞줄 지형이 절반을 가리지 않는다.
@@ -1074,8 +1076,13 @@ export class MainScene extends Phaser.Scene {
                 { x: end.x + dx * fraction, y: end.y + dy * fraction },
                 { x: start.x + dx * fraction, y: start.y + dy * fraction }], true);
             };
-            band(0.10, 0x2c7778, 0.55);
-            band(0.042, 0xe2ebcb, selectedMove ? 0.48 : 0.94);
+            if (isBoardEdge(viewCell, this.viewSurface!, edge)) {
+              band(0.07, 0x294638, 0.28);
+              band(0.032, 0xe2ebcb, selectedMove ? 0.24 : 0.42);
+            } else {
+              band(0.10, 0x2c7778, 0.55);
+              band(0.042, 0xe2ebcb, selectedMove ? 0.48 : 0.94);
+            }
           }
         }
         if (arrivalRange.has(cellKey)) {
@@ -1337,6 +1344,12 @@ export class MainScene extends Phaser.Scene {
     this.terrainCache?.clear();
     for(const object of this.terrainObjects)object.destroy();
     this.terrainObjects.clear();
+    const createContact = field ? () => {
+      const shadow = this.add.graphics().setDepth(this.backdropLayer!.depth + 1);
+      this.terrainObjects.add(shadow);
+      drawBoardContact(shadow, this.viewSurface!);
+      return [shadow];
+    } : undefined;
     const cells = new Map(field?.cells?.map(cell => [`${cell.column},${cell.row}`, cell.terrain]));
     const road=field ? new Set([...cells].filter(([,kind])=>isFieldRoadTerrain(kind)).map(([key])=>key)) : buildMeadowRoad(s.map);
     const blockedCells=new Set(blocked.map(p=>`${p.column},${p.row}`));
@@ -1405,7 +1418,7 @@ export class MainScene extends Phaser.Scene {
       if(s.map.safeTown)for(const currentBoundaryGraphic of drawTownMaterialEdges(this,cell,currentCellPosition=>resolveGroundMaterial(this.viewPosition(currentCellPosition)),currentCellPosition=>this.project(currentCellPosition),currentCellPosition=>resolveCityGroundDepth(this.depth(currentCellPosition),s.map),TERRAIN_DEPTH.surface))remember(currentBoundaryGraphic);
       }
       return objects;
-    }, objects=>{for(const object of objects){this.terrainObjects.delete(object);object.destroy();}});
+    }, objects=>{for(const object of objects){this.terrainObjects.delete(object);object.destroy();}}, createContact);
     this.terrainSignature=signature;
     this.syncTerrainViewport();
   }

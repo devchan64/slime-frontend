@@ -33,10 +33,13 @@ export function terrainWindow(surface: Surface, heights: {min:number;max:number}
 export class TerrainWindowCache<T> {
   private entries=new Map<string,T>();
   private previous='';
-  constructor(private create:(column:number,row:number)=>T,private dispose:(value:T)=>void) {}
+  private shared: T | undefined;
+  constructor(private create:(column:number,row:number)=>T,private dispose:(value:T)=>void,
+    private createShared?:()=>T) {}
   sync(currentTileWindow:TileWindow) {
     const currentWindowSignature=JSON.stringify(currentTileWindow);
     if(currentWindowSignature===this.previous)return;
+    if (this.shared === undefined && this.createShared) this.shared = this.createShared();
     const currentWantedKeys=new Set<string>();
     for(let currentRowIndex=currentTileWindow.firstRow;currentRowIndex<=currentTileWindow.lastRow;currentRowIndex++)
       for(let currentColumnIndex=currentTileWindow.firstColumn;currentColumnIndex<=currentTileWindow.lastColumn;currentColumnIndex++)
@@ -53,5 +56,11 @@ export class TerrainWindowCache<T> {
     this.previous=currentWindowSignature;
   }
 
-  clear(){for(const value of this.entries.values())this.dispose(value);this.entries.clear();this.previous='';}
+  clear(){
+    for(const value of this.entries.values())this.dispose(value);
+    this.entries.clear();
+    if (this.shared !== undefined) this.dispose(this.shared);
+    this.shared = undefined;
+    this.previous='';
+  }
 }
