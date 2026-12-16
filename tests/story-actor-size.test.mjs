@@ -24,7 +24,7 @@ test('재사용한 동료 시트의 첫 프레임에도 발 위치와 배율을 
   const {outputFiles}=await build({entryPoints:['src/game/story-actors.ts'],bundle:true,write:false,format:'esm',
     define:{'import.meta.url':JSON.stringify(new URL('../src/game/story-actors.ts',import.meta.url).href)},
     banner:{js:`class Image {
-      set src(value){this.naturalWidth=value.includes("/mire/animations/walk/")?${mireWalkingWidth}:2048;this.naturalHeight=value.includes("/mire/animations/walk/")?${mireWalkingHeight}:3072} async decode(){}
+      set src(value){this.naturalWidth=value.includes("/mire/animations/idle/")?2560:value.includes("/mire/animations/walk/")?${mireWalkingWidth}:2048;this.naturalHeight=value.includes("/mire/animations/idle/")?1536:value.includes("/mire/animations/walk/")?${mireWalkingHeight}:3072} async decode(){}
     }
     const document={createElement:()=>({getContext:()=>({
       drawImage(){},getImageData:()=>({data:[]}),putImageData(){}
@@ -32,7 +32,7 @@ test('재사용한 동료 시트의 첫 프레임에도 발 위치와 배율을 
   const {loadStoryActors}=await import('data:text/javascript;base64,'+Buffer.from(outputFiles[0].text).toString('base64'));
   const drawStoryActor=await loadStoryActors(['라온','미레']);
   for(const [actorName,actorId] of [['라온','raon'],['미레','mire']]){
-    const firstFrame=lockedAnimation('assets/characters/'+actorId+'/animations/field/field-v1.animation.json').frames[0];
+    const firstFrame=lockedAnimation('assets/characters/'+actorId+'/animations/'+(actorId==='mire'?'idle/idle-v1':'field/field-v1')+'.animation.json').frames[0];
     const image={frame:{name:firstFrame.frameId},texture:{key:''},flipX:false,scale:1, setTexture(key,name){this.texture.key=key;return this.setFrame(name);},
       setData(){return this;},setFrame(name){this.frame={name};return this;},setFlipX(value){this.flipX=value;return this;},
       setOrigin(x,y){this.anchor=[x,y];return this;},setScale(value){this.scale=value;return this;},once(){}};
@@ -53,15 +53,15 @@ test('필드 시트는 잠금에 포함된 등록 자료 세 개를 모두 요�
   const {loadActorLedger}=await import('../scripts/actor-ledger.mjs');
   const currentLedger=loadActorLedger(root,files,true);
   assert.equal(storyActorModule(currentLedger.files,root,currentLedger.settings.walk_only,currentLedger.stories,currentLedger.sources),readFileSync(new URL('../src/game/story-actor-catalog.ts',import.meta.url),'utf8'));
-  const one=files.filter(f=>f.source_path.includes('/mire/animations/field/'));
-  assert.doesNotMatch(storyActorModule(one,root,{},new Map(),currentLedger.sources),/raon/);
+  const one=files.filter(f=>f.source_path.includes('/raon/animations/field/'));
+  assert.doesNotMatch(storyActorModule(one,root,{},new Map(),currentLedger.sources),/mire/);
   assert.throws(()=>storyActorModule(one.slice(1),root),/누락/);
 });
 
 test('유나는 투명 걷기 시트를 6fps로 사용하고 정지 시 첫 프레임을 표시한다',async()=>{
   const {outputFiles}=await build({entryPoints:['src/game/story-actors.ts'],bundle:true,write:false,format:'esm',
     define:{'import.meta.url':JSON.stringify(new URL('../src/game/story-actors.ts',import.meta.url).href)},
-    banner:{js:`class Image { naturalWidth=2048; naturalHeight=3072; async decode(){} }
+    banner:{js:`class Image { set src(v){this.naturalWidth=v.includes('/mire/animations/idle/')?2560:v.includes('/mire/animations/walk/')?${mireWalkingWidth}:2048;this.naturalHeight=v.includes('/mire/animations/idle/')?1536:v.includes('/mire/animations/walk/')?${mireWalkingHeight}:3072} async decode(){} }
     const document={createElement:()=>({getContext:()=>({drawImage(){},getImageData(){throw Error('투명 시트의 색상을 변경하면 안 됩니다.')},putImageData(){}})})};`}});
   const {loadStoryActors,storyActorClips}=await import('data:text/javascript;base64,'+Buffer.from(outputFiles[0].text).toString('base64'));
   assert.deepEqual(storyActorClips['유나'],['idle','walk']);
@@ -74,22 +74,22 @@ test('유나는 투명 걷기 시트를 6fps로 사용하고 정지 시 첫 프�
   assert.match(image.frame.name,/:down_right[.]3$/);assert.equal(image.anchor[1],675/768);
 });
 
-test('미레는 대기는 기존 시트, 걷기는 투명 v1 시트를 사용하고 복귀한다',async()=>{
+test('미레는 투명 대기와 걷기 v1 시트를 사용하고 복귀한다',async()=>{
   const {outputFiles}=await build({entryPoints:['src/game/story-actors.ts'],bundle:true,write:false,format:'esm',
     define:{'import.meta.url':JSON.stringify(new URL('../src/game/story-actors.ts',import.meta.url).href)},
-    banner:{js:`class Image { set src(v){this.naturalWidth=v.includes('/mire/animations/walk/')?${mireWalkingWidth}:2048;this.naturalHeight=v.includes('/mire/animations/walk/')?${mireWalkingHeight}:3072} async decode(){} }
+    banner:{js:`class Image { set src(v){this.naturalWidth=v.includes('/mire/animations/idle/')?2560:v.includes('/mire/animations/walk/')?${mireWalkingWidth}:2048;this.naturalHeight=v.includes('/mire/animations/idle/')?1536:v.includes('/mire/animations/walk/')?${mireWalkingHeight}:3072} async decode(){} }
     const document={createElement:()=>({getContext:()=>({drawImage(){},getImageData:()=>({data:[]}),putImageData(){}})})};`}});
   const {loadStoryActors}=await import('data:text/javascript;base64,'+Buffer.from(outputFiles[0].text).toString('base64'));
   const draw=await loadStoryActors(['미레']);
   const image={frame:{name:''},texture:{key:''},flipX:false,setData(k,v){this[k]=v;return this;},getData(k){return this[k]},setTexture(k,n){this.texture.key=k;return this.setFrame(n);},setFrame(n){this.frame.name=n;return this;},setFlipX(v){this.flipX=v;return this;},setOrigin(x,y){this.anchor=[x,y];return this;},setScale(v){this.scale=v;return this;},once(){}};
   const scene={textures:createStoryTextureManager(),add:{image:()=>Object.assign(image,{scene})},events:{on(){}}};
   draw(scene,{name:'미레',clip:'idle'},0,0,80);
-  assert.match(image.texture.key,/character\.mire\.field/); assert.match(image.frame.name,/:idle[.]0$/); assert.equal(image.scale,80/674);
+  assert.match(image.texture.key,/character\.mire\.idle/); assert.match(image.frame.name,/:frame[.]0$/); assert.equal(image.scale,80/676);
   image.applyStoryPose({name:'미레',clip:'walk',frameMs:500});
   const walk=lockedAnimation('assets/characters/mire/animations/walk/walk-v1.animation.json');
   const currentActorLedger=actorDocument('companion-mire');
   const profile=currentActorLedger.sprite_sheet_versions.rows.find(row=>row[0]===walk.animationId&&row[1]===walk.version)[5];
   assert.match(image.texture.key,/character\.mire\.walk/); assert.match(image.frame.name,/:down_right[.]3$/); assert.equal(image.scale,80/profile.referenceBodyHeight); assert.deepEqual(image.anchor,[walk.frames[3].anchor.x/walk.frames[3].rect.width,walk.frames[3].anchor.y/walk.frames[3].rect.height]);
   image.applyStoryPose({name:'미레',clip:'idle'});
-  assert.match(image.texture.key,/character\.mire\.field/); assert.match(image.frame.name,/:idle[.]0$/); assert.equal(image.scale,80/674);
+  assert.match(image.texture.key,/character\.mire\.idle/); assert.match(image.frame.name,/:frame[.]0$/); assert.equal(image.scale,80/676);
 });

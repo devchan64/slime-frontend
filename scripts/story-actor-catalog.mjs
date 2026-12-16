@@ -8,7 +8,7 @@ export function storyActorModule(registeredAssetFiles,assetRepositoryRoot,walkOn
   const registeredAssetHashes=new Map(registeredAssetFiles.map(assetFileRecord=>[assetFileRecord.source_path,assetFileRecord.sha256]));
   const registeredActorIds=new Set();
   for(const registeredSourcePath of registeredAssetHashes.keys()){
-    const matchedActorPath=registeredSourcePath.match(/^assets\/characters\/([a-z][a-z0-9_-]{0,63})\/animations\/(?:field\/field-v1\.|walk\/walk-v1\.)/);
+    const matchedActorPath=registeredSourcePath.match(/^assets\/characters\/([a-z][a-z0-9_-]{0,63})\/animations\/(?:field\/field-v1\.|idle\/idle-v1\.|walk\/walk-v1\.)/);
     if(matchedActorPath)registeredActorIds.add(matchedActorPath[1]);
   }
   if(!registeredActorIds.size)throw Error('등록된 필드 배우가 없습니다.');
@@ -18,6 +18,24 @@ export function storyActorModule(registeredAssetFiles,assetRepositoryRoot,walkOn
     const actorAnimationRoot='assets/characters/'+registeredActorId+'/animations/';
     const actorSheetEntries=[];
     let actorDisplayName;
+    const idlePrefix=actorAnimationRoot+'idle/idle-v1';
+    const idleBinding=currentStoryProfiles.get(idlePrefix+'/idle');
+    if(idleBinding){
+      actorDisplayName=idleBinding.name;
+      for(const [action,prefix,binding] of [['idle',idlePrefix,idleBinding],['walk',actorAnimationRoot+'walk/walk-v1',currentStoryProfiles.get(actorAnimationRoot+'walk/walk-v1/walk')]]){
+        if(!binding){if(action==='walk')continue;throw Error('대기 동작 바인딩 누락 '+registeredActorId);}
+        for(const suffix of ['.png','.animation.json'])if(!registeredAssetHashes.has(prefix+suffix))throw Error('필드 배우 잠금 누락 '+prefix+suffix);
+        const metadata=readSheet(prefix+'.animation.json');
+        if(metadata.animationId!=='character.'+registeredActorId+'.'+action||!metadata.clips.some(clip=>clip.action===action&&clip.frames.length)||!Number.isSafeInteger(binding.fps)||binding.fps<1||!Number.isFinite(binding.bodyHeight)||binding.bodyHeight<=0)throw Error('필드 배우 동작 등록 오류 '+registeredActorId+'/'+action);
+        const name=action+'Sheet'+generatedActorEntries.length;
+        generatedImportLines.push(`const ${name}=sheets['${prefix}.animation.json'];`);
+        actorSheetEntries.push(`{meta:${name},profiles:${JSON.stringify({[action]:{fps:binding.fps,bodyHeight:binding.bodyHeight}})},idleFrame:null,transparent:true,url:()=>new URL('../../../slime-assets/${prefix}.png',import.meta.url).href}`);
+      }
+      if(typeof actorDisplayName!=='string'||!actorDisplayName.trim()||registeredActorNames.has(registeredActorId)||registeredActorNames.has(actorDisplayName))throw Error('필드 배우 이름 누락 또는 중복 '+registeredActorId);
+      registeredActorNames.add(registeredActorId);registeredActorNames.add(actorDisplayName);
+      generatedActorEntries.push(`  {actorId:'${registeredActorId}',displayName:${JSON.stringify(actorDisplayName)},sheets:[${actorSheetEntries.join(',')}]},`);
+      continue;
+    }
     for(const currentSheetType of ['field','walk']){
       const currentSheetRoot=actorAnimationRoot+currentSheetType+'/';
       const currentSheetPrefix=currentSheetRoot+currentSheetType+'-v1';
