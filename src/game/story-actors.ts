@@ -1,6 +1,6 @@
 import {retimeActorClip} from './animation/boardAnimation';
 import {playActorSpriteFrame,selectActorSpriteAction} from './animation/actorSpriteEngine';
-import {CellAnimation,validateCellAnimation} from './animation/cellAnimation';
+import {CellAnimation,validateCellAnimation,type CellClip} from './animation/cellAnimation';
 import type Phaser from 'phaser';
 import {actors} from './story-actor-catalog';
 
@@ -8,26 +8,47 @@ type StorySheetRecord = typeof actors[number]['sheets'][number];
 
 function compileStorySheet(currentSheetRecord:StorySheetRecord){
   const originalSheetData=validateCellAnimation(currentSheetRecord.meta);
-  const clipPlaybackProfiles:Record<string,{fps:number;bodyHeight:number}>={walk:currentSheetRecord.profiles.walk};
-  if("idle" in currentSheetRecord.profiles && currentSheetRecord.profiles.idle)clipPlaybackProfiles.idle=currentSheetRecord.profiles.idle;
-  const normalizedSheetClips=originalSheetData.clips.map(currentClipRecord=>
-    retimeActorClip(currentClipRecord,clipPlaybackProfiles[currentClipRecord.action].fps));
+  // 분리 시트에는 해당 동작만 등록된다. 실제 클립이 요구하는 프로필만 검증한다.
+  const profiles: Partial<Record<string, {fps:number; bodyHeight:number}>> = {...currentSheetRecord.profiles};
+  function profileFor(action:string) {
+    const profile = profiles[action];
+    const source = originalSheetData.animationId + '/' + action;
+    if (!profile) throw Error('스토리 배우 재생 프로필 누락 ' + source);
+    if (!Number.isSafeInteger(profile.fps) || profile.fps < 1 || profile.fps > 1000 ||
+        !Number.isFinite(profile.bodyHeight) || profile.bodyHeight <= 0)
+      throw Error('스토리 배우 재생 프로필 오류 ' + source);
+    return profile;
+  }
+  const actions = new Map<string, {clip:CellClip; bodyHeight:number}>();
+  const normalizedSheetClips = originalSheetData.clips.map(clip => {
+    const profile = profileFor(clip.action);
+    const timedClip = retimeActorClip(clip, profile.fps);
+    // 같은 동작의 방향이 여럿이면 기존처럼 첫 클립을 기준으로 좌우 반전한다.
+    if (!actions.has(clip.action)) actions.set(clip.action, {clip:timedClip, bodyHeight:profile.bodyHeight});
+    return timedClip;
+  });
   if(currentSheetRecord.idleFrame!==null){
-    clipPlaybackProfiles.idle=clipPlaybackProfiles.walk;
-    normalizedSheetClips.push({...normalizedSheetClips[0],action:'idle',clipId:'idle',loop:false,nextClipId:null,
-      frames:[{frameId:originalSheetData.frames[currentSheetRecord.idleFrame].frameId,durationMs:1000}]});
+    const walk = actions.get('walk');
+    const frame = originalSheetData.frames[currentSheetRecord.idleFrame];
+    if (!walk || !frame) throw Error('걷기 전용 배우 정지 프레임 오류 ' + originalSheetData.animationId);
+    const idle = {...walk.clip, action:'idle', clipId:'idle', loop:false, nextClipId:null,
+      frames:[{frameId:frame.frameId,durationMs:1000}]};
+    normalizedSheetClips.push(idle);
+    actions.set('idle', {clip:idle, bodyHeight:walk.bodyHeight});
   }
   const compiledSheetAnimation=new CellAnimation({...originalSheetData,clips:normalizedSheetClips});
   return {...currentSheetRecord,key:originalSheetData.animationId+'.'+originalSheetData.version,
-    animation:compiledSheetAnimation,profiles:clipPlaybackProfiles};
+    animation:compiledSheetAnimation,actions};
 }
+
+type StoryAction = {sheet:ReturnType<typeof compileStorySheet>; clip:CellClip; bodyHeight:number};
 
 const registeredStoryActors=actors.map(currentActorEntry=>{
   const registeredActorSheets=currentActorEntry.sheets.map(compileStorySheet);
-  const registeredActorActions=new Map<string,ReturnType<typeof compileStorySheet>>();
-  for(const currentActorSheet of registeredActorSheets)
-    for(const currentActorClip of currentActorSheet.animation.data.clips)
-      registeredActorActions.set(currentActorClip.action,currentActorSheet);
+  const registeredActorActions = new Map<string, StoryAction>();
+  for (const sheet of registeredActorSheets) {
+    for (const [action, binding] of sheet.actions) registeredActorActions.set(action, {sheet, ...binding});
+  }
   const idleActorSheet=registeredActorActions.get('idle');
   if(!idleActorSheet)throw Error('필드 배우 대기 누락 '+currentActorEntry.actorId);
   return {...currentActorEntry,sheets:registeredActorSheets,actions:{idle:idleActorSheet,walk:registeredActorActions.get('walk')}};
@@ -89,15 +110,15 @@ export async function loadStoryActors(names:string[]){
     }
     const image=scene.add.image(x,y,entry.sheets[0].key).setData('fieldActorVisibility',true);
     const applyPose=(current:StoryActorPose)=>{
-      const {sheet:selectedActorSheet,action:selectedActionName,time:selectedActionTime}=
-        selectActorSpriteAction<ReturnType<typeof compileStorySheet>,'idle'|'walk'>(entry.actions,{
+      const {sheet:binding,time:selectedActionTime}=
+        selectActorSpriteAction<StoryAction,'idle'|'walk'>(entry.actions,{
           walk:current.clip==='walk'?current.frameMs??0:undefined,idle:current.frameMs??0,
         });
-      const selectedActionClip=selectedActorSheet.animation.data.clips.find(currentClipRecord=>currentClipRecord.action===selectedActionName)!;
+      const {sheet:selectedActorSheet, clip:selectedActionClip, bodyHeight} = binding;
       const actorFacesLeft=current.direction==='left'||current.direction?.endsWith('_left')===true;
       const mirrorActorSprite=actorFacesLeft!==selectedActionClip.direction.endsWith('_left');
       playActorSpriteFrame(image,selectedActorSheet,selectedActionTime,mirrorActorSprite,selectedActionClip.clipId);
-      image.setFlipX(mirrorActorSprite).setScale(height/selectedActorSheet.profiles[selectedActionName].bodyHeight);
+      image.setFlipX(mirrorActorSprite).setScale(height/bodyHeight);
     };
     image.setData('applyStoryPose',applyPose);
     applyPose(pose);

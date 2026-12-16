@@ -97,3 +97,28 @@ test('미레는 투명 대기와 걷기 v1 시트를 사용하고 복귀한다',
   image.applyStoryPose({name:'미레',clip:'idle'});
   assert.match(image.texture.key,/character\.mire\.idle/); assert.match(image.frame.name,/:frame[.]0$/); assert.equal(image.scale,80/idleHeight);
 });
+
+test('분리 시트의 실제 클립에 필요한 프로필이 없거나 잘못되면 시트와 동작을 알린다', async () => {
+  for (const [change, expected] of [
+    ['delete idle.profiles.idle', /프로필 누락 character\.mire\.idle\/idle/],
+    ['delete walk.profiles.walk', /프로필 누락 character\.mire\.walk\/walk/],
+    ['idle.profiles.idle.bodyHeight = 0', /프로필 오류 character\.mire\.idle\/idle/],
+    ['walk.profiles.walk.fps = 0', /프로필 오류 character\.mire\.walk\/walk/],
+  ]) {
+    const {outputFiles} = await build({
+      entryPoints:['src/game/story-actors.ts'], bundle:true, write:false, format:'esm',
+      plugins:[{name:'invalid-story-profile', setup(builder) {
+        builder.onLoad({filter:/story-actor-catalog\.ts$/}, ({path}) => ({
+          loader:'ts',
+          contents: readFileSync(path,'utf8') + `
+            const mireSheets = actors.find(actor => actor.actorId === 'mire').sheets;
+            const idle = mireSheets.find(sheet => sheet.profiles.idle);
+            const walk = mireSheets.find(sheet => sheet.profiles.walk);
+            ${change};
+          `,
+        }));
+      }}],
+    });
+    await assert.rejects(import('data:text/javascript;base64,'+Buffer.from(outputFiles[0].text).toString('base64')), expected);
+  }
+});
