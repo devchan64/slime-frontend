@@ -1,4 +1,5 @@
 FROM node:22.23.1-bookworm-slim AS build
+RUN apt-get update && apt-get install -y --no-install-recommends python3 python3-yaml && rm -rf /var/lib/apt/lists/*
 WORKDIR /web
 COPY package*.json ./
 RUN npm ci
