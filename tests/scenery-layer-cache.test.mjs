@@ -8,9 +8,14 @@ const currentClass=currentSource.statements.find(currentNode=>ts.isClassDeclarat
 const currentMethod=currentClass.members.find(currentNode=>ts.isMethodDeclaration(currentNode)&&currentNode.name.getText(currentSource)==='syncSceneryRenderLayer');
 assert.ok(currentMethod);
 const currentJavascript=ts.transpileModule('class CacheTest { '+currentMethod.getText(currentSource).replace('private ','')+' }; this.CacheTest=CacheTest;', {compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;
+const currentSignatureSource=await readFile('src/game/terrain/renderContentSignature.ts','utf8');
+const currentSignatureJavascript=ts.transpileModule(currentSignatureSource,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText;
+const currentSignatureModule={exports:{}};
+vm.runInNewContext(currentSignatureJavascript,currentSignatureModule);
 test('이동 갱신은 소품·이펙트를 재사용하고 설정과 맵 변경은 다시 만든다',()=>{
  let currentMountCount=0,currentDestroyCount=0;
- const currentContext={resolveFieldSceneryPlacement:()=>({screen:{x:1,y:2}}),resolveFieldSceneryDepth:()=>1,resolveMapRenderOptions:()=>({}),drawFieldSceneryObject(currentScene){currentScene.children.list.push({destroy(){currentDestroyCount++;}});},mountTerrainEffectLayer(currentScene,currentMap){if(currentMap.terrainEffects.length){currentMountCount++;currentScene.children.list.push({destroy(){currentDestroyCount++;}});}}};
+ const currentDrawnIdentifiers=[];
+ const currentContext={createRenderContentSignature:currentSignatureModule.exports.createRenderContentSignature,registeredEffectProfiles:{},resolveFieldSceneryPlacement:()=>({screen:{x:1,y:2}}),resolveFieldSceneryDepth:()=>1,resolveMapRenderOptions:()=>({}),drawFieldSceneryObject(currentScene,currentObject){currentDrawnIdentifiers.push(currentObject.id);currentScene.children.list.push({destroy(){currentDestroyCount++;}});},mountTerrainEffectLayer(currentScene,currentMap){if(currentMap.terrainEffects?.length){currentMountCount++;currentScene.children.list.push({destroy(){currentDestroyCount++;}});}}};
  vm.runInNewContext(currentJavascript,currentContext);const currentScene=new currentContext.CacheTest();
  Object.assign(currentScene,{terrainSignature:'map-a',sceneryLayerSignature:'',sceneryLayerObjects:new Set(),children:{list:[]},viewSurface:{},currentTileDimensions:{width:80,height:40},rotation:0,project:()=>({x:0,y:0})});
  const currentState={map:{objects:[{id:'a',position:{column:1,row:1}}],terrainEffects:[{id:'effect'}],effectProfiles:{a:1}},battle:null};
@@ -19,4 +24,8 @@ test('이동 갱신은 소품·이펙트를 재사용하고 설정과 맵 변경
  assert.equal(currentMountCount,1);assert.equal(currentDestroyCount,0);
  currentState.map.effectProfiles.a=2;currentScene.children.list=[];currentScene.syncSceneryRenderLayer(currentState);assert.equal(currentMountCount,2);assert.equal(currentDestroyCount,2);
  currentScene.terrainSignature='map-b';currentScene.children.list=[];currentScene.syncSceneryRenderLayer(currentState);assert.equal(currentMountCount,3);assert.equal(currentDestroyCount,4);
+ currentState.battle={field:{objects:[{id:'battle-billboard',position:{column:2,row:2}}]}};
+ currentScene.children.list=[];currentScene.syncSceneryRenderLayer(currentState);
+ assert.equal(currentDrawnIdentifiers.at(-1),'battle-billboard');
+ assert.equal(currentScene.sceneryLayerObjects.size,1);assert.equal(currentDestroyCount,6);
 });
