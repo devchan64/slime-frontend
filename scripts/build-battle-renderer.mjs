@@ -1,3 +1,4 @@
+import {execFileSync} from 'node:child_process';
 import {build} from 'esbuild';
 import {mkdir,readFile,writeFile,readdir} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
@@ -7,6 +8,9 @@ import {parse} from 'yaml';
 import {resolveBattleBackgroundId} from '../src/game/battle/battleBackgroundSelection.mjs';
 
 const currentProjectRoot=fileURLToPath(new URL('../',import.meta.url));
+// 새 복제본에서도 잠금을 갱신하지 않고 논리 시트를 복원한다.
+execFileSync(process.execPath, ['scripts/prepare-map-assets.mjs','--sprites','--check'],
+  {cwd:currentProjectRoot,stdio:'inherit'});
 const currentPackage=JSON.parse(await readFile(new URL('../packages/battle-renderer/package.json',import.meta.url),'utf8'));
 const currentOutputDirectory=path.join(currentProjectRoot,'.tmp/battle-renderer',currentPackage.version);
 await mkdir(currentOutputDirectory,{recursive:true});

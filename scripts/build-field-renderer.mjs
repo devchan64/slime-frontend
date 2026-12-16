@@ -1,3 +1,4 @@
+import {execFileSync} from 'node:child_process';
 import {buildAssetListModule,buildMaterialFrameModule} from './asset-list-module.mjs';
 import {build} from 'esbuild';
 import {mkdir,readFile,writeFile,readdir} from 'node:fs/promises';
@@ -6,6 +7,9 @@ import {fileURLToPath} from 'node:url';
 import path from 'node:path';
 
 const currentProjectRoot=fileURLToPath(new URL('../',import.meta.url));
+// 새 복제본에서도 잠금을 갱신하지 않고 논리 시트를 복원한다.
+execFileSync(process.execPath, ['scripts/prepare-map-assets.mjs','--sprites','--check'],
+  {cwd:currentProjectRoot,stdio:'inherit'});
 const currentPackageRecord=JSON.parse(await readFile(new URL('../packages/field-renderer/package.json',import.meta.url),'utf8'));
 const currentOutputDirectory=path.join(currentProjectRoot,'.tmp/field-renderer',currentPackageRecord.version);
 const currentSourceEntries={'town-renderer.mjs':'packages/field-renderer/town-renderer.ts','game-render-profile.mjs':'packages/field-renderer/game-render-profile.ts','field-renderer.mjs':'packages/field-renderer/field-renderer.mjs','phaser.mjs':'node_modules/phaser/dist/phaser.esm.js'};

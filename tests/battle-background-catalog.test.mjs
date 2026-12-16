@@ -12,7 +12,9 @@ import {resolveBattleBackgroundId} from '../src/game/battle/battleBackgroundSele
 test('편집기 배경 목록은 등록 필드 전체와 게임의 배경 선택 규칙을 따른다',async()=>{
  execFileSync(process.execPath,['scripts/build-battle-renderer.mjs'],{stdio:'pipe'});
  const version=JSON.parse(await readFile('packages/battle-renderer/package.json','utf8')).version;
- const {BATTLE_BACKGROUND_OPTIONS}=await import(pathToFileURL(resolve(`.tmp/battle-renderer/${version}/battle-renderer.mjs`)));
+ const bundle=resolve(`.tmp/battle-renderer/${version}/battle-renderer.mjs`);
+ assert.doesNotMatch(await readFile(bundle,'utf8'), /import\.meta\.url/, '편집기 번들은 게임 이미지 URL에 의존하지 않는다');
+ const {BATTLE_BACKGROUND_OPTIONS}=await import(pathToFileURL(bundle));
  const root='../slime-assets/assets';
  const index=parse(await readFile(`${root}/maps/field_tiles/index.yaml`,'utf8'));
  const files=await readdir(`${root}/backgrounds/battle`);

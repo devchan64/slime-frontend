@@ -2,6 +2,12 @@
 
 [클라이언트 시작 안내](../README.md)로 환경을 준비한다. 아래 명령과 파일 경로는 저장소 루트 기준이다.
 
+## 편집기 공용 렌더러
+
+`npm run build:field-renderer`와 `npm run build:battle-renderer`는 스프라이트 잠금을 검사하고 `ledger.generated.ts`를 복원한 후 번들을 생성한다. 게임 전용 이미지 URL 함수는 전투 편집기 번들에 포함하지 않는다. 마을 번들에는 번역과 공용 표시 설정이, 전투 번들에는 애니메이션 메타데이터와 배경 목록이 반영된다.
+
+배포 바이트가 달라지면 해당 `packages/*-renderer/package.json` 버전을 올리고 `.tmp/<패키지>/<버전>/manifest.yaml`을 검토한다. 채택한 매니페스트만 워크플로우의 `gui/ui/map/vendor/field-renderer/` 또는 `gui/ui/battle/vendor/battle-renderer/`에 반영한다. 워크플로우 루트에서 `./scripts/workflow.sh setup --scope renderer`와 `npm run build --prefix gui`를 실행해 고정 해시와 설치 결과를 확인한다.
+
 ## 전투 레이아웃 검수 빌드
 
 게임의 전투 레이아웃을 관리도구에서 검수할 수 있는 모듈로 빌드한다.
