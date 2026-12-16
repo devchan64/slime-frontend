@@ -1,10 +1,10 @@
 import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
-import {spriteRegistrationData,writeActorCatalog} from './actor-registration.mjs';
+import {writeActorCatalog} from './actor-registration.mjs';
 
 const monsterSheetPattern=/^assets\/sprites\/monsters\/registered\/([a-z][a-z0-9-]*)\/(idle|ready|attack|hurt|walk)-(v[1-9]\d*)\/sheet\.(animation\.json|png)$/;
 
-export function monsterActorModules(registeredAssetFiles,assetRepositoryRoot,actorSettingsData=spriteRegistrationData){
+export function monsterActorModules(registeredAssetFiles,assetRepositoryRoot,actorSettingsData){
   const registeredSourcePaths=new Set(registeredAssetFiles.map(currentAssetRecord=>currentAssetRecord.source_path));
   const registeredSheetPaths=new Set();
   const generatedModuleLines={field:[],battle:[]};
@@ -62,8 +62,8 @@ export function monsterActorModules(registeredAssetFiles,assetRepositoryRoot,act
   return generatedModuleSources;
 }
 
-export function prepareMonsterActorModules(registeredAssetFiles,assetRepositoryRoot,generatedModuleDirectory,checkExistingModules){
-  const generatedModuleSources=monsterActorModules(registeredAssetFiles,assetRepositoryRoot);
+export function prepareMonsterActorModules(registeredAssetFiles,assetRepositoryRoot,generatedModuleDirectory,checkExistingModules,actorSettingsData){
+  const generatedModuleSources=monsterActorModules(registeredAssetFiles,assetRepositoryRoot,actorSettingsData);
   for(const [currentModuleName,currentModuleSource] of Object.entries(generatedModuleSources)){
     const currentModulePath=resolve(generatedModuleDirectory,'monster-'+currentModuleName+'-catalog.ts');
     writeActorCatalog(currentModulePath,currentModuleSource,checkExistingModules);

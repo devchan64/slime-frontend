@@ -16,18 +16,12 @@ files:
 - path: assets/characters/default/idle-v6/idle-v6.png
   source_path: assets/characters/default/animations/light-leather/idle/idle-26frames-v1.png
   sha256: 676bbbae065e85c8c2eba9d664d7e699377df5ec7e287f9c81330d24477c4174
-- path: assets/characters/default/idle-v6/source.json
-  source_path: assets/characters/default/animations/light-leather/idle/idle-26frames-v1.source.json
-  sha256: 5a92de9398a482d84329053ecba24206c47fab5f1a68b1499f964d04321478c9
 - path: assets/characters/default/rest-v2/rest-v2.animation.json
   source_path: assets/characters/default/animations/light-leather/rest/rest-32frames-v1.animation.json
   sha256: 93a6dc0459548bacaa41849607608ac1d673cf48d3625fd2e28b8a6a71a28a0e
 - path: assets/characters/default/rest-v2/rest-v2.png
   source_path: assets/characters/default/animations/light-leather/rest/rest-32frames-v1.png
   sha256: de5b1b9f1dd74a30e82ebeb61079362b2d6354eba80a1c8d55800dd67a9ccf74
-- path: assets/characters/default/rest-v2/source.json
-  source_path: assets/characters/default/animations/light-leather/rest/rest-32frames-v1.source.json
-  sha256: 6accf201eb5bfb1a45bd3e59c9625d1332c7d48454d3fc4501fbe7ab957e202c
 - path: assets/monsters/standing-v1/ash-fox-idle-v1.animation.json
   source_path: assets/sprites/monsters/standing-v1/down-left-v1/ash-fox-idle-v1.animation.json
   sha256: 47a88c115904909a464b56bcac3de2e29171573e075809a53b53c62b49fb51c8
@@ -1192,9 +1186,6 @@ files:
 - path: assets/characters/default/boxing-v1/boxing-v1.animation.json
   source_path: assets/characters/default/animations/light-leather/boxing/boxing-v1.animation.json
   sha256: 2c1e3c4286b61bdfbde02aa384363a30cea62d4cc4b21c4a0d0d58b2b280c1d9
-- path: assets/characters/default/boxing-v1/source.yaml
-  source_path: assets/characters/default/animations/light-leather/boxing/source.yaml
-  sha256: b0ae96bdb85450f7e2cdc1e0f333350acdbaedb484f89e49b705a70a502a5dae
 - path: assets/effects/battle/healing-v1.png
   source_path: assets/sprites/effects/battle/healing-v1.png
   sha256: 871563e3c3703f0b3cf41ee06e3ff353b4c22d6ed05896cfd95d6d0b6fcae8b0
@@ -1225,621 +1216,384 @@ files:
 - path: assets/characters/default/walk-cropped-v1/walk-v1.animation.json
   source_path: assets/characters/default/animations/light-leather/walk/walk-v1.animation.json
   sha256: 514cddab5550782a220f1dd1d3b7751d6c7179147e96ab2aac8763100ed64a56
-- path: assets/characters/default/walk-cropped-v1/source.yaml
-  source_path: assets/characters/default/animations/light-leather/walk/source.yaml
-  sha256: 092a7d4dae6ba093c2183f3aeaac3171cb0df5dafff08200f87246737e8cc7ed
 - path: assets/characters/default/longsword-slash-v1/slash-v1.animation.json
   source_path: assets/characters/default/animations/light-leather/longsword-slash/slash-v1.animation.json
   sha256: ef379208617212a46d14c52e39cd98d8fe3cd67ee927b51adeb2bfadb2998903
 - path: assets/characters/default/longsword-slash-v1/slash-v1.png
   source_path: assets/characters/default/animations/light-leather/longsword-slash/slash-v1.png
   sha256: c27853772a6a8e84b0dac047f9b079be3ab7febbe97a5ce119cedce3b28ac25a
-- path: assets/characters/default/longsword-slash-v1/source.yaml
-  source_path: assets/characters/default/animations/light-leather/longsword-slash/source.yaml
-  sha256: d3def7f2f38c731118c9786f71977b481fc6899a37fa7acb7f2842e80fe39bab
-- path: assets/monsters/standing-v1/ash-fox-idle-v1.source.yaml
-  source_path: assets/sprites/monsters/standing-v1/down-left-v1/ash-fox-idle-v1.source.yaml
-  sha256: 138f3bdb546dfde4055a6dd1b86d8c9eb18f72592ed9188b1ae6b3ee1cf7ea80
-- path: assets/monsters/standing-v1/beast-idle-v2.source.yaml
-  source_path: assets/sprites/monsters/standing-v1/down-left-v1/beast-idle-v2.source.yaml
-  sha256: 2ecc86b7b0368f8025379140372c893a9002e672b25d39bd409960d95b95bf21
-- path: assets/monsters/standing-v1/crystal-bat-idle-v1.source.yaml
-  source_path: assets/sprites/monsters/standing-v1/down-left-v1/crystal-bat-idle-v1.source.yaml
-  sha256: 63e2b111eb46963c8f2c84ac69a22379f57e6f85e3473279f3ffebf51e23b640
-- path: assets/monsters/standing-v1/crystal-lizard-idle-v1.source.yaml
-  source_path: assets/sprites/monsters/standing-v1/down-left-v1/crystal-lizard-idle-v1.source.yaml
-  sha256: 4f4c0aec84aab0f68db06e3506d9dc5d503869449f5cd8dabd3e56866d73a210
-- path: assets/monsters/standing-v1/ember-hedgehog-idle-v1.source.yaml
-  source_path: assets/sprites/monsters/standing-v1/down-left-v1/ember-hedgehog-idle-v1.source.yaml
-  sha256: 5aeb60bec7b585f6eef7f7d1b9285437e207c28a58e1794820b5e1d0e2186d43
-- path: assets/monsters/standing-v1/field-rabbit-idle-v1.source.yaml
-  source_path: assets/sprites/monsters/standing-v1/down-left-v1/field-rabbit-idle-v1.source.yaml
-  sha256: 9ed444496ff2a16b5b52ffb51642f386dd144cff3ea474f2b93dfb1f765374a6
-- path: assets/monsters/standing-v1/giant-idle-v1.source.yaml
-  source_path: assets/sprites/monsters/standing-v1/down-left-v1/giant-idle-v1.source.yaml
-  sha256: 337e79aa3bafc44009dbf21f226a6113aa72f2c61370e37d4cb0e29166e26b48
-- path: assets/monsters/standing-v1/lantern-moth-idle-v1.source.yaml
-  source_path: assets/sprites/monsters/standing-v1/down-left-v1/lantern-moth-idle-v1.source.yaml
-  sha256: 13b05d8c4949810c41797b58e7ae71cf14c7856296e8bec49fc18bfb246a99c6
-- path: assets/monsters/standing-v1/mist-frog-idle-v1.source.yaml
-  source_path: assets/sprites/monsters/standing-v1/down-left-v1/mist-frog-idle-v1.source.yaml
-  sha256: a2a11a504b6cef328dc98551a929158457a155d14b6efd8921e9fa9f3f596633
-- path: assets/monsters/standing-v1/moss-turtle-idle-v1.source.yaml
-  source_path: assets/sprites/monsters/standing-v1/down-left-v1/moss-turtle-idle-v1.source.yaml
-  sha256: b3717abe0d69790ca487b56c1e28251cca3efb30eff2b0a4fd8e55069ea61ec4
-- path: assets/monsters/standing-v1/reed-crawler-idle-v1.source.yaml
-  source_path: assets/sprites/monsters/standing-v1/down-left-v1/reed-crawler-idle-v1.source.yaml
-  sha256: c93d6bb6ddb62fe4dd9e8600f1b676596e5ab6fee1f97e1d5fa260c794448a8a
-- path: assets/monsters/standing-v1/ridge-boar-idle-v1.source.yaml
-  source_path: assets/sprites/monsters/standing-v1/down-left-v1/ridge-boar-idle-v1.source.yaml
-  sha256: a0102960b83c327a747e229b22ca323229ce251759e2afe510003b5dc8435d24
-- path: assets/monsters/standing-v1/sand-scorpion-idle-v1.source.yaml
-  source_path: assets/sprites/monsters/standing-v1/down-left-v1/sand-scorpion-idle-v1.source.yaml
-  sha256: 06330bb5db1d6aac5256c90bf8564b6d0f52abdc614ff54c61883442b2fe1d00
-- path: assets/monsters/standing-v1/slime-idle-v1.source.yaml
-  source_path: assets/sprites/monsters/standing-v1/down-left-v1/slime-idle-v1.source.yaml
-  sha256: 4043ef80b02e61c9e56476a01c2bb86c20a528b4dc4a6caa3750e67d402e3294
-- path: assets/monsters/standing-v1/stone-crab-idle-v1.source.yaml
-  source_path: assets/sprites/monsters/standing-v1/down-left-v1/stone-crab-idle-v1.source.yaml
-  sha256: 02a8af8243c9a2ac8a6731b74cbca8a07f25a74ffac821bd8d1b031551df6798
 - path: assets/monsters/registered/field-rabbit/idle-v1/sheet.png
   source_path: assets/sprites/monsters/registered/field-rabbit/idle-v1/sheet.png
   sha256: 5c508fcc8a717539d84c10886c2801a2d8469d93358562a3a05d6a0238bf3390
 - path: assets/monsters/registered/field-rabbit/idle-v1/sheet.animation.json
   source_path: assets/sprites/monsters/registered/field-rabbit/idle-v1/sheet.animation.json
   sha256: 0495b23fc00a9b6c43f210a85f1ad686af7d3dd2d292e23894cfe63a63b3d089
-- path: assets/monsters/registered/field-rabbit/idle-v1/sheet.source.yaml
-  source_path: assets/sprites/monsters/registered/field-rabbit/idle-v1/sheet.source.yaml
-  sha256: 8fe956d863593a28f6cdc4f6f97b818dd5705b4f4c372c0a67516c8a6217f13c
 - path: assets/monsters/registered/slime/idle-v1/sheet.png
   source_path: assets/sprites/monsters/registered/slime/idle-v1/sheet.png
   sha256: 77a0249078d049d6852f0486256379840368ba89119e763a382b7137d2f575b9
 - path: assets/monsters/registered/slime/idle-v1/sheet.animation.json
   source_path: assets/sprites/monsters/registered/slime/idle-v1/sheet.animation.json
   sha256: d263ba42404930454204b1455c2813d1f5f768ba01c8be79644bca29042bd178
-- path: assets/monsters/registered/slime/idle-v1/sheet.source.yaml
-  source_path: assets/sprites/monsters/registered/slime/idle-v1/sheet.source.yaml
-  sha256: 72bae67871d31d6cbd64fb02f0dbfff91810b9babb0bbd00d522999592567e29
 - path: assets/monsters/registered/ash-fox/idle-v1/sheet.png
   source_path: assets/sprites/monsters/registered/ash-fox/idle-v1/sheet.png
   sha256: 0583a526543c9df31d22fd1274ca2ce841584226faf467cfa0d03f86a927b6b3
 - path: assets/monsters/registered/ash-fox/idle-v1/sheet.animation.json
   source_path: assets/sprites/monsters/registered/ash-fox/idle-v1/sheet.animation.json
   sha256: 0f100529e0e5a59c889afd0c2913a6bea9f53128656071543374cf7317832d53
-- path: assets/monsters/registered/ash-fox/idle-v1/sheet.source.yaml
-  source_path: assets/sprites/monsters/registered/ash-fox/idle-v1/sheet.source.yaml
-  sha256: 020282bc4d69c7810009a9aee0a4b8185426bd71c5bdc96939437247a3f59e2a
 - path: assets/monsters/registered/moss-turtle/idle-v1/sheet.png
   source_path: assets/sprites/monsters/registered/moss-turtle/idle-v1/sheet.png
   sha256: 0a2a6e26542ad2fe46f30880b62119cd22acc0b5e3925400a5b15ce149063656
 - path: assets/monsters/registered/moss-turtle/idle-v1/sheet.animation.json
   source_path: assets/sprites/monsters/registered/moss-turtle/idle-v1/sheet.animation.json
   sha256: 3b154893f96a484fbe54fcc29942a162651d3c94faafa4936d2b1fd08cef059b
-- path: assets/monsters/registered/moss-turtle/idle-v1/sheet.source.yaml
-  source_path: assets/sprites/monsters/registered/moss-turtle/idle-v1/sheet.source.yaml
-  sha256: 6dc08036d133065fd3e748ff3c7aaefb5d3af1625d5c1983bcac9c6841084e1a
 - path: assets/monsters/registered/mist-frog/idle-v1/sheet.png
   source_path: assets/sprites/monsters/registered/mist-frog/idle-v1/sheet.png
   sha256: 8ca1c7e98cd4462d97ed8a872fbcd78c3d6322398c4dc9320bccf502a10c2f9f
 - path: assets/monsters/registered/mist-frog/idle-v1/sheet.animation.json
   source_path: assets/sprites/monsters/registered/mist-frog/idle-v1/sheet.animation.json
   sha256: cddff49f6b448d01a20f5ba3b20c44f48bbcd91b194146f7e6c7d80467bd6fd9
-- path: assets/monsters/registered/mist-frog/idle-v1/sheet.source.yaml
-  source_path: assets/sprites/monsters/registered/mist-frog/idle-v1/sheet.source.yaml
-  sha256: 2eda6569c5a2a2f13d01fb252b6bf9a923aa67a41890025dd6ccba1152b3389a
 - path: assets/monsters/registered/stone-crab/idle-v1/sheet.png
   source_path: assets/sprites/monsters/registered/stone-crab/idle-v1/sheet.png
   sha256: f254e75bfe213c7ed1c716ecccf24605d4412d47d100053761d069eef8789c9d
 - path: assets/monsters/registered/stone-crab/idle-v1/sheet.animation.json
   source_path: assets/sprites/monsters/registered/stone-crab/idle-v1/sheet.animation.json
   sha256: 16eb2e502a6bf82147375e4b1e10093827ccfa8dcfe4e1d5087b4cfb93515f97
-- path: assets/monsters/registered/stone-crab/idle-v1/sheet.source.yaml
-  source_path: assets/sprites/monsters/registered/stone-crab/idle-v1/sheet.source.yaml
-  sha256: 276f57a1e2b71ec339abb09ddf600d36052e75da7ea3c3fc15e73986c3869e25
 - path: assets/monsters/registered/ridge-boar/idle-v1/sheet.png
   source_path: assets/sprites/monsters/registered/ridge-boar/idle-v1/sheet.png
   sha256: 40a56c7ac1d67476496de83faa4a204d5bfcfd24f1094bb65b64efc3124b956f
 - path: assets/monsters/registered/ridge-boar/idle-v1/sheet.animation.json
   source_path: assets/sprites/monsters/registered/ridge-boar/idle-v1/sheet.animation.json
   sha256: 6b5e84f7a3eed421deaaf12e5e3390fc5a1f8b3db7fb9aa3d86e89f771c37610
-- path: assets/monsters/registered/ridge-boar/idle-v1/sheet.source.yaml
-  source_path: assets/sprites/monsters/registered/ridge-boar/idle-v1/sheet.source.yaml
-  sha256: 3b9489737c96b153c56c4cf3628a52344826414d9517124df8033974ca843033
 - path: assets/monsters/registered/lantern-moth/idle-v1/sheet.png
   source_path: assets/sprites/monsters/registered/lantern-moth/idle-v1/sheet.png
   sha256: cc0780b440c693e4f48dcfef8a27eea26eb252d146e3bdf09a733207a1632a08
 - path: assets/monsters/registered/lantern-moth/idle-v1/sheet.animation.json
   source_path: assets/sprites/monsters/registered/lantern-moth/idle-v1/sheet.animation.json
   sha256: ef9eb5c8aabaa937a3d6a5a8e44d7862d9312aa7f30242d0821bf5d49df53894
-- path: assets/monsters/registered/lantern-moth/idle-v1/sheet.source.yaml
-  source_path: assets/sprites/monsters/registered/lantern-moth/idle-v1/sheet.source.yaml
-  sha256: ab557bcc50d043e3e1baa61b24feed75d93a8be015834d859798b456a17f2569
 - path: assets/monsters/registered/lantern-moth/attack-v1/sheet.png
   source_path: assets/sprites/monsters/registered/lantern-moth/attack-v1/sheet.png
   sha256: 931583e6f243e533eb42dbb908a34aafc524a537a43f385a39313aebcf92c438
 - path: assets/monsters/registered/lantern-moth/attack-v1/sheet.animation.json
   source_path: assets/sprites/monsters/registered/lantern-moth/attack-v1/sheet.animation.json
   sha256: 6a2afe1351aadbad0d5e3f1b8efa35b949a77f816c654dbda4713db302eb8849
-- path: assets/monsters/registered/lantern-moth/attack-v1/sheet.source.yaml
-  source_path: assets/sprites/monsters/registered/lantern-moth/attack-v1/sheet.source.yaml
-  sha256: 45102120a4bad992573ae05803f0c0e9f3d9d354f60f2726da524943e300498d
 - path: assets/monsters/registered/crystal-bat/idle-v1/sheet.png
   source_path: assets/sprites/monsters/registered/crystal-bat/idle-v1/sheet.png
   sha256: 5b22618bcf6d47497d5168c033dd1f91865ca376c7dd11ca3d87e7a5c9caa3b7
 - path: assets/monsters/registered/crystal-bat/idle-v1/sheet.animation.json
   source_path: assets/sprites/monsters/registered/crystal-bat/idle-v1/sheet.animation.json
   sha256: 9bbd67733f58b51bac9000c4925092969f3f079ac68af3a6851781b268a61bf6
-- path: assets/monsters/registered/crystal-bat/idle-v1/sheet.source.yaml
-  source_path: assets/sprites/monsters/registered/crystal-bat/idle-v1/sheet.source.yaml
-  sha256: baa65b72b02a95a5311e043dd165e32bf02c7f91b818ff624d641ed603cc6760
 - path: assets/monsters/registered/crystal-lizard/idle-v1/sheet.png
   source_path: assets/sprites/monsters/registered/crystal-lizard/idle-v1/sheet.png
   sha256: fa598418a4821bfb17ff56e06e8290db0adacf032c4b4c21755ba7b8f0c3e03e
 - path: assets/monsters/registered/crystal-lizard/idle-v1/sheet.animation.json
   source_path: assets/sprites/monsters/registered/crystal-lizard/idle-v1/sheet.animation.json
   sha256: d23b6950a6a1aee924967f72b506e1871ed7e244feffb1523b4695a844e94c58
-- path: assets/monsters/registered/crystal-lizard/idle-v1/sheet.source.yaml
-  source_path: assets/sprites/monsters/registered/crystal-lizard/idle-v1/sheet.source.yaml
-  sha256: 290c50701fd3e3690b6739dffb591d4713fdb36fe60e0f7b6c487e6d4ed9a3af
 - path: assets/monsters/registered/ember-hedgehog/idle-v1/sheet.png
   source_path: assets/sprites/monsters/registered/ember-hedgehog/idle-v1/sheet.png
   sha256: 67b9417c7c0b23f44907ce22ab47392d15b0f364e61190b8a402f0ae2d255bc5
 - path: assets/monsters/registered/ember-hedgehog/idle-v1/sheet.animation.json
   source_path: assets/sprites/monsters/registered/ember-hedgehog/idle-v1/sheet.animation.json
   sha256: d9aee27c5cfb9df695b3f0ab4063524bd7d558f398e706b5fa1ea0a4bce1f95f
-- path: assets/monsters/registered/ember-hedgehog/idle-v1/sheet.source.yaml
-  source_path: assets/sprites/monsters/registered/ember-hedgehog/idle-v1/sheet.source.yaml
-  sha256: 09dc05e46b906755feaf75c13c0c4517488009057db140829da45de6ed8e28ae
 - path: assets/monsters/registered/reed-crawler/idle-v1/sheet.png
   source_path: assets/sprites/monsters/registered/reed-crawler/idle-v1/sheet.png
   sha256: 2e80d9bca72133661f485e2f2848f8dcf089eb798b48968184adc2bb3c45195c
 - path: assets/monsters/registered/reed-crawler/idle-v1/sheet.animation.json
   source_path: assets/sprites/monsters/registered/reed-crawler/idle-v1/sheet.animation.json
   sha256: db3bfcfcc84015d6c7fab0cfbad60cda34fac84f9c65cf2771eafbc98aaffa4e
-- path: assets/monsters/registered/reed-crawler/idle-v1/sheet.source.yaml
-  source_path: assets/sprites/monsters/registered/reed-crawler/idle-v1/sheet.source.yaml
-  sha256: fb91f6ae27837143b7d3e8f8adbcb3dc2bc5d8e1f2f1a6a9a0db4032bf226d3b
 - path: assets/monsters/registered/sand-scorpion/idle-v1/sheet.png
   source_path: assets/sprites/monsters/registered/sand-scorpion/idle-v1/sheet.png
   sha256: ad8c6826082f2d2359a12bde98090b53b37ba277cab6401b8c8bcf28613dec07
 - path: assets/monsters/registered/sand-scorpion/idle-v1/sheet.animation.json
   source_path: assets/sprites/monsters/registered/sand-scorpion/idle-v1/sheet.animation.json
   sha256: 42fa78733ec9a11e5ddeaf4a5422acd9676951589bcd5d3a0527d0b7dd9c2b04
-- path: assets/monsters/registered/sand-scorpion/idle-v1/sheet.source.yaml
-  source_path: assets/sprites/monsters/registered/sand-scorpion/idle-v1/sheet.source.yaml
-  sha256: e7fa6fafa77b4abaca87b2a859812a24ef5c9aff3264782792bb8c1af860d6f9
 - path: assets/monsters/registered/beast/idle-v1/sheet.png
   source_path: assets/sprites/monsters/registered/beast/idle-v1/sheet.png
   sha256: d59603277543f7820c79f27812f3a3222f35b521379954cb7f4e723f21b03325
 - path: assets/monsters/registered/beast/idle-v1/sheet.animation.json
   source_path: assets/sprites/monsters/registered/beast/idle-v1/sheet.animation.json
   sha256: ab645e2ee3c967fdec8019030c3d66e902b596ed83c3c8d7e516b32088066ded
-- path: assets/monsters/registered/beast/idle-v1/sheet.source.yaml
-  source_path: assets/sprites/monsters/registered/beast/idle-v1/sheet.source.yaml
-  sha256: 29fc9027e13208710f4b78e18d34d26751d7301170c704129ce809ab550066b1
 - path: assets/monsters/registered/giant/idle-v1/sheet.png
   source_path: assets/sprites/monsters/registered/giant/idle-v1/sheet.png
   sha256: 91e994079a4514657d757a9c194dcefd9074ce09cab2c07477daa278ffcda8db
 - path: assets/monsters/registered/giant/idle-v1/sheet.animation.json
   source_path: assets/sprites/monsters/registered/giant/idle-v1/sheet.animation.json
   sha256: aaf43c34d8b567a90100a88cf5a1fa12241102c82282c1793513dd119ac3d675
-- path: assets/monsters/registered/giant/idle-v1/sheet.source.yaml
-  source_path: assets/sprites/monsters/registered/giant/idle-v1/sheet.source.yaml
-  sha256: c851d6d9c9494478de4687525aa8fd5b78da883df5ab3178ca51c7e1fb9e270e
 - path: assets/monsters/registered/stone-crab/attack-v2/sheet.png
   source_path: assets/sprites/monsters/registered/stone-crab/attack-v2/sheet.png
   sha256: 5aaa528394dfff111ca36c006d385ea32b926cb98badce78f8eae38a91ee5ed8
 - path: assets/monsters/registered/stone-crab/attack-v2/sheet.animation.json
   source_path: assets/sprites/monsters/registered/stone-crab/attack-v2/sheet.animation.json
   sha256: f9fac2732f299f73af3197572fbd15494a49145a709b910838b54f90ac035de6
-- path: assets/monsters/registered/stone-crab/attack-v2/sheet.source.yaml
-  source_path: assets/sprites/monsters/registered/stone-crab/attack-v2/sheet.source.yaml
-  sha256: e5f6a637ac975e3fc178e460b5b70ba454cd38165d59432f3a0b3dfa19a3ef3e
 - path: assets/monsters/registered/ash-fox/idle-v2/sheet.png
   source_path: assets/sprites/monsters/registered/ash-fox/idle-v2/sheet.png
   sha256: bacbd16c9a2944d26a0d6098250e4b8ec764ad481c0ddbaacf80d481fabe0b1e
 - path: assets/monsters/registered/ash-fox/idle-v2/sheet.animation.json
   source_path: assets/sprites/monsters/registered/ash-fox/idle-v2/sheet.animation.json
   sha256: 806139a6f14d1e6c83514590ff0389633ebcbad59708dedd95dd74aea63083bc
-- path: assets/monsters/registered/ash-fox/idle-v2/sheet.source.yaml
-  source_path: assets/sprites/monsters/registered/ash-fox/idle-v2/sheet.source.yaml
-  sha256: 0c9d07c9d38e641d4a9684eb2cad394b841a0cb6d2cb80a23a66104531ae9a00
 - path: assets/monsters/registered/beast/attack-v2/sheet.png
   source_path: assets/sprites/monsters/registered/beast/attack-v2/sheet.png
   sha256: 66c2b5194ce00cbe984d24bd3157710e17217f2f3ba29fc8305e36a59b51acbc
 - path: assets/monsters/registered/beast/attack-v2/sheet.animation.json
   source_path: assets/sprites/monsters/registered/beast/attack-v2/sheet.animation.json
   sha256: 9575eb3b2e135c57e91a8da1f21c793da23fcaf0334e666036abe23007334428
-- path: assets/monsters/registered/beast/attack-v2/sheet.source.yaml
-  source_path: assets/sprites/monsters/registered/beast/attack-v2/sheet.source.yaml
-  sha256: 29bfbfc430bac54f9a732071ad495623e4b9a76e45a03e5f6c43a0a6474e43f8
 - path: assets/monsters/registered/ridge-boar/attack-v2/sheet.png
   source_path: assets/sprites/monsters/registered/ridge-boar/attack-v2/sheet.png
   sha256: d704e9a09d95c2376ccd6d421781861901ad97ebc868fad4ce1e106c44e8c8d8
 - path: assets/monsters/registered/ridge-boar/attack-v2/sheet.animation.json
   source_path: assets/sprites/monsters/registered/ridge-boar/attack-v2/sheet.animation.json
   sha256: 79eaf754ae8d458458118d5448b451a897dbb3f3d3985042e8f4ef4b27961089
-- path: assets/monsters/registered/ridge-boar/attack-v2/sheet.source.yaml
-  source_path: assets/sprites/monsters/registered/ridge-boar/attack-v2/sheet.source.yaml
-  sha256: ecf5d42043fbf125c71d80c8471ad5ba7194c4933edbdf81a1cb3ccb6fe0c478
 - path: assets/monsters/registered/giant/attack-v3/sheet.png
   source_path: assets/sprites/monsters/registered/giant/attack-v3/sheet.png
   sha256: f3e6bcf93568bbbbc5c72c827ee405f320bfefe2ecf9e1a5164ba16871708b33
 - path: assets/monsters/registered/giant/attack-v3/sheet.animation.json
   source_path: assets/sprites/monsters/registered/giant/attack-v3/sheet.animation.json
   sha256: 882bab69ba4ab44afbbcd7322fdb57c2cfe2d0a0168214cd4b383379f8a17fb0
-- path: assets/monsters/registered/giant/attack-v3/sheet.source.yaml
-  source_path: assets/sprites/monsters/registered/giant/attack-v3/sheet.source.yaml
-  sha256: 2574a9322af7d80608065528052e1edbf21cb97d21497e2f340d4387ba25a4d5
 - path: assets/monsters/registered/crystal-bat/attack-v2/sheet.png
   source_path: assets/sprites/monsters/registered/crystal-bat/attack-v2/sheet.png
   sha256: 69c11e6e5146530de7ce6f3a368b6732bba13ba770c63714d0ab319096190ec2
 - path: assets/monsters/registered/crystal-bat/attack-v2/sheet.animation.json
   source_path: assets/sprites/monsters/registered/crystal-bat/attack-v2/sheet.animation.json
   sha256: db1878aca36b9957e0d58129e24be723a2b3b4596f136d0fdeb9db49551a85f3
-- path: assets/monsters/registered/crystal-bat/attack-v2/sheet.source.yaml
-  source_path: assets/sprites/monsters/registered/crystal-bat/attack-v2/sheet.source.yaml
-  sha256: a885899b3fc7eee59bda4babc226dae575643caf447507318807c496afff6ef1
 - path: assets/monsters/registered/sand-scorpion/attack-v2/sheet.png
   source_path: assets/sprites/monsters/registered/sand-scorpion/attack-v2/sheet.png
   sha256: 843c36fc1d1d85c932ca7fd6e743d3af8b2e1195671f99b3991d2c72a00bfb59
 - path: assets/monsters/registered/sand-scorpion/attack-v2/sheet.animation.json
   source_path: assets/sprites/monsters/registered/sand-scorpion/attack-v2/sheet.animation.json
   sha256: 991756eeb8b6129c9f2266ff83ffb06a343c7647fee6abf7dbe47b2a6bb79427
-- path: assets/monsters/registered/sand-scorpion/attack-v2/sheet.source.yaml
-  source_path: assets/sprites/monsters/registered/sand-scorpion/attack-v2/sheet.source.yaml
-  sha256: 8330ffb8609125ed12b2d8c49ccb334ce6f8ab3b72603eb7667435c2cf40f067
 - path: assets/monsters/registered/ember-hedgehog/attack-v2/sheet.png
   source_path: assets/sprites/monsters/registered/ember-hedgehog/attack-v2/sheet.png
   sha256: e27a17d40f3aaedc36312fdc833e6e42f57c44fa09e6e8f78e83941ca9aa7225
 - path: assets/monsters/registered/ember-hedgehog/attack-v2/sheet.animation.json
   source_path: assets/sprites/monsters/registered/ember-hedgehog/attack-v2/sheet.animation.json
   sha256: 7d528659c4f2d7b877585c27606b258f0723eb2c1ce61cfe656d0cfe5c18ce7e
-- path: assets/monsters/registered/ember-hedgehog/attack-v2/sheet.source.yaml
-  source_path: assets/sprites/monsters/registered/ember-hedgehog/attack-v2/sheet.source.yaml
-  sha256: 7ac0f1ea92f2c1b2088dd0ec29a94f1b7c270c414b027e7eece268ab26f2990b
 - path: assets/monsters/registered/reed-crawler/attack-v3/sheet.png
   source_path: assets/sprites/monsters/registered/reed-crawler/attack-v3/sheet.png
   sha256: b52c44bdb214ebe9fdb95a4969ef15d5f1a1f74b554cfb195a3bb409b005070d
 - path: assets/monsters/registered/reed-crawler/attack-v3/sheet.animation.json
   source_path: assets/sprites/monsters/registered/reed-crawler/attack-v3/sheet.animation.json
   sha256: 9aeb1f7db750c9d481c8e0194cc1e7d8ce43959d0c906c56aff33f9d03ffa0ae
-- path: assets/monsters/registered/reed-crawler/attack-v3/sheet.source.yaml
-  source_path: assets/sprites/monsters/registered/reed-crawler/attack-v3/sheet.source.yaml
-  sha256: 48563a723b2061270232d19eafa70d89894c4e6fc223a5d62f3777f69a4539b1
 - path: assets/monsters/registered/ash-fox/attack-v3/sheet.png
   source_path: assets/sprites/monsters/registered/ash-fox/attack-v3/sheet.png
   sha256: c2c11df8331d41e46520a5c14e532d2ba92296276777a09760e4050aafee080b
 - path: assets/monsters/registered/ash-fox/attack-v3/sheet.animation.json
   source_path: assets/sprites/monsters/registered/ash-fox/attack-v3/sheet.animation.json
   sha256: 841429175ec0a7a464d7df36211019a1bf1054f11ee63a819f0b42ba8cbc67ed
-- path: assets/monsters/registered/ash-fox/attack-v3/sheet.source.yaml
-  source_path: assets/sprites/monsters/registered/ash-fox/attack-v3/sheet.source.yaml
-  sha256: df5f2afcf6fecaf61443a390a0efc2ff948b0ae3007c5cad006ec60ae4a51a2a
 - path: assets/monsters/registered/crystal-lizard/attack-v3/sheet.png
   source_path: assets/sprites/monsters/registered/crystal-lizard/attack-v3/sheet.png
   sha256: cf7a026c7e70eeb08c1973c00a6e71b1022e7dea24c4763e4d6e1afe1afe9ffe
 - path: assets/monsters/registered/crystal-lizard/attack-v3/sheet.animation.json
   source_path: assets/sprites/monsters/registered/crystal-lizard/attack-v3/sheet.animation.json
   sha256: b107f7e70c6bbddbab7373f210aceffd3f17dfdd6b726e85c4978c1e72639608
-- path: assets/monsters/registered/crystal-lizard/attack-v3/sheet.source.yaml
-  source_path: assets/sprites/monsters/registered/crystal-lizard/attack-v3/sheet.source.yaml
-  sha256: 30a3cd0ac255d432513cde4040781ff4d13926ed6c0384b1be57e46b6bbddca9
 - path: assets/monsters/registered/moss-turtle/attack-v3/sheet.png
   source_path: assets/sprites/monsters/registered/moss-turtle/attack-v3/sheet.png
   sha256: 9218d08b186ebbf52fc8798eb1416142eeddaac24907f2ef16b4d97c6a16bdbf
 - path: assets/monsters/registered/moss-turtle/attack-v3/sheet.animation.json
   source_path: assets/sprites/monsters/registered/moss-turtle/attack-v3/sheet.animation.json
   sha256: 50108d2908e9d8d13f3a6f8e49271523c7816d19ea25d6ccb4c2c8d3e263ef4e
-- path: assets/monsters/registered/moss-turtle/attack-v3/sheet.source.yaml
-  source_path: assets/sprites/monsters/registered/moss-turtle/attack-v3/sheet.source.yaml
-  sha256: 88517ce6ddc2617befb2481d186a0f953612f83527a48611e64c197d0576cf84
 - path: assets/monsters/registered/mist-frog/attack-v3/sheet.png
   source_path: assets/sprites/monsters/registered/mist-frog/attack-v3/sheet.png
   sha256: c2247de348bb48ef79d836120e292ecd0b7655ee36cc8ca765d6ce178cd9de40
 - path: assets/monsters/registered/mist-frog/attack-v3/sheet.animation.json
   source_path: assets/sprites/monsters/registered/mist-frog/attack-v3/sheet.animation.json
   sha256: 0e90c607063a52fa85a83f6f53d140dc6f08b1e9ba1b049b41be9f9c77df890c
-- path: assets/monsters/registered/mist-frog/attack-v3/sheet.source.yaml
-  source_path: assets/sprites/monsters/registered/mist-frog/attack-v3/sheet.source.yaml
-  sha256: a2a2ef79d05378b924fe1007120612fe5566b496d7d5832b92577568d6c31e30
 - path: assets/monsters/registered/slime/attack-v2/sheet.png
   source_path: assets/sprites/monsters/registered/slime/attack-v2/sheet.png
   sha256: ad56eedb2aeb06f434f592084f22d556346211d0542ffbf0618700b1ed9b7cb5
 - path: assets/monsters/registered/slime/attack-v2/sheet.animation.json
   source_path: assets/sprites/monsters/registered/slime/attack-v2/sheet.animation.json
   sha256: 1e9e64865ca3a03bf4ed8b655454657eb66d3fc4e9c8b2e00c2a015639fb770d
-- path: assets/monsters/registered/slime/attack-v2/sheet.source.yaml
-  source_path: assets/sprites/monsters/registered/slime/attack-v2/sheet.source.yaml
-  sha256: 162499d19f6b7c381f4ec11931ba6ec36435b9194849959bc64c578130af952e
 - path: assets/monsters/registered/slime/hurt-v1/sheet.png
   source_path: assets/sprites/monsters/registered/slime/hurt-v1/sheet.png
   sha256: bfe6dec6b61712f4ad02461da01a995df6375605b266420d3150264aa528093e
 - path: assets/monsters/registered/slime/hurt-v1/sheet.animation.json
   source_path: assets/sprites/monsters/registered/slime/hurt-v1/sheet.animation.json
   sha256: ae0e86070c63c5315fb314d857c28c2c867523e5b489f718eee4a6b8f5125587
-- path: assets/monsters/registered/slime/hurt-v1/sheet.source.yaml
-  source_path: assets/sprites/monsters/registered/slime/hurt-v1/sheet.source.yaml
-  sha256: d2019a69ec01483b978515672ca7e34eace8f4e04b0eb545fda1880ceb47d157
 - path: assets/monsters/registered/field-rabbit/attack-v2/sheet.png
   source_path: assets/sprites/monsters/registered/field-rabbit/attack-v2/sheet.png
   sha256: 4bba8e7f1c2b07af2c47379d72a87712df586a57bb67e668f8d78d27704c5f0a
 - path: assets/monsters/registered/field-rabbit/attack-v2/sheet.animation.json
   source_path: assets/sprites/monsters/registered/field-rabbit/attack-v2/sheet.animation.json
   sha256: 0984cf92d2790538945698901644bc0e3820f1e751d4017ab1a62afbff498729
-- path: assets/monsters/registered/field-rabbit/attack-v2/sheet.source.yaml
-  source_path: assets/sprites/monsters/registered/field-rabbit/attack-v2/sheet.source.yaml
-  sha256: 41e9726a2fec157c7e20a37285bde94061871866b50f4016cbf0b8235b8e4bf6
 - path: assets/monsters/registered/field-rabbit/hurt-v1/sheet.png
   source_path: assets/sprites/monsters/registered/field-rabbit/hurt-v1/sheet.png
   sha256: 42b9046ac65ec6a82663bfefb3fff2f8df44c94041681d7968ba8e3bbac06b06
 - path: assets/monsters/registered/field-rabbit/hurt-v1/sheet.animation.json
   source_path: assets/sprites/monsters/registered/field-rabbit/hurt-v1/sheet.animation.json
   sha256: b3c08b3d4dc8fb48f646a8d9b01f2704327fea99d5ab5209ce567adfac73bbef
-- path: assets/monsters/registered/field-rabbit/hurt-v1/sheet.source.yaml
-  source_path: assets/sprites/monsters/registered/field-rabbit/hurt-v1/sheet.source.yaml
-  sha256: 88a9e7a7367a82043931199fbf046a425571f83e264be88397e6aa86a9ae37bf
 - path: assets/monsters/registered/ash-fox/ready-v1/sheet.png
   source_path: assets/sprites/monsters/registered/ash-fox/ready-v1/sheet.png
   sha256: 34271a29b9cb9d853a0240a3c61e7ae3b9e9786a15fa52201861e5b793ed18cf
 - path: assets/monsters/registered/ash-fox/ready-v1/sheet.animation.json
   source_path: assets/sprites/monsters/registered/ash-fox/ready-v1/sheet.animation.json
   sha256: cd3689c5e5f43bd0024913e7622285b0907899f9dfbf1b341a96d9a82ca942aa
-- path: assets/monsters/registered/ash-fox/ready-v1/sheet.source.yaml
-  source_path: assets/sprites/monsters/registered/ash-fox/ready-v1/sheet.source.yaml
-  sha256: e45f114daa69a841806eb56106803c055b628f2664575dcfaa74a615fa3381e3
 - path: assets/monsters/registered/ash-fox/hurt-v1/sheet.png
   source_path: assets/sprites/monsters/registered/ash-fox/hurt-v1/sheet.png
   sha256: 399e2894285c71da7fb0bbae9ff54c96e51e42fdfdc4bae4882fa5b6903609a9
 - path: assets/monsters/registered/ash-fox/hurt-v1/sheet.animation.json
   source_path: assets/sprites/monsters/registered/ash-fox/hurt-v1/sheet.animation.json
   sha256: b1486f21d25f27aeea944453e34ce52c425132377017a70dc480ae2a6b47f9df
-- path: assets/monsters/registered/ash-fox/hurt-v1/sheet.source.yaml
-  source_path: assets/sprites/monsters/registered/ash-fox/hurt-v1/sheet.source.yaml
-  sha256: c39079b9bfa22ac6805b0d7059772c29462859f6d564cb56ec4c98d2a0c52536
 - path: assets/monsters/registered/beast/ready-v1/sheet.png
   source_path: assets/sprites/monsters/registered/beast/ready-v1/sheet.png
   sha256: eb62f2fc79049a8eeabbadba138d479cee6652312154c2be6927677fd2851b40
 - path: assets/monsters/registered/beast/ready-v1/sheet.animation.json
   source_path: assets/sprites/monsters/registered/beast/ready-v1/sheet.animation.json
   sha256: 010bb76ec34c9041d4c766408854fa7a83ffd29a8342019212b6a6b069184a4e
-- path: assets/monsters/registered/beast/ready-v1/sheet.source.yaml
-  source_path: assets/sprites/monsters/registered/beast/ready-v1/sheet.source.yaml
-  sha256: d82d31a6118489af0343482917cae69e671c4b5f66dbee03ae30b464261769bf
 - path: assets/monsters/registered/beast/hurt-v1/sheet.png
   source_path: assets/sprites/monsters/registered/beast/hurt-v1/sheet.png
   sha256: 205dd75fe1056cd89a7badff04bc4f2065f6c1593b03e84f744810a2f08266e2
 - path: assets/monsters/registered/beast/hurt-v1/sheet.animation.json
   source_path: assets/sprites/monsters/registered/beast/hurt-v1/sheet.animation.json
   sha256: 939bcfdf53527c5d32373adce35b77e18b5e9d5e1ec03e9ec659b3e57fd612f9
-- path: assets/monsters/registered/beast/hurt-v1/sheet.source.yaml
-  source_path: assets/sprites/monsters/registered/beast/hurt-v1/sheet.source.yaml
-  sha256: 9a880f27c2880be0aed6ac68778f3d4aa4a7c4ccf40a2f5d1c467cde8ef26141
 - path: assets/monsters/registered/crystal-bat/ready-v1/sheet.png
   source_path: assets/sprites/monsters/registered/crystal-bat/ready-v1/sheet.png
   sha256: 2ba6e49e34ad52664ede7306e2a25c46c34d3a5c179f157bda6ef27a588e683e
 - path: assets/monsters/registered/crystal-bat/ready-v1/sheet.animation.json
   source_path: assets/sprites/monsters/registered/crystal-bat/ready-v1/sheet.animation.json
   sha256: f0f10d9d30911ea4aab86d23fa75566acb0940480948ec94461555f6c8d16338
-- path: assets/monsters/registered/crystal-bat/ready-v1/sheet.source.yaml
-  source_path: assets/sprites/monsters/registered/crystal-bat/ready-v1/sheet.source.yaml
-  sha256: 832a6bd6e148bd60c55dbf0525fc5cf54282cab5c1bd58113259db0e68321a43
 - path: assets/monsters/registered/crystal-bat/hurt-v1/sheet.png
   source_path: assets/sprites/monsters/registered/crystal-bat/hurt-v1/sheet.png
   sha256: 59713bff9af5fd68f9c247b8209bd26ea30531bd3151d8dd989e359bae7d8913
 - path: assets/monsters/registered/crystal-bat/hurt-v1/sheet.animation.json
   source_path: assets/sprites/monsters/registered/crystal-bat/hurt-v1/sheet.animation.json
   sha256: f122d5698e09a28b20eaaec4c5bedd1fbb6fd5aed3809a1364fd1e879e88ad76
-- path: assets/monsters/registered/crystal-bat/hurt-v1/sheet.source.yaml
-  source_path: assets/sprites/monsters/registered/crystal-bat/hurt-v1/sheet.source.yaml
-  sha256: 126a6cf10714d0327808777cdc143fe6b0f1b88e23d40c955f61bc88ff038be0
 - path: assets/monsters/registered/crystal-lizard/ready-v1/sheet.png
   source_path: assets/sprites/monsters/registered/crystal-lizard/ready-v1/sheet.png
   sha256: a551fac143505d531bc34facf6c9a2178b14601f0301101e51ef6374cb3b6283
 - path: assets/monsters/registered/crystal-lizard/ready-v1/sheet.animation.json
   source_path: assets/sprites/monsters/registered/crystal-lizard/ready-v1/sheet.animation.json
   sha256: 3da3a487bb23c5061206ade285db276b8f14b44525ff612b8f1a2eff797979d6
-- path: assets/monsters/registered/crystal-lizard/ready-v1/sheet.source.yaml
-  source_path: assets/sprites/monsters/registered/crystal-lizard/ready-v1/sheet.source.yaml
-  sha256: b5c282696011cf4a531440a045f27a1dadecdfba18a89334b65479998abf6bf9
 - path: assets/monsters/registered/crystal-lizard/hurt-v1/sheet.png
   source_path: assets/sprites/monsters/registered/crystal-lizard/hurt-v1/sheet.png
   sha256: fb842b8c29a4e010219897780c53d4800864f31c51314413a0e19effa558cfde
 - path: assets/monsters/registered/crystal-lizard/hurt-v1/sheet.animation.json
   source_path: assets/sprites/monsters/registered/crystal-lizard/hurt-v1/sheet.animation.json
   sha256: 785501f5afcab4107fcc192124ae80e90c14b5d56d1e5866d8e9fc46341b0ac0
-- path: assets/monsters/registered/crystal-lizard/hurt-v1/sheet.source.yaml
-  source_path: assets/sprites/monsters/registered/crystal-lizard/hurt-v1/sheet.source.yaml
-  sha256: 5d787a5c6a7a1b2ccbdad81155c83f524999906d35041d487f9cdfed15b5efe0
 - path: assets/monsters/registered/ember-hedgehog/ready-v1/sheet.png
   source_path: assets/sprites/monsters/registered/ember-hedgehog/ready-v1/sheet.png
   sha256: c5fd354f3fe43e649a5452217162a032191373582e16ce47182a7d0f7fe88ec5
 - path: assets/monsters/registered/ember-hedgehog/ready-v1/sheet.animation.json
   source_path: assets/sprites/monsters/registered/ember-hedgehog/ready-v1/sheet.animation.json
   sha256: c7b912d880de02db1a46d4a9e62d535fd0e2cd225e44d0ebd9f9b081046b1bd2
-- path: assets/monsters/registered/ember-hedgehog/ready-v1/sheet.source.yaml
-  source_path: assets/sprites/monsters/registered/ember-hedgehog/ready-v1/sheet.source.yaml
-  sha256: f2cc2034042ea85141bcc5914ccf2717d5501d752684f9ce1e823e90c8b8f963
 - path: assets/monsters/registered/field-rabbit/ready-v1/sheet.png
   source_path: assets/sprites/monsters/registered/field-rabbit/ready-v1/sheet.png
   sha256: 582142a2a69de33fb7f49713300336f7e0b19213a5d7b79623df44f901c65ddd
 - path: assets/monsters/registered/field-rabbit/ready-v1/sheet.animation.json
   source_path: assets/sprites/monsters/registered/field-rabbit/ready-v1/sheet.animation.json
   sha256: 92876a21f64f23f0e9da3bf37d71b55559b86521063c6c7124fe1b71d4449f9a
-- path: assets/monsters/registered/field-rabbit/ready-v1/sheet.source.yaml
-  source_path: assets/sprites/monsters/registered/field-rabbit/ready-v1/sheet.source.yaml
-  sha256: f77ff7819bd217b7bc2eba2eb7ca0a1d39bdca4e7dc456af690d9e4c744f5fd3
 - path: assets/monsters/registered/giant/ready-v1/sheet.png
   source_path: assets/sprites/monsters/registered/giant/ready-v1/sheet.png
   sha256: ccfea7a8c8c2e8fddf44ff6246438a27034027bbb08a0270a434fd012392b69e
 - path: assets/monsters/registered/giant/ready-v1/sheet.animation.json
   source_path: assets/sprites/monsters/registered/giant/ready-v1/sheet.animation.json
   sha256: e6c9aee71430e352d5d093e026522bb97b58aefa058c731d02a18453f65992d6
-- path: assets/monsters/registered/giant/ready-v1/sheet.source.yaml
-  source_path: assets/sprites/monsters/registered/giant/ready-v1/sheet.source.yaml
-  sha256: 32c109769c43707e76c72b70d9dae7938db6df88ba5b9c62af72a67048c577f3
 - path: assets/monsters/registered/giant/hurt-v1/sheet.png
   source_path: assets/sprites/monsters/registered/giant/hurt-v1/sheet.png
   sha256: c06879596634c237c2eb9f8dd7cdb41fdc9b67c508a63726e1b698904187e4e6
 - path: assets/monsters/registered/giant/hurt-v1/sheet.animation.json
   source_path: assets/sprites/monsters/registered/giant/hurt-v1/sheet.animation.json
   sha256: ca058e421c76f68608356347d8575f5733378f603b047667b8d0fc8f6d7d5f7e
-- path: assets/monsters/registered/giant/hurt-v1/sheet.source.yaml
-  source_path: assets/sprites/monsters/registered/giant/hurt-v1/sheet.source.yaml
-  sha256: 23a21258c6c8b07105c4adcff52e093ad8bb69810cd16316823eec75862b4faf
 - path: assets/monsters/registered/lantern-moth/ready-v1/sheet.png
   source_path: assets/sprites/monsters/registered/lantern-moth/ready-v1/sheet.png
   sha256: 6622424984b2c3750b62c2d09d340a9bf0764022b67e59b2fd913af3bba95382
 - path: assets/monsters/registered/lantern-moth/ready-v1/sheet.animation.json
   source_path: assets/sprites/monsters/registered/lantern-moth/ready-v1/sheet.animation.json
   sha256: 0154db36936007c6020102525812af8c96fcbaefb2879ef9543f83ae6a741640
-- path: assets/monsters/registered/lantern-moth/ready-v1/sheet.source.yaml
-  source_path: assets/sprites/monsters/registered/lantern-moth/ready-v1/sheet.source.yaml
-  sha256: 84b7e1b9905de0a98bfcb6e6eacb07454458afd19270d01602c409ae8bee8791
 - path: assets/monsters/registered/lantern-moth/hurt-v1/sheet.png
   source_path: assets/sprites/monsters/registered/lantern-moth/hurt-v1/sheet.png
   sha256: a57d2bff1fe0d84b903c3b9cbe08ec1650916aa1e6b8d7d2600a0f47feef4630
 - path: assets/monsters/registered/lantern-moth/hurt-v1/sheet.animation.json
   source_path: assets/sprites/monsters/registered/lantern-moth/hurt-v1/sheet.animation.json
   sha256: 4d39cec92583131a5121dd1232cc37cf5043842877e7d1946194c58f7b07cfb6
-- path: assets/monsters/registered/lantern-moth/hurt-v1/sheet.source.yaml
-  source_path: assets/sprites/monsters/registered/lantern-moth/hurt-v1/sheet.source.yaml
-  sha256: b7712457d87955c1f6bb7759adf8737a892bd5d2f6b11e9c84b17ee92d490286
 - path: assets/monsters/registered/mist-frog/ready-v1/sheet.png
   source_path: assets/sprites/monsters/registered/mist-frog/ready-v1/sheet.png
   sha256: 50765002b560a13dfee16eb2f4fb2452ad9eebd6230b41ef07dcef15842e2299
 - path: assets/monsters/registered/mist-frog/ready-v1/sheet.animation.json
   source_path: assets/sprites/monsters/registered/mist-frog/ready-v1/sheet.animation.json
   sha256: 196731e70952b2662b3d6a62a1df17a6607e1fb9658bd423313da50ca4b522f2
-- path: assets/monsters/registered/mist-frog/ready-v1/sheet.source.yaml
-  source_path: assets/sprites/monsters/registered/mist-frog/ready-v1/sheet.source.yaml
-  sha256: 210674fbfae81368a3eee94493a17346142beb485b2e69d09efbf83509151d7e
 - path: assets/monsters/registered/mist-frog/hurt-v1/sheet.png
   source_path: assets/sprites/monsters/registered/mist-frog/hurt-v1/sheet.png
   sha256: a1ae4256589d4a69a6b687f747f5d30447c6f2eb8c3a447bbf791a96f135ed50
 - path: assets/monsters/registered/mist-frog/hurt-v1/sheet.animation.json
   source_path: assets/sprites/monsters/registered/mist-frog/hurt-v1/sheet.animation.json
   sha256: 6f1652362bfb28a94b1d4b552d71567e4537e780bac80eec0557bdd22a942cf8
-- path: assets/monsters/registered/mist-frog/hurt-v1/sheet.source.yaml
-  source_path: assets/sprites/monsters/registered/mist-frog/hurt-v1/sheet.source.yaml
-  sha256: 2f1aa698ea96c95d7e148c23197a9ebe7194400a08f8c036484d8befc8b064c8
 - path: assets/monsters/registered/moss-turtle/ready-v1/sheet.png
   source_path: assets/sprites/monsters/registered/moss-turtle/ready-v1/sheet.png
   sha256: 5f4cc52d092b624463045d8d0edd3b01a2d80e1807d691b59a5d798e73d9a0bd
 - path: assets/monsters/registered/moss-turtle/ready-v1/sheet.animation.json
   source_path: assets/sprites/monsters/registered/moss-turtle/ready-v1/sheet.animation.json
   sha256: 9976bac90498da686aa13f4db61a6ff454d69a245d65c8efa8fac37275b2eb22
-- path: assets/monsters/registered/moss-turtle/ready-v1/sheet.source.yaml
-  source_path: assets/sprites/monsters/registered/moss-turtle/ready-v1/sheet.source.yaml
-  sha256: 71bc2af28c948ae4f5ccbe4943aa6dce652cb9b7e7fb51f6a52d4b97bce84ba3
 - path: assets/monsters/registered/moss-turtle/hurt-v1/sheet.png
   source_path: assets/sprites/monsters/registered/moss-turtle/hurt-v1/sheet.png
   sha256: c9f79f6fdded4ef57d2e9790beedd83d0d4cc3583779d35f80f4ad22eb2cfb4e
 - path: assets/monsters/registered/moss-turtle/hurt-v1/sheet.animation.json
   source_path: assets/sprites/monsters/registered/moss-turtle/hurt-v1/sheet.animation.json
   sha256: 61270fe10a8ad6b7bca0624e7e337edea8e3ef4daff2917362796de263e29a2e
-- path: assets/monsters/registered/moss-turtle/hurt-v1/sheet.source.yaml
-  source_path: assets/sprites/monsters/registered/moss-turtle/hurt-v1/sheet.source.yaml
-  sha256: 8fba31576efbe3b03651b16b1ebe67b1257733234f2c25930dbe15265c4cac93
 - path: assets/monsters/registered/reed-crawler/ready-v1/sheet.png
   source_path: assets/sprites/monsters/registered/reed-crawler/ready-v1/sheet.png
   sha256: 2855443ccdafea19dcd8f84a0cf5503aea01b7494e63f25e77f06ad4f4b085c6
 - path: assets/monsters/registered/reed-crawler/ready-v1/sheet.animation.json
   source_path: assets/sprites/monsters/registered/reed-crawler/ready-v1/sheet.animation.json
   sha256: 895cdb8c97237a1e530d8f06702ad90407b527c09eba846b0244dcc2162af0b1
-- path: assets/monsters/registered/reed-crawler/ready-v1/sheet.source.yaml
-  source_path: assets/sprites/monsters/registered/reed-crawler/ready-v1/sheet.source.yaml
-  sha256: 102dd819d80cc85fd44fc8de7a9d517472ece9caaa9b0d1ca40e7c399540feb2
 - path: assets/monsters/registered/reed-crawler/hurt-v1/sheet.png
   source_path: assets/sprites/monsters/registered/reed-crawler/hurt-v1/sheet.png
   sha256: dadbed7f552c0652e598b8b359443df77078ccc4a1ede4a7584960873e85e744
 - path: assets/monsters/registered/reed-crawler/hurt-v1/sheet.animation.json
   source_path: assets/sprites/monsters/registered/reed-crawler/hurt-v1/sheet.animation.json
   sha256: e4acaa785c12dfb1a200e6676fa0e02ad7859e90bfc732bba41a02f91c56a60a
-- path: assets/monsters/registered/reed-crawler/hurt-v1/sheet.source.yaml
-  source_path: assets/sprites/monsters/registered/reed-crawler/hurt-v1/sheet.source.yaml
-  sha256: 24ce930f40657e662df7ce402e4813fb005516a30db6893e097c90a0a0e7d4dd
 - path: assets/monsters/registered/ridge-boar/ready-v1/sheet.png
   source_path: assets/sprites/monsters/registered/ridge-boar/ready-v1/sheet.png
   sha256: 2c3fbcabb4c47bfda793d5ce3d7c0b58c1aabaf5c92c0f8cbe8f6aa82ee026ae
 - path: assets/monsters/registered/ridge-boar/ready-v1/sheet.animation.json
   source_path: assets/sprites/monsters/registered/ridge-boar/ready-v1/sheet.animation.json
   sha256: 1e9afe98084f44a6ae6bfa1da848753deae673f8c128b3e4ce821fabe4d3cefc
-- path: assets/monsters/registered/ridge-boar/ready-v1/sheet.source.yaml
-  source_path: assets/sprites/monsters/registered/ridge-boar/ready-v1/sheet.source.yaml
-  sha256: 6e97d1a82e358da6e281c8123e4b41d7a9a7a25054cd2fa8a2056b90695ce299
 - path: assets/monsters/registered/ridge-boar/hurt-v1/sheet.png
   source_path: assets/sprites/monsters/registered/ridge-boar/hurt-v1/sheet.png
   sha256: 1eba98aef8fcb660f56fe05c4dac57341964d302485ff7152727ce5128c35097
 - path: assets/monsters/registered/ridge-boar/hurt-v1/sheet.animation.json
   source_path: assets/sprites/monsters/registered/ridge-boar/hurt-v1/sheet.animation.json
   sha256: 3e213bc5389a868d42300d42e9ab166852a0fcac098ac2ded02befc8666030d6
-- path: assets/monsters/registered/ridge-boar/hurt-v1/sheet.source.yaml
-  source_path: assets/sprites/monsters/registered/ridge-boar/hurt-v1/sheet.source.yaml
-  sha256: 5064cb6c7db6bee972524e8fbe49cba689ae1019533dcf9180c3970b621d6753
 - path: assets/monsters/registered/sand-scorpion/ready-v1/sheet.png
   source_path: assets/sprites/monsters/registered/sand-scorpion/ready-v1/sheet.png
   sha256: 3a239f42d94999346eea34822db2b67ec17552106a168d30c67908dee348acf8
 - path: assets/monsters/registered/sand-scorpion/ready-v1/sheet.animation.json
   source_path: assets/sprites/monsters/registered/sand-scorpion/ready-v1/sheet.animation.json
   sha256: 2d2f56052ab550eda016d4bb64978e1623500bf908a76a63d5019f3f03d4819e
-- path: assets/monsters/registered/sand-scorpion/ready-v1/sheet.source.yaml
-  source_path: assets/sprites/monsters/registered/sand-scorpion/ready-v1/sheet.source.yaml
-  sha256: cc786902b9ea95e9b24c7fcab093d68fde147a96b8454bbd577d2574db45109b
 - path: assets/monsters/registered/sand-scorpion/hurt-v1/sheet.png
   source_path: assets/sprites/monsters/registered/sand-scorpion/hurt-v1/sheet.png
   sha256: 21d3da484934bf04355ebc8f9aef85731076f5df64d267adbfb76af063da3daa
 - path: assets/monsters/registered/sand-scorpion/hurt-v1/sheet.animation.json
   source_path: assets/sprites/monsters/registered/sand-scorpion/hurt-v1/sheet.animation.json
   sha256: 96588570e0d090432dd9ec9f3a42dbdfab29bc23a518918aab32523b6562fe4b
-- path: assets/monsters/registered/sand-scorpion/hurt-v1/sheet.source.yaml
-  source_path: assets/sprites/monsters/registered/sand-scorpion/hurt-v1/sheet.source.yaml
-  sha256: 758cb79e6e143bb8c173a7e9cd538c994f733dc2e49be686013bc7e21366988f
 - path: assets/monsters/registered/slime/ready-v1/sheet.png
   source_path: assets/sprites/monsters/registered/slime/ready-v1/sheet.png
   sha256: b846f4326d3bf8b2b2f432c1a9bd1a25c60092268c9d9c2a4baf23c89c46f38d
 - path: assets/monsters/registered/slime/ready-v1/sheet.animation.json
   source_path: assets/sprites/monsters/registered/slime/ready-v1/sheet.animation.json
   sha256: 491533dfede545a93432913b77b92747620c6455731a2b3e945f57b6ac9c4ee5
-- path: assets/monsters/registered/slime/ready-v1/sheet.source.yaml
-  source_path: assets/sprites/monsters/registered/slime/ready-v1/sheet.source.yaml
-  sha256: 16b40bf99fd4e78e05fac07c67ed5867220d79bf60a9be227f8875457735a490
 - path: assets/monsters/registered/stone-crab/ready-v1/sheet.png
   source_path: assets/sprites/monsters/registered/stone-crab/ready-v1/sheet.png
   sha256: 7533f3d82e63aae6bba546cec673c71ceb72c73fb4933579d88b7bb946efe4aa
 - path: assets/monsters/registered/stone-crab/ready-v1/sheet.animation.json
   source_path: assets/sprites/monsters/registered/stone-crab/ready-v1/sheet.animation.json
   sha256: 592561d9a675fc15248bd675b7d15bc1b851a72014128cca05a152a6289708fa
-- path: assets/monsters/registered/stone-crab/ready-v1/sheet.source.yaml
-  source_path: assets/sprites/monsters/registered/stone-crab/ready-v1/sheet.source.yaml
-  sha256: 5caa5966b5cb60bb2ce66c7cc1aff102740a367b8cd6b94419130cd17c98428c
 - path: assets/monsters/registered/stone-crab/hurt-v1/sheet.png
   source_path: assets/sprites/monsters/registered/stone-crab/hurt-v1/sheet.png
   sha256: 9c34fa5f2dde5f340fef551294ec0f92d7d0df3c316f798934b1abfb214602b8
 - path: assets/monsters/registered/stone-crab/hurt-v1/sheet.animation.json
   source_path: assets/sprites/monsters/registered/stone-crab/hurt-v1/sheet.animation.json
   sha256: 8ea95e466cfd3dcc263bf325ef3c7c3ea329478fb85b52c8706400fb115d6aa3
-- path: assets/monsters/registered/stone-crab/hurt-v1/sheet.source.yaml
-  source_path: assets/sprites/monsters/registered/stone-crab/hurt-v1/sheet.source.yaml
-  sha256: 38b3efad957df80b7ec84221646222a15b311fcfe5b46e3c754e5ddd7dced01f
 - path: assets/monsters/registered/ember-hedgehog/hurt-v1/sheet.png
   source_path: assets/sprites/monsters/registered/ember-hedgehog/hurt-v1/sheet.png
   sha256: 130f4e6ced7e1c8a5e0a85aed95c37dcd79e3dd4f0e890e57498380e5dca60dc
 - path: assets/monsters/registered/ember-hedgehog/hurt-v1/sheet.animation.json
   source_path: assets/sprites/monsters/registered/ember-hedgehog/hurt-v1/sheet.animation.json
   sha256: 716a6a7129fd62e460a7efe7dbb6c0c7f77bac39cb9e39bc86f399d7f4021b3e
-- path: assets/monsters/registered/ember-hedgehog/hurt-v1/sheet.source.yaml
-  source_path: assets/sprites/monsters/registered/ember-hedgehog/hurt-v1/sheet.source.yaml
-  sha256: 2796a80412578bdaa1167442b7e0d2591d924a71e1f19c49b46997e74212d6e8
 - path: assets/characters/default/longsword-ready-v1/ready-v1.png
   source_path: assets/characters/default/animations/light-leather/longsword-ready/ready-v1.png
   sha256: c56eada1239be74de3a4a1b6c8f210b8b7aa90ad84d85667ca6b37e031ee0912
 - path: assets/characters/default/longsword-ready-v1/ready-v1.animation.json
   source_path: assets/characters/default/animations/light-leather/longsword-ready/ready-v1.animation.json
   sha256: f9935243ef8e201169feb4d4b515513f80430b6f3942898cad7ed5286ec96597
-- path: assets/characters/default/longsword-ready-v1/source.yaml
-  source_path: assets/characters/default/animations/light-leather/longsword-ready/source.yaml
-  sha256: 3acccba7cdad4f7ca73dcc5eb86a96d133f7fde23dbbc87435db2a9aff6888db
 - path: assets/characters/mire/animations/field/field-v1.png
   source_path: assets/characters/mire/animations/field/field-v1.png
   sha256: fafd466276c187ad8c77b0263f45ac51d61785b31a793008a606a36af68daaf7
@@ -1852,27 +1606,15 @@ files:
 - path: assets/characters/raon/animations/field/field-v1.animation.json
   source_path: assets/characters/raon/animations/field/field-v1.animation.json
   sha256: 587b74145570a9d64892034aa1381bde5f371f18286c412a8154a0f687e6e977
-- path: assets/characters/mire/animations/field/field-v1.source.json
-  source_path: assets/characters/mire/animations/field/field-v1.source.json
-  sha256: 6a94067626f68c058e25ec0e492a32156ed0ed5375542603194858ef0473c168
-- path: assets/characters/raon/animations/field/field-v1.source.json
-  source_path: assets/characters/raon/animations/field/field-v1.source.json
-  sha256: a5c6d4770d59a904d4971fce13be5fc01a0ae0f8d7080af16096f012d6e315a8
 - path: assets/characters/yuna/walk-v1/walk-v1.png
   source_path: assets/characters/yuna/animations/walk/walk-v1.png
   sha256: 94ad4dd4997bb13a9e15ec8d5aab8546258fb031997aab162cb68659c1605992
 - path: assets/characters/yuna/walk-v1/walk-v1.animation.json
   source_path: assets/characters/yuna/animations/walk/walk-v1.animation.json
   sha256: ae2ec252b4fff7bb115762b99c5e72c483ff069eafda89de3338228a1c17f30a
-- path: assets/characters/yuna/walk-v1/source.yaml
-  source_path: assets/characters/yuna/animations/walk/source.yaml
-  sha256: c4d8271fbb19b46e19954500c25383043d706b3b1f48827cf598f4bb4c0eaf36
 - path: assets/characters/mire/animations/walk/walk-v1.png
   source_path: assets/characters/mire/animations/walk/walk-v1.png
   sha256: e8449ff2b0433b37f66e0254fd551f0ce57601bdc54fd3a5f6afa87393b44cb0
 - path: assets/characters/mire/animations/walk/walk-v1.animation.json
   source_path: assets/characters/mire/animations/walk/walk-v1.animation.json
   sha256: 60bc9a59baab69569376e2d309b14043726bb58f05404a6f3664bb72069704b4
-- path: assets/characters/mire/animations/walk/source.yaml
-  source_path: assets/characters/mire/animations/walk/source.yaml
-  sha256: 79d31883f72fb68a1b285844b2e70ca02af8be575f2b1dc93711908078dad322

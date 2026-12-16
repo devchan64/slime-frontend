@@ -30,13 +30,13 @@ test('신규 동료와 몬스터의 시트를 등록하면 개체별 코드 없�
   }
   const companionSheetPath='assets/characters/iris/animations/field/field-v1';
   registerFixtureSheet(companionSheetPath,'character.iris.field',['idle','walk']);
-  registerFixtureAsset(companionSheetPath+'.source.json',{actorId:'iris',displayName:'테스트 동료',sha256:'fixture',clips:{idle:{fps:2,bodyHeight:12},walk:{fps:4,bodyHeight:10}}});
+  const currentSourceProfiles=new Map([[companionSheetPath,{actorId:'iris',displayName:'테스트 동료',clips:{idle:{fps:2,bodyHeight:12},walk:{fps:4,bodyHeight:10}}}]]);
   for(const currentActionName of ['idle','walk','attack'])
     registerFixtureSheet('assets/sprites/monsters/registered/test-bird/'+currentActionName+'-v1/sheet','monster.test-bird.'+currentActionName,[currentActionName]);
   const testRegistrationData={combat_idle:{},battle_scale:{},player:{artwork:'down_right'}};
   assert.throws(()=>monsterActorModules(registeredAssetFiles.slice(0,-1),temporaryAssetRoot,testRegistrationData),/잠금 누락/);
   const monsterCatalogSources=monsterActorModules(registeredAssetFiles,temporaryAssetRoot,testRegistrationData);
-  const injectionSources=new Map([['story-actor-catalog.ts',storyActorModule(registeredAssetFiles,temporaryAssetRoot)],
+  const injectionSources=new Map([['story-actor-catalog.ts',storyActorModule(registeredAssetFiles,temporaryAssetRoot,{},new Map(),currentSourceProfiles)],
     ...Object.entries(monsterCatalogSources).map(([currentModuleName,currentModuleText])=>['monster-'+currentModuleName+'-catalog.ts',currentModuleText])]);
   const compiledActorModule=await build({stdin:{resolveDir:process.cwd(),contents:`
     export * from './src/game/story-actors';

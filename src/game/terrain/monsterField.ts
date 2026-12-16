@@ -1,21 +1,21 @@
-import {parse} from "yaml";
+import {registeredMonsterSources} from '../animation/monster-source-catalog';
 import type Phaser from "phaser";
 import {resolveMonsterFieldShadow, type MonsterFieldShadow} from "../../../packages/field-renderer/field-renderer.mjs";
 
 // 등록본과 기존 시트는 animationId가 같을 수 있어 실제 선택된 PNG URL로 출처를 연결한다.
-const sources = import.meta.glob<string>([
-  "../../../../slime-assets/assets/sprites/monsters/standing-v1/*/*.source.yaml",
-  "../../../../slime-assets/assets/sprites/monsters/registered/*/idle-*/sheet.source.yaml",
-], {eager:true,query:"?raw",import:"default"});
 const images = import.meta.glob<string>([
   "../../../../slime-assets/assets/sprites/monsters/standing-v1/*/*.png",
   "../../../../slime-assets/assets/sprites/monsters/registered/*/idle-*/sheet.png",
 ], {eager:true,query:"?url",import:"default"});
 type FieldSource = {referenceBodyHeight:number;fieldShadow:MonsterFieldShadow};
 const profiles = new Map<string,FieldSource>();
-for (const [path, raw] of Object.entries(sources)) {
-  const source = parse(raw);
-  const image = images[path.replace(/\.source\.yaml$/, ".png")];
+const currentFieldSources:Record<string,FieldSource & {gameBodyHeight:number}> = {};
+for (const [currentImagePath,currentSourceRecord] of Object.entries(registeredMonsterSources)){
+  if ('fieldShadow' in currentSourceRecord && currentSourceRecord.fieldShadow)
+    currentFieldSources['../../../../slime-assets/'+currentImagePath]=currentSourceRecord as FieldSource & {gameBodyHeight:number};
+}
+for (const [path,source] of Object.entries(currentFieldSources)) {
+  const image = images[path];
   if (!source?.fieldShadow || !image) continue;
   if (!Number.isFinite(source.referenceBodyHeight) || source.referenceBodyHeight<=0)
     throw new Error("몬스터 원본 기준 높이가 올바르지 않습니다.");

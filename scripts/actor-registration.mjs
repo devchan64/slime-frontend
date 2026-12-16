@@ -1,6 +1,5 @@
 import {readFileSync,writeFileSync} from 'node:fs';
 import {resolve} from 'node:path';
-import {parse} from 'yaml';
 
 function validateRegistrationKeys(currentDataRecord,expectedFieldNames,registrationSectionName){
   if(!currentDataRecord||typeof currentDataRecord!=='object'||Array.isArray(currentDataRecord)||
@@ -8,22 +7,23 @@ function validateRegistrationKeys(currentDataRecord,expectedFieldNames,registrat
     throw Error('스프라이트 등록 필드 오류 '+registrationSectionName);
 }
 
-export const spriteRegistrationData=parse(readFileSync(new URL('../actor-sprites.yaml',import.meta.url),'utf8'));
-validateRegistrationKeys(spriteRegistrationData,['player','walk_only','combat_idle','battle_scale','field_playback'],'actor-sprites');
-const fieldPlaybackSettings=spriteRegistrationData.field_playback;
-validateRegistrationKeys(fieldPlaybackSettings,['fps','monster_height_ratio'],'field_playback');
-if(!Number.isSafeInteger(fieldPlaybackSettings.fps)||fieldPlaybackSettings.fps<1||fieldPlaybackSettings.fps>1000||
-  !Number.isFinite(fieldPlaybackSettings.monster_height_ratio)||fieldPlaybackSettings.monster_height_ratio<=0)
-  throw Error('필드 재생 속도 또는 신체 높이 비율 오류');
-for(const currentSectionName of ['walk_only','combat_idle','battle_scale']){
-  const currentSectionData=spriteRegistrationData[currentSectionName];
-  if(!currentSectionData||typeof currentSectionData!=='object'||Array.isArray(currentSectionData))throw Error('등록 목록 오류 '+currentSectionName);
+export function validateActorRegistration(spriteRegistrationData){
+  validateRegistrationKeys(spriteRegistrationData,['player','walk_only','combat_idle','battle_scale','field_playback'],'actor-sprites');
+  const fieldPlaybackSettings=spriteRegistrationData.field_playback;
+  validateRegistrationKeys(fieldPlaybackSettings,['fps','monster_height_ratio'],'field_playback');
+  if(!Number.isSafeInteger(fieldPlaybackSettings.fps)||fieldPlaybackSettings.fps<1||fieldPlaybackSettings.fps>1000||
+    !Number.isFinite(fieldPlaybackSettings.monster_height_ratio)||fieldPlaybackSettings.monster_height_ratio<=0)
+    throw Error('필드 재생 속도 또는 신체 높이 비율 오류');
+  for(const currentSectionName of ['walk_only','combat_idle','battle_scale']){
+    const currentSectionData=spriteRegistrationData[currentSectionName];
+    if(!currentSectionData||typeof currentSectionData!=='object'||Array.isArray(currentSectionData))throw Error('등록 목록 오류 '+currentSectionName);
+  }
+  for(const [currentActorId,currentActorRecord] of Object.entries(spriteRegistrationData.walk_only))
+    validateRegistrationKeys(currentActorRecord,['display_name','idle_frame'],currentActorId);
 }
-for(const [currentActorId,currentActorRecord] of Object.entries(spriteRegistrationData.walk_only))
-  validateRegistrationKeys(currentActorRecord,['display_name','idle_frame'],currentActorId);
 
 export function writeActorCatalog(currentModulePath,currentModuleSource,checkExistingModules){
-  const generatedModuleText='// prepare:sprite-assets로 생성. sprite-assets.lock.yaml과 actor-sprites.yaml에서 관리한다.\n'+currentModuleSource;
+  const generatedModuleText='// prepare:sprite-assets로 생성. sprite-assets.lock.yaml과 actor-ledger.lock.yaml에서 관리한다.\n'+currentModuleSource;
   let existingModuleText;
   try{existingModuleText=readFileSync(currentModulePath,'utf8');}catch(currentReadError){if(currentReadError.code!=='ENOENT')throw currentReadError;}
   if(existingModuleText===generatedModuleText)return;
@@ -31,7 +31,10 @@ export function writeActorCatalog(currentModulePath,currentModuleSource,checkExi
   writeFileSync(currentModulePath,generatedModuleText);
 }
 
-export function preparePlayerCatalog(registeredAssetFiles,assetRepositoryRoot,generatedModuleDirectory,checkExistingModules,selectedPlayerProfile=spriteRegistrationData.player){
+export function preparePlayerCatalog(registeredAssetFiles,assetRepositoryRoot,generatedModuleDirectory,checkExistingModules,currentActorLedger){
+  const spriteRegistrationData=currentActorLedger.settings;
+  validateActorRegistration(spriteRegistrationData);
+  const selectedPlayerProfile=spriteRegistrationData.player;
   const registeredSourcePaths=new Set(registeredAssetFiles.map(currentAssetRecord=>currentAssetRecord.source_path));
   const requiredPlayerActions={idle:['idle'],rest:['idle','rest-entry','rest-exit'],walk:['walk'],ready:['ready'],attack:['slash']};
   validateRegistrationKeys(selectedPlayerProfile,['character','outfit','artwork','sheets'],'player');
@@ -45,19 +48,28 @@ export function preparePlayerCatalog(registeredAssetFiles,assetRepositoryRoot,ge
     const selectedSheetName=selectedPlayerProfile.sheets[currentActionName];
     if(typeof selectedSheetName!=='string'||!/^[-a-z0-9_]+\/[-a-z0-9_]+$/.test(selectedSheetName))throw Error('플레이어 시트 경로 오류 '+currentActionName);
     const selectedSheetPath=`assets/characters/${selectedPlayerProfile.character}/animations/${selectedPlayerProfile.outfit}/${selectedSheetName}`;
-    const selectedSourcePath=registeredSourcePaths.has(selectedSheetPath+'.source.json')?selectedSheetPath+'.source.json':selectedSheetPath.split('/').slice(0,-1).join('/')+'/source.yaml';
-    for(const requiredAssetPath of [selectedSheetPath+'.png',selectedSheetPath+'.animation.json',selectedSourcePath])
+    const selectedSourceProfile=currentActorLedger.sources.get(selectedSheetPath);
+    if(!selectedSourceProfile)throw Error('플레이어 원장 출처 누락 '+selectedSheetPath);
+    const {referenceBodyHeight,gameBodyHeight,bodyReference}=selectedSourceProfile;
+    for(const requiredAssetPath of [selectedSheetPath+'.png',selectedSheetPath+'.animation.json'])
       if(!registeredSourcePaths.has(requiredAssetPath))throw Error('플레이어 시트 잠금 누락 '+requiredAssetPath);
     const selectedSheetData=JSON.parse(readFileSync(resolve(assetRepositoryRoot,selectedSheetPath+'.animation.json'),'utf8'));
     for(const requiredClipName of requiredClipNames)
       if(!selectedSheetData.clips.some(currentClipRecord=>currentClipRecord.action===requiredClipName))throw Error('플레이어 동작 누락 '+requiredClipName);
-    const selectedSourceImport=selectedSourcePath.endsWith('.yaml')?selectedSourcePath+'?raw':selectedSourcePath;
     generatedPlayerModules[currentActionName]=`import selectedSheetMetadata from '../../../../slime-assets/${selectedSheetPath}.animation.json';
-${selectedSourcePath.endsWith('.yaml')?"import {parse} from 'yaml';\nimport selectedSourceText from '../../../../slime-assets/"+selectedSourceImport+"';\nconst selectedSourceMetadata=parse(selectedSourceText);":"import selectedSourceMetadata from '../../../../slime-assets/"+selectedSourceImport+"';"}
+const selectedSourceMetadata=${JSON.stringify({referenceBodyHeight,gameBodyHeight,bodyReference})};
 export {selectedSheetMetadata,selectedSourceMetadata};
 export const selectedSheetUrl=new URL('../../../../slime-assets/${selectedSheetPath}.png',import.meta.url).href;
 `;
   }
+  const currentMonsterSources={};
+  for(const [currentSheetPrefix,currentSourceProfile] of currentActorLedger.sources){
+    if(!currentSheetPrefix.startsWith('assets/sprites/monsters/'))continue;
+    const {referenceBodyHeight,gameBodyHeight,fieldShadow,battleShadow}=currentSourceProfile;
+    if(fieldShadow||battleShadow)currentMonsterSources[currentSheetPrefix+'.png']={referenceBodyHeight,gameBodyHeight,fieldShadow,battleShadow};
+  }
+  writeActorCatalog(resolve(generatedModuleDirectory,'monster-source-catalog.ts'),
+    'export const registeredMonsterSources = '+JSON.stringify(currentMonsterSources,null,2)+';\n',checkExistingModules);
   writeActorCatalog(resolve(generatedModuleDirectory,'field-playback-catalog.ts'),fieldSettingsSource,checkExistingModules);
   for(const [currentActionName,currentModuleSource] of Object.entries(generatedPlayerModules))
     writeActorCatalog(resolve(generatedModuleDirectory,'player-'+currentActionName+'-catalog.ts'),currentModuleSource,checkExistingModules);

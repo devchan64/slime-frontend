@@ -1,0 +1,120 @@
+import {createHash} from 'node:crypto';
+import {readFileSync,realpathSync,writeFileSync} from 'node:fs';
+import {resolve} from 'node:path';
+
+function hashLedgerBytes(currentFileBytes){
+  return createHash('sha256').update(currentFileBytes).digest('hex');
+}
+
+export function loadActorLedger(assetRepositoryRoot,registeredAssetFiles,checkExistingModules){
+  const currentLedgerRoot=resolve(assetRepositoryRoot,'ledger');
+  function readLedgerFile(currentFileName){
+    const currentFilePath=resolve(currentLedgerRoot,currentFileName);
+    if(realpathSync(currentFilePath)!==currentFilePath)throw Error('원장 링크 거절');
+    return readFileSync(currentFilePath);
+  }
+  const currentManifestBytes=readLedgerFile('manifest.yaml');
+  const {actors,generation,schemaVersion,tables}=JSON.parse(currentManifestBytes);
+  if(schemaVersion!==3||generation!==hashLedgerBytes(JSON.stringify({actors,schemaVersion,tables})))throw Error('테이블 원장 세대 불일치');
+  const currentTableHashes={actors};
+  const currentActorDocuments=[];
+  for(const [currentFileName,currentFileHash] of Object.entries(actors)){
+    if(!/^actors\/(player|monster|companion)-[a-z][a-z0-9_-]*\.yaml$/.test(currentFileName))throw Error('캐릭터 원장 경로 오류');
+    const currentFileBytes=readLedgerFile(currentFileName);
+    if(hashLedgerBytes(currentFileBytes)!==currentFileHash)throw Error('캐릭터 원장 손상 '+currentFileName);
+    const currentActorDocument=JSON.parse(currentFileBytes);
+    const currentProfiles=currentActorDocument.sprite_profiles.rows;
+    if(currentProfiles.length!==1||currentFileName!=='actors/'+currentProfiles[0][1]+'-'+currentProfiles[0][0]+'.yaml')
+      throw Error('캐릭터 원장 소유자 오류 '+currentFileName);
+    currentActorDocuments.push(currentActorDocument);
+  }
+  function readActorRows(currentTableName){
+    const currentDescriptor=tables[currentTableName];
+    const currentTableRows=currentActorDocuments.flatMap(currentDocument=>currentDocument[currentTableName].rows);
+    if(currentTableRows.length!==currentDescriptor.count)throw Error('스프라이트 행 수 오류');
+    currentTableHashes[currentTableName]=hashLedgerBytes(JSON.stringify(currentDescriptor));
+    return currentTableRows;
+  }
+  const currentProfiles=new Map(readActorRows('sprite_profiles').map(currentProfileRow=>[currentProfileRow[0],currentProfileRow]));
+  const currentSheetRows=readActorRows('sprite_sheet_versions');
+  const currentFrameRows=readActorRows('sprite_frames');
+  const currentClipRows=readActorRows('sprite_clips');
+  const currentSequenceRows=readActorRows('sprite_clip_frames');
+  const currentMarkerRows=readActorRows('sprite_markers');
+  const currentBindingRows=readActorRows('sprite_action_bindings');
+  const currentLockedHashes=new Map(registeredAssetFiles.map(currentFileRecord=>[currentFileRecord.source_path,currentFileRecord.sha256]));
+  const currentSelectedPaths=new Set();
+  const currentStoryProfiles=new Map();
+  const currentSourceProfiles=new Map();
+  for(const currentSheetRow of currentSheetRows){
+    const [,,,,currentMetadataPath,currentSourceData,currentMetadataHash]=currentSheetRow;
+    if(currentLockedHashes.get(currentMetadataPath)!==currentMetadataHash)continue;
+    if(!currentSourceData||typeof currentSourceData!=='object'||Array.isArray(currentSourceData)||currentSourceData.legacyPath)
+      throw Error('시트 출처 메타데이터 오류 '+currentMetadataPath);
+    currentSourceProfiles.set(currentMetadataPath.slice(0,-'.animation.json'.length),currentSourceData);
+  }
+  const currentActorSettings={player:{sheets:{}},walk_only:{},combat_idle:{},battle_scale:{},field_playback:{}};
+  const currentPlayerProfile=currentActorSettings.player;
+  const currentFieldSettings=currentActorSettings.field_playback;
+  function requireCommonSetting(currentSettingsRecord,currentSettingName,currentSettingValue){
+    if((currentSettingsRecord[currentSettingName]??=currentSettingValue)!==currentSettingValue)throw Error('공용 재생 설정 충돌 '+currentSettingName);
+  }
+  for(const [actorId,context,action,animationId,version,clipId,fps,height,scale,fixedFrame] of currentBindingRows){
+    const [,kind,name,direction,retired]=currentProfiles.get(actorId);
+    if(retired)continue;
+    const matchesSheet=currentRow=>currentRow[0]===animationId&&currentRow[1]===version;
+    const [,,,,metadataPath,sourceMetadata,metadataHash]=currentSheetRows.find(matchesSheet);
+    if(currentLockedHashes.get(metadataPath)!==metadataHash||currentSourceProfiles.get(metadataPath.replace(/\.animation\.json$/,''))!==sourceMetadata)
+      throw Error('시트와 소비자 잠금 불일치 '+metadataPath);
+    const sheetPrefix=metadataPath.replace(/\.animation\.json$/,'');
+    const sheetData=JSON.parse(readFileSync(resolve(assetRepositoryRoot,metadataPath)));
+    if(sheetData.animationId!==animationId||sheetData.version!==version)throw Error('시트 버전 오류 '+animationId);
+    const selectedClip=currentClipRows.find(currentRow=>matchesSheet(currentRow)&&currentRow[2]===clipId);
+    if(!selectedClip)throw Error('동작 클립 누락 '+animationId);
+    const sheetFrames=currentFrameRows.filter(matchesSheet).sort((first,second)=>first[3]-second[3]);
+    const sheetClips=currentClipRows.filter(matchesSheet).sort((first,second)=>first[3]-second[3]);
+    const sheetMarkers=currentMarkerRows.filter(matchesSheet).sort((first,second)=>first[5]-second[5]);
+    if(sheetFrames.length!==sheetData.frames.length||sheetClips.length!==sheetData.clips.length||sheetMarkers.length!==(sheetData.markers??[]).length)
+      throw Error('시트 구성 불일치 '+animationId);
+    for(const [,,id,index,x,y,width,frameHeight,anchorX,anchorY] of sheetFrames){
+      const frame=sheetData.frames[index];
+      if(frame.frameId!==id||frame.rect.x!==x||frame.rect.y!==y||frame.rect.width!==width||frame.rect.height!==frameHeight||
+        frame.anchor.x!==Number(anchorX)||frame.anchor.y!==Number(anchorY))throw Error('시트 프레임 불일치 '+animationId);
+    }
+    for(const [,,id,index,clipAction,clipDirection,loop,next] of sheetClips){
+      const clip=sheetData.clips[index];
+      const sequence=currentSequenceRows.filter(row=>matchesSheet(row)&&row[2]===id);
+      if(clip.clipId!==id||clip.action!==clipAction||clip.direction!==clipDirection||clip.loop!==loop||clip.nextClipId!==next||
+         sequence.length!==clip.frames.length||sequence.some(row=>clip.frames[row[3]].frameId!==row[4]||clip.frames[row[3]].durationMs!==row[5]))
+        throw Error('시트 클립 불일치 '+animationId);
+    }
+    for(const [,,id,index,type,order] of sheetMarkers){
+      const marker=sheetData.markers[order];
+      if(marker.clipId!==id||marker.frameIndex!==index||marker.type!==type)throw Error('시트 마커 불일치 '+animationId);
+    }
+    for(const selectedPath of [metadataPath,sheetPrefix+'.png'])currentSelectedPaths.add(selectedPath);
+    if(context==='field')requireCommonSetting(currentFieldSettings,'fps',fps);
+    if(kind==='player'){
+      requireCommonSetting(currentPlayerProfile,'character',actorId);
+      requireCommonSetting(currentPlayerProfile,'outfit',sheetPrefix.split('/')[4]);
+      currentPlayerProfile.artwork=direction;
+      if(!action.startsWith('rest-'))currentPlayerProfile.sheets[action]=sheetPrefix.split('/').slice(5).join('/');
+    }else if(kind==='monster'){
+      const currentVersionFolder=sheetPrefix.split('/').at(-2);
+      if(context==='battle'&&action==='idle')currentActorSettings.combat_idle[actorId]=currentVersionFolder.split('-').at(-1);
+      if(Number(scale)!==1)currentActorSettings.battle_scale[actorId+'/'+currentVersionFolder]=Number(scale);
+      if(context==='field')requireCommonSetting(currentFieldSettings,'monster_height_ratio',Number(height)/sheetFrames[0][7]);
+    }else{
+      if(fixedFrame!==null)currentActorSettings.walk_only[actorId]={display_name:name,idle_frame:fixedFrame};
+      currentStoryProfiles.set(sheetPrefix+'/'+action,{name,fps,bodyHeight:Number(height)});
+    }
+  }
+  if(!readLedgerFile('manifest.yaml').equals(currentManifestBytes))throw Error('목록 생성 중 원장 변경');
+  const currentLockPath=new URL('../actor-ledger.lock.yaml',import.meta.url);
+  const currentLockText=JSON.stringify(currentTableHashes,null,2)+'\n';
+  if(checkExistingModules){
+    if(readFileSync(currentLockPath,'utf8')!==currentLockText)throw Error('스프라이트 DB 잠금 갱신 필요');
+  }
+  function saveLock(){if(!checkExistingModules)writeFileSync(currentLockPath,currentLockText);}
+  return {saveLock,sources:currentSourceProfiles,settings:currentActorSettings,stories:currentStoryProfiles,files:registeredAssetFiles.filter(record=>currentSelectedPaths.has(record.source_path))};
+}

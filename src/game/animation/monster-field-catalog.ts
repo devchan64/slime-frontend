@@ -1,4 +1,4 @@
-// prepare:sprite-assets로 생성. sprite-assets.lock.yaml과 actor-sprites.yaml에서 관리한다.
+// prepare:sprite-assets로 생성. sprite-assets.lock.yaml과 actor-ledger.lock.yaml에서 관리한다.
 import registeredMonsterSheet0 from '../../../../slime-assets/assets/sprites/monsters/registered/ash-fox/idle-v1/sheet.animation.json';
 import registeredMonsterSheet1 from '../../../../slime-assets/assets/sprites/monsters/registered/ash-fox/idle-v2/sheet.animation.json';
 import registeredMonsterSheet2 from '../../../../slime-assets/assets/sprites/monsters/registered/beast/idle-v1/sheet.animation.json';

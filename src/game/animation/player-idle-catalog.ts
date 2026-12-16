@@ -1,5 +1,5 @@
-// prepare:sprite-assets로 생성. sprite-assets.lock.yaml과 actor-sprites.yaml에서 관리한다.
+// prepare:sprite-assets로 생성. sprite-assets.lock.yaml과 actor-ledger.lock.yaml에서 관리한다.
 import selectedSheetMetadata from '../../../../slime-assets/assets/characters/default/animations/light-leather/idle/idle-26frames-v1.animation.json';
-import selectedSourceMetadata from '../../../../slime-assets/assets/characters/default/animations/light-leather/idle/idle-26frames-v1.source.json';
+const selectedSourceMetadata={"referenceBodyHeight":708,"gameBodyHeight":80,"bodyReference":{"frameId":"down_left.20","headY":14}};
 export {selectedSheetMetadata,selectedSourceMetadata};
 export const selectedSheetUrl=new URL('../../../../slime-assets/assets/characters/default/animations/light-leather/idle/idle-26frames-v1.png',import.meta.url).href;

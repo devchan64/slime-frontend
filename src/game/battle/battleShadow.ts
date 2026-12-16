@@ -1,4 +1,4 @@
-import {parse} from 'yaml';
+import {registeredMonsterSources} from '../animation/monster-source-catalog';
 
 export type BattleShadowSettings = {width:number;height:number;opacity:number};
 export const DEFAULT_BATTLE_SPRITE_SHADOW:BattleShadowSettings = {width:0.48,height:0.1,opacity:0.45};
@@ -12,13 +12,11 @@ export function validateBattleShadowSettings(currentShadowSettings: BattleShadow
     throw new Error('전투 그림자 설정이 허용 범위를 벗어났습니다.');
   return currentShadowSettings;
 }
-const currentShadowSourceFiles = import.meta.glob<string>('../../../../slime-assets/assets/sprites/monsters/registered/*/*/sheet.source.yaml',{eager:true,query:'?raw',import:'default'});
 const currentShadowImageFiles = import.meta.glob<string>('../../../../slime-assets/assets/sprites/monsters/registered/*/*/sheet.png',{eager:true,query:'?url',import:'default'});
 const currentShadowProfiles = new Map<string,BattleShadowSettings>();
-for (const [currentSourcePath,currentSourceText] of Object.entries(currentShadowSourceFiles)) {
-  const currentSourceRecord = parse(currentSourceText);
-  const currentImageUrl = currentShadowImageFiles[currentSourcePath.replace(/\.source\.yaml$/,'.png')];
-  if (currentSourceRecord?.battleShadow && currentImageUrl)
+for (const [currentSourcePath,currentSourceRecord] of Object.entries(registeredMonsterSources)) {
+  const currentImageUrl = currentShadowImageFiles['../../../../slime-assets/'+currentSourcePath];
+  if ('battleShadow' in currentSourceRecord && currentSourceRecord.battleShadow && currentImageUrl)
     currentShadowProfiles.set(new URL(currentImageUrl,import.meta.url).href,validateBattleShadowSettings(currentSourceRecord.battleShadow));
 }
 export function resolveBattleSpriteShadow(currentImageUrl:string):BattleShadowSettings {

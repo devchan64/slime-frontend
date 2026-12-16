@@ -134,7 +134,8 @@ test('야외필드 대기 시트마다 앵커 위 머리 기준과 체급별 그
  const {resolveMonsterFieldShadow}=await import('../packages/field-renderer/field-renderer.mjs');
  for(const [id,asset] of Object.entries(ACTOR_IDLE_ASSETS)){
   if(id==='human'||id==='human-rest')continue;
-  const source=parse(readFileSync(new URL(asset.url.replace(/\.png$/,'.source.yaml')),'utf8'));
+  const currentActorLedger=JSON.parse(readFileSync('../slime-assets/ledger/actors/monster-'+id.replace(/-combat$/,'')+'.yaml'));
+  const source=currentActorLedger.sprite_sheet_versions.rows.find(row=>row[0]===asset.animation.data.animationId&&row[1]===asset.animation.data.version)[5];
   if(id==='ash-fox-combat'){
    assert.equal(source.gameBodyHeight,80);
    assert.equal(source.referenceBodyHeight,269.25);

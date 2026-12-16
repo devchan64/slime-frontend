@@ -89,15 +89,15 @@ node scripts/verify-cell-animation-browser.mjs /usr/bin/google-chrome
 
 ## 게임 개체 등록과 재생
 
-원본 PNG와 메타데이터를 에셋 저장소에 등록하고 프론트엔드의 `sprite-assets.lock.yaml`에 원본 경로와 SHA-256을 고정한다. 별도 설정은 [actor-sprites.yaml](../../../actor-sprites.yaml)에 둔다. 아래 경로는 에셋 저장소 기준이다.
+원본 PNG와 메타데이터를 에셋 저장소에 등록하고 프론트엔드의 `sprite-assets.lock.yaml`에 원본 경로와 SHA-256을 고정한다. 시트와 재생 설정은 에셋 DB에서 관리한다. 빌드는 캐릭터별 `ledger/actors/<유형>-<ID>.yaml`을 읽고 [actor-ledger.lock.yaml](../../../actor-ledger.lock.yaml)로 검증한다. 시트별 출처와 신체 기준·그림자는 `sprite_sheet_versions.source_metadata`에서 가져온다. PNG와 좌표 파일만 개별 잠금에 등록한다. 아래 설정 이름은 DB에서 생성한 값이다. 아래 경로는 에셋 저장소 기준이다.
 
 | 대상 | 등록할 데이터 |
 |---|---|
-| 스토리 동료 | `assets/characters/<id>/animations/field/field-v1.{png,animation.json,source.json}`에 `idle`과 `walk`를 넣는다. 출처의 `actorId`, `displayName`, `sha256`, 동작별 `fps`와 `bodyHeight`를 사용한다. |
-| 투명 걷기 | 같은 캐릭터의 `animations/walk/`에 `walk-v1.png`, `walk-v1.animation.json`, `source.yaml`을 등록하면 걷기만 교체된다. 걷기만 있는 동료는 `walk_only.<id>`에 `display_name`과 0부터 시작하는 `idle_frame`을 지정한다. |
+| 스토리 동료 | `assets/characters/<id>/animations/field/field-v1.{png,animation.json}`에 `idle`과 `walk`를 넣는다. 원장의 배우 ID와 표시 이름, 동작별 재생 속도와 신체 높이를 사용한다. |
+| 투명 걷기 | 같은 캐릭터의 `animations/walk/`에 `walk-v1.png`와 `walk-v1.animation.json`을 등록하면 걷기만 교체된다. 걷기만 있는 동료는 프로필 이름과 대기 동작의 `fixed_frame_index`를 지정한다. |
 | 플레이어 | `player.character`, `outfit`, `artwork`와 `sheets`로 현재 플레이어 외형을 선택한다. 각 경로는 `assets/characters/<character>/animations/<outfit>/` 아래의 확장자를 뺀 경로다. 대기, 휴식 진입·유지·해제, 걷기, 준비, 베기 클립과 출처의 신체 기준이 필요하다. |
 | 몬스터 | `assets/sprites/monsters/registered/<id>/<action>-vN/sheet.{png,animation.json}`을 등록한다. `idle`은 필수이며 `walk`, `ready`, `attack`, `hurt`는 제공하는 동작만 등록한다. 애니메이션 ID는 `monster.<id>.<action>`이고 단일 클립 원본 방향은 해당 대기와 맞춘다. 준비 시트를 추가할 때는 편집기 명칭 원본 `assets/ui/animation-labels.yaml`에도 대기 명칭을 등록한다. |
-| 전투 변형 | 일반 대기와 다른 대기를 쓰면 `combat_idle.<id>`에 추가 버전을 지정한다. 시트별 보정은 `battle_scale`의 `<id>/<action>-vN`에 양수 배율로 지정한다. |
+| 전투 변형 | 별도 대기는 battle 문맥의 idle 동작에 연결한다. 시트별 보정은 `scale_ratio`에 양수 배율로 지정한다. |
 
 프론트엔드에서 `npm run prepare:sprite-assets`로 정적 모듈을 생성하고 `npm run check:sprite-assets`로 원본과 생성 결과를 검증한다. 생성된 카탈로그는 직접 수정하지 않는다. 스토리는 ID 또는 표시 이름을, 몬스터는 게임 데이터의 `monsterTypeId`를 사용한다. 등록은 게임의 등장 위치나 서버 스폰 규칙을 변경하지 않는다.
 

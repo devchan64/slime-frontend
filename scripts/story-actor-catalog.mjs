@@ -1,15 +1,14 @@
 import {readFileSync,writeFileSync} from 'node:fs';
 import {resolve} from 'node:path';
-import {parse} from 'yaml';
 
-import {spriteRegistrationData} from './actor-registration.mjs';
+
 
 // 잠금된 원본만 정적 import로 생성한다. 시트와 재생 설정은 별도로 유지한다.
-export function storyActorModule(registeredAssetFiles,assetRepositoryRoot,walkOnlyActors=spriteRegistrationData.walk_only) {
+export function storyActorModule(registeredAssetFiles,assetRepositoryRoot,walkOnlyActors={},currentStoryProfiles=new Map(),currentSourceProfiles=new Map()) {
   const registeredAssetHashes=new Map(registeredAssetFiles.map(assetFileRecord=>[assetFileRecord.source_path,assetFileRecord.sha256]));
   const registeredActorIds=new Set();
   for(const registeredSourcePath of registeredAssetHashes.keys()){
-    const matchedActorPath=registeredSourcePath.match(/^assets\/characters\/([a-z][a-z0-9_-]{0,63})\/animations\/(?:field\/field-v1\.|walk\/(?:walk-v1\.|source\.yaml))/);
+    const matchedActorPath=registeredSourcePath.match(/^assets\/characters\/([a-z][a-z0-9_-]{0,63})\/animations\/(?:field\/field-v1\.|walk\/walk-v1\.)/);
     if(matchedActorPath)registeredActorIds.add(matchedActorPath[1]);
   }
   if(!registeredActorIds.size)throw Error('등록된 필드 배우가 없습니다.');
@@ -24,14 +23,12 @@ export function storyActorModule(registeredAssetFiles,assetRepositoryRoot,walkOn
       const currentSheetPrefix=currentSheetRoot+currentSheetType+'-v1';
       if(![...registeredAssetHashes.keys()].some(currentAssetPath=>currentAssetPath.startsWith(currentSheetRoot)))continue;
       const isWalkingSheet=currentSheetType==='walk';
-      const sourceProfilePath=isWalkingSheet?currentSheetRoot+'source.yaml':currentSheetPrefix+'.source.json';
-      for(const requiredAssetPath of [currentSheetPrefix+'.png',currentSheetPrefix+'.animation.json',sourceProfilePath])
+      for(const requiredAssetPath of [currentSheetPrefix+'.png',currentSheetPrefix+'.animation.json'])
         if(!registeredAssetHashes.has(requiredAssetPath))throw Error('필드 배우 잠금 누락 '+requiredAssetPath);
-      const sourceProfileText=readFileSync(resolve(assetRepositoryRoot,sourceProfilePath),'utf8');
-      const actorSourceProfile=isWalkingSheet?parse(sourceProfileText):JSON.parse(sourceProfileText);
+      const actorSourceProfile=currentSourceProfiles.get(currentSheetPrefix);
+      if(!actorSourceProfile)throw Error('필드 배우 원장 출처 누락 '+currentSheetPrefix);
       const actorSheetMetadata=JSON.parse(readFileSync(resolve(assetRepositoryRoot,currentSheetPrefix+'.animation.json'),'utf8'));
-      if(actorSourceProfile.sha256!==registeredAssetHashes.get(currentSheetPrefix+'.png')||
-        actorSheetMetadata.animationId!=='character.'+registeredActorId+'.'+currentSheetType)
+      if(actorSheetMetadata.animationId!=='character.'+registeredActorId+'.'+currentSheetType)
         throw Error('필드 배우 시트 등록 정보 불일치 '+registeredActorId);
       const actorClipProfiles=isWalkingSheet?{walk:{fps:actorSourceProfile.playback_fps,bodyHeight:actorSourceProfile.referenceBodyHeight}}:actorSourceProfile.clips;
       if(!isWalkingSheet){
@@ -39,6 +36,11 @@ export function storyActorModule(registeredAssetFiles,assetRepositoryRoot,walkOn
         actorDisplayName=actorSourceProfile.displayName;
       }
       for(const currentActionName of isWalkingSheet?['walk']:['idle','walk']){
+        const selectedStoryBinding=currentStoryProfiles.get(currentSheetPrefix+'/'+currentActionName);
+        if(selectedStoryBinding){
+          actorDisplayName=selectedStoryBinding.name;
+          actorClipProfiles[currentActionName]={fps:selectedStoryBinding.fps,bodyHeight:selectedStoryBinding.bodyHeight};
+        }
         const currentClipProfile=actorClipProfiles?.[currentActionName];
         if(!Number.isSafeInteger(currentClipProfile?.fps)||currentClipProfile.fps<1||currentClipProfile.fps>1000||
           !Number.isFinite(currentClipProfile.bodyHeight)||currentClipProfile.bodyHeight<=0||
@@ -66,8 +68,8 @@ export function storyActorModule(registeredAssetFiles,assetRepositoryRoot,walkOn
   return [...generatedImportLines,'export const actors = [',...generatedActorEntries,'];',''].join('\n');
 }
 
-export function prepareStoryActorModule(files,root,output,check){
-  const source=storyActorModule(files,root);
+export function prepareStoryActorModule(files,root,output,check,currentActorLedger){
+  const source=storyActorModule(files,root,currentActorLedger.settings.walk_only,currentActorLedger.stories,currentActorLedger.sources);
   let previous;
   try{previous=readFileSync(output,'utf8');}catch(error){if(error.code!=='ENOENT')throw error;}
   if(source===previous)return;

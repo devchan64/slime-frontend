@@ -1,3 +1,4 @@
+import {loadActorLedger} from './actor-ledger.mjs';
 import {preparePlayerCatalog} from './actor-registration.mjs';
 import {prepareMonsterActorModules} from './monster-actor-catalog.mjs';
 import {prepareStoryActorModule} from './story-actor-catalog.mjs';
@@ -73,10 +74,12 @@ try {
     verifiedAssetRecords.push(currentSourcePath);
   }
   if (spriteAssetsSelected) {
-    preparePlayerCatalog(assetLockRecord.files,assetRepositoryDirectory,resolve(frontendRootDirectory,'src/game/animation'),process.argv.includes('--check'));
-    prepareMonsterActorModules(assetLockRecord.files,assetRepositoryDirectory,resolve(frontendRootDirectory,'src/game/animation'),process.argv.includes('--check'));
-    prepareStoryActorModule(assetLockRecord.files,assetRepositoryDirectory,
-      resolve(frontendRootDirectory,'src/game/story-actor-catalog.ts'),process.argv.includes('--check'));
+    const currentActorLedger=loadActorLedger(assetRepositoryDirectory,assetLockRecord.files,process.argv.includes('--check'));
+    preparePlayerCatalog(currentActorLedger.files,assetRepositoryDirectory,resolve(frontendRootDirectory,'src/game/animation'),process.argv.includes('--check'),currentActorLedger);
+    prepareMonsterActorModules(currentActorLedger.files,assetRepositoryDirectory,resolve(frontendRootDirectory,'src/game/animation'),process.argv.includes('--check'),currentActorLedger.settings);
+    prepareStoryActorModule(currentActorLedger.files,assetRepositoryDirectory,
+      resolve(frontendRootDirectory,'src/game/story-actor-catalog.ts'),process.argv.includes('--check'),currentActorLedger);
+    currentActorLedger.saveLock();
     for (const currentRegistryRecord of registeredSourcePaths.values()) {
       // 폐기 원본은 이력 보존 대상이며 활성 스프라이트 해상도 검증에서 제외한다.
       if (currentRegistryRecord.source.lifecycle_status === 'retired') continue;
