@@ -20,14 +20,14 @@ files:
   source_path: assets/characters/default/animations/light-leather/idle/idle-26frames-v1.source.json
   sha256: a618cfee3c5164f98cd8ef4c1dc71f75de304af28e0f64e94f37783638b217ea
 - path: assets/characters/default/rest-v2/rest-v2.animation.json
-  source_path: assets/characters/default/animations/light-leather/rest/rest-v5.animation.json
-  sha256: d82223e3bd24675fdce7e561393b8da6e99a1899eb6a52a7230be35884761070
+  source_path: assets/characters/default/animations/light-leather/rest/rest-32frames-v1.animation.json
+  sha256: 93a6dc0459548bacaa41849607608ac1d673cf48d3625fd2e28b8a6a71a28a0e
 - path: assets/characters/default/rest-v2/rest-v2.png
-  source_path: assets/characters/default/animations/light-leather/rest/rest-v5.png
-  sha256: 0d7dafa1acaf9c66ec6cb19377c79568bb163ae89042c408d96ab9c3cba225f1
+  source_path: assets/characters/default/animations/light-leather/rest/rest-32frames-v1.png
+  sha256: de5b1b9f1dd74a30e82ebeb61079362b2d6354eba80a1c8d55800dd67a9ccf74
 - path: assets/characters/default/rest-v2/source.json
-  source_path: assets/characters/default/animations/light-leather/rest/rest-v5.source.json
-  sha256: 70a2ea3e6f017de632946751e88275f04edbd62070a45e8fa582a68ed5ec5e2c
+  source_path: assets/characters/default/animations/light-leather/rest/rest-32frames-v1.source.json
+  sha256: 6accf201eb5bfb1a45bd3e59c9625d1332c7d48454d3fc4501fbe7ab957e202c
 - path: assets/monsters/standing-v1/ash-fox-idle-v1.animation.json
   source_path: assets/sprites/monsters/standing-v1/down-left-v1/ash-fox-idle-v1.animation.json
   sha256: 47a88c115904909a464b56bcac3de2e29171573e075809a53b53c62b49fb51c8
