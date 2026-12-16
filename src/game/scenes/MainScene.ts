@@ -7,7 +7,7 @@ import { resolveTurnPlaquePosition } from "../battle/turnPlaquePlacement";
 import { movementOutlineEdges } from '../battle/movementOutline';
 import {queueMonsterAttackAssets} from '../animation/monsterAttack';
 import registeredEffectProfiles from '../../../../slime-assets/assets/sprites/effects/catalog.yaml';
-import {BATTLE_BACKGROUND_TEXTURE_KEY, preloadBattleActionEffects, queueFieldBattleBackground} from '../battle/actionEffects';
+import {BATTLE_BACKGROUND_TEXTURE_KEY, preloadBattleActionEffects, queueBattleBackgrounds} from '../battle/actionEffects';
 import {BattleActionPresentation} from '../battle/actionPresentation';
 import {BOARD_ANIMATION_FRAME_RATE} from '../animation/boardAnimation';
 import {findNearestWalkableTile} from '../terrain/nearestWalkableTile';
@@ -434,7 +434,7 @@ export class MainScene extends Phaser.Scene {
     }
   }
   private selected: Position | null = null;
-  private fieldBackgroundTextureKey = BATTLE_BACKGROUND_TEXTURE_KEY;
+  private battleBackgrounds = { action: BATTLE_BACKGROUND_TEXTURE_KEY, terrain: BATTLE_BACKGROUND_TEXTURE_KEY };
   private currentMapResourceKeys?:Set<string>;
   private currentActorResourceKinds?:string[];
   private rotation: MapRotation = 0;
@@ -511,7 +511,7 @@ export class MainScene extends Phaser.Scene {
     preloadFieldBattleEffects(this);
     if(!this.currentMapResourceKeys)preloadFieldRestEffectSprite(this);
     preloadBattleActionEffects(this);
-    if (this.state) this.fieldBackgroundTextureKey = queueFieldBattleBackground(this, this.state.map.id);
+    if (this.state) this.battleBackgrounds = queueBattleBackgrounds(this, this.state.map.id);
     if(!this.currentMapResourceKeys)preloadSafeBarrierAuraSprite(this);
     if(!this.currentMapResourceKeys)preloadSafeTower(this);
     if(!this.currentMapResourceKeys)preloadFieldScenery(this);
@@ -543,7 +543,7 @@ export class MainScene extends Phaser.Scene {
     });
     // 지역 배경은 장면 생성 이후에도 로드될 수 있으므로 완료된 현재 배경만 다시 그린다.
     const redrawLoadedBattleBackground=(currentTextureKey:string)=>{
-      if(currentTextureKey===this.fieldBackgroundTextureKey && this.state?.battle && this.sys.isActive())this.draw();
+      if(currentTextureKey===this.battleBackgrounds.terrain && this.state?.battle && this.sys.isActive())this.draw();
     };
     this.load.on(Phaser.Loader.Events.FILE_COMPLETE,redrawLoadedBattleBackground);
     registerSceneCleanup(()=>this.load.off(Phaser.Loader.Events.FILE_COMPLETE,redrawLoadedBattleBackground));
@@ -588,7 +588,7 @@ export class MainScene extends Phaser.Scene {
     });
     if (this.state) {
       if (this.state.battle) queueMonsterAttackAssets(this, this.state.battle);
-      this.fieldBackgroundTextureKey = queueFieldBattleBackground(this, this.state.map.id);
+      this.battleBackgrounds = queueBattleBackgrounds(this, this.state.map.id);
       this.load.start();
     }
     try { createTerrainAtlas(this,this.currentMapResourceKeys); }
@@ -753,11 +753,11 @@ export class MainScene extends Phaser.Scene {
       this.load.start();
     }
     if (this.sys.isActive() && this.state?.map.id !== s.map.id) {
-      this.fieldBackgroundTextureKey = queueFieldBattleBackground(this, s.map.id);
+      this.battleBackgrounds = queueBattleBackgrounds(this, s.map.id);
       this.load.start();
     }
     if(!this.battleActionPresentation)this.battleActionPresentation=new BattleActionPresentation(this, () =>
-      this.textures.exists(this.fieldBackgroundTextureKey) ? this.fieldBackgroundTextureKey : BATTLE_BACKGROUND_TEXTURE_KEY, () => this.state?.me.id);
+      this.textures.exists(this.battleBackgrounds.action) ? this.battleBackgrounds.action : BATTLE_BACKGROUND_TEXTURE_KEY, () => this.state?.me.id);
     this.battleActionPresentation.synchronizePresentationState(s.battle,`${s.generation}:${s.epoch}:${s.location.id}`);
     const sameField=this.state&&!this.state.battle&&!s.battle&&this.state.location.id===s.location.id
       &&this.state.epoch===s.epoch&&this.state.generation===s.generation;
@@ -1324,8 +1324,8 @@ export class MainScene extends Phaser.Scene {
     const theme = field?.environment?.themeId ?? s.map.id;
     const blocked = s.battle?.blocked ?? s.map.blocked;
     if (!this.backdropLayer) this.backdropLayer = createBackdrop(this);
-    const currentBackdropTextureKey=field && this.textures.exists(this.fieldBackgroundTextureKey)
-      ? this.fieldBackgroundTextureKey : BACKDROP_KEY;
+    const currentBackdropTextureKey=field && this.textures.exists(this.battleBackgrounds.terrain)
+      ? this.battleBackgrounds.terrain : BACKDROP_KEY;
     if(this.backdropLayer.texture.key!==currentBackdropTextureKey)this.backdropLayer.setTexture(currentBackdropTextureKey);
     fitBackdrop(this.backdropLayer, this.cameras.main,
       this.project({column:(definition.columns-1)/2,row:(definition.rows-1)/2}),
