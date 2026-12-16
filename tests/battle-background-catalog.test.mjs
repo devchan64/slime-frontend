@@ -1,3 +1,4 @@
+import {assetCatalog} from '../scripts/asset-catalog.mjs';
 import {createHash} from 'node:crypto';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -40,7 +41,7 @@ test('채택한 전투필드 배경은 액션 원본과 분리하고 나머지 �
   const root = '../slime-assets/assets';
   const index = parse(await readFile(root + '/maps/field_tiles/index.yaml', 'utf8'));
   const ids = Object.keys(index.data.includes.maps);
-  const registry = parse(await readFile('../slime-assets/asset-registry.yaml', 'utf8'));
+  const registry = assetCatalog('../slime-assets');
   const hashes = new Set();
   for (const id of ids) {
     const {action, terrain} = queueBattleBackgrounds(scene, id);

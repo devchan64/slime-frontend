@@ -1,3 +1,6 @@
+import {assetCatalog} from '../scripts/asset-catalog.mjs';
+import {parse} from 'yaml';
+import {fileURLToPath} from 'node:url';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -13,7 +16,13 @@ test('중복 키·경로 이탈·자료형 오류·빈 목록을 거절한다',(
 });
 test('현재 지형 목록의 전체 경로가 로더 계약을 충족한다',()=>{
  const currentYamlText=readFileSync(new URL('../src/game/terrain/terrain.asset-list.yaml',import.meta.url),'utf8');
- assert.match(buildAssetListModule(currentYamlText,'/asset-root'),/farm-embankment-v1.png/);
+ const moduleText=buildAssetListModule(currentYamlText,'/asset-root');
+ const root=fileURLToPath(new URL('../../slime-assets/',import.meta.url));
+ const active=new Set(assetCatalog(root).assets.filter(entry=>entry.source.lifecycle_status!=='retired').map(entry=>entry.path));
+ for(const path of Object.values(parse(currentYamlText))){
+  assert.ok(active.has(path),path);
+  assert.ok(moduleText.includes(JSON.stringify('/asset-root/'+path)),path);
+ }
 });
 
 test('공통 재질 매핑은 중복 코드·프레임과 잘못된 YAML을 거절한다',async()=>{

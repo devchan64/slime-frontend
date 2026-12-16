@@ -1,3 +1,4 @@
+import {assetCatalog} from './asset-catalog.mjs';
 import {readFile,realpath,stat} from 'node:fs/promises';
 import {resolve,sep} from 'node:path';
 import {createHash} from 'node:crypto';
@@ -18,7 +19,7 @@ function verifyContentImageHash(currentSourceBytes,currentExpectedHash){
  if(!/^[a-f0-9]{64}$/.test(currentExpectedHash)||createHash('sha256').update(currentSourceBytes).digest('hex')!==currentExpectedHash)throw Error('콘텐츠 이미지 해시 불일치');
 }
 export async function collectContentImageFiles(currentAssetRoot){
- const currentRegistryRecord=parseContentImageDocument(await readBoundedContentFile(currentAssetRoot,'asset-registry.yaml'));
+ const currentRegistryRecord=assetCatalog(currentAssetRoot);
  if(!Array.isArray(currentRegistryRecord.assets))throw Error('에셋 원장 등록부 오류');
  const currentPublishedImages=new Map();
  for(const currentImageRecord of currentRegistryRecord.assets){
@@ -37,7 +38,7 @@ export async function collectContentImageFiles(currentAssetRoot){
 export function createContentImagePlugin(currentAssetRoot){
  let currentCachedSignature='',currentCachedImages=null;
  async function loadCurrentPublishedImages(){
-  const currentPointerStatus=await stat(resolve(currentAssetRoot,'asset-registry.yaml'));
+  const currentPointerStatus=await stat(resolve(currentAssetRoot,'ledger/manifest.yaml'));
   const currentPointerSignature=currentPointerStatus.mtimeMs+':'+currentPointerStatus.size;
   if(currentCachedSignature!==currentPointerSignature){
    currentCachedImages=await collectContentImageFiles(currentAssetRoot);

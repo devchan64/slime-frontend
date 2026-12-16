@@ -72,7 +72,7 @@ test('필드 등록부 변경은 배경음 재로딩에서 제외하고 음원 �
   const currentMusicPlugin=createMapMusicPlugin();
   const currentMusicModule={id:resolve('../slime-assets/assets/audio/map-bgm.yaml')};
   const otherRegisteredModule={id:'other'};
-  const currentRegistryPath=resolve('../slime-assets/asset-registry.yaml');
+  const currentRegistryPath=resolve('../slime-assets/ledger/manifest.yaml');
   const currentRegistryText=readFileSync(currentRegistryPath,'utf8');
   currentMusicPlugin.load.call({addWatchFile(){}},currentMusicModule.id);
   const registryFileNode={file:currentRegistryPath,importers:new Set([currentMusicModule])};
@@ -81,7 +81,7 @@ test('필드 등록부 변경은 배경음 재로딩에서 제외하고 음원 �
   const filteredMusicModules=contents=>currentMusicPlugin.handleHotUpdate({
     file:currentRegistryPath,modules:currentChangedModules,read:async()=>contents
   });
-  assert.deepEqual(await filteredMusicModules(currentRegistryText.replace('image.effects.', 'image.changed.')),[otherRegisteredModule,sharedFileNode]);
-  assert.deepEqual(await filteredMusicModules(currentRegistryText.replace('audio.bgm.', 'audio.changed.')),currentChangedModules);
+  assert.deepEqual(await filteredMusicModules(currentRegistryText + '\n# unrelated'),[otherRegisteredModule,sharedFileNode]);
+  assert.deepEqual(await filteredMusicModules(currentRegistryText.replace('asset_registrations:', 'unavailable:')),currentChangedModules);
   assert.equal(await filteredMusicModules('assets: ['),undefined);
 });

@@ -1,3 +1,4 @@
+import {assetCatalog} from './asset-catalog.mjs';
 import {readAsset,generateSheets} from './animation-ledger.mjs';
 import {loadActorLedger} from './actor-ledger.mjs';
 import {preparePlayerCatalog} from './actor-registration.mjs';
@@ -28,7 +29,7 @@ function readUniqueDocument(documentFilePath) {
 }
 try {
   console.log(`${new Date().toISOString()}/${selectedLogArea}/start 원본 ${assetRepositoryDirectory}`);
-  const assetRegistryRecord = readUniqueDocument(resolve(assetRepositoryDirectory, 'asset-registry.yaml'));
+  const assetRegistryRecord = assetCatalog(assetRepositoryDirectory);
   const assetLockRecord = readUniqueDocument(resolve(frontendRootDirectory, selectedLockFilename));
   if (assetRegistryRecord.schema_version !== 1 || Object.keys(assetRegistryRecord).sort().join() !== 'assets,schema_version' || !Array.isArray(assetRegistryRecord.assets)) throw Error('에셋 등록부 계약 오류');
   if (assetLockRecord.schema_version !== 1 || assetLockRecord.repository !== 'slime-assets' || Object.keys(assetLockRecord).sort().join() !== 'files,repository,schema_version' || !Array.isArray(assetLockRecord.files)) throw Error('에셋 잠금 계약 오류');

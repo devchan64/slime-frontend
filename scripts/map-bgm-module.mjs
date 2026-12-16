@@ -1,3 +1,4 @@
+import {assetCatalog} from './asset-catalog.mjs';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
@@ -10,7 +11,7 @@ function readStrictYamlFile(currentFilePath) {
   return currentYamlDocument.toJS();
 }
 export function createMapMusicPlugin() {
-  const currentRegistryPath = REGISTERED_ASSET_ROOT + 'asset-registry.yaml';
+  const currentRegistryPath = REGISTERED_ASSET_ROOT + 'ledger/manifest.yaml';
   const loadedMusicModules = new Map();
   function musicRegistrySignature(currentRegistryEntries) {
     return JSON.stringify(currentRegistryEntries.filter(entry=>entry.managementId?.startsWith('audio.bgm.'))
@@ -25,7 +26,8 @@ export function createMapMusicPlugin() {
         loadedMusicModules.clear();
         return;
       }
-      const currentRegistrySignature = musicRegistrySignature(currentRegistryDocument.toJS().assets);
+      if (!currentRegistryDocument.toJS()?.tables?.asset_registrations) return currentUpdateContext.modules;
+      const currentRegistrySignature = musicRegistrySignature(assetCatalog(REGISTERED_ASSET_ROOT).assets);
       const unchangedMusicModule = currentModuleRecord =>
         loadedMusicModules.get(currentModuleRecord.id) === currentRegistrySignature;
       return currentUpdateContext.modules.filter(currentUpdatedModule => {
@@ -40,7 +42,7 @@ export function createMapMusicPlugin() {
     if (!currentModulePath.endsWith('/audio/map-bgm.yaml')) return null;
     const currentCatalogRecord = readStrictYamlFile(currentModulePath);
     loadedMusicModules.delete(currentModulePath);
-    const currentRegistryEntries = readStrictYamlFile(currentRegistryPath).assets;
+    const currentRegistryEntries = assetCatalog(REGISTERED_ASSET_ROOT).assets;
     const currentImportStatements = [], currentMapEntries = [];
     this.addWatchFile(currentModulePath);
     this.addWatchFile(currentRegistryPath);

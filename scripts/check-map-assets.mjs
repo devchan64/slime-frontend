@@ -1,3 +1,4 @@
+import {assetCatalog} from './asset-catalog.mjs';
 import {readAsset} from './animation-ledger.mjs';
 import { loadBillboardCatalogRecord } from './billboard-catalog.mjs';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -22,9 +23,7 @@ const assetLockRecord = assetLockDocument.toJS();
 if (assetLockRecord.schema_version !== 1 || assetLockRecord.repository !== 'slime-assets' || !Array.isArray(assetLockRecord.files)
     || Object.keys(assetLockRecord).sort().join() !== 'files,repository,schema_version') throw new Error('에셋 잠금 파일 계약 오류');
 const assetRepositoryDirectory = resolve(frontendRootDirectory, '../slime-assets');
-const assetRegistryDocument = parseDocument(readFileSync(resolve(assetRepositoryDirectory, 'asset-registry.yaml'), 'utf8'), { uniqueKeys: true });
-if (assetRegistryDocument.errors.length) throw assetRegistryDocument.errors[0];
-const assetRegistryRecord = assetRegistryDocument.toJS();
+const assetRegistryRecord = assetCatalog(assetRepositoryDirectory);
 if (assetRegistryRecord.schema_version !== 1 || !Array.isArray(assetRegistryRecord.assets)) throw new Error('에셋 등록부 계약 오류');
 const registeredSourceAssets = new Map(assetRegistryRecord.assets.map(currentAssetRecord => [currentAssetRecord.path, currentAssetRecord]));
 const billboardCatalogDocument = spriteAssetsSelected ? loadBillboardCatalogRecord(assetRepositoryDirectory) : null;

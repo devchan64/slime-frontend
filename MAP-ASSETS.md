@@ -35,4 +35,4 @@ SLIME_CONTENT_SNAPSHOT_ROOT=/absolute/slime-assets/snapshots/content npm run bui
 
 ## 콘텐츠 원장 지연 동기화 정정
 
-콘텐츠 이미지 플러그인은 `slime-assets/asset-registry.yaml`의 빌보드 경로와 SHA-256을 검증하여 게시합니다. 세대별 스냅샷 및 `SLIME_CONTENT_SNAPSHOT_ROOT`는 이미지 게시에 사용하지 않습니다. DB 편집 정보는 관리 주기 작업자가 에셋 원장·타입별 카탈로그에 지연 동기화하며, 원장을 Git으로 관리합니다. 앞의 스냅샷 기반 개발·빌드 설명보다 이 절을 우선합니다.
+콘텐츠 이미지 플러그인은 소유자별 원장(`slime-assets/ledger/`)의 빌보드 경로와 SHA-256을 검증하여 게시합니다. 세대별 스냅샷 및 `SLIME_CONTENT_SNAPSHOT_ROOT`는 이미지 게시에 사용하지 않습니다. DB 편집 정보는 관리 주기 작업자가 에셋 원장·타입별 카탈로그에 지연 동기화하며, 원장을 Git으로 관리합니다. 앞의 스냅샷 기반 개발·빌드 설명보다 이 절을 우선합니다.
