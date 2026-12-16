@@ -87,6 +87,8 @@ const COLORS = {
 };
 const SPAWN_REGION_OPACITY=0.35;
 const SPAWN_REGION_LINE_WIDTH=2;
+// 소금·모래 지면에서도 진영색이 묻히지 않도록 검수용 스폰 선 양쪽에 어두운 테두리를 남긴다.
+const SPAWN_REGION_OUTLINE={width:SPAWN_REGION_LINE_WIDTH+2,color:0x10222d,alpha:0.85};
 const TEXT = {
   fontFamily: "sans-serif",
   fontSize: "17px",
@@ -1053,10 +1055,13 @@ export class MainScene extends Phaser.Scene {
         }
         if(currentAllySpawnKeys.has(cellKey)||currentEnemySpawnKeys.has(cellKey)){
           const currentSpawnColor=currentAllySpawnKeys.has(cellKey)?COLORS.player:COLORS.enemy;
+          const currentSpawnPolygon=this.points(polygon);
           g.fillStyle(currentSpawnColor,SPAWN_REGION_OPACITY);
-          g.fillPoints(this.points(polygon),true);
+          g.fillPoints(currentSpawnPolygon,true);
+          g.lineStyle(SPAWN_REGION_OUTLINE.width,SPAWN_REGION_OUTLINE.color,SPAWN_REGION_OUTLINE.alpha);
+          g.strokePoints(currentSpawnPolygon,true);
           g.lineStyle(SPAWN_REGION_LINE_WIDTH,currentSpawnColor);
-          g.strokePoints(this.points(polygon),true);
+          g.strokePoints(currentSpawnPolygon,true);
           g.setData('battleSpawnRegion',currentAllySpawnKeys.has(cellKey)?'ally':'enemy');
         }
         if (isSafe && !s.map.safeTown) {
