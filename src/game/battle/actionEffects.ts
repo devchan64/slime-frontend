@@ -14,15 +14,19 @@ const ACTION_BACKGROUND_SOURCES = import.meta.glob<string>(
 const ACTION_BACKGROUND_IDS=new Set(Object.keys(ACTION_BACKGROUND_SOURCES).map(path=>path.slice(BATTLE_BACKGROUND_DIRECTORY.length,-'-v1.png'.length)));
 
 const TERRAIN_BACKGROUNDS = import.meta.glob<string>(
-  '../../../../slime-assets/assets/backgrounds/battlefield/*-v1.png',
+  [
+    '../../../../slime-assets/assets/backgrounds/battlefield/*-v1.png',
+    '../../../../slime-assets/assets/backgrounds/battlefield/mist-lake-v2.png',
+  ],
   { eager: true, query: '?url', import: 'default' },
 );
 
 export function queueBattleBackgrounds(scene: Phaser.Scene, mapId: string) {
   const action = queueActionBackground(scene, mapId);
-  const url = TERRAIN_BACKGROUNDS[`../../../../slime-assets/assets/backgrounds/battlefield/${mapId}-v1.png`];
+  const version = mapId === 'mist-lake' ? 'v2' : 'v1';
+  const url = TERRAIN_BACKGROUNDS[`../../../../slime-assets/assets/backgrounds/battlefield/${mapId}-${version}.png`];
   if (!url) return { action, terrain: action };
-  const terrain = `battlefield-${mapId}-v1`;
+  const terrain = `battlefield-${mapId}-${version}`;
   if (!scene.textures.exists(terrain)) scene.load.image(terrain, url);
   return { action, terrain };
 }
