@@ -1,0 +1,91 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdirSync,mkdtempSync,rmSync,writeFileSync} from 'node:fs';
+import {dirname,resolve} from 'node:path';
+import {tmpdir} from 'node:os';
+import {build} from 'esbuild';
+import {storyActorModule} from '../scripts/story-actor-catalog.mjs';
+import {monsterActorModules} from '../scripts/monster-actor-catalog.mjs';
+
+// 등록 데이터로 생성한 모듈만 교체한 뒤 실제 게임 로더와 상태 전환을 실행한다.
+test('신규 동료와 몬스터의 시트를 등록하면 개체별 코드 없이 재생한다',async currentTestContext=>{
+  const temporaryAssetRoot=mkdtempSync(resolve(tmpdir(),'slime-actor-registration-'));
+  currentTestContext.after(()=>rmSync(temporaryAssetRoot,{recursive:true,force:true}));
+  const registeredAssetFiles=[];
+  function registerFixtureAsset(currentAssetPath,currentAssetData){
+    const selectedAssetPath=resolve(temporaryAssetRoot,currentAssetPath);
+    mkdirSync(dirname(selectedAssetPath),{recursive:true});
+    writeFileSync(selectedAssetPath,JSON.stringify(currentAssetData));
+    registeredAssetFiles.push({source_path:currentAssetPath,sha256:'fixture'});
+  }
+  function registerFixtureSheet(currentSheetPath,currentAnimationId,selectedActionNames){
+    const registeredSheetFrames=selectedActionNames.flatMap(currentActionName=>[0,1].map(currentFrameIndex=>({
+      frameId:currentActionName+'.'+currentFrameIndex,rect:{x:currentFrameIndex*16,y:0,width:16,height:16},anchor:{x:4,y:14},
+    })));
+    registerFixtureAsset(currentSheetPath+'.png',null);
+    registerFixtureAsset(currentSheetPath+'.animation.json',{animationId:currentAnimationId,version:'v1',sheet:{width:32,height:16},frames:registeredSheetFrames,
+      clips:selectedActionNames.map(currentActionName=>({action:currentActionName,clipId:currentActionName,direction:'down_right',
+        frames:[0,1].map(currentFrameIndex=>({frameId:currentActionName+'.'+currentFrameIndex,durationMs:100})),
+        loop:currentActionName!=='attack',nextClipId:null}))});
+  }
+  const companionSheetPath='assets/characters/iris/animations/field/field-v1';
+  registerFixtureSheet(companionSheetPath,'character.iris.field',['idle','walk']);
+  registerFixtureAsset(companionSheetPath+'.source.json',{actorId:'iris',displayName:'테스트 동료',sha256:'fixture',clips:{idle:{fps:2,bodyHeight:12},walk:{fps:4,bodyHeight:10}}});
+  for(const currentActionName of ['idle','walk','attack'])
+    registerFixtureSheet('assets/sprites/monsters/registered/test-bird/'+currentActionName+'-v1/sheet','monster.test-bird.'+currentActionName,[currentActionName]);
+  const testRegistrationData={combat_idle:{},battle_scale:{},player:{artwork:'down_right'}};
+  assert.throws(()=>monsterActorModules(registeredAssetFiles.slice(0,-1),temporaryAssetRoot,testRegistrationData),/잠금 누락/);
+  const monsterCatalogSources=monsterActorModules(registeredAssetFiles,temporaryAssetRoot,testRegistrationData);
+  const injectionSources=new Map([['story-actor-catalog.ts',storyActorModule(registeredAssetFiles,temporaryAssetRoot)],
+    ...Object.entries(monsterCatalogSources).map(([currentModuleName,currentModuleText])=>['monster-'+currentModuleName+'-catalog.ts',currentModuleText])]);
+  const compiledActorModule=await build({stdin:{resolveDir:process.cwd(),contents:`
+    export * from './src/game/story-actors';
+    export * from './src/game/animation/walkingActors';
+    export * from './src/game/animation/idleActors';
+    export * from './src/game/animation/monsterAttack';
+    export * from './src/game/animation/facing';
+  `},bundle:true,write:false,format:'esm',loader:{'.yaml':'text'},define:{'import.meta.url':'"file:///game/module.js"'},
+    banner:{js:`class Image {naturalWidth=32;naturalHeight=16;async decode(){}}
+    const document={createElement:()=>({getContext:()=>({drawImage(){},getImageData:()=>({data:[]}),putImageData(){}})})};`},
+    plugins:[{name:'registration-data',setup(currentBundleBuilder){
+      currentBundleBuilder.onLoad({filter:/-catalog\.ts$/},currentModuleEntry=>{
+        const currentModuleSource=injectionSources.get(currentModuleEntry.path.split('/').at(-1));
+        if(currentModuleSource)return {contents:currentModuleSource,loader:'ts',resolveDir:dirname(currentModuleEntry.path)};
+      });
+      currentBundleBuilder.onResolve({filter:/\/(iris|test-bird)\//},currentAssetEntry=>({path:resolve(temporaryAssetRoot,currentAssetEntry.path.split('slime-assets/')[1])}));
+    }}]});
+  const actorRuntimeModule=await import('data:text/javascript;base64,'+Buffer.from(compiledActorModule.outputFiles[0].text).toString('base64'));
+  const loadedActorTextures=new Map();
+  function loadActorTexture(currentTextureKey){
+    const currentTextureRecord={getSourceImage:()=>({width:32,height:16}),has:()=>false,add:()=>true};
+    loadedActorTextures.set(currentTextureKey,currentTextureRecord);
+    return currentTextureRecord;
+  }
+  const currentActorScene={time:{now:0},events:{on(){}},load:{image:loadActorTexture},textures:{
+    exists:currentTextureKey=>loadedActorTextures.has(currentTextureKey),get:currentTextureKey=>loadedActorTextures.get(currentTextureKey),addCanvas:loadActorTexture,
+  },add:{image:()=>({
+    scene:currentActorScene,texture:{key:''},frame:{name:''},scaleX:1,once(){},
+    setData(currentDataName,currentDataValue){this[currentDataName]=currentDataValue;return this;},getData(currentDataName){return this[currentDataName];},
+    setTexture(currentTextureKey,currentFrameName){this.texture.key=currentTextureKey;this.frame.name=currentFrameName;return this;},
+    setFlipX(currentMirrorValue){this.flipX=currentMirrorValue;return this;},setScale(currentScaleValue){this.scaleX=currentScaleValue;return this;},
+    setOrigin(currentOriginValue){this.originX=currentOriginValue;return this;},
+  })}};
+  const drawRegisteredCompanion=await actorRuntimeModule.loadStoryActors(['iris']);
+  const companionActorImage=drawRegisteredCompanion(currentActorScene,{name:'테스트 동료',clip:'idle',frameMs:250},0,0,60);
+  assert.match(companionActorImage.frame.name,/:idle\.0$/);
+  companionActorImage.applyStoryPose({name:'iris',clip:'walk',frameMs:250,direction:'left'});
+  assert.match(companionActorImage.frame.name,/:walk\.1$/);
+  assert.equal(companionActorImage.originX,0.75);
+  assert.equal(companionActorImage.scaleX,6);
+  const monsterActorImage=currentActorScene.add.image().setData('actorIdleKind','test-bird').setData('idlePhaseOffset',0).setData('actorDisplayHeight',24);
+  assert.equal(actorRuntimeModule.resolveActorArtworkDirection('test-bird'),'down_right');
+  loadActorTexture(actorRuntimeModule.ACTOR_IDLE_ASSETS['test-bird'].key);
+  loadActorTexture(actorRuntimeModule.actorWalkingProfiles['test-bird'].sheet.key);
+  actorRuntimeModule.updateBoardActorSprite(monsterActorImage,'down_left',{rest:null,movement:0});
+  assert.equal(monsterActorImage.texture.key,'walk-test-bird');
+  actorRuntimeModule.updateBoardActorSprite(monsterActorImage,'down_left',{rest:null});
+  assert.equal(monsterActorImage.texture.key,'idle-test-bird');
+  actorRuntimeModule.queueMonsterAttackAssets(currentActorScene,{units:[{side:'enemy',monsterTypeId:'test-bird'}]});
+  assert.equal(actorRuntimeModule.updateMonsterAttackFrame(monsterActorImage,'test-bird',500),true);
+  assert.match(monsterActorImage.frame.name,/:attack\.1$/);
+});

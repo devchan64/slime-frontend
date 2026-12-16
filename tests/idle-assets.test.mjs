@@ -4,20 +4,24 @@ import {existsSync,readFileSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
 import {resolve} from 'node:path';
 import {build} from 'esbuild';
+import {parse} from 'yaml';
 const idleModulePath = pathToFileURL(resolve('src/game/animation/idleActors.ts')).href;
 const idleBundleOutput = await build({entryPoints:['src/game/animation/idleActors.ts'],bundle:true,write:false,format:'esm',platform:'node',define:{'import.meta.url':JSON.stringify(idleModulePath)}});
 const {ACTOR_IDLE_ASSETS,ACTOR_IDLE_TEXTURES,DEFAULT_IDLE_DIRECTION_ASSETS,resolveActorIdleAsset,updateActorIdleFrame,updateActorRestPlayback,calculateRestExitDuration} = await import(`data:text/javascript;base64,${Buffer.from(idleBundleOutput.outputFiles[0].text).toString('base64')}`);
 
 test('대기·휴식과 전투 전용 시트는 텍스처 키와 애니메이션 ID·버전 조합이 고유하다',()=>{
  const registeredIdleAssets=Object.values(ACTOR_IDLE_ASSETS);
- assert.equal(registeredIdleAssets.length,18);
- assert.equal(new Set(registeredIdleAssets.map(idleAssetRecord=>idleAssetRecord.key)).size,18);
+ const registeredSpriteLock=parse(readFileSync('sprite-assets.lock.yaml','utf8'));
+ const lockedMonsterSheets=registeredSpriteLock.files.map(currentAssetRecord=>currentAssetRecord.source_path)
+   .filter(currentSheetPath=>/^assets\/sprites\/monsters\/registered\/[^/]+\/idle-v\d+\/sheet[.]animation[.]json$/.test(currentSheetPath));
+ assert.equal(registeredIdleAssets.length,lockedMonsterSheets.length+2);
+ assert.equal(new Set(registeredIdleAssets.map(idleAssetRecord=>idleAssetRecord.key)).size,registeredIdleAssets.length);
  const fieldFox=ACTOR_IDLE_ASSETS['ash-fox'].animation.data;
  const combatFox=ACTOR_IDLE_ASSETS['ash-fox-combat'].animation.data;
  assert.equal(fieldFox.animationId,combatFox.animationId);
  assert.notEqual(fieldFox.version,combatFox.version);
- assert.equal(new Set(registeredIdleAssets.map(({animation:{data}})=>data.animationId)).size,17);
- assert.equal(new Set(registeredIdleAssets.map(({animation:{data}})=>data.animationId+'@'+data.version)).size,18);
+ assert.equal(new Set(registeredIdleAssets.map(({animation:{data}})=>data.animationId)).size,new Set(lockedMonsterSheets.map(currentSheetPath=>currentSheetPath.split('/')[4])).size+2);
+ assert.equal(new Set(registeredIdleAssets.map(({animation:{data}})=>data.animationId+'@'+data.version)).size,registeredIdleAssets.length);
  for(const idleAssetRecord of registeredIdleAssets) assert.ok(existsSync(new URL(idleAssetRecord.url)));
 });
 test('등록된 모든 방향은 지정된 시간 경계와 반복·정지 정책을 따른다',()=>{
@@ -33,11 +37,17 @@ test('등록된 모든 방향은 지정된 시간 경계와 반복·정지 정�
  }
 });
 
+function createIdleTextureManager() {
+ const registeredTextureRecords = new Map(ACTOR_IDLE_TEXTURES.map(currentAssetRecord => [currentAssetRecord.key, {
+   getSourceImage:()=>currentAssetRecord.animation.data.sheet,has:()=>false,add:()=>true,
+ }]));
+ return {exists:currentTextureKey=>registeredTextureRecords.has(currentTextureKey),get:currentTextureKey=>registeredTextureRecords.get(currentTextureKey)};
+}
 test('첫 프레임이 이미 선택되어 있어도 발 기준점을 적용한다',()=>{
  const humanIdleAsset=ACTOR_IDLE_ASSETS.human;
  const initialIdleFrame=humanIdleAsset.animation.data.frames[0];
  const renderedCharacterImage={
-  scene:{time:{now:0}}, frame:{name:`cell:${humanIdleAsset.animation.data.animationId}@${humanIdleAsset.animation.data.version}:${initialIdleFrame.frameId}`},
+  scene:{time:{now:0},textures:createIdleTextureManager()},texture:{key:"idle-human"}, frame:{name:`cell:${humanIdleAsset.animation.data.animationId}@${humanIdleAsset.animation.data.version}:${initialIdleFrame.frameId}`},
   originX:0.5,originY:0.5,
   getData(idleDataKey){return idleDataKey==='actorIdleKind'?'human':0;},
   setTexture(){throw new Error('동일 프레임은 다시 로드하지 않는다.');},
@@ -49,9 +59,9 @@ test('첫 프레임이 이미 선택되어 있어도 발 기준점을 적용한�
 });
 
 test('정면왼쪽 대기 시트는 한 번 로드하고 6fps로 재생한다',()=>{
- assert.equal(ACTOR_IDLE_TEXTURES.length,18);
- assert.equal(new Set(ACTOR_IDLE_TEXTURES.map(currentAssetRecord=>currentAssetRecord.key)).size,18);
- const renderedCharacterImage={scene:{time:{now:0}},frame:{name:''},originX:0,originY:0,
+ assert.equal(ACTOR_IDLE_TEXTURES.length,Object.keys(ACTOR_IDLE_ASSETS).length);
+ assert.equal(new Set(ACTOR_IDLE_TEXTURES.map(currentAssetRecord=>currentAssetRecord.key)).size,ACTOR_IDLE_TEXTURES.length);
+ const renderedCharacterImage={scene:{time:{now:0},textures:createIdleTextureManager()},texture:{key:"idle-human"},frame:{name:''},originX:0,originY:0,
   getData(currentDataName){return currentDataName==='actorIdleKind'?'human':0;},
   setTexture(currentTextureKey,currentFrameName){this.textureKey=currentTextureKey;this.frame.name=currentFrameName;return this;},
   setOrigin(currentOriginValueX,currentOriginValueY){this.originX=currentOriginValueX;this.originY=currentOriginValueY;return this;}};
@@ -92,9 +102,9 @@ test('휴식은 진입 12프레임 뒤 고정되고 해제 8프레임은 반복�
 
 test('휴식 해제 완료 시 이미지의 대기 텍스처와 입식 배율을 복구한다',()=>{
  const restAssetAnimation = ACTOR_IDLE_ASSETS['human-rest'].animation;
- const spriteTextureRecord = {getSourceImage:()=>restAssetAnimation.data.sheet,has:()=>false,add:()=>true};
+
  const renderedCharacterData = new Map([['actorDisplayHeight',80],['actorIdleKind','human-rest'],['idlePhaseOffset',0]]);
- const renderedCharacterImage = {scene:{textures:{exists:()=>true,get:()=>spriteTextureRecord},time:{now:0}},frame:{name:''},
+ const renderedCharacterImage = {scene:{textures:createIdleTextureManager(),time:{now:0}},frame:{name:''},
   getData(currentDataName){return renderedCharacterData.get(currentDataName);},
   setData(currentDataName,currentDataValue){renderedCharacterData.set(currentDataName,currentDataValue);return this;},
   setTexture(currentTextureKey,currentFrameName){this.textureKey=currentTextureKey;this.frame.name=currentFrameName;return this;},
@@ -109,7 +119,8 @@ test('휴식 해제 완료 시 이미지의 대기 텍스처와 입식 배율을
  updateActorIdleFrame(renderedCharacterImage,'down_left');
  assert.equal(renderedCharacterImage.textureKey,ACTOR_IDLE_ASSETS.human.key);
  assert.equal(renderedCharacterImage.getData('actorIdleKind'),'human');
- assert.equal(renderedCharacterImage.scaleValue,80/708);
+ // 대기 시트 down_left.20의 발 앵커 716과 머리 기준 14를 사용한다.
+ assert.equal(renderedCharacterImage.scaleValue,80/(716-14));
 });
 
 test('오른쪽 앞 캐릭터 대기는 기존 왼쪽 앞 시트를 사용한다',()=>{

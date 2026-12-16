@@ -3,18 +3,15 @@ import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 import {pathToFileURL} from 'node:url';
 import {resolve} from 'node:path';
-const walkingBundleResult = await build({entryPoints:['src/game/animation/walkingActors.ts'],bundle:true,write:false,format:'esm',platform:'browser',loader:{'.yaml':'text'},define:{'import.meta.url':JSON.stringify(pathToFileURL(resolve('src/game/animation/walkingActors.ts')).href)}});
-const {DEFAULT_CHARACTER_WALK_ASSET,updateCharacterAnimationFrame} = await import(`data:text/javascript;base64,${Buffer.from(walkingBundleResult.outputFiles[0].text).toString('base64')}`);
+const walkingBundleResult = await build({stdin:{contents:'export * from "./src/game/animation/walkingActors"; export * from "./src/game/animation/idleActors";',resolveDir:process.cwd()},bundle:true,write:false,format:'esm',platform:'browser',loader:{'.yaml':'text'},define:{'import.meta.url':JSON.stringify(pathToFileURL(resolve('src/game/animation/walkingActors.ts')).href)}});
+const {DEFAULT_CHARACTER_WALK_ASSET,updateBoardActorSprite,ACTOR_IDLE_TEXTURES} = await import(`data:text/javascript;base64,${Buffer.from(walkingBundleResult.outputFiles[0].text).toString('base64')}`);
 function createCharacterTestImage(actorIdleKindValue = 'human') {
   const characterDataValues = new Map(Object.entries({actorIdleKind:actorIdleKindValue,idlePhaseOffset:0,actorDisplayHeight:80}));
-  const registeredTextureFrames = new Set();
-  const walkingTextureRecord = {
-    getSourceImage:()=>({width:1536,height:2304}),
-    has:(currentFrameIdentifier)=>registeredTextureFrames.has(currentFrameIdentifier),
-    add(currentFrameIdentifier){registeredTextureFrames.add(currentFrameIdentifier);return {};},
-  };
+  const registeredSpriteTextures = new Map([...ACTOR_IDLE_TEXTURES,DEFAULT_CHARACTER_WALK_ASSET].map(currentSpriteAsset=>[currentSpriteAsset.key,{
+    getSourceImage:()=>currentSpriteAsset.animation.data.sheet,has:()=>false,add:()=>true,
+  }]));
   return {
-    scene:{time:{now:0},textures:{exists:()=>true,get:()=>walkingTextureRecord}},
+    scene:{time:{now:0},textures:{exists:()=>true,get:currentTextureKey=>registeredSpriteTextures.get(currentTextureKey)}},
     frame:{name:''},scaleX:80/708,originX:0,originY:0,
     getData(currentDataIdentifier){return characterDataValues.get(currentDataIdentifier);},
     setData(currentDataIdentifier,currentDataValue){characterDataValues.set(currentDataIdentifier,currentDataValue);return this;},
@@ -29,26 +26,26 @@ test('정면오른쪽 걷기는 9프레임을 반복하고 정지 시 대기 크
   for(const currentDirectionName of ['down_left']) {
     for(let frameColumnIndex=0;frameColumnIndex<=9;frameColumnIndex++) {
       renderedCharacterImage.scene.time.now=2371+Math.round(frameColumnIndex*1000/12)+10;
-      updateCharacterAnimationFrame(renderedCharacterImage,currentDirectionName,undefined,Math.round(frameColumnIndex*1000/12)+10);
+      updateBoardActorSprite(renderedCharacterImage,currentDirectionName,{rest:null,movement:Math.round(frameColumnIndex*1000/12)+10});
       assert.equal(renderedCharacterImage.textureKey,DEFAULT_CHARACTER_WALK_ASSET.key);
       assert.ok(renderedCharacterImage.frame.name.endsWith(`down_right.${frameColumnIndex%9}`));
       assert.equal(renderedCharacterImage.scaleX,80/698);
     }
-    updateCharacterAnimationFrame(renderedCharacterImage,currentDirectionName,undefined,undefined);
+    updateBoardActorSprite(renderedCharacterImage,currentDirectionName,{rest:null,movement:undefined});
     assert.equal(renderedCharacterImage.textureKey,'idle-human');
     assert.equal(renderedCharacterImage.scaleX,80/708);
   }
 });
 test('이동 재시작은 첫 프레임부터 재생하고 몬스터·휴식은 대기를 유지한다',()=>{
   const renderedCharacterImage=createCharacterTestImage();
-  updateCharacterAnimationFrame(renderedCharacterImage,'down_left',undefined,0);
-  updateCharacterAnimationFrame(renderedCharacterImage,'down_left',undefined,undefined);
+  updateBoardActorSprite(renderedCharacterImage,'down_left',{rest:null,movement:0});
+  updateBoardActorSprite(renderedCharacterImage,'down_left',{rest:null,movement:undefined});
   renderedCharacterImage.scene.time.now=375;
-  updateCharacterAnimationFrame(renderedCharacterImage,'down_left',undefined,0);
+  updateBoardActorSprite(renderedCharacterImage,'down_left',{rest:null,movement:0});
   assert.ok(renderedCharacterImage.frame.name.endsWith('down_right.0'));
   for(const actorIdleKindValue of ['slime','human-rest']) {
     const otherCharacterImage=createCharacterTestImage(actorIdleKindValue);
-    updateCharacterAnimationFrame(otherCharacterImage,'down_left',undefined,0);
+    updateBoardActorSprite(otherCharacterImage,'down_left',{rest:null,movement:0});
     assert.notEqual(otherCharacterImage.textureKey,DEFAULT_CHARACTER_WALK_ASSET.key);
   }
 });
@@ -59,10 +56,40 @@ test('화면 재생성 후에도 이동 경과 시간으로 같은 걷기 프레
  const recreatedCharacterImage=createCharacterTestImage();
  originalCharacterImage.scene.time.now=100;
  recreatedCharacterImage.scene.time.now=2000;
- updateCharacterAnimationFrame(originalCharacterImage,'down_left',undefined,680);
- updateCharacterAnimationFrame(recreatedCharacterImage,'down_left',undefined,680);
+ updateBoardActorSprite(originalCharacterImage,'down_left',{rest:null,movement:680});
+ updateBoardActorSprite(recreatedCharacterImage,'down_left',{rest:null,movement:680});
  assert.equal(originalCharacterImage.frame.name,recreatedCharacterImage.frame.name);
  assert.ok(recreatedCharacterImage.frame.name.endsWith('down_right.8'));
- updateCharacterAnimationFrame(recreatedCharacterImage,'down_left',undefined,750);
+ updateBoardActorSprite(recreatedCharacterImage,'down_left',{rest:null,movement:750});
  assert.ok(recreatedCharacterImage.frame.name.endsWith('down_right.0'));
+});
+
+test('휴식 해제와 이동이 겹치면 해제 후 걷고 정지하면 대기 시트로 돌아간다',()=>{
+  const currentActorImage=createCharacterTestImage('human-rest');
+  const currentRestSample={actionNameValue:'rest-exit',elapsedTimeValue:1200};
+  assert.equal(updateBoardActorSprite(currentActorImage,'down_right',{rest:currentRestSample,movement:0}),'rest-exit');
+  assert.equal(currentActorImage.textureKey,'resting-human');
+  assert.equal(updateBoardActorSprite(currentActorImage,'down_right',{rest:null,movement:100}),'walk');
+  assert.equal(currentActorImage.textureKey,DEFAULT_CHARACTER_WALK_ASSET.key);
+  assert.equal(updateBoardActorSprite(currentActorImage,'down_right',{rest:null}),'idle');
+  assert.equal(currentActorImage.textureKey,'idle-human');
+});
+
+test('캐릭터와 몬스터는 반복 반전에도 원본 프레임 기준으로 접지한다',()=>{
+  for(const currentActorKind of ['human','slime','ash-fox-combat']){
+    const currentActorImage=createCharacterTestImage(currentActorKind);
+    const currentActorState={rest:null,movement:0};
+    updateBoardActorSprite(currentActorImage,'down_left',currentActorState);
+    const originalActorOrigin=currentActorImage.originX;
+    const originalActorFrame=currentActorImage.frame.name;
+    currentActorImage.flipX=true;
+    for(let currentFrameIndex=0;currentFrameIndex<2;currentFrameIndex++){
+      updateBoardActorSprite(currentActorImage,'down_left',currentActorState);
+      assert.equal(currentActorImage.originX,1-originalActorOrigin);
+      assert.equal(currentActorImage.frame.name,originalActorFrame);
+    }
+    currentActorImage.flipX=false;
+    updateBoardActorSprite(currentActorImage,'down_left',currentActorState);
+    assert.equal(currentActorImage.originX,originalActorOrigin);
+  }
 });

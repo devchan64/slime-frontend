@@ -1,3 +1,5 @@
+import {preparePlayerCatalog} from './actor-registration.mjs';
+import {prepareMonsterActorModules} from './monster-actor-catalog.mjs';
 import {prepareStoryActorModule} from './story-actor-catalog.mjs';
 import { loadBillboardCatalogRecord } from './billboard-catalog.mjs';
 import { readFileSync, realpathSync } from 'node:fs';
@@ -71,6 +73,8 @@ try {
     verifiedAssetRecords.push(currentSourcePath);
   }
   if (spriteAssetsSelected) {
+    preparePlayerCatalog(assetLockRecord.files,assetRepositoryDirectory,resolve(frontendRootDirectory,'src/game/animation'),process.argv.includes('--check'));
+    prepareMonsterActorModules(assetLockRecord.files,assetRepositoryDirectory,resolve(frontendRootDirectory,'src/game/animation'),process.argv.includes('--check'));
     prepareStoryActorModule(assetLockRecord.files,assetRepositoryDirectory,
       resolve(frontendRootDirectory,'src/game/story-actor-catalog.ts'),process.argv.includes('--check'));
     for (const currentRegistryRecord of registeredSourcePaths.values()) {

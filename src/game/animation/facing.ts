@@ -1,3 +1,4 @@
+import {actorArtworkDirections} from './monster-settings-catalog';
 import type {MapRotation} from '../terrain/rotation';
 import type {Direction} from './cellAnimation';
 
@@ -29,7 +30,7 @@ export function resolveActorSpriteMirror(actorWorldFacing: WorldFacing | undefin
   return characterActorFlag && spriteBaseDirection === "down_left";
 }
 
-/** 실제 캐릭터 대기·걷기·휴식 시트는 오른쪽 앞을 향한다. */
+/** 원본 그림 방향은 클립의 논리 방향과 다를 수 있다. */
 export function resolveActorArtworkDirection(currentActorKind: string): "down_left" | "down_right" {
-  return currentActorKind === "human" || currentActorKind === "human-rest" ? "down_right" : "down_left";
+  return actorArtworkDirections[currentActorKind] ?? BOARD_ACTOR_SCREEN_DIRECTION;
 }

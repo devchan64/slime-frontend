@@ -31,7 +31,8 @@ import {validateSceneCostumeReferences} from '../../client/costumeAppearance';
 import {MAP_DEFAULT_ZOOM, WORLD_UNIT_MIGRATION, resolveMapTileSize} from "../terrain/renderMetrics";
 import { FieldIdleAction } from "../animation/fieldIdleAction";
 import { FieldRestAnimation } from "../animation/fieldRestAnimation";
-import { calculateRestExitDuration, updateActorRestPlayback, calculateFieldIdleDuration } from "../animation/idleActors";
+import { updateBoardActorSprite } from "../animation/walkingActors";
+import { calculateRestExitDuration, calculateFieldIdleDuration } from "../animation/idleActors";
 import type {Notice} from '../../client/notice';
 import {createRenderContentSignature} from '../terrain/renderContentSignature';
 import {selectedFieldRoute} from '../../ui/fieldNavigation';
@@ -62,7 +63,7 @@ import { preloadSafeTower } from "../terrain/safeTower";
 import { drawSafeBoundaryAura } from "../terrain/safeBarrier";
 import { preloadSafeBarrierAuraSprite } from "../animation/safeBarrierAuraSprite";
 import { BACKDROP_KEY, constrainBackdropCamera, createBackdrop, fitBackdrop, preloadBackdrop } from "../terrain/backdrop";
-import { drawActor, preloadActors, updateCharacterFacing, HUMAN_HEIGHT } from "../terrain/actors";
+import { drawActor, preloadActors, HUMAN_HEIGHT } from "../terrain/actors";
 import { createFieldRestEffectSprite, preloadFieldRestEffectSprite } from "../animation/restEffectSprite";
 import type { Appearance } from "../../client/types";
 import { calculateActorPlacement } from "../terrain/actorPlacement";
@@ -394,7 +395,7 @@ export class MainScene extends Phaser.Scene {
         let idleActionElapsedTime: number | null = null;
         if (item.key === `member:${this.state?.me.id}`) {
           const idleActionAllowedFlag = this.state?.location.kind === "FIELD" && !this.state.battle && !document.hidden &&
-            item.object.getData("actorIdleKind") === "human" && !actorRestPlayback && offset.x === 0 && offset.y === 0;
+            item.object.getData("actorIdleKind") === "human" && !actorRestPlayback && characterMovementElapsed === undefined && offset.x === 0 && offset.y === 0;
           idleActionElapsedTime = this.fieldIdleAction.sampleIdleAction(now, calculateFieldIdleDuration(), idleActionAllowedFlag);
           item.object.setData("fieldIdleAction", idleActionElapsedTime === null ? "idle" : "stretch-placeholder");
         }
@@ -405,9 +406,9 @@ export class MainScene extends Phaser.Scene {
         const characterActorFlag = ["human", "human-rest"].includes(currentActorKind);
         const currentArtworkDirection = resolveActorArtworkDirection(currentActorKind);
         item.object.setFlipX(resolveActorSpriteMirror(selectedWorldFacing, this.rotation, currentArtworkDirection, characterActorFlag));
-        if (!updateActorRestPlayback(item.object, actorRestPlayback))
-          updateCharacterFacing(item.object, selectedScreenFacing, idleActionElapsedTime ?? undefined, characterMovementElapsed);
-        if (item.object.flipX) item.object.setOrigin(1 - item.object.originX, item.object.originY);
+        updateBoardActorSprite(item.object, selectedScreenFacing, {
+          rest: actorRestPlayback, movement: characterMovementElapsed, idle: idleActionElapsedTime ?? undefined,
+        });
       }
       if (item.object.getData("fieldCombatIndicator")) animateFieldCombatIndicator(item.object, now);
       item.object.setPosition(item.x + offset.x, item.y + offset.y);

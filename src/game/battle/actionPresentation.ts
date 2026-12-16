@@ -1,3 +1,4 @@
+import {combatActorKind} from '../animation/monsterProfiles';
 import {createBattleStage} from './battleBackdrop';
 import {readBattleSpriteGeometry} from './spriteGeometry';
 import {prepareBattlePlayback,sampleBattleCombatant,advanceBattlePlayback} from './actionTimeline';
@@ -74,9 +75,8 @@ export class BattleActionPresentation {
   private resolvePresentationKind(currentUnitRecord:Unit):IdleActorKind{
     if(currentUnitRecord.side==='ally')return 'human';
     const currentActorKind=currentUnitRecord.monsterTypeId??currentUnitRecord.appearance;
-    if(currentActorKind==='ash-fox')return 'ash-fox-combat';
     if(!currentActorKind||!Object.hasOwn(ACTOR_IDLE_ASSETS,currentActorKind))throw Error('미등록 전투 액터: '+currentActorKind);
-    return currentActorKind as IdleActorKind;
+    return combatActorKind(currentActorKind);
   }
   private readSpriteGeometry(currentActorAsset:{key:string;animation:typeof ACTOR_IDLE_ASSETS[IdleActorKind]['animation']}){
     const currentCachedGeometry=this.spriteGeometryCache.get(currentActorAsset.key);if(currentCachedGeometry)return currentCachedGeometry;

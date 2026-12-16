@@ -1,0 +1,64 @@
+import {readFileSync,writeFileSync} from 'node:fs';
+import {resolve} from 'node:path';
+import {parse} from 'yaml';
+
+function validateRegistrationKeys(currentDataRecord,expectedFieldNames,registrationSectionName){
+  if(!currentDataRecord||typeof currentDataRecord!=='object'||Array.isArray(currentDataRecord)||
+    Object.keys(currentDataRecord).sort().join(',')!==[...expectedFieldNames].sort().join(','))
+    throw Error('스프라이트 등록 필드 오류 '+registrationSectionName);
+}
+
+export const spriteRegistrationData=parse(readFileSync(new URL('../actor-sprites.yaml',import.meta.url),'utf8'));
+validateRegistrationKeys(spriteRegistrationData,['player','walk_only','combat_idle','battle_scale','field_playback'],'actor-sprites');
+const fieldPlaybackSettings=spriteRegistrationData.field_playback;
+validateRegistrationKeys(fieldPlaybackSettings,['fps','monster_height_ratio'],'field_playback');
+if(!Number.isSafeInteger(fieldPlaybackSettings.fps)||fieldPlaybackSettings.fps<1||fieldPlaybackSettings.fps>1000||
+  !Number.isFinite(fieldPlaybackSettings.monster_height_ratio)||fieldPlaybackSettings.monster_height_ratio<=0)
+  throw Error('필드 재생 속도 또는 신체 높이 비율 오류');
+for(const currentSectionName of ['walk_only','combat_idle','battle_scale']){
+  const currentSectionData=spriteRegistrationData[currentSectionName];
+  if(!currentSectionData||typeof currentSectionData!=='object'||Array.isArray(currentSectionData))throw Error('등록 목록 오류 '+currentSectionName);
+}
+for(const [currentActorId,currentActorRecord] of Object.entries(spriteRegistrationData.walk_only))
+  validateRegistrationKeys(currentActorRecord,['display_name','idle_frame'],currentActorId);
+
+export function writeActorCatalog(currentModulePath,currentModuleSource,checkExistingModules){
+  const generatedModuleText='// prepare:sprite-assets로 생성. sprite-assets.lock.yaml과 actor-sprites.yaml에서 관리한다.\n'+currentModuleSource;
+  let existingModuleText;
+  try{existingModuleText=readFileSync(currentModulePath,'utf8');}catch(currentReadError){if(currentReadError.code!=='ENOENT')throw currentReadError;}
+  if(existingModuleText===generatedModuleText)return;
+  if(checkExistingModules)throw Error('스프라이트 목록 갱신 필요 '+currentModulePath);
+  writeFileSync(currentModulePath,generatedModuleText);
+}
+
+export function preparePlayerCatalog(registeredAssetFiles,assetRepositoryRoot,generatedModuleDirectory,checkExistingModules,selectedPlayerProfile=spriteRegistrationData.player){
+  const registeredSourcePaths=new Set(registeredAssetFiles.map(currentAssetRecord=>currentAssetRecord.source_path));
+  const requiredPlayerActions={idle:['idle'],rest:['idle','rest-entry','rest-exit'],walk:['walk'],ready:['ready'],attack:['slash']};
+  validateRegistrationKeys(selectedPlayerProfile,['character','outfit','artwork','sheets'],'player');
+  validateRegistrationKeys(selectedPlayerProfile.sheets,Object.keys(requiredPlayerActions),'player.sheets');
+  if(![selectedPlayerProfile.character,selectedPlayerProfile.outfit].every(currentActorId=>typeof currentActorId==='string'&&/^[a-z][a-z0-9_-]*$/.test(currentActorId))||
+    !['down_right','down_left'].includes(selectedPlayerProfile.artwork))throw Error('플레이어 등록 오류');
+  const generatedPlayerModules={};
+  const fieldSettingsSource='export const fieldPlaybackSettings = '+JSON.stringify(spriteRegistrationData.field_playback)+';\n';
+
+  for(const [currentActionName,requiredClipNames] of Object.entries(requiredPlayerActions)){
+    const selectedSheetName=selectedPlayerProfile.sheets[currentActionName];
+    if(typeof selectedSheetName!=='string'||!/^[-a-z0-9_]+\/[-a-z0-9_]+$/.test(selectedSheetName))throw Error('플레이어 시트 경로 오류 '+currentActionName);
+    const selectedSheetPath=`assets/characters/${selectedPlayerProfile.character}/animations/${selectedPlayerProfile.outfit}/${selectedSheetName}`;
+    const selectedSourcePath=registeredSourcePaths.has(selectedSheetPath+'.source.json')?selectedSheetPath+'.source.json':selectedSheetPath.split('/').slice(0,-1).join('/')+'/source.yaml';
+    for(const requiredAssetPath of [selectedSheetPath+'.png',selectedSheetPath+'.animation.json',selectedSourcePath])
+      if(!registeredSourcePaths.has(requiredAssetPath))throw Error('플레이어 시트 잠금 누락 '+requiredAssetPath);
+    const selectedSheetData=JSON.parse(readFileSync(resolve(assetRepositoryRoot,selectedSheetPath+'.animation.json'),'utf8'));
+    for(const requiredClipName of requiredClipNames)
+      if(!selectedSheetData.clips.some(currentClipRecord=>currentClipRecord.action===requiredClipName))throw Error('플레이어 동작 누락 '+requiredClipName);
+    const selectedSourceImport=selectedSourcePath.endsWith('.yaml')?selectedSourcePath+'?raw':selectedSourcePath;
+    generatedPlayerModules[currentActionName]=`import selectedSheetMetadata from '../../../../slime-assets/${selectedSheetPath}.animation.json';
+${selectedSourcePath.endsWith('.yaml')?"import {parse} from 'yaml';\nimport selectedSourceText from '../../../../slime-assets/"+selectedSourceImport+"';\nconst selectedSourceMetadata=parse(selectedSourceText);":"import selectedSourceMetadata from '../../../../slime-assets/"+selectedSourceImport+"';"}
+export {selectedSheetMetadata,selectedSourceMetadata};
+export const selectedSheetUrl=new URL('../../../../slime-assets/${selectedSheetPath}.png',import.meta.url).href;
+`;
+  }
+  writeActorCatalog(resolve(generatedModuleDirectory,'field-playback-catalog.ts'),fieldSettingsSource,checkExistingModules);
+  for(const [currentActionName,currentModuleSource] of Object.entries(generatedPlayerModules))
+    writeActorCatalog(resolve(generatedModuleDirectory,'player-'+currentActionName+'-catalog.ts'),currentModuleSource,checkExistingModules);
+}

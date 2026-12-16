@@ -1,0 +1,21 @@
+field_playback:
+  fps: 6
+  monster_height_ratio: 0.75
+walk_only:
+  yuna:
+    display_name: 유나
+    idle_frame: 0
+combat_idle:
+  ash-fox: v2
+battle_scale:
+  giant/hurt-v1: 0.8409638554216867
+player:
+  character: default
+  outfit: light-leather
+  artwork: down_right
+  sheets:
+    idle: idle/idle-26frames-v1
+    rest: rest/rest-32frames-v1
+    walk: walk/walk-v1
+    ready: longsword-ready/ready-v1
+    attack: longsword-slash/slash-v1

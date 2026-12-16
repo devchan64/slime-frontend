@@ -3,11 +3,27 @@ import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 import {readFileSync} from 'node:fs';
 
+const mireWalkingPng = readFileSync(new URL('../../slime-assets/assets/characters/mire/animations/walk/walk-v1.png',import.meta.url));
+const mireWalkingWidth = mireWalkingPng.readUInt32BE(16);
+const mireWalkingHeight = mireWalkingPng.readUInt32BE(20);
+
+function createStoryTextureManager(){
+  const registeredStoryTextures=new Map();
+  return {exists:currentSheetKey=>registeredStoryTextures.has(currentSheetKey),get:currentSheetKey=>registeredStoryTextures.get(currentSheetKey),
+    addCanvas(currentSheetKey,currentSheetCanvas){
+      const registeredFrameNames=new Set();
+      const currentSheetTexture={getSourceImage:()=>currentSheetCanvas,has:currentFrameName=>registeredFrameNames.has(currentFrameName),
+        add(currentFrameName){registeredFrameNames.add(currentFrameName);return {};}};
+      registeredStoryTextures.set(currentSheetKey,currentSheetTexture);
+      return currentSheetTexture;
+    }};
+}
+
 test('재사용한 동료 시트의 첫 프레임에도 발 위치와 배율을 적용한다',async()=>{
   const {outputFiles}=await build({entryPoints:['src/game/story-actors.ts'],bundle:true,write:false,format:'esm',
     define:{'import.meta.url':JSON.stringify(new URL('../src/game/story-actors.ts',import.meta.url).href)},
     banner:{js:`class Image {
-      naturalWidth=2048; naturalHeight=3072; async decode(){}
+      set src(value){this.naturalWidth=value.includes("/mire/animations/walk/")?${mireWalkingWidth}:2048;this.naturalHeight=value.includes("/mire/animations/walk/")?${mireWalkingHeight}:3072} async decode(){}
     }
     const document={createElement:()=>({getContext:()=>({
       drawImage(){},getImageData:()=>({data:[]}),putImageData(){}
@@ -18,10 +34,10 @@ test('재사용한 동료 시트의 첫 프레임에도 발 위치와 배율을 
     const assetRoot=new URL('slime-assets/assets/characters/'+actorId+'/animations/field/field-v1.',new URL('../../',import.meta.url));
     const metadata=kind=>JSON.parse(readFileSync(new URL(assetRoot.href+kind+'.json'),'utf8'));
     const firstFrame=metadata('animation').frames[0];
-    const image={frame:{name:firstFrame.frameId},flipX:false,scale:1,
+    const image={frame:{name:firstFrame.frameId},texture:{key:''},flipX:false,scale:1, setTexture(key,name){this.texture.key=key;return this.setFrame(name);},
       setData(){return this;},setFrame(name){this.frame={name};return this;},setFlipX(value){this.flipX=value;return this;},
       setOrigin(x,y){this.anchor=[x,y];return this;},setScale(value){this.scale=value;return this;},once(){}};
-    const scene={textures:{exists:()=>true},add:{image:()=>image},events:{on(){}}};
+    const scene={textures:createStoryTextureManager(),add:{image:()=>Object.assign(image,{scene})},events:{on(){}}};
     drawStoryActor(scene,{name:actorName,direction:'right'},0,0,160);
     assert.equal(image.scale,160/metadata('source').clips.idle.bodyHeight);
     assert.deepEqual(image.anchor,[firstFrame.anchor.x/firstFrame.rect.width,firstFrame.anchor.y/firstFrame.rect.height]);
@@ -48,10 +64,30 @@ test('유나는 투명 걷기 시트를 6fps로 사용하고 정지 시 첫 프�
   const {loadStoryActors,storyActorClips}=await import('data:text/javascript;base64,'+Buffer.from(outputFiles[0].text).toString('base64'));
   assert.deepEqual(storyActorClips['유나'],['idle','walk']);
   const draw=await loadStoryActors(['유나']);
-  const image={frame:{name:''},flipX:false,setData(k,v){this[k]=v;return this;},getData(k){return this[k]},setFrame(name){this.frame={name};return this;},setFlipX(value){this.flipX=value;return this;},setOrigin(x,y){this.anchor=[x,y];return this;},setScale(value){this.scale=value;return this;},once(){}};
-  const scene={textures:{exists:()=>true},add:{image:()=>image},events:{on(){}}};
+  const image={frame:{name:''},texture:{key:''},flipX:false,setTexture(key,name){this.texture.key=key;return this.setFrame(name);},setData(k,v){this[k]=v;return this;},getData(k){return this[k]},setFrame(name){this.frame={name};return this;},setFlipX(value){this.flipX=value;return this;},setOrigin(x,y){this.anchor=[x,y];return this;},setScale(value){this.scale=value;return this;},once(){}};
+  const scene={textures:createStoryTextureManager(),add:{image:()=>Object.assign(image,{scene})},events:{on(){}}};
   draw(scene,{name:'유나',clip:'idle'},0,0,80);
-  assert.equal(image.frame.name,'idle.0');assert.equal(image.scale,80/656);
+  assert.match(image.frame.name,/:down_right[.]0$/);assert.equal(image.scale,80/656);
   image.applyStoryPose({name:'유나',clip:'walk',frameMs:500});
-  assert.equal(image.frame.name,'walk.3');assert.equal(image.anchor[1],675/768);
+  assert.match(image.frame.name,/:down_right[.]3$/);assert.equal(image.anchor[1],675/768);
+});
+
+test('미레는 대기는 기존 시트, 걷기는 투명 v1 시트를 사용하고 복귀한다',async()=>{
+  const {outputFiles}=await build({entryPoints:['src/game/story-actors.ts'],bundle:true,write:false,format:'esm',
+    define:{'import.meta.url':JSON.stringify(new URL('../src/game/story-actors.ts',import.meta.url).href)},
+    banner:{js:`class Image { set src(v){this.naturalWidth=v.includes('/mire/animations/walk/')?${mireWalkingWidth}:2048;this.naturalHeight=v.includes('/mire/animations/walk/')?${mireWalkingHeight}:3072} async decode(){} }
+    const document={createElement:()=>({getContext:()=>({drawImage(){},getImageData:()=>({data:[]}),putImageData(){}})})};`}});
+  const {loadStoryActors}=await import('data:text/javascript;base64,'+Buffer.from(outputFiles[0].text).toString('base64'));
+  const draw=await loadStoryActors(['미레']);
+  const image={frame:{name:''},texture:{key:''},flipX:false,setData(k,v){this[k]=v;return this;},getData(k){return this[k]},setTexture(k,n){this.texture.key=k;return this.setFrame(n);},setFrame(n){this.frame.name=n;return this;},setFlipX(v){this.flipX=v;return this;},setOrigin(x,y){this.anchor=[x,y];return this;},setScale(v){this.scale=v;return this;},once(){}};
+  const scene={textures:createStoryTextureManager(),add:{image:()=>Object.assign(image,{scene})},events:{on(){}}};
+  draw(scene,{name:'미레',clip:'idle'},0,0,80);
+  assert.match(image.texture.key,/character\.mire\.field/); assert.match(image.frame.name,/:idle[.]0$/); assert.equal(image.scale,80/674);
+  image.applyStoryPose({name:'미레',clip:'walk',frameMs:500});
+  const walkRoot=new URL('../../slime-assets/assets/characters/mire/animations/walk/',import.meta.url);
+  const walk=JSON.parse(readFileSync(new URL('walk-v1.animation.json',walkRoot),'utf8'));
+  const {parse}=await import('yaml'); const profile=parse(readFileSync(new URL('source.yaml',walkRoot),'utf8'));
+  assert.match(image.texture.key,/character\.mire\.walk/); assert.match(image.frame.name,/:down_right[.]3$/); assert.equal(image.scale,80/profile.referenceBodyHeight); assert.deepEqual(image.anchor,[walk.frames[3].anchor.x/walk.frames[3].rect.width,walk.frames[3].anchor.y/walk.frames[3].rect.height]);
+  image.applyStoryPose({name:'미레',clip:'idle'});
+  assert.match(image.texture.key,/character\.mire\.field/); assert.match(image.frame.name,/:idle[.]0$/); assert.equal(image.scale,80/674);
 });

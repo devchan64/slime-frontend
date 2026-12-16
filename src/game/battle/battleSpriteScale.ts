@@ -1,10 +1,8 @@
-/** 공격 기준 외형보다 크게 생성된 시트는 전환 시 동일한 몸체 크기로 표시한다. */
-const BATTLE_SPRITE_SCALE:Record<string,number> = {
-  'giant/hurt-v1': 349 / 415,
-};
+import {battleSheetScales} from '../animation/monster-settings-catalog';
+import {battleMonsterKind} from '../animation/monsterProfiles';
 export function battleSpriteScale(kind:string,action:'ready'|'attack'|'hurt',version:string):number {
   const baseVersion=version.split('.edit-')[0];
-  return BATTLE_SPRITE_SCALE[`${kind==='ash-fox-combat'?'ash-fox':kind}/${action}-${baseVersion}`] ?? 1;
+  return battleSheetScales[`${battleMonsterKind(kind)}/${action}-${baseVersion}`] ?? 1;
 }
 
 /** 전투자 체급과 시트별 기준 신체 높이를 양쪽 화면에 같은 방식으로 적용한다. */

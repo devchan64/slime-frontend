@@ -1,44 +1,63 @@
+import {fieldPlaybackSettings} from './field-playback-catalog';
+import {selectedSheetMetadata as walkingCharacterMetadata, selectedSourceMetadata as walkingCharacterSource, selectedSheetUrl as walkSheetUrl} from './player-walk-catalog';
 import {CHARACTER_MOVEMENT_SPEED_MULTIPLIER} from '../terrain/movementTransition';
-import { parseDocument } from 'yaml';
 import { resolveCharacterBodyHeight } from './characterBodyHeight';
-import walkingCharacterSource from '../../../../slime-assets/assets/characters/default/animations/light-leather/walk/source.yaml?raw';
 import { createBoardActorAnimation } from './boardAnimation';
 import type Phaser from "phaser";
 import { type Direction } from "./cellAnimation";
-import { bindCellTexture } from "./cellActor";
-import { updateActorIdleFrame } from "./idleActors";
-import walkingCharacterMetadata from "../../../../slime-assets/assets/characters/default/animations/light-leather/walk/walk-v1.animation.json";
+import { playActorSpriteFrame, selectActorSpriteAction, type ActorSpriteSheet } from "./actorSpriteEngine";
+import type { RestPlaybackSample } from "./fieldRestAnimation";
+import { ACTOR_IDLE_ASSETS, registeredBoardAssets, updateActorIdleFrame, updateActorRestPlayback, type IdleActorKind } from "./idleActors";
 
-const walkingSourceDocument = parseDocument(walkingCharacterSource, { uniqueKeys: true });
-if (walkingSourceDocument.errors.length) throw new Error('걷기 에셋 출처 YAML이 올바르지 않습니다.');
-const WALKING_REFERENCE_BODY_HEIGHT = resolveCharacterBodyHeight(walkingSourceDocument.toJS(), walkingCharacterMetadata);
+const WALKING_REFERENCE_BODY_HEIGHT = resolveCharacterBodyHeight(walkingCharacterSource, walkingCharacterMetadata);
 export const DEFAULT_CHARACTER_WALK_ASSET = {
   key: "walking-human-light-leather-cropped-v1",
-  url: new URL("../../../../slime-assets/assets/characters/default/animations/light-leather/walk/walk-v1.png", import.meta.url).href,
+  url: walkSheetUrl,
   animation: createBoardActorAnimation(walkingCharacterMetadata),
 } as const;
 
-/** 이동 중 걷기를 표시하고 정지 시 원래 크기와 대기로 돌아간다. */
-export function updateCharacterAnimationFrame(actorRenderImage: Phaser.GameObjects.Image,
-  actorScreenDirection: Direction, actionElapsedMilliseconds?: number, movementElapsedMilliseconds?: number) {
-  const characterWalkingActive = movementElapsedMilliseconds !== undefined && actorRenderImage.getData("actorIdleKind") === "human";
-  if (!characterWalkingActive) {
-    const savedIdleScaleValue = actorRenderImage.getData("walkingIdleScale");
-    if (savedIdleScaleValue !== undefined) {
-      actorRenderImage.setScale(savedIdleScaleValue).setData("walkingIdleScale", undefined);
-    }
-    updateActorIdleFrame(actorRenderImage, actorScreenDirection, actionElapsedMilliseconds);
-    return;
+// 걷기 시트가 없는 개체는 이동 중에도 자신의 대기를 재생한다.
+export const actorWalkingProfiles: Partial<Record<IdleActorKind, {
+  sheet: ActorSpriteSheet & {url:string}; direction: Direction; height: number;
+}>> = {
+  ...Object.fromEntries(Object.entries(registeredBoardAssets('walk')).map(([currentActorId,currentActorSheet])=>[
+    currentActorId,{sheet:currentActorSheet,direction:currentActorSheet.animation.data.clips[0].direction,height:currentActorSheet.animation.data.frames[0].rect.height*fieldPlaybackSettings.monster_height_ratio},
+  ])),
+  human: {sheet: DEFAULT_CHARACTER_WALK_ASSET, direction: DEFAULT_CHARACTER_WALK_ASSET.animation.data.clips[0].direction, height: WALKING_REFERENCE_BODY_HEIGHT},
+};
+
+export function updateBoardActorSprite(actorRenderImage: Phaser.GameObjects.Image, actorScreenDirection: Direction,
+  actorPlaybackState: {rest: RestPlaybackSample | null; movement?: number; idle?: number}) {
+  const currentActorKind = actorRenderImage.getData("actorIdleKind") as IdleActorKind;
+  const currentRestSample=actorPlaybackState.rest;
+  const supportsRestPlayback=currentActorKind==='human'||currentActorKind==='human-rest';
+  if(supportsRestPlayback&&!currentRestSample)updateActorRestPlayback(actorRenderImage,null);
+  const activeActorKind=actorRenderImage.getData('actorIdleKind') as IdleActorKind;
+  const selectedWalkProfile=actorWalkingProfiles[activeActorKind];
+  const restingActorSheet=supportsRestPlayback?ACTOR_IDLE_ASSETS['human-rest']:undefined;
+  const selectedActorAction=selectActorSpriteAction<ActorSpriteSheet,'idle'|'walk'|'rest-entry'|'rest-exit'>({
+    idle:ACTOR_IDLE_ASSETS[activeActorKind],walk:selectedWalkProfile?.sheet,
+    'rest-entry':restingActorSheet,'rest-exit':restingActorSheet,
+  },{
+    'rest-entry':currentRestSample?.actionNameValue==='rest-entry'?currentRestSample.elapsedTimeValue:undefined,
+    'rest-exit':currentRestSample?.actionNameValue==='rest-exit'?currentRestSample.elapsedTimeValue:undefined,
+    walk:actorPlaybackState.movement,idle:actorPlaybackState.idle??0,
+  });
+  if(selectedActorAction.action==='rest-entry'||selectedActorAction.action==='rest-exit'){
+    updateActorRestPlayback(actorRenderImage,currentRestSample);
+    return selectedActorAction.action;
   }
-  const characterWalkAsset = DEFAULT_CHARACTER_WALK_ASSET;
-  if (actorRenderImage.getData("walkingIdleScale") === undefined) {
-    bindCellTexture(actorRenderImage.scene, characterWalkAsset.key, characterWalkAsset.animation);
-    actorRenderImage.setData("walkingIdleScale", actorRenderImage.scaleX);
+  const savedIdleScaleValue = actorRenderImage.getData("walkingIdleScale");
+  if (selectedActorAction.action==='walk' && selectedWalkProfile) {
+    const selectedWalkSheet = selectedActorAction.sheet;
+    playActorSpriteFrame(actorRenderImage, selectedWalkSheet, selectedActorAction.time * CHARACTER_MOVEMENT_SPEED_MULTIPLIER,
+      actorRenderImage.flipX, selectedWalkSheet.animation.clip("walk", selectedWalkProfile.direction));
+    if (savedIdleScaleValue === undefined) actorRenderImage.setData("walkingIdleScale", actorRenderImage.scaleX);
+    actorRenderImage.setScale(actorRenderImage.getData("actorDisplayHeight") / selectedWalkProfile.height);
+    return "walk";
   }
-  const sampledWalkingFrame = characterWalkAsset.animation.sample(
-    characterWalkAsset.animation.clip("walk", "down_right"), movementElapsedMilliseconds! * CHARACTER_MOVEMENT_SPEED_MULTIPLIER).frame;
-  actorRenderImage.setTexture(characterWalkAsset.key,
-    `cell:${characterWalkAsset.animation.data.animationId}@${characterWalkAsset.animation.data.version}:${sampledWalkingFrame.frameId}`)
-    .setOrigin(sampledWalkingFrame.anchor.x / sampledWalkingFrame.rect.width, sampledWalkingFrame.anchor.y / sampledWalkingFrame.rect.height)
-    .setScale(actorRenderImage.getData("actorDisplayHeight") / WALKING_REFERENCE_BODY_HEIGHT);
+  if (savedIdleScaleValue !== undefined)
+    actorRenderImage.setScale(savedIdleScaleValue).setData("walkingIdleScale", undefined);
+  updateActorIdleFrame(actorRenderImage, actorScreenDirection, actorPlaybackState.idle);
+  return "idle";
 }

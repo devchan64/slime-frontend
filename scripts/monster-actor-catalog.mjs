@@ -1,0 +1,71 @@
+import {readFileSync} from 'node:fs';
+import {resolve} from 'node:path';
+import {spriteRegistrationData,writeActorCatalog} from './actor-registration.mjs';
+
+const monsterSheetPattern=/^assets\/sprites\/monsters\/registered\/([a-z][a-z0-9-]*)\/(idle|ready|attack|hurt|walk)-(v[1-9]\d*)\/sheet\.(animation\.json|png)$/;
+
+export function monsterActorModules(registeredAssetFiles,assetRepositoryRoot,actorSettingsData=spriteRegistrationData){
+  const registeredSourcePaths=new Set(registeredAssetFiles.map(currentAssetRecord=>currentAssetRecord.source_path));
+  const registeredSheetPaths=new Set();
+  const generatedModuleLines={field:[],battle:[]};
+  const actorArtworkDirections={human:actorSettingsData.player.artwork,'human-rest':actorSettingsData.player.artwork};
+  const registeredActorSlots=new Map();
+  const generatedActorEntries={field:[],battle:[]};
+  for(const currentSourcePath of registeredSourcePaths){
+    if(monsterSheetPattern.test(currentSourcePath))registeredSheetPaths.add(currentSourcePath.split('/sheet.')[0]+'/sheet');
+    else if(currentSourcePath.startsWith('assets/sprites/monsters/registered/')&&/\/sheet\.(png|animation\.json)$/.test(currentSourcePath))
+      throw Error('몬스터 동작 경로 오류 '+currentSourcePath);
+  }
+  for(const currentSheetPath of [...registeredSheetPaths].sort()){
+    const [,currentMonsterId,currentActionName,currentSheetVersion]=monsterSheetPattern.exec(currentSheetPath+'.png');
+    if(['human','human-rest','constructor'].includes(currentMonsterId)||currentMonsterId.endsWith('-combat'))throw Error('예약된 개체 ID '+currentMonsterId);
+    for(const requiredSheetSuffix of ['.png','.animation.json'])
+      if(!registeredSourcePaths.has(currentSheetPath+requiredSheetSuffix))throw Error('몬스터 시트 잠금 누락 '+currentSheetPath+requiredSheetSuffix);
+    const currentSheetMetadata=JSON.parse(readFileSync(resolve(assetRepositoryRoot,currentSheetPath+'.animation.json'),'utf8'));
+    const currentSheetClip=currentSheetMetadata.clips?.[0];
+    if(currentSheetMetadata.animationId!=='monster.'+currentMonsterId+'.'+currentActionName||
+      currentSheetMetadata.version.split('.')[0]!==currentSheetVersion||currentSheetClip?.action!==currentActionName||
+      currentSheetMetadata.clips.length!==1||!currentSheetClip.frames.length||!['down_left','down_right'].includes(currentSheetClip.direction))
+      throw Error('몬스터 시트 등록 오류 '+currentSheetPath);
+    const combatIdleVariant=currentActionName==='idle'&&actorSettingsData.combat_idle[currentMonsterId]===currentSheetVersion;
+    const currentActorKey=currentMonsterId+(combatIdleVariant?'-combat':'');
+    if(currentActionName==='idle')actorArtworkDirections[currentActorKey]=currentSheetClip.direction;
+    const currentSlotKey=currentActorKey+'/'+currentActionName;
+    if(registeredActorSlots.has(currentSlotKey))throw Error('몬스터 동작 중복 '+currentSlotKey);
+    registeredActorSlots.set(currentSlotKey,currentSheetClip.direction);
+    const currentModuleName=['idle','walk'].includes(currentActionName)?'field':'battle';
+    const currentSheetImport='registeredMonsterSheet'+generatedModuleLines[currentModuleName].length;
+    const currentSheetBase='../../../../slime-assets/'+currentSheetPath;
+    generatedModuleLines[currentModuleName].push(`import ${currentSheetImport} from '${currentSheetBase}.animation.json';`);
+    generatedActorEntries[currentModuleName].push(`  {id:'${currentActorKey}',action:'${currentActionName}',meta:${currentSheetImport},url:()=>new URL('${currentSheetBase}.png',import.meta.url).href},`);
+  }
+  for(const [currentActorSlot,currentClipDirection] of registeredActorSlots){
+    const currentMonsterId=currentActorSlot.split('/')[0].replace(/-combat$/,'');
+    if(!registeredActorSlots.has(currentMonsterId+'/idle'))throw Error('몬스터 대기 누락 '+currentMonsterId);
+    const useCombatArtwork=!currentActorSlot.endsWith('/walk')&&!currentActorSlot.endsWith('/idle')||currentActorSlot.endsWith('-combat/idle');
+    const artworkActorKey=useCombatArtwork&&actorSettingsData.combat_idle[currentMonsterId]?currentMonsterId+'-combat':currentMonsterId;
+    if(actorArtworkDirections[artworkActorKey]!==currentClipDirection)throw Error('몬스터 동작과 대기 원본 방향 불일치 '+currentActorSlot);
+  }
+  for(const currentMonsterId of Object.keys(actorSettingsData.combat_idle))
+    if(!registeredActorSlots.has(currentMonsterId+'-combat/idle'))throw Error('전투 대기 누락 '+currentMonsterId);
+  for(const [currentScaleKey,currentScaleRatio] of Object.entries(actorSettingsData.battle_scale))
+    if(!/\/(ready|attack|hurt)-v\d+$/.test(currentScaleKey)||!registeredSheetPaths.has('assets/sprites/monsters/registered/'+currentScaleKey+'/sheet')||!Number.isFinite(currentScaleRatio)||currentScaleRatio<=0)
+      throw Error('전투 배율 등록 오류 '+currentScaleKey);
+  const generatedModuleSources={};
+  for(const currentModuleName of ['field','battle']){
+    generatedModuleSources[currentModuleName]=[...generatedModuleLines[currentModuleName],
+      'export const registeredMonsterSheets = [',...generatedActorEntries[currentModuleName],'] as const;',''].join('\n');
+  }
+  generatedModuleSources.settings='export const actorArtworkDirections:Record<string,"down_left"|"down_right"> = '+JSON.stringify(actorArtworkDirections)+';\n'+
+    'export const combatIdleActors = new Set<string>('+JSON.stringify(Object.keys(actorSettingsData.combat_idle))+');\n'+
+    'export const battleSheetScales:Record<string,number> = '+JSON.stringify(actorSettingsData.battle_scale)+';\n';
+  return generatedModuleSources;
+}
+
+export function prepareMonsterActorModules(registeredAssetFiles,assetRepositoryRoot,generatedModuleDirectory,checkExistingModules){
+  const generatedModuleSources=monsterActorModules(registeredAssetFiles,assetRepositoryRoot);
+  for(const [currentModuleName,currentModuleSource] of Object.entries(generatedModuleSources)){
+    const currentModulePath=resolve(generatedModuleDirectory,'monster-'+currentModuleName+'-catalog.ts');
+    writeActorCatalog(currentModulePath,currentModuleSource,checkExistingModules);
+  }
+}

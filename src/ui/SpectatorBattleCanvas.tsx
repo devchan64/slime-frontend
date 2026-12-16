@@ -2,6 +2,7 @@ import {useEffect, useRef} from 'preact/hooks';
 import type {State} from '../client/types';
 import {ACTOR_IDLE_ASSETS, type IdleActorKind} from '../game/animation/idleActors';
 
+import {sampleActorSpriteFrame,selectActorSpriteAction,type ActorSpriteSheet} from '../game/animation/actorSpriteEngine';
 import {MONSTER_ATTACK_ASSETS} from '../game/animation/monsterAttack';
 import {BATTLE_BACKGROUND_SOURCE_URL, BATTLE_HEALING_SOURCE_URL, BATTLE_IMPACT_SOURCE_URL} from '../game/battle/actionEffects';
 import {BATTLE_PRESENTATION_DEFINITION} from '../game/battle/actionDefinitions';
@@ -44,10 +45,11 @@ export function SpectatorBattleCanvas({battle, label, showEffects}: {battle:Spec
       const kind = unit.side === 'ally' ? 'human' : unit.monsterTypeId ?? 'slime';
       const idleAsset = ACTOR_IDLE_ASSETS[Object.hasOwn(ACTOR_IDLE_ASSETS,kind) ? kind as IdleActorKind : 'slime'];
       const attackAsset = attacking && unit.side === 'enemy' ? MONSTER_ATTACK_ASSETS[kind] : undefined;
-      const animation = attackAsset?.animation ?? idleAsset.animation;
+      const selectedActorAction=selectActorSpriteAction<ActorSpriteSheet,'idle'|'attack'>(
+        {idle:idleAsset,attack:attackAsset},{idle:elapsed,attack:attacking?elapsed:undefined});
       const image = loadSpriteImage(attackAsset ? attackAsset.url() : idleAsset.url);
       if (!image.complete || !image.naturalWidth) return;
-      const frame = animation.sample(attackAsset ? animation.data.clips[0].clipId : animation.clip('idle','down_left'),elapsed).frame;
+      const frame = sampleActorSpriteFrame(selectedActorAction.sheet,selectedActorAction.time);
       const {rect,anchor} = frame, scale = height/rect.height;
       context.save();
       context.translate(x,y);

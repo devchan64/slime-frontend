@@ -2,7 +2,7 @@ import {attachMonsterShadow} from "./monsterField";
 import {HUMAN_REST_HEIGHT_RATIO,SLIME_RATIO,MAX_MONSTER_RATIO,ACTOR_CONTACT_SHADOW_CONTRACT,SPRITE_DEPTH_OFFSET} from '../../../packages/field-renderer/render-constants.mjs';
 export {HUMAN_REST_HEIGHT_RATIO,SLIME_RATIO,MAX_MONSTER_RATIO,ACTOR_CONTACT_SHADOW_CONTRACT,SPRITE_DEPTH_OFFSET} from '../../../packages/field-renderer/render-constants.mjs';
 import {drawCharacterContactShadow} from './characterContactShadow';
-import { DEFAULT_CHARACTER_WALK_ASSET, updateCharacterAnimationFrame } from "../animation/walkingActors";
+import { actorWalkingProfiles } from "../animation/walkingActors";
 import {CHARACTER_BODY_HEIGHT} from "./renderMetrics";
 import Phaser from "phaser";
 import type { Direction } from "../animation/cellAnimation";
@@ -10,18 +10,14 @@ import { ACTOR_IDLE_TEXTURES, ACTOR_IDLE_ASSETS, createActorIdleImage, type Idle
 import {drawFieldActorContactShadow} from '../../../packages/field-renderer/field-renderer.mjs';
 
 export const HUMAN_HEIGHT = CHARACTER_BODY_HEIGHT;
-// 앉은 높이는 시트 포즈로 표현하고 입식 기준 배율은 유지한다.
-/** 사람(중형) 기준 접지 그림자의 모든 맵 필드 공용 렌더링 계약이다. */
-/** 시인성 검수에서 채택한 접지 대비 강화안을 모든 필드의 기본값으로 사용한다. */
-export const updateCharacterFacing = updateCharacterAnimationFrame;
-
 export function preloadActors(scene: Phaser.Scene,currentActorResourceKinds?:string[]) {
   const currentSelectedAssets=currentActorResourceKinds?[...new Set(currentActorResourceKinds)].map(currentActorKind=>{
     const currentActorAsset=ACTOR_IDLE_ASSETS[currentActorKind as IdleActorKind];
     if(!currentActorAsset)throw Error('등록되지 않은 맵 액터: '+currentActorKind);
     return currentActorAsset;
   }):ACTOR_IDLE_TEXTURES;
-  const currentWalkingAssets=!currentActorResourceKinds||currentActorResourceKinds.includes('human')?[DEFAULT_CHARACTER_WALK_ASSET]:[];
+  const currentWalkingAssets=Object.entries(actorWalkingProfiles).flatMap(([currentActorId,currentWalkProfile])=>
+    currentWalkProfile&&(!currentActorResourceKinds||currentActorResourceKinds.includes(currentActorId))?[currentWalkProfile.sheet]:[]);
   for (const { key, url } of [...currentSelectedAssets,...currentWalkingAssets]) scene.load.image(key, url);
 }
 

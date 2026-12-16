@@ -8,12 +8,13 @@ const {outputFiles}=await build({entryPoints:['src/game/animation/monsterBattleM
 const metadata=await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
 
 test('편집기 시트 선택은 실제 게임에 연결된 모든 등록 시트와 일치한다',async()=>{
- const source=await readFile('src/game/animation/monsterBattleAssets.ts','utf8');
+ const {outputFiles}=await build({entryPoints:['src/game/animation/monsterBattleAssets.ts'],bundle:true,write:false,format:'esm',define:{'import.meta.url':JSON.stringify(new URL('../src/game/animation/monsterBattleAssets.ts',import.meta.url).href)}});
+ const registeredBattleAssets=await import('data:text/javascript;base64,'+Buffer.from(outputFiles[0].text).toString('base64'));
  for(const action of ['ready','attack','hurt']){
   const mapping=metadata[`MONSTER_${action.toUpperCase()}_METADATA`];
   for(const kind of Object.keys(mapping)){
    const selected=metadata.registeredMonsterBattleSheetPath(kind,action);
-   assert.ok(source.includes(`slime-assets/${selected}`),`${kind} ${action}: 게임 경로 불일치`);
+   assert.ok(registeredBattleAssets[`MONSTER_${action.toUpperCase()}_ASSETS`][kind].url().endsWith(`/slime-assets/${selected}`),`${kind} ${action}: 게임 경로 불일치`);
    await access(`../slime-assets/${selected}`);
   }
  }

@@ -86,3 +86,23 @@ node scripts/verify-cell-animation-browser.mjs /usr/bin/google-chrome
 ## 전투 액션 준비 자세
 
 기본 캐릭터의 전투 액션 연출은 롱소드 준비 시트를 반복 재생하고, 근접 공격 중에는 베기 시트로 전환한 뒤 준비 자세로 돌아간다. 두 시트는 각 출처 메타데이터의 머리 기준과 발 앵커로 계산한 신체 높이를 사용해 같은 크기로 표시한다. 전투 연출용 시트는 전투 에셋 로딩 시 함께 준비한다.
+
+## 게임 개체 등록과 재생
+
+원본 PNG와 메타데이터를 에셋 저장소에 등록하고 프론트엔드의 `sprite-assets.lock.yaml`에 원본 경로와 SHA-256을 고정한다. 별도 설정은 [actor-sprites.yaml](../../../actor-sprites.yaml)에 둔다. 아래 경로는 에셋 저장소 기준이다.
+
+| 대상 | 등록할 데이터 |
+|---|---|
+| 스토리 동료 | `assets/characters/<id>/animations/field/field-v1.{png,animation.json,source.json}`에 `idle`과 `walk`를 넣는다. 출처의 `actorId`, `displayName`, `sha256`, 동작별 `fps`와 `bodyHeight`를 사용한다. |
+| 투명 걷기 | 같은 캐릭터의 `animations/walk/`에 `walk-v1.png`, `walk-v1.animation.json`, `source.yaml`을 등록하면 걷기만 교체된다. 걷기만 있는 동료는 `walk_only.<id>`에 `display_name`과 0부터 시작하는 `idle_frame`을 지정한다. |
+| 플레이어 | `player.character`, `outfit`, `artwork`와 `sheets`로 현재 플레이어 외형을 선택한다. 각 경로는 `assets/characters/<character>/animations/<outfit>/` 아래의 확장자를 뺀 경로다. 대기, 휴식 진입·유지·해제, 걷기, 준비, 베기 클립과 출처의 신체 기준이 필요하다. |
+| 몬스터 | `assets/sprites/monsters/registered/<id>/<action>-vN/sheet.{png,animation.json}`을 등록한다. `idle`은 필수이며 `walk`, `ready`, `attack`, `hurt`는 제공하는 동작만 등록한다. 애니메이션 ID는 `monster.<id>.<action>`이고 단일 클립 원본 방향은 해당 대기와 맞춘다. 준비 시트를 추가할 때는 편집기 명칭 원본 `assets/ui/animation-labels.yaml`에도 대기 명칭을 등록한다. |
+| 전투 변형 | 일반 대기와 다른 대기를 쓰면 `combat_idle.<id>`에 추가 버전을 지정한다. 시트별 보정은 `battle_scale`의 `<id>/<action>-vN`에 양수 배율로 지정한다. |
+
+프론트엔드에서 `npm run prepare:sprite-assets`로 정적 모듈을 생성하고 `npm run check:sprite-assets`로 원본과 생성 결과를 검증한다. 생성된 카탈로그는 직접 수정하지 않는다. 스토리는 ID 또는 표시 이름을, 몬스터는 게임 데이터의 `monsterTypeId`를 사용한다. 등록은 게임의 등장 위치나 서버 스폰 규칙을 변경하지 않는다.
+
+`selectActorSpriteAction`은 활성 상태와 등록된 시트를 함께 확인한다. 필드에서 휴식 전환은 이동보다 우선하고 걷기 시트가 없으면 대기를 유지한다. 전투 연출은 공격·피격 순으로 검사한 뒤 준비 자세 또는 기본 대기를 사용한다. 시간 0도 활성 프레임이다.
+
+필드와 전투판은 `field_playback`에 지정한 속도와 몬스터 신체 높이 비율을 사용한다. 스토리는 동작별 속도를 사용하고 전투 연출은 원본 프레임 시간과 명중 마커를 보존한다. Phaser는 `playActorSpriteFrame`으로 셀 등록·재생·반전 앵커를 적용하고 관전 캔버스도 동일한 프레임 표본을 사용한다.
+
+등록부터 재생까지의 검사는 `node scripts/run-regression.mjs tests/actor-registration.test.mjs`로 실행한다.

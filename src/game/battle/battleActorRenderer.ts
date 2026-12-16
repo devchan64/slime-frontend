@@ -1,11 +1,11 @@
 import type Phaser from 'phaser';
-import {hurtMarkerOffset,type CellAnimation} from '../animation/cellAnimation';
-import {renderBattleSpriteFrame} from '../animation/battleSpriteFrame';
+import {hurtMarkerOffset} from '../animation/cellAnimation';
+import {playActorSpriteFrame,selectActorSpriteAction, type ActorSpriteSheet} from '../animation/actorSpriteEngine';
 import {transformSpriteHitPoint,type SpriteHitGeometry} from './actionTimeline';
 import {calculatePresentationActorLayout} from './actionLayout';
 import {attachCharacterOutlineLayers} from '../animation/characterOutline';
 
-export type BattleActorSheet={key:string;animation:CellAnimation;clipId?:string};
+export type BattleActorSheet=ActorSpriteSheet;
 export type BattleActorAction='idle'|'attack'|'hurt';
 
 /** 시트의 출처와 관계없이 게임과 편집기가 같은 객체와 프레임 처리 경로를 쓴다. */
@@ -55,17 +55,16 @@ export function createBattleActorLabel(scene:Phaser.Scene,options:{x:number;grou
 
 /** 명시한 동작이 없으면 대기 시트를 사용한다. 미등록 후보도 같은 계약을 따른다. */
 export function selectBattleActorSheet(sheets:{idle:BattleActorSheet;attack?:BattleActorSheet|null;hurt?:BattleActorSheet|null}, options:{attackActive:boolean;hurtActive:boolean;idleTime:number;attackTime:number;hurtTime:number}){
-  const action:BattleActorAction=options.attackActive&&sheets.attack?'attack':options.hurtActive&&sheets.hurt?'hurt':'idle';
-  const sheet=(action==='attack'?sheets.attack:action==='hurt'?sheets.hurt:sheets.idle)!;
-  const time=action==='attack'?options.attackTime:action==='hurt'?options.hurtTime:options.idleTime;
-  return {action,sheet,time};
+  return selectActorSpriteAction<BattleActorSheet,BattleActorAction>(sheets,{
+    attack:options.attackActive?options.attackTime:undefined,
+    hurt:options.hurtActive?options.hurtTime:undefined,
+    idle:options.idleTime,
+  });
 }
 
 export function renderBattleActorFrame(image:Phaser.GameObjects.Image,sheet:BattleActorSheet,elapsed:number,options:{x:number;y:number;scale:number;mirror:boolean}){
   if(!image.scene.textures.exists(sheet.key))throw Error('전투 시트가 로드되지 않았습니다: '+sheet.key);
-  const clip=sheet.clipId??sheet.animation.data.clips[0].clipId;
-  const frame=sheet.animation.sample(clip,elapsed).frame;
-  renderBattleSpriteFrame(image,sheet.key,sheet.animation,frame,options.mirror);
+  const frame=playActorSpriteFrame(image,sheet,elapsed,options.mirror);
   image.setPosition(options.x,options.y).setFlipX(options.mirror).setScale(options.scale);
   return frame;
 }

@@ -1,34 +1,40 @@
 import { useEffect, useState } from "preact/hooks";
 import { useTranslation } from "../i18n";
-import characterIdlePortraitMetadata from "../../../slime-assets/assets/characters/default/animations/light-leather/idle/idle-26frames-v1.animation.json";
+import {selectedSheetMetadata as characterIdlePortraitMetadata, selectedSheetUrl as DEFAULT_CHARACTER_PORTRAIT} from "../game/animation/player-idle-catalog";
+import {CellAnimation} from "../game/animation/cellAnimation";
+import {sampleActorSpriteFrame} from "../game/animation/actorSpriteEngine";
 
-const DEFAULT_CHARACTER_PORTRAIT = new URL("../../../slime-assets/assets/characters/default/animations/light-leather/idle/idle-26frames-v1.png", import.meta.url).href;
-const CHARACTER_PORTRAIT_CLIP = characterIdlePortraitMetadata.clips.find(currentClipRecord => currentClipRecord.clipId === "idle.down_left");
-if (!CHARACTER_PORTRAIT_CLIP?.frames.length) throw new Error("캐릭터 초상화의 대기 클립이 없습니다.");
-const CHARACTER_PORTRAIT_FRAMES = CHARACTER_PORTRAIT_CLIP.frames.map(currentClipFrame => {
-  const currentFrameRecord = characterIdlePortraitMetadata.frames.find(currentFrameRecord => currentFrameRecord.frameId === currentClipFrame.frameId);
-  if (!currentFrameRecord || currentClipFrame.durationMs <= 0) throw new Error("캐릭터 초상화의 대기 프레임이 올바르지 않습니다.");
-  return { ...currentFrameRecord, durationMs: currentClipFrame.durationMs };
-});
-const CHARACTER_PORTRAIT_BASE = CHARACTER_PORTRAIT_FRAMES[0];
+const portraitSpriteAnimation = new CellAnimation(characterIdlePortraitMetadata);
+const CHARACTER_PORTRAIT_CLIP = portraitSpriteAnimation.data.clips.find(currentClipRecord => currentClipRecord.action === "idle");
+if (!CHARACTER_PORTRAIT_CLIP) throw new Error("캐릭터 초상화의 대기 클립이 없습니다.");
+const portraitSpriteSheet = {key:"idle-human", animation:portraitSpriteAnimation, clipId:CHARACTER_PORTRAIT_CLIP.clipId};
+const CHARACTER_PORTRAIT_BASE = sampleActorSpriteFrame(portraitSpriteSheet,0);
+const portraitFrameDurations = CHARACTER_PORTRAIT_CLIP.frames;
 
 type CharacterPortraitProps = { playIdleAnimation?: boolean };
 
 // 설정 화면에서는 대기를 반복하고 다른 초상화는 첫 프레임을 표시한다.
 export function CharacterPortrait({ playIdleAnimation = false }: CharacterPortraitProps) {
   const { t: translatePortraitLabel } = useTranslation();
-  const [currentFrameIndex, setCurrentFrameIndex] = useState(0);
+  const [currentPortraitFrame, setCurrentPortraitFrame] = useState(CHARACTER_PORTRAIT_BASE);
   useEffect(() => {
-    if (!playIdleAnimation) {
-      setCurrentFrameIndex(0);
-      return;
-    }
-    const frameTimeoutHandle = window.setTimeout(() => {
-      setCurrentFrameIndex(previousFrameIndex => (previousFrameIndex + 1) % CHARACTER_PORTRAIT_FRAMES.length);
-    }, CHARACTER_PORTRAIT_FRAMES[currentFrameIndex].durationMs);
+    setCurrentPortraitFrame(CHARACTER_PORTRAIT_BASE);
+    if (!playIdleAnimation) return;
+    let currentFrameIndex = 0;
+    let elapsedPortraitTime = 0;
+    let frameTimeoutHandle: number;
+    const schedulePortraitFrame = () => {
+      const currentFrameDuration = portraitFrameDurations[currentFrameIndex].durationMs;
+      frameTimeoutHandle = window.setTimeout(() => {
+        elapsedPortraitTime += currentFrameDuration;
+        setCurrentPortraitFrame(sampleActorSpriteFrame(portraitSpriteSheet,elapsedPortraitTime));
+        currentFrameIndex = (currentFrameIndex + 1) % portraitFrameDurations.length;
+        if (currentFrameIndex || CHARACTER_PORTRAIT_CLIP?.loop) schedulePortraitFrame();
+      }, currentFrameDuration);
+    };
+    schedulePortraitFrame();
     return () => window.clearTimeout(frameTimeoutHandle);
-  }, [playIdleAnimation, currentFrameIndex]);
-  const currentPortraitFrame = CHARACTER_PORTRAIT_FRAMES[currentFrameIndex];
+  }, [playIdleAnimation]);
   const currentPortraitRect = currentPortraitFrame.rect;
   const currentPortraitViewbox = `${currentPortraitRect.x} ${currentPortraitRect.y} ${currentPortraitRect.width} ${currentPortraitRect.height}`;
   return <svg class="character-portrait" width={CHARACTER_PORTRAIT_BASE.rect.width} height={CHARACTER_PORTRAIT_BASE.rect.height}
