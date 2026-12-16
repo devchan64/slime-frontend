@@ -496,7 +496,7 @@ export class MainScene extends Phaser.Scene {
     this.load.image('safe-terrain-glow-spore',TERRAIN_GLOW_SPORE_SOURCE);
 
     this.load.once(Phaser.Loader.Events.FILE_LOAD_ERROR, (failedAssetFile: Phaser.Loader.File) => {
-      console.error(`[${new Date().toISOString()}/world/asset-load] 에셋 로딩 실패`, {key: failedAssetFile.key, type: failedAssetFile.type, src: failedAssetFile.src});
+      console.error(`[${new Date().toISOString()}/world/asset-load] 에셋 로딩 실패: key=${failedAssetFile.key}, type=${failedAssetFile.type}`, {key: failedAssetFile.key, type: failedAssetFile.type, src: failedAssetFile.src});
       this.loadFailed = true;
       this.onFailure({key:"app.mapAssetsFailed"},{stage:"asset-load",error:new Error(`에셋 로딩 실패: ${failedAssetFile.key}`)});
     });
