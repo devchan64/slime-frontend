@@ -109,6 +109,15 @@ test('맵 전체가 화면 밖이면 그리기를 생략하고 복귀·파괴를
   receiveViewportEntries([{target:currentMapElement,isIntersecting:true,intersectionRatio:1,intersectionRect:{width:100,height:80}}]);currentLoopCallback(3,16);
   assert.equal(currentMapStage.inert,false);assert.equal(currentGameInstance.input.enabled,true);
   assert.deepEqual(currentFrameEvents,[['render',1],['update',2],['render',3]]);
+  // 부분 캡처나 스크롤로 한 콜백에 이탈과 복귀가 함께 도착할 수 있다.
+  const visibleEntry={target:currentMapElement,isIntersecting:true};
+  const hiddenEntry={target:currentMapElement,isIntersecting:false};
+  receiveViewportEntries([hiddenEntry,visibleEntry]);currentLoopCallback(4,16);
+  assert.deepEqual(currentFrameEvents.at(-1),['render',4]);
+  assert.equal(currentMapStage.inert,false);
+  receiveViewportEntries([visibleEntry,hiddenEntry]);currentLoopCallback(5,16);
+  assert.deepEqual(currentFrameEvents.at(-1),['update',5]);
+  assert.equal(currentMapStage.inert,true);
   releaseViewportObservation();assert.ok(viewportObserverDisconnected);assert.equal(currentGameInstance.step,originalGameStep);assert.equal(currentMapElement.dataset.viewportRendering,undefined);
  }finally{if(originalViewportObserver===undefined)delete globalThis.IntersectionObserver;else globalThis.IntersectionObserver=originalViewportObserver;}
 });

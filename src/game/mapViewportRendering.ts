@@ -27,7 +27,8 @@ export function observeMapViewportRendering(currentMapElement:HTMLElement,curren
   }
   applyViewportVisibility(false);
   const currentViewportObserver=new IntersectionObserver(currentViewportEntries=>{
-    const currentMapEntry=currentViewportEntries.find(currentViewportEntry=>currentViewportEntry.target===currentMapElement);
+    // 이 관찰자는 맵 하나만 추적한다. 한 번에 이탈과 복귀가 전달되면 마지막 상태로 그리기를 결정한다.
+    const currentMapEntry=currentViewportEntries.at(-1);
     if(!currentMapEntry)return;
     // 복귀 후 첫 최신 프레임이 그려질 때 입력을 다시 연다.
     currentViewportVisible=currentMapEntry.isIntersecting;
