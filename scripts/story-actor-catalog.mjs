@@ -1,10 +1,10 @@
+import {sheetData} from './animation-ledger.mjs';
 import {readFileSync,writeFileSync} from 'node:fs';
-import {resolve} from 'node:path';
 
 
 
 // 잠금된 원본만 정적 import로 생성한다. 시트와 재생 설정은 별도로 유지한다.
-export function storyActorModule(registeredAssetFiles,assetRepositoryRoot,walkOnlyActors={},currentStoryProfiles=new Map(),currentSourceProfiles=new Map()) {
+export function storyActorModule(registeredAssetFiles,assetRepositoryRoot,walkOnlyActors={},currentStoryProfiles=new Map(),currentSourceProfiles=new Map(),readSheet=sheetData) {
   const registeredAssetHashes=new Map(registeredAssetFiles.map(assetFileRecord=>[assetFileRecord.source_path,assetFileRecord.sha256]));
   const registeredActorIds=new Set();
   for(const registeredSourcePath of registeredAssetHashes.keys()){
@@ -27,7 +27,7 @@ export function storyActorModule(registeredAssetFiles,assetRepositoryRoot,walkOn
         if(!registeredAssetHashes.has(requiredAssetPath))throw Error('필드 배우 잠금 누락 '+requiredAssetPath);
       const actorSourceProfile=currentSourceProfiles.get(currentSheetPrefix);
       if(!actorSourceProfile)throw Error('필드 배우 원장 출처 누락 '+currentSheetPrefix);
-      const actorSheetMetadata=JSON.parse(readFileSync(resolve(assetRepositoryRoot,currentSheetPrefix+'.animation.json'),'utf8'));
+      const actorSheetMetadata=readSheet(currentSheetPrefix+'.animation.json');
       if(actorSheetMetadata.animationId!=='character.'+registeredActorId+'.'+currentSheetType)
         throw Error('필드 배우 시트 등록 정보 불일치 '+registeredActorId);
       const actorClipProfiles=isWalkingSheet?{walk:{fps:actorSourceProfile.playback_fps,bodyHeight:actorSourceProfile.referenceBodyHeight}}:actorSourceProfile.clips;
@@ -49,7 +49,7 @@ export function storyActorModule(registeredAssetFiles,assetRepositoryRoot,walkOn
       }
       const currentAssetBase='../../../slime-assets/'+currentSheetPrefix;
       const sheetImportName=currentSheetType+'Sheet'+generatedActorEntries.length;
-      generatedImportLines.push("import "+sheetImportName+" from '"+currentAssetBase+".animation.json';");
+      generatedImportLines.push(`const ${sheetImportName}=sheets['${currentSheetPrefix}.animation.json'];`);
       let stationaryFrameIndex=null;
       if(isWalkingSheet&&!actorSheetEntries.length){
         const walkOnlyProfile=walkOnlyActors[registeredActorId];
@@ -65,7 +65,7 @@ export function storyActorModule(registeredAssetFiles,assetRepositoryRoot,walkOn
     registeredActorNames.add(registeredActorId);registeredActorNames.add(actorDisplayName);
     generatedActorEntries.push(`  {actorId:'${registeredActorId}',displayName:${JSON.stringify(actorDisplayName)},sheets:[${actorSheetEntries.join(',')}]},`);
   }
-  return [...generatedImportLines,'export const actors = [',...generatedActorEntries,'];',''].join('\n');
+  return ["import {sheets} from './animation/ledger.generated';",...generatedImportLines,'export const actors = [',...generatedActorEntries,'];',''].join('\n');
 }
 
 export function prepareStoryActorModule(files,root,output,check,currentActorLedger){

@@ -61,7 +61,7 @@ node scripts/verify-cell-animation-browser.mjs /usr/bin/google-chrome
 
 휴식 자세와 별개인 필드 효과는 `FIELD_REST_EFFECT_SPRITE_CONTRACT`를 따른다. 64×64px 프레임 16장을 4×4로 배치한 256×256px RGBA 시트만 허용한다. 프레임마다 중심 앵커와 투명 여백을 유지하고, 인물·몹·바닥 원·테두리·그림자를 포함하지 않는다. 효과는 휴식 상태에서만 재생하며 액터의 공통 접지 그림자를 대체하거나 변경하지 않는다.
 
-기본 캐릭터 걷기는 `walk-cropped-v1`의 투명 9프레임 시트를 6fps로 반복한다. 프레임 좌표·앵커는 등록된 animation.json을 사용하며 게임 내 접지 시각 검수는 별도 수행한다.
+기본 캐릭터 걷기는 `walk-cropped-v1`의 투명 9프레임 시트를 6fps로 반복한다. 프레임 좌표·앵커는 원장의 프레임 데이터를 사용하며 게임 내 접지 시각 검수는 별도 수행한다.
 
 걷기 프레임은 이미지 생성 시각이 아니라 필드·전투 이동 트래커의 경과 시간으로 선택한다. 상태 갱신·선택 변경·뷰포트 재진입으로 이미지가 재생성되어도 진행 중인 프레임을 유지한다.
 
@@ -89,20 +89,38 @@ node scripts/verify-cell-animation-browser.mjs /usr/bin/google-chrome
 
 ## 게임 개체 등록과 재생
 
-원본 PNG와 메타데이터를 에셋 저장소에 등록하고 프론트엔드의 `sprite-assets.lock.yaml`에 원본 경로와 SHA-256을 고정한다. 시트와 재생 설정은 에셋 DB에서 관리한다. 빌드는 캐릭터별 `ledger/actors/<유형>-<ID>.yaml`을 읽고 [actor-ledger.lock.yaml](../../../actor-ledger.lock.yaml)로 검증한다. 시트별 출처와 신체 기준·그림자는 `sprite_sheet_versions.source_metadata`에서 가져온다. PNG와 좌표 파일만 개별 잠금에 등록한다. 아래 설정 이름은 DB에서 생성한 값이다. 아래 경로는 에셋 저장소 기준이다.
+원본 PNG와 메타데이터를 에셋 저장소에 등록하고 프론트엔드의 `sprite-assets.lock.yaml`에 원본 경로와 SHA-256을 고정한다. 시트와 재생 설정은 에셋 DB에서 관리한다. 빌드는 캐릭터별 `ledger/actors/<유형>-<ID>.yaml`을 읽고 [actor-ledger.lock.yaml](../../../actor-ledger.lock.yaml)로 검증한다. 시트별 출처와 신체 기준·그림자는 `sprite_sheet_versions.source_metadata`에서 가져온다. 개별 잠금에는 PNG 경로와 애니메이션 논리 경로를 각각 해당 버전의 해시와 함께 등록한다. 아래 설정 이름은 DB에서 생성한 값이다. 아래 경로는 에셋 저장소 기준이다.
 
 | 대상 | 등록할 데이터 |
 |---|---|
-| 스토리 동료 | `assets/characters/<id>/animations/field/field-v1.{png,animation.json}`에 `idle`과 `walk`를 넣는다. 원장의 배우 ID와 표시 이름, 동작별 재생 속도와 신체 높이를 사용한다. |
-| 투명 걷기 | 같은 캐릭터의 `animations/walk/`에 `walk-v1.png`와 `walk-v1.animation.json`을 등록하면 걷기만 교체된다. 걷기만 있는 동료는 프로필 이름과 대기 동작의 `fixed_frame_index`를 지정한다. |
+| 스토리 동료 | `assets/characters/<id>/animations/field/field-v1.png`와 동료 원장에 `idle`과 `walk`를 넣는다. 원장의 배우 ID와 표시 이름, 동작별 재생 속도와 신체 높이를 사용한다. |
+| 투명 걷기 | 같은 캐릭터의 `animations/walk/walk-v1.png`를 등록하고 원장에서 걷기 동작만 새 시트에 연결한다. 걷기만 있는 동료는 프로필 이름과 대기 동작의 `fixed_frame_index`를 지정한다. |
 | 플레이어 | `player.character`, `outfit`, `artwork`와 `sheets`로 현재 플레이어 외형을 선택한다. 각 경로는 `assets/characters/<character>/animations/<outfit>/` 아래의 확장자를 뺀 경로다. 대기, 휴식 진입·유지·해제, 걷기, 준비, 베기 클립과 출처의 신체 기준이 필요하다. |
-| 몬스터 | `assets/sprites/monsters/registered/<id>/<action>-vN/sheet.{png,animation.json}`을 등록한다. `idle`은 필수이며 `walk`, `ready`, `attack`, `hurt`는 제공하는 동작만 등록한다. 애니메이션 ID는 `monster.<id>.<action>`이고 단일 클립 원본 방향은 해당 대기와 맞춘다. 준비 시트를 추가할 때는 편집기 명칭 원본 `assets/ui/animation-labels.yaml`에도 대기 명칭을 등록한다. |
+| 몬스터 | `assets/sprites/monsters/registered/<id>/<action>-vN/sheet.png`와 몬스터 원장에 재생 데이터를 등록한다. `idle`은 필수이며 `walk`, `ready`, `attack`, `hurt`는 제공하는 동작만 등록한다. 애니메이션 ID는 `monster.<id>.<action>`이고 단일 클립 원본 방향은 해당 대기와 맞춘다. 준비 시트를 추가할 때는 편집기 명칭 원본 `assets/ui/animation-labels.yaml`에도 대기 명칭을 등록한다. |
 | 전투 변형 | 별도 대기는 battle 문맥의 idle 동작에 연결한다. 시트별 보정은 `scale_ratio`에 양수 배율로 지정한다. |
 
-프론트엔드에서 `npm run prepare:sprite-assets`로 정적 모듈을 생성하고 `npm run check:sprite-assets`로 원본과 생성 결과를 검증한다. 생성된 카탈로그는 직접 수정하지 않는다. 스토리는 ID 또는 표시 이름을, 몬스터는 게임 데이터의 `monsterTypeId`를 사용한다. 등록은 게임의 등장 위치나 서버 스폰 규칙을 변경하지 않는다.
+생성된 카탈로그는 직접 수정하지 않는다. 스토리는 ID 또는 표시 이름을, 몬스터는 게임 데이터의 `monsterTypeId`를 사용한다. 등록은 게임의 등장 위치나 서버 스폰 규칙을 변경하지 않는다.
 
 `selectActorSpriteAction`은 활성 상태와 등록된 시트를 함께 확인한다. 필드에서 휴식 전환은 이동보다 우선하고 걷기 시트가 없으면 대기를 유지한다. 전투 연출은 공격·피격 순으로 검사한 뒤 준비 자세 또는 기본 대기를 사용한다. 시간 0도 활성 프레임이다.
 
 필드와 전투판은 `field_playback`에 지정한 속도와 몬스터 신체 높이 비율을 사용한다. 스토리는 동작별 속도를 사용하고 전투 연출은 원본 프레임 시간과 명중 마커를 보존한다. Phaser는 `playActorSpriteFrame`으로 셀 등록·재생·반전 앵커를 적용하고 관전 캔버스도 동일한 프레임 표본을 사용한다.
 
 등록부터 재생까지의 검사는 `node scripts/run-regression.mjs tests/actor-registration.test.mjs`로 실행한다.
+
+## 애니메이션 빌드 입력
+
+인접한 `slime-assets` 저장소와 Python 3, PyYAML이 필요하다. 에셋 원장 발행이 끝나면 프런트엔드 루트에서 다음 순서로 실행한다.
+
+```sh
+npm run prepare:sprite-assets
+npm run check:sprite-assets
+```
+
+| 파일 | 역할 | Git 관리 |
+|---|---|---|
+| [sprite-assets.lock.yaml](../../../sprite-assets.lock.yaml) | 등록 PNG와 애니메이션 논리 경로별 버전 해시를 고정한다. | 추적 |
+| [actor-ledger.lock.yaml](../../../actor-ledger.lock.yaml) | 배우별 YAML 파일과 관련 테이블의 검증 값을 고정한다. 준비 명령이 갱신한다. | 추적 |
+| 플레이어·몬스터·스토리 동료 카탈로그 | 선택된 시트와 재생 설정을 게임 코드에 연결한다. | 추적 |
+| `src/game/animation/ledger.generated.ts` | 잠긴 버전을 원장에서 복원한 로컬 빌드 입력이다. | 제외 |
+
+잠금 목록의 `.animation.json` 항목은 논리 경로다. 같은 이름의 파일을 만들 필요가 없다. 원장 파일 형식만 바뀌면 배우별 파일 해시가 달라질 수 있다. 이 경우 원장과 매니페스트가 같은 버전인지 확인하고 준비 명령을 다시 실행한다. 애니메이션 자체의 해시가 맞지 않으면 에셋 등록부와 스프라이트 잠금이 같은 버전을 가리키는지 먼저 확인한다.

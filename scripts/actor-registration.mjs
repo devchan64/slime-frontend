@@ -1,3 +1,4 @@
+import {sheetData} from './animation-ledger.mjs';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 
@@ -53,10 +54,11 @@ export function preparePlayerCatalog(registeredAssetFiles,assetRepositoryRoot,ge
     const {referenceBodyHeight,gameBodyHeight,bodyReference}=selectedSourceProfile;
     for(const requiredAssetPath of [selectedSheetPath+'.png',selectedSheetPath+'.animation.json'])
       if(!registeredSourcePaths.has(requiredAssetPath))throw Error('플레이어 시트 잠금 누락 '+requiredAssetPath);
-    const selectedSheetData=JSON.parse(readFileSync(resolve(assetRepositoryRoot,selectedSheetPath+'.animation.json'),'utf8'));
+    const selectedSheetData=sheetData(selectedSheetPath+'.animation.json');
     for(const requiredClipName of requiredClipNames)
       if(!selectedSheetData.clips.some(currentClipRecord=>currentClipRecord.action===requiredClipName))throw Error('플레이어 동작 누락 '+requiredClipName);
-    generatedPlayerModules[currentActionName]=`import selectedSheetMetadata from '../../../../slime-assets/${selectedSheetPath}.animation.json';
+    generatedPlayerModules[currentActionName]=`import {sheets} from './ledger.generated';
+const selectedSheetMetadata=sheets['${selectedSheetPath}.animation.json'];
 const selectedSourceMetadata=${JSON.stringify({referenceBodyHeight,gameBodyHeight,bodyReference})};
 export {selectedSheetMetadata,selectedSourceMetadata};
 export const selectedSheetUrl=new URL('../../../../slime-assets/${selectedSheetPath}.png',import.meta.url).href;

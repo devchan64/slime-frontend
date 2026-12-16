@@ -1,10 +1,10 @@
-import {readFileSync} from 'node:fs';
+import {sheetData} from './animation-ledger.mjs';
 import {resolve} from 'node:path';
 import {writeActorCatalog} from './actor-registration.mjs';
 
 const monsterSheetPattern=/^assets\/sprites\/monsters\/registered\/([a-z][a-z0-9-]*)\/(idle|ready|attack|hurt|walk)-(v[1-9]\d*)\/sheet\.(animation\.json|png)$/;
 
-export function monsterActorModules(registeredAssetFiles,assetRepositoryRoot,actorSettingsData){
+export function monsterActorModules(registeredAssetFiles,assetRepositoryRoot,actorSettingsData,readSheet=sheetData){
   const registeredSourcePaths=new Set(registeredAssetFiles.map(currentAssetRecord=>currentAssetRecord.source_path));
   const registeredSheetPaths=new Set();
   const generatedModuleLines={field:[],battle:[]};
@@ -21,7 +21,7 @@ export function monsterActorModules(registeredAssetFiles,assetRepositoryRoot,act
     if(['human','human-rest','constructor'].includes(currentMonsterId)||currentMonsterId.endsWith('-combat'))throw Error('예약된 개체 ID '+currentMonsterId);
     for(const requiredSheetSuffix of ['.png','.animation.json'])
       if(!registeredSourcePaths.has(currentSheetPath+requiredSheetSuffix))throw Error('몬스터 시트 잠금 누락 '+currentSheetPath+requiredSheetSuffix);
-    const currentSheetMetadata=JSON.parse(readFileSync(resolve(assetRepositoryRoot,currentSheetPath+'.animation.json'),'utf8'));
+    const currentSheetMetadata=readSheet(currentSheetPath+'.animation.json');
     const currentSheetClip=currentSheetMetadata.clips?.[0];
     if(currentSheetMetadata.animationId!=='monster.'+currentMonsterId+'.'+currentActionName||
       currentSheetMetadata.version.split('.')[0]!==currentSheetVersion||currentSheetClip?.action!==currentActionName||
@@ -36,7 +36,7 @@ export function monsterActorModules(registeredAssetFiles,assetRepositoryRoot,act
     const currentModuleName=['idle','walk'].includes(currentActionName)?'field':'battle';
     const currentSheetImport='registeredMonsterSheet'+generatedModuleLines[currentModuleName].length;
     const currentSheetBase='../../../../slime-assets/'+currentSheetPath;
-    generatedModuleLines[currentModuleName].push(`import ${currentSheetImport} from '${currentSheetBase}.animation.json';`);
+    generatedModuleLines[currentModuleName].push(`const ${currentSheetImport}=sheets['${currentSheetPath}.animation.json'];`);
     generatedActorEntries[currentModuleName].push(`  {id:'${currentActorKey}',action:'${currentActionName}',meta:${currentSheetImport},url:()=>new URL('${currentSheetBase}.png',import.meta.url).href},`);
   }
   for(const [currentActorSlot,currentClipDirection] of registeredActorSlots){
@@ -53,7 +53,7 @@ export function monsterActorModules(registeredAssetFiles,assetRepositoryRoot,act
       throw Error('전투 배율 등록 오류 '+currentScaleKey);
   const generatedModuleSources={};
   for(const currentModuleName of ['field','battle']){
-    generatedModuleSources[currentModuleName]=[...generatedModuleLines[currentModuleName],
+    generatedModuleSources[currentModuleName]=["import {sheets} from './ledger.generated';",...generatedModuleLines[currentModuleName],
       'export const registeredMonsterSheets = [',...generatedActorEntries[currentModuleName],'] as const;',''].join('\n');
   }
   generatedModuleSources.settings='export const actorArtworkDirections:Record<string,"down_left"|"down_right"> = '+JSON.stringify(actorArtworkDirections)+';\n'+

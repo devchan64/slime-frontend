@@ -1,5 +1,6 @@
 import {CHARACTER_BODY_HEIGHT} from '../../../packages/field-renderer/render-constants.mjs';
-import currentWaypointMetadata from '../../../../slime-assets/assets/sprites/effects/waypoint/waypoint-guide-v4.animation.json';
+import {sheets} from '../animation/ledger.generated';
+const currentWaypointMetadata=sheets['assets/sprites/effects/waypoint/waypoint-guide-v4.animation.json'];
 import Phaser from 'phaser';
 import currentWaypointSource from '../../../../slime-assets/assets/sprites/effects/waypoint/waypoint-guide-v4.png';
 import type {Waypoint} from './meadow';

@@ -1,3 +1,4 @@
+import {actorDocument} from './ledger-fixtures.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {existsSync,readFileSync} from 'node:fs';
@@ -134,7 +135,7 @@ test('야외필드 대기 시트마다 앵커 위 머리 기준과 체급별 그
  const {resolveMonsterFieldShadow}=await import('../packages/field-renderer/field-renderer.mjs');
  for(const [id,asset] of Object.entries(ACTOR_IDLE_ASSETS)){
   if(id==='human'||id==='human-rest')continue;
-  const currentActorLedger=JSON.parse(readFileSync('../slime-assets/ledger/actors/monster-'+id.replace(/-combat$/,'')+'.yaml'));
+  const currentActorLedger=actorDocument('monster-'+id.replace(/-combat$/,''));
   const source=currentActorLedger.sprite_sheet_versions.rows.find(row=>row[0]===asset.animation.data.animationId&&row[1]===asset.animation.data.version)[5];
   if(id==='ash-fox-combat'){
    assert.equal(source.gameBodyHeight,80);

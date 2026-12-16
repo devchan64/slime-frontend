@@ -1,3 +1,4 @@
+import {readAsset} from './animation-ledger.mjs';
 import { loadBillboardCatalogRecord } from './billboard-catalog.mjs';
 import { readdirSync, readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
@@ -33,7 +34,7 @@ const billboardCategoryRecords = billboardCatalogDocument ? createBillboardCateg
     const currentMetadataLock = assetLockRecord.files.find(currentLockRecord => currentLockRecord.source_path === currentMetadataPath);
     if (!currentMetadataLock) return undefined;
     const currentMetadataRegistry = registeredSourceAssets.get(currentMetadataPath);
-    const currentMetadataBytes = readFileSync(resolve(assetRepositoryDirectory, currentMetadataPath));
+    const currentMetadataBytes = readAsset(assetRepositoryDirectory,currentMetadataPath,currentMetadataLock.sha256);
     if (!currentMetadataRegistry || currentMetadataRegistry.sha256 !== currentMetadataLock.sha256 || createHash('sha256').update(currentMetadataBytes).digest('hex') !== currentMetadataLock.sha256) throw Error(`애니메이션 메타데이터 해시 불일치: ${currentMetadataPath}`);
     return JSON.parse(currentMetadataBytes.toString('utf8'));
   }
@@ -48,7 +49,7 @@ for (const currentAssetRecord of assetLockRecord.files) {
       || currentAssetRecord.source_path.split('/').includes('..')
       || !/^[a-f0-9]{64}$/.test(currentAssetRecord.sha256) || registeredAssetPaths.has(currentAssetRecord.path)) throw new Error('에셋 항목 계약 오류');
   registeredAssetPaths.add(currentAssetRecord.path);
-  const currentSourceBytes = readFileSync(resolve(assetRepositoryDirectory, currentAssetRecord.source_path));
+  const currentSourceBytes = readAsset(assetRepositoryDirectory,currentAssetRecord.source_path,currentAssetRecord.sha256);
   const currentAssetDigest = createHash('sha256').update(currentSourceBytes).digest('hex');
   if (currentAssetDigest !== currentAssetRecord.sha256) throw new Error(`slime-assets 원본 해시 불일치: ${currentAssetRecord.path}`);
   if (spriteAssetsSelected && /\.png$/.test(currentAssetRecord.source_path) && (currentAssetRecord.source_path.startsWith('assets/billboards/') || currentAssetRecord.source_path.startsWith('assets/buildings/'))) {

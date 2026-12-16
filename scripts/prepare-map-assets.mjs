@@ -1,3 +1,4 @@
+import {readAsset,generateSheets} from './animation-ledger.mjs';
 import {loadActorLedger} from './actor-ledger.mjs';
 import {preparePlayerCatalog} from './actor-registration.mjs';
 import {prepareMonsterActorModules} from './monster-actor-catalog.mjs';
@@ -49,7 +50,7 @@ try {
     const currentMetadataLock = assetLockRecord.files.find(currentLockRecord => currentLockRecord.source_path === currentMetadataPath);
     if (!currentMetadataLock) return undefined;
     const currentMetadataRegistry = registeredSourcePaths.get(currentMetadataPath);
-    const currentMetadataBytes = readFileSync(resolve(assetRepositoryDirectory, currentMetadataPath));
+    const currentMetadataBytes = readAsset(assetRepositoryDirectory,currentMetadataPath,currentMetadataLock.sha256);
     if (!currentMetadataRegistry || currentMetadataRegistry.sha256 !== currentMetadataLock.sha256 || createHash('sha256').update(currentMetadataBytes).digest('hex') !== currentMetadataLock.sha256) throw Error(`애니메이션 메타데이터 해시 불일치: ${currentMetadataPath}`);
     return JSON.parse(currentMetadataBytes.toString('utf8'));
   }
@@ -60,10 +61,10 @@ try {
     registeredTargetPaths.add(currentLockRecord.path);
     const currentRegistryRecord = registeredSourcePaths.get(currentLockRecord.source_path);
     if (!currentRegistryRecord || currentRegistryRecord.sha256 !== currentLockRecord.sha256) throw Error(`에셋 등록·잠금 불일치: ${currentLockRecord.source_path}`);
-    const currentSourcePath = realpathSync(resolve(assetRepositoryDirectory, currentLockRecord.source_path));
+    const currentSourcePath = currentLockRecord.source_path.endsWith('.animation.json') ? resolve(assetRepositoryDirectory,currentLockRecord.source_path) : realpathSync(resolve(assetRepositoryDirectory, currentLockRecord.source_path));
     const currentSourceDirectory = spriteAssetsSelected && currentLockRecord.source_path === 'assets/maps/sprite-display-properties.yaml' ? 'assets/maps' : spriteAssetsSelected && currentLockRecord.source_path.startsWith('assets/buildings/') ? 'assets/buildings' : spriteAssetsSelected && currentLockRecord.source_path.startsWith('assets/billboards/') ? 'assets/billboards' : spriteAssetsSelected && currentLockRecord.source_path.startsWith('assets/characters/') ? 'assets/characters' : !interfaceAssetsSelected && !spriteAssetsSelected && currentLockRecord.source_path.startsWith('assets/backgrounds/') ? 'assets/backgrounds' : selectedSourceDirectory;
     if (!currentSourcePath.startsWith(resolve(assetRepositoryDirectory, currentSourceDirectory) + sep)) throw Error('에셋 원본 경로 이탈');
-    const currentSourceBytes = readFileSync(currentSourcePath);
+    const currentSourceBytes = readAsset(assetRepositoryDirectory,currentLockRecord.source_path,currentLockRecord.sha256);
     if (createHash('sha256').update(currentSourceBytes).digest('hex') !== currentLockRecord.sha256) throw Error(`에셋 원본 해시 불일치: ${currentLockRecord.source_path}`);
     if (spriteAssetsSelected && /\.png$/.test(currentLockRecord.source_path) && (currentLockRecord.source_path.startsWith('assets/billboards/') || currentLockRecord.source_path.startsWith('assets/buildings/'))) {
       const currentImageDimensions = readPngSourceDimensions(currentSourceBytes);
@@ -80,6 +81,7 @@ try {
     prepareStoryActorModule(currentActorLedger.files,assetRepositoryDirectory,
       resolve(frontendRootDirectory,'src/game/story-actor-catalog.ts'),process.argv.includes('--check'),currentActorLedger);
     currentActorLedger.saveLock();
+    generateSheets(frontendRootDirectory);
     for (const currentRegistryRecord of registeredSourcePaths.values()) {
       // 폐기 원본은 이력 보존 대상이며 활성 스프라이트 해상도 검증에서 제외한다.
       if (currentRegistryRecord.source.lifecycle_status === 'retired') continue;

@@ -1,3 +1,4 @@
+import {lockedAnimation,actorDocument} from './ledger-fixtures.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
@@ -31,15 +32,13 @@ test('재사용한 동료 시트의 첫 프레임에도 발 위치와 배율을 
   const {loadStoryActors}=await import('data:text/javascript;base64,'+Buffer.from(outputFiles[0].text).toString('base64'));
   const drawStoryActor=await loadStoryActors(['라온','미레']);
   for(const [actorName,actorId] of [['라온','raon'],['미레','mire']]){
-    const assetRoot=new URL('slime-assets/assets/characters/'+actorId+'/animations/field/field-v1.',new URL('../../',import.meta.url));
-    const metadata=kind=>JSON.parse(readFileSync(new URL(assetRoot.href+kind+'.json'),'utf8'));
-    const firstFrame=metadata('animation').frames[0];
+    const firstFrame=lockedAnimation('assets/characters/'+actorId+'/animations/field/field-v1.animation.json').frames[0];
     const image={frame:{name:firstFrame.frameId},texture:{key:''},flipX:false,scale:1, setTexture(key,name){this.texture.key=key;return this.setFrame(name);},
       setData(){return this;},setFrame(name){this.frame={name};return this;},setFlipX(value){this.flipX=value;return this;},
       setOrigin(x,y){this.anchor=[x,y];return this;},setScale(value){this.scale=value;return this;},once(){}};
     const scene={textures:createStoryTextureManager(),add:{image:()=>Object.assign(image,{scene})},events:{on(){}}};
     drawStoryActor(scene,{name:actorName,direction:'right'},0,0,160);
-    const currentActorLedger=JSON.parse(readFileSync(new URL('../../slime-assets/ledger/actors/companion-'+actorId+'.yaml',import.meta.url)));
+  const currentActorLedger=actorDocument('companion-'+actorId);
     assert.equal(image.scale,160/Number(currentActorLedger.sprite_action_bindings.rows.find(row=>row[2]==='idle')[7]));
     assert.deepEqual(image.anchor,[firstFrame.anchor.x/firstFrame.rect.width,firstFrame.anchor.y/firstFrame.rect.height]);
   }
@@ -87,9 +86,8 @@ test('미레는 대기는 기존 시트, 걷기는 투명 v1 시트를 사용하
   draw(scene,{name:'미레',clip:'idle'},0,0,80);
   assert.match(image.texture.key,/character\.mire\.field/); assert.match(image.frame.name,/:idle[.]0$/); assert.equal(image.scale,80/674);
   image.applyStoryPose({name:'미레',clip:'walk',frameMs:500});
-  const walkRoot=new URL('../../slime-assets/assets/characters/mire/animations/walk/',import.meta.url);
-  const walk=JSON.parse(readFileSync(new URL('walk-v1.animation.json',walkRoot),'utf8'));
-  const currentActorLedger=JSON.parse(readFileSync(new URL('../../slime-assets/ledger/actors/companion-mire.yaml',import.meta.url)));
+  const walk=lockedAnimation('assets/characters/mire/animations/walk/walk-v1.animation.json');
+  const currentActorLedger=actorDocument('companion-mire');
   const profile=currentActorLedger.sprite_sheet_versions.rows.find(row=>row[0]===walk.animationId&&row[1]===walk.version)[5];
   assert.match(image.texture.key,/character\.mire\.walk/); assert.match(image.frame.name,/:down_right[.]3$/); assert.equal(image.scale,80/profile.referenceBodyHeight); assert.deepEqual(image.anchor,[walk.frames[3].anchor.x/walk.frames[3].rect.width,walk.frames[3].anchor.y/walk.frames[3].rect.height]);
   image.applyStoryPose({name:'미레',clip:'idle'});

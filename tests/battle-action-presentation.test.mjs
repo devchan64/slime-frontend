@@ -1,3 +1,4 @@
+import {lockedAnimation} from './ledger-fixtures.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
@@ -12,7 +13,7 @@ test('공통 재생 계획은 마지막 타격과 피격 시트 길이를 종료
 });
 
 test('공격 시트 없는 회복은 긴 등록 대기 시트에서도 시간 한도 내에 표시하고 서버 시각은 보존한다',async()=>{
- const idle=JSON.parse(await readFile('../slime-assets/assets/characters/default/animations/light-leather/idle/idle-26frames-v1.animation.json','utf8'));
+ const idle=lockedAnimation('assets/characters/default/animations/light-leather/idle/idle-26frames-v1.animation.json');
  const frames=idle.clips[0].frames.map(frame=>frame.durationMs);
  const base={frameDurations:frames,hasAttackClip:false,playerSlash:false,supportWithoutAttack:true,result:{healing:5},layoutDuration:140,recoveryDuration:280,effectDuration:800,hurtDuration:0};
  const fallback=prepareBattlePlayback(base);
@@ -323,7 +324,7 @@ test('몬스터 전투 동작은 등록한 순서와 시간을 보존하고 슬�
       .filter(currentAssetPath=>currentAssetPath.startsWith('assets/sprites/monsters/registered/')&&currentAssetPath.includes('/'+selectedActionName+'-v')&&currentAssetPath.endsWith('/sheet.animation.json'));
     assert.deepEqual(Object.keys(selectedActionAssets).sort(),registeredActionPaths.map(currentAssetPath=>currentAssetPath.split('/')[4]).sort());
     for(const registeredActionPath of registeredActionPaths){
-      const originalAnimationData=JSON.parse(await readFile('../slime-assets/'+registeredActionPath,'utf8'));
+      const originalAnimationData=lockedAnimation(registeredActionPath);
       assert.deepEqual(selectedActionAssets[registeredActionPath.split('/')[4]].animation.data.clips,originalAnimationData.clips);
     }
   }

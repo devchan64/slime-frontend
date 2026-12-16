@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdirSync,mkdtempSync,rmSync,writeFileSync} from 'node:fs';
+import {mkdirSync,mkdtempSync,rmSync,writeFileSync,readFileSync} from 'node:fs';
 import {dirname,resolve} from 'node:path';
 import {tmpdir} from 'node:os';
 import {build} from 'esbuild';
@@ -11,11 +11,14 @@ import {monsterActorModules} from '../scripts/monster-actor-catalog.mjs';
 test('신규 동료와 몬스터의 시트를 등록하면 개체별 코드 없이 재생한다',async currentTestContext=>{
   const temporaryAssetRoot=mkdtempSync(resolve(tmpdir(),'slime-actor-registration-'));
   currentTestContext.after(()=>rmSync(temporaryAssetRoot,{recursive:true,force:true}));
+  const fixtureSheets={};
+  const readSheet=path=>fixtureSheets[path];
   const registeredAssetFiles=[];
   function registerFixtureAsset(currentAssetPath,currentAssetData){
     const selectedAssetPath=resolve(temporaryAssetRoot,currentAssetPath);
     mkdirSync(dirname(selectedAssetPath),{recursive:true});
-    writeFileSync(selectedAssetPath,JSON.stringify(currentAssetData));
+    if(currentAssetData)fixtureSheets[currentAssetPath]=currentAssetData;
+    else writeFileSync(selectedAssetPath,'');
     registeredAssetFiles.push({source_path:currentAssetPath,sha256:'fixture'});
   }
   function registerFixtureSheet(currentSheetPath,currentAnimationId,selectedActionNames){
@@ -34,9 +37,9 @@ test('신규 동료와 몬스터의 시트를 등록하면 개체별 코드 없�
   for(const currentActionName of ['idle','walk','attack'])
     registerFixtureSheet('assets/sprites/monsters/registered/test-bird/'+currentActionName+'-v1/sheet','monster.test-bird.'+currentActionName,[currentActionName]);
   const testRegistrationData={combat_idle:{},battle_scale:{},player:{artwork:'down_right'}};
-  assert.throws(()=>monsterActorModules(registeredAssetFiles.slice(0,-1),temporaryAssetRoot,testRegistrationData),/잠금 누락/);
-  const monsterCatalogSources=monsterActorModules(registeredAssetFiles,temporaryAssetRoot,testRegistrationData);
-  const injectionSources=new Map([['story-actor-catalog.ts',storyActorModule(registeredAssetFiles,temporaryAssetRoot,{},new Map(),currentSourceProfiles)],
+  assert.throws(()=>monsterActorModules(registeredAssetFiles.slice(0,-1),temporaryAssetRoot,testRegistrationData,readSheet),/잠금 누락/);
+  const monsterCatalogSources=monsterActorModules(registeredAssetFiles,temporaryAssetRoot,testRegistrationData,readSheet);
+  const injectionSources=new Map([['story-actor-catalog.ts',storyActorModule(registeredAssetFiles,temporaryAssetRoot,{},new Map(),currentSourceProfiles,readSheet)],
     ...Object.entries(monsterCatalogSources).map(([currentModuleName,currentModuleText])=>['monster-'+currentModuleName+'-catalog.ts',currentModuleText])]);
   const compiledActorModule=await build({stdin:{resolveDir:process.cwd(),contents:`
     export * from './src/game/story-actors';
@@ -48,6 +51,7 @@ test('신규 동료와 몬스터의 시트를 등록하면 개체별 코드 없�
     banner:{js:`class Image {naturalWidth=32;naturalHeight=16;async decode(){}}
     const document={createElement:()=>({getContext:()=>({drawImage(){},getImageData:()=>({data:[]}),putImageData(){}})})};`},
     plugins:[{name:'registration-data',setup(currentBundleBuilder){
+      currentBundleBuilder.onLoad({filter:/ledger[.]generated[.]ts$/},entry=>({contents:readFileSync(entry.path,"utf8")+"\nObject.assign(sheets,"+JSON.stringify(fixtureSheets)+");",loader:'ts'}));
       currentBundleBuilder.onLoad({filter:/-catalog\.ts$/},currentModuleEntry=>{
         const currentModuleSource=injectionSources.get(currentModuleEntry.path.split('/').at(-1));
         if(currentModuleSource)return {contents:currentModuleSource,loader:'ts',resolveDir:dirname(currentModuleEntry.path)};

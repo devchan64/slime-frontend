@@ -112,3 +112,4 @@ dist/
 # 백엔드 전장 미리보기 exporter의 로컬 출력
 /src/dev/battlefield-fixtures.json
 /src/dev/.preview-*/
+/src/game/animation/ledger.generated.ts

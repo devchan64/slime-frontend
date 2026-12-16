@@ -1,3 +1,5 @@
+import {parse,stringify} from 'yaml';
+import {readAsset} from './animation-ledger.mjs';
 import {createHash} from 'node:crypto';
 import {readFileSync,realpathSync,writeFileSync} from 'node:fs';
 import {resolve} from 'node:path';
@@ -14,7 +16,7 @@ export function loadActorLedger(assetRepositoryRoot,registeredAssetFiles,checkEx
     return readFileSync(currentFilePath);
   }
   const currentManifestBytes=readLedgerFile('manifest.yaml');
-  const {actors,generation,schemaVersion,tables}=JSON.parse(currentManifestBytes);
+  const {actors,generation,schemaVersion,tables}=parse(currentManifestBytes.toString('utf8'),{uniqueKeys:true,maxAliasCount:0});
   if(schemaVersion!==3||generation!==hashLedgerBytes(JSON.stringify({actors,schemaVersion,tables})))throw Error('테이블 원장 세대 불일치');
   const currentTableHashes={actors};
   const currentActorDocuments=[];
@@ -22,7 +24,7 @@ export function loadActorLedger(assetRepositoryRoot,registeredAssetFiles,checkEx
     if(!/^actors\/(player|monster|companion)-[a-z][a-z0-9_-]*\.yaml$/.test(currentFileName))throw Error('캐릭터 원장 경로 오류');
     const currentFileBytes=readLedgerFile(currentFileName);
     if(hashLedgerBytes(currentFileBytes)!==currentFileHash)throw Error('캐릭터 원장 손상 '+currentFileName);
-    const currentActorDocument=JSON.parse(currentFileBytes);
+    const currentActorDocument=parse(currentFileBytes.toString('utf8'),{uniqueKeys:true,maxAliasCount:0});
     const currentProfiles=currentActorDocument.sprite_profiles.rows;
     if(currentProfiles.length!==1||currentFileName!=='actors/'+currentProfiles[0][1]+'-'+currentProfiles[0][0]+'.yaml')
       throw Error('캐릭터 원장 소유자 오류 '+currentFileName);
@@ -67,7 +69,7 @@ export function loadActorLedger(assetRepositoryRoot,registeredAssetFiles,checkEx
     if(currentLockedHashes.get(metadataPath)!==metadataHash||currentSourceProfiles.get(metadataPath.replace(/\.animation\.json$/,''))!==sourceMetadata)
       throw Error('시트와 소비자 잠금 불일치 '+metadataPath);
     const sheetPrefix=metadataPath.replace(/\.animation\.json$/,'');
-    const sheetData=JSON.parse(readFileSync(resolve(assetRepositoryRoot,metadataPath)));
+    const sheetData=JSON.parse(readAsset(assetRepositoryRoot,metadataPath,metadataHash));
     if(sheetData.animationId!==animationId||sheetData.version!==version)throw Error('시트 버전 오류 '+animationId);
     const selectedClip=currentClipRows.find(currentRow=>matchesSheet(currentRow)&&currentRow[2]===clipId);
     if(!selectedClip)throw Error('동작 클립 누락 '+animationId);
@@ -111,7 +113,7 @@ export function loadActorLedger(assetRepositoryRoot,registeredAssetFiles,checkEx
   }
   if(!readLedgerFile('manifest.yaml').equals(currentManifestBytes))throw Error('목록 생성 중 원장 변경');
   const currentLockPath=new URL('../actor-ledger.lock.yaml',import.meta.url);
-  const currentLockText=JSON.stringify(currentTableHashes,null,2)+'\n';
+  const currentLockText=stringify(currentTableHashes,{lineWidth:0,sortMapEntries:true});
   if(checkExistingModules){
     if(readFileSync(currentLockPath,'utf8')!==currentLockText)throw Error('스프라이트 DB 잠금 갱신 필요');
   }
