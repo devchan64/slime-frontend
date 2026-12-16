@@ -11,6 +11,7 @@ export type StoryPlaybackScreen = {
   speakerPortrait?: string;
   line?: string;
   narration?: string;
+  readingTurns?: readonly {speaker: string; line: string; speakerPortrait?: string; propImage?: StoryPlaybackScreen['propImage']}[];
   question?: string | null;
   options?: Record<string, string>;
   optionOrder?: readonly string[];
@@ -23,7 +24,7 @@ export function storySpeakerLabel(currentSpeakerName: string | undefined, player
 }
 
 export function StoryScreenPlayer({
-  currentStoryScreen, actionsAreDisabled, onStoryAction, imageBaseUrl = '',
+  currentStoryScreen: screen, actionsAreDisabled, onStoryAction: submitAction, imageBaseUrl = '',
   primaryStoryAction, beforePrimaryAction, children, allowAutomaticPlayback, fallbackIllustration,
 }: {
   currentStoryScreen: StoryPlaybackScreen;
@@ -37,6 +38,24 @@ export function StoryScreenPlayer({
   children?: ComponentChildren;
 }) {
   const {t: translateStoryText} = useTranslation();
+  // Read the passage before exposing this slot's original line, choice or field action.
+  const slot = JSON.stringify([screen.sceneId, screen.beatIndex, screen.narration]);
+  const [cursor, setCursor] = useState({slot, page: 0});
+  const page = cursor.slot === slot ? cursor.page : 0;
+  useEffect(() => {
+    if (cursor.slot !== slot) setCursor({slot, page: 0});
+  }, [cursor.slot, slot]);
+  const turn = screen.readingTurns?.[page];
+  const currentStoryScreen: StoryPlaybackScreen = turn
+    ? {sceneId: screen.sceneId, beatIndex: screen.beatIndex, propImage: screen.propImage, ...turn}
+    : screen;
+  const onStoryAction = (action: string) => {
+    if (turn) {
+      if (action === 'CONTINUE') setCursor({slot, page: page + 1});
+      return;
+    }
+    submitAction(action);
+  };
   const storyQuestionHeading = useRef<HTMLHeadingElement>(null);
   const currentScreenImage = currentStoryScreen.propImage ?? fallbackIllustration;
   const currentScreenChoices = currentStoryScreen.options ?? {};
@@ -54,7 +73,7 @@ export function StoryScreenPlayer({
   const dialogueTurnReference = useRef<HTMLDivElement>(null);
   const lastAutomaticTurn = useRef('');
   const currentTurnKey = JSON.stringify([currentStoryScreen.sceneId,currentStoryScreen.beatIndex,
-    currentStoryScreen.speaker,currentStoryScreen.line]);
+    page,!!turn,currentStoryScreen.speaker,currentStoryScreen.line]);
   useEffect(() => {
     if (dialogueTextReference.current) dialogueTextReference.current.scrollTop = 0;
     if (imageViewerReference.current?.open) setImageViewMode('normal');
@@ -116,7 +135,7 @@ export function StoryScreenPlayer({
         <button class="compact" onClick={() => setImageViewMode('normal')}>{translateStoryText('journal.returnStory')}</button>
       </div>}
     </dialog>}
-    {currentStoryScreen.narration && <p class="story-narration">{currentStoryScreen.narration}</p>}
+    {!screen.readingTurns?.length && screen.narration && <p class="story-narration">{screen.narration}</p>}
     {currentStoryScreen.line && <div class="story-dialogue-turn" ref={dialogueTurnReference}>
       <div class="story-speaker-line" tabIndex={0} ref={dialogueTextReference}>
         {currentStoryScreen.speaker && currentStoryScreen.speaker !== '지문' &&
@@ -140,15 +159,15 @@ export function StoryScreenPlayer({
       <button class="secondary compact" aria-label={translateStoryText('journal.playbackRate',{rate:readingSpeedMultiplier})}
         onClick={() => setReadingSpeed(readingSpeedMultiplier === 1 ? 1.5 : readingSpeedMultiplier === 1.5 ? 2 : 1)}>{readingSpeedMultiplier}×</button>
     </div>}
-    {children}
+    {!turn && children}
     {orderedChoiceKeys.length > 0 && <>
       <h4 ref={storyQuestionHeading} tabIndex={-1}>{currentStoryScreen.question ?? translateStoryText('journal.chooseAction')}</h4>
       <div class="story-screen-choices">{orderedChoiceKeys.map(storyChoiceKey =>
         <button key={storyChoiceKey} disabled={actionsAreDisabled}
           onClick={() => onStoryAction(storyChoiceKey)}>{currentScreenChoices[storyChoiceKey]}</button>)}</div>
     </>}
-    {beforePrimaryAction}
-    {primaryStoryAction && <button disabled={actionsAreDisabled || primaryStoryAction.disabled}
+    {!turn && beforePrimaryAction}
+    {!turn && primaryStoryAction && <button disabled={actionsAreDisabled || primaryStoryAction.disabled}
       onClick={() => onStoryAction(primaryStoryAction.id)}>{primaryStoryAction.label}</button>}
     {currentStoryScreen.canSkip && <button class="secondary compact" disabled={actionsAreDisabled}
       onClick={() => onStoryAction('SKIP_DIALOGUE')}>{translateStoryText('journal.skipDialogue')}</button>}

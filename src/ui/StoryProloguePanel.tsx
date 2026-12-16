@@ -234,7 +234,7 @@ export function StoryProloguePanel({currentCharacterData, currentFieldMap, actio
             <div key={title}><dt>{title}</dt><dd>{receipt}</dd></div>)}</dl>
           {currentSceneProgress.showContact && <p>{currentSceneProgress.handoverComparison.contact} · {currentSceneProgress.handoverComparison.missing}</p>}
         </section>}
-        {currentSceneProgress.objective && !currentSceneProgress.narration &&
+        {currentSceneProgress.objective && (!currentSceneProgress.narration || currentSceneProgress.readingTurns?.length) &&
           (!showRequirement || currentSceneProgress.objective !== requirement?.label) &&
           currentSceneProgress.objective !== currentSceneProgress.objectiveLabel && <p>{currentSceneProgress.objective}</p>}
         {currentSceneProgress.arrivalReward && <p>{currentSceneProgress.arrivalReward.alreadyClaimed

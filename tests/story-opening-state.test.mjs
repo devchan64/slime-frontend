@@ -240,3 +240,36 @@ test('접근·조사·선택·출발 화면과 도입부에 그림을 표시하�
  assert.ok(findStoryNode(renderCurrentStoryScreen({illustration:'/cart'}),node=>node.props?.src==='/cart'));
  assert.equal(findStoryNode(renderCurrentStoryScreen({}),node=>node.type==='img'),null);
 });
+
+test('저장 슬롯의 지문과 대사를 모두 읽은 뒤에만 원래 선택을 전송한다',()=>{
+ let cursor;
+ const commands=[];
+ const screen={sceneId:'sample',beatIndex:1,narration:'legacy',
+  readingTurns:[{speaker:'지문',line:'발소리가 멎었다.',propImage:{url:'/before',alt:'닫힌 문'}},
+    {speaker:'동료',line:'준비됐어?',speakerPortrait:'/face'}],
+  propImage:{url:'/image',alt:'짐'},options:{A:'출발'}};
+ const render=(fields={})=>StoryScreenPlayer({currentStoryScreen:{...screen,...fields},
+  actionsAreDisabled:false,onStoryAction:value=>commands.push(value)});
+ const text=(node,label)=>findStoryNode(node,item=>item.props?.children===label);
+ try {
+  playbackHooks.state=initial=>initial?.slot ? [cursor??initial,next=>{cursor=next;}] : [initial,()=>{}];
+  let view=render();
+  assert.ok(text(view,'발소리가 멎었다.'));
+  assert.ok(findStoryNode(view,node=>node.props?.src==='/before'));
+  assert.ok(!findStoryNode(view,node=>node.props?.src==='/image'));
+  assert.ok(!text(view,'legacy')&&!text(view,'출발'));
+  text(view,'journal.nextLine').props.onClick();
+  view=render();
+  assert.ok(text(view,'준비됐어?'));
+  assert.ok(findStoryNode(view,node=>node.props?.src==='/face'));
+  assert.ok(findStoryNode(view,node=>node.props?.src==='/image'));
+  assert.ok(!text(view,'출발'));
+  text(view,'journal.nextLine').props.onClick();
+  assert.deepEqual(commands,[]);
+  view=render();
+  assert.ok(!text(view,'legacy'));
+  text(view,'출발').props.onClick();
+  assert.deepEqual(commands,['A']);
+  assert.ok(text(render({beatIndex:2}),'발소리가 멎었다.'));
+ } finally { delete playbackHooks.state; }
+});
