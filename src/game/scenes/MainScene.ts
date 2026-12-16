@@ -137,6 +137,7 @@ function turnNumberY(image: Phaser.GameObjects.Image): number {
   return image.y + (top - image.displayOriginY) * image.scaleY - 1;
 }
 const DANDELION_SPRITE_FRAME_COUNT = 8;
+const SELECTION_RIPPLE_KEY = "field-selection-ripple";
 const SELECTION_RIPPLE_FRAME_RATE = 8;
 const SELECTION_RIPPLE_FRAME_COUNT = 12;
 // 마지막 프레임의 반투명도 50% 윤곽(175×75)을 2:1 타일과 같은 비율로 맞춘다.
@@ -482,8 +483,26 @@ export class MainScene extends Phaser.Scene {
     this.onReady = onReady;
     this.onFailure = onFailure;
   }
+  private watchPreloadFailures() {
+    // 파문은 선택 보조 효과다. 실패해도 경로 발자국과 필수 리소스 오류 감시는 유지한다.
+    const handleFailure = (file: Phaser.Loader.File) => {
+      const status = file.xhrLoader?.status ?? "unknown";
+      const message = `[${new Date().toISOString()}/world/asset-load] 에셋 로딩 실패: key=${file.key}, type=${file.type}, status=${status}`;
+      if (file.key === SELECTION_RIPPLE_KEY) {
+        console.warn(message);
+        return;
+      }
+      if (this.loadFailed) return;
+      console.error(message, {key: file.key, type: file.type, src: file.src});
+      this.loadFailed = true;
+      this.onFailure({key:"app.mapAssetsFailed"},{stage:"asset-load",error:new Error(`에셋 로딩 실패: ${file.key}`)});
+    };
+    this.load.on(Phaser.Loader.Events.FILE_LOAD_ERROR, handleFailure);
+    this.load.once(Phaser.Loader.Events.COMPLETE, () => this.load.off(Phaser.Loader.Events.FILE_LOAD_ERROR, handleFailure));
+  }
+
   preload() {
-    this.load.spritesheet("field-selection-ripple", selectionRippleSheetSource, { frameWidth: 192, frameHeight: 96 });
+    this.load.spritesheet(SELECTION_RIPPLE_KEY, selectionRippleSheetSource, { frameWidth: 192, frameHeight: 96 });
     this.load.image("field-route-footprint", footprintSource);
     this.load.spritesheet("field-route-meadow-wind", meadowWindSheetSource, { frameWidth: 96, frameHeight: 56 });
     this.load.image('safe-terrain-firefly-swarm',TERRAIN_FIREFLY_SHEET_SOURCE);
@@ -497,11 +516,7 @@ export class MainScene extends Phaser.Scene {
     this.load.image('safe-terrain-glow-halo',TERRAIN_GLOW_HALO_SOURCE);
     this.load.image('safe-terrain-glow-spore',TERRAIN_GLOW_SPORE_SOURCE);
 
-    this.load.once(Phaser.Loader.Events.FILE_LOAD_ERROR, (failedAssetFile: Phaser.Loader.File) => {
-      console.error(`[${new Date().toISOString()}/world/asset-load] 에셋 로딩 실패: key=${failedAssetFile.key}, type=${failedAssetFile.type}`, {key: failedAssetFile.key, type: failedAssetFile.type, src: failedAssetFile.src});
-      this.loadFailed = true;
-      this.onFailure({key:"app.mapAssetsFailed"},{stage:"asset-load",error:new Error(`에셋 로딩 실패: ${failedAssetFile.key}`)});
-    });
+    this.watchPreloadFailures();
     if(this.currentMapResourceKeys){
       const currentTextureSources=collectMapTextureSources();
       for(const currentTextureKey of this.currentMapResourceKeys){
@@ -1197,9 +1212,11 @@ export class MainScene extends Phaser.Scene {
           .setRotation(Math.atan2(destinationScreenPoint.y - previousScreenPoint.y, destinationScreenPoint.x - previousScreenPoint.x) + Math.PI / 2);
         this.updateMeadowWindFrames();
       }
-      this.selectionRipple = this.add.image(points[last].x, points[last].y, "field-selection-ripple", this.selectionRippleFrame())
-        .setDisplaySize(this.currentTileDimensions.width, this.currentTileDimensions.height * SELECTION_RIPPLE_HEIGHT_SCALE)
-        .setAlpha(selectedMove ? 1 : 0.8).setDepth(this.depth(steps[last]) + TERRAIN_DEPTH.overlay);
+      if (this.textures.exists(SELECTION_RIPPLE_KEY)) {
+        this.selectionRipple = this.add.image(points[last].x, points[last].y, SELECTION_RIPPLE_KEY, this.selectionRippleFrame())
+          .setDisplaySize(this.currentTileDimensions.width, this.currentTileDimensions.height * SELECTION_RIPPLE_HEIGHT_SCALE)
+          .setAlpha(selectedMove ? 1 : 0.8).setDepth(this.depth(steps[last]) + TERRAIN_DEPTH.overlay);
+      }
     }
     this.syncSceneryRenderLayer(s);
     if (s.battle) {

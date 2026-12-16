@@ -25,7 +25,7 @@ const {outputFiles}=await build({stdin:{contents:"export * from './src/game/terr
   build.onResolve({filter:/i18n$/},()=>({path:'i18n',namespace:'locale-double'}));
   build.onLoad({filter:/.*/,namespace:'locale-double'},()=>({contents:'export const t = currentMessageKey => currentMessageKey;'}));
   build.onResolve({filter:/^phaser$/},()=>({path:'phaser',namespace:'double'}));
-  build.onLoad({filter:/.*/,namespace:'double'},()=>({contents:'export default {Math:{Clamp:(currentZoomValue,minimumZoomValue,maximumZoomValue)=>Math.min(maximumZoomValue,Math.max(minimumZoomValue,currentZoomValue))},Scene:class {time={now:0};},GameObjects:{Image:class {static [Symbol.hasInstance](renderedObjectValue){return renderedObjectValue.type==="Image";}}},Geom:{Point:class {constructor(x,y){this.x=x;this.y=y;}}}};'}));
+  build.onLoad({filter:/.*/,namespace:'double'},()=>({contents:'export default {Loader:{Events:{FILE_LOAD_ERROR:"loaderror",COMPLETE:"complete"}},Math:{Clamp:(currentZoomValue,minimumZoomValue,maximumZoomValue)=>Math.min(maximumZoomValue,Math.max(minimumZoomValue,currentZoomValue))},Scene:class {time={now:0};},GameObjects:{Image:class {static [Symbol.hasInstance](renderedObjectValue){return renderedObjectValue.type==="Image";}}},Geom:{Point:class {constructor(x,y){this.x=x;this.y=y;}}}};'}));
  }}]});
 const {MainScene,ACTOR_IDLE_TEXTURES,DEFAULT_CHARACTER_WALK_ASSET,drawGuardCenterSprite}=await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
 
@@ -381,4 +381,24 @@ test('내 캐릭터 찾기는 정지 상태에서도 현재 배율로 필드와 
  scene.focusCharacter();
  assert.deepEqual(centers,[[20,30],[50,60]]);
  assert.equal(scene.cameras.main.zoom,1.5);
+});
+
+test('선택 파문 실패 후에도 필수 맵 로딩 실패를 한 번 보고하고 완료 시 감시를 해제한다', t => {
+ const failures=[];
+ const scene=new MainScene(()=>{},()=>{},(...args)=>failures.push(args));
+ scene.load=new EventEmitter();
+ const warning=t.mock.method(console,'warn',()=>{});
+ t.mock.method(console,'error',()=>{});
+ scene.watchPreloadFailures();
+ scene.load.emit('loaderror',{key:'field-selection-ripple',type:'spritesheet',xhrLoader:{status:503}});
+ assert.match(warning.mock.calls[0].arguments[0],/field-selection-ripple.*status=503/);
+ assert.equal(scene.loadFailed,false);
+ assert.equal(failures.length,0);
+ scene.load.emit('loaderror',{key:'meadow-terrain',type:'image'});
+ scene.load.emit('loaderror',{key:'another-terrain',type:'image'});
+ assert.equal(scene.loadFailed,true);
+ assert.equal(failures.length,1);
+ assert.equal(failures[0][1].stage,'asset-load');
+ scene.load.emit('complete');
+ assert.equal(scene.load.listenerCount('loaderror'),0);
 });
