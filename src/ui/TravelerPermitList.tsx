@@ -3,7 +3,7 @@ import {useTranslation} from '../i18n';
 import type {TravelerPermitSummary} from '../client/travelerPermits';
 
 const TRAVELER_PERMIT_STATUS_KEYS = {VALID:'citizenship.valid',EXPIRED:'citizenship.expired',PENDING:'citizenship.pending'} as const;
-export function TravelerPermitList({currentPermitSummary, currentCharacterName}: {currentPermitSummary?: TravelerPermitSummary; currentCharacterName: string}) {
+export function TravelerPermitList({currentPermitSummary, currentNickname}: {currentPermitSummary?: TravelerPermitSummary; currentNickname: string}) {
   const {t: translatePermitText, locale: currentDisplayLocale} = useTranslation();
   function formatPermitTimestamp(currentTimestampValue: number) {
     return new Date(currentTimestampValue * 1000).toLocaleString(currentDisplayLocale,
@@ -17,7 +17,7 @@ export function TravelerPermitList({currentPermitSummary, currentCharacterName}:
       <ul class="bag-items">{currentPermitSummary.records.map(currentPermitRecord => <li key={currentPermitRecord.instanceId}>
         <div><strong>{currentPermitRecord.nameTranslations[currentDisplayLocale]} · {currentPermitRecord.cityName}</strong>
           <span>{translatePermitText(TRAVELER_PERMIT_STATUS_KEYS[currentPermitRecord.status])}</span></div>
-        <p>{translatePermitText('citizenship.permitOwner')}: {currentCharacterName}</p>
+        <p>{translatePermitText('citizenship.permitOwner')}: {currentNickname}</p>
         <p>{translatePermitText('citizenship.permitIssuer')}: {currentPermitRecord.cityName} · {translatePermitText('citizenship.permitIssuer')}</p>
         <p>{translatePermitText('citizenship.permitIssued')}: {formatPermitTimestamp(currentPermitRecord.issuedAt)}</p>
         <p>{translatePermitText('citizenship.expires')}: {formatPermitTimestamp(currentPermitRecord.expiresAt)}</p>

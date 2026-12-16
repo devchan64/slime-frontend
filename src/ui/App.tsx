@@ -738,12 +738,13 @@ export function App() {
                 <p class="growth-help">{t('app.characterLimit')}</p>
               </> : <div class="character-select-empty">
                 <p>{t('app.noCharacter')}</p>
-                <button disabled={disabled} onClick={() => setCharacterPage("create")}>{t('app.characterCreate')}</button>
+                <button disabled={disabled} onClick={() => { setName(state.me.nickname ?? ""); setCharacterPage("create"); }}>{t('app.characterCreate')}</button>
                 <p class="growth-help">{t('app.createLimit')}</p>
               </div>
             ) : characterPage === "create" && !state.me.name ? (
-              <form onSubmit={event => { event.preventDefault(); if (!disabled && name.trim()) void command("/v1/characters/me", { character_name: name.trim() }); }}>
-                <label>{t('common.characterName')}<input aria-label={t('common.characterName')} maxLength={20} value={name}
+              <form onSubmit={event => { event.preventDefault(); if (!disabled && name.trim()) void command("/v1/characters/me", { nickname: name.trim() }); }}>
+                <h2>{t('common.heroName')}</h2>
+                <label>{t('common.accountNickname')}<input aria-label={t('common.accountNickname')} maxLength={20} value={name}
                   disabled={busy} onInput={event => setName(event.currentTarget.value)} autoFocus /></label>
                 <button type="submit" disabled={disabled || !name.trim()}>{busy ? t('app.creating') : t('app.characterCreate')}</button>
                 <button type="button" class="secondary" disabled={busy} onClick={() => setCharacterPage("select")}>{t('app.characterSelectLink')}</button>
@@ -1013,7 +1014,7 @@ export function App() {
 
               </section>
             )}
-            {drawer === "chat" && <ChatPanel title={battle ? t('common.battleChat') : state.channel
+            {drawer === "chat" && <ChatPanel heroName={t('common.heroName')} title={battle ? t('common.battleChat') : state.channel
               ? t('channels.chatLocation', {map: localizedMapName(state.map.name, state.map.nameTranslations, locale), address: state.channel.address})
               : t('common.channelChat')}
               messages={chatMessages} value={chat} disabled={disabled || sponsorApproved !== sponsorKey} onChange={setChat}

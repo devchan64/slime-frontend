@@ -52,7 +52,7 @@ quit
 | 요청 경로 | 추가 본문 |
 |---|---|
 | `/v1/world/enter`, `/away`, `/resume` | 없음 (각 경로는 `/v1/world` 하위) |
-| `/v1/characters/me` | `character_name` |
+| `/v1/characters/me` | `nickname` |
 | `/v1/characters/me/skill-loadout` | `skills`: 보유 스킬 ID 배열 (서버의 `battleSkillSlotLimit` 이하, 중복 없음) |
 | `/v1/characters/me/skills` | 보유한 `skill` ID |
 | `/v1/characters/me/attributes` | `attribute`: body/intellect/spirit |
@@ -80,6 +80,8 @@ node scripts/text-client.mjs --help
 테스트는 모의 HTTP 응답으로 세션 전환·명령 버전/턴·중복 재시도·정보 표시를 검증한다. 실제 서버의 조우부터 승패 정산까지 완료했다는 의미는 아니다.
 
 ## 광고 확인과 채팅 연결
+
+주인공 이름은 가람(Garam)으로 고정한다. 기존 플레이어의 `name`은 계정 닉네임으로 사용하며 채널·전투·관전 채팅과 귓속말에는 `닉네임 (가람)`으로 표시한다. 계정 식별에는 기존 ID를 사용한다.
 
 맵 입장 후 `POST /v1/sponsorship/attempts`에 빈 객체를 전송한다. 응답의 `displayUrl`에 `attemptId` 쿼리를 붙여 표시하며 같은 API를 2초 간격으로 조회한다. 현재 상태의 `generation`, `epoch`, `location.chatRoomId`와 응답이 일치해야 한다. 클라이언트가 완료를 신고하는 API는 없다.
 

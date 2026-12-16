@@ -178,9 +178,9 @@ developerResetConfirm: "Type {phrase} to confirm."
 developerResetUncertain: "The reset result is unknown. Check again using the same request."
 
 gameSettings: Game settings
-developerNewName: New character name
-developerRename: Rename character
-developerNameChanged: Character name updated.
+developerNewName: New account nickname
+developerRename: Change nickname
+developerNameChanged: Account nickname updated.
 developerRestoreHealth: Restore full HP
 developerMapMove: Move to map
 developerMapDestination: Destination map

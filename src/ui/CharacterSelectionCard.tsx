@@ -20,7 +20,8 @@ export function CharacterSelectionCard({
       <CharacterPortrait />
       <div class="character-selection-summary">
         <span class="character-selection-status">{translateCharacterMessage("app.currentCharacter")}</span>
-        <h2>{currentPlayerState.name}</h2>
+        <h2>{translateCharacterMessage('common.heroName')}</h2>
+        <p>{translateCharacterMessage('common.accountNickname')} · {currentPlayerState.name}</p>
         <p>{translateCharacterMessage("app.continueAdventure")}</p>
       </div>
     </div>

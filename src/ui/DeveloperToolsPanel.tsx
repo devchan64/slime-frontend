@@ -17,7 +17,7 @@ const DEVELOPER_ASSET_NAMES:DeveloperAssetName[]=['CP','SP','P'];
 
 export function DeveloperToolsPanel({gameSessionClient,actionsAreDisabled,children,onAccessVerified,onStoryRestarted}:{onStoryRestarted?:(generation:number)=>void;onAccessVerified?:()=>void;children?:ComponentChildren;gameSessionClient:Client;actionsAreDisabled:boolean}){
  const {t:translateDeveloperText,locale:currentDisplayLocale}=useTranslation();
- const [requestedCharacterName,setRequestedCharacterName]=useState('');
+ const [requestedNickname,setRequestedNickname]=useState('');
  const [currentStorySceneEntries,setCurrentStorySceneEntries]=useState<{sceneId:string;title:string;steps?:{beatIndex:number;label:string;slot?:string|null}[]}[]>([]);
  const [currentCompletedStoryScenes,setCurrentCompletedStoryScenes]=useState<string[]>([]);
  const [currentStoryReplayActive,setCurrentStoryReplayActive]=useState(false);
@@ -185,22 +185,22 @@ export function DeveloperToolsPanel({gameSessionClient,actionsAreDisabled,childr
    <p class="developer-scope">{gameSessionClient.state?.me.name && <strong>{gameSessionClient.state.me.name} · </strong>}{translateDeveloperText('app.developerSelf')}</p>
    {gameSessionClient.state?.me.name&&<form class="developer-health" onSubmit={event=>{
     event.preventDefault();
-    if (!event.currentTarget.checkValidity() || !requestedCharacterName.trim() || requestedCharacterName.trim()===gameSessionClient.state?.me.name) return;
+    if (!event.currentTarget.checkValidity() || !requestedNickname.trim() || requestedNickname.trim()===gameSessionClient.state?.me.name) return;
     void runDeveloperPanelAction(async()=>{
-     await gameSessionClient.command('/v1/developer/character-name',{character_name:requestedCharacterName.trim()});
+     await gameSessionClient.command('/v1/developer/nickname',{nickname:requestedNickname.trim()});
      if(matchesCurrentDeveloperSession()){
-      setRequestedCharacterName('');
+      setRequestedNickname('');
       setCurrentNoticeMessage({key:'app.developerNameChanged'});
       await loadDeveloperPanelData();
      }
     });
    }}>
-    <label>{translateDeveloperText('app.developerNewName')}<input value={requestedCharacterName} maxLength={20} required
+    <label>{translateDeveloperText('app.developerNewName')}<input value={requestedNickname} maxLength={20} required
      disabled={actionsAreDisabled||currentResetPending||currentRequestBusy||currentRequestUncertain}
-     onInput={event=>setRequestedCharacterName(event.currentTarget.value)}/></label>
+     onInput={event=>setRequestedNickname(event.currentTarget.value)}/></label>
     <button class="secondary compact" disabled={actionsAreDisabled||currentResetPending||currentRequestBusy||currentRequestUncertain
      ||!['LOBBY','FIELD','AWAY'].includes(gameSessionClient.state.me.mode)||!!gameSessionClient.state.battle||!!gameSessionClient.state.reservation
-     ||!requestedCharacterName.trim()||requestedCharacterName.trim()===gameSessionClient.state.me.name}>{translateDeveloperText('app.developerRename')}</button>
+     ||!requestedNickname.trim()||requestedNickname.trim()===gameSessionClient.state.me.name}>{translateDeveloperText('app.developerRename')}</button>
    </form>}
    {gameSessionClient.state&&<div class="developer-health">
     <span aria-live="polite">HP {gameSessionClient.state.me.hp} / {gameSessionClient.state.me.maxHp}</span>

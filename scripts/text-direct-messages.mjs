@@ -36,7 +36,7 @@ export async function executeDirectMessageCommand(currentTextClient,currentComma
     if(currentCommandAction==='list'||currentCommandAction==='blocks'){
       requireDirectMessageArguments(0,1);
       const currentListPage=currentCommandAction==='list'?await currentMessageClient.listDirectMessageConversations(currentPeerIdentifier):await currentMessageClient.listDirectMessageBlocks(currentPeerIdentifier);
-      return currentListPage.entries.map(currentPeerEntry=>formatDirectMessageTerminal(currentPeerEntry.name)+' ['+formatDirectMessageTerminal(currentPeerEntry.characterId)+']').join('\n')+'\n'+(currentListPage.nextCursor?'다음: dm '+currentCommandAction+' '+currentListPage.nextCursor:'목록 끝');
+      return currentListPage.entries.map(currentPeerEntry=>formatDirectMessageTerminal(currentPeerEntry.name)+' (가람) ['+formatDirectMessageTerminal(currentPeerEntry.characterId)+']').join('\n')+'\n'+(currentListPage.nextCursor?'다음: dm '+currentCommandAction+' '+currentListPage.nextCursor:'목록 끝');
     }
     if(currentCommandAction==='notice'){
       requireDirectMessageArguments(0);
@@ -56,8 +56,8 @@ export async function executeDirectMessageCommand(currentTextClient,currentComma
       const currentServerTimestamp=currentMessageClient.readDirectMessageTime();
       const currentValidEntries=currentHistoryPage.entries.filter(currentMessageEntry=>currentMessageEntry.expiresAt>currentServerTimestamp);
       currentTextClient.directMessageDisplayExpiresAt=currentValidEntries.length?performance.now()+1000*(Math.min(...currentValidEntries.map(currentMessageEntry=>currentMessageEntry.expiresAt))-currentServerTimestamp):null;
-      return formatDirectMessageTerminal(currentHistoryPage.peer.name)+' ['+formatDirectMessageTerminal(currentPeerIdentifier)+']'+(currentHistoryPage.blocked?' · 수신 차단 중':'')+'\n'+DIRECT_MESSAGE_KOREAN_TEXT.retention+'\n'
-        +currentValidEntries.map(currentMessageEntry=>'['+currentMessageEntry.messageId+'] '+formatDirectMessageTerminal(currentMessageEntry.senderId)+': '+formatDirectMessageTerminal(currentMessageEntry.text)).join('\n')
+      return formatDirectMessageTerminal(currentHistoryPage.peer.name)+' (가람) ['+formatDirectMessageTerminal(currentPeerIdentifier)+']'+(currentHistoryPage.blocked?' · 수신 차단 중':'')+'\n'+DIRECT_MESSAGE_KOREAN_TEXT.retention+'\n'
+        +currentValidEntries.map(currentMessageEntry=>'['+currentMessageEntry.messageId+'] '+formatDirectMessageTerminal(currentMessageEntry.senderId===currentTextClient.state.me.id?currentTextClient.state.me.name:currentHistoryPage.peer.name)+' (가람): '+formatDirectMessageTerminal(currentMessageEntry.text)).join('\n')
         +'\n'+(currentHistoryPage.nextCursor?'이전: dm read '+currentPeerIdentifier+' '+currentHistoryPage.nextCursor:'이전 페이지 없음');
     }
     throw new Error('dm list/read/send/retry/notice/block/unblock/blocks 중 하나를 입력하세요.');

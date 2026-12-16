@@ -13,6 +13,7 @@ party: Party
 battleChat: Battle chat
 channelChat: Channel chat
 explorer: New adventurer
-characterName: Character name
+heroName: Garam
+accountNickname: Account nickname
 
 close: "Close"

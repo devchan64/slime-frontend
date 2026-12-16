@@ -37,9 +37,7 @@ const STORY_MISSING_TRANSLATION = {
   retreat:'journal.storyMissingRetreat',
 } as const;
 
-function speakerLabel(speaker?: string | null) {
-  return speaker && speaker !== '지문' ? <strong>{speaker}</strong> : null;
-}
+
 
 export function StoryProloguePanel({currentCharacterData, currentFieldMap, actionsAreDisabled, advanceStoryScene, openQuestJournal}: {
   currentCharacterData: State['me']; currentFieldMap: State['map']; actionsAreDisabled: boolean;
@@ -47,6 +45,9 @@ export function StoryProloguePanel({currentCharacterData, currentFieldMap, actio
   advanceStoryScene: (currentStoryAction: StorySceneAction) => Promise<unknown>;
 }) {
   const {t, locale} = useTranslation();
+  function speakerLabel(speaker?: string | null) {
+    return speaker && speaker !== '지문' ? <strong>{speaker === '주인공' ? t('common.heroName') : speaker}</strong> : null;
+  }
   const storyQuestionHeading = useRef<HTMLHeadingElement>(null);
   const options = currentCharacterData.storyPrologue?.options ?? {};
   const optionOrder = currentCharacterData.storyPrologue?.optionOrder ?? Object.keys(options);

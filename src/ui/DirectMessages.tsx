@@ -1,3 +1,4 @@
+import { chatSender } from './chatSender';
 import {useEffect,useMemo,useRef,useState} from 'preact/hooks';
 import type {Client} from '../client/api';
 import type {State} from '../client/types';
@@ -10,6 +11,7 @@ const DIRECT_MESSAGE_EXPIRY_INTERVAL=1000;
 
 export function DirectMessages({currentGameClient,currentGameState}:{currentGameClient:Client;currentGameState:State}){
   const {t:translateMessageText,locale:currentDisplayLocale}=useTranslation();
+  const senderLabel = (nickname: string) => chatSender(nickname, translateMessageText('common.heroName'));
   const currentMessageClient=useMemo(()=>new DirectMessageClient(
     (currentRequestPath,currentRequestBody,currentRequestMethod)=>currentGameClient.request(currentRequestPath,currentRequestBody,currentRequestMethod),
     ()=>currentGameClient.tokens&&currentGameClient.state?{characterId:currentGameClient.state.me.id,generation:currentGameClient.state.generation}:null
@@ -152,22 +154,22 @@ export function DirectMessages({currentGameClient,currentGameState}:{currentGame
         <button onClick={()=>void runDirectMessageAction(()=>loadDirectMessageHistory(currentPeerInput.trim()))}>{translateMessageText('directmessages.select')}</button>
         <label>{translateMessageText('directmessages.nearby')}<select value="" onChange={currentSelectEvent=>{const currentPeerIdentifier=currentSelectEvent.currentTarget.value;if(currentPeerIdentifier)void runDirectMessageAction(()=>loadDirectMessageHistory(currentPeerIdentifier));}}>
           <option value="">{translateMessageText('directmessages.select')}</option>
-          {currentGameState.members.filter(currentMapMember=>currentMapMember.id!==currentGameState.me.id).map(currentMapMember=><option key={currentMapMember.id} value={currentMapMember.id}>{currentMapMember.name} [{currentMapMember.id}]</option>)}
+          {currentGameState.members.filter(currentMapMember=>currentMapMember.id!==currentGameState.me.id).map(currentMapMember=><option key={currentMapMember.id} value={currentMapMember.id}>{senderLabel(currentMapMember.name)} [{currentMapMember.id}]</option>)}
         </select></label>
         <button onClick={()=>void runDirectMessageAction(()=>loadDirectMessageConversations())}>{translateMessageText('directmessages.conversations')}</button>
         <button onClick={()=>void runDirectMessageAction(()=>loadDirectMessageBlocks())}>{translateMessageText('directmessages.blocks')}</button>
-        {currentConversationPage&&<ul>{currentConversationPage.entries.map(currentConversationEntry=><li key={currentConversationEntry.characterId}><button onClick={()=>void runDirectMessageAction(()=>loadDirectMessageHistory(currentConversationEntry.characterId))}>{currentConversationEntry.name} [{currentConversationEntry.characterId}]</button></li>)}</ul>}
+        {currentConversationPage&&<ul>{currentConversationPage.entries.map(currentConversationEntry=><li key={currentConversationEntry.characterId}><button onClick={()=>void runDirectMessageAction(()=>loadDirectMessageHistory(currentConversationEntry.characterId))}>{senderLabel(currentConversationEntry.name)} [{currentConversationEntry.characterId}]</button></li>)}</ul>}
         {currentConversationPage?.nextCursor&&<button onClick={()=>void runDirectMessageAction(()=>loadDirectMessageConversations(currentConversationPage.nextCursor))}>{translateMessageText('directmessages.next')}</button>}
-        {currentBlockPage&&<ul>{currentBlockPage.entries.map(currentBlockedPeer=><li key={currentBlockedPeer.characterId}><button onClick={()=>void runDirectMessageAction(()=>loadDirectMessageHistory(currentBlockedPeer.characterId))}>{currentBlockedPeer.name} [{currentBlockedPeer.characterId}]</button></li>)}</ul>}
+        {currentBlockPage&&<ul>{currentBlockPage.entries.map(currentBlockedPeer=><li key={currentBlockedPeer.characterId}><button onClick={()=>void runDirectMessageAction(()=>loadDirectMessageHistory(currentBlockedPeer.characterId))}>{senderLabel(currentBlockedPeer.name)} [{currentBlockedPeer.characterId}]</button></li>)}</ul>}
         {currentBlockPage?.nextCursor&&<button onClick={()=>void runDirectMessageAction(()=>loadDirectMessageBlocks(currentBlockPage.nextCursor))}>{translateMessageText('directmessages.next')}</button>}
       </fieldset>
       {currentHistoryPage&&<section aria-label={translateMessageText('directmessages.history')}>
-        <h3>{currentHistoryPage.peer.name} [{currentSelectedPeer}]</h3>
+        <h3>{senderLabel(currentHistoryPage.peer.name)} [{currentSelectedPeer}]</h3>
         <p class="muted" role="status">{translateMessageText(currentHistoryRefreshFailed?'directmessages.refreshFailed':currentHistoryCursor===null?'directmessages.autoRefresh':'directmessages.historyPaused')}</p>
         <button disabled={currentRequestBusy} onClick={()=>void runDirectMessageAction(()=>loadDirectMessageHistory(currentSelectedPeer!))}>{translateMessageText('directmessages.refresh')}</button>
         <button disabled={currentRequestBusy} onClick={()=>void runDirectMessageAction(async()=>{const currentCapturedRevision=currentHistoryRevision.current;await currentMessageClient.setDirectMessageBlock(currentSelectedPeer!,!currentHistoryPage.blocked);if(currentHistoryRevision.current===currentCapturedRevision)await loadDirectMessageHistory(currentSelectedPeer!);})}>{translateMessageText(currentHistoryPage.blocked?'directmessages.unblock':'directmessages.block')}</button>
         <ol class="direct-message-history">{currentHistoryPage.entries.map(currentMessageEntry=><li key={currentMessageEntry.messageId}>
-          <strong>{currentMessageEntry.senderId===currentGameState.me.id?translateMessageText('directmessages.self'):currentHistoryPage.peer.name}</strong>
+          <strong>{senderLabel(currentMessageEntry.senderId === currentGameState.me.id ? currentGameState.me.name ?? translateMessageText('directmessages.self') : currentHistoryPage.peer.name)}</strong>
           <time dateTime={new Date(currentMessageEntry.sentAt*1000).toISOString()}> {new Date(currentMessageEntry.sentAt*1000).toLocaleString(currentDisplayLocale)}</time>
           <p style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}>{currentMessageEntry.text}</p>
         </li>)}</ol>

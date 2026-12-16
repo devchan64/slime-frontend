@@ -408,7 +408,7 @@ export class TextClient {
       return formatBorrowedLoanPage(await this.request('/v1/game/loans' + (args.length ? '?after=' + encodeURIComponent(args[0]) : '')));
     }
     if (['enter', 'away', 'resume'].includes(name)) { arity(0); return this.command(`/v1/world/${name}`); }
-    if (name === 'create') { arity(1); return this.command('/v1/characters/me', { character_name: args[0] }); }
+    if (name === 'create') { arity(1); return this.command('/v1/characters/me', { nickname: args[0] }); }
     if (name === 'skill') { arity(1); return this.command('/v1/characters/me/skills', { skill: args[0] }); }
     if (name === 'attribute') { arity(1); return this.command('/v1/characters/me/attributes', { attribute: args[0] }); }
     if (name === 'gate') {

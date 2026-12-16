@@ -23,12 +23,15 @@ test('대화 패널은 최신 메시지가 반영되면 마지막 대화로 스�
   const chatLinesElement={scrollTop:0,scrollHeight:840};
   globalThis.chatPanelHarness={chatLinesReference:{current:null},effectCallbacks:[]};
   try {
-    const renderedChatPanel=ChatPanel({title:'채널 대화',messages:[
+    const renderedChatPanel=ChatPanel({heroName:'가람',title:'채널 대화',messages:[
       {id:'message-one',name:'첫 사용자',text:'먼저 보낸 대화'},
-      {id:'message-two',name:'둘째 사용자',text:'가장 최근 대화'},
+      {id:'notice',kind:'SYSTEM',name:'시스템',text:'공지'},
+      {id:'message-two',kind:'USER',name:'둘째 사용자',text:'가장 최근 대화'},
     ],value:'',disabled:false,onChange:()=>{},onSubmit:()=>{}});
     const chatLinesNode=findChatLinesNode(renderedChatPanel);
     assert.ok(chatLinesNode);
+    assert.deepEqual(chatLinesNode.props.children.map(line=>line.props.children[0].props.children),
+      ['첫 사용자 (가람)', '시스템', '둘째 사용자 (가람)']);
     chatLinesNode.ref.current=chatLinesElement;
     globalThis.chatPanelHarness.effectCallbacks.forEach(currentEffectCallback=>currentEffectCallback());
     assert.equal(chatLinesElement.scrollTop,840);

@@ -164,7 +164,7 @@ export function BagPanel({me, gameSessionClient, actionsAreDisabled = true, subm
       </ul></>}
       {currentBagCategory==='permits' && <>
         <CharacterCitizenships currentCitizenshipSummary={me.citizenshipSummary} initiallyShowDetails/>
-        <TravelerPermitList currentPermitSummary={currentInventoryPage.travelerPermitSummary} currentCharacterName={me.name ?? me.id}/>
+        <TravelerPermitList currentPermitSummary={currentInventoryPage.travelerPermitSummary} currentNickname={me.name ?? me.id}/>
       </>}
 
     </>}

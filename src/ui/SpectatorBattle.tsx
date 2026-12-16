@@ -49,7 +49,7 @@ export function SpectatorBattleChat({gameSessionClient, currentBattleIdentifier,
     <button class="secondary" aria-expanded={chatPanelOpen} onClick={() => setChatPanelOpen(!chatPanelOpen)}>
       {t('battle.spectatorChat')}{!chatPanelOpen && latestMessageIdentifier && latestMessageIdentifier !== lastReadIdentifier && ' · ' + t('battle.spectatorUnread')}
     </button>
-    {chatPanelOpen && <ChatPanel title={t('battle.spectatorAudience')} messages={publicRoomMessages} value={chatMessageText}
+    {chatPanelOpen && <ChatPanel heroName={t('common.heroName')} title={t('battle.spectatorAudience')} messages={publicRoomMessages} value={chatMessageText}
       disabled={sendingChatMessage} onChange={setChatMessageText} onSubmit={() => void sendPublicMessage()}/>}
     {chatRequestError && <p role="alert">{chatRequestError}</p>}
   </section>;

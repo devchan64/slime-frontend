@@ -42,7 +42,7 @@ async function verifySavedInventory(currentMaterialQuantity:number,currentCoinQu
  await clickDeliveryButton(t('npc.complete'));
  assertBrowserCondition(document.body.textContent?.includes(t('npc.destination',{city:currentScenarioContext.cityName,name:currentScenarioContext.npcName})),'실제 서버 전달처 표시');
  const currentReviewSection=document.querySelector('[aria-label="'+t('npc.deliveryReview')+'"]');
- assertBrowserCondition(currentReviewSection?.textContent?.includes(t('npc.deliveryCharacter',{name:currentGameClient.state!.me.name})),'실제 캐릭터 이름');
+ assertBrowserCondition(currentReviewSection?.textContent?.includes(t('npc.deliveryCharacter',{name:currentGameClient.state!.me.name})),'실제 계정 닉네임');
  assertBrowserCondition(currentReviewSection?.textContent?.includes(t('npc.deliveryMaterial',{name:currentScenarioContext.materialName,quantity:currentScenarioContext.requiredQuantity})),'실제 차감 재료');
  assertBrowserCondition(currentReviewSection?.textContent?.includes(t('journal.reward',{amount:currentScenarioContext.rewardAmount})),'실제 보상');
  await verifySavedInventory(currentScenarioContext.requiredQuantity+1,10);

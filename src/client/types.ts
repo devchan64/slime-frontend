@@ -109,6 +109,7 @@ export type State = {
     citizenshipSummary?: import("./citizenshipSummary").CitizenshipSummary;
     id: string;
     name: string | null;
+    nickname?: string | null;
     version: number;
     mode: string;
     position: Position;
