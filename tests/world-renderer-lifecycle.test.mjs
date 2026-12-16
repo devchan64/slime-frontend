@@ -32,15 +32,15 @@ function createRendererHarness(){
  let resolveRendererModule,rejectRendererModule;
  const currentModulePromise=new Promise((resolveCurrentModule,rejectCurrentModule)=>{resolveRendererModule=resolveCurrentModule;rejectRendererModule=rejectCurrentModule;});
  const recordCurrentEvent=currentEventName=>(...currentEventValues)=>currentRecordedEvents.push([currentEventName,...currentEventValues]);
- const currentEffectContext={inWorld:true,container:{current:{}},renderer:{current:null},stopWalking:{current:false},
+ const currentEffectContext={inWorld:true,storyVolume:{current:0},currentBattleOverlayMode:{current:'MOVE'},container:{current:{}},renderer:{current:null},stopWalking:{current:false},
   pendingFieldFocus:{current:null},battleReport:null,battleReportSceneSnapshot:{current:null},stateRef:{current:null},
   loadRendererModule:()=>currentModulePromise,client:{disconnect:recordCurrentEvent('disconnect')},reportFrontendError:recordCurrentEvent('reportFrontendError'),console:{error:recordCurrentEvent('error')}};
- for(const currentSetterName of ['setRenderFailed','setRenderError','setRenderedLocation','setConnected','setStatus','setSelected','setTrackedMonsterId','setPickedFieldPositions','setChosenFieldTarget','setBattleSelectionIntent'])currentEffectContext[currentSetterName]=recordCurrentEvent(currentSetterName);
+ for(const currentSetterName of ['setRenderFailed','setRenderError','setRenderedLocation','setConnected','setStatus','setSelected','setTrackedMonsterId','setPickedFieldPositions','setChosenFieldTarget','setBattleSelectionIntent','setPlayingStoryMusic','setStoryPictures','setStoryCaption','setFieldPlayback'])currentEffectContext[currentSetterName]=recordCurrentEvent(currentSetterName);
  const cleanupCurrentEffect=vm.runInNewContext(currentEffectJavaScript+'\nexecuteWorldEffect();',currentEffectContext);
  const currentRendererModule={createGame(currentParentElement,currentSelectCallback,currentReadyCallback,currentFailureCallback){
   currentRecordedEvents.push(['create']);
   Object.assign(currentRendererCallbacks,{select:currentSelectCallback,ready:currentReadyCallback,failure:currentFailureCallback});
-  return {scene:{selectCell:recordCurrentEvent('selectCell')},game:{canvas:{addEventListener(currentEventName,currentEventCallback){currentRendererCallbacks[currentEventName]=currentEventCallback;},removeEventListener:recordCurrentEvent('remove')},destroy:recordCurrentEvent('destroy')}};
+  return {scene:{setBattleMode:recordCurrentEvent('setBattleMode'),selectCell:recordCurrentEvent('selectCell')},game:{canvas:{addEventListener(currentEventName,currentEventCallback){currentRendererCallbacks[currentEventName]=currentEventCallback;},removeEventListener:recordCurrentEvent('remove')},destroy:recordCurrentEvent('destroy')}};
  }};
  return {currentEffectContext,currentRecordedEvents,currentRendererCallbacks,cleanupCurrentEffect,resolveRendererModule:()=>resolveRendererModule(currentRendererModule),rejectRendererModule:()=>rejectRendererModule(new Error('초기화 실패'))};
 }

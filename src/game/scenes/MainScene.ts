@@ -563,7 +563,16 @@ export class MainScene extends Phaser.Scene {
       this.syncTerrainViewport();
       this.syncActorViewport();
     };
-    const scheduleViewportRefresh = () => {
+    const scheduleViewportRefresh = (
+      _gameSize: Phaser.Structs.Size, size: Phaser.Structs.Size, _displaySize: Phaser.Structs.Size,
+      previousWidth: number, previousHeight: number,
+    ) => {
+      // Phaser는 크기 변경 시 좌상단 스크롤을 유지한다. 전투판은 줌과 중심 월드 좌표를 보존한다.
+      if (this.state?.battle) {
+        const camera = this.cameras.main;
+        camera.scrollX += (previousWidth - size.width) / 2;
+        camera.scrollY += (previousHeight - size.height) / 2;
+      }
       this.game.events.off(Phaser.Core.Events.POST_STEP, refreshResizedViewport);
       this.game.events.once(Phaser.Core.Events.POST_STEP, refreshResizedViewport);
     };

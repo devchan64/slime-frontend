@@ -5,6 +5,7 @@ import {CityFacilityGuide} from './CityFacilityGuide';
 import {PartyFormationPanel} from './PartyFormationPanel';
 import {readBattleActionSettings,skipPendingBattleActions} from '../game/battle/actionSettings';
 import {BattleActionSettings,useBattleActionSettings} from './BattleActionSettings';
+import {observeBattleMapLayout} from './battleMapLayout';
 import {MapViewportReturn} from './MapViewportReturn';
 import {useRenderPerformanceSettings,RenderPerformanceSettings,RenderPerformanceOverlay} from './RenderPerformance';
 import {useMapBackgroundMusic, MapMusicSettingsControl} from './MapBackgroundMusic';
@@ -36,7 +37,7 @@ import { FieldPoints } from "./FieldPoints";
 import { AchievementsPage } from "./AchievementsPage";
 import { approachMonster } from "./encounterNavigation";
 import { ChatPanel } from "./ChatPanel";
-import { useMemo, useEffect, useRef, useState } from "preact/hooks";
+import { useMemo, useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { useMinimumLoading } from "./useMinimumLoading";
 import { FieldPanel, FieldSelection, FieldEventShortcuts, resolveTrackedFieldMonster, type Walking } from "./FieldPanel";
 import { fieldMovementEstimate } from "./terrainMovementCost";
@@ -519,6 +520,11 @@ export function App() {
   useEffect(()=>{if(!connected)skipPendingBattleActions();},[connected]);
   const disabled = !!battleReport || busy || !connected || renderFailed || loading;
   const battle = (battleReport ? battleReportSceneSnapshot.current : state)?.battle;
+  const interruption = state?.me.lastFieldInterruption;
+  useLayoutEffect(() => {
+    if (inWorld && battle && container.current) return observeBattleMapLayout(container.current);
+  }, [inWorld, battle?.id, loading, interruption?.battleId, interruption?.reason]);
+
   const currentFieldCandidates = state && pickedFieldPositions.size ? readFieldPickTargets(state, t('field.monster')).filter(target => {
     const pickedTargetPosition = pickedFieldPositions.get(target.id);
     return pickedTargetPosition && same(target.position, pickedTargetPosition);
