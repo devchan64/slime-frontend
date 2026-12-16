@@ -1,6 +1,6 @@
 talk: '{name}: seasonal and random quests'
 title: Seasonal and random quest journal
-empty: No timed quests to show. Having no random quest today is normal.
+empty: No timed quests to show. Having no random quest today is normal. Refresh again later.
 expired: Expired · no reward
 destination: 'Deliver to: {name}'
 acceptBefore: 'Accept before: {time}'

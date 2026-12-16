@@ -1,3 +1,4 @@
+import {renderJournalRecords} from './journalRecords';
 import {useEffect,useRef,useState} from 'preact/hooks';
 import type {Client} from '../client/api';
 import {parseTimedEventPage,type TimedEventPage} from '../client/timed-event-validation.mjs';
@@ -6,7 +7,6 @@ import {getLocale,useTranslation} from '../i18n';
 
 export function TimedEventJournal({gameSessionClient,actionsAreDisabled,onShowDestinationCity}:{gameSessionClient:Client;actionsAreDisabled:boolean;onShowDestinationCity?:(currentCityIdentifier:string)=>void}){
  const {t:translateTimedText,locale:currentDisplayLocale}=useTranslation();
- const [currentPanelOpen,setCurrentPanelOpen]=useState(false);
  const [journalPageOffsetHistory,setJournalPageOffsetHistory]=useState<number[]>([0]);
  const [currentJournalPage,setCurrentJournalPage]=useState<TimedEventPage|null>(null);
  const [currentRequestBusy,setCurrentRequestBusy]=useState(false);
@@ -27,27 +27,27 @@ export function TimedEventJournal({gameSessionClient,actionsAreDisabled,onShowDe
   finally{currentRequestActive.current=false;if(matchesTimedJournalSession()){setCurrentRequestBusy(false);if(currentRequestedLocale!==getLocale())void loadTimedJournalPage();}}
  }
  useEffect(()=>{currentComponentAlive.current=true;return()=>{currentComponentAlive.current=false;};},[]);
- useEffect(()=>{if(currentPanelOpen)void loadTimedJournalPage();},[currentPanelOpen,currentDisplayLocale]);
+ useEffect(()=>{void loadTimedJournalPage();},[currentDisplayLocale]);
  return <section aria-label={translateTimedText('timedquests.title')}>
-  <button class="secondary" disabled={actionsAreDisabled||currentRequestBusy} aria-expanded={currentPanelOpen} onClick={()=>setCurrentPanelOpen(!currentPanelOpen)}>{translateTimedText('timedquests.title')}</button>
-  {currentPanelOpen&&<div>
-   <button disabled={actionsAreDisabled||currentRequestBusy} onClick={()=>void loadTimedJournalPage()}>{translateTimedText('journal.refresh')}</button>
+  <div class="quest-journal-toolbar">
+   <strong>{translateTimedText('timedquests.title')}</strong>
+   <button class="secondary compact" disabled={actionsAreDisabled||currentRequestBusy} onClick={()=>void loadTimedJournalPage()}>{translateTimedText('journal.refresh')}</button>
+  </div>
    {currentRequestError&&<p role="alert">{noticeText(currentRequestError,currentDisplayLocale,translateTimedText)}</p>}
    {currentRequestBusy&&<p role="status">{translateTimedText('journal.loading')}</p>}
-   {currentJournalPage&&!currentJournalPage.entries.length&&<p>{translateTimedText('timedquests.empty')}</p>}
-   <ul>{currentJournalPage?.entries.map(currentQuestEntry=><li key={currentQuestEntry.offerId}>
+   {currentJournalPage&&!currentJournalPage.entries.length&&<p class="quest-empty-state">{translateTimedText('timedquests.empty')}</p>}
+   {currentJournalPage && renderJournalRecords(currentJournalPage.entries,translateTimedText('journal.pastRecords'),currentQuestEntry=><li key={currentQuestEntry.offerId}>
     <strong>{currentQuestEntry.title}</strong><p>{translateTimedText(currentQuestEntry.status==='EXPIRED'?'timedquests.expired':currentQuestEntry.status==='COMPLETED'?'journal.completed':'journal.accepted')}</p>
     <p>{translateTimedText('npc.destination',{city:currentQuestEntry.destination.cityNameTranslations[currentDisplayLocale],name:currentQuestEntry.destination.name})}</p>
     {currentQuestEntry.status==='ACCEPTED'&&onShowDestinationCity&&<button class="secondary compact" disabled={actionsAreDisabled||currentRequestBusy} onClick={()=>onShowDestinationCity(currentQuestEntry.destination.cityId)}>{translateTimedText('journal.showDestination')}</button>}
     <p>{translateTimedText('timedquests.deliverBefore',{time:new Date(currentQuestEntry.deliveryDeadline*1000).toLocaleString(currentDisplayLocale)})}</p>
-    {currentQuestEntry.items.map(currentItemEntry=><p key={currentItemEntry.itemId}>{translateTimedText('journal.material',{name:currentItemEntry.nameTranslations[currentDisplayLocale],owned:currentItemEntry.owned,required:currentItemEntry.required})}</p>)}
+    {currentQuestEntry.items.map(currentItemEntry=><p key={currentItemEntry.itemId}>{currentQuestEntry.status==='ACCEPTED' && <strong>{translateTimedText(currentItemEntry.owned>=currentItemEntry.required?'journal.enoughItems':'journal.missingItems')} · </strong>}{translateTimedText('journal.material',{name:currentItemEntry.nameTranslations[currentDisplayLocale],owned:currentItemEntry.owned,required:currentItemEntry.required})}</p>)}
     {currentQuestEntry.status!=='EXPIRED'&&<p>{translateTimedText(currentQuestEntry.status==='COMPLETED'?'journal.paid':'journal.reward',{amount:currentQuestEntry.moneyP})}</p>}
-   </li>)}</ul>
-   {currentJournalPage&&<nav class="record-page-navigation" aria-label={translateTimedText('timedquests.pagination')}>
+   </li>)}
+   {currentJournalPage&&(currentJournalPage.nextOffset!=null||journalPageOffsetHistory.length>1)&&<nav class="record-page-navigation" aria-label={translateTimedText('timedquests.pagination')}>
     <button disabled={actionsAreDisabled||currentRequestBusy||journalPageOffsetHistory.length<=1} onClick={()=>void loadTimedJournalPage(journalPageOffsetHistory.slice(0,-1))}>{translateTimedText('timedquests.previous')}</button>
     <span role="status">{translateTimedText('timedquests.page',{page:journalPageOffsetHistory.length})}</span>
     <button disabled={actionsAreDisabled||currentRequestBusy||currentJournalPage.nextOffset===null} onClick={()=>void loadTimedJournalPage([...journalPageOffsetHistory,currentJournalPage.nextOffset!])}>{translateTimedText('timedquests.next')}</button>
    </nav>}
-  </div>}
  </section>;
 }

@@ -2,15 +2,16 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 
-const currentModuleBuild=await build({entryPoints:['src/ui/StoryProloguePanel.tsx'],bundle:true,write:false,format:'esm',platform:'node',jsx:'automatic',jsxImportSource:'preact',define:{'import.meta.env':'{}'},plugins:[{name:'story-opening-dependencies',setup(currentBuildContext){
+const currentModuleBuild=await build({stdin:{contents:"export * from './StoryProloguePanel'; export * from './WorldDrawer'; export * from './journalRecords'; export * from './StoryScreenPlayer'; export {playbackHooks} from 'preact/hooks';",resolveDir:process.cwd()+'/src/ui'},bundle:true,write:false,format:'esm',platform:'node',jsx:'automatic',jsxImportSource:'preact',define:{'import.meta.env':'{}'},plugins:[{name:'story-opening-dependencies',setup(currentBuildContext){
   currentBuildContext.onResolve({filter:/^preact\/hooks$|^\.\.\/i18n$/},currentImportValue=>({path:currentImportValue.path,namespace:'story-opening-test'}));
   currentBuildContext.onLoad({filter:/.*/,namespace:'story-opening-test'},currentImportValue=>({loader:'js',contents:currentImportValue.path==='preact/hooks'?`
-    export const useState=value=>[value,()=>{}];
+    export const playbackHooks={};
+    export const useState=value=>playbackHooks.state?.(value)??[value,()=>{}];
     export const useRef=value=>({current:value});
-    export const useEffect=()=>{};
+    export const useEffect=effect=>playbackHooks.effect?.(effect);
   `:`export const useTranslation=()=>({t:key=>key,locale:'ko'});`}));
 }}]});
-const {StoryProloguePanel}=await import(`data:text/javascript;base64,${Buffer.from(currentModuleBuild.outputFiles[0].text).toString('base64')}`);
+const {StoryProloguePanel,requiresStoryAction,WorldDrawer,renderJournalRecords,StoryScreenPlayer,playbackHooks}=await import(`data:text/javascript;base64,${Buffer.from(currentModuleBuild.outputFiles[0].text).toString('base64')}`);
 function findStoryNode(currentTreeNode,currentPredicate){
  if(!currentTreeNode||typeof currentTreeNode!=='object')return null;
  if(currentPredicate(currentTreeNode))return currentTreeNode;
@@ -93,4 +94,149 @@ test('행동 단계에서는 구체적인 행동명을 달성 조건으로 바�
   fixedCompanion:'raon',optionalCompanions:[],currentRequirement:{kind:'interaction',label:'증언·가공 흔적과 연결한다'}}});
  assert.ok(findStoryNode(currentScenePanel,currentNode=>currentNode.type==='p' && currentNode.props.children==='증언·가공 흔적과 연결한다'));
  assert.equal(findStoryNode(currentScenePanel,currentNode=>currentNode.type==='p' && currentNode.props.children==='journal.storyRequirementInteraction'),null);
+});
+
+function renderCurrentStoryScreen(storyScreenFields, submitStoryCommand) {
+ const renderedStoryPanel=renderOpeningPanel({storyPrologue:{stage:'PLAY',sceneId:'sample',contentVersion:2,
+  optionalCompanions:[],...storyScreenFields}},submitStoryCommand);
+ const currentPlayerNode=findStoryNode(renderedStoryPanel,currentNode=>currentNode.props?.currentStoryScreen);
+ assert.ok(currentPlayerNode);
+ return currentPlayerNode.type(currentPlayerNode.props);
+}
+
+test('대사에만 실루엣을 제공하고 화자 초상화 오류 시에도 자리를 유지한다',()=>{
+ const anonymousStoryScreen=renderCurrentStoryScreen({speaker:'구출자',line:'여기 있어요.'});
+ assert.ok(findStoryNode(anonymousStoryScreen,currentNode=>currentNode.type==='svg'));
+ assert.equal(findStoryNode(anonymousStoryScreen,currentNode=>currentNode.type==='img'),null);
+ const narrationStoryScreen=renderCurrentStoryScreen({speaker:'지문',line:'문이 열린다.'});
+ assert.equal(findStoryNode(narrationStoryScreen,currentNode=>currentNode.type==='svg'),null);
+ const illustratedStoryScreen=renderCurrentStoryScreen({speaker:'미레',speakerPortrait:'/face',line:'여기예요.',
+  propImage:{url:'/scene',alt:'열린 문',kind:'scene'}});
+ assert.ok(findStoryNode(illustratedStoryScreen,currentNode=>currentNode.props?.alt==='열린 문'));
+ const currentPortraitNode=findStoryNode(illustratedStoryScreen,currentNode=>currentNode.props?.src==='/face');
+ const failedPortraitElement={hidden:false};
+ currentPortraitNode.props.onError({currentTarget:failedPortraitElement});
+ assert.equal(failedPortraitElement.hidden,true);
+ assert.ok(findStoryNode(illustratedStoryScreen,currentNode=>currentNode.type==='svg'));
+});
+
+test('대사 중복 진행을 막고 서버가 보낸 순서와 선택 ID를 유지한다',()=>{
+ const submittedStoryCommands=[];
+ const submitStoryCommand=async currentStoryCommand=>submittedStoryCommands.push(currentStoryCommand);
+ const currentDialogueScreen=renderCurrentStoryScreen({speaker:'주인공',line:'먼저 가자.'},submitStoryCommand);
+ const nextDialogueButton=findStoryNode(currentDialogueScreen,currentNode=>currentNode.props?.children==='journal.nextLine');
+ nextDialogueButton.props.onClick();
+ nextDialogueButton.props.onClick();
+ assert.deepEqual(submittedStoryCommands,['CONTINUE']);
+ const currentChoiceScreen=renderCurrentStoryScreen({options:{A:'기다린다',B:'돌아간다'},optionOrder:['B','A']},submitStoryCommand);
+ const firstChoiceButton=findStoryNode(currentChoiceScreen,currentNode=>currentNode.type==='button');
+ assert.equal(firstChoiceButton.props.children,'돌아간다');
+ firstChoiceButton.props.onClick();
+ assert.deepEqual(submittedStoryCommands,['CONTINUE','B']);
+});
+
+test('필드 오프닝과 미완료 메인 스토리는 명시적인 행동이 필요하다',()=>{
+ for(const stage of ['PLAY','CHOICE','RESULT']){
+  assert.equal(requiresStoryAction({mode:'FIELD',storyPrologue:{stage}}),true);
+ }
+ assert.equal(requiresStoryAction({mode:'FIELD',storyProloguePending:true}),true);
+ assert.equal(requiresStoryAction({mode:'FIELD',storyPrologue:{stage:'COMPLETE'}}),false);
+ assert.equal(requiresStoryAction({mode:'FIELD'}),false);
+ assert.equal(requiresStoryAction({mode:'BATTLE',storyPrologue:{stage:'PLAY'}}),false);
+});
+
+test('자동 재생은 순수 대사에서만 제공한다',()=>{
+ const dialogue={line:'여기예요.',currentRequirement:{kind:'dialogue'}};
+ const autoButton=node=>node.props?.children==='journal.autoPlay';
+ assert.ok(findStoryNode(renderCurrentStoryScreen(dialogue),autoButton));
+ for(const extra of [{options:{A:'확인'}},{objectiveAction:'ARRIVE'},{currentRequirement:{kind:'inspection'}},{currentRequirement:{kind:'battle'}}]){
+  assert.equal(findStoryNode(renderCurrentStoryScreen({...dialogue,...extra}),autoButton),null);
+ }
+});
+
+test('스토리 잠금 중 닫기와 Esc를 차단하고 해제 후 기존 조작을 복원한다',()=>{
+ for(const preventDismissal of [true,false]){
+  let closes=0, prevented=false;
+  const drawer=WorldDrawer({preventDismissal,onClose:()=>closes++});
+  const button=findStoryNode(drawer,node=>node.type==='button');
+  assert.equal(!!button,!preventDismissal);
+  drawer.props.onCancel({preventDefault:()=>{prevented=true;}});
+  assert.equal(prevented,true);
+  assert.equal(closes,preventDismissal?0:1);
+  button?.props.onClick();
+  assert.equal(closes,preventDismissal?0:2);
+ }
+});
+
+test('완료·만료 기록을 접고 수령 중인 의뢰와 활성 임무를 앞에 둔다',()=>{
+ const records=renderJournalRecords(['COMPLETED','ACCEPTED','EXPIRED','ACTIVE'].map(status=>({status})),'종료',item=>item.status);
+ assert.deepEqual(findStoryNode(records,node=>node.type==='ul').props.children,['ACCEPTED','ACTIVE']);
+ const history=findStoryNode(records,node=>node.type==='details');
+ assert.ok(!history.props.open);
+ assert.deepEqual(findStoryNode(history,node=>node.type==='ul').props.children,['COMPLETED','EXPIRED']);
+});
+
+test('자동 재생은 대사당 한 번 예약하고 정지 조건과 닫기에서 예약을 해제한다',()=>{
+ const commands=[], timers=new Map(), cleanups=[];
+ const oldWindow=globalThis.window, oldDocument=globalThis.document;
+ try {
+  globalThis.window={setTimeout:callback=>{timers.set(callback,callback);return callback;},clearTimeout:key=>timers.delete(key)};
+  globalThis.document={hidden:false};
+  playbackHooks.state=value=>[value===false?true:value,()=>{}];
+  playbackHooks.effect=effect=>{const cleanup=effect();if(cleanup)cleanups.push(cleanup);};
+  const props={currentStoryScreen:{sceneId:'sample',line:'문이 열렸다.'},allowAutomaticPlayback:true,
+   actionsAreDisabled:false,onStoryAction:action=>commands.push(action)};
+  for(const stop of [{allowAutomaticPlayback:false},{actionsAreDisabled:true},{primaryStoryAction:{id:'ARRIVE'}},
+   {currentStoryScreen:{...props.currentStoryScreen,options:{A:'선택'}}}]){
+   StoryScreenPlayer({...props,...stop});
+   assert.equal(timers.size,0);
+  }
+  StoryScreenPlayer(props);
+  assert.equal(timers.size,1);
+  cleanups.splice(0).forEach(cleanup=>cleanup());
+  assert.equal(timers.size,0);
+  StoryScreenPlayer(props);
+  for(const callback of timers.values()) callback();
+  assert.deepEqual(commands,['CONTINUE']);
+ } finally {
+  delete playbackHooks.state;
+  delete playbackHooks.effect;
+  if(oldWindow===undefined)delete globalThis.window;else globalThis.window=oldWindow;
+  if(oldDocument===undefined)delete globalThis.document;else globalThis.document=oldDocument;
+ }
+});
+
+test('22장면은 대사 없는 행동 화면에도 서버가 지정한 삽화와 행동을 함께 표시한다',()=>{
+ for(const [action,asset] of [['CHECK_LOADING_DOOR','barred-room-v1'],['BEGIN_ENCOUNTER','rear-passage-v1'],['GUIDE_SURVIVORS','mire-listens-v1']]){
+  const url='/v1/game/story/illustrations/'+asset;
+  const screen=renderCurrentStoryScreen({sceneId:'MS-SC0022',objectiveAction:action,objectiveLabel:action,
+   propImage:{url,kind:'scene',alt:asset}});
+  assert.ok(findStoryNode(screen,node=>node.type==='img'&&node.props.src===url));
+  assert.ok(findStoryNode(screen,node=>node.type==='button'&&node.props.children===action));
+  assert.equal(findStoryNode(screen,node=>node.props?.children==='journal.nextLine'),null);
+ }
+});
+
+test('행동 서술을 삽화 아래에 표시하고 같은 목표와 진행 설명은 반복하지 않는다',()=>{
+ const progress={stage:'PLAY',sceneId:'MS-SC0022',optionalCompanions:[],beatIndex:0,
+  currentRequirement:{kind:'interaction',label:'문 확인'},objective:'아직 확인하지 않은 문을 본다.',
+  propImage:{url:'/door',alt:'닫힌 문',kind:'scene'},narration:'다미가 이든을 불렀다.',
+  objectiveAction:'CHECK_LOADING_DOOR',objectiveLabel:'문 확인'};
+ const panel=renderOpeningPanel({storyPrologue:progress,storyPendingRewards:[{moneyP:1}]});
+ assert.equal(findStoryNode(panel,node=>node.props?.class==='story-requirement'),null);
+ assert.ok(findStoryNode(panel,node=>node.type==='details'&&findStoryNode(node,child=>child.props?.children==='journal.pendingRewardCount')&&!node.props.open));
+ const screen=renderCurrentStoryScreen(progress);
+ assert.ok(findStoryNode(screen,node=>node.props?.children===progress.narration));
+ assert.equal(findStoryNode(screen,node=>node.props?.children===progress.objective),null);
+ assert.ok(findStoryNode(screen,node=>node.type==='button'&&node.props.children===progress.objectiveLabel));
+ assert.equal(findStoryNode(screen,node=>node.props?.children==='journal.nextLine'),null);
+});
+
+test('접근·조사·선택·출발 화면과 도입부에 그림을 표시하고 다른 화면의 그림을 이어 쓰지 않는다',()=>{
+ for(const fields of [{objectiveAction:'RETURN_TO_OBJECTIVE'},{options:{A:'조사'}},{options:{B:'선택'}},{objectiveAction:'LEAVE_CAMP'}]){
+  const screen=renderCurrentStoryScreen({...fields,propImage:{url:'/here',alt:'현장'}});
+  assert.ok(findStoryNode(screen,node=>node.props?.src==='/here'));
+ }
+ assert.ok(findStoryNode(renderCurrentStoryScreen({illustration:'/cart'}),node=>node.props?.src==='/cart'));
+ assert.equal(findStoryNode(renderCurrentStoryScreen({}),node=>node.type==='img'),null);
 });

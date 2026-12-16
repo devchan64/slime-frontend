@@ -1,8 +1,11 @@
-title: Main quest journal
+title: "Quest journal"
+mainCategory: "Main"
+timedCategory: "Seasonal & random"
+refiningCategory: "Refining"
 help: Accepted and completed quests. Material counts reflect the last refresh.
 refresh: Refresh
 loading: Loading quest journal.
-empty: No main quests have been accepted yet.
+empty: No main quests have been accepted yet. Talk to a quest giver.
 accepted: In progress
 completed: Completed
 receiver: 'Deliver to: {name}'
@@ -63,7 +66,7 @@ storyRequirementProgress: "Examined: {completed} / {total}"
 storyRequirementConfirmInspection: "All items examined. Select the confirmation action below."
 storyRequirementReturn: "Return to the encounter location before starting the battle."
 storyRequirementReturnAction: "Return to the objective location before continuing."
-storyRequirementSequence: "Complete this requirement and the dialogue and actions that follow to finish the scene."
+pendingRewardCount: "Pending rewards ({count})"
 storyReturnToMeadow: "Check the route to the objective from a reachable cell."
 raon: Raon
 storyNextScenePending: "You have completed the available story. The next part is being prepared."
@@ -113,3 +116,12 @@ fieldDirection: Field scene
 pauseDirection: Pause scene
 resumeDirection: Resume scene
 skipDirection: Skip scene animation
+
+autoPlay: Auto-play
+enlargeImage: Enlarge illustration
+hideControls: Hide controls
+showControls: Show controls
+pastRecords: Past records
+enoughItems: Ready
+missingItems: Missing
+resumeFieldMovement: Move on the field

@@ -1,3 +1,4 @@
+import {renderJournalRecords} from './journalRecords';
 import {useEffect,useRef,useState} from 'preact/hooks';
 import type {Client} from '../client/api';
 import {ApiError} from '../client/response';
@@ -57,23 +58,32 @@ export function RefiningMissionPanel({gameSessionClient,actionsAreDisabled,chara
  const currentPageStale=!!currentMissionPage&&currentMissionPage.characterVersion!==characterStateVersion;
  const currentActionsLocked=actionsAreDisabled||currentRequestPending||!!currentUncertainRequest||currentPageStale||gameSessionClient.state?.me.mode!=='FIELD'||!!gameSessionClient.state?.battle||!!gameSessionClient.state?.reservation;
  return <section class="card" aria-label={translateMissionText('missions.title')}>
-  <h3>{translateMissionText('missions.title')}</h3><p>{translateMissionText('missions.noRefund')}</p>
-  <button class="secondary" disabled={actionsAreDisabled||currentRequestPending||!!currentUncertainRequest} onClick={()=>void loadMissionRecords()}>{translateMissionText('missions.refresh')}</button>
+  <div class="quest-journal-toolbar"><h3>{translateMissionText('missions.title')}</h3>
+  <button class="secondary" disabled={actionsAreDisabled||currentRequestPending||!!currentUncertainRequest} onClick={()=>void loadMissionRecords()}>{translateMissionText('missions.refresh')}</button></div>
   {currentRequestPending&&<p role="status">{translateMissionText('missions.loading')}</p>}
   {currentMissionNotice&&<p role="status">{noticeText(currentMissionNotice,currentLocaleCode,translateMissionText)}</p>}
   {currentPageStale&&<p>{translateMissionText('missions.changed')}</p>}
   {currentUncertainRequest&&<><p>{translateMissionText('missions.uncertain')}</p><button disabled={actionsAreDisabled||currentRequestPending} onClick={()=>void cancelMissionRecord(currentUncertainRequest)}>{translateMissionText('missions.retry')}</button></>}
-  {currentMissionPage?.entries.length===0&&<p>{translateMissionText('missions.empty')}</p>}
-  <ul class="bag-items">{currentMissionPage?.entries.map(currentMissionRecord=><li key={currentMissionRecord.requestId}>
-   <strong>{translateMissionText('missions.record')} · {translateMissionText('missions.status'+currentMissionRecord.status[0]+currentMissionRecord.status.slice(1).toLowerCase())}</strong>
-   {renderMissionSummary(currentMissionRecord)}
-   <p>{translateMissionText('missions.processing',{count:currentMissionRecord.quote.refining.inputQuantity,seconds:currentMissionRecord.quote.refining.durationSeconds})}</p>
-   <p>{translateMissionText('missions.payment',{deposit:currentMissionRecord.quote.deposit.depositP,cost:currentMissionRecord.quote.refining.costP,reward:currentMissionRecord.quote.rewardP})}</p>
-   {currentMissionRecord.status==='ACTIVE'&&<button disabled={currentActionsLocked} onClick={()=>setCurrentSelectedMission(currentMissionRecord)}>{translateMissionText('missions.cancel')}</button>}
-  </li>)}</ul>
+  {currentMissionPage?.entries.length===0&&<p class="quest-empty-state">{translateMissionText('missions.empty')}</p>}
+  {currentMissionPage && renderJournalRecords(currentMissionPage.entries,translateMissionText('journal.pastRecords'),currentMissionRecord=>{
+   const confirmingMissionCancellation=currentSelectedMission?.requestId===currentMissionRecord.requestId&&!currentUncertainRequest;
+   return <li key={currentMissionRecord.requestId}>
+    <section role={confirmingMissionCancellation?'group':undefined}
+      aria-label={confirmingMissionCancellation?translateMissionText('missions.confirmTitle'):undefined}>
+     <strong>{translateMissionText('missions.record')} · {translateMissionText('missions.status'+currentMissionRecord.status[0]+currentMissionRecord.status.slice(1).toLowerCase())}</strong>
+     {renderMissionSummary(currentMissionRecord)}
+     <p>{translateMissionText('missions.processing',{count:currentMissionRecord.quote.refining.inputQuantity,seconds:currentMissionRecord.quote.refining.durationSeconds})}</p>
+     <p>{translateMissionText('missions.payment',{deposit:currentMissionRecord.quote.deposit.depositP,cost:currentMissionRecord.quote.refining.costP,reward:currentMissionRecord.quote.rewardP})}</p>
+     {currentMissionRecord.status==='ACTIVE'&&<>
+      <p class="mission-cancel-warning">{translateMissionText('missions.noRefund')}</p>
+      {confirmingMissionCancellation?<div class="mission-cancel-actions">
+       <button class="secondary" disabled={currentRequestPending} onClick={()=>setCurrentSelectedMission(null)}>{translateMissionText('missions.keep')}</button>
+       <button disabled={currentActionsLocked} onClick={()=>void cancelMissionRecord({record:currentMissionRecord,payload:{expectedVersion:currentMissionPage.characterVersion}})}>{translateMissionText('missions.confirm')}</button>
+      </div>:<button class="secondary" disabled={currentActionsLocked} onClick={()=>setCurrentSelectedMission(currentMissionRecord)}>{translateMissionText('missions.cancel')}</button>}
+     </>}
+    </section>
+   </li>;
+  })}
   {currentMissionPage?.nextOffset!=null&&<button disabled={actionsAreDisabled||currentRequestPending||!!currentUncertainRequest} onClick={()=>void loadMissionRecords(currentMissionPage.nextOffset!)}>{translateMissionText('missions.next')}</button>}
-  {currentSelectedMission&&!currentUncertainRequest&&<div role="group" aria-label={translateMissionText('missions.confirmTitle')}>{renderMissionSummary(currentSelectedMission)}<p>{translateMissionText('missions.noRefund')}</p>
-   <button disabled={currentActionsLocked} onClick={()=>void cancelMissionRecord({record:currentSelectedMission,payload:{expectedVersion:currentMissionPage!.characterVersion}})}>{translateMissionText('missions.confirm')}</button>
-   <button class="secondary" disabled={currentRequestPending} onClick={()=>setCurrentSelectedMission(null)}>{translateMissionText('missions.keep')}</button></div>}
  </section>;
 }

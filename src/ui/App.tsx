@@ -16,7 +16,6 @@ import {ParcelArrivalNotice} from './ParcelArrivalNotice';
 import {CostumeInventoryPanel} from './CostumeInventoryPanel';
 import {ChannelPanel} from './ChannelPanel';
 import {WorldMapPanel} from './WorldMapPanel';
-import {RefiningMissionPanel} from './RefiningMissionPanel';
 import {MainEventJournal} from './MainEventJournal';
 import {CharacterSaveSlots} from './CharacterSaveSlots';
 import { FieldRestControls } from './FieldRestControls';
@@ -46,7 +45,7 @@ import { FieldMapHelp, FieldSelectionHelp } from "./FieldMapHelp";
 import { CharacterSettings } from "./CharacterSettings";
 import { CharacterSelectionCard } from "./CharacterSelectionCard";
 import {observedStoryReturn} from "../game/storyDirector.mjs";
-import { StoryProloguePanel } from "./StoryProloguePanel";
+import { StoryProloguePanel, requiresStoryAction } from "./StoryProloguePanel";
 import { WorldDrawer } from "./WorldDrawer";
 import { BattlePanel, BattleTurnOrder } from "./BattlePanel";
 import { consumeCognitoCallback, finishCognitoLogout, InvalidAuthorizationRequestError, startCognitoLogin } from "../client/cognitoLogin";
@@ -409,8 +408,7 @@ export function App() {
     if (fieldPlayback || !state || storyEntryGeneration !== state.generation || !inWorld || loading || transferPending) return;
     if (state.me.mode !== "FIELD") return;
     setStoryEntryGeneration(null);
-    const currentStoryStage = state.me.storyPrologue?.stage;
-    if (state.me.mode === "FIELD" && (state.me.storyProloguePending || currentStoryStage === "PLAY" || currentStoryStage === "CHOICE" || currentStoryStage === "RESULT")) {
+    if (requiresStoryAction(state.me)) {
       setDrawer("story");
     }
   }, [fieldPlayback, storyEntryGeneration, inWorld, loading, transferPending, state]);
@@ -841,12 +839,15 @@ export function App() {
                 }}>{t('journal.storyShowArrival')}</button>
               </div>}
               <div ref={selectedFieldCommands} class="field-selected-commands">
-              {selectedStoryDestination && storyTravelRoute && !walking && <div>
-                <strong>{state.me.storyPrologue?.objectiveLabel}</strong>
+              {selectedStoryDestination && storyTravelRoute && !walking && <div class="story-route-summary">
+                <div>
+                {!['RETURN_TO_OBJECTIVE', 'RETURN_TO_ENCOUNTER'].includes(state.me.storyPrologue?.objectiveAction ?? '') &&
+                  <strong>{state.me.storyPrologue?.objectiveLabel}</strong>}
                 {state.me.storyPrologue?.observations?.map(finding => <p key={finding}>{finding}</p>)}
                 <p>{t('journal.storyRoute', {x:(storyTravelRoute.at(-1) ?? state.me.position).column,y:(storyTravelRoute.at(-1) ?? state.me.position).row,steps:storyTravelRoute.length,
                   fp:Math.ceil(fieldMovementEstimate(state.map,storyTravelRoute).expected)})}</p>
                 {storyNeedsFp && <p role="status">{t('field.insufficientFp')}</p>}
+                </div>
                 <button disabled={disabled || storyNeedsFp} onClick={() => void run(async () => {
                   const currentRouteDestination = storyTravelRoute.at(-1) ?? state.me.position;
                   await walk(currentRouteDestination, storyTravelRoute);
@@ -919,7 +920,7 @@ export function App() {
           </section>
         </main>
       )}
-          {state && drawer && !(drawer === "story" && fieldPlayback) && (inWorld || menuPage || drawer === "rewards") && <WorldDrawer title={drawer === "snapshots" ? t("app.snapshotTitle") : drawer === "equipment" ? t("equipment.title") : drawer === "story" ? t(state.me.storyProloguePending ? "journal.openingTitle" : "journal.storyTitle") : drawer === "facilities" ? t("city.guideTitle") : drawer === "character" ? t("character.identity") : drawer === "skills" ? t("character.skills") : drawer === "channels" ? t("channels.title") : drawer === "worldMap" ? t("app.worldMap") : drawer === "journal" ? t("journal.title") : drawer === "loans" ? t("loans.title") : drawer === "rewards" ? t("rewards.title") : drawer === "bag" ? t("app.bag") : drawer === "nearby" ? t('app.nearbyHeading') : drawer === "party" ? t('app.partyHeading') : t('app.chat')} onClose={() => {setDrawer(null);setJournalDestinationOpen(false);}}>
+          {state && drawer && !(drawer === "story" && fieldPlayback) && (inWorld || menuPage || drawer === "rewards") && <WorldDrawer preventDismissal={drawer === "story" && requiresStoryAction(state.me)} title={drawer === "snapshots" ? t("app.snapshotTitle") : drawer === "equipment" ? t("equipment.title") : drawer === "story" ? t(state.me.storyProloguePending ? "journal.openingTitle" : "journal.storyTitle") : drawer === "facilities" ? t("city.guideTitle") : drawer === "character" ? t("character.identity") : drawer === "skills" ? t("character.skills") : drawer === "channels" ? t("channels.title") : drawer === "worldMap" ? t("app.worldMap") : drawer === "journal" ? t("journal.title") : drawer === "loans" ? t("loans.title") : drawer === "rewards" ? t("rewards.title") : drawer === "bag" ? t("app.bag") : drawer === "nearby" ? t('app.nearbyHeading') : drawer === "party" ? t('app.partyHeading') : t('app.chat')} onClose={() => {setDrawer(null);setJournalDestinationOpen(false);}}>
             {drawer === "snapshots" && <CharacterSaveSlots key={state.me.id+":"+state.generation} client={client}/>}
             {drawer === "facilities" && <CityFacilityGuide currentGameState={state}
               onSelectFacilityEntrance={state.me.mode === "FIELD" && !battle ? currentEntrancePosition => {
@@ -930,7 +931,10 @@ export function App() {
                 setSelected(currentEntrancePosition);
               } : undefined}/>}
             {drawer === "story" && <section class="story-reader">{!state.me.storyProloguePending && !state.me.storyPrologue && <p>{t('journal.storyPremise')}</p>}
-              <StoryProloguePanel openQuestJournal={() => setDrawer("journal")} currentCharacterData={state.me} currentFieldMap={state.map} actionsAreDisabled={disabled || !!walking || !!fieldPlayback}
+              <StoryProloguePanel resumeFieldMovement={() => {
+                navigateCharacterPage('#/world');
+                setDrawer(null);
+              }} openQuestJournal={() => setDrawer("journal")} currentCharacterData={state.me} currentFieldMap={state.map} actionsAreDisabled={disabled || !!walking || !!fieldPlayback}
                 advanceStoryScene={async action => {
                   if ((action === 'ARRIVE' || action === 'RETURN_TO_ENCOUNTER' || action === 'RETURN_TO_OBJECTIVE') && state.me.storyPrologue?.destination) {
                     const target = state.me.storyPrologue.destination;
@@ -979,7 +983,7 @@ export function App() {
               characterStateVersion={state.me.version} initialBagSelection={selectedBagEquipment} returnToBagSelection={() => setDrawer("bag")}/>}
             {drawer === "bag" && <BagPanel initialBagSelection={selectedBagEquipment} openEquipmentLoadout={currentBagSelection => {setSelectedBagEquipment(currentBagSelection);setDrawer("equipment");}} key={`${state.me.id}:${state.generation}`} me={state.me} gameSessionClient={client}
               actionsAreDisabled={disabled || !!walking} submitConsumableUse={currentItemIdentifier => command('/v1/game/consumables/use',{itemId:currentItemIdentifier})} />}
-            {(drawer === "journal" || drawer === "worldMap" && journalDestinationOpen) && <div hidden={drawer !== "journal"} key={`${client.tokens?.user_id}:${state.generation}:${state.epoch}:${state.me.id}`}><MainEventJournal gameSessionClient={client} actionsAreDisabled={busy || !connected} onShowDestinationCity={currentCityIdentifier=>{setSelectedWorldDestination(currentCityIdentifier);setJournalDestinationOpen(true);setDrawer("worldMap");}} /><RefiningMissionPanel gameSessionClient={client} actionsAreDisabled={busy || !connected} characterStateVersion={state.me.version}/></div>}
+            {(drawer === "journal" || drawer === "worldMap" && journalDestinationOpen) && <div hidden={drawer !== "journal"} key={`${client.tokens?.user_id}:${state.generation}:${state.epoch}:${state.me.id}`}><MainEventJournal characterStateVersion={state.me.version} gameSessionClient={client} actionsAreDisabled={busy || !connected} onShowDestinationCity={currentCityIdentifier=>{setSelectedWorldDestination(currentCityIdentifier);setJournalDestinationOpen(true);setDrawer("worldMap");}} /></div>}
             {drawer === "loans" && <BorrowedLoansPanel key={`${client.tokens?.user_id}:${state.generation}`} gameSessionClient={client} actionsAreDisabled={busy || !connected} />}
             {drawer === "rewards" && <AccountRewardsPanel initialStorageCategory={initialStorageCategory} key={`${client.tokens?.user_id}:${state.generation}`} gameSessionClient={client} actionsAreDisabled={busy || !connected} />}
             {drawer === "nearby" && !battle && <FieldPanel state={state} selectedMonsterId={trackedMonsterId} selected={activeFieldPosition} disabled={disabled} now={(clock + serverOffset.current) / 1000}
