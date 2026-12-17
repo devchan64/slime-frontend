@@ -1030,7 +1030,7 @@ export function App() {
               messages={chatMessages} value={chat} disabled={disabled || sponsorApproved !== sponsorKey} onChange={setChat}
               onSubmit={() => void run(async () => {
                 await client.command("/v1/game/messages", { text: chat });
-                setChat("");
+                setChat(currentDraftText => currentDraftText === chat ? "" : currentDraftText);
               })} />}
 
             {drawer === "nearby" && !battle && state.me.lastResult && (

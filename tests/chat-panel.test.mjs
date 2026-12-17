@@ -39,3 +39,25 @@ test('대화 패널은 최신 메시지가 반영되면 마지막 대화로 스�
     globalThis.chatPanelHarness=previousHarness;
   }
 });
+
+test('구독 승인 전에는 양식 제출도 차단하고 승인 후에는 직접 제출한 초안만 보낸다',()=>{
+  const previousChatHarness=globalThis.chatPanelHarness;
+  globalThis.chatPanelHarness={chatLinesReference:{current:null},effectCallbacks:[]};
+  try {
+    const submittedChatMessages=[];
+    const currentDraftText='전환 전 작성';
+    const renderChannelForm=(currentChannelTitle,isSubmissionBlocked)=>ChatPanel({
+      heroName:'가람',title:currentChannelTitle,messages:[],value:currentDraftText,
+      disabled:isSubmissionBlocked,onChange:()=>{},onSubmit:()=>submittedChatMessages.push(currentChannelTitle),
+    }).props.children.find(currentPanelChild=>currentPanelChild.type==='form');
+    const pendingChannelForm=renderChannelForm('초원 a1',true);
+    pendingChannelForm.props.onSubmit({preventDefault(){}});
+    const approvedChannelForm=renderChannelForm('초원 a2',false);
+    assert.equal(approvedChannelForm.props.children[0].props.value,currentDraftText);
+    assert.deepEqual(submittedChatMessages,[]);
+    approvedChannelForm.props.onSubmit({preventDefault(){}});
+    assert.deepEqual(submittedChatMessages,['초원 a2']);
+  } finally {
+    globalThis.chatPanelHarness=previousChatHarness;
+  }
+});

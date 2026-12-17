@@ -7,6 +7,7 @@ export function ChatPanel({title, heroName, messages, value, disabled, onChange,
   value: string; disabled: boolean; onChange: (value: string) => void; onSubmit: () => void;
 }) {
   const chatLinesElement = useRef<HTMLDivElement>(null);
+  const isSubmissionBlocked = disabled || !value.trim();
   const latestMessageIdentifier = messages.at(-1)?.id;
   useEffect(() => {
     const currentChatLinesElement = chatLinesElement.current;
@@ -17,10 +18,10 @@ export function ChatPanel({title, heroName, messages, value, disabled, onChange,
     <div ref={chatLinesElement} class="chat-lines" aria-live="polite">
       {messages.map(message => <p key={message.id}><b>{message.kind && message.kind !== 'USER' ? message.name : chatSender(message.name, heroName)}</b> {message.text}</p>)}
     </div>
-    <form onSubmit={event => { event.preventDefault(); onSubmit(); }}>
+    <form onSubmit={event => { event.preventDefault(); if (!isSubmissionBlocked) onSubmit(); }}>
       <input aria-label="채팅 메시지" maxLength={200} value={value} enterKeyHint="send"
         onInput={event => onChange(event.currentTarget.value)} placeholder="함께하는 모험가에게" />
-      <button disabled={disabled || !value.trim()}>전송</button>
+      <button disabled={isSubmissionBlocked}>전송</button>
     </form>
   </section>;
 }
