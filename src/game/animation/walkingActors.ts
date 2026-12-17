@@ -1,6 +1,5 @@
 import {fieldPlaybackSettings} from './field-playback-catalog';
 import {selectedSheetMetadata as walkingCharacterMetadata, selectedSourceMetadata as walkingCharacterSource, selectedSheetUrl as walkSheetUrl} from './player-walk-catalog';
-import {CHARACTER_MOVEMENT_SPEED_MULTIPLIER} from '../terrain/movementTransition';
 import { resolveCharacterBodyHeight } from './characterBodyHeight';
 import { createBoardActorAnimation } from './boardAnimation';
 import type Phaser from "phaser";
@@ -50,7 +49,7 @@ export function updateBoardActorSprite(actorRenderImage: Phaser.GameObjects.Imag
   const savedIdleScaleValue = actorRenderImage.getData("walkingIdleScale");
   if (selectedActorAction.action==='walk' && selectedWalkProfile) {
     const selectedWalkSheet = selectedActorAction.sheet;
-    playActorSpriteFrame(actorRenderImage, selectedWalkSheet, selectedActorAction.time * CHARACTER_MOVEMENT_SPEED_MULTIPLIER,
+    playActorSpriteFrame(actorRenderImage, selectedWalkSheet, selectedActorAction.time,
       actorRenderImage.flipX, selectedWalkSheet.animation.clip("walk", selectedWalkProfile.direction));
     if (savedIdleScaleValue === undefined) actorRenderImage.setData("walkingIdleScale", actorRenderImage.scaleX);
     actorRenderImage.setScale(actorRenderImage.getData("actorDisplayHeight") / selectedWalkProfile.height);
