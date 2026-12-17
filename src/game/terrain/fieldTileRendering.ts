@@ -1,3 +1,5 @@
+import {fieldTransition,isWaterMaterial} from './fieldTransitions';
+import type {SurfaceRecord} from '../../../packages/field-surface/field-surface.mjs';
 import {composeGroundDecalTexture,type GroundDecalRecord} from './groundDecals';
 import fieldMaterialFrames from './field-material-frames.yaml';
 /** 게임·관리도구의 필드 재질 선택과 연결 텍스처 계약. */
@@ -75,7 +77,7 @@ export function resolveFieldTerrainFrame(currentTerrainName:string,currentMapIde
  return currentMaterialFrame;
 }
 
-export function resolveFieldTileTextures(currentGameScene:Phaser.Scene,currentTerrainName:string,currentCellPosition:Position,currentMapIdentifier:string,currentConnectionMask:number,resolveGroundMaterial:(currentCellPosition:Position)=>string,currentGroundOverrides:readonly {position:Position;textureKey:string}[]=[],currentGroundDecals:readonly GroundDecalRecord[]=[],currentCliffTextureKey:string=CLIFF_WALL_TEXTURE,currentCliffOverrides:readonly {position:Position;textureKey:string}[]=[]){
+export function resolveFieldTileTextures(currentGameScene:Phaser.Scene,currentTerrainName:string,currentCellPosition:Position,currentMapIdentifier:string,currentConnectionMask:number,resolveGroundMaterial:(currentCellPosition:Position)=>string,currentGroundOverrides:readonly {position:Position;textureKey:string}[]=[],currentGroundDecals:readonly GroundDecalRecord[]=[],currentCliffTextureKey:string=CLIFF_WALL_TEXTURE,currentCliffOverrides:readonly {position:Position;textureKey:string}[]=[],surface?:SurfaceRecord,rotation=0){
  currentCliffTextureKey=currentCliffOverrides.find(currentWallRecord=>currentWallRecord.position.column===currentCellPosition.column&&currentWallRecord.position.row===currentCellPosition.row)?.textureKey??currentCliffTextureKey;
  if(!currentGameScene.textures.exists(currentCliffTextureKey))throw new Error("등록 벽면 텍스처 누락: "+currentCliffTextureKey);
  const resolveDisplayedGroundMaterial=(currentNeighborPosition:Position):string=>{
@@ -88,12 +90,15 @@ export function resolveFieldTileTextures(currentGameScene:Phaser.Scene,currentTe
   return SAND_GROUND_TEXTURE_KEYS.has(currentSourceTexture)?'sand-ground-material':currentSourceImage.src;
  };
  const currentOverrideRecord=currentGroundOverrides.find(currentGroundRecord=>currentGroundRecord.position.column===currentCellPosition.column&&currentGroundRecord.position.row===currentCellPosition.row);
- if(currentOverrideRecord){
+ const transition=surface && (!currentOverrideRecord || isWaterMaterial(currentTerrainName))
+  ? fieldTransition(currentGameScene,surface,currentCellPosition,rotation,kind=>resolveFieldTerrainFrame(kind,currentMapIdentifier),p=>currentGroundOverrides.find(({position})=>position.column===p.column && position.row===p.row)?.textureKey)
+  : undefined;
+ if(currentOverrideRecord && !transition){
   if(!currentGameScene.textures.exists(currentOverrideRecord.textureKey))throw new Error('등록 지면 텍스처 누락: '+currentOverrideRecord.textureKey);
   return {ground:composeGroundDecalTexture(currentGameScene,resolvePebbleGroundVariant(currentGameScene,resolveBrineGravelSheetTexture(currentGameScene,currentOverrideRecord.textureKey,currentCellPosition),currentCellPosition),currentCellPosition,currentGroundDecals),resolveGroundMaterial:resolveDisplayedGroundMaterial,cliff:currentCliffTextureKey,tread:RAMP_TREAD_TEXTURE};
  }
- const currentGroundKey='terrain-source-'+resolveFieldTerrainFrame(currentTerrainName,currentMapIdentifier);
- return {ground:composeGroundDecalTexture(currentGameScene,currentGroundKey,currentCellPosition,currentGroundDecals),resolveGroundMaterial:resolveDisplayedGroundMaterial,cliff:currentCliffTextureKey,tread:RAMP_TREAD_TEXTURE,underlay:['boulder'].includes(currentTerrainName)?'terrain-source-grass':undefined};
+ const currentGroundKey=transition?.ground??('terrain-source-'+resolveFieldTerrainFrame(currentTerrainName,currentMapIdentifier));
+ return {blends:transition?.blends,ground:composeGroundDecalTexture(currentGameScene,currentGroundKey,currentCellPosition,currentGroundDecals),resolveGroundMaterial:resolveDisplayedGroundMaterial,cliff:currentCliffTextureKey,tread:RAMP_TREAD_TEXTURE,underlay:['boulder'].includes(currentTerrainName)?'terrain-source-grass':undefined};
 }
 
 export function resolveCityTileTextures(currentGameScene:Phaser.Scene,currentTerrainName:string,currentMapIdentifier:string,currentConnectionMask:number){

@@ -17,6 +17,7 @@ export const CITY_BUILDING_STYLE:{wallLight:number;wallDark:number;outlineColor:
 export const FIELD_ACTOR_CONTACT_SHADOW_COLOR:number;
 export const FIELD_ACTOR_CONTACT_SHADOW_PROFILES:{baseline:{width:number;height:number;alpha:number;coreAlpha:number;coreScale:number;scale:number;opacityScale:number};contrast:{width:number;height:number;alpha:number;coreAlpha:number;coreScale:number;scale:number;opacityScale:number};broad:{width:number;height:number;alpha:number;coreAlpha:number;coreScale:number;scale:number;opacityScale:number}};
 export const FIELD_CONNECTION_SHAPE:{inset:number;radius:number;half:number};
+export const FIELD_HEIGHT_CHANGE_STYLE:typeof FIELD_ELEVATION_EDGE_STYLE;
 export const FIELD_ELEVATION_EDGE_STYLE:{color:number;width:number;alpha:number};
 export const FIELD_MESH_BOUNDARY_STYLE:{color:number;width:number;alpha:number};
 export const FIELD_RENDER_METRICS:{tileWidth:number;tileHeight:number;elevationHeight:number;baseThickness:number};

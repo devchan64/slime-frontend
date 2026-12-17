@@ -210,6 +210,71 @@ test('같은 지형 코드는 모든 필드에서 같은 재질을 선택한다'
  currentBrineOverrides[0].textureKey='brine-bank-shallow-water-v1';
  assert.equal(currentBrineTextures.resolveGroundMaterial({column:0,row:1}),currentBrineTextures.resolveGroundMaterial({column:1,row:1}));
  assert.notEqual(currentBrineTextures.resolveGroundMaterial({column:1,row:0}),currentBrineTextures.resolveGroundMaterial({column:1,row:1}));
+ // 초원 흙길은 합성한 변에서만 재질선을 생략한다. 회전해도 월드 방향은 같다.
+ const meadow={columns:3,rows:2,terrainRows:['fff','dHd'],terrainCodes:{d:'dew',H:'dirt-road',f:'stone'}};
+ const roadAt=(surface,rotation=0,id='meadow',overrides=[])=>resolveFieldTileTextures(currentSourceScene,'dirt-road',{column:1,row:1},id,0,()=> 'dirt-road',overrides,[],undefined,[],surface,rotation);
+ const road=roadAt(meadow);
+ assert.match(road.ground,/^field-transition:/);
+ assert.ok(road.blends(-1,0) && road.blends(1,0) && !road.blends(0,-1));
+ assert.equal(buildFieldMaterialEdges({column:1,row:1},meadow,p=>meadow.terrainRows[p.row][p.column],FIELD_RENDER_METRICS,road.blends).length,1);
+ assert.ok(roadAt(meadow,1).blends(0,-1));
+ assert.ok(!roadAt(meadow,1).blends(-1,0));
+ assert.equal(roadAt({...meadow,elevations:[[0,0,0],[1,0,1]]}).ground,'terrain-source-dirt-road');
+ assert.equal(roadAt(meadow,0,'other').ground,road.ground);
+ assert.ok(!roadAt(meadow,0,'meadow',[{position:{column:0,row:1},textureKey:'stone'}]).blends(-1,0));
+ const verge=resolveFieldTileTextures(currentSourceScene,'dew',{column:2,row:1},'meadow',0,()=> 'dew',[],[],undefined,[],meadow);
+ assert.ok(verge.blends(-1,0));
+ // 캐시 적중만 검사하면 마스크가 캔버스 밖에 그려지는 회귀를 놓친다.
+ const layers=[];
+ let alpha;
+ const context={
+  createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),
+  putImageData(image,x,y){assert.deepEqual([x,y],[0,0]);alpha=image.data.filter((_,i)=>i%4===3);},
+  save(){},restore(){},
+  drawImage(source,...rect){layers.push([this.globalCompositeOperation,source,...rect]);}
+ };
+ const uncached={textures:{exists:key=>!key.startsWith('field-transition:'),get:key=>({getSourceImage:()=>key}),
+  createCanvas:()=>({context,refresh(){}})}};
+ const corner={...meadow,rows:3,terrainRows:['ddd','dHH','dHH']};
+ const paint=rotation=>resolveFieldTileTextures(uncached,'dirt-road',{column:1,row:1},'meadow',0,()=> 'dirt-road',[],[],undefined,[],corner,rotation);
+ paint(0);
+ assert.deepEqual(layers,[['source-in','terrain-source-dirt-road',0,0,128,128],['destination-over','terrain-source-dew',0,0,128,128]]);
+ assert.equal(alpha[0],0);
+ assert.equal(alpha.at(-1),255);
+ assert.ok(alpha.some(value=>value>0 && value<255));
+ const original=alpha;
+ paint(1);
+ assert.ok(original.every((value,i)=>value===alpha[(i%128)*128+127-Math.floor(i/128)]));
+ // 일반 필드에서도 물가의 양방향 경계는 섞고 단차는 유지한다.
+ const pond={columns:3,rows:3,terrainRows:['ddd','dhh','dhh'],terrainCodes:{h:'shallow-water',d:'dew'}};
+ const shoreAt=(map,p,scene=currentSourceScene)=>resolveFieldTileTextures(scene,map.terrainCodes[map.terrainRows[p.row][p.column]],p,'forest',0,()=> 'dew',[],[],undefined,[],map);
+ layers.length=0;
+ const water=shoreAt(pond,{column:1,row:1},uncached);
+ assert.equal(layers[0][1],'terrain-source-shallow-water');
+ assert.equal(layers[1][1],'terrain-source-dew');
+ assert.equal(alpha[0],0);
+ assert.equal(alpha.at(-1),255);
+ assert.ok(water.blends(-1,0) && shoreAt(pond,{column:0,row:1}).blends(1,0));
+ const bank={...pond,terrainRows:['ddd','drh','dhh'],terrainCodes:{...pond.terrainCodes,r:'reed-bed'}};
+ const reed=shoreAt(bank,{column:1,row:1});
+ assert.ok(reed.blends(-1,0) && reed.blends(1,0));
+ const raised={...pond,elevations:[[0,0,0],[0,1,0],[0,0,0]]};
+ assert.equal(shoreAt(raised,{column:1,row:1}).ground,'terrain-source-shallow-water');
+ assert.equal(buildFieldElevationEdges({column:1,row:1},raised).length,4);
+ // 대각 수로의 중앙뿐 아니라 두 칸이 만나는 꼭짓점도 깊은 물로 이어져야 한다.
+ const channel={columns:3,rows:3,terrainRows:['qww','wqw','wwq'],terrainCodes:{q:'deep-water',w:'water'}};
+ const center={column:1,row:1};
+ shoreAt(channel,center,uncached);
+ assert.ok(alpha[0]>210 && alpha.at(-1)>210);
+ assert.ok(alpha[127]<128 && alpha[127*128]<128);
+ assert.ok(alpha.every((value,index)=>index%129!==0 || value>245));
+ const lakeOverrides=channel.terrainRows.flatMap((line,row)=>[...line].map((code,column)=>({position:{column,row},textureKey:code==='q'?'lake-deep':'lake-calm'})));
+ layers.length=0;
+ const lake=resolveFieldTileTextures(uncached,'deep-water',center,'lake',0,()=> 'water',lakeOverrides,[],undefined,[],channel);
+ assert.deepEqual(layers.map(layer=>layer[1]),['lake-deep','lake-calm']);
+ assert.ok(lake.blends(1,0) && alpha[0]>210);
+ const shelf={...channel,elevations:[[0,0,0],[0,1,0],[0,0,0]]};
+ assert.equal(shoreAt(shelf,center).ground,'terrain-source-deep-water');
  const currentMaterialReader=()=> 'grass';
  for(const currentMapIdentifier of ['meadow','broken-quarry','ash-edge','wind-hills','old-orchard','granary-flats']){
   for(const [currentTerrainName,currentExpectedFrame] of [['battle-rock-a','battle-rock-a'],['battle-rock-b','battle-rock-b'],['battle-rock-c','battle-rock-c'],['battle-thicket','battle-thicket'],['road','road'],['dirt-road','dirt-road'],['stone-road','stone-road'],['flowers','flowers'],['wind-swept-grass','wind-swept-grass-v1'],['golden-grain-field','golden-grain-field-v1'],['fallen-orchard-fruit','fallen-orchard-fruit-v1']]){
