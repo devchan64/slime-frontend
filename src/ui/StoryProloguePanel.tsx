@@ -16,7 +16,6 @@ const openingIllustrationIds = [
   'meadow-cart-tracks-v1',
   'iseulon-approach-v1',
   'iseulon-courtyard-v1',
-  'iseulon-market-awning-v1',
   'iseulon-doyun-greeting-v1'
 ];
 
