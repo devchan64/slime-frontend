@@ -109,3 +109,27 @@ test('전투불능 회복 대기는 접근 이동만 막고 HP 양수의 인접 
  await approachMonster('slime',controls);
  assert.deepEqual(events,[['reserve','slime']]);
 });
+
+for(const interruptionStepCount of [1,2,3]) {
+ test(`접근 ${interruptionStepCount}칸째 선공·중지·공간 변경 뒤 남은 이동과 조우 예약을 중단한다`,async()=>{
+  for(const currentStopReason of ['aggro','stop','transition']) {
+   const {state,events,controls}=setup();
+   state.me.fp=6;
+   const submitApprovedMove=controls.move;
+   controls.move=async currentTargetPosition=>{
+    await submitApprovedMove(currentTargetPosition);
+    state.me.fp--;
+   };
+   controls.pause=async currentCompletedSteps=>{
+    if(currentCompletedSteps!==interruptionStepCount)return;
+    if(currentStopReason==='aggro')state.me.lastFieldInterruption={battleId:'new-battle'};
+    if(currentStopReason==='stop')controls.stopped=()=>true;
+    if(currentStopReason==='transition')state.epoch++;
+   };
+   await approachMonster('slime',controls);
+   assert.deepEqual(events.map(currentEventEntry=>currentEventEntry[0]),Array(interruptionStepCount).fill('move'));
+   assert.deepEqual(state.me.position,{column:interruptionStepCount,row:1});
+   assert.equal(state.me.fp,6-interruptionStepCount);
+  }
+ });
+}
