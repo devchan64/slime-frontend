@@ -1590,10 +1590,10 @@ files:
   sha256: 716a6a7129fd62e460a7efe7dbb6c0c7f77bac39cb9e39bc86f399d7f4021b3e
 - path: assets/characters/default/longsword-ready-v1/ready-v1.png
   source_path: assets/characters/default/animations/light-leather/longsword-ready/ready-v1.png
-  sha256: c56eada1239be74de3a4a1b6c8f210b8b7aa90ad84d85667ca6b37e031ee0912
+  sha256: 54092529e57ff6434819e1f3f0c056dca5f3d82d3e69182c94a7dd9907209787
 - path: assets/characters/default/longsword-ready-v1/ready-v1.animation.json
   source_path: assets/characters/default/animations/light-leather/longsword-ready/ready-v1.animation.json
-  sha256: f9935243ef8e201169feb4d4b515513f80430b6f3942898cad7ed5286ec96597
+  sha256: 42d94fb392298e0827e4136608a978ee310292d868d263e4b3ffce438fd0ebb7
 - path: assets/characters/mire/animations/field/field-v1.png
   source_path: assets/characters/mire/animations/field/field-v1.png
   sha256: fafd466276c187ad8c77b0263f45ac51d61785b31a793008a606a36af68daaf7

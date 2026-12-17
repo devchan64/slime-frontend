@@ -1,3 +1,4 @@
+import {frontDistances} from '../animation/ledger.generated';
 import {combatActorKind} from '../animation/monsterProfiles';
 import {createBattleStage} from './battleBackdrop';
 import {readBattleSpriteGeometry} from './spriteGeometry';
@@ -122,9 +123,10 @@ export class BattleActionPresentation {
         const frameGeometry=this.readSpriteGeometry(currentIdleAsset);
         const currentHurtAsset=MONSTER_HURT_ASSETS[battleMonsterKind(currentActorKind)];
         const hitGeometry=currentHurtAsset&&this.currentRenderScene.textures.exists(currentHurtAsset.key)?new Map([...frameGeometry,...this.readSpriteGeometry(currentHurtAsset)]):frameGeometry;
-        return {renderImage:currentRenderImage,actorKind:currentActorKind,displayHeight:currentDisplayHeight,basePositionX:currentBasePositionX,basePositionY:currentGroundPosition,frameGeometry,hitGeometry,actorNameLabel:currentActorLabel};
+        const sheet=currentIdleAsset.animation.data;
+        return {frontDistance:frontDistances[sheet.animationId+'@'+sheet.version],renderImage:currentRenderImage,actorKind:currentActorKind,displayHeight:currentDisplayHeight,basePositionX:currentBasePositionX,basePositionY:currentGroundPosition,frameGeometry,hitGeometry,actorNameLabel:currentActorLabel};
       });
-      const currentActorLayout=placeBattleActors({width:currentViewWidth,originX:currentViewOrigin.x,ground:currentGroundPosition,baseHeight:currentBaseHeight,contactBodyGapRatio:PRESENTATION_BODY_GAP,initialGapViewportRatio:BATTLE_PRESENTATION_DEFINITION.initialGapViewportRatio,actors:currentActorObjects.map((actor,index)=>({image:actor.renderImage,label:actor.actorNameLabel,geometries:actor.frameGeometry.values(),side:currentActorUnits[index].side,height:actor.displayHeight}))});
+      const currentActorLayout=placeBattleActors({width:currentViewWidth,originX:currentViewOrigin.x,ground:currentGroundPosition,baseHeight:currentBaseHeight,contactBodyGapRatio:PRESENTATION_BODY_GAP,initialGapViewportRatio:BATTLE_PRESENTATION_DEFINITION.initialGapViewportRatio,actors:currentActorObjects.map((actor,index)=>({frontDistance:actor.frontDistance,image:actor.renderImage,label:actor.actorNameLabel,geometries:actor.frameGeometry.values(),side:currentActorUnits[index].side,height:actor.displayHeight}))});
       for(const [index,actor] of currentActorObjects.entries()){
         actor.basePositionX=currentActorLayout.actors[index].x;
         actor.displayHeight=currentActorLayout.actors[index].height;

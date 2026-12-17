@@ -24,12 +24,22 @@ export function calculateBattleActorBounds(geometries:Iterable<SpriteHitGeometry
 }
 
 /** 몸체 경계, 초기 간격, 접촉 거리와 접근 거리를 한 화면 구성으로 계산한다. */
-export function calculateBattleComposition(options:{width:number;baseHeight:number;contactBodyGapRatio:number;initialGapViewportRatio:number;actors:{geometries:Iterable<SpriteHitGeometry>;mirror:boolean;scale:number;side:'ally'|'enemy'}[]}){
+export function calculateBattleComposition(options:{width:number;baseHeight:number;contactBodyGapRatio:number;initialGapViewportRatio:number;actors:{frontDistance?:number;geometries:Iterable<SpriteHitGeometry>;mirror:boolean;scale:number;side:'ally'|'enemy'}[]}){
   const bounds=options.actors.map(actor=>calculateBattleActorBounds(actor.geometries,actor.mirror,actor.scale,actor.side));
   const contactGap=options.baseHeight*options.contactBodyGapRatio;
   const initialGap=Math.max(contactGap,options.width*options.initialGapViewportRatio);
   const layout=calculatePresentationActorLayout(options.width,bounds,initialGap);
   if(bounds.length!==2)return {...layout,approachDistance:0};
+  // 수동 기준이 있는 대치는 준비 시트의 두 전면선을 중앙 간격에 맞춘다.
+  if(bounds[0].side!==bounds[1].side && options.actors.some(actor=>actor.frontDistance!=null)){
+    const positions=bounds.map((bound,index)=>{
+      const actor=options.actors[index], facing=bound.side==='ally'?1:-1;
+      const auto=facing>0?bound.maximumOffsetX:-bound.minimumOffsetX;
+      const front=actor.frontDistance==null?auto:actor.frontDistance*actor.scale;
+      return options.width/2-facing*(initialGap/2+front);
+    });
+    return {...layout,positions,approachDistance:initialGap-contactGap};
+  }
   const direction=Math.sign(layout.positions[1]-layout.positions[0]);
   if(!direction)return {...layout,approachDistance:0};
   const attackerEdge=layout.positions[0]+(direction>0?bounds[0].maximumOffsetX:bounds[0].minimumOffsetX)*layout.scale;
@@ -38,8 +48,8 @@ export function calculateBattleComposition(options:{width:number;baseHeight:numb
 }
 
 /** 구도 계산 결과를 전투자 이미지와 이름표에 동일하게 적용한다. */
-export function placeBattleActors(options:{width:number;originX:number;ground:number;baseHeight:number;contactBodyGapRatio:number;initialGapViewportRatio:number;actors:{image:Phaser.GameObjects.Image;label:Phaser.GameObjects.Text|null;geometries:Iterable<SpriteHitGeometry>;side:'ally'|'enemy';height:number}[]}){
-  const composition=calculateBattleComposition({...options,actors:options.actors.map(actor=>({geometries:actor.geometries,mirror:actor.image.flipX,scale:actor.image.scaleX,side:actor.side}))});
+export function placeBattleActors(options:{width:number;originX:number;ground:number;baseHeight:number;contactBodyGapRatio:number;initialGapViewportRatio:number;actors:{frontDistance?:number;image:Phaser.GameObjects.Image;label:Phaser.GameObjects.Text|null;geometries:Iterable<SpriteHitGeometry>;side:'ally'|'enemy';height:number}[]}){
+  const composition=calculateBattleComposition({...options,actors:options.actors.map(actor=>({frontDistance:actor.frontDistance,geometries:actor.geometries,mirror:actor.image.flipX,scale:actor.image.scaleX,side:actor.side}))});
   const actors=options.actors.map((actor,index)=>{
     const x=options.originX+composition.positions[index],height=actor.height*composition.scale,scale=actor.image.scaleX*composition.scale;
     actor.image.setPosition(x,options.ground).setScale(scale).setData('actorDisplayHeight',height).setData('battleBaseScale',scale);

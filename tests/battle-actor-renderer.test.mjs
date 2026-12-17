@@ -126,3 +126,14 @@ test('공통 장면은 선택한 피격 프레임을 그린 뒤 그 위치에 �
  const result=renderBattleSceneFrame({actors:[actor],targetGeometry,effect,effectState:{visible:true,elapsed:50,duration:200,healing:false,referenceHeight:80}});
  assert.equal(result.actors[0].action,'hurt');assert.deepEqual(events,['clear','actor','effect']);assert.deepEqual([effect.x,effect.y],[116,177]);
 });
+
+test('준비 시트의 수동 전면선과 반전된 자동 경계를 기준으로 초기 간격을 맞춘다',()=>{
+ const geometries=[{anchorX:40,minimumX:10,maximumX:70}];
+ const actors=[{geometries,mirror:false,scale:2,side:'ally',frontDistance:20},{geometries,mirror:true,scale:1,side:'enemy'}];
+ const options={width:720,baseHeight:100,contactBodyGapRatio:.1,initialGapViewportRatio:.2,actors};
+ const layout=calculateBattleComposition(options);
+ assert.deepEqual(layout.positions,[248,462]);
+ assert.equal(layout.approachDistance,134);
+ actors[0].frontDistance=0;
+ assert.deepEqual(calculateBattleComposition({...options,actors:[...actors].reverse()}).positions,[462,288]);
+});

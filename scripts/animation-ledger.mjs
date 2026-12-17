@@ -20,8 +20,15 @@ export function sheetData(path){
   return JSON.parse(selected.get(path));
 }
 
-export function generateSheets(root){
+export function generateSheets(root,sources=new Map()){
+  const frontDistances={};
+  for(const [prefix,source] of sources){
+    if(source.frontDistance==null)continue;
+    if(!Number.isFinite(source.frontDistance)||source.frontDistance<0)throw Error('전면 기준선 오류 '+prefix);
+    const sheet=sheetData(prefix+'.animation.json');
+    frontDistances[sheet.animationId+'@'+sheet.version]=source.frontDistance;
+  }
   const file=resolve(root,'src/game/animation/ledger.generated.ts');
-  const text='// prepare:sprite-assets로 생성한 로컬 빌드 입력\nexport const sheets='+JSON.stringify(Object.fromEntries([...selected.keys()].sort().map(path=>[path,sheetData(path)])))+';\n';
+  const text='// prepare:sprite-assets로 생성한 로컬 빌드 입력\nexport const sheets='+JSON.stringify(Object.fromEntries([...selected.keys()].sort().map(path=>[path,sheetData(path)])))+';\nexport const frontDistances: Readonly<Record<string, number | undefined>> = '+JSON.stringify(frontDistances)+';\n';
   if(!existsSync(file)||readFileSync(file,'utf8')!==text)writeFileSync(file,text);
 }
