@@ -14,6 +14,10 @@ const STREAM_PROGRESS_WAIT_MS = 5000;
 const ACK_BATCH_MS = 250;
 const REQUEST_TIMEOUT_MS = 30000;
 type StreamMark = Pick<State, "generation" | "epoch" | "cursor">;
+function requiresSessionLoginForCode(currentErrorCode: unknown): boolean {
+  return currentErrorCode === "SESSION_EXPIRED" || currentErrorCode === "IDLE_DISCONNECTED";
+}
+
 export class Client {
   tokens: Tokens | null = null;
   state: State | null = null;
@@ -80,7 +84,7 @@ export class Client {
     } catch (error) {
       // 전송 취소는 서버의 명령 취소·실패 확정을 뜻하지 않는다.
       if (controller.signal.aborted) throw new LocalizedError('network.requestTimeout');
-      if (sessionRevision===this.sessionRevision && error instanceof ApiError && error.code === "IDLE_DISCONNECTED") {
+      if (!this.stopped && sessionRevision===this.sessionRevision && error instanceof ApiError && requiresSessionLoginForCode(error.code)) {
         this.disconnect(); this.onStatus(false, error, true);
       }
       throw error;
@@ -211,6 +215,8 @@ export class Client {
     try {
       result = await this.request(path, payload);
     } catch (e) {
+      // 만료 처리로 연결이 닫혔을 때는 원래 안내를 세대 변경 오류로 덮지 않는다.
+      if (this.stopped && e instanceof ApiError && requiresSessionLoginForCode(e.code)) throw e;
       assertCurrent();
       if (e instanceof ApiError) {
         if (e.code === "VERSION_CONFLICT") {
@@ -291,7 +297,7 @@ export class Client {
           } else if (msg.type === "error") {
             const message = readApiMessage(msg, getLocale());
             if (message === undefined) throw new Error("API 오류 안내가 누락되었습니다.");
-            const requiresSessionLogin = msg.code === "SESSION_EXPIRED" || msg.code === "IDLE_DISCONNECTED";
+            const requiresSessionLogin = requiresSessionLoginForCode(msg.code);
             this.onStatus(false, new ApiError(msg.code ?? "REQUEST_FAILED", message, 0, msg.messages), requiresSessionLogin);
             if (requiresSessionLogin) this.disconnect();
           }
@@ -305,7 +311,7 @@ export class Client {
       ws.onerror = () => this.reconnectSocket(ws, {key: "network.reconnecting"});
     } catch (e) {
       if (this.stopped || attempt!==this.connectionAttempt) return;
-      const requiresSessionLogin = e instanceof ApiError && (e.status === 401 || e.code === "IDLE_DISCONNECTED");
+      const requiresSessionLogin = e instanceof ApiError && (e.status === 401 || requiresSessionLoginForCode(e.code));
       this.onStatus(false, e as Error, requiresSessionLogin);
       if (requiresSessionLogin) this.disconnect();
       else this.retry();
@@ -374,9 +380,9 @@ export class Client {
         if (this.chatSocket !== socket) return;
         try {
           const frame = JSON.parse(event.data);
-          if (frame.type === 'error' && frame.code === 'IDLE_DISCONNECTED') {
+          if (frame.type === 'error' && requiresSessionLoginForCode(frame.code)) {
             const error = new ApiError(frame.code, readApiMessage(frame, getLocale()) ?? frame.code, 409, frame.messages);
-            this.disconnect(); this.onStatus(false, error, true); reject(error); return;
+            clearTimeout(timeout); reject(error); this.disconnect(); this.onStatus(false, error, true); return;
           }
           if (frame.type !== 'chat' || frame.generation !== state.generation || frame.epoch !== state.epoch
               || frame.room !== state.location.chatRoomId || !Array.isArray(frame.messages)) throw new Error('채팅 입장 검증에 실패했습니다.');

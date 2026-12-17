@@ -131,20 +131,36 @@ test('늦은 티켓 응답·실패가 재로그인한 새 연결을 교체하거
 });
 
 
-test('이전 세션의 늦은 HTTP 유휴 오류는 새 로그인 연결을 끊지 않는다',async()=>{
+for (const sessionEndCode of ['SESSION_EXPIRED','IDLE_DISCONNECTED']) {
+test(`일반 명령의 ${sessionEndCode}는 재전송 없이 재로그인을 한 번 알린다`,async currentTestContext=>{
+ const activeGameClient=new Client();
+ activeGameClient.stopped=false;
+ activeGameClient.state={me:{version:3}};
+ const receivedSessionNotices=[];
+ activeGameClient.onStatus=(connectionIsReady,currentStatusMessage,requiresSessionLogin)=>receivedSessionNotices.push(
+   [connectionIsReady,currentStatusMessage.code,requiresSessionLogin]);
+ const mockedFetchRequest=currentTestContext.mock.method(globalThis,'fetch',async()=>Response.json(
+   {code:sessionEndCode,message:'세션 종료'},{status:409}));
+ await assert.rejects(activeGameClient.command('/v1/game/messages',{text:'보낼 메시지'}),currentApiError=>currentApiError.code===sessionEndCode);
+ assert.equal(mockedFetchRequest.mock.callCount(),1);
+ assert.equal(activeGameClient.stopped,true);
+ assert.deepEqual(receivedSessionNotices,[[false,sessionEndCode,true]]);
+});
+test(`이전 세션의 늦은 HTTP ${sessionEndCode} 오류는 새 로그인 연결을 끊지 않는다`,async()=>{
  const previous=globalThis.fetch;let resolve;
  try {
   globalThis.fetch=()=>new Promise(done=>resolve=done);
   const client=new Client();client.stopped=false;
   const old=client.request('/v1/realtime/tickets',{});
   client.disconnect();client.stopped=false;
-  resolve(new Response(JSON.stringify({code:'IDLE_DISCONNECTED',message:'유휴 종료',messages:{ko:'유휴 종료',en:'Idle'}}),
+  resolve(new Response(JSON.stringify({code:sessionEndCode,message:'유휴 종료',messages:{ko:'유휴 종료',en:'Idle'}}),
     {status:409,headers:{'Content-Type':'application/json'}}));
-  await assert.rejects(old,error=>error.code==='IDLE_DISCONNECTED');
+  await assert.rejects(old,error=>error.code===sessionEndCode);
   assert.equal(client.stopped,false);
   client.disconnect();
  } finally {globalThis.fetch=previous;}
 });
+}
 
 test('이전 세션에서 진행 중인 토큰 갱신의 성공·실패는 새 세션을 변경하지 않는다',async t=>{
  const oldSet=globalThis.setTimeout,oldClear=globalThis.clearTimeout;
@@ -433,6 +449,13 @@ test('겹친 채팅 연결 요청과 승인 후 재요청은 소켓 하나를 �
   await firstConnectionRequest;
   await activeGameClient.connectChat();
   assert.equal(createdSocketEntries.length,1);assert.equal(issuedTicketCount,1);assert.equal(createdSocketEntries[0].closed,false);
+  const receivedSessionNotices=[];
+  activeGameClient.onStatus=(connectionIsReady,currentStatusMessage,requiresSessionLogin)=>receivedSessionNotices.push(
+    [connectionIsReady,currentStatusMessage.code,requiresSessionLogin]);
+  createdSocketEntries[0].onmessage({data:JSON.stringify({type:'error',code:'SESSION_EXPIRED',message:'세션 종료'})});
+  assert.deepEqual(receivedSessionNotices,[[false,'SESSION_EXPIRED',true]]);
+  assert.equal(createdSocketEntries[0].closed,true);
+  assert.equal(activeGameClient.stopped,true);
  } finally {activeGameClient.disconnect();globalThis.WebSocket=originalSocketClass;globalThis.location=originalLocationValue;}
 });
 
