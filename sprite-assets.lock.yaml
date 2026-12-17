@@ -3,7 +3,7 @@ repository: slime-assets
 files:
 - path: assets/maps/sprite-display-properties.yaml
   source_path: assets/maps/sprite-display-properties.yaml
-  sha256: d55e851c41f0a50e34b6344c7e978ed622d066dd430a5614a2758a8de3c18b16
+  sha256: e1605e37c65a3a62db1b48fcf2eac0fa6ba088609eb9f1551a2b1d8f7e9b1d58
 - path: assets/effects/safe-barrier/safe-barrier-aura-v2-source.png
   source_path: assets/sprites/effects/safe-barrier/safe-barrier-aura-v2-source.png
   sha256: 11540dbeba073140fc427826cc434d1f77492b92cf23ddb365d1a80d0a186a1e
@@ -1630,3 +1630,12 @@ files:
 - path: assets/characters/mire/animations/attack/attack-v1.animation.json
   source_path: assets/characters/mire/animations/attack/attack-v1.animation.json
   sha256: 4f834e83b707d8446bf4d07a786e61788f9a199f44d5672c01633abaedfef75f
+- path: assets/structures/meadow-verge-v1.png
+  source_path: assets/billboards/meadow-verge-v1.png
+  sha256: 98118fe7f67e6a5ef7ccabf8b176b7cdcaea4f56b265861232f968e7a6d39a60
+- path: assets/structures/meadow-sedge-v1.png
+  source_path: assets/billboards/meadow-sedge-v1.png
+  sha256: 82138beef904b8eb853638b8671fb02b854535777d666fe5a5a65b8f0b84cfd7
+- path: assets/structures/meadow-roadside-shelter-v1.png
+  source_path: assets/buildings/meadow-roadside-shelter-v1.png
+  sha256: dedac8b1b3f34b39acec973bd9caeda939b1820600c1f4c4e9cfc32217554379
