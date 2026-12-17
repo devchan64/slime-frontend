@@ -3,12 +3,12 @@ import type {CityBuilding,Position} from '../../client/types';
 import {drawBillboardContactShadow,resolveMapRenderOptions,applyTerrainAmbientTint,markFieldOcclusionObject} from '../../../packages/field-renderer/field-renderer.mjs';
 import {TERRAIN_DEPTH} from './elevation';
 import {t} from '../../i18n';
-import {calculateBuildingDisplaySize} from './buildingDisplaySize';
+import {buildingViewCorners,calculateBuildingDisplaySize} from './buildingDisplaySize';
 import {drawWaypointMarker} from './waypoint';
 import {resolveBuildingEntranceMarker} from './buildingEntranceMarker';
 import {preserveSceneryDepthOrder} from './sceneryDepthOrder';
 
-const BUILDING_HALF_CELL = 0.5;
+
 const BUILDING_FOOTPRINT_MARGIN = 1.04;
 type CityScreenPoint = {x:number;y:number};
 export type CityBuildingRegion = {appliedTextureIdentifiers:string[];position:Position;depth:number;polygons:Phaser.Geom.Polygon[];entranceMarker?:Phaser.GameObjects.Container;left:number;right:number;top:number;bottom:number};
@@ -25,10 +25,11 @@ export function drawCityBuildingSprite(currentMapScene:Phaser.Scene,currentCityB
  const currentSpriteRecord=currentCityBuilding.sprite;
  if(!currentSpriteRecord || !currentMapScene.textures.exists(currentSpriteRecord.textureKey))throw Error('도시 건물 스프라이트 누락: '+currentCityBuilding.id);
  const currentOriginPosition=currentCityBuilding.origin;
- const currentFrontPosition={column:currentOriginPosition.column+currentCityBuilding.width-BUILDING_HALF_CELL,row:currentOriginPosition.row+currentCityBuilding.height-BUILDING_HALF_CELL};
+ const corners=buildingViewCorners(currentOriginPosition,currentCityBuilding.width,currentCityBuilding.height,currentMapRotation);
+ const currentFrontPosition=corners.front;
  const currentFrontPoint=projectTerrainPosition(currentFrontPosition);
- const currentLeftPoint=projectTerrainPosition({column:currentOriginPosition.column-BUILDING_HALF_CELL,row:currentFrontPosition.row});
- const currentRightPoint=projectTerrainPosition({column:currentFrontPosition.column,row:currentOriginPosition.row-BUILDING_HALF_CELL});
+ const currentLeftPoint=projectTerrainPosition(corners.left);
+ const currentRightPoint=projectTerrainPosition(corners.right);
  const currentBuildingDepth=resolveCityBuildingFrontDepth(currentFrontPosition,calculateTerrainDepth);
  if(currentSpriteRecord.shadowShape){
   drawBillboardContactShadow(currentMapScene,{id:currentCityBuilding.id,kind:'ward-tower',position:currentOriginPosition,tileAnchor:'center',groundFootprintColumns:currentCityBuilding.width,groundFootprintRows:currentCityBuilding.height,shadowCoordinateVersion:2,shadowSizeVersion:2,shadowShape:currentSpriteRecord.shadowShape,shadowOffsetColumn:currentSpriteRecord.shadowOffsetColumn,shadowOffsetRow:currentSpriteRecord.shadowOffsetRow,shadowScaleX:currentSpriteRecord.shadowScaleX,shadowScaleY:currentSpriteRecord.shadowScaleY},projectTerrainPosition(currentOriginPosition),calculateTerrainDepth(currentOriginPosition),{...resolveMapRenderOptions(currentAmbientSurface),rotation:currentMapRotation,shadowSurface:currentAmbientSurface});
@@ -47,10 +48,12 @@ export function drawCityBuildingSprite(currentMapScene:Phaser.Scene,currentCityB
  for(const currentSceneObject of currentMapScene.children.list){
   const currentSceneryPosition=currentSceneObject.getData('sceneryGroundPosition') as Position|undefined;
   if(!currentSceneryPosition)continue;
-  const currentFrontColumn=currentOriginPosition.column+currentCityBuilding.width-BUILDING_HALF_CELL;
-  const currentFrontRow=currentOriginPosition.row+currentCityBuilding.height-BUILDING_HALF_CELL;
-  const currentBehindBuilding=currentSceneryPosition.column<currentOriginPosition.column-BUILDING_HALF_CELL||currentSceneryPosition.row<currentOriginPosition.row-BUILDING_HALF_CELL;
-  if(currentBehindBuilding||(currentSceneryPosition.column<=currentFrontColumn&&currentSceneryPosition.row<=currentFrontRow))continue;
+  const columnDirection=Math.sign(corners.front.column-corners.back.column);
+  const rowDirection=Math.sign(corners.front.row-corners.back.row);
+  if((currentSceneryPosition.column-corners.back.column)*columnDirection<0||
+     (currentSceneryPosition.row-corners.back.row)*rowDirection<0)continue;
+  if((currentSceneryPosition.column-corners.front.column)*columnDirection<=0&&
+     (currentSceneryPosition.row-corners.front.row)*rowDirection<=0)continue;
   const currentScenerySprite=currentSceneObject as Phaser.GameObjects.Image;
   const currentSceneryBounds=currentScenerySprite.getBounds();
   if(currentSceneryBounds.right<=currentImageBounds.left||currentSceneryBounds.left>=currentImageBounds.right||currentSceneryBounds.bottom<=currentImageBounds.top||currentSceneryBounds.top>=currentImageBounds.bottom)continue;

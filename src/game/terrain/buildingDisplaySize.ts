@@ -6,3 +6,13 @@ export function calculateBuildingDisplaySize(currentBaseWidth:number,currentImag
  if(currentAdjustedWidth<=0||currentAdjustedHeight<=0)throw Error('건물 표시 크기는 양수여야 합니다.');
  return {width:currentAdjustedWidth,height:currentAdjustedHeight};
 }
+
+import type {Position} from '../../client/types';
+
+// 화면 전면부터 시계 방향으로 점유 영역의 꼭짓점을 나열한다.
+export function buildingViewCorners(origin:Position,width:number,height:number,rotation:number){
+ const left=origin.column-.5,top=origin.row-.5,right=left+width,bottom=top+height;
+ const corners=[{column:right,row:bottom},{column:left,row:bottom},{column:left,row:top},{column:right,row:top}];
+ const front=(4-rotation%4)%4;
+ return {front:corners[front],left:corners[(front+1)%4],right:corners[(front+3)%4],back:corners[(front+2)%4]};
+}

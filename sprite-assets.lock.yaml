@@ -3,7 +3,7 @@ repository: slime-assets
 files:
 - path: assets/maps/sprite-display-properties.yaml
   source_path: assets/maps/sprite-display-properties.yaml
-  sha256: e1605e37c65a3a62db1b48fcf2eac0fa6ba088609eb9f1551a2b1d8f7e9b1d58
+  sha256: e089e192ac39c7855881ccba619039cd1b5a786ad80f0edf8ac135e021fb5a18
 - path: assets/effects/safe-barrier/safe-barrier-aura-v2-source.png
   source_path: assets/sprites/effects/safe-barrier/safe-barrier-aura-v2-source.png
   sha256: 11540dbeba073140fc427826cc434d1f77492b92cf23ddb365d1a80d0a186a1e
