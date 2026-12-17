@@ -1624,3 +1624,9 @@ files:
 - path: assets/characters/mire/animations/idle/idle-v1.animation.json
   source_path: assets/characters/mire/animations/idle/idle-v1.animation.json
   sha256: 436793715074da4155d76036300ea54e12f701d1e8c27589f9beb47245dcd616
+- path: assets/characters/mire/animations/attack/attack-v1.png
+  source_path: assets/characters/mire/animations/attack/attack-v1.png
+  sha256: d690b8ac1667c3d2ee402f8e93061f30c4b36f59740b2dabfc551a186e9a6a46
+- path: assets/characters/mire/animations/attack/attack-v1.animation.json
+  source_path: assets/characters/mire/animations/attack/attack-v1.animation.json
+  sha256: 4f834e83b707d8446bf4d07a786e61788f9a199f44d5672c01633abaedfef75f
