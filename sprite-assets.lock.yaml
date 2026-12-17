@@ -1639,3 +1639,6 @@ files:
 - path: assets/structures/meadow-roadside-shelter-v1.png
   source_path: assets/buildings/meadow-roadside-shelter-v1.png
   sha256: dedac8b1b3f34b39acec973bd9caeda939b1820600c1f4c4e9cfc32217554379
+- path: assets/structures/meadow-prologue-depot-v1.png
+  source_path: assets/buildings/meadow-prologue-depot-v1.png
+  sha256: 37a72d99fc5bad16490f6098a80277feaaef13d18a49c29616e5d454b97248e4
