@@ -20,16 +20,16 @@ function createCharacterTestImage(actorIdleKindValue = 'human') {
     setOrigin(currentOriginValueX,currentOriginValueY){this.originX=currentOriginValueX;this.originY=currentOriginValueY;return this;},
   };
 }
-test('정면오른쪽 걷기는 6 FPS로 9프레임을 반복하고 정지 시 대기 크기·기준점을 복구한다',()=>{
+test('정면오른쪽 걷기는 6 FPS로 6프레임을 반복하고 정지 시 대기 크기·기준점을 복구한다',()=>{
   const renderedCharacterImage=createCharacterTestImage();
   renderedCharacterImage.scene.time.now=2371;
   for(const currentDirectionName of ['down_left']) {
-    for(let frameColumnIndex=0;frameColumnIndex<=9;frameColumnIndex++) {
+    for(let frameColumnIndex=0;frameColumnIndex<=6;frameColumnIndex++) {
       renderedCharacterImage.scene.time.now=2371+Math.round(frameColumnIndex*1000/6)+10;
       updateBoardActorSprite(renderedCharacterImage,currentDirectionName,{rest:null,movement:Math.round(frameColumnIndex*1000/6)+10});
       assert.equal(renderedCharacterImage.textureKey,DEFAULT_CHARACTER_WALK_ASSET.key);
-      assert.ok(renderedCharacterImage.frame.name.endsWith(`down_right.${frameColumnIndex%9}`));
-      assert.equal(renderedCharacterImage.scaleX,80/698);
+      assert.ok(renderedCharacterImage.frame.name.endsWith(`down_right.${frameColumnIndex%6}`));
+      assert.equal(renderedCharacterImage.scaleX,80/905);
     }
     updateBoardActorSprite(renderedCharacterImage,currentDirectionName,{rest:null,movement:undefined});
     assert.equal(renderedCharacterImage.textureKey,'idle-human');
@@ -56,11 +56,11 @@ test('화면 재생성 후에도 이동 경과 시간으로 같은 걷기 프레
  const recreatedCharacterImage=createCharacterTestImage();
  originalCharacterImage.scene.time.now=100;
  recreatedCharacterImage.scene.time.now=2000;
- updateBoardActorSprite(originalCharacterImage,'down_left',{rest:null,movement:1360});
- updateBoardActorSprite(recreatedCharacterImage,'down_left',{rest:null,movement:1360});
+ updateBoardActorSprite(originalCharacterImage,'down_left',{rest:null,movement:860});
+ updateBoardActorSprite(recreatedCharacterImage,'down_left',{rest:null,movement:860});
  assert.equal(originalCharacterImage.frame.name,recreatedCharacterImage.frame.name);
- assert.ok(recreatedCharacterImage.frame.name.endsWith('down_right.8'));
- updateBoardActorSprite(recreatedCharacterImage,'down_left',{rest:null,movement:1500});
+ assert.ok(recreatedCharacterImage.frame.name.endsWith('down_right.5'));
+ updateBoardActorSprite(recreatedCharacterImage,'down_left',{rest:null,movement:1000});
  assert.ok(recreatedCharacterImage.frame.name.endsWith('down_right.0'));
 });
 
