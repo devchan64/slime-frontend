@@ -10,7 +10,7 @@ export {FIELD_TILE_BOUNDARY_ALPHA,FIELD_ELEVATION_EDGE_STYLE,FIELD_GROUND_EDGE_S
 import {FIELD_RENDER_METRICS,projectSurfaceCell,projectSurfaceVertex,rotateSurfacePosition,containsSurfacePoint,readSurfaceHeight,findSurfaceStair,buildSurfaceCliffs,buildSurfaceStairs,resolveCliffTextureScale} from '../field-surface/field-surface.mjs';
 
 /** 게임과 검수가 동일하게 실행하는 Phaser 렌더러. URL·로그인·서비스 상태를 소유하지 않는다. */
-export const FIELD_RENDERER_VERSION = '1.0.270';
+export const FIELD_RENDERER_VERSION = '1.0.271';
 export {resolveMapRenderOptions} from './render-constants.mjs';
 /** 필드 종류와 액터 종류가 달라도 공유하는 접지 그림자 검수 계약이다. */
 const FIELD_EDGE_COORDINATE_EPSILON=.000001;
@@ -462,14 +462,15 @@ export function clipBillboardShadowPolygon(currentShadowPoints,currentGroundPoin
 }
 
 export const BUILDING_GRADIENT_DEFAULTS=Object.freeze({
- shadowGradientStart:0.88,shadowLengthX:22,shadowLengthY:11,shadowOpacity:0.30
+ shadowGradientStart:0.88,shadowLength:22,shadowOpacity:0.30
 });
 
 // 투영된 중심을 유지하고 각 화면 축의 양 끝을 월드 픽셀 단위로 확장한다.
 export function buildBuildingShadowLayers(points,center,settings,tileWidth=80,tileHeight=40){
  const read=key=>Number(settings[key]??BUILDING_GRADIENT_DEFAULTS[key]);
  const start=read('shadowGradientStart'),opacity=read('shadowOpacity');
- const dx=read('shadowLengthX')*tileWidth/80,dy=read('shadowLengthY')*tileHeight/40;
+ const length=read('shadowLength');
+ const dx=length*tileWidth/80,dy=length*tileHeight/40;
  const rx=Math.max(...points.map(p=>Math.abs(p.x-center.x)));
  const ry=Math.max(...points.map(p=>Math.abs(p.y-center.y)));
  const layers=[];

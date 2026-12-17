@@ -13,13 +13,13 @@ test('곡물창고의 기본 접지 영역과 누적 농도',()=>{
  near(layers.reduce((a,l)=>a+(1-a)*l.alpha,0),.30);
  assert.ok(radius(layers[0],'x')>182);
 });
-test('한 축만 확장하고 타일 크기에 비례한다',()=>{
- const layer=buildBuildingShadowLayers(base,center,{shadowGradientStart:1,shadowLengthX:0,shadowLengthY:12},40,20)[0];
- near(radius(layer,'x'),183.2);
- assert.ok(radius(layer,'y')>97 && radius(layer,'y')<=97.6);
+test('두 축을 같은 길이로 확장하고 타일 크기에 비례한다',()=>{
+ const layer=buildBuildingShadowLayers(base,center,{shadowGradientStart:1,shadowLength:12},40,20)[0];
+ near(radius(layer,'x'),183.2+6*23/24);
+ near(radius(layer,'y'),91.6+6*23/24);
 });
 test('0 길이의 단색과 농도 0도 유지한다',()=>{
- const layers=buildBuildingShadowLayers(base,center,{shadowLengthX:0,shadowLengthY:0,shadowOpacity:0});
+ const layers=buildBuildingShadowLayers(base,center,{shadowLength:0,shadowOpacity:0});
  assert.equal(layers.length,1);
  assert.equal(layers[0].alpha,0);
 });
