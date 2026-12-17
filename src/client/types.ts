@@ -162,7 +162,7 @@ export type State = {
     firstAid?: {version: number; minimumUseLevel: number; literacyRequired: number; restorationHp: number; consumableId: string; consumedOnSuccess: number};
     fp?: number;
     fpMax?: number;
-    fieldRest?: { active: boolean; startedAt: number | null; recoveryPerMinute: number; nextRecoveryAt: number | null };
+    fieldRest?: { active: boolean; automatic?: boolean; startedAt: number | null; recoveryPerMinute: number; nextRecoveryAt: number | null };
     hp?: number;
     healthDepleted?: boolean; healthFull?: boolean;
     healthRecoveryPending?: boolean;

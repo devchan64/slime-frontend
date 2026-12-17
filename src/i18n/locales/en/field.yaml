@@ -105,6 +105,8 @@ healthDepleted: Your HP is depleted. Rest or log out to recover before starting 
 restStart: Rest
 restStop: Stop resting
 restProgress: Resting · HP +{amount}/min · next recovery in {seconds}s
+townRecoveryProgress: Town recovery · HP +{amount}/min · next recovery in {seconds}s
+townRecoveryCompact: Auto · +{amount} HP · {seconds}s
 restHint: Moving, acting, or being attacked ends rest and discards partial minutes.
 restCompactProgress: Resting · +{amount} HP · {seconds}s
 terrainFpCompact: "Est. {expected} FP · max {max}"

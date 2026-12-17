@@ -1,16 +1,17 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { build } from 'esbuild';
-const { outputFiles: restControlOutputs } = await build({entryPoints:['src/ui/FieldRestControls.tsx'],bundle:true,write:false,format:'esm',platform:'node',jsx:'automatic',jsxImportSource:'preact',plugins:[{
+const { outputFiles: restControlOutputs } = await build({stdin:{contents:"export * from './src/ui/FieldRestControls'; export * from './src/ui/FieldPoints';",resolveDir:process.cwd()},bundle:true,write:false,format:'esm',platform:'node',jsx:'automatic',jsxImportSource:'preact',plugins:[{
  name:'rest-control-translations', setup(pluginBuildContext) {
   pluginBuildContext.onResolve({filter:/^\.\.\/i18n$/}, () => ({path:'translations',namespace:'rest-control-test'}));
   pluginBuildContext.onLoad({filter:/.*/,namespace:'rest-control-test'}, () => ({contents:'export const useTranslation=()=>({t:(messageKey,values)=>values ? messageKey+JSON.stringify(values) : messageKey});',loader:'js'}));
  },
 }]});
-const { FieldRestControls } = await import(`data:text/javascript;base64,${Buffer.from(restControlOutputs[0].text).toString('base64')}`);
+const { FieldRestControls, FieldPoints } = await import(`data:text/javascript;base64,${Buffer.from(restControlOutputs[0].text).toString('base64')}`);
 function createRestControls(currentPlayerState, actionsAreDisabled=false) {
  const submittedCommandPaths = [];
- const renderedControlTree = FieldRestControls({currentPlayerState,actionsAreDisabled,submitRestCommand: commandPathValue => submittedCommandPaths.push(commandPathValue)});
+ const currentRestSwitch = FieldRestControls({currentPlayerState,actionsAreDisabled,submitRestCommand: commandPathValue => submittedCommandPaths.push(commandPathValue)});
+ const renderedControlTree = currentRestSwitch && currentRestSwitch.type(currentRestSwitch.props);
  return {renderedControlTree,submittedCommandPaths};
 }
 const initialRestState = {mode:'FIELD',hp:0,fp:0,fieldRest:{active:false,startedAt:null,nextRecoveryAt:null,recoveryPerMinute:3}};
@@ -37,4 +38,13 @@ test('전투·준비 중이거나 명령 대기 중이면 휴식을 잠그고 �
  }
  assert.equal(createRestControls(initialRestState,true).renderedControlTree.props.disabled,true);
  assert.equal(createRestControls({mode:'FIELD'}).renderedControlTree,null);
+});
+
+test('마을에서 서 있을 때 앉기 스위치는 꺼져 있고 HP 회복까지 남은 초가 보인다', () => {
+ const townRecoveryState = {...initialRestState.fieldRest,automatic:true,nextRecoveryAt:160,recoveryPerMinute:6};
+ const {renderedControlTree} = createRestControls({...initialRestState,fieldRest:townRecoveryState});
+ assert.equal(renderedControlTree.props['aria-checked'],false);
+ const fieldResourceDisplay = FieldPoints({fieldRest:townRecoveryState,hp:10,maxHp:20,now:150});
+ const recoveryProgressLabel = fieldResourceDisplay.props.children.find(currentFieldEntry => currentFieldEntry?.props?.class === 'field-rest-progress');
+ assert.equal(recoveryProgressLabel.props.children,'field.townRecoveryCompact{"amount":6,"seconds":10}');
 });
