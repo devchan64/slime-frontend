@@ -3,7 +3,7 @@ repository: slime-assets
 files:
 - path: assets/maps/sprite-display-properties.yaml
   source_path: assets/maps/sprite-display-properties.yaml
-  sha256: 0c45b53f498478f732328225cf3d3532cfa0999a58b58af7296e38c5d5cce7e5
+  sha256: 3ca5499cbdd8c0f46966be6d32081281db48b0cd0b9a340b6aed587f5bc749b7
 - path: assets/effects/safe-barrier/safe-barrier-aura-v2-source.png
   source_path: assets/sprites/effects/safe-barrier/safe-barrier-aura-v2-source.png
   sha256: 11540dbeba073140fc427826cc434d1f77492b92cf23ddb365d1a80d0a186a1e
@@ -1071,7 +1071,7 @@ files:
   sha256: 8d97d791fb3e0a47729c636746b258941212729e3e93d3c51324b5624fe6db3c
 - path: assets/structures/town-grainstead-communal-granary-v2.png
   source_path: assets/buildings/town-grainstead-communal-granary-v2.png
-  sha256: 27e88ca76171435866896604a6d9b460ce1969395b84edbd2ced862d78e42a06
+  sha256: d7e37c73fb500504fd336cd0e39ece0a8efb7f348c63f41a88a3936c57b611f3
 - path: assets/structures/town-grainstead-cottage-shingle-guide-v2.png
   source_path: assets/buildings/town-grainstead-cottage-shingle-guide-v2.png
   sha256: 91249341bf6f56ee0f705843f0d5496d893e6d52caf09a1454058c0060dd1f83

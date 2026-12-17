@@ -2,6 +2,9 @@ export {resolveGuardDisplayPlacement,projectGuardDisplayCenter,GUARD_CENTER_FOOT
 import type Phaser from 'phaser';
 import type {SurfacePosition,SurfacePoint,SurfaceRecord,RenderOptions} from '../field-surface/field-surface.mjs';
 export const FIELD_RENDERER_VERSION:string;
+export type BuildingGradient = {shadowGradientStart:number;shadowLengthX:number;shadowLengthY:number;shadowOpacity:number};
+export const BUILDING_GRADIENT_DEFAULTS:Readonly<BuildingGradient>;
+export function buildBuildingShadowLayers(points:SurfacePoint[],center:SurfacePoint,settings:Partial<BuildingGradient>,tileWidth?:number,tileHeight?:number):{alpha:number;points:SurfacePoint[]}[];
 export function resolveTerrainAmbientTint(currentMapSurface?:{ambientTint?:string}):number;
 export function applyTerrainAmbientTint<T>(currentRenderObject:T,currentMapSurface?:{ambientTint?:string}):T;
 export const FIELD_ACTOR_CONTACT_SHADOW_PROFILES:Readonly<Record<string,Readonly<{width:number;height:number;alpha:number;coreAlpha:number;coreScale:number;scale:number;opacityScale:number}>>>;
@@ -40,7 +43,7 @@ export function drawTownMaterialEdges(currentGameScene:Phaser.Scene,currentCellP
 export const FIELD_GROUND_EDGE_STYLE:Readonly<{color:number;width:number;alpha:number}>;
 
 export type FieldSceneryTileAnchor = 'back'|'center'|'front';
-export type FieldSceneryRecord = {shadowShape?:"circle"|"rectangle";shadowCoordinateVersion?:1|2; shadowSizeVersion?:1|2;billboardAnchorMode?:'tile-bottom-center'|'tile-intersection';shadowOffsetColumn?:number;shadowOffsetRow?:number;shadowScaleX?:number;shadowScaleY?:number;billboardPlacementAnchor?:'top'|'bottom';billboardBlocksMovement?:boolean;tileAnchor?:FieldSceneryTileAnchor;groundFootprintColumns?:number;groundFootprintRows?:number;id:string;position:{column:number;row:number}} & ({kind:'ward-tower';anchorX?:number;anchorY?:number;displayWidthAdjustment?:number;displayHeightAdjustment?:number} | {kind:'decoration';textureKey:string;displayHeight:number;anchorX:number;anchorY:number;frameSize?:null} | {kind:'billboard';textureKey:string;displayHeight:number;anchorX:number;anchorY:number;frameSize:number});
+export type FieldSceneryRecord = {shadowGradientStart?:number;shadowLengthX?:number;shadowLengthY?:number;shadowOpacity?:number;shadowShape?:"circle"|"rectangle";shadowCoordinateVersion?:1|2; shadowSizeVersion?:1|2;billboardAnchorMode?:'tile-bottom-center'|'tile-intersection';shadowOffsetColumn?:number;shadowOffsetRow?:number;shadowScaleX?:number;shadowScaleY?:number;billboardPlacementAnchor?:'top'|'bottom';billboardBlocksMovement?:boolean;tileAnchor?:FieldSceneryTileAnchor;groundFootprintColumns?:number;groundFootprintRows?:number;id:string;position:{column:number;row:number}} & ({kind:'ward-tower';anchorX?:number;anchorY?:number;displayWidthAdjustment?:number;displayHeightAdjustment?:number} | {kind:'decoration';textureKey:string;displayHeight:number;anchorX:number;anchorY:number;frameSize?:null} | {kind:'billboard';textureKey:string;displayHeight:number;anchorX:number;anchorY:number;frameSize:number});
 export function drawFieldSceneryObject(currentGameScene:Phaser.Scene,currentObjectRecord:FieldSceneryRecord,currentScreenPosition:SurfacePoint,currentRenderDepth:number,currentTowerTextureKey?:string,currentRenderOptions?:{billboardScale?:number;billboardShadows?:boolean;tileWidth?:number;tileHeight?:number;rotation?:number;shadowSurface?:SurfaceRecord}):Phaser.GameObjects.Image|Phaser.GameObjects.Image[];
 
 export const FIELD_SCENERY_TILE_ANCHORS:Readonly<Record<FieldSceneryTileAnchor,Readonly<{column:number;row:number}>>>;
