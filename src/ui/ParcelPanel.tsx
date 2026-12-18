@@ -20,9 +20,9 @@ export function ParcelPanel({gameSessionClient,actionsAreDisabled}:{gameSessionC
  const currentActiveReference=useRef(false);
  const currentPendingReference=useRef(false);
  const currentOriginalRequest=useRef<{parcelId:string;expectedVersion:number;attachments:ParcelAttachment[]}|null>(null);
- const currentInitialContext=useRef({owner:gameSessionClient.tokens?.user_id,character:gameSessionClient.state?.me.id,generation:gameSessionClient.state?.generation});
- function parcelContextMatches(){return currentActiveReference.current&&!!gameSessionClient.state&&gameSessionClient.tokens?.user_id===currentInitialContext.current.owner&&gameSessionClient.state.me.id===currentInitialContext.current.character&&gameSessionClient.state.generation===currentInitialContext.current.generation;}
- const currentEndpointPrefix='/v1/accounts/me/parcels';
+ const currentInitialContext=useRef({owner:gameSessionClient.tokens?.user_id,playerId:gameSessionClient.state?.me.id,generation:gameSessionClient.state?.generation});
+ function parcelContextMatches(){return currentActiveReference.current&&!!gameSessionClient.state&&gameSessionClient.tokens?.user_id===currentInitialContext.current.owner&&gameSessionClient.state.me.id===currentInitialContext.current.playerId&&gameSessionClient.state.generation===currentInitialContext.current.generation;}
+ const currentEndpointPrefix='/v2/accounts/me/parcels';
  async function loadParcelListing(requestedCursorHistory:(string|null)[]=[null]){
   if(actionsAreDisabled||currentPendingReference.current||currentOriginalRequest.current||!parcelContextMatches())return;
   currentPendingReference.current=true;setCurrentRequestPending(true);setCurrentParcelNotice('');
@@ -39,13 +39,13 @@ export function ParcelPanel({gameSessionClient,actionsAreDisabled}:{gameSessionC
    const currentSelectedParcel=currentParcelListing!.entries.find(currentParcelEntry=>currentParcelEntry.parcelId===currentParcelIdentifier);
    if(!currentSelectedParcel||currentSelectedParcel.expiresAt<=readParcelServerTime()){setCurrentDisplayTime(readParcelServerTime());setCurrentParcelNotice({key:'parcels.expired'});return;}
   }
-  const currentRequestRecord=currentOriginalRequest.current??{parcelId:currentParcelIdentifier,expectedVersion:currentParcelListing!.characterVersion,attachments:structuredClone(currentParcelListing!.entries.find(currentParcelEntry=>currentParcelEntry.parcelId===currentParcelIdentifier)!.attachments)};
+  const currentRequestRecord=currentOriginalRequest.current??{parcelId:currentParcelIdentifier,expectedVersion:currentParcelListing!.playerVersion,attachments:structuredClone(currentParcelListing!.entries.find(currentParcelEntry=>currentParcelEntry.parcelId===currentParcelIdentifier)!.attachments)};
   if(currentRequestRecord.parcelId!==currentParcelIdentifier)return;
   currentOriginalRequest.current=currentRequestRecord;currentPendingReference.current=true;setCurrentRequestPending(true);setCurrentParcelNotice('');
   try{
    const currentResponseRecord=await gameSessionClient.request(currentEndpointPrefix+'/'+currentParcelIdentifier+'/claim',{expectedVersion:currentRequestRecord.expectedVersion});
    validateParcelReceipt(currentResponseRecord.receipt,currentParcelIdentifier,gameSessionClient.state!.me.id,currentRequestRecord.attachments);
-   if(currentResponseRecord.state?.me?.id!==gameSessionClient.state?.me.id||currentResponseRecord.state?.generation!==gameSessionClient.state?.generation)throw new Error('소포 수령 응답의 캐릭터·세션이 다릅니다.');
+   if(currentResponseRecord.state?.me?.id!==gameSessionClient.state?.me.id||currentResponseRecord.state?.generation!==gameSessionClient.state?.generation)throw new Error('소포 수령 응답의 플레이어·세션이 다릅니다.');
    if(!parcelContextMatches())return;
    gameSessionClient.accept(currentResponseRecord.state);
    currentOriginalRequest.current=null;setCurrentUncertainParcel(null);setCurrentParcelListing(null);setCurrentParcelNotice({key:'parcels.received'});

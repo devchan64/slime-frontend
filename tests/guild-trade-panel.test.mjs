@@ -32,7 +32,7 @@ async function inspectGuildPanelSession(currentSessionMutation,embeddedPanelEnab
     currentSessionMutation(currentSessionClient,currentCleanupCallbacks);
     currentQuoteButton.props.onClick();assert.equal(currentRequestCount,1);
     const previousStateWrites=currentStateWrites;
-    resolvePendingRequest({characterVersion:1,policyVersion:1,maximumQuantity:100,items:[]});
+    resolvePendingRequest({playerVersion:1,policyVersion:1,maximumQuantity:100,items:[]});
     await new Promise(currentResolveValue=>setImmediate(currentResolveValue));
     return currentStateWrites-previousStateWrites;
   }finally{globalThis.guildPanelHarness=previousHarnessValue;}

@@ -18,10 +18,10 @@ export function RefiningCreatePanel({gameSessionClient,currentFacilityIdentifier
  const activePanelReference=useRef(false),pendingRequestReference=useRef(false);
  const currentCommandReference=useRef<{requestId:string;quote:RefiningQuoteData}|null>(null);
  const initialSessionReference=useRef({owner:gameSessionClient.tokens?.user_id,generation:gameSessionClient.state?.generation,
-  character:gameSessionClient.state?.me.id,location:gameSessionClient.state?.location.id,position:createPositionIdentity(gameSessionClient.state?.me.position)});
+  playerId:gameSessionClient.state?.me.id,location:gameSessionClient.state?.location.id,position:createPositionIdentity(gameSessionClient.state?.me.position)});
  const currentRequestBase=`/v1/game/workshops/${encodeURIComponent(currentFacilityIdentifier)}/refining-`;
  function matchesRefiningSession(){const currentClientState=gameSessionClient.state;return activePanelReference.current&&gameSessionClient.tokens?.user_id===initialSessionReference.current.owner
-  &&currentClientState?.generation===initialSessionReference.current.generation&&currentClientState?.me.id===initialSessionReference.current.character
+  &&currentClientState?.generation===initialSessionReference.current.generation&&currentClientState?.me.id===initialSessionReference.current.playerId
   &&currentClientState?.location.id===initialSessionReference.current.location&&currentClientState?.me.mode==='FIELD'&&!currentClientState.me.battleId
   &&createPositionIdentity(currentClientState.me.position)===initialSessionReference.current.position;}
  async function executeRefiningRequest(currentActionName:'catalog'|'quote'|'create'){
@@ -46,7 +46,7 @@ export function RefiningCreatePanel({gameSessionClient,currentFacilityIdentifier
     const currentSavedCommand=currentCommandReference.current;
     if(!currentSavedCommand)return;
     const currentSavedQuote=currentSavedCommand.quote;
-    const currentResponseData=await gameSessionClient.request(currentRequestBase+'contracts',{requestId:currentSavedCommand.requestId,expectedVersion:currentSavedQuote.characterVersion,
+    const currentResponseData=await gameSessionClient.request(currentRequestBase+'contracts',{requestId:currentSavedCommand.requestId,expectedVersion:currentSavedQuote.playerVersion,
      collectionId:currentSavedQuote.quote.collectionId,grade:currentSavedQuote.quote.grade,quantity:currentSavedQuote.quote.outputQuantity,quoteToken:currentSavedQuote.quoteToken});
     if(matchesRefiningSession()){gameSessionClient.accept(currentResponseData.state);if(matchesRefiningSession()){currentCommandReference.current=null;setCurrentQuoteData(null);setCurrentRequestNotice(translateRefiningText('workshop.refiningCreated'));onRefiningCreated?.();}}
    }

@@ -20,14 +20,14 @@ export function HuntLedgerPanel({gameSessionClient,isLedgerPanelActive=true}:{ga
     if(pendingRequestReference.current)return;
     pendingRequestReference.current=true;
     const currentRequestSequence=++activeRequestSequence.current;
-    const currentSessionIdentity={owner:gameSessionClient.tokens?.user_id,generation:gameSessionClient.state?.generation,character:gameSessionClient.state?.me.id};
+    const currentSessionIdentity={owner:gameSessionClient.tokens?.user_id,generation:gameSessionClient.state?.generation,playerId:gameSessionClient.state?.me.id};
     const matchesCurrentSession=()=>activeRequestSequence.current===currentRequestSequence
       &&currentSessionIdentity.owner===gameSessionClient.tokens?.user_id
       &&currentSessionIdentity.generation===gameSessionClient.state?.generation
-      &&currentSessionIdentity.character===gameSessionClient.state?.me.id;
+      &&currentSessionIdentity.playerId===gameSessionClient.state?.me.id;
     setCurrentRequestPending(true);setCurrentLedgerNotice('');
     try{
-      const receivedLedgerPage=parseHuntLedgerPage(await gameSessionClient.request('/v1/characters/me/hunts?after='+requestedLedgerCursor+'&limit='+HUNT_LEDGER_PAGE_SIZE),requestedLedgerCursor);
+      const receivedLedgerPage=parseHuntLedgerPage(await gameSessionClient.request('/v2/players/me/hunts?after='+requestedLedgerCursor+'&limit='+HUNT_LEDGER_PAGE_SIZE),requestedLedgerCursor);
       if(matchesCurrentSession()){setCurrentLedgerPage(receivedLedgerPage);setLedgerPageCursorHistory(requestedLedgerCursors);}
     }catch(currentRequestError){if(matchesCurrentSession())setCurrentLedgerNotice(currentRequestError as Error);}
     finally{if(matchesCurrentSession()){pendingRequestReference.current=false;setCurrentRequestPending(false);}}

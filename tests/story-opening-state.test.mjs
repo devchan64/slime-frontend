@@ -19,7 +19,7 @@ function findStoryNode(currentTreeNode,currentPredicate){
  return null;
 }
 function renderOpeningPanel(currentStoryState,currentAdvanceScene=async()=>{}){
- return StoryProloguePanel({currentCharacterData:{mode:'FIELD',position:{column:1,row:1},storyScriptVersion:2,...currentStoryState},
+ return StoryProloguePanel({currentPlayerData:{mode:'FIELD',position:{column:1,row:1},storyScriptVersion:2,...currentStoryState},
   currentFieldMap:{id:'meadow'},actionsAreDisabled:false,advanceStoryScene:currentAdvanceScene,openQuestJournal:()=>{}});
 }
 

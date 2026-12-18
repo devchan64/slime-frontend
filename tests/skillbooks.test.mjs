@@ -5,15 +5,15 @@ test('스킬카드 보관과 영수증의 소유자·결제·소비 계약을 �
  const {parseSkillCardInventory,validateSkillCardCommandResponse}=await import('../src/client/skill-card-validation.mjs');
  const currentCardEntry={cardId:'monster-dissection-card',definitionVersion:1,literacyRequired:1,grantsSkill:'monster_dissection',nameTranslations:{ko:'몬스터 해부 스킬카드',en:'Monster Dissection Skill Card'},learned:false,
   storage:'ACCOUNT',expiresAt:null,source:'purchase',acquiredAt:100,currentLiteracy:1};
- const currentCardResponse={characterVersion:2,cards:[currentCardEntry],catalog:[{...currentCardEntry,priceP:100,owned:true}]};
+ const currentCardResponse={playerVersion:2,cards:[currentCardEntry],catalog:[{...currentCardEntry,priceP:100,owned:true}]};
  assert.equal(parseSkillCardInventory(currentCardResponse),currentCardResponse);
  assert.equal(parseSkillCardInventory({...currentCardResponse,cards:[{...currentCardEntry,source:'developer'}]}).cards[0].source,'developer');
  for(const currentInvalidPatch of [{expiresAt:200},{source:'unknown'},{currentLiteracy:-1},{learned:0},{cardId:12}]){
   assert.throws(()=>parseSkillCardInventory({...currentCardResponse,cards:[{...currentCardEntry,...currentInvalidPatch}]}));
  }
  const currentCommandIdentity={kind:'purchase',cardId:currentCardEntry.cardId,facilityId:'iseulon-bookshop',definitionVersion:1,priceP:100};
- const currentExpectedCommand={characterId:'hero',generation:1,expectedVersion:2,requestId:'00000000-0000-4000-8000-000000000001',command:currentCommandIdentity};
- const currentCommandResponse={state:{protocolVersion:1,generation:1,epoch:1,cursor:2,me:{id:'hero',version:3}},receipt:{requestId:currentExpectedCommand.requestId,command:currentCommandIdentity,
+ const currentExpectedCommand={playerId:'hero',generation:1,expectedVersion:2,requestId:'00000000-0000-4000-8000-000000000001',command:currentCommandIdentity};
+ const currentCommandResponse={state:{protocolVersion:2,generation:1,epoch:1,cursor:2,me:{id:'hero',version:3}},receipt:{requestId:currentExpectedCommand.requestId,command:currentCommandIdentity,
   completedAt:100,result:{cardId:currentCardEntry.cardId,priceP:100,storage:'ACCOUNT',expiresAt:null}}};
  validateSkillCardCommandResponse(currentCommandResponse,currentExpectedCommand);
  for(const currentMutationAction of [currentResponseValue=>currentResponseValue.receipt.result.priceP=99,currentResponseValue=>currentResponseValue.state.me.id='other',

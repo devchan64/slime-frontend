@@ -2,11 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {TextClient} from '../scripts/text-client-core.mjs';
 function createCandidateFixture(){
- const currentCandidate={characterId:'guild:novice',name:'초보 길드원',source:'GUILD',status:'AVAILABLE',cpEligible:true,remainingBorrowerSlots:1,costP:0,contractDays:7};
- const currentPage={cityId:'iseulon',characterVersion:1,serverTime:100,nextCursor:null,entries:[],guildEntries:[currentCandidate]};
+ const currentCandidate={playerId:'guild:novice',name:'초보 길드원',source:'GUILD',status:'AVAILABLE',cpEligible:true,remainingBorrowerSlots:1,costP:0,contractDays:7};
+ const currentPage={cityId:'iseulon',playerVersion:1,serverTime:100,nextCursor:null,entries:[],guildEntries:[currentCandidate]};
  const currentTextClient=new TextClient('http://localhost');
  currentTextClient.tokens={user_id:'owner',access_token:'token'};
- currentTextClient.accept({protocolVersion:1,generation:1,epoch:1,cursor:0,location:{id:'iseulon'},
+ currentTextClient.accept({protocolVersion:2,generation:1,epoch:1,cursor:0,location:{id:'iseulon'},
   map:{id:'iseulon',buildings:[{facilityId:'iseulon-guild',facilityKind:'guild',entrance:{column:1,row:1}}]},
   me:{id:'owner',version:1,mode:'FIELD',position:{column:1,row:1}}});
  currentTextClient.request=async()=>structuredClone(currentPage);
@@ -16,8 +16,8 @@ test('길드 후보 조회 뒤 추가는 공용 명령과 영수증 검증으로
  const {currentTextClient}=createCandidateFixture();
  assert.match(await currentTextClient.execute('loans candidates iseulon-guild'),/guild:novice.*무료 7일/);
  currentTextClient.request=async(currentRequestPath,currentRequestBody)=>{
-  assert.equal(currentRequestPath,'/v1/game/guilds/iseulon-guild/party-members');
-  assert.equal(currentRequestBody.characterId,'guild:novice');
+  assert.equal(currentRequestPath,'/v2/game/guilds/iseulon-guild/party-members');
+  assert.equal(currentRequestBody.playerId,'guild:novice');
   return {receipt:{requestId:currentRequestBody.requestId,action:'ADD',loanId:'loan',loanIds:['loan'],completedAt:100},
    state:{...currentTextClient.state,cursor:1,me:{...currentTextClient.state.me,version:2}}};
  };

@@ -13,7 +13,7 @@ const currentModuleBuild = await build({entryPoints:['src/ui/BagPanel.tsx'],bund
 }]});
 const {BagPanel} = await import(`data:text/javascript;base64,${Buffer.from(currentModuleBuild.outputFiles[0].text).toString('base64')}`);
 
-async function inspectDelayedBagResponse(changeCurrentSession, rejectedRequestValue, invokePreviousRefresh = false, currentCharacterPatch = {}, currentInspectDisabled = false) {
+async function inspectDelayedBagResponse(changeCurrentSession, rejectedRequestValue, invokePreviousRefresh = false, currentPlayerPatch = {}, currentInspectDisabled = false) {
   const savedHookValues=[];const queuedEffectCalls=[];const effectCleanupCalls=[];
   let currentConsumableCalls=0;let currentRequestCount=0;let currentHookIndex=0;let currentStateWrites=0;let completeCurrentRequest;let rejectCurrentRequest;
   const previousTestHarness=globalThis.bagSessionHarness;
@@ -22,11 +22,11 @@ async function inspectDelayedBagResponse(changeCurrentSession, rejectedRequestVa
     useRef(initialHookValue){const currentHookSlot=currentHookIndex++;return savedHookValues[currentHookSlot]={current:initialHookValue};},
     useEffect(currentEffectCallback){queuedEffectCalls.push(currentEffectCallback);}
   };
-  const currentCharacterState={id:'character-one',version:1,mode:'FIELD',hp:1,maxHp:10,fp:1,...currentCharacterPatch};
-  const currentSessionClient={tokens:{user_id:'owner-one'},state:{generation:1,me:currentCharacterState},
+  const currentPlayerState={id:'player-one',version:1,mode:'FIELD',hp:1,maxHp:10,fp:1,...currentPlayerPatch};
+  const currentSessionClient={tokens:{user_id:'owner-one'},state:{generation:1,me:currentPlayerState},
     request:()=>{currentRequestCount++;return new Promise((resolveCurrentRequest,rejectPendingRequest)=>{completeCurrentRequest=resolveCurrentRequest;rejectCurrentRequest=rejectPendingRequest;});}};
   try {
-    const currentPanelTree=BagPanel({me:currentCharacterState,gameSessionClient:currentSessionClient,actionsAreDisabled:false,submitConsumableUse:()=>{currentConsumableCalls++;}});
+    const currentPanelTree=BagPanel({me:currentPlayerState,gameSessionClient:currentSessionClient,actionsAreDisabled:false,submitConsumableUse:()=>{currentConsumableCalls++;}});
     for(const currentEffectCallback of queuedEffectCalls) effectCleanupCalls.push(currentEffectCallback());
     const previousStateWrites=currentStateWrites;
     changeCurrentSession(currentSessionClient,effectCleanupCalls);
@@ -50,7 +50,7 @@ async function inspectDelayedBagResponse(changeCurrentSession, rejectedRequestVa
       return currentRequestCount-previousRequestCount;
     }
     if(rejectedRequestValue) rejectCurrentRequest(new Error('이전 세션 오류'));
-    else completeCurrentRequest({serverTime:100,characterVersion:1,items:[],slots:{},knownEquipmentWeightG:0,nextCursor:null,
+    else completeCurrentRequest({serverTime:100,playerVersion:1,items:[],slots:{},knownEquipmentWeightG:0,nextCursor:null,
       bag:{items:[],capacityG:1000,knownWeightG:0,unknownWeightQuantity:0}});
     await new Promise(resolvePendingWork=>setImmediate(resolvePendingWork));
     return currentStateWrites-previousStateWrites;
@@ -60,11 +60,11 @@ async function inspectDelayedBagResponse(changeCurrentSession, rejectedRequestVa
   }
 }
 
-test('가방의 늦은 성공과 오류는 계정·세대·캐릭터 전환 및 화면 종료 후 반영하지 않는다',async()=>{
+test('가방의 늦은 성공과 오류는 계정·세대·플레이어 전환 및 화면 종료 후 반영하지 않는다',async()=>{
   const changeSessionCases=[
     currentSessionClient=>{currentSessionClient.tokens={user_id:'owner-two'};},
     currentSessionClient=>{currentSessionClient.state.generation++;},
-    currentSessionClient=>{currentSessionClient.state.me={id:'character-two',version:1};},
+    currentSessionClient=>{currentSessionClient.state.me={id:'player-two',version:1};},
     currentSessionClient=>{currentSessionClient.tokens=null;currentSessionClient.state=null;},
     (currentSessionClient,currentCleanupCallbacks)=>{for(const currentCleanupCallback of currentCleanupCallbacks)currentCleanupCallback?.();},
   ];
@@ -83,7 +83,7 @@ test('이전 가방 화면의 새로고침은 세션 변경과 종료 후 송신
   for(const changeCurrentSession of [
     currentSessionClient=>{currentSessionClient.tokens={user_id:'owner-two'};},
     currentSessionClient=>{currentSessionClient.state.generation++;},
-    currentSessionClient=>{currentSessionClient.state.me={id:'character-two',version:1};},
+    currentSessionClient=>{currentSessionClient.state.me={id:'player-two',version:1};},
     (currentSessionClient,currentCleanupCallbacks)=>{for(const currentCleanupCallback of currentCleanupCallbacks)currentCleanupCallback?.();},
   ]) assert.equal(await inspectDelayedBagResponse(changeCurrentSession,false,true),0);
 });

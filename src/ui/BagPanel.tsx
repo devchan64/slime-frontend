@@ -2,7 +2,7 @@ import {groupBagSupplies} from '../client/bagStacks';
 import {BagItemIcon} from './BagItemIcon';
 import {type BagEquipmentSelection, formatEquipmentDifference, formatEquipmentItemName} from '../client/equipment';
 import {isHealthFull} from '../client/health-state.mjs';
-import {CharacterCitizenships} from './CharacterCitizenships';
+import {PlayerCitizenships} from './PlayerCitizenships';
 import {TravelerPermitList} from './TravelerPermitList';
 import { EquipmentHistory } from './EquipmentHistory';
 import { useEffect, useRef, useState } from 'preact/hooks';
@@ -33,12 +33,12 @@ export function BagPanel({me, gameSessionClient, actionsAreDisabled = true, subm
   const activeRequestSequence = useRef(0);
   const activePanelReference = useRef(false);
   const initialSessionReference = useRef({owner:gameSessionClient.tokens?.user_id,
-    generation:gameSessionClient.state?.generation,character:me.id});
+    generation:gameSessionClient.state?.generation,playerId:me.id});
   function matchesBagSession() {
     return activePanelReference.current
       && gameSessionClient.tokens?.user_id === initialSessionReference.current.owner
       && gameSessionClient.state?.generation === initialSessionReference.current.generation
-      && gameSessionClient.state?.me.id === initialSessionReference.current.character;
+      && gameSessionClient.state?.me.id === initialSessionReference.current.playerId;
   }
   function useBagConsumable(currentItemIdentifier: string) {
     if (!matchesBagSession() || actionsAreDisabled || currentRequestPending) return;
@@ -49,19 +49,19 @@ export function BagPanel({me, gameSessionClient, actionsAreDisabled = true, subm
     const afterInstanceIdentifier = requestedEquipmentCursors[requestedEquipmentCursors.length-1];
     const currentRequestSequence = ++activeRequestSequence.current;
     const currentSessionGeneration = gameSessionClient.state?.generation;
-    const currentCharacterIdentifier = me.id;
+    const currentPlayerIdentifier = me.id;
     const currentAccountIdentifier = gameSessionClient.tokens?.user_id;
     const matchesCurrentRequest = () => activeRequestSequence.current === currentRequestSequence
       && gameSessionClient.state?.generation === currentSessionGeneration
-      && gameSessionClient.state?.me.id === currentCharacterIdentifier
+      && gameSessionClient.state?.me.id === currentPlayerIdentifier
       && gameSessionClient.tokens?.user_id === currentAccountIdentifier;
     setCurrentRequestPending(true); setCurrentRequestNotice('');
     try {
       const receivedInventoryPage = parseBagInventory(await gameSessionClient.request('/v1/game/equipment?includeSkillbooks=true&includeRefining=true&includeTravelerPermits=true'
-        + (afterInstanceIdentifier ? `&after=${encodeURIComponent(afterInstanceIdentifier)}` : '')), currentCharacterIdentifier);
+        + (afterInstanceIdentifier ? `&after=${encodeURIComponent(afterInstanceIdentifier)}` : '')), currentPlayerIdentifier);
       if (!matchesCurrentRequest()) return;
       const previousInventoryItems = preserveInventoryVersion ? currentInventoryPage?.items ?? [] : [];
-      if (preserveInventoryVersion && receivedInventoryPage.characterVersion !== currentInventoryPage?.characterVersion) {
+      if (preserveInventoryVersion && receivedInventoryPage.playerVersion !== currentInventoryPage?.playerVersion) {
         throw new LocalizedError('app.bagChanged');
       }
       const previousInstanceIdentifiers = new Set(previousInventoryItems.map(currentItemEntry => currentItemEntry.instanceId));
@@ -163,7 +163,7 @@ export function BagPanel({me, gameSessionClient, actionsAreDisabled = true, subm
         </li>)}
       </ul></>}
       {currentBagCategory==='permits' && <>
-        <CharacterCitizenships currentCitizenshipSummary={me.citizenshipSummary} initiallyShowDetails/>
+        <PlayerCitizenships currentCitizenshipSummary={me.citizenshipSummary} initiallyShowDetails/>
         <TravelerPermitList currentPermitSummary={currentInventoryPage.travelerPermitSummary} currentNickname={me.name ?? me.id}/>
       </>}
 

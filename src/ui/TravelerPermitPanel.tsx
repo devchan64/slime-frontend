@@ -7,7 +7,7 @@ import {parseTravelerBarterQuote,type TravelerBarterPayment,parseTravelerPermitQ
 import {useTranslation} from '../i18n';
 
 const TRAVELER_PRICE_TICK_MS=1000;
-type TravelerPriceQuote={price:number;deadline:number;policyVersion:number;quotedExpiresAt:number;characterVersion:number;payment?:TravelerBarterPayment};
+type TravelerPriceQuote={price:number;deadline:number;policyVersion:number;quotedExpiresAt:number;playerVersion:number;payment?:TravelerBarterPayment};
 export function TravelerPermitPanel({gameSessionClient,currentGuardDefinition,actionsAreDisabled}:{gameSessionClient:Client;currentGuardDefinition:GuardCenterRecord;actionsAreDisabled:boolean}){
   const {t:translateTravelerText,locale:currentTravelerLocale}=useTranslation();
   const [currentPriceQuote,setCurrentPriceQuote]=useState<TravelerPriceQuote|null>(null);
@@ -29,7 +29,7 @@ export function TravelerPermitPanel({gameSessionClient,currentGuardDefinition,ac
     if(actionsAreDisabled||pendingRequestReference.current||originalPurchaseReference.current||!travelerSessionMatches())return;
     pendingRequestReference.current=true;setCurrentRequestPending(true);setCurrentPriceNotice('');setCurrentPriceQuote(null);
     const currentRequestStarted=performance.now();
-    const currentCharacterVersion=gameSessionClient.state!.me.version;
+    const currentPlayerVersion=gameSessionClient.state!.me.version;
     try{
       let currentPaymentSelection: {cashP:number;materials:Record<string,number>}|undefined;
       if(currentBarterEnabled){
@@ -47,11 +47,11 @@ export function TravelerPermitPanel({gameSessionClient,currentGuardDefinition,ac
       const currentResponseValue=await gameSessionClient.request(currentRequestPath,currentPaymentSelection);
       const currentReceivedQuote: ReturnType<typeof parseTravelerPermitQuote> & {payment?:TravelerBarterPayment}=currentPaymentSelection
         ?parseTravelerBarterQuote(currentResponseValue,currentGuardDefinition,currentPaymentSelection):parseTravelerPermitQuote(currentResponseValue,currentGuardDefinition);
-      if(travelerSessionMatches()&&gameSessionClient.state!.me.version===currentCharacterVersion){
+      if(travelerSessionMatches()&&gameSessionClient.state!.me.version===currentPlayerVersion){
         // 브라우저 시계 대신 단조 시각을 쓰고 왕복 지연을 포함해 보수적으로 만료시킨다.
         const currentQuoteDeadline=currentRequestStarted+(currentReceivedQuote.expiresAt-currentReceivedQuote.serverTime)*1000;
         setCurrentPriceQuote({price:currentReceivedQuote.priceP,deadline:currentQuoteDeadline,policyVersion:currentReceivedQuote.policyVersion,
-          quotedExpiresAt:currentReceivedQuote.expiresAt,characterVersion:currentCharacterVersion,payment:currentReceivedQuote.payment});
+          quotedExpiresAt:currentReceivedQuote.expiresAt,playerVersion:currentPlayerVersion,payment:currentReceivedQuote.payment});
         setCurrentRemainingSeconds(Math.max(0,Math.ceil((currentQuoteDeadline-performance.now())/1000)));
         originalPurchaseReference.current=null;setCurrentPurchaseUncertain(false);
       }
@@ -59,15 +59,15 @@ export function TravelerPermitPanel({gameSessionClient,currentGuardDefinition,ac
     finally{pendingRequestReference.current=false;if(travelerSessionMatches())setCurrentRequestPending(false);}
   }
   async function confirmTravelerPurchase(){
-    if(actionsAreDisabled||pendingRequestReference.current||!travelerSessionMatches()||!currentPriceQuote||(!currentPurchaseUncertain&&gameSessionClient.state!.me.version!==currentPriceQuote.characterVersion)||(!currentPurchaseUncertain&&performance.now()>=currentPriceQuote.deadline))return;
+    if(actionsAreDisabled||pendingRequestReference.current||!travelerSessionMatches()||!currentPriceQuote||(!currentPurchaseUncertain&&gameSessionClient.state!.me.version!==currentPriceQuote.playerVersion)||(!currentPurchaseUncertain&&performance.now()>=currentPriceQuote.deadline))return;
     pendingRequestReference.current=true;setCurrentRequestPending(true);setCurrentPriceNotice('');
-    const currentOriginalRequest=originalPurchaseReference.current??{requestId:crypto.randomUUID(),expectedVersion:currentPriceQuote.characterVersion,
+    const currentOriginalRequest=originalPurchaseReference.current??{requestId:crypto.randomUUID(),expectedVersion:currentPriceQuote.playerVersion,
       policyVersion:currentPriceQuote.policyVersion,priceP:currentPriceQuote.price,quotedExpiresAt:currentPriceQuote.quotedExpiresAt,...(currentPriceQuote.payment?{payment:currentPriceQuote.payment}:{})};
     originalPurchaseReference.current=currentOriginalRequest;
     try{
-      const currentPurchaseResponse=await gameSessionClient.request(`/v1/game/guard-centers/${encodeURIComponent(currentGuardDefinition.id)}/traveler-permit-purchases`,currentOriginalRequest);
-      validateTravelerPurchaseReceipt(currentPurchaseResponse.receipt,currentOriginalRequest,currentGuardDefinition,originalSessionReference.current.character!);
-      if(currentPurchaseResponse.state?.me?.id!==originalSessionReference.current.character || currentPurchaseResponse.state?.generation!==originalSessionReference.current.generation) throw new Error("발급 응답의 캐릭터·세션이 다릅니다.");
+      const currentPurchaseResponse=await gameSessionClient.request(`/v2/game/guard-centers/${encodeURIComponent(currentGuardDefinition.id)}/traveler-permit-purchases`,currentOriginalRequest);
+      validateTravelerPurchaseReceipt(currentPurchaseResponse.receipt,currentOriginalRequest,currentGuardDefinition,originalSessionReference.current.playerId!);
+      if(currentPurchaseResponse.state?.me?.id!==originalSessionReference.current.playerId || currentPurchaseResponse.state?.generation!==originalSessionReference.current.generation) throw new Error("발급 응답의 플레이어·세션이 다릅니다.");
       if(!travelerSessionMatches())return;
       gameSessionClient.accept(currentPurchaseResponse.state);
       setCurrentPriceQuote(null);originalPurchaseReference.current=null;setCurrentPurchaseUncertain(false);
@@ -108,8 +108,8 @@ export function TravelerPermitPanel({gameSessionClient,currentGuardDefinition,ac
     {currentPriceQuote&&<div>{currentRemainingSeconds>0?<p>{translateTravelerText('citizenship.permitQuote',{price:currentPriceQuote.price,seconds:currentRemainingSeconds})}</p>
       :<p role="status">{translateTravelerText('citizenship.permitExpired')}</p>}
       {(currentRemainingSeconds>0||currentPurchaseUncertain)&&<><small>{translateTravelerText(currentPriceQuote.payment?'citizenship.barterPurchaseHelp':'citizenship.permitPurchaseHelp',{price:currentPriceQuote.price})}</small>
-        <button class="compact" disabled={actionsAreDisabled||currentRequestPending||(!currentPurchaseUncertain&&gameSessionClient.state?.me.version!==currentPriceQuote.characterVersion)} onClick={()=>void confirmTravelerPurchase()}>{translateTravelerText(currentPurchaseUncertain?'citizenship.permitRetry':'citizenship.permitPurchase')}</button></>}</div>}
-    {currentPriceQuote&&!currentPurchaseUncertain&&gameSessionClient.state?.me.version!==currentPriceQuote.characterVersion&&<p role="status">{translateTravelerText('citizenship.barterStateChanged')}</p>}
+        <button class="compact" disabled={actionsAreDisabled||currentRequestPending||(!currentPurchaseUncertain&&gameSessionClient.state?.me.version!==currentPriceQuote.playerVersion)} onClick={()=>void confirmTravelerPurchase()}>{translateTravelerText(currentPurchaseUncertain?'citizenship.permitRetry':'citizenship.permitPurchase')}</button></>}</div>}
+    {currentPriceQuote&&!currentPurchaseUncertain&&gameSessionClient.state?.me.version!==currentPriceQuote.playerVersion&&<p role="status">{translateTravelerText('citizenship.barterStateChanged')}</p>}
     {currentPurchaseUncertain&&<p role="status">{translateTravelerText('citizenship.permitUncertain')}</p>}
     {currentRequestPending&&<p role="status">{translateTravelerText('guild.pending')}</p>}
     {currentPriceNotice&&<p role="status">{noticeText(currentPriceNotice,currentTravelerLocale,translateTravelerText)}</p>}

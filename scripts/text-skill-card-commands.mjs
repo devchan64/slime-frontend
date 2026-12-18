@@ -11,14 +11,14 @@ export async function executeSkillCardCommand(currentTextClient,currentCommandAr
  if(!((currentActionName==='list'&&currentCommandArguments.length===1)
   ||(['shop','buy','use'].includes(currentActionName)&&currentCommandArguments.length===2&&SKILL_CARD_IDENTIFIER_PATTERN.test(currentTargetIdentifier))))
   throw new Error('cards list / cards shop 서점ID / cards buy 카드ID / cards use 카드ID로 입력하세요.');
- if(!currentTextClient.state||!currentTextClient.tokens?.user_id)throw new Error('먼저 로그인하고 캐릭터 상태를 조회하세요.');
+ if(!currentTextClient.state||!currentTextClient.tokens?.user_id)throw new Error('먼저 로그인하고 플레이어 상태를 조회하세요.');
  let currentRequestContext=captureCardRequestContext(currentTextClient);
  if(currentActionName==='list'||currentActionName==='shop'){
   currentTextClient.skillCardQuote=null;
   const currentRequestPath=currentActionName==='list'?'/v1/accounts/me/skill-cards':'/v1/game/bookshops/'+encodeURIComponent(currentTargetIdentifier)+'/skill-cards';
   const currentInventoryPage=parseSkillCardInventory(await currentTextClient.request(currentRequestPath));
-  if(captureCardRequestContext(currentTextClient)!==currentRequestContext)throw new Error('캐릭터·세션·위치·상태가 변경되었습니다. 다시 조회하세요.');
-  if(currentInventoryPage.characterVersion!==currentTextClient.state.me.version){
+  if(captureCardRequestContext(currentTextClient)!==currentRequestContext)throw new Error('플레이어·세션·위치·상태가 변경되었습니다. 다시 조회하세요.');
+  if(currentInventoryPage.playerVersion!==currentTextClient.state.me.version){
    const currentBeforeSnapshot=JSON.parse(currentRequestContext);
    await currentTextClient.snapshot();
    const currentAfterSnapshot=JSON.parse(captureCardRequestContext(currentTextClient));
@@ -26,7 +26,7 @@ export async function executeSkillCardCommand(currentTextClient,currentCommandAr
    if(JSON.stringify(currentBeforeSnapshot)!==JSON.stringify(currentAfterSnapshot))throw new Error('상태 조회 중 세션·위치가 변경되었습니다. 카드 목록을 다시 확인하세요.');
    currentRequestContext=captureCardRequestContext(currentTextClient);
   }
-  if(currentInventoryPage.characterVersion!==currentTextClient.state.me.version)throw new Error('상태가 변경되었습니다. 카드 목록을 다시 확인하세요.');
+  if(currentInventoryPage.playerVersion!==currentTextClient.state.me.version)throw new Error('상태가 변경되었습니다. 카드 목록을 다시 확인하세요.');
   if(currentActionName==='shop'&&!currentInventoryPage.catalog)throw new Error('서점 카드 목록이 누락되었습니다.');
   currentTextClient.skillCardQuote={context:currentRequestContext,facilityId:currentActionName==='shop'?currentTargetIdentifier:null,data:currentInventoryPage};
   if(currentActionName==='list')return currentInventoryPage.cards.length?currentInventoryPage.cards.map(currentCardEntry=>sanitizeCardDisplayText(
@@ -50,7 +50,7 @@ export async function executeSkillCardCommand(currentTextClient,currentCommandAr
   `${currentSelectedCard.nameTranslations.ko} · ${currentActionName==='buy'?'구매 완료 · 계정 보관함 지급':'소모 완료 · 스킬 습득'}`),{
   includeRequestIdentifier:true,
   validateCommandResponse:(currentCommandResult,currentRequestBody)=>validateSkillCardCommandResponse(currentCommandResult,{
-   characterId:currentGameState.me.id,generation:currentGameState.generation,expectedVersion:currentRequestBody.expectedVersion,requestId:currentRequestBody.requestId,
+   playerId:currentGameState.me.id,generation:currentGameState.generation,expectedVersion:currentRequestBody.expectedVersion,requestId:currentRequestBody.requestId,
    command:currentCommandIdentity,grantsSkill:currentSelectedCard.grantsSkill,
   }),
  });

@@ -5,7 +5,7 @@ const TEST_PARTY_INVITATION='11111111-1111-4111-8111-111111111111';
 function createPartyTestClient(){
  const currentTextClient=new TextClient('http://localhost',{sleep:async()=>{}});
  currentTextClient.tokens={user_id:'owner',access_token:'token'};
- currentTextClient.accept({protocolVersion:1,generation:1,epoch:1,cursor:0,me:{id:'owner',version:1,mode:'FIELD',position:{column:1,row:1},citizenshipSummary:{records:[{cityId:'iseulon',status:'VALID'}]}},
+ currentTextClient.accept({protocolVersion:2,generation:1,epoch:1,cursor:0,me:{id:'owner',version:1,mode:'FIELD',position:{column:1,row:1},citizenshipSummary:{records:[{cityId:'iseulon',status:'VALID'}]}},
   map:{id:'iseulon',buildings:[{facilityKind:'guild',entrance:{column:1,row:1}}]},party:null,invitations:[],members:[{id:'guest',name:'손님',mode:'FIELD',partyCpEligible:true}]});
  return currentTextClient;
 }

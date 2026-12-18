@@ -7,7 +7,7 @@ function buildHuntTestClient(){
  const currentRequestCalls=[];
  const currentGameClient={tokens:{user_id:'actor'},state:{generation:1,me:{id:'actor',version:3}},accept(currentNewState){this.state=currentNewState;},async request(currentRequestPath,currentRequestBody){
   currentRequestCalls.push({path:currentRequestPath,body:currentRequestBody});
-  if(currentRequestBody)return {ok:true,kind:'substitute_hunt',requestId:currentRequestBody.requestId,substituteHunt:{policyVersion:1,encounterId:'passive',encounterCatalogVersion:1,speciesId:'slime',monsterReferenceVersion:2,csp:8,enemyCount:2,fpCost:16,dropCatalogVersion:2,dissectionPolicyVersion:1,materials:[],fpConsumed:16,fpRemaining:34,characterVersion:4}};
+  if(currentRequestBody)return {ok:true,kind:'substitute_hunt',requestId:currentRequestBody.requestId,substituteHunt:{policyVersion:1,encounterId:'passive',encounterCatalogVersion:1,speciesId:'slime',monsterReferenceVersion:2,csp:8,enemyCount:2,fpCost:16,dropCatalogVersion:2,dissectionPolicyVersion:1,materials:[],fpConsumed:16,fpRemaining:34,playerVersion:4}};
   return {generation:1,me:{id:'actor',version:4}};
  }};
  return {currentGameClient,currentRequestCalls};

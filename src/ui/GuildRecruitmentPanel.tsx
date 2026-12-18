@@ -15,9 +15,9 @@ export function GuildRecruitmentPanel({gameSessionClient,currentFacilityIdentifi
   const activePanelReference=useRef(false);
   const pendingRequestReference=useRef(false);
   const initialSessionReference=useRef({owner:gameSessionClient.tokens?.user_id,generation:gameSessionClient.state?.generation,epoch:gameSessionClient.state?.epoch,location:gameSessionClient.state?.location?.id,
-    character:gameSessionClient.state?.me.id,map:gameSessionClient.state?.map.id,position:createPositionIdentity(gameSessionClient.state?.me.position)});
+    playerId:gameSessionClient.state?.me.id,map:gameSessionClient.state?.map.id,position:createPositionIdentity(gameSessionClient.state?.me.position)});
   function recruitmentSessionMatches(){return activePanelReference.current&&gameSessionClient.tokens?.user_id===initialSessionReference.current.owner
-    &&gameSessionClient.state?.generation===initialSessionReference.current.generation&&gameSessionClient.state?.me.id===initialSessionReference.current.character
+    &&gameSessionClient.state?.generation===initialSessionReference.current.generation&&gameSessionClient.state?.me.id===initialSessionReference.current.playerId
     &&gameSessionClient.state?.epoch===initialSessionReference.current.epoch&&gameSessionClient.state?.location?.id===initialSessionReference.current.location
     &&gameSessionClient.state?.map.id===initialSessionReference.current.map&&gameSessionClient.state?.me.mode==='FIELD'
     &&createPositionIdentity(gameSessionClient.state?.me.position)===initialSessionReference.current.position;}
@@ -36,7 +36,7 @@ export function GuildRecruitmentPanel({gameSessionClient,currentFacilityIdentifi
     const currentRegistrationEnabled=!currentRegistrationPage.entries.some(currentRegistrationEntry=>currentRegistrationEntry.cityId===initialSessionReference.current.map);
     try{
       const currentChangeResponse=await gameSessionClient.request(`/v1/game/guilds/${encodeURIComponent(currentFacilityIdentifier)}/registration`,
-        {registered:currentRegistrationEnabled,expectedVersion:currentRegistrationPage.characterVersion});
+        {registered:currentRegistrationEnabled,expectedVersion:currentRegistrationPage.playerVersion});
       validateGuildRegistrationResult(currentChangeResponse,initialSessionReference.current.map!,currentRegistrationEnabled);
       if(!recruitmentSessionMatches())return;
       // 변경 응답만으로 목록을 합성하지 않고 확정된 현재 등록을 조회한다.

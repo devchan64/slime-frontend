@@ -10,7 +10,7 @@ let currentCompletionPath='';
 let currentCompletionRequests=0;
 const waitRenderCycle=()=>new Promise(currentWaitResolver=>setTimeout(currentWaitResolver,100));
 function assertBrowserCondition(currentCheckedCondition:unknown,currentFailureMessage:string){if(!currentCheckedCondition)throw new Error(currentFailureMessage);}
-function renderDeliveryPanel(){render(<NpcDialogue gameSessionClient={currentGameClient} currentNpcIdentifier={currentScenarioContext.npcId} currentNpcName={currentScenarioContext.npcName} currentQuestCategory={currentScenarioContext.category} actionsAreDisabled={false} currentCharacterVersion={currentGameClient.state!.me.version}/>,document.getElementById('root')!);}
+function renderDeliveryPanel(){render(<NpcDialogue gameSessionClient={currentGameClient} currentNpcIdentifier={currentScenarioContext.npcId} currentNpcName={currentScenarioContext.npcName} currentQuestCategory={currentScenarioContext.category} actionsAreDisabled={false} currentPlayerVersion={currentGameClient.state!.me.version}/>,document.getElementById('root')!);}
 async function clickDeliveryButton(currentButtonText:string){
  const currentDeadlineTime=performance.now()+10000;
  while(performance.now()<currentDeadlineTime){
@@ -42,7 +42,7 @@ async function verifySavedInventory(currentMaterialQuantity:number,currentCoinQu
  await clickDeliveryButton(t('npc.complete'));
  assertBrowserCondition(document.body.textContent?.includes(t('npc.destination',{city:currentScenarioContext.cityName,name:currentScenarioContext.npcName})),'실제 서버 전달처 표시');
  const currentReviewSection=document.querySelector('[aria-label="'+t('npc.deliveryReview')+'"]');
- assertBrowserCondition(currentReviewSection?.textContent?.includes(t('npc.deliveryCharacter',{name:currentGameClient.state!.me.name})),'실제 계정 닉네임');
+ assertBrowserCondition(currentReviewSection?.textContent?.includes(t('npc.deliveryPlayer',{name:currentGameClient.state!.me.name})),'실제 계정 닉네임');
  assertBrowserCondition(currentReviewSection?.textContent?.includes(t('npc.deliveryMaterial',{name:currentScenarioContext.materialName,quantity:currentScenarioContext.requiredQuantity})),'실제 차감 재료');
  assertBrowserCondition(currentReviewSection?.textContent?.includes(t('journal.reward',{amount:currentScenarioContext.rewardAmount})),'실제 보상');
  await verifySavedInventory(currentScenarioContext.requiredQuantity+1,10);

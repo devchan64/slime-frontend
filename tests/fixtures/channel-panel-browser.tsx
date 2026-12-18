@@ -9,7 +9,7 @@ import {t,setLocale} from '../../src/i18n';
 const currentAssertionLabels:string[]=[];
 const currentCommandRecords:Array<{path:string;body:unknown}>=[];
 const currentTransferFlags:boolean[]=[];
-const currentInitialState={protocolVersion:1,generation:1,epoch:2,cursor:1,serverTime:100,channel:{id:'meadow',address:'a1',mapDefinitionId:'meadow'},
+const currentInitialState={protocolVersion:2,generation:1,epoch:2,cursor:1,serverTime:100,channel:{id:'meadow',address:'a1',mapDefinitionId:'meadow'},
   location:{id:'map:meadow',kind:'FIELD',mapId:'meadow',chatRoomId:'map:meadow',roomReady:true},map:{id:'meadow'},
   me:{id:'hero',mode:'FIELD',battleId:null,partyId:null,hp:10,fp:10,version:1},battle:null,reservation:null} as State;
 const currentChannelRecords=[

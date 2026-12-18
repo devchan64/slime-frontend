@@ -9,13 +9,13 @@ function validateJournalRecord(currentRecordValue, expectedRecordKeys) {
 export function parseMainEventJournal(currentResponseValue) {
     const currentCapacityPresent = !!currentResponseValue && typeof currentResponseValue === 'object'
         && (Object.hasOwn(currentResponseValue, 'acceptedCount') || Object.hasOwn(currentResponseValue, 'maximumAcceptedCount'));
-    validateJournalRecord(currentResponseValue, ['serverTime', 'characterVersion', 'entries',
+    validateJournalRecord(currentResponseValue, ['serverTime', 'playerVersion', 'entries',
         ...(currentCapacityPresent ? ['acceptedCount', 'maximumAcceptedCount'] : [])]);
     if (currentCapacityPresent && (!Number.isSafeInteger(currentResponseValue.acceptedCount) || currentResponseValue.acceptedCount < 0
         || !Number.isSafeInteger(currentResponseValue.maximumAcceptedCount) || currentResponseValue.maximumAcceptedCount < 1))
         throw new Error(JOURNAL_INVALID_MESSAGE);
-    if (!validJournalNumber(currentResponseValue.serverTime) || !Number.isSafeInteger(currentResponseValue.characterVersion)
-        || currentResponseValue.characterVersion < 0 || !Array.isArray(currentResponseValue.entries))
+    if (!validJournalNumber(currentResponseValue.serverTime) || !Number.isSafeInteger(currentResponseValue.playerVersion)
+        || currentResponseValue.playerVersion < 0 || !Array.isArray(currentResponseValue.entries))
         throw new Error(JOURNAL_INVALID_MESSAGE);
     const observedEventIdentifiers = new Set();
     for (const currentJournalEntry of currentResponseValue.entries) {

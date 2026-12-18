@@ -21,7 +21,7 @@ function validateProcessingMetadata(currentRecipeValue) {
 export function parseRefiningContracts(currentResponseValue) {
     const currentContractIdentifiers = new Set();
     if (!currentResponseValue || !Number.isFinite(currentResponseValue.serverTime) || currentResponseValue.serverTime < 0
-        || !isRefiningInteger(currentResponseValue.characterVersion) || !Array.isArray(currentResponseValue.entries)
+        || !isRefiningInteger(currentResponseValue.playerVersion) || !Array.isArray(currentResponseValue.entries)
         || !(currentResponseValue.nextCursor === null || typeof currentResponseValue.nextCursor === 'string' && currentResponseValue.nextCursor.trim()))
         throw new Error('정제 계약 목록이 올바르지 않습니다.');
     for (const currentContractEntry of currentResponseValue.entries) {
@@ -73,7 +73,7 @@ export function parseRefiningCatalog(currentResponseValue) {
 }
 export function parseRefiningQuote(currentResponseValue) {
     validateRefiningRecipe(currentResponseValue?.quote);
-    if (!/^[0-9a-f]{64}$/.test(currentResponseValue.quoteToken) || ![currentResponseValue.characterVersion, currentResponseValue.ownedCoins, currentResponseValue.quote.ownedQuantity].every(isRefiningInteger))
+    if (!/^[0-9a-f]{64}$/.test(currentResponseValue.quoteToken) || ![currentResponseValue.playerVersion, currentResponseValue.ownedCoins, currentResponseValue.quote.ownedQuantity].every(isRefiningInteger))
         throw new Error('정제 견적이 올바르지 않습니다.');
     return currentResponseValue;
 }

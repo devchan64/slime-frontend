@@ -10,8 +10,8 @@ import './equipment.css';
 const EQUIPMENT_SLOT_LABEL_KEYS = {main_hand:'mainHand', off_hand:'offHand', body:'body', back:'back', feet:'feet', tool:'tool'} as const;
 
 
-export function EquipmentPanel({gameSessionClient, actionsAreDisabled, characterStateVersion, initialBagSelection, returnToBagSelection}: {
-  gameSessionClient: Client; actionsAreDisabled: boolean; characterStateVersion: number; initialBagSelection?: BagEquipmentSelection; returnToBagSelection?: () => void;
+export function EquipmentPanel({gameSessionClient, actionsAreDisabled, playerStateVersion, initialBagSelection, returnToBagSelection}: {
+  gameSessionClient: Client; actionsAreDisabled: boolean; playerStateVersion: number; initialBagSelection?: BagEquipmentSelection; returnToBagSelection?: () => void;
 }) {
   const {t: translateEquipmentText, locale: currentLocaleCode} = useTranslation();
   const [historyInstanceIdentifier,setHistoryInstanceIdentifier] = useState<string | null>(null);
@@ -23,12 +23,12 @@ export function EquipmentPanel({gameSessionClient, actionsAreDisabled, character
   const [unresolvedEquipmentCommand, setUnresolvedEquipmentCommand] = useState<EquipmentLoadoutCommand | null>(null);
   const equipmentPanelActive = useRef(false);
   const equipmentRequestActive = useRef(false);
-  const initialSessionIdentity = useRef({owner:gameSessionClient.tokens?.user_id, generation:gameSessionClient.state?.generation, epoch:gameSessionClient.state?.epoch, character:gameSessionClient.state?.me.id});
+  const initialSessionIdentity = useRef({owner:gameSessionClient.tokens?.user_id, generation:gameSessionClient.state?.generation, epoch:gameSessionClient.state?.epoch, playerId:gameSessionClient.state?.me.id});
   function equipmentSessionMatches() {
     return equipmentPanelActive.current && initialSessionIdentity.current.owner === gameSessionClient.tokens?.user_id
       && initialSessionIdentity.current.generation === gameSessionClient.state?.generation
       && initialSessionIdentity.current.epoch === gameSessionClient.state?.epoch
-      && initialSessionIdentity.current.character === gameSessionClient.state?.me.id;
+      && initialSessionIdentity.current.playerId === gameSessionClient.state?.me.id;
   }
   async function refreshEquipmentInventory(requestedEquipmentCursors: string[] = [''], preserveInventoryVersion = false) {
     const afterInstanceIdentifier=requestedEquipmentCursors[requestedEquipmentCursors.length-1];
@@ -37,7 +37,7 @@ export function EquipmentPanel({gameSessionClient, actionsAreDisabled, character
       + (afterInstanceIdentifier ? `?after=${encodeURIComponent(afterInstanceIdentifier)}` : '')));
     if (!equipmentSessionMatches()) return;
     try {
-      if(preserveInventoryVersion && (!currentInventoryPage || currentInventoryPage.characterVersion!==receivedInventoryPage.characterVersion)) throw new LocalizedError('equipment.inventoryChanged');
+      if(preserveInventoryVersion && (!currentInventoryPage || currentInventoryPage.playerVersion!==receivedInventoryPage.playerVersion)) throw new LocalizedError('equipment.inventoryChanged');
       setCurrentInventoryPage(receivedInventoryPage);
       setEquipmentPageCursorHistory(requestedEquipmentCursors);
     } catch (currentInventoryError) {
@@ -54,8 +54,8 @@ export function EquipmentPanel({gameSessionClient, actionsAreDisabled, character
   }
   useEffect(() => {equipmentPanelActive.current = true; return () => {equipmentPanelActive.current = false;};}, []);
   useEffect(() => {
-    if (!currentInventoryPage || characterStateVersion > currentInventoryPage.characterVersion) void loadEquipmentInventory(currentInventoryPage ? undefined : initialBagSelection?.pageCursors);
-  }, [characterStateVersion]);
+    if (!currentInventoryPage || playerStateVersion > currentInventoryPage.playerVersion) void loadEquipmentInventory(currentInventoryPage ? undefined : initialBagSelection?.pageCursors);
+  }, [playerStateVersion]);
   async function submitEquipmentCommand(currentLoadoutCommand: EquipmentLoadoutCommand) {
     if (equipmentRequestActive.current || actionsAreDisabled || !equipmentSessionMatches()) return;
     equipmentRequestActive.current = true; setEquipmentRequestPending(true); setCurrentEquipmentNotice('');
@@ -66,9 +66,9 @@ export function EquipmentPanel({gameSessionClient, actionsAreDisabled, character
       equipmentChangeConfirmed = true; setUnresolvedEquipmentCommand(null);
       await refreshEquipmentInventory();
       if (!equipmentSessionMatches()) return;
-      const receivedCharacterState = await gameSessionClient.request('/v1/game/state');
+      const receivedPlayerState = await gameSessionClient.request('/v1/game/state');
       if (equipmentSessionMatches()) {
-        gameSessionClient.accept(receivedCharacterState);
+        gameSessionClient.accept(receivedPlayerState);
         setCurrentEquipmentNotice({key:'equipment.saved'});
       }
     } catch (currentRequestError) {
@@ -84,7 +84,7 @@ export function EquipmentPanel({gameSessionClient, actionsAreDisabled, character
   }
   function selectEquipmentInstance(currentInstanceEntry: EquipmentInstanceEntry | null) {
     if (!currentInventoryPage || unresolvedEquipmentCommand) return;
-    void submitEquipmentCommand({requestId:crypto.randomUUID(), expectedVersion:currentInventoryPage.characterVersion,
+    void submitEquipmentCommand({requestId:crypto.randomUUID(), expectedVersion:currentInventoryPage.playerVersion,
       slot:selectedEquipmentSlot, instanceId:currentInstanceEntry?.instanceId ?? null, expectedInstanceVersion:currentInstanceEntry?.stateVersion ?? null});
   }
   const equipmentActionsLocked = actionsAreDisabled || equipmentRequestPending || !!unresolvedEquipmentCommand;

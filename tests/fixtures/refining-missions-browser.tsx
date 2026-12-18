@@ -9,15 +9,15 @@ const settleMissionRender=()=>new Promise(currentResolveCallback=>setTimeout(cur
 function findMissionButton(currentLocaleKey:string){const currentButtonElement=[...document.querySelectorAll('button')].find(currentElement=>currentElement.textContent===t(currentLocaleKey));if(!currentButtonElement)throw new Error(currentLocaleKey);return currentButtonElement;}
 (async()=>{try{
  setLocale(location.hash==='#en'?'en':'ko');
- const currentMissionRecord={characterId:'hero',requestId:'11111111-1111-4111-8111-111111111111',status:'ACTIVE',acceptedAt:100,quote:{definitionSnapshot:{missionId:'refine-hide',cityId:'iseulon',receiverNpcId:'merchant',collectionId:'hide',grade:'low',quantity:2,rewardP:10},deposit:{depositP:96},rewardP:10,refining:{collectionId:'hide',inputQuantity:6,outputQuantity:2,grade:'low',costP:12,durationSeconds:60,outputMaterial:{name:'가죽',englishName:'Leather'}}}};
+ const currentMissionRecord={playerId:'hero',requestId:'11111111-1111-4111-8111-111111111111',status:'ACTIVE',acceptedAt:100,quote:{definitionSnapshot:{missionId:'refine-hide',cityId:'iseulon',receiverNpcId:'merchant',collectionId:'hide',grade:'low',quantity:2,rewardP:10},deposit:{depositP:96},rewardP:10,refining:{collectionId:'hide',inputQuantity:6,outputQuantity:2,grade:'low',costP:12,durationSeconds:60,outputMaterial:{name:'가죽',englishName:'Leather'}}}};
  let currentRequestCount=0;
  const currentGameClient:any={tokens:{user_id:'owner'},state:{generation:1,me:{id:'hero',version:4,mode:'FIELD'}},accept(currentAcceptedState:any){this.state=currentAcceptedState;},async request(currentRequestPath:string,currentRequestBody:any){
-  if(!currentRequestBody)return {characterVersion:4,serverTime:110,nextOffset:null,entries:[structuredClone(currentMissionRecord)],destinations:{[currentMissionRecord.requestId]:{refiningCityNameTranslations:{ko:"이슬온",en:"Iseulon"},receiverCityNameTranslations:{ko:"돌온",en:"Stonewarm"},receiverName:"대장장이"}}};
+  if(!currentRequestBody)return {playerVersion:4,serverTime:110,nextOffset:null,entries:[structuredClone(currentMissionRecord)],destinations:{[currentMissionRecord.requestId]:{refiningCityNameTranslations:{ko:"이슬온",en:"Iseulon"},receiverCityNameTranslations:{ko:"돌온",en:"Stonewarm"},receiverName:"대장장이"}}};
   currentRequestRecords.push({path:currentRequestPath,body:structuredClone(currentRequestBody)});
   if(++currentRequestCount===1)throw new TypeError('응답 유실');
   return {receipt:{...structuredClone(currentMissionRecord),status:'CANCELLED',cancelledAt:120},state:{generation:1,me:{id:'hero',version:5,mode:'FIELD'}}};
  }};
- const renderMissionPanel=()=>render(<RefiningMissionPanel gameSessionClient={currentGameClient} actionsAreDisabled={false} characterStateVersion={currentGameClient.state.me.version}/>,currentRootElement);
+ const renderMissionPanel=()=>render(<RefiningMissionPanel gameSessionClient={currentGameClient} actionsAreDisabled={false} playerStateVersion={currentGameClient.state.me.version}/>,currentRootElement);
  renderMissionPanel();await settleMissionRender();
  assertMissionBrowser(document.body.textContent!.includes(t('missions.payment',{deposit:96,cost:12,reward:10})),'담보·비용·보수 표시');
  assertMissionBrowser(document.body.textContent!.includes(t('missions.noRefund')),'무환불 안내 표시');

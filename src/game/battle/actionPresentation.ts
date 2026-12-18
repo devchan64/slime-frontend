@@ -47,7 +47,7 @@ export class BattleActionPresentation {
   private releaseSettingsListener:()=>void;
   private releaseSkipListener:()=>void;
   private battleResultOverlay:BattleResultOverlay;
-  constructor(private currentRenderScene:Phaser.Scene, private readBackgroundTextureKey: () => string, private readPlayerCharacterId: () => string | undefined){
+  constructor(private currentRenderScene:Phaser.Scene, private readBackgroundTextureKey: () => string, private readSessionPlayerId: () => string | undefined){
     this.battleResultOverlay=new BattleResultOverlay(currentRenderScene,PRESENTATION_LAYER_DEPTH+5);
     initializeBattleActionSettings();
     this.releaseSettingsListener=subscribeBattleActionSettings(()=>{if(!readBattleActionSettings().enabled)this.skipActionPresentation();});
@@ -118,7 +118,7 @@ export class BattleActionPresentation {
         const currentSameSide=currentActorUnits.every(currentOtherUnit=>currentOtherUnit.side===currentUnitRecord.side);
         const currentFacesRight=currentActorUnits.length===1?currentUnitRecord.side==='ally':currentSameSide?currentActorIndex===0:currentUnitRecord.side==='ally';
         currentRenderImage.setFlipX(shouldMirrorPresentationActor(resolveActorArtworkDirection(currentActorKind),currentFacesRight));
-        const currentActorLabel=currentUnitRecord.id===this.readPlayerCharacterId()?null:createBattleActorLabel(this.currentRenderScene,{x:currentBasePositionX,ground:currentGroundPosition,baseHeight:currentBaseHeight,text:currentUnitRecord.name,side:currentUnitRecord.side,zoom:currentMainCamera.zoom,depth:PRESENTATION_LAYER_DEPTH+4});
+        const currentActorLabel=currentUnitRecord.id===this.readSessionPlayerId()?null:createBattleActorLabel(this.currentRenderScene,{x:currentBasePositionX,ground:currentGroundPosition,baseHeight:currentBaseHeight,text:currentUnitRecord.name,side:currentUnitRecord.side,zoom:currentMainCamera.zoom,depth:PRESENTATION_LAYER_DEPTH+4});
         const currentIdleAsset=currentReadyAsset ?? ACTOR_IDLE_ASSETS[currentActorKind];
         const frameGeometry=this.readSpriteGeometry(currentIdleAsset);
         const currentHurtAsset=MONSTER_HURT_ASSETS[battleMonsterKind(currentActorKind)];

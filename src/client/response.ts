@@ -51,7 +51,7 @@ export async function readApiResponse(response: Response, locale: ApiLocale = "k
   // 게임 상태의 messages는 채팅 목록이며 번역 안내 계약과 별개다.
   if (response.ok && kind === "state") {
     const state = data as Record<string, unknown>;
-    if (state.protocolVersion !== 1 || !Array.isArray(state.messages)) throw invalidResponse();
+    if (state.protocolVersion !== 2 || !Array.isArray(state.messages)) throw invalidResponse();
     return state;
   }
   let message: string | undefined;

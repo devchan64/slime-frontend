@@ -1,5 +1,5 @@
 export function parseGuildRecruitmentPage(currentResponseValue){
-  if(!currentResponseValue||!Number.isSafeInteger(currentResponseValue.characterVersion)||currentResponseValue.characterVersion<0||!Array.isArray(currentResponseValue.entries))
+  if(!currentResponseValue||!Number.isSafeInteger(currentResponseValue.playerVersion)||currentResponseValue.playerVersion<0||!Array.isArray(currentResponseValue.entries))
     throw new Error('모집 후보 등록 응답 형식이 올바르지 않습니다.');
   const currentCityIdentifiers=new Set();
   for(const currentRegistrationEntry of currentResponseValue.entries){
@@ -11,5 +11,5 @@ export function parseGuildRecruitmentPage(currentResponseValue){
 }
 export function validateGuildRegistrationResult(currentResponseValue,currentCityIdentifier,currentRegistrationEnabled){
   if(!currentResponseValue||currentResponseValue.cityId!==currentCityIdentifier||currentResponseValue.registered!==currentRegistrationEnabled
-    ||!Number.isSafeInteger(currentResponseValue.characterVersion)||currentResponseValue.characterVersion<0)throw new Error('모집 후보 변경 응답이 요청과 다릅니다.');
+    ||!Number.isSafeInteger(currentResponseValue.playerVersion)||currentResponseValue.playerVersion<0)throw new Error('모집 후보 변경 응답이 요청과 다릅니다.');
 }

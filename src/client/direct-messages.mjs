@@ -22,13 +22,13 @@ export class DirectMessageClient {
   constructor(currentRequestFunction,currentSessionFunction,currentClockFunction=()=>performance.now()){
     this.currentRequestFunction=currentRequestFunction;this.currentSessionFunction=currentSessionFunction;
     this.currentSessionIdentity=currentSessionFunction();this.currentClockFunction=currentClockFunction;
-    requireDirectMessageValue(isDirectMessageIdentifier(this.currentSessionIdentity?.characterId)&&Number.isSafeInteger(this.currentSessionIdentity?.generation),'sessionChanged');
+    requireDirectMessageValue(isDirectMessageIdentifier(this.currentSessionIdentity?.playerId)&&Number.isSafeInteger(this.currentSessionIdentity?.generation),'sessionChanged');
     this.currentPendingRequest=null;this.currentSendActive=false;this.currentClientDisposed=false;this.currentServerAnchor=null;
   }
   disposeDirectMessages(){this.currentClientDisposed=true;this.currentPendingRequest=null;this.currentServerAnchor=null;}
   requireDirectMessageSession(){
     const currentSessionIdentity=this.currentSessionFunction();
-    if(this.currentClientDisposed||currentSessionIdentity?.characterId!==this.currentSessionIdentity.characterId||currentSessionIdentity?.generation!==this.currentSessionIdentity.generation){
+    if(this.currentClientDisposed||currentSessionIdentity?.playerId!==this.currentSessionIdentity.playerId||currentSessionIdentity?.generation!==this.currentSessionIdentity.generation){
       this.disposeDirectMessages();throw new DirectMessageClientError('sessionChanged');
     }
   }
@@ -56,13 +56,13 @@ export class DirectMessageClient {
   async sendDirectMessageText(currentPeerIdentifier,currentMessageText){
     this.requireDirectMessageSession();
     requireDirectMessageValue(!this.currentSendActive&&!this.readPendingDirectMessage(),'pendingSend');
-    requireDirectMessageValue(isDirectMessageIdentifier(currentPeerIdentifier)&&currentPeerIdentifier!==this.currentSessionIdentity.characterId,'invalidRecipient');
+    requireDirectMessageValue(isDirectMessageIdentifier(currentPeerIdentifier)&&currentPeerIdentifier!==this.currentSessionIdentity.playerId,'invalidRecipient');
     requireDirectMessageValue(typeof currentMessageText==='string'&&currentMessageText.trim().length>0&&Array.from(currentMessageText).length<=DIRECT_MESSAGE_TEXT_LIMIT,'invalidText');
     this.currentSendActive=true;
     try{
       const currentRequestStarted=this.currentClockFunction();
       const currentRequestTicket=await this.requestDirectMessageData('/request-id');
-      requireDirectMessageValue(currentRequestTicket.characterId===this.currentSessionIdentity.characterId&&typeof currentRequestTicket.requestId==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(currentRequestTicket.requestId));
+      requireDirectMessageValue(currentRequestTicket.playerId===this.currentSessionIdentity.playerId&&typeof currentRequestTicket.requestId==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(currentRequestTicket.requestId));
       const currentIssuedTimestamp=parseInt(currentRequestTicket.requestId.replaceAll('-','').slice(0,12),16)/1000;
       requireDirectMessageValue(currentRequestTicket.firstSendBefore===currentIssuedTimestamp+60&&currentRequestTicket.expiresAt===currentIssuedTimestamp+30*86400);
       this.acceptDirectMessageTime(currentIssuedTimestamp,currentRequestStarted);
@@ -98,22 +98,22 @@ export class DirectMessageClient {
     requireDirectMessageValue(isDirectMessageTimestamp(currentConversationPage.serverTime));
     const currentPeerIdentifiers=new Set();
     for(const currentConversationEntry of currentConversationPage.entries){
-      requireDirectMessageValue(isDirectMessageIdentifier(currentConversationEntry.characterId)&&currentConversationEntry.characterId!==this.currentSessionIdentity.characterId&&typeof currentConversationEntry.name==='string'&&isDirectMessageSequence(currentConversationEntry.latestMessageId)&&isDirectMessageTimestamp(currentConversationEntry.sentAt)&&!currentPeerIdentifiers.has(currentConversationEntry.characterId));
-      currentPeerIdentifiers.add(currentConversationEntry.characterId);
+      requireDirectMessageValue(isDirectMessageIdentifier(currentConversationEntry.playerId)&&currentConversationEntry.playerId!==this.currentSessionIdentity.playerId&&typeof currentConversationEntry.name==='string'&&isDirectMessageSequence(currentConversationEntry.latestMessageId)&&isDirectMessageTimestamp(currentConversationEntry.sentAt)&&!currentPeerIdentifiers.has(currentConversationEntry.playerId));
+      currentPeerIdentifiers.add(currentConversationEntry.playerId);
     }
     return currentConversationPage;
   }
   async readDirectMessageHistory(currentPeerIdentifier,currentBeforeSequence=null){
-    requireDirectMessageValue(isDirectMessageIdentifier(currentPeerIdentifier)&&currentPeerIdentifier!==this.currentSessionIdentity.characterId,'invalidRecipient');
+    requireDirectMessageValue(isDirectMessageIdentifier(currentPeerIdentifier)&&currentPeerIdentifier!==this.currentSessionIdentity.playerId,'invalidRecipient');
     requireDirectMessageValue(currentBeforeSequence===null||isDirectMessageSequence(currentBeforeSequence));
     const currentHistoryPage=await this.requestDirectMessageData('/conversations/'+encodeURIComponent(currentPeerIdentifier)+'/messages'+(currentBeforeSequence?'?before='+currentBeforeSequence:''));
     validateDirectMessagePage(currentHistoryPage);
-    requireDirectMessageValue(isDirectMessageTimestamp(currentHistoryPage.serverTime)&&currentHistoryPage.peer?.characterId===currentPeerIdentifier&&typeof currentHistoryPage.peer.name==='string'&&typeof currentHistoryPage.blocked==='boolean');
+    requireDirectMessageValue(isDirectMessageTimestamp(currentHistoryPage.serverTime)&&currentHistoryPage.peer?.playerId===currentPeerIdentifier&&typeof currentHistoryPage.peer.name==='string'&&typeof currentHistoryPage.blocked==='boolean');
     let currentPreviousSequence=0n;
     for(const currentMessageEntry of currentHistoryPage.entries){
       requireDirectMessageValue(isDirectMessageSequence(currentMessageEntry.messageId)&&BigInt(currentMessageEntry.messageId)>currentPreviousSequence
         &&(currentBeforeSequence===null||BigInt(currentMessageEntry.messageId)<BigInt(currentBeforeSequence))
-        &&((currentMessageEntry.senderId===this.currentSessionIdentity.characterId&&currentMessageEntry.recipientId===currentPeerIdentifier)||(currentMessageEntry.recipientId===this.currentSessionIdentity.characterId&&currentMessageEntry.senderId===currentPeerIdentifier))
+        &&((currentMessageEntry.senderId===this.currentSessionIdentity.playerId&&currentMessageEntry.recipientId===currentPeerIdentifier)||(currentMessageEntry.recipientId===this.currentSessionIdentity.playerId&&currentMessageEntry.senderId===currentPeerIdentifier))
         &&typeof currentMessageEntry.text==='string'&&Array.from(currentMessageEntry.text).length>0&&Array.from(currentMessageEntry.text).length<=DIRECT_MESSAGE_TEXT_LIMIT
         &&isDirectMessageTimestamp(currentMessageEntry.sentAt)&&isDirectMessageTimestamp(currentMessageEntry.expiresAt)&&currentMessageEntry.expiresAt>currentMessageEntry.sentAt);
       currentPreviousSequence=BigInt(currentMessageEntry.messageId);
@@ -132,17 +132,17 @@ export class DirectMessageClient {
     return currentReceiptValue;
   }
   async setDirectMessageBlock(currentPeerIdentifier,currentBlockedValue){
-    requireDirectMessageValue(isDirectMessageIdentifier(currentPeerIdentifier)&&currentPeerIdentifier!==this.currentSessionIdentity.characterId,'invalidRecipient');
+    requireDirectMessageValue(isDirectMessageIdentifier(currentPeerIdentifier)&&currentPeerIdentifier!==this.currentSessionIdentity.playerId,'invalidRecipient');
     requireDirectMessageValue(typeof currentBlockedValue==='boolean');
     const currentBlockReceipt=await this.requestDirectMessageData('/blocks/'+encodeURIComponent(currentPeerIdentifier),{blocked:currentBlockedValue},'PUT');
-    requireDirectMessageValue(currentBlockReceipt.characterId===currentPeerIdentifier&&currentBlockReceipt.blocked===currentBlockedValue);
+    requireDirectMessageValue(currentBlockReceipt.playerId===currentPeerIdentifier&&currentBlockReceipt.blocked===currentBlockedValue);
     return currentBlockReceipt;
   }
   async listDirectMessageBlocks(currentAfterIdentifier=null){
     requireDirectMessageValue(currentAfterIdentifier===null||isDirectMessageIdentifier(currentAfterIdentifier));
     const currentBlockPage=await this.requestDirectMessageData('/blocks'+(currentAfterIdentifier?'?after='+encodeURIComponent(currentAfterIdentifier):''));
     requireDirectMessageValue(Array.isArray(currentBlockPage.entries)&&currentBlockPage.entries.length<=50&&(currentBlockPage.nextCursor===null||isDirectMessageIdentifier(currentBlockPage.nextCursor)));
-    for(const currentBlockedEntry of currentBlockPage.entries)requireDirectMessageValue(isDirectMessageIdentifier(currentBlockedEntry.characterId)&&typeof currentBlockedEntry.name==='string');
+    for(const currentBlockedEntry of currentBlockPage.entries)requireDirectMessageValue(isDirectMessageIdentifier(currentBlockedEntry.playerId)&&typeof currentBlockedEntry.name==='string');
     return currentBlockPage;
   }
 }

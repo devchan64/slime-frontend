@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 const currentCompiledBundle=await build({entryPoints:['src/client/guildTrade.ts'],bundle:true,write:false,platform:'node',format:'esm'});
 const {parseGuildMaterialCatalog,parseGuildMaterialQuote,validateGuildSaleReceipt}=await import(`data:text/javascript;base64,${Buffer.from(currentCompiledBundle.outputFiles[0].text).toString('base64')}`);
-const currentMaterialFixture={characterVersion:1,policyVersion:1,maximumQuantity:100,items:[{materialId:'herb',quantity:3,unitPriceP:2,nameTranslations:{ko:'약초',en:'Herb'}}]};
-const currentQuoteFixture={characterVersion:1,policyVersion:1,maximumQuantity:100,materialId:'herb',quantity:2,unitPriceP:2,totalPriceP:4};
+const currentMaterialFixture={playerVersion:1,policyVersion:1,maximumQuantity:100,items:[{materialId:'herb',quantity:3,unitPriceP:2,nameTranslations:{ko:'약초',en:'Herb'}}]};
+const currentQuoteFixture={playerVersion:1,policyVersion:1,maximumQuantity:100,materialId:'herb',quantity:2,unitPriceP:2,totalPriceP:4};
 test('보유 수량·가격과 요청 대상이 일치하는 견적만 허용한다',()=>{
  assert.equal(parseGuildMaterialCatalog(currentMaterialFixture).items.length,1);
  assert.equal(parseGuildMaterialQuote(currentQuoteFixture,'herb',2).totalPriceP,4);

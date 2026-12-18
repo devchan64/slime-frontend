@@ -4,7 +4,7 @@ import {build} from 'esbuild';
 const currentCompiledBundle=await build({entryPoints:['src/client/partyFormation.ts'],bundle:true,write:false,platform:'node',format:'esm'});
 const {parsePartyCandidatePage,validatePartyFormationReceipt}=await import(`data:text/javascript;base64,${Buffer.from(currentCompiledBundle.outputFiles[0].text).toString('base64')}`);
 test('후보 응답의 도시·중복·정원을 검증한다',()=>{
- const currentPageFixture={cityId:'iseulon',characterVersion:1,serverTime:10,nextCursor:null,entries:[{characterId:'hero',name:'모험가',source:'USER',status:'AVAILABLE',cpEligible:true,remainingBorrowerSlots:3}]};
+ const currentPageFixture={cityId:'iseulon',playerVersion:1,serverTime:10,nextCursor:null,entries:[{playerId:'hero',name:'모험가',source:'USER',status:'AVAILABLE',cpEligible:true,remainingBorrowerSlots:3}]};
  assert.equal(parsePartyCandidatePage(currentPageFixture,'iseulon').entries.length,1);
  assert.throws(()=>parsePartyCandidatePage(currentPageFixture,'other'));
  assert.throws(()=>parsePartyCandidatePage({...currentPageFixture,entries:[...currentPageFixture.entries,...currentPageFixture.entries]},'iseulon'));
@@ -20,11 +20,11 @@ test('편성 영수증은 요청·동작·최종 목록과 일치해야 한다',
 });
 
 test('길드 후보를 이전 유저 목록과 구분하고 잘못된 계약을 거절한다',()=>{
- const currentGuildCandidate={characterId:'guild:novice',name:'초보 길드원',source:'GUILD',status:'AVAILABLE',cpEligible:true,remainingBorrowerSlots:1,costP:0,contractDays:7};
- const currentPageFixture={cityId:'iseulon',characterVersion:1,serverTime:10,nextCursor:null,entries:[],guildEntries:[currentGuildCandidate]};
+ const currentGuildCandidate={playerId:'guild:novice',name:'초보 길드원',source:'GUILD',status:'AVAILABLE',cpEligible:true,remainingBorrowerSlots:1,costP:0,contractDays:7};
+ const currentPageFixture={cityId:'iseulon',playerVersion:1,serverTime:10,nextCursor:null,entries:[],guildEntries:[currentGuildCandidate]};
  assert.equal(parsePartyCandidatePage(currentPageFixture,'iseulon').entries[0].source,'GUILD');
  assert.equal(currentPageFixture.entries.length,0);
  assert.throws(()=>parsePartyCandidatePage({...currentPageFixture,guildEntries:[{...currentGuildCandidate,costP:1}]},'iseulon'));
- assert.throws(()=>parsePartyCandidatePage({...currentPageFixture,guildEntries:[{...currentGuildCandidate,characterId:'guild:unknown'}]},'iseulon'));
+ assert.throws(()=>parsePartyCandidatePage({...currentPageFixture,guildEntries:[{...currentGuildCandidate,playerId:'guild:unknown'}]},'iseulon'));
  assert.throws(()=>parsePartyCandidatePage({...currentPageFixture,guildEntries:[currentGuildCandidate,currentGuildCandidate]},'iseulon'));
 });

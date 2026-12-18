@@ -7,7 +7,7 @@ import {validateMissionPage,validateMissionCancellation,type RefiningMissionPage
 import {useTranslation} from '../i18n';
 
 type MissionCancellationRequest={record:RefiningMissionRecord;payload:{expectedVersion:number}};
-export function RefiningMissionPanel({gameSessionClient,actionsAreDisabled,characterStateVersion}:{gameSessionClient:Client;actionsAreDisabled:boolean;characterStateVersion:number}){
+export function RefiningMissionPanel({gameSessionClient,actionsAreDisabled,playerStateVersion}:{gameSessionClient:Client;actionsAreDisabled:boolean;playerStateVersion:number}){
  const {t:translateMissionText,locale:currentLocaleCode}=useTranslation();
  const [currentMissionPage,setCurrentMissionPage]=useState<RefiningMissionPage|null>(null);
  const [currentSelectedMission,setCurrentSelectedMission]=useState<RefiningMissionRecord|null>(null);
@@ -15,15 +15,15 @@ export function RefiningMissionPanel({gameSessionClient,actionsAreDisabled,chara
  const [currentRequestPending,setCurrentRequestPending]=useState(false);
  const [currentMissionNotice,setCurrentMissionNotice]=useState<Notice>('');
  const currentMountedReference=useRef(false),currentBusyReference=useRef(false);
- const currentSessionIdentity=useRef({owner:gameSessionClient.tokens?.user_id,character:gameSessionClient.state?.me.id,generation:gameSessionClient.state?.generation,epoch:gameSessionClient.state?.epoch});
- function missionSessionMatches(){return currentMountedReference.current&&currentSessionIdentity.current.owner===gameSessionClient.tokens?.user_id&&currentSessionIdentity.current.character===gameSessionClient.state?.me.id&&currentSessionIdentity.current.generation===gameSessionClient.state?.generation&&currentSessionIdentity.current.epoch===gameSessionClient.state?.epoch;}
+ const currentSessionIdentity=useRef({owner:gameSessionClient.tokens?.user_id,playerId:gameSessionClient.state?.me.id,generation:gameSessionClient.state?.generation,epoch:gameSessionClient.state?.epoch});
+ function missionSessionMatches(){return currentMountedReference.current&&currentSessionIdentity.current.owner===gameSessionClient.tokens?.user_id&&currentSessionIdentity.current.playerId===gameSessionClient.state?.me.id&&currentSessionIdentity.current.generation===gameSessionClient.state?.generation&&currentSessionIdentity.current.epoch===gameSessionClient.state?.epoch;}
  async function loadMissionRecords(currentPageOffset=0){
   if(currentBusyReference.current||!missionSessionMatches())return;
   currentBusyReference.current=true;setCurrentRequestPending(true);setCurrentMissionNotice('');setCurrentSelectedMission(null);
   try{
-   const currentReceivedPage=validateMissionPage(await gameSessionClient.request('/v1/game/refining-missions?offset='+currentPageOffset),currentSessionIdentity.current.character!,currentPageOffset);
+   const currentReceivedPage=validateMissionPage(await gameSessionClient.request('/v1/game/refining-missions?offset='+currentPageOffset),currentSessionIdentity.current.playerId!,currentPageOffset);
    if(!missionSessionMatches())return;
-   if(currentReceivedPage.characterVersion!==gameSessionClient.state?.me.version)throw new Error(translateMissionText('missions.changed'));
+   if(currentReceivedPage.playerVersion!==gameSessionClient.state?.me.version)throw new Error(translateMissionText('missions.changed'));
    setCurrentMissionPage(currentReceivedPage);
   }catch(currentRequestError){if(missionSessionMatches())setCurrentMissionNotice(currentRequestError as Error);}
   finally{currentBusyReference.current=false;if(missionSessionMatches())setCurrentRequestPending(false);}
@@ -35,8 +35,8 @@ export function RefiningMissionPanel({gameSessionClient,actionsAreDisabled,chara
   try{
    const currentResponseRecord=await gameSessionClient.request('/v1/game/refining-missions/'+currentCancellationRequest.record.requestId+'/cancel',currentCancellationRequest.payload);
    if(!missionSessionMatches())return;
-   validateMissionCancellation(currentResponseRecord.receipt,currentCancellationRequest.record,currentSessionIdentity.current.character!);
-   if(currentResponseRecord.state?.me.id!==currentSessionIdentity.current.character||currentResponseRecord.state?.generation!==currentSessionIdentity.current.generation||currentResponseRecord.state?.epoch!==currentSessionIdentity.current.epoch||!Number.isSafeInteger(currentResponseRecord.state?.me.version)||currentResponseRecord.state.me.version<=currentCancellationRequest.payload.expectedVersion)throw new Error(translateMissionText('missions.invalidReceipt'));
+   validateMissionCancellation(currentResponseRecord.receipt,currentCancellationRequest.record,currentSessionIdentity.current.playerId!);
+   if(currentResponseRecord.state?.me.id!==currentSessionIdentity.current.playerId||currentResponseRecord.state?.generation!==currentSessionIdentity.current.generation||currentResponseRecord.state?.epoch!==currentSessionIdentity.current.epoch||!Number.isSafeInteger(currentResponseRecord.state?.me.version)||currentResponseRecord.state.me.version<=currentCancellationRequest.payload.expectedVersion)throw new Error(translateMissionText('missions.invalidReceipt'));
    gameSessionClient.accept(currentResponseRecord.state);
    setCurrentMissionPage(null);setCurrentSelectedMission(null);setCurrentUncertainRequest(null);setCurrentMissionNotice({key:'missions.cancelled'});
   }catch(currentRequestError){
@@ -55,7 +55,7 @@ export function RefiningMissionPanel({gameSessionClient,actionsAreDisabled,chara
    <p>{translateMissionText('missions.acceptedAt',{time:new Date(currentMissionRecord.acceptedAt*1000).toLocaleString(currentLocaleCode==='ko'?'ko-KR':'en-US')})}</p>
   </>;
  }
- const currentPageStale=!!currentMissionPage&&currentMissionPage.characterVersion!==characterStateVersion;
+ const currentPageStale=!!currentMissionPage&&currentMissionPage.playerVersion!==playerStateVersion;
  const currentActionsLocked=actionsAreDisabled||currentRequestPending||!!currentUncertainRequest||currentPageStale||gameSessionClient.state?.me.mode!=='FIELD'||!!gameSessionClient.state?.battle||!!gameSessionClient.state?.reservation;
  return <section class="card" aria-label={translateMissionText('missions.title')}>
   <div class="quest-journal-toolbar"><h3>{translateMissionText('missions.title')}</h3>
@@ -78,7 +78,7 @@ export function RefiningMissionPanel({gameSessionClient,actionsAreDisabled,chara
       <p class="mission-cancel-warning">{translateMissionText('missions.noRefund')}</p>
       {confirmingMissionCancellation?<div class="mission-cancel-actions">
        <button class="secondary" disabled={currentRequestPending} onClick={()=>setCurrentSelectedMission(null)}>{translateMissionText('missions.keep')}</button>
-       <button disabled={currentActionsLocked} onClick={()=>void cancelMissionRecord({record:currentMissionRecord,payload:{expectedVersion:currentMissionPage.characterVersion}})}>{translateMissionText('missions.confirm')}</button>
+       <button disabled={currentActionsLocked} onClick={()=>void cancelMissionRecord({record:currentMissionRecord,payload:{expectedVersion:currentMissionPage.playerVersion}})}>{translateMissionText('missions.confirm')}</button>
       </div>:<button class="secondary" disabled={currentActionsLocked} onClick={()=>setCurrentSelectedMission(currentMissionRecord)}>{translateMissionText('missions.cancel')}</button>}
      </>}
     </section>

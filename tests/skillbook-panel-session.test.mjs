@@ -29,7 +29,7 @@ async function inspectBookPanelSession(currentSessionMutation,currentFacilityIde
     const previousStateWrites=currentStateWrites;
     currentSessionMutation(currentSessionClient,currentCleanupCallbacks);
     currentQuoteButton.props.onClick();assert.equal(currentRequestCount,1);
-    resolvePendingRequest({characterVersion:1,cards:[],catalog:[]});
+    resolvePendingRequest({playerVersion:1,cards:[],catalog:[]});
     await new Promise(currentResolveValue=>setImmediate(currentResolveValue));
     return currentStateWrites-previousStateWrites;
   }finally{globalThis.skillbookPanelHarness=previousHarnessValue;}

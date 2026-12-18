@@ -267,11 +267,11 @@ test('필드에서 자기 캐릭터가 보간 이동하면 카메라도 현재 �
  const currentTimestamp=performance.now();
  scene.fieldMotion.sync('map',[{id:'member:hero',cell:{column:2,row:2},point:{x:100,y:50,depth:0}}],currentTimestamp);
  scene.fieldMotion.sync('map',[{id:'member:hero',cell:{column:3,row:2},point:{x:164,y:82,depth:0}}],currentTimestamp);
- scene.followMovingCharacter();
+ scene.followMovingPlayer();
  assert.equal(recordedCenters.length,1);
  assert.ok(recordedCenters[0].horizontalPosition<164);
  assert.ok(recordedCenters[0].verticalPosition<82);
- scene.panStart={};scene.followMovingCharacter();
+ scene.panStart={};scene.followMovingPlayer();
  assert.equal(recordedCenters.length,1,'드래그 중에는 자동 추적하지 않는다');
 });
 
@@ -288,7 +288,7 @@ test('전투 이동은 필드 좌표 대신 본인 유닛의 보간 좌표를 �
  scene.calculateActorPlacement=cell=>{assert.deepEqual(cell,position);return {x:100,y:60};};
  const centers=[];
  scene.cameras={main:{centerOn:(x,y)=>centers.push([x,y])}};
- scene.followMovingCharacter();
+ scene.followMovingPlayer();
  assert.deepEqual(centers,[[88,56]]);
 });
 
@@ -302,8 +302,8 @@ test('프레임 지연으로 이동이 끝나도 카메라를 최종 좌표에 �
  currentSceneInstance.fieldMotion.sync('map',[{id:'member:hero',cell:{column:2,row:2},point:{x:100,y:50,depth:0}}],expiredMotionTimestamp);
  currentSceneInstance.fieldMotion.sync('map',[{id:'member:hero',cell:{column:3,row:2},point:{x:164,y:82,depth:0}}],expiredMotionTimestamp);
  currentSceneInstance.cameraFollowPending=true;
- currentSceneInstance.followMovingCharacter();
- currentSceneInstance.followMovingCharacter();
+ currentSceneInstance.followMovingPlayer();
+ currentSceneInstance.followMovingPlayer();
  assert.deepEqual(recordedCameraCenters,[{x:164,y:82}]);
 });
 
@@ -312,10 +312,10 @@ test('이동 카메라를 적용한 뒤 지형과 개체 표시 범위를 계산
  const recordedRenderStages=[];
  currentSceneInstance.cameras={main:{zoom:0}};
  currentSceneInstance.children={list:[]};
- for(const currentMethodName of ['followMovingCharacter','syncTerrainViewport','syncActorViewport','animateFieldActors'])
+ for(const currentMethodName of ['followMovingPlayer','syncTerrainViewport','syncActorViewport','animateFieldActors'])
   currentSceneInstance[currentMethodName]=()=>recordedRenderStages.push(currentMethodName);
  currentSceneInstance.update();
- assert.deepEqual(recordedRenderStages,['followMovingCharacter','syncTerrainViewport','syncActorViewport','animateFieldActors']);
+ assert.deepEqual(recordedRenderStages,['followMovingPlayer','syncTerrainViewport','syncActorViewport','animateFieldActors']);
 });
 
 
@@ -376,9 +376,9 @@ test('내 캐릭터 찾기는 정지 상태에서도 현재 배율로 필드와 
  scene.cameras={main:{zoom:1.5,centerOn:(x,y)=>centers.push([x,y])}};
  scene.calculateActorPlacement=({column,row})=>({x:column*10,y:row*10});
  scene.state={me:{id:'hero',position:{column:2,row:3}},battle:null};
- scene.focusCharacter();
+ scene.focusPlayer();
  scene.state.battle={units:[{id:'enemy',position:{column:1,row:1}},{id:'hero',position:{column:5,row:6}}]};
- scene.focusCharacter();
+ scene.focusPlayer();
  assert.deepEqual(centers,[[20,30],[50,60]]);
  assert.equal(scene.cameras.main.zoom,1.5);
 });

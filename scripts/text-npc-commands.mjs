@@ -24,7 +24,7 @@ export async function executeNpcCommand(currentTextClient,currentCommandName,cur
  if(currentCommandName==='npc'){
   currentTextClient.npcDialoguePage=null;
   const currentDialoguePage=currentActionName==='timed'?parseTimedEventPage(await currentTextClient.request('/v1/game/npcs/'+encodeURIComponent(currentNpcIdentifier)+'/timed-events?language=ko&offset='+(currentEventIdentifier??'0'))):parseNpcDialogue(await currentTextClient.request('/v1/game/npcs/'+encodeURIComponent(currentNpcIdentifier)+'/main-events?language=ko&includeDestination=true'));
-  if(currentDialoguePage.npc?.id!==currentNpcIdentifier||currentDialoguePage.npc.cityId!==currentGameState.map.id||captureDialogueContext(currentTextClient.state)!==currentDialogueContext||currentDialoguePage.characterVersion!==currentGameState.me.version)throw new Error('대화 대상 또는 상태가 변경되었습니다. state 조회 후 다시 대화하세요.');
+  if(currentDialoguePage.npc?.id!==currentNpcIdentifier||currentDialoguePage.npc.cityId!==currentGameState.map.id||captureDialogueContext(currentTextClient.state)!==currentDialogueContext||currentDialoguePage.playerVersion!==currentGameState.me.version)throw new Error('대화 대상 또는 상태가 변경되었습니다. state 조회 후 다시 대화하세요.');
   currentTextClient.npcDialoguePage={context:currentDialogueContext,data:currentDialoguePage};
   return sanitizeDialogueText(currentDialoguePage.npc.name)+' · 수령 '+currentDialoguePage.acceptedCount+'/'+currentDialoguePage.maximumAcceptedCount+'\n'+currentDialoguePage.entries.map(currentQuestEntry=>[
    sanitizeDialogueText(currentQuestEntry.title)+' ['+sanitizeDialogueText(currentQuestEntry.offerId??currentQuestEntry.eventId)+']',sanitizeDialogueText(currentQuestEntry.dialogue),
@@ -42,7 +42,7 @@ export async function executeNpcCommand(currentTextClient,currentCommandName,cur
  if(!currentSavedDialogue||currentSavedDialogue.context!==currentDialogueContext||currentSavedDialogue.data.npc.id!==currentNpcIdentifier||!currentQuestEntry?.canExecute||currentQuestEntry.action!==currentActionName)throw new Error('npc talk로 현재 조건·재료·보상을 먼저 확인하세요.');
  currentTextClient.npcDialoguePage=null;
  // 이 API는 requestId를 받지 않는다. 불명확한 결과는 journal/대화 조회로 확인한다.
- const currentActionResponse=await currentTextClient.request('/v1/game/'+(currentQuestEntry.offerId?'timed-events':'main-events')+'/'+encodeURIComponent(currentEventIdentifier)+'/'+currentActionName,{npcId:currentNpcIdentifier,expectedVersion:currentSavedDialogue.data.characterVersion});
+ const currentActionResponse=await currentTextClient.request('/v1/game/'+(currentQuestEntry.offerId?'timed-events':'main-events')+'/'+encodeURIComponent(currentEventIdentifier)+'/'+currentActionName,{npcId:currentNpcIdentifier,expectedVersion:currentSavedDialogue.data.playerVersion});
  if(currentQuestEntry.offerId)validateTimedEventAction(currentActionResponse,currentQuestEntry,currentActionName,currentGameState);
  currentTextClient.accept(currentActionResponse.state);
  return currentTextClient.state;

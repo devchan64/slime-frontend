@@ -15,8 +15,8 @@ function findClaimButton(currentNodeValue){
 test('정제 수령은 원래 세션에서 한 번 요청하고 상태·목록을 갱신한다',async()=>{
  for(const changeSessionBeforeClick of [false,true]){
   const currentRequestCalls=[];let currentStateIndex=0;let currentAcceptedCount=0;
-  const currentPanelPage={serverTime:150,characterVersion:1,nextCursor:null,entries:[{contractId:'one',facilityId:'workshop',startedAt:100,readyAt:130,claimedAt:null,status:'READY',quote:{grade:'low',outputQuantity:1,inputQuantity:2,costP:1,durationSeconds:30,outputMaterial:{materialId:'leather',name:'가죽',englishName:'Leather'}}}]};
-  const currentClientState={generation:1,location:{id:'city'},me:{id:'character',mode:'FIELD',battleId:null,position:{column:1,row:1},version:1}};
+  const currentPanelPage={serverTime:150,playerVersion:1,nextCursor:null,entries:[{contractId:'one',facilityId:'workshop',startedAt:100,readyAt:130,claimedAt:null,status:'READY',quote:{grade:'low',outputQuantity:1,inputQuantity:2,costP:1,durationSeconds:30,outputMaterial:{materialId:'leather',name:'가죽',englishName:'Leather'}}}]};
+  const currentClientState={generation:1,location:{id:'city'},me:{id:'player',mode:'FIELD',battleId:null,position:{column:1,row:1},version:1}};
   const currentClientMock={tokens:{user_id:'owner'},state:currentClientState,request:async(currentPath,currentBody)=>{currentRequestCalls.push({currentPath,currentBody});return currentBody?{state:currentClientState}:currentPanelPage;},accept:()=>{currentAcceptedCount++;}};
   const previousTestHarness=globalThis.refiningHarness;
   globalThis.refiningHarness={effects:[],useState:currentInitialValue=>[currentStateIndex++===0?currentPanelPage:currentInitialValue,()=>{}]};
@@ -39,8 +39,8 @@ test('가공 생성 완료 알림은 첫 계약 페이지를 갱신하고 떠난
  for(const changeSessionBeforeNotification of [false,true]){
   const currentRequestCalls=[],currentStoredPages=[];
   let currentStateIndex=0;
-  const currentContractPage={serverTime:150,characterVersion:2,nextCursor:null,entries:[]};
-  const currentClientMock={tokens:{user_id:'owner'},state:{generation:1,location:{id:'city'},me:{id:'character',mode:'FIELD',battleId:null,position:{column:1,row:1},version:2}},request:async(currentRequestPath)=>{currentRequestCalls.push(currentRequestPath);return currentContractPage;}};
+  const currentContractPage={serverTime:150,playerVersion:2,nextCursor:null,entries:[]};
+  const currentClientMock={tokens:{user_id:'owner'},state:{generation:1,location:{id:'city'},me:{id:'player',mode:'FIELD',battleId:null,position:{column:1,row:1},version:2}},request:async(currentRequestPath)=>{currentRequestCalls.push(currentRequestPath);return currentContractPage;}};
   const previousTestHarness=globalThis.refiningHarness;
   globalThis.refiningHarness={effects:[],useState:currentInitialValue=>{const currentSlotIndex=currentStateIndex++;return [currentInitialValue,currentNextValue=>{if(currentSlotIndex===0)currentStoredPages.push(currentNextValue);}];}};
   let currentCleanupCallbacks=[];
@@ -60,8 +60,8 @@ test('가공 생성 완료 알림은 첫 계약 페이지를 갱신하고 떠난
 
 test('다른 작업장의 가공 계약 응답은 표시하지 않는다',async()=>{
  const currentStoredPages=[],currentStoredNotices=[];let currentStateIndex=0;
- const currentContractPage={serverTime:150,characterVersion:1,nextCursor:null,entries:[{contractId:'one',facilityId:'other',startedAt:100,readyAt:130,claimedAt:null,status:'READY',quote:{grade:'low',outputQuantity:1,inputQuantity:2,costP:1,durationSeconds:30,outputMaterial:{materialId:'leather',name:'가죽',englishName:'Leather'}}}]};
- const currentClientMock={tokens:{user_id:'owner'},state:{generation:1,location:{id:'city'},me:{id:'character',mode:'FIELD',battleId:null,position:{column:1,row:1},version:1}},request:async()=>currentContractPage};
+ const currentContractPage={serverTime:150,playerVersion:1,nextCursor:null,entries:[{contractId:'one',facilityId:'other',startedAt:100,readyAt:130,claimedAt:null,status:'READY',quote:{grade:'low',outputQuantity:1,inputQuantity:2,costP:1,durationSeconds:30,outputMaterial:{materialId:'leather',name:'가죽',englishName:'Leather'}}}]};
+ const currentClientMock={tokens:{user_id:'owner'},state:{generation:1,location:{id:'city'},me:{id:'player',mode:'FIELD',battleId:null,position:{column:1,row:1},version:1}},request:async()=>currentContractPage};
  const previousTestHarness=globalThis.refiningHarness;
  globalThis.refiningHarness={effects:[],useState:currentInitialValue=>{const currentSlotIndex=currentStateIndex++;return [currentInitialValue,currentNextValue=>{if(currentSlotIndex===0)currentStoredPages.push(currentNextValue);if(currentSlotIndex===1)currentStoredNotices.push(currentNextValue);}];}};
  let currentCleanupCallbacks=[];

@@ -3,15 +3,15 @@ healthFallen: Fallen
 healthHidden: Health unknown · Monster Lore required
 healthLight: Light damage · Monster Lore · Two health bands
 healthHeavy: Heavy damage · Monster Lore · Two health bands
-selectedCharacter: Selected character
-activeCharacter: Active character
-characterAp: Character AP
+selectedUnit: Selected unit
+activeUnit: Active unit
+unitAp: Unit AP
 remainingAp: Remaining AP
 apUnknown: AP unavailable
 apValue: 'Remaining AP {value}'
 apMaximum: 'Remaining AP {value} / {maximum}'
-unitDetails: Selected character details
-selectUnitHelp: Select a character to view their status here.
+unitDetails: Selected unit details
+selectUnitHelp: Select a unit to view their status here.
 ally: Ally
 enemy: Enemy
 incapacitated: Incapacitated
@@ -56,7 +56,7 @@ arrivalHeading: "Attacks after arrival"
 moveEndsTurn: "You have used your action. Moving will end your turn."
 noArrivalTargets: "No enemies can be attacked after arrival."
 moveOnly: "Only movement is confirmed. Choose an attack separately after arrival."
-turnCharacters: "Turns and characters"
+turnUnits: "Turns and units"
 turnOrder: "Turn order this round"
 used: "Used"
 once: "Once"
@@ -101,7 +101,7 @@ apPreview: 'Cost {cost} AP · {remaining} AP after action'
 
 skills: "Skills"
 skillSelection: "Select a skill"
-noSlottedSkills: "Assign battle skills in character settings."
+noSlottedSkills: "Assign battle skills in player settings."
 skillPreviewOnly: "No executable actions. Check unlock levels, battle slots, and equipment requirements."
 
 idleTurnNotice: "No input for 5 seconds. End your turn when you have finished acting."
@@ -134,7 +134,7 @@ distributionInitiator: "Leader"
 distributionSupporter: "Supporter"
 distributionDetails: "Individual rolls"
 distributionRoll: "Item {sequence} · Roll {face} → {name}"
-distributionMailbox: "Supporter rewards are held in the character owner's account mailbox."
+distributionMailbox: "Supporter rewards are held in the player owner's account mailbox."
 
 recoveryPending: Movement is unavailable while recovering from incapacitation. Choose an available action from your position or end the turn.
 

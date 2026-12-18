@@ -8,16 +8,16 @@ function createHuntClientFixture(currentFailureCount=0,currentLoseReceipt=false)
  const currentTextClient=new TextClient('http://localhost',{fetcher:async(currentRequestUrl,currentRequestOptions)=>{
   const currentRequestBody=currentRequestOptions.body?JSON.parse(currentRequestOptions.body):null;
   currentRecordedCalls.push({url:currentRequestUrl,body:currentRequestBody});
-  if(currentRequestUrl.endsWith('/catalog'))return Response.json({characterVersion:3,fp:50,encounters:[{...currentQuoteRecord,skillVariantId:null,nameTranslations:{ko:'슬라임',en:'Slime'},eligible:true,available:true,unavailableReason:null}]});
+  if(currentRequestUrl.endsWith('/catalog'))return Response.json({playerVersion:3,fp:50,encounters:[{...currentQuoteRecord,skillVariantId:null,nameTranslations:{ko:'슬라임',en:'Slime'},eligible:true,available:true,unavailableReason:null}]});
   if(currentRequestUrl.endsWith('/substitute-hunts')){
    if(currentLoseReceipt){currentLoseReceipt=false;throw new TypeError('응답 유실');}
-   return Response.json({ok:true,kind:'substitute_hunt',requestId:currentRequestBody.requestId,substituteHunt:{...currentQuoteRecord,dropCatalogVersion:1,dissectionPolicyVersion:1,materials:[],fpConsumed:16,fpRemaining:34,characterVersion:4}});
+   return Response.json({ok:true,kind:'substitute_hunt',requestId:currentRequestBody.requestId,substituteHunt:{...currentQuoteRecord,dropCatalogVersion:1,dissectionPolicyVersion:1,materials:[],fpConsumed:16,fpRemaining:34,playerVersion:4}});
   }
   if(currentRemainingFailures-->0)throw new TypeError('상태 조회 실패');
-  return Response.json({protocolVersion:1,generation:1,epoch:2,cursor:0,me:{id:'actor',mode:'AWAY',version:4,fp:34}});
+  return Response.json({protocolVersion:2,generation:1,epoch:2,cursor:0,me:{id:'actor',mode:'AWAY',version:4,fp:34}});
  }});
  currentTextClient.tokens={user_id:'actor',access_token:'test'};
- currentTextClient.accept({protocolVersion:1,generation:1,epoch:1,cursor:0,me:{id:'actor',mode:'AWAY',version:3,fp:50}});
+ currentTextClient.accept({protocolVersion:2,generation:1,epoch:1,cursor:0,me:{id:'actor',mode:'AWAY',version:3,fp:50}});
  return {currentTextClient,currentRecordedCalls};
 }
 test('대체 사냥 목록·빈 드롭·최신 상태를 표시한다',async()=>{

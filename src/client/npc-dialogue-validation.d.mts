@@ -16,7 +16,7 @@ export type NpcQuestEntry = {
 };
 export type NpcDialoguePage = {
     serverTime: number;
-    characterVersion: number;
+    playerVersion: number;
     npc: JournalNpcIdentity;
     entries: NpcQuestEntry[];
     acceptedCount: number;

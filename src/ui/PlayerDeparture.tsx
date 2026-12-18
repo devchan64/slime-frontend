@@ -10,7 +10,7 @@ type Props = {
   onSettings: () => unknown;
 };
 
-export function CharacterDeparture({ me, disabled, onEnter, onSettings }: Props) {
+export function PlayerDeparture({ me, disabled, onEnter, onSettings }: Props) {
   const { t } = useTranslation();
   const [confirming, setConfirming] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -26,20 +26,20 @@ export function CharacterDeparture({ me, disabled, onEnter, onSettings }: Props)
     enterButton.current?.focus();
   }
   return <>
-    <div class="character-departure">
-      <p>{t('character.ready')}<small>{points ? t('character.remaining', { points }) : t('character.location')}</small></p>
+    <div class="player-departure">
+      <p>{t('player.ready')}<small>{points ? t('player.remaining', { points }) : t('player.location')}</small></p>
       <button ref={enterButton} disabled={blocked} onClick={() => {
         if (points) setConfirming(true);
         else onEnter();
-      }}>{me.battleId ? t('character.pending') : t('character.enter')}</button>
+      }}>{me.battleId ? t('player.pending') : t('player.enter')}</button>
     </div>
     <dialog ref={dialog} class="departure-dialog" aria-labelledby="departure-title" aria-describedby="departure-description"
       onCancel={event => { event.preventDefault(); closeConfirmation(); }}>
-      <h2 id="departure-title">{t('character.title')}</h2>
-      <p id="departure-description">{points ? t('character.confirm', { points }) : t('character.allocated')}</p>
+      <h2 id="departure-title">{t('player.title')}</h2>
+      <p id="departure-description">{points ? t('player.confirm', { points }) : t('player.allocated')}</p>
       <div class="departure-dialog-actions">
-        <button class="secondary" autoFocus onClick={() => { closeConfirmation(); onSettings(); }}>{t('character.back')}</button>
-        <button disabled={blocked} onClick={() => { closeConfirmation(); onEnter(); }}>{t('character.proceed')}</button>
+        <button class="secondary" autoFocus onClick={() => { closeConfirmation(); onSettings(); }}>{t('player.back')}</button>
+        <button disabled={blocked} onClick={() => { closeConfirmation(); onEnter(); }}>{t('player.proceed')}</button>
       </div>
     </dialog>
   </>;

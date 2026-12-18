@@ -8,7 +8,7 @@ const currentValidQuote = {guardCenterId:currentGuardDefinition.id,cityId:'iseul
 const currentPurchaseRequest = {requestId:'request-one',expectedVersion:1,policyVersion:1,priceP:5,quotedExpiresAt:160};
 function createValidPurchaseReceipt() {
   return {requestId:'request-one',guardCenterId:currentGuardDefinition.id,policyVersion:1,priceP:5,quotedExpiresAt:160,
-    permit:{instanceId:'permit-one',itemId:'city-traveler-permit',characterId:'owner',cityId:'iseulon',issuerId:currentGuardDefinition.id,issuedAt:110,expiresAt:604910}};
+    permit:{instanceId:'permit-one',itemId:'city-traveler-permit',playerId:'owner',cityId:'iseulon',issuerId:currentGuardDefinition.id,issuedAt:110,expiresAt:604910}};
 }
 test('발급 견적은 현지 경비센터·도시·5p·7일과 정확한 필드를 검증한다',()=>{
   assert.equal(parseTravelerPermitQuote(currentValidQuote,currentGuardDefinition).priceP,5);
@@ -18,7 +18,7 @@ test('발급 견적은 현지 경비센터·도시·5p·7일과 정확한 필드
 test('영수증의 요청·소유자·기간·발급처 위조를 거절한다',()=>{
   validateTravelerPurchaseReceipt(createValidPurchaseReceipt(),currentPurchaseRequest,currentGuardDefinition,'owner');
   for(const currentInvalidPatch of [{requestId:'other'},{priceP:1},{quotedExpiresAt:170}]) assert.throws(()=>validateTravelerPurchaseReceipt({...createValidPurchaseReceipt(),...currentInvalidPatch},currentPurchaseRequest,currentGuardDefinition,'owner'));
-  for(const currentInvalidPatch of [{characterId:'other'},{issuerId:'other'},{cityId:'other'},{expiresAt:604911},{extra:1}]) {
+  for(const currentInvalidPatch of [{playerId:'other'},{issuerId:'other'},{cityId:'other'},{expiresAt:604911},{extra:1}]) {
     const currentReceiptValue=createValidPurchaseReceipt();Object.assign(currentReceiptValue.permit,currentInvalidPatch);
     assert.throws(()=>validateTravelerPurchaseReceipt(currentReceiptValue,currentPurchaseRequest,currentGuardDefinition,'owner'));
   }

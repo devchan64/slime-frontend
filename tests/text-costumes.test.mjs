@@ -25,7 +25,7 @@ function createOwnedCostumeClient(currentResponseFactory){
  currentTextClient.state={generation:2,me:{id:'hero',version:3}};
  return {currentTextClient,currentRequestRecords};
 }
-const currentOwnedFixture={characterVersion:3,defaultCostumeId:'default',entries:[{...currentCatalogFixture.entries[0],source:'parcel',acquiredAt:100}]};
+const currentOwnedFixture={playerVersion:3,defaultCostumeId:'default',entries:[{...currentCatalogFixture.entries[0],source:'parcel',acquiredAt:100}]};
 for(const currentSourceKind of ['parcel','shop'])test(`보유 코스튬 ${currentSourceKind} 출처와 획득 정의를 읽기 전용으로 표시한다`,async()=>{
  const currentInventoryResponse=structuredClone(currentOwnedFixture);
  currentInventoryResponse.entries[0].source=currentSourceKind;
@@ -42,7 +42,7 @@ for(const currentSourceKind of ['parcel','shop'])test(`보유 코스튬 ${curren
  assert.deepEqual(currentTextClient.state,currentOriginalState);
  assert.deepEqual(currentTextClient.pendingCommandRequest,{path:'pending'});
  assert.equal(currentRequestRecords.length,1);
- assert.equal(currentRequestRecords[0].url,'http://localhost:18080/v1/characters/me/costumes');
+ assert.equal(currentRequestRecords[0].url,'http://localhost:18080/v2/players/me/costumes');
  assert.equal(currentRequestRecords[0].options.method,'GET');
  assert.equal(currentRequestRecords[0].options.body,undefined);
 });
@@ -50,13 +50,13 @@ test('빈 소유 목록을 기본 디자인 신규 획득으로 표시하지 않
  const {currentTextClient}=createOwnedCostumeClient(()=>({...currentOwnedFixture,entries:[]}));
  assert.equal(await currentTextClient.execute('costumes owned'),'보유 코스튬 없음 · 기본 디자인 default 사용 가능');
 });
-test('캐릭터 세션이 없으면 개인 목록을 요청하지 않는다',async()=>{
+test('플레이어 세션이 없으면 개인 목록을 요청하지 않는다',async()=>{
  const {currentTextClient,currentRequestRecords}=createOwnedCostumeClient(()=>currentOwnedFixture);
  currentTextClient.tokens=null;
  await assert.rejects(currentTextClient.execute('costumes owned'),/먼저 조회/);
  assert.equal(currentRequestRecords.length,0);
 });
-test('조회 중 소유자·캐릭터·세대가 바뀌면 개인 응답을 표시하지 않는다',async()=>{
+test('조회 중 소유자·플레이어·세대가 바뀌면 개인 응답을 표시하지 않는다',async()=>{
  for(const currentChangeContext of [
   currentTextClient=>{currentTextClient.tokens.user_id='other';},
   currentTextClient=>{currentTextClient.state.me.id='other';},

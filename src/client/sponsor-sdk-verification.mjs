@@ -1,5 +1,5 @@
 const DISPLAY_SESSION_MAXIMUM_LIFETIME = 60;
-const DISPLAY_CONTEXT_FIELD_NAMES = ['characterId', 'generation', 'epoch', 'room', 'costumeId'];
+const DISPLAY_CONTEXT_FIELD_NAMES = ['playerId', 'generation', 'epoch', 'room', 'costumeId'];
 const DISPLAY_SESSION_FIELD_NAMES = ['purpose', 'attemptId', 'nonce', ...DISPLAY_CONTEXT_FIELD_NAMES,
   'sponsorshipId', 'adAssetVersion', 'issuedAt', 'expiresAt', 'sdk', 'advertisement'];
 const DISPLAY_CONTENT_IDENTIFIER_PATTERN = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
@@ -83,7 +83,7 @@ export async function verifyCostumeDisplaySession(currentEnvelopeValue, currentT
   if (currentSessionRecord.purpose !== 'slime-costume-display'
       || typeof currentSessionRecord.attemptId !== 'string' || !DISPLAY_ATTEMPT_IDENTIFIER_PATTERN.test(currentSessionRecord.attemptId)
       || typeof currentSessionRecord.nonce !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(currentSessionRecord.nonce)
-      || typeof currentSessionRecord.characterId !== 'string' || !currentSessionRecord.characterId
+      || typeof currentSessionRecord.playerId !== 'string' || !currentSessionRecord.playerId
       || !Number.isSafeInteger(currentSessionRecord.generation) || currentSessionRecord.generation < 0
       || !Number.isSafeInteger(currentSessionRecord.epoch) || currentSessionRecord.epoch < 0
       || typeof currentSessionRecord.room !== 'string' || !/^(map|battle):[^\s:]+$/.test(currentSessionRecord.room)

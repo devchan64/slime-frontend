@@ -1,6 +1,6 @@
 import {verifyCostumeDisplaySession, verifySponsorSdkManifest} from './sponsor-sdk-verification.mjs';
 import {loadSignedSponsorSdk} from './sponsor-sdk-loader.mjs';
-const DISPLAY_CONTEXT_FIELD_NAMES = ['characterId', 'generation', 'epoch', 'room', 'costumeId'];
+const DISPLAY_CONTEXT_FIELD_NAMES = ['playerId', 'generation', 'epoch', 'room', 'costumeId'];
 /** 호출자는 화면 닫기·이동·로그아웃·언어 변경 시 destroy를 호출한다. */
 export function createCostumeSponsorDisplay(currentDisplayOptions) {
   const {container:currentContainerElement, request:requestDisplayResource, readContext:readDisplayContext, readServerTime:readDisplayTimestamp,

@@ -29,7 +29,7 @@ test('이전 API에 SP 잔고를 만들지 않고 잘못된 잔고를 거절한�
   assert.throws(() => unallocatedPoints(state({ cp: 0, sp: NaN })));
 });
 
-test('신규 캐릭터의 레벨 0 지급 기준을 입장 안내에 전달한다', () => {
+test('신규 플레이어의 레벨 0 지급 기준을 입장 안내에 전달한다', () => {
   const me = {cp:10,sp:5,attributes:{body:1,intellect:1,spirit:1},skills:{physical_activity:0,literacy:0,speaking:0},skillGrowthBaselines:{physical_activity:0,literacy:0,speaking:0}};
   assert.equal(unallocatedPoints(me),'10 CP · 5 SP');
   assert.equal(unallocatedPoints({...me,skills:{...me.skills,physical_activity:1}}),'10 CP · 5 SP');

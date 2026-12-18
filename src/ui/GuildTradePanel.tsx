@@ -35,7 +35,7 @@ export function GuildTradePanel({gameSessionClient,currentFacilityIdentifier,act
   }
   async function requestGuildQuote(){await runGuildRequest(async()=>{
     const currentReceivedQuote=parseGuildMaterialQuote(await gameSessionClient.request(`${currentRequestBase}/material-quote?materialId=${encodeURIComponent(currentMaterialIdentifier)}&quantity=${currentSaleQuantity}`),currentMaterialIdentifier,currentSaleQuantity);
-    if(guildSessionMatches()){setCurrentSaleQuote(currentReceivedQuote);originalSaleReference.current={requestId:crypto.randomUUID(),expectedVersion:currentReceivedQuote.characterVersion,
+    if(guildSessionMatches()){setCurrentSaleQuote(currentReceivedQuote);originalSaleReference.current={requestId:crypto.randomUUID(),expectedVersion:currentReceivedQuote.playerVersion,
       materialId:currentReceivedQuote.materialId,quantity:currentReceivedQuote.quantity,policyVersion:currentReceivedQuote.policyVersion,unitPriceP:currentReceivedQuote.unitPriceP};}
   });}
   async function confirmGuildSale(){await runGuildRequest(async()=>{

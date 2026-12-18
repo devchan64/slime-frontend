@@ -27,7 +27,7 @@ test('2차원 주소 순서는 z 다음 aa이며 숫자는 문자열 순서로 �
 
 test('파티·전투·회복·FP 조건과 대상 만석·다른 맵·입장 중지를 구분한다',()=>{
   assert.equal(channelMovementRestriction(currentGameState),null);
-  for(const [currentCharacterPatch,currentExpectedReason] of [[{partyId:'party'},'channels.leaveParty'],[{battleId:'battle'},'channels.fieldRequired'],[{mode:'AWAY'},'channels.fieldRequired'],[{hp:0},'channels.recoveryRequired'],[{healthRecoveryPending:true},'channels.recoveryRequired'],[{fp:-1},'channels.fpRequired']])assert.equal(channelMovementRestriction({...currentGameState,me:{...currentGameState.me,...currentCharacterPatch}}),currentExpectedReason);
+  for(const [currentPlayerPatch,currentExpectedReason] of [[{partyId:'party'},'channels.leaveParty'],[{battleId:'battle'},'channels.fieldRequired'],[{mode:'AWAY'},'channels.fieldRequired'],[{hp:0},'channels.recoveryRequired'],[{healthRecoveryPending:true},'channels.recoveryRequired'],[{fp:-1},'channels.fpRequired']])assert.equal(channelMovementRestriction({...currentGameState,me:{...currentGameState.me,...currentPlayerPatch}}),currentExpectedReason);
   assert.equal(channelMovementRestriction({...currentGameState,channel:undefined}),'channels.stateRequired');
   assert.equal(channelTargetRestriction(currentGameState,currentChannelRecord),null);
   for(const [currentEntryPatch,currentExpectedReason] of [[{reservedSeats:30},'channels.full'],[{status:'DRAINING'},'channels.closed'],[{mapDefinitionId:'iseulon'},'channels.differentMap'],[{id:'meadow'},'channels.alreadyHere']])assert.equal(channelTargetRestriction(currentGameState,{...currentChannelRecord,...currentEntryPatch}),currentExpectedReason);

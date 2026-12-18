@@ -18,17 +18,17 @@ export function DeveloperResetPanel({currentGameClient,currentActionsDisabled,on
  const currentOwnerReference=useRef({account:currentGameClient.tokens?.user_id,generation:currentGameClient.state?.generation});
  useEffect(()=>()=>{currentActiveReference.current=false;},[]);
  function closeResetConfirmation(){currentResetDialog.current?.close();currentResetButton.current?.focus();}
- async function submitCharacterReset(){
+ async function submitPlayerReset(){
   if(currentBusyReference.current)return;
   const currentResetPayload=currentPendingReset??{requestId:crypto.randomUUID(),expectedVersion:currentGameClient.state!.me.version,confirmation:confirmationPhrase};
   currentBusyReference.current=true;setCurrentRequestBusy(true);setCurrentPendingReset(currentResetPayload);onResetPendingChange?.(true);
   try {
-   const currentResetReceipt=await currentGameClient.request('/v1/developer/character-reset',currentResetPayload);
+   const currentResetReceipt=await currentGameClient.request('/v1/developer/player-reset',currentResetPayload);
    if(!currentActiveReference.current||currentOwnerReference.current.account!==currentGameClient.tokens?.user_id||currentOwnerReference.current.generation!==currentGameClient.state?.generation)return;
    if(currentResetReceipt?.ok!==true||currentResetReceipt.requestId!==currentResetPayload.requestId||currentResetReceipt.requiresLogin!==true)throw new Error(translateResetText('app.developerInvalid'));
    setCurrentPendingReset(null);setCurrentNoticeMessage('');onResetPendingChange?.(false);
    currentGameClient.disconnect();currentGameClient.tokens=null;currentGameClient.state=null;
-   if(onResetCompleted)onResetCompleted();else {window.location.hash='#/characters';window.location.reload();}
+   if(onResetCompleted)onResetCompleted();else {window.location.hash='#/players';window.location.reload();}
   } catch(currentResetError) {
    if(!currentActiveReference.current)return;
    if(currentResetError instanceof ApiError&&currentResetError.status<500){setCurrentPendingReset(null);onResetPendingChange?.(false);}
@@ -44,9 +44,9 @@ export function DeveloperResetPanel({currentGameClient,currentActionsDisabled,on
    <p>{translateResetText('app.developerResetDescription')}</p>
    <label>{translateResetText('app.developerResetConfirm',{phrase:confirmationPhrase})}<input value={currentConfirmationText} onInput={currentInputEvent=>setCurrentConfirmationText(currentInputEvent.currentTarget.value)}/></label>
    <button autoFocus class="secondary" onClick={closeResetConfirmation}>{translateResetText('app.developerCancel')}</button>
-   <button class="danger" disabled={currentActionsDisabled||currentRequestBusy||currentConfirmationText!==confirmationPhrase} onClick={()=>{closeResetConfirmation();void submitCharacterReset();}}>{translateResetText('app.developerResetTitle')}</button>
+   <button class="danger" disabled={currentActionsDisabled||currentRequestBusy||currentConfirmationText!==confirmationPhrase} onClick={()=>{closeResetConfirmation();void submitPlayerReset();}}>{translateResetText('app.developerResetTitle')}</button>
   </dialog>
-  {currentPendingReset&&!currentRequestBusy&&<><p role="status">{translateResetText('app.developerResetUncertain')}</p><button onClick={()=>void submitCharacterReset()}>{translateResetText('app.developerRetry')}</button></>}
+  {currentPendingReset&&!currentRequestBusy&&<><p role="status">{translateResetText('app.developerResetUncertain')}</p><button onClick={()=>void submitPlayerReset()}>{translateResetText('app.developerRetry')}</button></>}
   {currentNoticeMessage&&<p role="alert">{noticeText(currentNoticeMessage,currentDisplayLocale,translateResetText)}</p>}
  </section>;
 }

@@ -173,7 +173,7 @@ export function FieldSelection({ chosenTargetName, chosenFieldTarget, state, sel
       {selectedCityBuilding && atBuildingEntrance && field && gameSessionClient && <BuildingFacilityNavigation
         key={`${state.generation}:${state.epoch}:${state.map.id}:${state.me.id}:${state.location.id}:${selectedCityBuilding.id}`}
         currentBuildingDefinition={selectedCityBuilding} gameSessionClient={gameSessionClient}
-        actionsAreDisabled={disabled} facilityInteractionAvailable={facilityInteractionAvailable} currentCharacterVersion={state.me.version}/>}
+        actionsAreDisabled={disabled} facilityInteractionAvailable={facilityInteractionAvailable} currentPlayerVersion={state.me.version}/>}
       {selectedGuardCenter && field && <p class="field-target-summary">{t('field.guardCenterHelp')}</p>}
       {selectedGuardCenter && here && facilityInteractionAvailable && gameSessionClient && <TravelerPermitPanel
         key={`permit:${state.generation}:${state.epoch}:${state.map.id}:${state.me.id}:${state.location.id}:${selectedGuardCenter.id}`}

@@ -33,7 +33,7 @@ export function parseTravelerPermitQuote(currentResponseValue: TravelerPermitQuo
   return currentResponseValue;
 }
 
-export function validateTravelerPurchaseReceipt(currentReceiptValue: any, currentOriginalRequest: Record<string,unknown>, currentGuardDefinition: GuardCenterRecord, currentCharacterIdentifier: string) {
+export function validateTravelerPurchaseReceipt(currentReceiptValue: any, currentOriginalRequest: Record<string,unknown>, currentGuardDefinition: GuardCenterRecord, currentPlayerIdentifier: string) {
   const currentExpectedKeys=currentOriginalRequest.payment?'guardCenterId,payment,permit,policyVersion,priceP,quotedExpiresAt,requestId':'guardCenterId,permit,policyVersion,priceP,quotedExpiresAt,requestId';
   if (!currentReceiptValue || Object.keys(currentReceiptValue).sort().join(',') !== currentExpectedKeys
       || currentReceiptValue.guardCenterId !== currentGuardDefinition.id
@@ -43,9 +43,9 @@ export function validateTravelerPurchaseReceipt(currentReceiptValue: any, curren
     validateTravelerBarterQuote({priceP:currentReceiptValue.priceP,payment:currentReceiptValue.payment},currentGuardDefinition,currentExpectedPayment,()=>{});
   }
   const currentPermitRecord = currentReceiptValue.permit;
-  if (!currentPermitRecord || Object.keys(currentPermitRecord).sort().join(',') !== 'characterId,cityId,expiresAt,instanceId,issuedAt,issuerId,itemId'
+  if (!currentPermitRecord || Object.keys(currentPermitRecord).sort().join(',') !== 'cityId,expiresAt,instanceId,issuedAt,issuerId,itemId,playerId'
       || currentPermitRecord.cityId !== currentGuardDefinition.cityId || currentPermitRecord.issuerId !== currentGuardDefinition.id) throw new Error('발급 증서의 도시·경비센터가 다릅니다.');
-  validateTravelerPermitSummary({records:[{...currentPermitRecord,cityName:currentGuardDefinition.name,nameTranslations:{ko:'여행자증명서',en:'Traveler Certificate'},status:'VALID',quantity:1,weightG:null}]},currentPermitRecord.issuedAt,currentCharacterIdentifier);
+  validateTravelerPermitSummary({records:[{...currentPermitRecord,cityName:currentGuardDefinition.name,nameTranslations:{ko:'여행자증명서',en:'Traveler Certificate'},status:'VALID',quantity:1,weightG:null}]},currentPermitRecord.issuedAt,currentPlayerIdentifier);
 }
 
 export function parseTravelerBarterQuote(currentResponseValue:TravelerPermitQuote & {payment:TravelerBarterPayment},currentGuardDefinition:GuardCenterRecord,currentSelection:TravelerBarterSelection){

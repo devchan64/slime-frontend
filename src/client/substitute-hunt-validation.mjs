@@ -18,7 +18,7 @@ function validateHuntQuote(currentResponseValue) {
   requireHuntResponse(currentResponseValue.fpCost === currentResponseValue.csp * currentResponseValue.enemyCount);
 }
 function parseSubstituteHuntCatalog(currentResponseValue) {
-  requireHuntResponse(isHuntRecord(currentResponseValue) && isHuntInteger(currentResponseValue.characterVersion) && isHuntInteger(currentResponseValue.fp, -Number.MAX_SAFE_INTEGER) && currentResponseValue.fp <= 1e3 && Array.isArray(currentResponseValue.encounters));
+  requireHuntResponse(isHuntRecord(currentResponseValue) && isHuntInteger(currentResponseValue.playerVersion) && isHuntInteger(currentResponseValue.fp, -Number.MAX_SAFE_INTEGER) && currentResponseValue.fp <= 1e3 && Array.isArray(currentResponseValue.encounters));
   const currentEncounterIdentifiers = /* @__PURE__ */ new Set();
   for (const currentEntryValue of currentResponseValue.encounters) {
     requireHuntResponse(isHuntRecord(currentEntryValue));
@@ -42,7 +42,7 @@ function parseSubstituteHuntReceipt(currentResponseValue, currentRequestIdentifi
   validateHuntQuote(currentResultValue);
   const currentResultRecord = currentResultValue;
   requireHuntResponse(currentResultValue.encounterId === currentEncounterIdentifier && currentResultRecord.fpConsumed === currentResultValue.fpCost && isHuntInteger(currentResultRecord.fpRemaining) && Number(currentResultRecord.fpRemaining) <= 1e3);
-  for (const currentResultField of ["dropCatalogVersion", "dissectionPolicyVersion", "characterVersion"]) requireHuntResponse(isHuntInteger(currentResultRecord[currentResultField], 1));
+  for (const currentResultField of ["dropCatalogVersion", "dissectionPolicyVersion", "playerVersion"]) requireHuntResponse(isHuntInteger(currentResultRecord[currentResultField], 1));
   requireHuntResponse(Array.isArray(currentResultRecord.materials));
   for (const currentMaterialEntry of currentResultRecord.materials) requireHuntResponse(isHuntRecord(currentMaterialEntry) && isHuntIdentifier(currentMaterialEntry.materialId) && isHuntInteger(currentMaterialEntry.quantity, 1));
   return currentResponseValue;

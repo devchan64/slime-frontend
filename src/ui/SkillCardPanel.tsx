@@ -18,11 +18,11 @@ export function SkillCardPanel({gameSessionClient,currentFacilityIdentifier,acti
  const currentActiveReference=useRef(false);
  const currentPendingReference=useRef(false);
  const currentCommandReference=useRef<PendingSkillCardCommand|null>(null);
- const currentSessionReference=useRef({owner:gameSessionClient.tokens?.user_id,character:gameSessionClient.state?.me.id,generation:gameSessionClient.state?.generation,epoch:gameSessionClient.state?.epoch});
+ const currentSessionReference=useRef({owner:gameSessionClient.tokens?.user_id,playerId:gameSessionClient.state?.me.id,generation:gameSessionClient.state?.generation,epoch:gameSessionClient.state?.epoch});
  const currentFacilityReference=useRef(currentFacilityIdentifier?captureFacilitySessionContext(gameSessionClient):null);
  function matchesCardSessionContext(){
   return currentActiveReference.current&&gameSessionClient.tokens?.user_id===currentSessionReference.current.owner
-   &&gameSessionClient.state?.me.id===currentSessionReference.current.character&&gameSessionClient.state?.generation===currentSessionReference.current.generation
+   &&gameSessionClient.state?.me.id===currentSessionReference.current.playerId&&gameSessionClient.state?.generation===currentSessionReference.current.generation
    &&gameSessionClient.state?.epoch===currentSessionReference.current.epoch
    &&(!currentFacilityIdentifier||(currentFacilityReference.current!==null&&matchesFacilitySessionContext(gameSessionClient,currentFacilityReference.current)));
  }
@@ -49,7 +49,7 @@ export function SkillCardPanel({gameSessionClient,currentFacilityIdentifier,acti
   try{
    const currentCommandResponse=await gameSessionClient.request(currentPendingCommand.path,currentPendingCommand.payload);
    if(!matchesCardSessionContext())return;
-   validateSkillCardCommandResponse(currentCommandResponse,{characterId:currentRequestState.me.id,generation:currentRequestState.generation,
+   validateSkillCardCommandResponse(currentCommandResponse,{playerId:currentRequestState.me.id,generation:currentRequestState.generation,
     expectedVersion:currentPendingCommand.payload.expectedVersion,requestId:currentPendingCommand.payload.requestId,command:currentPendingCommand.identity,grantsSkill:currentPendingCommand.grantsSkill});
    gameSessionClient.accept(currentCommandResponse.state);
    setCurrentCardInventory(null);
@@ -66,8 +66,8 @@ export function SkillCardPanel({gameSessionClient,currentFacilityIdentifier,acti
   }
  }
  useEffect(()=>{currentActiveReference.current=true;void loadCurrentCardInventory();return()=>{currentActiveReference.current=false;};},[]);
- const currentCharacterState=gameSessionClient.state;
- const currentCardActionBlocked=currentCharacterState?.me.mode!=='FIELD'||!!currentCharacterState.me.battleId||!!currentCharacterState.battle||!!currentCharacterState.reservation;
+ const currentPlayerState=gameSessionClient.state;
+ const currentCardActionBlocked=currentPlayerState?.me.mode!=='FIELD'||!!currentPlayerState.me.battleId||!!currentPlayerState.battle||!!currentPlayerState.reservation;
  const currentActionsDisabled=!allowsCardMutationRequest()||currentRequestPending||currentUncertainRequest;
  return <section class="bag-panel" aria-label={translateCardText(currentFacilityIdentifier?'cards.shop':'cards.storage')}>
   <h3>{translateCardText(currentFacilityIdentifier?'cards.shop':'cards.storage')}</h3><p>{translateCardText('cards.policy')}</p>
@@ -81,7 +81,7 @@ export function SkillCardPanel({gameSessionClient,currentFacilityIdentifier,acti
     <button disabled={currentActionsDisabled||(gameSessionClient.state?.me.coins??0)<currentCardEntry.priceP} onClick={()=>void executeCurrentCardRequest({
      path:`/v1/game/bookshops/${encodeURIComponent(currentFacilityIdentifier)}/skill-card-purchases`,grantsSkill:currentCardEntry.grantsSkill,
      identity:{kind:'purchase',cardId:currentCardEntry.cardId,facilityId:currentFacilityIdentifier,definitionVersion:currentCardEntry.definitionVersion,priceP:currentCardEntry.priceP},
-     payload:{requestId:crypto.randomUUID(),expectedVersion:currentCardInventory.characterVersion,cardId:currentCardEntry.cardId,definitionVersion:currentCardEntry.definitionVersion,priceP:currentCardEntry.priceP}
+     payload:{requestId:crypto.randomUUID(),expectedVersion:currentCardInventory.playerVersion,cardId:currentCardEntry.cardId,definitionVersion:currentCardEntry.definitionVersion,priceP:currentCardEntry.priceP}
     })}>{translateCardText('cards.buy',{price:currentCardEntry.priceP})}</button>}
   </li>):currentCardInventory.cards.map(currentCardEntry=><li key={currentCardEntry.cardId}>
    <strong>{currentCardEntry.nameTranslations[currentCardLocale]}</strong><p>{translateCardText('cards.requirement',{required:currentCardEntry.literacyRequired,current:currentCardEntry.currentLiteracy})}</p>
@@ -93,7 +93,7 @@ export function SkillCardPanel({gameSessionClient,currentFacilityIdentifier,acti
    <p>{translateCardText('cards.confirm',{name:currentSelectedCard.nameTranslations[currentCardLocale]})}</p>
    <button disabled={currentActionsDisabled} onClick={()=>void executeCurrentCardRequest({
     path:`/v1/accounts/me/skill-cards/${encodeURIComponent(currentSelectedCard.cardId)}/use`,grantsSkill:currentSelectedCard.grantsSkill,
-    identity:{kind:'use',cardId:currentSelectedCard.cardId},payload:{requestId:crypto.randomUUID(),expectedVersion:Math.max(currentCardInventory.characterVersion,gameSessionClient.state?.me.version??0)}
+    identity:{kind:'use',cardId:currentSelectedCard.cardId},payload:{requestId:crypto.randomUUID(),expectedVersion:Math.max(currentCardInventory.playerVersion,gameSessionClient.state?.me.version??0)}
    })}>{translateCardText('cards.confirmUse')}</button>
    <button class="secondary" disabled={currentRequestPending||currentUncertainRequest} onClick={()=>setCurrentSelectedCard(null)}>{translateCardText('cards.cancel')}</button>
   </div>}

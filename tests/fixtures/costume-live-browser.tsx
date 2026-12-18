@@ -22,7 +22,7 @@ async function clickCostumeButton(currentTranslationKey:string){
 }
 window.fetch=async(currentInput,currentOptions)=>{
  const currentResponse=await currentOriginalFetch(currentInput,currentOptions);
- if(String(currentInput).endsWith('/v1/characters/me/costume')){
+ if(String(currentInput).endsWith('/v2/players/me/costume')){
   currentRecordedPurchases.push(String(currentOptions?.body));
   if(currentResponse.ok&&!currentResponseDiscarded){currentResponseDiscarded=true;await currentResponse.arrayBuffer();throw new TypeError('실제 착용 응답 유실 검사');}
  }

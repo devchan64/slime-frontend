@@ -10,9 +10,9 @@ import {useTranslation} from '../i18n';
 type DeveloperAssetName = 'CP'|'SP'|'P';
 type DeveloperItemRecord = {category:string;itemId:string;quantity:number;batchId?:string;itemLevel?:number;instanceId?:string;instanceVersion?:number;removable?:boolean;cityId?:string;issuerId?:string;expiresAt?:number};
 type DeveloperCatalogEntry = {category:string;itemId:string;nameTranslations:{ko:string;en:string};itemLevels?:number[];supportedOperations:('ADD'|'REMOVE')[]};
-type DeveloperInventoryRecord = {characterId:string;version:number;items:DeveloperItemRecord[];balances:Record<DeveloperAssetName,number>};
+type DeveloperInventoryRecord = {playerId:string;version:number;items:DeveloperItemRecord[];balances:Record<DeveloperAssetName,number>};
 type DeveloperAdjustmentPayload = {requestId:string;expectedVersion:number;operation:'ADD'|'REMOVE';asset:DeveloperAssetName|'ITEM';category?:string;itemId?:string;batchId?:string;itemLevel?:number;instanceId?:string;instanceVersion?:number;expectedInstanceVersion?:number;cityId?:string;issuerId?:string;quantity:number};
-type DeveloperReceiptRecord = {requestId:string;actorId:string;characterId:string;asset:DeveloperAssetName|'ITEM';category?:string;itemId?:string;batchId?:string;itemLevel?:number;instanceId?:string;instanceVersion?:number;expectedInstanceVersion?:number;cityId?:string;issuerId?:string;operation:'ADD'|'REMOVE';quantity:number;before:number;after:number;version:number;createdAt:number;ok:boolean;batch?:{batchId:string;productionResult:{productId:string;itemLevel:number}};permit?:{characterId:string;cityId:string;issuerId:string}};
+type DeveloperReceiptRecord = {requestId:string;actorId:string;playerId:string;asset:DeveloperAssetName|'ITEM';category?:string;itemId?:string;batchId?:string;itemLevel?:number;instanceId?:string;instanceVersion?:number;expectedInstanceVersion?:number;cityId?:string;issuerId?:string;operation:'ADD'|'REMOVE';quantity:number;before:number;after:number;version:number;createdAt:number;ok:boolean;batch?:{batchId:string;productionResult:{productId:string;itemLevel:number}};permit?:{playerId:string;cityId:string;issuerId:string}};
 const DEVELOPER_ASSET_NAMES:DeveloperAssetName[]=['CP','SP','P'];
 
 export function DeveloperToolsPanel({gameSessionClient,actionsAreDisabled,children,onAccessVerified,onStoryRestarted}:{onStoryRestarted?:(generation:number)=>void;onAccessVerified?:()=>void;children?:ComponentChildren;gameSessionClient:Client;actionsAreDisabled:boolean}){
@@ -57,14 +57,14 @@ export function DeveloperToolsPanel({gameSessionClient,actionsAreDisabled,childr
  const currentActiveReference=useRef(false);
  const currentBusyReference=useRef(false);
  const currentPendingAdjustment=useRef<{payload:DeveloperAdjustmentPayload;receipt?:DeveloperReceiptRecord}|null>(null);
- const currentOwnerContext=useRef({owner:gameSessionClient.tokens?.user_id,character:gameSessionClient.state?.me.id,generation:gameSessionClient.state?.generation,epoch:gameSessionClient.state?.epoch});
+ const currentOwnerContext=useRef({owner:gameSessionClient.tokens?.user_id,playerId:gameSessionClient.state?.me.id,generation:gameSessionClient.state?.generation,epoch:gameSessionClient.state?.epoch});
  const matchesCurrentDeveloperSession=()=>currentActiveReference.current&&gameSessionClient.tokens?.user_id===currentOwnerContext.current.owner
-  &&gameSessionClient.state?.me.id===currentOwnerContext.current.character&&gameSessionClient.state?.generation===currentOwnerContext.current.generation
+  &&gameSessionClient.state?.me.id===currentOwnerContext.current.playerId&&gameSessionClient.state?.generation===currentOwnerContext.current.generation
   &&gameSessionClient.state?.epoch===currentOwnerContext.current.epoch;
  async function loadDeveloperPanelData(currentNextCursor?:string){
   const currentInventory=await gameSessionClient.request('/v1/developer/inventory');
   if(!matchesCurrentDeveloperSession())return;
-  if(currentInventory.characterId!==currentOwnerContext.current.character||!Number.isSafeInteger(currentInventory.version)
+  if(currentInventory.playerId!==currentOwnerContext.current.playerId||!Number.isSafeInteger(currentInventory.version)
    ||!Array.isArray(currentInventory.items)||currentInventory.items.some((currentItemEntry:DeveloperItemRecord)=>typeof currentItemEntry.category!=='string'||typeof currentItemEntry.itemId!=='string'||!Number.isSafeInteger(currentItemEntry.quantity)||currentItemEntry.quantity<1||(currentItemEntry.category==='production_batch'&&(typeof currentItemEntry.batchId!=='string'||![1,2].includes(currentItemEntry.itemLevel!)))||(currentItemEntry.category==='traveler_permit'&&(typeof currentItemEntry.instanceId!=='string'||typeof currentItemEntry.cityId!=='string'||!Number.isFinite(currentItemEntry.expiresAt))))
    ||!DEVELOPER_ASSET_NAMES.every(currentAssetName=>Number.isSafeInteger(currentInventory.balances?.[currentAssetName])&&currentInventory.balances[currentAssetName]>=0))throw new Error(translateDeveloperText('app.developerInvalid'));
   const currentCatalog=await gameSessionClient.request('/v1/developer/catalog');
@@ -95,8 +95,8 @@ export function DeveloperToolsPanel({gameSessionClient,actionsAreDisabled,childr
   }
   const currentHistory=await gameSessionClient.request('/v1/developer/adjustments'+(currentNextCursor?'?after='+encodeURIComponent(currentNextCursor):''));
   if(!matchesCurrentDeveloperSession())return;
-  if(currentHistory.characterId!==currentOwnerContext.current.character||!Array.isArray(currentHistory.entries)
-   ||currentHistory.entries.some((currentEntry:DeveloperReceiptRecord)=>currentEntry.characterId!==currentOwnerContext.current.character||!(DEVELOPER_ASSET_NAMES as string[]).includes(currentEntry.asset)&&!(currentEntry.asset==='ITEM'&&typeof currentEntry.category==='string'&&typeof currentEntry.itemId==='string')
+  if(currentHistory.playerId!==currentOwnerContext.current.playerId||!Array.isArray(currentHistory.entries)
+   ||currentHistory.entries.some((currentEntry:DeveloperReceiptRecord)=>currentEntry.playerId!==currentOwnerContext.current.playerId||!(DEVELOPER_ASSET_NAMES as string[]).includes(currentEntry.asset)&&!(currentEntry.asset==='ITEM'&&typeof currentEntry.category==='string'&&typeof currentEntry.itemId==='string')
     ||!Number.isSafeInteger(currentEntry.before)||!Number.isSafeInteger(currentEntry.after)||typeof currentEntry.requestId!=='string')
    ||(currentHistory.nextCursor!==null&&typeof currentHistory.nextCursor!=='string'))throw new Error(translateDeveloperText('app.developerInvalid'));
   setCurrentInventoryRecord(currentInventory);setCurrentHistoryEntries(currentHistory.entries);setCurrentHistoryCursor(currentHistory.nextCursor);
@@ -148,11 +148,11 @@ export function DeveloperToolsPanel({gameSessionClient,actionsAreDisabled,childr
    const currentReceipt:DeveloperReceiptRecord=currentPendingRecord.receipt??await gameSessionClient.request('/v1/developer/adjustments',currentPendingRecord.payload);
    if(!matchesCurrentDeveloperSession())return;
    const currentPayload=currentPendingRecord.payload;
-   if(currentReceipt.ok!==true||currentReceipt.requestId!==currentPayload.requestId||currentReceipt.characterId!==currentOwnerContext.current.character
+   if(currentReceipt.ok!==true||currentReceipt.requestId!==currentPayload.requestId||currentReceipt.playerId!==currentOwnerContext.current.playerId
     ||currentReceipt.actorId!==currentOwnerContext.current.owner||currentReceipt.asset!==currentPayload.asset||currentReceipt.operation!==currentPayload.operation
     ||currentReceipt.category!==currentPayload.category||currentReceipt.itemId!==currentPayload.itemId
     ||(currentPayload.category==='production_batch'&&(typeof currentReceipt.batchId!=='string'||currentReceipt.batch?.batchId!==currentReceipt.batchId||currentReceipt.batch?.productionResult.productId!==currentPayload.itemId||(currentPayload.operation==='ADD'?currentReceipt.batch?.productionResult.itemLevel!==currentPayload.itemLevel:currentReceipt.batchId!==currentPayload.batchId)))
-    ||(currentPayload.category==='traveler_permit'&&(typeof currentReceipt.instanceId!=='string'||currentReceipt.permit?.characterId!==currentOwnerContext.current.character||(currentPayload.operation==='REMOVE'?currentReceipt.instanceId!==currentPayload.instanceId:currentReceipt.permit.cityId!==currentPayload.cityId||currentReceipt.permit.issuerId!==currentPayload.issuerId)))
+    ||(currentPayload.category==='traveler_permit'&&(typeof currentReceipt.instanceId!=='string'||currentReceipt.permit?.playerId!==currentOwnerContext.current.playerId||(currentPayload.operation==='REMOVE'?currentReceipt.instanceId!==currentPayload.instanceId:currentReceipt.permit.cityId!==currentPayload.cityId||currentReceipt.permit.issuerId!==currentPayload.issuerId)))
     ||(currentPayload.category==='equipment'&&(typeof currentReceipt.instanceId!=='string'||!Number.isSafeInteger(currentReceipt.instanceVersion)||(currentPayload.operation==='REMOVE'&&(currentReceipt.instanceId!==currentPayload.instanceId||currentReceipt.instanceVersion!==currentPayload.expectedInstanceVersion!+1))))
     ||currentReceipt.quantity!==currentPayload.quantity||currentReceipt.version!==currentPayload.expectedVersion+1
     ||![currentReceipt.before,currentReceipt.after].every(currentBalance=>Number.isSafeInteger(currentBalance)&&currentBalance>=0)
@@ -160,7 +160,7 @@ export function DeveloperToolsPanel({gameSessionClient,actionsAreDisabled,childr
    currentPendingRecord.receipt=currentReceipt;
    const currentLatestState=await gameSessionClient.request('/v1/game/state');
    if(!matchesCurrentDeveloperSession())return;
-   if(currentLatestState.me?.id!==currentOwnerContext.current.character||currentLatestState.generation!==currentOwnerContext.current.generation||currentLatestState.me.version<currentReceipt.version)throw new Error(translateDeveloperText('app.developerInvalid'));
+   if(currentLatestState.me?.id!==currentOwnerContext.current.playerId||currentLatestState.generation!==currentOwnerContext.current.generation||currentLatestState.me.version<currentReceipt.version)throw new Error(translateDeveloperText('app.developerInvalid'));
    gameSessionClient.accept(currentLatestState);
    currentPendingAdjustment.current=null;setCurrentRequestUncertain(false);
    await loadDeveloperPanelData();setCurrentNoticeMessage({key:'app.developerCompleted'});

@@ -28,9 +28,9 @@ const currentFixtureClient={tokens:{user_id:'owner'},state:{generation:1,locatio
   if(currentRequestPath.endsWith('catalog'))return {facilityId:currentCatalogMismatch?'other':'workshop',available:true,unavailableReason:null,grades:['low'],entries:[currentRecipeEntry]};
   if(currentRequestPath.includes('quote?')){
    const currentRequestedQuantity=Number(new URL(currentRequestPath,'https://example.invalid').searchParams.get('quantity'));
-   return {characterVersion:this.state.me.version,ownedCoins:100,quoteToken:'a'.repeat(64),quote:{...currentRecipeEntry,ownedQuantity:10,outputQuantity:currentRequestedQuantity,inputQuantity:2*currentRequestedQuantity,costP:currentRequestedQuantity}};
+   return {playerVersion:this.state.me.version,ownedCoins:100,quoteToken:'a'.repeat(64),quote:{...currentRecipeEntry,ownedQuantity:10,outputQuantity:currentRequestedQuantity,inputQuantity:2*currentRequestedQuantity,costP:currentRequestedQuantity}};
   }
-  return {serverTime:150,characterVersion:this.state.me.version,entries:structuredClone(currentContractEntries),nextCursor:null};
+  return {serverTime:150,playerVersion:this.state.me.version,entries:structuredClone(currentContractEntries),nextCursor:null};
  },
  accept(currentReceivedState:any){this.state=currentReceivedState;renderCurrentPanel();},
 };

@@ -15,9 +15,9 @@ export async function executeEquipmentCommand(currentTextClient,currentCommandAr
   const currentHistoryContext=captureEquipmentContext(currentTextClient);
   const currentHistoryOwner=currentTextClient.state?.me.id;
   const currentHistoryPage=parseEquipmentHistory(await currentTextClient.request('/v1/game/equipment/'+currentTargetIdentifier+'/history'+(currentBeforeVersionText?'?before='+currentBeforeVersionText:'')),currentTargetIdentifier);
-  if(captureEquipmentContext(currentTextClient)!==currentHistoryContext)throw new Error('장비 이력 조회 중 캐릭터·세션·상태가 바뀌었습니다. 다시 조회하세요.');
+  if(captureEquipmentContext(currentTextClient)!==currentHistoryContext)throw new Error('장비 이력 조회 중 플레이어·세션·상태가 바뀌었습니다. 다시 조회하세요.');
   const currentHistoryLines=currentHistoryPage.items.map(currentHistoryRecord=>{
-   if(currentHistoryRecord.after.ownerCharacterId!==currentHistoryOwner||(currentHistoryRecord.before!==null&&currentHistoryRecord.before.ownerCharacterId!==currentHistoryOwner)
+   if(currentHistoryRecord.after.ownerPlayerId!==currentHistoryOwner||(currentHistoryRecord.before!==null&&currentHistoryRecord.before.ownerPlayerId!==currentHistoryOwner)
     ||(currentBeforeVersionText&&currentHistoryRecord.after.stateVersion>=Number(currentBeforeVersionText)))throw new Error('장비 이력의 소유자 또는 페이지 범위가 일치하지 않습니다.');
    const currentHistoryDate=new Date(currentHistoryRecord.createdAt*1000);
    if(!Number.isFinite(currentHistoryDate.getTime())||currentHistoryRecord.createdAt<0)throw new Error('장비 이력 시각이 올바르지 않습니다.');
@@ -35,7 +35,7 @@ export async function executeEquipmentCommand(currentTextClient,currentCommandAr
  if(currentActionName==='list'){
   currentTextClient.equipmentInventoryContext=null;
   const currentInventoryPage=parseEquipmentInventory(await currentTextClient.request('/v1/game/equipment'+(currentTargetIdentifier?'?after='+currentTargetIdentifier:'')));
-  if(captureEquipmentContext(currentTextClient)!==currentEquipmentContext||currentInventoryPage.characterVersion!==currentTextClient.state?.me.version)throw new Error('장비 조회 중 상태가 바뀌었습니다. state 후 다시 조회하세요.');
+  if(captureEquipmentContext(currentTextClient)!==currentEquipmentContext||currentInventoryPage.playerVersion!==currentTextClient.state?.me.version)throw new Error('장비 조회 중 상태가 바뀌었습니다. state 후 다시 조회하세요.');
   currentTextClient.equipmentInventoryContext={context:currentEquipmentContext,page:currentInventoryPage};
   const currentEquipmentLines=currentInventoryPage.items.map(currentItemEntry=>formatEquipmentItemName(currentItemEntry,'ko').replace(/[\u0000-\u001f\u007f-\u009f]/g,' ')+' ['+currentItemEntry.instanceId+'] '+currentItemEntry.slot+' · 내구도 '+currentItemEntry.currentDurability+'/'+currentItemEntry.maxDurability+' · '+(currentItemEntry.reserved?'예약 중':currentItemEntry.equippedSlot?'장착 중':'미장착'));
   currentEquipmentLines.push('장착 슬롯: '+EQUIPMENT_SLOT_NAMES.map(currentSlotName=>currentSlotName+'='+(currentInventoryPage.slots[currentSlotName]?.instanceId??'없음')).join(', '));
@@ -64,11 +64,11 @@ export async function executeEquipmentCommand(currentTextClient,currentCommandAr
  }
  currentTextClient.equipmentInventoryContext=null;
  return currentTextClient.command('/v1/game/equipment/loadout',{slot:currentRequestedSlot,instanceId:currentSelectedInstance?.instanceId??null,expectedInstanceVersion:currentSelectedInstance?.stateVersion??null},()=> '장비 변경 완료. equipment list로 최신 장비를 조회하세요.',{
-  fetchStateAfterReceipt:true,readReceiptCharacterVersion:currentCommandResult=>currentCommandResult.characterVersion,
+  fetchStateAfterReceipt:true,readReceiptPlayerVersion:currentCommandResult=>currentCommandResult.playerVersion,
   validateCommandResponse(currentCommandResult,currentRequestBody){
    if(!currentCommandResult||currentCommandResult.slot!==currentRequestBody.slot||currentCommandResult.instanceId!==currentRequestBody.instanceId
-    ||typeof currentCommandResult.changed!=='boolean'||!Number.isSafeInteger(currentCommandResult.characterVersion)
-    ||currentCommandResult.characterVersion!==currentRequestBody.expectedVersion+Number(currentCommandResult.changed)
+    ||typeof currentCommandResult.changed!=='boolean'||!Number.isSafeInteger(currentCommandResult.playerVersion)
+    ||currentCommandResult.playerVersion!==currentRequestBody.expectedVersion+Number(currentCommandResult.changed)
     ||(currentRequestBody.instanceId===null?currentCommandResult.instanceVersion!==null:currentCommandResult.instanceVersion!==currentRequestBody.expectedInstanceVersion+Number(currentCommandResult.changed)))throw new Error('장비 변경 영수증이 요청과 일치하지 않습니다.');
   }
  });

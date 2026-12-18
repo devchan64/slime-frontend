@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { TextClient, ApiFailure, formatState, formatScoutingResult, formatCharacterBag, formatCharacterSkills, formatHuntLedger, formatAchievementRecords } from '../scripts/text-client-core.mjs';
+import { TextClient, ApiFailure, formatState, formatScoutingResult, formatPlayerBag, formatPlayerSkills, formatHuntLedger, formatAchievementRecords } from '../scripts/text-client-core.mjs';
 
 function state(extra = {}) {
-  return { protocolVersion: 1, generation: 1, epoch: 1, cursor: 1,
+  return { protocolVersion: 2, generation: 1, epoch: 1, cursor: 1,
     me: { id:'test', name: '테스트', mode: 'FIELD', version: 4, cp: 10, sp: 5, position: { column: 0, row: 0 } },
     map: { name: '필드' }, monsters: [], ...extra };
 }
@@ -154,7 +154,7 @@ test('대여 목록은 조회만 하고 전투 상태를 덮어쓰지 않으며 
   assert.match(renderedLoanResult,/HP 0\/25/);
   assert.match(renderedLoanResult,/전투 참가 중.*대여 만료/);
   assert.match(renderedLoanResult,/loans next/);
-  assert.ok(calls[0].url.endsWith('/v1/game/loans?after=a%2Fb'));
+  assert.ok(calls[0].url.endsWith('/v2/players/me/loans?after=a%2Fb'));
   assert.equal(calls[0].body,undefined);
   assert.equal(client.state,originalClientState);
 });
@@ -165,13 +165,13 @@ test('회복 대기는 HP가 낮은 것과 구분하여 필드와 전투 상태�
  assert.doesNotMatch(formatState(recoveredStateRecord),/회복 대기/);
  recoveredStateRecord.me.id='hero';recoveredStateRecord.me.healthRecoveryPending=true;
  assert.match(formatState(recoveredStateRecord),/50% 이상 회복 전 이동 불가/);
- recoveredStateRecord.battle={id:'battle',status:'ACTIVE',order:['hero'],index:0,units:[{id:'hero',name:'캐릭터',side:'ally',hp:1,maxHp:10,position:{column:0,row:0},healthRecoveryPending:true}],tactics:{moves:[],attacks:[]}};
+ recoveredStateRecord.battle={id:'battle',status:'ACTIVE',order:['hero'],index:0,units:[{id:'hero',name:'플레이어',side:'ally',hp:1,maxHp:10,position:{column:0,row:0},healthRecoveryPending:true}],tactics:{moves:[],attacks:[]}};
  assert.match(formatState(recoveredStateRecord),/전투 이동 불가: 전투불능 회복 대기/);
 });
 
 function createJournalResponseFixture() {
   const currentNpcFixture = {id:'npc',name:'담당자',cityId:'city',facilityId:'guild'};
-  return {serverTime:100,characterVersion:4,entries:[{
+  return {serverTime:100,playerVersion:4,entries:[{
     eventId:'delivery',title:'첫 배달',status:'ACCEPTED',acceptedAt:10,completedAt:null,
     moneyP:4,materialsSufficient:true,giver:currentNpcFixture,receiver:currentNpcFixture,
     items:[{itemId:'jelly',required:2,owned:3,nameTranslations:{ko:'젤리',en:'Jelly'}}],
@@ -192,6 +192,7 @@ test('의뢰 기록 명령은 인증 조회로 현재 재료와 목적지를 표
   assert.equal(currentRequestCalls[0].url,'http://localhost:18080/v1/game/main-events');
   assert.equal(currentRequestCalls[0].body,undefined);
   assert.equal(currentRequestCalls[0].headers.Authorization,'Bearer journal-access');
+  assert.equal(currentRequestCalls[0].headers['X-Slime-Protocol'],'2');
   assert.equal(currentTextClient.state,originalGameSnapshot);
   await assert.rejects(currentTextClient.execute('journal accept'),/인수/);
   assert.equal(currentRequestCalls.length,1);
@@ -215,7 +216,7 @@ test('의뢰 기록은 빈 목록과 완료를 구분하고 잘못된 수량·�
   assert.doesNotMatch(formatMainEventJournal(currentJournalFixture),/\u001b/);
 });
 
-test('의뢰 조회 실패는 재시도하거나 캐릭터 상태를 덮어쓰지 않는다', async () => {
+test('의뢰 조회 실패는 재시도하거나 플레이어 상태를 덮어쓰지 않는다', async () => {
   const {client:currentTextClient,calls:currentRequestCalls}=setup([{status:401,body:{code:'SESSION_EXPIRED',message:'만료'}}]);
   currentTextClient.accept(state());
   const originalGameSnapshot=currentTextClient.state;
@@ -300,10 +301,10 @@ function createScoutingResponse(currentResultOverrides = {}) {
 }
 
 test('정찰은 활동 갱신 후 명령을 보내고 공개 결과와 최신 FP를 표시한다', async () => {
-  const updatedCharacterState = state({ cursor: 2 });
-  updatedCharacterState.me.fp = 8;
+  const updatedPlayerState = state({ cursor: 2 });
+  updatedPlayerState.me.fp = 8;
   const { client: currentTextClient, calls: recordedClientCalls } = setup([
-    {}, { state: updatedCharacterState, scouting: createScoutingResponse() },
+    {}, { state: updatedPlayerState, scouting: createScoutingResponse() },
   ]);
   currentTextClient.accept(state());
   const renderedCommandResult = await currentTextClient.interact('scout monster-1');
@@ -406,17 +407,17 @@ test('회복 행동의 비필드 상태·잘못된 인수를 차단하며 서버
 
 test('가방은 잘못된 수량·중복 품목·잘못된 사용 행동을 거절한다', () => {
   const validBagItem = { id: 'food', name: '음식', kind: 'consumable', quantity: 1 };
-  for (const invalidCharacterBag of [null, { items: {} }, { items: [{ ...validBagItem, quantity: 0 }] },
+  for (const invalidPlayerBag of [null, { items: {} }, { items: [{ ...validBagItem, quantity: 0 }] },
     { items: [validBagItem, validBagItem] }, { items: [{ ...validBagItem, useAction: { type: 'UNKNOWN' } }] },
     { items: [{ ...validBagItem, kind: 'material', useAction: { type: 'RESTORE_HP', restorationHp: 12, consumedOnSuccess: 1 } }] }]) {
-    assert.throws(() => formatCharacterBag(invalidCharacterBag), /가방 응답 형식/);
+    assert.throws(() => formatPlayerBag(invalidPlayerBag), /가방 응답 형식/);
   }
-  assert.equal(formatCharacterBag({ items: [] }), '가방이 비어 있습니다.');
-  assert.equal(formatCharacterBag(undefined), '현재 서버 응답에 가방 정보가 없습니다.');
+  assert.equal(formatPlayerBag({ items: [] }), '가방이 비어 있습니다.');
+  assert.equal(formatPlayerBag(undefined), '현재 서버 응답에 가방 정보가 없습니다.');
 });
 
 test('가방은 회복과 경로·광원 표식의 공개 행동을 함께 표시한다', () => {
-  const renderedBagResult = formatCharacterBag({ items: [
+  const renderedBagResult = formatPlayerBag({ items: [
     { id: 'chalk', name: '분필', kind: 'consumable', quantity: 2, useAction: { type: 'PLACE_MARKER', markerKind: 'ROUTE', validSeconds: 120, consumedOnSuccess: 1 } },
     { id: 'lantern', name: '등불', kind: 'consumable', quantity: 1, useAction: { type: 'PLACE_MARKER', markerKind: 'LIGHT', validSeconds: 60, consumedOnSuccess: 1 } },
     { id: 'food', name: '음식', kind: 'consumable', quantity: 1, useAction: { type: 'RESTORE_HP', restorationHp: 5, consumedOnSuccess: 1 } },
@@ -428,7 +429,7 @@ test('가방은 회복과 경로·광원 표식의 공개 행동을 함께 표�
     { type: 'PLACE_MARKER', markerKind: 'UNKNOWN', validSeconds: 60, consumedOnSuccess: 1 },
     { type: 'PLACE_MARKER', markerKind: 'LIGHT', validSeconds: 0, consumedOnSuccess: 1 },
     { type: 'PLACE_MARKER', markerKind: 'LIGHT', validSeconds: 60, consumedOnSuccess: 1, restorationHp: 5 },
-  ]) assert.throws(() => formatCharacterBag({ items: [{ id: 'item', name: '품목', kind: 'consumable', quantity: 1, useAction: invalidUseAction }] }), /가방 응답 형식/);
+  ]) assert.throws(() => formatPlayerBag({ items: [{ id: 'item', name: '품목', kind: 'consumable', quantity: 1, useAction: invalidUseAction }] }), /가방 응답 형식/);
 });
 
 function createMarkerStateFixture() {
@@ -493,7 +494,7 @@ test('슬롯 변경은 버전과 동일 재시도 ID를 유지하며 빈 목록�
   ]);
   currentTextClient.accept(state());
   await currentTextClient.execute('loadout physical_activity scouting');
-  assert.ok(recordedClientCalls[0].url.endsWith('/characters/me/skill-loadout'));
+  assert.ok(recordedClientCalls[0].url.endsWith('/players/me/skill-loadout'));
   assert.deepEqual(recordedClientCalls[0].body.skills, ['physical_activity', 'scouting']);
   assert.equal(recordedClientCalls[0].body.expectedVersion, 4);
   assert.deepEqual(recordedClientCalls[0].body, recordedClientCalls[1].body);
@@ -506,8 +507,8 @@ test('슬롯 중복·잘못된 인수·전투 상태는 전송 전에 거절한�
   currentTextClient.accept(state());
   for (const invalidLoadoutCommand of ['loadout', 'loadout a a', 'loadout clear a', 'skills extra'])
     await assert.rejects(currentTextClient.execute(invalidLoadoutCommand));
-  for (const blockedCharacterMode of ['IN_BATTLE', 'RESERVED']) {
-    currentTextClient.state.me.mode = blockedCharacterMode;
+  for (const blockedPlayerMode of ['IN_BATTLE', 'RESERVED']) {
+    currentTextClient.state.me.mode = blockedPlayerMode;
     await assert.rejects(currentTextClient.execute('loadout clear'));
   }
   assert.equal(recordedClientCalls.length, 0);
@@ -523,7 +524,7 @@ test('슬롯의 서버 거절은 재시도하지 않고 기존 상태를 보존�
   assert.equal(recordedClientCalls.length, 1);
 });
 
-function createSkillActionCharacter() {
+function createSkillActionPlayer() {
   return { skills: { one_handed_swordsmanship: 2, scouting: 0 }, battleSkillLoadout: ['one_handed_swordsmanship'],
     battleSkillSlotLimit: 5, skillDefinitions: {
       scouting: { name: '정찰', actions: [] },
@@ -535,7 +536,7 @@ function createSkillActionCharacter() {
 }
 
 test('스킬 액션의 레벨 조건과 전투 실행 조건을 구분한다', () => {
-  const renderedSkillText = formatCharacterSkills(createSkillActionCharacter());
+  const renderedSkillText = formatPlayerSkills(createSkillActionPlayer());
   assert.match(renderedSkillText, /검격 \[strike\] · 레벨 조건 충족 · 3 AP · 위력 배율 1.2 · 필요 장비: 한손검/);
   assert.match(renderedSkillText, /마무리 \[finisher\] · Lv.3 필요/);
   assert.match(renderedSkillText, /정찰 \[scouting\] Lv.0 · 효과 미활성/);
@@ -543,25 +544,25 @@ test('스킬 액션의 레벨 조건과 전투 실행 조건을 구분한다', (
 });
 
 test('사용 잠금은 레벨·슬롯을 보존하여 표시하고 내부 출처는 출력하지 않는다', () => {
-  const currentCharacterState = createSkillActionCharacter();
-  currentCharacterState.skillUseLocks = { one_handed_swordsmanship: { reason: 'book_sold', bookId: 'private-book', sourceId: 'private-source' } };
-  const renderedSkillText = formatCharacterSkills(currentCharacterState);
+  const currentPlayerState = createSkillActionPlayer();
+  currentPlayerState.skillUseLocks = { one_handed_swordsmanship: { reason: 'book_sold', bookId: 'private-book', sourceId: 'private-source' } };
+  const renderedSkillText = formatPlayerSkills(currentPlayerState);
   assert.match(renderedSkillText, /Lv.2 · 슬롯 지정 · 사용 잠금/);
   assert.match(renderedSkillText, /검격 \[strike\] · 사용 잠금/);
   assert.doesNotMatch(renderedSkillText, /레벨 조건 충족|private-book|private-source/);
-  assert.equal(currentCharacterState.skills.one_handed_swordsmanship, 2);
+  assert.equal(currentPlayerState.skills.one_handed_swordsmanship, 2);
 });
 
 test('잘못된 스킬 액션·잠금 정보는 사용 가능으로 표시하지 않는다', () => {
   for (const invalidActionPatch of [{ apCost: -1 }, { requiredLevel: 0 }, { powerBasisPoints: 1.5 },
     { requiredEquipment: 'unknown' }, { actionId: '' }]) {
-    const currentCharacterState = createSkillActionCharacter();
-    Object.assign(currentCharacterState.skillDefinitions.one_handed_swordsmanship.actions[0], invalidActionPatch);
-    assert.throws(() => formatCharacterSkills(currentCharacterState), /스킬 응답 형식/);
+    const currentPlayerState = createSkillActionPlayer();
+    Object.assign(currentPlayerState.skillDefinitions.one_handed_swordsmanship.actions[0], invalidActionPatch);
+    assert.throws(() => formatPlayerSkills(currentPlayerState), /스킬 응답 형식/);
   }
-  const currentCharacterState = createSkillActionCharacter();
-  currentCharacterState.skillUseLocks = { scouting: { reason: 'unknown' } };
-  assert.throws(() => formatCharacterSkills(currentCharacterState), /스킬 응답 형식/);
+  const currentPlayerState = createSkillActionPlayer();
+  currentPlayerState.skillUseLocks = { scouting: { reason: 'unknown' } };
+  assert.throws(() => formatPlayerSkills(currentPlayerState), /스킬 응답 형식/);
 });
 
 function createHuntLedgerPage() {
@@ -576,8 +577,8 @@ test('사냥 원장은 인증된 페이지 조회만 보내고 현재 게임 상
   assert.match(await currentTextClient.interact('hunts'),/다음 페이지: hunts 7/);
   assert.match(await currentTextClient.execute('hunts 7'),/이 페이지에 기록이 없습니다/);
   assert.ok(recordedClientCalls[0].url.endsWith('/sessions/activity'));
-  assert.ok(recordedClientCalls[1].url.endsWith('/characters/me/hunts?after=0&limit=50'));
-  assert.ok(recordedClientCalls[2].url.endsWith('/characters/me/hunts?after=7&limit=50'));
+  assert.ok(recordedClientCalls[1].url.endsWith('/players/me/hunts?after=0&limit=50'));
+  assert.ok(recordedClientCalls[2].url.endsWith('/players/me/hunts?after=7&limit=50'));
   assert.equal(recordedClientCalls[1].headers.Authorization,'Bearer token');
   assert.equal(recordedClientCalls[1].body,undefined);
   assert.equal(currentTextClient.state,originalGameState);
@@ -721,7 +722,7 @@ test('텍스트 증서 견적의 요금·도시·기간·알 수 없는 필드�
 });
 
 function createTravelerSummaryFixture(){
- return {records:[{instanceId:'permit-one',itemId:'city-traveler-permit',characterId:'hero',cityId:'iseulon',cityName:'이슬온',issuerId:'gate-north-guard-center',issuedAt:100,expiresAt:604900,status:'VALID',quantity:1,weightG:null,nameTranslations:{ko:'여행자증명서',en:'Traveler Certificate'}}]};
+ return {records:[{instanceId:'permit-one',itemId:'city-traveler-permit',playerId:'hero',cityId:'iseulon',cityName:'이슬온',issuerId:'gate-north-guard-center',issuedAt:100,expiresAt:604900,status:'VALID',quantity:1,weightG:null,nameTranslations:{ko:'여행자증명서',en:'Traveler Certificate'}}]};
 }
 
 test('텍스트 증서 조회는 개별 식별자·도시·발급처·UTC 기간과 만료 정각을 표시한다',async()=>{
@@ -738,7 +739,7 @@ test('텍스트 증서 조회는 개별 식별자·도시·발급처·UTC 기간
 test('텍스트 증서는 타인 소유·기간·상태·중복 오류를 거절하고 제어 문자를 제거한다',async()=>{
  const {formatTravelerPermitSummary}=await import('../scripts/text-traveler-permits.mjs');
  const currentPermitSummary=createTravelerSummaryFixture();
- for(const currentRecordPatch of [{characterId:'other'},{expiresAt:101},{status:'EXPIRED'},{quantity:2},{weightG:0},{extra:1}])assert.throws(()=>formatTravelerPermitSummary({records:[{...currentPermitSummary.records[0],...currentRecordPatch}]},100,'hero'));
+ for(const currentRecordPatch of [{playerId:'other'},{expiresAt:101},{status:'EXPIRED'},{quantity:2},{weightG:0},{extra:1}])assert.throws(()=>formatTravelerPermitSummary({records:[{...currentPermitSummary.records[0],...currentRecordPatch}]},100,'hero'));
  assert.throws(()=>formatTravelerPermitSummary({records:[...currentPermitSummary.records,...currentPermitSummary.records]},100,'hero'));
  currentPermitSummary.records[0].cityName='이슬온\u001b[2J';assert.doesNotMatch(formatTravelerPermitSummary(currentPermitSummary,100,'hero'),/\u001b/);
 });
@@ -781,13 +782,13 @@ test('자동 재시도의 확정 거절은 대기 명령을 해제한다',async(
 });
 
 
-for(const currentMismatchKind of ['character','generation']){
+for(const currentMismatchKind of ['player','generation']){
  test(`명령 응답의 ${currentMismatchKind} 불일치는 상태를 보존하고 같은 요청으로 복구한다`,async()=>{
   const currentInitialState=state();
   currentInitialState.me.id='current-owner';
   const currentForeignState=structuredClone(currentInitialState);
   currentForeignState.cursor=2;
-  if(currentMismatchKind==='character')currentForeignState.me.id='other-owner';
+  if(currentMismatchKind==='player')currentForeignState.me.id='other-owner';
   else currentForeignState.generation=2;
   const currentValidState=structuredClone(currentInitialState);
   currentValidState.cursor=2;
@@ -809,7 +810,7 @@ for(const currentMismatchKind of ['character','generation']){
 }
 
 
-test('채널 조회 중 맵·캐릭터·세션 전환 시 이전 목록을 표시하지 않는다',async()=>{
+test('채널 조회 중 맵·플레이어·세션 전환 시 이전 목록을 표시하지 않는다',async()=>{
  for(const currentContextChange of [
   currentTextClient=>{currentTextClient.state.map.id='city';},
   currentTextClient=>{currentTextClient.state.me.id='another';},
@@ -850,15 +851,15 @@ test('같은 맵에서 일반 상태 버전만 갱신되면 채널 목록을 표
 
 
 test('상태 조회는 본인의 길드 자격증과 단일 폰 잔액을 표시한다',()=>{
- const currentCharacterState=state();
- Object.assign(currentCharacterState.me,{id:'hero',coins:27,guildMembership:{guildId:'adventurers-guild',characterId:'hero',certificateStatus:'ISSUED'}});
- const currentRenderedState=formatState(currentCharacterState);
+ const currentPlayerState=state();
+ Object.assign(currentPlayerState.me,{id:'hero',coins:27,guildMembership:{guildId:'adventurers-guild',playerId:'hero',certificateStatus:'ISSUED'}});
+ const currentRenderedState=formatState(currentPlayerState);
  assert.match(currentRenderedState,/모험자길드 소속 · 모험자길드 자격증 발급 완료/);
  assert.match(currentRenderedState,/폰\(PON\) 27P/);
- currentCharacterState.me.guildMembership.characterId='other';
- assert.throws(()=>formatState(currentCharacterState),/소유자/);
- delete currentCharacterState.me.guildMembership;
- assert.doesNotMatch(formatState(currentCharacterState),/미가입|미발급/);
+ currentPlayerState.me.guildMembership.playerId='other';
+ assert.throws(()=>formatState(currentPlayerState),/소유자/);
+ delete currentPlayerState.me.guildMembership;
+ assert.doesNotMatch(formatState(currentPlayerState),/미가입|미발급/);
 });
 test('응급처치 배치 선택을 원래 요청에 고정해 재시도한다',async()=>{
  const {client:currentTextClient,calls:currentRecordedCalls}=setup([new TypeError('network'),{state:state({cursor:2})}]);
@@ -874,7 +875,7 @@ test('가방의 붕대 배치 식별자를 그대로 응급처치 명령에 사�
  assert.equal(currentRecordedCalls[0].body.batchId,'bandage-1');
  for(const currentInvalidIdentifier of ['production-batch:','production-batch:bad:extra'])await assert.rejects(currentTextClient.execute('first-aid '+currentInvalidIdentifier));
  assert.equal(currentRecordedCalls.length,1);
- const currentBagText=formatCharacterBag({items:[{id:'production-batch:bandage-1',batchId:'bandage-1',definitionId:'clean-bandage',kind:'consumable',itemLevel:2,performanceVersion:1,quantity:1,name:'붕대'}]});
+ const currentBagText=formatPlayerBag({items:[{id:'production-batch:bandage-1',batchId:'bandage-1',definitionId:'clean-bandage',kind:'consumable',itemLevel:2,performanceVersion:1,quantity:1,name:'붕대'}]});
  assert.match(currentBagText,/응급처치: first-aid production-batch:bandage-1/);
  assert.doesNotMatch(currentBagText,/use-item/);
 });
@@ -882,9 +883,9 @@ test('가방의 붕대 배치 식별자를 그대로 응급처치 명령에 사�
 test('개인 메시지의 응답 유실은 상대·본문·ID를 보존하고 PUT 차단과 확인을 별도 API로 전송한다',async()=>{
   const currentIssuedTimestamp=Date.now();
   const currentRequestIdentifier=currentIssuedTimestamp.toString(16).padStart(12,'0').replace(/^(.{8})(.{4})$/,'$1-$2')+'-7000-8000-000000000001';
-  const currentTicketResponse={requestId:currentRequestIdentifier,characterId:'hero',firstSendBefore:currentIssuedTimestamp/1000+60,expiresAt:currentIssuedTimestamp/1000+30*86400};
-  const {client:currentTextClient,calls:currentRequestCalls}=setup([currentTicketResponse,new TypeError('network'),{messageId:'100',sentAt:currentIssuedTimestamp/1000},{characterId:'friend',blocked:true},
-    {serverTime:currentIssuedTimestamp/1000,peer:{characterId:'friend',name:'친구'},blocked:true,entries:[{messageId:'101',senderId:'friend',recipientId:'hero',text:'비공개\u001b[31m본문',sentAt:currentIssuedTimestamp/1000-10,expiresAt:currentIssuedTimestamp/1000+30}],nextCursor:null},{messageIds:['101']}]);
+  const currentTicketResponse={requestId:currentRequestIdentifier,playerId:'hero',firstSendBefore:currentIssuedTimestamp/1000+60,expiresAt:currentIssuedTimestamp/1000+30*86400};
+  const {client:currentTextClient,calls:currentRequestCalls}=setup([currentTicketResponse,new TypeError('network'),{messageId:'100',sentAt:currentIssuedTimestamp/1000},{playerId:'friend',blocked:true},
+    {serverTime:currentIssuedTimestamp/1000,peer:{playerId:'friend',name:'친구'},blocked:true,entries:[{messageId:'101',senderId:'friend',recipientId:'hero',text:'비공개\u001b[31m본문',sentAt:currentIssuedTimestamp/1000-10,expiresAt:currentIssuedTimestamp/1000+30}],nextCursor:null},{messageIds:['101']}]);
   currentTextClient.tokens={user_id:'hero',access_token:'test'};
   currentTextClient.accept(state({me:{id:'hero',name:'주인공',version:1}}));
   await assert.rejects(currentTextClient.execute('dm send friend 공백  유지'),/dm retry/);
@@ -905,19 +906,19 @@ test('개인 메시지의 응답 유실은 상대·본문·ID를 보존하고 PU
 
 test('개인 메시지 만료·세션 변경은 본문을 폐기하고 위조 수신자 이력을 거절한다',async()=>{
   const {DirectMessageClient}=await import('../src/client/direct-messages.mjs');
-  let currentSessionIdentity={characterId:'hero',generation:1};
+  let currentSessionIdentity={playerId:'hero',generation:1};
   let currentClockElapsed=0;
   let currentDeferredResolve;
   const currentMessageClient=new DirectMessageClient(()=>new Promise(currentResolveCallback=>{currentDeferredResolve=currentResolveCallback;}),()=>currentSessionIdentity,()=>currentClockElapsed);
   const currentHistoryRequest=currentMessageClient.readDirectMessageHistory('friend');
   currentClockElapsed=2000;
-  currentDeferredResolve({serverTime:100,peer:{characterId:'friend',name:'친구'},blocked:false,entries:[{messageId:'1',senderId:'friend',recipientId:'hero',text:'만료',sentAt:90,expiresAt:101}],nextCursor:null});
+  currentDeferredResolve({serverTime:100,peer:{playerId:'friend',name:'친구'},blocked:false,entries:[{messageId:'1',senderId:'friend',recipientId:'hero',text:'만료',sentAt:90,expiresAt:101}],nextCursor:null});
   assert.deepEqual((await currentHistoryRequest).entries,[]);
   const currentWrongRequest=currentMessageClient.readDirectMessageHistory('friend');
-  currentDeferredResolve({serverTime:102,peer:{characterId:'friend',name:'친구'},blocked:false,entries:[{messageId:'2',senderId:'outsider',recipientId:'hero',text:'위조',sentAt:100,expiresAt:200}],nextCursor:null});
+  currentDeferredResolve({serverTime:102,peer:{playerId:'friend',name:'친구'},blocked:false,entries:[{messageId:'2',senderId:'outsider',recipientId:'hero',text:'위조',sentAt:100,expiresAt:200}],nextCursor:null});
   await assert.rejects(currentWrongRequest,/invalidResponse/);
   const currentStaleRequest=currentMessageClient.listDirectMessageConversations();
-  currentSessionIdentity={characterId:'other',generation:2};
+  currentSessionIdentity={playerId:'other',generation:2};
   currentDeferredResolve({serverTime:102,entries:[],nextCursor:null});
   await assert.rejects(currentStaleRequest,/sessionChanged/);
   assert.throws(()=>currentMessageClient.readPendingDirectMessage(),/sessionChanged/);
@@ -927,13 +928,13 @@ test('개인 메시지 만료·세션 변경은 본문을 폐기하고 위조 �
 test('텍스트 가방은 수집품과 정제 재료를 표시하고 정제 등급을 검증한다', () => {
   const currentCollectionItem = {id:'hide', name:'짐승 가죽', kind:'collection', quantity:2};
   const currentRefinedItem = {id:'tanned-hide-high', name:'상급 무두질 가죽', kind:'refined_material', grade:'high', quantity:3};
-  assert.equal(formatCharacterBag({items:[currentCollectionItem,currentRefinedItem]}),
+  assert.equal(formatPlayerBag({items:[currentCollectionItem,currentRefinedItem]}),
     '짐승 가죽 [hide] × 2\n상급 무두질 가죽 [tanned-hide-high] × 3');
   for (const currentInvalidItem of [
     {...currentRefinedItem,grade:undefined}, {...currentRefinedItem,grade:'invalid'},
     {...currentCollectionItem,grade:'high'},
     {...currentRefinedItem,useAction:{type:'RESTORE_HP',restorationHp:1,consumedOnSuccess:1}},
-  ]) assert.throws(()=>formatCharacterBag({items:[currentInvalidItem]}), /가방 응답 형식/);
+  ]) assert.throws(()=>formatPlayerBag({items:[currentInvalidItem]}), /가방 응답 형식/);
 });
 
 test('업적 명령은 현재·과거 정의와 지급 이력을 읽기 전용으로 구분한다', async () => {
@@ -977,7 +978,7 @@ test('자동전투 전환·패턴 저장·삭제는 기존 버전과 명령 전�
     {state:state({cursor:2,battle:currentBattleState})},
     {state:state({cursor:3,battle:currentBattleState})},
     {state:state({cursor:4,battle:currentBattleState})},
-    {characterVersion:4,pattern:currentPatternRecord},
+    {playerVersion:4,pattern:currentPatternRecord},
     {state:state({cursor:5,battle:currentBattleState})},
   ]);
   currentTextClient.accept(state({battle:currentBattleState}));
@@ -991,7 +992,7 @@ test('자동전투 전환·패턴 저장·삭제는 기존 버전과 명령 전�
   assert.equal(currentRequestCalls[0].body.expectedVersion,7);
   assert.equal(currentRequestCalls[2].body.expectedVersion,4);
   assert.deepEqual(currentRequestCalls[2].body.pattern,currentPatternRecord);
-  assert.ok(currentRequestCalls[2].url.endsWith('/v1/characters/me/automatic-pattern'));
+  assert.ok(currentRequestCalls[2].url.endsWith('/v2/players/me/automatic-pattern'));
   assert.equal(currentRequestCalls[4].body.pattern,null);
   for (const currentInvalidCommand of ['auto yes','auto on extra','pattern clear extra','pattern set null','pattern set []','pattern set {','pattern what'])
     await assert.rejects(currentTextClient.execute(currentInvalidCommand));
@@ -1009,7 +1010,7 @@ test('개발자 포인트 조정은 본인 요청과 재시도 ID를 유지하�
   if(currentRequestUrl.endsWith('/v1/developer/adjustments')){
    currentAttemptCount++;
    if(currentAttemptCount<=2)throw new Error('응답 유실');
-   return Response.json({ok:true,requestId:currentRequestBody.requestId,actorId:'test',characterId:'test',asset:'CP',operation:'ADD',quantity:10,before:10,after:20,version:5});
+   return Response.json({ok:true,requestId:currentRequestBody.requestId,actorId:'test',playerId:'test',asset:'CP',operation:'ADD',quantity:10,before:10,after:20,version:5});
   }
   assert.ok(currentRequestUrl.endsWith('/v1/game/state'));
   return Response.json({...currentInitialState,cursor:2,me:{...currentInitialState.me,version:5,cp:20}});
@@ -1037,7 +1038,7 @@ test('개발자 수량형 아이템 명령은 분류·품목과 요청을 전달
  const currentTextClient=new TextClient('http://localhost:18080',{fetcher:async(currentRequestUrl,currentRequestOptions)=>{
   if(currentRequestUrl.endsWith('/v1/developer/adjustments')){
    const currentRequestBody=JSON.parse(currentRequestOptions.body);currentCommandRecords.push(currentRequestBody);
-   return Response.json({ok:true,...currentRequestBody,actorId:'test',characterId:'test',before:2,after:0,version:5});
+   return Response.json({ok:true,...currentRequestBody,actorId:'test',playerId:'test',before:2,after:0,version:5});
   }
   return Response.json({...currentInitialState,cursor:2,me:{...currentInitialState.me,version:5}});
  }});
@@ -1055,10 +1056,10 @@ test('개발자 장비 회수는 본인 재고에서 개체 버전을 확인한�
  const currentInitialState=state({me:{...state().me,id:'test'}});
  const currentCommandPayloads=[];
  const currentTextClient=new TextClient('http://localhost:18080',{fetcher:async(currentRequestUrl,currentRequestOptions)=>{
-  if(currentRequestUrl.endsWith('/v1/developer/inventory'))return Response.json({characterId:'test',version:currentInitialState.me.version,items:[{category:'equipment',itemId:'iron-sword',quantity:1,instanceId:currentInstanceIdentifier,instanceVersion:3,removable:true}]});
+  if(currentRequestUrl.endsWith('/v1/developer/inventory'))return Response.json({playerId:'test',version:currentInitialState.me.version,items:[{category:'equipment',itemId:'iron-sword',quantity:1,instanceId:currentInstanceIdentifier,instanceVersion:3,removable:true}]});
   if(currentRequestUrl.endsWith('/v1/developer/adjustments')){
    const currentRequestBody=JSON.parse(currentRequestOptions.body);currentCommandPayloads.push(currentRequestBody);
-   return Response.json({ok:true,...currentRequestBody,actorId:'test',characterId:'test',before:1,after:0,version:currentInitialState.me.version+1,instanceVersion:4});
+   return Response.json({ok:true,...currentRequestBody,actorId:'test',playerId:'test',before:1,after:0,version:currentInitialState.me.version+1,instanceVersion:4});
   }
   return Response.json({...currentInitialState,cursor:2,me:{...currentInitialState.me,version:currentInitialState.me.version+1}});
  }});
@@ -1078,8 +1079,8 @@ test('개발자 증서 명령은 도시·발급처와 회수 개체를 전달한
    if(currentRequestUrl.endsWith('/v1/developer/catalog'))return Response.json({accountId:'test',permitIssuers:[{cityId:'iseulon',issuerId:'gate-guard-center'}]});
    if(currentRequestUrl.endsWith('/v1/developer/adjustments')){
     currentSentPayload=JSON.parse(currentRequestOptions.body);
-    return Response.json({ok:true,...currentSentPayload,actorId:'test',characterId:'test',before:currentOperationName==='add'?0:1,after:currentOperationName==='add'?1:0,version:currentInitialState.me.version+1,
-     instanceId:currentInstanceIdentifier,permit:{characterId:'test',cityId:'iseulon',issuerId:'gate-guard-center'}});
+    return Response.json({ok:true,...currentSentPayload,actorId:'test',playerId:'test',before:currentOperationName==='add'?0:1,after:currentOperationName==='add'?1:0,version:currentInitialState.me.version+1,
+     instanceId:currentInstanceIdentifier,permit:{playerId:'test',cityId:'iseulon',issuerId:'gate-guard-center'}});
    }
    return Response.json({...currentInitialState,cursor:2,me:{...currentInitialState.me,version:currentInitialState.me.version+1}});
   }});
@@ -1099,10 +1100,10 @@ test('개발자 배치 명령은 등록 레벨과 소유 배치 ID를 전달한�
   let currentSentPayload;
   const currentTextClient=new TextClient('http://localhost:18080',{fetcher:async(currentRequestUrl,currentRequestOptions)=>{
    if(currentRequestUrl.endsWith('/v1/developer/catalog'))return Response.json({accountId:'test',productionRecipes:[{itemId:'leather-cord',itemLevels:[1,2]}]});
-   if(currentRequestUrl.endsWith('/v1/developer/inventory'))return Response.json({characterId:'test',version:currentInitialState.me.version,items:[{category:'production_batch',itemId:'leather-cord',quantity:3,batchId:currentBatchIdentifier,itemLevel:2}]});
+   if(currentRequestUrl.endsWith('/v1/developer/inventory'))return Response.json({playerId:'test',version:currentInitialState.me.version,items:[{category:'production_batch',itemId:'leather-cord',quantity:3,batchId:currentBatchIdentifier,itemLevel:2}]});
    if(currentRequestUrl.endsWith('/v1/developer/adjustments')){
     currentSentPayload=JSON.parse(currentRequestOptions.body);
-    return Response.json({ok:true,...currentSentPayload,actorId:'test',characterId:'test',before:currentOperationName==='add'?0:3,after:currentOperationName==='add'?2:1,version:currentInitialState.me.version+1,
+    return Response.json({ok:true,...currentSentPayload,actorId:'test',playerId:'test',before:currentOperationName==='add'?0:3,after:currentOperationName==='add'?2:1,version:currentInitialState.me.version+1,
      batchId:currentBatchIdentifier,batch:{productionResult:{productId:'leather-cord',itemLevel:2}}});
    }
    return Response.json({...currentInitialState,cursor:2,me:{...currentInitialState.me,version:currentInitialState.me.version+1}});
@@ -1121,7 +1122,7 @@ test('개발자 초기화는 명시적 확인과 동일 요청 재시도 후 세
  const currentResetRequests=[];
  const currentInitialState=state({me:{...state().me,id:'test',coins:100}});
  const currentTextClient=new TextClient('http://localhost:18080',{fetcher:async(currentRequestUrl,currentRequestOptions)=>{
-  assert.ok(currentRequestUrl.endsWith('/v1/developer/character-reset'));
+  assert.ok(currentRequestUrl.endsWith('/v1/developer/player-reset'));
   const currentResetPayload=JSON.parse(currentRequestOptions.body);currentResetRequests.push(currentResetPayload);
   if(currentResetRequests.length<=2)throw new Error('응답 유실');
   return Response.json({ok:true,requestId:currentResetPayload.requestId,requiresLogin:true});

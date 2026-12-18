@@ -14,8 +14,8 @@ import {WorkshopPanel} from './WorkshopPanel';
 import './buildingFacilityNavigation.css';
 
 type BuildingServiceEntry={serviceIdentifier:string;serviceLabel:string;serviceContent:ComponentChildren;serviceAvailable:boolean};
-export function BuildingFacilityNavigation({currentBuildingDefinition,gameSessionClient,actionsAreDisabled,facilityInteractionAvailable,currentCharacterVersion}:{
-  currentBuildingDefinition:CityBuilding;gameSessionClient:Client;actionsAreDisabled:boolean;facilityInteractionAvailable:boolean;currentCharacterVersion:number;
+export function BuildingFacilityNavigation({currentBuildingDefinition,gameSessionClient,actionsAreDisabled,facilityInteractionAvailable,currentPlayerVersion}:{
+  currentBuildingDefinition:CityBuilding;gameSessionClient:Client;actionsAreDisabled:boolean;facilityInteractionAvailable:boolean;currentPlayerVersion:number;
 }){
   const {t:translateBuildingText}=useTranslation();
   const [selectedServiceIdentifier,setSelectedServiceIdentifier]=useState('');
@@ -25,7 +25,7 @@ export function BuildingFacilityNavigation({currentBuildingDefinition,gameSessio
   const currentServiceEntries:BuildingServiceEntry[]=(currentBuildingDefinition.npcs??[]).map(currentBuildingNpc=>({
     serviceIdentifier:`npc:${currentBuildingNpc.id}`,serviceLabel:translateBuildingText('npc.talk',{name:currentBuildingNpc.name}),serviceAvailable:true,
     serviceContent:<NpcDialogue gameSessionClient={gameSessionClient} currentNpcIdentifier={currentBuildingNpc.id} currentNpcName={currentBuildingNpc.name}
-      actionsAreDisabled={actionsAreDisabled} currentCharacterVersion={currentCharacterVersion} embeddedPanelEnabled/>,
+      actionsAreDisabled={actionsAreDisabled} currentPlayerVersion={currentPlayerVersion} embeddedPanelEnabled/>,
   }));
   const facilityServicePanels = {
     formation: PartyFormationPanel, recruitment: GuildRecruitmentPanel,

@@ -1,7 +1,7 @@
 .equipment-panel { min-width: 0; }
 .equipment-panel header, .equipment-current { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .equipment-panel h3, .equipment-panel h4 { margin: 0; }
-.character-settings .equipment-panel button { width: auto; margin: 0; padding: 8px 12px; min-height: var(--ui-control-height); }
+.player-settings .equipment-panel button { width: auto; margin: 0; padding: 8px 12px; min-height: var(--ui-control-height); }
 .equipment-slots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 16px 0; }
 .equipment-slots button { display: grid; text-align: left; gap: 5px; overflow-wrap: anywhere; }
 .equipment-slots button span { font-size: var(--ui-font-label); color: #aac2c5; }

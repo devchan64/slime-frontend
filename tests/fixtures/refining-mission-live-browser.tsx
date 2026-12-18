@@ -12,7 +12,7 @@ function canonicalMissionValue(currentInputValue:any):any{
  return currentInputValue;
 }
 function assertMissionCondition(currentConditionValue:unknown,currentFailureMessage:string){if(!currentConditionValue)throw new Error(currentFailureMessage);}
-function renderMissionPanel(){render(<RefiningMissionPanel gameSessionClient={currentGameClient} actionsAreDisabled={false} characterStateVersion={currentGameClient.state!.me.version}/>,document.getElementById('root')!);}
+function renderMissionPanel(){render(<RefiningMissionPanel gameSessionClient={currentGameClient} actionsAreDisabled={false} playerStateVersion={currentGameClient.state!.me.version}/>,document.getElementById('root')!);}
 async function waitMissionText(currentExpectedText:string){
  const currentDeadlineTime=performance.now()+10000;
  while(performance.now()<currentDeadlineTime){if(document.body.textContent!.includes(currentExpectedText))return;await waitMissionRender();}

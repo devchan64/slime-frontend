@@ -14,7 +14,7 @@ export async function executeGuildRecruitment(currentTextClient,currentCommandAr
   const currentLatestState=currentTextClient.state;
   if(currentTextClient.tokens!==currentRequestTokens||!currentLatestState
    ||currentRequestContext!==JSON.stringify([currentLatestState.me.id,currentLatestState.generation,currentLatestState.epoch,currentLatestState.me.version])
-   ||currentResponsePage.characterVersion!==currentLatestState.me.version)throw new Error('등록 조회 중 상태가 변경되었습니다. 다시 조회하세요.');
+   ||currentResponsePage.playerVersion!==currentLatestState.me.version)throw new Error('등록 조회 중 상태가 변경되었습니다. 다시 조회하세요.');
   return currentResponsePage.entries.map(currentRegistrationEntry=>{
    const currentRegistrationDate=new Date(currentRegistrationEntry.registeredAt*1000);
    if(!GUILD_RECRUITMENT_IDENTIFIER.test(currentRegistrationEntry.cityId)||!Number.isFinite(currentRegistrationDate.getTime()))throw new Error('모집 등록 정보가 올바르지 않습니다.');
@@ -34,6 +34,6 @@ export async function executeGuildRecruitment(currentTextClient,currentCommandAr
   ()=>`${currentCityIdentifier} 모집 후보 ${currentRegistrationEnabled?'등록':'해제'} 완료 · 기존 대여 계약은 유지됩니다.`,{
    includeRequestIdentifier:false,fetchStateAfterReceipt:true,
    validateCommandResponse:currentResponseRecord=>validateGuildRegistrationResult(currentResponseRecord,currentCityIdentifier,currentRegistrationEnabled),
-   readReceiptCharacterVersion:currentResponseRecord=>currentResponseRecord.characterVersion,
+   readReceiptPlayerVersion:currentResponseRecord=>currentResponseRecord.playerVersion,
   });
 }

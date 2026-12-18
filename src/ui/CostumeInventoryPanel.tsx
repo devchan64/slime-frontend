@@ -14,13 +14,13 @@ export function CostumeInventoryPanel({gameSessionClient,actionsAreDisabled,show
  const [currentEquipUncertain,setCurrentEquipUncertain]=useState(false);
  const currentEquipRequest=useRef<{requestId:string;expectedVersion:number;costumeId:string}|null>(null);
  const currentActiveReference=useRef(false),currentPendingReference=useRef(false);
- const currentSessionReference=useRef({owner:gameSessionClient.tokens?.user_id,character:gameSessionClient.state?.me.id,generation:gameSessionClient.state?.generation,epoch:gameSessionClient.state?.epoch,mode:gameSessionClient.state?.me.mode});
- function costumeInventorySessionMatches(){return currentActiveReference.current&&gameSessionClient.tokens?.user_id===currentSessionReference.current.owner&&gameSessionClient.state?.me.id===currentSessionReference.current.character&&gameSessionClient.state?.generation===currentSessionReference.current.generation&&gameSessionClient.state?.epoch===currentSessionReference.current.epoch&&gameSessionClient.state?.me.mode===currentSessionReference.current.mode;}
+ const currentSessionReference=useRef({owner:gameSessionClient.tokens?.user_id,playerId:gameSessionClient.state?.me.id,generation:gameSessionClient.state?.generation,epoch:gameSessionClient.state?.epoch,mode:gameSessionClient.state?.me.mode});
+ function costumeInventorySessionMatches(){return currentActiveReference.current&&gameSessionClient.tokens?.user_id===currentSessionReference.current.owner&&gameSessionClient.state?.me.id===currentSessionReference.current.playerId&&gameSessionClient.state?.generation===currentSessionReference.current.generation&&gameSessionClient.state?.epoch===currentSessionReference.current.epoch&&gameSessionClient.state?.me.mode===currentSessionReference.current.mode;}
  async function loadCostumeInventory(){
   if(actionsAreDisabled||currentPendingReference.current||currentEquipRequest.current||!costumeInventorySessionMatches())return;
   currentPendingReference.current=true;setCurrentRequestPending(true);setCurrentInventoryNotice('');setCurrentInventoryPage(null);
   try{
-   const currentResponseRecord=parseCostumeInventory(await gameSessionClient.request('/v1/characters/me/costumes'));
+   const currentResponseRecord=parseCostumeInventory(await gameSessionClient.request('/v2/players/me/costumes'));
    if(costumeInventorySessionMatches())setCurrentInventoryPage(currentResponseRecord);
   }catch(currentRequestError){if(costumeInventorySessionMatches())setCurrentInventoryNotice(currentRequestError as Error);}
   finally{currentPendingReference.current=false;if(costumeInventorySessionMatches())setCurrentRequestPending(false);}
@@ -32,8 +32,8 @@ export function CostumeInventoryPanel({gameSessionClient,actionsAreDisabled,show
   if(currentRequestRecord.costumeId!==currentCostumeIdentifier)return;
   currentEquipRequest.current=currentRequestRecord;currentPendingReference.current=true;setCurrentRequestPending(true);setCurrentInventoryNotice('');
   try{
-   const currentResponseRecord=await gameSessionClient.request('/v1/characters/me/costume',currentRequestRecord);
-   if(currentResponseRecord.requestId!==currentRequestRecord.requestId||currentResponseRecord.state?.me?.id!==currentSessionReference.current.character||currentResponseRecord.state?.generation!==currentSessionReference.current.generation||currentResponseRecord.state?.me?.costumeAppearance?.costumeId!==currentCostumeIdentifier)throw new Error(translateCostumeText('wardrobe.invalidResponse'));
+   const currentResponseRecord=await gameSessionClient.request('/v2/players/me/costume',currentRequestRecord);
+   if(currentResponseRecord.requestId!==currentRequestRecord.requestId||currentResponseRecord.state?.me?.id!==currentSessionReference.current.playerId||currentResponseRecord.state?.generation!==currentSessionReference.current.generation||currentResponseRecord.state?.me?.costumeAppearance?.costumeId!==currentCostumeIdentifier)throw new Error(translateCostumeText('wardrobe.invalidResponse'));
    resolveCostumeActorKind(currentResponseRecord.state.me.costumeAppearance);
    if(!costumeInventorySessionMatches()||!costumeChangeAvailable())return;
    gameSessionClient.accept(currentResponseRecord.state);

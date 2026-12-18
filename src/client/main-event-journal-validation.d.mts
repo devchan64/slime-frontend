@@ -27,7 +27,7 @@ export type MainJournalEntry = {
 };
 export type MainJournalPage = {
     serverTime: number;
-    characterVersion: number;
+    playerVersion: number;
     entries: MainJournalEntry[];
     acceptedCount?: number;
     maximumAcceptedCount?: number;

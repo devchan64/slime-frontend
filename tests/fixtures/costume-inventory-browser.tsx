@@ -7,12 +7,12 @@ const currentAssertionsList:string[]=[];
 const currentWaitRender=()=>new Promise(currentResolveCallback=>setTimeout(currentResolveCallback,120));
 function assertCostumeInventory(currentConditionValue:unknown,currentMessageText:string){if(!currentConditionValue)throw new Error(currentMessageText);currentAssertionsList.push(currentMessageText);}
 const currentOwnedEntry={costumeId:'default',version:1,designId:'default',designVersion:1,source:'parcel',acquiredAt:100,nameTranslations:{ko:'기본 의상',en:'Default outfit'},descriptionTranslations:{ko:'획득 당시 설명',en:'Description at acquisition'}};
-let currentResponseData:any={characterVersion:4,defaultCostumeId:'default',entries:[]};
+let currentResponseData:any={playerVersion:4,defaultCostumeId:'default',entries:[]};
 let currentDelayedResolve:((currentValue:any)=>void)|null=null;
 let currentEquipAttempts=0;
 let currentOriginalEquipBody:any;
 const currentClientStub:any={tokens:{user_id:'account'},state:{generation:1,epoch:1,me:{id:'hero',mode:'FIELD',version:4}},request:async(currentRequestPath:string,currentRequestBody:any)=>{
- if(currentRequestPath==='/v1/characters/me/costume'){
+ if(currentRequestPath==='/v2/players/me/costume'){
   currentEquipAttempts++;
   if(currentEquipAttempts===1){currentOriginalEquipBody=structuredClone(currentRequestBody);throw new TypeError('response lost');}
   assertCostumeInventory(JSON.stringify(currentOriginalEquipBody)===JSON.stringify(currentRequestBody),'착용 재시도 원본 유지');
@@ -59,7 +59,7 @@ async function clickCostumeRefresh(){const currentRefreshButton=document.querySe
   let currentPendingEquipBody:any;
   const currentPreEquipState=structuredClone(currentClientStub.state);
   currentClientStub.request=(currentRequestPath:string,currentRequestBody:any)=>{
-   if(currentRequestPath!=='/v1/characters/me/costume')return currentOriginalRequestHandler(currentRequestPath,currentRequestBody);
+   if(currentRequestPath!=='/v2/players/me/costume')return currentOriginalRequestHandler(currentRequestPath,currentRequestBody);
    currentPendingEquipBody=currentRequestBody;
    return new Promise(currentResolveCallback=>{currentDeferredEquipResolve=currentResolveCallback;});
   };

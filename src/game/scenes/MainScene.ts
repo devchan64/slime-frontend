@@ -164,8 +164,8 @@ const TERRAIN_MUSHROOM_CLUSTER_SOURCE=new URL('../../../../slime-assets/assets/s
 const TERRAIN_MUSHROOM_GROUP_SOURCE=new URL('../../../../slime-assets/assets/sprites/effects/terrain/glow-mushroom-group-sheet-v1.png',import.meta.url).href;
 export class MainScene extends Phaser.Scene {
   readPerformanceActor(){
-    const currentCharacterKey=this.state?.battle?`battle:${this.state.me.id}`:`member:${this.state?.me.id}`;
-    const currentCharacterImage=this.movingObjects.find(currentMovingObject=>currentMovingObject.key===currentCharacterKey&&currentMovingObject.object.getData('actorIdleKind')==='human')?.object;
+    const currentPlayerKey=this.state?.battle?`battle:${this.state.me.id}`:`member:${this.state?.me.id}`;
+    const currentCharacterImage=this.movingObjects.find(currentMovingObject=>currentMovingObject.key===currentPlayerKey&&currentMovingObject.object.getData('actorIdleKind')==='human')?.object;
     return {identity:this.state?`${this.state.generation}:${this.state.epoch}:${this.state.location.id}`:'loading',frame:currentCharacterImage?`${currentCharacterImage.texture.key}/${currentCharacterImage.frame.name}`:null};
   }
   readRenderPerformance(){
@@ -830,7 +830,7 @@ export class MainScene extends Phaser.Scene {
       return false;
     });
     if (this.backdropLayer?.visible) constrainBackdropCamera(this.backdropLayer, this.cameras.main);
-    this.followMovingCharacter();
+    this.followMovingPlayer();
     this.updateFieldPlayback();
     this.updateStoryCamera();
     this.syncTerrainViewport();
@@ -1323,7 +1323,7 @@ export class MainScene extends Phaser.Scene {
   private annotationDepth = () => mapAnnotationDepth(this.viewSurface!);
 
   /** 자기 캐릭터의 보간 이동 구간에만 카메라를 함께 이동한다. */
-  private followMovingCharacter() {
+  private followMovingPlayer() {
     const currentGameState = this.state;
     if (!currentGameState || !currentGameState.me || this.panStart) {
       this.cameraFollowPending = false;
@@ -1337,10 +1337,10 @@ export class MainScene extends Phaser.Scene {
     const currentMovementActive = motion.isMovementActive(actorId, currentRenderTimestamp);
     if (!currentMovementActive && !this.cameraFollowPending) return;
     this.cameraFollowPending = currentMovementActive;
-    this.focusCharacter(currentRenderTimestamp);
+    this.focusPlayer(currentRenderTimestamp);
   }
 
-  focusCharacter(currentRenderTimestamp = performance.now()) {
+  focusPlayer(currentRenderTimestamp = performance.now()) {
     const currentGameState = this.state;
     if (!currentGameState || this.battleActionPresentation?.isPresentationActive()) return;
     const battle = currentGameState.battle;
@@ -1348,10 +1348,10 @@ export class MainScene extends Phaser.Scene {
     const position = battle ? battle.units.find(unit => unit.id === actorId)?.position : currentGameState.me.position;
     if (!position) return;
     const currentMotionOffset = (battle ? this.battleMotion : this.fieldMotion).offset(actorId, currentRenderTimestamp);
-    const currentCharacterPoint = this.calculateActorPlacement(position);
+    const currentPlayerPoint = this.calculateActorPlacement(position);
     this.cameras.main.centerOn(
-      currentCharacterPoint.x + currentMotionOffset.x,
-      currentCharacterPoint.y + currentMotionOffset.y,
+      currentPlayerPoint.x + currentMotionOffset.x,
+      currentPlayerPoint.y + currentMotionOffset.y,
     );
   }
 

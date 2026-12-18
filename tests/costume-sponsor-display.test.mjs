@@ -7,7 +7,7 @@ const currentPublicBytes=currentSigningKeys.publicKey.export({format:'der',type:
 const currentTrustedKey=currentPublicBytes.toString('base64');
 const currentScriptDigest=createHash('sha256').update('sdk').digest();
 const currentSdkIdentity={sdkVersion:1,sdkIntegrity:'sha256-'+currentScriptDigest.toString('base64'),sdkUrl:'/v1/sponsorship/sdk/1/'+currentScriptDigest.toString('hex')+'/costume.js'};
-const currentDisplayContext={characterId:randomUUID(),generation:1,epoch:1,room:'map:a',costumeId:'default'};
+const currentDisplayContext={playerId:randomUUID(),generation:1,epoch:1,room:'map:a',costumeId:'default'};
 function signDisplayPayload(currentPayloadRecord){
  const currentPayloadBytes=Buffer.from(JSON.stringify(currentPayloadRecord));
  return {algorithm:'Ed25519',keyId:createHash('sha256').update(currentPublicBytes).digest('hex'),publicKey:currentTrustedKey,payload:currentPayloadBytes.toString('base64'),signature:sign(null,currentPayloadBytes,currentSigningKeys.privateKey).toString('base64')};

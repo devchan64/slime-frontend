@@ -1,6 +1,16 @@
 # 공개 클라이언트 접속 안내
 
-이 문서는 현재 v1 HTTP API를 사용하는 클라이언트의 실행 안내다. 서버 판정·피해·보상은 서버 응답을 따른다. 요청 스키마는 연결한 서버의 `/openapi.json`, 웹 구현은 `src/client/api.ts`, 터미널 구현은 `scripts/text-client-core.mjs`에서 확인한다. 비공개 저장소나 이미지 파일 없이 터미널 클라이언트를 실행할 수 있다.
+## 플레이어 API 호환성
+
+플레이어 생성·성장·의상·자동전투·개인 저장은 `/v2/players/me` 아래에 있다. 저장 목록의 요약은 `slots[].player`, 대여 목록의 원본은 `entries[].sourcePlayerId`다. 개인 저장과 복구 신청에는 기존 `expectedRevision`을 사용한다.
+
+길드의 `/v2/game/guilds/{guildId}/party-candidates` 응답은 `playerVersion`과 각 후보의 `playerId`를 제공한다. 같은 길드의 `party-members` 요청에 `playerId`를 보낸다. 계정 소포 목록 버전은 `playerVersion`, 도착 알림과 수령 영수증의 수신자는 `playerId`다. `/v2/game/guard-centers/{guardId}/traveler-permit-purchases`는 `receipt.permit.playerId`를 반환한다.
+
+웹과 터미널은 v1·v2 HTTP 경로 모두에 `X-Slime-Protocol: 2`를 보낸다. 경로 버전은 기능을, 헤더는 지원하는 프로토콜 2를 명시한다. 헤더를 생략해도 2가 적용된다. 길드 편성 입력에는 `playerId`만 보낸다. 개발자 본인 초기화 경로는 `/v1/developer/player-reset`이다. 프록시는 헤더를 전달하고 `Vary: X-Slime-Protocol`을 보존해야 한다.
+
+게임과 채팅 WebSocket은 첫 프레임의 `protocolVersion`으로 2를 선택한다. 재접속에도 같은 버전을 보낸다. 스냅샷과 이후 이벤트에는 동일한 플레이어 필드를 사용한다. 프로토콜 1은 지원이 종료됐다. 명시적으로 1을 보낸 HTTP 요청은 422, 게임·채팅 소켓은 INVALID_PROTOCOL과 종료 코드 1008을 받는다.
+
+서버 판정·피해·보상은 서버 응답을 따른다. 요청 스키마는 연결한 서버의 `/openapi.json`, 웹 구현은 `src/client/api.ts`, 터미널 구현은 `scripts/text-client-core.mjs`에서 확인한다. 비공개 저장소나 이미지 파일 없이 터미널 클라이언트를 실행할 수 있다.
 
 ## 터미널 실행
 
@@ -41,21 +51,21 @@ quit
 - Cognito의 `POST /oauth2/token`에서 PKCE 인증 코드를 교환한다. 클라이언트는 토큰을 메모리에 보관하고 같은 주소에서 `refresh_token` grant로 갱신한다.
 - 게임 API의 `POST /v1/auth/session`에 Cognito 액세스 토큰을 Bearer 헤더로 보내면 `user_id`와 `generation`을 받는다. 이후 게임 요청에는 최신 액세스 토큰을 사용한다.
 - `GET /v1/auth/me`로 현재 플레이어와 세대를 확인한다. `POST /v1/auth/logout`은 해당 게임 세션을 종료한다.
-- `GET /v1/game/state`의 `protocolVersion`은 현재 1이다. `generation → epoch → cursor` 순서로 이전 스냅샷을 버린다.
-- HTTP 세션 유지는 `POST /v1/sessions/heartbeat`에 빈 객체를 보낸다. 웹은 `/v1/realtime/tickets`로 일회용 티켓을 받아 WebSocket에 `{ticket, protocolVersion: 1}`을 보내며 토큰을 URL에 넣지 않는다.
+- `GET /v1/game/state`의 `protocolVersion`은 항상 2다. `generation → epoch → cursor` 순서로 이전 스냅샷을 버린다.
+- HTTP 세션 유지는 `POST /v1/sessions/heartbeat`에 빈 객체를 보낸다. 웹은 `/v1/realtime/tickets`로 일회용 티켓을 받아 WebSocket에 `{ticket, protocolVersion: 2}`을 보내며 토큰을 URL에 넣지 않는다.
 - 오류는 HTTP 상태·`code`와 `messages.ko/en`을 확인한다. 이전 응답의 문자열 `message`도 표시할 수 있다. 상태 API가 HTML 또는 빈 응답을 반환하면 프록시·API 주소를 확인한다.
 
 ## 명령 전송
 
-상태 변경 요청에는 새 UUID `requestId`와 `expectedVersion`이 필요하다. 필드·캐릭터 명령은 `state.me.version`, 전투 명령은 `state.battle.version`을 사용한다. 결과의 `state`를 수락한 후 다음 명령을 만든다.
+상태 변경 요청에는 새 UUID `requestId`와 `expectedVersion`이 필요하다. 필드·플레이어 명령은 `state.me.version`, 전투 명령은 `state.battle.version`을 사용한다. 결과의 `state`를 수락한 후 다음 명령을 만든다.
 
 | 요청 경로 | 추가 본문 |
 |---|---|
 | `/v1/world/enter`, `/away`, `/resume` | 없음 (각 경로는 `/v1/world` 하위) |
-| `/v1/characters/me` | `nickname` |
-| `/v1/characters/me/skill-loadout` | `skills`: 보유 스킬 ID 배열 (서버의 `battleSkillSlotLimit` 이하, 중복 없음) |
-| `/v1/characters/me/skills` | 보유한 `skill` ID |
-| `/v1/characters/me/attributes` | `attribute`: body/intellect/spirit |
+| `/v2/players/me` | `nickname` |
+| `/v2/players/me/skill-loadout` | `skills`: 보유 스킬 ID 배열 (서버의 `battleSkillSlotLimit` 이하, 중복 없음) |
+| `/v2/players/me/skills` | 보유한 `skill` ID |
+| `/v2/players/me/attributes` | `attribute`: body/intellect/spirit |
 | `/v1/game/moves` | `position: {column, row}` |
 | `/v1/maps/transitions` | `connectionId`: 현재 좌표에 등록된 웨이포인트 ID |
 | `/v1/game/encounters/reserve` | `monsterId` |
@@ -73,9 +83,9 @@ node scripts/text-client.mjs --help
 
 로그인·토큰 갱신·로그아웃은 요청 당시 인증 정보가 유지되는 경우에만 응답을 반영한다. 세션 전환 대기 중 인증 정보가 바뀌면 이전 작업의 후속 조회도 중단한다. 서버에서 이미 처리한 인증 결과를 되돌리는 기능은 아니며 새 로그인 상태를 보호하는 클라이언트 경계다.
 
-재로그인 인증이 성공하면 이전 계정의 상태와 미확정 명령을 비운 뒤 새 상태를 조회한다. 서로 다른 계정의 로그인 세대를 비교하지 않는다. 상태 조회 도중 로그인 정보가 변경되면 늦게 도착한 응답을 거절하며, 현재 계정과 다른 캐릭터의 조회 응답도 반영하지 않는다.
+재로그인 인증이 성공하면 이전 계정의 상태와 미확정 명령을 비운 뒤 새 상태를 조회한다. 서로 다른 계정의 로그인 세대를 비교하지 않는다. 상태 조회 도중 로그인 정보가 변경되면 늦게 도착한 응답을 거절하며, 현재 계정과 다른 플레이어의 조회 응답도 반영하지 않는다.
 
-텍스트 클라이언트의 공통 명령은 응답 상태의 캐릭터 ID와 로그인 세대가 요청 당시 대상과 일치해야 반영한다. 불일치 응답은 기존 상태를 보존하고 결과 미확정으로 처리한다. 자동 재시도와 `retry`는 원래 요청 ID·본문을 유지하며, 올바른 응답 확인 전에는 대기 명령을 해제하지 않는다.
+텍스트 클라이언트의 공통 명령은 응답 상태의 플레이어 ID와 로그인 세대가 요청 당시 대상과 일치해야 반영한다. 불일치 응답은 기존 상태를 보존하고 결과 미확정으로 처리한다. 자동 재시도와 `retry`는 원래 요청 ID·본문을 유지하며, 올바른 응답 확인 전에는 대기 명령을 해제하지 않는다.
 
 테스트는 모의 HTTP 응답으로 세션 전환·명령 버전/턴·중복 재시도·정보 표시를 검증한다. 실제 서버의 조우부터 승패 정산까지 완료했다는 의미는 아니다.
 
@@ -85,7 +95,7 @@ node scripts/text-client.mjs --help
 
 맵 입장 후 `POST /v1/sponsorship/attempts`에 빈 객체를 전송한다. 응답의 `displayUrl`에 `attemptId` 쿼리를 붙여 표시하며 같은 API를 2초 간격으로 조회한다. 현재 상태의 `generation`, `epoch`, `location.chatRoomId`와 응답이 일치해야 한다. 클라이언트가 완료를 신고하는 API는 없다.
 
-`verified: true` 후 `POST /v1/chat/tickets`로 일회용 티켓을 받고 `/v1/chat/realtime` 첫 프레임으로 `{ticket, protocolVersion: 1}`을 보낸다. `type: chat` 프레임의 `messages`만 대화 목록으로 사용한다. `{type: "heartbeat"}`를 10초 간격으로 보낸다. 일반 게임 상태의 `messages`는 빈 배열이며 게임 연결과 채팅 연결은 별개다. 채팅 송신은 기존 `POST /v1/game/messages`를 사용하며 서버가 현재 광고 승인을 검사한다.
+`verified: true` 후 `POST /v1/chat/tickets`로 일회용 티켓을 받고 `/v1/chat/realtime` 첫 프레임으로 `{ticket, protocolVersion: 2}`을 보낸다. `type: chat` 프레임의 `messages`만 대화 목록으로 사용한다. `{type: "heartbeat"}`를 10초 간격으로 보낸다. 일반 게임 상태의 `messages`는 빈 배열이며 게임 연결과 채팅 연결은 별개다. 채팅 송신은 기존 `POST /v1/game/messages`를 사용하며 서버가 현재 광고 승인을 검사한다.
 
 공급사 미설정은 `SPONSOR_UNAVAILABLE`, 승인 누락·만료는 `SPONSOR_REQUIRED`다. 실패·연결 종료·공간 변경 시 대화 목록과 입장 상태를 초기화하고 광고 확인 화면을 표시한다. 로컬 타이머·영상 종료 이벤트로 성공 처리하지 않는다.
 
@@ -93,7 +103,7 @@ node scripts/text-client.mjs --help
 
 ## 전투 재접속과 유휴 연결
 
-진행 중 전투가 있는 계정으로 다시 로그인하면 서버가 참가 권한을 검증하고 기존 자기 캐릭터의 조작을 복구한다. AP·HP·턴을 초기화하지 않는다. 자기 턴인지 `battle.tactics.canAct`를 확인하며 정산 완료 상태에서는 반환된 필드/로비 흐름을 따른다. 이전 로그인 세대의 상태·명령은 사용하지 않는다.
+진행 중 전투가 있는 계정으로 다시 로그인하면 서버가 참가 권한을 검증하고 기존 자기 플레이어의 조작을 복구한다. AP·HP·턴을 초기화하지 않는다. 자기 턴인지 `battle.tactics.canAct`를 확인하며 정산 완료 상태에서는 반환된 필드/로비 흐름을 따른다. 이전 로그인 세대의 상태·명령은 사용하지 않는다.
 
 서버는 마지막 실제 입력으로부터 5분이 지나면 `IDLE_DISCONNECTED`를 반환한다. 자동 heartbeat·상태 조회·토큰 갱신은 입력이 아니다. 웹은 실제 입력을 `{type: "activity"}` 프레임으로 게임 WebSocket에 전송한다. 프레임에 클라이언트 시각을 추가하지 않는다. 같은 오류를 받은 클라이언트는 자동 재연결·생존 타이머를 중지하고 명시적인 재로그인으로 복귀한다. 텍스트 클라이언트는 연결 유지 실패 시 종료하며 다시 실행해 로그인한다. 텍스트의 직접 입력은 `POST /v1/sessions/activity`에 빈 객체 `{}`를 보내 활동을 알린다. `state`·`help` 입력도 포함하며, 자동 조회·heartbeat에서는 보내지 않는다. 임의 시각이나 추가 필드를 보내면 거절된다. 유휴 종료로 터미널이 종료될 때는 명시적 로그아웃을 자동 요청하지 않는다.
 
@@ -102,7 +112,7 @@ node scripts/text-client.mjs --help
 `POST /v1/realtime/tickets` 응답에 `resumeSupported: true`가 있으면, 이미 설치한 상태의 순번을 첫 프레임에 포함할 수 있다.
 
 ```json
-{"ticket":"일회용 티켓","protocolVersion":1,"resume":{"generation":3,"epoch":4,"cursor":8}}
+{"ticket":"일회용 티켓","protocolVersion":2,"resume":{"generation":3,"epoch":4,"cursor":8}}
 ```
 
 복구 marker는 추가 필드 없이 비음수 정수만 받는다. 서버가 `{type:"resumed", generation:3, epoch:4, cursor:8}`로 승인하면 기존 상태를 유지하고 이어지는 `state` 프레임을 적용한다. 승인 값은 요청과 일치해야 한다. 현재 권한·보존 범위가 달라졌으면 `snapshot`으로 현재 상태를 설치한다. 최초 접속이나 지원 표시가 없는 서버에는 `resume`을 보내지 않는다.
@@ -115,37 +125,37 @@ node scripts/text-client.mjs --help
 
 ### 휴식과 대여 목록
 
-텍스트 클라이언트에서 `rest start`로 필드 휴식을 시작하고 `rest stop`으로 중단한다. 기존 캐릭터 상태 버전과 요청 ID를 포함하여 `POST /v1/game/rest/start`, `POST /v1/game/rest/stop`을 호출한다. HP 0도 요청할 수 있고 최종 허용 여부·회복은 서버가 판정한다. `state`는 현재 HP와 휴식 상태를 표시한다.
+텍스트 클라이언트에서 `rest start`로 필드 휴식을 시작하고 `rest stop`으로 중단한다. 기존 플레이어 상태 버전과 요청 ID를 포함하여 `POST /v1/game/rest/start`, `POST /v1/game/rest/stop`을 호출한다. HP 0도 요청할 수 있고 최종 허용 여부·회복은 서버가 판정한다. `state`는 현재 HP와 휴식 상태를 표시한다.
 
-`loans`는 `GET /v1/game/loans`로 대여 목록을 조회한다. 이름·HP·전투 참가 여부·응답 서버 시각 기준 남은 기간을 표시하고 다음 페이지가 있으면 `loans 다음커서`를 안내한다. 조회 결과는 캐릭터 상태를 덮어쓰지 않는다. 이 명령으로 대여를 생성하거나 파티를 편성하지 않는다.
+`loans`는 `GET /v2/players/me/loans`로 대여 목록을 조회한다. 이름·HP·전투 참가 여부·응답 서버 시각 기준 남은 기간을 표시하고 다음 페이지가 있으면 `loans 다음커서`를 안내한다. 조회 결과는 플레이어 상태를 덮어쓰지 않는다. 이 명령으로 대여를 생성하거나 파티를 편성하지 않는다.
 
 ### 전투불능 회복 대기 표시
 
-`me.healthRecoveryPending`은 HP 0 이후 실제 회복이 최대 HP의 절반에 도달하기 전까지 `true`다. 단순히 HP가 절반 미만이라고 클라이언트에서 상태를 추정하지 않는다. `true`이면 필드 이동·웨이포인트 이동·접근 이동을 비활성화하고 휴식 안내를 표시한다. 휴식·메뉴·HP 양수 인접 조우를 이 플래그로 차단하지 않는다. 서버 거절 코드는 `CHARACTER_RECOVERY_PENDING`이며 `messages.ko/en`을 제공한다.
+`me.healthRecoveryPending`은 HP 0 이후 실제 회복이 최대 HP의 절반에 도달하기 전까지 `true`다. 단순히 HP가 절반 미만이라고 클라이언트에서 상태를 추정하지 않는다. `true`이면 필드 이동·웨이포인트 이동·접근 이동을 비활성화하고 휴식 안내를 표시한다. 휴식·메뉴·HP 양수 인접 조우를 이 플래그로 차단하지 않는다. 서버 거절 코드는 `PLAYER_RECOVERY_PENDING`이며 `messages.ko/en`을 제공한다.
 
 새 전투의 아군 유닛에도 같은 선택 필드를 제공한다. 이동 가능 여부는 서버 `battle.tactics.moves`를 따르며 제자리 공격·턴 종료는 각자의 기존 조건을 따른다. 이전 진행 중 전투처럼 필드가 누락되면 과거 이력을 추정하지 않는다. 텍스트 `state`도 필드와 전투의 이동 제한 사유를 출력한다. 최대 HP 변화·재로그인 자체로 클라이언트가 플래그를 해제하지 않는다.
 
 대여 목록 항목의 `healthRecoveryPending`은 복사본의 전투불능 회복 대기 여부다. 참이면 최대 HP의 50% 이상을 실제 회복할 때까지 이동할 수 없다. HP 비율만으로 이력을 추정하지 않는다. 이전 API 응답의 필드 누락은 허용하며, 필드가 있으면 boolean이어야 한다.
 
-필드 `members[].fieldRestActive`는 해당 캐릭터의 휴식 여부(boolean)다. 필드에서 참일 때 현재 위치에 앉은 자세로 표시한다. 이전 API 응답에서는 생략될 수 있다. 본인은 `me.fieldRest.active`를 사용한다.
+필드 `members[].fieldRestActive`는 해당 플레이어의 휴식 여부(boolean)다. 필드에서 참일 때 현재 위치에 앉은 자세로 표시한다. 이전 API 응답에서는 생략될 수 있다. 본인은 `me.fieldRest.active`를 사용한다.
 
-### 캐릭터 장비 화면
+### 플레이어 장비 화면
 
-캐릭터 설정의 장비 탭은 `GET /v1/game/equipment`를 사용한다. 응답은 `serverTime`, `characterVersion`, `items`, `slots`, `knownEquipmentWeightG`, `nextCursor`를 포함한다. `?after=<개체 UUID>`로 다음 페이지를 요청한다. `slots`는 페이지 밖의 장착물도 포함하며 전체 장비 무게는 장착물과 가방 목록을 중복 합산하지 않은 서버 값이다.
+플레이어 설정의 장비 탭은 `GET /v1/game/equipment`를 사용한다. 응답은 `serverTime`, `playerVersion`, `items`, `slots`, `knownEquipmentWeightG`, `nextCursor`를 포함한다. `?after=<개체 UUID>`로 다음 페이지를 요청한다. `slots`는 페이지 밖의 장착물도 포함하며 전체 장비 무게는 장착물과 가방 목록을 중복 합산하지 않은 서버 값이다.
 
 개체의 ID·품목/개체 버전·한영 이름·설명·슬롯·예약 여부·현재/최대 내구도·무게·공격/방어 보정을 표시한다. 목록 로딩 실패를 빈 가방으로 바꾸지 않고 오류를 표시한다. 서버의 `SCHEMA_REQUIRED`는 장비 스키마 갱신이 필요하다는 뜻이며 자동 마이그레이션하지 않는다. 인증 클라이언트가 없는 정적 미리보기에는 장비 탭을 제공하지 않는다.
 
 장착·해제는 `POST /v1/game/equipment/loadout`에 `requestId`, `expectedVersion`, `slot`, `instanceId`, `expectedInstanceVersion`을 보낸다. 해제는 마지막 두 값을 null로 설정한다. 이 API는 일반 명령의 `result.state` 대신 거래 증명을 반환하므로 `Client.command`로 호출하지 않는다. 성공 후 장비 목록과 게임 상태를 다시 조회한다. 응답 유실·서버 오류로 결과가 불명확하면 같은 본문·요청 ID로 결과를 재확인하며 다른 변경 버튼을 잠근다. 확정된 규칙 거절은 서버 메시지를 표시하고 목록을 갱신한다.
 
-가방 화면도 장비 목록 API를 사용하며 추가 `bag` 필드가 필요하다. `bag.items`는 재료 목록, `bag.knownWeightG`는 재료+장비 전체의 확인된 무게, `unknownWeightQuantity`는 미정 무게 재료 수량, `capacityG`는 신체 기반 소지 기준이다. 기존 `me.bag` 상태 필드는 재료 조회 표현을 유지한다. 장비 페이지를 합칠 때 `characterVersion` 일치와 개체 중복을 검사하며 불일치하면 새로고침한다. 조회 실패를 장비 0개로 대체하지 않는다. 서버의 추가 필드 배포 후 프론트엔드를 배포한다.
+가방 화면도 장비 목록 API를 사용하며 추가 `bag` 필드가 필요하다. `bag.items`는 재료 목록, `bag.knownWeightG`는 재료+장비 전체의 확인된 무게, `unknownWeightQuantity`는 미정 무게 재료 수량, `capacityG`는 신체 기반 소지 기준이다. 기존 `me.bag` 상태 필드는 재료 조회 표현을 유지한다. 장비 페이지를 합칠 때 `playerVersion` 일치와 개체 중복을 검사하며 불일치하면 새로고침한다. 조회 실패를 장비 0개로 대체하지 않는다. 서버의 추가 필드 배포 후 프론트엔드를 배포한다.
 
 개인 장비 변경 이력은 `GET /v1/game/equipment/{instanceId}/history`로 조회한다. 항목의 `kind`, `createdAt`, 전후 내구도를 표시하며 `nextBefore`가 있으면 `?before=<버전>`으로 과거 기록을 요청한다. 현재 소유자의 권한은 서버가 검사한다. 과거 기록이 없으면 추정 이력을 만들지 않는다. 이력 API와 DB 마이그레이션을 프론트엔드보다 먼저 배포한다.
 
-캐릭터 `me.skillUseLocks`는 선택 필드이며 스킬 ID별 `{reason: "book_sold", bookId, sourceId}` 기록을 제공한다. 없으면 판매 잠금 기록이 없는 기존 상태다. 스킬 목록은 저장 레벨을 유지하고 사용 잠금 사유를 표시한다. 몬스터 공개 정보는 서버가 제한하므로 UI에서 높은 저장 레벨만 보고 공개 단계를 복원하지 않는다. 현재 판매/재소지 명령이나 잠금 중 성장 정책을 새로 제공하는 필드는 아니다.
+플레이어 `me.skillUseLocks`는 선택 필드이며 스킬 ID별 `{reason: "book_sold", bookId, sourceId}` 기록을 제공한다. 없으면 판매 잠금 기록이 없는 기존 상태다. 스킬 목록은 저장 레벨을 유지하고 사용 잠금 사유를 표시한다. 몬스터 공개 정보는 서버가 제한하므로 UI에서 높은 저장 레벨만 보고 공개 단계를 복원하지 않는다. 현재 판매/재소지 명령이나 잠금 중 성장 정책을 새로 제공하는 필드는 아니다.
 
-응급처치 보유자는 선택 필드 `me.firstAid`로 서버 실행 조건을 받는다. 필드 버튼은 `POST /v1/game/skills/first-aid`에 일반 명령 ID·캐릭터 버전만 전달한다. 가방 `items.kind`에는 `consumable`이 추가되며 붕대 수량과 미정 무게를 합계에 포함한다. 소모품 이해가 가능한 프론트를 먼저 배포하고 서버 기능을 활성화한다. 최종 행동 가능 여부·붕대 차감·HP 회복·재시도는 서버가 검증한다.
+응급처치 보유자는 선택 필드 `me.firstAid`로 서버 실행 조건을 받는다. 필드 버튼은 `POST /v1/game/skills/first-aid`에 일반 명령 ID·플레이어 버전만 전달한다. 가방 `items.kind`에는 `consumable`이 추가되며 붕대 수량과 미정 무게를 합계에 포함한다. 소모품 이해가 가능한 프론트를 먼저 배포하고 서버 기능을 활성화한다. 최종 행동 가능 여부·붕대 차감·HP 회복·재시도는 서버가 검증한다.
 
-가방 소모품의 선택 필드 `useAction: {type: "RESTORE_HP", restorationHp, consumedOnSuccess}`는 직접 회복 사용 버튼을 제공한다. `/v1/game/consumables/use`에 일반 명령 ID·캐릭터 버전·`itemId`를 보내며 회복량은 보내지 않는다. 성공 상태의 캐릭터 버전 변경으로 가방을 새로 조회한다. 상태 오류와 재시도는 기존 명령 처리 계약을 따른다. `useAction` 없는 붕대·재료에 직접 사용 버튼을 만들지 않는다.
+가방 소모품의 선택 필드 `useAction: {type: "RESTORE_HP", restorationHp, consumedOnSuccess}`는 직접 회복 사용 버튼을 제공한다. `/v1/game/consumables/use`에 일반 명령 ID·플레이어 버전·`itemId`를 보내며 회복량은 보내지 않는다. 성공 상태의 플레이어 버전 변경으로 가방을 새로 조회한다. 상태 오류와 재시도는 기존 명령 처리 계약을 따른다. `useAction` 없는 붕대·재료에 직접 사용 버튼을 만들지 않는다.
 
 개인 표식은 `useAction: {type: "PLACE_MARKER", markerKind: "ROUTE" | "LIGHT", validSeconds, consumedOnSuccess}`로 같은 소모품 사용 명령을 호출한다. 서버가 현재 타일에 설치하므로 목적 좌표를 보내지 않는다. 선택 필드 `me.personalMarkers`는 본인·현재 맵의 유효 표식이며 서버 시각 기준 만료 시 제거한다. 과거 응답의 표식도 현재 시각으로 필터링되며 해당 응답의 `serverTime`은 공개 검사 시각이다. 표시만으로 몬스터·자원 정보를 추정하지 않는다.
 
@@ -181,7 +191,7 @@ node scripts/text-client.mjs --help
 
 `guards`로 현재 필드의 경비센터 ID와 좌표를 확인합니다. 해당 좌표에 도착한 뒤 `permit quote 경비센터ID`로 5p·현실 7일 발급 견적을 확인하고, `permit buy 경비센터ID`로 결제를 확정합니다. 조회만으로 돈을 차감하지 않습니다.
 
-견적은 캐릭터·세션·채널·위치에 연결되며 만료되면 다시 조회해야 합니다. 전투·조우 중이나 다른 위치에서는 발급하지 않습니다. 기존 시민권·증서 중복과 잔고는 서버가 최종 확인합니다. 전송 실패는 같은 요청 ID로 한 번 재시도하며, 두 번 모두 결과를 받지 못하면 `state`로 상태를 확인하세요. 이 명령은 유료 발급만 제공하며 재료 물물교환은 아직 지원하지 않습니다.
+견적은 플레이어·세션·채널·위치에 연결되며 만료되면 다시 조회해야 합니다. 전투·조우 중이나 다른 위치에서는 발급하지 않습니다. 기존 시민권·증서 중복과 잔고는 서버가 최종 확인합니다. 전송 실패는 같은 요청 ID로 한 번 재시도하며, 두 번 모두 결과를 받지 못하면 `state`로 상태를 확인하세요. 이 명령은 유료 발급만 제공하며 재료 물물교환은 아직 지원하지 않습니다.
 
 발급 후 `state` 또는 `bag`에서 증서별 도시·개별 ID·발급처·발급일·만료일·현재 유효 상태를 확인합니다. 일시는 UTC의 ISO 형식으로 표시하며 유효 상태는 서버 시각을 기준으로 합니다. 만료된 증서도 이력으로 표시하며 조회로 삭제·소비·기간 연장하지 않습니다. 서버 정보 미제공은 증서가 없는 상태와 구분합니다.
 
@@ -201,7 +211,7 @@ node scripts/text-client.mjs --help
 - `processing contracts 시설ID [다음커서]`: 계약 상태와 다음 페이지 조회
 - `processing claim 시설ID 계약ID`: 완성 가공재 수령. 연속 응답 유실 시 공용 `retry`로 원래 계약·상태 버전의 결과를 재확인한다. 결과 확인 전에는 다른 변경 명령을 보내지 않는다.
 
-조회는 상태·재료·돈을 변경하지 않습니다. 견적 이후 캐릭터 버전·세션·채널·위치가 바뀌면 새 견적이 필요합니다. 작업장 접근과 실제 잔고·재료·완료 시각은 서버가 최종 검증합니다. 생성은 기존 명령의 요청 ID·기대 버전·동일 본문 재시도를 사용합니다. 수령 API는 계약 ID로 멱등 처리하므로 `expectedVersion`만 보내며 전송 오류 시 동일 본문으로 한 번 재시도합니다. HTTP 오류는 자동 재실행하지 않습니다.
+조회는 상태·재료·돈을 변경하지 않습니다. 견적 이후 플레이어 버전·세션·채널·위치가 바뀌면 새 견적이 필요합니다. 작업장 접근과 실제 잔고·재료·완료 시각은 서버가 최종 검증합니다. 생성은 기존 명령의 요청 ID·기대 버전·동일 본문 재시도를 사용합니다. 수령 API는 계약 ID로 멱등 처리하므로 `expectedVersion`만 보내며 전송 오류 시 동일 본문으로 한 번 재시도합니다. HTTP 오류는 자동 재실행하지 않습니다.
 
 GUI와 터미널은 `src/client/refining-validation.mjs`의 응답 검증을 공유합니다. 정련·정제 및 일반 가공재·속성 정수 구분은 서버 메타데이터가 있을 때 표시합니다. 이전 응답에 없는 분류를 추측하지 않습니다. 기존 v1 API 연결이며 서버·배포 자원 추가는 없습니다.
 
@@ -213,7 +223,7 @@ GUI와 터미널은 `src/client/refining-validation.mjs`의 응답 검증을 공
 
 `citizenship guilds`로 현재 맵의 길드 ID와 입구를 찾습니다. 입구에서 `citizenship quote 길드ID`로 해당 도시의 발급 견적을 확인하고 `citizenship buy 길드ID`로 발급합니다. 기존 `/v1/game/guilds/{id}/citizenship-quote`·`citizenship-purchases` API를 사용합니다. 발급 기간은 서버가 계산하는 현실 1년이며 유효 시민권 중복 발급·잔고·현장 접근은 서버가 판정합니다. 조기 갱신 기능은 제공하지 않습니다.
 
-견적 조회만으로 결제하지 않습니다. 단조 시각을 기준으로 왕복 지연을 포함해 견적을 만료시키며, 캐릭터·세션·채널·위치·상태 버전이 달라지면 새 견적을 요구합니다. 발급 전송 실패는 공용 명령 처리에서 동일 요청 ID·본문으로 한 번 재시도합니다. 폐지된 100~300p 추가금 응답은 사용하지 않습니다.
+견적 조회만으로 결제하지 않습니다. 단조 시각을 기준으로 왕복 지연을 포함해 견적을 만료시키며, 플레이어·세션·채널·위치·상태 버전이 달라지면 새 견적을 요구합니다. 발급 전송 실패는 공용 명령 처리에서 동일 요청 ID·본문으로 한 번 재시도합니다. 폐지된 100~300p 추가금 응답은 사용하지 않습니다.
 
 `citizenship list`는 최신 서버 상태를 조회해 도시·기본/유료 발급·유효 상태·시작/만료 시각을 UTC로 표시합니다. `state`와 발급 성공 뒤의 상태 출력에도 시민권이 포함됩니다. 상태는 마지막 서버 조회 시각 기준이며 로컬 시계로 기간을 연장하지 않습니다. 기간과 서버 상태가 모순되면 표시를 거절합니다. 이전 서버의 정보 미제공과 보유 기록이 없는 경우를 구분하며 GUI와 구조 검증을 공유합니다.
 
@@ -221,19 +231,19 @@ GUI와 터미널은 `src/client/refining-validation.mjs`의 응답 검증을 공
 
 `citizenship guilds`로 길드 입구를 찾은 뒤 `materials list 길드ID`로 보유 원물·가공재의 매입 목록과 단가·회당 상한을 확인합니다. `materials quote 길드ID 재료ID 수량`으로 수령액을 확인하고 `materials sell 길드ID`로 판매합니다. 기존 길드 `/materials`, `/material-quote`, `/material-sales` API를 사용하며 GUI와 목록·견적 검증을 공유합니다.
 
-조회·견적은 재료와 돈을 변경하지 않습니다. 견적의 재료·수량·단가·합계·버전을 검사하고 캐릭터·세션·채널·위치·버전 변경 뒤에는 재견적을 요구합니다. 판매는 공용 요청 ID·기대 버전과 동일 본문 재시도를 사용합니다. 현장 접근·보유량·현재 가격·시민권 예외는 서버가 최종 판정합니다. 이 명령은 길드에 재료를 파는 기능이며 길드로부터 구매하는 기능은 아닙니다.
+조회·견적은 재료와 돈을 변경하지 않습니다. 견적의 재료·수량·단가·합계·버전을 검사하고 플레이어·세션·채널·위치·버전 변경 뒤에는 재견적을 요구합니다. 판매는 공용 요청 ID·기대 버전과 동일 본문 재시도를 사용합니다. 현장 접근·보유량·현재 가격·시민권 예외는 서버가 최종 판정합니다. 이 명령은 길드에 재료를 파는 기능이며 길드로부터 구매하는 기능은 아닙니다.
 
 ### 결과 불명 명령 재확인
 
 공용 변경 명령에서 네트워크·불완전 응답·HTTP 5xx가 발생하면 동일 ID·본문으로 한 번 자동 재시도합니다. 다시 결과를 확인하지 못하면 원래 경로·본문·요청 ID를 메모리에 보관하고 `retry`를 안내합니다. `retry`는 원래 기대 버전까지 그대로 재전송합니다. 상태 조회 뒤 서버 버전이 증가해도 새 명령으로 바꾸지 않습니다. 확정 성공 또는 확정 API 거절 뒤 대기 상태를 해제합니다.
 
-미확인 명령이 있으면 다른 변경 명령은 차단하고 상태·목록 조회는 허용합니다. 계정·캐릭터·세대가 바뀐 경우 이전 명령을 전송하지 않습니다. 이 보관은 현재 프로세스·세션에 한정되며 명시적 로그인·로그아웃으로 해제됩니다. 터미널 종료 후 영속 복구나 공용 `command`를 사용하지 않는 개별 수령 API까지 포함하는 기능은 아닙니다.
+미확인 명령이 있으면 다른 변경 명령은 차단하고 상태·목록 조회는 허용합니다. 계정·플레이어·세대가 바뀐 경우 이전 명령을 전송하지 않습니다. 이 보관은 현재 프로세스·세션에 한정되며 명시적 로그인·로그아웃으로 해제됩니다. 터미널 종료 후 영속 복구나 공용 `command`를 사용하지 않는 개별 수령 API까지 포함하는 기능은 아닙니다.
 
 ### 텍스트 NPC 대화와 의뢰
 
 `npc list`는 현재 도시 건물에 등록된 NPC ID·입구를 표시합니다. 현장에 도착하여 `npc talk NPC_ID`로 현재 의뢰의 대사·소지/요구 재료·보상·차단 사유를 확인합니다. 실행 가능한 의뢰만 `quest accept NPC_ID 의뢰ID` 또는 `quest complete NPC_ID 의뢰ID`로 확정합니다. 목록/대화 조회가 자동 수령·전달이나 채널 메시지 전송을 실행하지 않습니다.
 
-`/v1/game/npcs/{id}/main-events?language=ko`와 기존 의뢰 행동 API를 사용합니다. GUI와 대화·의뢰 응답 검증을 공유하며, 대화한 NPC와 현재 캐릭터·세션·채널·위치·버전이 일치할 때만 확인한 행동을 보냅니다. 현장 접근·시민권·선행 조건·재료는 서버가 최종 검증합니다. 의뢰 행동 API는 `{npcId,expectedVersion}`만 받으므로 공용 `retry` 대상이 아닙니다. 응답이 불명확하면 `state`, `journal`, `npc talk`로 실제 상태를 확인하며 자동 재전송하지 않습니다.
+`/v1/game/npcs/{id}/main-events?language=ko`와 기존 의뢰 행동 API를 사용합니다. GUI와 대화·의뢰 응답 검증을 공유하며, 대화한 NPC와 현재 플레이어·세션·채널·위치·버전이 일치할 때만 확인한 행동을 보냅니다. 현장 접근·시민권·선행 조건·재료는 서버가 최종 검증합니다. 의뢰 행동 API는 `{npcId,expectedVersion}`만 받으므로 공용 `retry` 대상이 아닙니다. 응답이 불명확하면 `state`, `journal`, `npc talk`로 실제 상태를 확인하며 자동 재전송하지 않습니다.
 
 ### 여행자증명서 혼합 납부
 
@@ -244,20 +254,20 @@ GUI와 터미널은 `src/client/refining-validation.mjs`의 응답 검증을 공
 
 계정 보관함에서 대여 보상과 시스템 소포를 함께 확인한다. `rewards parcels list [다음커서]`로 소포 ID·첨부물·UTC 만료 시각을 조회하고 `rewards parcels claim 소포ID`로 해당 소포의 첨부물을 수령한다. 장소·시민권·길드 방문 조건은 없다. 대여 보상 모두 수령은 대여 보상 항목에만 적용하며 소포는 각각 명시적으로 수령한다. 결과가 불명확하면 `retry`로 같은 소포와 상태 버전을 재전송한다. 수령 API는 소포 ID로 중복 지급을 방지하므로 별도 요청 ID를 보내지 않는다.
 
-목록을 조회한 캐릭터·세션·위치가 유지되면 수령 영수증의 첨부물을 조회 당시 내용과 대조한다. 금액·수량·종류·누락이 다르면 성공 상태를 적용하지 않고 재시도 대상으로 유지하며, 재시도에도 최초 요청의 첨부물 기준을 사용한다. 조회 도중 캐릭터·세션·위치가 바뀌면 해당 목록을 표시하거나 저장하지 않는다. 연속된 다음 페이지 조회에서는 앞 페이지의 첨부물 기준도 보존한다. 첫 페이지를 다시 조회하거나 다른 커서로 조회하면 이전 페이지 기준을 초기화한다. 목록 조회 없이 ID로 직접 수령하면 기존 영수증 형식·소유자 검증을 적용한다.
+목록을 조회한 플레이어·세션·위치가 유지되면 수령 영수증의 첨부물을 조회 당시 내용과 대조한다. 금액·수량·종류·누락이 다르면 성공 상태를 적용하지 않고 재시도 대상으로 유지하며, 재시도에도 최초 요청의 첨부물 기준을 사용한다. 조회 도중 플레이어·세션·위치가 바뀌면 해당 목록을 표시하거나 저장하지 않는다. 연속된 다음 페이지 조회에서는 앞 페이지의 첨부물 기준도 보존한다. 첫 페이지를 다시 조회하거나 다른 커서로 조회하면 이전 페이지 기준을 초기화한다. 목록 조회 없이 ID로 직접 수령하면 기존 영수증 형식·소유자 검증을 적용한다.
 
 ### 대체 사냥 명령
 
-`substitute list`는 `/v1/game/substitute-hunts/catalog`에서 대상 ID·적 수·FP 비용·실행 가능 여부를 조회합니다. `substitute run 조우ID`는 현재 캐릭터 버전과 요청 ID를 포함하여 `/v1/game/substitute-hunts`를 호출하고, 확정된 소비 FP·재료 ID/수량을 표시한 뒤 최신 상태를 조회합니다. 빈 드롭도 성공 응답으로 표시합니다.
+`substitute list`는 `/v1/game/substitute-hunts/catalog`에서 대상 ID·적 수·FP 비용·실행 가능 여부를 조회합니다. `substitute run 조우ID`는 현재 플레이어 버전과 요청 ID를 포함하여 `/v1/game/substitute-hunts`를 호출하고, 확정된 소비 FP·재료 ID/수량을 표시한 뒤 최신 상태를 조회합니다. 빈 드롭도 성공 응답으로 표시합니다.
 
 전송 결과가 불명확하면 `retry`로 같은 요청을 확인합니다. 성공 영수증을 받은 뒤 상태 조회만 실패했다면 `retry`는 상태만 다시 조회합니다. 미확정 요청이 있는 동안 다른 변경 명령은 거절합니다. 요청과 영수증은 현재 프로세스·로그인 세션의 메모리에 보관하며 프로그램 종료 후 자동 복구는 지원하지 않습니다. 브라우저와 텍스트 클라이언트는 같은 응답 검증 모듈을 사용합니다.
 
 
 ## 텍스트 코스튬 소유 목록
 
-`costumes`는 `/v2/costumes`의 공개 카탈로그를, `costumes owned`는 `/v1/characters/me/costumes`의 본인 소유 목록을 조회합니다. 로그인 후 캐릭터 상태가 필요하며 이름·획득 출처·UTC 획득 시각·획득 당시 설명·표준 가치·디자인 참조를 표시합니다. 빈 소유 목록과 기본 디자인 사용 가능 안내를 구분합니다. 착용 변경은 게임 메뉴에서 진행합니다.
+`costumes`는 `/v2/costumes`의 공개 카탈로그를, `costumes owned`는 `/v2/players/me/costumes`의 본인 소유 목록을 조회합니다. 로그인 후 플레이어 상태가 필요하며 이름·획득 출처·UTC 획득 시각·획득 당시 설명·표준 가치·디자인 참조를 표시합니다. 빈 소유 목록과 기본 디자인 사용 가능 안내를 구분합니다. 착용 변경은 게임 메뉴에서 진행합니다.
 
-GUI와 동일한 소유 목록 검증기를 사용합니다. 비공개 거래 ID 등 예상하지 않은 필드, 미지원 획득 출처, 잘못된 가치·시각은 거절합니다. 조회 중 계정·캐릭터·세대가 변경되면 늦은 개인 응답을 표시하지 않습니다. 이 조회는 클라이언트 상태나 미확정 명령을 바꾸지 않으며 `retry` 대기 중에도 사용할 수 있습니다. 터미널의 직접 입력에 따른 기존 활동 통지는 별도로 유지합니다.
+GUI와 동일한 소유 목록 검증기를 사용합니다. 비공개 거래 ID 등 예상하지 않은 필드, 미지원 획득 출처, 잘못된 가치·시각은 거절합니다. 조회 중 계정·플레이어·세대가 변경되면 늦은 개인 응답을 표시하지 않습니다. 이 조회는 클라이언트 상태나 미확정 명령을 바꾸지 않으며 `retry` 대기 중에도 사용할 수 있습니다. 터미널의 직접 입력에 따른 기존 활동 통지는 별도로 유지합니다.
 
 
 ## 스킬카드 서점·계정 보관함 연결
@@ -271,9 +281,9 @@ GUI와 동일한 소유 목록 검증기를 사용합니다. 비공개 거래 ID
 | 구매 | `POST /v1/game/bookshops/{facilityId}/skill-card-purchases` | `requestId`, `expectedVersion`, `cardId`, `definitionVersion`, `priceP` |
 | 사용 | `POST /v1/accounts/me/skill-cards/{cardId}/use` | `requestId`, `expectedVersion` |
 
-목록의 `characterVersion`·`cards`와 서점의 `catalog`를 검증한다. 보관 항목은 `storage=ACCOUNT`, `expiresAt=null`, 사용 요구 `literacyRequired`, 현재 `currentLiteracy`, `learned`를 제공한다. 서점 최종 `priceP`는 서버 응답을 그대로 사용한다. 내부 정의 스냅샷이나 물가지수를 클라이언트에서 요구·계산하지 않는다. 최초 이관으로 조회 시 버전이 변경될 수 있으므로 텍스트 클라이언트는 필요하면 상태를 다시 읽어 동일한 세션·위치인지 확인한다.
+목록의 `playerVersion`·`cards`와 서점의 `catalog`를 검증한다. 보관 항목은 `storage=ACCOUNT`, `expiresAt=null`, 사용 요구 `literacyRequired`, 현재 `currentLiteracy`, `learned`를 제공한다. 서점 최종 `priceP`는 서버 응답을 그대로 사용한다. 내부 정의 스냅샷이나 물가지수를 클라이언트에서 요구·계산하지 않는다. 최초 이관으로 조회 시 버전이 변경될 수 있으므로 텍스트 클라이언트는 필요하면 상태를 다시 읽어 동일한 세션·위치인지 확인한다.
 
-구매·사용 응답은 `receipt`와 `state`다. 영수증의 `requestId`·`command`·`result`·`completedAt`, 반환 상태의 캐릭터·세대·순번·버전을 검사한 뒤 적용한다. 사용 결과는 요청 카드와 습득 스킬 ID를 일치시킨다. 구매·사용 성공 응답 유실 또는 손상에서는 원래 요청 전체를 보존하고 재확인한다. GUI는 이때 새 조회·다른 변경을 막고 재확인 버튼을 표시한다. 확정 거절 시 자동 재구매하지 않고 새 목록을 요구한다.
+구매·사용 응답은 `receipt`와 `state`다. 영수증의 `requestId`·`command`·`result`·`completedAt`, 반환 상태의 플레이어·세대·순번·버전을 검사한 뒤 적용한다. 사용 결과는 요청 카드와 습득 스킬 ID를 일치시킨다. 구매·사용 성공 응답 유실 또는 손상에서는 원래 요청 전체를 보존하고 재확인한다. GUI는 이때 새 조회·다른 변경을 막고 재확인 버튼을 표시한다. 확정 거절 시 자동 재구매하지 않고 새 목록을 요구한다.
 
 - `cards list`: 본인 보관함 카드와 사용 조건을 조회한다.
 - `cards shop 서점ID`: 현장 서점의 카드·최종 가격·보관/습득 여부를 조회한다.
@@ -298,7 +308,7 @@ GUI는 사용 확인 화면을 거쳐 명령을 보낸다. 소포 응답 검증�
 - `consumables contracts 시설ID [다음커서]`: 제작 중·수령 가능·수령 완료 계약 조회
 - `consumables claim 시설ID 계약ID`: 완성 소모품 수령
 
-견적은 캐릭터·세션·위치·상태 버전에 연결한다. 변경되면 다시 견적을 받아야 한다. 계약/수령 응답이 불명확하면 `retry`로 원래 본문을 재전송한다. 수령은 계약 ID로 중복 지급을 방지하므로 별도 요청 ID를 보내지 않는다. 공용 견적 검증기는 요청한 제작 품목·소모품 수량·수리 장비 개체와 응답의 일치를 확인한다. GUI는 재견적 시작 시 이전 견적을 지워 조회 실패 후 오래된 견적을 확정하지 않도록 한다. 가격 계산용 재료 배분이 포함된 견적은 표시 목록과 재료 ID·필요량·보유량·소비량·부족량을 대조한다. 누락·추가·불일치는 거절하며 목록 순서는 달라도 된다. 이전 API에 배분 정보가 없으면 기존 검증 계약을 유지한다. 시민권·가격·재료·완료 시각의 최종 판정은 서버가 담당한다.
+견적은 플레이어·세션·위치·상태 버전에 연결한다. 변경되면 다시 견적을 받아야 한다. 계약/수령 응답이 불명확하면 `retry`로 원래 본문을 재전송한다. 수령은 계약 ID로 중복 지급을 방지하므로 별도 요청 ID를 보내지 않는다. 공용 견적 검증기는 요청한 제작 품목·소모품 수량·수리 장비 개체와 응답의 일치를 확인한다. GUI는 재견적 시작 시 이전 견적을 지워 조회 실패 후 오래된 견적을 확정하지 않도록 한다. 가격 계산용 재료 배분이 포함된 견적은 표시 목록과 재료 ID·필요량·보유량·소비량·부족량을 대조한다. 누락·추가·불일치는 거절하며 목록 순서는 달라도 된다. 이전 API에 배분 정보가 없으면 기존 검증 계약을 유지한다. 시민권·가격·재료·완료 시각의 최종 판정은 서버가 담당한다.
 
 ### 텍스트 장비 제작·수리
 
@@ -316,22 +326,22 @@ GUI는 사용 확인 화면을 거쳐 명령을 보낸다. 소포 응답 검증�
 
 ### 텍스트 장비 장착·해제
 
-`equipment list [다음커서]`는 개체 ID·슬롯·내구도·장착/예약 상태와 현재 장착 슬롯을 표시한다. `equipment equip 개체ID`로 해당 페이지에서 확인한 미예약 장비를 장착하고, `equipment unequip 슬롯`으로 해제한다. 캐릭터·세션·상태 버전이 바뀌면 목록을 다시 조회한다. 전투·조우 중 변경은 차단하며 슬롯 적합성과 장착 가능 조건은 서버가 최종 검사한다.
+`equipment list [다음커서]`는 개체 ID·슬롯·내구도·장착/예약 상태와 현재 장착 슬롯을 표시한다. `equipment equip 개체ID`로 해당 페이지에서 확인한 미예약 장비를 장착하고, `equipment unequip 슬롯`으로 해제한다. 플레이어·세션·상태 버전이 바뀌면 목록을 다시 조회한다. 전투·조우 중 변경은 차단하며 슬롯 적합성과 장착 가능 조건은 서버가 최종 검사한다.
 
 장착은 조회한 개체 버전, 해제는 개체 ID/버전 null을 기존 `/v1/game/equipment/loadout`에 보낸다. 영수증의 슬롯·선택 개체·변경 여부·버전을 확인한 뒤 최신 상태를 조회한다. 응답 유실은 같은 요청 ID로 재시도하며, 영수증 확인 후 상태 조회만 실패했으면 명령을 반복하지 않고 상태 조회만 재시도한다. 성공 후에는 `equipment list`로 목록을 갱신한다.
 
-`equipment history 개체ID [이전버전]`은 해당 장비의 획득·장착·해제·수리 예약/완료·전투 마모 기록을 최신 버전부터 표시한다. UTC 시각·상태 버전·내구도 전후를 표시하고, `다음 이전버전`이 있으면 그 값을 다음 조회에 사용한다. GUI와 이력 응답 검증기를 공유한다. 텍스트는 현재 캐릭터 소유 여부·요청한 이전버전 경계·다음 페이지 기준을 추가 확인하며, 조회 중 세션이나 상태가 바뀌면 응답을 표시하지 않는다. 빈 이력에서 과거 기록을 추정하지 않는다. 이력 조회는 장비 변경 명령이나 채널 채팅을 보내지 않는다.
+`equipment history 개체ID [이전버전]`은 해당 장비의 획득·장착·해제·수리 예약/완료·전투 마모 기록을 최신 버전부터 표시한다. UTC 시각·상태 버전·내구도 전후를 표시하고, `다음 이전버전`이 있으면 그 값을 다음 조회에 사용한다. GUI와 이력 응답 검증기를 공유한다. 텍스트는 현재 플레이어 소유 여부·요청한 이전버전 경계·다음 페이지 기준을 추가 확인하며, 조회 중 세션이나 상태가 바뀌면 응답을 표시하지 않는다. 빈 이력에서 과거 기록을 추정하지 않는다. 이력 조회는 장비 변경 명령이나 채널 채팅을 보내지 않는다.
 
-`loans participation`은 `GET /v1/game/borrowed-party/participation`으로 편성된 대여의 전투 참가 예상 명단과 제외 사유를 조회한다. GUI와 동일한 응답 검증기를 사용하며 만료·다른 전투 참가·CP 조건·성장 기록 갱신 필요·회복 대기를 구분한다. 관측 시각을 표시하며 실제 참가 여부는 전투 시작 때 서버가 다시 검사한다. 조회 중 인증·캐릭터·세대·공간 세대·캐릭터 버전이 바뀌면 결과를 표시하지 않는다. 이 명령은 편성 변경이나 자동 전투 시작을 수행하지 않는다.
+`loans participation`은 `GET /v1/game/borrowed-party/participation`으로 편성된 대여의 전투 참가 예상 명단과 제외 사유를 조회한다. GUI와 동일한 응답 검증기를 사용하며 만료·다른 전투 참가·CP 조건·성장 기록 갱신 필요·회복 대기를 구분한다. 관측 시각을 표시하며 실제 참가 여부는 전투 시작 때 서버가 다시 검사한다. 조회 중 인증·플레이어·세대·공간 세대·플레이어 버전이 바뀌면 결과를 표시하지 않는다. 이 명령은 편성 변경이나 자동 전투 시작을 수행하지 않는다.
 
 `loans remove 대여ID`는 필드에서 `POST /v1/game/borrowed-party/{대여ID}/remove`로 편성만 해제한다. 기존 대여 계약·복사본은 유지된다. UUID를 검증하며 전투·조우 중에는 전송하지 않는다. 요청 ID·기대 버전과 GUI 공용 영수증 검증을 사용하고, 응답 유실 시 자동 재시도 후 `retry`로 동일 본문을 복구한다. 결과 미확정 중에는 다른 편성 해제를 보낼 수 없다. 후보 조회·추가는 아래 명령을 사용한다.
 
 
-`loans candidates 길드ID [다음커서]`는 현재 길드 입구에서 모집 후보를 조회한다. GUI와 같은 검증기로 유저·길드 기본 후보와 참가 상태를 읽는다. 기본 길드원은 무료 7일임을 표시한다. `loans add 길드ID 캐릭터ID`는 마지막으로 조회한 페이지의 참가 가능한 후보를 편성한다. 페이지 이동 후에는 그 페이지의 후보만 선택할 수 있다. 인증·캐릭터·세대·채널·지도·위치·버전이 바뀌면 목록을 다시 조회해야 한다. 서버가 시민권·CP·대여 정원·편성을 최종 확인하며, 응답 유실은 같은 요청으로 자동 재시도하고 이후 `retry`로 복구한다.
+`loans candidates 길드ID [다음커서]`는 현재 길드 입구에서 모집 후보를 조회한다. GUI와 같은 검증기로 유저·길드 기본 후보와 참가 상태를 읽는다. 기본 길드원은 무료 7일임을 표시한다. `loans add 길드ID 플레이어ID`는 마지막으로 조회한 페이지의 참가 가능한 후보를 편성한다. 페이지 이동 후에는 그 페이지의 후보만 선택할 수 있다. 인증·플레이어·세대·채널·지도·위치·버전이 바뀌면 목록을 다시 조회해야 한다. 서버가 시민권·CP·대여 정원·편성을 최종 확인하며, 응답 유실은 같은 요청으로 자동 재시도하고 이후 `retry`로 복구한다.
 
 `recruitment list`는 본인이 모집 후보로 등록된 도시·등록 시각을 조회한다. `recruitment register 길드ID`는 현지 길드 입구에서 등록하며 시민권 등 권한은 서버가 확인한다. `recruitment unregister 도시ID 길드ID`는 해당 도시의 모집만 해제하고 기존 대여를 유지하며 원격에서도 사용할 수 있다. GUI와 등록 응답 검증을 공유한다. API 계약에 따라 요청 ID 없이 등록 여부·기대 버전만 전송하며 동일 목표 상태의 재요청은 서버에서 변경하지 않는다. 성공 영수증 뒤 상태 조회가 실패하면 `retry`는 조회만 복구한다. 다른 작업에 의해 상태가 달라져 서버가 변경을 거절하면 새 버전으로 자동 실행하지 않는다.
 
-채널 목록 조회 도중 인증 정보·캐릭터·세대·공간 epoch·맵이 바뀌면 이전 응답을 표시하지 않고 재조회를 안내한다. 같은 맵에서 일반 상태 버전만 갱신된 경우에는 조회 결과를 표시한다. 조회 결과는 캐릭터 상태를 변경하지 않는다.
+채널 목록 조회 도중 인증 정보·플레이어·세대·공간 epoch·맵이 바뀌면 이전 응답을 표시하지 않고 재조회를 안내한다. 같은 맵에서 일반 상태 버전만 갱신된 경우에는 조회 결과를 표시한다. 조회 결과는 플레이어 상태를 변경하지 않는다.
 
 
 ### 과거 온라인 파티 기록 호환
@@ -347,7 +357,7 @@ GUI는 사용 확인 화면을 거쳐 명령을 보낸다. 소포 응답 검증�
 
 ### 정제 임무 기록과 무환불 취소
 
-`missions list [조회위치]`는 본인의 저장된 정제 임무를 조회한다. 상태·임무 ID·목적 도시·전달 NPC·위탁 수량·결과 재료·등급·수량·담보·별도 정제비/시간·완료 보수를 표시한다. 다음 조회위치가 있으면 다음 페이지를 요청하고, 새로고침은 인수 없이 실행한다. 조회 중 캐릭터·세션·상태 버전이 바뀌면 목록을 채택하지 않는다.
+`missions list [조회위치]`는 본인의 저장된 정제 임무를 조회한다. 상태·임무 ID·목적 도시·전달 NPC·위탁 수량·결과 재료·등급·수량·담보·별도 정제비/시간·완료 보수를 표시한다. 다음 조회위치가 있으면 다음 페이지를 요청하고, 새로고침은 인수 없이 실행한다. 조회 중 플레이어·세션·상태 버전이 바뀌면 목록을 채택하지 않는다.
 
 목록의 무환불 안내를 확인한 뒤 `missions cancel 임무ID`로 진행 중 임무를 취소한다. 담보와 보수는 지급되지 않고 위탁 물품은 자동 회수되지 않는다. 조우·전투 중 취소는 차단한다. 취소 API는 임무 ID로 멱등 처리하므로 본문에는 `expectedVersion`만 보내며, 응답 유실은 공용 `retry`로 같은 요청을 복구한다. 소유자·임무 ID·취소 상태·수락 시각·저장 견적을 검증한 후 반환 상태를 적용한다.
 
@@ -371,7 +381,7 @@ GUI는 사용 확인 화면을 거쳐 명령을 보낸다. 소포 응답 검증�
 
 텍스트 혼합 제작: `workshop craft quote 시설ID 품목ID 재료ID=수량 [재료ID=수량 ...]`. 예: `workshop craft quote iseulon-workshop leather-vest tanned-leather-low=2 tanned-leather-medium=2`. 견적을 확인한 뒤 `workshop craft create iseulon-workshop`로 확정한다. `catalog`는 등록 재료 ID·보유량·필요 총수량을 표시한다. 혼합 인자를 생략하면 기존 지정 재료 경로를 유지한다.
 
-실제 혼합 제작 GUI 검사용 번들은 `node scripts/build-backend-acceptance.mjs production /tmp/slime-production-live-browser.js`로 생성한다. 백엔드 자동화 검사에 `SLIME_PRODUCTION_BROWSER_BUNDLE`로 절대 경로를 전달하고 `tests/test_production_live_browser.py`를 실행한다. 실제 Client·공방·장비 패널과 API를 연결하며 첫 제작 성공 응답 유실 후 저장 영수증 복구, 재료·비용 단일 차감, 수령 후 한국어·영어 레벨 표시를 확인한다. 시민권·재료는 테스트 캐릭터에 준비하며 제작 대기는 테스트 전용 경로로 완료시킨다. 전용 `slime_test` DB에서만 실행하며 전체 App·재료 획득·실제 대기 시간·시각 배치 검증은 포함하지 않는다. 검사 번들은 명시적으로 전달하는 산출물이며 다른 저장소 소스는 런타임 의존성이 아니다.
+실제 혼합 제작 GUI 검사용 번들은 `node scripts/build-backend-acceptance.mjs production /tmp/slime-production-live-browser.js`로 생성한다. 백엔드 자동화 검사에 `SLIME_PRODUCTION_BROWSER_BUNDLE`로 절대 경로를 전달하고 `tests/test_production_live_browser.py`를 실행한다. 실제 Client·공방·장비 패널과 API를 연결하며 첫 제작 성공 응답 유실 후 저장 영수증 복구, 재료·비용 단일 차감, 수령 후 한국어·영어 레벨 표시를 확인한다. 시민권·재료는 테스트 플레이어에 준비하며 제작 대기는 테스트 전용 경로로 완료시킨다. 전용 `slime_test` DB에서만 실행하며 전체 App·재료 획득·실제 대기 시간·시각 배치 검증은 포함하지 않는다. 검사 번들은 명시적으로 전달하는 산출물이며 다른 저장소 소스는 런타임 의존성이 아니다.
 
 생산 소모품 가방 항목은 `id: production-batch:<batchId>`와 `batchId`·`definitionId`·`itemLevel`(1/2)·`performanceVersion`을 함께 제공한다. 구형 품목별 항목과 ID를 분리하며 GUI·텍스트는 저장된 레벨을 이름 뒤에 표시한다. 배치 수량은 가방 무게 합계에 포함된다. 내부 원료 출처·품질·평가가치는 공개하지 않는다. 회복 배치는 고정 회복량의 `useAction`을 제공한다. 기존 `/v1/game/consumables/use`에 가방 항목 ID(`production-batch:<batchId>`)를 그대로 전달하며 텍스트는 `use-item production-batch:<batchId>`를 사용한다. 표식 배치도 같은 경로로 사용하며 `PLACE_MARKER`의 저장된 유지 시간을 적용한다. 응급처치 배치 사용은 별도 연결 전이다. 검증: `node scripts/run-regression.mjs tests/bag.test.mjs tests/bag-panel-session.test.mjs`.
 
@@ -383,7 +393,7 @@ GUI는 사용 확인 화면을 거쳐 명령을 보낸다. 소포 응답 검증�
 
 소모품 카탈로그의 선택 가능한 품목은 `materialSlots`를 제공한다. 각 슬롯은 `slotId`와 장비 `materialSelection`과 같은 `requiredQuantity`·`defaultMaterialId`·`choices` 구조를 가진다. 필요량은 제품 한 개 기준이며 주문량을 곱해 각 슬롯을 충족해야 한다. 동일 품목의 슬롯 사이에 선택 재료 ID가 중복되거나 빈 슬롯 목록이면 응답을 거절한다. 서버가 제공하지 않은 등급을 생성하지 않는다. GUI는 각 슬롯을 별도 입력란으로 표시하고 주문량을 곱한 슬롯별 합계를 검증한다. 주문량·선택 변경 시 기존 견적을 폐기하며 확인한 견적의 선택 재료와 수량을 그대로 계약에 보낸다. 텍스트는 `workshop consumable quote 시설ID 품목ID 주문수량 [재료ID=총수량 ...]`으로 선택한다. 재료 목록 생략은 기존 지정 재료 견적을 사용하고, catalog는 각 슬롯의 개당 필요량·허용 ID·보유량을 안내한다.
 
-실제 생산 브라우저 번들은 장비 검사 뒤 소모품 공방의 슬롯 선택·견적·생성·수령과 `BagPanel`의 레벨 표시·회복 사용까지 검사한다. 전용 `/test-complete-consumable`은 시험 캐릭터의 미수령 소모품 계약 완료 시각만 조정하며 제품 API가 아니다. 실제 사용 버튼은 기존 Client의 소모품 사용 명령을 실행한다. 서버 검사는 최종 비용·계약 수·회복 HP·소진 배치 제거를 확인한다.
+실제 생산 브라우저 번들은 장비 검사 뒤 소모품 공방의 슬롯 선택·견적·생성·수령과 `BagPanel`의 레벨 표시·회복 사용까지 검사한다. 전용 `/test-complete-consumable`은 시험 플레이어의 미수령 소모품 계약 완료 시각만 조정하며 제품 API가 아니다. 실제 사용 버튼은 기존 Client의 소모품 사용 명령을 실행한다. 서버 검사는 최종 비용·계약 수·회복 HP·소진 배치 제거를 확인한다.
 
 표식 소모품의 생산 결과도 지원한다. 정의 효과가 `place_route_marker` 또는 `place_light_marker`일 때 `performance.effect_duration_seconds`의 양수 정수 하나를 검증한다. 회복 소모품에는 `restoration_hp_value`만 허용해 효과 종류와 맞지 않는 성능 응답을 거절한다.
 
@@ -413,24 +423,24 @@ GUI는 사용 확인 화면을 거쳐 명령을 보낸다. 소포 응답 검증�
 
 ### 개인 메시지 HTTP API
 
-개인 메시지는 게임 상태 응답·맵 채팅과 분리된 `/v1/direct-messages` 경로를 사용한다. Bearer 인증과 유효한 캐릭터 세션이 필요하며 정상 응답은 `Cache-Control: no-store`다. 별도 광고 승인은 요구하지 않는다.
+개인 메시지는 게임 상태 응답·맵 채팅과 분리된 `/v1/direct-messages` 경로를 사용한다. Bearer 인증과 유효한 플레이어 세션이 필요하며 정상 응답은 `Cache-Control: no-store`다. 별도 광고 승인은 요구하지 않는다.
 
-- `GET /request-id`: 서버가 만든 UUIDv7 `requestId`, `characterId`, `firstSendBefore`, `expiresAt` 반환. 새 발송은 `firstSendBefore` 전에 시작한다. 확정 여부가 불명확한 경우 새 ID로 자동 재발송하지 않고 원래 ID·상대·본문을 유지한다.
+- `GET /request-id`: 서버가 만든 UUIDv7 `requestId`, `playerId`, `firstSendBefore`, `expiresAt` 반환. 새 발송은 `firstSendBefore` 전에 시작한다. 확정 여부가 불명확한 경우 새 ID로 자동 재발송하지 않고 원래 ID·상대·본문을 유지한다.
 - `POST /messages`: `{requestId, recipientId, text}`. 성공은 `{messageId, sentAt}`이며 서버 저장 완료를 뜻한다. 동일 입력 재시도는 같은 영수증이다. 본문이 보관에서 제거된 뒤에도 영수증만 반환하고 본문을 복원하지 않는다. `messageId`는 문자열로 다뤄 정밀도 손실을 피한다.
-- `GET /conversations?before=순번`: `{serverTime, entries:[{characterId,name,latestMessageId,sentAt}], nextCursor}`. 최신 대화부터 최대 50개. 본문 미리보기는 제공하지 않는다.
-- `GET /conversations/{상대ID}/messages?before=순번`: `{serverTime,peer:{characterId,name},blocked,entries:[{messageId,senderId,recipientId,text,sentAt,expiresAt}],nextCursor}`. 최신 50개를 페이지 안에서는 오래된 순서로 반환한다. `nextCursor`는 더 오래된 페이지 조회용이다. `blocked`는 본인이 상대를 차단했는지이며 상대의 차단 목록은 노출하지 않는다.
-- `PUT /blocks/{상대ID}`: `{blocked:true|false}`. `{characterId,blocked}` 반환. 같은 값을 재전송해도 동일한 상태다.
-- `GET /blocks?after=캐릭터ID`: 본인의 차단 목록 `{entries:[{characterId,name}],nextCursor}`, 최대 50개.
+- `GET /conversations?before=순번`: `{serverTime, entries:[{playerId,name,latestMessageId,sentAt}], nextCursor}`. 최신 대화부터 최대 50개. 본문 미리보기는 제공하지 않는다.
+- `GET /conversations/{상대ID}/messages?before=순번`: `{serverTime,peer:{playerId,name},blocked,entries:[{messageId,senderId,recipientId,text,sentAt,expiresAt}],nextCursor}`. 최신 50개를 페이지 안에서는 오래된 순서로 반환한다. `nextCursor`는 더 오래된 페이지 조회용이다. `blocked`는 본인이 상대를 차단했는지이며 상대의 차단 목록은 노출하지 않는다.
+- `PUT /blocks/{상대ID}`: `{blocked:true|false}`. `{playerId,blocked}` 반환. 같은 값을 재전송해도 동일한 상태다.
+- `GET /blocks?after=플레이어ID`: 본인의 차단 목록 `{entries:[{playerId,name}],nextCursor}`, 최대 50개.
 - `GET /notifications`: `{serverTime,count,latestMessageId}`. 유효한 미확인 수신 메시지만 센다. 본문은 포함하지 않는다.
 - `POST /acknowledgements`: `{messageIds:[문자열순번]}` 최대 100개. 실제로 확인 처리한 본인 수신 메시지의 `{messageIds}`를 반환한다. 타인의 수신 메시지·만료·폐기된 메시지는 갱신하거나 복원하지 않는다. 이 처리는 상대에게 읽음 표시를 보내는 계약이 아니다.
 
-본문은 일반 텍스트로 렌더링하고 브라우저 영구 저장소에 보관하지 않는다. 상대 변경 시 초안을 다른 상대에게 자동 전송하지 않는다. 만료 시각에 도달한 본문은 화면에서도 제거한다. 자동 알림 조회만으로 활동 기한을 연장하지 않는다. 웹 헤더의 편지 버튼으로 목록·캐릭터 ID/현재 맵 상대 선택·발송·차단/해제를 이용한다. 상대별 초안을 분리하며 미확정 발송은 같은 ID·상대·본문으로 재확인한다. 본문은 `expiresAt`과 서버 시각 기준으로 제거하고 로그아웃·세션 교체 시 개인 상태를 해제한다. 알림은 30초 간격으로 조회하며 열린 최신 대화도 같은 주기에서 갱신한다. 이전 메시지 페이지·수동 작업 중에는 자동 조회를 멈추며 상대 선택·작성 초안을 유지한다. 상대 변경·닫기 후 도착한 이전 자동 조회는 폐기한다. 최신 대화 조회 버튼으로 즉시 갱신하거나 이전 페이지에서 돌아올 수 있다.
+본문은 일반 텍스트로 렌더링하고 브라우저 영구 저장소에 보관하지 않는다. 상대 변경 시 초안을 다른 상대에게 자동 전송하지 않는다. 만료 시각에 도달한 본문은 화면에서도 제거한다. 자동 알림 조회만으로 활동 기한을 연장하지 않는다. 웹 헤더의 편지 버튼으로 목록·플레이어 ID/현재 맵 상대 선택·발송·차단/해제를 이용한다. 상대별 초안을 분리하며 미확정 발송은 같은 ID·상대·본문으로 재확인한다. 본문은 `expiresAt`과 서버 시각 기준으로 제거하고 로그아웃·세션 교체 시 개인 상태를 해제한다. 알림은 30초 간격으로 조회하며 열린 최신 대화도 같은 주기에서 갱신한다. 이전 메시지 페이지·수동 작업 중에는 자동 조회를 멈추며 상대 선택·작성 초안을 유지한다. 상대 변경·닫기 후 도착한 이전 자동 조회는 폐기한다. 최신 대화 조회 버튼으로 즉시 갱신하거나 이전 페이지에서 돌아올 수 있다.
 
-텍스트 명령은 `dm list [커서]`, `dm read 캐릭터ID [이전커서]`, `dm send 캐릭터ID 메시지`, `dm retry`, `dm notice`, `dm block 캐릭터ID`, `dm unblock 캐릭터ID`, `dm blocks [커서]`다. 개인 메시지의 결과 불명 복구는 게임 명령의 `retry`와 구분되는 `dm retry`를 사용한다. 터미널 명령 이력을 저장하지 않으며 개인 대화 화면은 가장 이른 표시 기한·다음 입력·종료 때 지운다. 터미널 제어 문자를 본문 명령으로 실행하지 않는다.
+텍스트 명령은 `dm list [커서]`, `dm read 플레이어ID [이전커서]`, `dm send 플레이어ID 메시지`, `dm retry`, `dm notice`, `dm block 플레이어ID`, `dm unblock 플레이어ID`, `dm blocks [커서]`다. 개인 메시지의 결과 불명 복구는 게임 명령의 `retry`와 구분되는 `dm retry`를 사용한다. 터미널 명령 이력을 저장하지 않으며 개인 대화 화면은 가장 이른 표시 기한·다음 입력·종료 때 지운다. 터미널 제어 문자를 본문 명령으로 실행하지 않는다.
 
 회귀는 기존 `tests/text-client.test.mjs`와 `tests/parcel-notice-browser.test.mjs`로 실행한다. 후자는 소포 알림과 개인 메시지 fixture를 같은 Chrome 실행기로 검증한다. 새 독립 검사 실행기는 추가하지 않았다. 실제 HTTP 여정용 텍스트 번들은 기존 `node scripts/build-backend-acceptance.mjs`에서 생성한다.
 
-소포의 정식 경로는 `GET /v1/accounts/me/parcels?includeNames=true&after=...`, `POST /v1/accounts/me/parcels/{parcelId}/claim`와 `GET /v1/accounts/me/parcels/notice`다. 기존 목록·영수증 계약과 원본 소포 ID·기한·첨부물을 유지한다. 새 수령 영수증의 `storage`는 `ACCOUNT`이며 `facilityId: account-storage`는 기존 문자열 계약을 유지하는 출처 표식으로 실제 길드 ID가 아니다. 과거 길드 영수증의 값은 그대로 반환한다. 이전 `/v1/game/guilds/{facilityId}/parcels` 주소도 위치 검사 없이 같은 계정 보관함 처리에 연결한다. 서버를 먼저 적용한 뒤 새 클라이언트를 적용한다.
+소포의 정식 경로는 `GET /v2/accounts/me/parcels?includeNames=true&after=...`, `POST /v2/accounts/me/parcels/{parcelId}/claim`와 `GET /v2/accounts/me/parcels/notice`다. 기존 목록·영수증 계약과 원본 소포 ID·기한·첨부물을 유지한다. 새 수령 영수증의 `storage`는 `ACCOUNT`이며 `facilityId: account-storage`는 기존 문자열 계약을 유지하는 출처 표식으로 실제 길드 ID가 아니다. 과거 길드 영수증의 값은 그대로 반환한다. 이전 `/v1/game/guilds/{facilityId}/parcels` 주소도 위치 검사 없이 같은 계정 보관함 처리에 연결한다. 서버를 먼저 적용한 뒤 새 클라이언트를 적용한다.
 
 ## 시즌·랜덤 의뢰 클라이언트
 
@@ -447,7 +457,7 @@ GUI는 사용 확인 화면을 거쳐 명령을 보낸다. 소포 응답 검증�
 
 `auto on` / `auto off`는 현재 전투의 본인 자동전투를 전환한다. 기존 전투 명령 API에 `action.type: AUTO_PLAY`, `enabled: boolean`, 현재 전투 ID·턴을 보낸다. 자동 상태에서는 수동 행동 전에 `auto off`를 실행한다. 전투 상태 출력에서 본인의 자동 여부를 확인할 수 있다.
 
-`pattern show`는 `GET /v1/characters/me/automatic-pattern`으로 등록 패턴을 조회한다. `pattern set JSON`과 `pattern clear`는 같은 경로에 POST하며 캐릭터 버전·요청 ID와 각각 패턴 객체 또는 null을 보낸다. API를 지원하는 백엔드를 먼저 배포한다. 예시:
+`pattern show`는 `GET /v2/players/me/automatic-pattern`으로 등록 패턴을 조회한다. `pattern set JSON`과 `pattern clear`는 같은 경로에 POST하며 플레이어 버전·요청 ID와 각각 패턴 객체 또는 null을 보낸다. API를 지원하는 백엔드를 먼저 배포한다. 예시:
 
 ```text
 pattern set {"version":1,"rules":[{"condition":"ALWAYS","action":"ATTACK"},{"condition":"ALWAYS","action":"APPROACH"},{"condition":"ALWAYS","action":"END_TURN"}]}

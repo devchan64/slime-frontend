@@ -35,7 +35,7 @@ async function inspectPermitPanelSession(currentSessionMutation){
     return currentStateWrites-previousStateWrites;
   }finally{globalThis.permitPanelHarness=previousHarnessValue;}
 }
-test('발급 창구의 중복 클릭과 계정·캐릭터·채널·위치·전투·화면 종료 뒤 늦은 응답을 차단한다',async()=>{
+test('발급 창구의 중복 클릭과 계정·플레이어·채널·위치·전투·화면 종료 뒤 늦은 응답을 차단한다',async()=>{
   for(const currentSessionMutation of [
     currentSessionClient=>{currentSessionClient.tokens.user_id='another';},
     currentSessionClient=>{currentSessionClient.state.generation++;},

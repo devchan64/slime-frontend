@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {TextClient} from '../scripts/text-client-core.mjs';
-function createNpcState(){return {protocolVersion:1,generation:1,epoch:1,cursor:1,map:{id:'city',buildings:[{entrance:{column:1,row:2},npcs:[{id:'helper',name:'안내인'}]}]},location:{id:'channel'},me:{id:'hero',mode:'FIELD',version:1,position:{column:1,row:2}}};}
-function createNpcDialogue(){return {serverTime:150,characterVersion:1,npc:{id:'helper',name:'안내인',cityId:'city',facilityId:'guild'},acceptedCount:0,maximumAcceptedCount:3,entries:[{eventId:'first-delivery',title:'첫 납품',status:'AVAILABLE',dialogue:'재료를 전달하세요.',items:[{itemId:'protein-jelly',required:2,owned:3,nameTranslations:{ko:'젤리',en:'Jelly'}}],moneyP:4,action:'accept',canExecute:true,blockedReasons:[],giverNpcId:'helper',receiverNpcId:'helper'}]};}
+function createNpcState(){return {protocolVersion:2,generation:1,epoch:1,cursor:1,map:{id:'city',buildings:[{entrance:{column:1,row:2},npcs:[{id:'helper',name:'안내인'}]}]},location:{id:'channel'},me:{id:'hero',mode:'FIELD',version:1,position:{column:1,row:2}}};}
+function createNpcDialogue(){return {serverTime:150,playerVersion:1,npc:{id:'helper',name:'안내인',cityId:'city',facilityId:'guild'},acceptedCount:0,maximumAcceptedCount:3,entries:[{eventId:'first-delivery',title:'첫 납품',status:'AVAILABLE',dialogue:'재료를 전달하세요.',items:[{itemId:'protein-jelly',required:2,owned:3,nameTranslations:{ko:'젤리',en:'Jelly'}}],moneyP:4,action:'accept',canExecute:true,blockedReasons:[],giverNpcId:'helper',receiverNpcId:'helper'}]};}
 function setupNpcClient(currentResponseEntries){
  const currentRequestCalls=[];const currentTextClient=new TextClient('http://localhost:18080',{fetcher:async(currentRequestUrl,currentRequestOptions)=>{
   currentRequestCalls.push({url:currentRequestUrl,body:currentRequestOptions.body?JSON.parse(currentRequestOptions.body):undefined});assert.ok(currentResponseEntries.length);
@@ -91,7 +91,7 @@ test('기간별 노출 ID와 마감을 확인하고 같은 NPC 명령으로 수�
  assert.deepEqual(currentRequestCalls[1].body,{npcId:'helper',expectedVersion:1});
  assert.equal(currentTextClient.state.me.version,2);
  const currentExpiredEntry={...currentAcceptedEntry,status:'EXPIRED',action:null,canExecute:false};
- const currentExpiredPage={...currentTimedPage,serverTime:86560,characterVersion:1,acceptedCount:0,entries:[currentExpiredEntry]};
+ const currentExpiredPage={...currentTimedPage,serverTime:86560,playerVersion:1,acceptedCount:0,entries:[currentExpiredEntry]};
  const {currentTextClient:currentExpiredClient}=setupNpcClient([currentExpiredPage,{...currentExpiredPage,npc:null}]);
  const currentExpiredText=await currentExpiredClient.execute('npc timed helper');
  assert.match(currentExpiredText,/기한 만료 · 보상 없음/);

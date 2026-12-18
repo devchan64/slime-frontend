@@ -4,7 +4,7 @@ import {build} from 'esbuild';
 const currentModuleBuild = await build({entryPoints:['src/client/bag.ts'],bundle:true,write:false,format:'esm',platform:'node'});
 const {parseBagInventory} = await import(`data:text/javascript;base64,${Buffer.from(currentModuleBuild.outputFiles[0].text).toString('base64')}`);
 function createBagResponse() {
-  return {serverTime:100,characterVersion:2,knownEquipmentWeightG:1400,nextCursor:null,slots:{},items:[],bag:{capacityG:20000,knownWeightG:1600,unknownWeightQuantity:3,items:[
+  return {serverTime:100,playerVersion:2,knownEquipmentWeightG:1400,nextCursor:null,slots:{},items:[],bag:{capacityG:20000,knownWeightG:1600,unknownWeightQuantity:3,items:[
     {id:'protein-jelly',kind:'material',quantity:2,nameTranslations:{ko:'젤리',en:'Jelly'},description:'재료',weightG:100},
     {id:'iron-ore',kind:'material',quantity:3,nameTranslations:{ko:'철광석',en:'Iron ore'},description:'재료',weightG:null},
   ]}};
@@ -84,7 +84,7 @@ test('수집품과 등급 재료를 구분하고 잘못된 등급을 거절한�
 function createPermitBagResponse() {
   const currentBagResponse = createBagResponse();
   currentBagResponse.travelerPermitSummary = {records:[{instanceId:'permit-one',itemId:'city-traveler-permit',
-    characterId:'owner',cityId:'iseulon',cityName:'이슬온',issuerId:'moss-clearing-guard-center',issuedAt:100,expiresAt:604900,
+    playerId:'owner',cityId:'iseulon',cityName:'이슬온',issuerId:'moss-clearing-guard-center',issuedAt:100,expiresAt:604900,
     status:'VALID',quantity:1,weightG:null,nameTranslations:{ko:'여행자증명서',en:'Traveler Certificate'}}]};
   currentBagResponse.bag.unknownWeightQuantity++;
   return currentBagResponse;
@@ -98,7 +98,7 @@ test('여행자증명서는 개별 목록과 미정 무게 합계에 포함하�
   assert.equal(parseBagInventory(currentBagResponse,'owner').travelerPermitSummary.records[0].status,'EXPIRED');
 });
 test('여행자증명서의 소유자·중복·기간·필드·무게 위조를 거절한다',()=>{
-  for(const currentPermitPatch of [{characterId:'other'},{expiresAt:1000},{quantity:2},{weightG:0},{unknown:1},{issuedAt:true},{issuerId:''}]) {
+  for(const currentPermitPatch of [{playerId:'other'},{expiresAt:1000},{quantity:2},{weightG:0},{unknown:1},{issuedAt:true},{issuerId:''}]) {
     const currentBagResponse = createPermitBagResponse();
     Object.assign(currentBagResponse.travelerPermitSummary.records[0],currentPermitPatch);
     assert.throws(()=>parseBagInventory(currentBagResponse,'owner'),/여행자증명서/);
@@ -119,29 +119,29 @@ test('생산 배치의 레벨과 고유 ID를 검증하며 구형 품목과 분�
  }
 });
 test('텍스트 가방도 생산 레벨을 표시하고 잘못된 배치를 거절한다',async()=>{
- const {formatCharacterBag}=await import('../scripts/text-client-core.mjs');
+ const {formatPlayerBag}=await import('../scripts/text-client-core.mjs');
  const currentBatchItem={id:'production-batch:one',batchId:'one',definitionId:'gel-ration',kind:'consumable',itemLevel:2,performanceVersion:1,quantity:2,name:'젤 곡물식'};
- assert.match(formatCharacterBag({items:[currentBatchItem]}),/젤 곡물식 · Lv.2/);
- assert.throws(()=>formatCharacterBag({items:[{...currentBatchItem,itemLevel:3}]}),/생산 배치/);
+ assert.match(formatPlayerBag({items:[currentBatchItem]}),/젤 곡물식 · Lv.2/);
+ assert.throws(()=>formatPlayerBag({items:[{...currentBatchItem,itemLevel:3}]}),/생산 배치/);
 });
 test('생산 회복 배치도 고정 회복량과 배치 ID 사용 명령을 표시한다',async()=>{
- const {formatCharacterBag}=await import('../scripts/text-client-core.mjs');
+ const {formatPlayerBag}=await import('../scripts/text-client-core.mjs');
  const currentBagResponse=createBagResponse();
  const currentBatchItem={id:'production-batch:chosen',batchId:'chosen',definitionId:'gel-ration',kind:'consumable',itemLevel:2,performanceVersion:1,quantity:2,name:'젤 곡물식',nameTranslations:{ko:'젤 곡물식',en:'Gel Ration'},description:'식량',weightG:null,useAction:{type:'RESTORE_HP',restorationHp:4,consumedOnSuccess:1}};
  currentBagResponse.bag.items.push(currentBatchItem);currentBagResponse.bag.unknownWeightQuantity+=2;
  assert.equal(parseBagInventory(currentBagResponse).bag.items.at(-1).useAction.restorationHp,4);
- assert.match(formatCharacterBag({items:[currentBatchItem]}),/HP 회복 4.*use-item production-batch:chosen/);
+ assert.match(formatPlayerBag({items:[currentBatchItem]}),/HP 회복 4.*use-item production-batch:chosen/);
 });
 
 
 test('중간재 생산 배치는 레벨·개별 식별자를 표시하며 사용 명령을 허용하지 않는다',async()=>{
- const {formatCharacterBag}=await import('../scripts/text-client-core.mjs');
+ const {formatPlayerBag}=await import('../scripts/text-client-core.mjs');
  const currentMaterialBatch={id:'production-batch:material-one',batchId:'material-one',definitionId:'leather-cord',kind:'material',itemLevel:1,performanceVersion:1,quantity:4,name:'표준 가죽끈',nameTranslations:{ko:'표준 가죽끈',en:'Leather Cord'},description:'제작 재료',weightG:null};
  const currentBagResponse=createBagResponse();
  currentBagResponse.bag.items.push(currentMaterialBatch);
  currentBagResponse.bag.unknownWeightQuantity+=4;
  assert.equal(parseBagInventory(currentBagResponse).bag.items.at(-1).batchId,'material-one');
- const currentTextResult=formatCharacterBag({items:[currentMaterialBatch]});
+ const currentTextResult=formatPlayerBag({items:[currentMaterialBatch]});
  assert.match(currentTextResult,/Lv\.1/);
  assert.match(currentTextResult,/production-batch:material-one/);
  assert.doesNotMatch(currentTextResult,/use-item|first-aid/);
@@ -149,6 +149,6 @@ test('중간재 생산 배치는 레벨·개별 식별자를 표시하며 사용
   const currentInvalidResponse=structuredClone(currentBagResponse);
   Object.assign(currentInvalidResponse.bag.items.at(-1),currentInvalidFields);
   assert.throws(()=>parseBagInventory(currentInvalidResponse));
-  assert.throws(()=>formatCharacterBag({items:[{...currentMaterialBatch,...currentInvalidFields}]}));
+  assert.throws(()=>formatPlayerBag({items:[{...currentMaterialBatch,...currentInvalidFields}]}));
  }
 });

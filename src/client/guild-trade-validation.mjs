@@ -4,7 +4,7 @@ function requireGuildResponseCondition(currentValidationResult) {
 }
 function isGuildPositiveInteger(currentNumericValue) { return Number.isSafeInteger(currentNumericValue) && Number(currentNumericValue) > 0; }
 export function parseGuildMaterialCatalog(currentResponseValue) {
-    requireGuildResponseCondition(currentResponseValue && Number.isSafeInteger(currentResponseValue.characterVersion) && currentResponseValue.characterVersion >= 0
+    requireGuildResponseCondition(currentResponseValue && Number.isSafeInteger(currentResponseValue.playerVersion) && currentResponseValue.playerVersion >= 0
         && isGuildPositiveInteger(currentResponseValue.policyVersion) && isGuildPositiveInteger(currentResponseValue.maximumQuantity) && Array.isArray(currentResponseValue.items));
     const currentMaterialIdentifiers = new Set();
     for (const currentMaterialEntry of currentResponseValue.items) {
@@ -16,7 +16,7 @@ export function parseGuildMaterialCatalog(currentResponseValue) {
     return currentResponseValue;
 }
 export function parseGuildMaterialQuote(currentResponseValue, currentMaterialIdentifier, currentSaleQuantity) {
-    requireGuildResponseCondition(currentResponseValue && Number.isSafeInteger(currentResponseValue.characterVersion) && currentResponseValue.characterVersion >= 0
+    requireGuildResponseCondition(currentResponseValue && Number.isSafeInteger(currentResponseValue.playerVersion) && currentResponseValue.playerVersion >= 0
         && isGuildPositiveInteger(currentResponseValue.policyVersion) && isGuildPositiveInteger(currentResponseValue.maximumQuantity)
         && currentResponseValue.materialId === currentMaterialIdentifier && currentResponseValue.quantity === currentSaleQuantity
         && isGuildPositiveInteger(currentResponseValue.unitPriceP) && isGuildPositiveInteger(currentResponseValue.totalPriceP)

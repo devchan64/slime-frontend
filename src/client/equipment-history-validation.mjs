@@ -1,7 +1,7 @@
 import {EQUIPMENT_SLOT_NAMES} from './equipment-validation.mjs';
 export const EQUIPMENT_HISTORY_KINDS = ['ACQUIRED','EQUIPPED','UNEQUIPPED','REPAIR_RESERVED','REPAIRED','WORN','REVOKED'];
 function validateHistorySnapshot(currentSnapshotValue) {
-  if (!currentSnapshotValue || typeof currentSnapshotValue.ownerCharacterId !== 'string'
+  if (!currentSnapshotValue || typeof currentSnapshotValue.ownerPlayerId !== 'string'
       || !Number.isSafeInteger(currentSnapshotValue.stateVersion) || currentSnapshotValue.stateVersion<1
       || !Number.isSafeInteger(currentSnapshotValue.currentDurability) || currentSnapshotValue.currentDurability<0
       || !Number.isSafeInteger(currentSnapshotValue.maxDurability) || currentSnapshotValue.maxDurability<currentSnapshotValue.currentDurability

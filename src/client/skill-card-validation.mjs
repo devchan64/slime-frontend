@@ -3,7 +3,7 @@ const SKILL_CARD_ID_PATTERN=/^[a-z][a-z0-9-]{0,99}$/;
 const SKILL_CARD_UUID_PATTERN=/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
 function requireCardResponseCondition(currentConditionValue){if(!currentConditionValue)throw new Error('스킬카드 응답 형식이 올바르지 않습니다.');}
 export function parseSkillCardInventory(currentResponseValue){
- requireCardResponseCondition(currentResponseValue&&Number.isSafeInteger(currentResponseValue.characterVersion)&&currentResponseValue.characterVersion>=0
+ requireCardResponseCondition(currentResponseValue&&Number.isSafeInteger(currentResponseValue.playerVersion)&&currentResponseValue.playerVersion>=0
   &&Array.isArray(currentResponseValue.cards)&&(currentResponseValue.catalog===undefined||Array.isArray(currentResponseValue.catalog)));
  for(const currentEntryCollection of [currentResponseValue.cards,currentResponseValue.catalog??[]]){
   const currentSeenIdentifiers=new Set();
@@ -29,7 +29,7 @@ export function parseSkillCardInventory(currentResponseValue){
 export function validateSkillCardCommandResponse(currentCommandResult,currentExpectedCommand){
  const currentReturnedState=currentCommandResult?.state;
  const currentCommandReceipt=currentCommandResult?.receipt;
- requireCardResponseCondition(currentReturnedState?.protocolVersion===1&&currentReturnedState?.me?.id===currentExpectedCommand.characterId
+ requireCardResponseCondition(currentReturnedState?.protocolVersion===2&&currentReturnedState?.me?.id===currentExpectedCommand.playerId
   &&currentReturnedState.generation===currentExpectedCommand.generation
   &&['epoch','cursor'].every(currentFieldName=>Number.isSafeInteger(currentReturnedState[currentFieldName])&&currentReturnedState[currentFieldName]>=0)
   &&Number.isSafeInteger(currentReturnedState.me.version)&&currentReturnedState.me.version>=currentExpectedCommand.expectedVersion

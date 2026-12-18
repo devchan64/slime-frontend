@@ -21,8 +21,8 @@ export function CostumeDescription({gameSessionClient}:{gameSessionClient:Client
  const sponsorDisplayReference=useRef<ReturnType<typeof createCostumeSponsorDisplay>|null>(null);
  const currentGameState=gameSessionClient.state;
  const activeCostumeReference=useRef(false),pendingCostumeReference=useRef(false);
- const initialSessionReference=useRef({owner:gameSessionClient.tokens?.user_id,generation:gameSessionClient.state?.generation,character:gameSessionClient.state?.me.id});
- function costumeSessionMatches(){return activeCostumeReference.current&&initialSessionReference.current.owner===gameSessionClient.tokens?.user_id&&initialSessionReference.current.generation===gameSessionClient.state?.generation&&initialSessionReference.current.character===gameSessionClient.state?.me.id;}
+ const initialSessionReference=useRef({owner:gameSessionClient.tokens?.user_id,generation:gameSessionClient.state?.generation,playerId:gameSessionClient.state?.me.id});
+ function costumeSessionMatches(){return activeCostumeReference.current&&initialSessionReference.current.owner===gameSessionClient.tokens?.user_id&&initialSessionReference.current.generation===gameSessionClient.state?.generation&&initialSessionReference.current.playerId===gameSessionClient.state?.me.id;}
  async function loadCostumeDescription(){
   if(pendingCostumeReference.current||!costumeSessionMatches())return;
   pendingCostumeReference.current=true;setCostumeRequestPending(true);setCurrentCostumeNotice('');
@@ -30,7 +30,7 @@ export function CostumeDescription({gameSessionClient}:{gameSessionClient:Client
    const currentCatalogPage=parseCostumeCatalog(await gameSessionClient.request('/v2/costumes'));
    const selectedCostumeEntry=currentCatalogPage.entries.find(currentCatalogEntry=>currentCatalogEntry.costumeId===currentCatalogPage.defaultCostumeId)!;
    // 현재 기본 미리보기와 같은 전체 디자인 정의만 연결한다.
-   if(selectedCostumeEntry.costumeId!==DEFAULT_PREVIEW_COSTUME_ID||selectedCostumeEntry.designId!==DEFAULT_PREVIEW_DESIGN_ID||selectedCostumeEntry.designVersion!==DEFAULT_PREVIEW_DESIGN_VERSION)throw new LocalizedError('character.costumeUnsupported');
+   if(selectedCostumeEntry.costumeId!==DEFAULT_PREVIEW_COSTUME_ID||selectedCostumeEntry.designId!==DEFAULT_PREVIEW_DESIGN_ID||selectedCostumeEntry.designVersion!==DEFAULT_PREVIEW_DESIGN_VERSION)throw new LocalizedError('player.costumeUnsupported');
    if(costumeSessionMatches())setCurrentCostumeEntry(selectedCostumeEntry);
   }catch(currentRequestError){if(costumeSessionMatches())setCurrentCostumeNotice(currentRequestError as Error);}
   finally{pendingCostumeReference.current=false;if(costumeSessionMatches())setCostumeRequestPending(false);}
@@ -44,7 +44,7 @@ export function CostumeDescription({gameSessionClient}:{gameSessionClient:Client
    request:(currentRequestPath,currentRequestBody)=>gameSessionClient.request(currentRequestPath,currentRequestBody),
    readContext:()=>{
     const currentLatestState=gameSessionClient.state;
-    return costumeSessionMatches()&&currentLatestState?{characterId:currentLatestState.me.id,generation:currentLatestState.generation,
+    return costumeSessionMatches()&&currentLatestState?{playerId:currentLatestState.me.id,generation:currentLatestState.generation,
      epoch:currentLatestState.epoch,room:currentLatestState.location.chatRoomId,costumeId:currentCostumeEntry.costumeId}:null;
    },readServerTime:()=>gameSessionClient.readServerTimestamp(),trustedPublicKey:COSTUME_SPONSOR_PUBLIC_KEY,locale:currentCostumeLocale});
   sponsorDisplayReference.current=currentDisplayHandle;
@@ -58,12 +58,12 @@ export function CostumeDescription({gameSessionClient}:{gameSessionClient:Client
   setCostumeDetailsOpened(currentDetailsOpened);
   if(currentDetailsOpened&&!currentCostumeEntry&&!currentCostumeNotice)void loadCostumeDescription();
  }}>
-  <summary><span class="costume-label">{currentCostumeEntry?.nameTranslations[currentCostumeLocale]??translateCostumeText('character.costume')}</span><span>{translateCostumeText('character.costumeDetails')}</span></summary>
-  {costumeRequestPending&&<p role="status">{translateCostumeText('character.costumeLoading')}</p>}
+  <summary><span class="costume-label">{currentCostumeEntry?.nameTranslations[currentCostumeLocale]??translateCostumeText('player.costume')}</span><span>{translateCostumeText('player.costumeDetails')}</span></summary>
+  {costumeRequestPending&&<p role="status">{translateCostumeText('player.costumeLoading')}</p>}
   {currentCostumeNotice&&<div role="alert"><p>{noticeText(currentCostumeNotice,currentCostumeLocale,translateCostumeText)}</p><button class="secondary" disabled={costumeRequestPending} onClick={()=>void loadCostumeDescription()}>{translateCostumeText('journal.refresh')}</button></div>}
   {currentCostumeEntry&&<p>{currentCostumeEntry.descriptionTranslations[currentCostumeLocale]}</p>}
   <div ref={sponsorContainerReference} class="costume-sponsorship"/>
-  {currentSponsorFailed&&<p role="status">{translateCostumeText('character.costumeSponsorUnavailable')}</p>}
-  <p class="costume-effect-note">{translateCostumeText('character.costumeAppearanceOnly')}</p>
+  {currentSponsorFailed&&<p role="status">{translateCostumeText('player.costumeSponsorUnavailable')}</p>}
+  <p class="costume-effect-note">{translateCostumeText('player.costumeAppearanceOnly')}</p>
  </details>;
 }

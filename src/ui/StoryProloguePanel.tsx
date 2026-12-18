@@ -25,9 +25,9 @@ const legacyOpening: StoryPresentation = {
   frames: openingIllustrationIds.map(id => ({id, op:'show', url:'/v1/game/story/illustrations/' + id, durationMs:1500})),
 };
 
-export function requiresStoryAction(character: State['me']) {
-  return character.mode === 'FIELD' && !!(character.storyProloguePending ||
-    (character.storyPrologue && character.storyPrologue.stage !== 'COMPLETE'));
+export function requiresStoryAction(currentPlayerData: State['me']) {
+  return currentPlayerData.mode === 'FIELD' && !!(currentPlayerData.storyProloguePending ||
+    (currentPlayerData.storyPrologue && currentPlayerData.storyPrologue.stage !== 'COMPLETE'));
 }
 
 type StorySceneAction = string;
@@ -44,8 +44,8 @@ const STORY_MISSING_TRANSLATION = {
 
 
 
-export function StoryProloguePanel({currentCharacterData, currentFieldMap, actionsAreDisabled, advanceStoryScene, openQuestJournal, resumeFieldMovement}: {
-  currentCharacterData: State['me']; currentFieldMap: State['map']; actionsAreDisabled: boolean;
+export function StoryProloguePanel({currentPlayerData, currentFieldMap, actionsAreDisabled, advanceStoryScene, openQuestJournal, resumeFieldMovement}: {
+  currentPlayerData: State['me']; currentFieldMap: State['map']; actionsAreDisabled: boolean;
   resumeFieldMovement: () => void;
   openQuestJournal: () => void;
   advanceStoryScene: (currentStoryAction: StorySceneAction) => Promise<unknown>;
@@ -55,7 +55,7 @@ export function StoryProloguePanel({currentCharacterData, currentFieldMap, actio
   const [currentStoryError, setCurrentStoryError] = useState<Notice>('');
   const [storyCommandPending, setStoryCommandPending] = useState(false);
   async function submitSceneAction(currentStoryAction: StorySceneAction) {
-    if (pendingActionReference.current || actionsAreDisabled || currentCharacterData.mode !== 'FIELD') return;
+    if (pendingActionReference.current || actionsAreDisabled || currentPlayerData.mode !== 'FIELD') return;
     pendingActionReference.current = true;
     setCurrentStoryError('');
     setStoryCommandPending(true);
@@ -69,7 +69,7 @@ export function StoryProloguePanel({currentCharacterData, currentFieldMap, actio
     }
   }
   const [replayingOpening, setReplayingOpening] = useState(false);
-  const openingIsPending = currentCharacterData.storyProloguePending && !currentCharacterData.storyPrologue;
+  const openingIsPending = currentPlayerData.storyProloguePending && !currentPlayerData.storyPrologue;
   // 재생 중에는 서버 스냅샷이 갱신되어도 시작 시점의 대본 개정을 유지한다.
   const showingOpening = Boolean(openingIsPending || replayingOpening);
   const [sessionFrames, setSessionFrames] = useState<StoryPresentation | null>(null);
@@ -81,8 +81,8 @@ export function StoryProloguePanel({currentCharacterData, currentFieldMap, actio
       setLoadError(false);
       return;
     }
-    if (currentCharacterData.storyOpening?.frames.length) {
-      setSessionFrames(currentCharacterData.storyOpening);
+    if (currentPlayerData.storyOpening?.frames.length) {
+      setSessionFrames(currentPlayerData.storyOpening);
       return;
     }
     const request = new AbortController();
@@ -101,12 +101,12 @@ export function StoryProloguePanel({currentCharacterData, currentFieldMap, actio
       .catch(() => { if (!request.signal.aborted) setLoadError(true); });
     return () => request.abort();
   }, [showingOpening, attempt]);
-  const presentation = sessionFrames ?? currentCharacterData.storyOpening ?? legacyOpening;
+  const presentation = sessionFrames ?? currentPlayerData.storyOpening ?? legacyOpening;
   const playback = useStoryPresentation(presentation, showingOpening && !!sessionFrames
-    && currentCharacterData.mode === 'FIELD' && !storyCommandPending);
+    && currentPlayerData.mode === 'FIELD' && !storyCommandPending);
   const openingFrameIndex = playback.position;
   const openingAtEnd = playback.last;
-  const currentSceneProgress = currentCharacterData.storyPrologue;
+  const currentSceneProgress = currentPlayerData.storyPrologue;
   const requirement = currentSceneProgress?.currentRequirement;
   const showRequirement = requirement && (requirement.needsReturn || requirement.needsConfirmation ||
     requirement.kind === 'inspection' || requirement.kind === 'arrival' ||
@@ -114,9 +114,9 @@ export function StoryProloguePanel({currentCharacterData, currentFieldMap, actio
       !Object.keys(currentSceneProgress?.options ?? {}).length));
   const handoverReadingOrder = currentSceneProgress?.presentation?.readingOrder;
   const destination = currentSceneProgress?.destination;
-  const route = destination && destination.mapId === currentFieldMap.id ? storyDestinationRoute(currentCharacterData.position, destination, currentFieldMap, storyDestinationRegion(currentSceneProgress)) : null;
-  const sceneActionsDisabled = storyCommandPending || actionsAreDisabled || currentCharacterData.mode !== 'FIELD';
-  const currentPendingRewards = currentCharacterData.storyPendingRewards ?? [];
+  const route = destination && destination.mapId === currentFieldMap.id ? storyDestinationRoute(currentPlayerData.position, destination, currentFieldMap, storyDestinationRegion(currentSceneProgress)) : null;
+  const sceneActionsDisabled = storyCommandPending || actionsAreDisabled || currentPlayerData.mode !== 'FIELD';
+  const currentPendingRewards = currentPlayerData.storyPendingRewards ?? [];
   const pendingRewardSection = currentPendingRewards.length > 0 && <section class="story-reward-notice" aria-live="polite">
     <p>{t('journal.storyRewardsPending', {count:currentPendingRewards.length, amount:currentPendingRewards.reduce((sum, reward) => sum + reward.moneyP, 0)})}</p>
     <button class="secondary compact" disabled={sceneActionsDisabled} onClick={() => void submitSceneAction('RETRY_STORY_REWARDS')}>{t('journal.storyRewardsRetry')}</button>
@@ -137,7 +137,7 @@ export function StoryProloguePanel({currentCharacterData, currentFieldMap, actio
       {sessionFrames && !playback.playing && !openingAtEnd && <button class="secondary compact" onClick={() => playback.selectFrame(openingFrameIndex + 1)}>{t('journal.nextFrame')}</button>}
       {replayingOpening
         ? <button class="compact" onClick={() => setReplayingOpening(false)}>{t('journal.returnStory')}</button>
-        : <button class={openingAtEnd ? 'compact' : 'secondary compact'} disabled={sceneActionsDisabled} onClick={() => void submitSceneAction(currentCharacterData.storyScriptVersion === 2 ? 'START_SCRIPT' : 'START')}>
+        : <button class={openingAtEnd ? 'compact' : 'secondary compact'} disabled={sceneActionsDisabled} onClick={() => void submitSceneAction(currentPlayerData.storyScriptVersion === 2 ? 'START_SCRIPT' : 'START')}>
           {t(openingAtEnd ? 'journal.meetDoyun' : 'journal.skipOpening')}
         </button>}
     </div>
@@ -162,9 +162,9 @@ export function StoryProloguePanel({currentCharacterData, currentFieldMap, actio
       ].join(', ')})}</span>}
     </div>
     {currentStoryError && <p role="alert">{noticeText(currentStoryError, locale, t)}</p>}
-    {currentCharacterData.mode !== 'FIELD' && <p>{t('journal.fieldRequired')}</p>}
+    {currentPlayerData.mode !== 'FIELD' && <p>{t('journal.fieldRequired')}</p>}
     {!currentSceneProgress && <><p>{t('journal.departureParty')}</p>
-      <button disabled={sceneActionsDisabled} onClick={() => void submitSceneAction(currentCharacterData.storyScriptVersion === 2 ? 'START_SCRIPT' : 'START')}>{t('journal.startScene')}</button></>}
+      <button disabled={sceneActionsDisabled} onClick={() => void submitSceneAction(currentPlayerData.storyScriptVersion === 2 ? 'START_SCRIPT' : 'START')}>{t('journal.startScene')}</button></>}
     {currentSceneProgress?.stage === 'CHOICE' && <><p>{t('journal.cargoOpening')}</p>
       <div class="field-menu-actions">
         <button disabled={sceneActionsDisabled} onClick={() => void submitSceneAction('HOLD_CARGO')}>{t('journal.holdCargo')}</button>
@@ -213,7 +213,7 @@ export function StoryProloguePanel({currentCharacterData, currentFieldMap, actio
         allowAutomaticPlayback={!currentStoryError && currentSceneProgress.currentRequirement?.kind === 'dialogue'
           && !currentSceneProgress.currentRequirement.needsReturn && !currentSceneProgress.currentRequirement.needsConfirmation} actionsAreDisabled={sceneActionsDisabled}
         onStoryAction={submitSceneAction} imageBaseUrl={import.meta.env.VITE_API_BASE_URL || ''}
-        beforePrimaryAction={destination && currentFieldMap.id === destination.mapId && <p>{route ? t('journal.storyRoute', {x:(route.at(-1) ?? currentCharacterData.position).column,y:(route.at(-1) ?? currentCharacterData.position).row,steps:route.length,
+        beforePrimaryAction={destination && currentFieldMap.id === destination.mapId && <p>{route ? t('journal.storyRoute', {x:(route.at(-1) ?? currentPlayerData.position).column,y:(route.at(-1) ?? currentPlayerData.position).row,steps:route.length,
         fp:Math.ceil(fieldMovementEstimate(currentFieldMap,route).expected)}) : t('journal.storyReturnToMeadow')}</p>}
         primaryStoryAction={currentSceneProgress.objectiveAction ? {
           id: currentSceneProgress.objectiveAction,

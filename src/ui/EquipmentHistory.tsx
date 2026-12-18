@@ -19,21 +19,21 @@ export function EquipmentHistory({gameSessionClient,equipmentInstanceIdentifier,
   const initialHistoryRevealed=useRef(false);
   const historyTriggerElement=useRef<HTMLElement|null>(null);
   const historyPanelActive=useRef(false);
-  const originalHistorySession=useRef({owner:gameSessionClient.tokens?.user_id,generation:gameSessionClient.state?.generation,character:gameSessionClient.state?.me.id});
+  const originalHistorySession=useRef({owner:gameSessionClient.tokens?.user_id,generation:gameSessionClient.state?.generation,playerId:gameSessionClient.state?.me.id});
   function historySessionMatches(){return historyPanelActive.current&&originalHistorySession.current.owner===gameSessionClient.tokens?.user_id
-    &&originalHistorySession.current.generation===gameSessionClient.state?.generation&&originalHistorySession.current.character===gameSessionClient.state?.me.id;}
+    &&originalHistorySession.current.generation===gameSessionClient.state?.generation&&originalHistorySession.current.playerId===gameSessionClient.state?.me.id;}
   async function loadEquipmentHistory(requestedHistoryCursorStack:Array<number|undefined>=[undefined]) {
     if(!historySessionMatches())return;
     const beforeInstanceVersion=requestedHistoryCursorStack[requestedHistoryCursorStack.length-1];
     const currentRequestSequence=++activeRequestSequence.current;
     const currentSessionGeneration=gameSessionClient.state?.generation;
-    const currentCharacterIdentifier=gameSessionClient.state?.me.id;
+    const currentPlayerIdentifier=gameSessionClient.state?.me.id;
     setCurrentRequestPending(true);setCurrentRequestNotice('');
     try {
       const receivedHistoryPage=parseEquipmentHistory(await gameSessionClient.request(`/v1/game/equipment/${encodeURIComponent(equipmentInstanceIdentifier)}/history`
         +(beforeInstanceVersion ? `?before=${beforeInstanceVersion}` : '')),equipmentInstanceIdentifier);
       if(!historySessionMatches() || activeRequestSequence.current!==currentRequestSequence || gameSessionClient.state?.generation!==currentSessionGeneration
-          || gameSessionClient.state?.me.id!==currentCharacterIdentifier) return;
+          || gameSessionClient.state?.me.id!==currentPlayerIdentifier) return;
       if(beforeInstanceVersion && receivedHistoryPage.items.some(currentHistoryRecord=>currentHistoryRecord.after.stateVersion>=beforeInstanceVersion)) {
         throw new LocalizedError('equipment.historyChanged');
       }

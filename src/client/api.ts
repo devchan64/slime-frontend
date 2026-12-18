@@ -68,6 +68,7 @@ export class Client {
         method: currentRequestMethod ?? (body === undefined ? "GET" : "POST"),
         headers: {
           "Content-Type": "application/json",
+          "X-Slime-Protocol": "2",
           ...(accessToken
             ? { Authorization: `Bearer ${accessToken}` }
             : {}),
@@ -180,7 +181,7 @@ export class Client {
     return request;
   }
   accept(state: State) {
-    if (state.protocolVersion !== 1)
+    if (state.protocolVersion !== 2)
       throw new LocalizedError("network.protocol");
     if (this.state && state.generation < this.state.generation) return;
     if (
@@ -265,7 +266,7 @@ export class Client {
           const {generation, epoch, cursor} = this.state;
           resume = {generation, epoch, cursor};
         }
-        ws.send(JSON.stringify({ticket, protocolVersion: 1, ...(resume ? {resume} : {})}));
+        ws.send(JSON.stringify({ticket, protocolVersion: 2, ...(resume ? {resume} : {})}));
       };
       ws.onmessage = (e) => {
         if (this.socket !== ws) return;
@@ -374,7 +375,7 @@ export class Client {
           socket.close();
           return;
         }
-        socket.send(JSON.stringify({ ticket, protocolVersion: 1 }));
+        socket.send(JSON.stringify({ ticket, protocolVersion: 2 }));
       };
       socket.onmessage = event => {
         if (this.chatSocket !== socket) return;

@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 const currentCompiledBundle=await build({entryPoints:['src/client/workshop.ts'],bundle:true,write:false,platform:'node',format:'esm'});
 const {parseWorkshopQuote,parseWorkshopContracts,parseWorkshopCatalog}=await import(`data:text/javascript;base64,${Buffer.from(currentCompiledBundle.outputFiles[0].text).toString('base64')}`);
-const currentQuoteFixture={characterVersion:2,quoteToken:'a'.repeat(64),quote:{costP:23,durationSeconds:600,definitionSnapshot:{name:'철검',englishName:'Sword'}},materials:[{quantity:4,nameTranslations:{ko:'철광석',en:'Iron ore'}}]};
-const currentContractFixture={characterVersion:2,serverTime:30,nextCursor:null,entries:[{contractId:'11111111-1111-4111-8111-111111111111',kind:'craft',quote:currentQuoteFixture.quote,startedAt:1,readyAt:20,claimedAt:null,status:'READY'}]};
+const currentQuoteFixture={playerVersion:2,quoteToken:'a'.repeat(64),quote:{costP:23,durationSeconds:600,definitionSnapshot:{name:'철검',englishName:'Sword'}},materials:[{quantity:4,nameTranslations:{ko:'철광석',en:'Iron ore'}}]};
+const currentContractFixture={playerVersion:2,serverTime:30,nextCursor:null,entries:[{contractId:'11111111-1111-4111-8111-111111111111',kind:'craft',quote:currentQuoteFixture.quote,startedAt:1,readyAt:20,claimedAt:null,status:'READY'}]};
 test('제작·수리 견적과 계약 완료 상태를 검증한다',()=>{
  assert.deepEqual(parseWorkshopQuote(currentQuoteFixture,'craft'),currentQuoteFixture);
  assert.equal(parseWorkshopContracts(currentContractFixture,'craft').entries[0].status,'READY');
@@ -163,7 +163,7 @@ test('표식 생산 견적은 고정 유지 시간과 효과 종류를 검증한
 
 function createMaterialQuoteFixture(){
  const currentMaterialInputs=[{materialId:'tanned-leather-low',quantity:3},{materialId:'tanned-leather-medium',quantity:1}];
- return {characterVersion:3,quoteToken:'b'.repeat(64),ownedCoins:1000,
+ return {playerVersion:3,quoteToken:'b'.repeat(64),ownedCoins:1000,
   quote:{definitionId:'leather-cord',definitionSnapshot:{name:'표준 가죽끈',englishName:'Leather Cord'},
    quantity:4,unitDurationSeconds:45,unitCostP:2,costP:8,durationSeconds:180,requiredMaterials:currentMaterialInputs,
    productionResult:{productId:'leather-cord',usage:'material',itemLevel:1,levelPolicyVersion:1,performanceVersion:1,

@@ -31,13 +31,13 @@ function renderCostumeDescription(){render(<CostumeDescription gameSessionClient
  verifyCostumeCondition(currentSponsorRequests===3,'설명 준비·언어 변경·다시 열기에 광고 세션 조회');
  document.querySelector('summary')!.click();await waitRenderCycle();currentSponsorFails=true;
  document.querySelector('summary')!.click();await waitRenderCycle();
- verifyCostumeCondition(document.body.textContent?.includes(t('character.costumeSponsorUnavailable')),'광고 실패 안내');
+ verifyCostumeCondition(document.body.textContent?.includes(t('player.costumeSponsorUnavailable')),'광고 실패 안내');
  verifyCostumeCondition(document.body.textContent?.includes('<img src=x onerror=alert(1)>'),'광고 실패에도 코스튬 설명 유지');
  document.querySelector('summary')!.click();await waitRenderCycle();currentSponsorFails=false;
  document.querySelector('summary')!.click();await waitRenderCycle();
- verifyCostumeCondition(!document.body.textContent?.includes(t('character.costumeSponsorUnavailable')),'다시 열어 광고 재시도');
+ verifyCostumeCondition(!document.body.textContent?.includes(t('player.costumeSponsorUnavailable')),'다시 열어 광고 재시도');
  render(null,document.getElementById('root')!);currentDesignVersion=2;renderCostumeDescription();await waitRenderCycle();document.querySelector('summary')!.click();await waitRenderCycle();
- verifyCostumeCondition(document.body.textContent?.includes(t('character.costumeUnsupported')),'미리보기와 다른 전체 디자인 버전 거절');
+ verifyCostumeCondition(document.body.textContent?.includes(t('player.costumeUnsupported')),'미리보기와 다른 전체 디자인 버전 거절');
  verifyCostumeCondition(!document.body.textContent?.includes('<img'),'불일치 설명을 표시하지 않음');
  document.body.dataset.result=JSON.stringify({status:'PASS',assertions:currentAssertionLabels});
 }catch(currentFailureError){document.body.dataset.result=JSON.stringify({status:'FAIL',error:String(currentFailureError),assertions:currentAssertionLabels});}})();

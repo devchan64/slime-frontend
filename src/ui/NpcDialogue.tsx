@@ -8,8 +8,8 @@ import {getLocale,useTranslation} from '../i18n';
 
 const NPC_QUEST_PAGE_SIZE=5;
 
-export function NpcDialogue({gameSessionClient,currentNpcIdentifier,currentNpcName,actionsAreDisabled,currentCharacterVersion,currentQuestCategory='main',embeddedPanelEnabled=false}:{
-  gameSessionClient:Client;currentNpcIdentifier:string;currentNpcName:string;actionsAreDisabled:boolean;currentCharacterVersion:number;currentQuestCategory?:'main'|'timed';embeddedPanelEnabled?:boolean}){
+export function NpcDialogue({gameSessionClient,currentNpcIdentifier,currentNpcName,actionsAreDisabled,currentPlayerVersion,currentQuestCategory='main',embeddedPanelEnabled=false}:{
+  gameSessionClient:Client;currentNpcIdentifier:string;currentNpcName:string;actionsAreDisabled:boolean;currentPlayerVersion:number;currentQuestCategory?:'main'|'timed';embeddedPanelEnabled?:boolean}){
   const {t:translateDialogueText,locale:currentDialogueLocale}=useTranslation();
   const [currentDialoguePage,setCurrentDialoguePage]=useState<NpcDialoguePage|TimedEventPage|null>(null);
   const [currentDialogueNotice,setCurrentDialogueNotice]=useState<Notice>('');
@@ -22,44 +22,44 @@ export function NpcDialogue({gameSessionClient,currentNpcIdentifier,currentNpcNa
   const activeDialogueReference=useRef(false);
   const pendingDialogueReference=useRef(false);
   const initialSessionReference=useRef({owner:gameSessionClient.tokens?.user_id,generation:gameSessionClient.state?.generation,epoch:gameSessionClient.state?.epoch,
-    character:gameSessionClient.state?.me.id,location:gameSessionClient.state?.location.id,position:createPositionIdentity(gameSessionClient.state?.me.position)});
+    playerId:gameSessionClient.state?.me.id,location:gameSessionClient.state?.location.id,position:createPositionIdentity(gameSessionClient.state?.me.position)});
   function dialogueSessionMatches(){
     return activeDialogueReference.current&&gameSessionClient.tokens?.user_id===initialSessionReference.current.owner
-      &&gameSessionClient.state?.generation===initialSessionReference.current.generation&&gameSessionClient.state?.me.id===initialSessionReference.current.character
+      &&gameSessionClient.state?.generation===initialSessionReference.current.generation&&gameSessionClient.state?.me.id===initialSessionReference.current.playerId
       &&gameSessionClient.state?.epoch===initialSessionReference.current.epoch
       &&gameSessionClient.state?.location.id===initialSessionReference.current.location&&gameSessionClient.state?.me.mode==='FIELD'
       &&createPositionIdentity(gameSessionClient.state?.me.position)===initialSessionReference.current.position;
   }
-  async function loadNpcDialogue(retainedDialogueNotice:Notice='',refreshCharacterState=false,currentPageOffset=0){
+  async function loadNpcDialogue(retainedDialogueNotice:Notice='',refreshPlayerState=false,currentPageOffset=0){
     if(pendingDialogueReference.current||!dialogueSessionMatches())return;
     clearDeliveryConfirmation();
     const requestedDialogueLocale=getLocale();
-    const requestedCharacterVersion=gameSessionClient.state?.me.version;
+    const requestedPlayerVersion=gameSessionClient.state?.me.version;
     pendingDialogueReference.current=true;setDialogueRequestPending(true);setCurrentDialogueNotice(retainedDialogueNotice);
     try{
-      if(refreshCharacterState){
-        const refreshedCharacterState=await gameSessionClient.request('/v1/game/state');
+      if(refreshPlayerState){
+        const refreshedPlayerState=await gameSessionClient.request('/v1/game/state');
         if(!dialogueSessionMatches())return;
-        gameSessionClient.accept(refreshedCharacterState);
+        gameSessionClient.accept(refreshedPlayerState);
         if(!dialogueSessionMatches())return;
       }
       const receivedDialoguePage=currentQuestCategory==='timed'?parseTimedEventPage(await gameSessionClient.request(`/v1/game/npcs/${encodeURIComponent(currentNpcIdentifier)}/timed-events?language=${requestedDialogueLocale}&offset=${currentPageOffset}`)):parseNpcDialogue(await gameSessionClient.request(`/v1/game/npcs/${encodeURIComponent(currentNpcIdentifier)}/main-events?language=${requestedDialogueLocale}&includeDestination=true`));
       if(receivedDialoguePage.npc?.id!==currentNpcIdentifier)throw new Error('대화 NPC가 요청과 다릅니다.');
       if(dialogueSessionMatches()&&requestedDialogueLocale===getLocale())setCurrentDialoguePage(receivedDialoguePage);
     }catch(currentRequestError){if(dialogueSessionMatches())setCurrentDialogueNotice(currentRequestError as Error);}
-    finally{pendingDialogueReference.current=false;if(dialogueSessionMatches()){setDialogueRequestPending(false);if(requestedDialogueLocale!==getLocale()||requestedCharacterVersion!==gameSessionClient.state?.me.version)void loadNpcDialogue(retainedDialogueNotice);}}
+    finally{pendingDialogueReference.current=false;if(dialogueSessionMatches()){setDialogueRequestPending(false);if(requestedDialogueLocale!==getLocale()||requestedPlayerVersion!==gameSessionClient.state?.me.version)void loadNpcDialogue(retainedDialogueNotice);}}
   }
   function clearDeliveryConfirmation(){
     confirmedDeliveryReference.current=null;setPendingDeliveryEntry(null);
   }
   function selectDeliveryEntry(currentQuestEntry:NpcQuestEntry|TimedEventEntry){
     if(actionsAreDisabled||pendingDialogueReference.current||!dialogueSessionMatches()||!currentQuestEntry.canExecute
-      ||currentDialoguePage?.characterVersion!==gameSessionClient.state?.me.version)return;
+      ||currentDialoguePage?.playerVersion!==gameSessionClient.state?.me.version)return;
     confirmedDeliveryReference.current=currentQuestEntry;setPendingDeliveryEntry(currentQuestEntry);
   }
   async function executeNpcQuest(currentQuestEntry:NpcQuestEntry|TimedEventEntry){
     if(actionsAreDisabled||pendingDialogueReference.current||!currentDialoguePage||!currentQuestEntry.canExecute||!dialogueSessionMatches()
-      ||currentDialoguePage.characterVersion!==gameSessionClient.state?.me.version
+      ||currentDialoguePage.playerVersion!==gameSessionClient.state?.me.version
       ||!currentDialoguePage.entries.some(currentListedEntry=>currentListedEntry===currentQuestEntry)
       ||(currentQuestEntry.action==='complete'&&confirmedDeliveryReference.current!==currentQuestEntry))return;
     clearDeliveryConfirmation();
@@ -69,7 +69,7 @@ export function NpcDialogue({gameSessionClient,currentNpcIdentifier,currentNpcNa
     let failedQuestNotice:Notice='';
     try{
       const currentActionResponse=await gameSessionClient.request(`/v1/game/${currentQuestCategory==='timed'?'timed-events':'main-events'}/${encodeURIComponent('offerId' in currentQuestEntry?currentQuestEntry.offerId:currentQuestEntry.eventId)}/${currentQuestEntry.action}`,
-        {npcId:currentNpcIdentifier,expectedVersion:currentDialoguePage.characterVersion});
+        {npcId:currentNpcIdentifier,expectedVersion:currentDialoguePage.playerVersion});
       if('offerId' in currentQuestEntry)validateTimedEventAction(currentActionResponse,currentQuestEntry,currentQuestEntry.action!,currentOriginalState);
       if(dialogueSessionMatches()){gameSessionClient.accept(currentActionResponse.state);questActionSucceeded=true;}
     }catch(currentRequestError){if(dialogueSessionMatches()){failedQuestNotice=currentRequestError as Error;setCurrentDialogueNotice(failedQuestNotice);}}
@@ -79,7 +79,7 @@ export function NpcDialogue({gameSessionClient,currentNpcIdentifier,currentNpcNa
     else if(failedQuestNotice&&dialogueSessionMatches())await loadNpcDialogue(failedQuestNotice,true);
   }
   useEffect(()=>{activeDialogueReference.current=true;return()=>{activeDialogueReference.current=false;};},[]);
-  useEffect(()=>{if(dialoguePanelOpened&&!pendingDialogueReference.current)void loadNpcDialogue(currentDialogueNotice);},[dialoguePanelOpened,currentCharacterVersion,currentDialogueLocale]);
+  useEffect(()=>{if(dialoguePanelOpened&&!pendingDialogueReference.current)void loadNpcDialogue(currentDialogueNotice);},[dialoguePanelOpened,currentPlayerVersion,currentDialogueLocale]);
   const currentQuestEntries=currentDialoguePage?.entries??[];
   const currentQuestPageCount=Math.max(1,Math.ceil(currentQuestEntries.length/NPC_QUEST_PAGE_SIZE));
   const resolvedQuestPageIndex=Math.min(currentQuestPageIndex,currentQuestPageCount-1);
@@ -120,21 +120,21 @@ export function NpcDialogue({gameSessionClient,currentNpcIdentifier,currentNpcNa
           name:currentMaterialItem.nameTranslations[currentDialogueLocale],owned:currentMaterialItem.owned,required:currentMaterialItem.required})}</p>)}
         {currentQuestEntry.status!=='EXPIRED'&&<p>{translateDialogueText(currentQuestEntry.status==='COMPLETED'?'journal.paid':'journal.reward',{amount:currentQuestEntry.moneyP})}</p>}
         {currentQuestEntry.blockedReasons.map(currentReasonCode=><p class="is-warning" key={currentReasonCode}>{translateDialogueText(`npc.${currentReasonCode.toLowerCase().replaceAll('_','')}`)}</p>)}
-        {currentQuestEntry.action&&<button class="compact" disabled={actionsAreDisabled||dialogueRequestPending||!currentQuestEntry.canExecute||currentDialoguePage?.characterVersion!==currentCharacterVersion}
+        {currentQuestEntry.action&&<button class="compact" disabled={actionsAreDisabled||dialogueRequestPending||!currentQuestEntry.canExecute||currentDialoguePage?.playerVersion!==currentPlayerVersion}
           onClick={()=>currentQuestEntry.action==='complete'?selectDeliveryEntry(currentQuestEntry):void executeNpcQuest(currentQuestEntry)}>{translateDialogueText(`npc.${currentQuestEntry.action}`)}</button>}
       </div>)}
       </section>}
       {!selectedQuestEntry&&currentDialoguePage&&'nextOffset' in currentDialoguePage&&currentDialoguePage.nextOffset!==null&&<button disabled={actionsAreDisabled||dialogueRequestPending} onClick={()=>{setCurrentQuestPageIndex(0);void loadNpcDialogue('',false,(currentDialoguePage as TimedEventPage).nextOffset!);}}>{translateDialogueText('timedquests.next')}</button>}
-      {pendingDeliveryEntry&&currentDialoguePage?.characterVersion===currentCharacterVersion&&<section aria-label={translateDialogueText('npc.deliveryReview')}>
+      {pendingDeliveryEntry&&currentDialoguePage?.playerVersion===currentPlayerVersion&&<section aria-label={translateDialogueText('npc.deliveryReview')}>
         <h4>{translateDialogueText('npc.deliveryReview')}: {pendingDeliveryEntry.title}</h4>
-        <p>{translateDialogueText('npc.deliveryCharacter',{name:gameSessionClient.state?.me.name??''})}</p>
+        <p>{translateDialogueText('npc.deliveryPlayer',{name:gameSessionClient.state?.me.name??''})}</p>
         {pendingDeliveryEntry.items.map(currentMaterialItem=><p key={currentMaterialItem.itemId}>{translateDialogueText('npc.deliveryMaterial',{
           name:currentMaterialItem.nameTranslations[currentDialogueLocale],quantity:currentMaterialItem.required})}</p>)}
         <p>{translateDialogueText('journal.reward',{amount:pendingDeliveryEntry.moneyP})}</p>
         <button disabled={actionsAreDisabled||dialogueRequestPending} onClick={()=>void executeNpcQuest(pendingDeliveryEntry)}>{translateDialogueText('npc.deliveryConfirm')}</button>
         <button class="secondary" disabled={dialogueRequestPending} onClick={clearDeliveryConfirmation}>{translateDialogueText('npc.deliveryCancel')}</button>
       </section>}
-      {!selectedQuestEntry&&currentQuestCategory==='main'&&<NpcDialogue gameSessionClient={gameSessionClient} currentNpcIdentifier={currentNpcIdentifier} currentNpcName={currentNpcName} actionsAreDisabled={actionsAreDisabled||dialogueRequestPending} currentCharacterVersion={currentCharacterVersion} currentQuestCategory="timed"/>}
+      {!selectedQuestEntry&&currentQuestCategory==='main'&&<NpcDialogue gameSessionClient={gameSessionClient} currentNpcIdentifier={currentNpcIdentifier} currentNpcName={currentNpcName} actionsAreDisabled={actionsAreDisabled||dialogueRequestPending} currentPlayerVersion={currentPlayerVersion} currentQuestCategory="timed"/>}
     </div>}
   </section>;
 }

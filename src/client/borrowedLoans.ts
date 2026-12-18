@@ -1,5 +1,5 @@
 export type BorrowedLoanEntry = {
-  sourceCharacterId?: string; id: string; name: string; startedAt: number; expiresAt: number; expired: boolean; inBattle: boolean;
+  sourcePlayerId?: string; id: string; name: string; startedAt: number; expiresAt: number; expired: boolean; inBattle: boolean;
   partyCpStatus?: 'ELIGIBLE' | 'OUT_OF_RANGE' | 'MIGRATION_REQUIRED';
   hp: number; maxHp: number; healthRecoveryPending?: boolean; attributes: Record<string, number>; skills: Record<string, number>;
 };
@@ -24,7 +24,7 @@ export function parseBorrowedLoanPage(rawResponseValue: unknown): BorrowedLoanPa
   const observedLoanIdentifiers = new Set<string>();
   for (const receivedLoanEntry of receivedLoanPage.entries) {
     if (!receivedLoanEntry || typeof receivedLoanEntry.id !== 'string' || !receivedLoanEntry.id
-        || ('sourceCharacterId' in receivedLoanEntry && (typeof receivedLoanEntry.sourceCharacterId!=='string'||!receivedLoanEntry.sourceCharacterId))
+        || ('sourcePlayerId' in receivedLoanEntry && (typeof receivedLoanEntry.sourcePlayerId!=='string'||!receivedLoanEntry.sourcePlayerId))
         || observedLoanIdentifiers.has(receivedLoanEntry.id) || typeof receivedLoanEntry.name !== 'string' || !receivedLoanEntry.name.trim()
         || !Number.isFinite(receivedLoanEntry.startedAt) || !Number.isFinite(receivedLoanEntry.expiresAt)
         || receivedLoanEntry.expiresAt <= receivedLoanEntry.startedAt
@@ -34,7 +34,7 @@ export function parseBorrowedLoanPage(rawResponseValue: unknown): BorrowedLoanPa
         || !Number.isSafeInteger(receivedLoanEntry.hp) || !Number.isSafeInteger(receivedLoanEntry.maxHp)
         || receivedLoanEntry.hp < 0 || receivedLoanEntry.maxHp <= 0 || receivedLoanEntry.hp > receivedLoanEntry.maxHp
         || !validateLoanLevelMap(receivedLoanEntry.attributes) || !validateLoanLevelMap(receivedLoanEntry.skills)) {
-      throw new Error('대여 캐릭터 정보가 올바르지 않습니다.');
+      throw new Error('대여 플레이어 정보가 올바르지 않습니다.');
     }
     observedLoanIdentifiers.add(receivedLoanEntry.id);
   }

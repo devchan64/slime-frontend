@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {TextClient} from '../scripts/text-client-core.mjs';
-function createGuildSaleState(){return {protocolVersion:1,generation:1,epoch:1,cursor:1,location:{id:'city-channel'},map:{id:'iseulon'},me:{id:'hero',version:1,mode:'FIELD',position:{column:2,row:3}}};}
-function createGuildSaleQuote(){return {characterVersion:1,policyVersion:2,maximumQuantity:100,materialId:'iron-ingot-low',quantity:2,unitPriceP:3,totalPriceP:6};}
+function createGuildSaleState(){return {protocolVersion:2,generation:1,epoch:1,cursor:1,location:{id:'city-channel'},map:{id:'iseulon'},me:{id:'hero',version:1,mode:'FIELD',position:{column:2,row:3}}};}
+function createGuildSaleQuote(){return {playerVersion:1,policyVersion:2,maximumQuantity:100,materialId:'iron-ingot-low',quantity:2,unitPriceP:3,totalPriceP:6};}
 function setupGuildSaleClient(currentResponseEntries){
  const currentRequestCalls=[];
  const currentTextClient=new TextClient('http://localhost:18080',{fetcher:async(currentRequestUrl,currentRequestOptions)=>{
@@ -13,7 +13,7 @@ function setupGuildSaleClient(currentResponseEntries){
  }});currentTextClient.accept(createGuildSaleState());return {currentTextClient,currentRequestCalls};
 }
 test('원물·가공재 목록과 견적 확인 후 동일 요청으로 판매를 재시도한다',async()=>{
- const currentCatalogData={characterVersion:1,policyVersion:2,maximumQuantity:100,items:[{materialId:'iron-ingot-low',quantity:2,unitPriceP:3,nameTranslations:{ko:'철괴',en:'Iron'}},{materialId:'hide',quantity:4,unitPriceP:1,nameTranslations:{ko:'가죽',en:'Hide'}}]};
+ const currentCatalogData={playerVersion:1,policyVersion:2,maximumQuantity:100,items:[{materialId:'iron-ingot-low',quantity:2,unitPriceP:3,nameTranslations:{ko:'철괴',en:'Iron'}},{materialId:'hide',quantity:4,unitPriceP:1,nameTranslations:{ko:'가죽',en:'Hide'}}]};
  const {currentTextClient,currentRequestCalls}=setupGuildSaleClient([currentCatalogData,createGuildSaleQuote(),new TypeError('network'),{state:createGuildSaleState()}]);
  const currentCatalogText=await currentTextClient.execute('materials list iseulon-guild');assert.match(currentCatalogText,/iron-ingot-low/);assert.match(currentCatalogText,/hide/);
  assert.match(await currentTextClient.execute('materials quote iseulon-guild iron-ingot-low 2'),/수령 6P/);
@@ -30,7 +30,7 @@ test('미확인 판매·잘못된 수량·전투·다른 시설의 판매를 차
  assert.equal(currentRequestCalls.length,1);
 });
 test('잘못된 견적 합계·다른 재료·오래된 버전은 저장하지 않는다',async()=>{
- for(const currentQuoteChange of [currentQuoteData=>currentQuoteData.totalPriceP=7,currentQuoteData=>currentQuoteData.materialId='hide',currentQuoteData=>currentQuoteData.characterVersion=2]){
+ for(const currentQuoteChange of [currentQuoteData=>currentQuoteData.totalPriceP=7,currentQuoteData=>currentQuoteData.materialId='hide',currentQuoteData=>currentQuoteData.playerVersion=2]){
   const currentQuoteData=createGuildSaleQuote();currentQuoteChange(currentQuoteData);const {currentTextClient}=setupGuildSaleClient([currentQuoteData]);
   await assert.rejects(currentTextClient.execute('materials quote iseulon-guild iron-ingot-low 2'));
   await assert.rejects(currentTextClient.execute('materials sell iseulon-guild'));

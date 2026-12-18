@@ -47,7 +47,7 @@ export class TextClient {
   async request(path, body, currentRequestMethod, accessToken=this.tokens?.access_token) {
     const response = await this.fetcher(this.baseUrl + path, {
       method: currentRequestMethod ?? (body === undefined ? 'GET' : 'POST'),
-      headers: { 'Content-Type': 'application/json', ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}) },
+      headers: { 'Content-Type': 'application/json', 'X-Slime-Protocol': '2', ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}) },
       body: body === undefined ? undefined : JSON.stringify(body),
       signal: AbortSignal.timeout(10000), redirect: 'error',
     });
@@ -62,7 +62,7 @@ export class TextClient {
       throw new Error('인증 요청 중 로그인 정보가 변경되어 이전 응답을 처리할 수 없습니다.');
   }
   accept(state) {
-    if (state?.protocolVersion !== 1 || !state.me ||
+    if (state?.protocolVersion !== 2 || !state.me ||
         !['generation', 'epoch', 'cursor'].every(key => Number.isSafeInteger(state[key])) ||
         !Number.isSafeInteger(state.me.version))
       throw new ApiFailure('INVALID_API_RESPONSE', '지원하지 않거나 불완전한 상태 응답입니다.');
@@ -99,7 +99,7 @@ export class TextClient {
       throw new Error('상태 조회 중 로그인 정보가 변경되었습니다. 현재 세션에서 다시 조회하세요.');
     if((currentRequestTokens?.user_id!==undefined&&currentResponseState?.me?.id!==currentRequestTokens.user_id)
       ||(this.state?.me?.id!==undefined&&currentResponseState?.me?.id!==this.state.me.id))
-      throw new ApiFailure('INVALID_API_RESPONSE','상태 응답의 캐릭터가 현재 로그인 대상과 일치하지 않습니다.');
+      throw new ApiFailure('INVALID_API_RESPONSE','상태 응답의 플레이어가 현재 로그인 대상과 일치하지 않습니다.');
     this.accept(currentResponseState);
     return this.state;
   }
@@ -136,15 +136,15 @@ export class TextClient {
     if(this.pendingCommandRequest)throw new Error('결과가 확인되지 않은 명령이 있습니다. retry로 먼저 확인하세요.');
     const expectedVersion = path === BATTLE_PATH ? this.state.battle?.version : this.state.me.version;
     if (!Number.isSafeInteger(expectedVersion)) throw new Error('명령에 필요한 상태 버전이 없습니다.');
-    this.pendingCommandRequest={path,payload:{...body,...(currentCommandOptions.includeRequestIdentifier===false?{}:{requestId:randomUUID()}),expectedVersion},projectCommandResponse,endsGameSession:currentCommandOptions.endsGameSession===true,validateCommandResponse:currentCommandOptions.validateCommandResponse,fetchStateAfterReceipt:currentCommandOptions.fetchStateAfterReceipt,readReceiptCharacterVersion:currentCommandOptions.readReceiptCharacterVersion,
-      characterId:this.state.me.id,generation:this.state.generation,ownerId:this.tokens?.user_id};
+    this.pendingCommandRequest={path,payload:{...body,...(currentCommandOptions.includeRequestIdentifier===false?{}:{requestId:randomUUID()}),expectedVersion},projectCommandResponse,endsGameSession:currentCommandOptions.endsGameSession===true,validateCommandResponse:currentCommandOptions.validateCommandResponse,fetchStateAfterReceipt:currentCommandOptions.fetchStateAfterReceipt,readReceiptPlayerVersion:currentCommandOptions.readReceiptPlayerVersion,
+      playerId:this.state.me.id,generation:this.state.generation,ownerId:this.tokens?.user_id};
     return this.submitPendingCommand();
   }
   requirePendingCommandOwnership(currentPendingCommand){
     if(this.pendingCommandRequest!==currentPendingCommand||!this.state
-      ||this.state.me.id!==currentPendingCommand.characterId||this.state.generation!==currentPendingCommand.generation
+      ||this.state.me.id!==currentPendingCommand.playerId||this.state.generation!==currentPendingCommand.generation
       ||this.tokens?.user_id!==currentPendingCommand.ownerId)
-      throw new Error('계정·캐릭터·세션이 변경되어 이전 명령을 처리할 수 없습니다.');
+      throw new Error('계정·플레이어·세션이 변경되어 이전 명령을 처리할 수 없습니다.');
   }
   async submitPendingCommand(){
     const currentPendingCommand=this.pendingCommandRequest;
@@ -161,22 +161,22 @@ export class TextClient {
           this.requirePendingCommandOwnership(currentPendingCommand);
           currentPendingCommand.validateCommandResponse?.(currentCommandResult,currentPendingCommand.payload);
           if(currentPendingCommand.fetchStateAfterReceipt){
-            const currentReceiptVersion=currentPendingCommand.readReceiptCharacterVersion(currentCommandResult);
+            const currentReceiptVersion=currentPendingCommand.readReceiptPlayerVersion(currentCommandResult);
             if(!Number.isSafeInteger(currentReceiptVersion)||currentReceiptVersion<0)throw new Error('명령 영수증의 상태 버전이 올바르지 않습니다.');
             currentPendingCommand.confirmedCommandResult=currentCommandResult;
             const currentFetchedState=await this.request('/v1/game/state');
             this.requirePendingCommandOwnership(currentPendingCommand);
-            if(this.state?.me.id!==currentPendingCommand.characterId||this.state.generation!==currentPendingCommand.generation
-              ||this.tokens?.user_id!==currentPendingCommand.ownerId||currentFetchedState.me?.id!==currentPendingCommand.characterId
+            if(this.state?.me.id!==currentPendingCommand.playerId||this.state.generation!==currentPendingCommand.generation
+              ||this.tokens?.user_id!==currentPendingCommand.ownerId||currentFetchedState.me?.id!==currentPendingCommand.playerId
               ||currentFetchedState.generation!==currentPendingCommand.generation
               ||!Number.isSafeInteger(currentFetchedState.me.version)||currentFetchedState.me.version<currentReceiptVersion)
-              throw new Error('명령 이후 상태가 현재 캐릭터·세션과 일치하지 않습니다.');
+              throw new Error('명령 이후 상태가 현재 플레이어·세션과 일치하지 않습니다.');
             this.accept(currentFetchedState);
           }else if(!currentPendingCommand.endsGameSession){
             const currentResponseState=currentCommandResult.state;
-            if(currentResponseState?.me?.id!==currentPendingCommand.characterId
+            if(currentResponseState?.me?.id!==currentPendingCommand.playerId
               ||currentResponseState?.generation!==currentPendingCommand.generation)
-              throw new ApiFailure('INVALID_API_RESPONSE','명령 응답의 캐릭터·세션이 요청 대상과 일치하지 않습니다.');
+              throw new ApiFailure('INVALID_API_RESPONSE','명령 응답의 플레이어·세션이 요청 대상과 일치하지 않습니다.');
             this.accept(currentResponseState);
           }
         }catch(currentRequestError){
@@ -259,7 +259,7 @@ export class TextClient {
         const currentQuoteResponse=currentPaymentSelection
           ?validateTravelerBarterQuote(await this.request(currentEndpointPrefix+'/traveler-permit-barter-quote',currentPaymentSelection),currentGuardEntry,currentPaymentSelection)
           :validateTravelerQuoteResponse(await this.request(currentEndpointPrefix+'/traveler-permit-quote'),currentGuardEntry);
-        if(captureTravelerQuoteContext(this.state)!==currentQuoteContext)throw new Error('견적 조회 중 캐릭터·위치가 변경되었습니다.');
+        if(captureTravelerQuoteContext(this.state)!==currentQuoteContext)throw new Error('견적 조회 중 플레이어·위치가 변경되었습니다.');
         this.travelerPermitQuote={quote:currentQuoteResponse,context:currentQuoteContext,receivedAt:currentRequestStarted};
         return (currentQuoteResponse.payment?formatTravelerBarterPayment(currentQuoteResponse.payment)+'\n':'')+'여행자증명서 5P · 현실 7일 · 견적 유효 '+(currentQuoteResponse.expiresAt-currentQuoteResponse.serverTime)+'초 · 발급 확정: permit buy '+currentGuardEntry.id;
       }
@@ -268,7 +268,7 @@ export class TextClient {
         || performance.now()-currentStoredQuote.receivedAt>=(currentStoredQuote.quote.expiresAt-currentStoredQuote.quote.serverTime)*1000)
         throw new Error('유효한 견적이 없습니다. permit quote 경비센터ID로 먼저 확인하세요.');
       this.travelerPermitQuote=null;
-      return this.command(currentEndpointPrefix+'/traveler-permit-purchases',{policyVersion:currentStoredQuote.quote.policyVersion,priceP:currentStoredQuote.quote.priceP,quotedExpiresAt:currentStoredQuote.quote.expiresAt,...(currentStoredQuote.quote.payment?{payment:currentStoredQuote.quote.payment}:{})});
+      return this.command('/v2/game/guard-centers/'+encodeURIComponent(currentGuardEntry.id)+'/traveler-permit-purchases',{policyVersion:currentStoredQuote.quote.policyVersion,priceP:currentStoredQuote.quote.priceP,quotedExpiresAt:currentStoredQuote.quote.expiresAt,...(currentStoredQuote.quote.payment?{payment:currentStoredQuote.quote.payment}:{})});
     }
     if (name === 'channels') {
       arity(0);
@@ -279,7 +279,7 @@ export class TextClient {
       const currentListingResponse=await this.request('/v1/channels');
       if(this.tokens!==currentRequestTokens||!this.state
         ||currentChannelContext!==JSON.stringify([this.state.me.id,this.state.generation,this.state.epoch,this.state.map?.id]))
-        throw new Error('채널 조회 중 맵·캐릭터·세션이 변경되었습니다. 다시 조회하세요.');
+        throw new Error('채널 조회 중 맵·플레이어·세션이 변경되었습니다. 다시 조회하세요.');
       return formatChannelListingOutput(currentListingResponse,currentRequestedMap);
     }
     if (name === 'channel') {
@@ -307,23 +307,23 @@ export class TextClient {
     if (name === 'pattern') {
       if (args[0] === 'show') {
         arity(1);
-        const currentPatternResponse = await this.request('/v1/characters/me/automatic-pattern');
+        const currentPatternResponse = await this.request('/v2/players/me/automatic-pattern');
         return currentPatternResponse.pattern === null ? '등록된 자동전투 패턴이 없습니다.' : JSON.stringify(currentPatternResponse.pattern, null, 2);
       }
       if (args[0] === 'clear') {
         arity(1);
-        return this.command('/v1/characters/me/automatic-pattern', {pattern: null});
+        return this.command('/v2/players/me/automatic-pattern', {pattern: null});
       }
       if (args[0] !== 'set' || args.length < 2) throw new Error('pattern show / pattern clear / pattern set JSON을 입력하세요.');
       const requestedPatternRecord = JSON.parse(args.slice(1).join(' '));
       if (requestedPatternRecord === null || typeof requestedPatternRecord !== 'object' || Array.isArray(requestedPatternRecord))
         throw new Error('패턴은 version과 rules를 포함한 JSON 객체여야 합니다.');
-      return this.command('/v1/characters/me/automatic-pattern', {pattern: requestedPatternRecord});
+      return this.command('/v2/players/me/automatic-pattern', {pattern: requestedPatternRecord});
     }
     if (name === 'skills') {
       arity(0);
       await this.snapshot();
-      return formatCharacterSkills(this.state.me);
+      return formatPlayerSkills(this.state.me);
     }
     if (name === 'loadout') {
       if (!args.length) throw new Error('loadout 스킬ID ... 또는 loadout clear를 입력하세요.');
@@ -332,12 +332,12 @@ export class TextClient {
       const requestedSkillIdentifiers = args.length === 1 && args[0] === 'clear' ? [] : args;
       if (requestedSkillIdentifiers.includes('clear') || new Set(requestedSkillIdentifiers).size !== requestedSkillIdentifiers.length)
         throw new Error('스킬 ID는 중복 없이 지정하고 clear는 단독으로 사용하세요.');
-      return this.command('/v1/characters/me/skill-loadout', { skills: requestedSkillIdentifiers });
+      return this.command('/v2/players/me/skill-loadout', { skills: requestedSkillIdentifiers });
     }
     if (name === 'bag') {
       arity(0);
       await this.snapshot();
-      return formatCharacterBag(this.state.me.bag)+'\n'+formatTravelerPermitSummary(this.state.me.travelerPermitSummary,this.state.serverTime,this.state.me.id);
+      return formatPlayerBag(this.state.me.bag)+'\n'+formatTravelerPermitSummary(this.state.me.travelerPermitSummary,this.state.serverTime,this.state.me.id);
     }
     if (name === 'first-aid' || name === 'use-item') {
       const currentFirstAidBatch=args[0]?.replace(/^production-batch:/,'');
@@ -381,7 +381,7 @@ export class TextClient {
       if (args.length > 1 || args.length === 1 && !/^[a-z][a-z0-9_]*$/.test(args[0]))
         throw new Error('achievements [시즌ID]를 입력하세요.');
       const currentRequestTokens = this.tokens;
-      const currentProgressResponse = await this.request('/v1/characters/me/achievements');
+      const currentProgressResponse = await this.request('/v2/players/me/achievements');
       this.requireAuthenticationContext(currentRequestTokens);
       const currentCatalogResponse = !args.length || args[0] === currentProgressResponse.seasonId
         ? await this.request('/v1/achievements') : undefined;
@@ -392,7 +392,7 @@ export class TextClient {
       if (args.length > 1 || args.length === 1 && (!/^\d+$/.test(args[0]) || !Number.isSafeInteger(Number(args[0]))))
         throw new Error('hunts 또는 hunts 다음커서(0 이상의 정수)를 입력하세요.');
       const requestedHuntCursor = args.length ? Number(args[0]) : 0;
-      return formatHuntLedger(await this.request('/v1/characters/me/hunts?after=' + requestedHuntCursor + '&limit=50'), requestedHuntCursor);
+      return formatHuntLedger(await this.request('/v2/players/me/hunts?after=' + requestedHuntCursor + '&limit=50'), requestedHuntCursor);
     }
     if (name === 'journal') {
       if(args[0]==='timed')return executeTimedEventJournal(this,args.slice(1));
@@ -405,12 +405,12 @@ export class TextClient {
       if(args[0]==='remove'){arity(2);return removeBorrowedParticipant(this,args[1]);}
       if(args[0]==='participation'){arity(1);return readBorrowedParticipation(this);}
       if (args.length > 1) throw new Error('loans 또는 loans 다음커서로 입력하세요.');
-      return formatBorrowedLoanPage(await this.request('/v1/game/loans' + (args.length ? '?after=' + encodeURIComponent(args[0]) : '')));
+      return formatBorrowedLoanPage(await this.request('/v2/players/me/loans' + (args.length ? '?after=' + encodeURIComponent(args[0]) : '')));
     }
     if (['enter', 'away', 'resume'].includes(name)) { arity(0); return this.command(`/v1/world/${name}`); }
-    if (name === 'create') { arity(1); return this.command('/v1/characters/me', { nickname: args[0] }); }
-    if (name === 'skill') { arity(1); return this.command('/v1/characters/me/skills', { skill: args[0] }); }
-    if (name === 'attribute') { arity(1); return this.command('/v1/characters/me/attributes', { attribute: args[0] }); }
+    if (name === 'create') { arity(1); return this.command('/v2/players/me', { nickname: args[0] }); }
+    if (name === 'skill') { arity(1); return this.command('/v2/players/me/skills', { skill: args[0] }); }
+    if (name === 'attribute') { arity(1); return this.command('/v2/players/me/attributes', { attribute: args[0] }); }
     if (name === 'gate') {
       if (args.length > 1) throw new Error('gate 또는 gate 웨이포인트ID로 입력하세요.');
       if (this.state?.battle) throw new Error('전투 중에는 맵을 이동할 수 없습니다.');
@@ -441,7 +441,7 @@ export class TextClient {
 }
 
 export function formatState(state) {
-  const lines = [`${state.me.name ?? '(캐릭터 미생성)'} | ${state.me.mode} | ${state.map?.name ?? ''}`,
+  const lines = [`${state.me.name ?? '(플레이어 미생성)'} | ${state.me.mode} | ${state.map?.name ?? ''}`,
     `위치 ${JSON.stringify(state.me.position)} | CP ${state.me.cp} | SP ${state.me.sp ?? '미지원'} | FP ${state.me.fp ?? '미지원'}`];
   const currentGuildMembership=validateGuildMembership(state.me.guildMembership,state.me.id);
   if(currentGuildMembership)lines.push('모험자길드 소속 · 모험자길드 자격증 발급 완료');
@@ -485,7 +485,7 @@ export function formatBorrowedLoanPage(receivedLoanPage) {
         || receivedLoanEntry.hp < 0 || receivedLoanEntry.maxHp <= 0 || receivedLoanEntry.hp > receivedLoanEntry.maxHp
         || ('healthRecoveryPending' in receivedLoanEntry && typeof receivedLoanEntry.healthRecoveryPending !== 'boolean')
         || !Number.isFinite(receivedLoanEntry.expiresAt) || typeof receivedLoanEntry.inBattle !== 'boolean') {
-      throw new Error('대여 캐릭터 정보가 올바르지 않습니다.');
+      throw new Error('대여 플레이어 정보가 올바르지 않습니다.');
     }
     const remainingLoanMinutes = Math.max(0, Math.floor((receivedLoanEntry.expiresAt - receivedLoanPage.serverTime) / 60));
     return receivedLoanEntry.id + ' ' + receivedLoanEntry.name + ' | HP ' + receivedLoanEntry.hp + '/' + receivedLoanEntry.maxHp
@@ -505,7 +505,7 @@ export function formatMainEventJournal(receivedJournalPage) {
   const isJournalText = currentJournalText => typeof currentJournalText === 'string' && currentJournalText.trim().length > 0;
   const renderJournalText = currentJournalText => currentJournalText.replace(/[\u0000-\u001f\u007f-\u009f]/g, ' ');
   if (!receivedJournalPage || !Number.isFinite(receivedJournalPage.serverTime) || receivedJournalPage.serverTime < 0
-      || !isJournalInteger(receivedJournalPage.characterVersion) || !Array.isArray(receivedJournalPage.entries)) {
+      || !isJournalInteger(receivedJournalPage.playerVersion) || !Array.isArray(receivedJournalPage.entries)) {
     throw new Error(invalidJournalMessage);
   }
   const seenJournalIdentifiers = new Set();
@@ -617,13 +617,13 @@ export function formatScoutingResult(receivedScoutingResult) {
 }
 
 
-export function formatCharacterBag(receivedCharacterBag) {
-  if (receivedCharacterBag === undefined) return '현재 서버 응답에 가방 정보가 없습니다.';
+export function formatPlayerBag(receivedPlayerBag) {
+  if (receivedPlayerBag === undefined) return '현재 서버 응답에 가방 정보가 없습니다.';
   const invalidBagMessage = '가방 응답 형식이 올바르지 않습니다.';
   const renderBagText = receivedBagText => receivedBagText.replace(/[\u0000-\u001f\u007f-\u009f]/g, ' ');
-  if (!receivedCharacterBag || !Array.isArray(receivedCharacterBag.items)) throw new Error(invalidBagMessage);
+  if (!receivedPlayerBag || !Array.isArray(receivedPlayerBag.items)) throw new Error(invalidBagMessage);
   const seenBagIdentifiers = new Set();
-  const renderedBagLines = receivedCharacterBag.items.map(receivedBagItem => {
+  const renderedBagLines = receivedPlayerBag.items.map(receivedBagItem => {
     if (!receivedBagItem || typeof receivedBagItem.id !== 'string' || !receivedBagItem.id
         || typeof receivedBagItem.name !== 'string' || !receivedBagItem.name
         || !['material', 'consumable', 'skillbook', 'collection', 'refined_material'].includes(receivedBagItem.kind)
@@ -685,12 +685,12 @@ function formatPersonalMarkers(receivedPersonalMarkers, currentMapIdentifier, ob
   return renderedMarkerLines;
 }
 
-export function formatCharacterSkills(receivedCharacterState) {
-  const receivedSkillLevels = receivedCharacterState.skills;
-  const receivedSkillDefinitions = receivedCharacterState.skillDefinitions;
-  const receivedSkillLoadout = receivedCharacterState.battleSkillLoadout;
-  const receivedSlotLimit = receivedCharacterState.battleSkillSlotLimit;
-  const receivedUsageLocks = receivedCharacterState.skillUseLocks ?? {};
+export function formatPlayerSkills(receivedPlayerState) {
+  const receivedSkillLevels = receivedPlayerState.skills;
+  const receivedSkillDefinitions = receivedPlayerState.skillDefinitions;
+  const receivedSkillLoadout = receivedPlayerState.battleSkillLoadout;
+  const receivedSlotLimit = receivedPlayerState.battleSkillSlotLimit;
+  const receivedUsageLocks = receivedPlayerState.skillUseLocks ?? {};
   const invalidSkillsMessage = '스킬 응답 형식이 올바르지 않습니다.';
   const renderSkillText = receivedSkillText => receivedSkillText.replace(/[\u0000-\u001f\u007f-\u009f]/g, ' ');
   if (receivedSkillLevels === undefined && receivedSkillDefinitions === undefined)

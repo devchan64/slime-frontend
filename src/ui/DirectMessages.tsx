@@ -14,7 +14,7 @@ export function DirectMessages({currentGameClient,currentGameState}:{currentGame
   const senderLabel = (nickname: string) => chatSender(nickname, translateMessageText('common.heroName'));
   const currentMessageClient=useMemo(()=>new DirectMessageClient(
     (currentRequestPath,currentRequestBody,currentRequestMethod)=>currentGameClient.request(currentRequestPath,currentRequestBody,currentRequestMethod),
-    ()=>currentGameClient.tokens&&currentGameClient.state?{characterId:currentGameClient.state.me.id,generation:currentGameClient.state.generation}:null
+    ()=>currentGameClient.tokens&&currentGameClient.state?{playerId:currentGameClient.state.me.id,generation:currentGameClient.state.generation}:null
   ),[currentGameClient,currentGameState.me.id,currentGameState.generation]);
   const currentComponentAlive=useRef(true);
   const currentHistoryRevision=useRef(0);
@@ -34,7 +34,7 @@ export function DirectMessages({currentGameClient,currentGameState}:{currentGame
   const [currentSendConfirmed,setCurrentSendConfirmed]=useState(false);
   const [currentNoticeCount,setCurrentNoticeCount]=useState<number|null>(null);
   const [currentNoticeFailed,setCurrentNoticeFailed]=useState(false);
-  const currentSelectedPeer=currentHistoryPage?.peer.characterId;
+  const currentSelectedPeer=currentHistoryPage?.peer.playerId;
   useEffect(()=>{
     currentComponentAlive.current=true;
     let currentNoticeTimer:ReturnType<typeof setTimeout>;
@@ -150,7 +150,7 @@ export function DirectMessages({currentGameClient,currentGameState}:{currentGame
         <button disabled={currentRequestBusy} onClick={()=>void runDirectMessageAction(()=>submitDirectMessageDraft(true))}>{translateMessageText('directmessages.retry')}</button></div>}
       <fieldset disabled={currentRequestBusy}>
         <legend>{translateMessageText('directmessages.recipient')}</legend>
-        <label>{translateMessageText('directmessages.characterId')}<input value={currentPeerInput} maxLength={200} onInput={currentInputEvent=>setCurrentPeerInput(currentInputEvent.currentTarget.value)}/></label>
+        <label>{translateMessageText('directmessages.playerId')}<input value={currentPeerInput} maxLength={200} onInput={currentInputEvent=>setCurrentPeerInput(currentInputEvent.currentTarget.value)}/></label>
         <button onClick={()=>void runDirectMessageAction(()=>loadDirectMessageHistory(currentPeerInput.trim()))}>{translateMessageText('directmessages.select')}</button>
         <label>{translateMessageText('directmessages.nearby')}<select value="" onChange={currentSelectEvent=>{const currentPeerIdentifier=currentSelectEvent.currentTarget.value;if(currentPeerIdentifier)void runDirectMessageAction(()=>loadDirectMessageHistory(currentPeerIdentifier));}}>
           <option value="">{translateMessageText('directmessages.select')}</option>
@@ -158,9 +158,9 @@ export function DirectMessages({currentGameClient,currentGameState}:{currentGame
         </select></label>
         <button onClick={()=>void runDirectMessageAction(()=>loadDirectMessageConversations())}>{translateMessageText('directmessages.conversations')}</button>
         <button onClick={()=>void runDirectMessageAction(()=>loadDirectMessageBlocks())}>{translateMessageText('directmessages.blocks')}</button>
-        {currentConversationPage&&<ul>{currentConversationPage.entries.map(currentConversationEntry=><li key={currentConversationEntry.characterId}><button onClick={()=>void runDirectMessageAction(()=>loadDirectMessageHistory(currentConversationEntry.characterId))}>{senderLabel(currentConversationEntry.name)} [{currentConversationEntry.characterId}]</button></li>)}</ul>}
+        {currentConversationPage&&<ul>{currentConversationPage.entries.map(currentConversationEntry=><li key={currentConversationEntry.playerId}><button onClick={()=>void runDirectMessageAction(()=>loadDirectMessageHistory(currentConversationEntry.playerId))}>{senderLabel(currentConversationEntry.name)} [{currentConversationEntry.playerId}]</button></li>)}</ul>}
         {currentConversationPage?.nextCursor&&<button onClick={()=>void runDirectMessageAction(()=>loadDirectMessageConversations(currentConversationPage.nextCursor))}>{translateMessageText('directmessages.next')}</button>}
-        {currentBlockPage&&<ul>{currentBlockPage.entries.map(currentBlockedPeer=><li key={currentBlockedPeer.characterId}><button onClick={()=>void runDirectMessageAction(()=>loadDirectMessageHistory(currentBlockedPeer.characterId))}>{senderLabel(currentBlockedPeer.name)} [{currentBlockedPeer.characterId}]</button></li>)}</ul>}
+        {currentBlockPage&&<ul>{currentBlockPage.entries.map(currentBlockedPeer=><li key={currentBlockedPeer.playerId}><button onClick={()=>void runDirectMessageAction(()=>loadDirectMessageHistory(currentBlockedPeer.playerId))}>{senderLabel(currentBlockedPeer.name)} [{currentBlockedPeer.playerId}]</button></li>)}</ul>}
         {currentBlockPage?.nextCursor&&<button onClick={()=>void runDirectMessageAction(()=>loadDirectMessageBlocks(currentBlockPage.nextCursor))}>{translateMessageText('directmessages.next')}</button>}
       </fieldset>
       {currentHistoryPage&&<section aria-label={translateMessageText('directmessages.history')}>

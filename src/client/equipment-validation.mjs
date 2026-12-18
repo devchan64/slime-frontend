@@ -32,7 +32,7 @@ function validateEquipmentInstance(currentInstanceValue) {
 export function parseEquipmentInventory(rawEquipmentResponse) {
   const currentInventoryPage = rawEquipmentResponse;
   if (!currentInventoryPage || !Number.isFinite(currentInventoryPage.serverTime)
-      || !isNonnegativeInteger(currentInventoryPage.characterVersion) || !isNonnegativeInteger(currentInventoryPage.knownEquipmentWeightG)
+      || !isNonnegativeInteger(currentInventoryPage.playerVersion) || !isNonnegativeInteger(currentInventoryPage.knownEquipmentWeightG)
       || !Array.isArray(currentInventoryPage.items) || !currentInventoryPage.slots || typeof currentInventoryPage.slots !== 'object'
       || Array.isArray(currentInventoryPage.slots) || !(currentInventoryPage.nextCursor === null || isEquipmentIdentifier(currentInventoryPage.nextCursor))) {
     throw new Error('장비 목록 응답이 올바르지 않습니다.');

@@ -21,7 +21,7 @@ export function validateParcelAttachments(currentAttachmentEntries){
 }
 export function formatParcelListing(currentListingRecord,currentNameLocale=null){
  if(currentNameLocale!==null){requireParcelCondition(['ko','en'].includes(currentNameLocale));validateNamedParcelListing(currentListingRecord);}
- requireParcelCondition(currentListingRecord&&Number.isSafeInteger(currentListingRecord.characterVersion)&&currentListingRecord.characterVersion>=0&&Number.isFinite(currentListingRecord.serverTime)&&currentListingRecord.serverTime>=0&&Array.isArray(currentListingRecord.entries)&&currentListingRecord.entries.length<=100&&(currentListingRecord.nextCursor===null||PARCEL_IDENTIFIER_PATTERN.test(currentListingRecord.nextCursor)));
+ requireParcelCondition(currentListingRecord&&Number.isSafeInteger(currentListingRecord.playerVersion)&&currentListingRecord.playerVersion>=0&&Number.isFinite(currentListingRecord.serverTime)&&currentListingRecord.serverTime>=0&&Array.isArray(currentListingRecord.entries)&&currentListingRecord.entries.length<=100&&(currentListingRecord.nextCursor===null||PARCEL_IDENTIFIER_PATTERN.test(currentListingRecord.nextCursor)));
  const currentSeenIdentifiers=new Set();
  const currentOutputLines=currentListingRecord.entries.map(currentParcelRecord=>{
   requireParcelCondition(currentParcelRecord&&PARCEL_IDENTIFIER_PATTERN.test(currentParcelRecord.parcelId)&&!currentSeenIdentifiers.has(currentParcelRecord.parcelId)&&Number.isFinite(currentParcelRecord.sentAt)&&currentParcelRecord.sentAt>=0&&Number.isFinite(currentParcelRecord.expiresAt)&&currentParcelRecord.expiresAt>Math.max(currentParcelRecord.sentAt,currentListingRecord.serverTime));
@@ -42,8 +42,8 @@ export function formatParcelListing(currentListingRecord,currentNameLocale=null)
 }
 
 export function validateParcelListing(currentListingRecord){formatParcelListing(currentListingRecord);return currentListingRecord;}
-export function validateParcelReceipt(currentReceiptRecord,currentParcelIdentifier,currentCharacterIdentifier,currentExpectedAttachments){
- requireParcelCondition(currentReceiptRecord&&currentReceiptRecord.parcelId===currentParcelIdentifier&&currentReceiptRecord.characterId===currentCharacterIdentifier&&PARCEL_FACILITY_PATTERN.test(currentReceiptRecord.facilityId)&&Number.isFinite(currentReceiptRecord.claimedAt)&&currentReceiptRecord.claimedAt>=0);
+export function validateParcelReceipt(currentReceiptRecord,currentParcelIdentifier,currentPlayerIdentifier,currentExpectedAttachments){
+ requireParcelCondition(currentReceiptRecord&&currentReceiptRecord.parcelId===currentParcelIdentifier&&currentReceiptRecord.playerId===currentPlayerIdentifier&&PARCEL_FACILITY_PATTERN.test(currentReceiptRecord.facilityId)&&Number.isFinite(currentReceiptRecord.claimedAt)&&currentReceiptRecord.claimedAt>=0);
  validateParcelAttachments(currentReceiptRecord.attachments);
  if(currentExpectedAttachments!==undefined){
   validateParcelAttachments(currentExpectedAttachments);

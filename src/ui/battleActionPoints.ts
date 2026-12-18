@@ -16,9 +16,9 @@ export function actionPoints(unit: Unit): ActionPoints | null {
 export function actionPointSubject(battle: Battle, selected: Position | null) {
   const selectedAlly = battle.units.find(unit => unit.side === 'ally' && selected &&
     unit.position.column === selected.column && unit.position.row === selected.row);
-  if (selectedAlly) return { unit: selectedAlly, labelKey: 'battle.selectedCharacter' };
+  if (selectedAlly) return { unit: selectedAlly, labelKey: 'battle.selectedUnit' };
   const current = battle.units.find(unit => unit.id === battle.order[battle.index] && unit.side === 'ally');
-  return current ? { unit: current, labelKey: 'battle.activeCharacter' } : null;
+  return current ? { unit: current, labelKey: 'battle.activeUnit' } : null;
 }
 
 export function calculateTurnApRecovery(currentBattleRecord: Battle,currentMaximumPoints: number): number {

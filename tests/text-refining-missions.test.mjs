@@ -2,9 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {TextClient} from '../scripts/text-client-core.mjs';
 const MISSION_TEST_IDENTIFIER='11111111-1111-4111-8111-111111111111';
-function createMissionState(currentCharacterVersion=4){return {protocolVersion:1,generation:1,epoch:1,cursor:currentCharacterVersion,me:{id:'hero',version:currentCharacterVersion,mode:'FIELD'}};}
-function createMissionRecord(){return {characterId:'hero',requestId:MISSION_TEST_IDENTIFIER,status:'ACTIVE',acceptedAt:100,quote:{definitionSnapshot:{missionId:'refine-hide',cityId:'iseulon',receiverNpcId:'merchant',collectionId:'hide',grade:'low',quantity:2,rewardP:10},deposit:{depositP:96},rewardP:10,refining:{collectionId:'hide',inputQuantity:6,outputQuantity:2,grade:'low',costP:12,durationSeconds:60,outputMaterial:{name:'가죽',englishName:'Leather'}}}};}
-function createMissionPage(){return {characterVersion:4,serverTime:110,nextOffset:null,entries:[createMissionRecord()]};}
+function createMissionState(currentPlayerVersion=4){return {protocolVersion:2,generation:1,epoch:1,cursor:currentPlayerVersion,me:{id:'hero',version:currentPlayerVersion,mode:'FIELD'}};}
+function createMissionRecord(){return {playerId:'hero',requestId:MISSION_TEST_IDENTIFIER,status:'ACTIVE',acceptedAt:100,quote:{definitionSnapshot:{missionId:'refine-hide',cityId:'iseulon',receiverNpcId:'merchant',collectionId:'hide',grade:'low',quantity:2,rewardP:10},deposit:{depositP:96},rewardP:10,refining:{collectionId:'hide',inputQuantity:6,outputQuantity:2,grade:'low',costP:12,durationSeconds:60,outputMaterial:{name:'가죽',englishName:'Leather'}}}};}
+function createMissionPage(){return {playerVersion:4,serverTime:110,nextOffset:null,entries:[createMissionRecord()]};}
 function createMissionClient(currentResponseQueue){
  const currentRequestRecords=[];
  const currentTextClient=new TextClient('http://localhost:18080',{fetcher:async(currentRequestUrl,currentRequestOptions)=>{
@@ -36,10 +36,10 @@ test('취소 응답 유실은 동일 본문으로 재시도하고 담보 무환�
 });
 test('잘못된 임무·타인·중복·종료 시각·페이지를 목록으로 채택하지 않는다',async()=>{
  const currentBasePage=createMissionPage();
- for(const currentInvalidPage of [{...currentBasePage,entries:[{...createMissionRecord(),characterId:'other'}]},
+ for(const currentInvalidPage of [{...currentBasePage,entries:[{...createMissionRecord(),playerId:'other'}]},
   {...currentBasePage,entries:[createMissionRecord(),createMissionRecord()]},
   {...currentBasePage,entries:[{...createMissionRecord(),status:'CANCELLED',cancelledAt:99}]},
-  {...currentBasePage,nextOffset:50},{...currentBasePage,characterVersion:3}]){
+  {...currentBasePage,nextOffset:50},{...currentBasePage,playerVersion:3}]){
   const {currentTextClient}=createMissionClient([currentInvalidPage]);
   await assert.rejects(currentTextClient.execute('missions list'));
   await assert.rejects(currentTextClient.execute('missions cancel '+MISSION_TEST_IDENTIFIER),/먼저 확인/);

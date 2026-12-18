@@ -10,7 +10,7 @@ function createSkillCardClient(currentResponseFactory){
   return currentResponseValue instanceof Response?currentResponseValue:new Response(JSON.stringify(currentResponseValue));
  }});
  currentTextClient.tokens={user_id:'hero',access_token:'test'};
- currentTextClient.state={protocolVersion:1,generation:1,epoch:1,cursor:1,me:{id:'hero',version:2,mode:'FIELD',position:{column:1,row:1}},location:{id:'city'},map:{id:'iseulon'},battle:null,reservation:null};
+ currentTextClient.state={protocolVersion:2,generation:1,epoch:1,cursor:1,me:{id:'hero',version:2,mode:'FIELD',position:{column:1,row:1}},location:{id:'city'},map:{id:'iseulon'},battle:null,reservation:null};
  return {currentTextClient,currentRequestRecords};
 }
 test('스킬카드는 조회한 조건으로 구매·소비하며 유실된 사용 응답을 같은 ID로 복구한다',async()=>{
@@ -18,7 +18,7 @@ test('스킬카드는 조회한 조건으로 구매·소비하며 유실된 사�
  let currentStoredCard=null;
  let currentUseAttempts=0;
  const {currentTextClient,currentRequestRecords}=createSkillCardClient(currentRequestRecord=>{
-  if(currentRequestRecord.method==='GET')return {characterVersion:currentTextClient.state.me.version,cards:currentStoredCard?[currentStoredCard]:[],
+  if(currentRequestRecord.method==='GET')return {playerVersion:currentTextClient.state.me.version,cards:currentStoredCard?[currentStoredCard]:[],
    ...(currentRequestRecord.path.includes('bookshops')?{catalog:[{...currentCardDefinition,owned:!!currentStoredCard}]}:{})};
   const currentIsPurchase=currentRequestRecord.path.endsWith('/skill-card-purchases');
   const currentReturnedState=structuredClone(currentTextClient.state);currentReturnedState.me.version++;currentReturnedState.cursor++;
@@ -44,7 +44,7 @@ test('카드 견적은 계정·세대·위치가 바뀌면 사용할 수 없고 
  const currentCardDefinition={cardId:'monster-dissection-card',definitionVersion:1,priceP:100,literacyRequired:1,grantsSkill:'monster_dissection',nameTranslations:{ko:'몬스터 해부 카드',en:'Monster Dissection Card'},learned:false,owned:false};
  for(const currentMutateContext of [currentTextClient=>currentTextClient.state.me.version++,currentTextClient=>currentTextClient.state.me.position.column++,
   currentTextClient=>currentTextClient.state.generation++,currentTextClient=>{currentTextClient.tokens.user_id='other';}]){
-  const {currentTextClient,currentRequestRecords}=createSkillCardClient(()=>({characterVersion:2,cards:[],catalog:[currentCardDefinition]}));
+  const {currentTextClient,currentRequestRecords}=createSkillCardClient(()=>({playerVersion:2,cards:[],catalog:[currentCardDefinition]}));
   await assert.rejects(currentTextClient.execute('books buy monster-lore-book'),/스킬북 기능은 종료/);
   assert.equal(currentRequestRecords.length,0);
   await currentTextClient.execute('cards shop iseulon-bookshop');currentMutateContext(currentTextClient);
@@ -55,7 +55,7 @@ test('카드 견적은 계정·세대·위치가 바뀌면 사용할 수 없고 
 
 test('잘못된 카드 구매 응답은 상태 적용 없이 같은 요청을 재시도 대상으로 보존한다',async()=>{
  const currentCardDefinition={cardId:'monster-dissection-card',definitionVersion:1,priceP:100,literacyRequired:1,grantsSkill:'monster_dissection',nameTranslations:{ko:'몬스터 해부 카드',en:'Monster Dissection Card'},learned:false,owned:false};
- const {currentTextClient,currentRequestRecords}=createSkillCardClient(currentRequestRecord=>currentRequestRecord.method==='GET'?{characterVersion:2,cards:[],catalog:[currentCardDefinition]}:
+ const {currentTextClient,currentRequestRecords}=createSkillCardClient(currentRequestRecord=>currentRequestRecord.method==='GET'?{playerVersion:2,cards:[],catalog:[currentCardDefinition]}:
   {state:{...currentTextClient.state,me:{...currentTextClient.state.me,id:'other'}},receipt:{requestId:currentRequestRecord.body.requestId}});
  const currentBeforeState=structuredClone(currentTextClient.state);
  await currentTextClient.execute('cards shop iseulon-bookshop');

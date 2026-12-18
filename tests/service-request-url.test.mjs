@@ -34,8 +34,8 @@ test('실제 두 HTTP 서버에서 GUI와 텍스트의 게임 세션 요청이 �
     await currentServiceClient.request('/v1/auth/'+currentAuthPath,{});
     assert.deepEqual(currentReceivedRequests.at(-1),{service:'game',path:'/v1/auth/'+currentAuthPath});
    }
-   await currentServiceClient.request('/v1/characters/me',{});
-   assert.deepEqual(currentReceivedRequests.at(-1),{service:'game',path:'/v1/characters/me'});
+   await currentServiceClient.request('/v2/players/me',{});
+   assert.deepEqual(currentReceivedRequests.at(-1),{service:'game',path:'/v2/players/me'});
    await currentServiceClient.request('/v1/sessions/heartbeat',{});
    assert.deepEqual(currentReceivedRequests.at(-1),{service:'game',path:'/v1/sessions/heartbeat'});
    const currentRequestsBeforeFailure=currentReceivedRequests.length;

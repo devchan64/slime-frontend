@@ -4,7 +4,7 @@ import type { State } from './types';
 import { parseEquipmentInventory, type EquipmentInventoryPage } from './equipment';
 
 export type BagInventoryPage = EquipmentInventoryPage & {bag: NonNullable<State['me']['bag']>; travelerPermitSummary?: TravelerPermitSummary};
-export function parseBagInventory(currentResponseValue: unknown, currentCharacterIdentifier?: string): BagInventoryPage {
+export function parseBagInventory(currentResponseValue: unknown, currentPlayerIdentifier?: string): BagInventoryPage {
   const currentInventoryPage = parseEquipmentInventory(currentResponseValue) as BagInventoryPage;
   const currentBagSummary = currentInventoryPage.bag;
   if (!currentBagSummary || !Array.isArray(currentBagSummary.items)
@@ -17,7 +17,7 @@ export function parseBagInventory(currentResponseValue: unknown, currentCharacte
   let calculatedUnknownQuantity = 0;
   if (currentInventoryPage.travelerPermitSummary !== undefined) {
     calculatedUnknownQuantity += validateTravelerPermitSummary(currentInventoryPage.travelerPermitSummary,
-      currentInventoryPage.serverTime, currentCharacterIdentifier).records.length;
+      currentInventoryPage.serverTime, currentPlayerIdentifier).records.length;
   }
   for (const currentMaterialEntry of currentBagSummary.items) {
     if (!currentMaterialEntry || !['material','consumable','skillbook','collection','refined_material'].includes(currentMaterialEntry.kind) || typeof currentMaterialEntry.id !== 'string'

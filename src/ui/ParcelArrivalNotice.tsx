@@ -3,17 +3,17 @@ import {useTranslation} from '../i18n';
 import {watchParcelArrivalNotice} from '../client/parcel-notice.mjs';
 import type {Client} from '../client/api';
 
-export function ParcelArrivalNotice({currentGameClient, currentCharacterIdentifier,openAccountStorage}: {
-  currentGameClient: Client; currentCharacterIdentifier: string; openAccountStorage?:()=>void;
+export function ParcelArrivalNotice({currentGameClient, currentPlayerIdentifier,openAccountStorage}: {
+  currentGameClient: Client; currentPlayerIdentifier: string; openAccountStorage?:()=>void;
 }) {
   const {t: translateNoticeText} = useTranslation();
   const [currentPendingCount, setCurrentPendingCount] = useState<number | null>(null);
   const [currentNoticeFailed, setCurrentNoticeFailed] = useState(false);
   useEffect(() => watchParcelArrivalNotice(
-    () => currentGameClient.request('/v1/accounts/me/parcels/notice'), currentCharacterIdentifier,
+    () => currentGameClient.request('/v2/accounts/me/parcels/notice'), currentPlayerIdentifier,
     currentNoticeCount => {setCurrentPendingCount(currentNoticeCount); setCurrentNoticeFailed(false);},
     () => {setCurrentPendingCount(null); setCurrentNoticeFailed(true);}
-  ), [currentGameClient, currentCharacterIdentifier]);
+  ), [currentGameClient, currentPlayerIdentifier]);
   return <aside class="parcel-arrival-notice" role="status" aria-live="polite">
     {currentNoticeFailed ? translateNoticeText('parcels.noticeFailed') : currentPendingCount
       ? translateNoticeText('parcels.arrived', {count: currentPendingCount}) : null}

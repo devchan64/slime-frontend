@@ -19,7 +19,7 @@ export async function executeGuildSaleCommand(currentTextClient,currentCommandAr
   if(!GUILD_SALE_IDENTIFIER_PATTERN.test(currentMaterialIdentifier)||!/^\d+$/.test(currentQuantityText)||!Number.isSafeInteger(Number(currentQuantityText))||Number(currentQuantityText)<1)throw new Error('재료 ID와 양의 정수 수량을 입력하세요.');
   const currentQuoteQuery=new URLSearchParams({materialId:currentMaterialIdentifier,quantity:currentQuantityText});
   const currentQuoteData=parseGuildMaterialQuote(await currentTextClient.request(currentRequestBase+'/material-quote?'+currentQuoteQuery),currentMaterialIdentifier,Number(currentQuantityText));
-  if(captureGuildSaleContext(currentTextClient.state)!==currentSaleContext||currentQuoteData.characterVersion!==currentGameState.me.version)throw new Error('상태가 변경되었습니다. state 조회 후 견적을 다시 확인하세요.');
+  if(captureGuildSaleContext(currentTextClient.state)!==currentSaleContext||currentQuoteData.playerVersion!==currentGameState.me.version)throw new Error('상태가 변경되었습니다. state 조회 후 견적을 다시 확인하세요.');
   currentTextClient.guildSaleQuote={context:currentSaleContext,facilityId:currentFacilityIdentifier,data:currentQuoteData};
   return `${currentMaterialIdentifier} × ${currentQuoteData.quantity} 판매 · 개당 ${currentQuoteData.unitPriceP}P · 수령 ${currentQuoteData.totalPriceP}P\n판매 확정: materials sell ${currentFacilityIdentifier}`;
  }

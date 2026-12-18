@@ -7,7 +7,7 @@ import {parseMainEventJournal,type MainJournalPage} from '../client/mainEventJou
 import {noticeText,type Notice} from '../client/notice';
 import {getLocale,useTranslation} from '../i18n';
 
-export function MainEventJournal({characterStateVersion,gameSessionClient,actionsAreDisabled,onShowDestinationCity}:{characterStateVersion?:number;gameSessionClient:Client;actionsAreDisabled:boolean;onShowDestinationCity?:(currentCityIdentifier:string)=>void}) {
+export function MainEventJournal({playerStateVersion,gameSessionClient,actionsAreDisabled,onShowDestinationCity}:{playerStateVersion?:number;gameSessionClient:Client;actionsAreDisabled:boolean;onShowDestinationCity?:(currentCityIdentifier:string)=>void}) {
   const {t:translateJournalText,locale:currentJournalLocale}=useTranslation();
   const [currentJournalCategory,setCurrentJournalCategory]=useState<'main'|'timed'|'refining'>('main');
   // 한 번 연 목록은 지도 왕복과 분류 전환 중에도 페이지와 미확정 요청을 유지한다.
@@ -21,11 +21,11 @@ export function MainEventJournal({characterStateVersion,gameSessionClient,action
   const [journalRequestPending,setJournalRequestPending]=useState(false);
   const activeJournalReference=useRef(false);
   const pendingRequestReference=useRef(false);
-  const initialSessionReference=useRef({owner:gameSessionClient.tokens?.user_id,generation:gameSessionClient.state?.generation,character:gameSessionClient.state?.me.id});
+  const initialSessionReference=useRef({owner:gameSessionClient.tokens?.user_id,generation:gameSessionClient.state?.generation,playerId:gameSessionClient.state?.me.id});
   function journalSessionMatches() {
     return activeJournalReference.current && gameSessionClient.tokens?.user_id===initialSessionReference.current.owner
       && gameSessionClient.state?.generation===initialSessionReference.current.generation
-      && gameSessionClient.state?.me.id===initialSessionReference.current.character;
+      && gameSessionClient.state?.me.id===initialSessionReference.current.playerId;
   }
   async function loadJournalEntries() {
     if(pendingRequestReference.current||!journalSessionMatches())return;
@@ -83,7 +83,7 @@ export function MainEventJournal({characterStateVersion,gameSessionClient,action
     </div>}
     {openedJournalCategories.refining && <div hidden={currentJournalCategory!=='refining'}>
       <RefiningMissionPanel gameSessionClient={gameSessionClient} actionsAreDisabled={actionsAreDisabled}
-        characterStateVersion={characterStateVersion ?? gameSessionClient.state?.me.version ?? -1}/>
+        playerStateVersion={playerStateVersion ?? gameSessionClient.state?.me.version ?? -1}/>
     </div>}
   </section>;
 }

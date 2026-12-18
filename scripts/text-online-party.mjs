@@ -16,10 +16,10 @@ export async function executeOnlinePartyCommand(currentTextClient,currentCommand
  const [currentActionName,...currentActionArguments]=currentCommandArguments;
  if(['create','invite','accept'].includes(currentActionName))throw new Error('온라인 파티는 제공하지 않습니다. 길드의 모험가 대여·편성을 이용하세요.');
  if(!Object.hasOwn(PARTY_COMMAND_ARGUMENTS,currentActionName)||currentActionArguments.length!==PARTY_COMMAND_ARGUMENTS[currentActionName])
-  throw new Error('기존 기록 정리는 party list/leave/kick 캐릭터ID/disband로 입력하세요.');
+  throw new Error('기존 기록 정리는 party list/leave/kick 플레이어ID/disband로 입력하세요.');
  if(currentActionName==='list'){await currentTextClient.snapshot();return formatOnlinePartyState(currentTextClient.state);}
  const currentGameState=currentTextClient.state;
- if(!currentGameState?.me)throw new Error('state로 캐릭터 상태를 먼저 조회하세요.');
+ if(!currentGameState?.me)throw new Error('state로 플레이어 상태를 먼저 조회하세요.');
  const currentCommandBody={action:currentActionName.toUpperCase()};
  if(['kick','disband'].includes(currentActionName)&&currentGameState.party?.leader!==currentGameState.me.id)throw new Error('파티장만 실행할 수 있습니다.');
  if(currentActionName==='kick'){

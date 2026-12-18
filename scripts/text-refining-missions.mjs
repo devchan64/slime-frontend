@@ -13,7 +13,7 @@ export async function executeRefiningMissionCommand(currentTextClient,currentCom
   const currentPageOffset=Number(currentTargetArgument??0);
   const currentRequestContext=captureMissionContext(currentTextClient);
   const currentResponsePage=await currentTextClient.request('/v1/game/refining-missions?offset='+currentPageOffset);
-  if(captureMissionContext(currentTextClient)!==currentRequestContext||currentResponsePage?.characterVersion!==currentGameState.me.version)throw new Error('임무 조회 중 상태가 바뀌었습니다. state 후 다시 조회하세요.');
+  if(captureMissionContext(currentTextClient)!==currentRequestContext||currentResponsePage?.playerVersion!==currentGameState.me.version)throw new Error('임무 조회 중 상태가 바뀌었습니다. state 후 다시 조회하세요.');
   validateMissionPage(currentResponsePage,currentGameState.me.id,currentPageOffset);
   currentTextClient.refiningMissionContext={context:currentRequestContext,records:structuredClone(currentResponsePage.entries)};
   const currentDisplayLines=currentResponsePage.entries.map(currentMissionRecord=>{

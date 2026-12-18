@@ -10,7 +10,7 @@ function createParticipationClient(currentResponseRecord){
   return Response.json(currentResponseRecord);
  }});
  currentTextClient.tokens={user_id:'owner',access_token:'token'};
- currentTextClient.accept({protocolVersion:1,generation:1,epoch:1,cursor:0,me:{id:'owner',version:1,mode:'FIELD'}});
+ currentTextClient.accept({protocolVersion:2,generation:1,epoch:1,cursor:0,me:{id:'owner',version:1,mode:'FIELD'}});
  return {currentTextClient,currentRequestCalls};
 }
 test('대여 참가 명령은 조회만 수행하며 참가 예상과 제외 이유를 구분한다',async()=>{

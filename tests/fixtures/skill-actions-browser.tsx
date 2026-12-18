@@ -66,7 +66,7 @@ const refresh_review_panel=()=>render(<CurrentReviewPanel/>,document.getElementB
  verify_current_condition(current_commands_sent.length===1,'과중량 확인 취소는 명령 미전송');
  const currentPatternCommands = [];
  const currentPatternCharacter = {...current_character_data,automaticPattern:undefined,skillDefinitions:{...current_character_data.skillDefinitions,healing_magic:{...current_character_data.skillDefinitions.healing_magic,actions:[{actionId:'healing_mend',name:'상처 봉합',requiredLevel:1}]}}};
- const renderPatternEditor = () => render(<AutomaticBattlePatternPanel currentCharacterState={currentPatternCharacter} currentActionsDisabled={false}
+ const renderPatternEditor = () => render(<AutomaticBattlePatternPanel currentPlayerState={currentPatternCharacter} currentActionsDisabled={false}
   submitPatternCommand={(currentCommandPath,currentCommandBody,currentSuccessHandler)=>{
    currentPatternCommands.push({path:currentCommandPath,body:currentCommandBody});
    currentPatternCharacter.automaticPattern=currentCommandBody.pattern??undefined;
@@ -86,7 +86,7 @@ const refresh_review_panel=()=>render(<CurrentReviewPanel/>,document.getElementB
  await click_matching_button(t('battle.patternAddRule'));
  await click_matching_button(t('battle.patternMoveDown'));
  await click_matching_button(t('battle.patternSave'));
- verify_current_condition(currentPatternCommands[0].path==='/v1/characters/me/automatic-pattern','패턴 저장 API');
+ verify_current_condition(currentPatternCommands[0].path==='/v2/players/me/automatic-pattern','패턴 저장 API');
  verify_current_condition(currentPatternCommands[0].body.pattern.rules[1].condition==='SELF_HP'&&currentPatternCommands[0].body.pattern.rules[1].hpPercent===50,'HP 조건과 순서 저장');
  verify_current_condition(currentPatternCommands[0].body.pattern.rules[1].action==='SKILL'&&currentPatternCommands[0].body.pattern.rules[1].actionId==='healing_mend','선택한 스킬 액션 저장');
  verify_current_condition(currentPatternCommands[0].body.pattern.rules.at(-1).action==='END_TURN','마지막 종료 규칙 유지');

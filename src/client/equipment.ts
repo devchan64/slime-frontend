@@ -17,7 +17,7 @@ export type EquipmentInventoryPage = {
   actionPoints?:EquipmentActionPointSummary;
   equipActionPoints?:Record<string,EquipmentActionPointSummary>;
   unequipActionPoints?:Partial<Record<EquipmentSlotName,EquipmentActionPointSummary>>;
-  serverTime: number; characterVersion: number; items: EquipmentInstanceEntry[];
+  serverTime: number; playerVersion: number; items: EquipmentInstanceEntry[];
   slots: Partial<Record<EquipmentSlotName, EquipmentInstanceEntry>>;
   knownEquipmentWeightG: number; nextCursor: string | null;
 };
@@ -31,7 +31,7 @@ export function mergeEquipmentInventoryPages(previousInventoryPage: EquipmentInv
   receivedInventoryPage: EquipmentInventoryPage, requestedPageCursor?: string): EquipmentInventoryPage {
   if (!requestedPageCursor) return receivedInventoryPage;
   if (!previousInventoryPage || previousInventoryPage.nextCursor !== requestedPageCursor
-      || previousInventoryPage.characterVersion !== receivedInventoryPage.characterVersion)
+      || previousInventoryPage.playerVersion !== receivedInventoryPage.playerVersion)
     throw new LocalizedError('equipment.inventoryChanged');
   const previousInstanceIdentifiers = new Set(previousInventoryPage.items.map(currentItemEntry => currentItemEntry.instanceId));
   if (receivedInventoryPage.items.some(currentItemEntry => previousInstanceIdentifiers.has(currentItemEntry.instanceId)))

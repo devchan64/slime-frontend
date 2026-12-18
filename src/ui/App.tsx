@@ -17,7 +17,7 @@ import {CostumeInventoryPanel} from './CostumeInventoryPanel';
 import {ChannelPanel} from './ChannelPanel';
 import {WorldMapPanel} from './WorldMapPanel';
 import {MainEventJournal} from './MainEventJournal';
-import {CharacterSaveSlots} from './CharacterSaveSlots';
+import {PlayerSaveSlots} from './PlayerSaveSlots';
 import { FieldRestControls } from './FieldRestControls';
 import { FieldFirstAid } from './FieldFirstAid';
 import { BorrowedLoansPanel } from './BorrowedLoansPanel';
@@ -42,8 +42,8 @@ import { FieldPanel, FieldSelection, FieldEventShortcuts, resolveTrackedFieldMon
 import { fieldMovementEstimate } from "./terrainMovementCost";
 import { activatedStoryMarker, fieldRoute, storyDestinationRoute, storyDestinationRegion, shouldConfirmStoryArrival, sameCell as same } from "./fieldNavigation";
 import { FieldMapHelp, FieldSelectionHelp } from "./FieldMapHelp";
-import { CharacterSettings } from "./CharacterSettings";
-import { CharacterSelectionCard } from "./CharacterSelectionCard";
+import { PlayerSettings } from "./PlayerSettings";
+import { PlayerSelectionCard } from "./PlayerSelectionCard";
 import {observedStoryReturn} from "../game/storyDirector.mjs";
 import { StoryProloguePanel, requiresStoryAction } from "./StoryProloguePanel";
 import { WorldDrawer } from "./WorldDrawer";
@@ -111,21 +111,21 @@ export function App() {
   const [name, setName] = useState(""),
     [selected, setSelected] = useState<Position | null>(null),
     [chat, setChat] = useState("");
-  const [characterPage, setCharacterPage] = useState<"select" | "create" | "settings">("select");
+  const [playerPage, setPlayerPage] = useState<"select" | "create" | "settings">("select");
   const [storyEntryGeneration, setStoryEntryGeneration] = useState<number | null>(null);
   const [worldGeneration, setWorldGeneration] = useState<number | null>(null);
-  const [characterRoute, setCharacterRoute] = useState(location.hash);
-  function navigateCharacterPage(route: string) {
+  const [playerRoute, setPlayerRoute] = useState(location.hash);
+  function navigatePlayerPage(route: string) {
     history.pushState(null, "", route);
-    setCharacterRoute(route);
+    setPlayerRoute(route);
   }
   function openRestartedStory(generation: number) {
     setWorldGeneration(generation);
     setStoryEntryGeneration(generation);
-    navigateCharacterPage("#/world");
+    navigatePlayerPage("#/world");
   }
   useEffect(() => {
-    const sync = () => setCharacterRoute(location.hash);
+    const sync = () => setPlayerRoute(location.hash);
     window.addEventListener("popstate", sync);
     window.addEventListener("hashchange", sync);
     return () => {
@@ -134,17 +134,17 @@ export function App() {
     };
   }, []);
   const settingsAvailable = !battleReport && !!state && !state.battle && !state.me.battleId && state.me.mode !== "IN_BATTLE";
-  const automaticPatternPage=settingsAvailable&&characterRoute==='#/menu/automatic-pattern';
-  const costumeInventoryPage=settingsAvailable&&characterRoute==='#/menu/costumes';
+  const automaticPatternPage=settingsAvailable&&playerRoute==='#/menu/automatic-pattern';
+  const costumeInventoryPage=settingsAvailable&&playerRoute==='#/menu/costumes';
   const automaticPatternDraft=useRef<{identity:string;rules:NonNullable<State['me']['automaticPattern']>['rules']}|null>(null);
   const currentDraftIdentity=`${client.tokens?.user_id}:${state?.generation}:${state?.epoch}:${state?.me.id}`;
   if(automaticPatternDraft.current?.identity!==currentDraftIdentity)automaticPatternDraft.current=null;
-  const menuPage = settingsAvailable && characterRoute === "#/menu";
-  const userTermsPage = settingsAvailable && characterRoute === "#/terms";
-  const gameSettingsPage = settingsAvailable && characterRoute === "#/settings/game";
-  const settingsPage = settingsAvailable && characterRoute === "#/characters/settings";
+  const menuPage = settingsAvailable && playerRoute === "#/menu";
+  const userTermsPage = settingsAvailable && playerRoute === "#/terms";
+  const gameSettingsPage = settingsAvailable && playerRoute === "#/settings/game";
+  const settingsPage = settingsAvailable && playerRoute === "#/players/settings";
   const [selectedBagEquipment,setSelectedBagEquipment] = useState<BagEquipmentSelection | null>(null);
-  const [drawer, setDrawer] = useState<"snapshots" | "channels" | "worldMap" | "nearby" | "party" | "chat" | "character" | "skills" | "bag" | "rewards" | "loans" | "journal" | "story" | "facilities" | "equipment" | null>(null);
+  const [drawer, setDrawer] = useState<"snapshots" | "channels" | "worldMap" | "nearby" | "party" | "chat" | "player" | "skills" | "bag" | "rewards" | "loans" | "journal" | "story" | "facilities" | "equipment" | null>(null);
   const [initialStorageCategory, setInitialStorageCategory] = useState<AccountStorageCategory>('cards');
   function openAccountStorageCategory(selectedStorageCategory: AccountStorageCategory = 'cards') {
     setInitialStorageCategory(selectedStorageCategory);
@@ -184,13 +184,13 @@ export function App() {
         stopWalking.current = true;
         setWalking(null);
       }
-      // 서버가 확정한 진행 전투는 로컬 캐릭터 선택 상태보다 우선한다.
+      // 서버가 확정한 진행 전투는 로컬 플레이어 선택 상태보다 우선한다.
       // 새 필드 입장 명령 없이 기존 전투의 렌더·READY·조작을 복구한다.
       if (s.battle && s.me.mode === "IN_BATTLE" && s.me.battleId === s.battle.id) {
         battleReportSceneSnapshot.current = null;
         setBattleReport(null);
         setWorldGeneration(s.generation);
-        if (location.hash !== "#/world") navigateCharacterPage("#/world");
+        if (location.hash !== "#/world") navigatePlayerPage("#/world");
       }
       const result = s.me.lastResult;
       if (previous?.me.id === s.me.id && s.me.mode === "FIELD" && !s.me.battleId && result?.battleId
@@ -242,7 +242,7 @@ export function App() {
     if (location.pathname === "/auth/callback") {
       void run(async () => {
         const currentAuthorizationRequest = consumeCognitoCallback();
-        navigateCharacterPage("#/characters");
+        navigatePlayerPage("#/players");
         await client.loginWithCognito(currentAuthorizationRequest);
       });
     }
@@ -451,16 +451,16 @@ export function App() {
       try {
         const result = await client.command(path, body);
         currentResultHandler?.(result);
-        if (path === "/v1/characters/me") { setCharacterPage("select"); setName(""); }
+        if (path === "/v2/players/me") { setPlayerPage("select"); setName(""); }
         if (path === "/v1/world/enter") {
           setWorldGeneration(result.state.generation);
           setStoryEntryGeneration(result.state.generation);
-          navigateCharacterPage("#/world");
+          navigatePlayerPage("#/world");
         }
         if (path === "/v1/maps/transitions" && result.state.me.storyPrologue?.lastMarkerActivation !== state?.me.storyPrologue?.lastMarkerActivation) {
           setStoryEntryGeneration(result.state.generation);
         }
-        if (path === "/v1/world/resume") navigateCharacterPage("#/menu");
+        if (path === "/v1/world/resume") navigatePlayerPage("#/menu");
         return result;
       }
       finally { if (transfer) setTransferPending(false); }
@@ -580,7 +580,7 @@ export function App() {
         </section>
       </div>}
       {state?.me.name && <ParcelArrivalNotice key={`${state.me.id}:${state.generation}`}
-        currentGameClient={client} currentCharacterIdentifier={state.me.id} openAccountStorage={()=>openAccountStorageCategory('parcels')} />}
+        currentGameClient={client} currentPlayerIdentifier={state.me.id} openAccountStorage={()=>openAccountStorageCategory('parcels')} />}
       <header>
         <LanguageSelect />
         {state?.me.name && <DirectMessages key={`direct:${state.me.id}:${state.generation}`} currentGameClient={client} currentGameState={state} />}
@@ -603,7 +603,7 @@ export function App() {
                 setBattleReport(null);
                 setState(null);
                 setWorldGeneration(null);
-                navigateCharacterPage("#/characters");
+                navigatePlayerPage("#/players");
                 setConnected(false);
                 setStatus({key:"app.loggedOut"});
               })
@@ -640,15 +640,15 @@ export function App() {
       ) : menuPage ? (
         <main class="lobby field-menu-page">
           <section class="card">
-            <div class="field-card-heading"><h1>{t('app.menu')}</h1><button class="secondary" onClick={() => navigateCharacterPage("#/world")}>{t('app.backToMap')}</button></div>
+            <div class="field-card-heading"><h1>{t('app.menu')}</h1><button class="secondary" onClick={() => navigatePlayerPage("#/world")}>{t('app.backToMap')}</button></div>
             {state.me.lastPartyDisband?.reason === "LEADER_OFFLINE" && <p role="status">{t("terms.partyDisbandNotice")}</p>}
             <nav class="field-menu-actions" aria-label={t('app.gameMenu')}>
-              <button class="secondary" aria-haspopup="dialog" onClick={() => setDrawer("character")}>{t("character.identity")}</button>
-              <button class="secondary" aria-haspopup="dialog" onClick={() => setDrawer("skills")}>{t("character.skills")}</button>
+              <button class="secondary" aria-haspopup="dialog" onClick={() => setDrawer("player")}>{t("player.identity")}</button>
+              <button class="secondary" aria-haspopup="dialog" onClick={() => setDrawer("skills")}>{t("player.skills")}</button>
               <button class="secondary" aria-haspopup="dialog" onClick={() => {setSelectedBagEquipment(null);setDrawer("bag");}}>{t("app.bag")}</button>
               <button class="secondary" aria-haspopup="dialog" onClick={() => openAccountStorageCategory()}>{t("rewards.title")}</button>
-              <button class="secondary" onClick={()=>navigateCharacterPage('#/menu/automatic-pattern')}>{t('battle.patternTitle')}</button>
-              <button class="secondary" onClick={()=>navigateCharacterPage('#/menu/costumes')}>{t('wardrobe.title')}</button>
+              <button class="secondary" onClick={()=>navigatePlayerPage('#/menu/automatic-pattern')}>{t('battle.patternTitle')}</button>
+              <button class="secondary" onClick={()=>navigatePlayerPage('#/menu/costumes')}>{t('wardrobe.title')}</button>
               <button class="secondary" disabled={disabled || state.me.mode !== "FIELD"} onClick={() => command("/v1/world/away")}>{t('common.achievements')}</button>
             </nav>
           </section>
@@ -665,29 +665,29 @@ export function App() {
           <section class="card">
             <h2>{t('app.preferencesHeading')}</h2>
             <nav class="field-menu-actions" aria-label={t('app.preferencesHeading')}>
-              <button class="secondary" onClick={() => navigateCharacterPage("#/settings/game")}>{t("app.gameSettings")}</button>
+              <button class="secondary" onClick={() => navigatePlayerPage("#/settings/game")}>{t("app.gameSettings")}</button>
               <button class="secondary" aria-haspopup="dialog" onClick={() => setDrawer("snapshots")}>{t("app.snapshotTitle")}</button>
-              <button class="secondary" onClick={() => navigateCharacterPage("#/terms")}>{t("terms.title")}</button>
+              <button class="secondary" onClick={() => navigatePlayerPage("#/terms")}>{t("terms.title")}</button>
             </nav>
           </section>
           <DeveloperToolsPanel key={`developer:${state.generation}:${state.epoch}:${state.me.id}`} gameSessionClient={client} onStoryRestarted={openRestartedStory} onAccessVerified={() => setVerifiedDeveloperSession(currentDeveloperSession)} actionsAreDisabled={disabled}><RenderPerformanceSettings {...currentPerformanceSettings}/></DeveloperToolsPanel>
         </main>
       ) : automaticPatternPage ? (
         <main class="lobby field-menu-page">
-          <div class="field-card-heading"><h1>{t('battle.patternTitle')}</h1><button class="secondary" onClick={()=>navigateCharacterPage('#/menu')}>{t('app.menu')}</button></div>
+          <div class="field-card-heading"><h1>{t('battle.patternTitle')}</h1><button class="secondary" onClick={()=>navigatePlayerPage('#/menu')}>{t('app.menu')}</button></div>
           <p>{t('app.patternDraftHelp')}</p>
-          <AutomaticBattlePatternPanel showPanelHeading={false} key={`pattern:${currentDraftIdentity}`} currentCharacterState={state.me} currentActionsDisabled={disabled} submitPatternCommand={command}
+          <AutomaticBattlePatternPanel showPanelHeading={false} key={`pattern:${currentDraftIdentity}`} currentPlayerState={state.me} currentActionsDisabled={disabled} submitPatternCommand={command}
             initialDraftRules={automaticPatternDraft.current?.rules} onDraftRulesChange={currentDraftRules=>{automaticPatternDraft.current=currentDraftRules?{identity:currentDraftIdentity,rules:structuredClone(currentDraftRules)}:null;}}/>
         </main>
       ) : costumeInventoryPage ? (
         <main class="lobby field-menu-page">
-          <div class="field-card-heading"><h1>{t('wardrobe.title')}</h1><button class="secondary" onClick={()=>navigateCharacterPage('#/menu')}>{t('app.menu')}</button></div>
+          <div class="field-card-heading"><h1>{t('wardrobe.title')}</h1><button class="secondary" onClick={()=>navigatePlayerPage('#/menu')}>{t('app.menu')}</button></div>
           <CostumeInventoryPanel showPanelHeading={false} key={`wardrobe:${state.generation}:${state.epoch}:${state.me.id}:${state.me.mode}`} gameSessionClient={client} actionsAreDisabled={disabled}/>
         </main>
       ) : userTermsPage ? (
         <main class="lobby field-menu-page"><article class="card" aria-labelledby="user-terms-title">
           <div class="field-card-heading"><h1 id="user-terms-title">{t('terms.title')}</h1>
-            <button class="secondary" onClick={() => navigateCharacterPage("#/menu")}>{t('terms.backToMenu')}</button></div>
+            <button class="secondary" onClick={() => navigatePlayerPage("#/menu")}>{t('terms.backToMenu')}</button></div>
           <h2>{t('terms.operationHeading')}</h2>
           <p>{t('terms.operationPolicy')}</p>
           <h2>{t('terms.connectionLimitHeading')}</h2>
@@ -711,51 +711,51 @@ export function App() {
       ) : gameSettingsPage ? (
         <main class="lobby field-menu-page"><section class="card">
           <div class="field-card-heading"><h1>{t('app.gameSettings')}</h1>
-            <button class="secondary" onClick={() => navigateCharacterPage("#/menu")}>{t('app.menu')}</button></div>
+            <button class="secondary" onClick={() => navigatePlayerPage("#/menu")}>{t('app.menu')}</button></div>
           <MapMusicSettingsControl currentMusicController={currentMusicController}/>
           <BattleActionSettings/>
         </section></main>
       ) : settingsPage ? (
-        <main class="lobby character-lobby">
+        <main class="lobby player-lobby">
           <section class="card">
             <h1>{t('common.settings')}</h1>
-            <nav class="character-settings-navigation" aria-label={t('app.characterNavigation')}>
+            <nav class="player-settings-navigation" aria-label={t('app.playerNavigation')}>
             <button class="secondary" aria-haspopup="dialog" onClick={() => openAccountStorageCategory()}>{t("rewards.title")}</button>
             <button class="secondary" disabled={busy} onClick={() => {
-              setCharacterPage("select");
-              navigateCharacterPage(worldGeneration === state.generation && state.me.mode !== "LOBBY" ? "#/menu" : "#/characters");
-            }}>{worldGeneration === state.generation && state.me.mode !== "LOBBY" ? t('app.back') : t('app.characterSelectLink')}</button>
+              setPlayerPage("select");
+              navigatePlayerPage(worldGeneration === state.generation && state.me.mode !== "LOBBY" ? "#/menu" : "#/players");
+            }}>{worldGeneration === state.generation && state.me.mode !== "LOBBY" ? t('app.back') : t('app.playerSelectLink')}</button>
             </nav>
-            <CharacterSettings me={state.me} disabled={disabled} command={command} gameSessionClient={client} expanded />
+            <PlayerSettings me={state.me} disabled={disabled} command={command} gameSessionClient={client} expanded />
           </section>
         </main>
       ) : !inWorld ? (
-        <main class={`lobby ${state.me.name ? "character-lobby" : ""}`}>
+        <main class={`lobby ${state.me.name ? "player-lobby" : ""}`}>
           <section class="card">
-            <h1>{characterPage === "select" ? t('app.characterSelect') : characterPage === "create" ? t('app.characterCreate') : t('common.settings')}</h1>
-            {characterPage === "select" ? (
+            <h1>{playerPage === "select" ? t('app.playerSelect') : playerPage === "create" ? t('app.playerCreate') : t('common.settings')}</h1>
+            {playerPage === "select" ? (
               state.me.name ? <>
-                <CharacterSelectionCard currentPlayerState={state.me} actionsAreDisabled={disabled}
-                  openCharacterSettings={() => navigateCharacterPage("#/characters/settings")}
+                <PlayerSelectionCard currentPlayerState={state.me} actionsAreDisabled={disabled}
+                  openPlayerSettings={() => navigatePlayerPage("#/players/settings")}
                   openAccountRewards={() => openAccountStorageCategory()}
                   enterCurrentWorld={() => command("/v1/world/enter")} />
-                <p class="growth-help">{t('app.characterLimit')}</p>
-              </> : <div class="character-select-empty">
-                <p>{t('app.noCharacter')}</p>
-                <button disabled={disabled} onClick={() => { setName(state.me.nickname ?? ""); setCharacterPage("create"); }}>{t('app.characterCreate')}</button>
+                <p class="growth-help">{t('app.playerLimit')}</p>
+              </> : <div class="player-select-empty">
+                <p>{t('app.noPlayer')}</p>
+                <button disabled={disabled} onClick={() => { setName(state.me.nickname ?? ""); setPlayerPage("create"); }}>{t('app.playerCreate')}</button>
                 <p class="growth-help">{t('app.createLimit')}</p>
               </div>
-            ) : characterPage === "create" && !state.me.name ? (
-              <form onSubmit={event => { event.preventDefault(); if (!disabled && name.trim()) void command("/v1/characters/me", { nickname: name.trim() }); }}>
+            ) : playerPage === "create" && !state.me.name ? (
+              <form onSubmit={event => { event.preventDefault(); if (!disabled && name.trim()) void command("/v2/players/me", { nickname: name.trim() }); }}>
                 <h2>{t('common.heroName')}</h2>
                 <label>{t('common.accountNickname')}<input aria-label={t('common.accountNickname')} maxLength={20} value={name}
                   disabled={busy} onInput={event => setName(event.currentTarget.value)} autoFocus /></label>
-                <button type="submit" disabled={disabled || !name.trim()}>{busy ? t('app.creating') : t('app.characterCreate')}</button>
-                <button type="button" class="secondary" disabled={busy} onClick={() => setCharacterPage("select")}>{t('app.characterSelectLink')}</button>
+                <button type="submit" disabled={disabled || !name.trim()}>{busy ? t('app.creating') : t('app.playerCreate')}</button>
+                <button type="button" class="secondary" disabled={busy} onClick={() => setPlayerPage("select")}>{t('app.playerSelectLink')}</button>
               </form>
             ) : <>
-              <button class="secondary" disabled={busy} onClick={() => setCharacterPage("select")}>{t('app.characterSelectLink')}</button>
-              <CharacterSettings me={state.me} disabled={disabled} command={command} gameSessionClient={client} expanded />
+              <button class="secondary" disabled={busy} onClick={() => setPlayerPage("select")}>{t('app.playerSelectLink')}</button>
+              <PlayerSettings me={state.me} disabled={disabled} command={command} gameSessionClient={client} expanded />
             </>}
             {state.me.lastResult && (
               <p class="result">
@@ -788,7 +788,7 @@ export function App() {
             </nav> :
               <nav class="map-menu" aria-label={t('app.mapMenu')}>
                 {battle && <BattleActionSettings compact/>}
-                {!battle && <button class="secondary compact" aria-haspopup="dialog" onClick={() => setDrawer("character")}>{state.me.name} · {t("character.identity")}</button>}
+                {!battle && <button class="secondary compact" aria-haspopup="dialog" onClick={() => setDrawer("player")}>{state.me.name} · {t("player.identity")}</button>}
                 <span class="world-resources">{battle && `${state.me.name} · `}CP {state.me.cp} · ◈ {state.me.coins}P</span>
               </nav>}
               {!battle && <FieldPoints fieldRest={state.me.fieldRest} fp={state.me.fp} max={state.me.fpMax} hp={state.me.hp} maxHp={state.me.maxHp} healthRecoveryPending={state.me.healthRecoveryPending} nextChargeAt={state.me.fpNextChargeAt} now={(clock + serverOffset.current) / 1000} />}
@@ -803,8 +803,8 @@ export function App() {
               {(battle || !fieldPlayback) && !currentBattleActionSettings.busy && <nav class="map-camera-controls" aria-label={t('app.cameraControls')}>
                 <button class="secondary compact" aria-label={t('app.zoomOut')} onClick={() => renderer.current?.scene.adjustZoom(-MAP_ZOOM_STEP)}>−</button>
                 <button class="secondary compact" aria-label={t('app.zoomIn')} onClick={() => renderer.current?.scene.adjustZoom(MAP_ZOOM_STEP)}>＋</button>
-                <button class="secondary compact camera-focus-character" onClick={() => renderer.current?.scene.focusCharacter()}>
-                  {t('app.focusCharacter')}
+                <button class="secondary compact camera-focus-player" onClick={() => renderer.current?.scene.focusPlayer()}>
+                  {t('app.focusPlayer')}
                 </button>
                 <button
                   class="secondary compact"
@@ -886,12 +886,12 @@ export function App() {
                   actionsAreDisabled={disabled || !!walking} submitRestCommand={commandPathValue => command(commandPathValue)} />
               </div>
               <nav class="field-player-actions" aria-label={t('app.gameMenu')}>
-                <button class="secondary" aria-haspopup="dialog" onClick={() => setDrawer("character")}>{t("character.identity")}</button>
-                <button class="secondary" aria-haspopup="dialog" onClick={() => setDrawer("skills")}>{t("character.skills")}</button>
+                <button class="secondary" aria-haspopup="dialog" onClick={() => setDrawer("player")}>{t("player.identity")}</button>
+                <button class="secondary" aria-haspopup="dialog" onClick={() => setDrawer("skills")}>{t("player.skills")}</button>
                 <button class="secondary" aria-haspopup="dialog" onClick={() => {setSelectedBagEquipment(null);setDrawer("bag");}}>{t("app.bag")}</button>
                 <button class="secondary" aria-haspopup="dialog" onClick={() => setDrawer("chat")}>{t('common.channelChat')}</button>
                 <button class="secondary" aria-haspopup="dialog" onClick={() => setDrawer("channels")}>{t('channels.open')}</button>
-                <button class="secondary" disabled={loading} onClick={() => navigateCharacterPage("#/menu")}>{t('app.menu')}</button>
+                <button class="secondary" disabled={loading} onClick={() => navigatePlayerPage("#/menu")}>{t('app.menu')}</button>
               </nav>
               <div class="field-support-actions"><FieldFirstAid currentGameState={state} actionsAreDisabled={disabled || !!walking}
                 submitFirstAidCommand={(currentBatchIdentifier) => command('/v1/game/skills/first-aid',currentBatchIdentifier?{batchId:currentBatchIdentifier}:{})} /></div>
@@ -920,21 +920,21 @@ export function App() {
           </section>
         </main>
       )}
-          {state && drawer && !(drawer === "story" && fieldPlayback) && (inWorld || menuPage || drawer === "rewards") && <WorldDrawer preventDismissal={drawer === "story" && requiresStoryAction(state.me)} title={drawer === "snapshots" ? t("app.snapshotTitle") : drawer === "equipment" ? t("equipment.title") : drawer === "story" ? t(state.me.storyProloguePending ? "journal.openingTitle" : "journal.storyTitle") : drawer === "facilities" ? t("city.guideTitle") : drawer === "character" ? t("character.identity") : drawer === "skills" ? t("character.skills") : drawer === "channels" ? t("channels.title") : drawer === "worldMap" ? t("app.worldMap") : drawer === "journal" ? t("journal.title") : drawer === "loans" ? t("loans.title") : drawer === "rewards" ? t("rewards.title") : drawer === "bag" ? t("app.bag") : drawer === "nearby" ? t('app.nearbyHeading') : drawer === "party" ? t('app.partyHeading') : t('app.chat')} onClose={() => {setDrawer(null);setJournalDestinationOpen(false);}}>
-            {drawer === "snapshots" && <CharacterSaveSlots key={state.me.id+":"+state.generation} client={client}/>}
+          {state && drawer && !(drawer === "story" && fieldPlayback) && (inWorld || menuPage || drawer === "rewards") && <WorldDrawer preventDismissal={drawer === "story" && requiresStoryAction(state.me)} title={drawer === "snapshots" ? t("app.snapshotTitle") : drawer === "equipment" ? t("equipment.title") : drawer === "story" ? t(state.me.storyProloguePending ? "journal.openingTitle" : "journal.storyTitle") : drawer === "facilities" ? t("city.guideTitle") : drawer === "player" ? t("player.identity") : drawer === "skills" ? t("player.skills") : drawer === "channels" ? t("channels.title") : drawer === "worldMap" ? t("app.worldMap") : drawer === "journal" ? t("journal.title") : drawer === "loans" ? t("loans.title") : drawer === "rewards" ? t("rewards.title") : drawer === "bag" ? t("app.bag") : drawer === "nearby" ? t('app.nearbyHeading') : drawer === "party" ? t('app.partyHeading') : t('app.chat')} onClose={() => {setDrawer(null);setJournalDestinationOpen(false);}}>
+            {drawer === "snapshots" && <PlayerSaveSlots key={state.me.id+":"+state.generation} client={client}/>}
             {drawer === "facilities" && <CityFacilityGuide currentGameState={state}
               onSelectFacilityEntrance={state.me.mode === "FIELD" && !battle ? currentEntrancePosition => {
                 setDrawer(null);
-                navigateCharacterPage("#/world");
+                navigatePlayerPage("#/world");
                 clearFieldCandidates();
                 pendingFieldFocus.current = currentEntrancePosition;
                 setSelected(currentEntrancePosition);
               } : undefined}/>}
             {drawer === "story" && <section class="story-reader">{!state.me.storyProloguePending && !state.me.storyPrologue && <p>{t('journal.storyPremise')}</p>}
               <StoryProloguePanel resumeFieldMovement={() => {
-                navigateCharacterPage('#/world');
+                navigatePlayerPage('#/world');
                 setDrawer(null);
-              }} openQuestJournal={() => setDrawer("journal")} currentCharacterData={state.me} currentFieldMap={state.map} actionsAreDisabled={disabled || !!walking || !!fieldPlayback}
+              }} openQuestJournal={() => setDrawer("journal")} currentPlayerData={state.me} currentFieldMap={state.map} actionsAreDisabled={disabled || !!walking || !!fieldPlayback}
                 advanceStoryScene={async action => {
                   if ((action === 'ARRIVE' || action === 'RETURN_TO_ENCOUNTER' || action === 'RETURN_TO_OBJECTIVE') && state.me.storyPrologue?.destination) {
                     const target = state.me.storyPrologue.destination;
@@ -945,7 +945,7 @@ export function App() {
                       return;
                     }
                     if (!inWorld) pendingFieldFocus.current = target;
-                    navigateCharacterPage("#/world");
+                    navigatePlayerPage("#/world");
                     setDrawer(null);
                     selectField({column:target.column, row:target.row});
                     return;
@@ -958,32 +958,32 @@ export function App() {
                       updatedStory?.sceneChoices?.[previousStory.sceneId] === returnChoice &&
                       (previousStory.sceneId !== updatedStory.sceneId || updatedStory.releaseComplete)) {
                     setDrawer(null);
-                    if (updatedStory.releaseComplete && menuPage) navigateCharacterPage('#/world');
+                    if (updatedStory.releaseComplete && menuPage) navigatePlayerPage('#/world');
                   }
                   if (action === 'BEGIN_ENCOUNTER') {
                     setDrawer(null);
                     setWorldGeneration(result.state.generation);
-                    navigateCharacterPage("#/world");
+                    navigatePlayerPage("#/world");
                   }
                 }} />
               </section>}
-            {(drawer === "character" || drawer === "skills") && !battle && <CharacterSettings key={drawer} expanded initialCharacterCategory={drawer === "skills" ? "skills" : "attributes"} me={state.me} gameSessionClient={client} disabled={disabled || !!walking} command={command} />}
+            {(drawer === "player" || drawer === "skills") && !battle && <PlayerSettings key={drawer} expanded initialPlayerCategory={drawer === "skills" ? "skills" : "attributes"} me={state.me} gameSessionClient={client} disabled={disabled || !!walking} command={command} />}
             {drawer === "channels" && <ChannelPanel key={`${state.me.id}:${state.generation}:${state.epoch}:${state.location.id}`} gameSessionClient={client}
               currentGameState={state} actionsAreDisabled={disabled || !!walking} onChannelTransferChange={setTransferPending} />}
             {drawer === "worldMap" && journalDestinationOpen && <button class="secondary" onClick={()=>{setDrawer("journal");setJournalDestinationOpen(false);}}>{t('journal.returnToJournal')}</button>}
             {drawer === "worldMap" && <WorldMapPanel key={`${state.me.id}:${state.generation}`} gameSessionClient={client} currentMapIdentifier={state.map.id} initialSelectedMapIdentifier={selectedWorldDestination}
               fieldConnections={state.map.connections} onSelectExit={exit => {
                 if (!inWorld) pendingFieldFocus.current = exit;
-                navigateCharacterPage("#/world");
+                navigatePlayerPage("#/world");
                 setDrawer(null);
                 selectField(exit);
               }} />}
             {drawer === "equipment" && selectedBagEquipment && <EquipmentPanel key={`${state.generation}:${state.epoch}:${state.me.id}`} gameSessionClient={client}
               actionsAreDisabled={disabled || !!walking || !!state.me.battleId || !['LOBBY','FIELD','AWAY'].includes(state.me.mode)}
-              characterStateVersion={state.me.version} initialBagSelection={selectedBagEquipment} returnToBagSelection={() => setDrawer("bag")}/>}
+              playerStateVersion={state.me.version} initialBagSelection={selectedBagEquipment} returnToBagSelection={() => setDrawer("bag")}/>}
             {drawer === "bag" && <BagPanel initialBagSelection={selectedBagEquipment} openEquipmentLoadout={currentBagSelection => {setSelectedBagEquipment(currentBagSelection);setDrawer("equipment");}} key={`${state.me.id}:${state.generation}`} me={state.me} gameSessionClient={client}
               actionsAreDisabled={disabled || !!walking} submitConsumableUse={currentItemIdentifier => command('/v1/game/consumables/use',{itemId:currentItemIdentifier})} />}
-            {(drawer === "journal" || drawer === "worldMap" && journalDestinationOpen) && <div hidden={drawer !== "journal"} key={`${client.tokens?.user_id}:${state.generation}:${state.epoch}:${state.me.id}`}><MainEventJournal characterStateVersion={state.me.version} gameSessionClient={client} actionsAreDisabled={busy || !connected} onShowDestinationCity={currentCityIdentifier=>{setSelectedWorldDestination(currentCityIdentifier);setJournalDestinationOpen(true);setDrawer("worldMap");}} /></div>}
+            {(drawer === "journal" || drawer === "worldMap" && journalDestinationOpen) && <div hidden={drawer !== "journal"} key={`${client.tokens?.user_id}:${state.generation}:${state.epoch}:${state.me.id}`}><MainEventJournal playerStateVersion={state.me.version} gameSessionClient={client} actionsAreDisabled={busy || !connected} onShowDestinationCity={currentCityIdentifier=>{setSelectedWorldDestination(currentCityIdentifier);setJournalDestinationOpen(true);setDrawer("worldMap");}} /></div>}
             {drawer === "loans" && <BorrowedLoansPanel key={`${client.tokens?.user_id}:${state.generation}`} gameSessionClient={client} actionsAreDisabled={busy || !connected} />}
             {drawer === "rewards" && <AccountRewardsPanel initialStorageCategory={initialStorageCategory} key={`${client.tokens?.user_id}:${state.generation}`} gameSessionClient={client} actionsAreDisabled={busy || !connected} />}
             {drawer === "nearby" && !battle && <FieldPanel state={state} selectedMonsterId={trackedMonsterId} selected={activeFieldPosition} disabled={disabled} now={(clock + serverOffset.current) / 1000}
@@ -1046,7 +1046,7 @@ export function App() {
         setSponsorApproved(null);
         setBattleReport(null);
         if (battleReport.storySceneId && state?.me.storyPrologue?.stage === 'PLAY') setStoryEntryGeneration(state.generation);
-        navigateCharacterPage("#/world");
+        navigatePlayerPage("#/world");
       }} />}
       <footer role="status">
         <span class={connected ? "status-light" : ""}>●</span>{" "}

@@ -15,7 +15,7 @@ export async function readBorrowedParticipation(currentTextClient){
  const currentLatestState=currentTextClient.state;
  if(currentTextClient.tokens!==currentRequestTokens||!currentLatestState
   ||JSON.stringify(currentRequestIdentity)!==JSON.stringify([currentLatestState.me.id,currentLatestState.generation,currentLatestState.epoch,currentLatestState.me.version]))
-  throw new Error('대여 참가 조회 중 캐릭터·세션·상태가 변경되었습니다. 다시 조회하세요.');
+  throw new Error('대여 참가 조회 중 플레이어·세션·상태가 변경되었습니다. 다시 조회하세요.');
  const currentParticipationRecord=parseBorrowedParticipation(currentResponseRecord);
  const currentObservedDate=new Date(currentParticipationRecord.serverTime*1000);
  if(currentParticipationRecord.serverTime<0||!Number.isFinite(currentObservedDate.getTime()))throw new Error('대여 참가 관측 시각이 올바르지 않습니다.');

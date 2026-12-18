@@ -28,11 +28,11 @@ async function verifySkillCardFlow(){
  let currentUseAttempts=0;
  let currentInventoryFailurePending=false;
  const currentCardRequests:any[]=[];
- const currentCardClient:any={tokens:{user_id:'owner'},state:{protocolVersion:1,generation:1,epoch:1,cursor:1,map:{id:'iseulon'},location:{id:'city-channel'},me:{id:'hero',position:{column:1,row:1},mode:'FIELD',version:2,coins:500,skills:{literacy:0},battleId:null}},
+ const currentCardClient:any={tokens:{user_id:'owner'},state:{protocolVersion:2,generation:1,epoch:1,cursor:1,map:{id:'iseulon'},location:{id:'city-channel'},me:{id:'hero',position:{column:1,row:1},mode:'FIELD',version:2,coins:500,skills:{literacy:0},battleId:null}},
   accept:(currentReturnedState:any)=>{currentCardClient.state=currentReturnedState;},
   request:async(currentRequestPath:string,currentRequestBody:any)=>{
    if(!currentRequestBody&&currentInventoryFailurePending){currentInventoryFailurePending=false;throw new Error('목록 재조회 실패');}
-   if(!currentRequestBody)return {characterVersion:currentCardClient.state.me.version,cards:currentStoredCard?[{...currentStoredCard,currentLiteracy:currentCardClient.state.me.skills.literacy}]:[],
+   if(!currentRequestBody)return {playerVersion:currentCardClient.state.me.version,cards:currentStoredCard?[{...currentStoredCard,currentLiteracy:currentCardClient.state.me.skills.literacy}]:[],
     ...(currentRequestPath.includes('/bookshops/')?{catalog:[{...currentCardDefinition,owned:!!currentStoredCard,learned:'monster_dissection' in currentCardClient.state.me.skills}]}:{})};
    currentCardRequests.push({path:currentRequestPath,body:structuredClone(currentRequestBody)});
    const currentReturnedState=structuredClone(currentCardClient.state);currentReturnedState.me.version++;currentReturnedState.cursor++;

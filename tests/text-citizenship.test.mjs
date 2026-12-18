@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {TextClient} from '../scripts/text-client-core.mjs';
-function createCitizenshipState(){return {protocolVersion:1,generation:1,epoch:1,cursor:1,location:{id:'city-channel'},me:{id:'hero',version:1,mode:'FIELD',position:{column:2,row:3}},map:{id:'iseulon',buildings:[{facilityId:'iseulon-guild',facilityKind:'guild',name:'모험가 길드',entrance:{column:2,row:3}}]}};}
+function createCitizenshipState(){return {protocolVersion:2,generation:1,epoch:1,cursor:1,location:{id:'city-channel'},me:{id:'hero',version:1,mode:'FIELD',position:{column:2,row:3}},map:{id:'iseulon',buildings:[{facilityId:'iseulon-guild',facilityKind:'guild',name:'모험가 길드',entrance:{column:2,row:3}}]}};}
 function createCitizenshipQuote(){return {cityId:'iseulon',policyVersion:3,priceP:200,serverTime:100,expiresAt:160};}
 function setupCitizenshipClient(currentResponseEntries){
  const currentRequestCalls=[];

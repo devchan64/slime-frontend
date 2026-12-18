@@ -50,7 +50,7 @@ export async function executeProcessingCommand(currentTextClient,currentCommandA
       || !/^[0-9]+$/.test(currentQuantityText)||!Number.isSafeInteger(Number(currentQuantityText))||Number(currentQuantityText)<1||Number(currentQuantityText)>1000)throw new Error('재료 ID·등급(low/medium/high)·수량(1~1000)을 확인하세요.');
     const currentQueryParameters=new URLSearchParams({collectionId:currentCollectionIdentifier,grade:currentGradeValue,quantity:currentQuantityText});
     const currentQuoteData=parseRefiningQuote(await currentTextClient.request(currentRequestPrefix+'quote?'+currentQueryParameters));
-    if(captureProcessingContext(currentTextClient.state)!==currentQuoteContext||currentQuoteData.characterVersion!==currentGameState.me.version
+    if(captureProcessingContext(currentTextClient.state)!==currentQuoteContext||currentQuoteData.playerVersion!==currentGameState.me.version
       ||currentQuoteData.quote.collectionId!==currentCollectionIdentifier||currentQuoteData.quote.grade!==currentGradeValue||currentQuoteData.quote.outputQuantity!==Number(currentQuantityText))throw new Error('상태 또는 견적 조건이 변경되었습니다. state 조회 후 다시 견적을 받으세요.');
     currentTextClient.processingQuote={facilityId:currentFacilityIdentifier,context:currentQuoteContext,data:currentQuoteData};
     return formatProcessingRecipe(currentQuoteData.quote)+`\n보유 원재료 ${currentQuoteData.quote.ownedQuantity}개 · 잔고 ${currentQuoteData.ownedCoins}P\n계약 확정: processing create ${currentFacilityIdentifier}`;

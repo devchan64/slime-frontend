@@ -31,18 +31,18 @@ async function selectDirectMessagePeer(currentPeerIdentifier:string){
  let currentDelayedResponse:any;
  const currentClientStub:any={tokens:{access_token:'test'},state:{me:{id:'hero',name:'주인공'},generation:1,members:[{id:'friend',name:'친구'},{id:'other',name:'다른 상대'}]},request:async(currentRequestPath:string,currentRequestBody:any,currentRequestMethod:string)=>{
    if(currentRequestPath.endsWith('/notifications'))return {serverTime:currentInitialTimestamp,count:1,latestMessageId:'1'};
-   if(currentRequestPath.endsWith('/conversations'))return {serverTime:currentInitialTimestamp,entries:[{characterId:'friend',name:'친구',latestMessageId:'1',sentAt:currentInitialTimestamp}],nextCursor:null};
-   if(currentRequestPath.endsWith('/request-id'))return {requestId:currentRequestIdentifier,characterId:'hero',firstSendBefore:currentInitialTimestamp+60,expiresAt:currentInitialTimestamp+30*86400};
+   if(currentRequestPath.endsWith('/conversations'))return {serverTime:currentInitialTimestamp,entries:[{playerId:'friend',name:'친구',latestMessageId:'1',sentAt:currentInitialTimestamp}],nextCursor:null};
+   if(currentRequestPath.endsWith('/request-id'))return {requestId:currentRequestIdentifier,playerId:'hero',firstSendBefore:currentInitialTimestamp+60,expiresAt:currentInitialTimestamp+30*86400};
    if(currentRequestPath==='/v1/direct-messages/messages'){
      currentSendPayloads.push(currentRequestBody);if(currentSendPayloads.length===1)throw new TypeError('응답 유실');return {messageId:'2',sentAt:currentInitialTimestamp};
    }
    if(currentRequestPath.endsWith('/acknowledgements')){currentAcknowledgedMessages.push(...currentRequestBody.messageIds);return {messageIds:currentRequestBody.messageIds};}
-   if(currentRequestPath.includes('/blocks/')){assertDirectMessageBrowser(currentRequestMethod==='PUT','차단은 PUT 전송');currentBlockedValue=currentRequestBody.blocked;return {characterId:'friend',blocked:currentBlockedValue};}
+   if(currentRequestPath.includes('/blocks/')){assertDirectMessageBrowser(currentRequestMethod==='PUT','차단은 PUT 전송');currentBlockedValue=currentRequestBody.blocked;return {playerId:'friend',blocked:currentBlockedValue};}
    if(currentRequestPath.includes('/conversations/')&&currentRequestPath.includes('/messages')){
      currentHistoryRequests++;
      const currentPeerIdentifier=currentRequestPath.split('/')[4];
      const currentOlderPage=currentRequestPath.includes('?before=');
-     const currentHistoryResponse={serverTime:currentInitialTimestamp,peer:{characterId:currentPeerIdentifier,name:currentPeerIdentifier==='friend'?'친구':'다른 상대'},blocked:currentBlockedValue,
+     const currentHistoryResponse={serverTime:currentInitialTimestamp,peer:{playerId:currentPeerIdentifier,name:currentPeerIdentifier==='friend'?'친구':'다른 상대'},blocked:currentBlockedValue,
        entries:[{messageId:currentOlderPage?'1':currentLatestSequence,senderId:currentPeerIdentifier,recipientId:'hero',text:currentHistoryPaging?(currentOlderPage?'이전 대화 본문':currentLatestBody):'<img src=x onerror=alert(1)> 개인 본문',sentAt:currentInitialTimestamp-10,expiresAt:currentExpireHistory?Date.now()/1000+0.6:currentInitialTimestamp+600}],nextCursor:currentHistoryPaging&&!currentOlderPage?'2':null};
      if(currentDelayHistory){currentDelayHistory=false;currentDelayedResponse=currentHistoryResponse;return new Promise(currentResolveCallback=>{currentDeferredHistory=currentResolveCallback;});}
      return currentHistoryResponse;

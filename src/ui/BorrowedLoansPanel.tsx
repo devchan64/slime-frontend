@@ -26,7 +26,7 @@ export function BorrowedLoansPanel({gameSessionClient, actionsAreDisabled}: {gam
     if (pendingLoanRequest.current || !panelSessionMatches()) return;
     pendingLoanRequest.current = true; setIsLoanLoading(true); setCurrentLoanNotice('');
     try {
-      const receivedLoanPage = parseBorrowedLoanPage(await gameSessionClient.request('/v1/game/loans' + (afterLoanIdentifier ? `?after=${encodeURIComponent(afterLoanIdentifier)}` : '')));
+      const receivedLoanPage = parseBorrowedLoanPage(await gameSessionClient.request('/v2/players/me/loans' + (afterLoanIdentifier ? `?after=${encodeURIComponent(afterLoanIdentifier)}` : '')));
       if (!panelSessionMatches()) return;
       loanClockAnchor.current = performance.now(); setLoanClockValue(loanClockAnchor.current);
       setStoredLoanPage(previousLoanPage => ({...receivedLoanPage, entries: afterLoanIdentifier

@@ -9,13 +9,13 @@ dev item remove equipment 개체ID 장비 회수
 dev permit issuers / add 도시ID 경비센터ID / remove 증서ID 여행자증명서 조정
 dev batch recipes / add 품목ID 레벨 수량 / remove 배치ID 수량 생산 배치 조정
 dev items 등록 아이템과 조정 지원 여부 조회
-dev reset RESET <현재 계정 ID> 전체 캐릭터 데이터 영구 삭제·재로그인 (응답 불명 시 retry)
+dev reset RESET <현재 계정 ID> 전체 플레이어 데이터 영구 삭제·재로그인 (응답 불명 시 retry)
 dev history [다음커서] 본인 개발자 변경 이력
 dev add|remove cp|sp|p 수량 포인트 증감 (응답 불명 시 retry)
 dm list [다음커서] / blocks [다음커서] 개인 대화·수신 차단 목록
-dm read 캐릭터ID [이전커서] 개인 대화 조회 (만료·다음 입력 시 화면 지움)
-dm send 캐릭터ID 메시지 / retry 개인 발송·동일 요청 재확인
-dm notice / block 캐릭터ID / unblock 캐릭터ID 알림·수신 차단·해제
+dm read 플레이어ID [이전커서] 개인 대화 조회 (만료·다음 입력 시 화면 지움)
+dm send 플레이어ID 메시지 / retry 개인 발송·동일 요청 재확인
+dm notice / block 플레이어ID / unblock 플레이어ID 알림·수신 차단·해제
 state                  최신 상태 조회
 guards                 현재 필드 경비센터 ID·좌표 조회
 explore mineral|treasure 열 행 광물·보물 탐색
@@ -51,7 +51,7 @@ processing claim 시설ID 계약ID 완성 가공재 수령
 channels               현재 맵의 채널 목록·접속 인원 조회
 channel address 주소   주소로 같은 맵 채널 이동 (예: AA22)
 channel id 채널ID      ID로 같은 맵 채널 이동
-create 닉네임            캐릭터 생성
+create 닉네임            플레이어 생성
 skill 스킬ID           스킬 성장 (SP 소비)
 skills                 보유 스킬·전투 슬롯 조회
 loadout 스킬ID ...     전투 슬롯 전체 교체 (clear: 모두 해제)
@@ -92,7 +92,7 @@ achievements [시즌ID]   현재 또는 이전 시즌 업적·지급 이력 조�
 hunts [다음커서]        본인 사냥 기록·종류별 누적 수량
 party list              과거 파티 기록 조회 (정리 호환)
 party leave             탈퇴
-party kick 캐릭터ID      파티원 추방
+party kick 플레이어ID      파티원 추방
 party disband           해산
 recruitment list         본인 모집 등록 도시 조회
 recruitment register 길드ID  현지 모집 등록
@@ -101,7 +101,7 @@ loans [다음커서]        대여 파티원 목록
 loans participation     대여 전투 참가 예상·제외 사유
 loans remove 대여ID      편성 해제(계약 유지)
 loans candidates 길드ID [다음커서]  모집 후보 조회
-loans add 길드ID 캐릭터ID  조회한 후보를 대여 편성
+loans add 길드ID 플레이어ID  조회한 후보를 대여 편성
 retry                  결과 불명 명령을 같은 요청 ID로 재확인
 help / quit            도움말 / 로그아웃 후 종료`;
 

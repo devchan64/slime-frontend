@@ -266,7 +266,7 @@ export function BattlePanel({ me, battle, actor, selected, disabled, select, exe
     </div>}
     </div></>}
     <div class="battle-help-sections">
-    <section class="battle-status-details" aria-label={t('battle.turnCharacters')}><div class="battle-status">
+    <section class="battle-status-details" aria-label={t('battle.turnUnits')}><div class="battle-status">
     <p class="battle-round-summary">{t('battle.roundStatus',{round:battle.round,name:current?.name ?? t('battle.participant')})}</p>
     {apBattle ? <p>{t(battle.apRecoveryPolicyVersion===2?'battle.apRulesFloor':'battle.apRules')}</p> : <p>{t('battle.actionUsage',{move:t(battle.moved ? 'battle.used' : 'battle.once'),action:t(battle.acted ? 'battle.used' : 'battle.once')})}<br />{t('battle.legacyActionHelp')}</p>}
 

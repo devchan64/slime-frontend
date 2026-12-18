@@ -22,8 +22,8 @@ async function inspectDelayedHuntResponse(changeCurrentSession, rejectedRequestV
     useRef(initialHookValue){const currentHookSlot=currentHookIndex++;return savedHookValues[currentHookSlot]={current:initialHookValue};},
     useEffect(currentEffectCallback){queuedEffectCalls.push(currentEffectCallback);}
   };
-  const currentCharacterState={id:'character-one',version:1};
-  const currentSessionClient={tokens:{user_id:'owner-one'},state:{generation:1,me:currentCharacterState},
+  const currentPlayerState={id:'player-one',version:1};
+  const currentSessionClient={tokens:{user_id:'owner-one'},state:{generation:1,me:currentPlayerState},
     request:()=>new Promise((resolveCurrentRequest,rejectPendingRequest)=>{completeCurrentRequest=resolveCurrentRequest;rejectCurrentRequest=rejectPendingRequest;})};
   try {
     HuntLedgerPanel({gameSessionClient:currentSessionClient});
@@ -44,7 +44,7 @@ test('사냥 원장의 늦은 성공과 오류는 계정·세대·캐릭터 전�
   const changeSessionCases=[
     currentSessionClient=>{currentSessionClient.tokens={user_id:'owner-two'};},
     currentSessionClient=>{currentSessionClient.state.generation++;},
-    currentSessionClient=>{currentSessionClient.state.me={id:'character-two',version:1};},
+    currentSessionClient=>{currentSessionClient.state.me={id:'player-two',version:1};},
     currentSessionClient=>{currentSessionClient.tokens=null;currentSessionClient.state=null;},
     (currentSessionClient,currentCleanupCallbacks)=>{for(const currentCleanupCallback of currentCleanupCallbacks)currentCleanupCallback?.();},
   ];
@@ -70,7 +70,7 @@ test('사냥 기록 페이지는 실패 시 유지되고 재시도·이전·새�
     useRef(initialHookValue){const currentHookSlot=currentHookIndex++;return savedHookValues[currentHookSlot]??(savedHookValues[currentHookSlot]={current:initialHookValue});},
     useEffect(){}
   };
-  const currentSessionClient={tokens:{user_id:'owner-one'},state:{generation:1,me:{id:'character-one'}},request(currentRequestUrl){
+  const currentSessionClient={tokens:{user_id:'owner-one'},state:{generation:1,me:{id:'player-one'}},request(currentRequestUrl){
     requestedLedgerUrls.push(currentRequestUrl);
     return new Promise((resolveCurrentRequest,rejectCurrentRequest)=>{currentRequestResolver=resolveCurrentRequest;currentRequestRejecter=rejectCurrentRequest;});
   }};
@@ -110,6 +110,6 @@ test('사냥 기록 페이지는 실패 시 유지되고 재시도·이전·새�
     findLedgerButton('hunts.refresh').props.onClick();
     await completeLedgerRequest(createLedgerResponse(10,10));
     assert.equal(findLedgerButton('hunts.previous').props.disabled,true);
-    assert.deepEqual(requestedLedgerUrls,[0,10,10,0,10,0].map(currentLedgerCursor=>'/v1/characters/me/hunts?after='+currentLedgerCursor+'&limit=10'));
+    assert.deepEqual(requestedLedgerUrls,[0,10,10,0,10,0].map(currentLedgerCursor=>'/v2/players/me/hunts?after='+currentLedgerCursor+'&limit=10'));
   }finally{globalThis.huntSessionHarness=previousTestHarness;}
 });

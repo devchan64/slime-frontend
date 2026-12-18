@@ -29,13 +29,13 @@ async function inspectParcelPanelSession(currentSessionMutation){
     const previousStateWrites=currentStateWrites;
     currentSessionMutation(currentSessionClient,currentCleanupCallbacks);
     currentQuoteButton.props.onClick();assert.equal(currentRequestCount,1);
-    resolvePendingRequest({characterVersion:1,serverTime:100,nextCursor:null,entries:[]});
+    resolvePendingRequest({playerVersion:1,serverTime:100,nextCursor:null,entries:[]});
     await new Promise(currentResolveValue=>setImmediate(currentResolveValue));
     return currentStateWrites-previousStateWrites;
   }finally{globalThis.parcelPanelHarness=previousHarnessValue;}
 }
 
-test('계정 소포 목록은 계정·캐릭터·세대 변경에서 폐기하고 이동·조우 중에는 유지한다',async()=>{
+test('계정 소포 목록은 계정·플레이어·세대 변경에서 폐기하고 이동·조우 중에는 유지한다',async()=>{
   for(const currentSessionMutation of [
     currentSessionClient=>{currentSessionClient.tokens.user_id='other';},
     currentSessionClient=>{currentSessionClient.state.generation++;},

@@ -43,10 +43,10 @@ test('재접속은 설치된 cursor를 요청하고 복구 승인 후 연속 이
  class Socket {static OPEN=1;readyState=1;sent=[];closed=false;constructor(){ws=this;}send(data){this.sent.push(JSON.parse(data));}close(){this.closed=true;this.onclose?.();}}
  try {
   Object.assign(globalThis,{WebSocket:Socket,document:{addEventListener:(name,fn)=>listeners.set(name,fn),removeEventListener:name=>listeners.delete(name)},location:{href:'http://localhost/'},setInterval:()=>{intervals.add(++id);return id;},clearInterval:id=>intervals.delete(id),setTimeout:()=>++id,clearTimeout:()=>{}});
-  const state=cursor=>({protocolVersion:1,generation:3,epoch:4,cursor,serverTime:100,me:{id:'hero'},location:{id:'map:meadow'}});
+  const state=cursor=>({protocolVersion:2,generation:3,epoch:4,cursor,serverTime:100,me:{id:'hero'},location:{id:'map:meadow'}});
   const client=new Client();client.stopped=false;client.state=state(8);client.request=async()=>({ticket:'test',resumeSupported:true});client.onState=s=>applied.push(s.cursor);
   await client.connect();ws.onopen();
-  assert.deepEqual(ws.sent[0],{ticket:'test',protocolVersion:1,resume:{generation:3,epoch:4,cursor:8}});
+  assert.deepEqual(ws.sent[0],{ticket:'test',protocolVersion:2,resume:{generation:3,epoch:4,cursor:8}});
   ws.onmessage({data:JSON.stringify({type:'resumed',generation:3,epoch:4,cursor:8})});
   assert.equal(intervals.size,1);assert.equal(listeners.size,3);assert.deepEqual(applied,[]);
   ws.onmessage({data:JSON.stringify({type:'state',state:state(9)})});assert.deepEqual(applied,[9]);
@@ -55,7 +55,7 @@ test('재접속은 설치된 cursor를 요청하고 복구 승인 후 연속 이
   ws.onmessage({data:JSON.stringify({type:'snapshot',state:state(11)})});assert.equal(client.state.cursor,11);
   client.disconnect();assert.equal(intervals.size,0);
   const old=new Client();old.stopped=false;old.state=state(8);old.request=async()=>({ticket:'old'});
-  await old.connect();ws.onopen();assert.deepEqual(ws.sent[0],{ticket:'old',protocolVersion:1});
+  await old.connect();ws.onopen();assert.deepEqual(ws.sent[0],{ticket:'old',protocolVersion:2});
   ws.onmessage({data:JSON.stringify({type:'resumed',generation:3,epoch:4,cursor:8})});assert.equal(ws.closed,true);
   old.disconnect();
  } finally {for(const [key,value] of Object.entries(originals)){if(value===undefined)delete globalThis[key];else globalThis[key]=value;}}
@@ -68,7 +68,7 @@ test('마지막 이벤트 유실은 heartbeat head로 발견하고 정상 지연
  class Socket {static OPEN=1;readyState=1;closed=false;constructor(){ws=this;}send(){}close(){this.closed=true;this.onclose?.();}}
  try {
   Object.assign(globalThis,{WebSocket:Socket,document:{addEventListener(){},removeEventListener(){}},location:{href:'http://localhost/'},setInterval:()=>++id,clearInterval:()=>{},setTimeout:(fn,delay)=>{timers.set(++id,{fn,delay});return id;},clearTimeout:key=>timers.delete(key)});
-  const state=(epoch,cursor)=>({protocolVersion:1,generation:3,epoch,cursor,serverTime:100,me:{id:'hero'},location:{id:'map:meadow'}});
+  const state=(epoch,cursor)=>({protocolVersion:2,generation:3,epoch,cursor,serverTime:100,me:{id:'hero'},location:{id:'map:meadow'}});
   const client=new Client();client.stopped=false;client.state=state(4,8);client.request=async()=>({ticket:'test'});
   const frame=msg=>ws.onmessage({data:JSON.stringify(msg)});
   await client.connect();ws.onopen();frame({type:'snapshot',state:state(4,8)});
@@ -95,7 +95,7 @@ test('ACK는 적용한 서버 상태만 묶어 확인하고 HTTP의 더 큰 curs
  class Socket {static OPEN=1;readyState=1;sent=[];constructor(){ws=this;}send(data){this.sent.push(JSON.parse(data));}close(){this.onclose?.();}}
  try {
   Object.assign(globalThis,{WebSocket:Socket,document:{addEventListener(){},removeEventListener(){}},location:{href:'http://localhost/'},setInterval:()=>++id,clearInterval:()=>{},setTimeout:(fn,delay)=>{timers.set(++id,{fn,delay});return id;},clearTimeout:key=>timers.delete(key)});
-  const state=cursor=>({protocolVersion:1,generation:3,epoch:4,cursor,serverTime:100,me:{id:'hero'},location:{id:'map:meadow'}});
+  const state=cursor=>({protocolVersion:2,generation:3,epoch:4,cursor,serverTime:100,me:{id:'hero'},location:{id:'map:meadow'}});
   const client=new Client();client.stopped=false;client.state=state(8);client.request=async()=>({ticket:'test',resumeSupported:true,ackSupported:true});
   const frame=msg=>ws.onmessage({data:JSON.stringify(msg)});
   await client.connect();ws.onopen();frame({type:'resumed',generation:3,epoch:4,cursor:8});
@@ -305,7 +305,7 @@ test('복귀 검증은 진행 중 토큰 갱신을 공유하고 서버 복구 �
  try {
   Object.assign(globalThis,{WebSocket:Socket,document:new EventTarget(),location:{href:'http://localhost/'},setInterval:()=>++id,clearInterval:()=>{},setTimeout:(fn,delay)=>{timers.set(++id,{fn,delay});return id;},clearTimeout:key=>timers.delete(key)});
   const client=new Client();client.stopped=false;client.tokens={access_token:'old',refresh_token:'refresh'};
-  client.state={protocolVersion:1,generation:2,epoch:3,cursor:4,location:{id:'map:meadow'}};
+  client.state={protocolVersion:2,generation:2,epoch:3,cursor:4,location:{id:'map:meadow'}};
   client.onStatus=(ready)=>statuses.push(ready);
   t.mock.method(globalThis,'fetch',async url=>{requests.push(url);return new Promise(resolve=>finish=resolve);});
   client.request=async path=>{requests.push(path);return {ticket:'test',resumeSupported:true};};
@@ -317,7 +317,7 @@ test('복귀 검증은 진행 중 토큰 갱신을 공유하고 서버 복구 �
   finish(Response.json({access_token:'new',expires_in:900}));await refresh;await resume;
   assert.equal(requests.filter(path=>path==='https://login.example/oauth2/token').length,1);
   assert.equal(statuses.at(-1),false);ws.onopen();
-  assert.deepEqual(ws.sent,[{ticket:'test',protocolVersion:1,resume:{generation:2,epoch:3,cursor:4}}]);
+  assert.deepEqual(ws.sent,[{ticket:'test',protocolVersion:2,resume:{generation:2,epoch:3,cursor:4}}]);
   ws.onmessage({data:JSON.stringify({type:'resumed',generation:2,epoch:3,cursor:4})});assert.equal(statuses.at(-1),true);
   assert.equal(ws.sent.some(frame=>frame.type==='activity'),false);
   client.disconnect();const count=requests.length;await client.resumeSession();assert.equal(requests.length,count);
@@ -348,7 +348,7 @@ test('응답 없는 소켓은 close 통지 없이도 30초에 해제하고 마�
  class Socket {static OPEN=1;readyState=1;sent=[];constructor(){ws=this;}send(data){this.sent.push(JSON.parse(data));}close(){this.closed=true;}}
  try {
   Object.assign(globalThis,{WebSocket:Socket,document:new EventTarget(),location:{href:'http://localhost/'},performance:{now:()=>now},setInterval:fn=>{intervals.set(++id,fn);return id;},clearInterval:key=>intervals.delete(key),setTimeout:(fn,delay)=>{timers.set(++id,{fn,delay});return id;},clearTimeout:key=>timers.delete(key)});
-  const client=new Client();client.stopped=false;client.state={protocolVersion:1,generation:3,epoch:4,cursor:8,location:{id:'map:meadow'}};
+  const client=new Client();client.stopped=false;client.state={protocolVersion:2,generation:3,epoch:4,cursor:8,location:{id:'map:meadow'}};
   client.request=async()=>({ticket:'test',resumeSupported:true});client.onStatus=ready=>statuses.push(ready);
   await client.connect();ws.onopen();ws.onmessage({data:JSON.stringify({type:'resumed',generation:3,epoch:4,cursor:8})});
   const old=ws,check=[...intervals.values()][0];
@@ -481,7 +481,7 @@ test('주소 이동 명령 뒤 이전 채널 메시지를 버리고 새 채널�
  const createdSocketEntries=[],receivedChatEntries=[],issuedCommandEntries=[];
  class ChannelSocketDouble {static OPEN=1;readyState=1;closed=false;constructor(){createdSocketEntries.push(this);}send(){}close(){this.closed=true;this.onclose?.();}}
  const activeGameClient=new Client();
- const initialChannelState={protocolVersion:1,generation:1,epoch:2,cursor:8,me:{version:7},map:{id:'meadow'},channel:{id:'channel-one',address:'a1',mapDefinitionId:'meadow'},location:{id:'channel-one',chatRoomId:'channel-one'}};
+ const initialChannelState={protocolVersion:2,generation:1,epoch:2,cursor:8,me:{version:7},map:{id:'meadow'},channel:{id:'channel-one',address:'a1',mapDefinitionId:'meadow'},location:{id:'channel-one',chatRoomId:'channel-one'}};
  const movedChannelState={...initialChannelState,epoch:3,cursor:1,me:{version:8},channel:{id:'channel-two',address:'aa22',mapDefinitionId:'meadow'},location:{id:'channel-two',chatRoomId:'channel-two'}};
  const deliverChannelMessages=(currentSocketEntry,currentGameSnapshot,currentMessageText)=>currentSocketEntry.onmessage({data:JSON.stringify({type:'chat',generation:currentGameSnapshot.generation,epoch:currentGameSnapshot.epoch,room:currentGameSnapshot.location.chatRoomId,messages:[{text:currentMessageText}]})});
  try {
@@ -517,7 +517,7 @@ test('채널 이동 전에 발급 중이던 채팅 티켓은 이동 후 사용�
  let finishTicketRequest,createdSocketCount=0;
  class ChannelSocketDouble {static OPEN=1;constructor(){createdSocketCount++;}close(){}}
  const activeGameClient=new Client();
- const initialChannelState={protocolVersion:1,generation:1,epoch:2,cursor:8,me:{version:7},location:{id:'channel-one',chatRoomId:'channel-one'}};
+ const initialChannelState={protocolVersion:2,generation:1,epoch:2,cursor:8,me:{version:7},location:{id:'channel-one',chatRoomId:'channel-one'}};
  try {
   globalThis.WebSocket=ChannelSocketDouble;globalThis.location={href:'http://localhost/'};
   activeGameClient.stopped=false;activeGameClient.accept(initialChannelState);
@@ -534,7 +534,7 @@ test('채널 이동 전에 발급 중이던 채팅 티켓은 이동 후 사용�
 test('서버 시계는 HTTP 왕복 시간을 반영하고 오래된 상태로 뒤로 이동하지 않는다',async(currentTestContext)=>{
  let currentMonotonicTime=0;
  currentTestContext.mock.method(performance,'now',()=>currentMonotonicTime);
- const currentServerState={messages:[],protocolVersion:1,generation:3,epoch:4,cursor:1,serverTime:100,me:{id:'hero'},location:{id:'map:meadow'}};
+ const currentServerState={messages:[],protocolVersion:2,generation:3,epoch:4,cursor:1,serverTime:100,me:{id:'hero'},location:{id:'map:meadow'}};
  currentTestContext.mock.method(globalThis,'fetch',async()=>{currentMonotonicTime=200;return Response.json(currentServerState);});
  const currentGameClient=new Client();
  assert.throws(()=>currentGameClient.readServerTimestamp());
@@ -578,7 +578,7 @@ test('서버 재시작 종료 1012는 세션과 cursor를 유지해 새 티켓�
  try {
   currentGameClient.stopped=false;
   currentGameClient.tokens={user_id:'hero',access_token:'original-session'};
-  currentGameClient.state={protocolVersion:1,generation:3,epoch:4,cursor:8,serverTime:100,me:{id:'hero'},location:{id:'meadow'}};
+  currentGameClient.state={protocolVersion:2,generation:3,epoch:4,cursor:8,serverTime:100,me:{id:'hero'},location:{id:'meadow'}};
   let currentTicketCount=0;
   currentGameClient.request=async currentRequestPath=>{
    assert.equal(currentRequestPath,'/v1/realtime/tickets');
@@ -596,7 +596,7 @@ test('서버 재시작 종료 1012는 세션과 cursor를 유지해 새 티켓�
   assert.equal(currentCreatedSockets.length,2);
   const currentReplacementSocket=currentCreatedSockets[1];
   currentReplacementSocket.onopen();
-  assert.deepEqual(currentReplacementSocket.sent[0],{ticket:'ticket-2',protocolVersion:1,resume:{generation:3,epoch:4,cursor:8}});
+  assert.deepEqual(currentReplacementSocket.sent[0],{ticket:'ticket-2',protocolVersion:2,resume:{generation:3,epoch:4,cursor:8}});
   currentReplacementSocket.onmessage({data:JSON.stringify({type:'resumed',generation:3,epoch:4,cursor:8})});
   currentPreviousSocket.onmessage({data:JSON.stringify({type:'state',state:{...currentGameClient.state,cursor:99}})});
   assert.equal(currentGameClient.state.cursor,8);
@@ -624,7 +624,7 @@ for(const currentTransitionKind of ['channel','session','disconnect']){
    close(){this.readyState=3;this.onclose?.();}
   }
   const currentGameClient=new Client();
-  const currentInitialState={protocolVersion:1,generation:1,epoch:2,cursor:0,me:{id:'hero',version:1},location:{id:'first',chatRoomId:'first'}};
+  const currentInitialState={protocolVersion:2,generation:1,epoch:2,cursor:0,me:{id:'hero',version:1},location:{id:'first',chatRoomId:'first'}};
   try{
    globalThis.WebSocket=PendingChatSocket;globalThis.location={href:'http://localhost/'};
    currentGameClient.stopped=false;currentGameClient.accept(currentInitialState);

@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {TextClient} from '../scripts/text-client-core.mjs';
 const CURRENT_CONTRACT_IDENTIFIER='11111111-1111-4111-8111-111111111111';
-function createConsumableState(currentCharacterVersion=4){return {protocolVersion:1,generation:1,epoch:1,cursor:currentCharacterVersion,me:{id:'character',version:currentCharacterVersion,mode:'FIELD',position:{column:2,row:3}},map:{buildings:[{facilityId:'iseulon-workshop',facilityKind:'workshop',entrance:{column:2,row:3}}]}};}
-function createConsumableQuote(){return {characterVersion:4,ownedCoins:10,quoteToken:'a'.repeat(64),quote:{definitionId:'clean-bandage',definitionSnapshot:{name:'깨끗한 붕대',englishName:'Clean bandage'},quantity:2,costP:2,durationSeconds:60,unitCostP:1,unitDurationSeconds:30},materials:[{quantity:4,ownedQuantity:4,nameTranslations:{ko:'실',en:'Thread'}}]};}
+function createConsumableState(currentPlayerVersion=4){return {protocolVersion:2,generation:1,epoch:1,cursor:currentPlayerVersion,me:{id:'player',version:currentPlayerVersion,mode:'FIELD',position:{column:2,row:3}},map:{buildings:[{facilityId:'iseulon-workshop',facilityKind:'workshop',entrance:{column:2,row:3}}]}};}
+function createConsumableQuote(){return {playerVersion:4,ownedCoins:10,quoteToken:'a'.repeat(64),quote:{definitionId:'clean-bandage',definitionSnapshot:{name:'깨끗한 붕대',englishName:'Clean bandage'},quantity:2,costP:2,durationSeconds:60,unitCostP:1,unitDurationSeconds:30},materials:[{quantity:4,ownedQuantity:4,nameTranslations:{ko:'실',en:'Thread'}}]};}
 function createConsumableClient(currentResponseEntries){
  const currentRequestEntries=[];
  const currentTextClient=new TextClient('http://localhost:18080',{fetcher:async(currentRequestUrl,currentRequestOptions)=>{

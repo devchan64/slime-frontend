@@ -15,7 +15,7 @@ const currentFixtureClient={tokens:{user_id:'owner'},state:{generation:1,me:{id:
   {id:'iseulon',thumbnailId:'image.ui.world-map.iseulon',name:'이슬온',nameTranslations:{ko:'이슬온',en:'Iseulon'},safeTown:true,column:0,row:0,connections:[{id:'east-gate',targetWaypointId:'west-gate',target:'reedhaven',direction:'east'}]},
   {id:'reedhaven',thumbnailId:'image.ui.world-map.reedhaven',name:'갈대나루',nameTranslations:{ko:'갈대나루',en:'Reedhaven'},safeTown:true,column:1,row:0,connections:[{id:'west-gate',targetWaypointId:'east-gate',target:'iseulon',direction:'west'}]},
  ]};
- return {serverTime:30,characterVersion:2,entries:[{eventId:'second',title:'물길 너머의 생활',acceptedAt:10,completedAt:null,moneyP:5,status:'ACCEPTED',materialsSufficient:false,giver:currentJournalNpc,receiver:currentJournalNpc,items:[{itemId:'protein-jelly',required:2,owned:0,nameTranslations:{ko:'단백질젤리',en:'Protein jelly'}}]}]};
+ return {serverTime:30,playerVersion:2,entries:[{eventId:'second',title:'물길 너머의 생활',acceptedAt:10,completedAt:null,moneyP:5,status:'ACCEPTED',materialsSufficient:false,giver:currentJournalNpc,receiver:currentJournalNpc,items:[{itemId:'protein-jelly',required:2,owned:0,nameTranslations:{ko:'단백질젤리',en:'Protein jelly'}}]}]};
 }};
 const waitRenderCycle=()=>new Promise(currentWaitResolver=>setTimeout(currentWaitResolver,120));
 function verifyDestinationCondition(currentConditionValue:unknown,currentAssertionLabel:string){if(!currentConditionValue)throw new Error(currentAssertionLabel);currentAssertionLabels.push(currentAssertionLabel);}

@@ -24,7 +24,7 @@ async function waitSocketConnection(){
  }else{
   assertBrowserCondition(await currentGameClient.loginWithCognito(currentTestContext.exchangeRequests.shift()),'로그인 실패');
   await waitSocketConnection();
-  await currentGameClient.command('/v1/characters/me',{nickname:'분리브라우저모험가'});
+  await currentGameClient.command('/v2/players/me',{nickname:'분리브라우저모험가'});
   await currentGameClient.command('/v1/world/enter');
   const currentCharacterBefore=structuredClone(currentGameClient.state!.me);
   const currentGenerationBefore=currentGameClient.state!.generation;

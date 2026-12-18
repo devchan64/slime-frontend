@@ -39,7 +39,7 @@ export function CharacterPortrait({ playIdleAnimation = false }: CharacterPortra
   const currentPortraitViewbox = `${currentPortraitRect.x} ${currentPortraitRect.y} ${currentPortraitRect.width} ${currentPortraitRect.height}`;
   return <svg class="character-portrait" width={CHARACTER_PORTRAIT_BASE.rect.width} height={CHARACTER_PORTRAIT_BASE.rect.height}
     viewBox={`0 0 ${CHARACTER_PORTRAIT_BASE.rect.width} ${CHARACTER_PORTRAIT_BASE.rect.height}`}
-    role="img" aria-label={translatePortraitLabel("character.portrait")} overflow="hidden">
+    role="img" aria-label={translatePortraitLabel("player.portrait")} overflow="hidden">
     <svg x={CHARACTER_PORTRAIT_BASE.anchor.x - currentPortraitFrame.anchor.x}
       y={CHARACTER_PORTRAIT_BASE.anchor.y - currentPortraitFrame.anchor.y}
       width={currentPortraitRect.width} height={currentPortraitRect.height} viewBox={currentPortraitViewbox} overflow="hidden">

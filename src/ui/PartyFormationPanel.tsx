@@ -20,10 +20,10 @@ export function PartyFormationPanel({gameSessionClient,currentFacilityIdentifier
   const [currentFormationUncertain,setCurrentFormationUncertain]=useState(false);
   const activePanelReference=useRef(false),pendingRequestReference=useRef(false);
   const originalCommandReference=useRef<PendingFormationRequest|null>(null);
-  const originalSessionReference=useRef({owner:gameSessionClient.tokens?.user_id,generation:gameSessionClient.state?.generation,epoch:gameSessionClient.state?.epoch,location:gameSessionClient.state?.location?.id,character:gameSessionClient.state?.me.id,
+  const originalSessionReference=useRef({owner:gameSessionClient.tokens?.user_id,generation:gameSessionClient.state?.generation,epoch:gameSessionClient.state?.epoch,location:gameSessionClient.state?.location?.id,playerId:gameSessionClient.state?.me.id,
     map:gameSessionClient.state?.map.id,position:createPositionIdentity(gameSessionClient.state?.me.position)});
   function formationSessionMatches(){return activePanelReference.current&&gameSessionClient.tokens?.user_id===originalSessionReference.current.owner
-    &&gameSessionClient.state?.generation===originalSessionReference.current.generation&&gameSessionClient.state?.me.id===originalSessionReference.current.character
+    &&gameSessionClient.state?.generation===originalSessionReference.current.generation&&gameSessionClient.state?.me.id===originalSessionReference.current.playerId
     &&gameSessionClient.state?.epoch===originalSessionReference.current.epoch&&gameSessionClient.state?.location?.id===originalSessionReference.current.location
     &&gameSessionClient.state?.map.id===originalSessionReference.current.map&&gameSessionClient.state?.me.mode==='FIELD'
     &&createPositionIdentity(gameSessionClient.state?.me.position)===originalSessionReference.current.position;}
@@ -34,11 +34,11 @@ export function PartyFormationPanel({gameSessionClient,currentFacilityIdentifier
     finally{pendingRequestReference.current=false;if(formationSessionMatches())setCurrentRequestPending(false);}
   }
   async function loadFormationContents(currentPageCursor?:string){
-    const currentReceivedPage=currentFacilityIdentifier?parsePartyCandidatePage(await gameSessionClient.request(`/v1/game/guilds/${encodeURIComponent(currentFacilityIdentifier!)}/party-candidates${currentPageCursor?'?after='+encodeURIComponent(currentPageCursor):''}`),originalSessionReference.current.map!):null;
+    const currentReceivedPage=currentFacilityIdentifier?parsePartyCandidatePage(await gameSessionClient.request(`/v2/game/guilds/${encodeURIComponent(currentFacilityIdentifier!)}/party-candidates${currentPageCursor?'?after='+encodeURIComponent(currentPageCursor):''}`),originalSessionReference.current.map!):null;
     const currentLoanEntries:BorrowedLoanEntry[]=[];let currentLoanCursor:string|null=null;
     const currentVisitedCursors=new Set<string>();
     do{
-      const currentLoanPage=parseBorrowedLoanPage(await gameSessionClient.request('/v1/game/loans'+(currentLoanCursor?'?after='+encodeURIComponent(currentLoanCursor):'')));
+      const currentLoanPage=parseBorrowedLoanPage(await gameSessionClient.request('/v2/players/me/loans'+(currentLoanCursor?'?after='+encodeURIComponent(currentLoanCursor):'')));
       currentLoanEntries.push(...currentLoanPage.entries);currentLoanCursor=currentLoanPage.nextCursor;
       if(currentLoanCursor&&currentVisitedCursors.has(currentLoanCursor))throw new Error('대여 목록 페이지가 반복되었습니다.');
       if(currentLoanCursor)currentVisitedCursors.add(currentLoanCursor);
@@ -88,20 +88,20 @@ export function PartyFormationPanel({gameSessionClient,currentFacilityIdentifier
     {currentFormationLoaded&&<div>
       <p>{translateFormationText('formation.count',{count:currentSelectedMembers.filter(currentLoanEntry=>!currentLoanEntry.expired).length+1})}</p>
       <p>{translateFormationText(currentFacilityIdentifier?'formation.help':'formation.fieldHelp')}</p>
-      <ul class="bag-items"><li><strong>{translateFormationText(gameSessionClient.state?.party && gameSessionClient.state.party.leader !== gameSessionClient.state.me.id ? 'formation.partyMemberSelf' : 'formation.partyOwnerName',{name:gameSessionClient.state?.me.name ?? translateFormationText('app.unknownPartyMember')})}</strong></li>{currentSelectedMembers.map(currentLoanEntry=><li key={currentLoanEntry.id}><strong>{displayFormationMemberName(currentLoanEntry.sourceCharacterId,currentLoanEntry.name)}</strong>{currentLoanEntry.expired&&<span>{translateFormationText('formation.expired')}</span>}
+      <ul class="bag-items"><li><strong>{translateFormationText(gameSessionClient.state?.party && gameSessionClient.state.party.leader !== gameSessionClient.state.me.id ? 'formation.partyMemberSelf' : 'formation.partyOwnerName',{name:gameSessionClient.state?.me.name ?? translateFormationText('app.unknownPartyMember')})}</strong></li>{currentSelectedMembers.map(currentLoanEntry=><li key={currentLoanEntry.id}><strong>{displayFormationMemberName(currentLoanEntry.sourcePlayerId,currentLoanEntry.name)}</strong>{currentLoanEntry.expired&&<span>{translateFormationText('formation.expired')}</span>}
         <button class="secondary compact" disabled={currentControlsDisabled} onClick={()=>void submitFormationChange({action:'REMOVE',loanId:currentLoanEntry.id,
           path:`/v1/game/borrowed-party/${encodeURIComponent(currentLoanEntry.id)}/remove`,body:{requestId:crypto.randomUUID(),expectedVersion:gameSessionClient.state!.me.version}})}>{translateFormationText('formation.remove')}</button></li>)}</ul>
       {currentCandidatePage&&<>
       {!currentCandidatePage.entries.length&&<p>{translateFormationText('formation.empty')}</p>}
       <ul class="bag-items">{currentCandidatePage.entries.map(currentCandidateEntry=>{
-        const currentAlreadySelected=currentSelectedMembers.some(currentLoanEntry=>!currentLoanEntry.expired&&currentLoanEntry.sourceCharacterId===currentCandidateEntry.characterId);
-        return <li key={currentCandidateEntry.characterId}><strong>{displayFormationMemberName(currentCandidateEntry.characterId,currentCandidateEntry.name)}</strong>{currentCandidateEntry.source==='GUILD'&&<p>{translateFormationText('formation.noviceTerms')}</p>}<p>{translateFormationText(currentAlreadySelected?'formation.selected':PARTY_CANDIDATE_LABELS[currentCandidateEntry.status])}</p>
+        const currentAlreadySelected=currentSelectedMembers.some(currentLoanEntry=>!currentLoanEntry.expired&&currentLoanEntry.sourcePlayerId===currentCandidateEntry.playerId);
+        return <li key={currentCandidateEntry.playerId}><strong>{displayFormationMemberName(currentCandidateEntry.playerId,currentCandidateEntry.name)}</strong>{currentCandidateEntry.source==='GUILD'&&<p>{translateFormationText('formation.noviceTerms')}</p>}<p>{translateFormationText(currentAlreadySelected?'formation.selected':PARTY_CANDIDATE_LABELS[currentCandidateEntry.status])}</p>
           <button class="secondary compact" disabled={currentControlsDisabled||currentAlreadySelected||!['AVAILABLE','ALREADY_BORROWED'].includes(currentCandidateEntry.status)||currentSelectedMembers.filter(currentLoanEntry=>!currentLoanEntry.expired).length>=3}
             onClick={()=>setCurrentSelectedCandidate(currentCandidateEntry)}>{translateFormationText('formation.choose')}</button></li>;
       })}</ul>
-      {currentSelectedCandidate&&<div class="guild-sale-quote"><strong>{translateFormationText('formation.confirmName',{name:displayFormationMemberName(currentSelectedCandidate.characterId,currentSelectedCandidate.name)})}</strong>
-        <button class="compact" disabled={currentControlsDisabled} onClick={()=>void submitFormationChange({action:'ADD',path:`/v1/game/guilds/${encodeURIComponent(currentFacilityIdentifier!)}/party-members`,
-          body:{requestId:crypto.randomUUID(),expectedVersion:gameSessionClient.state!.me.version,characterId:currentSelectedCandidate.characterId}})}>{translateFormationText('formation.add')}</button></div>}
+      {currentSelectedCandidate&&<div class="guild-sale-quote"><strong>{translateFormationText('formation.confirmName',{name:displayFormationMemberName(currentSelectedCandidate.playerId,currentSelectedCandidate.name)})}</strong>
+        <button class="compact" disabled={currentControlsDisabled} onClick={()=>void submitFormationChange({action:'ADD',path:`/v2/game/guilds/${encodeURIComponent(currentFacilityIdentifier!)}/party-members`,
+          body:{requestId:crypto.randomUUID(),expectedVersion:gameSessionClient.state!.me.version,playerId:currentSelectedCandidate.playerId}})}>{translateFormationText('formation.add')}</button></div>}
       {currentCandidatePage.nextCursor&&<button class="secondary compact" disabled={currentControlsDisabled} onClick={()=>void runFormationRequest(()=>loadFormationContents(currentCandidatePage.nextCursor!))}>{translateFormationText('formation.next')}</button>}
       </>}
     </div>}

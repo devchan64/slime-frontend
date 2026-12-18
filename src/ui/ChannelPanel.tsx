@@ -19,12 +19,12 @@ export function ChannelPanel({gameSessionClient,currentGameState,actionsAreDisab
   const [currentResultUncertain,setCurrentResultUncertain]=useState(false);
   const activePanelReference=useRef(false);
   const pendingRequestReference=useRef(false);
-  const initialSessionReference=useRef({owner:gameSessionClient.tokens?.user_id,character:currentGameState.me.id,
+  const initialSessionReference=useRef({owner:gameSessionClient.tokens?.user_id,playerId:currentGameState.me.id,
     generation:currentGameState.generation,epoch:currentGameState.epoch,location:currentGameState.location.id});
   function channelSessionMatches(){
     const currentClientState=gameSessionClient.state;
     return activePanelReference.current && gameSessionClient.tokens?.user_id===initialSessionReference.current.owner
-      && currentClientState?.me.id===initialSessionReference.current.character && currentClientState.generation===initialSessionReference.current.generation
+      && currentClientState?.me.id===initialSessionReference.current.playerId && currentClientState.generation===initialSessionReference.current.generation
       && currentClientState.epoch===initialSessionReference.current.epoch && currentClientState.location.id===initialSessionReference.current.location;
   }
   async function refreshChannelListing(){

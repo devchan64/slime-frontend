@@ -4,7 +4,7 @@ const TIMED_EVENT_EXTRA_KEYS=['offerId','type','periodId','acceptanceEndsAt','de
 const validTimedEventTimestamp=currentTimestampValue=>typeof currentTimestampValue==='number'&&Number.isFinite(currentTimestampValue)&&currentTimestampValue>=0;
 export function parseTimedEventPage(currentResponseValue){
  if(!currentResponseValue||typeof currentResponseValue!=='object'||!Array.isArray(currentResponseValue.entries)
-   ||Object.keys(currentResponseValue).sort().join(',')!==['serverTime','characterVersion','npc','entries','nextOffset','acceptedCount','maximumAcceptedCount'].sort().join(',')
+   ||Object.keys(currentResponseValue).sort().join(',')!==['serverTime','playerVersion','npc','entries','nextOffset','acceptedCount','maximumAcceptedCount'].sort().join(',')
    ||currentResponseValue.entries.length>50||!(currentResponseValue.nextOffset===null||Number.isSafeInteger(currentResponseValue.nextOffset)&&currentResponseValue.nextOffset>=50))throw new Error(TIMED_EVENT_ERROR_TEXT);
  const currentSeenOffers=new Set();
  const currentProjectedEntries=currentResponseValue.entries.map(currentEntryValue=>{
@@ -27,7 +27,7 @@ export function parseTimedEventPage(currentResponseValue){
  });
  // 재료·보상·행동 조건의 공통 계약은 기존 NPC 검증기를 사용한다.
  const currentNpcIdentity=currentResponseValue.npc??{id:'journal',name:'journal',cityId:'journal',facilityId:'journal'};
- parseNpcDialogue({serverTime:currentResponseValue.serverTime,characterVersion:currentResponseValue.characterVersion,
+ parseNpcDialogue({serverTime:currentResponseValue.serverTime,playerVersion:currentResponseValue.playerVersion,
   npc:currentNpcIdentity,entries:currentProjectedEntries,acceptedCount:currentResponseValue.acceptedCount,maximumAcceptedCount:currentResponseValue.maximumAcceptedCount});
  return currentResponseValue;
 }
@@ -42,6 +42,6 @@ export function validateTimedEventAction(currentActionResponse,currentRequestedE
    ||currentReturnedEntry.type!==currentRequestedEntry.type||currentReturnedEntry.periodId!==currentRequestedEntry.periodId
    ||!['ACCEPTED','COMPLETED'].includes(currentReturnedEntry.status)||currentActionName==='complete'&&currentReturnedEntry.status!=='COMPLETED'
    ||JSON.stringify(currentReturnedEntry.items?.map(currentItemEntry=>[currentItemEntry.itemId,currentItemEntry.required]))!==JSON.stringify(currentRequestedEntry.items.map(currentItemEntry=>[currentItemEntry.itemId,currentItemEntry.required])))throw new Error(TIMED_EVENT_ERROR_TEXT);
- parseTimedEventPage({serverTime:currentReturnedState.serverTime,characterVersion:currentReturnedState.me.version,npc:null,
+ parseTimedEventPage({serverTime:currentReturnedState.serverTime,playerVersion:currentReturnedState.me.version,npc:null,
   entries:[currentReturnedEntry],nextOffset:null,acceptedCount:0,maximumAcceptedCount:5});
 }

@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import {TextClient} from '../scripts/text-client-core.mjs';
 import {formatParcelListing} from '../scripts/text-parcel-commands.mjs';
 const CURRENT_PARCEL_IDENTIFIER='11111111-1111-4111-8111-111111111111';
-function createParcelState(){return {protocolVersion:1,generation:1,epoch:1,cursor:1,me:{id:'character',version:4,mode:'FIELD',position:{column:2,row:3}},map:{buildings:[{facilityId:'iseulon-guild',facilityKind:'guild',entrance:{column:2,row:3}}]}};}
-function createParcelReceipt(){return {parcelId:CURRENT_PARCEL_IDENTIFIER,characterId:'character',facilityId:'iseulon-guild',claimedAt:120,attachments:[{kind:'money',amountP:7}]};}
+function createParcelState(){return {protocolVersion:2,generation:1,epoch:1,cursor:1,me:{id:'player',version:4,mode:'FIELD',position:{column:2,row:3}},map:{buildings:[{facilityId:'iseulon-guild',facilityKind:'guild',entrance:{column:2,row:3}}]}};}
+function createParcelReceipt(){return {parcelId:CURRENT_PARCEL_IDENTIFIER,playerId:'player',facilityId:'iseulon-guild',claimedAt:120,attachments:[{kind:'money',amountP:7}]};}
 function createParcelClient(currentResponseEntries){
  const currentRequestEntries=[];
  const currentTextClient=new TextClient('http://localhost:18080',{fetcher:async(currentRequestUrl,currentRequestOptions)=>{
@@ -18,7 +18,7 @@ function createParcelClient(currentResponseEntries){
  return {currentTextClient,currentRequestEntries};
 }
 test('소포 첨부와 만료를 표시하고 목록 커서를 전송한다',async()=>{
- const currentListingRecord={characterVersion:4,serverTime:100,nextCursor:null,entries:[{parcelId:CURRENT_PARCEL_IDENTIFIER,sentAt:90,expiresAt:200,attachmentNames:[null,{ko:'기본 의상',en:'Default outfit'},{ko:'단백질 젤리',en:'Protein jelly'}],attachments:[{kind:'money',amountP:7},{kind:'costume',costumeId:'default'},{kind:'item',category:'material',itemId:'protein-jelly',quantity:2}]}]};
+ const currentListingRecord={playerVersion:4,serverTime:100,nextCursor:null,entries:[{parcelId:CURRENT_PARCEL_IDENTIFIER,sentAt:90,expiresAt:200,attachmentNames:[null,{ko:'기본 의상',en:'Default outfit'},{ko:'단백질 젤리',en:'Protein jelly'}],attachments:[{kind:'money',amountP:7},{kind:'costume',costumeId:'default'},{kind:'item',category:'material',itemId:'protein-jelly',quantity:2}]}]};
  const {currentTextClient,currentRequestEntries}=createParcelClient([currentListingRecord]);
  assert.match(await currentTextClient.execute('rewards parcels list '+CURRENT_PARCEL_IDENTIFIER),/7P.*코스튬 기본 의상.*단백질 젤리 × 2.*만료/);
  assert.ok(currentRequestEntries[0].url.endsWith('?includeNames=true&after='+CURRENT_PARCEL_IDENTIFIER));
@@ -27,7 +27,7 @@ test('소포 첨부와 만료를 표시하고 목록 커서를 전송한다',asy
  for(const currentInvalidPatch of [{serverTime:200},{nextCursor:CURRENT_PARCEL_IDENTIFIER},{entries:[...currentListingRecord.entries,...currentListingRecord.entries]}])assert.throws(()=>formatParcelListing({...currentListingRecord,...currentInvalidPatch}));
 });
 test('응답 유실과 잘못된 영수증은 같은 소포·버전으로 retry한다',async()=>{
- const {currentTextClient,currentRequestEntries}=createParcelClient([new TypeError('응답 유실'),{state:createParcelState(),receipt:{...createParcelReceipt(),characterId:'other'}},{state:{...createParcelState(),cursor:2},receipt:createParcelReceipt()}]);
+ const {currentTextClient,currentRequestEntries}=createParcelClient([new TypeError('응답 유실'),{state:createParcelState(),receipt:{...createParcelReceipt(),playerId:'other'}},{state:{...createParcelState(),cursor:2},receipt:createParcelReceipt()}]);
  await assert.rejects(()=>currentTextClient.execute('rewards parcels claim '+CURRENT_PARCEL_IDENTIFIER),/retry/);
  assert.ok(currentTextClient.pendingCommandRequest);
  assert.equal(currentTextClient.state.cursor,1);
@@ -46,17 +46,17 @@ test('확인한 소포와 다른 금액·수량·종류·누락 영수증을 거
  const {validateParcelReceipt}=await import('../src/client/parcel-validation.mjs');
  const currentExpectedAttachments=[{kind:'money',amountP:7},{kind:'item',category:'material',itemId:'protein-jelly',quantity:2}];
  const currentReceiptRecord={...createParcelReceipt(),attachments:currentExpectedAttachments};
- assert.equal(validateParcelReceipt({...currentReceiptRecord,attachments:[...currentExpectedAttachments].reverse()},CURRENT_PARCEL_IDENTIFIER,'character',currentExpectedAttachments).parcelId,CURRENT_PARCEL_IDENTIFIER);
+ assert.equal(validateParcelReceipt({...currentReceiptRecord,attachments:[...currentExpectedAttachments].reverse()},CURRENT_PARCEL_IDENTIFIER,'player',currentExpectedAttachments).parcelId,CURRENT_PARCEL_IDENTIFIER);
  for(const currentChangedAttachments of [
   [{kind:'money',amountP:8},currentExpectedAttachments[1]],
   [currentExpectedAttachments[0],{...currentExpectedAttachments[1],quantity:3}],
   [currentExpectedAttachments[0],{...currentExpectedAttachments[1],category:'consumable'}],
   [currentExpectedAttachments[0]],
- ])assert.throws(()=>validateParcelReceipt({...currentReceiptRecord,attachments:currentChangedAttachments},CURRENT_PARCEL_IDENTIFIER,'character',currentExpectedAttachments));
+ ])assert.throws(()=>validateParcelReceipt({...currentReceiptRecord,attachments:currentChangedAttachments},CURRENT_PARCEL_IDENTIFIER,'player',currentExpectedAttachments));
 });
 
 test('조회한 첨부물은 수령 응답 검증과 재시도에 고정한다',async()=>{
- const currentListingRecord={characterVersion:4,serverTime:100,nextCursor:null,entries:[{parcelId:CURRENT_PARCEL_IDENTIFIER,sentAt:90,expiresAt:200,attachmentNames:[null],attachments:[{kind:'money',amountP:7}]}]};
+ const currentListingRecord={playerVersion:4,serverTime:100,nextCursor:null,entries:[{parcelId:CURRENT_PARCEL_IDENTIFIER,sentAt:90,expiresAt:200,attachmentNames:[null],attachments:[{kind:'money',amountP:7}]}]};
  const currentWrongReceipt={state:{...createParcelState(),cursor:2},receipt:{...createParcelReceipt(),attachments:[{kind:'money',amountP:70}]}};
  const {currentTextClient,currentRequestEntries}=createParcelClient([currentListingRecord,currentWrongReceipt,currentWrongReceipt,{state:{...createParcelState(),cursor:2},receipt:createParcelReceipt()}]);
  await currentTextClient.execute('rewards parcels list');
@@ -73,7 +73,7 @@ test('조회 도중 세션이 바뀌면 이전 소포 목록을 표시하거나 
  currentTextClient.accept(createParcelState());
  const currentPendingListing=currentTextClient.execute('rewards parcels list');
  currentTextClient.accept({...createParcelState(),generation:2});
- completeListingResponse(new Response(JSON.stringify({characterVersion:4,serverTime:100,nextCursor:null,entries:[]})));
+ completeListingResponse(new Response(JSON.stringify({playerVersion:4,serverTime:100,nextCursor:null,entries:[]})));
  await assert.rejects(()=>currentPendingListing,/세션/);
  assert.equal(currentTextClient.parcelListingReceiptContext,null);
 });
@@ -81,7 +81,7 @@ test('조회 도중 세션이 바뀌면 이전 소포 목록을 표시하거나 
 
 test('다음 페이지 조회 후에도 앞 페이지 소포의 첨부물을 대조한다',async()=>{
  const currentNextParcelIdentifier='22222222-2222-4222-8222-222222222222';
- const currentFirstListing={characterVersion:4,serverTime:100,nextCursor:CURRENT_PARCEL_IDENTIFIER,entries:[{parcelId:CURRENT_PARCEL_IDENTIFIER,sentAt:90,expiresAt:200,attachmentNames:[null],attachments:[{kind:'money',amountP:7}]}]};
+ const currentFirstListing={playerVersion:4,serverTime:100,nextCursor:CURRENT_PARCEL_IDENTIFIER,entries:[{parcelId:CURRENT_PARCEL_IDENTIFIER,sentAt:90,expiresAt:200,attachmentNames:[null],attachments:[{kind:'money',amountP:7}]}]};
  currentFirstListing.entries.unshift(...Array.from({length:99},(currentUnusedValue,currentParcelIndex)=>({...currentFirstListing.entries[0],parcelId:String(currentParcelIndex+3).padStart(8,'0')+'-1111-4111-8111-111111111111'})));
  const currentSecondListing={...currentFirstListing,nextCursor:null,entries:[{...currentFirstListing.entries[0],parcelId:currentNextParcelIdentifier}]};
  const currentWrongReceipt={state:{...createParcelState(),cursor:2},receipt:{...createParcelReceipt(),attachments:[{kind:'money',amountP:70}]}};
@@ -94,7 +94,7 @@ test('다음 페이지 조회 후에도 앞 페이지 소포의 첨부물을 대
 });
 
 test('목록을 처음부터 다시 조회하면 이전 페이지 검증 기준을 비운다',async()=>{
- const currentFirstListing={characterVersion:4,serverTime:100,nextCursor:CURRENT_PARCEL_IDENTIFIER,entries:[{parcelId:CURRENT_PARCEL_IDENTIFIER,sentAt:90,expiresAt:200,attachmentNames:[null],attachments:[{kind:'money',amountP:7}]}]};
+ const currentFirstListing={playerVersion:4,serverTime:100,nextCursor:CURRENT_PARCEL_IDENTIFIER,entries:[{parcelId:CURRENT_PARCEL_IDENTIFIER,sentAt:90,expiresAt:200,attachmentNames:[null],attachments:[{kind:'money',amountP:7}]}]};
  currentFirstListing.entries.unshift(...Array.from({length:99},(currentUnusedValue,currentParcelIndex)=>({...currentFirstListing.entries[0],parcelId:String(currentParcelIndex+3).padStart(8,'0')+'-1111-4111-8111-111111111111'})));
  const {currentTextClient}=createParcelClient([currentFirstListing,{...currentFirstListing,nextCursor:null,entries:[]}]);
  await currentTextClient.execute('rewards parcels list');
@@ -104,10 +104,10 @@ test('목록을 처음부터 다시 조회하면 이전 페이지 검증 기준�
 
 
 test('계정 소포는 메뉴·전투·길드 밖에서도 동일 API로 조회한다',async()=>{
- for(const currentCharacterMode of ['MENU','FIELD','IN_BATTLE']){
-  const {currentTextClient,currentRequestEntries}=createParcelClient([{characterVersion:4,serverTime:100,nextCursor:null,entries:[]}]);
-  currentTextClient.state.me.mode=currentCharacterMode;currentTextClient.state.map.buildings=[];
+ for(const currentPlayerMode of ['MENU','FIELD','IN_BATTLE']){
+  const {currentTextClient,currentRequestEntries}=createParcelClient([{playerVersion:4,serverTime:100,nextCursor:null,entries:[]}]);
+  currentTextClient.state.me.mode=currentPlayerMode;currentTextClient.state.map.buildings=[];
   assert.equal(await currentTextClient.execute('rewards parcels list'),'수령 가능한 소포가 없습니다.');
-  assert.equal(currentRequestEntries[0].url,'http://localhost:18080/v1/accounts/me/parcels?includeNames=true');
+  assert.equal(currentRequestEntries[0].url,'http://localhost:18080/v2/accounts/me/parcels?includeNames=true');
  }
 });

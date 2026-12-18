@@ -25,7 +25,7 @@ export function AchievementsPage({client,disabled,onReturn}:{client:Client;disab
   const [currentHuntMenuOpen,setCurrentHuntMenuOpen]=useState(false);
   useEffect(()=>{
     let cancelled=false;setAchievementRequestNotice('');setData(null);setSelectedHistorySeason('');resetAchievementPages();
-    Promise.all([client.request('/v1/achievements'),client.request('/v1/characters/me/achievements')])
+    Promise.all([client.request('/v1/achievements'),client.request('/v2/players/me/achievements')])
       .then(([catalog,progress])=>{validateAchievementCatalogRecords(catalog.achievements);validateAchievementRewardLedger(progress.cpLedger);validateAchievementRewardLedger(progress.spLedger === undefined ? [] : progress.spLedger);const currentHistoryRecords=progress.history === undefined ? {} : progress.history;validateAchievementSeasonHistory(currentHistoryRecords);if(!cancelled)setData({history:currentHistoryRecords,catalog:catalog.achievements,progress:progress.achievements,season:progress.seasonId,seasonDisplay:progress.seasonDisplay,skills:catalog.skillDefinitions ?? {},cp:progress.cp,sp:progress.sp,cpLedger:progress.cpLedger,spLedger:progress.spLedger ?? []});})
       .catch(currentRequestError=>{if(!cancelled)setAchievementRequestNotice(currentRequestError as Error);});
     return ()=>{cancelled=true;};

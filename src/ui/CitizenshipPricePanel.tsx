@@ -7,7 +7,7 @@ import {parseCitizenshipPriceQuote,validateCitizenshipPurchaseReceipt} from '../
 import {useTranslation} from '../i18n';
 
 const CITIZENSHIP_PRICE_TICK_MS=1000;
-type CitizenshipPriceQuote={price:number;deadline:number;policyVersion:number;quotedExpiresAt:number;characterVersion:number};
+type CitizenshipPriceQuote={price:number;deadline:number;policyVersion:number;quotedExpiresAt:number;playerVersion:number};
 export function CitizenshipPricePanel({gameSessionClient,currentFacilityIdentifier,actionsAreDisabled,embeddedPanelEnabled=false}:{gameSessionClient:Client;currentFacilityIdentifier:string;actionsAreDisabled:boolean;embeddedPanelEnabled?:boolean}){
   const {t:translateCitizenshipText,locale:currentCitizenshipLocale}=useTranslation();
   const [currentPriceQuote,setCurrentPriceQuote]=useState<CitizenshipPriceQuote|null>(null);
@@ -30,7 +30,7 @@ export function CitizenshipPricePanel({gameSessionClient,currentFacilityIdentifi
         // 브라우저 시계 대신 단조 시각을 쓰고 왕복 지연을 포함해 보수적으로 만료시킨다.
         const currentQuoteDeadline=currentRequestStarted+(currentReceivedQuote.expiresAt-currentReceivedQuote.serverTime)*1000;
         setCurrentPriceQuote({price:currentReceivedQuote.priceP,deadline:currentQuoteDeadline,policyVersion:currentReceivedQuote.policyVersion,
-          quotedExpiresAt:currentReceivedQuote.expiresAt,characterVersion:gameSessionClient.state!.me.version});
+          quotedExpiresAt:currentReceivedQuote.expiresAt,playerVersion:gameSessionClient.state!.me.version});
         setCurrentRemainingSeconds(Math.max(0,Math.ceil((currentQuoteDeadline-performance.now())/1000)));
         originalPurchaseReference.current=null;setCurrentPurchaseUncertain(false);
       }
@@ -40,7 +40,7 @@ export function CitizenshipPricePanel({gameSessionClient,currentFacilityIdentifi
   async function confirmCitizenshipPurchase(){
     if(actionsAreDisabled||pendingRequestReference.current||!citizenshipSessionMatches()||!currentPriceQuote||(!currentPurchaseUncertain&&currentRemainingSeconds<=0))return;
     pendingRequestReference.current=true;setCurrentRequestPending(true);setCurrentPriceNotice('');
-    const currentOriginalRequest=originalPurchaseReference.current??{requestId:crypto.randomUUID(),expectedVersion:currentPriceQuote.characterVersion,
+    const currentOriginalRequest=originalPurchaseReference.current??{requestId:crypto.randomUUID(),expectedVersion:currentPriceQuote.playerVersion,
       policyVersion:currentPriceQuote.policyVersion,priceP:currentPriceQuote.price,quotedExpiresAt:currentPriceQuote.quotedExpiresAt};
     originalPurchaseReference.current=currentOriginalRequest;
     try{

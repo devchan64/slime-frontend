@@ -21,9 +21,9 @@ citizenshipRetry: Check result and retry
 citizenshipUncertain: The result is unconfirmed. Check the same citizenship request again.
 citizenshipPurchased: Citizenship issued.
 registrationStatus: Check my candidate registration
-registered: Your character is listed as a recruitment candidate in this city.
-unregistered: Your character is not listed as a recruitment candidate in this city.
-registrationHelp: List your character for other players to recruit. Unlisting preserves existing seven-day loans. This is separate from adding another character to your party.
-register: List my character as a candidate
-unregister: Unlist my character as a candidate
+registered: Your player is listed as a recruitment candidate in this city.
+unregistered: Your player is not listed as a recruitment candidate in this city.
+registrationHelp: List your player for other players to recruit. Unlisting preserves existing seven-day loans. This is separate from adding another player to your party.
+register: List my player as a candidate
+unregister: Unlist my player as a candidate
 registrationUncertain: The update result is unconfirmed. Check your current party recruitment status first.

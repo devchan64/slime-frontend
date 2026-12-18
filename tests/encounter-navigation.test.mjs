@@ -54,12 +54,12 @@ test('중지·맵 변경·예약된 대상은 자동 조우하지 않음',async(
  }
 });
 
-test('같은 맵으로 복귀해도 이전 공간·캐릭터의 접근 지시를 재개하지 않는다',async()=>{
- for(const changed of ['epoch','character','generation','interruption']) {
+test('같은 맵으로 복귀해도 이전 공간·플레이어의 접근 지시를 재개하지 않는다',async()=>{
+ for(const changed of ['epoch','player','generation','interruption']) {
   const {state,events,controls}=setup();
   controls.pause=async()=>{
    if(changed==='epoch')state.epoch++;
-   if(changed==='character')state.me.id='another-hero';
+   if(changed==='player')state.me.id='another-hero';
    if(changed==='generation')state.generation++;
    if(changed==='interruption')state.me.lastFieldInterruption={battleId:'new-aggro'};
   };

@@ -2,16 +2,16 @@ import {DirectMessageClient,DirectMessageClientError} from '../src/client/direct
 const DIRECT_MESSAGE_KOREAN_TEXT={
   retention:'대화별 최근 30일, 양방향 합계 최대 100개 보관 · 서버 저장은 상대 읽음 확인이 아닙니다.',
   invalidResponse:'개인 메시지 응답이 올바르지 않습니다.',sessionChanged:'로그인 세션이 변경되었습니다. 다시 실행하세요.',
-  pendingSend:'진행 중이거나 결과가 불명확한 발송을 먼저 확인하세요.',invalidRecipient:'본인이 아닌 모험가 캐릭터 ID가 필요합니다.',
+  pendingSend:'진행 중이거나 결과가 불명확한 발송을 먼저 확인하세요.',invalidRecipient:'본인이 아닌 모험가 플레이어 ID가 필요합니다.',
   invalidText:'공백만 입력할 수 없습니다. 메시지는 1~1000자입니다.',requestExpired:'최초 발송 시간이 지났습니다. 다시 보내세요.',
   noPendingSend:'재확인할 발송이 없거나 재시도 기한이 지났습니다.',
 };
 function formatDirectMessageTerminal(currentDisplayText){return String(currentDisplayText).replace(/[\u0000-\u0008\u000b-\u001f\u007f-\u009f]/g,' ');}
 export async function executeDirectMessageCommand(currentTextClient,currentCommandLine){
-  if(!currentTextClient.tokens||!currentTextClient.state?.me?.name)throw new Error('캐릭터를 만든 뒤 이용하세요.');
+  if(!currentTextClient.tokens||!currentTextClient.state?.me?.name)throw new Error('플레이어를 만든 뒤 이용하세요.');
   if(!currentTextClient.directMessageClient)currentTextClient.directMessageClient=new DirectMessageClient(
     (currentRequestPath,currentRequestBody,currentRequestMethod)=>currentTextClient.request(currentRequestPath,currentRequestBody,currentRequestMethod),
-    ()=>currentTextClient.tokens&&currentTextClient.state?{characterId:currentTextClient.state.me.id,generation:currentTextClient.state.generation}:null
+    ()=>currentTextClient.tokens&&currentTextClient.state?{playerId:currentTextClient.state.me.id,generation:currentTextClient.state.generation}:null
   );
   const currentMessageClient=currentTextClient.directMessageClient;
   const currentCommandParts=currentCommandLine.trim().split(/\s+/);
@@ -24,7 +24,7 @@ export async function executeDirectMessageCommand(currentTextClient,currentComma
   try{
     if(currentCommandAction==='send'){
       const currentSendMatch=/^dm\s+send\s+(\S+)\s+([\s\S]+)$/.exec(currentCommandLine.trim());
-      if(!currentSendMatch)throw new Error('dm send 캐릭터ID 메시지 형식으로 입력하세요.');
+      if(!currentSendMatch)throw new Error('dm send 플레이어ID 메시지 형식으로 입력하세요.');
       const currentSendReceipt=await currentMessageClient.sendDirectMessageText(currentSendMatch[1],currentSendMatch[2]);
       return '서버 저장 완료 · 메시지 '+currentSendReceipt.messageId+' (상대 읽음 확인 아님)';
     }
@@ -36,7 +36,7 @@ export async function executeDirectMessageCommand(currentTextClient,currentComma
     if(currentCommandAction==='list'||currentCommandAction==='blocks'){
       requireDirectMessageArguments(0,1);
       const currentListPage=currentCommandAction==='list'?await currentMessageClient.listDirectMessageConversations(currentPeerIdentifier):await currentMessageClient.listDirectMessageBlocks(currentPeerIdentifier);
-      return currentListPage.entries.map(currentPeerEntry=>formatDirectMessageTerminal(currentPeerEntry.name)+' (가람) ['+formatDirectMessageTerminal(currentPeerEntry.characterId)+']').join('\n')+'\n'+(currentListPage.nextCursor?'다음: dm '+currentCommandAction+' '+currentListPage.nextCursor:'목록 끝');
+      return currentListPage.entries.map(currentPeerEntry=>formatDirectMessageTerminal(currentPeerEntry.name)+' (가람) ['+formatDirectMessageTerminal(currentPeerEntry.playerId)+']').join('\n')+'\n'+(currentListPage.nextCursor?'다음: dm '+currentCommandAction+' '+currentListPage.nextCursor:'목록 끝');
     }
     if(currentCommandAction==='notice'){
       requireDirectMessageArguments(0);

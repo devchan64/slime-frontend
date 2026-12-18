@@ -3,15 +3,15 @@ healthFallen: 쓰러짐
 healthHidden: 체력 미확인 · 몬스터학 필요
 healthLight: 손상 적음 · 몬스터학 · 2구간 판별
 healthHeavy: 손상 큼 · 몬스터학 · 2구간 판별
-selectedCharacter: 선택한 캐릭터
-activeCharacter: 현재 행동 캐릭터
-characterAp: 캐릭터 AP
+selectedUnit: 선택한 유닛
+activeUnit: 현재 행동 유닛
+unitAp: 유닛 AP
 remainingAp: 남은 AP
 apUnknown: AP 확인 불가
 apValue: '남은 AP {value}'
 apMaximum: '남은 AP {value} / {maximum}'
-unitDetails: 선택 캐릭터 설명
-selectUnitHelp: 캐릭터를 선택하면 이곳에서 상태를 확인할 수 있습니다.
+unitDetails: 선택 유닛 설명
+selectUnitHelp: 유닛를 선택하면 이곳에서 상태를 확인할 수 있습니다.
 ally: 아군
 enemy: 적
 incapacitated: 전투 불능
@@ -56,7 +56,7 @@ arrivalHeading: "도착 후 공격 안내"
 moveEndsTurn: "행동을 이미 사용했습니다. 이동하면 턴이 종료됩니다."
 noArrivalTargets: "도착 후 공격 가능한 적이 없습니다."
 moveOnly: "이동만 확정합니다. 공격은 도착 후 따로 선택하세요."
-turnCharacters: "턴·캐릭터"
+turnUnits: "턴·유닛"
 turnOrder: "이번 라운드 행동 순서"
 used: "사용함"
 once: "1회"
@@ -101,7 +101,7 @@ apPreview: '소모 {cost} AP · 실행 후 {remaining} AP'
 
 skills: "스킬"
 skillSelection: "스킬 선택"
-noSlottedSkills: "캐릭터 설정에서 전투 스킬을 지정하세요."
+noSlottedSkills: "플레이어 설정에서 전투 스킬을 지정하세요."
 skillPreviewOnly: "실행 가능한 액션이 없습니다. 해금 레벨·전투 슬롯·장비 조건을 확인하세요."
 
 idleTurnNotice: "5초 동안 입력이 없습니다. 행동을 마쳤다면 턴 종료를 눌러 주세요."
@@ -134,7 +134,7 @@ distributionInitiator: "진행자"
 distributionSupporter: "지원자"
 distributionDetails: "개별 추첨 내역"
 distributionRoll: "{sequence}번 · 눈금 {face} → {name}"
-distributionMailbox: "지원자 몫은 해당 캐릭터 소유 계정의 보관함에 보관됩니다."
+distributionMailbox: "지원자 몫은 해당 플레이어 소유 계정의 보관함에 보관됩니다."
 
 recoveryPending: 전투불능 회복 대기 중에는 이동할 수 없습니다. 제자리에서 가능한 행동이나 턴 종료를 선택하세요.
 

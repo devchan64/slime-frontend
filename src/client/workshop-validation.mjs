@@ -63,7 +63,7 @@ function validateWorkshopQuote(currentQuoteValue,currentContractKind){
       &&currentDurabilitySnapshot.currentDurability<=currentDurabilitySnapshot.maxDurability);
 }
 export function parseWorkshopQuote(currentResponseValue,currentContractKind,currentRequestedSelection){
-  requireWorkshopCondition(currentResponseValue&&isWorkshopWholeNumber(currentResponseValue.characterVersion)&&typeof currentResponseValue.quoteToken==='string'&&/^[0-9a-f]{64}$/.test(currentResponseValue.quoteToken));
+  requireWorkshopCondition(currentResponseValue&&isWorkshopWholeNumber(currentResponseValue.playerVersion)&&typeof currentResponseValue.quoteToken==='string'&&/^[0-9a-f]{64}$/.test(currentResponseValue.quoteToken));
   if(currentResponseValue.ownedCoins!==undefined)requireWorkshopCondition(isWorkshopWholeNumber(currentResponseValue.ownedCoins));
   validateWorkshopQuote(currentResponseValue.quote,currentContractKind);
   if(currentContractKind==='repair')requireWorkshopCondition(isWorkshopWholeNumber(currentResponseValue.quote.instanceVersion)&&currentResponseValue.quote.instanceVersion>0);
@@ -103,7 +103,7 @@ export function parseWorkshopQuote(currentResponseValue,currentContractKind,curr
 }
 export function parseWorkshopContracts(currentResponseValue,currentContractKind){
   requireWorkshopCondition(['craft','repair','consumable','material'].includes(currentContractKind));
-  requireWorkshopCondition(currentResponseValue&&isWorkshopWholeNumber(currentResponseValue.characterVersion)&&Number.isFinite(currentResponseValue.serverTime)
+  requireWorkshopCondition(currentResponseValue&&isWorkshopWholeNumber(currentResponseValue.playerVersion)&&Number.isFinite(currentResponseValue.serverTime)
     &&(currentResponseValue.nextCursor===null||typeof currentResponseValue.nextCursor==='string'&&WORKSHOP_UUID_PATTERN.test(currentResponseValue.nextCursor))&&Array.isArray(currentResponseValue.entries));
   const currentContractIdentifiers=new Set();
   for(const currentContractRecord of currentResponseValue.entries){

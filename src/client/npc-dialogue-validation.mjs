@@ -7,7 +7,7 @@ function requireDialogueRecord(currentRecordValue, expectedRecordKeys) {
         throw new Error(INVALID_DIALOGUE_MESSAGE);
 }
 export function parseNpcDialogue(currentResponseValue) {
-    requireDialogueRecord(currentResponseValue, ['serverTime', 'characterVersion', 'npc', 'entries', 'acceptedCount', 'maximumAcceptedCount']);
+    requireDialogueRecord(currentResponseValue, ['serverTime', 'playerVersion', 'npc', 'entries', 'acceptedCount', 'maximumAcceptedCount']);
     requireDialogueRecord(currentResponseValue.npc, ['id', 'name', 'cityId', 'facilityId']);
     if (!Object.values(currentResponseValue.npc).every(currentTextValue => typeof currentTextValue === 'string' && !!currentTextValue.trim())
         || !Number.isSafeInteger(currentResponseValue.acceptedCount) || currentResponseValue.acceptedCount < 0
@@ -34,7 +34,7 @@ export function parseNpcDialogue(currentResponseValue) {
             throw new Error(INVALID_DIALOGUE_MESSAGE);
     }
     // 공통 재료·보상·식별자와 중복 검증은 의뢰 기록 계약을 재사용한다.
-    parseMainEventJournal({ serverTime: currentResponseValue.serverTime, characterVersion: currentResponseValue.characterVersion,
+    parseMainEventJournal({ serverTime: currentResponseValue.serverTime, playerVersion: currentResponseValue.playerVersion,
         entries: currentResponseValue.entries.map((currentQuestEntry) => ({ eventId: currentQuestEntry.eventId, title: currentQuestEntry.title,
             acceptedAt: 0, completedAt: 0, status: 'COMPLETED', materialsSufficient: false, moneyP: currentQuestEntry.moneyP,
             giver: currentResponseValue.npc, receiver: currentResponseValue.npc, items: currentQuestEntry.items })) });

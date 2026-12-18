@@ -84,7 +84,7 @@ export function WorkshopPanel({gameSessionClient,currentFacilityIdentifier,actio
     if(workshopSessionMatches()){setCurrentQuoteResponse(receivedQuoteResponse);quotedRequestReference.current={kind:currentContractKind,targetId:currentTargetIdentifier,
       ...(currentSelectedMaterials?{materialInputs:currentSelectedMaterials}:{}),...(currentSelectedBatches?{batchInputs:currentSelectedBatches}:{}),
       ...((currentContractKind==='consumable'||currentContractKind==='material')?{quantity:receivedQuoteResponse.quote.quantity}:{}),
-      quoteToken:receivedQuoteResponse.quoteToken,expectedVersion:receivedQuoteResponse.characterVersion,requestId:crypto.randomUUID(),
+      quoteToken:receivedQuoteResponse.quoteToken,expectedVersion:receivedQuoteResponse.playerVersion,requestId:crypto.randomUUID(),
       ...(currentContractKind==='repair'?{expectedInstanceVersion:receivedQuoteResponse.quote.instanceVersion}:{})};}
   });}
   async function submitWorkshopContract(currentContractIdentifier?:string){
