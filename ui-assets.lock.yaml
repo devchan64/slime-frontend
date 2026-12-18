@@ -55,9 +55,6 @@ files:
 - path: assets/ui/world-map/thumbnails/dry-creek-v1.png
   source_path: assets/ui/world-map/thumbnails/dry-creek-v1.png
   sha256: 50c22fdc4fc900fcae282fe99114de60aa3a5899978398d1e8e12f859075d4cf
-- path: assets/ui/world-map/thumbnails/fallen-canopy-v1.png
-  source_path: assets/ui/world-map/thumbnails/fallen-canopy-v1.png
-  sha256: ede94282d76c3aea2daf50e68a8683abd626159264de1c032f5ef7af4a3ae2d7
 - path: assets/ui/world-map/thumbnails/lantern-wood-v1.png
   source_path: assets/ui/world-map/thumbnails/lantern-wood-v1.png
   sha256: ac8255e0f79ce8bb909ef24bbc72a6b273d70b5b5a91fc61b71cf7ea6d749678
