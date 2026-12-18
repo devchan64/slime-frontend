@@ -52,7 +52,7 @@ export function BorrowedLoansPanel({gameSessionClient, actionsAreDisabled}: {gam
     <ul class="bag-items">{storedLoanPage?.entries.map(storedLoanEntry => {
       const remainingLoanSeconds = calculateLoanRemainingSeconds(storedLoanEntry.expiresAt, storedLoanPage.serverTime, loanClockValue - loanClockAnchor.current);
       return <li key={storedLoanEntry.id}>
-        <strong>{storedLoanEntry.name}</strong>
+        <strong>{storedLoanEntry.sourceKind==='GUILD'?translateLoanText('formation.noviceName'):storedLoanEntry.name}</strong>
         <p>{translateLoanText(storedLoanEntry.partyCpStatus?LOAN_CP_STATUS_LABELS[storedLoanEntry.partyCpStatus]:'loans.cpUnknown')}</p>
         <p>{translateLoanText('loans.health', {current: storedLoanEntry.hp, maximum: storedLoanEntry.maxHp})}</p>
         {storedLoanEntry.healthRecoveryPending && <p class="is-warning">{translateLoanText('loans.recoveryPending')}</p>}

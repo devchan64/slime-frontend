@@ -40,7 +40,7 @@ async function inspectDelayedHuntResponse(changeCurrentSession, rejectedRequestV
   }
 }
 
-test('사냥 원장의 늦은 성공과 오류는 계정·세대·캐릭터 전환 및 화면 종료 후 반영하지 않는다',async()=>{
+test('사냥 원장의 늦은 성공과 오류는 계정·세대·플레이어 전환 및 화면 종료 후 반영하지 않는다',async()=>{
   const changeSessionCases=[
     currentSessionClient=>{currentSessionClient.tokens={user_id:'owner-two'};},
     currentSessionClient=>{currentSessionClient.state.generation++;},

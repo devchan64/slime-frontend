@@ -1,14 +1,14 @@
 /** 전체 디자인 참조는 승인된 렌더링 묶음과 정확히 일치해야 한다. */
 export type CostumeAppearanceReference={costumeId:string;costumeVersion:number;designId:string;designVersion:number};
 const LEGACY_DEFAULT_COSTUME_REFERENCE:Readonly<CostumeAppearanceReference>=Object.freeze({costumeId:'default',costumeVersion:1,designId:'default',designVersion:1});
-const SUPPORTED_CHARACTER_DESIGNS:Readonly<Record<string,string>>=Object.freeze({'default@1':'human'});
+const SUPPORTED_COSTUME_DESIGNS:Readonly<Record<string,string>>=Object.freeze({'default@1':'human'});
 const COSTUME_REFERENCE_IDENTIFIER=/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
 export function resolveCostumeActorKind(currentReferenceValue:unknown):string{
  const currentReferenceRecord=currentReferenceValue===undefined?LEGACY_DEFAULT_COSTUME_REFERENCE:currentReferenceValue as CostumeAppearanceReference;
  if(!currentReferenceRecord||typeof currentReferenceRecord!=='object'||Array.isArray(currentReferenceRecord)||Object.keys(currentReferenceRecord).sort().join(',')!=='costumeId,costumeVersion,designId,designVersion'
   ||[currentReferenceRecord.costumeId,currentReferenceRecord.designId].some(currentIdentifierValue=>typeof currentIdentifierValue!=='string'||!COSTUME_REFERENCE_IDENTIFIER.test(currentIdentifierValue))
   ||[currentReferenceRecord.costumeVersion,currentReferenceRecord.designVersion].some(currentVersionValue=>!Number.isSafeInteger(currentVersionValue)||currentVersionValue<1))throw new Error('플레이어 전체 디자인 참조가 올바르지 않습니다.');
- const currentActorKind=SUPPORTED_CHARACTER_DESIGNS[currentReferenceRecord.designId+'@'+currentReferenceRecord.designVersion];
+ const currentActorKind=SUPPORTED_COSTUME_DESIGNS[currentReferenceRecord.designId+'@'+currentReferenceRecord.designVersion];
  if(!currentActorKind)throw new Error('지원하지 않는 플레이어 디자인입니다: '+currentReferenceRecord.designId+'@'+currentReferenceRecord.designVersion);
  return currentActorKind;
 }

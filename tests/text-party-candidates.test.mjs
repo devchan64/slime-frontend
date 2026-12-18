@@ -14,7 +14,7 @@ function createCandidateFixture(){
 }
 test('길드 후보 조회 뒤 추가는 공용 명령과 영수증 검증으로 연결한다',async()=>{
  const {currentTextClient}=createCandidateFixture();
- assert.match(await currentTextClient.execute('loans candidates iseulon-guild'),/guild:novice.*무료 7일/);
+ assert.match(await currentTextClient.execute('loans candidates iseulon-guild'),/guild:novice.*무료 7일.*길드 NPC/);
  currentTextClient.request=async(currentRequestPath,currentRequestBody)=>{
   assert.equal(currentRequestPath,'/v2/game/guilds/iseulon-guild/party-members');
   assert.equal(currentRequestBody.playerId,'guild:novice');

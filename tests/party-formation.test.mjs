@@ -23,6 +23,8 @@ test('길드 후보를 이전 유저 목록과 구분하고 잘못된 계약을 
  const currentGuildCandidate={playerId:'guild:novice',name:'초보 길드원',source:'GUILD',status:'AVAILABLE',cpEligible:true,remainingBorrowerSlots:1,costP:0,contractDays:7};
  const currentPageFixture={cityId:'iseulon',playerVersion:1,serverTime:10,nextCursor:null,entries:[],guildEntries:[currentGuildCandidate]};
  assert.equal(parsePartyCandidatePage(currentPageFixture,'iseulon').entries[0].source,'GUILD');
+ assert.equal(parsePartyCandidatePage(currentPageFixture,'iseulon').entries[0].candidateId,'guild:novice');
+ assert.throws(()=>parsePartyCandidatePage({...currentPageFixture,guildEntries:[],entries:[{...currentGuildCandidate,source:'USER'}]},'iseulon'));
  assert.equal(currentPageFixture.entries.length,0);
  assert.throws(()=>parsePartyCandidatePage({...currentPageFixture,guildEntries:[{...currentGuildCandidate,costP:1}]},'iseulon'));
  assert.throws(()=>parsePartyCandidatePage({...currentPageFixture,guildEntries:[{...currentGuildCandidate,playerId:'guild:unknown'}]},'iseulon'));

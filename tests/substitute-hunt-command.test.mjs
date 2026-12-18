@@ -32,7 +32,7 @@ test('지급 성공 후 스냅샷 오류는 지급 재전송 없이 복구한다
  const currentHuntController=getSubstituteHuntCommand(currentGameClient);await assert.rejects(currentHuntController.executeHuntCommand('passive',3));await currentHuntController.executeHuntCommand('passive',3);
  assert.equal(currentRequestCalls.filter(currentCall=>currentCall.body).length,1);
 });
-test('세션이 바뀌면 이전 결과로 새 캐릭터 상태를 덮지 않는다',async()=>{
+test('세션이 바뀌면 이전 결과로 새 플레이어 상태를 덮지 않는다',async()=>{
  const {currentGameClient}=buildHuntTestClient();const currentOriginalRequest=currentGameClient.request.bind(currentGameClient);
  currentGameClient.request=async(...currentRequestArguments)=>{const currentResponse=await currentOriginalRequest(...currentRequestArguments);if(!currentRequestArguments[1])currentGameClient.state={generation:2,me:{id:'other',version:0}};return currentResponse;};
  const currentHuntController=getSubstituteHuntCommand(currentGameClient);await assert.rejects(currentHuntController.executeHuntCommand('passive',3));assert.equal(currentGameClient.state.me.id,'other');assert.notEqual(getSubstituteHuntCommand(currentGameClient),currentHuntController);

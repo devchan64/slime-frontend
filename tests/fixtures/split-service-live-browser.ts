@@ -26,9 +26,9 @@ async function waitSocketConnection(){
   await waitSocketConnection();
   await currentGameClient.command('/v2/players/me',{nickname:'분리브라우저모험가'});
   await currentGameClient.command('/v1/world/enter');
-  const currentCharacterBefore=structuredClone(currentGameClient.state!.me);
+  const currentPlayerBefore=structuredClone(currentGameClient.state!.me);
   const currentGenerationBefore=currentGameClient.state!.generation;
-  assertBrowserCondition(currentCharacterBefore.guildMembership?.certificateStatus==='ISSUED','기본 길드 자격증 누락');
+  assertBrowserCondition(currentPlayerBefore.guildMembership?.certificateStatus==='ISSUED','기본 길드 자격증 누락');
   await currentGameClient.request('/v1/sessions/heartbeat',{});
   currentGameClient.tokens=await currentGameClient.request('/v1/auth/refresh',{refresh_token:currentGameClient.tokens!.refresh_token});
   const currentPreviousToken=currentGameClient.tokens!.access_token;
@@ -39,7 +39,7 @@ async function waitSocketConnection(){
   await waitSocketConnection();
   assertBrowserCondition(currentGameClient.state!.generation===currentGenerationBefore+2,'세대 전환 누락');
   for(const currentFieldName of ['id','name','coins','cp','sp','materials','skills','guildMembership'] as const)
-   assertBrowserCondition(JSON.stringify(currentGameClient.state!.me[currentFieldName])===JSON.stringify(currentCharacterBefore[currentFieldName]),'캐릭터 보존 실패: '+currentFieldName);
+   assertBrowserCondition(JSON.stringify(currentGameClient.state!.me[currentFieldName])===JSON.stringify(currentPlayerBefore[currentFieldName]),'플레이어 보존 실패: '+currentFieldName);
   assertBrowserCondition(!JSON.stringify(currentGameClient.state).includes('priceIndexBasisPoints'),'내부 물가지수 노출');
  }
  for(const currentRequestRecord of currentRequestRecords)

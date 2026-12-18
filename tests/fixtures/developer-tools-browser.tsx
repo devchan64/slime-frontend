@@ -123,7 +123,7 @@ function clickDeveloperButton(currentMessageKey:string){
  clickDeveloperButton('app.developerApply');await waitForDeveloperRender();clickDeveloperButton('app.developerProceed');await waitForDeveloperRender();
  assertDeveloperBrowserState(currentBatchQuantity===0&&document.querySelectorAll('select')[2].options.length===1,'전량 회수 후 배치 선택 목록에서 제거');
  assertDeveloperBrowserState(document.documentElement.scrollWidth<=window.innerWidth,'모바일 가로 넘침 없음');
- // 같은 계정·캐릭터라도 상태 세대가 바뀌면 지연된 재산 조회를 폐기한다.
+ // 같은 계정·플레이어라도 상태 세대가 바뀌면 지연된 재산 조회를 폐기한다.
  render(null,currentRootElement);
  let resolveDelayedInventory:(currentInventoryValue:unknown)=>void=()=>{};
  const currentDelayedRequests:string[]=[];
@@ -161,6 +161,6 @@ function clickDeveloperButton(currentMessageKey:string){
  currentResetConfirmButton.click();await waitForDeveloperRender();
  clickDeveloperButton('app.developerRetry');await waitForDeveloperRender();
  assertDeveloperBrowserState(currentResetRequests.length===2&&JSON.stringify(currentResetRequests[0])===JSON.stringify(currentResetRequests[1]),'초기화 응답 유실 후 동일 요청 재확인');
- assertDeveloperBrowserState(currentResetCompleted&&currentResetClient.tokens===null&&currentResetClient.state===null,'초기화 완료 후 이전 접속·캐릭터 상태 제거');
+ assertDeveloperBrowserState(currentResetCompleted&&currentResetClient.tokens===null&&currentResetClient.state===null,'초기화 완료 후 이전 접속·플레이어 상태 제거');
  document.body.dataset.result=JSON.stringify({status:'PASS',assertions:currentAssertionsList});
 }catch(currentTestError){document.body.dataset.result=JSON.stringify({status:'FAIL',error:String(currentTestError),assertions:currentAssertionsList});}})();

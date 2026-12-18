@@ -1,3 +1,4 @@
+import {resolveBorrowedLoanSource} from '../src/client/party-candidate-validation.mjs';
 import {requestCognitoTokens} from '../src/client/cognito-tokens.mjs';
 import {executeDeveloperCommand} from './text-developer-commands.mjs';
 import {executeDirectMessageCommand} from './text-direct-messages.mjs';
@@ -485,10 +486,10 @@ export function formatBorrowedLoanPage(receivedLoanPage) {
         || receivedLoanEntry.hp < 0 || receivedLoanEntry.maxHp <= 0 || receivedLoanEntry.hp > receivedLoanEntry.maxHp
         || ('healthRecoveryPending' in receivedLoanEntry && typeof receivedLoanEntry.healthRecoveryPending !== 'boolean')
         || !Number.isFinite(receivedLoanEntry.expiresAt) || typeof receivedLoanEntry.inBattle !== 'boolean') {
-      throw new Error('대여 플레이어 정보가 올바르지 않습니다.');
+      throw new Error('대여 파티원 정보가 올바르지 않습니다.');
     }
     const remainingLoanMinutes = Math.max(0, Math.floor((receivedLoanEntry.expiresAt - receivedLoanPage.serverTime) / 60));
-    return receivedLoanEntry.id + ' ' + receivedLoanEntry.name + ' | HP ' + receivedLoanEntry.hp + '/' + receivedLoanEntry.maxHp
+    return receivedLoanEntry.id + ' ' + receivedLoanEntry.name + (resolveBorrowedLoanSource(receivedLoanEntry.sourcePlayerId,receivedLoanEntry.sourceKind)==='GUILD'?' (NPC)':'') + ' | HP ' + receivedLoanEntry.hp + '/' + receivedLoanEntry.maxHp
       + ' | ' + (receivedLoanEntry.inBattle ? '전투 참가 중' : '대여 유지 중')
       + (receivedLoanEntry.healthRecoveryPending ? ' | 전투불능 회복 대기 · 최대 HP 50% 이상 회복 전 이동 불가' : '')
       + ' | ' + (receivedLoanEntry.expiresAt <= receivedLoanPage.serverTime ? '대여 만료' : '남은 기간 ' + remainingLoanMinutes + '분');

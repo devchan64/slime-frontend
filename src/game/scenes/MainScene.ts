@@ -165,8 +165,8 @@ const TERRAIN_MUSHROOM_GROUP_SOURCE=new URL('../../../../slime-assets/assets/spr
 export class MainScene extends Phaser.Scene {
   readPerformanceActor(){
     const currentPlayerKey=this.state?.battle?`battle:${this.state.me.id}`:`member:${this.state?.me.id}`;
-    const currentCharacterImage=this.movingObjects.find(currentMovingObject=>currentMovingObject.key===currentPlayerKey&&currentMovingObject.object.getData('actorIdleKind')==='human')?.object;
-    return {identity:this.state?`${this.state.generation}:${this.state.epoch}:${this.state.location.id}`:'loading',frame:currentCharacterImage?`${currentCharacterImage.texture.key}/${currentCharacterImage.frame.name}`:null};
+    const currentPlayerImage=this.movingObjects.find(currentMovingObject=>currentMovingObject.key===currentPlayerKey&&currentMovingObject.object.getData('actorIdleKind')==='human')?.object;
+    return {identity:this.state?`${this.state.generation}:${this.state.epoch}:${this.state.location.id}`:'loading',frame:currentPlayerImage?`${currentPlayerImage.texture.key}/${currentPlayerImage.frame.name}`:null};
   }
   readRenderPerformance(){
     const currentActorRecord=this.readPerformanceActor();
@@ -999,7 +999,7 @@ export class MainScene extends Phaser.Scene {
     this.reachable.clear();
     for (const move of this.battleMode === "MOVE" ? s.battle?.tactics.moves || [] : [])
       this.reachable.add(`${move.position.column},${move.position.row}`);
-    // 출발 칸은 이동 영역에 포함해 캐릭터 발밑에 가짜 내부 경계가 생기지 않게 한다.
+    // 출발 칸은 이동 영역에 포함해 플레이어 발밑에 가짜 내부 경계가 생기지 않게 한다.
     const movingUnit = s.battle?.units.find(unit => unit.id === s.me.id);
     if (this.reachable.size && movingUnit)
       this.reachable.add(`${movingUnit.position.column},${movingUnit.position.row}`);
@@ -1322,7 +1322,7 @@ export class MainScene extends Phaser.Scene {
     calculateActorPlacement(actorLogicalPosition, actorSize(actorAppearanceData).tiles, this.surface(), this.project, this.depth);
   private annotationDepth = () => mapAnnotationDepth(this.viewSurface!);
 
-  /** 자기 캐릭터의 보간 이동 구간에만 카메라를 함께 이동한다. */
+  /** 자기 플레이어의 보간 이동 구간에만 카메라를 함께 이동한다. */
   private followMovingPlayer() {
     const currentGameState = this.state;
     if (!currentGameState || !currentGameState.me || this.panStart) {
@@ -1543,8 +1543,8 @@ export class MainScene extends Phaser.Scene {
       if (createdActorImage instanceof Phaser.GameObjects.Image && createdActorImage.getData("actorIdleKind")) {
         createdActorImage.setData("actorWorldFacing", actorWorldFacing);
         const currentSpriteBaseDirection = resolveActorArtworkDirection(createdActorImage.getData("actorIdleKind"));
-        const isCharacterActor = ["human", "human-rest"].includes(createdActorImage.getData("actorIdleKind"));
-        createdActorImage.setFlipX(resolveActorSpriteMirror(actorWorldFacing, this.rotation, currentSpriteBaseDirection, isCharacterActor));
+        const isHumanActor = ["human", "human-rest"].includes(createdActorImage.getData("actorIdleKind"));
+        createdActorImage.setFlipX(resolveActorSpriteMirror(actorWorldFacing, this.rotation, currentSpriteBaseDirection, isHumanActor));
         if (createdActorImage.flipX) createdActorImage.setOrigin(1 - createdActorImage.originX, createdActorImage.originY);
       }
     }

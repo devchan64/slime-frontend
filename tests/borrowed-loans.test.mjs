@@ -51,3 +51,12 @@ test('CP 판정은 등록된 상태만 허용하고 이전 API 누락과 구분�
  }
  assert.equal(parseBorrowedLoanPage(createLoanResponse()).entries[0].partyCpStatus,undefined);
 });
+test('같은 이름을 쓰는 플레이어와 길드 NPC를 대여 원본으로 구분한다',()=>{
+  const currentLoanPage=createLoanResponse();
+  const currentLoanEntry=currentLoanPage.entries[0];
+  currentLoanEntry.sourcePlayerId='hero';
+  currentLoanPage.entries.push({...currentLoanEntry,id:'loan-two',sourcePlayerId:'guild:novice',sourceKind:'GUILD'});
+  assert.deepEqual(parseBorrowedLoanPage(currentLoanPage).entries.map(({sourceKind,sourceId})=>[sourceKind,sourceId]),[['USER','hero'],['GUILD','guild:novice']]);
+  currentLoanPage.entries[1].sourceKind='USER';
+  assert.throws(()=>parseBorrowedLoanPage(currentLoanPage),/대여 원본/);
+});

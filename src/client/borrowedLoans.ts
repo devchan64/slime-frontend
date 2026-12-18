@@ -1,5 +1,7 @@
+import {resolveBorrowedLoanSource} from './party-candidate-validation.mjs';
+
 export type BorrowedLoanEntry = {
-  sourcePlayerId?: string; id: string; name: string; startedAt: number; expiresAt: number; expired: boolean; inBattle: boolean;
+  sourceId?: string; sourceKind?: 'USER'|'GUILD'; id: string; name: string; startedAt: number; expiresAt: number; expired: boolean; inBattle: boolean;
   partyCpStatus?: 'ELIGIBLE' | 'OUT_OF_RANGE' | 'MIGRATION_REQUIRED';
   hp: number; maxHp: number; healthRecoveryPending?: boolean; attributes: Record<string, number>; skills: Record<string, number>;
 };
@@ -16,7 +18,7 @@ function validateLoanLevelMap(receivedLevelMap: unknown): boolean {
       levelEntryKey.length > 0 && Number.isSafeInteger(levelEntryValue) && (levelEntryValue as number) >= 0);
 }
 export function parseBorrowedLoanPage(rawResponseValue: unknown): BorrowedLoanPage {
-  const receivedLoanPage = rawResponseValue as BorrowedLoanPage;
+  const receivedLoanPage = rawResponseValue as Omit<BorrowedLoanPage,'entries'> & {entries:(BorrowedLoanEntry & {sourcePlayerId?:string})[]};
   if (!receivedLoanPage || !Number.isFinite(receivedLoanPage.serverTime) || !Array.isArray(receivedLoanPage.entries)
       || !(receivedLoanPage.nextCursor === null || typeof receivedLoanPage.nextCursor === 'string' && receivedLoanPage.nextCursor.length > 0)) {
     throw new Error('대여 목록 응답 형식이 올바르지 않습니다.');
@@ -34,9 +36,14 @@ export function parseBorrowedLoanPage(rawResponseValue: unknown): BorrowedLoanPa
         || !Number.isSafeInteger(receivedLoanEntry.hp) || !Number.isSafeInteger(receivedLoanEntry.maxHp)
         || receivedLoanEntry.hp < 0 || receivedLoanEntry.maxHp <= 0 || receivedLoanEntry.hp > receivedLoanEntry.maxHp
         || !validateLoanLevelMap(receivedLoanEntry.attributes) || !validateLoanLevelMap(receivedLoanEntry.skills)) {
-      throw new Error('대여 플레이어 정보가 올바르지 않습니다.');
+      throw new Error('대여 파티원 정보가 올바르지 않습니다.');
     }
     observedLoanIdentifiers.add(receivedLoanEntry.id);
   }
-  return receivedLoanPage;
+  const normalizedLoanEntries=receivedLoanPage.entries.map(({sourcePlayerId,sourceKind,sourceId,...currentLoanFields})=>{
+    const resolvedSourceKind=resolveBorrowedLoanSource(sourcePlayerId,sourceKind);
+    if(sourceId!==undefined)throw new Error('대여 원본 구분이 올바르지 않습니다.');
+    return sourcePlayerId===undefined?currentLoanFields:{...currentLoanFields,sourceId:sourcePlayerId,sourceKind:resolvedSourceKind};
+  });
+  return {...receivedLoanPage,entries:normalizedLoanEntries};
 }

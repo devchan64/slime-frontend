@@ -1,4 +1,4 @@
-const PARTY_CHARACTER_IDENTIFIER = /^[a-z0-9]{1,40}$/;
+const PARTY_PLAYER_IDENTIFIER = /^[a-z0-9]{1,40}$/;
 const PARTY_COMMAND_ARGUMENTS = {list:0,leave:0,kick:1,disband:0};
 function sanitizePartyOutputText(currentTextValue){return String(currentTextValue).replace(/[\u0000-\u001f\u007f-\u009f]/g,' ');}
 function formatOnlinePartyState(currentGameState){
@@ -24,7 +24,7 @@ export async function executeOnlinePartyCommand(currentTextClient,currentCommand
  if(['kick','disband'].includes(currentActionName)&&currentGameState.party?.leader!==currentGameState.me.id)throw new Error('파티장만 실행할 수 있습니다.');
  if(currentActionName==='kick'){
   const currentTargetIdentifier=currentActionArguments[0];
-  if(!PARTY_CHARACTER_IDENTIFIER.test(currentTargetIdentifier)||currentTargetIdentifier===currentGameState.me.id||!currentGameState.party.members.includes(currentTargetIdentifier))throw new Error('현재 파티원을 선택하세요.');
+  if(!PARTY_PLAYER_IDENTIFIER.test(currentTargetIdentifier)||currentTargetIdentifier===currentGameState.me.id||!currentGameState.party.members.includes(currentTargetIdentifier))throw new Error('현재 파티원을 선택하세요.');
   currentCommandBody.targetId=currentTargetIdentifier;
  }
  return currentTextClient.command('/v1/game/party/commands',currentCommandBody);

@@ -1,6 +1,6 @@
 title: Party recruitment
 count: 'Party {count} / 4 members (including you)'
-help: Select a player registered at this guild. New loans last seven days. Removing a party member does not end the loan.
+help: Select a guild NPC or a player registered at this guild. New loans last seven days. Removing a party member does not end the loan.
 available: Available to recruit
 borrowed: Already borrowed · Use existing copy
 cpBlocked: Outside the CP range
@@ -16,10 +16,10 @@ recover: Check formation result and retry
 pending: Checking party details.
 saved: Party formation updated.
 manage: Current party formation
-fieldHelp: You can remove members in the field without ending their seven-day loans. Visit a guild to add players.
+fieldHelp: You can remove members in the field without ending their seven-day loans. Visit a guild to add party members.
 expired: Loan expired · remove from formation
 
-noviceName: "Novice Guild Member"
+noviceName: "Novice Guild Member (NPC)"
 noviceTerms: "Guild companion · Free 7-day contract · ±20% earned CP requirement · Allocated materials go to the guild"
 partyOwnerName: "{name} · You (party leader)"
 partyMemberSelf: "{name} · You"

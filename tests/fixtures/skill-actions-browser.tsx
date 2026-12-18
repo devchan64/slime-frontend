@@ -25,8 +25,8 @@ let current_battle_state={id:'skill-ui',rulesVersion:'1.4.0',status:'ACTIVE',rou
  {actionId:'fire_lance',skillId:'fire_magic',name:'화염 창',apCost:7,targets:[{targetId:'enemy',damage:32}]},
  {actionId:'hunting_draining_bite',skillId:'hunting',name:'포식의 일격',apCost:10,targets:[{targetId:'enemy',damage:22,drainHealing:5}]}]},
  units:[{...current_base_unit,id:'me',name:'시전자',side:'ally',position:{column:1,row:1}},{...current_base_unit,id:'friend',name:'부상 아군',side:'ally',hp:0,healthDepleted:false,position:{column:1,row:2}},{...current_base_unit,id:'enemy',name:'적 표적',side:'enemy',position:{column:2,row:1}}]};
-const current_character_data={skills:{healing_magic:7,fire_magic:7,hunting:7},battleSkillLoadout:['healing_magic','fire_magic','hunting'],skillDefinitions:Object.fromEntries([['healing_magic','회복마법'],['fire_magic','화염마법'],['hunting','사냥기술']].map(([current_skill_identifier,current_skill_name])=>[current_skill_identifier,{id:current_skill_identifier,name:current_skill_name,description:current_skill_name}]))};
-function CurrentReviewPanel(){const [selectedTargetPosition,setSelectedTargetPosition]=useState(null);return <BattlePanel me={current_character_data} battle={current_battle_state} actor="me" selected={selectedTargetPosition} disabled={false} select={setSelectedTargetPosition} execute={(...current_command_arguments)=>current_commands_sent.push(current_command_arguments)}/>;}
+const current_player_data={skills:{healing_magic:7,fire_magic:7,hunting:7},battleSkillLoadout:['healing_magic','fire_magic','hunting'],skillDefinitions:Object.fromEntries([['healing_magic','회복마법'],['fire_magic','화염마법'],['hunting','사냥기술']].map(([current_skill_identifier,current_skill_name])=>[current_skill_identifier,{id:current_skill_identifier,name:current_skill_name,description:current_skill_name}]))};
+function CurrentReviewPanel(){const [selectedTargetPosition,setSelectedTargetPosition]=useState(null);return <BattlePanel me={current_player_data} battle={current_battle_state} actor="me" selected={selectedTargetPosition} disabled={false} select={setSelectedTargetPosition} execute={(...current_command_arguments)=>current_commands_sent.push(current_command_arguments)}/>;}
 const refresh_review_panel=()=>render(<CurrentReviewPanel/>,document.getElementById('root'));
 (async()=>{try{
  setLocale(location.hash==='#en'?'en':'ko');refresh_review_panel();await wait_render_cycle();
@@ -65,11 +65,11 @@ const refresh_review_panel=()=>render(<CurrentReviewPanel/>,document.getElementB
  await click_matching_button(t('battle.cancel'));
  verify_current_condition(current_commands_sent.length===1,'과중량 확인 취소는 명령 미전송');
  const currentPatternCommands = [];
- const currentPatternCharacter = {...current_character_data,automaticPattern:undefined,skillDefinitions:{...current_character_data.skillDefinitions,healing_magic:{...current_character_data.skillDefinitions.healing_magic,actions:[{actionId:'healing_mend',name:'상처 봉합',requiredLevel:1}]}}};
- const renderPatternEditor = () => render(<AutomaticBattlePatternPanel currentPlayerState={currentPatternCharacter} currentActionsDisabled={false}
+ const currentPatternPlayer = {...current_player_data,automaticPattern:undefined,skillDefinitions:{...current_player_data.skillDefinitions,healing_magic:{...current_player_data.skillDefinitions.healing_magic,actions:[{actionId:'healing_mend',name:'상처 봉합',requiredLevel:1}]}}};
+ const renderPatternEditor = () => render(<AutomaticBattlePatternPanel currentPlayerState={currentPatternPlayer} currentActionsDisabled={false}
   submitPatternCommand={(currentCommandPath,currentCommandBody,currentSuccessHandler)=>{
    currentPatternCommands.push({path:currentCommandPath,body:currentCommandBody});
-   currentPatternCharacter.automaticPattern=currentCommandBody.pattern??undefined;
+   currentPatternPlayer.automaticPattern=currentCommandBody.pattern??undefined;
    currentSuccessHandler(); renderPatternEditor();
   }}/>,document.getElementById('root'));
  render(null,document.getElementById('root'));renderPatternEditor();await wait_render_cycle();

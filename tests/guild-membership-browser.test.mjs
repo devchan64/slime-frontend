@@ -15,7 +15,7 @@ test('Chrome에서 플레이어 소속·자격증·폰 잔액을 확인한다',a
  try {
   const currentLocaleSources={};
   for(const currentLocaleName of ['ko','en'])for(const currentFileName of await readdir(`src/i18n/locales/${currentLocaleName}`))currentLocaleSources[`./locales/${currentLocaleName}/${currentFileName}`]=await readFile(`src/i18n/locales/${currentLocaleName}/${currentFileName}`,'utf8');
-  await build({entryPoints:['tests/fixtures/guild-membership-browser.tsx'],bundle:true,platform:'browser',format:'iife',define:{'import.meta.url':JSON.stringify(new URL('../src/ui/CharacterPortrait.tsx',import.meta.url).href)},jsx:'automatic',jsxImportSource:'preact',outfile:`${CURRENT_OUTPUT_ROOT}/test.js`,plugins:[{
+  await build({entryPoints:['tests/fixtures/guild-membership-browser.tsx'],bundle:true,platform:'browser',format:'iife',define:{'import.meta.url':JSON.stringify(new URL('../src/ui/PlayerIdlePortrait.tsx',import.meta.url).href)},jsx:'automatic',jsxImportSource:'preact',outfile:`${CURRENT_OUTPUT_ROOT}/test.js`,plugins:[{
    name:'real-costume-locales',setup(currentBuildContext){currentBuildContext.onLoad({filter:/\/i18n\/index\.ts$/},async({path:currentModulePath})=>({contents:(await readFile(currentModulePath,'utf8')).replace("import.meta.glob('./locales/*/*.yaml', { query: '?raw', import: 'default', eager: true })",JSON.stringify(currentLocaleSources)),loader:'ts'}));}
   }]});
   const currentStylesText=(await readFile('src/styles.css','utf8')).replace('@import "./ui/design-system/tokens.css";',await readFile('src/ui/design-system/tokens.css','utf8'));

@@ -45,7 +45,7 @@ window.fetch=async(currentInput,currentOptions)=>{
  currentGameClient.accept(await currentGameClient.request('/v1/game/state'));
  assertBrowserCondition(currentGameClient.state!.me.coins===10,'착용으로 잔고 불변');
  assertBrowserCondition(currentGameClient.state!.me.costumeAppearance?.designId==='default'&&currentGameClient.state!.me.costumeAppearance?.designVersion===1,'실제 착용 디자인 반영');
- assertBrowserCondition(currentGameClient.state!.me.version===currentOriginalVersion+1,'캐릭터 버전 단일 증가');
+ assertBrowserCondition(currentGameClient.state!.me.version===currentOriginalVersion+1,'플레이어 버전 단일 증가');
  await clickCostumeButton('wardrobe.refresh');
  await waitCostumeCondition(()=>document.body.textContent!.includes(t('wardrobe.empty')),'착용 후 획득 목록 불변');
  await fetch('/test-result',{method:'POST',body:'PASS: 실제 GUI 코스튬 착용·응답 유실·동일 요청 재시도·단일 변경'});
