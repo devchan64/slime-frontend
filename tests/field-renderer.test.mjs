@@ -705,7 +705,8 @@ test('빌보드 높이가 바뀌어도 타일 단위 그림자 크기는 유지�
  const currentPolygonRecords=[];
  const currentMockScene={add:{graphics:()=>({setDepth(){return this;},fillStyle(){},fillPoints(currentPolygonPoints){currentPolygonRecords.push(currentPolygonPoints);}})}};
  for(const currentDisplayHeight of [40,400])drawBillboardContactShadow(currentMockScene,{displayHeight:currentDisplayHeight,groundFootprintColumns:2,groundFootprintRows:1,shadowScaleX:2,shadowScaleY:1,billboardAnchorMode:'tile-intersection',anchorX:0,anchorY:0},{x:0,y:0},100,{tileWidth:160,tileHeight:80});
- assert.deepEqual(currentPolygonRecords.slice(0,3),currentPolygonRecords.slice(3));
+ assert.ok(currentPolygonRecords.length>=12);
+  assert.deepEqual(currentPolygonRecords.slice(0,currentPolygonRecords.length/2),currentPolygonRecords.slice(currentPolygonRecords.length/2));
 });
 
 
@@ -737,7 +738,8 @@ test('그림자 크기 v2의 1·1은 점유 전체를 채우며 이전 타일 �
   const currentRenderOptions={tileWidth:160*currentScaleRatio,tileHeight:80*currentScaleRatio,billboardScale:currentScaleRatio};
   drawBillboardContactShadow(currentMockScene,{...currentObjectRecord,shadowSizeVersion:2,shadowScaleX:1,shadowScaleY:1},{x:0,y:0},0,currentRenderOptions);
   drawBillboardContactShadow(currentMockScene,{...currentObjectRecord,shadowScaleX:currentColumnCount,shadowScaleY:currentRowCount},{x:0,y:0},0,currentRenderOptions);
-  assert.deepEqual(currentPolygonRecords.slice(0,3),currentPolygonRecords.slice(3));
+  assert.ok(currentPolygonRecords.length>=12);
+  assert.deepEqual(currentPolygonRecords.slice(0,currentPolygonRecords.length/2),currentPolygonRecords.slice(currentPolygonRecords.length/2));
   const currentColumnValues=currentPolygonRecords[0].map(currentPointValue=>currentPointValue.x/currentRenderOptions.tileWidth+currentPointValue.y/currentRenderOptions.tileHeight);
   const currentRowValues=currentPolygonRecords[0].map(currentPointValue=>currentPointValue.y/currentRenderOptions.tileHeight-currentPointValue.x/currentRenderOptions.tileWidth);
   assert.ok(Math.abs(Math.max(...currentColumnValues)-Math.min(...currentColumnValues)-currentColumnCount)<1e-8);

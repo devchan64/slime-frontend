@@ -10,7 +10,7 @@ export {FIELD_TILE_BOUNDARY_ALPHA,FIELD_ELEVATION_EDGE_STYLE,FIELD_GROUND_EDGE_S
 import {FIELD_RENDER_METRICS,projectSurfaceCell,projectSurfaceVertex,rotateSurfacePosition,containsSurfacePoint,readSurfaceHeight,findSurfaceStair,buildSurfaceCliffs,buildSurfaceStairs,resolveCliffTextureScale} from '../field-surface/field-surface.mjs';
 
 /** 게임과 검수가 동일하게 실행하는 Phaser 렌더러. URL·로그인·서비스 상태를 소유하지 않는다. */
-export const FIELD_RENDERER_VERSION = '1.0.271';
+export const FIELD_RENDERER_VERSION = '1.0.272';
 export {resolveMapRenderOptions} from './render-constants.mjs';
 /** 필드 종류와 액터 종류가 달라도 공유하는 접지 그림자 검수 계약이다. */
 const FIELD_EDGE_COORDINATE_EPSILON=.000001;
@@ -421,7 +421,7 @@ function resolveBillboardDepthOffset(currentObjectRecord,currentRenderOptions){
 }
 
 const BUILDING_SHADOW_CIRCLE_SEGMENTS=48;
-const BILLBOARD_SHADOW_PROFILE=Object.freeze({color:0x18201b,insetRatio:.5,depthOffset:.5,cornerRatio:.35,cornerSteps:6,layers:[{scale:1,alpha:.14},{scale:.78,alpha:.20},{scale:.5,alpha:.26}]});
+const BILLBOARD_SHADOW_PROFILE=Object.freeze({color:0x18201b,insetRatio:.5,depthOffset:.5,cornerRatio:.35,cornerSteps:6});
 /** 크기 1은 타일 한 칸의 열·행 길이이며 이미지 높이와 점유 수를 다시 곱하지 않는다. */
 export function buildBillboardShadowPolygon(currentColumnCount,currentRowCount,currentCenterPoint,currentRenderOptions,currentLayerScale=1){
  if(!Number.isInteger(currentColumnCount)||currentColumnCount<1||!Number.isInteger(currentRowCount)||currentRowCount<1)throw Error('그림자 점유 타일 수는 양의 정수여야 합니다');
@@ -465,6 +465,21 @@ export const BUILDING_GRADIENT_DEFAULTS=Object.freeze({
  shadowGradientStart:0.88,shadowLength:22,shadowOpacity:0.30
 });
 
+export const BILLBOARD_GRADIENT_DEFAULTS=Object.freeze({
+ shadowGradientStart:0.55,shadowLengthRatio:0.45,shadowOpacity:0.40
+});
+
+// 빌보드의 길이는 각 축 반경에 대한 비율이다. 줌과 무관하게 원래 타일 크기로 단계 수를 정한다.
+export function buildBillboardShadowLayers(points,center,settings,tileHeight=40){
+ const start=settings.shadowGradientStart??BILLBOARD_GRADIENT_DEFAULTS.shadowGradientStart;
+ const length=settings.shadowLengthRatio??BILLBOARD_GRADIENT_DEFAULTS.shadowLengthRatio;
+ const opacity=settings.shadowOpacity??BILLBOARD_GRADIENT_DEFAULTS.shadowOpacity;
+ if(!opacity || !(start+length))return [];
+ const radius=Math.max(...points.map(point=>Math.abs(point.y-center.y)))*40/tileHeight;
+ const steps=!length?1:radius<12?6:radius<30?8:12;
+ return buildContactGradientLayers(points,center,start,length,length,opacity,steps,true);
+}
+
 // 투영된 중심을 유지하고 각 화면 축의 양 끝을 월드 픽셀 단위로 확장한다.
 export function buildBuildingShadowLayers(points,center,settings,tileWidth=80,tileHeight=40){
  const read=key=>Number(settings[key]??BUILDING_GRADIENT_DEFAULTS[key]);
@@ -473,16 +488,20 @@ export function buildBuildingShadowLayers(points,center,settings,tileWidth=80,ti
  const dx=length*tileWidth/80,dy=length*tileHeight/40;
  const rx=Math.max(...points.map(p=>Math.abs(p.x-center.x)));
  const ry=Math.max(...points.map(p=>Math.abs(p.y-center.y)));
+ return buildContactGradientLayers(points,center,start,dx/rx,dy/ry,opacity,dx||dy?24:1);
+}
+
+function buildContactGradientLayers(points,center,start,lengthX,lengthY,opacity,steps,includeOutline=false){
  const layers=[];
- const steps=dx||dy?24:1;
  let previous=0;
  for(let i=steps-1;i>=0;i--){
   const t=i/steps;
   const target=opacity*(1-t*t*(3-2*t));
   // 겹쳐 그린 뒤의 합성 불투명도가 목표 농도가 되도록 보정한다.
   const alpha=previous===1?0:(target-previous)/(1-previous);
-  const sx=start+dx*t/rx,sy=start+dy*t/ry;
-  layers.push({alpha,points:points.map(p=>({
+  const distance=includeOutline && steps>1 ? (start===0 ? (i+1)/steps : i/(steps-1)) : t;
+  const sx=start+lengthX*distance,sy=start+lengthY*distance;
+  layers.push({alpha,points:sx===1 && sy===1 ? points : points.map(p=>({
    x:center.x+(p.x-center.x)*sx,y:center.y+(p.y-center.y)*sy
   }))});
   previous=target;
@@ -511,13 +530,14 @@ export function drawBillboardContactShadow(currentGameScene,currentObjectRecord,
  const currentAnchorDepthOffset=['tile-bottom-center','tile-intersection'].includes(currentObjectRecord.billboardAnchorMode)?(currentDepthAnchorOffset.column+currentDepthAnchorOffset.row)*TERRAIN_DEPTH.stride:0;
  const currentShadowDepth=currentRenderDepth-currentAnchorDepthOffset-(currentDepthAnchorOffset.column+currentDepthAnchorOffset.row>0?TERRAIN_DEPTH.actor:0)-TERRAIN_DEPTH.overlay+TERRAIN_DEPTH.surface+BILLBOARD_SHADOW_PROFILE.depthOffset;
  const center={x:currentShadowX,y:currentShadowY};
- const outline=scale=>buildBillboardShadowPolygon(currentColumnCount,currentRowCount,center,{
+ const outline=buildBillboardShadowPolygon(currentColumnCount,currentRowCount,center,{
   tileWidth:currentTileWidth,tileHeight:currentTileHeight,rotation:currentRenderOptions.rotation??0,
   shadowScaleX:currentShadowColumnLength,shadowScaleY:currentShadowRowLength,shadowShape:currentObjectRecord.shadowShape
- },scale);
+ });
  const currentLayerPolygons=currentObjectRecord.kind==='ward-tower' && currentObjectRecord.shadowShape
-  ?buildBuildingShadowLayers(outline(1),center,currentObjectRecord,currentTileWidth,currentTileHeight)
-  :BILLBOARD_SHADOW_PROFILE.layers.map(layer=>({alpha:layer.alpha,points:outline(layer.scale)}));
+  ?buildBuildingShadowLayers(outline,center,currentObjectRecord,currentTileWidth,currentTileHeight)
+  :buildBillboardShadowLayers(outline,center,currentObjectRecord,currentTileHeight);
+ if(!currentLayerPolygons.length)return null;
  const currentMapSurface=currentRenderOptions.shadowSurface;
  if(currentMapSurface){
   const currentShadowGraphics=[];
