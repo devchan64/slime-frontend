@@ -31,3 +31,10 @@ test('길드 후보를 이전 유저 목록과 구분하고 잘못된 계약을 
  assert.throws(()=>parsePartyCandidatePage({...currentPageFixture,guildEntries:[{...currentGuildCandidate,playerId:'guild:unknown'}]},'iseulon'));
  assert.throws(()=>parsePartyCandidatePage({...currentPageFixture,guildEntries:[currentGuildCandidate,currentGuildCandidate]},'iseulon'));
 });
+
+test('신규 후보 ID는 소문자 영숫자 40자 이내 또는 길드 예약 ID만 허용한다',async()=>{
+ const {resolvePartyCandidateSource}=await import('../src/client/party-candidate-validation.mjs');
+ for(const id of ['Hero','abc def','hero-1','a'.repeat(41),'story:mire','loan:123','abc\n'])assert.throws(()=>resolvePartyCandidateSource(id));
+ assert.equal(resolvePartyCandidateSource('a'.repeat(40)),'USER');
+ assert.equal(resolvePartyCandidateSource('guild:novice'),'GUILD');
+});

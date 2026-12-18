@@ -10,3 +10,8 @@ export function battleAttackMotion(kind:string,result:{action:string;presentatio
   if(kind!=='human')return 'monster';
   return result.action==='ATTACK'&&result.presentationMotion!=='ranged'?'slash':'none';
 }
+
+// 외형이 없는 이전 관전 응답에서만 기존 기본 시트를 사용한다.
+export function spectatorActorKind(unit:Pick<Unit,'monsterTypeId'|'appearance'|'side'>){
+  return unit.monsterTypeId ?? unit.appearance ?? (unit.side==='enemy'?'slime':'human');
+}

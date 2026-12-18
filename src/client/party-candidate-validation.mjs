@@ -25,7 +25,10 @@ export function parsePartyCandidatePage(currentResponseValue,currentCityIdentifi
 }
 
 export function resolveBorrowedLoanSource(sourcePlayerId,sourceKind){
-  const resolvedSourceKind=sourcePlayerId===undefined?undefined:resolvePartyCandidateSource(sourcePlayerId);
+  // 보존된 계약에는 신규 모집에서 허용하지 않는 계정 ID가 남아 있을 수 있다.
+  if(sourcePlayerId!==undefined && (typeof sourcePlayerId!=='string'||!sourcePlayerId.trim()
+    || (sourcePlayerId.includes(':')&&sourcePlayerId!=='guild:novice')))throw new Error('대여 원본 구분이 올바르지 않습니다.');
+  const resolvedSourceKind=sourcePlayerId===undefined?undefined:sourcePlayerId==='guild:novice'?'GUILD':'USER';
   if(sourceKind!==undefined&&sourceKind!==resolvedSourceKind)throw new Error('대여 원본 구분이 올바르지 않습니다.');
   return resolvedSourceKind;
 }

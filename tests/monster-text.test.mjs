@@ -5,8 +5,8 @@ const { outputFiles } = await build({entryPoints:['src/client/monsterText.ts'],b
 const { localizedMonsters, localizedMonster } = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
 test('필드·전투 이름 전환은 원본과 아군 이름 및 전투 수치를 보존한다', () => {
   const monster = {id:'slime',name:'슬라임',nameTranslations:{ko:'슬라임',en:'Slime'},position:{column:1,row:2}};
-  const ally = {side:'ally',name:'내 이름',nameTranslations:{ko:'무시',en:'Ignored'}};
-  const enemy = {...monster,side:'enemy',hp:1,maxHp:2,healthVisibility:'BANDED',nameTranslations:{ko:'슬라임 1',en:'Slime 1'},name:'슬라임 1'};
+  const ally = {side:'ally',owner:'hero',name:'내 이름',nameTranslations:{ko:'무시',en:'Ignored'}};
+  const enemy = {...monster,side:'enemy',owner:null,hp:1,maxHp:2,healthVisibility:'BANDED',nameTranslations:{ko:'슬라임 1',en:'Slime 1'},name:'슬라임 1'};
   const state = {monsters:[monster],battle:{units:[ally,enemy],log:[{targetId:'slime'}]}};
   const copy = structuredClone(state);
   const en = localizedMonsters(state,'en');
@@ -23,4 +23,11 @@ test('필드·전투 이름 전환은 원본과 아군 이름 및 전투 수치�
 test('불완전한 새 번역은 거절한다', () => {
   for (const nameTranslations of [null,{}, {ko:'이름'}, {ko:'이름',en:' '}, {ko:'이름',en:'Name',ja:'名前'}])
     assert.throws(()=>localizedMonster({name:'이름',nameTranslations},'en'));
+});
+
+test('진영을 바꿔도 사람형 NPC와 몬스터의 이름만 번역하고 플레이어의 이름은 보존한다',()=>{
+ const actor={name:'수호자',nameTranslations:{ko:'수호자',en:'Guard'},owner:null};
+ const units=[{...actor,side:'ally',monsterTypeId:'wolf'},{...actor,side:'enemy',appearance:'human',storyOpponent:true},
+  {...actor,side:'ally',storyCompanion:'mire'},{...actor,side:'enemy',owner:'hero',appearance:'human'}];
+ assert.deepEqual(localizedMonsters({monsters:[],battle:{units}},'en').battle.units.map(u=>u.name),['Guard','Guard','Guard','수호자']);
 });

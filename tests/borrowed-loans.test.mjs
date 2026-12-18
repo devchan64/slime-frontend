@@ -60,3 +60,11 @@ test('같은 이름을 쓰는 플레이어와 길드 NPC를 대여 원본으로 
   currentLoanPage.entries[1].sourceKind='USER';
   assert.throws(()=>parseBorrowedLoanPage(currentLoanPage),/대여 원본/);
 });
+
+test('과거 대여 원본 ID를 읽되 예약된 전투 ID는 거절한다',()=>{
+ const page=createLoanResponse();
+ page.entries[0].sourcePlayerId='hero-1';
+ assert.equal(parseBorrowedLoanPage(page).entries[0].sourceId,'hero-1');
+ page.entries[0].sourcePlayerId='story:mire';
+ assert.throws(()=>parseBorrowedLoanPage(page));
+});

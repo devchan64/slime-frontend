@@ -383,7 +383,11 @@ test('몬스터 전투 동작은 등록한 순서와 시간을 보존하고 슬�
 
 test('사람형의 근접 참격과 몬스터 공격을 구분하고 지원 및 회복 동작에는 공격을 생략한다',async()=>{
  const bundle=await build({entryPoints:['src/game/battle/unitAppearance.ts'],bundle:true,write:false,platform:'node',format:'esm'});
- const {battleAttackMotion}=await import('data:text/javascript;base64,'+Buffer.from(bundle.outputFiles[0].text).toString('base64'));
+ const {battleAttackMotion,spectatorActorKind}=await import('data:text/javascript;base64,'+Buffer.from(bundle.outputFiles[0].text).toString('base64'));
+ assert.equal(spectatorActorKind({side:'enemy',appearance:'human'}),'human');
+ assert.equal(spectatorActorKind({side:'ally',monsterTypeId:'wolf',appearance:'beast'}),'wolf');
+ assert.equal(spectatorActorKind({side:'enemy'}),'slime');
+ assert.equal(spectatorActorKind({side:'ally'}),'human');
  assert.equal(battleAttackMotion('human',{action:'ATTACK'}),'slash');
  assert.equal(battleAttackMotion('human',{action:'ATTACK',presentationMotion:'ranged'}),'none');
  assert.equal(battleAttackMotion('beast',{action:'ATTACK'}),'monster');
