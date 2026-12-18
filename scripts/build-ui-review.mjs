@@ -1,3 +1,4 @@
+import {shareReviewAssets} from './share-review-assets.mjs';
 import {findMatchingReviewBundle} from './reuse-review-bundle.mjs';
 import {createBattlefieldPreviewPlugin} from './battlefield-preview-data.mjs';
 import {createAssetListPlugin} from './asset-list-module.mjs';
@@ -43,6 +44,7 @@ if(matchingReviewBundle){
  rmSync(reviewOutputRoot,{recursive:true});
  rmdirSync(resolveReviewPath(reviewOutputRoot,".."));
 }else{
+ shareReviewAssets(resolveReviewPath('.tmp'),reviewOutputRoot,reviewManifestValue.files);
  writeFileSync(resolveReviewPath(reviewOutputRoot,'manifest.json'),JSON.stringify(reviewManifestValue,null,2)+'\n');
 }
 console.log(`${new Date().toISOString()}/ui-review/complete ${matchingReviewBundle??reviewOutputRoot}`);
