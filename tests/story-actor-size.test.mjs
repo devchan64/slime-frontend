@@ -85,10 +85,15 @@ test('라온 걷기 시트는 등록된 이미지와 재생 정보를 모두 요
   assert.throws(()=>storyActorModule(one.slice(1),root,currentLedger.settings.walk_only,raonStories,currentLedger.sources),/누락/);
 });
 
-test('유나는 투명 걷기 시트를 6fps로 사용하고 정지 시 첫 프레임을 표시한다',async()=>{
+test('유나는 전용 대기 15장을 6fps로 반복하고 걷기 후 대기로 복귀한다',async()=>{
+  const sizes={};
+  for(const action of ['idle','walk']){
+    const png=readFileSync(new URL(`../../slime-assets/assets/characters/yuna/animations/${action}/${action}-v1.png`,import.meta.url));
+    sizes[action]=[png.readUInt32BE(16),png.readUInt32BE(20)];
+  }
   const {outputFiles}=await build({entryPoints:['src/game/story-actors.ts'],bundle:true,write:false,format:'esm',
     define:{'import.meta.url':JSON.stringify(new URL('../src/game/story-actors.ts',import.meta.url).href)},
-    banner:{js:`class Image { set src(v){this.naturalWidth=v.includes('/mire/animations/idle/')?${mireIdleWidth}:v.includes('/mire/animations/walk/')?${mireWalkingWidth}:2048;this.naturalHeight=v.includes('/mire/animations/idle/')?${mireIdleHeight}:v.includes('/mire/animations/walk/')?${mireWalkingHeight}:3072} async decode(){} }
+    banner:{js:`class Image { set src(v){[this.naturalWidth,this.naturalHeight]=(${JSON.stringify(sizes)})[v.includes('/idle/')?'idle':'walk']} async decode(){} }
     const document={createElement:()=>({getContext:()=>({drawImage(){},getImageData(){throw Error('투명 시트의 색상을 변경하면 안 됩니다.')},putImageData(){}})})};`}});
   const {loadStoryActors,storyActorClips}=await import('data:text/javascript;base64,'+Buffer.from(outputFiles[0].text).toString('base64'));
   assert.deepEqual(storyActorClips['유나'],['idle','walk']);
@@ -96,9 +101,23 @@ test('유나는 투명 걷기 시트를 6fps로 사용하고 정지 시 첫 프�
   const image={frame:{name:''},texture:{key:''},flipX:false,setTexture(key,name){this.texture.key=key;return this.setFrame(name);},setData(k,v){this[k]=v;return this;},getData(k){return this[k]},setFrame(name){this.frame={name};return this;},setFlipX(value){this.flipX=value;return this;},setOrigin(x,y){this.anchor=[x,y];return this;},setScale(value){this.scale=value;return this;},once(){}};
   const scene={textures:createStoryTextureManager(),add:{image:()=>Object.assign(image,{scene})},events:{on(){}}};
   draw(scene,{name:'유나',clip:'idle'},0,0,80);
-  assert.match(image.frame.name,/:down_right[.]0$/);assert.equal(image.scale,80/656);
+  const idleKey=image.texture.key;
+  assert.match(idleKey,/character[.]yuna[.]idle/);
+  for(let i=0;i<=15;i++){
+    image.applyStoryPose({name:'유나',clip:'idle',frameMs:Math.ceil(i*1000/6)});
+    assert.ok(image.frame.name.endsWith(':frame.'+i%15),image.frame.name);
+    assert.equal(image.scale,80/253);
+    assert.deepEqual(image.anchor,[129/256,254/256]);
+  }
   image.applyStoryPose({name:'유나',clip:'walk',frameMs:500});
-  assert.match(image.frame.name,/:down_right[.]3$/);assert.equal(image.anchor[1],675/768);
+  assert.match(image.texture.key,/character[.]yuna[.]walk/);
+  assert.match(image.frame.name,/:down_right[.]3$/);
+  assert.equal(image.anchor[1],675/768);
+  assert.equal(image.scale,80/656);
+  image.applyStoryPose({name:'유나',clip:'idle',frameMs:500});
+  assert.equal(image.texture.key,idleKey);
+  assert.match(image.frame.name,/:frame[.]3$/);
+  assert.equal(image.scale,80/253);
 });
 
 test('미레는 투명 대기와 걷기 v1 시트를 사용하고 복귀한다',async()=>{
