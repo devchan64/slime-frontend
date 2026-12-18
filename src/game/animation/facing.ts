@@ -4,7 +4,7 @@ import type {Direction} from './cellAnimation';
 
 export type WorldFacing = 'column_positive' | 'column_negative' | 'row_positive' | 'row_negative';
 export const BOARD_ACTOR_SCREEN_DIRECTION = 'down_left' as const;
-export const CHARACTER_SCREEN_DIRECTION = 'down_right' as const;
+export const HUMAN_SCREEN_DIRECTION = 'down_right' as const;
 const SUPPORTED_WORLD_FACINGS: readonly WorldFacing[] = ['column_positive', 'column_negative', 'row_positive', 'row_negative'];
 
 /** 논리 방향과 맵 회전을 검증하고 개체의 기본 시트 방향을 반환한다. */
@@ -25,9 +25,9 @@ export function shouldMirrorActorSprite(actorWorldFacing: WorldFacing, currentMa
 }
 
 /** 월드 방향이 없으면 캐릭터는 오른쪽을 기본으로 표시한다. */
-export function resolveActorSpriteMirror(actorWorldFacing: WorldFacing | undefined, currentMapRotation: MapRotation, spriteBaseDirection: "down_left" | "down_right", characterActorFlag: boolean): boolean {
+export function resolveActorSpriteMirror(actorWorldFacing: WorldFacing | undefined, currentMapRotation: MapRotation, spriteBaseDirection: "down_left" | "down_right", isHumanActor: boolean): boolean {
   if (actorWorldFacing !== undefined) return shouldMirrorActorSprite(actorWorldFacing, currentMapRotation, spriteBaseDirection);
-  return characterActorFlag && spriteBaseDirection === "down_left";
+  return isHumanActor && spriteBaseDirection === "down_left";
 }
 
 /** 원본 그림 방향은 클립의 논리 방향과 다를 수 있다. */

@@ -167,7 +167,7 @@ export class BattleActionPresentation {
       const currentElapsedTime=(currentRenderTimestamp-currentExecution.startedTimestamp)*(currentExecution.monsterAttackStart===null?(currentExecution.actionEntry.playbackSpeedMultiplier??1):1);
       if(currentElapsedTime>PRESENTATION_MAX_DURATION)throw Error('전투 액션 연출 실제 재생 시간 한도 초과');
       for(const currentRenderObject of this.currentRenderScene.children.list){
-        if(this.ownsPresentationObject(currentRenderObject)||currentRenderObject.getData('characterOutlineLayer'))continue;
+        if(this.ownsPresentationObject(currentRenderObject)||currentRenderObject.getData('actorOutlineLayer'))continue;
         const currentVisibleObject=currentRenderObject as Phaser.GameObjects.Image;
         if(currentVisibleObject.setVisible){if(!this.hiddenRenderObjects.has(currentRenderObject))this.hiddenRenderObjects.set(currentRenderObject,currentVisibleObject.visible);currentVisibleObject.setVisible(false);}
       }

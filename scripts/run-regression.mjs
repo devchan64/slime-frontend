@@ -9,7 +9,7 @@ const REGRESSION_FAILURE_OUTPUT_LIMIT=4000;
 const currentRunnerArguments=process.argv.slice(2);
 const currentChecksEnabled=currentRunnerArguments[0]==='--with-checks';
 const currentTestTargets=currentChecksEnabled?currentRunnerArguments.slice(1):currentRunnerArguments;
-const currentCommandSteps=[...(currentChecksEnabled?[['scripts/check-locales.mjs'],['node_modules/typescript/bin/tsc','-b']]:[]),['--test',...currentTestTargets]];
+const currentCommandSteps=[...(currentChecksEnabled?[['scripts/check-locales.mjs'],['scripts/check-player-domain.mjs'],['node_modules/typescript/bin/tsc','-b']]:[]),['--test',...currentTestTargets]];
 if(!currentTestTargets.length||currentTestTargets.some(currentTestPath=>!/^tests\/[a-zA-Z0-9_./-]+\.test\.mjs$/.test(currentTestPath)||currentTestPath.includes('..')))throw new Error('사용법: node scripts/run-regression.mjs [--with-checks] tests/<대상>.test.mjs');
 const currentStartTime=new Date();
 const currentSeoulTimestamp=new Date(currentStartTime.getTime()+9*60*60*1000).toISOString().replace('T','_').replaceAll(':','-').replace('Z','');

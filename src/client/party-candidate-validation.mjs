@@ -9,12 +9,12 @@ export function parsePartyCandidatePage(currentResponseValue,currentCityIdentifi
     ||!Number.isFinite(currentResponseValue.serverTime)||!Array.isArray(currentResponseValue.entries)||(currentResponseValue.nextCursor!==null&&typeof currentResponseValue.nextCursor!=='string'))throw new Error('파티 후보 목록 형식이 올바르지 않습니다.');
   const currentGuildEntries=currentResponseValue.guildEntries??[];
   if(!Array.isArray(currentGuildEntries)||currentGuildEntries.some(currentGuildEntry=>!currentGuildEntry||currentGuildEntry.source!=='GUILD'
-    ||currentGuildEntry.playerId!=='guild:novice'||currentGuildEntry.costP!==0||currentGuildEntry.contractDays!==7))throw new Error('길드 기본 후보 형식이 올바르지 않습니다.');
+    ||currentGuildEntry.costP!==0||currentGuildEntry.contractDays!==7))throw new Error('길드 기본 후보 형식이 올바르지 않습니다.');
   if(currentResponseValue.entries.some((currentUserEntry)=>!currentUserEntry||currentUserEntry.source!=='USER'))throw new Error('유저 후보 형식이 올바르지 않습니다.');
   const currentCombinedEntries=[...currentGuildEntries,...currentResponseValue.entries];
   const currentCandidateIdentifiers=new Set();
   for(const currentCandidateEntry of currentCombinedEntries){
-    if(!currentCandidateEntry||resolvePartyCandidateSource(currentCandidateEntry.playerId)!==currentCandidateEntry.source||currentCandidateIdentifiers.has(currentCandidateEntry.playerId)
+    if(!currentCandidateEntry||Object.hasOwn(currentCandidateEntry,'candidateId')||resolvePartyCandidateSource(currentCandidateEntry.playerId)!==currentCandidateEntry.source||currentCandidateIdentifiers.has(currentCandidateEntry.playerId)
       ||typeof currentCandidateEntry.name!=='string'||!currentCandidateEntry.name.trim()||!['USER','GUILD'].includes(currentCandidateEntry.source)
       ||!['AVAILABLE','ALREADY_BORROWED','CP_OUT_OF_RANGE','CAPACITY_FULL'].includes(currentCandidateEntry.status)||typeof currentCandidateEntry.cpEligible!=='boolean'
       ||!Number.isSafeInteger(currentCandidateEntry.remainingBorrowerSlots)||currentCandidateEntry.remainingBorrowerSlots<0||currentCandidateEntry.remainingBorrowerSlots>3)throw new Error('파티 후보 정보가 올바르지 않습니다.');

@@ -1,6 +1,6 @@
 import {fieldPlaybackSettings} from './field-playback-catalog';
-import {selectedSheetMetadata as walkingCharacterMetadata, selectedSourceMetadata as walkingCharacterSource, selectedSheetUrl as walkSheetUrl} from './player-walk-catalog';
-import { resolveCharacterBodyHeight } from './characterBodyHeight';
+import {selectedSheetMetadata as walkingActorMetadata, selectedSourceMetadata as walkingActorSource, selectedSheetUrl as walkSheetUrl} from './player-walk-catalog';
+import { resolveActorBodyHeight } from './actorBodyHeight';
 import { createBoardActorAnimation } from './boardAnimation';
 import type Phaser from "phaser";
 import { type Direction } from "./cellAnimation";
@@ -8,11 +8,11 @@ import { playActorSpriteFrame, selectActorSpriteAction, type ActorSpriteSheet } 
 import type { RestPlaybackSample } from "./fieldRestAnimation";
 import { ACTOR_IDLE_ASSETS, registeredBoardAssets, updateActorIdleFrame, updateActorRestPlayback, type IdleActorKind } from "./idleActors";
 
-const WALKING_REFERENCE_BODY_HEIGHT = resolveCharacterBodyHeight(walkingCharacterSource, walkingCharacterMetadata);
-export const DEFAULT_CHARACTER_WALK_ASSET = {
+const WALKING_REFERENCE_BODY_HEIGHT = resolveActorBodyHeight(walkingActorSource, walkingActorMetadata);
+export const DEFAULT_HUMAN_WALK_ASSET = {
   key: "walking-human-light-leather-cropped-v1",
   url: walkSheetUrl,
-  animation: createBoardActorAnimation(walkingCharacterMetadata),
+  animation: createBoardActorAnimation(walkingActorMetadata),
 } as const;
 
 // 걷기 시트가 없는 개체는 이동 중에도 자신의 대기를 재생한다.
@@ -22,7 +22,7 @@ export const actorWalkingProfiles: Partial<Record<IdleActorKind, {
   ...Object.fromEntries(Object.entries(registeredBoardAssets('walk')).map(([currentActorId,currentActorSheet])=>[
     currentActorId,{sheet:currentActorSheet,direction:currentActorSheet.animation.data.clips[0].direction,height:currentActorSheet.animation.data.frames[0].rect.height*fieldPlaybackSettings.monster_height_ratio},
   ])),
-  human: {sheet: DEFAULT_CHARACTER_WALK_ASSET, direction: DEFAULT_CHARACTER_WALK_ASSET.animation.data.clips[0].direction, height: WALKING_REFERENCE_BODY_HEIGHT},
+  human: {sheet: DEFAULT_HUMAN_WALK_ASSET, direction: DEFAULT_HUMAN_WALK_ASSET.animation.data.clips[0].direction, height: WALKING_REFERENCE_BODY_HEIGHT},
 };
 
 export function updateBoardActorSprite(actorRenderImage: Phaser.GameObjects.Image, actorScreenDirection: Direction,

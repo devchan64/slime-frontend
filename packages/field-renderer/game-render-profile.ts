@@ -1,7 +1,7 @@
 export * from '../../src/game/renderQuality';
-export {attachCharacterOutlineLayers} from '../../src/game/animation/characterOutline';
+export {attachActorOutlineLayers} from '../../src/game/animation/actorOutline';
 export {roadConnections,waterConnections} from '../../src/game/terrain/roadTiles';
 
-export {drawCharacterContactShadow} from '../../src/game/terrain/characterContactShadow';
+export {drawActorContactShadow} from '../../src/game/terrain/actorContactShadow';
 
 export * from './render-constants.mjs';

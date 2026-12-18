@@ -2,8 +2,8 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {EventEmitter} from 'node:events';
 import {build} from 'esbuild';
-const {outputFiles:currentBuildFiles}=await build({entryPoints:['src/game/animation/characterOutline.ts'],bundle:true,write:false,platform:'node',format:'esm'});
-const {attachCharacterOutlineLayers}=await import(`data:text/javascript;base64,${Buffer.from(currentBuildFiles[0].text).toString('base64')}`);
+const {outputFiles:currentBuildFiles}=await build({entryPoints:['src/game/animation/actorOutline.ts'],bundle:true,write:false,platform:'node',format:'esm'});
+const {attachActorOutlineLayers}=await import(`data:text/javascript;base64,${Buffer.from(currentBuildFiles[0].text).toString('base64')}`);
 
 function createOutlineSceneFixture(){
  const currentSceneEvents=new EventEmitter(),currentRenderImages=[],currentSetterCounts={};
@@ -22,7 +22,7 @@ function createOutlineSceneFixture(){
  }
  const currentActorImage=createFixtureImage(100,200,'actor','idle');
  currentActorImage.scene={events:currentSceneEvents,cameras:{main:{zoom:4}},add:{image(...currentImageArguments){const currentCreatedImage=createFixtureImage(...currentImageArguments);currentRenderImages.push(currentCreatedImage);return currentCreatedImage;}}};
- attachCharacterOutlineLayers(currentActorImage);
+ attachActorOutlineLayers(currentActorImage);
  return {currentSceneEvents,currentRenderImages,currentActorImage,currentSetterCounts};
 }
 

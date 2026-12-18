@@ -1,7 +1,7 @@
-import {selectedSheetMetadata as restingCharacterMetadata, selectedSourceMetadata as characterRestSourceMetadata, selectedSheetUrl as restSheetUrl} from './player-rest-catalog';
-import {selectedSheetMetadata as standingActorMetadata, selectedSourceMetadata as characterIdleSourceMetadata, selectedSheetUrl as idleSheetUrl} from './player-idle-catalog';
+import {selectedSheetMetadata as restingActorMetadata, selectedSourceMetadata as actorRestSourceMetadata, selectedSheetUrl as restSheetUrl} from './player-rest-catalog';
+import {selectedSheetMetadata as standingActorMetadata, selectedSourceMetadata as actorIdleSourceMetadata, selectedSheetUrl as idleSheetUrl} from './player-idle-catalog';
 import {registeredMonsterSheets} from './monster-field-catalog';
-import { resolveCharacterBodyHeight } from './characterBodyHeight';
+import { resolveActorBodyHeight } from './actorBodyHeight';
 import {createBattleActorImage} from '../battle/battleActorRenderer';
 import { createBoardActorAnimation } from './boardAnimation';
 import { calculateMonsterIdleScale } from './actorScale';
@@ -12,12 +12,12 @@ import { playActorSpriteFrame } from "./actorSpriteEngine";
 import type { RestPlaybackSample } from "./fieldRestAnimation";
 
 const DEFAULT_IDLE_ANIMATION = createBoardActorAnimation(standingActorMetadata);
-const DEFAULT_CHARACTER_IDLE_ASSET = {
+const DEFAULT_HUMAN_IDLE_ASSET = {
   key: "idle-human", url: idleSheetUrl,
   animation: DEFAULT_IDLE_ANIMATION,
 } as const;
 export const DEFAULT_IDLE_DIRECTION_ASSETS = {
-  down_left: DEFAULT_CHARACTER_IDLE_ASSET,
+  down_left: DEFAULT_HUMAN_IDLE_ASSET,
 } as const;
 
 type BoardSpriteAsset = {key:string;url:string;animation:ReturnType<typeof createBoardActorAnimation>};
@@ -29,12 +29,12 @@ export function registeredBoardAssets(selectedActionName:'idle'|'walk'):Record<s
 }
 export const ACTOR_IDLE_ASSETS:Record<string,BoardSpriteAsset> = {
   ...registeredBoardAssets('idle'),
-  "human-rest": { key: "resting-human", url: restSheetUrl, animation: createBoardActorAnimation(restingCharacterMetadata) },
+  "human-rest": { key: "resting-human", url: restSheetUrl, animation: createBoardActorAnimation(restingActorMetadata) },
   "human": DEFAULT_IDLE_DIRECTION_ASSETS.down_left,
 } as const;
 export type IdleActorKind = keyof typeof ACTOR_IDLE_ASSETS;
-const REST_REFERENCE_BODY_HEIGHT = resolveCharacterBodyHeight(characterRestSourceMetadata, restingCharacterMetadata);
-const DEFAULT_IDLE_BODY_HEIGHT = resolveCharacterBodyHeight(characterIdleSourceMetadata, standingActorMetadata);
+const REST_REFERENCE_BODY_HEIGHT = resolveActorBodyHeight(actorRestSourceMetadata, restingActorMetadata);
+const DEFAULT_IDLE_BODY_HEIGHT = resolveActorBodyHeight(actorIdleSourceMetadata, standingActorMetadata);
 if (!Number.isFinite(DEFAULT_IDLE_BODY_HEIGHT) || DEFAULT_IDLE_BODY_HEIGHT <= 0) throw new Error("기본 캐릭터 기준 높이가 올바르지 않습니다.");
 export const ACTOR_IDLE_TEXTURES = Object.values(ACTOR_IDLE_ASSETS);
 export function resolveActorIdleAsset(actorIdleKind: IdleActorKind, actorScreenDirection: Direction) {
@@ -62,7 +62,7 @@ export function createActorIdleImage(actorRenderScene: Phaser.Scene, actorIdleKi
   const idlePhaseOffset = calculateIdlePhase(actorStableIdentifier, idleCycleDuration);
   const initialIdleFrame = actorIdleAsset.animation.data.frames[0];
   const actorRenderImage = createBattleActorImage(actorRenderScene, actorWorldPosition.x, actorWorldPosition.y, actorIdleAsset.key,{scale:actorIdleKind === "human" ? actorDisplayHeight / DEFAULT_IDLE_BODY_HEIGHT : actorIdleKind === "human-rest" ? actorDisplayHeight / REST_REFERENCE_BODY_HEIGHT : calculateMonsterIdleScale(actorDisplayHeight, initialIdleFrame.rect.height),outline:actorIdleKind === 'human' || actorIdleKind === 'human-rest'})
-    .setData("actorDisplayHeight", actorDisplayHeight).setData("idlePhaseOffset", idlePhaseOffset).setData("actorIdleKind", actorIdleKind).setData("characterRestingFacing", actorScreenDirection);
+    .setData("actorDisplayHeight", actorDisplayHeight).setData("idlePhaseOffset", idlePhaseOffset).setData("actorIdleKind", actorIdleKind).setData("actorRestingFacing", actorScreenDirection);
   updateActorIdleFrame(actorRenderImage, actorScreenDirection);
   return actorRenderImage;
 }

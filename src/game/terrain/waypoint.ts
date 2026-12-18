@@ -1,4 +1,4 @@
-import {CHARACTER_BODY_HEIGHT} from '../../../packages/field-renderer/render-constants.mjs';
+import {HUMAN_BODY_HEIGHT} from '../../../packages/field-renderer/render-constants.mjs';
 import {sheets} from '../animation/ledger.generated';
 const currentWaypointMetadata=sheets['assets/sprites/effects/waypoint/waypoint-guide-v4.animation.json'];
 import Phaser from 'phaser';
@@ -11,7 +11,7 @@ const WAYPOINT_RING_CENTER = {x:0.5,y:0.62};
 const WAYPOINT_GUIDE_SOURCE = currentWaypointSource;
 const WAYPOINT_GUIDE_TEXTURE = 'waypoint-guide-v1';
 const WAYPOINT_GUIDE_ANIMATION = 'waypoint-guide-loop-v1';
-const WAYPOINT_GUIDE_STYLE = {size:90,lift:0,labelY:{exit:-50,building:-(CHARACTER_BODY_HEIGHT+8)},depth:100,frameRate:6};
+const WAYPOINT_GUIDE_STYLE = {size:90,lift:0,labelY:{exit:-50,building:-(HUMAN_BODY_HEIGHT+8)},depth:100,frameRate:6};
 const WAYPOINT_DESTINATION_NAMES: Record<string,string> = {meadow:'이슬 초원',grove:'푸른 숲','mist-lake':'안개 호수','wind-hills':'바람 구릉'};
 
 /** 맵 이동 표시는 빌보드와 별도의 이펙트 원본으로 불러온다. */

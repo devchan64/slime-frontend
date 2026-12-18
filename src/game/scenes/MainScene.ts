@@ -1,7 +1,7 @@
 import {loadStoryActors} from '../story-actors';
 import {resolveStoryCast, confirmedDirection, playStoryEffect, type FieldDirection} from '../storyDirector.mjs';
-import {drawCharacterContactShadow} from '../terrain/characterContactShadow';
-import {attachCharacterOutlineLayers} from '../animation/characterOutline';
+import {drawActorContactShadow} from '../terrain/actorContactShadow';
+import {attachActorOutlineLayers} from '../animation/actorOutline';
 import { turnPlaque, PLAQUE_HEIGHT, PLAQUE_RESOLUTION } from "../battle/turnPlaque";
 import { resolveTurnPlaquePosition } from "../battle/turnPlaquePlacement";
 import { drawBoardContact, isBoardEdge } from '../battle/boardContact';
@@ -37,7 +37,7 @@ import { calculateRestExitDuration, calculateFieldIdleDuration } from "../animat
 import type {Notice} from '../../client/notice';
 import {createRenderContentSignature} from '../terrain/renderContentSignature';
 import {selectedFieldRoute} from '../../ui/fieldNavigation';
-import { screenFacing, resolveActorSpriteMirror, resolveActorArtworkDirection, CHARACTER_SCREEN_DIRECTION, type WorldFacing } from "../animation/facing";
+import { screenFacing, resolveActorSpriteMirror, resolveActorArtworkDirection, HUMAN_SCREEN_DIRECTION, type WorldFacing } from "../animation/facing";
 import { pickActorPosition, type ActorPickRegion } from '../terrain/actorPicking';
 import {BattleMotion} from '../terrain/battleMotion';
 import {FieldMotion} from '../terrain/fieldMotion';
@@ -331,7 +331,7 @@ export class MainScene extends Phaser.Scene {
         const image=draw(this,actor,point.x,point.y,HUMAN_HEIGHT);
         if(!image)return [];
         const shadow=this.add.graphics().setDepth(depth);
-        drawCharacterContactShadow(shadow,point);
+        drawActorContactShadow(shadow,point);
         if(motion){
           const place=([column,row]:[number,number])=>this.calculateActorPlacement({column,row});
           const tick=()=>{
@@ -354,7 +354,7 @@ export class MainScene extends Phaser.Scene {
           tick();
         }
         applyTerrainAmbientTint(image.setDepth(depth+.01),s.map);
-        attachCharacterOutlineLayers(image);
+        attachActorOutlineLayers(image);
         const objects=this.children.list.slice(first);
         for(const object of objects)this.actorRenderObjects.add(object);
         return objects;
@@ -389,18 +389,18 @@ export class MainScene extends Phaser.Scene {
       ? this.state.battle.blocked.map(position => this.project(position)) : [];
     for(const item of this.movingObjects){
       const offset=item.key.startsWith("battle:") ? this.battleMotion.offset(item.key.slice(7),now) : this.fieldMotion.offset(item.key,now);
-      const characterMovementElapsed = item.key.startsWith("battle:")
+      const actorMovementElapsed = item.key.startsWith("battle:")
         ? this.battleMotion.movementElapsedMilliseconds(item.key.slice(7), now) : this.fieldMotion.movementElapsedMilliseconds(item.key, now);
-      const characterRestingFacing = item.object.getData("characterRestingFacing");
-      if (characterRestingFacing) {
+      const actorRestingFacing = item.object.getData("actorRestingFacing");
+      if (actorRestingFacing) {
         const currentMovementFacing = item.key.startsWith("battle:") ? this.battleMotion.currentWorldFacing(item.key.slice(7), now) : this.fieldMotion.currentWorldFacing(item.key,now);
         const currentActorKind = item.object.getData("actorIdleKind");
-        const selectedScreenFacing = currentMovementFacing ? screenFacing(currentMovementFacing, this.rotation, ["human", "human-rest"].includes(currentActorKind) ? CHARACTER_SCREEN_DIRECTION : "down_left") : characterRestingFacing;
+        const selectedScreenFacing = currentMovementFacing ? screenFacing(currentMovementFacing, this.rotation, ["human", "human-rest"].includes(currentActorKind) ? HUMAN_SCREEN_DIRECTION : "down_left") : actorRestingFacing;
         const actorRestPlayback = this.fieldRestAnimation.sampleRestAnimation(item.key, now, calculateRestExitDuration());
         let idleActionElapsedTime: number | null = null;
         if (item.key === `member:${this.state?.me.id}`) {
           const idleActionAllowedFlag = this.state?.location.kind === "FIELD" && !this.state.battle && !document.hidden &&
-            item.object.getData("actorIdleKind") === "human" && !actorRestPlayback && characterMovementElapsed === undefined && offset.x === 0 && offset.y === 0;
+            item.object.getData("actorIdleKind") === "human" && !actorRestPlayback && actorMovementElapsed === undefined && offset.x === 0 && offset.y === 0;
           idleActionElapsedTime = this.fieldIdleAction.sampleIdleAction(now, calculateFieldIdleDuration(), idleActionAllowedFlag);
           item.object.setData("fieldIdleAction", idleActionElapsedTime === null ? "idle" : "stretch-placeholder");
         }
@@ -408,11 +408,11 @@ export class MainScene extends Phaser.Scene {
         const settledFieldFacing = item.key.startsWith("battle:") ? undefined : this.fieldMotion.settledWorldFacing(item.key,now);
         if (settledFieldFacing) item.object.setData("actorWorldFacing", settledFieldFacing);
         const selectedWorldFacing = currentMovementFacing ?? settledFieldFacing ?? item.object.getData("actorWorldFacing");
-        const characterActorFlag = ["human", "human-rest"].includes(currentActorKind);
+        const isHumanActor = ["human", "human-rest"].includes(currentActorKind);
         const currentArtworkDirection = resolveActorArtworkDirection(currentActorKind);
-        item.object.setFlipX(resolveActorSpriteMirror(selectedWorldFacing, this.rotation, currentArtworkDirection, characterActorFlag));
+        item.object.setFlipX(resolveActorSpriteMirror(selectedWorldFacing, this.rotation, currentArtworkDirection, isHumanActor));
         updateBoardActorSprite(item.object, selectedScreenFacing, {
-          rest: actorRestPlayback, movement: characterMovementElapsed, idle: idleActionElapsedTime ?? undefined,
+          rest: actorRestPlayback, movement: actorMovementElapsed, idle: idleActionElapsedTime ?? undefined,
         });
       }
       if (item.object.getData("fieldCombatIndicator")) animateFieldCombatIndicator(item.object, now);
@@ -1537,9 +1537,9 @@ export class MainScene extends Phaser.Scene {
     const depth = p.depth + TERRAIN_DEPTH.actor;
     g.setDepth(depth);
     const { height, image } = drawActor(g, p.x, p.y, appearance ? appearance.appearance ?? "slime" : "human",
-      size.scale, size.tiles, screenFacing(actorWorldFacing ?? "row_positive", this.rotation, !appearance ? CHARACTER_SCREEN_DIRECTION : "down_left"), appearance?.monsterTypeId, motionKey, actorRestIsActive, this.state?.location.kind==="FIELD" && !this.state.battle);
+      size.scale, size.tiles, screenFacing(actorWorldFacing ?? "row_positive", this.rotation, !appearance ? HUMAN_SCREEN_DIRECTION : "down_left"), appearance?.monsterTypeId, motionKey, actorRestIsActive, this.state?.location.kind==="FIELD" && !this.state.battle);
     for (const createdActorImage of this.children.list.slice(firstChild)) {
-      if (createdActorImage instanceof Phaser.GameObjects.Image && !createdActorImage.getData("characterOutlineLayer")) applyTerrainAmbientTint(createdActorImage,this.surface());
+      if (createdActorImage instanceof Phaser.GameObjects.Image && !createdActorImage.getData("actorOutlineLayer")) applyTerrainAmbientTint(createdActorImage,this.surface());
       if (createdActorImage instanceof Phaser.GameObjects.Image && createdActorImage.getData("actorIdleKind")) {
         createdActorImage.setData("actorWorldFacing", actorWorldFacing);
         const currentSpriteBaseDirection = resolveActorArtworkDirection(createdActorImage.getData("actorIdleKind"));
@@ -1552,7 +1552,7 @@ export class MainScene extends Phaser.Scene {
       createFieldRestEffectSprite(this, p, height, depth + ACTOR_DEPTH.labelOffset);
     }
     for (const createdActorChild of this.children.list.slice(firstChild)) {
-      if (createdActorChild instanceof Phaser.GameObjects.Image && !createdActorChild.getData('characterOutlineLayer')) createdActorChild.setData({actorSelectionPosition:{...pos}, actorSelectionIdentifier:motionKey});
+      if (createdActorChild instanceof Phaser.GameObjects.Image && !createdActorChild.getData('actorOutlineLayer')) createdActorChild.setData({actorSelectionPosition:{...pos}, actorSelectionIdentifier:motionKey});
     }
     if (currentFieldCombatIndicator && !this.state?.battle)
       createFieldCombatIndicator(this, p, height, this.annotationDepth(), currentFieldCombatIndicator);
@@ -1602,7 +1602,7 @@ export class MainScene extends Phaser.Scene {
     }
     if(motionKey)for(const child of this.children.list.slice(firstChild)){
       const object=child as Phaser.GameObjects.Image;
-      if (object.getData("characterOutlineLayer")) continue;
+      if (object.getData("actorOutlineLayer")) continue;
       this.movingObjects.push({key:motionKey,object,x:object.x,y:object.y,depth:object.depth});
     }
     return this.children.list.slice(firstChild);

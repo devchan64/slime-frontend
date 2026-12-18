@@ -50,6 +50,8 @@ for(const currentChecksEnabled of [false,true]){
    await writeFile(join(currentTemporaryRoot,'tests/example.test.mjs'),'import {test} from "node:test";test("통과 사례",()=>console.log("성공 상세 로그"));test.skip("보류 사례",()=>{});');
    if(currentChecksEnabled){
     await writeFile(join(currentTemporaryRoot,'scripts/check-locales.mjs'),'console.log("번역 검사 실행");');
+    await mkdir(join(currentTemporaryRoot,'src'));
+    await copyFile(resolve('scripts/check-player-domain.mjs'),join(currentTemporaryRoot,'scripts/check-player-domain.mjs'));
     await mkdir(join(currentTemporaryRoot,'node_modules/typescript/bin'),{recursive:true});
     await writeFile(join(currentTemporaryRoot,'node_modules/typescript/bin/tsc'),'console.log("타입 검사 실행");');
    }
@@ -68,7 +70,7 @@ for(const currentChecksEnabled of [false,true]){
    assert.ok((await readFile(currentResultRecord.junitPath,'utf8')).includes('</testsuites>'));
    assert.ok(currentResultRecord.durationSeconds>=0);
    assert.deepEqual(currentResultRecord.steps.map(currentStepResult=>currentStepResult.command),[
-    ...(currentChecksEnabled?[['scripts/check-locales.mjs'],['node_modules/typescript/bin/tsc','-b']]:[]),['--test','tests/example.test.mjs'],
+    ...(currentChecksEnabled?[['scripts/check-locales.mjs'],['scripts/check-player-domain.mjs'],['node_modules/typescript/bin/tsc','-b']]:[]),['--test','tests/example.test.mjs'],
    ]);
    assert.ok(currentResultRecord.steps.every(currentStepResult=>Number.isInteger(currentStepResult.durationMs)&&currentStepResult.durationMs>=0));
   }finally{await rm(currentTemporaryRoot,{recursive:true,force:true});}

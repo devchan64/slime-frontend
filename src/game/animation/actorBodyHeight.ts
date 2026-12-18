@@ -1,5 +1,5 @@
 /** 저장한 머리 기준이 있으면 해당 프레임의 배치 앵커와의 거리로 높이를 계산한다. */
-export function resolveCharacterBodyHeight(sourceMetadataValue: unknown, animationMetadataValue: unknown): number {
+export function resolveActorBodyHeight(sourceMetadataValue: unknown, animationMetadataValue: unknown): number {
   if (!sourceMetadataValue || typeof sourceMetadataValue !== 'object' || Array.isArray(sourceMetadataValue)) throw new Error('캐릭터 출처 메타데이터가 올바르지 않습니다.');
   const sourceMetadataRecord = sourceMetadataValue as Record<string, unknown>;
   if (!Object.hasOwn(sourceMetadataRecord, 'bodyReference')) {

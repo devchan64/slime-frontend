@@ -4,10 +4,10 @@ import {build} from 'esbuild';
 import {pathToFileURL} from 'node:url';
 import {resolve} from 'node:path';
 const walkingBundleResult = await build({stdin:{contents:'export * from "./src/game/animation/walkingActors"; export * from "./src/game/animation/idleActors";',resolveDir:process.cwd()},bundle:true,write:false,format:'esm',platform:'browser',loader:{'.yaml':'text'},define:{'import.meta.url':JSON.stringify(pathToFileURL(resolve('src/game/animation/walkingActors.ts')).href)}});
-const {DEFAULT_CHARACTER_WALK_ASSET,updateBoardActorSprite,ACTOR_IDLE_TEXTURES} = await import(`data:text/javascript;base64,${Buffer.from(walkingBundleResult.outputFiles[0].text).toString('base64')}`);
+const {DEFAULT_HUMAN_WALK_ASSET,updateBoardActorSprite,ACTOR_IDLE_TEXTURES} = await import(`data:text/javascript;base64,${Buffer.from(walkingBundleResult.outputFiles[0].text).toString('base64')}`);
 function createCharacterTestImage(actorIdleKindValue = 'human') {
   const characterDataValues = new Map(Object.entries({actorIdleKind:actorIdleKindValue,idlePhaseOffset:0,actorDisplayHeight:80}));
-  const registeredSpriteTextures = new Map([...ACTOR_IDLE_TEXTURES,DEFAULT_CHARACTER_WALK_ASSET].map(currentSpriteAsset=>[currentSpriteAsset.key,{
+  const registeredSpriteTextures = new Map([...ACTOR_IDLE_TEXTURES,DEFAULT_HUMAN_WALK_ASSET].map(currentSpriteAsset=>[currentSpriteAsset.key,{
     getSourceImage:()=>currentSpriteAsset.animation.data.sheet,has:()=>false,add:()=>true,
   }]));
   return {
@@ -27,7 +27,7 @@ test('정면오른쪽 걷기는 6 FPS로 6프레임을 반복하고 정지 시 �
     for(let frameColumnIndex=0;frameColumnIndex<=6;frameColumnIndex++) {
       renderedCharacterImage.scene.time.now=2371+Math.round(frameColumnIndex*1000/6)+10;
       updateBoardActorSprite(renderedCharacterImage,currentDirectionName,{rest:null,movement:Math.round(frameColumnIndex*1000/6)+10});
-      assert.equal(renderedCharacterImage.textureKey,DEFAULT_CHARACTER_WALK_ASSET.key);
+      assert.equal(renderedCharacterImage.textureKey,DEFAULT_HUMAN_WALK_ASSET.key);
       assert.ok(renderedCharacterImage.frame.name.endsWith(`down_right.${frameColumnIndex%6}`));
       assert.equal(renderedCharacterImage.scaleX,80/905);
     }
@@ -46,7 +46,7 @@ test('이동 재시작은 첫 프레임부터 재생하고 몬스터·휴식은 
   for(const actorIdleKindValue of ['slime','human-rest']) {
     const otherCharacterImage=createCharacterTestImage(actorIdleKindValue);
     updateBoardActorSprite(otherCharacterImage,'down_left',{rest:null,movement:0});
-    assert.notEqual(otherCharacterImage.textureKey,DEFAULT_CHARACTER_WALK_ASSET.key);
+    assert.notEqual(otherCharacterImage.textureKey,DEFAULT_HUMAN_WALK_ASSET.key);
   }
 });
 
@@ -70,7 +70,7 @@ test('휴식 해제와 이동이 겹치면 해제 후 걷고 정지하면 대기
   assert.equal(updateBoardActorSprite(currentActorImage,'down_right',{rest:currentRestSample,movement:0}),'rest-exit');
   assert.equal(currentActorImage.textureKey,'resting-human');
   assert.equal(updateBoardActorSprite(currentActorImage,'down_right',{rest:null,movement:100}),'walk');
-  assert.equal(currentActorImage.textureKey,DEFAULT_CHARACTER_WALK_ASSET.key);
+  assert.equal(currentActorImage.textureKey,DEFAULT_HUMAN_WALK_ASSET.key);
   assert.equal(updateBoardActorSprite(currentActorImage,'down_right',{rest:null}),'idle');
   assert.equal(currentActorImage.textureKey,'idle-human');
 });

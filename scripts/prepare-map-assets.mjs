@@ -76,7 +76,7 @@ try {
     verifiedAssetRecords.push(currentSourcePath);
   }
   if (spriteAssetsSelected) {
-    const currentActorLedger=loadActorLedger(assetRepositoryDirectory,assetLockRecord.files,process.argv.includes('--check'));
+    const currentActorLedger=loadActorLedger(assetRepositoryDirectory,assetLockRecord.files,process.argv.includes('--check') || process.argv.includes('--require-lock'));
     preparePlayerCatalog(currentActorLedger.files,assetRepositoryDirectory,resolve(frontendRootDirectory,'src/game/animation'),process.argv.includes('--check'),currentActorLedger);
     prepareMonsterActorModules(currentActorLedger.files,assetRepositoryDirectory,resolve(frontendRootDirectory,'src/game/animation'),process.argv.includes('--check'),currentActorLedger.settings);
     prepareStoryActorModule(currentActorLedger.files,assetRepositoryDirectory,

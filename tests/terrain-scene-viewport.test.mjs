@@ -19,7 +19,7 @@ import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 import {readFile} from 'node:fs/promises';
 import {buildMaterialFrameModule} from '../scripts/asset-list-module.mjs';
-const {outputFiles}=await build({stdin:{contents:"export * from './src/game/terrain/guardCenters.ts'; export {MainScene} from './src/game/scenes/MainScene.ts'; export {ACTOR_IDLE_TEXTURES} from './src/game/animation/idleActors.ts'; export {DEFAULT_CHARACTER_WALK_ASSET} from './src/game/animation/walkingActors.ts';",resolveDir:process.cwd()},bundle:true,write:false,platform:'node',format:'esm',banner:{js:"import {createRequire} from 'node:module';const require=createRequire(process.cwd()+'/package.json');const testAssetGlob=()=>({});"},
+const {outputFiles}=await build({stdin:{contents:"export * from './src/game/terrain/guardCenters.ts'; export {MainScene} from './src/game/scenes/MainScene.ts'; export {ACTOR_IDLE_TEXTURES} from './src/game/animation/idleActors.ts'; export {DEFAULT_HUMAN_WALK_ASSET} from './src/game/animation/walkingActors.ts';",resolveDir:process.cwd()},bundle:true,write:false,platform:'node',format:'esm',banner:{js:"import {createRequire} from 'node:module';const require=createRequire(process.cwd()+'/package.json');const testAssetGlob=()=>({});"},
  loader:{'.yaml':'text','.webp':'empty','.png':'empty'},define:{'import.meta.glob':'testAssetGlob','import.meta.url':'"file:///test/scene.js"'},plugins:[{name:'phaser-double',setup(build){
   build.onLoad({filter:/field-material-frames\.yaml$/},async ({path})=>({contents:buildMaterialFrameModule(await readFile(path,'utf8')),loader:'js'}));
   build.onResolve({filter:/i18n$/},()=>({path:'i18n',namespace:'locale-double'}));
@@ -27,11 +27,11 @@ const {outputFiles}=await build({stdin:{contents:"export * from './src/game/terr
   build.onResolve({filter:/^phaser$/},()=>({path:'phaser',namespace:'double'}));
   build.onLoad({filter:/.*/,namespace:'double'},()=>({contents:'export default {Loader:{Events:{FILE_LOAD_ERROR:"loaderror",COMPLETE:"complete"}},Math:{Clamp:(currentZoomValue,minimumZoomValue,maximumZoomValue)=>Math.min(maximumZoomValue,Math.max(minimumZoomValue,currentZoomValue))},Scene:class {time={now:0};},GameObjects:{Image:class {static [Symbol.hasInstance](renderedObjectValue){return renderedObjectValue.type==="Image";}}},Geom:{Point:class {constructor(x,y){this.x=x;this.y=y;}}}};'}));
  }}]});
-const {MainScene,ACTOR_IDLE_TEXTURES,DEFAULT_CHARACTER_WALK_ASSET,drawGuardCenterSprite}=await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
+const {MainScene,ACTOR_IDLE_TEXTURES,DEFAULT_HUMAN_WALK_ASSET,drawGuardCenterSprite}=await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
 
 
 function createIdleTextureDouble() {
- const currentTextureRegistry=new Map([...ACTOR_IDLE_TEXTURES,DEFAULT_CHARACTER_WALK_ASSET].map(currentIdleAsset=>{
+ const currentTextureRegistry=new Map([...ACTOR_IDLE_TEXTURES,DEFAULT_HUMAN_WALK_ASSET].map(currentIdleAsset=>{
   const registeredTextureFrames=new Set();
   return [currentIdleAsset.key, {
    getSourceImage:()=>({width:currentIdleAsset.animation.data.sheet.width,height:currentIdleAsset.animation.data.sheet.height}),
@@ -188,7 +188,7 @@ test('실제 씬은 필드 몸체·그림자·이름표를 함께 이동하고 �
  scene.events.emit('postupdate');
  const currentCharacterImage=scene.children.list.find(currentChild=>currentChild.data.actorIdleKind);
  assert.deepEqual(currentCharacterImage.data.actorSelectionPosition,scene.selected);
- const currentOutlineImages=scene.children.list.filter(currentChild=>currentChild.data.characterOutlineLayer);
+ const currentOutlineImages=scene.children.list.filter(currentChild=>currentChild.data.actorOutlineLayer);
  assert.equal(currentOutlineImages.length,16);
  for(const currentOutlineImage of currentOutlineImages){
   assert.equal(currentOutlineImage.texture.key,currentCharacterImage.texture.key);
@@ -219,7 +219,7 @@ test('실제 씬은 필드 몸체·그림자·이름표를 함께 이동하고 �
  scene.fieldMotion.sync('redrawn',[{id:'monster:s',cell:{column:3,row:2},point:{x:164,y:82,depth:30030}}],continuedMovementTimestamp);
  scene.animateFieldActors();
  const originalCharacterImage=scene.movingObjects.find(currentRenderObject=>currentRenderObject.object.type==='Image').object;
- assert.equal(originalCharacterImage.texture.key,DEFAULT_CHARACTER_WALK_ASSET.key);
+ assert.equal(originalCharacterImage.texture.key,DEFAULT_HUMAN_WALK_ASSET.key);
  assert.match(originalCharacterImage.frame.name, /down_right\.1$/);
  scene.unit({column:3,row:2},0xff0000,'슬라임',false,undefined,false,undefined,'monster:s');
  scene.animateFieldActors();

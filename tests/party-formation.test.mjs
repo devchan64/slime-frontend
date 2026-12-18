@@ -6,6 +6,7 @@ const {parsePartyCandidatePage,validatePartyFormationReceipt}=await import(`data
 test('후보 응답의 도시·중복·정원을 검증한다',()=>{
  const currentPageFixture={cityId:'iseulon',playerVersion:1,serverTime:10,nextCursor:null,entries:[{playerId:'hero',name:'모험가',source:'USER',status:'AVAILABLE',cpEligible:true,remainingBorrowerSlots:3}]};
  assert.equal(parsePartyCandidatePage(currentPageFixture,'iseulon').entries.length,1);
+ assert.throws(()=>parsePartyCandidatePage({...currentPageFixture,entries:[{...currentPageFixture.entries[0],candidateId:'other'}]},'iseulon'));
  assert.throws(()=>parsePartyCandidatePage(currentPageFixture,'other'));
  assert.throws(()=>parsePartyCandidatePage({...currentPageFixture,entries:[...currentPageFixture.entries,...currentPageFixture.entries]},'iseulon'));
  assert.throws(()=>parsePartyCandidatePage({...currentPageFixture,entries:[{...currentPageFixture.entries[0],remainingBorrowerSlots:4}]},'iseulon'));

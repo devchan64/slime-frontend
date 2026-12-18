@@ -1,15 +1,15 @@
 import {attachMonsterShadow} from "./monsterField";
 import {HUMAN_REST_HEIGHT_RATIO,SLIME_RATIO,MAX_MONSTER_RATIO,ACTOR_CONTACT_SHADOW_CONTRACT,SPRITE_DEPTH_OFFSET} from '../../../packages/field-renderer/render-constants.mjs';
 export {HUMAN_REST_HEIGHT_RATIO,SLIME_RATIO,MAX_MONSTER_RATIO,ACTOR_CONTACT_SHADOW_CONTRACT,SPRITE_DEPTH_OFFSET} from '../../../packages/field-renderer/render-constants.mjs';
-import {drawCharacterContactShadow} from './characterContactShadow';
+import {drawActorContactShadow} from './actorContactShadow';
 import { actorWalkingProfiles } from "../animation/walkingActors";
-import {CHARACTER_BODY_HEIGHT} from "./renderMetrics";
+import {HUMAN_BODY_HEIGHT} from "./renderMetrics";
 import Phaser from "phaser";
 import type { Direction } from "../animation/cellAnimation";
 import { ACTOR_IDLE_TEXTURES, ACTOR_IDLE_ASSETS, createActorIdleImage, type IdleActorKind } from "../animation/idleActors";
 import {drawFieldActorContactShadow} from '../../../packages/field-renderer/field-renderer.mjs';
 
-export const HUMAN_HEIGHT = CHARACTER_BODY_HEIGHT;
+export const HUMAN_HEIGHT = HUMAN_BODY_HEIGHT;
 export function preloadActors(scene: Phaser.Scene,currentActorResourceKinds?:string[]) {
   const currentSelectedAssets=currentActorResourceKinds?[...new Set(currentActorResourceKinds)].map(currentActorKind=>{
     const currentActorAsset=ACTOR_IDLE_ASSETS[currentActorKind as IdleActorKind];
@@ -28,7 +28,7 @@ export function drawActor(g: Phaser.GameObjects.Graphics, x: number, y: number,
     throw new Error(`지원하지 않는 몬스터 크기입니다: ${ratio}`);
   if (tiles !== 1 && tiles !== 2) throw new Error(`지원하지 않는 표시 영역입니다: ${tiles}`);
   const height = kind === "human" ? HUMAN_HEIGHT * (actorRestIsActive ? HUMAN_REST_HEIGHT_RATIO : 1) : HUMAN_HEIGHT * ratio;
-  if (kind === 'human') drawCharacterContactShadow(g,{x,y});
+  if (kind === 'human') drawActorContactShadow(g,{x,y});
   const selectedIdleKind = kind === "human" && actorRestIsActive ? "human-rest" : actorMonsterTypeId && Object.hasOwn(ACTOR_IDLE_ASSETS, actorMonsterTypeId)
     ? actorMonsterTypeId as IdleActorKind : kind;
   if (!actorStableIdentifier) throw new Error("개체 대기 ID가 누락되었습니다.");

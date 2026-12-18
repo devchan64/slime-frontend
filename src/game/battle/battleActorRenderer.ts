@@ -3,7 +3,7 @@ import {hurtMarkerOffset} from '../animation/cellAnimation';
 import {playActorSpriteFrame,selectActorSpriteAction, type ActorSpriteSheet} from '../animation/actorSpriteEngine';
 import {transformSpriteHitPoint,type SpriteHitGeometry} from './actionTimeline';
 import {calculatePresentationActorLayout} from './actionLayout';
-import {attachCharacterOutlineLayers} from '../animation/characterOutline';
+import {attachActorOutlineLayers} from '../animation/actorOutline';
 
 export type BattleActorSheet=ActorSpriteSheet;
 export type BattleActorAction='idle'|'attack'|'hurt';
@@ -12,7 +12,7 @@ export type BattleActorAction='idle'|'attack'|'hurt';
 export function createBattleActorImage(scene:Phaser.Scene,x:number,y:number,key:string,options:{scale:number;mirror?:boolean;depth?:number;outline?:boolean}){
   const image=scene.add.image(x,y,key).setScale(options.scale).setFlipX(options.mirror??false);
   if(options.depth!==undefined)image.setDepth(options.depth);
-  if(options.outline)attachCharacterOutlineLayers(image);
+  if(options.outline)attachActorOutlineLayers(image);
   return image;
 }
 
