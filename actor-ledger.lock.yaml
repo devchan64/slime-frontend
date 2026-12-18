@@ -1,7 +1,7 @@
 actors:
-  actors/companion-mire.yaml: 8e04dd2d0d998cb193263601565214d73097326c0e53e140dafe2796153fb1a9
-  actors/companion-raon.yaml: 88ad129055a1897884fa18b14763777eaaec826f9084ed44ceef34d601e983fc
-  actors/companion-yuna.yaml: 0c04fad837530e96f61df3d116630249fa6250c77bd53b38a748819ec02b6b52
+  actors/companion-mire.yaml: 3634b67407c2bd148bb466844869e251ac242e8b0e6f1f83a6c7cfa5c2901c31
+  actors/companion-raon.yaml: d203c6522133a5ec50fa594951cd5da431861d43bcd23956dbee5adb1fbf1657
+  actors/companion-yuna.yaml: a7eaa244e84e70ecd8de827f07c63b5d729ab321ad3f0559772cce865d35a9de
   actors/monster-ash-fox.yaml: 6033ad0ba77d5ea62353f51e90354a462f31cebfde9e75cc2a0ace96d10d295a
   actors/monster-beast.yaml: 6f01de7ecb34f7b6fc88cc814cdc53e56d43477e0b87a261edd3d8a713734dd8
   actors/monster-crystal-bat.yaml: e3bbc140182b5104ca0c33dd11b0b166e5c6f0a99c6a0ac096fa7d260bb51a25

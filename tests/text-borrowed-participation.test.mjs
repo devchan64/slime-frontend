@@ -74,3 +74,15 @@ test('편성 해제 입력·전투 상태와 다른 대여의 영수증을 거�
  assert.equal(currentTextClient.state.me.version,1);
  assert.ok(currentTextClient.pendingCommandRequest);
 });
+test('이름이 같은 플레이어와 NPC의 참가 및 제외 표시를 구분한다',async()=>{
+ for(const currentGuildList of ['participants','excluded']){
+  const currentPartyPreview=structuredClone(PARTICIPATION_TEST_RESPONSE);
+  for(const currentListName of ['participants','excluded']){
+   Object.assign(currentPartyPreview[currentListName][0],{name:'동료',sourceKind:currentListName===currentGuildList?'GUILD':'USER'});
+  }
+  const {currentTextClient}=createParticipationClient(currentPartyPreview);
+  const currentOutputText=await currentTextClient.execute('loans participation');
+  assert.ok(currentOutputText.includes(currentGuildList==='participants'?'참가 가능: 동료 (NPC) [one]':'제외: 동료 (NPC) [two]'));
+  assert.equal(currentOutputText.split('(NPC)').length,2);
+ }
+});

@@ -148,7 +148,7 @@ export type State = {
       handoverComparison?: {mark:string; records:[string,string][]; contact:string; missing:string};
       reedContact?: {contact:string; missing:string};
       choice?: 'HOLD_CARGO' | 'RETIE_ROPE'; fixedCompanion: 'doyun' | 'raon' | null;
-      mireJoined?: boolean; optionalCompanions: {loanId: string; name: string}[];
+      mireJoined?: boolean; optionalCompanions: import('./borrowedParticipation').BorrowedMember[];
     } | null;
     developerStoryReplayActive?: boolean;
     borrowedPartyLoanIds?: string[];

@@ -158,7 +158,7 @@ export function StoryProloguePanel({currentPlayerData, currentFieldMap, actionsA
       <span>{t('journal.optionalCompanions', {names: [
         ...(currentSceneProgress.fixedCompanion ? [t(currentSceneProgress.fixedCompanion === 'raon' ? 'journal.raon' : 'journal.doyun')] : []),
         ...(currentSceneProgress.mireJoined ? [t('journal.mire')] : []),
-        ...currentSceneProgress.optionalCompanions.map(companion => companion.name),
+        ...currentSceneProgress.optionalCompanions.map(companion => companion.sourceKind==='GUILD'?t('formation.noviceName'):companion.name),
       ].join(', ')})}</span>}
     </div>
     {currentStoryError && <p role="alert">{noticeText(currentStoryError, locale, t)}</p>}

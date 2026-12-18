@@ -6,6 +6,7 @@ export function parseBorrowedParticipation(currentResponseValue) {
   const currentResponseRecord=currentResponseValue;
   const validateParticipantEntry=(currentParticipantEntry)=>!!currentParticipantEntry
     && typeof currentParticipantEntry.loanId==='string' && !!currentParticipantEntry.loanId
+    && (!Object.hasOwn(currentParticipantEntry,'sourceKind') || ['USER','GUILD'].includes(currentParticipantEntry.sourceKind))
     && typeof currentParticipantEntry.name==='string' && !!currentParticipantEntry.name;
   if(!currentResponseRecord || !Number.isFinite(currentResponseRecord.serverTime)
     || !Array.isArray(currentResponseRecord.participants) || !currentResponseRecord.participants.every(validateParticipantEntry)

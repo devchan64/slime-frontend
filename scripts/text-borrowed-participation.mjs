@@ -21,9 +21,9 @@ export async function readBorrowedParticipation(currentTextClient){
  if(currentParticipationRecord.serverTime<0||!Number.isFinite(currentObservedDate.getTime()))throw new Error('대여 참가 관측 시각이 올바르지 않습니다.');
  const currentOutputLines=[`대여 전투 참가 예상 · 관측 ${currentObservedDate.toISOString()}`];
  for(const currentParticipantEntry of currentParticipationRecord.participants)
-  currentOutputLines.push(`참가 가능: ${currentParticipantEntry.name} [${currentParticipantEntry.loanId}]`);
+  currentOutputLines.push(`참가 가능: ${currentParticipantEntry.name}${currentParticipantEntry.sourceKind==='GUILD'?' (NPC)':''} [${currentParticipantEntry.loanId}]`);
  for(const currentExcludedEntry of currentParticipationRecord.excluded)
-  currentOutputLines.push(`제외: ${currentExcludedEntry.name} [${currentExcludedEntry.loanId}] · ${BORROWED_PARTICIPATION_REASONS[currentExcludedEntry.reason]}`);
+  currentOutputLines.push(`제외: ${currentExcludedEntry.name}${currentExcludedEntry.sourceKind==='GUILD'?' (NPC)':''} [${currentExcludedEntry.loanId}] · ${BORROWED_PARTICIPATION_REASONS[currentExcludedEntry.reason]}`);
  if(!currentParticipationRecord.participants.length&&!currentParticipationRecord.excluded.length)currentOutputLines.push('편성된 대여 파티원이 없습니다.');
  currentOutputLines.push('실제 전투 시작 시 서버가 참가 조건을 다시 확인합니다.');
  return currentOutputLines.join('\n');
