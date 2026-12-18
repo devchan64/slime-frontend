@@ -165,13 +165,13 @@ export function samplePresentationResultTransition(elapsed:number){
 }
 
 /** 공격 포즈가 접촉하는 시점. */
-export function presentationContactTime(durations:number[],playerSlash:boolean,contactFrameIndex?:number):number {
+export function presentationContactTime(durations:number[],humanSlash:boolean,contactFrameIndex?:number):number {
   if(contactFrameIndex!==undefined&&(!Number.isInteger(contactFrameIndex)||contactFrameIndex<0||contactFrameIndex>=durations.length))throw Error('명중 프레임이 클립 범위를 벗어났습니다.');
-  return durations.slice(0,contactFrameIndex??(playerSlash?16:4)).reduce((sum,duration)=>sum+duration,0);
+  return durations.slice(0,contactFrameIndex??(humanSlash?16:4)).reduce((sum,duration)=>sum+duration,0);
 }
 
 /** 등록 시트와 확정 결과를 하나의 공격 재생 계획으로 결합한다. */
-export function planBattleActionPlayback(options:{frameDurations:number[];hasAttackClip:boolean;playerSlash:boolean;supportWithoutAttack?:boolean;contactFrameIndex?:number;contactFrameIndices?:number[];result:Parameters<typeof resolvePresentationHitMarkers>[1]}){
+export function planBattleActionPlayback(options:{frameDurations:number[];hasAttackClip:boolean;humanSlash:boolean;supportWithoutAttack?:boolean;contactFrameIndex?:number;contactFrameIndices?:number[];result:Parameters<typeof resolvePresentationHitMarkers>[1]}){
   const result=options.supportWithoutAttack&&!options.hasAttackClip&&!options.result.presentationHitTimesMs?.length
     ? {...options.result,presentationHitTimesMs:(options.result.presentationHits??[null]).map(()=>0)} : options.result;
   const hitMarkers=resolvePresentationHitMarkers(options.frameDurations,result);
@@ -179,14 +179,14 @@ export function planBattleActionPlayback(options:{frameDurations:number[];hasAtt
   if(options.hasAttackClip){
     const contactIndices=options.contactFrameIndices??[];
     if(contactIndices.length>0 && hitMarkers.length>1 && contactIndices.length!==hitMarkers.length)throw Error('명중 마커와 확정 타격 수가 일치하지 않습니다.');
-    const contactTime=presentationContactTime(options.frameDurations,options.playerSlash,contactIndices[0]??options.contactFrameIndex);
+    const contactTime=presentationContactTime(options.frameDurations,options.humanSlash,contactIndices[0]??options.contactFrameIndex);
     const firstResultTime=options.result.presentationHitTimesMs?.length?hitMarkers[0].time:contactTime;
     attackStart=Math.max(0,firstResultTime-contactTime);
     const visualDelay=attackStart+contactTime-hitMarkers[0].time;
-    for(const [index,marker] of hitMarkers.entries())marker.time=contactIndices.length>0 && hitMarkers.length>1 && !options.result.presentationHitTimesMs?.length ? attackStart+presentationContactTime(options.frameDurations,options.playerSlash,contactIndices[index]) : marker.time+visualDelay;
+    for(const [index,marker] of hitMarkers.entries())marker.time=contactIndices.length>0 && hitMarkers.length>1 && !options.result.presentationHitTimesMs?.length ? attackStart+presentationContactTime(options.frameDurations,options.humanSlash,contactIndices[index]) : marker.time+visualDelay;
     if(contactIndices.length>1&&hitMarkers.length===1){
       const source=hitMarkers[0].result;
-      for(const index of contactIndices.slice(1))hitMarkers.push({time:attackStart+presentationContactTime(options.frameDurations,options.playerSlash,index),result:{outcome:source.outcome,targetId:source.targetId,targetHealthDepleted:source.targetHealthDepleted,visualOnly:true}});
+      for(const index of contactIndices.slice(1))hitMarkers.push({time:attackStart+presentationContactTime(options.frameDurations,options.humanSlash,index),result:{outcome:source.outcome,targetId:source.targetId,targetHealthDepleted:source.targetHealthDepleted,visualOnly:true}});
     }
   }
   return {hitMarkers,hitTimes:hitMarkers.map(marker=>marker.time),attackStart,clipDuration:options.frameDurations.reduce((sum,duration)=>sum+duration,0)};

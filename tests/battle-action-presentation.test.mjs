@@ -7,7 +7,7 @@ const {outputFiles}=await build({entryPoints:['src/game/battle/actionTimeline.ts
 const {advancePresentationHitClock,advanceBattleReaction,advanceBattlePlayback,prepareBattlePlayback,sampleBattleActionClock,sampleBattleHitPlayback,planBattleActionPlayback,shouldPlayBattleHurt,sampleBattleActorPlayback,samplePresentationResultTransition,hasPresentationPlaybackCompleted,BattleActionTimeline,calculatePresentationReactionOffset,selectPresentationReactionResult,resolvePresentationHitMarkers,formatPresentationHitResult,resolveActionHitTimes,collectCrossedHitIndices,transformSpriteHitPoint}=await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
 
 test('공통 재생 계획은 마지막 타격과 피격 시트 길이를 종료 시각에 반영한다',()=>{
- const plan=prepareBattlePlayback({frameDurations:[100,100,100,100],hasAttackClip:false,playerSlash:false,result:{presentationHitTimesMs:[50,250],presentationHits:[{outcome:'hit'},{outcome:'hit'}]},layoutDuration:100,recoveryDuration:100,effectDuration:200,hurtDuration:600});
+ const plan=prepareBattlePlayback({frameDurations:[100,100,100,100],hasAttackClip:false,humanSlash:false,result:{presentationHitTimesMs:[50,250],presentationHits:[{outcome:'hit'},{outcome:'hit'}]},layoutDuration:100,recoveryDuration:100,effectDuration:200,hurtDuration:600});
  assert.equal(plan.lastHitTime,250);
  assert.equal(plan.totalDuration,1050);
 });
@@ -15,7 +15,7 @@ test('공통 재생 계획은 마지막 타격과 피격 시트 길이를 종료
 test('공격 시트 없는 회복은 긴 등록 대기 시트에서도 시간 한도 내에 표시하고 서버 시각은 보존한다',async()=>{
  const idle=lockedAnimation('assets/characters/default/animations/light-leather/idle/idle-26frames-v1.animation.json');
  const frames=idle.clips[0].frames.map(frame=>frame.durationMs);
- const base={frameDurations:frames,hasAttackClip:false,playerSlash:false,supportWithoutAttack:true,result:{healing:5},layoutDuration:140,recoveryDuration:280,effectDuration:800,hurtDuration:0};
+ const base={frameDurations:frames,hasAttackClip:false,humanSlash:false,supportWithoutAttack:true,result:{healing:5},layoutDuration:140,recoveryDuration:280,effectDuration:800,hurtDuration:0};
  const fallback=prepareBattlePlayback(base);
  assert.deepEqual(fallback.hitTimes,[0]);
  assert.equal(fallback.hitMarkers[0].result.healing,5);
@@ -27,7 +27,7 @@ test('공격 시트 없는 회복은 긴 등록 대기 시트에서도 시간 �
 });
 
 test('명시한 명중 프레임의 시작 시각에 타격을 맞추고 범위 밖 마커를 거절한다',()=>{
- const base={frameDurations:[50,100,150,200],hasAttackClip:true,playerSlash:false,result:{}};
+ const base={frameDurations:[50,100,150,200],hasAttackClip:true,humanSlash:false,result:{}};
  assert.deepEqual(planBattleActionPlayback({...base,contactFrameIndex:2}).hitTimes,[150]);
  assert.throws(()=>planBattleActionPlayback({...base,contactFrameIndex:4}),/명중 프레임/);
  assert.throws(()=>planBattleActionPlayback({...base,contactFrameIndex:-1}),/명중 프레임/);
@@ -76,15 +76,15 @@ test('피격 동작은 선택된 시트의 길이와 타격 결과를 따른다'
 });
 test('공격 시트 유무와 서버 타격 시점에 따라 같은 재생 계획을 만든다',()=>{
  const frames=[100,100,100,100,100,100];
- const normal=planBattleActionPlayback({frameDurations:frames,hasAttackClip:true,playerSlash:false,result:{damage:3}});
+ const normal=planBattleActionPlayback({frameDurations:frames,hasAttackClip:true,humanSlash:false,result:{damage:3}});
  assert.equal(normal.attackStart,0);assert.deepEqual(normal.hitTimes,[400]);
- const fallback=planBattleActionPlayback({frameDurations:frames,hasAttackClip:false,playerSlash:false,result:{damage:3}});
+ const fallback=planBattleActionPlayback({frameDurations:frames,hasAttackClip:false,humanSlash:false,result:{damage:3}});
  assert.equal(fallback.attackStart,null);assert.deepEqual(fallback.hitTimes,[500]);
- const delayed=planBattleActionPlayback({frameDurations:frames,hasAttackClip:true,playerSlash:false,result:{presentationHitTimesMs:[500],presentationHits:[{damage:3}]}});
+ const delayed=planBattleActionPlayback({frameDurations:frames,hasAttackClip:true,humanSlash:false,result:{presentationHitTimesMs:[500],presentationHits:[{damage:3}]}});
  assert.equal(delayed.attackStart,100);assert.deepEqual(delayed.hitTimes,[500]);
 });
 test('다중 명중 마커는 확정 결과와 순서대로 연결되고 수가 다르면 거절된다',()=>{
- const base={frameDurations:[100,150,200,100],hasAttackClip:true,playerSlash:false,contactFrameIndices:[1,3]};
+ const base={frameDurations:[100,150,200,100],hasAttackClip:true,humanSlash:false,contactFrameIndices:[1,3]};
  const plan=planBattleActionPlayback({...base,result:{presentationHits:[{damage:2},{damage:3}]}});
  assert.deepEqual(plan.hitTimes,[100,450]);
  assert.deepEqual(plan.hitMarkers.map(marker=>marker.result.damage),[2,3]);
@@ -93,12 +93,12 @@ test('다중 명중 마커는 확정 결과와 순서대로 연결되고 수가 
  assert.deepEqual(server.hitTimes,[200,500]);
 });
 test('단일 확정 피해의 추가 마커는 피해를 복제하지 않는 시각 효과로 재생한다',()=>{
- const plan=planBattleActionPlayback({frameDurations:[100,100,100,100],hasAttackClip:true,playerSlash:false,contactFrameIndices:[1,3],result:{damage:7}});
+ const plan=planBattleActionPlayback({frameDurations:[100,100,100,100],hasAttackClip:true,humanSlash:false,contactFrameIndices:[1,3],result:{damage:7}});
  assert.deepEqual(plan.hitTimes,[100,300]);
  assert.equal(plan.hitMarkers[0].result.damage,7);
  assert.equal(plan.hitMarkers[1].result.visualOnly,true);
  assert.equal(plan.hitMarkers[1].result.damage,undefined);
- const lethal=planBattleActionPlayback({frameDurations:[100,100,100,100],hasAttackClip:true,playerSlash:false,contactFrameIndices:[1,3],result:{presentationHits:[{damage:7,outcome:'hit',targetHealthDepleted:true}]}});
+ const lethal=planBattleActionPlayback({frameDurations:[100,100,100,100],hasAttackClip:true,humanSlash:false,contactFrameIndices:[1,3],result:{presentationHits:[{damage:7,outcome:'hit',targetHealthDepleted:true}]}});
  assert.equal(lethal.hitMarkers[1].result.targetHealthDepleted,true);
  const args={active:true,layoutDuration:0,attackStart:plan.attackStart,clipDuration:plan.clipDuration,markers:plan.hitMarkers,riseMs:30,recoveryMs:200,hitRatio:.1,guardRatio:.05,missRatio:.05};
  const first=advanceBattlePlayback({...args,elapsed:100,previousClip:-1,reaction:{lastHitTime:null,lastObserved:null,initial:0,peak:0}});
@@ -379,4 +379,16 @@ test('몬스터 전투 동작은 등록한 순서와 시간을 보존하고 슬�
   assert.equal(currentAttackModule.exports.shouldPlayMonsterHurt('field-rabbit','miss',0),false);
   assert.equal(currentAttackModule.exports.shouldPlayMonsterHurt('field-rabbit','hit',1333),false);
   assert.equal(currentAttackModule.exports.shouldPlayMonsterHurt('unknown','hit',0),false);
+});
+
+test('사람형의 근접 참격과 몬스터 공격을 구분하고 지원 및 회복 동작에는 공격을 생략한다',async()=>{
+ const bundle=await build({entryPoints:['src/game/battle/unitAppearance.ts'],bundle:true,write:false,platform:'node',format:'esm'});
+ const {battleAttackMotion}=await import('data:text/javascript;base64,'+Buffer.from(bundle.outputFiles[0].text).toString('base64'));
+ assert.equal(battleAttackMotion('human',{action:'ATTACK'}),'slash');
+ assert.equal(battleAttackMotion('human',{action:'ATTACK',presentationMotion:'ranged'}),'none');
+ assert.equal(battleAttackMotion('beast',{action:'ATTACK'}),'monster');
+ for(const kind of ['human','beast']){
+  assert.equal(battleAttackMotion(kind,{action:'SKILL',presentationMotion:'support'}),'none');
+  assert.equal(battleAttackMotion(kind,{action:'SKILL',healing:5}),'none');
+ }
 });

@@ -17,11 +17,11 @@ const currentModuleStubs={
  '../terrain/sizes':`export function actorSize(currentUnitRecord){return {scale:currentUnitRecord?.sizeScale??1};}`,
  '../mapViewportRendering':`export function readMapViewportStatus(){return 'active';}`,
  './actionEffects':`export const BATTLE_BACKGROUND_TEXTURE_KEY='forest-background'; export const BATTLE_HEALING_TEXTURE_KEY='healing',BATTLE_IMPACT_TEXTURE_KEY='impact';`,
- '../animation/playerSlash':`export const PLAYER_SLASH_BODY_HEIGHT=80; export const PLAYER_SLASH_ASSET={key:'slash',animation:{data:{clips:[]}}};`,
- '../animation/playerReady':`
+ '../animation/humanSlash':`export const HUMAN_SLASH_BODY_HEIGHT=80; export const HUMAN_SLASH_ASSET={key:'slash',animation:{data:{clips:[]}}};`,
+ '../animation/humanReady':`
  const frame={frameId:'body',rect:{x:0,y:0,width:10,height:10},anchor:{x:3,y:9}};
  const data={animationId:'fixture',version:'v1',sheet:{width:10,height:10},frames:[frame],clips:[{clipId:'idle',action:'idle',frames:[{frameId:'body',durationMs:100},{frameId:'body',durationMs:100}]}]};
- export const PLAYER_READY_BODY_HEIGHT=10; export const PLAYER_READY_ASSET={key:'human',url:'ready.png',animation:{data,sample:()=>({frame})}};`,
+ export const HUMAN_READY_BODY_HEIGHT=10; export const HUMAN_READY_ASSET={key:'human',url:'ready.png',animation:{data,sample:()=>({frame})}};`,
  '../animation/monsterAttack':`export const MONSTER_ATTACK_ASSETS={}, MONSTER_HURT_ASSETS={}, MONSTER_READY_ASSETS={}; export function getMonsterAttackClip(){} export function getMonsterHurtDuration(){return 0} export function updateMonsterActionFrame(){return false}`,
  '../animation/monsterBattleAssets':`export function battleMonsterKind(kind){return kind}`,
  './battleShadow':`export function resolveBattleSpriteShadow(){return {width:.48,height:.1,opacity:.45}}`,
@@ -58,7 +58,7 @@ function createRendererFixture(currentFixtureOptions={}){
  const currentOriginalObject=createRenderObject('original');
  const currentHiddenObject=createRenderObject('hidden').setVisible(false);
  const currentRendererInstance=new BattleActionPresentation(currentSceneRecord,()=> 'forest-background',()=> 'hero');
- const currentBaseBattle={id:'fixture',status:'ACTIVE',units:[{id:'hero',name:'test',automaticPlay:currentFixtureOptions.automaticPlay??false,side:currentFixtureOptions.actorSide??'ally',appearance:'beast',hp:10,sizeScale:currentFixtureOptions.sizeScale??1},{id:'enemy',name:'beast',side:currentFixtureOptions.targetSide??'enemy',appearance:'beast',hp:10,sizeScale:currentFixtureOptions.sizeScale??.5}],log:[]};
+ const currentBaseBattle={id:'fixture',status:'ACTIVE',units:[{id:'hero',name:'test',automaticPlay:currentFixtureOptions.automaticPlay??false,side:currentFixtureOptions.actorSide??'ally',appearance:currentFixtureOptions.actorAppearance,hp:10,sizeScale:1},{id:'enemy',name:'beast',side:currentFixtureOptions.targetSide??'enemy',appearance:'beast',hp:10,sizeScale:currentFixtureOptions.sizeScale??.5}],log:[]};
  currentRendererInstance.synchronizePresentationState(currentBaseBattle,'local-test');
  const currentActionBattle={...currentBaseBattle,log:[{action:'ATTACK',unitId:'hero',targetId:'enemy',damage:2,...currentFixtureOptions.resultOverrides}]};
  currentRendererInstance.synchronizePresentationState(currentActionBattle,'local-test');
@@ -121,7 +121,7 @@ test('실제 객체의 소형·중형·대형 배율과 같은 진영 지원 배
   assert.ok(Math.abs(currentActorImages[1].scaleX/currentActorImages[0].scaleX-currentSizeScale)<1e-9);
   currentTestFixture.currentRendererInstance.skipActionPresentation();assertRendererRestored(currentTestFixture);
  }
- const currentTestFixture=createRendererFixture({sizeScale:1.5,actorSide:'enemy',targetSide:'enemy',resultOverrides:{action:'SKILL',presentationMotion:'support',healing:3,damage:undefined}});
+ const currentTestFixture=createRendererFixture({sizeScale:1.5,actorSide:'enemy',actorAppearance:'beast',targetSide:'enemy',resultOverrides:{action:'SKILL',presentationMotion:'support',healing:3,damage:undefined}});
  const currentActorImages=currentTestFixture.currentSceneRecord.children.list.filter(currentRenderObject=>currentRenderObject.texture==='beast');
  assert.ok(currentActorImages.every(currentRenderObject=>currentRenderObject.x>400));
  currentTestFixture.currentRendererInstance.updateActionPresentation(240);
@@ -275,5 +275,15 @@ test('자동전투는 수동 연출과 같은 타격·복원 순서를 절반의
   assert.equal(currentTestFixture.currentRendererInstance.isPresentationActive(),false);
   currentTestFixture.currentRendererInstance.updateActionPresentation(2000);
   assertRendererRestored(currentTestFixture);
+ }
+});
+
+test('적대 사람과 아군 몬스터도 진영과 독립적으로 외형을 선택한다',()=>{
+ for(const [actorSide,actorAppearance] of [['enemy','human'],['ally','beast']]){
+  const fixture=createRendererFixture({actorSide,actorAppearance,targetSide:actorSide==='ally'?'enemy':'ally'});
+  const images=fixture.currentSceneRecord.children.list.filter(object=>['human','beast'].includes(object.texture));
+  assert.equal(images[0].texture,actorAppearance);
+  fixture.currentRendererInstance.skipActionPresentation();
+  assertRendererRestored(fixture);
  }
 });

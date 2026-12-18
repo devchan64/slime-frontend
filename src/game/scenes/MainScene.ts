@@ -6,7 +6,7 @@ import { turnPlaque, PLAQUE_HEIGHT, PLAQUE_RESOLUTION } from "../battle/turnPlaq
 import { resolveTurnPlaquePosition } from "../battle/turnPlaquePlacement";
 import { drawBoardContact, isBoardEdge } from '../battle/boardContact';
 import { movementOutlineEdges } from '../battle/movementOutline';
-import {queueMonsterAttackAssets} from '../animation/monsterAttack';
+import {queueBattleActionAssets} from '../animation/monsterAttack';
 import registeredEffectProfiles from '../../../../slime-assets/assets/sprites/effects/catalog.yaml';
 import {BATTLE_BACKGROUND_TEXTURE_KEY, preloadBattleActionEffects, queueBattleBackgrounds} from '../battle/actionEffects';
 import {BattleActionPresentation} from '../battle/actionPresentation';
@@ -70,6 +70,7 @@ import type { Appearance } from "../../client/types";
 import { calculateActorPlacement } from "../terrain/actorPlacement";
 import { findCityBuilding } from "../terrain/cityBuildings";
 import { drawCityBuildingSprite, type CityBuildingRegion } from "../terrain/citySpriteRendering";
+import { battleMonsterAppearance } from "../battle/unitAppearance";
 import { actorSize } from "../terrain/sizes";
 import {battleRoadEdges, composeBattleRoad} from "../terrain/battleRoadEdges";
 import { roadConnections, selectFieldRoadFrame, waterConnections } from "../terrain/roadTiles";
@@ -367,7 +368,7 @@ export class MainScene extends Phaser.Scene {
     this.battleMotion.sync(`${s.location.id}:${s.generation}:${s.epoch}:${this.rotation}`,s.battle,
       (battlePathPosition, battleUnitIdentifier) => {
         const movingBattleUnit = s.battle?.units.find(battleUnitRecord => battleUnitRecord.id === battleUnitIdentifier);
-        return this.calculateActorPlacement(battlePathPosition, movingBattleUnit?.side === "enemy" ? movingBattleUnit : undefined);
+        return this.calculateActorPlacement(battlePathPosition, battleMonsterAppearance(movingBattleUnit));
       },performance.now());
     const actors=s.battle ? [] : [
       ...s.monsters.filter(m=>m.state!=="COOLDOWN").map(m=>({id:`monster:${m.id}`,cell:m.position, serverWorldFacing:m.facing, appearance:m})),
@@ -615,7 +616,7 @@ export class MainScene extends Phaser.Scene {
       this.game.events.off(Phaser.Core.Events.POST_STEP, refreshResizedViewport);
     });
     if (this.state) {
-      if (this.state.battle) queueMonsterAttackAssets(this, this.state.battle);
+      if (this.state.battle) queueBattleActionAssets(this, this.state.battle);
       this.battleBackgrounds = queueBattleBackgrounds(this, this.state.map.id);
       this.load.start();
     }
@@ -777,7 +778,7 @@ export class MainScene extends Phaser.Scene {
       this.fieldIdleAction.resetIdleAction(performance.now());
     this.fieldBattleTimeline.synchronizeBattleEvents(s, performance.now());
     if (this.sys.isActive() && s.battle && this.state?.battle?.id !== s.battle.id) {
-      queueMonsterAttackAssets(this, s.battle);
+      queueBattleActionAssets(this, s.battle);
       this.load.start();
     }
     if (this.sys.isActive() && this.state?.map.id !== s.map.id) {
@@ -1240,7 +1241,7 @@ export class MainScene extends Phaser.Scene {
             unit.id === s.battle.order[s.battle.index],
             s.battle.order.indexOf(unit.id) + 1,
             s.battle.order.indexOf(unit.id) < s.battle.index,
-            unit.side === "ally" ? undefined : unit,
+            battleMonsterAppearance(unit),
             `battle:${unit.id}`, unit.facing,
           );
     } else {

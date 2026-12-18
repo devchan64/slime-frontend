@@ -7,7 +7,7 @@ export const ACTOR_SIZES = {
   huge: { label: "초대형", scale: 2, tiles: 2 },
 } as const;
 const LEGACY_SIZES: Record<NonNullable<Appearance["appearance"]>, SizeClass> = {
-  slime: "small", beast: "medium", giant: "large",
+  human: "medium", slime: "small", beast: "medium", giant: "large",
 };
 
 export function actorSize(appearance?: Appearance) {

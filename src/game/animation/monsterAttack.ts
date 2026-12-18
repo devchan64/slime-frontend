@@ -1,11 +1,12 @@
+import {battleMonsterAppearance} from '../battle/unitAppearance';
 import {combatActorKind} from './monsterProfiles';
 import type Phaser from 'phaser';
 import type {Battle} from '../../client/types';
 import {hurtMarkerOffset} from './cellAnimation';
 import {playActorSpriteFrame} from './actorSpriteEngine';
 import {shouldPlayBattleHurt} from '../battle/actionTimeline';
-import {queuePlayerSlashAsset} from './playerSlash';
-import {queuePlayerReadyAsset} from './playerReady';
+import {queueHumanSlashAsset} from './humanSlash';
+import {queueHumanReadyAsset} from './humanReady';
 import {ACTOR_IDLE_ASSETS} from './idleActors';
 import {MONSTER_ATTACK_ASSETS,MONSTER_HURT_ASSETS,MONSTER_READY_ASSETS,battleMonsterKind,type MonsterBattleAsset} from './monsterBattleAssets';
 export {MONSTER_ATTACK_ASSETS,MONSTER_HURT_ASSETS,MONSTER_READY_ASSETS} from './monsterBattleAssets';
@@ -21,10 +22,10 @@ export function shouldPlayMonsterHurt(currentMonsterKind: string,currentOutcomeV
 export function updateMonsterHurtFrame(currentActorImage: Phaser.GameObjects.Image,currentMonsterKind: string,currentElapsedTime: number) {
   return updateMonsterActionFrame(currentActorImage,MONSTER_HURT_ASSETS[battleMonsterKind(currentMonsterKind)],currentElapsedTime);
 }
-export function queueMonsterAttackAssets(currentRenderScene: Phaser.Scene, currentBattleState: Battle) {
-  if(currentBattleState.units.some(unit=>unit.side==='ally')){queuePlayerSlashAsset(currentRenderScene);queuePlayerReadyAsset(currentRenderScene);}
-  const selectedMonsterKinds=new Set(currentBattleState.units.filter(currentBattleUnit=>currentBattleUnit.side==='enemy')
-    .map(currentEnemyUnit=>battleMonsterKind(currentEnemyUnit.monsterTypeId??currentEnemyUnit.appearance??'')));
+export function queueBattleActionAssets(currentRenderScene: Phaser.Scene, currentBattleState: Battle) {
+  if(currentBattleState.units.some(unit=>!battleMonsterAppearance(unit))){queueHumanSlashAsset(currentRenderScene);queueHumanReadyAsset(currentRenderScene);}
+  const selectedMonsterKinds=new Set(currentBattleState.units.filter(battleMonsterAppearance)
+    .map(unit=>battleMonsterKind(unit.monsterTypeId??unit.appearance??'')));
   for(const currentMonsterKind of selectedMonsterKinds){
     for(const currentActionAssets of [MONSTER_READY_ASSETS,MONSTER_HURT_ASSETS,MONSTER_ATTACK_ASSETS]){
       const currentActionAsset=currentActionAssets[currentMonsterKind];

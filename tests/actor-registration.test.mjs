@@ -89,7 +89,7 @@ test('신규 동료와 몬스터의 시트를 등록하면 개체별 코드 없�
   assert.equal(monsterActorImage.texture.key,'walk-test-bird');
   actorRuntimeModule.updateBoardActorSprite(monsterActorImage,'down_left',{rest:null});
   assert.equal(monsterActorImage.texture.key,'idle-test-bird');
-  actorRuntimeModule.queueMonsterAttackAssets(currentActorScene,{units:[{side:'enemy',monsterTypeId:'test-bird'}]});
+  actorRuntimeModule.queueBattleActionAssets(currentActorScene,{units:[{side:'ally',monsterTypeId:'test-bird'},{side:'enemy',appearance:'human'}]});
   assert.equal(actorRuntimeModule.updateMonsterAttackFrame(monsterActorImage,'test-bird',500),true);
   assert.match(monsterActorImage.frame.name,/:attack\.1$/);
 });

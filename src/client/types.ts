@@ -22,7 +22,7 @@ export type PersonalFieldMarker = {id: string; mapId: string; kind: "ROUTE" | "L
 export type CityBuilding = {sprite:{shadowGradientStart?:number;shadowLength?:number;shadowOpacity?:number;shadowShape?:"circle"|"rectangle";shadowOffsetColumn?:number;shadowOffsetRow?:number;shadowScaleX?:number;shadowScaleY?:number;textureKey:string;anchorX:number;anchorY:number;contentWidth:number;displayWidthAdjustment?:number;displayHeightAdjustment?:number};id:string;name:string;npcs?:{id:string;name:string}[];origin:Position;width:number;height:number;entrance:Position;facing:'north'|'south'|'east'|'west'} & ({kind?:'facility';facilityId:string;facilityKind:'guild'|'bookshop'|'inn'|'workshop'|'market'} | {kind:'residence';facilityId:null;facilityKind:'residence'});
 export type Position = { column: number; row: number };
 export type SizeClass = "small" | "medium" | "large" | "huge";
-export type Appearance = { nameTranslations?: Record<"ko" | "en", string>; monsterTypeId?: string; monsterInstanceId?: string; sizeClass?: SizeClass; appearance?: "slime" | "beast" | "giant"; heightRatio?: number };
+export type Appearance = { nameTranslations?: Record<"ko" | "en", string>; monsterTypeId?: string; monsterInstanceId?: string; sizeClass?: SizeClass; appearance?: "human" | "slime" | "beast" | "giant"; heightRatio?: number };
 export type Unit = Appearance & {
   automaticPlay?: boolean;
   costumeAppearance?: CostumeAppearanceReference;
