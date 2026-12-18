@@ -108,7 +108,7 @@ export function loadActorLedger(assetRepositoryRoot,registeredAssetFiles,checkEx
       if(context==='field')requireCommonSetting(currentFieldSettings,'monster_height_ratio',Number(height)/sheetFrames[0][7]);
     }else{
       if(fixedFrame!==null)currentActorSettings.walk_only[actorId]={display_name:name,idle_frame:fixedFrame};
-      currentStoryProfiles.set(sheetPrefix+'/'+action,{name,fps,bodyHeight:Number(height)});
+      currentStoryProfiles.set(sheetPrefix+'/'+action,{name,fps,bodyHeight:Number(height),actorId,context,action,clipId,sheetPrefix});
     }
   }
   if(!readLedgerFile('manifest.yaml').equals(currentManifestBytes))throw Error('목록 생성 중 원장 변경');

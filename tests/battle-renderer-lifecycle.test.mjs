@@ -28,21 +28,23 @@ const currentModuleStubs={
  '../../i18n':`export function t(key){return {'battle.resultMiss':'빗나감','battle.resultImmune':'무효'}[key]??key}`,
  phaser:'export default {};',
 };
-const {outputFiles:currentRendererBundle}=await build({stdin:{contents:"export {BattleActionPresentation} from './src/game/battle/actionPresentation.ts'; export {saveBattleActionSettings,readBattleActionSettings} from './src/game/battle/actionSettings.ts';",resolveDir:process.cwd()},bundle:true,write:false,platform:'browser',format:'esm',plugins:[{
+const {outputFiles:currentRendererBundle}=await build({stdin:{contents:"export {companionBattleSheets} from './src/game/animation/companionBattle.ts'; export {BattleActionPresentation} from './src/game/battle/actionPresentation.ts'; export {saveBattleActionSettings,readBattleActionSettings} from './src/game/battle/actionSettings.ts';",resolveDir:process.cwd()},bundle:true,write:false,platform:'browser',format:'esm',define:{'import.meta.url':'"file:///game/module.js"'},plugins:[{
  name:'isolated-render-device',setup(currentBuildContext){
  currentBuildContext.onResolve({filter:/.*/},currentImportRecord=>Object.hasOwn(currentModuleStubs,currentImportRecord.path)?{path:currentImportRecord.path,namespace:'renderer-stub'}:undefined);
  currentBuildContext.onLoad({filter:/.*/,namespace:'renderer-stub'},currentModuleRecord=>({contents:currentModuleStubs[currentModuleRecord.path],loader:'ts'}));
  currentBuildContext.onResolve({filter:/\.yaml\?raw$/},currentImportRecord=>({path:resolve(currentImportRecord.resolveDir,currentImportRecord.path.replace('?raw','')),namespace:'yaml-text'}));
  currentBuildContext.onLoad({filter:/.*/,namespace:'yaml-text'},async currentModuleRecord=>({contents:await readFile(currentModuleRecord.path,'utf8'),loader:'text'}));
  }}]});
-const {BattleActionPresentation,saveBattleActionSettings,readBattleActionSettings}=await import(`data:text/javascript;base64,${Buffer.from(currentRendererBundle[0].text).toString('base64')}`);
+const {companionBattleSheets,BattleActionPresentation,saveBattleActionSettings,readBattleActionSettings}=await import(`data:text/javascript;base64,${Buffer.from(currentRendererBundle[0].text).toString('base64')}`);
 const currentOpaquePixels=new Uint8ClampedArray(400).fill(255);
 globalThis.document={hidden:false,createElement:()=>({width:10,height:10,getContext:()=>({drawImage(){},getImageData(){return {data:currentOpaquePixels};}})})};
 globalThis.localStorage={getItem:()=>null,setItem(){}};
 globalThis.window={devicePixelRatio:1,matchMedia:()=>({matches:false})};
 
 function createRendererFixture(currentFixtureOptions={}){
- const currentSceneRecord={children:{list:[]},game:{canvas:{dataset:{}}},cameras:{main:{width:currentFixtureOptions.viewportWidth??800,height:currentFixtureOptions.viewportHeight??600,zoom:currentFixtureOptions.cameraZoom??1,getWorldPoint(x=0,y=0){return {x:x/this.zoom,y:y/this.zoom}}}},textures:{exists:key=>key==='human'||key==='beast',get:()=>({getSourceImage:()=>({width:10,height:10}),has:()=>false,add:()=>true})}};
+ const companion=companionBattleSheets(currentFixtureOptions.companion);
+ const sheets=new Map(Object.values(companion??{}).map(sheet=>[sheet.key,sheet.animation.data.sheet]));
+ const currentSceneRecord={children:{list:[]},game:{canvas:{dataset:{}}},cameras:{main:{width:currentFixtureOptions.viewportWidth??800,height:currentFixtureOptions.viewportHeight??600,zoom:currentFixtureOptions.cameraZoom??1,getWorldPoint(x=0,y=0){return {x:x/this.zoom,y:y/this.zoom}}}},textures:{exists:key=>key==='human'||key==='beast'||sheets.has(key),get:key=>({getSourceImage:()=>sheets.get(key)??({width:10,height:10}),has:()=>false,add:()=>true})}};
  function createRenderObject(currentObjectKind,currentPositionX=0,currentPositionY=0,currentTextureKey=''){
   const currentObjectRecord={scene:currentSceneRecord,kind:currentObjectKind,x:currentPositionX,y:currentPositionY,texture:currentTextureKey,visible:true,scaleX:1,scaleY:1,rotation:0,flipX:false,originX:.3,originY:.9,frame:{name:'cell:fixture@1:body'},data:{},text:'',alpha:1,
    setCrop(currentCropX,currentCropY,currentCropWidth,currentCropHeight){this.crop={x:currentCropX,y:currentCropY,width:currentCropWidth,height:currentCropHeight};return this;},setResolution(currentTextResolution){this.resolution=currentTextResolution;return this;},setDepth(){return this;},setOrigin(currentOriginX,currentOriginY=currentOriginX){this.originX=currentOriginX;this.originY=currentOriginY;return this;},
@@ -58,7 +60,7 @@ function createRendererFixture(currentFixtureOptions={}){
  const currentOriginalObject=createRenderObject('original');
  const currentHiddenObject=createRenderObject('hidden').setVisible(false);
  const currentRendererInstance=new BattleActionPresentation(currentSceneRecord,()=> 'forest-background',()=> 'hero');
- const currentBaseBattle={id:'fixture',status:'ACTIVE',units:[{id:'hero',name:'test',automaticPlay:currentFixtureOptions.automaticPlay??false,side:currentFixtureOptions.actorSide??'ally',appearance:currentFixtureOptions.actorAppearance,hp:10,sizeScale:1},{id:'enemy',name:'beast',side:currentFixtureOptions.targetSide??'enemy',appearance:'beast',hp:10,sizeScale:currentFixtureOptions.sizeScale??.5}],log:[]};
+ const currentBaseBattle={id:'fixture',status:'ACTIVE',units:[{id:'hero',name:'test',storyCompanion:currentFixtureOptions.companion,automaticPlay:currentFixtureOptions.automaticPlay??false,side:currentFixtureOptions.actorSide??'ally',appearance:currentFixtureOptions.actorAppearance,hp:10,sizeScale:1},{id:'enemy',name:'beast',side:currentFixtureOptions.targetSide??'enemy',appearance:'beast',hp:10,sizeScale:currentFixtureOptions.sizeScale??.5}],log:[]};
  currentRendererInstance.synchronizePresentationState(currentBaseBattle,'local-test');
  const currentActionBattle={...currentBaseBattle,log:[{action:'ATTACK',unitId:'hero',targetId:'enemy',damage:2,...currentFixtureOptions.resultOverrides}]};
  currentRendererInstance.synchronizePresentationState(currentActionBattle,'local-test');
@@ -283,6 +285,23 @@ test('적대 사람과 아군 몬스터도 진영과 독립적으로 외형을 �
   const fixture=createRendererFixture({actorSide,actorAppearance,targetSide:actorSide==='ally'?'enemy':'ally'});
   const images=fixture.currentSceneRecord.children.list.filter(object=>['human','beast'].includes(object.texture));
   assert.equal(images[0].texture,actorAppearance);
+  fixture.currentRendererInstance.skipActionPresentation();
+  assertRendererRestored(fixture);
+ }
+});
+
+test('미레는 전용 대기·공격 시트와 신체 기준을 사용하고 등록되지 않은 동료는 사람형 대기를 유지한다',()=>{
+ for(const companion of ['mire','raon']){
+  const fixture=createRendererFixture({companion});
+  const sheets=companionBattleSheets(companion);
+  const image=fixture.currentSceneRecord.children.list.find(entry=>entry.texture===(sheets?.idle.key??'human'));
+  assert.ok(image);
+  if(sheets){
+   const height=image.scaleX*sheets.idle.bodyHeight;
+   fixture.currentRendererInstance.updateActionPresentation(400);
+   assert.equal(image.texture,sheets.attack.key);
+   assert.ok(Math.abs(image.scaleX*sheets.attack.bodyHeight-height)<1e-6);
+  }
   fixture.currentRendererInstance.skipActionPresentation();
   assertRendererRestored(fixture);
  }

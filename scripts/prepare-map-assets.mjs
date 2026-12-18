@@ -3,7 +3,7 @@ import {readAsset,generateSheets} from './animation-ledger.mjs';
 import {loadActorLedger} from './actor-ledger.mjs';
 import {preparePlayerCatalog} from './actor-registration.mjs';
 import {prepareMonsterActorModules} from './monster-actor-catalog.mjs';
-import {prepareStoryActorModule} from './story-actor-catalog.mjs';
+import {prepareStoryActorModule,prepareCompanionBattleCatalog} from './story-actor-catalog.mjs';
 import { loadBillboardCatalogRecord } from './billboard-catalog.mjs';
 import { readFileSync, realpathSync } from 'node:fs';
 import { createHash } from 'node:crypto';
@@ -81,6 +81,7 @@ try {
     prepareMonsterActorModules(currentActorLedger.files,assetRepositoryDirectory,resolve(frontendRootDirectory,'src/game/animation'),process.argv.includes('--check'),currentActorLedger.settings);
     prepareStoryActorModule(currentActorLedger.files,assetRepositoryDirectory,
       resolve(frontendRootDirectory,'src/game/story-actor-catalog.ts'),process.argv.includes('--check'),currentActorLedger);
+    prepareCompanionBattleCatalog(currentActorLedger,resolve(frontendRootDirectory,'src/game/animation/companion-battle-catalog.ts'),process.argv.includes('--check'));
     currentActorLedger.saveLock();
     generateSheets(frontendRootDirectory,currentActorLedger.sources);
     for (const currentRegistryRecord of registeredSourcePaths.values()) {

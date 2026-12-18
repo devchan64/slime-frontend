@@ -1,6 +1,6 @@
 import type { Unit } from '../../client/types';
 
-type Health = Pick<Unit, 'hp' | 'maxHp' | 'side' | 'healthVisibility'>;
+type Health = Pick<Unit, 'hp' | 'maxHp' | 'side' | 'healthVisibility' | 'storyOpponent' | 'appearance'>;
 export type HealthDisplay = { ratio: number | null; labelKey: string; values?: { hp: number; maxHp: number } };
 
 // 서버의 표시 스케일과 이전 응답 모두 같은 공개 상한을 적용한다.
@@ -17,6 +17,7 @@ export function healthDisplay(health: Health, monsterLoreLevel: number): HealthD
     throw new Error('지원하지 않는 몬스터 체력 공개 상태입니다.');
   }
   if (hp === 0) return { ratio: null, labelKey: 'battle.healthFallen' };
+  if (health.storyOpponent || health.appearance === 'human') return { ratio: null, labelKey: 'battle.healthHumanAlive' };
   if (monsterLoreLevel === 0 || healthVisibility === 'HIDDEN') return { ratio: null, labelKey: 'battle.healthHidden' };
   // 상위 레벨의 정밀도는 미정이므로 확정된 두 단계보다 자세히 공개하지 않는다.
   return hp * 2 > maxHp

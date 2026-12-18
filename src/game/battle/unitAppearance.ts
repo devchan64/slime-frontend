@@ -15,3 +15,10 @@ export function battleAttackMotion(kind:string,result:{action:string;presentatio
 export function spectatorActorKind(unit:Pick<Unit,'monsterTypeId'|'appearance'|'side'>){
   return unit.monsterTypeId ?? unit.appearance ?? (unit.side==='enemy'?'slime':'human');
 }
+
+// 인덱스가 없는 이전 응답에서는 같은 이름의 유닛이 여럿이면 강조하지 않는다.
+export function spectatorTurnIndex(view:{currentActorIndex?:number|null;currentActor:string|null;units:{name:string}[]}){
+  if(view.currentActorIndex!==undefined)return view.currentActorIndex;
+  const index=view.units.findIndex(unit=>unit.name===view.currentActor);
+  return index>=0 && !view.units.slice(index+1).some(unit=>unit.name===view.currentActor) ? index : null;
+}

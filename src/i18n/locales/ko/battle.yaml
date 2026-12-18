@@ -1,5 +1,6 @@
 healthAlly: 'HP {hp} / {maxHp}'
 healthFallen: 쓰러짐
+healthHumanAlive: 생존
 healthHidden: 체력 미확인 · 몬스터학 필요
 healthLight: 손상 적음 · 몬스터학 · 2구간 판별
 healthHeavy: 손상 큼 · 몬스터학 · 2구간 판별

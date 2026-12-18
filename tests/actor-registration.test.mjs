@@ -46,6 +46,7 @@ test('신규 동료와 몬스터의 시트를 등록하면 개체별 코드 없�
     export * from './src/game/animation/walkingActors';
     export * from './src/game/animation/idleActors';
     export * from './src/game/animation/monsterAttack';
+    export * from './src/game/animation/companionBattle';
     export * from './src/game/animation/facing';
   `},bundle:true,write:false,format:'esm',loader:{'.yaml':'text'},define:{'import.meta.url':'"file:///game/module.js"'},
     banner:{js:`class Image {naturalWidth=32;naturalHeight=16;async decode(){}}
@@ -81,6 +82,19 @@ test('신규 동료와 몬스터의 시트를 등록하면 개체별 코드 없�
   assert.match(companionActorImage.frame.name,/:walk\.1$/);
   assert.equal(companionActorImage.originX,0.75);
   assert.equal(companionActorImage.scaleX,6);
+  const mire=actorRuntimeModule.companionBattleSheets('mire');
+  assert.equal(actorRuntimeModule.companionBattleSheets('raon'),undefined);
+  assert.equal(actorRuntimeModule.companionBattleSheets('미레'),undefined);
+  actorRuntimeModule.queueBattleActionAssets(currentActorScene,{units:[{side:'ally',name:'미레'}]});
+  assert.equal(loadedActorTextures.has(mire.attack.key),false);
+  actorRuntimeModule.queueBattleActionAssets(currentActorScene,{units:[{side:'ally',storyCompanion:'mire'}]});
+  for(const [action,sheet] of Object.entries(mire)){
+    assert.equal(loadedActorTextures.has(sheet.key),true);
+    assert.equal(sheet.animation.data.animationId,'character.mire.'+action);
+    assert.ok(sheet.bodyHeight>0);
+    assert.ok(sheet.animation.sample(sheet.clipId,0).frame);
+  }
+  assert.ok(mire.attack.animation.data.markers.some(marker=>marker.type==='hit'));
   const monsterActorImage=currentActorScene.add.image().setData('actorIdleKind','test-bird').setData('idlePhaseOffset',0).setData('actorDisplayHeight',24);
   assert.equal(actorRuntimeModule.resolveActorArtworkDirection('test-bird'),'down_right');
   loadActorTexture(actorRuntimeModule.ACTOR_IDLE_ASSETS['test-bird'].key);

@@ -51,3 +51,10 @@ test('공개 전장 미리보기의 적은 내부 능력치를 포함하지 않�
   else assert.ok(Array.isArray(unit.range));
  }
 });
+
+test('사람형 적은 이전 등급 캐시에서도 몬스터학과 무관하게 생존 여부만 표시한다',()=>{
+ for(const role of [{appearance:'human'},{storyOpponent:true}])for(const level of [0,10]){
+  assert.deepEqual(healthDisplay({...enemy(1,2,'BANDED'),...role},level),{ratio:null,labelKey:'battle.healthHumanAlive'});
+  assert.equal(healthDisplay({...enemy(0,1,'HIDDEN'),...role},level).labelKey,'battle.healthFallen');
+ }
+});

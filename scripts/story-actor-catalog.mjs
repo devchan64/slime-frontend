@@ -94,3 +94,30 @@ export function prepareStoryActorModule(files,root,output,check,currentActorLedg
   if(check)throw Error('npm run prepare:sprite-assets로 필드 배우 목록을 갱신하세요.');
   writeFileSync(output,source);
 }
+
+// 전투 공격이 등록된 동료만 대기·공격을 한 쌍으로 묶는다.
+export function prepareCompanionBattleCatalog(ledger,output,check){
+  const bindings=[...ledger.stories.values()];
+  const attacks=bindings.filter(entry=>entry.context==='battle'&&entry.action==='attack');
+  const lines=["// prepare:sprite-assets로 생성한 동료 전투 시트", "import {sheets} from './ledger.generated';",'export const companionBattleCatalog = ['];
+  const registered=new Set();
+  for(const attack of attacks.sort((a,b)=>a.actorId.localeCompare(b.actorId))){
+    const actorId=attack.actorId;
+    const idle=bindings.find(entry=>entry.actorId===actorId&&entry.context==='story'&&entry.action==='idle');
+    if(!idle||registered.has(actorId))throw Error('동료 전투 대기 누락 또는 공격 중복 '+actorId);
+    registered.add(actorId);
+    lines.push('  {actorId:'+JSON.stringify(actorId)+',');
+    for(const {action,clipId,sheetPrefix} of [idle,attack]){
+      const path=sheetPrefix+'.animation.json';
+      const data=sheetData(path);
+      if(!data.clips.some(clip=>clip.clipId===clipId&&clip.action===action))throw Error('동료 전투 클립 불일치 '+path);
+      const {bodyReference,referenceBodyHeight}=ledger.sources.get(sheetPrefix);
+      lines.push('    '+action+':{meta:sheets['+JSON.stringify(path)+'],clipId:'+JSON.stringify(clipId)+',source:'+JSON.stringify({bodyReference,referenceBodyHeight})+',url:new URL('+JSON.stringify('../../../../slime-assets/'+sheetPrefix+'.png')+',import.meta.url).href},');
+    }
+    lines.push('  },');
+  }
+  const source=[...lines,'];',''].join('\n');
+  if(check){
+    if(readFileSync(output,'utf8')!==source)throw Error('동료 전투 목록 갱신 필요');
+  }else writeFileSync(output,source);
+}

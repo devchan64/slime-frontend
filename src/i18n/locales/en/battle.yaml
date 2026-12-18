@@ -1,5 +1,6 @@
 healthAlly: 'HP {hp} / {maxHp}'
 healthFallen: Fallen
+healthHumanAlive: Alive
 healthHidden: Health unknown · Monster Lore required
 healthLight: Light damage · Monster Lore · Two health bands
 healthHeavy: Heavy damage · Monster Lore · Two health bands

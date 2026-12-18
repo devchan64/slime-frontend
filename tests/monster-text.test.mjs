@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { build } from 'esbuild';
 const { outputFiles } = await build({entryPoints:['src/client/monsterText.ts'],bundle:true,write:false,format:'esm',platform:'node'});
-const { localizedMonsters, localizedMonster } = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
+const { localizedMonsters, localizedMonster, localizedSpectatorBattle } = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
 test('필드·전투 이름 전환은 원본과 아군 이름 및 전투 수치를 보존한다', () => {
   const monster = {id:'slime',name:'슬라임',nameTranslations:{ko:'슬라임',en:'Slime'},position:{column:1,row:2}};
   const ally = {side:'ally',owner:'hero',name:'내 이름',nameTranslations:{ko:'무시',en:'Ignored'}};
@@ -30,4 +30,18 @@ test('진영을 바꿔도 사람형 NPC와 몬스터의 이름만 번역하고 �
  const units=[{...actor,side:'ally',monsterTypeId:'wolf'},{...actor,side:'enemy',appearance:'human',storyOpponent:true},
   {...actor,side:'ally',storyCompanion:'mire'},{...actor,side:'enemy',owner:'hero',appearance:'human'}];
  assert.deepEqual(localizedMonsters({monsters:[],battle:{units}},'en').battle.units.map(u=>u.name),['Guard','Guard','Guard','수호자']);
+});
+
+test('동명 NPC와 플레이어의 전투·관전·행동 기록은 공개 인덱스를 따라 번역한다',()=>{
+ const name='초보 길드원';
+ const units=[{name,owner:'hero'},{name,owner:'loan:1',npcRole:'guildNovice',nameTranslations:{ko:name,en:'Novice Guild Member'}}];
+ const state={monsters:[],battle:{units}};
+ const translated=localizedMonsters(state,'en').battle.units;
+ assert.deepEqual(translated.map(u=>u.name),[name,'Novice Guild Member']);
+ const view={units,currentActor:name,currentActorIndex:1,actions:[{actor:name,actorIndex:0},{actor:name,actorIndex:1},{actor:name,presentation:{actorIndex:1}},{actor:name}]};
+ const en=localizedSpectatorBattle(view,'en');
+ assert.equal(en.currentActor,'Novice Guild Member');
+ assert.deepEqual(en.actions.map(a=>a.actor),[name,en.currentActor,en.currentActor,name]);
+ assert.equal(localizedSpectatorBattle(en,'ko').currentActor,name);
+ assert.equal(view.units[1].name,name);
 });

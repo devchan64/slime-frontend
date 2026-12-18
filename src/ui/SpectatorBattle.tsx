@@ -2,6 +2,7 @@ import {useEffect, useRef, useState} from 'preact/hooks';
 import type {Client} from '../client/api';
 import type {State} from '../client/types';
 import {useTranslation} from '../i18n';
+import {localizedSpectatorBattle} from '../client/monsterText';
 import {SpectatorBattleCanvas} from './SpectatorBattleCanvas';
 import {ChatPanel} from './ChatPanel';
 import {WorldDrawer} from './WorldDrawer';
@@ -61,11 +62,11 @@ const publicActionLabels: Record<string,string> = {MOVE:'battle.move', ATTACK:'b
 export function SpectatorBattleView({currentGameState, gameSessionClient, leaveSpectatorBattle}: {
   currentGameState:State; gameSessionClient:Client; leaveSpectatorBattle:(id:string)=>void;
 }) {
-  const {t} = useTranslation();
+  const {t,locale} = useTranslation();
   const [showBattleRendering, setShowBattleRendering] = useState(false);
   const [showActionPresentation, setShowActionPresentation] = useState(true);
   const publicActionList = useRef<HTMLOListElement>(null);
-  const currentBattleView = currentGameState.spectating;
+  const currentBattleView = localizedSpectatorBattle(currentGameState.spectating,locale);
   const latestPublicAction = currentBattleView?.actions.at(-1);
   useEffect(() => {
     const list = publicActionList.current;

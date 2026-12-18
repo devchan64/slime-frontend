@@ -1,3 +1,4 @@
+import {spectatorTurnIndex} from '../game/battle/unitAppearance';
 import type { Battle, State, Appearance } from './types';
 
 /** 이전 v1 원문은 보존하고, 새 번역 계약은 두 언어를 모두 검증한다. */
@@ -13,9 +14,21 @@ function localizedActorName<T extends Appearance & {name?: string}>(monster: T, 
 export const localizedMonster = localizedActorName;
 
 export function localizedBattle(battle: Battle, locale: 'ko' | 'en'): Battle {
-  return {...battle, units: battle.units.map(unit => (
-    unit.storyOpponent || unit.storyCompanion || unit.monsterTypeId || unit.appearance || unit.owner === null
-  ) && !unit.owner ? localizedActorName(unit, locale) : unit)};
+  return {...battle, units: battle.units.map(unit =>
+    unit.npcRole==='guildNovice' || (!unit.owner && (unit.storyOpponent || unit.storyCompanion || unit.monsterTypeId || unit.appearance || unit.owner===null))
+      ? localizedActorName(unit, locale) : unit)};
+}
+
+export function localizedSpectatorBattle(view:State['spectating'], locale:'ko'|'en'):State['spectating'] {
+  if(!view)return view;
+  const units=view.units.map(unit=>localizedActorName(unit,locale));
+  const currentActorIndex=spectatorTurnIndex(view);
+  const currentActor=currentActorIndex===null ? view.currentActor : units[currentActorIndex]?.name ?? view.currentActor;
+  const actions=view.actions.map(entry=>{
+    const index=entry.actorIndex ?? entry.presentation?.actorIndex;
+    return index===undefined ? entry : {...entry,actor:units[index]?.name ?? entry.actor};
+  });
+  return {...view,units,currentActorIndex,currentActor,actions};
 }
 
 export function localizedMonsters(state: State, locale: 'ko' | 'en'): State {

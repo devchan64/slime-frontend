@@ -1,3 +1,6 @@
+import {firstHitMarkerFrame} from '../game/animation/cellAnimation';
+import {shouldMirrorPresentationActor} from '../game/battle/actionLayout';
+import {companionBattleSheets} from '../game/animation/companionBattle';
 import {useEffect, useRef} from 'preact/hooks';
 import type {State} from '../client/types';
 import {ACTOR_IDLE_ASSETS, type IdleActorKind} from '../game/animation/idleActors';
@@ -5,7 +8,7 @@ import {ACTOR_IDLE_ASSETS, type IdleActorKind} from '../game/animation/idleActor
 import {sampleActorSpriteFrame,selectActorSpriteAction,type ActorSpriteSheet} from '../game/animation/actorSpriteEngine';
 import {MONSTER_ATTACK_ASSETS} from '../game/animation/monsterBattleAssets';
 import {HUMAN_SLASH_ASSET} from '../game/animation/humanSlash';
-import {battleAttackMotion,spectatorActorKind} from '../game/battle/unitAppearance';
+import {battleAttackMotion,spectatorActorKind,spectatorTurnIndex} from '../game/battle/unitAppearance';
 import {BATTLE_BACKGROUND_SOURCE_URL, BATTLE_HEALING_SOURCE_URL, BATTLE_IMPACT_SOURCE_URL} from '../game/battle/actionEffects';
 import {BATTLE_PRESENTATION_DEFINITION} from '../game/battle/actionDefinitions';
 
@@ -42,18 +45,24 @@ export function SpectatorBattleCanvas({battle, label, showEffects}: {battle:Spec
       return image;
     }
     function drawActorSprite(unit:SpectatorBattleSnapshot['units'][number], x:number, y:number,
-      height:number, elapsed:number, attackAsset?:typeof HUMAN_SLASH_ASSET | typeof MONSTER_ATTACK_ASSETS[string], mirror=false) {
+      height:number, elapsed:number, attackAsset?:typeof HUMAN_SLASH_ASSET | typeof MONSTER_ATTACK_ASSETS[string], facesRight?:boolean) {
       if (!context) return;
       const kind = spectatorActorKind(unit);
-      const idleAsset = ACTOR_IDLE_ASSETS[Object.hasOwn(ACTOR_IDLE_ASSETS,kind) ? kind as IdleActorKind : 'slime'];
+      const companion=kind==='human'?companionBattleSheets(unit.storyCompanion):undefined;
+      const idleAsset = companion?.idle ?? ACTOR_IDLE_ASSETS[Object.hasOwn(ACTOR_IDLE_ASSETS,kind) ? kind as IdleActorKind : 'slime'];
       const selectedActorAction=selectActorSpriteAction<ActorSpriteSheet,'idle'|'attack'>(
         {idle:idleAsset,attack:attackAsset},{idle:elapsed,attack:attackAsset?elapsed:undefined});
       const image = loadSpriteImage(attackAsset ? (typeof attackAsset.url==='string'?attackAsset.url:attackAsset.url()) : idleAsset.url);
       if (!image.complete || !image.naturalWidth) return;
       const frame = sampleActorSpriteFrame(selectedActorAction.sheet,selectedActorAction.time);
-      const {rect,anchor} = frame, scale = height/rect.height;
+      const {rect,anchor} = frame;
+      const bodyHeight=companion && (attackAsset?companion.attack:companion.idle).bodyHeight;
+      const scale=height/(bodyHeight??rect.height);
       context.save();
       context.translate(x,y);
+      const direction=selectedActorAction.sheet.animation.data.clips.find(clip=>clip.clipId===selectedActorAction.sheet.clipId)?.direction
+        ?? selectedActorAction.sheet.animation.data.clips[0].direction;
+      const mirror=facesRight!==undefined && shouldMirrorPresentationActor(direction.endsWith('right')?'down_right':'down_left',facesRight);
       context.scale(mirror ? -1 : 1,1);
       context.drawImage(image,rect.x,rect.y,rect.width,rect.height,-anchor.x*scale,-anchor.y*scale,rect.width*scale,rect.height*scale);
       context.restore();
@@ -64,10 +73,12 @@ export function SpectatorBattleCanvas({battle, label, showEffects}: {battle:Spec
       if (!actor || !target) return false;
       const kind = spectatorActorKind(actor);
       const motion = battleAttackMotion(kind,{action:scene.action,presentationMotion:scene.motion});
-      const attackAsset = motion==='slash' ? HUMAN_SLASH_ASSET :
+      const companionAttack=motion==='slash'?companionBattleSheets(actor.storyCompanion)?.attack:undefined;
+      const attackAsset = motion==='slash' ? companionAttack ?? HUMAN_SLASH_ASSET :
         motion==='monster' && Object.hasOwn(MONSTER_ATTACK_ASSETS,kind) ? MONSTER_ATTACK_ASSETS[kind] : undefined;
-      const attackClip = attackAsset?.animation.data.clips[0];
-      const clipHitTime = attackClip?.frames.slice(0,-1).reduce((total, frame) => total+frame.durationMs,0) ?? 500;
+      const attackClip = companionAttack?.clip ?? attackAsset?.animation.data.clips[0];
+      const hitFrame=attackAsset && attackClip ? firstHitMarkerFrame(attackAsset.animation.data,attackClip.clipId) : undefined;
+      const clipHitTime = attackClip?.frames.slice(0,hitFrame??-1).reduce((total, frame) => total+frame.durationMs,0) ?? 500;
       const times = scene.hitTimes.length ? scene.hitTimes : [clipHitTime];
       const lastHit = times[times.length-1];
       const effectDuration = scene.motion === 'support' ? BATTLE_PRESENTATION_DEFINITION.healingEffectDurationMs : BATTLE_PRESENTATION_DEFINITION.effectDurationMs;
@@ -134,12 +145,13 @@ export function SpectatorBattleCanvas({battle, label, showEffects}: {battle:Spec
       }
       const drawingOrder = snapshot.units.map((unit,index)=>({unit,index})).sort((a,b)=>
         a.unit.position.column+a.unit.position.row-b.unit.position.column-b.unit.position.row);
+      const activeIndex = spectatorTurnIndex(snapshot);
       for (const {unit,index} of drawingOrder) {
         const target = projectCell(unit.position.column,unit.position.row);
         const previous = displayedUnitPositions.get(index) ?? target;
         const x = target.x+(previous.x-target.x)*0.42, y = target.y+(previous.y-target.y)*0.42;
         displayedUnitPositions.set(index,{x,y});
-        const active = unit.name === snapshot.currentActor;
+        const active = index === activeIndex;
         context.beginPath(); context.ellipse(x,y,halfWidth*.64,halfHeight*.56,0,0,Math.PI*2);
         context.fillStyle=unit.side==='ally'?'#95e2cf':'#ffad99'; context.fill();
         if (active) { context.lineWidth=2; context.strokeStyle='#ffe57a'; context.stroke(); context.lineWidth=1; }
