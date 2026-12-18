@@ -3,7 +3,7 @@ repository: slime-assets
 files:
 - path: assets/maps/sprite-display-properties.yaml
   source_path: assets/maps/sprite-display-properties.yaml
-  sha256: 13e205cacba5158b21e299e85419a7d76af9d6322c316680af209ce3f29f395c
+  sha256: 2c05ef1c610ce1e21ec17ba4d8a956fd504657c38b666c3f0769bffe4380c807
 - path: assets/effects/safe-barrier/safe-barrier-aura-v2-source.png
   source_path: assets/sprites/effects/safe-barrier/safe-barrier-aura-v2-source.png
   sha256: 11540dbeba073140fc427826cc434d1f77492b92cf23ddb365d1a80d0a186a1e
@@ -961,18 +961,6 @@ files:
 - path: assets/structures/fallen-canopy-whole-fallen-tree-v1.png
   source_path: assets/billboards/fallen-canopy-whole-fallen-tree-v1.png
   sha256: 395f0fb23cbff63ea7a6a39128e278bfd3209162a62ad9a13c29f9e7897fc43c
-- path: assets/structures/fallen-canopy-debris-branches-1x1-v1.png
-  source_path: assets/billboards/fallen-canopy-debris-branches-1x1-v1.png
-  sha256: 1af1a36f9b8a29656b039a1c3eb7ae829ff23b34a170c771738f6dc977ce2138
-- path: assets/structures/fallen-canopy-debris-thin-branches-1x1-v1.png
-  source_path: assets/billboards/fallen-canopy-debris-thin-branches-1x1-v1.png
-  sha256: 2ec2648b2a33255efef8e8dbb265beda05e66eab7c8a70778839982d6ac93faf
-- path: assets/structures/fallen-canopy-debris-thick-break-1x1-v1.png
-  source_path: assets/billboards/fallen-canopy-debris-thick-break-1x1-v1.png
-  sha256: 9d2dd9fee67ab969ecf1dbef0e654c13d1d0a534cdbcf991f4829bc49f615b2c
-- path: assets/structures/fallen-canopy-debris-flat-decay-1x1-v1.png
-  source_path: assets/billboards/fallen-canopy-debris-flat-decay-1x1-v1.png
-  sha256: 6d527352ed569f680011d39ca3b62a5390c9405ced87ee08946a67049ff48f08
 - path: assets/structures/old-boundary-gate-pillar-left-v1.png
   source_path: assets/billboards/old-boundary-gate-pillar-left-v1.png
   sha256: cfffc6ca507221fc65947207dd77e1fd3802d29853b986dd501ed6e20e127e5d
