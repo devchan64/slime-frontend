@@ -62,7 +62,7 @@ export function SpectatorBattleCanvas({battle, label, showEffects}: {battle:Spec
       context.translate(x,y);
       const direction=selectedActorAction.sheet.animation.data.clips.find(clip=>clip.clipId===selectedActorAction.sheet.clipId)?.direction
         ?? selectedActorAction.sheet.animation.data.clips[0].direction;
-      const mirror=facesRight!==undefined && shouldMirrorPresentationActor(direction.endsWith('right')?'down_right':'down_left',facesRight);
+      const mirror=facesRight!==undefined && shouldMirrorPresentationActor(companion?.idle.direction??(direction.endsWith('right')?'down_right':'down_left'),facesRight);
       context.scale(mirror ? -1 : 1,1);
       context.drawImage(image,rect.x,rect.y,rect.width,rect.height,-anchor.x*scale,-anchor.y*scale,rect.width*scale,rect.height*scale);
       context.restore();

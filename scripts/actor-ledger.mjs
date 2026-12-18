@@ -26,7 +26,7 @@ export function loadActorLedger(assetRepositoryRoot,registeredAssetFiles,checkEx
     if(hashLedgerBytes(currentFileBytes)!==currentFileHash)throw Error('캐릭터 원장 손상 '+currentFileName);
     const currentActorDocument=parse(currentFileBytes.toString('utf8'),{uniqueKeys:true,maxAliasCount:0});
     const currentProfiles=currentActorDocument.sprite_profiles.rows;
-    if(currentProfiles.length!==1||currentFileName!=='actors/'+currentProfiles[0][1]+'-'+currentProfiles[0][0]+'.yaml')
+    if(currentProfiles.length!==1||(currentProfiles[0][1]==='companion' && currentProfiles[0][0].length>64)||currentFileName!=='actors/'+currentProfiles[0][1]+'-'+currentProfiles[0][0]+'.yaml')
       throw Error('캐릭터 원장 소유자 오류 '+currentFileName);
     currentActorDocuments.push(currentActorDocument);
   }
@@ -108,7 +108,7 @@ export function loadActorLedger(assetRepositoryRoot,registeredAssetFiles,checkEx
       if(context==='field')requireCommonSetting(currentFieldSettings,'monster_height_ratio',Number(height)/sheetFrames[0][7]);
     }else{
       if(fixedFrame!==null)currentActorSettings.walk_only[actorId]={display_name:name,idle_frame:fixedFrame};
-      currentStoryProfiles.set(sheetPrefix+'/'+action,{name,fps,bodyHeight:Number(height),actorId,context,action,clipId,sheetPrefix});
+      currentStoryProfiles.set(sheetPrefix+'/'+action,{name,direction,fps,bodyHeight:Number(height),actorId,context,action,clipId,sheetPrefix});
     }
   }
   if(!readLedgerFile('manifest.yaml').equals(currentManifestBytes))throw Error('목록 생성 중 원장 변경');

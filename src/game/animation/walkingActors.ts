@@ -27,6 +27,14 @@ export const actorWalkingProfiles: Partial<Record<IdleActorKind, {
 
 export function updateBoardActorSprite(actorRenderImage: Phaser.GameObjects.Image, actorScreenDirection: Direction,
   actorPlaybackState: {rest: RestPlaybackSample | null; movement?: number; idle?: number}) {
+  // 전투 진입 직후 로딩 중에는 기본 시트를 유지한다. 동료에 플레이어 걷기 시트를 섞지 않는다.
+  const companionIdle = actorRenderImage.getData('companionIdle');
+  if (companionIdle && actorRenderImage.scene.textures.exists(companionIdle.key)) {
+    const elapsed = actorRenderImage.scene.time.now + actorRenderImage.getData('idlePhaseOffset');
+    actorRenderImage.setScale(actorRenderImage.getData('actorDisplayHeight') / companionIdle.bodyHeight);
+    playActorSpriteFrame(actorRenderImage, companionIdle, elapsed);
+    return 'idle';
+  }
   const currentActorKind = actorRenderImage.getData("actorIdleKind") as IdleActorKind;
   const currentRestSample=actorPlaybackState.rest;
   const supportsRestPlayback=currentActorKind==='human'||currentActorKind==='human-rest';

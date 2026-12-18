@@ -122,3 +122,16 @@ test('분리 시트의 실제 클립에 필요한 프로필이 없거나 잘못�
     await assert.rejects(import('data:text/javascript;base64,'+Buffer.from(outputFiles[0].text).toString('base64')), expected);
   }
 });
+
+test('이전 파일이 남아도 활성 대기 시트만 선택한다',async()=>{
+  const {storyActorModule}=await import('../scripts/story-actor-catalog.mjs');
+  const prefix='assets/characters/guest/animations/idle/idle-v';
+  const files=[1,2].flatMap(version=>['.png','.animation.json'].map(ext=>({source_path:prefix+version+ext})));
+  const binding={name:'손님',actorId:'guest',context:'story',action:'idle',sheetPrefix:prefix+2,fps:6,bodyHeight:55};
+  const read=path=>{
+    assert.equal(path,prefix+'2.animation.json');
+    return {animationId:'character.guest.idle',clips:[{action:'idle',frames:[{}]}]};
+  };
+  for(const locked of [files,files.slice(2)])
+    storyActorModule(locked,null,{},new Map([[binding.sheetPrefix+'/idle',binding]]),new Map(),read);
+});

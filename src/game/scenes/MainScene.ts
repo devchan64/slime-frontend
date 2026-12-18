@@ -6,6 +6,7 @@ import { turnPlaque, PLAQUE_HEIGHT, PLAQUE_RESOLUTION } from "../battle/turnPlaq
 import { resolveTurnPlaquePosition } from "../battle/turnPlaquePlacement";
 import { drawBoardContact, isBoardEdge } from '../battle/boardContact';
 import { movementOutlineEdges } from '../battle/movementOutline';
+import {companionBattleSheets} from '../animation/companionBattle';
 import {queueBattleActionAssets} from '../animation/monsterAttack';
 import registeredEffectProfiles from '../../../../slime-assets/assets/sprites/effects/catalog.yaml';
 import {BATTLE_BACKGROUND_TEXTURE_KEY, preloadBattleActionEffects, queueBattleBackgrounds} from '../battle/actionEffects';
@@ -410,7 +411,9 @@ export class MainScene extends Phaser.Scene {
         if (settledFieldFacing) item.object.setData("actorWorldFacing", settledFieldFacing);
         const selectedWorldFacing = currentMovementFacing ?? settledFieldFacing ?? item.object.getData("actorWorldFacing");
         const isHumanActor = ["human", "human-rest"].includes(currentActorKind);
-        const currentArtworkDirection = resolveActorArtworkDirection(currentActorKind);
+        const companionIdle = item.object.getData('companionIdle');
+        const currentArtworkDirection = companionIdle && this.textures.exists(companionIdle.key)
+          ? companionIdle.direction : resolveActorArtworkDirection(currentActorKind);
         item.object.setFlipX(resolveActorSpriteMirror(selectedWorldFacing, this.rotation, currentArtworkDirection, isHumanActor));
         updateBoardActorSprite(item.object, selectedScreenFacing, {
           rest: actorRestPlayback, movement: actorMovementElapsed, idle: idleActionElapsedTime ?? undefined,
@@ -1237,12 +1240,12 @@ export class MainScene extends Phaser.Scene {
               : unit.id === s.me.id
                 ? COLORS.player
                 : COLORS.other,
-            unit.id === s.me.id || (unit.side === "ally" && !unit.owner) ? undefined : unit.name,
+            unit.id === s.me.id ? undefined : unit.name,
             unit.id === s.battle.order[s.battle.index],
             s.battle.order.indexOf(unit.id) + 1,
             s.battle.order.indexOf(unit.id) < s.battle.index,
             battleMonsterAppearance(unit),
-            `battle:${unit.id}`, unit.facing,
+            `battle:${unit.id}`, unit.facing, false, undefined, unit.storyCompanion,
           );
     } else {
       const currentStoryProgress = s.me.storyPrologue;
@@ -1530,7 +1533,7 @@ export class MainScene extends Phaser.Scene {
     const left=camera.scrollX+(camera.width-width)/2,top=camera.scrollY+(camera.height-height)/2;
     this.actorCache.sync({left,top,right:left+width,bottom:top+height});
   }
-  private unit(pos: Position, color: number, label: string | undefined, active: boolean, rank?: number, completed = false, appearance?: Appearance, motionKey?: string, actorWorldFacing?: WorldFacing, actorRestIsActive = false, currentFieldCombatIndicator?: FieldCombatIndicator) {
+  private unit(pos: Position, color: number, label: string | undefined, active: boolean, rank?: number, completed = false, appearance?: Appearance, motionKey?: string, actorWorldFacing?: WorldFacing, actorRestIsActive = false, currentFieldCombatIndicator?: FieldCombatIndicator, storyCompanion?: string) {
     const firstChild=this.children.list.length;
     const p = this.calculateActorPlacement(pos, appearance),
       g = this.add.graphics();
@@ -1539,11 +1542,17 @@ export class MainScene extends Phaser.Scene {
     g.setDepth(depth);
     const { height, image } = drawActor(g, p.x, p.y, appearance ? appearance.appearance ?? "slime" : "human",
       size.scale, size.tiles, screenFacing(actorWorldFacing ?? "row_positive", this.rotation, !appearance ? HUMAN_SCREEN_DIRECTION : "down_left"), appearance?.monsterTypeId, motionKey, actorRestIsActive, this.state?.location.kind==="FIELD" && !this.state.battle);
+    const companionIdle = storyCompanion && !appearance ? companionBattleSheets(storyCompanion)?.idle : undefined;
+    if (companionIdle) {
+      image.setData('companionIdle', companionIdle);
+      updateBoardActorSprite(image, image.getData('actorRestingFacing'), {rest:null});
+    }
     for (const createdActorImage of this.children.list.slice(firstChild)) {
       if (createdActorImage instanceof Phaser.GameObjects.Image && !createdActorImage.getData("actorOutlineLayer")) applyTerrainAmbientTint(createdActorImage,this.surface());
       if (createdActorImage instanceof Phaser.GameObjects.Image && createdActorImage.getData("actorIdleKind")) {
         createdActorImage.setData("actorWorldFacing", actorWorldFacing);
-        const currentSpriteBaseDirection = resolveActorArtworkDirection(createdActorImage.getData("actorIdleKind"));
+        const currentSpriteBaseDirection = companionIdle && this.textures.exists(companionIdle.key)
+          ? companionIdle.direction : resolveActorArtworkDirection(createdActorImage.getData("actorIdleKind"));
         const isHumanActor = ["human", "human-rest"].includes(createdActorImage.getData("actorIdleKind"));
         createdActorImage.setFlipX(resolveActorSpriteMirror(actorWorldFacing, this.rotation, currentSpriteBaseDirection, isHumanActor));
         if (createdActorImage.flipX) createdActorImage.setOrigin(1 - createdActorImage.originX, createdActorImage.originY);

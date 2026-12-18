@@ -95,6 +95,12 @@ test('신규 동료와 몬스터의 시트를 등록하면 개체별 코드 없�
     assert.ok(sheet.animation.sample(sheet.clipId,0).frame);
   }
   assert.ok(mire.attack.animation.data.markers.some(marker=>marker.type==='hit'));
+  const boardCompanion=currentActorScene.add.image().setData('actorIdleKind','human').setData('companionIdle',mire.idle)
+    .setData('idlePhaseOffset',0).setData('actorDisplayHeight',60);
+  loadedActorTextures.get(mire.idle.key).getSourceImage=()=>mire.idle.animation.data.sheet;
+  actorRuntimeModule.updateBoardActorSprite(boardCompanion,'down_right',{rest:null,movement:20});
+  assert.equal(boardCompanion.texture.key,mire.idle.key);
+  assert.equal(boardCompanion.scaleX,60/mire.idle.bodyHeight);
   const monsterActorImage=currentActorScene.add.image().setData('actorIdleKind','test-bird').setData('idlePhaseOffset',0).setData('actorDisplayHeight',24);
   assert.equal(actorRuntimeModule.resolveActorArtworkDirection('test-bird'),'down_right');
   loadActorTexture(actorRuntimeModule.ACTOR_IDLE_ASSETS['test-bird'].key);

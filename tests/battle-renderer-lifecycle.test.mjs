@@ -306,3 +306,22 @@ test('미레는 전용 대기·공격 시트와 신체 기준을 사용하고 �
   assertRendererRestored(fixture);
  }
 });
+
+test('동료 프로필의 원화 방향은 진영별 대기와 공격에 동일하게 적용된다',()=>{
+  const {idle}=companionBattleSheets('mire');
+  const original=idle.direction;
+  try{
+    for(const direction of ['down_left','down_right']){
+      idle.direction=direction;
+      for(const actorSide of ['ally','enemy']){
+        const fixture=createRendererFixture({companion:'mire',actorSide,targetSide:actorSide==='ally'?'enemy':'ally'});
+        const image=fixture.currentSceneRecord.children.list.find(entry=>entry.texture===idle.key);
+        const mirror=(direction==='down_left')===(actorSide==='ally');
+        assert.equal(image.flipX,mirror);
+        fixture.currentRendererInstance.updateActionPresentation(400);
+        assert.equal(image.flipX,mirror);
+        fixture.currentRendererInstance.skipActionPresentation();
+      }
+    }
+  }finally{idle.direction=original;}
+});
