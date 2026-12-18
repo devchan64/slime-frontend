@@ -3,6 +3,10 @@
 set -Eeuo pipefail
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/script_logging.sh"
 cd "$SCRIPT_LOG_ROOT"
+mkdir -p .tmp
+# 검수 번들 선택과 정리가 겹치지 않도록 같은 잠금을 사용한다.
+exec 8>>.tmp/ui-review-build.lock
+flock -x 8
 npm run prepare:map-assets
 npm run prepare:sprite-assets
 export UI_REVIEW_SOURCE_COMMIT="$(git rev-parse HEAD)"

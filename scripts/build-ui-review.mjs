@@ -1,7 +1,8 @@
+import {findMatchingReviewBundle} from './reuse-review-bundle.mjs';
 import {createBattlefieldPreviewPlugin} from './battlefield-preview-data.mjs';
 import {createAssetListPlugin} from './asset-list-module.mjs';
 import {build as buildReviewBundle} from 'vite';
-import {readFileSync, writeFileSync, mkdirSync, mkdtempSync, readdirSync} from 'node:fs';
+import {rmdirSync, rmSync, readFileSync, writeFileSync, mkdirSync, mkdtempSync, readdirSync} from 'node:fs';
 import {resolve as resolveReviewPath, relative as relativeReviewPath} from 'node:path';
 import {createHash as createReviewHash} from 'node:crypto';
 import {parseDocument as parseYamlDocument} from 'yaml';
@@ -36,5 +37,12 @@ const currentBattleEntry=currentReviewBuild.output.find(currentOutputChunk=>curr
 if(!currentBattleEntry)throw new Error('전투필드 직접 마운트 모듈이 없습니다.');
 writeFileSync(resolveReviewPath(reviewOutputRoot,'assets/story-director.js'),readFileSync(resolveReviewPath('src/game/storyDirector.mjs')));
 const reviewManifestValue={schemaVersion:2,componentModules:{'battlefield-layout':currentBattleEntry.fileName},kind:'slime-ui-review',sourceCommit:reviewSourceCommit,sourceDirty:process.env.UI_REVIEW_SOURCE_DIRTY==='true',createdAt:reviewStartedTime,pages:reviewCatalogValue.pages,files:collectReviewFiles(reviewOutputRoot)};
-writeFileSync(resolveReviewPath(reviewOutputRoot,'manifest.json'),JSON.stringify(reviewManifestValue,null,2)+'\n');
-console.log(`${new Date().toISOString()}/ui-review/complete ${reviewOutputRoot}`);
+const matchingReviewBundle=findMatchingReviewBundle(resolveReviewPath('.tmp'),reviewManifestValue);
+if(matchingReviewBundle){
+ // 이번 실행에서 만든 미게시 빌드만 폐기한다.
+ rmSync(reviewOutputRoot,{recursive:true});
+ rmdirSync(resolveReviewPath(reviewOutputRoot,".."));
+}else{
+ writeFileSync(resolveReviewPath(reviewOutputRoot,'manifest.json'),JSON.stringify(reviewManifestValue,null,2)+'\n');
+}
+console.log(`${new Date().toISOString()}/ui-review/complete ${matchingReviewBundle??reviewOutputRoot}`);
