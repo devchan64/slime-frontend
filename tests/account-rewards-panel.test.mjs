@@ -7,6 +7,7 @@ const {outputFiles}=await build({entryPoints:['src/ui/AccountRewardsPanel.tsx'],
     export const useState=(initialValue)=>globalThis.rewardPanelHarness.useState(initialValue);
     export const useRef=(initialValue)=>globalThis.rewardPanelHarness.useRef(initialValue);
     export const useEffect=(callback)=>globalThis.rewardPanelHarness.useEffect(callback);
+    export const useLayoutEffect=useEffect;
   `:`export const useTranslation=()=>({t:(messageKey)=>messageKey,locale:'ko'});`,loader:'js'}));
 }}]});
 const {AccountRewardsPanel}=await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
