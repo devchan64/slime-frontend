@@ -87,10 +87,15 @@ export function storyActorModule(registeredAssetFiles,assetRepositoryRoot,walkOn
 
 export function prepareStoryActorModule(files,root,output,check,currentActorLedger){
   const source=storyActorModule(files,root,currentActorLedger.settings.walk_only,currentActorLedger.stories,currentActorLedger.sources);
+  updateCatalog(output,source,check,'npm run prepare:sprite-assets로 필드 배우 목록을 갱신하세요.');
+}
+
+// 검수 서버가 생성된 TS 파일도 감시하므로 동일한 내용은 수정 시각까지 보존한다.
+function updateCatalog(output,source,check,message){
   let previous;
   try{previous=readFileSync(output,'utf8');}catch(error){if(error.code!=='ENOENT')throw error;}
   if(source===previous)return;
-  if(check)throw Error('npm run prepare:sprite-assets로 필드 배우 목록을 갱신하세요.');
+  if(check)throw Error(message);
   writeFileSync(output,source);
 }
 
@@ -118,7 +123,5 @@ export function prepareCompanionBattleCatalog(ledger,output,check){
     lines.push('  },');
   }
   const source=[...lines,'];',''].join('\n');
-  if(check){
-    if(readFileSync(output,'utf8')!==source)throw Error('동료 전투 목록 갱신 필요');
-  }else writeFileSync(output,source);
+  updateCatalog(output,source,check,'동료 전투 목록 갱신 필요');
 }
