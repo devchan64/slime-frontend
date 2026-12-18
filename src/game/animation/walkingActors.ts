@@ -1,3 +1,4 @@
+import {companionMotion,renderCompanionMotion} from '../story-actors';
 import {fieldPlaybackSettings} from './field-playback-catalog';
 import {selectedSheetMetadata as walkingActorMetadata, selectedSourceMetadata as walkingActorSource, selectedSheetUrl as walkSheetUrl} from './player-walk-catalog';
 import { resolveActorBodyHeight } from './actorBodyHeight';
@@ -28,12 +29,13 @@ export const actorWalkingProfiles: Partial<Record<IdleActorKind, {
 export function updateBoardActorSprite(actorRenderImage: Phaser.GameObjects.Image, actorScreenDirection: Direction,
   actorPlaybackState: {rest: RestPlaybackSample | null; movement?: number; idle?: number}) {
   // 전투 진입 직후 로딩 중에는 기본 시트를 유지한다. 동료에 플레이어 걷기 시트를 섞지 않는다.
-  const companionIdle = actorRenderImage.getData('companionIdle');
-  if (companionIdle && actorRenderImage.scene.textures.exists(companionIdle.key)) {
-    const elapsed = actorRenderImage.scene.time.now + actorRenderImage.getData('idlePhaseOffset');
-    actorRenderImage.setScale(actorRenderImage.getData('actorDisplayHeight') / companionIdle.bodyHeight);
-    playActorSpriteFrame(actorRenderImage, companionIdle, elapsed);
-    return 'idle';
+  const companionId=actorRenderImage.getData('storyCompanion');
+  const actions=companionId && companionMotion(companionId);
+  if(actions && actorRenderImage.scene.textures.exists(actions.idle.sheet.key)) {
+    const elapsed=actorRenderImage.scene.time.now+actorRenderImage.getData('idlePhaseOffset');
+    const movement=actions.walk && actorRenderImage.scene.textures.exists(actions.walk.sheet.key)
+      ? actorPlaybackState.movement : undefined;
+    return renderCompanionMotion(actorRenderImage,actions,actorRenderImage.getData('actorDisplayHeight'),elapsed,movement);
   }
   const currentActorKind = actorRenderImage.getData("actorIdleKind") as IdleActorKind;
   const currentRestSample=actorPlaybackState.rest;

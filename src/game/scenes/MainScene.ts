@@ -809,7 +809,8 @@ export class MainScene extends Phaser.Scene {
       this.storyCameraOrigin=undefined;
       this.storyCameraEnabled=!!track;
       this.fieldDirection=track;
-      this.game.canvas.style.removeProperty("opacity");
+      // 전투 복귀 시 첫 상태가 Phaser 캔버스 생성보다 먼저 도착할 수 있다.
+      this.game?.canvas?.style.removeProperty("opacity");
       this.updateStoryCaption();
       this.activeStoryMusic=undefined;
       // 같은 필드에서도 첫 등장 시 시트 디코딩이 끝나기 전에는 연출 시간을 소비하지 않는다.
@@ -1544,7 +1545,7 @@ export class MainScene extends Phaser.Scene {
       size.scale, size.tiles, screenFacing(actorWorldFacing ?? "row_positive", this.rotation, !appearance ? HUMAN_SCREEN_DIRECTION : "down_left"), appearance?.monsterTypeId, motionKey, actorRestIsActive, this.state?.location.kind==="FIELD" && !this.state.battle);
     const companionIdle = storyCompanion && !appearance ? companionBattleSheets(storyCompanion)?.idle : undefined;
     if (companionIdle) {
-      image.setData('companionIdle', companionIdle);
+      image.setData('companionIdle', companionIdle).setData('storyCompanion',storyCompanion);
       updateBoardActorSprite(image, image.getData('actorRestingFacing'), {rest:null});
     }
     for (const createdActorImage of this.children.list.slice(firstChild)) {

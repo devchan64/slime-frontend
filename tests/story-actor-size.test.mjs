@@ -4,6 +4,8 @@ import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 import {readFileSync} from 'node:fs';
 
+const raonIdlePng = readFileSync(new URL('../../slime-assets/assets/characters/raon/animations/idle/idle-v1.png',import.meta.url));
+const raonWalkPng = readFileSync(new URL('../../slime-assets/assets/characters/raon/animations/walk/walk-v2.png',import.meta.url));
 const mireWalkingPng = readFileSync(new URL('../../slime-assets/assets/characters/mire/animations/walk/walk-v1.png',import.meta.url));
 const mireWalkingWidth = mireWalkingPng.readUInt32BE(16);
 const mireWalkingHeight = mireWalkingPng.readUInt32BE(20);
@@ -27,7 +29,7 @@ test('재사용한 동료 시트의 첫 프레임에도 발 위치와 배율을 
   const {outputFiles}=await build({entryPoints:['src/game/story-actors.ts'],bundle:true,write:false,format:'esm',
     define:{'import.meta.url':JSON.stringify(new URL('../src/game/story-actors.ts',import.meta.url).href)},
     banner:{js:`class Image {
-      set src(value){this.naturalWidth=value.includes("/mire/animations/idle/")?${mireIdleWidth}:value.includes("/mire/animations/walk/")?${mireWalkingWidth}:value.includes("/raon/animations/idle/")?1536:1280;this.naturalHeight=value.includes("/mire/animations/idle/")?${mireIdleHeight}:value.includes("/mire/animations/walk/")?${mireWalkingHeight}:value.includes("/raon/animations/idle/")?768:512} async decode(){}
+      set src(value){this.naturalWidth=value.includes("/mire/animations/idle/")?${mireIdleWidth}:value.includes("/mire/animations/walk/")?${mireWalkingWidth}:value.includes("/raon/animations/idle/")?${raonIdlePng.readUInt32BE(16)}:${raonWalkPng.readUInt32BE(16)};this.naturalHeight=value.includes("/mire/animations/idle/")?${mireIdleHeight}:value.includes("/mire/animations/walk/")?${mireWalkingHeight}:value.includes("/raon/animations/idle/")?${raonIdlePng.readUInt32BE(20)}:${raonWalkPng.readUInt32BE(20)}} async decode(){}
     }
     const document={createElement:()=>({getContext:()=>({
       drawImage(){},getImageData:()=>({data:[]}),putImageData(){}
@@ -53,7 +55,7 @@ test('재사용한 동료 시트의 첫 프레임에도 발 위치와 배율을 
         image.applyStoryPose({name:actorName,clip,frameMs});
         assert.equal(image.texture.key===idleTexture,clip==='idle');
         assert.ok(image.frame.name.endsWith(':frame.'+index),image.frame.name);
-        assert.equal(image.scale,160/(clip==='idle'?253:247));
+        assert.equal(image.scale,160/Number(currentActorLedger.sprite_action_bindings.rows.find(row=>row[2]===clip)[7]));
       }
     }
   }

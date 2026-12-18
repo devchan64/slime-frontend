@@ -55,6 +55,11 @@ test('신규 동료와 몬스터의 시트를 등록하면 개체별 코드 없�
       currentBundleBuilder.onLoad({filter:/ledger[.]generated[.]ts$/},entry=>({contents:readFileSync(entry.path,"utf8")+"\nObject.assign(sheets,"+JSON.stringify(fixtureSheets)+");",loader:'ts'}));
       currentBundleBuilder.onLoad({filter:/-catalog\.ts$/},currentModuleEntry=>{
         const currentModuleSource=injectionSources.get(currentModuleEntry.path.split('/').at(-1));
+        if(currentModuleEntry.path.endsWith('story-actor-catalog.ts')){
+          const fixture=currentModuleSource.replace(/^import .*$/m,"").replace("export const actors =", "const fixtureActors =");
+          const actual=readFileSync(currentModuleEntry.path,"utf8").replace("export const actors =", "const actualActors =");
+          return {contents:actual+"\n{"+fixture+"\nactualActors.push(...fixtureActors); }\nexport {actualActors as actors};",loader:'ts'};
+        }
         if(currentModuleSource)return {contents:currentModuleSource,loader:'ts',resolveDir:dirname(currentModuleEntry.path)};
       });
       currentBundleBuilder.onResolve({filter:/\/(iris|test-bird)\//},currentAssetEntry=>({path:resolve(temporaryAssetRoot,currentAssetEntry.path.split('slime-assets/')[1])}));
@@ -83,11 +88,12 @@ test('신규 동료와 몬스터의 시트를 등록하면 개체별 코드 없�
   assert.equal(companionActorImage.originX,0.75);
   assert.equal(companionActorImage.scaleX,6);
   const mire=actorRuntimeModule.companionBattleSheets('mire');
-  assert.equal(actorRuntimeModule.companionBattleSheets('raon'),undefined);
+  const raon=actorRuntimeModule.companionBattleSheets('raon');
+  assert.equal(raon.attack,undefined);
   assert.equal(actorRuntimeModule.companionBattleSheets('미레'),undefined);
   actorRuntimeModule.queueBattleActionAssets(currentActorScene,{units:[{side:'ally',name:'미레'}]});
   assert.equal(loadedActorTextures.has(mire.attack.key),false);
-  actorRuntimeModule.queueBattleActionAssets(currentActorScene,{units:[{side:'ally',storyCompanion:'mire'}]});
+  actorRuntimeModule.queueBattleActionAssets(currentActorScene,{units:[{side:'ally',storyCompanion:'mire'},{side:'ally',storyCompanion:'raon'}]});
   for(const [action,sheet] of Object.entries(mire)){
     assert.equal(loadedActorTextures.has(sheet.key),true);
     assert.equal(sheet.animation.data.animationId,'character.mire.'+action);
@@ -95,12 +101,21 @@ test('신규 동료와 몬스터의 시트를 등록하면 개체별 코드 없�
     assert.ok(sheet.animation.sample(sheet.clipId,0).frame);
   }
   assert.ok(mire.attack.animation.data.markers.some(marker=>marker.type==='hit'));
-  const boardCompanion=currentActorScene.add.image().setData('actorIdleKind','human').setData('companionIdle',mire.idle)
-    .setData('idlePhaseOffset',0).setData('actorDisplayHeight',60);
-  loadedActorTextures.get(mire.idle.key).getSourceImage=()=>mire.idle.animation.data.sheet;
-  actorRuntimeModule.updateBoardActorSprite(boardCompanion,'down_right',{rest:null,movement:20});
-  assert.equal(boardCompanion.texture.key,mire.idle.key);
-  assert.equal(boardCompanion.scaleX,60/mire.idle.bodyHeight);
+  for(const [id,sheets] of Object.entries({mire,raon})){
+    const board=currentActorScene.add.image().setData('actorIdleKind','human').setData('storyCompanion',id)
+      .setData('idlePhaseOffset',0).setData('actorDisplayHeight',60).setFlipX(false);
+    for(const sheet of [sheets.idle,sheets.walk]){
+      loadedActorTextures.get(sheet.key).getSourceImage=()=>sheet.animation.data.sheet;
+    }
+    for(const movement of [undefined,0,510,undefined]){
+      const action=movement===undefined?'idle':'walk';
+      const sheet=sheets[action];
+      assert.equal(actorRuntimeModule.updateBoardActorSprite(board,'down_right',{rest:null,movement}),action);
+      assert.equal(board.texture.key,sheet.key);
+      assert.equal(board.scaleX,60/sheet.bodyHeight);
+      assert.ok(board.frame.name.endsWith(':'+sheet.animation.sample(sheet.clipId,movement??0).frame.frameId));
+    }
+  }
   const monsterActorImage=currentActorScene.add.image().setData('actorIdleKind','test-bird').setData('idlePhaseOffset',0).setData('actorDisplayHeight',24);
   assert.equal(actorRuntimeModule.resolveActorArtworkDirection('test-bird'),'down_right');
   loadActorTexture(actorRuntimeModule.ACTOR_IDLE_ASSETS['test-bird'].key);

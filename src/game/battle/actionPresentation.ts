@@ -141,7 +141,7 @@ export class BattleActionPresentation {
       const humanAttack=currentActorObjects[0].companion?.attack??HUMAN_SLASH_ASSET;
       const currentUsesHumanSlash=motion==='slash' && this.currentRenderScene.textures.exists(humanAttack.key);
       const currentMonsterClip=currentUsesMonsterAttack ? getMonsterAttackClip(currentActorObjects[0].actorKind) : undefined;
-      const currentAttackClip=currentUsesHumanSlash?(currentActorObjects[0].companion?.attack.clip??humanAttack.animation.data.clips[0]):currentMonsterClip;
+      const currentAttackClip=currentUsesHumanSlash?(currentActorObjects[0].companion?.attack?.clip??humanAttack.animation.data.clips[0]):currentMonsterClip;
       const currentFrameDurations=(currentAttackClip ?? currentActorClip).frames.map(currentFrameRecord=>currentFrameRecord.durationMs);
       const currentEffectDuration=currentHealingAction?BATTLE_PRESENTATION_DEFINITION.healingEffectDurationMs:PRESENTATION_EFFECT_DURATION;
       const currentTargetHurtDuration=currentActorObjects.length>1?getMonsterHurtDuration(currentActorObjects[currentActorObjects.length-1].actorKind):0;
@@ -203,8 +203,8 @@ export class BattleActionPresentation {
         const currentAvailable=(asset:typeof currentAttackAsset)=>asset&&this.currentRenderScene.textures.exists(asset.key)?asset:undefined;
         const {x:currentPosition,playback:currentPlayback}=sampleBattleCombatant({active:true,position:{baseX:currentActorObject.basePositionX,direction:currentAttackDirection,actorIndex:currentActorIndex,elapsed:currentClipElapsed,firstHitTime:currentExecution.hitTimes[0],lastHitTime:currentLastMarker,reactionElapsed:currentReactionElapsed,reactionInitial:currentExecution.reactionInitialOffset,reactionPeak:currentExecution.reactionPeakOffset,bodyHeight:currentActorObject.displayHeight,approachDistance:currentExecution.actorApproachDistance,preparationRatio:BATTLE_PRESENTATION_DEFINITION.preparationBodyRatio,attackRatio:BATTLE_PRESENTATION_DEFINITION.attackBodyRatio,reactionRiseMs:BATTLE_PRESENTATION_DEFINITION.reactionRiseMs,recoveryMs:ACTION_RECOVERY_DURATION,melee:currentPresentationMotion==='melee'},playback:{isAttacker:currentActorIndex===0,isTarget:currentActorIndex===currentExecution.actorObjects.length-1&&currentExecution.actorObjects.length>1&&currentReactionResult!==undefined,attackActive:currentClock.attackActive,clipElapsed:currentClipElapsed,attackElapsed:currentClock.attackElapsed,reactionElapsed:currentReactionElapsed,hurtDuration:getMonsterHurtDuration(currentActorObject.actorKind),outcome:currentHitOutcome}});
         currentRenderActors.push({image:currentActorImage,label:currentActorObject.actorNameLabel,shadows:currentExecution.shadowGraphics,sheets:{idle:currentIdleAsset,attack:currentAvailable(currentAttackAsset),hurt:currentAvailable(currentHurtAsset)},playback:currentPlayback,x:currentPosition,y:currentActorObject.basePositionY,bodyHeight:currentActorObject.displayHeight,mirror:currentActorImage.flipX,style:selection=>{
-          if(companion){
-            const sheet=selection.action==='attack'?companion.attack:companion.idle;
+          const sheet=selection.action==='attack'?companion?.attack:companion?.idle;
+          if(sheet){
             return {scale:currentActorObject.displayHeight/sheet.bodyHeight,shadow:resolveBattleSpriteShadow(sheet.url)};
           }
           const scale=selection.sheet.key===HUMAN_READY_ASSET.key?currentActorObject.displayHeight/HUMAN_READY_BODY_HEIGHT:calculateBattleActorSheetScale({actorKind:currentActorObject.actorKind,action:selection.action,version:selection.sheet.animation.data.version,bodyHeight:currentActorObject.displayHeight,baseScale:currentActorImage.getData('battleBaseScale'),playerAttackBodyHeight:HUMAN_SLASH_BODY_HEIGHT});

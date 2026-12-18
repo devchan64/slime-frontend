@@ -290,13 +290,14 @@ test('적대 사람과 아군 몬스터도 진영과 독립적으로 외형을 �
  }
 });
 
-test('미레는 전용 대기·공격 시트와 신체 기준을 사용하고 등록되지 않은 동료는 사람형 대기를 유지한다',()=>{
- for(const companion of ['mire','raon']){
+test('라온과 미레는 전용 대기를 사용하고 미레는 전용 공격 배율을 유지한다',()=>{
+ for(const companion of ['mire','raon','unknown']){
   const fixture=createRendererFixture({companion});
   const sheets=companionBattleSheets(companion);
   const image=fixture.currentSceneRecord.children.list.find(entry=>entry.texture===(sheets?.idle.key??'human'));
   assert.ok(image);
-  if(sheets){
+  if(companion!=='unknown')assert.ok(sheets?.idle && sheets?.walk);
+  if(sheets?.attack){
    const height=image.scaleX*sheets.idle.bodyHeight;
    fixture.currentRendererInstance.updateActionPresentation(400);
    assert.equal(image.texture,sheets.attack.key);

@@ -54,6 +54,21 @@ const registeredStoryActors=actors.map(currentActorEntry=>{
   return {...currentActorEntry,sheets:registeredActorSheets,actions:{idle:idleActorSheet,walk:registeredActorActions.get('walk')}};
 
 });
+// 전투는 표시 이름 대신 서버가 전달한 배우 ID만 사용한다.
+export function companionMotion(actorId:string){
+  return registeredStoryActors.find(actor=>actor.actorId===actorId)?.actions;
+}
+
+export function renderCompanionMotion(image:Phaser.GameObjects.Image,
+  actions:{idle:StoryAction;walk?:StoryAction},height:number,idle:number,walk?:number,facesLeft?:boolean){
+  const {sheet:binding,time,action}=selectActorSpriteAction<StoryAction,'idle'|'walk'>(actions,{idle,walk});
+  const {sheet,clip,bodyHeight}=binding;
+  const mirror=facesLeft===undefined?image.flipX:facesLeft!==clip.direction.endsWith('_left');
+  playActorSpriteFrame(image,sheet,time,mirror,clip.clipId);
+  image.setFlipX(mirror).setScale(height/bodyHeight);
+  return action;
+}
+
 export const storyActorNames=registeredStoryActors.map(currentActorEntry=>currentActorEntry.displayName);
 const sheets = new Map<string, Promise<HTMLCanvasElement>>();
 const definition = (name:string) => registeredStoryActors.find(currentActorEntry=>currentActorEntry.actorId===name||currentActorEntry.displayName===name);
@@ -110,15 +125,9 @@ export async function loadStoryActors(names:string[]){
     }
     const image=scene.add.image(x,y,entry.sheets[0].key).setData('fieldActorVisibility',true);
     const applyPose=(current:StoryActorPose)=>{
-      const {sheet:binding,time:selectedActionTime}=
-        selectActorSpriteAction<StoryAction,'idle'|'walk'>(entry.actions,{
-          walk:current.clip==='walk'?current.frameMs??0:undefined,idle:current.frameMs??0,
-        });
-      const {sheet:selectedActorSheet, clip:selectedActionClip, bodyHeight} = binding;
-      const actorFacesLeft=current.direction==='left'||current.direction?.endsWith('_left')===true;
-      const mirrorActorSprite=actorFacesLeft!==selectedActionClip.direction.endsWith('_left');
-      playActorSpriteFrame(image,selectedActorSheet,selectedActionTime,mirrorActorSprite,selectedActionClip.clipId);
-      image.setFlipX(mirrorActorSprite).setScale(height/bodyHeight);
+      const elapsed=current.frameMs??0;
+      const left=current.direction==='left'||current.direction?.endsWith('_left')===true;
+      renderCompanionMotion(image,entry.actions,height,elapsed,current.clip==='walk'?elapsed:undefined,left);
     };
     image.setData('applyStoryPose',applyPose);
     applyPose(pose);

@@ -1,8 +1,9 @@
+import {companionMotion} from '../story-actors';
 import {companionBattleCatalog} from './companion-battle-catalog';
 import {resolveActorBodyHeight} from './actorBodyHeight';
 import {CellAnimation} from './cellAnimation';
 
-function companionSheet(direction:'down_left'|'down_right',binding:typeof companionBattleCatalog[number]['idle'|'attack']){
+function companionSheet(direction:'down_left'|'down_right',binding:typeof companionBattleCatalog[number]['attack']){
   const {meta,source,clipId,url}=binding;
   const animation=new CellAnimation(meta);
   const clip=animation.data.clips.find(entry=>entry.clipId===clipId);
@@ -11,11 +12,24 @@ function companionSheet(direction:'down_left'|'down_right',binding:typeof compan
     bodyHeight:resolveActorBodyHeight(source,meta)};
 }
 
-const companionSheets=new Map(companionBattleCatalog.map(entry=>[entry.actorId,{
-  idle:companionSheet(entry.direction,entry.idle),attack:companionSheet(entry.direction,entry.attack),
-}]));
+const attacks=new Map(companionBattleCatalog.map(entry=>[entry.actorId,companionSheet(entry.direction,entry.attack)]));
 
-// 표시 이름이나 진영으로 동료를 추측하지 않는다.
-export function companionBattleSheets(companion?:string){
-  return companion ? companionSheets.get(companion) : undefined;
+function boardSheet(binding:NonNullable<ReturnType<typeof companionMotion>>['idle']){
+  const {sheet,clip,bodyHeight}=binding;
+  const direction=clip.direction.endsWith('_left')?'down_left' as const:'down_right' as const;
+  return {direction,key:sheet.key,clipId:clip.clipId,clip,url:sheet.url(),animation:sheet.animation,bodyHeight};
+}
+
+function createSheets(id:string){
+  const actions=companionMotion(id);
+  if(!actions?.walk || !actions.idle.sheet.transparent || !actions.walk.sheet.transparent)return;
+  const attack=attacks.get(id);
+  return {idle:boardSheet(actions.idle),walk:boardSheet(actions.walk),...(attack?{attack}:{})};
+}
+
+const cache=new Map<string,ReturnType<typeof createSheets>>();
+export function companionBattleSheets(id?:string){
+  if(!id)return;
+  if(!cache.has(id))cache.set(id,createSheets(id));
+  return cache.get(id);
 }

@@ -56,7 +56,7 @@ export function SpectatorBattleCanvas({battle, label, showEffects}: {battle:Spec
       if (!image.complete || !image.naturalWidth) return;
       const frame = sampleActorSpriteFrame(selectedActorAction.sheet,selectedActorAction.time);
       const {rect,anchor} = frame;
-      const bodyHeight=companion && (attackAsset?companion.attack:companion.idle).bodyHeight;
+      const bodyHeight=(attackAsset?companion?.attack:companion?.idle)?.bodyHeight;
       const scale=height/(bodyHeight??rect.height);
       context.save();
       context.translate(x,y);

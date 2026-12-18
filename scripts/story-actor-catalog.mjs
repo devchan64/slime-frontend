@@ -99,7 +99,7 @@ function updateCatalog(output,source,check,message){
   writeFileSync(output,source);
 }
 
-// 전투 공격이 등록된 동료만 대기·공격을 한 쌍으로 묶는다.
+// 대기와 걷기는 스토리와 같은 카탈로그에서 읽고 전투 전용 공격만 추가한다.
 export function prepareCompanionBattleCatalog(ledger,output,check){
   const bindings=[...ledger.stories.values()];
   const attacks=bindings.filter(entry=>entry.context==='battle'&&entry.action==='attack');
@@ -113,7 +113,7 @@ export function prepareCompanionBattleCatalog(ledger,output,check){
     if(!['down_left','down_right'].includes(attack.direction)||idle.direction!==attack.direction)
       throw Error('동료 전투 원화 방향 불일치 '+actorId);
     lines.push('  {actorId:'+JSON.stringify(actorId)+',direction:'+JSON.stringify(attack.direction)+' as const,');
-    for(const {action,clipId,sheetPrefix} of [idle,attack]){
+    for(const {action,clipId,sheetPrefix} of [attack]){
       const path=sheetPrefix+'.animation.json';
       const data=sheetData(path);
       if(!data.clips.some(clip=>clip.clipId===clipId&&clip.action===action))throw Error('동료 전투 클립 불일치 '+path);
