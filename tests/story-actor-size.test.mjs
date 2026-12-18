@@ -27,7 +27,7 @@ test('재사용한 동료 시트의 첫 프레임에도 발 위치와 배율을 
   const {outputFiles}=await build({entryPoints:['src/game/story-actors.ts'],bundle:true,write:false,format:'esm',
     define:{'import.meta.url':JSON.stringify(new URL('../src/game/story-actors.ts',import.meta.url).href)},
     banner:{js:`class Image {
-      set src(value){this.naturalWidth=value.includes("/mire/animations/idle/")?${mireIdleWidth}:value.includes("/mire/animations/walk/")?${mireWalkingWidth}:2048;this.naturalHeight=value.includes("/mire/animations/idle/")?${mireIdleHeight}:value.includes("/mire/animations/walk/")?${mireWalkingHeight}:3072} async decode(){}
+      set src(value){this.naturalWidth=value.includes("/mire/animations/idle/")?${mireIdleWidth}:value.includes("/mire/animations/walk/")?${mireWalkingWidth}:value.includes("/raon/animations/idle/")?1536:1280;this.naturalHeight=value.includes("/mire/animations/idle/")?${mireIdleHeight}:value.includes("/mire/animations/walk/")?${mireWalkingHeight}:value.includes("/raon/animations/idle/")?768:512} async decode(){}
     }
     const document={createElement:()=>({getContext:()=>({
       drawImage(){},getImageData:()=>({data:[]}),putImageData(){}
@@ -35,19 +35,31 @@ test('재사용한 동료 시트의 첫 프레임에도 발 위치와 배율을 
   const {loadStoryActors}=await import('data:text/javascript;base64,'+Buffer.from(outputFiles[0].text).toString('base64'));
   const drawStoryActor=await loadStoryActors(['라온','미레']);
   for(const [actorName,actorId] of [['라온','raon'],['미레','mire']]){
-    const firstFrame=lockedAnimation('assets/characters/'+actorId+'/animations/'+(actorId==='mire'?'idle/idle-v1':'field/field-v1')+'.animation.json').frames[0];
+    const firstFrame=lockedAnimation('assets/characters/'+actorId+'/animations/idle/idle-v1.animation.json').frames[0];
     const image={frame:{name:firstFrame.frameId},texture:{key:''},flipX:false,scale:1, setTexture(key,name){this.texture.key=key;return this.setFrame(name);},
-      setData(){return this;},setFrame(name){this.frame={name};return this;},setFlipX(value){this.flipX=value;return this;},
+      setData(k,v){this[k]=v;return this;},getData(k){return this[k];},setFrame(name){this.frame={name};return this;},setFlipX(value){this.flipX=value;return this;},
       setOrigin(x,y){this.anchor=[x,y];return this;},setScale(value){this.scale=value;return this;},once(){}};
     const scene={textures:createStoryTextureManager(),add:{image:()=>Object.assign(image,{scene})},events:{on(){}}};
     drawStoryActor(scene,{name:actorName,direction:'right'},0,0,160);
   const currentActorLedger=actorDocument('companion-'+actorId);
     assert.equal(image.scale,160/Number(currentActorLedger.sprite_action_bindings.rows.find(row=>row[2]==='idle')[7]));
     assert.deepEqual(image.anchor,[firstFrame.anchor.x/firstFrame.rect.width,firstFrame.anchor.y/firstFrame.rect.height]);
+    if(actorId==='raon'){
+      const idleTexture=image.texture.key;
+      for(const [clip,frameMs,index] of [
+        ['idle',510,3],['idle',2990,17],['idle',3000,0],
+        ['walk',0,0],['walk',510,3],['walk',1600,9],['walk',1680,0],['idle',510,3]
+      ]){
+        image.applyStoryPose({name:actorName,clip,frameMs});
+        assert.equal(image.texture.key===idleTexture,clip==='idle');
+        assert.ok(image.frame.name.endsWith(':frame.'+index),image.frame.name);
+        assert.equal(image.scale,160/(clip==='idle'?253:247));
+      }
+    }
   }
 });
 
-test('필드 시트는 잠금에 포함된 등록 자료 세 개를 모두 요구한다',async()=>{
+test('라온 걷기 시트는 등록된 이미지와 재생 정보를 모두 요구한다',async()=>{
   const {storyActorModule}=await import('../scripts/story-actor-catalog.mjs');
   const {parse}=await import('yaml');
   const {fileURLToPath}=await import('node:url');
@@ -56,9 +68,19 @@ test('필드 시트는 잠금에 포함된 등록 자료 세 개를 모두 요�
   const {loadActorLedger}=await import('../scripts/actor-ledger.mjs');
   const currentLedger=loadActorLedger(root,files,true);
   assert.equal(storyActorModule(currentLedger.files,root,currentLedger.settings.walk_only,currentLedger.stories,currentLedger.sources),readFileSync(new URL('../src/game/story-actor-catalog.ts',import.meta.url),'utf8'));
-  const one=files.filter(f=>f.source_path.includes('/raon/animations/field/'));
-  assert.doesNotMatch(storyActorModule(one,root,{},new Map(),currentLedger.sources),/mire/);
-  assert.throws(()=>storyActorModule(one.slice(1),root),/누락/);
+  const one=currentLedger.files.filter(f=>f.source_path.includes('/raon/animations/'));
+  const raonStories=new Map([...currentLedger.stories].filter(([,row])=>row.actorId==='raon'));
+  const catalog=storyActorModule(one,root,currentLedger.settings.walk_only,raonStories,currentLedger.sources);
+  assert.doesNotMatch(catalog,/mire|walk-v1|idleFrame:0/);
+  for(const [path,count] of [['idle/idle-v1',18],['walk/walk-v2',10]]){
+    const sheet=lockedAnimation('assets/characters/raon/animations/'+path+'.animation.json');
+    assert.equal(sheet.fps,6);
+    assert.equal(sheet.frames.length,count);
+    assert.equal(sheet.clips[0].loop,true);
+    assert.equal(sheet.clips[0].frames.length,count);
+  }
+  assert.ok(!files.some(f=>/\/(raon|mire)\/animations\/field\//.test(f.source_path)));
+  assert.throws(()=>storyActorModule(one.slice(1),root,currentLedger.settings.walk_only,raonStories,currentLedger.sources),/누락/);
 });
 
 test('유나는 투명 걷기 시트를 6fps로 사용하고 정지 시 첫 프레임을 표시한다',async()=>{

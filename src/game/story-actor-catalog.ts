@@ -2,10 +2,11 @@ import {sheets} from './animation/ledger.generated';
 // prepare:sprite-assets로 생성. 원본은 sprite-assets.lock.yaml에 등록한다.
 const idleSheet0=sheets['assets/characters/mire/animations/idle/idle-v1.animation.json'];
 const walkSheet0=sheets['assets/characters/mire/animations/walk/walk-v1.animation.json'];
-const fieldSheet1=sheets['assets/characters/raon/animations/field/field-v1.animation.json'];
+const idleSheet1=sheets['assets/characters/raon/animations/idle/idle-v1.animation.json'];
+const walkSheet1=sheets['assets/characters/raon/animations/walk/walk-v2.animation.json'];
 const walkSheet2=sheets['assets/characters/yuna/animations/walk/walk-v1.animation.json'];
 export const actors = [
   {actorId:'mire',displayName:"미레",sheets:[{meta:idleSheet0,profiles:{"idle":{"fps":6,"bodyHeight":243.17080291970802}},idleFrame:null,transparent:true,url:()=>new URL('../../../slime-assets/assets/characters/mire/animations/idle/idle-v1.png',import.meta.url).href},{meta:walkSheet0,profiles:{"walk":{"fps":6,"bodyHeight":226.84745762711864}},idleFrame:null,transparent:true,url:()=>new URL('../../../slime-assets/assets/characters/mire/animations/walk/walk-v1.png',import.meta.url).href}]},
-  {actorId:'raon',displayName:"라온",sheets:[{meta:fieldSheet1,profiles:{"idle":{"fps":3,"bodyHeight":689},"walk":{"fps":6,"bodyHeight":489}},idleFrame:null,transparent:false,url:()=>new URL('../../../slime-assets/assets/characters/raon/animations/field/field-v1.png',import.meta.url).href}]},
+  {actorId:'raon',displayName:"라온",sheets:[{meta:idleSheet1,profiles:{"idle":{"fps":6,"bodyHeight":253}},idleFrame:null,transparent:true,url:()=>new URL('../../../slime-assets/assets/characters/raon/animations/idle/idle-v1.png',import.meta.url).href},{meta:walkSheet1,profiles:{"walk":{"fps":6,"bodyHeight":247}},idleFrame:null,transparent:true,url:()=>new URL('../../../slime-assets/assets/characters/raon/animations/walk/walk-v2.png',import.meta.url).href}]},
   {actorId:'yuna',displayName:"유나",sheets:[{meta:walkSheet2,profiles:{"walk":{"fps":6,"bodyHeight":656}},idleFrame:0,transparent:true,url:()=>new URL('../../../slime-assets/assets/characters/yuna/animations/walk/walk-v1.png',import.meta.url).href}]},
 ];
