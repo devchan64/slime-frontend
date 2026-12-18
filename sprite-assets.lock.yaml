@@ -1630,3 +1630,21 @@ files:
 - path: assets/structures/meadow-prologue-depot-v1.png
   source_path: assets/buildings/meadow-prologue-depot-v1.png
   sha256: 37a72d99fc5bad16490f6098a80277feaaef13d18a49c29616e5d454b97248e4
+- path: assets/structures/town-reedhaven-landing-pier-v1.png
+  source_path: assets/billboards/town-reedhaven-landing-pier-v1.png
+  sha256: 6f281d7066ccabaa8cad53479dfaf47be477e9de4b4a5c3f43b70c3e4b723113
+- path: assets/structures/town-reedhaven-rowboat-v1.png
+  source_path: assets/billboards/town-reedhaven-rowboat-v1.png
+  sha256: 545406fea1015a83f0e7b1f8bcf8684667ffccd83876c5706a18d02e1d52bfd7
+- path: assets/structures/town-saltford-grand-balance-v1.png
+  source_path: assets/billboards/town-saltford-grand-balance-v1.png
+  sha256: a98d7fe3bb6fa5bd24a07145a6d6dcce495bb8b3864ae8839e98f6a666c6cd6e
+- path: assets/structures/town-saltford-harvest-tools-v1.png
+  source_path: assets/billboards/town-saltford-harvest-tools-v1.png
+  sha256: 02ccfc210db61a92b68145ad48157daf90997eb2bf113c9ac58b010cda2ed6d5
+- path: assets/structures/town-saltford-packing-canopy-v1.png
+  source_path: assets/billboards/town-saltford-packing-canopy-v1.png
+  sha256: 891fbccd149c975a80e9caf89c21e3bb5fa0ad0f8e58f09fe0cca7707fcf5482
+- path: assets/structures/town-saltford-shallow-drying-bed-v1.png
+  source_path: assets/billboards/versions/22fa534935b97546792d12a2f57242e7046bcd9f6f82962a79433672dad5aa1b.png
+  sha256: 22fa534935b97546792d12a2f57242e7046bcd9f6f82962a79433672dad5aa1b
