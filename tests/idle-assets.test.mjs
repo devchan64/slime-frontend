@@ -89,16 +89,27 @@ test('정면왼쪽 대기 26프레임은 4열 7행의 등록된 셀을 사용한
  });
 });
 
-test('휴식은 진입 12프레임 뒤 고정되고 해제 8프레임은 반복하지 않는다',()=>{
- const restAssetAnimation = ACTOR_IDLE_ASSETS['human-rest'].animation;
- const entryClipIdentifier = restAssetAnimation.clip('rest-entry','down_right');
- const exitClipIdentifier = restAssetAnimation.clip('rest-exit','down_right');
- assert.equal(restAssetAnimation.data.clips.find(currentClipRecord=>currentClipRecord.clipId===entryClipIdentifier).frames.length,12);
- assert.equal(restAssetAnimation.data.clips.find(currentClipRecord=>currentClipRecord.clipId===exitClipIdentifier).frames.length,8);
- for(const currentClipRecord of restAssetAnimation.data.clips) assert.equal(currentClipRecord.loop,false);
- for(const currentTimeValue of [2000,10000,3600000]) assert.equal(restAssetAnimation.sample(entryClipIdentifier,currentTimeValue).frame.frameId,'down_right.11');
- assert.equal(restAssetAnimation.sample(exitClipIdentifier,1999).frame.frameId,'down_right.31');
- assert.equal(restAssetAnimation.sample(exitClipIdentifier,2000).frame.frameId,'down_right.31');
+test('라이트아머 휴식 v1은 11장으로 앉고 마지막 자세를 유지한 뒤 10장으로 일어난다',()=>{
+ const animation = ACTOR_IDLE_ASSETS['human-rest'].animation;
+ const {version, sheet, frames, clips, fps} = animation.data;
+ assert.equal(version,'light-leather-rest-21frames-v1');
+ assert.equal(fps,6);
+ assert.equal(frames.length,21);
+ assert.deepEqual(sheet,{width:7168,height:3072});
+ frames.forEach((frame,i)=>{
+  assert.deepEqual(frame.rect,{x:i%7*1024,y:Math.floor(i/7)*1024,width:1024,height:1024});
+  assert.deepEqual(frame.anchor,{x:512,y:970});
+ });
+ for(const [action,start,count] of [['rest-entry',0,11],['idle',10,1],['rest-exit',11,10]]){
+  const id=animation.clip(action,'down_right');
+  const clip=clips.find(c=>c.clipId===id);
+  assert.equal(clip.loop,false);
+  assert.equal(clip.frames.length,count);
+  for(let i=0;i<count;i++){
+   assert.equal(animation.sample(id,Math.round(i*1000/6)+1).frame.frameId,'down_right.'+(start+i));
+  }
+  assert.equal(animation.sample(id,3600000).frame.frameId,'down_right.'+(start+count-1));
+ }
 });
 
 test('휴식 해제 완료 시 이미지의 대기 텍스처와 입식 배율을 복구한다',()=>{
@@ -111,11 +122,11 @@ test('휴식 해제 완료 시 이미지의 대기 텍스처와 입식 배율을
   setTexture(currentTextureKey,currentFrameName){this.textureKey=currentTextureKey;this.frame.name=currentFrameName;return this;},
   setOrigin(currentOriginValueX,currentOriginValueY){this.originX=currentOriginValueX;this.originY=currentOriginValueY;return this;},
   setScale(currentScaleValue){this.scaleValue=currentScaleValue;return this;}};
- assert.equal(calculateRestExitDuration(),1333);
+ assert.equal(calculateRestExitDuration(),1667);
  assert.equal(updateActorRestPlayback(renderedCharacterImage,{actionNameValue:'rest-entry',elapsedTimeValue:10000}),true);
- assert.match(renderedCharacterImage.frame.name,/down_right\.11$/);
+ assert.match(renderedCharacterImage.frame.name,/down_right\.10$/);
  assert.equal(updateActorRestPlayback(renderedCharacterImage,{actionNameValue:'rest-exit',elapsedTimeValue:1999}),true);
- assert.match(renderedCharacterImage.frame.name,/down_right\.31$/);
+ assert.match(renderedCharacterImage.frame.name,/down_right\.20$/);
  assert.equal(updateActorRestPlayback(renderedCharacterImage,null),false);
  updateActorIdleFrame(renderedCharacterImage,'down_left');
  assert.equal(renderedCharacterImage.textureKey,ACTOR_IDLE_ASSETS.human.key);
