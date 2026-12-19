@@ -1,3 +1,4 @@
+import {composeCast,frameCast,obstructsCast} from '../storyFraming.mjs';
 import {loadStoryActors} from '../story-actors';
 import {followShotCenter, storyActorDepth, resolveStoryCast, confirmedDirection, playStoryEffect, type FieldDirection} from '../storyDirector.mjs';
 import {drawActorContactShadow} from '../terrain/actorContactShadow';
@@ -231,8 +232,10 @@ export class MainScene extends Phaser.Scene {
       this.fieldDirection.skip();
       this.updateStoryCaption();
       this.game.canvas.style.removeProperty("opacity");
+      this.restoreStoryZoom();
       this.storyCameraEnabled=false;
       this.fieldPlayback=null;
+      this.restoreStoryObjects();
       if(this.actorCache)this.rebuildActorViewport();
     }else{
       if(!this.waitingForField)this.fieldDirection[action](performance.now());
@@ -268,6 +271,41 @@ export class MainScene extends Phaser.Scene {
       }
     }
   }
+  private readonly hiddenStoryObjects = new Set<Phaser.GameObjects.GameObject & Phaser.GameObjects.Components.Visible>();
+  private readonly sceneryGroups: Phaser.GameObjects.GameObject[][] = [];
+  private storyZoom?:number;
+  private castOffsets = new Map<string,number>();
+  private hideForStory(object: Phaser.GameObjects.GameObject & Phaser.GameObjects.Components.Visible){
+    if(this.fieldPlayback && object.visible){
+      object.setVisible(false);
+      this.hiddenStoryObjects.add(object);
+    }
+  }
+  private restoreStoryObjects(){
+    for(const object of this.hiddenStoryObjects)if(object.scene)object.setVisible(true);
+    this.hiddenStoryObjects.clear();
+    this.castOffsets.clear();
+  }
+  private composeStory(s:State){
+    const stage=s.me.storyPrologue?.fieldStage;
+    if(!this.fieldPlayback || !stage || stage.mapId!==s.map.id)return;
+    for(const region of this.cityBuildingRegions)if(region.entranceMarker)this.hideForStory(region.entranceMarker);
+    const place=([column,row]:[number,number])=>this.calculateActorPlacement({column,row});
+    const actors=Object.entries(stage.cast).map(([name,pose])=>({name,...place(stage.anchors[pose.anchor])}));
+    const movement=stage.movement;
+    const path=movement?[movement.origin,...movement.cells].map(place):[];
+    const layout=composeCast(actors,movement?.actor,path,HUMAN_HEIGHT);
+    this.castOffsets=layout.offsets;
+    layout.occupied.push(this.calculateActorPlacement(s.me.position));
+    for(const group of this.sceneryGroups){
+      if(!group.some(o=>o instanceof Phaser.GameObjects.Image && obstructsCast(o.getBounds(),layout.occupied,HUMAN_HEIGHT)))continue;
+      for(const o of group)if(o instanceof Phaser.GameObjects.Image || o instanceof Phaser.GameObjects.Graphics)this.hideForStory(o);
+    }
+  }
+  private restoreStoryZoom(){
+    if(this.storyZoom!==undefined && this.storyCameraEnabled)this.cameras.main.setZoom(this.storyZoom);
+    this.storyZoom=undefined;
+  }
   private storyCameraEnabled=false;
   private storyCameraOrigin?:{offset:number;x:number;y:number;zoom:number};
   private updateStoryCamera(){
@@ -291,7 +329,29 @@ export class MainScene extends Phaser.Scene {
     const center=shot.mode==='follow'
       ? followShotCenter(start,target,t,camera.width/camera.zoom,camera.height/camera.zoom,HUMAN_HEIGHT)
       : {x:mix(start.x,target.x,t),y:mix(start.y,target.y,t)};
-    camera.centerOn(center.x,center.y);
+    if(shot.mode==='follow'){
+      const others=frame.actors.filter(actor=>actor.name!==shot.focus).map(actor=>{
+        const from=place(actor.cell),to=actor.to?place(actor.to):from;
+        const point=sampleGroundSegment(from,to,actor.progress??0);
+        return {x:point.x+(this.castOffsets.get(actor.name)??0),y:point.y};
+      });
+      target.x+=this.castOffsets.get(shot.focus)??0;
+      center.x+=this.castOffsets.get(shot.focus)??0;
+      if(shot.zoom===undefined && others.length){
+        this.storyZoom??=camera.zoom;
+        const points=[target,...others];
+        const xs=points.map(p=>p.x),ys=points.map(p=>p.y);
+        const fit=Math.min(camera.width/(Math.max(...xs)-Math.min(...xs)+HUMAN_HEIGHT*.7),
+          camera.height/(Math.max(...ys)-Math.min(...ys)+HUMAN_HEIGHT*1.24));
+        camera.setZoom(Math.min(camera.zoom,Math.max(FIELD_ZOOM_MINIMUM,fit)));
+      }
+      if(this.state){
+        const player=this.calculateActorPlacement(this.state.me.position);
+        if(Math.hypot(player.x-target.x,player.y-target.y)<HUMAN_HEIGHT*1.6)others.push(player);
+      }
+      const framed=frameCast(center,target,others,camera.width/camera.zoom,camera.height/camera.zoom,HUMAN_HEIGHT);
+      camera.centerOn(framed.x,framed.y);
+    }else camera.centerOn(center.x,center.y);
   }
   private storyCastKey = "";
   private storyActorRenderer?: Awaited<ReturnType<typeof loadStoryActors>>;
@@ -352,7 +412,8 @@ export class MainScene extends Phaser.Scene {
             shadow.setVisible(!!pose);
             if(!pose)return;
             const a=place(pose.cell),b=pose.to?place(pose.to):a;
-            const {x,y,depth:groundDepth}=sampleGroundSegment(a,b,pose.progress??0);
+            const {x:groundX,y,depth:groundDepth}=sampleGroundSegment(a,b,pose.progress??0);
+            const x=groundX+(frame?this.castOffsets.get(actor.name)??0:0);
             const z=groundDepth+TERRAIN_DEPTH.actor;
             // Keep the subject above foreground scenery, leaving the shadow on the ground.
             const actorDepth=storyActorDepth(frame?.camera,actor.name,z+.01,this.annotationDepth());
@@ -816,6 +877,7 @@ export class MainScene extends Phaser.Scene {
       }catch(error){console.error(error);}
     }
     if(track!==this.fieldDirection){
+      this.restoreStoryZoom();
       this.storyCameraOrigin=undefined;
       this.storyCameraEnabled=!!track;
       this.fieldDirection=track;
@@ -1000,6 +1062,7 @@ export class MainScene extends Phaser.Scene {
       }
       this.registeredGroundOverrides = currentGroundOverrides;
     }
+    this.restoreStoryObjects();
     this.actorEntries=[];
     this.actorRenderContext=createRenderContentSignature([s.location.id,s.generation,s.epoch,s.battle?.id,this.rotation,this.terrainPlan?.signature,s.map.imageManifest]);
     for (const child of [...this.children.list])
@@ -1273,6 +1336,7 @@ export class MainScene extends Phaser.Scene {
           currentStoryGraphic.lineStyle(2, 0xffe8a5, 0.95).strokeEllipse(0, 0, 34, 18);
           currentStoryGraphic.fillStyle(0xffe8a5, 1).fillTriangle(0, -25, -6, -35, 6, -35);
           currentStoryGraphic.setDepth(this.annotationDepth());
+          this.hideForStory(currentStoryGraphic);
         }
       }
       const currentEstimatedServerTime = s.serverTime + (performance.now()-this.receivedStateTimestamp)/1000;
@@ -1280,6 +1344,7 @@ export class MainScene extends Phaser.Scene {
         if (currentMarkerRecord.mapId !== s.map.id || currentMarkerRecord.expiresAt <= currentEstimatedServerTime) continue;
         const currentMarkerGraphic = drawPersonalMarker(this,currentMarkerRecord,this.project(currentMarkerRecord.position))
           .setDepth(this.depth(currentMarkerRecord.position)+TERRAIN_DEPTH.overlay);
+        this.hideForStory(currentMarkerGraphic);
         this.personalMarkerGraphics.push({graphic:currentMarkerGraphic,expiresAt:currentMarkerRecord.expiresAt});
       }
       for (const currentGuardRecord of s.map.guardCenters ?? []) {
@@ -1291,8 +1356,9 @@ export class MainScene extends Phaser.Scene {
       }
       for (const gate of s.map.connections) {
         const p = this.project(gate);
-        drawWaypoint(this, gate, p.x, p.y).setDepth(this.annotationDepth());
+        this.hideForStory(drawWaypoint(this, gate, p.x, p.y).setDepth(this.annotationDepth()));
       }
+      this.composeStory(s);
       this.queueStoryCast(s);
       for (const m of s.monsters.filter(monster => monster.state !== "COOLDOWN"))
         this.queueUnit(`monster:${m.id}`,
@@ -1483,9 +1549,12 @@ export class MainScene extends Phaser.Scene {
     this.sceneryLayerObjects.clear();
     const previousSceneObjects = new Set(this.children.list);
     const currentSceneryDepthSurface={...this.viewSurface!,objects:currentSceneryRecords};
+    this.sceneryGroups.length=0;
     for(const currentObjectRecord of currentSceneryRecords){
+      const first=this.children.list.length;
       const currentObjectPlacement=resolveFieldSceneryPlacement(currentObjectRecord,this.project(currentObjectRecord.position),{tileWidth:this.currentTileDimensions.width,tileHeight:this.currentTileDimensions.height,rotation:this.rotation});
       drawFieldSceneryObject(this,currentObjectRecord,currentObjectPlacement.screen,resolveFieldSceneryDepth(currentObjectRecord,currentSceneryDepthSurface,{...resolveMapRenderOptions(this.viewSurface!),rotation:this.rotation}),undefined,{...resolveMapRenderOptions(this.viewSurface!),rotation:this.rotation,shadowSurface:this.viewSurface!});
+      if(currentObjectRecord.kind!=='ward-tower')this.sceneryGroups.push(this.children.list.slice(first));
     }
     const currentEffectMap = {effectProfiles:registeredEffectProfiles,...currentMapRecord};
     mountTerrainEffectLayer(this,currentEffectMap,currentCellPosition=>this.project(currentCellPosition));
