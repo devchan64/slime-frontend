@@ -1203,7 +1203,7 @@ files:
   sha256: dcec354dc5bb85cbf6ab67d630e6115e9c2d874dc293e9850247998597bab691
 - path: assets/characters/default/walk-cropped-v1/walk-v1.animation.json
   source_path: assets/characters/default/animations/light-leather/walk/walk-v1.animation.json
-  sha256: 5ab1680ad110420b992b7ff39f5136fba0fb4c1acd3038ee3e5313c5e95ba4d4
+  sha256: 066123dcf6c3f38ff3cdcb2dca3a35eb1eb02992170337b70b3adf3fa638a74e
 - path: assets/characters/default/longsword-slash-v1/slash-v1.animation.json
   source_path: assets/characters/default/animations/light-leather/longsword-slash/slash-v1.animation.json
   sha256: ef379208617212a46d14c52e39cd98d8fe3cd67ee927b51adeb2bfadb2998903

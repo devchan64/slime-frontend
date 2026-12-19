@@ -128,3 +128,29 @@ for(const id of ['guard','pursuer','captain','serk']) test(id+' 걷기 10프레�
     assert.equal(time,1667);
   }
 });
+
+test('라이트아머 걷기 각 셀에서 정지하거나 휴식해도 양방향 앵커와 대기 배율이 복구된다',()=>{
+  for(const flip of [false,true]){
+    const actor=createCharacterTestImage();
+    actor.flipX=flip;
+    actor.scaleX=80/246;
+    const direction=flip?'down_left':'down_right';
+    const check=(state,action,x,y,height)=>{
+      assert.equal(updateBoardActorSprite(actor,direction,state),action);
+      assert.equal(actor.originX,(flip?256-x:x)/256);
+      assert.equal(actor.originY,y/256);
+      assert.equal(actor.scaleX,80/height);
+    };
+    const idle=()=>check({rest:null,idle:0},'idle',130,249,246);
+    idle();
+    for(const [i,x] of [130,130,128,127,126,128].entries()){
+      const walk=()=>check({rest:null,movement:Math.round(i*1000/6)},'walk',x,249,244);
+      walk();
+      idle();
+      walk();
+      check({rest:{actionNameValue:'rest-entry',elapsedTimeValue:0}},'rest-entry',143,248,246);
+      check({rest:{actionNameValue:'rest-exit',elapsedTimeValue:1666}},'rest-exit',143,248,246);
+      idle();
+    }
+  }
+});
