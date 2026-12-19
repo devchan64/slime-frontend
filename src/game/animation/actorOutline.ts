@@ -1,3 +1,4 @@
+import {spriteAlignmentOwners} from './spritePixelAlignment';
 import {ACTOR_OUTLINE_DEPTH_STEP} from '../../../packages/field-renderer/render-constants.mjs';
 export {ACTOR_OUTLINE_DEPTH_STEP} from '../../../packages/field-renderer/render-constants.mjs';
 import type Phaser from 'phaser';
@@ -22,6 +23,9 @@ export function attachActorOutlineLayers(currentActorImage: Phaser.GameObjects.I
     alpha: currentLayerStyle.alpha,
     previousAmbientTint: -1,
   })));
+  spriteAlignmentOwners.set(currentActorImage, currentActorImage);
+  for (const currentOutlineLayer of currentOutlineLayers)
+    spriteAlignmentOwners.set(currentOutlineLayer.image, currentActorImage);
   const synchronizeActorOutlineLayers = () => {
     const currentAmbientTint=currentActorImage.getData('terrainAmbientTint')??0xffffff;
     const currentSeparatorRadius=ACTOR_OUTLINE_BASE_WIDTH + ACTOR_SEPARATOR_BASE_WIDTH * GAME_INTERNAL_RESOLUTION_SCALE / currentActorScene.cameras.main.zoom;

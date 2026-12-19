@@ -2,8 +2,8 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {EventEmitter} from 'node:events';
 import {build} from 'esbuild';
-const {outputFiles:currentBuildFiles}=await build({entryPoints:['src/game/animation/actorOutline.ts'],bundle:true,write:false,platform:'node',format:'esm'});
-const {attachActorOutlineLayers}=await import(`data:text/javascript;base64,${Buffer.from(currentBuildFiles[0].text).toString('base64')}`);
+const {outputFiles:currentBuildFiles}=await build({stdin:{contents:"export * from './src/game/animation/actorOutline'; export * from './src/game/animation/spritePixelAlignment';",resolveDir:process.cwd()},bundle:true,write:false,platform:'node',format:'esm'});
+const {attachActorOutlineLayers,alignSpriteVertices,spriteAlignmentOwners}=await import(`data:text/javascript;base64,${Buffer.from(currentBuildFiles[0].text).toString('base64')}`);
 
 function createOutlineSceneFixture(){
  const currentSceneEvents=new EventEmitter(),currentRenderImages=[],currentSetterCounts={};
@@ -52,4 +52,23 @@ test('이동·걷기 프레임·줌·깊이 변경은 필요한 외곽선 속성
  assert.ok(currentRenderImages.slice(0,8).every(currentOutlineImage=>currentOutlineImage.alpha===0.2));
  assert.ok(currentRenderImages.slice(8).every(currentOutlineImage=>currentOutlineImage.alpha===0.2));
  currentActorImage.destroy();assert.equal(currentSceneEvents.listenerCount('postupdate'),0);assert.ok(currentRenderImages.every(currentOutlineImage=>currentOutlineImage.destroyed));
+});
+
+test('반전된 프레임과 외곽선은 화면 픽셀에 함께 맞추고 크기와 UV를 유지한다',()=>{
+ const {currentActorImage,currentRenderImages}=createOutlineSceneFixture();
+ for(const currentOutlineImage of currentRenderImages)assert.equal(spriteAlignmentOwners.get(currentOutlineImage),currentActorImage);
+ for(const currentFacingSign of [-1,1]){
+  const currentLeftEdge=641.419, currentRightEdge=currentLeftEdge+133.029;
+  const [firstVertexX,lastVertexX]=currentFacingSign===1?[currentLeftEdge,currentRightEdge]:[currentRightEdge,currentLeftEdge];
+  const currentSpriteQuad=[null,firstVertexX,394.573,firstVertexX,650.573,lastVertexX,650.573,lastVertexX,394.573,0.1,0.2,0.3,0.4];
+  const currentOutlineQuad=currentSpriteQuad.map((value,index)=>index>0&&index<=8?value+(index%2?1.25:-2.75):value);
+  alignSpriteVertices(currentSpriteQuad,0,0);
+  alignSpriteVertices(currentOutlineQuad,-1.25,2.75);
+  assert.equal(Math.min(currentSpriteQuad[1],currentSpriteQuad[5]),641);
+  assert.equal(currentSpriteQuad[2],395);
+  assert.ok(Math.abs(Math.abs(currentSpriteQuad[5]-currentSpriteQuad[1])-133.029)<1e-6);
+  assert.deepEqual(currentSpriteQuad.slice(9),[0.1,0.2,0.3,0.4]);
+  for(let currentVertexIndex=1;currentVertexIndex<=8;currentVertexIndex++)
+   assert.equal(currentOutlineQuad[currentVertexIndex]-currentSpriteQuad[currentVertexIndex],currentVertexIndex%2?1.25:-2.75);
+ }
 });
