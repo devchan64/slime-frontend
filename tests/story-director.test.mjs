@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {duration,prepareDirection,confirmedDirection,observedStoryReturn} from '../src/game/storyDirector.mjs';
+import {followShotCenter,storyActorDepth,duration,prepareDirection,confirmedDirection,observedStoryReturn} from '../src/game/storyDirector.mjs';
 
 const enter={op:'appear',actor:'guide',anchor:'entry',id:'enter'};
 const move={id:'move',op:'moveVisual',path:'route',actor:'guide',durationMs:1000};
@@ -251,4 +251,26 @@ test('dialogue camera settles before walking and follows each interpolated step'
   assert.deepEqual(track.sample(1801,true).camera.cell,movement.cells.at(-1));
   assert.equal(trackFor({...follow,focus:'other'}),null);
   assert.equal(trackFor({...follow,mode:'pan'}),null);
+});
+
+test('follow keeps head and boots inside the frame from the first guild shot',()=>{
+  for(const height of [248,140]){
+    for(const start of [{x:120,y:60},{x:-600,y:-400}]){
+      for(const t of [0,.25,.5,.75,1]){
+        const target={x:t*60,y:t*20};
+        const center=followShotCenter(start,target,t,330,height,80);
+        assert.ok(center.y-height/2<=target.y-80);
+        assert.ok(center.y+height/2>=target.y);
+        assert.ok(Math.abs(center.x-target.x)<=125);
+        if(t===1&&height===248)assert.deepEqual(center,target);
+      }
+    }
+  }
+});
+
+test('only the followed actor clears scenery and returns to ground depth after playback',()=>{
+  assert.equal(storyActorDepth(follow,'guide',300,10000),9999);
+  assert.equal(storyActorDepth(follow,'other',300,10000),300);
+  assert.equal(storyActorDepth({...follow,mode:'pan'},'guide',300,10000),300);
+  assert.equal(storyActorDepth(null,'guide',300,10000),300);
 });

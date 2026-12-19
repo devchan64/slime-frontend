@@ -1,5 +1,5 @@
 import {loadStoryActors} from '../story-actors';
-import {resolveStoryCast, confirmedDirection, playStoryEffect, type FieldDirection} from '../storyDirector.mjs';
+import {followShotCenter, storyActorDepth, resolveStoryCast, confirmedDirection, playStoryEffect, type FieldDirection} from '../storyDirector.mjs';
 import {drawActorContactShadow} from '../terrain/actorContactShadow';
 import {attachActorOutlineLayers} from '../animation/actorOutline';
 import { turnPlaque, PLAQUE_HEIGHT, PLAQUE_RESOLUTION } from "../battle/turnPlaque";
@@ -285,7 +285,11 @@ export class MainScene extends Phaser.Scene {
     const t=shot.t;
     if(shot.zoom!==undefined)camera.setZoom(mix(start.zoom,Phaser.Math.Clamp(
       DEFAULT_TILE_ZOOM*shot.zoom,FIELD_ZOOM_MINIMUM,FIELD_ZOOM_MAXIMUM),t));
-    camera.centerOn(mix(start.x,mix(a.x,b.x,shot.progress??0),t),mix(start.y,mix(a.y,b.y,shot.progress??0),t));
+    const target={x:mix(a.x,b.x,shot.progress??0),y:mix(a.y,b.y,shot.progress??0)};
+    const center=shot.mode==='follow'
+      ? followShotCenter(start,target,t,camera.width/camera.zoom,camera.height/camera.zoom,HUMAN_HEIGHT)
+      : {x:mix(start.x,target.x,t),y:mix(start.y,target.y,t)};
+    camera.centerOn(center.x,center.y);
   }
   private storyCastKey = "";
   private storyActorRenderer?: Awaited<ReturnType<typeof loadStoryActors>>;
@@ -348,7 +352,9 @@ export class MainScene extends Phaser.Scene {
             const a=place(pose.cell),b=pose.to?place(pose.to):a;
             const {x,y,depth:groundDepth}=sampleGroundSegment(a,b,pose.progress??0);
             const z=groundDepth+TERRAIN_DEPTH.actor;
-            image.setPosition(x,y).setDepth(z+.01).setData('movingStoryActor',!!frame);
+            // Keep the subject above foreground scenery, leaving the shadow on the ground.
+            const actorDepth=storyActorDepth(frame?.camera,actor.name,z+.01,this.annotationDepth());
+            image.setPosition(x,y).setDepth(actorDepth).setData('movingStoryActor',!!frame);
             shadow.setPosition(x-point.x,y-point.y).setDepth(z);
             image.getData('applyStoryPose')({...pose,frameMs:frame?(pose.frameMs??0):performance.now(),
               direction:pose.to?(b.x<a.x?'left':'right'):pose.direction});

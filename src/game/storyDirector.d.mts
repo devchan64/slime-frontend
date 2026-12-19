@@ -21,7 +21,7 @@ export type FieldDirection = {
   sounds(frame:{offset:number;sounds:string[]}):string[];
   sample(time:number,includeEndpoint?:boolean):null|{
     actors:StoryFieldActor[];caption:string;pictures:StoryPicture[];offset:number;fade:number;music:string|null;sounds:string[];
-    camera:null|{cell:[number,number];to?:[number,number];progress?:number;zoom?:number;t:number};
+    camera:null|{mode:string;focus:string;cell:[number,number];to?:[number,number];progress?:number;zoom?:number;t:number};
   };
 };
 export function confirmedDirection(previous:unknown,next:unknown,now:number,active:FieldDirection|null,
@@ -30,3 +30,6 @@ export function confirmedDirection(previous:unknown,next:unknown,now:number,acti
 export function observedStoryReturn(previous:unknown,next:unknown):import('../client/types').State['me']['storyPrologue']|null;
 export const storyEffects:Readonly<Record<string,number>>;
 export function playStoryEffect(context:AudioContext,name:string,volume?:number,output?:AudioNode):boolean;
+type WorldPoint = {x:number;y:number};
+export function followShotCenter(start:WorldPoint,target:WorldPoint,t:number,width:number,height:number,bodyHeight:number):WorldPoint;
+export function storyActorDepth(camera:{mode:string;focus:string}|null|undefined,name:string,groundDepth:number,annotationDepth:number):number;
