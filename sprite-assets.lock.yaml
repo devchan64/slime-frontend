@@ -1752,10 +1752,10 @@ files:
   sha256: 4c6789e971fc75b1efe4c789c6ac6b9b4e2e0c68756f2d64631cf2923dcc1e8b
 - path: assets/characters/raon/animations/attack/attack-v1.png
   source_path: assets/characters/raon/animations/attack/attack-v1.png
-  sha256: 7ab5246ac924067b33330ec3ea53ed6161d2e7a128ec0cc0d7a882ef481010f6
+  sha256: 090cab0fe9755696d8b2c0360e2ba7866b899e35b620f0cf609aa1d3015ce555
 - path: assets/characters/raon/animations/attack/attack-v1.animation.json
   source_path: assets/characters/raon/animations/attack/attack-v1.animation.json
-  sha256: 1dc1c4d62c7104bbbcc7911af5e7ae2283888205e0a97a8a58806d48325b3117
+  sha256: 0f0002bd88c30a0dfd400a21f1fafb3b738f6c870553190a8566bdf0bd9741a6
 - path: assets/monsters/registered/serk/idle-v1/sheet.png
   source_path: assets/sprites/monsters/registered/serk/idle-v1/sheet.png
   sha256: dfb3e3d29be71d220eb0ff2c2a0162adcaffc70a658f27d0b70a42bb1c629f3c
@@ -1776,7 +1776,7 @@ files:
   sha256: f90a52e10a06936c217ed053c869eed4623203912ebd276eb6018d0ca325af03
 - path: assets/characters/harin/animations/walk/walk-v1.png
   source_path: assets/characters/harin/animations/walk/walk-v1.png
-  sha256: af273099150b0114e9e6b72b0fb8c0d606fa3600711ad90e5f8bf22fc3dae25c
+  sha256: 5fddcfa3fa6bd0d2a78c470212ae87a5ff86652d2a9d39df3dd09c315f8af18b
 - path: assets/characters/harin/animations/walk/walk-v1.animation.json
   source_path: assets/characters/harin/animations/walk/walk-v1.animation.json
-  sha256: ec41a7d9058ccdb24bcd258dedc61fafad1fd4a838910f47b69dbf4a85863b7f
+  sha256: c49724718dd41e56336760f79b0b8393d6697ad9a44a6908786a7822e09980b0
