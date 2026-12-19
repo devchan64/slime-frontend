@@ -1,6 +1,6 @@
 {
   "name": "@slime/battle-renderer",
-  "version": "1.0.65",
+  "version": "1.0.67",
   "private": true,
   "type": "module"
 }
