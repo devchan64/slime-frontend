@@ -42,7 +42,7 @@ import { screenFacing, resolveActorSpriteMirror, resolveActorArtworkDirection, H
 import { pickActorPosition, type ActorPickRegion } from '../terrain/actorPicking';
 import {BattleMotion} from '../terrain/battleMotion';
 import {FieldMotion} from '../terrain/fieldMotion';
-import {ActorWindowCache, type ActorEntry} from '../terrain/actorViewport';
+import {ActorWindowCache, playbackEntries, type ActorEntry} from '../terrain/actorViewport';
 import { TerrainWindowCache, terrainWindow } from '../terrain/viewport';
 import { toView, fromView, rotateConnections, type MapRotation } from "../terrain/rotation";
 import { elevationTileAt, type Surface } from "../terrain/elevation";
@@ -218,6 +218,7 @@ export class MainScene extends Phaser.Scene {
     this.onStoryCaption?.(text,pictures);
   }
   private activeStoryCaption="";
+  get isPlayingFieldDirection(){return this.fieldPlayback!==null;}
   get canSkipFieldDirection(){return this.fieldDirection?.skippable!==false;}
   onStoryMusic?:(asset:string|null)=>void;
   private activeStoryMusic:string|null|undefined;
@@ -232,6 +233,7 @@ export class MainScene extends Phaser.Scene {
       this.game.canvas.style.removeProperty("opacity");
       this.storyCameraEnabled=false;
       this.fieldPlayback=null;
+      if(this.actorCache)this.rebuildActorViewport();
     }else{
       if(!this.waitingForField)this.fieldDirection[action](performance.now());
       this.fieldPlayback=action==="pause"?"paused":"playing";
@@ -1527,8 +1529,9 @@ export class MainScene extends Phaser.Scene {
     return result;
   }
   private rebuildActorViewport() {
-    if(this.actorCache)this.actorCache.updateEntries(this.actorEntries);
-    else this.actorCache=new ActorWindowCache(this.actorEntries,objects=>{
+    const entries=playbackEntries(this.actorEntries,this.isPlayingFieldDirection);
+    if(this.actorCache)this.actorCache.updateEntries(entries);
+    else this.actorCache=new ActorWindowCache(entries,objects=>{
       const removed=new Set(objects);
       this.movingObjects=this.movingObjects.filter(item=>!removed.has(item.object));
       for(const object of objects){this.actorRenderObjects.delete(object);if(object.scene)object.destroy();}

@@ -40,7 +40,7 @@ import { useMemo, useEffect, useLayoutEffect, useRef, useState } from "preact/ho
 import { useMinimumLoading } from "./useMinimumLoading";
 import { FieldPanel, FieldSelection, FieldEventShortcuts, resolveTrackedFieldMonster, type Walking } from "./FieldPanel";
 import { fieldMovementEstimate } from "./terrainMovementCost";
-import { activatedStoryMarker, fieldRoute, storyDestinationRoute, storyDestinationRegion, shouldConfirmStoryArrival, sameCell as same } from "./fieldNavigation";
+import { arrivalAfterDirection, activatedStoryMarker, fieldRoute, storyDestinationRoute, storyDestinationRegion, shouldConfirmStoryArrival, sameCell as same } from "./fieldNavigation";
 import { FieldMapHelp, FieldSelectionHelp } from "./FieldMapHelp";
 import { PlayerSettings } from "./PlayerSettings";
 import { PlayerSelectionCard } from "./PlayerSelectionCard";
@@ -171,6 +171,7 @@ export function App() {
   const container = useRef<HTMLDivElement>(null),
     renderer = useRef<ReturnType<typeof createGame> | null>(null);
   const currentBattleOverlayMode = useRef<"MOVE" | "ATTACK" | null>(null);
+  const [pendingArrival,setPendingArrival]=useState<{generation:number;scene:string;beat:number}|null>(null);
   const selectedFieldCommands = useRef<HTMLDivElement>(null);
   const serverOffset = useRef(0);
   const stateRef = useRef(state);
@@ -395,23 +396,31 @@ export function App() {
     return () => window.clearTimeout(reportOpeningTimer);
   }, [battleReport, battleReportOpened, currentBattleActionSettings.busy]);
   useEffect(() => {
-    if (inWorld && selected && state && !state.battle && renderedLocation === state.location.id) {
+    if (inWorld && selected && state && !state.battle && !renderer.current?.scene.isPlayingFieldDirection && renderedLocation === state.location.id) {
       selectedFieldCommands.current?.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" });
     }
   }, [selected, inWorld, state?.battle?.id, state?.location.id, renderedLocation]);
+  useLayoutEffect(()=>{
+    if(!inWorld || !fieldPlayback)return;
+    const focus=()=>container.current?.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'});
+    focus();
+    const frame=requestAnimationFrame(focus);
+    return ()=>cancelAnimationFrame(frame);
+  },[inWorld,fieldPlayback,drawer]);
+
   const sponsorKey = state ? `${state.generation}:${state.epoch}:${state.location.id}` : '';
   const sponsorPending = inWorld && sponsorApproved !== sponsorKey;
   const loadingRequested = !battleReport && (transferPending || (inWorld &&
     (renderFailed || sponsorPending || renderedLocation !== state.location.id || !connected || !state.location.roomReady || state.battle?.status === "PREPARING")));
   const { loading, minimumElapsed } = useMinimumLoading(loadingRequested);
   useEffect(() => {
-    if (fieldPlayback || !state || storyEntryGeneration !== state.generation || !inWorld || loading || transferPending) return;
+    if (pendingArrival || fieldPlayback || !state || storyEntryGeneration !== state.generation || !inWorld || loading || transferPending) return;
     if (state.me.mode !== "FIELD") return;
     setStoryEntryGeneration(null);
     if (requiresStoryAction(state.me)) {
       setDrawer("story");
     }
-  }, [fieldPlayback, storyEntryGeneration, inWorld, loading, transferPending, state]);
+  }, [pendingArrival, fieldPlayback, storyEntryGeneration, inWorld, loading, transferPending, state]);
   const currentLoadingSteps = [
     {label:'app.loadingDestination', complete:!!state && !transferPending},
     {label:'app.loadingMap', complete:!!state && renderedLocation===state.location.id && !renderFailed},
@@ -517,6 +526,19 @@ export function App() {
   };
   useEffect(()=>{if(!connected)skipPendingBattleActions();},[connected]);
   const disabled = !!battleReport || busy || !connected || renderFailed || loading;
+  useEffect(()=>{
+    if(!pendingArrival || !state || disabled || fieldPlayback || renderer.current?.scene.isPlayingFieldDirection)return;
+    const story=state.me.storyPrologue;
+    setPendingArrival(null);
+    if(state.generation!==pendingArrival.generation || story?.sceneId!==pendingArrival.scene
+      || story.beatIndex!==pendingArrival.beat || !story.markerRegion || story.markerRegion.trigger==='exit'
+      || !shouldConfirmStoryArrival(story,state.map.id,state.me.position,0))return;
+    setStoryEntryGeneration(null);
+    void run(async()=>{
+      try { await client.command('/v1/game/story/prologue',{action:'ARRIVE'}); }
+      finally { if(inWorld)setStoryEntryGeneration(state.generation); }
+    });
+  },[pendingArrival,state,disabled,fieldPlayback,inWorld]);
   const battle = (battleReport ? battleReportSceneSnapshot.current : state)?.battle;
   const interruption = state?.me.lastFieldInterruption;
   useLayoutEffect(() => {
@@ -953,6 +975,9 @@ export function App() {
                   const result = await client.command("/v1/game/story/prologue", {action});
                   const previousStory = state.me.storyPrologue;
                   const updatedStory = result.state.me.storyPrologue;
+                  if(updatedStory && arrivalAfterDirection(previousStory,updatedStory,result.state.map.id,result.state.me.position)){
+                    setPendingArrival({generation:result.state.generation,scene:updatedStory.sceneId,beat:updatedStory.beatIndex!});
+                  }
                   const returnChoice = previousStory?.presentation?.returnToField;
                   if (action === 'CONTINUE' && previousStory && returnChoice &&
                       updatedStory?.sceneChoices?.[previousStory.sceneId] === returnChoice &&

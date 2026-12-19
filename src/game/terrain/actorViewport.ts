@@ -57,3 +57,8 @@ export class ActorWindowCache<T> {
     this.visible.clear();this.buckets.clear();this.currentActorEntries.clear();this.previous='';
   }
 }
+
+// 연출 중에는 필드 몬스터의 본체·그림자·표식을 함께 제외한다. 서버의 배회 상태는 유지한다.
+export function playbackEntries<T>(entries:ActorEntry<T>[], playing:boolean) {
+  return playing ? entries.filter(entry=>!entry.id.startsWith('monster:')) : entries;
+}

@@ -1662,16 +1662,16 @@ files:
   sha256: 3070e671d21aa5c5e50fb8d8c71f903d309be00d598459936bdb7408c97f6865
 - path: assets/characters/doyun/animations/idle/idle-v1.png
   source_path: assets/characters/doyun/animations/idle/idle-v1.png
-  sha256: db838deb983d618560dcedf0955435c9928263d7407bba6ccc99580c74e0ab20
+  sha256: a9d2b72a87be354f9edf7c1285b930eee97f96947f74aa1394fad31540d15096
 - path: assets/characters/doyun/animations/idle/idle-v1.animation.json
   source_path: assets/characters/doyun/animations/idle/idle-v1.animation.json
-  sha256: bfc79eb0732bf4200ef4b9875604772225becef2a792ff87b675ebe88fc187c9
+  sha256: f0d8cc4ef6b8b01b07fd6de33878ab9e49a149f8b8345bfba5e2ececbd35abcb
 - path: assets/characters/doyun/animations/walk/walk-v1.png
   source_path: assets/characters/doyun/animations/walk/walk-v1.png
-  sha256: 7822537dc9ee6550272c24b01605827c8ca49ca3fa5233502d8d8ac4df7eb8f7
+  sha256: 086a8463038afcc632afd6fe562659a628b253e50ee7a9abce93d1b923599ec6
 - path: assets/characters/doyun/animations/walk/walk-v1.animation.json
   source_path: assets/characters/doyun/animations/walk/walk-v1.animation.json
-  sha256: d619c36fc1f644f82c4a45e036221947bf3274f2e1a78e08a3509c7cad0a90e5
+  sha256: 1e58250bd892c81e14c2e4971e8607f9e5e76120f3a545845ad4873f631a2147
 - path: assets/monsters/registered/guard/ready-v1/sheet.png
   source_path: assets/sprites/monsters/registered/guard/ready-v1/sheet.png
   sha256: 9c0bcd33ac6451b33c921bb7a8959d116528dcf950248d439adda800041958b0

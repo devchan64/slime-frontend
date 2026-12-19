@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 const {outputFiles}=await build({entryPoints:['src/game/terrain/actorViewport.ts'],bundle:true,write:false,platform:'node',format:'esm'});
-const {ActorWindowCache}=await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
+const {ActorWindowCache,playbackEntries}=await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
 
 test('먼 개체는 생성하지 않고 화면 이동·축소·복귀 때 필요한 표시 자원만 유지한다',()=>{
  const alive=new Set(),counts=new Map();
@@ -54,4 +54,20 @@ test('상태 갱신 후 카메라 범위 이탈·재진입 및 서명 없는 개
  assert.equal(currentDisposalCount,1);
  currentActorCache.updateEntries([createActorEntry(0,'same')]);currentActorCache.sync(currentViewBounds);assert.equal(currentCreationCount,2);
  currentActorCache.updateEntries([createActorEntry(0,undefined)]);currentActorCache.sync(currentViewBounds);assert.equal(currentDisposalCount,2);assert.equal(currentCreationCount,3);
+});
+
+test('연출 중 새로 들어온 몬스터도 숨기고 종료 시 현재 위치의 개체만 복구한다',()=>{
+ const visible=new Set();
+ const entry=id=>({id,x:1,y:1,signature:id,create(){visible.add(id);return id;}});
+ const initial=[entry('story:guide'),entry('member:1'),entry('monster:1')];
+ const cache=new ActorWindowCache(initial,id=>visible.delete(id));
+ const bounds={left:0,top:0,right:100,bottom:100};
+ cache.sync(bounds);
+ const current=[...initial.slice(0,2),entry('monster:2')];
+ for(const entries of [initial,current]){
+   cache.updateEntries(playbackEntries(entries,true));cache.sync(bounds);
+   assert.deepEqual([...visible],['story:guide','member:1']);
+ }
+ cache.updateEntries(playbackEntries(current,false));cache.sync(bounds);
+ assert.deepEqual([...visible],['story:guide','member:1','monster:2']);
 });

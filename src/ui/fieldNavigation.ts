@@ -107,3 +107,11 @@ export function selectedFieldRoute(currentGameState: State, selectedFieldPositio
     ? encounterRoute(currentGameState.me.position,selectedFieldMonster.position,currentGameState.map) : null;
   return fieldRoute(currentGameState.me.position,selectedFieldPosition,currentGameState.map);
 }
+
+export function arrivalAfterDirection(before:State['me']['storyPrologue'], after:State['me']['storyPrologue'],
+  mapId:string, position:Position) {
+  return !!before && !!after && before.sceneId===after.sceneId && before.beatIndex!==undefined
+    && after.beatIndex===before.beatIndex+1 && after.fieldStage?.mapId===mapId
+    && !!after.fieldStage.directions?.length && after.markerRegion?.trigger!=='exit'
+    && !!after.markerRegion && shouldConfirmStoryArrival(after,mapId,position,0);
+}
