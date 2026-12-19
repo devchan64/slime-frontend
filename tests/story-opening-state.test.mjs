@@ -321,3 +321,32 @@ test('삽화 오류 정보를 복사하고 대사 진행 없이 같은 그림을
   else delete globalThis.navigator;
  }
 });
+
+test('새 삽화는 로드 후 표시하고 이전 대사의 확대 화면을 이어 쓰지 않는다',()=>{
+ const currentPlayerStates=[];
+ function renderWithState(renderComponent,componentStates){
+  let currentHookIndex=0;
+  playbackHooks.state=initial=>{
+   const currentStateIndex=currentHookIndex++;
+   return [componentStates[currentStateIndex]??initial,next=>{componentStates[currentStateIndex]=next;}];
+  };
+  return renderComponent();
+ }
+ const renderStoryImage=url=>renderWithState(()=>StoryScreenPlayer({
+  currentStoryScreen:{sceneId:'sample',line:'대사',propImage:{url,alt:'현장'}},
+  actionsAreDisabled:false,onStoryAction:()=>{}
+ }),currentPlayerStates);
+ try {
+  const firstImageButton=findStoryNode(renderStoryImage('/first'),node=>node.props?.imageSourceUrl==='/first');
+  firstImageButton.props.handleImageClick();
+  assert.ok(findStoryNode(renderStoryImage('/first'),node=>node.type==='dialog'));
+  const nextStoryView=renderStoryImage('/next');
+  assert.equal(findStoryNode(nextStoryView,node=>node.type==='dialog'),null);
+  const nextImageButton=findStoryNode(nextStoryView,node=>node.props?.imageSourceUrl==='/next');
+  const nextImageStates=[];
+  const renderNextImage=()=>renderWithState(()=>nextImageButton.type(nextImageButton.props),nextImageStates).props.children;
+  assert.equal(renderNextImage().props.style.visibility,'hidden');
+  renderNextImage().props.onLoad();
+  assert.equal(renderNextImage().props.style.visibility,'visible');
+ } finally {delete playbackHooks.state;}
+});

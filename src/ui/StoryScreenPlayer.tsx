@@ -33,6 +33,7 @@ function StoryImageButton({imageSourceUrl, imageDescriptionText, imageDisplayCla
   const [imageCheckResult, setImageCheckResult] = useState('');
   const [imageRetryCount, setImageRetryCount] = useState(0);
   const [imageCopyStatus, setImageCopyStatus] = useState('');
+  const [loadedImageSource, setLoadedImageSource] = useState('');
   const imageButtonReference = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (!imageLoadFailed) {
@@ -88,6 +89,7 @@ function StoryImageButton({imageSourceUrl, imageDescriptionText, imageDisplayCla
       <button type="button" class="secondary" disabled={!imageCheckResult}
         onClick={copyImageFailure}>{translateStoryText('journal.copyImageError')}</button>
       <button type="button" class="secondary" onClick={() => {
+        setLoadedImageSource('');
         setImageCopyStatus('');
         setImageCheckResult('');
         setImageRetryCount(value => value + 1);
@@ -97,8 +99,10 @@ function StoryImageButton({imageSourceUrl, imageDescriptionText, imageDisplayCla
     </section>;
   }
   return <button type="button" ref={imageButtonReference} class="story-image-trigger" aria-label={imageActionLabel}
-    onClick={handleImageClick}>
-    <img class={imageDisplayClass} src={imageSourceUrl} alt={imageDescriptionText}
+    aria-busy={loadedImageSource !== imageSourceUrl} onClick={handleImageClick}>
+    <img key={imageSourceUrl} class={imageDisplayClass} src={imageSourceUrl} alt={imageDescriptionText}
+      style={{visibility: loadedImageSource === imageSourceUrl ? 'visible' : 'hidden'}}
+      onLoad={() => setLoadedImageSource(imageSourceUrl)}
       onError={() => {pauseAutomaticPlayback(); setImageLoadFailed(true);}} />
   </button>;
 }
@@ -147,17 +151,21 @@ export function StoryScreenPlayer({
 
   const [automaticPlaybackEnabled, setAutomaticPlayback] = useState(false);
   const [readingSpeedMultiplier, setReadingSpeed] = useState(1);
-  const [imageViewMode, setImageViewMode] = useState<'normal'|'large'|'hidden'>('normal');
+  const [expandedStoryImage, setExpandedStoryImage] = useState<{key:string; mode:'large'|'hidden'} | null>(null);
   const imageViewerReference = useRef<HTMLDialogElement>(null);
   const dialogueTextReference = useRef<HTMLDivElement>(null);
   const dialogueTurnReference = useRef<HTMLDivElement>(null);
   const lastAutomaticTurn = useRef('');
   const currentTurnKey = JSON.stringify([currentStoryScreen.sceneId,currentStoryScreen.beatIndex,
     page,!!turn,currentStoryScreen.speaker,currentStoryScreen.line]);
+  const currentImageKey = JSON.stringify([currentTurnKey, imageBaseUrl, currentScreenImage?.url]);
+  const imageViewMode = expandedStoryImage?.key === currentImageKey ? expandedStoryImage.mode : 'normal';
+  const setImageViewMode = (mode:'normal'|'large'|'hidden') =>
+    setExpandedStoryImage(mode === 'normal' ? null : {key:currentImageKey, mode});
   useEffect(() => {
     if (dialogueTextReference.current) dialogueTextReference.current.scrollTop = 0;
-    if (imageViewerReference.current?.open) setImageViewMode('normal');
-  }, [currentTurnKey]);
+    setExpandedStoryImage(previous => previous?.key === currentImageKey ? previous : null);
+  }, [currentImageKey]);
   const automaticTurnAllowed = allowAutomaticPlayback && currentStoryScreen.line && !primaryStoryAction &&
     !orderedChoiceKeys.length && imageViewMode === 'normal';
   useEffect(() => {

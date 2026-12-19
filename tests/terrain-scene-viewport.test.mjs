@@ -25,7 +25,7 @@ const {outputFiles}=await build({stdin:{contents:"export * from './src/game/terr
   build.onResolve({filter:/i18n$/},()=>({path:'i18n',namespace:'locale-double'}));
   build.onLoad({filter:/.*/,namespace:'locale-double'},()=>({contents:'export const t = currentMessageKey => currentMessageKey;'}));
   build.onResolve({filter:/^phaser$/},()=>({path:'phaser',namespace:'double'}));
-  build.onLoad({filter:/.*/,namespace:'double'},()=>({contents:'export default {Loader:{Events:{FILE_LOAD_ERROR:"loaderror",COMPLETE:"complete"}},Math:{Clamp:(currentZoomValue,minimumZoomValue,maximumZoomValue)=>Math.min(maximumZoomValue,Math.max(minimumZoomValue,currentZoomValue))},Scene:class {time={now:0};},GameObjects:{Image:class {static [Symbol.hasInstance](renderedObjectValue){return renderedObjectValue.type==="Image";}}},Geom:{Point:class {constructor(x,y){this.x=x;this.y=y;}}}};'}));
+  build.onLoad({filter:/.*/,namespace:'double'},()=>({contents:'export default {Core:{Events:{POST_RENDER:"postrender"}},Loader:{Events:{FILE_LOAD_ERROR:"loaderror",COMPLETE:"complete"}},Math:{Clamp:(currentZoomValue,minimumZoomValue,maximumZoomValue)=>Math.min(maximumZoomValue,Math.max(minimumZoomValue,currentZoomValue))},Scene:class {time={now:0};},GameObjects:{Image:class {static [Symbol.hasInstance](renderedObjectValue){return renderedObjectValue.type==="Image";}}},Geom:{Point:class {constructor(x,y){this.x=x;this.y=y;}}}};'}));
  }}]});
 const {MainScene,ACTOR_IDLE_TEXTURES,DEFAULT_HUMAN_WALK_ASSET,drawGuardCenterSprite}=await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
 
@@ -422,4 +422,25 @@ test('맵 모서리에서도 축소된 화면의 중앙에 캐릭터 몸이 들�
  assert.deepEqual(currentCameraState.center,[410,-330]);
  assert.equal(currentCameraState.zoom,0.5);
  assert.equal(currentSceneInstance.storyCameraEnabled,false);
+});
+
+test('스토리 자동 열기는 본인 이동이 끝난 렌더 이후 한 번만 실행하며 취소할 수 있다',()=>{
+ const currentFieldScene=new MainScene(()=>{},()=>{},()=>{});
+ const currentGameEvents=new EventEmitter();
+ currentFieldScene.game={events:currentGameEvents};
+ currentFieldScene.state={me:{id:'hero'},battle:null};
+ let currentPlayerMoving=true;
+ currentFieldScene.fieldMotion.isMovementActive=id=>id==='member:hero'?currentPlayerMoving:true;
+ let storyOpeningCount=0;
+ const openStoryPanel=()=>{storyOpeningCount++;};
+ const cancelPendingOpening=currentFieldScene.afterPlayerMovement(openStoryPanel);
+ cancelPendingOpening();
+ currentFieldScene.afterPlayerMovement(openStoryPanel);
+ currentGameEvents.emit('postrender');
+ assert.equal(storyOpeningCount,0);
+ currentPlayerMoving=false;
+ currentGameEvents.emit('postrender');
+ currentGameEvents.emit('postrender');
+ assert.equal(storyOpeningCount,1);
+ assert.equal(currentGameEvents.listenerCount('postrender'),0);
 });

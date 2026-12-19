@@ -415,12 +415,15 @@ export function App() {
   const { loading, minimumElapsed } = useMinimumLoading(loadingRequested);
   useEffect(() => {
     if (pendingArrival || fieldPlayback || !state || storyEntryGeneration !== state.generation || !inWorld || loading || transferPending) return;
-    if (state.me.mode !== "FIELD") return;
-    setStoryEntryGeneration(null);
-    if (requiresStoryAction(state.me)) {
-      setDrawer("story");
-    }
-  }, [pendingArrival, fieldPlayback, storyEntryGeneration, inWorld, loading, transferPending, state]);
+    if (busy || walking || state.me.mode !== "FIELD") return;
+    const currentFieldScene = renderer.current?.scene;
+    if (!currentFieldScene || currentFieldScene.isPlayingFieldDirection) return;
+    return currentFieldScene.afterPlayerMovement(() => {
+      if (currentFieldScene.isPlayingFieldDirection || stateRef.current !== state) return;
+      setStoryEntryGeneration(null);
+      if (requiresStoryAction(state.me)) setDrawer("story");
+    });
+  }, [busy, walking, pendingArrival, fieldPlayback, storyEntryGeneration, inWorld, loading, transferPending, state]);
   const currentLoadingSteps = [
     {label:'app.loadingDestination', complete:!!state && !transferPending},
     {label:'app.loadingMap', complete:!!state && renderedLocation===state.location.id && !renderFailed},
@@ -824,7 +827,7 @@ export function App() {
             </div>
             <div class={`map-stage card ${battle ? "battle-map-card" : "field-map-card"}`} role="region" aria-label={battle ? t('app.battleMap') : state.map.safeTown ? t('app.townMap') : t('app.fieldMap')}>
               {!battle && fieldPlayback && (storyCaption||storyPictures.length>0)&&<div role="status" class="story-field-caption">
-                {storyPictures.map(picture=><img key={picture.actor} alt={picture.alt}
+                {storyPictures.map(picture=><img key={JSON.stringify([picture.actor, picture.asset])} alt={picture.alt}
                   class={picture.actor?"story-portrait":"story-illustration"}
                   src={(import.meta.env.VITE_API_BASE_URL||"")+"/v1/game/story/illustrations/"+encodeURIComponent(picture.asset)}/>)}
                 {storyCaption}
@@ -983,6 +986,9 @@ export function App() {
                   const previousStory = state.me.storyPrologue;
                   const updatedStory = result.state.me.storyPrologue;
                   if(updatedStory && arrivalAfterDirection(previousStory,updatedStory,result.state.map.id,result.state.me.position)){
+                    // 도착 확인 전의 중간 화면이 연출 종료 직후 다시 열리지 않게 한다.
+                    if (inWorld) setDrawer(null);
+                    setStoryEntryGeneration(result.state.generation);
                     setPendingArrival({generation:result.state.generation,scene:updatedStory.sceneId,beat:updatedStory.beatIndex!});
                   }
                   const returnChoice = previousStory?.presentation?.returnToField;

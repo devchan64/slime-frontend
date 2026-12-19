@@ -149,7 +149,7 @@ export function StoryProloguePanel({currentPlayerData, currentFieldMap, actionsA
       <small>{t('journal.storyChapter')}</small>
       <h3>{currentSceneProgress?.title ?? t('journal.sceneTitle')}</h3>
     </div>
-    {currentSceneProgress?.stage !== 'PLAY' && currentSceneProgress?.illustration && <img src={(import.meta.env.VITE_API_BASE_URL || '') + currentSceneProgress.illustration}
+    {currentSceneProgress?.stage !== 'PLAY' && currentSceneProgress?.illustration && <img key={currentSceneProgress.illustration} src={(import.meta.env.VITE_API_BASE_URL || '') + currentSceneProgress.illustration}
       alt={t(currentSceneProgress.presentation?.illustrationLabel === 'cargoImage' ? 'journal.cargoImage' : 'journal.forkImage')}
       style={{width:'100%', maxHeight:'32vh', objectFit:'contain'}} />}
     <div class="story-scene-meta">

@@ -434,6 +434,20 @@ export class MainScene extends Phaser.Scene {
     }
     this.preparedStoryDirection=this.fieldDirection;
   }
+  // 서버가 도착을 승인한 뒤에도 마지막 몇 칸의 보간 이동이 남아 있을 수 있다.
+  afterPlayerMovement(onMovementComplete: () => void) {
+    const currentGameEvents = this.game.events;
+    const checkRenderedMovement = () => {
+      const currentFieldState = this.state;
+      if (currentFieldState && !currentFieldState.battle &&
+          this.fieldMotion.isMovementActive(`member:${currentFieldState.me.id}`, performance.now())) return;
+      currentGameEvents.off(Phaser.Core.Events.POST_RENDER, checkRenderedMovement);
+      onMovementComplete();
+    };
+    currentGameEvents.on(Phaser.Core.Events.POST_RENDER, checkRenderedMovement);
+    return () => { currentGameEvents.off(Phaser.Core.Events.POST_RENDER, checkRenderedMovement); };
+  }
+
   private syncFieldMotion() {
     const s=this.state!;
     this.battleMotion.sync(`${s.location.id}:${s.generation}:${s.epoch}:${this.rotation}`,s.battle,
