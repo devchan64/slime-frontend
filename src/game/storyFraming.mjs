@@ -20,7 +20,9 @@ export function frameCast(center, target, points, width, height, body) {
   const clamp=(value,min,max)=>Math.min(max,Math.max(min,value));
   const dx=Math.max(0,width/2-body*.34);
   const dy=Math.max(0,height/2-body*.61);
-  let left=target.x-dx,right=target.x+dx,top=target.y-body/2-dy,bottom=target.y-body/2+dy;
+  // 먼 동료 때문에 주연이 화면 가장자리에 고정되지 않도록 추적 구간을 확보한다.
+  const subjectHorizontalLimit=Math.min(dx,width*.14);
+  let left=target.x-subjectHorizontalLimit,right=target.x+subjectHorizontalLimit,top=target.y-body/2-dy,bottom=target.y-body/2+dy;
   for(const p of points){
     const x=p.x, y=p.y-body/2;
     if(x+dx<left || x-dx>right || y+dy<top || y-dy>bottom)continue;

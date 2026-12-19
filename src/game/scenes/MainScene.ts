@@ -274,6 +274,7 @@ export class MainScene extends Phaser.Scene {
   private readonly hiddenStoryObjects = new Set<Phaser.GameObjects.GameObject & Phaser.GameObjects.Components.Visible>();
   private readonly sceneryGroups: Phaser.GameObjects.GameObject[][] = [];
   private storyZoom?:number;
+  private storyOccupiedPoints: {x:number;y:number}[]=[];
   private castOffsets = new Map<string,number>();
   private hideForStory(object: Phaser.GameObjects.GameObject & Phaser.GameObjects.Components.Visible){
     if(this.fieldPlayback && object.visible){
@@ -285,6 +286,7 @@ export class MainScene extends Phaser.Scene {
     for(const object of this.hiddenStoryObjects)if(object.scene)object.setVisible(true);
     this.hiddenStoryObjects.clear();
     this.castOffsets.clear();
+    this.storyOccupiedPoints=[];
   }
   private composeStory(s:State){
     const stage=s.me.storyPrologue?.fieldStage;
@@ -296,7 +298,7 @@ export class MainScene extends Phaser.Scene {
     const path=movement?[movement.origin,...movement.cells].map(place):[];
     const layout=composeCast(actors,movement?.actor,path,HUMAN_HEIGHT);
     this.castOffsets=layout.offsets;
-    layout.occupied.push(this.calculateActorPlacement(s.me.position));
+    this.storyOccupiedPoints=layout.occupied;
     for(const group of this.sceneryGroups){
       if(!group.some(o=>o instanceof Phaser.GameObjects.Image && obstructsCast(o.getBounds(),layout.occupied,HUMAN_HEIGHT)))continue;
       for(const o of group)if(o instanceof Phaser.GameObjects.Image || o instanceof Phaser.GameObjects.Graphics)this.hideForStory(o);
@@ -344,10 +346,6 @@ export class MainScene extends Phaser.Scene {
         const fit=Math.min(camera.width/(Math.max(...xs)-Math.min(...xs)+HUMAN_HEIGHT*.7),
           camera.height/(Math.max(...ys)-Math.min(...ys)+HUMAN_HEIGHT*1.24));
         camera.setZoom(Math.min(camera.zoom,Math.max(FIELD_ZOOM_MINIMUM,fit)));
-      }
-      if(this.state){
-        const player=this.calculateActorPlacement(this.state.me.position);
-        if(Math.hypot(player.x-target.x,player.y-target.y)<HUMAN_HEIGHT*1.6)others.push(player);
       }
       const framed=frameCast(center,target,others,camera.width/camera.zoom,camera.height/camera.zoom,HUMAN_HEIGHT);
       camera.centerOn(framed.x,framed.y);
@@ -1598,7 +1596,8 @@ export class MainScene extends Phaser.Scene {
     return result;
   }
   private rebuildActorViewport() {
-    const entries=playbackEntries(this.actorEntries,this.isPlayingFieldDirection);
+    const entries=playbackEntries(this.actorEntries,this.isPlayingFieldDirection,
+      this.storyOccupiedPoints,HUMAN_HEIGHT,this.state?.me.storyPrologue?.presentation?.hideParty);
     if(this.actorCache)this.actorCache.updateEntries(entries);
     else this.actorCache=new ActorWindowCache(entries,objects=>{
       const removed=new Set(objects);

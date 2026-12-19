@@ -1,10 +1,23 @@
-import {retimeActorClip} from './animation/boardAnimation';
+import {BOARD_ANIMATION_FRAME_RATE,retimeActorClip} from './animation/boardAnimation';
 import {playActorSpriteFrame,selectActorSpriteAction} from './animation/actorSpriteEngine';
 import {CellAnimation,validateCellAnimation,type CellClip} from './animation/cellAnimation';
 import type Phaser from 'phaser';
 import {actors} from './story-actor-catalog';
 
-type StorySheetRecord = typeof actors[number]['sheets'][number];
+import {registeredMonsterSheets} from './animation/monster-field-catalog';
+import {registeredMonsterSources} from './animation/monster-source-catalog';
+
+// 세르크는 동료 명단에 넣지 않고 필드 원장의 왼쪽 방향 시트를 그대로 재생한다.
+const serkStorySheets = (['idle','walk'] as const).map(currentActionName=>{
+  const matchingFieldSheet = registeredMonsterSheets.find(
+    currentSheetRecord=>currentSheetRecord.id==='serk' && currentSheetRecord.action===currentActionName);
+  if(!matchingFieldSheet)throw Error('세르크 필드 동작 누락 '+currentActionName);
+  const currentSourceProfile = registeredMonsterSources[`assets/sprites/monsters/registered/serk/${currentActionName}-v1/sheet.png`];
+  return {...matchingFieldSheet, idleFrame:null, transparent:true,
+    profiles:{[currentActionName]:{fps:BOARD_ANIMATION_FRAME_RATE,bodyHeight:currentSourceProfile.referenceBodyHeight}}};
+});
+const storyFieldActors = [...actors,{actorId:'serk',displayName:'세르크',sheets:serkStorySheets}];
+type StorySheetRecord = typeof storyFieldActors[number]['sheets'][number];
 
 function compileStorySheet(currentSheetRecord:StorySheetRecord){
   const originalSheetData=validateCellAnimation(currentSheetRecord.meta);
@@ -43,7 +56,7 @@ function compileStorySheet(currentSheetRecord:StorySheetRecord){
 
 type StoryAction = {sheet:ReturnType<typeof compileStorySheet>; clip:CellClip; bodyHeight:number};
 
-const registeredStoryActors=actors.map(currentActorEntry=>{
+const registeredStoryActors=storyFieldActors.map(currentActorEntry=>{
   const registeredActorSheets=currentActorEntry.sheets.map(compileStorySheet);
   const registeredActorActions = new Map<string, StoryAction>();
   for (const sheet of registeredActorSheets) {
@@ -56,6 +69,7 @@ const registeredStoryActors=actors.map(currentActorEntry=>{
 });
 // 전투는 표시 이름 대신 서버가 전달한 배우 ID만 사용한다.
 export function companionMotion(actorId:string){
+  if(!actors.some(currentActorEntry=>currentActorEntry.actorId===actorId))return undefined;
   return registeredStoryActors.find(actor=>actor.actorId===actorId)?.actions;
 }
 

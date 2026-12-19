@@ -85,23 +85,27 @@ test('라온 걷기 시트는 등록된 이미지와 재생 정보를 모두 요
   assert.throws(()=>storyActorModule(one.slice(1),root,currentLedger.settings.walk_only,raonStories,currentLedger.sources),/누락/);
 });
 
-for (const [id,name,idleCount] of [['yuna','유나',15],['doyun','도윤',18]]) {
+for (const [id,name,idleCount] of [['yuna','유나',15],['doyun','도윤',18],
+  ['serk','세르크',16],['harin','하린',16],['mora','모라',16],['daon','다온',16],['seorin','서린',16],['mugyeom','무겸',16],['roen','로엔',16]]) {
 test(`${name} 대기 ${idleCount}장과 걷기의 6fps 재생, 양방향 앵커와 대기 복귀`,async()=>{
-  const bindings=actorDocument('companion-'+id).sprite_action_bindings.rows;
-  const scaleFor=action=>80/Number(bindings.find(row=>row[1]==='story'&&row[2]===action)[7]);
+  const usesMonsterSheet=id==='serk';
+  const bindings=actorDocument((usesMonsterSheet?'monster-':'companion-')+id).sprite_action_bindings.rows;
+  const scaleFor=action=>usesMonsterSheet?80/252:80/Number(bindings.find(row=>row[1]==='story'&&row[2]===action)[7]);
   const anchors={};
   const frameIds={};
   const sizes={};
   for(const action of ['idle','walk']){
-    const png=readFileSync(new URL(`../../slime-assets/assets/characters/${id}/animations/${action}/${action}-v1.png`,import.meta.url));
-    const sheet=lockedAnimation('assets/characters/'+id+'/animations/'+action+'/'+action+'-v1.animation.json');
+    const currentSheetPrefix=usesMonsterSheet?`assets/sprites/monsters/registered/serk/${action}-v1/sheet`:
+      `assets/characters/${id}/animations/${action}/${action}-v1`;
+    const png=readFileSync(new URL('../../slime-assets/'+currentSheetPrefix+'.png',import.meta.url));
+    const sheet=lockedAnimation(currentSheetPrefix+'.animation.json');
     frameIds[action]=sheet.frames.map(frame=>frame.frameId);
     anchors[action]=sheet.frames.map(({anchor,rect})=>[anchor.x/rect.width,anchor.y/rect.height]);
     sizes[action]=[png.readUInt32BE(16),png.readUInt32BE(20)];
   }
   const {outputFiles}=await build({entryPoints:['src/game/story-actors.ts'],bundle:true,write:false,format:'esm',
     define:{'import.meta.url':JSON.stringify(new URL('../src/game/story-actors.ts',import.meta.url).href)},
-    banner:{js:`class Image { set src(v){[this.naturalWidth,this.naturalHeight]=(${JSON.stringify(sizes)})[v.includes('/idle/')?'idle':'walk']} async decode(){} }
+    banner:{js:`class Image { set src(v){[this.naturalWidth,this.naturalHeight]=(${JSON.stringify(sizes)})[/[/]idle[-/]/.test(v)?'idle':'walk']} async decode(){} }
     const document={createElement:()=>({getContext:()=>({drawImage(){},getImageData(){throw Error('투명 시트의 색상을 변경하면 안 됩니다.')},putImageData(){}})})};`}});
   const {loadStoryActors,storyActorClips}=await import('data:text/javascript;base64,'+Buffer.from(outputFiles[0].text).toString('base64'));
   assert.deepEqual(storyActorClips[name],['idle','walk']);
@@ -110,27 +114,28 @@ test(`${name} 대기 ${idleCount}장과 걷기의 6fps 재생, 양방향 앵커�
   const scene={textures:createStoryTextureManager(),add:{image:()=>Object.assign(image,{scene})},events:{on(){}}};
   draw(scene,{name:name,clip:'idle'},0,0,80);
   const idleKey=image.texture.key;
-  assert.ok(idleKey.includes('character.'+id+'.idle'));
+  assert.ok(idleKey.includes((usesMonsterSheet?'monster.':'character.')+id+'.idle'));
   for(let i=0;i<=idleCount;i++){
     image.applyStoryPose({name:name,clip:'idle',frameMs:Math.ceil(i*1000/6)});
     assert.ok(image.frame.name.endsWith(':frame.'+i%idleCount),image.frame.name);
     assert.equal(image.scale,scaleFor('idle'));
-    assert.deepEqual(image.anchor,anchors.idle[i%idleCount]);
+    const [idleAnchorX,idleAnchorY]=anchors.idle[i%idleCount];
+    assert.deepEqual(image.anchor,[usesMonsterSheet?1-idleAnchorX:idleAnchorX,idleAnchorY]);
   }
   for(const direction of ['right','left']){
     for(let i=0;i<anchors.walk.length;i++){
       image.applyStoryPose({name,clip:'walk',direction,frameMs:Math.ceil(i*1000/6)});
-      assert.ok(image.texture.key.includes('character.'+id+'.walk'));
+      assert.ok(image.texture.key.includes((usesMonsterSheet?'monster.':'character.')+id+'.walk'));
       assert.ok(image.frame.name.endsWith(':'+frameIds.walk[i]),image.frame.name);
       const [x,y]=anchors.walk[i];
-      assert.deepEqual(image.anchor,[direction==='left'?1-x:x,y]);
+      assert.deepEqual(image.anchor,[(direction==='left')!==usesMonsterSheet?1-x:x,y]);
       assert.equal(image.scale,scaleFor('walk'));
       image.applyStoryPose({name,clip:'idle',direction,frameMs:500});
       assert.equal(image.texture.key,idleKey);
       assert.match(image.frame.name,/:frame[.]3$/);
       assert.equal(image.scale,scaleFor('idle'));
       const [idleX,idleY]=anchors.idle[3];
-      assert.deepEqual(image.anchor,[direction==='left'?1-idleX:idleX,idleY]);
+      assert.deepEqual(image.anchor,[(direction==='left')!==usesMonsterSheet?1-idleX:idleX,idleY]);
     }
   }
 });

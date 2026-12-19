@@ -71,3 +71,11 @@ test('연출 중 새로 들어온 몬스터도 숨기고 종료 시 현재 위�
  cache.updateEntries(playbackEntries(current,false));cache.sync(bounds);
  assert.deepEqual([...visible],['story:guide','member:1','monster:2']);
 });
+
+test('이동 경로와 겹치는 플레이어와 적 시점의 일행은 연출 중에만 숨긴다',()=>{
+ const currentFieldActors=[{id:'member:near',x:10,y:70},{id:'member:far',x:180,y:70},{id:'story:guide',x:10,y:0}];
+ const projectedStoryRoute=[{x:10,y:0}];
+ assert.deepEqual(playbackEntries(currentFieldActors,true,projectedStoryRoute,80),currentFieldActors.slice(1));
+ assert.deepEqual(playbackEntries(currentFieldActors,true,projectedStoryRoute,80,true),currentFieldActors.slice(2));
+ assert.equal(playbackEntries(currentFieldActors,false,projectedStoryRoute,80,true),currentFieldActors);
+});

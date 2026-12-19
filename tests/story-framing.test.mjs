@@ -27,3 +27,9 @@ test('fits both elevations and prioritizes the subject over distant players',()=
     assert.ok(p.y-80>=center.y-120 && p.y<=center.y+120);
   }
 });
+
+test('먼 동료가 있어도 추적 대상은 화면 중앙 부근을 유지한다',()=>{
+ const currentShotTarget={x:0,y:0};
+ const currentCameraCenter=frameCast(currentShotTarget,currentShotTarget,[{x:240,y:0}],320,240,80);
+ assert.ok(Math.abs(currentCameraCenter.x)<50);
+});

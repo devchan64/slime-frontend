@@ -678,7 +678,14 @@ export function App() {
             <h2>{t('app.adventureMenu')}</h2>
             <nav class="field-menu-actions" aria-label={t('app.adventureMenu')}>
               <button class="secondary" aria-haspopup="dialog" onClick={() => setDrawer("journal")}>{t("journal.title")}</button>
-              <button class="secondary" aria-haspopup="dialog" onClick={() => setDrawer("story")}>{t("journal.storyTitle")}</button>
+              <button class="secondary" aria-haspopup="dialog" onClick={() => {
+                // 대사를 넘기기 전에 필드 렌더러가 이전 장면을 관찰할 수 있어야 한다.
+                if(state.me.mode==="FIELD" && !state.battle){
+                  setRenderedLocation("");
+                  navigatePlayerPage("#/world");
+                }
+                setDrawer("story");
+              }}>{t("journal.storyTitle")}</button>
               <button class="secondary" aria-haspopup="dialog" onClick={() => setDrawer("party")}>{t("app.partyHeading")}</button>
               <button class="secondary" aria-haspopup="dialog" onClick={() => setDrawer("loans")}>{t("loans.title")}</button>
               <button class="secondary" aria-haspopup="dialog" onClick={() => setDrawer("facilities")}>{t("city.guideTitle")}</button>
@@ -942,7 +949,7 @@ export function App() {
           </section>
         </main>
       )}
-          {state && drawer && !(drawer === "story" && fieldPlayback) && (inWorld || menuPage || drawer === "rewards") && <WorldDrawer preventDismissal={drawer === "story" && requiresStoryAction(state.me)} title={drawer === "snapshots" ? t("app.snapshotTitle") : drawer === "equipment" ? t("equipment.title") : drawer === "story" ? t(state.me.storyProloguePending ? "journal.openingTitle" : "journal.storyTitle") : drawer === "facilities" ? t("city.guideTitle") : drawer === "player" ? t("player.identity") : drawer === "skills" ? t("player.skills") : drawer === "channels" ? t("channels.title") : drawer === "worldMap" ? t("app.worldMap") : drawer === "journal" ? t("journal.title") : drawer === "loans" ? t("loans.title") : drawer === "rewards" ? t("rewards.title") : drawer === "bag" ? t("app.bag") : drawer === "nearby" ? t('app.nearbyHeading') : drawer === "party" ? t('app.partyHeading') : t('app.chat')} onClose={() => {setDrawer(null);setJournalDestinationOpen(false);}}>
+          {state && drawer && !(drawer === "story" && (fieldPlayback || loading)) && (inWorld || menuPage || drawer === "rewards") && <WorldDrawer preventDismissal={drawer === "story" && requiresStoryAction(state.me)} title={drawer === "snapshots" ? t("app.snapshotTitle") : drawer === "equipment" ? t("equipment.title") : drawer === "story" ? t(state.me.storyProloguePending ? "journal.openingTitle" : "journal.storyTitle") : drawer === "facilities" ? t("city.guideTitle") : drawer === "player" ? t("player.identity") : drawer === "skills" ? t("player.skills") : drawer === "channels" ? t("channels.title") : drawer === "worldMap" ? t("app.worldMap") : drawer === "journal" ? t("journal.title") : drawer === "loans" ? t("loans.title") : drawer === "rewards" ? t("rewards.title") : drawer === "bag" ? t("app.bag") : drawer === "nearby" ? t('app.nearbyHeading') : drawer === "party" ? t('app.partyHeading') : t('app.chat')} onClose={() => {setDrawer(null);setJournalDestinationOpen(false);}}>
             {drawer === "snapshots" && <PlayerSaveSlots key={state.me.id+":"+state.generation} client={client}/>}
             {drawer === "facilities" && <CityFacilityGuide currentGameState={state}
               onSelectFacilityEntrance={state.me.mode === "FIELD" && !battle ? currentEntrancePosition => {

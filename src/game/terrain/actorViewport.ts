@@ -58,7 +58,15 @@ export class ActorWindowCache<T> {
   }
 }
 
-// 연출 중에는 필드 몬스터의 본체·그림자·표식을 함께 제외한다. 서버의 배회 상태는 유지한다.
-export function playbackEntries<T>(entries:ActorEntry<T>[], playing:boolean) {
-  return playing ? entries.filter(entry=>!entry.id.startsWith('monster:')) : entries;
+// 연출 동안만 본체와 그림자를 함께 제외하고 종료 시 최신 필드 상태로 복구한다.
+export function playbackEntries<T>(entries:ActorEntry<T>[], playing:boolean,
+  storyOccupiedPoints:readonly {x:number;y:number}[]=[], actorBodyHeight=0, hideFieldParty=false) {
+  if(!playing)return entries;
+  return entries.filter(currentActorEntry=>{
+    if(currentActorEntry.id.startsWith('monster:'))return false;
+    if(!currentActorEntry.id.startsWith('member:'))return true;
+    return !hideFieldParty && !storyOccupiedPoints.some(currentGroundPoint=>
+      Math.abs(currentActorEntry.x-currentGroundPoint.x)<actorBodyHeight*.52 &&
+      Math.abs(currentActorEntry.y-currentGroundPoint.y)<actorBodyHeight*1.08);
+  });
 }
