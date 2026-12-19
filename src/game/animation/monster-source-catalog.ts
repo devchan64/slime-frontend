@@ -124,6 +124,31 @@ export const registeredMonsterSources = {
       "width": 0.95
     }
   },
+  "assets/sprites/monsters/registered/guard/idle-v1/sheet.png": {
+    "referenceBodyHeight": 252,
+    "gameBodyHeight": 80,
+    "fieldShadow": {
+      "height": 0.24,
+      "kind": "ground",
+      "width": 0.48
+    }
+  },
+  "assets/sprites/monsters/registered/guard/ready-v1/sheet.png": {
+    "battleShadow": {
+      "height": 0.1,
+      "opacity": 0.45,
+      "width": 0.48
+    }
+  },
+  "assets/sprites/monsters/registered/guard/walk-v1/sheet.png": {
+    "referenceBodyHeight": 252,
+    "gameBodyHeight": 80,
+    "fieldShadow": {
+      "height": 0.24,
+      "kind": "ground",
+      "width": 0.48
+    }
+  },
   "assets/sprites/monsters/registered/lantern-moth/attack-v1/sheet.png": {
     "referenceBodyHeight": 354.75,
     "gameBodyHeight": 40,

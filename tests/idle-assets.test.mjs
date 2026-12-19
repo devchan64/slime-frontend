@@ -163,10 +163,16 @@ test('야외필드 대기 시트마다 앵커 위 머리 기준과 체급별 그
  }
 });
 
-for(const [id,frames] of [['guard',16],['pursuer',16],['captain',15]]) test(`전투 전용 ${id}의 왼쪽 준비 동작을 야외 대기와 분리하고 6fps로 반복한다`,()=>{
+for(const [id,frames] of [['guard',16],['pursuer',16],['captain',15]]) test(`${id}의 야외 대기 유무에 맞는 왼쪽 시트를 6fps로 반복한다`,()=>{
  const actor=resolveActorIdleAsset(id,'down_left');
- assert.equal(actor.key,'ready-'+id);
- assert.equal(ACTOR_IDLE_ASSETS[id],undefined);
+ if(id==='guard'){
+   assert.equal(actor,ACTOR_IDLE_ASSETS.guard);
+   assert.equal(actor.key,'idle-guard');
+   assert.equal(actor.animation.data.animationId,'monster.guard.idle');
+ }else{
+   assert.equal(actor.key,'ready-'+id);
+   assert.equal(ACTOR_IDLE_ASSETS[id],undefined);
+ }
  const clip=actor.animation.data.clips.find(c=>c.action==='idle');
  assert.equal(clip.direction,'down_left');
  assert.equal(clip.loop,true);

@@ -4,10 +4,10 @@ import {build} from 'esbuild';
 import {pathToFileURL} from 'node:url';
 import {resolve} from 'node:path';
 const walkingBundleResult = await build({stdin:{contents:'export {selectedSourceMetadata} from "./src/game/animation/player-walk-catalog"; export * from "./src/game/animation/walkingActors"; export * from "./src/game/animation/idleActors";',resolveDir:process.cwd()},bundle:true,write:false,format:'esm',platform:'browser',loader:{'.yaml':'text'},define:{'import.meta.url':JSON.stringify(pathToFileURL(resolve('src/game/animation/walkingActors.ts')).href)}});
-const {selectedSourceMetadata,DEFAULT_HUMAN_WALK_ASSET,updateBoardActorSprite,ACTOR_IDLE_TEXTURES} = await import(`data:text/javascript;base64,${Buffer.from(walkingBundleResult.outputFiles[0].text).toString('base64')}`);
+const {selectedSourceMetadata,DEFAULT_HUMAN_WALK_ASSET,updateBoardActorSprite,ACTOR_IDLE_TEXTURES,actorWalkingProfiles} = await import(`data:text/javascript;base64,${Buffer.from(walkingBundleResult.outputFiles[0].text).toString('base64')}`);
 function createCharacterTestImage(actorIdleKindValue = 'human') {
   const characterDataValues = new Map(Object.entries({actorIdleKind:actorIdleKindValue,idlePhaseOffset:0,actorDisplayHeight:80}));
-  const registeredSpriteTextures = new Map([...ACTOR_IDLE_TEXTURES,DEFAULT_HUMAN_WALK_ASSET].map(currentSpriteAsset=>[currentSpriteAsset.key,{
+  const registeredSpriteTextures = new Map([...ACTOR_IDLE_TEXTURES,...Object.values(actorWalkingProfiles).map(profile=>profile.sheet)].map(currentSpriteAsset=>[currentSpriteAsset.key,{
     getSourceImage:()=>currentSpriteAsset.animation.data.sheet,has:()=>false,add:()=>true,
   }]));
   return {
@@ -91,5 +91,32 @@ test('캐릭터와 몬스터는 반복 반전에도 원본 프레임 기준으�
     currentActorImage.flipX=false;
     updateBoardActorSprite(currentActorImage,'down_left',currentActorState);
     assert.equal(currentActorImage.originX,originalActorOrigin);
+  }
+});
+
+test('병사 걷기 10프레임은 양쪽 방향에서 대기와 배율 및 발밑을 공유한다',()=>{
+  const profile=actorWalkingProfiles.guard;
+  const clip=profile.sheet.animation.data.clips.find(item=>item.action==='walk'&&item.direction==='down_left');
+  assert.equal(clip.frames.length,10);
+  assert.equal(clip.loop,true);
+  for(const flip of [false,true]){
+    const actor=createCharacterTestImage('guard');
+    actor.flipX=flip;
+    actor.scaleX=80/(256*.75);
+    const pose=()=>[actor.originX,actor.originY,actor.scaleX];
+    updateBoardActorSprite(actor,'down_left',{rest:null,idle:0});
+    const initial=pose();
+    let time=0;
+    for(const frame of clip.frames){
+      assert.equal(updateBoardActorSprite(actor,'down_left',{rest:null,movement:time}),'walk');
+      assert.equal(actor.textureKey,'walk-guard');
+      assert.equal(actor.frame.name,'cell:monster.guard.walk@'+profile.sheet.animation.data.version+':'+frame.frameId);
+      assert.deepEqual(pose(),initial);
+      assert.equal(updateBoardActorSprite(actor,'down_left',{rest:null,idle:time}),'idle');
+      assert.equal(actor.textureKey,'idle-guard');
+      assert.deepEqual(pose(),initial);
+      time+=frame.durationMs;
+    }
+    assert.equal(time,1667);
   }
 });

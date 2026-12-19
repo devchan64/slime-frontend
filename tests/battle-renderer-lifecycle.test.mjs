@@ -10,6 +10,7 @@ const currentModuleStubs={
  const currentAnimationData={animationId:'fixture',version:'v1',sheet:{width:10,height:10},frames:[{frameId:'body',rect:{x:0,y:0,width:10,height:10},anchor:{x:3,y:9}}],clips:[{clipId:'idle',action:'idle',get frames(){return globalThis.__battleFixtureIdleFrames??[{durationMs:100},{durationMs:100}];}}]};
  const animation={data:currentAnimationData,sample:()=>({frame:currentAnimationData.frames[0]})};
  export const ACTOR_IDLE_ASSETS=Object.fromEntries(['human','beast'].map(currentActorKind=>[currentActorKind,{key:currentActorKind,url:'fixture.png',animation}]));
+ export const BOARD_IDLE_ASSETS=ACTOR_IDLE_ASSETS;
  export function createActorIdleImage(currentRenderScene,currentActorKind,currentActorPosition,currentDisplayHeight){return currentRenderScene.add.image(currentActorPosition.x,currentActorPosition.y,currentActorKind).setScale(currentDisplayHeight/10);}
  export function updateActorIdleFrame(currentRenderImage){currentRenderImage.setOrigin(.3,.9);}
  `,
