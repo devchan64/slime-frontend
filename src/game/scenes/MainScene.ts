@@ -66,7 +66,7 @@ import { preloadSafeTower } from "../terrain/safeTower";
 import { drawSafeBoundaryAura } from "../terrain/safeBarrier";
 import { preloadSafeBarrierAuraSprite } from "../animation/safeBarrierAuraSprite";
 import { BACKDROP_KEY, constrainBackdropCamera, createBackdrop, fitBackdrop, preloadBackdrop } from "../terrain/backdrop";
-import { drawActor, preloadActors, HUMAN_HEIGHT } from "../terrain/actors";
+import { drawActor, preloadActors, HUMAN_HEIGHT, HUMAN_REST_HEIGHT_RATIO } from "../terrain/actors";
 import { createFieldRestEffectSprite, preloadFieldRestEffectSprite } from "../animation/restEffectSprite";
 import type { Appearance } from "../../client/types";
 import { sampleGroundSegment } from "../terrain/movementTransition";
@@ -308,6 +308,7 @@ export class MainScene extends Phaser.Scene {
     if(this.storyZoom!==undefined && this.storyCameraEnabled)this.cameras.main.setZoom(this.storyZoom);
     this.storyZoom=undefined;
   }
+  private playerFocusPoint?: {x:number;y:number};
   private storyCameraEnabled=false;
   private storyCameraOrigin?:{offset:number;x:number;y:number;zoom:number};
   private updateStoryCamera(){
@@ -711,6 +712,7 @@ export class MainScene extends Phaser.Scene {
       const dx=p.x-this.panStart.x,dy=p.y-this.panStart.y;
       if (!this.panStart.currentDragOccurred) return;
       this.storyCameraEnabled=false;
+      this.playerFocusPoint = undefined;
       this.cameras.main.setScroll(this.panStart.scrollX-dx/this.cameras.main.zoom,
         this.panStart.scrollY-dy/this.cameras.main.zoom);
     });
@@ -832,6 +834,7 @@ export class MainScene extends Phaser.Scene {
     if (this.sys.isActive()) {
       this.draw();
       if (focus && position) {
+        this.playerFocusPoint = undefined;
         const point = this.project(position);
         this.cameras.main.centerOn(point.x, point.y);
       }
@@ -877,6 +880,7 @@ export class MainScene extends Phaser.Scene {
     if(track!==this.fieldDirection){
       this.restoreStoryZoom();
       this.storyCameraOrigin=undefined;
+      if (track) this.playerFocusPoint = undefined;
       this.storyCameraEnabled=!!track;
       this.fieldDirection=track;
       // 전투 복귀 시 첫 상태가 Phaser 캔버스 생성보다 먼저 도착할 수 있다.
@@ -904,7 +908,7 @@ export class MainScene extends Phaser.Scene {
       currentMarkerGraphic.graphic.destroy();
       return false;
     });
-    if (this.backdropLayer?.visible) constrainBackdropCamera(this.backdropLayer, this.cameras.main);
+    if (this.backdropLayer?.visible) constrainBackdropCamera(this.backdropLayer, this.cameras.main, this.playerFocusPoint);
     this.followMovingPlayer();
     this.updateFieldPlayback();
     this.updateStoryCamera();
@@ -977,6 +981,7 @@ export class MainScene extends Phaser.Scene {
     this.syncActorViewport();
   }
   focus() {
+    this.playerFocusPoint = undefined;
     if (this.state) {
       this.cameras.main.setZoom(DEFAULT_TILE_ZOOM);
       const point = this.project(
@@ -1416,10 +1421,16 @@ export class MainScene extends Phaser.Scene {
     const currentMovementActive = motion.isMovementActive(actorId, currentRenderTimestamp);
     if (!currentMovementActive && !this.cameraFollowPending) return;
     this.cameraFollowPending = currentMovementActive;
-    this.focusPlayer(currentRenderTimestamp);
+    this.centerPlayerCamera(currentRenderTimestamp);
   }
 
   focusPlayer(currentRenderTimestamp = performance.now()) {
+    if (this.battleActionPresentation?.isPresentationActive()) return;
+    this.storyCameraEnabled = false;
+    this.centerPlayerCamera(currentRenderTimestamp);
+  }
+
+  private centerPlayerCamera(currentRenderTimestamp: number) {
     const currentGameState = this.state;
     if (!currentGameState || this.battleActionPresentation?.isPresentationActive()) return;
     const battle = currentGameState.battle;
@@ -1428,10 +1439,14 @@ export class MainScene extends Phaser.Scene {
     if (!position) return;
     const currentMotionOffset = (battle ? this.battleMotion : this.fieldMotion).offset(actorId, currentRenderTimestamp);
     const currentPlayerPoint = this.calculateActorPlacement(position);
-    this.cameras.main.centerOn(
-      currentPlayerPoint.x + currentMotionOffset.x,
-      currentPlayerPoint.y + currentMotionOffset.y,
-    );
+    // 배치 기준은 발밑이므로 실제 표시 높이의 절반만큼 위를 바라본다.
+    const playerDisplayHeight = HUMAN_HEIGHT * (!battle && currentGameState.me.fieldRest?.active ? HUMAN_REST_HEIGHT_RATIO : 1);
+    this.playerFocusPoint = {
+      x: currentPlayerPoint.x + currentMotionOffset.x,
+      y: currentPlayerPoint.y + currentMotionOffset.y - playerDisplayHeight / 2,
+    };
+    if (this.backdropLayer?.visible) constrainBackdropCamera(this.backdropLayer, this.cameras.main, this.playerFocusPoint);
+    this.cameras.main.centerOn(this.playerFocusPoint.x, this.playerFocusPoint.y);
   }
 
   private updateTerrain(s: State, visible: boolean) {
@@ -1447,7 +1462,7 @@ export class MainScene extends Phaser.Scene {
     if(this.backdropLayer.texture.key!==currentBackdropTextureKey)this.backdropLayer.setTexture(currentBackdropTextureKey);
     fitBackdrop(this.backdropLayer, this.cameras.main,
       this.project({column:(definition.columns-1)/2,row:(definition.rows-1)/2}),
-      (definition.columns+definition.rows)*this.currentTileDimensions.width/2,(definition.columns+definition.rows)*this.currentTileDimensions.height/2,theme);
+      (definition.columns+definition.rows)*this.currentTileDimensions.width/2,(definition.columns+definition.rows)*this.currentTileDimensions.height/2,theme,this.playerFocusPoint);
     if(currentBackdropTextureKey!==BACKDROP_KEY)this.backdropLayer.clearTint();
     this.backdropLayer.setAlpha(.5);
     const signature=`${this.rotation}:${this.terrainPlan!.signature}`;

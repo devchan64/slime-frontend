@@ -289,7 +289,7 @@ test('전투 이동은 필드 좌표 대신 본인 유닛의 보간 좌표를 �
  const centers=[];
  scene.cameras={main:{centerOn:(x,y)=>centers.push([x,y])}};
  scene.followMovingPlayer();
- assert.deepEqual(centers,[[88,56]]);
+ assert.deepEqual(centers,[[88,16]]);
 });
 
 test('프레임 지연으로 이동이 끝나도 카메라를 최종 좌표에 한 번 동기화한다',()=>{
@@ -304,7 +304,7 @@ test('프레임 지연으로 이동이 끝나도 카메라를 최종 좌표에 �
  currentSceneInstance.cameraFollowPending=true;
  currentSceneInstance.followMovingPlayer();
  currentSceneInstance.followMovingPlayer();
- assert.deepEqual(recordedCameraCenters,[{x:164,y:82}]);
+ assert.deepEqual(recordedCameraCenters,[{x:164,y:42}]);
 });
 
 test('이동 카메라를 적용한 뒤 지형과 개체 표시 범위를 계산한다',()=>{
@@ -379,7 +379,7 @@ test('내 캐릭터 찾기는 정지 상태에서도 현재 배율로 필드와 
  scene.focusPlayer();
  scene.state.battle={units:[{id:'enemy',position:{column:1,row:1}},{id:'hero',position:{column:5,row:6}}]};
  scene.focusPlayer();
- assert.deepEqual(centers,[[20,30],[50,60]]);
+ assert.deepEqual(centers,[[20,-10],[50,20]]);
  assert.equal(scene.cameras.main.zoom,1.5);
 });
 
@@ -401,4 +401,25 @@ test('선택 파문 실패 후에도 필수 맵 로딩 실패를 한 번 보고�
  assert.equal(failures[0][1].stage,'asset-load');
  scene.load.emit('complete');
  assert.equal(scene.load.listenerCount('loaderror'),0);
+});
+
+test('맵 모서리에서도 축소된 화면의 중앙에 캐릭터 몸이 들어온다',()=>{
+ const currentSceneInstance=new MainScene(()=>{},()=>{},()=>{});
+ const currentCameraState={width:640,height:480,zoom:0.5,
+  setBounds(x,y,width,height){this.bounds={x,y,width,height};},
+  centerOn(x,y){
+   const {x:left,y:top,width,height}=this.bounds;
+   const horizontalViewRadius=this.width/this.zoom/2, verticalViewRadius=this.height/this.zoom/2;
+   this.center=[Math.max(left+horizontalViewRadius,Math.min(x,left+width-horizontalViewRadius)),
+    Math.max(top+verticalViewRadius,Math.min(y,top+height-verticalViewRadius))];
+  }};
+ currentSceneInstance.cameras={main:currentCameraState};
+ currentSceneInstance.backdropLayer={visible:true,x:0,y:0,displayWidth:900,displayHeight:700};
+ currentSceneInstance.state={me:{id:'hero',position:{column:0,row:0}},battle:null};
+ currentSceneInstance.storyCameraEnabled=true;
+ currentSceneInstance.calculateActorPlacement=()=>({x:410,y:-290});
+ currentSceneInstance.focusPlayer();
+ assert.deepEqual(currentCameraState.center,[410,-330]);
+ assert.equal(currentCameraState.zoom,0.5);
+ assert.equal(currentSceneInstance.storyCameraEnabled,false);
 });

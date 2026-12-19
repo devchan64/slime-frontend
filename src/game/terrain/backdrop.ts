@@ -33,17 +33,28 @@ export function createBackdrop(scene: Phaser.Scene) {
 
 // 지면과 같은 월드 좌표를 사용해 카메라 이동·줌에서도 풍경과 타일이 함께 움직인다.
 export function fitBackdrop(image: Phaser.GameObjects.Image, camera: Phaser.Cameras.Scene2D.Camera,
-  center: { x: number; y: number }, width: number, height: number, mapId: string) {
+  center: { x: number; y: number }, width: number, height: number, mapId: string,
+  playerFocusPoint?: {x:number;y:number}) {
   const tint = THEMES[mapId];
   if (tint === undefined) throw new Error(`지원하지 않는 맵 배경입니다: ${mapId}`);
   const scale = Math.max(width * HORIZONTAL_MARGIN / image.width, height * VERTICAL_MARGIN / image.height);
   image.setPosition(center.x, center.y).setScale(scale).setTint(tint);
-  constrainBackdropCamera(image, camera);
+  constrainBackdropCamera(image, camera, playerFocusPoint);
 }
 
-export function constrainBackdropCamera(image: Phaser.GameObjects.Image, camera: Phaser.Cameras.Scene2D.Camera) {
+export function constrainBackdropCamera(image: Phaser.GameObjects.Image, camera: Phaser.Cameras.Scene2D.Camera,
+  playerFocusPoint?: {x:number;y:number}) {
   // 축소 시 배경보다 뷰포트가 커지면 양쪽 여백을 균등하게 배치한다.
   const width = Math.max(image.displayWidth, camera.width / camera.zoom);
   const height = Math.max(image.displayHeight, camera.height / camera.zoom);
-  camera.setBounds(image.x - width * CENTER, image.y - height * CENTER, width, height);
+  // 가장자리에서는 캐릭터를 중앙에 두는 데 필요한 쪽만 이동 범위를 늘린다.
+  const horizontalViewRadius = camera.width / camera.zoom * CENTER;
+  const verticalViewRadius = camera.height / camera.zoom * CENTER;
+  const currentFocusPoint = playerFocusPoint ?? image;
+  const leftCameraBoundary = Math.min(image.x - width * CENTER, currentFocusPoint.x - horizontalViewRadius);
+  const topCameraBoundary = Math.min(image.y - height * CENTER, currentFocusPoint.y - verticalViewRadius);
+  const rightCameraBoundary = Math.max(image.x + width * CENTER, currentFocusPoint.x + horizontalViewRadius);
+  const bottomCameraBoundary = Math.max(image.y + height * CENTER, currentFocusPoint.y + verticalViewRadius);
+  camera.setBounds(leftCameraBoundary, topCameraBoundary,
+    rightCameraBoundary - leftCameraBoundary, bottomCameraBoundary - topCameraBoundary);
 }
