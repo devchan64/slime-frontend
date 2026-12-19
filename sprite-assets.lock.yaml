@@ -1770,7 +1770,7 @@ files:
   sha256: 66249c5fdec2572f76a766c0d729fa105a7c5d38759afae9b6a7b6c7599829df
 - path: assets/characters/harin/animations/idle/idle-v1.png
   source_path: assets/characters/harin/animations/idle/idle-v1.png
-  sha256: 1c5edd3d7040f8d55e67be2d72db9977bbc0087df139c62b5c9ad383ec2274a8
+  sha256: 756282e2ffa433e6f42143d3cf82751603edba6ccafe8a6874453bc489d32007
 - path: assets/characters/harin/animations/idle/idle-v1.animation.json
   source_path: assets/characters/harin/animations/idle/idle-v1.animation.json
-  sha256: b4f401437596bdaf8b2b82aaf9f76de070eabd86b70f37f58ff02a06ef1cfc2f
+  sha256: f90a52e10a06936c217ed053c869eed4623203912ebd276eb6018d0ca325af03
