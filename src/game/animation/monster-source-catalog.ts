@@ -41,6 +41,11 @@ export const registeredMonsterSources = {
       "height": 0.24,
       "kind": "ground",
       "width": 0.48
+    },
+    "battleShadow": {
+      "height": 0.1,
+      "opacity": 0.45,
+      "width": 0.48
     }
   },
   "assets/sprites/monsters/registered/captain/ready-v1/sheet.png": {
@@ -56,6 +61,11 @@ export const registeredMonsterSources = {
     "fieldShadow": {
       "height": 0.24,
       "kind": "ground",
+      "width": 0.48
+    },
+    "battleShadow": {
+      "height": 0.1,
+      "opacity": 0.45,
       "width": 0.48
     }
   },
