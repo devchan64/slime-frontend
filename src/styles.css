@@ -1590,7 +1590,8 @@ label > input:is([type="checkbox"], [type="radio"]) { width: auto; min-height: 0
 }
 .story-image-error strong { color: #ffd29c; }
 .story-image-error code { display: block; margin: .5rem 0; user-select: text; font-size: .85rem; }
-.story-image-error button { min-height: 44px; }
+.story-image-error > div { user-select: text; }
+.story-image-error button { min-height: 44px; margin: 0 .5rem .5rem 0; }
 .story-image-viewer .story-image-error { padding-bottom: 6rem; }
 .story-reader button.story-image-trigger {
   display: grid; place-items: center; width: 100%; padding: 0; border: none; background: transparent; cursor: zoom-in;

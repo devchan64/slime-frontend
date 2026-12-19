@@ -32,6 +32,7 @@ function StoryImageButton({imageSourceUrl, imageDescriptionText, imageDisplayCla
   const [imageLoadFailed, setImageLoadFailed] = useState(false);
   const [imageCheckResult, setImageCheckResult] = useState('');
   const [imageRetryCount, setImageRetryCount] = useState(0);
+  const [imageCopyStatus, setImageCopyStatus] = useState('');
   const imageButtonReference = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (!imageLoadFailed) {
@@ -63,20 +64,38 @@ function StoryImageButton({imageSourceUrl, imageDescriptionText, imageDisplayCla
       imageCheckController.abort();
     };
   }, [imageLoadFailed, imageSourceUrl, imageRetryCount]);
-  if (imageLoadFailed) return <section class="story-image-error">
-    <div role="status">
-      <strong>{translateStoryText('journal.imageLoadFailed')}</strong>
-      <div>{imageDescriptionText}</div>
-      <div>{currentSceneIdentifier} · {imageSourceUrl.split('?')[0].split('/').pop()}</div>
-      <div>{translateStoryText('journal.imageRecheck')} · {imageCheckResult || '…'}</div>
-      <code>{imageSourceUrl}</code>
-    </div>
-    <button type="button" class="secondary" onClick={() => {
-      setImageCheckResult('');
-      setImageRetryCount(value => value + 1);
-      setImageLoadFailed(false);
-    }}>{translateStoryText('journal.retryImage')}</button>
-  </section>;
+  if (imageLoadFailed) {
+    const imageFailureTitle = translateStoryText('journal.imageLoadFailed');
+    const imageSceneDetails = `${currentSceneIdentifier} · ${imageSourceUrl.split('?')[0].split('/').pop()}`;
+    const imageResponseDetails = `${translateStoryText('journal.imageRecheck')} · ${imageCheckResult || '…'}`;
+    async function copyImageFailure() {
+      try {
+        await navigator.clipboard.writeText([imageFailureTitle, imageDescriptionText, imageSceneDetails,
+          imageResponseDetails, imageSourceUrl].join('\n'));
+        setImageCopyStatus(translateStoryText('journal.imageErrorCopied'));
+      } catch {
+        setImageCopyStatus(translateStoryText('journal.imageCopyFailed'));
+      }
+    }
+    return <section class="story-image-error">
+      <div role="status">
+        <strong>{imageFailureTitle}</strong>
+        <div>{imageDescriptionText}</div>
+        <div>{imageSceneDetails}</div>
+        <div>{imageResponseDetails}</div>
+        <code>{imageSourceUrl}</code>
+      </div>
+      <button type="button" class="secondary" disabled={!imageCheckResult}
+        onClick={copyImageFailure}>{translateStoryText('journal.copyImageError')}</button>
+      <button type="button" class="secondary" onClick={() => {
+        setImageCopyStatus('');
+        setImageCheckResult('');
+        setImageRetryCount(value => value + 1);
+        setImageLoadFailed(false);
+      }}>{translateStoryText('journal.retryImage')}</button>
+      <div role="status">{imageCopyStatus}</div>
+    </section>;
+  }
   return <button type="button" ref={imageButtonReference} class="story-image-trigger" aria-label={imageActionLabel}
     onClick={handleImageClick}>
     <img class={imageDisplayClass} src={imageSourceUrl} alt={imageDescriptionText}

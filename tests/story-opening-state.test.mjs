@@ -275,12 +275,16 @@ test('저장 슬롯의 지문과 대사를 모두 읽은 뒤에만 원래 선택
  } finally { delete playbackHooks.state; }
 });
 
-test('삽화 오류는 요청 주소를 표시하고 대사 진행 없이 같은 그림을 다시 요청한다',()=>{
+test('삽화 오류 정보를 복사하고 대사 진행 없이 같은 그림을 다시 요청한다',async()=>{
  const currentStoryCommands=[];
  const currentImageUrl='/v1/game/story/illustrations/example?sha256=abc';
  const currentStoryView=renderCurrentStoryScreen({propImage:{url:currentImageUrl,alt:'나루'}},
   command=>currentStoryCommands.push(command));
  const currentImageButton=findStoryNode(currentStoryView,node=>node.props?.imageSourceUrl===currentImageUrl);
+ const originalNavigatorDescriptor=Object.getOwnPropertyDescriptor(globalThis,'navigator');
+ let copiedImageDetails='';
+ const mockImageClipboard={writeText:async text=>{copiedImageDetails=text;}};
+ Object.defineProperty(globalThis,'navigator',{configurable:true,value:{clipboard:mockImageClipboard}});
  const currentImageStates=[];
  function renderImageButton(){
   let currentStateIndex=0;
@@ -296,8 +300,24 @@ test('삽화 오류는 요청 주소를 표시하고 대사 진행 없이 같은
   findStoryNode(renderImageButton(),node=>node.type==='img').props.onError();
   const currentFailureView=renderImageButton();
   assert.equal(findStoryNode(currentFailureView,node=>node.type==='code').props.children,currentImageUrl);
+  const findCopyButton=view=>findStoryNode(view,node=>node.props?.children==='journal.copyImageError');
+  assert.equal(findCopyButton(currentFailureView).props.disabled,true);
+  currentImageStates[1]='HTTP 422 · application/json · 등록되지 않은 스토리 이미지입니다.';
+  const currentCopyButton=findCopyButton(renderImageButton());
+  assert.equal(currentCopyButton.props.disabled,false);
+  await currentCopyButton.props.onClick();
+  assert.equal(copiedImageDetails,['journal.imageLoadFailed','나루','sample · example',
+   'journal.imageRecheck · HTTP 422 · application/json · 등록되지 않은 스토리 이미지입니다.',currentImageUrl].join('\n'));
+  assert.ok(findStoryNode(renderImageButton(),node=>node.props?.children==='journal.imageErrorCopied'));
+  mockImageClipboard.writeText=async()=>{throw new Error('denied');};
+  await currentCopyButton.props.onClick();
+  assert.ok(findStoryNode(renderImageButton(),node=>node.props?.children==='journal.imageCopyFailed'));
   findStoryNode(currentFailureView,node=>node.props?.children==='journal.retryImage').props.onClick();
   assert.equal(findStoryNode(renderImageButton(),node=>node.type==='img').props.src,currentImageUrl);
   assert.deepEqual(currentStoryCommands,[]);
- } finally { delete playbackHooks.state; }
+ } finally {
+  delete playbackHooks.state;
+  if(originalNavigatorDescriptor) Object.defineProperty(globalThis,'navigator',originalNavigatorDescriptor);
+  else delete globalThis.navigator;
+ }
 });

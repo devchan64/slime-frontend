@@ -118,6 +118,9 @@ resumeDirection: Resume scene
 skipDirection: Skip scene animation
 
 autoPlay: Auto-play
+copyImageError: "Copy error details"
+imageErrorCopied: "Error details copied."
+imageCopyFailed: "Copy failed. Select and copy the details above manually."
 imageLoadFailed: "Could not load the illustration."
 imageRecheck: "URL recheck"
 imageNetworkError: "No response available. Check your connection."
