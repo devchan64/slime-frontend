@@ -23,6 +23,67 @@ export function storySpeakerLabel(currentSpeakerName: string | undefined, player
   return <strong>{currentSpeakerName === '주인공' ? playerDisplayName : currentSpeakerName}</strong>;
 }
 
+function StoryImageButton({imageSourceUrl, imageDescriptionText, imageDisplayClass, imageActionLabel,
+  currentSceneIdentifier, handleImageClick, pauseAutomaticPlayback}: {
+  imageSourceUrl: string; imageDescriptionText: string; imageDisplayClass?: string; imageActionLabel: string;
+  currentSceneIdentifier: string; handleImageClick: () => void; pauseAutomaticPlayback: () => void;
+}) {
+  const {t: translateStoryText} = useTranslation();
+  const [imageLoadFailed, setImageLoadFailed] = useState(false);
+  const [imageCheckResult, setImageCheckResult] = useState('');
+  const [imageRetryCount, setImageRetryCount] = useState(0);
+  const imageButtonReference = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!imageLoadFailed) {
+      if (imageRetryCount) imageButtonReference.current?.focus();
+      return;
+    }
+    // img 오류 이벤트에는 HTTP 상태가 없어 실패한 주소만 한 번 더 확인한다.
+    const imageCheckController = new AbortController();
+    const imageCheckTimeout = window.setTimeout(() => imageCheckController.abort(), 8000);
+    let imageCheckActive = true;
+    async function checkFailedImage() {
+      try {
+        const imageCheckResponse = await fetch(imageSourceUrl, {cache: 'no-store', signal: imageCheckController.signal});
+        const imageContentType = imageCheckResponse.headers.get('content-type')?.split(';')[0];
+        const imageErrorBody = imageContentType === 'application/json' && !imageCheckResponse.ok
+          ? await imageCheckResponse.json().catch(() => null) : null;
+        const imageErrorMessage = typeof imageErrorBody?.detail === 'string' ? imageErrorBody.detail.slice(0, 160) : '';
+        if (imageCheckActive) setImageCheckResult([`HTTP ${imageCheckResponse.status}`, imageContentType, imageErrorMessage].filter(Boolean).join(' · '));
+      } catch {
+        if (imageCheckActive) setImageCheckResult(translateStoryText('journal.imageNetworkError'));
+      } finally {
+        window.clearTimeout(imageCheckTimeout);
+      }
+    }
+    void checkFailedImage();
+    return () => {
+      imageCheckActive = false;
+      window.clearTimeout(imageCheckTimeout);
+      imageCheckController.abort();
+    };
+  }, [imageLoadFailed, imageSourceUrl, imageRetryCount]);
+  if (imageLoadFailed) return <section class="story-image-error">
+    <div role="status">
+      <strong>{translateStoryText('journal.imageLoadFailed')}</strong>
+      <div>{imageDescriptionText}</div>
+      <div>{currentSceneIdentifier} · {imageSourceUrl.split('?')[0].split('/').pop()}</div>
+      <div>{translateStoryText('journal.imageRecheck')} · {imageCheckResult || '…'}</div>
+      <code>{imageSourceUrl}</code>
+    </div>
+    <button type="button" class="secondary" onClick={() => {
+      setImageCheckResult('');
+      setImageRetryCount(value => value + 1);
+      setImageLoadFailed(false);
+    }}>{translateStoryText('journal.retryImage')}</button>
+  </section>;
+  return <button type="button" ref={imageButtonReference} class="story-image-trigger" aria-label={imageActionLabel}
+    onClick={handleImageClick}>
+    <img class={imageDisplayClass} src={imageSourceUrl} alt={imageDescriptionText}
+      onError={() => {pauseAutomaticPlayback(); setImageLoadFailed(true);}} />
+  </button>;
+}
+
 export function StoryScreenPlayer({
   currentStoryScreen: screen, actionsAreDisabled, onStoryAction: submitAction, imageBaseUrl = '',
   primaryStoryAction, beforePrimaryAction, children, allowAutomaticPlayback, fallbackIllustration,
@@ -119,17 +180,18 @@ export function StoryScreenPlayer({
   }, [onStoryAction, actionsAreDisabled, imageViewMode, currentTurnKey]);
 
   return <>
-    {currentScreenImage && <button class="story-image-trigger" aria-label={translateStoryText('journal.enlargeImage')}
-      onClick={() => setImageViewMode('large')}>
-      <img class={currentScreenImage.kind === 'scene' ? 'story-character-scene' : 'story-prop'}
-        src={imageBaseUrl + currentScreenImage.url} alt={currentScreenImage.alt} />
-    </button>}
+    {currentScreenImage && <StoryImageButton key={imageBaseUrl + currentScreenImage.url}
+      imageSourceUrl={imageBaseUrl + currentScreenImage.url} imageDescriptionText={currentScreenImage.alt}
+      currentSceneIdentifier={screen.sceneId} pauseAutomaticPlayback={() => setAutomaticPlayback(false)}
+      imageDisplayClass={currentScreenImage.kind === 'scene' ? 'story-character-scene' : 'story-prop'}
+      imageActionLabel={translateStoryText('journal.enlargeImage')} handleImageClick={() => setImageViewMode('large')} />}
     {currentScreenImage && imageViewMode !== 'normal' && <dialog class="story-image-viewer" ref={imageViewerReference}
       aria-label={currentScreenImage.alt} onCancel={event => {event.preventDefault(); event.stopPropagation(); setImageViewMode('normal');}}>
-      <button class="story-image-trigger" aria-label={translateStoryText(imageViewMode === 'hidden' ? 'journal.showControls' : 'journal.hideControls')}
-        onClick={() => setImageViewMode(imageViewMode === 'hidden' ? 'large' : 'hidden')}>
-        <img src={imageBaseUrl + currentScreenImage.url} alt={currentScreenImage.alt}/>
-      </button>
+      <StoryImageButton key={imageBaseUrl + currentScreenImage.url}
+        imageSourceUrl={imageBaseUrl + currentScreenImage.url} imageDescriptionText={currentScreenImage.alt}
+        currentSceneIdentifier={screen.sceneId} pauseAutomaticPlayback={() => setImageViewMode('large')}
+        imageActionLabel={translateStoryText(imageViewMode === 'hidden' ? 'journal.showControls' : 'journal.hideControls')}
+        handleImageClick={() => setImageViewMode(imageViewMode === 'hidden' ? 'large' : 'hidden')} />
       {imageViewMode === 'large' && <div class="field-menu-actions">
         <button class="secondary compact" onClick={() => setImageViewMode('hidden')}>{translateStoryText('journal.hideControls')}</button>
         <button class="compact" onClick={() => setImageViewMode('normal')}>{translateStoryText('journal.returnStory')}</button>

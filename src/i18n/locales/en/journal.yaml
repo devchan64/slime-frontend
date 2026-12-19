@@ -118,6 +118,9 @@ resumeDirection: Resume scene
 skipDirection: Skip scene animation
 
 autoPlay: Auto-play
+imageLoadFailed: "Could not load the illustration."
+imageRecheck: "URL recheck"
+imageNetworkError: "No response available. Check your connection."
 enlargeImage: Enlarge illustration
 hideControls: Hide controls
 showControls: Show controls

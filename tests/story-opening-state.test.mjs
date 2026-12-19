@@ -15,6 +15,7 @@ const {StoryProloguePanel,requiresStoryAction,WorldDrawer,renderJournalRecords,S
 function findStoryNode(currentTreeNode,currentPredicate){
  if(!currentTreeNode||typeof currentTreeNode!=='object')return null;
  if(currentPredicate(currentTreeNode))return currentTreeNode;
+ if(typeof currentTreeNode.type==="function" && currentTreeNode.props?.imageSourceUrl) return findStoryNode(currentTreeNode.type(currentTreeNode.props),currentPredicate);
  for(const currentChildNode of [currentTreeNode.props?.children].flat(Infinity)){const currentMatch=findStoryNode(currentChildNode,currentPredicate);if(currentMatch)return currentMatch;}
  return null;
 }
@@ -271,5 +272,32 @@ test('저장 슬롯의 지문과 대사를 모두 읽은 뒤에만 원래 선택
   text(view,'출발').props.onClick();
   assert.deepEqual(commands,['A']);
   assert.ok(text(render({beatIndex:2}),'발소리가 멎었다.'));
+ } finally { delete playbackHooks.state; }
+});
+
+test('삽화 오류는 요청 주소를 표시하고 대사 진행 없이 같은 그림을 다시 요청한다',()=>{
+ const currentStoryCommands=[];
+ const currentImageUrl='/v1/game/story/illustrations/example?sha256=abc';
+ const currentStoryView=renderCurrentStoryScreen({propImage:{url:currentImageUrl,alt:'나루'}},
+  command=>currentStoryCommands.push(command));
+ const currentImageButton=findStoryNode(currentStoryView,node=>node.props?.imageSourceUrl===currentImageUrl);
+ const currentImageStates=[];
+ function renderImageButton(){
+  let currentStateIndex=0;
+  playbackHooks.state=initial=>{
+   const currentHookIndex=currentStateIndex++;
+   return [currentImageStates[currentHookIndex]??initial,next=>{
+    currentImageStates[currentHookIndex]=typeof next==='function'?next(currentImageStates[currentHookIndex]??initial):next;
+   }];
+  };
+  return currentImageButton.type(currentImageButton.props);
+ }
+ try {
+  findStoryNode(renderImageButton(),node=>node.type==='img').props.onError();
+  const currentFailureView=renderImageButton();
+  assert.equal(findStoryNode(currentFailureView,node=>node.type==='code').props.children,currentImageUrl);
+  findStoryNode(currentFailureView,node=>node.props?.children==='journal.retryImage').props.onClick();
+  assert.equal(findStoryNode(renderImageButton(),node=>node.type==='img').props.src,currentImageUrl);
+  assert.deepEqual(currentStoryCommands,[]);
  } finally { delete playbackHooks.state; }
 });

@@ -118,6 +118,9 @@ resumeDirection: 이어서 재생
 skipDirection: 연출 건너뛰기
 
 autoPlay: 자동 재생
+imageLoadFailed: "삽화를 불러오지 못했습니다."
+imageRecheck: "같은 주소 재확인"
+imageNetworkError: "서버 응답을 확인할 수 없습니다. 연결 상태를 확인해 주세요."
 enlargeImage: 삽화 확대
 hideControls: 조작 숨기기
 showControls: 조작 표시

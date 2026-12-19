@@ -1584,6 +1584,14 @@ label > input:is([type="checkbox"], [type="radio"]) { width: auto; min-height: 0
 .mission-cancel-warning { color: #ffdc9f; }
 .quest-journal .bag-items [role="group"] { border-inline-start: 3px solid #ffdc9f; padding-inline-start: 10px; }
 
+.story-image-error {
+  min-width: 0; padding: 1rem; color: #ecf6f4; background: #102d31;
+  border: 1px solid #e7b277; border-radius: .75rem; overflow-wrap: anywhere;
+}
+.story-image-error strong { color: #ffd29c; }
+.story-image-error code { display: block; margin: .5rem 0; user-select: text; font-size: .85rem; }
+.story-image-error button { min-height: 44px; }
+.story-image-viewer .story-image-error { padding-bottom: 6rem; }
 .story-reader button.story-image-trigger {
   display: grid; place-items: center; width: 100%; padding: 0; border: none; background: transparent; cursor: zoom-in;
 }
