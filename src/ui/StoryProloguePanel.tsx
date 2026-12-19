@@ -213,8 +213,16 @@ export function StoryProloguePanel({currentPlayerData, currentFieldMap, actionsA
         allowAutomaticPlayback={!currentStoryError && currentSceneProgress.currentRequirement?.kind === 'dialogue'
           && !currentSceneProgress.currentRequirement.needsReturn && !currentSceneProgress.currentRequirement.needsConfirmation} actionsAreDisabled={sceneActionsDisabled}
         onStoryAction={submitSceneAction} imageBaseUrl={import.meta.env.VITE_API_BASE_URL || ''}
-        beforePrimaryAction={destination && currentFieldMap.id === destination.mapId && <p>{route ? t('journal.storyRoute', {x:(route.at(-1) ?? currentPlayerData.position).column,y:(route.at(-1) ?? currentPlayerData.position).row,steps:route.length,
+        beforePrimaryAction={<>
+          {currentSceneProgress.recommendedPower !== undefined && currentSceneProgress.playerPower !== undefined &&
+            <div class="story-power">
+              <strong>{t('journal.storyPower', {recommended:currentSceneProgress.recommendedPower, current:currentSceneProgress.playerPower})}</strong>
+              {currentSceneProgress.playerPower < currentSceneProgress.recommendedPower &&
+                <p>{t('journal.storyPowerHint', {gap:currentSceneProgress.recommendedPower - currentSceneProgress.playerPower})}</p>}
+            </div>}
+          {destination && currentFieldMap.id === destination.mapId && <p>{route ? t('journal.storyRoute', {x:(route.at(-1) ?? currentPlayerData.position).column,y:(route.at(-1) ?? currentPlayerData.position).row,steps:route.length,
         fp:Math.ceil(fieldMovementEstimate(currentFieldMap,route).expected)}) : t('journal.storyReturnToMeadow')}</p>}
+        </>}
         primaryStoryAction={currentSceneProgress.objectiveAction ? {
           id: currentSceneProgress.objectiveAction,
           disabled: !!destination && currentFieldMap.id === destination.mapId && !route,

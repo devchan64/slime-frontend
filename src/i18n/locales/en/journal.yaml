@@ -43,6 +43,8 @@ fieldRequired: "Return to field exploration to continue."
 doyun: Doyun
 leaveWithCart: Set out with the cart
 nextLine: Next
+storyPower: "Recommended power {recommended} · Your power {current}"
+storyPowerHint: "You are {gap} below the recommendation. Earn CP from achievements to raise Body or improve your gear. You can still fight now."
 startEncounter: Start encounter
 optionalCompanions: "Travelling with you: {names}"
 storyRoute: "Destination ({x}, {y}) · {steps} tiles · estimated {fp} FP"

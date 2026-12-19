@@ -43,6 +43,8 @@ fieldRequired: "필드 탐색 상태에서 진행할 수 있습니다."
 doyun: 도윤
 leaveWithCart: 수레와 함께 출발
 nextLine: 다음
+storyPower: "권장 전투력 {recommended} · 내 전투력 {current}"
+storyPowerHint: "권장치보다 {gap} 낮습니다. 업적으로 CP를 모아 신체를 키우거나 장비를 정비하세요. 지금도 도전할 수 있습니다."
 startEncounter: 조우 시작
 optionalCompanions: "동행: {names}"
 storyRoute: "목적지 ({x}, {y}) · {steps}칸 · 예상 {fp} FP"

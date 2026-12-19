@@ -126,6 +126,7 @@ export type State = {
     storyProloguePending?: boolean;
     storyPendingRewards?: {storyId:string; sceneId:string; beatIndex:number; moneyP:number}[];
     storyPrologue?: {
+      recommendedPower?: number; playerPower?: number;
       storyId: 'MS-01'; contentVersion: 1 | 2; sceneId: string; illustration?: string | null; title?: string; canSkip?: boolean; readLines?: [string,string][]; speaker?: string; speakerPortrait?: string; line?: string; options?: Record<string,string>; optionOrder?: string[]; observations?: string[]; objective?: string; objectiveAction?: string; objectiveLabel?: string; destination?: Position & {mapId:string}; stage: 'PLAY' | 'CHOICE' | 'RESULT' | 'COMPLETE';
       locationLabel?: string; narration?: string; propImage?: {url:string; alt:string; kind?: 'scene'}; question?: string | null; records?: [string,string][];
       readingTurns?: {speaker:string; line:string; speakerPortrait?:string; propImage?:{url:string; alt:string; kind:'scene'}}[];
