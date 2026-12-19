@@ -85,14 +85,17 @@ test('라온 걷기 시트는 등록된 이미지와 재생 정보를 모두 요
   assert.throws(()=>storyActorModule(one.slice(1),root,currentLedger.settings.walk_only,raonStories,currentLedger.sources),/누락/);
 });
 
-test('유나는 전용 대기 15장을 6fps로 반복하고 걷기 후 대기로 복귀한다',async()=>{
-  const bindings=actorDocument('companion-yuna').sprite_action_bindings.rows;
+for (const [id,name,idleCount] of [['yuna','유나',15],['doyun','도윤',18]]) {
+test(`${name} 대기 ${idleCount}장과 걷기의 6fps 재생, 양방향 앵커와 대기 복귀`,async()=>{
+  const bindings=actorDocument('companion-'+id).sprite_action_bindings.rows;
   const scaleFor=action=>80/Number(bindings.find(row=>row[1]==='story'&&row[2]===action)[7]);
   const anchors={};
+  const frameIds={};
   const sizes={};
   for(const action of ['idle','walk']){
-    const png=readFileSync(new URL(`../../slime-assets/assets/characters/yuna/animations/${action}/${action}-v1.png`,import.meta.url));
-    const sheet=lockedAnimation('assets/characters/yuna/animations/'+action+'/'+action+'-v1.animation.json');
+    const png=readFileSync(new URL(`../../slime-assets/assets/characters/${id}/animations/${action}/${action}-v1.png`,import.meta.url));
+    const sheet=lockedAnimation('assets/characters/'+id+'/animations/'+action+'/'+action+'-v1.animation.json');
+    frameIds[action]=sheet.frames.map(frame=>frame.frameId);
     anchors[action]=sheet.frames.map(({anchor,rect})=>[anchor.x/rect.width,anchor.y/rect.height]);
     sizes[action]=[png.readUInt32BE(16),png.readUInt32BE(20)];
   }
@@ -101,29 +104,37 @@ test('유나는 전용 대기 15장을 6fps로 반복하고 걷기 후 대기로
     banner:{js:`class Image { set src(v){[this.naturalWidth,this.naturalHeight]=(${JSON.stringify(sizes)})[v.includes('/idle/')?'idle':'walk']} async decode(){} }
     const document={createElement:()=>({getContext:()=>({drawImage(){},getImageData(){throw Error('투명 시트의 색상을 변경하면 안 됩니다.')},putImageData(){}})})};`}});
   const {loadStoryActors,storyActorClips}=await import('data:text/javascript;base64,'+Buffer.from(outputFiles[0].text).toString('base64'));
-  assert.deepEqual(storyActorClips['유나'],['idle','walk']);
-  const draw=await loadStoryActors(['유나']);
+  assert.deepEqual(storyActorClips[name],['idle','walk']);
+  const draw=await loadStoryActors([name]);
   const image={frame:{name:''},texture:{key:''},flipX:false,setTexture(key,name){this.texture.key=key;return this.setFrame(name);},setData(k,v){this[k]=v;return this;},getData(k){return this[k]},setFrame(name){this.frame={name};return this;},setFlipX(value){this.flipX=value;return this;},setOrigin(x,y){this.anchor=[x,y];return this;},setScale(value){this.scale=value;return this;},once(){}};
   const scene={textures:createStoryTextureManager(),add:{image:()=>Object.assign(image,{scene})},events:{on(){}}};
-  draw(scene,{name:'유나',clip:'idle'},0,0,80);
+  draw(scene,{name:name,clip:'idle'},0,0,80);
   const idleKey=image.texture.key;
-  assert.match(idleKey,/character[.]yuna[.]idle/);
-  for(let i=0;i<=15;i++){
-    image.applyStoryPose({name:'유나',clip:'idle',frameMs:Math.ceil(i*1000/6)});
-    assert.ok(image.frame.name.endsWith(':frame.'+i%15),image.frame.name);
+  assert.ok(idleKey.includes('character.'+id+'.idle'));
+  for(let i=0;i<=idleCount;i++){
+    image.applyStoryPose({name:name,clip:'idle',frameMs:Math.ceil(i*1000/6)});
+    assert.ok(image.frame.name.endsWith(':frame.'+i%idleCount),image.frame.name);
     assert.equal(image.scale,scaleFor('idle'));
-    assert.deepEqual(image.anchor,anchors.idle[i%15]);
+    assert.deepEqual(image.anchor,anchors.idle[i%idleCount]);
   }
-  image.applyStoryPose({name:'유나',clip:'walk',frameMs:500});
-  assert.match(image.texture.key,/character[.]yuna[.]walk/);
-  assert.match(image.frame.name,/:down_right[.]3$/);
-  assert.deepEqual(image.anchor,anchors.walk[3]);
-  assert.equal(image.scale,scaleFor('walk'));
-  image.applyStoryPose({name:'유나',clip:'idle',frameMs:500});
-  assert.equal(image.texture.key,idleKey);
-  assert.match(image.frame.name,/:frame[.]3$/);
-  assert.equal(image.scale,scaleFor('idle'));
+  for(const direction of ['right','left']){
+    for(let i=0;i<anchors.walk.length;i++){
+      image.applyStoryPose({name,clip:'walk',direction,frameMs:Math.ceil(i*1000/6)});
+      assert.ok(image.texture.key.includes('character.'+id+'.walk'));
+      assert.ok(image.frame.name.endsWith(':'+frameIds.walk[i]),image.frame.name);
+      const [x,y]=anchors.walk[i];
+      assert.deepEqual(image.anchor,[direction==='left'?1-x:x,y]);
+      assert.equal(image.scale,scaleFor('walk'));
+      image.applyStoryPose({name,clip:'idle',direction,frameMs:500});
+      assert.equal(image.texture.key,idleKey);
+      assert.match(image.frame.name,/:frame[.]3$/);
+      assert.equal(image.scale,scaleFor('idle'));
+      const [idleX,idleY]=anchors.idle[3];
+      assert.deepEqual(image.anchor,[direction==='left'?1-idleX:idleX,idleY]);
+    }
+  }
 });
+}
 
 test('미레는 투명 대기와 걷기 v1 시트를 사용하고 복귀한다',async()=>{
   const {outputFiles}=await build({entryPoints:['src/game/story-actors.ts'],bundle:true,write:false,format:'esm',

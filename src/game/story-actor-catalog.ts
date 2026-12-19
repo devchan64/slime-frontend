@@ -1,13 +1,16 @@
 import {sheets} from './animation/ledger.generated';
 // prepare:sprite-assets로 생성. 원본은 sprite-assets.lock.yaml에 등록한다.
-const idleSheet0=sheets['assets/characters/mire/animations/idle/idle-v1.animation.json'];
-const walkSheet0=sheets['assets/characters/mire/animations/walk/walk-v1.animation.json'];
-const idleSheet1=sheets['assets/characters/raon/animations/idle/idle-v1.animation.json'];
-const walkSheet1=sheets['assets/characters/raon/animations/walk/walk-v2.animation.json'];
-const idleSheet2=sheets['assets/characters/yuna/animations/idle/idle-v1.animation.json'];
-const walkSheet2=sheets['assets/characters/yuna/animations/walk/walk-v1.animation.json'];
+const idleSheet0=sheets['assets/characters/doyun/animations/idle/idle-v1.animation.json'];
+const walkSheet0=sheets['assets/characters/doyun/animations/walk/walk-v1.animation.json'];
+const idleSheet1=sheets['assets/characters/mire/animations/idle/idle-v1.animation.json'];
+const walkSheet1=sheets['assets/characters/mire/animations/walk/walk-v1.animation.json'];
+const idleSheet2=sheets['assets/characters/raon/animations/idle/idle-v1.animation.json'];
+const walkSheet2=sheets['assets/characters/raon/animations/walk/walk-v2.animation.json'];
+const idleSheet3=sheets['assets/characters/yuna/animations/idle/idle-v1.animation.json'];
+const walkSheet3=sheets['assets/characters/yuna/animations/walk/walk-v1.animation.json'];
 export const actors = [
-  {actorId:'mire',displayName:"미레",sheets:[{meta:idleSheet0,profiles:{"idle":{"fps":6,"bodyHeight":243.17080291970802}},idleFrame:null,transparent:true,url:()=>new URL('../../../slime-assets/assets/characters/mire/animations/idle/idle-v1.png',import.meta.url).href},{meta:walkSheet0,profiles:{"walk":{"fps":6,"bodyHeight":226.84745762711864}},idleFrame:null,transparent:true,url:()=>new URL('../../../slime-assets/assets/characters/mire/animations/walk/walk-v1.png',import.meta.url).href}]},
-  {actorId:'raon',displayName:"라온",sheets:[{meta:idleSheet1,profiles:{"idle":{"fps":6,"bodyHeight":251.00787401574803}},idleFrame:null,transparent:true,url:()=>new URL('../../../slime-assets/assets/characters/raon/animations/idle/idle-v1.png',import.meta.url).href},{meta:walkSheet1,profiles:{"walk":{"fps":6,"bodyHeight":247}},idleFrame:null,transparent:true,url:()=>new URL('../../../slime-assets/assets/characters/raon/animations/walk/walk-v2.png',import.meta.url).href}]},
-  {actorId:'yuna',displayName:"유나",sheets:[{meta:idleSheet2,profiles:{"idle":{"fps":6,"bodyHeight":253}},idleFrame:null,transparent:true,url:()=>new URL('../../../slime-assets/assets/characters/yuna/animations/idle/idle-v1.png',import.meta.url).href},{meta:walkSheet2,profiles:{"walk":{"fps":6,"bodyHeight":656}},idleFrame:null,transparent:true,url:()=>new URL('../../../slime-assets/assets/characters/yuna/animations/walk/walk-v1.png',import.meta.url).href}]},
+  {actorId:'doyun',displayName:"도윤",sheets:[{meta:idleSheet0,profiles:{"idle":{"fps":6,"bodyHeight":254}},idleFrame:null,transparent:true,url:()=>new URL('../../../slime-assets/assets/characters/doyun/animations/idle/idle-v1.png',import.meta.url).href},{meta:walkSheet0,profiles:{"walk":{"fps":6,"bodyHeight":246}},idleFrame:null,transparent:true,url:()=>new URL('../../../slime-assets/assets/characters/doyun/animations/walk/walk-v1.png',import.meta.url).href}]},
+  {actorId:'mire',displayName:"미레",sheets:[{meta:idleSheet1,profiles:{"idle":{"fps":6,"bodyHeight":243.17080291970802}},idleFrame:null,transparent:true,url:()=>new URL('../../../slime-assets/assets/characters/mire/animations/idle/idle-v1.png',import.meta.url).href},{meta:walkSheet1,profiles:{"walk":{"fps":6,"bodyHeight":226.84745762711864}},idleFrame:null,transparent:true,url:()=>new URL('../../../slime-assets/assets/characters/mire/animations/walk/walk-v1.png',import.meta.url).href}]},
+  {actorId:'raon',displayName:"라온",sheets:[{meta:idleSheet2,profiles:{"idle":{"fps":6,"bodyHeight":251.00787401574803}},idleFrame:null,transparent:true,url:()=>new URL('../../../slime-assets/assets/characters/raon/animations/idle/idle-v1.png',import.meta.url).href},{meta:walkSheet2,profiles:{"walk":{"fps":6,"bodyHeight":247}},idleFrame:null,transparent:true,url:()=>new URL('../../../slime-assets/assets/characters/raon/animations/walk/walk-v2.png',import.meta.url).href}]},
+  {actorId:'yuna',displayName:"유나",sheets:[{meta:idleSheet3,profiles:{"idle":{"fps":6,"bodyHeight":253}},idleFrame:null,transparent:true,url:()=>new URL('../../../slime-assets/assets/characters/yuna/animations/idle/idle-v1.png',import.meta.url).href},{meta:walkSheet3,profiles:{"walk":{"fps":6,"bodyHeight":656}},idleFrame:null,transparent:true,url:()=>new URL('../../../slime-assets/assets/characters/yuna/animations/walk/walk-v1.png',import.meta.url).href}]},
 ];
