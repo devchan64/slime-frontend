@@ -27,6 +27,13 @@ export const registeredMonsterSources = {
       "width": 1
     }
   },
+  "assets/sprites/monsters/registered/captain/attack-v1/sheet.png": {
+    "battleShadow": {
+      "height": 0.1,
+      "opacity": 0.45,
+      "width": 0.48
+    }
+  },
   "assets/sprites/monsters/registered/captain/idle-v1/sheet.png": {
     "referenceBodyHeight": 252,
     "gameBodyHeight": 80,
@@ -241,6 +248,13 @@ export const registeredMonsterSources = {
       "height": 0.625,
       "kind": "ground",
       "width": 1.25
+    }
+  },
+  "assets/sprites/monsters/registered/pursuer/attack-v1/sheet.png": {
+    "battleShadow": {
+      "height": 0.1,
+      "opacity": 0.45,
+      "width": 0.48
     }
   },
   "assets/sprites/monsters/registered/pursuer/idle-v1/sheet.png": {

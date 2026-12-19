@@ -34,6 +34,9 @@ test('신규 동료와 몬스터의 시트를 등록하면 개체별 코드 없�
   const companionSheetPath='assets/characters/iris/animations/field/field-v1';
   registerFixtureSheet(companionSheetPath,'character.iris.field',['idle','walk']);
   const currentSourceProfiles=new Map([[companionSheetPath,{actorId:'iris',displayName:'테스트 동료',clips:{idle:{fps:2,bodyHeight:12},walk:{fps:4,bodyHeight:10}}}]]);
+  // 스토리 로더가 초기화할 때 필요한 세르크 필드 시트도 테스트 원장에 포함한다.
+  for(const currentActionName of ['idle','walk'])
+    registerFixtureSheet('assets/sprites/monsters/registered/serk/'+currentActionName+'-v1/sheet','monster.serk.'+currentActionName,[currentActionName]);
   for(const currentActionName of ['idle','walk','attack'])
     registerFixtureSheet('assets/sprites/monsters/registered/test-bird/'+currentActionName+'-v1/sheet','monster.test-bird.'+currentActionName,[currentActionName]);
   const testRegistrationData={combat_idle:{},battle_scale:{},player:{artwork:'down_right'}};

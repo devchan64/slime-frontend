@@ -1846,3 +1846,15 @@ files:
 - path: assets/characters/doyun/animations/attack/attack-v1.animation.json
   source_path: assets/characters/doyun/animations/attack/attack-v1.animation.json
   sha256: 23e4eee45bf3833be8ee648c13930ebdd912481f4e7121145b6124dbb838dde3
+- path: assets/monsters/registered/captain/attack-v1/sheet.png
+  source_path: assets/sprites/monsters/registered/captain/attack-v1/sheet.png
+  sha256: 3a3ac34f879447ff7fe16e96431e318ba81fbba61688282df3777f92a7f56a19
+- path: assets/monsters/registered/captain/attack-v1/sheet.animation.json
+  source_path: assets/sprites/monsters/registered/captain/attack-v1/sheet.animation.json
+  sha256: f26bba47274138c54372dfb050c743c21a51127c314e140027686429c89bb36f
+- path: assets/monsters/registered/pursuer/attack-v1/sheet.png
+  source_path: assets/sprites/monsters/registered/pursuer/attack-v1/sheet.png
+  sha256: 2470666097b32b95f750616c451133a739e96d6b172e73d38ef691317a7b9f44
+- path: assets/monsters/registered/pursuer/attack-v1/sheet.animation.json
+  source_path: assets/sprites/monsters/registered/pursuer/attack-v1/sheet.animation.json
+  sha256: 268616771950ee8d469e1266eaf4aa80695e1893ce23258aa174efd49fb9ab8e
