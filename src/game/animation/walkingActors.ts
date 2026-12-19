@@ -1,5 +1,5 @@
 import {companionMotion,renderCompanionMotion} from '../story-actors';
-import {fieldPlaybackSettings} from './field-playback-catalog';
+import {monsterReferenceHeight} from './actorScale';
 import {selectedSheetMetadata as walkingActorMetadata, selectedSourceMetadata as walkingActorSource, selectedSheetUrl as walkSheetUrl} from './player-walk-catalog';
 import { resolveActorBodyHeight } from './actorBodyHeight';
 import { createBoardActorAnimation } from './boardAnimation';
@@ -21,17 +21,24 @@ export const actorWalkingProfiles: Partial<Record<IdleActorKind, {
   sheet: ActorSpriteSheet & {url:string}; direction: Direction; height: number;
 }>> = {
   ...Object.fromEntries(Object.entries(registeredBoardAssets('walk')).map(([currentActorId,currentActorSheet])=>[
-    currentActorId,{sheet:currentActorSheet,direction:currentActorSheet.animation.data.clips[0].direction,height:currentActorSheet.animation.data.frames[0].rect.height*fieldPlaybackSettings.monster_height_ratio},
+    currentActorId,{sheet:currentActorSheet,direction:currentActorSheet.animation.data.clips[0].direction,height:monsterReferenceHeight(currentActorId,'walk',currentActorSheet.animation.data.frames[0].rect.height)},
   ])),
   human: {sheet: DEFAULT_HUMAN_WALK_ASSET, direction: DEFAULT_HUMAN_WALK_ASSET.animation.data.clips[0].direction, height: WALKING_REFERENCE_BODY_HEIGHT},
 };
 
 export function updateBoardActorSprite(actorRenderImage: Phaser.GameObjects.Image, actorScreenDirection: Direction,
   actorPlaybackState: {rest: RestPlaybackSample | null; movement?: number; idle?: number}) {
-  // 전투 진입 직후 로딩 중에는 기본 시트를 유지한다. 동료에 플레이어 걷기 시트를 섞지 않는다.
+  // 동료 시트가 도착하기 전에는 생성 시 할당된 플레이어 이미지와 외곽선을 숨긴다.
   const companionId=actorRenderImage.getData('storyCompanion');
   const actions=companionId && companionMotion(companionId);
-  if(actions && actorRenderImage.scene.textures.exists(actions.idle.sheet.key)) {
+  if(actions) {
+    if(!actorRenderImage.scene.textures.exists(actions.idle.sheet.key)){
+      actorRenderImage.setVisible(false).setData('waitingForCompanionSheet',true);
+      return 'idle';
+    }
+    if(actorRenderImage.getData('waitingForCompanionSheet')){
+      actorRenderImage.setVisible(true).setData('waitingForCompanionSheet',false);
+    }
     const elapsed=actorRenderImage.scene.time.now+actorRenderImage.getData('idlePhaseOffset');
     const movement=actions.walk && actorRenderImage.scene.textures.exists(actions.walk.sheet.key)
       ? actorPlaybackState.movement : undefined;

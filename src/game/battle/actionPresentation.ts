@@ -114,7 +114,7 @@ export class BattleActionPresentation {
             renderBattleActorFrame(currentRenderImage,currentReadyAsset,0,{x:currentBasePositionX,y:currentGroundPosition,scale:currentDisplayHeight/(companion?.idle.bodyHeight??HUMAN_READY_BODY_HEIGHT),mirror:false});
           }else{
             if(!updateMonsterActionFrame(currentRenderImage,currentReadyAsset as NonNullable<typeof MONSTER_READY_ASSETS[string]>,0))throw Error('전투 준비 시트를 표시하지 못했습니다: '+currentActorKind);
-            currentRenderImage.setScale(calculateMonsterIdleScale(currentDisplayHeight,currentReadyAsset.animation.data.frames[0].rect.height));
+            currentRenderImage.setScale(calculateMonsterIdleScale(currentDisplayHeight,currentReadyAsset.animation.data.frames[0].rect.height,currentActorKind));
           }
         }
         // 사용자 지정: 왼쪽 객체는 오른쪽, 오른쪽 객체는 왼쪽을 바라본다.

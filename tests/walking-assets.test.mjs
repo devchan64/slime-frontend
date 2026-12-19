@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 import {pathToFileURL} from 'node:url';
 import {resolve} from 'node:path';
-const walkingBundleResult = await build({stdin:{contents:'export {selectedSourceMetadata} from "./src/game/animation/player-walk-catalog"; export * from "./src/game/animation/walkingActors"; export * from "./src/game/animation/idleActors";',resolveDir:process.cwd()},bundle:true,write:false,format:'esm',platform:'browser',loader:{'.yaml':'text'},define:{'import.meta.url':JSON.stringify(pathToFileURL(resolve('src/game/animation/walkingActors.ts')).href)}});
-const {selectedSourceMetadata,DEFAULT_HUMAN_WALK_ASSET,updateBoardActorSprite,ACTOR_IDLE_TEXTURES,actorWalkingProfiles} = await import(`data:text/javascript;base64,${Buffer.from(walkingBundleResult.outputFiles[0].text).toString('base64')}`);
+const walkingBundleResult = await build({stdin:{contents:'export {calculateMonsterIdleScale} from "./src/game/animation/actorScale"; export {companionMotion} from "./src/game/story-actors"; export {selectedSourceMetadata} from "./src/game/animation/player-walk-catalog"; export * from "./src/game/animation/walkingActors"; export * from "./src/game/animation/idleActors";',resolveDir:process.cwd()},bundle:true,write:false,format:'esm',platform:'browser',loader:{'.yaml':'text'},define:{'import.meta.url':JSON.stringify(pathToFileURL(resolve('src/game/animation/walkingActors.ts')).href)}});
+const {calculateMonsterIdleScale,companionMotion,selectedSourceMetadata,DEFAULT_HUMAN_WALK_ASSET,updateBoardActorSprite,ACTOR_IDLE_TEXTURES,actorWalkingProfiles} = await import(`data:text/javascript;base64,${Buffer.from(walkingBundleResult.outputFiles[0].text).toString('base64')}`);
 function createCharacterTestImage(actorIdleKindValue = 'human') {
   const characterDataValues = new Map(Object.entries({actorIdleKind:actorIdleKindValue,idlePhaseOffset:0,actorDisplayHeight:80}));
   const registeredSpriteTextures = new Map([...ACTOR_IDLE_TEXTURES,...Object.values(actorWalkingProfiles).map(profile=>profile.sheet)].map(currentSpriteAsset=>[currentSpriteAsset.key,{
@@ -102,7 +102,8 @@ for(const id of ['guard','pursuer','captain','serk']) test(id+' 걷기 10프레�
   for(const flip of [false,true]){
     const actor=createCharacterTestImage(id);
     actor.flipX=flip;
-    actor.scaleX=80/(256*.75);
+    actor.scaleX=calculateMonsterIdleScale(80,256,id);
+    assert.equal(actor.scaleX,80/252);
     // 가로 여백을 잘라낸 시트는 셀 너비가 달라 각 프레임의 앵커를 기준으로 검사한다.
     const pose=()=>{
       const sheet=actor.textureKey===profile.sheet.key?profile.sheet:ACTOR_IDLE_TEXTURES.find(item=>item.key===actor.textureKey);
@@ -153,4 +154,20 @@ test('라이트아머 걷기 각 셀에서 정지하거나 휴식해도 양방�
       idle();
     }
   }
+});
+
+for(const companionActorId of ['raon','mire']) test(companionActorId+' 시트 로딩 중에는 플레이어가 보이지 않고 로드 후 동료가 나타난다',()=>{
+  const companionTestImage=createCharacterTestImage();
+  const companionIdleSheet=companionMotion(companionActorId).idle.sheet;
+  companionTestImage.setData('storyCompanion',companionActorId);
+  companionTestImage.setVisible=function(value){this.visible=value;return this};
+  companionTestImage.setFlipX=function(value){this.flipX=value;return this};
+  companionTestImage.scene.textures.exists=key=>key!==companionIdleSheet.key;
+  updateBoardActorSprite(companionTestImage,'down_right',{rest:null,movement:0});
+  assert.equal(companionTestImage.visible,false);
+  companionTestImage.scene.textures.exists=()=>true;
+  companionTestImage.scene.textures.get=()=>({getSourceImage:()=>companionIdleSheet.animation.data.sheet,has:()=>false,add:()=>true});
+  updateBoardActorSprite(companionTestImage,'down_right',{rest:null});
+  assert.equal(companionTestImage.textureKey,companionIdleSheet.key);
+  assert.equal(companionTestImage.visible,true);
 });
