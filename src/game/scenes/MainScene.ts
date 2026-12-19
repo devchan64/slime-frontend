@@ -68,6 +68,7 @@ import { BACKDROP_KEY, constrainBackdropCamera, createBackdrop, fitBackdrop, pre
 import { drawActor, preloadActors, HUMAN_HEIGHT } from "../terrain/actors";
 import { createFieldRestEffectSprite, preloadFieldRestEffectSprite } from "../animation/restEffectSprite";
 import type { Appearance } from "../../client/types";
+import { sampleGroundSegment } from "../terrain/movementTransition";
 import { calculateActorPlacement } from "../terrain/actorPlacement";
 import { findCityBuilding } from "../terrain/cityBuildings";
 import { drawCityBuildingSprite, type CityBuildingRegion } from "../terrain/citySpriteRendering";
@@ -334,6 +335,7 @@ export class MainScene extends Phaser.Scene {
         if(!image)return [];
         const shadow=this.add.graphics().setDepth(depth);
         drawActorContactShadow(shadow,point);
+        image.setDepth(depth+.01);
         if(motion){
           const place=([column,row]:[number,number])=>this.calculateActorPlacement({column,row});
           const tick=()=>{
@@ -344,8 +346,8 @@ export class MainScene extends Phaser.Scene {
             shadow.setVisible(!!pose);
             if(!pose)return;
             const a=place(pose.cell),b=pose.to?place(pose.to):a;
-            const mix=(from:number,to:number)=>from+(to-from)*(pose.progress??0);
-            const x=mix(a.x,b.x),y=mix(a.y,b.y),z=mix(a.depth,b.depth)+TERRAIN_DEPTH.actor;
+            const {x,y,depth:groundDepth}=sampleGroundSegment(a,b,pose.progress??0);
+            const z=groundDepth+TERRAIN_DEPTH.actor;
             image.setPosition(x,y).setDepth(z+.01).setData('movingStoryActor',!!frame);
             shadow.setPosition(x-point.x,y-point.y).setDepth(z);
             image.getData('applyStoryPose')({...pose,frameMs:frame?(pose.frameMs??0):performance.now(),
@@ -355,7 +357,7 @@ export class MainScene extends Phaser.Scene {
           image.once('destroy',()=>this.events.off('update',tick));
           tick();
         }
-        applyTerrainAmbientTint(image.setDepth(depth+.01),s.map);
+        applyTerrainAmbientTint(image,s.map);
         attachActorOutlineLayers(image);
         const objects=this.children.list.slice(first);
         for(const object of objects)this.actorRenderObjects.add(object);

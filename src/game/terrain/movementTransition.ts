@@ -38,3 +38,14 @@ export function calculateResumedAnimationStart(currentRenderTime: number, previo
   const completedWalkingPhase = completedWalkingDuration % TILE_MOVEMENT_DURATION_MS;
   return currentRenderTime - (Math.abs(completedWalkingPhase - TILE_MOVEMENT_DURATION_MS) < 1e-7 ? 0 : completedWalkingPhase);
 }
+
+type GroundPoint = {x:number;y:number;depth:number};
+
+/** 위치만 보간하고 발과 그림자는 이동 구간의 두 바닥보다 앞에 그린다. */
+export function sampleGroundSegment(from:GroundPoint,to:GroundPoint,progress:number):GroundPoint {
+  return {
+    x:from.x+(to.x-from.x)*progress,
+    y:from.y+(to.y-from.y)*progress,
+    depth:Math.max(from.depth,to.depth),
+  };
+}

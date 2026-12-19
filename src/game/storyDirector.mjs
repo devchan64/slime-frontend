@@ -57,8 +57,12 @@ export function confirmedDirection(previous,next,now,active,field){
   if(movement){
     const pose=cast[movement.actor];
     const old=previous.fieldStage?.cast[movement.actor];
+    const visual=steps.at(-1);
+    const focus=steps[0];
+    const followsMover=steps.length===2&&focus.op==='camera'&&focus.mode==='follow'&&focus.focus===movement.actor;
     const confirmed=movement.kind==='dialogue'
-      ? !previous.objectiveAction&&items.length===1&&items[0].op==='moveVisual'&&items[0].actor===movement.actor&&items[0].path===movement.step
+      ? !previous.objectiveAction&&(steps.length===1||followsMover)&&visual.op==='moveVisual'&&
+        visual.actor===movement.actor&&visual.path===movement.step
       : previous.objectiveAction==='MOVE_ACTOR:'+movement.step;
     if(!pose||!old||!confirmed||
        !movement.cells.length||previous.fieldStage.anchors[old.anchor]?.join()!==movement.origin.join()||

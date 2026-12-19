@@ -234,3 +234,21 @@ test('dialogue movement needs the matching visual path and a live dialogue trans
     assert.equal(confirmedDirection(dialogue,{...target,fieldStage:{...target.fieldStage,directions}},100,null,field),null);
   }
 });
+
+test('dialogue camera settles before walking and follows each interpolated step',()=>{
+  const dialogue={...before,objectiveAction:undefined};
+  const trackFor=camera=>confirmedDirection(dialogue,{...after,fieldStage:{
+    ...after.fieldStage,movement:{...movement,kind:'dialogue'},directions:[camera,move]
+  }},0,null,field);
+  const track=trackFor(follow);
+  assert.equal(track.sample(400).camera.t,.5);
+  assert.deepEqual(track.sample(400).actors[0].cell,movement.origin);
+  for(const time of [800,1050,1300,1550,1800]){
+    const {actors:[actor],camera}=track.sample(time,true);
+    assert.equal(camera.t,1);
+    assert.deepEqual([camera.cell,camera.to,camera.progress],[actor.cell,actor.to,actor.progress]);
+  }
+  assert.deepEqual(track.sample(1801,true).camera.cell,movement.cells.at(-1));
+  assert.equal(trackFor({...follow,focus:'other'}),null);
+  assert.equal(trackFor({...follow,mode:'pan'}),null);
+});

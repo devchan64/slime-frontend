@@ -1,5 +1,5 @@
 import {isHealthDepleted} from '../../client/health-state.mjs';
-import {calculateResumedAnimationStart, calculateTileMovementProgress, BATTLE_TILE_MOVEMENT_DURATION_MS} from './movementTransition';
+import {sampleGroundSegment, calculateResumedAnimationStart, calculateTileMovementProgress, BATTLE_TILE_MOVEMENT_DURATION_MS} from './movementTransition';
 import { screenFacing, type WorldFacing } from '../animation/facing';
 import type {Battle, Position} from '../../client/types';
 type Point = {x:number;y:number;depth:number};
@@ -65,6 +65,6 @@ export class BattleMotion {
     const progress=Math.max(0,now-track.started)/BATTLE_TILE_MOVEMENT_DURATION_MS;
     const index=Math.min(Math.floor(progress),track.points.length-1);
     const a=track.points[index],b=track.points[Math.min(index+1,track.points.length-1)],t=calculateTileMovementProgress(progress-index);
-    return {x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,depth:Math.max(a.depth,b.depth)};
+    return sampleGroundSegment(a,b,t);
   }
 }

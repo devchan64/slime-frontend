@@ -1,8 +1,9 @@
+import {sampleActorRoute} from '../src/game/storyDirector.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 const {outputFiles: movementTimingFiles}=await build({entryPoints:['src/game/terrain/movementTransition.ts'],bundle:true,write:false,platform:'node',format:'esm'});
-const {FIELD_TILE_MOVEMENT_DURATION_MS: movementTileDuration}=await import(`data:text/javascript;base64,${Buffer.from(movementTimingFiles[0].text).toString('base64')}`);
+const {sampleGroundSegment,FIELD_TILE_MOVEMENT_DURATION_MS: movementTileDuration}=await import(`data:text/javascript;base64,${Buffer.from(movementTimingFiles[0].text).toString('base64')}`);
 
 const {outputFiles}=await build({entryPoints:['src/game/terrain/fieldMotion.ts'],bundle:true,write:false,platform:'node',format:'esm'});
 const {FieldMotion}=await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
@@ -133,5 +134,20 @@ test('필드와 마을도 정지 시간을 제외하고 세 칸 걷기 위상을
   const currentStepTime=100+currentStepIndex*2000;
   currentMotionTracker.sync('delayed',[actor(currentStepIndex+1,(currentStepIndex+1)*64)],currentStepTime);
   assert.ok(Math.abs(currentMotionTracker.movementElapsedMilliseconds('slime',currentStepTime)-(currentStepIndex%3)*movementTileDuration)<1e-7);
+ }
+});
+
+test('유나의 세 칸 보행은 양방향에서 매 프레임 발과 그림자를 두 타일 위에 유지한다',()=>{
+ const point=([x,y])=>({x,y,depth:(x+y)*100});
+ for(const direction of [1,-1]){
+   const cells=[14,15,16,17].map(x=>[x,5]);
+   if(direction<0)cells.reverse();
+   for(let ms=0;ms<=1650;ms+=10){
+     const pose=sampleActorRoute(cells[0],cells.slice(1),ms,1650);
+     const from=point(pose.cell),to=point(pose.to??pose.cell);
+     const ground=sampleGroundSegment(from,to,pose.progress);
+     assert.equal(ground.depth,Math.max(from.depth,to.depth));
+     assert.ok(Math.abs(ground.x-(cells[0][0]+direction*ms/550))<1e-8);
+   }
  }
 });
