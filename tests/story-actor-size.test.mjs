@@ -86,9 +86,14 @@ test('라온 걷기 시트는 등록된 이미지와 재생 정보를 모두 요
 });
 
 test('유나는 전용 대기 15장을 6fps로 반복하고 걷기 후 대기로 복귀한다',async()=>{
+  const bindings=actorDocument('companion-yuna').sprite_action_bindings.rows;
+  const scaleFor=action=>80/Number(bindings.find(row=>row[1]==='story'&&row[2]===action)[7]);
+  const anchors={};
   const sizes={};
   for(const action of ['idle','walk']){
     const png=readFileSync(new URL(`../../slime-assets/assets/characters/yuna/animations/${action}/${action}-v1.png`,import.meta.url));
+    const sheet=lockedAnimation('assets/characters/yuna/animations/'+action+'/'+action+'-v1.animation.json');
+    anchors[action]=sheet.frames.map(({anchor,rect})=>[anchor.x/rect.width,anchor.y/rect.height]);
     sizes[action]=[png.readUInt32BE(16),png.readUInt32BE(20)];
   }
   const {outputFiles}=await build({entryPoints:['src/game/story-actors.ts'],bundle:true,write:false,format:'esm',
@@ -106,18 +111,18 @@ test('유나는 전용 대기 15장을 6fps로 반복하고 걷기 후 대기로
   for(let i=0;i<=15;i++){
     image.applyStoryPose({name:'유나',clip:'idle',frameMs:Math.ceil(i*1000/6)});
     assert.ok(image.frame.name.endsWith(':frame.'+i%15),image.frame.name);
-    assert.equal(image.scale,80/253);
-    assert.deepEqual(image.anchor,[129/256,254/256]);
+    assert.equal(image.scale,scaleFor('idle'));
+    assert.deepEqual(image.anchor,anchors.idle[i%15]);
   }
   image.applyStoryPose({name:'유나',clip:'walk',frameMs:500});
   assert.match(image.texture.key,/character[.]yuna[.]walk/);
   assert.match(image.frame.name,/:down_right[.]3$/);
-  assert.equal(image.anchor[1],675/768);
-  assert.equal(image.scale,80/656);
+  assert.deepEqual(image.anchor,anchors.walk[3]);
+  assert.equal(image.scale,scaleFor('walk'));
   image.applyStoryPose({name:'유나',clip:'idle',frameMs:500});
   assert.equal(image.texture.key,idleKey);
   assert.match(image.frame.name,/:frame[.]3$/);
-  assert.equal(image.scale,80/253);
+  assert.equal(image.scale,scaleFor('idle'));
 });
 
 test('미레는 투명 대기와 걷기 v1 시트를 사용하고 복귀한다',async()=>{

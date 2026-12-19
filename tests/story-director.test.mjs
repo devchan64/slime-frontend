@@ -221,3 +221,16 @@ test('도착 직후 화면 밖 화자의 초상과 카메라는 함께 멈추고
   assert.equal(confirmedDirection(null,arrived,2700,null,field),null);
   assert.equal(confirmedDirection(arrived,arrived,2800,null,field),null);
 });
+
+test('dialogue movement needs the matching visual path and a live dialogue transition',()=>{
+  const dialogue={...before,objectiveAction:undefined};
+  const target={...after,fieldStage:{...after.fieldStage,movement:{...movement,kind:'dialogue'},directions:[move]}};
+  const track=confirmedDirection(dialogue,target,100,null,field);
+  assert.equal(track.sample(350).actors[0].clip,'walk');
+  assert.equal(track.sample(1100),null);
+  assert.equal(confirmedDirection(null,target,100,null,field),null);
+  assert.equal(confirmedDirection(before,target,100,null,field),null);
+  for(const directions of [[],[{...move,path:'other'}]]){
+    assert.equal(confirmedDirection(dialogue,{...target,fieldStage:{...target.fieldStage,directions}},100,null,field),null);
+  }
+});

@@ -14,7 +14,7 @@ export function prepareDirection(
   field:{check:(cell:number[],from?:number[])=>void}
 ):(ms:number)=>{actors:StoryFieldActor[];caption:string;pictures:StoryPicture[];camera:unknown;fade:number;music:string|null;sounds:string[]};
 
-export type ActorRoute = {actor:string;step:string;origin:[number,number];cells:[number,number][]};
+export type ActorRoute = {kind?:'dialogue';actor:string;step:string;origin:[number,number];cells:[number,number][]};
 export type FieldDirection = {
   started:number;slot:number;length:number;skippable:boolean;transientActors:StoryFieldActor[];
   pause(time:number):void;resume(time:number):void;skip():void;
