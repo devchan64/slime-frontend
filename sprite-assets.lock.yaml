@@ -1876,3 +1876,15 @@ files:
 - path: assets/characters/eden/animations/walk/walk-v1.animation.json
   source_path: assets/characters/eden/animations/walk/walk-v1.animation.json
   sha256: ab36b060409f868c8a762ffb580c55eb0d594119a3370834766f1d7b9f771503
+- path: assets/characters/injured-traveler/animations/idle/idle-v1.png
+  source_path: assets/characters/injured-traveler/animations/idle/idle-v1.png
+  sha256: 85636e3c70007e0859a15bd55ee7554dac51cf9c2f74f8e919fa06cf05f9b7a8
+- path: assets/characters/injured-traveler/animations/idle/idle-v1.animation.json
+  source_path: assets/characters/injured-traveler/animations/idle/idle-v1.animation.json
+  sha256: bcd8527e0a3c6bd53d3be5b129a1b6a100339fb15635f6f6a78b755cd39d7c15
+- path: assets/characters/injured-traveler/animations/walk/walk-v1.png
+  source_path: assets/characters/injured-traveler/animations/walk/walk-v1.png
+  sha256: 2b9a2a9a3e49f0898630279913cb388cbbf92e0735ca3b1bd0a08edfb0f5517a
+- path: assets/characters/injured-traveler/animations/walk/walk-v1.animation.json
+  source_path: assets/characters/injured-traveler/animations/walk/walk-v1.animation.json
+  sha256: 4185b01a24c619df448d5d7cc7d032d4d846155c7ca227603b5ff5f91fecff71
