@@ -27,6 +27,31 @@ export const registeredMonsterSources = {
       "width": 1
     }
   },
+  "assets/sprites/monsters/registered/captain/idle-v1/sheet.png": {
+    "referenceBodyHeight": 252,
+    "gameBodyHeight": 80,
+    "fieldShadow": {
+      "height": 0.24,
+      "kind": "ground",
+      "width": 0.48
+    }
+  },
+  "assets/sprites/monsters/registered/captain/ready-v1/sheet.png": {
+    "battleShadow": {
+      "height": 0.1,
+      "opacity": 0.45,
+      "width": 0.48
+    }
+  },
+  "assets/sprites/monsters/registered/captain/walk-v1/sheet.png": {
+    "referenceBodyHeight": 252,
+    "gameBodyHeight": 80,
+    "fieldShadow": {
+      "height": 0.24,
+      "kind": "ground",
+      "width": 0.48
+    }
+  },
   "assets/sprites/monsters/standing-v1/down-left-v1/crystal-bat-idle-v1.png": {
     "referenceBodyHeight": 333,
     "gameBodyHeight": 40,
@@ -199,6 +224,41 @@ export const registeredMonsterSources = {
       "height": 0.625,
       "kind": "ground",
       "width": 1.25
+    }
+  },
+  "assets/sprites/monsters/registered/pursuer/idle-v1/sheet.png": {
+    "referenceBodyHeight": 252,
+    "gameBodyHeight": 80,
+    "fieldShadow": {
+      "height": 0.24,
+      "kind": "ground",
+      "width": 0.48
+    },
+    "battleShadow": {
+      "height": 0.1,
+      "opacity": 0.45,
+      "width": 0.48
+    }
+  },
+  "assets/sprites/monsters/registered/pursuer/ready-v1/sheet.png": {
+    "battleShadow": {
+      "height": 0.1,
+      "opacity": 0.45,
+      "width": 0.48
+    }
+  },
+  "assets/sprites/monsters/registered/pursuer/walk-v1/sheet.png": {
+    "referenceBodyHeight": 252,
+    "gameBodyHeight": 80,
+    "fieldShadow": {
+      "height": 0.24,
+      "kind": "ground",
+      "width": 0.48
+    },
+    "battleShadow": {
+      "height": 0.1,
+      "opacity": 0.45,
+      "width": 0.48
     }
   },
   "assets/sprites/monsters/standing-v1/down-left-v1/reed-crawler-idle-v1.png": {

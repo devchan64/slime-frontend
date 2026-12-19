@@ -1680,16 +1680,16 @@ files:
   sha256: 5b4a95c6590f3c60f62b11e1a889f5eb400c01564b4a553f78ee553a6e133221
 - path: assets/monsters/registered/pursuer/ready-v1/sheet.png
   source_path: assets/sprites/monsters/registered/pursuer/ready-v1/sheet.png
-  sha256: 8d422de3be3d0791c0e70e0873558243f388f857b0147d8ef3e9514f76d0f9f4
+  sha256: 6ea82b2d95988230aa2ff3d2924c616a25182f1da8a6bd85c6f2545382ed03a7
 - path: assets/monsters/registered/pursuer/ready-v1/sheet.animation.json
   source_path: assets/sprites/monsters/registered/pursuer/ready-v1/sheet.animation.json
-  sha256: 2290c775c257180d423895032615603274a76d2b77ff306f33307f50e6e814fa
+  sha256: 9de5f6d1cb40a2671eb760c27dfd077407a230d5fe714f009551d8b47ff3103f
 - path: assets/monsters/registered/captain/ready-v1/sheet.png
   source_path: assets/sprites/monsters/registered/captain/ready-v1/sheet.png
-  sha256: a5a9419c9ae618ac1fd4a8815934205e3887bb6e8a19a9dc9a918ccacff8716d
+  sha256: de1973282a70884dc13572a4d46d12d8558351e701fc9e1f20beb78e22e1f066
 - path: assets/monsters/registered/captain/ready-v1/sheet.animation.json
   source_path: assets/sprites/monsters/registered/captain/ready-v1/sheet.animation.json
-  sha256: d72069985dc32159ae69e40cf43a3e7b2246675fc811e0f167ad1e508058c2c5
+  sha256: 64858de6f105392f70d69cd4196a08ecbe071eed29de62845e12c36c6adca6c1
 - path: assets/monsters/registered/guard/idle-v1/sheet.png
   source_path: assets/sprites/monsters/registered/guard/idle-v1/sheet.png
   sha256: 4666b6ff3759ee1439b40f874445070baaa1c5c637ff45b5ddfa153cd3e5701b
@@ -1702,3 +1702,27 @@ files:
 - path: assets/monsters/registered/guard/walk-v1/sheet.animation.json
   source_path: assets/sprites/monsters/registered/guard/walk-v1/sheet.animation.json
   sha256: 8bd1c86c1adde6aaf25032edf04dfd552c3b89f3cebcc560c51872e9f202f775
+- path: assets/monsters/registered/pursuer/idle-v1/sheet.png
+  source_path: assets/sprites/monsters/registered/pursuer/idle-v1/sheet.png
+  sha256: e5a30bbbc8897d7013d34fed141fe4d9225355b56cb45557127b726e5c3282e1
+- path: assets/monsters/registered/pursuer/idle-v1/sheet.animation.json
+  source_path: assets/sprites/monsters/registered/pursuer/idle-v1/sheet.animation.json
+  sha256: 206de5c17678ad4db0cb62abca57230f45424a7749c7b290b02bf001fb0500a7
+- path: assets/monsters/registered/pursuer/walk-v1/sheet.png
+  source_path: assets/sprites/monsters/registered/pursuer/walk-v1/sheet.png
+  sha256: abbc6f3da5c14b204530902c4d97cc19c19bdcdb8341945d346824dfe4f317a9
+- path: assets/monsters/registered/pursuer/walk-v1/sheet.animation.json
+  source_path: assets/sprites/monsters/registered/pursuer/walk-v1/sheet.animation.json
+  sha256: b33677da4c1c308f036398587238fea1206e0a87c108a42385aa1b2cfc97a6ac
+- path: assets/monsters/registered/captain/idle-v1/sheet.png
+  source_path: assets/sprites/monsters/registered/captain/idle-v1/sheet.png
+  sha256: 9473622b8e0b57cc1521c0b2a216967d9926e6b3faefafb34760cb3ecb7ae1e5
+- path: assets/monsters/registered/captain/idle-v1/sheet.animation.json
+  source_path: assets/sprites/monsters/registered/captain/idle-v1/sheet.animation.json
+  sha256: c6e0030560b8de8549fdaa2e3075f3de5574c4bca8cab4c2e1c9a01c70361f6e
+- path: assets/monsters/registered/captain/walk-v1/sheet.png
+  source_path: assets/sprites/monsters/registered/captain/walk-v1/sheet.png
+  sha256: 694afb2f540cfda6ea3f690f3dc2945aa60178f80a07882a76a130fc42347c91
+- path: assets/monsters/registered/captain/walk-v1/sheet.animation.json
+  source_path: assets/sprites/monsters/registered/captain/walk-v1/sheet.animation.json
+  sha256: 2fbc991e942d42a9e98afa78265b0f4df7bee47370db31ac16006ef6bca57857

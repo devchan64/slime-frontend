@@ -94,26 +94,34 @@ test('캐릭터와 몬스터는 반복 반전에도 원본 프레임 기준으�
   }
 });
 
-test('병사 걷기 10프레임은 양쪽 방향에서 대기와 배율 및 발밑을 공유한다',()=>{
-  const profile=actorWalkingProfiles.guard;
+for(const id of ['guard','pursuer','captain']) test(id+' 걷기 10프레임은 양쪽 방향에서 대기와 배율 및 발밑을 공유한다',()=>{
+  const profile=actorWalkingProfiles[id];
   const clip=profile.sheet.animation.data.clips.find(item=>item.action==='walk'&&item.direction==='down_left');
   assert.equal(clip.frames.length,10);
   assert.equal(clip.loop,true);
   for(const flip of [false,true]){
-    const actor=createCharacterTestImage('guard');
+    const actor=createCharacterTestImage(id);
     actor.flipX=flip;
     actor.scaleX=80/(256*.75);
-    const pose=()=>[actor.originX,actor.originY,actor.scaleX];
+    // 가로 여백을 잘라낸 시트는 셀 너비가 달라 각 프레임의 앵커를 기준으로 검사한다.
+    const pose=()=>{
+      const sheet=actor.textureKey===profile.sheet.key?profile.sheet:ACTOR_IDLE_TEXTURES.find(item=>item.key===actor.textureKey);
+      const frame=sheet.animation.data.frames.find(item=>actor.frame.name.endsWith(':'+item.frameId));
+      const x=frame.anchor.x/frame.rect.width;
+      assert.equal(actor.originX,flip?1-x:x);
+      assert.equal(actor.originY,frame.anchor.y/frame.rect.height);
+      return [(frame.rect.height-frame.anchor.y)*actor.scaleX,actor.scaleX];
+    };
     updateBoardActorSprite(actor,'down_left',{rest:null,idle:0});
     const initial=pose();
     let time=0;
     for(const frame of clip.frames){
       assert.equal(updateBoardActorSprite(actor,'down_left',{rest:null,movement:time}),'walk');
-      assert.equal(actor.textureKey,'walk-guard');
-      assert.equal(actor.frame.name,'cell:monster.guard.walk@'+profile.sheet.animation.data.version+':'+frame.frameId);
+      assert.equal(actor.textureKey,'walk-'+id);
+      assert.equal(actor.frame.name,'cell:monster.'+id+'.walk@'+profile.sheet.animation.data.version+':'+frame.frameId);
       assert.deepEqual(pose(),initial);
       assert.equal(updateBoardActorSprite(actor,'down_left',{rest:null,idle:time}),'idle');
-      assert.equal(actor.textureKey,'idle-guard');
+      assert.equal(actor.textureKey,'idle-'+id);
       assert.deepEqual(pose(),initial);
       time+=frame.durationMs;
     }
