@@ -40,6 +40,7 @@ type PresentationActor={companion:ReturnType<typeof companionPresentationSheets>
 type PresentationExecution={actionEntry:BattleActionEntry;startedTimestamp:number;previousElapsedTime:number;hitTimes:number[];hitMarkers:PresentationHitMarker[];attackStart:number|null;clipDuration:number;totalDuration:number;actorObjects:PresentationActor[];effectGraphics:Phaser.GameObjects.Graphics;effectImage:Phaser.GameObjects.Image;effectReferenceHeight:number;effectDuration:number;hurtDuration:number;shadowGraphics:Phaser.GameObjects.Graphics;lastHitTimestamp:number|null;lastObservedHitTimestamp:number|null;reactionInitialOffset:number;reactionPeakOffset:number;actorApproachDistance:number;viewportWidth:number;viewportHeight:number};
 /** 기존 WebGL 장면 위의 전용 객체만 소유하며 서버 상태와 카메라를 변경하지 않는다. */
 export class BattleActionPresentation {
+  private playbackPausedAt:number|null=null;
   private currentActionTimeline=new BattleActionTimeline();
   private currentSessionBattleIdentity='';
   private activeActionExecution:PresentationExecution|null=null;
@@ -64,7 +65,7 @@ export class BattleActionPresentation {
     try{this.currentActionTimeline.synchronizeActionResults(currentBattleState,currentSessionIdentity,readBattleActionSettings().enabled);publishBattleActionBusy(this.isPresentationActive());}
     catch(currentPresentationError){this.currentActionTimeline.synchronizeActionResults(currentBattleState,currentSessionIdentity,false);this.failActionPresentation(currentPresentationError);}
   }
-  skipActionPresentation(currentFinishReason='skipped'){this.battleResultOverlay.clear();this.currentActionTimeline.pendingActionEntries.length=0;this.finishActionPresentation(currentFinishReason);}
+  skipActionPresentation(currentFinishReason='skipped'){this.playbackPausedAt=null;this.battleResultOverlay.clear();this.currentActionTimeline.pendingActionEntries.length=0;this.finishActionPresentation(currentFinishReason);}
   destroyActionPresentation(){this.skipActionPresentation();this.currentActionTimeline.clearActionTimeline();this.releaseSettingsListener();this.releaseSkipListener();this.spriteGeometryCache.clear();}
   private failActionPresentation(currentPresentationError:unknown){console.error('전투 액션 연출 중단',this.activeActionExecution?.actionEntry.executionIdentifier,currentPresentationError);this.skipActionPresentation('error');}
   private finishActionPresentation(currentFinishReason='completed'){
@@ -158,7 +159,15 @@ export class BattleActionPresentation {
     console.debug('전투 액션 연출 시작',{executionId:currentActionEntry.executionIdentifier,definitionVersion:BATTLE_PRESENTATION_DEFINITION.definitionVersion,clipPolicy:BATTLE_PRESENTATION_DEFINITION.attackClipPolicy,markers:this.activeActionExecution?.hitTimes});
     publishBattleActionBusy(true);
   }
-  updateActionPresentation(currentRenderTimestamp:number){
+  updateActionPresentation(currentRenderTimestamp:number, battlePlaybackBlocked=false){
+    if(battlePlaybackBlocked){
+      this.playbackPausedAt ??= currentRenderTimestamp;
+      return;
+    }
+    if(this.playbackPausedAt!==null){
+      if(this.activeActionExecution)this.activeActionExecution.startedTimestamp+=currentRenderTimestamp-this.playbackPausedAt;
+      this.playbackPausedAt=null;
+    }
     try{
       if(document.hidden||readMapViewportStatus()==='suspended'||!readBattleActionSettings().enabled){this.skipActionPresentation('hidden-or-disabled');return;}
       this.battleResultOverlay.update(currentRenderTimestamp);

@@ -190,6 +190,7 @@ export class MainScene extends Phaser.Scene {
   private fieldMotion = new FieldMotion();
   private cameraFollowPending = false;
   private battleMotion = new BattleMotion();
+  battlePlaybackBlocked = false;
   private battleActionPresentation:BattleActionPresentation|null=null;
   private movingObjects: {key:string;object:Phaser.GameObjects.Image;x:number;y:number;depth:number}[] = [];
   private actorCache: ActorWindowCache<Phaser.GameObjects.GameObject[]> | null = null;
@@ -936,7 +937,7 @@ export class MainScene extends Phaser.Scene {
     }
     this.updateMeadowWindFrames();
     updateFieldActorOcclusion(this);
-    this.battleActionPresentation?.updateActionPresentation(performance.now());
+    this.battleActionPresentation?.updateActionPresentation(performance.now(), this.battlePlaybackBlocked);
   }
   private selectionRippleFrame() {
     const finalSelectionFrame = SELECTION_RIPPLE_FRAME_COUNT - 1;

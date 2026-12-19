@@ -34,3 +34,22 @@ test('서버 승인 뒤에도 채팅 연결 전에는 준비 완료를 통지하
   assert.equal(currentReadyCount,1);currentCleanupCallbacks.forEach(currentCleanupCallback=>currentCleanupCallback?.());
  }finally{delete globalThis.loadingGateHarness;}
 });
+
+test('재접속 중 일시적인 검증 요청 실패 후 채팅까지 자동 복구한다',async()=>{
+ const originalTimerFunction=globalThis.setTimeout;
+ let pendingRetryCallback, currentRequestCount=0, currentReadyCount=0;
+ globalThis.loadingGateHarness={effects:[],useState:initialValue=>[initialValue,()=>{}]};
+ globalThis.setTimeout=callback=>{pendingRetryCallback=callback;return 1;};
+ try{
+  SponsorGate({client:{async request(){
+    if(++currentRequestCount===1)throw new TypeError('fetch failed');
+    return {attemptId:'attempt',displayUrl:null,text:'광고',verified:true,verification:'default_timer',generation:1,epoch:1,room:'battle'};
+  },async connectChat(){}},generation:1,epoch:1,room:'battle',onReady(){currentReadyCount++;},onExit(){}});
+  const cleanupGateEffect=globalThis.loadingGateHarness.effects[0]();
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(currentReadyCount,0);
+  await pendingRetryCallback();
+  assert.equal(currentReadyCount,1);
+  cleanupGateEffect();
+ }finally{globalThis.setTimeout=originalTimerFunction;delete globalThis.loadingGateHarness;}
+});

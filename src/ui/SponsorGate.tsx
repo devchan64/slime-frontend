@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
+import { ApiError } from '../client/response';
 import type { Client } from '../client/api';
 import { LocalizedError, noticeText, type Notice } from '../client/notice';
 import { useTranslation } from '../i18n';
@@ -17,7 +18,7 @@ export function SponsorGate({ client, generation, epoch, room, approved = false,
   const error = noticeText(errorNotice, locale, t);
   const [retry, setRetry] = useState(0);
   useEffect(() => {
-    if (approved && attempt) return;
+    if (approved) return;
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
     setError(''); setAttempt(null);
@@ -35,7 +36,14 @@ export function SponsorGate({ client, generation, epoch, room, approved = false,
           await client.connectChat();
           if (!cancelled) onReady();
         } else timer = setTimeout(poll, value.verification === 'default_timer' ? DEFAULT_AD_DISPLAY_MS : POLL_MS);
-      } catch (e) { if (!cancelled) setError(e as Error); }
+      } catch (e) {
+        if (cancelled) return;
+        const temporaryConnectionFailure = e instanceof TypeError ||
+          (e instanceof ApiError && e.status >= 500) ||
+          (e instanceof LocalizedError && ['network.requestTimeout', 'network.chatVerificationExpired'].includes(e.key));
+        if (temporaryConnectionFailure) timer = setTimeout(poll, POLL_MS);
+        else setError(e as Error);
+      }
     };
     void poll();
     return () => { cancelled = true; if (timer) clearTimeout(timer); };

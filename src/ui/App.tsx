@@ -349,6 +349,7 @@ export function App() {
             setStoryEntryGeneration(stateRef.current?.generation??null);
           }
         };
+        renderer.current.scene.battlePlaybackBlocked = battlePlaybackBlocked.current;
         renderer.current.scene.setBattleMode(currentBattleOverlayMode.current);
         const initialSceneSnapshot = (battleReport ? battleReportSceneSnapshot.current : null) ?? stateRef.current;
         if (initialSceneSnapshot && renderer.current) {
@@ -413,6 +414,12 @@ export function App() {
   const loadingRequested = !battleReport && (transferPending || (inWorld &&
     (renderFailed || sponsorPending || renderedLocation !== state.location.id || !connected || !state.location.roomReady || state.battle?.status === "PREPARING")));
   const { loading, minimumElapsed } = useMinimumLoading(loadingRequested);
+  const battlePlaybackBlocked = useRef(false);
+  useLayoutEffect(() => {
+    // 재연결 중 수신한 전투 결과는 로딩 창이 사라진 뒤에만 재생한다.
+    battlePlaybackBlocked.current = !battleReport && (loading || loadingRequested);
+    if (renderer.current) renderer.current.scene.battlePlaybackBlocked = battlePlaybackBlocked.current;
+  }, [loading, loadingRequested, battleReport]);
   useEffect(() => {
     if (pendingArrival || fieldPlayback || !state || storyEntryGeneration !== state.generation || !inWorld || loading || transferPending) return;
     if (busy || walking || state.me.mode !== "FIELD") return;
@@ -527,7 +534,7 @@ export function App() {
     setSelected(position);
     renderer.current?.scene.selectCell(position, true);
   };
-  useEffect(()=>{if(!connected)skipPendingBattleActions();},[connected]);
+
   const disabled = !!battleReport || busy || !connected || renderFailed || loading;
   useEffect(()=>{
     if(!pendingArrival || !state || disabled || fieldPlayback || renderer.current?.scene.isPlayingFieldDirection)return;
@@ -583,7 +590,7 @@ export function App() {
           <h2>{renderFailed ? t('app.loadingFailed') : t('app.loading')}</h2>
           <FieldInterruptionNotice interruption={state?.me.lastFieldInterruption} battleId={battle?.id} />
           {preparationError && <p role="alert">{preparationError}</p>}
-          {state && <SponsorGate key={sponsorKey} client={client}
+          {state && connected && <SponsorGate key={sponsorKey} client={client}
             generation={state.generation} epoch={state.epoch} room={state.location.chatRoomId} approved={!sponsorPending}
             onReady={() => {
               const current = stateRef.current;

@@ -42,7 +42,9 @@ export function updateBoardActorSprite(actorRenderImage: Phaser.GameObjects.Imag
     const elapsed=actorRenderImage.scene.time.now+actorRenderImage.getData('idlePhaseOffset');
     const movement=actions.walk && actorRenderImage.scene.textures.exists(actions.walk.sheet.key)
       ? actorPlaybackState.movement : undefined;
-    const companionBattleReady=actorRenderImage.getData('companionBattleReady');
+    // 라온과 미레의 준비 자세는 전투 액션 연출에서만 사용한다.
+    const companionBattleReady=companionId==='raon'||companionId==='mire'
+      ? undefined : actorRenderImage.getData('companionBattleReady');
     if(movement===undefined && companionBattleReady && actorRenderImage.scene.textures.exists(companionBattleReady.key)){
       playActorSpriteFrame(actorRenderImage,companionBattleReady,elapsed,actorRenderImage.flipX,companionBattleReady.clipId);
       actorRenderImage.setScale(actorRenderImage.getData('actorDisplayHeight')/companionBattleReady.bodyHeight);

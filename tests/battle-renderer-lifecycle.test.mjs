@@ -343,3 +343,23 @@ for(const currentCompanionId of ['doyun','raon','mire']) test(currentCompanionId
   currentBattleFixture.currentRendererInstance.skipActionPresentation();
   assertRendererRestored(currentBattleFixture);
 });
+
+test('재접속 대기 중 타격 시간과 추가 공격을 보존하고 복구 후 한 번씩 표시한다',()=>{
+ const currentTestFixture=createRendererFixture();
+ const {currentRendererInstance,currentActionBattle,currentSceneRecord}=currentTestFixture;
+ currentRendererInstance.updateActionPresentation(100,true);
+ const nextBattleSnapshot={...currentActionBattle,log:[...currentActionBattle.log,{...currentActionBattle.log[0],executionId:'second'}]};
+ currentRendererInstance.synchronizePresentationState(nextBattleSnapshot,'local-test');
+ currentRendererInstance.updateActionPresentation(40100,true);
+ assert.equal(currentSceneRecord.game.canvas.dataset.battleEffect,undefined);
+ currentRendererInstance.updateActionPresentation(40100,false);
+ currentRendererInstance.updateActionPresentation(41000);
+ assert.equal(currentSceneRecord.game.canvas.dataset.battleEffect,'impact');
+ currentRendererInstance.updateActionPresentation(41700);
+ currentRendererInstance.synchronizePresentationState(nextBattleSnapshot,'local-test');
+ currentRendererInstance.updateActionPresentation(41800);
+ currentRendererInstance.updateActionPresentation(42800);
+ assert.equal(currentSceneRecord.game.canvas.dataset.battleEffect,'impact');
+ currentRendererInstance.updateActionPresentation(43500);
+ assertRendererRestored(currentTestFixture);
+});
