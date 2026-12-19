@@ -1674,16 +1674,16 @@ files:
   sha256: 1e58250bd892c81e14c2e4971e8607f9e5e76120f3a545845ad4873f631a2147
 - path: assets/monsters/registered/guard/ready-v1/sheet.png
   source_path: assets/sprites/monsters/registered/guard/ready-v1/sheet.png
-  sha256: 9c0bcd33ac6451b33c921bb7a8959d116528dcf950248d439adda800041958b0
+  sha256: 4fae992d4ffb0f968ae0fdd46ab6f7cb9dfe4bfbb733c60b38db1d4786394350
 - path: assets/monsters/registered/guard/ready-v1/sheet.animation.json
   source_path: assets/sprites/monsters/registered/guard/ready-v1/sheet.animation.json
-  sha256: 3248a1b9ab780b5875cd389f8939954da10fba5dd387e3e0225b82d3a1aeec54
+  sha256: ab732798b3b8403c9f8dbd86d711c833d72d01efe1617bcc5be83aa482eb7837
 - path: assets/monsters/registered/pursuer/ready-v1/sheet.png
   source_path: assets/sprites/monsters/registered/pursuer/ready-v1/sheet.png
-  sha256: 034db2f1ebdec00095149b0b0a6ce5bca4d3f9b885fefaf50644e9b9010a16f5
+  sha256: 8d422de3be3d0791c0e70e0873558243f388f857b0147d8ef3e9514f76d0f9f4
 - path: assets/monsters/registered/pursuer/ready-v1/sheet.animation.json
   source_path: assets/sprites/monsters/registered/pursuer/ready-v1/sheet.animation.json
-  sha256: e17a3e2013258b1164316130280a421f8b74372522189df576c06f4bec1ab487
+  sha256: 2290c775c257180d423895032615603274a76d2b77ff306f33307f50e6e814fa
 - path: assets/monsters/registered/captain/ready-v1/sheet.png
   source_path: assets/sprites/monsters/registered/captain/ready-v1/sheet.png
   sha256: a5a9419c9ae618ac1fd4a8815934205e3887bb6e8a19a9dc9a918ccacff8716d
