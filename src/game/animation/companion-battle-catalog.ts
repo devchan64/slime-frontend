@@ -2,6 +2,7 @@
 import {sheets} from './ledger.generated';
 export const companionBattleCatalog = [
   {actorId:"doyun",direction:"down_right" as const,
+    attack:{meta:sheets["assets/characters/doyun/animations/attack/attack-v1.animation.json"],clipId:"attack.down_right",source:{"bodyReference":{"frameId":"frame.0","headY":83},"referenceBodyHeight":171},url:new URL("../../../../slime-assets/assets/characters/doyun/animations/attack/attack-v1.png",import.meta.url).href},
     ready:{meta:sheets["assets/characters/doyun/animations/ready/ready-v1.animation.json"],clipId:"ready.down_right",source:{"referenceBodyHeight":250},url:new URL("../../../../slime-assets/assets/characters/doyun/animations/ready/ready-v1.png",import.meta.url).href},
   },
   {actorId:"mire",direction:"down_right" as const,
