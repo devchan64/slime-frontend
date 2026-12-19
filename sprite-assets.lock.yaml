@@ -1774,3 +1774,9 @@ files:
 - path: assets/characters/harin/animations/idle/idle-v1.animation.json
   source_path: assets/characters/harin/animations/idle/idle-v1.animation.json
   sha256: f90a52e10a06936c217ed053c869eed4623203912ebd276eb6018d0ca325af03
+- path: assets/characters/harin/animations/walk/walk-v1.png
+  source_path: assets/characters/harin/animations/walk/walk-v1.png
+  sha256: af273099150b0114e9e6b72b0fb8c0d606fa3600711ad90e5f8bf22fc3dae25c
+- path: assets/characters/harin/animations/walk/walk-v1.animation.json
+  source_path: assets/characters/harin/animations/walk/walk-v1.animation.json
+  sha256: ec41a7d9058ccdb24bcd258dedc61fafad1fd4a838910f47b69dbf4a85863b7f
