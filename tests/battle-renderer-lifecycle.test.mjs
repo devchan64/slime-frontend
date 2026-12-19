@@ -291,17 +291,19 @@ test('적대 사람과 아군 몬스터도 진영과 독립적으로 외형을 �
  }
 });
 
-test('라온과 미레는 전용 대기를 사용하고 미레는 전용 공격 배율을 유지한다',()=>{
+test('라온과 미레는 전투 준비에서 전용 공격으로 전환할 때 신장과 발 위치를 유지한다',()=>{
  for(const companion of ['mire','raon','unknown']){
   const fixture=createRendererFixture({companion});
   const sheets=companionBattleSheets(companion);
-  const image=fixture.currentSceneRecord.children.list.find(entry=>entry.texture===(sheets?.idle.key??'human'));
+  const image=fixture.currentSceneRecord.children.list.find(entry=>entry.texture===(sheets?.ready?.key??sheets?.idle.key??'human'));
   assert.ok(image);
   if(companion!=='unknown')assert.ok(sheets?.idle && sheets?.walk);
   if(sheets?.attack){
-   const height=image.scaleX*sheets.idle.bodyHeight;
+   const height=image.scaleX*sheets.ready.bodyHeight;
+   const originalGroundPosition=image.y;
    fixture.currentRendererInstance.updateActionPresentation(400);
    assert.equal(image.texture,sheets.attack.key);
+   assert.equal(image.y,originalGroundPosition);
    assert.ok(Math.abs(image.scaleX*sheets.attack.bodyHeight-height)<1e-6);
   }
   fixture.currentRendererInstance.skipActionPresentation();
@@ -310,14 +312,14 @@ test('라온과 미레는 전용 대기를 사용하고 미레는 전용 공격 
 });
 
 test('동료 프로필의 원화 방향은 진영별 대기와 공격에 동일하게 적용된다',()=>{
-  const {idle}=companionBattleSheets('mire');
-  const original=idle.direction;
+  const {ready}=companionBattleSheets('mire');
+  const original=ready.direction;
   try{
     for(const direction of ['down_left','down_right']){
-      idle.direction=direction;
+      ready.direction=direction;
       for(const actorSide of ['ally','enemy']){
         const fixture=createRendererFixture({companion:'mire',actorSide,targetSide:actorSide==='ally'?'enemy':'ally'});
-        const image=fixture.currentSceneRecord.children.list.find(entry=>entry.texture===idle.key);
+        const image=fixture.currentSceneRecord.children.list.find(entry=>entry.texture===ready.key);
         const mirror=(direction==='down_left')===(actorSide==='ally');
         assert.equal(image.flipX,mirror);
         fixture.currentRendererInstance.updateActionPresentation(400);
@@ -325,5 +327,19 @@ test('동료 프로필의 원화 방향은 진영별 대기와 공격에 동일�
         fixture.currentRendererInstance.skipActionPresentation();
       }
     }
-  }finally{idle.direction=original;}
+  }finally{ready.direction=original;}
+});
+
+for(const currentCompanionId of ['doyun','raon','mire']) test(currentCompanionId+'의 야외 대기는 유지하고 전투에서는 준비 동작 15장을 반복한다',()=>{
+  const currentBattleSheets=companionBattleSheets(currentCompanionId);
+  assert.equal(currentBattleSheets.idle.animation.data.animationId,'character.'+currentCompanionId+'.idle');
+  const currentReadySheet=currentBattleSheets.ready;
+  assert.equal(currentReadySheet.animation.data.animationId,'character.'+currentCompanionId+'.ready');
+  assert.equal(currentReadySheet.clip.frames.length,15);
+  assert.equal(currentReadySheet.clip.loop,true);
+  assert.equal(currentReadySheet.clip.frames.reduce((sum,frame)=>sum+frame.durationMs,0),2500);
+  const currentBattleFixture=createRendererFixture({companion:currentCompanionId});
+  assert.ok(currentBattleFixture.currentSceneRecord.children.list.some(item=>item.texture===currentReadySheet.key));
+  currentBattleFixture.currentRendererInstance.skipActionPresentation();
+  assertRendererRestored(currentBattleFixture);
 });

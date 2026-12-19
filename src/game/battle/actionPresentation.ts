@@ -1,4 +1,4 @@
-import {companionBattleSheets} from '../animation/companionBattle';
+import {companionPresentationSheets} from '../animation/companionBattle';
 import {battleMonsterAppearance,battleAttackMotion} from './unitAppearance';
 import {frontDistances} from '../animation/ledger.generated';
 import {combatActorKind} from '../animation/monsterProfiles';
@@ -36,7 +36,7 @@ const PRESENTATION_EFFECT_DURATION=BATTLE_PRESENTATION_DEFINITION.effectDuration
 const PRESENTATION_MAX_DURATION=BATTLE_PRESENTATION_DEFINITION.maximumDurationMs;
 const ACTION_LAYOUT_DURATION=BATTLE_PRESENTATION_DEFINITION.layoutDurationMs;
 const ACTION_RECOVERY_DURATION=BATTLE_PRESENTATION_DEFINITION.recoveryDurationMs;
-type PresentationActor={companion:ReturnType<typeof companionBattleSheets>;renderImage:Phaser.GameObjects.Image;actorKind:IdleActorKind;displayHeight:number;basePositionX:number;basePositionY:number;frameGeometry:Map<string,SpriteHitGeometry>;hitGeometry:Map<string,SpriteHitGeometry>;actorNameLabel:Phaser.GameObjects.Text|null};
+type PresentationActor={companion:ReturnType<typeof companionPresentationSheets>;renderImage:Phaser.GameObjects.Image;actorKind:IdleActorKind;displayHeight:number;basePositionX:number;basePositionY:number;frameGeometry:Map<string,SpriteHitGeometry>;hitGeometry:Map<string,SpriteHitGeometry>;actorNameLabel:Phaser.GameObjects.Text|null};
 type PresentationExecution={actionEntry:BattleActionEntry;startedTimestamp:number;previousElapsedTime:number;hitTimes:number[];hitMarkers:PresentationHitMarker[];attackStart:number|null;clipDuration:number;totalDuration:number;actorObjects:PresentationActor[];effectGraphics:Phaser.GameObjects.Graphics;effectImage:Phaser.GameObjects.Image;effectReferenceHeight:number;effectDuration:number;hurtDuration:number;shadowGraphics:Phaser.GameObjects.Graphics;lastHitTimestamp:number|null;lastObservedHitTimestamp:number|null;reactionInitialOffset:number;reactionPeakOffset:number;actorApproachDistance:number;viewportWidth:number;viewportHeight:number};
 /** 기존 WebGL 장면 위의 전용 객체만 소유하며 서버 상태와 카메라를 변경하지 않는다. */
 export class BattleActionPresentation {
@@ -106,7 +106,7 @@ export class BattleActionPresentation {
         const currentDisplayHeight=currentBaseHeight*actorSize(battleMonsterAppearance(currentUnitRecord)).scale;
         const currentBasePositionX=currentViewOrigin.x+currentViewWidth*(currentActorUnits.length===1?0.5:currentActorIndex===0?0.34:0.66);
         const currentRenderImage=createActorIdleImage(this.currentRenderScene,currentActorKind,{x:currentBasePositionX,y:currentGroundPosition},currentDisplayHeight,'down_left',currentUnitRecord.id).setDepth(PRESENTATION_LAYER_DEPTH+2);
-        const companion=currentActorKind==='human'?companionBattleSheets(currentUnitRecord.storyCompanion):undefined;
+        const companion=currentActorKind==='human'?companionPresentationSheets(currentUnitRecord.storyCompanion):undefined;
         const currentReadyAsset=currentActorKind==='human'?companion?.idle??HUMAN_READY_ASSET:MONSTER_READY_ASSETS[battleMonsterKind(currentActorKind)];
         if(currentReadyAsset){
           if(!this.currentRenderScene.textures.exists(currentReadyAsset.key))throw Error('전투 준비 시트가 로드되지 않았습니다: '+currentActorKind);

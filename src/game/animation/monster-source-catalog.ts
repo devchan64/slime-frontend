@@ -149,6 +149,13 @@ export const registeredMonsterSources = {
       "width": 0.95
     }
   },
+  "assets/sprites/monsters/registered/guard/attack-v1/sheet.png": {
+    "battleShadow": {
+      "height": 0.1,
+      "opacity": 0.45,
+      "width": 0.48
+    }
+  },
   "assets/sprites/monsters/registered/guard/idle-v1/sheet.png": {
     "referenceBodyHeight": 252,
     "gameBodyHeight": 80,

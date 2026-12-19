@@ -3,7 +3,7 @@ import {companionBattleCatalog} from './companion-battle-catalog';
 import {resolveActorBodyHeight} from './actorBodyHeight';
 import {CellAnimation} from './cellAnimation';
 
-function companionSheet(direction:'down_left'|'down_right',binding:typeof companionBattleCatalog[number]['attack']){
+function companionSheet(direction:'down_left'|'down_right',binding:NonNullable<typeof companionBattleCatalog[number]['attack'|'ready']>){
   const {meta,source,clipId,url}=binding;
   const animation=new CellAnimation(meta);
   const clip=animation.data.clips.find(entry=>entry.clipId===clipId);
@@ -12,7 +12,7 @@ function companionSheet(direction:'down_left'|'down_right',binding:typeof compan
     bodyHeight:resolveActorBodyHeight(source,meta)};
 }
 
-const attacks=new Map(companionBattleCatalog.map(entry=>[entry.actorId,companionSheet(entry.direction,entry.attack)]));
+const companionBattleBindings=new Map(companionBattleCatalog.map(entry=>[entry.actorId,entry]));
 
 function boardSheet(binding:NonNullable<ReturnType<typeof companionMotion>>['idle']){
   const {sheet,clip,bodyHeight}=binding;
@@ -23,8 +23,10 @@ function boardSheet(binding:NonNullable<ReturnType<typeof companionMotion>>['idl
 function createSheets(id:string){
   const actions=companionMotion(id);
   if(!actions?.walk || !actions.idle.sheet.transparent || !actions.walk.sheet.transparent)return;
-  const attack=attacks.get(id);
-  return {idle:boardSheet(actions.idle),walk:boardSheet(actions.walk),...(attack?{attack}:{})};
+  const currentBattleBinding=companionBattleBindings.get(id);
+  const attack=currentBattleBinding?.attack && companionSheet(currentBattleBinding.direction,currentBattleBinding.attack);
+  const ready=currentBattleBinding?.ready && companionSheet(currentBattleBinding.direction,currentBattleBinding.ready);
+  return {idle:boardSheet(actions.idle),walk:boardSheet(actions.walk),...(ready?{ready}:{}),...(attack?{attack}:{})};
 }
 
 const cache=new Map<string,ReturnType<typeof createSheets>>();
@@ -32,4 +34,9 @@ export function companionBattleSheets(id?:string){
   if(!id)return;
   if(!cache.has(id))cache.set(id,createSheets(id));
   return cache.get(id);
+}
+
+export function companionPresentationSheets(id?:string){
+  const currentBattleSheets=companionBattleSheets(id);
+  return currentBattleSheets?.ready ? {...currentBattleSheets,idle:currentBattleSheets.ready} : currentBattleSheets;
 }

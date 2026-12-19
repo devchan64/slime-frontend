@@ -35,6 +35,12 @@ export function updateBoardActorSprite(actorRenderImage: Phaser.GameObjects.Imag
     const elapsed=actorRenderImage.scene.time.now+actorRenderImage.getData('idlePhaseOffset');
     const movement=actions.walk && actorRenderImage.scene.textures.exists(actions.walk.sheet.key)
       ? actorPlaybackState.movement : undefined;
+    const companionBattleReady=actorRenderImage.getData('companionBattleReady');
+    if(movement===undefined && companionBattleReady && actorRenderImage.scene.textures.exists(companionBattleReady.key)){
+      playActorSpriteFrame(actorRenderImage,companionBattleReady,elapsed,actorRenderImage.flipX,companionBattleReady.clipId);
+      actorRenderImage.setScale(actorRenderImage.getData('actorDisplayHeight')/companionBattleReady.bodyHeight);
+      return 'idle';
+    }
     return renderCompanionMotion(actorRenderImage,actions,actorRenderImage.getData('actorDisplayHeight'),elapsed,movement);
   }
   const currentActorKind = actorRenderImage.getData("actorIdleKind") as IdleActorKind;

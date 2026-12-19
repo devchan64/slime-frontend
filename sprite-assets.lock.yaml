@@ -1726,3 +1726,33 @@ files:
 - path: assets/monsters/registered/captain/walk-v1/sheet.animation.json
   source_path: assets/sprites/monsters/registered/captain/walk-v1/sheet.animation.json
   sha256: 2fbc991e942d42a9e98afa78265b0f4df7bee47370db31ac16006ef6bca57857
+- path: assets/characters/doyun/animations/ready/ready-v1.png
+  source_path: assets/characters/doyun/animations/ready/ready-v1.png
+  sha256: e77c85c6e6bff4ae94e13bfddff80dda3f8a40a367631058ca62c1dd81e052ea
+- path: assets/characters/doyun/animations/ready/ready-v1.animation.json
+  source_path: assets/characters/doyun/animations/ready/ready-v1.animation.json
+  sha256: 8ccfe1e4c2c0c6619db9db8a7db1cd2c00da623a97a6a09eeaad296df71800dc
+- path: assets/characters/raon/animations/ready/ready-v1.png
+  source_path: assets/characters/raon/animations/ready/ready-v1.png
+  sha256: 36a66394e47dbf6d3d0ba5723f3efaeb7873159873274d5c0b30aa2e63c41af8
+- path: assets/characters/raon/animations/ready/ready-v1.animation.json
+  source_path: assets/characters/raon/animations/ready/ready-v1.animation.json
+  sha256: b294b9a228867876c04ef48d16eae331b2a6dac5a68968fe5bcce4b71e1a880f
+- path: assets/characters/mire/animations/ready/ready-v1.png
+  source_path: assets/characters/mire/animations/ready/ready-v1.png
+  sha256: c00143d6c2e2388df83c8fa05a4cb07d87847fc481c5c22bfb6241156bab0a2c
+- path: assets/characters/mire/animations/ready/ready-v1.animation.json
+  source_path: assets/characters/mire/animations/ready/ready-v1.animation.json
+  sha256: 8cc0d583c412e45b3369582d8ccadc527297160c3b0c1d06db39fac390452132
+- path: assets/monsters/registered/guard/attack-v1/sheet.png
+  source_path: assets/sprites/monsters/registered/guard/attack-v1/sheet.png
+  sha256: 45ff83c6143278c3e281c5b971f2881ae9daf4b89b93a541576de06a937dcffb
+- path: assets/monsters/registered/guard/attack-v1/sheet.animation.json
+  source_path: assets/sprites/monsters/registered/guard/attack-v1/sheet.animation.json
+  sha256: 4c6789e971fc75b1efe4c789c6ac6b9b4e2e0c68756f2d64631cf2923dcc1e8b
+- path: assets/characters/raon/animations/attack/attack-v1.png
+  source_path: assets/characters/raon/animations/attack/attack-v1.png
+  sha256: 7ab5246ac924067b33330ec3ea53ed6161d2e7a128ec0cc0d7a882ef481010f6
+- path: assets/characters/raon/animations/attack/attack-v1.animation.json
+  source_path: assets/characters/raon/animations/attack/attack-v1.animation.json
+  sha256: 1dc1c4d62c7104bbbcc7911af5e7ae2283888205e0a97a8a58806d48325b3117

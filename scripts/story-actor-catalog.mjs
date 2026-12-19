@@ -99,21 +99,19 @@ function updateCatalog(output,source,check,message){
   writeFileSync(output,source);
 }
 
-// 대기와 걷기는 스토리와 같은 카탈로그에서 읽고 전투 전용 공격만 추가한다.
+// 대기와 걷기는 스토리와 같은 카탈로그에서 읽고 전투 준비와 공격을 추가한다.
 export function prepareCompanionBattleCatalog(ledger,output,check){
   const bindings=[...ledger.stories.values()];
-  const attacks=bindings.filter(entry=>entry.context==='battle'&&entry.action==='attack');
+  const battleActionBindings=bindings.filter(entry=>entry.context==='battle'&&['ready','attack'].includes(entry.action));
   const lines=["// prepare:sprite-assets로 생성한 동료 전투 시트", "import {sheets} from './ledger.generated';",'export const companionBattleCatalog = ['];
-  const registered=new Set();
-  for(const attack of attacks.sort((a,b)=>a.actorId.localeCompare(b.actorId))){
-    const actorId=attack.actorId;
+  for(const actorId of [...new Set(battleActionBindings.map(entry=>entry.actorId))].sort()){
     const idle=bindings.find(entry=>entry.actorId===actorId&&entry.context==='story'&&entry.action==='idle');
-    if(!idle||registered.has(actorId))throw Error('동료 전투 대기 누락 또는 공격 중복 '+actorId);
-    registered.add(actorId);
-    if(!['down_left','down_right'].includes(attack.direction)||idle.direction!==attack.direction)
-      throw Error('동료 전투 원화 방향 불일치 '+actorId);
-    lines.push('  {actorId:'+JSON.stringify(actorId)+',direction:'+JSON.stringify(attack.direction)+' as const,');
-    for(const {action,clipId,sheetPrefix} of [attack]){
+    if(!idle||!['down_left','down_right'].includes(idle.direction))throw Error('동료 전투 대기 누락 또는 방향 오류 '+actorId);
+    lines.push('  {actorId:'+JSON.stringify(actorId)+',direction:'+JSON.stringify(idle.direction)+' as const,');
+    const registeredBattleActions=new Set();
+    for(const {action,clipId,sheetPrefix,direction} of battleActionBindings.filter(entry=>entry.actorId===actorId)){
+      if(direction!==idle.direction||registeredBattleActions.has(action))throw Error('동료 전투 원화 방향 불일치 또는 동작 중복 '+actorId);
+      registeredBattleActions.add(action);
       const path=sheetPrefix+'.animation.json';
       const data=sheetData(path);
       if(!data.clips.some(clip=>clip.clipId===clipId&&clip.action===action))throw Error('동료 전투 클립 불일치 '+path);

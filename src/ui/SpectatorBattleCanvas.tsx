@@ -1,6 +1,6 @@
 import {firstHitMarkerFrame} from '../game/animation/cellAnimation';
 import {shouldMirrorPresentationActor} from '../game/battle/actionLayout';
-import {companionBattleSheets} from '../game/animation/companionBattle';
+import {companionPresentationSheets} from '../game/animation/companionBattle';
 import {useEffect, useRef} from 'preact/hooks';
 import type {State} from '../client/types';
 import {BOARD_IDLE_ASSETS, type IdleActorKind} from '../game/animation/idleActors';
@@ -48,7 +48,7 @@ export function SpectatorBattleCanvas({battle, label, showEffects}: {battle:Spec
       height:number, elapsed:number, attackAsset?:typeof HUMAN_SLASH_ASSET | typeof MONSTER_ATTACK_ASSETS[string], facesRight?:boolean) {
       if (!context) return;
       const kind = spectatorActorKind(unit);
-      const companion=kind==='human'?companionBattleSheets(unit.storyCompanion):undefined;
+      const companion=kind==='human'?companionPresentationSheets(unit.storyCompanion):undefined;
       const idleAsset = companion?.idle ?? BOARD_IDLE_ASSETS[Object.hasOwn(BOARD_IDLE_ASSETS,kind) ? kind as IdleActorKind : 'slime'];
       const selectedActorAction=selectActorSpriteAction<ActorSpriteSheet,'idle'|'attack'>(
         {idle:idleAsset,attack:attackAsset},{idle:elapsed,attack:attackAsset?elapsed:undefined});
@@ -73,7 +73,7 @@ export function SpectatorBattleCanvas({battle, label, showEffects}: {battle:Spec
       if (!actor || !target) return false;
       const kind = spectatorActorKind(actor);
       const motion = battleAttackMotion(kind,{action:scene.action,presentationMotion:scene.motion});
-      const companionAttack=motion==='slash'?companionBattleSheets(actor.storyCompanion)?.attack:undefined;
+      const companionAttack=motion==='slash'?companionPresentationSheets(actor.storyCompanion)?.attack:undefined;
       const attackAsset = motion==='slash' ? companionAttack ?? HUMAN_SLASH_ASSET :
         motion==='monster' && Object.hasOwn(MONSTER_ATTACK_ASSETS,kind) ? MONSTER_ATTACK_ASSETS[kind] : undefined;
       const attackClip = companionAttack?.clip ?? attackAsset?.animation.data.clips[0];
