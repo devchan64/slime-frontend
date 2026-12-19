@@ -571,6 +571,11 @@ export function App() {
         ...(selectedActionIdentifier ? { actionId: selectedActionIdentifier } : {}),
         ...(type === "MOVE" ? { position: selected } : {}),
       },
+    }, () => {
+      // 좁은 화면에서 확정 버튼까지 스크롤해도 다음 행동은 전장에서 볼 수 있게 한다.
+      if (type === "AUTO_PLAY" ? requestedAutomaticState : ["MOVE", "ATTACK", "SKILL", "GUARD", "END_TURN"].includes(type)) {
+        container.current?.scrollIntoView({block:"nearest", inline:"nearest", behavior:"instant"});
+      }
     });
   const sessionRecoveryButton = <button class="subtle" disabled={busy} onClick={() => {
     if (requiresSessionLogin) {

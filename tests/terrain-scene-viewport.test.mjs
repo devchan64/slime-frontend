@@ -287,9 +287,10 @@ test('전투 이동은 필드 좌표 대신 본인 유닛의 보간 좌표를 �
  scene.battleMotion.offset=()=>({x:-12,y:-4});
  scene.calculateActorPlacement=cell=>{assert.deepEqual(cell,position);return {x:100,y:60};};
  const centers=[];
- scene.cameras={main:{centerOn:(x,y)=>centers.push([x,y])}};
- scene.followMovingPlayer();
- assert.deepEqual(centers,[[88,16]]);
+ scene.cameras={main:{scrollX:-100,scrollY:-50,width:200,height:100,centerOn:(x,y)=>centers.push([x,y])}};
+ scene.followMovingPlayer(0);
+ scene.followMovingPlayer(240);
+ assert.deepEqual(centers,[[0,0],[88,16]]);
 });
 
 test('프레임 지연으로 이동이 끝나도 카메라를 최종 좌표에 한 번 동기화한다',()=>{
@@ -443,4 +444,17 @@ test('스토리 자동 열기는 본인 이동이 끝난 렌더 이후 한 번�
  currentGameEvents.emit('postrender');
  assert.equal(storyOpeningCount,1);
  assert.equal(currentGameEvents.listenerCount('postrender'),0);
+});
+
+for (const side of ['ally','enemy']) test(`전투 ${side} 이동 시작 시 스크롤하고 도착 후 카메라를 놓는다`,()=>{
+ const scene=new MainScene(()=>{},()=>{},()=>{});
+ const position={column:4,row:2};
+ scene.state={me:{id:'hero'},battle:{units:[{id:'hero'},{id:'walker',position,side}]}};
+ scene.battleMotion.isMovementActive=(id,time)=>id==='walker' && time<600;
+ scene.battleMotion.offset=(_,time)=>({x:Math.min(time,600)-600,y:0});
+ scene.calculateActorPlacement=cell=>{assert.equal(cell,position);return {x:700,y:100};};
+ const centers=[];
+ scene.cameras={main:{scrollX:-100,scrollY:-50,width:200,height:100,centerOn:(x,y)=>centers.push([x,y])}};
+ for (const time of [0,120,240,600,700]) scene.followMovingPlayer(time);
+ assert.deepEqual(centers,[[0,0],[110,30],[340,60],[700,60]]);
 });

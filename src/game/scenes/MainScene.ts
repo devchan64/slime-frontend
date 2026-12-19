@@ -189,6 +189,7 @@ export class MainScene extends Phaser.Scene {
   private state: State | null = null;
   private fieldMotion = new FieldMotion();
   private cameraFollowPending = false;
+  private battleFollow?: {id:string; x:number; y:number; started:number};
   private battleMotion = new BattleMotion();
   battlePlaybackBlocked = false;
   private battleActionPresentation:BattleActionPresentation|null=null;
@@ -642,6 +643,7 @@ export class MainScene extends Phaser.Scene {
     this.buildingLayerObjects.clear();
     this.sceneryLayerSignature = "";
     this.sceneryLayerObjects.clear();
+    this.battleFollow = undefined;
     this.cameraFollowPending = false;
     if (this.loadFailed) return;
     const releaseMapGestureListeners=bindMapGestureCancellation(this.game.canvas,document,window,()=>{this.panStart=null;});
@@ -1421,19 +1423,37 @@ export class MainScene extends Phaser.Scene {
     calculateActorPlacement(actorLogicalPosition, actorSize(actorAppearanceData).tiles, this.surface(), this.project, this.depth);
   private annotationDepth = () => mapAnnotationDepth(this.viewSurface!);
 
-  /** 자기 플레이어의 보간 이동 구간에만 카메라를 함께 이동한다. */
-  private followMovingPlayer() {
+  /** 야외에서는 본인만, 전투에서는 이동 중인 유닛을 따라간다. */
+  private followMovingPlayer(currentRenderTimestamp = performance.now()) {
     const currentGameState = this.state;
     if (!currentGameState || !currentGameState.me || this.panStart) {
+      this.battleFollow = undefined;
       this.cameraFollowPending = false;
       return;
     }
-    const currentRenderTimestamp = performance.now();
     if (this.battleActionPresentation?.isPresentationActive()) return;
     const battle = currentGameState.battle;
-    const motion = battle ? this.battleMotion : this.fieldMotion;
-    const actorId = battle ? currentGameState.me.id : `member:${currentGameState.me.id}`;
-    const currentMovementActive = motion.isMovementActive(actorId, currentRenderTimestamp);
+    if (battle) {
+      const now = currentRenderTimestamp;
+      const moving = (id:string) => this.battleMotion.isMovementActive(id, now);
+      const previous = this.battleFollow;
+      const id = previous && moving(previous.id) ? previous.id :
+        battle.units.find(unit => moving(unit.id))?.id;
+      const active = id !== undefined;
+      const target = id ?? previous?.id ?? (this.cameraFollowPending ? currentGameState.me.id : undefined);
+      this.cameraFollowPending = false;
+      if (!target) return;
+      if (active && previous?.id !== target) {
+        const camera = this.cameras.main;
+        this.battleFollow = {id:target, x:camera.scrollX + camera.width / 2,
+          y:camera.scrollY + camera.height / 2, started:now};
+      }
+      if (!active) this.battleFollow = undefined;
+      this.centerPlayerCamera(now, target);
+      return;
+    }
+    this.battleFollow = undefined;
+    const currentMovementActive = this.fieldMotion.isMovementActive(`member:${currentGameState.me.id}`, currentRenderTimestamp);
     if (!currentMovementActive && !this.cameraFollowPending) return;
     this.cameraFollowPending = currentMovementActive;
     this.centerPlayerCamera(currentRenderTimestamp);
@@ -1445,21 +1465,29 @@ export class MainScene extends Phaser.Scene {
     this.centerPlayerCamera(currentRenderTimestamp);
   }
 
-  private centerPlayerCamera(currentRenderTimestamp: number) {
+  private centerPlayerCamera(currentRenderTimestamp: number, followId?:string) {
     const currentGameState = this.state;
     if (!currentGameState || this.battleActionPresentation?.isPresentationActive()) return;
     const battle = currentGameState.battle;
-    const actorId = battle ? currentGameState.me.id : `member:${currentGameState.me.id}`;
-    const position = battle ? battle.units.find(unit => unit.id === actorId)?.position : currentGameState.me.position;
+    const actorId = battle ? (followId ?? currentGameState.me.id) : `member:${currentGameState.me.id}`;
+    const unit = battle?.units.find(unit => unit.id === actorId);
+    const position = battle ? unit?.position : currentGameState.me.position;
     if (!position) return;
     const currentMotionOffset = (battle ? this.battleMotion : this.fieldMotion).offset(actorId, currentRenderTimestamp);
-    const currentPlayerPoint = this.calculateActorPlacement(position);
+    const currentPlayerPoint = this.calculateActorPlacement(position, battleMonsterAppearance(unit));
     // 배치 기준은 발밑이므로 실제 표시 높이의 절반만큼 위를 바라본다.
     const playerDisplayHeight = HUMAN_HEIGHT * (!battle && currentGameState.me.fieldRest?.active ? HUMAN_REST_HEIGHT_RATIO : 1);
     this.playerFocusPoint = {
       x: currentPlayerPoint.x + currentMotionOffset.x,
       y: currentPlayerPoint.y + currentMotionOffset.y - playerDisplayHeight / 2,
     };
+    const origin = this.battleFollow;
+    if (origin && followId === origin.id) {
+      const progress = Math.min(1, (currentRenderTimestamp - origin.started) / 240);
+      const weight = progress * progress * (3 - 2 * progress);
+      this.playerFocusPoint.x = origin.x + (this.playerFocusPoint.x - origin.x) * weight;
+      this.playerFocusPoint.y = origin.y + (this.playerFocusPoint.y - origin.y) * weight;
+    }
     if (this.backdropLayer?.visible) constrainBackdropCamera(this.backdropLayer, this.cameras.main, this.playerFocusPoint);
     this.cameras.main.centerOn(this.playerFocusPoint.x, this.playerFocusPoint.y);
   }
