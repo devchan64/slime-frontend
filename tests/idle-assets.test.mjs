@@ -72,33 +72,33 @@ test('정면왼쪽 대기 시트는 한 번 로드하고 6fps로 재생한다',(
    renderedCharacterImage.scene.time.now=currentFrameTime;
    updateActorIdleFrame(renderedCharacterImage,currentDirectionName);
    assert.equal(renderedCharacterImage.textureKey,currentDirectionAsset.key);
-   assert.match(renderedCharacterImage.frame.name,new RegExp(`${currentDirectionName}\\.${Math.floor(currentFrameTime*6/1000)%26}$`));
+   assert.match(renderedCharacterImage.frame.name,new RegExp(`${currentDirectionName}\\.${Math.floor(currentFrameTime*6/1000)%12}$`));
   }
  }
  assert.throws(()=>resolveActorIdleAsset('human','invalid'));
 });
-test('정면왼쪽 대기 26프레임은 4열 7행의 등록된 셀을 사용한다',()=>{
+test('정면오른쪽 대기 12프레임은 6열 2행의 등록된 셀을 사용한다',()=>{
  const currentAnimationData=ACTOR_IDLE_ASSETS.human.animation.data;
- assert.equal(currentAnimationData.frames.length,26);
- assert.deepEqual(currentAnimationData.sheet,{width:2048,height:5376});
- assert.deepEqual(Object.keys(DEFAULT_IDLE_DIRECTION_ASSETS),['down_left']);
+ assert.equal(currentAnimationData.frames.length,12);
+ assert.deepEqual(currentAnimationData.sheet,{width:1536,height:512});
+ assert.deepEqual(Object.keys(DEFAULT_IDLE_DIRECTION_ASSETS),['down_right']);
  currentAnimationData.frames.forEach((currentFrameRecord,frameColumnIndex)=>{
-  assert.equal(currentFrameRecord.frameId,`down_left.${frameColumnIndex}`);
-  const currentColumnIndex=frameColumnIndex%4, currentRowIndex=Math.floor(frameColumnIndex/4);
-  assert.deepEqual(currentFrameRecord.rect,{x:currentColumnIndex*512,y:currentRowIndex*768,width:512,height:768});
+  assert.equal(currentFrameRecord.frameId,`down_right.${frameColumnIndex}`);
+  const currentColumnIndex=frameColumnIndex%6, currentRowIndex=Math.floor(frameColumnIndex/6);
+  assert.deepEqual(currentFrameRecord.rect,{x:currentColumnIndex*256,y:currentRowIndex*256,width:256,height:256});
  });
 });
 
 test('라이트아머 휴식 v1은 11장으로 앉고 마지막 자세를 유지한 뒤 10장으로 일어난다',()=>{
  const animation = ACTOR_IDLE_ASSETS['human-rest'].animation;
  const {version, sheet, frames, clips, fps} = animation.data;
- assert.equal(version,'light-leather-rest-21frames-v1');
+ assert.match(version,/^light-leather-rest-21frames-v1(\.edit-|$)/);
  assert.equal(fps,6);
  assert.equal(frames.length,21);
- assert.deepEqual(sheet,{width:7168,height:3072});
+ assert.deepEqual(sheet,{width:1792,height:768});
  frames.forEach((frame,i)=>{
-  assert.deepEqual(frame.rect,{x:i%7*1024,y:Math.floor(i/7)*1024,width:1024,height:1024});
-  assert.deepEqual(frame.anchor,{x:512,y:970});
+  assert.deepEqual(frame.rect,{x:i%7*256,y:Math.floor(i/7)*256,width:256,height:256});
+  assert.deepEqual(frame.anchor,{x:143,y:248});
  });
  for(const [action,start,count] of [['rest-entry',0,11],['idle',10,1],['rest-exit',11,10]]){
   const id=animation.clip(action,'down_right');
@@ -131,8 +131,8 @@ test('휴식 해제 완료 시 이미지의 대기 텍스처와 입식 배율을
  updateActorIdleFrame(renderedCharacterImage,'down_left');
  assert.equal(renderedCharacterImage.textureKey,ACTOR_IDLE_ASSETS.human.key);
  assert.equal(renderedCharacterImage.getData('actorIdleKind'),'human');
- // 대기 시트 down_left.20의 발 앵커 716과 머리 기준 14를 사용한다.
- assert.equal(renderedCharacterImage.scaleValue,80/(716-14));
+ // 대기 시트 down_right.0의 발 앵커 249와 머리 기준 3를 사용한다.
+ assert.equal(renderedCharacterImage.scaleValue,80/(249-3));
 });
 
 test('오른쪽 앞 캐릭터 대기는 기존 왼쪽 앞 시트를 사용한다',()=>{

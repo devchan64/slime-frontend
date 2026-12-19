@@ -12,10 +12,10 @@ files:
   sha256: 5ebc13e35891bbc6c2541388fa670c02d5e50e7aeeed3d711641c542ea8d992f
 - path: assets/characters/default/idle-v6/idle-v6.animation.json
   source_path: assets/characters/default/animations/light-leather/idle/idle-26frames-v1.animation.json
-  sha256: 7ec90629c51c7c81311a8d9974b51427de5b5df69f6ed2f97d9748745d1bf525
+  sha256: 8a66a2f96c6fb41c21e945a7fb9b16b7ed5e0e5f3bde361ac801e2969c362223
 - path: assets/characters/default/idle-v6/idle-v6.png
   source_path: assets/characters/default/animations/light-leather/idle/idle-26frames-v1.png
-  sha256: 91943fe87609d6bcf3e64e19e4abac955cb1a4a9cebdf2aa22eb012ba535f424
+  sha256: ae503cc96d4cb83b7b916508a932e9dd06c7b43d9b80fe14b04a6f810e368672
 - path: assets/characters/default/rest-v2/rest-v2.animation.json
   source_path: assets/characters/default/animations/light-leather/rest/rest-32frames-v1.animation.json
   sha256: d97821d036bd691054d4c436a33097aa0c7acfadeb41ee58a743c2dd3751dabd

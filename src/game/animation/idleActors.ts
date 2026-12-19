@@ -18,7 +18,7 @@ const DEFAULT_HUMAN_IDLE_ASSET = {
   animation: DEFAULT_IDLE_ANIMATION,
 } as const;
 export const DEFAULT_IDLE_DIRECTION_ASSETS = {
-  down_left: DEFAULT_HUMAN_IDLE_ASSET,
+  down_right: DEFAULT_HUMAN_IDLE_ASSET,
 } as const;
 
 type BoardSpriteAsset = {key:string;url:string;animation:ReturnType<typeof createBoardActorAnimation>};
@@ -31,7 +31,7 @@ export function registeredBoardAssets(selectedActionName:'idle'|'walk'):Record<s
 export const ACTOR_IDLE_ASSETS:Record<string,BoardSpriteAsset> = {
   ...registeredBoardAssets('idle'),
   "human-rest": { key: "resting-human", url: restSheetUrl, animation: createBoardActorAnimation(restingActorMetadata) },
-  "human": DEFAULT_IDLE_DIRECTION_ASSETS.down_left,
+  "human": DEFAULT_IDLE_DIRECTION_ASSETS.down_right,
 } as const;
 // 전투 전용 액터는 전용 대기가 생길 때까지 준비 시트의 원래 재생 시간을 유지한다.
 export const BOARD_IDLE_ASSETS = {...ACTOR_IDLE_ASSETS};
