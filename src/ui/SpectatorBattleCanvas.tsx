@@ -3,7 +3,7 @@ import {shouldMirrorPresentationActor} from '../game/battle/actionLayout';
 import {companionBattleSheets} from '../game/animation/companionBattle';
 import {useEffect, useRef} from 'preact/hooks';
 import type {State} from '../client/types';
-import {ACTOR_IDLE_ASSETS, type IdleActorKind} from '../game/animation/idleActors';
+import {BOARD_IDLE_ASSETS, type IdleActorKind} from '../game/animation/idleActors';
 
 import {sampleActorSpriteFrame,selectActorSpriteAction,type ActorSpriteSheet} from '../game/animation/actorSpriteEngine';
 import {MONSTER_ATTACK_ASSETS} from '../game/animation/monsterBattleAssets';
@@ -49,7 +49,7 @@ export function SpectatorBattleCanvas({battle, label, showEffects}: {battle:Spec
       if (!context) return;
       const kind = spectatorActorKind(unit);
       const companion=kind==='human'?companionBattleSheets(unit.storyCompanion):undefined;
-      const idleAsset = companion?.idle ?? ACTOR_IDLE_ASSETS[Object.hasOwn(ACTOR_IDLE_ASSETS,kind) ? kind as IdleActorKind : 'slime'];
+      const idleAsset = companion?.idle ?? BOARD_IDLE_ASSETS[Object.hasOwn(BOARD_IDLE_ASSETS,kind) ? kind as IdleActorKind : 'slime'];
       const selectedActorAction=selectActorSpriteAction<ActorSpriteSheet,'idle'|'attack'>(
         {idle:idleAsset,attack:attackAsset},{idle:elapsed,attack:attackAsset?elapsed:undefined});
       const image = loadSpriteImage(attackAsset ? (typeof attackAsset.url==='string'?attackAsset.url:attackAsset.url()) : idleAsset.url);

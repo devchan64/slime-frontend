@@ -7,7 +7,7 @@ import type Phaser from "phaser";
 import { type Direction } from "./cellAnimation";
 import { playActorSpriteFrame, selectActorSpriteAction, type ActorSpriteSheet } from "./actorSpriteEngine";
 import type { RestPlaybackSample } from "./fieldRestAnimation";
-import { ACTOR_IDLE_ASSETS, registeredBoardAssets, updateActorIdleFrame, updateActorRestPlayback, type IdleActorKind } from "./idleActors";
+import { BOARD_IDLE_ASSETS, registeredBoardAssets, updateActorIdleFrame, updateActorRestPlayback, type IdleActorKind } from "./idleActors";
 
 const WALKING_REFERENCE_BODY_HEIGHT = resolveActorBodyHeight(walkingActorSource, walkingActorMetadata);
 export const DEFAULT_HUMAN_WALK_ASSET = {
@@ -43,9 +43,9 @@ export function updateBoardActorSprite(actorRenderImage: Phaser.GameObjects.Imag
   if(supportsRestPlayback&&!currentRestSample)updateActorRestPlayback(actorRenderImage,null);
   const activeActorKind=actorRenderImage.getData('actorIdleKind') as IdleActorKind;
   const selectedWalkProfile=actorWalkingProfiles[activeActorKind];
-  const restingActorSheet=supportsRestPlayback?ACTOR_IDLE_ASSETS['human-rest']:undefined;
+  const restingActorSheet=supportsRestPlayback?BOARD_IDLE_ASSETS['human-rest']:undefined;
   const selectedActorAction=selectActorSpriteAction<ActorSpriteSheet,'idle'|'walk'|'rest-entry'|'rest-exit'>({
-    idle:ACTOR_IDLE_ASSETS[activeActorKind],walk:selectedWalkProfile?.sheet,
+    idle:BOARD_IDLE_ASSETS[activeActorKind],walk:selectedWalkProfile?.sheet,
     'rest-entry':restingActorSheet,'rest-exit':restingActorSheet,
   },{
     'rest-entry':currentRestSample?.actionNameValue==='rest-entry'?currentRestSample.elapsedTimeValue:undefined,

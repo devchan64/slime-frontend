@@ -15,3 +15,12 @@ export {resolveActorArtworkDirection} from '../../src/game/animation/facing';
 export {shouldMirrorPresentationActor,calculateBattleViewport} from '../../src/game/battle/actionLayout';
 export {prepareBattlePlayback,sampleBattleCombatant,advanceBattlePlayback,hasPresentationPlaybackCompleted} from '../../src/game/battle/actionTimeline';
 export {BATTLE_BACKGROUND_OPTIONS} from 'virtual:battle-background-catalog';
+
+import {registeredMonsterSheets as fieldSheets} from '../../src/game/animation/monster-field-catalog';
+import {combatActorKind} from '../../src/game/animation/monsterProfiles';
+
+export function registeredMonsterIdlePath(id:string){
+  const sheet=fieldSheets.find(s=>s.id===combatActorKind(id)&&s.action==='idle');
+  if(!sheet)return undefined;
+  return `assets/sprites/monsters/registered/${id}/idle-${sheet.meta.version.split('.')[0]}/sheet.png`;
+}

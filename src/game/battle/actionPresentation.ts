@@ -21,7 +21,7 @@ import {resolveBattleSpriteShadow} from './battleShadow';
 import Phaser from 'phaser';
 import {BattleResultOverlay} from './battleResultOverlay';
 import type {Battle,Unit} from '../../client/types';
-import {ACTOR_IDLE_ASSETS,createActorIdleImage,type IdleActorKind} from '../animation/idleActors';
+import {BOARD_IDLE_ASSETS,createActorIdleImage,type IdleActorKind} from '../animation/idleActors';
 import {actorSize} from '../terrain/sizes';
 import {readMapViewportStatus} from '../mapViewportRendering';
 import {BattleActionTimeline,hasPresentationPlaybackCompleted,type PresentationHitMarker,type BattleActionEntry,type SpriteHitGeometry} from './actionTimeline';
@@ -78,10 +78,10 @@ export class BattleActionPresentation {
   private resolvePresentationKind(currentUnitRecord:Unit):IdleActorKind{
     if(!battleMonsterAppearance(currentUnitRecord))return 'human';
     const currentActorKind=currentUnitRecord.monsterTypeId??currentUnitRecord.appearance;
-    if(!currentActorKind||!Object.hasOwn(ACTOR_IDLE_ASSETS,currentActorKind))throw Error('미등록 전투 액터: '+currentActorKind);
+    if(!currentActorKind||!Object.hasOwn(BOARD_IDLE_ASSETS,currentActorKind))throw Error('미등록 전투 액터: '+currentActorKind);
     return combatActorKind(currentActorKind);
   }
-  private readSpriteGeometry(currentActorAsset:{key:string;animation:typeof ACTOR_IDLE_ASSETS[IdleActorKind]['animation']}){
+  private readSpriteGeometry(currentActorAsset:{key:string;animation:typeof BOARD_IDLE_ASSETS[IdleActorKind]['animation']}){
     const currentCachedGeometry=this.spriteGeometryCache.get(currentActorAsset.key);if(currentCachedGeometry)return currentCachedGeometry;
     const currentTextureSource=this.currentRenderScene.textures.get(currentActorAsset.key).getSourceImage() as HTMLImageElement;
     const currentFrameGeometries=readBattleSpriteGeometry(currentTextureSource,currentActorAsset.animation);
@@ -122,7 +122,7 @@ export class BattleActionPresentation {
         const currentFacesRight=currentActorUnits.length===1?currentUnitRecord.side==='ally':currentSameSide?currentActorIndex===0:currentUnitRecord.side==='ally';
         currentRenderImage.setFlipX(shouldMirrorPresentationActor(companion?.idle.direction??resolveActorArtworkDirection(currentActorKind),currentFacesRight));
         const currentActorLabel=currentUnitRecord.id===this.readSessionPlayerId()?null:createBattleActorLabel(this.currentRenderScene,{x:currentBasePositionX,ground:currentGroundPosition,baseHeight:currentBaseHeight,text:currentUnitRecord.name,side:currentUnitRecord.side,zoom:currentMainCamera.zoom,depth:PRESENTATION_LAYER_DEPTH+4});
-        const currentIdleAsset=currentReadyAsset ?? ACTOR_IDLE_ASSETS[currentActorKind];
+        const currentIdleAsset=currentReadyAsset ?? BOARD_IDLE_ASSETS[currentActorKind];
         const frameGeometry=this.readSpriteGeometry(currentIdleAsset);
         const currentHurtAsset=MONSTER_HURT_ASSETS[battleMonsterKind(currentActorKind)];
         const hitGeometry=currentHurtAsset&&this.currentRenderScene.textures.exists(currentHurtAsset.key)?new Map([...frameGeometry,...this.readSpriteGeometry(currentHurtAsset)]):frameGeometry;
@@ -134,7 +134,7 @@ export class BattleActionPresentation {
         actor.basePositionX=currentActorLayout.actors[index].x;
         actor.displayHeight=currentActorLayout.actors[index].height;
       }
-      const currentActorAnimation=currentActorObjects[0].companion?.idle.animation??ACTOR_IDLE_ASSETS[currentActorObjects[0].actorKind].animation;
+      const currentActorAnimation=currentActorObjects[0].companion?.idle.animation??BOARD_IDLE_ASSETS[currentActorObjects[0].actorKind].animation;
       const currentActorClip=currentActorObjects[0].companion?.idle.clip??currentActorAnimation.data.clips.find(currentClipRecord=>currentClipRecord.action==='idle')!;
       const motion=battleAttackMotion(currentActorObjects[0].actorKind,currentActionEntry.resultRecord);
       const currentUsesMonsterAttack=motion==='monster';
@@ -197,7 +197,7 @@ export class BattleActionPresentation {
         currentActorImage.setAlpha(currentActorIndex===currentExecution.actorObjects.length-1&&currentReactionResult?.targetHealthDepleted?0.55:1);
         const currentMonsterKind=battleMonsterKind(currentActorObject.actorKind);
         const companion=currentActorObject.companion;
-        const currentIdleAsset=currentActorObject.actorKind==='human'?companion?.idle??HUMAN_READY_ASSET:MONSTER_READY_ASSETS[currentMonsterKind]??ACTOR_IDLE_ASSETS[currentActorObject.actorKind];
+        const currentIdleAsset=currentActorObject.actorKind==='human'?companion?.idle??HUMAN_READY_ASSET:MONSTER_READY_ASSETS[currentMonsterKind]??BOARD_IDLE_ASSETS[currentActorObject.actorKind];
         const currentAttackAsset=currentActorObject.actorKind==='human'?companion?.attack??HUMAN_SLASH_ASSET:MONSTER_ATTACK_ASSETS[currentMonsterKind];
         const currentHurtAsset=MONSTER_HURT_ASSETS[currentMonsterKind];
         const currentAvailable=(asset:typeof currentAttackAsset)=>asset&&this.currentRenderScene.textures.exists(asset.key)?asset:undefined;
@@ -209,8 +209,8 @@ export class BattleActionPresentation {
           }
           const scale=selection.sheet.key===HUMAN_READY_ASSET.key?currentActorObject.displayHeight/HUMAN_READY_BODY_HEIGHT:calculateBattleActorSheetScale({actorKind:currentActorObject.actorKind,action:selection.action,version:selection.sheet.animation.data.version,bodyHeight:currentActorObject.displayHeight,baseScale:currentActorImage.getData('battleBaseScale'),playerAttackBodyHeight:HUMAN_SLASH_BODY_HEIGHT});
           const currentShadowActorKind=battleMonsterKind(currentActorObject.actorKind);
-          const url=selection.sheet.key===HUMAN_READY_ASSET.key?HUMAN_READY_ASSET.url:selection.action==='attack'&&currentActorObject.actorKind!=='human'?MONSTER_ATTACK_ASSETS[currentShadowActorKind]?.url():selection.action==='hurt'?MONSTER_HURT_ASSETS[currentShadowActorKind]?.url():MONSTER_READY_ASSETS[currentShadowActorKind]?.url() ?? ACTOR_IDLE_ASSETS[currentActorObject.actorKind].url;
-          return {scale,shadow:resolveBattleSpriteShadow(url ?? ACTOR_IDLE_ASSETS[currentActorObject.actorKind].url)};
+          const url=selection.sheet.key===HUMAN_READY_ASSET.key?HUMAN_READY_ASSET.url:selection.action==='attack'&&currentActorObject.actorKind!=='human'?MONSTER_ATTACK_ASSETS[currentShadowActorKind]?.url():selection.action==='hurt'?MONSTER_HURT_ASSETS[currentShadowActorKind]?.url():MONSTER_READY_ASSETS[currentShadowActorKind]?.url() ?? BOARD_IDLE_ASSETS[currentActorObject.actorKind].url;
+          return {scale,shadow:resolveBattleSpriteShadow(url ?? BOARD_IDLE_ASSETS[currentActorObject.actorKind].url)};
         }});
       }
       const currentTargetActor=currentExecution.actorObjects[currentExecution.actorObjects.length-1];

@@ -46,7 +46,13 @@ export function monsterActorModules(registeredAssetFiles,assetRepositoryRoot,act
   }
   for(const [currentActorSlot,currentClipDirection] of registeredActorSlots){
     const currentMonsterId=currentActorSlot.split('/')[0].replace(/-combat$/,'');
-    if(!registeredActorSlots.has(currentMonsterId+'/idle'))throw Error('몬스터 대기 누락 '+currentMonsterId);
+    if(!registeredActorSlots.has(currentMonsterId+'/idle')){
+      // 필드 동작보다 먼저 등록한 전투 시트는 준비 자세의 방향을 따른다.
+      const readyDirection=registeredActorSlots.get(currentMonsterId+'/ready');
+      if(!readyDirection||currentActorSlot.endsWith('/walk')||currentActorSlot.endsWith('/idle'))
+        throw Error('몬스터 대기 누락 '+currentMonsterId);
+      actorArtworkDirections[currentMonsterId]=readyDirection;
+    }
     const useCombatArtwork=!currentActorSlot.endsWith('/walk')&&!currentActorSlot.endsWith('/idle')||currentActorSlot.endsWith('-combat/idle');
     const artworkActorKey=useCombatArtwork&&actorSettingsData.combat_idle[currentMonsterId]?currentMonsterId+'-combat':currentMonsterId;
     if(actorArtworkDirections[artworkActorKey]!==currentClipDirection)throw Error('몬스터 동작과 대기 원본 방향 불일치 '+currentActorSlot);

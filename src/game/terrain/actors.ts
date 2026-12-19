@@ -6,13 +6,13 @@ import { actorWalkingProfiles } from "../animation/walkingActors";
 import {HUMAN_BODY_HEIGHT} from "./renderMetrics";
 import Phaser from "phaser";
 import type { Direction } from "../animation/cellAnimation";
-import { ACTOR_IDLE_TEXTURES, ACTOR_IDLE_ASSETS, createActorIdleImage, type IdleActorKind } from "../animation/idleActors";
+import { ACTOR_IDLE_TEXTURES, BOARD_IDLE_ASSETS, createActorIdleImage, type IdleActorKind } from "../animation/idleActors";
 import {drawFieldActorContactShadow} from '../../../packages/field-renderer/field-renderer.mjs';
 
 export const HUMAN_HEIGHT = HUMAN_BODY_HEIGHT;
 export function preloadActors(scene: Phaser.Scene,currentActorResourceKinds?:string[]) {
   const currentSelectedAssets=currentActorResourceKinds?[...new Set(currentActorResourceKinds)].map(currentActorKind=>{
-    const currentActorAsset=ACTOR_IDLE_ASSETS[currentActorKind as IdleActorKind];
+    const currentActorAsset=BOARD_IDLE_ASSETS[currentActorKind as IdleActorKind];
     if(!currentActorAsset)throw Error('등록되지 않은 맵 액터: '+currentActorKind);
     return currentActorAsset;
   }):ACTOR_IDLE_TEXTURES;
@@ -29,12 +29,12 @@ export function drawActor(g: Phaser.GameObjects.Graphics, x: number, y: number,
   if (tiles !== 1 && tiles !== 2) throw new Error(`지원하지 않는 표시 영역입니다: ${tiles}`);
   const height = kind === "human" ? HUMAN_HEIGHT * (actorRestIsActive ? HUMAN_REST_HEIGHT_RATIO : 1) : HUMAN_HEIGHT * ratio;
   if (kind === 'human') drawActorContactShadow(g,{x,y});
-  const selectedIdleKind = kind === "human" && actorRestIsActive ? "human-rest" : actorMonsterTypeId && Object.hasOwn(ACTOR_IDLE_ASSETS, actorMonsterTypeId)
+  const selectedIdleKind = kind === "human" && actorRestIsActive ? "human-rest" : actorMonsterTypeId && Object.hasOwn(BOARD_IDLE_ASSETS, actorMonsterTypeId)
     ? actorMonsterTypeId as IdleActorKind : kind;
   if (!actorStableIdentifier) throw new Error("개체 대기 ID가 누락되었습니다.");
   const image = createActorIdleImage(g.scene, selectedIdleKind, {x, y}, height, actorScreenDirection, actorStableIdentifier)
     .setDepth(g.depth + SPRITE_DEPTH_OFFSET);
-  if (kind !== "human" && !(outdoor && attachMonsterShadow(g,image,ACTOR_IDLE_ASSETS[selectedIdleKind].url,x,y,height)))
+  if (kind !== "human" && !(outdoor && attachMonsterShadow(g,image,BOARD_IDLE_ASSETS[selectedIdleKind].url,x,y,height)))
     drawFieldActorContactShadow(g,{x,y},ACTOR_CONTACT_SHADOW_CONTRACT.profile);
   return { height, image };
 }

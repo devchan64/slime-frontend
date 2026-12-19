@@ -7,7 +7,8 @@ import { createBoardActorAnimation } from './boardAnimation';
 import { calculateMonsterIdleScale } from './actorScale';
 import { calculateIdlePhase } from "./idlePhase";
 import type Phaser from "phaser";
-import { type Direction } from "./cellAnimation";
+import {MONSTER_READY_ASSETS} from "./monsterBattleAssets";
+import { CellAnimation, type Direction } from "./cellAnimation";
 import { playActorSpriteFrame } from "./actorSpriteEngine";
 import type { RestPlaybackSample } from "./fieldRestAnimation";
 
@@ -32,6 +33,14 @@ export const ACTOR_IDLE_ASSETS:Record<string,BoardSpriteAsset> = {
   "human-rest": { key: "resting-human", url: restSheetUrl, animation: createBoardActorAnimation(restingActorMetadata) },
   "human": DEFAULT_IDLE_DIRECTION_ASSETS.down_left,
 } as const;
+// 전투 전용 액터는 전용 대기가 생길 때까지 준비 시트의 원래 재생 시간을 유지한다.
+export const BOARD_IDLE_ASSETS = {...ACTOR_IDLE_ASSETS};
+for (const [id, ready] of Object.entries(MONSTER_READY_ASSETS)) {
+  if (Object.hasOwn(BOARD_IDLE_ASSETS, id)) continue;
+  const data = ready.animation.data;
+  const clips = data.clips.map(clip => clip.action === 'ready' ? {...clip, action: 'idle'} : clip);
+  BOARD_IDLE_ASSETS[id] = {key: ready.key, url: ready.url(), animation: new CellAnimation({...data, clips})};
+}
 export type IdleActorKind = keyof typeof ACTOR_IDLE_ASSETS;
 const REST_REFERENCE_BODY_HEIGHT = resolveActorBodyHeight(actorRestSourceMetadata, restingActorMetadata);
 const DEFAULT_IDLE_BODY_HEIGHT = resolveActorBodyHeight(actorIdleSourceMetadata, standingActorMetadata);
@@ -39,7 +48,7 @@ if (!Number.isFinite(DEFAULT_IDLE_BODY_HEIGHT) || DEFAULT_IDLE_BODY_HEIGHT <= 0)
 export const ACTOR_IDLE_TEXTURES = Object.values(ACTOR_IDLE_ASSETS);
 export function resolveActorIdleAsset(actorIdleKind: IdleActorKind, actorScreenDirection: Direction) {
   if (actorScreenDirection !== "down_left" && !(actorScreenDirection === "down_right" && (actorIdleKind === "human" || actorIdleKind === "human-rest"))) throw new Error("지원하지 않는 개체 방향입니다.");
-  const selectedIdleAsset = Object.hasOwn(ACTOR_IDLE_ASSETS,actorIdleKind) ? ACTOR_IDLE_ASSETS[actorIdleKind] : undefined;
+  const selectedIdleAsset = Object.hasOwn(BOARD_IDLE_ASSETS,actorIdleKind) ? BOARD_IDLE_ASSETS[actorIdleKind] : undefined;
   if (!selectedIdleAsset) throw new Error("등록되지 않은 대기 개체 또는 방향입니다.");
   return selectedIdleAsset;
 }

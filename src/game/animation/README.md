@@ -96,7 +96,7 @@ node scripts/verify-cell-animation-browser.mjs /usr/bin/google-chrome
 | 스토리 동료 | `assets/characters/<id>/animations/field/field-v1.png`와 동료 원장에 `idle`과 `walk`를 넣는다. 원장의 배우 ID와 표시 이름, 동작별 재생 속도와 신체 높이를 사용한다. |
 | 투명 걷기 | 같은 캐릭터의 `animations/walk/walk-v1.png`를 등록하고 원장에서 걷기 동작만 새 시트에 연결한다. 걷기만 있는 동료는 프로필 이름과 대기 동작의 `fixed_frame_index`를 지정한다. |
 | 플레이어 | `player.character`, `outfit`, `artwork`와 `sheets`로 현재 플레이어 외형을 선택한다. 각 경로는 `assets/characters/<character>/animations/<outfit>/` 아래의 확장자를 뺀 경로다. 대기, 휴식 진입·유지·해제, 걷기, 준비, 베기 클립과 출처의 신체 기준이 필요하다. |
-| 몬스터 | `assets/sprites/monsters/registered/<id>/<action>-vN/sheet.png`와 몬스터 원장에 재생 데이터를 등록한다. `idle`은 필수이며 `walk`, `ready`, `attack`, `hurt`는 제공하는 동작만 등록한다. 애니메이션 ID는 `monster.<id>.<action>`이고 단일 클립 원본 방향은 해당 대기와 맞춘다. 준비 시트를 추가할 때는 편집기 명칭 원본 `assets/ui/animation-labels.yaml`에도 대기 명칭을 등록한다. |
+| 몬스터 | `assets/sprites/monsters/registered/<id>/<action>-vN/sheet.png`와 몬스터 원장에 재생 데이터를 등록한다. 필드에는 `idle`이 필요하다. 전투 전용 적은 `ready`부터 등록할 수 있다. 적 원본은 플레이어(`down_right`)와 반대인 `down_left`를 사용한다. 애니메이션 ID는 `monster.<id>.<action>`이고 단일 클립 원본 방향은 해당 대기 또는 전투 전용 준비 자세와 맞춘다. 준비 시트를 추가할 때는 편집기 명칭 원본 `assets/ui/animation-labels.yaml`에도 대기 명칭을 등록한다. |
 | 전투 변형 | 별도 대기는 battle 문맥의 idle 동작에 연결한다. 시트별 보정은 `scale_ratio`에 양수 배율로 지정한다. |
 
 생성된 카탈로그는 직접 수정하지 않는다. 스토리는 ID 또는 표시 이름을, 몬스터는 게임 데이터의 `monsterTypeId`를 사용한다. 등록은 게임의 등장 위치나 서버 스폰 규칙을 변경하지 않는다.
