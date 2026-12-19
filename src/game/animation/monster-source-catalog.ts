@@ -332,6 +332,24 @@ export const registeredMonsterSources = {
       "width": 1.1
     }
   },
+  "assets/sprites/monsters/registered/serk/idle-v1/sheet.png": {
+    "referenceBodyHeight": 252,
+    "gameBodyHeight": 80,
+    "fieldShadow": {
+      "height": 0.24,
+      "kind": "ground",
+      "width": 0.48
+    }
+  },
+  "assets/sprites/monsters/registered/serk/walk-v1/sheet.png": {
+    "referenceBodyHeight": 252,
+    "gameBodyHeight": 80,
+    "fieldShadow": {
+      "height": 0.24,
+      "kind": "ground",
+      "width": 0.48
+    }
+  },
   "assets/sprites/monsters/registered/slime/idle-v1/sheet.png": {
     "referenceBodyHeight": 270.75,
     "gameBodyHeight": 40,

@@ -163,7 +163,7 @@ test('야외필드 대기 시트마다 앵커 위 머리 기준과 체급별 그
  }
 });
 
-for(const id of ['guard','pursuer','captain']) test(id+'의 야외 대기는 전투 준비와 구분된 왼쪽 16프레임을 6fps로 반복한다',()=>{
+for(const id of ['guard','pursuer','captain','serk']) test(id+'의 야외 대기는 전투 준비와 구분된 왼쪽 16프레임을 6fps로 반복한다',()=>{
  const actor=resolveActorIdleAsset(id,'down_left');
  const frames=16;
  assert.equal(actor,ACTOR_IDLE_ASSETS[id]);

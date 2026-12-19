@@ -94,7 +94,7 @@ test('캐릭터와 몬스터는 반복 반전에도 원본 프레임 기준으�
   }
 });
 
-for(const id of ['guard','pursuer','captain']) test(id+' 걷기 10프레임은 양쪽 방향에서 대기와 배율 및 발밑을 공유한다',()=>{
+for(const id of ['guard','pursuer','captain','serk']) test(id+' 걷기 10프레임은 양쪽 방향에서 대기와 배율 및 발밑을 공유한다',()=>{
   const profile=actorWalkingProfiles[id];
   const clip=profile.sheet.animation.data.clips.find(item=>item.action==='walk'&&item.direction==='down_left');
   assert.equal(clip.frames.length,10);
