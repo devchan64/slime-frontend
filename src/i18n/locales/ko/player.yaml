@@ -59,7 +59,7 @@ costumeAppearanceOnly: "코스튬은 얼굴·헤어·신체·복장을 포함한
 
 actionHealingPower: "{ap} AP · 영성 × {power} HP 회복"
 actionMagicPower: "{ap} AP · (10 + 2 × 영성) × {power} 위력"
-actionGreatswordRequirement: "전투 슬롯과 사용 가능한 양손검이 필요합니다. 본인 턴·사거리·AP 조건을 확인하세요."
+actionLongswordRequirement: "전투 슬롯과 사용 가능한 롱소드가 필요합니다. 본인 턴·사거리·AP 조건을 확인하세요."
 actionGeneralRequirement: "전투 슬롯 등록이 필요합니다. 본인 턴·대상·사거리·AP 조건을 확인하세요."
 actionRange: "사거리 {minimum}~{maximum}칸"
 actionFeedingRequirement: "포식에 적합한 신체가 필요합니다."

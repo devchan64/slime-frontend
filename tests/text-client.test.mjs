@@ -537,7 +537,7 @@ function createSkillActionPlayer() {
 
 test('스킬 액션의 레벨 조건과 전투 실행 조건을 구분한다', () => {
   const renderedSkillText = formatPlayerSkills(createSkillActionPlayer());
-  assert.match(renderedSkillText, /검격 \[strike\] · 레벨 조건 충족 · 3 AP · 위력 배율 1.2 · 필요 장비: 양손검/);
+  assert.match(renderedSkillText, /검격 \[strike\] · 레벨 조건 충족 · 3 AP · 위력 배율 1.2 · 필요 장비: 롱소드/);
   assert.match(renderedSkillText, /마무리 \[finisher\] · Lv.3 필요/);
   assert.match(renderedSkillText, /정찰 \[scouting\] Lv.0 · 효과 미활성/);
   assert.match(renderedSkillText, /AP·장비·턴·대상 조건/);

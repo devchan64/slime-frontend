@@ -59,7 +59,7 @@ costumeAppearanceOnly: "A costume is a complete character design, including the 
 
 actionHealingPower: "{ap} AP · Restore spirit × {power} HP"
 actionMagicPower: "{ap} AP · (10 + 2 × spirit) × {power} power"
-actionGreatswordRequirement: "Requires a battle slot and a usable two-handed sword. Check turn, range, and AP."
+actionLongswordRequirement: "Requires a battle slot and a usable longsword. Check turn, range, and AP."
 actionGeneralRequirement: "Requires a battle slot. Check turn, target, range, and AP."
 actionRange: "Range {minimum}–{maximum} cells"
 actionFeedingRequirement: "Requires anatomy suited to feeding on the target."

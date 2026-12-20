@@ -274,9 +274,6 @@ files:
 - path: assets/ui/bag-icons/active/training-sword-v1.png
   source_path: assets/ui/bag-icons/active/training-sword-v1.png
   sha256: e0eedbebb622dca3af60ddf3a6e5039857b6adf203a68d7987122421f61190ae
-- path: assets/ui/bag-icons/active/iron-greatsword-v1.png
-  source_path: assets/ui/bag-icons/active/iron-greatsword-v1.png
-  sha256: 8f496b27a0dd533c5b469f83d2d1900243b8e4d58e0878ee37ef538002a67cdf
 - path: assets/ui/bag-icons/active/mist-membrane-cloak-v1.png
   source_path: assets/ui/bag-icons/active/mist-membrane-cloak-v1.png
   sha256: 5f905169f9b7b0e5366094b66051e2d7b9e5071d2efc0835b26cb2a49e87fa1a

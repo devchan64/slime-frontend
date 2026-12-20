@@ -733,7 +733,7 @@ export function formatPlayerSkills(receivedPlayerState) {
         const renderedActionStatus = receivedSkillLevel < receivedActionDefinition.requiredLevel
           ? 'Lv.' + receivedActionDefinition.requiredLevel + ' 필요'
           : receivedUsageLocks[receivedSkillIdentifier] ? '사용 잠금' : '레벨 조건 충족';
-        const renderedEquipmentRequirement = receivedActionDefinition.requiredEquipment === 'two_handed_sword' ? '양손검' : '없음';
+        const renderedEquipmentRequirement = receivedActionDefinition.requiredEquipment === 'two_handed_sword' ? '롱소드' : '없음';
         renderedSkillLines.push('  ' + renderSkillText(receivedActionDefinition.name) + ' [' + renderSkillText(receivedActionDefinition.actionId)
           + '] · ' + renderedActionStatus + ' · ' + receivedActionDefinition.apCost + ' AP · 위력 배율 '
           + receivedActionDefinition.powerBasisPoints / 10000 + ' · 필요 장비: ' + renderedEquipmentRequirement);
