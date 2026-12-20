@@ -575,7 +575,9 @@ function formatBattleSkillActions(receivedSkillActions) {
       }
       const currentEffectDescription = receivedSkillTarget.healing !== undefined
         ? '예상 HP 회복 ' + receivedSkillTarget.healing
-        : '예상 피해 ' + receivedSkillTarget.damage + (receivedSkillTarget.drainHealing !== undefined ? ' · 자신 HP 회복 ' + receivedSkillTarget.drainHealing : '');
+        : '예상 피해 ' + (receivedSkillTarget.minimumDamage === 1 && receivedSkillTarget.damage > 1 ? '1–' : '')
+          + receivedSkillTarget.damage + (receivedSkillTarget.drainHealing !== undefined ? ' · 자신 HP 회복 '
+          + (receivedSkillTarget.minimumDamage === 1 && receivedSkillTarget.drainHealing > 0 ? '0–' : '') + receivedSkillTarget.drainHealing : '');
       return renderSkillText(receivedSkillTarget.targetId) + ' (' + currentEffectDescription + ')';
     });
     return '전투 스킬 ' + renderSkillText(receivedSkillAction.name) + ' [' + renderSkillText(receivedSkillAction.actionId)

@@ -2,7 +2,7 @@ import {battleAttackOptions, LONGSWORD_SKILL_ID, resolveBattleAttack} from '../c
 import {GameOptionSwitch} from './GameOptionSwitch';
 import { turnPlaque, PLAQUE_HEIGHT } from "../game/battle/turnPlaque";
 import {isHealthDepleted} from '../client/health-state.mjs';
-import {formatSkillEffectPreview} from '../client/skillEffectText';
+import {formatSkillEffectPreview,formatDamageRange} from '../client/skillEffectText';
 import {BorrowedExclusionNotice} from './BorrowedParticipation';
 import { watchTurnIdle } from "./turnIdleNotice";
 import { localizedSkill } from "../client/skillText";
@@ -263,7 +263,7 @@ export function BattlePanel({ me, battle, actor, selected, disabled, select, exe
             disabled={disabled || !own || (!apBattle && battle.acted)}
             onClick={() => selectAttackTarget(unit.position)}>
               <span class="battle-target-name"><strong>{unit.name}</strong>{target?.id === unit.id && <small>{t('battle.selected')}</small>}</span>
-              <span class="battle-target-info">{healthLabel(unit)} · {t('battle.expectedDamage',{damage:candidate.damage})}{candidate.apCost !== undefined && current?.ap !== undefined && <> · {t('battle.apPreview',{cost:candidate.apCost,remaining:current.ap-candidate.apCost})}</>}</span>
+              <span class="battle-target-info">{healthLabel(unit)} · {t('battle.expectedDamage',{damage:formatDamageRange(candidate)})}{candidate.apCost !== undefined && current?.ap !== undefined && <> · {t('battle.apPreview',{cost:candidate.apCost,remaining:current.ap-candidate.apCost})}</>}</span>
             </button>;
         })}
       </div>
@@ -290,7 +290,7 @@ export function BattlePanel({ me, battle, actor, selected, disabled, select, exe
 
       {battle.acted && !apBattle ? <p>{t('battle.moveEndsTurn')}</p> : <>
         <p>{t('battle.arrivalRange',{range:current?.range?.join('~') ?? ''})}</p>
-        {move.attacks.length ? <ul>{move.attacks.map(a => <li>{name(a.targetId)} · {t('battle.expectedDamage',{damage:a.damage})}</li>)}</ul>
+        {move.attacks.length ? <ul>{move.attacks.map(a => <li>{name(a.targetId)} · {t('battle.expectedDamage',{damage:formatDamageRange(a)})}</li>)}</ul>
           : <p>{moveTargetSummary}</p>}
         <small>{t('battle.moveOnly')}</small>
       </>}
@@ -332,7 +332,7 @@ export function BattlePanel({ me, battle, actor, selected, disabled, select, exe
   {actionConfirmationVisible && mode && <BattleConfirmation
     title={t('battle.confirmAction',{action:mode === 'ATTACK' && activeAttackOption.name ? activeAttackOption.name : t(LABELS[mode])})}
     summary={mode === "MOVE" && move ? t('battle.moveRoute',{count:move.cost,path:move.path.map(p => `(${p.column}, ${p.row})`).join(' → ')}) + currentMoveCostLabel + " " + moveTargetSummary
-      : mode === "ATTACK" && target && attack ? `${target.name} · ${t('battle.expectedDamage',{damage:attack.damage})}` + (attack.apCost !== undefined && current?.ap !== undefined ? ' · ' + t('battle.apPreview',{cost:attack.apCost,remaining:current.ap-attack.apCost}) : '')
+      : mode === "ATTACK" && target && attack ? `${target.name} · ${t('battle.expectedDamage',{damage:formatDamageRange(attack)})}` + (attack.apCost !== undefined && current?.ap !== undefined ? ' · ' + t('battle.apPreview',{cost:attack.apCost,remaining:current.ap-attack.apCost}) : '')
       : apBattle ? t(current && current.ap !== undefined && current.ap >= 1 ? 'battle.turnEndChoice' : 'battle.guardEndUnavailable') : battle.acted ? t('battle.endNoGuard') : t('battle.endWithGuard')}
     confirmButtonLabel={apBattle && mode === "END_TURN" ? t('battle.plainEndTurn') : undefined}
     alternateButtonLabel={t('battle.guardEndTurn')}
