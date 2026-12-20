@@ -158,9 +158,9 @@ export function hasPresentationPlaybackCompleted(currentElapsedTime:number,curre
 
 export const RESULT_TEXT_TIMING = {appearMs:80, holdMs:400, fadeMs:220} as const;
 
-export function samplePresentationResultTransition(elapsed:number){
+export function samplePresentationResultTransition(elapsed:number, extraHoldMs=0){
   const {appearMs, holdMs, fadeMs} = RESULT_TEXT_TIMING;
-  const riseProgress = Math.max(0, Math.min(1, (elapsed - appearMs - holdMs) / fadeMs));
+  const riseProgress = Math.max(0, Math.min(1, (elapsed - appearMs - holdMs - extraHoldMs) / fadeMs));
   const alpha = Math.max(0, Math.min(1, elapsed / appearMs)) * (1 - riseProgress);
   return {alpha, riseProgress};
 }

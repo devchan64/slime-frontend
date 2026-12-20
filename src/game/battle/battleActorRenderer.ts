@@ -101,7 +101,10 @@ export function renderBattleActor(options:{image:Phaser.GameObjects.Image;label:
   const offset=selection.action==='hurt'?hurtMarkerOffset(selection.sheet.animation.data,clipId):0;
   const frame=renderBattleActorFrame(options.image,selection.sheet,selection.time+offset,{x:options.x,y:options.y,scale,mirror:options.mirror});
   options.label?.setX(options.x);
-  drawBattleActorShadow(options.shadows,{x:options.x,y:options.y,bodyHeight:options.bodyHeight,...shadow});
+  // 그림자 레이어는 공유하므로 개별 캐릭터의 불투명도만 곱한다.
+  const currentActorOpacity = options.image.alpha;
+  if (options.label) options.label.setAlpha(currentActorOpacity);
+  drawBattleActorShadow(options.shadows,{x:options.x,y:options.y,bodyHeight:options.bodyHeight,...shadow,opacity:shadow.opacity*currentActorOpacity});
   return {...selection,frame};
 }
 

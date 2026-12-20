@@ -402,3 +402,9 @@ test('사람형의 근접 참격과 몬스터 공격을 구분하고 지원 및 
   assert.equal(battleAttackMotion(kind,{action:'SKILL',healing:5}),'none');
  }
 });
+
+test('전투 불능 표시는 일반 피해가 사라진 뒤에도 유지하다가 종료한다',()=>{
+ assert.equal(samplePresentationResultTransition(700).alpha,0);
+ assert.equal(samplePresentationResultTransition(700,600).alpha,1);
+ assert.equal(samplePresentationResultTransition(1300,600).alpha,0);
+});

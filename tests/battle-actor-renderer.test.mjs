@@ -100,16 +100,17 @@ test('공통 렌더러는 시트 프레임의 앵커와 반전·위치·크기�
  assert.deepEqual(calls,[['texture','sheet','cell:unit@v1:f1'],['origin',0.75,0.75],['position',12,34],['flip',true],['scale',2]]);
 });
 
-test('후보 피격 시트의 프레임과 이름표·그림자를 한 위치에 그린다',()=>{
+for (const currentActorOpacity of [1,0.5,0]) test('피격 프레임과 이름표·그림자의 위치와 불투명도 동기화 '+currentActorOpacity,()=>{
  const texture={key:'candidate',getSourceImage:()=>({width:20,height:40}),has:()=>false,add:()=>true};
  const image={scene:{textures:{exists:()=>true,get:()=>texture}},texture,frame:{name:''},setTexture(){return this;},setOrigin(){return this;},setPosition(x,y){this.x=x;this.y=y;return this;},setFlipX(){return this;},setScale(){return this;}};
  const frame={frameId:'f1',rect:{x:0,y:0,width:20,height:40},anchor:{x:10,y:35}};
  const animation={data:{animationId:'candidate',version:'v1',sheet:{width:20,height:40},clips:[{clipId:'hurt',frames:[{durationMs:100},{durationMs:100}]}],markers:[{clipId:'hurt',frameIndex:1,type:'hurtStart'}],frames:[frame]},sample:(clip,time)=>{assert.equal(time,150);return {frame};}};
- const label={setX(x){this.x=x;}},draw=[];
+ image.alpha=currentActorOpacity;
+ const label={setX(x){this.x=x;},setAlpha(value){this.alpha=value;}},draw=[];
  const shadows={fillStyle(color,alpha){draw.push([color,alpha]);return this;},fillEllipse(...args){draw.push(args);return this;}};
  const sheet={key:'candidate',animation};
  const result=renderBattleActor({image,label,shadows,sheets:{idle:sheet,hurt:sheet},playback:{attackActive:false,hurtActive:true,idleTime:0,attackTime:0,hurtTime:50},x:120,y:200,bodyHeight:80,mirror:false,style:()=>({scale:1,shadow:{width:0.5,height:0.1,opacity:0.4}})});
- assert.equal(result.action,'hurt');assert.equal(label.x,120);assert.deepEqual([image.x,image.y],[120,200]);assert.deepEqual(draw,[[0,0.4],[120,200,40,8]]);
+ assert.equal(result.action,'hurt');assert.equal(label.x,120);assert.deepEqual([image.x,image.y],[120,200]);assert.equal(label.alpha,currentActorOpacity);assert.deepEqual(draw,[[0,0.4*currentActorOpacity],[120,200,40,8]]);
 });
 
 test('공통 장면은 선택한 피격 프레임을 그린 뒤 그 위치에 효과를 표시한다',()=>{
@@ -121,6 +122,7 @@ test('공통 장면은 선택한 피격 프레임을 그린 뒤 그 위치에 �
  const shadows={clear(){events.push('clear');return this;},fillStyle(){return this;},fillEllipse(){return this;}};
  const effect={setVisible(){return this;},setPosition(x,y){events.push('effect');this.x=x;this.y=y;return this;},setDisplaySize(){return this;},setAlpha(){return this;}};
  const sheet={key:'candidate',animation};
+ image.alpha=1;
  const actor={image,label:null,shadows,sheets:{idle:sheet,hurt:sheet},playback:{attackActive:false,hurtActive:true,idleTime:0,attackTime:0,hurtTime:50},x:120,y:200,bodyHeight:80,mirror:false,style:()=>({scale:1,shadow:{width:.5,height:.1,opacity:.4}})};
  const targetGeometry=new Map([['cell:candidate@v1:f1',{anchorX:10,anchorY:35,hitX:6,hitY:12,minimumY:3,width:20,height:40}]]);
  const result=renderBattleSceneFrame({actors:[actor],targetGeometry,effect,effectState:{visible:true,elapsed:50,duration:200,healing:false,referenceHeight:80}});

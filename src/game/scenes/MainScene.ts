@@ -953,18 +953,29 @@ export class MainScene extends Phaser.Scene {
     const tilePixelWidth = this.currentTileDimensions.width;
     for (const {position:exitTilePosition,progress:exitTimeRatio} of visibleAllyExits) {
       const exitTileCenter = this.project(exitTilePosition);
-      const exitRingWidth = tilePixelWidth * (this.reducedMotionPreference.matches ? 0.52 : 0.28 + exitTimeRatio * 0.5);
-      const exitEffectOpacity = 1 - exitTimeRatio ** 2;
-      exitEffectLayer.lineStyle(5,0x173444,0.6*exitEffectOpacity).strokeEllipse(exitTileCenter.x,exitTileCenter.y,exitRingWidth,exitRingWidth/2);
-      exitEffectLayer.lineStyle(2,0xffda91,exitEffectOpacity).strokeEllipse(exitTileCenter.x,exitTileCenter.y,exitRingWidth,exitRingWidth/2);
+      const exitRingWidth = tilePixelWidth * (this.reducedMotionPreference.matches ? 0.52 : 0.28 + (1 - (1-exitTimeRatio)**3) * 0.5);
+      const exitEffectOpacity = (1 - exitTimeRatio) ** 1.4;
+      const exitRingHeight = exitRingWidth / 2;
+      exitEffectLayer.fillStyle(0xffba42,0.24*exitEffectOpacity).fillEllipse(exitTileCenter.x,exitTileCenter.y,exitRingWidth,exitRingHeight);
+      exitEffectLayer.lineStyle(6,0xffa22a,0.3*exitEffectOpacity).strokeEllipse(exitTileCenter.x,exitTileCenter.y,exitRingWidth,exitRingHeight);
+      exitEffectLayer.lineStyle(1.5,0xfff3bf,exitEffectOpacity).strokeEllipse(exitTileCenter.x,exitTileCenter.y,exitRingWidth,exitRingHeight);
       if (this.reducedMotionPreference.matches) continue;
-      for (let exitSparkIndex=0;exitSparkIndex<12;exitSparkIndex++) {
-        const exitSparkAngle = exitSparkIndex * Math.PI / 6;
-        const exitSparkHeight = tilePixelWidth * exitTimeRatio * (0.4 + (exitSparkIndex*7%12)/24);
-        const exitSparkX = exitTileCenter.x + Math.cos(exitSparkAngle)*exitRingWidth*0.42;
-        const exitSparkY = exitTileCenter.y + Math.sin(exitSparkAngle)*exitRingWidth*0.21 - exitSparkHeight;
-        exitEffectLayer.fillStyle(exitSparkIndex%2 ? 0xffda91 : 0xfff9e6,exitEffectOpacity)
-          .fillCircle(exitSparkX,exitSparkY,3-2*exitTimeRatio);
+      // 고정된 위상차로 입자를 시간차 발광시켜 프레임마다 위치가 튀지 않게 한다.
+      for (let exitSparkIndex=0;exitSparkIndex<24;exitSparkIndex++) {
+        const sparkLifeRatio = (exitTimeRatio - (exitSparkIndex*7%13)/40) / 0.7;
+        if (sparkLifeRatio <= 0 || sparkLifeRatio >= 1) continue;
+        const exitSparkAngle = exitSparkIndex * 2.4 + sparkLifeRatio * 0.8;
+        const exitSparkRadius = tilePixelWidth * (0.09 + (exitSparkIndex*5%11)/55 + sparkLifeRatio*0.07);
+        const exitSparkHeight = tilePixelWidth * sparkLifeRatio * (0.38 + (exitSparkIndex*7%12)/21);
+        const exitSparkX = exitTileCenter.x + Math.cos(exitSparkAngle)*exitSparkRadius;
+        const exitSparkY = exitTileCenter.y + Math.sin(exitSparkAngle)*exitSparkRadius/2 - exitSparkHeight;
+        const exitSparkOpacity = Math.sin(Math.PI*sparkLifeRatio);
+        const exitSparkSize = tilePixelWidth * (exitSparkIndex%4===0 ? 0.031 : 0.014) * exitSparkOpacity;
+        exitEffectLayer.fillStyle(0xffae26,0.23*exitSparkOpacity).fillCircle(exitSparkX,exitSparkY,exitSparkSize*2);
+        exitEffectLayer.fillStyle(0xffdd78,exitSparkOpacity).fillTriangle(
+          exitSparkX-exitSparkSize,exitSparkY,exitSparkX+exitSparkSize,exitSparkY,exitSparkX,exitSparkY+exitSparkSize*3);
+        exitEffectLayer.fillStyle(0xfff9dc,exitSparkOpacity).fillTriangle(
+          exitSparkX-exitSparkSize,exitSparkY,exitSparkX+exitSparkSize,exitSparkY,exitSparkX,exitSparkY-exitSparkSize*1.6);
       }
     }
   }
