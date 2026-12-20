@@ -100,6 +100,7 @@ test('단일 확정 피해의 추가 마커는 피해를 복제하지 않는 시
  assert.equal(plan.hitMarkers[1].result.damage,undefined);
  const lethal=planBattleActionPlayback({frameDurations:[100,100,100,100],hasAttackClip:true,humanSlash:false,contactFrameIndices:[1,3],result:{presentationHits:[{damage:7,outcome:'hit',targetHealthDepleted:true}]}});
  assert.equal(lethal.hitMarkers[1].result.targetHealthDepleted,true);
+ assert.deepEqual(formatPresentationHitResult(lethal.hitMarkers[0].result),[{kind:'damage',value:'7'},{kind:'label',value:'battle.incapacitated'}]);
  const args={active:true,layoutDuration:0,attackStart:plan.attackStart,clipDuration:plan.clipDuration,markers:plan.hitMarkers,riseMs:30,recoveryMs:200,hitRatio:.1,guardRatio:.05,missRatio:.05};
  const first=advanceBattlePlayback({...args,elapsed:100,previousClip:-1,reaction:{lastHitTime:null,lastObserved:null,initial:0,peak:0}});
  const second=advanceBattlePlayback({...args,elapsed:300,previousClip:first.clock.previousClip,reaction:first.reaction});

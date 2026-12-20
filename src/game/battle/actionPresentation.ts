@@ -203,7 +203,9 @@ export class BattleActionPresentation {
       for(const [currentActorIndex,currentActorObject] of currentExecution.actorObjects.entries()){
         const currentActorImage=currentActorObject.renderImage;
         const currentLastMarker=currentExecution.hitTimes[currentExecution.hitTimes.length-1];
-        currentActorImage.setAlpha(currentActorIndex===currentExecution.actorObjects.length-1&&currentReactionResult?.targetHealthDepleted?0.55:1);
+        // 다단 연출 중 사라진 대상이 다음 타격에서 다시 나타나지 않도록 마지막 접촉에서만 퇴장한다.
+        currentActorImage.setAlpha(currentActorIndex===currentExecution.actorObjects.length-1&&currentReactionResult?.targetHealthDepleted&&currentReaction.lastHitTime===currentLastMarker
+          ? Math.max(0, 1 - currentReactionElapsed / ACTION_RECOVERY_DURATION) : 1);
         const currentMonsterKind=battleMonsterKind(currentActorObject.actorKind);
         const companion=currentActorObject.companion;
         const currentIdleAsset=currentActorObject.actorKind==='human'?companion?.idle??HUMAN_READY_ASSET:MONSTER_READY_ASSETS[currentMonsterKind]??BOARD_IDLE_ASSETS[currentActorObject.actorKind];

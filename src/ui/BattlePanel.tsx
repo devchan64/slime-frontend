@@ -99,6 +99,7 @@ export function BattlePanel({ me, battle, actor, selected, disabled, select, exe
 }) {
   const { t, locale } = useTranslation();
   battle = localizedBattle(battle, locale);
+  const fallenAllyNames = battle.units.filter(currentBattleUnit => !showBattleRosterUnit(currentBattleUnit)).map(currentBattleUnit => currentBattleUnit.name);
   const visibleRosterUnits = battle.units.filter(showBattleRosterUnit);
   const currentOwnedUnit = battle.units.find(currentUnitRecord => currentUnitRecord.id === actor && currentUnitRecord.side === 'ally');
   const currentAutomaticEnabled = currentOwnedUnit?.automaticPlay === true;
@@ -289,7 +290,9 @@ export function BattlePanel({ me, battle, actor, selected, disabled, select, exe
       </button>)}
     </div>
     </section>
-    <section class="battle-records"><h4>{t('battle.logCount',{count:battle.log.length})}</h4><ol class="battle-log">
+    <section class="battle-records"><h4>{t('battle.logCount',{count:battle.log.length})}</h4>
+      <div role="status" aria-atomic="true">{fallenAllyNames.length > 0 && <strong class="battle-exit-summary">{t('battle.allyExitSummary',{names:fallenAllyNames.join(', ')})}</strong>}</div>
+      <ol class="battle-log">
       {battle.log.map((event, index) => <li key={`${event.turnId}-${index}`}><span class="battle-log-turn">{t('battle.turnNumber',{turn:event.turnId})} · </span>{name(event.unitId)} · {event.action === 'AUTO_PLAY' ? t(event.enabled ? 'battle.automaticEnabledLog' : 'battle.automaticDisabledLog') : LABELS[event.action] ? t(LABELS[event.action]) : event.action}
         {event.path?.length ? ` · ${t('battle.logMove',{path:event.path.map(p => `(${p.column}, ${p.row})`).join(' → ')})}` : ""}{event.apCost !== undefined && event.apAfter !== undefined ? ` · ${t('battle.apPreview',{cost:event.apCost,remaining:event.apAfter})}` : ''}{event.movementStopped ? ` · ${t('battle.terrainMovementStopped')}` : ''}{event.autoGuard ? ` · ${t('battle.autoGuard')}` : ""}{event.targetId ? t('battle.logDamage',{name:name(event.targetId),damage:String(event.damage)}) : ""}</li>)}
     </ol>{battle.log.length === 0 && <p>{t('battle.emptyLog')}</p>}</section>

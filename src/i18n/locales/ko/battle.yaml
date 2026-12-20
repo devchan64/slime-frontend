@@ -15,6 +15,7 @@ unitDetails: 선택 유닛 설명
 selectUnitHelp: 유닛를 선택하면 이곳에서 상태를 확인할 수 있습니다.
 ally: 아군
 enemy: 적
+allyExitSummary: "전투 불능으로 이탈 · {names}"
 incapacitated: 전투 불능
 guarding: 방어 중
 noGuard: 방어 없음

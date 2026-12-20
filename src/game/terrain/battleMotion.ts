@@ -9,8 +9,10 @@ export class BattleMotion {
   private space='';
   private logCount=0;
   private positions=new Map<string,Position>();
+  private livingAllyIds = new Set<string>();
+  private allyExitEffects = new Map<string,{position:Position;started?:number}>();
   private tracks=new Map<string,Track>();
-  clear(){this.space='';this.logCount=0;this.positions.clear();this.tracks.clear();}
+  clear(){this.space='';this.logCount=0;this.positions.clear();this.tracks.clear();this.livingAllyIds.clear();this.allyExitEffects.clear();}
   sync(space:string,battle:Battle|null,project:(p:Position, battleUnitIdentifier?: string)=>Point,now:number){
     if(!battle){this.clear();return;}
     if(space!==this.space || battle.log.length<this.logCount){
@@ -37,8 +39,36 @@ export class BattleMotion {
       this.positions.set(event.unitId,event.path[event.path.length-1]);
     }
     this.logCount=battle.log.length;
-    for(const unit of battle.units)this.positions.set(unit.id,{...unit.position});
+    // 초회 접속과 중복 수신은 제외하고 생존 → 전투불능 전환만 기록한다.
+    for (const currentBattleUnit of battle.units) {
+      this.positions.set(currentBattleUnit.id, {...currentBattleUnit.position});
+      if (currentBattleUnit.side !== 'ally') continue;
+      if (!isHealthDepleted(currentBattleUnit)) {
+        this.livingAllyIds.add(currentBattleUnit.id);
+        this.allyExitEffects.delete(currentBattleUnit.id);
+      } else if (this.livingAllyIds.delete(currentBattleUnit.id)) {
+        this.allyExitEffects.set(currentBattleUnit.id, {position:{...currentBattleUnit.position}});
+      }
+    }
+    for (const currentBattleUnit of battle.units) {
+      if (isHealthDepleted(currentBattleUnit)) continue;
+      for (const [fallenAllyId, allyExitEffect] of this.allyExitEffects) {
+        if (currentBattleUnit.position.column === allyExitEffect.position.column &&
+            currentBattleUnit.position.row === allyExitEffect.position.row) this.allyExitEffects.delete(fallenAllyId);
+      }
+    }
     for(const id of this.tracks.keys())if(!battle.units.some(u=>u.id===id && !isHealthDepleted(u)))this.tracks.delete(id);
+  }
+  // 별도 피격 화면이 끝나고 전장이 보이는 첫 프레임부터 재생한다.
+  sampleAllyExits(currentRenderTime:number) {
+    const visibleAllyExits:{position:Position;progress:number}[]=[];
+    for (const [fallenAllyId, allyExitEffect] of this.allyExitEffects) {
+      allyExitEffect.started ??= currentRenderTime;
+      const exitEffectProgress = (currentRenderTime - allyExitEffect.started) / 900;
+      if (exitEffectProgress >= 1) this.allyExitEffects.delete(fallenAllyId);
+      else visibleAllyExits.push({position:allyExitEffect.position,progress:exitEffectProgress});
+    }
+    return visibleAllyExits;
   }
   currentWorldFacing(battleUnitIdentifier:string,currentRenderTime:number):WorldFacing|undefined {
     const currentMotionTrack=this.tracks.get(battleUnitIdentifier);

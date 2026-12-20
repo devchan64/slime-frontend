@@ -828,6 +828,7 @@ body.battle-preview-shell .preview-hud { display: contents; }
 .battle-help-card .battle-status h3 { margin: 6px 0; font-size: var(--ui-font-body); }
 .battle-help-card p { margin: 6px 0; }
 .battle-help-card .battle-status .eyebrow { display: none; }
+.battle-exit-summary { display: block; border-inline-start: 3px solid #ffda91; padding: 4px 8px; color: #ffda91; overflow-wrap: anywhere; }
 .battle-help-card .battle-log-turn { color: var(--brand-primary); }
 .battle-help-card .battle-records > summary { padding: 12px 0; cursor: pointer; }
 

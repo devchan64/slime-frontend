@@ -15,6 +15,7 @@ unitDetails: Selected unit details
 selectUnitHelp: Select a unit to view their status here.
 ally: Ally
 enemy: Enemy
+allyExitSummary: "Left battle due to incapacitation · {names}"
 incapacitated: Incapacitated
 guarding: Guarding
 noGuard: Not guarding

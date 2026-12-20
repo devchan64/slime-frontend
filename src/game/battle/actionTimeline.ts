@@ -116,6 +116,7 @@ export function formatPresentationHitResult(result:PresentationHitResult):Battle
   }
   if (result.damage !== undefined) parts.push({kind:'damage', value:String(result.damage)});
   if (result.healing !== undefined) parts.push({kind:'healing', value:'+' + result.healing});
+  if (result.targetHealthDepleted && !result.visualOnly) parts.push({kind:'label', value:'battle.incapacitated'});
   return parts;
 }
 

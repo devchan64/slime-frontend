@@ -191,3 +191,19 @@ test('한 칸씩 대기 후 이동해도 세 칸에 걷기 한 루프를 완료�
   assert.equal(currentMotionTracker.isMovementActive('hero',currentStepTime+movementTileDuration),false);
  }
 });
+
+test('아군 이탈은 전장이 다시 보일 때 한 번 재생하고 다른 유닛이 들어오면 지운다',()=>{
+ const allyBattleMotion=new BattleMotion();
+ const livingAllyState=state(start);
+ livingAllyState.units[0].side='ally';
+ const fallenAllyState={units:[{...livingAllyState.units[0],hp:0}],log:[attack]};
+ allyBattleMotion.sync('first',livingAllyState,point,0);
+ allyBattleMotion.sync('first',fallenAllyState,point,10);
+ assert.deepEqual(allyBattleMotion.sampleAllyExits(3000),[{position:start,progress:0}]);
+ allyBattleMotion.sync('first',fallenAllyState,point,3100);
+ assert.ok(allyBattleMotion.sampleAllyExits(3200)[0].progress>0);
+ allyBattleMotion.sync('first',{...fallenAllyState,units:[...fallenAllyState.units,{id:'enemy',hp:5,position:start}]},point,3300);
+ assert.deepEqual(allyBattleMotion.sampleAllyExits(3300),[]);
+ allyBattleMotion.sync('second',fallenAllyState,point,3400);
+ assert.deepEqual(allyBattleMotion.sampleAllyExits(3400),[]);
+});

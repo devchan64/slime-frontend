@@ -190,6 +190,7 @@ export class MainScene extends Phaser.Scene {
   private fieldMotion = new FieldMotion();
   private cameraFollowPending = false;
   private battleFollow?: {id:string; x:number; y:number; started:number};
+  private allyExitGraphics?: Phaser.GameObjects.Graphics;
   private battleMotion = new BattleMotion();
   battlePlaybackBlocked = false;
   private battleActionPresentation:BattleActionPresentation|null=null;
@@ -452,7 +453,7 @@ export class MainScene extends Phaser.Scene {
 
   private syncFieldMotion() {
     const s=this.state!;
-    this.battleMotion.sync(`${s.location.id}:${s.generation}:${s.epoch}:${this.rotation}`,s.battle,
+    this.battleMotion.sync(`${s.battle?.id}:${s.location.id}:${s.generation}:${s.epoch}:${this.rotation}`,s.battle,
       (battlePathPosition, battleUnitIdentifier) => {
         const movingBattleUnit = s.battle?.units.find(battleUnitRecord => battleUnitRecord.id === battleUnitIdentifier);
         return this.calculateActorPlacement(battlePathPosition, battleMonsterAppearance(movingBattleUnit));
@@ -940,6 +941,32 @@ export class MainScene extends Phaser.Scene {
     this.updateMeadowWindFrames();
     updateFieldActorOcclusion(this);
     this.battleActionPresentation?.updateActionPresentation(performance.now(), this.battlePlaybackBlocked);
+    this.renderAllyExits();
+  }
+  private renderAllyExits() {
+    if (this.allyExitGraphics?.active) this.allyExitGraphics.clear();
+    if (!this.state?.battle || this.battleActionPresentation?.isPresentationActive()) return;
+    const visibleAllyExits = this.battleMotion.sampleAllyExits(performance.now());
+    if (!visibleAllyExits.length) return;
+    if (!this.allyExitGraphics?.active) this.allyExitGraphics = this.add.graphics();
+    const exitEffectLayer = this.allyExitGraphics.setDepth(this.annotationDepth());
+    const tilePixelWidth = this.currentTileDimensions.width;
+    for (const {position:exitTilePosition,progress:exitTimeRatio} of visibleAllyExits) {
+      const exitTileCenter = this.project(exitTilePosition);
+      const exitRingWidth = tilePixelWidth * (this.reducedMotionPreference.matches ? 0.52 : 0.28 + exitTimeRatio * 0.5);
+      const exitEffectOpacity = 1 - exitTimeRatio ** 2;
+      exitEffectLayer.lineStyle(5,0x173444,0.6*exitEffectOpacity).strokeEllipse(exitTileCenter.x,exitTileCenter.y,exitRingWidth,exitRingWidth/2);
+      exitEffectLayer.lineStyle(2,0xffda91,exitEffectOpacity).strokeEllipse(exitTileCenter.x,exitTileCenter.y,exitRingWidth,exitRingWidth/2);
+      if (this.reducedMotionPreference.matches) continue;
+      for (let exitSparkIndex=0;exitSparkIndex<12;exitSparkIndex++) {
+        const exitSparkAngle = exitSparkIndex * Math.PI / 6;
+        const exitSparkHeight = tilePixelWidth * exitTimeRatio * (0.4 + (exitSparkIndex*7%12)/24);
+        const exitSparkX = exitTileCenter.x + Math.cos(exitSparkAngle)*exitRingWidth*0.42;
+        const exitSparkY = exitTileCenter.y + Math.sin(exitSparkAngle)*exitRingWidth*0.21 - exitSparkHeight;
+        exitEffectLayer.fillStyle(exitSparkIndex%2 ? 0xffda91 : 0xfff9e6,exitEffectOpacity)
+          .fillCircle(exitSparkX,exitSparkY,3-2*exitTimeRatio);
+      }
+    }
   }
   private selectionRippleFrame() {
     const finalSelectionFrame = SELECTION_RIPPLE_FRAME_COUNT - 1;
