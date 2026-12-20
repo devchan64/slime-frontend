@@ -1198,12 +1198,6 @@ files:
 - path: assets/monsters/registered/stone-crab/attack-v1/sheet.animation.json
   source_path: assets/sprites/monsters/registered/stone-crab/attack-v1/sheet.animation.json
   sha256: 5f0149551c093b3f0a117ffb6f82dafcb53d0374efd4e2bb32a6f8a8e66cddb3
-- path: assets/monsters/registered/ash-fox/idle-battle-v1/sheet.png
-  source_path: assets/sprites/monsters/registered/ash-fox/idle-battle-v1/sheet.png
-  sha256: bacbd16c9a2944d26a0d6098250e4b8ec764ad481c0ddbaacf80d481fabe0b1e
-- path: assets/monsters/registered/ash-fox/idle-battle-v1/sheet.animation.json
-  source_path: assets/sprites/monsters/registered/ash-fox/idle-battle-v1/sheet.animation.json
-  sha256: fa754a7d2c569318b81246c9331dfbaaa3c6a15548cfcdfad9f1b00a32cc4722
 - path: assets/monsters/registered/beast/attack-v1/sheet.png
   source_path: assets/sprites/monsters/registered/beast/attack-v1/sheet.png
   sha256: 66c2b5194ce00cbe984d24bd3157710e17217f2f3ba29fc8305e36a59b51acbc

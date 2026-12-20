@@ -85,7 +85,8 @@ export class BattleActionPresentation {
   }
   private resolvePresentationKind(currentUnitRecord:Unit):IdleActorKind{
     if(!battleMonsterAppearance(currentUnitRecord))return 'human';
-    const currentActorKind=currentUnitRecord.monsterTypeId??currentUnitRecord.appearance;
+    const kind=currentUnitRecord.monsterTypeId??currentUnitRecord.appearance;
+    const currentActorKind=kind && battleMonsterKind(kind);
     if(!currentActorKind||!Object.hasOwn(BOARD_IDLE_ASSETS,currentActorKind))throw Error('미등록 전투 액터: '+currentActorKind);
     return combatActorKind(currentActorKind);
   }

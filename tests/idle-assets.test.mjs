@@ -20,11 +20,9 @@ test('대기·휴식과 전투 전용 시트는 텍스처 키와 애니메이션
  assert.equal(registeredIdleAssets.length,lockedMonsterSheets.length+2);
  assert.equal(new Set(registeredIdleAssets.map(idleAssetRecord=>idleAssetRecord.key)).size,registeredIdleAssets.length);
  const fieldFox=ACTOR_IDLE_ASSETS['ash-fox'].animation.data;
- const combatFox=ACTOR_IDLE_ASSETS['ash-fox-combat'].animation.data;
- assert.equal(fieldFox.animationId,combatFox.animationId);
+ assert.equal(fieldFox.animationId,'monster.ash-fox.idle');
  assert.equal(fieldFox.version,'v1');
- assert.equal(combatFox.version,'v1');
- assert.notEqual(fieldFox.historyId,combatFox.historyId);
+ assert.equal(ACTOR_IDLE_ASSETS['ash-fox-combat'],undefined);
  assert.equal(new Set(registeredIdleAssets.map(({animation:{data}})=>data.animationId)).size,new Set(lockedMonsterSheets.map(currentSheetPath=>currentSheetPath.split('/')[4])).size+2);
  assert.equal(new Set(registeredIdleAssets.map(({animation:{data}})=>JSON.stringify([data.animationId,data.version,data.historyId]))).size,registeredIdleAssets.length);
  for(const idleAssetRecord of registeredIdleAssets) assert.ok(existsSync(new URL(idleAssetRecord.url)));
@@ -165,12 +163,6 @@ test('야외필드 대기 시트마다 앵커 위 머리 기준과 체급별 그
   assert.ok(binding,id);
   const source=currentActorLedger.sprite_sheet_versions.rows.find(row=>row[0]===binding[3]&&row[1]===binding[4])[5];
   assert.ok(matchesSheetVersion(sheet,source,binding[4]),id);
-  if(id==='ash-fox-combat'){
-   assert.equal(source.gameBodyHeight,80);
-   assert.equal(source.referenceBodyHeight,269.25);
-   assert.notEqual(asset.key,ACTOR_IDLE_ASSETS['ash-fox'].key);
-   continue;
-  }
   const frame=asset.animation.data.frames.find(row=>row.frameId===source.bodyReference?.frameId);
   assert.ok(frame && source.bodyReference.headY>=0 && source.bodyReference.headY<frame.anchor.y,id);
   assert.ok(Number.isFinite(source.referenceBodyHeight) && source.referenceBodyHeight>0,id);
@@ -239,17 +231,21 @@ test('야외 대기 13종은 v1 이미지와 같은 등록 이력의 좌표맵�
  }
 });
 
-test('잿빛여우 전투 대기는 야외와 분리된 idle-battle-v1 시트를 사용한다',()=>{
+test('잿빛여우 야외 대기는 idle-v1, 전투 준비는 ready-v1만 연결한다',()=>{
  const settings=parse(readFileSync('actor-sprites.yaml','utf8'));
  const actor=actorDocument('monster-ash-fox');
- assert.equal(settings.combat_idle['ash-fox'],'idle-battle-v1');
- for(const [id,context,folder] of [['ash-fox','field','idle-v1'],['ash-fox-combat','battle','idle-battle-v1']]){
-  const prefix='assets/sprites/monsters/registered/ash-fox/'+folder+'/sheet';
-  const asset=ACTOR_IDLE_ASSETS[id];
+ assert.equal(settings.combat_idle['ash-fox'],undefined);
+ assert.ok(!actor.sprite_action_bindings.rows.some(row=>row[1]==='battle'&&row[2]==='idle'));
+ assert.ok(!readFileSync('sprite-assets.lock.yaml','utf8').includes('/ash-fox/idle-battle-v1/'));
+ for(const [context,action] of [['field','idle'],['battle','ready']]){
+  const prefix='assets/sprites/monsters/registered/ash-fox/'+action+'-v1/sheet';
   const sheet=lockedAnimation(prefix+'.animation.json');
-  assert.equal(new URL(asset.url).pathname.endsWith('/'+prefix+'.png'),true);
-  assert.deepEqual(asset.animation.data,sheet);
-  const binding=actor.sprite_action_bindings.rows.find(row=>row[1]===context&&row[2]==='idle');
+  if(context==='field'){
+   const asset=ACTOR_IDLE_ASSETS['ash-fox'];
+   assert.ok(new URL(asset.url).pathname.endsWith('/'+prefix+'.png'));
+   assert.deepEqual(asset.animation.data,sheet);
+  }
+  const binding=actor.sprite_action_bindings.rows.find(row=>row[1]===context&&row[2]===action);
   const selected=actor.sprite_sheet_versions.rows.find(row=>row[0]===binding[3]&&row[1]===binding[4]);
   assert.equal(selected[4],prefix+'.animation.json');
   assert.ok(matchesSheetVersion(sheet,selected[5],binding[4]));

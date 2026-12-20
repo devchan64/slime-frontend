@@ -76,7 +76,7 @@ test('휴식 해제와 이동이 겹치면 해제 후 걷고 정지하면 대기
 });
 
 test('캐릭터와 몬스터는 반복 반전에도 원본 프레임 기준으로 접지한다',()=>{
-  for(const currentActorKind of ['human','slime','ash-fox-combat']){
+  for(const currentActorKind of ['human','slime','ash-fox']){
     const currentActorImage=createCharacterTestImage(currentActorKind);
     const currentActorState={rest:null,movement:0};
     updateBoardActorSprite(currentActorImage,'down_left',currentActorState);

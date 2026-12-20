@@ -18,6 +18,7 @@ test('편집기 시트 선택은 실제 게임에 연결된 모든 등록 시트
    await access(`../slime-assets/${selected}`);
   }
  }
+ assert.equal(metadata.registeredMonsterBattleSheetPath('ash-fox-combat','ready'),'assets/sprites/monsters/registered/ash-fox/ready-v1/sheet.png');
  assert.equal(metadata.registeredMonsterBattleSheetPath('ash-fox-combat','attack'),metadata.registeredMonsterBattleSheetPath('ash-fox','attack'));
  assert.equal(metadata.registeredMonsterBattleSheetPath('unknown','attack'),undefined);
 });

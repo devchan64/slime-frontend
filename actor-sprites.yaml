@@ -5,8 +5,7 @@ walk_only:
   yuna:
     display_name: 유나
     idle_frame: 0
-combat_idle:
-  ash-fox: idle-battle-v1
+combat_idle: {}
 battle_scale:
   giant/hurt-v1: 0.8409638554216867
 player:
