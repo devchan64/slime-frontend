@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 import {readFile} from 'node:fs/promises';
 const {outputFiles}=await build({entryPoints:['src/game/battle/actionTimeline.ts'],bundle:true,write:false,platform:'node',format:'esm'});
-const {advancePresentationHitClock,advanceBattleReaction,advanceBattlePlayback,prepareBattlePlayback,sampleBattleActionClock,sampleBattleHitPlayback,planBattleActionPlayback,shouldPlayBattleHurt,sampleBattleActorPlayback,samplePresentationResultTransition,hasPresentationPlaybackCompleted,BattleActionTimeline,calculatePresentationReactionOffset,selectPresentationReactionResult,resolvePresentationHitMarkers,formatPresentationHitResult,resolveActionHitTimes,collectCrossedHitIndices,transformSpriteHitPoint}=await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
+const {resolveHitHealthChange,advancePresentationHitClock,advanceBattleReaction,advanceBattlePlayback,prepareBattlePlayback,sampleBattleActionClock,sampleBattleHitPlayback,planBattleActionPlayback,shouldPlayBattleHurt,sampleBattleActorPlayback,samplePresentationResultTransition,hasPresentationPlaybackCompleted,BattleActionTimeline,calculatePresentationReactionOffset,selectPresentationReactionResult,resolvePresentationHitMarkers,formatPresentationHitResult,resolveActionHitTimes,collectCrossedHitIndices,transformSpriteHitPoint}=await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
 
 test('공통 재생 계획은 마지막 타격과 피격 시트 길이를 종료 시각에 반영한다',()=>{
  const plan=prepareBattlePlayback({frameDurations:[100,100,100,100],hasAttackClip:false,humanSlash:false,result:{presentationHitTimesMs:[50,250],presentationHits:[{outcome:'hit'},{outcome:'hit'}]},layoutDuration:100,recoveryDuration:100,effectDuration:200,hurtDuration:600});
@@ -407,4 +407,20 @@ test('전투 불능 표시는 일반 피해가 사라진 뒤에도 유지하다�
  assert.equal(samplePresentationResultTransition(700).alpha,0);
  assert.equal(samplePresentationResultTransition(700,600).alpha,1);
  assert.equal(samplePresentationResultTransition(1300,600).alpha,0);
+});
+
+test('연속 공격의 아군 HP는 각 행동의 서버 확정값을 연결하고 초과 피해는 막대에서 제외한다',()=>{
+ const currentActionTimeline=new BattleActionTimeline();
+ const currentBattleState={id:'battle',units:[{id:'enemy',side:'enemy'},{id:'ally',side:'ally',hp:10,maxHp:10}],log:[]};
+ currentActionTimeline.synchronizeActionResults(currentBattleState,'session',true);
+ const firstHitRecord={action:'ATTACK',unitId:'enemy',targetId:'ally',damage:4,targetHp:6};
+ currentActionTimeline.synchronizeActionResults({...currentBattleState,log:[firstHitRecord,{...firstHitRecord,damage:13,targetHp:0}]},'session',true);
+ const [firstHitEntry,lastHitEntry]=currentActionTimeline.pendingActionEntries;
+ const currentHitMarkers=[{result:{damage:4}},{result:{damage:4,visualOnly:true}}];
+ assert.deepEqual(resolveHitHealthChange(firstHitEntry,currentHitMarkers,0),{previousHitPoints:10,hp:6,maxHp:10});
+ assert.deepEqual(resolveHitHealthChange(lastHitEntry,[{result:{damage:13}}],0),{previousHitPoints:6,hp:0,maxHp:10});
+ assert.equal(resolveHitHealthChange(firstHitEntry,currentHitMarkers,1),undefined);
+ assert.equal(resolveHitHealthChange(firstHitEntry,[{result:{damage:2}},{result:{damage:2}}],0),undefined);
+ assert.equal(resolveHitHealthChange({...firstHitEntry,targetSnapshot:{...firstHitEntry.targetSnapshot,side:'enemy'}},currentHitMarkers,0),undefined);
+ assert.equal(resolveHitHealthChange({...firstHitEntry,resultRecord:{damage:4}},currentHitMarkers,0),undefined);
 });

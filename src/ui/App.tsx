@@ -170,6 +170,7 @@ export function App() {
     [renderFailed, setRenderFailed] = useState(false);
   const container = useRef<HTMLDivElement>(null),
     renderer = useRef<ReturnType<typeof createGame> | null>(null);
+  const currentBattleAttackId = useRef<string | null>(null);
   const currentBattleOverlayMode = useRef<"MOVE" | "ATTACK" | null>(null);
   const [pendingArrival,setPendingArrival]=useState<{generation:number;scene:string;beat:number}|null>(null);
   const selectedFieldCommands = useRef<HTMLDivElement>(null);
@@ -351,7 +352,7 @@ export function App() {
           }
         };
         renderer.current.scene.battlePlaybackBlocked = battlePlaybackBlocked.current;
-        renderer.current.scene.setBattleMode(currentBattleOverlayMode.current);
+        renderer.current.scene.setBattleMode(currentBattleOverlayMode.current,currentBattleAttackId.current);
         const initialSceneSnapshot = (battleReport ? battleReportSceneSnapshot.current : null) ?? stateRef.current;
         if (initialSceneSnapshot && renderer.current) {
           renderer.current.scene.setState(localizedMonsters({...initialSceneSnapshot,
@@ -954,7 +955,11 @@ export function App() {
               <button onClick={() => setBattleReportOpened(true)}>{t('battle.openBattleReport')}</button>
             </section>}
             {battle && !battleReport && <BattlePanel me={state.me} battle={battle} actor={state.me.id} monsterLoreLevel={state.me.skillUseLocks?.monster_lore ? 0 : state.me.skills.monster_lore ?? 0} selected={selected}
-              disabled={disabled || currentBattleActionSettings.busy || state.me.requiresStartSpawn} onMode={mode => {currentBattleOverlayMode.current=mode;renderer.current?.scene.setBattleMode(mode);}}
+              disabled={disabled || currentBattleActionSettings.busy || state.me.requiresStartSpawn} onMode={(mode, selectedAttackId) => {
+                currentBattleOverlayMode.current=mode;
+                currentBattleAttackId.current=selectedAttackId;
+                renderer.current?.scene.setBattleMode(mode,selectedAttackId);
+              }}
               select={p => { renderer.current?.scene.selectCell(p); setSelected(p); }} execute={battleCommand} />}
             {!battleReport && battle?.status === 'ACTIVE' && <SpectatorBattleChat key={battle.id} gameSessionClient={client}
               currentBattleIdentifier={battle.id} latestMessageIdentifier={state.spectatorChatRevision}/>}

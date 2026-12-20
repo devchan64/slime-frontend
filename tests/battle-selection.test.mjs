@@ -79,3 +79,19 @@ test('전투불능 아군의 이전 칸은 비어 있고 진입한 적만 선택
  fallenAllyUnit.healthDepleted = false;
  assert.equal(findLivingBattleUnitAt(currentBattleState, fallenAllyUnit.position), fallenAllyUnit);
 });
+
+test('일반 공격이 닿지 않아도 롱소드 검술의 유효 대상이 있으면 공격 모드로 진입한다',()=>{
+ const currentBattleState=makeBattle();
+ currentBattleState.rulesVersion='1.4.0';
+ currentBattleState.tactics.moves=[];
+ currentBattleState.tactics.attacks=[];
+ currentBattleState.tactics.skillActions=[
+  {actionId:'healing_mend',skillId:'healing_magic',targets:[{targetId:'hero',healing:3}]},
+  {actionId:'two_hand_cut',skillId:'two_handed_swordsmanship',targets:[{targetId:'slime',damage:16}],apCost:3}
+ ];
+ assert.equal(defaultBattleMode(currentBattleState,'hero'),'ATTACK');
+ assert.deepEqual(singleAttackTarget(currentBattleState),{column:2,row:1});
+ currentBattleState.tactics.skillActions[1].targets=[];
+ assert.equal(defaultBattleMode(currentBattleState,'hero'),null);
+ assert.equal(singleAttackTarget(currentBattleState),null);
+});

@@ -1,3 +1,4 @@
+import {battleAttackOptions, LONGSWORD_SKILL_ID, resolveBattleAttack} from '../client/battleAttacks';
 import {GameOptionSwitch} from './GameOptionSwitch';
 import { turnPlaque, PLAQUE_HEIGHT } from "../game/battle/turnPlaque";
 import {isHealthDepleted} from '../client/health-state.mjs';
@@ -94,7 +95,7 @@ export function BattleTurnOrder({ battle, selected, disabled, select }: {
 
 export function BattlePanel({ me, battle, actor, selected, disabled, select, execute, onMode, monsterLoreLevel = 0 }: {
   me: State["me"]; battle: Battle; monsterLoreLevel?: number; actor: string; selected: Position | null; disabled: boolean;
-  onMode?: (mode: "MOVE" | "ATTACK" | null) => void;
+  onMode?: (mode: "MOVE" | "ATTACK" | null, selectedAttackId: string | null) => void;
   select: (p: Position | null) => void; execute: (type: string, targetId?: string, selectedActionIdentifier?: string, requestedAutomaticState?: boolean) => void;
 }) {
   const { t, locale } = useTranslation();
@@ -112,7 +113,14 @@ export function BattlePanel({ me, battle, actor, selected, disabled, select, exe
   const [idleNotice, setIdleNotice] = useState(false);
   const [surrenderDialogOpen, setSurrenderDialogOpen] = useState(false);
   const [skillsOpen, setSkillsOpen] = useState(false);
-  useEffect(() => { onMode?.(!currentAutomaticEnabled && !skillsOpen && (mode === "MOVE" || mode === "ATTACK") ? mode : null); }, [mode, skillsOpen, currentAutomaticEnabled]);
+  const [selectedAttackId, setSelectedAttackId] = useState<string | null>(null);
+  const availableAttackOptions = battleAttackOptions(battle);
+  const activeAttackOption = resolveBattleAttack(battle,selectedAttackId);
+  const currentAttackTargets = activeAttackOption.targets;
+  const showAttackOptions = availableAttackOptions.some(currentAttackOption => currentAttackOption.actionId !== null);
+  const menuSkillIdentifiers = (me.battleSkillLoadout ?? []).filter(currentSkillId => currentSkillId !== LONGSWORD_SKILL_ID &&
+    (currentSkillId !== 'physical_activity' || currentOwnedUnit?.basicAttackAvailable !== false));
+  useEffect(() => { onMode?.(!currentAutomaticEnabled && !skillsOpen && (mode === "MOVE" || mode === "ATTACK") ? mode : null, activeAttackOption.actionId); }, [mode, skillsOpen, currentAutomaticEnabled, activeAttackOption.actionId]);
   const [selectedSkill, setSelectedSkill] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
   useEffect(() => { setConfirming(false); setSurrenderDialogOpen(false); }, [battle.id, battle.turnId, battle.version, battle.status]);
@@ -123,6 +131,7 @@ export function BattlePanel({ me, battle, actor, selected, disabled, select, exe
   const canActNow = !currentAutomaticEnabled && battle.tactics.canAct && battle.order[battle.index] === actor;
   useEffect(() => {
     const next = defaultBattleMode(battle, actor);
+    setSelectedAttackId(null);
     setMode(next); setSurrenderDialogOpen(false); setSkillsOpen(false);
     select(next === "ATTACK" ? singleAttackTarget(battle) : null);
   }, [battle.id, battle.turnId, battle.moved, battle.acted, apBattle ? battle.version : null, canActNow, battle.status]);
@@ -133,6 +142,7 @@ export function BattlePanel({ me, battle, actor, selected, disabled, select, exe
   }, [battle.id, battle.turnId, battle.status, canActNow, disabled]);
   const chooseMode = (next: Mode) => {
     setSkillsOpen(false);
+    setSelectedAttackId(null);
     const automaticTarget = next === "ATTACK" ? singleAttackTarget(battle) : null;
     select(automaticTarget);
     setMode(next);
@@ -152,12 +162,14 @@ export function BattlePanel({ me, battle, actor, selected, disabled, select, exe
   const currentSelectedWater = currentSelectedTerrain === 'water' || currentSelectedTerrain === 'shallow-water' || currentSelectedTerrain === 'deep-water';
   const currentMoveCostLabel = move ? (move.expectedApCost !== undefined ? ' · ' + t('battle.terrainApPreview',{base:move.apCost!,expected:move.expectedApCost,max:move.maximumApCost!}) : move.apCost !== undefined ? ' · ' + t('battle.apPreview',{cost:move.apCost,remaining:move.apAfter!}) : '') : '';
   const target = findLivingBattleUnitAt(battle, selected);
-  const attack = battle.tactics.attacks.find(a => a.targetId === target?.id);
+  const attack = currentAttackTargets.find(a => a.targetId === target?.id);
   const valid = own && mode !== null && (mode === "MOVE" ? !!move : mode === "ATTACK" ? !!attack : true);
   const automaticAllyTurn = battle.status === 'ACTIVE' && current?.side === 'ally' && current.id !== actor && current.automaticPlay === true;
   const actionConfirmationVisible = !surrenderDialogOpen && confirming && valid && mode !== null;
-  const slottedSkill = selectedSkill && (me.battleSkillLoadout ?? []).includes(selectedSkill) ? selectedSkill : null;
+  const slottedSkill = selectedSkill && menuSkillIdentifiers.includes(selectedSkill) ? selectedSkill : null;
   const skillAction = availableSkillAction(battle, actor, slottedSkill, slottedSkill ? me.skills[slottedSkill] : 0);
+  const longswordActionNames = new Map(me.skillDefinitions?.[LONGSWORD_SKILL_ID]?.actions?.map(currentAttackAction =>
+    [currentAttackAction.actionId,currentAttackAction.name]));
   const name = (id: string) => battle.units.find(u => u.id === id)?.name || id;
   const moveTargetSummary = [
     move?.attacks.length && t('battle.arrivalTargetNames', {names: move.attacks.map(a => name(a.targetId)).join(', ')}),
@@ -182,7 +194,7 @@ export function BattlePanel({ me, battle, actor, selected, disabled, select, exe
 <div class="battle-command-area">
     <BattleActionPoints battle={battle} selected={selected} />
     {player?.healthRecoveryPending && <p class="battle-action-hint" role="status">{t("battle.recoveryPending")}</p>}
-    <p class={`battle-action-hint${apExhausted ? " battle-ap-exhausted" : ""}`} role="status" aria-live="polite">{automaticAllyTurn ? t('battle.automaticAllyTurn', {name: current.name}) : currentAutomaticEnabled ? t('battle.automaticActiveHelp') : apExhausted ? t("battle.apExhausted") : !own ? t('battle.waitFor',{name:current?.name ?? t('battle.participant')}) : skillsOpen ? t('battle.selectSkillHelp') : mode === "MOVE" ? t('battle.moveHint') : mode === "ATTACK" ? t('battle.attackHint') : t('battle.endHint')}</p>
+    <p class={`battle-action-hint${apExhausted ? " battle-ap-exhausted" : ""}`} role="status" aria-live="polite">{automaticAllyTurn ? t('battle.automaticAllyTurn', {name: current.name}) : currentAutomaticEnabled ? t('battle.automaticActiveHelp') : apExhausted ? t("battle.apExhausted") : !own ? t('battle.waitFor',{name:current?.name ?? t('battle.participant')}) : skillsOpen ? t('battle.selectSkillHelp') : mode === "MOVE" ? t('battle.moveHint') : mode === "ATTACK" ? t(showAttackOptions ? 'battle.attackActionHint' : 'battle.attackHint') : t('battle.endHint')}</p>
     {own && !skillsOpen && mode === 'MOVE' && move && <div class="battle-move-choice">
       <span role="status">{t('battle.destinationCell',{column:move.position.column,row:move.position.row})}{currentMoveCostLabel}</span>
       <span>{moveTargetSummary}</span>
@@ -193,10 +205,10 @@ export function BattlePanel({ me, battle, actor, selected, disabled, select, exe
     <div class="battle-mode-buttons" role="group" aria-label={t('battle.actions')}>
       {(["MOVE", "ATTACK"] as Mode[]).map(value => <button
         class="secondary" aria-pressed={own && !skillsOpen && mode === value}
-        disabled={disabled || !own || (value === "MOVE" && ((!apBattle && battle.moved) || battle.tactics.moves.length === 0)) || (value === "ATTACK" && ((!apBattle && battle.acted) || battle.tactics.attacks.length === 0))}
-        title={value === "ATTACK" && !battle.acted && battle.tactics.attacks.length === 0 ? t('battle.noTarget') : undefined}
+        disabled={disabled || !own || (value === "MOVE" && ((!apBattle && battle.moved) || battle.tactics.moves.length === 0)) || (value === "ATTACK" && ((!apBattle && battle.acted) || currentAttackTargets.length === 0))}
+        title={value === "ATTACK" && !battle.acted && currentAttackTargets.length === 0 ? t('battle.noTarget') : undefined}
         onClick={() => chooseMode(value)}>{t(LABELS[value])}</button>)}
-    <div class="battle-skill-column"><button class="secondary" disabled={disabled || !own}
+    <div class="battle-skill-column"><button class="secondary" disabled={disabled || !own || (!menuSkillIdentifiers.length && !!me.battleSkillLoadout?.length)}
       aria-expanded={skillsOpen} aria-controls="battle-skill-selection" onClick={() => { setSkillsOpen(!skillsOpen); setConfirming(false); }}>{t("battle.skills")}</button></div>
     </div>
     <div class="battle-end-column"><button class={`${mode === "END_TURN" ? "" : "secondary"}${apExhausted ? " battle-end-suggested" : ""}`}
@@ -208,15 +220,15 @@ export function BattlePanel({ me, battle, actor, selected, disabled, select, exe
     </div>
     </div>
     {skillsOpen && <section id="battle-skill-selection" class="battle-skill-selection" aria-label={t("battle.skillSelection")}>
-      <div class="skill-loadout-options">{(me.battleSkillLoadout ?? []).map((id, index) => {
+      <div class="skill-loadout-options">{menuSkillIdentifiers.map((id, index) => {
         const definition = me.skillDefinitions?.[id];
         if (!definition) throw new Error(`등록된 스킬 정의가 없습니다: ${id}`);
         const skill = localizedSkill(definition, locale);
         return <button class="secondary" aria-pressed={selectedSkill === id} key={id} disabled={disabled || !own}
           onClick={() => setSelectedSkill(id)}>{index + 1}. {skill.name} · Lv. {me.skills[id]}</button>;
       })}</div>
-      {!(me.battleSkillLoadout ?? []).length && <p>{t("battle.noSlottedSkills")}</p>}
-      {selectedSkill && (me.battleSkillLoadout ?? []).includes(selectedSkill) && <p>{localizedSkill(me.skillDefinitions![selectedSkill], locale).description}</p>}
+      {!menuSkillIdentifiers.length && <p>{t("battle.noSlottedSkills")}</p>}
+      {selectedSkill && menuSkillIdentifiers.includes(selectedSkill) && <p>{localizedSkill(me.skillDefinitions![selectedSkill], locale).description}</p>}
       {slottedSkill === "physical_activity" ? <>
         <p role="status">{t("battle.basicAttackSkillHelp")}</p>
         <button disabled={disabled || !skillAction} onClick={() => { if (skillAction) chooseMode(skillAction); }}>{t("battle.attack")}</button>
@@ -225,16 +237,27 @@ export function BattlePanel({ me, battle, actor, selected, disabled, select, exe
         selectTargetPosition={select} executeSkillCommand={execute} /> }
     </section>}
     {!skillsOpen && mode === "ATTACK" && <section class="attack-targets" aria-label={t('battle.targetSelection')}>
-      <div class="battle-target-heading"><h4>{t('battle.targetCount',{count:battle.tactics.attacks.length})}</h4>
+      {showAttackOptions && <div class="skill-loadout-options" role="group" aria-label={t('battle.attackType')}>
+        {availableAttackOptions.map(currentAttackOption => <button key={currentAttackOption.actionId ?? 'basic'} class="secondary"
+          aria-pressed={activeAttackOption.actionId === currentAttackOption.actionId}
+          disabled={disabled || !own || !currentAttackOption.targets.length}
+          onClick={() => {
+            setConfirming(false);
+            setSelectedAttackId(currentAttackOption.actionId);
+            if (!currentAttackOption.targets.some(currentTargetEntry => currentTargetEntry.targetId === target?.id))
+              select(singleAttackTarget(battle,currentAttackOption.actionId));
+          }}>{currentAttackOption.name ?? t('battle.basicAttack')}{currentAttackOption.apCost !== undefined && ` · ${currentAttackOption.apCost} AP`}</button>)}
+      </div>}
+      <div class="battle-target-heading"><h4>{t('battle.targetCount',{count:currentAttackTargets.length})}</h4>
         {attack && target && <div class="battle-target-actions">
           <button class="secondary compact" onClick={() => { setConfirming(false); select(null); }}>{t('battle.clearSelection')}</button>
           <button class={`compact${actionConfirmationVisible && mode === "ATTACK" ? "" : " secondary"}`} aria-haspopup="dialog" disabled={disabled || !own || (!apBattle && battle.acted)}
             onClick={() => setConfirming(true)}>{t('battle.attack')}</button>
         </div>}
       </div>
-      {battle.tactics.attacks.length === 0 && <p>{t('battle.noAttackTargets')}</p>}
+      {currentAttackTargets.length === 0 && <p>{t('battle.noAttackTargets')}</p>}
       <div class="attack-candidates" aria-label={t('battle.attackCandidates')}>
-        {battle.tactics.attacks.map(candidate => {
+        {currentAttackTargets.map(candidate => {
           const unit = battle.units.find(u => u.id === candidate.targetId)!;
           return <button key={unit.id} class="secondary compact" aria-pressed={target?.id === unit.id}
             disabled={disabled || !own || (!apBattle && battle.acted)}
@@ -293,7 +316,9 @@ export function BattlePanel({ me, battle, actor, selected, disabled, select, exe
     <section class="battle-records"><h4>{t('battle.logCount',{count:battle.log.length})}</h4>
       <div role="status" aria-atomic="true">{fallenAllyNames.length > 0 && <strong class="battle-exit-summary">{t('battle.allyExitSummary',{names:fallenAllyNames.join(', ')})}</strong>}</div>
       <ol class="battle-log">
-      {battle.log.map((event, index) => <li key={`${event.turnId}-${index}`}><span class="battle-log-turn">{t('battle.turnNumber',{turn:event.turnId})} · </span>{name(event.unitId)} · {event.action === 'AUTO_PLAY' ? t(event.enabled ? 'battle.automaticEnabledLog' : 'battle.automaticDisabledLog') : LABELS[event.action] ? t(LABELS[event.action]) : event.action}
+      {battle.log.map((event, index) => <li key={`${event.turnId}-${index}`}><span class="battle-log-turn">{t('battle.turnNumber',{turn:event.turnId})} · </span>{name(event.unitId)} · {event.action === 'AUTO_PLAY' ? t(event.enabled ? 'battle.automaticEnabledLog' : 'battle.automaticDisabledLog') : event.action === 'SKILL' && event.actionId && longswordActionNames.has(event.actionId)
+          ? t('battle.attack') + ' · ' + longswordActionNames.get(event.actionId)
+          : LABELS[event.action] ? t(LABELS[event.action]) : event.action}
         {event.path?.length ? ` · ${t('battle.logMove',{path:event.path.map(p => `(${p.column}, ${p.row})`).join(' → ')})}` : ""}{event.apCost !== undefined && event.apAfter !== undefined ? ` · ${t('battle.apPreview',{cost:event.apCost,remaining:event.apAfter})}` : ''}{event.movementStopped ? ` · ${t('battle.terrainMovementStopped')}` : ''}{event.autoGuard ? ` · ${t('battle.autoGuard')}` : ""}{event.targetId ? t('battle.logDamage',{name:name(event.targetId),damage:String(event.damage)}) : ""}</li>)}
     </ol>{battle.log.length === 0 && <p>{t('battle.emptyLog')}</p>}</section>
 
@@ -305,7 +330,7 @@ export function BattlePanel({ me, battle, actor, selected, disabled, select, exe
     disabled={disabled} close={() => setSurrenderDialogOpen(false)}
     confirm={() => { setSurrenderDialogOpen(false); execute("SURRENDER"); }} />}
   {actionConfirmationVisible && mode && <BattleConfirmation
-    title={t('battle.confirmAction',{action:t(LABELS[mode])})}
+    title={t('battle.confirmAction',{action:mode === 'ATTACK' && activeAttackOption.name ? activeAttackOption.name : t(LABELS[mode])})}
     summary={mode === "MOVE" && move ? t('battle.moveRoute',{count:move.cost,path:move.path.map(p => `(${p.column}, ${p.row})`).join(' → ')}) + currentMoveCostLabel + " " + moveTargetSummary
       : mode === "ATTACK" && target && attack ? `${target.name} · ${t('battle.expectedDamage',{damage:attack.damage})}` + (attack.apCost !== undefined && current?.ap !== undefined ? ' · ' + t('battle.apPreview',{cost:attack.apCost,remaining:current.ap-attack.apCost}) : '')
       : apBattle ? t(current && current.ap !== undefined && current.ap >= 1 ? 'battle.turnEndChoice' : 'battle.guardEndUnavailable') : battle.acted ? t('battle.endNoGuard') : t('battle.endWithGuard')}
@@ -314,7 +339,10 @@ export function BattlePanel({ me, battle, actor, selected, disabled, select, exe
     alternateActionDisabled={!current || current.ap === undefined || current.ap < 1}
     alternateConfirmAction={apBattle && mode === "END_TURN" ? () => { setConfirming(false); execute("GUARD"); } : undefined}
     disabled={disabled || !valid} close={() => setConfirming(false)}
-    confirm={() => { setConfirming(false); execute(mode, mode === "ATTACK" ? target?.id : undefined); }} />}
+    confirm={() => { setConfirming(false);
+      // 검술은 공격 메뉴에서 선택하되 서버의 검술별 비용과 피해 판정을 그대로 사용한다.
+      if (mode === 'ATTACK' && activeAttackOption.actionId) execute('SKILL',target?.id,activeAttackOption.actionId);
+      else execute(mode, mode === "ATTACK" ? target?.id : undefined); }} />}
   </>;
 }
 

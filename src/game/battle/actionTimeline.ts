@@ -19,6 +19,8 @@ export class BattleActionTimeline {
       for(const currentInitialResult of currentBattleState.log)if(currentInitialResult.executionId)this.observedExecutionIdentifiers.add(currentInitialResult.executionId);
     }
     const currentUnitRecords=new Map(currentBattleState.units.map(currentUnitRecord=>[currentUnitRecord.id,currentUnitRecord]));
+    // 한 번에 여러 행동이 수신돼도 바로 앞 행동의 확정 HP에서 시작한다.
+    const previousTargetHealth = new Map<string,number>();
     for(let currentLogIndex=this.previousLogRecords.length;currentLogIndex<currentBattleState.log.length;currentLogIndex++){
       const currentResultRecord=currentBattleState.log[currentLogIndex];
       if(!['ATTACK','SKILL'].includes(currentResultRecord.action) || !currentResultRecord.targetId)continue;
@@ -31,7 +33,9 @@ export class BattleActionTimeline {
       const currentTargetSnapshot=this.previousUnitRecords.get(currentResultRecord.targetId)??currentUnitRecords.get(currentResultRecord.targetId);
       if(!currentActorSnapshot||!currentTargetSnapshot)throw Error('전투 액션의 행동자 또는 대상이 없습니다.');
       if(this.pendingActionEntries.length>=ACTION_QUEUE_CAPACITY)throw Error('전투 액션 연출 대기열 한도를 초과했습니다.');
-      this.pendingActionEntries.push({executionIdentifier:currentResultRecord.executionId?`${currentSessionIdentity}:${currentResultRecord.executionId}`:`${currentBattleIdentity}:${currentLogIndex}`,actorSnapshot:{...currentActorSnapshot},targetSnapshot:{...currentTargetSnapshot},resultRecord:currentResultRecord,playbackSpeedMultiplier:currentBattleState.units.some(currentUnitRecord=>currentUnitRecord.side==='ally'&&currentUnitRecord.automaticPlay===true)?AUTOMATIC_PRESENTATION_SPEED_MULTIPLIER:1});
+      this.pendingActionEntries.push({executionIdentifier:currentResultRecord.executionId?`${currentSessionIdentity}:${currentResultRecord.executionId}`:`${currentBattleIdentity}:${currentLogIndex}`,actorSnapshot:{...currentActorSnapshot},targetSnapshot:{...currentTargetSnapshot,hp:previousTargetHealth.get(currentTargetSnapshot.id) ?? currentTargetSnapshot.hp},resultRecord:currentResultRecord,playbackSpeedMultiplier:currentBattleState.units.some(currentUnitRecord=>currentUnitRecord.side==='ally'&&currentUnitRecord.automaticPlay===true)?AUTOMATIC_PRESENTATION_SPEED_MULTIPLIER:1});
+      if (currentTargetSnapshot.side === 'ally' && currentResultRecord.targetHp !== undefined)
+        previousTargetHealth.set(currentTargetSnapshot.id,currentResultRecord.targetHp);
     }
     this.previousLogRecords=currentBattleState.log.slice();this.previousUnitRecords=currentUnitRecords;
     if(!currentPresentationEnabled)this.pendingActionEntries.length=0;
@@ -105,6 +109,19 @@ export function resolvePresentationHitMarkers(currentFrameDurations:number[],cur
 }
 
 /** 같은 화면 프레임에 도착한 결과도 서버 순서대로 개별 행에 표시한다. */
+// 합산 피해를 역산하지 않고 마지막 실제 타격에서만 서버의 잔여 HP를 표시한다.
+export function resolveHitHealthChange(currentActionEntry:BattleActionEntry, actionHitMarkers:PresentationHitMarker[], currentHitIndex:number) {
+  const {targetSnapshot:hitTargetUnit,resultRecord:hitActionRecord}=currentActionEntry;
+  const {hp:previousHitPoints,maxHp:maximumHitPoints}=hitTargetUnit;
+  const remainingHitPoints=hitActionRecord.targetHp;
+  if (hitTargetUnit.side !== 'ally' || remainingHitPoints === undefined ||
+      ![previousHitPoints,remainingHitPoints,maximumHitPoints].every(Number.isFinite) ||
+      remainingHitPoints < 0 || remainingHitPoints >= previousHitPoints || previousHitPoints > maximumHitPoints ||
+      !actionHitMarkers[currentHitIndex]?.result.damage || actionHitMarkers[currentHitIndex].result.visualOnly ||
+      actionHitMarkers.slice(currentHitIndex+1).some(currentHitMarker=>!currentHitMarker.result.visualOnly && currentHitMarker.result.damage)) return;
+  return {hp:remainingHitPoints,maxHp:maximumHitPoints,previousHitPoints};
+}
+
 export type BattleResultPart = {kind:'label'|'damage'|'healing'; value:string};
 
 export function formatPresentationHitResult(result:PresentationHitResult):BattleResultPart[] {

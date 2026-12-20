@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 import {t} from '../../i18n';
-import {formatPresentationHitResult, samplePresentationResultTransition, type PresentationHitResult} from './actionTimeline';
+import {formatPresentationHitResult, samplePresentationResultTransition, type resolveHitHealthChange, type PresentationHitResult} from './actionTimeline';
 
 const RESULT_TEXT_STYLE = {
   numberSize:20, labelSize:14, gap:4, stroke:2, rise:8,
@@ -9,7 +9,7 @@ const RESULT_TEXT_STYLE = {
 
 type VisibleResultRow = {
   object:Phaser.GameObjects.Container; started:number; left:number; bottom:number;
-  width:number; height:number; rise:number; displayScale:number; extraHoldMs:number;
+  width:number; height:number; rise:number; displayScale:number; extraHoldMs:number; lostHealthSegment?:Phaser.GameObjects.Rectangle;
 };
 
 /** 글자의 수명은 액션 배속·객체 수명과 독립적이다. 좌표는 최초 표시 시의 화면 픽셀로 보관한다. */
@@ -20,7 +20,7 @@ export class BattleResultOverlay {
 
   owns(object:Phaser.GameObjects.GameObject) { return this.visibleResultRows.has(object); }
 
-  show(result:PresentationHitResult, worldX:number, worldY:number, timestamp:number) {
+  show(result:PresentationHitResult, worldX:number, worldY:number, timestamp:number, hitHealthChange?:ReturnType<typeof resolveHitHealthChange>) {
     const parts = formatPresentationHitResult(result);
     if (!parts.length) return;
     const camera = this.scene.cameras.main;
@@ -28,30 +28,54 @@ export class BattleResultOverlay {
     const style = RESULT_TEXT_STYLE;
     const object = this.scene.add.container().setDepth(this.depth).setAlpha(0);
     const showExitBadge = result.targetHealthDepleted === true && !result.visualOnly;
-    const exitBadgePadding = showExitBadge ? 8 : 0;
+    const hasDamageValue = (result.damage ?? 0) > 0 && result.outcome !== 'miss' && result.outcome !== 'immune';
+    const showHitBadge = showExitBadge || hasDamageValue;
+    const hitBadgePadding = showHitBadge ? 8 : 0;
+    const healthRowHeight = hitHealthChange ? 28 : 0;
+    const canvasDisplayWidth = this.scene.game.canvas.clientWidth || camera.width;
+    const hitTextResolution = Math.max(1, window.devicePixelRatio, camera.width / canvasDisplayWidth);
+    let lostHealthSegment:Phaser.GameObjects.Rectangle|undefined;
     let width = 0, height = 0;
     for (const part of parts) {
       const label = part.kind === 'label';
       const isExitLabel = part.value === 'battle.incapacitated';
-      const text = this.scene.add.text(width + exitBadgePadding, -exitBadgePadding, label ? t(part.value) : part.value, {
-        fontFamily:'sans-serif', fontSize:(isExitLabel ? 20 : label ? style.labelSize : style.numberSize) + 'px',
-        fontStyle:label && !showExitBadge ? 'normal' : 'bold', color:isExitLabel ? '#ffda85' : style[part.kind],
+      const isDamageText = part.kind === 'damage' && hasDamageValue;
+      const hitResultText = label ? t(part.value) : isDamageText ? '−' + part.value : part.value;
+      const text = this.scene.add.text(width + hitBadgePadding, -hitBadgePadding-healthRowHeight, hitResultText, {
+        fontFamily:'sans-serif', fontSize:(isDamageText ? 24 : isExitLabel ? 20 : label ? style.labelSize : style.numberSize) + 'px',
+        fontStyle:label && !showHitBadge ? 'normal' : 'bold', color:isExitLabel ? '#ffda85' : isDamageText ? '#ff9684' : style[part.kind],
         stroke:style.outline, strokeThickness:style.stroke,
-      }).setOrigin(0, 1).setResolution(Math.max(1, window.devicePixelRatio));
+      }).setOrigin(0, 1).setResolution(hitTextResolution);
       object.add(text);
       width += text.width + style.gap;
       height = Math.max(height, text.height);
     }
-    width += 2 * exitBadgePadding - style.gap;
-    height += 2 * exitBadgePadding;
+    width -= style.gap;
+    if (hitHealthChange) {
+      const {hp,maxHp,previousHitPoints} = hitHealthChange;
+      const remainingHealthText = this.scene.add.text(hitBadgePadding,-hitBadgePadding-7,t('battle.healthAlly',{hp,maxHp}),{
+        fontFamily:'sans-serif',fontSize:'14px',fontStyle:'bold',color:'#ffffff',
+      }).setOrigin(0,1).setResolution(hitTextResolution);
+      width = Math.max(width,remainingHealthText.width,100);
+      const healthBarStart = width * hp / maxHp;
+      const healthBarBottom = -hitBadgePadding;
+      object.add(remainingHealthText);
+      object.add(this.scene.add.rectangle(hitBadgePadding,healthBarBottom,width,5,0x41505b).setOrigin(0,1));
+      if (hp > 0) object.add(this.scene.add.rectangle(hitBadgePadding,healthBarBottom,healthBarStart,5,
+        hp/maxHp <= 0.25 ? 0xff8575 : 0x61e1c0).setOrigin(0,1));
+      lostHealthSegment = this.scene.add.rectangle(hitBadgePadding+healthBarStart,healthBarBottom,
+        width*(previousHitPoints-hp)/maxHp,5,0xffc36a).setOrigin(0,1);
+      object.add(lostHealthSegment);
+    }
+    width += 2 * hitBadgePadding;
+    height += 2 * hitBadgePadding + healthRowHeight;
     // 고해상도 캔버스에서도 CSS 픽셀 기준으로 읽히도록 확대하되 화면 폭을 넘지 않는다.
-    const canvasDisplayWidth = this.scene.game.canvas.clientWidth || camera.width;
-    const displayScale = showExitBadge ? Math.min(camera.width / canvasDisplayWidth, camera.width / width) : 1;
-    if (showExitBadge) {
-      const exitBadgeBackground = this.scene.add.graphics();
-      exitBadgeBackground.fillStyle(0x101a21,0.94).fillRoundedRect(0,-height,width,height,7);
-      exitBadgeBackground.lineStyle(1,0xffce74,0.9).strokeRoundedRect(1,1-height,width-2,height-2,6);
-      object.addAt(exitBadgeBackground,0);
+    const displayScale = showHitBadge ? Math.min(camera.width / canvasDisplayWidth, camera.width / width, camera.height / height) : 1;
+    if (showHitBadge) {
+      const hitBadgeBackground = this.scene.add.graphics();
+      hitBadgeBackground.fillStyle(0x101a21,0.94).fillRoundedRect(0,-height,width,height,7);
+      hitBadgeBackground.lineStyle(1,showExitBadge ? 0xffce74 : 0xda7969,0.9).strokeRoundedRect(1,1-height,width-2,height-2,6);
+      object.addAt(hitBadgeBackground,0);
     }
     width *= displayScale;
     height *= displayScale;
@@ -65,7 +89,7 @@ export class BattleResultOverlay {
       ...occupied.map(row => row.bottom + minBottom + style.gap).sort((a,b)=>a-b)];
     const bottom = candidates.find(y => y >= minBottom && y <= camera.height &&
       occupied.every(row => y <= row.bottom - row.height - row.rise - style.gap || y - minBottom >= row.bottom + style.gap)) ?? preferred;
-    this.visibleResultRows.set(object, {object, started:timestamp, left, bottom, width, height, rise, displayScale, extraHoldMs:showExitBadge ? 600 : 0});
+    this.visibleResultRows.set(object, {object, started:timestamp, left, bottom, width, height, rise, displayScale, lostHealthSegment, extraHoldMs:showExitBadge ? 600 : hasDamageValue ? 350 : 0});
   }
 
   update(timestamp:number) {
@@ -76,6 +100,10 @@ export class BattleResultOverlay {
         row.object.destroy();
         this.visibleResultRows.delete(row.object);
         continue;
+      }
+      if (row.lostHealthSegment) {
+        const lossProgressRatio = Math.min(1,Math.max(0,(timestamp-row.started-150)/400));
+        row.lostHealthSegment.scaleX = (1-lossProgressRatio)**2;
       }
       const position = camera.getWorldPoint(row.left, row.bottom - row.rise * riseProgress);
       row.object.setPosition(position.x, position.y).setScale(row.displayScale / camera.zoom).setAlpha(alpha);

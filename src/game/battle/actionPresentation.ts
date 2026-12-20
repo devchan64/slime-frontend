@@ -4,7 +4,7 @@ import {frontDistances} from '../animation/ledger.generated';
 import {combatActorKind} from '../animation/monsterProfiles';
 import {createBattleStage} from './battleBackdrop';
 import {readBattleSpriteGeometry} from './spriteGeometry';
-import {prepareBattlePlayback,sampleBattleCombatant,advanceBattlePlayback} from './actionTimeline';
+import {resolveHitHealthChange,prepareBattlePlayback,sampleBattleCombatant,advanceBattlePlayback} from './actionTimeline';
 import {firstHitMarkerFrame,hitMarkerFrames} from '../animation/cellAnimation';
 import {getMonsterAttackClip,updateMonsterActionFrame,getMonsterHurtDuration,MONSTER_ATTACK_ASSETS,MONSTER_HURT_ASSETS,MONSTER_READY_ASSETS} from '../animation/monsterAttack';
 import {battleMonsterKind} from '../animation/monsterBattleAssets';
@@ -230,7 +230,8 @@ export class BattleActionPresentation {
       const {hit:{geometry:currentFrameGeometry,point:currentHitPosition}}=renderBattleSceneFrame({actors:currentRenderActors,targetGeometry:currentTargetActor.hitGeometry,effect:currentExecution.effectImage,effectState:{visible:currentEffectVisible,elapsed:currentReactionElapsed,duration:currentExecution.effectDuration,healing:currentPresentationMotion==='support',referenceHeight:currentExecution.effectReferenceHeight}});
       const targetHeadY = currentTargetActor.renderImage.y + (currentFrameGeometry.minimumY! - currentFrameGeometry.anchorY) * currentTargetActor.renderImage.scaleY - currentTargetActor.displayHeight * PRESENTATION_RESULT_GAP_RATIO;
       for (const hitIndex of currentCrossedHits) {
-        if(!currentExecution.hitMarkers[hitIndex].result.visualOnly)this.battleResultOverlay.show(currentExecution.hitMarkers[hitIndex].result, currentHitPosition.x, targetHeadY, currentRenderTimestamp);
+        if(!currentExecution.hitMarkers[hitIndex].result.visualOnly)this.battleResultOverlay.show(currentExecution.hitMarkers[hitIndex].result, currentHitPosition.x, targetHeadY, currentRenderTimestamp,
+          resolveHitHealthChange(currentExecution.actionEntry,currentExecution.hitMarkers,hitIndex));
       }
       if(currentEffectVisible)this.currentRenderScene.game.canvas.dataset.battleEffect=currentPresentationMotion==='support'?'healing':'impact';
       else delete this.currentRenderScene.game.canvas.dataset.battleEffect;

@@ -35,6 +35,9 @@ myTurn: "내 차례"
 waiting: "행동 대기"
 participant: "참가자"
 moveHint: "청록 영역 안에서 도착할 칸을 선택하세요."
+basicAttack: "일반 공격"
+attackType: "공격 방식"
+attackActionHint: "공격 방식과 대상을 선택한 뒤 공격을 누르세요."
 attackHint: "대상을 선택한 뒤 목록의 공격 버튼을 누르세요."
 endHint: "턴 종료는 확정 창에서 결정합니다."
 actions: "전투 행동 선택"
@@ -97,7 +100,7 @@ resultPreparationFailed: "전투 준비 실패"
 earnedCurrency: "획득 재화"
 returnCountdown: "{seconds}초 후 맵 복귀를 시작합니다."
 acknowledge: 확인
-apRules: 이동 1칸당 1 AP · 일반 공격 3 AP · 자기 턴마다 최대 AP의 50% 반올림 회복 · 잔여 AP 이월
+apRules: 이동 1칸당 1 AP · 롱소드 미장착 시 일반 공격 3 AP · 자기 턴마다 최대 AP의 50% 반올림 회복 · 잔여 AP 이월
 apRecovery: '자기 턴 시작 +{count} AP'
 apPreview: '소모 {cost} AP · 실행 후 {remaining} AP'
 
@@ -163,7 +166,7 @@ dissectionRecoveryHint: "몬스터별 난이도가 반영됩니다. 해부가 �
 expectedHealing: "예상 HP 회복 {healing}"
 expectedDrain: "자신 HP 회복 {healing}"
 
-apRulesFloor: "이동 1칸당 1 AP · 일반 공격 3 AP · 자기 턴마다 최대 AP의 50% 내림 회복 · 잔여 AP 이월"
+apRulesFloor: "이동 1칸당 1 AP · 롱소드 미장착 시 일반 공격 3 AP · 자기 턴마다 최대 AP의 50% 내림 회복 · 잔여 AP 이월"
 
 automaticSwitchLabel: 자동전투
 

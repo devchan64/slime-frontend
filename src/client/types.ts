@@ -24,6 +24,7 @@ export type Position = { column: number; row: number };
 export type SizeClass = "small" | "medium" | "large" | "huge";
 export type Appearance = { nameTranslations?: Record<"ko" | "en", string>; monsterTypeId?: string; monsterInstanceId?: string; sizeClass?: SizeClass; appearance?: "human" | "slime" | "beast" | "giant"; heightRatio?: number };
 export type Unit = Appearance & {
+  basicAttackAvailable?: boolean;
   npcRole?: 'guildNovice';
   storyOpponent?: boolean;
   storyCompanion?: string;

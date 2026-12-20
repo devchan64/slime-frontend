@@ -1,3 +1,4 @@
+import {resolveBattleAttack} from '../../client/battleAttacks';
 import {composeCast,frameCast,obstructsCast} from '../storyFraming.mjs';
 import {loadStoryActors} from '../story-actors';
 import {followShotCenter, storyActorDepth, resolveStoryCast, confirmedDirection, playStoryEffect, type FieldDirection} from '../storyDirector.mjs';
@@ -537,6 +538,7 @@ export class MainScene extends Phaser.Scene {
   private viewSurface: Surface | null = null;
   private terrainPlan: TerrainPlan | null = null;
   private panStart: MapPointerGesture & {x:number;y:number;scrollX:number;scrollY:number} | null = null;
+  private selectedAttackId: string | null = null;
   private battleMode: "MOVE" | "ATTACK" | null = null;
   private onSelect: (p: Position, fieldTargetIdentifiers?: string[]) => void;
   private previousMap = "";
@@ -831,7 +833,8 @@ export class MainScene extends Phaser.Scene {
     if(this.battleActionPresentation?.isPresentationActive())return;
     this.cameras.main.setZoom(Phaser.Math.Clamp(this.cameras.main.zoom+delta * GAME_INTERNAL_RESOLUTION_SCALE / WORLD_UNIT_MIGRATION,FIELD_ZOOM_MINIMUM,FIELD_ZOOM_MAXIMUM));
   }
-  setBattleMode(mode: "MOVE" | "ATTACK" | null) {
+  setBattleMode(mode: "MOVE" | "ATTACK" | null, selectedAttackId: string | null = null) {
+    this.selectedAttackId = selectedAttackId;
     this.battleMode = mode;
     if (this.sys.isActive()) this.draw();
   }
@@ -1150,7 +1153,7 @@ export class MainScene extends Phaser.Scene {
       const target = s.battle!.units.find(unit => unit.id === candidate.targetId)!;
       return `${target.position.column},${target.position.row}`;
     }));
-    const attackCells = new Set((this.battleMode === "ATTACK" ? s.battle?.tactics.attacks || [] : []).map(a => {
+    const attackCells = new Set((this.battleMode === "ATTACK" && s.battle ? resolveBattleAttack(s.battle,this.selectedAttackId).targets : []).map(a => {
       const target = s.battle!.units.find(u => u.id === a.targetId)!;
       return `${target.position.column},${target.position.row}`;
     }));

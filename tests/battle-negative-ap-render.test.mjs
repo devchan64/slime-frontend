@@ -109,3 +109,31 @@ test('이탈한 아군은 턴과 명단에서 빠지고 같은 칸의 적만 상
  const selectedDetailNode=renderedPanelNodes.find(renderedPanelNode=>renderedPanelNode?.props?.class==='battle-unit-details');
  assert.ok(collectRenderedNodes(selectedDetailNode).includes('파기조'));
 });
+
+test('공격 메뉴에 일반 공격과 롱소드 검술만 표시하고 대상 없는 동작은 비활성화한다',()=>{
+ const currentEnemyPosition={column:2,row:1};
+ const currentBattleState={id:'battle',rulesVersion:'1.4.0',status:'ACTIVE',round:2,turnId:3,version:4,index:0,
+  order:['me','enemy'],log:[],blocked:[],field:{columns:5,rows:5,cells:[]},
+  tactics:{canAct:true,moves:[],attacks:[{targetId:'enemy',damage:11,apCost:3}],skillActions:[
+   {name:'무게 베기',skillId:'two_handed_swordsmanship',actionId:'two_hand_cut',apCost:3,targets:[{targetId:'enemy',damage:13}]},
+   {name:'큰 궤적 베기',skillId:'two_handed_swordsmanship',actionId:'two_hand_sweep',apCost:6,targets:[]},
+   {name:'치유',skillId:'healing_magic',actionId:'healing_mend',apCost:3,targets:[]}]},
+  units:[{id:'me',name:'모험가',side:'ally',hp:25,maxHp:25,ap:4,maxAp:5,position:{column:1,row:1}},
+   {id:'enemy',name:'경계조',side:'enemy',hp:5,maxHp:5,position:currentEnemyPosition}]};
+ const renderedAttackNodes=collectRenderedNodes(BattlePanel({me:{skills:{},battleSkillLoadout:['two_handed_swordsmanship','healing_magic']},
+  battle:currentBattleState,actor:'me',selected:currentEnemyPosition,disabled:false,select:()=>{},execute:()=>assert.fail('선택만으로 공격을 전송하면 안 된다')}));
+ const findAttackButton=currentAttackName=>renderedAttackNodes.find(currentRenderNode=>currentRenderNode?.type==='button'&&currentRenderNode.props.children[0]===currentAttackName);
+ assert.equal(findAttackButton('battle.basicAttack').props['aria-pressed'],true);
+ assert.equal(findAttackButton('무게 베기').props.disabled,false);
+ assert.equal(findAttackButton('큰 궤적 베기').props.disabled,true);
+ assert.equal(findAttackButton('치유'),undefined);
+ findAttackButton('무게 베기').props.onClick();
+ currentBattleState.units[0].basicAttackAvailable=false;
+ currentBattleState.tactics.attacks=[];
+ currentBattleState.tactics.skillActions.splice(1,1);
+ const longswordPanelNodes=collectRenderedNodes(BattlePanel({me:{skills:{},battleSkillLoadout:['two_handed_swordsmanship']},
+  battle:currentBattleState,actor:'me',selected:currentEnemyPosition,disabled:false,select:()=>{},execute:()=>{}}));
+ assert.equal(longswordPanelNodes.includes('battle.basicAttack'),false);
+ assert.ok(longswordPanelNodes.some(currentRenderNode=>currentRenderNode?.type==='button' &&
+   currentRenderNode.props.children[0]==='무게 베기' && currentRenderNode.props['aria-pressed']));
+});
