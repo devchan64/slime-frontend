@@ -10,7 +10,7 @@ const REST_EFFECT_FRAME_BOUNDARIES = [0, 314, 627, 941, REST_EFFECT_SOURCE_DIMEN
 const REST_EFFECT_FRAME_DURATION_MILLISECONDS = 100;
 const REST_EFFECT_ANIMATION_DATA = {
   animationId: "field.rest.recovery-effect",
-  version: "source-v1",
+  version: "v1",
   sheet: { width: REST_EFFECT_SOURCE_DIMENSION_PIXELS, height: REST_EFFECT_SOURCE_DIMENSION_PIXELS },
   frames: Array.from({ length: FIELD_REST_EFFECT_SPRITE_CONTRACT.frameTotalCount }, (_, currentFrameIndex) => {
     const currentColumnIndex = currentFrameIndex % FIELD_REST_EFFECT_SPRITE_CONTRACT.frameColumnCount;

@@ -1,3 +1,6 @@
+import {readFileSync} from "node:fs";
+import {parse} from "yaml";
+import {createHash} from "node:crypto";
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {EventEmitter} from 'node:events';
@@ -162,4 +165,26 @@ test('안개는 6fps 이웃 프레임을 부드럽게 혼합하고 두 스프라
  assert.ok(Math.abs(currentFirstSprite.setAlphaValues[0]-.15)<1e-9);assert.ok(Math.abs(currentSecondSprite.setAlphaValues[0]-.15)<1e-9);
  currentSceneRecord.time.now=1000/6;currentSceneEvents.emit('update');assert.equal(currentFirstSprite.setFrameValues[0],1);assert.equal(currentSecondSprite.setFrameValues[0],2);
  currentFirstSprite.destroy();assert.ok(currentSecondSprite.destroyed);assert.equal(currentSceneEvents.listenerCount('update'),0);
+});
+
+test('지형·휴식·안전 결계 효과는 원본과 재생용 루프를 각각 고유한 경로와 해시로 잠근다',()=>{
+ const lockedSpriteEntries=parse(readFileSync('sprite-assets.lock.yaml','utf8')).files;
+ const registeredFieldImages=parse(readFileSync('image-assets.yaml','utf8')).data.images;
+ const terrainEffectNames=['firefly-swarm','moth-swarm','glow-core-cyan','glow-halo-lime','glow-spore-amber',
+  'glow-mushroom-cluster','glow-mushroom-group','glow-mushroom-single'];
+ const originalFieldPaths=['rest/rest-recovery-v1-source.png','safe-barrier/safe-barrier-aura-v1-source.png'];
+ const expectedEffectPaths=[...terrainEffectNames.map(terrainEffectName=>'terrain/'+terrainEffectName+'-sheet-v1.png'),
+  ...originalFieldPaths,'safe-barrier/safe-barrier-aura-loop-v1-source.png'];
+ for(const relativeEffectPath of expectedEffectPaths){
+  const logicalEffectPath='assets/effects/'+relativeEffectPath;
+  const originalEffectPath='assets/sprites/effects/'+relativeEffectPath;
+  const registeredEffectPath='../slime-assets/'+originalEffectPath;
+  const matchingLockEntries=lockedSpriteEntries.filter(currentLockEntry=>
+   currentLockEntry.path===logicalEffectPath||currentLockEntry.source_path===originalEffectPath);
+  assert.deepEqual(matchingLockEntries,[{path:logicalEffectPath,source_path:originalEffectPath,
+   sha256:createHash('sha256').update(readFileSync(registeredEffectPath)).digest('hex')}]);
+  if(originalFieldPaths.includes(relativeEffectPath)){
+   assert.ok(registeredFieldImages.some(currentImageRecord=>currentImageRecord.path===registeredEffectPath));
+  }
+ }
 });

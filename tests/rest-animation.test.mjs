@@ -1,3 +1,5 @@
+import {EventEmitter} from "node:events";
+import {pathToFileURL} from "node:url";
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
@@ -32,4 +34,26 @@ test('제거된 개체와 장면 종료의 휴식 재생 상태를 정리한다'
  restPlaybackController.syncRestAnimations(currentActorStates(true),200);
  restPlaybackController.resetRestAnimations();
  assert.equal(restPlaybackController.sampleRestAnimation(actorStableIdentifier,300,1000),null);
+});
+
+test('휴식 회복 효과는 원본 시트에서 v1 셀 16개를 등록하고 한 주기 뒤 첫 셀로 돌아온다',async()=>{
+ const restEffectEntry='src/game/animation/restEffectSprite.ts';
+ const restEffectBundle=await build({entryPoints:[restEffectEntry],bundle:true,write:false,format:'esm',platform:'node',
+  define:{'import.meta.url':JSON.stringify(pathToFileURL(restEffectEntry).href)}});
+ const restEffectModule=await import('data:text/javascript;base64,'+Buffer.from(restEffectBundle.outputFiles[0].text).toString('base64'));
+ const registeredFrameNames=new Set();
+ const restEffectTexture={getSourceImage:()=>({width:1254,height:1254}),has:currentFrameName=>registeredFrameNames.has(currentFrameName),
+  add:currentFrameName=>registeredFrameNames.add(currentFrameName)};
+ const renderedFrameNames=[];
+ const restEffectImage=Object.assign(new EventEmitter(),{
+  setScale(){return this;},setDepth(){},setOrigin(){},
+  setTexture(currentTextureKey,currentFrameName){renderedFrameNames.push(currentFrameName);return this;}
+ });
+ const restEffectScene={time:{now:0},events:new EventEmitter(),add:{image:()=>restEffectImage},
+  textures:{exists:()=>true,get:()=>restEffectTexture}};
+ restEffectModule.createFieldRestEffectSprite(restEffectScene,{x:0,y:0},64,1);
+ restEffectScene.events.emit('update',1599);
+ restEffectScene.events.emit('update',1600);
+ assert.equal(registeredFrameNames.size,16);
+ assert.deepEqual(renderedFrameNames,[0,15,0].map(currentFrameIndex=>'cell:field.rest.recovery-effect@v1:down_left.'+currentFrameIndex));
 });

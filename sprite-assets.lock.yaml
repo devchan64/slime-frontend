@@ -4,6 +4,9 @@ files:
 - path: assets/maps/sprite-display-properties.yaml
   source_path: assets/maps/sprite-display-properties.yaml
   sha256: fe03c78383de9452242efdda486060e2b7751287692f3328612027478145461d
+- path: assets/effects/safe-barrier/safe-barrier-aura-v1-source.png
+  source_path: assets/sprites/effects/safe-barrier/safe-barrier-aura-v1-source.png
+  sha256: a1094133b25aacc8768fee1d77bae736b87c027f3d144782d2620dcfc2043d35
 - path: assets/effects/safe-barrier/safe-barrier-aura-loop-v1-source.png
   source_path: assets/sprites/effects/safe-barrier/safe-barrier-aura-loop-v1-source.png
   sha256: 11540dbeba073140fc427826cc434d1f77492b92cf23ddb365d1a80d0a186a1e
