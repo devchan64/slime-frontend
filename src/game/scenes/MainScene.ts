@@ -115,6 +115,9 @@ const CENTER = 0.5,
   ARRIVAL_COLOR = 0xffbb66;
 const DEFAULT_TILE_ZOOM = MAP_DEFAULT_ZOOM * GAME_INTERNAL_RESOLUTION_SCALE;
 const BLOCKED_WATER_EDGE = { color: 0x193f4a, alpha: 0.9, width: 2 };
+const BLOCKED_MARK_POSITIONS = [
+  [0,0,1], [-0.30,0,0.57], [0.30,0,0.57], [0,-0.27,0.65], [0,0.27,0.65],
+] as const;
 const BLOCKED_OVERLAY = { fill: 0x662b24, alpha: 0.24, line: 0xffd3a0, lineAlpha: 0.95, lineWidth: 1.5, outline: 0x35251e, outlineAlpha: 0.9, outlineWidth: 3.5, markScale: 0.15 };
 const MOVE_OVERLAY = {
   fill: 0x328a96, alpha: 0.14, pathFill: 0x9ad6ca, pathAlpha: 0.40,
@@ -471,9 +474,8 @@ export class MainScene extends Phaser.Scene {
     const placed: { x: number; y: number; halfWidth: number }[] = [];
     const pixel = GAME_INTERNAL_RESOLUTION_SCALE / this.cameras.main.zoom;
     const now=performance.now();
-    // 이동 중 표시되는 차단 X가 턴 순번에 가려지지 않도록 같은 투영 좌표를 사용한다.
-    const blockedMarks = this.state?.battle && this.battleMode === "MOVE"
-      ? this.state.battle.blocked.map(position => this.project(position)) : [];
+    // 턴 순번도 캐릭터를 피해 옮겨진 실제 X 위치를 기준으로 배치한다.
+    const blockedMarks = this.placeBlockedMarks(now);
     for(const item of this.movingObjects){
       const offset=item.key.startsWith("battle:") ? this.battleMotion.offset(item.key.slice(7),now) : this.fieldMotion.offset(item.key,now);
       const actorMovementElapsed = item.key.startsWith("battle:")
@@ -1127,6 +1129,7 @@ export class MainScene extends Phaser.Scene {
     this.actorRenderContext=createRenderContentSignature([s.location.id,s.generation,s.epoch,s.battle?.id,this.rotation,this.terrainPlan?.signature,s.map.imageManifest]);
     for (const child of [...this.children.list])
       if (!this.battleActionPresentation?.ownsPresentationObject(child) && !this.actorRenderObjects.has(child) && !this.terrainObjects.has(child) && !this.buildingLayerObjects.has(child) && !this.sceneryLayerObjects.has(child) && child !== this.backdropLayer) child.destroy();
+    this.blockedMarks.length = 0;
     this.personalMarkerGraphics = [];
     this.safeBarrierSprites = [];
     const meadow = !s.battle;
@@ -1193,7 +1196,7 @@ export class MainScene extends Phaser.Scene {
         if (s.battle && (this.battleMode === "MOVE" || s.battle.field.obstacleLayout !== "explicit") && textured && wall) {
           g.fillStyle(BLOCKED_OVERLAY.fill, BLOCKED_OVERLAY.alpha);
           g.fillPoints(this.points(polygon), true);
-          this.drawBlockedMark({column,row}, point);
+          this.drawBlockedMark(point);
         }
         if(currentAllySpawnKeys.has(cellKey)||currentEnemySpawnKeys.has(cellKey)){
           const currentSpawnColor=currentAllySpawnKeys.has(cellKey)?COLORS.player:COLORS.enemy;
@@ -1443,19 +1446,49 @@ export class MainScene extends Phaser.Scene {
     }
   }
   private surface = () => this.state!.battle?.field ?? this.state!.map;
-  private drawBlockedMark(cell: Position, point: {x:number;y:number}) {
+  private readonly blockedMarks: {graphic:Phaser.GameObjects.Graphics; x:number; y:number}[] = [];
+
+  private placeBlockedMarks(now:number) {
+    if (!this.blockedMarks.length) return [];
+    const {width,height}=this.currentTileDimensions;
+    const bodies:{x:number;top:number;bottom:number;halfWidth:number}[]=[];
+    for (const item of this.movingObjects) {
+      if (!item.key.startsWith("battle:") || !item.object.visible) continue;
+      const bodyHeight=item.object.getData("actorDisplayHeight");
+      if (!(bodyHeight>0)) continue;
+      const offset=this.battleMotion.offset(item.key.slice(7),now);
+      const feet=item.y+offset.y;
+      bodies.push({x:item.x+offset.x,top:feet-bodyHeight*1.05,bottom:feet,halfWidth:bodyHeight*0.14});
+    }
+    for (const {graphic,x,y} of this.blockedMarks) {
+      // 마름모 안에서 중앙, 양옆, 위아래 순으로 빈 자리를 찾는다.
+      const placement=BLOCKED_MARK_POSITIONS.find(([dx,dy,scale])=>{
+        const halfWidth=width*BLOCKED_OVERLAY.markScale*scale+BLOCKED_OVERLAY.outlineWidth/2;
+        const halfHeight=height*BLOCKED_OVERLAY.markScale*scale+BLOCKED_OVERLAY.outlineWidth/2;
+        const centerY=y+dy*height;
+        return !bodies.some(body=>centerY+halfHeight>=body.top && centerY-halfHeight<=body.bottom &&
+          Math.abs(x+dx*width-body.x)<=body.halfWidth+halfWidth);
+      });
+      // 여러 유닛이 칸 전체를 덮은 동안만 얼굴을 우선한다.
+      graphic.setVisible(!!placement);
+      if (placement) graphic.setPosition(x+width*placement[0],y+height*placement[1]).setScale(placement[2]);
+    }
+    return this.blockedMarks.filter(mark=>mark.graphic.visible).map(mark=>mark.graphic);
+  }
+
+  private drawBlockedMark(point: {x:number;y:number}) {
     const currentMarkWidth = this.currentTileDimensions.width * BLOCKED_OVERLAY.markScale;
     const currentMarkHeight = this.currentTileDimensions.height * BLOCKED_OVERLAY.markScale;
-    // X는 타일 장식 위에 두되 앞쪽 캐릭터가 겹치는 부분은 가리도록 한다.
-    const currentBlockedMarkGraphic = this.add.graphics().setDepth(this.depth(cell) + TERRAIN_DEPTH.actor - 1);
+    const currentBlockedMarkGraphic = this.add.graphics().setDepth(this.annotationDepth()-1).setPosition(point.x,point.y);
+    this.blockedMarks.push({graphic:currentBlockedMarkGraphic,x:point.x,y:point.y});
     // 밝은 바위와 어두운 수풀 위에서도 같은 표시를 읽을 수 있게 외곽선을 함께 그린다.
     for (const currentMarkStyle of [
       { width: BLOCKED_OVERLAY.outlineWidth, color: BLOCKED_OVERLAY.outline, alpha: BLOCKED_OVERLAY.outlineAlpha },
       { width: BLOCKED_OVERLAY.lineWidth, color: BLOCKED_OVERLAY.line, alpha: BLOCKED_OVERLAY.lineAlpha },
     ]) {
       currentBlockedMarkGraphic.lineStyle(currentMarkStyle.width, currentMarkStyle.color, currentMarkStyle.alpha);
-      currentBlockedMarkGraphic.lineBetween(point.x - currentMarkWidth, point.y - currentMarkHeight, point.x + currentMarkWidth, point.y + currentMarkHeight);
-      currentBlockedMarkGraphic.lineBetween(point.x + currentMarkWidth, point.y - currentMarkHeight, point.x - currentMarkWidth, point.y + currentMarkHeight);
+      currentBlockedMarkGraphic.lineBetween(-currentMarkWidth,-currentMarkHeight,currentMarkWidth,currentMarkHeight);
+      currentBlockedMarkGraphic.lineBetween(currentMarkWidth,-currentMarkHeight,-currentMarkWidth,currentMarkHeight);
     }
     return currentBlockedMarkGraphic;
   }
