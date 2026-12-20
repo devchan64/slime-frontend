@@ -484,7 +484,7 @@ dev items
 dev item add material protein-jelly 10
 dev item remove material protein-jelly 2
 dev item add skill_card monster-dissection-card 1
-dev item add equipment iron-sword 1
+dev item add equipment iron-longsword 1
 dev item remove equipment <개체ID>
 dev permit issuers
 dev permit add <도시ID> <경비센터ID>

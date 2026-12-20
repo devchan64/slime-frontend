@@ -63,7 +63,8 @@ async function clickProductionButton(currentLocaleKey:string){
  assertProductionCondition(currentBodySlot,'몸통 슬롯 표시');currentBodySlot!.click();await waitProductionText('가죽 조끼 · Lv.2');
  setLocale('en');await waitProductionRender();await waitProductionText('Leather Vest · Lv.2');
  const currentInventory=await currentGameClient.request('/v1/game/equipment');
- assertProductionCondition(currentInventory.items.length===1&&currentInventory.items[0].itemLevel===2&&currentInventory.items[0].statBonus.defenseFlat===2&&currentInventory.items[0].maxDurability===72,'실제 레벨 2 성능 개체 한 개');
+ const currentCraftedVests=currentInventory.items.filter((currentItemEntry:any)=>currentItemEntry.definitionId==='leather-vest');
+ assertProductionCondition(currentCraftedVests.length===1&&currentCraftedVests[0].itemLevel===2&&currentCraftedVests[0].statBonus.defenseFlat===2&&currentCraftedVests[0].maxDurability===72,'실제 레벨 2 조끼 한 개');
  setLocale('ko');currentEquipmentVisible=false;renderProductionPanel();await waitProductionRender();
  await clickProductionButton('workshop.title');await clickProductionButton('workshop.consumable');await waitProductionText('젤 곡물식');
  const currentFoodSelect=document.querySelector('select')!;currentFoodSelect.value='gel-ration';currentFoodSelect.dispatchEvent(new Event('change',{bubbles:true}));await waitProductionRender();
@@ -102,7 +103,7 @@ async function clickProductionButton(currentLocaleKey:string){
  assertProductionCondition(currentMaterialEntry?.quantity===4&&currentMaterialEntry.itemLevel===1&&!currentMaterialEntry.useAction,'중간재 4개와 레벨 표시·직접 사용 없음');
  currentBagVisible=false;renderProductionPanel();await waitProductionRender();
  await clickProductionButton('workshop.title');await waitProductionText('철 롱소드');
- const currentSwordSelect=document.querySelector('select')!;currentSwordSelect.value='iron-sword';currentSwordSelect.dispatchEvent(new Event('change',{bubbles:true}));await waitProductionRender();
+ const currentSwordSelect=document.querySelector('select')!;currentSwordSelect.value='iron-longsword';currentSwordSelect.dispatchEvent(new Event('change',{bubbles:true}));await waitProductionRender();
  const currentSwordBatchInput=document.querySelectorAll('fieldset')[2].querySelector('input')!;
  currentSwordBatchInput.value='1';currentSwordBatchInput.dispatchEvent(new Event('input',{bubbles:true}));await waitProductionRender();
  const currentBeforeSwordCoins=currentGameClient.state!.me.coins;
@@ -113,7 +114,7 @@ async function clickProductionButton(currentLocaleKey:string){
  const currentSwordCompletion=await currentOriginalFetch('/test-complete-contract',{method:'POST'});assertProductionCondition(currentSwordCompletion.ok,'테스트 장비 완료 준비');
  await clickProductionButton('journal.refresh');await clickProductionButton('workshop.claim');await waitProductionText(t('workshop.claimed'));
  const currentFinalInventory=await currentGameClient.request('/v1/game/equipment');
- const currentFinalSword=currentFinalInventory.items.find((currentItemEntry:any)=>currentItemEntry.definitionId==='iron-sword');
+ const currentFinalSword=currentFinalInventory.items.find((currentItemEntry:any)=>currentItemEntry.definitionId==='iron-longsword');
  assertProductionCondition(currentFinalSword?.definitionVersion===3&&currentFinalSword.itemLevel===1,'전환 레시피 완제품 수령');
  assertProductionCondition(currentFinalInventory.bag.items.find((currentItemEntry:any)=>currentItemEntry.batchId===currentMaterialEntry.batchId)?.quantity===3,'중간재 배치 4개 중 1개만 소비');
  for(const [currentProductIdentifier,currentRequestedQuantity] of [['clean-bandage',2],['cooling-wrap',1]] as const){

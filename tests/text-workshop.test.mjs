@@ -23,7 +23,7 @@ test('수리 견적의 전후 내구도와 개체 버전을 계약에 연결한�
  assert.equal(currentRequestEntries[1].body.quantity,undefined);
 });
 test('수리 목록은 장착·예약·완전 수리 장비를 제외하고 다음 페이지를 안내한다',async()=>{
- const currentItemRecord={instanceId:CURRENT_INSTANCE_IDENTIFIER,definitionId:'iron-sword',definitionVersion:1,stateVersion:1,nameTranslations:{ko:'철 롱소드',en:'Iron Longsword'},description:'검',slot:'main_hand',equippedSlot:null,reserved:false,currentDurability:20,maxDurability:80,weightG:100,statBonus:{attackFlat:1,defenseFlat:0}};
+ const currentItemRecord={instanceId:CURRENT_INSTANCE_IDENTIFIER,definitionId:'iron-longsword',definitionVersion:1,stateVersion:1,nameTranslations:{ko:'철 롱소드',en:'Iron Longsword'},description:'검',slot:'main_hand',equippedSlot:null,reserved:false,currentDurability:20,maxDurability:80,weightG:100,statBonus:{attackFlat:1,defenseFlat:0}};
  const currentInventoryPage={serverTime:100,playerVersion:4,knownEquipmentWeightG:400,nextCursor:CURRENT_INSTANCE_IDENTIFIER,slots:{},items:[currentItemRecord,...[{equippedSlot:'main_hand'},{reserved:true},{currentDurability:80}].map((currentItemPatch,currentItemIndex)=>({...currentItemRecord,...currentItemPatch,instanceId:String(currentItemIndex+2).repeat(8)+'-1111-4111-8111-111111111111'}))]};
  const {currentTextClient,currentRequestEntries}=createWorkshopClient([currentInventoryPage]);
  const currentOutputText=await currentTextClient.execute('workshop repair catalog iseulon-workshop '+CURRENT_INSTANCE_IDENTIFIER);
@@ -73,7 +73,7 @@ test('중간재 선택 재료 견적은 주문량·종류·총 재료량을 계�
  assert.equal(currentRequestEntries.length,2);
 });
 
-for(const [currentContractKind,currentProductIdentifier,currentMaterialIdentifier,currentRequiredQuantity] of [['craft','iron-sword','processed-lumber-low',4],['consumable','clean-bandage','clean-water',1]])test(currentContractKind+' 배치와 일반 재료 입력을 견적부터 계약까지 보존한다',async()=>{
+for(const [currentContractKind,currentProductIdentifier,currentMaterialIdentifier,currentRequiredQuantity] of [['craft','iron-longsword','processed-lumber-low',4],['consumable','clean-bandage','clean-water',1]])test(currentContractKind+' 배치와 일반 재료 입력을 견적부터 계약까지 보존한다',async()=>{
  const currentMaterialInputs=[{materialId:currentMaterialIdentifier,quantity:currentRequiredQuantity}];
  const currentBatchInputs=[{batchId:CURRENT_INSTANCE_IDENTIFIER,quantity:1}];
  const currentQuoteData={playerVersion:4,ownedCoins:100,quoteToken:'a'.repeat(64),quote:{definitionId:currentProductIdentifier,definitionSnapshot:{name:'철 롱소드',englishName:'Iron Longsword'},costP:12,durationSeconds:600,...(currentContractKind==='consumable'?{quantity:1,unitCostP:12,unitDurationSeconds:600}:{}),selectedMaterials:currentMaterialInputs,requiredMaterials:currentMaterialInputs,requestedBatches:currentBatchInputs},materials:currentMaterialInputs.map(currentMaterialEntry=>({...currentMaterialEntry,nameTranslations:{ko:'목재',en:'Wood'},ownedQuantity:4,consumedQuantity:currentRequiredQuantity,missingQuantity:0}))};

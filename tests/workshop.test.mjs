@@ -10,7 +10,7 @@ test('제작·수리 견적과 계약 완료 상태를 검증한다',()=>{
  assert.equal(parseWorkshopContracts(currentContractFixture,'craft').entries[0].status,'READY');
  const currentRepairFixture={...currentQuoteFixture,quote:{costP:1,durationSeconds:10,instanceVersion:2,before:{currentDurability:20,maxDurability:80},after:{currentDurability:72,maxDurability:72}}};
  assert.equal(parseWorkshopQuote(currentRepairFixture,'repair').quote.after.maxDurability,72);
- assert.equal(parseWorkshopCatalog({items:[{id:'iron-sword',name:'철 롱소드',englishName:'Iron Longsword'}]}).length,1);
+ assert.equal(parseWorkshopCatalog({items:[{id:'iron-longsword',name:'철 롱소드',englishName:'Iron Longsword'}]}).length,1);
 });
 test('잘못된 비용·내구도·서명과 중복 계약·허위 수령 가능 상태를 거절한다',()=>{
  for(const mutateWorkshopFixture of [currentFixture=>currentFixture.quote.costP=-1,currentFixture=>currentFixture.quote.costP=true,
@@ -24,7 +24,7 @@ test('잘못된 비용·내구도·서명과 중복 계약·허위 수령 가능
 
 test('확정 거래 복구는 조회만 하고 미확정 장애와 다른 요청을 거절한다',async()=>{
  const {recoverWorkshopCreationResult}=await import(`data:text/javascript;base64,${Buffer.from(currentCompiledBundle.outputFiles[0].text).toString('base64')}`);
- const currentOriginalRequest={requestId:'22222222-2222-4222-8222-222222222222',kind:'craft',targetId:'iron-sword'};
+ const currentOriginalRequest={requestId:'22222222-2222-4222-8222-222222222222',kind:'craft',targetId:'iron-longsword'};
  const currentReceiptFixture={...currentOriginalRequest,facilityId:'iseulon-workshop',expectedInstanceVersion:null,contractId:currentContractFixture.entries[0].contractId,costP:23};
  const currentRecordedRequests=[];
  const currentRequestClient={async request(currentRequestPath,currentRequestBody){currentRecordedRequests.push([currentRequestPath,currentRequestBody]);return currentReceiptFixture;}};
@@ -37,7 +37,7 @@ test('확정 거래 복구는 조회만 하고 미확정 장애와 다른 요청
 test('원장 미존재 응답만 원본 요청 재시도를 허용하고 조회 장애는 유지한다',async()=>{
  const currentRecoveryBundle=await build({stdin:{contents:"export {recoverWorkshopCreationResult} from './src/client/workshop'; export {ApiError} from './src/client/response';",resolveDir:process.cwd()},bundle:true,write:false,platform:'node',format:'esm'});
  const {recoverWorkshopCreationResult,ApiError}=await import(`data:text/javascript;base64,${Buffer.from(currentRecoveryBundle.outputFiles[0].text).toString('base64')}`);
- const currentOriginalRequest={requestId:'22222222-2222-4222-8222-222222222222',kind:'craft',targetId:'iron-sword'};
+ const currentOriginalRequest={requestId:'22222222-2222-4222-8222-222222222222',kind:'craft',targetId:'iron-longsword'};
  assert.equal(await recoverWorkshopCreationResult({async request(){throw new ApiError('WORKSHOP_RESULT_NOT_FOUND','없음',404);}},currentOriginalRequest,'iseulon-workshop'),false);
  for(const currentFailureCode of [404,401,500])await assert.rejects(()=>recoverWorkshopCreationResult({async request(){throw new ApiError('OTHER_ERROR','실패',currentFailureCode);}},currentOriginalRequest,'iseulon-workshop'));
 });
@@ -95,8 +95,8 @@ test('부족 재료를 포함한 소모품 총액과 과거 계약을 모두 검
 
 
 test('품목·수량·수리 개체가 선택과 다른 견적을 거절한다',()=>{
- const currentCraftQuote={...currentQuoteFixture,quote:{...currentQuoteFixture.quote,definitionId:'iron-sword'}};
- assert.doesNotThrow(()=>parseWorkshopQuote(currentCraftQuote,'craft',{targetId:'iron-sword'}));
+ const currentCraftQuote={...currentQuoteFixture,quote:{...currentQuoteFixture.quote,definitionId:'iron-longsword'}};
+ assert.doesNotThrow(()=>parseWorkshopQuote(currentCraftQuote,'craft',{targetId:'iron-longsword'}));
  assert.throws(()=>parseWorkshopQuote(currentCraftQuote,'craft',{targetId:'leather-vest'}));
  const currentConsumableQuote={...currentCraftQuote,quote:{...currentCraftQuote.quote,definitionId:'clean-bandage',quantity:2,unitDurationSeconds:30,unitCostP:1,durationSeconds:60,costP:2}};
  assert.doesNotThrow(()=>parseWorkshopQuote(currentConsumableQuote,'consumable',{targetId:'clean-bandage',quantity:2}));
@@ -108,8 +108,8 @@ test('품목·수량·수리 개체가 선택과 다른 견적을 거절한다',
 
 test('생산 견적 레벨·품질·성능 계약을 검증한다',()=>{
  const currentFixture=structuredClone(currentQuoteFixture);
- currentFixture.quote.definitionId='iron-sword';
- currentFixture.quote.productionResult={productId:'iron-sword',usage:'equipment',itemLevel:2,levelPolicyVersion:1,performanceVersion:1,quality:{numerator:3,denominator:2},performance:{attack_flat_bonus:3,defense_flat_bonus:0,maximum_durability_value:96}};
+ currentFixture.quote.definitionId='iron-longsword';
+ currentFixture.quote.productionResult={productId:'iron-longsword',usage:'equipment',itemLevel:2,levelPolicyVersion:1,performanceVersion:1,quality:{numerator:3,denominator:2},performance:{attack_flat_bonus:3,defense_flat_bonus:0,maximum_durability_value:96}};
  assert.equal(parseWorkshopQuote(currentFixture,'craft').quote.productionResult.itemLevel,2);
  for(const currentPatch of [{itemLevel:1},{itemLevel:true},{performanceVersion:0},{productId:'wrong'},{quality:{numerator:3,denominator:0}}]){
   const currentInvalidFixture=structuredClone(currentFixture);Object.assign(currentInvalidFixture.quote.productionResult,currentPatch);assert.throws(()=>parseWorkshopQuote(currentInvalidFixture,'craft'));
@@ -122,13 +122,13 @@ test('혼합 재료 카탈로그와 견적의 품목·수량 대응을 검증한
  for(const currentPatch of [{requiredQuantity:0},{defaultMaterialId:'missing'},{choices:[]},{choices:[currentCatalog.items[0].materialSelection.choices[0],currentCatalog.items[0].materialSelection.choices[0]]}]){
   const currentInvalid=structuredClone(currentCatalog);Object.assign(currentInvalid.items[0].materialSelection,currentPatch);assert.throws(()=>parseWorkshopCatalog(currentInvalid));
  }
- const currentQuote=structuredClone(currentQuoteFixture);currentQuote.quote.definitionId='iron-sword';currentQuote.quote.selectedMaterials=[{materialId:'iron-low',quantity:4}];
- assert.throws(()=>parseWorkshopQuote(currentQuote,'craft',{targetId:'iron-sword',materialInputs:[{materialId:'iron-high',quantity:4}]}));
+ const currentQuote=structuredClone(currentQuoteFixture);currentQuote.quote.definitionId='iron-longsword';currentQuote.quote.selectedMaterials=[{materialId:'iron-low',quantity:4}];
+ assert.throws(()=>parseWorkshopQuote(currentQuote,'craft',{targetId:'iron-longsword',materialInputs:[{materialId:'iron-high',quantity:4}]}));
 });
 
 test('혼합 제작의 복구 영수증이 다른 재료라면 성공으로 처리하지 않는다',async()=>{
  const {recoverWorkshopCreationResult}=await import(`data:text/javascript;base64,${Buffer.from(currentCompiledBundle.outputFiles[0].text).toString('base64')}`);
- const currentOriginalRequest={requestId:'11111111-1111-4111-8111-111111111111',kind:'craft',targetId:'iron-sword',materialInputs:[{materialId:'iron-low',quantity:4}]};
+ const currentOriginalRequest={requestId:'11111111-1111-4111-8111-111111111111',kind:'craft',targetId:'iron-longsword',materialInputs:[{materialId:'iron-low',quantity:4}]};
  const currentReceipt={...currentOriginalRequest,facilityId:'iseulon-workshop',expectedInstanceVersion:null,contractId:'22222222-2222-4222-8222-222222222222',costP:23,materials:[{materialId:'iron-high',quantity:4}]};
  await assert.rejects(()=>recoverWorkshopCreationResult({async request(){return currentReceipt;}},currentOriginalRequest,'iseulon-workshop'));
  currentReceipt.materials=currentOriginalRequest.materialInputs;
@@ -229,15 +229,15 @@ test('중간재 과거 계약의 고정 성능은 현재 표를 추측하여 덮
 
 test('장비 배치 견적·복구는 선택 수량을 검증하고 카탈로그의 중복 배치를 거절한다',async()=>{
  const currentBatchInputs=[{batchId:'batch-one',quantity:1}];
- const currentQuoteResponse={...currentQuoteFixture,quote:{...currentQuoteFixture.quote,definitionId:'iron-sword',requestedBatches:currentBatchInputs}};
- assert.equal(parseWorkshopQuote(currentQuoteResponse,'craft',{targetId:'iron-sword',batchInputs:currentBatchInputs}),currentQuoteResponse);
- assert.throws(()=>parseWorkshopQuote(currentQuoteResponse,'craft',{targetId:'iron-sword',batchInputs:[{batchId:'batch-one',quantity:2}]}));
- const currentCatalogResponse={items:[{id:'iron-sword',name:'철 롱소드',englishName:'Iron Longsword',materialSlots:[{slotId:'wood',requiredQuantity:4,defaultMaterialId:'wood-low',choices:[{materialId:'wood-low',grade:'low',ownedQuantity:4,nameTranslations:{ko:'목재',en:'Wood'}}]}],batchSlots:[{materialId:'leather-cord',requiredQuantity:1,nameTranslations:{ko:'가죽끈',en:'Leather Cord'},choices:[{batchId:'batch-one',ownedQuantity:2,itemLevel:1}]}]}]};
+ const currentQuoteResponse={...currentQuoteFixture,quote:{...currentQuoteFixture.quote,definitionId:'iron-longsword',requestedBatches:currentBatchInputs}};
+ assert.equal(parseWorkshopQuote(currentQuoteResponse,'craft',{targetId:'iron-longsword',batchInputs:currentBatchInputs}),currentQuoteResponse);
+ assert.throws(()=>parseWorkshopQuote(currentQuoteResponse,'craft',{targetId:'iron-longsword',batchInputs:[{batchId:'batch-one',quantity:2}]}));
+ const currentCatalogResponse={items:[{id:'iron-longsword',name:'철 롱소드',englishName:'Iron Longsword',materialSlots:[{slotId:'wood',requiredQuantity:4,defaultMaterialId:'wood-low',choices:[{materialId:'wood-low',grade:'low',ownedQuantity:4,nameTranslations:{ko:'목재',en:'Wood'}}]}],batchSlots:[{materialId:'leather-cord',requiredQuantity:1,nameTranslations:{ko:'가죽끈',en:'Leather Cord'},choices:[{batchId:'batch-one',ownedQuantity:2,itemLevel:1}]}]}]};
  assert.equal(parseWorkshopCatalog(currentCatalogResponse)[0].batchSlots[0].choices.length,1);
  const currentDuplicateCatalog=structuredClone(currentCatalogResponse);currentDuplicateCatalog.items[0].batchSlots[0].choices.push(currentDuplicateCatalog.items[0].batchSlots[0].choices[0]);
  assert.throws(()=>parseWorkshopCatalog(currentDuplicateCatalog));
  const {recoverWorkshopCreationResult}=await import(`data:text/javascript;base64,${Buffer.from(currentCompiledBundle.outputFiles[0].text).toString('base64')}`);
- const currentOriginalRequest={requestId:'22222222-2222-4222-8222-222222222222',kind:'craft',targetId:'iron-sword',batchInputs:currentBatchInputs};
+ const currentOriginalRequest={requestId:'22222222-2222-4222-8222-222222222222',kind:'craft',targetId:'iron-longsword',batchInputs:currentBatchInputs};
  const currentReceiptResponse={...currentOriginalRequest,facilityId:'iseulon-workshop',expectedInstanceVersion:null,contractId:currentContractFixture.entries[0].contractId,costP:12,batches:currentBatchInputs};
  const currentRequestClient={async request(){return currentReceiptResponse;}};
  assert.equal(await recoverWorkshopCreationResult(currentRequestClient,currentOriginalRequest,'iseulon-workshop'),true);

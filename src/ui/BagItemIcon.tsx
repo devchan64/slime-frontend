@@ -70,6 +70,7 @@ const bagIconKeys = new Map<string, string>([
   ['trail-chalk', 'trail-chalk'],
   ['scent-sachet', 'scent-sachet'],
   ['moth-lamp', 'moth-lamp'],
+  ['iron-longsword', 'iron-sword'],
   ['iron-sword', 'iron-sword'],
   ['leather-vest', 'leather-vest'],
   ['reed-cloak', 'reed-cloak'],

@@ -5,7 +5,7 @@ const equipmentModuleBuild = await build({entryPoints:['src/client/equipment.ts'
 const {parseEquipmentInventory,mergeEquipmentInventoryPages,formatEquipmentItemName} = await import(`data:text/javascript;base64,${Buffer.from(equipmentModuleBuild.outputFiles[0].text).toString('base64')}`);
 function createEquipmentResponse() {
   return {serverTime:100,playerVersion:2,knownEquipmentWeightG:1400,nextCursor:null,slots:{},items:[{
-    instanceId:'00000000-0000-0000-0000-000000000001',definitionId:'iron-sword',definitionVersion:1,stateVersion:1,
+    instanceId:'00000000-0000-0000-0000-000000000001',definitionId:'iron-longsword',definitionVersion:1,stateVersion:1,
     nameTranslations:{ko:'철 롱소드',en:'Iron Longsword'},description:'철 롱소드 설명',slot:'main_hand',equippedSlot:null,reserved:false,
     currentDurability:80,maxDurability:80,weightG:1400,statBonus:{attackFlat:2,defenseFlat:0},
   }]};

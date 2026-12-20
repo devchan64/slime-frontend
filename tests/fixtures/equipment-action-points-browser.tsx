@@ -7,7 +7,7 @@ function assertEquipmentBrowser(currentCondition:unknown,currentMessage:string){
 (async()=>{try{
  setLocale(location.hash==='#en'?'en':'ko');
  const currentInstanceIdentifier='11111111-1111-4111-8111-111111111111';
- const currentItemRecord={instanceId:currentInstanceIdentifier,definitionId:'iron-sword',definitionVersion:2,stateVersion:1,nameTranslations:{ko:'중량 검사 롱소드',en:'Weight test longsword'},description:'검',slot:'main_hand',equippedSlot:null,reserved:false,currentDurability:80,maxDurability:80,weightG:40000,statBonus:{attackFlat:2,defenseFlat:0}};
+ const currentItemRecord={instanceId:currentInstanceIdentifier,definitionId:'iron-longsword',definitionVersion:2,stateVersion:1,nameTranslations:{ko:'중량 검사 롱소드',en:'Weight test longsword'},description:'검',slot:'main_hand',equippedSlot:null,reserved:false,currentDurability:80,maxDurability:80,weightG:40000,statBonus:{attackFlat:2,defenseFlat:0}};
  const currentBaseSummary={policyVersion:1,totalWeightG:0,baseMaxAp:4,penaltyAp:0,effectiveMaxAp:4};
  const currentHeavySummary={policyVersion:1,totalWeightG:40000,baseMaxAp:4,penaltyAp:4,effectiveMaxAp:0};
  let currentInventoryPage:any={serverTime:100,playerVersion:1,items:[currentItemRecord],slots:{},knownEquipmentWeightG:40000,nextCursor:null,actionPoints:currentBaseSummary,equipActionPoints:{[currentInstanceIdentifier]:currentHeavySummary},unequipActionPoints:{}};
