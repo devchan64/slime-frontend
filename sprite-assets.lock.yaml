@@ -12,10 +12,10 @@ files:
   sha256: 5ebc13e35891bbc6c2541388fa670c02d5e50e7aeeed3d711641c542ea8d992f
 - path: assets/characters/default/idle-v1/idle-v1.animation.json
   source_path: assets/characters/default/animations/light-leather/idle/idle-26frames-v1.animation.json
-  sha256: 57b7123e3c0929801bc12113b771ed95009da84fb6022590fe37afa1f0efcad0
+  sha256: 23aebc66f254c4e3401421d9bc97224913418c5eeac7859dbb65c60823fad088
 - path: assets/characters/default/idle-v1/idle-v1.png
   source_path: assets/characters/default/animations/light-leather/idle/idle-26frames-v1.png
-  sha256: d9fc844317b890e8d48f3af4e220fc5a961b59bf8e992549e7ea3cee1dd25986
+  sha256: 89f0b03337f88fd449d9c79aa0996f2e62ac13c972b24e65ec02a40bace2d7af
 - path: assets/characters/default/rest-v1/rest-v1.animation.json
   source_path: assets/characters/default/animations/light-leather/rest/rest-32frames-v1.animation.json
   sha256: 79488d237fc451bfe810ff65ef2534a51749a836e372cc2fd3d108012a39c5c4
@@ -1089,7 +1089,7 @@ files:
   sha256: 8fca3354cad090e05c9d13b80a92e677fb93f75f258ff13fad6e35dd4f2b55a7
 - path: assets/characters/default/walk-cropped-v1/walk-v1.animation.json
   source_path: assets/characters/default/animations/light-leather/walk/walk-v1.animation.json
-  sha256: e8fa211993966ccfdb93faff1f801e530c3c41846e3f54af8ed633551b9222ae
+  sha256: 13328b65feae26d5b4f8983d1bbe36f892efe019c45368a5319f05d6db752465
 - path: assets/characters/default/longsword-slash-v1/slash-v1.animation.json
   source_path: assets/characters/default/animations/light-leather/longsword-slash/slash-v1.animation.json
   sha256: ef379208617212a46d14c52e39cd98d8fe3cd67ee927b51adeb2bfadb2998903
@@ -1596,10 +1596,10 @@ files:
   sha256: b33677da4c1c308f036398587238fea1206e0a87c108a42385aa1b2cfc97a6ac
 - path: assets/monsters/registered/captain/idle-v1/sheet.png
   source_path: assets/sprites/monsters/registered/captain/idle-v1/sheet.png
-  sha256: 4aec3516fa1a8d6807959f9904d63263c8d526adf344e7fd182e633feccd0968
+  sha256: 17201a57307db8a1ebfc73a5b1fdb2f286d4930aaf38268d2650b5b42b3432bb
 - path: assets/monsters/registered/captain/idle-v1/sheet.animation.json
   source_path: assets/sprites/monsters/registered/captain/idle-v1/sheet.animation.json
-  sha256: d15783d416f34c0a7d4e0c62bfa511f52d3e3db9c4a3f2b0e9c52b66c5fcad51
+  sha256: 3c8170618d9e32f771ebb063808f14cbe91f5929b7229e8c5f18cc9c342bac6c
 - path: assets/monsters/registered/captain/walk-v1/sheet.png
   source_path: assets/sprites/monsters/registered/captain/walk-v1/sheet.png
   sha256: f414841ed705abe4fe031dcff8f0a87c9ba41ccd0b9837bb7142375fe02adf4f
@@ -1746,16 +1746,16 @@ files:
   sha256: ccaf41af8473b442bad618a438271b7897934e08a5da32cb1a328eb8feb626ad
 - path: assets/characters/eden/animations/idle/idle-v1.png
   source_path: assets/characters/eden/animations/idle/idle-v1.png
-  sha256: 8311670905d6f29bd1f7e61e55071cb957fc9ccb5b48bcf15608e20134e2cf60
+  sha256: 32212e51e1cd28cef8de182ad972299e4aa65b50d6e0dcb978d1e7fd41f65fa3
 - path: assets/characters/eden/animations/idle/idle-v1.animation.json
   source_path: assets/characters/eden/animations/idle/idle-v1.animation.json
-  sha256: 282532e6fae9dc399b3bb2f51e5e3094b05a24171591cfe5abcb761b2bc1e839
+  sha256: be4cc8e12c189fa5779ea2be3e3f802c80893414381dbf6d3cd2dc7565140355
 - path: assets/characters/eden/animations/walk/walk-v1.png
   source_path: assets/characters/eden/animations/walk/walk-v1.png
-  sha256: da9d587857e69b8f3f4e76eb71785cc9af3b1ea4869d2190a58943b5098cd7b3
+  sha256: ecdd2d344e151d505f2faf4540da72e24b2523b34a7adda146c08136bfb4a69d
 - path: assets/characters/eden/animations/walk/walk-v1.animation.json
   source_path: assets/characters/eden/animations/walk/walk-v1.animation.json
-  sha256: e4e499a71ed8a507c6bb728919089013319e38fa721235465dd5094fcf6e76a3
+  sha256: d897845bc648ee470d260e73bc966b82b2303d6abbc36039ab321aeaba1a26ab
 - path: assets/characters/injured-traveler/animations/idle/idle-v1.png
   source_path: assets/characters/injured-traveler/animations/idle/idle-v1.png
   sha256: 85636e3c70007e0859a15bd55ee7554dac51cf9c2f74f8e919fa06cf05f9b7a8
@@ -1974,16 +1974,16 @@ files:
   sha256: ee80f17ee3e14020da25de9f4caa860e04e4c37dccfbb6b63de2ac2f248ebed0
 - path: assets/characters/dren/animations/idle/idle-v1.png
   source_path: assets/characters/dren/animations/idle/idle-v1.png
-  sha256: 9eb1e6786b1a1e2e565c92e7b04b0db6c6169ab1a1f83ccabd3da7bad0f13524
+  sha256: cef7826348dc59836c41839630ab3e5deb237df70acd45b1fbaa1b4b32e926ec
 - path: assets/characters/dren/animations/idle/idle-v1.animation.json
   source_path: assets/characters/dren/animations/idle/idle-v1.animation.json
-  sha256: 49ff052a76409e5c66e96ecf6ad76281033b25d9f6f93b535a38141a9280174c
+  sha256: d2a06998a4fcfb48ab774d3e4b2de5060c41100c0742088ac520c02f1009f56f
 - path: assets/characters/dren/animations/walk/walk-v1.png
   source_path: assets/characters/dren/animations/walk/walk-v1.png
-  sha256: 32d8ca4c5adc9b665665437a9b2075f74e21248856e413bcf7859895ff9028fb
+  sha256: 16bfe944d29196fec82721aebc3188348ae03f3a71745106803e53e845cfd44a
 - path: assets/characters/dren/animations/walk/walk-v1.animation.json
   source_path: assets/characters/dren/animations/walk/walk-v1.animation.json
-  sha256: 39fb2c5dac1cb58fd871bcbb7b8c6a30a0e4d7d249c1c1de21c09143751b6e6e
+  sha256: 324ea4dd8d9c9c2e3728375f1847e802243b282c9579fc8110b12f117aa6f1e6
 - path: assets/characters/jiwan/animations/idle/idle-v1.png
   source_path: assets/characters/jiwan/animations/idle/idle-v1.png
   sha256: ad40e64670cd919b89f34842ae0447c2b37b870a68e7fa80b84603843ccbf615
