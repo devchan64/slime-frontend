@@ -7,16 +7,16 @@ import {promisify} from 'node:util';
 import {resolve} from 'node:path';
 const CURRENT_BROWSER_PATH=process.env.CHROME_BIN || '/usr/bin/google-chrome';
 const CURRENT_RUN_TIMESTAMP=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).format(new Date()).replace(' ','_').replaceAll(':','-');
-const CURRENT_OUTPUT_ROOT=resolve('.tmp/test/skillbook-command-browser',CURRENT_RUN_TIMESTAMP);
+const CURRENT_OUTPUT_ROOT=resolve('.tmp/test/skill-card-command-browser',CURRENT_RUN_TIMESTAMP);
 
 test('Chrome에서 스킬카드 구매·소비와 영수증 복구을 확인한다',async()=>{
  await mkdir(CURRENT_OUTPUT_ROOT,{recursive:true});
- const currentHeartbeatTimer=setInterval(()=>console.log(`${new Date().toISOString()}/test/skillbook-command-browser ${CURRENT_OUTPUT_ROOT}`),5000);
+ const currentHeartbeatTimer=setInterval(()=>console.log(`${new Date().toISOString()}/test/skill-card-command-browser ${CURRENT_OUTPUT_ROOT}`),5000);
  try {
   const currentLocaleSources={};
   for(const currentLocaleName of ['ko','en'])for(const currentFileName of await readdir(`src/i18n/locales/${currentLocaleName}`))currentLocaleSources[`./locales/${currentLocaleName}/${currentFileName}`]=await readFile(`src/i18n/locales/${currentLocaleName}/${currentFileName}`,'utf8');
-  await build({entryPoints:['tests/fixtures/skillbook-command-browser.tsx'],bundle:true,platform:'browser',format:'iife',jsx:'automatic',jsxImportSource:'preact',outfile:`${CURRENT_OUTPUT_ROOT}/test.js`,plugins:[{
-   name:'real-skillbook-locales',setup(currentBuildContext){currentBuildContext.onLoad({filter:/\/i18n\/index\.ts$/},async({path:currentModulePath})=>({contents:(await readFile(currentModulePath,'utf8')).replace("import.meta.glob('./locales/*/*.yaml', { query: '?raw', import: 'default', eager: true })",JSON.stringify(currentLocaleSources)),loader:'ts'}));}
+  await build({entryPoints:['tests/fixtures/skill-card-command-browser.tsx'],bundle:true,platform:'browser',format:'iife',jsx:'automatic',jsxImportSource:'preact',outfile:`${CURRENT_OUTPUT_ROOT}/test.js`,plugins:[{
+   name:'real-skill-card-locales',setup(currentBuildContext){currentBuildContext.onLoad({filter:/\/i18n\/index\.ts$/},async({path:currentModulePath})=>({contents:(await readFile(currentModulePath,'utf8')).replace("import.meta.glob('./locales/*/*.yaml', { query: '?raw', import: 'default', eager: true })",JSON.stringify(currentLocaleSources)),loader:'ts'}));}
   }]});
   const currentStylesText=(await readFile('src/styles.css','utf8')).replace('@import "./ui/design-system/tokens.css";',await readFile('src/ui/design-system/tokens.css','utf8'));
   await writeFile(`${CURRENT_OUTPUT_ROOT}/style.css`,currentStylesText);

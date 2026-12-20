@@ -57,7 +57,7 @@ export function BagPanel({me, gameSessionClient, actionsAreDisabled = true, subm
       && gameSessionClient.tokens?.user_id === currentAccountIdentifier;
     setCurrentRequestPending(true); setCurrentRequestNotice('');
     try {
-      const receivedInventoryPage = parseBagInventory(await gameSessionClient.request('/v1/game/equipment?includeSkillbooks=true&includeRefining=true&includeTravelerPermits=true'
+      const receivedInventoryPage = parseBagInventory(await gameSessionClient.request('/v1/game/equipment?includeRefining=true&includeTravelerPermits=true'
         + (afterInstanceIdentifier ? `&after=${encodeURIComponent(afterInstanceIdentifier)}` : '')), currentPlayerIdentifier);
       if (!matchesCurrentRequest()) return;
       const previousInventoryItems = preserveInventoryVersion ? currentInventoryPage?.items ?? [] : [];

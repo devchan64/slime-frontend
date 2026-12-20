@@ -20,7 +20,7 @@ export function parseBagInventory(currentResponseValue: unknown, currentPlayerId
       currentInventoryPage.serverTime, currentPlayerIdentifier).records.length;
   }
   for (const currentMaterialEntry of currentBagSummary.items) {
-    if (!currentMaterialEntry || !['material','consumable','skillbook','collection','refined_material'].includes(currentMaterialEntry.kind) || typeof currentMaterialEntry.id !== 'string'
+    if (!currentMaterialEntry || !['material','consumable','collection','refined_material'].includes(currentMaterialEntry.kind) || typeof currentMaterialEntry.id !== 'string'
         || !currentMaterialEntry.id || currentMaterialIdentifiers.has(currentMaterialEntry.id)
         || !Number.isSafeInteger(currentMaterialEntry.quantity) || currentMaterialEntry.quantity < 1
         || typeof currentMaterialEntry.nameTranslations?.ko !== 'string' || typeof currentMaterialEntry.nameTranslations?.en !== 'string'
@@ -28,7 +28,6 @@ export function parseBagInventory(currentResponseValue: unknown, currentPlayerId
         || !(currentMaterialEntry.weightG === null || Number.isSafeInteger(currentMaterialEntry.weightG) && currentMaterialEntry.weightG >= 0)) {
       throw new Error('가방 재료 응답이 올바르지 않습니다.');
     }
-    if(currentMaterialEntry.kind === 'skillbook' && currentMaterialEntry.quantity !== 1) throw new Error('스킬북은 한 권만 소유하며 판매할 수 없습니다.');
     if (currentMaterialEntry.kind === 'refined_material' ? !['low','medium','high'].includes(currentMaterialEntry.grade ?? '') : currentMaterialEntry.grade !== undefined) throw new Error('정제 재료 등급이 올바르지 않습니다.');
     validateProductionBagItem(currentMaterialEntry);
     currentMaterialIdentifiers.add(currentMaterialEntry.id);

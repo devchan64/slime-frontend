@@ -1,4 +1,4 @@
-import {battleAttackOptions, LONGSWORD_SKILL_ID, resolveBattleAttack} from '../client/battleAttacks';
+import {battleAttackOptions, LONGSWORD_SKILL_IDS, resolveBattleAttack} from '../client/battleAttacks';
 import {GameOptionSwitch} from './GameOptionSwitch';
 import { turnPlaque, PLAQUE_HEIGHT } from "../game/battle/turnPlaque";
 import {isHealthDepleted} from '../client/health-state.mjs';
@@ -118,7 +118,7 @@ export function BattlePanel({ me, battle, actor, selected, disabled, select, exe
   const activeAttackOption = resolveBattleAttack(battle,selectedAttackId);
   const currentAttackTargets = activeAttackOption.targets;
   const showAttackOptions = availableAttackOptions.some(currentAttackOption => currentAttackOption.actionId !== null);
-  const menuSkillIdentifiers = (me.battleSkillLoadout ?? []).filter(currentSkillId => currentSkillId !== LONGSWORD_SKILL_ID &&
+  const menuSkillIdentifiers = (me.battleSkillLoadout ?? []).filter(currentSkillId => !LONGSWORD_SKILL_IDS.includes(currentSkillId) &&
     (currentSkillId !== 'physical_activity' || currentOwnedUnit?.basicAttackAvailable !== false));
   useEffect(() => { onMode?.(!currentAutomaticEnabled && !skillsOpen && (mode === "MOVE" || mode === "ATTACK") ? mode : null, activeAttackOption.actionId); }, [mode, skillsOpen, currentAutomaticEnabled, activeAttackOption.actionId]);
   const [selectedSkill, setSelectedSkill] = useState<string | null>(null);
@@ -168,8 +168,9 @@ export function BattlePanel({ me, battle, actor, selected, disabled, select, exe
   const actionConfirmationVisible = !surrenderDialogOpen && confirming && valid && mode !== null;
   const slottedSkill = selectedSkill && menuSkillIdentifiers.includes(selectedSkill) ? selectedSkill : null;
   const skillAction = availableSkillAction(battle, actor, slottedSkill, slottedSkill ? me.skills[slottedSkill] : 0);
-  const longswordActionNames = new Map(me.skillDefinitions?.[LONGSWORD_SKILL_ID]?.actions?.map(currentAttackAction =>
-    [currentAttackAction.actionId,currentAttackAction.name]));
+  const longswordActionNames = new Map(LONGSWORD_SKILL_IDS.flatMap(currentSkillId =>
+    me.skillDefinitions?.[currentSkillId]?.actions?.map(currentAttackAction =>
+      [currentAttackAction.actionId,currentAttackAction.name] as const) ?? []));
   const name = (id: string) => battle.units.find(u => u.id === id)?.name || id;
   const moveTargetSummary = [
     move?.attacks.length && t('battle.arrivalTargetNames', {names: move.attacks.map(a => name(a.targetId)).join(', ')}),

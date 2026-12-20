@@ -57,13 +57,11 @@ test('중복 재료와 잘못된 수량·무게를 거절한다',()=>{
   const currentBagResponse=createBagResponse();currentBagResponse.bag.items.push(currentBagResponse.bag.items[0]);
   assert.throws(()=>parseBagInventory(currentBagResponse),/가방/);
 });
-test('판매 불가 스킬북 한 권의 무게를 합산한다',()=>{
+test('폐기된 아이템 분류를 거부한다',()=>{
   const currentBagResponse=createBagResponse();
   currentBagResponse.bag.items.push({id:'monster-lore-book',kind:'skillbook',quantity:1,nameTranslations:{ko:'몬스터학',en:'Monster Lore'},description:'책',weightG:450});
   currentBagResponse.bag.knownWeightG+=450;
-  assert.equal(parseBagInventory(currentBagResponse).bag.knownWeightG,2050);
-  currentBagResponse.bag.items.at(-1).quantity=2;
-  assert.throws(()=>parseBagInventory(currentBagResponse),/스킬북/);
+  assert.throws(()=>parseBagInventory(currentBagResponse));
 });
 
 test('수집품과 등급 재료를 구분하고 잘못된 등급을 거절한다',()=>{

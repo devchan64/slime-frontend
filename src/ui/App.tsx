@@ -955,7 +955,7 @@ export function App() {
               })}</span>}
               <button onClick={() => setBattleReportOpened(true)}>{t('battle.openBattleReport')}</button>
             </section>}
-            {battle && !battleReport && <BattlePanel me={state.me} battle={battle} actor={state.me.id} monsterLoreLevel={state.me.skillUseLocks?.monster_lore ? 0 : state.me.skills.monster_lore ?? 0} selected={selected}
+            {battle && !battleReport && <BattlePanel me={state.me} battle={battle} actor={state.me.id} monsterLoreLevel={state.me.skills.monster_lore ?? 0} selected={selected}
               disabled={disabled || currentBattleActionSettings.busy || state.me.requiresStartSpawn} onMode={(mode, selectedAttackId) => {
                 currentBattleOverlayMode.current=mode;
                 currentBattleAttackId.current=selectedAttackId;

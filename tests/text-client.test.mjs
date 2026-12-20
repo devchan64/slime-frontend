@@ -231,7 +231,7 @@ test('전투 스킬은 서버 명령 계약을 사용하며 전송 불명 재시
     new TypeError('network'), { state: state({ cursor: 2, battle: { ...currentBattleState, version: 8 } }) },
   ]);
   currentTextClient.accept(state({ battle: currentBattleState }));
-  await currentTextClient.execute('use-skill two_hand_crushing_cut enemy-1');
+  await currentTextClient.execute('use-skill longsword_crushing_cut enemy-1');
   assert.equal(recordedClientCalls.length, 2);
   assert.equal(recordedClientCalls[0].url, 'http://localhost:18080/v1/game/battle/commands');
   assert.deepEqual(recordedClientCalls[0].body, recordedClientCalls[1].body);
@@ -239,7 +239,7 @@ test('전투 스킬은 서버 명령 계약을 사용하며 전송 불명 재시
   assert.ok(recordedClientCalls[0].body.requestId);
   assert.deepEqual(recordedClientCalls[0].body.action, {
     type: 'SKILL', battleId: 'battle-skill', turnId: 3,
-    actionId: 'two_hand_crushing_cut', targetId: 'enemy-1',
+    actionId: 'longsword_crushing_cut', targetId: 'enemy-1',
   });
   assert.equal(currentTextClient.state.battle.version, 8);
 });
@@ -525,46 +525,34 @@ test('슬롯의 서버 거절은 재시도하지 않고 기존 상태를 보존�
 });
 
 function createSkillActionPlayer() {
-  return { skills: { two_handed_swordsmanship: 2, scouting: 0 }, battleSkillLoadout: ['two_handed_swordsmanship'],
+  return { skills: { longsword_technique: 2, scouting: 0 }, battleSkillLoadout: ['longsword_technique'],
     battleSkillSlotLimit: 5, skillDefinitions: {
       scouting: { name: '정찰', actions: [] },
-      two_handed_swordsmanship: { name: '롱소드 검술', actions: [
-        { actionId: 'two_hand_cut', name: '베기', requiredLevel: 1, apCost: 3, powerBasisPoints: 11000, requiredEquipment: 'two_handed_sword' },
-        { actionId: 'two_hand_sweep', name: '큰 궤적 베기', requiredLevel: 3, apCost: 6, powerBasisPoints: 20000, requiredEquipment: 'two_handed_sword' },
-        { actionId: 'two_hand_crushing_cut', name: '분쇄 베기', requiredLevel: 6, apCost: 10, powerBasisPoints: 32500, requiredEquipment: 'two_handed_sword' },
+      longsword_technique: { name: '롱소드 검술', actions: [
+        { actionId: 'longsword_cut', name: '베기', requiredLevel: 1, apCost: 3, powerBasisPoints: 11000, requiredEquipment: 'longsword' },
+        { actionId: 'longsword_sweep', name: '큰 궤적 베기', requiredLevel: 3, apCost: 6, powerBasisPoints: 20000, requiredEquipment: 'longsword' },
+        { actionId: 'longsword_crushing_cut', name: '분쇄 베기', requiredLevel: 6, apCost: 10, powerBasisPoints: 32500, requiredEquipment: 'longsword' },
       ] },
     } };
 }
 
 test('스킬 액션의 레벨 조건과 전투 실행 조건을 구분한다', () => {
   const renderedSkillText = formatPlayerSkills(createSkillActionPlayer());
-  assert.match(renderedSkillText, /베기 \[two_hand_cut\] · 레벨 조건 충족 · 3 AP · 위력 배율 1\.1 · 필요 장비: 롱소드/);
-  assert.match(renderedSkillText, /큰 궤적 베기 \[two_hand_sweep\] · Lv\.3 필요 · 6 AP · 위력 배율 2 · 필요 장비: 롱소드/);
-  assert.match(renderedSkillText, /분쇄 베기 \[two_hand_crushing_cut\] · Lv\.6 필요 · 10 AP · 위력 배율 3\.25 · 필요 장비: 롱소드/);
+  assert.match(renderedSkillText, /베기 \[longsword_cut\] · 레벨 조건 충족 · 3 AP · 위력 배율 1\.1 · 필요 장비: 롱소드/);
+  assert.match(renderedSkillText, /큰 궤적 베기 \[longsword_sweep\] · Lv\.3 필요 · 6 AP · 위력 배율 2 · 필요 장비: 롱소드/);
+  assert.match(renderedSkillText, /분쇄 베기 \[longsword_crushing_cut\] · Lv\.6 필요 · 10 AP · 위력 배율 3\.25 · 필요 장비: 롱소드/);
   assert.match(renderedSkillText, /정찰 \[scouting\] Lv.0 · 효과 미활성/);
   assert.match(renderedSkillText, /AP·장비·턴·대상 조건/);
 });
 
-test('사용 잠금은 레벨·슬롯을 보존하여 표시하고 내부 출처는 출력하지 않는다', () => {
-  const currentPlayerState = createSkillActionPlayer();
-  currentPlayerState.skillUseLocks = { two_handed_swordsmanship: { reason: 'book_sold', bookId: 'private-book', sourceId: 'private-source' } };
-  const renderedSkillText = formatPlayerSkills(currentPlayerState);
-  assert.match(renderedSkillText, /Lv.2 · 슬롯 지정 · 사용 잠금/);
-  assert.match(renderedSkillText, /베기 \[two_hand_cut\] · 사용 잠금/);
-  assert.doesNotMatch(renderedSkillText, /레벨 조건 충족|private-book|private-source/);
-  assert.equal(currentPlayerState.skills.two_handed_swordsmanship, 2);
-});
 
-test('잘못된 스킬 액션·잠금 정보는 사용 가능으로 표시하지 않는다', () => {
+test('잘못된 스킬 액션 정보는 사용 가능으로 표시하지 않는다', () => {
   for (const invalidActionPatch of [{ apCost: -1 }, { requiredLevel: 0 }, { powerBasisPoints: 1.5 },
     { requiredEquipment: 'unknown' }, { actionId: '' }]) {
     const currentPlayerState = createSkillActionPlayer();
-    Object.assign(currentPlayerState.skillDefinitions.two_handed_swordsmanship.actions[0], invalidActionPatch);
+    Object.assign(currentPlayerState.skillDefinitions.longsword_technique.actions[0], invalidActionPatch);
     assert.throws(() => formatPlayerSkills(currentPlayerState), /스킬 응답 형식/);
   }
-  const currentPlayerState = createSkillActionPlayer();
-  currentPlayerState.skillUseLocks = { scouting: { reason: 'unknown' } };
-  assert.throws(() => formatPlayerSkills(currentPlayerState), /스킬 응답 형식/);
 });
 
 function createHuntLedgerPage() {
@@ -1150,4 +1138,14 @@ test('서버 재시작 후 같은 세션으로 연결을 재시도하고 만료�
   assert.equal(await client.heartbeat(), true);
   await assert.rejects(client.heartbeat(), error => error.status === 401);
   assert.ok(calls.every(call => call.headers.Authorization === 'Bearer test-access'));
+});
+
+test('텍스트 클라이언트는 이전 롱소드 검술의 장비 조건과 서버 동작 ID를 함께 표시한다', () => {
+  const previousSkillState = createSkillActionPlayer();
+  const previousSkillDefinition = previousSkillState.skillDefinitions.longsword_technique;
+  previousSkillDefinition.actions = [{...previousSkillDefinition.actions[0],actionId:'two_hand_cut',requiredEquipment:'two_handed_sword'}];
+  previousSkillState.skills = {two_handed_swordsmanship:2};
+  previousSkillState.skillDefinitions = {two_handed_swordsmanship:previousSkillDefinition};
+  previousSkillState.battleSkillLoadout = ['two_handed_swordsmanship'];
+  assert.match(formatPlayerSkills(previousSkillState), /베기 \[two_hand_cut\].*필요 장비: 롱소드/);
 });

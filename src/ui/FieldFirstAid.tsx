@@ -18,8 +18,7 @@ export function FieldFirstAid({ currentGameState, actionsAreDisabled, submitFirs
     || currentPlayerState.hp === undefined || currentPlayerState.maxHp === undefined
     || isHealthFull(currentPlayerState)
     || (currentPlayerState.skills.first_aid ?? 0) < currentFirstAidPolicy.minimumUseLevel
-    || (currentPlayerState.skills.literacy ?? 0) < currentFirstAidPolicy.literacyRequired
-    || !!currentPlayerState.skillUseLocks?.first_aid;
+    || (currentPlayerState.skills.literacy ?? 0) < currentFirstAidPolicy.literacyRequired;
   const currentLegacyButton = <button class="secondary compact" disabled={currentCommonDisabled || currentBandageCount < currentFirstAidPolicy.consumedOnSuccess} onClick={()=>submitFirstAidCommand()}
     title={translateFirstAid('field.firstAidHint',{amount:currentFirstAidPolicy.restorationHp, count:currentFirstAidPolicy.consumedOnSuccess, literacy:currentFirstAidPolicy.literacyRequired})}>
     {translateFirstAid('field.firstAidButton',{count:currentBandageCount})}

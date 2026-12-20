@@ -1,12 +1,12 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
-const currentModuleBuild=await build({entryPoints:['src/ui/SkillCardPanel.tsx'],bundle:true,write:false,format:'esm',platform:'node',jsx:'automatic',jsxImportSource:'preact',plugins:[{name:'skillbook-panel-hooks',setup(currentBuildContext){
-  currentBuildContext.onResolve({filter:/^preact\/hooks$|^\.\.\/i18n$/},currentImportValue=>({path:currentImportValue.path,namespace:'skillbook-panel-test'}));
-  currentBuildContext.onLoad({filter:/.*/,namespace:'skillbook-panel-test'},currentImportValue=>({loader:'js',contents:currentImportValue.path==='preact/hooks'?`
-    export const useState=value=>globalThis.skillbookPanelHarness.useState(value);
-    export const useRef=value=>globalThis.skillbookPanelHarness.useRef(value);
-    export const useEffect=callback=>globalThis.skillbookPanelHarness.useEffect(callback);
+const currentModuleBuild=await build({entryPoints:['src/ui/SkillCardPanel.tsx'],bundle:true,write:false,format:'esm',platform:'node',jsx:'automatic',jsxImportSource:'preact',plugins:[{name:'skill-card-panel-hooks',setup(currentBuildContext){
+  currentBuildContext.onResolve({filter:/^preact\/hooks$|^\.\.\/i18n$/},currentImportValue=>({path:currentImportValue.path,namespace:'skill-card-panel-test'}));
+  currentBuildContext.onLoad({filter:/.*/,namespace:'skill-card-panel-test'},currentImportValue=>({loader:'js',contents:currentImportValue.path==='preact/hooks'?`
+    export const useState=value=>globalThis.skillCardPanelHarness.useState(value);
+    export const useRef=value=>globalThis.skillCardPanelHarness.useRef(value);
+    export const useEffect=callback=>globalThis.skillCardPanelHarness.useEffect(callback);
   `:`export const useTranslation=()=>({t:key=>key,locale:'ko'});`}));
 }}]});
 const {SkillCardPanel}=await import(`data:text/javascript;base64,${Buffer.from(currentModuleBuild.outputFiles[0].text).toString('base64')}`);
@@ -18,8 +18,8 @@ function findPanelButton(currentTreeNode,currentButtonLabel){
 }
 async function inspectBookPanelSession(currentSessionMutation,currentFacilityIdentifier){
   const currentHookValues=[];const currentEffectCallbacks=[];let currentHookIndex=0;let currentStateWrites=0;let currentRequestCount=0;let resolvePendingRequest;
-  const previousHarnessValue=globalThis.skillbookPanelHarness;
-  globalThis.skillbookPanelHarness={useState(currentInitialValue){currentHookIndex++;return [currentInitialValue,()=>{currentStateWrites++;}];},useRef(currentInitialValue){const currentHookSlot=currentHookIndex++;return currentHookValues[currentHookSlot]={current:currentInitialValue};},useEffect(currentCallbackValue){currentEffectCallbacks.push(currentCallbackValue);}};
+  const previousHarnessValue=globalThis.skillCardPanelHarness;
+  globalThis.skillCardPanelHarness={useState(currentInitialValue){currentHookIndex++;return [currentInitialValue,()=>{currentStateWrites++;}];},useRef(currentInitialValue){const currentHookSlot=currentHookIndex++;return currentHookValues[currentHookSlot]={current:currentInitialValue};},useEffect(currentCallbackValue){currentEffectCallbacks.push(currentCallbackValue);}};
   const currentSessionClient={tokens:{user_id:'account'},state:{generation:1,epoch:1,location:{id:'source-channel'},me:{id:'owner',version:1,mode:'FIELD',battleId:null,position:{column:31,row:16}},map:{id:'moss-clearing'}},request:()=>{currentRequestCount++;return new Promise(currentResolveValue=>{resolvePendingRequest=currentResolveValue;});}};
   try{
     const currentPanelTree=SkillCardPanel({gameSessionClient:currentSessionClient,currentFacilityIdentifier,actionsAreDisabled:false});
@@ -32,7 +32,7 @@ async function inspectBookPanelSession(currentSessionMutation,currentFacilityIde
     resolvePendingRequest({playerVersion:1,cards:[],catalog:[]});
     await new Promise(currentResolveValue=>setImmediate(currentResolveValue));
     return currentStateWrites-previousStateWrites;
-  }finally{globalThis.skillbookPanelHarness=previousHarnessValue;}
+  }finally{globalThis.skillCardPanelHarness=previousHarnessValue;}
 }
 
 for(const currentFacilityIdentifier of [undefined,'iseulon-bookshop'])test('카드 늦은 응답의 계정·세대 경계 '+(currentFacilityIdentifier??'bag'),async()=>{

@@ -17,7 +17,7 @@ test('불완전한 번역은 원문으로 숨기지 않고 거절한다', () => 
 });
 
 test('확정 액션 안내는 보존하고 잘못된 레벨·비용·장비·중복은 거절한다', () => {
- const currentActionDefinition={actionId:'two_hand_crushing_cut',name:'분쇄 베기',requiredLevel:6,apCost:10,powerBasisPoints:32500,requiredEquipment:'two_handed_sword'};
+ const currentActionDefinition={actionId:'longsword_crushing_cut',name:'분쇄 베기',requiredLevel:6,apCost:10,powerBasisPoints:32500,requiredEquipment:'longsword'};
  assert.deepEqual(localizedSkill({...base,actions:[currentActionDefinition]},'ko').actions,[currentActionDefinition]);
  for(const currentInvalidActions of [null,{},[{...currentActionDefinition,apCost:0}],[{...currentActionDefinition,requiredLevel:true}],
    [{...currentActionDefinition,powerBasisPoints:NaN}],[{...currentActionDefinition,requiredEquipment:'unknown'}],
@@ -30,4 +30,10 @@ test('마법·회복의 사거리와 장비 없는 정의를 읽고 불완전한
  assert.equal(localizedSkill({...base,actions:[currentActionDefinition]},'ko').actions[0].effect,'healing');
  for(const currentInvalidFields of [{effect:'unknown'},{minimumRange:3},{maximumRange:undefined},{drainBasisPoints:10001},{requiresFeedingAnatomy:1}])
   assert.throws(()=>localizedSkill({...base,actions:[{...currentActionDefinition,...currentInvalidFields}]},'ko'));
+});
+
+test('구형 장비 분류는 읽되 서버 동작 ID는 보존한다',()=>{
+ const previousActionDefinition={actionId:'two_hand_cut',name:'베기',requiredLevel:1,apCost:3,powerBasisPoints:11000,requiredEquipment:'two_handed_sword'};
+ const previousSkillDefinition={...base,id:'two_handed_swordsmanship',actions:[previousActionDefinition]};
+ assert.equal(localizedSkill(previousSkillDefinition,'ko').actions[0].actionId,'two_hand_cut');
 });

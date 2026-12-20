@@ -7,7 +7,6 @@ type BagSupplyStack = {item: BagSupplyEntry; quantity: number; usableItemId?: st
 export function groupBagSupplies(items: BagSupplyEntry[]) {
   const stacks = new Map<string, BagSupplyStack>();
   for (const item of items) {
-    if (item.kind === 'skillbook') continue;
     const action = item.useAction;
     const key = JSON.stringify([item.kind, item.definitionId ?? item.id, item.grade, item.itemLevel,
       item.performanceVersion, item.weightG, action?.type, action?.consumedOnSuccess,

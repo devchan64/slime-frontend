@@ -1,8 +1,8 @@
 import type {SkillActionProgression as SkillActionDefinition} from '../client/skillText';
 import {useTranslation} from '../i18n';
 
-export function SkillActionProgression({currentSkillActions,currentSkillLevel,currentSkillLocked}:{
-  currentSkillActions?:SkillActionDefinition[];currentSkillLevel:number;currentSkillLocked:boolean;
+export function SkillActionProgression({currentSkillActions,currentSkillLevel}:{
+  currentSkillActions?:SkillActionDefinition[];currentSkillLevel:number;
 }){
   const {t:translateActionProgression}=useTranslation();
   if(!currentSkillActions?.length)return null;
@@ -13,10 +13,9 @@ export function SkillActionProgression({currentSkillActions,currentSkillLevel,cu
           ?'player.actionUnlocked':'player.actionUnlockLevel',{level:currentActionDefinition.requiredLevel})}</p>
       <p>{translateActionProgression(currentActionDefinition.effect==='healing'?'player.actionHealingPower':currentActionDefinition.effect==='magic_damage'?'player.actionMagicPower':'player.actionCostPower',{ap:currentActionDefinition.apCost,
         power:currentActionDefinition.powerBasisPoints/10000})}</p>
-      <p>{translateActionProgression(currentActionDefinition.requiredEquipment==='two_handed_sword'?'player.actionLongswordRequirement':'player.actionGeneralRequirement')}</p>
+      <p>{translateActionProgression(currentActionDefinition.requiredEquipment!==null?'player.actionLongswordRequirement':'player.actionGeneralRequirement')}</p>
       {currentActionDefinition.minimumRange!==undefined&&<p>{translateActionProgression('player.actionRange',{minimum:currentActionDefinition.minimumRange,maximum:currentActionDefinition.maximumRange!})}</p>}
       {currentActionDefinition.requiresFeedingAnatomy&&<p>{translateActionProgression('player.actionFeedingRequirement')}</p>}
       {!!currentActionDefinition.drainBasisPoints&&<p>{translateActionProgression('player.actionDrainRate',{percent:currentActionDefinition.drainBasisPoints/100})}</p>}
-      {currentSkillLocked&&<p>{translateActionProgression('player.skillUseLocked')}</p>}
     </div>)}</div>;
 }

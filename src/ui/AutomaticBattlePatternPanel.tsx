@@ -30,7 +30,6 @@ export function AutomaticBattlePatternPanel({currentPlayerState, currentActionsD
     pendingRuleFocus.current = null;
   }, [currentPatternRules]);
   const currentAvailableActions = (currentPlayerState.battleSkillLoadout ?? []).flatMap(currentSkillIdentifier =>
-    currentPlayerState.skillUseLocks?.[currentSkillIdentifier] ? [] :
     (currentPlayerState.skillDefinitions?.[currentSkillIdentifier]?.actions ?? []).filter(currentActionRecord =>
       (currentPlayerState.skills[currentSkillIdentifier] ?? 0) >= currentActionRecord.requiredLevel));
   const currentInvalidRules = currentPatternRules.some(currentRuleRecord =>

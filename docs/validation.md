@@ -123,7 +123,7 @@ Vite 6.4.3·YAML 2.8.3을 고정하고 잠금 파일의 esbuild 0.25.12·PostCSS
 
 프론트 저장소 루트에서 `npm run build:backend-acceptance`를 실행한다. GUI 번들 9개와 Node용 텍스트·계정 보상·스폰서 검증 모듈 3개를 새 `.tmp/test/backend-client-acceptance/<한국 시각>/`에 생성한다. 모든 번들은 공용 esbuild 구현으로 생성한다. 서버나 DB를 시작하거나 회귀검사를 실행하지 않는다.
 
-단일 GUI 번들은 `node scripts/build-backend-acceptance.mjs <대상> <출력.js>`로 생성한다. 대상은 `costume`, `costume-sponsor`, `npc`, `parcel`, `production`, `refining`, `refining-mission`, `skillbook`, `split-service`, `substitute-hunt`, `traveler-barter`다. `production`과 `refining-mission`은 단일 생성으로 준비한다. 실행 기록은 위 실행별 폴더에 저장한다. 기능별 `build-*-browser-test.mjs`는 공용 빌더로 통합하여 폐기했으며 새 기능도 이 진입점에 등록한다.
+단일 GUI 번들은 `node scripts/build-backend-acceptance.mjs <대상> <출력.js>`로 생성한다. 대상은 `costume`, `costume-sponsor`, `npc`, `parcel`, `production`, `refining`, `refining-mission`, `skill-card`, `split-service`, `substitute-hunt`, `traveler-barter`다. `production`과 `refining-mission`은 단일 생성으로 준비한다. 실행 기록은 위 실행별 폴더에 저장한다. 기능별 `build-*-browser-test.mjs`는 공용 빌더로 통합하여 폐기했으며 새 기능도 이 진입점에 등록한다.
 
 `manifest.json`은 원본 Git 리비전·작업트리 상태, 검사 입력 환경변수 이름과 산출물 절대 경로, 각 파일 SHA-256을 제공한다. 검사 실행 측은 파일 해시를 검증한 뒤 `environment`의 값들을 해당 실행 프로세스에 전달한다. 비밀번호·토큰은 이 파일에 넣지 않는다. 리비전·작업트리 상태 기록은 변경 중인 소스의 원자적 스냅샷 보장이 아니다.
 

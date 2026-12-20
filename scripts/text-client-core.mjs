@@ -234,7 +234,6 @@ export class TextClient {
     if (name === 'workshop') return executeWorkshopCommand(this,args);
     if (name === 'consumables') return executeConsumableCommand(this,args);
     if (name === 'cards') return executeSkillCardCommand(this,args);
-    if (name === 'books') throw new Error('스킬북 기능은 종료되었습니다. cards list / cards shop / cards buy / cards use를 이용하세요.');
     if (name === 'substitute') return executeSubstituteHuntCommand(this,args);
     if (name === 'parcels') return executeParcelCommand(this,args);
     if(name==='rewards'&&args[0]==='parcels')return executeParcelCommand(this,args.slice(1));
@@ -629,7 +628,7 @@ export function formatPlayerBag(receivedPlayerBag) {
   const renderedBagLines = receivedPlayerBag.items.map(receivedBagItem => {
     if (!receivedBagItem || typeof receivedBagItem.id !== 'string' || !receivedBagItem.id
         || typeof receivedBagItem.name !== 'string' || !receivedBagItem.name
-        || !['material', 'consumable', 'skillbook', 'collection', 'refined_material'].includes(receivedBagItem.kind)
+        || !['material', 'consumable', 'collection', 'refined_material'].includes(receivedBagItem.kind)
         || !Number.isSafeInteger(receivedBagItem.quantity) || receivedBagItem.quantity < 1
         || seenBagIdentifiers.has(receivedBagItem.id)) throw new Error(invalidBagMessage);
     if (receivedBagItem.kind === 'refined_material'
@@ -693,7 +692,6 @@ export function formatPlayerSkills(receivedPlayerState) {
   const receivedSkillDefinitions = receivedPlayerState.skillDefinitions;
   const receivedSkillLoadout = receivedPlayerState.battleSkillLoadout;
   const receivedSlotLimit = receivedPlayerState.battleSkillSlotLimit;
-  const receivedUsageLocks = receivedPlayerState.skillUseLocks ?? {};
   const invalidSkillsMessage = '스킬 응답 형식이 올바르지 않습니다.';
   const renderSkillText = receivedSkillText => receivedSkillText.replace(/[\u0000-\u001f\u007f-\u009f]/g, ' ');
   if (receivedSkillLevels === undefined && receivedSkillDefinitions === undefined)
@@ -704,10 +702,6 @@ export function formatPlayerSkills(receivedPlayerState) {
       || !Number.isSafeInteger(receivedSlotLimit) || receivedSlotLimit < 1 || receivedSkillLoadout.length > receivedSlotLimit
       || receivedSkillLoadout.some(receivedSkillIdentifier => typeof receivedSkillIdentifier !== 'string'
         || !Object.hasOwn(receivedSkillLevels, receivedSkillIdentifier))) throw new Error(invalidSkillsMessage);
-  if (typeof receivedUsageLocks !== 'object' || Array.isArray(receivedUsageLocks)
-      || Object.entries(receivedUsageLocks).some(([receivedSkillIdentifier, receivedUsageLock]) =>
-        !Object.hasOwn(receivedSkillLevels, receivedSkillIdentifier) || !receivedUsageLock
-        || receivedUsageLock.reason !== 'book_sold')) throw new Error(invalidSkillsMessage);
   const renderedSkillLines = ['전투 스킬 슬롯 ' + receivedSkillLoadout.length + '/' + receivedSlotLimit
     + ': ' + (receivedSkillLoadout.map(renderSkillText).join(', ') || '비어 있음')];
   for (const [receivedSkillIdentifier, receivedSkillLevel] of Object.entries(receivedSkillLevels)) {
@@ -717,7 +711,7 @@ export function formatPlayerSkills(receivedPlayerState) {
       throw new Error(invalidSkillsMessage);
     renderedSkillLines.push(renderSkillText(receivedSkillDefinition.name) + ' [' + renderSkillText(receivedSkillIdentifier)
       + '] Lv.' + receivedSkillLevel + (receivedSkillLoadout.includes(receivedSkillIdentifier) ? ' · 슬롯 지정' : '')
-      + (receivedUsageLocks[receivedSkillIdentifier] ? ' · 사용 잠금 (스킬북 판매 기록)' : receivedSkillLevel === 0 ? ' · 효과 미활성' : ''));
+      + (receivedSkillLevel === 0 ? ' · 효과 미활성' : ''));
     if (receivedSkillDefinition.actions !== undefined) {
       if (!Array.isArray(receivedSkillDefinition.actions)) throw new Error(invalidSkillsMessage);
       const seenActionIdentifiers = new Set();
@@ -727,13 +721,13 @@ export function formatPlayerSkills(receivedPlayerState) {
             || typeof receivedActionDefinition.name !== 'string' || !receivedActionDefinition.name
             || !['requiredLevel', 'apCost', 'powerBasisPoints'].every(currentActionField =>
               Number.isSafeInteger(receivedActionDefinition[currentActionField]) && receivedActionDefinition[currentActionField] > 0)
-            || ![null, 'two_handed_sword'].includes(receivedActionDefinition.requiredEquipment))
+            || ![null, 'longsword', 'two_handed_sword'].includes(receivedActionDefinition.requiredEquipment))
           throw new Error(invalidSkillsMessage);
         seenActionIdentifiers.add(receivedActionDefinition.actionId);
         const renderedActionStatus = receivedSkillLevel < receivedActionDefinition.requiredLevel
           ? 'Lv.' + receivedActionDefinition.requiredLevel + ' 필요'
-          : receivedUsageLocks[receivedSkillIdentifier] ? '사용 잠금' : '레벨 조건 충족';
-        const renderedEquipmentRequirement = receivedActionDefinition.requiredEquipment === 'two_handed_sword' ? '롱소드' : '없음';
+          : '레벨 조건 충족';
+        const renderedEquipmentRequirement = receivedActionDefinition.requiredEquipment !== null ? '롱소드' : '없음';
         renderedSkillLines.push('  ' + renderSkillText(receivedActionDefinition.name) + ' [' + renderSkillText(receivedActionDefinition.actionId)
           + '] · ' + renderedActionStatus + ' · ' + receivedActionDefinition.apCost + ' AP · 위력 배율 '
           + receivedActionDefinition.powerBasisPoints / 10000 + ' · 필요 장비: ' + renderedEquipmentRequirement);

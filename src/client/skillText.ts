@@ -1,7 +1,7 @@
 export type SkillText = { name: string; description: string };
 export type SkillActionProgression = {
   actionId: string; name: string; requiredLevel: number; apCost: number;
-  powerBasisPoints: number; requiredEquipment: 'two_handed_sword' | null;
+  powerBasisPoints: number; requiredEquipment: 'longsword' | 'two_handed_sword' | null;
   effect?: 'physical_damage' | 'physical_drain' | 'magic_damage' | 'healing';
   minimumRange?: number; maximumRange?: number; drainBasisPoints?: number; requiresFeedingAnatomy?: boolean;
 };
@@ -19,7 +19,7 @@ export function localizedSkill(definition: SkillDefinition, locale: "ko" | "en")
     for (const currentActionDefinition of definition.actions) {
       if (!currentActionDefinition || typeof currentActionDefinition.actionId !== 'string' || !currentActionDefinition.actionId.trim()
           || typeof currentActionDefinition.name !== 'string' || !currentActionDefinition.name.trim()
-          || !['two_handed_sword',null].includes(currentActionDefinition.requiredEquipment)
+          || !['longsword','two_handed_sword',null].includes(currentActionDefinition.requiredEquipment)
           || ![currentActionDefinition.requiredLevel,currentActionDefinition.apCost,currentActionDefinition.powerBasisPoints]
             .every(currentPositiveInteger => Number.isSafeInteger(currentPositiveInteger) && currentPositiveInteger > 0)
           || currentActionIdentifiers.has(currentActionDefinition.actionId))

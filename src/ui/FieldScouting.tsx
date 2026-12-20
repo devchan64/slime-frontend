@@ -18,8 +18,8 @@ export function FieldScouting({currentGameState,currentTargetMonster,currentServ
   useEffect(()=>{if(currentActionsDisabled)setCurrentObservationResult(null);},[currentActionsDisabled]);
   const currentScoutingPolicy=currentGameState.me.scouting;
   if(!currentScoutingPolicy)return null;
-  const currentScoutingLevel=currentGameState.me.skillUseLocks?.scouting?0:currentGameState.me.skills.scouting??0;
-  const currentLiteracyLevel=currentGameState.me.skillUseLocks?.literacy?0:currentGameState.me.skills.literacy??0;
+  const currentScoutingLevel=currentGameState.me.skills.scouting??0;
+  const currentLiteracyLevel=currentGameState.me.skills.literacy??0;
   const currentAllowedDistance=[...currentScoutingPolicy.ranges].reverse().find(currentRangeEntry=>currentScoutingLevel>=currentRangeEntry.minimumLevel)?.tiles??0;
   const currentTargetDistance=fieldDistance(currentGameState.me.position,currentTargetMonster.position);
   const currentSafePosition=currentGameState.map.safeTown || fieldDistance(currentGameState.me.position,currentGameState.map.startPoint)<=currentGameState.map.safeRadius;

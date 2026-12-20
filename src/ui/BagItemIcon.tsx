@@ -5,7 +5,7 @@ type BagIconKind = SupplyKind | 'equipment' | 'permit';
 
 const fallbackByKind: Record<BagIconKind, string> = {
   collection: 'fallback-raw', refined_material: 'fallback-refined', material: 'fallback-component',
-  consumable: 'fallback-consumable', equipment: 'fallback-equipment', permit: 'traveler-permit', skillbook: 'fallback-component',
+  consumable: 'fallback-consumable', equipment: 'fallback-equipment', permit: 'traveler-permit',
 };
 
 const bagIconKeys = new Map<string, string>([

@@ -87,11 +87,21 @@ test('일반 공격이 닿지 않아도 롱소드 검술의 유효 대상이 있
  currentBattleState.tactics.attacks=[];
  currentBattleState.tactics.skillActions=[
   {actionId:'healing_mend',skillId:'healing_magic',targets:[{targetId:'hero',healing:3}]},
-  {actionId:'two_hand_cut',skillId:'two_handed_swordsmanship',targets:[{targetId:'slime',damage:16}],apCost:3}
+  {actionId:'longsword_cut',skillId:'longsword_technique',targets:[{targetId:'slime',damage:16}],apCost:3}
  ];
  assert.equal(defaultBattleMode(currentBattleState,'hero'),'ATTACK');
  assert.deepEqual(singleAttackTarget(currentBattleState),{column:2,row:1});
  currentBattleState.tactics.skillActions[1].targets=[];
  assert.equal(defaultBattleMode(currentBattleState,'hero'),null);
  assert.equal(singleAttackTarget(currentBattleState),null);
+});
+
+test('이전 서버의 롱소드 검술도 공격 메뉴에서 선택한다',()=>{
+ const currentBattleState=makeBattle();
+ currentBattleState.tactics.moves=[];
+ currentBattleState.tactics.attacks=[];
+ currentBattleState.tactics.skillActions=[{actionId:'two_hand_cut',skillId:'two_handed_swordsmanship',
+   targets:[{targetId:'slime',damage:16}],apCost:3}];
+ assert.equal(defaultBattleMode(currentBattleState,'hero'),'ATTACK');
+ assert.deepEqual(singleAttackTarget(currentBattleState,'two_hand_cut'),{column:2,row:1});
 });

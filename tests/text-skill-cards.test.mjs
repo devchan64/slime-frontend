@@ -45,7 +45,6 @@ test('카드 견적은 계정·세대·위치가 바뀌면 사용할 수 없고 
  for(const currentMutateContext of [currentTextClient=>currentTextClient.state.me.version++,currentTextClient=>currentTextClient.state.me.position.column++,
   currentTextClient=>currentTextClient.state.generation++,currentTextClient=>{currentTextClient.tokens.user_id='other';}]){
   const {currentTextClient,currentRequestRecords}=createSkillCardClient(()=>({playerVersion:2,cards:[],catalog:[currentCardDefinition]}));
-  await assert.rejects(currentTextClient.execute('books buy monster-lore-book'),/스킬북 기능은 종료/);
   assert.equal(currentRequestRecords.length,0);
   await currentTextClient.execute('cards shop iseulon-bookshop');currentMutateContext(currentTextClient);
   await assert.rejects(currentTextClient.execute('cards buy monster-dissection-card'),/먼저 확인/);

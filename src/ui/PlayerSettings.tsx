@@ -94,7 +94,7 @@ export function PlayerSettings({ me, disabled, command, expanded = false, initia
           return <label key={id}><input type="checkbox" checked={index >= 0}
             disabled={disabled || locked || (index < 0 && loadout.length >= me.battleSkillSlotLimit!)}
             onChange={() => command("/v2/players/me/skill-loadout", {skills: index >= 0 ? loadout.filter(key => key !== id) : [...loadout, id]})} />
-            <span>{index >= 0 ? `${index + 1}. ` : ""}{name} · Lv. {me.skills[id]}{me.skillUseLocks?.[id] && ` · ${t('player.skillUseLocked')}`}</span></label>;
+            <span>{index >= 0 ? `${index + 1}. ` : ""}{name} · Lv. {me.skills[id]}</span></label>;
         })}</div>
       </section>}
       {category === "attributes" && <p class="growth-help">{t("player.nextCost", { category: t("player.attributes"), count: attributeGrowth.count, cost: attributeGrowth.label, currency })}</p>}
@@ -105,13 +105,13 @@ export function PlayerSettings({ me, disabled, command, expanded = false, initia
         const insufficient = balance === undefined || balance < cost;
         return <div class={`attribute-card attribute-${id}${category === 'skills' && me.skillDefinitions?.[id]?.actions?.length ? ' has-skill-actions' : ''}`} key={id}>
           <span class="attribute-icon" aria-hidden="true">{icon}</span>
-          <div class="attribute-info"><div><strong>{name}</strong><span>Lv. {level}{category === "skills" && level === 0 ? t("player.noEffect") : ""}</span></div><p>{description}</p>{category === 'skills' && me.skillUseLocks?.[id] && <p class="growth-help">{t('player.skillBookSold')}</p>}</div>
+          <div class="attribute-info"><div><strong>{name}</strong><span>Lv. {level}{category === "skills" && level === 0 ? t("player.noEffect") : ""}</span></div><p>{description}</p></div>
           <button disabled={disabled || locked || insufficient}
             onClick={() => command(`/v2/players/me/${category}`, category === "skills" ? { skill: id } : { attribute: id })}
             aria-label={t("player.raiseLabel", { name, level, next: level + 1, cost: growth.label, currency })}>
             <strong>{t("player.raise")}</strong><span>{insufficient ? t("player.insufficient", { currency, cost: growth.label }) : t("player.spend", { cost: growth.label, currency })}</span>
           </button>
-          {category === 'skills' && <SkillActionProgression currentSkillActions={me.skillDefinitions?.[id]?.actions} currentSkillLevel={level} currentSkillLocked={!!me.skillUseLocks?.[id]} />}
+          {category === 'skills' && <SkillActionProgression currentSkillActions={me.skillDefinitions?.[id]?.actions} currentSkillLevel={level} />}
         </div>;
       })}</div>
       <p class="growth-help">{locked ? t("player.locked") : t("player.saved")}</p>
