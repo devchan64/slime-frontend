@@ -40,7 +40,7 @@ import { useMemo, useEffect, useLayoutEffect, useRef, useState } from "preact/ho
 import { useMinimumLoading } from "./useMinimumLoading";
 import { FieldPanel, FieldSelection, FieldEventShortcuts, resolveTrackedFieldMonster, type Walking } from "./FieldPanel";
 import { fieldMovementEstimate } from "./terrainMovementCost";
-import { arrivalAfterDirection, activatedStoryMarker, fieldRoute, storyDestinationRoute, storyDestinationRegion, shouldConfirmStoryArrival, sameCell as same } from "./fieldNavigation";
+import { storyFieldDestination, storyMovementLocked, arrivalAfterDirection, activatedStoryMarker, fieldRoute, storyDestinationRoute, storyDestinationRegion, shouldConfirmStoryArrival, sameCell as same } from "./fieldNavigation";
 import { FieldMapHelp, FieldSelectionHelp } from "./FieldMapHelp";
 import { PlayerSettings } from "./PlayerSettings";
 import { PlayerSelectionCard } from "./PlayerSelectionCard";
@@ -252,6 +252,7 @@ export function App() {
   const [chosenFieldTarget,setChosenFieldTarget] = useState('');
   const [trackedMonsterId, setTrackedMonsterId] = useState<string>();
   const trackedFieldMonster = state && trackedMonsterId ? resolveTrackedFieldMonster(state.monsters, trackedMonsterId) : undefined;
+  const activeStoryDestination = storyFieldDestination(state?.me.storyPrologue);
   const storyTravelDestination = state?.me.storyPrologue?.destination;
   const selectedStoryDestination = storyTravelDestination && selected && same(selected, storyTravelDestination)
     && state?.map.id === storyTravelDestination.mapId ? storyTravelDestination : null;
@@ -873,13 +874,13 @@ export function App() {
               <FieldEventShortcuts state={state} selectedMonsterId={trackedMonsterId} selected={activeFieldPosition} select={selectField} disabled={loading || !!walking} />
               {!storyTravelDestination && state.me.storyPrologue?.markerRegion?.trigger==="exit" &&
                 <strong role="status">{state.me.storyPrologue.currentRequirement?.label}</strong>}
-              {storyTravelDestination && state.me.storyPrologue?.markerRegion && <div class="story-arrival-objective">
+              {activeStoryDestination && state.me.storyPrologue && <div class="story-arrival-objective">
                 <strong>{t('journal.storyArrivalObjective', {objective:state.me.storyPrologue.objectiveLabel ?? ''})}</strong>
                 {state.me.storyPrologue.arrivalReward && <p>{state.me.storyPrologue.arrivalReward.alreadyClaimed
                   ? t('journal.storyArrivalRewardClaimed') : t(state.me.storyPrologue.arrivalReward.status === 'PENDING' ? 'journal.storyArrivalRewardAlreadyPending' : 'journal.storyArrivalReward', {amount:state.me.storyPrologue.arrivalReward.moneyP})}</p>}
                 <button class="secondary compact" disabled={disabled || !!walking} onClick={() => {
-                  if (state.map.id === storyTravelDestination.mapId) selectField(storyTravelDestination);
-                  else { setSelectedWorldDestination(storyTravelDestination.mapId); setJournalDestinationOpen(false); setDrawer('worldMap'); }
+                  if (state.map.id === activeStoryDestination.mapId) selectField(activeStoryDestination);
+                  else { setSelectedWorldDestination(activeStoryDestination.mapId); setJournalDestinationOpen(false); setDrawer('worldMap'); }
                 }}>{t('journal.storyShowArrival')}</button>
               </div>}
               <div ref={selectedFieldCommands} class="field-selected-commands">
@@ -892,7 +893,7 @@ export function App() {
                   fp:Math.ceil(fieldMovementEstimate(state.map,storyTravelRoute).expected)})}</p>
                 {storyNeedsFp && <p role="status">{t('field.insufficientFp')}</p>}
                 </div>
-                <button disabled={disabled || storyNeedsFp} onClick={() => void run(async () => {
+                <button disabled={disabled || storyNeedsFp || storyMovementLocked(state.me, storyTravelRoute.length)} onClick={() => void run(async () => {
                   const currentRouteDestination = storyTravelRoute.at(-1) ?? state.me.position;
                   await walk(currentRouteDestination, storyTravelRoute);
                   if (client.state?.me.mode === 'FIELD' && same(client.state.me.position, currentRouteDestination)) {
@@ -925,7 +926,7 @@ export function App() {
               </div>
               <div class="field-travel-actions">
                 <button class="secondary" aria-haspopup="dialog" onClick={() => setDrawer("nearby")}>{state.reservation ? t('common.encounter') : t('common.nearby')}</button>
-                <button class="secondary" aria-haspopup="dialog" onClick={() => {setSelectedWorldDestination(undefined);setJournalDestinationOpen(false);setDrawer("worldMap");}}>{t('app.worldMap')}</button>
+                <button class="secondary" aria-haspopup="dialog" onClick={() => {setSelectedWorldDestination(activeStoryDestination?.mapId);setJournalDestinationOpen(false);setDrawer("worldMap");}}>{t('app.worldMap')}</button>
                 <FieldRestControls currentPlayerState={state.me}
                   actionsAreDisabled={disabled || !!walking} submitRestCommand={commandPathValue => command(commandPathValue)} />
               </div>

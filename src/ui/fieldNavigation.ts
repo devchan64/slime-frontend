@@ -1,3 +1,4 @@
+import {isHealthDepleted} from '../client/health-state.mjs';
 import {findCityBuilding} from '../game/terrain/cityBuildings';
 import { findExpectedFieldRoute } from "./terrainMovementCost";
 import { canStep } from "../game/terrain/elevation";
@@ -10,6 +11,17 @@ export const fieldDistance = (a: Position, b: Position) => Math.abs(a.column - b
 
 export function fieldRoute(start: Position, end: Position, map: State["map"]): Position[] | null {
   return routeToAny(start, [end], map);
+}
+
+// 조우 복귀에는 도착 마커가 없어도 서버가 지정한 지역을 계속 안내한다.
+export function storyFieldDestination(progress: State['me']['storyPrologue']) {
+  if (progress?.stage !== 'PLAY') return undefined;
+  return progress.markerRegion || progress.objectiveAction === 'RETURN_TO_ENCOUNTER'
+    || progress.objectiveAction === 'RETURN_TO_OBJECTIVE' ? progress.destination : undefined;
+}
+
+export function storyMovementLocked(playerHealthState: State['me'], routeStepCount: number) {
+  return routeStepCount > 0 && (playerHealthState.healthRecoveryPending || isHealthDepleted(playerHealthState));
 }
 
 /** 활성 마커에서는 도달 가능한 영역 셀 중 이동 비용이 가장 낮은 곳을 찾는다. */

@@ -114,7 +114,7 @@ selectSkillHelp: "Select a skill to view its description and available actions."
 terrainApPreview: "Base {base} AP · expected {expected} AP · maximum {max} AP. Terrain costs may reduce AP to zero or below and stop movement before arrival."
 terrainMovementStopped: "Route stopped due to insufficient AP"
 
-surrenderConfirmation: "Agree to flee? Each item acquired in this battle has a 50% chance of being lost when fleeing."
+surrenderConfirmation: "Agree to flee? Each item acquired in this battle has a 50% chance of being lost when fleeing. Each participant above 1 HP has a 20% chance of dropping to 1 HP."
 
 moveSummary: "Move {count} tiles · View the full path on the map and in the confirmation dialog."
 attackHelpDetail: "Choose a target on the map or in the list, then press Attack beside Clear selection to open confirmation. Review expected damage before confirming; enemy health information depends on Monster Lore."

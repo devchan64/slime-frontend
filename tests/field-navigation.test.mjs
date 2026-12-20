@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 const {outputFiles}=await build({entryPoints:['src/ui/fieldNavigation.ts'],bundle:true,write:false,platform:'node',format:'esm'});
-const {arrivalAfterDirection,activatedStoryMarker,fieldRoute,encounterRoute,storyDestinationRoute,storyDestinationRegion,shouldConfirmStoryArrival}=await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
+const {storyFieldDestination,storyMovementLocked,arrivalAfterDirection,activatedStoryMarker,fieldRoute,encounterRoute,storyDestinationRoute,storyDestinationRegion,shouldConfirmStoryArrival}=await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
 test('복수 장면 진입 셀 중 가까운 곳과 차단되지 않은 곳을 안내한다',()=>{
  const currentMap={id:'broken-quarry',columns:25,rows:25,blocked:[]};
  const currentStart={column:19,row:17},currentDestination={mapId:currentMap.id,column:20,row:16};
@@ -105,4 +105,21 @@ test('연출 직후 같은 위치의 진입 마커만 자동 확인한다',()=>{
    assert.equal(arrivalAfterDirection(before,{...next,...change},'meadow',point),false);
  }
  assert.equal(arrivalAfterDirection(before,next,'meadow',{column:18,row:17}),false);
+});
+
+test('다른 지역을 경유해도 마커 없는 조우 목적지를 유지하고 전투 진입 시 해제한다',()=>{
+ const encounterTargetPosition={mapId:'reed-crossing',column:19,row:18};
+ const currentStoryProgress={stage:'PLAY',objectiveAction:'RETURN_TO_ENCOUNTER',destination:encounterTargetPosition};
+ assert.deepEqual(storyFieldDestination(currentStoryProgress),encounterTargetPosition);
+ assert.equal(storyFieldDestination({...currentStoryProgress,objectiveAction:'BEGIN_ENCOUNTER'}),undefined);
+ assert.equal(storyFieldDestination({...currentStoryProgress,stage:'COMPLETE'}),undefined);
+ assert.deepEqual(storyFieldDestination({...currentStoryProgress,objectiveAction:'ARRIVE',markerRegion:{}}),encounterTargetPosition);
+});
+
+test('스토리 경로 이동은 회복 잠금을 적용하고 제자리 도착 확인은 허용한다',()=>{
+ assert.equal(storyMovementLocked({hp:0},3),true);
+ assert.equal(storyMovementLocked({hp:12,healthRecoveryPending:true},1),true);
+ assert.equal(storyMovementLocked({hp:0,healthRecoveryPending:true},0),false);
+ assert.equal(storyMovementLocked({hp:0,healthDepleted:false},1),false);
+ assert.equal(storyMovementLocked({hp:13,healthRecoveryPending:false},1),false);
 });

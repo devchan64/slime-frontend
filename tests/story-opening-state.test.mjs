@@ -350,3 +350,15 @@ test('새 삽화는 로드 후 표시하고 이전 대사의 확대 화면을 �
   assert.equal(renderNextImage().props.style.visibility,'visible');
  } finally {delete playbackHooks.state;}
 });
+
+test('조우 직전 내 전투력이 빠져도 권장치는 남고 부족분은 추정하지 않는다',()=>{
+ for(const currentPlayerPower of [97,undefined,153]){
+  const currentStoryPanel=renderOpeningPanel({storyPrologue:{contentVersion:2,sceneId:'MS-SC0030',stage:'PLAY',
+   optionalCompanions:[],objectiveAction:'BEGIN_ENCOUNTER',recommendedPower:153,playerPower:currentPlayerPower}});
+  const currentScreenPlayer=findStoryNode(currentStoryPanel,currentNode=>currentNode.type===StoryScreenPlayer);
+  const currentPowerNotice=currentScreenPlayer.props.beforePrimaryAction;
+  const currentPowerLabel=findStoryNode(currentPowerNotice,currentNode=>currentNode.type==='strong');
+  assert.equal(currentPowerLabel.props.children,currentPlayerPower===undefined?'journal.storyRecommendedPower':'journal.storyPower');
+  assert.equal(!!findStoryNode(currentPowerNotice,currentNode=>currentNode.props?.children==='journal.storyPowerHint'),currentPlayerPower===97);
+ }
+});

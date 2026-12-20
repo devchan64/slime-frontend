@@ -214,10 +214,12 @@ export function StoryProloguePanel({currentPlayerData, currentFieldMap, actionsA
           && !currentSceneProgress.currentRequirement.needsReturn && !currentSceneProgress.currentRequirement.needsConfirmation} actionsAreDisabled={sceneActionsDisabled}
         onStoryAction={submitSceneAction} imageBaseUrl={import.meta.env.VITE_API_BASE_URL || ''}
         beforePrimaryAction={<>
-          {currentSceneProgress.recommendedPower !== undefined && currentSceneProgress.playerPower !== undefined &&
+          {currentSceneProgress.recommendedPower !== undefined &&
             <div class="story-power">
-              <strong>{t('journal.storyPower', {recommended:currentSceneProgress.recommendedPower, current:currentSceneProgress.playerPower})}</strong>
-              {currentSceneProgress.playerPower < currentSceneProgress.recommendedPower &&
+              <strong>{currentSceneProgress.playerPower === undefined
+                ? t('journal.storyRecommendedPower', {recommended:currentSceneProgress.recommendedPower})
+                : t('journal.storyPower', {recommended:currentSceneProgress.recommendedPower, current:currentSceneProgress.playerPower})}</strong>
+              {currentSceneProgress.playerPower !== undefined && currentSceneProgress.playerPower < currentSceneProgress.recommendedPower &&
                 <p>{t('journal.storyPowerHint', {gap:currentSceneProgress.recommendedPower - currentSceneProgress.playerPower})}</p>}
             </div>}
           {destination && currentFieldMap.id === destination.mapId && <p>{route ? t('journal.storyRoute', {x:(route.at(-1) ?? currentPlayerData.position).column,y:(route.at(-1) ?? currentPlayerData.position).row,steps:route.length,
