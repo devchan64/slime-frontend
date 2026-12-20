@@ -175,7 +175,6 @@ export const registeredMonsterSources = {
   },
   "assets/sprites/monsters/registered/guard/idle-v1/sheet.png": {
     "referenceBodyHeight": 252,
-    "gameBodyHeight": 80,
     "fieldShadow": {
       "height": 0.24,
       "kind": "ground",
@@ -195,8 +194,7 @@ export const registeredMonsterSources = {
     }
   },
   "assets/sprites/monsters/registered/guard/walk-v1/sheet.png": {
-    "referenceBodyHeight": 252,
-    "gameBodyHeight": 80,
+    "referenceBodyHeight": 249,
     "fieldShadow": {
       "height": 0.24,
       "kind": "ground",
