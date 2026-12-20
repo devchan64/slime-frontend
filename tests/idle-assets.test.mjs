@@ -1,3 +1,4 @@
+import {matchesSheetVersion} from '../scripts/actor-ledger.mjs';
 import {actorDocument,lockedAnimation} from './ledger-fixtures.mjs';
 import {test} from 'node:test';
 import {readPngSourceDimensions} from '../scripts/map-sprite-dimensions.mjs';
@@ -11,7 +12,7 @@ const idleModulePath = pathToFileURL(resolve('src/game/animation/idleActors.ts')
 const idleBundleOutput = await build({entryPoints:['src/game/animation/idleActors.ts'],bundle:true,write:false,format:'esm',platform:'node',define:{'import.meta.url':JSON.stringify(idleModulePath)}});
 const {ACTOR_IDLE_ASSETS,ACTOR_IDLE_TEXTURES,DEFAULT_IDLE_DIRECTION_ASSETS,resolveActorIdleAsset,updateActorIdleFrame,updateActorRestPlayback,calculateRestExitDuration} = await import(`data:text/javascript;base64,${Buffer.from(idleBundleOutput.outputFiles[0].text).toString('base64')}`);
 
-test('대기·휴식과 전투 전용 시트는 텍스처 키와 애니메이션 ID·버전 조합이 고유하다',()=>{
+test('대기·휴식과 전투 전용 시트는 텍스처 키와 애니메이션 ID·버전·이력 조합이 고유하다',()=>{
  const registeredIdleAssets=Object.values(ACTOR_IDLE_ASSETS);
  const registeredSpriteLock=parse(readFileSync('sprite-assets.lock.yaml','utf8'));
  const lockedMonsterSheets=registeredSpriteLock.files.map(currentAssetRecord=>currentAssetRecord.source_path)
@@ -21,9 +22,11 @@ test('대기·휴식과 전투 전용 시트는 텍스처 키와 애니메이션
  const fieldFox=ACTOR_IDLE_ASSETS['ash-fox'].animation.data;
  const combatFox=ACTOR_IDLE_ASSETS['ash-fox-combat'].animation.data;
  assert.equal(fieldFox.animationId,combatFox.animationId);
- assert.notEqual(fieldFox.version,combatFox.version);
+ assert.equal(fieldFox.version,'v1');
+ assert.equal(combatFox.version,'v1');
+ assert.notEqual(fieldFox.historyId,combatFox.historyId);
  assert.equal(new Set(registeredIdleAssets.map(({animation:{data}})=>data.animationId)).size,new Set(lockedMonsterSheets.map(currentSheetPath=>currentSheetPath.split('/')[4])).size+2);
- assert.equal(new Set(registeredIdleAssets.map(({animation:{data}})=>data.animationId+'@'+data.version)).size,registeredIdleAssets.length);
+ assert.equal(new Set(registeredIdleAssets.map(({animation:{data}})=>JSON.stringify([data.animationId,data.version,data.historyId]))).size,registeredIdleAssets.length);
  for(const idleAssetRecord of registeredIdleAssets) assert.ok(existsSync(new URL(idleAssetRecord.url)));
 });
 test('등록된 모든 방향은 지정된 시간 경계와 반복·정지 정책을 따른다',()=>{
@@ -156,11 +159,12 @@ test('야외필드 대기 시트마다 앵커 위 머리 기준과 체급별 그
  for(const [id,asset] of Object.entries(ACTOR_IDLE_ASSETS)){
   if(id==='human'||id==='human-rest')continue;
   const currentActorLedger=actorDocument('monster-'+id.replace(/-combat$/,''));
-  // 편집된 시트는 애니메이션 파일의 버전과 현재 원장 바인딩 버전이 다를 수 있다.
-  const animationId=asset.animation.data.animationId;
-  const binding=!id.endsWith('-combat') && currentActorLedger.sprite_action_bindings.rows.find(row=>row[1]==='field' && row[2]==='idle' && row[3]===animationId);
-  const version=binding?.[4] ?? asset.animation.data.version;
-  const source=currentActorLedger.sprite_sheet_versions.rows.find(row=>row[0]===animationId&&row[1]===version)[5];
+  const sheet=asset.animation.data;
+  const context=id.endsWith('-combat')?'battle':'field';
+  const binding=currentActorLedger.sprite_action_bindings.rows.find(row=>row[1]===context&&row[2]==='idle'&&row[3]===sheet.animationId);
+  assert.ok(binding,id);
+  const source=currentActorLedger.sprite_sheet_versions.rows.find(row=>row[0]===binding[3]&&row[1]===binding[4])[5];
+  assert.ok(matchesSheetVersion(sheet,source,binding[4]),id);
   if(id==='ash-fox-combat'){
    assert.equal(source.gameBodyHeight,80);
    assert.equal(source.referenceBodyHeight,269.25);
@@ -211,9 +215,9 @@ test('대기 카탈로그의 PNG와 좌표맵은 같은 몬스터의 잠긴 원�
  }
 });
 
-test('야외 대기 8종은 v1 이미지와 같은 등록 이력의 좌표맵을 사용한다',()=>{
+test('야외 대기 13종은 v1 이미지와 같은 등록 이력의 좌표맵을 사용한다',()=>{
  const files=parse(readFileSync('sprite-assets.lock.yaml','utf8')).files;
- for(const id of ['ash-fox','crystal-lizard','field-rabbit','giant','lantern-moth','reed-crawler','ridge-boar','stone-crab']){
+ for(const id of ['crystal-bat','ember-hedgehog','mist-frog','moss-turtle','sand-scorpion','ash-fox','crystal-lizard','field-rabbit','giant','lantern-moth','reed-crawler','ridge-boar','stone-crab']){
   const base='monsters/standing-v1/'+id+'-idle-v1';
   const source='assets/sprites/monsters/standing-v1/down-left-v1/'+id+'-idle-v1';
   const sheet=lockedAnimation(source+'.animation.json');
@@ -227,7 +231,8 @@ test('야외 대기 8종은 v1 이미지와 같은 등록 이력의 좌표맵을
   for(const suffix of ['.png','.animation.json']){
    const logical='assets/'+base+suffix;
    assert.equal(files.find(row=>row.path===logical)?.source_path,source+suffix);
-   const entry=actor.registrations.find(row=>row.frontend_path==='src/'+logical);
+   const entry=actor.registrations.find(row=>row.source.sheetHistoryId===sheet.historyId && (suffix==='.png'?row.image:row.sheet));
+   if(entry.frontend_path)assert.equal(entry.frontend_path,'src/'+logical);
    assert.equal(entry.version,'v1');
    assert.equal(entry.source.sheetHistoryId,sheet.historyId);
   }
@@ -236,7 +241,7 @@ test('야외 대기 8종은 v1 이미지와 같은 등록 이력의 좌표맵을
 
 test('잿빛여우 전투 대기는 야외와 분리된 idle-battle-v1 시트를 사용한다',()=>{
  const settings=parse(readFileSync('actor-sprites.yaml','utf8'));
- const bindings=actorDocument('monster-ash-fox').sprite_action_bindings.rows;
+ const actor=actorDocument('monster-ash-fox');
  assert.equal(settings.combat_idle['ash-fox'],'idle-battle-v1');
  for(const [id,context,folder] of [['ash-fox','field','idle-v1'],['ash-fox-combat','battle','idle-battle-v1']]){
   const prefix='assets/sprites/monsters/registered/ash-fox/'+folder+'/sheet';
@@ -244,6 +249,9 @@ test('잿빛여우 전투 대기는 야외와 분리된 idle-battle-v1 시트를
   const sheet=lockedAnimation(prefix+'.animation.json');
   assert.equal(new URL(asset.url).pathname.endsWith('/'+prefix+'.png'),true);
   assert.deepEqual(asset.animation.data,sheet);
-  assert.ok(bindings.some(row=>row[1]===context&&row[2]==='idle'&&row[3]===sheet.animationId&&row[4]===sheet.version));
+  const binding=actor.sprite_action_bindings.rows.find(row=>row[1]===context&&row[2]==='idle');
+  const selected=actor.sprite_sheet_versions.rows.find(row=>row[0]===binding[3]&&row[1]===binding[4]);
+  assert.equal(selected[4],prefix+'.animation.json');
+  assert.ok(matchesSheetVersion(sheet,selected[5],binding[4]));
  }
 });

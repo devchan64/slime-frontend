@@ -335,8 +335,8 @@ export const registeredMonsterSources = {
       "width": 1
     }
   },
-  "assets/sprites/monsters/standing-v1/down-left-v1/sand-scorpion-idle-v1.png": {
-    "referenceBodyHeight": 333,
+  "assets/sprites/monsters/registered/sand-scorpion/idle-v1/sheet.png": {
+    "referenceBodyHeight": 309.75,
     "gameBodyHeight": 40,
     "fieldShadow": {
       "height": 0.55,
@@ -344,8 +344,8 @@ export const registeredMonsterSources = {
       "width": 1.1
     }
   },
-  "assets/sprites/monsters/registered/sand-scorpion/idle-v1/sheet.png": {
-    "referenceBodyHeight": 309.75,
+  "assets/sprites/monsters/standing-v1/down-left-v1/sand-scorpion-idle-v1.png": {
+    "referenceBodyHeight": 333,
     "gameBodyHeight": 40,
     "fieldShadow": {
       "height": 0.55,
