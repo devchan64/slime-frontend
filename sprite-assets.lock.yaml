@@ -1689,13 +1689,13 @@ files:
   sha256: 3d05359f37c1d2ee5365bd78f01cd9d18cd91c1bc20b3dd8a16723b3054a3f8e
 - path: assets/characters/seorin/animations/idle/idle-v1.animation.json
   source_path: assets/characters/seorin/animations/idle/idle-v1.animation.json
-  sha256: c10a2ac550c0ccd035cbcfded6d3654530e4d243e3b87a078ec4e6cee24fed78
+  sha256: 4846f8e1759d667a336ed007121532fe02adfdf1aabfa5ab8a7f944c67948b41
 - path: assets/characters/seorin/animations/walk/walk-v1.png
   source_path: assets/characters/seorin/animations/walk/walk-v1.png
   sha256: 57c3e949adc95a4f060d15d21d66b0b980754b13c6e369256c945bbafa223dde
 - path: assets/characters/seorin/animations/walk/walk-v1.animation.json
   source_path: assets/characters/seorin/animations/walk/walk-v1.animation.json
-  sha256: 80c1acc55a22c4466cf6c58cc2fb91e8c0c8d895e192e886400c3820684562e0
+  sha256: bda14149adacc5e1a5a54ae0c4460f96715c3e170076e10c46b4975ec52f9f56
 - path: assets/characters/mugyeom/animations/idle/idle-v1.png
   source_path: assets/characters/mugyeom/animations/idle/idle-v1.png
   sha256: 7893726bdffc60b65f64f642fcbf6b162cfe83ab834bbecf828ae19e5e68f088

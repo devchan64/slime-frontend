@@ -121,3 +121,10 @@ test('Phaser 장면 종료 시 어댑터가 정리되고 누락·크기 불일�
  const wrong=scene();wrong.texture.getSourceImage=()=>({width:5,height:2});assert.throws(()=>new CellActor(wrong,'sheet',animation,options));
  assert.equal(wrong.events.listenerCount('update'),0);
 });
+
+test('재확정 이력은 v1 시트에만 허용하고 알 수 없는 필드는 거절한다',()=>{
+  const sheet={...copy(),version:'v1',historyId:'job-1'};
+  assert.equal(new CellAnimation(sheet).data.historyId,'job-1');
+  for(const change of [{version:'v2'},{historyId:''},{historyId:3},{unknown:1}])
+    assert.throws(()=>new CellAnimation({...sheet,...change}));
+});

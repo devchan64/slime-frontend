@@ -210,3 +210,40 @@ test('이전 파일이 남아도 활성 대기 시트만 선택한다',async()=>
   for(const locked of [files,files.slice(2)])
     storyActorModule(locked,null,{},new Map([[binding.sheetPrefix+'/idle',binding]]),new Map(),read);
 });
+
+test('서린 대기·걷기는 v1 등록 쌍만 잠그고 v2는 폐기 이력으로 보존한다',()=>{
+  const actor=actorDocument('companion-seorin');
+  const root='assets/characters/seorin/animations/';
+  const {files}=parse(readFileSync(new URL('../sprite-assets.lock.yaml',import.meta.url),'utf8'));
+  const locks=files.filter(file=>file.path.startsWith(root)||file.source_path.startsWith(root));
+  const catalog=readFileSync(new URL('../src/game/story-actor-catalog.ts',import.meta.url),'utf8');
+  for(const [action,count] of [['idle',16],['walk',12]]){
+    const prefix=root+action+'/'+action+'-v1';
+    const paths=[prefix+'.animation.json',prefix+'.png'];
+    const pair=locks.filter(file=>[file.path,file.source_path].some(path=>path.startsWith(root+action+'/')));
+    assert.deepEqual(pair.map(file=>file.path).sort(),paths);
+    for(const file of pair){
+      assert.equal(file.source_path,file.path);
+      assert.ok(catalog.includes(file.path));
+    }
+    assert.ok(!catalog.includes(root+action+'/'+action+'-v2'));
+    const sheet=lockedAnimation(paths[0]);
+    assert.equal(sheet.version,'v1');
+    assert.equal(sheet.animationId,'character.seorin.'+action);
+    assert.equal(sheet.frames.length,count);
+    const bindings=actor.sprite_action_bindings.rows.filter(row=>row[1]==='story'&&row[2]===action);
+    assert.equal(bindings.length,1);
+    const key=[sheet.animationId,'v1.edit-'+sheet.historyId];
+    assert.deepEqual(bindings[0].slice(3,5),key);
+    const registrations=actor.registrations.filter(row=>row.managementId.includes('.seorin.'+action+'.'));
+    const active=registrations.filter(row=>row.source.lifecycle_status!=='retired');
+    assert.equal(active.length,2);
+    assert.deepEqual(active.find(row=>row.sheet).sheet,key);
+    assert.ok(active.some(row=>row.image));
+    assert.ok(active.every(row=>row.version==='v1'&&row.source.sheetHistoryId===sheet.historyId));
+    const retired=registrations.filter(row=>row.version==='v2');
+    assert.equal(retired.length,2);
+    assert.ok(retired.every(row=>row.source.lifecycle_status==='retired'));
+    assert.ok(actor.sprite_sheet_versions.rows.some(row=>row[0]===sheet.animationId&&row[1]==='v2'));
+  }
+});
