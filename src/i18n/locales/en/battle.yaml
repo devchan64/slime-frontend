@@ -143,7 +143,6 @@ distributionMailbox: "Supporter rewards are held in the player owner's account m
 
 recoveryPending: Movement is unavailable while recovering from incapacitation. Choose an available action from your position or end the turn.
 
-finishingStrike: Finishing Strike
 skillUnavailable: Not enough AP or no valid target within range.
 useSkillAction: Use skill
 

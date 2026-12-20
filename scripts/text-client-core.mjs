@@ -727,14 +727,13 @@ export function formatPlayerSkills(receivedPlayerState) {
             || typeof receivedActionDefinition.name !== 'string' || !receivedActionDefinition.name
             || !['requiredLevel', 'apCost', 'powerBasisPoints'].every(currentActionField =>
               Number.isSafeInteger(receivedActionDefinition[currentActionField]) && receivedActionDefinition[currentActionField] > 0)
-            || ![null, 'one_handed_sword', 'two_handed_sword'].includes(receivedActionDefinition.requiredEquipment))
+            || ![null, 'two_handed_sword'].includes(receivedActionDefinition.requiredEquipment))
           throw new Error(invalidSkillsMessage);
         seenActionIdentifiers.add(receivedActionDefinition.actionId);
         const renderedActionStatus = receivedSkillLevel < receivedActionDefinition.requiredLevel
           ? 'Lv.' + receivedActionDefinition.requiredLevel + ' 필요'
           : receivedUsageLocks[receivedSkillIdentifier] ? '사용 잠금' : '레벨 조건 충족';
-        const renderedEquipmentRequirement = receivedActionDefinition.requiredEquipment === 'one_handed_sword' ? '한손검'
-          : receivedActionDefinition.requiredEquipment === 'two_handed_sword' ? '양손검' : '없음';
+        const renderedEquipmentRequirement = receivedActionDefinition.requiredEquipment === 'two_handed_sword' ? '양손검' : '없음';
         renderedSkillLines.push('  ' + renderSkillText(receivedActionDefinition.name) + ' [' + renderSkillText(receivedActionDefinition.actionId)
           + '] · ' + renderedActionStatus + ' · ' + receivedActionDefinition.apCost + ' AP · 위력 배율 '
           + receivedActionDefinition.powerBasisPoints / 10000 + ' · 필요 장비: ' + renderedEquipmentRequirement);

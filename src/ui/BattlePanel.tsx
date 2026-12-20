@@ -360,8 +360,6 @@ function BattleSkillActionPanel({currentBattleState, selectedSkillIdentifier, se
   const selectedTargetUnit = findLivingBattleUnitAt(currentBattleState, selectedTargetPosition);
   const selectedTargetPreview = selectedActionEntry?.targets.find(currentTargetEntry => currentTargetEntry.targetId === selectedTargetUnit?.id);
   const currentActingUnit = currentBattleState.units.find(currentUnitEntry => currentUnitEntry.id === currentBattleState.order[currentBattleState.index]);
-  const currentActionLabel = (currentActionEntry: NonNullable<Battle['tactics']['skillActions']>[number]) =>
-    currentActionEntry.actionId === 'one_hand_finishing_strike' ? t('battle.finishingStrike') : currentActionEntry.name;
   return <>
     {!currentSkillActions.length && <p role="status">{t(selectedSkillIdentifier ? 'battle.skillPreviewOnly' : 'battle.selectSkillHelp')}</p>}
     <div class="skill-loadout-options">{currentSkillActions.map(currentActionEntry => <button class="secondary" key={currentActionEntry.actionId}
@@ -371,7 +369,7 @@ function BattleSkillActionPanel({currentBattleState, selectedSkillIdentifier, se
         setSelectedActionIdentifier(currentActionEntry.actionId); setSkillConfirmationVisible(false);
         const singleTargetIdentifier = currentActionEntry.targets.length === 1 ? currentActionEntry.targets[0].targetId : null;
         selectTargetPosition(currentBattleState.units.find(currentUnitEntry => currentUnitEntry.id === singleTargetIdentifier)?.position ?? null);
-      }}>{currentActionLabel(currentActionEntry)} · {currentActionEntry.apCost} AP</button>)}</div>
+      }}>{currentActionEntry.name} · {currentActionEntry.apCost} AP</button>)}</div>
     {currentSkillActions.length > 0 && currentSkillActions.every(currentActionEntry => !currentActionEntry.targets.length) && <p role="status">{t('battle.skillUnavailable')}</p>}
     {selectedActionEntry && <section class="attack-targets" aria-label={t('battle.targetSelection')}>
       <div class="battle-target-heading"><h4>{t('battle.targetCount', {count: selectedActionEntry.targets.length})}</h4>
@@ -390,7 +388,7 @@ function BattleSkillActionPanel({currentBattleState, selectedSkillIdentifier, se
       })}</div>
     </section>}
     {skillConfirmationVisible && selectedActionEntry && selectedTargetPreview && selectedTargetUnit && <BattleConfirmation
-      title={t('battle.confirmAction', {action: currentActionLabel(selectedActionEntry)})}
+      title={t('battle.confirmAction', {action: selectedActionEntry.name})}
       summary={`${selectedTargetUnit.name} · ${formatSkillEffectPreview(selectedTargetPreview,t)} · ${t('battle.apPreview', {cost: selectedActionEntry.apCost, remaining: (currentActingUnit?.ap ?? 0) - selectedActionEntry.apCost})}`}
       disabled={currentActionsDisabled} close={() => setSkillConfirmationVisible(false)}
       confirm={() => {setSkillConfirmationVisible(false); executeSkillCommand('SKILL', selectedTargetUnit.id, selectedActionEntry.actionId);}} />}
