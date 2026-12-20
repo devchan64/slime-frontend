@@ -615,6 +615,7 @@ export function App() {
             <ul>{currentLoadingSteps.map(currentLoadingStep=><li key={currentLoadingStep.label}>{t(currentLoadingStep.label)} · {t(currentLoadingStep.complete?'app.loadingStepDone':'app.loadingStepWaiting')}</li>)}</ul>
             {state?.battle?.status==='PREPARING'&&<p>{t('app.loadingParticipants',{ready:state.battle.ready?.length??0,total:state.battle.participants.length})}</p>}
           </div>
+          {!connected && !requiresSessionLogin && !renderFailed && battle && <p>{t('network.battleRecovery')}</p>}
           {renderFailed || !connected ? <><p>{renderError || status}</p>{renderFailed ? <button onClick={() => location.reload()}>{t('app.reconnect')}</button> : sessionRecoveryButton}</> : null}
         </section>
       </div>}

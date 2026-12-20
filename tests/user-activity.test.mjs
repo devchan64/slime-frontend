@@ -711,3 +711,71 @@ test('접속 티켓의 서버 오류는 재시도하고 인증 종료 시에만 
     }
   }
 });
+
+test('전투 명령 500과 티켓 장애가 이어져도 공격을 반복하지 않고 같은 전투를 복원한다', async t => {
+  const client = new Client();
+  const timers = new Map();
+  let timerId = 0;
+  t.mock.method(globalThis, 'setTimeout', callback => { timers.set(++timerId, callback); return timerId; });
+  t.mock.method(globalThis, 'clearTimeout', id => timers.delete(id));
+  const original = {location:globalThis.location, document:globalThis.document, WebSocket:globalThis.WebSocket};
+  let socket;
+  const sent = [], paths = [], statuses = [];
+  Object.assign(globalThis, {location:{href:'http://localhost/'}, document:new EventTarget(), WebSocket:class {
+    constructor() { socket=this; }
+    send(data) { sent.push(JSON.parse(data)); }
+    close() {}
+  }});
+  try {
+    client.stopped=false;
+    client.tokens={access_token:'access',refresh_token:'refresh'};
+    client.state={protocolVersion:2,generation:2,epoch:3,cursor:4,location:{id:'map'},me:{id:'hero'},battle:{id:'quarry',version:1}};
+    client.onStatus=(ready,notice,relogin)=>statuses.push([ready,!!relogin]);
+    const actionPath='/v1/game/battle/commands';
+    const ticketPath='/v1/realtime/tickets';
+    t.mock.method(globalThis,'fetch',async path=>{
+      paths.push(path);
+      return paths.length<=2 ? new Response('',{status:500}) : Response.json({ticket:'new',resumeSupported:true});
+    });
+    await assert.rejects(client.command(actionPath,{action:{type:'ATTACK'}}),{status:500});
+    for (let attempt=0;attempt<2;attempt++) {
+      assert.equal(timers.size,1);
+      const [id,retry]=timers.entries().next().value;
+      timers.delete(id);
+      retry();
+      await new Promise(resolve=>setImmediate(resolve));
+    }
+    socket.onopen();
+    assert.deepEqual(sent[0].resume,{generation:2,epoch:3,cursor:4});
+    socket.onmessage({data:JSON.stringify({type:'snapshot',state:{...client.state,cursor:5,battle:{id:'quarry',version:2}}})});
+    assert.deepEqual(client.state.battle,{id:'quarry',version:2});
+    assert.deepEqual(paths,[actionPath,ticketPath,ticketPath]);
+    assert.deepEqual(statuses,[[false,false],[false,false],[true,false]]);
+  } finally {
+    client.disconnect();
+    Object.assign(globalThis,original);
+  }
+});
+
+test('토큰 서버 503은 갱신을 재시도하고 갱신 후 티켓 인증이 반복 거절되면 중단한다',async t=>{
+  const client=new Client();
+  client.stopped=false;
+  client.tokens={access_token:'old',refresh_token:'refresh'};
+  const statuses=[];
+  client.onStatus=(ready,notice,relogin)=>statuses.push(!!relogin);
+  let calls=0;
+  t.mock.method(globalThis,'fetch',async()=>++calls===1 ? new Response('',{status:503}) :
+    Response.json({access_token:'new',expires_in:900}));
+  client.request=async()=>{throw new ApiError('INVALID_LOGIN','인증 거절',401);};
+  try {
+    await client.connect();
+    await client.connect();
+    assert.equal(client.stopped,false);
+    assert.ok(client.reconnectTimer);
+    await client.connect();
+    assert.equal(client.tokens.access_token,'new');
+    assert.equal(client.stopped,true);
+    assert.deepEqual(statuses,[false,false,true]);
+    assert.equal(calls,2);
+  } finally { client.disconnect(); }
+});

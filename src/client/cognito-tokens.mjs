@@ -1,3 +1,5 @@
+export class RetryableTokenError extends Error {}
+
 export function readCognitoProviderOrigin(domain, clientId) {
   if (typeof domain !== 'string' || !URL.canParse(domain) || typeof clientId !== 'string' || !clientId.trim())
     throw new Error('Cognito 도메인과 공개 앱 클라이언트 ID를 설정하세요.');
@@ -22,6 +24,8 @@ export async function requestCognitoTokens(domain, clientId, grant, fetcher = fe
     body:new URLSearchParams({...grant,client_id:clientId}), credentials:'omit',
     cache:'no-store',redirect:'error',signal:AbortSignal.timeout(10000)
   });
+  if (response.status >= 500 || response.status === 408 || response.status === 429)
+    throw new RetryableTokenError('인증 서버에 일시적으로 연결할 수 없습니다.');
   if (!response.ok) throw new Error('Cognito 인증이 만료되었습니다. 다시 로그인하세요.');
   const tokens = await response.json();
   const refresh = tokens.refresh_token ?? grant.refresh_token;

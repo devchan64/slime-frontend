@@ -1,4 +1,4 @@
-import {requestCognitoTokens} from "./cognito-tokens.mjs";
+import {requestCognitoTokens, RetryableTokenError} from "./cognito-tokens.mjs";
 import { watchUserActivity } from "./userActivity";
 import { LocalizedError, type Notice } from './notice';
 import { getLocale } from "../i18n";
@@ -46,6 +46,8 @@ export class Client {
   private progressTimer: ReturnType<typeof setTimeout> | null = null;
   private progressHead: StreamMark | null = null;
   private heartbeatTimer: ReturnType<typeof setInterval> | null = null;
+  private refreshPending = false;
+  private ticketRefreshUsed = false;
   private refreshTimer: ReturnType<typeof setTimeout> | null = null;
   private refreshRequest: Promise<boolean> | null = null;
   private resumeRequest: Promise<void> | null = null;
@@ -145,11 +147,19 @@ export class Client {
           refresh_token: this.tokens.refresh_token,
         });
         if (this.stopped || sessionRevision!==this.sessionRevision) return false;
+        this.refreshPending=false;
         this.tokens={...this.tokens,...tokens};
         this.scheduleRefresh();
         return true;
       } catch (e) {
         if (this.stopped || sessionRevision!==this.sessionRevision) return false;
+        // 공급자 일시 장애 중에는 기존 세션을 보존하고 티켓보다 갱신을 먼저 재시도한다.
+        if (e instanceof RetryableTokenError || e instanceof TypeError ||
+            (e instanceof DOMException && (e.name === 'TimeoutError' || e.name === 'AbortError'))) {
+          this.refreshPending=true;
+          this.recoverConnection();
+          return false;
+        }
         this.disconnect();
         this.onStatus(false, e as Error, true);
         return false;
@@ -220,6 +230,9 @@ export class Client {
       if (this.stopped && e instanceof ApiError && requiresSessionLoginForCode(e.code)) throw e;
       assertCurrent();
       if (e instanceof ApiError) {
+        // 이미 처리됐을 수 있는 공격은 재전송하지 않고 서버의 전투 진행 상태를 복원한다.
+        if (path === "/v1/game/battle/commands" && e.status >= 500 && !this.stopped)
+          this.recoverConnection();
         if (e.code === "VERSION_CONFLICT") {
           const state=await this.request("/v1/game/state");
           assertCurrent();
@@ -239,6 +252,8 @@ export class Client {
     if (this.reconnectTimer !== null) clearTimeout(this.reconnectTimer);
     this.reconnectTimer=null;
     try {
+      if (this.refreshPending && !await this.refreshTokens()) return;
+      if (this.stopped || attempt!==this.connectionAttempt) return;
       const { ticket, resumeSupported, ackSupported } = await this.request("/v1/realtime/tickets", {});
       if (this.stopped || attempt!==this.connectionAttempt) return;
       const previous=this.socket;this.socket=null;
@@ -284,6 +299,7 @@ export class Client {
               this.accept(msg.state);
             }
             if (ackSupported === true) this.queueAcknowledgement(msg.type === 'resumed' ? msg : msg.state, ws);
+            this.ticketRefreshUsed=false;
             this.attempts = 0;
             this.onStatus(true, {key: "network.connected"});
             if (!this.stopActivity) this.stopActivity = watchUserActivity(document, () => {
@@ -312,10 +328,27 @@ export class Client {
       ws.onerror = () => this.reconnectSocket(ws, {key: "network.reconnecting"});
     } catch (e) {
       if (this.stopped || attempt!==this.connectionAttempt) return;
+      // 갱신 후에도 인증이 거절되면 반복하지 않는다. 세션 만료·유휴 종료는 즉시 존중한다.
+      if (e instanceof ApiError && e.status === 401 && !requiresSessionLoginForCode(e.code)
+          && this.tokens?.refresh_token && !this.ticketRefreshUsed) {
+        this.ticketRefreshUsed=true;
+        this.refreshPending=true;
+        this.recoverConnection();
+        return;
+      }
       const requiresSessionLogin = e instanceof ApiError && (e.status === 401 || requiresSessionLoginForCode(e.code));
       this.onStatus(false, e as Error, requiresSessionLogin);
       if (requiresSessionLogin) this.disconnect();
       else this.retry();
+    }
+  }
+  private recoverConnection() {
+    this.connectionAttempt++;
+    const notice = {key: 'network.reconnecting'};
+    if (this.socket) this.reconnectSocket(this.socket, notice);
+    else {
+      this.onStatus(false, notice);
+      this.retry();
     }
   }
   private reconnectSocket(socket: WebSocket, notice: Notice) {
@@ -462,6 +495,7 @@ export class Client {
   }
   disconnect() {
     this.connectionAttempt++;this.sessionRevision++;
+    this.refreshPending=false;this.ticketRefreshUsed=false;
     this.refreshRequest=null;this.resumeRequest=null;
     this.stopActivity?.(); this.stopActivity = null;
     this.disconnectChat();

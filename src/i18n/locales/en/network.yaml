@@ -8,3 +8,4 @@ transitionDelayed: The session transition is taking longer than expected. Sign i
 chatVerificationExpired: Advertisement verification or the chat connection has expired. Please try again.
 sessionChanged: The session changed, so the previous request was stopped.
 requestTimeout: The response timed out. The server outcome is not yet known. Reconnect to check the latest state.
+battleRecovery: Reconnecting to the battle automatically. Please wait without refreshing the page.
