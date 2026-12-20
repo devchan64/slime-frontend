@@ -76,6 +76,7 @@ const bagIconKeys = new Map<string, string>([
   ['reed-cloak', 'reed-cloak'],
   ['survey-lens', 'survey-lens'],
   ['trail-boots', 'trail-boots'],
+  ['training-longsword', 'training-sword'],
   ['training-sword', 'training-sword'],
   ['mist-membrane-cloak', 'mist-membrane-cloak'],
   ['sand-chitin-vest', 'sand-chitin-vest'],

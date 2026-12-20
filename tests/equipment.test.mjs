@@ -84,3 +84,19 @@ test('신규 장비 레벨과 성능 버전은 함께 검증하고 구형 이름
  assert.equal(formatEquipmentItemName(currentPage.items[0],'ko'),'철 롱소드 · Lv.2');
  assert.equal(formatEquipmentItemName(currentPage.items[0],'en'),'Iron Longsword · Lv.2');
 });
+
+test('이전 장비와 새 롱소드가 각각 같은 등록 아이콘을 사용한다', async () => {
+  const currentIconModule = await build({
+    entryPoints: ['src/ui/BagItemIcon.tsx'], bundle: true, write: false, format: 'esm',
+    platform: 'node', jsx: 'automatic', jsxImportSource: 'preact',
+    define: {'import.meta.url': JSON.stringify(new URL('../src/ui/BagItemIcon.tsx', import.meta.url).href)},
+  });
+  const {BagItemIcon} = await import(`data:text/javascript;base64,${Buffer.from(currentIconModule.outputFiles[0].text).toString('base64')}`);
+  for (const [currentWeaponIdentifier, previousWeaponIdentifier] of [
+    ['training-longsword', 'training-sword'], ['iron-longsword', 'iron-sword'],
+  ]) {
+    const currentIconSource = BagItemIcon({itemId: currentWeaponIdentifier, kind: 'equipment'}).props.src;
+    assert.equal(currentIconSource, BagItemIcon({itemId: previousWeaponIdentifier, kind: 'equipment'}).props.src);
+    assert.ok(currentIconSource.endsWith('/bag-icons/active/' + previousWeaponIdentifier + '-v1.png'));
+  }
+});
