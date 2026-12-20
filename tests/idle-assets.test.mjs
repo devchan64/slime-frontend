@@ -101,10 +101,13 @@ test('라이트아머 휴식 v1은 11장으로 앉고 마지막 자세를 유지
  assert.match(version,/^light-leather-rest-21frames-v1(\.edit-|$)/);
  assert.equal(fps,6);
  assert.equal(frames.length,21);
- assert.deepEqual(sheet,{width:1792,height:768});
+ assert.deepEqual(sheet,readPngSourceDimensions(readFileSync(new URL(ACTOR_IDLE_ASSETS['human-rest'].url))));
+ const cellWidth=sheet.width/7;
+ assert.equal(cellWidth,146);
+ assert.equal(sheet.height,768);
  frames.forEach((frame,i)=>{
-  assert.deepEqual(frame.rect,{x:i%7*256,y:Math.floor(i/7)*256,width:256,height:256});
-  assert.deepEqual(frame.anchor,{x:143,y:248});
+  assert.deepEqual(frame.rect,{x:i%7*cellWidth,y:Math.floor(i/7)*256,width:cellWidth,height:256});
+  assert.deepEqual(frame.anchor,{x:88,y:248});
  });
  for(const [action,start,count] of [['rest-entry',0,11],['idle',10,1],['rest-exit',11,10]]){
   const id=animation.clip(action,'down_right');
