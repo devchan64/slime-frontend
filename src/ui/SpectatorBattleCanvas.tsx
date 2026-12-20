@@ -1,4 +1,6 @@
-import {resolveActorDisplayHeight, monsterReferenceHeight} from '../game/animation/actorScale';
+import {spectatorSpriteScale} from '../game/battle/spectatorSpriteScale';
+import {hasActorHeightProfile} from '../game/animation/actorScale';
+import {battleMonsterKind} from '../game/animation/monsterProfiles';
 import {firstHitMarkerFrame} from '../game/animation/cellAnimation';
 import {shouldMirrorPresentationActor} from '../game/battle/actionLayout';
 import {resolveStoryActorId} from '../game/story-actors';
@@ -8,7 +10,7 @@ import type {State} from '../client/types';
 import {BOARD_IDLE_ASSETS, DEFAULT_IDLE_BODY_HEIGHT, type IdleActorKind} from '../game/animation/idleActors';
 
 import {sampleActorSpriteFrame,selectActorSpriteAction,type ActorSpriteSheet} from '../game/animation/actorSpriteEngine';
-import {MONSTER_ATTACK_ASSETS} from '../game/animation/monsterBattleAssets';
+import {MONSTER_ATTACK_ASSETS,MONSTER_READY_ASSETS} from '../game/animation/monsterBattleAssets';
 import {HUMAN_SLASH_ASSET,HUMAN_SLASH_BODY_HEIGHT} from '../game/animation/humanSlash';
 import {battleAttackMotion,spectatorActorKind,spectatorTurnIndex} from '../game/battle/unitAppearance';
 import {BATTLE_BACKGROUND_SOURCE_URL, BATTLE_HEALING_SOURCE_URL, BATTLE_IMPACT_SOURCE_URL} from '../game/battle/actionEffects';
@@ -47,23 +49,28 @@ export function SpectatorBattleCanvas({battle, label, showEffects}: {battle:Spec
       return image;
     }
     function drawActorSprite(unit:SpectatorBattleSnapshot['units'][number], x:number, y:number,
-      height:number, elapsed:number, attackAsset?:typeof HUMAN_SLASH_ASSET | typeof MONSTER_ATTACK_ASSETS[string], facesRight?:boolean) {
+      height:number, elapsed:number, presentation?:{attackAsset?:typeof HUMAN_SLASH_ASSET | typeof MONSTER_ATTACK_ASSETS[string]; facesRight:boolean}) {
       if (!context) return;
-      const kind = spectatorActorKind(unit);
+      const kind = battleMonsterKind(spectatorActorKind(unit));
       const companion=kind==='human'?companionPresentationSheets(unit.storyCompanion):undefined;
-      const idleAsset = companion?.idle ?? BOARD_IDLE_ASSETS[Object.hasOwn(BOARD_IDLE_ASSETS,kind) ? kind as IdleActorKind : 'slime'];
+      const {attackAsset,facesRight}=presentation??{};
+      const readyAsset=presentation && hasActorHeightProfile(kind) && Object.hasOwn(MONSTER_READY_ASSETS,kind) ? MONSTER_READY_ASSETS[kind] : undefined;
+      const idleAsset = readyAsset ?? companion?.idle ?? BOARD_IDLE_ASSETS[Object.hasOwn(BOARD_IDLE_ASSETS,kind) ? kind as IdleActorKind : 'slime'];
       const selectedActorAction=selectActorSpriteAction<ActorSpriteSheet,'idle'|'attack'>(
         {idle:idleAsset,attack:attackAsset},{idle:elapsed,attack:attackAsset?elapsed:undefined});
-      const image = loadSpriteImage(attackAsset ? (typeof attackAsset.url==='string'?attackAsset.url:attackAsset.url()) : idleAsset.url);
+      const spriteUrl=(attackAsset??idleAsset).url;
+      const image = loadSpriteImage(typeof spriteUrl==='string'?spriteUrl:spriteUrl());
       if (!image.complete || !image.naturalWidth) return;
       const frame = sampleActorSpriteFrame(selectedActorAction.sheet,selectedActorAction.time);
       const {rect,anchor} = frame;
-      const bodyHeight=(attackAsset?companion?.attack:companion?.idle)?.bodyHeight;
-      const actorDisplayHeight=resolveActorDisplayHeight(height,resolveStoryActorId(kind==='human'?unit.storyCompanion:kind));
-      const referenceBodyHeight=bodyHeight ?? (kind==='human'
-        ? (attackAsset ? HUMAN_SLASH_BODY_HEIGHT : DEFAULT_IDLE_BODY_HEIGHT)
-        : kind==='serk' && !attackAsset ? monsterReferenceHeight(kind,'idle',rect.height) : rect.height);
-      const scale=actorDisplayHeight/referenceBodyHeight;
+      const scale=spectatorSpriteScale({
+        kind,profileId:resolveStoryActorId(kind==='human'?unit.storyCompanion:kind),referenceHeight:height,
+        frameHeight:rect.height,
+        standingFrameHeight:idleAsset.animation.data.frames[0].rect.height,
+        action:presentation?selectedActorAction.action:'board',version:selectedActorAction.sheet.animation.data.version,
+        companionBodyHeight:(attackAsset?companion?.attack:companion?.idle)?.bodyHeight,
+        humanIdleHeight:DEFAULT_IDLE_BODY_HEIGHT,humanAttackHeight:HUMAN_SLASH_BODY_HEIGHT,
+      });
       context.save();
       context.translate(x,y);
       const direction=selectedActorAction.sheet.animation.data.clips.find(clip=>clip.clipId===selectedActorAction.sheet.clipId)?.direction
@@ -77,7 +84,7 @@ export function SpectatorBattleCanvas({battle, label, showEffects}: {battle:Spec
       if (!context || !canvas) return false;
       const actor = snapshot.units[scene.actorIndex], target = snapshot.units[scene.targetIndex];
       if (!actor || !target) return false;
-      const kind = spectatorActorKind(actor);
+      const kind = battleMonsterKind(spectatorActorKind(actor));
       const motion = battleAttackMotion(kind,{action:scene.action,presentationMotion:scene.motion});
       const attackingCompanionSheets=motion==='slash'?companionPresentationSheets(actor.storyCompanion):undefined;
       const companionAttack=attackingCompanionSheets?.attack;
@@ -98,8 +105,8 @@ export function SpectatorBattleCanvas({battle, label, showEffects}: {battle:Spec
       const actorX = canvas.width*(direction===1 ? .28 : .72)+direction*advance;
       const targetX = scene.actorIndex===scene.targetIndex ? actorX : canvas.width*(direction===1 ? .72 : .28);
       const groundY = canvas.height*.77;
-      drawActorSprite(actor,actorX,groundY,160,elapsed,attackAsset,direction===1);
-      if (scene.actorIndex!==scene.targetIndex) drawActorSprite(target,targetX,groundY,160,elapsed,undefined,direction!==1);
+      drawActorSprite(actor,actorX,groundY,160,elapsed,{attackAsset,facesRight:direction===1});
+      if (scene.actorIndex!==scene.targetIndex) drawActorSprite(target,targetX,groundY,160,elapsed,{facesRight:direction!==1});
       context.font='bold 17px sans-serif'; context.textAlign='center'; context.fillStyle='#fff';
       context.fillText(actor.name,actorX,groundY+25);
       if (scene.actorIndex!==scene.targetIndex) context.fillText(target.name,targetX,groundY+25);

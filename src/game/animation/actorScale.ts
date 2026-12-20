@@ -4,6 +4,10 @@ import {registeredMonsterSources} from './monster-source-catalog';
 
 const actorHeightPercentages = new Map<string, number>(Object.entries(fieldActorHeightPercent));
 
+export function hasActorHeightProfile(actorId:string){
+  return actorHeightPercentages.has(actorId);
+}
+
 // 화면별 기준 신장에 인물 비율을 한 번 적용한다. 미등록 몬스터는 기존 체급을 사용한다.
 export function resolveActorDisplayHeight(referenceBodyHeight:number, actorProfileId?:string, defaultSizeRatio=1){
   const registeredHeightPercent = actorProfileId && actorHeightPercentages.get(actorProfileId);
