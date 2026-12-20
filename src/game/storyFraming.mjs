@@ -15,23 +15,45 @@ export function composeCast(actors, mover, path, height) {
   return {offsets,occupied};
 }
 
-// Keep the intended follow pan, constraining it only when a cast member would be clipped.
+// 발 위치에서 각 인물의 실제 키를 빼야 높은 지형의 장신 동료도 화면에 들어온다.
+const CAST_VERTICAL_MARGIN = .11;
+const CAST_HORIZONTAL_MARGIN = .34;
+const CAST_ZOOM_CLEARANCE = .02;
+
+export function fitStoryCastZoom(castGroundPoints, viewportPixelWidth, viewportPixelHeight, referenceBodyHeight) {
+  const castHorizontalPositions = castGroundPoints.map(point => point.x);
+  const highestCastHead = Math.min(...castGroundPoints.map(point => point.y - (point.bodyHeight ?? referenceBodyHeight)));
+  const lowestCastFoot = Math.max(...castGroundPoints.map(point => point.y));
+  const castHorizontalSpan = Math.max(...castHorizontalPositions) - Math.min(...castHorizontalPositions);
+  return Math.min(
+    viewportPixelWidth / (castHorizontalSpan + referenceBodyHeight * (2 * CAST_HORIZONTAL_MARGIN + CAST_ZOOM_CLEARANCE)),
+    viewportPixelHeight / (lowestCastFoot - highestCastHead + referenceBodyHeight * (2 * CAST_VERTICAL_MARGIN + CAST_ZOOM_CLEARANCE)),
+  );
+}
+
+function verticalCenterRange(castGroundPoint, viewportWorldHeight, referenceBodyHeight) {
+  const actorBodyHeight = castGroundPoint.bodyHeight ?? referenceBodyHeight;
+  const actorCenterY = castGroundPoint.y - actorBodyHeight / 2;
+  const allowedVerticalOffset = Math.max(0, (viewportWorldHeight - actorBodyHeight) / 2 - referenceBodyHeight * CAST_VERTICAL_MARGIN);
+  return [actorCenterY - allowedVerticalOffset, actorCenterY + allowedVerticalOffset];
+}
+
 export function frameCast(center, target, points, width, height, body) {
   const clamp=(value,min,max)=>Math.min(max,Math.max(min,value));
-  const dx=Math.max(0,width/2-body*.34);
-  const dy=Math.max(0,height/2-body*.61);
+  const dx=Math.max(0,width/2-body*CAST_HORIZONTAL_MARGIN);
+  let [minimumCenterY,maximumCenterY]=verticalCenterRange(target,height,body);
   // 먼 동료 때문에 주연이 화면 가장자리에 고정되지 않도록 추적 구간을 확보한다.
   const subjectHorizontalLimit=Math.min(dx,width*.14);
-  let left=target.x-subjectHorizontalLimit,right=target.x+subjectHorizontalLimit,top=target.y-body/2-dy,bottom=target.y-body/2+dy;
+  let left=target.x-subjectHorizontalLimit,right=target.x+subjectHorizontalLimit;
   for(const p of points){
-    const x=p.x, y=p.y-body/2;
-    if(x+dx<left || x-dx>right || y+dy<top || y-dy>bottom)continue;
-    left=Math.max(left,x-dx);
-    right=Math.min(right,x+dx);
-    top=Math.max(top,y-dy);
-    bottom=Math.min(bottom,y+dy);
+    const [actorMinimumY,actorMaximumY]=verticalCenterRange(p,height,body);
+    if(p.x+dx<left || p.x-dx>right || actorMaximumY<minimumCenterY || actorMinimumY>maximumCenterY)continue;
+    left=Math.max(left,p.x-dx);
+    right=Math.min(right,p.x+dx);
+    minimumCenterY=Math.max(minimumCenterY,actorMinimumY);
+    maximumCenterY=Math.min(maximumCenterY,actorMaximumY);
   }
-  return {x:clamp(center.x,left,right),y:clamp(center.y,top,bottom)};
+  return {x:clamp(center.x,left,right),y:clamp(center.y,minimumCenterY,maximumCenterY)};
 }
 
 // Test leg and shadow clearance at every waypoint, including the start and end.

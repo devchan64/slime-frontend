@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {composeCast,frameCast,obstructsCast} from '../src/game/storyFraming.mjs';
+import {composeCast,frameCast,obstructsCast,fitStoryCastZoom} from '../src/game/storyFraming.mjs';
 
 test('separates companions across the whole projected walk without changing the route',()=>{
   const path=[{x:0,y:0},{x:-40,y:20},{x:-80,y:40}];
@@ -32,4 +32,20 @@ test('먼 동료가 있어도 추적 대상은 화면 중앙 부근을 유지한
  const currentShotTarget={x:0,y:0};
  const currentCameraCenter=frameCast(currentShotTarget,currentShotTarget,[{x:240,y:0}],320,240,80);
  assert.ok(Math.abs(currentCameraCenter.x)<50);
+});
+
+test('접어 둔 쪽지에서 미레를 따라갈 때 라온의 머리와 미레의 발에 여백이 남는다',()=>{
+  const raonGroundPoint={x:0,y:0,bodyHeight:184};
+  for(const [viewportPixelWidth,viewportPixelHeight] of [[696,520],[540,340]]){
+    for(const movementProgress of [0,.25,.5,.75,1]){
+      const mireGroundPoint={x:320-160*movementProgress,y:160-80*movementProgress,bodyHeight:158.4};
+      const cameraZoomRatio=Math.min(1,fitStoryCastZoom([raonGroundPoint,mireGroundPoint],viewportPixelWidth,viewportPixelHeight,160));
+      const viewportWorldHeight=viewportPixelHeight/cameraZoomRatio;
+      const desiredCameraCenter={x:mireGroundPoint.x,y:mireGroundPoint.y-79.2};
+      const actualCameraCenter=frameCast(desiredCameraCenter,mireGroundPoint,[raonGroundPoint],
+        viewportPixelWidth/cameraZoomRatio,viewportWorldHeight,160);
+      assert.ok(raonGroundPoint.y-raonGroundPoint.bodyHeight >= actualCameraCenter.y-viewportWorldHeight/2+16);
+      assert.ok(mireGroundPoint.y <= actualCameraCenter.y+viewportWorldHeight/2-16);
+    }
+  }
 });

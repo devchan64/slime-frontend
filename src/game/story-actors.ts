@@ -90,6 +90,11 @@ export function renderCompanionMotion(image:Phaser.GameObjects.Image,
 export const storyActorNames=registeredStoryActors.map(currentActorEntry=>currentActorEntry.displayName);
 const sheets = new Map<string, Promise<HTMLCanvasElement>>();
 const definition = (name:string) => registeredStoryActors.find(currentActorEntry=>currentActorEntry.actorId===name||currentActorEntry.displayName===name);
+// 카메라에는 표시 이름이, 렌더러에는 원장 ID가 들어올 수 있다.
+export function storyActorHeight(actorNameOrId:string, referenceBodyHeight:number) {
+  const storyActorId = definition(actorNameOrId)?.actorId ?? actorNameOrId;
+  return referenceBodyHeight * (storyHeightPercentages.get(storyActorId) ?? 100) / 100;
+}
 export const storyActorClips=Object.fromEntries(registeredStoryActors.flatMap(currentActorEntry=>
   [currentActorEntry.actorId,currentActorEntry.displayName].map(currentActorName=>[currentActorName,['idle','walk'].filter(currentActionName=>currentActorEntry.actions[currentActionName as "idle"|"walk"]!==undefined)])));
 export type StoryActorPose = {name:string;direction?:string;clip?:string|null;frameMs?:number};
@@ -143,7 +148,7 @@ export async function loadStoryActors(names:string[]){
     }
     const image=scene.add.image(x,y,entry.sheets[0].key).setData('fieldActorVisibility',true);
     // 대기와 걷기의 셀 여백은 달라도 같은 신장과 프레임별 발 앵커를 사용한다.
-    const fieldBodyHeight = height * (storyHeightPercentages.get(entry.actorId) ?? 100) / 100;
+    const fieldBodyHeight = storyActorHeight(entry.actorId,height);
     const applyPose=(current:StoryActorPose)=>{
       const elapsed=current.frameMs??0;
       const left=current.direction==='left'||current.direction?.endsWith('_left')===true;

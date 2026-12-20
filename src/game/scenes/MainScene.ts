@@ -1,6 +1,6 @@
 import {resolveBattleAttack} from '../../client/battleAttacks';
-import {composeCast,frameCast,obstructsCast} from '../storyFraming.mjs';
-import {loadStoryActors} from '../story-actors';
+import {composeCast,frameCast,obstructsCast,fitStoryCastZoom} from '../storyFraming.mjs';
+import {loadStoryActors,storyActorHeight} from '../story-actors';
 import {followShotCenter, storyActorDepth, resolveStoryCast, confirmedDirection, playStoryEffect, type FieldDirection} from '../storyDirector.mjs';
 import {drawActorContactShadow} from '../terrain/actorContactShadow';
 import {attachActorOutlineLayers} from '../animation/actorOutline';
@@ -332,24 +332,22 @@ export class MainScene extends Phaser.Scene {
     const t=shot.t;
     if(shot.zoom!==undefined)camera.setZoom(mix(start.zoom,Phaser.Math.Clamp(
       DEFAULT_TILE_ZOOM*shot.zoom,FIELD_ZOOM_MINIMUM,FIELD_ZOOM_MAXIMUM),t));
-    const target={x:mix(a.x,b.x,shot.progress??0),y:mix(a.y,b.y,shot.progress??0)};
+    const target={x:mix(a.x,b.x,shot.progress??0),y:mix(a.y,b.y,shot.progress??0),
+      bodyHeight:storyActorHeight(shot.focus,HUMAN_HEIGHT)};
     const center=shot.mode==='follow'
-      ? followShotCenter(start,target,t,camera.width/camera.zoom,camera.height/camera.zoom,HUMAN_HEIGHT)
+      ? followShotCenter(start,target,t,camera.width/camera.zoom,camera.height/camera.zoom,target.bodyHeight)
       : {x:mix(start.x,target.x,t),y:mix(start.y,target.y,t)};
     if(shot.mode==='follow'){
       const others=frame.actors.filter(actor=>actor.name!==shot.focus).map(actor=>{
         const from=place(actor.cell),to=actor.to?place(actor.to):from;
         const point=sampleGroundSegment(from,to,actor.progress??0);
-        return {x:point.x+(this.castOffsets.get(actor.name)??0),y:point.y};
+        return {x:point.x+(this.castOffsets.get(actor.name)??0),y:point.y,bodyHeight:storyActorHeight(actor.name,HUMAN_HEIGHT)};
       });
       target.x+=this.castOffsets.get(shot.focus)??0;
       center.x+=this.castOffsets.get(shot.focus)??0;
       if(shot.zoom===undefined && others.length){
         this.storyZoom??=camera.zoom;
-        const points=[target,...others];
-        const xs=points.map(p=>p.x),ys=points.map(p=>p.y);
-        const fit=Math.min(camera.width/(Math.max(...xs)-Math.min(...xs)+HUMAN_HEIGHT*.7),
-          camera.height/(Math.max(...ys)-Math.min(...ys)+HUMAN_HEIGHT*1.24));
+        const fit=fitStoryCastZoom([target,...others],camera.width,camera.height,HUMAN_HEIGHT);
         camera.setZoom(Math.min(camera.zoom,Math.max(FIELD_ZOOM_MINIMUM,fit)));
       }
       const framed=frameCast(center,target,others,camera.width/camera.zoom,camera.height/camera.zoom,HUMAN_HEIGHT);
