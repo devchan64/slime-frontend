@@ -340,7 +340,7 @@ export function BattlePanel({ me, battle, actor, selected, disabled, select, exe
     alternateConfirmAction={apBattle && mode === "END_TURN" ? () => { setConfirming(false); execute("GUARD"); } : undefined}
     disabled={disabled || !valid} close={() => setConfirming(false)}
     confirm={() => { setConfirming(false);
-      // 검술은 공격 메뉴에서 선택하되 서버의 검술별 비용과 피해 판정을 그대로 사용한다.
+      // 공격 메뉴에서 롱소드 검술 동작을 선택하고 서버의 동작별 비용과 피해 판정을 그대로 사용한다.
       if (mode === 'ATTACK' && activeAttackOption.actionId) execute('SKILL',target?.id,activeAttackOption.actionId);
       else execute(mode, mode === "ATTACK" ? target?.id : undefined); }} />}
   </>;
