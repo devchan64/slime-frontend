@@ -48,11 +48,12 @@ for (const currentAssetRecord of assetLockRecord.files) {
       || currentAssetRecord.source_path.split('/').includes('..')
       || !/^[a-f0-9]{64}$/.test(currentAssetRecord.sha256) || registeredAssetPaths.has(currentAssetRecord.path)) throw new Error('에셋 항목 계약 오류');
   registeredAssetPaths.add(currentAssetRecord.path);
+  const currentRegistryAsset = registeredSourceAssets.get(currentAssetRecord.source_path);
+  if (spriteAssetsSelected && currentRegistryAsset?.source?.lifecycle_status === 'retired') throw Error(`폐기된 스프라이트 잠금: ${currentRegistryAsset.path}`);
   const currentSourceBytes = readAsset(assetRepositoryDirectory,currentAssetRecord.source_path,currentAssetRecord.sha256);
   const currentAssetDigest = createHash('sha256').update(currentSourceBytes).digest('hex');
   if (currentAssetDigest !== currentAssetRecord.sha256) throw new Error(`slime-assets 원본 해시 불일치: ${currentAssetRecord.path}`);
   if (spriteAssetsSelected && /\.png$/.test(currentAssetRecord.source_path) && (currentAssetRecord.source_path.startsWith('assets/billboards/') || currentAssetRecord.source_path.startsWith('assets/buildings/'))) {
-    const currentRegistryAsset = registeredSourceAssets.get(currentAssetRecord.source_path);
     if (!currentRegistryAsset || currentRegistryAsset.sha256 !== currentAssetRecord.sha256) throw new Error(`스프라이트 등록·잠금 불일치: ${currentAssetRecord.source_path}`);
     const currentImageDimensions = readPngSourceDimensions(currentSourceBytes);
     if (currentRegistryAsset.width !== currentImageDimensions.width || currentRegistryAsset.height !== currentImageDimensions.height) throw new Error(`스프라이트 등록 크기 불일치: ${currentAssetRecord.source_path}`);

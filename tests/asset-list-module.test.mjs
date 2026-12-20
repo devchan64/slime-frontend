@@ -43,3 +43,28 @@ test('월드맵 썸네일은 정적 import로 만들고 중복·경로 이탈·�
  }
  assert.throws(()=>buildWorldThumbnailModule('schema_version: 1\nschema_version: 1\nmaps: {}','/assets'));
 });
+
+test('지형지물 목록과 스프라이트 잠금은 폐기본을 제외하고 동일한 빌보드 원본을 사용한다',()=>{
+ const assetRepositoryRoot=fileURLToPath(new URL('../../slime-assets/',import.meta.url));
+ const scenerySourceText=readFileSync(new URL('../src/game/terrain/scenery.asset-list.yaml',import.meta.url),'utf8');
+ const sceneryAssetPaths=parse(scenerySourceText);
+ const spriteLockEntries=parse(readFileSync(new URL('../sprite-assets.lock.yaml',import.meta.url),'utf8')).files;
+ const activeAssetRecords=new Map(assetCatalog(assetRepositoryRoot).assets
+  .filter(currentAssetRecord=>currentAssetRecord.source.lifecycle_status!=='retired')
+  .map(currentAssetRecord=>[currentAssetRecord.path,currentAssetRecord]));
+ buildAssetListModule(scenerySourceText,assetRepositoryRoot);
+ for(const currentLockEntry of spriteLockEntries){
+  assert.equal(activeAssetRecords.get(currentLockEntry.source_path)?.sha256,currentLockEntry.sha256,currentLockEntry.path);
+ }
+ for(const [currentTextureName,currentSourcePath] of Object.entries(sceneryAssetPaths)){
+  const activeAssetRecord=activeAssetRecords.get(currentSourcePath);
+  assert.ok(activeAssetRecord,currentSourcePath);
+  if(!currentSourcePath.startsWith('assets/billboards/'))continue;
+  const logicalSpritePath='assets/structures/'+currentTextureName.replaceAll('_','-')+'.png';
+  assert.deepEqual(spriteLockEntries.filter(currentLockEntry=>currentLockEntry.path===logicalSpritePath),
+   [{path:logicalSpritePath,source_path:currentSourcePath,sha256:activeAssetRecord.sha256}]);
+ }
+ const activeDryingBed=activeAssetRecords.get(sceneryAssetPaths.town_saltford_shallow_drying_bed_v1);
+ assert.equal(activeDryingBed?.managementId,'image.scenery.town-saltford-shallow-drying-bed-v1');
+ assert.equal(activeDryingBed.version,'v1');
+});

@@ -169,9 +169,6 @@ files:
 - path: assets/structures/seed-grass-v1.png
   source_path: assets/billboards/seed-grass-v1.png
   sha256: 53dceb0f4e2aff951a23d98c4b06752e26426c8d25b7a075628e8df69d8ae6f9
-- path: assets/structures/blue-wildflowers-v1.png
-  source_path: assets/billboards/blue-wildflowers-v1.png
-  sha256: 2b0e2fb89899eb0d73d85aabc7c3cb50982ec65110df5e6d1bb97cddf148da4d
 - path: assets/structures/white-daisies-v1.png
   source_path: assets/billboards/white-daisies-v1.png
   sha256: 1d97b9d660ddfa67dd8c33d43b26c0df66653533f4651c77b5087f2e378def12
@@ -235,15 +232,9 @@ files:
 - path: assets/structures/clover-variant-3-v1.png
   source_path: assets/billboards/clover-variant-3-v1.png
   sha256: ff6af3c97104102eb501e4a8d74006996c40f06306fb0c245741dad4a6798b5c
-- path: assets/structures/broadleaf-variant-1-v1.png
-  source_path: assets/billboards/broadleaf-variant-1-v1.png
-  sha256: a7e71003c9bb3d3f2d629c54e74a3bf79be28a08e077034f0357fde31026ca2c
 - path: assets/structures/broadleaf-variant-2-v1.png
   source_path: assets/billboards/broadleaf-variant-2-v1.png
   sha256: 2f5cff2d06cb3caf0ac1ce772a0d4fb16aba67ee66da747ebe3308449111532f
-- path: assets/structures/broadleaf-variant-3-v1.png
-  source_path: assets/billboards/broadleaf-variant-3-v1.png
-  sha256: 81992ea0201d51352e4dbac596ecfc65b570be6bb01d29885cd10d08b23229b5
 - path: assets/structures/seed-grass-variant-1-v1.png
   source_path: assets/billboards/seed-grass-variant-1-v1.png
   sha256: 5b3ffa5361779160f015b7425ff6f48f8576366d7d898c03acb3e5d3f03481e8
@@ -253,15 +244,6 @@ files:
 - path: assets/structures/seed-grass-variant-3-v1.png
   source_path: assets/billboards/seed-grass-variant-3-v1.png
   sha256: 4391e807c584888f952dc18e199d785df732c6022ce52a531ae77f7a9d135478
-- path: assets/structures/blue-flower-variant-1-v1.png
-  source_path: assets/billboards/blue-flower-variant-1-v1.png
-  sha256: 03685098f5b3c0cf1fd53a03e08b64e7792cfaa1af47ca12519e606bb7bef33e
-- path: assets/structures/blue-flower-variant-2-v1.png
-  source_path: assets/billboards/blue-flower-variant-2-v1.png
-  sha256: d6e68a0828d69e68bd2ef6d9035963aaf1f591b835650da7ad03f00099dc2249
-- path: assets/structures/blue-flower-variant-3-v1.png
-  source_path: assets/billboards/blue-flower-variant-3-v1.png
-  sha256: 11481916ee99dff93bf0f470b8ca7827843d6b24c8adf08020149f47cd68cc61
 - path: assets/structures/daisy-variant-1-v1.png
   source_path: assets/billboards/daisy-variant-1-v1.png
   sha256: 31740acf942195ed69295da1aad328dbd4ea51c9654ffd989299040cfad64d34
@@ -289,9 +271,6 @@ files:
 - path: assets/structures/dry-shrub-variant-1-v1.png
   source_path: assets/billboards/dry-shrub-variant-1-v1.png
   sha256: c098be8bff60c4cd4e80d93cc52bdc2dcaae0be4f904be730c8845c27b027bde
-- path: assets/structures/dry-shrub-variant-2-v1.png
-  source_path: assets/billboards/dry-shrub-variant-2-v1.png
-  sha256: 9e07536bda9788ffef4201b8e7d9b84fdbb354ffbedde41074ac6f41a5462519
 - path: assets/structures/dry-shrub-variant-3-v1.png
   source_path: assets/billboards/dry-shrub-variant-3-v1.png
   sha256: ae1eebddd31bdad357a5ac15a48a9ec426c92df8226410329a61c1b0e7c3d74a
@@ -316,12 +295,6 @@ files:
 - path: assets/structures/ivy-variant-1-v1.png
   source_path: assets/billboards/ivy-variant-1-v1.png
   sha256: 047b7babed104b9e411752d4d438c3b3ea868ed295d2cf5e84f30f2362a866cb
-- path: assets/structures/ivy-variant-2-v1.png
-  source_path: assets/billboards/ivy-variant-2-v1.png
-  sha256: b410911c7d55a1ad545a5484163600b5ef967b3f74d5767dcdf1d5cf08c1319e
-- path: assets/structures/ivy-variant-3-v1.png
-  source_path: assets/billboards/ivy-variant-3-v1.png
-  sha256: 25b7dfe572220bc465ed390eee2c606c8cf2b5d35d2c5601867b58ec87d43e37
 - path: assets/structures/sapling-variant-1-v1.png
   source_path: assets/billboards/sapling-variant-1-v1.png
   sha256: b64e3bd500377b01533003639d22c58f4112c5e87ba98570ec0ecd98470976ba
@@ -337,9 +310,6 @@ files:
 - path: assets/structures/sorrel-variant-2-v1.png
   source_path: assets/billboards/sorrel-variant-2-v1.png
   sha256: 0ba42c70a2f2b156ccf8e75648b0c716e15261a3492e8fdd5d6e504abb5e549f
-- path: assets/structures/sorrel-variant-3-v1.png
-  source_path: assets/billboards/sorrel-variant-3-v1.png
-  sha256: 66ff5d9b3aea49873ad0e1b24b63a926ef07886ed46b860246c5caec038617c8
 - path: assets/structures/orchard-apple-tree-variant-1-v1.png
   source_path: assets/billboards/orchard-apple-tree-variant-1-v1.png
   sha256: fa75f903b7d09373b11dec3e012ac895e7af75d71e0c386214836f416f888169
@@ -415,9 +385,6 @@ files:
 - path: assets/structures/town-record-chest-v1.png
   source_path: assets/billboards/town-record-chest-v1.png
   sha256: 6664a99ac413062d318d16c47c5104c3f24702c8b952cb7c1d7b2f593b7845c6
-- path: assets/structures/town-layered-sign-v1.png
-  source_path: assets/billboards/town-layered-sign-v1.png
-  sha256: dd14a16347a1e05a84e3342b6efc6a1b2a832849a98eae32381e838f6ee516c9
 - path: assets/structures/town-grindstone-v1.png
   source_path: assets/billboards/town-grindstone-v1.png
   sha256: 70cf4bd14c286b7f404c8b515b6c814df584066fc4cfad7c8b09f830dc7b2986
@@ -472,21 +439,12 @@ files:
 - path: assets/structures/town-ore-basket-v1.png
   source_path: assets/billboards/town-ore-basket-v1.png
   sha256: 9d7bdee761120fb73e89b773a2cf82857571d5107ecc62d4ffe2fe1d8d909279
-- path: assets/structures/town-vegetable-planter-v1.png
-  source_path: assets/billboards/town-vegetable-planter-v1.png
-  sha256: 3bb66c775c9eff31f9e4c0d2ed14234488778c62e4e15ca19bcfb78e3c510a33
-- path: assets/structures/town-saltmarsh-plants-v1.png
-  source_path: assets/billboards/town-saltmarsh-plants-v1.png
-  sha256: 065f51b3882311f7840bc3eb9a1faa00db323a0f63ad379e5dfb9c399ed98eb4
 - path: assets/structures/town-iseulon-jelly-counter-v1.png
   source_path: assets/billboards/town-iseulon-jelly-counter-v1.png
   sha256: f2b62f97ee34168023095d54bb7b478730c1f833f55c879f6cfc406159d75ef5
 - path: assets/structures/town-reedhaven-water-record-v1.png
   source_path: assets/billboards/town-reedhaven-water-record-v1.png
   sha256: dc3ddc9c93dc10c6e901ecc78657eea98a89614efad07928e8d330f4c766d716
-- path: assets/structures/town-stonewarm-repair-process-v1.png
-  source_path: assets/billboards/town-stonewarm-repair-process-v1.png
-  sha256: 8fe2c734ad40f8d5bc0ba985e01621e1159ce092b49ee0d0cc407e57787fa3d4
 - path: assets/structures/town-grainstead-milling-dispatch-v1.png
   source_path: assets/billboards/town-grainstead-milling-dispatch-v1.png
   sha256: 21793127b4c7518ff3e35866d5b96930039b5fb2794d42fb11a7666e95de4629
@@ -496,9 +454,6 @@ files:
 - path: assets/structures/town-iseulon-material-training-v1.png
   source_path: assets/billboards/town-iseulon-material-training-v1.png
   sha256: b748e5febbb45e61a403a4e21ecfe57328d94a5eaa5321d80e088e3e94abbcb0
-- path: assets/structures/town-reedhaven-fiber-workbench-v1.png
-  source_path: assets/billboards/town-reedhaven-fiber-workbench-v1.png
-  sha256: a308f9676a707dc93d35a749ac87f34325489d2be448649aa53ea15809489898
 - path: assets/structures/town-stonewarm-repair-handover-v1.png
   source_path: assets/billboards/town-stonewarm-repair-handover-v1.png
   sha256: 47ea5ae159381865df3a731b224e503410d86251781b92c9e0e5b2b900fe5807
@@ -574,12 +529,6 @@ files:
 - path: assets/structures/town-grainstead-white-field-daisy-v1.png
   source_path: assets/billboards/town-grainstead-white-field-daisy-v1.png
   sha256: 77e0a805e188e2e45dcdcb3754ae919fe40f3daf3f89685e0aa3b9b06b55517e
-- path: assets/structures/town-grainstead-wild-raspberry-bush-v1.png
-  source_path: assets/billboards/town-grainstead-wild-raspberry-bush-v1.png
-  sha256: c7a48fdb0a971279c101033c25a9888c18865515b2708b92c2167218f0eae6d2
-- path: assets/structures/town-grainstead-green-field-hedge-v1.png
-  source_path: assets/billboards/town-grainstead-green-field-hedge-v1.png
-  sha256: b3f01d86b83fd8aa3657daeabfc942f0dc1c96b1ce77c33a70508087b3c40d09
 - path: assets/structures/town-saltford-coastal-silver-shrub-v1.png
   source_path: assets/billboards/town-saltford-coastal-silver-shrub-v1.png
   sha256: c04615633dee80a3b414f75451b415b2ffbe20e07225e738a64fc6ab9f133b47
@@ -607,9 +556,6 @@ files:
 - path: assets/structures/town-reedhaven-reed-windswept-v1.png
   source_path: assets/billboards/town-reedhaven-reed-windswept-v1.png
   sha256: 4bb47cd687c3517b28f88c1c28bc8807e40d77b4895065e284c3b3a5b97e53d7
-- path: assets/structures/town-reedhaven-reed-autumn-v1.png
-  source_path: assets/billboards/town-reedhaven-reed-autumn-v1.png
-  sha256: f475f87bb50301ea5995368ba97282d2f72d6865fc514865192d63645d30678f
 - path: assets/structures/town-reedhaven-reed-silver-v1.png
   source_path: assets/billboards/town-reedhaven-reed-silver-v1.png
   sha256: 92c07896c889996a264603bd9f51518d2050087e313dd93f72ec04fa69a2f6df
@@ -619,9 +565,6 @@ files:
 - path: assets/structures/ash-edge-decomposer-log-v1.png
   source_path: assets/billboards/ash-edge-decomposer-log-v1.png
   sha256: 85317a2de7113da2e35be443fc746eeaafc79e85c60e7ccf0cec7da5dcfca752
-- path: assets/structures/ash-edge-scorched-waystone-v1.png
-  source_path: assets/billboards/ash-edge-scorched-waystone-v1.png
-  sha256: 465532e9233770a50bab247847f8a7ec2ffe086bcce5274eac46370b095ecd93
 - path: assets/structures/quarry-hand-winch-v1.png
   source_path: assets/billboards/quarry-hand-winch-v1.png
   sha256: 8f6c3aeaf18abb307a97ea969b0b18ce49ab26c218d952b4ccb2c0a885ec1036
@@ -658,9 +601,6 @@ files:
 - path: assets/effects/field-battle/field-monster-vanish-v1.png
   source_path: assets/sprites/effects/field-battle/field-monster-vanish-v1.png
   sha256: 8c83316fbccd839e954b98ed352c14774223a3b2f01db254795c45fb27c6e178
-- path: assets/structures/dawn-overlook-split-granite-v1.png
-  source_path: assets/billboards/dawn-overlook-split-granite-v1.png
-  sha256: efd944582724c757d679bb20e98bf0c535abd44acf51d030fe2c3bef30acf6ec
 - path: assets/structures/bridge-timber-components-v1.png
   source_path: assets/buildings/bridge-timber-components-v1.png
   sha256: 0cc949e770151b164c0972d677b1863821e68a5298557663cb56d03ff23bdffb
@@ -691,9 +631,6 @@ files:
 - path: assets/structures/field-mill-ridge-worn-millstone-1-v1.png
   source_path: assets/billboards/field-mill-ridge-worn-millstone-1-v1.png
   sha256: 9b43094aa3ef46a1f143be3e6b7591aeed1eafe76e441b42228aa91a1f333077
-- path: assets/structures/field-salt-causeway-repair-stakes-1-v1.png
-  source_path: assets/billboards/field-salt-causeway-repair-stakes-1-v1.png
-  sha256: b787c9629de9960a9cb65fc9203893028e21bd2441119e87a366fa08f1d96542
 - path: assets/structures/field-salt-flat-brine-barrel-1-v1.png
   source_path: assets/billboards/field-salt-flat-brine-barrel-1-v1.png
   sha256: 3b1004ea882c0dfe35e2ae85afa9ffb9e1b065fae4b284f5e74198796be8e1ae
@@ -709,24 +646,12 @@ files:
 - path: assets/structures/field-moss-clearing-boundary-stone-size-large-v1.png
   source_path: assets/billboards/field-moss-clearing-boundary-stone-size-large-v1.png
   sha256: 834cd3a526115f774c56488c1ab0485c87bfc025248a2a5e5b71b6d38ff38ddf
-- path: assets/structures/field-mist-lake-mooring-stone-size-large-v1.png
-  source_path: assets/billboards/field-mist-lake-mooring-stone-size-large-v1.png
-  sha256: 2f29801300aad7f5c95d446324434293bb45290ae13563fd2eaf1d549d38be5c
 - path: assets/structures/field-pebble-shore-rope-coil-size-large-v1.png
   source_path: assets/billboards/field-pebble-shore-rope-coil-size-large-v1.png
   sha256: ade565f141affc951edfbce862d160d35d6e7145f4336d3ead8ed7b1f03ba40f
-- path: assets/structures/field-root-trail-rooted-tree-1-v1.png
-  source_path: assets/billboards/field-root-trail-rooted-tree-1-v1.png
-  sha256: f928116c0b242c39263b350cdda73faa9b4d9ddf3258950fff33dbe561b5ee11
 - path: assets/structures/field-salt-causeway-repair-stakes-2-v1.png
   source_path: assets/billboards/field-salt-causeway-repair-stakes-2-v1.png
   sha256: b27c79e3b18d69070a4d34bb1a0cb371cddf65dfab1e3aff2c8c50f0ee1def54
-- path: assets/structures/field-mist-lake-mooring-stone-1-v1.png
-  source_path: assets/billboards/field-mist-lake-mooring-stone-1-v1.png
-  sha256: fd441c17578bbeea22149c54f939a450212f7dad9aaaf952936b2909f442486a
-- path: assets/structures/field-mist-lake-mooring-stone-4-v1.png
-  source_path: assets/billboards/field-mist-lake-mooring-stone-4-v1.png
-  sha256: b886ef3befeb9c36903921ee4a6874245b70475c33500882899f91cbaa3d9740
 - path: assets/structures/quarry-wooden-derrick-v1.png
   source_path: assets/billboards/quarry-wooden-derrick-v1.png
   sha256: c9881f1e157611208dc0f3dc201e5270fd82bbecd02fbe5b2f0251185d14d8ad
@@ -820,9 +745,6 @@ files:
 - path: assets/structures/crystal-cut-low-rubble-3x1-v1.png
   source_path: assets/billboards/crystal-cut-low-rubble-3x1-v1.png
   sha256: 52d2d60558290a33741ad454849e9d7ba0f1e4e153b73f60afdae0e212ebdf3c
-- path: assets/structures/dawn-overlook-pine-tree-windswept-v1.png
-  source_path: assets/billboards/dawn-overlook-pine-tree-windswept-v1.png
-  sha256: 818406347680ac247e80ea4033601381dc6d0de5e2723d33ecd9e57480597353
 - path: assets/structures/fallen-canopy-giant-hollow-trunk-v1.png
   source_path: assets/billboards/fallen-canopy-giant-hollow-trunk-v1.png
   sha256: 560c38ad0a2bbb588d0e29042532712e1d837833c6fdfc3e0f1097d0cca22bfe
