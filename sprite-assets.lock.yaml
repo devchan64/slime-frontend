@@ -1972,3 +1972,15 @@ files:
 - path: assets/characters/edran/animations/walk/walk-v1.animation.json
   source_path: assets/characters/edran/animations/walk/walk-v1.animation.json
   sha256: 295a6c32d7362a0582c6f7cd3b6bb267ae5d1a2b7a4a01b53beb832c8d593db1
+- path: assets/characters/eungyeol/animations/idle/idle-v1.png
+  source_path: assets/characters/eungyeol/animations/idle/idle-v1.png
+  sha256: 629d9f77cd9ed68e4074744a007714d3a8adb532d2a48bfbc1a0b6971e6d8be0
+- path: assets/characters/eungyeol/animations/idle/idle-v1.animation.json
+  source_path: assets/characters/eungyeol/animations/idle/idle-v1.animation.json
+  sha256: fc862b7fe982c382f7b3156fe8851f46e6dd99471a88862598260054b282e7b7
+- path: assets/characters/eungyeol/animations/walk/walk-v1.png
+  source_path: assets/characters/eungyeol/animations/walk/walk-v1.png
+  sha256: ad31b4e894444a9d513e07eb341fb0a228892c608f1c93d439da45a12a66a075
+- path: assets/characters/eungyeol/animations/walk/walk-v1.animation.json
+  source_path: assets/characters/eungyeol/animations/walk/walk-v1.animation.json
+  sha256: 18101d0c35017c52f9cff87e1bdc20ad059ef06a2f584e783f2daacf8b0de71e
