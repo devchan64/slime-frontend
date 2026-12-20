@@ -179,6 +179,7 @@ export type State = {
     cpGeneral: number;
     cpSeasonal: number;
     skills: Record<string, number>;
+    attributeGrowthBaselines?: Record<string, number>;
     skillGrowthBaselines?: Record<string, number>;
     battleSkillLoadout?: string[];
     battleSkillSlotLimit?: number;

@@ -47,7 +47,7 @@ export function PlayerSettings({ me, disabled, command, expanded = false, initia
   const levels: Record<string, number> = category === "attributes" ? me.attributes : me.skills;
   const currency = category === "skills" ? "SP" : "CP";
   const balance = category === "skills" ? me.sp : me.cp;
-  const attributeGrowth = growthCost("attributes", me.attributes, me.skills, me.skillGrowthBaselines);
+  const attributeGrowth = growthCost("attributes", me.attributes, me.skills, me.skillGrowthBaselines, undefined, me.attributeGrowthBaselines);
   const locked = !["LOBBY", "FIELD"].includes(me.mode) || !!me.battleId;
   const currentGuildMembership = validateGuildMembership(me.guildMembership,me.id);
   const content = <div class="player-sheet">

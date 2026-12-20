@@ -5,12 +5,13 @@ type GrowthPoints = {
   sp?: number;
   attributes: Record<string, number>;
   skills: Record<string, number>;
+  attributeGrowthBaselines?: Record<string, number>;
   skillGrowthBaselines?: Record<string, number>;
 };
 
 /** 자원별 성장 비용으로 배분 가능한 잔고만 입장 확인에 표시한다. */
-export function unallocatedPoints({ cp, sp, attributes, skills, skillGrowthBaselines }: GrowthPoints): string {
-  const cpCost = growthCost("attributes", attributes, skills, skillGrowthBaselines).cost;
+export function unallocatedPoints({ cp, sp, attributes, skills, skillGrowthBaselines, attributeGrowthBaselines }: GrowthPoints): string {
+  const cpCost = growthCost("attributes", attributes, skills, skillGrowthBaselines, undefined, attributeGrowthBaselines).cost;
   const spCost = Math.min(...Object.keys(skills).map(id => growthCost("skills", attributes, skills, skillGrowthBaselines, id).cost));
   const balances = [
     ["CP", cp, Object.keys(attributes).length > 0, cpCost],
