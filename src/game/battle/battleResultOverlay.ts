@@ -29,7 +29,8 @@ export class BattleResultOverlay {
     const object = this.scene.add.container().setDepth(this.depth).setAlpha(0);
     const showExitBadge = result.targetHealthDepleted === true && !result.visualOnly;
     const hasDamageValue = (result.damage ?? 0) > 0 && result.outcome !== 'miss' && result.outcome !== 'immune';
-    const showHitBadge = showExitBadge || hasDamageValue;
+    const guarded = result.outcome === 'guarded';
+    const showHitBadge = showExitBadge || hasDamageValue || guarded;
     const hitBadgePadding = showHitBadge ? 8 : 0;
     const healthRowHeight = hitHealthChange ? 28 : 0;
     const canvasDisplayWidth = this.scene.game.canvas.clientWidth || camera.width;
@@ -43,7 +44,7 @@ export class BattleResultOverlay {
       const hitResultText = label ? t(part.value) : isDamageText ? '−' + part.value : part.value;
       const text = this.scene.add.text(width + hitBadgePadding, -hitBadgePadding-healthRowHeight, hitResultText, {
         fontFamily:'sans-serif', fontSize:(isDamageText ? 24 : isExitLabel ? 20 : label ? style.labelSize : style.numberSize) + 'px',
-        fontStyle:label && !showHitBadge ? 'normal' : 'bold', color:isExitLabel ? '#ffda85' : isDamageText ? '#ff9684' : style[part.kind],
+        fontStyle:label && !showHitBadge ? 'normal' : 'bold', color:isExitLabel ? '#ffda85' : isDamageText ? '#ff9684' : guarded && label ? '#99f5ff' : style[part.kind],
         stroke:style.outline, strokeThickness:style.stroke,
       }).setOrigin(0, 1).setResolution(hitTextResolution);
       object.add(text);
@@ -74,7 +75,7 @@ export class BattleResultOverlay {
     if (showHitBadge) {
       const hitBadgeBackground = this.scene.add.graphics();
       hitBadgeBackground.fillStyle(0x101a21,0.94).fillRoundedRect(0,-height,width,height,7);
-      hitBadgeBackground.lineStyle(1,showExitBadge ? 0xffce74 : 0xda7969,0.9).strokeRoundedRect(1,1-height,width-2,height-2,6);
+      hitBadgeBackground.lineStyle(1,showExitBadge ? 0xffce74 : guarded ? 0x54dce7 : 0xda7969,0.9).strokeRoundedRect(1,1-height,width-2,height-2,6);
       object.addAt(hitBadgeBackground,0);
     }
     width *= displayScale;

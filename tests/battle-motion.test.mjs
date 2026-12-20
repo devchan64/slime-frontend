@@ -207,3 +207,13 @@ test('아군 이탈은 전장이 다시 보일 때 한 번 재생하고 다른 �
  allyBattleMotion.sync('second',fallenAllyState,point,3400);
  assert.deepEqual(allyBattleMotion.sampleAllyExits(3400),[]);
 });
+
+test('공격 전환은 마지막 칸 도착 후 90ms까지 기다리며 다른 유닛에는 영향을 주지 않는다',()=>{
+ const motion=new BattleMotion();
+ motion.sync('a',state(start),point,0);
+ motion.sync('a',state(end,[move,attack]),point,10);
+ const arrival=10+movementTileDuration*2;
+ assert.equal(motion.isSettling('enemy',10),false);
+ assert.equal(motion.isSettling('hero',arrival+89),true);
+ assert.equal(motion.isSettling('hero',arrival+90),false);
+});

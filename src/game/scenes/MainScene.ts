@@ -941,7 +941,9 @@ export class MainScene extends Phaser.Scene {
     }
     this.updateMeadowWindFrames();
     updateFieldActorOcclusion(this);
-    this.battleActionPresentation?.updateActionPresentation(performance.now(), this.battlePlaybackBlocked);
+    const actionTime = performance.now();
+    this.battleActionPresentation?.updateActionPresentation(actionTime, this.battlePlaybackBlocked,
+      id => this.battleMotion.isSettling(id, actionTime));
     this.renderAllyExits();
   }
   private renderAllyExits() {
@@ -1470,7 +1472,7 @@ export class MainScene extends Phaser.Scene {
       this.cameraFollowPending = false;
       return;
     }
-    if (this.battleActionPresentation?.isPresentationActive()) return;
+    if (this.battleActionPresentation?.isRenderingAction()) return;
     const battle = currentGameState.battle;
     if (battle) {
       const now = currentRenderTimestamp;
@@ -1506,7 +1508,7 @@ export class MainScene extends Phaser.Scene {
 
   private centerPlayerCamera(currentRenderTimestamp: number, followId?:string) {
     const currentGameState = this.state;
-    if (!currentGameState || this.battleActionPresentation?.isPresentationActive()) return;
+    if (!currentGameState || this.battleActionPresentation?.isRenderingAction()) return;
     const battle = currentGameState.battle;
     const actorId = battle ? (followId ?? currentGameState.me.id) : `member:${currentGameState.me.id}`;
     const unit = battle?.units.find(unit => unit.id === actorId);

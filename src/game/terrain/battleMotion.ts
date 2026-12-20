@@ -80,6 +80,11 @@ export class BattleMotion {
     if(!this.isMovementActive(actorStableIdentifier,currentRenderTime))return undefined;
     return Math.max(0,currentRenderTime-this.tracks.get(actorStableIdentifier)!.animationStartedAt);
   }
+  isSettling(id:string, now:number):boolean {
+    const track = this.tracks.get(id);
+    // 마지막 이동 칸과 카메라가 정착한 뒤 공격 화면으로 전환한다.
+    return !!track && now < track.started + (track.points.length - 1) * BATTLE_TILE_MOVEMENT_DURATION_MS + 90;
+  }
   isMovementActive(actorStableIdentifier:string,currentRenderTime:number):boolean {
     const currentMotionTrack=this.tracks.get(actorStableIdentifier);
     if(!currentMotionTrack)return false;

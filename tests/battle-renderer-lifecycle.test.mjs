@@ -53,7 +53,7 @@ function createRendererFixture(currentFixtureOptions={}){
    setVisible(currentNextVisible){this.visible=currentNextVisible;return this;},setFlipX(currentNextFlip){this.flipX=currentNextFlip;return this;},
    setScale(currentNextScale){this.scaleX=currentNextScale;this.scaleY=currentNextScale;return this;},setData(currentDataKey,currentDataValue){this.data[currentDataKey]=currentDataValue;return this;},getData(currentDataKey){return this.data[currentDataKey];},
    setX(currentNextPosition){this.x=currentNextPosition;return this;},setPosition(currentNextX,currentNextY){this.x=currentNextX;this.y=currentNextY;return this;},
-   children:[],width:20,height:20,add(child){this.children.push(child);child.parentContainer=this;return this;},setTexture(key,name){this.texture=key;this.frame.name=name;return this;},setText(currentNextText){this.text=currentNextText;return this;},setAlpha(currentNextAlpha){this.alpha=currentNextAlpha;return this;},setDisplaySize(){return this;},clear(){return this;},fillStyle(){return this;},fillEllipse(){return this;},fillRoundedRect(){return this;},lineStyle(){return this;},strokeRoundedRect(){return this;},addAt(child,index){this.children.splice(index,0,child);child.parentContainer=this;return this;},
+   children:[],width:20,height:20,add(child){this.children.push(child);child.parentContainer=this;return this;},setTexture(key,name){this.texture=key;this.frame.name=name;return this;},setText(currentNextText){this.text=currentNextText;return this;},setAlpha(currentNextAlpha){this.alpha=currentNextAlpha;return this;},setDisplaySize(){return this;},clear(){this.shield=null;return this;},fillPoints(){return this;},strokePoints(points){this.shield=points;return this;},fillStyle(){return this;},fillEllipse(){return this;},fillRoundedRect(){return this;},lineStyle(){return this;},strokeRoundedRect(){return this;},addAt(child,index){this.children.splice(index,0,child);child.parentContainer=this;return this;},
    destroy(){for(const child of this.children)child.destroy();currentSceneRecord.children.list=currentSceneRecord.children.list.filter(currentChildObject=>currentChildObject!==this);this.scene=null;},
   };
   currentSceneRecord.children.list.push(currentObjectRecord);return currentObjectRecord;
@@ -66,7 +66,7 @@ function createRendererFixture(currentFixtureOptions={}){
  currentRendererInstance.synchronizePresentationState(currentBaseBattle,'local-test');
  const currentActionBattle={...currentBaseBattle,log:[{action:'ATTACK',unitId:'hero',targetId:'enemy',damage:2,...currentFixtureOptions.resultOverrides}]};
  currentRendererInstance.synchronizePresentationState(currentActionBattle,'local-test');
- currentRendererInstance.updateActionPresentation(0);
+ currentRendererInstance.updateActionPresentation(0,false,currentFixtureOptions.settling);
  return {currentSceneRecord,currentOriginalObject,currentHiddenObject,currentRendererInstance,currentActionBattle};
 }
 function assertRendererRestored(currentTestFixture){
@@ -412,4 +412,48 @@ test('걷기와 전용 공격이 없는 다미도 이름과 ID로 같은 대기 
   fixture.currentRendererInstance.skipActionPresentation();
   assertRendererRestored(fixture);
  }
+});
+
+
+test('방어 피격은 일반 폭발을 숨기고 방패와 실피해를 표시한 뒤 정리한다',()=>{
+  const fixture=createRendererFixture({resultOverrides:{presentationHits:[{outcome:'guarded',damage:2}]}});
+  const {currentRendererInstance:renderer,currentSceneRecord:scene}=fixture;
+  renderer.updateActionPresentation(1000);
+  assert.equal(scene.game.canvas.dataset.battleEffect,'guard');
+  assert.equal(scene.children.list.find(item=>item.texture==='impact').visible,false);
+  assert.ok(scene.children.list.some(item=>item.text==='−2'));
+  const shield=scene.children.list.find(item=>item.shield);
+  assert.equal(shield.shield.length,6);
+  assert.ok(shield.shield.every(({x,y})=>Number.isFinite(x)&&Number.isFinite(y)));
+  renderer.skipActionPresentation();
+  assert.equal(shield.scene,null);
+  assertRendererRestored(fixture);
+});
+
+test('이동 정착을 기다리는 동안 필드를 유지하고 도착 후 공격을 한 번만 시작한다',()=>{
+ const fixture=createRendererFixture({settling:id=>id==='hero'});
+ const renderer=fixture.currentRendererInstance;
+ assert.equal(renderer.isPresentationActive(),true);
+ assert.equal(renderer.isRenderingAction(),false);
+ assert.equal(fixture.currentOriginalObject.visible,true);
+ renderer.updateActionPresentation(2000,false,id=>id==='enemy');
+ assert.equal(renderer.isRenderingAction(),false);
+ renderer.updateActionPresentation(2100,false,()=>false);
+ assert.equal(renderer.isRenderingAction(),true);
+ renderer.updateActionPresentation(2340);
+ renderer.updateActionPresentation(4000);
+ assertRendererRestored(fixture);
+});
+
+test('자동전투 방패는 420ms 유지하고 피해 표시는 필드 복귀 전에 정리한다',()=>{
+ const fixture=createRendererFixture({automaticPlay:true,resultOverrides:{presentationHits:[{outcome:'guarded',damage:5}]}});
+ const {currentRendererInstance:renderer,currentSceneRecord:scene}=fixture;
+ renderer.updateActionPresentation(120);
+ renderer.updateActionPresentation(530);
+ assert.equal(scene.game.canvas.dataset.battleEffect,'guard');
+ renderer.updateActionPresentation(550);
+ assert.equal(scene.game.canvas.dataset.battleEffect,undefined);
+ assert.ok(scene.children.list.some(item=>item.text==='−5'));
+ renderer.updateActionPresentation(700);
+ assertRendererRestored(fixture);
 });

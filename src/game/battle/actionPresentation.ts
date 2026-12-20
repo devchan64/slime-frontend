@@ -41,6 +41,8 @@ type PresentationActor={companion:ReturnType<typeof companionPresentationSheets>
 type PresentationExecution={actionEntry:BattleActionEntry;startedTimestamp:number;previousElapsedTime:number;hitTimes:number[];hitMarkers:PresentationHitMarker[];attackStart:number|null;clipDuration:number;totalDuration:number;actorObjects:PresentationActor[];effectGraphics:Phaser.GameObjects.Graphics;effectImage:Phaser.GameObjects.Image;effectReferenceHeight:number;effectDuration:number;hurtDuration:number;shadowGraphics:Phaser.GameObjects.Graphics;lastHitTimestamp:number|null;lastObservedHitTimestamp:number|null;reactionInitialOffset:number;reactionPeakOffset:number;actorApproachDistance:number;viewportWidth:number;viewportHeight:number};
 /** 기존 WebGL 장면 위의 전용 객체만 소유하며 서버 상태와 카메라를 변경하지 않는다. */
 export class BattleActionPresentation {
+  private resultVisibleUntil = 0;
+  private shieldStartedAt = -Infinity;
   private playbackPausedAt:number|null=null;
   private currentActionTimeline=new BattleActionTimeline();
   private currentSessionBattleIdentity='';
@@ -58,6 +60,7 @@ export class BattleActionPresentation {
     this.releaseSkipListener=subscribeBattleActionSkip(()=>this.skipActionPresentation());
   }
   ownsPresentationObject(currentRenderObject:Phaser.GameObjects.GameObject){return this.ownedRenderObjects.has(currentRenderObject)||this.battleResultOverlay.owns(currentRenderObject);}
+  isRenderingAction(){return this.activeActionExecution!==null;}
   isPresentationActive(){return this.activeActionExecution!==null||this.currentActionTimeline.pendingActionEntries.length>0;}
   synchronizePresentationState(currentBattleState:Battle|null,currentSessionIdentity:string){
     const currentNextBattleIdentity=currentBattleState?`${currentSessionIdentity}:${currentBattleState.id}`:'';
@@ -66,10 +69,13 @@ export class BattleActionPresentation {
     try{this.currentActionTimeline.synchronizeActionResults(currentBattleState,currentSessionIdentity,readBattleActionSettings().enabled);publishBattleActionBusy(this.isPresentationActive());}
     catch(currentPresentationError){this.currentActionTimeline.synchronizeActionResults(currentBattleState,currentSessionIdentity,false);this.failActionPresentation(currentPresentationError);}
   }
-  skipActionPresentation(currentFinishReason='skipped'){this.playbackPausedAt=null;this.battleResultOverlay.clear();this.currentActionTimeline.pendingActionEntries.length=0;this.finishActionPresentation(currentFinishReason);}
+  skipActionPresentation(currentFinishReason='skipped'){this.playbackPausedAt=null;this.currentActionTimeline.pendingActionEntries.length=0;this.finishActionPresentation(currentFinishReason);}
   destroyActionPresentation(){this.skipActionPresentation();this.currentActionTimeline.clearActionTimeline();this.releaseSettingsListener();this.releaseSkipListener();this.spriteGeometryCache.clear();}
   private failActionPresentation(currentPresentationError:unknown){console.error('전투 액션 연출 중단',this.activeActionExecution?.actionEntry.executionIdentifier,currentPresentationError);this.skipActionPresentation('error');}
   private finishActionPresentation(currentFinishReason='completed'){
+    this.battleResultOverlay.clear();
+    this.resultVisibleUntil = 0;
+    this.shieldStartedAt = -Infinity;
     const currentFinishedExecution=this.activeActionExecution;
     for(const currentOwnedObject of this.ownedRenderObjects)if(currentOwnedObject.scene)currentOwnedObject.destroy();
     this.ownedRenderObjects.clear();
@@ -167,7 +173,7 @@ export class BattleActionPresentation {
     console.debug('전투 액션 연출 시작',{executionId:currentActionEntry.executionIdentifier,definitionVersion:BATTLE_PRESENTATION_DEFINITION.definitionVersion,clipPolicy:BATTLE_PRESENTATION_DEFINITION.attackClipPolicy,markers:this.activeActionExecution?.hitTimes});
     publishBattleActionBusy(true);
   }
-  updateActionPresentation(currentRenderTimestamp:number, battlePlaybackBlocked=false){
+  updateActionPresentation(currentRenderTimestamp:number, battlePlaybackBlocked=false, settling?:(id:string)=>boolean){
     if(battlePlaybackBlocked){
       this.playbackPausedAt ??= currentRenderTimestamp;
       return;
@@ -179,7 +185,13 @@ export class BattleActionPresentation {
     try{
       if(document.hidden||readMapViewportStatus()==='suspended'||!readBattleActionSettings().enabled){this.skipActionPresentation('hidden-or-disabled');return;}
       this.battleResultOverlay.update(currentRenderTimestamp);
-      if(!this.activeActionExecution){const currentNextEntry=this.currentActionTimeline.pendingActionEntries.shift();if(currentNextEntry)this.beginActionPresentation(currentNextEntry,currentRenderTimestamp);}
+      if (!this.activeActionExecution) {
+        const pending = this.currentActionTimeline.pendingActionEntries;
+        const next = pending[0];
+        if (!next || settling?.(next.actorSnapshot.id) || settling?.(next.targetSnapshot.id)) return;
+        pending.shift();
+        this.beginActionPresentation(next,currentRenderTimestamp);
+      }
       const currentExecution=this.activeActionExecution;if(!currentExecution)return;
       if(this.currentRenderScene.cameras.main.width!==currentExecution.viewportWidth||this.currentRenderScene.cameras.main.height!==currentExecution.viewportHeight){this.skipActionPresentation('resized');return;}
       const currentElapsedTime=(currentRenderTimestamp-currentExecution.startedTimestamp)*(currentExecution.attackStart===null?(currentExecution.actionEntry.playbackSpeedMultiplier??1):1);
@@ -235,17 +247,46 @@ export class BattleActionPresentation {
       const currentTargetActor=currentExecution.actorObjects[currentExecution.actorObjects.length-1];
       // 피격 시트는 대기 시트의 픽셀 맵과 다르므로 프레임과 앵커에서 효과 위치를 계산한다.
       const currentEffectVisible=currentReactionElapsed<currentExecution.effectDuration&&currentHitOutcome!=='miss'&&currentHitOutcome!=='immune';
-      const {hit:{geometry:currentFrameGeometry,point:currentHitPosition}}=renderBattleSceneFrame({actors:currentRenderActors,targetGeometry:currentTargetActor.hitGeometry,effect:currentExecution.effectImage,effectState:{visible:currentEffectVisible,elapsed:currentReactionElapsed,duration:currentExecution.effectDuration,healing:currentPresentationMotion==='support',referenceHeight:currentExecution.effectReferenceHeight}});
+      const {hit:{geometry:currentFrameGeometry,point:currentHitPosition}}=renderBattleSceneFrame({actors:currentRenderActors,targetGeometry:currentTargetActor.hitGeometry,effect:currentExecution.effectImage,effectState:{visible:currentEffectVisible && currentHitOutcome !== 'guarded',elapsed:currentReactionElapsed,duration:currentExecution.effectDuration,healing:currentPresentationMotion==='support',referenceHeight:currentExecution.effectReferenceHeight}});
+      // 방패는 자동전투 배속과 무관하게 실제 표시 시각부터 유지한다.
+      if (currentCrossedHits.length) this.shieldStartedAt = currentHitOutcome === 'guarded' ? currentRenderTimestamp : -Infinity;
+      const shieldProgress = (currentRenderTimestamp - this.shieldStartedAt) / 420;
+      const showShield = shieldProgress < 1 && currentHitOutcome === 'guarded';
+      if (showShield) {
+        drawGuardImpact(currentExecution.effectGraphics, currentHitPosition.x, currentHitPosition.y,
+          currentTargetActor.displayHeight, shieldProgress);
+      }
       const targetHeadY = currentTargetActor.renderImage.y + (currentFrameGeometry.minimumY! - currentFrameGeometry.anchorY) * currentTargetActor.renderImage.scaleY - currentTargetActor.displayHeight * PRESENTATION_RESULT_GAP_RATIO;
       for (const hitIndex of currentCrossedHits) {
-        if(!currentExecution.hitMarkers[hitIndex].result.visualOnly)this.battleResultOverlay.show(currentExecution.hitMarkers[hitIndex].result, currentHitPosition.x, targetHeadY, currentRenderTimestamp,
+        const result = currentExecution.hitMarkers[hitIndex].result;
+        if (result.visualOnly) continue;
+        const automatic = (currentExecution.actionEntry.playbackSpeedMultiplier ?? 1) > 1;
+        const hold = result.targetHealthDepleted ? 900 : automatic ? 470 : 620;
+        this.resultVisibleUntil = Math.max(this.resultVisibleUntil, currentRenderTimestamp + hold);
+        this.battleResultOverlay.show(result, currentHitPosition.x, targetHeadY, currentRenderTimestamp,
           resolveHitHealthChange(currentExecution.actionEntry,currentExecution.hitMarkers,hitIndex));
       }
-      if(currentEffectVisible)this.currentRenderScene.game.canvas.dataset.battleEffect=currentPresentationMotion==='support'?'healing':'impact';
+      if(showShield)this.currentRenderScene.game.canvas.dataset.battleEffect='guard';
+      else if(currentEffectVisible && currentHitOutcome!=='guarded')this.currentRenderScene.game.canvas.dataset.battleEffect=currentPresentationMotion==='support'?'healing':'impact';
       else delete this.currentRenderScene.game.canvas.dataset.battleEffect;
-      if(hasPresentationPlaybackCompleted(currentElapsedTime,currentExecution.totalDuration,currentReactionElapsed,ACTION_RECOVERY_DURATION,currentExecution.effectDuration,currentExecution.hurtDuration)){this.finishActionPresentation();return;}
+      if(currentRenderTimestamp >= this.resultVisibleUntil && hasPresentationPlaybackCompleted(currentElapsedTime,currentExecution.totalDuration,currentReactionElapsed,ACTION_RECOVERY_DURATION,currentExecution.effectDuration,currentExecution.hurtDuration)){this.finishActionPresentation();return;}
       this.currentRenderScene.game.canvas.dataset.battleAction=currentExecution.actionEntry.executionIdentifier;
       this.currentRenderScene.game.canvas.dataset.battleHitPoint=`${currentHitPosition.x.toFixed(2)},${currentHitPosition.y.toFixed(2)}`;
     }catch(currentPresentationError){this.failActionPresentation(currentPresentationError);}
   }
+}
+
+
+// 방어 판정은 일반 타격의 폭발 대신 접촉 지점에 짧게 빛나는 방패로 표시한다.
+function drawGuardImpact(graphics: Phaser.GameObjects.Graphics, x:number, y:number, height:number, progress:number) {
+  const radius = height * 0.29;
+  const opacity = 1 - progress ** 4;
+  const edge = Math.max(1, radius * 0.085);
+  const outline = [{x, y:y-radius}, {x:x+radius*.84,y:y-radius*.68},
+    {x:x+radius*.72,y:y+radius*.38}, {x,y:y+radius},
+    {x:x-radius*.72,y:y+radius*.38}, {x:x-radius*.84,y:y-radius*.68}];
+  graphics.fillStyle(0x075064, .78 * opacity).fillPoints(outline, true);
+  graphics.lineStyle(edge * 3, 0x36e0ea, .36 * opacity).strokePoints(outline, true);
+  graphics.lineStyle(edge, 0xcaffff, opacity).strokePoints(outline, true);
+  graphics.fillStyle(0x84faff, .55 * opacity).fillPoints([outline[0],outline[1],outline[2],outline[3]], true);
 }
