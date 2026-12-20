@@ -1193,19 +1193,7 @@ export class MainScene extends Phaser.Scene {
         if (s.battle && (this.battleMode === "MOVE" || s.battle.field.obstacleLayout !== "explicit") && textured && wall) {
           g.fillStyle(BLOCKED_OVERLAY.fill, BLOCKED_OVERLAY.alpha);
           g.fillPoints(this.points(polygon), true);
-          const currentMarkWidth = this.currentTileDimensions.width * BLOCKED_OVERLAY.markScale;
-          const currentMarkHeight = this.currentTileDimensions.height * BLOCKED_OVERLAY.markScale;
-          // 차단 칸의 X는 장애물 이미지 뒤에 숨지 않도록 별도 안내층에 둔다.
-          const currentBlockedMarkGraphic = this.add.graphics().setDepth(this.annotationDepth());
-          // 밝은 바위와 어두운 수풀 위에서도 같은 표시를 읽을 수 있게 외곽선을 함께 그린다.
-          for (const currentMarkStyle of [
-            { width: BLOCKED_OVERLAY.outlineWidth, color: BLOCKED_OVERLAY.outline, alpha: BLOCKED_OVERLAY.outlineAlpha },
-            { width: BLOCKED_OVERLAY.lineWidth, color: BLOCKED_OVERLAY.line, alpha: BLOCKED_OVERLAY.lineAlpha },
-          ]) {
-            currentBlockedMarkGraphic.lineStyle(currentMarkStyle.width, currentMarkStyle.color, currentMarkStyle.alpha);
-            currentBlockedMarkGraphic.lineBetween(point.x - currentMarkWidth, point.y - currentMarkHeight, point.x + currentMarkWidth, point.y + currentMarkHeight);
-            currentBlockedMarkGraphic.lineBetween(point.x + currentMarkWidth, point.y - currentMarkHeight, point.x - currentMarkWidth, point.y + currentMarkHeight);
-          }
+          this.drawBlockedMark({column,row}, point);
         }
         if(currentAllySpawnKeys.has(cellKey)||currentEnemySpawnKeys.has(cellKey)){
           const currentSpawnColor=currentAllySpawnKeys.has(cellKey)?COLORS.player:COLORS.enemy;
@@ -1455,6 +1443,23 @@ export class MainScene extends Phaser.Scene {
     }
   }
   private surface = () => this.state!.battle?.field ?? this.state!.map;
+  private drawBlockedMark(cell: Position, point: {x:number;y:number}) {
+    const currentMarkWidth = this.currentTileDimensions.width * BLOCKED_OVERLAY.markScale;
+    const currentMarkHeight = this.currentTileDimensions.height * BLOCKED_OVERLAY.markScale;
+    // X는 타일 장식 위에 두되 앞쪽 캐릭터가 겹치는 부분은 가리도록 한다.
+    const currentBlockedMarkGraphic = this.add.graphics().setDepth(this.depth(cell) + TERRAIN_DEPTH.actor - 1);
+    // 밝은 바위와 어두운 수풀 위에서도 같은 표시를 읽을 수 있게 외곽선을 함께 그린다.
+    for (const currentMarkStyle of [
+      { width: BLOCKED_OVERLAY.outlineWidth, color: BLOCKED_OVERLAY.outline, alpha: BLOCKED_OVERLAY.outlineAlpha },
+      { width: BLOCKED_OVERLAY.lineWidth, color: BLOCKED_OVERLAY.line, alpha: BLOCKED_OVERLAY.lineAlpha },
+    ]) {
+      currentBlockedMarkGraphic.lineStyle(currentMarkStyle.width, currentMarkStyle.color, currentMarkStyle.alpha);
+      currentBlockedMarkGraphic.lineBetween(point.x - currentMarkWidth, point.y - currentMarkHeight, point.x + currentMarkWidth, point.y + currentMarkHeight);
+      currentBlockedMarkGraphic.lineBetween(point.x + currentMarkWidth, point.y - currentMarkHeight, point.x - currentMarkWidth, point.y + currentMarkHeight);
+    }
+    return currentBlockedMarkGraphic;
+  }
+
   private get currentTileDimensions() { return resolveMapTileSize(this.viewSurface ?? {}); }
   private viewPosition = (p: Position) => toView(p, this.surface(), this.rotation);
   private project = (p: Position) => project(this.viewPosition(p), this.viewSurface!);

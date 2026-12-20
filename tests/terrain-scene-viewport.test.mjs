@@ -251,6 +251,23 @@ test('뒤쪽 전투 유닛의 발밑 표시는 앞쪽 유닛의 몸체에 가려
  assert.ok(currentSelectionArc.depth<currentCharacterImages[1].depth,'뒤쪽 원호가 앞쪽 몸체 위에 그려지면 안 된다');
 });
 
+test('바위의 이동 불가 X는 타일 장식 위, 앞줄 캐릭터 아래에 그린다',async()=>{
+ const {TERRAIN_DEPTH}=await import('../packages/field-renderer/render-constants.mjs');
+ const scene=new MainScene(()=>{},()=>{},()=>{});
+ const lines=[];
+ scene.add={graphics:()=>({
+  setDepth(depth){this.depth=depth;return this;},
+  lineStyle(){return this;},
+  lineBetween(...points){lines.push(points);return this;},
+ })};
+ const rock={column:2,row:2};
+ scene.depth=cell=>(cell.column+cell.row)*TERRAIN_DEPTH.stride;
+ const mark=scene.drawBlockedMark(rock,{x:120,y:80});
+ assert.equal(lines.length,4);
+ assert.ok(mark.depth>scene.depth(rock)+TERRAIN_DEPTH.overlay);
+ assert.ok(mark.depth<scene.depth({column:3,row:2})+TERRAIN_DEPTH.actor);
+});
+
 test('필드에서 자기 캐릭터가 보간 이동하면 카메라도 현재 화면 위치를 따라간다',()=>{
  const scene=new MainScene(()=>{},()=>{},()=>{}),recordedCenters=[];
  scene.state={battle:null,me:{id:'hero',position:{column:3,row:2}}};
