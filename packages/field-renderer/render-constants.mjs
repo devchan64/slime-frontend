@@ -1,11 +1,5 @@
 /** 렌더링 조정값의 단일 원본. 게임·검수 배포본은 이 모듈에서만 값을 가져온다. */
 export const GAME_INTERNAL_RESOLUTION_SCALE = 2;
-export const ACTOR_OUTLINE_BASE_WIDTH = 1;
-export const ACTOR_OUTLINE_BASE_COLOR = 0x000000;
-export const ACTOR_OUTLINE_BASE_ALPHA = 0.5;
-export const ACTOR_SEPARATOR_BASE_WIDTH = 1;
-export const ACTOR_SEPARATOR_BASE_COLOR = 0xfff2cc;
-export const ACTOR_SEPARATOR_BASE_ALPHA = 0.5;
 export const ACTOR_CONTACT_SHADOW_COLOR = 0x242424;
 export const ACTOR_CONTACT_SHADOW_ALPHA_SCALE = 1.2;
 export const ACTOR_CONTACT_SHADOW_SIZE_SCALE = 2;
@@ -40,7 +34,6 @@ export const EFFECT_ANIMATION_FRAME_DURATION = 1000 / EFFECT_ANIMATION_FRAME_RAT
 export const FIELD_SAFE_AURA_PROFILE = Object.freeze({columns:4,rows:2,frames:8,height:7.5,alpha:0.7,frameDuration:EFFECT_ANIMATION_FRAME_DURATION,horizontalCrop:0.02,topCrop:0.25,bottomCrop:0.1});
 export const FIELD_CONNECTION_SHAPE = Object.freeze({inset:.08,radius:.2,half:.5});
 export const TERRAIN_STAIR_COUNT = 3;
-export const ACTOR_OUTLINE_STYLE = Object.freeze({color:0xfff3c4,cssColor:'#fff3c4',width:2.5,outerStrength:2,quality:0.1});
 export const MAP_ORIGIN = { x: 520, y: 40 };
 export const TERRAIN_DEPTH = { stride: 100, base: 100, surface: 1, overlay: 10, actor: 20, annotation: 10000 };
 export const BUILDING_RENDER_BLOCK_HEIGHT = 40;
@@ -55,7 +48,6 @@ export const SLIME_RATIO = 0.5;
 export const MAX_MONSTER_RATIO = 2;
 export const ACTOR_CONTACT_SHADOW_CONTRACT = Object.freeze({profile:'contrast'});
 export const SPRITE_DEPTH_OFFSET = 0.01;
-export const ACTOR_OUTLINE_DEPTH_STEP = 0.0001;
 export const FIELD_RENDER_METRICS = Object.freeze({tileWidth:MAP_TILE_WIDTH,tileHeight:MAP_TILE_HEIGHT,elevationHeight:MAP_ELEVATION_HEIGHT,baseThickness:MAP_BASE_THICKNESS});
 
 // 모든 맵은 동일한 80×40 타일과 공용 에셋 크기를 사용한다.

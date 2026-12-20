@@ -3,16 +3,14 @@ import {hurtMarkerOffset} from '../animation/cellAnimation';
 import {playActorSpriteFrame,selectActorSpriteAction, type ActorSpriteSheet} from '../animation/actorSpriteEngine';
 import {transformSpriteHitPoint,type SpriteHitGeometry} from './actionTimeline';
 import {calculatePresentationActorLayout} from './actionLayout';
-import {attachActorOutlineLayers} from '../animation/actorOutline';
 
 export type BattleActorSheet=ActorSpriteSheet;
 export type BattleActorAction='idle'|'attack'|'hurt';
 
 /** 시트의 출처와 관계없이 게임과 편집기가 같은 객체와 프레임 처리 경로를 쓴다. */
-export function createBattleActorImage(scene:Phaser.Scene,x:number,y:number,key:string,options:{scale:number;mirror?:boolean;depth?:number;outline?:boolean}){
+export function createBattleActorImage(scene:Phaser.Scene,x:number,y:number,key:string,options:{scale:number;mirror?:boolean;depth?:number}){
   const image=scene.add.image(x,y,key).setScale(options.scale).setFlipX(options.mirror??false);
   if(options.depth!==undefined)image.setDepth(options.depth);
-  if(options.outline)attachActorOutlineLayers(image);
   return image;
 }
 

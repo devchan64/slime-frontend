@@ -87,14 +87,14 @@ test('실제 씬에서 카메라 밖 개체의 몸체·그림자·이름표와 �
  scene.queueUnit('near',{column:50,row:50},0xffffff,'주변',true,undefined,false,undefined,'member:near');
  scene.queueUnit('far',{column:3000,row:50},0xffffff,'먼 곳',true,undefined,false,undefined,'member:far');
  scene.rebuildActorViewport();
- // 몸체·접지 그림자·이름표와 외곽선 16개. 외곽선은 몸체를 따라간다.
- assert.equal(created.length,19);assert.equal(scene.movingObjects.length,3);
+ // 몸체·접지 그림자·이름표만 생성하고 외곽선 복제 이미지는 만들지 않는다.
+ assert.equal(created.length,3);assert.equal(scene.movingObjects.length,3);
  assert.ok(scene.movingObjects.every(item=>item.key==='member:near'));
  const initial=[...created];scene.cameras.main.scrollX=2900;scene.update();
- assert.ok(initial.every(item=>item.destroyed));assert.equal(scene.events.listenerCount("postupdate"),1);assert.equal(scene.children.list.length,19);
+ assert.ok(initial.every(item=>item.destroyed));assert.equal(scene.events.listenerCount("postupdate"),0);assert.equal(scene.children.list.length,3);
  assert.ok(scene.movingObjects.every(item=>item.key==='member:far'&&!item.object.destroyed));
  scene.cameras.main.scrollX=0;scene.update();
- assert.equal(scene.children.list.length,19);
+ assert.equal(scene.children.list.length,3);
  assert.ok(scene.movingObjects.every(item=>item.key==='member:near'&&!item.object.destroyed));
  scene.actorCache.clear();assert.equal(scene.children.list.length,0);assert.equal(scene.movingObjects.length,0);assert.equal(scene.events.listenerCount("postupdate"),0);
 });
@@ -188,15 +188,7 @@ test('실제 씬은 필드 몸체·그림자·이름표를 함께 이동하고 �
  scene.events.emit('postupdate');
  const currentCharacterImage=scene.children.list.find(currentChild=>currentChild.data.actorIdleKind);
  assert.deepEqual(currentCharacterImage.data.actorSelectionPosition,scene.selected);
- const currentOutlineImages=scene.children.list.filter(currentChild=>currentChild.data.actorOutlineLayer);
- assert.equal(currentOutlineImages.length,16);
- for(const currentOutlineImage of currentOutlineImages){
-  assert.equal(currentOutlineImage.texture.key,currentCharacterImage.texture.key);
-  assert.equal(currentOutlineImage.frame.name,currentCharacterImage.frame.name);
-  assert.ok(Math.abs(currentOutlineImage.x-currentCharacterImage.x)<=2);
-  assert.ok(Math.abs(currentOutlineImage.y-currentCharacterImage.y)<=2);
-  assert.equal(currentOutlineImage.data.actorSelectionPosition,undefined);
- }
+ assert.equal(scene.children.list.filter(currentChild=>currentChild.type==='Image').length,1);
  const first=scene.movingObjects[0],offset=first.object.x-first.x;
  assert.ok(offset<0&&offset>=-64);
  for(const item of scene.movingObjects){

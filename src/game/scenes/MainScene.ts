@@ -3,7 +3,6 @@ import {composeCast,frameCast,obstructsCast,fitStoryCastZoom} from '../storyFram
 import {loadStoryActors,storyActorHeight} from '../story-actors';
 import {followShotCenter, storyActorDepth, resolveStoryCast, confirmedDirection, playStoryEffect, type FieldDirection} from '../storyDirector.mjs';
 import {drawActorContactShadow} from '../terrain/actorContactShadow';
-import {attachActorOutlineLayers} from '../animation/actorOutline';
 import { turnPlaque, PLAQUE_HEIGHT, PLAQUE_RESOLUTION } from "../battle/turnPlaque";
 import { resolveTurnPlaquePosition } from "../battle/turnPlaquePlacement";
 import { drawBoardContact, isBoardEdge } from '../battle/boardContact';
@@ -428,7 +427,7 @@ export class MainScene extends Phaser.Scene {
           tick();
         }
         applyTerrainAmbientTint(image,s.map);
-        attachActorOutlineLayers(image);
+        image.setData('storyActorSprite',true);
         const objects=this.children.list.slice(first);
         for(const object of objects)this.actorRenderObjects.add(object);
         return objects;
@@ -1727,7 +1726,7 @@ export class MainScene extends Phaser.Scene {
       updateBoardActorSprite(image, image.getData('actorRestingFacing'), {rest:null});
     }
     for (const createdActorImage of this.children.list.slice(firstChild)) {
-      if (createdActorImage instanceof Phaser.GameObjects.Image && !createdActorImage.getData("actorOutlineLayer")) applyTerrainAmbientTint(createdActorImage,this.surface());
+      if (createdActorImage instanceof Phaser.GameObjects.Image) applyTerrainAmbientTint(createdActorImage,this.surface());
       if (createdActorImage instanceof Phaser.GameObjects.Image && createdActorImage.getData("actorIdleKind")) {
         createdActorImage.setData("actorWorldFacing", actorWorldFacing);
         const currentSpriteBaseDirection = companionIdle && this.textures.exists(companionIdle.key)
@@ -1741,7 +1740,7 @@ export class MainScene extends Phaser.Scene {
       createFieldRestEffectSprite(this, p, height, depth + ACTOR_DEPTH.labelOffset);
     }
     for (const createdActorChild of this.children.list.slice(firstChild)) {
-      if (createdActorChild instanceof Phaser.GameObjects.Image && !createdActorChild.getData('actorOutlineLayer')) createdActorChild.setData({actorSelectionPosition:{...pos}, actorSelectionIdentifier:motionKey});
+      if (createdActorChild instanceof Phaser.GameObjects.Image) createdActorChild.setData({actorSelectionPosition:{...pos}, actorSelectionIdentifier:motionKey});
     }
     if (currentFieldCombatIndicator && !this.state?.battle)
       createFieldCombatIndicator(this, p, height, this.annotationDepth(), currentFieldCombatIndicator);
@@ -1791,7 +1790,6 @@ export class MainScene extends Phaser.Scene {
     }
     if(motionKey)for(const child of this.children.list.slice(firstChild)){
       const object=child as Phaser.GameObjects.Image;
-      if (object.getData("actorOutlineLayer")) continue;
       this.movingObjects.push({key:motionKey,object,x:object.x,y:object.y,depth:object.depth});
     }
     return this.children.list.slice(firstChild);

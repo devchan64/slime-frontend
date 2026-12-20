@@ -1,4 +1,4 @@
-import {alignSpriteVertices, spriteAlignmentOwners} from './animation/spritePixelAlignment';
+import {alignSpriteVertices} from './animation/spritePixelAlignment';
 import {observeMapViewportRendering} from './mapViewportRendering';
 import {attachRenderPerformance} from './renderPerformance';
 import {GAME_INTERNAL_RESOLUTION_SCALE} from './renderQuality';
@@ -10,14 +10,9 @@ class SpriteAlignmentPipeline extends Phaser.Renderer.WebGL.Pipelines.MultiPipel
   override batchQuad(...currentQuadArguments: Parameters<Phaser.Renderer.WebGL.WebGLPipeline['batchQuad']>) {
     const currentRenderObject = currentQuadArguments[0];
     if (currentRenderObject instanceof Phaser.GameObjects.Image && currentRenderObject.rotation === 0) {
-      const currentSpriteOwner = spriteAlignmentOwners.get(currentRenderObject);
-      if (currentSpriteOwner || currentRenderObject.data?.get('actorIdleKind') ||
+      if (currentRenderObject.data?.get('storyActorSprite') || currentRenderObject.data?.get('actorIdleKind') ||
           currentRenderObject.texture.key === 'structure-ward-tower-v1') {
-        const currentMapCamera = currentRenderObject.scene.cameras.main;
-        const currentAnchorImage = currentSpriteOwner ?? currentRenderObject;
-        alignSpriteVertices(currentQuadArguments,
-          (currentAnchorImage.x - currentRenderObject.x) * currentMapCamera.zoomX,
-          (currentAnchorImage.y - currentRenderObject.y) * currentMapCamera.zoomY);
+        alignSpriteVertices(currentQuadArguments);
       }
     }
     return super.batchQuad(...currentQuadArguments);

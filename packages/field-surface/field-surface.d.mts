@@ -17,7 +17,6 @@ export function containsSurfacePoint(currentScreenPoint:SurfacePoint,currentPoly
 
 export function resolveCliffTextureScale(currentRenderOptions:RenderOptions,currentTextureWidth:number,currentTextureHeight:number):{scaleX:number;scaleY:number};
 
-export const ACTOR_OUTLINE_STYLE:Readonly<{color:number;cssColor:string;width:number;outerStrength:number;quality:number}>;
 
 export function readGroundSurfaceHeight(currentCellPosition:SurfacePosition,currentMapSurface:SurfaceRecord):number;
 

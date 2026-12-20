@@ -28,7 +28,7 @@ export const actorWalkingProfiles: Partial<Record<IdleActorKind, {
 
 export function updateBoardActorSprite(actorRenderImage: Phaser.GameObjects.Image, actorScreenDirection: Direction,
   actorPlaybackState: {rest: RestPlaybackSample | null; movement?: number; idle?: number}) {
-  // 동료 시트가 도착하기 전에는 생성 시 할당된 플레이어 이미지와 외곽선을 숨긴다.
+  // 동료 시트가 도착하기 전에는 생성 시 할당된 플레이어 이미지를 숨긴다.
   const companionId=resolveStoryActorId(actorRenderImage.getData('storyCompanion'));
   const actions=companionId && companionMotion(companionId);
   if(actions) {

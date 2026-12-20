@@ -70,7 +70,7 @@ export function createActorIdleImage(actorRenderScene: Phaser.Scene, actorIdleKi
     .frames.reduce((totalFrameDuration, idleFrameRecord) => totalFrameDuration + idleFrameRecord.durationMs, 0);
   const idlePhaseOffset = calculateIdlePhase(actorStableIdentifier, idleCycleDuration);
   const initialIdleFrame = actorIdleAsset.animation.data.frames[0];
-  const actorRenderImage = createBattleActorImage(actorRenderScene, actorWorldPosition.x, actorWorldPosition.y, actorIdleAsset.key,{scale:actorIdleKind === "human" ? actorDisplayHeight / DEFAULT_IDLE_BODY_HEIGHT : actorIdleKind === "human-rest" ? actorDisplayHeight / REST_REFERENCE_BODY_HEIGHT : calculateMonsterIdleScale(actorDisplayHeight, initialIdleFrame.rect.height, actorIdleKind),outline:actorIdleKind === 'human' || actorIdleKind === 'human-rest'})
+  const actorRenderImage = createBattleActorImage(actorRenderScene, actorWorldPosition.x, actorWorldPosition.y, actorIdleAsset.key,{scale:actorIdleKind === "human" ? actorDisplayHeight / DEFAULT_IDLE_BODY_HEIGHT : actorIdleKind === "human-rest" ? actorDisplayHeight / REST_REFERENCE_BODY_HEIGHT : calculateMonsterIdleScale(actorDisplayHeight, initialIdleFrame.rect.height, actorIdleKind)})
     .setData("actorDisplayHeight", actorDisplayHeight).setData("idlePhaseOffset", idlePhaseOffset).setData("actorIdleKind", actorIdleKind).setData("actorRestingFacing", actorScreenDirection);
   updateActorIdleFrame(actorRenderImage, actorScreenDirection);
   return actorRenderImage;
