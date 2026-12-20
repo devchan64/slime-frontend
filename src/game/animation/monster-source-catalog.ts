@@ -9,7 +9,7 @@ export const registeredMonsterSources = {
       "width": 0.85
     }
   },
-  "assets/sprites/monsters/standing-v1/down-left-v1/beast-idle-v2.png": {
+  "assets/sprites/monsters/standing-v1/down-left-v1/beast-idle-v1.png": {
     "referenceBodyHeight": 330.75,
     "gameBodyHeight": 80,
     "fieldShadow": {
@@ -132,7 +132,7 @@ export const registeredMonsterSources = {
       "width": 1.1
     }
   },
-  "assets/sprites/monsters/registered/giant/attack-v3/sheet.png": {
+  "assets/sprites/monsters/registered/giant/attack-v1/sheet.png": {
     "referenceBodyHeight": 330.75,
     "gameBodyHeight": 120,
     "battleShadow": {

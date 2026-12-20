@@ -14,7 +14,7 @@ function expectedStoryHeight(storyActorId, referencePixelHeight) {
 }
 
 const raonIdlePng = readFileSync(new URL('../../slime-assets/assets/characters/raon/animations/idle/idle-v1.png',import.meta.url));
-const raonWalkPng = readFileSync(new URL('../../slime-assets/assets/characters/raon/animations/walk/walk-v2.png',import.meta.url));
+const raonWalkPng = readFileSync(new URL('../../slime-assets/assets/characters/raon/animations/walk/walk-cycle-v1.png',import.meta.url));
 const mireWalkingPng = readFileSync(new URL('../../slime-assets/assets/characters/mire/animations/walk/walk-v1.png',import.meta.url));
 const mireWalkingWidth = mireWalkingPng.readUInt32BE(16);
 const mireWalkingHeight = mireWalkingPng.readUInt32BE(20);
@@ -84,7 +84,7 @@ test('라온 걷기 시트는 등록된 이미지와 재생 정보를 모두 요
   const raonStories=new Map([...currentLedger.stories].filter(([,row])=>row.actorId==='raon'));
   const catalog=storyActorModule(one,root,currentLedger.settings.walk_only,raonStories,currentLedger.sources);
   assert.doesNotMatch(catalog,/mire|walk-v1|idleFrame:0/);
-  for(const [path,count] of [['idle/idle-v1',18],['walk/walk-v2',10]]){
+  for(const [path,count] of [['idle/idle-v1',18],['walk/walk-cycle-v1',10]]){
     const sheet=lockedAnimation('assets/characters/raon/animations/'+path+'.animation.json');
     assert.equal(sheet.fps,6);
     assert.equal(sheet.frames.length,count);

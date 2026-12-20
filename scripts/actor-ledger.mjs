@@ -117,7 +117,7 @@ export function loadActorLedger(assetRepositoryRoot,registeredAssetFiles,checkEx
       if(!action.startsWith('rest-'))currentPlayerProfile.sheets[action]=sheetPrefix.split('/').slice(5).join('/');
     }else if(kind==='monster'){
       const currentVersionFolder=sheetPrefix.split('/').at(-2);
-      if(context==='battle'&&action==='idle')currentActorSettings.combat_idle[actorId]=currentVersionFolder.split('-').at(-1);
+      if(context==='battle'&&action==='idle')currentActorSettings.combat_idle[actorId]=currentVersionFolder;
       if(Number(scale)!==1)currentActorSettings.battle_scale[actorId+'/'+currentVersionFolder]=Number(scale);
       if(context==='field')requireCommonSetting(currentFieldSettings,'monster_height_ratio',Number(height)/sheetFrames[0][7]);
     }else{

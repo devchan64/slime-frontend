@@ -42,6 +42,11 @@ test('신규 동료와 몬스터의 시트를 등록하면 개체별 코드 없�
   const testRegistrationData={combat_idle:{},battle_scale:{},player:{artwork:'down_right'}};
   assert.throws(()=>monsterActorModules(registeredAssetFiles.slice(0,-1),temporaryAssetRoot,testRegistrationData,readSheet),/잠금 누락/);
   const monsterCatalogSources=monsterActorModules(registeredAssetFiles,temporaryAssetRoot,testRegistrationData,readSheet);
+  registerFixtureSheet('assets/sprites/monsters/registered/test-bird/idle-battle-v1/sheet','monster.test-bird.idle',['idle']);
+  const variants=monsterActorModules(registeredAssetFiles,temporaryAssetRoot,
+    {...testRegistrationData,combat_idle:{'test-bird':'idle-battle-v1'}},readSheet);
+  assert.ok(variants.field.includes("id:'test-bird',action:'idle',folder:'idle-v1'"));
+  assert.ok(variants.field.includes("id:'test-bird-combat',action:'idle',folder:'idle-battle-v1'"));
   const injectionSources=new Map([['story-actor-catalog.ts',storyActorModule(registeredAssetFiles,temporaryAssetRoot,{},new Map(),currentSourceProfiles,readSheet)],
     ...Object.entries(monsterCatalogSources).map(([currentModuleName,currentModuleText])=>['monster-'+currentModuleName+'-catalog.ts',currentModuleText])]);
   const compiledActorModule=await build({stdin:{resolveDir:process.cwd(),contents:`

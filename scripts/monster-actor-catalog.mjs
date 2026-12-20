@@ -2,7 +2,7 @@ import {sheetData} from './animation-ledger.mjs';
 import {resolve} from 'node:path';
 import {writeActorCatalog} from './actor-registration.mjs';
 
-const monsterSheetPattern=/^assets\/sprites\/monsters\/registered\/([a-z][a-z0-9-]*)\/(idle|ready|attack|hurt|walk)-(v[1-9]\d*)\/sheet\.(animation\.json|png)$/;
+const monsterSheetPattern=/^assets\/sprites\/monsters\/registered\/([a-z][a-z0-9-]*)\/(idle(?:-battle)?|ready|attack|hurt|walk)-(v[1-9]\d*)\/sheet\.(animation\.json|png)$/;
 
 export function monsterActorModules(registeredAssetFiles,assetRepositoryRoot,actorSettingsData,readSheet=sheetData){
   const registeredSourcePaths=new Set(registeredAssetFiles.map(currentAssetRecord=>currentAssetRecord.source_path));
@@ -18,7 +18,9 @@ export function monsterActorModules(registeredAssetFiles,assetRepositoryRoot,act
       throw Error('몬스터 동작 경로 오류 '+currentSourcePath);
   }
   for(const currentSheetPath of [...registeredSheetPaths].sort()){
-    const [,currentMonsterId,currentActionName,currentSheetVersion]=monsterSheetPattern.exec(currentSheetPath+'.png');
+    const [,currentMonsterId,folderAction,currentSheetVersion]=monsterSheetPattern.exec(currentSheetPath+'.png');
+    const currentActionName=folderAction==='idle-battle'?'idle':folderAction;
+    const folder=folderAction+'-'+currentSheetVersion;
     if(['human','human-rest','constructor'].includes(currentMonsterId)||currentMonsterId.endsWith('-combat'))throw Error('예약된 개체 ID '+currentMonsterId);
     for(const requiredSheetSuffix of ['.png','.animation.json'])
       if(!registeredSourcePaths.has(currentSheetPath+requiredSheetSuffix))throw Error('몬스터 시트 잠금 누락 '+currentSheetPath+requiredSheetSuffix);
@@ -28,7 +30,7 @@ export function monsterActorModules(registeredAssetFiles,assetRepositoryRoot,act
       currentSheetMetadata.version.split('.')[0]!==currentSheetVersion||currentSheetClip?.action!==currentActionName||
       currentSheetMetadata.clips.length!==1||!currentSheetClip.frames.length||!['down_left','down_right'].includes(currentSheetClip.direction))
       throw Error('몬스터 시트 등록 오류 '+currentSheetPath);
-    const combatIdleVariant=currentActionName==='idle'&&actorSettingsData.combat_idle[currentMonsterId]===currentSheetVersion;
+    const combatIdleVariant=currentActionName==='idle'&&actorSettingsData.combat_idle[currentMonsterId]===folder;
     const currentActorKey=currentMonsterId+(combatIdleVariant?'-combat':'');
     if(currentActionName==='idle')actorArtworkDirections[currentActorKey]=currentSheetClip.direction;
     const currentSlotKey=currentActorKey+'/'+currentActionName;
@@ -42,7 +44,7 @@ export function monsterActorModules(registeredAssetFiles,assetRepositoryRoot,act
     const imageUrl=`()=>new URL('${currentSheetBase}.png',import.meta.url).href`;
     const imageField='urlIndex:'+imageUrls[currentModuleName].length;
     imageUrls[currentModuleName].push('  '+imageUrl+',');
-    generatedActorEntries[currentModuleName].push(`  {id:'${currentActorKey}',action:'${currentActionName}',meta:${currentSheetImport},${imageField}},`);
+    generatedActorEntries[currentModuleName].push(`  {id:'${currentActorKey}',action:'${currentActionName}',folder:'${folder}',meta:${currentSheetImport},${imageField}},`);
   }
   for(const [currentActorSlot,currentClipDirection] of registeredActorSlots){
     const currentMonsterId=currentActorSlot.split('/')[0].replace(/-combat$/,'');
