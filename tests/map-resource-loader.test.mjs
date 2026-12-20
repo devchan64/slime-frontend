@@ -4,7 +4,25 @@ import {loadMapResourceImages} from '../packages/field-renderer/map-resource-loa
 import {build} from 'esbuild';
 import {readFile} from 'node:fs/promises';
 import {resolve} from 'node:path';
+import {parse} from 'yaml';
 import {buildAssetListModule,buildMaterialFrameModule} from '../scripts/asset-list-module.mjs';
+
+test('지형 타일과 수호탑의 소비자 경로는 채택한 v1 원본을 가리킨다',async()=>{
+ const maps=parse(await readFile('map-assets.lock.yaml','utf8')).files;
+ const sprites=parse(await readFile('sprite-assets.lock.yaml','utf8')).files;
+ for(const [files,source,paths] of [
+  [maps,'tiles/terrain/road/granite-slab-road-v1.png',['terrain/roads/stone-slab-road-v1.png','terrain/stonewarm-granite-paving.png']],
+  [maps,'tiles/terrain/road/marble-circular-road-v1.png',['world/stonewarm/terrain/marble-paving-v1.png']],
+  [maps,'tiles/terrain/blocked/ramp-earth-stone-wall-v1.png',['terrain/ramp-earth-stone-wall-v1.png']],
+  [sprites,'buildings/ward-tower-v1.png',['structures/ward-tower-v1.png']],
+ ]){
+  for(const path of paths){
+   const matches=files.filter(row=>row.path==='assets/'+path);
+   assert.equal(matches.length,1,path);
+   assert.equal(matches[0].source_path,'assets/'+source);
+  }
+ }
+});
 
 test('같은 URL을 한 번만 로드하고 키 충돌은 요청 전에 거절한다',async()=>{
  const currentRequestedUrls=[];
