@@ -99,7 +99,15 @@ test('정면오른쪽 대기 12프레임은 6열 2행의 등록된 셀을 사용
 test('라이트아머 휴식 v1은 11장으로 앉고 마지막 자세를 유지한 뒤 10장으로 일어난다',()=>{
  const animation = ACTOR_IDLE_ASSETS['human-rest'].animation;
  const {version, sheet, frames, clips, fps} = animation.data;
- assert.match(version,/^light-leather-rest-21frames-v1(\.edit-|$)/);
+ assert.equal(version,'v1');
+ assert.ok(animation.data.historyId);
+ const actor=actorDocument('player-default');
+ const bindings=actor.sprite_action_bindings.rows.filter(row=>row[1]==='field'&&row[3]===animation.data.animationId);
+ assert.deepEqual(bindings.map(row=>row[2]).sort(),['rest','rest-entry','rest-exit']);
+ for(const binding of bindings){
+  const selected=actor.sprite_sheet_versions.rows.find(row=>row[0]===binding[3]&&row[1]===binding[4]);
+  assert.ok(matchesSheetVersion(animation.data,selected[5],binding[4]));
+ }
  assert.equal(fps,6);
  assert.equal(frames.length,21);
  assert.deepEqual(sheet,readPngSourceDimensions(readFileSync(new URL(ACTOR_IDLE_ASSETS['human-rest'].url))));

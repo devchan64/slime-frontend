@@ -1,3 +1,4 @@
+import {matchesSheetVersion} from '../scripts/actor-ledger.mjs';
 import {lockedAnimation,actorDocument} from './ledger-fixtures.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -167,7 +168,7 @@ test('미레는 투명 대기와 걷기 v1 시트를 사용하고 복귀한다',
   image.applyStoryPose({name:'미레',clip:'walk',frameMs:500});
   const walk=lockedAnimation('assets/characters/mire/animations/walk/walk-v1.animation.json');
   const currentActorLedger=actorDocument('companion-mire');
-  const profile=currentActorLedger.sprite_sheet_versions.rows.find(row=>row[0]===walk.animationId&&row[1]===walk.version)[5];
+  const profile=currentActorLedger.sprite_sheet_versions.rows.find(row=>row[0]===walk.animationId&&matchesSheetVersion(walk,row[5],row[1]))[5];
   assert.match(image.texture.key,/character\.mire\.walk/); assert.match(image.frame.name,/:down_right[.]3$/); assert.equal(image.scale,expectedStoryHeight('mire',80)/profile.referenceBodyHeight); assert.deepEqual(image.anchor,[walk.frames[3].anchor.x/walk.frames[3].rect.width,walk.frames[3].anchor.y/walk.frames[3].rect.height]);
   image.applyStoryPose({name:'미레',clip:'idle'});
   assert.match(image.texture.key,/character\.mire\.idle/); assert.match(image.frame.name,/:frame[.]0$/); assert.equal(image.scale,expectedStoryHeight('mire',80)/idleHeight);
