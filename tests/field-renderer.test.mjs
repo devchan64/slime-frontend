@@ -791,3 +791,9 @@ test('건물 그림자 원형·사각형은 형태와 회전을 보존한다',()
  assert.notDeepEqual(currentRotatedPoints,currentRectanglePoints);
  assert.throws(()=>buildBillboardShadowPolygon(1,1,{x:0,y:0},{tileWidth:80,tileHeight:40,shadowShape:'triangle'}),/그림자 형태/);
 });
+
+test('필드 렌더러의 실행 버전과 배포 디렉터리 기준 버전이 일치한다', async () => {
+ const {FIELD_RENDERER_VERSION} = await import('../packages/field-renderer/field-renderer.mjs');
+ const fieldRendererPackage = JSON.parse(await readFile(new URL('../packages/field-renderer/package.json', import.meta.url), 'utf8'));
+ assert.equal(FIELD_RENDERER_VERSION, fieldRendererPackage.version);
+});
