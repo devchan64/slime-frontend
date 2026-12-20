@@ -1,6 +1,6 @@
 import {formatEquipmentItemName} from '../src/client/equipment-validation.mjs';
 import {parseEquipmentHistory} from '../src/client/equipment-history-validation.mjs';
-import {parseEquipmentInventory,EQUIPMENT_SLOT_NAMES} from '../src/client/equipment-validation.mjs';
+import {parseEquipmentInventory,LOADOUT_SLOT_NAMES} from '../src/client/equipment-validation.mjs';
 const EQUIPMENT_HISTORY_LABELS={ACQUIRED:'획득',EQUIPPED:'장착',UNEQUIPPED:'해제',REPAIR_RESERVED:'수리 예약',REPAIRED:'수리 완료',WORN:'전투 마모',REVOKED:'개발자 회수'};
 const EQUIPMENT_IDENTIFIER_PATTERN=/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 function captureEquipmentContext(currentTextClient){
@@ -38,13 +38,13 @@ export async function executeEquipmentCommand(currentTextClient,currentCommandAr
   if(captureEquipmentContext(currentTextClient)!==currentEquipmentContext||currentInventoryPage.playerVersion!==currentTextClient.state?.me.version)throw new Error('장비 조회 중 상태가 바뀌었습니다. state 후 다시 조회하세요.');
   currentTextClient.equipmentInventoryContext={context:currentEquipmentContext,page:currentInventoryPage};
   const currentEquipmentLines=currentInventoryPage.items.map(currentItemEntry=>formatEquipmentItemName(currentItemEntry,'ko').replace(/[\u0000-\u001f\u007f-\u009f]/g,' ')+' ['+currentItemEntry.instanceId+'] '+currentItemEntry.slot+' · 내구도 '+currentItemEntry.currentDurability+'/'+currentItemEntry.maxDurability+' · '+(currentItemEntry.reserved?'예약 중':currentItemEntry.equippedSlot?'장착 중':'미장착'));
-  currentEquipmentLines.push('장착 슬롯: '+EQUIPMENT_SLOT_NAMES.map(currentSlotName=>currentSlotName+'='+(currentInventoryPage.slots[currentSlotName]?.instanceId??'없음')).join(', '));
+  currentEquipmentLines.push('장착 슬롯: '+LOADOUT_SLOT_NAMES.map(currentSlotName=>currentSlotName+'='+(currentInventoryPage.slots[currentSlotName]?.instanceId??'없음')).join(', '));
   if(currentInventoryPage.actionPoints){
    const currentApSummary=currentInventoryPage.actionPoints;
    currentEquipmentLines.push(`기본 최대 AP ${currentApSummary.baseMaxAp} · 장착 ${currentApSummary.totalWeightG} g · 중량 감소 ${currentApSummary.penaltyAp} AP · 최종 최대 AP ${currentApSummary.effectiveMaxAp}`);
    if(currentApSummary.effectiveMaxAp===0)currentEquipmentLines.push('최대 AP가 0입니다. AP가 필요한 행동을 하려면 전투 전에 장비를 가볍게 바꾸세요.');
    for(const [currentInstanceIdentifier,currentPreviewSummary] of Object.entries(currentInventoryPage.equipActionPoints))currentEquipmentLines.push(`장착 미리보기 ${currentInstanceIdentifier}: 최대 AP ${currentPreviewSummary.effectiveMaxAp}`);
-   for(const [currentSlotIdentifier,currentPreviewSummary] of Object.entries(currentInventoryPage.unequipActionPoints))currentEquipmentLines.push(`해제 미리보기 ${currentSlotIdentifier}: 최대 AP ${currentPreviewSummary.effectiveMaxAp}`);
+   for(const [currentSlotIdentifier,currentPreviewSummary] of Object.entries(currentInventoryPage.unequipActionPoints))if(LOADOUT_SLOT_NAMES.includes(currentSlotIdentifier))currentEquipmentLines.push(`해제 미리보기 ${currentSlotIdentifier}: 최대 AP ${currentPreviewSummary.effectiveMaxAp}`);
   }
   if(currentInventoryPage.nextCursor)currentEquipmentLines.push('다음커서: '+currentInventoryPage.nextCursor);
   return currentEquipmentLines.join('\n');
@@ -59,9 +59,9 @@ export async function executeEquipmentCommand(currentTextClient,currentCommandAr
   if(!currentSelectedInstance||currentSelectedInstance.reserved)throw new Error('조회한 장비 중 예약되지 않은 장비를 선택하세요.');
   currentRequestedSlot=currentSelectedInstance.slot;
  }else{
-  if(!EQUIPMENT_SLOT_NAMES.includes(currentTargetIdentifier))throw new Error('목록에 표시된 장비 슬롯을 입력하세요.');
   currentRequestedSlot=currentTargetIdentifier;
  }
+ if(!LOADOUT_SLOT_NAMES.includes(currentRequestedSlot))throw new Error('목록에 표시된 장비 슬롯을 입력하세요.');
  currentTextClient.equipmentInventoryContext=null;
  return currentTextClient.command('/v1/game/equipment/loadout',{slot:currentRequestedSlot,instanceId:currentSelectedInstance?.instanceId??null,expectedInstanceVersion:currentSelectedInstance?.stateVersion??null},()=> '장비 변경 완료. equipment list로 최신 장비를 조회하세요.',{
   fetchStateAfterReceipt:true,readReceiptPlayerVersion:currentCommandResult=>currentCommandResult.playerVersion,

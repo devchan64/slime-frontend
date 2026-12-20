@@ -6,7 +6,7 @@ const {parseEquipmentInventory,mergeEquipmentInventoryPages,formatEquipmentItemN
 function createEquipmentResponse() {
   return {serverTime:100,playerVersion:2,knownEquipmentWeightG:1400,nextCursor:null,slots:{},items:[{
     instanceId:'00000000-0000-0000-0000-000000000001',definitionId:'iron-sword',definitionVersion:1,stateVersion:1,
-    nameTranslations:{ko:'철검',en:'Iron Sword'},description:'철검 설명',slot:'main_hand',equippedSlot:null,reserved:false,
+    nameTranslations:{ko:'철 롱소드',en:'Iron Longsword'},description:'철 롱소드 설명',slot:'main_hand',equippedSlot:null,reserved:false,
     currentDurability:80,maxDurability:80,weightG:1400,statBonus:{attackFlat:2,defenseFlat:0},
   }]};
 }
@@ -19,7 +19,7 @@ test('장착 목록과 내구도 0을 그대로 보존한다',()=>{
 });
 test('잘못된 내구도·버전·무게·번역·슬롯·예약을 거절한다',()=>{
   for(const invalidInstancePatch of [{currentDurability:81},{maxDurability:-1},{weightG:true},{stateVersion:0},
-    {definitionVersion:1.5},{nameTranslations:{ko:'철검'}},{equippedSlot:'feet'},
+    {definitionVersion:1.5},{nameTranslations:{ko:'철 롱소드'}},{equippedSlot:'feet'},
     {reserved:true,equippedSlot:'main_hand'},{statBonus:{attackFlat:-1,defenseFlat:0}},{slot:'unknown'}]) {
     const currentInventoryPage=createEquipmentResponse();
     Object.assign(currentInventoryPage.items[0],invalidInstancePatch);
@@ -75,12 +75,12 @@ test('중량 AP 하한 0과 서버 미리보기를 검증하고 잘못된 응답
 
 test('신규 장비 레벨과 성능 버전은 함께 검증하고 구형 이름은 보존한다',()=>{
  const currentPage=createEquipmentResponse();
- assert.equal(formatEquipmentItemName(currentPage.items[0],'ko'),'철검');
+ assert.equal(formatEquipmentItemName(currentPage.items[0],'ko'),'철 롱소드');
  for(const currentPatch of [{itemLevel:0,performanceVersion:1},{itemLevel:3,performanceVersion:1},{itemLevel:true,performanceVersion:1},{itemLevel:2},{performanceVersion:1},{itemLevel:2,performanceVersion:0}]){
   const currentInvalidPage=createEquipmentResponse();Object.assign(currentInvalidPage.items[0],currentPatch);assert.throws(()=>parseEquipmentInventory(currentInvalidPage),/레벨/);
  }
  Object.assign(currentPage.items[0],{itemLevel:2,performanceVersion:1});
  parseEquipmentInventory(currentPage);
- assert.equal(formatEquipmentItemName(currentPage.items[0],'ko'),'철검 · Lv.2');
- assert.equal(formatEquipmentItemName(currentPage.items[0],'en'),'Iron Sword · Lv.2');
+ assert.equal(formatEquipmentItemName(currentPage.items[0],'ko'),'철 롱소드 · Lv.2');
+ assert.equal(formatEquipmentItemName(currentPage.items[0],'en'),'Iron Longsword · Lv.2');
 });

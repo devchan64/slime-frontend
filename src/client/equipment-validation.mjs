@@ -1,4 +1,6 @@
-export const EQUIPMENT_SLOT_NAMES = ['main_hand', 'off_hand', 'body', 'back', 'feet', 'tool'];
+export const LOADOUT_SLOT_NAMES = ['main_hand', 'body', 'back', 'feet', 'tool'];
+// 이전 응답과 장비 이력에는 현재 장착할 수 없는 슬롯도 남아 있다.
+export const EQUIPMENT_SLOT_NAMES = [...LOADOUT_SLOT_NAMES, 'off_hand'];
 const EQUIPMENT_UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function isEquipmentIdentifier(currentIdentifierValue) {

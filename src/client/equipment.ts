@@ -1,12 +1,13 @@
 import {LocalizedError} from './notice';
 
-import {EQUIPMENT_SLOT_NAMES} from './equipment-validation.mjs';
-export {EQUIPMENT_SLOT_NAMES,parseEquipmentInventory,formatEquipmentItemName} from './equipment-validation.mjs';
-export type EquipmentSlotName = typeof EQUIPMENT_SLOT_NAMES[number];
+import {EQUIPMENT_SLOT_NAMES,LOADOUT_SLOT_NAMES} from './equipment-validation.mjs';
+export {EQUIPMENT_SLOT_NAMES,LOADOUT_SLOT_NAMES,parseEquipmentInventory,formatEquipmentItemName} from './equipment-validation.mjs';
+export type EquipmentSlotName = typeof LOADOUT_SLOT_NAMES[number];
+type StoredEquipmentSlot = typeof EQUIPMENT_SLOT_NAMES[number];
 export type EquipmentInstanceEntry = {
   instanceId: string; definitionId: string; definitionVersion: number; stateVersion: number;
-  nameTranslations: {ko: string; en: string}; description: string; slot: EquipmentSlotName;
-  equippedSlot: EquipmentSlotName | null; reserved: boolean;
+  nameTranslations: {ko: string; en: string}; description: string; slot: StoredEquipmentSlot;
+  equippedSlot: StoredEquipmentSlot | null; reserved: boolean;
   weaponSkill?: {id: string; nameTranslations: {ko: string; en: string}} | null;
   itemLevel?:number; performanceVersion?:number;
   currentDurability: number; maxDurability: number; weightG: number;
@@ -16,9 +17,9 @@ export type EquipmentActionPointSummary = {policyVersion:1;totalWeightG:number;b
 export type EquipmentInventoryPage = {
   actionPoints?:EquipmentActionPointSummary;
   equipActionPoints?:Record<string,EquipmentActionPointSummary>;
-  unequipActionPoints?:Partial<Record<EquipmentSlotName,EquipmentActionPointSummary>>;
+  unequipActionPoints?:Partial<Record<StoredEquipmentSlot,EquipmentActionPointSummary>>;
   serverTime: number; playerVersion: number; items: EquipmentInstanceEntry[];
-  slots: Partial<Record<EquipmentSlotName, EquipmentInstanceEntry>>;
+  slots: Partial<Record<StoredEquipmentSlot, EquipmentInstanceEntry>>;
   knownEquipmentWeightG: number; nextCursor: string | null;
 };
 export type BagEquipmentSelection = {slot: EquipmentSlotName; instanceId: string; pageCursors: string[]};

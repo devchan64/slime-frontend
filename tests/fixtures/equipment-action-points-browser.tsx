@@ -7,7 +7,7 @@ function assertEquipmentBrowser(currentCondition:unknown,currentMessage:string){
 (async()=>{try{
  setLocale(location.hash==='#en'?'en':'ko');
  const currentInstanceIdentifier='11111111-1111-4111-8111-111111111111';
- const currentItemRecord={instanceId:currentInstanceIdentifier,definitionId:'iron-sword',definitionVersion:2,stateVersion:1,nameTranslations:{ko:'중량 검사 검',en:'Weight test sword'},description:'검',slot:'main_hand',equippedSlot:null,reserved:false,currentDurability:80,maxDurability:80,weightG:40000,statBonus:{attackFlat:2,defenseFlat:0}};
+ const currentItemRecord={instanceId:currentInstanceIdentifier,definitionId:'iron-sword',definitionVersion:2,stateVersion:1,nameTranslations:{ko:'중량 검사 롱소드',en:'Weight test longsword'},description:'검',slot:'main_hand',equippedSlot:null,reserved:false,currentDurability:80,maxDurability:80,weightG:40000,statBonus:{attackFlat:2,defenseFlat:0}};
  const currentBaseSummary={policyVersion:1,totalWeightG:0,baseMaxAp:4,penaltyAp:0,effectiveMaxAp:4};
  const currentHeavySummary={policyVersion:1,totalWeightG:40000,baseMaxAp:4,penaltyAp:4,effectiveMaxAp:0};
  let currentInventoryPage:any={serverTime:100,playerVersion:1,items:[currentItemRecord],slots:{},knownEquipmentWeightG:40000,nextCursor:null,actionPoints:currentBaseSummary,equipActionPoints:{[currentInstanceIdentifier]:currentHeavySummary},unequipActionPoints:{}};
@@ -19,7 +19,9 @@ function assertEquipmentBrowser(currentCondition:unknown,currentMessage:string){
  }};
  const renderEquipmentPanel=()=>render(<EquipmentPanel gameSessionClient={currentGameClient} actionsAreDisabled={false} playerStateVersion={currentInventoryPage.playerVersion}/>,currentRootElement);
  renderEquipmentPanel();await new Promise(currentResolveCallback=>setTimeout(currentResolveCallback,250));
- assertEquipmentBrowser(document.querySelectorAll('.equipment-slots button').length===5&&!document.querySelector('.equipment-slots')!.textContent!.includes(t('equipment.offHand')),'폐기된 보조 손을 제외한 장비 슬롯 표시');
+ const displayedSlotLabels=Array.from(document.querySelectorAll('.equipment-slots button strong'),currentSlotLabel=>currentSlotLabel.textContent);
+ const expectedSlotLabels=[t('equipment.mainHand'),t('equipment.body'),t('equipment.back'),t('equipment.feet'),t('equipment.tool')];
+ assertEquipmentBrowser(displayedSlotLabels.length===expectedSlotLabels.length&&expectedSlotLabels.every(currentSlotLabel=>displayedSlotLabels.includes(currentSlotLabel)),'장착 가능한 다섯 슬롯 표시');
  assertEquipmentBrowser(document.body.textContent!.includes(t('equipment.actionPoints',{base:4,weight:0,penalty:0,maximum:4})),'미장착 무게 제외 요약');
  assertEquipmentBrowser(document.body.textContent!.includes(t('equipment.equipAp',{maximum:0})),'장착 전 최대 AP 0 안내');
  currentInventoryPage={...currentInventoryPage,playerVersion:2,items:[{...currentItemRecord,equippedSlot:'main_hand'}],slots:{main_hand:{...currentItemRecord,equippedSlot:'main_hand'}},actionPoints:currentHeavySummary,unequipActionPoints:{main_hand:currentBaseSummary}};

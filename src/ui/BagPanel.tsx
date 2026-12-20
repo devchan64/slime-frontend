@@ -1,6 +1,6 @@
 import {groupBagSupplies} from '../client/bagStacks';
 import {BagItemIcon} from './BagItemIcon';
-import {type BagEquipmentSelection, formatEquipmentDifference, formatEquipmentItemName} from '../client/equipment';
+import {LOADOUT_SLOT_NAMES, type BagEquipmentSelection, formatEquipmentDifference, formatEquipmentItemName} from '../client/equipment';
 import {isHealthFull} from '../client/health-state.mjs';
 import {PlayerCitizenships} from './PlayerCitizenships';
 import {TravelerPermitList} from './TravelerPermitList';
@@ -142,7 +142,9 @@ export function BagPanel({me, gameSessionClient, actionsAreDisabled = true, subm
         <button class="secondary" disabled={currentRequestPending||!currentInventoryPage.nextCursor} onClick={()=>void loadBagInventory([...equipmentPageCursorHistory,currentInventoryPage.nextCursor!],true)}>{translateBagText('app.bagNextPage')}</button>
       </nav>}
       {currentBagCategory==='equipment' && !!currentInventoryPage.items.length && <><h3>{translateBagText('equipment.title')}</h3><ul class="bag-items">
-        {currentInventoryPage.items.map(currentEquipmentEntry => <li key={currentEquipmentEntry.instanceId}>
+        {currentInventoryPage.items.map(currentEquipmentEntry => {
+          const currentLoadoutSlot = LOADOUT_SLOT_NAMES.find(currentSlotName => currentSlotName === currentEquipmentEntry.slot);
+          return <li key={currentEquipmentEntry.instanceId}>
           <div><BagItemIcon itemId={currentEquipmentEntry.definitionId} kind="equipment"/><strong>{formatEquipmentItemName(currentEquipmentEntry,currentLocaleCode)}</strong><span>{translateBagText(currentEquipmentEntry.reserved ? 'equipment.reserved' : currentEquipmentEntry.equippedSlot ? 'equipment.equipped' : 'equipment.emptySlot')}</span></div>
           <p>{translateBagText('equipment.durability')} {currentEquipmentEntry.currentDurability}/{currentEquipmentEntry.maxDurability} · {currentEquipmentEntry.weightG} g</p>
           <details ref={currentEquipmentEntry.instanceId === initialBagSelection?.instanceId ? restoredEquipmentDetails : undefined}><summary>{translateBagText('equipment.compareDetails')}</summary>
@@ -154,13 +156,14 @@ export function BagPanel({me, gameSessionClient, actionsAreDisabled = true, subm
               name:currentEquipmentEntry.weaponSkill.nameTranslations[currentLocaleCode],
               level:me.skills[currentEquipmentEntry.weaponSkill.id] ?? 0,
             })}</p>}
-            {openEquipmentLoadout && <button class="secondary compact" onClick={() => openEquipmentLoadout({
-              slot:currentEquipmentEntry.slot, instanceId:currentEquipmentEntry.instanceId, pageCursors:equipmentPageCursorHistory,
+            {openEquipmentLoadout && currentLoadoutSlot && <button class="secondary compact" onClick={() => openEquipmentLoadout({
+              slot:currentLoadoutSlot, instanceId:currentEquipmentEntry.instanceId, pageCursors:equipmentPageCursorHistory,
             })}>{translateBagText('equipment.manageLoadout')}</button>}
           </details>
           <button class="secondary compact" onClick={() => setHistoryInstanceIdentifier(currentEquipmentEntry.instanceId)}>{translateBagText('equipment.history')}</button>
           {currentEquipmentEntry.currentDurability === 0 && <p>{translateBagText('equipment.broken')}</p>}
-        </li>)}
+        </li>;
+        })}
       </ul></>}
       {currentBagCategory==='permits' && <>
         <PlayerCitizenships currentCitizenshipSummary={me.citizenshipSummary} initiallyShowDetails/>

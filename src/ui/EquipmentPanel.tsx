@@ -3,11 +3,11 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Client } from '../client/api';
 import { ApiError } from '../client/response';
 import { LocalizedError, noticeText, type Notice } from '../client/notice';
-import { formatEquipmentDifference, formatEquipmentItemName, EQUIPMENT_SLOT_NAMES, parseEquipmentInventory, type EquipmentInventoryPage, type EquipmentInstanceEntry, type EquipmentSlotName, type EquipmentLoadoutCommand, type BagEquipmentSelection } from '../client/equipment';
+import { formatEquipmentDifference, formatEquipmentItemName, LOADOUT_SLOT_NAMES, parseEquipmentInventory, type EquipmentInventoryPage, type EquipmentInstanceEntry, type EquipmentSlotName, type EquipmentLoadoutCommand, type BagEquipmentSelection } from '../client/equipment';
 import { useTranslation } from '../i18n';
 import './equipment.css';
 
-const EQUIPMENT_SLOT_LABEL_KEYS = {main_hand:'mainHand', off_hand:'offHand', body:'body', back:'back', feet:'feet', tool:'tool'} as const;
+const EQUIPMENT_SLOT_LABEL_KEYS = {main_hand:'mainHand', body:'body', back:'back', feet:'feet', tool:'tool'} as const;
 
 
 export function EquipmentPanel({gameSessionClient, actionsAreDisabled, playerStateVersion, initialBagSelection, returnToBagSelection}: {
@@ -105,7 +105,7 @@ export function EquipmentPanel({gameSessionClient, actionsAreDisabled, playerSta
         penalty:currentInventoryPage.actionPoints.penaltyAp,maximum:currentInventoryPage.actionPoints.effectiveMaxAp})}</p>}
       {currentInventoryPage.actionPoints?.effectiveMaxAp===0&&<p role="alert">{translateEquipmentText('equipment.zeroActionPoints')}</p>}
       <div class="equipment-slots" role="group" aria-label={translateEquipmentText('equipment.slots')}>
-        {EQUIPMENT_SLOT_NAMES.filter(currentSlotName => currentSlotName !== 'off_hand').map(currentSlotName => <button key={currentSlotName} class="secondary" aria-pressed={selectedEquipmentSlot === currentSlotName} onClick={() => setSelectedEquipmentSlot(currentSlotName)}>
+        {LOADOUT_SLOT_NAMES.map(currentSlotName => <button key={currentSlotName} class="secondary" aria-pressed={selectedEquipmentSlot === currentSlotName} onClick={() => setSelectedEquipmentSlot(currentSlotName)}>
           <strong>{translateEquipmentText(`equipment.${EQUIPMENT_SLOT_LABEL_KEYS[currentSlotName]}`)}</strong><span>{currentInventoryPage.slots[currentSlotName]?formatEquipmentItemName(currentInventoryPage.slots[currentSlotName]!,currentLocaleCode):translateEquipmentText('equipment.emptySlot')}</span>
         </button>)}
       </div>

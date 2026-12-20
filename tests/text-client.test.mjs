@@ -529,16 +529,18 @@ function createSkillActionPlayer() {
     battleSkillSlotLimit: 5, skillDefinitions: {
       scouting: { name: '정찰', actions: [] },
       two_handed_swordsmanship: { name: '롱소드 검술', actions: [
-        { actionId: 'strike', name: '검격', requiredLevel: 1, apCost: 3, powerBasisPoints: 12000, requiredEquipment: 'two_handed_sword' },
-        { actionId: 'finisher', name: '마무리', requiredLevel: 3, apCost: 5, powerBasisPoints: 16000, requiredEquipment: 'two_handed_sword' },
+        { actionId: 'two_hand_cut', name: '베기', requiredLevel: 1, apCost: 3, powerBasisPoints: 11000, requiredEquipment: 'two_handed_sword' },
+        { actionId: 'two_hand_sweep', name: '큰 궤적 베기', requiredLevel: 3, apCost: 6, powerBasisPoints: 20000, requiredEquipment: 'two_handed_sword' },
+        { actionId: 'two_hand_crushing_cut', name: '분쇄 베기', requiredLevel: 6, apCost: 10, powerBasisPoints: 32500, requiredEquipment: 'two_handed_sword' },
       ] },
     } };
 }
 
 test('스킬 액션의 레벨 조건과 전투 실행 조건을 구분한다', () => {
   const renderedSkillText = formatPlayerSkills(createSkillActionPlayer());
-  assert.match(renderedSkillText, /검격 \[strike\] · 레벨 조건 충족 · 3 AP · 위력 배율 1.2 · 필요 장비: 롱소드/);
-  assert.match(renderedSkillText, /마무리 \[finisher\] · Lv.3 필요/);
+  assert.match(renderedSkillText, /베기 \[two_hand_cut\] · 레벨 조건 충족 · 3 AP · 위력 배율 1\.1 · 필요 장비: 롱소드/);
+  assert.match(renderedSkillText, /큰 궤적 베기 \[two_hand_sweep\] · Lv\.3 필요 · 6 AP · 위력 배율 2 · 필요 장비: 롱소드/);
+  assert.match(renderedSkillText, /분쇄 베기 \[two_hand_crushing_cut\] · Lv\.6 필요 · 10 AP · 위력 배율 3\.25 · 필요 장비: 롱소드/);
   assert.match(renderedSkillText, /정찰 \[scouting\] Lv.0 · 효과 미활성/);
   assert.match(renderedSkillText, /AP·장비·턴·대상 조건/);
 });
@@ -548,7 +550,7 @@ test('사용 잠금은 레벨·슬롯을 보존하여 표시하고 내부 출처
   currentPlayerState.skillUseLocks = { two_handed_swordsmanship: { reason: 'book_sold', bookId: 'private-book', sourceId: 'private-source' } };
   const renderedSkillText = formatPlayerSkills(currentPlayerState);
   assert.match(renderedSkillText, /Lv.2 · 슬롯 지정 · 사용 잠금/);
-  assert.match(renderedSkillText, /검격 \[strike\] · 사용 잠금/);
+  assert.match(renderedSkillText, /베기 \[two_hand_cut\] · 사용 잠금/);
   assert.doesNotMatch(renderedSkillText, /레벨 조건 충족|private-book|private-source/);
   assert.equal(currentPlayerState.skills.two_handed_swordsmanship, 2);
 });
