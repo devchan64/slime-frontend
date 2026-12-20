@@ -3,6 +3,10 @@ import {playActorSpriteFrame,selectActorSpriteAction} from './animation/actorSpr
 import {CellAnimation,validateCellAnimation,type CellClip} from './animation/cellAnimation';
 import type Phaser from 'phaser';
 import {actors} from './story-actor-catalog';
+import fieldHeightPercent from './field-height-percent.json';
+
+// 키 비교 원장에서 내보낸 가람 대비 비율을 필드에만 적용한다.
+const storyHeightPercentages = new Map(Object.entries(fieldHeightPercent));
 
 import {registeredMonsterSheets} from './animation/monster-field-catalog';
 import {registeredMonsterSources} from './animation/monster-source-catalog';
@@ -138,10 +142,12 @@ export async function loadStoryActors(names:string[]){
         throw Error(currentActorSheet.key);
     }
     const image=scene.add.image(x,y,entry.sheets[0].key).setData('fieldActorVisibility',true);
+    // 대기와 걷기의 셀 여백은 달라도 같은 신장과 프레임별 발 앵커를 사용한다.
+    const fieldBodyHeight = height * (storyHeightPercentages.get(entry.actorId) ?? 100) / 100;
     const applyPose=(current:StoryActorPose)=>{
       const elapsed=current.frameMs??0;
       const left=current.direction==='left'||current.direction?.endsWith('_left')===true;
-      renderCompanionMotion(image,entry.actions,height,elapsed,current.clip==='walk'?elapsed:undefined,left);
+      renderCompanionMotion(image,entry.actions,fieldBodyHeight,elapsed,current.clip==='walk'?elapsed:undefined,left);
     };
     image.setData('applyStoryPose',applyPose);
     applyPose(pose);

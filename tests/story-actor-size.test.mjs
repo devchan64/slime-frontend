@@ -43,8 +43,9 @@ test('재사용한 동료 시트의 첫 프레임에도 발 위치와 배율을 
       setOrigin(x,y){this.anchor=[x,y];return this;},setScale(value){this.scale=value;return this;},once(){}};
     const scene={textures:createStoryTextureManager(),add:{image:()=>Object.assign(image,{scene})},events:{on(){}}};
     drawStoryActor(scene,{name:actorName,direction:'right'},0,0,160);
-  const currentActorLedger=actorDocument('companion-'+actorId);
-    assert.equal(image.scale,160/Number(currentActorLedger.sprite_action_bindings.rows.find(row=>row[2]==='idle')[7]));
+    const expectedFieldHeight = actorId==='raon' ? 184 : 158.4;
+    const currentActorLedger=actorDocument('companion-'+actorId);
+    assert.equal(image.scale,expectedFieldHeight/Number(currentActorLedger.sprite_action_bindings.rows.find(row=>row[2]==='idle')[7]));
     assert.deepEqual(image.anchor,[firstFrame.anchor.x/firstFrame.rect.width,firstFrame.anchor.y/firstFrame.rect.height]);
     if(actorId==='raon'){
       const idleTexture=image.texture.key;
@@ -55,7 +56,7 @@ test('재사용한 동료 시트의 첫 프레임에도 발 위치와 배율을 
         image.applyStoryPose({name:actorName,clip,frameMs});
         assert.equal(image.texture.key===idleTexture,clip==='idle');
         assert.ok(image.frame.name.endsWith(':frame.'+index),image.frame.name);
-        assert.equal(image.scale,160/Number(currentActorLedger.sprite_action_bindings.rows.find(row=>row[2]===clip)[7]));
+        assert.equal(image.scale,expectedFieldHeight/Number(currentActorLedger.sprite_action_bindings.rows.find(row=>row[2]===clip)[7]));
       }
     }
   }
@@ -90,7 +91,8 @@ for (const [id,name,idleCount] of [['yuna','유나',15],['doyun','도윤',18],
 test(`${name} 대기 ${idleCount}장과 걷기의 6fps 재생, 양방향 앵커와 대기 복귀`,async()=>{
   const usesMonsterSheet=id==='serk';
   const bindings=actorDocument((usesMonsterSheet?'monster-':'companion-')+id).sprite_action_bindings.rows;
-  const scaleFor=action=>usesMonsterSheet?80/252:80/Number(bindings.find(row=>row[1]==='story'&&row[2]===action)[7]);
+  const expectedFieldHeight = {yuna:80,doyun:92,serk:90.4,harin:76,mora:88,daon:76.8,seorin:81.6,mugyeom:88,roen:76}[id];
+  const scaleFor=action=>usesMonsterSheet?expectedFieldHeight/252:expectedFieldHeight/Number(bindings.find(row=>row[1]==='story'&&row[2]===action)[7]);
   const anchors={};
   const frameIds={};
   const sizes={};
@@ -152,14 +154,14 @@ test('미레는 투명 대기와 걷기 v1 시트를 사용하고 복귀한다',
   const scene={textures:createStoryTextureManager(),add:{image:()=>Object.assign(image,{scene})},events:{on(){}}};
   draw(scene,{name:'미레',clip:'idle'},0,0,80);
   const idleHeight=Number(actorDocument('companion-mire').sprite_action_bindings.rows.find(row=>row[2]==='idle')[7]);
-  assert.match(image.texture.key,/character\.mire\.idle/); assert.match(image.frame.name,/:frame[.]0$/); assert.equal(image.scale,80/idleHeight);
+  assert.match(image.texture.key,/character\.mire\.idle/); assert.match(image.frame.name,/:frame[.]0$/); assert.equal(image.scale,79.2/idleHeight);
   image.applyStoryPose({name:'미레',clip:'walk',frameMs:500});
   const walk=lockedAnimation('assets/characters/mire/animations/walk/walk-v1.animation.json');
   const currentActorLedger=actorDocument('companion-mire');
   const profile=currentActorLedger.sprite_sheet_versions.rows.find(row=>row[0]===walk.animationId&&row[1]===walk.version)[5];
-  assert.match(image.texture.key,/character\.mire\.walk/); assert.match(image.frame.name,/:down_right[.]3$/); assert.equal(image.scale,80/profile.referenceBodyHeight); assert.deepEqual(image.anchor,[walk.frames[3].anchor.x/walk.frames[3].rect.width,walk.frames[3].anchor.y/walk.frames[3].rect.height]);
+  assert.match(image.texture.key,/character\.mire\.walk/); assert.match(image.frame.name,/:down_right[.]3$/); assert.equal(image.scale,79.2/profile.referenceBodyHeight); assert.deepEqual(image.anchor,[walk.frames[3].anchor.x/walk.frames[3].rect.width,walk.frames[3].anchor.y/walk.frames[3].rect.height]);
   image.applyStoryPose({name:'미레',clip:'idle'});
-  assert.match(image.texture.key,/character\.mire\.idle/); assert.match(image.frame.name,/:frame[.]0$/); assert.equal(image.scale,80/idleHeight);
+  assert.match(image.texture.key,/character\.mire\.idle/); assert.match(image.frame.name,/:frame[.]0$/); assert.equal(image.scale,79.2/idleHeight);
 });
 
 test('분리 시트의 실제 클립에 필요한 프로필이 없거나 잘못되면 시트와 동작을 알린다', async () => {
