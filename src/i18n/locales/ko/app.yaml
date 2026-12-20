@@ -181,6 +181,8 @@ gameSettings: 게임설정
 developerNewName: 새 계정 닉네임
 developerRename: 닉네임 변경
 developerNameChanged: 계정 닉네임을 변경했습니다.
+developerTargetHealth: 설정할 HP
+developerSetHealth: HP 적용
 developerRestoreHealth: 체력 모두 회복
 developerMapMove: 맵 이동
 developerMapDestination: 목적지 맵

@@ -181,6 +181,8 @@ gameSettings: Game settings
 developerNewName: New account nickname
 developerRename: Change nickname
 developerNameChanged: Account nickname updated.
+developerTargetHealth: Target HP
+developerSetHealth: Set HP
 developerRestoreHealth: Restore full HP
 developerMapMove: Move to map
 developerMapDestination: Destination map

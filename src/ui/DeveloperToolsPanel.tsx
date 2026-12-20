@@ -17,6 +17,7 @@ const DEVELOPER_ASSET_NAMES:DeveloperAssetName[]=['CP','SP','P'];
 
 export function DeveloperToolsPanel({gameSessionClient,actionsAreDisabled,children,onAccessVerified,onStoryRestarted}:{onStoryRestarted?:(generation:number)=>void;onAccessVerified?:()=>void;children?:ComponentChildren;gameSessionClient:Client;actionsAreDisabled:boolean}){
  const {t:translateDeveloperText,locale:currentDisplayLocale}=useTranslation();
+ const [requestedHp,setRequestedHp]=useState('');
  const [requestedNickname,setRequestedNickname]=useState('');
  const [currentStorySceneEntries,setCurrentStorySceneEntries]=useState<{sceneId:string;title:string;steps?:{beatIndex:number;label:string;slot?:string|null}[]}[]>([]);
  const [currentCompletedStoryScenes,setCurrentCompletedStoryScenes]=useState<string[]>([]);
@@ -174,6 +175,11 @@ export function DeveloperToolsPanel({gameSessionClient,actionsAreDisabled,childr
   }
  }
  if(!currentAccessAllowed)return currentNoticeMessage?<p role="status">{noticeText(currentNoticeMessage,currentDisplayLocale,translateDeveloperText)}</p>:null;
+ const healthLocked=actionsAreDisabled||currentResetPending||currentRequestBusy||currentRequestUncertain
+  ||!gameSessionClient.state||!['FIELD','AWAY'].includes(gameSessionClient.state.me.mode)
+  ||!!gameSessionClient.state.battle||!!gameSessionClient.state.reservation;
+ const hpValid=requestedHp!==''&&Number.isInteger(Number(requestedHp))&&Number(requestedHp)>=0
+  &&Number(requestedHp)<=(gameSessionClient.state?.me.maxHp??0);
  return <section class="card developer-menu" aria-label={translateDeveloperText('app.developerTitle')}>
   <div class="developer-menu-heading">
   <button class="secondary" aria-expanded={currentPanelOpened} disabled={currentRequestBusy||currentRequestUncertain||currentResetPending} onClick={()=>{
@@ -202,16 +208,34 @@ export function DeveloperToolsPanel({gameSessionClient,actionsAreDisabled,childr
      ||!['LOBBY','FIELD','AWAY'].includes(gameSessionClient.state.me.mode)||!!gameSessionClient.state.battle||!!gameSessionClient.state.reservation
      ||!requestedNickname.trim()||requestedNickname.trim()===gameSessionClient.state.me.name}>{translateDeveloperText('app.developerRename')}</button>
    </form>}
-   {gameSessionClient.state&&<div class="developer-health">
+   {gameSessionClient.state&&<form class="developer-health" onSubmit={event=>{
+    event.preventDefault();
+    if(healthLocked||!hpValid||!event.currentTarget.checkValidity())return;
+    const hp=Number(requestedHp);
+    void runDeveloperPanelAction(async()=>{
+     await gameSessionClient.command('/v1/developer/health',{hp});
+     if(matchesCurrentDeveloperSession()){
+      setRequestedHp('');
+      await loadDeveloperPanelData();
+     }
+    });
+   }}>
     <span aria-live="polite">HP {gameSessionClient.state.me.hp} / {gameSessionClient.state.me.maxHp}</span>
-    <button class="secondary compact" disabled={actionsAreDisabled||currentResetPending||currentRequestBusy||currentRequestUncertain
-     ||!['FIELD','AWAY'].includes(gameSessionClient.state.me.mode)||!!gameSessionClient.state.battle||!!gameSessionClient.state.reservation
-     ||isHealthFull(gameSessionClient.state.me)} onClick={()=>void runDeveloperPanelAction(async()=>{
+    <label>{translateDeveloperText('app.developerTargetHealth')}
+     <input type="number" inputMode="numeric" required min={0} max={gameSessionClient.state.me.maxHp} step={1}
+      placeholder={`0–${gameSessionClient.state.me.maxHp}`} value={requestedHp} disabled={healthLocked}
+      onInput={event=>setRequestedHp(event.currentTarget.value)}/>
+    </label>
+    <button class="compact" type="submit" disabled={healthLocked||!hpValid}>{translateDeveloperText('app.developerSetHealth')}</button>
+    <button type="button" class="secondary compact" disabled={healthLocked||isHealthFull(gameSessionClient.state.me)}
+     onClick={()=>void runDeveloperPanelAction(async()=>{
       await gameSessionClient.command('/v1/developer/restore-health');
-      if(matchesCurrentDeveloperSession())await loadDeveloperPanelData();
+      if(matchesCurrentDeveloperSession()){
+       setRequestedHp('');
+       await loadDeveloperPanelData();
+      }
      })}>{translateDeveloperText('app.developerRestoreHealth')}</button>
-
-   </div>}
+   </form>}
    <fieldset class="developer-adjustment" disabled={currentResetPending||currentRequestBusy||currentRequestUncertain||currentMutationBlocked}>
     <legend>{translateDeveloperText('app.developerBalance')}</legend>
     <div class="developer-form-grid">
