@@ -6,11 +6,9 @@ import {readFileSync} from 'node:fs';
 import {parse} from 'yaml';
 
 // 선택한 원본과 실제 필드 출력의 차이를 검출한다. 캐릭터별 기대값은 따로 관리하지 않는다.
-const spriteAssetLock = parse(readFileSync(new URL('../sprite-assets.lock.yaml',import.meta.url),'utf8'));
-const heightSourceRecord = spriteAssetLock.files.find(record => /^assets\/characters\/field-heights-v[0-9]+\.yaml$/.test(record.source_path));
-const fieldHeightSource = parse(readFileSync(new URL('../../slime-assets/'+heightSourceRecord.source_path,import.meta.url),'utf8'));
 function expectedStoryHeight(storyActorId, referencePixelHeight) {
-  const actorHeightPercent = fieldHeightSource.heightPercent[storyActorId];
+  const currentActorProfile=actorDocument((storyActorId==='serk'?'monster-':'companion-')+storyActorId).sprite_profiles;
+  const actorHeightPercent=currentActorProfile.rows[0][currentActorProfile.columns.indexOf('height_percent')];
   assert.ok(actorHeightPercent > 0, storyActorId);
   return referencePixelHeight * actorHeightPercent / 100;
 }

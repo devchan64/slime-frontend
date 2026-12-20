@@ -1,9 +1,6 @@
 schema_version: 1
 repository: slime-assets
 files:
-- path: assets/characters/field-heights-v2.yaml
-  source_path: assets/characters/field-heights-v2.yaml
-  sha256: 94c9e8e40f4e40a3f7471ac672fe1bcc0e93f8bb2a362c81b2b648cfaa0054db
 - path: assets/maps/sprite-display-properties.yaml
   source_path: assets/maps/sprite-display-properties.yaml
   sha256: fe03c78383de9452242efdda486060e2b7751287692f3328612027478145461d

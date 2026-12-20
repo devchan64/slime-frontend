@@ -20,7 +20,7 @@ const selectedLogArea = interfaceAssetsSelected ? 'ui-assets' : spriteAssetsSele
 const selectedLockFilename = interfaceAssetsSelected ? 'ui-assets.lock.yaml' : spriteAssetsSelected ? 'sprite-assets.lock.yaml' : 'map-assets.lock.yaml';
 const selectedSourceDirectory = interfaceAssetsSelected ? 'assets/ui' : spriteAssetsSelected ? 'assets/sprites' : 'assets/tiles';
 const allowedTargetPattern = interfaceAssetsSelected ? /^assets\/ui\/[\w./-]+$/ : spriteAssetsSelected ? /^(?:assets\/(characters|effects|monsters|structures)\/[\w./-]+|assets\/maps\/sprite-display-properties\.yaml)$/ : /^assets\/(terrain|world|backgrounds)\/[\w./-]+$/;
-const allowedSourcePattern = interfaceAssetsSelected ? /^assets\/ui\/[\w./-]+$/ : spriteAssetsSelected ? /^(?:assets\/characters\/field-heights-v[1-9]\d*\.yaml|assets\/(characters\/[\w-]+\/(animations|emotion-cutins)|sprites\/(effects|monsters|structures)|billboards|buildings)\/[\w./-]+|assets\/maps\/sprite-display-properties\.yaml)$/ : /^assets\/(tiles\/(terrain|buildings|decals)|backgrounds)\/[\w./-]+$/;
+const allowedSourcePattern = interfaceAssetsSelected ? /^assets\/ui\/[\w./-]+$/ : spriteAssetsSelected ? /^(?:assets\/(characters\/[\w-]+\/(animations|emotion-cutins)|sprites\/(effects|monsters|structures)|billboards|buildings)\/[\w./-]+|assets\/maps\/sprite-display-properties\.yaml)$/ : /^assets\/(tiles\/(terrain|buildings|decals)|backgrounds)\/[\w./-]+$/;
 
 const assetRepositoryDirectory = realpathSync(resolve(frontendRootDirectory, '../slime-assets'));
 function readUniqueDocument(documentFilePath) {
@@ -77,28 +77,7 @@ try {
     verifiedAssetRecords.push(currentSourcePath);
   }
   if (spriteAssetsSelected) {
-    const fieldHeightLocks = assetLockRecord.files.filter(currentLockRecord =>
-      registeredSourcePaths.get(currentLockRecord.source_path)?.managementId === 'sprite.metadata.characters.field-heights');
-    if (fieldHeightLocks.length !== 1) throw Error('필드 신장 에셋을 한 버전만 선택하세요.');
-    const selectedHeightLock = fieldHeightLocks[0];
-    const fieldHeightBytes = readFileSync(resolve(assetRepositoryDirectory, selectedHeightLock.source_path));
-    if (createHash('sha256').update(fieldHeightBytes).digest('hex') !== selectedHeightLock.sha256)
-      throw Error('필드 신장 원본 변경');
-    const fieldHeightDocument = parseDocument(fieldHeightBytes.toString('utf8'), {uniqueKeys:true});
-    if (fieldHeightDocument.errors.length) throw fieldHeightDocument.errors[0];
-    const fieldHeightSettings = fieldHeightDocument.toJS({maxAliasCount:0});
-    if (!fieldHeightSettings || Object.keys(fieldHeightSettings).sort().join() !== 'heightPercent,referenceHeightCm,referenceHeightPx'
-        || fieldHeightSettings.referenceHeightPx !== HUMAN_BODY_HEIGHT
-        || fieldHeightSettings.referenceHeightCm !== HUMAN_BODY_HEIGHT * 2
-        || !fieldHeightSettings.heightPercent || Array.isArray(fieldHeightSettings.heightPercent)
-        || typeof fieldHeightSettings.heightPercent !== 'object'
-        || !Object.keys(fieldHeightSettings.heightPercent).length)
-      throw Error('필드 기준 신장과 렌더러 높이 불일치');
-    for (const [fieldActorIdentifier, fieldHeightPercentage] of Object.entries(fieldHeightSettings.heightPercent)) {
-      if (!/^[a-z][a-z0-9-]*$/.test(fieldActorIdentifier) || fieldActorIdentifier === 'garam'
-          || !Number.isFinite(fieldHeightPercentage) || fieldHeightPercentage <= 0)
-        throw Error('필드 신장 비율 오류 '+fieldActorIdentifier);
-    }
+    if(HUMAN_BODY_HEIGHT!==80)throw Error('가람 기준 신장 160cm는 필드 80px입니다.');
     const currentActorLedger=loadActorLedger(assetRepositoryDirectory,assetLockRecord.files,process.argv.includes('--check') || process.argv.includes('--require-lock'));
     preparePlayerCatalog(currentActorLedger.files,assetRepositoryDirectory,resolve(frontendRootDirectory,'src/game/animation'),process.argv.includes('--check'),currentActorLedger);
     prepareMonsterActorModules(currentActorLedger.files,assetRepositoryDirectory,resolve(frontendRootDirectory,'src/game/animation'),process.argv.includes('--check'),currentActorLedger.settings);
@@ -106,7 +85,7 @@ try {
       resolve(frontendRootDirectory,'src/game/story-actor-catalog.ts'),process.argv.includes('--check'),currentActorLedger);
     prepareCompanionBattleCatalog(currentActorLedger,resolve(frontendRootDirectory,'src/game/animation/companion-battle-catalog.ts'),process.argv.includes('--check'));
     currentActorLedger.saveLock();
-    generateSheets(frontendRootDirectory,currentActorLedger.sources,fieldHeightSettings.heightPercent);
+    generateSheets(frontendRootDirectory,currentActorLedger.sources,currentActorLedger.actorHeightPercentages);
     for (const currentRegistryRecord of registeredSourcePaths.values()) {
       // 폐기 원본은 이력 보존 대상이며 활성 스프라이트 해상도 검증에서 제외한다.
       if (currentRegistryRecord.source.lifecycle_status === 'retired') continue;

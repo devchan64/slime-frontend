@@ -20,6 +20,8 @@ export function loadActorLedger(assetRepositoryRoot,registeredAssetFiles,checkEx
   if(schemaVersion!==3||generation!==hashLedgerBytes(JSON.stringify({actors,schemaVersion,tables})))throw Error('테이블 원장 세대 불일치');
   const currentTableHashes={actors};
   const currentActorDocuments=[];
+  const actorHeightPercentages=new Map();
+  const registeredProfileIds=new Set();
   for(const [currentFileName,currentFileHash] of Object.entries(actors)){
     if(!/^actors\/(player|monster|companion)-[a-z][a-z0-9_-]*\.yaml$/.test(currentFileName))throw Error('캐릭터 원장 경로 오류');
     const currentFileBytes=readLedgerFile(currentFileName);
@@ -28,6 +30,18 @@ export function loadActorLedger(assetRepositoryRoot,registeredAssetFiles,checkEx
     const currentProfiles=currentActorDocument.sprite_profiles.rows;
     if(currentProfiles.length!==1||(currentProfiles[0][1]==='companion' && currentProfiles[0][0].length>64)||currentFileName!=='actors/'+currentProfiles[0][1]+'-'+currentProfiles[0][0]+'.yaml')
       throw Error('캐릭터 원장 소유자 오류 '+currentFileName);
+    const [actorProfileId,actorProfileKind,,,,actorHeightPercent]=currentProfiles[0];
+    if(currentActorDocument.sprite_profiles.columns.join(' ')!=='profile_id actor_kind display_name artwork_direction retired height_percent'
+        || currentProfiles[0].length!==6 || registeredProfileIds.has(actorProfileId))
+      throw Error('캐릭터 프로필 열 또는 ID 중복 오류 '+currentFileName);
+    registeredProfileIds.add(actorProfileId);
+    if(actorHeightPercent!==null){
+      if(!Number.isInteger(actorHeightPercent)||actorHeightPercent<=0||actorHeightPercent>2147483647)
+        throw Error('캐릭터 키 비율 오류 '+actorProfileId);
+      actorHeightPercentages.set(actorProfileId,actorHeightPercent);
+    }
+    if(actorProfileKind==='player' && actorProfileId==='default' && actorHeightPercent!==100)
+      throw Error('가람 기준 비율 오류');
     currentActorDocuments.push(currentActorDocument);
   }
   function readActorRows(currentTableName){
@@ -118,5 +132,5 @@ export function loadActorLedger(assetRepositoryRoot,registeredAssetFiles,checkEx
     if(readFileSync(currentLockPath,'utf8')!==currentLockText)throw Error('스프라이트 DB 잠금 갱신 필요');
   }
   function saveLock(){if(!checkExistingModules)writeFileSync(currentLockPath,currentLockText);}
-  return {saveLock,sources:currentSourceProfiles,settings:currentActorSettings,stories:currentStoryProfiles,files:registeredAssetFiles.filter(record=>currentSelectedPaths.has(record.source_path))};
+  return {saveLock,actorHeightPercentages:Object.fromEntries(actorHeightPercentages),sources:currentSourceProfiles,settings:currentActorSettings,stories:currentStoryProfiles,files:registeredAssetFiles.filter(record=>currentSelectedPaths.has(record.source_path))};
 }
