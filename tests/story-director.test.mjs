@@ -204,14 +204,14 @@ test('도착 직후 화면 밖 화자의 초상과 카메라는 함께 멈추고
   const stage={mapId:'broken-quarry',anchors:{ridge:[18,14]},cast:{}};
   const cue={op:'parallel',children:[
     {id:'overlook',op:'camera',focus:'ridge',durationMs:600,zoom:.75},
-    {id:'lookout',op:'say',actor:'라온',portrait:'raon-face-v2',text:'두 길을 모두 살펴봐.'},
+    {id:'lookout',op:'say',actor:'라온',portrait:'raon-face-v1',text:'두 길을 모두 살펴봐.'},
   ]};
   const start={sceneId:'ridge',beatIndex:0,fieldStage:stage};
   const arrived={...start,beatIndex:1,fieldStage:{...stage,directions:[cue]}};
   const track=confirmedDirection(start,arrived,100,null,field);
   track.pause(400);
   const paused=track.sample(900);
-  assert.deepEqual(paused.pictures,[{asset:'raon-face-v2',actor:'라온',alt:'라온'}]);
+  assert.deepEqual(paused.pictures,[{asset:'raon-face-v1',actor:'라온',alt:'라온'}]);
   assert.deepEqual(paused.camera.cell,[18,14]);
   assert.equal(paused.camera.t,.5);
   assert.deepEqual(paused.actors,[]);

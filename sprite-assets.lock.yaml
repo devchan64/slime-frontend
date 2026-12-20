@@ -660,16 +660,13 @@ files:
   sha256: efd944582724c757d679bb20e98bf0c535abd44acf51d030fe2c3bef30acf6ec
 - path: assets/structures/bridge-timber-components-v1.png
   source_path: assets/buildings/bridge-timber-components-v1.png
-  sha256: 785058d1d920b29296245a6827a8f319d9c212ba29891a718235975634711663
+  sha256: 0cc949e770151b164c0972d677b1863821e68a5298557663cb56d03ff23bdffb
 - path: assets/structures/bridge-stone-components-v1.png
   source_path: assets/buildings/bridge-stone-components-v1.png
   sha256: 9876f1fd54fc3db232501f4d861b83e65cde16f2923434f2695f026168b6f846
 - path: assets/structures/bridge-connection-details-v1.png
   source_path: assets/buildings/bridge-connection-details-v1.png
   sha256: 839d0e898b1c356895615ff240101681d73c74b8057ecda78ea27d4a05d9eea0
-- path: assets/structures/bridge-timber-components-v2.png
-  source_path: assets/buildings/bridge-timber-components-v2.png
-  sha256: 0cc949e770151b164c0972d677b1863821e68a5298557663cb56d03ff23bdffb
 - path: assets/structures/granary-flats-ripe-wheat-v1.png
   source_path: assets/billboards/granary-flats-ripe-wheat-v1.png
   sha256: d8772fdde95ac234b617a319a04b227a2e1ba84807f29f1eeb44aacb5d6fbbbe
@@ -943,6 +940,18 @@ files:
 - path: assets/structures/town-grainstead-cottage-thatch-guide-v1.png
   source_path: assets/buildings/town-grainstead-cottage-thatch-guide-v1.png
   sha256: d84b4860203bb7e23462e55c773ecf852de03bcf09724db26066ee0131ac096f
+- path: assets/structures/town-grainstead-farm-house-v1.png
+  source_path: assets/buildings/town-grainstead-farm-house-v1.png
+  sha256: eb4b8071066749e5bb6c3265ed41419eae4605ed6ab9d1ced87c56970c7357dd
+- path: assets/structures/town-grainstead-guild-v1.png
+  source_path: assets/buildings/town-grainstead-guild-v1.png
+  sha256: d2ddadb2fbcc0c44f45e5cc88331220de51d5d9fce23c7b731710f8f721d078c
+- path: assets/structures/town-grainstead-mill-house-v1.png
+  source_path: assets/buildings/town-grainstead-mill-house-v1.png
+  sha256: 9dbb3ed56e0b291696ef7aefcd2b93c1a5bfa1985ef32fac0b285db991e6e3fc
+- path: assets/structures/town-grainstead-workshop-v1.png
+  source_path: assets/buildings/town-grainstead-workshop-v1.png
+  sha256: ee01fb13c31180b8a30887b3df31b58bc4e63fe35e2d3fa957ee9a0a48a33c84
 - path: assets/structures/town-grainstead-guild-guide-v1.png
   source_path: assets/buildings/town-grainstead-guild-guide-v1.png
   sha256: 36fd15caeee7140518a1c390106b1b69a0fc5283ee5daf0ea9b7b73642a6101f
@@ -1066,8 +1075,8 @@ files:
 - path: assets/effects/field-route/footprint-v1.webp
   source_path: assets/sprites/effects/field-route/footprint-v1.webp
   sha256: 6c2cbc0196f1b30db01a3eee7ee9790defdf48da1a1e3d5b15a8c190e4ff9e5c
-- path: assets/effects/field-route/destination-v2.webp
-  source_path: assets/sprites/effects/field-route/destination-v2.webp
+- path: assets/effects/field-route/destination-v1.webp
+  source_path: assets/sprites/effects/field-route/destination-v1.webp
   sha256: e53d1b76a1060ec1ec11e0dfcb80f58dfa12f53a8ac7a1b632e373cf07ed4cb1
 - path: assets/effects/field-route/dandelion-drift-v1.webp
   source_path: assets/sprites/effects/field-route/dandelion-drift-v1.webp
