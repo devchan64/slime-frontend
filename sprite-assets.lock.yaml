@@ -1794,16 +1794,16 @@ files:
   sha256: ec8dce22766fa80bf24c85a6ab8dfc4d7f558835570f3cb88cd041000262cf27
 - path: assets/characters/tesa/animations/idle/idle-v1.png
   source_path: assets/characters/tesa/animations/idle/idle-v1.png
-  sha256: f81f1e6263ee442e2689380c3b19976698db5707697911fda351f94985c5458a
+  sha256: 09a198c827b358e331383f3f699c63b5f44fbed38154584cb21fb9bbc5f07bb7
 - path: assets/characters/tesa/animations/idle/idle-v1.animation.json
   source_path: assets/characters/tesa/animations/idle/idle-v1.animation.json
-  sha256: b482ea65b3b516733dabee149118c36656eb30f6fcd4d686812b3fe943145b21
+  sha256: a8125d566aadd239e9a32c573f576bfad152094810c6b25cede934ec6d2be26b
 - path: assets/characters/tesa/animations/walk/walk-v1.png
   source_path: assets/characters/tesa/animations/walk/walk-v1.png
-  sha256: 702dd82b08c9e37d9c5b3cdd37dea3d77060c94e97251bc8c8a956882f586105
+  sha256: a1e22b5602ddb899089eaf51be92d72f05992f56b22b458b83224c7253a21f62
 - path: assets/characters/tesa/animations/walk/walk-v1.animation.json
   source_path: assets/characters/tesa/animations/walk/walk-v1.animation.json
-  sha256: 9ea7aed2d13fdf594d8d34d41964953c056be6b54a53c25495afa5e58ae04ff9
+  sha256: ace69d3a27140b5de9a143f1d4637922f9e41b13edc918053eb55ee248469e6f
 - path: assets/characters/yeonsu/animations/idle/idle-v1.png
   source_path: assets/characters/yeonsu/animations/idle/idle-v1.png
   sha256: 144ac6f6dc7a666d415e8a3d8e75d20cc57ba09375464116c499b4b545a44e05
