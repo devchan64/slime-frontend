@@ -87,6 +87,20 @@ node scripts/verify-cell-animation-browser.mjs /usr/bin/google-chrome
 
 기본 캐릭터의 전투 액션 연출은 롱소드 준비 시트를 반복 재생하고, 근접 공격 중에는 베기 시트로 전환한 뒤 준비 자세로 돌아간다. 두 시트는 각 출처 메타데이터의 머리 기준과 발 앵커로 계산한 신체 높이를 사용해 같은 크기로 표시한다. 전투 연출용 시트는 전투 에셋 로딩 시 함께 준비한다.
 
+## 관전판과 관전 액션의 신체 배율
+
+[관전 캔버스](../../ui/SpectatorBattleCanvas.tsx)는 `monsterTypeId`를 우선해 인물을 찾고 `battleMonsterKind`로 전투용 ID를 정리한다. [관전 배율 계산](../battle/spectatorSpriteScale.ts)은 [공통 신장 계산](actorScale.ts)의 `resolveActorDisplayHeight`로 화면 기준 높이에 원장 비율을 한 번 적용한다. 관전판의 기준은 칸 반너비의 2.1배이며 관전 액션은 160px이다.
+
+| 대상 | 기준과 보정 |
+|---|---|
+| 키가 등록된 인간형 적의 관전판 대기 | `calculateMonsterIdleScale`로 표시 신장을 대기 시트의 기준 신체 높이로 나눈다. |
+| 관전 액션 준비·공격 | 준비 시트가 없으면 대기 시트를 쓴다. 서 있는 자세의 기본 배율에 일반 전투와 같은 [동작·버전별 보정](../battle/battleSpriteScale.ts)을 적용한다. 공격 셀 높이로 다시 나누지 않는다. |
+| 관전 액션 피격자 | 별도 피격 시트 전환 없이 준비 또는 대기 자세를 표시한다. |
+| 플레이어·동료 | 기본 플레이어는 대기·베기 기준을 쓰고 동료는 선택한 시트의 신체 높이를 우선한다. |
+| 키 미등록 몬스터 | 관전 응답에 체급이 없어 기존처럼 화면 기준 높이를 현재 프레임의 셀 높이로 나눈다. |
+
+에셋 준비 후 저장소 루트에서 `node --test tests/spectator-sprite-scale.test.mjs tests/battle-actor-renderer.test.mjs`를 실행한다. [관전 회귀 테스트](../../../tests/spectator-sprite-scale.test.mjs)는 `guard`, `pursuer`, `captain`을 같은 기준 높이로 일반 전투와 비교하고 플레이어·동료 및 키 미등록 거인의 계산도 확인한다.
+
 ## 게임 개체 등록과 재생
 
 원본 PNG와 메타데이터를 에셋 저장소에 등록하고 프론트엔드의 `sprite-assets.lock.yaml`에 원본 경로와 SHA-256을 고정한다. 시트와 재생 설정은 에셋 DB에서 관리한다. 빌드는 캐릭터별 `ledger/actors/<유형>-<ID>.yaml`을 읽고 [actor-ledger.lock.yaml](../../../actor-ledger.lock.yaml)로 검증한다. 시트별 출처와 신체 기준·그림자는 `sprite_sheet_versions.source_metadata`에서 가져온다. 개별 잠금에는 PNG 경로와 애니메이션 논리 경로를 각각 해당 버전의 해시와 함께 등록한다. 아래 설정 이름은 DB에서 생성한 값이다. 아래 경로는 에셋 저장소 기준이다.
