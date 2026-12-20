@@ -2,6 +2,14 @@ import {isHealthDepleted} from '../client/health-state.mjs';
 import type {Battle, Position} from '../client/types';
 export type BattleMode = 'MOVE' | 'ATTACK' | 'END_TURN';
 
+// 전투 기록에는 이탈한 유닛의 마지막 좌표가 남으므로 생존자만 칸을 점유한다.
+export function findLivingBattleUnitAt(currentBattleState: Battle, selectedTilePosition: Position | null) {
+  if (!selectedTilePosition) return undefined;
+  return currentBattleState.units.find(currentBattleUnit =>
+    currentBattleUnit.position.column === selectedTilePosition.column &&
+    currentBattleUnit.position.row === selectedTilePosition.row && !isHealthDepleted(currentBattleUnit));
+}
+
 export function defaultBattleMode(battle: Battle, actor: string): BattleMode | null {
   if (battle.units.some(currentUnitRecord => currentUnitRecord.id === actor && currentUnitRecord.automaticPlay === true) || battle.status !== 'ACTIVE' || !battle.tactics.canAct || battle.order[battle.index] !== actor) return null;
   const ap = battle.rulesVersion === '1.4.0';

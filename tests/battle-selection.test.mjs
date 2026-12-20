@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 const {outputFiles} = await build({entryPoints:['src/ui/battleSelection.ts'], bundle:true, write:false, format:'esm', platform:'node'});
-const {defaultBattleMode, singleAttackTarget, availableSkillAction} = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
+const {findLivingBattleUnitAt, defaultBattleMode, singleAttackTarget, availableSkillAction} = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
 const makeBattle = () => ({status:'ACTIVE', order:['hero'], index:0, moved:false, acted:false,
  tactics:{canAct:true, moves:[{position:{column:1,row:1}}], attacks:[{targetId:'slime',damage:3}]},
  units:[{id:'slime',hp:10,position:{column:2,row:1}}]});
@@ -66,4 +66,16 @@ test('정수 HP가 0인 소수 생존 대상을 서버 전술에 따라 선택�
  assert.deepEqual(singleAttackTarget(currentBattleRecord),{column:2,row:1});
  currentBattleRecord.units[0].healthDepleted=true;
  assert.equal(singleAttackTarget(currentBattleRecord),null);
+});
+
+test('전투불능 아군의 이전 칸은 비어 있고 진입한 적만 선택된다', () => {
+ const currentBattleState = makeBattle();
+ const [livingEnemyUnit] = currentBattleState.units;
+ const fallenAllyUnit = {id:'friend',side:'ally',hp:0,position:{...livingEnemyUnit.position}};
+ currentBattleState.units.unshift(fallenAllyUnit);
+ assert.equal(findLivingBattleUnitAt(currentBattleState, singleAttackTarget(currentBattleState)), livingEnemyUnit);
+ currentBattleState.units.pop();
+ assert.equal(findLivingBattleUnitAt(currentBattleState, fallenAllyUnit.position), undefined);
+ fallenAllyUnit.healthDepleted = false;
+ assert.equal(findLivingBattleUnitAt(currentBattleState, fallenAllyUnit.position), fallenAllyUnit);
 });

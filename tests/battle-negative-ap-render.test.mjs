@@ -4,12 +4,14 @@ import { build } from 'esbuild';
 import { resolve } from 'node:path';
 const bundledPanelOutput = await build({entryPoints:['src/ui/BattlePanel.tsx'],bundle:true,resolveExtensions:['.ts','.tsx','.js','.mjs'],write:false,format:'esm',platform:'node',jsx:'automatic',jsxImportSource:'preact',plugins:[{name:'battle-render-hooks',setup(bundleBuildContext){
  bundleBuildContext.onResolve({filter:/^\.\/(BattleActionPoints|battleActionPoints)$/},importPathRecord=>({path:resolve('src/ui',importPathRecord.path.endsWith('/BattleActionPoints')?'BattleActionPoints.tsx':'battleActionPoints.ts')}));
+ bundleBuildContext.onResolve({filter:/turnPlaque$/},()=>({path:'turnPlaque',namespace:'plaque-test'}));
+ bundleBuildContext.onLoad({filter:/.*/,namespace:'plaque-test'},()=>({contents:'export const PLAQUE_HEIGHT=20, turnPlaque=()=>({url:"",width:20});'}));
  bundleBuildContext.onResolve({filter:/^preact\/hooks$|^\.\.\/i18n$/},importPathRecord=>({path:importPathRecord.path,namespace:'render-test'}));
  bundleBuildContext.onLoad({filter:/.*/,namespace:'render-test'},importPathRecord=>({contents:importPathRecord.path==='preact/hooks'?
   'export const useState=(value)=>[typeof value==="function"?value():value,()=>{}];export const useRef=(value)=>({current:value});export const useEffect=()=>{};':
   'export const useTranslation=()=>({locale:"ko",t:(key,values)=>key==="battle.apRecovery"?key+":"+values.count:key==="battle.terrainApPreview"?key+":"+[values.base,values.expected,values.max].join(","):key});',loader:'js'}));
 }}]});
-const { BattlePanel } = await import(`data:text/javascript;base64,${Buffer.from(bundledPanelOutput.outputFiles[0].text).toString('base64')}`);
+const { BattlePanel, BattleTurnOrder } = await import(`data:text/javascript;base64,${Buffer.from(bundledPanelOutput.outputFiles[0].text).toString('base64')}`);
 function collectRenderedNodes(currentRenderNode) {
  if (currentRenderNode == null || typeof currentRenderNode === 'boolean') return [];
  if (Array.isArray(currentRenderNode)) return currentRenderNode.flatMap(collectRenderedNodes);
@@ -88,4 +90,22 @@ test('이동 목적지 선택 단계에서 서버의 지형 비용을 안내한�
  const currentRenderedNodes=collectRenderedNodes(BattlePanel({me:{skills:{},battleSkillLoadout:[]},battle:currentBattleState,actor:'me',selected:currentDestinationPosition,disabled:false,select:()=>{},execute:()=>{}}));
  const currentChoiceNode=currentRenderedNodes.find(currentNode=>currentNode?.props?.class==='battle-move-choice');
  assert.ok(collectRenderedNodes(currentChoiceNode).includes(' · battle.terrainApPreview:1,1.2,2'));
+});
+
+test('이탈한 아군은 턴과 명단에서 빠지고 같은 칸의 적만 상세 정보에 나온다',()=>{
+ const selectedEnemyPosition={column:2,row:1};
+ const currentBattleState={id:'battle',rulesVersion:'1.4.0',status:'ACTIVE',round:2,turnId:3,version:4,index:0,
+  order:['me','fallen','enemy'],log:[],blocked:[],field:{columns:5,rows:5,cells:[]},
+  tactics:{canAct:true,moves:[],attacks:[{targetId:'enemy',damage:3}]},
+  units:[{id:'me',name:'모험가',side:'ally',hp:25,maxHp:25,ap:5,maxAp:5,position:{column:1,row:1}},
+   {id:'fallen',name:'라온',side:'ally',hp:0,maxHp:10,position:selectedEnemyPosition},
+   {id:'enemy',name:'파기조',side:'enemy',hp:5,maxHp:5,position:selectedEnemyPosition}]};
+ const currentPanelProps={battle:currentBattleState,selected:selectedEnemyPosition,disabled:false,select:()=>{}};
+ const renderedTurnNodes=collectRenderedNodes(BattleTurnOrder(currentPanelProps));
+ assert.equal(renderedTurnNodes.includes('라온'),false);
+ assert.equal(renderedTurnNodes.filter(renderedTurnNode=>renderedTurnNode?.props?.['aria-pressed']).length,1);
+ const renderedPanelNodes=collectRenderedNodes(BattlePanel({...currentPanelProps,me:{skills:{},battleSkillLoadout:[]},actor:'me',execute:()=>{}}));
+ assert.equal(renderedPanelNodes.includes('라온'),false);
+ const selectedDetailNode=renderedPanelNodes.find(renderedPanelNode=>renderedPanelNode?.props?.class==='battle-unit-details');
+ assert.ok(collectRenderedNodes(selectedDetailNode).includes('파기조'));
 });

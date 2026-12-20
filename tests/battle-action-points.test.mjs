@@ -47,3 +47,8 @@ test('과중량 최대 AP 0은 유효하며 턴 회복량도 0이다',()=>{
  assert.throws(()=>actionPoints({...battle.units[0],ap:0,maxAp:-1}));
  assert.throws(()=>calculateTurnApRecovery({apRecoveryPolicyVersion:2},-1));
 });
+
+test('쓰러진 동료와 겹친 적 선택 시 행동 중인 아군의 AP를 유지한다',()=>{
+ const fallenAllyUnit={...unit('fallen','ally',2,0),hp:0};
+ assert.equal(actionPointSubject({...battle,units:[fallenAllyUnit,...battle.units]},fallenAllyUnit.position).unit.id,'me');
+});

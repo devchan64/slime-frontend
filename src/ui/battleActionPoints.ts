@@ -1,3 +1,4 @@
+import { findLivingBattleUnitAt } from './battleSelection';
 import type { Battle, Position, Unit } from '../client/types';
 
 type ActionPoints = { value: number; maximum?: number };
@@ -14,9 +15,8 @@ export function actionPoints(unit: Unit): ActionPoints | null {
 
 // 선택한 아군을 우선하고, 이동 목적지·적 선택 중에는 현재 행동 아군을 유지한다.
 export function actionPointSubject(battle: Battle, selected: Position | null) {
-  const selectedAlly = battle.units.find(unit => unit.side === 'ally' && selected &&
-    unit.position.column === selected.column && unit.position.row === selected.row);
-  if (selectedAlly) return { unit: selectedAlly, labelKey: 'battle.selectedUnit' };
+  const selectedBattleUnit = findLivingBattleUnitAt(battle, selected);
+  if (selectedBattleUnit?.side === 'ally') return { unit: selectedBattleUnit, labelKey: 'battle.selectedUnit' };
   const current = battle.units.find(unit => unit.id === battle.order[battle.index] && unit.side === 'ally');
   return current ? { unit: current, labelKey: 'battle.activeUnit' } : null;
 }

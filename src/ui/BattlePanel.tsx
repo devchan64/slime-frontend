@@ -14,7 +14,7 @@ import { BattleActionPoints } from "./BattleActionPoints";
 import { healthDisplay } from "../game/terrain/healthDisplay";
 import { TerrainLegend } from "./TerrainLegend";
 import { useEffect, useRef, useState } from "preact/hooks";
-import { defaultBattleMode, singleAttackTarget, availableSkillAction, type BattleMode } from "./battleSelection";
+import { findLivingBattleUnitAt, defaultBattleMode, singleAttackTarget, availableSkillAction, type BattleMode } from "./battleSelection";
 import type { Battle, Position } from "../client/types";
 
 type Mode = BattleMode;
@@ -64,6 +64,11 @@ function BattleConfirmation({ title, summary, disabled, close, confirm, confirmB
   </dialog>;
 }
 
+// 전투 기록과 지도 번호를 유지하기 위해 원본 유닛과 턴 순서는 변경하지 않는다.
+function showBattleRosterUnit(currentBattleUnit: Battle['units'][number]) {
+  return currentBattleUnit.side !== 'ally' || !isHealthDepleted(currentBattleUnit);
+}
+
 export function BattleTurnOrder({ battle, selected, disabled, select }: {
   battle: Battle; selected: Position | null; disabled: boolean; select: (position: Position) => void;
 }) {
@@ -73,11 +78,12 @@ export function BattleTurnOrder({ battle, selected, disabled, select }: {
   return <nav class="battle-map-order" aria-label={t('battle.turnOrder')}>
     {battle.order.map((id, index) => {
       const unit = units.find(u => u.id === id);
-      if (!unit) return null;
+      if (!unit || !showBattleRosterUnit(unit)) return null;
       const current = index === battle.index;
-      const plaque = turnPlaque(index + 1, same(unit.position, selected));
+      const isSelectedBattleUnit = !isHealthDepleted(unit) && same(unit.position, selected);
+      const plaque = turnPlaque(index + 1, isSelectedBattleUnit);
       return <button key={id} class="secondary" aria-current={current ? 'step' : undefined}
-        aria-pressed={same(unit.position, selected)} disabled={disabled || isHealthDepleted(unit)}
+        aria-pressed={isSelectedBattleUnit} disabled={disabled || isHealthDepleted(unit)}
         onClick={() => select(unit.position)}>
         {(current || index === upcoming) && <small>{t(current ? 'battle.orderCurrent' : 'battle.orderNext')}</small>}
         <img src={plaque.url} width={plaque.width} height={PLAQUE_HEIGHT} alt={String(index + 1)} /> {unit.name}
@@ -93,6 +99,7 @@ export function BattlePanel({ me, battle, actor, selected, disabled, select, exe
 }) {
   const { t, locale } = useTranslation();
   battle = localizedBattle(battle, locale);
+  const visibleRosterUnits = battle.units.filter(showBattleRosterUnit);
   const currentOwnedUnit = battle.units.find(currentUnitRecord => currentUnitRecord.id === actor && currentUnitRecord.side === 'ally');
   const currentAutomaticEnabled = currentOwnedUnit?.automaticPlay === true;
   const apBattle = battle.rulesVersion === "1.4.0";
@@ -143,7 +150,7 @@ export function BattlePanel({ me, battle, actor, selected, disabled, select, exe
   const currentSelectedTerrain = battle.field.cells?.find(currentTerrainCell => same(currentTerrainCell, selected))?.terrain;
   const currentSelectedWater = currentSelectedTerrain === 'water' || currentSelectedTerrain === 'shallow-water' || currentSelectedTerrain === 'deep-water';
   const currentMoveCostLabel = move ? (move.expectedApCost !== undefined ? ' · ' + t('battle.terrainApPreview',{base:move.apCost!,expected:move.expectedApCost,max:move.maximumApCost!}) : move.apCost !== undefined ? ' · ' + t('battle.apPreview',{cost:move.apCost,remaining:move.apAfter!}) : '') : '';
-  const target = battle.units.find(u => !isHealthDepleted(u) && same(u.position, selected));
+  const target = findLivingBattleUnitAt(battle, selected);
   const attack = battle.tactics.attacks.find(a => a.targetId === target?.id);
   const valid = own && mode !== null && (mode === "MOVE" ? !!move : mode === "ATTACK" ? !!attack : true);
   const automaticAllyTurn = battle.status === 'ACTIVE' && current?.side === 'ally' && current.id !== actor && current.automaticPlay === true;
@@ -241,7 +248,7 @@ export function BattlePanel({ me, battle, actor, selected, disabled, select, exe
   </section>
   <section class="card battle-help-card" aria-label={t('battle.help')}>
 
-    {battle.units.some(currentBattleUnit => same(currentBattleUnit.position, selected)) && <BattleUnitDetails unit={battle.units.find(currentBattleUnit => same(currentBattleUnit.position, selected))} monsterLoreLevel={monsterLoreLevel} />}
+    {target && <BattleUnitDetails unit={target} monsterLoreLevel={monsterLoreLevel} />}
     {apBattle && currentOwnedUnit && !currentAutomaticEnabled && <p class="battle-context-help">{t('battle.automaticManualHelp')}</p>}
     {!skillsOpen && mode === "ATTACK" && <p class="battle-context-help">{t('battle.attackHelpDetail')}</p>}
     {!skillsOpen && mode !== null && <>
@@ -274,9 +281,9 @@ export function BattlePanel({ me, battle, actor, selected, disabled, select, exe
     </section>
     <section class="battle-terrain-help"><h4>{t('battle.terrainControls')}</h4><div class="battle-help-content"><TerrainLegend />{Boolean(battle.field.bridges?.length) && <p>{t('battle.bridgeTerrainHelp')}</p>}<p>{t('battle.terrainHelp')}</p></div></section>
     <div class="battle-secondary">
-    <section class="battle-roster-details"><h4>{t('battle.unitCount',{count:battle.units.length})}</h4>
+    <section class="battle-roster-details"><h4>{t('battle.unitCount',{count:visibleRosterUnits.length})}</h4>
     <div class="units" aria-label={t('battle.units')}>
-      {battle.units.map(u => <button class="secondary unit-row" disabled={isHealthDepleted(u)} onClick={() => { setConfirming(false); select(u.position); }}>
+      {visibleRosterUnits.map(u => <button class="secondary unit-row" disabled={isHealthDepleted(u)} onClick={() => { setConfirming(false); select(u.position); }}>
         <span>{u.side === "ally" ? t('battle.ally') : t('battle.enemy')} · {u.name}</span>
         <span>{healthLabel(u)}{u.guard ? ` · ${t('battle.guard')}` : ""}</span>
       </button>)}
@@ -319,7 +326,7 @@ function BattleSkillActionPanel({currentBattleState, selectedSkillIdentifier, se
   const [skillConfirmationVisible, setSkillConfirmationVisible] = useState(false);
   const currentSkillActions = (currentBattleState.tactics.skillActions ?? []).filter(currentActionEntry => currentActionEntry.skillId === selectedSkillIdentifier);
   const selectedActionEntry = currentSkillActions.find(currentActionEntry => currentActionEntry.actionId === selectedActionIdentifier);
-  const selectedTargetUnit = currentBattleState.units.find(currentUnitEntry => same(currentUnitEntry.position, selectedTargetPosition));
+  const selectedTargetUnit = findLivingBattleUnitAt(currentBattleState, selectedTargetPosition);
   const selectedTargetPreview = selectedActionEntry?.targets.find(currentTargetEntry => currentTargetEntry.targetId === selectedTargetUnit?.id);
   const currentActingUnit = currentBattleState.units.find(currentUnitEntry => currentUnitEntry.id === currentBattleState.order[currentBattleState.index]);
   const currentActionLabel = (currentActionEntry: NonNullable<Battle['tactics']['skillActions']>[number]) =>
