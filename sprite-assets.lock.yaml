@@ -1969,3 +1969,27 @@ files:
 - path: assets/characters/damho/animations/walk/walk-v1.animation.json
   source_path: assets/characters/damho/animations/walk/walk-v1.animation.json
   sha256: e07d60a0f7bc40fa08ece7310a4939139cf85f3a8d259fdfbae0928f09cbbb0b
+- path: assets/characters/dren/animations/idle/idle-v1.png
+  source_path: assets/characters/dren/animations/idle/idle-v1.png
+  sha256: 9eb1e6786b1a1e2e565c92e7b04b0db6c6169ab1a1f83ccabd3da7bad0f13524
+- path: assets/characters/dren/animations/idle/idle-v1.animation.json
+  source_path: assets/characters/dren/animations/idle/idle-v1.animation.json
+  sha256: 49ff052a76409e5c66e96ecf6ad76281033b25d9f6f93b535a38141a9280174c
+- path: assets/characters/dren/animations/walk/walk-v1.png
+  source_path: assets/characters/dren/animations/walk/walk-v1.png
+  sha256: 32d8ca4c5adc9b665665437a9b2075f74e21248856e413bcf7859895ff9028fb
+- path: assets/characters/dren/animations/walk/walk-v1.animation.json
+  source_path: assets/characters/dren/animations/walk/walk-v1.animation.json
+  sha256: 39fb2c5dac1cb58fd871bcbb7b8c6a30a0e4d7d249c1c1de21c09143751b6e6e
+- path: assets/characters/jiwan/animations/idle/idle-v1.png
+  source_path: assets/characters/jiwan/animations/idle/idle-v1.png
+  sha256: ad40e64670cd919b89f34842ae0447c2b37b870a68e7fa80b84603843ccbf615
+- path: assets/characters/jiwan/animations/idle/idle-v1.animation.json
+  source_path: assets/characters/jiwan/animations/idle/idle-v1.animation.json
+  sha256: c5f7d4adbd2f086588bcdf2ae513873dcf27828827eba8a3170675a2a2c117a4
+- path: assets/characters/jiwan/animations/walk/walk-v1.png
+  source_path: assets/characters/jiwan/animations/walk/walk-v1.png
+  sha256: 05742e688900bf4c59bc23f456d9778b51b841d72ffff28be684bf323c1bb41a
+- path: assets/characters/jiwan/animations/walk/walk-v1.animation.json
+  source_path: assets/characters/jiwan/animations/walk/walk-v1.animation.json
+  sha256: aae20dfe1a53681bd8c45e5243966969db0b7ff7c7f253a560d727f4239782ff
