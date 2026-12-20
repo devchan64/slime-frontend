@@ -24,7 +24,7 @@ files:
   sha256: f388ef2f293a3fa83cbf1443bb438418f9abbc42bafa7110a4fc37115be5fdec
 - path: assets/monsters/standing-v1/ash-fox-idle-v1.animation.json
   source_path: assets/sprites/monsters/standing-v1/down-left-v1/ash-fox-idle-v1.animation.json
-  sha256: 47a88c115904909a464b56bcac3de2e29171573e075809a53b53c62b49fb51c8
+  sha256: 0c7968cf95bb17469c8025dbdc56591dee73037ffb7b2326b5bfebe4e4e4ee27
 - path: assets/monsters/standing-v1/ash-fox-idle-v1.png
   source_path: assets/sprites/monsters/standing-v1/down-left-v1/ash-fox-idle-v1.png
   sha256: f3aa44dca902411b2e5f88b3e276ecd17395621d8757d53354c2e6359b5a4aeb
@@ -39,37 +39,37 @@ files:
   sha256: dbb3b9d4df734c8913eac9b0b02f91a46208ba65d77adc02a83cc7039afd904a
 - path: assets/monsters/standing-v1/crystal-lizard-idle-v1.animation.json
   source_path: assets/sprites/monsters/standing-v1/down-left-v1/crystal-lizard-idle-v1.animation.json
-  sha256: 12111998f03523e54105ee6e6f6c8274c4ab3d8822b4ab003cc6dc11e7ede35a
+  sha256: a369c2b6ecbb6ee8df68a4bb8f469238e814cea13e53d83526d69a3a92242808
 - path: assets/monsters/standing-v1/crystal-lizard-idle-v1.png
   source_path: assets/sprites/monsters/standing-v1/down-left-v1/crystal-lizard-idle-v1.png
   sha256: ec273d6da2378ceb683dfe3b4ca99c405a83f8b56ca9185a258591aa32b8d647
 - path: assets/monsters/standing-v1/field-rabbit-idle-v1.animation.json
   source_path: assets/sprites/monsters/standing-v1/down-left-v1/field-rabbit-idle-v1.animation.json
-  sha256: 47b0c16f9cdf87b7c2428ea9965fab5b406dcf81ab3fb43935c59d1091932a8f
+  sha256: 3c828cba9d2aa739e1ec7366785f020aa1e2617554dac995f25c16506ea17541
 - path: assets/monsters/standing-v1/field-rabbit-idle-v1.png
   source_path: assets/sprites/monsters/standing-v1/down-left-v1/field-rabbit-idle-v1.png
   sha256: 4ff8d76dfa9d4674a6fbdbfa0cb618e8377ab693af377a553c585531977cf3a1
 - path: assets/monsters/standing-v1/giant-idle-v1.animation.json
   source_path: assets/sprites/monsters/standing-v1/down-left-v1/giant-idle-v1.animation.json
-  sha256: d3dcf98eff7b534e5c057d2a914be9e3b88e5ea7bef08ce6cfe090fe2a878900
+  sha256: 32b0d838be9f0a286a31b522119ab027acb5118b755f4c88079854cb4b5e7e04
 - path: assets/monsters/standing-v1/giant-idle-v1.png
   source_path: assets/sprites/monsters/standing-v1/down-left-v1/giant-idle-v1.png
   sha256: 7c75b87711087da5bc94e04489d8458e12b2496def2aaad273ae89ebd5aaab97
 - path: assets/monsters/standing-v1/lantern-moth-idle-v1.animation.json
   source_path: assets/sprites/monsters/standing-v1/down-left-v1/lantern-moth-idle-v1.animation.json
-  sha256: ec8c95b316aacf8975774deeb1a9f2cc956df8931c57bd6ee783a9b414a102e4
+  sha256: 351126fabe08362eadc6452b08bcb69bb59066550d2f8aae30e635d1bf174ec8
 - path: assets/monsters/standing-v1/lantern-moth-idle-v1.png
   source_path: assets/sprites/monsters/standing-v1/down-left-v1/lantern-moth-idle-v1.png
   sha256: c9fd29b647c259e303c4228249cfb8d0b3ecc2a8b31db5829d20e33c7852b6f9
 - path: assets/monsters/standing-v1/reed-crawler-idle-v1.animation.json
   source_path: assets/sprites/monsters/standing-v1/down-left-v1/reed-crawler-idle-v1.animation.json
-  sha256: 7b868cae4a9fce9e315edc51ea691e7444459c05b16ee8d402915bed29287e44
+  sha256: 78476358c206796ea67ff2ab675e29603292d10410ce1c89b6caeb9444d5303d
 - path: assets/monsters/standing-v1/reed-crawler-idle-v1.png
   source_path: assets/sprites/monsters/standing-v1/down-left-v1/reed-crawler-idle-v1.png
   sha256: 395456bead04df71aa32eae18305298b80e2018a6df4648a60f8996ae9b8fb7e
 - path: assets/monsters/standing-v1/ridge-boar-idle-v1.animation.json
   source_path: assets/sprites/monsters/standing-v1/down-left-v1/ridge-boar-idle-v1.animation.json
-  sha256: dbfa3857e3928e56aec511b84abb7534f3889237fe52b2330e45523455feb904
+  sha256: c23e9ea65435482c46b99bce7ed8a99fbf7a778e345148fcdf496805f6187925
 - path: assets/monsters/standing-v1/ridge-boar-idle-v1.png
   source_path: assets/sprites/monsters/standing-v1/down-left-v1/ridge-boar-idle-v1.png
   sha256: 8b3fe6f30b81e984e923af0f1d32422306e2eef19de20d24e24cf5e33f8fa618
@@ -81,7 +81,7 @@ files:
   sha256: 05f0dd9ad646d69afaf774532efde0663cb5f1dfc2b69278217bdb955896068c
 - path: assets/monsters/standing-v1/stone-crab-idle-v1.animation.json
   source_path: assets/sprites/monsters/standing-v1/down-left-v1/stone-crab-idle-v1.animation.json
-  sha256: 2372e898f192a25002205b2a989c1131d1d8d47dd6a8c5339d6525b9d7b6a5d9
+  sha256: 836aa1967f20a68b08bffbc3a9b5504ad7f38c497f89d9bba507070924c54f4e
 - path: assets/monsters/standing-v1/stone-crab-idle-v1.png
   source_path: assets/sprites/monsters/standing-v1/down-left-v1/stone-crab-idle-v1.png
   sha256: e09280a5bea57b83888c146ab550683bab52261af6d4bee35a33cd66f09941a0

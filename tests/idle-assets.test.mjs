@@ -194,6 +194,29 @@ test('대기 카탈로그의 PNG와 좌표맵은 같은 몬스터의 잠긴 원�
  }
 });
 
+test('야외 대기 8종은 v1 이미지와 같은 등록 이력의 좌표맵을 사용한다',()=>{
+ const files=parse(readFileSync('sprite-assets.lock.yaml','utf8')).files;
+ for(const id of ['ash-fox','crystal-lizard','field-rabbit','giant','lantern-moth','reed-crawler','ridge-boar','stone-crab']){
+  const base='monsters/standing-v1/'+id+'-idle-v1';
+  const source='assets/sprites/monsters/standing-v1/down-left-v1/'+id+'-idle-v1';
+  const sheet=lockedAnimation(source+'.animation.json');
+  assert.equal(sheet.version,'v1',id);
+  assert.ok(sheet.historyId,id);
+  assert.equal(sheet.fps,6);
+  assert.equal(sheet.frames.length,8);
+  assert.equal(sheet.clips[0].direction,'down_left');
+  assert.equal(sheet.clips[0].loop,true);
+  const actor=actorDocument('monster-'+id);
+  for(const suffix of ['.png','.animation.json']){
+   const logical='assets/'+base+suffix;
+   assert.equal(files.find(row=>row.path===logical)?.source_path,source+suffix);
+   const entry=actor.registrations.find(row=>row.frontend_path==='src/'+logical);
+   assert.equal(entry.version,'v1');
+   assert.equal(entry.source.sheetHistoryId,sheet.historyId);
+  }
+ }
+});
+
 test('잿빛여우 전투 대기는 야외와 분리된 idle-battle-v1 시트를 사용한다',()=>{
  const settings=parse(readFileSync('actor-sprites.yaml','utf8'));
  const bindings=actorDocument('monster-ash-fox').sprite_action_bindings.rows;
