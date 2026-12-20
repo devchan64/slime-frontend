@@ -1638,16 +1638,16 @@ files:
   sha256: de707f51e498ad0b92c61c77b4e0e814dec62eb6d1a6d19c997ef6c2f23172d1
 - path: assets/monsters/registered/serk/idle-v1/sheet.png
   source_path: assets/sprites/monsters/registered/serk/idle-v1/sheet.png
-  sha256: 001e6429d69184e8cef0ac4ae418bece6897e3a96bc24af278ab4ea81fd45c43
+  sha256: 978ab5701940eac6589632af0a504002234ee7f519d36a9de4f37d45d3ad31f9
 - path: assets/monsters/registered/serk/idle-v1/sheet.animation.json
   source_path: assets/sprites/monsters/registered/serk/idle-v1/sheet.animation.json
-  sha256: 3f2ad07795de33c895453df97c58e24da8c26e684246409e88848cf2b4a3e8f4
+  sha256: e48b0d982e2e0717b597b6b62971d42a152ef7c98da5727fd90d80bf4f67ea26
 - path: assets/monsters/registered/serk/walk-v1/sheet.png
   source_path: assets/sprites/monsters/registered/serk/walk-v1/sheet.png
-  sha256: 7abd12d0c62fa39f2a731a396a1a8bc1511fc38729a6c2eb6166fdb5cbac73e7
+  sha256: f93a55313990da2dbf746e29b580b5b98702c83550bb9430d6fb6f7c6c408eb5
 - path: assets/monsters/registered/serk/walk-v1/sheet.animation.json
   source_path: assets/sprites/monsters/registered/serk/walk-v1/sheet.animation.json
-  sha256: da42e8b1e2e3721f2b4baedbd86ea82ca64c637f96037828f401d937d32cafa4
+  sha256: ed15f8caf203d583b3a4b2c9b14f6a55ef2d5bba3af266f110e71d31c4c51cfb
 - path: assets/characters/harin/animations/idle/idle-v1.png
   source_path: assets/characters/harin/animations/idle/idle-v1.png
   sha256: 756282e2ffa433e6f42143d3cf82751603edba6ccafe8a6874453bc489d32007
