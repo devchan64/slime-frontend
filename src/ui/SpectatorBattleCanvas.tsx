@@ -1,13 +1,14 @@
+import {resolveActorDisplayHeight, monsterReferenceHeight} from '../game/animation/actorScale';
 import {firstHitMarkerFrame} from '../game/animation/cellAnimation';
 import {shouldMirrorPresentationActor} from '../game/battle/actionLayout';
 import {companionPresentationSheets} from '../game/animation/companionBattle';
 import {useEffect, useRef} from 'preact/hooks';
 import type {State} from '../client/types';
-import {BOARD_IDLE_ASSETS, type IdleActorKind} from '../game/animation/idleActors';
+import {BOARD_IDLE_ASSETS, DEFAULT_IDLE_BODY_HEIGHT, type IdleActorKind} from '../game/animation/idleActors';
 
 import {sampleActorSpriteFrame,selectActorSpriteAction,type ActorSpriteSheet} from '../game/animation/actorSpriteEngine';
 import {MONSTER_ATTACK_ASSETS} from '../game/animation/monsterBattleAssets';
-import {HUMAN_SLASH_ASSET} from '../game/animation/humanSlash';
+import {HUMAN_SLASH_ASSET,HUMAN_SLASH_BODY_HEIGHT} from '../game/animation/humanSlash';
 import {battleAttackMotion,spectatorActorKind,spectatorTurnIndex} from '../game/battle/unitAppearance';
 import {BATTLE_BACKGROUND_SOURCE_URL, BATTLE_HEALING_SOURCE_URL, BATTLE_IMPACT_SOURCE_URL} from '../game/battle/actionEffects';
 import {BATTLE_PRESENTATION_DEFINITION} from '../game/battle/actionDefinitions';
@@ -57,7 +58,11 @@ export function SpectatorBattleCanvas({battle, label, showEffects}: {battle:Spec
       const frame = sampleActorSpriteFrame(selectedActorAction.sheet,selectedActorAction.time);
       const {rect,anchor} = frame;
       const bodyHeight=(attackAsset?companion?.attack:companion?.idle)?.bodyHeight;
-      const scale=height/(bodyHeight??rect.height);
+      const actorDisplayHeight=resolveActorDisplayHeight(height,kind==='human'?unit.storyCompanion:kind);
+      const referenceBodyHeight=bodyHeight ?? (kind==='human'
+        ? (attackAsset ? HUMAN_SLASH_BODY_HEIGHT : DEFAULT_IDLE_BODY_HEIGHT)
+        : kind==='serk' && !attackAsset ? monsterReferenceHeight(kind,'idle',rect.height) : rect.height);
+      const scale=actorDisplayHeight/referenceBodyHeight;
       context.save();
       context.translate(x,y);
       const direction=selectedActorAction.sheet.animation.data.clips.find(clip=>clip.clipId===selectedActorAction.sheet.clipId)?.direction

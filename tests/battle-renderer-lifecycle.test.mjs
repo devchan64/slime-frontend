@@ -29,14 +29,14 @@ const currentModuleStubs={
  '../../i18n':`export function t(key){return {'battle.resultMiss':'빗나감','battle.resultImmune':'무효'}[key]??key}`,
  phaser:'export default {};',
 };
-const {outputFiles:currentRendererBundle}=await build({stdin:{contents:"export {companionBattleSheets} from './src/game/animation/companionBattle.ts'; export {BattleActionPresentation} from './src/game/battle/actionPresentation.ts'; export {saveBattleActionSettings,readBattleActionSettings} from './src/game/battle/actionSettings.ts';",resolveDir:process.cwd()},bundle:true,write:false,platform:'browser',format:'esm',define:{'import.meta.url':'"file:///game/module.js"'},plugins:[{
+const {outputFiles:currentRendererBundle}=await build({stdin:{contents:"export {storyActorHeight} from './src/game/story-actors.ts'; export {companionBattleSheets} from './src/game/animation/companionBattle.ts'; export {BattleActionPresentation} from './src/game/battle/actionPresentation.ts'; export {saveBattleActionSettings,readBattleActionSettings} from './src/game/battle/actionSettings.ts';",resolveDir:process.cwd()},bundle:true,write:false,platform:'browser',format:'esm',define:{'import.meta.url':'"file:///game/module.js"'},plugins:[{
  name:'isolated-render-device',setup(currentBuildContext){
  currentBuildContext.onResolve({filter:/.*/},currentImportRecord=>Object.hasOwn(currentModuleStubs,currentImportRecord.path)?{path:currentImportRecord.path,namespace:'renderer-stub'}:undefined);
  currentBuildContext.onLoad({filter:/.*/,namespace:'renderer-stub'},currentModuleRecord=>({contents:currentModuleStubs[currentModuleRecord.path],loader:'ts'}));
  currentBuildContext.onResolve({filter:/\.yaml\?raw$/},currentImportRecord=>({path:resolve(currentImportRecord.resolveDir,currentImportRecord.path.replace('?raw','')),namespace:'yaml-text'}));
  currentBuildContext.onLoad({filter:/.*/,namespace:'yaml-text'},async currentModuleRecord=>({contents:await readFile(currentModuleRecord.path,'utf8'),loader:'text'}));
  }}]});
-const {companionBattleSheets,BattleActionPresentation,saveBattleActionSettings,readBattleActionSettings}=await import(`data:text/javascript;base64,${Buffer.from(currentRendererBundle[0].text).toString('base64')}`);
+const {storyActorHeight,companionBattleSheets,BattleActionPresentation,saveBattleActionSettings,readBattleActionSettings}=await import(`data:text/javascript;base64,${Buffer.from(currentRendererBundle[0].text).toString('base64')}`);
 const currentOpaquePixels=new Uint8ClampedArray(400).fill(255);
 globalThis.document={hidden:false,createElement:()=>({width:10,height:10,getContext:()=>({drawImage(){},getImageData(){return {data:currentOpaquePixels};}})})};
 globalThis.localStorage={getItem:()=>null,setItem(){}};
@@ -44,7 +44,8 @@ globalThis.window={devicePixelRatio:1,matchMedia:()=>({matches:false})};
 
 function createRendererFixture(currentFixtureOptions={}){
  const companion=companionBattleSheets(currentFixtureOptions.companion);
- const sheets=new Map(Object.values(companion??{}).map(sheet=>[sheet.key,sheet.animation.data.sheet]));
+ const targetCompanionSheets=companionBattleSheets(currentFixtureOptions.targetCompanion);
+ const sheets=new Map([...Object.values(companion??{}),...Object.values(targetCompanionSheets??{})].map(sheet=>[sheet.key,sheet.animation.data.sheet]));
  const currentSceneRecord={children:{list:[]},game:{canvas:{dataset:{}}},cameras:{main:{width:currentFixtureOptions.viewportWidth??800,height:currentFixtureOptions.viewportHeight??600,zoom:currentFixtureOptions.cameraZoom??1,getWorldPoint(x=0,y=0){return {x:x/this.zoom,y:y/this.zoom}}}},textures:{exists:key=>key==='human'||key==='beast'||sheets.has(key),get:key=>({getSourceImage:()=>sheets.get(key)??({width:10,height:10}),has:()=>false,add:()=>true})}};
  function createRenderObject(currentObjectKind,currentPositionX=0,currentPositionY=0,currentTextureKey=''){
   const currentObjectRecord={scene:currentSceneRecord,kind:currentObjectKind,x:currentPositionX,y:currentPositionY,texture:currentTextureKey,visible:true,scaleX:1,scaleY:1,rotation:0,flipX:false,originX:.3,originY:.9,frame:{name:'cell:fixture@1:body'},data:{},text:'',alpha:1,
@@ -52,7 +53,7 @@ function createRendererFixture(currentFixtureOptions={}){
    setVisible(currentNextVisible){this.visible=currentNextVisible;return this;},setFlipX(currentNextFlip){this.flipX=currentNextFlip;return this;},
    setScale(currentNextScale){this.scaleX=currentNextScale;this.scaleY=currentNextScale;return this;},setData(currentDataKey,currentDataValue){this.data[currentDataKey]=currentDataValue;return this;},getData(currentDataKey){return this.data[currentDataKey];},
    setX(currentNextPosition){this.x=currentNextPosition;return this;},setPosition(currentNextX,currentNextY){this.x=currentNextX;this.y=currentNextY;return this;},
-   children:[],width:20,height:20,add(child){this.children.push(child);child.parentContainer=this;return this;},setTexture(key,name){this.texture=key;this.frame.name=name;return this;},setText(currentNextText){this.text=currentNextText;return this;},setAlpha(currentNextAlpha){this.alpha=currentNextAlpha;return this;},setDisplaySize(){return this;},clear(){return this;},fillStyle(){return this;},fillEllipse(){return this;},
+   children:[],width:20,height:20,add(child){this.children.push(child);child.parentContainer=this;return this;},setTexture(key,name){this.texture=key;this.frame.name=name;return this;},setText(currentNextText){this.text=currentNextText;return this;},setAlpha(currentNextAlpha){this.alpha=currentNextAlpha;return this;},setDisplaySize(){return this;},clear(){return this;},fillStyle(){return this;},fillEllipse(){return this;},fillRoundedRect(){return this;},lineStyle(){return this;},strokeRoundedRect(){return this;},addAt(child,index){this.children.splice(index,0,child);child.parentContainer=this;return this;},
    destroy(){for(const child of this.children)child.destroy();currentSceneRecord.children.list=currentSceneRecord.children.list.filter(currentChildObject=>currentChildObject!==this);this.scene=null;},
   };
   currentSceneRecord.children.list.push(currentObjectRecord);return currentObjectRecord;
@@ -61,7 +62,7 @@ function createRendererFixture(currentFixtureOptions={}){
  const currentOriginalObject=createRenderObject('original');
  const currentHiddenObject=createRenderObject('hidden').setVisible(false);
  const currentRendererInstance=new BattleActionPresentation(currentSceneRecord,()=> 'forest-background',()=> 'hero');
- const currentBaseBattle={id:'fixture',status:'ACTIVE',units:[{id:'hero',name:'test',storyCompanion:currentFixtureOptions.companion,automaticPlay:currentFixtureOptions.automaticPlay??false,side:currentFixtureOptions.actorSide??'ally',appearance:currentFixtureOptions.actorAppearance,hp:10,sizeScale:1},{id:'enemy',name:'beast',side:currentFixtureOptions.targetSide??'enemy',appearance:'beast',hp:10,sizeScale:currentFixtureOptions.sizeScale??.5}],log:[]};
+ const currentBaseBattle={id:'fixture',status:'ACTIVE',units:[{id:'hero',name:'test',storyCompanion:currentFixtureOptions.companion,automaticPlay:currentFixtureOptions.automaticPlay??false,side:currentFixtureOptions.actorSide??'ally',appearance:currentFixtureOptions.actorAppearance,hp:10,sizeScale:1},{id:'enemy',name:'beast',side:currentFixtureOptions.targetSide??'enemy',appearance:currentFixtureOptions.targetCompanion?'human':'beast',storyCompanion:currentFixtureOptions.targetCompanion,hp:10,sizeScale:currentFixtureOptions.sizeScale??.5}],log:[]};
  currentRendererInstance.synchronizePresentationState(currentBaseBattle,'local-test');
  const currentActionBattle={...currentBaseBattle,log:[{action:'ATTACK',unitId:'hero',targetId:'enemy',damage:2,...currentFixtureOptions.resultOverrides}]};
  currentRendererInstance.synchronizePresentationState(currentActionBattle,'local-test');
@@ -94,12 +95,12 @@ test('지연된 타격도 실제 렌더러에서 효과·반동을 재생하고 
  const currentImpactImage=currentTestFixture.currentSceneRecord.children.list.find(currentRenderObject=>currentRenderObject.texture==='impact');
  assert.equal(currentImpactImage.visible,true);assert.equal(currentImpactImage.alpha,1);
  assert.equal(currentTestFixture.currentSceneRecord.game.canvas.dataset.battleEffect,'impact');
- const currentDamageLabel=currentTestFixture.currentSceneRecord.children.list.find(currentRenderObject=>currentRenderObject.text==='2');
+ const currentDamageLabel=currentTestFixture.currentSceneRecord.children.list.find(currentRenderObject=>currentRenderObject.text==='−2');
  const currentTargetImage=currentTestFixture.currentSceneRecord.children.list.find(currentRenderObject=>currentRenderObject.texture==='beast');
- assert.ok(currentDamageLabel.y<currentTargetImage.y-9*currentTargetImage.scaleY);
+ assert.ok(currentDamageLabel.parentContainer.y+currentDamageLabel.y*currentDamageLabel.parentContainer.scaleY<currentTargetImage.y-9*currentTargetImage.scaleY);
  currentTestFixture.currentRendererInstance.updateActionPresentation(1260);
  assert.equal(currentTestFixture.currentRendererInstance.isPresentationActive(),true);
- currentTestFixture.currentRendererInstance.updateActionPresentation(1700);
+ currentTestFixture.currentRendererInstance.updateActionPresentation(2050);
  assertRendererRestored(currentTestFixture);
 });
 test('건너뛰기·크기 변경·전투 종료·숨김·시간 초과는 실제 객체와 표시 상태를 복원한다',()=>{
@@ -135,7 +136,7 @@ test('실제 객체의 소형·중형·대형 배율과 같은 진영 지원 배
 test('한 렌더 프레임에 소비한 복수 타격의 수치는 한 번씩 보존한다',()=>{
  const currentTestFixture=createRendererFixture({resultOverrides:{presentationHitTimesMs:[0,50,50],presentationHits:[{damage:1},{damage:2},{damage:3}]}});
  currentTestFixture.currentRendererInstance.updateActionPresentation(500);
- const currentResultObjects=currentTestFixture.currentSceneRecord.children.list.filter(currentRenderObject=>['1','2','3'].includes(currentRenderObject.text));
+ const currentResultObjects=currentTestFixture.currentSceneRecord.children.list.filter(currentRenderObject=>['−1','−2','−3'].includes(currentRenderObject.text));
  assert.equal(currentResultObjects.length,3);
  const currentResultRows=currentResultObjects.map(currentRenderObject=>currentRenderObject.parentContainer);
  assert.ok(currentResultRows.every(currentRenderObject=>currentRenderObject.alpha===0));
@@ -144,9 +145,9 @@ test('한 렌더 프레임에 소비한 복수 타격의 수치는 한 번씩 �
  assert.equal(new Set(currentInitialPositions).size,3);
  currentTestFixture.currentRendererInstance.updateActionPresentation(600);
  assert.ok(currentResultRows.every(currentRenderObject=>currentRenderObject.alpha===1));
- currentTestFixture.currentRendererInstance.updateActionPresentation(1100);
+ currentTestFixture.currentRendererInstance.updateActionPresentation(1450);
  assert.ok(currentResultRows.every((currentRenderObject,currentResultIndex)=>currentRenderObject.alpha>0&&currentRenderObject.alpha<1&&currentRenderObject.y<currentInitialPositions[currentResultIndex]));
- currentTestFixture.currentRendererInstance.updateActionPresentation(1200);
+ currentTestFixture.currentRendererInstance.updateActionPresentation(1550);
  assertRendererRestored(currentTestFixture);
 });
 
@@ -158,13 +159,13 @@ test('같은 전투의 연속 액션에서 객체가 누적되지 않고 서버 
  const currentTestFixture=createRendererFixture();
  const currentOriginalSnapshot=JSON.stringify(currentTestFixture.currentActionBattle);
  currentTestFixture.currentRendererInstance.updateActionPresentation(240);
- currentTestFixture.currentRendererInstance.updateActionPresentation(1200);
+ currentTestFixture.currentRendererInstance.updateActionPresentation(1550);
  for(let currentActionIndex=1;currentActionIndex<=20;currentActionIndex++){
   const currentExtendedBattle={...currentTestFixture.currentActionBattle,log:Array.from({length:currentActionIndex+1},()=>({...currentTestFixture.currentActionBattle.log[0]}))};
   currentTestFixture.currentRendererInstance.synchronizePresentationState(currentExtendedBattle,'local-test');
   currentTestFixture.currentRendererInstance.updateActionPresentation(currentActionIndex*2000);
   currentTestFixture.currentRendererInstance.updateActionPresentation(currentActionIndex*2000+240);
-  currentTestFixture.currentRendererInstance.updateActionPresentation(currentActionIndex*2000+1200);
+  currentTestFixture.currentRendererInstance.updateActionPresentation(currentActionIndex*2000+1550);
   assert.equal(currentTestFixture.currentSceneRecord.children.list.length,2);
  }
  assert.equal(JSON.stringify(currentTestFixture.currentActionBattle),currentOriginalSnapshot);
@@ -215,16 +216,16 @@ test('서로 다른 타격의 숫자는 이전 숫자의 수명과 고정 좌표
  const currentTestFixture=createRendererFixture({resultOverrides:{presentationHitTimesMs:[0,150],presentationHits:[{damage:4},{damage:7}]}});
  currentTestFixture.currentRendererInstance.updateActionPresentation(140);
  currentTestFixture.currentRendererInstance.updateActionPresentation(240);
- const currentFirstLabel=currentTestFixture.currentSceneRecord.children.list.find(currentRenderObject=>currentRenderObject.text==='4').parentContainer;
+ const currentFirstLabel=currentTestFixture.currentSceneRecord.children.list.find(currentRenderObject=>currentRenderObject.text==='−4').parentContainer;
  const currentFirstPosition=currentFirstLabel.x;
  currentTestFixture.currentRendererInstance.updateActionPresentation(290);
- const currentSecondLabel=currentTestFixture.currentSceneRecord.children.list.find(currentRenderObject=>currentRenderObject.text==='7').parentContainer;
+ const currentSecondLabel=currentTestFixture.currentSceneRecord.children.list.find(currentRenderObject=>currentRenderObject.text==='−7').parentContainer;
  assert.equal(currentFirstLabel.alpha,1);assert.equal(currentSecondLabel.alpha,0);
  assert.equal(currentFirstLabel.x,currentFirstPosition);
- currentTestFixture.currentRendererInstance.updateActionPresentation(840);
+ currentTestFixture.currentRendererInstance.updateActionPresentation(1190);
  assert.equal(currentFirstLabel.scene,null);
  assert.ok(currentSecondLabel.alpha>0);
- currentTestFixture.currentRendererInstance.updateActionPresentation(1200);
+ currentTestFixture.currentRendererInstance.updateActionPresentation(1550);
  assertRendererRestored(currentTestFixture);
 });
 
@@ -236,9 +237,9 @@ test('화면 배율이 달라도 연출의 화면상 크기·피격점은 유지
   currentTestFixture.currentRendererInstance.updateActionPresentation(241);
   const currentTargetImage=currentTestFixture.currentSceneRecord.children.list.find(currentRenderObject=>currentRenderObject.texture==='beast');
   const currentHitCoordinates=currentTestFixture.currentSceneRecord.game.canvas.dataset.battleHitPoint.split(',').map(Number);
-  const currentDamageLabel=currentTestFixture.currentSceneRecord.children.list.find(currentRenderObject=>currentRenderObject.text==='2');
+  const currentDamageLabel=currentTestFixture.currentSceneRecord.children.list.find(currentRenderObject=>currentRenderObject.text==='−2');
   const currentScreenFontSize=parseFloat(currentDamageLabel.style.fontSize)*currentDamageLabel.parentContainer.scaleX*currentCameraZoom;
-  assert.equal(currentScreenFontSize,20);
+  assert.equal(currentScreenFontSize,24);
   assert.equal(currentDamageLabel.resolution,1);
   currentScreenMeasurements.push([currentTargetImage.x*currentCameraZoom,currentTargetImage.y*currentCameraZoom,currentTargetImage.scaleX*currentCameraZoom,...currentHitCoordinates.map(currentCoordinateValue=>currentCoordinateValue*currentCameraZoom)]);
   currentTestFixture.currentRendererInstance.skipActionPresentation();
@@ -264,7 +265,7 @@ test('빗나감과 무효는 접촉 효과 없이 확정 표식만 표시한다'
   assert.ok(currentOutcomeLabel);
   currentTestFixture.currentRendererInstance.updateActionPresentation(340);
   assert.equal(currentOutcomeLabel.alpha,1);
-  currentTestFixture.currentRendererInstance.updateActionPresentation(1200);
+  currentTestFixture.currentRendererInstance.updateActionPresentation(1550);
   assertRendererRestored(currentTestFixture);
  }
 });
@@ -288,6 +289,28 @@ test('적대 사람과 아군 몬스터도 진영과 독립적으로 외형을 �
   assert.equal(images[0].texture,actorAppearance);
   fixture.currentRendererInstance.skipActionPresentation();
   assertRendererRestored(fixture);
+ }
+});
+
+test('전투의 공격자와 피격자는 필드와 같은 키 비율을 한 번만 적용한다',()=>{
+ for(const currentCompanionId of ['raon','mire']){
+  const currentTestFixture=createRendererFixture({companion:currentCompanionId,targetCompanion:'doyun'});
+  const currentSceneImages=currentTestFixture.currentSceneRecord.children.list;
+  const currentAttackerSheets=companionBattleSheets(currentCompanionId);
+  const currentDefenderSheets=companionBattleSheets('doyun');
+  const currentAttackerImage=currentSceneImages.find(item=>item.texture===currentAttackerSheets.ready.key);
+  const currentDefenderImage=currentSceneImages.find(item=>item.texture===currentDefenderSheets.ready.key);
+  const expectedRelativeHeight=storyActorHeight(currentCompanionId,80)/storyActorHeight('doyun',80);
+  const currentDefenderHeight=currentDefenderImage.scaleY*currentDefenderSheets.ready.bodyHeight;
+  for(const currentActionTime of [0,400]){
+   if(currentActionTime)currentTestFixture.currentRendererInstance.updateActionPresentation(currentActionTime);
+   const currentAttackerSheet=currentActionTime?currentAttackerSheets.attack:currentAttackerSheets.ready;
+   assert.equal(currentAttackerImage.texture,currentAttackerSheet.key);
+   assert.ok(Math.abs(currentAttackerImage.scaleY*currentAttackerSheet.bodyHeight/currentDefenderHeight-expectedRelativeHeight)<1e-6);
+   assert.equal(currentDefenderImage.getData('actorDisplayHeight'),currentDefenderHeight);
+  }
+  currentTestFixture.currentRendererInstance.skipActionPresentation();
+  assertRendererRestored(currentTestFixture);
  }
 });
 
@@ -360,6 +383,6 @@ test('재접속 대기 중 타격 시간과 추가 공격을 보존하고 복구
  currentRendererInstance.updateActionPresentation(41800);
  currentRendererInstance.updateActionPresentation(42800);
  assert.equal(currentSceneRecord.game.canvas.dataset.battleEffect,'impact');
- currentRendererInstance.updateActionPresentation(43500);
+ currentRendererInstance.updateActionPresentation(43850);
  assertRendererRestored(currentTestFixture);
 });

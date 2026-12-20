@@ -43,7 +43,7 @@ for (const [id, ready] of Object.entries(MONSTER_READY_ASSETS)) {
 }
 export type IdleActorKind = keyof typeof ACTOR_IDLE_ASSETS;
 const REST_REFERENCE_BODY_HEIGHT = resolveActorBodyHeight(actorRestSourceMetadata, restingActorMetadata);
-const DEFAULT_IDLE_BODY_HEIGHT = resolveActorBodyHeight(actorIdleSourceMetadata, standingActorMetadata);
+export const DEFAULT_IDLE_BODY_HEIGHT = resolveActorBodyHeight(actorIdleSourceMetadata, standingActorMetadata);
 if (!Number.isFinite(DEFAULT_IDLE_BODY_HEIGHT) || DEFAULT_IDLE_BODY_HEIGHT <= 0) throw new Error("기본 캐릭터 기준 높이가 올바르지 않습니다.");
 export const ACTOR_IDLE_TEXTURES = Object.values(ACTOR_IDLE_ASSETS);
 export function resolveActorIdleAsset(actorIdleKind: IdleActorKind, actorScreenDirection: Direction) {

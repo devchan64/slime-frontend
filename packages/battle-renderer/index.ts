@@ -6,7 +6,7 @@ export {BATTLE_PRESENTATION_DEFINITION} from '../../src/game/battle/actionDefini
 export {CellAnimation,firstHitMarkerFrame,hitMarkerFrames,hurtMarkerOffset} from '../../src/game/animation/cellAnimation';
 export {createBoardActorAnimation} from '../../src/game/animation/boardAnimation';
 export {bindCellTexture} from '../../src/game/animation/cellActor';
-export {calculateMonsterIdleScale} from '../../src/game/animation/actorScale';
+export {calculateMonsterIdleScale,resolveActorDisplayHeight} from '../../src/game/animation/actorScale';
 export {resolveActorBodyHeight} from '../../src/game/animation/actorBodyHeight';
 export {calculateBattleActorSheetScale} from '../../src/game/battle/battleSpriteScale';
 export {ACTOR_SIZES} from '../../src/game/terrain/sizes';

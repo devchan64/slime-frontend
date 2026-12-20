@@ -8,7 +8,7 @@ import {resolveHitHealthChange,prepareBattlePlayback,sampleBattleCombatant,advan
 import {firstHitMarkerFrame,hitMarkerFrames} from '../animation/cellAnimation';
 import {getMonsterAttackClip,updateMonsterActionFrame,getMonsterHurtDuration,MONSTER_ATTACK_ASSETS,MONSTER_HURT_ASSETS,MONSTER_READY_ASSETS} from '../animation/monsterAttack';
 import {battleMonsterKind} from '../animation/monsterBattleAssets';
-import {calculateMonsterIdleScale} from '../animation/actorScale';
+import {calculateMonsterIdleScale,resolveActorDisplayHeight} from '../animation/actorScale';
 import {calculateBattleActorSheetScale} from './battleSpriteScale';
 import {HUMAN_SLASH_ASSET,HUMAN_SLASH_BODY_HEIGHT} from '../animation/humanSlash';
 import {HUMAN_READY_ASSET,HUMAN_READY_BODY_HEIGHT} from '../animation/humanReady';
@@ -95,7 +95,12 @@ export class BattleActionPresentation {
       const currentViewWidth=currentMainCamera.width/currentMainCamera.zoom,currentViewHeight=currentMainCamera.height/currentMainCamera.zoom;
       const currentViewOrigin=currentMainCamera.getWorldPoint(0,0);
       const currentActorUnits=currentActionEntry.actorSnapshot.id===currentActionEntry.targetSnapshot.id?[currentActionEntry.actorSnapshot]:[currentActionEntry.actorSnapshot,currentActionEntry.targetSnapshot];
-      const currentMaximumRatio=Math.max(...currentActorUnits.map(currentUnitRecord=>actorSize(battleMonsterAppearance(currentUnitRecord)).scale));
+      const presentationHeightRatios=currentActorUnits.map(currentUnitRecord=>{
+        const monsterAppearanceRecord=battleMonsterAppearance(currentUnitRecord);
+        const actorProfileId=monsterAppearanceRecord ? monsterAppearanceRecord.monsterTypeId : currentUnitRecord.storyCompanion;
+        return resolveActorDisplayHeight(1,actorProfileId,actorSize(monsterAppearanceRecord).scale);
+      });
+      const currentMaximumRatio=Math.max(...presentationHeightRatios);
       const currentViewport=calculateBattleViewport(currentViewWidth,currentViewHeight,currentMaximumRatio,PRESENTATION_HEIGHT_RATIO,PRESENTATION_GROUND_RATIO);
       const currentBaseHeight=currentViewport.baseHeight;
       const currentGroundPosition=currentViewOrigin.y+currentViewport.ground;
@@ -104,7 +109,7 @@ export class BattleActionPresentation {
       const currentStage=createBattleStage(this.currentRenderScene,{backgroundKey:currentBackgroundTextureKey,effectKey:currentHealingAction?BATTLE_HEALING_TEXTURE_KEY:BATTLE_IMPACT_TEXTURE_KEY,origin:currentViewOrigin,width:currentViewWidth,height:currentViewHeight,backgroundHeight:currentViewport.backgroundHeight,depth:PRESENTATION_LAYER_DEPTH});
       const currentActorObjects=currentActorUnits.map((currentUnitRecord,currentActorIndex)=>{
         const currentActorKind=this.resolvePresentationKind(currentUnitRecord);
-        const currentDisplayHeight=currentBaseHeight*actorSize(battleMonsterAppearance(currentUnitRecord)).scale;
+        const currentDisplayHeight=currentBaseHeight*presentationHeightRatios[currentActorIndex];
         const currentBasePositionX=currentViewOrigin.x+currentViewWidth*(currentActorUnits.length===1?0.5:currentActorIndex===0?0.34:0.66);
         const currentRenderImage=createActorIdleImage(this.currentRenderScene,currentActorKind,{x:currentBasePositionX,y:currentGroundPosition},currentDisplayHeight,'down_left',currentUnitRecord.id).setDepth(PRESENTATION_LAYER_DEPTH+2);
         const companion=currentActorKind==='human'?companionPresentationSheets(currentUnitRecord.storyCompanion):undefined;

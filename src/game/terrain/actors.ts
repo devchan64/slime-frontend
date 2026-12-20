@@ -1,3 +1,4 @@
+import {resolveActorDisplayHeight} from '../animation/actorScale';
 import {attachMonsterShadow} from "./monsterField";
 import {HUMAN_REST_HEIGHT_RATIO,SLIME_RATIO,MAX_MONSTER_RATIO,ACTOR_CONTACT_SHADOW_CONTRACT,SPRITE_DEPTH_OFFSET} from '../../../packages/field-renderer/render-constants.mjs';
 export {HUMAN_REST_HEIGHT_RATIO,SLIME_RATIO,MAX_MONSTER_RATIO,ACTOR_CONTACT_SHADOW_CONTRACT,SPRITE_DEPTH_OFFSET} from '../../../packages/field-renderer/render-constants.mjs';
@@ -21,13 +22,14 @@ export function preloadActors(scene: Phaser.Scene,currentActorResourceKinds?:str
   for (const { key, url } of [...currentSelectedAssets,...currentWalkingAssets]) scene.load.image(key, url);
 }
 
-// 발밑 좌표가 논리 셀이다. 사람은 머리 1 : 몸통 2 : 다리 2의 5등신이다.
+// 발밑 좌표가 논리 셀이다. 신장 변경은 점유 칸 수에 영향을 주지 않는다.
 export function drawActor(g: Phaser.GameObjects.Graphics, x: number, y: number,
-  kind: "human" | "slime" | "beast" | "giant", ratio: number, tiles: number, actorScreenDirection: Direction = kind === "human" ? "down_right" : "down_left", actorMonsterTypeId?: string, actorStableIdentifier?: string, actorRestIsActive: boolean = false, outdoor = false) {
+  kind: "human" | "slime" | "beast" | "giant", ratio: number, tiles: number, actorScreenDirection: Direction = kind === "human" ? "down_right" : "down_left", actorMonsterTypeId?: string, actorStableIdentifier?: string, actorRestIsActive: boolean = false, outdoor = false, storyCompanionId?: string) {
   if (!Number.isFinite(ratio) || ratio < SLIME_RATIO || ratio > MAX_MONSTER_RATIO)
     throw new Error(`지원하지 않는 몬스터 크기입니다: ${ratio}`);
   if (tiles !== 1 && tiles !== 2) throw new Error(`지원하지 않는 표시 영역입니다: ${tiles}`);
-  const height = kind === "human" ? HUMAN_HEIGHT * (actorRestIsActive ? HUMAN_REST_HEIGHT_RATIO : 1) : HUMAN_HEIGHT * ratio;
+  const standingBodyHeight = resolveActorDisplayHeight(HUMAN_HEIGHT, actorMonsterTypeId ?? storyCompanionId, kind === 'human' ? 1 : ratio);
+  const height = kind === 'human' && actorRestIsActive ? standingBodyHeight * HUMAN_REST_HEIGHT_RATIO : standingBodyHeight;
   if (kind === 'human') drawActorContactShadow(g,{x,y});
   const selectedIdleKind = kind === "human" && actorRestIsActive ? "human-rest" : actorMonsterTypeId && Object.hasOwn(BOARD_IDLE_ASSETS, actorMonsterTypeId)
     ? actorMonsterTypeId as IdleActorKind : kind;

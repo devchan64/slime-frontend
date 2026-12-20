@@ -3,10 +3,7 @@ import {playActorSpriteFrame,selectActorSpriteAction} from './animation/actorSpr
 import {CellAnimation,validateCellAnimation,type CellClip} from './animation/cellAnimation';
 import type Phaser from 'phaser';
 import {actors} from './story-actor-catalog';
-import {fieldActorHeightPercent} from './animation/ledger.generated';
-
-// 등록 에셋의 가람 대비 비율은 필드에서만 사용한다. 비율이 없는 배우는 기본 높이를 유지한다.
-const storyHeightPercentages = new Map(Object.entries(fieldActorHeightPercent));
+import {resolveActorDisplayHeight} from './animation/actorScale';
 
 import {registeredMonsterSheets} from './animation/monster-field-catalog';
 import {registeredMonsterSources} from './animation/monster-source-catalog';
@@ -93,7 +90,7 @@ const definition = (name:string) => registeredStoryActors.find(currentActorEntry
 // 카메라에는 표시 이름이, 렌더러에는 원장 ID가 들어올 수 있다.
 export function storyActorHeight(actorNameOrId:string, referenceBodyHeight:number) {
   const storyActorId = definition(actorNameOrId)?.actorId ?? actorNameOrId;
-  return referenceBodyHeight * (storyHeightPercentages.get(storyActorId) ?? 100) / 100;
+  return resolveActorDisplayHeight(referenceBodyHeight, storyActorId);
 }
 export const storyActorClips=Object.fromEntries(registeredStoryActors.flatMap(currentActorEntry=>
   [currentActorEntry.actorId,currentActorEntry.displayName].map(currentActorName=>[currentActorName,['idle','walk'].filter(currentActionName=>currentActorEntry.actions[currentActionName as "idle"|"walk"]!==undefined)])));
