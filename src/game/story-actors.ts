@@ -3,10 +3,10 @@ import {playActorSpriteFrame,selectActorSpriteAction} from './animation/actorSpr
 import {CellAnimation,validateCellAnimation,type CellClip} from './animation/cellAnimation';
 import type Phaser from 'phaser';
 import {actors} from './story-actor-catalog';
-import fieldHeightPercent from './field-height-percent.json';
+import {fieldActorHeightPercent} from './animation/ledger.generated';
 
-// 키 비교 원장에서 내보낸 가람 대비 비율을 필드에만 적용한다.
-const storyHeightPercentages = new Map(Object.entries(fieldHeightPercent));
+// 등록 에셋의 가람 대비 비율은 필드에서만 사용한다. 비율이 없는 배우는 기본 높이를 유지한다.
+const storyHeightPercentages = new Map(Object.entries(fieldActorHeightPercent));
 
 import {registeredMonsterSheets} from './animation/monster-field-catalog';
 import {registeredMonsterSources} from './animation/monster-source-catalog';
