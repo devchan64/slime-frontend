@@ -8,6 +8,13 @@ function hashLedgerBytes(currentFileBytes){
   return createHash('sha256').update(currentFileBytes).digest('hex');
 }
 
+export function matchesSheetVersion(sheet,source,version){
+  const history=source.sheetHistoryId;
+  if(history===undefined)return sheet.historyId===undefined&&sheet.version===version;
+  return typeof history==='string'&&history.length>0&&sheet.version==='v1'&&
+    sheet.historyId===history&&version==='v1.edit-'+history;
+}
+
 export function loadActorLedger(assetRepositoryRoot,registeredAssetFiles,checkExistingModules){
   const currentLedgerRoot=resolve(assetRepositoryRoot,'ledger');
   function readLedgerFile(currentFileName){
@@ -84,7 +91,7 @@ export function loadActorLedger(assetRepositoryRoot,registeredAssetFiles,checkEx
       throw Error('시트와 소비자 잠금 불일치 '+metadataPath);
     const sheetPrefix=metadataPath.replace(/\.animation\.json$/,'');
     const sheetData=JSON.parse(readAsset(assetRepositoryRoot,metadataPath,metadataHash));
-    if(sheetData.animationId!==animationId||sheetData.version!==version)throw Error('시트 버전 오류 '+animationId);
+    if(sheetData.animationId!==animationId||!matchesSheetVersion(sheetData,sourceMetadata,version))throw Error('시트 버전 오류 '+animationId);
     const selectedClip=currentClipRows.find(currentRow=>matchesSheet(currentRow)&&currentRow[2]===clipId);
     if(!selectedClip)throw Error('동작 클립 누락 '+animationId);
     const sheetFrames=currentFrameRows.filter(matchesSheet).sort((first,second)=>first[3]-second[3]);
