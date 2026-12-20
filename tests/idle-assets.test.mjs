@@ -1,4 +1,4 @@
-import {actorDocument} from './ledger-fixtures.mjs';
+import {actorDocument,lockedAnimation} from './ledger-fixtures.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {existsSync,readFileSync} from 'node:fs';
@@ -14,7 +14,7 @@ test('대기·휴식과 전투 전용 시트는 텍스처 키와 애니메이션
  const registeredIdleAssets=Object.values(ACTOR_IDLE_ASSETS);
  const registeredSpriteLock=parse(readFileSync('sprite-assets.lock.yaml','utf8'));
  const lockedMonsterSheets=registeredSpriteLock.files.map(currentAssetRecord=>currentAssetRecord.source_path)
-   .filter(currentSheetPath=>/^assets\/sprites\/monsters\/registered\/[^/]+\/idle-v\d+\/sheet[.]animation[.]json$/.test(currentSheetPath));
+   .filter(currentSheetPath=>/^assets\/sprites\/monsters\/registered\/[^/]+\/idle(?:-battle)?-v\d+\/sheet[.]animation[.]json$/.test(currentSheetPath));
  assert.equal(registeredIdleAssets.length,lockedMonsterSheets.length+2);
  assert.equal(new Set(registeredIdleAssets.map(idleAssetRecord=>idleAssetRecord.key)).size,registeredIdleAssets.length);
  const fieldFox=ACTOR_IDLE_ASSETS['ash-fox'].animation.data;
@@ -175,4 +175,35 @@ for(const id of ['guard','pursuer','captain','serk']) test(id+'의 야외 대기
  assert.equal(clip.frames.length,frames);
  assert.equal(clip.frames.reduce((ms,f)=>ms+f.durationMs,0),Math.round(frames*1000/6));
  assert.equal(actor.animation.sample(clip.clipId,Math.round(frames*1000/6)).frame.frameId,clip.frames[0].frameId);
+});
+
+test('대기 카탈로그의 PNG와 좌표맵은 같은 몬스터의 잠긴 원본을 가리킨다',()=>{
+ const root='assets/sprites/monsters/standing-v1/';
+ const files=parse(readFileSync('sprite-assets.lock.yaml','utf8')).files;
+ const locked=new Set(files.map(row=>row.source_path));
+ const catalog=root+'catalog.yaml';
+ assert.ok(locked.has(catalog));
+ const {assets}=parse(readFileSync(resolve('../slime-assets',catalog),'utf8'));
+ assert.equal(new Set(assets.map(row=>row.id)).size,assets.length);
+ assert.ok(assets.some(row=>row.id==='beast'));
+ for(const row of assets){
+  assert.equal(row.sheet,'down-left-v1/'+row.id+'-idle-v1.png');
+  assert.equal(row.animation,row.sheet.replace(/\.png$/,'.animation.json'));
+  for(const path of [row.sheet,row.animation])assert.ok(locked.has(root+path),path);
+  assert.equal(lockedAnimation(root+row.animation).animationId,'monster.'+row.id+'.idle');
+ }
+});
+
+test('잿빛여우 전투 대기는 야외와 분리된 idle-battle-v1 시트를 사용한다',()=>{
+ const settings=parse(readFileSync('actor-sprites.yaml','utf8'));
+ const bindings=actorDocument('monster-ash-fox').sprite_action_bindings.rows;
+ assert.equal(settings.combat_idle['ash-fox'],'idle-battle-v1');
+ for(const [id,context,folder] of [['ash-fox','field','idle-v1'],['ash-fox-combat','battle','idle-battle-v1']]){
+  const prefix='assets/sprites/monsters/registered/ash-fox/'+folder+'/sheet';
+  const asset=ACTOR_IDLE_ASSETS[id];
+  const sheet=lockedAnimation(prefix+'.animation.json');
+  assert.equal(new URL(asset.url).pathname.endsWith('/'+prefix+'.png'),true);
+  assert.deepEqual(asset.animation.data,sheet);
+  assert.ok(bindings.some(row=>row[1]===context&&row[2]==='idle'&&row[3]===sheet.animationId&&row[4]===sheet.version));
+ }
 });
