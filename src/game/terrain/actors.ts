@@ -1,3 +1,4 @@
+import {preloadActorSheets} from '../animation/actorSheetLoader';
 import {resolveStoryActorId} from '../story-actors';
 import {resolveActorDisplayHeight} from '../animation/actorScale';
 import {attachMonsterShadow} from "./monsterField";
@@ -12,7 +13,7 @@ import { ACTOR_IDLE_TEXTURES, BOARD_IDLE_ASSETS, createActorIdleImage, type Idle
 import {drawFieldActorContactShadow} from '../../../packages/field-renderer/field-renderer.mjs';
 
 export const HUMAN_HEIGHT = HUMAN_BODY_HEIGHT;
-export function preloadActors(scene: Phaser.Scene,currentActorResourceKinds?:string[]) {
+export function preloadActors(scene: Phaser.Scene,currentActorResourceKinds:string[] | undefined,onFailure:(error:Error)=>void) {
   const currentSelectedAssets=currentActorResourceKinds?[...new Set(currentActorResourceKinds)].map(currentActorKind=>{
     const currentActorAsset=BOARD_IDLE_ASSETS[currentActorKind as IdleActorKind];
     if(!currentActorAsset)throw Error('등록되지 않은 맵 액터: '+currentActorKind);
@@ -20,7 +21,7 @@ export function preloadActors(scene: Phaser.Scene,currentActorResourceKinds?:str
   }):ACTOR_IDLE_TEXTURES;
   const currentWalkingAssets=Object.entries(actorWalkingProfiles).flatMap(([currentActorId,currentWalkProfile])=>
     currentWalkProfile&&(!currentActorResourceKinds||currentActorResourceKinds.includes(currentActorId))?[currentWalkProfile.sheet]:[]);
-  for (const { key, url } of [...currentSelectedAssets,...currentWalkingAssets]) scene.load.image(key, url);
+  preloadActorSheets(scene,[...currentSelectedAssets,...currentWalkingAssets],onFailure);
 }
 
 // 발밑 좌표가 논리 셀이다. 신장 변경은 점유 칸 수에 영향을 주지 않는다.

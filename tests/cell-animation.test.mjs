@@ -4,8 +4,8 @@ import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {EventEmitter} from 'node:events';
 import {build} from 'esbuild';
-const {outputFiles}=await build({stdin:{contents:`export * from './src/game/animation/cellAnimation';export * from './src/game/animation/cellAsset';export * from './src/game/animation/cellActor';`,resolveDir:process.cwd()},bundle:true,write:false,format:'esm',platform:'node'});
-const {CellAnimation,CellActor,readCellAsset,verifyCellSheet,hurtMarkerOffset}=await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
+const {outputFiles}=await build({stdin:{contents:`export * from './src/game/animation/cellAnimation';export * from './src/game/animation/cellAsset';export * from './src/game/animation/cellActor';export * from './src/game/animation/actorSheetLoader';`,resolveDir:process.cwd()},bundle:true,write:false,format:'esm',platform:'node'});
+const {CellAnimation,CellActor,preloadActorSheets,readCellAsset,verifyCellSheet,hurtMarkerOffset}=await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
 
 test('프레임 마커는 클립 내 프레임만 참조하며 피격 시작은 하나만 허용한다',()=>{
  const data=copy();
@@ -127,4 +127,55 @@ test('재확정 이력은 v1 시트에만 허용하고 알 수 없는 필드는 
   assert.equal(new CellAnimation(sheet).data.historyId,'job-1');
   for(const change of [{version:'v2'},{historyId:''},{historyId:3},{unknown:1}])
     assert.throws(()=>new CellAnimation({...sheet,...change}));
+});
+
+function loadRestSheet(cachedWidth){
+ const load=new EventEmitter(),requests=[],errors=[],images=new Map();
+ const key='resting-human',height=768;
+ const asset={key,url:'http://localhost/rest.png?t=123',animation:{data:{
+  animationId:'human.rest',version:'v1',sheet:{width:1022,height},
+ }}};
+ const textures={
+  exists:id=>images.has(id),get:id=>images.get(id),remove:id=>images.delete(id),
+  renameTexture(from,to){images.set(to,images.get(from));images.delete(from);},
+ };
+ const image=width=>({getSourceImage:()=>({width,height})});
+ if(cachedWidth)images.set(key,image(cachedWidth));
+ load.image=(id,url)=>requests.push({id,url:new URL(url)});
+ preloadActorSheets({load,textures},[asset],error=>errors.push(error));
+ function receive(width){
+  const {id}=requests.at(-1);
+  images.set(id,image(width));
+  load.emit('filecomplete',id,'image');
+ }
+ return {load,requests,errors,images,receive,key};
+}
+
+test('휴식 시트가 같은 경로에서 잘리면 새 크기로 요청하고 이전 PNG는 한 번만 다시 받는다',()=>{
+ const {load,requests,errors,images,receive,key}=loadRestSheet();
+ assert.equal(requests[0].url.searchParams.get('sheet'),'v1-1022x768');
+ assert.equal(requests[0].url.searchParams.get('t'),'123');
+ receive(1792);
+ assert.equal(images.size,0);
+ assert.notEqual(requests[1].id,key);
+ assert.ok(requests[1].url.searchParams.has('retry'));
+ receive(1022);
+ load.emit('complete');
+ assert.equal(load.listenerCount('filecomplete'),0);
+ assert.equal(requests.length,2);
+ assert.deepEqual([...images.keys()],[key]);
+ assert.equal(images.get(key).getSourceImage().width,1022);
+ assert.deepEqual(errors,[]);
+});
+
+test('맵 재진입 시 기존 휴식 텍스처의 크기를 확인하고 재요청도 다르면 초기화 전에 오류를 보고한다',()=>{
+ const valid=loadRestSheet(1022);
+ assert.equal(valid.requests.length,0);
+ const {requests,errors,images,receive}=loadRestSheet(1792);
+ assert.equal(images.size,0);
+ receive(1792);
+ assert.equal(requests.length,1);
+ assert.equal(images.size,0);
+ assert.equal(errors.length,1);
+ assert.match(errors[0].message,/resting-human.*human.rest@v1.*1022×768.*1792×768/);
 });

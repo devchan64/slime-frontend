@@ -4,12 +4,18 @@ import { CellAnimation, type Direction } from './cellAnimation';
 const bindings = new WeakMap<Phaser.Textures.Texture, string>();
 const frameName = (animation: CellAnimation, id: string) => `cell:${animation.data.animationId}@${animation.data.version}:${id}`;
 
+export function cellSheetMismatch(key:string, animation:CellAnimation, source:{width:number;height:number}) {
+  const {animationId,version,sheet}=animation.data;
+  if (source.width===sheet.width && source.height===sheet.height) return;
+  return new Error(`로드된 시트와 애니메이션 크기가 다릅니다. ${key} (${animationId}@${version}) 기대 ${sheet.width}×${sheet.height}, 실제 ${source.width}×${source.height}`);
+}
+
 /** 이미 로드한 시트를 명시된 프레임으로 등록한다. 텍스처나 누락 방향을 대체하지 않는다. */
 export function bindCellTexture(scene: Phaser.Scene, key: string, animation: CellAnimation) {
   if (!scene.textures.exists(key)) throw new Error(`셀 애니메이션 이미지가 로드되지 않았습니다: ${key}`);
   const texture = scene.textures.get(key), source = texture.getSourceImage();
-  if (source.width !== animation.data.sheet.width || source.height !== animation.data.sheet.height)
-    throw new Error('로드된 시트와 애니메이션 크기가 다릅니다.');
+  const mismatch=cellSheetMismatch(key,animation,source);
+  if (mismatch) throw mismatch;
   const signature = JSON.stringify(animation.data), bound = bindings.get(texture);
   if (bound !== undefined) {
     if (bound !== signature) throw new Error('같은 텍스처의 셀 애니메이션 계약을 바꿀 수 없습니다.');

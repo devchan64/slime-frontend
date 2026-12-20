@@ -94,10 +94,12 @@ test('캐릭터와 몬스터는 반복 반전에도 원본 프레임 기준으�
   }
 });
 
-for(const id of ['guard','pursuer','captain','serk']) test(id+' 걷기 10프레임은 양쪽 방향에서 대기와 배율 및 발밑을 공유한다',()=>{
+for(const id of ['guard','pursuer','captain','serk']) test(id+' 걷기 전체 프레임은 양쪽 방향에서 대기와 표시 높이 및 발 기준점을 유지한다',()=>{
   const profile=actorWalkingProfiles[id];
   const clip=profile.sheet.animation.data.clips.find(item=>item.action==='walk'&&item.direction==='down_left');
-  assert.equal(clip.frames.length,10);
+  const frameCount=profile.sheet.animation.data.frames.length;
+  assert.ok(frameCount>1);
+  assert.equal(clip.frames.length,frameCount);
   assert.equal(clip.loop,true);
   for(const flip of [false,true]){
     const actor=createCharacterTestImage(id);
@@ -111,7 +113,9 @@ for(const id of ['guard','pursuer','captain','serk']) test(id+' 걷기 10프레�
       const x=frame.anchor.x/frame.rect.width;
       assert.equal(actor.originX,flip?1-x:x);
       assert.equal(actor.originY,frame.anchor.y/frame.rect.height);
-      return [(frame.rect.height-frame.anchor.y)*actor.scaleX,actor.scaleX];
+      const referenceHeight=sheet===profile.sheet?profile.height:252;
+      assert.equal(actor.scaleX,80/referenceHeight);
+      return [frame.rect.height-frame.anchor.y,actor.scaleX*referenceHeight];
     };
     updateBoardActorSprite(actor,'down_left',{rest:null,idle:0});
     const initial=pose();
@@ -126,7 +130,7 @@ for(const id of ['guard','pursuer','captain','serk']) test(id+' 걷기 10프레�
       assert.deepEqual(pose(),initial);
       time+=frame.durationMs;
     }
-    assert.equal(time,1667);
+    assert.equal(time,Math.round(frameCount*1000/6));
   }
 });
 
@@ -136,21 +140,26 @@ test('라이트아머 걷기 각 셀에서 정지하거나 휴식해도 양방�
     actor.flipX=flip;
     actor.scaleX=80/246;
     const direction=flip?'down_left':'down_right';
-    const check=(state,action,x,y,height)=>{
+    const idleSheet=ACTOR_IDLE_TEXTURES.find(sheet=>sheet.key==='idle-human');
+    const restSheet=ACTOR_IDLE_TEXTURES.find(sheet=>sheet.key==='resting-human');
+    const check=(state,action,sheet,index,height)=>{
       assert.equal(updateBoardActorSprite(actor,direction,state),action);
-      assert.equal(actor.originX,(flip?256-x:x)/256);
-      assert.equal(actor.originY,y/256);
+      assert.equal(actor.textureKey,sheet.key);
+      const frame=sheet.animation.data.frames[index];
+      const originX=frame.anchor.x/frame.rect.width;
+      assert.equal(actor.originX,flip?1-originX:originX);
+      assert.equal(actor.originY,frame.anchor.y/frame.rect.height);
       assert.equal(actor.scaleX,80/height);
     };
-    const idle=()=>check({rest:null,idle:0},'idle',130,249,246);
+    const idle=()=>check({rest:null,idle:0},'idle',idleSheet,0,246);
     idle();
-    for(const [i,x] of [130,130,128,127,126,128].entries()){
-      const walk=()=>check({rest:null,movement:Math.round(i*1000/6)},'walk',x,249,244);
+    for(const i of DEFAULT_HUMAN_WALK_ASSET.animation.data.frames.keys()){
+      const walk=()=>check({rest:null,movement:Math.round(i*1000/6)},'walk',DEFAULT_HUMAN_WALK_ASSET,i,244);
       walk();
       idle();
       walk();
-      check({rest:{actionNameValue:'rest-entry',elapsedTimeValue:0}},'rest-entry',143,248,246);
-      check({rest:{actionNameValue:'rest-exit',elapsedTimeValue:1666}},'rest-exit',143,248,246);
+      check({rest:{actionNameValue:'rest-entry',elapsedTimeValue:0}},'rest-entry',restSheet,0,246);
+      check({rest:{actionNameValue:'rest-exit',elapsedTimeValue:1666}},'rest-exit',restSheet,20,246);
       idle();
     }
   }

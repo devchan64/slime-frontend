@@ -618,7 +618,12 @@ export class MainScene extends Phaser.Scene {
       }
     }else preloadTerrain(this);
 
-    preloadActors(this,this.currentActorResourceKinds);
+    preloadActors(this,this.currentActorResourceKinds,error=>{
+      if (this.loadFailed) return;
+      this.loadFailed=true;
+      console.error('[world/asset-load]',error);
+      this.onFailure({key:"app.mapAssetsFailed"},{stage:"asset-load",error});
+    });
     preloadFieldBattleEffects(this);
     if(!this.currentMapResourceKeys)preloadFieldRestEffectSprite(this);
     preloadBattleActionEffects(this);
