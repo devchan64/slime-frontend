@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {TextClient} from '../scripts/text-client-core.mjs';
 const CURRENT_INSTANCE_IDENTIFIER='11111111-1111-4111-8111-111111111111';
 function createEquipmentState(currentPlayerVersion=4){return {protocolVersion:2,generation:1,epoch:1,cursor:currentPlayerVersion,me:{id:'player',version:currentPlayerVersion,mode:'FIELD'}};}
-function createEquipmentPage(){return {playerVersion:4,serverTime:100,knownEquipmentWeightG:100,nextCursor:null,slots:{},items:[{instanceId:CURRENT_INSTANCE_IDENTIFIER,definitionId:'iron-longsword',definitionVersion:1,stateVersion:7,nameTranslations:{ko:'철 롱소드',en:'Iron Longsword'},description:'검',slot:'main_hand',equippedSlot:null,reserved:false,currentDurability:20,maxDurability:80,weightG:100,statBonus:{attackFlat:1,defenseFlat:0}}]};}
+function createEquipmentPage(){return {playerVersion:4,serverTime:100,knownEquipmentWeightG:100,nextCursor:null,slots:{},items:[{instanceId:CURRENT_INSTANCE_IDENTIFIER,definitionId:'iron-longsword',definitionVersion:1,stateVersion:7,nameTranslations:{ko:'철 롱소드',en:'Iron Longsword'},description:'롱소드',slot:'main_hand',equippedSlot:null,reserved:false,currentDurability:20,maxDurability:80,weightG:100,statBonus:{attackFlat:1,defenseFlat:0}}]};}
 function createEquipmentClient(currentResponseEntries){
  const currentRequestEntries=[];
  const currentTextClient=new TextClient('http://localhost:18080',{fetcher:async(currentRequestUrl,currentRequestOptions)=>{

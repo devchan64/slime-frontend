@@ -23,7 +23,7 @@ test('수리 견적의 전후 내구도와 개체 버전을 계약에 연결한�
  assert.equal(currentRequestEntries[1].body.quantity,undefined);
 });
 test('수리 목록은 장착·예약·완전 수리 장비를 제외하고 다음 페이지를 안내한다',async()=>{
- const currentItemRecord={instanceId:CURRENT_INSTANCE_IDENTIFIER,definitionId:'iron-longsword',definitionVersion:1,stateVersion:1,nameTranslations:{ko:'철 롱소드',en:'Iron Longsword'},description:'검',slot:'main_hand',equippedSlot:null,reserved:false,currentDurability:20,maxDurability:80,weightG:100,statBonus:{attackFlat:1,defenseFlat:0}};
+ const currentItemRecord={instanceId:CURRENT_INSTANCE_IDENTIFIER,definitionId:'iron-longsword',definitionVersion:1,stateVersion:1,nameTranslations:{ko:'철 롱소드',en:'Iron Longsword'},description:'롱소드',slot:'main_hand',equippedSlot:null,reserved:false,currentDurability:20,maxDurability:80,weightG:100,statBonus:{attackFlat:1,defenseFlat:0}};
  const currentInventoryPage={serverTime:100,playerVersion:4,knownEquipmentWeightG:400,nextCursor:CURRENT_INSTANCE_IDENTIFIER,slots:{},items:[currentItemRecord,...[{equippedSlot:'main_hand'},{reserved:true},{currentDurability:80}].map((currentItemPatch,currentItemIndex)=>({...currentItemRecord,...currentItemPatch,instanceId:String(currentItemIndex+2).repeat(8)+'-1111-4111-8111-111111111111'}))]};
  const {currentTextClient,currentRequestEntries}=createWorkshopClient([currentInventoryPage]);
  const currentOutputText=await currentTextClient.execute('workshop repair catalog iseulon-workshop '+CURRENT_INSTANCE_IDENTIFIER);
