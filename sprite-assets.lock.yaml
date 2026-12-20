@@ -78,7 +78,7 @@ files:
   sha256: 8b3fe6f30b81e984e923af0f1d32422306e2eef19de20d24e24cf5e33f8fa618
 - path: assets/monsters/standing-v1/slime-idle-v1.animation.json
   source_path: assets/sprites/monsters/standing-v1/down-left-v1/slime-idle-v1.animation.json
-  sha256: 76fefebffb8b72b78c8d986cd57a338d1768e2014bae190a6c682720a55181cf
+  sha256: ab26efb9990c60bc19084a650ff81637248c0e148f2130a2f821b5a183d8742f
 - path: assets/monsters/standing-v1/slime-idle-v1.png
   source_path: assets/sprites/monsters/standing-v1/down-left-v1/slime-idle-v1.png
   sha256: 05f0dd9ad646d69afaf774532efde0663cb5f1dfc2b69278217bdb955896068c
@@ -363,7 +363,7 @@ files:
   sha256: f22883719e1b1b084984be21ad76af203851681bdef3000032ca312a929c59fc
 - path: assets/structures/waypoint-guide-v1.animation.json
   source_path: assets/sprites/effects/waypoint/waypoint-guide-v1.animation.json
-  sha256: 77ee5ff41da5c89af9423c36a0709bbf3bcddb10502a7d2a401a069e877a07ee
+  sha256: 0d93b577bb3059eeeb69aa7163db493f0fe27abf96b7a8727e0cdfda08ada402
 - path: assets/structures/town-delivery-crates-v1.png
   source_path: assets/billboards/town-delivery-crates-v1.png
   sha256: 3852ded5db39b365729495d4e928099c5c4877ced5329b691cbedb4051add95a

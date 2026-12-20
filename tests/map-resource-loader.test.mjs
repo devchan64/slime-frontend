@@ -1,3 +1,4 @@
+import {lockedAnimation} from './ledger-fixtures.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {loadMapResourceImages} from '../packages/field-renderer/map-resource-loader.mjs';
@@ -89,4 +90,20 @@ test('야외·마을·전장은 실제 사용 지형과 해당 오브젝트만 �
  assert.ok(!currentSharedBattleKeys.includes('terrain-source-upland-grass-earth'));
  assert.throws(()=>collectMapResourceKeys({id:'battle',cells:[{terrain:'unknown-material',column:0,row:0}]},'battle'),/재질 코드/);
  assert.throws(()=>collectMapResourceKeys({...currentFieldRecord,terrainRows:['x']},'field'),/지형 코드/);
+});
+
+test('웨이포인트와 슬라임 대기 잠금 경로가 v1 애니메이션을 복원한다',async()=>{
+ const spriteLockRecords=parse(await readFile('sprite-assets.lock.yaml','utf8')).files;
+ for(const [logicalAnimationPath,originalAnimationPath,expectedAnimationId] of [
+  ['assets/structures/waypoint-guide-v1.animation.json','assets/sprites/effects/waypoint/waypoint-guide-v1.animation.json','scenery.waypoint.guide'],
+  ['assets/monsters/standing-v1/slime-idle-v1.animation.json','assets/sprites/monsters/standing-v1/down-left-v1/slime-idle-v1.animation.json','monster.slime.idle'],
+ ]){
+  const matchingAnimationLocks=spriteLockRecords.filter(currentLockEntry=>currentLockEntry.path===logicalAnimationPath);
+  assert.deepEqual(matchingAnimationLocks.map(currentLockEntry=>currentLockEntry.source_path),[originalAnimationPath]);
+  const currentAnimationData=lockedAnimation(originalAnimationPath);
+  assert.equal(currentAnimationData.animationId,expectedAnimationId);
+  assert.equal(currentAnimationData.version,'v1');
+  assert.equal(currentAnimationData.frames.length,8);
+  if(expectedAnimationId==='monster.slime.idle')assert.equal(currentAnimationData.fps,6);
+ }
 });
