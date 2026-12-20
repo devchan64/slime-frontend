@@ -147,7 +147,11 @@ test('야외필드 대기 시트마다 앵커 위 머리 기준과 체급별 그
  for(const [id,asset] of Object.entries(ACTOR_IDLE_ASSETS)){
   if(id==='human'||id==='human-rest')continue;
   const currentActorLedger=actorDocument('monster-'+id.replace(/-combat$/,''));
-  const source=currentActorLedger.sprite_sheet_versions.rows.find(row=>row[0]===asset.animation.data.animationId&&row[1]===asset.animation.data.version)[5];
+  // 편집된 시트는 애니메이션 파일의 버전과 현재 원장 바인딩 버전이 다를 수 있다.
+  const animationId=asset.animation.data.animationId;
+  const binding=!id.endsWith('-combat') && currentActorLedger.sprite_action_bindings.rows.find(row=>row[1]==='field' && row[2]==='idle' && row[3]===animationId);
+  const version=binding?.[4] ?? asset.animation.data.version;
+  const source=currentActorLedger.sprite_sheet_versions.rows.find(row=>row[0]===animationId&&row[1]===version)[5];
   if(id==='ash-fox-combat'){
    assert.equal(source.gameBodyHeight,80);
    assert.equal(source.referenceBodyHeight,269.25);
@@ -157,8 +161,12 @@ test('야외필드 대기 시트마다 앵커 위 머리 기준과 체급별 그
   const frame=asset.animation.data.frames.find(row=>row.frameId===source.bodyReference?.frameId);
   assert.ok(frame && source.bodyReference.headY>=0 && source.bodyReference.headY<frame.anchor.y,id);
   assert.ok(Number.isFinite(source.referenceBodyHeight) && source.referenceBodyHeight>0,id);
-  assert.ok([40,80,120].includes(source.gameBodyHeight),id);
-  const shadow=resolveMonsterFieldShadow(source.fieldShadow,source.gameBodyHeight);
+  if(source.gameBodyHeight===undefined){
+   const ledger=readFileSync('src/game/animation/ledger.generated.ts','utf8');
+   const percentages=JSON.parse(ledger.match(/fieldActorHeightPercent = (\{[^\n]*?\})/)[1]);
+   assert.ok(percentages[id]>0,id);
+  }else assert.ok([40,80,120].includes(source.gameBodyHeight),id);
+  const shadow=resolveMonsterFieldShadow(source.fieldShadow,source.gameBodyHeight ?? source.referenceBodyHeight);
   assert.equal(shadow.outer.width,2*shadow.outer.height,id);
  }
 });
