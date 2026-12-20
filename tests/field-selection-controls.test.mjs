@@ -28,7 +28,7 @@ const { outputFiles: fieldBundleOutputs } = await build({
     },
   }],
 });
-const { FieldSelection, FieldEventShortcuts, resolveTrackedFieldMonster } = await import(`data:text/javascript;base64,${Buffer.from(fieldBundleOutputs[0].text).toString('base64')}`);
+const { FieldLocationHelp, FieldSelection, FieldEventShortcuts, resolveTrackedFieldMonster } = await import(`data:text/javascript;base64,${Buffer.from(fieldBundleOutputs[0].text).toString('base64')}`);
 
 function collectActionButtons(currentRenderedNode) {
   if (!currentRenderedNode || typeof currentRenderedNode !== 'object') return [];
@@ -249,4 +249,22 @@ test('동료별 안전구간·거리 안내가 함께 표시되고 해결한 동
   checkEncounterControls([distantMemberMessage]);
   distantPartyMember.position = {column: 0, row: 2};
   checkEncounterControls([]);
+});
+
+test('결계탑과 인접한 일반 장애물은 이동을 차단하고 각각 다른 안내를 표시한다', () => {
+  const state = createSelectionFixture();
+  const tower = { column: 1, row: 0 };
+  const rock = { column: 2, row: 0 };
+  state.map.objects = [{ id: 'tower', kind: 'ward-tower', position: tower }];
+  state.map.blocked = [tower, rock];
+  for (const [selected, title, help] of [
+    [tower, '결계탑', '결계탑에는 진입할 수 없습니다.'],
+    [rock, '이동 불가 지형', '바위·수풀·물은 통과할 수 없습니다.'],
+  ]) {
+    const panel = FieldSelection({ state, selected, disabled: false, now: 0 });
+    assert.ok(JSON.stringify(panel).includes(title));
+    assert.ok(JSON.stringify(FieldLocationHelp({ state, selected })).includes(help));
+    const move = collectActionButtons(panel).find(button => !button.props['aria-label']);
+    assert.equal(move.props.disabled, true);
+  }
 });

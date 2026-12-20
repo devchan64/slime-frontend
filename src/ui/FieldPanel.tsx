@@ -106,6 +106,10 @@ export function FieldEventShortcuts({ state, selected, select, disabled, selecte
   </nav>;
 }
 
+function isWardTower(map: State["map"], position: Position) {
+  return map.objects?.some(object => object.kind === 'ward-tower' && sameCell(object.position, position));
+}
+
 export function FieldSelection({ chosenTargetName, chosenFieldTarget, state, selected, disabled, select, command, walking, walk, stop, encounter, disabledReason, gameSessionClient, now }: Props & {
   chosenFieldTarget?: string; chosenTargetName?: string;
   gameSessionClient?: Client;
@@ -180,7 +184,7 @@ export function FieldSelection({ chosenTargetName, chosenFieldTarget, state, sel
         gameSessionClient={gameSessionClient} currentGuardDefinition={selectedGuardCenter} actionsAreDisabled={disabled}/>}
       {!monsters.length && !selectedCityBuilding && <div class="field-target">
         <div class="field-target-summary">
-          <strong>{blocked ? t('field.blockedTerrain') : gate ? t('field.destinationHeading', {name:gate.targetName ?? gate.target}) : here ? t('field.currentPosition') : safe ? t('field.safeArea') : t('field.explorationPoint')}</strong>
+          <strong>{blocked ? t(isWardTower(state.map, selected) ? 'field.wardTower' : 'field.blockedTerrain') : gate ? t('field.destinationHeading', {name:gate.targetName ?? gate.target}) : here ? t('field.currentPosition') : safe ? t('field.safeArea') : t('field.explorationPoint')}</strong>
           {path?.length && state.map.movementCosts ? <small>{formatCompactMovementEstimate(state.map, path)}</small>
             : here && gate ? <small>{t('field.arrivalCompact')}</small>
             : !blocked && !here && !path ? <small class="is-warning">{t('field.noApproach')}</small> : null}
@@ -246,7 +250,7 @@ export function FieldLocationHelp({ state: currentFieldState, selected: selected
   const selectedPositionCurrent = sameCell(currentFieldState.me.position, selectedFieldPosition);
   return <div class="field-location-help">
     <p>{translateFieldMessage('field.compactCoordinates', {column: selectedFieldPosition.column, row: selectedFieldPosition.row, height: heightAt(selectedFieldPosition, currentLocalizedMap)})}</p>
-    {!selectedCityBuilding && <p>{selectedPositionBlocked ? translateFieldMessage('field.blockedHelp') : selectedPositionCurrent
+    {!selectedCityBuilding && <p>{selectedPositionBlocked ? translateFieldMessage(isWardTower(currentLocalizedMap, selectedFieldPosition) ? 'field.wardTowerHelp' : 'field.blockedHelp') : selectedPositionCurrent
       ? translateFieldMessage(selectedMapConnection ? 'field.destinationArrival' : 'field.currentHelp')
       : selectedWalkingRoute ? translateFieldMessage(selectedMapConnection ? 'field.destinationRoute' : 'field.walkRoute', {count: selectedWalkingRoute.length})
       : translateFieldMessage('field.noRoute')}</p>}
