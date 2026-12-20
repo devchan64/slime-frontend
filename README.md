@@ -29,6 +29,9 @@ npx vite build --mode community --outDir dist-community
 공개 모드의 기본 글꼴은 jsDelivr의 Pretendard Variable 1.3.9 가변 동적 서브셋이다.
 외부 요청이 차단되면 시스템 글꼴로 표시한다. 기본 운영 빌드는 같은 버전의
 Pretendard와 장면·문서 제목용 Noto Serif KR을 자체 정적 에셋으로 제공한다.
+운영 글꼴과 라이선스의 등록 버전은 `v1`이다. 공급 버전은 원장 `source.upstream_version`에
+Pretendard 1.3.9와 Noto Serif KR의 Fontsource 5.3.2로 기록한다.
+`ui-assets.lock.yaml`의 `path`는 v1 논리 경로이며 CSS와 배포 파일은 `source_path`의 원본을 사용한다.
 재배포 시 dist의 ASSET_LICENSE.md와 licenses/fonts/를 함께 전달한다.
 
 ## 코드와 검증
