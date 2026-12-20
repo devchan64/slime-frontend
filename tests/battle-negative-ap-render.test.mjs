@@ -115,7 +115,7 @@ test('공격 메뉴에 일반 공격과 롱소드 검술만 표시하고 대상 
  const currentBattleState={id:'battle',rulesVersion:'1.4.0',status:'ACTIVE',round:2,turnId:3,version:4,index:0,
   order:['me','enemy'],log:[],blocked:[],field:{columns:5,rows:5,cells:[]},
   tactics:{canAct:true,moves:[],attacks:[{targetId:'enemy',damage:11,apCost:3}],skillActions:[
-   {name:'무게 베기',skillId:'two_handed_swordsmanship',actionId:'two_hand_cut',apCost:3,targets:[{targetId:'enemy',damage:13}]},
+   {name:'베기',skillId:'two_handed_swordsmanship',actionId:'two_hand_cut',apCost:3,targets:[{targetId:'enemy',damage:13}]},
    {name:'큰 궤적 베기',skillId:'two_handed_swordsmanship',actionId:'two_hand_sweep',apCost:6,targets:[]},
    {name:'치유',skillId:'healing_magic',actionId:'healing_mend',apCost:3,targets:[]}]},
   units:[{id:'me',name:'모험가',side:'ally',hp:25,maxHp:25,ap:4,maxAp:5,position:{column:1,row:1}},
@@ -124,10 +124,10 @@ test('공격 메뉴에 일반 공격과 롱소드 검술만 표시하고 대상 
   battle:currentBattleState,actor:'me',selected:currentEnemyPosition,disabled:false,select:()=>{},execute:()=>assert.fail('선택만으로 공격을 전송하면 안 된다')}));
  const findAttackButton=currentAttackName=>renderedAttackNodes.find(currentRenderNode=>currentRenderNode?.type==='button'&&currentRenderNode.props.children[0]===currentAttackName);
  assert.equal(findAttackButton('battle.basicAttack').props['aria-pressed'],true);
- assert.equal(findAttackButton('무게 베기').props.disabled,false);
+ assert.equal(findAttackButton('베기').props.disabled,false);
  assert.equal(findAttackButton('큰 궤적 베기').props.disabled,true);
  assert.equal(findAttackButton('치유'),undefined);
- findAttackButton('무게 베기').props.onClick();
+ findAttackButton('베기').props.onClick();
  currentBattleState.units[0].basicAttackAvailable=false;
  currentBattleState.tactics.attacks=[];
  currentBattleState.tactics.skillActions.splice(1,1);
@@ -135,5 +135,5 @@ test('공격 메뉴에 일반 공격과 롱소드 검술만 표시하고 대상 
   battle:currentBattleState,actor:'me',selected:currentEnemyPosition,disabled:false,select:()=>{},execute:()=>{}}));
  assert.equal(longswordPanelNodes.includes('battle.basicAttack'),false);
  assert.ok(longswordPanelNodes.some(currentRenderNode=>currentRenderNode?.type==='button' &&
-   currentRenderNode.props.children[0]==='무게 베기' && currentRenderNode.props['aria-pressed']));
+   currentRenderNode.props.children[0]==='베기' && currentRenderNode.props['aria-pressed']));
 });
