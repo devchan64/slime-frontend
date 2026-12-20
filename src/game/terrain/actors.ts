@@ -1,3 +1,4 @@
+import {resolveStoryActorId} from '../story-actors';
 import {resolveActorDisplayHeight} from '../animation/actorScale';
 import {attachMonsterShadow} from "./monsterField";
 import {HUMAN_REST_HEIGHT_RATIO,SLIME_RATIO,MAX_MONSTER_RATIO,ACTOR_CONTACT_SHADOW_CONTRACT,SPRITE_DEPTH_OFFSET} from '../../../packages/field-renderer/render-constants.mjs';
@@ -28,7 +29,7 @@ export function drawActor(g: Phaser.GameObjects.Graphics, x: number, y: number,
   if (!Number.isFinite(ratio) || ratio < SLIME_RATIO || ratio > MAX_MONSTER_RATIO)
     throw new Error(`지원하지 않는 몬스터 크기입니다: ${ratio}`);
   if (tiles !== 1 && tiles !== 2) throw new Error(`지원하지 않는 표시 영역입니다: ${tiles}`);
-  const standingBodyHeight = resolveActorDisplayHeight(HUMAN_HEIGHT, actorMonsterTypeId ?? storyCompanionId, kind === 'human' ? 1 : ratio);
+  const standingBodyHeight = resolveActorDisplayHeight(HUMAN_HEIGHT, resolveStoryActorId(actorMonsterTypeId || storyCompanionId), kind === 'human' ? 1 : ratio);
   const height = kind === 'human' && actorRestIsActive ? standingBodyHeight * HUMAN_REST_HEIGHT_RATIO : standingBodyHeight;
   if (kind === 'human') drawActorContactShadow(g,{x,y});
   const selectedIdleKind = kind === "human" && actorRestIsActive ? "human-rest" : actorMonsterTypeId && Object.hasOwn(BOARD_IDLE_ASSETS, actorMonsterTypeId)

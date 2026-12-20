@@ -68,10 +68,18 @@ const registeredStoryActors=storyFieldActors.map(currentActorEntry=>{
   return {...currentActorEntry,sheets:registeredActorSheets,actions:{idle:idleActorSheet,walk:registeredActorActions.get('walk')}};
 
 });
-// 전투는 표시 이름 대신 서버가 전달한 배우 ID만 사용한다.
-export function companionMotion(actorId:string){
-  if(!actors.some(currentActorEntry=>currentActorEntry.actorId===actorId))return undefined;
-  return registeredStoryActors.find(actor=>actor.actorId===actorId)?.actions;
+const storyActorsById=new Map(registeredStoryActors.map(actor=>[actor.actorId,actor]));
+const storyActorsByName=new Map(registeredStoryActors.map(actor=>[actor.displayName,actor]));
+const companionActorIds=new Set(actors.map(actor=>actor.actorId));
+const definition=(value:string)=>storyActorsById.get(value)??storyActorsByName.get(value);
+
+// 명시된 배우 식별자만 변환한다. 플레이어 닉네임은 조회하지 않는다.
+export function resolveStoryActorId(value?:string){
+  return value && (definition(value)?.actorId ?? value);
+}
+export function companionMotion(actorNameOrId:string){
+  const actor=definition(actorNameOrId);
+  return actor && companionActorIds.has(actor.actorId) ? actor.actions : undefined;
 }
 
 export function renderCompanionMotion(image:Phaser.GameObjects.Image,
@@ -86,10 +94,9 @@ export function renderCompanionMotion(image:Phaser.GameObjects.Image,
 
 export const storyActorNames=registeredStoryActors.map(currentActorEntry=>currentActorEntry.displayName);
 const sheets = new Map<string, Promise<HTMLCanvasElement>>();
-const definition = (name:string) => registeredStoryActors.find(currentActorEntry=>currentActorEntry.actorId===name||currentActorEntry.displayName===name);
 // 카메라에는 표시 이름이, 렌더러에는 원장 ID가 들어올 수 있다.
 export function storyActorHeight(actorNameOrId:string, referenceBodyHeight:number) {
-  const storyActorId = definition(actorNameOrId)?.actorId ?? actorNameOrId;
+  const storyActorId = resolveStoryActorId(actorNameOrId);
   return resolveActorDisplayHeight(referenceBodyHeight, storyActorId);
 }
 export const storyActorClips=Object.fromEntries(registeredStoryActors.flatMap(currentActorEntry=>

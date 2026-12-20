@@ -46,7 +46,7 @@ function createRendererFixture(currentFixtureOptions={}){
  const companion=companionBattleSheets(currentFixtureOptions.companion);
  const targetCompanionSheets=companionBattleSheets(currentFixtureOptions.targetCompanion);
  const sheets=new Map([...Object.values(companion??{}),...Object.values(targetCompanionSheets??{})].map(sheet=>[sheet.key,sheet.animation.data.sheet]));
- const currentSceneRecord={children:{list:[]},game:{canvas:{dataset:{}}},cameras:{main:{width:currentFixtureOptions.viewportWidth??800,height:currentFixtureOptions.viewportHeight??600,zoom:currentFixtureOptions.cameraZoom??1,getWorldPoint(x=0,y=0){return {x:x/this.zoom,y:y/this.zoom}}}},textures:{exists:key=>key==='human'||key==='beast'||sheets.has(key),get:key=>({getSourceImage:()=>sheets.get(key)??({width:10,height:10}),has:()=>false,add:()=>true})}};
+ const currentSceneRecord={children:{list:[]},game:{canvas:{dataset:{}}},cameras:{main:{width:currentFixtureOptions.viewportWidth??800,height:currentFixtureOptions.viewportHeight??600,zoom:currentFixtureOptions.cameraZoom??1,getWorldPoint(x=0,y=0){return {x:x/this.zoom,y:y/this.zoom}}}},textures:{exists:key=>key==='human'||key==='beast'||(key==='slash'&&currentFixtureOptions.loadPlayerSlash)||sheets.has(key),get:key=>({getSourceImage:()=>sheets.get(key)??({width:10,height:10}),has:()=>false,add:()=>true})}};
  function createRenderObject(currentObjectKind,currentPositionX=0,currentPositionY=0,currentTextureKey=''){
   const currentObjectRecord={scene:currentSceneRecord,kind:currentObjectKind,x:currentPositionX,y:currentPositionY,texture:currentTextureKey,visible:true,scaleX:1,scaleY:1,rotation:0,flipX:false,originX:.3,originY:.9,frame:{name:'cell:fixture@1:body'},data:{},text:'',alpha:1,
    setCrop(currentCropX,currentCropY,currentCropWidth,currentCropHeight){this.crop={x:currentCropX,y:currentCropY,width:currentCropWidth,height:currentCropHeight};return this;},setResolution(currentTextResolution){this.resolution=currentTextResolution;return this;},setDepth(){return this;},setOrigin(currentOriginX,currentOriginY=currentOriginX){this.originX=currentOriginX;this.originY=currentOriginY;return this;},
@@ -385,4 +385,31 @@ test('재접속 대기 중 타격 시간과 추가 공격을 보존하고 복구
  assert.equal(currentSceneRecord.game.canvas.dataset.battleEffect,'impact');
  currentRendererInstance.updateActionPresentation(43850);
  assertRendererRestored(currentTestFixture);
+});
+
+test('걷기와 전용 공격이 없는 다미도 이름과 ID로 같은 대기 시트와 신장을 유지한다',()=>{
+ const damiBattleSheets=companionBattleSheets('dami');
+ assert.equal(companionBattleSheets('다미'),damiBattleSheets);
+ assert.equal(damiBattleSheets.idle.animation.data.animationId,'character.dami.idle');
+ for(const [companion,targetCompanion] of [['다미','저장고 포로'],['prisoner','dami']]){
+  const fixture=createRendererFixture({companion,targetCompanion,loadPlayerSlash:true});
+  const images=fixture.currentSceneRecord.children.list;
+  const prisonerIdleSheet=companionBattleSheets('prisoner').idle;
+  const damiActorImage=images.find(item=>item.texture===damiBattleSheets.idle.key);
+  const prisonerActorImage=images.find(item=>item.texture===prisonerIdleSheet.key);
+  let impactTimestamp;
+  for(let time=0;time<=6000;time+=50){
+   if(time)fixture.currentRendererInstance.updateActionPresentation(time);
+   assert.ok(damiActorImage.scene && prisonerActorImage.scene);
+   if(fixture.currentSceneRecord.game.canvas.dataset.battleEffect==='impact')impactTimestamp??=time;
+   assert.equal(damiActorImage.texture,damiBattleSheets.idle.key);
+   assert.equal(prisonerActorImage.texture,prisonerIdleSheet.key);
+   const heightRatio=damiActorImage.scaleY*damiBattleSheets.idle.bodyHeight/(prisonerActorImage.scaleY*prisonerIdleSheet.bodyHeight);
+   assert.ok(Math.abs(heightRatio-storyActorHeight('dami',80)/storyActorHeight('prisoner',80))<1e-6);
+   if(impactTimestamp!==undefined && time>=impactTimestamp+100)break;
+  }
+  assert.notEqual(impactTimestamp,undefined);
+  fixture.currentRendererInstance.skipActionPresentation();
+  assertRendererRestored(fixture);
+ }
 });

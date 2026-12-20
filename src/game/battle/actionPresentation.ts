@@ -1,3 +1,4 @@
+import {resolveStoryActorId} from '../story-actors';
 import {companionPresentationSheets} from '../animation/companionBattle';
 import {battleMonsterAppearance,battleAttackMotion} from './unitAppearance';
 import {frontDistances} from '../animation/ledger.generated';
@@ -97,8 +98,8 @@ export class BattleActionPresentation {
       const currentActorUnits=currentActionEntry.actorSnapshot.id===currentActionEntry.targetSnapshot.id?[currentActionEntry.actorSnapshot]:[currentActionEntry.actorSnapshot,currentActionEntry.targetSnapshot];
       const presentationHeightRatios=currentActorUnits.map(currentUnitRecord=>{
         const monsterAppearanceRecord=battleMonsterAppearance(currentUnitRecord);
-        const actorProfileId=monsterAppearanceRecord ? monsterAppearanceRecord.monsterTypeId : currentUnitRecord.storyCompanion;
-        return resolveActorDisplayHeight(1,actorProfileId,actorSize(monsterAppearanceRecord).scale);
+        const actorProfileId=monsterAppearanceRecord?.monsterTypeId || currentUnitRecord.storyCompanion;
+        return resolveActorDisplayHeight(1,resolveStoryActorId(actorProfileId),actorSize(monsterAppearanceRecord).scale);
       });
       const currentMaximumRatio=Math.max(...presentationHeightRatios);
       const currentViewport=calculateBattleViewport(currentViewWidth,currentViewHeight,currentMaximumRatio,PRESENTATION_HEIGHT_RATIO,PRESENTATION_GROUND_RATIO);
@@ -144,8 +145,10 @@ export class BattleActionPresentation {
       const currentActorClip=currentActorObjects[0].companion?.idle.clip??currentActorAnimation.data.clips.find(currentClipRecord=>currentClipRecord.action==='idle')!;
       const motion=battleAttackMotion(currentActorObjects[0].actorKind,currentActionEntry.resultRecord);
       const currentUsesMonsterAttack=motion==='monster';
-      const humanAttack=currentActorObjects[0].companion?.attack??HUMAN_SLASH_ASSET;
-      const currentUsesHumanSlash=motion==='slash' && this.currentRenderScene.textures.exists(humanAttack.key);
+      // 전용 공격이 없는 동료는 전진과 타격 중에도 본인 대기 그림을 유지한다.
+      const attackerCompanionSheets=currentActorObjects[0].companion;
+      const humanAttack=attackerCompanionSheets?attackerCompanionSheets.attack:HUMAN_SLASH_ASSET;
+      const currentUsesHumanSlash=motion==='slash' && !!humanAttack && this.currentRenderScene.textures.exists(humanAttack.key);
       const currentMonsterClip=currentUsesMonsterAttack ? getMonsterAttackClip(currentActorObjects[0].actorKind) : undefined;
       const currentAttackClip=currentUsesHumanSlash?(currentActorObjects[0].companion?.attack?.clip??humanAttack.animation.data.clips[0]):currentMonsterClip;
       const currentFrameDurations=(currentAttackClip ?? currentActorClip).frames.map(currentFrameRecord=>currentFrameRecord.durationMs);
@@ -214,7 +217,7 @@ export class BattleActionPresentation {
         const currentMonsterKind=battleMonsterKind(currentActorObject.actorKind);
         const companion=currentActorObject.companion;
         const currentIdleAsset=currentActorObject.actorKind==='human'?companion?.idle??HUMAN_READY_ASSET:MONSTER_READY_ASSETS[currentMonsterKind]??BOARD_IDLE_ASSETS[currentActorObject.actorKind];
-        const currentAttackAsset=currentActorObject.actorKind==='human'?companion?.attack??HUMAN_SLASH_ASSET:MONSTER_ATTACK_ASSETS[currentMonsterKind];
+        const currentAttackAsset=currentActorObject.actorKind==='human'?(companion?companion.attack:HUMAN_SLASH_ASSET):MONSTER_ATTACK_ASSETS[currentMonsterKind];
         const currentHurtAsset=MONSTER_HURT_ASSETS[currentMonsterKind];
         const currentAvailable=(asset:typeof currentAttackAsset)=>asset&&this.currentRenderScene.textures.exists(asset.key)?asset:undefined;
         const {x:currentPosition,playback:currentPlayback}=sampleBattleCombatant({active:true,position:{baseX:currentActorObject.basePositionX,direction:currentAttackDirection,actorIndex:currentActorIndex,elapsed:currentClipElapsed,firstHitTime:currentExecution.hitTimes[0],lastHitTime:currentLastMarker,reactionElapsed:currentReactionElapsed,reactionInitial:currentExecution.reactionInitialOffset,reactionPeak:currentExecution.reactionPeakOffset,bodyHeight:currentActorObject.displayHeight,approachDistance:currentExecution.actorApproachDistance,preparationRatio:BATTLE_PRESENTATION_DEFINITION.preparationBodyRatio,attackRatio:BATTLE_PRESENTATION_DEFINITION.attackBodyRatio,reactionRiseMs:BATTLE_PRESENTATION_DEFINITION.reactionRiseMs,recoveryMs:ACTION_RECOVERY_DURATION,melee:currentPresentationMotion==='melee'},playback:{isAttacker:currentActorIndex===0,isTarget:currentActorIndex===currentExecution.actorObjects.length-1&&currentExecution.actorObjects.length>1&&currentReactionResult!==undefined,attackActive:currentClock.attackActive,clipElapsed:currentClipElapsed,attackElapsed:currentClock.attackElapsed,reactionElapsed:currentReactionElapsed,hurtDuration:getMonsterHurtDuration(currentActorObject.actorKind),outcome:currentHitOutcome}});

@@ -1,4 +1,4 @@
-import {companionMotion} from '../story-actors';
+import {companionMotion,resolveStoryActorId} from '../story-actors';
 import {companionBattleCatalog} from './companion-battle-catalog';
 import {resolveActorBodyHeight} from './actorBodyHeight';
 import {CellAnimation} from './cellAnimation';
@@ -22,15 +22,16 @@ function boardSheet(binding:NonNullable<ReturnType<typeof companionMotion>>['idl
 
 function createSheets(id:string){
   const actions=companionMotion(id);
-  if(!actions?.walk || !actions.idle.sheet.transparent || !actions.walk.sheet.transparent)return;
+  if(!actions?.idle.sheet.transparent)return;
   const currentBattleBinding=companionBattleBindings.get(id);
   const attack=currentBattleBinding?.attack && companionSheet(currentBattleBinding.direction,currentBattleBinding.attack);
   const ready=currentBattleBinding?.ready && companionSheet(currentBattleBinding.direction,currentBattleBinding.ready);
-  return {idle:boardSheet(actions.idle),walk:boardSheet(actions.walk),...(ready?{ready}:{}),...(attack?{attack}:{})};
+  return {idle:boardSheet(actions.idle),...(actions.walk?.sheet.transparent?{walk:boardSheet(actions.walk)}:{}),...(ready?{ready}:{}),...(attack?{attack}:{})};
 }
 
 const cache=new Map<string,ReturnType<typeof createSheets>>();
-export function companionBattleSheets(id?:string){
+export function companionBattleSheets(actorNameOrId?:string){
+  const id=resolveStoryActorId(actorNameOrId);
   if(!id)return;
   if(!cache.has(id))cache.set(id,createSheets(id));
   return cache.get(id);

@@ -1,4 +1,4 @@
-import {companionMotion,renderCompanionMotion} from '../story-actors';
+import {resolveStoryActorId,companionMotion,renderCompanionMotion} from '../story-actors';
 import {monsterReferenceHeight} from './actorScale';
 import {selectedSheetMetadata as walkingActorMetadata, selectedSourceMetadata as walkingActorSource, selectedSheetUrl as walkSheetUrl} from './player-walk-catalog';
 import { resolveActorBodyHeight } from './actorBodyHeight';
@@ -29,7 +29,7 @@ export const actorWalkingProfiles: Partial<Record<IdleActorKind, {
 export function updateBoardActorSprite(actorRenderImage: Phaser.GameObjects.Image, actorScreenDirection: Direction,
   actorPlaybackState: {rest: RestPlaybackSample | null; movement?: number; idle?: number}) {
   // 동료 시트가 도착하기 전에는 생성 시 할당된 플레이어 이미지와 외곽선을 숨긴다.
-  const companionId=actorRenderImage.getData('storyCompanion');
+  const companionId=resolveStoryActorId(actorRenderImage.getData('storyCompanion'));
   const actions=companionId && companionMotion(companionId);
   if(actions) {
     if(!actorRenderImage.scene.textures.exists(actions.idle.sheet.key)){
@@ -45,7 +45,7 @@ export function updateBoardActorSprite(actorRenderImage: Phaser.GameObjects.Imag
     // 라온과 미레의 준비 자세는 전투 액션 연출에서만 사용한다.
     const companionBattleReady=companionId==='raon'||companionId==='mire'
       ? undefined : actorRenderImage.getData('companionBattleReady');
-    if(movement===undefined && companionBattleReady && actorRenderImage.scene.textures.exists(companionBattleReady.key)){
+    if(actorPlaybackState.movement===undefined && companionBattleReady && actorRenderImage.scene.textures.exists(companionBattleReady.key)){
       playActorSpriteFrame(actorRenderImage,companionBattleReady,elapsed,actorRenderImage.flipX,companionBattleReady.clipId);
       actorRenderImage.setScale(actorRenderImage.getData('actorDisplayHeight')/companionBattleReady.bodyHeight);
       return 'idle';

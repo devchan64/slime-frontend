@@ -96,10 +96,10 @@ test('신규 동료와 몬스터의 시트를 등록하면 개체별 코드 없�
   assert.equal(raon.attack.clip.loop,false);
   assert.equal(raon.attack.clip.frames.length,8);
   assert.deepEqual(raon.attack.animation.data.markers,[{clipId:'attack.down_right',frameIndex:4,type:'hit'}]);
-  assert.equal(actorRuntimeModule.companionBattleSheets('미레'),undefined);
+  assert.equal(actorRuntimeModule.companionBattleSheets('미레'),mire);
   actorRuntimeModule.queueBattleActionAssets(currentActorScene,{units:[{side:'ally',name:'미레'}]});
   assert.equal(loadedActorTextures.has(mire.attack.key),false);
-  actorRuntimeModule.queueBattleActionAssets(currentActorScene,{units:[{side:'ally',storyCompanion:'mire'},{side:'ally',storyCompanion:'raon'}]});
+  actorRuntimeModule.queueBattleActionAssets(currentActorScene,{units:[{side:'ally',storyCompanion:'미레'},{side:'ally',storyCompanion:'raon'}]});
   assert.ok(loadedActorTextures.has(raon.attack.key));
   for(const [action,sheet] of Object.entries(mire)){
     assert.equal(loadedActorTextures.has(sheet.key),true);

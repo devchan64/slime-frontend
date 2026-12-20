@@ -156,13 +156,13 @@ test('라이트아머 걷기 각 셀에서 정지하거나 휴식해도 양방�
   }
 });
 
-for(const companionActorId of ['raon','mire']) test(companionActorId+' 시트 로딩 중에는 플레이어가 보이지 않고 로드 후 동료가 나타난다',()=>{
+for(const companionActorId of ['raon','mire','다미']) test(companionActorId+' 시트 로딩 중에는 플레이어가 보이지 않고 로드 후 동료가 나타난다',()=>{
   const companionTestImage=createCharacterTestImage();
   const companionFieldActions=companionMotion(companionActorId);
   const companionIdleSheet=companionFieldActions.idle.sheet;
-  const companionWalkSheet=companionFieldActions.walk.sheet;
+  const companionWalkSheet=companionFieldActions.walk?.sheet;
   const battleReadySheet=companionBattleSheets(companionActorId).ready;
-  const loadedCompanionSheets=new Map([companionIdleSheet,companionWalkSheet,battleReadySheet].map(sheet=>[sheet.key,sheet]));
+  const loadedCompanionSheets=new Map([companionIdleSheet,companionWalkSheet,battleReadySheet].filter(Boolean).map(sheet=>[sheet.key,sheet]));
   companionTestImage.setData('companionBattleReady',battleReadySheet);
   companionTestImage.setData('storyCompanion',companionActorId);
   companionTestImage.setVisible=function(value){this.visible=value;return this};
@@ -176,7 +176,7 @@ for(const companionActorId of ['raon','mire']) test(companionActorId+' 시트 �
   assert.equal(companionTestImage.textureKey,companionIdleSheet.key);
   assert.equal(companionTestImage.visible,true);
   updateBoardActorSprite(companionTestImage,'down_right',{rest:null,movement:0});
-  assert.equal(companionTestImage.textureKey,companionWalkSheet.key);
+  assert.equal(companionTestImage.textureKey,companionWalkSheet?.key??companionIdleSheet.key);
   updateBoardActorSprite(companionTestImage,'down_right',{rest:null});
   assert.equal(companionTestImage.textureKey,companionIdleSheet.key);
 });

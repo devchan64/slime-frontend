@@ -393,6 +393,7 @@ test('사람형의 근접 참격과 몬스터 공격을 구분하고 지원 및 
  assert.equal(spectatorActorKind({side:'enemy',appearance:'human'}),'human');
  assert.equal(spectatorActorKind({side:'ally',monsterTypeId:'wolf',appearance:'beast'}),'wolf');
  assert.equal(spectatorActorKind({side:'enemy'}),'slime');
+ assert.equal(spectatorActorKind({side:'enemy',monsterTypeId:'',storyCompanion:'다미'}),'human');
  assert.equal(spectatorActorKind({side:'ally'}),'human');
  assert.equal(battleAttackMotion('human',{action:'ATTACK'}),'slash');
  assert.equal(battleAttackMotion('human',{action:'ATTACK',presentationMotion:'ranged'}),'none');

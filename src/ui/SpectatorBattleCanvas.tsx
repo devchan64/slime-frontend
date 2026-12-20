@@ -1,6 +1,7 @@
 import {resolveActorDisplayHeight, monsterReferenceHeight} from '../game/animation/actorScale';
 import {firstHitMarkerFrame} from '../game/animation/cellAnimation';
 import {shouldMirrorPresentationActor} from '../game/battle/actionLayout';
+import {resolveStoryActorId} from '../game/story-actors';
 import {companionPresentationSheets} from '../game/animation/companionBattle';
 import {useEffect, useRef} from 'preact/hooks';
 import type {State} from '../client/types';
@@ -58,7 +59,7 @@ export function SpectatorBattleCanvas({battle, label, showEffects}: {battle:Spec
       const frame = sampleActorSpriteFrame(selectedActorAction.sheet,selectedActorAction.time);
       const {rect,anchor} = frame;
       const bodyHeight=(attackAsset?companion?.attack:companion?.idle)?.bodyHeight;
-      const actorDisplayHeight=resolveActorDisplayHeight(height,kind==='human'?unit.storyCompanion:kind);
+      const actorDisplayHeight=resolveActorDisplayHeight(height,resolveStoryActorId(kind==='human'?unit.storyCompanion:kind));
       const referenceBodyHeight=bodyHeight ?? (kind==='human'
         ? (attackAsset ? HUMAN_SLASH_BODY_HEIGHT : DEFAULT_IDLE_BODY_HEIGHT)
         : kind==='serk' && !attackAsset ? monsterReferenceHeight(kind,'idle',rect.height) : rect.height);
@@ -78,8 +79,9 @@ export function SpectatorBattleCanvas({battle, label, showEffects}: {battle:Spec
       if (!actor || !target) return false;
       const kind = spectatorActorKind(actor);
       const motion = battleAttackMotion(kind,{action:scene.action,presentationMotion:scene.motion});
-      const companionAttack=motion==='slash'?companionPresentationSheets(actor.storyCompanion)?.attack:undefined;
-      const attackAsset = motion==='slash' ? companionAttack ?? HUMAN_SLASH_ASSET :
+      const attackingCompanionSheets=motion==='slash'?companionPresentationSheets(actor.storyCompanion):undefined;
+      const companionAttack=attackingCompanionSheets?.attack;
+      const attackAsset = motion==='slash' ? (attackingCompanionSheets ? companionAttack : HUMAN_SLASH_ASSET) :
         motion==='monster' && Object.hasOwn(MONSTER_ATTACK_ASSETS,kind) ? MONSTER_ATTACK_ASSETS[kind] : undefined;
       const attackClip = companionAttack?.clip ?? attackAsset?.animation.data.clips[0];
       const hitFrame=attackAsset && attackClip ? firstHitMarkerFrame(attackAsset.animation.data,attackClip.clipId) : undefined;
