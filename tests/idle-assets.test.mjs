@@ -1,5 +1,6 @@
 import {actorDocument,lockedAnimation} from './ledger-fixtures.mjs';
 import {test} from 'node:test';
+import {readPngSourceDimensions} from '../scripts/map-sprite-dimensions.mjs';
 import assert from 'node:assert/strict';
 import {existsSync,readFileSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
@@ -80,12 +81,17 @@ test('정면왼쪽 대기 시트는 한 번 로드하고 6fps로 재생한다',(
 test('정면오른쪽 대기 12프레임은 6열 2행의 등록된 셀을 사용한다',()=>{
  const currentAnimationData=ACTOR_IDLE_ASSETS.human.animation.data;
  assert.equal(currentAnimationData.frames.length,12);
- assert.deepEqual(currentAnimationData.sheet,{width:1536,height:512});
+ // 좌우 여백을 잘라낸 시트도 실제 PNG와 좌표맵이 일치해야 한다.
+ const sheet=readPngSourceDimensions(readFileSync(new URL(ACTOR_IDLE_ASSETS.human.url)));
+ assert.deepEqual(currentAnimationData.sheet,sheet);
+ assert.equal(sheet.height,512);
+ assert.equal(sheet.width%6,0);
+ const cellWidth=sheet.width/6;
  assert.deepEqual(Object.keys(DEFAULT_IDLE_DIRECTION_ASSETS),['down_right']);
  currentAnimationData.frames.forEach((currentFrameRecord,frameColumnIndex)=>{
   assert.equal(currentFrameRecord.frameId,`down_right.${frameColumnIndex}`);
   const currentColumnIndex=frameColumnIndex%6, currentRowIndex=Math.floor(frameColumnIndex/6);
-  assert.deepEqual(currentFrameRecord.rect,{x:currentColumnIndex*256,y:currentRowIndex*256,width:256,height:256});
+  assert.deepEqual(currentFrameRecord.rect,{x:currentColumnIndex*cellWidth,y:currentRowIndex*256,width:cellWidth,height:256});
  });
 });
 
