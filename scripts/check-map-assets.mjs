@@ -71,8 +71,20 @@ if (interfaceAssetsSelected) {
   }
 }
 if (spriteAssetsSelected) {
+  const lockedSources = new Map(assetLockRecord.files.map(entry => [entry.source_path, entry.sha256]));
   for (const currentRegistryAsset of registeredSourceAssets.values()) {
     if (typeof currentRegistryAsset.path !== 'string' || !/\.png$/.test(currentRegistryAsset.path) || !(currentRegistryAsset.path.startsWith('assets/billboards/') || currentRegistryAsset.path.startsWith('assets/buildings/'))) continue;
+    const canonicalPath = currentRegistryAsset.source?.canonical_path;
+    if (canonicalPath && currentRegistryAsset.source.lifecycle_status === 'retired') {
+      const active = registeredSourceAssets.get(canonicalPath);
+      if (!active || active.source.lifecycle_status === 'retired' || active.version !== 'v1'
+          || active.sha256 !== currentRegistryAsset.sha256 || lockedSources.get(canonicalPath) !== active.sha256
+          || active.width !== currentRegistryAsset.width || active.height !== currentRegistryAsset.height) {
+        throw new Error(`보관된 스프라이트와 v1 등록·잠금 불일치: ${currentRegistryAsset.path}`);
+      }
+      // 위 잠금 검사에서 동일한 원본의 바이트와 규격을 확인했다.
+      continue;
+    }
     const currentSourceBytes = readFileSync(resolve(assetRepositoryDirectory, currentRegistryAsset.path));
     const currentImageDimensions = readPngSourceDimensions(currentSourceBytes);
     if (currentRegistryAsset.width !== currentImageDimensions.width || currentRegistryAsset.height !== currentImageDimensions.height) throw new Error(`스프라이트 등록 크기 불일치: ${currentRegistryAsset.path}`);

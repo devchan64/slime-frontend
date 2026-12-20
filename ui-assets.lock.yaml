@@ -12,12 +12,12 @@ files:
   sha256: 7152f4b23fbd4bef7ebebeb34e70618c251b7d9e5a73247a28215af88456552c
 - path: assets/ui/world-map/thumbnails.yaml
   source_path: assets/ui/world-map/thumbnails.yaml
-  sha256: 427fe541a41b75fbcfccbee7dab5fdcff1e199dd578f6162dbaed6bdd1cabd14
-- path: assets/ui/world-map/thumbnails/grainstead-v2.png
-  source_path: assets/ui/world-map/thumbnails/grainstead-v2.png
+  sha256: d4a024cb9d221ad6b2a13699a207efd0bca55421ec4fb1c697af2397a001c085
+- path: assets/ui/world-map/thumbnails/grainstead-v1.png
+  source_path: assets/ui/world-map/thumbnails/grainstead-v1.png
   sha256: b8d8ef10985b7bb1ecb2bc307270ea7d19dde39959b5cbbf31a333f4fd1a7e84
-- path: assets/ui/world-map/thumbnails/saltford-v2.png
-  source_path: assets/ui/world-map/thumbnails/saltford-v2.png
+- path: assets/ui/world-map/thumbnails/saltford-v1.png
+  source_path: assets/ui/world-map/thumbnails/saltford-v1.png
   sha256: 79571dae31bd6194c9369813c7a1e8127cb71c08e42e95afeff3c50d89eacd88
 - path: assets/ui/world-map/thumbnails/meadow-v1.png
   source_path: assets/ui/world-map/thumbnails/meadow-v1.png
@@ -286,14 +286,11 @@ files:
 - path: assets/ui/bag-icons/active/crystal-wing-boots-v1.png
   source_path: assets/ui/bag-icons/active/crystal-wing-boots-v1.png
   sha256: a507f283a5af51b254169ddd77ec97d5e57b1ad8fc5f93826a6f0b9269e6fccb
-- path: assets/ui/bag-icons/active/traveler-permit-v1.png
-  source_path: assets/ui/bag-icons/active/traveler-permit-v1.png
-  sha256: 8a036b07d28feea7d307a2892abfef3d5e4efae139cf0856bdb01ae45f88dde8
 - path: assets/ui/bag-icons/active/city-citizenship-v1.png
   source_path: assets/ui/bag-icons/active/city-citizenship-v1.png
   sha256: 77d90251997bf8b18dfc2a3f00b463458d22c42adbebe9258724a940322a94a8
-- path: assets/ui/bag-icons/active/traveler-permit-v2.png
-  source_path: assets/ui/bag-icons/active/traveler-permit-v2.png
+- path: assets/ui/bag-icons/active/traveler-permit-v1.png
+  source_path: assets/ui/bag-icons/active/traveler-permit-v1.png
   sha256: 468edf4472e59e80ae32f4c805263b4cd16baf6eca185691e7d9b1e103f0296d
 - path: assets/ui/bag-icons/active/fallback-raw-v1.png
   source_path: assets/ui/bag-icons/active/fallback-raw-v1.png
@@ -310,17 +307,17 @@ files:
 - path: assets/ui/bag-icons/active/fallback-equipment-v1.png
   source_path: assets/ui/bag-icons/active/fallback-equipment-v1.png
   sha256: 6550a62aa5ca97bc7d72407ac6c5a74d772a3a000ad180154af0b1ed8d00efe7
-- path: assets/ui/web-public/assets/brand/slime-favicon-v2-32.png
-  source_path: assets/ui/web-public/assets/brand/slime-favicon-v2-32.png
+- path: assets/ui/web-public/assets/brand/slime-favicon-v1-32.png
+  source_path: assets/ui/web-public/assets/brand/slime-favicon-v1-32.png
   sha256: 82530200fc81f03678332088e4b9756ae9de36d864b25c53e81afebe338488b1
-- path: assets/ui/web-public/assets/brand/slime-favicon-v2.ico
-  source_path: assets/ui/web-public/assets/brand/slime-favicon-v2.ico
+- path: assets/ui/web-public/assets/brand/slime-favicon-v1.ico
+  source_path: assets/ui/web-public/assets/brand/slime-favicon-v1.ico
   sha256: c3ba42a68665f49dfd71a278d11338591acf64ae131d91c4178b2f99bd86066c
-- path: assets/ui/web-public/assets/brand/slime-favicon-v2.svg
-  source_path: assets/ui/web-public/assets/brand/slime-favicon-v2.svg
+- path: assets/ui/web-public/assets/brand/slime-favicon-v1.svg
+  source_path: assets/ui/web-public/assets/brand/slime-favicon-v1.svg
   sha256: 9be893bdc21958d4e22c8c1ff84ae5bf773acd71dd294a7257a0b356d4899c5d
-- path: assets/ui/web-public/assets/brand/slime-touch-icon-v2.png
-  source_path: assets/ui/web-public/assets/brand/slime-touch-icon-v2.png
+- path: assets/ui/web-public/assets/brand/slime-touch-icon-v1.png
+  source_path: assets/ui/web-public/assets/brand/slime-touch-icon-v1.png
   sha256: a799d07801ae12d6de15ed68f87234deb270ca2e5c3cd525456e7956e9affa40
 - path: assets/ui/web-public/favicon.ico
   source_path: assets/ui/web-public/favicon.ico

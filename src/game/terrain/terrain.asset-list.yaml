@@ -41,8 +41,8 @@ battleTreeStumpSource: assets/tiles/terrain/non-road/orchard-soil-v1.png
 meadowFlowerTileSource: assets/tiles/terrain/non-road/orchard-grass-v1.png
 ochrePebbleRoadSource: assets/tiles/terrain/road/ochre-pebble-road-v1.png
 drySoilBranchesSource: assets/tiles/terrain/non-road/orchard-grass-soil-v1.png
-deepWaterTileSource: assets/tiles/terrain/blocked/transparent-deep-water-v2.png
-shallowWaterTileSource: assets/tiles/terrain/blocked/transparent-shallow-water-v2.png
+deepWaterTileSource: assets/tiles/terrain/blocked/transparent-deep-water-v1.png
+shallowWaterTileSource: assets/tiles/terrain/blocked/transparent-shallow-water-v1.png
 stoneSlabRoadSource: assets/tiles/terrain/road/granite-slab-road-v1.png
 packedDirtRoadSource: assets/tiles/terrain/road/ochre-pebble-road-v1.png
 extendedAshSource: assets/tiles/terrain/non-road/rock-ground-v1.png
@@ -51,16 +51,16 @@ extendedGravelSource: assets/tiles/terrain/non-road/sand-ground-v1.png
 extendedLeafLitterSource: assets/tiles/terrain/non-road/orchard-soil-v1.png
 extendedMossSource: assets/tiles/terrain/non-road/orchard-grass-v1.png
 extendedMudSource: assets/tiles/terrain/non-road/wet-soil-ground-v1.png
-iseulonLimestoneRoadSource: assets/tiles/terrain/road/limestone-road-v3.png
-reedhavenDirtRoadSource: assets/tiles/terrain/road/limestone-road-v3.png
-stonewarmGravelPavingSource: assets/tiles/terrain/road/limestone-road-v3.png
+iseulonLimestoneRoadSource: assets/tiles/terrain/road/limestone-road-v1.png
+reedhavenDirtRoadSource: assets/tiles/terrain/road/limestone-road-v1.png
+stonewarmGravelPavingSource: assets/tiles/terrain/road/limestone-road-v1.png
 stonewarmMarblePavingSource: assets/tiles/terrain/road/marble-circular-road-v1.png
 extendedReedBedSource: assets/tiles/terrain/non-road/wet-soil-ground-v1.png
 extendedStoneSource: assets/tiles/terrain/non-road/rock-ground-v1.png
 cliffWallPatternSource: assets/tiles/terrain/blocked/cliff-rock-face-v1.png
 grassTileImageSource: assets/tiles/terrain/non-road/orchard-grass-v1.png
 dew: assets/tiles/terrain/non-road/orchard-grass-v1.png
-road: assets/tiles/terrain/road/limestone-road-v3.png
+road: assets/tiles/terrain/road/limestone-road-v1.png
 flowers: assets/tiles/terrain/non-road/orchard-grass-v1.png
 fallenOrchardFruitSource: assets/tiles/terrain/non-road/orchard-soil-v1.png
 
@@ -71,9 +71,9 @@ pebbleSubmergedStonesSource: assets/tiles/decals/pebble-submerged-stones-v1.png
 silverMarshMuddyGrassSource: assets/tiles/terrain/non-road/silver-marsh-muddy-grass-v1.png
 reedCrossingCalmWaterSource: assets/tiles/terrain/blocked/reed-crossing-calm-water-v1.png
 dryCreekErodedSandSource: assets/tiles/terrain/non-road/dry-creek-eroded-sand-v1.png
-mistLakeSilverCalmWaterSource: assets/tiles/terrain/blocked/mist-lake-silver-water-v2.png
+mistLakeSilverCalmWaterSource: assets/tiles/terrain/blocked/mist-lake-silver-water-v1.png
 mistLakeDeepWaterSource: assets/tiles/terrain/blocked/mist-lake-deep-water-v1.png
-saltFlatCrustV2Source: assets/tiles/terrain/non-road/salt-flat-crust-v2.png
+saltFlatCrustV2Source: assets/tiles/terrain/non-road/salt-flat-crust-v1.png
 saltFlatMixedSoilSource: assets/tiles/terrain/non-road/salt-flat-mixed-soil-v1.png
 saltFlatCalmBrineSource: assets/tiles/terrain/blocked/salt-flat-calm-brine-v1.png
 saltfordCreamPavingSource: assets/tiles/terrain/road/saltford-cream-paving-v1.png

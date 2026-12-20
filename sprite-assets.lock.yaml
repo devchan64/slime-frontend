@@ -391,81 +391,6 @@ files:
 - path: assets/structures/waypoint-guide-v4.animation.json
   source_path: assets/sprites/effects/waypoint/waypoint-guide-v4.animation.json
   sha256: 95df6a0c56cd661cc708bac94bf63a3d70dde17501b92b3fefcbef49061b1aa1
-- path: assets/structures/town-iseulon-guild-v2.png
-  source_path: assets/buildings/town-iseulon-guild-v2.png
-  sha256: 12f18a742a59ea8113b9d6fa96d88797a8872b95f2313e49f9c1d5fffa390e52
-- path: assets/structures/town-iseulon-bookshop-v2.png
-  source_path: assets/buildings/town-iseulon-bookshop-v2.png
-  sha256: f6f5e0fd5f285b829b0f141c9c6e9555a125cbb550b0c3d955c42531f6799fa9
-- path: assets/structures/town-iseulon-inn-v2.png
-  source_path: assets/buildings/town-iseulon-inn-v2.png
-  sha256: bccba9e9bc31976927b2f3089596fd9f3f46d33beeb6a24e07c26c2ee2b98737
-- path: assets/structures/town-iseulon-workshop-v2.png
-  source_path: assets/buildings/town-iseulon-workshop-v2.png
-  sha256: 37925c3f5857db4bd8aa644354e0335e41bad08b9d78f300f97cc18270ca1032
-- path: assets/structures/town-iseulon-market-v2.png
-  source_path: assets/buildings/town-iseulon-market-v2.png
-  sha256: f423a40e27378557bd380630ae1b126b85c525c22e98eed3909756c68a18d910
-- path: assets/structures/town-reedhaven-guild-v3.png
-  source_path: assets/buildings/town-reedhaven-guild-v3.png
-  sha256: 3d9e2e1bacada511fbf4d6a6a7c46c6e0d207ada0118dbfe7e5f9a1db292d7e8
-- path: assets/structures/town-reedhaven-bookshop-v3.png
-  source_path: assets/buildings/town-reedhaven-bookshop-v3.png
-  sha256: 89b0cc9fc89c7cfe9e0cbdbbf15c28f51d87c8e96ac2404ee41ce963fa240922
-- path: assets/structures/town-reedhaven-inn-v3.png
-  source_path: assets/buildings/town-reedhaven-inn-v3.png
-  sha256: fbe67164208bea9b8ba9c62cfbe679e82a0b3d82895da331e4b682151e606b04
-- path: assets/structures/town-reedhaven-workshop-v3.png
-  source_path: assets/buildings/town-reedhaven-workshop-v3.png
-  sha256: 461b07dc44019435009afe46b8c1b057346e7627d2201074af90e754e9a1170e
-- path: assets/structures/town-reedhaven-market-v3.png
-  source_path: assets/buildings/town-reedhaven-market-v3.png
-  sha256: 57480e1df4c5c538223765f89ab52984565d1c37df6cef8266f6359a64e49497
-- path: assets/structures/town-stonewarm-guild-v3.png
-  source_path: assets/buildings/town-stonewarm-guild-v3.png
-  sha256: 8d7ef140e2a0719ee1c0c951243341768a09db4949741a3d0b2b968a037bd5a4
-- path: assets/structures/town-stonewarm-bookshop-v3.png
-  source_path: assets/buildings/town-stonewarm-bookshop-v3.png
-  sha256: e420e7f6130ad059e5765cd9106836324ddd833ce680dbb8e15eb56c41e429df
-- path: assets/structures/town-stonewarm-inn-v3.png
-  source_path: assets/buildings/town-stonewarm-inn-v3.png
-  sha256: 6c6ffc822bd4eb7c01d2138615eb64f43d428b5dc8947f52c5503b8402de4bde
-- path: assets/structures/town-stonewarm-workshop-v3.png
-  source_path: assets/buildings/town-stonewarm-workshop-v3.png
-  sha256: bc6df700def583993e084748cd75168e206cc4e49da1cecf43233865cd2c1fbc
-- path: assets/structures/town-stonewarm-market-v3.png
-  source_path: assets/buildings/town-stonewarm-market-v3.png
-  sha256: fd0cfaa9bcd02d9114330181106399e9674f25d9bc8d70e246ceb96377f31002
-- path: assets/structures/town-grainstead-guild-v2.png
-  source_path: assets/buildings/town-grainstead-guild-v3.png
-  sha256: 39af20247199ee70393b9059f2ce95bcade639d0eefea01ad7dd734500526c59
-- path: assets/structures/town-grainstead-bookshop-v2.png
-  source_path: assets/buildings/town-grainstead-bookshop-v2.png
-  sha256: 5b4f0616ace12e3a1eda6cb56395bafac108387f6733b202b5491b0cec636397
-- path: assets/structures/town-grainstead-inn-v2.png
-  source_path: assets/buildings/town-grainstead-inn-v2.png
-  sha256: b5f9963cd54e6eb8828881cd07aa59eed237233817e0ea3fd9c8dd4178103b57
-- path: assets/structures/town-grainstead-workshop-v2.png
-  source_path: assets/buildings/town-grainstead-workshop-v3.png
-  sha256: 479a54e91f83f51d8b05dfc657405a4904ed741935238a7a9f6bcdf13bb9ec01
-- path: assets/structures/town-grainstead-market-v2.png
-  source_path: assets/buildings/town-grainstead-market-v2.png
-  sha256: 7390634bf18f367c5f7d181b535a2be7160faad9cb329fc60ae2b3d3ef3b44ef
-- path: assets/structures/town-saltford-guild-v2.png
-  source_path: assets/buildings/town-saltford-guild-v2.png
-  sha256: f1f417c07a060b71392c3c02591afaa1e55ce827800b2a799f619b9dd6704b94
-- path: assets/structures/town-saltford-bookshop-v2.png
-  source_path: assets/buildings/town-saltford-bookshop-v2.png
-  sha256: f86e45ef76f8d50556b7da14619b440ed4ef432697a90ad27b917dae183e2ab6
-- path: assets/structures/town-saltford-inn-v2.png
-  source_path: assets/buildings/town-saltford-inn-v2.png
-  sha256: 18ecbb626e1e7ac414d89d48812d4de7a95d32bedae2e0744873e7f44c9dadd2
-- path: assets/structures/town-saltford-workshop-v2.png
-  source_path: assets/buildings/town-saltford-workshop-v2.png
-  sha256: 2d232a5b7894177aac976ff5b9293224134d1f97e58b8a519313f48427da0220
-- path: assets/structures/town-saltford-market-v2.png
-  source_path: assets/buildings/town-saltford-market-v2.png
-  sha256: 16dca786f80ce62b4397fa8b98e9e3b665fdcd5adcfb87ec3e614761e8e2f4fd
 - path: assets/structures/town-delivery-crates-v1.png
   source_path: assets/billboards/town-delivery-crates-v1.png
   sha256: 3852ded5db39b365729495d4e928099c5c4877ced5329b691cbedb4051add95a
@@ -580,36 +505,6 @@ files:
 - path: assets/structures/town-saltford-wet-cargo-drying-v1.png
   source_path: assets/billboards/town-saltford-wet-cargo-drying-v1.png
   sha256: b61a6b0d158a5e1d5e0b5d89b04c330c0647dd606226dbbff989fb9527ad508d
-- path: assets/structures/town-iseulon-garden-house-v2.png
-  source_path: assets/buildings/town-iseulon-garden-house-v2.png
-  sha256: 40428814683e332381cdfba9f86747e5e7ad56bb47cb0a53029b2a3f20f90b9f
-- path: assets/structures/town-iseulon-courtyard-house-v2.png
-  source_path: assets/buildings/town-iseulon-courtyard-house-v2.png
-  sha256: f167c07ba32eaa3390f387cca91ec455ab19e3740efa0e76a56b3f375a40a93d
-- path: assets/structures/town-reedhaven-reed-house-v3.png
-  source_path: assets/buildings/town-reedhaven-reed-house-v3.png
-  sha256: 961a4ecc3a12efade122c388dda581d52fc0cc1219a4db17c73eb11ec2bd7e8d
-- path: assets/structures/town-reedhaven-dike-house-v3.png
-  source_path: assets/buildings/town-reedhaven-dike-house-v3.png
-  sha256: 95e4b719893c1464d1bd611c8f7e6f9e98bb965df2cfc00409018c515dd01bda
-- path: assets/structures/town-stonewarm-mason-house-v3.png
-  source_path: assets/buildings/town-stonewarm-mason-house-v3.png
-  sha256: 127d783e3fa2a8b9979e07946b20cce92c2248e64a3cf8bf60e133e287cf38c7
-- path: assets/structures/town-stonewarm-hearth-house-v3.png
-  source_path: assets/buildings/town-stonewarm-hearth-house-v3.png
-  sha256: 8ab0ea840b281115212ed776423ffae4d378df8b090c764009205ce5e873fab8
-- path: assets/structures/town-grainstead-farm-house-v2.png
-  source_path: assets/buildings/town-grainstead-farm-house-v3.png
-  sha256: 08bf83d7559c16c746fee00f26b039571df9a70dc8a8d9a4320cb0ce5723ae99
-- path: assets/structures/town-grainstead-mill-house-v2.png
-  source_path: assets/buildings/town-grainstead-mill-house-v3.png
-  sha256: ae0e84c216ce027c5d977b50cd94f4bb9584d7238611c1741fbff47d0716fce8
-- path: assets/structures/town-saltford-shore-house-v2.png
-  source_path: assets/buildings/town-saltford-shore-house-v2.png
-  sha256: fb47087d9d6e57ca0f134685fda9a22a5e4143809db92ddcb19daf0caae6db72
-- path: assets/structures/town-saltford-dry-house-v2.png
-  source_path: assets/buildings/town-saltford-dry-house-v2.png
-  sha256: 70872229af4c454ef2fbe6bf96317d0730ef26fd40b9f86aba5c28998aaf5b60
 - path: assets/structures/town-iseulon-round-rose-shrub-v1.png
   source_path: assets/billboards/town-iseulon-round-rose-shrub-v1.png
   sha256: 5953a6f7ca066e8e1d6950c66cf837361b83f794d3c6c5e5a0e7ffa6d0fd543e
@@ -700,12 +595,6 @@ files:
 - path: assets/structures/town-saltford-wind-bent-sedge-v1.png
   source_path: assets/billboards/town-saltford-wind-bent-sedge-v1.png
   sha256: 471501c8a07bbc5a30f02918b2b0bea01542ef99b113f991b4785c30f7dc1194
-- path: assets/structures/town-common-timber-house-v2.png
-  source_path: assets/buildings/town-common-timber-house-v2.png
-  sha256: e4d459b9c04519cd96119ca3468db0c65fe2eeb1ab2d12fc1ed201560113303b
-- path: assets/structures/town-common-stone-house-v2.png
-  source_path: assets/buildings/town-common-stone-house-v2.png
-  sha256: 31582e1da951b32b7289bf89f8a06784cf8f7c362cb9c46c230105da2980ab75
 - path: assets/structures/town-reedhaven-reed-tall-v1.png
   source_path: assets/billboards/town-reedhaven-reed-tall-v1.png
   sha256: f11bc5d21cfb1bcc8e08a07ce9aff21de2a47411b78603d50947a7323cc5b7a0
@@ -721,12 +610,6 @@ files:
 - path: assets/structures/town-reedhaven-reed-silver-v1.png
   source_path: assets/billboards/town-reedhaven-reed-silver-v1.png
   sha256: 92c07896c889996a264603bd9f51518d2050087e313dd93f72ec04fa69a2f6df
-- path: assets/structures/town-reedhaven-woven-house-v3.png
-  source_path: assets/buildings/town-reedhaven-woven-house-v3.png
-  sha256: dd26d4216d83147bbc2bd7f3e5a26164b1e34f3aa92a7707870e09b634c1a32e
-- path: assets/structures/town-reedhaven-plank-house-v3.png
-  source_path: assets/buildings/town-reedhaven-plank-house-v3.png
-  sha256: c420cfa525e277bb291d39b422ec2ab6b7030bcc0b79c06b7125e7b5aba822ad
 - path: assets/structures/ash-edge-charred-regrowth-v1.png
   source_path: assets/billboards/ash-edge-charred-regrowth-v1.png
   sha256: dd712045a3d7cd30535284065b44ecb3e75394761d235885a31ebda9b1398acf
@@ -1048,12 +931,6 @@ files:
 - path: assets/structures/brine-bank-painted-low-bank-v1.png
   source_path: assets/billboards/brine-bank-painted-low-bank-v1.png
   sha256: 04fccf5c3fd1719fb92062107c5d82b8848dbe92799146b22e625e96de7bf2e7
-- path: assets/structures/town-iseulon-residence-green-v1.png
-  source_path: assets/buildings/town-iseulon-residence-green-v1.png
-  sha256: c83e696ab2864c9962b4056b0f2862511be7a03099611e903e09789ce6211d27
-- path: assets/structures/town-iseulon-residence-golden-v1.png
-  source_path: assets/buildings/town-iseulon-residence-golden-v1.png
-  sha256: 468682e6adcf987f6b9322963819d0e193551f3bb98a448b713dda70c9fc29aa
 - path: assets/structures/town-grainstead-bookshop-guide-v1.png
   source_path: assets/buildings/town-grainstead-bookshop-guide-v1.png
   sha256: 0d1d1294b88b05fff26616cc54c3bb555ffa190c9108d2c7fc774d15a2b82e81

@@ -10,7 +10,7 @@ export function monsterActorModules(registeredAssetFiles,assetRepositoryRoot,act
   const generatedModuleLines={field:[],battle:[]};
   const actorArtworkDirections={human:actorSettingsData.player.artwork,'human-rest':actorSettingsData.player.artwork};
   const registeredActorSlots=new Map();
-  const battleUrls=[];
+  const imageUrls={field:[],battle:[]};
   const generatedActorEntries={field:[],battle:[]};
   for(const currentSourcePath of registeredSourcePaths){
     if(monsterSheetPattern.test(currentSourcePath))registeredSheetPaths.add(currentSourcePath.split('/sheet.')[0]+'/sheet');
@@ -40,8 +40,8 @@ export function monsterActorModules(registeredAssetFiles,assetRepositoryRoot,act
     generatedModuleLines[currentModuleName].push(`const ${currentSheetImport}=sheets['${currentSheetPath}.animation.json'];`);
     // 편집기용 배포본은 메타데이터만 사용한다. 게임의 URL 함수는 별도 내보내기로 분리한다.
     const imageUrl=`()=>new URL('${currentSheetBase}.png',import.meta.url).href`;
-    const imageField=currentModuleName==='battle' ? 'urlIndex:'+battleUrls.length : 'url:'+imageUrl;
-    if(currentModuleName==='battle')battleUrls.push('  '+imageUrl+',');
+    const imageField='urlIndex:'+imageUrls[currentModuleName].length;
+    imageUrls[currentModuleName].push('  '+imageUrl+',');
     generatedActorEntries[currentModuleName].push(`  {id:'${currentActorKey}',action:'${currentActionName}',meta:${currentSheetImport},${imageField}},`);
   }
   for(const [currentActorSlot,currentClipDirection] of registeredActorSlots){
@@ -66,7 +66,8 @@ export function monsterActorModules(registeredAssetFiles,assetRepositoryRoot,act
   for(const currentModuleName of ['field','battle']){
     generatedModuleSources[currentModuleName]=["import {sheets} from './ledger.generated';",...generatedModuleLines[currentModuleName],
       'export const registeredMonsterSheets = [',...generatedActorEntries[currentModuleName],'] as const;',
-      ...(currentModuleName==='battle'?['export const registeredBattleUrls = [',...battleUrls,'] as const;']:[]),''].join('\n');
+      currentModuleName==='battle'?'export const registeredBattleUrls = [':'export const registeredFieldUrls = [',
+      ...imageUrls[currentModuleName],'] as const;',''].join('\n');
   }
   generatedModuleSources.settings='export const actorArtworkDirections:Record<string,"down_left"|"down_right"> = '+JSON.stringify(actorArtworkDirections)+';\n'+
     'export const combatIdleActors = new Set<string>('+JSON.stringify(Object.keys(actorSettingsData.combat_idle))+');\n'+

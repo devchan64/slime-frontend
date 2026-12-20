@@ -85,7 +85,7 @@ const bagIconKeys = new Map<string, string>([
 ]);
 
 function bagIconUrl(key: string) {
-  if (key === 'traveler-permit') return new URL('../../../slime-assets/assets/ui/bag-icons/active/traveler-permit-v2.png', import.meta.url).href;
+  if (key === 'traveler-permit') return new URL('../../../slime-assets/assets/ui/bag-icons/active/traveler-permit-v1.png', import.meta.url).href;
   return new URL(`../../../slime-assets/assets/ui/bag-icons/active/${key}-v1.png`, import.meta.url).href;
 }
 

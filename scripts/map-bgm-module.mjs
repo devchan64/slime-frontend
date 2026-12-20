@@ -13,8 +13,12 @@ function readStrictYamlFile(currentFilePath) {
 export function createMapMusicPlugin() {
   const currentRegistryPath = REGISTERED_ASSET_ROOT + 'ledger/manifest.yaml';
   const loadedMusicModules = new Map();
+  function activeMusicEntries() {
+    return assetCatalog(REGISTERED_ASSET_ROOT).assets.filter(entry =>
+      entry.managementId.startsWith('audio.bgm.') && entry.source.lifecycle_status !== 'retired');
+  }
   function musicRegistrySignature(currentRegistryEntries) {
-    return JSON.stringify(currentRegistryEntries.filter(entry=>entry.managementId?.startsWith('audio.bgm.'))
+    return JSON.stringify(currentRegistryEntries
       .map(({managementId,path,sha256,version})=>[managementId,path,sha256,version]).sort());
   }
   return {name: 'registered-map-music',
@@ -27,7 +31,7 @@ export function createMapMusicPlugin() {
         return;
       }
       if (!currentRegistryDocument.toJS()?.tables?.asset_registrations) return currentUpdateContext.modules;
-      const currentRegistrySignature = musicRegistrySignature(assetCatalog(REGISTERED_ASSET_ROOT).assets);
+      const currentRegistrySignature = musicRegistrySignature(activeMusicEntries());
       const unchangedMusicModule = currentModuleRecord =>
         loadedMusicModules.get(currentModuleRecord.id) === currentRegistrySignature;
       return currentUpdateContext.modules.filter(currentUpdatedModule => {
@@ -42,7 +46,7 @@ export function createMapMusicPlugin() {
     if (!currentModulePath.endsWith('/audio/map-bgm.yaml')) return null;
     const currentCatalogRecord = readStrictYamlFile(currentModulePath);
     loadedMusicModules.delete(currentModulePath);
-    const currentRegistryEntries = assetCatalog(REGISTERED_ASSET_ROOT).assets;
+    const currentRegistryEntries = activeMusicEntries();
     const currentImportStatements = [], currentMapEntries = [];
     this.addWatchFile(currentModulePath);
     this.addWatchFile(currentRegistryPath);
@@ -52,8 +56,9 @@ export function createMapMusicPlugin() {
       const currentVariantEntries = [];
       for (const [currentVariantName, currentAssetRecord] of Object.entries(currentVariantRecords)) {
         if (!['vocal','instrumental'].includes(currentVariantName) || !currentAssetRecord || Object.keys(currentAssetRecord).sort().join() !== 'management_id,path,sha256,version' || typeof currentAssetRecord.management_id !== 'string' || !currentAssetRecord.management_id.startsWith('audio.bgm.'+currentMapIdentifier+'.') || !/^v[1-9][0-9]*$/.test(currentAssetRecord.version) || !/^[a-f0-9]{64}$/.test(currentAssetRecord.sha256) || typeof currentAssetRecord.path !== 'string' || !/^assets\/audio\/bgm\/[a-z0-9-]+\/v[1-9][0-9]*\/[a-z0-9-]+\.mp3$/.test(currentAssetRecord.path)) throw Error('BGM 버전 항목 오류: '+currentMapIdentifier);
-        const currentMatchingEntries = currentRegistryEntries.filter(currentRegisteredEntry => currentRegisteredEntry.managementId === currentAssetRecord.management_id);
-        if (currentMatchingEntries.length !== 1 || ['path','sha256','version'].some(currentFieldName => currentMatchingEntries[0][currentFieldName] !== currentAssetRecord[currentFieldName])) throw Error('BGM 등록 정보 불일치: '+currentMapIdentifier);
+        const currentMatchingEntries = currentRegistryEntries.filter(currentRegisteredEntry => currentRegisteredEntry.managementId === currentAssetRecord.management_id &&
+          currentRegisteredEntry.version === currentAssetRecord.version);
+        if (currentMatchingEntries.length !== 1 || ['path','sha256'].some(currentFieldName => currentMatchingEntries[0][currentFieldName] !== currentAssetRecord[currentFieldName])) throw Error('BGM 등록 정보 불일치: '+currentMapIdentifier);
         const currentAudioPath = REGISTERED_ASSET_ROOT + currentAssetRecord.path;
         if (createHash('sha256').update(readFileSync(currentAudioPath)).digest('hex') !== currentAssetRecord.sha256) throw Error('BGM SHA-256 불일치: '+currentAudioPath);
         this.addWatchFile(currentAudioPath);

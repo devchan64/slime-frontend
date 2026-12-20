@@ -1,6 +1,6 @@
 import {selectedSheetMetadata as restingActorMetadata, selectedSourceMetadata as actorRestSourceMetadata, selectedSheetUrl as restSheetUrl} from './player-rest-catalog';
 import {selectedSheetMetadata as standingActorMetadata, selectedSourceMetadata as actorIdleSourceMetadata, selectedSheetUrl as idleSheetUrl} from './player-idle-catalog';
-import {registeredMonsterSheets} from './monster-field-catalog';
+import {registeredMonsterSheets,registeredFieldUrls} from './monster-field-catalog';
 import { resolveActorBodyHeight } from './actorBodyHeight';
 import {createBattleActorImage} from '../battle/battleActorRenderer';
 import { createBoardActorAnimation } from './boardAnimation';
@@ -25,7 +25,7 @@ type BoardSpriteAsset = {key:string;url:string;animation:ReturnType<typeof creat
 export function registeredBoardAssets(selectedActionName:'idle'|'walk'):Record<string,BoardSpriteAsset>{
   return Object.fromEntries(registeredMonsterSheets.filter(currentSheetRecord=>currentSheetRecord.action===selectedActionName)
     .map(currentSheetRecord=>[currentSheetRecord.id,{
-      key:selectedActionName+'-'+currentSheetRecord.id,url:currentSheetRecord.url(),animation:createBoardActorAnimation(currentSheetRecord.meta),
+      key:selectedActionName+'-'+currentSheetRecord.id,url:registeredFieldUrls[currentSheetRecord.urlIndex](),animation:createBoardActorAnimation(currentSheetRecord.meta),
     }]));
 }
 export const ACTOR_IDLE_ASSETS:Record<string,BoardSpriteAsset> = {

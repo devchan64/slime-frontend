@@ -5,7 +5,7 @@ import type Phaser from 'phaser';
 import {actors} from './story-actor-catalog';
 import {resolveActorDisplayHeight} from './animation/actorScale';
 
-import {registeredMonsterSheets} from './animation/monster-field-catalog';
+import {registeredMonsterSheets,registeredFieldUrls} from './animation/monster-field-catalog';
 import {registeredMonsterSources} from './animation/monster-source-catalog';
 
 // 세르크는 동료 명단에 넣지 않고 필드 원장의 왼쪽 방향 시트를 그대로 재생한다.
@@ -14,7 +14,7 @@ const serkStorySheets = (['idle','walk'] as const).map(currentActionName=>{
     currentSheetRecord=>currentSheetRecord.id==='serk' && currentSheetRecord.action===currentActionName);
   if(!matchingFieldSheet)throw Error('세르크 필드 동작 누락 '+currentActionName);
   const currentSourceProfile = registeredMonsterSources[`assets/sprites/monsters/registered/serk/${currentActionName}-v1/sheet.png`];
-  return {...matchingFieldSheet, idleFrame:null, transparent:true,
+  return {...matchingFieldSheet, url:registeredFieldUrls[matchingFieldSheet.urlIndex], idleFrame:null, transparent:true,
     profiles:{[currentActionName]:{fps:BOARD_ANIMATION_FRAME_RATE,bodyHeight:currentSourceProfile.referenceBodyHeight}}};
 });
 const storyFieldActors = [...actors,{actorId:'serk',displayName:'세르크',sheets:serkStorySheets}];

@@ -6,20 +6,20 @@ data:
       path: ../slime-assets/assets/sprites/effects/safe-barrier/safe-barrier-aura-v1-source.png
     - managementId: image.effects.field.rest-recovery-v1-source
       path: ../slime-assets/assets/sprites/effects/rest/rest-recovery-v1-source.png
-    - managementId: image.frontend.public.assets.brand.slime-favicon-v2-32.png
-      path: ../slime-assets/assets/ui/web-public/assets/brand/slime-favicon-v2-32.png
-    - managementId: image.frontend.public.assets.brand.slime-favicon-v2.ico
-      path: ../slime-assets/assets/ui/web-public/assets/brand/slime-favicon-v2.ico
-    - managementId: image.frontend.public.assets.brand.slime-favicon-v2.svg
-      path: ../slime-assets/assets/ui/web-public/assets/brand/slime-favicon-v2.svg
-    - managementId: image.frontend.public.assets.brand.slime-touch-icon-v2.png
-      path: ../slime-assets/assets/ui/web-public/assets/brand/slime-touch-icon-v2.png
+    - managementId: image.frontend.public.assets.brand.slime-favicon-v1-32.png
+      path: ../slime-assets/assets/ui/web-public/assets/brand/slime-favicon-v1-32.png
+    - managementId: image.frontend.public.assets.brand.slime-favicon-v1.ico
+      path: ../slime-assets/assets/ui/web-public/assets/brand/slime-favicon-v1.ico
+    - managementId: image.frontend.public.assets.brand.slime-favicon-v1.svg
+      path: ../slime-assets/assets/ui/web-public/assets/brand/slime-favicon-v1.svg
+    - managementId: image.frontend.public.assets.brand.slime-touch-icon-v1.png
+      path: ../slime-assets/assets/ui/web-public/assets/brand/slime-touch-icon-v1.png
     - managementId: image.frontend.public.favicon.ico
       path: ../slime-assets/assets/ui/web-public/favicon.ico
     - managementId: image.frontend.src.assets.login.slime-welcome-v1.png
       path: ../slime-assets/assets/ui/login/slime-welcome-v1.png
-    - managementId: image.frontend.src.assets.terrain.meadow-backdrop-v2.webp
-      path: ../slime-assets/assets/backgrounds/meadow-backdrop-v2.webp
+    - managementId: image.frontend.src.assets.terrain.meadow-backdrop-v1.webp
+      path: ../slime-assets/assets/backgrounds/meadow-backdrop-v1.webp
     - managementId: image.frontend.src.assets.structures.ward-tower-v1.png
       path: ../slime-assets/assets/buildings/ward-tower-v1.png
     - managementId: image.frontend.src.assets.monsters.standing-v1.slime-idle-v1.png
@@ -51,15 +51,15 @@ data:
     - managementId: image.terrain.cliff-rock-face-v1
       path: ../slime-assets/assets/tiles/terrain/blocked/cliff-rock-face-v1.png
     - managementId: image.terrain.limestone-road
-      path: ../slime-assets/assets/tiles/terrain/road/limestone-road-v3.png
+      path: ../slime-assets/assets/tiles/terrain/road/limestone-road-v1.png
     - managementId: image.terrain.ochre-pebble-road
       path: ../slime-assets/assets/tiles/terrain/road/ochre-pebble-road-v1.png
     - managementId: image.terrain.marble-circular-road
       path: ../slime-assets/assets/tiles/terrain/road/marble-circular-road-v1.png
     - managementId: image.terrain.transparent-shallow-water-v2
-      path: ../slime-assets/assets/tiles/terrain/blocked/transparent-shallow-water-v2.png
+      path: ../slime-assets/assets/tiles/terrain/blocked/transparent-shallow-water-v1.png
     - managementId: image.terrain.opaque-deep-water-v2
-      path: ../slime-assets/assets/tiles/terrain/blocked/transparent-deep-water-v2.png
+      path: ../slime-assets/assets/tiles/terrain/blocked/transparent-deep-water-v1.png
     - managementId: image.terrain.ramp-earth-stone-wall-v1
       path: ../slime-assets/assets/tiles/terrain/blocked/ramp-earth-stone-wall-v1.png
     - managementId: image.monsters.moss-turtle.idle

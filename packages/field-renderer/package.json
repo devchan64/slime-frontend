@@ -1,6 +1,6 @@
 {
   "name": "@slime/field-renderer",
-  "version": "1.0.273",
+  "version": "1.0.276",
   "type": "module",
   "private": true,
   "exports": {
