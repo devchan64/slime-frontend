@@ -1395,10 +1395,10 @@ files:
   sha256: bae4dab615aeb7f443bd64c33cf9046ea8f431758b1fcd88165a8d3cae4c922f
 - path: assets/characters/mire/animations/walk/walk-v1.png
   source_path: assets/characters/mire/animations/walk/walk-v1.png
-  sha256: e8449ff2b0433b37f66e0254fd551f0ce57601bdc54fd3a5f6afa87393b44cb0
+  sha256: c603efd835a64091d79635506441e2191516e570dde44ef2cf99c11eece9cc6a
 - path: assets/characters/mire/animations/walk/walk-v1.animation.json
   source_path: assets/characters/mire/animations/walk/walk-v1.animation.json
-  sha256: 21987299602d8c7d57021e6c0bf8b844c9d812631caa6a64116d88f52729387d
+  sha256: 3af03dbe83426ea30e125ed15b44d526576b2a581fe05a2c7f1c76a7c807bbf6
 - path: assets/characters/mire/animations/idle/idle-v1.png
   source_path: assets/characters/mire/animations/idle/idle-v1.png
   sha256: 3edff10b74d7f7f492315181f3adcf9ab1df387981af4c136d12a0e4d3a654db
