@@ -1461,10 +1461,10 @@ files:
   sha256: 01e4735b07db9e27c9e25bcf0c1cbe1ff63f7baabc827dd69bef0490b348bb98
 - path: assets/characters/doyun/animations/idle/idle-v1.png
   source_path: assets/characters/doyun/animations/idle/idle-v1.png
-  sha256: a9d2b72a87be354f9edf7c1285b930eee97f96947f74aa1394fad31540d15096
+  sha256: b451ed7d194045ad9c0b8cb255f45896efc217ed10d6d79615b8d644f7138b5a
 - path: assets/characters/doyun/animations/idle/idle-v1.animation.json
   source_path: assets/characters/doyun/animations/idle/idle-v1.animation.json
-  sha256: fd29cd91852eebba573dc13ff48fd72070551595bf75079b2247a3863a63dfa4
+  sha256: 8dbb645519fde1e05516f46a4533869e2696e09c8022c8a0db3930842771b0cc
 - path: assets/characters/doyun/animations/walk/walk-v1.png
   source_path: assets/characters/doyun/animations/walk/walk-v1.png
   sha256: a0ebd25ed5b085b747a34a23461ec0e25afbd4fc9913ac9da80f769432a329e4
