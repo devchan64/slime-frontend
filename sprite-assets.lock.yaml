@@ -1407,10 +1407,10 @@ files:
   sha256: c8b11d14a4d267dd260744a6274d41bc20d215e08275c3323b7b23ea4f2f2eb2
 - path: assets/characters/mire/animations/attack/attack-v1.png
   source_path: assets/characters/mire/animations/attack/attack-v1.png
-  sha256: 5d5925f38baf6a97065fa3445ebdf448b4a746cbea7ae1181bdb972ab01eaacc
+  sha256: 24bb5060ea4dc13ce55b85b2d6af07b1f82277e3e2343faa3ec55883a6510d1e
 - path: assets/characters/mire/animations/attack/attack-v1.animation.json
   source_path: assets/characters/mire/animations/attack/attack-v1.animation.json
-  sha256: 23a471bcafb778f073383f564264710c9a0514364ef2e7523ed463d9a00cb9fa
+  sha256: adeeecb632c4d60324f3f9b66ca7aa8bd55d2af2b713293c0967ef37969107d2
 - path: assets/structures/meadow-verge-v1.png
   source_path: assets/billboards/meadow-verge-v1.png
   sha256: 98118fe7f67e6a5ef7ccabf8b176b7cdcaea4f56b265861232f968e7a6d39a60
@@ -1551,10 +1551,10 @@ files:
   sha256: 5f08f0692798a0f8c848c0efc2c2a5ca9ef46e855095b0cb5909eb2457c5070a
 - path: assets/characters/raon/animations/attack/attack-v1.png
   source_path: assets/characters/raon/animations/attack/attack-v1.png
-  sha256: 85614ab50ec7b8aac7f3c0be34b63e97b055c7925b873718a25842db78044325
+  sha256: 02ccbf0deafd1defb5115cbd203c7ec678e94381c57fcfa4405ee7596ed70e62
 - path: assets/characters/raon/animations/attack/attack-v1.animation.json
   source_path: assets/characters/raon/animations/attack/attack-v1.animation.json
-  sha256: 6df1ba34801978a879b140200430a9510ba6d8ef2053eae8d1b4606c9feab4ea
+  sha256: bb099535480cff1152a7ac3b1f64e188e312c1090671590a227dca76ddd6d42d
 - path: assets/monsters/registered/serk/idle-v1/sheet.png
   source_path: assets/sprites/monsters/registered/serk/idle-v1/sheet.png
   sha256: 766ec4fda2d438225a8770def22de891c879760191ab86e46f9a08875ce20d1b
@@ -1641,10 +1641,10 @@ files:
   sha256: d26210cfe328fdab385daa4ff256ff2b1877eb6e9700fc47e4bf566c47fe161f
 - path: assets/characters/doyun/animations/attack/attack-v1.png
   source_path: assets/characters/doyun/animations/attack/attack-v1.png
-  sha256: 39ec348fa78c2d2ddea0a114b6e4cd3b8b9852725b092d76fe1390e8d1036d86
+  sha256: 1d1bad83381a6f51cbe2f92f091722312ca42844deffb249089208486e07ebcf
 - path: assets/characters/doyun/animations/attack/attack-v1.animation.json
   source_path: assets/characters/doyun/animations/attack/attack-v1.animation.json
-  sha256: 8a929a2c85c25a8741fb3152a022cd7bfd9568909fb6644a7cfb6d4604c3761b
+  sha256: 86db0541b2d3eddc32e16fcf6519edfc416daff469230d65cf5d14b4f7062e2d
 - path: assets/monsters/registered/captain/attack-v1/sheet.png
   source_path: assets/sprites/monsters/registered/captain/attack-v1/sheet.png
   sha256: 69693cd62e85d1825fcccd690c36a4258572ac283adaf5e7da4b42df065ae372
