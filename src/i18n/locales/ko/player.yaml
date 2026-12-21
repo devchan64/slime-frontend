@@ -70,3 +70,11 @@ costumeSponsorUnavailable: 스폰서 광고를 불러오지 못했습니다. 설
 
 guildMembership: "모험자길드 소속"
 guildCertificateIssued: "모험자길드 자격증 발급 완료"
+seriesTitle: 월드 시리즈
+seriesQualified: 이번 시즌의 모든 에피소드를 완료해 이용 자격을 얻었습니다.
+seriesIncomplete: "잠김 · 이번 시즌의 모든 에피소드를 완료하세요."
+seriesRemaining: "남은 에피소드 {count}개"
+seriesUnavailable: "잠김 · 이번 시즌의 에피소드 목록이 준비되지 않았습니다."
+seriesUnverified: "잠김 · 현재 캐릭터의 시즌 완료 기록을 확인할 수 없습니다."
+seriesPreparing: 월드 시리즈는 준비 중입니다.
+seriesPlanned: 보스 레이드와 시장 거래는 서비스 개방 후 이용할 수 있습니다.

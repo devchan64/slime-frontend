@@ -1,0 +1,48 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {build} from 'esbuild';
+import {parsePack, formatMessage} from '../src/i18n/catalog.mjs';
+
+const {outputFiles} = await build({entryPoints:['src/ui/WorldSeriesStatus.tsx'], bundle:true, write:false,
+  format:'esm', platform:'node', jsx:'automatic', jsxImportSource:'preact'});
+const {WorldSeriesStatus} = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
+function text(node) {
+  if (typeof node === 'string') return node;
+  if (Array.isArray(node)) return node.map(text).join(' ');
+  return node?.props ? text(node.props.children) : '';
+}
+function display(me, locale='ko') {
+  const path = `src/i18n/locales/${locale}/player.yaml`;
+  const messages = parsePack(readFileSync(path, 'utf8'), path);
+  const t = (key, values={}) => formatMessage(messages[key.slice('player.'.length)], values);
+  return text(WorldSeriesStatus({me, t, locale}));
+}
+
+test('남은 에피소드와 이용 자격은 현재 시즌의 서버 응답을 따른다', () => {
+  const me = {achievementSeasonId:'initial', worldSeries:{seasonId:'initial', serviceStatus:'PREPARING', qualified:false, unlocked:false,
+    reason:'INCOMPLETE', remaining:[{id:'last', ko:'남은 약속', en:'The Remaining Promise'}]}};
+  assert.match(display(me), /남은 에피소드 1개.*남은 약속/);
+  assert.match(display(me, 'en'), /Episodes remaining: 1.*The Remaining Promise/);
+  assert.match(display(me), /월드 시리즈는 준비 중입니다/);
+  me.worldSeries = {seasonId:'initial', serviceStatus:'PREPARING', qualified:true, unlocked:false, reason:null, remaining:[]};
+  assert.match(display(me), /월드 시리즈는 준비 중입니다.*이용 자격을 얻었습니다/);
+  assert.match(display(me, 'en'), /World Series is in development.*qualified/);
+  me.worldSeries = {...me.worldSeries, serviceStatus:'OPEN', unlocked:true};
+  assert.doesNotMatch(display(me), /준비 중|서비스 개방 후/);
+  assert.match(display(me), /이용 자격을 얻었습니다/);
+  assert.doesNotMatch(display(me), /남은 약속/);
+  me.achievementSeasonId = 'second';
+  assert.match(display(me), /기록을 확인할 수 없습니다/);
+  me.worldSeries = {seasonId:'second', unlocked:false, reason:'CATALOG_UNAVAILABLE', remaining:[]};
+  assert.match(display(me), /목록이 준비되지 않았습니다/);
+});
+
+test('미확인 상태나 모순된 응답에서는 개방으로 표시하지 않는다', () => {
+  for (const worldSeries of [undefined,
+    {seasonId:'initial',serviceStatus:'PREPARING',qualified:true,unlocked:true,reason:null,remaining:[]}, {seasonId:'initial',unlocked:true},
+    {seasonId:'initial',unlocked:true,reason:'UNVERIFIED',remaining:[]},
+    {seasonId:'initial',unlocked:true,reason:null,remaining:[{}]}]) {
+    assert.match(display({achievementSeasonId:'initial',worldSeries}), /잠김/);
+  }
+});

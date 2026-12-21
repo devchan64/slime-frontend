@@ -272,6 +272,19 @@ GUI와 터미널은 `src/client/refining-validation.mjs`의 응답 검증을 공
 GUI와 동일한 소유 목록 검증기를 사용합니다. 비공개 거래 ID 등 예상하지 않은 필드, 미지원 획득 출처, 잘못된 가치·시각은 거절합니다. 조회 중 계정·플레이어·세대가 변경되면 늦은 개인 응답을 표시하지 않습니다. 이 조회는 클라이언트 상태나 미확정 명령을 바꾸지 않으며 `retry` 대기 중에도 사용할 수 있습니다. 터미널의 직접 입력에 따른 기존 활동 통지는 별도로 유지합니다.
 
 
+## 월드 시리즈 자격 조회
+
+플레이어 상태의 `me.worldSeries`는 `seasonId`, `serviceStatus`, `qualified`, `unlocked`, `reason`, `remaining`을 제공한다. `serviceStatus`는 월드 시리즈 전체의 상태다. 현재 `PREPARING`이므로 완료 자격(`qualified`)과 관계없이 이용 가능 여부(`unlocked`)는 거짓이다. 화면에 준비 중 안내와 캐릭터 자격을 함께 표시한다. `OPEN`일 때만 자격을 갖춘 캐릭터가 이용할 수 있다. `reason`은 자격 미충족 사유다. `remaining`은 서버 순서의 미완료 에피소드 목록이며 각 항목은 `{id, ko, en}`이다. 이야기 진행 명령 응답과 재접속·시즌 전환 후 최신 상태로 표시를 갱신한다.
+
+| reason | 표시 |
+|---|---|
+| `null` | 현재 시즌 ID가 일치하고 `qualified`가 참이며 남은 목록이 비어 있을 때만 자격 획득 |
+| `INCOMPLETE` | 전체 완료 필요와 남은 편수·제목 |
+| `CATALOG_UNAVAILABLE` | 시즌 편성 미등록 |
+| `UNVERIFIED` | 현재 캐릭터의 완료 기록 확인 불가 |
+
+응답 누락·시즌 불일치·모순된 값은 잠금으로 표시한다. 인증된 `GET /v2/players/me/world-series/access`는 본인의 현재 자격을 확인한다. 준비 중에는 자격과 관계없이 403 `WORLD_SERIES_PREPARING`을 반환한다. 개방 후 자격이 있으면 200과 위 객체를 반환하고 미자격이면 403 `WORLD_SERIES_LOCKED`를 반환한다. 세션 만료는 401이다. 조회에 성공해도 거래·레이드가 실행되거나 이후 명령의 권한이 발급되지 않는다.
+
 ## 시즌 주인공과 성장 기준
 
 시작 맵·좌표·시민권·외형·소지금은 서버가 결정한다. 클라이언트는 최초 입장 응답의 현재 맵, `me.position`, `me.citizenshipSummary`, `me.costumeAppearance`, `me.coins`를 사용한다.

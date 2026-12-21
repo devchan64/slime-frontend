@@ -1,0 +1,29 @@
+import type {State} from '../client/types';
+import type {Locale, t} from '../i18n';
+
+type Props = {me: State['me']; locale: Locale; t: typeof t};
+
+export function WorldSeriesStatus({me, locale, t}: Props) {
+  const access = me.worldSeries;
+  const current = !!me.achievementSeasonId && access?.seasonId === me.achievementSeasonId
+    && Array.isArray(access.remaining);
+  const preparing = current && access.serviceStatus === 'PREPARING';
+  const qualified = current && access.qualified === true && access.reason === null && !access.remaining.length
+    && ((preparing && access.unlocked === false) || (access.serviceStatus === 'OPEN' && access.unlocked === true));
+  const remaining = current && access.qualified === false && access.unlocked === false && access.reason === 'INCOMPLETE'
+    && access.remaining.every(item => item?.id && typeof item[locale] === 'string' && item[locale].trim())
+    ? access.remaining : [];
+  const message = qualified ? 'player.seriesQualified' : remaining.length ? 'player.seriesIncomplete'
+    : current && access.reason === 'CATALOG_UNAVAILABLE' ? 'player.seriesUnavailable' : 'player.seriesUnverified';
+
+  return <section class="world-series-status" aria-label={t('player.seriesTitle')}>
+    <h3>{t('player.seriesTitle')}</h3>
+    {preparing && <p><strong>{t('player.seriesPreparing')}</strong></p>}
+    <p role="status">{t(message)}</p>
+    {remaining.length > 0 && <details>
+      <summary>{t('player.seriesRemaining', {count: remaining.length})}</summary>
+      <ul>{remaining.map(episode => <li key={episode.id}>{episode[locale]}</li>)}</ul>
+    </details>}
+    {preparing && <small>{t('player.seriesPlanned')}</small>}
+  </section>;
+}

@@ -1624,3 +1624,15 @@ label > input:is([type="checkbox"], [type="radio"]) { width: auto; min-height: 0
   .story-reader .story-scene > button:not(.secondary, .story-image-trigger) { width: 100%; }
   .story-reader .story-narration { padding: .2rem 0; line-height: 1.65; }
 }
+
+.world-series-status {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid #44625880;
+  overflow-wrap: anywhere;
+  font-size: var(--ui-font-label);
+}
+.world-series-status h3, .world-series-status p { margin: 0 0 8px; }
+.world-series-status summary { cursor: pointer; padding: 6px; }
+.world-series-status ul { text-align: start; padding-inline-start: 1.5em; }
+.world-series-status small { color: #9eb9b3; }

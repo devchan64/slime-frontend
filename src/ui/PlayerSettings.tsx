@@ -4,6 +4,7 @@ import {CostumeDescription} from './CostumeDescription';
 import {SubstituteHuntPanel} from './SubstituteHuntPanel';
 import {HuntLedgerPanel} from './HuntLedgerPanel';
 import {SkillActionProgression} from './SkillActionProgression';
+import {WorldSeriesStatus} from "./WorldSeriesStatus";
 import {PlayerCitizenships} from "./PlayerCitizenships";
 import { useTranslation } from "../i18n";
 import { localizedSkill } from "../client/skillText";
@@ -67,6 +68,7 @@ export function PlayerSettings({ me, disabled, command, expanded = false, initia
         <div><dt>{t("player.coins")}</dt><dd>{me.coins}P</dd></div>
       </dl>
       <PlayerCitizenships currentCitizenshipSummary={me.citizenshipSummary} />
+      <WorldSeriesStatus me={me} locale={locale} t={t} />
     </section>
     <section class="player-growth" aria-label={t("player.growth")}>
       {category !== 'equipment' && category !== 'hunts' && <><div class="growth-heading"><div><span class="player-kicker">{t("player.direction")}</span><h3>{t("player.growth")}</h3></div>

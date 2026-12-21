@@ -70,3 +70,11 @@ costumeSponsorUnavailable: The sponsor advertisement could not load. Close and r
 
 guildMembership: "Adventurers Guild member"
 guildCertificateIssued: "Adventurers Guild certificate issued"
+seriesTitle: World Series
+seriesQualified: You completed every episode this season and qualified for the World Series.
+seriesIncomplete: "Locked · Complete every episode this season."
+seriesRemaining: "Episodes remaining: {count}"
+seriesUnavailable: "Locked · This season’s episode list is unavailable."
+seriesUnverified: "Locked · We could not verify this character’s season progress."
+seriesPreparing: The World Series is in development.
+seriesPlanned: Boss raids and market trading will be available after launch.

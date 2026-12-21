@@ -179,6 +179,14 @@ export type State = {
     cpGeneral: number;
     cpSeasonal: number;
     achievementSeasonId?: string;
+    worldSeries?: {
+      serviceStatus: 'PREPARING' | 'OPEN';
+      qualified: boolean;
+      seasonId: string;
+      unlocked: boolean;
+      reason: 'INCOMPLETE' | 'CATALOG_UNAVAILABLE' | 'UNVERIFIED' | null;
+      remaining: {id: string; ko: string; en: string}[];
+    };
     protagonistNames?: Record<"ko" | "en", string>;
     skills: Record<string, number>;
     attributeGrowthBaselines?: Record<string, number>;
