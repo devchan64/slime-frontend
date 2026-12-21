@@ -1545,10 +1545,10 @@ files:
   sha256: ed266029e8a7666d3fdb900b21447c08214e3cf55c53bd0f19c41a01f2c2900c
 - path: assets/monsters/registered/guard/attack-v1/sheet.png
   source_path: assets/sprites/monsters/registered/guard/attack-v1/sheet.png
-  sha256: 06a301cefef6108bbe1e9ffe713ada9e028cdf8c78b1563cc409dcb4fd5c3116
+  sha256: e147cbde78301c4213671a6a972717530251e003135f06f5df0040086a499f87
 - path: assets/monsters/registered/guard/attack-v1/sheet.animation.json
   source_path: assets/sprites/monsters/registered/guard/attack-v1/sheet.animation.json
-  sha256: d2c00f3003e13bfb513f072aaf6a3c82cefec5667cded31f34d5d72e01f79d13
+  sha256: 5f08f0692798a0f8c848c0efc2c2a5ca9ef46e855095b0cb5909eb2457c5070a
 - path: assets/characters/raon/animations/attack/attack-v1.png
   source_path: assets/characters/raon/animations/attack/attack-v1.png
   sha256: ff81ea87787476bf375f1a890f42913dc7f6ac5b169f84414d88399d226cf9f2
@@ -1647,22 +1647,22 @@ files:
   sha256: 0c6ca7e5184ea511fe884837b902c4d5f3408343ca47d2e76f5b30a006200dc3
 - path: assets/monsters/registered/captain/attack-v1/sheet.png
   source_path: assets/sprites/monsters/registered/captain/attack-v1/sheet.png
-  sha256: 3a3ac34f879447ff7fe16e96431e318ba81fbba61688282df3777f92a7f56a19
+  sha256: 69693cd62e85d1825fcccd690c36a4258572ac283adaf5e7da4b42df065ae372
 - path: assets/monsters/registered/captain/attack-v1/sheet.animation.json
   source_path: assets/sprites/monsters/registered/captain/attack-v1/sheet.animation.json
-  sha256: 452edf6e61dcc2587fa227c0bc3e842b673f2293a8aec6b4815099e7e9b04b01
+  sha256: b91ecc54cdf54e4a8c5229e3a74acd0203bdb8fe40007850af5e0a39d705ff3a
 - path: assets/monsters/registered/pursuer/attack-v1/sheet.png
   source_path: assets/sprites/monsters/registered/pursuer/attack-v1/sheet.png
-  sha256: 2470666097b32b95f750616c451133a739e96d6b172e73d38ef691317a7b9f44
+  sha256: 9d7cea0bdd76e96710c2d1c53a9dea39d3b596227ed8dcb7dcab2f572ca46595
 - path: assets/monsters/registered/pursuer/attack-v1/sheet.animation.json
   source_path: assets/sprites/monsters/registered/pursuer/attack-v1/sheet.animation.json
-  sha256: 334713b61e45b1de81b4fe65f59733a38dbdc76d04b574c2602fc5bd04a42924
+  sha256: 0e5021233d21166b57c839becd6b253631e57552432859439348bf61c8c23477
 - path: assets/characters/dami/animations/idle/idle-v1.png
   source_path: assets/characters/dami/animations/idle/idle-v1.png
-  sha256: cf93ddb49fe03f4242ef29c884be084435373a4b09e762a3c16b12c562ccdd4b
+  sha256: 965573fefd0709922d190aeaf30942a97551f1bc57a95e230458fe30dd12d67f
 - path: assets/characters/dami/animations/idle/idle-v1.animation.json
   source_path: assets/characters/dami/animations/idle/idle-v1.animation.json
-  sha256: 98d7307b070ac5d846105352dcfc47b7149a3529fffbd973ac534cc5222298a3
+  sha256: 0e10c7c263ba8e21d9f3fb7cceb60caca560d09968387029816168b0659744fb
 - path: assets/characters/eden/animations/idle/idle-v1.png
   source_path: assets/characters/eden/animations/idle/idle-v1.png
   sha256: 32212e51e1cd28cef8de182ad972299e4aa65b50d6e0dcb978d1e7fd41f65fa3
@@ -1677,16 +1677,16 @@ files:
   sha256: d897845bc648ee470d260e73bc966b82b2303d6abbc36039ab321aeaba1a26ab
 - path: assets/characters/injured-traveler/animations/idle/idle-v1.png
   source_path: assets/characters/injured-traveler/animations/idle/idle-v1.png
-  sha256: 674bab8f7c214fbcf73ce7746e388019c25ec196b637713114e9eedaab7a37e1
+  sha256: 1d484c1eb230c9b27f4794191341082131334b2651f92c72c75a96b90b43fc26
 - path: assets/characters/injured-traveler/animations/idle/idle-v1.animation.json
   source_path: assets/characters/injured-traveler/animations/idle/idle-v1.animation.json
-  sha256: a91fe0751cfe0674ceada64b826ab973d3015be3067778ea86b28cd28b311035
+  sha256: f227481a918a07a05f78a9344506c411f22c88fd7a799dc9ca62ce95bc765f49
 - path: assets/characters/injured-traveler/animations/walk/walk-v1.png
   source_path: assets/characters/injured-traveler/animations/walk/walk-v1.png
-  sha256: f81c39b3131dabaa7cc9f63a7b05a653fa0cae1e1ede578c4959b7d640b6444d
+  sha256: cce1b37c4b34925acfc91259439619955d26ebcc677bb3cc5ddb5b931b68052d
 - path: assets/characters/injured-traveler/animations/walk/walk-v1.animation.json
   source_path: assets/characters/injured-traveler/animations/walk/walk-v1.animation.json
-  sha256: 2e7ca53e52798533eba2aeec1eb70b963c1c5bdd51c1e980d4c8c0fbacbb8e42
+  sha256: 11f9afa9cdb6c44a02f595ec24f5302ab266c20307147aa012373c32fe2caaf9
 - path: assets/characters/prisoner/animations/idle/idle-v1.png
   source_path: assets/characters/prisoner/animations/idle/idle-v1.png
   sha256: 5caed3dae61b352a3c1af10b095ebf76e5bcabd2e31b240d33892ad6ccdc49cc
