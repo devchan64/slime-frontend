@@ -25,10 +25,20 @@ test('편집기 시트 선택은 실제 게임에 연결된 모든 등록 시트
 
 test('편집기 전투자 목록은 준비 시트와 에셋 명칭 원본을 따른다',async()=>{
  const labels=parse(await readFile('../slime-assets/assets/ui/animation-labels.yaml','utf8')).animations;
- assert.deepEqual(metadata.MONSTER_BATTLE_OPTIONS.map(([id])=>id),Object.keys(metadata.MONSTER_READY_METADATA));
+ assert.deepEqual(metadata.MONSTER_BATTLE_OPTIONS.map(([id])=>id),Object.keys(metadata.MONSTER_READY_METADATA).filter(id=>!['beast-elder','orchard-moss-turtle'].includes(id)));
  for(const [id,label] of metadata.MONSTER_BATTLE_OPTIONS){
   const expected=labels.filter(record=>record.animationId===`monster.${id}.idle`);
   assert.equal(expected.length,1);
   assert.equal(`${label} · 대기`,expected[0].displayNameKo);
+ }
+});
+
+test('출현 체급에 따라 전투 시트만 교체한다',async()=>{
+ const bundle=await build({entryPoints:['src/game/animation/monsterProfiles.ts'],bundle:true,write:false,format:'esm'});
+ const {combatSheetId}=await import('data:text/javascript;base64,'+Buffer.from(bundle.outputFiles[0].contents).toString('base64'));
+ for(const [actor,size,id] of [['beast','large','beast-elder'],['moss-turtle','medium','orchard-moss-turtle']]){
+   assert.equal(combatSheetId(actor,size),id);
+   assert.equal(combatSheetId(actor),actor);
+   for(const action of ['ready','attack','hurt'])assert.ok(metadata.registeredMonsterBattleSheetPath(id,action));
  }
 });

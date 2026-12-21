@@ -30,7 +30,7 @@ test('게임과 편집기의 체급별 공격·피격 시트 배율은 같은 �
  for(const bodyHeight of [40,80,120,160]){
   const base={action:'attack',version:'v1',bodyHeight,baseScale:bodyHeight/100,playerAttackBodyHeight:200};
   assert.equal(calculateBattleActorSheetScale({...base,actorKind:'human'}),calculateBattleActorSheetScale({...base,actorKind:'player'}));
-  assert.ok(Math.abs(calculateBattleActorSheetScale({...base,actorKind:'giant',action:'hurt'})-base.baseScale*349/415)<1e-12);
+  assert.ok(Math.abs(calculateBattleActorSheetScale({...base,actorKind:'giant',action:'hurt'})-base.baseScale*349/415*456/385)<1e-12);
   assert.equal(calculateBattleActorSheetScale({...base,actorKind:'giant',action:'idle'}),base.baseScale);
  }
  assert.throws(()=>calculateBattleActorSheetScale({actorKind:'player',action:'attack',version:'v1',bodyHeight:80,baseScale:1,playerAttackBodyHeight:0}));

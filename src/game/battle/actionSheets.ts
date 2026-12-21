@@ -11,8 +11,7 @@ import {battleAttackMotion} from './unitAppearance';
 
 type Companion=ReturnType<typeof companionPresentationSheets>;
 
-export function battleActionSheets(kind:IdleActorKind,companion:Companion){
-  const monster=battleMonsterKind(kind);
+export function battleActionSheets(kind:IdleActorKind,companion:Companion,monster=battleMonsterKind(kind)){
   const standby=companion?.idle??BOARD_IDLE_ASSETS[kind];
   return {
     standby,
@@ -25,8 +24,8 @@ export function battleActionSheets(kind:IdleActorKind,companion:Companion){
 // 관전은 공개된 결과만 전달한다. 시트 마커와 재생 길이는 양쪽에서 동일하게 계산한다.
 export function planActionSheets(kind:IdleActorKind,companion:Companion,targetKind:IdleActorKind|undefined,
   result:Parameters<typeof prepareBattlePlayback>[0]['result'] & Parameters<typeof battleAttackMotion>[1],
-  available:(key:string)=>boolean=()=>true){
-  const sheets=battleActionSheets(kind,companion);
+  available:(key:string)=>boolean=()=>true,monster=battleMonsterKind(kind)){
+  const sheets=battleActionSheets(kind,companion,monster);
   const motion=battleAttackMotion(kind,result);
   const attack=motion!=='none' && sheets.attack && available(sheets.attack.key)?sheets.attack:undefined;
   const clip=attack && (companion?.attack?.clip??attack.animation.data.clips[0]);

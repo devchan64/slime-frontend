@@ -346,8 +346,8 @@ test('몬스터 전투 동작은 등록한 순서와 시간을 보존하고 슬�
   const scaleModule={exports:{}};
   new Function('module','exports',scaleBundle.outputFiles[0].text)(scaleModule,scaleModule.exports);
   const scale=scaleModule.exports.battleSpriteScale;
-  assert.equal(scale('giant','hurt','v1')*415,349);
-  assert.equal(scale('giant','hurt','v1.edit-2026-12-14_15-00-00-abcdef12')*415,349);
+  assert.ok(Math.abs(scale('giant','hurt','v1')*415*(380/456)/(380/385)-349)<1e-9);
+  assert.ok(Math.abs(scale('giant','hurt','v1.edit-2026-12-14_15-00-00-abcdef12')*415*(380/456)/(380/385)-349)<1e-9);
   assert.equal(scale('giant','hurt','v2'),1);
   assert.equal(scale('giant','attack','v3'),1);
   assert.ok(currentAttackAssets.slime);

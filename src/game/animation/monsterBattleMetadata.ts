@@ -11,7 +11,7 @@ export const MONSTER_ATTACK_METADATA=registeredBattleMetadata('attack');
 export const MONSTER_HURT_METADATA=registeredBattleMetadata('hurt');
 const labelRecords=parse(animationLabels)?.animations;
 if(!Array.isArray(labelRecords))throw Error('몬스터 애니메이션 명칭 목록이 올바르지 않습니다.');
-export const MONSTER_BATTLE_OPTIONS=Object.keys(MONSTER_READY_METADATA).map(id=>{
+export const MONSTER_BATTLE_OPTIONS=Object.keys(MONSTER_READY_METADATA).filter(id=>id!=='beast-elder'&&id!=='orchard-moss-turtle').map(id=>{
   const matches=labelRecords.filter(record=>record?.animationId===`monster.${id}.idle`);
   const label=matches[0]?.displayNameKo;
   if(matches.length!==1||typeof label!=='string'||!label.endsWith(' · 대기'))throw Error('몬스터 명칭을 정확히 하나 찾을 수 없습니다: '+id);

@@ -71,6 +71,7 @@ export const selectedSheetUrl=new URL('../../../../slime-assets/${selectedSheetP
     if(fieldShadow||battleShadow)currentMonsterSources[currentSheetPrefix+'.png']={referenceBodyHeight,gameBodyHeight,fieldShadow,battleShadow};
   }
   writeActorCatalog(resolve(generatedModuleDirectory,'monster-source-catalog.ts'),
+    'export const combatReferenceHeights:Record<string,number> = '+JSON.stringify(currentActorLedger.combatReferenceHeights??{})+';\n'+
     'export const registeredMonsterSources = '+JSON.stringify(currentMonsterSources,null,2)+';\n',checkExistingModules);
   writeActorCatalog(resolve(generatedModuleDirectory,'field-playback-catalog.ts'),fieldSettingsSource,checkExistingModules);
   for(const [currentActionName,currentModuleSource] of Object.entries(generatedPlayerModules))

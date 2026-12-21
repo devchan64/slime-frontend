@@ -1,6 +1,6 @@
 import {fieldActorHeightPercent} from './ledger.generated';
 import {fieldPlaybackSettings} from './field-playback-catalog';
-import {registeredMonsterSources} from './monster-source-catalog';
+import {combatReferenceHeights,registeredMonsterSources} from './monster-source-catalog';
 
 const actorHeightPercentages = new Map<string, number>(Object.entries(fieldActorHeightPercent));
 
@@ -25,4 +25,16 @@ export function monsterReferenceHeight(actorKind:string, actionName:'idle'|'walk
 /** 몬스터 대기 프레임에 적용하는 게임의 기준 배율. */
 export function calculateMonsterIdleScale(actorDisplayHeight: number, idleFrameHeight: number, actorKind: string = ''): number {
   return actorDisplayHeight / monsterReferenceHeight(actorKind,'idle',idleFrameHeight);
+}
+
+// 최적화 후에는 투명 여백을 포함한 셀 높이와 신체 기준 높이가 다르다.
+export function calculateMonsterReadyScale(height:number, frameHeight:number, sheetId:string){
+  const reference=combatReferenceHeights[sheetId+'/ready'];
+  return reference && !hasActorHeightProfile(sheetId)
+    ? height/reference : calculateMonsterIdleScale(height,frameHeight,sheetId);
+}
+
+export function spectatorCombatFrameHeight(sheetId:string,action:'idle'|'attack'|'hurt',frameHeight:number){
+  const reference=combatReferenceHeights[sheetId+'/'+(action==='idle'?'ready':action)];
+  return reference ? reference/fieldPlaybackSettings.monster_height_ratio : frameHeight;
 }

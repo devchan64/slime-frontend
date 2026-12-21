@@ -11,9 +11,9 @@ import {spectatorActorKind} from './unitAppearance';
 import {spectatorSpriteScale} from './spectatorSpriteScale';
 import {publicHitResults,sceneReadiness} from './spectatorPlayback';
 import {resolveStoryActorId} from '../story-actors';
-import {battleMonsterKind,combatActorKind} from '../animation/monsterProfiles';
+import {battleMonsterKind,combatActorKind,combatSheetId} from '../animation/monsterProfiles';
 import {BOARD_IDLE_ASSETS,type IdleActorKind} from '../animation/idleActors';
-import {resolveActorDisplayHeight} from '../animation/actorScale';
+import {resolveActorDisplayHeight,spectatorCombatFrameHeight} from '../animation/actorScale';
 import {resolveActorArtworkDirection} from '../animation/facing';
 import {companionPresentationSheets} from '../animation/companionBattle';
 import {HUMAN_READY_BODY_HEIGHT} from '../animation/humanReady';
@@ -41,12 +41,13 @@ export function createSpectatorRenderer(context:CanvasRenderingContext2D,mapId:s
     const combat=combatActorKind(kind);
     const actorKind=(Object.hasOwn(BOARD_IDLE_ASSETS,combat)?combat:'slime') as IdleActorKind;
     const companion=kind==='human'?companionPresentationSheets(unit.storyCompanion):undefined;
-    const sheets=battleActionSheets(actorKind,companion);
+    const sheetId=combatSheetId(actorKind,'sizeClass' in unit ? String(unit.sizeClass) : undefined);
+    const sheets=battleActionSheets(actorKind,companion,sheetId);
     const profileId=resolveStoryActorId(kind==='human'?unit.storyCompanion:kind);
     const mirror=shouldMirrorPresentationActor(companion?.idle.direction??resolveActorArtworkDirection(actorKind),facesRight);
     const idle=sheets.idle.animation.data;
     const scale=(action:'idle'|'attack'|'hurt',version:string,frameHeight:number)=>spectatorSpriteScale({
-      kind,profileId,referenceHeight:baseHeight,frameHeight,standingFrameHeight:idle.frames[0].rect.height,action,version,
+      kind,profileId,referenceHeight:baseHeight,frameHeight:spectatorCombatFrameHeight(sheetId,action,frameHeight),standingFrameHeight:idle.frames[0].rect.height,action,version,
       companionBodyHeight:(action==='attack'?companion?.attack:companion?.idle)?.bodyHeight,
       humanIdleHeight:HUMAN_READY_BODY_HEIGHT,humanAttackHeight:HUMAN_SLASH_BODY_HEIGHT,
     });
@@ -55,7 +56,7 @@ export function createSpectatorRenderer(context:CanvasRenderingContext2D,mapId:s
       return {side:unit.side,mirror,scale:scale('idle',idle.version,idle.frames[0].rect.height),
         geometries:sheetGeometry(sheet).values(),frontDistance:frontDistances[idle.animationId+'@'+idle.version]};
     }
-    return {unit,actorKind,companion,sheets,mirror,bounds,scale,bodyHeight:resolveActorDisplayHeight(baseHeight,profileId)};
+    return {unit,actorKind,sheetId,companion,sheets,mirror,bounds,scale,bodyHeight:resolveActorDisplayHeight(baseHeight,profileId)};
   }
 
   return function prepare(scene:PublicPresentation,snapshot:Snapshot){
@@ -64,7 +65,7 @@ export function createSpectatorRenderer(context:CanvasRenderingContext2D,mapId:s
     const units=actor===target?[actor]:[actor,target];
     const people=units.map((unit,index)=>participant(unit,units.length===2&&actor.side===target.side?index===0:unit.side==='ally'));
     const plan=planActionSheets(people[0].actorKind,people[0].companion,people[1]?.actorKind,
-      {action:scene.action,presentationMotion:scene.motion,...publicHitResults(scene)});
+      {action:scene.action,presentationMotion:scene.motion,...publicHitResults(scene)},undefined,people[0].sheetId);
     if(plan.totalDuration>settings.maximumDurationMs)throw Error('관전 연출 재생 한도 초과');
     const effect=load(scene.motion==='support'?BATTLE_HEALING_SOURCE_URL:BATTLE_IMPACT_SOURCE_URL);
     const images=[background,effect,...people.map(person=>imageFor(person.sheets.idle))];

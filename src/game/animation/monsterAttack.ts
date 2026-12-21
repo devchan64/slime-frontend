@@ -1,7 +1,7 @@
 import {resolveStoryActorId} from '../story-actors';
 import {companionBattleSheets} from './companionBattle';
 import {battleMonsterAppearance} from '../battle/unitAppearance';
-import {combatActorKind} from './monsterProfiles';
+import {combatActorKind,combatSheetId} from './monsterProfiles';
 import type Phaser from 'phaser';
 import type {Battle} from '../../client/types';
 import {hurtMarkerOffset} from './cellAnimation';
@@ -34,7 +34,10 @@ export function queueBattleActionAssets(currentRenderScene: Phaser.Scene, curren
     }
   }
   const selectedMonsterKinds=new Set(currentBattleState.units.filter(battleMonsterAppearance)
-    .map(unit=>battleMonsterKind(unit.monsterTypeId??unit.appearance??'')));
+    .flatMap(unit=>{
+      const kind=battleMonsterKind(unit.monsterTypeId??unit.appearance??'');
+      return [kind,combatSheetId(kind,unit.sizeClass)];
+    }));
   for(const currentMonsterKind of selectedMonsterKinds){
     for(const currentActionAssets of [MONSTER_READY_ASSETS,MONSTER_HURT_ASSETS,MONSTER_ATTACK_ASSETS]){
       const currentActionAsset=currentActionAssets[currentMonsterKind];
