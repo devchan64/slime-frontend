@@ -375,10 +375,10 @@ test('도시별 경비센터 외형을 발급 접점 옆에 표시하고 미등�
 });
 
 
-test('마을·야외·전투의 진입과 시점 복귀는 작은 화면에서도 2배이며 수동 확대가 가능하다',()=>{
+test('마을·야외·전투의 진입과 시점 복귀는 작은 화면에서도 1배이며 수동 확대가 가능하다',()=>{
  for(const currentFieldKind of ['town','outdoor','battle']) {
   const currentSceneInstance=new MainScene(()=>{},()=>{},()=>{});
-  const currentCameraState={width:640,height:480,zoom:1,setZoom(currentZoomValue){this.zoom=currentZoomValue;},centerOn(){}};
+  const currentCameraState={width:1280,height:960,zoom:1,setZoom(currentZoomValue){this.zoom=currentZoomValue;},centerOn(){}};
   currentSceneInstance.children={list:[]};
   currentSceneInstance.cameras={main:currentCameraState};
   currentSceneInstance.state={map:{safeTown:currentFieldKind==='town'},me:{position:{column:1,row:1}},
@@ -386,14 +386,22 @@ test('마을·야외·전투의 진입과 시점 복귀는 작은 화면에서�
   currentSceneInstance.project=()=>({x:80,y:40});
   currentSceneInstance.syncActorViewport=()=>{};
   currentSceneInstance.animateFieldActors=()=>{};
+  currentSceneInstance.scale={displayScale:{x:2}};
+  currentSceneInstance.updateBufferScale();
   currentSceneInstance.focus();
-  assert.equal(currentCameraState.zoom / 2,2,currentFieldKind);
+  assert.equal(currentCameraState.zoom / 2,1,currentFieldKind);
   currentSceneInstance.adjustZoom(0.1);
-  assert.ok(currentCameraState.zoom / 2>2,'확대 버튼이 기본 배율보다 작게 되돌리지 않는다');
+  assert.ok(currentCameraState.zoom / 2>1,'확대 버튼이 기본 배율보다 작게 되돌리지 않는다');
+  const manualZoom = currentCameraState.zoom / 2;
+  for (const width of [521, 1280, 640]) {
+   currentSceneInstance.scale.displayScale.x=1280/width;
+   currentSceneInstance.updateBufferScale();
+   assert.ok(Math.abs(currentCameraState.zoom * width / 1280 - manualZoom)<1e-10);
+  }
   currentSceneInstance.adjustZoom(-0.5);
-  assert.ok(currentCameraState.zoom / 2<2);
+  assert.ok(currentCameraState.zoom / 2<1);
   currentSceneInstance.resetCameraView();
-  assert.equal(currentCameraState.zoom / 2,2);
+  assert.equal(currentCameraState.zoom / 2,1);
  }
 });
 

@@ -26,7 +26,6 @@ import {resolveMapRenderOptions,updateFieldActorOcclusion,drawFieldSceneryObject
 import {resolveGuardDisplayPlacement,projectGuardDisplayCenter} from '../../../packages/field-renderer/guard-placement.mjs';
 import {drawTownMaterialEdges} from '../../../packages/field-renderer/field-renderer.mjs';
 import {resolveCityTileTextures,resolveFieldTileTextures} from '../terrain/fieldTileRendering';
-import {GAME_INTERNAL_RESOLUTION_SCALE} from '../renderQuality';
 import {isHealthDepleted} from '../../client/health-state.mjs';
 import {bindMapGestureCancellation} from '../mapGestureCancellation';
 import {updateMapPointerGesture,type MapPointerGesture} from '../mapPointerGesture';
@@ -110,11 +109,7 @@ const PLAYER_NAME_STYLE = {
 };
 const CENTER = 0.5,
   LABEL_OFFSET = 33,
-  DRAG_THRESHOLD = 6 * GAME_INTERNAL_RESOLUTION_SCALE,
-  FIELD_ZOOM_MINIMUM = 0.8 * GAME_INTERNAL_RESOLUTION_SCALE / WORLD_UNIT_MIGRATION,
-  FIELD_ZOOM_MAXIMUM = 5.6 * GAME_INTERNAL_RESOLUTION_SCALE / WORLD_UNIT_MIGRATION,
   ARRIVAL_COLOR = 0xffbb66;
-const DEFAULT_TILE_ZOOM = MAP_DEFAULT_ZOOM * GAME_INTERNAL_RESOLUTION_SCALE;
 const BLOCKED_WATER_EDGE = { color: 0x193f4a, alpha: 0.9, width: 2 };
 const BLOCKED_MARK_POSITIONS = [
   [0,0,1], [-0.30,0,0.57], [0.30,0,0.57], [0,-0.27,0.65], [0,0.27,0.65],
@@ -171,6 +166,22 @@ const TERRAIN_MUSHROOM_SINGLE_SOURCE=new URL('../../../../slime-assets/assets/sp
 const TERRAIN_MUSHROOM_CLUSTER_SOURCE=new URL('../../../../slime-assets/assets/sprites/effects/terrain/glow-mushroom-cluster-sheet-v1.png',import.meta.url).href;
 const TERRAIN_MUSHROOM_GROUP_SOURCE=new URL('../../../../slime-assets/assets/sprites/effects/terrain/glow-mushroom-group-sheet-v1.png',import.meta.url).href;
 export class MainScene extends Phaser.Scene {
+  // CSS 1px에 대응하는 버퍼 픽셀 수. FIT의 포인터 변환과 같은 배율을 사용한다.
+  private bufferScale = 1;
+  private get defaultZoom() { return MAP_DEFAULT_ZOOM * this.bufferScale; }
+  private get minimumZoom() { return 0.8 * this.bufferScale / WORLD_UNIT_MIGRATION; }
+  private get maximumZoom() { return 5.6 * this.bufferScale / WORLD_UNIT_MIGRATION; }
+
+  private updateBufferScale() {
+    const next = this.scale.displayScale.x;
+    if (!Number.isFinite(next) || next <= 0 || next === this.bufferScale) return;
+    const ratio = next / this.bufferScale;
+    this.bufferScale = next;
+    this.cameras.main.setZoom(this.cameras.main.zoom * ratio);
+    if (this.storyZoom !== undefined) this.storyZoom *= ratio;
+    if (this.storyCameraOrigin) this.storyCameraOrigin.zoom *= ratio;
+  }
+
   readPerformanceActor(){
     const currentPlayerKey=this.state?.battle?`battle:${this.state.me.id}`:`member:${this.state?.me.id}`;
     const currentPlayerImage=this.movingObjects.find(currentMovingObject=>currentMovingObject.key===currentPlayerKey&&currentMovingObject.object.getData('actorIdleKind')==='human')?.object;
@@ -334,7 +345,7 @@ export class MainScene extends Phaser.Scene {
     const mix=Phaser.Math.Linear;
     const t=shot.t;
     if(shot.zoom!==undefined)camera.setZoom(mix(start.zoom,Phaser.Math.Clamp(
-      DEFAULT_TILE_ZOOM*shot.zoom,FIELD_ZOOM_MINIMUM,FIELD_ZOOM_MAXIMUM),t));
+      this.defaultZoom*shot.zoom,this.minimumZoom,this.maximumZoom),t));
     const target={x:mix(a.x,b.x,shot.progress??0),y:mix(a.y,b.y,shot.progress??0),
       bodyHeight:storyActorHeight(shot.focus,HUMAN_HEIGHT)};
     const center=shot.mode==='follow'
@@ -351,7 +362,7 @@ export class MainScene extends Phaser.Scene {
       if(shot.zoom===undefined && others.length){
         this.storyZoom??=camera.zoom;
         const fit=fitStoryCastZoom([target,...others],camera.width,camera.height,HUMAN_HEIGHT);
-        camera.setZoom(Math.min(camera.zoom,Math.max(FIELD_ZOOM_MINIMUM,fit)));
+        camera.setZoom(Math.min(camera.zoom,Math.max(this.minimumZoom,fit)));
       }
       const framed=frameCast(center,target,others,camera.width/camera.zoom,camera.height/camera.zoom,HUMAN_HEIGHT);
       camera.centerOn(framed.x,framed.y);
@@ -473,7 +484,7 @@ export class MainScene extends Phaser.Scene {
   private fieldIdleAction = new FieldIdleAction();
   private animateFieldActors() {
     const placed: { x: number; y: number; halfWidth: number }[] = [];
-    const pixel = GAME_INTERNAL_RESOLUTION_SCALE / this.cameras.main.zoom;
+    const pixel = this.bufferScale / this.cameras.main.zoom;
     const now=performance.now();
     // 턴 순번도 캐릭터를 피해 옮겨진 실제 X 위치를 기준으로 배치한다.
     const blockedMarks = this.placeBlockedMarks(now);
@@ -680,16 +691,9 @@ export class MainScene extends Phaser.Scene {
       this.syncTerrainViewport();
       this.syncActorViewport();
     };
-    const scheduleViewportRefresh = (
-      _gameSize: Phaser.Structs.Size, size: Phaser.Structs.Size, _displaySize: Phaser.Structs.Size,
-      previousWidth: number, previousHeight: number,
-    ) => {
-      // Phaser는 크기 변경 시 좌상단 스크롤을 유지한다. 전투판은 줌과 중심 월드 좌표를 보존한다.
-      if (this.state?.battle) {
-        const camera = this.cameras.main;
-        camera.scrollX += (previousWidth - size.width) / 2;
-        camera.scrollY += (previousHeight - size.height) / 2;
-      }
+    this.updateBufferScale();
+    const scheduleViewportRefresh = () => {
+      this.updateBufferScale();
       this.game.events.off(Phaser.Core.Events.POST_STEP, refreshResizedViewport);
       this.game.events.once(Phaser.Core.Events.POST_STEP, refreshResizedViewport);
     };
@@ -725,7 +729,7 @@ export class MainScene extends Phaser.Scene {
       this.onFailure({key:"app.mapSceneFailed"},{stage:"terrain-validation",error:terrainInitializationError});
       return;
     }
-    this.cameras.main.setZoom(DEFAULT_TILE_ZOOM);
+    this.cameras.main.setZoom(this.defaultZoom);
     this.input.on("pointerdown", (p: Phaser.Input.Pointer) => {
       if(this.battleActionPresentation?.isPresentationActive()||p.event.target !== this.game.canvas || this.panStart)return;
       this.panStart={x:p.x,y:p.y,scrollX:this.cameras.main.scrollX,scrollY:this.cameras.main.scrollY,
@@ -733,7 +737,7 @@ export class MainScene extends Phaser.Scene {
       this.game.canvas.closest<HTMLElement>(".canvas-wrap")?.focus({preventScroll:true});
     });
     this.input.on("pointermove", (p: Phaser.Input.Pointer) => {
-      if (!p.isDown || !this.panStart || !updateMapPointerGesture(this.panStart,p.id,p.x,p.y,DRAG_THRESHOLD)) return;
+      if (!p.isDown || !this.panStart || !updateMapPointerGesture(this.panStart,p.id,p.x,p.y,6 * this.bufferScale)) return;
       const dx=p.x-this.panStart.x,dy=p.y-this.panStart.y;
       if (!this.panStart.currentDragOccurred) return;
       this.storyCameraEnabled=false;
@@ -744,7 +748,7 @@ export class MainScene extends Phaser.Scene {
     this.input.on("pointerup", (p: Phaser.Input.Pointer) => {
       if(this.battleActionPresentation?.isPresentationActive()){this.panStart=null;return;}
       const start=this.panStart;
-      if (!start || !updateMapPointerGesture(start,p.id,p.x,p.y,DRAG_THRESHOLD)) return;
+      if (!start || !updateMapPointerGesture(start,p.id,p.x,p.y,6 * this.bufferScale)) return;
       this.panStart=null;
       if (start.currentDragOccurred) return;
       this.game.canvas.closest<HTMLElement>(".canvas-wrap")?.focus({ preventScroll: true });
@@ -800,7 +804,7 @@ export class MainScene extends Phaser.Scene {
     this.input.on("wheel",()=>{this.storyCameraEnabled=false;});
     this.input.on("wheel", (_p: unknown, _o: unknown, _x: number, dy: number) =>
       !this.battleActionPresentation?.isPresentationActive() && this.cameras.main.setZoom(
-        Phaser.Math.Clamp(this.cameras.main.zoom - dy * 0.001 * GAME_INTERNAL_RESOLUTION_SCALE / WORLD_UNIT_MIGRATION, FIELD_ZOOM_MINIMUM, FIELD_ZOOM_MAXIMUM),
+        Phaser.Math.Clamp(this.cameras.main.zoom - dy * 0.001 * this.bufferScale / WORLD_UNIT_MIGRATION, this.minimumZoom, this.maximumZoom),
       ),
     );
     this.input.keyboard?.on("keydown", (e: KeyboardEvent) => {
@@ -836,7 +840,7 @@ export class MainScene extends Phaser.Scene {
   adjustZoom(delta: number) {
     this.storyCameraEnabled=false;
     if(this.battleActionPresentation?.isPresentationActive())return;
-    this.cameras.main.setZoom(Phaser.Math.Clamp(this.cameras.main.zoom+delta * GAME_INTERNAL_RESOLUTION_SCALE / WORLD_UNIT_MIGRATION,FIELD_ZOOM_MINIMUM,FIELD_ZOOM_MAXIMUM));
+    this.cameras.main.setZoom(Phaser.Math.Clamp(this.cameras.main.zoom+delta * this.bufferScale / WORLD_UNIT_MIGRATION,this.minimumZoom,this.maximumZoom));
   }
   setBattleMode(mode: "MOVE" | "ATTACK" | null, selectedAttackId: string | null = null) {
     this.selectedAttackId = selectedAttackId;
@@ -1041,14 +1045,14 @@ export class MainScene extends Phaser.Scene {
     const currentMaximumY = Math.max(...currentProjectedCells.map(currentPoint => currentPoint.y)) + currentHalfTileHeight;
     const currentCamera = this.cameras.main;
     const currentFitZoom = Math.min(currentCamera.width / (currentMaximumX - currentMinimumX), currentCamera.height / (currentMaximumY - currentMinimumY)) * 0.9;
-    currentCamera.setZoom(Math.min(currentFitZoom, FIELD_ZOOM_MAXIMUM));
+    currentCamera.setZoom(Math.min(currentFitZoom, this.maximumZoom));
     currentCamera.centerOn((currentMinimumX + currentMaximumX) / 2, (currentMinimumY + currentMaximumY) / 2);
     this.syncActorViewport();
   }
   focus() {
     this.playerFocusPoint = undefined;
     if (this.state) {
-      this.cameras.main.setZoom(DEFAULT_TILE_ZOOM);
+      this.cameras.main.setZoom(this.defaultZoom);
       const point = this.project(
         this.state.battle?.units.find(unit => unit.id === this.state!.me.id)?.position ?? this.state.me.position,
       );
