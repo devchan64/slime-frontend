@@ -1017,10 +1017,10 @@ files:
   sha256: e7ef91ac41e41ab114a8ad446c2c5f3feee2aa1633c1599d8699517719981feb
 - path: assets/characters/default/longsword-slash-v1/slash-v1.animation.json
   source_path: assets/characters/default/animations/light-leather/longsword-slash/slash-v1.animation.json
-  sha256: 686847e6a23e35d4952169d6941a70da99f1902d82d9feb93542ce1abadaed9d
+  sha256: d27d403db70a12a013d849e39a7c1f14722395061cb0caae385da4eab2773428
 - path: assets/characters/default/longsword-slash-v1/slash-v1.png
   source_path: assets/characters/default/animations/light-leather/longsword-slash/slash-v1.png
-  sha256: c27853772a6a8e84b0dac047f9b079be3ab7febbe97a5ce119cedce3b28ac25a
+  sha256: 1c9992ab496d825bc406812e69f0a39d9b58b5e1339e1eb56129f71618727a8a
 - path: assets/monsters/registered/field-rabbit/idle-v1/sheet.png
   source_path: assets/sprites/monsters/registered/field-rabbit/idle-v1/sheet.png
   sha256: 5c508fcc8a717539d84c10886c2801a2d8469d93358562a3a05d6a0238bf3390
@@ -1383,16 +1383,16 @@ files:
   sha256: 1d4014112eee36446aaf8286de1759ee3bfd3d1bc52e379669ea2f5716e3b9fb
 - path: assets/characters/default/longsword-ready-v1/ready-v1.png
   source_path: assets/characters/default/animations/light-leather/longsword-ready/ready-v1.png
-  sha256: b5539650b7883a203dfd8be1adccff533de81ba1fb48439a48631661091e56cf
+  sha256: 889e2c8ac6a95a07c4cfd33f9bcb57038b175b52ed1b9a6d3965b240d9cd67b0
 - path: assets/characters/default/longsword-ready-v1/ready-v1.animation.json
   source_path: assets/characters/default/animations/light-leather/longsword-ready/ready-v1.animation.json
-  sha256: b5153407779595090ff918ea1be57264756c03bdd42eb499ea6ec83dba936f8d
+  sha256: 8e7e7aca534862e346973971460cc4c318e9a51f1af8df32fa3fbbd3481d49a5
 - path: assets/characters/yuna/walk-v1/walk-v1.png
   source_path: assets/characters/yuna/animations/walk/walk-v1.png
   sha256: 2a61edeb468773dfd7062f50bffbb7d639b29d56f97092a085f9614cb76776ec
 - path: assets/characters/yuna/walk-v1/walk-v1.animation.json
   source_path: assets/characters/yuna/animations/walk/walk-v1.animation.json
-  sha256: bae4dab615aeb7f443bd64c33cf9046ea8f431758b1fcd88165a8d3cae4c922f
+  sha256: 8eb4c94b1d862924ce77c0a719105ca31b61d62186a938ac153c0e539a56a083
 - path: assets/characters/mire/animations/walk/walk-v1.png
   source_path: assets/characters/mire/animations/walk/walk-v1.png
   sha256: c603efd835a64091d79635506441e2191516e570dde44ef2cf99c11eece9cc6a
@@ -1404,7 +1404,7 @@ files:
   sha256: 3edff10b74d7f7f492315181f3adcf9ab1df387981af4c136d12a0e4d3a654db
 - path: assets/characters/mire/animations/idle/idle-v1.animation.json
   source_path: assets/characters/mire/animations/idle/idle-v1.animation.json
-  sha256: 02f0381bdb8b48f4f854b44433075c2b5fa8a30d7c0102e2f83aa9e38e152e67
+  sha256: c8b11d14a4d267dd260744a6274d41bc20d215e08275c3323b7b23ea4f2f2eb2
 - path: assets/characters/mire/animations/attack/attack-v1.png
   source_path: assets/characters/mire/animations/attack/attack-v1.png
   sha256: d690b8ac1667c3d2ee402f8e93061f30c4b36f59740b2dabfc551a186e9a6a46
@@ -1491,46 +1491,46 @@ files:
   sha256: 3a210bc3b3506628caff9cdb4c89ca93f54f8d2ec00aa89fcb8c7724b7cf853e
 - path: assets/monsters/registered/guard/idle-v1/sheet.png
   source_path: assets/sprites/monsters/registered/guard/idle-v1/sheet.png
-  sha256: 787b269e91db3373b52149211c2859bff531260a745446c159d33a4955475585
+  sha256: 37f1700e4ced9d9b01f28be6abebdfb5bdaa08ffd120d436cbe3e6645027c561
 - path: assets/monsters/registered/guard/idle-v1/sheet.animation.json
   source_path: assets/sprites/monsters/registered/guard/idle-v1/sheet.animation.json
-  sha256: 7ea9d6f40e077403565c395668f7b1b5e2994b778950c24ba1c17c6d9344bffb
+  sha256: e71403146080fca984dfc9cb36d8ef50f339628943e6249bae946bf2a98abd4b
 - path: assets/monsters/registered/guard/walk-v1/sheet.png
   source_path: assets/sprites/monsters/registered/guard/walk-v1/sheet.png
-  sha256: 35a898248573256955760b7fb712fe08c8f591c26376e1bfb9a99f31d8bf66ec
+  sha256: f49b08472db04fad434b6453f333466da219bf20f3950b3dfec1716c1e136c35
 - path: assets/monsters/registered/guard/walk-v1/sheet.animation.json
   source_path: assets/sprites/monsters/registered/guard/walk-v1/sheet.animation.json
-  sha256: b2f39604868d3a1610c0426f1a507744e2e306095cb54a811480f6841237252a
+  sha256: 2e79380acc17738825f29a9cb8f527b91921c2cc9a7e7a5f4cd008b74213447c
 - path: assets/monsters/registered/pursuer/idle-v1/sheet.png
   source_path: assets/sprites/monsters/registered/pursuer/idle-v1/sheet.png
-  sha256: 2229576b31f34eabb12a53ad67af8b8f24ad51d1eda86507dd37ae8db108a2b7
+  sha256: 07c43a976a5830460dc11b6c1f51a4f6886c567abd19b2dc6dc79014fc9dcddc
 - path: assets/monsters/registered/pursuer/idle-v1/sheet.animation.json
   source_path: assets/sprites/monsters/registered/pursuer/idle-v1/sheet.animation.json
-  sha256: 7a6ebf926c3dcae5e9cc85f0036956954438243830b4bb227afc078bd8b421f5
+  sha256: d975c0117223ab007a87e5454507df080a09290a37c9c196eea66a7c444ecf13
 - path: assets/monsters/registered/pursuer/walk-v1/sheet.png
   source_path: assets/sprites/monsters/registered/pursuer/walk-v1/sheet.png
-  sha256: ac63b6b73d5d69c14a3d7ccc0edec57babd5e3ad92c96b96a99b6d78518666eb
+  sha256: ab108813ff1cd76715a9013a3799cf74bcb1d6d76caa9ec5f4a25a708af43580
 - path: assets/monsters/registered/pursuer/walk-v1/sheet.animation.json
   source_path: assets/sprites/monsters/registered/pursuer/walk-v1/sheet.animation.json
-  sha256: 2e153e192204bc6ad94006ee6ee14e42b892f4ec8abb638e522459277d5fdf31
+  sha256: 85946c2a89d216429056aefbde71efd8e6f47420483a7e968f091cba659d5289
 - path: assets/monsters/registered/captain/idle-v1/sheet.png
   source_path: assets/sprites/monsters/registered/captain/idle-v1/sheet.png
-  sha256: 17201a57307db8a1ebfc73a5b1fdb2f286d4930aaf38268d2650b5b42b3432bb
+  sha256: 78707527c1ec5016cca1ffbe757a6cf8f610b03746be719174e0a165cd253059
 - path: assets/monsters/registered/captain/idle-v1/sheet.animation.json
   source_path: assets/sprites/monsters/registered/captain/idle-v1/sheet.animation.json
-  sha256: 3c8170618d9e32f771ebb063808f14cbe91f5929b7229e8c5f18cc9c342bac6c
+  sha256: 61c3d0a06804adbac4aefa85ae31408a2b46284dc95de789b3a33b46c08ae79b
 - path: assets/monsters/registered/captain/walk-v1/sheet.png
   source_path: assets/sprites/monsters/registered/captain/walk-v1/sheet.png
-  sha256: d7bbd7724db5b6ae1e8e9710810f82d26737234f63b63ff33ad10ef0e8db6c5c
+  sha256: 077f66bee367c59e9a90d9237683dd6c961dc6fdadc39d2539bfea30ce00390b
 - path: assets/monsters/registered/captain/walk-v1/sheet.animation.json
   source_path: assets/sprites/monsters/registered/captain/walk-v1/sheet.animation.json
-  sha256: 9845d674b869863d8cd7466da36971d0fa5f21ae39bd4ab1f1d2540ae55b76d2
+  sha256: fbe8cfb7e1c030aa0c9a413ffd90a2a8c458501daae0e8289d36b98da4fb33e1
 - path: assets/characters/doyun/animations/ready/ready-v1.png
   source_path: assets/characters/doyun/animations/ready/ready-v1.png
   sha256: f0a4284b92dbe78071760443485e522cf4f9df3b0aa175aa4ba81c4209ec088b
 - path: assets/characters/doyun/animations/ready/ready-v1.animation.json
   source_path: assets/characters/doyun/animations/ready/ready-v1.animation.json
-  sha256: 8a85794b2f8a02800f152196ca75af4269efab02cc45219498740dae55cb795a
+  sha256: b6e39653eeaf863329bb941f436b7cd80d762e3244c2b0071787c197512c9552
 - path: assets/characters/raon/animations/ready/ready-v1.png
   source_path: assets/characters/raon/animations/ready/ready-v1.png
   sha256: 265aac1de837523f155044e014dd92c04d500b9aa70307135602d7e9f4615b5f
@@ -1557,16 +1557,16 @@ files:
   sha256: 6d2a072ae512b4e3c62891cee6ff44badc7cd4275243961969ea3dcd6abf15ba
 - path: assets/monsters/registered/serk/idle-v1/sheet.png
   source_path: assets/sprites/monsters/registered/serk/idle-v1/sheet.png
-  sha256: 978ab5701940eac6589632af0a504002234ee7f519d36a9de4f37d45d3ad31f9
+  sha256: 766ec4fda2d438225a8770def22de891c879760191ab86e46f9a08875ce20d1b
 - path: assets/monsters/registered/serk/idle-v1/sheet.animation.json
   source_path: assets/sprites/monsters/registered/serk/idle-v1/sheet.animation.json
-  sha256: b9cf9abf9e7de7ef8a0e7d9ed7312291ff0a04257afe707bbdc490fdf301931c
+  sha256: 99a145c8a5f214ec6b6516d3272506bb708f097301b6aae5b507c2f42d89bf19
 - path: assets/monsters/registered/serk/walk-v1/sheet.png
   source_path: assets/sprites/monsters/registered/serk/walk-v1/sheet.png
-  sha256: f93a55313990da2dbf746e29b580b5b98702c83550bb9430d6fb6f7c6c408eb5
+  sha256: 55f935e822c7b003be0e5e17f169b5f00814e016360eb857bbfdfdc6947162e9
 - path: assets/monsters/registered/serk/walk-v1/sheet.animation.json
   source_path: assets/sprites/monsters/registered/serk/walk-v1/sheet.animation.json
-  sha256: aed16095166f53768a24c97f53bd89964e89c60ffec681b0b568da93301bdea4
+  sha256: 50adce7619e6ab175c83d4ed5b345fbc3cbb2000856592910536c9689f066701
 - path: assets/characters/harin/animations/idle/idle-v1.png
   source_path: assets/characters/harin/animations/idle/idle-v1.png
   sha256: 756282e2ffa433e6f42143d3cf82751603edba6ccafe8a6874453bc489d32007
@@ -1644,7 +1644,7 @@ files:
   sha256: bfe08ccd29f84ff734134bb588acc349f9e5e20faeb99c0b32ba6ec152df37cf
 - path: assets/characters/doyun/animations/attack/attack-v1.animation.json
   source_path: assets/characters/doyun/animations/attack/attack-v1.animation.json
-  sha256: 0c6ca7e5184ea511fe884837b902c4d5f3408343ca47d2e76f5b30a006200dc3
+  sha256: 7e171cb7552aa71722fb7e890e08aaf3afea0d581013f5392aad61354f785ab8
 - path: assets/monsters/registered/captain/attack-v1/sheet.png
   source_path: assets/sprites/monsters/registered/captain/attack-v1/sheet.png
   sha256: 69693cd62e85d1825fcccd690c36a4258572ac283adaf5e7da4b42df065ae372
