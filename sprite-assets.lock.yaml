@@ -1443,10 +1443,10 @@ files:
   sha256: 22fa534935b97546792d12a2f57242e7046bcd9f6f82962a79433672dad5aa1b
 - path: assets/characters/raon/animations/idle/idle-v1.png
   source_path: assets/characters/raon/animations/idle/idle-v1.png
-  sha256: ad045353b1c3af8fa0678b5fc66b38fd41b1cbb7dff0ee385debaec4aff610a5
+  sha256: 7e4dead99cc7dc71d647bb6e7bb72e72bf149328d32d919e683ba116d18fc152
 - path: assets/characters/raon/animations/idle/idle-v1.animation.json
   source_path: assets/characters/raon/animations/idle/idle-v1.animation.json
-  sha256: 777887a3202655013391b8506e5fa5a9511bf669cf1003563a9a747e91c39b81
+  sha256: 7dc9ce7b5a51b3914bda74cebf7fe400555ab8358fee31f063a93d26fd3895be
 - path: assets/characters/raon/animations/walk/walk-cycle-v1.png
   source_path: assets/characters/raon/animations/walk/walk-cycle-v1.png
   sha256: b4cc056bd19860000a8cbf442e9d66455442e1cb68f6bff71d8d382485017ace
