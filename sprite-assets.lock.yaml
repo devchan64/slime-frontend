@@ -1963,3 +1963,9 @@ files:
 - path: assets/monsters/registered/guard/hurt-v1/sheet.animation.json
   source_path: assets/sprites/monsters/registered/guard/hurt-v1/sheet.animation.json
   sha256: a3805d0a8dbaaef9d151851ce138e14c6007b501685d6e69ed6130e8fdc5faab
+- path: assets/monsters/registered/pursuer/hurt-v1/sheet.png
+  source_path: assets/sprites/monsters/registered/pursuer/hurt-v1/sheet.png
+  sha256: a968ef4aa998cfa9d55a35311784fe498e82b62a9f60fb96d04ea2a38fa4e2dd
+- path: assets/monsters/registered/pursuer/hurt-v1/sheet.animation.json
+  source_path: assets/sprites/monsters/registered/pursuer/hurt-v1/sheet.animation.json
+  sha256: f64d494b96a03f613a60600699ec5211e94f901d1c2e4a371377aa2215f44099

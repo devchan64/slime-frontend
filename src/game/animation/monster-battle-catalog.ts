@@ -37,22 +37,23 @@ const registeredMonsterSheet33=sheets['assets/sprites/monsters/registered/moss-t
 const registeredMonsterSheet34=sheets['assets/sprites/monsters/registered/moss-turtle/hurt-v1/sheet.animation.json'];
 const registeredMonsterSheet35=sheets['assets/sprites/monsters/registered/moss-turtle/ready-v1/sheet.animation.json'];
 const registeredMonsterSheet36=sheets['assets/sprites/monsters/registered/pursuer/attack-v1/sheet.animation.json'];
-const registeredMonsterSheet37=sheets['assets/sprites/monsters/registered/pursuer/ready-v1/sheet.animation.json'];
-const registeredMonsterSheet38=sheets['assets/sprites/monsters/registered/reed-crawler/attack-v1/sheet.animation.json'];
-const registeredMonsterSheet39=sheets['assets/sprites/monsters/registered/reed-crawler/hurt-v1/sheet.animation.json'];
-const registeredMonsterSheet40=sheets['assets/sprites/monsters/registered/reed-crawler/ready-v1/sheet.animation.json'];
-const registeredMonsterSheet41=sheets['assets/sprites/monsters/registered/ridge-boar/attack-v1/sheet.animation.json'];
-const registeredMonsterSheet42=sheets['assets/sprites/monsters/registered/ridge-boar/hurt-v1/sheet.animation.json'];
-const registeredMonsterSheet43=sheets['assets/sprites/monsters/registered/ridge-boar/ready-v1/sheet.animation.json'];
-const registeredMonsterSheet44=sheets['assets/sprites/monsters/registered/sand-scorpion/attack-v1/sheet.animation.json'];
-const registeredMonsterSheet45=sheets['assets/sprites/monsters/registered/sand-scorpion/hurt-v1/sheet.animation.json'];
-const registeredMonsterSheet46=sheets['assets/sprites/monsters/registered/sand-scorpion/ready-v1/sheet.animation.json'];
-const registeredMonsterSheet47=sheets['assets/sprites/monsters/registered/slime/attack-v1/sheet.animation.json'];
-const registeredMonsterSheet48=sheets['assets/sprites/monsters/registered/slime/hurt-v1/sheet.animation.json'];
-const registeredMonsterSheet49=sheets['assets/sprites/monsters/registered/slime/ready-v1/sheet.animation.json'];
-const registeredMonsterSheet50=sheets['assets/sprites/monsters/registered/stone-crab/attack-v1/sheet.animation.json'];
-const registeredMonsterSheet51=sheets['assets/sprites/monsters/registered/stone-crab/hurt-v1/sheet.animation.json'];
-const registeredMonsterSheet52=sheets['assets/sprites/monsters/registered/stone-crab/ready-v1/sheet.animation.json'];
+const registeredMonsterSheet37=sheets['assets/sprites/monsters/registered/pursuer/hurt-v1/sheet.animation.json'];
+const registeredMonsterSheet38=sheets['assets/sprites/monsters/registered/pursuer/ready-v1/sheet.animation.json'];
+const registeredMonsterSheet39=sheets['assets/sprites/monsters/registered/reed-crawler/attack-v1/sheet.animation.json'];
+const registeredMonsterSheet40=sheets['assets/sprites/monsters/registered/reed-crawler/hurt-v1/sheet.animation.json'];
+const registeredMonsterSheet41=sheets['assets/sprites/monsters/registered/reed-crawler/ready-v1/sheet.animation.json'];
+const registeredMonsterSheet42=sheets['assets/sprites/monsters/registered/ridge-boar/attack-v1/sheet.animation.json'];
+const registeredMonsterSheet43=sheets['assets/sprites/monsters/registered/ridge-boar/hurt-v1/sheet.animation.json'];
+const registeredMonsterSheet44=sheets['assets/sprites/monsters/registered/ridge-boar/ready-v1/sheet.animation.json'];
+const registeredMonsterSheet45=sheets['assets/sprites/monsters/registered/sand-scorpion/attack-v1/sheet.animation.json'];
+const registeredMonsterSheet46=sheets['assets/sprites/monsters/registered/sand-scorpion/hurt-v1/sheet.animation.json'];
+const registeredMonsterSheet47=sheets['assets/sprites/monsters/registered/sand-scorpion/ready-v1/sheet.animation.json'];
+const registeredMonsterSheet48=sheets['assets/sprites/monsters/registered/slime/attack-v1/sheet.animation.json'];
+const registeredMonsterSheet49=sheets['assets/sprites/monsters/registered/slime/hurt-v1/sheet.animation.json'];
+const registeredMonsterSheet50=sheets['assets/sprites/monsters/registered/slime/ready-v1/sheet.animation.json'];
+const registeredMonsterSheet51=sheets['assets/sprites/monsters/registered/stone-crab/attack-v1/sheet.animation.json'];
+const registeredMonsterSheet52=sheets['assets/sprites/monsters/registered/stone-crab/hurt-v1/sheet.animation.json'];
+const registeredMonsterSheet53=sheets['assets/sprites/monsters/registered/stone-crab/ready-v1/sheet.animation.json'];
 export const registeredMonsterSheets = [
   {id:'ash-fox',action:'attack',folder:'attack-v1',meta:registeredMonsterSheet0,urlIndex:0},
   {id:'ash-fox',action:'hurt',folder:'hurt-v1',meta:registeredMonsterSheet1,urlIndex:1},
@@ -91,22 +92,23 @@ export const registeredMonsterSheets = [
   {id:'moss-turtle',action:'hurt',folder:'hurt-v1',meta:registeredMonsterSheet34,urlIndex:34},
   {id:'moss-turtle',action:'ready',folder:'ready-v1',meta:registeredMonsterSheet35,urlIndex:35},
   {id:'pursuer',action:'attack',folder:'attack-v1',meta:registeredMonsterSheet36,urlIndex:36},
-  {id:'pursuer',action:'ready',folder:'ready-v1',meta:registeredMonsterSheet37,urlIndex:37},
-  {id:'reed-crawler',action:'attack',folder:'attack-v1',meta:registeredMonsterSheet38,urlIndex:38},
-  {id:'reed-crawler',action:'hurt',folder:'hurt-v1',meta:registeredMonsterSheet39,urlIndex:39},
-  {id:'reed-crawler',action:'ready',folder:'ready-v1',meta:registeredMonsterSheet40,urlIndex:40},
-  {id:'ridge-boar',action:'attack',folder:'attack-v1',meta:registeredMonsterSheet41,urlIndex:41},
-  {id:'ridge-boar',action:'hurt',folder:'hurt-v1',meta:registeredMonsterSheet42,urlIndex:42},
-  {id:'ridge-boar',action:'ready',folder:'ready-v1',meta:registeredMonsterSheet43,urlIndex:43},
-  {id:'sand-scorpion',action:'attack',folder:'attack-v1',meta:registeredMonsterSheet44,urlIndex:44},
-  {id:'sand-scorpion',action:'hurt',folder:'hurt-v1',meta:registeredMonsterSheet45,urlIndex:45},
-  {id:'sand-scorpion',action:'ready',folder:'ready-v1',meta:registeredMonsterSheet46,urlIndex:46},
-  {id:'slime',action:'attack',folder:'attack-v1',meta:registeredMonsterSheet47,urlIndex:47},
-  {id:'slime',action:'hurt',folder:'hurt-v1',meta:registeredMonsterSheet48,urlIndex:48},
-  {id:'slime',action:'ready',folder:'ready-v1',meta:registeredMonsterSheet49,urlIndex:49},
-  {id:'stone-crab',action:'attack',folder:'attack-v1',meta:registeredMonsterSheet50,urlIndex:50},
-  {id:'stone-crab',action:'hurt',folder:'hurt-v1',meta:registeredMonsterSheet51,urlIndex:51},
-  {id:'stone-crab',action:'ready',folder:'ready-v1',meta:registeredMonsterSheet52,urlIndex:52},
+  {id:'pursuer',action:'hurt',folder:'hurt-v1',meta:registeredMonsterSheet37,urlIndex:37},
+  {id:'pursuer',action:'ready',folder:'ready-v1',meta:registeredMonsterSheet38,urlIndex:38},
+  {id:'reed-crawler',action:'attack',folder:'attack-v1',meta:registeredMonsterSheet39,urlIndex:39},
+  {id:'reed-crawler',action:'hurt',folder:'hurt-v1',meta:registeredMonsterSheet40,urlIndex:40},
+  {id:'reed-crawler',action:'ready',folder:'ready-v1',meta:registeredMonsterSheet41,urlIndex:41},
+  {id:'ridge-boar',action:'attack',folder:'attack-v1',meta:registeredMonsterSheet42,urlIndex:42},
+  {id:'ridge-boar',action:'hurt',folder:'hurt-v1',meta:registeredMonsterSheet43,urlIndex:43},
+  {id:'ridge-boar',action:'ready',folder:'ready-v1',meta:registeredMonsterSheet44,urlIndex:44},
+  {id:'sand-scorpion',action:'attack',folder:'attack-v1',meta:registeredMonsterSheet45,urlIndex:45},
+  {id:'sand-scorpion',action:'hurt',folder:'hurt-v1',meta:registeredMonsterSheet46,urlIndex:46},
+  {id:'sand-scorpion',action:'ready',folder:'ready-v1',meta:registeredMonsterSheet47,urlIndex:47},
+  {id:'slime',action:'attack',folder:'attack-v1',meta:registeredMonsterSheet48,urlIndex:48},
+  {id:'slime',action:'hurt',folder:'hurt-v1',meta:registeredMonsterSheet49,urlIndex:49},
+  {id:'slime',action:'ready',folder:'ready-v1',meta:registeredMonsterSheet50,urlIndex:50},
+  {id:'stone-crab',action:'attack',folder:'attack-v1',meta:registeredMonsterSheet51,urlIndex:51},
+  {id:'stone-crab',action:'hurt',folder:'hurt-v1',meta:registeredMonsterSheet52,urlIndex:52},
+  {id:'stone-crab',action:'ready',folder:'ready-v1',meta:registeredMonsterSheet53,urlIndex:53},
 ] as const;
 export const registeredBattleUrls = [
   ()=>new URL('../../../../slime-assets/assets/sprites/monsters/registered/ash-fox/attack-v1/sheet.png',import.meta.url).href,
@@ -146,6 +148,7 @@ export const registeredBattleUrls = [
   ()=>new URL('../../../../slime-assets/assets/sprites/monsters/registered/moss-turtle/hurt-v1/sheet.png',import.meta.url).href,
   ()=>new URL('../../../../slime-assets/assets/sprites/monsters/registered/moss-turtle/ready-v1/sheet.png',import.meta.url).href,
   ()=>new URL('../../../../slime-assets/assets/sprites/monsters/registered/pursuer/attack-v1/sheet.png',import.meta.url).href,
+  ()=>new URL('../../../../slime-assets/assets/sprites/monsters/registered/pursuer/hurt-v1/sheet.png',import.meta.url).href,
   ()=>new URL('../../../../slime-assets/assets/sprites/monsters/registered/pursuer/ready-v1/sheet.png',import.meta.url).href,
   ()=>new URL('../../../../slime-assets/assets/sprites/monsters/registered/reed-crawler/attack-v1/sheet.png',import.meta.url).href,
   ()=>new URL('../../../../slime-assets/assets/sprites/monsters/registered/reed-crawler/hurt-v1/sheet.png',import.meta.url).href,
