@@ -209,6 +209,7 @@ patternNotRegistered: "등록된 패턴이 없어 삭제할 수 없습니다. �
 resultGuarded: "방어"
 resultMiss: "빗나감"
 resultImmune: "무효"
+storySpectatorTitle: "{name}의 스토리 전투 관전"
 spectatorTitle: "전투 관전"
 spectatorChat: "관전 채팅"
 spectatorAudience: "진행자와 관전자에게 공개"

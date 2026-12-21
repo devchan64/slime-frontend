@@ -94,6 +94,7 @@ export type Battle = {
 };
 export type State = {
   spectatorChatRevision?: string | null;
+  storyBattles?: {battleId:string; monsterId:string; name:string}[];
   spectating?: {id:string; round:number; currentActor:string|null; currentActorIndex?:number|null;
     actionCount?:number; field?:Pick<Battlefield,'columns'|'rows'|'cells'|'elevations'>;
     units:{name:string; nameTranslations?:Appearance['nameTranslations']; storyCompanion?:string; npcRole?:'guildNovice'; monsterTypeId?:string; appearance?:Appearance['appearance']; side:'ally'|'enemy'; position:Position; healthBand?:'LOW'|'HIGH'|'DEFEATED'}[];

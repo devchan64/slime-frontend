@@ -209,6 +209,7 @@ patternNotRegistered: "There is no saved pattern to delete. Edit the rules and s
 resultGuarded: "Guarded"
 resultMiss: "Miss"
 resultImmune: "Immune"
+storySpectatorTitle: "Watch {name}’s story battle"
 spectatorTitle: "Watch battle"
 spectatorChat: "Spectator chat"
 spectatorAudience: "Visible to combatants and spectators"

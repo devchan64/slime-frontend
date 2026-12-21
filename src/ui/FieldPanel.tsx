@@ -229,6 +229,11 @@ export function FieldPanel({ state, selected, disabled, now, select, command, se
       key={currentCityBuilding.id} class="field-monster secondary" onClick={()=>select(currentCityBuilding.entrance)}>
       <span><strong>{t(`city.${currentCityBuilding.facilityKind}`)}</strong>
         {!!currentCityBuilding.npcs?.length && <small>{t('city.staff',{names:currentCityBuilding.npcs.map(currentFacilityNpc=>currentFacilityNpc.name).join(', ')})}</small>}</span></button>)}</>:null}
+    {state.me.mode === 'FIELD' && !reservation && state.storyBattles?.map(({battleId,monsterId,name}) =>
+      <button key={battleId} class="field-monster secondary" disabled={disabled}
+        onClick={() => command('/v1/game/spectating/join', {battleId,monsterId})}>
+        <strong>{t('battle.storySpectatorTitle',{name})}</strong><span aria-hidden="true">›</span>
+      </button>)}
     {monsters.slice(0, NEARBY_LIMIT).map(renderMonster)}
     {monsters.length > NEARBY_LIMIT && <details class="field-details"><summary>{t('field.remainingMonsters',{count:monsters.length-NEARBY_LIMIT})}</summary>{monsters.slice(NEARBY_LIMIT).map(renderMonster)}</details>}
     {!monsters.length && !state.map.safeTown && <p class="field-subtitle">{t('field.noMonsters')}</p>}
