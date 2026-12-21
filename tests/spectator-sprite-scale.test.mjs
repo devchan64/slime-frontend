@@ -5,10 +5,12 @@ import {actorDocument,lockedAnimation} from './ledger-fixtures.mjs';
 
 const {outputFiles}=await build({stdin:{resolveDir:process.cwd(),contents:`
   export * from './src/game/battle/spectatorSpriteScale';
+  export * from './src/game/battle/spectatorPlayback';
+  export * from './src/game/battle/actionTimeline';
   export * from './src/game/battle/battleSpriteScale';
   export * from './src/game/animation/actorScale';
 `},bundle:true,write:false,format:'esm',platform:'node'});
-const {spectatorSpriteScale,calculateBattleActorSheetScale,calculateMonsterIdleScale}=await import(
+const {publicHitResults,sceneReadiness,prepareBattlePlayback,spectatorSpriteScale,calculateBattleActorSheetScale,calculateMonsterIdleScale}=await import(
   'data:text/javascript;base64,'+Buffer.from(outputFiles[0].contents).toString('base64'));
 
 const spectatorScaleDefaults={referenceHeight:160,frameHeight:256,standingFrameHeight:256,
@@ -29,7 +31,7 @@ for(const kind of ['guard','pursuer','captain']){
         calculateMonsterIdleScale(bodyHeight,idleFrameHeight,kind));
       const standingFrameHeight=ready.frames[0].rect.height;
       const baseScale=calculateMonsterIdleScale(bodyHeight,standingFrameHeight,kind);
-      for(const [action,sheet] of [['idle',ready],['attack',attack]]){
+      for(const [action,sheet] of [['idle',ready],['attack',attack],['hurt',animation('hurt')]]){
         const version=sheet.version;
         const expected=calculateBattleActorSheetScale({actorKind:kind,action,version,bodyHeight,baseScale,playerAttackBodyHeight:400});
         if(action==='attack')assert.ok(expected>baseScale);
@@ -50,4 +52,78 @@ test('신장 미등록 몬스터는 관전 화면의 기존 셀 높이 기준을
   for(const action of ['board','idle','attack']){
     assert.equal(spectatorSpriteScale({...spectatorScaleDefaults,kind:'giant',profileId:'giant',action,frameHeight:320}),0.5);
   }
+});
+
+test('관전은 모든 이미지가 준비될 때까지 대기하고 실패하거나 지연 한도를 넘긴 장면을 건너뛴다',()=>{
+  const ready={complete:true,naturalWidth:256},loading={complete:false,naturalWidth:0};
+  const images=[ready,ready,loading,ready];
+  assert.equal(sceneReadiness(images,450,5000),'waiting');
+  assert.equal(sceneReadiness(images,5000,5000),'failed');
+  loading.complete=true;
+  assert.equal(sceneReadiness(images,500,5000),'failed');
+  loading.naturalWidth=512;
+  assert.equal(sceneReadiness(images,600,5000),'ready');
+});
+
+test('관전 공개 결과로 일반 전투와 같은 연속 타격·피격·복귀 시각을 계산한다',()=>{
+  const plan=result=>prepareBattlePlayback({frameDurations:[100,100,100,100],hasAttackClip:true,humanSlash:false,
+    contactFrameIndices:[1,3],layoutDuration:140,recoveryDuration:280,effectDuration:260,hurtDuration:600,result});
+  const normal=plan({presentationHits:[{outcome:'miss',damage:0},{outcome:'hit',damage:4}],presentationHitTimesMs:[120,320]});
+  const watched=plan(publicHitResults({hitTimes:[120,320],outcomes:['miss','hit']}));
+  assert.deepEqual(watched.hitTimes,normal.hitTimes);
+  assert.equal(watched.attackStart,normal.attackStart);
+  assert.equal(watched.totalDuration,normal.totalDuration);
+  assert.deepEqual(watched.hitMarkers.map(marker=>marker.result),[{outcome:'miss'},{outcome:'hit'}]);
+  assert.deepEqual(plan(publicHitResults({hitTimes:[],outcomes:[]})).hitTimes,[100,300]);
+});
+
+test('관전은 느린 경비대장 시트를 기다린 뒤 양쪽 준비 자세에서 시작해 공격·피격과 복귀를 그린다',async()=>{
+  const {outputFiles}=await build({entryPoints:['src/game/battle/spectatorAction.ts'],bundle:true,write:false,
+    platform:'node',format:'esm',loader:{'.yaml':'text'},
+    define:{'import.meta.url':JSON.stringify(new URL('../src/game/battle/spectatorAction.ts',import.meta.url).href)},
+    banner:{js:"import {createRequire} from 'node:module'; const require=createRequire(process.cwd()+'/package.json');"},
+    plugins:[{name:'관전 그래픽 장치',setup(builder){
+      const stubs={
+        './actionEffects':"export const actionBackground=id=>({url:id}), BATTLE_HEALING_SOURCE_URL='heal', BATTLE_IMPACT_SOURCE_URL='impact';",
+        './battleShadow':"export const resolveBattleSpriteShadow=()=>({opacity:.45,width:.48,height:.1});",
+        './spriteGeometry':"export const readBattleSpriteGeometry=()=>new Map([['body',{anchorX:30,minimumX:0,maximumX:60}]]);",
+      };
+      builder.onResolve({filter:/.*/},entry=>Object.hasOwn(stubs,entry.path)?{path:entry.path,namespace:'device'}:undefined);
+      builder.onLoad({filter:/.*/,namespace:'device'},entry=>({contents:stubs[entry.path]}));
+    }}]});
+  const {createSpectatorRenderer}=await import('data:text/javascript;base64,'+Buffer.from(outputFiles[0].contents).toString('base64'));
+  const images=new Map(),drawn=[];
+  function load(src){
+    if(!images.has(src))images.set(src,{src,complete:!src.includes('/captain/attack-'),naturalWidth:600,naturalHeight:340});
+    return images.get(src);
+  }
+  const context={canvas:{width:600,height:340},save(){},restore(){},translate(){},scale(){},beginPath(){},ellipse(){},fill(){},
+    drawImage(image){drawn.push(image.src);},fillText(){}};
+  const prepare=createSpectatorRenderer(context,'meadow',load);
+  const snapshot={units:[{side:'ally',appearance:'human'},{side:'enemy',monsterTypeId:'captain'}]};
+  const scene={action:'ATTACK',actorIndex:1,targetIndex:0,motion:'melee',hitTimes:[],outcomes:['hit']};
+  const draw=prepare(scene,snapshot);
+  const now=performance.now()+500;
+  assert.equal(draw(now),'waiting');
+  assert.equal(drawn.length,0);
+  for(const image of images.values())image.complete=true;
+  assert.equal(draw(now+500),'playing');
+  assert.equal(drawn[0],'meadow');
+  assert.match(drawn[1],/captain\/ready-/);
+  assert.match(drawn[2],/longsword-ready/);
+  function play(render,start){
+    const frames=[];
+    for(let ms=0;ms<=5100;ms+=20){
+      drawn.length=0;
+      if(render(start+ms)==='finished')return frames;
+      frames.push(drawn.slice());
+    }
+    assert.fail('연출이 종료되지 않았습니다.');
+  }
+  const attack=play(draw,now+500);
+  assert.ok(attack.some(frame=>frame[1].includes('captain/attack-')));
+  assert.match(attack.at(-1)[1],/captain\/ready-/);
+  const counter=play(prepare({...scene,actorIndex:0,targetIndex:1},snapshot),performance.now());
+  assert.ok(counter.some(frame=>frame[2].includes('captain/hurt-')));
+  assert.match(counter.at(-1)[2],/captain\/ready-/);
 });

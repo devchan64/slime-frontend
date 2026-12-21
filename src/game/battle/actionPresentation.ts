@@ -1,19 +1,19 @@
 import {resolveStoryActorId} from '../story-actors';
 import {companionPresentationSheets} from '../animation/companionBattle';
-import {battleMonsterAppearance,battleAttackMotion} from './unitAppearance';
+import {battleMonsterAppearance} from './unitAppearance';
 import {frontDistances} from '../animation/ledger.generated';
 import {combatActorKind} from '../animation/monsterProfiles';
 import {createBattleStage} from './battleBackdrop';
 import {readBattleSpriteGeometry} from './spriteGeometry';
-import {resolveHitHealthChange,prepareBattlePlayback,sampleBattleCombatant,advanceBattlePlayback} from './actionTimeline';
-import {firstHitMarkerFrame,hitMarkerFrames} from '../animation/cellAnimation';
-import {getMonsterAttackClip,updateMonsterActionFrame,getMonsterHurtDuration,MONSTER_ATTACK_ASSETS,MONSTER_HURT_ASSETS,MONSTER_READY_ASSETS} from '../animation/monsterAttack';
+import {resolveHitHealthChange,sampleBattleCombatant,advanceBattlePlayback} from './actionTimeline';
+import {battleActionSheets,planActionSheets} from './actionSheets';
+import {updateMonsterActionFrame,getMonsterHurtDuration,MONSTER_ATTACK_ASSETS,MONSTER_HURT_ASSETS,MONSTER_READY_ASSETS} from '../animation/monsterAttack';
 import {battleMonsterKind} from '../animation/monsterBattleAssets';
 import {calculateMonsterIdleScale,resolveActorDisplayHeight} from '../animation/actorScale';
 import {calculateBattleActorSheetScale} from './battleSpriteScale';
-import {HUMAN_SLASH_ASSET,HUMAN_SLASH_BODY_HEIGHT} from '../animation/humanSlash';
+import {HUMAN_SLASH_BODY_HEIGHT} from '../animation/humanSlash';
 import {HUMAN_READY_ASSET,HUMAN_READY_BODY_HEIGHT} from '../animation/humanReady';
-import {renderBattleActor,renderBattleActorFrame,renderBattleSceneFrame,placeBattleActors,createBattleActorLabel} from './battleActorRenderer';
+import {guardDuration,guardFrame,renderBattleActor,renderBattleActorFrame,renderBattleSceneFrame,placeBattleActors,createBattleActorLabel} from './battleActorRenderer';
 import {BATTLE_HEALING_TEXTURE_KEY,BATTLE_IMPACT_TEXTURE_KEY} from './actionEffects';
 import {resolveActorArtworkDirection} from '../animation/facing';
 import {shouldMirrorPresentationActor,calculateBattleViewport} from './actionLayout';
@@ -33,7 +33,6 @@ const PRESENTATION_HEIGHT_RATIO=BATTLE_PRESENTATION_DEFINITION.heightViewportRat
 const PRESENTATION_GROUND_RATIO=BATTLE_PRESENTATION_DEFINITION.groundViewportRatio;
 const PRESENTATION_BODY_GAP=BATTLE_PRESENTATION_DEFINITION.contactBodyGapRatio;
 const PRESENTATION_RESULT_GAP_RATIO=0.04;
-const PRESENTATION_EFFECT_DURATION=BATTLE_PRESENTATION_DEFINITION.effectDurationMs;
 const PRESENTATION_MAX_DURATION=BATTLE_PRESENTATION_DEFINITION.maximumDurationMs;
 const ACTION_LAYOUT_DURATION=BATTLE_PRESENTATION_DEFINITION.layoutDurationMs;
 const ACTION_RECOVERY_DURATION=BATTLE_PRESENTATION_DEFINITION.recoveryDurationMs;
@@ -148,23 +147,11 @@ export class BattleActionPresentation {
         actor.basePositionX=currentActorLayout.actors[index].x;
         actor.displayHeight=currentActorLayout.actors[index].height;
       }
-      const currentActorAnimation=currentActorObjects[0].companion?.idle.animation??BOARD_IDLE_ASSETS[currentActorObjects[0].actorKind].animation;
-      const currentActorClip=currentActorObjects[0].companion?.idle.clip??currentActorAnimation.data.clips.find(currentClipRecord=>currentClipRecord.action==='idle')!;
-      const motion=battleAttackMotion(currentActorObjects[0].actorKind,currentActionEntry.resultRecord);
-      const currentUsesMonsterAttack=motion==='monster';
-      // 전용 공격이 없는 동료는 전진과 타격 중에도 본인 대기 그림을 유지한다.
-      const attackerCompanionSheets=currentActorObjects[0].companion;
-      const humanAttack=attackerCompanionSheets?attackerCompanionSheets.attack:HUMAN_SLASH_ASSET;
-      const currentUsesHumanSlash=motion==='slash' && !!humanAttack && this.currentRenderScene.textures.exists(humanAttack.key);
-      const currentMonsterClip=currentUsesMonsterAttack ? getMonsterAttackClip(currentActorObjects[0].actorKind) : undefined;
-      const currentAttackClip=currentUsesHumanSlash?(currentActorObjects[0].companion?.attack?.clip??humanAttack.animation.data.clips[0]):currentMonsterClip;
-      const currentFrameDurations=(currentAttackClip ?? currentActorClip).frames.map(currentFrameRecord=>currentFrameRecord.durationMs);
-      const currentEffectDuration=currentHealingAction?BATTLE_PRESENTATION_DEFINITION.healingEffectDurationMs:PRESENTATION_EFFECT_DURATION;
-      const currentTargetHurtDuration=currentActorObjects.length>1?getMonsterHurtDuration(currentActorObjects[currentActorObjects.length-1].actorKind):0;
-      const currentAttackAnimation=currentUsesHumanSlash?humanAttack.animation:MONSTER_ATTACK_ASSETS[battleMonsterKind(currentActorObjects[0].actorKind)]?.animation;
-      const contactFrameIndex=currentAttackClip&&currentAttackAnimation?firstHitMarkerFrame(currentAttackAnimation.data,currentAttackClip.clipId):undefined;
-      const contactFrameIndices=currentAttackClip&&currentAttackAnimation?hitMarkerFrames(currentAttackAnimation.data,currentAttackClip.clipId):[];
-      const {hitMarkers:currentHitMarkers,hitTimes:currentHitTimes,attackStart,clipDuration:currentClipDuration,totalDuration:currentTotalDuration}=prepareBattlePlayback({frameDurations:currentFrameDurations,hasAttackClip:!!currentAttackClip,humanSlash:currentUsesHumanSlash,supportWithoutAttack:currentHealingAction,contactFrameIndex,contactFrameIndices,result:currentActionEntry.resultRecord,layoutDuration:ACTION_LAYOUT_DURATION,recoveryDuration:ACTION_RECOVERY_DURATION,effectDuration:currentEffectDuration,hurtDuration:currentTargetHurtDuration});
+      const {hitMarkers:currentHitMarkers,hitTimes:currentHitTimes,attackStart,clipDuration:currentClipDuration,
+        totalDuration:currentTotalDuration,effectDuration:currentEffectDuration,hurtDuration:currentTargetHurtDuration}
+        =planActionSheets(currentActorObjects[0].actorKind,currentActorObjects[0].companion,
+          currentActorObjects.length>1?currentActorObjects.at(-1)?.actorKind:undefined,
+          currentActionEntry.resultRecord,key=>this.currentRenderScene.textures.exists(key));
       if(currentTotalDuration>PRESENTATION_MAX_DURATION)throw Error('액션 연출 재생 한도 초과');
       const currentEffectImage=currentStage.effect;
       const currentShadowGraphics=currentStage.shadows;
@@ -227,11 +214,8 @@ export class BattleActionPresentation {
         // 다단 연출 중 사라진 대상이 다음 타격에서 다시 나타나지 않도록 마지막 접촉에서만 퇴장한다.
         currentActorImage.setAlpha(currentActorIndex===currentExecution.actorObjects.length-1&&currentReactionResult?.targetHealthDepleted&&currentReaction.lastHitTime===currentLastMarker
           ? Math.max(0, 1 - currentReactionElapsed / ACTION_RECOVERY_DURATION) : 1);
-        const currentMonsterKind=battleMonsterKind(currentActorObject.actorKind);
         const companion=currentActorObject.companion;
-        const currentIdleAsset=currentActorObject.actorKind==='human'?companion?.idle??HUMAN_READY_ASSET:MONSTER_READY_ASSETS[currentMonsterKind]??BOARD_IDLE_ASSETS[currentActorObject.actorKind];
-        const currentAttackAsset=currentActorObject.actorKind==='human'?(companion?companion.attack:HUMAN_SLASH_ASSET):MONSTER_ATTACK_ASSETS[currentMonsterKind];
-        const currentHurtAsset=MONSTER_HURT_ASSETS[currentMonsterKind];
+        const {idle:currentIdleAsset,attack:currentAttackAsset,hurt:currentHurtAsset}=battleActionSheets(currentActorObject.actorKind,companion);
         const currentAvailable=(asset:typeof currentAttackAsset)=>asset&&this.currentRenderScene.textures.exists(asset.key)?asset:undefined;
         const {x:currentPosition,playback:currentPlayback}=sampleBattleCombatant({active:true,position:{baseX:currentActorObject.basePositionX,direction:currentAttackDirection,actorIndex:currentActorIndex,elapsed:currentClipElapsed,firstHitTime:currentExecution.hitTimes[0],lastHitTime:currentLastMarker,reactionElapsed:currentReactionElapsed,reactionInitial:currentExecution.reactionInitialOffset,reactionPeak:currentExecution.reactionPeakOffset,bodyHeight:currentActorObject.displayHeight,approachDistance:currentExecution.actorApproachDistance,preparationRatio:BATTLE_PRESENTATION_DEFINITION.preparationBodyRatio,attackRatio:BATTLE_PRESENTATION_DEFINITION.attackBodyRatio,reactionRiseMs:BATTLE_PRESENTATION_DEFINITION.reactionRiseMs,recoveryMs:ACTION_RECOVERY_DURATION,melee:currentPresentationMotion==='melee'},playback:{isAttacker:currentActorIndex===0,isTarget:currentActorIndex===currentExecution.actorObjects.length-1&&currentExecution.actorObjects.length>1&&currentReactionResult!==undefined,attackActive:currentClock.attackActive,clipElapsed:currentClipElapsed,attackElapsed:currentClock.attackElapsed,reactionElapsed:currentReactionElapsed,hurtDuration:getMonsterHurtDuration(currentActorObject.actorKind),outcome:currentHitOutcome}});
         currentRenderActors.push({image:currentActorImage,label:currentActorObject.actorNameLabel,shadows:currentExecution.shadowGraphics,sheets:{idle:currentIdleAsset,attack:currentAvailable(currentAttackAsset),hurt:currentAvailable(currentHurtAsset)},playback:currentPlayback,x:currentPosition,y:currentActorObject.basePositionY,bodyHeight:currentActorObject.displayHeight,mirror:currentActorImage.flipX,style:selection=>{
@@ -251,7 +235,7 @@ export class BattleActionPresentation {
       const {hit:{geometry:currentFrameGeometry,point:currentHitPosition}}=renderBattleSceneFrame({actors:currentRenderActors,targetGeometry:currentTargetActor.hitGeometry,effect:currentExecution.effectImage,effectState:{visible:currentEffectVisible && currentHitOutcome !== 'guarded',elapsed:currentReactionElapsed,duration:currentExecution.effectDuration,healing:currentPresentationMotion==='support',referenceHeight:currentExecution.effectReferenceHeight}});
       // 방패는 자동전투 배속과 무관하게 실제 표시 시각부터 유지한다.
       if (currentCrossedHits.length) this.shieldStartedAt = currentHitOutcome === 'guarded' ? currentRenderTimestamp : -Infinity;
-      const shieldProgress = (currentRenderTimestamp - this.shieldStartedAt) / 420;
+      const shieldProgress = (currentRenderTimestamp - this.shieldStartedAt) / guardDuration;
       const showShield = shieldProgress < 1 && currentHitOutcome === 'guarded';
       if (showShield) {
         drawGuardImpact(currentExecution.effectGraphics, currentHitPosition.x, currentHitPosition.y,
@@ -280,12 +264,7 @@ export class BattleActionPresentation {
 
 // 방어 판정은 일반 타격의 폭발 대신 접촉 지점에 짧게 빛나는 방패로 표시한다.
 function drawGuardImpact(graphics: Phaser.GameObjects.Graphics, x:number, y:number, height:number, progress:number) {
-  const radius = height * 0.29;
-  const opacity = 1 - progress ** 4;
-  const edge = Math.max(1, radius * 0.085);
-  const outline = [{x, y:y-radius}, {x:x+radius*.84,y:y-radius*.68},
-    {x:x+radius*.72,y:y+radius*.38}, {x,y:y+radius},
-    {x:x-radius*.72,y:y+radius*.38}, {x:x-radius*.84,y:y-radius*.68}];
+  const {outline,edge,opacity}=guardFrame(x,y,height,progress);
   graphics.fillStyle(0x075064, .78 * opacity).fillPoints(outline, true);
   graphics.lineStyle(edge * 3, 0x36e0ea, .36 * opacity).strokePoints(outline, true);
   graphics.lineStyle(edge, 0xcaffff, opacity).strokePoints(outline, true);

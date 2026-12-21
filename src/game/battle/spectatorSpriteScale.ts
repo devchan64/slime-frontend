@@ -3,7 +3,7 @@ import {calculateBattleActorSheetScale} from './battleSpriteScale';
 
 export function spectatorSpriteScale(options:{
   kind:string; profileId?:string; referenceHeight:number; frameHeight:number;
-  standingFrameHeight:number; action:'board'|'idle'|'attack'; version:string;
+  standingFrameHeight:number; action:'board'|'idle'|'attack'|'hurt'; version:string;
   companionBodyHeight?:number; humanIdleHeight:number; humanAttackHeight:number;
 }){
   const {kind,action,version,companionBodyHeight,humanIdleHeight,humanAttackHeight}=options;

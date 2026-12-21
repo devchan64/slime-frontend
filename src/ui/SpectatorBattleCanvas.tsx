@@ -1,20 +1,14 @@
+import {createSpectatorRenderer,type PublicPresentation} from '../game/battle/spectatorAction';
 import {spectatorSpriteScale} from '../game/battle/spectatorSpriteScale';
-import {hasActorHeightProfile} from '../game/animation/actorScale';
 import {battleMonsterKind} from '../game/animation/monsterProfiles';
-import {firstHitMarkerFrame} from '../game/animation/cellAnimation';
-import {shouldMirrorPresentationActor} from '../game/battle/actionLayout';
 import {resolveStoryActorId} from '../game/story-actors';
 import {companionPresentationSheets} from '../game/animation/companionBattle';
 import {useEffect, useRef} from 'preact/hooks';
 import type {State} from '../client/types';
 import {BOARD_IDLE_ASSETS, DEFAULT_IDLE_BODY_HEIGHT, type IdleActorKind} from '../game/animation/idleActors';
 
-import {sampleActorSpriteFrame,selectActorSpriteAction,type ActorSpriteSheet} from '../game/animation/actorSpriteEngine';
-import {MONSTER_ATTACK_ASSETS,MONSTER_READY_ASSETS} from '../game/animation/monsterBattleAssets';
-import {HUMAN_SLASH_ASSET,HUMAN_SLASH_BODY_HEIGHT} from '../game/animation/humanSlash';
-import {battleAttackMotion,spectatorActorKind,spectatorTurnIndex} from '../game/battle/unitAppearance';
-import {BATTLE_BACKGROUND_SOURCE_URL, BATTLE_HEALING_SOURCE_URL, BATTLE_IMPACT_SOURCE_URL} from '../game/battle/actionEffects';
-import {BATTLE_PRESENTATION_DEFINITION} from '../game/battle/actionDefinitions';
+import {sampleActorSpriteFrame} from '../game/animation/actorSpriteEngine';
+import {spectatorActorKind,spectatorTurnIndex} from '../game/battle/unitAppearance';
 
 type SpectatorBattleSnapshot = NonNullable<State['spectating']>;
 const spectatorTerrainColors: Record<string,string> = {
@@ -22,7 +16,7 @@ const spectatorTerrainColors: Record<string,string> = {
   flowers:'#85865b', road:'#977c54', boulder:'#697476', rock:'#657574', thicket:'#385e49',
 };
 
-export function SpectatorBattleCanvas({battle, label, showEffects}: {battle:SpectatorBattleSnapshot; label:string; showEffects:boolean}) {
+export function SpectatorBattleCanvas({battle, label, showEffects,mapId}: {mapId:string;battle:SpectatorBattleSnapshot; label:string; showEffects:boolean}) {
   const battleCanvasElement = useRef<HTMLCanvasElement>(null);
   const latestBattleSnapshot = useRef(battle);
   latestBattleSnapshot.current = battle;
@@ -35,10 +29,9 @@ export function SpectatorBattleCanvas({battle, label, showEffects}: {battle:Spec
     const displayedUnitPositions = new Map<number,{x:number;y:number}>();
 
     let previousActionCount = latestBattleSnapshot.current.actionCount;
-    type PublicPresentation = NonNullable<SpectatorBattleSnapshot['actions'][number]['presentation']> & {action:string};
     const pendingActionScenes: PublicPresentation[] = [];
-    let activeActionScene: PublicPresentation | undefined;
-    let actionSceneStarted = 0;
+    const prepare=showEffects?createSpectatorRenderer(context,mapId,loadSpriteImage):undefined;
+    let active:ReturnType<NonNullable<typeof prepare>>|undefined;
     function loadSpriteImage(url:string) {
       let image = actorSpriteImages.get(url);
       if (!image) {
@@ -49,73 +42,19 @@ export function SpectatorBattleCanvas({battle, label, showEffects}: {battle:Spec
       return image;
     }
     function drawActorSprite(unit:SpectatorBattleSnapshot['units'][number], x:number, y:number,
-      height:number, elapsed:number, presentation?:{attackAsset?:typeof HUMAN_SLASH_ASSET | typeof MONSTER_ATTACK_ASSETS[string]; facesRight:boolean}) {
+      height:number, elapsed:number) {
       if (!context) return;
-      const kind = battleMonsterKind(spectatorActorKind(unit));
+      const kind=battleMonsterKind(spectatorActorKind(unit));
       const companion=kind==='human'?companionPresentationSheets(unit.storyCompanion):undefined;
-      const {attackAsset,facesRight}=presentation??{};
-      const readyAsset=presentation && hasActorHeightProfile(kind) && Object.hasOwn(MONSTER_READY_ASSETS,kind) ? MONSTER_READY_ASSETS[kind] : undefined;
-      const idleAsset = readyAsset ?? companion?.idle ?? BOARD_IDLE_ASSETS[Object.hasOwn(BOARD_IDLE_ASSETS,kind) ? kind as IdleActorKind : 'slime'];
-      const selectedActorAction=selectActorSpriteAction<ActorSpriteSheet,'idle'|'attack'>(
-        {idle:idleAsset,attack:attackAsset},{idle:elapsed,attack:attackAsset?elapsed:undefined});
-      const spriteUrl=(attackAsset??idleAsset).url;
-      const image = loadSpriteImage(typeof spriteUrl==='string'?spriteUrl:spriteUrl());
-      if (!image.complete || !image.naturalWidth) return;
-      const frame = sampleActorSpriteFrame(selectedActorAction.sheet,selectedActorAction.time);
-      const {rect,anchor} = frame;
-      const scale=spectatorSpriteScale({
-        kind,profileId:resolveStoryActorId(kind==='human'?unit.storyCompanion:kind),referenceHeight:height,
-        frameHeight:rect.height,
-        standingFrameHeight:idleAsset.animation.data.frames[0].rect.height,
-        action:presentation?selectedActorAction.action:'board',version:selectedActorAction.sheet.animation.data.version,
-        companionBodyHeight:(attackAsset?companion?.attack:companion?.idle)?.bodyHeight,
-        humanIdleHeight:DEFAULT_IDLE_BODY_HEIGHT,humanAttackHeight:HUMAN_SLASH_BODY_HEIGHT,
-      });
-      context.save();
-      context.translate(x,y);
-      const direction=selectedActorAction.sheet.animation.data.clips.find(clip=>clip.clipId===selectedActorAction.sheet.clipId)?.direction
-        ?? selectedActorAction.sheet.animation.data.clips[0].direction;
-      const mirror=facesRight!==undefined && shouldMirrorPresentationActor(companion?.idle.direction??(direction.endsWith('right')?'down_right':'down_left'),facesRight);
-      context.scale(mirror ? -1 : 1,1);
-      context.drawImage(image,rect.x,rect.y,rect.width,rect.height,-anchor.x*scale,-anchor.y*scale,rect.width*scale,rect.height*scale);
-      context.restore();
-    }
-    function renderActionScene(scene:PublicPresentation, snapshot:SpectatorBattleSnapshot, elapsed:number) {
-      if (!context || !canvas) return false;
-      const actor = snapshot.units[scene.actorIndex], target = snapshot.units[scene.targetIndex];
-      if (!actor || !target) return false;
-      const kind = battleMonsterKind(spectatorActorKind(actor));
-      const motion = battleAttackMotion(kind,{action:scene.action,presentationMotion:scene.motion});
-      const attackingCompanionSheets=motion==='slash'?companionPresentationSheets(actor.storyCompanion):undefined;
-      const companionAttack=attackingCompanionSheets?.attack;
-      const attackAsset = motion==='slash' ? (attackingCompanionSheets ? companionAttack : HUMAN_SLASH_ASSET) :
-        motion==='monster' && Object.hasOwn(MONSTER_ATTACK_ASSETS,kind) ? MONSTER_ATTACK_ASSETS[kind] : undefined;
-      const attackClip = companionAttack?.clip ?? attackAsset?.animation.data.clips[0];
-      const hitFrame=attackAsset && attackClip ? firstHitMarkerFrame(attackAsset.animation.data,attackClip.clipId) : undefined;
-      const clipHitTime = attackClip?.frames.slice(0,hitFrame??-1).reduce((total, frame) => total+frame.durationMs,0) ?? 500;
-      const times = scene.hitTimes.length ? scene.hitTimes : [clipHitTime];
-      const lastHit = times[times.length-1];
-      const effectDuration = scene.motion === 'support' ? BATTLE_PRESENTATION_DEFINITION.healingEffectDurationMs : BATTLE_PRESENTATION_DEFINITION.effectDurationMs;
-      if (elapsed > lastHit + effectDuration + BATTLE_PRESENTATION_DEFINITION.recoveryDurationMs) return false;
-      const background = loadSpriteImage(BATTLE_BACKGROUND_SOURCE_URL);
-      context.fillStyle='#142830'; context.fillRect(0,0,canvas.width,canvas.height);
-      if (background.complete && background.naturalWidth) context.drawImage(background,0,0,canvas.width,canvas.height);
-      const direction = actor.side === 'ally' ? 1 : -1;
-      const advance = scene.motion === 'melee' ? Math.sin(Math.PI*Math.min(1,elapsed/(lastHit+280)))*52 : 0;
-      const actorX = canvas.width*(direction===1 ? .28 : .72)+direction*advance;
-      const targetX = scene.actorIndex===scene.targetIndex ? actorX : canvas.width*(direction===1 ? .72 : .28);
-      const groundY = canvas.height*.77;
-      drawActorSprite(actor,actorX,groundY,160,elapsed,{attackAsset,facesRight:direction===1});
-      if (scene.actorIndex!==scene.targetIndex) drawActorSprite(target,targetX,groundY,160,elapsed,{facesRight:direction!==1});
-      context.font='bold 17px sans-serif'; context.textAlign='center'; context.fillStyle='#fff';
-      context.fillText(actor.name,actorX,groundY+25);
-      if (scene.actorIndex!==scene.targetIndex) context.fillText(target.name,targetX,groundY+25);
-      const hitIndex = times.filter(time=>elapsed>=time).length-1;
-      if (hitIndex>=0 && elapsed-times[hitIndex]<effectDuration && !['miss','immune'].includes(scene.outcomes[hitIndex])) {
-        const effect = loadSpriteImage(scene.motion==='support' ? BATTLE_HEALING_SOURCE_URL : BATTLE_IMPACT_SOURCE_URL);
-        if (effect.complete && effect.naturalWidth) context.drawImage(effect,targetX-40,groundY-100,80,80);
-      }
-      return true;
+      const idle=companion?.idle??BOARD_IDLE_ASSETS[Object.hasOwn(BOARD_IDLE_ASSETS,kind)?kind as IdleActorKind:'slime'];
+      const image=loadSpriteImage(idle.url);
+      if(!image.complete||!image.naturalWidth)return;
+      const {rect,anchor}=sampleActorSpriteFrame(idle,elapsed);
+      const scale=spectatorSpriteScale({kind,profileId:resolveStoryActorId(kind==='human'?unit.storyCompanion:kind),
+        referenceHeight:height,frameHeight:rect.height,standingFrameHeight:idle.animation.data.frames[0].rect.height,
+        action:'board',version:idle.animation.data.version,companionBodyHeight:companion?.idle.bodyHeight,
+        humanIdleHeight:DEFAULT_IDLE_BODY_HEIGHT,humanAttackHeight:DEFAULT_IDLE_BODY_HEIGHT});
+      context.drawImage(image,rect.x,rect.y,rect.width,rect.height,x-anchor.x*scale,y-anchor.y*scale,rect.width*scale,rect.height*scale);
     }
 
     function drawBattleFrame() {
@@ -128,16 +67,24 @@ export function SpectatorBattleCanvas({battle, label, showEffects}: {battle:Spec
         }
         previousActionCount = snapshot.actionCount;
       }
-      if (!activeActionScene && pendingActionScenes.length) {
-        activeActionScene=pendingActionScenes.shift(); actionSceneStarted=performance.now();
-      }
-      if (activeActionScene) {
-        if (renderActionScene(activeActionScene,snapshot,performance.now()-actionSceneStarted)) {
-          canvas.dataset.battleAction=String(activeActionScene.sequence);
-          return;
+      if(prepare && pendingActionScenes.length){
+        const scene=pendingActionScenes[0];
+        try {
+          active??=prepare(scene,snapshot);
+          const status=active(performance.now());
+          if(status==='playing'){
+            canvas.dataset.battleAction=String(scene.sequence);
+            return;
+          }
+          if(status==='finished')active=undefined;
+        } catch(error){
+          console.error('관전 액션 연출 중단',scene.sequence,error);
+          active=undefined;
         }
-        activeActionScene=undefined;
-        delete canvas.dataset.battleAction;
+        if(!active){
+          pendingActionScenes.shift();
+          delete canvas.dataset.battleAction;
+        }
       }
       const field = snapshot.field;
       if (!field?.columns || !field.rows) return;
@@ -172,13 +119,22 @@ export function SpectatorBattleCanvas({battle, label, showEffects}: {battle:Spec
         drawActorSprite(unit,x,y,halfWidth*2.1,performance.now());
       }
     }
-    drawBattleFrame();
-    const animationTimer = window.setInterval(drawBattleFrame,100);
+    // 관전판의 이동 보간은 기존 100ms 간격을 유지하고 액션은 화면 갱신에 맞춘다.
+    let nextBoardFrame=0;
+    let animationFrame:number;
+    function tick(now:number){
+      if(canvas?.dataset.battleAction!==undefined || now>=nextBoardFrame){
+        drawBattleFrame();
+        nextBoardFrame=now+100;
+      }
+      animationFrame=window.requestAnimationFrame(tick);
+    }
+    tick(performance.now());
     return () => {
-      window.clearInterval(animationTimer);
+      window.cancelAnimationFrame(animationFrame);
       delete canvas.dataset.battleAction;
     };
-  }, [battle.id, showEffects]);
+  }, [battle.id, showEffects,mapId]);
 
   return <canvas class="spectator-battle-canvas" ref={battleCanvasElement} width={600} height={340} role="img" aria-label={label}/>;
 }

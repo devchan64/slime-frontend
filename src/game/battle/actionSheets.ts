@@ -1,0 +1,47 @@
+import type {companionPresentationSheets} from '../animation/companionBattle';
+import {BOARD_IDLE_ASSETS,type IdleActorKind} from '../animation/idleActors';
+import {HUMAN_READY_ASSET} from '../animation/humanReady';
+import {HUMAN_SLASH_ASSET} from '../animation/humanSlash';
+import {battleMonsterKind} from '../animation/monsterBattleAssets';
+import {firstHitMarkerFrame,hitMarkerFrames} from '../animation/cellAnimation';
+import {getMonsterHurtDuration,MONSTER_ATTACK_ASSETS,MONSTER_HURT_ASSETS,MONSTER_READY_ASSETS} from '../animation/monsterAttack';
+import {BATTLE_PRESENTATION_DEFINITION as settings} from './actionDefinitions';
+import {prepareBattlePlayback} from './actionTimeline';
+import {battleAttackMotion} from './unitAppearance';
+
+type Companion=ReturnType<typeof companionPresentationSheets>;
+
+export function battleActionSheets(kind:IdleActorKind,companion:Companion){
+  const monster=battleMonsterKind(kind);
+  const standby=companion?.idle??BOARD_IDLE_ASSETS[kind];
+  return {
+    standby,
+    idle:kind==='human'?companion?.idle??HUMAN_READY_ASSET:MONSTER_READY_ASSETS[monster]??standby,
+    attack:kind==='human'?(companion?companion.attack:HUMAN_SLASH_ASSET):MONSTER_ATTACK_ASSETS[monster],
+    hurt:MONSTER_HURT_ASSETS[monster],
+  };
+}
+
+// 관전은 공개된 결과만 전달한다. 시트 마커와 재생 길이는 양쪽에서 동일하게 계산한다.
+export function planActionSheets(kind:IdleActorKind,companion:Companion,targetKind:IdleActorKind|undefined,
+  result:Parameters<typeof prepareBattlePlayback>[0]['result'] & Parameters<typeof battleAttackMotion>[1],
+  available:(key:string)=>boolean=()=>true){
+  const sheets=battleActionSheets(kind,companion);
+  const motion=battleAttackMotion(kind,result);
+  const attack=motion!=='none' && sheets.attack && available(sheets.attack.key)?sheets.attack:undefined;
+  const clip=attack && (companion?.attack?.clip??attack.animation.data.clips[0]);
+  const fallback=companion?.idle.clip??sheets.standby.animation.data.clips.find(entry=>entry.action==='idle')??sheets.standby.animation.data.clips[0];
+  const support=result.presentationMotion==='support'||result.healing!==undefined;
+  const effectDuration=support
+    ?settings.healingEffectDurationMs:settings.effectDurationMs;
+  const hurtDuration=targetKind?getMonsterHurtDuration(targetKind):0;
+  const plan=prepareBattlePlayback({
+    frameDurations:(clip??fallback).frames.map(frame=>frame.durationMs),
+    hasAttackClip:!!clip,humanSlash:motion==='slash'&&!!attack,
+    supportWithoutAttack:support,
+    contactFrameIndex:clip&&attack?firstHitMarkerFrame(attack.animation.data,clip.clipId):undefined,
+    contactFrameIndices:clip&&attack?hitMarkerFrames(attack.animation.data,clip.clipId):[],
+    result,layoutDuration:settings.layoutDurationMs,recoveryDuration:settings.recoveryDurationMs,effectDuration,hurtDuration,
+  });
+  return {...plan,attack,effectDuration,hurtDuration};
+}

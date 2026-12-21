@@ -81,10 +81,25 @@ export function renderBattleActorFrame(image:Phaser.GameObjects.Image,sheet:Batt
 export function renderBattleHitEffect(image:Phaser.GameObjects.Image,options:{visible:boolean;x:number;y:number;bodyHeight:number;referenceHeight:number;elapsed:number;duration:number;healing:boolean}){
   image.setVisible(options.visible);
   if(!options.visible)return;
+  const {y,height,alpha}=battleEffectFrame(options);
+  image.setPosition(options.x,y).setDisplaySize(height,height).setAlpha(alpha);
+}
+
+export function battleEffectFrame(options:{y:number;bodyHeight:number;referenceHeight:number;elapsed:number;duration:number;healing:boolean}){
   const progress=Math.max(0,Math.min(1,options.elapsed/options.duration));
   const height=(options.healing?options.bodyHeight:options.referenceHeight)*(options.healing?1.2:2)*(options.healing?0.85+0.15*progress:0.8+0.2*progress);
-  image.setPosition(options.x,options.y-(options.healing?options.bodyHeight*0.12*progress:0))
-    .setDisplaySize(height,height).setAlpha(options.healing?Math.sin(Math.PI*progress):1-progress);
+  return {height,y:options.y-(options.healing?options.bodyHeight*0.12*progress:0),alpha:options.healing?Math.sin(Math.PI*progress):1-progress};
+}
+
+export const guardDuration=420;
+export function guardFrame(x:number,y:number,height:number,progress:number){
+  const radius = height * 0.29;
+  const opacity = 1 - progress ** 4;
+  const edge = Math.max(1, radius * 0.085);
+  const outline = [{x, y:y-radius}, {x:x+radius*.84,y:y-radius*.68},
+    {x:x+radius*.72,y:y+radius*.38}, {x,y:y+radius},
+    {x:x-radius*.72,y:y+radius*.38}, {x:x-radius*.84,y:y-radius*.68}];
+  return {outline,edge,opacity};
 }
 
 export function drawBattleActorShadow(graphics:Phaser.GameObjects.Graphics,options:{x:number;y:number;bodyHeight:number;width:number;height:number;opacity:number}){

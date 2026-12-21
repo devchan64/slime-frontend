@@ -28,11 +28,16 @@ export function queueBattleBackgrounds(scene: Phaser.Scene, mapId: string) {
   return { action, terrain };
 }
 
-function queueActionBackground(currentRenderScene: Phaser.Scene, currentFieldMapId: string) {
+export function actionBackground(currentFieldMapId:string) {
   const backgroundId=resolveBattleBackgroundId(currentFieldMapId,ACTION_BACKGROUND_IDS);
-  if(backgroundId==='forest-clearing')return BATTLE_BACKGROUND_TEXTURE_KEY;
+  if(backgroundId==='forest-clearing')return {key:BATTLE_BACKGROUND_TEXTURE_KEY,url:BATTLE_BACKGROUND_SOURCE_URL};
   const currentBackgroundUrl = ACTION_BACKGROUND_SOURCES[BATTLE_BACKGROUND_DIRECTORY + backgroundId + '-v1.png'];
   const currentTextureKey = 'battle-' + backgroundId + '-v1';
+  return {key:currentTextureKey,url:currentBackgroundUrl};
+}
+
+function queueActionBackground(currentRenderScene: Phaser.Scene, currentFieldMapId: string) {
+  const {key:currentTextureKey,url:currentBackgroundUrl}=actionBackground(currentFieldMapId);
   if (!currentRenderScene.textures.exists(currentTextureKey)) currentRenderScene.load.image(currentTextureKey, currentBackgroundUrl);
   return currentTextureKey;
 }

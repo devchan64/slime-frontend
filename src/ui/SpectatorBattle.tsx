@@ -84,7 +84,7 @@ export function SpectatorBattleView({currentGameState, gameSessionClient, leaveS
       <label><input type="checkbox" checked={showBattleRendering} onChange={event => setShowBattleRendering(event.currentTarget.checked)}/> {t('battle.spectatorRendering')}</label>
       {showBattleRendering && <>
         <label><input type="checkbox" checked={showActionPresentation} onChange={event => setShowActionPresentation(event.currentTarget.checked)}/> {t('battle.spectatorActionEffects')}</label>
-        <SpectatorBattleCanvas battle={currentBattleView} label={t('battle.spectatorRendering')} showEffects={showActionPresentation}/>
+        <SpectatorBattleCanvas mapId={currentGameState.map.id} battle={currentBattleView} label={t('battle.spectatorRendering')} showEffects={showActionPresentation}/>
       </>}
       <ul>{currentBattleView.units.map((unit,index) => <li key={index}>{t(unit.side === 'ally' ? 'battle.ally' : 'battle.enemy')} · {unit.name}
         {' (' + unit.position.column + ', ' + unit.position.row + ')'}{unit.healthBand && ' · ' + t('battle.spectatorHealth' + unit.healthBand)}</li>)}</ul>
