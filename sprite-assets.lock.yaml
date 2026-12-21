@@ -1467,10 +1467,10 @@ files:
   sha256: fd29cd91852eebba573dc13ff48fd72070551595bf75079b2247a3863a63dfa4
 - path: assets/characters/doyun/animations/walk/walk-v1.png
   source_path: assets/characters/doyun/animations/walk/walk-v1.png
-  sha256: 086a8463038afcc632afd6fe562659a628b253e50ee7a9abce93d1b923599ec6
+  sha256: a0ebd25ed5b085b747a34a23461ec0e25afbd4fc9913ac9da80f769432a329e4
 - path: assets/characters/doyun/animations/walk/walk-v1.animation.json
   source_path: assets/characters/doyun/animations/walk/walk-v1.animation.json
-  sha256: c376a9f6c4cb45b1cf949c074b9a2c212d5610290e9a71946c08e9e8614b8fa5
+  sha256: 5507b41fcd8f7fac91aef4dd2f437eacaa021d8c7adbb48035b4fb44b0ace7e5
 - path: assets/monsters/registered/guard/ready-v1/sheet.png
   source_path: assets/sprites/monsters/registered/guard/ready-v1/sheet.png
   sha256: f1809f056852816f4c12125b18641b7c0672f872373b2667eccd90fae5bfc868
