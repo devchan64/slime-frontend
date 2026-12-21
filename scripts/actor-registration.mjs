@@ -65,12 +65,17 @@ export const selectedSheetUrl=new URL('../../../../slime-assets/${selectedSheetP
 `;
   }
   const currentMonsterSources={};
+  const fieldReferenceHeights={};
   for(const [currentSheetPrefix,currentSourceProfile] of currentActorLedger.sources){
     if(!currentSheetPrefix.startsWith('assets/sprites/monsters/'))continue;
     const {referenceBodyHeight,gameBodyHeight,fieldShadow,battleShadow}=currentSourceProfile;
+    const idleSheet=currentSheetPrefix.match(/^assets\/sprites\/monsters\/registered\/([^/]+)\/idle-v1\/sheet$/);
+    if(idleSheet && Number.isFinite(currentSourceProfile.fieldReferenceHeight) && currentSourceProfile.fieldReferenceHeight>0)
+      fieldReferenceHeights[idleSheet[1]]=currentSourceProfile.fieldReferenceHeight;
     if(fieldShadow||battleShadow)currentMonsterSources[currentSheetPrefix+'.png']={referenceBodyHeight,gameBodyHeight,fieldShadow,battleShadow};
   }
   writeActorCatalog(resolve(generatedModuleDirectory,'monster-source-catalog.ts'),
+    'export const fieldReferenceHeights:Record<string,number> = '+JSON.stringify(fieldReferenceHeights)+';\n'+
     'export const combatReferenceHeights:Record<string,number> = '+JSON.stringify(currentActorLedger.combatReferenceHeights??{})+';\n'+
     'export const registeredMonsterSources = '+JSON.stringify(currentMonsterSources,null,2)+';\n',checkExistingModules);
   writeActorCatalog(resolve(generatedModuleDirectory,'field-playback-catalog.ts'),fieldSettingsSource,checkExistingModules);

@@ -1,6 +1,6 @@
 import {fieldActorHeightPercent} from './ledger.generated';
 import {fieldPlaybackSettings} from './field-playback-catalog';
-import {combatReferenceHeights,registeredMonsterSources} from './monster-source-catalog';
+import {combatReferenceHeights,fieldReferenceHeights,registeredMonsterSources} from './monster-source-catalog';
 
 const actorHeightPercentages = new Map<string, number>(Object.entries(fieldActorHeightPercent));
 
@@ -16,6 +16,7 @@ export function resolveActorDisplayHeight(referenceBodyHeight:number, actorProfi
 
 // 인간형 적의 전투 준비와 공격 보정 배율은 서 있는 신장을 기준으로 제작됐다.
 export function monsterReferenceHeight(actorKind:string, actionName:'idle'|'walk', frameHeight:number) {
+  if(actionName==='idle' && fieldReferenceHeights[actorKind])return fieldReferenceHeights[actorKind];
   if(actorKind==='guard'||actorKind==='captain'||actorKind==='pursuer'||actorKind==='serk'){
     return registeredMonsterSources[`assets/sprites/monsters/registered/${actorKind}/${actionName}-v1/sheet.png`].referenceBodyHeight;
   }

@@ -73,6 +73,7 @@ import { sampleGroundSegment } from "../terrain/movementTransition";
 import { calculateActorPlacement } from "../terrain/actorPlacement";
 import { findCityBuilding } from "../terrain/cityBuildings";
 import { drawCityBuildingSprite, type CityBuildingRegion } from "../terrain/citySpriteRendering";
+import { monsterSheetId } from "../animation/monsterProfiles";
 import { battleMonsterAppearance } from "../battle/unitAppearance";
 import { actorSize } from "../terrain/sizes";
 import {battleRoadEdges, composeBattleRoad} from "../terrain/battleRoadEdges";
@@ -1759,10 +1760,12 @@ export class MainScene extends Phaser.Scene {
     const p = this.calculateActorPlacement(pos, appearance),
       g = this.add.graphics();
     const size = actorSize(appearance);
+    const monsterId = appearance?.monsterTypeId ?? (appearance?.appearance === "beast" ? "beast" : undefined);
+    const sheetId = monsterId && monsterSheetId(monsterId, appearance?.sizeClass);
     const depth = p.depth + TERRAIN_DEPTH.actor;
     g.setDepth(depth);
     const { height, image } = drawActor(g, p.x, p.y, appearance ? appearance.appearance ?? "slime" : "human",
-      size.scale, size.tiles, screenFacing(actorWorldFacing ?? "row_positive", this.rotation, !appearance ? HUMAN_SCREEN_DIRECTION : "down_left"), appearance?.monsterTypeId, motionKey, actorRestIsActive, this.state?.location.kind==="FIELD" && !this.state.battle, storyCompanion);
+      size.scale, size.tiles, screenFacing(actorWorldFacing ?? "row_positive", this.rotation, !appearance ? HUMAN_SCREEN_DIRECTION : "down_left"), sheetId, motionKey, actorRestIsActive, this.state?.location.kind==="FIELD" && !this.state.battle, storyCompanion);
     const companionIdle = storyCompanion && !appearance ? companionBattleSheets(storyCompanion)?.idle : undefined;
     if (companionIdle) {
       image.setData('companionBattleReady', this.state?.battle ? companionBattleSheets(storyCompanion)?.ready : undefined).setData('companionIdle', companionIdle).setData('storyCompanion',storyCompanion);

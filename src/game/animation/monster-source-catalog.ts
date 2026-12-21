@@ -1,13 +1,23 @@
 // prepare:sprite-assets로 생성. sprite-assets.lock.yaml과 actor-ledger.lock.yaml에서 관리한다.
+export const fieldReferenceHeights:Record<string,number> = {"ash-fox":209.2139037433155,"beast-elder":309,"beast":209.32258064516128,"crystal-bat":105.03883495145631,"crystal-lizard":212.9240506329114,"ember-hedgehog":103.30470914127423,"field-rabbit":102.46564885496183,"giant":313.42892768079804,"lantern-moth":117.93297587131367,"mist-frog":103.66764705882352,"moss-turtle":103.30470914127423,"orchard-moss-turtle":209.94182825484765,"reed-crawler":103.08130081300813,"ridge-boar":209.32258064516128,"sand-scorpion":102.97319034852546,"slime":104.58878504672897,"stone-crab":105.31788079470198};
 export const combatReferenceHeights:Record<string,number> = {"ash-fox/attack":184.52662721893492,"ash-fox/hurt":189,"ash-fox/ready":206.3926380368098,"beast-elder/attack":259.5,"beast-elder/hurt":267,"beast-elder/ready":266.25,"beast/attack":210.2700964630225,"beast/hurt":182.34146341463415,"beast/ready":198.50591715976333,"captain/attack":288,"captain/hurt":192,"captain/ready":192,"crystal-bat/attack":94.21409921671018,"crystal-bat/hurt":93.2257281553398,"crystal-bat/ready":101.78333333333333,"crystal-lizard/attack":188.4358208955224,"crystal-lizard/hurt":187.41620111731845,"crystal-lizard/ready":206.3926380368098,"ember-hedgehog/attack":93.49468085106382,"ember-hedgehog/hurt":102.52682926829269,"ember-hedgehog/ready":102.3,"field-rabbit/attack":87.81026785714286,"field-rabbit/hurt":93,"field-rabbit/ready":101.3076923076923,"giant/attack":261.5294117647059,"giant/hurt":285.625,"giant/ready":307.2077922077922,"guard/attack":277.5,"guard/hurt":192,"guard/ready":192,"lantern-moth/attack":118.83333333333333,"lantern-moth/hurt":93,"lantern-moth/ready":95.96323529411764,"mist-frog/attack":92.73275862068965,"mist-frog/hurt":81.6359102244389,"mist-frog/ready":100.50432276657061,"moss-turtle/attack":89.33858267716535,"moss-turtle/hurt":93.23846153846154,"moss-turtle/ready":103.9090909090909,"orchard-moss-turtle/attack":181.55905511811025,"orchard-moss-turtle/hurt":189.48461538461538,"orchard-moss-turtle/ready":211.1700879765396,"pursuer/attack":288,"pursuer/hurt":192,"pursuer/ready":192,"reed-crawler/attack":92.76691729323308,"reed-crawler/hurt":93.45812807881774,"reed-crawler/ready":101.234375,"ridge-boar/attack":212.40557275541795,"ridge-boar/hurt":190.02997275204362,"ridge-boar/ready":205.57894736842104,"sand-scorpion/attack":82.02083333333333,"sand-scorpion/hurt":84.9225352112676,"sand-scorpion/ready":98.5,"slime/attack":88.12131147540984,"slime/hurt":85.95899053627761,"slime/ready":97.18339100346022,"stone-crab/attack":106.38376383763838,"stone-crab/hurt":85.9090909090909,"stone-crab/ready":102.43006993006992};
 export const registeredMonsterSources = {
   "assets/sprites/monsters/registered/ash-fox/idle-v1/sheet.png": {
-    "referenceBodyHeight": 310.5,
+    "referenceBodyHeight": 209.2139037433155,
     "gameBodyHeight": 80,
     "fieldShadow": {
       "height": 0.425,
       "kind": "ground",
       "width": 0.85
+    }
+  },
+  "assets/sprites/monsters/registered/beast-elder/idle-v1/sheet.png": {
+    "referenceBodyHeight": 309,
+    "gameBodyHeight": 80,
+    "fieldShadow": {
+      "height": 0.5,
+      "kind": "ground",
+      "width": 1
     }
   },
   "assets/sprites/monsters/standing-v1/down-left-v1/beast-idle-v1.png": {
@@ -20,7 +30,7 @@ export const registeredMonsterSources = {
     }
   },
   "assets/sprites/monsters/registered/beast/idle-v1/sheet.png": {
-    "referenceBodyHeight": 309,
+    "referenceBodyHeight": 209.32258064516128,
     "gameBodyHeight": 80,
     "fieldShadow": {
       "height": 0.5,
@@ -78,7 +88,7 @@ export const registeredMonsterSources = {
     }
   },
   "assets/sprites/monsters/registered/crystal-bat/idle-v1/sheet.png": {
-    "referenceBodyHeight": 261.75,
+    "referenceBodyHeight": 105.03883495145631,
     "gameBodyHeight": 40,
     "fieldShadow": {
       "height": 0.3,
@@ -96,7 +106,7 @@ export const registeredMonsterSources = {
     }
   },
   "assets/sprites/monsters/registered/crystal-lizard/idle-v1/sheet.png": {
-    "referenceBodyHeight": 267,
+    "referenceBodyHeight": 212.9240506329114,
     "gameBodyHeight": 80,
     "fieldShadow": {
       "height": 0.5,
@@ -114,7 +124,7 @@ export const registeredMonsterSources = {
     }
   },
   "assets/sprites/monsters/registered/ember-hedgehog/idle-v1/sheet.png": {
-    "referenceBodyHeight": 300.75,
+    "referenceBodyHeight": 103.30470914127423,
     "gameBodyHeight": 40,
     "fieldShadow": {
       "height": 0.45,
@@ -123,7 +133,7 @@ export const registeredMonsterSources = {
     }
   },
   "assets/sprites/monsters/registered/field-rabbit/idle-v1/sheet.png": {
-    "referenceBodyHeight": 324.75,
+    "referenceBodyHeight": 102.46564885496183,
     "gameBodyHeight": 40,
     "fieldShadow": {
       "height": 0.55,
@@ -157,7 +167,7 @@ export const registeredMonsterSources = {
     }
   },
   "assets/sprites/monsters/registered/giant/idle-v1/sheet.png": {
-    "referenceBodyHeight": 330.75,
+    "referenceBodyHeight": 313.42892768079804,
     "gameBodyHeight": 120,
     "fieldShadow": {
       "height": 0.475,
@@ -231,7 +241,7 @@ export const registeredMonsterSources = {
     }
   },
   "assets/sprites/monsters/registered/lantern-moth/idle-v1/sheet.png": {
-    "referenceBodyHeight": 354.75,
+    "referenceBodyHeight": 117.93297587131367,
     "gameBodyHeight": 40,
     "fieldShadow": {
       "height": 0.3,
@@ -240,7 +250,7 @@ export const registeredMonsterSources = {
     }
   },
   "assets/sprites/monsters/registered/mist-frog/idle-v1/sheet.png": {
-    "referenceBodyHeight": 284.25,
+    "referenceBodyHeight": 103.66764705882352,
     "gameBodyHeight": 40,
     "fieldShadow": {
       "height": 0.65,
@@ -249,7 +259,16 @@ export const registeredMonsterSources = {
     }
   },
   "assets/sprites/monsters/registered/moss-turtle/idle-v1/sheet.png": {
-    "referenceBodyHeight": 300.75,
+    "referenceBodyHeight": 103.30470914127423,
+    "gameBodyHeight": 40,
+    "fieldShadow": {
+      "height": 0.625,
+      "kind": "ground",
+      "width": 1.25
+    }
+  },
+  "assets/sprites/monsters/registered/orchard-moss-turtle/idle-v1/sheet.png": {
+    "referenceBodyHeight": 209.94182825484765,
     "gameBodyHeight": 40,
     "fieldShadow": {
       "height": 0.625,
@@ -307,7 +326,7 @@ export const registeredMonsterSources = {
     }
   },
   "assets/sprites/monsters/registered/reed-crawler/idle-v1/sheet.png": {
-    "referenceBodyHeight": 306.75,
+    "referenceBodyHeight": 103.08130081300813,
     "gameBodyHeight": 40,
     "fieldShadow": {
       "height": 0.55,
@@ -325,7 +344,7 @@ export const registeredMonsterSources = {
     }
   },
   "assets/sprites/monsters/registered/ridge-boar/idle-v1/sheet.png": {
-    "referenceBodyHeight": 309,
+    "referenceBodyHeight": 209.32258064516128,
     "gameBodyHeight": 80,
     "fieldShadow": {
       "height": 0.5,
@@ -333,8 +352,8 @@ export const registeredMonsterSources = {
       "width": 1
     }
   },
-  "assets/sprites/monsters/registered/sand-scorpion/idle-v1/sheet.png": {
-    "referenceBodyHeight": 309.75,
+  "assets/sprites/monsters/standing-v1/down-left-v1/sand-scorpion-idle-v1.png": {
+    "referenceBodyHeight": 333,
     "gameBodyHeight": 40,
     "fieldShadow": {
       "height": 0.55,
@@ -342,8 +361,8 @@ export const registeredMonsterSources = {
       "width": 1.1
     }
   },
-  "assets/sprites/monsters/standing-v1/down-left-v1/sand-scorpion-idle-v1.png": {
-    "referenceBodyHeight": 333,
+  "assets/sprites/monsters/registered/sand-scorpion/idle-v1/sheet.png": {
+    "referenceBodyHeight": 102.97319034852546,
     "gameBodyHeight": 40,
     "fieldShadow": {
       "height": 0.55,
@@ -380,7 +399,7 @@ export const registeredMonsterSources = {
     }
   },
   "assets/sprites/monsters/registered/slime/idle-v1/sheet.png": {
-    "referenceBodyHeight": 270.75,
+    "referenceBodyHeight": 104.58878504672897,
     "gameBodyHeight": 40,
     "fieldShadow": {
       "height": 0.55,
@@ -398,7 +417,7 @@ export const registeredMonsterSources = {
     }
   },
   "assets/sprites/monsters/registered/stone-crab/idle-v1/sheet.png": {
-    "referenceBodyHeight": 256.5,
+    "referenceBodyHeight": 105.31788079470198,
     "gameBodyHeight": 40,
     "fieldShadow": {
       "height": 0.575,

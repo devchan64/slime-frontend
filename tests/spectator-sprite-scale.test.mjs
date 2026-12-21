@@ -49,7 +49,11 @@ test('관전 플레이어와 동료는 각 동작의 신체 기준을 유지한�
 });
 
 test('신장 미등록 몬스터는 관전 화면의 기존 셀 높이 기준을 유지한다',()=>{
-  for(const action of ['board','idle','attack']){
+  const board={...spectatorScaleDefaults,action:'board',frameHeight:320};
+  assert.equal(spectatorSpriteScale({...board,kind:'unregistered'}),0.5);
+  const optimized=spectatorSpriteScale({...board,kind:'giant',frameHeight:384});
+  assert.ok(Math.abs(optimized-calculateMonsterIdleScale(160,384,'giant')*0.75)<1e-10);
+  for(const action of ['idle','attack']){
     assert.equal(spectatorSpriteScale({...spectatorScaleDefaults,kind:'giant',profileId:'giant',action,frameHeight:320}),0.5);
   }
 });

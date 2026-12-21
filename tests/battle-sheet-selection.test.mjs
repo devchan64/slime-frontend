@@ -33,11 +33,14 @@ test('편집기 전투자 목록은 준비 시트와 에셋 명칭 원본을 따
  }
 });
 
-test('출현 체급에 따라 전투 시트만 교체한다',async()=>{
+test('출현 체급에 따라 필드와 전투 시트를 선택한다',async()=>{
  const bundle=await build({entryPoints:['src/game/animation/monsterProfiles.ts'],bundle:true,write:false,format:'esm'});
  const labels=parse(await readFile('../slime-assets/assets/ui/animation-labels.yaml','utf8')).animations;
- const {combatSheetId}=await import('data:text/javascript;base64,'+Buffer.from(bundle.outputFiles[0].contents).toString('base64'));
+ const {combatSheetId,monsterSheetId}=await import('data:text/javascript;base64,'+Buffer.from(bundle.outputFiles[0].contents).toString('base64'));
  for(const [actor,size,id] of [['beast','large','beast-elder'],['moss-turtle','medium','orchard-moss-turtle']]){
+   assert.equal(monsterSheetId(actor,size),id);
+   assert.equal(monsterSheetId(actor),actor);
+   assert.equal(labels.filter(record=>record.animationId==='monster.'+id+'.idle').length,1);
    assert.equal(combatSheetId(actor,size),id);
    assert.equal(combatSheetId(actor),actor);
    for(const action of ['ready','attack','hurt']){
