@@ -23,3 +23,26 @@ export function resolveBattleAttack(currentBattleState: Battle, selectedAttackId
     ?? availableAttackOptions.find(currentAttackOption => currentAttackOption.targets.length)
     ?? availableAttackOptions[0] ?? {actionId:null,name:null,targets:[]};
 }
+
+const attackMessages = {
+  NOT_YOUR_TURN: 'battle.attackWait',
+  ALREADY_ACTED: 'battle.attackUsed',
+  INSUFFICIENT_AP: 'battle.attackLowAp',
+  NO_TARGET: 'battle.noTarget',
+  WEAPON_BROKEN: 'battle.attackBroken',
+  SKILL_UNLEARNED: 'battle.attackUnlearned',
+  SLOT_MISSING: 'battle.attackSlotMissing',
+  WEAPON_MISMATCH: 'battle.attackMismatch',
+  DATA_MISMATCH: 'battle.attackDataMismatch',
+} as const;
+
+export type AttackBlocker = keyof typeof attackMessages;
+
+export function attackHint(battle: Battle, hasTargets: boolean) {
+  if (!battle.tactics.canAct) return attackMessages.NOT_YOUR_TURN;
+  if (battle.rulesVersion !== '1.4.0' && battle.acted) return attackMessages.ALREADY_ACTED;
+  const blocker = battle.tactics.attackBlocker;
+  if (blocker) return Object.hasOwn(attackMessages, blocker) ? attackMessages[blocker] : attackMessages.DATA_MISMATCH;
+  if (hasTargets) return null;
+  return blocker === undefined ? attackMessages.NO_TARGET : attackMessages.DATA_MISMATCH;
+}

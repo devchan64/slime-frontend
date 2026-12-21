@@ -1,0 +1,32 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {build} from 'esbuild';
+const {outputFiles} = await build({entryPoints:['src/client/battleAttacks.ts'], bundle:true, write:false, format:'esm', platform:'node'});
+const {attackHint,resolveBattleAttack} = await import('data:text/javascript;base64,'+Buffer.from(outputFiles[0].text).toString('base64'));
+
+test('공격 불가 사유와 기존 서버 사거리 안내를 구분한다',()=>{
+  const battle={rulesVersion:'1.4.0', tactics:{canAct:true}};
+  assert.equal(attackHint(battle,false),'battle.noTarget');
+  for(const [reason,key] of Object.entries({
+    INSUFFICIENT_AP:'attackLowAp',NO_TARGET:'noTarget',SLOT_MISSING:'attackSlotMissing',
+    WEAPON_MISMATCH:'attackMismatch',WEAPON_BROKEN:'attackBroken',DATA_MISMATCH:'attackDataMismatch',
+    SKILL_UNLEARNED:'attackUnlearned',NOT_YOUR_TURN:'attackWait',UNKNOWN:'attackDataMismatch'})){
+    battle.tactics.attackBlocker=reason;
+    assert.equal(attackHint(battle,false),'battle.'+key);
+  }
+});
+
+test('슬롯 변경과 턴 전환 직후 서버 후보를 다시 판정한다',()=>{
+  const battle={rulesVersion:'1.4.0', units:[{id:'owner',basicAttackAvailable:false}], index:0,order:['owner'],
+    tactics:{canAct:true,attacks:[],attackBlocker:null,skillActions:[
+      {actionId:'longsword_cut',skillId:'longsword_technique',apCost:3,targets:[{targetId:'enemy'}]}]}};
+  const hint=()=>attackHint(battle,resolveBattleAttack(battle,null).targets.length>0);
+  assert.equal(hint(),null);
+  battle.tactics.canAct=false;
+  assert.equal(hint(),'battle.attackWait');
+  battle.tactics.canAct=true;
+  battle.tactics.skillActions=[];
+  assert.equal(hint(),'battle.attackDataMismatch');
+  battle.tactics.attackBlocker='SLOT_MISSING';
+  assert.equal(hint(),'battle.attackSlotMissing');
+});

@@ -73,6 +73,7 @@ export type Battle = {
   field: Battlefield;
   tactics: {
     canAct: boolean;
+    attackBlocker?: import('./battleAttacks').AttackBlocker | null;
     skillActions?: {actionId: string; skillId: string; name: string; apCost: number; targets: {targetId: string; damage: number; minimumDamage?: number; healing?: number; drainHealing?: number}[]}[];
     moves: { position: Position; path: Position[]; cost: number; apCost?: number; apAfter?: number; conditionalAttacks?: {targetId:string;damage:number;minimumDamage?:number;apCost?:number}[]; expectedApCost?: number; maximumApCost?: number; attackRange: Position[]; attacks: { targetId: string; damage: number; minimumDamage?: number; apCost?: number }[] }[];
     attacks: { targetId: string; damage: number; minimumDamage?: number; apCost?: number }[];

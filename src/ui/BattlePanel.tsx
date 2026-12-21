@@ -1,4 +1,4 @@
-import {battleAttackOptions, LONGSWORD_SKILL_IDS, resolveBattleAttack} from '../client/battleAttacks';
+import {attackHint, battleAttackOptions, LONGSWORD_SKILL_IDS, resolveBattleAttack} from '../client/battleAttacks';
 import {GameOptionSwitch} from './GameOptionSwitch';
 import { turnPlaque, PLAQUE_HEIGHT } from "../game/battle/turnPlaque";
 import {isHealthDepleted} from '../client/health-state.mjs';
@@ -155,6 +155,8 @@ export function BattlePanel({ me, battle, actor, selected, disabled, select, exe
   const player = battle.units.find(u => u.id === actor && u.side === "ally");
   const current = battle.units.find(u => u.id === battle.order[battle.index]);
   const own = !currentAutomaticEnabled && battle.tactics.canAct && current?.id === actor;
+  const attackHintKey = attackHint(battle, currentAttackTargets.length > 0);
+  const attackMessage = currentAutomaticEnabled ? t('battle.automaticActiveHelp') : attackHintKey && t(attackHintKey);
   const apExhausted = own && battle.status === "ACTIVE" && !!current && (actionPoints(current)?.value ?? 1) <= 0;
   const move = battle.tactics.moves.find(m => same(m.position, selected));
   const currentSelectedBlocked = selected !== null && battle.blocked.some(currentBlockedPosition => same(currentBlockedPosition, selected));
@@ -195,7 +197,7 @@ export function BattlePanel({ me, battle, actor, selected, disabled, select, exe
 <div class="battle-command-area">
     <BattleActionPoints battle={battle} selected={selected} />
     {player?.healthRecoveryPending && <p class="battle-action-hint" role="status">{t("battle.recoveryPending")}</p>}
-    <p class={`battle-action-hint${apExhausted ? " battle-ap-exhausted" : ""}`} role="status" aria-live="polite">{automaticAllyTurn ? t('battle.automaticAllyTurn', {name: current.name}) : currentAutomaticEnabled ? t('battle.automaticActiveHelp') : apExhausted ? t("battle.apExhausted") : !own ? t('battle.waitFor',{name:current?.name ?? t('battle.participant')}) : skillsOpen ? t('battle.selectSkillHelp') : mode === "MOVE" ? t('battle.moveHint') : mode === "ATTACK" ? t(showAttackOptions ? 'battle.attackActionHint' : 'battle.attackHint') : t('battle.endHint')}</p>
+    <p id={!own || apExhausted ? "battle-attack-reason" : undefined} class={`battle-action-hint${apExhausted ? " battle-ap-exhausted" : ""}`} role="status" aria-live="polite">{automaticAllyTurn ? t('battle.automaticAllyTurn', {name: current.name}) : currentAutomaticEnabled ? t('battle.automaticActiveHelp') : apExhausted ? t("battle.apExhausted") : !own ? t('battle.waitFor',{name:current?.name ?? t('battle.participant')}) : skillsOpen ? t('battle.selectSkillHelp') : mode === "MOVE" ? t('battle.moveHint') : mode === "ATTACK" ? t(showAttackOptions ? 'battle.attackActionHint' : 'battle.attackHint') : t('battle.endHint')}</p>
     {own && !skillsOpen && mode === 'MOVE' && move && <div class="battle-move-choice">
       <span role="status">{t('battle.destinationCell',{column:move.position.column,row:move.position.row})}{currentMoveCostLabel}</span>
       <span>{moveTargetSummary}</span>
@@ -206,8 +208,9 @@ export function BattlePanel({ me, battle, actor, selected, disabled, select, exe
     <div class="battle-mode-buttons" role="group" aria-label={t('battle.actions')}>
       {(["MOVE", "ATTACK"] as Mode[]).map(value => <button
         class="secondary" aria-pressed={own && !skillsOpen && mode === value}
-        disabled={disabled || !own || (value === "MOVE" && ((!apBattle && battle.moved) || battle.tactics.moves.length === 0)) || (value === "ATTACK" && ((!apBattle && battle.acted) || currentAttackTargets.length === 0))}
-        title={value === "ATTACK" && !battle.acted && currentAttackTargets.length === 0 ? t('battle.noTarget') : undefined}
+        disabled={disabled || !own || (value === "MOVE" && ((!apBattle && battle.moved) || battle.tactics.moves.length === 0)) || (value === "ATTACK" && attackHintKey !== null)}
+        title={value === "ATTACK" && attackMessage ? attackMessage : undefined}
+        aria-describedby={value === "ATTACK" && attackMessage ? "battle-attack-reason" : undefined}
         onClick={() => chooseMode(value)}>{t(LABELS[value])}</button>)}
     <div class="battle-skill-column"><button class="secondary" disabled={disabled || !own || (!menuSkillIdentifiers.length && !!me.battleSkillLoadout?.length)}
       aria-expanded={skillsOpen} aria-controls="battle-skill-selection" onClick={() => { setSkillsOpen(!skillsOpen); setConfirming(false); }}>{t("battle.skills")}</button></div>
@@ -220,6 +223,7 @@ export function BattlePanel({ me, battle, actor, selected, disabled, select, exe
     </div>
     </div>
     </div>
+    {own && attackMessage && !apExhausted && <p class="battle-action-hint" id="battle-attack-reason" role="status">{t('battle.attack')} · {attackMessage}</p>}
     {skillsOpen && <section id="battle-skill-selection" class="battle-skill-selection" aria-label={t("battle.skillSelection")}>
       <div class="skill-loadout-options">{menuSkillIdentifiers.map((id, index) => {
         const definition = me.skillDefinitions?.[id];
