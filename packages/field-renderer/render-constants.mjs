@@ -1,9 +1,9 @@
 /** 렌더링 조정값의 단일 원본. 게임·검수 배포본은 이 모듈에서만 값을 가져온다. */
-export const GAME_INTERNAL_RESOLUTION_SCALE = 2;
+export const GAME_INTERNAL_RESOLUTION_SCALE = 1;
 export const ACTOR_CONTACT_SHADOW_COLOR = 0x242424;
 export const ACTOR_CONTACT_SHADOW_ALPHA_SCALE = 1.2;
 export const ACTOR_CONTACT_SHADOW_SIZE_SCALE = 2;
-export const MAP_DEFAULT_ZOOM = 2;
+export const MAP_DEFAULT_ZOOM = 1;
 // 원장 표시 크기는 보존하고 모든 맵에 동일한 픽셀 변환을 적용한다.
 export const BILLBOARD_RENDER_SCALE = 0.5;
 export const MAP_TILE_WIDTH = 80;
