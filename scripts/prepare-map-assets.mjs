@@ -46,6 +46,21 @@ try {
   }
   const billboardCatalogRecord = spriteAssetsSelected ? loadBillboardCatalogRecord(assetRepositoryDirectory) : null;
   const billboardCategoryRecords = billboardCatalogRecord ? createBillboardCategoryMap(billboardCatalogRecord) : new Map();
+  // 교체된 빌보드의 해시 파일명에서 텍스처 키를 추정하지 않는다.
+  if (spriteAssetsSelected) {
+    const sceneryAssetPaths = readUniqueDocument(resolve(frontendRootDirectory, 'src/game/terrain/scenery.asset-list.yaml'));
+    const lockedSpriteSources = new Map(assetLockRecord.files.map(entry => [entry.path, entry]));
+    for (const {texture_key, asset_ref, source_file} of billboardCatalogRecord.billboards) {
+      const lockedSpriteSource = lockedSpriteSources.get('assets/structures/' + texture_key + '.png');
+      const registeredBillboardImage = registeredSourcePaths.get(source_file.path);
+      if (asset_ref.version !== 'v1' || registeredBillboardImage?.version !== 'v1'
+          || registeredBillboardImage.managementId !== asset_ref.management_id
+          || lockedSpriteSource?.source_path !== source_file.path || lockedSpriteSource.sha256 !== source_file.sha256
+          || sceneryAssetPaths[texture_key.replaceAll('-', '_')] !== source_file.path) {
+        throw Error('빌보드 등록·카탈로그·장식·잠금 불일치: ' + texture_key);
+      }
+    }
+  }
   // 잠금 목록에 채택된 애니메이션만 프레임 단위 크기 계약을 적용한다.
   function readLockedAnimationMetadata(currentAssetPath) {
     const currentMetadataPath = currentAssetPath.replace(/\.png$/, '.animation.json');
@@ -72,7 +87,7 @@ try {
     if (spriteAssetsSelected && /\.png$/.test(currentLockRecord.source_path) && (currentLockRecord.source_path.startsWith('assets/billboards/') || currentLockRecord.source_path.startsWith('assets/buildings/'))) {
       const currentImageDimensions = readPngSourceDimensions(currentSourceBytes);
       if (currentRegistryRecord.width !== currentImageDimensions.width || currentRegistryRecord.height !== currentImageDimensions.height) throw Error(`스프라이트 등록 크기 불일치: ${currentLockRecord.source_path}`);
-      const currentTextureKey = currentLockRecord.source_path.slice('assets/billboards/'.length, -'.png'.length);
+      const currentTextureKey = currentLockRecord.path.slice('assets/structures/'.length, -'.png'.length);
       validateMapSpriteDimensions(currentRegistryRecord, currentImageDimensions, billboardCategoryRecords.get(currentTextureKey), readLockedAnimationMetadata(currentRegistryRecord.path));
     }
     verifiedAssetRecords.push(currentSourcePath);
@@ -95,7 +110,7 @@ try {
       if (!currentSourcePath.startsWith(resolve(assetRepositoryDirectory, currentRegistryRecord.path.startsWith('assets/billboards/') ? 'assets/billboards' : 'assets/buildings') + sep)) throw Error('스프라이트 원본 경로 이탈');
       const currentImageDimensions = readPngSourceDimensions(readFileSync(currentSourcePath));
       if (currentRegistryRecord.width !== currentImageDimensions.width || currentRegistryRecord.height !== currentImageDimensions.height) throw Error(`스프라이트 등록 크기 불일치: ${currentRegistryRecord.path}`);
-      const currentTextureKey = currentRegistryRecord.path.slice('assets/billboards/'.length, -'.png'.length);
+      const currentTextureKey = currentRegistryRecord.source.billboardTextureKey ?? currentRegistryRecord.path.slice('assets/billboards/'.length, -'.png'.length);
       validateMapSpriteDimensions(currentRegistryRecord, currentImageDimensions, billboardCategoryRecords.get(currentTextureKey), readLockedAnimationMetadata(currentRegistryRecord.path));
     }
   }
