@@ -1,3 +1,4 @@
+export type SpectatorAction = {turnId:number; actor:string; actorIndex?:number; action:string; presentation?:{sequence:number;actorIndex:number;targetIndex:number;motion:string;hitTimes:number[];outcomes:string[]}};
 export type FieldCombatIndicator = {effect: 'BATTLE_ACTIVE'; labelTranslations: Record<'ko' | 'en', string>; label?: string};
 export type MapChatBattleEvent = {
   schemaVersion: 1; eventId: string; channelId: string; mapId: string; battleId: string; monsterId: string;
@@ -98,7 +99,7 @@ export type State = {
   spectating?: {id:string; round:number; currentActor:string|null; currentActorIndex?:number|null;
     actionCount?:number; field?:Pick<Battlefield,'columns'|'rows'|'cells'|'elevations'>;
     units:{name:string; nameTranslations?:Appearance['nameTranslations']; storyCompanion?:string; npcRole?:'guildNovice'; monsterTypeId?:string; appearance?:Appearance['appearance']; side:'ally'|'enemy'; position:Position; healthBand?:'LOW'|'HIGH'|'DEFEATED'}[];
-    actions:{turnId:number; actor:string; actorIndex?:number; action:string; presentation?:{sequence:number;actorIndex:number;targetIndex:number;motion:string;hitTimes:number[];outcomes:string[]}}[]} | null;
+    actions:SpectatorAction[]} | null;
   channel?: import("./channels").ChannelIdentity;
   location: { id: string; kind: "FIELD" | "BATTLE"; mapId: string; chatRoomId: string; roomReady: boolean };
   protocolVersion: number;
@@ -107,7 +108,7 @@ export type State = {
   epoch: number;
   cursor: number;
   me: {
-    spectatorResult?: {id:string; result:string};
+    spectatorResult?: {id:string; result:string; finalActions?:Omit<SpectatorAction,'actor'>[]};
     automaticPattern?: AutomaticBattlePattern;
     costumeAppearance?: CostumeAppearanceReference;
     travelerPermitSummary?: import("./travelerPermits").TravelerPermitSummary;

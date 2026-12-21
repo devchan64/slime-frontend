@@ -10,7 +10,7 @@ const {outputFiles}=await build({stdin:{resolveDir:process.cwd(),contents:`
   export * from './src/game/battle/battleSpriteScale';
   export * from './src/game/animation/actorScale';
 `},bundle:true,write:false,format:'esm',platform:'node'});
-const {publicHitResults,sceneReadiness,prepareBattlePlayback,spectatorSpriteScale,calculateBattleActorSheetScale,calculateMonsterIdleScale}=await import(
+const {SpectatorPlayback,publicHitResults,sceneReadiness,prepareBattlePlayback,spectatorSpriteScale,calculateBattleActorSheetScale,calculateMonsterIdleScale}=await import(
   'data:text/javascript;base64,'+Buffer.from(outputFiles[0].contents).toString('base64'));
 
 const spectatorScaleDefaults={referenceHeight:160,frameHeight:256,standingFrameHeight:256,
@@ -126,4 +126,38 @@ test('관전은 느린 경비대장 시트를 기다린 뒤 양쪽 준비 자세
   const counter=play(prepare({...scene,actorIndex:0,targetIndex:1},snapshot),performance.now());
   assert.ok(counter.some(frame=>frame[2].includes('captain/hurt-')));
   assert.match(counter.at(-1)[2],/captain\/ready-/);
+});
+
+const actionAt=(sequence,actorIndex)=>({turnId:sequence+10,action:'ATTACK',
+  presentation:{sequence,actorIndex,targetIndex:0,motion:'melee',hitTimes:[],outcomes:['hit']}});
+test('관전은 다음 차례가 도착해도 재생 중인 행동자를 유지하고 정산에 포함된 마지막 공격까지 한 번씩 보여 준다',()=>{
+  const queue=new SpectatorPlayback();
+  const live={id:'battle',actionCount:5,actions:[actionAt(4,1)]};
+  assert.equal(queue.update(live,undefined,true).scene,undefined);
+  const next={...live,currentActorIndex:2,actionCount:6,actions:[...live.actions,actionAt(5,1)]};
+  const first=queue.update(next,undefined,true).scene;
+  assert.equal(first.turnId,15);
+  assert.equal(first.actorIndex,1);
+  const result={id:'battle',result:'LOSE',finalActions:[...next.actions,actionAt(6,2)]};
+  assert.equal(queue.update(null,result,true).scene,first);
+  queue.finish(first);
+  const last=queue.update(null,result,true);
+  assert.equal(last.scene.actorIndex,2);
+  assert.equal(last.scene.turnId,16);
+  assert.equal(last.view,next);
+  queue.finish(last.scene);
+  assert.deepEqual(queue.update(null,result,true),{scene:undefined,view:undefined});
+});
+
+test('관전 재접속·연출 해제·다른 전투 진입 시 지난 공격을 재생하지 않는다',()=>{
+  const queue=new SpectatorPlayback();
+  const live={id:'one',actionCount:3,actions:[]};
+  const result={id:'one',finalActions:[actionAt(3,1)]};
+  assert.equal(queue.update(null,result,true).scene,undefined);
+  queue.update(live,undefined,true);
+  assert.ok(queue.update(null,result,true).scene);
+  assert.equal(queue.update(null,result,false).view,undefined);
+  assert.equal(queue.update(null,result,true).scene,undefined);
+  queue.update(live,undefined,true);
+  assert.equal(queue.update({...live,id:'two',actionCount:5,actions:[actionAt(4,2)]},undefined,true).scene,undefined);
 });

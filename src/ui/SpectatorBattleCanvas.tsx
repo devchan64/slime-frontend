@@ -1,4 +1,5 @@
-import {createSpectatorRenderer,type PublicPresentation} from '../game/battle/spectatorAction';
+import type {Scene} from '../game/battle/spectatorPlayback';
+import {createSpectatorRenderer} from '../game/battle/spectatorAction';
 import {spectatorSpriteScale} from '../game/battle/spectatorSpriteScale';
 import {battleMonsterKind} from '../game/animation/monsterProfiles';
 import {resolveStoryActorId} from '../game/story-actors';
@@ -16,20 +17,24 @@ const spectatorTerrainColors: Record<string,string> = {
   flowers:'#85865b', road:'#977c54', boulder:'#697476', rock:'#657574', thicket:'#385e49',
 };
 
-export function SpectatorBattleCanvas({battle, label, showEffects,mapId}: {mapId:string;battle:SpectatorBattleSnapshot; label:string; showEffects:boolean}) {
-  const battleCanvasElement = useRef<HTMLCanvasElement>(null);
-  const latestBattleSnapshot = useRef(battle);
-  latestBattleSnapshot.current = battle;
+type CanvasProps={mapId:string;battle:SpectatorBattleSnapshot;label:string;showEffects:boolean;scene?:Scene;onFinish:(scene:Scene)=>void};
+export function SpectatorBattleCanvas(props:CanvasProps) {
+  const {battle,label,showEffects,mapId}=props;
+  const battleCanvasElement=useRef<HTMLCanvasElement>(null);
+  const latest=useRef(props);
+  latest.current=props;
 
   useEffect(() => {
     const canvas = battleCanvasElement.current;
     const context = canvas?.getContext('2d');
-    if (!context || !canvas) return;
+    if (!context || !canvas) {
+      if(latest.current.scene)latest.current.onFinish(latest.current.scene);
+      return;
+    }
     const actorSpriteImages = new Map<string,HTMLImageElement>();
     const displayedUnitPositions = new Map<number,{x:number;y:number}>();
 
-    let previousActionCount = latestBattleSnapshot.current.actionCount;
-    const pendingActionScenes: PublicPresentation[] = [];
+    let currentScene:Scene|undefined;
     const prepare=showEffects?createSpectatorRenderer(context,mapId,loadSpriteImage):undefined;
     let active:ReturnType<NonNullable<typeof prepare>>|undefined;
     function loadSpriteImage(url:string) {
@@ -59,16 +64,12 @@ export function SpectatorBattleCanvas({battle, label, showEffects,mapId}: {mapId
 
     function drawBattleFrame() {
       if (!canvas || !context) return;
-      const snapshot = latestBattleSnapshot.current;
-      if (snapshot.actionCount !== previousActionCount) {
-        for (const action of snapshot.actions) {
-          if (showEffects && action.presentation && action.presentation.sequence >= (previousActionCount ?? Infinity))
-            pendingActionScenes.push({...action.presentation,action:action.action});
-        }
-        previousActionCount = snapshot.actionCount;
+      const {battle:snapshot,scene,onFinish}=latest.current;
+      if(scene!==currentScene){
+        currentScene=scene;
+        active=undefined;
       }
-      if(prepare && pendingActionScenes.length){
-        const scene=pendingActionScenes[0];
+      if(prepare && scene){
         try {
           active??=prepare(scene,snapshot);
           const status=active(performance.now());
@@ -82,8 +83,9 @@ export function SpectatorBattleCanvas({battle, label, showEffects,mapId}: {mapId
           active=undefined;
         }
         if(!active){
-          pendingActionScenes.shift();
+          onFinish(scene);
           delete canvas.dataset.battleAction;
+          return;
         }
       }
       const field = snapshot.field;

@@ -14,3 +14,44 @@ export function sceneReadiness(images:Pick<HTMLImageElement,'complete'|'naturalW
   if(images.every(image=>image.complete))return 'ready';
   return waitingMs>=timeoutMs?'failed':'waiting';
 }
+
+import type {State,SpectatorAction} from '../../client/types';
+type Snapshot=NonNullable<State['spectating']>;
+type Result=NonNullable<State['me']['spectatorResult']>;
+export type Scene=NonNullable<SpectatorAction['presentation']>&{action:string;turnId:number};
+
+// 실시간 기록과 정산 응답이 겹쳐도 이미 받은 인덱스를 다시 재생하지 않는다.
+export class SpectatorPlayback {
+  private snapshot?:Snapshot;
+  private cursor?:number;
+  private pending:Scene[]=[];
+
+  update(live:State['spectating'],result:Result|undefined,enabled:boolean){
+    const id=result?.id??live?.id;
+    if(!id||id!==this.snapshot?.id){
+      this.snapshot=undefined;
+      this.pending=[];
+      this.cursor=undefined;
+    }
+    if(live?.id===id && live)this.snapshot=live;
+    if(!enabled)this.pending=[];
+    const append=(entries:Omit<SpectatorAction,'actor'>[])=>{
+      for(const {action,turnId,presentation} of entries){
+        if(!presentation||this.cursor===undefined||presentation.sequence<this.cursor)continue;
+        this.pending.push({...presentation,action,turnId});
+        this.cursor=presentation.sequence+1;
+      }
+    };
+    if(this.snapshot && enabled){
+      if(live?.id===id && live)append(live.actions);
+      if(result?.finalActions)append(result.finalActions);
+    }
+    if(live?.actionCount!==undefined && live.id===id)this.cursor=Math.max(this.cursor??0,live.actionCount);
+    const scene=this.pending[0];
+    return {scene,view:result&&!scene?undefined:this.snapshot};
+  }
+
+  finish(scene:Scene){
+    if(this.pending[0]===scene)this.pending.shift();
+  }
+}
