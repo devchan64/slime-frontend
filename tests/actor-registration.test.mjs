@@ -97,10 +97,13 @@ test('신규 동료와 몬스터의 시트를 등록하면 개체별 코드 없�
   assert.equal(companionActorImage.scaleX,6);
   const mire=actorRuntimeModule.companionBattleSheets('mire');
   const raon=actorRuntimeModule.companionBattleSheets('raon');
-  assert.equal(raon.attack.animation.data.animationId,'character.raon.attack');
-  assert.equal(raon.attack.clip.loop,false);
-  assert.equal(raon.attack.clip.frames.length,12);
-  assert.deepEqual(raon.attack.animation.data.markers,[{clipId:'attack.down_right',frameIndex:6,type:'hit'}]);
+  for(const [id,{attack}] of [['raon',raon],['doyun',actorRuntimeModule.companionBattleSheets('doyun')]]){
+    assert.equal(attack.animation.data.animationId,'character.'+id+'.attack');
+    assert.equal(attack.clip.loop,false);
+    assert.equal(attack.clip.frames.length,12);
+    assert.equal(attack.clip.frames.reduce((total,frame)=>total+frame.durationMs,0),2000);
+    assert.deepEqual(attack.animation.data.markers,[{clipId:'attack.down_right',frameIndex:6,type:'hit'}]);
+  }
   assert.equal(actorRuntimeModule.companionBattleSheets('미레'),mire);
   actorRuntimeModule.queueBattleActionAssets(currentActorScene,{units:[{side:'ally',name:'미레'}]});
   assert.equal(loadedActorTextures.has(mire.attack.key),false);
