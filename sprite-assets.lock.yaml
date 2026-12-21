@@ -1969,3 +1969,9 @@ files:
 - path: assets/monsters/registered/pursuer/hurt-v1/sheet.animation.json
   source_path: assets/sprites/monsters/registered/pursuer/hurt-v1/sheet.animation.json
   sha256: f64d494b96a03f613a60600699ec5211e94f901d1c2e4a371377aa2215f44099
+- path: assets/characters/dami/animations/walk/walk-v1.png
+  source_path: assets/characters/dami/animations/walk/walk-v1.png
+  sha256: 84922d62f9a66fa3f5774eef49c4da6ce09484f495b48fc83be0127ff0c77441
+- path: assets/characters/dami/animations/walk/walk-v1.animation.json
+  source_path: assets/characters/dami/animations/walk/walk-v1.animation.json
+  sha256: ecace869f15f66bbe0a738eabb6e6d1b0477f498466256e786d88c4097582f66
