@@ -1,3 +1,5 @@
+import {hasActorHeightProfile} from '../animation/actorScale';
+import {combatGuideHeights} from '../animation/monster-source-catalog';
 import {battleSheetScales} from '../animation/monster-settings-catalog';
 import {battleMonsterKind} from '../animation/monsterProfiles';
 export function battleSpriteScale(kind:string,action:'ready'|'attack'|'hurt',version:string):number {
@@ -14,5 +16,10 @@ export function calculateBattleActorSheetScale(options:{actorKind:string;action:
     }
     return options.baseScale;
   }
-  return options.baseScale*battleSpriteScale(options.actorKind,options.action==='idle'?'ready':options.action,options.version);
+  const kind=battleMonsterKind(options.actorKind);
+  const action=options.action==='idle'?'ready':options.action;
+  // 머리 기준과 배치 앵커로 보정한 신장에는 이전 시트 배율을 중복 적용하지 않는다.
+  const guide=combatGuideHeights[`${kind}/${action}-${options.version.split('.edit-')[0]}`];
+  if(guide && hasActorHeightProfile(kind))return options.bodyHeight/guide;
+  return options.baseScale*battleSpriteScale(kind,action,options.version);
 }

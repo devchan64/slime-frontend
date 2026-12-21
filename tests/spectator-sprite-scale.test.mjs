@@ -34,7 +34,12 @@ for(const kind of ['guard','pursuer','captain']){
       for(const [action,sheet] of [['idle',ready],['attack',attack],['hurt',animation('hurt')]]){
         const version=sheet.version;
         const expected=calculateBattleActorSheetScale({actorKind:kind,action,version,bodyHeight,baseScale,playerAttackBodyHeight:400});
-        if(action==='attack')assert.ok(expected>baseScale);
+        if(action==='attack'){
+          const headY={guard:74,captain:77,pursuer:83}[kind];
+          const guideHeight=sheet.frames[0].anchor.y-headY;
+          assert.equal(expected,bodyHeight/guideHeight);
+          assert.equal(spectatorSpriteScale({...options,action,version:version+'.edit-test',standingFrameHeight}),expected);
+        }else assert.equal(expected,baseScale);
         assert.equal(spectatorSpriteScale({...options,action,version,standingFrameHeight}),expected);
       }
     }

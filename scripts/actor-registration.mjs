@@ -76,6 +76,7 @@ export const selectedSheetUrl=new URL('../../../../slime-assets/${selectedSheetP
   }
   writeActorCatalog(resolve(generatedModuleDirectory,'monster-source-catalog.ts'),
     'export const fieldReferenceHeights:Record<string,number> = '+JSON.stringify(fieldReferenceHeights)+';\n'+
+    'export const combatGuideHeights:Record<string,number> = '+JSON.stringify(currentActorLedger.combatGuideHeights??{})+';\n'+
     'export const combatReferenceHeights:Record<string,number> = '+JSON.stringify(currentActorLedger.combatReferenceHeights??{})+';\n'+
     'export const registeredMonsterSources = '+JSON.stringify(currentMonsterSources,null,2)+';\n',checkExistingModules);
   writeActorCatalog(resolve(generatedModuleDirectory,'field-playback-catalog.ts'),fieldSettingsSource,checkExistingModules);
