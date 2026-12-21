@@ -35,10 +35,17 @@ test('편집기 전투자 목록은 준비 시트와 에셋 명칭 원본을 따
 
 test('출현 체급에 따라 전투 시트만 교체한다',async()=>{
  const bundle=await build({entryPoints:['src/game/animation/monsterProfiles.ts'],bundle:true,write:false,format:'esm'});
+ const labels=parse(await readFile('../slime-assets/assets/ui/animation-labels.yaml','utf8')).animations;
  const {combatSheetId}=await import('data:text/javascript;base64,'+Buffer.from(bundle.outputFiles[0].contents).toString('base64'));
  for(const [actor,size,id] of [['beast','large','beast-elder'],['moss-turtle','medium','orchard-moss-turtle']]){
    assert.equal(combatSheetId(actor,size),id);
    assert.equal(combatSheetId(actor),actor);
-   for(const action of ['ready','attack','hurt'])assert.ok(metadata.registeredMonsterBattleSheetPath(id,action));
+   for(const action of ['ready','attack','hurt']){
+     assert.ok(metadata.registeredMonsterBattleSheetPath(id,action));
+     const animationId='monster.'+id+'.'+action;
+     const matches=labels.filter(record=>record.animationId===animationId);
+     assert.equal(matches.length,1,animationId);
+     assert.match(matches[0].displayNameKo,/[가-힣]/,animationId);
+   }
  }
 });
