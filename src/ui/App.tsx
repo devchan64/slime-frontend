@@ -973,7 +973,7 @@ export function App() {
         </main>
       )}
           {state && drawer && !(drawer === "nearby" && (state.spectating || state.me.spectatorResult)) && !(drawer === "story" && (fieldPlayback || loading)) && (inWorld || menuPage || drawer === "rewards") && <WorldDrawer preventDismissal={drawer === "story" && requiresStoryAction(state.me)} title={drawer === "snapshots" ? t("app.snapshotTitle") : drawer === "equipment" ? t("equipment.title") : drawer === "story" ? t(state.me.storyProloguePending ? "journal.openingTitle" : "journal.storyTitle") : drawer === "facilities" ? t("city.guideTitle") : drawer === "player" ? t("player.identity") : drawer === "skills" ? t("player.skills") : drawer === "channels" ? t("channels.title") : drawer === "worldMap" ? t("app.worldMap") : drawer === "journal" ? t("journal.title") : drawer === "loans" ? t("loans.title") : drawer === "rewards" ? t("rewards.title") : drawer === "bag" ? t("app.bag") : drawer === "nearby" ? t('app.nearbyHeading') : drawer === "party" ? t('app.partyHeading') : t('app.chat')} onClose={() => {setDrawer(null);setJournalDestinationOpen(false);}}>
-            {drawer === "snapshots" && <PlayerSaveSlots key={state.me.id+":"+state.generation} client={client}/>}
+            {drawer === "snapshots" && <PlayerSaveSlots key={JSON.stringify([state.me.id,state.generation,state.me.achievementSeasonId])} client={client} seasonId={state.me.achievementSeasonId}/>}
             {drawer === "facilities" && <CityFacilityGuide currentGameState={state}
               onSelectFacilityEntrance={state.me.mode === "FIELD" && !battle ? currentEntrancePosition => {
                 setDrawer(null);

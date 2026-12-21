@@ -70,3 +70,13 @@ test('시즌 주인공 이름은 응답의 언어별 값을 따르고 과거 응
   assert.equal(protagonistName(player,'en','Protagonist'),'Narae');
   assert.equal(protagonistName({},'ko','주인공'),'주인공');
 });
+
+test('시즌 전환 중 이전 시즌이나 시즌 미상의 슬롯 응답을 표시하지 않는다', async () => {
+  const bundle = await build({entryPoints:['src/client/protagonist.ts'],bundle:true,write:false,format:'esm',platform:'node'});
+  const {matchesSaveSeason} = await import(`data:text/javascript;base64,${Buffer.from(bundle.outputFiles[0].text).toString('base64')}`);
+  assert.equal(matchesSaveSeason('second','initial'),false);
+  assert.equal(matchesSaveSeason('second',undefined),false);
+  assert.equal(matchesSaveSeason(undefined,'initial'),false);
+  assert.equal(matchesSaveSeason('second','second'),true);
+  assert.equal(matchesSaveSeason(undefined,undefined),true);
+});

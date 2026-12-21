@@ -1,5 +1,6 @@
 import {useEffect, useRef, useState} from 'preact/hooks';
 import type {Client} from '../client/api';
+import {matchesSaveSeason} from '../client/protagonist';
 import {noticeText} from '../client/notice';
 import {useTranslation} from '../i18n';
 
@@ -10,10 +11,10 @@ type PlayerSaveRecord = {slot:SaveSlotName;revision:string;savedAt:number;
     skills:Record<string,number>;materials:Record<string,number>|null;position:{column:number;row:number};lastMapId:string};
   equipment:string[];storedRewards:number};
 type RestoreReviewRecord = {slot:SaveSlotName;revision:string;savedAt:number;requestedAt:number;status:'PENDING'|'APPROVED'|'REJECTED'};
-type PlayerSaveCollection = {slots:PlayerSaveRecord[];requests:RestoreReviewRecord[]};
+type PlayerSaveCollection = {seasonId?:string;slots:PlayerSaveRecord[];requests:RestoreReviewRecord[]};
 type SaveSlotAction = {slot:SaveSlotName;revision:string|null;action:'save'|'request'};
 
-export function PlayerSaveSlots({client}:{client:Client}) {
+export function PlayerSaveSlots({client,seasonId}:{client:Client;seasonId?:string}) {
   const {t,locale}=useTranslation();
   const [savedCollection,setSavedCollection]=useState<PlayerSaveCollection|null>(null);
   const [pendingSlotAction,setPendingSlotAction]=useState<SaveSlotAction|null>(null);
@@ -32,13 +33,20 @@ export function PlayerSaveSlots({client}:{client:Client}) {
   const slotApiPath='/v2/players/me/save-slots';
   const formatSavedTime=(time:number)=>new Date(time*1000).toLocaleString(locale);
   const formatSavedEntries=(values:Record<string,number>|null)=>Object.entries(values??{}).map(([key,value])=>key+' '+value).join(' · ');
+  async function loadCurrentSlots():Promise<PlayerSaveCollection>{
+    const collection=await client.request(slotApiPath);
+    if(!matchesSaveSeason(seasonId,collection.seasonId))throw new Error(t('app.snapshotSeasonChanged'));
+    return collection;
+  }
   useEffect(()=>{
     let active=true;
     setSlotActionError(null);
-    client.request(slotApiPath).then(result=>{if(active)setSavedCollection(result);})
+    setSavedCollection(null);
+    setPendingSlotAction(null);
+    loadCurrentSlots().then(result=>{if(active)setSavedCollection(result);})
       .catch(error=>{if(active)setSlotActionError(error);});
     return ()=>{active=false;};
-  },[client,refreshSequence]);
+  },[client,seasonId,refreshSequence]);
   async function submitSlotAction(selectedAction:SaveSlotAction){
     if(slotActionBusy)return;
     setSlotActionBusy(true);setSlotActionError(null);
@@ -46,11 +54,12 @@ export function PlayerSaveSlots({client}:{client:Client}) {
       const saving=selectedAction.action==='save';
       await client.request(slotApiPath+'/'+selectedAction.slot+(saving?'':'/restore-requests'),
         {expectedRevision:selectedAction.revision},saving?'PUT':'POST');
-      setPendingSlotAction(null);
     }catch(error){setSlotActionError(error as Error);}
     finally{
-      setSlotActionBusy(false);
-      try{setSavedCollection(await client.request(slotApiPath));}catch(error){setSlotActionError(error as Error);}
+      setPendingSlotAction(null);
+      setSavedCollection(null);
+      try{setSavedCollection(await loadCurrentSlots());}catch(error){setSlotActionError(error as Error);}
+      finally{setSlotActionBusy(false);}
     }
   }
   return <section>
