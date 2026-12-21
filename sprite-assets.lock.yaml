@@ -1545,10 +1545,10 @@ files:
   sha256: ed266029e8a7666d3fdb900b21447c08214e3cf55c53bd0f19c41a01f2c2900c
 - path: assets/monsters/registered/guard/attack-v1/sheet.png
   source_path: assets/sprites/monsters/registered/guard/attack-v1/sheet.png
-  sha256: e147cbde78301c4213671a6a972717530251e003135f06f5df0040086a499f87
+  sha256: 35df3983ee1fe4e21409db4f826b3e18b0b71c73910c730ec2ccba4b9b97b3f5
 - path: assets/monsters/registered/guard/attack-v1/sheet.animation.json
   source_path: assets/sprites/monsters/registered/guard/attack-v1/sheet.animation.json
-  sha256: 5f08f0692798a0f8c848c0efc2c2a5ca9ef46e855095b0cb5909eb2457c5070a
+  sha256: ad747fd81161490765e2b61cba07f7a859e2c03f5c5be48b3e0ad15ff001d90c
 - path: assets/characters/raon/animations/attack/attack-v1.png
   source_path: assets/characters/raon/animations/attack/attack-v1.png
   sha256: 02ccbf0deafd1defb5115cbd203c7ec678e94381c57fcfa4405ee7596ed70e62
@@ -1647,16 +1647,16 @@ files:
   sha256: 86db0541b2d3eddc32e16fcf6519edfc416daff469230d65cf5d14b4f7062e2d
 - path: assets/monsters/registered/captain/attack-v1/sheet.png
   source_path: assets/sprites/monsters/registered/captain/attack-v1/sheet.png
-  sha256: 69693cd62e85d1825fcccd690c36a4258572ac283adaf5e7da4b42df065ae372
+  sha256: 46427d59f08a57eef9d41f0d35a7a380e6f8a6d17da5a85e160dea89ea922653
 - path: assets/monsters/registered/captain/attack-v1/sheet.animation.json
   source_path: assets/sprites/monsters/registered/captain/attack-v1/sheet.animation.json
-  sha256: b91ecc54cdf54e4a8c5229e3a74acd0203bdb8fe40007850af5e0a39d705ff3a
+  sha256: b49bae5c7f408c2f68034863736285eeb14137e5d2a5fb64a28d48befab9f5a1
 - path: assets/monsters/registered/pursuer/attack-v1/sheet.png
   source_path: assets/sprites/monsters/registered/pursuer/attack-v1/sheet.png
-  sha256: 9d7cea0bdd76e96710c2d1c53a9dea39d3b596227ed8dcb7dcab2f572ca46595
+  sha256: 906313451b0a94adb32b01f827b41a8654ff4cd2fa30da84ba061c82d7af6e32
 - path: assets/monsters/registered/pursuer/attack-v1/sheet.animation.json
   source_path: assets/sprites/monsters/registered/pursuer/attack-v1/sheet.animation.json
-  sha256: 0e5021233d21166b57c839becd6b253631e57552432859439348bf61c8c23477
+  sha256: 5f077c299075affdf4884df250cd88fc44752a381fc2307afbf9786cd0bdd430
 - path: assets/characters/dami/animations/idle/idle-v1.png
   source_path: assets/characters/dami/animations/idle/idle-v1.png
   sha256: 965573fefd0709922d190aeaf30942a97551f1bc57a95e230458fe30dd12d67f
