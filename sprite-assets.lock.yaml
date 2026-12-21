@@ -1551,10 +1551,10 @@ files:
   sha256: 598fc389317061cc48086e969783c55ec54f3af77ec9db90e2261feb92fdc12f
 - path: assets/characters/raon/animations/attack/attack-v1.png
   source_path: assets/characters/raon/animations/attack/attack-v1.png
-  sha256: 02ccbf0deafd1defb5115cbd203c7ec678e94381c57fcfa4405ee7596ed70e62
+  sha256: eaac5a703141f6656bcd3d7040d6bc4444c144aae6d4b80bef3da75247a97e09
 - path: assets/characters/raon/animations/attack/attack-v1.animation.json
   source_path: assets/characters/raon/animations/attack/attack-v1.animation.json
-  sha256: bb099535480cff1152a7ac3b1f64e188e312c1090671590a227dca76ddd6d42d
+  sha256: 8130d8d7a8e7c9bed15c70ce1e9fad8e8a3defb7ab948f1f6664ca5aa5dd77d8
 - path: assets/monsters/registered/serk/idle-v1/sheet.png
   source_path: assets/sprites/monsters/registered/serk/idle-v1/sheet.png
   sha256: 766ec4fda2d438225a8770def22de891c879760191ab86e46f9a08875ce20d1b
