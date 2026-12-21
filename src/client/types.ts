@@ -177,6 +177,7 @@ export type State = {
     sp?: number;
     cpGeneral: number;
     cpSeasonal: number;
+    protagonistNames?: Record<"ko" | "en", string>;
     skills: Record<string, number>;
     attributeGrowthBaselines?: Record<string, number>;
     skillGrowthBaselines?: Record<string, number>;

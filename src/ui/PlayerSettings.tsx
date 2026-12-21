@@ -1,3 +1,4 @@
+import {protagonistName} from '../client/protagonist';
 import {validateGuildMembership} from '../client/guildMembership';
 import {CostumeDescription} from './CostumeDescription';
 import {SubstituteHuntPanel} from './SubstituteHuntPanel';
@@ -53,7 +54,7 @@ export function PlayerSettings({ me, disabled, command, expanded = false, initia
   const content = <div class="player-sheet">
     <section class="player-identity" aria-label={t("player.identity")}>
       <span class="player-kicker">{t("player.adventurer")}</span>
-      <h2>{t('common.heroName')}</h2>
+      <h2>{protagonistName(me, locale, t('common.heroName'))}</h2>
         <p>{t('common.accountNickname')} · {me.name}</p>
       {currentGuildMembership && <p>{t("player.guildMembership")} · {t("player.guildCertificateIssued")}</p>}
       <div class="portrait-stage"><PlayerIdlePortrait playIdleAnimation /></div>

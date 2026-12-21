@@ -1,3 +1,4 @@
+import {protagonistName} from '../client/protagonist';
 import type { State } from "../client/types";
 import { useTranslation } from "../i18n";
 import { PlayerIdlePortrait } from "./PlayerIdlePortrait";
@@ -14,13 +15,13 @@ type PlayerSelectionCardProps = {
 export function PlayerSelectionCard({
   currentPlayerState, actionsAreDisabled, openPlayerSettings, openAccountRewards, enterCurrentWorld,
 }: PlayerSelectionCardProps) {
-  const { t: translatePlayerMessage } = useTranslation();
+  const { t: translatePlayerMessage, locale } = useTranslation();
   return <article class="player-selection-card" aria-label={translatePlayerMessage("app.myPlayer")}>
     <div class="player-selection-identity">
       <PlayerIdlePortrait />
       <div class="player-selection-summary">
         <span class="player-selection-status">{translatePlayerMessage("app.currentPlayer")}</span>
-        <h2>{translatePlayerMessage('common.heroName')}</h2>
+        <h2>{protagonistName(currentPlayerState, locale, translatePlayerMessage('common.heroName'))}</h2>
         <p>{translatePlayerMessage('common.accountNickname')} · {currentPlayerState.name}</p>
         <p>{translatePlayerMessage("app.continueAdventure")}</p>
       </div>

@@ -1,3 +1,4 @@
+import {protagonistName} from '../client/protagonist';
 import {useEffect, useRef, useState} from 'preact/hooks';
 import type {Client} from '../client/api';
 import type {State} from '../client/types';
@@ -8,12 +9,13 @@ import {ChatPanel} from './ChatPanel';
 import {WorldDrawer} from './WorldDrawer';
 
 type SpectatorRoomProps = {
+  heroName: string;
   gameSessionClient: Client;
   currentBattleIdentifier: string;
   latestMessageIdentifier?: string | null;
 };
 
-export function SpectatorBattleChat({gameSessionClient, currentBattleIdentifier, latestMessageIdentifier}: SpectatorRoomProps) {
+export function SpectatorBattleChat({heroName, gameSessionClient, currentBattleIdentifier, latestMessageIdentifier}: SpectatorRoomProps) {
   const {t} = useTranslation();
   const [chatPanelOpen, setChatPanelOpen] = useState(false);
   const [chatMessageText, setChatMessageText] = useState('');
@@ -50,7 +52,7 @@ export function SpectatorBattleChat({gameSessionClient, currentBattleIdentifier,
     <button class="secondary" aria-expanded={chatPanelOpen} onClick={() => setChatPanelOpen(!chatPanelOpen)}>
       {t('battle.spectatorChat')}{!chatPanelOpen && latestMessageIdentifier && latestMessageIdentifier !== lastReadIdentifier && ' · ' + t('battle.spectatorUnread')}
     </button>
-    {chatPanelOpen && <ChatPanel heroName={t('common.heroName')} title={t('battle.spectatorAudience')} messages={publicRoomMessages} value={chatMessageText}
+    {chatPanelOpen && <ChatPanel heroName={heroName} title={t('battle.spectatorAudience')} messages={publicRoomMessages} value={chatMessageText}
       disabled={sendingChatMessage} onChange={setChatMessageText} onSubmit={() => void sendPublicMessage()}/>}
     {chatRequestError && <p role="alert">{chatRequestError}</p>}
   </section>;
@@ -88,7 +90,7 @@ export function SpectatorBattleView({currentGameState, gameSessionClient, leaveS
         {' (' + unit.position.column + ', ' + unit.position.row + ')'}{unit.healthBand && ' · ' + t('battle.spectatorHealth' + unit.healthBand)}</li>)}</ul>
       <h3>{t('battle.spectatorActions')}</h3>
       <ol ref={publicActionList} class="spectator-actions">{currentBattleView.actions.map((action,index) => <li key={index}>{t('battle.turnNumber',{turn:action.turnId})} · {action.actor} · {publicActionLabels[action.action] ? t(publicActionLabels[action.action]) : action.action}</li>)}</ol>
-      <SpectatorBattleChat key={currentBattleIdentifier} currentBattleIdentifier={currentBattleIdentifier} gameSessionClient={gameSessionClient}
+      <SpectatorBattleChat heroName={protagonistName(currentGameState.me, locale, t('common.heroName'))} key={currentBattleIdentifier} currentBattleIdentifier={currentBattleIdentifier} gameSessionClient={gameSessionClient}
         latestMessageIdentifier={currentGameState.spectatorChatRevision}/>
     </>}
   </WorldDrawer>;

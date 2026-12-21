@@ -342,13 +342,14 @@ test('정찰은 비필드 상태와 잘못된 인수를 전송 전에 거절한�
 
 test('정찰은 공개 인원 구간과 선택적 위험도만 해석하며 잘못된 관측은 거절한다', () => {
   assert.match(formatScoutingResult(createScoutingResponse({ countBand: { minimumCount: 5, maximumCount: null } })), /5마리 이상/);
+  assert.match(formatScoutingResult(createScoutingResponse({riskVersion: 2})), /위험도/);
   assert.match(formatScoutingResult(createScoutingResponse({ countBand: { minimumCount: 1, maximumCount: 1 } })), /1마리/);
   const legacyScoutingResult = createScoutingResponse();
   delete legacyScoutingResult.riskGrade;
   delete legacyScoutingResult.riskVersion;
   assert.doesNotMatch(formatScoutingResult(legacyScoutingResult), /위험도/);
   for (const invalidScoutingResult of [null, createScoutingResponse({ expiresAt: 99 }),
-    createScoutingResponse({ riskGrade: 'INVALID' }), createScoutingResponse({ riskVersion: 2 }),
+    createScoutingResponse({ riskGrade: 'INVALID' }), createScoutingResponse({ riskVersion: 3 }),
     createScoutingResponse({ countBand: { minimumCount: 4, maximumCount: 2 } }),
     createScoutingResponse({ succeeded: false }), createScoutingResponse({ enemyHp: 100 })]) {
     assert.throws(() => formatScoutingResult(invalidScoutingResult), /정찰 응답 형식/);

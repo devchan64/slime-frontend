@@ -61,3 +61,12 @@ test('구독 승인 전에는 양식 제출도 차단하고 승인 후에는 직
     globalThis.chatPanelHarness=previousChatHarness;
   }
 });
+
+test('시즌 주인공 이름은 응답의 언어별 값을 따르고 과거 응답은 기본 표시를 사용한다', async () => {
+  const bundle = await build({entryPoints:['src/client/protagonist.ts'],bundle:true,write:false,format:'esm',platform:'node'});
+  const {protagonistName} = await import(`data:text/javascript;base64,${Buffer.from(bundle.outputFiles[0].text).toString('base64')}`);
+  const player = {name:'별명', protagonistNames:{ko:'나래',en:'Narae'}};
+  assert.equal(protagonistName(player,'ko','주인공'),'나래');
+  assert.equal(protagonistName(player,'en','Protagonist'),'Narae');
+  assert.equal(protagonistName({},'ko','주인공'),'주인공');
+});

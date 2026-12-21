@@ -108,9 +108,10 @@ function StoryImageButton({imageSourceUrl, imageDescriptionText, imageDisplayCla
 }
 
 export function StoryScreenPlayer({
-  currentStoryScreen: screen, actionsAreDisabled, onStoryAction: submitAction, imageBaseUrl = '',
+  heroName, currentStoryScreen: screen, actionsAreDisabled, onStoryAction: submitAction, imageBaseUrl = '',
   primaryStoryAction, beforePrimaryAction, children, allowAutomaticPlayback, fallbackIllustration,
 }: {
+  heroName?: string;
   currentStoryScreen: StoryPlaybackScreen;
   allowAutomaticPlayback?: boolean;
   fallbackIllustration?: StoryPlaybackScreen['propImage'];
@@ -237,7 +238,7 @@ export function StoryScreenPlayer({
               src={imageBaseUrl + currentStoryScreen.speakerPortrait} alt="" width="80" height="80"
               onError={portraitLoadEvent => { portraitLoadEvent.currentTarget.hidden = true; }} />}
           </span>}
-        <div>{storySpeakerLabel(currentStoryScreen.speaker, translateStoryText('common.heroName'))}
+        <div>{storySpeakerLabel(currentStoryScreen.speaker, heroName ?? translateStoryText('common.heroName'))}
           <p>{currentStoryScreen.line}</p></div>
       </div>
       <button autoFocus disabled={actionsAreDisabled} onClick={() => {setAutomaticPlayback(false); onStoryAction('CONTINUE');}}>{translateStoryText('journal.nextLine')}</button>

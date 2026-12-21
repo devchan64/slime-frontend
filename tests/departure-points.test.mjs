@@ -45,3 +45,12 @@ test('비싼 스킬이 있어도 저렴한 다른 스킬에 배분 가능한 SP�
   assert.equal(unallocatedPoints(me),'1 SP');
   assert.equal(unallocatedPoints({...me,skills:{literacy:10,speaking:2}}),'');
 });
+
+test('시즌별 시작 능력치와 스킬 지급분은 첫 성장 비용에 포함하지 않는다', () => {
+  const player = {
+    cp: 1, sp: 1, attributes: {body: 4, intellect: 2, spirit: 1}, skills: {literacy: 3},
+    attributeGrowthBaselines: {body: 4, intellect: 2, spirit: 1}, skillGrowthBaselines: {literacy: 3},
+  };
+  assert.equal(unallocatedPoints(player), '1 CP · 1 SP');
+  assert.equal(unallocatedPoints({...player, skills: {literacy: 4}}), '1 CP');
+});

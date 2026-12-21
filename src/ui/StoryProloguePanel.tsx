@@ -1,3 +1,4 @@
+import {protagonistName} from '../client/protagonist';
 import {StoryScreenPlayer, storySpeakerLabel} from './StoryScreenPlayer';
 import {useStoryPresentation, type StoryPresentation} from './storyPresentation';
 import {GameOptionSwitch} from './GameOptionSwitch';
@@ -207,7 +208,7 @@ export function StoryProloguePanel({currentPlayerData, currentFieldMap, actionsA
           ? 'journal.storyRequirementReturn' : 'journal.storyRequirementReturnAction')}</p>}
 
       </section>}
-      <StoryScreenPlayer currentStoryScreen={currentSceneProgress}
+      <StoryScreenPlayer heroName={protagonistName(currentPlayerData, locale, t('common.heroName'))} currentStoryScreen={currentSceneProgress}
         fallbackIllustration={currentSceneProgress.illustration ? {url:currentSceneProgress.illustration,kind:'scene',
           alt:t(currentSceneProgress.presentation?.illustrationLabel === 'cargoImage' ? 'journal.cargoImage' : 'journal.forkImage')} : undefined}
         allowAutomaticPlayback={!currentStoryError && currentSceneProgress.currentRequirement?.kind === 'dialogue'
@@ -287,7 +288,7 @@ export function StoryProloguePanel({currentPlayerData, currentFieldMap, actionsA
     })()}
     {!!currentSceneProgress?.readLines?.length && <details key={currentSceneProgress.sceneId}>
       <summary>{t('journal.readDialogue')}</summary>
-      {currentSceneProgress.readLines.map(([speaker,line], index) => <p key={index}>{storySpeakerLabel(speaker, t('common.heroName'))} {line}</p>)}
+      {currentSceneProgress.readLines.map(([speaker,line], index) => <p key={index}>{storySpeakerLabel(speaker, protagonistName(currentPlayerData, locale, t('common.heroName')))} {line}</p>)}
     </details>}
     <button class="secondary compact" disabled={storyCommandPending} onClick={openQuestJournal}>{t('journal.title')}</button>
     </footer>

@@ -608,7 +608,7 @@ export function formatScoutingResult(receivedScoutingResult) {
       || (receivedCountRange.maximumCount !== null && (!Number.isSafeInteger(receivedCountRange.maximumCount)
         || receivedCountRange.maximumCount < receivedCountRange.minimumCount))) throw new Error(invalidScoutingMessage);
   const hasScoutingRisk = receivedScoutingResult.riskGrade !== undefined || receivedScoutingResult.riskVersion !== undefined;
-  if (hasScoutingRisk && (receivedScoutingResult.riskVersion !== 1
+  if (hasScoutingRisk && (![1, 2].includes(receivedScoutingResult.riskVersion)
       || !Object.hasOwn(SCOUTING_RISK_NAMES, receivedScoutingResult.riskGrade))) throw new Error(invalidScoutingMessage);
   const renderedCountRange = receivedCountRange.maximumCount === null ? receivedCountRange.minimumCount + '마리 이상'
     : receivedCountRange.minimumCount === receivedCountRange.maximumCount ? receivedCountRange.minimumCount + '마리'

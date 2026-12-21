@@ -1,3 +1,4 @@
+import {protagonistName} from '../client/protagonist';
 import { chatSender } from './chatSender';
 import {useEffect,useMemo,useRef,useState} from 'preact/hooks';
 import type {Client} from '../client/api';
@@ -11,7 +12,7 @@ const DIRECT_MESSAGE_EXPIRY_INTERVAL=1000;
 
 export function DirectMessages({currentGameClient,currentGameState}:{currentGameClient:Client;currentGameState:State}){
   const {t:translateMessageText,locale:currentDisplayLocale}=useTranslation();
-  const senderLabel = (nickname: string) => chatSender(nickname, translateMessageText('common.heroName'));
+  const senderLabel = (nickname: string) => chatSender(nickname, protagonistName(currentGameState.me, currentDisplayLocale, translateMessageText('common.heroName')));
   const currentMessageClient=useMemo(()=>new DirectMessageClient(
     (currentRequestPath,currentRequestBody,currentRequestMethod)=>currentGameClient.request(currentRequestPath,currentRequestBody,currentRequestMethod),
     ()=>currentGameClient.tokens&&currentGameClient.state?{playerId:currentGameClient.state.me.id,generation:currentGameClient.state.generation}:null

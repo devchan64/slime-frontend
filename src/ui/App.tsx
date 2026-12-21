@@ -1,3 +1,4 @@
+import {protagonistName} from '../client/protagonist';
 import {SpectatorBattleChat, SpectatorBattleView} from './SpectatorBattle';
 import {EquipmentPanel} from './EquipmentPanel';
 import type {BagEquipmentSelection} from '../client/equipment';
@@ -794,7 +795,7 @@ export function App() {
               </div>
             ) : playerPage === "create" && !state.me.name ? (
               <form onSubmit={event => { event.preventDefault(); if (!disabled && name.trim()) void command("/v2/players/me", { nickname: name.trim() }); }}>
-                <h2>{t('common.heroName')}</h2>
+                <h2>{protagonistName(state.me, locale, t('common.heroName'))}</h2>
                 <label>{t('common.accountNickname')}<input aria-label={t('common.accountNickname')} maxLength={20} value={name}
                   disabled={busy} onInput={event => setName(event.currentTarget.value)} autoFocus /></label>
                 <button type="submit" disabled={disabled || !name.trim()}>{busy ? t('app.creating') : t('app.playerCreate')}</button>
@@ -962,7 +963,7 @@ export function App() {
                 renderer.current?.scene.setBattleMode(mode,selectedAttackId);
               }}
               select={p => { renderer.current?.scene.selectCell(p); setSelected(p); }} execute={battleCommand} />}
-            {!battleReport && battle?.status === 'ACTIVE' && <SpectatorBattleChat key={battle.id} gameSessionClient={client}
+            {!battleReport && battle?.status === 'ACTIVE' && <SpectatorBattleChat heroName={protagonistName(state.me, locale, t('common.heroName'))} key={battle.id} gameSessionClient={client}
               currentBattleIdentifier={battle.id} latestMessageIdentifier={state.spectatorChatRevision}/>}
             {!battle && <>
             <FieldMapHelp currentFieldState={state} />
@@ -1081,7 +1082,7 @@ export function App() {
 
               </section>
             )}
-            {drawer === "chat" && <ChatPanel heroName={t('common.heroName')} title={battle ? t('common.battleChat') : state.channel
+            {drawer === "chat" && <ChatPanel heroName={protagonistName(state.me, locale, t('common.heroName'))} title={battle ? t('common.battleChat') : state.channel
               ? t('channels.chatLocation', {map: localizedMapName(state.map.name, state.map.nameTranslations, locale), address: state.channel.address})
               : t('common.channelChat')}
               messages={chatMessages} value={chat} disabled={disabled || sponsorApproved !== sponsorKey} onChange={setChat}
