@@ -78,10 +78,10 @@ if (spriteAssetsSelected) {
     const canonicalPath = currentRegistryAsset.source?.canonical_path;
     if (canonicalPath && currentRegistryAsset.source.lifecycle_status === 'retired') {
       const active = registeredSourceAssets.get(canonicalPath);
-      if (!active || active.source.lifecycle_status === 'retired' || active.version !== 'v1'
+      if (!active || active.source.lifecycle_status === 'retired' || !['main','v1'].includes(active.version)
           || active.sha256 !== currentRegistryAsset.sha256 || lockedSources.get(canonicalPath) !== active.sha256
           || active.width !== currentRegistryAsset.width || active.height !== currentRegistryAsset.height) {
-        throw new Error(`보관된 스프라이트와 v1 등록·잠금 불일치: ${currentRegistryAsset.path}`);
+        throw new Error(`보관된 스프라이트와 채택본 등록·잠금 불일치: ${currentRegistryAsset.path}`);
       }
       // 위 잠금 검사에서 동일한 원본의 바이트와 규격을 확인했다.
       continue;

@@ -53,7 +53,7 @@ try {
     for (const {texture_key, asset_ref, source_file} of billboardCatalogRecord.billboards) {
       const lockedSpriteSource = lockedSpriteSources.get('assets/structures/' + texture_key + '.png');
       const registeredBillboardImage = registeredSourcePaths.get(source_file.path);
-      if (asset_ref.version !== 'v1' || registeredBillboardImage?.version !== 'v1'
+      if (!['main','v1'].includes(asset_ref.version) || registeredBillboardImage?.version !== asset_ref.version
           || registeredBillboardImage.managementId !== asset_ref.management_id
           || lockedSpriteSource?.source_path !== source_file.path || lockedSpriteSource.sha256 !== source_file.sha256
           || sceneryAssetPaths[texture_key.replaceAll('-', '_')] !== source_file.path) {

@@ -69,7 +69,7 @@ export const selectedSheetUrl=new URL('../../../../slime-assets/${selectedSheetP
   for(const [currentSheetPrefix,currentSourceProfile] of currentActorLedger.sources){
     if(!currentSheetPrefix.startsWith('assets/sprites/monsters/'))continue;
     const {referenceBodyHeight,gameBodyHeight,fieldShadow,battleShadow}=currentSourceProfile;
-    const idleSheet=currentSheetPrefix.match(/^assets\/sprites\/monsters\/registered\/([^/]+)\/idle-v1\/sheet$/);
+    const idleSheet=currentSheetPrefix.match(/^assets\/sprites\/monsters\/registered\/([^/]+)\/idle-(?:main|v1)\/sheet$/);
     if(idleSheet && Number.isFinite(currentSourceProfile.fieldReferenceHeight) && currentSourceProfile.fieldReferenceHeight>0)
       fieldReferenceHeights[idleSheet[1]]=currentSourceProfile.fieldReferenceHeight;
     if(fieldShadow||battleShadow)currentMonsterSources[currentSheetPrefix+'.png']={referenceBodyHeight,gameBodyHeight,fieldShadow,battleShadow};

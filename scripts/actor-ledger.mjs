@@ -11,8 +11,8 @@ function hashLedgerBytes(currentFileBytes){
 export function matchesSheetVersion(sheet,source,version){
   const history=source.sheetHistoryId;
   if(history===undefined)return sheet.historyId===undefined&&sheet.version===version;
-  return typeof history==='string'&&history.length>0&&sheet.version==='v1'&&
-    sheet.historyId===history&&version==='v1.edit-'+history;
+  return typeof history==='string'&&history.length>0&&['main','v1'].includes(sheet.version)&&
+    sheet.historyId===history&&version===sheet.version+'.edit-'+history;
 }
 
 export function loadActorLedger(assetRepositoryRoot,registeredAssetFiles,checkExistingModules){

@@ -2,7 +2,7 @@ import {sheetData} from './animation-ledger.mjs';
 import {resolve} from 'node:path';
 import {writeActorCatalog} from './actor-registration.mjs';
 
-const monsterSheetPattern=/^assets\/sprites\/monsters\/registered\/([a-z][a-z0-9-]*)\/(idle(?:-battle)?|ready|attack|hurt|walk)-(v[1-9]\d*)\/sheet\.(animation\.json|png)$/;
+const monsterSheetPattern=/^assets\/sprites\/monsters\/registered\/([a-z][a-z0-9-]*)\/(idle(?:-battle)?|ready|attack|hurt|walk)-(main|v[1-9]\d*)\/sheet\.(animation\.json|png)$/;
 
 export function monsterActorModules(registeredAssetFiles,assetRepositoryRoot,actorSettingsData,readSheet=sheetData){
   const registeredSourcePaths=new Set(registeredAssetFiles.map(currentAssetRecord=>currentAssetRecord.source_path));
@@ -62,7 +62,7 @@ export function monsterActorModules(registeredAssetFiles,assetRepositoryRoot,act
   for(const currentMonsterId of Object.keys(actorSettingsData.combat_idle))
     if(!registeredActorSlots.has(currentMonsterId+'-combat/idle'))throw Error('전투 대기 누락 '+currentMonsterId);
   for(const [currentScaleKey,currentScaleRatio] of Object.entries(actorSettingsData.battle_scale))
-    if(!/\/(ready|attack|hurt)-v\d+$/.test(currentScaleKey)||!registeredSheetPaths.has('assets/sprites/monsters/registered/'+currentScaleKey+'/sheet')||!Number.isFinite(currentScaleRatio)||currentScaleRatio<=0)
+    if(!/\/(ready|attack|hurt)-(?:main|v\d+)$/.test(currentScaleKey)||!registeredSheetPaths.has('assets/sprites/monsters/registered/'+currentScaleKey+'/sheet')||!Number.isFinite(currentScaleRatio)||currentScaleRatio<=0)
       throw Error('전투 배율 등록 오류 '+currentScaleKey);
   const generatedModuleSources={};
   for(const currentModuleName of ['field','battle']){

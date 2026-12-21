@@ -9,7 +9,7 @@ export function storyActorModule(registeredAssetFiles,assetRepositoryRoot,walkOn
   // 원장 동작별 활성 경로만 사용한다. 잠금에는 이전 버전도 남을 수 있다.
   const paths=new Map();
   function register(prefix,actorId,action){
-    const match=prefix.match(/^assets\/characters\/([a-z][a-z0-9_-]{0,63})\/animations\/(field|idle|walk)\/\2(-cycle)?-v[1-9]\d*$/);
+    const match=prefix.match(/^assets\/characters\/([a-z][a-z0-9_-]{0,63})\/animations\/(field|idle|walk)\/\2(-cycle)?-(?:main|v[1-9]\d*)$/);
     if(!match||(match[3]&&match[2]!=='walk')||match[1]!==actorId||!(match[2]===action||match[2]==='field'||(match[2]==='walk'&&action==='idle')))throw Error('필드 배우 경로 오류 '+prefix);
     if(!paths.has(actorId))paths.set(actorId,new Map());
     const actions=paths.get(actorId);
@@ -45,7 +45,7 @@ export function storyActorModule(registeredAssetFiles,assetRepositoryRoot,walkOn
       const actorSourceProfile=currentSourceProfiles.get(currentSheetPrefix);
       if(!actorSourceProfile&&(combined||!currentStoryProfiles.size))throw Error('필드 배우 원장 출처 누락 '+currentSheetPrefix);
       const actorSheetMetadata=readSheet(currentSheetPrefix+'.animation.json');
-      const sheetName=currentSheetPrefix.slice(currentSheetRoot.length).replace(/-v\d+$/,'');
+      const sheetName=currentSheetPrefix.slice(currentSheetRoot.length).replace(/-(?:main|v\d+)$/,'');
       if(actorSheetMetadata.animationId!=='character.'+registeredActorId+'.'+sheetName)
         throw Error('필드 배우 시트 등록 정보 불일치 '+registeredActorId);
       const actorClipProfiles=combined?{...actorSourceProfile.clips}:{};

@@ -26,26 +26,26 @@ test('신규 동료와 몬스터의 시트를 등록하면 개체별 코드 없�
       frameId:currentActionName+'.'+currentFrameIndex,rect:{x:currentFrameIndex*16,y:0,width:16,height:16},anchor:{x:4,y:14},
     })));
     registerFixtureAsset(currentSheetPath+'.png',null);
-    registerFixtureAsset(currentSheetPath+'.animation.json',{animationId:currentAnimationId,version:'v1',sheet:{width:32,height:16},frames:registeredSheetFrames,
+    registerFixtureAsset(currentSheetPath+'.animation.json',{animationId:currentAnimationId,version:currentSheetPath.includes('-main')?'main':'v1',sheet:{width:32,height:16},frames:registeredSheetFrames,
       clips:selectedActionNames.map(currentActionName=>({action:currentActionName,clipId:currentActionName,direction:'down_right',
         frames:[0,1].map(currentFrameIndex=>({frameId:currentActionName+'.'+currentFrameIndex,durationMs:100})),
         loop:currentActionName!=='attack',nextClipId:null}))});
   }
-  const companionSheetPath='assets/characters/iris/animations/field/field-v1';
+  const companionSheetPath='assets/characters/iris/animations/field/field-main';
   registerFixtureSheet(companionSheetPath,'character.iris.field',['idle','walk']);
   const currentSourceProfiles=new Map([[companionSheetPath,{actorId:'iris',displayName:'테스트 동료',clips:{idle:{fps:2,bodyHeight:12},walk:{fps:4,bodyHeight:10}}}]]);
   // 스토리 로더가 초기화할 때 필요한 세르크 필드 시트도 테스트 원장에 포함한다.
   for(const currentActionName of ['idle','walk'])
     registerFixtureSheet('assets/sprites/monsters/registered/serk/'+currentActionName+'-v1/sheet','monster.serk.'+currentActionName,[currentActionName]);
   for(const currentActionName of ['idle','walk','attack'])
-    registerFixtureSheet('assets/sprites/monsters/registered/test-bird/'+currentActionName+'-v1/sheet','monster.test-bird.'+currentActionName,[currentActionName]);
+    registerFixtureSheet('assets/sprites/monsters/registered/test-bird/'+currentActionName+'-main/sheet','monster.test-bird.'+currentActionName,[currentActionName]);
   const testRegistrationData={combat_idle:{},battle_scale:{},player:{artwork:'down_right'}};
   assert.throws(()=>monsterActorModules(registeredAssetFiles.slice(0,-1),temporaryAssetRoot,testRegistrationData,readSheet),/잠금 누락/);
   const monsterCatalogSources=monsterActorModules(registeredAssetFiles,temporaryAssetRoot,testRegistrationData,readSheet);
   registerFixtureSheet('assets/sprites/monsters/registered/test-bird/idle-battle-v1/sheet','monster.test-bird.idle',['idle']);
   const variants=monsterActorModules(registeredAssetFiles,temporaryAssetRoot,
     {...testRegistrationData,combat_idle:{'test-bird':'idle-battle-v1'}},readSheet);
-  assert.ok(variants.field.includes("id:'test-bird',action:'idle',folder:'idle-v1'"));
+  assert.ok(variants.field.includes("id:'test-bird',action:'idle',folder:'idle-main'"));
   assert.ok(variants.field.includes("id:'test-bird-combat',action:'idle',folder:'idle-battle-v1'"));
   const injectionSources=new Map([['story-actor-catalog.ts',storyActorModule(registeredAssetFiles,temporaryAssetRoot,{},new Map(),currentSourceProfiles,readSheet)],
     ...Object.entries(monsterCatalogSources).map(([currentModuleName,currentModuleText])=>['monster-'+currentModuleName+'-catalog.ts',currentModuleText])]);
@@ -99,8 +99,8 @@ test('신규 동료와 몬스터의 시트를 등록하면 개체별 코드 없�
   const raon=actorRuntimeModule.companionBattleSheets('raon');
   assert.equal(raon.attack.animation.data.animationId,'character.raon.attack');
   assert.equal(raon.attack.clip.loop,false);
-  assert.equal(raon.attack.clip.frames.length,8);
-  assert.deepEqual(raon.attack.animation.data.markers,[{clipId:'attack.down_right',frameIndex:4,type:'hit'}]);
+  assert.equal(raon.attack.clip.frames.length,15);
+  assert.deepEqual(raon.attack.animation.data.markers,[{clipId:'attack.down_right',frameIndex:8,type:'hit'}]);
   assert.equal(actorRuntimeModule.companionBattleSheets('미레'),mire);
   actorRuntimeModule.queueBattleActionAssets(currentActorScene,{units:[{side:'ally',name:'미레'}]});
   assert.equal(loadedActorTextures.has(mire.attack.key),false);

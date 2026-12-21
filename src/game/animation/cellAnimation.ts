@@ -50,7 +50,7 @@ export function validateCellAnimation(value: unknown): CellAnimationData {
   const hasPlaybackFps=!!value&&typeof value==='object'&&Object.hasOwn(value,'fps');
   const hasHistory=!!value&&typeof value==='object'&&Object.hasOwn(value,'historyId');
   const data = object(value, ['animationId','version',...(hasHistory?['historyId']:[]),'sheet','frames','clips',...(hasMarkers?['markers']:[]),...(hasPlaybackFps?['fps']:[])], 'animation');
-  if(hasHistory&&(data.version!=='v1'||typeof data.historyId!=='string'||!/^[A-Za-z0-9_-]{1,80}$/.test(data.historyId)))
+  if(hasHistory&&((data.version!=='v1'&&data.version!=='main')||typeof data.historyId!=='string'||!/^[A-Za-z0-9_-]{1,80}$/.test(data.historyId)))
     throw new Error('확정 시트 이력 ID 오류');
   if(hasPlaybackFps)integer(data.fps,1);
   id(data.animationId); id(data.version);

@@ -6,6 +6,8 @@ test('재확정은 v1 표시와 원장·출처의 동일한 이력 ID가 모두 
   const sheet={version:'v1',historyId:'job'};
   const source={sheetHistoryId:'job'};
   assert.ok(matchesSheetVersion(sheet,source,'v1.edit-job'));
+  assert.ok(matchesSheetVersion({...sheet,version:'main'},source,'main.edit-job'));
+  assert.ok(!matchesSheetVersion({...sheet,version:'main'},source,'v1.edit-job'));
   assert.ok(!matchesSheetVersion(sheet,source,'v1.edit-other'));
   assert.ok(!matchesSheetVersion(sheet,{},'v1'));
   assert.ok(!matchesSheetVersion({...sheet,version:'v2'},source,'v1.edit-job'));
