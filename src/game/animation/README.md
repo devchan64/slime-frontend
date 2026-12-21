@@ -101,6 +101,8 @@ node scripts/verify-cell-animation-browser.mjs /usr/bin/google-chrome
 
 에셋 준비 후 저장소 루트에서 `node --test tests/spectator-sprite-scale.test.mjs tests/battle-actor-renderer.test.mjs`를 실행한다. [관전 회귀 테스트](../../../tests/spectator-sprite-scale.test.mjs)는 `guard`, `pursuer`, `captain`을 같은 기준 높이로 일반 전투와 비교하고 플레이어·동료 및 키 미등록 거인의 계산도 확인한다.
 
+실제 화면에서는 같은 턴의 준비 또는 복귀 자세에서 무기와 그림자를 제외하고 정수리부터 발 접지선까지 잰다. 일반 전투와 관전 각각에서 `적 높이 ÷ 가람 높이 × 100`이 반올림 전에 설정값 대비 ±1%p 이내인지 확인한다. 예를 들어 110%이면 두 화면 모두 109~111%여야 한다. 이 허용 범위는 화면 측정에만 적용하며 배율 계산과 회귀 테스트의 기준은 유지한다.
+
 ## 게임 개체 등록과 재생
 
 원본 PNG와 메타데이터를 에셋 저장소에 등록하고 프론트엔드의 `sprite-assets.lock.yaml`에 원본 경로와 SHA-256을 고정한다. 시트와 재생 설정은 에셋 DB에서 관리한다. 빌드는 캐릭터별 `ledger/actors/<유형>-<ID>.yaml`을 읽고 [actor-ledger.lock.yaml](../../../actor-ledger.lock.yaml)로 검증한다. 시트별 출처와 신체 기준·그림자는 `sprite_sheet_versions.source_metadata`에서 가져온다. 개별 잠금에는 PNG 경로와 애니메이션 논리 경로를 각각 해당 버전의 해시와 함께 등록한다. 아래 설정 이름은 DB에서 생성한 값이다. 아래 경로는 에셋 저장소 기준이다.
