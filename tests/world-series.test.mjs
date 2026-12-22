@@ -8,7 +8,7 @@ const {outputFiles} = await build({entryPoints:['src/ui/WorldSeriesStatus.tsx'],
   format:'esm', platform:'node', jsx:'automatic', jsxImportSource:'preact'});
 const {WorldSeriesStatus} = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
 function text(node) {
-  if (typeof node === 'string') return node;
+  if (typeof node === 'string' || typeof node === 'number') return String(node);
   if (Array.isArray(node)) return node.map(text).join(' ');
   return node?.props ? text(node.props.children) : '';
 }
@@ -24,10 +24,13 @@ test('남은 에피소드와 이용 자격은 현재 시즌의 서버 응답을 
     reason:'INCOMPLETE', remaining:[{id:'last', ko:'남은 약속', en:'The Remaining Promise'}]}};
   assert.match(display(me), /남은 에피소드 1개.*남은 약속/);
   assert.match(display(me, 'en'), /Episodes remaining: 1.*The Remaining Promise/);
-  assert.match(display(me), /월드 시리즈는 준비 중입니다/);
+  assert.match(display(me), /월드 스토리는 준비 중입니다/);
+  me.worldSeries.progress={number:1,completed:3,total:10,percent:30};
+  assert.match(display(me), /시즌 1.*3\/10.*30%/);
+  assert.match(display({...me,playMode:'WORLD_STORY'}), /모든 맵/);
   me.worldSeries = {seasonId:'initial', serviceStatus:'PREPARING', qualified:true, unlocked:false, reason:null, remaining:[]};
-  assert.match(display(me), /월드 시리즈는 준비 중입니다.*이용 자격을 얻었습니다/);
-  assert.match(display(me, 'en'), /World Series is in development.*qualified/);
+  assert.match(display(me), /월드 스토리는 준비 중입니다.*이용 자격을 얻었습니다/);
+  assert.match(display(me, 'en'), /World Story is in development.*qualified/);
   me.worldSeries = {...me.worldSeries, serviceStatus:'OPEN', unlocked:true};
   assert.doesNotMatch(display(me), /준비 중|서비스 개방 후/);
   assert.match(display(me), /이용 자격을 얻었습니다/);

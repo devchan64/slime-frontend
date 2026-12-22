@@ -779,3 +779,31 @@ test('토큰 서버 503은 갱신을 재시도하고 갱신 후 티켓 인증이
     assert.equal(calls,2);
   } finally { client.disconnect(); }
 });
+
+test('캐릭터 전환 결과를 서버에서 다시 읽고 새 세대로 연결한다', async () => {
+  for (const denied of [false, true]) {
+    const client = new Client();
+    const before = {me:{id:'first'}, generation:4, serverTime:100};
+    const after = denied ? before : {me:{id:'second'}, generation:6, serverTime:101};
+    client.stopped=false;
+    client.tokens={user_id:'first',access_token:'token'};
+    client.state=before;
+    const connected=[];
+    client.request=async (path,body)=>{
+      if (path==='/v1/game/state') return after;
+      assert.equal(path,'/v2/players/me/story-characters');
+      assert.deepEqual(body,{fromPlayerId:'first',generation:4,seasonId:'second',mode:'SEASON'});
+      if (denied) throw new Error('locked');
+      return {user_id:'second',generation:6};
+    };
+    client.scheduleRefresh=()=>{};
+    client.connect=async ()=>connected.push(client.state.me.id);
+    const result=client.switchStoryCharacter('second','SEASON');
+    if (denied) await assert.rejects(result,/locked/);
+    else await result;
+    assert.deepEqual(connected,[after.me.id]);
+    assert.equal(client.tokens.user_id,after.me.id);
+    assert.equal(client.state.generation,after.generation);
+    client.disconnect();
+  }
+});

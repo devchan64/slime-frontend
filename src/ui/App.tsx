@@ -182,6 +182,7 @@ export function App() {
     client.onState = (s) => {
       serverOffset.current = s.serverTime * 1000 - Date.now();
       const previous = stateRef.current;
+      if (previous && previous.me.id !== s.me.id) { setPlayerPage("select"); setName(""); }
       if (s.me.lastFieldInterruption?.battleId
           && s.me.lastFieldInterruption.battleId !== previous?.me.lastFieldInterruption?.battleId) {
         stopWalking.current = true;

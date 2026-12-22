@@ -11,7 +11,7 @@ type Scope = 'GENERAL' | 'SEASONAL';
 type Progress = {completedAt:number|null;checklist:Record<string,{count:number}>};
 type Ledger = {id:string;achievementId:string;scope:Scope;seasonId:string|null;amount:number;createdAt:number;sourceType:string};
 type ArchivedAchievementSeason = {catalog:Record<string,Definition>;achievements:Record<string,Progress>;seasonalAchievements:Record<string,Progress>;cpLedger:Ledger[];spLedger:Ledger[]};
-type Data = {history:Record<string,ArchivedAchievementSeason>;catalog:Record<string,Definition>;progress:Record<string,Progress>;season:string;seasonDisplay?:{number:number;names:Record<'ko'|'en',string>}|null;skills:Record<string,SkillDefinition>;cp:number;sp?:number;cpLedger:Ledger[];spLedger:Ledger[]};
+type Data = {history:Record<string,ArchivedAchievementSeason>;catalog:Record<string,Definition>;progress:Record<string,Progress>;season:string;storyProgress?:{percent:number}|null;seasonDisplay?:{number:number;names:Record<'ko'|'en',string>}|null;skills:Record<string,SkillDefinition>;cp:number;sp?:number;cpLedger:Ledger[];spLedger:Ledger[]};
 export function AchievementsPage({client,disabled,onReturn}:{client:Client;disabled:boolean;onReturn:()=>unknown}){
   const {t,locale}=useTranslation();
   const [data,setData]=useState<Data|null>(null);
@@ -26,7 +26,7 @@ export function AchievementsPage({client,disabled,onReturn}:{client:Client;disab
   useEffect(()=>{
     let cancelled=false;setAchievementRequestNotice('');setData(null);setSelectedHistorySeason('');resetAchievementPages();
     Promise.all([client.request('/v1/achievements'),client.request('/v2/players/me/achievements')])
-      .then(([catalog,progress])=>{validateAchievementCatalogRecords(catalog.achievements);validateAchievementRewardLedger(progress.cpLedger);validateAchievementRewardLedger(progress.spLedger === undefined ? [] : progress.spLedger);const currentHistoryRecords=progress.history === undefined ? {} : progress.history;validateAchievementSeasonHistory(currentHistoryRecords);if(!cancelled)setData({history:currentHistoryRecords,catalog:catalog.achievements,progress:progress.achievements,season:progress.seasonId,seasonDisplay:progress.seasonDisplay,skills:catalog.skillDefinitions ?? {},cp:progress.cp,sp:progress.sp,cpLedger:progress.cpLedger,spLedger:progress.spLedger ?? []});})
+      .then(([catalog,progress])=>{validateAchievementCatalogRecords(catalog.achievements);validateAchievementRewardLedger(progress.cpLedger);validateAchievementRewardLedger(progress.spLedger === undefined ? [] : progress.spLedger);const currentHistoryRecords=progress.history === undefined ? {} : progress.history;validateAchievementSeasonHistory(currentHistoryRecords);if(!cancelled)setData({history:currentHistoryRecords,catalog:catalog.achievements,progress:progress.achievements,season:progress.seasonId,seasonDisplay:progress.seasonDisplay,storyProgress:progress.storyProgress,skills:catalog.skillDefinitions ?? {},cp:progress.cp,sp:progress.sp,cpLedger:progress.cpLedger,spLedger:progress.spLedger ?? []});})
       .catch(currentRequestError=>{if(!cancelled)setAchievementRequestNotice(currentRequestError as Error);});
     return ()=>{cancelled=true;};
   },[client,attempt]);
@@ -62,7 +62,7 @@ export function AchievementsPage({client,disabled,onReturn}:{client:Client;disab
       {selectedHistoryRecord&&<p role="status">{t('achievements.archivedHelp')}</p>}
       <section class="card" aria-label={t(`achievements.${scope.toLowerCase()}`)}>
         <h2>{t(`achievements.${scope.toLowerCase()}`)} <small>{t('achievements.completedCount',{done:completed,total:items.length})}</small></h2>
-        {scope==='SEASONAL'&&!selectedHistoryRecord&&<p>{t('achievements.season',{season:data.seasonDisplay ? `${data.seasonDisplay.number} · ${data.seasonDisplay.names[locale]}` : data.season})}</p>}
+        {scope==='SEASONAL'&&!selectedHistoryRecord&&<p>{t('achievements.season',{season:data.seasonDisplay ? `${data.seasonDisplay.number} · ${data.seasonDisplay.names[locale]}${data.storyProgress ? " · "+data.storyProgress.percent+"%" : ""}` : data.season})}</p>}
         {achievementPageCount>1&&<nav class="record-page-navigation" aria-label={t('achievements.pagination')}>
           <button class="secondary" disabled={currentAchievementPage===0} onClick={()=>setCurrentAchievementPage(currentPageIndex=>currentPageIndex-1)}>{t('achievements.previous')}</button>
           <span role="status">{t('achievements.page',{page:currentAchievementPage+1,total:achievementPageCount})}</span>

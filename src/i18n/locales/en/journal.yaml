@@ -1,6 +1,6 @@
 title: "Quest journal"
 mainCategory: "Main"
-timedCategory: "Seasonal & random"
+timedCategory: "Timed & random"
 refiningCategory: "Refining"
 help: Accepted and completed quests. Material counts reflect the last refresh.
 refresh: Refresh
@@ -17,7 +17,7 @@ finishedAt: 'Completed: {time}'
 materialsReady: Materials are ready. NPC location, citizenship and other requirements are checked again when delivering.
 
 capacity: 'Accepted quests: {count} / {limit}'
-capacityHelp: Main, seasonal, and random quests share this limit. Completed quests do not count.
+capacityHelp: Main, timed, and random quests share this limit. Completed quests do not count.
 capacityFull: The acceptance limit is full. Complete an active quest to accept another.
 
 showDestination: Show delivery town

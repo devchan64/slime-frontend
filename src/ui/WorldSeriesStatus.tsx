@@ -17,6 +17,8 @@ export function WorldSeriesStatus({me, locale, t}: Props) {
     : current && access.reason === 'CATALOG_UNAVAILABLE' ? 'player.seriesUnavailable' : 'player.seriesUnverified';
 
   return <section class="world-series-status" aria-label={t('player.seriesTitle')}>
+    {current && access.progress && <p>{t('player.storySeason',{number:access.progress.number})} · {`${access.progress.completed}/${access.progress.total} (${access.progress.percent}%)`}</p>}
+    <p>{t(me.playMode==='WORLD_STORY' ? 'player.worldMaps' : 'player.storyMaps')}</p>
     <h3>{t('player.seriesTitle')}</h3>
     {preparing && <p><strong>{t('player.seriesPreparing')}</strong></p>}
     <p role="status">{t(message)}</p>

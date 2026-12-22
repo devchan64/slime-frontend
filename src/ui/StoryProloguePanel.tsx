@@ -153,7 +153,7 @@ export function StoryProloguePanel({currentPlayerData, currentFieldMap, actionsA
   </>;
   return <section class="story-scene" aria-live="polite">
     <div class="story-scene-heading">
-      <small>{t('journal.storyChapter')}</small>
+      <small>{currentPlayerData.worldSeries?.progress && currentPlayerData.worldSeries.progress.number > 1 ? t('player.storySeason', {number:currentPlayerData.worldSeries.progress.number}) : t('journal.storyChapter')}</small>
       <h3>{currentSceneProgress?.title ?? t('journal.sceneTitle')}</h3>
     </div>
     {currentSceneProgress?.stage !== 'PLAY' && currentSceneProgress?.illustration && <img key={currentSceneProgress.illustration} src={(import.meta.env.VITE_API_BASE_URL || '') + currentSceneProgress.illustration}

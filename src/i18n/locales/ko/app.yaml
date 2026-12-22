@@ -10,9 +10,9 @@ playerCreate: "플레이어 생성"
 myPlayer: "내 플레이어"
 continueAdventure: "이 플레이어로 모험을 이어가세요."
 playerSettings: "플레이어 설정"
-playerLimit: "플레이어 1 / 1 · 계정당 한 명의 플레이어를 사용할 수 있습니다."
+playerLimit: 시즌별로 한 명의 캐릭터를 저장합니다. 캐릭터 설정에서 전환할 수 있습니다.
 noPlayer: "아직 플레이어가 없습니다. 첫 모험가를 만들어 주세요."
-createLimit: "계정당 한 명의 플레이어를 생성할 수 있습니다."
+createLimit: 이 시즌에 사용할 캐릭터를 한 명 생성합니다.
 creating: "생성 중…"
 mapMenu: "맵 메뉴"
 battleMap: "전투필드 카드"

@@ -4,6 +4,7 @@ import {CostumeDescription} from './CostumeDescription';
 import {SubstituteHuntPanel} from './SubstituteHuntPanel';
 import {HuntLedgerPanel} from './HuntLedgerPanel';
 import {SkillActionProgression} from './SkillActionProgression';
+import {StoryCharacterSelection} from './StoryCharacterSelection';
 import {WorldSeriesStatus} from "./WorldSeriesStatus";
 import {PlayerCitizenships} from "./PlayerCitizenships";
 import { useTranslation } from "../i18n";
@@ -69,6 +70,8 @@ export function PlayerSettings({ me, disabled, command, expanded = false, initia
       </dl>
       <PlayerCitizenships currentCitizenshipSummary={me.citizenshipSummary} />
       <WorldSeriesStatus me={me} locale={locale} t={t} />
+      {gameSessionClient && <StoryCharacterSelection key={me.id+me.playMode} client={gameSessionClient}
+        disabled={disabled || (locked && me.mode!=="AWAY")} world={me.playMode==='WORLD_STORY'} />}
     </section>
     <section class="player-growth" aria-label={t("player.growth")}>
       {category !== 'equipment' && category !== 'hunts' && <><div class="growth-heading"><div><span class="player-kicker">{t("player.direction")}</span><h3>{t("player.growth")}</h3></div>

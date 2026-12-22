@@ -507,6 +507,42 @@ export class Client {
     this.socket = null;
     ws?.close();
   }
+  async switchStoryCharacter(seasonId:string, mode:'SEASON'|'WORLD_STORY') {
+    if (!this.tokens || !this.state || this.stopped) throw new LocalizedError('network.sessionChanged');
+    const body={fromPlayerId:this.state.me.id,generation:this.state.generation,seasonId,mode};
+    const tokens=this.tokens;
+    this.disconnect();
+    const revision=this.sessionRevision;
+    let failure:unknown;
+    let session;
+    try {
+      session=await this.request('/v2/players/me/story-characters',body,'POST');
+    } catch (error) {
+      // 전환 응답이 유실되어도 실제 선택된 캐릭터로 다시 연결한다.
+      failure=error;
+    }
+    if (revision!==this.sessionRevision) return;
+    try {
+      const state:State=await this.request('/v1/game/state');
+      if (revision!==this.sessionRevision) return;
+      if (session && (session.user_id!==state.me.id || session.generation!==state.generation))
+        throw new LocalizedError('network.sessionChanged');
+      this.acceptServerTimestamp(state);
+      this.tokens={...tokens,user_id:state.me.id};
+      this.state=state;
+      this.onState(state);
+      this.stopped=false;
+      this.scheduleRefresh();
+      await this.connect();
+    } catch (error) {
+      if (revision===this.sessionRevision) {
+        this.disconnect();
+        this.onStatus(false,new LocalizedError('network.sessionChanged'),true);
+      }
+      throw error;
+    }
+    if (failure) throw failure;
+  }
   async logout(): Promise<boolean> {
     // 이 로그아웃이 발생시킨 소켓 만료가 HTTP 전환 완료를 무효화하지 않게 한다.
     this.disconnect();

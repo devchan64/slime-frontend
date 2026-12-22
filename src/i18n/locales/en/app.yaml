@@ -10,9 +10,9 @@ playerCreate: "Create player"
 myPlayer: "My player"
 continueAdventure: "Continue your adventure with this player."
 playerSettings: "Player settings"
-playerLimit: "Player 1 / 1 · One player is available per account."
+playerLimit: Each season saves one character. Switch characters in settings.
 noPlayer: "You have no player yet. Create your first adventurer."
-createLimit: "You can create one player per account."
+createLimit: Create one character for this season.
 creating: "Creating…"
 mapMenu: "Map menu"
 battleMap: "Battle map"

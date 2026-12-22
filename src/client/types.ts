@@ -132,7 +132,7 @@ export type State = {
     storyPrologue?: {
       eventMaze?: {rows:string[]; elevations?:number[][]; partitions?:[number,number][]; x:number; y:number; target:string; hint:string; moves:Record<string,string>; revision:number};
       recommendedPower?: number; playerPower?: number;
-      storyId: 'MS-01'; contentVersion: 1 | 2; sceneId: string; illustration?: string | null; title?: string; canSkip?: boolean; readLines?: [string,string][]; speaker?: string; speakerPortrait?: string; line?: string; options?: Record<string,string>; optionOrder?: string[]; observations?: string[]; objective?: string; objectiveAction?: string; objectiveLabel?: string; destination?: Position & {mapId:string}; stage: 'PLAY' | 'CHOICE' | 'RESULT' | 'COMPLETE';
+      storyId: string; contentVersion: 1 | 2; sceneId: string; illustration?: string | null; title?: string; canSkip?: boolean; readLines?: [string,string][]; speaker?: string; speakerPortrait?: string; line?: string; options?: Record<string,string>; optionOrder?: string[]; observations?: string[]; objective?: string; objectiveAction?: string; objectiveLabel?: string; destination?: Position & {mapId:string}; stage: 'PLAY' | 'CHOICE' | 'RESULT' | 'COMPLETE';
       locationLabel?: string; narration?: string; propImage?: {url:string; alt:string; kind?: 'scene'}; question?: string | null; records?: [string,string][];
       readingTurns?: {speaker:string; line:string; speakerPortrait?:string; propImage?:{url:string; alt:string; kind:'scene'}}[];
       beatIndex?:number;
@@ -182,7 +182,9 @@ export type State = {
     cpGeneral: number;
     cpSeasonal: number;
     achievementSeasonId?: string;
+    playMode?: 'SEASON' | 'WORLD_STORY';
     worldSeries?: {
+      progress?: {number:number;storyId:string;completed:number;total:number;percent:number;endingReached:boolean} | null;
       serviceStatus: 'PREPARING' | 'OPEN';
       qualified: boolean;
       seasonId: string;
