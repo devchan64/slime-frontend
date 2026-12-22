@@ -1017,10 +1017,10 @@ files:
   sha256: e7ef91ac41e41ab114a8ad446c2c5f3feee2aa1633c1599d8699517719981feb
 - path: assets/characters/default/longsword-slash-v1/slash-v1.animation.json
   source_path: assets/characters/default/animations/light-leather/longsword-slash/slash-v1.animation.json
-  sha256: d27d403db70a12a013d849e39a7c1f14722395061cb0caae385da4eab2773428
+  sha256: b34a2e3f621be6cb54a91684b9cfe9849e5846bd919ed0d75b1a5c960d49ddba
 - path: assets/characters/default/longsword-slash-v1/slash-v1.png
   source_path: assets/characters/default/animations/light-leather/longsword-slash/slash-v1.png
-  sha256: 1c9992ab496d825bc406812e69f0a39d9b58b5e1339e1eb56129f71618727a8a
+  sha256: 53a6816b4796225208db7e62dc4da51ffa666ae634f2dc67352ee8228559b1dd
 - path: assets/monsters/registered/field-rabbit/idle-v1/sheet.png
   source_path: assets/sprites/monsters/registered/field-rabbit/idle-v1/sheet.png
   sha256: e7aee9f5f9ed5cc8d3294d616beef276bc3a78cc06830622cb3b014061ca151c
