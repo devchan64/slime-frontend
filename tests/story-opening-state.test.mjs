@@ -1,8 +1,11 @@
+import {readFileSync} from 'node:fs';
+import {parse} from 'yaml';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 
 const currentModuleBuild=await build({stdin:{contents:"export * from './StoryProloguePanel'; export * from './WorldDrawer'; export * from './journalRecords'; export * from './StoryScreenPlayer'; export {playbackHooks} from 'preact/hooks';",resolveDir:process.cwd()+'/src/ui'},bundle:true,write:false,format:'esm',platform:'node',jsx:'automatic',jsxImportSource:'preact',define:{'import.meta.env':'{}'},plugins:[{name:'story-opening-dependencies',setup(currentBuildContext){
+  currentBuildContext.onLoad({filter:/scenery[.]asset-list[.]yaml$/}, ({path}) => ({loader:"json", contents:JSON.stringify(parse(readFileSync(path,"utf8")))}));
   currentBuildContext.onResolve({filter:/^preact\/hooks$|^\.\.\/i18n$/},currentImportValue=>({path:currentImportValue.path,namespace:'story-opening-test'}));
   currentBuildContext.onLoad({filter:/.*/,namespace:'story-opening-test'},currentImportValue=>({loader:'js',contents:currentImportValue.path==='preact/hooks'?`
     export const playbackHooks={};
@@ -361,4 +364,17 @@ test('조우 직전 내 전투력이 빠져도 권장치는 남고 부족분은 
   assert.equal(currentPowerLabel.props.children,currentPlayerPower===undefined?'journal.storyRecommendedPower':'journal.storyPower');
   assert.equal(!!findStoryNode(currentPowerNotice,currentNode=>currentNode.props?.children==='journal.storyPowerHint'),currentPlayerPower===97);
  }
+});
+
+test('미로는 높은 벽과 평지에 놓인 파티션을 따로 그린다', () => {
+  const eventMaze = {rows:['#S#'], elevations:[[2,0,0]], partitions:[[2,0]],
+    target:'D', x:1, y:0, moves:{S:'MAZE_DEPOT_0_S'}};
+  const panel = renderOpeningPanel({storyPrologue:{stage:'PLAY', eventMaze}});
+  const component = findStoryNode(panel, node => node.props?.maze === eventMaze);
+  const map = component.type(component.props);
+  const fence = findStoryNode(map, node => node.type === 'image');
+  assert.equal(fence.props.href, 'assets/billboards/town-low-fence-v1.png');
+  assert.equal(fence.props.x, 48);
+  assert.ok(findStoryNode(map, node => node.props?.transform === 'translate(0 -6)'));
+  assert.equal(findStoryNode(map, node => node.props?.['aria-label'] === 'journal.mazeEast').props.disabled, true);
 });

@@ -134,7 +134,7 @@ pastRecords: 종료 기록
 enoughItems: 충족
 missingItems: 부족
 resumeFieldMovement: 필드에서 직접 이동
-mazeKey: "● 현재 위치 · ◆ 목적지"
+mazeKey: "● 현재 위치 · ◆ 목적지 · 울타리 통행 금지"
 mazeNorth: "북쪽으로 이동"
 mazeSouth: "남쪽으로 이동"
 mazeEast: "동쪽으로 이동"
