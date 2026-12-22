@@ -1594,6 +1594,20 @@ label > input:is([type="checkbox"], [type="radio"]) { width: auto; min-height: 0
 .story-image-error > div { user-select: text; }
 .story-image-error button { min-height: 44px; margin: 0 .5rem .5rem 0; }
 .story-image-viewer .story-image-error { padding-bottom: 6rem; }
+@keyframes story-reveal {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .story-reader, .story-field-caption { animation: story-reveal 240ms ease-out; }
+  .story-reader .story-opening > img[aria-busy="true"] { opacity: 0; }
+  .story-reader .story-opening > img[aria-busy="false"],
+  .story-image-trigger[aria-busy="false"] > img { animation: story-reveal 300ms ease-out; }
+
+  /* 기존 연출의 캔버스 불투명도와 별개로 준비 중 밝기만 조절한다. */
+  .canvas-wrap canvas { transition: filter 320ms ease-out; }
+  .canvas-wrap canvas.story-loading { filter: brightness(.65); transition-duration: 180ms; }
+}
 .story-reader button.story-image-trigger {
   display: grid; place-items: center; width: 100%; padding: 0; border: none; background: transparent; cursor: zoom-in;
 }

@@ -126,7 +126,7 @@ export function StoryProloguePanel({currentPlayerData, currentFieldMap, actionsA
   if (openingIsPending || replayingOpening) return <section class="story-opening">
     {pendingRewardSection}
     {loadError && <button class="secondary compact" onClick={() => { setLoadError(false); setAttempt(value => value + 1); }}>{t('journal.retryImage')}</button>}
-    {sessionFrames && <img key={playback.frameKey} width="960" height="640" style={{width:'100%',height:'auto',display:'block'}}
+    {sessionFrames && <img key={playback.frameKey} aria-busy={!playback.frameReady && !playback.failed} width="960" height="640" style={{width:'100%',height:'auto',display:'block'}}
       src={(import.meta.env.VITE_API_BASE_URL || '') + playback.frame.url}
       alt={t(`journal.openingFrame${openingFrameIndex + 1}`)}
       onLoad={playback.onLoad} onError={playback.onError} />}

@@ -246,7 +246,7 @@ export class MainScene extends Phaser.Scene {
     if(!this.fieldDirection||!this.fieldPlayback)return;
     if(action==="skip"){
       if(!finished&&!this.canSkipFieldDirection)return;
-      this.waitingForField=false;
+      this.setStoryLoading(false);
       this.fieldDirection.skip();
       this.updateStoryCaption();
       this.game.canvas.style.removeProperty("opacity");
@@ -261,6 +261,10 @@ export class MainScene extends Phaser.Scene {
     }
     this.onFieldPlayback?.(this.fieldPlayback);
   }
+  private setStoryLoading(waiting: boolean) {
+    this.waitingForField = waiting;
+    this.game?.canvas?.classList?.toggle("story-loading", waiting);
+  }
   private updateFieldPlayback(){
     const track=this.fieldDirection;
     if(!track||!this.fieldPlayback)return;
@@ -269,7 +273,7 @@ export class MainScene extends Phaser.Scene {
       if(this.preparedLocation!==this.state?.location.id||this.preparedStoryDirection!==track||
          this.fieldPlayback==="paused")return;
       track.resume(now);
-      this.waitingForField=false;
+      this.setStoryLoading(false);
     }
     const frame=track.sample(now);
     if(!frame){
@@ -919,7 +923,7 @@ export class MainScene extends Phaser.Scene {
       this.activeStoryMusic=undefined;
       // 같은 필드에서도 첫 등장 시 시트 디코딩이 끝나기 전에는 연출 시간을 소비하지 않는다.
       this.preparedStoryDirection=null;
-      this.waitingForField=!!track;
+      this.setStoryLoading(!!track);
       if(this.waitingForField)track?.pause(storyTime);
       this.fieldPlayback=track?"playing":null;
       this.onFieldPlayback?.(this.fieldPlayback);

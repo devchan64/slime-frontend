@@ -45,6 +45,7 @@ export function useStoryPresentation(presentation: StoryPresentation, enabled: b
   }
   return {
     frame, frameKey, position, last, playing, rate, selectFrame,
+    frameReady: ready === frameKey,
     onLoad: () => setReady(frameKey),
     onError: () => { setPlaying(false); setFailed(frameKey); },
     failed: failed === frameKey,
