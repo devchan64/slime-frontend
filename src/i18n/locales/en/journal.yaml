@@ -134,3 +134,8 @@ pastRecords: Past records
 enoughItems: Ready
 missingItems: Missing
 resumeFieldMovement: Move on the field
+mazeKey: "● You · ◆ Destination"
+mazeNorth: "Move north"
+mazeSouth: "Move south"
+mazeEast: "Move east"
+mazeWest: "Move west"

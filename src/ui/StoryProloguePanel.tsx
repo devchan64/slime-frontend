@@ -1,3 +1,4 @@
+import {StoryEventMaze} from './StoryEventMaze';
 import {protagonistName} from '../client/protagonist';
 import {StoryScreenPlayer, storySpeakerLabel} from './StoryScreenPlayer';
 import {useStoryPresentation, type StoryPresentation} from './storyPresentation';
@@ -145,6 +146,11 @@ export function StoryProloguePanel({currentPlayerData, currentFieldMap, actionsA
     {currentStoryError && <p role="alert">{noticeText(currentStoryError, locale, t)}</p>}
   </section>;
   if (currentSceneProgress === undefined) return <>{pendingRewardSection}{currentStoryError && <p role="alert">{noticeText(currentStoryError, locale, t)}</p>}<p>{t('journal.storyPending')}</p></>;
+  const maze = currentSceneProgress?.eventMaze;
+  if (maze && Object.keys(maze.moves).length) return <>
+    <StoryEventMaze maze={maze} disabled={sceneActionsDisabled} move={submitSceneAction}/>
+    {currentStoryError && <p role="alert">{noticeText(currentStoryError, locale, t)}</p>}
+  </>;
   return <section class="story-scene" aria-live="polite">
     <div class="story-scene-heading">
       <small>{t('journal.storyChapter')}</small>
