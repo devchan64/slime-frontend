@@ -249,17 +249,34 @@ test('서린 대기·걷기는 v1 등록 쌍만 잠그고 v2는 폐기 이력으
   }
 });
 
-test('초보 길드원의 대여 ID와 역할은 동일한 야외 대기 시트를 사용한다',async()=>{
+test('초보 길드원의 대여 ID와 역할은 같은 야외 대기·걷기 시트를 사용하고 정지하면 대기로 복귀한다',async()=>{
   const {outputFiles}=await build({entryPoints:['src/game/story-actors.ts'],bundle:true,write:false,format:'esm'});
-  const {companionMotion,resolveStoryActorId}=await import('data:text/javascript;base64,'+Buffer.from(outputFiles[0].text).toString('base64'));
-  const {idle}=companionMotion('guild-novice');
+  const {companionMotion,resolveStoryActorId,renderCompanionMotion}=await import('data:text/javascript;base64,'+Buffer.from(outputFiles[0].text).toString('base64'));
+  const actions=companionMotion('guild-novice');
+  const {idle,walk}=actions;
   for(const id of ['guild:novice','guildNovice','초보 길드원']){
     assert.equal(resolveStoryActorId(id),'guild-novice');
-    assert.equal(companionMotion(id).idle,idle);
+    assert.equal(companionMotion(id),actions);
   }
-  assert.equal(idle.sheet.meta.animationId,'character.guild-novice.idle');
-  assert.equal(idle.clip.direction,'down_right');
-  assert.equal(idle.clip.loop,true);
-  assert.equal(idle.clip.frames.length,12);
-  assert.equal(idle.clip.frames.reduce((total,frame)=>total+frame.durationMs,0),2000);
+  const textures=createStoryTextureManager();
+  for(const [action,binding] of Object.entries({idle,walk})){
+    assert.equal(binding.sheet.meta.animationId,'character.guild-novice.'+action);
+    assert.equal(binding.clip.direction,'down_right');
+    assert.equal(binding.clip.loop,true);
+    assert.equal(binding.clip.frames.length,12);
+    assert.equal(binding.clip.frames.reduce((total,frame)=>total+frame.durationMs,0),2000);
+    const png=readFileSync(new URL('../../slime-assets/assets/characters/guild-novice/animations/'+action+'/'+action+'-main.png',import.meta.url));
+    textures.addCanvas(binding.sheet.key,{width:png.readUInt32BE(16),height:png.readUInt32BE(20)});
+  }
+  const image={scene:{textures},texture:{key:''},frame:{name:''},flipX:false,
+    setTexture(key,name){this.texture.key=key;return this.setFrame(name);},
+    setFrame(name){this.frame.name=name;return this;},setOrigin(){return this;},
+    setFlipX(value){this.flipX=value;return this;},setScale(value){this.scale=value;return this;}};
+  for(const elapsed of [undefined,0,500,2000,undefined]){
+    const expected=elapsed===undefined?'idle':'walk';
+    assert.equal(renderCompanionMotion(image,actions,80,0,elapsed,false),expected);
+    assert.equal(image.texture.key,actions[expected].sheet.key);
+    assert.equal(image.scale,80/actions[expected].bodyHeight);
+    assert.ok(image.frame.name.endsWith(':'+expected+'.'+(elapsed===500?3:0)));
+  }
 });
