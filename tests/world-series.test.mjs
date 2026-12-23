@@ -19,14 +19,16 @@ function display(me, locale='ko') {
   return text(WorldSeriesStatus({me, t, locale}));
 }
 
-test('남은 에피소드와 이용 자격은 현재 시즌의 서버 응답을 따른다', () => {
+test('남은 에피소드와 이용 자격은 현재 스토리의 서버 응답을 따른다', () => {
   const me = {achievementSeasonId:'initial', worldSeries:{seasonId:'initial', serviceStatus:'PREPARING', qualified:false, unlocked:false,
     reason:'INCOMPLETE', remaining:[{id:'last', ko:'남은 약속', en:'The Remaining Promise'}]}};
   assert.match(display(me), /남은 에피소드 1개.*남은 약속/);
   assert.match(display(me, 'en'), /Episodes remaining: 1.*The Remaining Promise/);
   assert.match(display(me), /오픈월드는 준비 중입니다/);
   me.worldSeries.progress={number:1,completed:3,total:10,percent:30};
-  assert.match(display(me), /시즌 1.*3\/10.*30%/);
+  assert.match(display(me), /가람편.*3\/10.*30%/);
+  assert.match(display(me,'en'), /Garam’s Story.*30%/);
+  assert.match(display({...me,worldSeries:{...me.worldSeries,progress:{...me.worldSeries.progress,number:2}}}), /캐릭터 스토리 2/);
   assert.match(display({...me,playMode:'WORLD_STORY'}), /모든 맵/);
   me.worldSeries = {seasonId:'initial', serviceStatus:'PREPARING', qualified:true, unlocked:false, reason:null, remaining:[]};
   assert.match(display(me), /오픈월드는 준비 중입니다.*이용 자격을 얻었습니다/);

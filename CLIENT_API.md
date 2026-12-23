@@ -93,7 +93,7 @@ node scripts/text-client.mjs --help
 
 ## 광고 확인과 채팅 연결
 
-주인공 이름은 현재 시즌의 서버 응답에서 가져온다. 기존 플레이어의 `name`은 계정 닉네임으로 사용하며 채널·전투·관전 채팅과 귓속말에는 `닉네임 (주인공 이름)`으로 표시한다. 계정 식별에는 기존 ID를 사용한다.
+주인공 이름은 현재 스토리의 서버 응답에서 가져온다. 기존 플레이어의 `name`은 계정 닉네임으로 사용하며 채널·전투·관전 채팅과 귓속말에는 `닉네임 (주인공 이름)`으로 표시한다. 계정 식별에는 기존 ID를 사용한다.
 
 맵 입장 후 `POST /v1/sponsorship/attempts`에 빈 객체를 전송한다. 응답의 `displayUrl`에 `attemptId` 쿼리를 붙여 표시하며 같은 API를 2초 간격으로 조회한다. 현재 상태의 `generation`, `epoch`, `location.chatRoomId`와 응답이 일치해야 한다. 클라이언트가 완료를 신고하는 API는 없다.
 
@@ -276,28 +276,30 @@ GUI와 동일한 소유 목록 검증기를 사용합니다. 비공개 거래 ID
 
 ## 오픈월드 자격 조회
 
-스토리 한 시즌의 모든 에피소드와 엔딩을 완료하면 오픈월드 개방 후 계정당 전용 캐릭터 한 명을 생성할 수 있다. `GET /v2/players/me/story-characters`에서 `dedicated`와 `worldStory`가 모두 참인 항목만 오픈월드에 입장한다. 같은 경로의 POST에 `fromPlayerId`, `generation`, `seasonId: "open_world"`, `mode: "WORLD_STORY"`를 전달한다. 최초 생성 시에만 `nickname`(공백 제거 후 1~20자)을 추가한다. 이후 `worldBound`가 참인 전용 캐릭터로 재입장하며 삭제 후 다시 생성할 수 있다.
+캐릭터 스토리 하나의 모든 에피소드와 엔딩을 완료하면 오픈월드 개방 후 계정당 전용 캐릭터 한 명을 생성할 수 있다. `GET /v2/players/me/story-characters`에서 `dedicated`와 `worldStory`가 모두 참인 항목만 오픈월드에 입장한다. 같은 경로의 POST에 `fromPlayerId`, `generation`, `seasonId: "open_world"`, `mode: "WORLD_STORY"`를 전달한다. 최초 생성 시에만 `nickname`(공백 제거 후 1~20자)을 추가한다. 이후 `worldBound`가 참인 전용 캐릭터로 재입장하며 삭제 후 다시 생성할 수 있다.
 
 `POST /v2/players/me/story-characters/open-world/delete`에는 현재 세션의 `fromPlayerId`와 `generation`, 목록에서 확인한 전용 캐릭터의 `characterId`, 직접 입력한 이름 `confirmation`을 전달한다. 삭제 후 반환된 `user_id`와 `generation`으로 상태를 다시 확인한다. 사용 중인 전용 캐릭터를 삭제하면 FP를 공유하는 스토리 캐릭터로 복귀한다. 응답을 받지 못했다면 목록을 다시 조회한다. 같은 이름으로 재생성해도 이전 ID로는 삭제할 수 없다.
 
-플레이어 상태의 `me.worldSeries`는 `seasonId`, `serviceStatus`, `qualified`, `unlocked`, `reason`, `remaining`을 제공한다. `serviceStatus`는 오픈월드 전체의 상태다. 현재 `PREPARING`이므로 완료 자격(`qualified`)과 관계없이 이용 가능 여부(`unlocked`)는 거짓이다. 화면에 준비 중 안내와 캐릭터 자격을 함께 표시한다. `OPEN`일 때만 자격을 갖춘 캐릭터가 이용할 수 있다. `reason`은 자격 미충족 사유다. `remaining`은 서버 순서의 미완료 에피소드 목록이며 각 항목은 `{id, ko, en}`이다. 이야기 진행 명령 응답과 재접속·시즌 전환 후 최신 상태로 표시를 갱신한다.
+플레이어 상태의 `me.worldSeries`는 `seasonId`, `serviceStatus`, `qualified`, `unlocked`, `reason`, `remaining`을 제공한다. `serviceStatus`는 오픈월드 전체의 상태다. 현재 `PREPARING`이므로 완료 자격(`qualified`)과 관계없이 이용 가능 여부(`unlocked`)는 거짓이다. 화면에 준비 중 안내와 캐릭터 자격을 함께 표시한다. `OPEN`일 때만 자격을 갖춘 캐릭터가 이용할 수 있다. `reason`은 자격 미충족 사유다. `remaining`은 서버 순서의 미완료 에피소드 목록이며 각 항목은 `{id, ko, en}`이다. 이야기 진행 명령 응답과 재접속·스토리 전환 후 최신 상태로 표시를 갱신한다.
 
 | reason | 표시 |
 |---|---|
-| `null` | 현재 시즌 ID가 일치하고 `qualified`가 참이며 남은 목록이 비어 있을 때만 자격 획득 |
+| `null` | 현재 스토리 저장 키가 일치하고 `qualified`가 참이며 남은 목록이 비어 있을 때만 자격 획득 |
 | `INCOMPLETE` | 전체 완료 필요와 남은 편수·제목 |
-| `CATALOG_UNAVAILABLE` | 시즌 편성 미등록 |
+| `CATALOG_UNAVAILABLE` | 스토리 편성 미등록 |
 | `UNVERIFIED` | 현재 캐릭터의 완료 기록 확인 불가 |
 
-응답 누락·시즌 불일치·모순된 값은 잠금으로 표시한다. 인증된 `GET /v2/players/me/world-series/access`는 본인의 현재 자격을 확인한다. 준비 중에는 자격과 관계없이 403 `WORLD_SERIES_PREPARING`을 반환한다. 개방 후 자격이 있으면 200과 위 객체를 반환하고 미자격이면 403 `WORLD_SERIES_LOCKED`를 반환한다. 세션 만료는 401이다. 조회에 성공해도 거래·레이드가 실행되거나 이후 명령의 권한이 발급되지 않는다.
+응답 누락·스토리 불일치·모순된 값은 잠금으로 표시한다. 인증된 `GET /v2/players/me/world-series/access`는 본인의 현재 자격을 확인한다. 준비 중에는 자격과 관계없이 403 `WORLD_SERIES_PREPARING`을 반환한다. 개방 후 자격이 있으면 200과 위 객체를 반환하고 미자격이면 403 `WORLD_SERIES_LOCKED`를 반환한다. 세션 만료는 401이다. 조회에 성공해도 거래·레이드가 실행되거나 이후 명령의 권한이 발급되지 않는다.
 
-## 시즌 주인공과 성장 기준
+## 스토리 주인공과 성장 기준
+
+첫 번째 캐릭터 스토리(`MS-01`)의 표시명은 가람편이다. `seasonId`와 `achievementSeasonId`는 기존 저장 키로 유지한다.
 
 시작 맵·좌표·시민권·외형·소지금은 서버가 결정한다. 클라이언트는 최초 입장 응답의 현재 맵, `me.position`, `me.citizenshipSummary`, `me.costumeAppearance`, `me.coins`를 사용한다.
 
-저장 슬롯 조회 `GET /v2/players/me/save-slots`의 `seasonId`는 `me.achievementSeasonId`와 같아야 한다. 시즌 정보를 양쪽 모두 생략하는 공개판도 지원한다. 계정·세대·시즌 전환 시 확인 창과 목록을 폐기한다. 다른 시즌의 응답은 표시하지 않고 재로그인을 안내한다. 저장과 복구 신청은 선택 시점의 `expectedRevision`을 전송하며, 처리 후 목록을 다시 읽는다. 복구 신청은 심사 대상 등록만 수행한다.
+저장 슬롯 조회 `GET /v2/players/me/save-slots`의 `seasonId`는 `me.achievementSeasonId`와 같아야 한다. 스토리 정보를 양쪽 모두 생략하는 공개판도 지원한다. 계정·세대·스토리 전환 시 확인 창과 목록을 폐기한다. 다른 스토리의 응답은 표시하지 않고 재로그인을 안내한다. 저장과 복구 신청은 선택 시점의 `expectedRevision`을 전송하며, 처리 후 목록을 다시 읽는다. 복구 신청은 심사 대상 등록만 수행한다.
 
-`me.protagonistNames`는 현재 시즌의 주인공 이름을 `{ko, en}`으로 제공한다. 선택·생성·설정 화면, 대화와 서사 화자 표시에 현재 언어의 이름을 사용한다. 구형 응답에서 이름이 없으면 일반 주인공 호칭을 쓴다. 사용자 별명과 구분한다.
+`me.protagonistNames`는 현재 스토리의 주인공 이름을 `{ko, en}`으로 제공한다. 선택·생성·설정 화면, 대화와 서사 화자 표시에 현재 언어의 이름을 사용한다. 구형 응답에서 이름이 없으면 일반 주인공 호칭을 쓴다. 사용자 별명과 구분한다.
 
 시작 장비·슬롯·레벨·포인트는 서버 상태를 따른다. 성장 비용은 `attributeGrowthBaselines`와 `skillGrowthBaselines`에 기록된 지급 레벨을 기준으로 표시한다. 정찰 위험도 버전 2는 지급 기준을 반영한다. 기존 버전 1과 위험도가 없는 과거 응답도 표시한다.
 

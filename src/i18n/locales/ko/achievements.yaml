@@ -13,20 +13,20 @@ dailyLoginCondition: 한국 시간 기준 오늘 첫 오픈월드 입장 (하루
 dailyLogin: 오픈월드 일일 로그인
 seasonal: "시즌업적"
 completedCount: "{done}/{total} 달성"
-season: "현재 시즌: {season}"
+season: "현재 스토리: {season}"
 empty: "등록된 업적이 없습니다."
 complete: "달성 완료"
 inProgress: "진행 중"
 reward: "보상"
 skill: "스킬 획득: {name}"
 history: "포인트 지급 내역 · {count}건"
-historyHelp: "선택한 시즌과 분류의 지급 기록입니다. CP와 SP는 각각 기록됩니다."
+historyHelp: "선택한 스토리와 분류의 지급 기록입니다. CP와 SP는 각각 기록됩니다."
 noHistory: "아직 지급 내역이 없습니다."
 supplement: "소급 보완 지급"
 awarded: "업적 달성 지급"
-viewSeason: "조회할 시즌"
-currentSeason: "현재 시즌"
-archivedHelp: "이전 시즌의 기록입니다. 당시 보상은 현재 잔고에 포함되지 않으며 다시 지급되지 않습니다."
+viewSeason: "조회할 스토리"
+currentSeason: "현재 스토리"
+archivedHelp: "이전 스토리의 기록입니다. 당시 보상은 현재 잔고에 포함되지 않으며 다시 지급되지 않습니다."
 pagination: 업적 페이지 이동
 historyPagination: 포인트 지급 내역 페이지 이동
 previous: 이전

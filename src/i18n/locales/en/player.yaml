@@ -24,7 +24,7 @@ currencies: "Spend CP on attributes and SP on skills. Seasonal CP is spent first
 category: "Choose a growth category"
 attributes: "Attributes"
 skills: "Skills"
-skillList: "Starting equipment and skills depend on the season’s protagonist. You can change weapons and battle slots. Skills learned later also appear here."
+skillList: "Starting equipment and skills depend on the story’s protagonist. You can change weapons and battle slots. Skills learned later also appear here."
 nextCost: "{category} upgraded {count} times · Next cost: {cost} {currency}"
 noEffect: " · No effect"
 raiseLabel: "Raise {name} from level {level} to {next}, spending {cost} {currency}"
@@ -34,7 +34,7 @@ spend: "Spend {cost} {currency}"
 locked: "You can allocate growth points after the battle or encounter ends."
 saved: "Upgrades are saved immediately. Attribute upgrades increase the next CP cost; skill upgrades increase only that skill’s next SP cost."
 rulesTitle: "Growth rules"
-rules: "Starting CP, SP, attributes and skills depend on the season’s protagonist. Attribute upgrades share a CP cost sequence. Each skill has its own SP sequence. Granted levels do not count as upgrades. The first upgrade costs 1, followed by 2 → 3 → 4 → 6. Skills learned from cards start at level 0. Allocations cannot be undone."
+rules: "Starting CP, SP, attributes and skills depend on the story’s protagonist. Attribute upgrades share a CP cost sequence. Each skill has its own SP sequence. Granted levels do not count as upgrades. The first upgrade costs 1, followed by 2 → 3 → 4 → 6. Skills learned from cards start at level 0. Allocations cannot be undone."
 summary: "Player settings · CP {cp} · SP {sp}"
 portrait: "An adventurer wearing light leather armor"
 bodyName: "Body"
@@ -74,17 +74,18 @@ costumeSponsorUnavailable: The sponsor advertisement could not load. Close and r
 guildMembership: "Adventurers Guild member"
 guildCertificateIssued: "Adventurers Guild certificate issued"
 seriesTitle: Open World
-seriesQualified: You completed every episode this season and qualified for Open World.
-seriesIncomplete: "Locked · Complete every episode this season."
+seriesQualified: You completed every episode in this story and qualified for Open World.
+seriesIncomplete: "Locked · Complete every episode in this story."
 seriesRemaining: "Episodes remaining: {count}"
-seriesUnavailable: "Locked · This season’s episode list is unavailable."
-seriesUnverified: "Locked · We could not verify this character’s season progress."
+seriesUnavailable: "Locked · This story’s episode list is unavailable."
+seriesUnverified: "Locked · We could not verify this character’s story progress."
 seriesPreparing: Open World is in development.
 seriesPlanned: Timed quests, boss raids and market trading will be available after launch.
 
-storySeason: Season {number}
-storyMaps: Each season is limited to story locations and connecting routes.
-worldMaps: Explore every map in Open World regardless of season.
+garamStory: Garam’s Story
+storyNumber: Character Story {number}
+storyMaps: In a character story, you can visit only the story locations and connecting routes.
+worldMaps: Explore every map in Open World.
 worldDelete: "Delete Open World character"
 worldDeleteWarning: "Your account keeps your costumes, unclaimed parcels and unclaimed lending rewards. Expiration times stay the same. You will lose this character’s progress and equipment. Story characters and shared FP are preserved. If playing in Open World, you will return to your story character."
 worldDeleteName: "Enter {name} to confirm deletion."
@@ -99,6 +100,6 @@ worldName: "Character name"
 worldCreate: "Create and enter"
 worldEnter: "Enter Open World"
 storyChoose: Choose a character and mode
-storyHelp: Switching saves your character. After the ending, start the next season with a new character and story.
+storyHelp: Switching saves your character. After the ending, you can start the next story with a new character.
 storyNew: Start a new story
 storyError: Character selection failed. Leave your party and finish combat before retrying.

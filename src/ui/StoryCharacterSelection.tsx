@@ -1,3 +1,4 @@
+import {characterStoryTitle} from '../client/protagonist';
 import {useState} from 'preact/hooks';
 import type {Client} from '../client/api';
 import {useTranslation} from '../i18n';
@@ -89,7 +90,7 @@ export function StoryCharacterSelection({client,disabled,world}:{client:Client;d
         </button>)}
     </div> : <div key={choice.seasonId}>
       <button disabled={disabled || busy || (choice.selected && !world)} onClick={()=>select(choice)}>
-        {t('player.storySeason',{number:choice.number})} · {choice.name || t('player.storyNew')}
+        {characterStoryTitle(choice.number, t)} · {choice.name || t('player.storyNew')}
       </button>
     </div>)}
   </section>;

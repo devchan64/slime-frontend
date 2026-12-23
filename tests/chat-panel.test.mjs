@@ -62,7 +62,7 @@ test('구독 승인 전에는 양식 제출도 차단하고 승인 후에는 직
   }
 });
 
-test('시즌 주인공 이름은 응답의 언어별 값을 따르고 과거 응답은 기본 표시를 사용한다', async () => {
+test('스토리 주인공 이름은 응답의 언어별 값을 따르고 과거 응답은 기본 표시를 사용한다', async () => {
   const bundle = await build({entryPoints:['src/client/protagonist.ts'],bundle:true,write:false,format:'esm',platform:'node'});
   const {protagonistName} = await import(`data:text/javascript;base64,${Buffer.from(bundle.outputFiles[0].text).toString('base64')}`);
   const player = {name:'별명', protagonistNames:{ko:'나래',en:'Narae'}};
@@ -71,7 +71,7 @@ test('시즌 주인공 이름은 응답의 언어별 값을 따르고 과거 응
   assert.equal(protagonistName({},'ko','주인공'),'주인공');
 });
 
-test('시즌 전환 중 이전 시즌이나 시즌 미상의 슬롯 응답을 표시하지 않는다', async () => {
+test('스토리 전환 중 이전 스토리이나 스토리 미상의 슬롯 응답을 표시하지 않는다', async () => {
   const bundle = await build({entryPoints:['src/client/protagonist.ts'],bundle:true,write:false,format:'esm',platform:'node'});
   const {matchesSaveSeason} = await import(`data:text/javascript;base64,${Buffer.from(bundle.outputFiles[0].text).toString('base64')}`);
   assert.equal(matchesSaveSeason('second','initial'),false);

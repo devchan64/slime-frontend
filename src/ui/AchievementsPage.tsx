@@ -1,3 +1,4 @@
+import {characterStoryTitle} from '../client/protagonist';
 import {SubstituteHuntPanel} from './SubstituteHuntPanel';
 import { useEffect, useState } from 'preact/hooks';
 import type { Client } from '../client/api';
@@ -66,7 +67,7 @@ export function AchievementsPage({client,disabled,onReturn}:{client:Client;disab
       {selectedHistoryRecord&&<p role="status">{t('achievements.archivedHelp')}</p>}
       <section class="card" aria-label={t(`achievements.${scope.toLowerCase()}`)}>
         <h2>{t(`achievements.${scope.toLowerCase()}`)} <small>{t('achievements.completedCount',{done:completed,total:items.length})}</small></h2>
-        {scope==='SEASONAL'&&!selectedHistoryRecord&&<p>{t('achievements.season',{season:data.seasonDisplay ? `${data.seasonDisplay.number} · ${data.seasonDisplay.names[locale]}${data.storyProgress ? " · "+data.storyProgress.percent+"%" : ""}` : data.season})}</p>}
+        {scope==='SEASONAL'&&!selectedHistoryRecord&&<p>{t('achievements.season',{season:data.seasonDisplay ? `${characterStoryTitle(data.seasonDisplay.number, t)}${data.storyProgress ? " · "+data.storyProgress.percent+"%" : ""}` : data.season})}</p>}
         {achievementPageCount>1&&<nav class="record-page-navigation" aria-label={t('achievements.pagination')}>
           <button class="secondary" disabled={currentAchievementPage===0} onClick={()=>setCurrentAchievementPage(currentPageIndex=>currentPageIndex-1)}>{t('achievements.previous')}</button>
           <span role="status">{t('achievements.page',{page:currentAchievementPage+1,total:achievementPageCount})}</span>

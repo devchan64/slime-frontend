@@ -15,7 +15,7 @@ connectionLimitHeading: "Concurrent player limit"
 connectionLimitPolicy: "To keep the game stable, we may limit the number of concurrent players. New connections may be restricted when the service is full. Please try again when capacity becomes available. The limit may be adjusted according to operating conditions."
 seasonLoginHeading: Open World Daily Login
 seasonLoginPolicy: Each character earns 1 CP and 1 SP on their first Open World entry each day (Korea Standard Time).
-currentSeason: Seasons track character story progress. Starting a new season preserves your existing character.
+currentSeason: Each character has a separate story. Starting a new story preserves your existing character and their progress.
 partyInactivityHeading: "Party disbanding after inactivity"
 partyInactivityPolicy: "A party is automatically disbanded after its leader has been continuously offline for at least 24 hours. The leader’s player loans also end early, releasing capacity for other parties. Inactivity of ordinary members or the original owners of borrowed players does not trigger disbanding. Ongoing battles and reward settlement are preserved."
 partyDisbandNotice: "A party you previously belonged to was automatically disbanded after its leader was offline for 24 consecutive hours. The leader’s loan capacity was released. Battles already in progress and their reward settlement are preserved."

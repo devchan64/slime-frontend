@@ -33,7 +33,7 @@ test('20단계와 이후에도 완만하게 비용이 증가한다',()=>{
  expected.forEach((cost,count)=>{assert.equal(growthCost('attributes',{body:count+1},{}).cost,cost);assert.equal(growthCost('skills',{body:1},{literacy:count},{literacy:0},'literacy').cost,cost);});
 });
 
-test('시즌 주인공의 시작 레벨은 성장 비용에서 제외한다',()=>{
+test('스토리 주인공의 시작 레벨은 성장 비용에서 제외한다',()=>{
  assert.equal(growthCost('attributes',{body:4},{}, {}, undefined, {body:4}).cost,1);
  assert.equal(growthCost('skills',{body:4},{literacy:3},{literacy:3},'literacy').cost,1);
 });

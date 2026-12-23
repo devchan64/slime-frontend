@@ -24,7 +24,7 @@ currencies: "능력치는 CP, 스킬은 SP로 성장합니다. 능력치 성장�
 category: "성장 항목 선택"
 attributes: "능력치"
 skills: "스킬"
-skillList: "시작 장비와 스킬은 시즌 주인공에 따라 달라집니다. 무기와 전투 슬롯은 교체할 수 있으며, 이후 습득한 스킬도 이 목록에서 관리합니다."
+skillList: "시작 장비와 스킬은 스토리의 주인공에 따라 달라집니다. 무기와 전투 슬롯은 교체할 수 있으며, 이후 습득한 스킬도 이 목록에서 관리합니다."
 nextCost: "{category} 성장 {count}회 · 다음 성장 비용 {cost} {currency}"
 noEffect: " · 효과 없음"
 raiseLabel: "{name} 레벨 {level}에서 {next}로 상승, {cost} {currency} 사용"
@@ -34,7 +34,7 @@ spend: "{cost} {currency} 사용"
 locked: "전투·조우가 끝나면 성장 포인트를 분배할 수 있습니다."
 saved: "성장은 즉시 저장됩니다. 능력치 성장은 다음 CP 비용을, 스킬 성장은 해당 스킬의 다음 SP 비용만 올립니다."
 rulesTitle: "성장 규칙 안내"
-rules: "시작 CP·SP와 능력치·스킬은 시즌 주인공에 따라 달라집니다. CP 비용은 모든 능력치의 성장 횟수를 합산하고, SP 비용은 스킬마다 따로 계산합니다. 처음 지급된 레벨은 성장 횟수에서 제외합니다. 첫 성장 비용은 1이며 이후 2 → 3 → 4 → 6으로 증가합니다. 카드로 배운 스킬은 0레벨부터 시작합니다. 배분 후에는 되돌릴 수 없습니다."
+rules: "시작 CP·SP와 능력치·스킬은 스토리의 주인공에 따라 달라집니다. CP 비용은 모든 능력치의 성장 횟수를 합산하고, SP 비용은 스킬마다 따로 계산합니다. 처음 지급된 레벨은 성장 횟수에서 제외합니다. 첫 성장 비용은 1이며 이후 2 → 3 → 4 → 6으로 증가합니다. 카드로 배운 스킬은 0레벨부터 시작합니다. 배분 후에는 되돌릴 수 없습니다."
 summary: "플레이어 설정 · CP {cp} · SP {sp}"
 portrait: "가죽 라이트아머를 입은 기본 모험가"
 bodyName: "신체"
@@ -74,17 +74,18 @@ costumeSponsorUnavailable: 스폰서 광고를 불러오지 못했습니다. 설
 guildMembership: "모험자길드 소속"
 guildCertificateIssued: "모험자길드 자격증 발급 완료"
 seriesTitle: 오픈월드
-seriesQualified: 이번 시즌의 모든 에피소드를 완료해 이용 자격을 얻었습니다.
-seriesIncomplete: "잠김 · 이번 시즌의 모든 에피소드를 완료하세요."
+seriesQualified: 현재 스토리의 모든 에피소드를 완료해 이용 자격을 얻었습니다.
+seriesIncomplete: "잠김 · 현재 스토리의 모든 에피소드를 완료하세요."
 seriesRemaining: "남은 에피소드 {count}개"
-seriesUnavailable: "잠김 · 이번 시즌의 에피소드 목록이 준비되지 않았습니다."
-seriesUnverified: "잠김 · 현재 캐릭터의 시즌 완료 기록을 확인할 수 없습니다."
+seriesUnavailable: "잠김 · 현재 스토리의 에피소드 목록이 준비되지 않았습니다."
+seriesUnverified: "잠김 · 현재 캐릭터의 스토리 완료 기록을 확인할 수 없습니다."
 seriesPreparing: 오픈월드는 준비 중입니다.
 seriesPlanned: 기간·랜덤 의뢰, 보스 레이드와 시장 거래는 서비스 개방 후 이용할 수 있습니다.
 
-storySeason: 시즌 {number}
-storyMaps: 시즌에서는 이야기의 배경과 연결 경로만 이용할 수 있습니다.
-worldMaps: 오픈월드에서 시즌과 관계없이 모든 맵을 탐험할 수 있습니다.
+garamStory: 가람편
+storyNumber: 캐릭터 스토리 {number}
+storyMaps: 캐릭터 스토리에서는 이야기에 등장하는 지역과 연결 경로만 이용할 수 있습니다.
+worldMaps: 오픈월드에서는 모든 맵을 탐험할 수 있습니다.
 worldDelete: "오픈월드 캐릭터 삭제"
 worldDeleteWarning: "보유 코스튬과 미수령 소포·대여 보상은 계정에 남습니다. 수령 기한은 그대로입니다. 삭제한 캐릭터의 성장 기록과 장비는 다시 사용할 수 없습니다. 스토리 캐릭터와 공유 FP는 유지되며, 오픈월드 이용 중이면 스토리로 돌아갑니다."
 worldDeleteName: "삭제를 확인하려면 {name}을(를) 입력하세요."
@@ -99,6 +100,6 @@ worldName: "캐릭터 이름"
 worldCreate: "생성하고 입장"
 worldEnter: "오픈월드 입장"
 storyChoose: 캐릭터와 모드 선택
-storyHelp: 전환하면 현재 캐릭터가 저장됩니다. 엔딩 후 다음 시즌을 시작하면 새 캐릭터로 새 이야기를 진행합니다.
+storyHelp: 전환하면 현재 캐릭터가 저장됩니다. 엔딩 후에는 새 캐릭터로 다음 이야기를 시작할 수 있습니다.
 storyNew: 새 이야기 시작
 storyError: 캐릭터를 선택할 수 없습니다. 파티와 전투를 종료하고 다시 시도하세요.
