@@ -62,6 +62,7 @@ actionGeneralRequirement: "Requires a battle slot. Check turn, target, range, an
 actionRange: "Range {minimum}–{maximum} cells"
 actionFeedingRequirement: "Requires anatomy suited to feeding on the target."
 actionPushKick: "Push an enemy of your size back 3 tiles. Subtract 1 tile for each size class larger than you and add 1 for each class smaller. A push of 0 tiles or a blocked path directly behind the enemy deals damage only."
+actionHarassingCut: "Dealing damage reduces the target’s AP recovery by 2 on their next turn. This effect does not stack."
 actionDrainRate: "Restore {percent}% of actual HP damage as self HP."
 
 costumeLoading: Loading costume details.

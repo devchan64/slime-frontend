@@ -429,7 +429,7 @@ test('연속 공격의 아군 HP는 각 행동의 서버 확정값을 연결하�
  assert.equal(resolveHitHealthChange({...firstHitEntry,resultRecord:{damage:4}},currentHitMarkers,0),undefined);
 });
 
-test('밀치기는 전투와 관전 모두 7번 셀에서 타격하고 기본 베기는 유지한다',async()=>{
+test('전투와 관전에서 밀치기·강베기·견제 베기의 시트와 타격 시점을 구분한다',async()=>{
   const {outputFiles}=await build({entryPoints:['src/game/battle/actionSheets.ts'],loader:{'.yaml':'text'},
     bundle:true,platform:'browser',format:'esm',write:false,define:{'import.meta.url':JSON.stringify(import.meta.url)}});
   const {planActionSheets}=await import('data:text/javascript;base64,'+Buffer.from(outputFiles[0].text).toString('base64'));
@@ -441,5 +441,15 @@ test('밀치기는 전투와 관전 모두 7번 셀에서 타격하고 기본 �
     assert.equal(playback.clipDuration,2000);
     assert.deepEqual(playback.hitTimes,[playback.attackStart+1000]);
   }
+  const heavy=plan({action:'SKILL',presentationMotion:'heavy-slash'});
+  assert.equal(heavy.attack.key,'player-heavy-slash-main');
+  assert.equal(heavy.clipDuration,1667);
+  assert.deepEqual(heavy.hitTimes,[heavy.attackStart+1167]);
+  const rising=plan({action:'SKILL',presentationMotion:'rising-slash'});
+  assert.equal(plan({action:'SKILL',actionId:'longsword_harassing_cut',presentationMotion:'melee'}).attack.key,rising.attack.key);
+  assert.equal(plan({action:'SKILL',actionId:'longsword_sweep',presentationMotion:'melee'}).attack,undefined);
+  assert.equal(rising.attack.key,'player-rising-slash-main');
+  assert.equal(rising.clipDuration,1333);
+  assert.deepEqual(rising.hitTimes,[rising.attackStart+833]);
   assert.match(plan({action:'ATTACK'}).attack.key,/longsword-slash/);
 });

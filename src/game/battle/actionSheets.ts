@@ -1,7 +1,7 @@
 import type {companionPresentationSheets} from '../animation/companionBattle';
 import {BOARD_IDLE_ASSETS,type IdleActorKind} from '../animation/idleActors';
 import {HUMAN_READY_ASSET} from '../animation/humanReady';
-import {HUMAN_SLASH_ASSET,HUMAN_PUSH_KICK_ASSET} from '../animation/humanSlash';
+import {HUMAN_SLASH_ASSET,HUMAN_PUSH_KICK_ASSET,HUMAN_HEAVY_SLASH_ASSET,HUMAN_RISING_SLASH_ASSET} from '../animation/humanSlash';
 import {battleMonsterKind} from '../animation/monsterBattleAssets';
 import {firstHitMarkerFrame,hitMarkerFrames} from '../animation/cellAnimation';
 import {getMonsterHurtDuration,MONSTER_ATTACK_ASSETS,MONSTER_HURT_ASSETS,MONSTER_READY_ASSETS} from '../animation/monsterAttack';
@@ -13,7 +13,10 @@ type Companion=ReturnType<typeof companionPresentationSheets>;
 
 export function battleActionSheets(kind:IdleActorKind,companion:Companion,monster=battleMonsterKind(kind),
   result?:Parameters<typeof battleAttackMotion>[1]){
-  const playerAttack=result&&battleAttackMotion(kind,result)==='push-kick'?HUMAN_PUSH_KICK_ASSET:HUMAN_SLASH_ASSET;
+  const motion=result&&battleAttackMotion(kind,result);
+  const playerAttack=motion==='rising-slash'?HUMAN_RISING_SLASH_ASSET:
+    motion==='heavy-slash'?HUMAN_HEAVY_SLASH_ASSET:
+    motion==='push-kick'?HUMAN_PUSH_KICK_ASSET:HUMAN_SLASH_ASSET;
   const standby=companion?.idle??BOARD_IDLE_ASSETS[kind];
   return {
     standby,

@@ -16,6 +16,7 @@ export function SkillActionProgression({currentSkillActions,currentSkillLevel}:{
       <p>{translateActionProgression(currentActionDefinition.requiredEquipment!==null?'player.actionLongswordRequirement':'player.actionGeneralRequirement')}</p>
       {currentActionDefinition.minimumRange!==undefined&&<p>{translateActionProgression('player.actionRange',{minimum:currentActionDefinition.minimumRange,maximum:currentActionDefinition.maximumRange!})}</p>}
       {currentActionDefinition.actionId==='longsword_push_kick'&&<p>{translateActionProgression('player.actionPushKick')}</p>}
+      {currentActionDefinition.actionId==='longsword_harassing_cut'&&<p>{translateActionProgression('player.actionHarassingCut')}</p>}
       {currentActionDefinition.requiresFeedingAnatomy&&<p>{translateActionProgression('player.actionFeedingRequirement')}</p>}
       {!!currentActionDefinition.drainBasisPoints&&<p>{translateActionProgression('player.actionDrainRate',{percent:currentActionDefinition.drainBasisPoints/100})}</p>}
     </div>)}</div>;
