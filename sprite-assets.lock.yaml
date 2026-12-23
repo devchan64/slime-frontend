@@ -1609,6 +1609,12 @@ files:
 - path: assets/monsters/registered/serk/hurt-main/sheet.animation.json
   source_path: assets/sprites/monsters/registered/serk/hurt-main/sheet.animation.json
   sha256: 875d59f0d5008180914fdd433c10c472693c376891868897905b9fb6a1bd2a22
+- path: assets/monsters/registered/serk/ready-main/sheet.png
+  source_path: assets/sprites/monsters/registered/serk/ready-main/sheet.png
+  sha256: 18c5e2e21be1b0cce23afcabeff94767e0bf18a243b768364bd781e973cf3d13
+- path: assets/monsters/registered/serk/ready-main/sheet.animation.json
+  source_path: assets/sprites/monsters/registered/serk/ready-main/sheet.animation.json
+  sha256: 544d9d424da580e074bfd439ffeb2bf7ed67bb2a8b7225a39c12f00a108dc444
 - path: assets/monsters/registered/serk/idle-v1/sheet.png
   source_path: assets/sprites/monsters/registered/serk/idle-v1/sheet.png
   sha256: 766ec4fda2d438225a8770def22de891c879760191ab86e46f9a08875ce20d1b
