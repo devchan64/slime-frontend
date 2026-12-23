@@ -34,6 +34,7 @@ test('남은 에피소드와 이용 자격은 현재 시즌의 서버 응답을 
   me.worldSeries = {...me.worldSeries, serviceStatus:'OPEN', unlocked:true};
   assert.doesNotMatch(display(me), /준비 중|서비스 개방 후/);
   assert.match(display(me), /이용 자격을 얻었습니다/);
+  assert.match(display({...me,playMode:'WORLD_STORY'}), /오픈월드 전용 캐릭터/);
   assert.doesNotMatch(display(me), /남은 약속/);
   me.achievementSeasonId = 'second';
   assert.match(display(me), /기록을 확인할 수 없습니다/);

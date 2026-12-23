@@ -1,3 +1,4 @@
+import {canUseCostumes} from '../client/costumeAccess';
 import {protagonistName} from '../client/protagonist';
 import {validateGuildMembership} from '../client/guildMembership';
 import {CostumeDescription} from './CostumeDescription';
@@ -60,11 +61,11 @@ export function PlayerSettings({ me, disabled, command, expanded = false, initia
         <p>{t('common.accountNickname')} · {me.name}</p>
       {currentGuildMembership && <p>{t("player.guildMembership")} · {t("player.guildCertificateIssued")}</p>}
       <div class="portrait-stage"><PlayerIdlePortrait playIdleAnimation /></div>
-      {gameSessionClient?<CostumeDescription key={`${gameSessionClient.tokens?.user_id}:${gameSessionClient.state?.generation}:${me.id}`} gameSessionClient={gameSessionClient}/>:<details class="costume-description">
+      {canUseCostumes(me) && (gameSessionClient?<CostumeDescription key={`${gameSessionClient.tokens?.user_id}:${gameSessionClient.state?.generation}:${me.id}`} gameSessionClient={gameSessionClient}/>:<details class="costume-description">
         <summary><span class="costume-label">{t("player.costume")}</span><span>{t("player.costumeDetails")}</span></summary>
         <p>{t("player.costumeDescription")}</p>
         <p class="costume-effect-note">{t("player.costumeAppearanceOnly")}</p>
-      </details>}
+      </details>)}
       <dl class="player-resources">
         <div><dt>{t("player.coins")}</dt><dd>{me.coins}P</dd></div>
       </dl>

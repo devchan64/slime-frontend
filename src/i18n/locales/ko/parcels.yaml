@@ -19,3 +19,4 @@ noticeFailed: 소포 도착 여부를 확인하지 못했습니다. 잠시 후 �
 pagination: 소포 페이지 이동
 previous: 이전 페이지
 page: "{page}페이지"
+costumeWorldOnly: 코스튬이 포함된 소포는 오픈월드 전용 캐릭터만 받을 수 있습니다.

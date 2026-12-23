@@ -19,3 +19,4 @@ noticeFailed: Could not check for parcels. Retrying shortly.
 pagination: Parcel pages
 previous: Previous page
 page: "Page {page}"
+costumeWorldOnly: Only Open World characters can claim parcels containing costumes.

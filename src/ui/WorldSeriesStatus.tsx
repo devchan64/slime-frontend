@@ -21,7 +21,7 @@ export function WorldSeriesStatus({me, locale, t}: Props) {
     <p>{t(me.playMode==='WORLD_STORY' ? 'player.worldMaps' : 'player.storyMaps')}</p>
     <h3>{t('player.seriesTitle')}</h3>
     {preparing && <p><strong>{t('player.seriesPreparing')}</strong></p>}
-    <p role="status">{t(message)}</p>
+    <p role="status">{t(me.playMode==='WORLD_STORY' && qualified ? 'player.worldBound' : message)}</p>
     {remaining.length > 0 && <details>
       <summary>{t('player.seriesRemaining', {count: remaining.length})}</summary>
       <ul>{remaining.map(episode => <li key={episode.id}>{episode[locale]}</li>)}</ul>

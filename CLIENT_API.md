@@ -267,6 +267,8 @@ GUI와 터미널은 `src/client/refining-validation.mjs`의 응답 검증을 공
 
 ## 텍스트 코스튬 소유 목록
 
+코스튬은 오픈월드 전용 캐릭터만 이용한다. `openWorldOnly`가 참이고 `playMode`가 `WORLD_STORY`, `worldSeries.serviceStatus`가 `OPEN`일 때만 옷장과 설명을 표시한다. 그 외에는 목록·착용·후원 조회와 코스튬 포함 소포 수령을 403으로 거절한다.
+
 `costumes`는 `/v2/costumes`의 공개 카탈로그를, `costumes owned`는 `/v2/players/me/costumes`의 본인 소유 목록을 조회합니다. 로그인 후 플레이어 상태가 필요하며 이름·획득 출처·UTC 획득 시각·획득 당시 설명·표준 가치·디자인 참조를 표시합니다. 빈 소유 목록과 기본 디자인 사용 가능 안내를 구분합니다. 착용 변경은 게임 메뉴에서 진행합니다.
 
 GUI와 동일한 소유 목록 검증기를 사용합니다. 비공개 거래 ID 등 예상하지 않은 필드, 미지원 획득 출처, 잘못된 가치·시각은 거절합니다. 조회 중 계정·플레이어·세대가 변경되면 늦은 개인 응답을 표시하지 않습니다. 이 조회는 클라이언트 상태나 미확정 명령을 바꾸지 않으며 `retry` 대기 중에도 사용할 수 있습니다. 터미널의 직접 입력에 따른 기존 활동 통지는 별도로 유지합니다.
@@ -274,7 +276,7 @@ GUI와 동일한 소유 목록 검증기를 사용합니다. 비공개 거래 ID
 
 ## 오픈월드 자격 조회
 
-계정당 한 캐릭터만 오픈월드를 이용한다. `GET /v2/players/me/story-characters`의 `worldBound`는 최초 입장에 성공한 지정 캐릭터를 표시한다. 입장 버튼은 캐릭터별 `worldStory`가 참일 때만 제공한다. 다른 캐릭터로 전환하거나 로그아웃해도 지정은 유지되며 지정 캐릭터 삭제 시 해제된다.
+스토리 한 시즌의 모든 에피소드와 엔딩을 완료하면 오픈월드 개방 후 계정당 전용 캐릭터 한 명을 생성할 수 있다. `GET /v2/players/me/story-characters`에서 `dedicated`와 `worldStory`가 모두 참인 항목만 오픈월드에 입장한다. 같은 경로의 POST에 `fromPlayerId`, `generation`, `seasonId: "open_world"`, `mode: "WORLD_STORY"`를 전달한다. 최초 생성 시에만 `nickname`(공백 제거 후 1~20자)을 추가한다. 이후 `worldBound`가 참인 전용 캐릭터로 재입장하며 삭제 후 다시 생성할 수 있다.
 
 플레이어 상태의 `me.worldSeries`는 `seasonId`, `serviceStatus`, `qualified`, `unlocked`, `reason`, `remaining`을 제공한다. `serviceStatus`는 오픈월드 전체의 상태다. 현재 `PREPARING`이므로 완료 자격(`qualified`)과 관계없이 이용 가능 여부(`unlocked`)는 거짓이다. 화면에 준비 중 안내와 캐릭터 자격을 함께 표시한다. `OPEN`일 때만 자격을 갖춘 캐릭터가 이용할 수 있다. `reason`은 자격 미충족 사유다. `remaining`은 서버 순서의 미완료 에피소드 목록이며 각 항목은 `{id, ko, en}`이다. 이야기 진행 명령 응답과 재접속·시즌 전환 후 최신 상태로 표시를 갱신한다.
 

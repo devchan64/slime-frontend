@@ -76,8 +76,8 @@ cards list             계정 보관함 카드·문해·소모 조건 조회
 cards shop 서점ID      카드 최종 가격·보관·습득 여부 확인
 cards buy 카드ID       확인한 가격으로 구매 (계정 보관함 지급)
 cards use 카드ID       확인한 카드를 소모하고 스킬 습득
-costumes               전체 디자인 코스튬 카탈로그·설명 조회
-costumes owned         본인 보유 코스튬·획득 출처 조회 (교체는 게임 메뉴)
+costumes               오픈월드 전용 코스튬 카탈로그·설명 조회
+costumes owned         오픈월드 보유 코스튬·획득 출처 조회 (교체는 게임 메뉴)
 npc list               현재 맵 NPC ID·입구 조회
 npc talk NPC_ID        현장 NPC 대화·의뢰 조건 조회
 npc timed NPC_ID [다음 위치] 오픈월드 현장 시즌·랜덤 의뢰 조회 (표시된 기간별 ID로 quest 명령)

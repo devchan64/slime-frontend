@@ -1,3 +1,4 @@
+import {canUseCostumes} from '../client/costumeAccess';
 import {protagonistName} from '../client/protagonist';
 import {SpectatorBattleChat, SpectatorBattleView} from './SpectatorBattle';
 import {EquipmentPanel} from './EquipmentPanel';
@@ -136,11 +137,12 @@ export function App() {
   }, []);
   const settingsAvailable = !battleReport && !!state && !state.battle && !state.me.battleId && state.me.mode !== "IN_BATTLE";
   const automaticPatternPage=settingsAvailable&&playerRoute==='#/menu/automatic-pattern';
-  const costumeInventoryPage=settingsAvailable&&playerRoute==='#/menu/costumes';
+  const costumesAvailable=canUseCostumes(state?.me);
+  const costumeInventoryPage=settingsAvailable&&costumesAvailable&&playerRoute==='#/menu/costumes';
   const automaticPatternDraft=useRef<{identity:string;rules:NonNullable<State['me']['automaticPattern']>['rules']}|null>(null);
   const currentDraftIdentity=`${client.tokens?.user_id}:${state?.generation}:${state?.epoch}:${state?.me.id}`;
   if(automaticPatternDraft.current?.identity!==currentDraftIdentity)automaticPatternDraft.current=null;
-  const menuPage = settingsAvailable && playerRoute === "#/menu";
+  const menuPage = settingsAvailable && (playerRoute === "#/menu" || (!costumesAvailable && playerRoute === '#/menu/costumes'));
   const userTermsPage = settingsAvailable && playerRoute === "#/terms";
   const gameSettingsPage = settingsAvailable && playerRoute === "#/settings/game";
   const settingsPage = settingsAvailable && playerRoute === "#/players/settings";
@@ -690,7 +692,7 @@ export function App() {
               <button class="secondary" aria-haspopup="dialog" onClick={() => {setSelectedBagEquipment(null);setDrawer("bag");}}>{t("app.bag")}</button>
               <button class="secondary" aria-haspopup="dialog" onClick={() => openAccountStorageCategory()}>{t("rewards.title")}</button>
               <button class="secondary" onClick={()=>navigatePlayerPage('#/menu/automatic-pattern')}>{t('battle.patternTitle')}</button>
-              <button class="secondary" onClick={()=>navigatePlayerPage('#/menu/costumes')}>{t('wardrobe.title')}</button>
+              {costumesAvailable && <button class="secondary" onClick={()=>navigatePlayerPage('#/menu/costumes')}>{t('wardrobe.title')}</button>}
               <button class="secondary" disabled={disabled || state.me.mode !== "FIELD"} onClick={() => command("/v1/world/away")}>{t('common.achievements')}</button>
             </nav>
           </section>

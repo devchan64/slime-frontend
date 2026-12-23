@@ -507,9 +507,9 @@ export class Client {
     this.socket = null;
     ws?.close();
   }
-  async switchStoryCharacter(seasonId:string, mode:'SEASON'|'WORLD_STORY') {
+  async switchStoryCharacter(seasonId:string, mode:'SEASON'|'WORLD_STORY', nickname?:string) {
     if (!this.tokens || !this.state || this.stopped) throw new LocalizedError('network.sessionChanged');
-    const body={fromPlayerId:this.state.me.id,generation:this.state.generation,seasonId,mode};
+    const body={fromPlayerId:this.state.me.id,generation:this.state.generation,seasonId,mode,...(nickname?{nickname}:{})};
     const tokens=this.tokens;
     this.disconnect();
     const revision=this.sessionRevision;

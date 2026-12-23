@@ -182,6 +182,7 @@ export type State = {
     cpGeneral: number;
     cpSeasonal: number;
     achievementSeasonId?: string;
+    openWorldOnly?: boolean;
     playMode?: 'SEASON' | 'WORLD_STORY';
     worldSeries?: {
       progress?: {number:number;storyId:string;completed:number;total:number;percent:number;endingReached:boolean} | null;
