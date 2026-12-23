@@ -987,10 +987,10 @@ files:
   sha256: 115538afa7c22b0e09ac4912ad66ec6ae440e8fda7a3ff4a8eeea7c131d9a72e
 - path: assets/characters/default/heavy-slash-main/heavy-slash-main.png
   source_path: assets/characters/default/animations/light-leather/heavy-slash/heavy-slash-main.png
-  sha256: 9c059432e990ff5186f050d83a8b536a891b89f2cedf1815632c8ba74580f68e
+  sha256: c25c887ba4ec3a6c9092d8e742eea3fab08c76a22522344a70030c829f984e4c
 - path: assets/characters/default/heavy-slash-main/heavy-slash-main.animation.json
   source_path: assets/characters/default/animations/light-leather/heavy-slash/heavy-slash-main.animation.json
-  sha256: 5ce3755d8a9e9f6ad36057e528cea1add3412b12171c3e984f5febf650cd1642
+  sha256: b72c7d10eb40c1093e0ad56cffa378e65b9537125bd4143196b29a12692f8b21
 - path: assets/characters/default/rising-slash-main/rising-slash-main.png
   source_path: assets/characters/default/animations/light-leather/rising-slash/rising-slash-main.png
   sha256: 2f896aee6cb0a9348d38a80a7d33ef55bd7e28279797e69c6ab72038cb89eb46

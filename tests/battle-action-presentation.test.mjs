@@ -443,8 +443,8 @@ test('전투와 관전에서 밀치기·강베기·견제 베기의 시트와 �
   }
   const heavy=plan({action:'SKILL',presentationMotion:'heavy-slash'});
   assert.equal(heavy.attack.key,'player-heavy-slash-main');
-  assert.equal(heavy.clipDuration,1667);
-  assert.deepEqual(heavy.hitTimes,[heavy.attackStart+1167]);
+  assert.equal(heavy.clipDuration,1333);
+  assert.deepEqual(heavy.hitTimes,[heavy.attackStart+833]);
   const rising=plan({action:'SKILL',presentationMotion:'rising-slash'});
   assert.equal(plan({action:'SKILL',actionId:'longsword_harassing_cut',presentationMotion:'melee'}).attack.key,rising.attack.key);
   assert.equal(plan({action:'SKILL',actionId:'longsword_sweep',presentationMotion:'melee'}).attack,undefined);
