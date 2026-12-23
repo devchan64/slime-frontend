@@ -1,6 +1,6 @@
 import {resolveStoryActorId} from '../story-actors';
 import {companionBattleSheets} from './companionBattle';
-import {battleMonsterAppearance} from '../battle/unitAppearance';
+import {battleCompanionId,battleMonsterAppearance} from '../battle/unitAppearance';
 import {combatActorKind,combatSheetId} from './monsterProfiles';
 import type Phaser from 'phaser';
 import type {Battle} from '../../client/types';
@@ -26,7 +26,7 @@ export function updateMonsterHurtFrame(currentActorImage: Phaser.GameObjects.Ima
 }
 export function queueBattleActionAssets(currentRenderScene: Phaser.Scene, currentBattleState: Battle) {
   if(currentBattleState.units.some(unit=>!battleMonsterAppearance(unit))){queueHumanSlashAsset(currentRenderScene);queueHumanReadyAsset(currentRenderScene);}
-  const queuedCompanions=new Set(currentBattleState.units.map(unit=>resolveStoryActorId(unit.storyCompanion)));
+  const queuedCompanions=new Set(currentBattleState.units.map(unit=>resolveStoryActorId(battleCompanionId(unit))));
   for(const id of queuedCompanions){
     const sheets=companionBattleSheets(id);
     if(sheets)for(const sheet of [sheets.idle,sheets.walk,sheets.ready,sheets.attack]){

@@ -7,7 +7,7 @@ import {resolveBattleSpriteShadow} from './battleShadow';
 import {battleEffectFrame,guardDuration,guardFrame,calculateBattleComposition,selectBattleActorSheet} from './battleActorRenderer';
 import {shouldMirrorPresentationActor} from './actionLayout';
 import {readBattleSpriteGeometry} from './spriteGeometry';
-import {spectatorActorKind} from './unitAppearance';
+import {battleCompanionId,spectatorActorKind} from './unitAppearance';
 import {spectatorSpriteScale} from './spectatorSpriteScale';
 import {publicHitResults,sceneReadiness} from './spectatorPlayback';
 import {resolveStoryActorId} from '../story-actors';
@@ -40,10 +40,10 @@ export function createSpectatorRenderer(context:CanvasRenderingContext2D,mapId:s
     const kind=battleMonsterKind(spectatorActorKind(unit));
     const combat=combatActorKind(kind);
     const actorKind=(Object.hasOwn(BOARD_IDLE_ASSETS,combat)?combat:'slime') as IdleActorKind;
-    const companion=kind==='human'?companionPresentationSheets(unit.storyCompanion):undefined;
+    const companion=kind==='human'?companionPresentationSheets(battleCompanionId(unit)):undefined;
     const sheetId=combatSheetId(actorKind,'sizeClass' in unit ? String(unit.sizeClass) : undefined);
     const sheets=battleActionSheets(actorKind,companion,sheetId,scene && {action:scene.action,presentationMotion:scene.motion});
-    const profileId=resolveStoryActorId(kind==='human'?unit.storyCompanion:kind);
+    const profileId=resolveStoryActorId(kind==='human'?battleCompanionId(unit):kind);
     const mirror=shouldMirrorPresentationActor(companion?.idle.direction??resolveActorArtworkDirection(actorKind),facesRight);
     const idle=sheets.idle.animation.data;
     const scale=(action:'idle'|'attack'|'hurt',version:string,frameHeight:number)=>spectatorSpriteScale({

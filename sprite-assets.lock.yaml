@@ -1021,6 +1021,12 @@ files:
 - path: assets/characters/guild-novice/animations/walk/walk-main.animation.json
   source_path: assets/characters/guild-novice/animations/walk/walk-main.animation.json
   sha256: 02795fb1da8e5a8eb93fce6f1ddb18134cbfcee3d7e90498e8bbde4f6fb58da1
+- path: assets/characters/guild-novice/animations/ready/ready-main.png
+  source_path: assets/characters/guild-novice/animations/ready/ready-main.png
+  sha256: ad692870e573e68053519a3ad12107e4e2f46cce116540835d8ff0ccfc995239
+- path: assets/characters/guild-novice/animations/ready/ready-main.animation.json
+  source_path: assets/characters/guild-novice/animations/ready/ready-main.animation.json
+  sha256: 2abfe5c2b43a027ece9790d9e03662d0ed7973b39bbe058b8875cb4e639103af
 - path: assets/characters/default/boxing-v1/boxing-v1.png
   source_path: assets/characters/default/animations/light-leather/boxing/boxing-v1.png
   sha256: c0b2d3ef8bb12df2f76782ea65a746da76bb0a35d0c93c414965b9178c447fd8

@@ -73,7 +73,7 @@ import { calculateActorPlacement } from "../terrain/actorPlacement";
 import { findCityBuilding } from "../terrain/cityBuildings";
 import { drawCityBuildingSprite, type CityBuildingRegion } from "../terrain/citySpriteRendering";
 import { monsterSheetId } from "../animation/monsterProfiles";
-import { battleMonsterAppearance } from "../battle/unitAppearance";
+import {battleCompanionId, battleMonsterAppearance } from "../battle/unitAppearance";
 import { actorSize } from "../terrain/sizes";
 import {battleRoadEdges, composeBattleRoad} from "../terrain/battleRoadEdges";
 import { roadConnections, selectFieldRoadFrame, waterConnections } from "../terrain/roadTiles";
@@ -1384,7 +1384,7 @@ export class MainScene extends Phaser.Scene {
             s.battle.order.indexOf(unit.id) + 1,
             s.battle.order.indexOf(unit.id) < s.battle.index,
             battleMonsterAppearance(unit),
-            `battle:${unit.id}`, unit.facing, false, undefined, unit.storyCompanion,
+            `battle:${unit.id}`, unit.facing, false, undefined, battleCompanionId(unit),
           );
     } else {
       const currentStoryProgress = s.me.storyPrologue;

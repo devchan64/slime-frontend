@@ -9,7 +9,7 @@ import type {State} from '../client/types';
 import {BOARD_IDLE_ASSETS, DEFAULT_IDLE_BODY_HEIGHT, type IdleActorKind} from '../game/animation/idleActors';
 
 import {sampleActorSpriteFrame} from '../game/animation/actorSpriteEngine';
-import {spectatorActorKind,spectatorTurnIndex} from '../game/battle/unitAppearance';
+import {battleCompanionId,spectatorActorKind,spectatorTurnIndex} from '../game/battle/unitAppearance';
 
 type SpectatorBattleSnapshot = NonNullable<State['spectating']>;
 const spectatorTerrainColors: Record<string,string> = {
@@ -50,12 +50,12 @@ export function SpectatorBattleCanvas(props:CanvasProps) {
       height:number, elapsed:number) {
       if (!context) return;
       const kind=battleMonsterKind(spectatorActorKind(unit));
-      const companion=kind==='human'?companionPresentationSheets(unit.storyCompanion):undefined;
+      const companion=kind==='human'?companionPresentationSheets(battleCompanionId(unit)):undefined;
       const idle=companion?.idle??BOARD_IDLE_ASSETS[Object.hasOwn(BOARD_IDLE_ASSETS,kind)?kind as IdleActorKind:'slime'];
       const image=loadSpriteImage(idle.url);
       if(!image.complete||!image.naturalWidth)return;
       const {rect,anchor}=sampleActorSpriteFrame(idle,elapsed);
-      const scale=spectatorSpriteScale({kind,profileId:resolveStoryActorId(kind==='human'?unit.storyCompanion:kind),
+      const scale=spectatorSpriteScale({kind,profileId:resolveStoryActorId(kind==='human'?battleCompanionId(unit):kind),
         referenceHeight:height,frameHeight:rect.height,standingFrameHeight:idle.animation.data.frames[0].rect.height,
         action:'board',version:idle.animation.data.version,companionBodyHeight:companion?.idle.bodyHeight,
         humanIdleHeight:DEFAULT_IDLE_BODY_HEIGHT,humanAttackHeight:DEFAULT_IDLE_BODY_HEIGHT});

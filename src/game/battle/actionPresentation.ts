@@ -1,6 +1,6 @@
 import {resolveStoryActorId} from '../story-actors';
 import {companionPresentationSheets} from '../animation/companionBattle';
-import {battleMonsterAppearance} from './unitAppearance';
+import {battleCompanionId,battleMonsterAppearance} from './unitAppearance';
 import {frontDistances} from '../animation/ledger.generated';
 import {combatActorKind,combatSheetId} from '../animation/monsterProfiles';
 import {createBattleStage} from './battleBackdrop';
@@ -104,7 +104,7 @@ export class BattleActionPresentation {
       const currentActorUnits=currentActionEntry.actorSnapshot.id===currentActionEntry.targetSnapshot.id?[currentActionEntry.actorSnapshot]:[currentActionEntry.actorSnapshot,currentActionEntry.targetSnapshot];
       const presentationHeightRatios=currentActorUnits.map(currentUnitRecord=>{
         const monsterAppearanceRecord=battleMonsterAppearance(currentUnitRecord);
-        const actorProfileId=monsterAppearanceRecord?.monsterTypeId || currentUnitRecord.storyCompanion;
+        const actorProfileId=monsterAppearanceRecord?.monsterTypeId || battleCompanionId(currentUnitRecord);
         return resolveActorDisplayHeight(1,resolveStoryActorId(actorProfileId),actorSize(monsterAppearanceRecord).scale);
       });
       const currentMaximumRatio=Math.max(...presentationHeightRatios);
@@ -119,7 +119,7 @@ export class BattleActionPresentation {
         const currentDisplayHeight=currentBaseHeight*presentationHeightRatios[currentActorIndex];
         const currentBasePositionX=currentViewOrigin.x+currentViewWidth*(currentActorUnits.length===1?0.5:currentActorIndex===0?0.34:0.66);
         const currentRenderImage=createActorIdleImage(this.currentRenderScene,currentActorKind,{x:currentBasePositionX,y:currentGroundPosition},currentDisplayHeight,'down_left',currentUnitRecord.id).setDepth(PRESENTATION_LAYER_DEPTH+2);
-        const companion=currentActorKind==='human'?companionPresentationSheets(currentUnitRecord.storyCompanion):undefined;
+        const companion=currentActorKind==='human'?companionPresentationSheets(battleCompanionId(currentUnitRecord)):undefined;
         const sheetId=combatSheetId(currentActorKind,currentUnitRecord.sizeClass);
         const currentReadyAsset=currentActorKind==='human'?companion?.idle??HUMAN_READY_ASSET:MONSTER_READY_ASSETS[sheetId];
         if(currentReadyAsset){
