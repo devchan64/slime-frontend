@@ -47,7 +47,7 @@ for(const kind of ['guard','pursuer','captain']){
 }
 
 test('관전 플레이어와 동료는 각 동작의 신체 기준을 유지한다',()=>{
-  const options={...spectatorScaleDefaults,kind:'human',profileId:'default'};
+  const options={...spectatorScaleDefaults,kind:'human',profileId:'garam'};
   assert.equal(spectatorSpriteScale({...options,action:'board'}),0.5);
   assert.equal(spectatorSpriteScale({...options,action:'attack'}),0.4);
   assert.equal(spectatorSpriteScale({...options,action:'attack',companionBodyHeight:200}),0.8);

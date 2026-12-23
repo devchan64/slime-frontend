@@ -13,17 +13,17 @@ files:
 - path: assets/effects/rest/rest-recovery-v1-source.png
   source_path: assets/sprites/effects/rest/rest-recovery-v1-source.png
   sha256: 5ebc13e35891bbc6c2541388fa670c02d5e50e7aeeed3d711641c542ea8d992f
-- path: assets/characters/default/idle-v1/idle-v1.animation.json
-  source_path: assets/characters/default/animations/light-leather/idle/idle-26frames-v1.animation.json
+- path: assets/characters/garam/idle-v1/idle-v1.animation.json
+  source_path: assets/characters/garam/animations/light-leather/idle/idle-26frames-v1.animation.json
   sha256: 7091ecb5ed048ed38ccf3678239aa381b3c03eef2ef48f297e6782c77bb5601e
-- path: assets/characters/default/idle-v1/idle-v1.png
-  source_path: assets/characters/default/animations/light-leather/idle/idle-26frames-v1.png
+- path: assets/characters/garam/idle-v1/idle-v1.png
+  source_path: assets/characters/garam/animations/light-leather/idle/idle-26frames-v1.png
   sha256: 89f0b03337f88fd449d9c79aa0996f2e62ac13c972b24e65ec02a40bace2d7af
-- path: assets/characters/default/rest-v1/rest-v1.animation.json
-  source_path: assets/characters/default/animations/light-leather/rest/rest-32frames-v1.animation.json
+- path: assets/characters/garam/rest-v1/rest-v1.animation.json
+  source_path: assets/characters/garam/animations/light-leather/rest/rest-32frames-v1.animation.json
   sha256: 484d7a93b46047620728892757a24f62d9b535ea99b5eaef722e0c85afa8c304
-- path: assets/characters/default/rest-v1/rest-v1.png
-  source_path: assets/characters/default/animations/light-leather/rest/rest-32frames-v1.png
+- path: assets/characters/garam/rest-v1/rest-v1.png
+  source_path: assets/characters/garam/animations/light-leather/rest/rest-32frames-v1.png
   sha256: 1d43be8b07a17cecbb8c178e24ec25d9ae3ca63fa5e0be8e8beaea2d1137390c
 - path: assets/monsters/standing-v1/ash-fox-idle-v1.animation.json
   source_path: assets/sprites/monsters/standing-v1/down-left-v1/ash-fox-idle-v1.animation.json
@@ -979,35 +979,35 @@ files:
 - path: assets/structures/town-stonewarm-workshop-guide-v1.png
   source_path: assets/buildings/town-stonewarm-workshop-guide-v1.png
   sha256: ecc8b65f0762a3b96fe1ddca6a6399a326b464568029de62ecc32b29a33e6e3b
-- path: assets/characters/default/push-kick-main/push-kick-main.png
-  source_path: assets/characters/default/animations/light-leather/push-kick/push-kick-main.png
+- path: assets/characters/garam/push-kick-main/push-kick-main.png
+  source_path: assets/characters/garam/animations/light-leather/push-kick/push-kick-main.png
   sha256: a3f4ab20880db3d1b21ea2c3e75f5b52653945a72c255d197e647235acaf0d6f
-- path: assets/characters/default/push-kick-main/push-kick-main.animation.json
-  source_path: assets/characters/default/animations/light-leather/push-kick/push-kick-main.animation.json
+- path: assets/characters/garam/push-kick-main/push-kick-main.animation.json
+  source_path: assets/characters/garam/animations/light-leather/push-kick/push-kick-main.animation.json
   sha256: 115538afa7c22b0e09ac4912ad66ec6ae440e8fda7a3ff4a8eeea7c131d9a72e
-- path: assets/characters/default/heavy-slash-main/heavy-slash-main.png
-  source_path: assets/characters/default/animations/light-leather/heavy-slash/heavy-slash-main.png
+- path: assets/characters/garam/heavy-slash-main/heavy-slash-main.png
+  source_path: assets/characters/garam/animations/light-leather/heavy-slash/heavy-slash-main.png
   sha256: c25c887ba4ec3a6c9092d8e742eea3fab08c76a22522344a70030c829f984e4c
-- path: assets/characters/default/heavy-slash-main/heavy-slash-main.animation.json
-  source_path: assets/characters/default/animations/light-leather/heavy-slash/heavy-slash-main.animation.json
+- path: assets/characters/garam/heavy-slash-main/heavy-slash-main.animation.json
+  source_path: assets/characters/garam/animations/light-leather/heavy-slash/heavy-slash-main.animation.json
   sha256: b72c7d10eb40c1093e0ad56cffa378e65b9537125bd4143196b29a12692f8b21
-- path: assets/characters/default/rising-slash-main/rising-slash-main.png
-  source_path: assets/characters/default/animations/light-leather/rising-slash/rising-slash-main.png
+- path: assets/characters/garam/rising-slash-main/rising-slash-main.png
+  source_path: assets/characters/garam/animations/light-leather/rising-slash/rising-slash-main.png
   sha256: 2f896aee6cb0a9348d38a80a7d33ef55bd7e28279797e69c6ab72038cb89eb46
-- path: assets/characters/default/rising-slash-main/rising-slash-main.animation.json
-  source_path: assets/characters/default/animations/light-leather/rising-slash/rising-slash-main.animation.json
+- path: assets/characters/garam/rising-slash-main/rising-slash-main.animation.json
+  source_path: assets/characters/garam/animations/light-leather/rising-slash/rising-slash-main.animation.json
   sha256: db7333cefff15de1febf0ad02cfdeaf54f63d3e03d8b9dccae1b97c71a182bce
-- path: assets/characters/default/thrust-main/thrust-main.png
-  source_path: assets/characters/default/animations/light-leather/thrust/thrust-main.png
+- path: assets/characters/garam/thrust-main/thrust-main.png
+  source_path: assets/characters/garam/animations/light-leather/thrust/thrust-main.png
   sha256: f4707c5c7092d0b7271d28d8580c2eb8d706e8049af84ed41d620987c4987023
-- path: assets/characters/default/thrust-main/thrust-main.animation.json
-  source_path: assets/characters/default/animations/light-leather/thrust/thrust-main.animation.json
+- path: assets/characters/garam/thrust-main/thrust-main.animation.json
+  source_path: assets/characters/garam/animations/light-leather/thrust/thrust-main.animation.json
   sha256: cee5e4d3f316f38de5787e8654be412d0878b112f7bbf3bfd13faaaabb796cea
-- path: assets/characters/default/strong-strike-main/strong-strike-main.png
-  source_path: assets/characters/default/animations/light-leather/strong-strike/strong-strike-main.png
+- path: assets/characters/garam/strong-strike-main/strong-strike-main.png
+  source_path: assets/characters/garam/animations/light-leather/strong-strike/strong-strike-main.png
   sha256: de3c097a5361a097bef48b6343f86b0712cba6eac5e7e0985c96abcc54850c6b
-- path: assets/characters/default/strong-strike-main/strong-strike-main.animation.json
-  source_path: assets/characters/default/animations/light-leather/strong-strike/strong-strike-main.animation.json
+- path: assets/characters/garam/strong-strike-main/strong-strike-main.animation.json
+  source_path: assets/characters/garam/animations/light-leather/strong-strike/strong-strike-main.animation.json
   sha256: b877b7d5ca32698d2658880856d1316cfc31f04f2212a5e137c298f25dcf6ed1
 - path: assets/characters/guild-novice/animations/idle/idle-main.png
   source_path: assets/characters/guild-novice/animations/idle/idle-main.png
@@ -1027,11 +1027,11 @@ files:
 - path: assets/characters/guild-novice/animations/ready/ready-main.animation.json
   source_path: assets/characters/guild-novice/animations/ready/ready-main.animation.json
   sha256: 2abfe5c2b43a027ece9790d9e03662d0ed7973b39bbe058b8875cb4e639103af
-- path: assets/characters/default/boxing-v1/boxing-v1.png
-  source_path: assets/characters/default/animations/light-leather/boxing/boxing-v1.png
+- path: assets/characters/garam/boxing-v1/boxing-v1.png
+  source_path: assets/characters/garam/animations/light-leather/boxing/boxing-v1.png
   sha256: c0b2d3ef8bb12df2f76782ea65a746da76bb0a35d0c93c414965b9178c447fd8
-- path: assets/characters/default/boxing-v1/boxing-v1.animation.json
-  source_path: assets/characters/default/animations/light-leather/boxing/boxing-v1.animation.json
+- path: assets/characters/garam/boxing-v1/boxing-v1.animation.json
+  source_path: assets/characters/garam/animations/light-leather/boxing/boxing-v1.animation.json
   sha256: c15cc10f4a0ebae7546315728ed13322714182aba3fbcf3bc84cb187cb456896
 - path: assets/effects/battle/healing-v1.png
   source_path: assets/sprites/effects/battle/healing-v1.png
@@ -1057,17 +1057,17 @@ files:
 - path: assets/effects/field-route/selection-ripple-v1.webp
   source_path: assets/sprites/effects/field-route/selection-ripple-v1.webp
   sha256: df9bcc56ff4d1f8aba27787a6eb24ebae76f5c79f829ab48d12450209a14bc6c
-- path: assets/characters/default/walk-cropped-v1/walk-v1.png
-  source_path: assets/characters/default/animations/light-leather/walk/walk-v1.png
+- path: assets/characters/garam/walk-cropped-v1/walk-v1.png
+  source_path: assets/characters/garam/animations/light-leather/walk/walk-v1.png
   sha256: 8fca3354cad090e05c9d13b80a92e677fb93f75f258ff13fad6e35dd4f2b55a7
-- path: assets/characters/default/walk-cropped-v1/walk-v1.animation.json
-  source_path: assets/characters/default/animations/light-leather/walk/walk-v1.animation.json
+- path: assets/characters/garam/walk-cropped-v1/walk-v1.animation.json
+  source_path: assets/characters/garam/animations/light-leather/walk/walk-v1.animation.json
   sha256: e7ef91ac41e41ab114a8ad446c2c5f3feee2aa1633c1599d8699517719981feb
-- path: assets/characters/default/longsword-slash-v1/slash-v1.animation.json
-  source_path: assets/characters/default/animations/light-leather/longsword-slash/slash-v1.animation.json
+- path: assets/characters/garam/longsword-slash-v1/slash-v1.animation.json
+  source_path: assets/characters/garam/animations/light-leather/longsword-slash/slash-v1.animation.json
   sha256: b516308b1bb6c3508576fd4b2e7d24c0b802cf01101718da80a31bc9824ada39
-- path: assets/characters/default/longsword-slash-v1/slash-v1.png
-  source_path: assets/characters/default/animations/light-leather/longsword-slash/slash-v1.png
+- path: assets/characters/garam/longsword-slash-v1/slash-v1.png
+  source_path: assets/characters/garam/animations/light-leather/longsword-slash/slash-v1.png
   sha256: 5481253ed6e58b3436cc79d423550ec53e1c66b17edf153f9cba14651897c213
 - path: assets/monsters/registered/field-rabbit/idle-v1/sheet.png
   source_path: assets/sprites/monsters/registered/field-rabbit/idle-v1/sheet.png
@@ -1429,11 +1429,11 @@ files:
 - path: assets/monsters/registered/ember-hedgehog/hurt-v1/sheet.animation.json
   source_path: assets/sprites/monsters/registered/ember-hedgehog/hurt-v1/sheet.animation.json
   sha256: 0d655cecd8f7a094256d64c7467479d0dc810a965cbd06d2c40dda0ed3f4def4
-- path: assets/characters/default/longsword-ready-v1/ready-v1.png
-  source_path: assets/characters/default/animations/light-leather/longsword-ready/ready-v1.png
+- path: assets/characters/garam/longsword-ready-v1/ready-v1.png
+  source_path: assets/characters/garam/animations/light-leather/longsword-ready/ready-v1.png
   sha256: 889e2c8ac6a95a07c4cfd33f9bcb57038b175b52ed1b9a6d3965b240d9cd67b0
-- path: assets/characters/default/longsword-ready-v1/ready-v1.animation.json
-  source_path: assets/characters/default/animations/light-leather/longsword-ready/ready-v1.animation.json
+- path: assets/characters/garam/longsword-ready-v1/ready-v1.animation.json
+  source_path: assets/characters/garam/animations/light-leather/longsword-ready/ready-v1.animation.json
   sha256: 8e7e7aca534862e346973971460cc4c318e9a51f1af8df32fa3fbbd3481d49a5
 - path: assets/characters/yuna/walk-v1/walk-v1.png
   source_path: assets/characters/yuna/animations/walk/walk-v1.png

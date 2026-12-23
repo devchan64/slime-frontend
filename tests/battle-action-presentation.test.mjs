@@ -13,7 +13,7 @@ test('공통 재생 계획은 마지막 타격과 피격 시트 길이를 종료
 });
 
 test('공격 시트 없는 회복은 긴 등록 대기 시트에서도 시간 한도 내에 표시하고 서버 시각은 보존한다',async()=>{
- const idle=lockedAnimation('assets/characters/default/animations/light-leather/idle/idle-26frames-v1.animation.json');
+ const idle=lockedAnimation('assets/characters/garam/animations/light-leather/idle/idle-26frames-v1.animation.json');
  const frames=idle.clips[0].frames.map(frame=>frame.durationMs);
  const base={frameDurations:frames,hasAttackClip:false,humanSlash:false,supportWithoutAttack:true,result:{healing:5},layoutDuration:140,recoveryDuration:280,effectDuration:800,hurtDuration:0};
  const fallback=prepareBattlePlayback(base);

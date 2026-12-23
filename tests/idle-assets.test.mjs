@@ -101,7 +101,7 @@ test('라이트아머 휴식 v1은 11장으로 앉고 마지막 자세를 유지
  const {version, sheet, frames, clips, fps} = animation.data;
  assert.equal(version,'v1');
  assert.ok(animation.data.historyId);
- const actor=actorDocument('player-default');
+ const actor=actorDocument('player-garam');
  const bindings=actor.sprite_action_bindings.rows.filter(row=>row[1]==='field'&&row[3]===animation.data.animationId);
  assert.deepEqual(bindings.map(row=>row[2]).sort(),['rest','rest-entry','rest-exit']);
  for(const binding of bindings){

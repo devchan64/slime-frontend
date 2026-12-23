@@ -55,7 +55,7 @@ node scripts/verify-cell-animation-browser.mjs /usr/bin/google-chrome
 
 ### 휴식 전환
 
-휴식 원본은 `assets/characters/default/animations/light-leather/rest/rest-32frames-v1.png`다. 원장의 좌표맵은 256×256 셀 21개를 사용한다. 6fps로 진입 11프레임, 앉은 자세 1프레임, 해제 10프레임을 재생한다. 진입 후 앉은 자세를 유지하고 해제 후 기본 대기로 돌아간다. `FieldRestAnimation`은 개체 ID별 전환 시각을 보관하여 서버 상태 재수신이나 화면 재생성으로 재시작하지 않는다. 장면·지역 전환 시 정리한다.
+휴식 원본은 `assets/characters/garam/animations/light-leather/rest/rest-32frames-v1.png`다. 원장의 좌표맵은 256×256 셀 21개를 사용한다. 6fps로 진입 11프레임, 앉은 자세 1프레임, 해제 10프레임을 재생한다. 진입 후 앉은 자세를 유지하고 해제 후 기본 대기로 돌아간다. `FieldRestAnimation`은 개체 ID별 전환 시각을 보관하여 서버 상태 재수신이나 화면 재생성으로 재시작하지 않는다. 장면·지역 전환 시 정리한다.
 
 ### 휴식 효과 스프라이트
 

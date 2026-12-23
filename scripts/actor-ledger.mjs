@@ -47,7 +47,7 @@ export function loadActorLedger(assetRepositoryRoot,registeredAssetFiles,checkEx
         throw Error('캐릭터 키 비율 오류 '+actorProfileId);
       actorHeightPercentages.set(actorProfileId,actorHeightPercent);
     }
-    if(actorProfileKind==='player' && actorProfileId==='default' && actorHeightPercent!==100)
+    if(actorProfileKind==='player' && actorProfileId==='garam' && actorHeightPercent!==100)
       throw Error('가람 기준 비율 오류');
     currentActorDocuments.push(currentActorDocument);
   }
