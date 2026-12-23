@@ -85,6 +85,8 @@ seriesPlanned: Timed quests, boss raids and market trading will be available aft
 storySeason: Season {number}
 storyMaps: Each season is limited to story locations and connecting routes.
 worldMaps: Explore every map in Open World regardless of season.
+worldBound: "Designated Open World character"
+worldConfirm: "Enter Open World with {name}? Only one character per account can enter. You must delete this character to choose another."
 storyChoose: Choose a character and mode
 storyHelp: Switching saves your character. After the ending, start the next season with a new character and story.
 storyNew: Start a new story

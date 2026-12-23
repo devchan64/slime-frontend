@@ -2,7 +2,7 @@ import {useState} from 'preact/hooks';
 import type {Client} from '../client/api';
 import {useTranslation} from '../i18n';
 
-type Choice = {seasonId:string; number:number; name:string|null; selected:boolean; created:boolean; worldStory:boolean};
+type Choice = {seasonId:string; number:number; name:string|null; selected:boolean; created:boolean; worldStory:boolean; worldBound:boolean};
 
 export function StoryCharacterSelection({client,disabled,world}:{client:Client;disabled:boolean;world:boolean}) {
   const {t}=useTranslation();
@@ -11,6 +11,8 @@ export function StoryCharacterSelection({client,disabled,world}:{client:Client;d
   const [failed,setFailed]=useState(false);
   async function select(choice?:Choice,mode:'SEASON'|'WORLD_STORY'='SEASON') {
     if (busy || disabled) return;
+    if (choice && mode==='WORLD_STORY' && !choice.worldBound &&
+        !window.confirm(t('player.worldConfirm',{name:choice.name || t('player.storySeason',{number:choice.number})}))) return;
     setBusy(true);
     setFailed(false);
     try {
@@ -38,6 +40,7 @@ export function StoryCharacterSelection({client,disabled,world}:{client:Client;d
       <button disabled={disabled || busy || (choice.selected && !world)} onClick={()=>select(choice)}>
         {t('player.storySeason',{number:choice.number})} · {choice.name || t('player.storyNew')}
       </button>
+      {choice.worldBound && <small>{t('player.worldBound')}</small>}
       {choice.worldStory && <button disabled={disabled || busy || (choice.selected && world)}
         onClick={()=>select(choice,'WORLD_STORY')}>{t('player.seriesTitle')} · {choice.name}</button>}
     </div>)}

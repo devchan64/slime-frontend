@@ -274,6 +274,8 @@ GUI와 동일한 소유 목록 검증기를 사용합니다. 비공개 거래 ID
 
 ## 오픈월드 자격 조회
 
+계정당 한 캐릭터만 오픈월드를 이용한다. `GET /v2/players/me/story-characters`의 `worldBound`는 최초 입장에 성공한 지정 캐릭터를 표시한다. 입장 버튼은 캐릭터별 `worldStory`가 참일 때만 제공한다. 다른 캐릭터로 전환하거나 로그아웃해도 지정은 유지되며 지정 캐릭터 삭제 시 해제된다.
+
 플레이어 상태의 `me.worldSeries`는 `seasonId`, `serviceStatus`, `qualified`, `unlocked`, `reason`, `remaining`을 제공한다. `serviceStatus`는 오픈월드 전체의 상태다. 현재 `PREPARING`이므로 완료 자격(`qualified`)과 관계없이 이용 가능 여부(`unlocked`)는 거짓이다. 화면에 준비 중 안내와 캐릭터 자격을 함께 표시한다. `OPEN`일 때만 자격을 갖춘 캐릭터가 이용할 수 있다. `reason`은 자격 미충족 사유다. `remaining`은 서버 순서의 미완료 에피소드 목록이며 각 항목은 `{id, ko, en}`이다. 이야기 진행 명령 응답과 재접속·시즌 전환 후 최신 상태로 표시를 갱신한다.
 
 | reason | 표시 |
