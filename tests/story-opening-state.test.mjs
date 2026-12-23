@@ -139,7 +139,7 @@ test('대사 중복 진행을 막고 서버가 보낸 순서와 선택 ID를 유
  assert.deepEqual(submittedStoryCommands,['CONTINUE','B']);
 });
 
-test('필드 오프닝과 미완료 메인 스토리는 명시적인 행동이 필요하다',()=>{
+test('필드 오프닝과 미완료 캐릭터 스토리는 명시적인 행동이 필요하다',()=>{
  for(const stage of ['PLAY','CHOICE','RESULT']){
   assert.equal(requiresStoryAction({mode:'FIELD',storyPrologue:{stage}}),true);
  }
