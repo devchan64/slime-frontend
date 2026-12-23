@@ -322,7 +322,7 @@ test('몬스터 전투 동작은 등록한 순서와 시간을 보존하고 슬�
   const registeredSpriteFiles=parse(await readFile('sprite-assets.lock.yaml','utf8')).files;
   for(const [selectedActionName,selectedActionAssets] of Object.entries({ready:currentReadyAssets,hurt:currentHurtAssets,attack:currentAttackAssets})){
     const registeredActionPaths=registeredSpriteFiles.map(currentAssetRecord=>currentAssetRecord.source_path)
-      .filter(currentAssetPath=>currentAssetPath.startsWith('assets/sprites/monsters/registered/')&&currentAssetPath.includes('/'+selectedActionName+'-v')&&currentAssetPath.endsWith('/sheet.animation.json'));
+      .filter(currentAssetPath=>currentAssetPath.startsWith('assets/sprites/monsters/registered/')&&['-v','-main/'].some(version=>currentAssetPath.includes('/'+selectedActionName+version))&&currentAssetPath.endsWith('/sheet.animation.json'));
     assert.deepEqual(Object.keys(selectedActionAssets).sort(),registeredActionPaths.map(currentAssetPath=>currentAssetPath.split('/')[4]).sort());
     for(const registeredActionPath of registeredActionPaths){
       const originalAnimationData=lockedAnimation(registeredActionPath);
