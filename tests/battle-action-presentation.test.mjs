@@ -396,6 +396,9 @@ test('사람형의 근접 참격과 몬스터 공격을 구분하고 지원 및 
  assert.equal(spectatorActorKind({side:'enemy',monsterTypeId:'',storyCompanion:'다미'}),'human');
  assert.equal(spectatorActorKind({side:'ally'}),'human');
  assert.equal(battleAttackMotion('human',{action:'ATTACK'}),'slash');
+ assert.equal(battleAttackMotion('human',{action:'SKILL',actionId:'longsword_push_kick',presentationMotion:'melee'}),'push-kick');
+ assert.equal(battleAttackMotion('human',{action:'SKILL',presentationMotion:'push-kick'}),'push-kick');
+ assert.equal(battleAttackMotion('human',{action:'SKILL',actionId:'longsword_push_kick',presentationMotion:'support'}),'none');
  assert.equal(battleAttackMotion('human',{action:'ATTACK',presentationMotion:'ranged'}),'none');
  assert.equal(battleAttackMotion('beast',{action:'ATTACK'}),'monster');
  for(const kind of ['human','beast']){
@@ -424,4 +427,19 @@ test('연속 공격의 아군 HP는 각 행동의 서버 확정값을 연결하�
  assert.equal(resolveHitHealthChange(firstHitEntry,[{result:{damage:2}},{result:{damage:2}}],0),undefined);
  assert.equal(resolveHitHealthChange({...firstHitEntry,targetSnapshot:{...firstHitEntry.targetSnapshot,side:'enemy'}},currentHitMarkers,0),undefined);
  assert.equal(resolveHitHealthChange({...firstHitEntry,resultRecord:{damage:4}},currentHitMarkers,0),undefined);
+});
+
+test('밀치기는 전투와 관전 모두 7번 셀에서 타격하고 기본 베기는 유지한다',async()=>{
+  const {outputFiles}=await build({entryPoints:['src/game/battle/actionSheets.ts'],loader:{'.yaml':'text'},
+    bundle:true,platform:'browser',format:'esm',write:false,define:{'import.meta.url':JSON.stringify(import.meta.url)}});
+  const {planActionSheets}=await import('data:text/javascript;base64,'+Buffer.from(outputFiles[0].text).toString('base64'));
+  const plan=result=>planActionSheets('human',undefined,undefined,{...result,targetId:'t',damage:5});
+  for(const result of [{action:'SKILL',actionId:'longsword_push_kick',presentationMotion:'melee'},
+                       {action:'SKILL',presentationMotion:'push-kick'}]){
+    const playback=plan(result);
+    assert.equal(playback.attack.key,'player-push-kick-main');
+    assert.equal(playback.clipDuration,2000);
+    assert.deepEqual(playback.hitTimes,[playback.attackStart+1000]);
+  }
+  assert.match(plan({action:'ATTACK'}).attack.key,/longsword-slash/);
 });

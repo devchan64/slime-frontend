@@ -5,9 +5,11 @@ export function battleMonsterAppearance(unit?:Unit){
   return unit && (unit.monsterTypeId || (unit.appearance && unit.appearance!=='human')) ? unit : undefined;
 }
 
-export function battleAttackMotion(kind:string,result:{action:string;presentationMotion?:string;healing?:number}){
+export function battleAttackMotion(kind:string,result:{action:string;actionId?:string;presentationMotion?:string;healing?:number}){
   if(result.presentationMotion==='support'||result.healing!==undefined)return 'none';
   if(kind!=='human')return 'monster';
+  if(result.action==='SKILL' && result.presentationMotion!=='ranged' &&
+    (result.actionId==='longsword_push_kick'||result.presentationMotion==='push-kick'))return 'push-kick';
   return result.action==='ATTACK'&&result.presentationMotion!=='ranged'?'slash':'none';
 }
 

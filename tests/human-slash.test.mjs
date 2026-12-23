@@ -9,11 +9,11 @@ test('베기 이미지를 전투에서 불러오고 12프레임의 앵커와 신
  assert.equal(data.frames.length,12);
  assert.equal(data.clips[0].frames.reduce((ms,f)=>ms+f.durationMs,0),2000);
  assert.deepEqual(data.markers,[{clipId:'slash.down_right',frameIndex:6,type:'hit'}]);
- let queued; const registered=new Set();
+ const queued=[]; const registered=new Set();
  const texture={getSourceImage:()=>({width:1536,height:1152}),has:name=>registered.has(name),add(name){registered.add(name);return {};}};
- const scene={textures:{exists:()=>true,get:()=>texture},load:{image:(...args)=>queued=args}};
+ const scene={textures:{exists:()=>true,get:()=>texture},load:{image:(...args)=>queued.push(args[0])}};
  queueHumanSlashAsset({...scene,textures:{exists:()=>false}});
- assert.equal(queued[0],HUMAN_SLASH_ASSET.key);
+ assert.deepEqual(queued,[HUMAN_SLASH_ASSET.key,'player-push-kick-main']);
  const values=new Map([['actorDisplayHeight',80]]);
  const image={scene,scaleX:0.4,frame:{name:''},getData:key=>values.get(key),setData(key,value){values.set(key,value);return this;},setTexture(key,name){this.frame.name=name;return this;},setOrigin(x,y){this.originX=x;this.originY=y;return this;},setScale(scale){this.scaleX=scale;return this;}};
  for(const [elapsed,frameIndex] of [[0,0],[1000,6],[1900,11]]){

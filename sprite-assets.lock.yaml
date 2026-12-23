@@ -979,12 +979,18 @@ files:
 - path: assets/structures/town-stonewarm-workshop-guide-v1.png
   source_path: assets/buildings/town-stonewarm-workshop-guide-v1.png
   sha256: ecc8b65f0762a3b96fe1ddca6a6399a326b464568029de62ecc32b29a33e6e3b
+- path: assets/characters/default/push-kick-main/push-kick-main.png
+  source_path: assets/characters/default/animations/light-leather/push-kick/push-kick-main.png
+  sha256: 58e244c1f6c121d9c6a670a8b4a10dbc4583936bf45754911c105bdf64b150a7
+- path: assets/characters/default/push-kick-main/push-kick-main.animation.json
+  source_path: assets/characters/default/animations/light-leather/push-kick/push-kick-main.animation.json
+  sha256: fe3271765f78f4bc0170bc6dac29e523dab663c3f593a78bb43469eaf5af1d11
 - path: assets/characters/default/boxing-v1/boxing-v1.png
   source_path: assets/characters/default/animations/light-leather/boxing/boxing-v1.png
-  sha256: 57033a5417397b3e7185d213ae8765217de8d81148f77fea8bedc1fdbbd6bf2e
+  sha256: c0b2d3ef8bb12df2f76782ea65a746da76bb0a35d0c93c414965b9178c447fd8
 - path: assets/characters/default/boxing-v1/boxing-v1.animation.json
   source_path: assets/characters/default/animations/light-leather/boxing/boxing-v1.animation.json
-  sha256: 143a57a0175c6939446f9bff7e669816c405d1dfa3b7808cbd66fa24a7902728
+  sha256: c15cc10f4a0ebae7546315728ed13322714182aba3fbcf3bc84cb187cb456896
 - path: assets/effects/battle/healing-v1.png
   source_path: assets/sprites/effects/battle/healing-v1.png
   sha256: 871563e3c3703f0b3cf41ee06e3ff353b4c22d6ed05896cfd95d6d0b6fcae8b0

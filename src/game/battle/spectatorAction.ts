@@ -17,7 +17,7 @@ import {resolveActorDisplayHeight,spectatorCombatFrameHeight} from '../animation
 import {resolveActorArtworkDirection} from '../animation/facing';
 import {companionPresentationSheets} from '../animation/companionBattle';
 import {HUMAN_READY_BODY_HEIGHT} from '../animation/humanReady';
-import {HUMAN_SLASH_BODY_HEIGHT} from '../animation/humanSlash';
+import {humanAttackHeight} from '../animation/humanSlash';
 import {frontDistances} from '../animation/ledger.generated';
 import {hurtMarkerOffset} from '../animation/cellAnimation';
 import {sampleActorSpriteFrame,type ActorSpriteSheet} from '../animation/actorSpriteEngine';
@@ -36,20 +36,20 @@ export function createSpectatorRenderer(context:CanvasRenderingContext2D,mapId:s
     return geometry.get(sheet.key)!;
   }
   const background=load(actionBackground(mapId).url);
-  function participant(unit:Snapshot['units'][number],facesRight:boolean){
+  function participant(unit:Snapshot['units'][number],facesRight:boolean,scene?:PublicPresentation){
     const kind=battleMonsterKind(spectatorActorKind(unit));
     const combat=combatActorKind(kind);
     const actorKind=(Object.hasOwn(BOARD_IDLE_ASSETS,combat)?combat:'slime') as IdleActorKind;
     const companion=kind==='human'?companionPresentationSheets(unit.storyCompanion):undefined;
     const sheetId=combatSheetId(actorKind,'sizeClass' in unit ? String(unit.sizeClass) : undefined);
-    const sheets=battleActionSheets(actorKind,companion,sheetId);
+    const sheets=battleActionSheets(actorKind,companion,sheetId,scene && {action:scene.action,presentationMotion:scene.motion});
     const profileId=resolveStoryActorId(kind==='human'?unit.storyCompanion:kind);
     const mirror=shouldMirrorPresentationActor(companion?.idle.direction??resolveActorArtworkDirection(actorKind),facesRight);
     const idle=sheets.idle.animation.data;
     const scale=(action:'idle'|'attack'|'hurt',version:string,frameHeight:number)=>spectatorSpriteScale({
       kind,profileId,referenceHeight:baseHeight,frameHeight:spectatorCombatFrameHeight(sheetId,action,frameHeight),standingFrameHeight:idle.frames[0].rect.height,action,version,
       companionBodyHeight:(action==='attack'?companion?.attack:companion?.idle)?.bodyHeight,
-      humanIdleHeight:HUMAN_READY_BODY_HEIGHT,humanAttackHeight:HUMAN_SLASH_BODY_HEIGHT,
+      humanIdleHeight:HUMAN_READY_BODY_HEIGHT,humanAttackHeight:humanAttackHeight(sheets.attack?.key),
     });
     function bounds(){
       const sheet=sheets.idle;
@@ -63,7 +63,7 @@ export function createSpectatorRenderer(context:CanvasRenderingContext2D,mapId:s
     const actor=snapshot.units[scene.actorIndex],target=snapshot.units[scene.targetIndex];
     if(!actor||!target)throw Error('관전 대상이 없습니다.');
     const units=actor===target?[actor]:[actor,target];
-    const people=units.map((unit,index)=>participant(unit,units.length===2&&actor.side===target.side?index===0:unit.side==='ally'));
+    const people=units.map((unit,index)=>participant(unit,units.length===2&&actor.side===target.side?index===0:unit.side==='ally',index===0?scene:undefined));
     const plan=planActionSheets(people[0].actorKind,people[0].companion,people[1]?.actorKind,
       {action:scene.action,presentationMotion:scene.motion,...publicHitResults(scene)},undefined,people[0].sheetId);
     if(plan.totalDuration>settings.maximumDurationMs)throw Error('관전 연출 재생 한도 초과');
@@ -108,7 +108,7 @@ export function createSpectatorRenderer(context:CanvasRenderingContext2D,mapId:s
           firstHitTime:plan.hitTimes[0],lastHitTime:plan.lastHitTime,reactionElapsed,reactionInitial:reaction.initial,
           reactionPeak:reaction.peak,bodyHeight:person.bodyHeight*layout.scale,approachDistance:layout.approachDistance,
           preparationRatio:settings.preparationBodyRatio,attackRatio:settings.attackBodyRatio,reactionRiseMs:settings.reactionRiseMs,
-          recoveryMs:settings.recoveryDurationMs,melee:scene.motion==='melee'},
+          recoveryMs:settings.recoveryDurationMs,melee:scene.motion==='melee'||scene.motion==='push-kick'},
           playback:{isAttacker:index===0,isTarget:index===1&&!!result,attackActive:clock.attackActive,clipElapsed:clock.clipElapsed,
             attackElapsed:clock.attackElapsed,reactionElapsed,hurtDuration:plan.hurtDuration,outcome:result?.outcome}});
         const {action,sheet,time}=selectBattleActorSheet(person.sheets,playback);

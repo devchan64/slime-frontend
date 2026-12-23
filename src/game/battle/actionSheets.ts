@@ -1,7 +1,7 @@
 import type {companionPresentationSheets} from '../animation/companionBattle';
 import {BOARD_IDLE_ASSETS,type IdleActorKind} from '../animation/idleActors';
 import {HUMAN_READY_ASSET} from '../animation/humanReady';
-import {HUMAN_SLASH_ASSET} from '../animation/humanSlash';
+import {HUMAN_SLASH_ASSET,HUMAN_PUSH_KICK_ASSET} from '../animation/humanSlash';
 import {battleMonsterKind} from '../animation/monsterBattleAssets';
 import {firstHitMarkerFrame,hitMarkerFrames} from '../animation/cellAnimation';
 import {getMonsterHurtDuration,MONSTER_ATTACK_ASSETS,MONSTER_HURT_ASSETS,MONSTER_READY_ASSETS} from '../animation/monsterAttack';
@@ -11,12 +11,14 @@ import {battleAttackMotion} from './unitAppearance';
 
 type Companion=ReturnType<typeof companionPresentationSheets>;
 
-export function battleActionSheets(kind:IdleActorKind,companion:Companion,monster=battleMonsterKind(kind)){
+export function battleActionSheets(kind:IdleActorKind,companion:Companion,monster=battleMonsterKind(kind),
+  result?:Parameters<typeof battleAttackMotion>[1]){
+  const playerAttack=result&&battleAttackMotion(kind,result)==='push-kick'?HUMAN_PUSH_KICK_ASSET:HUMAN_SLASH_ASSET;
   const standby=companion?.idle??BOARD_IDLE_ASSETS[kind];
   return {
     standby,
     idle:kind==='human'?companion?.idle??HUMAN_READY_ASSET:MONSTER_READY_ASSETS[monster]??standby,
-    attack:kind==='human'?(companion?companion.attack:HUMAN_SLASH_ASSET):MONSTER_ATTACK_ASSETS[monster],
+    attack:kind==='human'?(companion?companion.attack:playerAttack):MONSTER_ATTACK_ASSETS[monster],
     hurt:MONSTER_HURT_ASSETS[monster],
   };
 }
@@ -25,7 +27,7 @@ export function battleActionSheets(kind:IdleActorKind,companion:Companion,monste
 export function planActionSheets(kind:IdleActorKind,companion:Companion,targetKind:IdleActorKind|undefined,
   result:Parameters<typeof prepareBattlePlayback>[0]['result'] & Parameters<typeof battleAttackMotion>[1],
   available:(key:string)=>boolean=()=>true,monster=battleMonsterKind(kind)){
-  const sheets=battleActionSheets(kind,companion,monster);
+  const sheets=battleActionSheets(kind,companion,monster,result);
   const motion=battleAttackMotion(kind,result);
   const attack=motion!=='none' && sheets.attack && available(sheets.attack.key)?sheets.attack:undefined;
   const clip=attack && (companion?.attack?.clip??attack.animation.data.clips[0]);

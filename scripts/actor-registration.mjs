@@ -37,7 +37,7 @@ export function preparePlayerCatalog(registeredAssetFiles,assetRepositoryRoot,ge
   validateActorRegistration(spriteRegistrationData);
   const selectedPlayerProfile=spriteRegistrationData.player;
   const registeredSourcePaths=new Set(registeredAssetFiles.map(currentAssetRecord=>currentAssetRecord.source_path));
-  const requiredPlayerActions={idle:['idle'],rest:['idle','rest-entry','rest-exit'],walk:['walk'],ready:['ready'],attack:['slash']};
+  const requiredPlayerActions={idle:['idle'],rest:['idle','rest-entry','rest-exit'],walk:['walk'],ready:['ready'],attack:['slash'],'push-kick':['push-kick']};
   validateRegistrationKeys(selectedPlayerProfile,['character','outfit','artwork','sheets'],'player');
   validateRegistrationKeys(selectedPlayerProfile.sheets,Object.keys(requiredPlayerActions),'player.sheets');
   if(![selectedPlayerProfile.character,selectedPlayerProfile.outfit].every(currentActorId=>typeof currentActorId==='string'&&/^[a-z][a-z0-9_-]*$/.test(currentActorId))||
