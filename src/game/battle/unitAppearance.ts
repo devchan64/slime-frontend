@@ -11,6 +11,7 @@ export function battleAttackMotion(kind:string,result:{action:string;actionId?:s
   if(result.action==='SKILL' && result.presentationMotion!=='ranged' &&
     (result.actionId==='longsword_cut'||result.presentationMotion==='slash'))return 'slash';
   if(result.action==='SKILL' && result.actionId==='longsword_harassing_cut' && result.presentationMotion!=='ranged')return 'rising-slash';
+  if(result.action==='SKILL' && (result.actionId==='longsword_gap_thrust'||result.presentationMotion==='thrust') && result.presentationMotion!=='ranged')return 'thrust';
   if(result.action==='SKILL' && (result.presentationMotion==='heavy-slash'||result.presentationMotion==='rising-slash'))return result.presentationMotion;
   if(result.action==='SKILL' && result.presentationMotion!=='ranged' &&
     (result.actionId==='longsword_push_kick'||result.presentationMotion==='push-kick'))return 'push-kick';

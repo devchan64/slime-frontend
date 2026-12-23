@@ -377,6 +377,7 @@ function BattleSkillActionPanel({currentBattleState, selectedSkillIdentifier, se
       }}>{currentActionEntry.name} · {currentActionEntry.apCost} AP</button>)}</div>
     {currentSkillActions.length > 0 && currentSkillActions.every(currentActionEntry => !currentActionEntry.targets.length) && <p role="status">{t('battle.skillUnavailable')}</p>}
     {selectedActionEntry?.actionId==='longsword_harassing_cut' && <p>{t('player.actionHarassingCut')}</p>}
+    {selectedActionEntry?.actionId==='longsword_gap_thrust' && <p>{t('player.actionGapThrust')}</p>}
     {selectedActionEntry && <section class="attack-targets" aria-label={t('battle.targetSelection')}>
       <div class="battle-target-heading"><h4>{t('battle.targetCount', {count: selectedActionEntry.targets.length})}</h4>
         {selectedTargetPreview && <button class="compact" disabled={currentActionsDisabled} aria-haspopup="dialog"
