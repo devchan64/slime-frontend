@@ -1003,6 +1003,12 @@ files:
 - path: assets/characters/default/thrust-main/thrust-main.animation.json
   source_path: assets/characters/default/animations/light-leather/thrust/thrust-main.animation.json
   sha256: cee5e4d3f316f38de5787e8654be412d0878b112f7bbf3bfd13faaaabb796cea
+- path: assets/characters/default/strong-strike-main/strong-strike-main.png
+  source_path: assets/characters/default/animations/light-leather/strong-strike/strong-strike-main.png
+  sha256: de3c097a5361a097bef48b6343f86b0712cba6eac5e7e0985c96abcc54850c6b
+- path: assets/characters/default/strong-strike-main/strong-strike-main.animation.json
+  source_path: assets/characters/default/animations/light-leather/strong-strike/strong-strike-main.animation.json
+  sha256: b877b7d5ca32698d2658880856d1316cfc31f04f2212a5e137c298f25dcf6ed1
 - path: assets/characters/default/boxing-v1/boxing-v1.png
   source_path: assets/characters/default/animations/light-leather/boxing/boxing-v1.png
   sha256: c0b2d3ef8bb12df2f76782ea65a746da76bb0a35d0c93c414965b9178c447fd8

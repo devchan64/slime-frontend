@@ -457,6 +457,12 @@ test('전투와 관전에서 밀치기·강베기·견제 베기의 시트와 �
     assert.equal(thrust.clipDuration,1333);
     assert.deepEqual(thrust.hitTimes,[thrust.attackStart+500]);
   }
+  for(const result of [{action:'SKILL',actionId:'longsword_strong_strike',presentationMotion:'melee'},{action:'SKILL',presentationMotion:'strong-strike'}]){
+    const strike=plan(result);
+    assert.equal(strike.attack.key,'player-strong-strike-main');
+    assert.equal(strike.clipDuration,1333);
+    assert.deepEqual(strike.hitTimes,[strike.attackStart+667]);
+  }
   for(const result of [{action:'ATTACK'}, {action:'SKILL',actionId:'longsword_cut',presentationMotion:'melee'},
                        {action:'SKILL',presentationMotion:'slash'}]){
     const slash=plan(result);
