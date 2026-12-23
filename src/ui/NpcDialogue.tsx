@@ -1,6 +1,7 @@
 import {parseTimedEventPage,validateTimedEventAction,type TimedEventPage,type TimedEventEntry} from '../client/timed-event-validation.mjs';
 import {createPositionIdentity} from '../client/positionIdentity';
 import {useEffect,useRef,useState} from 'preact/hooks';
+import {canUseTimedEvents} from '../client/timedEvents';
 import type {Client} from '../client/api';
 import {parseNpcDialogue,type NpcDialoguePage,type NpcQuestEntry} from '../client/npcDialogue';
 import {noticeText,type Notice} from '../client/notice';
@@ -134,7 +135,7 @@ export function NpcDialogue({gameSessionClient,currentNpcIdentifier,currentNpcNa
         <button disabled={actionsAreDisabled||dialogueRequestPending} onClick={()=>void executeNpcQuest(pendingDeliveryEntry)}>{translateDialogueText('npc.deliveryConfirm')}</button>
         <button class="secondary" disabled={dialogueRequestPending} onClick={clearDeliveryConfirmation}>{translateDialogueText('npc.deliveryCancel')}</button>
       </section>}
-      {!selectedQuestEntry&&currentQuestCategory==='main'&&<NpcDialogue gameSessionClient={gameSessionClient} currentNpcIdentifier={currentNpcIdentifier} currentNpcName={currentNpcName} actionsAreDisabled={actionsAreDisabled||dialogueRequestPending} currentPlayerVersion={currentPlayerVersion} currentQuestCategory="timed"/>}
+      {!selectedQuestEntry&&currentQuestCategory==='main'&&canUseTimedEvents(gameSessionClient.state?.me)&&<NpcDialogue gameSessionClient={gameSessionClient} currentNpcIdentifier={currentNpcIdentifier} currentNpcName={currentNpcName} actionsAreDisabled={actionsAreDisabled||dialogueRequestPending} currentPlayerVersion={currentPlayerVersion} currentQuestCategory="timed"/>}
     </div>}
   </section>;
 }

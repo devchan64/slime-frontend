@@ -272,9 +272,9 @@ GUI와 터미널은 `src/client/refining-validation.mjs`의 응답 검증을 공
 GUI와 동일한 소유 목록 검증기를 사용합니다. 비공개 거래 ID 등 예상하지 않은 필드, 미지원 획득 출처, 잘못된 가치·시각은 거절합니다. 조회 중 계정·플레이어·세대가 변경되면 늦은 개인 응답을 표시하지 않습니다. 이 조회는 클라이언트 상태나 미확정 명령을 바꾸지 않으며 `retry` 대기 중에도 사용할 수 있습니다. 터미널의 직접 입력에 따른 기존 활동 통지는 별도로 유지합니다.
 
 
-## 월드 시리즈 자격 조회
+## 오픈월드 자격 조회
 
-플레이어 상태의 `me.worldSeries`는 `seasonId`, `serviceStatus`, `qualified`, `unlocked`, `reason`, `remaining`을 제공한다. `serviceStatus`는 월드 시리즈 전체의 상태다. 현재 `PREPARING`이므로 완료 자격(`qualified`)과 관계없이 이용 가능 여부(`unlocked`)는 거짓이다. 화면에 준비 중 안내와 캐릭터 자격을 함께 표시한다. `OPEN`일 때만 자격을 갖춘 캐릭터가 이용할 수 있다. `reason`은 자격 미충족 사유다. `remaining`은 서버 순서의 미완료 에피소드 목록이며 각 항목은 `{id, ko, en}`이다. 이야기 진행 명령 응답과 재접속·시즌 전환 후 최신 상태로 표시를 갱신한다.
+플레이어 상태의 `me.worldSeries`는 `seasonId`, `serviceStatus`, `qualified`, `unlocked`, `reason`, `remaining`을 제공한다. `serviceStatus`는 오픈월드 전체의 상태다. 현재 `PREPARING`이므로 완료 자격(`qualified`)과 관계없이 이용 가능 여부(`unlocked`)는 거짓이다. 화면에 준비 중 안내와 캐릭터 자격을 함께 표시한다. `OPEN`일 때만 자격을 갖춘 캐릭터가 이용할 수 있다. `reason`은 자격 미충족 사유다. `remaining`은 서버 순서의 미완료 에피소드 목록이며 각 항목은 `{id, ko, en}`이다. 이야기 진행 명령 응답과 재접속·시즌 전환 후 최신 상태로 표시를 갱신한다.
 
 | reason | 표시 |
 |---|---|
@@ -471,6 +471,8 @@ GUI는 사용 확인 화면을 거쳐 명령을 보낸다. 소포 응답 검증�
 소포의 정식 경로는 `GET /v2/accounts/me/parcels?includeNames=true&after=...`, `POST /v2/accounts/me/parcels/{parcelId}/claim`와 `GET /v2/accounts/me/parcels/notice`다. 기존 목록·영수증 계약과 원본 소포 ID·기한·첨부물을 유지한다. 새 수령 영수증의 `storage`는 `ACCOUNT`이며 `facilityId: account-storage`는 기존 문자열 계약을 유지하는 출처 표식으로 실제 길드 ID가 아니다. 과거 길드 영수증의 값은 그대로 반환한다. 이전 `/v1/game/guilds/{facilityId}/parcels` 주소도 위치 검사 없이 같은 계정 보관함 처리에 연결한다. 서버를 먼저 적용한 뒤 새 클라이언트를 적용한다.
 
 ## 시즌·랜덤 의뢰 클라이언트
+
+일일·주간 등 주기적 이벤트는 오픈월드 전용이다. `me.playMode`가 `WORLD_STORY`이고 `me.worldSeries.serviceStatus`가 `OPEN`일 때만 기간 의뢰를 표시한다. 다른 모드의 조회·수령·납품 요청은 403으로 거절한다.
 
 `npc timed NPC_ID [다음 위치]`는 현장 NPC의 기간 의뢰를 조회한다. 표시된 기간별 의뢰 ID로 `quest accept NPC_ID 의뢰ID` 또는 `quest complete NPC_ID 의뢰ID`를 실행한다. 동일 콘텐츠라도 날짜·시즌이 다르면 ID가 다르므로 원래 표시한 ID를 유지한다. `journal timed [다음 위치]`는 수령·완료·만료 기록을 조회한다. 결과 불명 시 NPC 대화나 기록을 다시 확인하고 새 명령을 자동 전송하지 않는다.
 

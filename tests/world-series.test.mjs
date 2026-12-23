@@ -24,13 +24,13 @@ test('남은 에피소드와 이용 자격은 현재 시즌의 서버 응답을 
     reason:'INCOMPLETE', remaining:[{id:'last', ko:'남은 약속', en:'The Remaining Promise'}]}};
   assert.match(display(me), /남은 에피소드 1개.*남은 약속/);
   assert.match(display(me, 'en'), /Episodes remaining: 1.*The Remaining Promise/);
-  assert.match(display(me), /월드 스토리는 준비 중입니다/);
+  assert.match(display(me), /오픈월드는 준비 중입니다/);
   me.worldSeries.progress={number:1,completed:3,total:10,percent:30};
   assert.match(display(me), /시즌 1.*3\/10.*30%/);
   assert.match(display({...me,playMode:'WORLD_STORY'}), /모든 맵/);
   me.worldSeries = {seasonId:'initial', serviceStatus:'PREPARING', qualified:true, unlocked:false, reason:null, remaining:[]};
-  assert.match(display(me), /월드 스토리는 준비 중입니다.*이용 자격을 얻었습니다/);
-  assert.match(display(me, 'en'), /World Story is in development.*qualified/);
+  assert.match(display(me), /오픈월드는 준비 중입니다.*이용 자격을 얻었습니다/);
+  assert.match(display(me, 'en'), /Open World is in development.*qualified/);
   me.worldSeries = {...me.worldSeries, serviceStatus:'OPEN', unlocked:true};
   assert.doesNotMatch(display(me), /준비 중|서비스 개방 후/);
   assert.match(display(me), /이용 자격을 얻었습니다/);
@@ -48,4 +48,14 @@ test('미확인 상태나 모순된 응답에서는 개방으로 표시하지 �
     {seasonId:'initial',unlocked:true,reason:null,remaining:[{}]}]) {
     assert.match(display({achievementSeasonId:'initial',worldSeries}), /잠김/);
   }
+});
+
+test('기간 의뢰는 개방된 오픈월드에 입장한 캐릭터에게만 표시한다', async () => {
+  const {outputFiles} = await build({entryPoints:['src/client/timedEvents.ts'], write:false, format:'esm'});
+  const {canUseTimedEvents} = await import('data:text/javascript;base64,' + Buffer.from(outputFiles[0].text).toString('base64'));
+  const worldSeries = {serviceStatus:'OPEN', unlocked:true};
+  assert.equal(canUseTimedEvents(), false);
+  assert.equal(canUseTimedEvents({playMode:'SEASON', worldSeries}), false);
+  assert.equal(canUseTimedEvents({playMode:'WORLD_STORY', worldSeries:{serviceStatus:'PREPARING'}}), false);
+  assert.equal(canUseTimedEvents({playMode:'WORLD_STORY', worldSeries}), true);
 });

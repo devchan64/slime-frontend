@@ -2,6 +2,7 @@ import {renderJournalRecords} from './journalRecords';
 import {RefiningMissionPanel} from './RefiningMissionPanel';
 import {TimedEventJournal} from './TimedEventJournal';
 import {useEffect,useRef,useState} from 'preact/hooks';
+import {canUseTimedEvents} from '../client/timedEvents';
 import type {Client} from '../client/api';
 import {parseMainEventJournal,type MainJournalPage} from '../client/mainEventJournal';
 import {noticeText,type Notice} from '../client/notice';
@@ -9,7 +10,9 @@ import {getLocale,useTranslation} from '../i18n';
 
 export function MainEventJournal({playerStateVersion,gameSessionClient,actionsAreDisabled,onShowDestinationCity}:{playerStateVersion?:number;gameSessionClient:Client;actionsAreDisabled:boolean;onShowDestinationCity?:(currentCityIdentifier:string)=>void}) {
   const {t:translateJournalText,locale:currentJournalLocale}=useTranslation();
-  const [currentJournalCategory,setCurrentJournalCategory]=useState<'main'|'timed'|'refining'>('main');
+  const timedAvailable=canUseTimedEvents(gameSessionClient.state?.me);
+  const [selectedCategory,setCurrentJournalCategory]=useState<'main'|'timed'|'refining'>('main');
+  const currentJournalCategory=selectedCategory==='timed'&&!timedAvailable?'main':selectedCategory;
   // 한 번 연 목록은 지도 왕복과 분류 전환 중에도 페이지와 미확정 요청을 유지한다.
   const [openedJournalCategories,setOpenedJournalCategories]=useState({timed:false,refining:false});
   function selectJournalCategory(nextJournalCategory:typeof currentJournalCategory) {
@@ -44,7 +47,7 @@ export function MainEventJournal({playerStateVersion,gameSessionClient,actionsAr
   useEffect(()=>{activeJournalReference.current=true;void loadJournalEntries();return()=>{activeJournalReference.current=false;};},[currentJournalLocale]);
   return <section class="quest-journal" aria-label={translateJournalText('journal.title')}>
     <div class="quest-categories" role="group" aria-label={translateJournalText('journal.title')}>
-      {(['main','timed','refining'] as const).map(journalCategoryKey=>
+      {(['main','timed','refining'] as const).filter(key=>key!=='timed'||timedAvailable).map(journalCategoryKey=>
         <button key={journalCategoryKey} class="secondary" aria-pressed={currentJournalCategory===journalCategoryKey}
           onClick={()=>selectJournalCategory(journalCategoryKey)}>
           {translateJournalText(journalCategoryKey==='main'?'journal.mainCategory':journalCategoryKey==='timed'?'journal.timedCategory':'journal.refiningCategory')}
@@ -78,7 +81,7 @@ export function MainEventJournal({playerStateVersion,gameSessionClient,actionsAr
       {currentJournalEntry.materialsSufficient && <p>{translateJournalText('journal.materialsReady')}</p>}
     </li>)}
     </div>
-    {openedJournalCategories.timed && <div hidden={currentJournalCategory!=='timed'}>
+    {timedAvailable && openedJournalCategories.timed && <div hidden={currentJournalCategory!=='timed'}>
       <TimedEventJournal gameSessionClient={gameSessionClient} actionsAreDisabled={actionsAreDisabled} onShowDestinationCity={onShowDestinationCity}/>
     </div>}
     {openedJournalCategories.refining && <div hidden={currentJournalCategory!=='refining'}>

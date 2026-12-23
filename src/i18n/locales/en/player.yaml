@@ -73,18 +73,18 @@ costumeSponsorUnavailable: The sponsor advertisement could not load. Close and r
 
 guildMembership: "Adventurers Guild member"
 guildCertificateIssued: "Adventurers Guild certificate issued"
-seriesTitle: World Story
-seriesQualified: You completed every episode this season and qualified for World Story.
+seriesTitle: Open World
+seriesQualified: You completed every episode this season and qualified for Open World.
 seriesIncomplete: "Locked · Complete every episode this season."
 seriesRemaining: "Episodes remaining: {count}"
 seriesUnavailable: "Locked · This season’s episode list is unavailable."
 seriesUnverified: "Locked · We could not verify this character’s season progress."
-seriesPreparing: The World Story is in development.
-seriesPlanned: Boss raids and market trading will be available after launch.
+seriesPreparing: Open World is in development.
+seriesPlanned: Timed quests, boss raids and market trading will be available after launch.
 
 storySeason: Season {number}
 storyMaps: Each season is limited to story locations and connecting routes.
-worldMaps: Explore every map in World Story regardless of season.
+worldMaps: Explore every map in Open World regardless of season.
 storyChoose: Choose a character and mode
 storyHelp: Switching saves your character. After the ending, start the next season with a new character and story.
 storyNew: Start a new story

@@ -8,6 +8,9 @@ unsupported: "확인 필요"
 balanceHelp: "현재 잔고입니다. 아래 지급 내역의 누적 획득량과는 다릅니다."
 category: "업적 분류"
 general: "일반업적"
+world: 오픈월드
+dailyLoginCondition: 한국 시간 기준 오늘 첫 오픈월드 입장 (하루 1회)
+dailyLogin: 오픈월드 일일 로그인
 seasonal: "시즌업적"
 completedCount: "{done}/{total} 달성"
 season: "현재 시즌: {season}"

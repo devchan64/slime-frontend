@@ -8,6 +8,9 @@ unsupported: "Unavailable"
 balanceHelp: "These are your current balances, not the total earned in the history below."
 category: "Achievement category"
 general: "General achievements"
+world: Open World
+dailyLoginCondition: First Open World entry today (once per day, Korea Standard Time)
+dailyLogin: Open World Daily Login
 seasonal: "Seasonal achievements"
 completedCount: "{done}/{total} completed"
 season: "Current season: {season}"

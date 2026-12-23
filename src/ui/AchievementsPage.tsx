@@ -21,7 +21,7 @@ export function AchievementsPage({client,disabled,onReturn}:{client:Client;disab
   const [currentAchievementPage,setCurrentAchievementPage]=useState(0);
   const [currentHistoryPage,setCurrentHistoryPage]=useState(0);
   const resetAchievementPages=()=>{setCurrentAchievementPage(0);setCurrentHistoryPage(0);};
-  const [scope,setScope]=useState<Scope>('GENERAL');
+  const [selectedScope,setScope]=useState<Scope|'WORLD'>('GENERAL');
   const [currentHuntMenuOpen,setCurrentHuntMenuOpen]=useState(false);
   useEffect(()=>{
     let cancelled=false;setAchievementRequestNotice('');setData(null);setSelectedHistorySeason('');resetAchievementPages();
@@ -36,10 +36,14 @@ export function AchievementsPage({client,disabled,onReturn}:{client:Client;disab
   const displayedCatalogRecords=selectedHistoryRecord?selectedHistoryRecord.catalog:data?.catalog;
   const displayedRewardLedgers=selectedHistoryRecord??data;
   const catalog=displayedCatalogRecords?Object.fromEntries(Object.entries(displayedCatalogRecords).map(([id,d])=>[id,localizedAchievement(d,locale)])):{};
-  const items=Object.entries(catalog).filter(([,d])=>d.scope===scope);
+  const loginId='seasonal_daily_login';
+  const showWorld=!selectedHistoryRecord && !!catalog[loginId];
+  const scope=selectedScope==='WORLD'&&!showWorld?'GENERAL':selectedScope;
+  const category=(id:string,stored:Scope)=>showWorld&&id===loginId?'WORLD':stored;
+  const items=Object.entries(catalog).filter(([id,d])=>category(id,d.scope)===scope);
   const completed=items.filter(([id])=>displayedProgressRecords?.[id]?.completedAt!=null).length;
   const ledger=displayedRewardLedgers?[...displayedRewardLedgers.cpLedger.map(entry=>({...entry,currency:'CP'})),...displayedRewardLedgers.spLedger.map(entry=>({...entry,currency:'SP'}))]
-    .filter(entry=>entry.scope===scope).sort((a,b)=>b.createdAt-a.createdAt||a.id.localeCompare(b.id)||a.currency.localeCompare(b.currency)):[];
+    .filter(entry=>category(entry.achievementId,entry.scope)===scope).sort((a,b)=>b.createdAt-a.createdAt||a.id.localeCompare(b.id)||a.currency.localeCompare(b.currency)):[];
   const achievementPageCount=Math.max(1,Math.ceil(items.length/ACHIEVEMENT_LIST_PAGE_SIZE));
   const historyPageCount=Math.max(1,Math.ceil(ledger.length/ACHIEVEMENT_HISTORY_PAGE_SIZE));
   return <main class="achievements-page"><div class="achievement-heading"><div><h1>{t('achievements.title')}</h1><p>{t('achievements.away')}</p></div><button disabled={disabled} onClick={onReturn}>{t('achievements.return')}</button></div>
@@ -50,7 +54,7 @@ export function AchievementsPage({client,disabled,onReturn}:{client:Client;disab
         <div><strong>{t('achievements.balance')}</strong><p>{number(data.cp)} CP · {data.sp===undefined?t('achievements.unsupported'):number(data.sp)} SP</p></div>
         <p>{t('achievements.balanceHelp')}</p>
         <div class="growth-categories" role="group" aria-label={t('achievements.category')}>
-          {(['GENERAL','SEASONAL'] as const).map(value=><button key={value} class="secondary" aria-pressed={scope===value} onClick={()=>{setScope(value);resetAchievementPages();}}>{t(`achievements.${value.toLowerCase()}`)}</button>)}
+          {(['GENERAL','SEASONAL','WORLD'] as const).filter(value=>value!=='WORLD'||showWorld).map(value=><button key={value} class="secondary" aria-pressed={scope===value} onClick={()=>{setScope(value);resetAchievementPages();}}>{t(`achievements.${value.toLowerCase()}`)}</button>)}
         </div>
       </section>
       {Object.keys(data.history).length>0&&<label>{t('achievements.viewSeason')}
@@ -70,15 +74,16 @@ export function AchievementsPage({client,disabled,onReturn}:{client:Client;disab
         </nav>}
         {!items.length?<p>{t('achievements.empty')}</p>:items.slice(currentAchievementPage*ACHIEVEMENT_LIST_PAGE_SIZE,(currentAchievementPage+1)*ACHIEVEMENT_LIST_PAGE_SIZE).map(([id,d])=>{
           const progress=displayedProgressRecords?.[id];
-          return <article class="achievement-item" key={id}><h3>{d.name} <small>{t(progress?.completedAt!=null?'achievements.complete':'achievements.inProgress')}</small></h3>
+          return <article class="achievement-item" key={id}><h3>{showWorld&&id===loginId?t('achievements.dailyLogin'):d.name} <small>{t(progress?.completedAt!=null?'achievements.complete':'achievements.inProgress')}</small></h3>
             {(d.cp>0||(d.sp??0)>0||(d.skills?.length??0)>0)&&<p>{t('achievements.reward')} · {[d.cp>0?`${number(d.cp)} CP`:null,d.sp?`${number(d.sp)} SP`:null].filter(Boolean).join(' · ')}{(d.skills??[]).map(id=>{
               const skill=data.skills[id];
               if(!skill)throw new Error(`업적 보상 스킬 정의가 없습니다: ${id}`);
               return <span key={id}> · {t('achievements.skill',{name:localizedSkill(skill,locale).name})}</span>;
             })}</p>}
             <ul>{Object.entries(d.checklist).map(([key,c])=>{
+              const description=showWorld&&id===loginId&&key==='login_today'?t('achievements.dailyLoginCondition'):c.description;
               const count=progress?.checklist[key]?.count??0;
-              return <li key={key}><div class="achievement-progress-label"><span>{c.description}</span><strong>{number(count)} / {number(c.target)}</strong></div><progress value={count} max={c.target} aria-label={c.description} /></li>;
+              return <li key={key}><div class="achievement-progress-label"><span>{description}</span><strong>{number(count)} / {number(c.target)}</strong></div><progress value={count} max={c.target} aria-label={description} /></li>;
             })}</ul>
           </article>;
         })}
@@ -92,8 +97,8 @@ export function AchievementsPage({client,disabled,onReturn}:{client:Client;disab
           <button class="secondary" disabled={currentHistoryPage+1>=historyPageCount} onClick={()=>setCurrentHistoryPage(currentPageIndex=>currentPageIndex+1)}>{t('achievements.next')}</button>
         </nav>}
         {!ledger.length?<p>{t('achievements.noHistory')}</p>:<ul>{ledger.slice(currentHistoryPage*ACHIEVEMENT_HISTORY_PAGE_SIZE,(currentHistoryPage+1)*ACHIEVEMENT_HISTORY_PAGE_SIZE).map(entry=><li key={`${entry.currency}:${entry.id}`}>
-          <div><strong>{catalog[entry.achievementId]?.name??entry.achievementId}</strong><span>+{number(entry.amount)} {entry.currency}</span></div>
-          <small>{entry.sourceType==='achievement_migration'?t('achievements.supplement'):t('achievements.awarded')}{entry.seasonId?` · ${entry.seasonId}`:''} · {new Date(entry.createdAt*1000).toLocaleString(locale)}</small>
+          <div><strong>{!selectedHistoryRecord&&entry.achievementId===loginId?t('achievements.dailyLogin'):catalog[entry.achievementId]?.name??entry.achievementId}</strong><span>+{number(entry.amount)} {entry.currency}</span></div>
+          <small>{entry.sourceType==='achievement_migration'?t('achievements.supplement'):t('achievements.awarded')}{scope!=='WORLD'&&entry.seasonId?` · ${entry.seasonId}`:''} · {new Date(entry.createdAt*1000).toLocaleString(locale)}</small>
         </li>)}</ul>}
 
       </details>
