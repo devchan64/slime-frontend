@@ -85,6 +85,13 @@ seriesPlanned: Timed quests, boss raids and market trading will be available aft
 storySeason: Season {number}
 storyMaps: Each season is limited to story locations and connecting routes.
 worldMaps: Explore every map in Open World regardless of season.
+worldDelete: "Delete Open World character"
+worldDeleteWarning: "You will lose access to this character’s progress, equipment, costumes and parcels. Story characters and shared FP are preserved. If playing in Open World, you will return to your story character."
+worldDeleteName: "Enter {name} to confirm deletion."
+worldDeleteCancel: "Cancel"
+worldDeleteConfirm: "Confirm deletion"
+worldDeleted: "Open World character deleted."
+worldDeleteError: "Check the character list. Finish combat, leave your party and end any loans before deleting."
 worldBound: "Open World character"
 worldConfirm: "Create {name}? You can have one Open World character per account. To replace it, you must delete it first."
 worldHelp: "Start with separate equipment and base stats. FP is shared with your story character."

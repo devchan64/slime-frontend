@@ -807,3 +807,23 @@ test('캐릭터 전환 결과를 서버에서 다시 읽고 새 세대로 연결
     client.disconnect();
   }
 });
+
+test('오픈월드 삭제 요청은 확인한 대상 ID와 현재 세대를 전달하고 스토리에 재연결한다', async () => {
+  const client=new Client();
+  client.stopped=false;
+  client.tokens={user_id:'world',access_token:'token'};
+  client.state={me:{id:'world'},generation:8,serverTime:100};
+  client.request=async (path,body,method)=>{
+    if (path==='/v1/game/state') return {me:{id:'story'},generation:10,serverTime:101};
+    assert.equal(path,'/v2/players/me/story-characters/open-world/delete');
+    assert.equal(method,'POST');
+    assert.deepEqual(body,{fromPlayerId:'world',generation:8,characterId:'world',confirmation:'가람'});
+    return {user_id:'story',generation:10};
+  };
+  client.scheduleRefresh=()=>{};
+  client.connect=async ()=>{};
+  await client.deleteWorldCharacter('world','가람');
+  assert.equal(client.tokens.user_id,'story');
+  assert.equal(client.state.generation,10);
+  client.disconnect();
+});

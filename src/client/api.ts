@@ -508,15 +508,21 @@ export class Client {
     ws?.close();
   }
   async switchStoryCharacter(seasonId:string, mode:'SEASON'|'WORLD_STORY', nickname?:string) {
+    return this.changeCharacter('/v2/players/me/story-characters',{seasonId,mode,...(nickname?{nickname}:{})});
+  }
+  async deleteWorldCharacter(characterId:string, confirmation:string) {
+    return this.changeCharacter('/v2/players/me/story-characters/open-world/delete',{characterId,confirmation});
+  }
+  private async changeCharacter(path:string, fields:Record<string,string>) {
     if (!this.tokens || !this.state || this.stopped) throw new LocalizedError('network.sessionChanged');
-    const body={fromPlayerId:this.state.me.id,generation:this.state.generation,seasonId,mode,...(nickname?{nickname}:{})};
+    const body={fromPlayerId:this.state.me.id,generation:this.state.generation,...fields};
     const tokens=this.tokens;
     this.disconnect();
     const revision=this.sessionRevision;
     let failure:unknown;
     let session;
     try {
-      session=await this.request('/v2/players/me/story-characters',body,'POST');
+      session=await this.request(path,body,'POST');
     } catch (error) {
       // 전환 응답이 유실되어도 실제 선택된 캐릭터로 다시 연결한다.
       failure=error;

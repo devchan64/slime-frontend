@@ -85,6 +85,13 @@ seriesPlanned: 기간·랜덤 의뢰, 보스 레이드와 시장 거래는 서�
 storySeason: 시즌 {number}
 storyMaps: 시즌에서는 이야기의 배경과 연결 경로만 이용할 수 있습니다.
 worldMaps: 오픈월드에서 시즌과 관계없이 모든 맵을 탐험할 수 있습니다.
+worldDelete: "오픈월드 캐릭터 삭제"
+worldDeleteWarning: "삭제 후 이 캐릭터의 성장 기록, 장비, 코스튬과 소포를 다시 사용할 수 없습니다. 스토리 캐릭터와 공유 FP는 유지됩니다. 오픈월드 이용 중이면 스토리로 돌아갑니다."
+worldDeleteName: "삭제를 확인하려면 {name}을(를) 입력하세요."
+worldDeleteCancel: "취소"
+worldDeleteConfirm: "삭제 확정"
+worldDeleted: "오픈월드 캐릭터를 삭제했습니다."
+worldDeleteError: "목록에서 삭제 결과를 확인하세요. 전투·파티·대여 중에는 삭제할 수 없습니다."
 worldBound: "오픈월드 전용 캐릭터"
 worldConfirm: "{name} 캐릭터를 새로 만들까요? 계정당 한 명만 만들 수 있으며 삭제해야 교체할 수 있습니다."
 worldHelp: "스토리 캐릭터와 별도로 기본 능력치와 장비로 시작합니다. FP는 공유합니다."

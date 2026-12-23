@@ -278,6 +278,8 @@ GUI와 동일한 소유 목록 검증기를 사용합니다. 비공개 거래 ID
 
 스토리 한 시즌의 모든 에피소드와 엔딩을 완료하면 오픈월드 개방 후 계정당 전용 캐릭터 한 명을 생성할 수 있다. `GET /v2/players/me/story-characters`에서 `dedicated`와 `worldStory`가 모두 참인 항목만 오픈월드에 입장한다. 같은 경로의 POST에 `fromPlayerId`, `generation`, `seasonId: "open_world"`, `mode: "WORLD_STORY"`를 전달한다. 최초 생성 시에만 `nickname`(공백 제거 후 1~20자)을 추가한다. 이후 `worldBound`가 참인 전용 캐릭터로 재입장하며 삭제 후 다시 생성할 수 있다.
 
+`POST /v2/players/me/story-characters/open-world/delete`에는 현재 세션의 `fromPlayerId`와 `generation`, 목록에서 확인한 전용 캐릭터의 `characterId`, 직접 입력한 이름 `confirmation`을 전달한다. 삭제 후 반환된 `user_id`와 `generation`으로 상태를 다시 확인한다. 사용 중인 전용 캐릭터를 삭제하면 FP를 공유하는 스토리 캐릭터로 복귀한다. 응답을 받지 못했다면 목록을 다시 조회한다. 같은 이름으로 재생성해도 이전 ID로는 삭제할 수 없다.
+
 플레이어 상태의 `me.worldSeries`는 `seasonId`, `serviceStatus`, `qualified`, `unlocked`, `reason`, `remaining`을 제공한다. `serviceStatus`는 오픈월드 전체의 상태다. 현재 `PREPARING`이므로 완료 자격(`qualified`)과 관계없이 이용 가능 여부(`unlocked`)는 거짓이다. 화면에 준비 중 안내와 캐릭터 자격을 함께 표시한다. `OPEN`일 때만 자격을 갖춘 캐릭터가 이용할 수 있다. `reason`은 자격 미충족 사유다. `remaining`은 서버 순서의 미완료 에피소드 목록이며 각 항목은 `{id, ko, en}`이다. 이야기 진행 명령 응답과 재접속·시즌 전환 후 최신 상태로 표시를 갱신한다.
 
 | reason | 표시 |
