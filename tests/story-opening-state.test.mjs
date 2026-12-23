@@ -47,7 +47,7 @@ test('진행 상태가 생략된 시작 화면의 버튼은 스토리 시작 명
 });
 
 test('첫 대사 현장 밖에서는 도착 목표와 경로 확인을 표시한다',()=>{
- const panel=renderOpeningPanel({storyPrologue:{contentVersion:2,sceneId:'MS-SC0027',stage:'PLAY',
+ const panel=renderOpeningPanel({storyPrologue:{contentVersion:2,sceneId:'CS-GARAM-SC0027',stage:'PLAY',
   fixedCompanion:'raon',optionalCompanions:[],objectiveAction:'RETURN_TO_OBJECTIVE',
   objectiveLabel:'장면 현장까지 경로 확인',destination:{mapId:'stonewarm',column:12,row:15},
   currentRequirement:{kind:'arrival',label:'보호 면담 현장에 도착한다'}}});
@@ -57,7 +57,7 @@ test('첫 대사 현장 밖에서는 도착 목표와 경로 확인을 표시한
 });
 
 test('다시 열린 도착 목표는 기존 보상이 지급 대기 중임을 안내한다',()=>{
- const panel=renderOpeningPanel({storyPrologue:{contentVersion:2,sceneId:'MS-SC0018',stage:'PLAY',
+ const panel=renderOpeningPanel({storyPrologue:{contentVersion:2,sceneId:'CS-GARAM-SC0018',stage:'PLAY',
   optionalCompanions:[],objectiveAction:'ARRIVE',destination:{mapId:'reed-crossing',column:20,row:16},
   arrivalReward:{moneyP:3,alreadyClaimed:false,status:'PENDING'}}});
  assert.ok(findStoryNode(panel,node=>node.type==='p' && node.props.children==='journal.storyArrivalRewardAlreadyPending'));
@@ -65,16 +65,16 @@ test('다시 열린 도착 목표는 기존 보상이 지급 대기 중임을 �
 });
 
 test('확인한 현장 자료만 이전 장면 이후에도 열람할 수 있다',()=>{
- const currentPanel=renderOpeningPanel({storyProloguePending:false,storyPrologue:{contentVersion:2,sceneId:'MS-SC0022',stage:'PLAY',title:'남은 문',optionalCompanions:[],fixedCompanion:null,confirmedRecords:{'MS-SC0021':{'2':[['구출자 다미','발목 부상'],['찾는 동료 이든','미확인']]}}}});
+ const currentPanel=renderOpeningPanel({storyProloguePending:false,storyPrologue:{contentVersion:2,sceneId:'CS-GARAM-SC0022',stage:'PLAY',title:'남은 문',optionalCompanions:[],fixedCompanion:null,confirmedRecords:{'CS-GARAM-SC0021':{'2':[['구출자 다미','발목 부상'],['찾는 동료 이든','미확인']]}}}});
  assert.ok(findStoryNode(currentPanel,currentNode=>currentNode.type==='summary' && currentNode.props.children==='journal.confirmedStoryRecords'));
  assert.ok(findStoryNode(currentPanel,currentNode=>currentNode.type==='dt' && currentNode.props.children==='구출자 다미'));
  assert.ok(findStoryNode(currentPanel,currentNode=>currentNode.type==='dd' && currentNode.props.children==='미확인'));
 });
 
 test('완료한 조사 내용은 이후 장면에서 읽고 이전 형식 기록과 중복하지 않는다',()=>{
- const progress={contentVersion:2,sceneId:'MS-SC0035',stage:'PLAY',optionalCompanions:[],fixedCompanion:null,
-  inspectionFindings:{'MS-SC0034':{'1':{A:'종이 안쪽은 마르다',B:'최근 수레 자국'}}},
-  sceneFindings:{'MS-SC0034':{A:'중복된 옛 기록'},'MS-SC0008':{C:'끈이 끊어졌다'}}};
+ const progress={contentVersion:2,sceneId:'CS-GARAM-SC0035',stage:'PLAY',optionalCompanions:[],fixedCompanion:null,
+  inspectionFindings:{'CS-GARAM-SC0034':{'1':{A:'종이 안쪽은 마르다',B:'최근 수레 자국'}}},
+  sceneFindings:{'CS-GARAM-SC0034':{A:'중복된 옛 기록'},'CS-GARAM-SC0008':{C:'끈이 끊어졌다'}}};
  const panel=renderOpeningPanel({storyPrologue:progress});
  assert.ok(findStoryNode(panel,node=>node.type==='summary' && node.props.children==='journal.storyInspectionRecords'));
  for(const text of ['종이 안쪽은 마르다','최근 수레 자국','끈이 끊어졌다'])
@@ -83,7 +83,7 @@ test('완료한 조사 내용은 이후 장면에서 읽고 이전 형식 기록
 });
 
 test('후속 장면의 선행 기록이 누락되면 준비 중 안내 대신 확인할 항목을 표시한다',()=>{
- const currentBaseScene={contentVersion:2,sceneId:'MS-SC0035',stage:'COMPLETE',title:'드러난 포위',optionalCompanions:[],fixedCompanion:null};
+ const currentBaseScene={contentVersion:2,sceneId:'CS-GARAM-SC0035',stage:'COMPLETE',title:'드러난 포위',optionalCompanions:[],fixedCompanion:null};
  const currentBlockedPanel=renderOpeningPanel({storyPrologue:{...currentBaseScene,continuationMissing:['cargo','battle']}});
  assert.ok(findStoryNode(currentBlockedPanel,currentNode=>currentNode.type==='p' && currentNode.props.children==='journal.storyContinuationMissing'));
  for(const currentKey of ['journal.storyMissingCargo','journal.storyMissingBattle'])
@@ -94,7 +94,7 @@ test('후속 장면의 선행 기록이 누락되면 준비 중 안내 대신 �
 });
 
 test('행동 단계에서는 구체적인 행동명을 달성 조건으로 바로 보여 준다',()=>{
- const currentScenePanel=renderOpeningPanel({storyPrologue:{contentVersion:2,sceneId:'MS-SC0029',stage:'PLAY',
+ const currentScenePanel=renderOpeningPanel({storyPrologue:{contentVersion:2,sceneId:'CS-GARAM-SC0029',stage:'PLAY',
   fixedCompanion:'raon',optionalCompanions:[],currentRequirement:{kind:'interaction',label:'증언·가공 흔적과 연결한다'}}});
  assert.ok(findStoryNode(currentScenePanel,currentNode=>currentNode.type==='p' && currentNode.props.children==='증언·가공 흔적과 연결한다'));
  assert.equal(findStoryNode(currentScenePanel,currentNode=>currentNode.type==='p' && currentNode.props.children==='journal.storyRequirementInteraction'),null);
@@ -213,7 +213,7 @@ test('자동 재생은 대사당 한 번 예약하고 정지 조건과 닫기에
 test('22장면은 대사 없는 행동 화면에도 서버가 지정한 삽화와 행동을 함께 표시한다',()=>{
  for(const [action,asset] of [['CHECK_LOADING_DOOR','barred-room-v1'],['BEGIN_ENCOUNTER','rear-passage-v1'],['GUIDE_SURVIVORS','mire-listens-v1']]){
   const url='/v1/game/story/illustrations/'+asset;
-  const screen=renderCurrentStoryScreen({sceneId:'MS-SC0022',objectiveAction:action,objectiveLabel:action,
+  const screen=renderCurrentStoryScreen({sceneId:'CS-GARAM-SC0022',objectiveAction:action,objectiveLabel:action,
    propImage:{url,kind:'scene',alt:asset}});
   assert.ok(findStoryNode(screen,node=>node.type==='img'&&node.props.src===url));
   assert.ok(findStoryNode(screen,node=>node.type==='button'&&node.props.children===action));
@@ -222,7 +222,7 @@ test('22장면은 대사 없는 행동 화면에도 서버가 지정한 삽화�
 });
 
 test('행동 서술을 삽화 아래에 표시하고 같은 목표와 진행 설명은 반복하지 않는다',()=>{
- const progress={stage:'PLAY',sceneId:'MS-SC0022',optionalCompanions:[],beatIndex:0,
+ const progress={stage:'PLAY',sceneId:'CS-GARAM-SC0022',optionalCompanions:[],beatIndex:0,
   currentRequirement:{kind:'interaction',label:'문 확인'},objective:'아직 확인하지 않은 문을 본다.',
   propImage:{url:'/door',alt:'닫힌 문',kind:'scene'},narration:'다미가 이든을 불렀다.',
   objectiveAction:'CHECK_LOADING_DOOR',objectiveLabel:'문 확인'};
@@ -356,7 +356,7 @@ test('새 삽화는 로드 후 표시하고 이전 대사의 확대 화면을 �
 
 test('조우 직전 내 전투력이 빠져도 권장치는 남고 부족분은 추정하지 않는다',()=>{
  for(const currentPlayerPower of [97,undefined,153]){
-  const currentStoryPanel=renderOpeningPanel({storyPrologue:{contentVersion:2,sceneId:'MS-SC0030',stage:'PLAY',
+  const currentStoryPanel=renderOpeningPanel({storyPrologue:{contentVersion:2,sceneId:'CS-GARAM-SC0030',stage:'PLAY',
    optionalCompanions:[],objectiveAction:'BEGIN_ENCOUNTER',recommendedPower:153,playerPower:currentPlayerPower}});
   const currentScreenPlayer=findStoryNode(currentStoryPanel,currentNode=>currentNode.type===StoryScreenPlayer);
   const currentPowerNotice=currentScreenPlayer.props.beforePrimaryAction;

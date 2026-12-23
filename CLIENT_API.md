@@ -293,7 +293,7 @@ GUI와 동일한 소유 목록 검증기를 사용합니다. 비공개 거래 ID
 
 ## 스토리 주인공과 성장 기준
 
-첫 번째 캐릭터 스토리(`MS-01`)의 표시명은 가람편이다. `seasonId`와 `achievementSeasonId`는 기존 저장 키로 유지한다.
+첫 번째 캐릭터 스토리(`CS-GARAM`)의 표시명은 가람편이다. `seasonId`와 `achievementSeasonId`는 기존 저장 키로 유지한다.
 
 시작 맵·좌표·시민권·외형·소지금은 서버가 결정한다. 클라이언트는 최초 입장 응답의 현재 맵, `me.position`, `me.citizenshipSummary`, `me.costumeAppearance`, `me.coins`를 사용한다.
 
