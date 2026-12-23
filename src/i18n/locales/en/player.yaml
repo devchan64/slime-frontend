@@ -86,7 +86,7 @@ storySeason: Season {number}
 storyMaps: Each season is limited to story locations and connecting routes.
 worldMaps: Explore every map in Open World regardless of season.
 worldDelete: "Delete Open World character"
-worldDeleteWarning: "Your account keeps all acquired costumes for your next Open World character. You will lose access to this character’s progress, equipment and unclaimed parcels. Story characters and shared FP are preserved. If playing in Open World, you will return to your story character."
+worldDeleteWarning: "Your account keeps your costumes and unclaimed parcels. Parcel expiration times stay the same. You will lose this character’s progress and equipment. Story characters and shared FP are preserved. If playing in Open World, you will return to your story character."
 worldDeleteName: "Enter {name} to confirm deletion."
 worldDeleteCancel: "Cancel"
 worldDeleteConfirm: "Confirm deletion"

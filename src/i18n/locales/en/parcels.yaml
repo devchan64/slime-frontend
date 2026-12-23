@@ -1,5 +1,5 @@
 title: Mail and parcels
-help: Collect all parcel attachments from account storage. Expired parcels are discarded.
+help: "Unclaimed parcels stay in your account until they expire, even if you delete a character. Money and items go to the character who claims them."
 refresh: Refresh parcels
 empty: No parcels available to collect.
 claim: Collect this parcel
