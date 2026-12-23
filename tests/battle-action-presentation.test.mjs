@@ -438,8 +438,8 @@ test('전투와 관전에서 밀치기·강베기·견제 베기의 시트와 �
                        {action:'SKILL',presentationMotion:'push-kick'}]){
     const playback=plan(result);
     assert.equal(playback.attack.key,'player-push-kick-main');
-    assert.equal(playback.clipDuration,2000);
-    assert.deepEqual(playback.hitTimes,[playback.attackStart+1000]);
+    assert.equal(playback.clipDuration,1333);
+    assert.deepEqual(playback.hitTimes,[playback.attackStart+667]);
   }
   const heavy=plan({action:'SKILL',presentationMotion:'heavy-slash'});
   assert.equal(heavy.attack.key,'player-heavy-slash-main');

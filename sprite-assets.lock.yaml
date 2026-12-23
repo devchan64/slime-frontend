@@ -981,10 +981,10 @@ files:
   sha256: ecc8b65f0762a3b96fe1ddca6a6399a326b464568029de62ecc32b29a33e6e3b
 - path: assets/characters/default/push-kick-main/push-kick-main.png
   source_path: assets/characters/default/animations/light-leather/push-kick/push-kick-main.png
-  sha256: 58e244c1f6c121d9c6a670a8b4a10dbc4583936bf45754911c105bdf64b150a7
+  sha256: a3f4ab20880db3d1b21ea2c3e75f5b52653945a72c255d197e647235acaf0d6f
 - path: assets/characters/default/push-kick-main/push-kick-main.animation.json
   source_path: assets/characters/default/animations/light-leather/push-kick/push-kick-main.animation.json
-  sha256: fe3271765f78f4bc0170bc6dac29e523dab663c3f593a78bb43469eaf5af1d11
+  sha256: 115538afa7c22b0e09ac4912ad66ec6ae440e8fda7a3ff4a8eeea7c131d9a72e
 - path: assets/characters/default/heavy-slash-main/heavy-slash-main.png
   source_path: assets/characters/default/animations/light-leather/heavy-slash/heavy-slash-main.png
   sha256: 9c059432e990ff5186f050d83a8b536a891b89f2cedf1815632c8ba74580f68e
