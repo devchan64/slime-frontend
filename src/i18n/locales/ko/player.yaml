@@ -86,7 +86,7 @@ storySeason: 시즌 {number}
 storyMaps: 시즌에서는 이야기의 배경과 연결 경로만 이용할 수 있습니다.
 worldMaps: 오픈월드에서 시즌과 관계없이 모든 맵을 탐험할 수 있습니다.
 worldDelete: "오픈월드 캐릭터 삭제"
-worldDeleteWarning: "보유 코스튬과 미수령 소포는 계정에 남습니다. 소포 만료 시각은 그대로입니다. 삭제한 캐릭터의 성장 기록과 장비는 다시 사용할 수 없습니다. 스토리 캐릭터와 공유 FP는 유지되며, 오픈월드 이용 중이면 스토리로 돌아갑니다."
+worldDeleteWarning: "보유 코스튬과 미수령 소포·대여 보상은 계정에 남습니다. 수령 기한은 그대로입니다. 삭제한 캐릭터의 성장 기록과 장비는 다시 사용할 수 없습니다. 스토리 캐릭터와 공유 FP는 유지되며, 오픈월드 이용 중이면 스토리로 돌아갑니다."
 worldDeleteName: "삭제를 확인하려면 {name}을(를) 입력하세요."
 worldDeleteCancel: "취소"
 worldDeleteConfirm: "삭제 확정"
