@@ -108,7 +108,7 @@ export function createSpectatorRenderer(context:CanvasRenderingContext2D,mapId:s
           firstHitTime:plan.hitTimes[0],lastHitTime:plan.lastHitTime,reactionElapsed,reactionInitial:reaction.initial,
           reactionPeak:reaction.peak,bodyHeight:person.bodyHeight*layout.scale,approachDistance:layout.approachDistance,
           preparationRatio:settings.preparationBodyRatio,attackRatio:settings.attackBodyRatio,reactionRiseMs:settings.reactionRiseMs,
-          recoveryMs:settings.recoveryDurationMs,melee:scene.motion==='melee'||scene.motion==='push-kick'||scene.motion==='heavy-slash'||scene.motion==='rising-slash'},
+          recoveryMs:settings.recoveryDurationMs,melee:scene.motion==='melee'||scene.motion==='slash'||scene.motion==='push-kick'||scene.motion==='heavy-slash'||scene.motion==='rising-slash'},
           playback:{isAttacker:index===0,isTarget:index===1&&!!result,attackActive:clock.attackActive,clipElapsed:clock.clipElapsed,
             attackElapsed:clock.attackElapsed,reactionElapsed,hurtDuration:plan.hurtDuration,outcome:result?.outcome}});
         const {action,sheet,time}=selectBattleActorSheet(person.sheets,playback);

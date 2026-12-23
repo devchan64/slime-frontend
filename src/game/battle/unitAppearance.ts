@@ -8,6 +8,8 @@ export function battleMonsterAppearance(unit?:Unit){
 export function battleAttackMotion(kind:string,result:{action:string;actionId?:string;presentationMotion?:string;healing?:number}){
   if(result.presentationMotion==='support'||result.healing!==undefined)return 'none';
   if(kind!=='human')return 'monster';
+  if(result.action==='SKILL' && result.presentationMotion!=='ranged' &&
+    (result.actionId==='longsword_cut'||result.presentationMotion==='slash'))return 'slash';
   if(result.action==='SKILL' && result.actionId==='longsword_harassing_cut' && result.presentationMotion!=='ranged')return 'rising-slash';
   if(result.action==='SKILL' && (result.presentationMotion==='heavy-slash'||result.presentationMotion==='rising-slash'))return result.presentationMotion;
   if(result.action==='SKILL' && result.presentationMotion!=='ranged' &&
