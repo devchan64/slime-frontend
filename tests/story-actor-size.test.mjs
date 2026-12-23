@@ -248,3 +248,18 @@ test('서린 대기·걷기는 v1 등록 쌍만 잠그고 v2는 폐기 이력으
     assert.ok(actor.sprite_sheet_versions.rows.some(row=>row[0]===sheet.animationId&&row[1]==='v2'));
   }
 });
+
+test('초보 길드원의 대여 ID와 역할은 동일한 야외 대기 시트를 사용한다',async()=>{
+  const {outputFiles}=await build({entryPoints:['src/game/story-actors.ts'],bundle:true,write:false,format:'esm'});
+  const {companionMotion,resolveStoryActorId}=await import('data:text/javascript;base64,'+Buffer.from(outputFiles[0].text).toString('base64'));
+  const {idle}=companionMotion('guild-novice');
+  for(const id of ['guild:novice','guildNovice','초보 길드원']){
+    assert.equal(resolveStoryActorId(id),'guild-novice');
+    assert.equal(companionMotion(id).idle,idle);
+  }
+  assert.equal(idle.sheet.meta.animationId,'character.guild-novice.idle');
+  assert.equal(idle.clip.direction,'down_right');
+  assert.equal(idle.clip.loop,true);
+  assert.equal(idle.clip.frames.length,12);
+  assert.equal(idle.clip.frames.reduce((total,frame)=>total+frame.durationMs,0),2000);
+});

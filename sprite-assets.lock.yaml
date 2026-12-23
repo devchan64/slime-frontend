@@ -1009,6 +1009,12 @@ files:
 - path: assets/characters/default/strong-strike-main/strong-strike-main.animation.json
   source_path: assets/characters/default/animations/light-leather/strong-strike/strong-strike-main.animation.json
   sha256: b877b7d5ca32698d2658880856d1316cfc31f04f2212a5e137c298f25dcf6ed1
+- path: assets/characters/guild-novice/animations/idle/idle-main.png
+  source_path: assets/characters/guild-novice/animations/idle/idle-main.png
+  sha256: 09a97ed1d09a6290b33ac1dd4e9c72bb6418124fc5067693af268a8d23dfa149
+- path: assets/characters/guild-novice/animations/idle/idle-main.animation.json
+  source_path: assets/characters/guild-novice/animations/idle/idle-main.animation.json
+  sha256: b090133c41d8a55c3068ec8a6a2604b49c52dd8ca1dd24596c6de2776c44c22d
 - path: assets/characters/default/boxing-v1/boxing-v1.png
   source_path: assets/characters/default/animations/light-leather/boxing/boxing-v1.png
   sha256: c0b2d3ef8bb12df2f76782ea65a746da76bb0a35d0c93c414965b9178c447fd8

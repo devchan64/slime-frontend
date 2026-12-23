@@ -71,7 +71,9 @@ const registeredStoryActors=storyFieldActors.map(currentActorEntry=>{
 const storyActorsById=new Map(registeredStoryActors.map(actor=>[actor.actorId,actor]));
 const storyActorsByName=new Map(registeredStoryActors.map(actor=>[actor.displayName,actor]));
 const companionActorIds=new Set(actors.map(actor=>actor.actorId));
-const definition=(value:string)=>storyActorsById.get(value)??storyActorsByName.get(value);
+// 대여 후보 ID와 NPC 역할은 같은 야외 배우를 가리킨다.
+const fieldActorId=(value:string)=>value==='guild:novice'||value==='guildNovice'?'guild-novice':value;
+const definition=(value:string)=>storyActorsById.get(fieldActorId(value))??storyActorsByName.get(value);
 
 // 명시된 배우 식별자만 변환한다. 플레이어 닉네임은 조회하지 않는다.
 export function resolveStoryActorId(value?:string){
