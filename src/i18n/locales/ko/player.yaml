@@ -52,7 +52,7 @@ actionUnlockLevel: "레벨 {level}에서 해금"
 actionUnlocked: "해금됨 · 요구 레벨 {level}"
 actionCostPower: "{ap} AP · 공격력 {power}배"
 costumeDetails: "의상 설명"
-costumeDescription: "흰색 반팔 티셔츠와 회색 반바지, 하얀색 운동화를 착용한 기본 캐릭터 디자인입니다."
+costumeDescription: "가람은 흰색 반팔 티셔츠와 회색 반바지, 하얀색 운동화를 착용합니다."
 costumeAppearanceOnly: "코스튬은 얼굴·헤어·신체·복장을 포함한 캐릭터 전체 디자인입니다. 능력치나 스킬 성능에는 영향을 주지 않습니다."
 
 actionHealingPower: "{ap} AP · 영성 × {power} HP 회복"

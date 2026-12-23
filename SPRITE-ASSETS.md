@@ -1,6 +1,6 @@
 # 스프라이트 원본 직접 참조
 
-기본 캐릭터 원본은 `slime-assets/assets/characters/garam/`에서 관리한다.
+가람 원본은 `slime-assets/assets/characters/garam/`에서 관리한다.
 
 - `animations/`: 대기·휴식·걷기 시트와 버전별 재생·앵커·출처 메타데이터.
 - `battle-cutins/`: 전투 컷인.
