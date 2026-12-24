@@ -30,7 +30,7 @@ backToLogin: 로그인으로 돌아가기
 invalidUsername: 아이디는 영문 소문자와 숫자만 사용할 수 있습니다(최대 40자).
 invalidPassword: 비밀번호는 공백 없이 ASCII 문자만 사용할 수 있습니다(최대 128자).
 localAccount: 개발 서버에 등록한 계정으로 로그인하세요.
-firstNickname: 첫 캐릭터 이름
+firstNickname: 유저 닉네임
 localOriginRequired: 로컬 개발 주소와 API 설정을 확인하세요.
 invalidAccountSession: 로그인 정보가 일치하지 않습니다. 다시 로그인하세요.
 invalidLocalCredentials: 아이디와 비밀번호를 확인하세요. 개발 서버에 등록한 계정만 사용할 수 있습니다.

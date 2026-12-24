@@ -30,6 +30,7 @@ export function DeveloperToolsPanel({gameSessionClient,actionsAreDisabled,childr
  const [currentMapEntries,setCurrentMapEntries]=useState<{mapId:string;nameTranslations:{ko:string;en:string}}[]>([]);
  const [currentSelectedMap,setCurrentSelectedMap]=useState('');
  const [currentResetPending,setCurrentResetPending]=useState(false);
+ const [canResetPlayer,setCanResetPlayer]=useState(false);
  const [currentAccessAllowed,setCurrentAccessAllowed]=useState(false);
  const [currentPanelOpened,setCurrentPanelOpened]=useState(false);
  const [currentInventoryRecord,setCurrentInventoryRecord]=useState<DeveloperInventoryRecord|null>(null);
@@ -111,7 +112,7 @@ export function DeveloperToolsPanel({gameSessionClient,actionsAreDisabled,childr
  useEffect(()=>{
   currentActiveReference.current=true;
   void gameSessionClient.request('/v1/developer/capabilities').then(currentCapabilities=>{
-   if(matchesCurrentDeveloperSession()&&currentCapabilities.accountId===currentOwnerContext.current.owner&&currentCapabilities.targetScope==='SELF'){setCurrentAccessAllowed(true);onAccessVerified?.();}
+   if(matchesCurrentDeveloperSession()&&currentCapabilities.accountId===currentOwnerContext.current.owner&&currentCapabilities.targetScope==='SELF'){setCanResetPlayer(currentCapabilities.playerReset!==false);setCurrentAccessAllowed(true);onAccessVerified?.();}
   }).catch(currentAccessError=>{if(matchesCurrentDeveloperSession()&&(!(currentAccessError instanceof ApiError)||![403,404].includes(currentAccessError.status)))setCurrentNoticeMessage(currentAccessError as Error);});
   return()=>{currentActiveReference.current=false;};
  },[]);
@@ -306,10 +307,11 @@ export function DeveloperToolsPanel({gameSessionClient,actionsAreDisabled,childr
        if(!selectedScene||!window.confirm([translateDeveloperText('app.developerStoryReplayStartConfirm'), selectedScene.title,
          selectedScene.steps?.[reviewStep]?.label].filter(Boolean).join('\n')))return;
        void runDeveloperPanelAction(async()=>{
-        await gameSessionClient.command('/v1/developer/story-replay',supportsSeek
+        const result=await gameSessionClient.command('/v1/developer/story-replay',supportsSeek
          ? {action:'SEEK',sceneId:currentReplaySceneId,beatIndex:reviewStep}
          : {action:'START',sceneId:currentReplaySceneId});
-        setCurrentReplaySceneId('');setReviewStep(0);await loadDeveloperPanelData();
+        setCurrentReplaySceneId('');setReviewStep(0);
+        if(onStoryRestarted)onStoryRestarted(result.state.generation);else await loadDeveloperPanelData();
        });
       }}>{translateDeveloperText('app.developerStoryReplayStart')}</button>
      </>}
@@ -322,7 +324,7 @@ export function DeveloperToolsPanel({gameSessionClient,actionsAreDisabled,childr
       const result=await gameSessionClient.command('/v1/developer/story-reset');
       onStoryRestarted(result.state.generation);
      });}}>{translateDeveloperText('app.developerStoryReset')}</button>}
-   <DeveloperResetPanel currentGameClient={gameSessionClient} onResetPendingChange={setCurrentResetPending} currentActionsDisabled={actionsAreDisabled||currentRequestBusy||currentRequestUncertain}/>
+   {canResetPlayer&&<DeveloperResetPanel currentGameClient={gameSessionClient} onResetPendingChange={setCurrentResetPending} currentActionsDisabled={actionsAreDisabled||currentRequestBusy||currentRequestUncertain}/>}
    </details>
   </div>}
   {currentNoticeMessage&&<p role="status">{noticeText(currentNoticeMessage,currentDisplayLocale,translateDeveloperText)}</p>}

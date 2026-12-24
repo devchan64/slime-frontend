@@ -1,0 +1,31 @@
+import type {StoryPlaybackScreen} from '../ui/StoryScreenPlayer';
+import type {Position} from './types';
+
+type Option = {id:string; label:string};
+export type GaramStep = {
+  readingTurns?:StoryPlaybackScreen['readingTurns']; speakerPortrait?:string;
+  sceneId:string; stepId:string; requestId?:string; status:string; op?:string; action?:string;
+  text?:string; actor?:string; url?:string; durationMs?:number; label?:string; objective?:string;
+  illustration?:{url:string; alt:string}; options?:Option[]; targets?:Option[]; findings?:Record<string,string>;
+  region?:{position:Position & {mapId:string}; cells?:Position[]; label?:string};
+};
+
+// 기존 PLAY 화면은 그대로 두고 서버가 확정한 단일 명령만 변환한다.
+export function garamStep(value:unknown):GaramStep | undefined {
+  if (!value || typeof value !== 'object' || !('status' in value) || 'stage' in value) return;
+  return value as GaramStep;
+}
+
+export function garamScreen(step:GaramStep) {
+  const choices=step.options ?? step.targets?.filter(item=>!Object.hasOwn(step.findings ?? {},item.id)) ?? [];
+  return {
+    sceneId:step.sceneId,
+    speaker:step.actor,
+    speakerPortrait:step.speakerPortrait,
+    readingTurns:step.readingTurns,
+    line:step.op==='say'?step.text:undefined,
+    propImage:step.illustration && {...step.illustration,kind:'scene' as const},
+    options:Object.fromEntries(choices.map(item=>[item.id,item.label])),
+    optionOrder:choices.map(item=>item.id),
+  };
+}

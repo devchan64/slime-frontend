@@ -1,3 +1,4 @@
+import {garamStep} from '../client/garamStep';
 import {depotRoom} from '../game/battle/battleBackgroundSelection.mjs';
 import {canUseCostumes} from '../client/costumeAccess';
 import {protagonistName} from '../client/protagonist';
@@ -89,7 +90,6 @@ function readFieldPickTargets(state: State, fallbackMonsterName: string) {
 }
 
 export function App() {
-  const [needsDevelopmentPlayer, setNeedsDevelopmentPlayer] = useState(false);
   const currentBattleActionSettings=useBattleActionSettings();
   const { t, locale } = useTranslation();
   useEffect(() => {
@@ -113,8 +113,9 @@ export function App() {
   const [verifiedDeveloperSession, setVerifiedDeveloperSession] = useState<string | null>(null);
   const currentDeveloperSession = state && client.tokens ? JSON.stringify([client.tokens.user_id, state.generation]) : null;
   const currentPerformanceSettings = useRenderPerformanceSettings(!!currentDeveloperSession && currentDeveloperSession === verifiedDeveloperSession);
-  const [name, setName] = useState(""),
-    [selected, setSelected] = useState<Position | null>(null),
+  const [needsDevelopmentPlayer, setNeedsDevelopmentPlayer] = useState(false);
+  const [nickname, setNickname] = useState("");
+  const [selected, setSelected] = useState<Position | null>(null),
     [chat, setChat] = useState("");
   const [playerPage, setPlayerPage] = useState<"select" | "create" | "settings">("select");
   const [acknowledgedDefeat,setAcknowledgedDefeat]=useState<string>();
@@ -195,7 +196,7 @@ export function App() {
     client.onState = (s) => {
       serverOffset.current = s.serverTime * 1000 - Date.now();
       const previous = stateRef.current;
-      if (previous && previous.me.id !== s.me.id) { setPlayerPage("select"); setName(""); }
+      if (previous && previous.me.id !== s.me.id) { setPlayerPage("select"); setNickname(""); }
       if (s.me.lastFieldInterruption?.battleId
           && s.me.lastFieldInterruption.battleId !== previous?.me.lastFieldInterruption?.battleId) {
         stopWalking.current = true;
@@ -493,7 +494,12 @@ export function App() {
       try {
         const result = await client.command(path, body);
         currentResultHandler?.(result);
-        if (path === "/v2/players/me") { setPlayerPage("select"); setName(""); }
+        if (path === "/v2/players/me") {
+          setPlayerPage("select");
+          setNickname("");
+          const entry = await client.command("/v1/world/enter");
+          openRestartedStory(entry.state.generation);
+        }
         if (path === "/v1/world/enter") {
           setWorldGeneration(result.state.generation);
           setStoryEntryGeneration(result.state.generation);
@@ -711,12 +717,14 @@ export function App() {
                 if (currentLoginResult === "create") setNeedsDevelopmentPlayer(true);
                 else if (currentLoginResult) {
                   setNeedsDevelopmentPlayer(false);
-                  navigatePlayerPage("#/players");
+                  if (needsDevelopmentPlayer && client.state) openRestartedStory(client.state.generation);
+                  else navigatePlayerPage("#/players");
                 }
               });
             }}>
               {needsDevelopmentPlayer ? <>
-                <label>{t("auth.firstNickname")}<input name="nickname" required maxLength={20} disabled={busy} /></label>
+                <h3>{t("player.garamStory")}</h3>
+                <label>{t("auth.firstNickname")}<input name="nickname" autoComplete="nickname" required pattern={String.raw`.*\S.*`} maxLength={20} disabled={busy} /></label>
                 <button disabled={busy}>{t("app.playerCreate")}</button>
                 <button type="button" class="secondary" disabled={busy} onClick={() => {
                   client.disconnect(); setNeedsDevelopmentPlayer(false); setStatus("");
@@ -853,15 +861,15 @@ export function App() {
                 <p class="growth-help">{t('app.playerLimit')}</p>
               </> : <div class="player-select-empty">
                 <p>{t('app.noPlayer')}</p>
-                <button disabled={disabled} onClick={() => { setName(state.me.nickname ?? ""); setPlayerPage("create"); }}>{t('app.playerCreate')}</button>
+                <button disabled={disabled} onClick={() => { setNickname(state.me.nickname ?? ""); setPlayerPage("create"); }}>{t('app.playerCreate')}</button>
                 <p class="growth-help">{t('app.createLimit')}</p>
               </div>
             ) : playerPage === "create" && !state.me.name ? (
-              <form onSubmit={event => { event.preventDefault(); if (!disabled && name.trim()) void command("/v2/players/me", { nickname: name.trim() }); }}>
+              <form onSubmit={event => { event.preventDefault(); if (!disabled && nickname.trim()) void command("/v2/players/me", { nickname: nickname.trim() }); }}>
                 <h2>{protagonistName(state.me, locale, t('common.heroName'))}</h2>
-                <label>{t('common.accountNickname')}<input aria-label={t('common.accountNickname')} maxLength={20} value={name}
-                  disabled={busy} onInput={event => setName(event.currentTarget.value)} autoFocus /></label>
-                <button type="submit" disabled={disabled || !name.trim()}>{busy ? t('app.creating') : t('app.playerCreate')}</button>
+                <label>{t('common.accountNickname')}<input aria-label={t('common.accountNickname')} maxLength={20} value={nickname}
+                  disabled={busy} onInput={event => setNickname(event.currentTarget.value)} autoFocus /></label>
+                <button type="submit" disabled={disabled || !nickname.trim()}>{busy ? t('app.creating') : t('app.playerCreate')}</button>
                 <button type="button" class="secondary" disabled={busy} onClick={() => setPlayerPage("select")}>{t('app.playerSelectLink')}</button>
               </form>
             ) : <>
@@ -1049,7 +1057,7 @@ export function App() {
           </section>
         </main>
       )}
-          {state && drawer && !(drawer === "nearby" && (state.spectating || state.me.spectatorResult)) && !(drawer === "story" && (fieldPlayback || loading)) && (inWorld || menuPage || drawer === "rewards") && <WorldDrawer preventDismissal={drawer === "story" && requiresStoryAction(state.me)} title={drawer === "snapshots" ? t("app.snapshotTitle") : drawer === "equipment" ? t("equipment.title") : drawer === "story" ? t(state.me.storyProloguePending ? "journal.openingTitle" : "journal.storyTitle") : drawer === "facilities" ? t("city.guideTitle") : drawer === "player" ? t("player.identity") : drawer === "skills" ? t("player.skills") : drawer === "channels" ? t("channels.title") : drawer === "worldMap" ? t("app.worldMap") : drawer === "journal" ? t("journal.title") : drawer === "loans" ? t("loans.title") : drawer === "rewards" ? t("rewards.title") : drawer === "bag" ? t("app.bag") : drawer === "nearby" ? t('app.nearbyHeading') : drawer === "party" ? t('app.partyHeading') : t('app.chat')} onClose={() => {setDrawer(null);setJournalDestinationOpen(false);}}>
+          {state && drawer && !(drawer === "nearby" && (state.spectating || state.me.spectatorResult)) && !(drawer === "story" && (fieldPlayback || loading)) && (inWorld || menuPage || drawer === "rewards") && <WorldDrawer preventDismissal={drawer === "story" && requiresStoryAction(state.me)} title={drawer === "snapshots" ? t("app.snapshotTitle") : drawer === "equipment" ? t("equipment.title") : drawer === "story" ? t((garamStep(state.me.storyPrologue)?.sceneId === "opening" || (!state.me.storyPrologue && state.me.storyProloguePending)) ? "journal.openingTitle" : "journal.storyTitle") : drawer === "facilities" ? t("city.guideTitle") : drawer === "player" ? t("player.identity") : drawer === "skills" ? t("player.skills") : drawer === "channels" ? t("channels.title") : drawer === "worldMap" ? t("app.worldMap") : drawer === "journal" ? t("journal.title") : drawer === "loans" ? t("loans.title") : drawer === "rewards" ? t("rewards.title") : drawer === "bag" ? t("app.bag") : drawer === "nearby" ? t('app.nearbyHeading') : drawer === "party" ? t('app.partyHeading') : t('app.chat')} onClose={() => {setDrawer(null);setJournalDestinationOpen(false);}}>
             {drawer === "snapshots" && <PlayerSaveSlots key={JSON.stringify([state.me.id,state.generation,state.me.achievementSeasonId])} client={client} seasonId={state.me.achievementSeasonId}/>}
             {drawer === "facilities" && <CityFacilityGuide currentGameState={state}
               onSelectFacilityEntrance={state.me.mode === "FIELD" && !battle ? currentEntrancePosition => {
@@ -1079,7 +1087,12 @@ export function App() {
                     selectField({column:target.column, row:target.row});
                     return;
                   }
-                  const result = await client.command("/v1/game/story/prologue", {action});
+                  const step = garamStep(state.me.storyPrologue);
+                  const result = await client.command("/v1/game/story/prologue", step ? {action, stepRequestId:step.requestId} : {action});
+                  if (step) {
+                    if (result.state.battle) setDrawer(null);
+                    return;
+                  }
                   const previousStory = state.me.storyPrologue;
                   const updatedStory = result.state.me.storyPrologue;
                   if(updatedStory && arrivalAfterDirection(previousStory,updatedStory,result.state.map.id,result.state.me.position)){
@@ -1180,7 +1193,7 @@ export function App() {
         setRenderedLocation("");
         setChatReadyKey(null);
         setBattleReport(null);
-        if (battleReport.storySceneId && state?.me.storyPrologue?.stage === 'PLAY') setStoryEntryGeneration(state.generation);
+        if (battleReport.storySceneId && state && (state.me.storyPrologue?.stage === 'PLAY' || garamStep(state.me.storyPrologue))) setStoryEntryGeneration(state.generation);
         navigatePlayerPage("#/world");
       }} />}
       <footer role="status">

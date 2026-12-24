@@ -504,3 +504,33 @@ test('수리대 도착 시 이동 버튼 대신 큰 망치 획득 명령을 표�
 test('동료 목록이 없는 필드 응답도 스토리 패널을 표시한다',()=>{
  assert.doesNotThrow(()=>renderOpeningPanel({storyProloguePending:false,storyPrologue:{fixedCompanion:'raon'}}));
 });
+
+test('공개 가람편의 현재 화면은 대사, 인물, 장면 삽화와 선택 순서를 유지한다', async () => {
+  const actions=[];
+  const render = step => {
+    const panel=renderOpeningPanel({achievementSeasonId:'initial', storyProloguePending:true,
+      storyPrologue:{sceneId:'CS-GARAM-SC0001',stepId:'step',requestId:'scene:1',...step}},
+      async action=>actions.push(action));
+    assert.equal(panel.props.class,'story-scene');
+    assert.ok(findStoryNode(panel,node=>node.props?.class==='story-scene-heading'));
+    assert.ok(findStoryNode(panel,node=>node.props?.class==='story-resources'));
+    const projected=findStoryNode(panel,node=>node.props?.step?.requestId==='scene:1');
+    const content=projected.type(projected.props);
+    return findStoryNode(content,node=>node.type===StoryScreenPlayer);
+  };
+  const image={url:'/v1/game/story/illustrations/sample',alt:'상자'};
+  const readingTurns=[{speaker:'지문',line:'첫 줄'}];
+  const dialogue=render({status:'WAIT_INPUT',op:'say',actor:'주인공',text:'다음 줄',
+    speakerPortrait:'/portrait',illustration:image,readingTurns,action:'CONTINUE'});
+  assert.equal(dialogue.props.heroName,'가람');
+  assert.equal(dialogue.props.currentStoryScreen.line,'다음 줄');
+  assert.equal(dialogue.props.currentStoryScreen.speakerPortrait,'/portrait');
+  assert.deepEqual(dialogue.props.currentStoryScreen.propImage,{...image,kind:'scene'});
+  assert.deepEqual(dialogue.props.currentStoryScreen.readingTurns,readingTurns);
+  const choices=render({status:'WAIT_CHOICE',op:'choice',options:[{id:'B',label:'잡기'},{id:'A',label:'묶기'}]});
+  assert.deepEqual(choices.props.currentStoryScreen.options,{B:'잡기',A:'묶기'});
+  assert.deepEqual(choices.props.currentStoryScreen.optionOrder,['B','A']);
+  await choices.props.onStoryAction('B');
+  assert.deepEqual(actions,['B']);
+  assert.equal(requiresStoryAction({mode:'FIELD',storyProloguePending:true,storyPrologue:{status:'COMPLETED'}}),false);
+});

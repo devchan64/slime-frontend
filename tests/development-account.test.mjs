@@ -17,7 +17,7 @@ async function loadAccountClient(currentEnvironmentValues) {
   return currentTestClient;
 }
 
-test('자체 계정은 로컬 game-dev에서만 인증하고 첫 캐릭터를 명시적으로 생성한다', async currentTestContext => {
+test('자체 계정은 로컬 game-dev에서만 인증하고 첫 로그인에 가람을 생성하고 필드에 입장한다', async currentTestContext => {
   globalThis.location = new URL('http://localhost:8080');
   currentTestContext.after(() => {delete globalThis.location;});
   const receivedApiRequests = [];
@@ -33,15 +33,20 @@ test('자체 계정은 로컬 game-dev에서만 인증하고 첫 캐릭터를 �
     assert.equal(currentRequestOptions.headers.Authorization, 'Bearer test-token');
     if (currentRequestPath === '/v1/auth/me') return Response.json(currentTestSession);
     if (currentRequestPath === '/v1/game/state') return hasCreatedPlayer
-      ? Response.json({protocolVersion:2, generation:2, messages:[], serverTime:1, me:{id:'player'}})
+      ? Response.json({protocolVersion:2, generation:2, messages:[], serverTime:1,location:{id:'lobby'},me:{id:'player',mode:'LOBBY',version:1}})
       : Response.json({code:'PLAYER_REQUIRED'},{status:409});
     if (currentRequestPath === '/v2/players/me') {
       const currentCreationBody = JSON.parse(currentRequestOptions.body);
       assert.equal(currentCreationBody.expectedVersion,0);
-      assert.equal(currentCreationBody.nickname,'슬라임');
+      assert.equal(currentCreationBody.nickname,'초행자');
       assert.ok(currentCreationBody.requestId);
       hasCreatedPlayer = true;
-      return Response.json({ok:true});
+      return Response.json({state:{me:{mode:'LOBBY',version:1}}});
+    }
+    if (currentRequestPath === '/v1/world/enter') {
+      assert.equal(JSON.parse(currentRequestOptions.body).expectedVersion,1);
+      return Response.json({state:{protocolVersion:2,generation:2,messages:[],serverTime:1,
+        location:{id:'field'},me:{id:'player',name:'초행자',protagonistNames:{ko:'가람'},mode:'FIELD',storyPrologue:{sceneId:'opening'}}}});
     }
     if (currentRequestPath === '/v1/auth/logout') return new Response(null,{status:204});
     assert.fail(currentRequestPath);
@@ -56,12 +61,17 @@ test('자체 계정은 로컬 game-dev에서만 인증하고 첫 캐릭터를 �
   assert.equal(await currentGameClient.loginDevelopmentAccount('visitor','test-input'),'create');
   assert.equal(currentGameClient.tokens,null);
   assert.equal(hasCreatedPlayer,false);
-  assert.equal(await currentGameClient.createDevelopmentPlayer('슬라임'),true);
+  assert.equal(await currentGameClient.createDevelopmentPlayer(' 초행자 '),true);
+  assert.equal(currentGameClient.state.me.name,'초행자');
+  assert.equal(currentGameClient.state.me.protagonistNames.ko,'가람');
+  assert.equal(currentGameClient.state.me.storyPrologue.sceneId,'opening');
   assert.equal(currentGameClient.tokens.user_id,'player');
   assert.equal(await currentGameClient.logout(),true);
   assert.equal(currentGameClient.tokens,null);
   assert.equal(await currentGameClient.loginDevelopmentAccount('visitor','test-input'),true);
   await currentGameClient.logout();
+  assert.equal(receivedApiRequests.filter(path=>path==='/v2/players/me').length,1);
+  assert.equal(receivedApiRequests.filter(path=>path==='/v1/world/enter').length,1);
   currentTestSession.generation++;
   await assert.rejects(currentGameClient.loginDevelopmentAccount('visitor','test-input'), /invalidAccountSession/);
   assert.equal(currentGameClient.tokens,null);
@@ -87,7 +97,7 @@ test('game-cognito는 로컬 PKCE 토큰을 1회 교환하고 게임 API에는 �
     assert.equal(currentRequestOptions.headers.Authorization,'Bearer game-session');
     if (currentRequestPath === '/v1/auth/me') return Response.json({user_id:'player',generation:1});
     if (currentRequestPath === '/v1/game/state')
-      return Response.json({protocolVersion:2, generation:1, messages:[], serverTime:1, me:{id:'player'}});
+      return Response.json({protocolVersion:2, generation:1, messages:[], serverTime:1,location:{id:'lobby'},me:{id:'player',mode:'LOBBY',version:1}});
     if (currentRequestPath === '/v1/auth/logout') return new Response(null,{status:204});
     assert.fail(currentRequestPath);
   });

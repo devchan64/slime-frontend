@@ -3,7 +3,10 @@ import type {State} from './types';
 
 export function protagonistName(player: State['me'], locale: 'ko' | 'en', fallback: string) {
   const name = player.protagonistNames?.[locale];
-  return typeof name === 'string' && name.trim() ? name : fallback;
+  if (typeof name === 'string' && name.trim()) return name;
+  if (player.achievementSeasonId === 'initial' && player.playMode !== 'WORLD_STORY')
+    return locale === 'ko' ? '가람' : 'Garam';
+  return fallback;
 }
 
 /** 스토리 정보가 없는 공개판은 양쪽 모두 생략한 경우만 허용한다. */

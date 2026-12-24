@@ -175,15 +175,18 @@ export class Client {
     }
   }
 
-  async createDevelopmentPlayer(currentPlayerName: string) {
+  async createDevelopmentPlayer(nickname: string) {
     requireLocalAccountOrigin();
     const currentAccountTokens = this.pendingDevelopmentLogin;
     if (!currentAccountTokens) throw new LocalizedError("auth.invalidAccountSession");
     const currentLoginRevision = this.sessionRevision;
-    await this.request("/v2/players/me", {nickname: currentPlayerName, expectedVersion: 0,
+    await this.request("/v2/players/me", {nickname: nickname.trim(), expectedVersion: 0,
       requestId: crypto.randomUUID()}, "POST", currentAccountTokens.access_token);
     if (currentLoginRevision !== this.sessionRevision) return false;
-    return this.enterDevelopmentSession(currentAccountTokens, currentLoginRevision);
+    if (!await this.enterDevelopmentSession(currentAccountTokens, currentLoginRevision)) return false;
+    if (currentLoginRevision !== this.sessionRevision) return false;
+    if (this.state?.me.mode === "LOBBY") await this.command("/v1/world/enter");
+    return currentLoginRevision === this.sessionRevision;
   }
 
   private async enterDevelopmentSession(currentAccountTokens: Tokens, currentLoginRevision: number) {

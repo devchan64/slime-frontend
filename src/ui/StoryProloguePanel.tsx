@@ -1,3 +1,5 @@
+import {garamStep} from '../client/garamStep';
+import {GaramStepPanel} from './GaramStepPanel';
 import {StoryEventMaze} from './StoryEventMaze';
 import {protagonistName} from '../client/protagonist';
 import {StoryScreenPlayer, storySpeakerLabel} from './StoryScreenPlayer';
@@ -35,6 +37,8 @@ export function storyDefeatId(player:State['me']) {
 }
 
 export function requiresStoryAction(currentPlayerData: State['me']) {
+  const step=garamStep(currentPlayerData.storyPrologue);
+  if (step) return currentPlayerData.mode === 'FIELD' && step.status !== 'COMPLETED';
   return currentPlayerData.mode === 'FIELD' && !!(currentPlayerData.storyProloguePending ||
     (currentPlayerData.storyPrologue && currentPlayerData.storyPrologue.stage !== 'COMPLETE'));
 }
@@ -132,6 +136,7 @@ export function StoryProloguePanel({currentPlayerData, currentFieldMap, actionsA
     <p>{t('journal.storyRewardsPending', {count:currentPendingRewards.length, amount:currentPendingRewards.reduce((sum, reward) => sum + reward.moneyP, 0)})}</p>
     <button class="secondary compact" disabled={sceneActionsDisabled} onClick={() => void submitSceneAction('RETRY_STORY_REWARDS')}>{t('journal.storyRewardsRetry')}</button>
   </section>;
+  const step=garamStep(currentSceneProgress);
   if (openingIsPending || replayingOpening) return <section class="story-opening">
     {pendingRewardSection}
     {loadError && <button class="secondary compact" onClick={() => { setLoadError(false); setAttempt(value => value + 1); }}>{t('journal.retryImage')}</button>}
@@ -161,10 +166,16 @@ export function StoryProloguePanel({currentPlayerData, currentFieldMap, actionsA
     {currentStoryError && <p role="alert">{noticeText(currentStoryError, locale, t)}</p>}
   </>;
   return <section class="story-scene" aria-live="polite">
-    <div class="story-scene-heading">
+    {step?.op !== 'show' && <div class="story-scene-heading">
       <small>{currentPlayerData.worldSeries?.progress && currentPlayerData.worldSeries.progress.number > 1 ? t('player.storyNumber', {number:currentPlayerData.worldSeries.progress.number}) : t('journal.storyChapter')}</small>
-      <h3>{currentSceneProgress?.title ?? t('journal.sceneTitle')}</h3>
-    </div>
+      <h3>{currentSceneProgress?.title ?? (!step || step.sceneId === 'CS-GARAM-SC0001' ? t('journal.sceneTitle') : step.region?.label)}</h3>
+    </div>}
+    {step ? <>
+    <GaramStepPanel key={step.requestId ?? step.status} step={step} hero={protagonistName(currentPlayerData,locale,t('common.heroName'))}
+      disabled={sceneActionsDisabled} failed={!!currentStoryError} submit={submitSceneAction}
+      position={currentPlayerData.position} mapId={currentFieldMap.id} resume={resumeFieldMovement}/>
+    {currentStoryError && <p role="alert">{noticeText(currentStoryError,locale,t)}</p>}
+    </> : <>
     {currentSceneProgress?.stage !== 'PLAY' && currentSceneProgress?.illustration && <img key={currentSceneProgress.illustration} src={(import.meta.env.VITE_API_BASE_URL || '') + currentSceneProgress.illustration}
       alt={t(currentSceneProgress.presentation?.illustrationLabel === 'cargoImage' ? 'journal.cargoImage' : 'journal.forkImage')}
       style={{width:'100%', maxHeight:'32vh', objectFit:'contain'}} />}
@@ -286,7 +297,8 @@ export function StoryProloguePanel({currentPlayerData, currentFieldMap, actionsA
           !currentSceneProgress.objectiveAction && !Object.keys(currentSceneProgress.options ?? {}).length)) &&
         <button disabled={sceneActionsDisabled} onClick={resumeFieldMovement}>{t('journal.resumeFieldMovement')}</button>}
     </>}
-    <footer class="story-resources">
+    </>}
+    {step?.op !== 'show' && <footer class="story-resources">
     {pendingRewardSection && <details>
       <summary>{t('journal.pendingRewardCount',{count:currentPendingRewards.length})}</summary>
       {pendingRewardSection}
@@ -325,6 +337,6 @@ export function StoryProloguePanel({currentPlayerData, currentFieldMap, actionsA
       {currentSceneProgress.readLines.map(([speaker,line], index) => <p key={index}>{storySpeakerLabel(speaker, protagonistName(currentPlayerData, locale, t('common.heroName')))} {line}</p>)}
     </details>}
     <button class="secondary compact" disabled={storyCommandPending} onClick={openQuestJournal}>{t('journal.title')}</button>
-    </footer>
+    </footer>}
   </section>;
 }
