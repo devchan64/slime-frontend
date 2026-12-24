@@ -251,3 +251,18 @@ attackUnlearned: "Raise the required attack skill to level 1 or higher after bat
 attackSlotMissing: "Assign Longsword Technique to a battle slot after battle."
 attackMismatch: "Your weapon does not match your attack skill. Check your equipment after battle."
 attackDataMismatch: "Battle skill data is inconsistent. Reconnect and contact an administrator if the issue persists."
+
+protect: Protect
+rallyGuard: Defensive Order
+swapPositions: Switch Places
+protectEffect: Take hits with double defense while adjacent until your next turn
+rallyGuardEffect: Grant guard until the ally’s next turn
+swapEffect: Immediately trade places with an adjacent ally
+protecting: 'Protecting {name} until own next turn'
+protectedBy: 'Protected by {name} until their next turn'
+interceptedBy: '{name} takes the hit'
+interceptedFor: 'Intercepted attack on {name}'
+releaseExpired: Protection expired
+releaseDistance: Protection ended out of range
+releaseDown: Protection ended due to incapacitation
+releaseFinished: Protection ended with battle

@@ -1,8 +1,12 @@
+export type EscortEffect = 'protect' | 'rally_guard' | 'swap_positions';
+export const escortMessages = {
+  protect: 'battle.protectEffect', rally_guard: 'battle.rallyGuardEffect', swap_positions: 'battle.swapEffect',
+} as const;
 export type SkillText = { name: string; description: string };
 export type SkillActionProgression = {
   actionId: string; name: string; requiredLevel: number; apCost: number;
   powerBasisPoints: number; requiredEquipment: 'longsword' | 'two_handed_sword' | null;
-  effect?: 'physical_damage' | 'physical_drain' | 'magic_damage' | 'healing';
+  effect?: 'physical_damage' | 'physical_drain' | 'magic_damage' | 'healing' | EscortEffect;
   minimumRange?: number; maximumRange?: number; drainBasisPoints?: number; requiresFeedingAnatomy?: boolean;
 };
 export type SkillDefinition = SkillText & {
@@ -25,7 +29,7 @@ export function localizedSkill(definition: SkillDefinition, locale: "ko" | "en")
           || currentActionIdentifiers.has(currentActionDefinition.actionId))
         throw new Error(`스킬 액션 정의가 올바르지 않습니다: ${definition.id}`);
       if (currentActionDefinition.effect !== undefined) {
-        if (!['physical_damage','physical_drain','magic_damage','healing'].includes(currentActionDefinition.effect)
+        if (!['physical_damage','physical_drain','magic_damage','healing',...Object.keys(escortMessages)].includes(currentActionDefinition.effect)
             || !Number.isSafeInteger(currentActionDefinition.minimumRange) || currentActionDefinition.minimumRange! < 0
             || !Number.isSafeInteger(currentActionDefinition.maximumRange) || currentActionDefinition.maximumRange! < 1
             || currentActionDefinition.minimumRange! > currentActionDefinition.maximumRange!

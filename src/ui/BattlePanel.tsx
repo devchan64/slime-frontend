@@ -174,6 +174,7 @@ export function BattlePanel({ me, battle, actor, selected, disabled, select, exe
     me.skillDefinitions?.[currentSkillId]?.actions?.map(currentAttackAction =>
       [currentAttackAction.actionId,currentAttackAction.name] as const) ?? []));
   const name = (id: string) => battle.units.find(u => u.id === id)?.name || id;
+  const intercepted = (id?: string) => id ? ' · ' + t('battle.interceptedBy', {name:name(id)}) : '';
   const moveTargetSummary = [
     move?.attacks.length && t('battle.arrivalTargetNames', {names: move.attacks.map(a => name(a.targetId)).join(', ')}),
     move?.conditionalAttacks?.length && t('battle.conditionalTargetNames', {names: move.conditionalAttacks.map(a => name(a.targetId)).join(', ')}),
@@ -268,7 +269,7 @@ export function BattlePanel({ me, battle, actor, selected, disabled, select, exe
             disabled={disabled || !own || (!apBattle && battle.acted)}
             onClick={() => selectAttackTarget(unit.position)}>
               <span class="battle-target-name"><strong>{unit.name}</strong>{target?.id === unit.id && <small>{t('battle.selected')}</small>}</span>
-              <span class="battle-target-info">{healthLabel(unit)} · {t('battle.expectedDamage',{damage:formatDamageRange(candidate)})}{candidate.apCost !== undefined && current?.ap !== undefined && <> · {t('battle.apPreview',{cost:candidate.apCost,remaining:current.ap-candidate.apCost})}</>}</span>
+              <span class="battle-target-info">{healthLabel(unit)}{intercepted(candidate.actualTargetId)} · {t('battle.expectedDamage',{damage:formatDamageRange(candidate)})}{candidate.apCost !== undefined && current?.ap !== undefined && <> · {t('battle.apPreview',{cost:candidate.apCost,remaining:current.ap-candidate.apCost})}</>}</span>
             </button>;
         })}
       </div>
@@ -295,7 +296,7 @@ export function BattlePanel({ me, battle, actor, selected, disabled, select, exe
 
       {battle.acted && !apBattle ? <p>{t('battle.moveEndsTurn')}</p> : <>
         <p>{t('battle.arrivalRange',{range:current?.range?.join('~') ?? ''})}</p>
-        {move.attacks.length ? <ul>{move.attacks.map(a => <li>{name(a.targetId)} · {t('battle.expectedDamage',{damage:formatDamageRange(a)})}</li>)}</ul>
+        {move.attacks.length ? <ul>{move.attacks.map(a => <li>{name(a.targetId)}{intercepted(a.actualTargetId)} · {t('battle.expectedDamage',{damage:formatDamageRange(a)})}</li>)}</ul>
           : <p>{moveTargetSummary}</p>}
         <small>{t('battle.moveOnly')}</small>
       </>}
@@ -314,6 +315,8 @@ export function BattlePanel({ me, battle, actor, selected, disabled, select, exe
     <div class="units" aria-label={t('battle.units')}>
       {visibleRosterUnits.map(u => <button class="secondary unit-row" disabled={isHealthDepleted(u)} onClick={() => { setConfirming(false); select(u.position); }}>
         <span>{u.side === "ally" ? t('battle.ally') : t('battle.enemy')} · {u.name}</span>
+        {u.protectingId && <span>{t('battle.protecting',{name:name(u.protectingId)})}</span>}
+        {u.protectedById && <span>{t('battle.protectedBy',{name:name(u.protectedById)})}</span>}
         <span>{healthLabel(u)}{u.guard ? ` · ${t('battle.guard')}` : ""}</span>
       </button>)}
     </div>
@@ -324,7 +327,11 @@ export function BattlePanel({ me, battle, actor, selected, disabled, select, exe
       {battle.log.map((event, index) => <li key={`${event.turnId}-${index}`}><span class="battle-log-turn">{t('battle.turnNumber',{turn:event.turnId})} · </span>{name(event.unitId)} · {event.action === 'AUTO_PLAY' ? t(event.enabled ? 'battle.automaticEnabledLog' : 'battle.automaticDisabledLog') : event.action === 'SKILL' && event.actionId && longswordActionNames.has(event.actionId)
           ? t('battle.attack') + ' · ' + longswordActionNames.get(event.actionId)
           : LABELS[event.action] ? t(LABELS[event.action]) : event.action}
-        {event.path?.length ? ` · ${t('battle.logMove',{path:event.path.map(p => `(${p.column}, ${p.row})`).join(' → ')})}` : ""}{event.apCost !== undefined && event.apAfter !== undefined ? ` · ${t('battle.apPreview',{cost:event.apCost,remaining:event.apAfter})}` : ''}{event.movementStopped ? ` · ${t('battle.terrainMovementStopped')}` : ''}{event.autoGuard ? ` · ${t('battle.autoGuard')}` : ""}{event.targetId ? t('battle.logDamage',{name:name(event.targetId),damage:String(event.damage)}) : ""}</li>)}
+        {event.path?.length ? ` · ${t('battle.logMove',{path:event.path.map(p => `(${p.column}, ${p.row})`).join(' → ')})}` : ""}{event.apCost !== undefined && event.apAfter !== undefined ? ` · ${t('battle.apPreview',{cost:event.apCost,remaining:event.apAfter})}` : ''}{event.movementStopped ? ` · ${t('battle.terrainMovementStopped')}` : ''}{event.autoGuard ? ` · ${t('battle.autoGuard')}` : ""}{event.intendedTargetId && ' · ' + t('battle.interceptedFor',{name:name(event.intendedTargetId)})}
+        {event.targetId && (event.escortEffect
+          ? ' · ' + t('battle.' + event.escortEffect.replace(/_([a-z])/g, (_, letter) => letter.toUpperCase())) + ' → ' + name(event.targetId)
+          : t('battle.logDamage',{name:name(event.targetId),damage:String(event.damage)}))}
+        {event.protectionEnded?.map(end => <span> · {name(end.actorId)} → {name(end.targetId)} · {t('battle.release' + end.reason[0].toUpperCase() + end.reason.slice(1))}</span>)}</li>)}
     </ol>{battle.log.length === 0 && <p>{t('battle.emptyLog')}</p>}</section>
 
     </div>
@@ -337,7 +344,7 @@ export function BattlePanel({ me, battle, actor, selected, disabled, select, exe
   {actionConfirmationVisible && mode && <BattleConfirmation
     title={t('battle.confirmAction',{action:mode === 'ATTACK' && activeAttackOption.name ? activeAttackOption.name : t(LABELS[mode])})}
     summary={mode === "MOVE" && move ? t('battle.moveRoute',{count:move.cost,path:move.path.map(p => `(${p.column}, ${p.row})`).join(' → ')}) + currentMoveCostLabel + " " + moveTargetSummary
-      : mode === "ATTACK" && target && attack ? `${target.name} · ${t('battle.expectedDamage',{damage:formatDamageRange(attack)})}` + (attack.apCost !== undefined && current?.ap !== undefined ? ' · ' + t('battle.apPreview',{cost:attack.apCost,remaining:current.ap-attack.apCost}) : '')
+      : mode === "ATTACK" && target && attack ? `${target.name}${intercepted(attack.actualTargetId)} · ${t('battle.expectedDamage',{damage:formatDamageRange(attack)})}` + (attack.apCost !== undefined && current?.ap !== undefined ? ' · ' + t('battle.apPreview',{cost:attack.apCost,remaining:current.ap-attack.apCost}) : '')
       : apBattle ? t(current && current.ap !== undefined && current.ap >= 1 ? 'battle.turnEndChoice' : 'battle.guardEndUnavailable') : battle.acted ? t('battle.endNoGuard') : t('battle.endWithGuard')}
     confirmButtonLabel={apBattle && mode === "END_TURN" ? t('battle.plainEndTurn') : undefined}
     alternateButtonLabel={t('battle.guardEndTurn')}
@@ -361,6 +368,10 @@ function BattleSkillActionPanel({currentBattleState, selectedSkillIdentifier, se
   const [selectedActionIdentifier, setSelectedActionIdentifier] = useState<string | null>(null);
   const [skillConfirmationVisible, setSkillConfirmationVisible] = useState(false);
   const currentSkillActions = (currentBattleState.tactics.skillActions ?? []).filter(currentActionEntry => currentActionEntry.skillId === selectedSkillIdentifier);
+  const skillPreview = (entry: typeof currentSkillActions[number]['targets'][number]) => {
+    const recipient = currentBattleState.units.find(unit => unit.id === entry.actualTargetId);
+    return (recipient ? t('battle.interceptedBy',{name:recipient.name}) + ' · ' : '') + formatSkillEffectPreview(entry,t);
+  };
   const selectedActionEntry = currentSkillActions.find(currentActionEntry => currentActionEntry.actionId === selectedActionIdentifier);
   const selectedTargetUnit = findLivingBattleUnitAt(currentBattleState, selectedTargetPosition);
   const selectedTargetPreview = selectedActionEntry?.targets.find(currentTargetEntry => currentTargetEntry.targetId === selectedTargetUnit?.id);
@@ -389,14 +400,14 @@ function BattleSkillActionPanel({currentBattleState, selectedSkillIdentifier, se
         return <button class="secondary compact" key={currentTargetEntry.targetId} disabled={currentActionsDisabled}
           aria-pressed={selectedTargetUnit?.id === currentTargetEntry.targetId}
           onClick={() => {selectTargetPosition(currentTargetUnit.position); setSkillConfirmationVisible(false);}}>
-          <strong>{currentTargetUnit.name}</strong> · {formatSkillEffectPreview(currentTargetEntry,t)}
+          <strong>{currentTargetUnit.name}</strong> · {skillPreview(currentTargetEntry)}
           {selectedTargetUnit?.id === currentTargetEntry.targetId && <small> · {t('battle.selected')}</small>}
         </button>;
       })}</div>
     </section>}
     {skillConfirmationVisible && selectedActionEntry && selectedTargetPreview && selectedTargetUnit && <BattleConfirmation
       title={t('battle.confirmAction', {action: selectedActionEntry.name})}
-      summary={`${selectedTargetUnit.name} · ${formatSkillEffectPreview(selectedTargetPreview,t)} · ${t('battle.apPreview', {cost: selectedActionEntry.apCost, remaining: (currentActingUnit?.ap ?? 0) - selectedActionEntry.apCost})}`}
+      summary={`${selectedTargetUnit.name} · ${skillPreview(selectedTargetPreview)} · ${t('battle.apPreview', {cost: selectedActionEntry.apCost, remaining: (currentActingUnit?.ap ?? 0) - selectedActionEntry.apCost})}`}
       disabled={currentActionsDisabled} close={() => setSkillConfirmationVisible(false)}
       confirm={() => {setSkillConfirmationVisible(false); executeSkillCommand('SKILL', selectedTargetUnit.id, selectedActionEntry.actionId);}} />}
   </>;

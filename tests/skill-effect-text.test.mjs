@@ -12,3 +12,9 @@ test('공격·회복·포식 효과를 구분한다',()=>{
  assert.equal(formatSkillEffectPreview({damage:22,drainHealing:5},translateEffectMessage),'battle.expectedDamage:22 · battle.expectedDrain:5');
  assert.throws(()=>formatSkillEffectPreview({damage:0,healing:-1},translateEffectMessage));
 });
+
+test('호위 전술은 0 피해 대신 지원 효과를 표시한다',()=>{
+ for(const [escortEffect,message] of [['protect','protectEffect'],['rally_guard','rallyGuardEffect'],['swap_positions','swapEffect']]){
+  assert.equal(formatSkillEffectPreview({damage:0,escortEffect},translateEffectMessage),'battle.'+message+':');
+ }
+});

@@ -23,6 +23,8 @@ export class BattleActionTimeline {
     const previousTargetHealth = new Map<string,number>();
     for(let currentLogIndex=this.previousLogRecords.length;currentLogIndex<currentBattleState.log.length;currentLogIndex++){
       const currentResultRecord=currentBattleState.log[currentLogIndex];
+      // 호위는 피격이나 회복이 없어 위치와 상태만 즉시 반영한다.
+      if(currentResultRecord.escortEffect)continue;
       if(!['ATTACK','SKILL'].includes(currentResultRecord.action) || !currentResultRecord.targetId)continue;
       if(currentResultRecord.executionId){
         if(this.observedExecutionIdentifiers.has(currentResultRecord.executionId))continue;

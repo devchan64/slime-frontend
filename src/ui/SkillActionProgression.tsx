@@ -1,4 +1,4 @@
-import type {SkillActionProgression as SkillActionDefinition} from '../client/skillText';
+import {escortMessages, type EscortEffect, type SkillActionProgression as SkillActionDefinition} from '../client/skillText';
 import {useTranslation} from '../i18n';
 
 export function SkillActionProgression({currentSkillActions,currentSkillLevel}:{
@@ -11,7 +11,9 @@ export function SkillActionProgression({currentSkillActions,currentSkillLevel}:{
       <p><strong>{currentActionDefinition.name}</strong>
         {' · '}{translateActionProgression(currentSkillLevel>=currentActionDefinition.requiredLevel
           ?'player.actionUnlocked':'player.actionUnlockLevel',{level:currentActionDefinition.requiredLevel})}</p>
-      <p>{translateActionProgression(currentActionDefinition.effect==='healing'?'player.actionHealingPower':currentActionDefinition.effect==='magic_damage'?'player.actionMagicPower':'player.actionCostPower',{ap:currentActionDefinition.apCost,
+      <p>{currentActionDefinition.effect && currentActionDefinition.effect in escortMessages
+        ? currentActionDefinition.apCost + ' AP · ' + translateActionProgression(escortMessages[currentActionDefinition.effect as EscortEffect])
+        : translateActionProgression(currentActionDefinition.effect==='healing'?'player.actionHealingPower':currentActionDefinition.effect==='magic_damage'?'player.actionMagicPower':'player.actionCostPower',{ap:currentActionDefinition.apCost,
         power:currentActionDefinition.powerBasisPoints/10000})}</p>
       <p>{translateActionProgression(currentActionDefinition.requiredEquipment!==null?'player.actionLongswordRequirement':'player.actionGeneralRequirement')}</p>
       {currentActionDefinition.minimumRange!==undefined&&<p>{translateActionProgression('player.actionRange',{minimum:currentActionDefinition.minimumRange,maximum:currentActionDefinition.maximumRange!})}</p>}

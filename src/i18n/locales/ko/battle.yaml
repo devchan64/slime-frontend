@@ -251,3 +251,18 @@ attackUnlearned: "공격 스킬이 필요합니다. 전투 후 스킬을 1레벨
 attackSlotMissing: "전투 후 롱소드 검술을 전투 슬롯에 등록하세요."
 attackMismatch: "무기와 공격 스킬이 맞지 않습니다. 전투 후 장비를 확인하세요."
 attackDataMismatch: "전투 스킬 정보가 일치하지 않습니다. 다시 접속한 뒤에도 같으면 관리자에게 알려주세요."
+
+protect: 보호
+rallyGuard: 방어 지휘
+swapPositions: 자리 교대
+protectEffect: 내 다음 턴까지 인접한 동안 방어력 2배로 대신 피격
+rallyGuardEffect: 아군의 다음 턴까지 방어 자세 부여
+swapEffect: 인접한 아군과 즉시 위치 교환
+protecting: '{name} 보호 중 · 내 다음 턴까지'
+protectedBy: '{name}의 보호를 받는 중 · 보호자의 다음 턴까지'
+interceptedBy: '실제 피격자 {name}'
+interceptedFor: '{name} 보호 발동'
+releaseExpired: 보호 만료
+releaseDistance: 거리 이탈로 보호 해제
+releaseDown: 전투 불능으로 보호 해제
+releaseFinished: 전투 종료로 보호 해제
