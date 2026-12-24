@@ -174,7 +174,7 @@ export function App() {
   const container = useRef<HTMLDivElement>(null),
     renderer = useRef<ReturnType<typeof createGame> | null>(null);
   const currentBattleAttackId = useRef<string | null>(null);
-  const currentBattleOverlayMode = useRef<"MOVE" | "ATTACK" | null>(null);
+  const currentBattleOverlayMode = useRef<"MOVE" | "ATTACK" | "SKILL" | null>(null);
   const [pendingArrival,setPendingArrival]=useState<{generation:number;scene:string;beat:number}|null>(null);
   const selectedFieldCommands = useRef<HTMLDivElement>(null);
   const serverOffset = useRef(0);

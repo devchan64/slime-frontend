@@ -21,7 +21,7 @@ class SpriteAlignmentPipeline extends Phaser.Renderer.WebGL.Pipelines.MultiPipel
 
 export function createGame(
   parent: HTMLElement,
-  onSelect: (p: Position, fieldTargetIdentifiers?: string[]) => void,
+  onSelect: (p: Position | null, fieldTargetIdentifiers?: string[]) => void,
   onReady: (location: string) => void,
   onFailure: (failureNoticeValue: Notice, currentFailureDetail?: {stage:"terrain-validation"|"asset-load"; error:unknown}) => void,
   currentGameConstructor: typeof Phaser.Game = Phaser.Game,

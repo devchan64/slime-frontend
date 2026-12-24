@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 const actorPickingBundle=await build({entryPoints:['src/game/terrain/actorPicking.ts'],bundle:true,write:false,format:'esm',platform:'node'});
-const {pickActorPosition}=await import('data:text/javascript;base64,'+Buffer.from(actorPickingBundle.outputFiles[0].text).toString('base64'));
+const {pickActorPosition,pickBattleTarget}=await import('data:text/javascript;base64,'+Buffer.from(actorPickingBundle.outputFiles[0].text).toString('base64'));
 const actorRegionEntries=[
  {position:{column:1,row:1},depth:2,left:0,right:20,top:0,bottom:40},
  {position:{column:2,row:2},depth:3,left:10,right:30,top:10,bottom:50},
@@ -27,4 +27,16 @@ test('유닛 이미지에 가려진 이동 가능 칸은 유닛 뒤에 순환하
  assert.deepEqual(pickActorPosition(point,actorRegionEntries,floor,floor),{column:2,row:2});
  assert.deepEqual(pickActorPosition(point,actorRegionEntries,{column:1,row:1},{column:2,row:2}),{column:2,row:2});
  assert.equal(pickActorPosition({x:100,y:100},actorRegionEntries,null,floor),null);
+});
+
+test('전투 대상은 범위 안 유닛만 순환하며 대상 발밑과 빈 바닥을 구분한다',()=>{
+ const point={x:15,y:20}, back=actorRegionEntries[0].position, front=actorRegionEntries[1].position;
+ const targets=new Set(['1,1']);
+ assert.deepEqual(pickBattleTarget(point,actorRegionEntries,null,null,targets),back);
+ assert.equal(pickBattleTarget({x:25,y:20},actorRegionEntries,back,null,targets),undefined);
+ assert.equal(pickBattleTarget(point,[],back,front,targets),null);
+ assert.deepEqual(pickBattleTarget(point,[],null,back,targets),back);
+ targets.add('2,2');
+ assert.deepEqual(pickBattleTarget(point,actorRegionEntries,front,null,targets),back);
+ assert.deepEqual(pickBattleTarget(point,actorRegionEntries,back,null,targets),front);
 });

@@ -331,3 +331,9 @@ files:
 - path: assets/ui/web-public/licenses/fonts/noto-serif-kr-v1.txt
   source_path: assets/ui/web-public/licenses/fonts/noto-serif-kr.txt
   sha256: 5e0da210fb04058a8c0087985d2d456b931c2579811a49655721d3cf0c36b6d6
+- path: assets/ui/battle/target-marker-main.png
+  source_path: assets/ui/battle/target-marker-main.png
+  sha256: bc6beb26a84e1d25b14ad5567873d1ef481093615ba839a8dd847f69ba2bec3b
+- path: assets/ui/battle/tactical-effects-main.png
+  source_path: assets/ui/battle/tactical-effects-main.png
+  sha256: 28ca2c8eabc20cb0e8b7e2597a8d3c42904f6f7537f7cbd7e92ec945389f44a4

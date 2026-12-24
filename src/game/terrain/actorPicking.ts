@@ -25,3 +25,13 @@ export function pickActorPosition(pointerWorldPoint: {x: number; y: number}, vis
     currentActorPosition.column === previousSelectedPosition?.column && currentActorPosition.row === previousSelectedPosition.row);
   return {...uniqueActorPositions[(previousActorIndex + 1) % uniqueActorPositions.length]};
 }
+
+// 유효 대상이 아닌 유닛을 누른 경우 기존 선택을 유지하고 빈 바닥은 선택을 해제한다.
+export function pickBattleTarget(point: {x:number; y:number}, regions: ActorPickRegion[],
+  previous: Position | null, surface: Position | null, targets: ReadonlySet<string>): Position | null | undefined {
+  const eligible = (p: Position) => targets.has(`${p.column},${p.row}`);
+  const actor = pickActorPosition(point, regions.filter(r => eligible(r.position)), previous);
+  if (actor) return actor;
+  if (pickActorPosition(point, regions, null)) return undefined;
+  return surface && eligible(surface) ? surface : null;
+}

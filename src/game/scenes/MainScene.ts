@@ -1,3 +1,4 @@
+import {loadTacticalAtlas,prepareTacticalAtlas,paintTacticalEffects} from '../battle/tacticalEffects';
 import {resolveBattleAttack} from '../../client/battleAttacks';
 import {composeCast,frameCast,obstructsCast,fitStoryCastZoom} from '../storyFraming.mjs';
 import {loadStoryActors,storyActorHeight} from '../story-actors';
@@ -39,7 +40,7 @@ import type {Notice} from '../../client/notice';
 import {createRenderContentSignature} from '../terrain/renderContentSignature';
 import {selectedFieldRoute} from '../../ui/fieldNavigation';
 import { screenFacing, resolveActorSpriteMirror, resolveActorArtworkDirection, HUMAN_SCREEN_DIRECTION, type WorldFacing } from "../animation/facing";
-import { pickActorPosition, type ActorPickRegion } from '../terrain/actorPicking';
+import { pickBattleTarget, pickActorPosition, type ActorPickRegion } from '../terrain/actorPicking';
 import {BattleMotion} from '../terrain/battleMotion';
 import {FieldMotion} from '../terrain/fieldMotion';
 import {ActorWindowCache, playbackEntries, type ActorEntry} from '../terrain/actorViewport';
@@ -58,6 +59,7 @@ import { drawPersonalMarker } from '../terrain/personalMarkers';
 import {drawGuardCenterSprite, preloadGuardCenterSprites} from "../terrain/guardCenters";
 import { fieldRouteFootprints } from "../terrain/fieldRouteFootprints";
 import selectionRippleSheetSource from "../../../../slime-assets/assets/sprites/effects/field-route/selection-ripple-v1.webp";
+import targetMarkerSource from "../../../../slime-assets/assets/ui/battle/target-marker-main.png";
 import footprintSource from "../../../../slime-assets/assets/sprites/effects/field-route/footprint-v1.webp";
 import meadowWindSheetSource from "../../../../slime-assets/assets/sprites/effects/field-route/dandelion-drift-v1.webp";
 import { preloadFieldScenery } from "../terrain/scenery";
@@ -490,6 +492,7 @@ export class MainScene extends Phaser.Scene {
     const placed: { x: number; y: number; halfWidth: number }[] = [];
     const pixel = this.bufferScale / this.cameras.main.zoom;
     const now=performance.now();
+    if (this.targetGlow?.scene) this.targetGlow.setAlpha(0.65 + 0.35 * Math.sin(now / 220));
     // 턴 순번도 캐릭터를 피해 옮겨진 실제 X 위치를 기준으로 배치한다.
     const blockedMarks = this.placeBlockedMarks(now);
     for(const item of this.movingObjects){
@@ -538,6 +541,13 @@ export class MainScene extends Phaser.Scene {
         badge.setPosition(x, bottom);
         placed.push({ x, y: bottom, halfWidth });
         leader.clear();
+        const position = badge.getData("battlePosition") as Position;
+        const marker = badge.getData("targetMarker") as Phaser.GameObjects.Image | undefined;
+        if (marker) {
+          const tip = bottom - (PLAQUE_HEIGHT + 4 + 2 * Math.sin(now / 220)) * pixel;
+          marker.setVisible(this.targetCells.has(`${position.column},${position.row}`))
+            .setPosition(x, tip).setScale(22 * pixel / marker.width);
+        }
         if (Math.abs(x - anchor) > halfWidth)
           leader.lineStyle(pixel, 0xe4d2a6, 0.95).lineBetween(x, bottom - pixel, anchor, bottom + 2 * pixel);
       }
@@ -553,9 +563,12 @@ export class MainScene extends Phaser.Scene {
   private viewSurface: Surface | null = null;
   private terrainPlan: TerrainPlan | null = null;
   private panStart: MapPointerGesture & {x:number;y:number;scrollX:number;scrollY:number} | null = null;
+  private targetGlow?: Phaser.GameObjects.Graphics;
+  private targetRings: {position:Position;x:number;y:number;width:number;height:number}[] = [];
+  private targetCells = new Set<string>();
   private selectedAttackId: string | null = null;
-  private battleMode: "MOVE" | "ATTACK" | null = null;
-  private onSelect: (p: Position, fieldTargetIdentifiers?: string[]) => void;
+  private battleMode: "MOVE" | "ATTACK" | "SKILL" | null = null;
+  private onSelect: (p: Position | null, fieldTargetIdentifiers?: string[]) => void;
   private previousMap = "";
   private preparedLocation = "";
   private onReady: (location: string) => void;
@@ -584,7 +597,7 @@ export class MainScene extends Phaser.Scene {
   private meadowWindStartTime = 0;
   private meadowWindSprites: { image: Phaser.GameObjects.Image; delayFrames: number; start: WindRoutePoint; bend?: WindRoutePoint; end: WindRoutePoint }[] = [];
   private reducedMotionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
-  constructor(onSelect: (p: Position, fieldTargetIdentifiers?: string[]) => void, onReady: (location: string) => void, onFailure: (failureNoticeValue: Notice, currentFailureDetail?: {stage:"terrain-validation"|"asset-load"; error:unknown}) => void,currentMapResourceKeys?:string[],currentActorResourceKinds?:string[]) {
+  constructor(onSelect: (p: Position | null, fieldTargetIdentifiers?: string[]) => void, onReady: (location: string) => void, onFailure: (failureNoticeValue: Notice, currentFailureDetail?: {stage:"terrain-validation"|"asset-load"; error:unknown}) => void,currentMapResourceKeys?:string[],currentActorResourceKinds?:string[]) {
     super("world");
     this.currentActorResourceKinds=currentActorResourceKinds;
     this.currentMapResourceKeys=currentMapResourceKeys?new Set(currentMapResourceKeys):undefined;
@@ -610,8 +623,13 @@ export class MainScene extends Phaser.Scene {
     this.load.once(Phaser.Loader.Events.COMPLETE, () => this.load.off(Phaser.Loader.Events.FILE_LOAD_ERROR, handleFailure));
   }
 
+  battleReview=false;
+  private tacticalLayer?:ReturnType<typeof paintTacticalEffects>;
+
   preload() {
+    loadTacticalAtlas(this);
     this.load.spritesheet(SELECTION_RIPPLE_KEY, selectionRippleSheetSource, { frameWidth: 192, frameHeight: 96 });
+    this.load.image("battle-target-marker", targetMarkerSource);
     this.load.image("field-route-footprint", footprintSource);
     this.load.spritesheet("field-route-meadow-wind", meadowWindSheetSource, { frameWidth: 96, frameHeight: 56 });
     this.load.image('safe-terrain-firefly-swarm',TERRAIN_FIREFLY_SHEET_SOURCE);
@@ -652,6 +670,7 @@ export class MainScene extends Phaser.Scene {
     preloadBackdrop(this);
   }
   create() {
+    prepareTacticalAtlas(this);
     // 전투필드 검수의 Game 해제는 SHUTDOWN 없이 DESTROY로 끝날 수도 있다.
     const registerSceneCleanup = (currentCleanupCallback: () => void) => {
       const releaseSceneResources = () => {
@@ -782,6 +801,15 @@ export class MainScene extends Phaser.Scene {
           top: renderedImageBounds.top, bottom: renderedImageBounds.bottom});
       }
       const currentSurfaceCell = picked ? fromView(picked, this.surface(), this.rotation) : null;
+      if (this.state.battle && (this.battleMode === "ATTACK" || this.battleMode === "SKILL") && this.targetCells.size) {
+        const ring = this.targetRings.find(r => ((at.x-r.x)*2/r.width)**2 + ((at.y-r.y)*2/r.height)**2 <= 1.15);
+        const target = pickBattleTarget(at, visibleActorRegions, this.selected, ring?.position ?? currentSurfaceCell, this.targetCells);
+        if (target !== undefined) {
+          this.selectCell(target);
+          this.onSelect(target);
+        }
+        return;
+      }
       const matchingBuildingRegions = this.cityBuildingRegions.filter(currentBuildingRegion => currentBuildingRegion.polygons.some(currentBuildingPolygon => Phaser.Geom.Polygon.Contains(currentBuildingPolygon, at.x, at.y)));
       const currentBuildingHit = matchingBuildingRegions.length > 0;
       if (!this.state.battle) {
@@ -846,7 +874,7 @@ export class MainScene extends Phaser.Scene {
     if(this.battleActionPresentation?.isPresentationActive())return;
     this.cameras.main.setZoom(Phaser.Math.Clamp(this.cameras.main.zoom+delta * this.bufferScale / WORLD_UNIT_MIGRATION,this.minimumZoom,this.maximumZoom));
   }
-  setBattleMode(mode: "MOVE" | "ATTACK" | null, selectedAttackId: string | null = null) {
+  setBattleMode(mode: "MOVE" | "ATTACK" | "SKILL" | null, selectedAttackId: string | null = null) {
     this.selectedAttackId = selectedAttackId;
     this.battleMode = mode;
     if (this.sys.isActive()) this.draw();
@@ -949,6 +977,10 @@ export class MainScene extends Phaser.Scene {
     this.syncTerrainViewport();
     this.syncActorViewport();
     this.animateFieldActors();
+    if(this.tacticalLayer?.anchor.scene){
+      const now=performance.now();
+      for(const animate of this.tacticalLayer.animations)animate(now,this.bufferScale/this.cameras.main.zoom);
+    }
     this.renderFieldBattleEffects();
     if (this.selectionRipple?.active) {
       const currentRippleFrame = this.selectionRippleFrame();
@@ -1158,6 +1190,11 @@ export class MainScene extends Phaser.Scene {
     const movingUnit = s.battle?.units.find(unit => unit.id === s.me.id);
     if (this.reachable.size && movingUnit)
       this.reachable.add(`${movingUnit.position.column},${movingUnit.position.row}`);
+    this.tacticalLayer=undefined;
+    const battle=s.battle;
+    const actor=battle?.units.find(unit=>unit.id===battle.order[battle.index]);
+    const integrated=!this.battleReview && battle?.tactics.canAct && actor && this.battleMode &&
+      !this.battleActionPresentation?.isPresentationActive();
     const selectedMove = this.battleMode === "MOVE" ? s.battle?.tactics.moves.find(m => this.selected?.column === m.position.column && this.selected.row === m.position.row) : undefined;
     const previewPath = new Set((selectedMove?.path || []).map(p => `${p.column},${p.row}`));
     const arrivalRange = new Set((selectedMove?.attackRange || []).map(p => `${p.column},${p.row}`));
@@ -1169,10 +1206,17 @@ export class MainScene extends Phaser.Scene {
       const target = s.battle!.units.find(unit => unit.id === candidate.targetId)!;
       return `${target.position.column},${target.position.row}`;
     }));
-    const attackCells = new Set((this.battleMode === "ATTACK" && s.battle ? resolveBattleAttack(s.battle,this.selectedAttackId).targets : []).map(a => {
-      const target = s.battle!.units.find(u => u.id === a.targetId)!;
-      return `${target.position.column},${target.position.row}`;
-    }));
+    const targets = !s.battle || !s.battle.tactics.canAct ? []
+      : this.battleMode === "ATTACK" ? resolveBattleAttack(s.battle,this.selectedAttackId).targets
+      : this.battleMode === "SKILL" ? s.battle.tactics.skillActions?.find(action => action.actionId === this.selectedAttackId)?.targets ?? []
+      : [];
+    const targetIds = new Set(targets.map(target => target.targetId));
+    const targetUnits = new Map((s.battle?.units ?? []).filter(unit => targetIds.has(unit.id) && !isHealthDepleted(unit))
+      .map(unit => [`${unit.position.column},${unit.position.row}`, unit]));
+    const attackCells = new Set(targetUnits.keys());
+    this.targetRings = [];
+    this.targetCells = attackCells;
+    this.targetGlow = undefined;
     const blockedKeys = new Set(blocked.map(p=>`${p.column},${p.row}`));
     const currentAllySpawnKeys=new Set(this.battleSpawnRegionsVisible?(s.battle?.field.allySpawns??[]).map(currentSpawnPosition=>`${currentSpawnPosition.column},${currentSpawnPosition.row}`):[]);
     const currentEnemySpawnKeys=new Set(this.battleSpawnRegionsVisible?(s.battle?.field.enemySpawns??[]).map(currentSpawnPosition=>`${currentSpawnPosition.column},${currentSpawnPosition.row}`):[]);
@@ -1231,7 +1275,7 @@ export class MainScene extends Phaser.Scene {
           g.strokePoints(this.points(polygon), true);
         }
         // 연결된 이동 영역은 지형이 비치는 한 면으로 읽히도록 바깥 변만 그린다.
-        if (reachable) {
+        if (reachable && !integrated) {
           g.fillStyle(onPath ? MOVE_OVERLAY.pathFill : MOVE_OVERLAY.fill,
             onPath ? MOVE_OVERLAY.pathAlpha : selectedMove ? 0.07 : MOVE_OVERLAY.alpha);
           const corners = this.points(polygon);
@@ -1258,7 +1302,7 @@ export class MainScene extends Phaser.Scene {
             }
           }
         }
-        if (arrivalRange.has(cellKey)) {
+        if (!integrated && arrivalRange.has(cellKey)) {
           const inset = this.points(polygon).map(p => new Phaser.Geom.Point(
             point.x + (p.x - point.x) * MOVE_OVERLAY.arrivalInset,
             point.y + (p.y - point.y) * MOVE_OVERLAY.arrivalInset));
@@ -1269,7 +1313,31 @@ export class MainScene extends Phaser.Scene {
           g.lineStyle(MOVE_OVERLAY.arrivalWidth, ARRIVAL_COLOR, 0.72);
           g.strokePoints(inset, true);
         }
-        if (arrivalTargets.has(cellKey) || conditionalTargetCells.has(cellKey) || attackCells.has(cellKey)) {
+        const targetUnit = targetUnits.get(cellKey);
+        if (targetUnit) {
+          const appearance = battleMonsterAppearance(targetUnit);
+          const foot = this.calculateActorPlacement(targetUnit.position, appearance);
+          const size = actorSize(appearance);
+          // 한 칸짜리 타원은 앞쪽 마름모 경계 안에 외곽선과 광륜이 함께 들어가게 한다.
+          const scale = size.tiles === 1 ? (size.scale < 1 ? 0.9 : 1) : Math.min(size.scale, 1.6);
+          const chosen = this.selected?.column === column && this.selected.row === row;
+          const width = this.currentTileDimensions.width * (size.tiles === 1 ? 0.66 : 0.78) * scale;
+          const height = this.currentTileDimensions.height * (size.tiles === 1 ? 0.55 : 0.72) * scale;
+          this.targetRings.push({position:targetUnit.position,x:foot.x,y:foot.y,width,height});
+          if(integrated)continue;
+          const ring = this.add.graphics().setDepth(foot.depth + TERRAIN_DEPTH.overlay);
+          const pixel = this.bufferScale / this.cameras.main.zoom;
+          const stroke = Math.min(2.4 * pixel, width / 14);
+          if (chosen) {
+            this.targetGlow = this.add.graphics().setDepth(ring.depth)
+              .lineStyle(stroke * 4, 0xff451c, 0.3).strokeEllipse(foot.x, foot.y, width * 0.86, height * 0.82)
+              .lineStyle(stroke * 2.5, 0xffad39, 0.55).strokeEllipse(foot.x, foot.y, width * 0.94, height * 0.92);
+          }
+          ring.lineStyle(stroke * 1.9, 0x501525, 0.95).strokeEllipse(foot.x, foot.y, width, height);
+          ring.lineStyle(stroke, chosen ? 0xff3829 : 0xff7762, 1).strokeEllipse(foot.x, foot.y, width, height);
+          if (chosen) ring.lineStyle(stroke * 0.8, 0xfff1a6, 1).strokeEllipse(foot.x, foot.y, width * 0.78, height * 0.78);
+        }
+        if ((!integrated && arrivalTargets.has(cellKey)) || conditionalTargetCells.has(cellKey)) {
           const targetHalfWidth = this.currentTileDimensions.width * 0.38;
           const targetHalfHeight = this.currentTileDimensions.height * 0.16;
           for (const side of [-1, 1]) {
@@ -1283,7 +1351,7 @@ export class MainScene extends Phaser.Scene {
         }
       }
     const selectedFieldPath = selectedFieldRoute(s,this.selected);
-    const currentPreviewPath = selectedMove?.path ?? selectedFieldPath;
+    const currentPreviewPath = integrated ? undefined : selectedMove?.path ?? selectedFieldPath;
     this.meadowWindSprites = [];
     this.selectionRipple = undefined;
     this.meadowDestinationFootprint = undefined;
@@ -1444,6 +1512,20 @@ export class MainScene extends Phaser.Scene {
     }
     this.rebuildActorViewport();
     this.animateFieldActors();
+    if(integrated && battle && actor){
+      const moving=this.battleMode==='MOVE';
+      const actionId=this.battleMode==='ATTACK'?resolveBattleAttack(battle,this.selectedAttackId).actionId:this.selectedAttackId;
+      const action=battle.tactics.skillActions?.find(entry=>entry.actionId===actionId);
+      const mode=moving?'move':(action?.effect==='healing'||action?.skillId==='escort_tactics')?'support':action?.effect==='magic_damage'?'magic':
+        this.battleMode==='ATTACK'?'attack':'physical';
+      const range=moving?[]:actionId==null && this.battleMode==='ATTACK'?battle.tactics.attackRange:action?.attackRange;
+      const paths=new Map<string,Position[]>();
+      if(moving)for(const {position,path} of battle.tactics.moves)
+        paths.set(position.column+','+position.row,[actor.position,...path]);
+      const chosen=this.selected?targetUnits.get(this.selected.column+','+this.selected.row):undefined;
+      this.tacticalLayer=paintTacticalEffects(this,battle,{mode,range:true,rings:true,marker:true,glow:true,speed:1},
+        {actor,candidates:[...targetUnits.values()],range:range??[],paths},selectedMove?.position??chosen?.position??null,chosen);
+    }
     this.renderFieldBattleEffects();
     updateFieldActorOcclusion(this);
     const location = s.location.id;
@@ -1507,6 +1589,12 @@ export class MainScene extends Phaser.Scene {
     return currentBlockedMarkGraphic;
   }
 
+  // 검수 레이어도 실제 전투 화면과 동일한 투영·체급 앵커를 사용한다.
+  battleProjection() {
+    return {project:this.project,depth:this.depth,placement:this.calculateActorPlacement,
+      dimensions:this.currentTileDimensions,rotation:this.rotation,annotation:this.annotationDepth(),
+      pixel:this.bufferScale/this.cameras.main.zoom};
+  }
   private get currentTileDimensions() { return resolveMapTileSize(this.viewSurface ?? {}); }
   private viewPosition = (p: Position) => toView(p, this.surface(), this.rotation);
   private project = (p: Position) => project(this.viewPosition(p), this.viewSurface!);
@@ -1836,8 +1924,10 @@ export class MainScene extends Phaser.Scene {
       const plaque = turnPlaque(rank, highlighted);
       if (!this.textures.exists(plaque.key)) this.textures.addCanvas(plaque.key, plaque.canvas);
       const leader = this.add.graphics().setDepth(this.annotationDepth());
-      this.add.image(p.x, turnNumberY(image), plaque.key).setOrigin(CENTER, 1)
-        .setAlpha(completed && !highlighted ? 0.82 : 1).setData("turnPlaqueLeader", leader)
+      const targetMarker = highlighted && this.battleReview ? this.add.image(p.x, p.y, "battle-target-marker")
+        .setOrigin(CENTER, 1).setVisible(false).setDepth(this.annotationDepth() + ACTOR_DEPTH.labelOffset * 2) : undefined;
+      this.add.image(p.x, turnNumberY(image), plaque.key).setData("targetMarker", targetMarker).setOrigin(CENTER, 1)
+        .setAlpha(completed && !highlighted ? 0.82 : 1).setData("turnPlaqueLeader", leader).setData("battlePosition", pos)
         .setDepth(this.annotationDepth() + ACTOR_DEPTH.labelOffset);
     }
     if (label && !appearance) {

@@ -95,7 +95,7 @@ export function BattleTurnOrder({ battle, selected, disabled, select }: {
 
 export function BattlePanel({ me, battle, actor, selected, disabled, select, execute, onMode, monsterLoreLevel = 0 }: {
   me: State["me"]; battle: Battle; monsterLoreLevel?: number; actor: string; selected: Position | null; disabled: boolean;
-  onMode?: (mode: "MOVE" | "ATTACK" | null, selectedAttackId: string | null) => void;
+  onMode?: (mode: "MOVE" | "ATTACK" | "SKILL" | null, selectedAttackId: string | null) => void;
   select: (p: Position | null) => void; execute: (type: string, targetId?: string, selectedActionIdentifier?: string, requestedAutomaticState?: boolean) => void;
 }) {
   const { t, locale } = useTranslation();
@@ -120,7 +120,6 @@ export function BattlePanel({ me, battle, actor, selected, disabled, select, exe
   const showAttackOptions = availableAttackOptions.some(currentAttackOption => currentAttackOption.actionId !== null);
   const menuSkillIdentifiers = (me.battleSkillLoadout ?? []).filter(currentSkillId => !LONGSWORD_SKILL_IDS.includes(currentSkillId) &&
     (currentSkillId !== 'physical_activity' || currentOwnedUnit?.basicAttackAvailable !== false));
-  useEffect(() => { onMode?.(!currentAutomaticEnabled && !skillsOpen && (mode === "MOVE" || mode === "ATTACK") ? mode : null, activeAttackOption.actionId); }, [mode, skillsOpen, currentAutomaticEnabled, activeAttackOption.actionId]);
   const [selectedSkill, setSelectedSkill] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
   useEffect(() => { setConfirming(false); setSurrenderDialogOpen(false); }, [battle.id, battle.turnId, battle.version, battle.status]);
@@ -129,6 +128,13 @@ export function BattlePanel({ me, battle, actor, selected, disabled, select, exe
     setConfirming(false);
   };
   const canActNow = !currentAutomaticEnabled && battle.tactics.canAct && battle.order[battle.index] === actor;
+  const [selectedActionIdentifier, setSelectedActionIdentifier] = useState<string | null>(null);
+  const overlayMode = !canActNow || disabled || battle.status !== "ACTIVE" ? null
+    : skillsOpen ? (selectedActionIdentifier ? "SKILL" : null)
+    : mode === "MOVE" || mode === "ATTACK" ? mode : null;
+  const overlayAction = skillsOpen ? selectedActionIdentifier : activeAttackOption.actionId;
+  useEffect(() => { onMode?.(overlayMode, overlayAction); }, [overlayMode, overlayAction]);
+  useEffect(() => { setSelectedActionIdentifier(null); }, [battle.id, battle.version, skillsOpen, selectedSkill]);
   useEffect(() => {
     const next = defaultBattleMode(battle, actor);
     setSelectedAttackId(null);
@@ -238,7 +244,7 @@ export function BattlePanel({ me, battle, actor, selected, disabled, select, exe
       {slottedSkill === "physical_activity" ? <>
         <p role="status">{t("battle.basicAttackSkillHelp")}</p>
         <button disabled={disabled || !skillAction} onClick={() => { if (skillAction) chooseMode(skillAction); }}>{t("battle.attack")}</button>
-      </> : <BattleSkillActionPanel key={`${battle.id}:${battle.version}:${slottedSkill}`} currentBattleState={battle}
+      </> : <BattleSkillActionPanel selectedActionIdentifier={selectedActionIdentifier} setSelectedActionIdentifier={setSelectedActionIdentifier} key={`${battle.id}:${battle.version}:${slottedSkill}`} currentBattleState={battle}
         selectedSkillIdentifier={slottedSkill} selectedTargetPosition={selected} currentActionsDisabled={disabled || !own}
         selectTargetPosition={select} executeSkillCommand={execute} /> }
     </section>}
@@ -359,13 +365,14 @@ export function BattlePanel({ me, battle, actor, selected, disabled, select, exe
 }
 
 
-function BattleSkillActionPanel({currentBattleState, selectedSkillIdentifier, selectedTargetPosition, currentActionsDisabled, selectTargetPosition, executeSkillCommand}: {
+function BattleSkillActionPanel({selectedActionIdentifier, setSelectedActionIdentifier, currentBattleState, selectedSkillIdentifier, selectedTargetPosition, currentActionsDisabled, selectTargetPosition, executeSkillCommand}: {
+  selectedActionIdentifier: string | null; setSelectedActionIdentifier: (id: string) => void;
   currentBattleState: Battle; selectedSkillIdentifier: string | null; selectedTargetPosition: Position | null; currentActionsDisabled: boolean;
   selectTargetPosition: (selectedTargetPosition: Position | null) => void;
   executeSkillCommand: (selectedCommandType: string, selectedTargetIdentifier?: string, selectedActionIdentifier?: string, requestedAutomaticState?: boolean) => void;
 }) {
   const {t} = useTranslation();
-  const [selectedActionIdentifier, setSelectedActionIdentifier] = useState<string | null>(null);
+
   const [skillConfirmationVisible, setSkillConfirmationVisible] = useState(false);
   const currentSkillActions = (currentBattleState.tactics.skillActions ?? []).filter(currentActionEntry => currentActionEntry.skillId === selectedSkillIdentifier);
   const skillPreview = (entry: typeof currentSkillActions[number]['targets'][number]) => {
