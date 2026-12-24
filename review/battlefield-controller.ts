@@ -1,4 +1,3 @@
-import {antique,originalSheet,prepareCandidate} from './battlefield-r2';
 import type {MainScene} from '../src/game/scenes/MainScene';
 import type {State,Position,Unit} from '../src/client/types';
 import {defaults,freeSpace,footprint,distance,key,previewPlan,type PreviewSettings} from './battlefield-preview';
@@ -13,7 +12,7 @@ export function createEffectController(scene:MainScene,state:State,onTarget:(id:
   let options={...defaults},time=0,selected:Position|null=null;
   let overlay:ReturnType<typeof paintPreview>|undefined;
   let plan:ReturnType<typeof previewPlan>;
-  let dirty=true,hasCandidate=false,hasOriginal=false;
+  let dirty=true;
   function arrange(){
     b.units=base.map(u=>({...u,position:{...u.position}}));
     const big=b.units.find(u=>u.sizeClass==='large')!;
@@ -39,7 +38,7 @@ export function createEffectController(scene:MainScene,state:State,onTarget:(id:
     const unit=selected?b.units.find(u=>key(u.position)===key(selected!)):undefined;
     const move=selected?b.tactics.moves.find(m=>key(m.position)===key(selected!)):undefined;
     onTarget(unit?.id??null);
-    notify({hasCandidate,hasOriginal,choices:b.units.map((u,i)=>({id:u.id,name:i===0?'플레이어':u.name,
+    notify({choices:b.units.map((u,i)=>({id:u.id,name:i===0?'플레이어':u.name,
       enabled:plan.candidates.includes(u)})),message:message || (move?'이동 '+move.cost+'칸 · 도착 후 공격 대상 '+move.attacks.length+'명':
       unit?unit.name+' 선택됨':selected?'중심 칸 '+key(selected):options.mode==='move'?'이동 가능 '+b.tactics.moves.length+'칸':'선택 가능 '+plan.candidates.length+'명'),
       current:!!selected,settings:options});
@@ -85,8 +84,7 @@ export function createEffectController(scene:MainScene,state:State,onTarget:(id:
     if(dirty || !overlay?.anchor.scene){
       const unit=b.units.find(u=>selected && key(u.position)===key(selected));
       const impact=selected && options.mode==='area'?(b.field.cells??[]).filter(cell=>distance(cell,selected!)<=1):[];
-      overlay=paintPreview(scene,b,options,{...plan,impact},selected,unit,
-        options.design==='unified' && hasOriginal?originalSheet:options.design==='antique' && hasCandidate?antique:undefined);
+      overlay=paintPreview(scene,b,options,{...plan,impact},selected,unit);
       dirty=false;
     }
     const pixel=scene.battleProjection().pixel;
@@ -94,9 +92,6 @@ export function createEffectController(scene:MainScene,state:State,onTarget:(id:
   }
   return {
     async start(){
-      [hasCandidate,hasOriginal]=await Promise.all([false,true].map(original=>prepareCandidate(scene,original).catch(()=>false)));
-      options.design='spectral';
-
       if(!scene.sys.isActive())return;
       configure({},true);
       scene.events.on('postupdate',tick);
