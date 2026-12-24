@@ -6,6 +6,7 @@ print_frontend_command_help() {
   cat <<'HELP'
 사용: bash scripts/frontend.sh <dev|service> <명령> [옵션]
 
+공개 샘플: bash scripts/frontend.sh dev start --mode community
 dev: setup (의존성 설치), start (개발 서버·파일 변경 감시), stop (종료 안내), test (회귀 검사)
 service: build (검증 빌드), preview (빌드 미리보기), browser-check (배포 빌드 브라우저 검사), docker-check (Docker 빌드 검증)
 도움말: bash scripts/frontend.sh help [dev|service [명령]]
@@ -23,7 +24,7 @@ print_frontend_group_help() {
 print_frontend_action_help() {
   case "$1:$2" in
     dev:setup) printf '%s\n' '사용: bash scripts/frontend.sh dev setup' 'npm ci로 잠금 파일 기준 의존성을 설치합니다.' ;;
-    dev:start) printf '%s\n' '사용: ./scripts/frontend.sh dev start' '포트 충돌 확인 후 Vite 개발 서버를 실행합니다. 파일 변경 감지와 HMR은 기본으로 켜집니다. Ctrl+C로 종료합니다.' ;;
+    dev:start) printf '%s\n' '사용: ./scripts/frontend.sh dev start [--watch] [--mode community|game-dev|game-cognito]' 'community 공개 샘플 / game-dev 자체 계정 / game-cognito 로컬 인증. 생략하면 기존 Vite 기본 설정을 사용합니다.' '포트 충돌 확인 후 Vite 개발 서버를 실행합니다. 파일 변경 감지와 HMR은 기본으로 켜집니다. Ctrl+C로 종료합니다.' ;;
     dev:stop) printf '%s\n' '사용: bash scripts/frontend.sh dev stop' '개발 서버의 Ctrl+C 종료 방법을 안내합니다.' ;;
     dev:test) cat <<'HELP'
 사용: bash scripts/frontend.sh dev test [--with-checks] tests/<대상>.test.mjs [추가 대상...]
@@ -133,7 +134,11 @@ confirm_existing_server_stop() {
 }
 confirm_existing_server_stop
 printf '%s/run/start Vite HMR: http://localhost:8080 (빌드 없음, Ctrl+C 종료)\n' "$(date -Iseconds)"
-npm run dev
+if [[ -n "$frontend_mode" ]]; then
+  npm run dev -- --mode "$frontend_mode"
+else
+  npm run dev
+fi
 
 )
 
@@ -177,9 +182,22 @@ if [[ "$frontend_command_group:$frontend_command_action" == dev:test ]]; then
   if (( $# == 0 )); then print_frontend_action_help "$frontend_command_group" "$frontend_command_action" >&2; exit 2; fi
   exec node scripts/run-regression.mjs "$@"
 fi
-if [[ "$frontend_command_group:$frontend_command_action" == dev:start && $# == 1 && "$1" == --watch ]]; then
-  # Vite 개발 서버는 기본으로 감시한다. 빌드 전용 --watch 인자는 전달하지 않는다.
-  shift
+frontend_mode=""
+if [[ "$frontend_command_group:$frontend_command_action" == dev:start ]]; then
+  # Vite는 기본으로 감시하므로 --watch는 호환용으로만 받는다.
+  while (( $# )); do
+    case "$1" in
+      --watch) shift ;;
+      --mode)
+        if [[ -n "$frontend_mode" || ! "${2-}" =~ ^(community|game-dev|game-cognito)$ ]]; then
+          print_frontend_action_help dev start >&2
+          exit 2
+        fi
+        frontend_mode="$2"
+        shift 2 ;;
+      *) break ;;
+    esac
+  done
 fi
 if (( $# != 0 )); then printf '%s\n' '지원하지 않는 옵션입니다. 명령별 --help를 확인하세요.' >&2; exit 2; fi
 case "$frontend_command_group:$frontend_command_action" in

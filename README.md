@@ -6,6 +6,18 @@ Preact·TypeScript·Phaser WebGL 클라이언트다. 코드의 비영리 운영�
 
 [필드 개체와 전투 이동 표시](docs/actor-animation.md) · [지면 데칼 합성](docs/ground-decals.md)
 
+## 실행 모드 선택
+
+워크스페이스에서는 `./slime.sh dev-commands`의 frontend 행을 확인한다. 이 저장소에서는 아래 공개 접속 절차에 따라 의존성을 준비한 뒤 `bash scripts/frontend.sh dev start --mode community`처럼 한 모드만 실행한다. 스크립트에는 Bash, lsof, logrotate와 flock이 필요하다. npm 직접 실행은 `npm run dev -- --mode community`와 같다.
+
+| 모드 | 연결 대상 |
+|---|---|
+| `community` | 공개 샘플 API와 worker |
+| `game-dev` | PostgreSQL 게임 API와 자체 계정 |
+| `game-cognito` | 개발 인증 서비스와 세션 교환 API |
+
+모드를 생략하면 기존 Vite 기본 설정을 사용한다. 8080 포트가 사용 중이면 표시된 프로세스를 확인하고 중복 실행을 취소한다. Ctrl+C로 종료하며 `dev stop`은 종료 방법만 안내한다.
+
 ## 공용 엔진
 
 [slime-engine](https://github.com/devchan64/slime-engine)의 버전 고정 패키지를 `vendor/`에 포함한다. `npm ci`는 잠금 파일의 SHA-512를 검증한다. 엔진 저장소를 별도로 복제할 필요가 없다. 게임 에셋 준비 절차는 기존과 같다.
@@ -27,17 +39,19 @@ npm run build:battle-renderer
 
 같은 상위 디렉터리에 `slime-frontend/`, `slime-assets/`, `slime-server/`를 준비한다. 공개 서버 README에 따라 API와 worker를 실행하고 계정을 만든다. 기본 API 주소는 `http://127.0.0.1:18080`이다.
 
-Node.js 22와 npm, Python 3의 venv가 필요하다. [원장 로더](scripts/asset-catalog.mjs)가 `python3`로 인접 에셋 저장소의 등록 정보를 읽으므로 개발과 빌드 모두 PyYAML이 설치된 환경에서 실행한다.
+모든 실행 모드에 Node.js 22와 npm, Python 3의 venv, LibYAML을 지원하는 PyYAML이 필요하다. 엔진은 vendor에 포함된 패키지를 사용하므로 별도 엔진 빌드는 생략한다. [원장 로더](scripts/asset-catalog.mjs)가 `python3`로 인접 에셋 저장소의 등록 정보를 읽으므로 개발과 빌드 모두 PyYAML이 설치된 환경에서 실행한다.
 
 ```bash
 python3 -m venv .local/asset-reader
 source .local/asset-reader/bin/activate
 python3 -m pip install PyYAML==6.0.3
+python3 -c 'from yaml import CSafeLoader'
 npm ci
+# 여기까지는 공통 준비다. 아래 한 줄만 원하는 모드에 맞게 선택한다.
 npm run dev -- --mode community
 ```
 
-[로컬 클라이언트](http://127.0.0.1:8080)에서 로그인하고 탐사를 시작한다. 정산 후 다시 접속해 잔액이 유지되는지 확인한다. 새 터미널에서는 위 `source` 명령으로 환경을 다시 활성화한다.
+[로컬 클라이언트](http://127.0.0.1:8080)에서 로그인하고 탐사를 시작한다. 정산 후 다시 접속해 잔액이 유지되는지 확인한다. 새 터미널에서는 위 `source` 명령으로 환경을 다시 활성화한다. Vite가 열리기 전에 실패하면 `npm run predev`로 맵·스프라이트·UI 검사를 따로 실행한다. `../slime-assets/ledger/manifest.yaml`과 현재 python3의 CSafeLoader를 확인한다.
 
 ### 공개 정적 빌드
 
@@ -109,7 +123,7 @@ bash scripts/frontend.sh dev setup
 ./scripts/frontend.sh dev start
 ```
 
-http://localhost:8080 으로 접속한다. 소스 저장 시 Vite가 즉시 반영하며 `npm run build`나 Docker 이미지 빌드는 필요 없다. `npm run dev`로 직접 실행해도 같다. Ctrl+C로 종료한다. 포트가 사용 중이면 다른 포트로 자동 변경하지 않고 오류를 낸다. Docker 웹이 실행 중이면 `docker compose -f docker-compose.local.yml stop web`으로 먼저 종료한다. 기본 `/v1/`·`/v2/` HTTP·WebSocket 프록시는 http://127.0.0.1:18080 의 별도 백엔드를 사용한다. 다른 API를 쓸 때는 비밀이 아닌 빌드 설정 `VITE_API_BASE_URL`을 지정하고 서버에 해당 웹 origin을 등록한다.
+http://localhost:8080 으로 접속한다. 소스 저장 시 Vite가 즉시 반영하며 `npm run build`나 Docker 이미지 빌드는 필요 없다. `npm run dev`로 직접 실행해도 같다. Ctrl+C로 종료한다. 스크립트는 포트 충돌 시 대상 PID를 표시하고 종료 여부를 묻는다. npm 직접 실행은 이 확인 절차를 거치지 않는다. Docker 웹이 실행 중이면 `docker compose -f docker-compose.local.yml stop web`으로 먼저 종료한다. 기본 `/v1/`·`/v2/` HTTP·WebSocket 프록시는 http://127.0.0.1:18080 의 별도 백엔드를 사용한다. 다른 API를 쓸 때는 비밀이 아닌 빌드 설정 `VITE_API_BASE_URL`을 지정하고 서버에 해당 웹 origin을 등록한다.
 
 Linux 개발 서버는 시스템 inotify 한도(`ENOSPC: System limit for number of file watchers reached`)의 영향을 받지 않도록 폴링 감시를 사용한다. 소스는 500ms, 바이너리 에셋은 1초 간격으로 변경을 확인하며 `.local/`, `.tmp/`, `report/`는 감시하지 않는다. HMR은 유지되며 폴링에 따른 소량의 CPU·파일 조회 비용이 발생한다.
 
