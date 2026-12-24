@@ -17,7 +17,7 @@ test('이동 갱신은 소품·이펙트를 재사용하고 설정과 맵 변경
  const currentDrawnIdentifiers=[];
  const currentContext={createRenderContentSignature:currentSignatureModule.exports.createRenderContentSignature,registeredEffectProfiles:{},resolveFieldSceneryPlacement:()=>({screen:{x:1,y:2}}),resolveFieldSceneryDepth:()=>1,resolveMapRenderOptions:()=>({}),drawFieldSceneryObject(currentScene,currentObject){currentDrawnIdentifiers.push(currentObject.id);currentScene.children.list.push({destroy(){currentDestroyCount++;}});},mountTerrainEffectLayer(currentScene,currentMap){if(currentMap.terrainEffects?.length){currentMountCount++;currentScene.children.list.push({destroy(){currentDestroyCount++;}});}}};
  vm.runInNewContext(currentJavascript,currentContext);const currentScene=new currentContext.CacheTest();
- Object.assign(currentScene,{terrainSignature:'map-a',sceneryLayerSignature:'',sceneryLayerObjects:new Set(),sceneryGroups:[],children:{list:[]},viewSurface:{},currentTileDimensions:{width:80,height:40},rotation:0,project:()=>({x:0,y:0})});
+ Object.assign(currentScene,{terrainSignature:'map-a',sceneryLayerSignature:'',sceneryLayerObjects:new Set(),sceneryGroups:[],children:{list:[]},terrainPlan:{source:{}},viewPosition:p=>p,viewSurface:{},currentTileDimensions:{width:80,height:40},rotation:0,project:()=>({x:0,y:0})});
  const currentState={map:{objects:[{id:'a',position:{column:1,row:1}}],terrainEffects:[{id:'effect'}],effectProfiles:{a:1}},battle:null};
  currentScene.syncSceneryRenderLayer(currentState);assert.equal(currentMountCount,1);assert.equal(currentScene.sceneryLayerObjects.size,2);
  for(let currentIteration=0;currentIteration<20;currentIteration++)currentScene.syncSceneryRenderLayer(structuredClone(currentState));

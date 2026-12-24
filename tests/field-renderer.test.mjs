@@ -416,11 +416,22 @@ test('앞쪽에서 배우와 겹치는 지형만 흐리게 하고 이동 후 복
  assert.equal(currentFrontObject.alpha,.8*FIELD_OCCLUSION_ALPHA);
  assert.equal(currentBehindObject.alpha,.8);
  assert.equal(currentDistantObject.alpha,.8);
+ const obstacle=createOccludingObject(13,currentActorBounds);
+ Object.assign(obstacle,currentPixelFixture);
+ for(const [object,kind] of [[obstacle,'obstacle'],[currentFrontObject,'ward-tower']]){
+  const getData=object.getData;
+  object.getData=key=>key==='fieldOcclusionKind'?kind:getData(key);
+ }
+ currentGameScene.children.list.unshift(obstacle);
+ updateFieldActorOcclusion(currentGameScene);
+ assert.equal(obstacle.alpha,.8*FIELD_OCCLUSION_ALPHA*FIELD_OCCLUSION_ALPHA);
+ assert.equal(currentFrontObject.alpha,.8*FIELD_OCCLUSION_ALPHA);
  const currentReadCountBeforeRepeat=currentPixelReadCount;
  updateFieldActorOcclusion(currentGameScene);
  assert.equal(currentPixelReadCount,currentReadCountBeforeRepeat,'같은 프레임은 Canvas를 다시 읽지 않는다');
  currentFrontObject.frame=createOcclusionFrameFixture(0);
  updateFieldActorOcclusion(currentGameScene);
+ assert.equal(obstacle.alpha,.8*FIELD_OCCLUSION_ALPHA);
  assert.equal(currentFrontObject.alpha,.8,'투명 여백만 겹치면 불투명 유지');
  currentFrontObject.frame=currentPixelFixture.frame;
  currentActorBounds.x=100;
@@ -796,4 +807,38 @@ test('필드 렌더러의 실행 버전과 배포 디렉터리 기준 버전이 
  const {FIELD_RENDERER_VERSION} = await import('../packages/field-renderer/field-renderer.mjs');
  const fieldRendererPackage = JSON.parse(await readFile(new URL('../packages/field-renderer/package.json', import.meta.url), 'utf8'));
  assert.equal(FIELD_RENDERER_VERSION, fieldRendererPackage.version);
+});
+
+test('이슬초원 결계탑 받침대와 앞뒤 캐릭터의 순서를 네 방향에서 유지한다',async()=>{
+ const renderer=await import('../packages/field-renderer/field-renderer.mjs');
+ const tower={kind:'ward-tower',position:{column:16,row:16}};
+ const surface={columns:32,rows:32,objects:[tower]};
+ const origins=[[0,0],[31,0],[31,31],[0,31]];
+ for(const [rotation,[column,row]] of origins.entries()){
+  const options={...renderer.resolveMapRenderOptions(surface),rotation,depthOrigin:{column,row}};
+  const depth=renderer.resolveFieldSceneryDepth(tower,surface,options);
+  const center=renderer.rotateSurfacePosition(tower.position,rotation);
+  const ground=renderer.resolveFieldSurfaceDepth({column:center.column+column,row:center.row+row},surface);
+  assert.equal(depth,ground+10);
+  for(const [dc,dr] of [[1,0],[0,1],[1,1],[-1,0],[2,0]]){
+   const delta=renderer.rotateSurfacePosition({column:dc,row:dr},-rotation);
+   const cell={column:16+delta.column,row:16+delta.row};
+   const base=renderer.resolveFieldSurfaceDepth(cell,surface,options);
+   const floor=renderer.resolveBillboardGroundDepth(cell,surface,options,base);
+   if(dc===2||dc<0)assert.equal(floor,base);
+   else assert.ok(floor<depth);
+   assert.equal(base+20>depth,dc+dr>0);
+  }
+ }
+});
+
+test('270도에서 결계탑과 겹친 풀만 받침대 뒤로 보낸다',async()=>{
+ const renderer=await import('../packages/field-renderer/field-renderer.mjs');
+ const tower={kind:'ward-tower',position:{column:16,row:16}};
+ const verge={kind:'decoration',position:{column:15,row:16},displayHeight:74,anchorX:0,anchorY:-.08,billboardAnchorMode:'tile-intersection',billboardBlocksMovement:false};
+ const options={...renderer.resolveMapRenderOptions({renderKind:'field'}),rotation:3};
+ const depth=record=>renderer.resolveFieldSceneryDepth(record,{columns:32,rows:32,objects:[tower,record]},options);
+ assert.ok(depth(verge)<depth(tower));
+ assert.ok(depth({...verge,billboardBlocksMovement:true})>depth(tower));
+ assert.ok(depth({...verge,position:{column:12,row:16}})>depth(tower));
 });

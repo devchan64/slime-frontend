@@ -48,7 +48,7 @@ import { toView, fromView, rotateConnections, type MapRotation } from "../terrai
 import { elevationTileAt, type Surface } from "../terrain/elevation";
 import { prepareTerrain, overlayCells, type TerrainPlan } from '../terrain/renderPlan';
 import Phaser from "phaser";
-import {drawFieldCellObjects,FIELD_RENDER_METRICS} from '../../../packages/field-renderer/field-renderer.mjs';
+import {drawFieldCellObjects,resolveBillboardGroundDepth,FIELD_RENDER_METRICS} from '../../../packages/field-renderer/field-renderer.mjs';
 import {MAP_ORIGIN} from '../terrain/elevation';
 import type { State, Position } from "../../client/types";
 import { buildMeadowRoad, fieldTerrainAt } from "../terrain/meadow";
@@ -1626,7 +1626,10 @@ export class MainScene extends Phaser.Scene {
       if(!currentTerrainName)throw new Error('바닥 타일 경계의 지형이 없습니다');
       return currentTerrainName;
     };
-    const currentBillboardRecords=(definition.objects??[]).map(currentObjectRecord=>({...currentObjectRecord,position:this.viewPosition(currentObjectRecord.position)}));
+    // 지면과 소품은 같은 원본 접지점과 회전 방향을 사용한다.
+    const currentBillboardRecords=definition.objects??[];
+    const groundSurface={...this.terrainPlan!.source,objects:currentBillboardRecords.filter(record=>record.kind==='ward-tower')};
+    const groundOptions={...resolveMapRenderOptions(groundSurface),rotation:this.rotation,depthOrigin:this.viewPosition({column:0,row:0})};
     const roadEdges = field && battleRoadEdges(field, cell => this.viewPosition(cell));
     this.terrainCache=new TerrainWindowCache((viewColumn,viewRow)=>{
       const objects:Phaser.GameObjects.GameObject[]=[];
@@ -1662,7 +1665,8 @@ export class MainScene extends Phaser.Scene {
         const currentTileTextures=field?resolveFieldTileTextures(this,kind,cell,field.id,currentConnectionMask,currentNeighborPosition=>resolveBattleTerrainResourceFrame(resolveGroundMaterial(currentNeighborPosition),currentNeighborPosition.column,currentNeighborPosition.row),field.groundOverrides,field.groundDecals,field.cliffTextureKey,field.cliffOverrides):s.map.safeTown?resolveCityTileTextures(this,kind,s.map.id,currentConnectionMask):resolveFieldTileTextures(this,kind,cell,s.map.id,currentConnectionMask,resolveGroundMaterial,s.map.groundOverrides,s.map.groundDecals,s.map.cliffTextureKey,s.map.cliffOverrides,s.map,this.rotation);
         const edge = roadEdges?.(viewColumn, viewRow);
         if (edge) currentTileTextures.ground = composeBattleRoad(this, edge);
-        const currentRenderOptions={...resolveMapRenderOptions(this.viewSurface!),tileWidth:this.currentTileDimensions.width,tileHeight:this.currentTileDimensions.height,originX:MAP_ORIGIN.x,originY:MAP_ORIGIN.y};
+        const groundDepth=resolveBillboardGroundDepth(cell,groundSurface,groundOptions,depth,currentBillboardRecords);
+        const currentRenderOptions={groundDepth,...resolveMapRenderOptions(this.viewSurface!),tileWidth:this.currentTileDimensions.width,tileHeight:this.currentTileDimensions.height,originX:MAP_ORIGIN.x,originY:MAP_ORIGIN.y};
         for(const currentRenderObject of drawFieldCellObjects(this,this.viewPosition(cell),this.viewSurface!,currentRenderOptions,currentTileTextures,depth,false,currentBillboardRecords))remember(currentRenderObject);
       }else{
       const elevationTile=elevationTileAt(this.viewPosition(cell),this.viewSurface!);
@@ -1696,12 +1700,15 @@ export class MainScene extends Phaser.Scene {
     for(const currentSceneryObject of this.sceneryLayerObjects)currentSceneryObject.destroy();
     this.sceneryLayerObjects.clear();
     const previousSceneObjects = new Set(this.children.list);
-    const currentSceneryDepthSurface={...this.viewSurface!,objects:currentSceneryRecords};
+    // 원본 좌표를 회전한 후 지형과 같은 화면 원점으로 옮긴다.
+    const currentSceneryDepthSurface={...this.terrainPlan!.source,objects:currentSceneryRecords};
+    const options={...resolveMapRenderOptions(currentSceneryDepthSurface),rotation:this.rotation,
+      depthOrigin:this.viewPosition({column:0,row:0}),shadowSurface:currentSceneryDepthSurface};
     this.sceneryGroups.length=0;
     for(const currentObjectRecord of currentSceneryRecords){
       const first=this.children.list.length;
       const currentObjectPlacement=resolveFieldSceneryPlacement(currentObjectRecord,this.project(currentObjectRecord.position),{tileWidth:this.currentTileDimensions.width,tileHeight:this.currentTileDimensions.height,rotation:this.rotation});
-      drawFieldSceneryObject(this,currentObjectRecord,currentObjectPlacement.screen,resolveFieldSceneryDepth(currentObjectRecord,currentSceneryDepthSurface,{...resolveMapRenderOptions(this.viewSurface!),rotation:this.rotation}),undefined,{...resolveMapRenderOptions(this.viewSurface!),rotation:this.rotation,shadowSurface:this.viewSurface!});
+      drawFieldSceneryObject(this,currentObjectRecord,currentObjectPlacement.screen,resolveFieldSceneryDepth(currentObjectRecord,currentSceneryDepthSurface,options),undefined,options);
       if(currentObjectRecord.kind!=='ward-tower')this.sceneryGroups.push(this.children.list.slice(first));
     }
     const currentEffectMap = {effectProfiles:registeredEffectProfiles,...currentMapRecord};
