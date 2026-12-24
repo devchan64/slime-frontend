@@ -1,5 +1,5 @@
-import {MAP_TILE_WIDTH} from './renderMetrics';
-import {GUARD_CENTER_FOOTPRINT_SIZE} from '../../../packages/field-renderer/guard-placement.mjs';
+import {MAP_TILE_WIDTH} from '@slime/engine/camera/renderMetrics';
+import {GUARD_CENTER_FOOTPRINT_SIZE} from '@slime/engine/field/guard-placement';
 import type Phaser from 'phaser';
 import {parseDocument} from 'yaml';
 import guardCenterCatalogSource from '../../../../slime-assets/assets/ui/guard-centers.yaml?raw';

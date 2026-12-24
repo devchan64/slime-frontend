@@ -1,5 +1,5 @@
 import {EventEmitter} from 'node:events';
-import {resolveGuardDisplayPlacement,projectGuardDisplayCenter} from '../packages/field-renderer/guard-placement.mjs';
+import {resolveGuardDisplayPlacement,projectGuardDisplayCenter} from '@slime/engine/field/guard-placement';
 import {test, beforeEach, afterEach} from 'node:test';
 let originalWindowDescriptor;
 let currentMotionPreference;
@@ -99,7 +99,8 @@ test('실제 씬에서 카메라 밖 개체의 몸체·그림자·이름표와 �
  scene.actorCache.clear();assert.equal(scene.children.list.length,0);assert.equal(scene.movingObjects.length,0);assert.equal(scene.events.listenerCount("postupdate"),0);
 });
 
-test('실제 씬의 필드 생성·카메라 이동·축소에서 지형 수명과 표시를 갱신한다',()=>{
+test('실제 씬의 필드 생성·카메라 이동·축소에서 지형 수명과 표시를 갱신한다',t=>{
+ setupActorCanvas(t);
  const scene=new MainScene(()=>{},()=>{},()=>{}),created=[];
  const object=(x=0,y=0)=>{
   const target={x,y,data:{},width:1024,height:1024,visible:true,destroyed:false,events:new EventEmitter()};

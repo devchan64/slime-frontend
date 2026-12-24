@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {resolveGuardDisplayPlacement,projectGuardDisplayCenter} from './guard-placement.mjs';
+import {resolveGuardDisplayPlacement,projectGuardDisplayCenter} from '@slime/engine/field/guard-placement';
 const createTestMap=()=>({id:'fixture',columns:6,rows:6,terrainRows:Array(6).fill('ggpggg'),terrainCodes:{g:'grass',p:'road',w:'water'},elevations:Array.from({length:6},()=>Array(6).fill(0)),blocked:[]});
 test('경비센터는 도로 옆 네 셀의 가운데에 배치한다',()=>{
  const currentMapRecord=createTestMap();

@@ -5,7 +5,7 @@ import {combatActorKind,combatSheetId} from './monsterProfiles';
 import type Phaser from 'phaser';
 import type {Battle} from '../../client/types';
 import {hurtMarkerOffset} from './cellAnimation';
-import {playActorSpriteFrame} from './actorSpriteEngine';
+import {playActorSpriteFrame} from '@slime/engine/actor/actorSpriteEngine';
 import {shouldPlayBattleHurt} from '../battle/actionTimeline';
 import {queueHumanSlashAsset} from './humanSlash';
 import {queueHumanReadyAsset} from './humanReady';

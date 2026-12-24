@@ -2,14 +2,14 @@ import {selectedSheetMetadata as restingActorMetadata, selectedSourceMetadata as
 import {selectedSheetMetadata as standingActorMetadata, selectedSourceMetadata as actorIdleSourceMetadata, selectedSheetUrl as idleSheetUrl} from './player-idle-catalog';
 import {registeredMonsterSheets,registeredFieldUrls} from './monster-field-catalog';
 import { resolveActorBodyHeight } from './actorBodyHeight';
-import {createBattleActorImage} from '../battle/battleActorRenderer';
+import {createBattleActorImage} from '@slime/engine/battle/battleActorRenderer';
 import { createBoardActorAnimation } from './boardAnimation';
 import { calculateMonsterIdleScale } from './actorScale';
 import { calculateIdlePhase } from "./idlePhase";
 import type Phaser from "phaser";
 import {MONSTER_READY_ASSETS} from "./monsterBattleAssets";
 import { CellAnimation, type Direction } from "./cellAnimation";
-import { playActorSpriteFrame } from "./actorSpriteEngine";
+import { playActorSpriteFrame } from "@slime/engine/actor/actorSpriteEngine";
 import type { RestPlaybackSample } from "./fieldRestAnimation";
 
 const DEFAULT_IDLE_ANIMATION = createBoardActorAnimation(standingActorMetadata);

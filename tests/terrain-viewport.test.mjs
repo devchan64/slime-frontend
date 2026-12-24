@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
-const {outputFiles}=await build({stdin:{contents:`export * from './src/game/terrain/viewport'; export * from './src/game/terrain/elevation'; export * from './src/game/terrain/rotation';`,resolveDir:process.cwd()},bundle:true,write:false,platform:'node',format:'esm'});
+const {outputFiles}=await build({stdin:{contents:`export * from '@slime/engine/camera/viewport'; export * from './src/game/terrain/elevation'; export * from '@slime/engine/camera/rotation';`,resolveDir:process.cwd()},bundle:true,write:false,platform:'node',format:'esm'});
 const {terrainWindow,elevationRange,TerrainWindowCache,project,cliffFaces,elevationTileFaces,rotatedSurface}=await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
 const includes=(w,c,r)=>c>=w.firstColumn&&c<=w.lastColumn&&r>=w.firstRow&&r<=w.lastRow;
 const intersects=(points,b)=>Math.min(...points.map(p=>p.x))<=b.right&&Math.max(...points.map(p=>p.x))>=b.left&&Math.min(...points.map(p=>p.y))<=b.bottom&&Math.max(...points.map(p=>p.y))>=b.top;

@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
-const compiledBlockModule=await build({entryPoints:['src/game/terrain/blockGeometry.ts'],bundle:true,write:false,platform:'node',format:'esm'});
+const compiledBlockModule=await build({entryPoints:['@slime/engine/town/blockGeometry'],bundle:true,write:false,platform:'node',format:'esm'});
 const {buildBlockSurfaceFaces,resolveBlockSurfaceHeight,buildRenderedBlockFaces}=await import(`data:text/javascript;base64,${Buffer.from(compiledBlockModule.outputFiles[0].text).toString('base64')}`);
 const createTestBlock=(currentBlockOverrides={})=>({id:'a',column:0,row:0,layer:0,offsetHeight:0,height:60,shape:'full',material:'wall',walkable:false,...currentBlockOverrides});
 test('같은 높이의 이웃 블록은 공유 벽을 제거한다',()=>{

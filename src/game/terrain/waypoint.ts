@@ -1,4 +1,4 @@
-import {HUMAN_BODY_HEIGHT} from '../../../packages/field-renderer/render-constants.mjs';
+import {HUMAN_BODY_HEIGHT} from '@slime/engine/core';
 import {sheets} from '../animation/ledger.generated';
 const currentWaypointMetadata=sheets['assets/sprites/effects/waypoint/waypoint-guide-v1.animation.json'];
 import Phaser from 'phaser';

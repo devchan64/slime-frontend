@@ -1,6 +1,6 @@
 import {attackHint, battleAttackOptions, LONGSWORD_SKILL_IDS, resolveBattleAttack} from '../client/battleAttacks';
 import {GameOptionSwitch} from './GameOptionSwitch';
-import { turnPlaque, PLAQUE_HEIGHT } from "../game/battle/turnPlaque";
+import { turnPlaque, PLAQUE_HEIGHT } from "@slime/engine/battle/turnPlaque";
 import {isHealthDepleted} from '../client/health-state.mjs';
 import {formatSkillEffectPreview,formatDamageRange} from '../client/skillEffectText';
 import {BorrowedExclusionNotice} from './BorrowedParticipation';

@@ -2,7 +2,7 @@
 export {drawCityBuildingSprite,resolveCityBuildingFrontDepth} from '../../src/game/terrain/citySpriteRendering';
 export {createTerrainAtlas,TERRAIN_ATLAS,resolveGrassFrameForMap,resolvePavingFrameForMap,resolveReedFrameForMap} from '../../src/game/terrain/textures';
 export {cellDepth,resolveCityGroundDepth,TERRAIN_DEPTH,mapAnnotationDepth} from '../../src/game/terrain/elevation';
-export {resolveMapTileSize} from '../../src/game/terrain/renderMetrics';
+export {resolveMapTileSize} from '@slime/engine/camera/renderMetrics';
 export {selectFieldRoadFrame,roadConnections,waterConnections} from '../../src/game/terrain/roadTiles';
 import {preloadTerrain} from '../../src/game/terrain/textures';
 import type Phaser from 'phaser';
@@ -11,7 +11,7 @@ export function collectTerrainTextureSources():Record<string,string> {
  preloadTerrain({load:{image(currentTextureKey:string,currentAssetPath:string){registeredTextureSources[currentTextureKey]=currentAssetPath;}}} as unknown as Phaser.Scene);
  return registeredTextureSources;
 }
-export {BUILDING_RENDER_BLOCK_HEIGHT,buildRenderedBlockFaces} from '../../src/game/terrain/blockGeometry';
+export {BUILDING_RENDER_BLOCK_HEIGHT,buildRenderedBlockFaces} from '@slime/engine/town/blockGeometry';
 
 export {resolveCityTileTextures,resolveFieldTileTextures,resolveFieldTerrainFrame} from '../../src/game/terrain/fieldTileRendering';
 
@@ -19,7 +19,7 @@ export {drawWaypoint} from '../../src/game/terrain/waypoint';
 
 export {resolveTownGroundFrame} from "../../src/game/terrain/textures";
 
-export {isFieldRoadTerrain} from './road-materials.mjs';
+export {isFieldRoadTerrain} from '@slime/engine/field/road-materials';
 
 export {collectMapResourceKeys,loadMapResourceImages} from './map-resource-plan';
 

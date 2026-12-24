@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
-const {outputFiles:currentCompiledFiles}=await build({entryPoints:['src/game/terrain/buildingEntranceMarker.ts'],bundle:true,write:false,platform:'node',format:'esm'});
+const {outputFiles:currentCompiledFiles}=await build({entryPoints:['@slime/engine/town/buildingEntranceMarker'],bundle:true,write:false,platform:'node',format:'esm'});
 const {resolveBuildingEntranceMarker}=await import('data:text/javascript;base64,'+Buffer.from(currentCompiledFiles[0].text).toString('base64'));
 test('이전 문턱 보정 대상도 출입구 타일 중앙을 사용한다',()=>{
  for(const currentTextureIdentifier of ['town-grainstead-guild-guide-v1','town-grainstead-inn-guide-v1','town-stonewarm-guild-v5','town-other-v1']){

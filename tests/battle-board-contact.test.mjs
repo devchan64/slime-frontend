@@ -4,8 +4,8 @@ import {build} from 'esbuild';
 
 const {outputFiles} = await build({
   stdin: {resolveDir: process.cwd(), contents: `
-    export * from './src/game/battle/boardContact';
-    export {rotatedSurface} from './src/game/terrain/rotation';
+    export * from '@slime/engine/battle/boardContact';
+    export {rotatedSurface} from '@slime/engine/camera/rotation';
     export {project} from './src/game/terrain/elevation';
   `},
   bundle: true, write: false, format: 'esm', platform: 'node',

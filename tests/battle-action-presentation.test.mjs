@@ -210,7 +210,7 @@ test('서버 버전 1의 대상·타격 ID·판정 계약을 검증하고 방어
  assert.deepEqual(formatPresentationHitResult({outcome:'immune',damage:0}),[{kind:'label',value:'battle.resultImmune'}]);
 });
 
-const {outputFiles: currentLayoutFiles}=await build({entryPoints:['src/game/battle/actionLayout.ts'],bundle:true,write:false,platform:'node',format:'esm'});
+const {outputFiles: currentLayoutFiles}=await build({entryPoints:['@slime/engine/battle/actionLayout'],bundle:true,write:false,platform:'node',format:'esm'});
 const {calculatePresentationActorLayout,shouldMirrorPresentationActor}=await import(`data:text/javascript;base64,${Buffer.from(currentLayoutFiles[0].text).toString('base64')}`);
 test('소형부터 대형까지 몸체 경계와 진영을 보존하고 좁은 화면에도 배치한다',()=>{
  for(const currentViewportWidth of [240,800,1600])for(const currentSizeRatio of [.5,1,1.5,2]){

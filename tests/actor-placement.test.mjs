@@ -1,8 +1,8 @@
 import {test} from 'node:test';
-import {MAP_ORIGIN,MAP_TILE_HEIGHT,MAP_ELEVATION_HEIGHT} from '../packages/field-renderer/render-constants.mjs';
+import {MAP_ORIGIN,MAP_TILE_HEIGHT,MAP_ELEVATION_HEIGHT} from '@slime/engine/core';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
-const compiledPlacementBundle = await build({stdin:{contents:`export * from './src/game/terrain/actorPlacement'; export * from './src/game/terrain/elevation'; export * from './src/game/terrain/rotation';`,resolveDir:process.cwd()},bundle:true,write:false,platform:'node',format:'esm'});
+const compiledPlacementBundle = await build({stdin:{contents:`export * from '@slime/engine/actor/actorPlacement'; export * from './src/game/terrain/elevation'; export * from '@slime/engine/camera/rotation';`,resolveDir:process.cwd()},bundle:true,write:false,platform:'node',format:'esm'});
 const placementTestModule = await import(`data:text/javascript;base64,${Buffer.from(compiledPlacementBundle.outputFiles[0].text).toString('base64')}`);
 const {calculateActorPlacement, project, cellDepth, toView} = placementTestModule;
 const currentTestSurface = {columns:8,rows:8};

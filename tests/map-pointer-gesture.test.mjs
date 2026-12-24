@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
-const currentGestureBuild=await build({entryPoints:['src/game/mapPointerGesture.ts'],bundle:true,write:false,format:'esm',platform:'node'});
+const currentGestureBuild=await build({entryPoints:['@slime/engine/camera/mapPointerGesture'],bundle:true,write:false,format:'esm',platform:'node'});
 const {updateMapPointerGesture}=await import(`data:text/javascript;base64,${Buffer.from(currentGestureBuild.outputFiles[0].text).toString('base64')}`);
 function createPointerGesture(){return {currentPointerIdentifier:1,currentStartPositionX:100,currentStartPositionY:100,currentDragOccurred:false};}
 test('드래그 후 시작점으로 돌아와도 클릭으로 되돌리지 않는다',()=>{

@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
-const {outputFiles}=await build({stdin:{contents:`export * from './src/game/terrain/rotation'; export {canStep} from './src/game/terrain/elevation';`,resolveDir:process.cwd()},bundle:true,write:false,format:'esm',platform:'node'});
+const {outputFiles}=await build({stdin:{contents:`export * from '@slime/engine/camera/rotation'; export {canStep} from './src/game/terrain/elevation';`,resolveDir:process.cwd()},bundle:true,write:false,format:'esm',platform:'node'});
 const {rotatedSurface,toView,canStep}=await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
 
 for(const kind of ['stairs','ladder']){

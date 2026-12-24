@@ -2,7 +2,7 @@ import { useEffect, useState } from "preact/hooks";
 import { useTranslation } from "../i18n";
 import {selectedSheetMetadata as playerIdlePortraitMetadata, selectedSheetUrl as DEFAULT_PLAYER_PORTRAIT} from "../game/animation/player-idle-catalog";
 import {CellAnimation} from "../game/animation/cellAnimation";
-import {sampleActorSpriteFrame} from "../game/animation/actorSpriteEngine";
+import {sampleActorSpriteFrame} from "@slime/engine/actor/actorSpriteEngine";
 
 const portraitSpriteAnimation = new CellAnimation(playerIdlePortraitMetadata);
 const PLAYER_PORTRAIT_CLIP = portraitSpriteAnimation.data.clips.find(currentClipRecord => currentClipRecord.action === "idle");

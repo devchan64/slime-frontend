@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 
-const {outputFiles}=await build({entryPoints:['src/game/battle/battleActorRenderer.ts'],bundle:true,write:false,platform:'node',format:'esm'});
+const {outputFiles}=await build({entryPoints:['@slime/engine/battle/battleActorRenderer'],bundle:true,write:false,platform:'node',format:'esm'});
 const {selectBattleActorSheet,renderBattleActorFrame,renderBattleActor,renderBattleSceneFrame,renderBattleHitEffect,calculateBattleActorBounds,calculateBattleComposition,placeBattleActors}=await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
 const {outputFiles:scaleBundle}=await build({entryPoints:['src/game/battle/battleSpriteScale.ts'],bundle:true,write:false,platform:'node',format:'esm'});
 const {calculateBattleActorSheetScale}=await import(`data:text/javascript;base64,${Buffer.from(scaleBundle[0].text).toString('base64')}`);

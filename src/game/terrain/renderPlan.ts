@@ -1,9 +1,9 @@
 import {createRenderContentSignature} from './renderContentSignature';
 import {validateBridgeSurfaces} from '../../../packages/field-surface/terrain-bridges.mjs';
 import type { Position, State } from '../../client/types';
-import { elevationRange } from './viewport';
+import { elevationRange } from '@slime/engine/camera/viewport';
 import { inBounds, type Surface } from './elevation';
-import { rotatedSurface, type MapRotation } from './rotation';
+import { rotatedSurface, type MapRotation } from '@slime/engine/camera/rotation';
 
 /** 표시 이름·잔고·턴 변경은 고정 지형을 다시 만들지 않는다. */
 export function terrainRenderSignature(state: State, rotation: number): string {

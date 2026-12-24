@@ -77,7 +77,7 @@ const {
 } = terrainAssetPaths;
 import Phaser from "phaser";
 import { BASE_FIELD_TERRAIN_KINDS, TEXTURE_SIZE } from "./meadow";
-import { validateTerrainSourceDimensions } from "./renderMetrics";
+import { validateTerrainSourceDimensions } from "@slime/engine/camera/renderMetrics";
 import { ROAD_TILE_COUNT, roadFrame } from "./roadTiles";
 
 export const TERRAIN_ATLAS = "meadow-terrain";

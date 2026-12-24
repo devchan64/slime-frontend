@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
-const actorPickingBundle=await build({entryPoints:['src/game/terrain/actorPicking.ts'],bundle:true,write:false,format:'esm',platform:'node'});
+const actorPickingBundle=await build({entryPoints:['@slime/engine/actor/actorPicking'],bundle:true,write:false,format:'esm',platform:'node'});
 const {pickActorPosition,pickBattleTarget}=await import('data:text/javascript;base64,'+Buffer.from(actorPickingBundle.outputFiles[0].text).toString('base64'));
 const actorRegionEntries=[
  {position:{column:1,row:1},depth:2,left:0,right:20,top:0,bottom:40},

@@ -9,7 +9,7 @@ import { readFileSync, realpathSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { resolve, sep } from 'node:path';
-import { HUMAN_BODY_HEIGHT } from '../packages/field-renderer/render-constants.mjs';
+import { HUMAN_BODY_HEIGHT } from '@slime/engine/core';
 import { parseDocument } from 'yaml';
 import { createBillboardCategoryMap, readPngSourceDimensions, validateMapSpriteDimensions } from './map-sprite-dimensions.mjs';
 

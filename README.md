@@ -2,6 +2,23 @@
 
 Preact·TypeScript·Phaser WebGL 클라이언트다. 코드의 비영리 운영과 수정판 소스 게시 조건은 [소프트웨어 라이선스](LICENSE), 프로젝트 에셋의 수정 원본 게시 조건과 개별 고지는 [에셋 라이선스](ASSET_LICENSE.md)를 따른다. 정적 배포에는 코드 라이선스 `LICENSE.txt`, 기존 MIT 고지 `LICENSES/MIT.txt`, 제3자 소프트웨어 고지 `THIRD-PARTY-NOTICES.txt`가 포함된다.
 
+## 공용 엔진
+
+[slime-engine](https://github.com/devchan64/slime-engine)의 버전 고정 패키지를 `vendor/`에 포함한다. `npm ci`는 잠금 파일의 SHA-512를 검증한다. 엔진 저장소를 별도로 복제할 필요가 없다. 게임 에셋 준비 절차는 기존과 같다.
+
+0.2.0부터 건물 렌더링은 `@slime/engine/town`, 카메라 경계와 가시 영역 관리는 `@slime/engine/camera`, 개체 표시와 이동 보간은 `@slime/engine/actor`에서 관리한다. 게임은 번역, 배경 색상, 캐릭터별 시트, 서버 이동 요청 및 장면 수명을 담당한다.
+
+0.3.0부터 전투 무대와 전투자 배치, 다단 타격 재생, 피격 효과와 결과 표시는 `@slime/engine/battle`에서 제공한다. 클라이언트는 서버 로그 중복 제거와 체력 변화 해석, 번역, 시트 선택을 담당한다. 관리 도구용 번들은 `npm run build:battle-renderer`로 생성한다.
+
+엔진 변경 시 `npm run release`로 생성한 새 버전의 tgz를 `vendor/`에 넣고 `npm install ./vendor/파일명.tgz`로 갱신한다. 필드 어댑터의 FIELD_RENDERER_VERSION은 해당 package.json과 맞춘다. 엔진 갱신 시 두 렌더러의 버전을 올리고 아래 명령을 실행한다.
+
+```sh
+npm run build:field-renderer
+npm run build:battle-renderer
+```
+
+두 명령은 엔진의 `@slime/engine/renderers`를 사용한다. 게임별 로더와 카탈로그를 반영한 결과는 `.tmp/field-renderer/<버전>/`과 `.tmp/battle-renderer/<버전>/`에 저장한다. 각 버전 디렉터리와 manifest를 같은 상대 경로로 묶어 전달한다. 게임 데이터가 포함된 번들은 독립 엔진 패키지에 넣지 않는다.
+
 ## 공개 커뮤니티 서버에 접속하기
 
 같은 상위 디렉터리에 `slime-frontend/`, `slime-assets/`, `slime-server/`를 준비한다. 공개 서버 README에 따라 API와 worker를 실행하고 계정을 만든다. 기본 API 주소는 `http://127.0.0.1:18080`이다.

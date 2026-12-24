@@ -1,5 +1,5 @@
-import {isFieldRoadTerrain} from '../../../packages/field-renderer/road-materials.mjs';
-import {MAP_TILE_WIDTH, MAP_TILE_HEIGHT} from "./renderMetrics";
+import {isFieldRoadTerrain} from '@slime/engine/field/road-materials';
+import {MAP_TILE_WIDTH, MAP_TILE_HEIGHT} from "@slime/engine/camera/renderMetrics";
 import {canStep, type Surface} from "./elevation";
 export type Position = { column: number; row: number };
 export type Waypoint = Position & {

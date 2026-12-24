@@ -1,5 +1,5 @@
 import {BOARD_ANIMATION_FRAME_RATE,retimeActorClip} from './animation/boardAnimation';
-import {playActorSpriteFrame,selectActorSpriteAction} from './animation/actorSpriteEngine';
+import {playActorSpriteFrame,selectActorSpriteAction} from '@slime/engine/actor/actorSpriteEngine';
 import {CellAnimation,validateCellAnimation,type CellClip} from './animation/cellAnimation';
 import type Phaser from 'phaser';
 import {actors} from './story-actor-catalog';

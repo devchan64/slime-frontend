@@ -1,7 +1,7 @@
 import {execFileSync} from 'node:child_process';
 import {build} from 'esbuild';
-import {mkdir,readFile,writeFile,readdir} from 'node:fs/promises';
-import {createHash} from 'node:crypto';
+import {readFile,readdir} from 'node:fs/promises';
+import {buildRenderer} from '@slime/engine/renderers';
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';
 import {parse} from 'yaml';
@@ -13,8 +13,6 @@ execFileSync(process.execPath, ['scripts/prepare-map-assets.mjs','--sprites','--
   {cwd:currentProjectRoot,stdio:'inherit'});
 const currentPackage=JSON.parse(await readFile(new URL('../packages/battle-renderer/package.json',import.meta.url),'utf8'));
 const currentOutputDirectory=path.join(currentProjectRoot,'.tmp/battle-renderer',currentPackage.version);
-await mkdir(currentOutputDirectory,{recursive:true});
-const currentOutputPath=path.join(currentOutputDirectory,'battle-renderer.mjs');
 const assetsRoot=path.resolve(currentProjectRoot,'../slime-assets/assets');
 const mapIndex=parse(await readFile(path.join(assetsRoot,'maps/field_tiles/index.yaml'),'utf8'));
 const backgroundFiles=await readdir(path.join(assetsRoot,'backgrounds/battle'));
@@ -29,7 +27,11 @@ const catalogPlugin={name:'battle-background-catalog',setup(buildContext){
  buildContext.onResolve({filter:/^virtual:battle-background-catalog$/},()=>({path:'catalog',namespace:'battle-background-catalog'}));
  buildContext.onLoad({filter:/.*/,namespace:'battle-background-catalog'},()=>({contents:'export const BATTLE_BACKGROUND_OPTIONS='+JSON.stringify(options)+';',loader:'js'}));
 }};
-await build({entryPoints:[path.join(currentProjectRoot,'packages/battle-renderer/index.ts')],outfile:currentOutputPath,bundle:true,format:'esm',platform:'browser',target:'es2022',loader:{'.yaml':'text'},plugins:[catalogPlugin],legalComments:'eof'});
-const currentHash=createHash('sha256').update(await readFile(currentOutputPath)).digest('hex');
-await writeFile(path.join(currentOutputDirectory,'manifest.yaml'),`package: '@slime/battle-renderer'\nversion: '${currentPackage.version}'\nsource_repository: slime-frontend\nsource_path: packages/battle-renderer\nfiles:\n  battle-renderer.mjs: ${currentHash}\n`);
-console.log(`전투 렌더러 빌드 완료: ${currentOutputDirectory}`);
+await buildRenderer({
+  build, kind:'battle', version:currentPackage.version, output:currentOutputDirectory,
+  entries:{
+    'battle-renderer.mjs':{entry:path.join(currentProjectRoot,'packages/battle-renderer/index.ts'),
+      loader:{'.yaml':'text'},plugins:[catalogPlugin]},
+  },
+});
+console.log('전투 렌더러 빌드 완료:',currentOutputDirectory);

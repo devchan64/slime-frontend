@@ -8,7 +8,7 @@ import {useEffect, useRef} from 'preact/hooks';
 import type {State} from '../client/types';
 import {BOARD_IDLE_ASSETS, DEFAULT_IDLE_BODY_HEIGHT, type IdleActorKind} from '../game/animation/idleActors';
 
-import {sampleActorSpriteFrame} from '../game/animation/actorSpriteEngine';
+import {sampleActorSpriteFrame} from '@slime/engine/actor/actorSpriteEngine';
 import {battleCompanionId,spectatorActorKind,spectatorTurnIndex} from '../game/battle/unitAppearance';
 
 type SpectatorBattleSnapshot = NonNullable<State['spectating']>;

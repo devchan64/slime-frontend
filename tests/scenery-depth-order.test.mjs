@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
-const {outputFiles:currentCompiledFiles}=await build({entryPoints:['src/game/terrain/sceneryDepthOrder.ts'],bundle:true,write:false,platform:'node',format:'esm'});
+const {outputFiles:currentCompiledFiles}=await build({entryPoints:['@slime/engine/town/sceneryDepthOrder'],bundle:true,write:false,platform:'node',format:'esm'});
 const {preserveSceneryDepthOrder}=await import('data:text/javascript;base64,'+Buffer.from(currentCompiledFiles[0].text).toString('base64'));
 function makeSceneryObject(currentOriginalDepth,currentActualDepth,currentBounds){
  return {depth:currentActualDepth,getData(currentDataKey){return currentDataKey==='sceneryOriginalDepth'?currentOriginalDepth:undefined;},getBounds(){return currentBounds;},setDepth(currentNewDepth){this.depth=currentNewDepth;return this;}};

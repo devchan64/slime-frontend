@@ -95,7 +95,7 @@ test('관전은 느린 경비대장 시트를 기다린 뒤 양쪽 준비 자세
       const stubs={
         './actionEffects':"export const actionBackground=id=>({url:id}), BATTLE_HEALING_SOURCE_URL='heal', BATTLE_IMPACT_SOURCE_URL='impact';",
         './battleShadow':"export const resolveBattleSpriteShadow=()=>({opacity:.45,width:.48,height:.1});",
-        './spriteGeometry':"export const readBattleSpriteGeometry=()=>new Map([['body',{anchorX:30,minimumX:0,maximumX:60}]]);",
+        '@slime/engine/battle/spriteGeometry':"export const readBattleSpriteGeometry=()=>new Map([['body',{anchorX:30,minimumX:0,maximumX:60}]]);",
       };
       builder.onResolve({filter:/.*/},entry=>Object.hasOwn(stubs,entry.path)?{path:entry.path,namespace:'device'}:undefined);
       builder.onLoad({filter:/.*/,namespace:'device'},entry=>({contents:stubs[entry.path]}));

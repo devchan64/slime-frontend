@@ -1,4 +1,4 @@
-import {resolveBridgeTextureKeys} from './bridge-geometry.mjs';
+import {resolveBridgeTextureKeys} from '@slime/engine/field/bridge-geometry';
 import {resolveFieldTerrainFrame} from '../../src/game/terrain/fieldTileRendering';
 import {resolveCityCliffTexture,resolveTownGroundFrame,resolveGrassFrameForMap,resolvePavingFrameForMap,resolveReedFrameForMap,CLIFF_WALL_TEXTURE,RAMP_TREAD_TEXTURE} from '../../src/game/terrain/textures';
 export {loadMapResourceImages} from './map-resource-loader.mjs';

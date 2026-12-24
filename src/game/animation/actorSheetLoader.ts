@@ -1,5 +1,5 @@
 import type Phaser from 'phaser';
-import type {ActorSpriteSheet} from './actorSpriteEngine';
+import type {ActorSpriteSheet} from '@slime/engine/actor/actorSpriteEngine';
 import {cellSheetMismatch} from './cellActor';
 
 type Sheet = ActorSpriteSheet & {url:string};

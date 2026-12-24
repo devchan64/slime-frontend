@@ -4,7 +4,7 @@ import {createHash} from "node:crypto";
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {EventEmitter} from 'node:events';
-import {sampleTerrainEffectFrame,mountTerrainEffectLayer,sampleEffectAnimationFrame} from '../packages/field-renderer/terrain-effects.mjs';
+import {sampleTerrainEffectFrame,mountTerrainEffectLayer,sampleEffectAnimationFrame} from '@slime/engine/field/terrain-effects';
 const currentEffectRecord={version:1,id:'moths',kind:'moths',position:{column:2,row:3},color:'#ffe8a3',radius:1,intensity:.7,periodMs:4000,height:40,count:6,seed:1};
 test('나방은 결정적 궤적과 반배율 높이를 사용하고 프레임마다 움직인다',()=>{
  const currentFirstFrame=sampleTerrainEffectFrame(currentEffectRecord,0);

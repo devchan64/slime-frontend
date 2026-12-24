@@ -1,8 +1,8 @@
 import {execFileSync} from 'node:child_process';
 import {buildAssetListModule,buildMaterialFrameModule} from './asset-list-module.mjs';
 import {build} from 'esbuild';
-import {mkdir,readFile,writeFile,readdir} from 'node:fs/promises';
-import {createHash} from 'node:crypto';
+import {readFile,readdir} from 'node:fs/promises';
+import {buildRenderer} from '@slime/engine/renderers';
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';
 
@@ -12,8 +12,6 @@ execFileSync(process.execPath, ['scripts/prepare-map-assets.mjs','--sprites','--
   {cwd:currentProjectRoot,stdio:'inherit'});
 const currentPackageRecord=JSON.parse(await readFile(new URL('../packages/field-renderer/package.json',import.meta.url),'utf8'));
 const currentOutputDirectory=path.join(currentProjectRoot,'.tmp/field-renderer',currentPackageRecord.version);
-const currentSourceEntries={'town-renderer.mjs':'packages/field-renderer/town-renderer.ts','game-render-profile.mjs':'packages/field-renderer/game-render-profile.ts','field-renderer.mjs':'packages/field-renderer/field-renderer.mjs','phaser.mjs':'node_modules/phaser/dist/phaser.esm.js'};
-
 /** 엔진은 공유하고, 이미지 경로·번역 원문은 빌드 단계에서 고정한다. */
 function createSharedRuntimePlugin(){
  return {name:'shared-runtime-assets',setup(currentBuildContext){
@@ -43,19 +41,12 @@ function createSharedRuntimePlugin(){
  }};
 }
 
-try{
- console.log(`${new Date().toISOString()}/field-renderer/build/시작 ${currentOutputDirectory}`);
- await mkdir(currentOutputDirectory,{recursive:true});
- const currentFileHashes={};
- for(const [currentOutputName,currentSourcePath] of Object.entries(currentSourceEntries)){
-  const currentOutputPath=path.join(currentOutputDirectory,currentOutputName);
-  await build({entryPoints:[path.join(currentProjectRoot,currentSourcePath)],outfile:currentOutputPath,bundle:true,format:'esm',platform:'browser',target:'es2022',minify:currentOutputName==='phaser.mjs',legalComments:'eof',plugins:currentOutputName==='town-renderer.mjs'?[createSharedRuntimePlugin()]:[]});
-  currentFileHashes[currentOutputName]=createHash('sha256').update(await readFile(currentOutputPath)).digest('hex');
- }
- const currentEngineLicense=await readFile(path.join(currentProjectRoot,'node_modules/phaser/LICENSE.md'));
- await writeFile(path.join(currentOutputDirectory,'LICENSE.phaser.md'),currentEngineLicense);
- currentFileHashes['LICENSE.phaser.md']=createHash('sha256').update(currentEngineLicense).digest('hex');
- const currentManifestRecord=`package: '@slime/field-renderer'\nversion: '${currentPackageRecord.version}'\nengine: 'Phaser 3.90.0'\nsource_repository: slime-frontend\nsource_path: packages/field-renderer\nfiles:\n${Object.entries(currentFileHashes).map(([currentFileName,currentFileHash])=>`  ${currentFileName}: ${currentFileHash}`).join('\n')}\n`;
- await writeFile(path.join(currentOutputDirectory,'manifest.yaml'),currentManifestRecord);
- console.log(`${new Date().toISOString()}/field-renderer/build/완료 ${currentOutputDirectory}`);
-}catch(currentBuildError){console.error(`${new Date().toISOString()}/field-renderer/failure ${currentBuildError.stack}`);process.exitCode=1;}
+await buildRenderer({
+  build, kind:'field', version:currentPackageRecord.version, output:currentOutputDirectory,
+  entries:{
+    'field-renderer.mjs':{entry:path.join(currentProjectRoot,'packages/field-renderer/field-renderer.mjs')},
+    'town-renderer.mjs':{entry:path.join(currentProjectRoot,'packages/field-renderer/town-renderer.ts'), plugins:[createSharedRuntimePlugin()]},
+    'game-render-profile.mjs':{entry:path.join(currentProjectRoot,'packages/field-renderer/game-render-profile.ts')},
+  },
+});
+console.log('필드 렌더러 빌드 완료:',currentOutputDirectory);

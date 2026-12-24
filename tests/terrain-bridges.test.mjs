@@ -37,7 +37,7 @@ async function loadBridgeClientModule(currentModulePath){
 }
 const currentElevationModule=await loadBridgeClientModule('src/game/terrain/elevation.ts');
 const currentCostModule=await loadBridgeClientModule('src/ui/terrainMovementCost.ts');
-const currentRotationModule=await loadBridgeClientModule('src/game/terrain/rotation.ts');
+const currentRotationModule=await loadBridgeClientModule('@slime/engine/camera/rotation');
 test('실제 길찾기와 FP 예측이 수면 비용 대신 교량 도로 비용을 사용한다',()=>{
  const currentMapRecord={...structuredClone(currentBridgeSurface),terrainMovementVersion:2,blocked:[],terrainRows:Array(10).fill('ggggqqqggg'),terrainCodes:{g:'grass',q:'deep-water'},movementCosts:{rows:[{tileId:'grass',fp:{baseCost:2,extraChanceBasisPoints:0,extraCost:0}},{tileId:'road',fp:{baseCost:1,extraChanceBasisPoints:0,extraCost:0}},{tileId:'deep-water',fp:null}]}};
  for(let currentRowIndex=0;currentRowIndex<10;currentRowIndex++)for(let currentColumnIndex=4;currentColumnIndex<=6;currentColumnIndex++)if(currentRowIndex!==5)currentMapRecord.blocked.push({column:currentColumnIndex,row:currentRowIndex});
@@ -65,7 +65,7 @@ test('다리 아래 수면 연결은 상판 높이와 난간 이동에 영향받
  const currentWaterCells=new Set(['5,5','5,4','5,6']);
  assert.equal(currentRoadModule.waterConnections({column:5,row:5},currentBridgeSurface,currentWaterCells),5);
 });
-import {buildBridgeCellGeometry,resolveBridgeTextureKey,resolveBridgeTextureKeys} from '../packages/field-renderer/bridge-geometry.mjs';
+import {buildBridgeCellGeometry,resolveBridgeTextureKey,resolveBridgeTextureKeys} from '@slime/engine/field/bridge-geometry';
 test('회전된 실제 지형의 고도 참조로 교량 전체를 렌더링한다',()=>{
  for(let currentRotationValue=0;currentRotationValue<4;currentRotationValue++){
   const currentRotatedSurface=currentRotationModule.rotatedSurface(currentBridgeSurface,currentRotationValue);

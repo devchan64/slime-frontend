@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
-const bundle=await build({stdin:{contents:"export * from './src/game/terrain/elevation'; export * from './src/game/terrain/rotation'; export {elevationRange} from './src/game/terrain/viewport';",resolveDir:process.cwd()},bundle:true,write:false,format:'esm',platform:'node'});
+const bundle=await build({stdin:{contents:"export * from './src/game/terrain/elevation'; export * from '@slime/engine/camera/rotation'; export {elevationRange} from '@slime/engine/camera/viewport';",resolveDir:process.cwd()},bundle:true,write:false,format:'esm',platform:'node'});
 const {elevationRange,mapAnnotationDepth,cellDepth,TERRAIN_DEPTH,pickSurface,project,cliffFaces,elevationTileFaces,rotatedSurface,CELL_WIDTH,CELL_HEIGHT,MAP_ORIGIN}=await import(`data:text/javascript;base64,${Buffer.from(bundle.outputFiles[0].text).toString('base64')}`);
 // 변경 전 전체 탐색을 독립 참조로 보존해 지면·절벽·계단 겹침의 선택 우선순위를 비교한다.
 function contains(x,y,polygon){

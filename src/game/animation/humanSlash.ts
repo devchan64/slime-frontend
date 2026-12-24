@@ -6,7 +6,7 @@ import {selectedSheetMetadata as thrust, selectedSourceMetadata as thrustSource,
 import {selectedSheetMetadata as strongStrike, selectedSourceMetadata as strongStrikeSource, selectedSheetUrl as strongStrikeUrl} from './player-strong-strike-catalog';
 import type Phaser from 'phaser';
 import {CellAnimation} from './cellAnimation';
-import {playActorSpriteFrame} from './actorSpriteEngine';
+import {playActorSpriteFrame} from '@slime/engine/actor/actorSpriteEngine';
 import {resolveActorBodyHeight} from './actorBodyHeight';
 
 export const HUMAN_SLASH_BODY_HEIGHT=resolveActorBodyHeight(source,metadata);

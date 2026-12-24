@@ -11,7 +11,7 @@ const {project,pickSurface,canStep,cliffFaces}=await moduleAt('src/game/terrain/
 const {fieldRoute}=await moduleAt('src/ui/fieldNavigation.ts');
 const {buildMeadowRoad}=await moduleAt('src/game/terrain/meadow.ts');
 const fixtures=JSON.parse(await readFile(prepareBattlefieldPreviewData(),'utf8'));
-const {elevationRange}=await moduleAt('src/game/terrain/viewport.ts');
+const {elevationRange}=await moduleAt('@slime/engine/camera/viewport');
 for(const state of fixtures)test(`${state.battle.field.name}: 지면 선택과 계단 경로`,()=>{
  const d=state.battle.field;
  for(const cell of d.cells){

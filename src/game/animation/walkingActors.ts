@@ -5,7 +5,7 @@ import { resolveActorBodyHeight } from './actorBodyHeight';
 import { createBoardActorAnimation } from './boardAnimation';
 import type Phaser from "phaser";
 import { type Direction } from "./cellAnimation";
-import { playActorSpriteFrame, selectActorSpriteAction, type ActorSpriteSheet } from "./actorSpriteEngine";
+import { playActorSpriteFrame, selectActorSpriteAction, type ActorSpriteSheet } from "@slime/engine/actor/actorSpriteEngine";
 import type { RestPlaybackSample } from "./fieldRestAnimation";
 import { BOARD_IDLE_ASSETS, registeredBoardAssets, updateActorIdleFrame, updateActorRestPlayback, type IdleActorKind } from "./idleActors";
 

@@ -1,5 +1,5 @@
 import {resolveCliffTextureScale} from "../../../packages/field-surface/field-surface.mjs";
-import {resolveMapTileSize, MAP_ELEVATION_HEIGHT} from "./renderMetrics";
+import {resolveMapTileSize, MAP_ELEVATION_HEIGHT} from "@slime/engine/camera/renderMetrics";
 import Phaser from 'phaser';
 import type {Position} from '../../client/types';
 import {cliffFaces, elevationTileFaces, type ElevationTile, type Surface} from './elevation';

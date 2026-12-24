@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import type {MainScene} from '../scenes/MainScene';
 import type {Battle, Position, Unit} from '../../client/types';
-import {movementOutlineEdges} from '../battle/movementOutline';
+import {movementOutlineEdges} from '@slime/engine/battle/movementOutline';
 import {TERRAIN_DEPTH} from '../terrain/elevation';
 import {actorSize} from '../terrain/sizes';
 import {battleMonsterAppearance} from './unitAppearance';

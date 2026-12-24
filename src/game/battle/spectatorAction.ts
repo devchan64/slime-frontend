@@ -4,9 +4,9 @@ import {actionBackground,BATTLE_HEALING_SOURCE_URL,BATTLE_IMPACT_SOURCE_URL} fro
 import {BATTLE_PRESENTATION_DEFINITION as settings} from './actionDefinitions';
 import {transformSpriteHitPoint,advanceBattlePlayback,hasPresentationPlaybackCompleted,sampleBattleCombatant} from './actionTimeline';
 import {resolveBattleSpriteShadow} from './battleShadow';
-import {battleEffectFrame,guardDuration,guardFrame,calculateBattleComposition,selectBattleActorSheet} from './battleActorRenderer';
-import {shouldMirrorPresentationActor} from './actionLayout';
-import {readBattleSpriteGeometry} from './spriteGeometry';
+import {battleEffectFrame,guardDuration,guardFrame,calculateBattleComposition,selectBattleActorSheet} from '@slime/engine/battle/battleActorRenderer';
+import {shouldMirrorPresentationActor} from '@slime/engine/battle/actionLayout';
+import {readBattleSpriteGeometry} from '@slime/engine/battle/spriteGeometry';
 import {battleCompanionId,spectatorActorKind} from './unitAppearance';
 import {spectatorSpriteScale} from './spectatorSpriteScale';
 import {publicHitResults,sceneReadiness} from './spectatorPlayback';
@@ -20,7 +20,7 @@ import {HUMAN_READY_BODY_HEIGHT} from '../animation/humanReady';
 import {humanAttackHeight} from '../animation/humanSlash';
 import {frontDistances} from '../animation/ledger.generated';
 import {hurtMarkerOffset} from '../animation/cellAnimation';
-import {sampleActorSpriteFrame,type ActorSpriteSheet} from '../animation/actorSpriteEngine';
+import {sampleActorSpriteFrame,type ActorSpriteSheet} from '@slime/engine/actor/actorSpriteEngine';
 
 type Snapshot=NonNullable<State['spectating']>;
 export type PublicPresentation=NonNullable<Snapshot['actions'][number]['presentation']>&{action:string};
