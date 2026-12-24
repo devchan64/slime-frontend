@@ -80,3 +80,19 @@ test('보유 목록의 비공개 필드와 손상된 값은 거절한다',async(
   await assert.rejects(currentTextClient.execute('costumes owned'));
  }
 });
+
+test('코스튬 연령 인증 조건과 공개 필드를 검사한다',async()=>{
+ const {parseCostumeCatalog}=await import('../src/client/costume-catalog-validation.mjs');
+ const currentCatalog=structuredClone(currentCatalogFixture);
+ const currentEntry=currentCatalog.entries[0];
+ for(const [ageVerificationRequired,minimumRequiredAge] of [[false,null],[true,null],[true,1],[true,150]]){
+  Object.assign(currentEntry,{ageVerificationRequired,minimumRequiredAge});
+  assert.deepEqual(parseCostumeCatalog(currentCatalog),currentCatalog);
+ }
+ for(const [ageVerificationRequired,minimumRequiredAge] of [[false,18],[true,151],[true,0],[true,1.5],['true',null]]){
+  Object.assign(currentEntry,{ageVerificationRequired,minimumRequiredAge});
+  assert.throws(()=>parseCostumeCatalog(currentCatalog));
+ }
+ Object.assign(currentEntry,{ageVerificationRequired:false,minimumRequiredAge:null,valueP:100});
+ assert.throws(()=>parseCostumeCatalog(currentCatalog));
+});

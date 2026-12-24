@@ -14,7 +14,15 @@ export function parseCostumeCatalog(currentResponseValue) {
         throw new Error('코스튬 카탈로그가 올바르지 않습니다.');
     const currentCostumeIdentifiers = new Set();
     for (const currentCostumeEntry of currentResponseValue.entries) {
-        requireCostumeRecord(currentCostumeEntry, ['costumeId', 'version', 'designId', 'designVersion', 'nameTranslations', 'descriptionTranslations']);
+        const currentExpectedKeys = ['costumeId', 'version', 'designId', 'designVersion', 'nameTranslations', 'descriptionTranslations'];
+        if (currentCostumeEntry && Object.hasOwn(currentCostumeEntry, 'ageVerificationRequired')) {
+            currentExpectedKeys.push('ageVerificationRequired', 'minimumRequiredAge');
+            const { ageVerificationRequired, minimumRequiredAge } = currentCostumeEntry;
+            if (typeof ageVerificationRequired !== 'boolean' || (minimumRequiredAge !== null &&
+                (!ageVerificationRequired || !Number.isSafeInteger(minimumRequiredAge) || minimumRequiredAge < 1 || minimumRequiredAge > 150)))
+                throw new Error('코스튬 연령 인증 조건이 올바르지 않습니다.');
+        }
+        requireCostumeRecord(currentCostumeEntry, currentExpectedKeys);
         if ([currentCostumeEntry.costumeId, currentCostumeEntry.designId].some(currentIdentifierValue => typeof currentIdentifierValue !== 'string' || !COSTUME_IDENTIFIER_PATTERN.test(currentIdentifierValue))
             || [currentCostumeEntry.version, currentCostumeEntry.designVersion].some(currentVersionValue => !Number.isSafeInteger(currentVersionValue) || currentVersionValue < 1)
             || currentCostumeIdentifiers.has(currentCostumeEntry.costumeId))

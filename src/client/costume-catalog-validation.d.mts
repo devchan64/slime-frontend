@@ -3,6 +3,8 @@ export type CostumeCatalogEntry = {
     version: number;
     designId: string;
     designVersion: number;
+    ageVerificationRequired?: boolean;
+    minimumRequiredAge?: number | null;
     nameTranslations: Record<'ko' | 'en', string>;
     descriptionTranslations: Record<'ko' | 'en', string>;
 };
