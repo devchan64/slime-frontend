@@ -999,10 +999,10 @@ files:
   sha256: 4481038600937c92bf53bcbb07a1a3b5a1332f0eb4762175aef7858fb46664db
 - path: assets/characters/garam/thrust-main/thrust-main.png
   source_path: assets/characters/garam/animations/light-leather/thrust/thrust-main.png
-  sha256: f4707c5c7092d0b7271d28d8580c2eb8d706e8049af84ed41d620987c4987023
+  sha256: 80fa357545cfbee7efcef91ceaad20b56325a7b0bbce3be17f35bb11d472b026
 - path: assets/characters/garam/thrust-main/thrust-main.animation.json
   source_path: assets/characters/garam/animations/light-leather/thrust/thrust-main.animation.json
-  sha256: cee5e4d3f316f38de5787e8654be412d0878b112f7bbf3bfd13faaaabb796cea
+  sha256: e60fb7e98731b216f931323abf0ad595cb08783bf8d5a12b324d106e1713c8eb
 - path: assets/characters/garam/strong-strike-main/strong-strike-main.png
   source_path: assets/characters/garam/animations/light-leather/strong-strike/strong-strike-main.png
   sha256: 107b3cd1e3f0623325db4e668b841d0e5aeeab85d78038e1d24a08c8219073ce
