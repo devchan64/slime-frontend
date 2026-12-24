@@ -64,7 +64,10 @@ async function executeBrowserBuilder(currentBuilderName,currentArtifactPath){
  const currentBuildDefinitions={...browserDefinitions(currentBuilderName),'import.meta.env.VITE_API_BASE_URL':'""','import.meta.env.VITE_IDENTITY_API_BASE_URL':'undefined'};
  if(currentBuilderName==='split-service')Object.assign(currentBuildDefinitions,{
   'import.meta.env.VITE_API_BASE_URL':'globalThis.__SLIME_SPLIT_CONTEXT__.gameOrigin',
-  'import.meta.env.VITE_IDENTITY_API_BASE_URL':'globalThis.__SLIME_SPLIT_CONTEXT__.identityOrigin',
+  'import.meta.env.DEV':'false',
+  'import.meta.env.VITE_LOCAL_TEST_LOGIN':'undefined',
+  'import.meta.env.VITE_COGNITO_DOMAIN':'"https://fixture.invalid"',
+  'import.meta.env.VITE_COGNITO_CLIENT_ID':'globalThis.__SLIME_SPLIT_CONTEXT__.clientId',
  });
  await writeAcceptanceTrace('browser-build',`${currentBuilderName}: ${currentArtifactPath}`);
  await mkdir(dirname(currentArtifactPath),{recursive:true});

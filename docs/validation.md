@@ -92,11 +92,13 @@ Vite 6.4.3·YAML 2.8.3을 고정하고 잠금 파일의 esbuild 0.25.12·PostCSS
 
 수정 근거는 [Vite 공식 보안 공지](https://github.com/vitejs/vite/security/advisories/GHSA-fx2h-pf6j-xcff), [YAML 공식 보안 공지](https://github.com/eemeli/yaml/security/advisories/GHSA-48c2-rrv3-qjmp)와 [Vite 5→6 전환 가이드](https://v6.vite.dev/guide/migration)다. 이 프로젝트는 SSR·Sass·사용자 정의 `resolve.conditions`를 사용하지 않으며 기존 정적 웹 빌드·공용 에셋 해시 검사·API 계약을 유지한다.
 
-### 분리 서버 브라우저 통신 검사 번들
+### 게임 세션 브라우저 통신 검사 번들
 
-`node scripts/build-backend-acceptance.mjs split-service <출력 JS 절대 경로>`는 공개 `Client`를 포함한 브라우저 검사 번들을 만든다. 출력은 `.tmp/test/split-service-browser/<한국 시각>/client.js`에 보관하고 서버 검증 측으로 명시적으로 전달한다. 실행 측은 HTML에서 번들보다 먼저 `globalThis.__SLIME_SPLIT_CONTEXT__`에 `gameOrigin`, `identityOrigin`, `exchangeRequests`(같은 테스트 주체의 일회용 PKCE 인가 코드 요청 두 개), `rejectOrigin`을 주입하고 `/test-result` POST 결과를 수집한다. 비밀번호·토큰을 번들·실행 로그·Git에 저장하지 않는다.
+`node scripts/build-backend-acceptance.mjs split-service <출력 JS 절대 경로>`는 공개 `Client`를 포함한 검사 번들을 만든다. 기존 대상 이름인 `split-service`를 유지한다. 출력은 `.tmp/test/split-service-browser/<한국 시각>/client.js`에 보관하고 검증 측에 전달한다. 검증 측은 번들의 출처와 SHA-256을 기록한다.
 
-실제 Chrome의 별도 origin에서 인증·게임 HTTP와 게임 WebSocket을 사용한다. 정상 경로는 가입·로그인·생성·입장·토큰 갱신·로그아웃·기존 토큰 401·재로그인 후 플레이어 보존을 검사한다. `rejectOrigin`은 CORS 미허용 origin의 JSON 가입 요청 차단 검사다. fetch는 목적지 origin/path만 기록하고 실제 요청·응답을 대체하지 않는다. 실제 UI 버튼·전체 WebGL 플레이·운영 TLS 수용을 대신하지 않는다. 번들의 출처와 SHA-256은 실행 측에서 기록한다.
+실행 측은 번들을 불러오기 전에 `globalThis.__SLIME_SPLIT_CONTEXT__`에 `gameOrigin`, `clientId`, `exchangeRequests`, `grants`, `rejectOrigin`을 설정하고 `/test-result` POST로 결과를 받는다. 인가 코드 요청 두 개와 같은 사용자의 로그인·갱신·재로그인 응답을 준비한다. 첫 로그인과 갱신은 같은 토큰 계열을 사용하고 재로그인은 새 계열을 사용한다. 테스트 발급자의 토큰 응답만 메모리에서 제공한다. 비밀번호와 토큰은 번들·로그·Git에 저장하지 않는다.
+
+별도 origin에서 실제 게임 HTTP와 WebSocket으로 세션 시작, 캐릭터 생성, 월드 진입, 자동 갱신, 로그아웃, 이전 토큰의 401 응답과 재로그인 후 상태 보존을 검사한다. `rejectOrigin`은 허용되지 않은 origin의 세션 시작 요청이 CORS로 차단되는지 확인한다. 이 검사는 실제 Cognito 서비스와 운영 TLS 연결을 다루지 않는다.
 
 ### 자동 회귀검사 종료 기록
 
