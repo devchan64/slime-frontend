@@ -1591,6 +1591,12 @@ files:
 - path: assets/characters/doyun/animations/ready/ready-v1.animation.json
   source_path: assets/characters/doyun/animations/ready/ready-v1.animation.json
   sha256: b6e39653eeaf863329bb941f436b7cd80d762e3244c2b0071787c197512c9552
+- path: assets/characters/raon/animations/hurt/hurt-main.png
+  source_path: assets/characters/raon/animations/hurt/hurt-main.png
+  sha256: a0d6ce422560988e8bac04a8a35c1429f7a24f9c91631dc15da97a65f20ffced
+- path: assets/characters/raon/animations/hurt/hurt-main.animation.json
+  source_path: assets/characters/raon/animations/hurt/hurt-main.animation.json
+  sha256: 5155525bb6ec6a0434665ac8793bb0f13f6ce96d41b7c72307add7d6291bfcce
 - path: assets/characters/raon/animations/ready/ready-v1.png
   source_path: assets/characters/raon/animations/ready/ready-v1.png
   sha256: 265aac1de837523f155044e014dd92c04d500b9aa70307135602d7e9f4615b5f
