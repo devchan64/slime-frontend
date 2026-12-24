@@ -52,3 +52,17 @@ test('출현 체급에 따라 필드와 전투 시트를 선택한다',async()=>
    }
  }
 });
+
+test('초보 길드원의 창 찌르기는 전투와 관전에서 같은 창 공격 시트를 쓴다',async()=>{
+  const {outputFiles}=await build({stdin:{contents:`
+    export {companionPresentationSheets} from './src/game/animation/companionBattle';
+    export {planActionSheets} from './src/game/battle/actionSheets';
+  `,resolveDir:process.cwd()},bundle:true,write:false,format:'esm',loader:{'.yaml':'text'},
+    define:{'import.meta.url':JSON.stringify(import.meta.url)}});
+  const {companionPresentationSheets,planActionSheets}=await import('data:text/javascript;base64,'+Buffer.from(outputFiles[0].text).toString('base64'));
+  const sheets=companionPresentationSheets('guild-novice');
+  for(const motion of [{actionId:'spear_thrust',presentationMotion:'melee'},{presentationMotion:'thrust'}]){
+    const plan=planActionSheets('human',sheets,'human',{action:'SKILL',targetId:'enemy',damage:5,...motion});
+    assert.equal(plan.attack?.animation.data.animationId,'character.guild-novice.attack');
+  }
+});
