@@ -1,4 +1,4 @@
-import {loadTacticalAtlas,prepareTacticalAtlas,paintTacticalEffects} from '../battle/tacticalEffects';
+import {drawActiveTurnRing,loadTacticalAtlas,prepareTacticalAtlas,paintTacticalEffects} from '../battle/tacticalEffects';
 import {resolveBattleAttack} from '../../client/battleAttacks';
 import {composeCast,frameCast,obstructsCast,fitStoryCastZoom} from '../storyFraming.mjs';
 import {loadStoryActors,storyActorHeight} from '../story-actors';
@@ -527,6 +527,7 @@ export class MainScene extends Phaser.Scene {
       }
       if (item.object.getData("fieldCombatIndicator")) animateFieldCombatIndicator(item.object, now);
       item.object.setPosition(item.x + offset.x, item.y + offset.y);
+      if (item.object.getData("activeTurnRing")) item.object.setAlpha(0.89+0.05*Math.cos(now*Math.PI/1450));
       if (item.object.getData("playerNameLabel")) item.object.setScale(pixel);
       const leader = item.object.getData("turnPlaqueLeader") as Phaser.GameObjects.Graphics | undefined;
       if (leader) {
@@ -1895,32 +1896,8 @@ export class MainScene extends Phaser.Scene {
       createFieldCombatIndicator(this, p, height, this.annotationDepth(), currentFieldCombatIndicator);
     if (rank !== undefined) {
       const highlighted = this.selected?.column === pos.column && this.selected?.row === pos.row;
-      if (active) {
-        // 그림자 앞쪽에 양끝이 가늘어지는 금빛 호와 턴 순번을 가리키는 표식을 둔다.
-        const activeTurnMarker = this.add.graphics().setDepth(depth + ACTOR_DEPTH.labelOffset * 2);
-        const markerCenterPoint = new Phaser.Geom.Point(p.x, p.y + 6);
-        for (const markerSideSign of [-1, 1]) {
-          const markerWingPoints = Array.from({ length: 13 }, (_, sampleIndex) => {
-            const curveProgressRatio = sampleIndex / 12;
-            return new Phaser.Geom.Point(
-              p.x + markerSideSign * (3 + 13 * curveProgressRatio),
-              markerCenterPoint.y - 4.5 * curveProgressRatio ** 2,
-            );
-          });
-          const markerInnerPoints = markerWingPoints.slice(0, -1).map((point, index) =>
-            new Phaser.Geom.Point(point.x, point.y - 1.25 * (1 - index / 12)));
-          const markerWingShape = [...markerWingPoints, ...markerInnerPoints.reverse()];
-          activeTurnMarker.lineStyle(0.65, 0x302014, 0.85).strokePoints(markerWingShape, true);
-          activeTurnMarker.fillStyle(0xf5ca77, 0.95).fillPoints(markerWingShape, true);
-        }
-        const { x, y } = markerCenterPoint;
-        const markerCenterDiamond = [
-          new Phaser.Geom.Point(x, y - 2.5), new Phaser.Geom.Point(x + 2, y - 0.5),
-          new Phaser.Geom.Point(x, y + 1.5), new Phaser.Geom.Point(x - 2, y - 0.5),
-        ];
-        activeTurnMarker.lineStyle(0.8, 0x302014, 1).strokePoints(markerCenterDiamond, true);
-        activeTurnMarker.fillStyle(0xffe7ac).fillPoints(markerCenterDiamond, true);
-      }
+      // 행동 선택 레이어와 별개로 유닛의 이동 및 턴 전환을 따라간다.
+      if (active) drawActiveTurnRing(this,p,size,this.currentTileDimensions);
       const plaque = turnPlaque(rank, highlighted);
       if (!this.textures.exists(plaque.key)) this.textures.addCanvas(plaque.key, plaque.canvas);
       const leader = this.add.graphics().setDepth(this.annotationDepth());
