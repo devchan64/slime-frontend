@@ -12,6 +12,7 @@ export const companionBattleCatalog = [
   },
   {actorId:"mire",direction:"down_right" as const,
     attack:{meta:sheets["assets/characters/mire/animations/attack/attack-v1.animation.json"],clipId:"attack.down_right",source:{"bodyReference":{"frameId":"frame.0","headY":133},"referenceBodyHeight":245},url:new URL("../../../../slime-assets/assets/characters/mire/animations/attack/attack-v1.png",import.meta.url).href},
+    hurt:{meta:sheets["assets/characters/mire/animations/hurt/hurt-main.animation.json"],clipId:"hurt.down_right",source:{"bodyReference":{"frameId":"hurt.0","headY":31},"referenceBodyHeight":217},url:new URL("../../../../slime-assets/assets/characters/mire/animations/hurt/hurt-main.png",import.meta.url).href},
     ready:{meta:sheets["assets/characters/mire/animations/ready/ready-v1.animation.json"],clipId:"ready.down_right",source:{"referenceBodyHeight":220},url:new URL("../../../../slime-assets/assets/characters/mire/animations/ready/ready-v1.png",import.meta.url).href},
   },
   {actorId:"raon",direction:"down_right" as const,
