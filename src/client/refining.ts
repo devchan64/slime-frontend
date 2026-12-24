@@ -2,7 +2,7 @@ export type RefiningContractEntry = {
   contractId:string; facilityId:string; startedAt:number; readyAt:number; claimedAt:number|null;
   status:'IN_PROGRESS'|'READY'|'CLAIMED';
   quote:{processingMethod?:'refining'|'smelting';grade:'low'|'medium'|'high';outputQuantity:number;inputQuantity:number;costP:number;durationSeconds:number;
-    outputMaterial:{materialId:string;name:string;englishName:string;materialKind?:'material'|'essence';essenceAttribute?:string|null}};
+    outputMaterial:{materialId:string;name:string;englishName:string;weightG?:number|null;materialKind?:'material'|'essence';essenceAttribute?:string|null}};
 };
 export type RefiningContractPage = {serverTime:number;playerVersion:number;entries:RefiningContractEntry[];nextCursor:string|null};
 export type RefiningRecipeEntry = RefiningContractEntry['quote'] & {collectionId:string};

@@ -74,3 +74,11 @@ test('잘못된 가공 방식과 모순·누락·미등록 메타데이터를 �
   validateProcessingResponses(currentRecipeValue,true);
  }
 });
+
+test('가공재 중량은 미정 또는 양의 정수만 허용한다',()=>{
+ for(const weightG of [null,1,500,true,0,-1,1.5,'1']){
+  const currentRecipeValue=createRefiningPage().entries[0].quote;
+  Object.assign(currentRecipeValue.outputMaterial,{materialKind:'material',essenceAttribute:null,weightG});
+  validateProcessingResponses(currentRecipeValue,![null,1,500].includes(weightG));
+ }
+});

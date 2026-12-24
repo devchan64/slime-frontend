@@ -7,6 +7,12 @@ function validateProcessingMetadata(currentRecipeValue) {
     const currentMaterialKeys = Object.keys(currentOutputMaterial);
     const currentHasMetadata = Object.hasOwn(currentOutputMaterial, 'materialKind') || Object.hasOwn(currentOutputMaterial, 'essenceAttribute');
     const currentAllowedKeys = currentHasMetadata ? ['materialId', 'name', 'englishName', 'materialKind', 'essenceAttribute'] : ['materialId', 'name', 'englishName'];
+    if (currentHasMetadata && Object.hasOwn(currentOutputMaterial, 'weightG')) {
+        const currentWeight = currentOutputMaterial.weightG;
+        if (currentWeight !== null && (!Number.isSafeInteger(currentWeight) || currentWeight < 1))
+            throw new Error('가공재 중량이 올바르지 않습니다.');
+        currentAllowedKeys.push('weightG');
+    }
     if (currentMaterialKeys.length !== currentAllowedKeys.length || currentMaterialKeys.some(currentFieldName => !currentAllowedKeys.includes(currentFieldName)))
         throw new Error('가공재 정보 필드가 올바르지 않습니다.');
     if (!currentHasMetadata)
