@@ -6,7 +6,7 @@ print_frontend_command_help() {
   cat <<'HELP'
 사용: bash scripts/frontend.sh <dev|service> <명령> [옵션]
 
-dev: setup (의존성 설치), start (개발 서버), stop (종료 안내), test (회귀 검사)
+dev: setup (의존성 설치), start (개발 서버·파일 변경 감시), stop (종료 안내), test (회귀 검사)
 service: build (검증 빌드), preview (빌드 미리보기), browser-check (배포 빌드 브라우저 검사), docker-check (Docker 빌드 검증)
 도움말: bash scripts/frontend.sh help [dev|service [명령]]
 명령별: bash scripts/frontend.sh <그룹> <명령> --help
@@ -23,7 +23,7 @@ print_frontend_group_help() {
 print_frontend_action_help() {
   case "$1:$2" in
     dev:setup) printf '%s\n' '사용: bash scripts/frontend.sh dev setup' 'npm ci로 잠금 파일 기준 의존성을 설치합니다.' ;;
-    dev:start) printf '%s\n' '사용: ./scripts/frontend.sh dev start [--watch]' '포트 충돌 확인 후 Vite 개발 서버를 실행합니다. --watch는 기본 동작인 파일 변경 감지와 HMR을 명시합니다. Ctrl+C로 종료합니다.' ;;
+    dev:start) printf '%s\n' '사용: ./scripts/frontend.sh dev start' '포트 충돌 확인 후 Vite 개발 서버를 실행합니다. 파일 변경 감지와 HMR은 기본으로 켜집니다. Ctrl+C로 종료합니다.' ;;
     dev:stop) printf '%s\n' '사용: bash scripts/frontend.sh dev stop' '개발 서버의 Ctrl+C 종료 방법을 안내합니다.' ;;
     dev:test) cat <<'HELP'
 사용: bash scripts/frontend.sh dev test [--with-checks] tests/<대상>.test.mjs [추가 대상...]
