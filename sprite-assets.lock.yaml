@@ -993,10 +993,10 @@ files:
   sha256: 2bc8305a8cbacb18b75d73080c8de4a257ca9e72f878542ae62e8e3b092b44ba
 - path: assets/characters/garam/rising-slash-main/rising-slash-main.png
   source_path: assets/characters/garam/animations/light-leather/rising-slash/rising-slash-main.png
-  sha256: 2f896aee6cb0a9348d38a80a7d33ef55bd7e28279797e69c6ab72038cb89eb46
+  sha256: bdc1d9c23875c7ec61745d1bf5cf7082504199b0c1b8df823565a23133fc4d87
 - path: assets/characters/garam/rising-slash-main/rising-slash-main.animation.json
   source_path: assets/characters/garam/animations/light-leather/rising-slash/rising-slash-main.animation.json
-  sha256: db7333cefff15de1febf0ad02cfdeaf54f63d3e03d8b9dccae1b97c71a182bce
+  sha256: 4481038600937c92bf53bcbb07a1a3b5a1332f0eb4762175aef7858fb46664db
 - path: assets/characters/garam/thrust-main/thrust-main.png
   source_path: assets/characters/garam/animations/light-leather/thrust/thrust-main.png
   sha256: f4707c5c7092d0b7271d28d8580c2eb8d706e8049af84ed41d620987c4987023
