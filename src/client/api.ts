@@ -61,12 +61,11 @@ export class Client {
   onState: (state: State) => void = () => {};
   onStatus: (ready: boolean, message: Notice, requiresSessionLogin?: boolean) => void = () => {};
   async request(path: string, body?: unknown, currentRequestMethod?: "GET" | "POST" | "PUT", accessToken=this.tokens?.access_token): Promise<any> {
-    const currentRequestStarted=performance.now();
     const sessionRevision=this.sessionRevision;
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
     try {
-      const response = await fetch(API_BASE + path, {
+      const options: RequestInit = {
         method: currentRequestMethod ?? (body === undefined ? "GET" : "POST"),
         headers: {
           "Content-Type": "application/json",
@@ -79,8 +78,40 @@ export class Client {
         cache: "no-store",
         redirect: "error",
         signal: controller.signal,
-      });
-      const currentResponseValue=await readApiResponse(response, getLocale(), path === "/v1/game/state" ? "state" : "message");
+      };
+      const read = async () => readApiResponse(await fetch(API_BASE + path, options),
+        getLocale(), path === "/v1/game/state" ? "state" : "message");
+      const localProxy = import.meta.env.DEV && !API_BASE;
+      let currentResponseValue;
+      let currentRequestStarted: number;
+      for (let attempt = 0; ; attempt++) {
+        currentRequestStarted = performance.now();
+        try {
+          currentResponseValue = await read();
+          break;
+        } catch (error) {
+          if (!localProxy || controller.signal.aborted) throw error;
+          // Vite 자체가 내려가면 HTTP 응답 없이 fetch 또는 본문 읽기가 실패한다.
+          const refused = error instanceof ApiError && error.status === 503 && error.code === "DEV_API_REFUSED";
+          const interrupted = error instanceof TypeError ||
+            (error instanceof ApiError && error.status === 503 && error.code === "DEV_API_INTERRUPTED");
+          // 로그인 생성은 API 연결 거부가 확실할 때만, 결과 불명 시에는 조회만 재시도한다.
+          const retry = (options.method === "GET" && (refused || interrupted)) ||
+            (path === "/v1/auth/session" && refused);
+          if (retry && sessionRevision !== this.sessionRevision) throw new LocalizedError("network.sessionChanged");
+          if (!retry || attempt >= 8) {
+            if (!(error instanceof TypeError)) throw error;
+            const messages = {
+              ko: "개발 서버 연결이 끊겼습니다. 다시 시도하기 전에 진행 상태를 확인하세요.",
+              en: "The development server connection was interrupted. Check progress before retrying.",
+            };
+            throw new ApiError("DEV_API_INTERRUPTED", messages[getLocale()], 0, messages);
+          }
+          await new Promise(resolve => setTimeout(resolve, Math.min(250 * 2 ** attempt, 2000)));
+          if (retry && sessionRevision !== this.sessionRevision) throw new LocalizedError("network.sessionChanged");
+          if (controller.signal.aborted) throw error;
+        }
+      }
       const currentResponseState=path==='/v1/game/state'?currentResponseValue:currentResponseValue?.state;
       if(currentResponseState&&typeof currentResponseState==='object')this.stateRequestStarted.set(currentResponseState,currentRequestStarted);
       return currentResponseValue;
@@ -230,8 +261,9 @@ export class Client {
       if (this.stopped && e instanceof ApiError && requiresSessionLoginForCode(e.code)) throw e;
       assertCurrent();
       if (e instanceof ApiError) {
-        // 이미 처리됐을 수 있는 공격은 재전송하지 않고 서버의 전투 진행 상태를 복원한다.
-        if (path === "/v1/game/battle/commands" && e.status >= 500 && !this.stopped)
+        // 결과가 불분명한 명령을 다시 보내지 않고 최신 상태를 복구한다.
+        if (!this.stopped && (e.code === "DEV_API_INTERRUPTED" || e.code === "DEV_API_REFUSED" ||
+            (path === "/v1/game/battle/commands" && e.status >= 500)))
           this.recoverConnection();
         if (e.code === "VERSION_CONFLICT") {
           const state=await this.request("/v1/game/state");
@@ -298,6 +330,8 @@ export class Client {
                 throw new Error('실시간 상태 순번이 누락되었습니다.');
               this.accept(msg.state);
             }
+            // 승인 직후 맵 로딩이 타이머를 지연시켜도 연결 기한부터 갱신한다.
+            if (!verified && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({type: "heartbeat"}));
             if (ackSupported === true) this.queueAcknowledgement(msg.type === 'resumed' ? msg : msg.state, ws);
             this.ticketRefreshUsed=false;
             this.attempts = 0;
@@ -337,7 +371,13 @@ export class Client {
         return;
       }
       const requiresSessionLogin = e instanceof ApiError && (e.status === 401 || requiresSessionLoginForCode(e.code));
-      this.onStatus(false, e as Error, requiresSessionLogin);
+      // 재접속 티켓을 다시 요청하는 동안 전송 오류가 복구 안내를 덮지 않게 한다.
+      const temporaryFailure = e instanceof TypeError ||
+        (e instanceof LocalizedError && e.key === "network.requestTimeout") ||
+        (e instanceof ApiError && (e.code === "DEV_API_INTERRUPTED" ||
+          (e.status >= 500 && ["DEV_API_REFUSED", "WORKER_UNAVAILABLE", "INVALID_API_RESPONSE"].includes(e.code))));
+      this.onStatus(false, temporaryFailure && !requiresSessionLogin
+        ? {key: "network.reconnecting"} : e as Error, requiresSessionLogin);
       if (requiresSessionLogin) this.disconnect();
       else this.retry();
     }
@@ -555,14 +595,15 @@ export class Client {
     const revision=this.sessionRevision;
     try {
       await this.request("/v1/auth/logout", {});
-      if (revision!==this.sessionRevision) return false;
-      this.disconnect();
-      this.tokens=null;
-      this.state=null;
-      return true;
     } catch (error) {
       if (revision!==this.sessionRevision) return false;
-      throw error;
+      // 재기동 중 응답을 잃은 뒤 이미 종료된 세션의 로그아웃을 재시도할 수 있다.
+      if (!(error instanceof ApiError && requiresSessionLoginForCode(error.code))) throw error;
     }
+    if (revision!==this.sessionRevision) return false;
+    this.disconnect();
+    this.tokens=null;
+    this.state=null;
+    return true;
   }
 }

@@ -17,7 +17,7 @@ test('실제 입력만 전송하고 연속 입력을 병합하며 정리 후 전
  stop();late();assert.equal(count,2);assert.equal(timers.size,0);assert.equal(listeners.size,0);
 });
 
-const bundled=await build({entryPoints:['src/client/api.ts'],bundle:true,write:false,format:'esm',platform:'node',define:{'import.meta.env':JSON.stringify({VITE_COGNITO_DOMAIN:'https://login.example',VITE_COGNITO_CLIENT_ID:'web-client'})},plugins:[{name:'locale-test',setup(b){b.onResolve({filter:/^\.\.\/i18n$/},()=>({path:'locale',namespace:'test'}));b.onLoad({filter:/.*/,namespace:'test'},()=>({contents:'export const getLocale=()=>"ko";'}));}}]});
+const bundled=await build({entryPoints:['src/client/api.ts'],bundle:true,write:false,format:'esm',platform:'node',define:{'import.meta.env':JSON.stringify({DEV:true,VITE_COGNITO_DOMAIN:'https://login.example',VITE_COGNITO_CLIENT_ID:'web-client'})},plugins:[{name:'locale-test',setup(b){b.onResolve({filter:/^\.\.\/i18n$/},()=>({path:'locale',namespace:'test'}));b.onLoad({filter:/.*/,namespace:'test'},()=>({contents:'export const getLocale=()=>"ko";'}));}}]});
 const {Client,ApiError}=await import(`data:text/javascript;base64,${Buffer.from(bundled.outputFiles[0].text).toString('base64')}`);
 test('유휴 오류는 입력 감시·연결·생존 타이머를 정리하고 자동 재접속하지 않는다',async()=>{
  const originals=Object.fromEntries(['WebSocket','document','location','setInterval','clearInterval','setTimeout','clearTimeout'].map(k=>[k,globalThis[k]]));
@@ -48,6 +48,7 @@ test('재접속은 설치된 cursor를 요청하고 복구 승인 후 연속 이
   await client.connect();ws.onopen();
   assert.deepEqual(ws.sent[0],{ticket:'test',protocolVersion:2,resume:{generation:3,epoch:4,cursor:8}});
   ws.onmessage({data:JSON.stringify({type:'resumed',generation:3,epoch:4,cursor:8})});
+  assert.deepEqual(ws.sent[1],{type:"heartbeat"});
   assert.equal(intervals.size,1);assert.equal(listeners.size,3);assert.deepEqual(applied,[]);
   ws.onmessage({data:JSON.stringify({type:'state',state:state(9)})});assert.deepEqual(applied,[9]);
   ws.onmessage({data:JSON.stringify({type:'state',state:state(11)})});assert.equal(ws.closed,true);assert.equal(client.state.cursor,9);
@@ -402,7 +403,7 @@ test('HTTP 헤더·본문 무응답을 중단하고 결과 미확정 안내와 �
   globalThis.fetch=async()=>new Response(JSON.stringify({ok:true}),{headers:{'Content-Type':'application/json'}});
   assert.deepEqual(await new Client().request('/v1/test'),{ok:true});assert.equal(timers.size,0);
   globalThis.fetch=async()=>{throw new TypeError('network unavailable');};
-  await assert.rejects(new Client().request('/v1/test'),TypeError);assert.equal(timers.size,0);
+  await assert.rejects(new Client().request('/v1/test',{}),{code:'DEV_API_INTERRUPTED',status:0});assert.equal(timers.size,0);
  } finally {for(const [key,value] of Object.entries(originals))globalThis[key]=value;}
 });
 
@@ -826,4 +827,109 @@ test('오픈월드 삭제 요청은 확인한 대상 ID와 현재 세대를 전�
   assert.equal(client.tokens.user_id,'story');
   assert.equal(client.state.generation,10);
   client.disconnect();
+});
+
+test('개발 API 재시작 시 연결이 거부된 로그인과 조회만 다시 요청한다', async t => {
+ const client = new Client();
+ let count = 0;
+ let code = 'DEV_API_REFUSED';
+ t.mock.method(globalThis, 'fetch', async () => ++count === 1
+   ? Response.json({code, message:'unavailable'}, {status:503})
+   : Response.json({ok:true}));
+ for (const [path,body] of [['/v1/auth/session',{}],['/v2/probe',undefined]]) {
+   count = 0;
+   assert.equal((await client.request(path,body)).ok,true);
+   assert.equal(count,2);
+ }
+ count = 0;
+ await assert.rejects(client.request('/v1/game/command',{}),{code});
+ assert.equal(count,1);
+ count = 0;
+ code = 'DEV_API_INTERRUPTED';
+ await assert.rejects(client.request('/v1/auth/session',{}),{code});
+ assert.equal(count,1);
+ count = 0;
+ code = 'DEV_API_REFUSED';
+ const pending = client.request('/v1/auth/session',{});
+ client.disconnect();
+ await assert.rejects(pending,{key:'network.sessionChanged'});
+ assert.equal(count,1);
+});
+
+test('재기동 중 로그아웃 전송 실패 후 만료 응답을 받으면 로컬 세션도 종료한다', async()=>{
+ const client=new Client();client.tokens={access_token:'old'};client.state={generation:1};client.stopped=false;
+ client.request=async()=>{throw new TypeError('Failed to fetch')};
+ await assert.rejects(client.logout(),TypeError);
+ assert.equal(client.stopped,true);
+ client.request=async()=>{throw new ApiError('SESSION_EXPIRED','만료',401)};
+ assert.equal(await client.logout(),true);
+ assert.equal(client.tokens,null);assert.equal(client.state,null);
+});
+
+test('재기동 중 티켓 전송 실패는 복구 안내를 유지하고 인증 만료는 구분한다', async()=>{
+ const client=new Client(), notices=[];
+ client.stopped=false;
+ client.onStatus=(...args)=>notices.push(args);
+ try {
+  for (const error of [new TypeError('Failed to fetch'), new ApiError('DEV_API_REFUSED','중단',503),
+                       new ApiError('WORKER_UNAVAILABLE','준비 중',503), new ApiError('INVALID_API_RESPONSE','프록시 오류',500)]) {
+   client.request=async()=>{throw error};
+   await client.connect();
+   assert.deepEqual(notices.at(-1),[false,{key:'network.reconnecting'},false]);
+   assert.ok(client.reconnectTimer);
+  }
+  const expired=new ApiError('SESSION_EXPIRED','만료',401);
+  client.request=async()=>{throw expired};
+  await client.connect();
+  assert.deepEqual(notices.at(-1),[false,expired,true]);
+  assert.equal(client.stopped,true);
+ } finally {client.disconnect()}
+});
+
+test('프런트 재시작 중 응답을 잃은 조회만 복구하고 명령과 로그인은 반복하지 않는다',async t=>{
+ const client=new Client();
+ let calls=0;
+ const fetchMock=t.mock.method(globalThis,'fetch',async()=>{
+  if(++calls===1) throw new TypeError('Failed to fetch');
+  return Response.json({ok:true});
+ });
+ assert.equal((await client.request('/v2/accounts/me/parcels/notice')).ok,true);
+ assert.equal(calls,2);
+ calls=0;
+ await assert.rejects(client.request('/v1/auth/session',{}),{code:'DEV_API_INTERRUPTED',status:0});
+ assert.equal(calls,1);
+ calls=0;
+ client.stopped=false;
+ client.state={me:{version:1}};
+ let recoveries=0;
+ client.recoverConnection=()=>recoveries++;
+ await assert.rejects(client.command('/v1/game/moves',{}),{code:'DEV_API_INTERRUPTED'});
+ assert.equal(calls,1);
+ assert.equal(recoveries,1);
+ fetchMock.mock.mockImplementation(async()=>{throw new TypeError('Failed to fetch')});
+ const notices=[];
+ client.onStatus=(...args)=>notices.push(args);
+ try {
+  await client.connect();
+  assert.deepEqual(notices.at(-1),[false,{key:'network.reconnecting'},false]);
+  assert.ok(client.reconnectTimer);
+ } finally {client.disconnect()}
+});
+
+test('개발 서버가 계속 중단되면 조회 대기를 제한하고 실제 서버 500은 그대로 전달한다',async t=>{
+ const client=new Client();
+ const waits=[];
+ const original=setTimeout;
+ t.mock.method(globalThis,'setTimeout',(fn,delay)=>{
+  if(delay===30000)return original(fn,delay);
+  waits.push(delay);
+  queueMicrotask(fn);
+ });
+ const transport=t.mock.method(globalThis,'fetch',async()=>{throw new TypeError('Failed to fetch')});
+ await assert.rejects(client.request('/v1/game/state'),{status:0,code:'DEV_API_INTERRUPTED'});
+ assert.equal(transport.mock.callCount(),9);
+ assert.deepEqual(waits,[250,500,1000,2000,2000,2000,2000,2000]);
+ transport.mock.mockImplementation(async()=>Response.json({code:'SERVER_ERROR',message:'error'},{status:500}));
+ await assert.rejects(client.request('/v1/game/state'),{status:500,code:'SERVER_ERROR'});
+ assert.equal(transport.mock.callCount(),10);
 });

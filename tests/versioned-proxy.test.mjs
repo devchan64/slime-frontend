@@ -24,6 +24,15 @@ async function verifyVersionedHttpRequests(currentProxyOrigin){
 
 test('Vite는 v1·v2의 경로·쿼리·메서드·실패 응답을 API에 전달한다',async()=>{
  const currentBackendServer=createHttpServer((currentRequest,currentResponse)=>{
+  if(currentRequest.url==='/readyz?draining'){
+    currentResponse.writeHead(503,{'content-type':'application/json'}).end('{"code":"GATEWAY_DRAINING"}');
+    return;
+  }
+  if(currentRequest.url==='/v1/backend-error'){
+    currentResponse.writeHead(500,{'content-type':'application/json'}).end('{"code":"ORIGINAL_ERROR"}');
+    return;
+  }
+  if(currentRequest.url==='/v1/reset'){currentRequest.socket.destroy();return;}
   currentRequest.resume();currentResponse.setHeader('content-type','application/json');
   currentResponse.statusCode=currentRequest.url==='/v2/fail'?409:200;
   currentResponse.end(JSON.stringify(currentResponse.statusCode===409?{code:'RULE_TEST'}:{path:currentRequest.url,method:currentRequest.method}));
@@ -38,10 +47,33 @@ test('Vite는 v1·v2의 경로·쿼리·메서드·실패 응답을 API에 전�
   currentViteServer=await createViteServer({...currentLoadedConfig.config,configFile:false,logLevel:'silent',
    server:{...currentLoadedConfig.config.server,host:'127.0.0.1',port:0,strictPort:false,watch:null,proxy:currentProxyConfiguration}});
   await currentViteServer.listen();
-  await verifyVersionedHttpRequests(`http://127.0.0.1:${currentViteServer.httpServer.address().port}`);
+  const origin = `http://127.0.0.1:${currentViteServer.httpServer.address().port}`;
+  await verifyVersionedHttpRequests(origin);
+  const draining = await fetch(origin+'/readyz?draining');
+  assert.equal(draining.status,503);
+  assert.equal((await draining.json()).code,'GATEWAY_DRAINING');
+  const original = await fetch(origin+'/v1/backend-error');
+  assert.equal(original.status,500);
+  assert.equal((await original.json()).code,'ORIGINAL_ERROR');
+  const interrupted = await fetch(origin+'/v1/reset',{method:'POST'});
+  assert.equal(interrupted.status,503);
+  assert.equal((await interrupted.json()).code,'DEV_API_INTERRUPTED');
+  await new Promise(resolve=>currentBackendServer.close(resolve));
+  for(const path of ['/v2/probe','/readyz','/healthz']){
+    const refused = await fetch(origin+path);
+    assert.equal(refused.status,503);
+    assert.equal(refused.headers.get('cache-control'),'no-store');
+    const body = await refused.json();
+    assert.equal(body.ok,false);
+    assert.equal(body.code,'DEV_API_REFUSED');
+  }
+  await new Promise(resolve=>currentBackendServer.listen(Number(new URL(currentBackendOrigin).port),'127.0.0.1',resolve));
+  const recovered = await fetch(origin+'/readyz');
+  assert.equal(recovered.status,200);
+  assert.equal((await recovered.json()).path,'/readyz');
  }finally{
   await currentViteServer?.close();
-  await new Promise(currentResolveCallback=>currentBackendServer.close(currentResolveCallback));
+  if(currentBackendServer.listening) await new Promise(currentResolveCallback=>currentBackendServer.close(currentResolveCallback));
  }
 });
 

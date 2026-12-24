@@ -3,8 +3,9 @@ import {createContentImagePlugin} from './scripts/content-image-module.mjs';
 import {createMapMusicPlugin} from './scripts/map-bgm-module.mjs';
 import {createAssetListPlugin} from "./scripts/asset-list-module.mjs";
 import { readFileSync } from "node:fs";
+import { ServerResponse } from "node:http";
 import { join } from "node:path";
-import { defineConfig, type Plugin } from "vite";
+import { defineConfig, type Plugin, type ProxyOptions } from "vite";
 import { fileURLToPath } from "node:url";
 const SHARED_ASSET_ROOT = fileURLToPath(new URL("../slime-assets/assets", import.meta.url));
 const FRONTEND_PROJECT_ROOT = fileURLToPath(new URL(".", import.meta.url));
@@ -34,6 +35,33 @@ function createLicenseNoticePlugin(): Plugin {
     },
   };
 }
+function localApiProxy(ws = false): ProxyOptions {
+  return {
+    target: "http://127.0.0.1:18080", ws,
+    configure(proxy) {
+      // Vite의 기본 오류 처리기가 빈 500을 쓰기 전에 연결 실패를 구분한다.
+      proxy.on("error", (error, _request, response) => {
+        if (!(response instanceof ServerResponse) || response.headersSent || response.writableEnded) return;
+        const code = (error as NodeJS.ErrnoException).code;
+        if (code !== "ECONNREFUSED" && code !== "ECONNRESET" && code !== "EPIPE" && code !== "ETIMEDOUT") return;
+        const refused = code === "ECONNREFUSED";
+        response.writeHead(503, {"Content-Type": "application/json", "Cache-Control": "no-store"})
+          .end(JSON.stringify({
+            ok: false,
+            code: refused ? "DEV_API_REFUSED" : "DEV_API_INTERRUPTED",
+            messages: refused ? {
+              ko: "개발 API에 연결할 수 없습니다. 잠시 후 다시 시도하세요.",
+              en: "The development API is unavailable. Try again shortly.",
+            } : {
+              ko: "개발 API 연결이 끊겼습니다. 다시 시도하기 전에 진행 상태를 확인하세요.",
+              en: "The development API connection was interrupted. Check progress before retrying.",
+            },
+          }));
+      });
+    },
+  };
+}
+
 // Linux에서는 다른 개발 도구와 inotify 한도를 공유하지 않도록 폴링한다.
 const LOCAL_WATCH_POLL_INTERVAL = 500;
 const LOCAL_WATCH_BINARY_INTERVAL = 1000;
@@ -53,9 +81,9 @@ export default defineConfig(() => ({
       ignored: LOCAL_WATCH_IGNORED_PATHS,
     },
     proxy: {
-      "^/v[12]/": { target: "http://127.0.0.1:18080", ws: true },
-      "/healthz": "http://127.0.0.1:18080",
-      "/readyz": "http://127.0.0.1:18080",
+      "^/v[12]/": localApiProxy(true),
+      "/healthz": localApiProxy(),
+      "/readyz": localApiProxy(),
     },
   },
   build: {
