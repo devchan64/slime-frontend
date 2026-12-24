@@ -190,7 +190,7 @@ developerMapMoveDescription: Move to a safe tile beside the barrier tower, or th
 loadingDestination: "Destination confirmed"
 loadingMap: "Map display ready"
 loadingConnection: "Connection ready"
-loadingSponsor: "Sponsor and chat ready"
+loadingChat: "Chat ready"
 loadingPreparation: "Entry ready"
 loadingStepDone: "Done"
 loadingStepWaiting: "Preparing"

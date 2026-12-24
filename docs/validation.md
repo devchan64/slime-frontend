@@ -35,12 +35,6 @@ manifest v2의 `componentModules`는 직접 마운트할 페이지 ID와 해시�
 
 에셋 직접 참조: 인접 `slime-assets/assets/`를 사용하며 프론트엔드 사본은 생성하지 않습니다. 현재 경로와 배포 방식은 [에셋 참조 가이드](../ASSET-CATALOG.md)를 따릅니다.
 
-## 서명된 코스튬 광고 SDK 설정
-
-`VITE_SPONSOR_PUBLIC_KEY`는 서버 서명 키와 대응하는 Ed25519 raw 공개키 32바이트의 표준 Base64 빌드 설정이다. 배포 관리자가 별도로 확인한 공개키만 주입한다. API 응답의 공개키를 설정에 복사하거나 개인키를 프론트에 넣지 않는다. 공개키 변경 시 정적 클라이언트를 다시 빌드·배포한다. 미설정 상태에서도 광고가 없는 코스튬 설명은 표시되며, 광고가 있으면 검증 실패 안내를 표시한다.
-
-SDK의 `/v1/sponsorship/sdk/…/costume.js` 경로는 페이지와 같은 origin에서 제공해야 한다. 개발 Vite 및 배포 프록시/CDN 라우팅에서 해당 경로를 API 서버로 연결하고 JS 바이트를 변경하지 않는다. SDK는 검증된 SHA-256 SRI로 로드한다. 별도 API origin을 사용하더라도 SDK 경로의 동일 origin 라우팅은 필요하다. 운영 CSP는 해당 스크립트 로드를 허용해야 한다. 설정 변경은 기존 설명 조회 API나 DB 마이그레이션을 요구하지 않는다.
-
 ## 배포 빌드 검증
 
 `npm run build:verified`는 에셋 원본·해시·이미지·번역·TypeScript 검사 후 Vite 배포 번들을 생성한다. 기존 `npm run build`를 공용 실행 로그로 감싸며 `.local/logs/verify_production_build-*.log`에 단계 출력·5초 heartbeat·최종 종료 코드를 저장하고 실패 시 마지막 로그를 출력한다.
@@ -70,14 +64,6 @@ node scripts/run-regression.mjs tests/field-navigation.test.mjs
 node scripts/run-regression.mjs --with-checks tests/*.test.mjs
 ```
 
-실제 코스튬 SDK Chrome 검사에는 서버가 배포하는 SDK 원본 파일을 절대 경로로 지정한다. 이 파일을 지정하지 않으면 해당 검사는 건너뛰며, 전체 테스트 성공을 SDK 검증 성공으로 해석하면 안 된다. 테스트는 지정 파일의 SHA-256/SRI와 임시 서명 키를 사용한다. 운영 개인키는 필요하지 않다.
-
-```sh
-SLIME_SPONSOR_SDK_FILE=/absolute/path/to/costume.js \
-  node scripts/run-regression.mjs tests/costume-sponsor-browser.test.mjs
-```
-
-전체 검사에도 같은 환경 변수를 지정할 수 있다. SDK 소스를 프론트에 복제하거나 형제 저장소 경로를 실행 기본값으로 고정하지 않는다. 테스트 결과와 운영 광고 소재·계약·측정 검증은 구분한다.
 
 
 ### Cognito와 게임 API 주소
@@ -121,9 +107,9 @@ Vite 6.4.3·YAML 2.8.3을 고정하고 잠금 파일의 esbuild 0.25.12·PostCSS
 
 ### 서버 수용 검사 번들 일괄 준비
 
-프론트 저장소 루트에서 `npm run build:backend-acceptance`를 실행한다. GUI 번들 9개와 Node용 텍스트·계정 보상·스폰서 검증 모듈 3개를 새 `.tmp/test/backend-client-acceptance/<한국 시각>/`에 생성한다. 모든 번들은 공용 esbuild 구현으로 생성한다. 서버나 DB를 시작하거나 회귀검사를 실행하지 않는다.
+프론트 저장소 루트에서 `npm run build:backend-acceptance`를 실행한다. GUI 번들 10개와 Node용 텍스트·계정 보상 모듈 2개를 새 `.tmp/test/backend-client-acceptance/<한국 시각>/`에 생성한다. 모든 번들은 공용 esbuild 구현으로 생성한다. 서버나 DB를 시작하거나 회귀검사를 실행하지 않는다.
 
-단일 GUI 번들은 `node scripts/build-backend-acceptance.mjs <대상> <출력.js>`로 생성한다. 대상은 `costume`, `costume-sponsor`, `npc`, `parcel`, `production`, `refining`, `refining-mission`, `skill-card`, `split-service`, `substitute-hunt`, `traveler-barter`다. `production`과 `refining-mission`은 단일 생성으로 준비한다. 실행 기록은 위 실행별 폴더에 저장한다. 기능별 `build-*-browser-test.mjs`는 공용 빌더로 통합하여 폐기했으며 새 기능도 이 진입점에 등록한다.
+단일 GUI 번들은 `node scripts/build-backend-acceptance.mjs <대상> <출력.js>`로 생성한다. 대상은 `costume`, `npc`, `parcel`, `production`, `refining`, `refining-mission`, `skill-card`, `split-service`, `substitute-hunt`, `traveler-barter`다. 실행 기록은 위 실행별 폴더에 저장한다. 기능별 `build-*-browser-test.mjs`는 공용 빌더로 통합하여 폐기했으며 새 기능도 이 진입점에 등록한다.
 
 `manifest.json`은 원본 Git 리비전·작업트리 상태, 검사 입력 환경변수 이름과 산출물 절대 경로, 각 파일 SHA-256을 제공한다. 검사 실행 측은 파일 해시를 검증한 뒤 `environment`의 값들을 해당 실행 프로세스에 전달한다. 비밀번호·토큰은 이 파일에 넣지 않는다. 리비전·작업트리 상태 기록은 변경 중인 소스의 원자적 스냅샷 보장이 아니다.
 

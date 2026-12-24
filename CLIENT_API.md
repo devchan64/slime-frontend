@@ -91,17 +91,11 @@ node scripts/text-client.mjs --help
 
 테스트는 모의 HTTP 응답으로 세션 전환·명령 버전/턴·중복 재시도·정보 표시를 검증한다. 실제 서버의 조우부터 승패 정산까지 완료했다는 의미는 아니다.
 
-## 광고 확인과 채팅 연결
+## 채팅 연결
 
 주인공 이름은 현재 스토리의 서버 응답에서 가져온다. 기존 플레이어의 `name`은 계정 닉네임으로 사용하며 채널·전투·관전 채팅과 귓속말에는 `닉네임 (주인공 이름)`으로 표시한다. 계정 식별에는 기존 ID를 사용한다.
 
-맵 입장 후 `POST /v1/sponsorship/attempts`에 빈 객체를 전송한다. 응답의 `displayUrl`에 `attemptId` 쿼리를 붙여 표시하며 같은 API를 2초 간격으로 조회한다. 현재 상태의 `generation`, `epoch`, `location.chatRoomId`와 응답이 일치해야 한다. 클라이언트가 완료를 신고하는 API는 없다.
-
-`verified: true` 후 `POST /v1/chat/tickets`로 일회용 티켓을 받고 `/v1/chat/realtime` 첫 프레임으로 `{ticket, protocolVersion: 2}`을 보낸다. `type: chat` 프레임의 `messages`만 대화 목록으로 사용한다. `{type: "heartbeat"}`를 10초 간격으로 보낸다. 일반 게임 상태의 `messages`는 빈 배열이며 게임 연결과 채팅 연결은 별개다. 채팅 송신은 기존 `POST /v1/game/messages`를 사용하며 서버가 현재 광고 승인을 검사한다.
-
-공급사 미설정은 `SPONSOR_UNAVAILABLE`, 승인 누락·만료는 `SPONSOR_REQUIRED`다. 실패·연결 종료·공간 변경 시 대화 목록과 입장 상태를 초기화하고 광고 확인 화면을 표시한다. 로컬 타이머·영상 종료 이벤트로 성공 처리하지 않는다.
-
-광고 시도 응답의 `displayUrl`은 null일 수 있다. 이 경우 `text`를 기본 광고 영역에 표시한다. `verification: unavailable`이면 검증 연동 대기 안내를 표시하고 채팅을 허용하지 않는다. 광고 선택의 시간·맵 조건은 서버에서 평가하며 클라이언트가 광고 ID를 지정하지 않는다. 조건에 맞는 광고가 없으면 서버의 기본 광고가 반환된다.
+`POST /v1/chat/tickets`로 일회용 티켓을 받고 `/v1/chat/realtime` 첫 프레임으로 `{ticket, protocolVersion: 2}`을 보낸다. `type: chat` 프레임의 `messages`만 대화 목록으로 사용한다. `{type: "heartbeat"}`를 10초 간격으로 보낸다. 일반 게임 상태의 `messages`는 빈 배열이며 게임 연결과 채팅 연결은 별개다. 채팅 송신은 기존 `POST /v1/game/messages`를 사용한다.
 
 ## 전투 재접속과 유휴 연결
 
@@ -267,7 +261,7 @@ GUI와 터미널은 `src/client/refining-validation.mjs`의 응답 검증을 공
 
 ## 텍스트 코스튬 소유 목록
 
-획득한 코스튬은 계정에 귀속되며 오픈월드 전용 캐릭터만 이용한다. 전용 캐릭터를 삭제해도 새 전용 캐릭터의 옷장에서 다시 착용할 수 있다. 착용 상태는 초기화되며 미수령 소포와 대여 보상은 기존 만료 시각까지 계정 보관함에 남는다. `openWorldOnly`가 참이고 `playMode`가 `WORLD_STORY`, `worldSeries.serviceStatus`가 `OPEN`일 때만 옷장과 설명을 표시한다. 그 외에는 목록·착용·후원 조회와 코스튬 포함 소포 수령을 403으로 거절한다.
+획득한 코스튬은 계정에 귀속되며 오픈월드 전용 캐릭터만 이용한다. 전용 캐릭터를 삭제해도 새 전용 캐릭터의 옷장에서 다시 착용할 수 있다. 착용 상태는 초기화되며 미수령 소포와 대여 보상은 기존 만료 시각까지 계정 보관함에 남는다. `openWorldOnly`가 참이고 `playMode`가 `WORLD_STORY`, `worldSeries.serviceStatus`가 `OPEN`일 때만 옷장과 설명을 표시한다. 그 외에는 목록·착용 조회와 코스튬 포함 소포 수령을 403으로 거절한다.
 
 `costumes`는 `/v2/costumes`의 공개 카탈로그를, `costumes owned`는 `/v2/players/me/costumes`의 본인 소유 목록을 조회합니다. 로그인 후 플레이어 상태가 필요하며 이름·획득 출처·UTC 획득 시각·획득 당시 설명·표준 가치·디자인 참조를 표시합니다. 빈 소유 목록과 기본 디자인 사용 가능 안내를 구분합니다. 착용 변경은 게임 메뉴에서 진행합니다.
 
@@ -459,7 +453,7 @@ GUI는 사용 확인 화면을 거쳐 명령을 보낸다. 소포 응답 검증�
 
 ### 개인 메시지 HTTP API
 
-개인 메시지는 게임 상태 응답·맵 채팅과 분리된 `/v1/direct-messages` 경로를 사용한다. Bearer 인증과 유효한 플레이어 세션이 필요하며 정상 응답은 `Cache-Control: no-store`다. 별도 광고 승인은 요구하지 않는다.
+개인 메시지는 게임 상태 응답·맵 채팅과 분리된 `/v1/direct-messages` 경로를 사용한다. Bearer 인증과 유효한 플레이어 세션이 필요하며 정상 응답은 `Cache-Control: no-store`다.
 
 - `GET /request-id`: 서버가 만든 UUIDv7 `requestId`, `playerId`, `firstSendBefore`, `expiresAt` 반환. 새 발송은 `firstSendBefore` 전에 시작한다. 확정 여부가 불명확한 경우 새 ID로 자동 재발송하지 않고 원래 ID·상대·본문을 유지한다.
 - `POST /messages`: `{requestId, recipientId, text}`. 성공은 `{messageId, sentAt}`이며 서버 저장 완료를 뜻한다. 동일 입력 재시도는 같은 영수증이다. 본문이 보관에서 제거된 뒤에도 영수증만 반환하고 본문을 복원하지 않는다. `messageId`는 문자열로 다뤄 정밀도 손실을 피한다.

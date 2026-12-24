@@ -5,7 +5,10 @@ import {mkdir,readFile,readdir,writeFile,appendFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {resolve,dirname} from 'node:path';
 
+import {browserTargets,nodeTargets,configureBrowser,browserDefinitions,sourceMetadata} from './acceptance-extension.mjs';
+
 const ACCEPTANCE_BROWSER_TARGETS=[
+ ...browserTargets,
  ['costume','SLIME_COSTUME_BROWSER_BUNDLE'],
  ['substitute-hunt','SLIME_SUBSTITUTE_HUNT_BROWSER_BUNDLE'],
  ['npc','SLIME_NPC_BROWSER_BUNDLE'],
@@ -14,14 +17,13 @@ const ACCEPTANCE_BROWSER_TARGETS=[
  ['refining','SLIME_PROCESSING_BROWSER_BUNDLE'],
  ['split-service','SLIME_SPLIT_BROWSER_BUNDLE'],
  ['traveler-barter','SLIME_TRAVELER_BROWSER_BUNDLE'],
- ['costume-sponsor','SLIME_COSTUME_SPONSOR_BROWSER_BUNDLE'],
  ['production','SLIME_PRODUCTION_BROWSER_BUNDLE'],
  ['refining-mission','SLIME_MISSION_BROWSER_BUNDLE'],
 ];
 const ACCEPTANCE_NODE_TARGETS=[
+ ...nodeTargets,
  ['scripts/text-client-core.mjs','text-client.mjs',['SLIME_TEXT_CLIENT_MODULE','SLIME_SUBSTITUTE_HUNT_TEXT_BUNDLE','SLIME_SPLIT_SERVICE_CLIENT_BUNDLE']],
  ['src/client/accountRewards.ts','account-rewards.mjs',['SLIME_ACCOUNT_REWARD_CLIENT_BUNDLE']],
- ['src/client/sponsor-sdk-verification.mjs','sponsor-verification.mjs',['SLIME_SPONSOR_VERIFICATION_MODULE']],
 ];
 const ACCEPTANCE_BROWSER_FIXTURES=Object.fromEntries([
  ...ACCEPTANCE_BROWSER_TARGETS.map(([currentTargetName])=>[currentTargetName,`tests/fixtures/${currentTargetName}-live-browser.${currentTargetName==='split-service'?'ts':'tsx'}`]),
@@ -59,20 +61,17 @@ async function executeBrowserBuilder(currentBuilderName,currentArtifactPath){
  for(const currentLocaleName of ['ko','en'])for(const currentFileName of await readdir(`src/i18n/locales/${currentLocaleName}`)) {
   currentLocaleSources[`./locales/${currentLocaleName}/${currentFileName}`]=await readFile(`src/i18n/locales/${currentLocaleName}/${currentFileName}`,'utf8');
  }
- const currentBuildDefinitions={'import.meta.env.VITE_API_BASE_URL':'""','import.meta.env.VITE_IDENTITY_API_BASE_URL':'undefined'};
+ const currentBuildDefinitions={...browserDefinitions(currentBuilderName),'import.meta.env.VITE_API_BASE_URL':'""','import.meta.env.VITE_IDENTITY_API_BASE_URL':'undefined'};
  if(currentBuilderName==='split-service')Object.assign(currentBuildDefinitions,{
   'import.meta.env.VITE_API_BASE_URL':'globalThis.__SLIME_SPLIT_CONTEXT__.gameOrigin',
   'import.meta.env.VITE_IDENTITY_API_BASE_URL':'globalThis.__SLIME_SPLIT_CONTEXT__.identityOrigin',
  });
- if(currentBuilderName==='costume-sponsor')currentBuildDefinitions['import.meta.env.VITE_SPONSOR_PUBLIC_KEY']='globalThis.__TEST_SPONSOR_PUBLIC_KEY';
  await writeAcceptanceTrace('browser-build',`${currentBuilderName}: ${currentArtifactPath}`);
  await mkdir(dirname(currentArtifactPath),{recursive:true});
  await build({entryPoints:[ACCEPTANCE_BROWSER_FIXTURES[currentBuilderName]],bundle:true,platform:'browser',format:'iife',
   jsx:'automatic',jsxImportSource:'preact',outfile:currentArtifactPath,define:currentBuildDefinitions,plugins:[{
    name:'acceptance-browser-locales',setup(currentBuildContext){
-    if(currentBuilderName==='costume-sponsor')currentBuildContext.onLoad({filter:/CostumeDescription\.tsx$/},async({path:currentModulePath})=>({
-     contents:(await readFile(currentModulePath,'utf8')).replace('ready.catch(()=>{','ready.catch((currentDisplayError)=>{globalThis.__TEST_SPONSOR_ERROR=String(currentDisplayError);'),loader:'tsx',
-    }));
+    configureBrowser(currentBuilderName,currentBuildContext);
     currentBuildContext.onLoad({filter:/\/i18n\/index\.ts$/},async({path:currentModulePath})=>{
      const currentModuleSource=await readFile(currentModulePath,'utf8');
      if(!currentModuleSource.includes(ACCEPTANCE_LOCALE_EXPRESSION))throw new Error(`언어팩 주입 위치가 없습니다: ${currentModulePath}`);
@@ -101,7 +100,7 @@ try{
   await build({entryPoints:[currentSourcePath],bundle:true,platform:'node',format:'esm',outfile:currentArtifactPath});
   await captureAcceptanceArtifact(currentArtifactPath,currentEnvironmentNames);
  }
- const currentManifestRecord={revision:currentSourceRevision,workingTreeStatus:currentWorkingTreeStatus,
+ const currentManifestRecord={...sourceMetadata(currentSourceRevision,currentWorkingTreeStatus),
   environment:currentManifestEnvironment,artifacts:currentManifestArtifacts};
  await writeFile(resolve(currentOutputRoot,'manifest.json'),JSON.stringify(currentManifestRecord,null,2)+'\n');
  currentBuildResult={status:'PASSED',manifest:resolve(currentOutputRoot,'manifest.json'),artifactCount:currentManifestArtifacts.length};

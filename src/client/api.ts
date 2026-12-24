@@ -428,7 +428,7 @@ export class Client {
     if (!state || this.stopped) throw new Error('세션이 없습니다.');
     const { ticket } = await this.request('/v1/chat/tickets', {});
     if (this.stopped || currentChatRevision !== this.chatConnectionRevision || this.state?.generation !== state.generation || this.state?.epoch !== state.epoch
-        || this.state?.location.id !== state.location.id) throw new Error('광고 확인 중 맵이 변경되었습니다.');
+        || this.state?.location.id !== state.location.id) throw new Error('채팅 연결 중 맵이 변경되었습니다.');
     const url = new URL(`${API_BASE}/v1/chat/realtime`, location.href);
     url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
     const socket = new WebSocket(url);

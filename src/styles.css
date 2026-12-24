@@ -977,10 +977,7 @@ body.battle-preview-shell .preview-hud { display: contents; }
 .battle-report-footer span { color: var(--muted); font-size: .875rem; font-variant-numeric: tabular-nums; }
 .battle-report-footer button { min-height: 44px; margin-inline-start: auto; }
 
-.sponsor-gate { border-top: 1px solid var(--border); margin-top: 16px; padding-top: 12px; }
-.sponsor-gate iframe { display: block; width: 100%; height: min(40dvh, 320px); border: 0; background: #071821; }
 .location-loading { overflow: auto; }
-.sponsor-gate button { margin: 8px 8px 0 0; }
 
 /* 전투 조작은 현재 차례·행동·타겟 순서로, 도움말은 평평한 정보 구역으로 읽는다. */
 .battle-turn-indicator { font-size: 12px; color: var(--muted); white-space: nowrap; }
@@ -1014,9 +1011,6 @@ body.battle-preview-shell .preview-hud { display: contents; }
 .battle-help-card :is(.battle-terrain-help, .battle-roster-details, .battle-records) > h4 { margin: 8px 0; font-size: var(--ui-font-body); font-weight: 600; }
 .battle-help-card .battle-secondary { margin-top: 0; padding-top: 0; border-top: 0; }
 
-.sponsor-default { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; min-height: 180px; padding: 24px; border: 1px solid var(--border); border-radius: var(--ui-radius-panel); background: linear-gradient(145deg, #143e39, #10252e); text-align: center; }
-.sponsor-default span { color: var(--brand-primary); font-size: 14px; letter-spacing: .3em; }
-.sponsor-default strong { color: #e7fff1; font-size: clamp(20px, 4vw, 28px); line-height: 1.5; }
 
 /* 선택 영역과 조작 카드의 현재 배치. */
 .field-control-actions { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); width: 100%; gap: 6px; }

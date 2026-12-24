@@ -32,7 +32,7 @@ import { fieldTravel } from './fieldTravel';
 import {isHealthDepleted} from '../client/health-state.mjs';
 import { localizedMonsters } from '../client/monsterText';
 import { BattleReport } from "./BattleReport";
-import { SponsorGate } from "./SponsorGate";
+import { ChatGate } from "./ChatGate";
 import { LanguageSelect } from './LanguageSelect';
 import { useTranslation, getLocale } from '../i18n';
 import { localizedFieldMap, localizedMapName } from '../client/mapText';
@@ -102,7 +102,7 @@ export function App() {
   const battleReportSceneSnapshot = useRef<State | null>(null);
   const [battleReportOpened, setBattleReportOpened] = useState(false);
   const [battleReport, setBattleReport] = useState<NonNullable<State["me"]["lastResult"]> | null>(null);
-  const [sponsorApproved, setSponsorApproved] = useState<string | null>(null);
+  const [chatReadyKey, setChatReadyKey] = useState<string | null>(null);
   const [chatMessages, setChatMessages] = useState<State['messages']>([]);
   const [state, setState] = useState<State | null>(null),
     [connected, setConnected] = useState(false),
@@ -244,7 +244,7 @@ export function App() {
       setStatus(msg);
     };
     client.onChat = setChatMessages;
-    client.onChatStatus = ready => { if (!ready) setSponsorApproved(null); };
+    client.onChatStatus = ready => { if (!ready) setChatReadyKey(null); };
     const timer = setInterval(() => setClock(Date.now()), 1000);
     const stopResume = watchBrowserResume(document, window, () => {
       void client.resumeSession();
@@ -427,10 +427,10 @@ export function App() {
     return ()=>cancelAnimationFrame(frame);
   },[inWorld,fieldPlayback,drawer]);
 
-  const sponsorKey = state ? `${state.generation}:${state.epoch}:${state.location.id}` : '';
-  const sponsorPending = inWorld && sponsorApproved !== sponsorKey;
+  const chatKey = state ? `${state.generation}:${state.epoch}:${state.location.id}` : '';
+  const chatPending = inWorld && chatReadyKey !== chatKey;
   const loadingRequested = !battleReport && (transferPending || (inWorld &&
-    (renderFailed || sponsorPending || renderedLocation !== state.location.id || !connected || !state.location.roomReady || state.battle?.status === "PREPARING")));
+    (renderFailed || chatPending || renderedLocation !== state.location.id || !connected || !state.location.roomReady || state.battle?.status === "PREPARING")));
   const { loading, minimumElapsed } = useMinimumLoading(loadingRequested);
   useLayoutEffect(() => {
     travelConnection.current.ready = inWorld && connected && !loading && !loadingRequested;
@@ -457,14 +457,14 @@ export function App() {
     {label:'app.loadingDestination', complete:!!state && !transferPending},
     {label:'app.loadingMap', complete:!!state && renderedLocation===state.location.id && !renderFailed},
     {label:'app.loadingConnection', complete:connected && !!state?.location.roomReady},
-    {label:'app.loadingSponsor', complete:!!state && !sponsorPending},
+    {label:'app.loadingChat', complete:!!state && !chatPending},
     {label:'app.loadingPreparation', complete:minimumElapsed && state?.battle?.status!=='PREPARING'},
   ];
   const currentCompletedSteps = currentLoadingSteps.filter(currentLoadingStep=>currentLoadingStep.complete).length;
 
   useEffect(() => {
     const battle = state?.battle;
-    if (!battle || battle.status !== "PREPARING" || sponsorPending || !minimumElapsed || !connected || renderFailed ||
+    if (!battle || battle.status !== "PREPARING" || chatPending || !minimumElapsed || !connected || renderFailed ||
         renderedLocation !== state.location.id || !state.location.roomReady ||
         state.me.requiresStartSpawn || battle.ready?.includes(state.me.id) || readyRequest.current) return;
     const id = battle.id;
@@ -473,7 +473,7 @@ export function App() {
     void client.command("/v1/game/battle/commands", { action: { type: "READY", battleId: id } })
       .catch(e => { if (stateRef.current?.battle?.id === id) setPreparationError(e as Error); })
       .finally(() => { if (readyRequest.current === id) readyRequest.current = null; });
-  }, [state, connected, renderedLocation, renderFailed, clock, minimumElapsed, sponsorPending]);
+  }, [state, connected, renderedLocation, renderFailed, clock, minimumElapsed, chatPending]);
   async function run(task: () => Promise<unknown>) {
     if (busy) return;
     setBusy(true);
@@ -624,12 +624,12 @@ export function App() {
           <h2>{renderFailed ? t('app.loadingFailed') : t('app.loading')}</h2>
           <FieldInterruptionNotice interruption={state?.me.lastFieldInterruption} battleId={battle?.id} />
           {preparationError && <p role="alert">{preparationError}</p>}
-          {state && connected && <SponsorGate key={sponsorKey} client={client}
-            generation={state.generation} epoch={state.epoch} room={state.location.chatRoomId} approved={!sponsorPending}
+          {state && connected && <ChatGate key={chatKey} client={client}
+            generation={state.generation} epoch={state.epoch} room={state.location.chatRoomId} approved={!chatPending}
             onReady={() => {
               const current = stateRef.current;
-              if (current && `${current.generation}:${current.epoch}:${current.location.id}` === sponsorKey)
-                setSponsorApproved(sponsorKey);
+              if (current && `${current.generation}:${current.epoch}:${current.location.id}` === chatKey)
+                setChatReadyKey(chatKey);
             }} onExit={() => void run(async () => {
               if (!await client.logout()) return;
               finishCognitoLogout();
@@ -1128,7 +1128,7 @@ export function App() {
             {drawer === "chat" && <ChatPanel heroName={protagonistName(state.me, locale, t('common.heroName'))} title={battle ? t('common.battleChat') : state.channel
               ? t('channels.chatLocation', {map: localizedMapName(state.map.name, state.map.nameTranslations, locale), address: state.channel.address})
               : t('common.channelChat')}
-              messages={chatMessages} value={chat} disabled={disabled || sponsorApproved !== sponsorKey} onChange={setChat}
+              messages={chatMessages} value={chat} disabled={disabled || chatReadyKey !== chatKey} onChange={setChat}
               onSubmit={() => void run(async () => {
                 await client.command("/v1/game/messages", { text: chat });
                 setChat(currentDraftText => currentDraftText === chat ? "" : currentDraftText);
@@ -1144,7 +1144,7 @@ export function App() {
         pendingStoryReturn.current=battleReportSceneSnapshot.current;
         battleReportSceneSnapshot.current = null;
         setRenderedLocation("");
-        setSponsorApproved(null);
+        setChatReadyKey(null);
         setBattleReport(null);
         if (battleReport.storySceneId && state?.me.storyPrologue?.stage === 'PLAY') setStoryEntryGeneration(state.generation);
         navigatePlayerPage("#/world");
