@@ -371,6 +371,14 @@ export const registeredMonsterSources = {
       "width": 1.1
     }
   },
+  "assets/sprites/monsters/registered/serk/attack-main/sheet.png": {
+    "referenceBodyHeight": 240,
+    "battleShadow": {
+      "height": 0.1,
+      "opacity": 0.45,
+      "width": 0.48
+    }
+  },
   "assets/sprites/monsters/registered/serk/idle-v1/sheet.png": {
     "referenceBodyHeight": 252,
     "gameBodyHeight": 80,

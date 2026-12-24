@@ -981,52 +981,52 @@ files:
   sha256: ecc8b65f0762a3b96fe1ddca6a6399a326b464568029de62ecc32b29a33e6e3b
 - path: assets/characters/garam/push-kick-main/push-kick-main.png
   source_path: assets/characters/garam/animations/light-leather/push-kick/push-kick-main.png
-  sha256: a5f91ae550ca32ab8d0d48fed565229a74fa746f5ec7214f62b1771510c61e6d
+  sha256: 277019cdc168c92426e8c0c72cf1cb04b597e67ced90f7226029c4abcc79c27e
 - path: assets/characters/garam/push-kick-main/push-kick-main.animation.json
   source_path: assets/characters/garam/animations/light-leather/push-kick/push-kick-main.animation.json
-  sha256: b85ac49f01fbca818a41d1af03df3f5102e5cb16f1d30613f0fe468fb3ed24a5
+  sha256: cbaeb2ba35c0cd7b67b7629b918bcbf1ed273c03fee811fcb3a37a6fe9b0d2ee
 - path: assets/characters/garam/heavy-slash-main/heavy-slash-main.png
   source_path: assets/characters/garam/animations/light-leather/heavy-slash/heavy-slash-main.png
-  sha256: cfa06e7835887a88cdc7b699369f8db8cdfe57ee04ab9d110e9ca8ed0f58ec2d
+  sha256: 5637546c347eeab0156b1d6c22482b45fbfbd697a8d14827d72d0c9264778d24
 - path: assets/characters/garam/heavy-slash-main/heavy-slash-main.animation.json
   source_path: assets/characters/garam/animations/light-leather/heavy-slash/heavy-slash-main.animation.json
-  sha256: 2bc8305a8cbacb18b75d73080c8de4a257ca9e72f878542ae62e8e3b092b44ba
+  sha256: 7dd0464043eee82ef68234cab9f7fa0e332c75fcaf338e5c06d789790577822d
 - path: assets/characters/garam/rising-slash-main/rising-slash-main.png
   source_path: assets/characters/garam/animations/light-leather/rising-slash/rising-slash-main.png
-  sha256: bdc1d9c23875c7ec61745d1bf5cf7082504199b0c1b8df823565a23133fc4d87
+  sha256: ca2c3f0947036869a5933c0a40a05661bc609b16f23d78c49d94ec7631342aad
 - path: assets/characters/garam/rising-slash-main/rising-slash-main.animation.json
   source_path: assets/characters/garam/animations/light-leather/rising-slash/rising-slash-main.animation.json
-  sha256: 4481038600937c92bf53bcbb07a1a3b5a1332f0eb4762175aef7858fb46664db
+  sha256: 28de73bc765b6154648ce87333d365f55c4ee035f530717e0f28809ca5f12966
 - path: assets/characters/garam/thrust-main/thrust-main.png
   source_path: assets/characters/garam/animations/light-leather/thrust/thrust-main.png
-  sha256: 80fa357545cfbee7efcef91ceaad20b56325a7b0bbce3be17f35bb11d472b026
+  sha256: 77963261b7822f361ddbe345be4d02443f59de818c3b65e39dfa5d4601095216
 - path: assets/characters/garam/thrust-main/thrust-main.animation.json
   source_path: assets/characters/garam/animations/light-leather/thrust/thrust-main.animation.json
-  sha256: e60fb7e98731b216f931323abf0ad595cb08783bf8d5a12b324d106e1713c8eb
+  sha256: 886225d69b3afb9d334f682263973426cc5fbf04e18fd8ad612a0184a29b7f49
 - path: assets/characters/garam/strong-strike-main/strong-strike-main.png
   source_path: assets/characters/garam/animations/light-leather/strong-strike/strong-strike-main.png
-  sha256: 107b3cd1e3f0623325db4e668b841d0e5aeeab85d78038e1d24a08c8219073ce
+  sha256: 40d11713e902e8a56cced9691d5b48676571a50931073b5e0000a946a977643a
 - path: assets/characters/garam/strong-strike-main/strong-strike-main.animation.json
   source_path: assets/characters/garam/animations/light-leather/strong-strike/strong-strike-main.animation.json
-  sha256: 57d83367cea64359ced5beb7188a1150116342dcd7fc410d83b6a98dee9a7f5e
+  sha256: 8fd1f076b5a10953146a17abeea343121ada45d8705cc846c814be17cea94b9a
 - path: assets/characters/guild-novice/animations/idle/idle-main.png
   source_path: assets/characters/guild-novice/animations/idle/idle-main.png
-  sha256: 09a97ed1d09a6290b33ac1dd4e9c72bb6418124fc5067693af268a8d23dfa149
+  sha256: 5bc59b08cc28d1f4f5934639c916b0f152af698a1411f5c55ef4c7b5e6d351da
 - path: assets/characters/guild-novice/animations/idle/idle-main.animation.json
   source_path: assets/characters/guild-novice/animations/idle/idle-main.animation.json
-  sha256: b090133c41d8a55c3068ec8a6a2604b49c52dd8ca1dd24596c6de2776c44c22d
+  sha256: 3bd2a5d8669e10fc0450ada6ab9c234d3aa96d7696865b554b9b7687b3ef6c2b
 - path: assets/characters/guild-novice/animations/walk/walk-main.png
   source_path: assets/characters/guild-novice/animations/walk/walk-main.png
-  sha256: 11092fa08af42969b08766e0f060d1a8ddd786ba5547b13699800894e6a9a8f4
+  sha256: e4f3b55800bfa7867d3fd84ac998e24fb2f1178f510f61d5ca7167f40d2c39e9
 - path: assets/characters/guild-novice/animations/walk/walk-main.animation.json
   source_path: assets/characters/guild-novice/animations/walk/walk-main.animation.json
-  sha256: 02795fb1da8e5a8eb93fce6f1ddb18134cbfcee3d7e90498e8bbde4f6fb58da1
+  sha256: c5966532373a8f18541d52071d92ba1cfa9cfc8d5a5d6bc50a99ffd8e9249054
 - path: assets/characters/guild-novice/animations/attack/attack-main.png
   source_path: assets/characters/guild-novice/animations/attack/attack-main.png
-  sha256: bfa1f2d0e571cc3b67cabfd728a91aa4b8a56f40f7796bd2f4436c75d490f11f
+  sha256: e865c1fe9d1f779632bd00ad4ae401fc9e967868038ce12ae8a457c41900cd4f
 - path: assets/characters/guild-novice/animations/attack/attack-main.animation.json
   source_path: assets/characters/guild-novice/animations/attack/attack-main.animation.json
-  sha256: 9b13b2fc38f6ffa84b3fd7a356ee88b64f4db42b2bb5ecf44263e5bc3f1b8fb1
+  sha256: 1fe4ddd1ed32e04cf2024ba0865492ff62a1398cc09b062ba63cc50de06a2987
 - path: assets/characters/guild-novice/animations/hurt/hurt-main.png
   source_path: assets/characters/guild-novice/animations/hurt/hurt-main.png
   sha256: 758b054df7456c559c0fe6f7d01d14638f0bbf625c6c06b9fb2128d3201abe4f
@@ -1035,16 +1035,16 @@ files:
   sha256: 0aa17ee827f908306a7849773951ba98b8a34516680ce073dd5e55cb8559b190
 - path: assets/characters/guild-novice/animations/ready/ready-main.png
   source_path: assets/characters/guild-novice/animations/ready/ready-main.png
-  sha256: ad692870e573e68053519a3ad12107e4e2f46cce116540835d8ff0ccfc995239
+  sha256: 1e33836e86e8b872d8089f1dc32f85c68dc2efa82e27628d84dd0cd562d2b792
 - path: assets/characters/guild-novice/animations/ready/ready-main.animation.json
   source_path: assets/characters/guild-novice/animations/ready/ready-main.animation.json
-  sha256: 2abfe5c2b43a027ece9790d9e03662d0ed7973b39bbe058b8875cb4e639103af
+  sha256: 32377ffab6c2a36ac9c0aaec9fbbca88de7b0dc87665c73c588e70ed1d0462b9
 - path: assets/characters/garam/boxing-v1/boxing-v1.png
   source_path: assets/characters/garam/animations/light-leather/boxing/boxing-v1.png
-  sha256: c0b2d3ef8bb12df2f76782ea65a746da76bb0a35d0c93c414965b9178c447fd8
+  sha256: ca94ccbd8ecbcf0cf0d1f97e7866b961d81c3b31a7d52ab20c0566bc4d7fe392
 - path: assets/characters/garam/boxing-v1/boxing-v1.animation.json
   source_path: assets/characters/garam/animations/light-leather/boxing/boxing-v1.animation.json
-  sha256: c15cc10f4a0ebae7546315728ed13322714182aba3fbcf3bc84cb187cb456896
+  sha256: c50a9b71d4173f0e53580221796baff3b8a4acc78e78da8e51cc3a9e7d2b08c8
 - path: assets/effects/battle/healing-v1.png
   source_path: assets/sprites/effects/battle/healing-v1.png
   sha256: 871563e3c3703f0b3cf41ee06e3ff353b4c22d6ed05896cfd95d6d0b6fcae8b0
@@ -1077,10 +1077,10 @@ files:
   sha256: e7ef91ac41e41ab114a8ad446c2c5f3feee2aa1633c1599d8699517719981feb
 - path: assets/characters/garam/longsword-slash-v1/slash-v1.animation.json
   source_path: assets/characters/garam/animations/light-leather/longsword-slash/slash-v1.animation.json
-  sha256: b516308b1bb6c3508576fd4b2e7d24c0b802cf01101718da80a31bc9824ada39
+  sha256: 8190dbf1cc597958c380ac113a2058b5fceea3032cb103451ac7c46621595f52
 - path: assets/characters/garam/longsword-slash-v1/slash-v1.png
   source_path: assets/characters/garam/animations/light-leather/longsword-slash/slash-v1.png
-  sha256: 5481253ed6e58b3436cc79d423550ec53e1c66b17edf153f9cba14651897c213
+  sha256: d06d8cb4d2117bbb1b869efcd9c72318da9d5fe241faf51196a62aca02f913f8
 - path: assets/monsters/registered/field-rabbit/idle-v1/sheet.png
   source_path: assets/sprites/monsters/registered/field-rabbit/idle-v1/sheet.png
   sha256: e7aee9f5f9ed5cc8d3294d616beef276bc3a78cc06830622cb3b014061ca151c
@@ -1587,10 +1587,10 @@ files:
   sha256: fbe8cfb7e1c030aa0c9a413ffd90a2a8c458501daae0e8289d36b98da4fb33e1
 - path: assets/characters/doyun/animations/hurt/hurt-main.png
   source_path: assets/characters/doyun/animations/hurt/hurt-main.png
-  sha256: c4872359ab0a9456fd2543bf637040831158127526af5dd47f92edbcc8c046e5
+  sha256: ec2e2d14fecfe6b6389f92240f6f7f34eab7e59b79a36fad91784fec97af79f6
 - path: assets/characters/doyun/animations/hurt/hurt-main.animation.json
   source_path: assets/characters/doyun/animations/hurt/hurt-main.animation.json
-  sha256: a792c2b4ea7264595366fd6dd972d113342c74515cc0bdfe4be7ab61c8a810e9
+  sha256: 8dc7b5d7c9b11f1d7b11c302585ec5cd4c5ea73035c3a3e423ef9560aff177c9
 - path: assets/characters/doyun/animations/ready/ready-v1.png
   source_path: assets/characters/doyun/animations/ready/ready-v1.png
   sha256: f0a4284b92dbe78071760443485e522cf4f9df3b0aa175aa4ba81c4209ec088b
@@ -1599,10 +1599,10 @@ files:
   sha256: b6e39653eeaf863329bb941f436b7cd80d762e3244c2b0071787c197512c9552
 - path: assets/characters/raon/animations/hurt/hurt-main.png
   source_path: assets/characters/raon/animations/hurt/hurt-main.png
-  sha256: a0d6ce422560988e8bac04a8a35c1429f7a24f9c91631dc15da97a65f20ffced
+  sha256: 06c42cc13add9ab5a55bb7ee7b6c80ba42cad6e249d9ba31ea24c93f933881ae
 - path: assets/characters/raon/animations/hurt/hurt-main.animation.json
   source_path: assets/characters/raon/animations/hurt/hurt-main.animation.json
-  sha256: 5155525bb6ec6a0434665ac8793bb0f13f6ce96d41b7c72307add7d6291bfcce
+  sha256: 89400345336dc49f432fc03655129a9e92b47b059af5cef6451dd64b76fec2ff
 - path: assets/characters/raon/animations/ready/ready-v1.png
   source_path: assets/characters/raon/animations/ready/ready-v1.png
   sha256: 265aac1de837523f155044e014dd92c04d500b9aa70307135602d7e9f4615b5f
@@ -1611,10 +1611,10 @@ files:
   sha256: f0efd5f1b32a647d772d7ea9b9900adbdc2ec3db8d9b9979bf1b5cc18637b6be
 - path: assets/characters/mire/animations/hurt/hurt-main.png
   source_path: assets/characters/mire/animations/hurt/hurt-main.png
-  sha256: de37204fc11f17cab672b483f9cca50450cbf01571e3a5494477f2827ffd2a31
+  sha256: af4afe509985bb02ddc860e40f00ab84e3e4408077af8dab82af9f07130e3bc6
 - path: assets/characters/mire/animations/hurt/hurt-main.animation.json
   source_path: assets/characters/mire/animations/hurt/hurt-main.animation.json
-  sha256: 7865b13110c91f44f08e8c65398c7c1646fc1d87ac3b6e41f8e8ff1435216216
+  sha256: 49556dd3867e29dda1be029f027c49f44b4a4a3234838bacfc2002423265806e
 - path: assets/characters/mire/animations/ready/ready-v1.png
   source_path: assets/characters/mire/animations/ready/ready-v1.png
   sha256: 3e87f4209fbce4abcb1fa19bccb5b9ca8861bb1f9a5ddba4b35655f194518276
@@ -1647,10 +1647,10 @@ files:
   sha256: 544d9d424da580e074bfd439ffeb2bf7ed67bb2a8b7225a39c12f00a108dc444
 - path: assets/monsters/registered/serk/attack-main/sheet.png
   source_path: assets/sprites/monsters/registered/serk/attack-main/sheet.png
-  sha256: 7a3a50a2cfe5d0cc9ab1d4797799891a6f13bda9aab5951ca004257e638c0716
+  sha256: 25f8e03f430fa2e4d24c4417183fe880b1f2c952841423031fd05b3074f4d071
 - path: assets/monsters/registered/serk/attack-main/sheet.animation.json
   source_path: assets/sprites/monsters/registered/serk/attack-main/sheet.animation.json
-  sha256: 047e8333b2a658cdc078b9dbcbe67034343cedf85c309198934ee32de3f5341a
+  sha256: 641a491b403549e9faa8c12336aa5af5d6647f8f2d189e3f21a3350902802653
 - path: assets/monsters/registered/serk/idle-v1/sheet.png
   source_path: assets/sprites/monsters/registered/serk/idle-v1/sheet.png
   sha256: 766ec4fda2d438225a8770def22de891c879760191ab86e46f9a08875ce20d1b
@@ -1737,10 +1737,10 @@ files:
   sha256: d26210cfe328fdab385daa4ff256ff2b1877eb6e9700fc47e4bf566c47fe161f
 - path: assets/characters/doyun/animations/attack/attack-v1.png
   source_path: assets/characters/doyun/animations/attack/attack-v1.png
-  sha256: 238004772d129fba9e2d10dbee97269d19277cc8394a08235c10924158304bf6
+  sha256: 3260136697273ac35d249ce41cbdc5b4988e4aaf07c4404ba84decec8f2cb99d
 - path: assets/characters/doyun/animations/attack/attack-v1.animation.json
   source_path: assets/characters/doyun/animations/attack/attack-v1.animation.json
-  sha256: af66ebdaf6fff8c9f475be006799d1dc715383a6f759b9f2197db618bbf5bd55
+  sha256: 256ec9a0c40e5fe497806d67f87853bbc102614aab40f4703c7b3fb32edf96c1
 - path: assets/monsters/registered/captain/attack-v1/sheet.png
   source_path: assets/sprites/monsters/registered/captain/attack-v1/sheet.png
   sha256: 908d5260c4e5510efef71deeeb5ac1cfbf7197b545698e0f242df2197c64f917
