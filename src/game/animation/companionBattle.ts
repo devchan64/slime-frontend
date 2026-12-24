@@ -3,7 +3,7 @@ import {companionBattleCatalog} from './companion-battle-catalog';
 import {resolveActorBodyHeight} from './actorBodyHeight';
 import {CellAnimation} from './cellAnimation';
 
-function companionSheet(direction:'down_left'|'down_right',binding:NonNullable<typeof companionBattleCatalog[number]['attack'|'ready']>){
+function companionSheet(direction:'down_left'|'down_right',binding:NonNullable<typeof companionBattleCatalog[number]['attack'|'ready'|'hurt']>){
   const {meta,source,clipId,url}=binding;
   const animation=new CellAnimation(meta);
   const clip=animation.data.clips.find(entry=>entry.clipId===clipId);
@@ -25,8 +25,9 @@ function createSheets(id:string){
   if(!actions?.idle.sheet.transparent)return;
   const currentBattleBinding=companionBattleBindings.get(id);
   const attack=currentBattleBinding?.attack && companionSheet(currentBattleBinding.direction,currentBattleBinding.attack);
+  const hurt=currentBattleBinding?.hurt && companionSheet(currentBattleBinding.direction,currentBattleBinding.hurt);
   const ready=currentBattleBinding?.ready && companionSheet(currentBattleBinding.direction,currentBattleBinding.ready);
-  return {idle:boardSheet(actions.idle),...(actions.walk?.sheet.transparent?{walk:boardSheet(actions.walk)}:{}),...(ready?{ready}:{}),...(attack?{attack}:{})};
+  return {idle:boardSheet(actions.idle),...(actions.walk?.sheet.transparent?{walk:boardSheet(actions.walk)}:{}),...(ready?{ready}:{}),...(attack?{attack}:{}),...(hurt?{hurt}:{})};
 }
 
 const cache=new Map<string,ReturnType<typeof createSheets>>();

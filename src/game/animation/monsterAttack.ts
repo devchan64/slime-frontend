@@ -29,7 +29,7 @@ export function queueBattleActionAssets(currentRenderScene: Phaser.Scene, curren
   const queuedCompanions=new Set(currentBattleState.units.map(unit=>resolveStoryActorId(battleCompanionId(unit))));
   for(const id of queuedCompanions){
     const sheets=companionBattleSheets(id);
-    if(sheets)for(const sheet of [sheets.idle,sheets.walk,sheets.ready,sheets.attack]){
+    if(sheets)for(const sheet of [sheets.idle,sheets.walk,sheets.ready,sheets.attack,sheets.hurt]){
       if(sheet&&!currentRenderScene.textures.exists(sheet.key))currentRenderScene.load.image(sheet.key,sheet.url);
     }
   }

@@ -1021,6 +1021,12 @@ files:
 - path: assets/characters/guild-novice/animations/walk/walk-main.animation.json
   source_path: assets/characters/guild-novice/animations/walk/walk-main.animation.json
   sha256: 02795fb1da8e5a8eb93fce6f1ddb18134cbfcee3d7e90498e8bbde4f6fb58da1
+- path: assets/characters/guild-novice/animations/hurt/hurt-main.png
+  source_path: assets/characters/guild-novice/animations/hurt/hurt-main.png
+  sha256: 758b054df7456c559c0fe6f7d01d14638f0bbf625c6c06b9fb2128d3201abe4f
+- path: assets/characters/guild-novice/animations/hurt/hurt-main.animation.json
+  source_path: assets/characters/guild-novice/animations/hurt/hurt-main.animation.json
+  sha256: 0aa17ee827f908306a7849773951ba98b8a34516680ce073dd5e55cb8559b190
 - path: assets/characters/guild-novice/animations/ready/ready-main.png
   source_path: assets/characters/guild-novice/animations/ready/ready-main.png
   sha256: ad692870e573e68053519a3ad12107e4e2f46cce116540835d8ff0ccfc995239

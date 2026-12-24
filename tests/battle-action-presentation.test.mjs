@@ -472,12 +472,13 @@ test('전투와 관전에서 밀치기·강베기·견제 베기의 시트와 �
   }
 });
 
-test('초보 길드원 NPC는 전투와 관전에서 야외 대기 대신 창 준비 시트를 쓴다',async()=>{
+test('초보 길드원 NPC는 전투와 관전에서 창 준비와 피격 시트를 쓴다',async()=>{
   const {outputFiles}=await build({stdin:{contents:`
+    export {battleActionSheets,planActionSheets} from './src/game/battle/actionSheets';
     export {battleCompanionId} from './src/game/battle/unitAppearance';
     export {companionPresentationSheets,companionBattleSheets} from './src/game/animation/companionBattle';
-  `,resolveDir:process.cwd()},bundle:true,write:false,format:'esm',define:{'import.meta.url':JSON.stringify(import.meta.url)}});
-  const {battleCompanionId,companionPresentationSheets,companionBattleSheets}=await import('data:text/javascript;base64,'+Buffer.from(outputFiles[0].text).toString('base64'));
+  `,resolveDir:process.cwd()},loader:{".yaml":"text"},bundle:true,write:false,format:'esm',define:{'import.meta.url':JSON.stringify(import.meta.url)}});
+  const {battleActionSheets,planActionSheets,battleCompanionId,companionPresentationSheets,companionBattleSheets}=await import('data:text/javascript;base64,'+Buffer.from(outputFiles[0].text).toString('base64'));
   const actor=battleCompanionId({npcRole:'guildNovice'});
   assert.equal(actor,'guild-novice');
   assert.equal(battleCompanionId({name:'초보 길드원'}),undefined);
@@ -487,4 +488,12 @@ test('초보 길드원 NPC는 전투와 관전에서 야외 대기 대신 창 �
   assert.notEqual(battle.idle,field.idle);
   assert.equal(battle.idle.clipId,'ready.down_right');
   assert.equal(battle.idle.clip.frames.length,12);
+  const hurt=battleActionSheets('human',battle).hurt;
+  assert.equal(hurt.clipId,'hurt.down_right');
+  assert.equal(hurt.clip.loop,false);
+  assert.equal(hurt.clip.frames.length,6);
+  const result={action:'ATTACK',targetId:'t',damage:5};
+  const plan=target=>planActionSheets('human',undefined,'human',result,undefined,'human',target);
+  assert.equal(plan(battle).hurtDuration,833);
+  assert.equal(plan(undefined).hurtDuration,0);
 });

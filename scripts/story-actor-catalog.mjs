@@ -103,7 +103,7 @@ function updateCatalog(output,source,check,message){
 // 대기와 걷기는 스토리와 같은 카탈로그에서 읽고 전투 준비와 공격을 추가한다.
 export function prepareCompanionBattleCatalog(ledger,output,check){
   const bindings=[...ledger.stories.values()];
-  const battleActionBindings=bindings.filter(entry=>entry.context==='battle'&&['ready','attack'].includes(entry.action));
+  const battleActionBindings=bindings.filter(entry=>entry.context==='battle'&&['ready','attack','hurt'].includes(entry.action));
   const lines=["// prepare:sprite-assets로 생성한 동료 전투 시트", "import {sheets} from './ledger.generated';",'export const companionBattleCatalog = ['];
   for(const actorId of [...new Set(battleActionBindings.map(entry=>entry.actorId))].sort()){
     const idle=bindings.find(entry=>entry.actorId===actorId&&entry.context==='story'&&entry.action==='idle');

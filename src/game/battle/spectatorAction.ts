@@ -48,7 +48,7 @@ export function createSpectatorRenderer(context:CanvasRenderingContext2D,mapId:s
     const idle=sheets.idle.animation.data;
     const scale=(action:'idle'|'attack'|'hurt',version:string,frameHeight:number)=>spectatorSpriteScale({
       kind,profileId,referenceHeight:baseHeight,frameHeight:spectatorCombatFrameHeight(sheetId,action,frameHeight),standingFrameHeight:idle.frames[0].rect.height,action,version,
-      companionBodyHeight:(action==='attack'?companion?.attack:companion?.idle)?.bodyHeight,
+      companionBodyHeight:companion?.[action]?.bodyHeight,
       humanIdleHeight:HUMAN_READY_BODY_HEIGHT,humanAttackHeight:humanAttackHeight(sheets.attack?.key),
     });
     function bounds(){
@@ -65,7 +65,7 @@ export function createSpectatorRenderer(context:CanvasRenderingContext2D,mapId:s
     const units=actor===target?[actor]:[actor,target];
     const people=units.map((unit,index)=>participant(unit,units.length===2&&actor.side===target.side?index===0:unit.side==='ally',index===0?scene:undefined));
     const plan=planActionSheets(people[0].actorKind,people[0].companion,people[1]?.actorKind,
-      {action:scene.action,presentationMotion:scene.motion,...publicHitResults(scene)},undefined,people[0].sheetId);
+      {action:scene.action,presentationMotion:scene.motion,...publicHitResults(scene)},undefined,people[0].sheetId,people[1]?.companion);
     if(plan.totalDuration>settings.maximumDurationMs)throw Error('관전 연출 재생 한도 초과');
     const effect=load(scene.motion==='support'?BATTLE_HEALING_SOURCE_URL:BATTLE_IMPACT_SOURCE_URL);
     const images=[background,effect,...people.map(person=>imageFor(person.sheets.idle))];
