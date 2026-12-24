@@ -112,7 +112,7 @@ export function DeveloperToolsPanel({gameSessionClient,actionsAreDisabled,childr
   currentActiveReference.current=true;
   void gameSessionClient.request('/v1/developer/capabilities').then(currentCapabilities=>{
    if(matchesCurrentDeveloperSession()&&currentCapabilities.accountId===currentOwnerContext.current.owner&&currentCapabilities.targetScope==='SELF'){setCurrentAccessAllowed(true);onAccessVerified?.();}
-  }).catch(currentAccessError=>{if(matchesCurrentDeveloperSession()&&(!(currentAccessError instanceof ApiError)||currentAccessError.status!==403))setCurrentNoticeMessage(currentAccessError as Error);});
+  }).catch(currentAccessError=>{if(matchesCurrentDeveloperSession()&&(!(currentAccessError instanceof ApiError)||![403,404].includes(currentAccessError.status)))setCurrentNoticeMessage(currentAccessError as Error);});
   return()=>{currentActiveReference.current=false;};
  },[]);
  const currentQuantityValue=Number(currentQuantityInput);

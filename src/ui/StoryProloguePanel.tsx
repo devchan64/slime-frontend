@@ -126,6 +126,7 @@ export function StoryProloguePanel({currentPlayerData, currentFieldMap, actionsA
   const destination = currentSceneProgress?.destination;
   const route = destination && destination.mapId === currentFieldMap.id ? storyDestinationRoute(currentPlayerData.position, destination, currentFieldMap, storyDestinationRegion(currentSceneProgress)) : null;
   const sceneActionsDisabled = storyCommandPending || actionsAreDisabled || currentPlayerData.mode !== 'FIELD';
+  const optionalCompanions = currentSceneProgress?.optionalCompanions ?? [];
   const currentPendingRewards = currentPlayerData.storyPendingRewards ?? [];
   const pendingRewardSection = currentPendingRewards.length > 0 && <section class="story-reward-notice" aria-live="polite">
     <p>{t('journal.storyRewardsPending', {count:currentPendingRewards.length, amount:currentPendingRewards.reduce((sum, reward) => sum + reward.moneyP, 0)})}</p>
@@ -169,11 +170,11 @@ export function StoryProloguePanel({currentPlayerData, currentFieldMap, actionsA
       style={{width:'100%', maxHeight:'32vh', objectFit:'contain'}} />}
     <div class="story-scene-meta">
       {currentSceneProgress?.locationLabel && <span>{currentSceneProgress.locationLabel}</span>}
-    {currentSceneProgress && !currentSceneProgress.presentation?.hideParty && (currentSceneProgress.fixedCompanion || currentSceneProgress.optionalCompanions.length > 0) &&
+    {currentSceneProgress && !currentSceneProgress.presentation?.hideParty && (currentSceneProgress.fixedCompanion || optionalCompanions.length > 0) &&
       <span>{t('journal.optionalCompanions', {names: [
         ...(currentSceneProgress.fixedCompanion ? [t(currentSceneProgress.fixedCompanion === 'raon' ? 'journal.raon' : 'journal.doyun')] : []),
         ...(currentSceneProgress.mireJoined ? [t('journal.mire')] : []),
-        ...currentSceneProgress.optionalCompanions.map(companion => companion.sourceKind==='GUILD'?t('formation.noviceName'):companion.name),
+        ...optionalCompanions.map(companion => companion.sourceKind==='GUILD'?t('formation.noviceName'):companion.name),
       ].join(', ')})}</span>}
     </div>
     {currentStoryError && <p role="alert">{noticeText(currentStoryError, locale, t)}</p>}

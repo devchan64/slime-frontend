@@ -1,6 +1,8 @@
+import {LocalizedError} from './notice';
 import {readCognitoProviderOrigin} from './cognito-tokens.mjs';
-const currentProviderDomain = import.meta.env?.VITE_COGNITO_DOMAIN;
-const currentClientIdentifier = import.meta.env?.VITE_COGNITO_CLIENT_ID;
+export const usesLocalCognito = import.meta.env?.DEV && import.meta.env?.MODE === "game-cognito";
+export const currentProviderDomain = usesLocalCognito ? "http://127.0.0.1:18765" : import.meta.env?.VITE_COGNITO_DOMAIN;
+export const currentClientIdentifier = usesLocalCognito ? "slime-local-game" : import.meta.env?.VITE_COGNITO_CLIENT_ID;
 const pendingAuthorizationKey = "slime.cognito.authorization";
 
 export class InvalidAuthorizationRequestError extends Error {}
@@ -14,8 +16,23 @@ function encodeAuthorizationBytes(currentRandomBytes: Uint8Array) {
   return btoa(String.fromCharCode(...currentRandomBytes)).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
 }
 
+async function checkLocalLoginReadiness() {
+  if (import.meta.env.VITE_API_BASE_URL) throw new LocalizedError("auth.localOriginRequired");
+  try {
+    const currentHealthResponse = await fetch("/v1/auth/local/ready", {
+      credentials: "omit", redirect: "error", cache: "no-store", signal: AbortSignal.timeout(3000),
+    });
+    if (currentHealthResponse.status === 404) throw new LocalizedError("auth.localModeMismatch");
+    if (currentHealthResponse.ok && (await currentHealthResponse.json())?.ready === true) return;
+  } catch (currentHealthError) {
+    if (currentHealthError instanceof LocalizedError) throw currentHealthError;
+  }
+  throw new LocalizedError("auth.localUnavailable");
+}
+
 export async function startCognitoLogin(currentAuthenticationAction: "login" | "signup" = "login", currentInterfaceLanguage: "ko" | "en" = "ko") {
   const currentAuthorizeUrl = createProviderUrl(currentAuthenticationAction === "signup" ? "/signup" : "/oauth2/authorize");
+  if (usesLocalCognito) await checkLocalLoginReadiness();
   const currentRequestState = encodeAuthorizationBytes(crypto.getRandomValues(new Uint8Array(32)));
   const currentCodeVerifier = encodeAuthorizationBytes(crypto.getRandomValues(new Uint8Array(32)));
   const currentChallengeDigest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(currentCodeVerifier));
@@ -41,6 +58,8 @@ export function consumeCognitoCallback() {
 }
 
 export function finishCognitoLogout() {
+  // 로컬 발급기는 브라우저 세션을 보관하지 않는다. 게임 로그아웃 후 외부 이동이 필요 없다.
+  if (usesLocalCognito) return;
   const currentLogoutUrl = createProviderUrl("/logout");
   currentLogoutUrl.search = new URLSearchParams({client_id: currentClientIdentifier, logout_uri: location.origin + "/"}).toString();
   location.assign(currentLogoutUrl.href);

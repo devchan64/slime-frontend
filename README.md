@@ -64,6 +64,26 @@ Pretendard 1.3.9와 Noto Serif KR의 Fontsource 5.3.2로 기록한다.
 
 전투필드 검수 화면과 테스트는 공개 샘플 `src/dev/community-battlefield.json`을 사용한다. `npm run prepare:battlefield-preview`로 샘플을 읽어 확인한다.
 
+## 개발용 Cognito 로그인
+
+비공개 개발 환경은 npm run dev -- --mode game-cognito로 실행한다. 127.0.0.1의 18765 포트에서 로컬 인증 서비스를 실행하고 18080 포트에는 개발 세션 교환이 가능한 게임 API를 연결한다. localhost:8080과 127.0.0.1:8080만 허용하며 VITE_API_BASE_URL은 비워 둔다.
+
+로그인과 회원가입은 /v1/auth/local/ready에서 준비 완료를 확인한 경우에만 인증 페이지를 연다. 오류가 발생하면 TUI의 cognito와 api 상태를 확인하고 다시 시도한다. 로컬 로그아웃은 인증 서버에 다시 접속하지 않는다.
+
+PKCE 인증 결과는 /v1/auth/local/session에서 한 번만 교환한다. 게임 요청에는 발급된 게임 세션만 사용하며 한 시간 후 다시 로그인한다. 기존 캐릭터가 없는 계정은 이름을 확인한 뒤 직접 생성한다. 사용자 전용 test에는 비밀번호가 필요하고 가입된 검수용 test00~test09는 아이디만 입력한다. 공식 Cognito와 공개 샘플은 각각 기존 모드를 사용한다.
+
+## PostgreSQL 개발 서버 자체 계정
+
+slime-server의 개발 API와 worker를 준비하고 아래 명령으로 기존 게임 화면을 연다.
+
+~~~bash
+npm run dev -- --mode game-dev
+~~~
+
+http://localhost:8080/ 또는 http://127.0.0.1:8080/ 에서만 사용한다. VITE_API_BASE_URL은 비워 두고 Vite의 로컬 프록시를 사용한다. 개발 서버에 계정이 없다면 slime-server에서 관리자가 bash scripts/dev_game.sh account visitor를 실행하고 비밀번호를 입력한다. visitor는 예시 이름이다.
+
+첫 로그인에서 캐릭터가 없으면 이름을 입력해 생성한다. 토큰은 메모리에만 보관하고 만료 시 다시 로그인한다. 이 모드는 로컬 Cognito나 기존 Cognito 계정을 사용하지 않는다. community 모드는 공개 샘플 화면을 유지한다.
+
 ## 공식 서버 연결과 기본 개발 모드
 
 아래 명령은 기본 게임 API와 Cognito 설정을 사용하는 개발 환경용이다. 커뮤니티 계정은 위 `--mode community`로 접속한다.

@@ -500,3 +500,7 @@ test('수리대 도착 시 이동 버튼 대신 큰 망치 획득 명령을 표�
   await Promise.resolve();
   assert.deepEqual(sent,[eventMaze.pickupAction]);
 });
+
+test('동료 목록이 없는 필드 응답도 스토리 패널을 표시한다',()=>{
+ assert.doesNotThrow(()=>renderOpeningPanel({storyProloguePending:false,storyPrologue:{fixedCompanion:'raon'}}));
+});

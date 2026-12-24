@@ -1,0 +1,99 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {build} from 'esbuild';
+
+async function loadAccountClient(currentEnvironmentValues) {
+  const currentClientBuild = await build({
+    entryPoints:['src/client/api.ts'], bundle:true, write:false, format:'esm', platform:'node',
+    define:{'import.meta.env':JSON.stringify(currentEnvironmentValues)},
+    plugins:[{name:'test-locale',setup(currentBuildContext){
+      currentBuildContext.onResolve({filter:/^\.\.\/i18n$/},()=>({path:'locale',namespace:'test'}));
+      currentBuildContext.onLoad({filter:/.*/,namespace:'test'},()=>({contents:'export const getLocale=()=>"ko";'}));
+    }}]
+  });
+  const {Client} = await import('data:text/javascript;base64,' + Buffer.from(currentClientBuild.outputFiles[0].contents).toString('base64'));
+  const currentTestClient = new Client();
+  currentTestClient.connect = async () => {};
+  return currentTestClient;
+}
+
+test('자체 계정은 로컬 game-dev에서만 인증하고 첫 캐릭터를 명시적으로 생성한다', async currentTestContext => {
+  globalThis.location = new URL('http://localhost:8080');
+  currentTestContext.after(() => {delete globalThis.location;});
+  const receivedApiRequests = [];
+  let hasCreatedPlayer = false;
+  const currentTestSession = {user_id:'player',generation:2};
+  currentTestContext.mock.method(globalThis, 'fetch', async (currentRequestPath,currentRequestOptions) => {
+    receivedApiRequests.push(currentRequestPath);
+    if (currentRequestPath === '/v1/auth/community/login') {
+      assert.equal(currentRequestOptions.headers.Authorization, undefined);
+      assert.deepEqual(JSON.parse(currentRequestOptions.body),{login_name:'visitor', password:'test-input'});
+      return Response.json({access_token:'test-token',user_id:'owner',expires_in:3600});
+    }
+    assert.equal(currentRequestOptions.headers.Authorization, 'Bearer test-token');
+    if (currentRequestPath === '/v1/auth/me') return Response.json(currentTestSession);
+    if (currentRequestPath === '/v1/game/state') return hasCreatedPlayer
+      ? Response.json({protocolVersion:2, generation:2, messages:[], serverTime:1, me:{id:'player'}})
+      : Response.json({code:'PLAYER_REQUIRED'},{status:409});
+    if (currentRequestPath === '/v2/players/me') {
+      const currentCreationBody = JSON.parse(currentRequestOptions.body);
+      assert.equal(currentCreationBody.expectedVersion,0);
+      assert.equal(currentCreationBody.nickname,'슬라임');
+      assert.ok(currentCreationBody.requestId);
+      hasCreatedPlayer = true;
+      return Response.json({ok:true});
+    }
+    if (currentRequestPath === '/v1/auth/logout') return new Response(null,{status:204});
+    assert.fail(currentRequestPath);
+  });
+  for (const currentEnvironmentValues of [{DEV:false,MODE:'game-dev'},{DEV:true,MODE:'development'},
+    {DEV:true,MODE:'community'},{DEV:true,MODE:'game-dev',VITE_API_BASE_URL:'https://example.invalid'}]) {
+    const currentBlockedClient = await loadAccountClient(currentEnvironmentValues);
+    await assert.rejects(currentBlockedClient.loginDevelopmentAccount('visitor','test-input'), /localOriginRequired/);
+  }
+  assert.equal(receivedApiRequests.length,0);
+  const currentGameClient = await loadAccountClient({DEV:true,MODE:'game-dev'});
+  assert.equal(await currentGameClient.loginDevelopmentAccount('visitor','test-input'),'create');
+  assert.equal(currentGameClient.tokens,null);
+  assert.equal(hasCreatedPlayer,false);
+  assert.equal(await currentGameClient.createDevelopmentPlayer('슬라임'),true);
+  assert.equal(currentGameClient.tokens.user_id,'player');
+  assert.equal(await currentGameClient.logout(),true);
+  assert.equal(currentGameClient.tokens,null);
+  assert.equal(await currentGameClient.loginDevelopmentAccount('visitor','test-input'),true);
+  await currentGameClient.logout();
+  currentTestSession.generation++;
+  await assert.rejects(currentGameClient.loginDevelopmentAccount('visitor','test-input'), /invalidAccountSession/);
+  assert.equal(currentGameClient.tokens,null);
+});
+
+test('game-cognito는 로컬 PKCE 토큰을 1회 교환하고 게임 API에는 세션 토큰만 사용한다', async currentTestContext => {
+  globalThis.location = new URL('http://localhost:8080');
+  globalThis.window = {location};
+  currentTestContext.after(() => {delete globalThis.location; delete globalThis.window;});
+  const currentGameClient = await loadAccountClient({DEV:true, MODE:'game-cognito'});
+  const receivedApiPaths = [];
+  currentTestContext.mock.method(globalThis, 'fetch', async (currentRequestPath, currentRequestOptions) => {
+    receivedApiPaths.push(currentRequestPath);
+    if (currentRequestPath === 'http://127.0.0.1:18765/oauth2/token') {
+      assert.equal(currentRequestOptions.body.get('client_id'),'slime-local-game');
+      assert.equal(currentRequestOptions.body.get('code_verifier'),'test-verifier');
+      return Response.json({access_token:'local-ticket',refresh_token:'local-refresh',expires_in:900});
+    }
+    if (currentRequestPath === '/v1/auth/local/session') {
+      assert.equal(currentRequestOptions.headers.Authorization,'Bearer local-ticket');
+      return Response.json({access_token:'game-session',user_id:'owner',expires_in:3600});
+    }
+    assert.equal(currentRequestOptions.headers.Authorization,'Bearer game-session');
+    if (currentRequestPath === '/v1/auth/me') return Response.json({user_id:'player',generation:1});
+    if (currentRequestPath === '/v1/game/state')
+      return Response.json({protocolVersion:2, generation:1, messages:[], serverTime:1, me:{id:'player'}});
+    if (currentRequestPath === '/v1/auth/logout') return new Response(null,{status:204});
+    assert.fail(currentRequestPath);
+  });
+  await assert.rejects(currentGameClient.loginDevelopmentAccount('visitor','test-input'), /localOriginRequired/);
+  assert.equal(await currentGameClient.loginWithCognito({code:'test-code',code_verifier:'test-verifier'}),true);
+  assert.equal(currentGameClient.tokens.refresh_token,'');
+  assert.equal(await currentGameClient.logout(),true);
+  assert.equal(receivedApiPaths.length,5);
+});

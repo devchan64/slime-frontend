@@ -7,7 +7,7 @@ export function readCognitoProviderOrigin(domain, clientId) {
   if (origin.href === 'http://127.0.0.1:18765/' && clientId === 'slime-local-game') {
     const localLoginEnabled = typeof window === 'undefined'
       ? typeof process !== 'undefined' && process.env.APP_ENV === 'local' && process.env.SLIME_LOCAL_TEST_LOGIN === '1'
-      : import.meta.env?.DEV && import.meta.env?.VITE_LOCAL_TEST_LOGIN === '1' &&
+      : import.meta.env?.DEV && (import.meta.env?.MODE === 'game-cognito' || import.meta.env?.VITE_LOCAL_TEST_LOGIN === '1') &&
         ['http://localhost:8080','http://127.0.0.1:8080'].includes(window.location.origin);
     if (localLoginEnabled) return origin;
   }

@@ -29,3 +29,10 @@ registerSubtitle: Choose a username and password for your account.
 backToLogin: Back to sign in
 invalidUsername: Use only lowercase letters and digits for your username (up to 40 characters).
 invalidPassword: Use ASCII characters without spaces for your password (up to 128 characters).
+localAccount: Sign in with your development server account.
+firstNickname: First character name
+localOriginRequired: Check the local development origin and API settings.
+invalidAccountSession: Session mismatch. Sign in again.
+invalidLocalCredentials: Check your username and password. Use an account registered on the development server.
+localModeMismatch: The local login API is missing. Check the API mode and setup in the TUI.
+localUnavailable: Local login is unavailable. Check that cognito and api are READY in the TUI and try again.

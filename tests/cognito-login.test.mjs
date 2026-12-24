@@ -49,3 +49,34 @@ test('로컬 발급자 주소는 개발 웹 origin과 명시적 활성화가 함
     if(allowed)assert.equal(check().origin,'http://127.0.0.1:18765');else assert.throws(check);
   }
 });
+
+test('로컬 인증 준비가 완료된 경우에만 PKCE를 시작한다', async currentTestContext => {
+  const currentLoginBuild = await build({entryPoints:['src/client/cognitoLogin.ts'],bundle:true,write:false,format:'esm',
+    define:{'import.meta.env':JSON.stringify({DEV:true,MODE:'game-cognito'})}});
+  const currentLoginModule = await import('data:text/javascript;base64,'+Buffer.from(currentLoginBuild.outputFiles[0].text).toString('base64'));
+  const currentNavigationTargets = [];
+  const pendingLoginRequests = new Map();
+  globalThis.location = {origin:'http://localhost:8080',assign:target=>currentNavigationTargets.push(new URL(target))};
+  globalThis.window = {location};
+  globalThis.sessionStorage = {setItem:(key,value)=>pendingLoginRequests.set(key,value)};
+  currentTestContext.after(()=>{delete globalThis.location;delete globalThis.window;delete globalThis.sessionStorage;});
+  const pendingHealthResponses = [new Response(null,{status:404}),new Response(null,{status:503}),
+    new Response('<html>'),Response.json({ready:false}),null,Response.json({ready:true})];
+  currentTestContext.mock.method(globalThis,'fetch',async (currentHealthPath,currentFetchOptions)=>{
+    assert.equal(currentHealthPath,'/v1/auth/local/ready');
+    assert.equal(currentFetchOptions.credentials,'omit');
+    const currentHealthResponse = pendingHealthResponses.shift();
+    if (!currentHealthResponse) throw new TypeError('offline');
+    return currentHealthResponse;
+  });
+  await assert.rejects(currentLoginModule.startCognitoLogin(),/localModeMismatch/);
+  for (let currentFailureIndex = 0;currentFailureIndex < 4;currentFailureIndex++)
+    await assert.rejects(currentLoginModule.startCognitoLogin('signup'),/localUnavailable/);
+  assert.equal(pendingLoginRequests.size,0);
+  assert.equal(currentNavigationTargets.length,0);
+  await currentLoginModule.startCognitoLogin();
+  assert.equal(currentNavigationTargets[0].origin,'http://127.0.0.1:18765');
+  assert.equal(pendingLoginRequests.size,1);
+  currentLoginModule.finishCognitoLogout();
+  assert.equal(currentNavigationTargets.length,1);
+});

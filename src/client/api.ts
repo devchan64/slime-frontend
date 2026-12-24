@@ -1,4 +1,5 @@
 import {STORY_CHARACTER_TARGET_KEY} from './storyCharacterContract';
+import {currentProviderDomain, currentClientIdentifier, usesLocalCognito} from "./cognitoLogin";
 import {requestCognitoTokens, RetryableTokenError} from "./cognito-tokens.mjs";
 import { watchUserActivity } from "./userActivity";
 import { LocalizedError, type Notice } from './notice';
@@ -8,6 +9,14 @@ export { ApiError } from "./response";
 import type { State, Tokens } from "./types";
 const API_BASE =
   (import.meta.env.VITE_API_BASE_URL as string | undefined) || "";
+export const usesDevelopmentAccounts = import.meta.env?.DEV && import.meta.env?.MODE === "game-dev";
+
+function requireLocalAccountOrigin() {
+  if (!(usesDevelopmentAccounts || usesLocalCognito) || API_BASE ||
+      !["http://localhost:8080", "http://127.0.0.1:8080"].includes(location.origin))
+    throw new LocalizedError("auth.localOriginRequired");
+}
+
 const HEARTBEAT_MS = 10000;
 const SOCKET_RESPONSE_TIMEOUT_MS = 30000;
 const RECONNECT_MAX_MS = 5000;
@@ -80,8 +89,13 @@ export class Client {
         redirect: "error",
         signal: controller.signal,
       };
-      const read = async () => readApiResponse(await fetch(API_BASE + path, options),
-        getLocale(), path === "/v1/game/state" ? "state" : "message");
+      const read = async () => {
+        const currentApiResponse = await fetch(API_BASE + path, options);
+        if (path === "/v1/auth/logout" && currentApiResponse.status === 204) return {};
+        if (path === "/v1/auth/community/login" && currentApiResponse.status === 401)
+          throw new LocalizedError("auth.invalidLocalCredentials");
+        return readApiResponse(currentApiResponse, getLocale(), path === "/v1/game/state" ? "state" : "message");
+      };
       const localProxy = import.meta.env.DEV && !API_BASE;
       let currentResponseValue;
       let currentRequestStarted: number;
@@ -128,15 +142,83 @@ export class Client {
     }
   }
 
-  async loginWithCognito(currentCodeExchange: {code: string, code_verifier: string}): Promise<boolean> {
+  // 최초 캐릭터가 없는 동안에는 소켓이나 게임 요청에 토큰을 노출하지 않는다.
+  private pendingDevelopmentLogin: Tokens | null = null;
+
+  async loginDevelopmentAccount(loginAccountName: string, loginAccountPassword: string) {
+    requireLocalAccountOrigin();
+    if (!usesDevelopmentAccounts) throw new LocalizedError("auth.localOriginRequired");
+    this.disconnect();
+    this.tokens = null;
+    this.state = null;
+    const currentLoginRevision = this.sessionRevision;
+    const currentLoginGrant = await this.request("/v1/auth/community/login",
+      {login_name: loginAccountName, password: loginAccountPassword}, "POST");
+    return this.acceptDevelopmentGrant(currentLoginGrant, currentLoginRevision);
+  }
+
+  private async acceptDevelopmentGrant(currentLoginGrant: Pick<Tokens, "access_token" | "expires_in" | "user_id">,
+      currentLoginRevision: number) {
+    if (currentLoginRevision !== this.sessionRevision) return false;
+    if (typeof currentLoginGrant.access_token !== "string" || !currentLoginGrant.access_token ||
+        !currentLoginGrant.user_id || !(currentLoginGrant.expires_in > 0))
+      throw new LocalizedError("auth.invalidAccountSession");
+    const currentAccountTokens = {access_token: currentLoginGrant.access_token, refresh_token: "",
+      user_id: currentLoginGrant.user_id, expires_in: currentLoginGrant.expires_in};
+    try {
+      return await this.enterDevelopmentSession(currentAccountTokens, currentLoginRevision);
+    } catch (currentLoginError) {
+      if (currentLoginRevision !== this.sessionRevision) return false;
+      if (!(currentLoginError instanceof ApiError && currentLoginError.code === "PLAYER_REQUIRED")) throw currentLoginError;
+      this.pendingDevelopmentLogin = currentAccountTokens;
+      return "create" as const;
+    }
+  }
+
+  async createDevelopmentPlayer(currentPlayerName: string) {
+    requireLocalAccountOrigin();
+    const currentAccountTokens = this.pendingDevelopmentLogin;
+    if (!currentAccountTokens) throw new LocalizedError("auth.invalidAccountSession");
+    const currentLoginRevision = this.sessionRevision;
+    await this.request("/v2/players/me", {nickname: currentPlayerName, expectedVersion: 0,
+      requestId: crypto.randomUUID()}, "POST", currentAccountTokens.access_token);
+    if (currentLoginRevision !== this.sessionRevision) return false;
+    return this.enterDevelopmentSession(currentAccountTokens, currentLoginRevision);
+  }
+
+  private async enterDevelopmentSession(currentAccountTokens: Tokens, currentLoginRevision: number) {
+    const currentAccessToken = currentAccountTokens.access_token;
+    const currentPlayerSession = await this.request("/v1/auth/me", undefined, "GET", currentAccessToken);
+    if (currentLoginRevision !== this.sessionRevision) return false;
+    const currentGameState = await this.request("/v1/game/state", undefined, "GET", currentAccessToken);
+    if (currentLoginRevision !== this.sessionRevision) return false;
+    if (!currentPlayerSession.user_id || currentPlayerSession.user_id !== currentGameState.me?.id ||
+        !Number.isInteger(currentPlayerSession.generation) || currentPlayerSession.generation !== currentGameState.generation)
+      throw new LocalizedError("auth.invalidAccountSession");
+    this.pendingDevelopmentLogin = null;
+    this.acceptServerTimestamp(currentGameState);
+    this.tokens = {...currentAccountTokens, user_id: currentPlayerSession.user_id};
+    this.state = currentGameState;
+    this.onState(currentGameState);
+    this.stopped = false;
+    await this.connect();
+    return currentLoginRevision === this.sessionRevision;
+  }
+
+  async loginWithCognito(currentCodeExchange: {code: string, code_verifier: string}): Promise<boolean | "create"> {
     this.disconnect();
     this.tokens=null;
     this.state=null;
     const revision=this.sessionRevision;
     try {
-      const tokens=await requestCognitoTokens(import.meta.env.VITE_COGNITO_DOMAIN,import.meta.env.VITE_COGNITO_CLIENT_ID,
+      if (usesLocalCognito) requireLocalAccountOrigin();
+      const tokens=await requestCognitoTokens(currentProviderDomain, currentClientIdentifier,
         {grant_type:"authorization_code",redirect_uri:location.origin+"/auth/callback",...currentCodeExchange});
       if (revision!==this.sessionRevision) return false;
+      if (usesLocalCognito) {
+        const currentLoginGrant = await this.request("/v1/auth/local/session", {}, "POST", tokens.access_token);
+        return this.acceptDevelopmentGrant(currentLoginGrant, revision);
+      }
       const session=await this.request("/v1/auth/session",{}, "POST", tokens.access_token);
       if (revision!==this.sessionRevision) return false;
       const state=await this.request("/v1/game/state",undefined,"GET",tokens.access_token);
@@ -157,6 +239,7 @@ export class Client {
     }
   }
   private scheduleRefresh() {
+    if (usesDevelopmentAccounts || usesLocalCognito) return;
     const sessionRevision=this.sessionRevision;
     if (this.refreshTimer !== null) clearTimeout(this.refreshTimer);
     this.refreshTimer = setTimeout(
@@ -169,6 +252,7 @@ export class Client {
     );
   }
   private refreshTokens(): Promise<boolean> {
+    if (usesDevelopmentAccounts || usesLocalCognito) return Promise.resolve(!this.stopped && !!this.tokens);
     if (this.refreshRequest) return this.refreshRequest;
     const sessionRevision=this.sessionRevision;
     const request=(async () => {
@@ -535,6 +619,7 @@ export class Client {
     this.heartbeatTimer = null;
   }
   disconnect() {
+    this.pendingDevelopmentLogin = null;
     this.connectionAttempt++;this.sessionRevision++;
     this.refreshPending=false;this.ticketRefreshUsed=false;
     this.refreshRequest=null;this.resumeRequest=null;

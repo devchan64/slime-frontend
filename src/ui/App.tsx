@@ -53,7 +53,7 @@ import { StoryProloguePanel, requiresStoryAction, storyDefeatId } from "./StoryP
 import { WorldDrawer } from "./WorldDrawer";
 import { BattlePanel, BattleTurnOrder } from "./BattlePanel";
 import { consumeCognitoCallback, finishCognitoLogout, InvalidAuthorizationRequestError, startCognitoLogin } from "../client/cognitoLogin";
-import { Client } from "../client/api";
+import { Client, usesDevelopmentAccounts } from "../client/api";
 import { watchBrowserResume } from "../client/browserResume";
 import type { Position, State } from "../client/types";
 import type { createGame } from "../game/createGame";
@@ -89,6 +89,7 @@ function readFieldPickTargets(state: State, fallbackMonsterName: string) {
 }
 
 export function App() {
+  const [needsDevelopmentPlayer, setNeedsDevelopmentPlayer] = useState(false);
   const currentBattleActionSettings=useBattleActionSettings();
   const { t, locale } = useTranslation();
   useEffect(() => {
@@ -257,11 +258,11 @@ export function App() {
     };
   }, []);
   useEffect(() => {
-    if (location.pathname === "/auth/callback") {
+    if (!usesDevelopmentAccounts && location.pathname === "/auth/callback") {
       void run(async () => {
         const currentAuthorizationRequest = consumeCognitoCallback();
         navigatePlayerPage("#/players");
-        await client.loginWithCognito(currentAuthorizationRequest);
+        setNeedsDevelopmentPlayer(await client.loginWithCognito(currentAuthorizationRequest) === "create");
       });
     }
   }, []);
@@ -632,7 +633,7 @@ export function App() {
                 setChatReadyKey(chatKey);
             }} onExit={() => void run(async () => {
               if (!await client.logout()) return;
-              finishCognitoLogout();
+              if (!usesDevelopmentAccounts) finishCognitoLogout();
               setBattleReport(null); setState(null); setWorldGeneration(null);
               setConnected(false);
             })} />}
@@ -669,7 +670,7 @@ export function App() {
             onClick={() =>
               run(async () => {
                 if (!await client.logout()) return;
-                finishCognitoLogout();
+                if (!usesDevelopmentAccounts) finishCognitoLogout();
                 setBattleReport(null);
                 setState(null);
                 setWorldGeneration(null);
@@ -695,11 +696,44 @@ export function App() {
           </section>
           <section class="card auth" aria-labelledby="login-title">
             <h2 id="login-title">{t('auth.welcome')}</h2>
+            {usesDevelopmentAccounts || needsDevelopmentPlayer ? <form class="welcome-actions" aria-busy={busy} onSubmit={currentLoginEvent => {
+              currentLoginEvent.preventDefault();
+              const currentLoginForm = currentLoginEvent.currentTarget;
+              if (busy) return;
+              const currentLoginFields = new FormData(currentLoginForm);
+              currentLoginForm.reset();
+              void run(async () => {
+                setStatus("");
+                const currentLoginResult = needsDevelopmentPlayer
+                  ? await client.createDevelopmentPlayer(String(currentLoginFields.get("nickname")).trim())
+                  : await client.loginDevelopmentAccount(String(currentLoginFields.get("username")).trim(),
+                      String(currentLoginFields.get("password")));
+                if (currentLoginResult === "create") setNeedsDevelopmentPlayer(true);
+                else if (currentLoginResult) {
+                  setNeedsDevelopmentPlayer(false);
+                  navigatePlayerPage("#/players");
+                }
+              });
+            }}>
+              {needsDevelopmentPlayer ? <>
+                <label>{t("auth.firstNickname")}<input name="nickname" required maxLength={20} disabled={busy} /></label>
+                <button disabled={busy}>{t("app.playerCreate")}</button>
+                <button type="button" class="secondary" disabled={busy} onClick={() => {
+                  client.disconnect(); setNeedsDevelopmentPlayer(false); setStatus("");
+                }}>{t("auth.backToLogin")}</button>
+              </> : <>
+                <p class="welcome-subtitle">{t("auth.localAccount")}</p>
+                <label>{t("auth.username")}<input name="username" autoComplete="username" required maxLength={80} disabled={busy} /></label>
+                <label>{t("auth.password")}<input name="password" type="password" autoComplete="current-password" required maxLength={256} disabled={busy} /></label>
+                <button disabled={busy}>{t("auth.login")}</button>
+              </>}
+            </form> : <>
             <p class="welcome-subtitle">{t('auth.subtitle')}</p>
             <div class="welcome-actions" aria-busy={busy}>
               <button disabled={busy} onClick={() => void run(async () => { setStatus(""); await startCognitoLogin("login", locale); })}>{t('auth.login')}</button>
               <button class="secondary" disabled={busy} onClick={() => void run(async () => { setStatus(""); await startCognitoLogin("signup", locale); })}>{t('auth.register')}</button>
             </div>
+            </>}
             <p class="welcome-status" role="status" aria-live="polite">{busy ? t('auth.busy') : status}</p>
           </section>
         </main>

@@ -29,3 +29,10 @@ registerSubtitle: 사용할 아이디와 비밀번호를 입력해 주세요.
 backToLogin: 로그인으로 돌아가기
 invalidUsername: 아이디는 영문 소문자와 숫자만 사용할 수 있습니다(최대 40자).
 invalidPassword: 비밀번호는 공백 없이 ASCII 문자만 사용할 수 있습니다(최대 128자).
+localAccount: 개발 서버에 등록한 계정으로 로그인하세요.
+firstNickname: 첫 캐릭터 이름
+localOriginRequired: 로컬 개발 주소와 API 설정을 확인하세요.
+invalidAccountSession: 로그인 정보가 일치하지 않습니다. 다시 로그인하세요.
+invalidLocalCredentials: 아이디와 비밀번호를 확인하세요. 개발 서버에 등록한 계정만 사용할 수 있습니다.
+localModeMismatch: 개발 인증 API가 없습니다. TUI에서 api의 실행 모드와 Setup을 확인하세요.
+localUnavailable: 개발 로그인을 준비할 수 없습니다. TUI에서 cognito와 api가 READY인지 확인하고 다시 시도하세요.
