@@ -1647,10 +1647,10 @@ files:
   sha256: 544d9d424da580e074bfd439ffeb2bf7ed67bb2a8b7225a39c12f00a108dc444
 - path: assets/monsters/registered/serk/attack-main/sheet.png
   source_path: assets/sprites/monsters/registered/serk/attack-main/sheet.png
-  sha256: c4394c1805dbceb387eee1a486a7f5d4792b24187e30af2702531977acbe0105
+  sha256: 7a3a50a2cfe5d0cc9ab1d4797799891a6f13bda9aab5951ca004257e638c0716
 - path: assets/monsters/registered/serk/attack-main/sheet.animation.json
   source_path: assets/sprites/monsters/registered/serk/attack-main/sheet.animation.json
-  sha256: 4f05f4db749f7b529a0dcd613b96f2c289c3de7b00b00ba316cf245643f2dcaa
+  sha256: 047e8333b2a658cdc078b9dbcbe67034343cedf85c309198934ee32de3f5341a
 - path: assets/monsters/registered/serk/idle-v1/sheet.png
   source_path: assets/sprites/monsters/registered/serk/idle-v1/sheet.png
   sha256: 766ec4fda2d438225a8770def22de891c879760191ab86e46f9a08875ce20d1b
