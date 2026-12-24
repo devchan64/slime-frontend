@@ -1,3 +1,4 @@
+import {STORY_CHARACTER_TARGET_KEY} from './storyCharacterContract';
 import {requestCognitoTokens, RetryableTokenError} from "./cognito-tokens.mjs";
 import { watchUserActivity } from "./userActivity";
 import { LocalizedError, type Notice } from './notice';
@@ -550,8 +551,8 @@ export class Client {
   async switchStoryCharacter(seasonId:string, mode:'SEASON'|'WORLD_STORY', nickname?:string) {
     return this.changeCharacter('/v2/players/me/story-characters',{seasonId,mode,...(nickname?{nickname}:{})});
   }
-  async deleteWorldCharacter(characterId:string, confirmation:string) {
-    return this.changeCharacter('/v2/players/me/story-characters/open-world/delete',{characterId,confirmation});
+  async deleteWorldCharacter(targetStoryPlayerId:string, confirmation:string) {
+    return this.changeCharacter('/v2/players/me/story-characters/open-world/delete',{[STORY_CHARACTER_TARGET_KEY]:targetStoryPlayerId,confirmation});
   }
   private async changeCharacter(path:string, fields:Record<string,string>) {
     if (!this.tokens || !this.state || this.stopped) throw new LocalizedError('network.sessionChanged');

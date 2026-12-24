@@ -9,7 +9,7 @@ let currentClaimAttempts=0;
 let currentOriginalPayload:unknown;
 let currentParcelClaimed=false;
 let currentParcelExpiry=100.5;
-const currentClientStub:any={tokens:{user_id:'account'},state:{generation:1,epoch:1,location:{id:'city-channel'},map:{id:'meadow'},me:{id:'hero',version:4,mode:'MENU',position:{column:1,row:1}}},
+const currentClientStub:any={tokens:{user_id:'account'},state:{generation:1,epoch:1,location:{id:'city-channel'},map:{id:'meadow'},me:{id:'hero',openWorldOnly:true,playMode:'WORLD_STORY',worldSeries:{serviceStatus:'OPEN'},version:4,mode:'MENU',position:{column:1,row:1}}},
  request:async(currentRequestPath:string,currentRequestBody:any)=>{
   assertParcelBrowser(currentRequestPath.startsWith('/v2/accounts/me/parcels'),'계정 보관함 API 사용');
   if(!currentRequestPath.endsWith('/claim'))return {serverTime:100,playerVersion:4,nextCursor:null,entries:currentParcelClaimed?[]:[{parcelId:CURRENT_PARCEL_IDENTIFIER,sentAt:90,expiresAt:currentParcelExpiry,attachmentNames:[null,{ko:'기본 의상',en:'Default outfit'},{ko:'단백질 젤리',en:'Protein jelly'}],attachments:[{kind:'money',amountP:7},{kind:'costume',costumeId:'default'},{kind:'item',category:'material',itemId:'protein-jelly',quantity:2}]}]};

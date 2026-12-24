@@ -110,7 +110,7 @@ function clickDeveloperButton(currentMessageKey:string){
  currentItemSelect.value='production_batch:leather-cord';currentItemSelect.dispatchEvent(new Event('change',{bubbles:true}));
  currentOperationSelect.value='ADD';currentOperationSelect.dispatchEvent(new Event('change',{bubbles:true}));await waitForDeveloperRender();
  const currentLevelSelect=document.querySelectorAll('select')[2];currentLevelSelect.value='2';currentLevelSelect.dispatchEvent(new Event('change',{bubbles:true}));
- const currentQuantityElement=document.querySelector('input[type=number]') as HTMLInputElement;currentQuantityElement.value='3';currentQuantityElement.dispatchEvent(new Event('input',{bubbles:true}));await waitForDeveloperRender();
+ const currentQuantityElement=document.querySelector('.developer-form-grid input[type=number]') as HTMLInputElement;currentQuantityElement.value='3';currentQuantityElement.dispatchEvent(new Event('input',{bubbles:true}));await waitForDeveloperRender();
  clickDeveloperButton('app.developerApply');await waitForDeveloperRender();clickDeveloperButton('app.developerProceed');await waitForDeveloperRender();
  assertDeveloperBrowserState(currentBatchQuantity===3&&currentBatchReceipt.itemLevel===2&&currentBatchReceipt.expectedVersion===7,'선택한 레벨과 수량으로 생산 배치 지급');
  currentOperationSelect.value='REMOVE';currentOperationSelect.dispatchEvent(new Event('change',{bubbles:true}));await waitForDeveloperRender();

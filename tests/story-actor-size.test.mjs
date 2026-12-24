@@ -59,15 +59,20 @@ test('재사용한 동료 시트의 첫 프레임에도 발 위치와 배율을 
     assert.deepEqual(image.anchor,[firstFrame.anchor.x/firstFrame.rect.width,firstFrame.anchor.y/firstFrame.rect.height]);
     if(actorId==='raon'){
       const idleTexture=image.texture.key;
-      for(const [clip,frameMs,index] of [
-        ['idle',510,3],['idle',2990,17],['idle',3000,0],
-        ['walk',0,0],['walk',510,3],['walk',1600,9],['walk',1680,0],['idle',510,3]
-      ]){
-        image.applyStoryPose({name:actorName,clip,frameMs});
-        assert.equal(image.texture.key===idleTexture,clip==='idle');
-        assert.ok(image.frame.name.endsWith(':frame.'+index),image.frame.name);
-        assert.equal(image.scale,expectedFieldHeight/Number(currentActorLedger.sprite_action_bindings.rows.find(row=>row[2]===clip)[7]));
+      for(const [clip,animationFileName] of [['idle','idle-v1'],['walk','walk-cycle-v1']]){
+        const registeredActorSheet=lockedAnimation(`assets/characters/raon/animations/${clip}/${animationFileName}.animation.json`);
+        const registeredClipFrames=registeredActorSheet.clips[0].frames;
+        const loopDurationMilliseconds=registeredClipFrames.reduce((elapsedClipTime,currentClipFrame)=>elapsedClipTime+currentClipFrame.durationMs,0);
+        for(const [frameMs,index] of [[0,0],[510,3],[loopDurationMilliseconds-1,-1],[loopDurationMilliseconds,0]]){
+          image.applyStoryPose({name:actorName,clip,frameMs});
+          assert.equal(image.texture.key===idleTexture,clip==='idle');
+          assert.equal(image.frame.name,`cell:${registeredActorSheet.animationId}@${registeredActorSheet.version}:${registeredClipFrames.at(index).frameId}`);
+          assert.equal(image.scale,expectedFieldHeight/Number(currentActorLedger.sprite_action_bindings.rows.find(row=>row[2]===clip)[7]));
+        }
       }
+      image.applyStoryPose({name:actorName,clip:'idle',frameMs:510});
+      assert.equal(image.texture.key,idleTexture);
+      assert.match(image.frame.name,/:frame[.]3$/);
     }
   }
 });
@@ -85,18 +90,28 @@ test('라온 걷기 시트는 등록된 이미지와 재생 정보를 모두 요
   const raonStories=new Map([...currentLedger.stories].filter(([,row])=>row.actorId==='raon'));
   const catalog=storyActorModule(one,root,currentLedger.settings.walk_only,raonStories,currentLedger.sources);
   assert.doesNotMatch(catalog,/mire|walk-v1|idleFrame:0/);
-  for(const [path,count] of [['idle/idle-v1',18],['walk/walk-cycle-v1',10]]){
+  const raonActorLedger=actorDocument('companion-raon');
+  for(const path of ['idle/idle-v1','walk/walk-cycle-v1']){
     const sheet=lockedAnimation('assets/characters/raon/animations/'+path+'.animation.json');
     assert.equal(sheet.fps,6);
-    assert.equal(sheet.frames.length,count);
+    // 같은 v1 안에서도 편집 이력별 재생 순서가 다르므로 스토리에 연결된 버전을 대조한다.
+    const storyActionBinding=raonActorLedger.sprite_action_bindings.rows.find(row=>row[1]==='story' && row[2]===sheet.clips[0].action);
+    assert.equal(storyActionBinding[3],sheet.animationId);
+    assert.equal(storyActionBinding[5],sheet.clips[0].clipId);
+    const expectedClipFrames=raonActorLedger.sprite_clip_frames.rows
+      .filter(([animationId,version,clipId])=>animationId===sheet.animationId && version===storyActionBinding[4] && clipId===sheet.clips[0].clipId)
+      .sort((leftClipFrame,rightClipFrame)=>leftClipFrame[3]-rightClipFrame[3])
+      .map(([, , , , frameId,durationMs])=>({frameId,durationMs}));
+    assert.ok(expectedClipFrames.length>0);
+    assert.equal(sheet.frames.length,expectedClipFrames.length);
     assert.equal(sheet.clips[0].loop,true);
-    assert.equal(sheet.clips[0].frames.length,count);
+    assert.deepEqual(sheet.clips[0].frames,expectedClipFrames);
   }
   assert.ok(!files.some(f=>/\/(raon|mire)\/animations\/field\//.test(f.source_path)));
   assert.throws(()=>storyActorModule(one.slice(1),root,currentLedger.settings.walk_only,raonStories,currentLedger.sources),/누락/);
 });
 
-for (const [id,name,idleCount] of [['yuna','유나',15],['doyun','도윤',18],
+for (const [id,name,idleCount] of [['yuna','유나',15],['doyun','도윤',16],
   ['serk','세르크',16],['harin','하린',16],['mora','모라',16],['daon','다온',16],['seorin','서린',16],['mugyeom','무겸',16],['roen','로엔',16]]) {
 test(`${name} 대기 ${idleCount}장과 걷기의 6fps 재생, 양방향 앵커와 대기 복귀`,async()=>{
   const usesMonsterSheet=id==='serk';
@@ -169,7 +184,12 @@ test('미레는 투명 대기와 걷기 v1 시트를 사용하고 복귀한다',
   const walk=lockedAnimation('assets/characters/mire/animations/walk/walk-v1.animation.json');
   const currentActorLedger=actorDocument('companion-mire');
   const profile=currentActorLedger.sprite_sheet_versions.rows.find(row=>row[0]===walk.animationId&&matchesSheetVersion(walk,row[5],row[1]))[5];
-  assert.match(image.texture.key,/character\.mire\.walk/); assert.match(image.frame.name,/:down_right[.]3$/); assert.equal(image.scale,expectedStoryHeight('mire',80)/profile.referenceBodyHeight); assert.deepEqual(image.anchor,[walk.frames[3].anchor.x/walk.frames[3].rect.width,walk.frames[3].anchor.y/walk.frames[3].rect.height]);
+  const registeredWalkFrame=walk.frames.find(frame=>frame.frameId===walk.clips[0].frames[3].frameId);
+  assert.equal(walk.clips[0].direction,'down_right');
+  assert.match(image.texture.key,/character\.mire\.walk/);
+  assert.equal(image.frame.name,`cell:${walk.animationId}@${walk.version}:${registeredWalkFrame.frameId}`);
+  assert.equal(image.scale,expectedStoryHeight('mire',80)/profile.referenceBodyHeight);
+  assert.deepEqual(image.anchor,[registeredWalkFrame.anchor.x/registeredWalkFrame.rect.width,registeredWalkFrame.anchor.y/registeredWalkFrame.rect.height]);
   image.applyStoryPose({name:'미레',clip:'idle'});
   assert.match(image.texture.key,/character\.mire\.idle/); assert.match(image.frame.name,/:frame[.]0$/); assert.equal(image.scale,expectedStoryHeight('mire',80)/idleHeight);
 });

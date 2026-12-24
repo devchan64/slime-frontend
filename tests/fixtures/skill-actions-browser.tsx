@@ -20,7 +20,7 @@ const click_matching_button=async(current_button_text)=>{
 };
 const current_base_unit={attack:12,defense:4,speed:3,move:3,range:[1,1],guard:false,hp:10,maxHp:30,ap:16,maxAp:16};
 let current_battle_state={id:'skill-ui',rulesVersion:'1.4.0',status:'ACTIVE',round:1,turnId:1,version:1,index:0,order:['me'],log:[],moved:false,acted:false,
- field:{columns:5,rows:5,cells:[],blocked:[]},tactics:{canAct:true,moves:[],attacks:[],skillActions:[
+ blocked:[],field:{columns:5,rows:5,cells:[],blocked:[]},tactics:{canAct:true,moves:[],attacks:[],skillActions:[
  {actionId:'healing_mend',skillId:'healing_magic',name:'상처 봉합',apCost:7,targets:[{targetId:'me',damage:0,healing:16},{targetId:'friend',damage:0,healing:12}]},
  {actionId:'fire_lance',skillId:'fire_magic',name:'화염 창',apCost:7,targets:[{targetId:'enemy',damage:32}]},
  {actionId:'hunting_draining_bite',skillId:'hunting',name:'포식의 일격',apCost:10,targets:[{targetId:'enemy',damage:22,drainHealing:5}]}]},

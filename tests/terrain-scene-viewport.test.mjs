@@ -232,7 +232,6 @@ test('뒤쪽 전투 유닛의 발밑 표시는 앞쪽 유닛의 몸체에 가려
    if(currentKey==='setTexture'){currentObject.texture={key:currentArguments[0]};currentObject.frame={name:currentArguments[1],cutWidth:1,cutHeight:1,source:{image:{}}};}
    if(currentKey==='setOrigin'){currentObject.originX=currentArguments[0];currentObject.originY=currentArguments[1];}
    if(currentKey==='setDepth')currentObject.depth=currentArguments[0];
-   if(currentKey==='strokePoints')currentObject.isSelectionArc=true;
    return proxy;
   };}});scene.children.list.push(proxy);return proxy;
  };
@@ -244,11 +243,13 @@ test('뒤쪽 전투 유닛의 발밑 표시는 앞쪽 유닛의 몸체에 가려
  scene.viewSurface={columns:10,rows:10};scene.state={location:{kind:"BATTLE"},battle:{field:scene.viewSurface},map:scene.viewSurface,me:{id:'hero'}};
  scene.unit({column:1,row:1},0xffffff,undefined,true,1,false,undefined,'battle:rear');
  scene.unit({column:1,row:2},0xffffff,undefined,false,3,false,undefined,'battle:front');
- const currentSelectionArc=scene.children.list.find(currentObject=>currentObject.isSelectionArc===true);
+ const activeTurnRings=scene.children.list.filter(currentObject=>currentObject.data.activeTurnRing===true);
+ assert.equal(activeTurnRings.length,1);
  const currentCharacterImages=scene.children.list.filter(currentObject=>currentObject.data.actorIdleKind);
  assert.equal(currentCharacterImages.length,2);
- assert.ok(currentCharacterImages[0].depth<currentSelectionArc.depth);
- assert.ok(currentSelectionArc.depth<currentCharacterImages[1].depth,'뒤쪽 원호가 앞쪽 몸체 위에 그려지면 안 된다');
+ assert.ok(scene.depth({column:1,row:1})<activeTurnRings[0].depth);
+ assert.ok(activeTurnRings[0].depth<currentCharacterImages[0].depth,'금색 링은 행동 유닛의 발 아래에 표시한다');
+ assert.ok(activeTurnRings[0].depth<currentCharacterImages[1].depth,'뒤쪽 링이 앞쪽 몸체 위에 그려지면 안 된다');
 });
 
 test('바위 위 X는 이동 중인 경계조의 얼굴을 피하고 빈 칸이 되면 중앙에 복귀한다',()=>{

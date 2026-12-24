@@ -1,9 +1,10 @@
+import {STORY_CHARACTER_TARGET_KEY} from '../client/storyCharacterContract';
 import {characterStoryTitle} from '../client/protagonist';
 import {useState} from 'preact/hooks';
 import type {Client} from '../client/api';
 import {useTranslation} from '../i18n';
 
-type Choice = {seasonId:string; number:number; name:string|null; selected:boolean; created:boolean; worldStory:boolean; worldBound:boolean; dedicated?:boolean; characterId?:string};
+type Choice = {seasonId:string; number:number; name:string|null; selected:boolean; created:boolean; worldStory:boolean; worldBound:boolean; dedicated?:boolean; [STORY_CHARACTER_TARGET_KEY]?:string};
 
 export function StoryCharacterSelection({client,disabled,world}:{client:Client;disabled:boolean;world:boolean}) {
   const {t}=useTranslation();
@@ -19,10 +20,10 @@ export function StoryCharacterSelection({client,disabled,world}:{client:Client;d
     setConfirmation('');
   }
   async function removeCharacter(choice:Choice) {
-    if (busy || disabled || !choice.characterId || choice.characterId!==deleteId || confirmation!==choice.name) return;
+    if (busy || disabled || !choice[STORY_CHARACTER_TARGET_KEY] || choice[STORY_CHARACTER_TARGET_KEY]!==deleteId || confirmation!==choice.name) return;
     setBusy(true);
     try {
-      await client.deleteWorldCharacter(choice.characterId,confirmation);
+      await client.deleteWorldCharacter(choice[STORY_CHARACTER_TARGET_KEY],confirmation);
       setDeleteNotice('player.worldDeleted');
     } catch {
       setDeleteNotice('player.worldDeleteError');
@@ -73,7 +74,7 @@ export function StoryCharacterSelection({client,disabled,world}:{client:Client;d
       </>}
       <button disabled={disabled||busy||choice.selected||!choice.worldStory||(!choice.created&&!name.trim())}
         onClick={()=>select(choice,'WORLD_STORY')}>{t(choice.created?'player.worldEnter':'player.worldCreate')}</button>
-      {choice.created && choice.worldBound && choice.characterId && (deleteId===choice.characterId ?
+      {choice.created && choice.worldBound && choice[STORY_CHARACTER_TARGET_KEY] && (deleteId===choice[STORY_CHARACTER_TARGET_KEY] ?
         <fieldset disabled={busy||disabled}>
           <legend>{t('player.worldDelete')}</legend>
           <p>{t('player.worldDeleteWarning')}</p>
@@ -85,7 +86,7 @@ export function StoryCharacterSelection({client,disabled,world}:{client:Client;d
           <button disabled={!confirmation||confirmation!==choice.name}
             onClick={()=>void removeCharacter(choice)}>{t('player.worldDeleteConfirm')}</button>
         </fieldset> :
-        <button class="secondary" disabled={busy||disabled} onClick={()=>setDeleteId(choice.characterId!)}>
+        <button class="secondary" disabled={busy||disabled} onClick={()=>setDeleteId(choice[STORY_CHARACTER_TARGET_KEY]!)}>
           {t('player.worldDelete')}
         </button>)}
     </div> : <div key={choice.seasonId}>

@@ -5,6 +5,9 @@ import {resolve, relative} from 'node:path';
 
 const frontendRootDirectory = fileURLToPath(new URL('../', import.meta.url));
 const retiredContractPattern = /character_?(?:id|version)\b|\/v[12]\/characters?\b|character-reset\b|character_(?:creation|growth|loans|save_slots|restore_requests)\b/i;
+// 현행 v2 스토리 명단·삭제 계약의 전송 키 선언 한 곳만 허용한다.
+const storyContractSourcePath = resolve(frontendRootDirectory, 'src/client/storyCharacterContract.ts');
+const storyTargetDeclaration = /^export const STORY_CHARACTER_TARGET_KEY\s*=\s*['"]characterId['"];$/;
 const unexpectedSourceReferences = [];
 for (const sourceDirectoryName of ['src', 'scripts']) {
   const currentSourceRoot = resolve(frontendRootDirectory, sourceDirectoryName);
@@ -13,6 +16,7 @@ for (const sourceDirectoryName of ['src', 'scripts']) {
     const currentSourcePath = resolve(currentSourceRoot, currentSourceName);
     if (currentSourcePath === fileURLToPath(import.meta.url)) continue;
     readFileSync(currentSourcePath, 'utf8').split('\n').forEach((sourceLine, lineIndex) => {
+      if (currentSourcePath === storyContractSourcePath && storyTargetDeclaration.test(sourceLine.trim())) return;
       const currentMatch = retiredContractPattern.exec(sourceLine);
       if (currentMatch) unexpectedSourceReferences.push(`${relative(frontendRootDirectory,currentSourcePath)}:${lineIndex+1} ${currentMatch[0]}`);
     });

@@ -21,6 +21,6 @@ export function registeredMonsterBattleSheetPath(kind:string,action:'ready'|'att
   const monster=battleMonsterKind(kind);
   const mapping:Record<string,{version:string}>=action==='ready'?MONSTER_READY_METADATA:action==='attack'?MONSTER_ATTACK_METADATA:MONSTER_HURT_METADATA;
   const metadata=mapping[monster]; if(!metadata)return undefined;
-  const version=metadata.version.split('.')[0]; if(!/^v\d+$/.test(version))throw Error('등록된 전투 시트 버전이 올바르지 않습니다: '+version);
+  const version=metadata.version.split('.')[0]; if(version!=='main' && !/^v\d+$/.test(version))throw Error('등록된 전투 시트 버전이 올바르지 않습니다: '+version);
   return `assets/sprites/monsters/registered/${monster}/${action}-${version}/sheet.png`;
 }
