@@ -2,13 +2,41 @@ import {createBattlefieldPreviewPlugin} from './scripts/battlefield-preview-data
 import {createContentImagePlugin} from './scripts/content-image-module.mjs';
 import {createMapMusicPlugin} from './scripts/map-bgm-module.mjs';
 import {createAssetListPlugin} from "./scripts/asset-list-module.mjs";
-import { readFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { ServerResponse } from "node:http";
 import { join } from "node:path";
 import { defineConfig, type Plugin, type ProxyOptions } from "vite";
 import { fileURLToPath } from "node:url";
 const SHARED_ASSET_ROOT = fileURLToPath(new URL("../slime-assets/assets", import.meta.url));
 const FRONTEND_PROJECT_ROOT = fileURLToPath(new URL(".", import.meta.url));
+// 관리 게이트웨이는 재기동 ID만 기록한다. Vite가 자신의 연결을 직접 정리한다.
+function reviewRestartPlugin(): Plugin {
+  return {
+    name: 'slime-review-restart',
+    apply: 'serve',
+    configureServer(server) {
+      if (server.config.mode === 'community' || !server.httpServer) return;
+      const directory = join(FRONTEND_PROJECT_ROOT, '.local');
+      const request = join(directory, 'review-restart.request');
+      mkdirSync(directory, {recursive: true});
+      const readJob = () => existsSync(request) ? readFileSync(request, 'utf8') : 'initial';
+      const started = readJob();
+      server.httpServer.once('listening', () => {
+        writeFileSync(join(directory, 'review-vite.ack'), started);
+      });
+      const timer = setInterval(() => {
+        const next = readJob();
+        if (next !== started && /^[0-9a-f-]{36}$/.test(next)) {
+          clearInterval(timer);
+          void server.restart();
+        }
+      }, 500);
+      timer.unref();
+      server.httpServer.once('close', () => clearInterval(timer));
+    },
+  };
+}
+
 // 정적 배포에는 dist만 전달되므로 설치된 패키지의 고지 원문을 빌드에 포함한다.
 function createLicenseNoticePlugin(): Plugin {
   const dependencyLicenseFiles = [
@@ -68,7 +96,7 @@ const LOCAL_WATCH_BINARY_INTERVAL = 1000;
 const LOCAL_WATCH_IGNORED_PATHS = ["**/.local/**", "**/.tmp/**", "**/report/**"];
 export default defineConfig(() => ({
   publicDir: fileURLToPath(new URL("../slime-assets/assets/ui/web-public/", import.meta.url)),
-  plugins: [createLicenseNoticePlugin(), createBattlefieldPreviewPlugin(), createAssetListPlugin(), createMapMusicPlugin(), createContentImagePlugin(fileURLToPath(new URL('../slime-assets',import.meta.url)))],
+  plugins: [reviewRestartPlugin(), createLicenseNoticePlugin(), createBattlefieldPreviewPlugin(), createAssetListPlugin(), createMapMusicPlugin(), createContentImagePlugin(fileURLToPath(new URL('../slime-assets',import.meta.url)))],
   server: {
     fs: { allow: [FRONTEND_PROJECT_ROOT, SHARED_ASSET_ROOT] },
     host: "127.0.0.1",
