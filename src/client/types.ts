@@ -158,6 +158,12 @@ export type State = {
       confirmedRecords?: Record<string, Record<string, [string,string][]>>;
       inspectionFindings?: Record<string, Record<string, Record<string, string>>>;
       sceneFindings?: Record<string, Record<string, string>>;
+      investigation?: {
+        phase: 'claim'|'proof'|'review'|'objection'|'assisted'|'summary';
+        title: string; materials: [string,string][]; claim?: string; proof?: string;
+        feedback?: string; hint?: string; conclusion?: string; focus?: string;
+      };
+      inquiryNotes?: Record<string, {revision:number; summary:string; assisted:boolean}>;
       handoverComparison?: {mark:string; records:[string,string][]; contact:string; missing:string};
       reedContact?: {contact:string; missing:string};
       choice?: 'HOLD_CARGO' | 'RETIE_ROPE'; fixedCompanion: 'doyun' | 'raon' | null;

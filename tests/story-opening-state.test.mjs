@@ -378,3 +378,26 @@ test('미로는 높은 벽과 평지에 놓인 파티션을 따로 그린다', (
   assert.ok(findStoryNode(map, node => node.props?.transform === 'translate(0 -6)'));
   assert.equal(findStoryNode(map, node => node.props?.['aria-label'] === 'journal.mazeEast').props.disabled, true);
 });
+
+test('조사 수첩은 반론과 근거를 표시하고 대조 요청을 한 번만 보낸다', async () => {
+ const sent = [];
+ const label = '서명 끝 획 대조하기';
+ const storyPrologue = {
+  optionalCompanions:[], contentVersion:2, sceneId:'CS-GARAM-SC0019', stage:'PLAY', beatIndex:2,
+  currentRequirement:{kind:'choice'}, options:{COMPARE_HAND:label}, optionOrder:['COMPARE_HAND'],
+  question:'자료를 다시 대조하세요.', canSkip:false,
+  investigation:{phase:'objection',title:'인수표 B',materials:[['이름','두 장의 이름이 같다.']],
+   claim:'두 번 받았다', proof:'이름', focus:'이름', feedback:'두 번 서명했나요?'}
+ };
+ const panel = renderOpeningPanel({storyPrologue}, async action=>sent.push(action));
+ const player = findStoryNode(panel,node=>node.type===StoryScreenPlayer);
+ const screen = StoryScreenPlayer(player.props);
+ assert.ok(findStoryNode(screen,node=>node.props?.class==='selected-evidence'));
+ assert.equal(findStoryNode(screen,node=>node.type==='blockquote').props.children,storyPrologue.investigation.feedback);
+ assert.equal(findStoryNode(screen,node=>node.props?.children==='journal.skipDialogue'),null);
+ const button = findStoryNode(screen,node=>node.type==='button' && node.props.children===label);
+ button.props.onClick();
+ button.props.onClick();
+ await Promise.resolve();
+ assert.deepEqual(sent,['COMPARE_HAND']);
+});

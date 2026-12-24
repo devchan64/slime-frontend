@@ -1650,3 +1650,13 @@ label > input:is([type="checkbox"], [type="radio"]) { width: auto; min-height: 0
 .world-series-status summary { cursor: pointer; padding: 6px; }
 .world-series-status ul { text-align: start; padding-inline-start: 1.5em; }
 .world-series-status small { color: #9eb9b3; }
+
+.story-notebook { padding: .75rem; border: 1px solid currentColor; border-radius: .65rem; }
+.story-notebook h4, .story-notebook dl, .story-notebook p { margin: .35rem 0; }
+.story-notebook dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: .5rem; }
+.story-notebook dl > div { padding: .55rem; background: color-mix(in srgb, currentColor 6%, transparent); border-radius: .35rem; }
+.story-notebook dt { font-weight: 700; }
+.story-notebook dd { margin: .2rem 0 0; overflow-wrap: anywhere; }
+.story-notebook .selected-evidence { outline: 2px solid currentColor; }
+.story-notebook blockquote { margin: .6rem 0; padding-inline-start: .65rem; border-inline-start: .2rem solid currentColor; }
+.story-conclusion { font-weight: 700; text-decoration: underline; text-underline-offset: .2em; }

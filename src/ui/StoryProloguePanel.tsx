@@ -109,6 +109,7 @@ export function StoryProloguePanel({currentPlayerData, currentFieldMap, actionsA
   const openingFrameIndex = playback.position;
   const openingAtEnd = playback.last;
   const currentSceneProgress = currentPlayerData.storyPrologue;
+  const notebook = currentSceneProgress?.investigation;
   const requirement = currentSceneProgress?.currentRequirement;
   const showRequirement = requirement && (requirement.needsReturn || requirement.needsConfirmation ||
     requirement.kind === 'inspection' || requirement.kind === 'arrival' ||
@@ -241,6 +242,20 @@ export function StoryProloguePanel({currentPlayerData, currentFieldMap, actionsA
             : currentSceneProgress.objectiveAction === 'BEGIN_ENCOUNTER' && currentSceneProgress.objectiveLabel === currentSceneProgress.currentRequirement?.label
               ? t('journal.startEncounter') : currentSceneProgress.objectiveLabel ?? t('journal.startEncounter')
         } : undefined}>
+        {notebook && <section class="story-notebook" aria-label={t('journal.storyNotebook')}>
+          <h4>{notebook.title}</h4>
+          <dl>{notebook.materials.map(([name, detail], index) =>
+            <div key={index} class={name === notebook.focus ? 'selected-evidence' : ''}>
+              <dt>{name}</dt><dd>{detail}</dd>
+            </div>)}</dl>
+          <div aria-live="polite" aria-atomic="true">
+            {notebook.claim && <p><strong>{t('journal.storyClaim')}</strong> · {notebook.claim}</p>}
+            {notebook.proof && <p><strong>{t('journal.storyEvidence')}</strong> · {notebook.proof}</p>}
+            {notebook.feedback && <blockquote>{notebook.feedback}</blockquote>}
+            {notebook.hint && <p>{notebook.hint}</p>}
+            {notebook.conclusion && <p class="story-conclusion">{notebook.conclusion}</p>}
+          </div>
+        </section>}
         {currentSceneProgress.observations?.map(observation => <p key={observation}>{observation}</p>)}
         {currentSceneProgress.handoverComparison && <section class="story-handover-comparison">
           <p>{currentSceneProgress.handoverComparison.mark}</p>
@@ -272,6 +287,11 @@ export function StoryProloguePanel({currentPlayerData, currentFieldMap, actionsA
       playback.selectFrame(0);
       setReplayingOpening(true);
     }}>{t('journal.replayOpening')}</button>}
+    {currentSceneProgress?.inquiryNotes && <details>
+      <summary>{t('journal.storyNotebook')}</summary>
+      <ul>{Object.entries(currentSceneProgress.inquiryNotes).map(([scene, note]) =>
+        <li key={scene}>{note.summary}</li>)}</ul>
+    </details>}
     {currentSceneProgress?.reedContact && <details><summary>{t('journal.handoverNote')}</summary><p>{currentSceneProgress.reedContact.contact} · {currentSceneProgress.reedContact.missing}</p></details>}
     {!!currentSceneProgress?.confirmedRecords && Object.values(currentSceneProgress.confirmedRecords).some(currentSceneRecords => Object.keys(currentSceneRecords).length > 0) &&
       <details><summary>{t('journal.confirmedStoryRecords')}</summary>
