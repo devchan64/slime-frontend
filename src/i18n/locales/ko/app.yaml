@@ -261,3 +261,5 @@ developerStoryReplayRestoreConfirm: "보관한 스토리 진행을 복구할까�
 developerStoryResetConfirm: "현재 캐릭터의 스토리 선택·대화·조사·진행 기록을 지우고 이슬 초원에서 오프닝부터 다시 시작할까요? 레벨과 소지품은 유지됩니다."
 
 developerResetGroup: "기록 초기화"
+depotPassage: "운송 창고 · 적재문 앞 통로"
+depotCorridor: "운송 창고 · 중앙 통로"

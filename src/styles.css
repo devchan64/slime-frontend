@@ -1660,3 +1660,21 @@ label > input:is([type="checkbox"], [type="radio"]) { width: auto; min-height: 0
 .story-notebook .selected-evidence { outline: 2px solid currentColor; }
 .story-notebook blockquote { margin: .6rem 0; padding-inline-start: .65rem; border-inline-start: .2rem solid currentColor; }
 .story-conclusion { font-weight: 700; text-decoration: underline; text-underline-offset: .2em; }
+
+.world-drawer:has(.depot-field) { width: min(54rem, calc(100% - 16px)); }
+.depot-field > header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 14px; }
+.depot-field > header span { color: #ffdc8c; font-size: .9rem; background: #34261d; padding: 5px 10px; border-radius: 6px; }
+.depot-field > svg { outline: 1px solid #856340; width: 100%; max-height: 53dvh; background: #12151c; border-radius: 10px; }
+.depot-directions { display: grid; grid-template-columns: repeat(2, 54px); justify-content: center; gap: 5px; }
+.depot-directions button:nth-child(2) { grid-area: 1 / 1; }
+.depot-directions button:nth-child(4) { grid-area: 2 / 1; }
+.story-reader .depot-directions button:enabled { color: #c5fff4; border-color: #76c9b5; background: #153f3a; }
+.story-reader .depot-directions button { width: 54px; min-height: 48px; font-size: 22px; }
+@media (prefers-reduced-motion: no-preference) {
+  .depot-field > svg > g { transition: transform 260ms linear; }
+}
+
+.story-defeat-guide { display:flex; flex-wrap:wrap; gap:6px; padding:10px 12px; border-left:3px solid #dca465; background:#322724; color:#ffedd8; }
+.story-defeat-guide > div { flex:1 0 100%; }
+.story-defeat-guide p { margin:4px 0; line-height:1.45; }
+.story-defeat-guide button { min-height:44px; margin:0; }

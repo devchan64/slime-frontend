@@ -4,7 +4,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 
-const currentModuleBuild=await build({stdin:{contents:"export * from './StoryProloguePanel'; export * from './WorldDrawer'; export * from './journalRecords'; export * from './StoryScreenPlayer'; export {playbackHooks} from 'preact/hooks';",resolveDir:process.cwd()+'/src/ui'},bundle:true,write:false,format:'esm',platform:'node',jsx:'automatic',jsxImportSource:'preact',define:{'import.meta.env':'{}'},plugins:[{name:'story-opening-dependencies',setup(currentBuildContext){
+const currentModuleBuild=await build({stdin:{contents:"export * from './StoryProloguePanel'; export * from './WorldDrawer'; export * from './journalRecords'; export * from './StoryScreenPlayer'; export {playbackHooks} from 'preact/hooks';",resolveDir:process.cwd()+'/src/ui'},bundle:true,write:false,format:'esm',platform:'node',jsx:'automatic',jsxImportSource:'preact',define:{'import.meta.url':JSON.stringify(import.meta.url),'import.meta.env':'{}'},plugins:[{name:'story-opening-dependencies',setup(currentBuildContext){
   currentBuildContext.onLoad({filter:/scenery[.]asset-list[.]yaml$/}, ({path}) => ({loader:"json", contents:JSON.stringify(parse(readFileSync(path,"utf8")))}));
   currentBuildContext.onResolve({filter:/^preact\/hooks$|^\.\.\/i18n$/},currentImportValue=>({path:currentImportValue.path,namespace:'story-opening-test'}));
   currentBuildContext.onLoad({filter:/.*/,namespace:'story-opening-test'},currentImportValue=>({loader:'js',contents:currentImportValue.path==='preact/hooks'?`
@@ -14,7 +14,7 @@ const currentModuleBuild=await build({stdin:{contents:"export * from './StoryPro
     export const useEffect=effect=>playbackHooks.effect?.(effect);
   `:`export const useTranslation=()=>({t:key=>key,locale:'ko'});`}));
 }}]});
-const {StoryProloguePanel,requiresStoryAction,WorldDrawer,renderJournalRecords,StoryScreenPlayer,playbackHooks}=await import(`data:text/javascript;base64,${Buffer.from(currentModuleBuild.outputFiles[0].text).toString('base64')}`);
+const {StoryProloguePanel,requiresStoryAction,storyDefeatId,WorldDrawer,renderJournalRecords,StoryScreenPlayer,playbackHooks}=await import(`data:text/javascript;base64,${Buffer.from(currentModuleBuild.outputFiles[0].text).toString('base64')}`);
 function findStoryNode(currentTreeNode,currentPredicate){
  if(!currentTreeNode||typeof currentTreeNode!=='object')return null;
  if(currentPredicate(currentTreeNode))return currentTreeNode;
@@ -379,6 +379,23 @@ test('미로는 높은 벽과 평지에 놓인 파티션을 따로 그린다', (
   assert.equal(findStoryNode(map, node => node.props?.['aria-label'] === 'journal.mazeEast').props.disabled, true);
 });
 
+test('창고는 탐색한 칸과 가람을 표시하고 허용된 칸의 이동 명령만 보낸다', async () => {
+  const commands = [];
+  const eventMaze = {instance:'DEPOT',rows:['S.G?'],elevations:[[0,0,0,0]],revision:4,
+    target:'G',x:0,y:0,moves:{E:'MAZE_DEPOT_4_E'}};
+  const panel = renderOpeningPanel({storyPrologue:{stage:'PLAY',eventMaze}}, async action=>commands.push(action));
+  const component = findStoryNode(panel,node=>node.props?.maze===eventMaze);
+  const field = component.type(component.props);
+  const map = field.type(field.props);
+  const hero = findStoryNode(map,node=>node.props?.kind==='hero');
+  assert.ok(findStoryNode(hero.type(hero.props),node=>node.type==='image'));
+  assert.ok(findStoryNode(map,node=>node.props?.kind==='guard'));
+  assert.equal(findStoryNode(map,node=>node.props?.style?.transform==='translate(144px, 72px)'),null);
+  assert.equal(findStoryNode(map,node=>node.props?.['aria-label']==='journal.mazeWest').props.disabled,true);
+  findStoryNode(map,node=>node.props?.style?.transform==='translate(48px, 24px)').props.onClick();
+  assert.deepEqual(commands,['MAZE_DEPOT_4_E']);
+});
+
 test('조사 수첩은 반론과 근거를 표시하고 대조 요청을 한 번만 보낸다', async () => {
  const sent = [];
  const label = '서명 끝 획 대조하기';
@@ -400,4 +417,86 @@ test('조사 수첩은 반론과 근거를 표시하고 대조 요청을 한 번
  button.props.onClick();
  await Promise.resolve();
  assert.deepEqual(sent,['COMPARE_HAND']);
+});
+
+test('창고 목표 쪽이 막힌 경우에만 우회를 안내하고 닫힌 감금실의 포로를 숨긴다',()=>{
+  for(const open of [false,true]){
+    const eventMaze={instance:'DEPOT',rows:['S.C'],target:'C',cellOpen:open,
+      x:0,y:0,bearing:'E',moves:open?{E:'MAZE_DEPOT_4_E'}:{N:'MAZE_DEPOT_4_N'},revision:4};
+    const panel=renderOpeningPanel({storyPrologue:{stage:'PLAY',eventMaze}});
+    const component=findStoryNode(panel,node=>node.props?.maze===eventMaze);
+    const field=component.type(component.props);
+    const map=field.type(field.props);
+    const header=findStoryNode(map,node=>node.type==='header');
+    assert.equal(JSON.stringify(header.props.children).includes('journal.depotDetour'),!open);
+    assert.equal(Boolean(findStoryNode(map,node=>node.props?.kind==='prisoner')),open);
+  }
+});
+
+test('창고 문 앞에 서도 문틀이 남고 목표 안내와 문 상태가 일치한다',()=>{
+  for(const [tile,cellOpen,label] of [
+    ['I',false,'Interview'],['A',false,'Loading'],['C',false,'Cell'],
+    ['C',true,'CellOpen'],['E',true,'Exit'],
+  ]){
+    for(const occupied of [false,true]){
+      const eventMaze={instance:'DEPOT',rows:[occupied?tile+'.':'.'+tile],target:occupied?'G':tile,cellOpen,
+        x:0,y:0,moves:{E:'MAZE_DEPOT_5_E'},revision:5};
+      const panel=renderOpeningPanel({storyPrologue:{stage:'PLAY',eventMaze}});
+      const component=findStoryNode(panel,node=>node.props?.maze===eventMaze);
+      const field=component.type(component.props);
+      const map=field.type(field.props);
+      const door=findStoryNode(map,node=>node.props?.tile===tile);
+      assert.equal(door.props.occupied,occupied);
+      assert.equal(door.props.open,label==='CellOpen'||label==='Exit');
+      const drawing=door.type(door.props);
+      assert.equal(findStoryNode(drawing,node=>node.type==='title').props.children,'journal.depot'+label);
+      if(!occupied) assert.ok(JSON.stringify(findStoryNode(map,node=>node.type==='header').props.children).includes('journal.depot'+label));
+    }
+  }
+});
+
+test('창고 등불과 화물은 벽체 없이 바닥에 놓이고 차단 칸은 이동할 수 없다',()=>{
+  const eventMaze={instance:'DEPOT',rows:['???','?.?','#.#'],elevations:[[0,0,0],[0,0,0],[2,0,2]],
+    target:'I',x:1,y:2,moves:{N:'MAZE_DEPOT_5_N'},revision:5};
+  const sent=[];
+  const panel=renderOpeningPanel({storyPrologue:{stage:'PLAY',eventMaze}},async command=>sent.push(command));
+  const component=findStoryNode(panel,node=>node.props?.maze===eventMaze);
+  const field=component.type(component.props);
+  const map=field.type(field.props);
+  for(const [x,y,asset] of [[-48,-24,'ground-lantern'],[48,24,'grain-sacks']]){
+    const tile=findStoryNode(map,node=>node.props?.style?.transform===`translate(${x}px, ${y}px)`);
+    const sprite=findStoryNode(tile,node=>node.type==='image' && node.props.href.includes(asset));
+    assert.equal(sprite.props.preserveAspectRatio,'xMidYMax meet');
+    assert.ok(Number(sprite.props.y)+Number(sprite.props.height)>=0);
+    assert.equal(findStoryNode(tile,node=>node.props?.fill==='#524346'),null);
+    tile.props.onClick();
+  }
+  assert.deepEqual(sent,[]);
+});
+
+test('같은 장면에서 패배한 경우만 자동 스토리 대신 성장 안내를 선택한다',()=>{
+  const sceneId='CS-GARAM-SC0011';
+  const player={mode:'FIELD',storyPrologue:{sceneId,stage:'PLAY'},hp:0};
+  const defeat={result:'LOSE',storySceneId:sceneId,battleId:'pursuit'};
+  assert.equal(storyDefeatId({...player,lastResult:defeat}),'pursuit');
+  assert.equal(storyDefeatId({...player,hp:10,lastResult:defeat}),'pursuit');
+  for(const change of [{result:'SURRENDER'},{result:'WIN'},{storySceneId:undefined},{storySceneId:'CS-GARAM-SC0009'}]){
+    assert.equal(storyDefeatId({...player,lastResult:{...defeat,...change}}),undefined);
+  }
+  assert.equal(storyDefeatId({...player,mode:'BATTLE',lastResult:defeat}),undefined);
+});
+
+test('수리대 도착 시 이동 버튼 대신 큰 망치 획득 명령을 표시한다',async()=>{
+  const sent=[];
+  const eventMaze={instance:'DEPOT',rows:['H'],target:'H',x:0,y:0,revision:10,moves:{},
+    pickupAction:'MAZE_DEPOT_10_TAKE',hint:'큰 망치를 발견했다.'};
+  const panel=renderOpeningPanel({storyPrologue:{stage:'PLAY',eventMaze}},async action=>sent.push(action));
+  const component=findStoryNode(panel,node=>node.props?.maze===eventMaze);
+  const field=component.type(component.props);
+  const map=field.type(field.props);
+  const pickup=findStoryNode(map,node=>node.type==='button' && node.props.children==='journal.depotTakeHammer');
+  assert.equal(findStoryNode(map,node=>node.props?.class==='depot-directions'),null);
+  pickup.props.onClick();
+  await Promise.resolve();
+  assert.deepEqual(sent,[eventMaze.pickupAction]);
 });

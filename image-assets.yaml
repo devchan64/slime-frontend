@@ -84,6 +84,10 @@ data:
 
     - managementId: image.effects.battle.impact-v1
       path: ../slime-assets/assets/sprites/effects/battle/impact-v1.png
+    - managementId: image.backgrounds.battle.depot-corridor-main
+      path: ../slime-assets/assets/backgrounds/battle/depot-corridor-main.png
+    - managementId: image.backgrounds.battle.depot-passage-main
+      path: ../slime-assets/assets/backgrounds/battle/depot-passage-main.png
     - managementId: image.backgrounds.battle.forest-clearing-v1
       path: ../slime-assets/assets/backgrounds/battle/forest-clearing-v1.png
     - managementId: image.backgrounds.battle.meadow-v1

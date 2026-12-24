@@ -2,3 +2,9 @@
 export function resolveBattleBackgroundId(mapId,availableIds){
   return mapId==='grove'||!availableIds.has(mapId)?'forest-clearing':mapId;
 }
+
+export function depotRoom(sceneId) {
+  if (sceneId === 'CS-GARAM-SC0009') return 'passage';
+  if (sceneId === 'CS-GARAM-SC0011') return 'corridor';
+  return null;
+}

@@ -1,4 +1,6 @@
 import {drawActiveTurnRing,loadTacticalAtlas,prepareTacticalAtlas,paintTacticalEffects} from '../battle/tacticalEffects';
+import {depotRoom} from '../battle/battleBackgroundSelection.mjs';
+import {preloadDepot,depotBackdrop,depotTerrain} from '../battle/depot';
 import {resolveBattleAttack} from '../../client/battleAttacks';
 import {composeCast,frameCast,obstructsCast,fitStoryCastZoom} from '../storyFraming.mjs';
 import {loadStoryActors,storyActorHeight} from '../story-actors';
@@ -669,6 +671,7 @@ export class MainScene extends Phaser.Scene {
     if(!this.currentMapResourceKeys)preloadWaypointGuide(this);
     if(!this.currentMapResourceKeys)preloadGuardCenterSprites(this);
     preloadBackdrop(this);
+    preloadDepot(this);
   }
   create() {
     prepareTacticalAtlas(this);
@@ -923,8 +926,11 @@ export class MainScene extends Phaser.Scene {
       this.battleBackgrounds = queueBattleBackgrounds(this, s.map.id);
       this.load.start();
     }
-    if(!this.battleActionPresentation)this.battleActionPresentation=new BattleActionPresentation(this, () =>
-      this.textures.exists(this.battleBackgrounds.action) ? this.battleBackgrounds.action : BATTLE_BACKGROUND_TEXTURE_KEY, () => this.state?.me.id);
+    if(!this.battleActionPresentation)this.battleActionPresentation=new BattleActionPresentation(this, () => {
+      const room = depotRoom(this.state?.battle?.storySceneId);
+      return room ? depotBackdrop(room) :
+        this.textures.exists(this.battleBackgrounds.action) ? this.battleBackgrounds.action : BATTLE_BACKGROUND_TEXTURE_KEY;
+    }, () => this.state?.me.id);
     this.battleActionPresentation.synchronizePresentationState(s.battle,`${s.generation}:${s.epoch}:${s.location.id}`);
     const sameField=this.state&&!this.state.battle&&!s.battle&&this.state.location.id===s.location.id
       &&this.state.epoch===s.epoch&&this.state.generation===s.generation;
@@ -1681,15 +1687,21 @@ export class MainScene extends Phaser.Scene {
     const theme = field?.environment?.themeId ?? s.map.id;
     const blocked = s.battle?.blocked ?? s.map.blocked;
     if (!this.backdropLayer) this.backdropLayer = createBackdrop(this);
-    const currentBackdropTextureKey=field && this.textures.exists(this.battleBackgrounds.terrain)
+    const room=depotRoom(s.battle?.storySceneId);
+    const currentBackdropTextureKey=room ? depotTerrain(this,room,this.viewSurface!.columns,this.viewSurface!.rows) : field && this.textures.exists(this.battleBackgrounds.terrain)
       ? this.battleBackgrounds.terrain : BACKDROP_KEY;
     if(this.backdropLayer.texture.key!==currentBackdropTextureKey)this.backdropLayer.setTexture(currentBackdropTextureKey);
-    fitBackdrop(this.backdropLayer, this.cameras.main,
+    if(room){
+      const center=this.project({column:(definition.columns-1)/2,row:(definition.rows-1)/2});
+      this.backdropLayer.setPosition(center.x,center.y)
+        .setScale(this.currentTileDimensions.width/96,this.currentTileDimensions.height/48);
+      constrainBackdropCamera(this.backdropLayer,this.cameras.main,this.playerFocusPoint);
+    }else fitBackdrop(this.backdropLayer, this.cameras.main,
       this.project({column:(definition.columns-1)/2,row:(definition.rows-1)/2}),
       (definition.columns+definition.rows)*this.currentTileDimensions.width/2,(definition.columns+definition.rows)*this.currentTileDimensions.height/2,theme,this.playerFocusPoint);
     if(currentBackdropTextureKey!==BACKDROP_KEY)this.backdropLayer.clearTint();
-    this.backdropLayer.setAlpha(.5);
-    const signature=`${this.rotation}:${this.terrainPlan!.signature}`;
+    this.backdropLayer.setAlpha(room ? 1 : .5);
+    const signature=`${room ?? "field"}:${this.rotation}:${this.terrainPlan!.signature}`;
     if(signature===this.terrainSignature && this.terrainCache) { this.syncTerrainViewport(); return; }
     this.terrainCache?.clear();
     for(const object of this.terrainObjects)object.destroy();
@@ -1731,6 +1743,35 @@ export class MainScene extends Phaser.Scene {
         const grid=remember(this.add.graphics().setDepth(depth+TERRAIN_DEPTH.overlay));
         grid.lineStyle(1,COLORS.edge,.5);
         grid.strokePoints(this.points([p.x,p.y-this.currentTileDimensions.height/2,p.x+this.currentTileDimensions.width/2,p.y,p.x,p.y+this.currentTileDimensions.height/2,p.x-this.currentTileDimensions.width/2,p.y]),true);
+      }
+      if(room){
+        const {width,height}=this.currentTileDimensions;
+        const w=width/2,h=height/2;
+        const floor=remember(this.add.graphics().setDepth(depth+TERRAIN_DEPTH.surface));
+        const corners=this.points([p.x-w,p.y,p.x,p.y-h,p.x+w,p.y,p.x,p.y+h]);
+        const aisle=Math.abs(row-(definition.rows-1)/2)<=1;
+        const crossing=room==='corridor' && Math.abs(column-(definition.columns-1)/2)<=1;
+        const occupied=blockedCells.has(`${column},${row}`);
+        const palette=room==='passage'
+          ? [0x704a34,0x785039,0x986944,0xa5744c]
+          : [0x504448,0x58494b,0x816557,0x8d705d];
+        floor.fillStyle(occupied?0x483437:palette[(aisle||crossing?2:0)+(column+row)%2]);
+        floor.fillPoints(corners,true);
+        floor.lineStyle(1,0x3a2721,.65);
+        floor.strokePoints(corners,true);
+        for(const offset of [-.5,0,.5]){
+          floor.lineBetween(p.x-w*(1+offset)/2,p.y-h*(1-offset)/2,
+            p.x+w*(1-offset)/2,p.y+h*(1+offset)/2);
+        }
+        if(occupied){
+          floor.fillStyle(0x20151c,.55);
+          floor.fillEllipse(p.x,p.y+h*.12,width*.73,height*.54);
+          const props=room==='passage'?[0,2,3,4]:[1,2,0,5];
+          const prop=remember(this.add.image(p.x,p.y,'depot-prop-'+props[(column+row)%4])
+            .setOrigin(.5,.86).setDepth(depth+TERRAIN_DEPTH.overlay-1));
+          prop.setScale(Math.min(width*.76/prop.width,height*1.32/prop.height));
+        }
+        return objects;
       }
       const terrain=field ? cells.get(`${column},${row}`) : fieldTerrainAt(s.map,column,row,road);
       if(!terrain)throw new Error(`전투필드 지형이 없습니다: ${column},${row}`);
@@ -1783,7 +1824,8 @@ export class MainScene extends Phaser.Scene {
   /** 고정 소품과 이펙트는 맵·투영·에셋이 변할 때만 다시 만든다. */
   private syncSceneryRenderLayer(currentSceneState: State) {
     const currentMapRecord = currentSceneState.battle?.field ?? currentSceneState.map;
-    const currentSceneryRecords = currentMapRecord.objects ?? [];
+    const room=depotRoom(currentSceneState.battle?.storySceneId);
+    const currentSceneryRecords = room ? [] : currentMapRecord.objects ?? [];
     const currentLayerSignature = createRenderContentSignature([this.terrainSignature, currentSceneryRecords, currentMapRecord.terrainEffects ?? [], (currentMapRecord as {effectProfiles?:unknown}).effectProfiles ?? null]);
     if(currentLayerSignature === this.sceneryLayerSignature)return;
     for(const currentSceneryObject of this.sceneryLayerObjects)currentSceneryObject.destroy();
@@ -1801,7 +1843,7 @@ export class MainScene extends Phaser.Scene {
       if(currentObjectRecord.kind!=='ward-tower')this.sceneryGroups.push(this.children.list.slice(first));
     }
     const currentEffectMap = {effectProfiles:registeredEffectProfiles,...currentMapRecord};
-    mountTerrainEffectLayer(this,currentEffectMap,currentCellPosition=>this.project(currentCellPosition));
+    if(!room)mountTerrainEffectLayer(this,currentEffectMap,currentCellPosition=>this.project(currentCellPosition));
     for(const currentSceneObject of this.children.list)if(!previousSceneObjects.has(currentSceneObject))this.sceneryLayerObjects.add(currentSceneObject);
     this.sceneryLayerSignature=currentLayerSignature;
   }

@@ -1,3 +1,10 @@
+import {useEffect, useRef, useState} from 'preact/hooks';
+import {projectSurfaceVertex} from '../../packages/field-surface/field-surface.mjs';
+import {CellAnimation} from '../game/animation/cellAnimation';
+import {selectedSheetMetadata, selectedSheetUrl} from '../game/animation/player-idle-catalog';
+import * as walk from '../game/animation/player-walk-catalog';
+import {actors} from '../game/story-actor-catalog';
+import {registeredMonsterSheets, registeredFieldUrls} from '../game/animation/monster-field-catalog';
 import scenery from '../game/terrain/scenery.asset-list.yaml';
 import type {State} from '../client/types';
 import {useTranslation} from '../i18n';
@@ -12,6 +19,7 @@ export function StoryEventMaze({maze, disabled, move}: {
   maze: Maze; disabled: boolean; move: (action:string) => Promise<void>;
 }) {
   const {t} = useTranslation();
+  if (maze.instance === 'DEPOT') return <DepotField maze={maze} disabled={disabled} move={move}/>;
   const unit = 24;
   return <section class="story-scene">
     <strong aria-live="polite">{maze.hint}</strong>
@@ -42,5 +50,235 @@ export function StoryEventMaze({maze, disabled, move}: {
           disabled={disabled || !maze.moves[dir]} aria-label={t(label)}
           onClick={() => void move(maze.moves[dir])}>{arrow}</button>)}
     </div>
+  </section>;
+}
+
+const projection = {tileWidth:96, tileHeight:48, elevationHeight:12, baseThickness:4};
+const offsets:Record<string,[number,number]> = {N:[0,-1], E:[1,0], S:[0,1], W:[-1,0]};
+const arrows:Record<string,string> = {N:'↗', E:'↘', S:'↙', W:'↖'};
+const keys:Record<string,string> = {ArrowUp:'N',ArrowRight:'E',ArrowDown:'S',ArrowLeft:'W',w:'N',d:'E',s:'S',a:'W'};
+const prisoner = actors.find(actor => actor.actorId === 'prisoner')!.sheets[0];
+const guard = registeredMonsterSheets.find(sheet => sheet.id === 'guard' && sheet.action === 'idle')!;
+const sprites = {
+  walking: {animation:new CellAnimation(walk.selectedSheetMetadata), url:()=>walk.selectedSheetUrl},
+  hero: {animation:new CellAnimation(selectedSheetMetadata), url:()=>selectedSheetUrl},
+  prisoner: {animation:new CellAnimation(prisoner.meta), url:prisoner.url},
+  guard: {animation:new CellAnimation(guard.meta), url:registeredFieldUrls[guard.urlIndex]},
+};
+
+function FieldActor({kind, flip=false}: {kind:keyof typeof sprites; flip?:boolean}) {
+  const {animation,url} = sprites[kind];
+  const [time,setTime] = useState(0);
+  useEffect(()=>{
+    const timer = window.setInterval(()=>setTime(t=>t+100),100);
+    return ()=>window.clearInterval(timer);
+  },[]);
+  const {rect,anchor} = animation.sample(animation.data.clips[0].clipId,time).frame;
+  const scale = 64 / rect.height;
+  return <g transform={`scale(${flip?-scale:scale} ${scale})`} pointer-events="none">
+    <svg x={-anchor.x} y={-anchor.y} width={rect.width} height={rect.height}
+      viewBox={`${rect.x} ${rect.y} ${rect.width} ${rect.height}`} overflow="hidden">
+      <image href={url()} width={animation.data.sheet.width} height={animation.data.sheet.height}/>
+    </svg>
+  </g>;
+}
+
+// 고정 차단 칸 중 적치 공간은 벽 대신 바닥과 소품을 그린다. 이동 판정은 서버가 담당한다.
+const storage:Record<string,string> = {
+  '4,1':scenery.town_repair_rack_v1, '6,0':scenery.town_ground_lantern_v1,
+  '8,0':scenery.town_ore_basket_v1,
+  '0,2':scenery.town_ground_lantern_v1, '2,2':scenery.town_grain_sacks_v1,
+  '2,4':scenery.town_rope_crates_v1, '4,4':scenery.town_salt_barrels_v1,
+  '4,2':scenery.town_delivery_crates_v1, '3,6':scenery.town_grain_sacks_v1,
+  '6,3':scenery.town_rope_crates_v1, '6,5':scenery.town_delivery_crates_v1,
+  '8,2':scenery.town_salt_barrels_v1, '10,4':scenery.town_grain_sacks_v1,
+  '11,4':scenery.town_ground_lantern_v1, '7,6':scenery.town_salt_barrels_v1,
+};
+
+const doorLabels = {
+  I: 'journal.depotInterview', A: 'journal.depotLoading',
+  C: 'journal.depotCell', E: 'journal.depotExit',
+} as const;
+
+function DepotDoor({tile,open,occupied}:{tile:keyof typeof doorLabels;open:boolean;occupied:boolean}) {
+  const {t}=useTranslation();
+  const loading=tile==='A';
+  const cell=tile==='C';
+  const radius=loading?26:20;
+  const label=cell && open?t('journal.depotCellOpen'):t(doorLabels[tile]);
+  // 문턱을 칸 뒤쪽 모서리에 붙여 중앙에 캐릭터와 이동 표식 공간을 남긴다.
+  return <g pointer-events="none" opacity={occupied ? .64 : 1}>
+    <title>{label}</title>
+    <path d="M-42 -3L0 -24L44 -2L2 19Z" fill="#160e18" opacity=".32"/>
+    <g transform={tile==='E'?'translate(22 11) skewY(-26.565)':'translate(22 -13) skewY(26.565)'}>
+      <rect x={-radius} y="-54" width={2*radius} height="54" fill={open?'#17242a':'#251a1c'}/>
+      {open && <g>
+        <path d="M-17 -4L17 -4L11 -15H-11Z" fill="#496260"/>
+        <path d="M-15 -9H15M-12 -14H12" stroke="#9bb9aa" stroke-width="1.5"/>
+        {tile==='E' && <g>
+          <rect x="-15" y="-49" width="30" height="43" fill="#a7dbf2"/>
+          <path d="M-15 -20L2 -30L15 -22V-6H-15Z" fill="#567788"/>
+          <path d="M-16 -5H16L-4 13H-34Z" fill="#c5f3fd" opacity=".45"/>
+        </g>}
+      </g>}
+      {cell ? <g transform={open?'translate(-18 0) scale(.21 1) translate(18 0)':undefined}>
+        {[-15,-8,0,8,15].map(x=><g key={x}>
+          <path d={`M${x} -50V-2`} stroke="#55545a" stroke-width="4"/>
+          <path d={`M${x-1} -50V-2`} stroke="#b9b3a2" stroke-width="1.2"/>
+        </g>)}
+        <path d="M-18 -40H18M-18 -19H18" stroke="#77737a" stroke-width="4"/>
+        {!open && <g transform="translate(8 -20)">
+          <path d="M-4 0V-5a4 4 0 0 1 8 0V0" stroke="#f8d180" stroke-width="2.5" fill="none"/>
+          <rect x="-6" y="-2" width="12" height="10" rx="2" fill="#e7a34b" stroke="#432817"/>
+          <path d="M0 1v4" stroke="#392222" stroke-width="2"/>
+        </g>}
+      </g> : !open && <g>
+        <rect x={-radius} y="-51" width={radius*2} height="50" fill="url(#depot-timber)"/>
+        {[-.75,-.5,-.25,0,.25,.5,.75].map(k=>
+          <path key={k} d={`M${k*radius} -50V0`} stroke="#502e20" stroke-width="1.4"/>)}
+        {loading ? <g>
+          <path d="M-23 -9L-3 -44M23 -9L3 -44" stroke="#56321e" stroke-width="5"/>
+          <path d="M0 -52V0" stroke="#ffdb87" stroke-width="2"/>
+        </g> : <g>
+          <rect x="-12" y="-39" width="24" height="12" fill="#ffd681" stroke="#38201b" stroke-width="3"/>
+          <path d="M-5 -39V-27M1 -39V-27M7 -39V-27" stroke="#4f362d" stroke-width="2"/>
+        </g>}
+        {[-45,-8].map(y=><g key={y}>
+          <path d={`M${-radius} ${y}h${2*radius}`} stroke="#36272a" stroke-width="5"/>
+          {[-1,1].map(side=><circle key={side} cx={side*(radius-6)} cy={y} r="1.4" fill="#d8ae72"/>)}
+        </g>)}
+        {(loading?[-6,6]:[10]).map(x=><circle key={x} cx={x} cy="-20" r="3" stroke="#efbe73" stroke-width="2" fill="#483026"/>)}
+      </g>}
+      {[-1,1].map(side=><g key={side} transform={`translate(${side*radius} 0)`}>
+        <rect x="-3" y="-56" width="6" height="56" fill="#98603c" stroke="#3c2724"/>
+        <path d="M-2 -53V-6" stroke="#db9d5f"/>
+        <rect x="-4" y="-7" width="8" height="8" fill="#585058" stroke="#35272b"/>
+      </g>)}
+      <path d={`M${-radius-5} -53h${2*radius+10}`} stroke="#5a3728" stroke-width="7"/>
+      <path d={`M${-radius-5} -56h${2*radius+10}`} stroke="#dcaa6b" stroke-width="2"/>
+      <path d={`M${-radius} 0h${2*radius}`} stroke={open?'#9ce9cf':'#b18a62'} stroke-width="3"/>
+    </g>
+    {tile==='I' && <image href={scenery.town_ground_lantern_v1} x="-29" y="-36" width="26" height="32" preserveAspectRatio="xMidYMax meet"/>}
+    {loading && <image href={scenery.town_handcart_v1} x="-44" y="-36" width="46" height="39" preserveAspectRatio="xMidYMax meet"/>}
+  </g>;
+}
+
+function DepotField({maze,disabled,move}:{maze:Maze;disabled:boolean;move:(action:string)=>Promise<void>}) {
+  const {t} = useTranslation();
+  const previousRevision = useRef(maze.revision);
+  const [walking,setWalking] = useState(false);
+  useEffect(()=>{
+    if (previousRevision.current === maze.revision) return;
+    previousRevision.current = maze.revision;
+    setWalking(true);
+    const timer = window.setTimeout(()=>setWalking(false),260);
+    return ()=>window.clearTimeout(timer);
+  },[maze.revision]);
+  const step = (dir:string) => {
+    if (!disabled && maze.moves[dir]) void move(maze.moves[dir]);
+  };
+  useEffect(()=>{
+    function handleKey(event:KeyboardEvent) {
+      if (event.altKey || event.ctrlKey || event.metaKey || event.isComposing) return;
+      const dir = keys[event.key];
+      if (!dir || !document.querySelector('dialog[open] .depot-field')) return;
+      if (event.target instanceof Element && event.target.closest('input, textarea, [contenteditable]')) return;
+      event.preventDefault();
+      event.stopPropagation();
+      if (!event.repeat) step(dir);
+    }
+    window.addEventListener('keydown',handleKey,true);
+    return ()=>window.removeEventListener('keydown',handleKey,true);
+  },[maze,disabled,move]);
+
+  const cells = maze.rows.flatMap((row,y)=>[...row].map((tile,x)=>{
+    const point = projectSurfaceVertex({column:x-maze.x,row:y-maze.y},projection);
+    const dir = Object.keys(offsets).find(d=>x===maze.x+offsets[d][0] && y===maze.y+offsets[d][1]);
+    return {tile,x,y,point,dir};
+  })).filter(c=>c.tile!=='?').sort((a,b)=>a.point.y-b.point.y);
+  const goal = cells.find(c=>c.tile===maze.target);
+  const bearing = maze.bearing ?? (goal && (Math.abs(goal.point.x)>245 || Math.abs(goal.point.y)>115)
+    ? (Math.abs(goal.x-maze.x)>Math.abs(goal.y-maze.y) ? goal.x>maze.x?'E':'W' : goal.y>maze.y?'S':'N') : null);
+  const door=maze.target;
+  const doorHint=door==='C' && maze.cellOpen ? t('journal.depotCellOpen')
+    : door==='C'||door==='I'||door==='E'||door==='A' ? t(doorLabels[door]) : null;
+  return <section class="story-scene depot-field">
+    <header aria-live="polite">
+      <strong>{maze.hint}</strong>
+      {doorHint && goal && !bearing && <span>◆ {doorHint}</span>}
+      {bearing && <span>◆ {t('journal.depotBearing')} {arrows[bearing]}
+        {!maze.moves[bearing] && <> · {t('journal.depotDetour')}</>}</span>}
+    </header>
+    <svg viewBox="-288 -176 576 320" role="img" aria-label={t('journal.depotKey')}>
+      <defs>
+        <radialGradient id="depot-light" cy="43%" r="62%">
+          <stop stop-color="#473632"/>
+          <stop offset="1" stop-color="#100f18"/>
+        </radialGradient>
+        <linearGradient id="depot-timber" x2="0" y2="1">
+          <stop stop-color="#ad7951"/>
+          <stop offset="1" stop-color="#664230"/>
+        </linearGradient>
+      </defs>
+      <rect x="-288" y="-176" width="576" height="320" fill="url(#depot-light)"/>
+      {cells.map(({tile,x,y,point,dir})=>{
+        const wall = !!maze.elevations?.[y][x];
+        const cargo = wall && tile==='#' && storage[x+','+y];
+        const foreground = point.y>0 && point.y<=72 && Math.abs(point.x)<=96;
+        const hero = x===maze.x && y===maze.y;
+        const target = tile===maze.target;
+        const canMove = dir && maze.moves[dir] && !disabled;
+        return <g key={x+'-'+y} style={{transform:`translate(${point.x}px, ${point.y}px)`, cursor:canMove?'pointer':'default'}} onClick={()=>dir && step(dir)}>
+          <path d="M-48 0L0 -24L48 0L0 24Z" stroke="#302421"
+            fill={target?'#c58a39':hero?'#317770':canMove?'#467c71':(x+y)%2?'url(#depot-timber)':'#85583b'}/>
+          {cargo ? <g pointer-events="none" opacity={foreground ? .68 : 1}>
+            <path d="M-48 0L0 -24L48 0L0 24Z" fill="#584033" stroke="#37271f"/>
+            <path d="M-32 -8L16 16M-16 -16L32 8M-8 4L8 -4" stroke="#37261f" opacity=".55"/>
+            <path d="M-40 0L0 -20L40 0L0 20Z" fill="none" stroke="#d7a766" stroke-dasharray="5 4"/>
+            <ellipse cy="2" rx="21" ry="8" fill="#180f0a" opacity=".5"/>
+            <image href={cargo} x="-27" y="-38" width="54" height="48" preserveAspectRatio="xMidYMax meet"/>
+          </g> : wall ? <g pointer-events="none" opacity={foreground ? .48 : 1}>
+            <path fill="#382932" d="M-48 0v-22L0 2l48 -24V0L0 24Z"/>
+            <path fill="#524346" stroke="#8f7361" d="M-48 -22L0 -46L48 -22L0 2Z"/>
+            <path d="M-48 -22L0 2L48 -22M0 2V24M-43 -18V2M43 -18V2" stroke="#ca9968" stroke-width="2" fill="none"/>
+            <path d="M-39 -22L0 -41L39 -22L0 -3Z M-19 -31L19 -12" stroke="#342327" fill="none"/>
+          </g> : tile==='#' ? <image href={scenery.town_low_fence_v1} x="-38" y="-45" width="76" height="56"/>
+          : <path stroke="#37261f" opacity=".45" d="M-32 -8L16 16M-16 -16L32 8M-8 4L8 -4"/>}
+          {(tile==='A'||tile==='C'||tile==='I'||tile==='E') &&
+            <DepotDoor tile={tile} occupied={hero} open={tile==='E'||(tile==='C' && maze.cellOpen===true)}/>}
+          {target && tile==='H' && !hero && <g pointer-events="none" transform="translate(0 -11) rotate(27)">
+            <title>{t('journal.depotHammer')}</title>
+            <rect x="-3" y="-35" width="6" height="41" rx="2" fill="#ca874b" stroke="#372222" stroke-width="2"/>
+            <rect x="-16" y="-45" width="32" height="14" rx="3" fill="#7f899b" stroke="#241f26" stroke-width="2"/>
+            <path d="M-13 -42H13" stroke="#e4e6db" stroke-width="3"/>
+            <path d="M-9 -45V-31M9 -45V-31" stroke="#353444" stroke-width="3"/>
+          </g>}
+          {target && (tile==='G'||tile==='B') && <FieldActor kind="guard"/>}
+          {target && tile==='C' && maze.cellOpen && <FieldActor kind="prisoner"/>}
+        </g>;
+      })}
+      <path d="M-38 0L0 -19L38 0L0 19Z" stroke="#afffe9" fill="none" stroke-width="2" pointer-events="none"/>
+      <ellipse rx="19" ry="8" fill="#0007" pointer-events="none"/>
+      {goal && <path transform={`translate(${goal.point.x} ${goal.point.y})`} pointer-events="none"
+        d="M0 -82L9 -71L0 -60L-9 -71Z" fill="#ffcf59" stroke="#482b17" stroke-width="2"/>}
+      <FieldActor kind={walking?'walking':'hero'} flip={maze.facing==='W'||maze.facing==='S'}/>
+      {maze.target==='E' && <g transform="translate(-26 6)"><FieldActor kind="prisoner"/></g>}
+      {cells.map(({dir,point})=>dir && maze.moves[dir] &&
+        <g key={dir} transform={`translate(${point.x} ${point.y})`}
+          style={{cursor:disabled?'default':'pointer'}} onClick={()=>step(dir)}>
+          <circle r="23" fill="transparent"/>
+          <circle r="15" fill="#103735" stroke="#a8f4df" stroke-width="2"/>
+          <text text-anchor="middle" y="7" fill="white" font-size="22">{arrows[dir]}</text>
+        </g>)}
+    </svg>
+    {maze.pickupAction ? <button disabled={disabled} onClick={()=>void move(maze.pickupAction!)}>
+      {t('journal.depotTakeHammer')}
+    </button> : <>
+    <small>{t('journal.depotKey')}</small>
+    <div class="depot-directions">
+      {directions.map(([dir,,,,label])=><button key={dir} aria-label={t(label)}
+        disabled={disabled || !maze.moves[dir]} onClick={()=>step(dir)}>{arrows[dir]}</button>)}
+    </div>
+    </>}
   </section>;
 }

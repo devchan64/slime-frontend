@@ -1,3 +1,4 @@
+import {depotRoom} from '../game/battle/battleBackgroundSelection.mjs';
 import {canUseCostumes} from '../client/costumeAccess';
 import {protagonistName} from '../client/protagonist';
 import {SpectatorBattleChat, SpectatorBattleView} from './SpectatorBattle';
@@ -48,7 +49,7 @@ import { FieldMapHelp, FieldSelectionHelp } from "./FieldMapHelp";
 import { PlayerSettings } from "./PlayerSettings";
 import { PlayerSelectionCard } from "./PlayerSelectionCard";
 import {observedStoryReturn} from "../game/storyDirector.mjs";
-import { StoryProloguePanel, requiresStoryAction } from "./StoryProloguePanel";
+import { StoryProloguePanel, requiresStoryAction, storyDefeatId } from "./StoryProloguePanel";
 import { WorldDrawer } from "./WorldDrawer";
 import { BattlePanel, BattleTurnOrder } from "./BattlePanel";
 import { consumeCognitoCallback, finishCognitoLogout, InvalidAuthorizationRequestError, startCognitoLogin } from "../client/cognitoLogin";
@@ -115,6 +116,9 @@ export function App() {
     [selected, setSelected] = useState<Position | null>(null),
     [chat, setChat] = useState("");
   const [playerPage, setPlayerPage] = useState<"select" | "create" | "settings">("select");
+  const [acknowledgedDefeat,setAcknowledgedDefeat]=useState<string>();
+  const defeatId=state && storyDefeatId(state.me);
+  const showDefeatGuide=!!defeatId && defeatId!==acknowledgedDefeat;
   const [storyEntryGeneration, setStoryEntryGeneration] = useState<number | null>(null);
   const [worldGeneration, setWorldGeneration] = useState<number | null>(null);
   const [playerRoute, setPlayerRoute] = useState(location.hash);
@@ -446,9 +450,9 @@ export function App() {
     return currentFieldScene.afterPlayerMovement(() => {
       if (currentFieldScene.isPlayingFieldDirection || stateRef.current !== state) return;
       setStoryEntryGeneration(null);
-      if (requiresStoryAction(state.me)) setDrawer("story");
+      if (!showDefeatGuide && requiresStoryAction(state.me)) setDrawer("story");
     });
-  }, [busy, walking, pendingArrival, fieldPlayback, storyEntryGeneration, inWorld, loading, transferPending, state]);
+  }, [showDefeatGuide, busy, walking, pendingArrival, fieldPlayback, storyEntryGeneration, inWorld, loading, transferPending, state]);
   const currentLoadingSteps = [
     {label:'app.loadingDestination', complete:!!state && !transferPending},
     {label:'app.loadingMap', complete:!!state && renderedLocation===state.location.id && !renderFailed},
@@ -848,7 +852,7 @@ export function App() {
                 </div>
                 <h2>
                   {battle
-                    ? t('app.battleHeading',{name:battle.field.name || t('app.battlefield'),round:battle.round})
+                    ? t('app.battleHeading',{name:depotRoom(battle.storySceneId) === 'passage' ? t('app.depotPassage') : depotRoom(battle.storySceneId) === 'corridor' ? t('app.depotCorridor') : battle.field.name || t('app.battlefield'),round:battle.round})
                     : localizedMapName(state.map.name, state.map.nameTranslations, locale)}
                 </h2>
                 {!battle && state.channel && <small class="current-channel-address">{t('channels.current',{address:state.channel.address})}</small>}
@@ -899,6 +903,19 @@ export function App() {
       {inWorld&&currentPerformanceSettings.currentDisplayEnabled&&<RenderPerformanceOverlay currentLoadingActive={loading} currentMovementRequested={!!walking}/>}
 
             {!battle && <section class="card field-command-dock field-control-card" aria-label={t('app.fieldControls')}>
+              {showDefeatGuide && <div class="story-defeat-guide">
+                <div role="status">
+                  <strong>{t('journal.storyDefeat')}</strong>
+                  <p>{t(isHealthDepleted(state.me) || state.me.healthRecoveryPending
+                    ? 'journal.storyDefeatRest' : 'journal.storyDefeatReady')}</p>
+                </div>
+                <FieldRestControls currentPlayerState={state.me}
+                  actionsAreDisabled={disabled || !!walking} submitRestCommand={commandPathValue => command(commandPathValue)} />
+                <button class="secondary" onClick={()=>setDrawer('player')}>{t('journal.storyGrow')}</button>
+                <button disabled={disabled || !!walking || isHealthDepleted(state.me) || state.me.healthRecoveryPending}
+                  onClick={()=>{setAcknowledgedDefeat(defeatId);setDrawer('story');}}>{t('journal.storyRetry')}</button>
+                <button class="secondary" onClick={()=>setAcknowledgedDefeat(defeatId)}>{t('journal.storyLater')}</button>
+              </div>}
               <FieldEventShortcuts state={state} selectedMonsterId={trackedMonsterId} selected={activeFieldPosition} select={selectField} disabled={loading || !!walking} />
               {!storyTravelDestination && state.me.storyPrologue?.markerRegion?.trigger==="exit" &&
                 <strong role="status">{state.me.storyPrologue.currentRequirement?.label}</strong>}
@@ -930,6 +947,7 @@ export function App() {
                       await client.command("/v1/game/story/prologue", {action:"ARRIVE"});
                     }
                     setSelected(null);
+                    if (defeatId) setAcknowledgedDefeat(defeatId);
                     setStoryEntryGeneration(client.state.generation);
                   }
                 })}>{t('journal.confirmRoute')}</button>
@@ -955,8 +973,8 @@ export function App() {
               <div class="field-travel-actions">
                 <button class="secondary" aria-haspopup="dialog" onClick={() => setDrawer("nearby")}>{state.reservation ? t('common.encounter') : t('common.nearby')}</button>
                 <button class="secondary" aria-haspopup="dialog" onClick={() => {setSelectedWorldDestination(activeStoryDestination?.mapId);setJournalDestinationOpen(false);setDrawer("worldMap");}}>{t('app.worldMap')}</button>
-                <FieldRestControls currentPlayerState={state.me}
-                  actionsAreDisabled={disabled || !!walking} submitRestCommand={commandPathValue => command(commandPathValue)} />
+                {!showDefeatGuide && <FieldRestControls currentPlayerState={state.me}
+                  actionsAreDisabled={disabled || !!walking} submitRestCommand={commandPathValue => command(commandPathValue)} />}
               </div>
               <nav class="field-player-actions" aria-label={t('app.gameMenu')}>
                 <button class="secondary" aria-haspopup="dialog" onClick={() => setDrawer("player")}>{t("player.identity")}</button>

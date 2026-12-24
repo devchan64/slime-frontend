@@ -27,6 +27,13 @@ const legacyOpening: StoryPresentation = {
   frames: openingIllustrationIds.map(id => ({id, op:'show', url:'/v1/game/story/illustrations/' + id, durationMs:1500})),
 };
 
+export function storyDefeatId(player:State['me']) {
+  const result=player.lastResult;
+  return player.mode==='FIELD' && result?.result==='LOSE' && result.storySceneId &&
+    player.storyPrologue?.stage==='PLAY' && result.storySceneId===player.storyPrologue.sceneId
+    ? result.battleId : undefined;
+}
+
 export function requiresStoryAction(currentPlayerData: State['me']) {
   return currentPlayerData.mode === 'FIELD' && !!(currentPlayerData.storyProloguePending ||
     (currentPlayerData.storyPrologue && currentPlayerData.storyPrologue.stage !== 'COMPLETE'));
@@ -148,7 +155,7 @@ export function StoryProloguePanel({currentPlayerData, currentFieldMap, actionsA
   </section>;
   if (currentSceneProgress === undefined) return <>{pendingRewardSection}{currentStoryError && <p role="alert">{noticeText(currentStoryError, locale, t)}</p>}<p>{t('journal.storyPending')}</p></>;
   const maze = currentSceneProgress?.eventMaze;
-  if (maze && Object.keys(maze.moves).length) return <>
+  if (maze && (maze.pickupAction || Object.keys(maze.moves).length)) return <>
     <StoryEventMaze maze={maze} disabled={sceneActionsDisabled} move={submitSceneAction}/>
     {currentStoryError && <p role="alert">{noticeText(currentStoryError, locale, t)}</p>}
   </>;

@@ -278,6 +278,12 @@ files:
   source_path: assets/tiles/terrain/non-road/brine-bank-gravel-wide-sheet-v1.png
   sha256: 971d3fcc5ab5efaf5bd0321c3a501600dae3e9da88be31a0976e1be576393ee8
 
+- path: assets/backgrounds/battle/depot-corridor-main.png
+  source_path: assets/backgrounds/battle/depot-corridor-main.png
+  sha256: 2e3fbaa1c511b60391f3ffee003a4fc7d0b46b1510fe180a3bc99e4249cea4a1
+- path: assets/backgrounds/battle/depot-passage-main.png
+  source_path: assets/backgrounds/battle/depot-passage-main.png
+  sha256: 31a9b49eb691c7ecba8567b9120e608c016f21a11d8a030c419f41a86289888b
 - path: assets/backgrounds/battle/forest-clearing-v1.png
   source_path: assets/backgrounds/battle/forest-clearing-v1.png
   sha256: f8fd255dfe9ed1c270c51cc0df5e05bdcf20bd03df5b63c994c0d5beca2dcc3d
