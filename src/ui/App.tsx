@@ -27,7 +27,8 @@ import { AccountRewardsPanel, type AccountStorageCategory } from "./AccountRewar
 import { BagPanel } from "./BagPanel";
 import { noticeText, LocalizedError, type Notice } from '../client/notice';
 import { FieldInterruptionNotice } from './FieldInterruptionNotice';
-import { fieldActionContext, canContinueFieldAction } from './fieldActionContext';
+import { fieldTravel } from './fieldTravel';
+import {isHealthDepleted} from '../client/health-state.mjs';
 import { localizedMonsters } from '../client/monsterText';
 import { BattleReport } from "./BattleReport";
 import { SponsorGate } from "./SponsorGate";
@@ -168,6 +169,11 @@ export function App() {
   const pendingStoryReturn=useRef<State|null>(null);
   const [walking, setWalking] = useState<Walking | null>(null);
   const stopWalking = useRef(false);
+  const travelConnection = useRef({revision:0, online:false, ready:false});
+  function cancelWalking() {
+    stopWalking.current = true;
+    setWalking(w => w && { ...w, stopping: true });
+  }
   const readyRequest = useRef<string | null>(null);
   const [clock, setClock] = useState(Date.now()),
     [renderFailed, setRenderFailed] = useState(false);
@@ -225,8 +231,10 @@ export function App() {
     };
     client.onStatus = (ready, msg, requiresLogin = false) => {
       setRequiresSessionLogin(requiresLogin);
+      travelConnection.current.online = ready;
       if (!ready) {
-        stopWalking.current = true;
+        travelConnection.current.revision++;
+        if (requiresLogin) stopWalking.current = true;
       }
       setConnected(ready);
       setStatus(msg);
@@ -235,10 +243,10 @@ export function App() {
     client.onChatStatus = ready => { if (!ready) setSponsorApproved(null); };
     const timer = setInterval(() => setClock(Date.now()), 1000);
     const stopResume = watchBrowserResume(document, window, () => {
-      stopWalking.current = true;
       void client.resumeSession();
     });
     return () => {
+      stopWalking.current = true;
       stopResume();
       clearInterval(timer);
       client.disconnect();
@@ -420,6 +428,10 @@ export function App() {
   const loadingRequested = !battleReport && (transferPending || (inWorld &&
     (renderFailed || sponsorPending || renderedLocation !== state.location.id || !connected || !state.location.roomReady || state.battle?.status === "PREPARING")));
   const { loading, minimumElapsed } = useMinimumLoading(loadingRequested);
+  useLayoutEffect(() => {
+    travelConnection.current.ready = inWorld && connected && !loading && !loadingRequested;
+    if (!inWorld) stopWalking.current = true;
+  }, [inWorld, connected, loading, loadingRequested]);
   const battlePlaybackBlocked = useRef(false);
   useLayoutEffect(() => {
     // 재연결 중 수신한 전투 결과는 로딩 창이 사라진 뒤에만 재생한다.
@@ -497,32 +509,39 @@ export function App() {
     renderer.current?.scene.selectCell(requestedWalkingDestination);
     const steps = requestedWalkingRoute ?? fieldRoute(state.me.position, requestedWalkingDestination, state.map);
     if (!steps) throw new LocalizedError("app.noRouteError");
-    const context = fieldActionContext(state);
+    const travel = fieldTravel(state, client, travelConnection.current, () => stopWalking.current);
     stopWalking.current = false;
     setWalking({ completed: 0, total: steps.length, stopping: false });
     try {
-      for (let i = 0; i < steps.length; i++) {
-        const current = client.state;
-        if (stopWalking.current || !canContinueFieldAction(context, current)) break;
+      for (let i = 0; i < steps.length;) {
+        const current = await travel.sync();
+        if (!current) return false;
         if (current.me.healthRecoveryPending) throw new LocalizedError("field.recoveryPending");
+        if (isHealthDepleted(current.me)) throw new LocalizedError('field.healthDepleted');
         if (!current.map.safeTown && current.me.fp !== undefined && current.me.fp < 1) throw new LocalizedError("app.movementFpError");
-        const currentMoveResult = await client.command("/v1/game/moves", { position: steps[i] });
+        const moved = await travel.move(steps[i]);
+        if (moved === null) return false;
+        if (moved === false) continue;
         setWalking({ completed: i + 1, total: steps.length, stopping: stopWalking.current });
-        if (activatedStoryMarker(current.me.storyPrologue, currentMoveResult.state.me.storyPrologue,
-            current.map.id, current.me.position, currentMoveResult.state.me.position)) {
-          setStoryEntryGeneration(currentMoveResult.state.generation);
-          break;
+        if (activatedStoryMarker(current.me.storyPrologue, moved.me.storyPrologue,
+            current.map.id, current.me.position, moved.me.position)) {
+          setStoryEntryGeneration(moved.generation);
+          return false;
         }
         if (i + 1 < steps.length) await new Promise(resolve => setTimeout(resolve, calculateFieldMovementPause(i + 1, true)));
+        i++;
       }
+      return true;
     } finally { setWalking(null); }
   }
   async function approachEncounter(monsterId: string) {
+    if (!state) return;
+    const travel = fieldTravel(state, client, travelConnection.current, () => stopWalking.current);
     stopWalking.current = false;
     try {
       await approachMonster(monsterId, {
         state: () => client.state, stopped: () => stopWalking.current,
-        move: position => client.command("/v1/game/moves", {position}),
+        move: travel.move, sync: travel.sync,
         reserve: async id => {
           setTransferPending(true);
           try { await client.command("/v1/game/encounters/reserve", {monsterId:id}); }
@@ -620,10 +639,13 @@ export function App() {
             {state?.battle?.status==='PREPARING'&&<p>{t('app.loadingParticipants',{ready:state.battle.ready?.length??0,total:state.battle.participants.length})}</p>}
           </div>
           {!connected && !requiresSessionLogin && !renderFailed && battle && <p>{t('network.battleRecovery')}</p>}
+          {walking && !walking.stopping && !connected && !renderFailed && !requiresSessionLogin && <p>{t('field.resumeAfterConnection')}</p>}
+          {walking && !renderFailed && !requiresSessionLogin && <button disabled={walking.stopping} onClick={cancelWalking}>
+            {t(walking.stopping ? 'field.stopRequested' : 'field.stop')}</button>}
           {renderFailed || !connected ? <><p>{renderError || status}</p>{renderFailed ? <button onClick={() => location.reload()}>{t('app.reconnect')}</button> : sessionRecoveryButton}</> : null}
         </section>
       </div>}
-      {state?.me.name && <ParcelArrivalNotice key={`${state.me.id}:${state.generation}`}
+      {connected && state?.me.name && <ParcelArrivalNotice key={`${state.me.id}:${state.generation}`}
         currentGameClient={client} currentPlayerIdentifier={state.me.id} openAccountStorage={()=>openAccountStorageCategory('parcels')} />}
       <header>
         <LanguageSelect />
@@ -901,8 +923,8 @@ export function App() {
                 </div>
                 <button disabled={disabled || storyNeedsFp || storyMovementLocked(state.me, storyTravelRoute.length)} onClick={() => void run(async () => {
                   const currentRouteDestination = storyTravelRoute.at(-1) ?? state.me.position;
-                  await walk(currentRouteDestination, storyTravelRoute);
-                  if (client.state?.me.mode === 'FIELD' && same(client.state.me.position, currentRouteDestination)) {
+                  const reached = await walk(currentRouteDestination, storyTravelRoute);
+                  if (reached && client.state?.me.mode === 'FIELD' && same(client.state.me.position, currentRouteDestination)) {
                     if (shouldConfirmStoryArrival(client.state.me.storyPrologue, client.state.map.id,
                         client.state.me.position, storyTravelRoute.length)) {
                       await client.command("/v1/game/story/prologue", {action:"ARRIVE"});
@@ -927,7 +949,7 @@ export function App() {
               <FieldSelection chosenFieldTarget={trackedMonsterId ? `monster:${trackedMonsterId}` : selectedPickCandidate?.id} chosenTargetName={selectedPickCandidate?.name} state={state} selected={fieldSelectionExpired ? null : activeFieldPosition} disabled={disabled} gameSessionClient={client} now={(clock + serverOffset.current) / 1000}
                 disabledReason={renderFailed ? t('app.reconnectHelp') : !connected ? t('app.connectingHelp') : loading ? t('app.preparingMap') : t('app.processing')}
                 select={selectField} command={command} walking={walking} walk={requestedWalkingDestination => void run(()=>walk(requestedWalkingDestination))} encounter={id => void run(() => approachEncounter(id))}
-                stop={() => { stopWalking.current = true; setWalking(w => w && { ...w, stopping: true }); }} />
+                stop={cancelWalking} />
               </>}
               </div>
               <div class="field-travel-actions">

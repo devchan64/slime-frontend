@@ -14,7 +14,7 @@ item: "{name} × {quantity}"
 expires: "Expires: {time}"
 expired: The storage period has ended. Refresh the parcel list.
 arrived: "You have {count} parcels. Collect them from account storage."
-noticeFailed: Could not check for parcels. Retrying shortly.
+noticeFailed: Parcel updates are delayed. We’ll check again automatically.
 
 pagination: Parcel pages
 previous: Previous page

@@ -29,6 +29,7 @@ stopping: "이동을 멈추는 중"
 walkingHeading: "목적지로 이동하고 있어요"
 stopRequested: "중지 요청됨"
 stop: "이동 중지"
+resumeAfterConnection: 연결이 복구되면 현재 위치를 확인하고 남은 경로를 이어갑니다.
 stopAfterTile: "진행 중인 한 칸을 마치면 멈춥니다."
 stopAnytime: "언제든 이동을 중지할 수 있어요."
 progressLabel: "이동 진행률"

@@ -30,3 +30,25 @@ test('텍스트 알림은 요청 중 세션 변경을 거절한다',async()=>{
  const currentTextClient={state:{me:{id:'owner'},generation:1},request:async()=>{currentTextClient.state.generation=2;return currentValidNotice;}};
  await assert.rejects(()=>executeParcelCommand(currentTextClient,['notice']),/세션/);
 });
+test('일시 장애는 먼저 재조회하고 연속 실패만 안내하며 성공하면 초기화한다',async()=>{
+  let next,delay;
+  const timers={setTimeout(fn,ms){next=fn;delay=ms;},clearTimeout(){}};
+  const events=[];
+  let offline=true;
+  const stop=watchParcelArrivalNotice(async()=>{
+    if(offline) throw Object.assign(new Error('offline'),{status:503});
+    return currentValidNotice;
+  },'owner',count=>events.push(count),()=>events.push('error'),timers);
+  await Promise.resolve();
+  assert.deepEqual(events,[]);
+  assert.equal(delay,3000);
+  await next();
+  assert.deepEqual(events,['error']);
+  assert.equal(delay,PARCEL_NOTICE_REFRESH_MS);
+  offline=false;
+  await next();
+  offline=true;
+  await next();
+  assert.deepEqual(events,['error',2]);
+  stop();
+});

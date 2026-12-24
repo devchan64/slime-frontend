@@ -11,14 +11,22 @@ export function watchParcelArrivalNotice(currentRequestNotice, currentPlayerIden
     currentReceiveError, currentTimerHost = globalThis) {
   let currentWatcherStopped = false;
   let currentRefreshTimer;
+  let transientFailures = 0;
   async function refreshParcelArrivalNotice() {
+    let delay = PARCEL_NOTICE_REFRESH_MS;
     try {
       const currentPendingCount = validateParcelArrivalNotice(await currentRequestNotice(), currentPlayerIdentifier);
+      transientFailures = 0;
       if (!currentWatcherStopped) currentReceiveCount(currentPendingCount);
-    } catch (currentRequestError) {
-      if (!currentWatcherStopped) currentReceiveError(currentRequestError);
+    } catch (error) {
+      if (currentWatcherStopped) return;
+      const transient = error instanceof TypeError || error?.status >= 500 ||
+        error?.code === 'DEV_API_INTERRUPTED' || error?.key === 'network.requestTimeout';
+      transientFailures = transient ? transientFailures + 1 : 0;
+      if (transientFailures === 1) delay = 3000;
+      else currentReceiveError(error);
     } finally {
-      if (!currentWatcherStopped) currentRefreshTimer = currentTimerHost.setTimeout(refreshParcelArrivalNotice, PARCEL_NOTICE_REFRESH_MS);
+      if (!currentWatcherStopped) currentRefreshTimer = currentTimerHost.setTimeout(refreshParcelArrivalNotice, delay);
     }
   }
   void refreshParcelArrivalNotice();

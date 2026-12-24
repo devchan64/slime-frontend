@@ -29,6 +29,7 @@ stopping: "Stopping movement"
 walkingHeading: "Moving to your destination"
 stopRequested: "Stop requested"
 stop: "Stop moving"
+resumeAfterConnection: Once reconnected, we’ll check your position and continue along the route.
 stopAfterTile: "Movement will stop after the current tile."
 stopAnytime: "You can stop moving at any time."
 progressLabel: "Movement completion"
