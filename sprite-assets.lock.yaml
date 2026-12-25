@@ -1278,7 +1278,7 @@ files:
   sha256: b3ab556d90d2fdba173199e705d10de252365c5529f181303b246551d5ce00a6
 - path: assets/monsters/registered/ash-fox/ready-v1/sheet.animation.json
   source_path: assets/sprites/monsters/registered/ash-fox/ready-v1/sheet.animation.json
-  sha256: c405c5badf3fc36ad3c27d44869da94da443929942c44e715e3eecd719193f79
+  sha256: ca7f0ae07baa45eacf54ff73bf9f42b5f3701d282f7a763e46124be7ebdf21b0
 - path: assets/monsters/registered/ash-fox/hurt-v1/sheet.png
   source_path: assets/sprites/monsters/registered/ash-fox/hurt-v1/sheet.png
   sha256: f26b35c47d3530e72c8acd65aaf96450459aaeb5dafc5ed009ca286bbd3c8b6d
@@ -1290,7 +1290,7 @@ files:
   sha256: 57f8822ce6669492474fdc4448f24a7c72219da6a4e86c19bee6eaf404d45548
 - path: assets/monsters/registered/beast/ready-v1/sheet.animation.json
   source_path: assets/sprites/monsters/registered/beast/ready-v1/sheet.animation.json
-  sha256: 61ccf830d8c154c5480ddcd66463f619b26b90899c09a929fa55f24537d1d837
+  sha256: faaf13145cac981236e1352fd4f11fc248219168016f08dceda91ced094cbe83
 - path: assets/monsters/registered/beast/hurt-v1/sheet.png
   source_path: assets/sprites/monsters/registered/beast/hurt-v1/sheet.png
   sha256: 254ede86fbc25b2a516a22de8382198dc49e5eaa0ecb4cb4d7bf23c00d83d88a
@@ -1302,7 +1302,7 @@ files:
   sha256: 38aa2527797e7df28412982146a4f9abf7a06f2957063fb02f40489421d3311f
 - path: assets/monsters/registered/crystal-bat/ready-v1/sheet.animation.json
   source_path: assets/sprites/monsters/registered/crystal-bat/ready-v1/sheet.animation.json
-  sha256: 59bb8134ca19e01fe722af0c6ab2a3349b890b1c4758d62ec2e01f5e6cd60297
+  sha256: d1ed718534b8099972b4de8131048fbb5bc5ea77d3d0b6def8685a4a1dd30e94
 - path: assets/monsters/registered/crystal-bat/hurt-v1/sheet.png
   source_path: assets/sprites/monsters/registered/crystal-bat/hurt-v1/sheet.png
   sha256: 62c22f8f52356c8504461edabec9246b84200098382de8237d243f32773ff2c0
@@ -1314,7 +1314,7 @@ files:
   sha256: 0620c3361e73de4c339e86d99d185f1d7cb5cc36c01d5ef5458ae501a0e33aed
 - path: assets/monsters/registered/crystal-lizard/ready-v1/sheet.animation.json
   source_path: assets/sprites/monsters/registered/crystal-lizard/ready-v1/sheet.animation.json
-  sha256: bcf492862bb23415f7505c89efb5567f77d79e12dd26ae51d7d264329b5e0608
+  sha256: a0b531e7a559f78f74c47c6b272c60e59b8fce5fca3f3e356ec5e1e04ec79720
 - path: assets/monsters/registered/crystal-lizard/hurt-v1/sheet.png
   source_path: assets/sprites/monsters/registered/crystal-lizard/hurt-v1/sheet.png
   sha256: 5de73233e02093a9ca05fac9f2144b70e13a4668c47571d625e73085b9374061
@@ -1326,13 +1326,13 @@ files:
   sha256: 1f72fee3ce28b1d957a31a4b55b37ff60a9db882698d7ef920c96bebb677f901
 - path: assets/monsters/registered/ember-hedgehog/ready-v1/sheet.animation.json
   source_path: assets/sprites/monsters/registered/ember-hedgehog/ready-v1/sheet.animation.json
-  sha256: ca1a78f354d0f35eeb186334376d6a840ef87404eb601e345fc61f76213e714b
+  sha256: 6e5ab436f3390523856779b6a213af7f238376aed28f9bd041dc18ea7db8ecd1
 - path: assets/monsters/registered/field-rabbit/ready-v1/sheet.png
   source_path: assets/sprites/monsters/registered/field-rabbit/ready-v1/sheet.png
   sha256: 1550592aafd5e2c3a2d25952e58181da380bd573a377b757b95bf3aadcd1f4a6
 - path: assets/monsters/registered/field-rabbit/ready-v1/sheet.animation.json
   source_path: assets/sprites/monsters/registered/field-rabbit/ready-v1/sheet.animation.json
-  sha256: bfbad1d0ba1f374602a5d53b1f19a3a90ebd50b345132af493a2166c779ce0e1
+  sha256: 634ac5cea73ad0b4ca40112bdf43b531884b8d95025ca1865b9d4f573e444c5e
 - path: assets/monsters/registered/giant/ready-v1/sheet.png
   source_path: assets/sprites/monsters/registered/giant/ready-v1/sheet.png
   sha256: 2b2f6292ff3e0a1e09b3033a5f9130d0f5e874f6a93a18976a8d5674457d72fe
@@ -1374,7 +1374,7 @@ files:
   sha256: a19281d68d5d572edc39ea68592a28eb3f5148db5c17cb02ed4c0bc80bb0002e
 - path: assets/monsters/registered/moss-turtle/ready-v1/sheet.animation.json
   source_path: assets/sprites/monsters/registered/moss-turtle/ready-v1/sheet.animation.json
-  sha256: e1d2aa83cc43c536c20c2ec68cc2f229c22f96811961433f8b2ca8d83023de59
+  sha256: 9f2bb4a40e58677b492246fc8c025b1919344ffe64a64d39e57fcf9f813aa832
 - path: assets/monsters/registered/moss-turtle/hurt-v1/sheet.png
   source_path: assets/sprites/monsters/registered/moss-turtle/hurt-v1/sheet.png
   sha256: eea75b25bb2a3cac3787b0d0d2fbebd975e57414cec2b9ac628310cf89704b6b
@@ -1398,7 +1398,7 @@ files:
   sha256: 7533ad4b5b14085ba9fe87fcde7e71c8d342039754c52ff5c4b475c313cd447f
 - path: assets/monsters/registered/ridge-boar/ready-v1/sheet.animation.json
   source_path: assets/sprites/monsters/registered/ridge-boar/ready-v1/sheet.animation.json
-  sha256: f122aed5079e802c8ce48f9d42a9690f07ad9282b9c9b942bd0aa971c033def1
+  sha256: d23ee6ad992811a90f6082fca189765035511b7ed52ce379a87036b93b7420a2
 - path: assets/monsters/registered/ridge-boar/hurt-v1/sheet.png
   source_path: assets/sprites/monsters/registered/ridge-boar/hurt-v1/sheet.png
   sha256: b58a37a5728f1417e93794c5517148a98df8b340751140c0767d2d901b27cf85
@@ -2076,7 +2076,7 @@ files:
   sha256: a2022aa9d2b7992a0591685df942a88931fbf18dab827d7025b1d853cb9bf32b
 - path: assets/monsters/registered/orchard-moss-turtle/ready-v1/sheet.animation.json
   source_path: assets/sprites/monsters/registered/orchard-moss-turtle/ready-v1/sheet.animation.json
-  sha256: 8205cceb37ff9171f6ac55bf89e201d25cc5cf7c598ea97bf9bf29361b1867e0
+  sha256: 91db50d50cf476aee6bd7a66cb955cd25ed96a7514b9c8c0c403e5b89451fe21
 - path: assets/monsters/registered/orchard-moss-turtle/attack-v1/sheet.png
   source_path: assets/sprites/monsters/registered/orchard-moss-turtle/attack-v1/sheet.png
   sha256: f1f06cad7fce0d9416ff27bc0d9c84ccbde0bd5532b5ae2ab01daa7d78f5c8c4
@@ -2094,7 +2094,7 @@ files:
   sha256: ea03f898d236bbd93aaad16560de3baeb70fc63aff932a0b73183966d139a875
 - path: assets/monsters/registered/beast-elder/ready-v1/sheet.animation.json
   source_path: assets/sprites/monsters/registered/beast-elder/ready-v1/sheet.animation.json
-  sha256: 8498c4565fa6b5a32a29e7feca0800b469d67113f029e7b3cec33a6ec84e77bc
+  sha256: 241c5593c2aa29db13c25975a4a9694d5ff72261aac5d1692e0ade8240cefc37
 - path: assets/monsters/registered/beast-elder/attack-v1/sheet.png
   source_path: assets/sprites/monsters/registered/beast-elder/attack-v1/sheet.png
   sha256: 4aef82af36ccb81a8161a56ac095b27d1d09ebc2f3e9ea18a7832ae899b387f7
