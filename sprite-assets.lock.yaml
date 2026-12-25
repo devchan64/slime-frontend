@@ -1536,7 +1536,7 @@ files:
   sha256: f1809f056852816f4c12125b18641b7c0672f872373b2667eccd90fae5bfc868
 - path: assets/monsters/registered/guard/ready-v1/sheet.animation.json
   source_path: assets/sprites/monsters/registered/guard/ready-v1/sheet.animation.json
-  sha256: 19e5a31ffa01609d59635279fdb04ee01194320c8d23a0a0540a6af62c166546
+  sha256: bbb96965d611f797b96b1771ca02cc0075202a505c686867282b876ff15b4f39
 - path: assets/monsters/registered/pursuer/ready-v1/sheet.png
   source_path: assets/sprites/monsters/registered/pursuer/ready-v1/sheet.png
   sha256: 2fb1941c87e7e05bf2948d9bf259525fae9bf892568b6ce87c4793570fc6c173
@@ -1548,7 +1548,7 @@ files:
   sha256: 54fa7139f5319c45a24e30263f4fffa6c802274acbe478439266d805b967f047
 - path: assets/monsters/registered/captain/ready-v1/sheet.animation.json
   source_path: assets/sprites/monsters/registered/captain/ready-v1/sheet.animation.json
-  sha256: 690882a9a88661196978a09208744489992af7dab8d6e1026b5fd814ac785eaa
+  sha256: 75db3f563af20885cb8746205d6fab745ce22bae83c1636a0ae1ce1d5b3b2453
 - path: assets/monsters/registered/guard/idle-v1/sheet.png
   source_path: assets/sprites/monsters/registered/guard/idle-v1/sheet.png
   sha256: 37f1700e4ced9d9b01f28be6abebdfb5bdaa08ffd120d436cbe3e6645027c561
@@ -1644,7 +1644,7 @@ files:
   sha256: 18c5e2e21be1b0cce23afcabeff94767e0bf18a243b768364bd781e973cf3d13
 - path: assets/monsters/registered/serk/ready-main/sheet.animation.json
   source_path: assets/sprites/monsters/registered/serk/ready-main/sheet.animation.json
-  sha256: 544d9d424da580e074bfd439ffeb2bf7ed67bb2a8b7225a39c12f00a108dc444
+  sha256: a5525b2b773ba74b581cc2065659bb546fd603de2e02688096bd872f92d91593
 - path: assets/monsters/registered/serk/attack-main/sheet.png
   source_path: assets/sprites/monsters/registered/serk/attack-main/sheet.png
   sha256: 25f8e03f430fa2e4d24c4417183fe880b1f2c952841423031fd05b3074f4d071
