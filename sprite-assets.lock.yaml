@@ -1749,10 +1749,10 @@ files:
   sha256: 9c42522c8bc294fdd71acbf6f17d0221e5638bbd6f637cf87ac9cd1dfce08373
 - path: assets/monsters/registered/pursuer/attack-v1/sheet.png
   source_path: assets/sprites/monsters/registered/pursuer/attack-v1/sheet.png
-  sha256: aa35ea51f7281774ca566f9d0a032cf072a57cc595ca215e187961fab9d9cc1c
+  sha256: 6a821d3d1483301db444ed1d6d902e0c14aba927161f7febe2da5949a47cb764
 - path: assets/monsters/registered/pursuer/attack-v1/sheet.animation.json
   source_path: assets/sprites/monsters/registered/pursuer/attack-v1/sheet.animation.json
-  sha256: 3835f7af4041180d6e6aa366079ae39995af6b2062ccfe51497a4e5d28d8ef41
+  sha256: 56f94c4fb8363003f5db293506da5c68028ffeb42e818dd8cb956083c8c4abb5
 - path: assets/characters/dami/animations/idle/idle-v1.png
   source_path: assets/characters/dami/animations/idle/idle-v1.png
   sha256: 965573fefd0709922d190aeaf30942a97551f1bc57a95e230458fe30dd12d67f

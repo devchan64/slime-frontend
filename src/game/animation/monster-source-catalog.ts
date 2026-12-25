@@ -279,6 +279,7 @@ export const registeredMonsterSources = {
     }
   },
   "assets/sprites/monsters/registered/pursuer/attack-v1/sheet.png": {
+    "referenceBodyHeight": 299,
     "battleShadow": {
       "height": 0.1,
       "opacity": 0.45,
