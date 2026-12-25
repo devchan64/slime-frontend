@@ -6,10 +6,34 @@ function validateJournalRecord(currentRecordValue, expectedRecordKeys) {
         || Object.keys(currentRecordValue).length !== expectedRecordKeys.length || expectedRecordKeys.some(currentRecordKey => !Object.hasOwn(currentRecordValue, currentRecordKey)))
         throw new Error(JOURNAL_INVALID_MESSAGE);
 }
+const STORY_SCENES = 'storyScenes';
+
+// 기록 ID는 장면 안에서만 고유하다. 같은 단계 번호를 쓰는 다른 장면을 합치지 않는다.
+function validateStoryScenes(scenes) {
+    if (!Array.isArray(scenes)) throw new Error(JOURNAL_INVALID_MESSAGE);
+    const seenScenes = new Set();
+    for (const scene of scenes) {
+        validateJournalRecord(scene, ['sceneId', 'title', 'records']);
+        if (!validJournalText(scene.sceneId) || seenScenes.has(scene.sceneId) || !validJournalText(scene.title)
+            || !Array.isArray(scene.records) || !scene.records.length) throw new Error(JOURNAL_INVALID_MESSAGE);
+        seenScenes.add(scene.sceneId);
+        const seenRecords = new Set();
+        for (const record of scene.records) {
+            validateJournalRecord(record, ['id', 'title', 'text']);
+            if (!Object.values(record).every(validJournalText) || seenRecords.has(record.id))
+                throw new Error(JOURNAL_INVALID_MESSAGE);
+            seenRecords.add(record.id);
+        }
+    }
+}
+
 export function parseMainEventJournal(currentResponseValue) {
     const currentCapacityPresent = !!currentResponseValue && typeof currentResponseValue === 'object'
         && (Object.hasOwn(currentResponseValue, 'acceptedCount') || Object.hasOwn(currentResponseValue, 'maximumAcceptedCount'));
+    const hasStory = currentResponseValue != null && Object.hasOwn(currentResponseValue, STORY_SCENES);
+    if (hasStory) validateStoryScenes(currentResponseValue.storyScenes);
     validateJournalRecord(currentResponseValue, ['serverTime', 'playerVersion', 'entries',
+        ...(hasStory ? [STORY_SCENES] : []),
         ...(currentCapacityPresent ? ['acceptedCount', 'maximumAcceptedCount'] : [])]);
     if (currentCapacityPresent && (!Number.isSafeInteger(currentResponseValue.acceptedCount) || currentResponseValue.acceptedCount < 0
         || !Number.isSafeInteger(currentResponseValue.maximumAcceptedCount) || currentResponseValue.maximumAcceptedCount < 1))

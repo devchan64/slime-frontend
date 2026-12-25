@@ -225,7 +225,7 @@ export function StoryProloguePanel({openBattleGrowth, changeBattleRest, currentP
     {step ? <div class="garam-content" key={step.requestId ?? step.status}>
     <GaramStepPanel readingPlayback={scenePlayback.current} preparationControls={preparationControls} resting={currentPlayerData.fieldRest?.active === true} key={step.requestId ?? step.status} step={step}
       storyReadingBookmark={storyReadingBookmark} currentPlayerId={currentPlayerData.id} hero={protagonistName(currentPlayerData,locale,t('common.heroName'))}
-      disabled={sceneActionsDisabled || needsRecovery} failed={!!currentStoryError} submit={submitSceneAction}
+      disabled={sceneActionsDisabled} needsRecovery={needsRecovery} failed={!!currentStoryError} submit={submitSceneAction}
       position={currentPlayerData.position} mapId={currentFieldMap.id} resume={resumeFieldMovement}/>
     {currentStoryError && <p role="alert">{noticeText(currentStoryError,locale,t)}</p>}
     </div> : <>

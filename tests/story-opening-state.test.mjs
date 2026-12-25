@@ -14,7 +14,7 @@ const currentModuleBuild=await build({stdin:{contents:"export * from './StoryPro
     export const useEffect=effect=>playbackHooks.effect?.(effect);
   `:`export const useTranslation=()=>({t:key=>key,locale:'ko'});`}));
 }}]});
-const {StoryProloguePanel,requiresStoryAction,storyDefeatId,WorldDrawer,renderJournalRecords,StoryScreenPlayer,playbackHooks}=await import(`data:text/javascript;base64,${Buffer.from(currentModuleBuild.outputFiles[0].text).toString('base64')}`);
+const {StoryProloguePanel,requiresStoryAction,storyDefeatId,WorldDrawer,renderJournalRecords,renderStoryRecords,StoryScreenPlayer,playbackHooks}=await import(`data:text/javascript;base64,${Buffer.from(currentModuleBuild.outputFiles[0].text).toString('base64')}`);
 function findStoryNode(currentTreeNode,currentPredicate){
  if(!currentTreeNode||typeof currentTreeNode!=='object')return null;
  if(currentPredicate(currentTreeNode))return currentTreeNode;
@@ -751,11 +751,44 @@ test('전투 준비에서 휴식과 성장은 스토리 명령 없이 열리고 
 
 test('전투불능과 회복 대기는 전투 진입만 제한하고 일반 대화에는 준비 UI를 노출하지 않는다',()=>{
   for(const health of [{hp:0},{hp:8,healthRecoveryPending:true},{hp:0,healthDepleted:false}]){
-    const panel=renderOpeningPanel({...health,storyPrologue:{status:'WAIT_BATTLE',op:'battle',sceneId:'scene',requestId:'guard'}});
+    const panel=renderOpeningPanel({...health,storyPrologue:{status:'WAIT_BATTLE',op:'battle',sceneId:'scene',requestId:'guard',action:'BATTLE'}});
     const step=findStoryNode(panel,node=>node.props?.step?.requestId==='guard');
-    assert.equal(step.props.disabled,health.healthDepleted!==false);
+    const calls=[];
+    const screen=findStoryNode(step.type({...step.props,submit:id=>calls.push(id)}),node=>node.type===StoryScreenPlayer);
+    assert.equal(screen.props.actionsAreDisabled,false);
+    assert.equal(screen.props.primaryStoryAction.disabled,health.healthDepleted!==false);
+    screen.props.onStoryAction('BATTLE');
+    assert.deepEqual(calls,health.healthDepleted===false?['BATTLE']:[]);
     assert.equal(step.props.preparationControls.props.class,'story-battle-preparation');
   }
   const talk=renderOpeningPanel({storyPrologue:{status:'WAIT_INPUT',op:'say',sceneId:'scene'}});
   assert.equal(findStoryNode(talk,node=>node.props?.step?.sceneId==='scene').props.preparationControls,false);
+});
+
+test('1-30 전투불능 상태의 도입 대사에서도 휴식·성장·다음은 열리고 전투 시작은 숨긴다',()=>{
+  const panel=StoryProloguePanel({
+    currentPlayerData:{mode:'FIELD',hp:0,maxHp:30,fieldRest:{active:false},position:{column:20,row:16},
+      storyPrologue:{op:'battle',status:'WAIT_BATTLE',sceneId:'CS-GARAM-SC0030',stepId:'guard',requestId:'req',
+        action:'BATTLE',readingTurns:[{speaker:'지문',line:'발소리가 가까워졌다.'}]}},
+    currentFieldMap:{id:'broken-quarry'},actionsAreDisabled:false,openBattleGrowth:()=>{},
+    changeBattleRest:async()=>{},advanceStoryScene:async()=>assert.fail('전투 요청 금지'),
+  });
+  const step=findStoryNode(panel,node=>node.props?.step?.requestId==='req');
+  const screen=findStoryNode(step.type(step.props),node=>node.type===StoryScreenPlayer);
+  const page=StoryScreenPlayer(screen.props);
+  assert.equal(findStoryNode(page,node=>node.props?.children==='journal.nextLine').props.disabled,false);
+  assert.equal(findStoryNode(page,node=>node.props?.children==='journal.storyGrow').props.disabled,false);
+  assert.equal(findStoryNode(page,node=>node.props?.submitRestCommand).props.actionsAreDisabled,false);
+  assert.equal(findStoryNode(page,node=>node.props?.children==='journal.garamBattle'),null);
+});
+
+test('확인 기록은 장면 제목과 단서 본문을 구분하고 빈 목록은 숨긴다',()=>{
+  assert.equal(renderStoryRecords(undefined,'확인 기록'),null);
+  assert.equal(renderStoryRecords([],'확인 기록'),null);
+  const scene={sceneId:'CS-GARAM-SC0033',title:'새 요청이 도착한 자리',
+    records:[{id:'step-03-1',title:'확인됨',text:'구조 요청 접수'}]};
+  const panel=renderStoryRecords([scene],'확인 기록');
+  assert.equal(findStoryNode(panel,node=>node.type==='summary').props.children.join(''),'새 요청이 도착한 자리 (1)');
+  assert.equal(findStoryNode(panel,node=>node.type==='dt').props.children,'확인됨');
+  assert.equal(findStoryNode(panel,node=>node.type==='dd').props.children,'구조 요청 접수');
 });

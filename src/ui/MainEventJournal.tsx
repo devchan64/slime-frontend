@@ -1,4 +1,4 @@
-import {renderJournalRecords} from './journalRecords';
+import {renderJournalRecords, renderStoryRecords} from './journalRecords';
 import {RefiningMissionPanel} from './RefiningMissionPanel';
 import {TimedEventJournal} from './TimedEventJournal';
 import {useEffect,useRef,useState} from 'preact/hooks';
@@ -7,6 +7,8 @@ import type {Client} from '../client/api';
 import {parseMainEventJournal,type MainJournalPage} from '../client/mainEventJournal';
 import {noticeText,type Notice} from '../client/notice';
 import {getLocale,useTranslation} from '../i18n';
+
+const JOURNAL_PATH = '/v1/game/main-events?includeCapacity=true&includeStory=true';
 
 export function MainEventJournal({playerStateVersion,gameSessionClient,actionsAreDisabled,onShowDestinationCity}:{playerStateVersion?:number;gameSessionClient:Client;actionsAreDisabled:boolean;onShowDestinationCity?:(currentCityIdentifier:string)=>void}) {
   const {t:translateJournalText,locale:currentJournalLocale}=useTranslation();
@@ -35,7 +37,7 @@ export function MainEventJournal({playerStateVersion,gameSessionClient,actionsAr
     const requestedJournalLocale=getLocale();
     pendingRequestReference.current=true;setJournalRequestPending(true);setCurrentJournalNotice('');
     try {
-      const receivedJournalPage=parseMainEventJournal(await gameSessionClient.request(`/v1/game/main-events?includeCapacity=true&language=${requestedJournalLocale}`));
+      const receivedJournalPage=parseMainEventJournal(await gameSessionClient.request(`${JOURNAL_PATH}&language=${requestedJournalLocale}`));
       if(journalSessionMatches()&&requestedJournalLocale===getLocale())setCurrentJournalPage(receivedJournalPage);
     } catch(currentRequestError) {
       if(journalSessionMatches())setCurrentJournalNotice(currentRequestError as Error);
@@ -66,7 +68,8 @@ export function MainEventJournal({playerStateVersion,gameSessionClient,actionsAr
     {!!currentJournalPage?.entries.length && <p><small>{translateJournalText('journal.help')}</small></p>}
     {currentJournalNotice && <p role="alert">{noticeText(currentJournalNotice,currentJournalLocale,translateJournalText)}</p>}
     {journalRequestPending && <p role="status">{translateJournalText('journal.loading')}</p>}
-    {currentJournalPage && !currentJournalPage.entries.length && <p class="quest-empty-state">{translateJournalText('journal.empty')}</p>}
+    {renderStoryRecords(currentJournalPage?.storyScenes, translateJournalText('journal.storyRecords'))}
+    {currentJournalPage && !currentJournalPage.storyScenes?.length && !currentJournalPage.entries.length && <p class="quest-empty-state">{translateJournalText('journal.empty')}</p>}
     {currentJournalPage && renderJournalRecords(currentJournalPage.entries,translateJournalText('journal.pastRecords'),currentJournalEntry=><li key={currentJournalEntry.eventId}>
       <strong>{currentJournalEntry.title}</strong>
       <p>{translateJournalText(currentJournalEntry.status==='COMPLETED'?'journal.completed':'journal.accepted')}</p>

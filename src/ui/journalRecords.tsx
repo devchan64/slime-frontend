@@ -1,3 +1,4 @@
+import type {MainJournalPage} from '../client/mainEventJournal';
 import type {ComponentChild} from 'preact';
 
 // 페이지 안에서 서버 정렬 순서를 유지하고 종료 기록만 접는다.
@@ -14,4 +15,18 @@ export function renderJournalRecords<Entry extends {status:string}>(
     {!!pastEntries.length && <details><summary>{historyLabel} ({pastEntries.length})</summary>
       <ul class="bag-items">{pastEntries.map(renderEntry)}</ul></details>}
   </>;
+}
+
+// 스토리 단서는 수령 의뢰와 별개이며 서버가 확인한 장면 순서대로 표시한다.
+export function renderStoryRecords(scenes: MainJournalPage['storyScenes'], heading:string) {
+  if (!scenes?.length) return null;
+  return <section class="story-records">
+    <h3>{heading}</h3>
+    {scenes.map(scene=><details key={scene.sceneId}>
+      <summary>{scene.title} ({scene.records.length})</summary>
+      <dl>{scene.records.map(record=><div key={record.id}>
+        <dt>{record.title}</dt><dd>{record.text}</dd>
+      </div>)}</dl>
+    </details>)}
+  </section>;
 }

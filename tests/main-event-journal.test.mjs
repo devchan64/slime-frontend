@@ -35,3 +35,14 @@ test('통합 수령 한도는 메인 목록 길이와 다를 수 있고 이전 �
    {acceptedCount:1,maximumAcceptedCount:0},{acceptedCount:true,maximumAcceptedCount:5}])
    assert.throws(()=>parseMainEventJournal({...currentJournalFixture,...currentCapacityFields}));
 });
+
+test('확인 기록은 장면별로 구분하고 의뢰 한도와 독립적으로 검증한다',()=>{
+  const record={id:'step-03-1',title:'확인됨',text:'요청 접수'};
+  const scenes=['first','second'].map(sceneId=>({sceneId,title:'장면',records:[record]}));
+  const page={...currentJournalFixture,entries:[],acceptedCount:0,maximumAcceptedCount:5,storyScenes:scenes};
+  assert.deepEqual(parseMainEventJournal(page),page);
+  for(const storyScenes of [null,[...scenes,scenes[0]],[{...scenes[0],records:[record,record]}],
+    [{...scenes[0],records:[{...record,text:''}]}]]){
+    assert.throws(()=>parseMainEventJournal({...page,storyScenes}));
+  }
+});

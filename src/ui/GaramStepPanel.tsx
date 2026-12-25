@@ -17,8 +17,9 @@ const companionRoleLabels = {
   guardOnly: 'journal.guardRole',
 } as const;
 
-export function GaramStepPanel({readingPlayback, preparationControls, resting, step, hero, disabled, failed, submit, position, mapId, resume, storyReadingBookmark, currentPlayerId}:{
+export function GaramStepPanel({readingPlayback, preparationControls, needsRecovery=false, resting, step, hero, disabled, failed, submit, position, mapId, resume, storyReadingBookmark, currentPlayerId}:{
   readingPlayback?:ReadingPlayback;
+  needsRecovery?:boolean;
   preparationControls?:import('preact').ComponentChildren;
   storyReadingBookmark?:StoryReadingBookmark; currentPlayerId:string;
   resting:boolean; step:GaramStep; hero:string; disabled:boolean; failed:boolean; submit:(action:string)=>void;
@@ -67,6 +68,7 @@ export function GaramStepPanel({readingPlayback, preparationControls, resting, s
     onComplete={()=>{if (animate && step.action) submit(step.action)}}/>;
   if (stage && animate && !failed) return stage;
   const returnToRest = resting && !away && step.op === BATTLE_STEP;
+  const battleBlocked = needsRecovery && !away && !returnToRest && step.op === BATTLE_STEP;
   const closingStoryScene = step.op === 'complete' && step.sceneId !== 'opening';
   const finalStoryScene = step.releaseEnd ?? (step.sceneId === 'CS-GARAM-SC0033');
   const currentActionLabel = step.label || region?.label || step.finishLabel;
@@ -82,11 +84,14 @@ export function GaramStepPanel({readingPlayback, preparationControls, resting, s
       initialReadingPage={page}
       onPlaybackChange={readingPlayback ? reading.save : undefined}
       onReadingPageChange={reading.save}
-      actionsAreDisabled={disabled} onStoryAction={action=>away || returnToRest ? resume() : submit(action)}
+      actionsAreDisabled={disabled} onStoryAction={action=>{
+        if (away || returnToRest) resume();
+        else if (!battleBlocked) submit(action);
+      }}
       allowAutomaticPlayback={!failed && step.op==='say' && !away}
-      beforePrimaryAction={preparationControls}
+      beforePrimaryAction={preparationControls} showControlsWhileReading
       primaryStoryAction={away ? {id:'RETURN_TO_OBJECTIVE',label:t('journal.storyShowArrival')}
-        : step.action && step.op!=='say' ? {id:step.action,label} : undefined}>
+        : step.action && step.op!=='say' ? {id:step.action,label,disabled:battleBlocked} : undefined}>
       {closingStoryScene ? <section class="garam-summary">
         <svg class="garam-horizon" aria-hidden="true" viewBox="0 0 480 112" preserveAspectRatio="xMidYMax slice">
           <circle cx="240" cy="50" r="39" fill="#f5dc92" opacity=".06"/>

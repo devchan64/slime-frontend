@@ -112,7 +112,7 @@ function StoryImageButton({imageSourceUrl, imageDescriptionText, imageDisplayCla
 
 export function StoryScreenPlayer({
   heroName, currentStoryScreen: screen, actionsAreDisabled, onStoryAction: submitAction, imageBaseUrl = '',
-  primaryStoryAction, beforePrimaryAction, children, allowAutomaticPlayback, fallbackIllustration,
+  primaryStoryAction, beforePrimaryAction, showControlsWhileReading=false, children, allowAutomaticPlayback, fallbackIllustration,
   readingPlayback, onPlaybackChange, initialReadingPage = 0, onReadingPageChange,
 }: {
   heroName?: string;
@@ -127,6 +127,7 @@ export function StoryScreenPlayer({
   onStoryAction: (storyActionId: string) => void;
   imageBaseUrl?: string;
   primaryStoryAction?: {id: string; label: string; disabled?: boolean};
+  showControlsWhileReading?: boolean;
   beforePrimaryAction?: ComponentChildren;
   children?: ComponentChildren;
 }) {
@@ -275,7 +276,7 @@ export function StoryScreenPlayer({
         <button key={storyChoiceKey} disabled={actionsAreDisabled}
           onClick={() => onStoryAction(storyChoiceKey)}>{currentScreenChoices[storyChoiceKey]}</button>)}</div>
     </>}
-    {!turn && beforePrimaryAction}
+    {(!turn || showControlsWhileReading) && beforePrimaryAction}
     {!turn && primaryStoryAction && <button disabled={actionsAreDisabled || primaryStoryAction.disabled}
       onClick={() => onStoryAction(primaryStoryAction.id)}>{primaryStoryAction.label}</button>}
     {currentStoryScreen.canSkip && <button class="secondary compact" disabled={actionsAreDisabled}

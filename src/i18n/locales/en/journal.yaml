@@ -45,7 +45,8 @@ leaveWithCart: Set out with the cart
 nextLine: Next
 storyRecommendedPower: "Recommended power {recommended}"
 storyPower: "Recommended power {recommended} · Your power {current}"
-storyPowerHint: "You are {gap} below the recommendation. Earn CP and SP from achievements to improve Body and Physical Activity, or upgrade your gear. You can still fight now."
+storyRecords: "Confirmed story records"
+storyPowerHint: "You are {gap} below the recommendation. Earn CP and SP from achievements to improve Body and Physical Activity, or upgrade your gear."
 startEncounter: Start encounter
 optionalCompanions: "Travelling with you: {names}"
 storyRoute: "Destination ({x}, {y}) · {steps} tiles · estimated {fp} FP"

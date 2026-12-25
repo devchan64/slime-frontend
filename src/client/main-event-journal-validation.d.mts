@@ -29,6 +29,11 @@ export type MainJournalPage = {
     serverTime: number;
     playerVersion: number;
     entries: MainJournalEntry[];
+    storyScenes?: {
+        sceneId: string;
+        title: string;
+        records: {id: string; title: string; text: string}[];
+    }[];
     acceptedCount?: number;
     maximumAcceptedCount?: number;
 };

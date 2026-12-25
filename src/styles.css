@@ -1781,6 +1781,12 @@ label > input:is([type="checkbox"], [type="radio"]) { width: auto; min-height: 0
   white-space: normal;
   overflow-wrap: anywhere;
 }
+.story-records { margin-block: 1rem; overflow-wrap: anywhere; }
+.story-records details { border-top: 1px solid var(--border); }
+.story-records summary { cursor: pointer; min-height: 44px; align-content: center; }
+.story-records dt { font-weight: 700; }
+.story-records dd { margin: .25rem 0 .9rem; line-height: 1.55; }
+
 .story-battle-preparation {
   display: flex;
   flex-wrap: wrap;
