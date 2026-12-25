@@ -34,29 +34,35 @@ export function CommunityWorld() {
   const [reward, setReward] = useState<number | null>(null);
   const [requestId, setRequestId] = useState('');
 
+  // 접수 직후와 폴링 중 어느 쪽에서 정산을 처음 확인해도 같은 기준으로 표시한다.
+  function applyExplorationSnapshot(nextWorldState: World, coinsBeforeExploration: number): void {
+    setWorld(nextWorldState);
+    if (nextWorldState.pendingExploration) return;
+    setReward(nextWorldState.coins - coinsBeforeExploration);
+    setRequestId('');
+  }
+
   useEffect(() => {
     if (!token || !world?.pendingExploration) return;
-    let active = true;
-    let timer: ReturnType<typeof setTimeout>;
-    async function refresh() {
+    // 월드를 나간 뒤 도착한 응답이 다음 세션을 덮어쓰지 않도록 한다.
+    const coinsBeforeExploration = world.coins;
+    let isPollingActive = true;
+    let explorationPollTimer: ReturnType<typeof setTimeout>;
+    async function pollExplorationStatus(): Promise<void> {
       try {
-        const next = await requestWorldApi<World>('/v1/community/world', token);
-        if (!active) return;
-        setWorld(next);
+        const nextWorldState = await requestWorldApi<World>('/v1/community/world', token);
+        if (!isPollingActive) return;
+        applyExplorationSnapshot(nextWorldState, coinsBeforeExploration);
         setError('');
-        if (!next.pendingExploration) {
-          setReward(next.coins - world!.coins);
-          setRequestId('');
-          return;
-        }
+        if (!nextWorldState.pendingExploration) return;
       } catch (failure) {
-        if (!active) return;
+        if (!isPollingActive) return;
         setError(String(failure));
       }
-      timer = setTimeout(refresh, 1000);
+      explorationPollTimer = setTimeout(pollExplorationStatus, 1000);
     }
-    timer = setTimeout(refresh, 500);
-    return () => { active = false; clearTimeout(timer); };
+    explorationPollTimer = setTimeout(pollExplorationStatus, 500);
+    return () => { isPollingActive = false; clearTimeout(explorationPollTimer); };
   }, [token, world?.pendingExploration]);
 
   async function login(form: HTMLFormElement) {
@@ -99,21 +105,18 @@ export function CommunityWorld() {
     } finally { setBusy(false); }
   }
 
-  async function explore() {
+  // 응답이 유실돼도 같은 탐사를 다시 조회할 수 있도록 정산 확인까지 요청 ID를 보관한다.
+  async function submitWorldExploration(): Promise<void> {
     if (!world || busy) return;
     setBusy(true);
     setError('');
     setReward(null);
-    const id = requestId || crypto.randomUUID();
-    setRequestId(id);
+    const explorationRequestId = requestId || crypto.randomUUID();
+    setRequestId(explorationRequestId);
     try {
-      await requestWorldApi('/v1/community/explorations', token, {requestId: id, revision: world.revision});
-      const next = await requestWorldApi<World>('/v1/community/world', token);
-      setWorld(next);
-      if (!next.pendingExploration) {
-        setReward(next.coins - world.coins);
-        setRequestId('');
-      }
+      await requestWorldApi('/v1/community/explorations', token, {requestId: explorationRequestId, revision: world.revision});
+      const nextWorldState = await requestWorldApi<World>('/v1/community/world', token);
+      applyExplorationSnapshot(nextWorldState, world.coins);
     } catch (failure) { setError(String(failure)); }
     finally { setBusy(false); }
   }
@@ -138,7 +141,7 @@ export function CommunityWorld() {
         world.position.column !== world.encounter.position.column || world.position.row !== world.encounter.position.row}
         onClick={attack}>공격</button>
       <p>보유 코인 <strong>{world.coins}</strong></p>
-      <button disabled={busy || !!world.pendingExploration} onClick={explore}>탐사하기</button>
+      <button disabled={busy || !!world.pendingExploration} onClick={submitWorldExploration}>탐사하기</button>
       <p role="status">{world.pendingExploration ? '탐사 중…' : reward !== null ? `탐사 완료 · ${reward}코인 획득` : ''}</p>
       <button disabled={busy} onClick={() => {setWorld(null); setToken(''); setReward(null); setRequestId(''); setError('');}}>월드 나가기</button>
     </section> : <form onSubmit={event => {event.preventDefault(); void login(event.currentTarget);}}>
