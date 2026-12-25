@@ -28,7 +28,7 @@ Preact·TypeScript·Phaser WebGL 클라이언트다. 코드의 비영리 운영�
 
 0.3.0부터 전투 무대와 전투자 배치, 다단 타격 재생, 피격 효과와 결과 표시는 `@slime/engine/battle`에서 제공한다. 클라이언트는 서버 로그 중복 제거와 체력 변화 해석, 번역, 시트 선택을 담당한다. 관리 도구용 번들은 `npm run build:battle-renderer`로 생성한다.
 
-엔진 변경 시 `npm run release`로 생성한 새 버전의 tgz를 `vendor/`에 넣고 `npm install ./vendor/파일명.tgz`로 갱신한다. 필드 어댑터의 FIELD_RENDERER_VERSION은 해당 package.json과 맞춘다. 엔진 갱신 시 두 렌더러의 버전을 올리고 아래 명령을 실행한다.
+1.1.0부터 엔진과 필드·마을·전투·표면은 하나의 배포 번호를 사용한다. `packages/renderer-release.lock.json`의 `version`으로 채택본을 확인한다. 필드와 표면 어댑터는 엔진의 버전 상수를 그대로 재수출한다. 새 배포를 만들 때는 엔진에서 결정한 공통 버전으로 압축 파일과 npm 잠금, 세 패키지와 매니페스트를 함께 갱신한다. 기존 채택본은 이 저장소의 `npm ci` 후 아래 명령으로 각각 빌드할 수 있다.
 
 ```sh
 npm run build:field-renderer
@@ -152,8 +152,8 @@ docker compose -f docker-compose.local.yml up -d --build
 - 통신이 끊기면 입력을 잠그고 재연결한다. 토큰은 메모리에만 보관하므로 페이지를 새로 고치면 다시 로그인한다.
 
 `npm run build`로 이미지 관리 ID·언어팩·TypeScript 검사와 배포 빌드를 수행한다. 웹은 `slime-assets`의 이미지 자산을 사용하며 자산 고지는 `ASSET_LICENSE.md`를 따른다. 비공개 설계 문서는 실행 의존성이 아니다.
-창고 미로는 @slime/engine/maze 0.7.2의 재생 결과를 기존 배우 시트와 미로 좌표계에 그린다.
+창고 미로는 @slime/engine/maze의 재생 결과를 기존 배우 시트와 미로 좌표계에 그린다.
 
-가람편 대사 진행과 책갈피는 [엔진 0.7.2의 대사 재생](https://github.com/devchan64/slime-engine#대사-재생)을 사용한다. 미로 심문에서만 탭 저장소를 연결하며 나머지 장면은 메모리에 기록한다.
+가람편 대사 진행과 책갈피는 [엔진의 대사 재생](https://github.com/devchan64/slime-engine#대사-재생)을 사용한다. 미로 심문에서만 탭 저장소를 연결하며 나머지 장면은 메모리에 기록한다.
 미로 심문은 배우의 등장과 이동 중에도 같은 ReadingPlayback을 유지한다. 수동 진행은 자동 재생을 멈추며 미로 탐색으로 돌아가면 설정을 초기화한다.
 같은 탭에서 심문에 재접속하면 같은 캐릭터와 대본 요청에 한해 읽던 문장, 자동 재생 여부와 배속을 복원한다. 문장 타이머는 처음부터 시작한다.

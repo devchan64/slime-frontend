@@ -2,7 +2,7 @@
 
 문서 버전: main
 
-클라이언트는 패키지에 고정한 `@slime/engine` 0.7.2의 actor와 animation 진입점을 사용한다. [방향·셀 재생·앵커 계산](https://github.com/devchan64/slime-engine/blob/main/docs/actor-animation.md)은 엔진에서 관리한다.
+클라이언트는 패키지에 고정한 `@slime/engine`의 actor와 animation 진입점을 사용한다. [방향·셀 재생·앵커 계산](https://github.com/devchan64/slime-engine/blob/main/docs/actor-animation.md)은 엔진에서 관리한다.
 
 ## 서버 상태와 이동
 
