@@ -83,3 +83,14 @@ test('HTTP와 실시간 메시지의 중첩 키 순서만 달라도 고정 지�
  currentReorderedState.map.objects[0].position.row++;
  assert.notEqual(prepareTerrain(currentReorderedState,0,currentInitialPlan),currentInitialPlan,'실제 지형 내용 변경은 무효화한다');
 });
+
+test('회전한 소금여울 도로는 원본 포장 지형을 읽고 다른 마을로 바뀌면 보정을 해제한다',async()=>{
+ const {readRoadSurfaceVertexHeight}=await import('@slime/engine/surface');
+ const state=field();
+ Object.assign(state.map,{id:'saltford',columns:2,rows:1,terrainRows:['pp'],terrainCodes:{p:'paving'},elevations:[[1,0]]});
+ const plan=prepareTerrain(state,1,null);
+ assert.equal(readRoadSurfaceVertexHeight({column:0,row:0},.5,.5,plan.surface),.5);
+ state.map.id='iseulon';
+ const next=prepareTerrain(state,1,plan);
+ assert.equal(next.source.smoothPavedRoads,false);
+});

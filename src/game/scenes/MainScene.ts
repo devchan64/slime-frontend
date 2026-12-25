@@ -1,3 +1,5 @@
+import {GAME_EFFECT_KEYS,GAME_TOWER_TEXTURE} from '../../../packages/field-renderer/surface-policy.mjs';
+import {RENDER_DATA} from '@slime/engine/core';
 import {placeBattleName, type Obstacle} from '../battle/namePlacement';
 import {drawActiveTurnRing,loadTacticalAtlas,prepareTacticalAtlas,paintTacticalEffects} from '../battle/tacticalEffects';
 import {depotRoom} from '../battle/battleBackgroundSelection.mjs';
@@ -827,7 +829,7 @@ export class MainScene extends Phaser.Scene {
       const fieldTargetIdentifiers = new Set<string>();
       for (const renderedSceneChild of this.children.list) {
         if (!(renderedSceneChild instanceof Phaser.GameObjects.Image) || !renderedSceneChild.visible) continue;
-        const renderedActorPosition = renderedSceneChild.getData('actorSelectionPosition') as Position | undefined;
+        const renderedActorPosition = renderedSceneChild.getData(RENDER_DATA.selection) as Position | undefined;
         if (!renderedActorPosition) continue;
         const renderedImageBounds = renderedSceneChild.getBounds();
         if (!renderedImageBounds.contains(at.x, at.y)) continue;
@@ -1889,10 +1891,10 @@ export class MainScene extends Phaser.Scene {
     for(const currentObjectRecord of currentSceneryRecords){
       const first=this.children.list.length;
       const currentObjectPlacement=resolveFieldSceneryPlacement(currentObjectRecord,this.project(currentObjectRecord.position),{tileWidth:this.currentTileDimensions.width,tileHeight:this.currentTileDimensions.height,rotation:this.rotation});
-      drawFieldSceneryObject(this,currentObjectRecord,currentObjectPlacement.screen,resolveFieldSceneryDepth(currentObjectRecord,currentSceneryDepthSurface,options),undefined,options);
+      drawFieldSceneryObject(this,currentObjectRecord,currentObjectPlacement.screen,resolveFieldSceneryDepth(currentObjectRecord,currentSceneryDepthSurface,options),GAME_TOWER_TEXTURE,options);
       if(currentObjectRecord.kind!=='ward-tower')this.sceneryGroups.push(this.children.list.slice(first));
     }
-    const currentEffectMap = {effectProfiles:registeredEffectProfiles,...currentMapRecord};
+    const currentEffectMap = {effectTextureKeys:GAME_EFFECT_KEYS,effectProfiles:registeredEffectProfiles,...currentMapRecord};
     if(!room)mountTerrainEffectLayer(this,currentEffectMap,currentCellPosition=>this.project(currentCellPosition));
     for(const currentSceneObject of this.children.list)if(!previousSceneObjects.has(currentSceneObject))this.sceneryLayerObjects.add(currentSceneObject);
     this.sceneryLayerSignature=currentLayerSignature;
@@ -1982,7 +1984,7 @@ export class MainScene extends Phaser.Scene {
       createFieldRestEffectSprite(this, p, height, depth + ACTOR_DEPTH.labelOffset);
     }
     for (const createdActorChild of this.children.list.slice(firstChild)) {
-      if (createdActorChild instanceof Phaser.GameObjects.Image) createdActorChild.setData({actorSelectionPosition:{...pos}, actorSelectionIdentifier:motionKey});
+      if (createdActorChild instanceof Phaser.GameObjects.Image) createdActorChild.setData({[RENDER_DATA.actorVisible]:true, [RENDER_DATA.selection]:{...pos}, actorSelectionIdentifier:motionKey});
     }
     if (currentFieldCombatIndicator && !this.state?.battle)
       createFieldCombatIndicator(this, p, height, this.annotationDepth(), currentFieldCombatIndicator);

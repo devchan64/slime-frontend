@@ -1,3 +1,4 @@
+import {GAME_BRIDGE_KEYS} from './surface-policy.mjs';
 import {resolveBridgeTextureKeys} from '@slime/engine/field/bridge-geometry';
 import {resolveFieldTerrainFrame} from '../../src/game/terrain/fieldTileRendering';
 import {resolveCityCliffTexture,resolveTownGroundFrame,resolveGrassFrameForMap,resolvePavingFrameForMap,resolveReedFrameForMap,CLIFF_WALL_TEXTURE,RAMP_TREAD_TEXTURE} from '../../src/game/terrain/textures';
@@ -25,7 +26,7 @@ export function collectMapResourceKeys(currentMapRecord:MapResourceSurface,curre
   for(const currentTerrainRow of currentMapRecord.terrainRows)for(const currentTerrainCode of currentTerrainRow){const currentTerrainName=currentMapRecord.terrainCodes[currentTerrainCode];if(!currentTerrainName)throw Error('등록되지 않은 지형 코드: '+currentTerrainCode);currentTerrainNames.add(currentTerrainName);}
  }
  const currentTextureKeys=new Set<string>();
- for(const currentBridgeRecord of currentMapRecord.bridges??[])for(const currentTextureKey of resolveBridgeTextureKeys(currentBridgeRecord.material))currentTextureKeys.add(currentTextureKey);
+ for(const currentBridgeRecord of currentMapRecord.bridges??[])for(const currentTextureKey of resolveBridgeTextureKeys(currentBridgeRecord.material,GAME_BRIDGE_KEYS))currentTextureKeys.add(currentTextureKey);
  // 지형 아틀라스가 모든 맵에서 풀 타일을 기본 합성 원본으로 사용한다.
  currentTextureKeys.add('terrain-source-grass');
  for(const currentTerrainName of currentTerrainNames){

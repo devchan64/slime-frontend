@@ -1,3 +1,4 @@
+import {gameSurfacePolicy} from '../../../packages/field-renderer/surface-policy.mjs';
 import {createRenderContentSignature} from './renderContentSignature';
 import {validateBridgeSurfaces} from '../../../packages/field-surface/terrain-bridges.mjs';
 import type { Position, State } from '../../client/types';
@@ -46,6 +47,9 @@ export function prepareTerrain(state: State, rotation: MapRotation, previous: Te
     validateBridgeSurfaces({...map,elevations:map.elevations});
   }
   const source = unchanged ? previous.source : {
+    ...(!state.battle && {
+      ...gameSurfacePolicy(state.map), terrainRows:state.map.terrainRows, terrainCodes:state.map.terrainCodes,
+    }),
     renderKind:(state.battle?'battle':state.map.safeTown?'town':'field') as 'field'|'town'|'battle', terrainMovementVersion:map.terrainMovementVersion, columns: map.columns, rows: map.rows, safeTown: !state.battle && Boolean(state.map.safeTown),
     ambientTint:map.ambientTint, bridges:structuredClone(map.bridges), elevations: map.elevations?.map(row => row.slice()),
     ramps: structuredClone(map.ramps), elevationTiles: structuredClone(map.elevationTiles),

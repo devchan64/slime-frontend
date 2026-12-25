@@ -63,7 +63,7 @@ test('실제 씬에서 카메라 밖 개체의 몸체·그림자·이름표와 �
  const scene=new MainScene(()=>{},()=>{},()=>{}),created=[];
  scene.children={list:[]};scene.events=new EventEmitter();scene.textures=createIdleTextureDouble();
  const make=(x=0,y=0)=>{
-  const target={scene,x,y,displayOriginY:1,scaleY:1,depth:0,width:1024,height:1024,texture:{key:"idle-human"},frame:{name:""},data:{},postFX:{addGlow(){}},events:new EventEmitter(),destroyed:false};
+  const target={scene,x,y,displayOriginY:1,scaleY:1,depth:0,width:1024,height:1024,texture:{key:"idle-human"},frame:{name:""},data:{get(key){return this[key];}},postFX:{addGlow(){}},events:new EventEmitter(),destroyed:false};
   const proxy=new Proxy(target,{get(o,key){if(key in o)return o[key];return (...args)=>{
    if(key==='setData'){if(typeof args[0]==='object')Object.assign(o.data,args[0]);else o.data[args[0]]=args[1];}
    if(key==='getData')return o.data[args[0]];
@@ -269,21 +269,22 @@ test('바위 위 X는 이동 중인 경계조의 얼굴을 피하고 빈 칸이 
  const mark=scene.drawBlockedMark({x:120,y:80});
  assert.equal(lines.length,4);
  assert.equal(mark.depth,9999);
+ scene.state={battle:{}};
  const guard=x=>({key:'battle:guard',x,y:240,object:{visible:true,getData:key=>key==='actorDisplayHeight'?180:undefined}});
  scene.movingObjects=[guard(280)];
  scene.battleMotion.offset=(_,now)=>({x:now===0?-160:0,y:0});
- assert.deepEqual(scene.placeBlockedMarks(0),[mark]);
+ assert.deepEqual(scene.placeBlockedMarks(scene.battleBodies(0)),[mark]);
  assert.ok(Math.abs(mark.x-120)>180*0.14+24*mark.scale);
  assert.ok(Math.abs(mark.x-120)/160+0.30*mark.scale<0.5);
  const other=guard(mark.x);
  scene.movingObjects=[guard(120),other];
- scene.placeBlockedMarks(1);
+ scene.placeBlockedMarks(scene.battleBodies(1));
  assert.ok((mark.x-120)*(other.x-120)<0);
  scene.movingObjects.push(guard(mark.x));
- assert.deepEqual(scene.placeBlockedMarks(1),[]);
+ assert.deepEqual(scene.placeBlockedMarks(scene.battleBodies(1)),[]);
  assert.equal(mark.visible,false);
  scene.movingObjects=[guard(280)];
- assert.deepEqual(scene.placeBlockedMarks(1),[mark]);
+ assert.deepEqual(scene.placeBlockedMarks(scene.battleBodies(1)),[mark]);
  assert.deepEqual([mark.x,mark.y,mark.scale],[120,80,1]);
 });
 
