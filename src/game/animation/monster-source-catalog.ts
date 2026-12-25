@@ -40,6 +40,7 @@ export const registeredMonsterSources = {
     }
   },
   "assets/sprites/monsters/registered/captain/attack-v1/sheet.png": {
+    "referenceBodyHeight": 304,
     "battleShadow": {
       "height": 0.1,
       "opacity": 0.45,

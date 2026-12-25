@@ -1743,10 +1743,10 @@ files:
   sha256: 256ec9a0c40e5fe497806d67f87853bbc102614aab40f4703c7b3fb32edf96c1
 - path: assets/monsters/registered/captain/attack-v1/sheet.png
   source_path: assets/sprites/monsters/registered/captain/attack-v1/sheet.png
-  sha256: 908d5260c4e5510efef71deeeb5ac1cfbf7197b545698e0f242df2197c64f917
+  sha256: 6301a3c8ac552cd09ade14f06efe904842c29dd8db5c4b59459ee911681e8e6a
 - path: assets/monsters/registered/captain/attack-v1/sheet.animation.json
   source_path: assets/sprites/monsters/registered/captain/attack-v1/sheet.animation.json
-  sha256: 9c42522c8bc294fdd71acbf6f17d0221e5638bbd6f637cf87ac9cd1dfce08373
+  sha256: c5cc506c37ce691b9d5677b7c3b89edf99cb68d0f7e5271230c921e2da89ec26
 - path: assets/monsters/registered/pursuer/attack-v1/sheet.png
   source_path: assets/sprites/monsters/registered/pursuer/attack-v1/sheet.png
   sha256: 6a821d3d1483301db444ed1d6d902e0c14aba927161f7febe2da5949a47cb764
