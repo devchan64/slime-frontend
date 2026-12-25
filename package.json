@@ -28,7 +28,7 @@
     "build:backend-acceptance": "node scripts/build-backend-acceptance.mjs"
   },
   "dependencies": {
-    "@slime/engine": "file:vendor/slime-engine-0.7.1.tgz",
+    "@slime/engine": "file:vendor/slime-engine-0.7.2.tgz",
     "phaser": "3.90.0",
     "preact": "^10.26.4",
     "yaml": "2.8.3"

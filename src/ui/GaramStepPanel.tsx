@@ -1,6 +1,6 @@
 import {openReading, type ReadingPlayback} from '@slime/engine/story';
 import {DepotField} from './StoryEventMaze';
-import {useEffect, useState} from 'preact/hooks';
+import {useEffect, useRef, useState} from 'preact/hooks';
 import {garamScreen, type GaramStep, type StoryReadingBookmark} from '../client/garamStep';
 import type {Position} from '../client/types';
 import {useTranslation} from '../i18n';
@@ -39,13 +39,20 @@ export function GaramStepPanel({readingPlayback, preparationControls, resting, s
     const timer=setTimeout(()=>submit(action),fieldCue ? 0 : step.durationMs ?? 500);
     return ()=>clearTimeout(timer);
   },[step.requestId,disabled,failed,away,loaded,fieldCue,animate]);
-  if (step.status==='COMPLETED') return <p>{t('journal.storyNextScenePending')}</p>;
-  if (!step.requestId) return <p role="alert">{t('journal.storyPending')}</p>;
   const storyReadingKey = JSON.stringify([currentPlayerId, step.sceneId, step.stepId, step.requestId]);
   const reading = openReading(storyReadingKey, {
+    playback: readingPlayback,
     memory: storyReadingBookmark,
     storage: step.eventMaze?.stage ? {key: MAZE_BOOKMARK, open: () => sessionStorage} : undefined,
   });
+  // 요청별 첫 렌더에서만 복원한다. 배우 연출로 넘어가도 새 요청에 설정을 이어 저장한다.
+  const initialPage = useRef<number | undefined>(undefined);
+  const page = initialPage.current ??= reading.restore();
+  useEffect(()=>{
+    if (readingPlayback && step.requestId) reading.save(page);
+  },[readingPlayback, step.requestId]);
+  if (step.status==='COMPLETED') return <p>{t('journal.storyNextScenePending')}</p>;
+  if (!step.requestId) return <p role="alert">{t('journal.storyPending')}</p>;
   const base=import.meta.env.VITE_API_BASE_URL || '';
   if (opening) return <section class="story-opening">
     {!broken && <img src={base+step.url} width="960" height="640" style={{width:'100%',height:'auto'}}
@@ -72,7 +79,8 @@ export function GaramStepPanel({readingPlayback, preparationControls, resting, s
     {stage}
     <StoryScreenPlayer currentStoryScreen={garamScreen(away ? {...step, options:[], text:undefined} : step)} heroName={hero} imageBaseUrl={base}
       readingPlayback={readingPlayback}
-      initialReadingPage={reading.restore()}
+      initialReadingPage={page}
+      onPlaybackChange={readingPlayback ? reading.save : undefined}
       onReadingPageChange={reading.save}
       actionsAreDisabled={disabled} onStoryAction={action=>away || returnToRest ? resume() : submit(action)}
       allowAutomaticPlayback={!failed && step.op==='say' && !away}

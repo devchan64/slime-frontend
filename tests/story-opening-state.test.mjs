@@ -698,8 +698,20 @@ test('미로 심문은 같은 탭에서 다시 접속한 동일 캐릭터와 요
     const step=findStoryNode(panel,node=>node.props?.step?.requestId===requestId);
     return findStoryNode(step.type(step.props),node=>node.type===StoryScreenPlayer).props;
   }
-  reopen().onReadingPageChange(1);
-  assert.equal(reopen().initialReadingPage,1);
+  const first=reopen();
+  first.readingPlayback.cycleSpeed();
+  first.readingPlayback.setAutomatic(true);
+  first.onReadingPageChange(1);
+  const restored=reopen();
+  assert.equal(restored.initialReadingPage,1);
+  assert.equal(restored.readingPlayback.speed,1.5);
+  assert.equal(restored.readingPlayback.automatic,true);
+  assert.equal(reopen('other').readingPlayback.automatic,false);
+  assert.equal(reopen('hero','two').readingPlayback.speed,1);
+  restored.readingPlayback.setAutomatic(false);
+  restored.onPlaybackChange(1);
+  assert.equal(reopen().readingPlayback.automatic,false);
+  assert.equal(reopen().readingPlayback.speed,1.5);
   assert.equal(reopen('other').initialReadingPage,0);
   assert.equal(reopen('hero','two').initialReadingPage,0);
   saved='{';

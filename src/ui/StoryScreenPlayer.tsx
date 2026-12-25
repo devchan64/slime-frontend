@@ -113,11 +113,12 @@ function StoryImageButton({imageSourceUrl, imageDescriptionText, imageDisplayCla
 export function StoryScreenPlayer({
   heroName, currentStoryScreen: screen, actionsAreDisabled, onStoryAction: submitAction, imageBaseUrl = '',
   primaryStoryAction, beforePrimaryAction, children, allowAutomaticPlayback, fallbackIllustration,
-  readingPlayback, initialReadingPage = 0, onReadingPageChange,
+  readingPlayback, onPlaybackChange, initialReadingPage = 0, onReadingPageChange,
 }: {
   heroName?: string;
   currentStoryScreen: StoryPlaybackScreen;
   readingPlayback?: ReadingPlayback;
+  onPlaybackChange?: (page: number) => void;
   initialReadingPage?: number;
   onReadingPageChange?: (nextReadingPage: number) => void;
   allowAutomaticPlayback?: boolean;
@@ -164,7 +165,13 @@ export function StoryScreenPlayer({
   const [automaticPlaybackEnabled, showAutomaticPlayback] = useState(playback.automatic);
   const [readingSpeedMultiplier, showReadingSpeed] = useState(playback.speed);
   function setAutomaticPlayback(enabled:boolean) {
+    if (playback.automatic === enabled) return;
     showAutomaticPlayback(playback.setAutomatic(enabled));
+    onPlaybackChange?.(page);
+  }
+  function cycleReadingSpeed() {
+    showReadingSpeed(playback.cycleSpeed());
+    onPlaybackChange?.(page);
   }
   const [expandedStoryImage, setExpandedStoryImage] = useState<{key:string; mode:'large'|'hidden'} | null>(null);
   const imageViewerReference = useRef<HTMLDialogElement>(null);
@@ -255,11 +262,11 @@ export function StoryScreenPlayer({
       </div>
       <button autoFocus disabled={actionsAreDisabled} onClick={() => {setAutomaticPlayback(false); onStoryAction(CONTINUE_READING);}}>{translateStoryText('journal.nextLine')}</button>
     </div>}
-    {automaticTurnAllowed && <div class="field-menu-actions">
+    {automaticTurnAllowed && <div class="field-menu-actions story-playback-controls">
       <button class="secondary compact" aria-pressed={automaticPlaybackEnabled} disabled={actionsAreDisabled}
         onClick={() => {lastAutomaticTurn.current = ''; setAutomaticPlayback(!automaticPlaybackEnabled);}}>{translateStoryText('journal.autoPlay')}</button>
       <button class="secondary compact" aria-label={translateStoryText('journal.playbackRate',{rate:readingSpeedMultiplier})}
-        onClick={() => showReadingSpeed(playback.cycleSpeed())}>{readingSpeedMultiplier}×</button>
+        onClick={cycleReadingSpeed}>{readingSpeedMultiplier}×</button>
     </div>}
     {!turn && children}
     {orderedChoiceKeys.length > 0 && <>

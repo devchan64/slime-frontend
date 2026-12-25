@@ -1834,3 +1834,23 @@ label > input:is([type="checkbox"], [type="radio"]) { width: auto; min-height: 0
   visibility: hidden;
 }
 .depot-stage .depot-reveal { animation: none; }
+
+/* 심문 조작부는 본문 바로 위의 제목 행에 둔다. */
+.garam-reader:has(.depot-stage):has(.story-playback-controls) > .story-scene-heading {
+  padding-inline-end: 11rem;
+  min-height: 44px;
+}
+.garam-content:has(> .depot-stage) > .story-playback-controls {
+  position: absolute;
+  inset-inline-end: 0;
+  bottom: calc(100% + 6px);
+  flex-wrap: nowrap;
+  white-space: nowrap;
+}
+.story-playback-controls button { min-width: 44px; }
+@media (max-width: 390px) {
+  .garam-reader:has(.depot-stage):has(.story-playback-controls) > .story-scene-heading {
+    padding-inline-end: 0;
+    padding-bottom: 50px;
+  }
+}
