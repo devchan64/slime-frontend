@@ -29,6 +29,10 @@ async function inspectPermitPanelSession(currentSessionMutation){
     currentQuoteButton.props.onClick();currentQuoteButton.props.onClick();assert.equal(currentRequestCount,1);
     const previousStateWrites=currentStateWrites;
     currentSessionMutation(currentSessionClient,currentCleanupCallbacks);
+    if(!currentSessionClient.state){
+      currentHookIndex=0;
+      assert.equal(TravelerPermitPanel({gameSessionClient:currentSessionClient,currentGuardDefinition,actionsAreDisabled:false}),null);
+    }
     currentQuoteButton.props.onClick();assert.equal(currentRequestCount,1);
     resolvePendingRequest({guardCenterId:'guard-one',cityId:'iseulon',priceP:5,validitySeconds:604800,policyVersion:1,serverTime:100,expiresAt:160});
     await new Promise(currentResolveValue=>setImmediate(currentResolveValue));
@@ -37,6 +41,7 @@ async function inspectPermitPanelSession(currentSessionMutation){
 }
 test('발급 창구의 중복 클릭과 계정·플레이어·채널·위치·전투·화면 종료 뒤 늦은 응답을 차단한다',async()=>{
   for(const currentSessionMutation of [
+    currentSessionClient=>{currentSessionClient.state=null;currentSessionClient.tokens=null;},
     currentSessionClient=>{currentSessionClient.tokens.user_id='another';},
     currentSessionClient=>{currentSessionClient.state.generation++;},
     currentSessionClient=>{currentSessionClient.state.epoch++;},

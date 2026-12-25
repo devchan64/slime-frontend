@@ -20,15 +20,6 @@ export function TravelerPermitPanel({gameSessionClient,currentGuardDefinition,ac
   const [currentBarterEnabled,setCurrentBarterEnabled]=useState(false);
   const [currentCashSelection,setCurrentCashSelection]=useState('0');
   const [currentMaterialSelection,setCurrentMaterialSelection]=useState<Record<string,string>>({});
-  const player = gameSessionClient.state!.me;
-  const options = player.travelerPayment?.guardCenterId === currentGuardDefinition.id ? player.travelerPayment : undefined;
-  const currentMaterialEntries:PermitMaterial[] = options?.materials ?? (player.bag?.items ?? [])
-    .filter(item => !item.batchId && LEGACY_MATERIAL_KINDS.has(item.kind));
-  const price = currentPriceQuote?.price ?? options?.priceP ?? PERMIT_PRICE_P;
-  const budget = permitBudget(price,player.coins,currentMaterialEntries,currentBarterEnabled,currentCashSelection,currentMaterialSelection);
-  const quoteBlocked = currentBarterEnabled && !budget.canPay;
-  const confirmBlocked = !canConfirmPermit(budget.canPay,currentPriceQuote?.playerVersion,player.version,
-    currentRemainingSeconds,currentPurchaseUncertain);
   function invalidateTravelerSelection(){setCurrentPriceQuote(null);setCurrentPriceNotice('');}
   const activePanelReference=useRef(false);
   const pendingRequestReference=useRef(false);
@@ -84,10 +75,21 @@ export function TravelerPermitPanel({gameSessionClient,currentGuardDefinition,ac
   }
   useEffect(()=>{activePanelReference.current=true;return()=>{activePanelReference.current=false;};},[]);
   useEffect(()=>{
-    if(!currentPriceQuote)return;
+    if(!currentPriceQuote||!gameSessionClient.state)return;
     const currentRefreshTimer=window.setInterval(()=>setCurrentRemainingSeconds(Math.max(0,Math.ceil((currentPriceQuote.deadline-performance.now())/1000))),TRAVELER_PRICE_TICK_MS);
     return()=>window.clearInterval(currentRefreshTimer);
-  },[currentPriceQuote]);
+  },[currentPriceQuote,gameSessionClient.state?.me.id]);
+  // 로그아웃 시 필드가 닫히기 전에 세션이 먼저 비워질 수 있다.
+  const player = gameSessionClient.state?.me;
+  if (!player) return null;
+  const options = player.travelerPayment?.guardCenterId === currentGuardDefinition.id ? player.travelerPayment : undefined;
+  const currentMaterialEntries:PermitMaterial[] = options?.materials ?? (player.bag?.items ?? [])
+    .filter(item => !item.batchId && LEGACY_MATERIAL_KINDS.has(item.kind));
+  const price = currentPriceQuote?.price ?? options?.priceP ?? PERMIT_PRICE_P;
+  const budget = permitBudget(price,player.coins,currentMaterialEntries,currentBarterEnabled,currentCashSelection,currentMaterialSelection);
+  const quoteBlocked = currentBarterEnabled && !budget.canPay;
+  const confirmBlocked = !canConfirmPermit(budget.canPay,currentPriceQuote?.playerVersion,player.version,
+    currentRemainingSeconds,currentPurchaseUncertain);
   return <section class="guild-trade-panel" aria-label={currentGuardDefinition.name}>
     <h3>{currentGuardDefinition.name}</h3>
     <p>{translateTravelerText('citizenship.permitBalance',{price,coins:player.coins})}</p>

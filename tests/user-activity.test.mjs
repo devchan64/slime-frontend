@@ -1018,3 +1018,35 @@ test('순번 복원은 대기 ACK와 진행 감시를 지우고 복원 이전 �
  client.acceptTravelSnapshot({...before,cursor:16},before);
  assert.equal(client.state,restored);
 });
+
+test('자동 회복으로 버전이 바뀌면 입장과 동일한 이야기 선택만 한 번 더 시도한다',async()=>{
+ const storyPath='/v1/game/story/prologue';
+ const enterPath='/v1/world/enter';
+ for(const scenario of ['enter','choice','changed','repeat','moved','newSession','battle']){
+  const client=new Client();
+  const step={requestId:'step-a',sceneId:'scene',stepId:'choice',status:'WAIT_CHOICE',options:[{id:'route'}]};
+  const before={generation:1,epoch:1,location:{id:'city'},me:{id:'a',mode:'FIELD',version:2,storyPrologue:step,position:{column:12,row:15}}};
+  const latest=structuredClone(before);
+  latest.me.version++;
+  if(scenario==='changed')latest.me.storyPrologue.requestId='step-b';
+  if(scenario==='moved')latest.me.position.row++;
+  if(scenario==='battle')latest.battle={id:'b'};
+  client.state=before;
+  client.accept=state=>{client.state=state;};
+  const calls=[];
+  client.request=async(path,body)=>{
+   if(path==='/v1/game/state'){
+    if(scenario==='newSession')client.disconnect();
+    return latest;
+   }
+   calls.push(body);
+   if(calls.length===1||scenario==='repeat')throw new ApiError('STALE_STATE','갱신 필요',409);
+   return {state:latest};
+  };
+  const pending=scenario==='enter'?client.command(enterPath):client.command(storyPath,{stepRequestId:'step-a',action:'route'});
+  if(['enter','choice'].includes(scenario))await pending;
+  else await assert.rejects(pending,e=>scenario==='newSession'?e.key==='network.sessionChanged':e.code==='STALE_STATE'&&e.messages?.ko.includes('다시 선택'));
+  assert.equal(calls.length,['enter','choice','repeat'].includes(scenario)?2:1,scenario);
+  if(calls.length===2)assert.deepEqual(calls[1],{...calls[0],expectedVersion:3});
+ }
+});

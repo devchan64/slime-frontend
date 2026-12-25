@@ -1,4 +1,4 @@
-import {FIELD_MODE, GAME_STATE_PATH, VERSION_CONFLICT} from './travelContract';
+import {ENTER_WORLD_PATH, FIELD_MODE, GAME_STATE_PATH, STALE_STATE, STORY_COMMAND_PATH, VERSION_CONFLICT} from './travelContract';
 import {STORY_CHARACTER_TARGET_KEY} from './storyCharacterContract';
 import {currentProviderDomain, currentClientIdentifier, usesLocalCognito} from "./cognitoLogin";
 import {requestCognitoTokens, RetryableTokenError} from "./cognito-tokens.mjs";
@@ -6,8 +6,36 @@ import { watchUserActivity } from "./userActivity";
 import { LocalizedError, type Notice } from './notice';
 import { getLocale } from "../i18n";
 import { ApiError, readApiResponse, readApiMessage } from "./response";
-export { ApiError } from "./response";
 import type { State, Tokens } from "./types";
+import {garamStep} from './garamStep';
+export { ApiError } from "./response";
+
+const selectionChanged = {
+  ko: '플레이어 상태가 바뀌었습니다. 현재 화면을 확인하고 다시 선택하세요.',
+  en: 'Your player state changed. Check the current screen and select again.',
+};
+
+function selectionError(error:unknown) {
+  if (!(error instanceof ApiError) || error.code !== STALE_STATE || error.messages) return error;
+  return new ApiError(error.code, selectionChanged[getLocale()], error.status, selectionChanged);
+}
+
+// 서버가 적용 전에 버전 불일치로 거절했고, 같은 플레이어와 선택지가 유지될 때만 재전송한다.
+function canRepeatSelection(path:string, body:Record<string,unknown>, before:State, latest:State) {
+  if (before.me.id !== latest.me.id || before.generation !== latest.generation ||
+      before.epoch !== latest.epoch || before.me.mode !== latest.me.mode ||
+      before.location.id !== latest.location.id || latest.me.version <= before.me.version ||
+      before.me.position?.column !== latest.me.position?.column || before.me.position?.row !== latest.me.position?.row ||
+      latest.battle || latest.reservation) return false;
+  if (path === ENTER_WORLD_PATH) return Object.keys(body).length === 0;
+  const prior = garamStep(before.me.storyPrologue);
+  const current = garamStep(latest.me.storyPrologue);
+  return path === STORY_COMMAND_PATH && !!current?.requestId &&
+    current.requestId === body.stepRequestId && prior?.requestId === current.requestId &&
+    current.sceneId === prior.sceneId && current.stepId === prior.stepId &&
+    current.options?.some(option => option.id === body.action) === true;
+}
+
 const API_BASE =
   (import.meta.env.VITE_API_BASE_URL as string | undefined) || "";
 export const usesDevelopmentAccounts = import.meta.env?.DEV && import.meta.env?.MODE === "game-dev";
@@ -189,7 +217,7 @@ export class Client {
     if (currentLoginRevision !== this.sessionRevision) return false;
     if (!await this.enterDevelopmentSession(currentAccountTokens, currentLoginRevision)) return false;
     if (currentLoginRevision !== this.sessionRevision) return false;
-    if (this.state?.me.mode === "LOBBY") await this.command("/v1/world/enter");
+    if (this.state?.me.mode === "LOBBY") await this.command(ENTER_WORLD_PATH);
     return currentLoginRevision === this.sessionRevision;
   }
 
@@ -373,6 +401,7 @@ export class Client {
     const assertCurrent=()=>{
       if (revision!==this.sessionRevision) throw new LocalizedError('network.sessionChanged');
     };
+    const before = this.state;
     const payload = {
       ...body,
       requestId: crypto.randomUUID(),
@@ -393,10 +422,22 @@ export class Client {
         if (!this.stopped && (e.code === "DEV_API_INTERRUPTED" || e.code === "DEV_API_REFUSED" ||
             (path === "/v1/game/battle/commands" && e.status >= 500)))
           this.recoverConnection();
-        if (!callerHandlesConflict && e.code === VERSION_CONFLICT) {
+        const staleSelection = e.code === STALE_STATE && e.status === 409 &&
+          (path === ENTER_WORLD_PATH || path === STORY_COMMAND_PATH);
+        if (!callerHandlesConflict && (e.code === VERSION_CONFLICT || staleSelection)) {
           const state=await this.request(GAME_STATE_PATH);
           assertCurrent();
+          if (staleSelection && state.me.id !== before.me.id) throw new LocalizedError('network.sessionChanged');
           this.accept(state);
+          if (staleSelection && this.state === state && canRepeatSelection(path, body, before, state)) {
+            assertCurrent();
+            const retried = await this.request(path, {...payload, expectedVersion: state.me.version})
+              .catch(error => { assertCurrent(); throw selectionError(error); });
+            assertCurrent();
+            this.accept(retried.state);
+            return retried;
+          }
+          if (staleSelection) throw selectionError(e);
         }
         throw e;
       }

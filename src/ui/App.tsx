@@ -1,3 +1,4 @@
+import {ENTER_WORLD_PATH, STORY_COMMAND_PATH} from '../client/travelContract';
 import {recoveryGuide} from './recoveryGuide';
 import {rendererFailureNotice} from '../game/rendererFailure';
 import {garamObjective, outsideStoryRegion, garamStep, type StoryReadingBookmark} from '../client/garamStep';
@@ -504,7 +505,7 @@ export function App() {
   }
   const command = (path: string, body: Record<string, unknown> = {}, currentResultHandler?: (currentCommandResult: any) => void) =>
     run(async () => {
-      const transfer = ["/v1/world/enter", "/v1/maps/transitions", "/v1/game/encounters/reserve", "/v1/game/encounters/ready"].includes(path);
+      const transfer = [ENTER_WORLD_PATH, "/v1/maps/transitions", "/v1/game/encounters/reserve", "/v1/game/encounters/ready"].includes(path);
       if (transfer) setTransferPending(true);
       try {
         const result = await client.command(path, body);
@@ -512,10 +513,10 @@ export function App() {
         if (path === "/v2/players/me") {
           setPlayerPage("select");
           setNickname("");
-          const entry = await client.command("/v1/world/enter");
+          const entry = await client.command(ENTER_WORLD_PATH);
           openRestartedStory(entry.state.generation);
         }
-        if (path === "/v1/world/enter") {
+        if (path === ENTER_WORLD_PATH) {
           setWorldGeneration(result.state.generation);
           setStoryEntryGeneration(result.state.generation);
           navigatePlayerPage("#/world");
@@ -900,7 +901,7 @@ export function App() {
                 <PlayerSelectionCard currentPlayerState={state.me} actionsAreDisabled={disabled}
                   openPlayerSettings={() => navigatePlayerPage("#/players/settings")}
                   openAccountRewards={() => openAccountStorageCategory()}
-                  enterCurrentWorld={() => command("/v1/world/enter")} />
+                  enterCurrentWorld={() => command(ENTER_WORLD_PATH)} />
                 <p class="growth-help">{t('app.playerLimit')}</p>
               </> : <div class="player-select-empty">
                 <p>{t('app.noPlayer')}</p>
@@ -1034,7 +1035,7 @@ export function App() {
                   if (reached && client.state?.me.mode === 'FIELD' && same(client.state.me.position, currentRouteDestination)) {
                     if (shouldConfirmStoryArrival(client.state.me.storyPrologue, client.state.map.id,
                         client.state.me.position, storyTravelRoute.length)) {
-                      await client.command("/v1/game/story/prologue", {action:"ARRIVE"});
+                      await client.command(STORY_COMMAND_PATH, {action:"ARRIVE"});
                     }
                     setSelected(null);
                     if (defeatId) setAcknowledgedDefeat(defeatId);
@@ -1151,7 +1152,7 @@ export function App() {
                     return;
                   }
                   const step = garamStep(state.me.storyPrologue);
-                  const result = await client.command("/v1/game/story/prologue", step ? {action, stepRequestId:step.requestId} : {action});
+                  const result = await client.command(STORY_COMMAND_PATH, step ? {action, stepRequestId:step.requestId} : {action});
                   if (step) {
                     if (result.state.battle) setDrawer(null);
                     return;
