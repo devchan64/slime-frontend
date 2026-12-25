@@ -1788,14 +1788,40 @@ label > input:is([type="checkbox"], [type="radio"]) { width: auto; min-height: 0
   .garam-content > .story-image-trigger { height: 24dvh; }
 }
 
-.garam-content:has(.depot-stage) { position: relative; }
-.depot-stage > svg { display: block; max-height: 34dvh; }
-.garam-content:has(.depot-stage) > .story-image-trigger {
+.world-drawer[open]:has(.depot-stage) {
+  width: min(54rem, calc(100% - 16px), max(32rem, 88dvh));
+  height: min(46rem, calc(100dvh - 24px));
+  padding: 12px;
+}
+.story-reader .garam-reader:has(.depot-stage),
+.garam-content:has(> .depot-stage) { gap: 6px; }
+.garam-content:has(> .depot-stage) .story-speaker-line { padding: 8px; gap: 8px; }
+.garam-content:has(> .depot-stage) .story-speaker-portrait { width: 3.25rem; }
+.garam-content:has(> .depot-stage) > .story-image-trigger > img {
+  width: 80%;
+  height: 100%;
+  max-height: none;
+  object-fit: contain;
+}
+/* 미로와 삽화가 같은 영역을 사용한다. 로딩 중에는 미로를 유지한다. */
+.garam-content:has(> .depot-stage) {
+  position: relative;
+  container-type: inline-size;
+  /* 16:9 삽화를 본문 너비의 80%로 표시한다. */
+  --depot-stage-height: 45cqw;
+}
+.depot-stage > svg { display: block; height: var(--depot-stage-height); max-height: none; }
+.garam-content:has(> .depot-stage) > button.story-image-trigger {
   position: absolute;
-  top: 6px;
-  right: 6px;
-  width: 21%;
-  height: auto;
-  aspect-ratio: 3 / 2;
+  inset: 0 0 auto;
+  width: 100%;
+  height: var(--depot-stage-height);
+  background: #12151c;
+}
+.garam-content:has(> .depot-stage) > .story-image-trigger[aria-busy="true"] {
+  visibility: hidden;
+}
+.garam-content:has(> .story-image-trigger[aria-busy="false"]) > .depot-stage {
+  visibility: hidden;
 }
 .depot-stage .depot-reveal { animation: none; }

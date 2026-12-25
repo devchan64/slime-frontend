@@ -5,6 +5,26 @@ import type {Position} from '../client/types';
 import {useTranslation} from '../i18n';
 import {StoryScreenPlayer} from './StoryScreenPlayer';
 
+const MAZE_BOOKMARK = 'slime.maze.reading';
+
+// 한 탭에 마지막 미로 요청 하나만 보관한다. 저장소 접근이 차단돼도 대사는 진행된다.
+function readMazePage(key:string):number {
+  try {
+    const saved=JSON.parse(sessionStorage.getItem(MAZE_BOOKMARK) ?? 'null');
+    return saved?.key===key && Number.isSafeInteger(saved.page) && saved.page>=0 ? saved.page : 0;
+  } catch {
+    return 0;
+  }
+}
+
+function saveMazePage(key:string, page:number) {
+  try {
+    sessionStorage.setItem(MAZE_BOOKMARK, JSON.stringify({key,page}));
+  } catch {
+    // 저장할 수 없는 환경에서는 기존 메모리 책갈피만 사용한다.
+  }
+}
+
 const BATTLE_STEP = 'battle';
 
 const companionRoleLabels = {
@@ -38,7 +58,7 @@ export function GaramStepPanel({resting, step, hero, disabled, failed, submit, p
   if (!step.requestId) return <p role="alert">{t('journal.storyPending')}</p>;
   const storyReadingKey = JSON.stringify([currentPlayerId, step.sceneId, step.stepId, step.requestId]);
   const savedReadingPage = storyReadingBookmark?.current?.key === storyReadingKey
-    ? storyReadingBookmark.current.page : 0;
+    ? storyReadingBookmark.current.page : step.eventMaze?.stage ? readMazePage(storyReadingKey) : 0;
   const base=import.meta.env.VITE_API_BASE_URL || '';
   if (opening) return <section class="story-opening">
     {!broken && <img src={base+step.url} width="960" height="640" style={{width:'100%',height:'auto'}}
@@ -66,6 +86,7 @@ export function GaramStepPanel({resting, step, hero, disabled, failed, submit, p
     <StoryScreenPlayer currentStoryScreen={garamScreen(away ? {...step, options:[], text:undefined} : step)} heroName={hero} imageBaseUrl={base}
       initialReadingPage={savedReadingPage}
       onReadingPageChange={nextReadingPage=>{
+        if (step.eventMaze?.stage) saveMazePage(storyReadingKey,nextReadingPage);
         if (storyReadingBookmark) storyReadingBookmark.current = {key:storyReadingKey, page:nextReadingPage};
       }}
       actionsAreDisabled={disabled} onStoryAction={action=>away || returnToRest ? resume() : submit(action)}

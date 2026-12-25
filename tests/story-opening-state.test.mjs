@@ -677,3 +677,31 @@ test('전투 지점의 수동 휴식은 필드로 돌려보내고 자동 회복�
     assert.deepEqual(calls,active?['field']:['BATTLE']);
   }
 });
+
+test('미로 심문은 같은 탭에서 다시 접속한 동일 캐릭터와 요청에만 읽던 문장을 복원한다',t=>{
+  let saved=null;
+  const original=Object.getOwnPropertyDescriptor(globalThis,'sessionStorage');
+  Object.defineProperty(globalThis,'sessionStorage',{configurable:true,value:{
+    getItem:()=>saved,setItem:(_,value)=>{saved=value}
+  }});
+  t.after(()=>{
+    if(original) Object.defineProperty(globalThis,'sessionStorage',original);
+    else delete globalThis.sessionStorage;
+  });
+  function reopen(id='hero',requestId='one'){
+    const panel=StoryProloguePanel({storyReadingBookmark:{current:null},currentFieldMap:{id:'meadow'},
+      currentPlayerData:{id,position:{column:23,row:15},mode:'FIELD',achievementSeasonId:'initial',storyScriptVersion:2,
+        storyPrologue:{sceneId:'CS-GARAM-SC0009',stepId:'step-06',requestId,status:'WAIT_INPUT',op:'say',
+          eventMaze:{instance:'DEPOT',moves:{},stage:{current:null}},action:'CONTINUE',
+          readingTurns:[{speaker:'도윤',line:'첫 문장'},{speaker:'도윤',line:'다음 문장'}]}},
+      actionsAreDisabled:false});
+    const step=findStoryNode(panel,node=>node.props?.step?.requestId===requestId);
+    return findStoryNode(step.type(step.props),node=>node.type===StoryScreenPlayer).props;
+  }
+  reopen().onReadingPageChange(1);
+  assert.equal(reopen().initialReadingPage,1);
+  assert.equal(reopen('other').initialReadingPage,0);
+  assert.equal(reopen('hero','two').initialReadingPage,0);
+  saved='{';
+  assert.equal(reopen().initialReadingPage,0);
+});
