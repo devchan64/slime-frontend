@@ -155,3 +155,27 @@ test('저장 전투 재접속 시 피해량 없는 과거 기록은 대상 이�
  resumedBattleState.log[0].damage = 0;
  assert.ok(renderBattleRecords().includes('battle.logDamage'));
 });
+
+test('동행자가 적 뒤에 저장돼도 차례와 명단은 가람, 라온, 돌껍질게 순으로 표시한다', () => {
+ const battle = {
+  id:'escort', status:'ACTIVE', round:1, turnId:1, version:1, index:0, order:['me','raon','crab'],
+  field:{columns:5,rows:5,cells:[],blocked:[]}, tactics:{canAct:true,moves:[],attacks:[]},
+  units:[
+   {id:'me',name:'가람',side:'ally',hp:10,maxHp:10,position:{column:1,row:1}},
+   {id:'crab',name:'stone-crab',appearance:'stone-crab',nameTranslations:{ko:'돌껍질게',en:'Stone Crab'},
+    side:'enemy',hp:8,maxHp:8,position:{column:3,row:1}},
+   {id:'raon',name:'라온',side:'ally',storyCompanion:'raon',hp:10,maxHp:10,position:{column:2,row:1}},
+  ],
+  log:[{action:'ATTACK',turnId:1,unitId:'raon',targetId:'crab'}],
+ };
+ const props = {battle,selected:null,disabled:false,select:()=>{}};
+ const turns = collectRenderedNodes(BattleTurnOrder(props)).filter(node=>node.type==='button');
+ assert.deepEqual(turns.map(node=>node.props.children.at(-1)),['가람','라온','돌껍질게']);
+ assert.ok(collectRenderedNodes(turns[1]).includes('battle.orderNext'));
+ const panel = collectRenderedNodes(BattlePanel({...props,me:{skills:{},battleSkillLoadout:[]},actor:'me',execute:()=>{}}));
+ const rows = panel.filter(node=>node.props?.class==='secondary unit-row');
+ assert.deepEqual(rows.map(row=>collectRenderedNodes(row).find(value=>['가람','라온','돌껍질게'].includes(value))),
+  ['가람','라온','돌껍질게']);
+ assert.ok(panel.includes(' → 돌껍질게'));
+ assert.deepEqual(battle.units.map(unit=>unit.id),['me','crab','raon']);
+});

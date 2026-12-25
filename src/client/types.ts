@@ -218,7 +218,7 @@ export type State = {
     battleId: string | null;
     lastFieldInterruption?: { reason: 'AGGRO'; battleId: string; monsterId: string; mapId: string; position: Position; at: number };
     partyId: string | null;
-    lastResult: { storySceneId?: string; finalAction?: Battle["log"][number]; dissection?: {operatorId:string;usableLevel:number}; rewardDistribution?: PartyRewardReportData; battleId?: string; result: string; xp: number; coins: number; lostMaterials?: Array<{materialId: string; name: string; nameTranslations: Record<"ko" | "en", string>; quantity: number; useAction?: ConsumableUseAction}>; materials?: Array<{materialId: string; name: string; nameTranslations: Record<"ko" | "en", string>; quantity: number; useAction?: ConsumableUseAction}> } | null;
+    lastResult: { storySceneId?: string; finalAction?: Battle["log"][number]; dissection?: {operatorId:string;usableLevel:number}; rewardDistribution?: PartyRewardReportData; battleId?: string; result: string; xp: number; coins: number; lostMaterials?: BattleMaterial[]; materials?: BattleMaterial[] } | null;
   };
   map: Surface & {
     contentGeneration?: number;
@@ -281,10 +281,17 @@ export type Tokens = {
   expires_in: number;
   user_id: string;
 };
+export interface BattleMaterial {
+  materialId: string;
+  name?: string;
+  nameTranslations?: Partial<Record<'ko' | 'en', string>>;
+  quantity: number;
+  useAction?: ConsumableUseAction;
+}
+
 export interface PartyRewardReportData {
-  materials: Array<{
-    materialId: string; nameTranslations: Record<'ko' | 'en', string>;
-    quantity: number; mineQuantity: number;
+  materials: Array<BattleMaterial & {
+    mineQuantity: number;
     recipients: Array<{ id: string; name: string; role: 'initiator' | 'supporter'; recipientKind?: 'guild'; isMine: boolean; quantity: number }>;
     allocations: Array<{ itemSequence: number; diceFace: number; recipientId: string }>;
   }>;

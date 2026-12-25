@@ -1,3 +1,4 @@
+import { battleMaterialName } from '../client/battleMaterialName';
 import { useTranslation } from '../i18n';
 import type { PartyRewardReportData } from '../client/types';
 
@@ -7,7 +8,7 @@ export function PartyRewardReport({ rewardReportData }: { rewardReportData: Part
     <h3>{translateRewardText('battle.distributionTitle')}</h3>
     {rewardReportData.materials.length === 0 && <p>{translateRewardText('battle.noLoot')}</p>}
     {rewardReportData.materials.map(materialReportEntry => <article key={materialReportEntry.materialId}>
-      <h4>{materialReportEntry.nameTranslations[selectedLocaleCode]}</h4>
+      <h4>{battleMaterialName(materialReportEntry, selectedLocaleCode)}</h4>
       <p>{translateRewardText('battle.distributionQuantities', { total: materialReportEntry.quantity, mine: materialReportEntry.mineQuantity })}</p>
       <ul>{materialReportEntry.recipients.map(recipientReportEntry => <li key={recipientReportEntry.id}>
         <span>{recipientReportEntry.name} · {translateRewardText(recipientReportEntry.recipientKind === 'guild' ? 'battle.distributionGuild' : recipientReportEntry.role === 'initiator' ? 'battle.distributionInitiator' : 'battle.distributionSupporter')}</span>

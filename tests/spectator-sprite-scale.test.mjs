@@ -18,7 +18,8 @@ const spectatorScaleDefaults={referenceHeight:160,frameHeight:256,standingFrameH
 
 for(const kind of ['guard','pursuer','captain']){
   test(kind+' 관전판과 관전 액션이 같은 기준 높이에서 일반 전투 배율을 따른다',()=>{
-    const profile=actorDocument('monster-'+kind).sprite_profiles;
+    const actor=actorDocument('monster-'+kind);
+    const profile=actor.sprite_profiles;
     const percent=profile.rows[0][profile.columns.indexOf('height_percent')];
     assert.ok(percent>0);
     const animation=action=>lockedAnimation('assets/sprites/monsters/registered/'+kind+'/'+action+'-v1/sheet.animation.json');
@@ -35,8 +36,13 @@ for(const kind of ['guard','pursuer','captain']){
         const version=sheet.version;
         const expected=calculateBattleActorSheetScale({actorKind:kind,action,version,bodyHeight,baseScale,playerAttackBodyHeight:400});
         if(action==='attack'){
-          const headY={guard:74,captain:77,pursuer:83}[kind];
-          const guideHeight=sheet.frames[0].anchor.y-headY;
+          // 동일한 v1 경로에 여러 편집본이 있으므로 채택된 공격 시트의 기준 프레임을 사용한다.
+          const binding=actor.sprite_action_bindings.rows.find(([id,context,action])=>
+            id===kind && context==='battle' && action==='attack');
+          const selected=actor.sprite_sheet_versions.rows.find(([id,version])=>id===binding[3] && version===binding[4]);
+          const {headY,frameId}=selected[5].bodyReference;
+          const guideHeight=sheet.frames.find(frame=>frame.frameId===frameId).anchor.y-headY;
+          assert.ok(guideHeight>0);
           assert.equal(expected,bodyHeight/guideHeight);
           assert.equal(spectatorSpriteScale({...options,action,version:version+'.edit-test',standingFrameHeight}),expected);
         }else assert.equal(expected,baseScale);
@@ -101,15 +107,16 @@ test('관전은 느린 경비대장 시트를 기다린 뒤 양쪽 준비 자세
       builder.onLoad({filter:/.*/,namespace:'device'},entry=>({contents:stubs[entry.path]}));
     }}]});
   const {createSpectatorRenderer}=await import('data:text/javascript;base64,'+Buffer.from(outputFiles[0].contents).toString('base64'));
-  const images=new Map(),drawn=[];
+  const images=new Map(),drawn=[],labels=[];
   function load(src){
     if(!images.has(src))images.set(src,{src,complete:!src.includes('/captain/attack-'),naturalWidth:600,naturalHeight:340});
     return images.get(src);
   }
   const context={canvas:{width:600,height:340},save(){},restore(){},translate(){},scale(){},beginPath(){},ellipse(){},fill(){},
-    drawImage(image){drawn.push(image.src);},fillText(){}};
+    drawImage(image){drawn.push(image.src);},measureText(name){return {width:name.length*17};},
+    fillText(name,x,y,width){labels.push({name,x,y,width});}};
   const prepare=createSpectatorRenderer(context,'meadow',load);
-  const snapshot={units:[{side:'ally',appearance:'human'},{side:'enemy',monsterTypeId:'captain'}]};
+  const snapshot={units:[{side:'ally',appearance:'human',name:'가람'},{side:'enemy',monsterTypeId:'captain',name:'경비대장'}]};
   const scene={action:'ATTACK',actorIndex:1,targetIndex:0,motion:'melee',hitTimes:[],outcomes:['hit']};
   const draw=prepare(scene,snapshot);
   const now=performance.now()+500;
@@ -124,7 +131,11 @@ test('관전은 느린 경비대장 시트를 기다린 뒤 양쪽 준비 자세
     const frames=[];
     for(let ms=0;ms<=5100;ms+=20){
       drawn.length=0;
+      labels.length=0;
       if(render(start+ms)==='finished')return frames;
+      assert.equal(labels.length,2);
+      const [first,second]=labels;
+      assert.ok(Math.abs(first.y-second.y)>=20 || Math.abs(first.x-second.x)>=(first.width+second.width)/2);
       frames.push(drawn.slice());
     }
     assert.fail('연출이 종료되지 않았습니다.');

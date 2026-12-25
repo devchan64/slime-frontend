@@ -1,3 +1,4 @@
+import {placeBattleName, type Obstacle} from '../battle/namePlacement';
 import {drawActiveTurnRing,loadTacticalAtlas,prepareTacticalAtlas,paintTacticalEffects} from '../battle/tacticalEffects';
 import {depotRoom} from '../battle/battleBackgroundSelection.mjs';
 import {preloadDepot,depotBackdrop,depotTerrain} from '../battle/depot';
@@ -507,7 +508,9 @@ export class MainScene extends Phaser.Scene {
     const now=performance.now();
     if (this.targetGlow?.scene) this.targetGlow.setAlpha(0.65 + 0.35 * Math.sin(now / 220));
     // 턴 순번도 캐릭터를 피해 옮겨진 실제 X 위치를 기준으로 배치한다.
-    const blockedMarks = this.placeBlockedMarks(now);
+    const bodies = this.battleBodies(now);
+    const blockedMarks = this.placeBlockedMarks(bodies);
+    const labels: Phaser.GameObjects.Image[] = [];
     for(const item of this.movingObjects){
       const offset=item.key.startsWith("battle:") ? this.battleMotion.offset(item.key.slice(7),now) : this.fieldMotion.offset(item.key,now);
       const actorMovementElapsed = item.key.startsWith("battle:")
@@ -541,7 +544,10 @@ export class MainScene extends Phaser.Scene {
       if (item.object.getData("fieldCombatIndicator")) animateFieldCombatIndicator(item.object, now);
       item.object.setPosition(item.x + offset.x, item.y + offset.y);
       if (item.object.getData("activeTurnRing")) item.object.setAlpha(0.89+0.05*Math.cos(now*Math.PI/1450));
-      if (item.object.getData("playerNameLabel")) item.object.setScale(pixel);
+      if (item.object.getData("playerNameLabel")) {
+        item.object.setScale(pixel);
+        if (this.state?.battle) labels.push(item.object);
+      }
       const leader = item.object.getData("turnPlaqueLeader") as Phaser.GameObjects.Graphics | undefined;
       if (leader) {
         const badge = item.object;
@@ -567,6 +573,30 @@ export class MainScene extends Phaser.Scene {
       }
       const currentActorDepth = item.depth+(item.depth<this.annotationDepth() ? offset.depth : 0);
       if (item.object.depth !== currentActorDepth) item.object.setDepth(currentActorDepth);
+    }
+    if (labels.length) {
+      const camera=this.cameras.main;
+      const width=camera.width/camera.zoom, height=camera.height/camera.zoom;
+      const left=camera.scrollX+(camera.width-width)/2, top=camera.scrollY+(camera.height-height)/2;
+      const view={left,top,right:left+width,bottom:top+height};
+      const obstacles:Obstacle[]=placed.map(badge=>({
+        x:badge.x,halfWidth:badge.halfWidth,top:badge.y-PLAQUE_HEIGHT*pixel,bottom:badge.y,
+      }));
+      for (const body of bodies) obstacles.push({...body, halfWidth:body.halfWidth*1.6});
+      for (const mark of blockedMarks) obstacles.push({
+        x:mark.x,halfWidth:this.currentTileDimensions.width*BLOCKED_OVERLAY.markScale,
+        top:mark.y-this.currentTileDimensions.height*BLOCKED_OVERLAY.markScale,
+        bottom:mark.y+this.currentTileDimensions.height*BLOCKED_OVERLAY.markScale,
+      });
+      for (const label of labels) {
+        const box=placeBattleName({x:label.x,y:label.y,width:label.displayWidth,height:label.displayHeight},
+          obstacles,view,3*pixel);
+        label.setVisible(!!box);
+        if (box) {
+          label.setPosition(box.x,box.top);
+          obstacles.push(box);
+        }
+      }
     }
   }
   private selected: Position | null = null;
@@ -1565,10 +1595,9 @@ export class MainScene extends Phaser.Scene {
   private surface = () => this.state!.battle?.field ?? this.state!.map;
   private readonly blockedMarks: {graphic:Phaser.GameObjects.Graphics; x:number; y:number}[] = [];
 
-  private placeBlockedMarks(now:number) {
-    if (!this.blockedMarks.length) return [];
-    const {width,height}=this.currentTileDimensions;
-    const bodies:{x:number;top:number;bottom:number;halfWidth:number}[]=[];
+  private battleBodies(now:number) {
+    const bodies:Obstacle[]=[];
+    if (!this.state?.battle) return bodies;
     for (const item of this.movingObjects) {
       if (!item.key.startsWith("battle:") || !item.object.visible) continue;
       const bodyHeight=item.object.getData("actorDisplayHeight");
@@ -1577,6 +1606,12 @@ export class MainScene extends Phaser.Scene {
       const feet=item.y+offset.y;
       bodies.push({x:item.x+offset.x,top:feet-bodyHeight*1.05,bottom:feet,halfWidth:bodyHeight*0.14});
     }
+    return bodies;
+  }
+
+  private placeBlockedMarks(bodies:Obstacle[]) {
+    if (!this.blockedMarks.length) return [];
+    const {width,height}=this.currentTileDimensions;
     for (const {graphic,x,y} of this.blockedMarks) {
       // 마름모 안에서 중앙, 양옆, 위아래 순으로 빈 자리를 찾는다.
       const placement=BLOCKED_MARK_POSITIONS.find(([dx,dy,scale])=>{

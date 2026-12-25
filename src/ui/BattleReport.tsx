@@ -1,3 +1,4 @@
+import { battleMaterialName } from '../client/battleMaterialName';
 import { useTranslation } from '../i18n';
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { State } from "../client/types";
@@ -43,7 +44,7 @@ export function BattleReport({ result, onReturn }: {
     </div>
     <div class="battle-report-body">
       <dl class="battle-report-loot">{result.coins > 0 && <div><dt>{t('battle.earnedCurrency')}</dt><dd>+{result.coins}P</dd></div>}
-        {!result.rewardDistribution && (result.materials ?? []).map(material => <div key={material.materialId}><dt>{material.nameTranslations[locale]}</dt>
+        {!result.rewardDistribution && (result.materials ?? []).map(material => <div key={material.materialId}><dt>{battleMaterialName(material, locale)}</dt>
           <dd>×{material.quantity}</dd></div>)}
       </dl>
       {result.dissection && result.result !== 'PREPARATION_FAILED' && <p>{t('battle.dissectionApplied',{level:result.dissection.usableLevel})}<br />{t('battle.dissectionRecoveryHint')}</p>}
@@ -52,7 +53,7 @@ export function BattleReport({ result, onReturn }: {
       {!!result.lostMaterials?.length && <section class="battle-lost-loot">
         <h3>{t('battle.lostLoot')}</h3>
         <ul>{result.lostMaterials.map(lostMaterialEntry => <li key={lostMaterialEntry.materialId}>
-          {lostMaterialEntry.nameTranslations[locale]} ×{lostMaterialEntry.quantity}
+          {battleMaterialName(lostMaterialEntry, locale)} ×{lostMaterialEntry.quantity}
         </li>)}</ul>
       </section>}
     </div>

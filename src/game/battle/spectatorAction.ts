@@ -1,3 +1,4 @@
+import {placeBattleName, type Obstacle} from './namePlacement';
 import type {State} from '../../client/types';
 import {battleActionSheets,planActionSheets} from './actionSheets';
 import {actionBackground,BATTLE_HEALING_SOURCE_URL,BATTLE_IMPACT_SOURCE_URL} from './actionEffects';
@@ -101,6 +102,7 @@ export function createSpectatorRenderer(context:CanvasRenderingContext2D,mapId:s
       const ground=height*settings.groundViewportRatio;
       const direction=people.length===1?0:Math.sign(layout.positions[1]-layout.positions[0]);
       let hit={x:0,y:0},bodyHeight=0;
+      const names:{x:number;name:string}[]=[];
       for(const [index,person] of people.entries()){
         const {clock}=frame;
         const {x,playback}=sampleBattleCombatant({active:true,position:{
@@ -128,8 +130,7 @@ export function createSpectatorRenderer(context:CanvasRenderingContext2D,mapId:s
         context.scale(person.mirror?-scale:scale,scale);
         context.drawImage(image,rect.x,rect.y,rect.width,rect.height,-anchor.x,-anchor.y,rect.width,rect.height);
         context.restore();
-        context.font='bold 17px sans-serif';context.textAlign='center';context.fillStyle='#fff';
-        context.fillText(person.unit.name,x,ground+25);
+        names.push({name:person.unit.name,x});
         if(person.unit===target){
           const bounds=geometry.get(sheet.key)?.get(`cell:${data.animationId}@${data.version}:${frameId}`);
           hit=bounds?transformSpriteHitPoint(bounds,{x,y:ground,scale,rotation:0,flipped:person.mirror}):{x,y:ground-bodyHeight/2};
@@ -145,6 +146,22 @@ export function createSpectatorRenderer(context:CanvasRenderingContext2D,mapId:s
         context.drawImage(effect,hit.x-size/2,y-size/2,size,size);
         context.restore();
       }
+      // 두 배우가 접촉해도 이름은 서로 가리지 않도록 연출을 그린 뒤 배치한다.
+      const occupied:Obstacle[]=[];
+      context.save();
+      context.font='bold 17px sans-serif';
+      context.textAlign='center';
+      context.textBaseline='top';
+      context.fillStyle='#fff';
+      for(const {name,x} of names){
+        const textWidth=Math.min(context.measureText(name).width,width/2-8);
+        const box=placeBattleName({x,y:ground+4,width:textWidth,height:20},occupied,
+          {left:0,right:width,top:ground,bottom:height},4);
+        if(!box)continue;
+        context.fillText(name,box.x,box.top,textWidth);
+        occupied.push(box);
+      }
+      context.restore();
       return 'playing';
     };
   };

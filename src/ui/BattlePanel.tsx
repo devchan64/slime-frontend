@@ -101,7 +101,10 @@ export function BattlePanel({ me, battle, actor, selected, disabled, select, exe
   const { t, locale } = useTranslation();
   battle = localizedBattle(battle, locale);
   const fallenAllyNames = battle.units.filter(currentBattleUnit => !showBattleRosterUnit(currentBattleUnit)).map(currentBattleUnit => currentBattleUnit.name);
-  const visibleRosterUnits = battle.units.filter(showBattleRosterUnit);
+  // 연출은 저장된 유닛 인덱스를 사용하므로 참가 명단 사본만 행동 순서에 맞춘다.
+  const ranks = new Map(battle.order.map((id, index) => [id, index]));
+  const visibleRosterUnits = battle.units.filter(showBattleRosterUnit).sort((left, right) =>
+    (ranks.get(left.id) ?? ranks.size) - (ranks.get(right.id) ?? ranks.size));
   const currentOwnedUnit = battle.units.find(currentUnitRecord => currentUnitRecord.id === actor && currentUnitRecord.side === 'ally');
   const currentAutomaticEnabled = currentOwnedUnit?.automaticPlay === true;
   const apBattle = battle.rulesVersion === "1.4.0";
