@@ -318,7 +318,7 @@ export function BattlePanel({ me, battle, actor, selected, disabled, select, exe
 
     </div>
     </section>
-    <section class="battle-terrain-help"><h4>{t('battle.terrainControls')}</h4><div class="battle-help-content"><TerrainLegend storySceneId={battle.storySceneId} />{Boolean(battle.field.bridges?.length) && <p>{t('battle.bridgeTerrainHelp')}</p>}<p>{t('battle.terrainHelp')}</p></div></section>
+    <section class="battle-terrain-help"><h4>{t('battle.terrainControls')}</h4><div class="battle-help-content"><TerrainLegend field={battle.field} storySceneId={battle.storySceneId} />{Boolean(battle.field.bridges?.length) && <p>{t('battle.bridgeTerrainHelp')}</p>}<p>{t('battle.terrainHelp')}</p></div></section>
     <div class="battle-secondary">
     <section class="battle-roster-details"><h4>{t('battle.unitCount',{count:visibleRosterUnits.length})}</h4>
     <div class="units" aria-label={t('battle.units')}>

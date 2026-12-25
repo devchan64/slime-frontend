@@ -46,3 +46,18 @@ test('실내 도착 후에만 심문실·감금실·출구 지점을 안내한�
     assert.equal(depotDestination({...step,eventMaze:{}},false),null);
   }
 });
+
+test('갈대 여울은 전장에 실제 존재하는 타일만 중복 없이 표시한다',()=>{
+  const field = {cells:['reed-bed','shallow-water','mud','reed-bed'].map(terrain=>({terrain})),
+    environment:{terrainPalette:['grass','flowers']}};
+  const [tiles] = TerrainLegend({field,storySceneId:'CS-GARAM-SC0017'}).props.children;
+  assert.deepEqual(tiles.map(tile=>tile.props.children[1]),['field.terrainReedBed','field.terrainShallowWater','field.terrainMud']);
+  assert.equal(TerrainLegend({field,storySceneId:'CS-GARAM-SC0009'}).props.children[0].props.children,'app.depotPassage');
+});
+
+test('타일이 없으면 팔레트를 사용하고 알 수 없는 지형은 초원으로 바꾸지 않는다',()=>{
+  const field = {cells:[],environment:{terrainPalette:['stone','stone','unknown','constructor']}};
+  const [tiles] = TerrainLegend({field}).props.children;
+  assert.deepEqual(tiles.map(tile=>tile.props.children[1]),['field.terrainStone']);
+  assert.deepEqual(TerrainLegend({field:{}}).props.children[0],[]);
+});

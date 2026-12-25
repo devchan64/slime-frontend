@@ -10,7 +10,7 @@ import {loadStoryActors,storyActorHeight} from '../story-actors';
 import {followShotCenter, storyActorDepth, resolveStoryCast, confirmedDirection, playStoryEffect, type FieldDirection} from '../storyDirector.mjs';
 import {drawActorContactShadow} from '@slime/engine/actor/actorContactShadow';
 import { turnPlaque, PLAQUE_HEIGHT, PLAQUE_RESOLUTION } from "@slime/engine/battle/turnPlaque";
-import { resolveTurnPlaquePosition } from "@slime/engine/battle/turnPlaquePlacement";
+import { resolveTurnPlaquePosition, type TurnPlaqueBody } from "@slime/engine/battle/turnPlaquePlacement";
 import { drawBoardContact, isBoardEdge } from '@slime/engine/battle/boardContact';
 import { movementOutlineEdges } from '@slime/engine/battle/movementOutline';
 import {companionBattleSheets} from '../animation/companionBattle';
@@ -531,6 +531,7 @@ export class MainScene extends Phaser.Scene {
     // 턴 순번도 캐릭터를 피해 옮겨진 실제 X 위치를 기준으로 배치한다.
     const bodies = this.battleBodies(now);
     const blockedMarks = this.placeBlockedMarks(bodies);
+    const plaqueBodies = bodies.map(body => ({...body, halfWidth:body.halfWidth*1.6}));
     const labels: Phaser.GameObjects.Image[] = [];
     for(const item of this.movingObjects){
       const offset=item.key.startsWith("battle:") ? this.battleMotion.offset(item.key.slice(7),now) : this.fieldMotion.offset(item.key,now);
@@ -578,7 +579,7 @@ export class MainScene extends Phaser.Scene {
         const halfWidth = badge.displayWidth / 2;
         const markHalfWidth = this.currentTileDimensions.width * BLOCKED_OVERLAY.markScale + pixel;
         const markHalfHeight = this.currentTileDimensions.height * BLOCKED_OVERLAY.markScale + pixel;
-        const x = resolveTurnPlaquePosition(anchor,bottom,halfWidth,PLAQUE_HEIGHT*pixel,pixel,placed,blockedMarks,markHalfWidth,markHalfHeight);
+        const x = resolveTurnPlaquePosition(anchor,bottom,halfWidth,PLAQUE_HEIGHT*pixel,pixel,placed,blockedMarks,markHalfWidth,markHalfHeight,plaqueBodies,item.key);
         badge.setPosition(x, bottom);
         placed.push({ x, y: bottom, halfWidth });
         leader.clear();
@@ -603,7 +604,7 @@ export class MainScene extends Phaser.Scene {
       const obstacles:Obstacle[]=placed.map(badge=>({
         x:badge.x,halfWidth:badge.halfWidth,top:badge.y-PLAQUE_HEIGHT*pixel,bottom:badge.y,
       }));
-      for (const body of bodies) obstacles.push({...body, halfWidth:body.halfWidth*1.6});
+      obstacles.push(...plaqueBodies);
       for (const mark of blockedMarks) obstacles.push({
         x:mark.x,halfWidth:this.currentTileDimensions.width*BLOCKED_OVERLAY.markScale,
         top:mark.y-this.currentTileDimensions.height*BLOCKED_OVERLAY.markScale,
@@ -1622,7 +1623,7 @@ export class MainScene extends Phaser.Scene {
   private readonly blockedMarks: {graphic:Phaser.GameObjects.Graphics; x:number; y:number}[] = [];
 
   private battleBodies(now:number) {
-    const bodies:Obstacle[]=[];
+    const bodies:TurnPlaqueBody[]=[];
     if (!this.state?.battle) return bodies;
     for (const item of this.movingObjects) {
       if (!item.key.startsWith("battle:") || !item.object.visible) continue;
@@ -1630,7 +1631,7 @@ export class MainScene extends Phaser.Scene {
       if (!(bodyHeight>0)) continue;
       const offset=this.battleMotion.offset(item.key.slice(7),now);
       const feet=item.y+offset.y;
-      bodies.push({x:item.x+offset.x,top:feet-bodyHeight*1.05,bottom:feet,halfWidth:bodyHeight*0.14});
+      bodies.push({key:item.key,x:item.x+offset.x,top:feet-bodyHeight*1.05,bottom:feet,halfWidth:bodyHeight*0.14});
     }
     return bodies;
   }
