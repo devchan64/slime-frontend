@@ -6,7 +6,8 @@ import {BATTLE_PRESENTATION_DEFINITION as settings} from './actionDefinitions';
 import {transformSpriteHitPoint,advanceBattlePlayback,hasPresentationPlaybackCompleted,sampleBattleCombatant} from './actionTimeline';
 import {resolveBattleSpriteShadow} from './battleShadow';
 import {battleEffectFrame,guardDuration,guardFrame,calculateBattleComposition,selectBattleActorSheet} from '@slime/engine/battle/battleActorRenderer';
-import {shouldMirrorPresentationActor} from '@slime/engine/battle/actionLayout';
+import {actorSize,ACTOR_SIZES} from '../terrain/sizes';
+import {calculateBattleViewport,shouldMirrorPresentationActor} from '@slime/engine/battle/actionLayout';
 import {readBattleSpriteGeometry} from '@slime/engine/battle/spriteGeometry';
 import {battleCompanionId,spectatorActorKind} from './unitAppearance';
 import {spectatorSpriteScale} from './spectatorSpriteScale';
@@ -26,10 +27,11 @@ import {sampleActorSpriteFrame,type ActorSpriteSheet} from '@slime/engine/actor/
 type Snapshot=NonNullable<State['spectating']>;
 export type PublicPresentation=NonNullable<Snapshot['actions'][number]['presentation']>&{action:string};
 type Sheet=ActorSpriteSheet & {url:string|(()=>string)};
-const baseHeight=160;
+
 
 export function createSpectatorRenderer(context:CanvasRenderingContext2D,mapId:string,load:(url:string)=>HTMLImageElement){
   const {width,height}=context.canvas;
+  const {baseHeight,ground,backgroundHeight}=calculateBattleViewport(width,height,ACTOR_SIZES.huge.scale,settings.heightViewportRatio,settings.groundViewportRatio);
   const geometry=new Map<string,ReturnType<typeof readBattleSpriteGeometry>>();
   const imageFor=(sheet:Sheet)=>load(typeof sheet.url==='string'?sheet.url:sheet.url());
   function sheetGeometry(sheet:Sheet){
@@ -42,13 +44,14 @@ export function createSpectatorRenderer(context:CanvasRenderingContext2D,mapId:s
     const combat=combatActorKind(kind);
     const actorKind=(Object.hasOwn(BOARD_IDLE_ASSETS,combat)?combat:'slime') as IdleActorKind;
     const companion=kind==='human'?companionPresentationSheets(battleCompanionId(unit)):undefined;
-    const sheetId=combatSheetId(actorKind,'sizeClass' in unit ? String(unit.sizeClass) : undefined);
+    const sheetId=combatSheetId(actorKind,unit.sizeClass);
     const sheets=battleActionSheets(actorKind,companion,sheetId,scene && {action:scene.action,presentationMotion:scene.motion});
     const profileId=resolveStoryActorId(kind==='human'?battleCompanionId(unit):kind);
+    const defaultSizeRatio=actorSize(kind==='human'?undefined:unit).scale;
     const mirror=shouldMirrorPresentationActor(companion?.idle.direction??resolveActorArtworkDirection(actorKind),facesRight);
     const idle=sheets.idle.animation.data;
     const scale=(action:'idle'|'attack'|'hurt',version:string,frameHeight:number)=>spectatorSpriteScale({
-      kind,profileId,referenceHeight:baseHeight,frameHeight:spectatorCombatFrameHeight(sheetId,action,frameHeight),standingFrameHeight:idle.frames[0].rect.height,action,version,
+      kind,profileId,sheetId,defaultSizeRatio,readyVersion:idle.version,referenceHeight:baseHeight,frameHeight:spectatorCombatFrameHeight(sheetId,action,frameHeight),standingFrameHeight:idle.frames[0].rect.height,action,version,
       companionBodyHeight:companion?.[action]?.bodyHeight,
       humanIdleHeight:HUMAN_READY_BODY_HEIGHT,humanAttackHeight:humanAttackHeight(sheets.attack?.key),
     });
@@ -57,7 +60,7 @@ export function createSpectatorRenderer(context:CanvasRenderingContext2D,mapId:s
       return {side:unit.side,mirror,scale:scale('idle',idle.version,idle.frames[0].rect.height),
         geometries:sheetGeometry(sheet).values(),frontDistance:frontDistances[idle.animationId+'@'+idle.version]};
     }
-    return {unit,actorKind,sheetId,companion,sheets,mirror,bounds,scale,bodyHeight:resolveActorDisplayHeight(baseHeight,profileId)};
+    return {unit,actorKind,sheetId,companion,sheets,mirror,bounds,scale,bodyHeight:resolveActorDisplayHeight(baseHeight,profileId,defaultSizeRatio)};
   }
 
   return function prepare(scene:PublicPresentation,snapshot:Snapshot){
@@ -96,10 +99,16 @@ export function createSpectatorRenderer(context:CanvasRenderingContext2D,mapId:s
       reaction=frame.reaction;
       const {reactionElapsed,result}=frame.reaction;
       if(hasPresentationPlaybackCompleted(elapsed,plan.totalDuration,reactionElapsed,settings.recoveryDurationMs,plan.effectDuration,plan.hurtDuration))return 'finished';
-      const zoom=Math.max(width/background.naturalWidth,height/background.naturalHeight);
+      const zoom=Math.max(width/background.naturalWidth,backgroundHeight/background.naturalHeight);
       const w=background.naturalWidth*zoom,h=background.naturalHeight*zoom;
+      context.save();
+      context.fillStyle='#07131b';
+      context.fillRect(0,0,width,height);
+      context.beginPath();
+      context.rect(0,(height-backgroundHeight)/2,width,backgroundHeight);
+      context.clip();
       context.drawImage(background,(width-w)/2,(height-h)/2,w,h);
-      const ground=height*settings.groundViewportRatio;
+      context.restore();
       const direction=people.length===1?0:Math.sign(layout.positions[1]-layout.positions[0]);
       let hit={x:0,y:0},bodyHeight=0;
       const names:{x:number;name:string}[]=[];

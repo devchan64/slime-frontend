@@ -12,7 +12,7 @@ export {calculateBattleActorSheetScale} from '../../src/game/battle/battleSprite
 export {ACTOR_SIZES} from '../../src/game/terrain/sizes';
 export {registeredMonsterBattleSheetPath,MONSTER_BATTLE_OPTIONS} from '../../src/game/animation/monsterBattleMetadata';
 export {resolveActorArtworkDirection} from '../../src/game/animation/facing';
-export {shouldMirrorPresentationActor,calculateBattleViewport} from '@slime/engine/battle/actionLayout';
+export {battleSheetScale,shouldMirrorPresentationActor,calculateBattleViewport} from '@slime/engine/battle/actionLayout';
 export {prepareBattlePlayback,sampleBattleCombatant,advanceBattlePlayback,hasPresentationPlaybackCompleted} from '@slime/engine/battle/actionTimeline';
 export {BATTLE_BACKGROUND_OPTIONS} from 'virtual:battle-background-catalog';
 

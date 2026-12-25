@@ -16,7 +16,7 @@ import {HUMAN_READY_ASSET,HUMAN_READY_BODY_HEIGHT} from '../animation/humanReady
 import {guardDuration,guardFrame,renderBattleActor,renderBattleActorFrame,renderBattleSceneFrame,placeBattleActors,createBattleActorLabel} from '@slime/engine/battle/battleActorRenderer';
 import {BATTLE_HEALING_TEXTURE_KEY,BATTLE_IMPACT_TEXTURE_KEY} from './actionEffects';
 import {resolveActorArtworkDirection} from '../animation/facing';
-import {shouldMirrorPresentationActor,calculateBattleViewport} from '@slime/engine/battle/actionLayout';
+import {battleSheetScale,shouldMirrorPresentationActor,calculateBattleViewport} from '@slime/engine/battle/actionLayout';
 import {BATTLE_PRESENTATION_DEFINITION} from './actionDefinitions';
 import {resolveBattleSpriteShadow} from './battleShadow';
 import Phaser from 'phaser';
@@ -125,10 +125,10 @@ export class BattleActionPresentation {
         if(currentReadyAsset){
           if(!this.currentRenderScene.textures.exists(currentReadyAsset.key))throw Error('전투 준비 시트가 로드되지 않았습니다: '+currentActorKind);
           if(currentActorKind==='human'){
-            renderBattleActorFrame(currentRenderImage,currentReadyAsset,0,{x:currentBasePositionX,y:currentGroundPosition,scale:currentDisplayHeight/(companion?.idle.bodyHeight??HUMAN_READY_BODY_HEIGHT),mirror:false});
+            renderBattleActorFrame(currentRenderImage,currentReadyAsset,0,{x:currentBasePositionX,y:currentGroundPosition,scale:battleSheetScale(currentDisplayHeight,companion?.idle.bodyHeight??HUMAN_READY_BODY_HEIGHT),mirror:false});
           }else{
             if(!updateMonsterActionFrame(currentRenderImage,currentReadyAsset as NonNullable<typeof MONSTER_READY_ASSETS[string]>,0))throw Error('전투 준비 시트를 표시하지 못했습니다: '+currentActorKind);
-            currentRenderImage.setScale(calculateMonsterReadyScale(currentDisplayHeight,currentReadyAsset.animation.data.frames[0].rect.height,sheetId));
+            currentRenderImage.setScale(calculateMonsterReadyScale(currentDisplayHeight,currentReadyAsset.animation.data.frames[0].rect.height,sheetId,currentReadyAsset.animation.data.version));
           }
         }
         // 사용자 지정: 왼쪽 객체는 오른쪽, 오른쪽 객체는 왼쪽을 바라본다.
@@ -223,9 +223,9 @@ export class BattleActionPresentation {
         currentRenderActors.push({image:currentActorImage,label:currentActorObject.actorNameLabel,shadows:currentExecution.shadowGraphics,sheets:{idle:currentIdleAsset,attack:currentAvailable(currentAttackAsset),hurt:currentAvailable(currentHurtAsset)},playback:currentPlayback,x:currentPosition,y:currentActorObject.basePositionY,bodyHeight:currentActorObject.displayHeight,mirror:currentActorImage.flipX,style:selection=>{
           const sheet=companion?.[selection.action];
           if(sheet){
-            return {scale:currentActorObject.displayHeight/sheet.bodyHeight,shadow:resolveBattleSpriteShadow(sheet.url)};
+            return {scale:battleSheetScale(currentActorObject.displayHeight,sheet.bodyHeight),shadow:resolveBattleSpriteShadow(sheet.url)};
           }
-          const scale=selection.sheet.key===HUMAN_READY_ASSET.key?currentActorObject.displayHeight/HUMAN_READY_BODY_HEIGHT:calculateBattleActorSheetScale({actorKind:currentActorObject.sheetId,action:selection.action,version:selection.sheet.animation.data.version,bodyHeight:currentActorObject.displayHeight,baseScale:currentActorImage.getData('battleBaseScale'),playerAttackBodyHeight:humanAttackHeight(selection.sheet.key)});
+          const scale=selection.sheet.key===HUMAN_READY_ASSET.key?battleSheetScale(currentActorObject.displayHeight,HUMAN_READY_BODY_HEIGHT):calculateBattleActorSheetScale({actorKind:currentActorObject.sheetId,action:selection.action,version:selection.sheet.animation.data.version,bodyHeight:currentActorObject.displayHeight,baseScale:currentActorImage.getData('battleBaseScale'),playerAttackBodyHeight:humanAttackHeight(selection.sheet.key)});
           const currentShadowActorKind=currentActorObject.sheetId;
           const url=selection.sheet.key===HUMAN_READY_ASSET.key?HUMAN_READY_ASSET.url:selection.action==='attack'&&currentActorObject.actorKind!=='human'?MONSTER_ATTACK_ASSETS[currentShadowActorKind]?.url():selection.action==='hurt'?MONSTER_HURT_ASSETS[currentShadowActorKind]?.url():MONSTER_READY_ASSETS[currentShadowActorKind]?.url() ?? BOARD_IDLE_ASSETS[currentActorObject.actorKind].url;
           return {scale,shadow:resolveBattleSpriteShadow(url ?? BOARD_IDLE_ASSETS[currentActorObject.actorKind].url)};

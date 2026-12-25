@@ -112,7 +112,8 @@ test('관전은 느린 경비대장 시트를 기다린 뒤 양쪽 준비 자세
     if(!images.has(src))images.set(src,{src,complete:!src.includes('/captain/attack-'),naturalWidth:600,naturalHeight:340});
     return images.get(src);
   }
-  const context={canvas:{width:600,height:340},save(){},restore(){},translate(){},scale(){},beginPath(){},ellipse(){},fill(){},
+  const anchors=[];
+  const context={canvas:{width:600,height:340},fillRect(){},rect(){},clip(){},save(){},restore(){},translate(x,y){anchors.push({x,y});},scale(){},beginPath(){},ellipse(){},fill(){},
     drawImage(image){drawn.push(image.src);},measureText(name){return {width:name.length*17};},
     fillText(name,x,y,width){labels.push({name,x,y,width});}};
   const prepare=createSpectatorRenderer(context,'meadow',load);
@@ -125,6 +126,7 @@ test('관전은 느린 경비대장 시트를 기다린 뒤 양쪽 준비 자세
   for(const image of images.values())image.complete=true;
   assert.equal(draw(now+500),'playing');
   assert.equal(drawn[0],'meadow');
+  assert.deepEqual(anchors.slice(0,2).map(point=>point.y),[238,238]);
   assert.match(drawn[1],/captain\/ready-/);
   assert.match(drawn[2],/longsword-ready/);
   function play(render,start){
@@ -180,4 +182,12 @@ test('관전 재접속·연출 해제·다른 전투 진입 시 지난 공격을
   assert.equal(queue.update(null,result,true).scene,undefined);
   queue.update(live,undefined,true);
   assert.equal(queue.update({...live,id:'two',actionCount:5,actions:[actionAt(4,2)]},undefined,true).scene,undefined);
+});
+
+test('관전 대치는 미등록 체급을 준비 자세에 한 번만 적용한다',()=>{
+  const options={...spectatorScaleDefaults,kind:'giant',sheetId:'giant',action:'idle',readyVersion:'v1'};
+  const medium=spectatorSpriteScale({...options,defaultSizeRatio:1});
+  for(const ratio of [.5,1,1.5,2]){
+    assert.ok(Math.abs(spectatorSpriteScale({...options,defaultSizeRatio:ratio,frameHeight:384})-medium*ratio)<1e-10);
+  }
 });

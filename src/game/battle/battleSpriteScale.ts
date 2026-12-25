@@ -1,3 +1,4 @@
+import {battleSheetScale} from '@slime/engine/battle/actionLayout';
 import {hasActorHeightProfile} from '../animation/actorScale';
 import {combatGuideHeights} from '../animation/monster-source-catalog';
 import {battleSheetScales} from '../animation/monster-settings-catalog';
@@ -12,7 +13,7 @@ export function calculateBattleActorSheetScale(options:{actorKind:string;action:
   if(options.actorKind==='human'||options.actorKind==='player'){
     if(options.action==='attack'){
       if(!Number.isFinite(options.playerAttackBodyHeight)||options.playerAttackBodyHeight<=0)throw Error('공격 시트의 기준 신체 높이가 올바르지 않습니다.');
-      return options.bodyHeight/options.playerAttackBodyHeight;
+      return battleSheetScale(options.bodyHeight,options.playerAttackBodyHeight);
     }
     return options.baseScale;
   }
@@ -20,6 +21,6 @@ export function calculateBattleActorSheetScale(options:{actorKind:string;action:
   const action=options.action==='idle'?'ready':options.action;
   // 머리 기준과 배치 앵커로 보정한 신장에는 이전 시트 배율을 중복 적용하지 않는다.
   const guide=combatGuideHeights[`${kind}/${action}-${options.version.split('.edit-')[0]}`];
-  if(guide && hasActorHeightProfile(kind))return options.bodyHeight/guide;
-  return options.baseScale*battleSpriteScale(kind,action,options.version);
+  return battleSheetScale(options.bodyHeight,hasActorHeightProfile(kind)?guide:undefined,
+    options.baseScale,battleSpriteScale(kind,action,options.version));
 }

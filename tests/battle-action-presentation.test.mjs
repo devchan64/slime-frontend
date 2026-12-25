@@ -231,7 +231,8 @@ test('소형부터 대형까지 몸체 경계와 진영을 보존하고 좁은 �
     const currentAllyRight=currentLayoutResult.positions[currentAllyIndex]+currentActorBounds[currentAllyIndex].maximumOffsetX*currentLayoutResult.scale;
     const currentEnemyLeft=currentLayoutResult.positions[currentEnemyIndex]+currentActorBounds[currentEnemyIndex].minimumOffsetX*currentLayoutResult.scale;
     const currentEnemyRight=currentLayoutResult.positions[currentEnemyIndex]+currentActorBounds[currentEnemyIndex].maximumOffsetX*currentLayoutResult.scale;
-    assert.ok(Math.abs(currentLayoutResult.positions[currentAllyIndex]-(currentViewportWidth-currentLayoutResult.positions[currentEnemyIndex]))<1e-8);
+    assert.ok(Math.abs(currentEnemyLeft-currentAllyRight-20)<1e-8);
+    assert.ok(Math.abs(currentEnemyLeft+currentAllyRight-currentViewportWidth)<1e-8);
     assert.equal(currentLayoutResult.scale,1);
    }
   }

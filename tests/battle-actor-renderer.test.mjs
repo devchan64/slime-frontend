@@ -36,12 +36,12 @@ test('게임과 편집기의 체급별 공격·피격 시트 배율은 같은 �
  assert.throws(()=>calculateBattleActorSheetScale({actorKind:'player',action:'attack',version:'v1',bodyHeight:80,baseScale:1,playerAttackBodyHeight:0}));
 });
 
-test('체급별 화면 구성은 같은 좌우 앵커와 접근 거리 기준을 공유한다',()=>{
+test('체급별 화면 구성은 같은 전면 간격와 접근 거리 기준을 공유한다',()=>{
  const geometry=[{anchorX:40,minimumX:10,maximumX:70}];
  for(const size of [0.5,1,1.5,2]){
   const result=calculateBattleComposition({width:720,baseHeight:108,contactBodyGapRatio:0.12,initialGapViewportRatio:0.18,actors:[{geometries:geometry,mirror:false,scale:1,side:'ally'},{geometries:geometry,mirror:true,scale:size,side:'enemy'}]});
-  assert.equal(result.positions[0],720/3);
-  assert.equal(result.positions[1],720-result.positions[0]);
+  assert.ok(Math.abs(result.positions[0]+30-720*.41)<1e-8);
+  assert.ok(Math.abs(result.positions[1]-30*size-720*.59)<1e-8);
   assert.equal(result.scale,1,'상대 체급에 따라 기본 캐릭터까지 축소하면 안 됩니다');
   assert.ok(result.approachDistance>=0);
   const leftEdge=result.positions[0]+30;
@@ -53,7 +53,7 @@ test('체급별 화면 구성은 같은 좌우 앵커와 접근 거리 기준을
 test('공격자가 오른쪽에 있어도 마주 보는 경계와 목표 간격을 사용한다',()=>{
  const geometry=[{anchorX:30,minimumX:10,maximumX:60}];
  const result=calculateBattleComposition({width:720,baseHeight:80,contactBodyGapRatio:0.1,initialGapViewportRatio:0.18,actors:[{geometries:geometry,mirror:false,scale:2,side:'enemy'},{geometries:geometry,mirror:false,scale:1,side:'ally'}]});
- assert.equal(result.approachDistance,240-40-30-8);
+ assert.ok(Math.abs(result.approachDistance-(720*.18-8))<1e-8);
 });
 
 test('전투자 배치는 카메라 원점과 배율을 반영해 네 체급에서 좌우 대칭을 유지한다',()=>{
@@ -63,8 +63,8 @@ test('전투자 배치는 카메라 원점과 배율을 반영해 네 체급에�
  for(const zoom of [0.5,1,2])for(const size of [0.5,1,1.5,2]){
   const width=720/zoom,originX=137,ground=490/zoom,images=[image(1/zoom,false),image(size/zoom,true)],labels=[label(),label()];
   const result=placeBattleActors({width,originX,ground,baseHeight:80/zoom,contactBodyGapRatio:0.12,initialGapViewportRatio:0.18,actors:images.map((item,index)=>({image:item,label:labels[index],geometries:geometry,side:index?'enemy':'ally',height:80*(index?size:1)/zoom}))});
-  assert.equal((images[0].x-originX)*zoom,240);
-  assert.equal((originX+width-images[1].x)*zoom,240);
+  assert.ok(Math.abs((images[0].x-originX)*zoom+30-720*.41)<1e-8);
+  assert.ok(Math.abs((originX+width-images[1].x)*zoom+30*size-720*.41)<1e-8);
   assert.equal(images[0].y,ground);
   assert.equal(images[1].data.actorDisplayHeight,80*size/zoom);
   assert.equal(images[1].data.battleBaseScale,size/zoom);
