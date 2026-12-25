@@ -1667,7 +1667,12 @@ label > input:is([type="checkbox"], [type="radio"]) { width: auto; min-height: 0
 .story-reader .depot-directions button:enabled { color: #c5fff4; border-color: #76c9b5; background: #153f3a; }
 .story-reader .depot-directions button { width: 54px; min-height: 48px; font-size: 22px; }
 @media (prefers-reduced-motion: no-preference) {
-  .depot-field > svg > g { transition: transform 260ms linear; }
+  .depot-camera { transition: transform 260ms linear; }
+  .depot-reveal { animation: depot-reveal 420ms ease-in-out; }
+  @keyframes depot-reveal {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
 }
 
 .story-defeat-guide { display:flex; flex-wrap:wrap; gap:6px; padding:10px 12px; border-left:3px solid #dca465; background:#322724; color:#ffedd8; }

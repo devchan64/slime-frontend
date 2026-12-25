@@ -463,7 +463,7 @@ test('창고 등불과 화물은 벽체 없이 바닥에 놓이고 차단 칸은
   const component=findStoryNode(panel,node=>node.props?.maze===eventMaze);
   const field=component.type(component.props);
   const map=field.type(field.props);
-  for(const [x,y,asset] of [[-48,-24,'ground-lantern'],[48,24,'grain-sacks']]){
+  for(const [x,y,asset] of [[-96,48,'ground-lantern'],[0,96,'grain-sacks']]){
     const tile=findStoryNode(map,node=>node.props?.style?.transform===`translate(${x}px, ${y}px)`);
     const layer=findStoryNode(map,node=>node.props?.style?.transform===tile.props.style.transform && node.props['pointer-events']==='none');
     assert.equal(layer.props.opacity,undefined);
@@ -631,10 +631,30 @@ test('창고 출구 앞에서 동쪽 화살표와 원래 출구 칸 모두 같�
   const component=findStoryNode(panel,node=>node.props?.maze===eventMaze);
   const field=component.type(component.props);
   const map=field.type({...field.props,move:async action=>sent.push(action)});
-  const tile=findStoryNode(map,node=>node.props?.style?.transform==='translate(48px, 24px)');
+  const tile=findStoryNode(map,node=>node.props?.style?.transform==='translate(48px, 72px)');
   const arrow=findStoryNode(map,node=>node.props?.transform==='translate(86 59)');
   arrow.props.onClick();
   tile.props.onClick();
   assert.equal(sent.length,2);
   assert.deepEqual(sent,[eventMaze.moves.E,eventMaze.moves.E]);
+});
+
+test('창고 안개가 걷힐 때 기존 칸을 고정하고 같은 카메라 안에서 새 칸을 표시한다',()=>{
+  function camera(x,row){
+    const eventMaze={instance:'DEPOT',rows:[row],target:'G',x,y:0,moves:{E:'MAZE_DEPOT_1_E'},revision:x};
+    const panel=renderOpeningPanel({storyPrologue:{stage:'PLAY',eventMaze}});
+    const component=findStoryNode(panel,node=>node.props?.maze===eventMaze);
+    const field=component.type(component.props);
+    return findStoryNode(field.type(field.props),node=>node.props?.class==='depot-camera');
+  }
+  const before=camera(0,'S.??');
+  const after=camera(1,'S.G?');
+  assert.equal(after.props.style.transform,'translate(-48px, -24px)');
+  const tile=(tree,position)=>findStoryNode(tree,node=>node.props?.style?.transform===position);
+  const known='translate(48px, 24px)';
+  assert.equal(tile(before,known).key,tile(after,known).key);
+  const revealed='translate(96px, 48px)';
+  assert.equal(tile(before,revealed),null);
+  assert.equal(tile(after,revealed).props.class,'depot-reveal');
+  assert.ok(findStoryNode(after,node=>node.props?.kind==='guard'));
 });
