@@ -2,6 +2,19 @@ import {useEffect, useRef, useState} from 'preact/hooks';
 import {useTranslation} from '../i18n';
 import registeredMapMusic from '../../../slime-assets/assets/audio/map-bgm.yaml';
 
+import type {GaramStep} from '../client/garamStep';
+
+const DEPOT_MUSIC = 'depot-maze';
+const DEPOT_INTERIOR_SCENES = new Set(['CS-GARAM-SC0010', 'CS-GARAM-SC0011', 'CS-GARAM-SC0012']);
+
+// 대화와 조사 중에는 이동용 eventMaze가 빠져도 창고의 음악을 이어 간다.
+export function fieldMusicKey(mapId: string, battle: boolean, storyMusic: string | null | undefined, step?: GaramStep) {
+  if (battle) return mapId;
+  const enteredDepot = step?.sceneId === 'CS-GARAM-SC0009' && step.stepId >= 'step-03';
+  if (step && (enteredDepot || DEPOT_INTERIOR_SCENES.has(step.sceneId))) return DEPOT_MUSIC;
+  return storyMusic ?? mapId;
+}
+
 const MUSIC_PREFERENCE_STORAGE = 'slime.map-music.v1';
 const DEFAULT_MUSIC_PREFERENCE = {volume: 50, variant: 'instrumental' as const};
 type MapMusicPreference = {volume: number; variant: 'vocal' | 'instrumental'};
@@ -21,7 +34,8 @@ export function useMapBackgroundMusic(currentMapIdentifier: string | null) {
   const currentAudioReference = useRef<HTMLAudioElement | null>(null);
   const currentSourceReference = useRef('');
   const currentPlayPending = useRef(false);
-  const currentTrackUrl = currentMapIdentifier && currentMusicPreference ? registeredMapMusic[currentMapIdentifier]?.[currentMusicPreference.variant] ?? '' : '';
+  const variant = currentMapIdentifier === DEPOT_MUSIC ? "instrumental" : currentMusicPreference?.variant;
+  const currentTrackUrl = currentMapIdentifier && variant ? registeredMapMusic[currentMapIdentifier]?.[variant] ?? '' : '';
   const resumeMusicPlayback = () => {
     const currentAudioElement = currentAudioReference.current;
     if (!currentAudioElement || !currentSourceReference.current || !currentAudioElement.paused || currentPlayPending.current || currentAudioElement.volume === 0 || document.hidden || currentAudioElement.error) return;

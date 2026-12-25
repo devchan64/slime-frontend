@@ -11,9 +11,9 @@ const currentBuildResult = await build({entryPoints:['src/ui/MapBackgroundMusic.
     export function useRef(value){const index=runtime.cursor++;return runtime.slots[index]??=( {current:value} );}
     export function useState(value){const index=runtime.cursor++;if(!(index in runtime.slots))runtime.slots[index]=typeof value==='function'?value():value;return [runtime.slots[index],value=>{runtime.slots[index]=value;}];}
     export function useEffect(callback,deps){const index=runtime.cursor++;const previous=runtime.slots[index];if(!previous||deps.some((value,offset)=>value!==previous[offset])){runtime.slots[index]=deps;runtime.effects.push(callback);}}
-  `:currentModuleRecord.path==='../i18n'?'export const useTranslation=()=>({t:key=>key});':'export default {"wind-hills":{instrumental:"/mr.mp3",vocal:"/vocal.mp3"},meadow:{instrumental:"/meadow.mp3"}};',loader:'js'}));
+  `:currentModuleRecord.path==='../i18n'?'export const useTranslation=()=>({t:key=>key});':'export default {"depot-maze":{instrumental:"/depot.mp3"},"wind-hills":{instrumental:"/mr.mp3",vocal:"/vocal.mp3"},meadow:{instrumental:"/meadow.mp3"}};',loader:'js'}));
 }}]});
-const {useMapBackgroundMusic} = await import('data:text/javascript;base64,'+Buffer.from(currentBuildResult.outputFiles[0].text).toString('base64'));
+const {fieldMusicKey, useMapBackgroundMusic} = await import('data:text/javascript;base64,'+Buffer.from(currentBuildResult.outputFiles[0].text).toString('base64'));
 test('맵·버전 변경, 음량, 무음 맵, 자동재생 제한 및 정리를 검증한다', async()=>{
   let currentAudioElement, currentSavedPreference;
   globalThis.localStorage={getItem:()=>null,setItem:(_currentStorageKey,currentStorageValue)=>{currentSavedPreference=currentStorageValue;}};
@@ -42,6 +42,13 @@ test('맵·버전 변경, 음량, 무음 맵, 자동재생 제한 및 정리를 
   assert.equal(currentAudioElement.currentTime,12);
   currentMusicController.updateMusicPreference({volume:25,variant:'vocal'});
   currentMusicController=await renderCurrentMusic('wind-hills');
+  assert.equal(currentAudioElement.src,'/vocal.mp3');
+  await renderCurrentMusic('depot-maze');
+  assert.equal(currentAudioElement.src,'/depot.mp3');
+  currentAudioElement.currentTime=16;
+  await renderCurrentMusic('depot-maze');
+  assert.equal(currentAudioElement.currentTime,16);
+  await renderCurrentMusic('wind-hills');
   assert.equal(currentAudioElement.src,'/vocal.mp3');
   assert.equal(currentAudioElement.currentTime,0);
   await renderCurrentMusic('meadow');
@@ -84,4 +91,15 @@ test('필드 등록부 변경은 배경음 재로딩에서 제외하고 음원 �
   assert.deepEqual(await filteredMusicModules(currentRegistryText + '\n# unrelated'),[otherRegisteredModule,sharedFileNode]);
   assert.deepEqual(await filteredMusicModules(currentRegistryText.replace('asset_registrations:', 'unavailable:')),currentChangedModules);
   assert.equal(await filteredMusicModules('assets: ['),undefined);
+});
+
+test('창고 진입부터 탈출까지 대화 중에도 미로 음악을 유지하고 전투와 다음 장면에서는 해제한다', ()=>{
+  const music = (sceneId, stepId, battle=false) => fieldMusicKey('meadow', battle, 'story', {sceneId,stepId});
+  assert.equal(music('CS-GARAM-SC0009','step-02'),'story');
+  assert.equal(music('CS-GARAM-SC0009','step-03'),'depot-maze');
+  for (const scene of ['CS-GARAM-SC0010','CS-GARAM-SC0011','CS-GARAM-SC0012']) {
+    assert.equal(music(scene,'step-01'),'depot-maze');
+    assert.equal(music(scene,'step-01',true),'meadow');
+  }
+  assert.equal(music('CS-GARAM-SC0013','step-01'),'story');
 });

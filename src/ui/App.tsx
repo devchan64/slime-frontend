@@ -13,7 +13,7 @@ import {BattleActionSettings,useBattleActionSettings} from './BattleActionSettin
 import {observeBattleMapLayout} from './battleMapLayout';
 import {MapViewportReturn} from './MapViewportReturn';
 import {useRenderPerformanceSettings,RenderPerformanceSettings,RenderPerformanceOverlay} from './RenderPerformance';
-import {useMapBackgroundMusic, MapMusicSettingsControl} from './MapBackgroundMusic';
+import {fieldMusicKey, useMapBackgroundMusic, MapMusicSettingsControl} from './MapBackgroundMusic';
 import {DeveloperToolsPanel} from './DeveloperToolsPanel';
 import {AutomaticBattlePatternPanel} from './AutomaticBattlePatternPanel';
 import {DirectMessages} from './DirectMessages';
@@ -302,7 +302,7 @@ export function App() {
   const [storyPictures,setStoryPictures]=useState<import("../game/storyDirector.mjs").StoryPicture[]>([]);
   const [playingStoryMusic,setPlayingStoryMusic]=useState<string|null>(null);
   const storyMusicMap=fieldPlayback?playingStoryMusic:state?.me.storyPrologue?.fieldStage?.music;
-  const currentMusicController = useMapBackgroundMusic(state && worldGeneration === state.generation && state.me.mode !== "LOBBY" && state.me.mode !== "AWAY" ? (state.battle?state.map.id:storyMusicMap??state.map.id) : null);
+  const currentMusicController = useMapBackgroundMusic(state && worldGeneration === state.generation && state.me.mode !== "LOBBY" && state.me.mode !== "AWAY" ? fieldMusicKey(state.map.id, !!state.battle, storyMusicMap, activeGaramStep) : null);
   const storyVolume=useRef(0);
   storyVolume.current=(currentMusicController.currentMusicPreference?.volume??0)/100;
   useEffect(()=>{
