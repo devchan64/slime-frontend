@@ -474,7 +474,7 @@ test('전투와 관전에서 밀치기·강베기·견제 베기의 시트와 �
   }
 });
 
-test('초보 길드원 NPC는 전투와 관전에서 창 준비와 피격 시트를 쓴다',async()=>{
+test('전투와 관전에서 가람과 초보 길드원의 피격 시트를 구분하고 실제 피격 시간만 반영한다',async()=>{
   const {outputFiles}=await build({stdin:{contents:`
     export {battleActionSheets,planActionSheets} from './src/game/battle/actionSheets';
     export {battleCompanionId} from './src/game/battle/unitAppearance';
@@ -497,7 +497,22 @@ test('초보 길드원 NPC는 전투와 관전에서 창 준비와 피격 시트
   const result={action:'ATTACK',targetId:'t',damage:5};
   const plan=target=>planActionSheets('human',undefined,'human',result,undefined,'human',target);
   assert.equal(plan(battle).hurtDuration,833);
-  assert.equal(plan(undefined).hurtDuration,0);
+  const playerHurtSheet=battleActionSheets('human',undefined).hurt;
+  assert.equal(playerHurtSheet.key,'player-hurt-main');
+  assert.equal(playerHurtSheet.clip.frames.length,8);
+  assert.equal(playerHurtSheet.clip.loop,false);
+  assert.equal(plan(undefined).hurtDuration,1000);
+  assert.equal(plan({...battle,hurt:undefined}).hurtDuration,0);
+  assert.equal(planActionSheets('human',undefined,'human',result,()=>false).hurtDuration,0);
+  for(const currentHitOutcome of ['miss','immune','healing']){
+    const currentActionResult={action:'ATTACK',presentationHits:[{outcome:currentHitOutcome}]};
+    const currentPlaybackPlan=planActionSheets('human',undefined,'human',currentActionResult);
+    assert.equal(currentPlaybackPlan.hurtDuration,0,currentHitOutcome);
+    assert.equal(currentPlaybackPlan.totalDuration,planActionSheets('human',undefined,undefined,currentActionResult).totalDuration);
+  }
+  assert.equal(planActionSheets('human',undefined,'human',{action:'SKILL',healing:5}).hurtDuration,0);
+  assert.equal(planActionSheets('human',undefined,'human',{action:'SKILL',presentationMotion:'support'}).hurtDuration,0);
+  assert.equal(planActionSheets('human',undefined,'human',{action:'ATTACK',presentationHits:[{outcome:'guarded'}]}).hurtDuration,1000);
 });
 
 test('정산 타격은 이전 전투를 변경하지 않고 한 번만 재생하고 재접속하면 건너뛴다',()=>{

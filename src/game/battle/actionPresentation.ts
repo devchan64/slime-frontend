@@ -11,7 +11,7 @@ import {updateMonsterActionFrame,MONSTER_ATTACK_ASSETS,MONSTER_HURT_ASSETS,MONST
 import {battleMonsterKind} from '../animation/monsterBattleAssets';
 import {calculateMonsterReadyScale,resolveActorDisplayHeight} from '../animation/actorScale';
 import {calculateBattleActorSheetScale} from './battleSpriteScale';
-import {humanAttackHeight} from '../animation/humanSlash';
+import {humanAttackHeight,HUMAN_HURT_ASSET} from '../animation/humanSlash';
 import {HUMAN_READY_ASSET,HUMAN_READY_BODY_HEIGHT} from '../animation/humanReady';
 import {guardDuration,guardFrame,renderBattleActor,renderBattleActorFrame,renderBattleSceneFrame,placeBattleActors,createBattleActorLabel} from '@slime/engine/battle/battleActorRenderer';
 import {BATTLE_HEALING_TEXTURE_KEY,BATTLE_IMPACT_TEXTURE_KEY} from './actionEffects';
@@ -144,7 +144,7 @@ export class BattleActionPresentation {
         const currentActorLabel=currentUnitRecord.id===this.readSessionPlayerId()?null:createBattleActorLabel(this.currentRenderScene,{x:currentBasePositionX,ground:currentGroundPosition,baseHeight:currentBaseHeight,text:currentUnitRecord.name,side:currentUnitRecord.side,zoom:currentMainCamera.zoom,depth:PRESENTATION_LAYER_DEPTH+4});
         const currentIdleAsset=currentReadyAsset ?? BOARD_IDLE_ASSETS[currentActorKind];
         const frameGeometry=this.readSpriteGeometry(currentIdleAsset);
-        const currentHurtAsset=companion?.hurt??MONSTER_HURT_ASSETS[sheetId];
+        const currentHurtAsset=battleActionSheets(currentActorKind,companion,sheetId).hurt;
         const hitGeometry=currentHurtAsset&&this.currentRenderScene.textures.exists(currentHurtAsset.key)?new Map([...frameGeometry,...this.readSpriteGeometry(currentHurtAsset)]):frameGeometry;
         const sheet=currentIdleAsset.animation.data;
         return {sheetId,companion,frontDistance:frontDistances[sheet.animationId+'@'+sheet.version],renderImage:currentRenderImage,actorKind:currentActorKind,displayHeight:currentDisplayHeight,basePositionX:currentBasePositionX,basePositionY:currentGroundPosition,frameGeometry,hitGeometry,actorNameLabel:currentActorLabel};
@@ -227,7 +227,7 @@ export class BattleActionPresentation {
         const currentAvailable=(asset:typeof currentAttackAsset)=>asset&&this.currentRenderScene.textures.exists(asset.key)?asset:undefined;
         const {x:currentPosition,playback:currentPlayback}=sampleBattleCombatant({active:true,position:{baseX:currentActorObject.basePositionX,direction:currentAttackDirection,actorIndex:currentActorIndex,elapsed:currentClipElapsed,firstHitTime:currentExecution.hitTimes[0],lastHitTime:currentLastMarker,reactionElapsed:currentReactionElapsed,reactionInitial:currentExecution.reactionInitialOffset,reactionPeak:currentExecution.reactionPeakOffset,bodyHeight:currentActorObject.displayHeight,approachDistance:currentExecution.actorApproachDistance,preparationRatio:BATTLE_PRESENTATION_DEFINITION.preparationBodyRatio,attackRatio:BATTLE_PRESENTATION_DEFINITION.attackBodyRatio,reactionRiseMs:BATTLE_PRESENTATION_DEFINITION.reactionRiseMs,recoveryMs:ACTION_RECOVERY_DURATION,melee:currentPresentationMotion==='melee'},playback:{isAttacker:currentActorIndex===0,isTarget:currentActorIndex===currentExecution.actorObjects.length-1&&currentExecution.actorObjects.length>1&&currentReactionResult!==undefined,attackActive:currentClock.attackActive,clipElapsed:currentClipElapsed,attackElapsed:currentClock.attackElapsed,reactionElapsed:currentReactionElapsed,hurtDuration:currentExecution.hurtDuration,outcome:currentHitOutcome}});
         currentRenderActors.push({image:currentActorImage,label:currentActorObject.actorNameLabel,shadows:currentExecution.shadowGraphics,sheets:{idle:currentIdleAsset,attack:currentAvailable(currentAttackAsset),hurt:currentAvailable(currentHurtAsset)},playback:currentPlayback,x:currentPosition,y:currentActorObject.basePositionY,bodyHeight:currentActorObject.displayHeight,mirror:currentActorImage.flipX,style:selection=>{
-          const sheet=companion?.[selection.action];
+          const sheet=selection.sheet.key===HUMAN_HURT_ASSET.key?HUMAN_HURT_ASSET:companion?.[selection.action];
           if(sheet){
             return {scale:battleSheetScale(currentActorObject.displayHeight,sheet.bodyHeight),shadow:resolveBattleSpriteShadow(sheet.url)};
           }

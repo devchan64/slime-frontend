@@ -52,7 +52,7 @@ export function createSpectatorRenderer(context:CanvasRenderingContext2D,mapId:s
     const idle=sheets.idle.animation.data;
     const scale=(action:'idle'|'attack'|'hurt',version:string,frameHeight:number)=>spectatorSpriteScale({
       kind,profileId,sheetId,defaultSizeRatio,readyVersion:idle.version,referenceHeight:baseHeight,frameHeight:spectatorCombatFrameHeight(sheetId,action,frameHeight),standingFrameHeight:idle.frames[0].rect.height,action,version,
-      companionBodyHeight:companion?.[action]?.bodyHeight,
+      companionBodyHeight:action==='hurt'&&sheets.hurt&&'bodyHeight' in sheets.hurt?sheets.hurt.bodyHeight:companion?.[action]?.bodyHeight,
       humanIdleHeight:HUMAN_READY_BODY_HEIGHT,humanAttackHeight:humanAttackHeight(sheets.attack?.key),
     });
     function bounds(){
@@ -74,7 +74,8 @@ export function createSpectatorRenderer(context:CanvasRenderingContext2D,mapId:s
     const effect=load(scene.motion==='support'?BATTLE_HEALING_SOURCE_URL:BATTLE_IMPACT_SOURCE_URL);
     const images=[background,effect,...people.map(person=>imageFor(person.sheets.idle))];
     if(plan.attack)images.push(imageFor(plan.attack));
-    if(people[1]?.sheets.hurt)images.push(imageFor(people[1].sheets.hurt));
+    const targetHurtSheet=plan.hurtDuration>0?people[1]?.sheets.hurt:undefined;
+    if(targetHurtSheet)images.push(imageFor(targetHurtSheet));
     const queued=performance.now();
     let started:number|undefined,layout:ReturnType<typeof calculateBattleComposition>;
     let previousClip=-1;
@@ -87,7 +88,7 @@ export function createSpectatorRenderer(context:CanvasRenderingContext2D,mapId:s
         if(status==='failed')throw Error('관전 연출 이미지 로드 실패');
         layout=calculateBattleComposition({width,baseHeight,contactBodyGapRatio:settings.contactBodyGapRatio,
           initialGapViewportRatio:settings.initialGapViewportRatio,actors:people.map(person=>person.bounds())});
-        if(people[1]?.sheets.hurt)sheetGeometry(people[1].sheets.hurt);
+        if(targetHurtSheet)sheetGeometry(targetHurtSheet);
         started=now;
       }
       const elapsed=now-started;

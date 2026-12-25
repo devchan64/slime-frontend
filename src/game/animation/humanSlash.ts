@@ -4,6 +4,7 @@ import {selectedSheetMetadata as heavy, selectedSourceMetadata as heavySource, s
 import {selectedSheetMetadata as rising, selectedSourceMetadata as risingSource, selectedSheetUrl as risingUrl} from './player-rising-slash-catalog';
 import {selectedSheetMetadata as thrust, selectedSourceMetadata as thrustSource, selectedSheetUrl as thrustUrl} from './player-thrust-catalog';
 import {selectedSheetMetadata as strongStrike, selectedSourceMetadata as strongStrikeSource, selectedSheetUrl as strongStrikeUrl} from './player-strong-strike-catalog';
+import {selectedSheetMetadata as playerHurtMetadata, selectedSourceMetadata as playerHurtSource, selectedSheetUrl as playerHurtUrl} from './player-hurt-catalog';
 import type Phaser from 'phaser';
 import {CellAnimation} from './cellAnimation';
 import {playActorSpriteFrame} from '@slime/engine/actor/actorSpriteEngine';
@@ -16,6 +17,12 @@ export const HUMAN_HEAVY_SLASH_ASSET={key:'player-heavy-slash-main',animation:ne
 export const HUMAN_RISING_SLASH_ASSET={key:'player-rising-slash-main',animation:new CellAnimation(rising),url:risingUrl};
 export const HUMAN_THRUST_ASSET={key:'player-thrust-main',animation:new CellAnimation(thrust),url:thrustUrl};
 export const HUMAN_STRONG_STRIKE_ASSET={key:'player-strong-strike-main',animation:new CellAnimation(strongStrike),url:strongStrikeUrl};
+const playerHurtAnimation=new CellAnimation(playerHurtMetadata);
+const [playerHurtClip]=playerHurtAnimation.data.clips;
+export const HUMAN_HURT_ASSET={
+ key:'player-hurt-main',animation:playerHurtAnimation,url:playerHurtUrl,clip:playerHurtClip,clipId:playerHurtClip.clipId,
+ bodyHeight:resolveActorBodyHeight(playerHurtSource,playerHurtMetadata),
+};
 const heavyHeight=resolveActorBodyHeight(heavySource,heavy);
 const risingHeight=resolveActorBodyHeight(risingSource,rising);
 const thrustHeight=resolveActorBodyHeight(thrustSource,thrust);
@@ -29,7 +36,7 @@ export function humanAttackHeight(key?:string){
  return key===HUMAN_PUSH_KICK_ASSET.key?kickHeight:HUMAN_SLASH_BODY_HEIGHT;
 }
 export function queueHumanSlashAsset(scene:Phaser.Scene){
- for(const asset of [HUMAN_SLASH_ASSET,HUMAN_PUSH_KICK_ASSET,HUMAN_HEAVY_SLASH_ASSET,HUMAN_RISING_SLASH_ASSET,HUMAN_THRUST_ASSET,HUMAN_STRONG_STRIKE_ASSET])if(!scene.textures.exists(asset.key))scene.load.image(asset.key,asset.url);
+ for(const asset of [HUMAN_SLASH_ASSET,HUMAN_PUSH_KICK_ASSET,HUMAN_HEAVY_SLASH_ASSET,HUMAN_RISING_SLASH_ASSET,HUMAN_THRUST_ASSET,HUMAN_STRONG_STRIKE_ASSET,HUMAN_HURT_ASSET])if(!scene.textures.exists(asset.key))scene.load.image(asset.key,asset.url);
 }
 export function updateHumanSlashFrame(image:Phaser.GameObjects.Image,elapsed:number){
  if(!image.scene.textures.exists(HUMAN_SLASH_ASSET.key))return false;

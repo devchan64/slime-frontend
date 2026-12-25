@@ -1,15 +1,22 @@
 import type {companionPresentationSheets} from '../animation/companionBattle';
 import {BOARD_IDLE_ASSETS,type IdleActorKind} from '../animation/idleActors';
 import {HUMAN_READY_ASSET} from '../animation/humanReady';
-import {HUMAN_SLASH_ASSET,HUMAN_PUSH_KICK_ASSET,HUMAN_HEAVY_SLASH_ASSET,HUMAN_RISING_SLASH_ASSET,HUMAN_THRUST_ASSET,HUMAN_STRONG_STRIKE_ASSET} from '../animation/humanSlash';
+import {HUMAN_HURT_ASSET,HUMAN_SLASH_ASSET,HUMAN_PUSH_KICK_ASSET,HUMAN_HEAVY_SLASH_ASSET,HUMAN_RISING_SLASH_ASSET,HUMAN_THRUST_ASSET,HUMAN_STRONG_STRIKE_ASSET} from '../animation/humanSlash';
 import {battleMonsterKind} from '../animation/monsterBattleAssets';
 import {firstHitMarkerFrame,hitMarkerFrames,hurtMarkerOffset} from '../animation/cellAnimation';
 import {getMonsterHurtDuration,MONSTER_ATTACK_ASSETS,MONSTER_HURT_ASSETS,MONSTER_READY_ASSETS} from '../animation/monsterAttack';
 import {BATTLE_PRESENTATION_DEFINITION as settings} from './actionDefinitions';
-import {prepareBattlePlayback} from './actionTimeline';
+import {prepareBattlePlayback,shouldPlayBattleHurt} from './actionTimeline';
 import {battleAttackMotion} from './unitAppearance';
 
+const HUMAN_ACTOR_KIND='human';
+
 type Companion=ReturnType<typeof companionPresentationSheets>;
+
+// 피격 원화가 없는 동료는 자기 대기 자세를 유지한다.
+function humanHurtSheet(companion:Companion){
+  return companion ? companion.hurt : HUMAN_HURT_ASSET;
+}
 
 export function battleActionSheets(kind:IdleActorKind,companion:Companion,monster=battleMonsterKind(kind),
   result?:Parameters<typeof battleAttackMotion>[1]){
@@ -22,9 +29,9 @@ export function battleActionSheets(kind:IdleActorKind,companion:Companion,monste
   const standby=companion?.idle??BOARD_IDLE_ASSETS[kind];
   return {
     standby,
-    idle:kind==='human'?companion?.idle??HUMAN_READY_ASSET:MONSTER_READY_ASSETS[monster]??standby,
-    attack:kind==='human'?(companion?companion.attack:playerAttack):MONSTER_ATTACK_ASSETS[monster],
-    hurt:kind==='human'?companion?.hurt:MONSTER_HURT_ASSETS[monster],
+    idle:kind===HUMAN_ACTOR_KIND?companion?.idle??HUMAN_READY_ASSET:MONSTER_READY_ASSETS[monster]??standby,
+    attack:kind===HUMAN_ACTOR_KIND?(companion?companion.attack:playerAttack):MONSTER_ATTACK_ASSETS[monster],
+    hurt:kind===HUMAN_ACTOR_KIND?humanHurtSheet(companion):MONSTER_HURT_ASSETS[monster],
   };
 }
 
@@ -40,10 +47,15 @@ export function planActionSheets(kind:IdleActorKind,companion:Companion,targetKi
   const support=result.presentationMotion==='support'||result.healing!==undefined;
   const effectDuration=support
     ?settings.healingEffectDurationMs:settings.effectDurationMs;
-  const hurt=targetCompanion?.hurt;
-  const hurtDuration=hurt && available(hurt.key)
-    ? hurt.clip.frames.reduce((sum,frame)=>sum+frame.durationMs,0)-hurtMarkerOffset(hurt.animation.data,hurt.clipId)
-    : targetKind?getMonsterHurtDuration(targetKind):0;
+  const targetHurtSheet=targetKind===HUMAN_ACTOR_KIND?humanHurtSheet(targetCompanion):undefined;
+  const targetHurtDuration=targetHurtSheet && available(targetHurtSheet.key)
+    ? targetHurtSheet.clip.frames.reduce((totalDurationMs,currentHurtFrame)=>totalDurationMs+currentHurtFrame.durationMs,0)
+      -hurtMarkerOffset(targetHurtSheet.animation.data,targetHurtSheet.clipId)
+    : targetKind && targetKind!==HUMAN_ACTOR_KIND?getMonsterHurtDuration(targetKind):0;
+  // 확정 결과가 없는 구형 공격은 기존 피격을 유지하고, 모든 타격이 빗나가면 피격 시트를 기다리지 않는다.
+  const hasHurtReaction=!support && (result.presentationHits?.some(currentHitResult=>
+    shouldPlayBattleHurt(0,targetHurtDuration,currentHitResult.outcome)) ?? true);
+  const hurtDuration=hasHurtReaction?targetHurtDuration:0;
   const plan=prepareBattlePlayback({
     frameDurations:(clip??fallback).frames.map(frame=>frame.durationMs),
     hasAttackClip:!!clip,humanSlash:motion==='slash'&&!!attack,
