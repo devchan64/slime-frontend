@@ -149,9 +149,14 @@ export function FieldSelection({ chosenTargetName, chosenFieldTarget, state, sel
   const gate = state.map.connections.find(g => sameCell(g, selected));
   const selectedGuardCenter = gate ? findFieldGuardCenter(state.map,gate.id) : undefined;
   const {citizenshipSummary, travelerPermitSummary} = state.me;
-  const needsPermit = selectedGuardCenter && citizenshipSummary && travelerPermitSummary
-    && ![...citizenshipSummary.records, ...travelerPermitSummary.records].some(record =>
-      record.cityId === selectedGuardCenter.cityId && record.status === VALID_DOCUMENT);
+  const validHere = (record: {cityId:string; status:string; expiresAt:number}) =>
+    record.cityId === selectedGuardCenter?.cityId && record.status === VALID_DOCUMENT && now < record.expiresAt;
+  const citizenship = citizenshipSummary?.records.find(validHere);
+  const entryDocument = citizenship ?? travelerPermitSummary?.records.find(validHere);
+  const needsPermit = selectedGuardCenter && citizenshipSummary && travelerPermitSummary && !entryDocument;
+  const entryNotice = entryDocument && t(citizenship ? 'field.citizenEntry' : 'field.permitEntry', {
+    expires: new Date(entryDocument.expiresAt * 1000).toLocaleString(locale, {dateStyle:'medium',timeStyle:'short'}),
+  });
   const safe = state.map.safeTown || fieldDistance(state.map.startPoint, selected) <= state.map.safeRadius;
   const field = state.me.mode === "FIELD";
   const facilityInteractionAvailable = canUseFacilityServices(state);
@@ -189,8 +194,8 @@ export function FieldSelection({ chosenTargetName, chosenFieldTarget, state, sel
         key={`${state.generation}:${state.epoch}:${state.map.id}:${state.me.id}:${state.location.id}:${selectedCityBuilding.id}`}
         currentBuildingDefinition={selectedCityBuilding} gameSessionClient={gameSessionClient}
         actionsAreDisabled={disabled} facilityInteractionAvailable={facilityInteractionAvailable} currentPlayerVersion={state.me.version}/>}
-      {selectedGuardCenter && field && <p class="field-target-summary">{t('field.guardCenterHelp')}</p>}
-      {selectedGuardCenter && here && facilityInteractionAvailable && gameSessionClient && <TravelerPermitPanel
+      {selectedGuardCenter && field && <p class="field-target-summary" role="status">{entryNotice ?? t('field.guardCenterHelp')}</p>}
+      {selectedGuardCenter && !entryDocument && here && facilityInteractionAvailable && gameSessionClient && <TravelerPermitPanel
         key={`permit:${state.generation}:${state.epoch}:${state.map.id}:${state.me.id}:${state.location.id}:${selectedGuardCenter.id}`}
         gameSessionClient={gameSessionClient} currentGuardDefinition={selectedGuardCenter} actionsAreDisabled={disabled}/>}
       {!monsters.length && !selectedCityBuilding && <div class="field-target">

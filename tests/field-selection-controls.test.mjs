@@ -300,3 +300,22 @@ test('수동 휴식 중 연결 지점 이동을 막고 자동 회복 중에는 �
     assert.ok(JSON.stringify(panel).includes('연결 지점으로 이동'));
   }
 });
+
+test('도시 입구는 해당 도시의 유효 서류와 만료일을 우선 표시한다', () => {
+  const state=createSelectionFixture([]);
+  const gate={id:'gate',column:0,row:0,target:'city',targetName:'도시',targetSafeTown:true};
+  state.map.id='field';
+  state.map.connections=[gate];
+  state.map.guardCenters=[{id:'guard',cityId:'city',connectionId:'gate',mapId:'field',name:'경비센터',position:state.me.position}];
+  const record={cityId:'city',status:'VALID',expiresAt:100};
+  const render=(now)=>JSON.stringify(FieldSelection({state,selected:gate,disabled:false,now,walking:null,
+    select(){},command(){},walk(){},stop(){}}));
+  state.me.citizenshipSummary={records:[{...record,cityId:'other'}]};
+  state.me.travelerPermitSummary={records:[record]};
+  assert.match(render(99),/여행자증명서로 입장 가능 · 만료/);
+  assert.match(render(100),/입장 서류 필요/);
+  state.me.citizenshipSummary.records=[record];
+  assert.match(render(90),/시민권으로 입장 가능 · 만료/);
+  delete state.me.travelerPermitSummary;
+  assert.doesNotMatch(render(100),/입장 서류 필요/);
+});

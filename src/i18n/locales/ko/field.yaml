@@ -160,3 +160,5 @@ partyMemberTooFar: "{name}의 대상까지 거리 {distance}칸 · 3칸 이내�
 partyMemberInsideSafeZone: "{name} 님이 안전구간 안에 있습니다. 안전구간 밖에서 대상과 3칸 이내로 모여 주세요."
 
 exploreOptions: 광물·보물 탐색
+citizenEntry: "시민권으로 입장 가능 · 만료 {expires}"
+permitEntry: "여행자증명서로 입장 가능 · 만료 {expires}"

@@ -193,7 +193,7 @@ export function StoryProloguePanel({currentPlayerData, currentFieldMap, actionsA
       <h3>{currentSceneNumber && <span class="garam-number">1-{currentSceneNumber} </span>}{currentSceneProgress?.title ?? (!step || step.sceneId === 'CS-GARAM-SC0001' ? t('journal.sceneTitle') : step.region?.label)}</h3>
     </div>}
     {step ? <div class="garam-content" key={step.requestId ?? step.status}>
-    <GaramStepPanel key={step.requestId ?? step.status} step={step}
+    <GaramStepPanel resting={currentPlayerData.fieldRest?.active === true} key={step.requestId ?? step.status} step={step}
       storyReadingBookmark={storyReadingBookmark} currentPlayerId={currentPlayerData.id} hero={protagonistName(currentPlayerData,locale,t('common.heroName'))}
       disabled={sceneActionsDisabled} failed={!!currentStoryError} submit={submitSceneAction}
       position={currentPlayerData.position} mapId={currentFieldMap.id} resume={resumeFieldMovement}/>

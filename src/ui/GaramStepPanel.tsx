@@ -4,6 +4,8 @@ import type {Position} from '../client/types';
 import {useTranslation} from '../i18n';
 import {StoryScreenPlayer} from './StoryScreenPlayer';
 
+const BATTLE_STEP = 'battle';
+
 const companionRoleLabels = {
   defender: 'journal.escortRole',
   attacker: 'journal.attackRole',
@@ -11,9 +13,9 @@ const companionRoleLabels = {
   guardOnly: 'journal.guardRole',
 } as const;
 
-export function GaramStepPanel({step, hero, disabled, failed, submit, position, mapId, resume, storyReadingBookmark, currentPlayerId}:{
+export function GaramStepPanel({resting, step, hero, disabled, failed, submit, position, mapId, resume, storyReadingBookmark, currentPlayerId}:{
   storyReadingBookmark?:StoryReadingBookmark; currentPlayerId:string;
-  step:GaramStep; hero:string; disabled:boolean; failed:boolean; submit:(action:string)=>void;
+  resting:boolean; step:GaramStep; hero:string; disabled:boolean; failed:boolean; submit:(action:string)=>void;
   position:Position; mapId:string; resume:()=>void;
 }) {
   const {t, locale}=useTranslation();
@@ -46,12 +48,14 @@ export function GaramStepPanel({step, hero, disabled, failed, submit, position, 
   // 필드 연출의 길이는 서버 승인 후 Phaser에서 한 번만 소비한다.
   if (fieldCue && step.action && !away && !failed)
     return <p role="status">{t('journal.fieldDirection')}</p>;
+  const returnToRest = resting && !away && step.op === BATTLE_STEP;
   const closingStoryScene = step.op === 'complete' && step.sceneId !== 'opening';
   const finalStoryScene = step.releaseEnd ?? (step.sceneId === 'CS-GARAM-SC0033');
   const currentActionLabel = step.label || region?.label || step.finishLabel;
   const label = closingStoryScene ? t(finalStoryScene ? 'journal.garamFinishStory' : 'journal.garamNextScene')
     : step.sceneId === 'opening' ? t('journal.meetDoyun')
-    : step.op === 'battle' ? t('journal.garamBattle')
+    : returnToRest ? t('journal.returnToRest')
+    : step.op === BATTLE_STEP ? t('journal.garamBattle')
     : currentActionLabel || (step.op === 'arrive' ? t('journal.garamArrive') : step.objective || t('journal.nextLine'));
   return <>
     <StoryScreenPlayer currentStoryScreen={garamScreen(away ? {...step, options:[], text:undefined} : step)} heroName={hero} imageBaseUrl={base}
@@ -59,7 +63,7 @@ export function GaramStepPanel({step, hero, disabled, failed, submit, position, 
       onReadingPageChange={nextReadingPage=>{
         if (storyReadingBookmark) storyReadingBookmark.current = {key:storyReadingKey, page:nextReadingPage};
       }}
-      actionsAreDisabled={disabled} onStoryAction={action=>away ? resume() : submit(action)}
+      actionsAreDisabled={disabled} onStoryAction={action=>away || returnToRest ? resume() : submit(action)}
       allowAutomaticPlayback={!failed && step.op==='say' && !away}
       primaryStoryAction={away ? {id:'RETURN_TO_OBJECTIVE',label:t('journal.storyShowArrival')}
         : step.action && step.op!=='say' ? {id:step.action,label} : undefined}>
@@ -84,8 +88,9 @@ export function GaramStepPanel({step, hero, disabled, failed, submit, position, 
           <p>{t(finalStoryScene ? 'journal.garamFinishHint' : 'journal.garamContinueHint')}</p>
         </div>
       </section> : step.objective && <p><strong>{t('journal.garamObjective')} · </strong>{step.objective}</p>}
-      {(away || step.op==='battle') && currentActionLabel && currentActionLabel !== step.objective && <p>{currentActionLabel}</p>}
+      {(away || step.op===BATTLE_STEP) && currentActionLabel && currentActionLabel !== step.objective && <p>{currentActionLabel}</p>}
       {region && <p><strong>{t('journal.garamDestination')} · </strong>{region.mapNameTranslations?.[locale] ?? region.mapNameTranslations?.ko ?? region.position.mapId} ({region.position.column}, {region.position.row})</p>}
+      {returnToRest && <p role="status" class="is-warning">{t('journal.stopRestBeforeBattle')}</p>}
       {!!step.companions?.length && <p>
         <strong>{t('journal.storyCompanions')} · </strong>
         {step.companions.map(member =>

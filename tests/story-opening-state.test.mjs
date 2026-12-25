@@ -662,3 +662,18 @@ test('창고 안개가 걷힐 때 기존 칸을 고정하고 같은 카메라 �
   assert.equal(tile(after,revealed).props.class,'depot-reveal');
   assert.ok(findStoryNode(after,node=>node.props?.kind==='guard'));
 });
+
+test('전투 지점의 수동 휴식은 필드로 돌려보내고 자동 회복은 전투를 허용한다', () => {
+  for (const active of [true,false]) {
+    const calls=[];
+    const panel=renderOpeningPanel({fieldRest:{active,automatic:!active},
+      storyPrologue:{op:'battle',status:'WAIT_BATTLE',sceneId:'scene',stepId:'guard',requestId:'req',action:'BATTLE'}});
+    const step=findStoryNode(panel,node=>node.props?.step?.requestId==='req');
+    const content=step.type({...step.props,resume:()=>calls.push('field'),submit:action=>calls.push(action)});
+    const screen=findStoryNode(content,node=>node.type===StoryScreenPlayer);
+    const primary=screen.props.primaryStoryAction;
+    assert.equal(primary.label,active?'journal.returnToRest':'journal.garamBattle');
+    screen.props.onStoryAction(primary.id);
+    assert.deepEqual(calls,active?['field']:['BATTLE']);
+  }
+});
