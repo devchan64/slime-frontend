@@ -815,3 +815,34 @@ test('확인 기록은 장면 제목과 단서 본문을 구분하고 빈 목록
   assert.equal(findStoryNode(panel,node=>node.type==='dt').props.children,'확인됨');
   assert.equal(findStoryNode(panel,node=>node.type==='dd').props.children,'구조 요청 접수');
 });
+
+test('두 조사 결과를 원장 순서로 비교한 뒤 서버가 허용한 완료 명령만 보낸다',()=>{
+  const submittedStoryActions=[];
+  const currentInspectionStep={
+    sceneId:'sample',stepId:'inspect',requestId:'sample:1',status:'WAIT_EVENT',op:'inspect',
+    targets:[{id:'paper',label:'종이 조사'},{id:'tracks',label:'자국 조사'}],
+    finishLabel:'두 단서 비교',region:{position:{mapId:'meadow',column:1,row:1},label:'현장으로 이동'},
+  };
+  function renderInspectionPage(currentStepPatch){
+    const currentStoryPanel=renderOpeningPanel({storyPrologue:{...currentInspectionStep,...currentStepPatch}});
+    const currentStepNode=findStoryNode(currentStoryPanel,node=>node.props?.step?.requestId==='sample:1');
+    const currentScreenNode=findStoryNode(currentStepNode.type({...currentStepNode.props,
+      submit:action=>submittedStoryActions.push(action)}),node=>node.type===StoryScreenPlayer);
+    return StoryScreenPlayer(currentScreenNode.props);
+  }
+  const findActionButton=(page,label)=>findStoryNode(page,node=>node.type==='button' && node.props.children===label);
+  const partialInspectionPage=renderInspectionPage({findings:{tracks:'바퀴 자국'}});
+  assert.ok(findActionButton(partialInspectionPage,'종이 조사'));
+  assert.equal(findActionButton(partialInspectionPage,'두 단서 비교'),null);
+  const collectedInspectionFindings={tracks:'바퀴 자국',paper:'마른 종이'};
+  const comparisonStoryPage=renderInspectionPage({findings:collectedInspectionFindings,action:'FINISH_INSPECTION'});
+  const currentFindingList=findStoryNode(comparisonStoryPage,node=>node.type==='ul');
+  assert.deepEqual(currentFindingList.props.children.map(item=>item.props.children),['마른 종이','바퀴 자국']);
+  assert.equal(findActionButton(comparisonStoryPage,'자국 조사'),null);
+  findActionButton(comparisonStoryPage,'두 단서 비교').props.onClick();
+  assert.deepEqual(submittedStoryActions,['FINISH_INSPECTION']);
+  const reportStoryPage=renderInspectionPage({op:'interact',targets:undefined,findings:collectedInspectionFindings,
+    action:'REPORT',label:'위치 보고',finishLabel:undefined});
+  assert.ok(findStoryNode(reportStoryPage,node=>node.type==='li' && node.props.children==='바퀴 자국'));
+  assert.ok(findActionButton(reportStoryPage,'위치 보고'));
+});

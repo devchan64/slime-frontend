@@ -1720,6 +1720,10 @@ label > input:is([type="checkbox"], [type="radio"]) { width: auto; min-height: 0
   line-height: 1.55;
 }
 .garam-content > * { flex: none; }
+.story-inspection { padding: .75rem 1rem; border: 1px solid var(--border); border-radius: .65rem; }
+.story-inspection h4 { margin: 0 0 .5rem; }
+.story-inspection ul { margin: 0; padding-inline-start: 1.2rem; }
+.story-inspection li + li { margin-block-start: .5rem; }
 .garam-content > .story-image-trigger {
   height: min(30dvh, 17rem);
   overflow: hidden;

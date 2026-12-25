@@ -9,6 +9,7 @@ import {StoryScreenPlayer} from './StoryScreenPlayer';
 const MAZE_BOOKMARK = 'slime.maze.reading';
 
 const BATTLE_STEP = 'battle';
+const FINISH_STORY_INSPECTION = 'FINISH_INSPECTION';
 
 const companionRoleLabels = {
   defender: 'journal.escortRole',
@@ -29,6 +30,11 @@ export function GaramStepPanel({readingPlayback, preparationControls, needsRecov
   const [loaded,setLoaded]=useState(false);
   const [broken,setBroken]=useState(false);
   const region=step.region;
+  const inspectionIsComplete = step.action === FINISH_STORY_INSPECTION;
+  const inspectionHeadingRef = useRef<HTMLHeadingElement>(null);
+  useEffect(()=>{
+    if (inspectionIsComplete) inspectionHeadingRef.current?.focus();
+  },[inspectionIsComplete,step.requestId]);
   const away=region && (mapId!==region.position.mapId || !(region.cells ?? [region.position])
     .some(cell=>cell.column===position.column && cell.row===position.row));
   const opening=step.op==='show';
@@ -71,7 +77,11 @@ export function GaramStepPanel({readingPlayback, preparationControls, needsRecov
   const battleBlocked = needsRecovery && !away && !returnToRest && step.op === BATTLE_STEP;
   const closingStoryScene = step.op === 'complete' && step.sceneId !== 'opening';
   const finalStoryScene = step.releaseEnd ?? (step.sceneId === 'CS-GARAM-SC0033');
-  const currentActionLabel = step.label || region?.label || step.finishLabel;
+  const currentActionLabel = inspectionIsComplete ? step.finishLabel : step.label || region?.label;
+  const currentInspectionFindings = step.findings ?? {};
+  const orderedFindingIds = step.targets
+    ? step.targets.map(target=>target.id).filter(id=>Object.hasOwn(currentInspectionFindings,id))
+    : Object.keys(currentInspectionFindings);
   const label = closingStoryScene ? t(finalStoryScene ? 'journal.garamFinishStory' : 'journal.garamNextScene')
     : step.sceneId === 'opening' ? t('journal.meetDoyun')
     : returnToRest ? t('journal.returnToRest')
@@ -129,7 +139,10 @@ export function GaramStepPanel({readingPlayback, preparationControls, needsRecov
         {step.playerPower != null && step.playerPower < step.recommendedPower &&
           <p>{t('journal.storyPowerHint', {gap:step.recommendedPower - step.playerPower})}</p>}
       </div>}
-      {Object.entries(step.findings ?? {}).map(([id,text])=><p key={id}>{text}</p>)}
+      {orderedFindingIds.length > 0 && <section class="story-inspection">
+        <h4 ref={inspectionHeadingRef} tabIndex={-1}>{t('journal.storyInspectionRecords')}</h4>
+        <ul>{orderedFindingIds.map(id=><li key={id}>{currentInspectionFindings[id]}</li>)}</ul>
+      </section>}
     </StoryScreenPlayer>
   </>;
 }
