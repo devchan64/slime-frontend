@@ -49,6 +49,7 @@ export function drawMapGuideLabel(
         .strokeRect(currentIconLeft + 2, 0, 6, 5);
     }
     currentNameText.setX(currentIconLeft + currentLabelStyle.iconWidth + currentLabelStyle.iconGap);
+    currentLabelContainer.setSize(currentLabelWidth, currentLabelHeight);
     currentLabelContainer.setY(currentLabelBottom - currentLabelHeight / 2);
   }
   layoutGuideLabel();

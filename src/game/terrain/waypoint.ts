@@ -1,4 +1,5 @@
-import {HUMAN_BODY_HEIGHT} from '@slime/engine/core';
+import { FIELD_OCCLUSION_ALPHA } from '@slime/engine/field';
+import {placeExitLabel, waypointLabelBottom} from '../../../packages/field-renderer/town-display';
 import {sheets} from '../animation/ledger.generated';
 const currentWaypointMetadata=sheets['assets/sprites/effects/waypoint/waypoint-guide-v1.animation.json'];
 import Phaser from 'phaser';
@@ -11,7 +12,7 @@ const WAYPOINT_RING_CENTER = {x:0.5,y:0.62};
 const WAYPOINT_GUIDE_SOURCE = currentWaypointSource;
 const WAYPOINT_GUIDE_TEXTURE = 'waypoint-guide-v1';
 const WAYPOINT_GUIDE_ANIMATION = 'waypoint-guide-loop-v1';
-const WAYPOINT_GUIDE_STYLE = {size:90,lift:0,labelY:{exit:-50,building:-(HUMAN_BODY_HEIGHT+8)},depth:100,frameRate:6};
+const WAYPOINT_GUIDE_STYLE = {size:90,lift:0,labelY:waypointLabelBottom,depth:100,frameRate:6};
 const WAYPOINT_DESTINATION_NAMES: Record<string,string> = {meadow:'이슬 초원',grove:'푸른 숲','mist-lake':'안개 호수','wind-hills':'바람 구릉'};
 
 /** 맵 이동 표시는 빌보드와 별도의 이펙트 원본으로 불러온다. */
@@ -46,6 +47,33 @@ export function drawWaypointMarker(currentGameScene:Phaser.Scene,currentDestinat
  const currentGuideSprite=currentGameScene.add.sprite(0,-WAYPOINT_GUIDE_STYLE.lift,WAYPOINT_GUIDE_TEXTURE,'guide-0').setOrigin(WAYPOINT_RING_CENTER.x,WAYPOINT_RING_CENTER.y).setDisplaySize(WAYPOINT_GUIDE_STYLE.size,WAYPOINT_GUIDE_STYLE.size);
  if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches)currentGuideSprite.play(WAYPOINT_GUIDE_ANIMATION);
  const currentGuideLabel=drawMapGuideLabel(currentGameScene,currentDestinationName,currentLabelKind,WAYPOINT_GUIDE_STYLE.labelY[currentLabelKind]);
+ if (currentLabelKind === 'exit') {
+  return currentGameScene.add.container(currentScreenColumn, currentScreenRow, [currentGuideSprite, currentGuideLabel])
+    .setData('exitLabel', currentGuideLabel).setData('exitRing', currentGuideSprite).setDepth(WAYPOINT_GUIDE_STYLE.depth);
+ }
  const currentWaypointMarker=currentGameScene.add.container(currentScreenColumn,currentScreenRow,[currentGuideSprite,currentGuideLabel]).setData('fieldOcclusionBaseAlpha',1).setData('fieldOcclusionChildren',[currentGuideSprite]).setDepth(WAYPOINT_GUIDE_STYLE.depth);
  return currentWaypointMarker;
+}
+
+/** 실제 이동 연출의 발 위치를 사용하므로 서버가 다음 칸을 미리 전송해도 명패가 앞서 움직이지 않는다. */
+export function updateExitLabels(scene: Phaser.Scene, playerId: string) {
+ const actorId = 'member:' + playerId;
+ const player = scene.children.list.find(child => child instanceof Phaser.GameObjects.Image && child.visible &&
+   child.data?.get('actorSelectionIdentifier') === actorId) as Phaser.GameObjects.Image | undefined;
+ const camera = scene.cameras.main;
+ const width = camera.width / camera.zoom;
+ const height = camera.height / camera.zoom;
+ const left = camera.scrollX + (camera.width - width) / 2;
+ const top = camera.scrollY + (camera.height - height) / 2;
+ const view = {left, top, right: left + width, bottom: top + height};
+ for (const marker of scene.children.list) {
+  const label = marker.data?.get('exitLabel') as Phaser.GameObjects.Container | undefined;
+  if (!label || !(marker instanceof Phaser.GameObjects.Container) || !marker.visible) continue;
+  const gate = marker;
+  const ring = gate.getData('exitRing') as Phaser.GameObjects.Sprite;
+  const onRing = player && Math.hypot(player.x - gate.x, player.y - gate.y) < ring.displayWidth / 2;
+  ring.setAlpha(onRing ? FIELD_OCCLUSION_ALPHA : 1);
+  const position = placeExitLabel(gate, player, label, view, camera.zoom / scene.scale.displayScale.x);
+  label.setPosition(position.x, position.y).setScale(position.scale);
+ }
 }

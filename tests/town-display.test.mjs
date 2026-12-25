@@ -1,0 +1,73 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { build } from 'esbuild';
+import { HUMAN_BODY_HEIGHT } from '@slime/engine/core';
+
+const result = await build({
+  entryPoints: ['packages/field-renderer/town-display.ts'],
+  bundle: true, write: false, platform: 'node', format: 'esm',
+});
+const { placeExitLabel, exitLabelLift, waypointLabelBottom, sharpenBuildingPixels } = await import(
+  'data:text/javascript;base64,' + Buffer.from(result.outputFiles[0].text).toString('base64')
+);
+
+test('연결점과 건물 라벨 하단은 플레이어 머리 위에 놓인다', () => {
+  for (const offset of Object.values(waypointLabelBottom)) assert.ok(offset < -HUMAN_BODY_HEIGHT);
+});
+
+function sample() {
+  const data = new Uint8ClampedArray(36).fill(255);
+  data.set([200, 180, 160], 16);
+  return { data, width: 3, height: 3 };
+}
+
+test('건물 내부 윤곽은 대비를 높이고 채널별 보정량을 제한한다', () => {
+  const image = sample();
+  sharpenBuildingPixels(image);
+  assert.deepEqual([...image.data.slice(16, 20)], [172, 152, 132, 255]);
+});
+
+test('반투명 경계 주변에 새 테두리를 만들지 않는다', () => {
+  const image = sample();
+  image.data[15] = 90;
+  const before = image.data.slice();
+  sharpenBuildingPixels(image);
+  assert.deepEqual(image.data, before);
+});
+
+test('접근 중에는 표지판을 올리고 도착하거나 옆으로 벗어나면 원위치한다', () => {
+  assert.equal(exitLabelLift(30, -48, 80, 22), 48);
+  assert.equal(exitLabelLift(0, 0, 80, 22), 0);
+  assert.equal(exitLabelLift(100, -48, 80, 22), 0);
+  assert.equal(exitLabelLift(0, -140, 80, 22), 0);
+});
+
+const sign = {width: 84, height: 24};
+const narrow = {left: -125, right: 125, top: -96, bottom: 96};
+const gate = {x: 0, y: 0};
+
+test('좁은 연결점의 명패는 상단 안쪽에서 얼굴을 피하고 축소하면 제자리로 돌아온다', () => {
+  const placed = placeExitLabel(gate, gate, sign, narrow);
+  assert.ok(placed.y - sign.height / 2 >= narrow.top + 6);
+  assert.ok(placed.x - sign.width / 2 > HUMAN_BODY_HEIGHT / 3);
+  assert.ok(placed.x + sign.width / 2 <= narrow.right - 6);
+  assert.deepEqual(placeExitLabel(gate, gate, sign, {...narrow, top: -160}), {x: 0, y: -106, scale: 1});
+});
+
+test('긴 목적지 이름은 이동 중 넓은 쪽에 맞추며 화면 밖 연결점은 따라오지 않는다', () => {
+  const player = {x: 20, y: -30};
+  const placed = placeExitLabel(gate, player, {width: 180, height: 24}, narrow);
+  assert.ok(placed.y - 12 * placed.scale > player.y || placed.x + 90 * placed.scale < player.x - HUMAN_BODY_HEIGHT / 3);
+  assert.ok(placed.x - 90 * placed.scale >= narrow.left);
+  assert.equal(placeExitLabel({x: 0, y: -120}, undefined, sign, narrow).y, -106);
+});
+
+test('최대 확대에서 머리 위와 발 아래 공간이 없어도 연결점 이름은 화면 안에서 읽을 수 있다', () => {
+  for (const zoom of [3.4, 4, 5.6]) {
+    const view = {left: -120 / zoom, right: 120 / zoom, top: -150 / zoom, bottom: 25 / zoom};
+    const placed = placeExitLabel(gate, gate, sign, view, zoom);
+    assert.ok(placed.scale * zoom >= 0.89);
+    assert.ok((Math.abs(placed.x) + 42 * placed.scale) * zoom <= 114.01);
+    assert.ok((placed.y - 12 * placed.scale) * zoom >= -144.01);
+  }
+});

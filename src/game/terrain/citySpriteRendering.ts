@@ -1,3 +1,4 @@
+import {buildingDisplayTexture} from '../../../packages/field-renderer/town-display';
 import Phaser from 'phaser';
 import type {CityBuilding,Position} from '../../client/types';
 import {t} from '../../i18n';
@@ -10,8 +11,12 @@ export function drawCityBuildingSprite(currentMapScene:Phaser.Scene,currentCityB
  projectTerrainPosition:(currentCellPosition:Position)=>CityScreenPoint,
  calculateTerrainDepth:(currentCellPosition:Position)=>number,currentAnnotationDepth:number,_currentBuildingSelected:boolean,currentAmbientSurface?:import('./elevation').Surface,currentMapRotation=0):CityBuildingRegion {
  const facility = currentCityBuilding.facilityKind;
- return drawBuilding(Phaser, currentMapScene, currentCityBuilding, projectTerrainPosition,
+ const sprite = currentCityBuilding.sprite;
+ const textureKey = buildingDisplayTexture(currentMapScene.textures, sprite.textureKey);
+ const displayBuilding = {...currentCityBuilding, sprite: {...sprite, textureKey}};
+ const region = drawBuilding(Phaser, currentMapScene, displayBuilding, projectTerrainPosition,
    calculateTerrainDepth, currentAmbientSurface, currentMapRotation,
    facility === 'residence' ? undefined : point =>
      drawWaypointMarker(currentMapScene, t(`city.${facility}`), point.x, point.y, 'building').setDepth(currentAnnotationDepth));
+ return {...region, appliedTextureIdentifiers: [sprite.textureKey]};
 }

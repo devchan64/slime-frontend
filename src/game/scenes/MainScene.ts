@@ -59,7 +59,7 @@ import { withFieldPlayerActor } from "../terrain/fieldMotion";
 import type { State, Position } from "../../client/types";
 import { buildMeadowRoad, fieldTerrainAt } from "../terrain/meadow";
 import { createTerrainAtlas, preloadTerrain, resolveGrassFrameForMap, resolveTownGroundFrame,resolveReedFrameForMap,resolvePavingFrameForMap, TERRAIN_ATLAS } from "../terrain/textures";
-import { drawWaypoint, preloadWaypointGuide } from "../terrain/waypoint";
+import { drawWaypoint, preloadWaypointGuide, updateExitLabels } from "../terrain/waypoint";
 import { drawPersonalMarker } from '../terrain/personalMarkers';
 import {drawGuardCenterSprite, preloadGuardCenterSprites} from "../terrain/guardCenters";
 import { fieldRouteFootprints } from "../terrain/fieldRouteFootprints";
@@ -1037,6 +1037,7 @@ export class MainScene extends Phaser.Scene {
       if (Number(this.selectionRipple.frame.name) !== currentRippleFrame) this.selectionRipple.setFrame(currentRippleFrame);
     }
     this.updateMeadowWindFrames();
+    if (this.state && !this.state.battle) updateExitLabels(this, this.state.me.id);
     updateFieldActorOcclusion(this);
     const actionTime = performance.now();
     this.battleActionPresentation?.updateActionPresentation(actionTime, this.battlePlaybackBlocked,
