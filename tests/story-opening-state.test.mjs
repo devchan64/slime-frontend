@@ -486,6 +486,23 @@ test('같은 장면에서 패배한 경우만 자동 스토리 대신 성장 안
   assert.equal(storyDefeatId({...player,mode:'BATTLE',lastResult:defeat}),undefined);
 });
 
+test('가람 패배 후 대화부터 재전투까지 회복 안내를 유지하고 종료·중단 상태는 제외한다',()=>{
+  const sceneId='CS-GARAM-SC0005';
+  const lastResult={result:'LOSE',storySceneId:sceneId,battleId:'checkpoint'};
+  const player={mode:'FIELD',hp:0,healthRecoveryPending:true,lastResult};
+  for(const status of ['WAIT_INPUT','WAIT_ANIMATION','WAIT_BATTLE','WAIT_EVENT','WAIT_CHOICE']){
+    const storyPrologue={sceneId,stepId:'retry',status};
+    assert.equal(storyDefeatId({...player,storyPrologue}),'checkpoint');
+    assert.equal(storyDefeatId({...player,storyPrologue,hp:10,healthRecoveryPending:false}),'checkpoint');
+    assert.equal(storyDefeatId({...player,storyPrologue,mode:'IN_BATTLE'}),undefined);
+    assert.equal(storyDefeatId({...player,storyPrologue,lastResult:{...lastResult,result:'WIN'}}),undefined);
+    assert.equal(storyDefeatId({...player,storyPrologue:{...storyPrologue,sceneId:'CS-GARAM-SC0006'}}),undefined);
+  }
+  for(const status of ['COMPLETED','PAUSED','CHECKPOINT_MISMATCH']){
+    assert.equal(storyDefeatId({...player,storyPrologue:{sceneId,status}}),undefined);
+  }
+});
+
 test('수리대 도착 시 이동 버튼 대신 큰 망치 획득 명령을 표시한다',async()=>{
   const sent=[];
   const eventMaze={instance:'DEPOT',rows:['H'],target:'H',x:0,y:0,revision:10,moves:{},

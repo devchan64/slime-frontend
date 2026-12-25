@@ -31,9 +31,13 @@ const legacyOpening: StoryPresentation = {
 
 export function storyDefeatId(player:State['me']) {
   const result=player.lastResult;
-  return player.mode==='FIELD' && result?.result==='LOSE' && result.storySceneId &&
-    player.storyPrologue?.stage==='PLAY' && result.storySceneId===player.storyPrologue.sceneId
-    ? result.battleId : undefined;
+  const story=player.storyPrologue;
+  if (player.mode!=='FIELD' || result?.result!=='LOSE' || !result.storySceneId ||
+      result.storySceneId!==story?.sceneId) return;
+  // 패배 분기는 재전투 직전의 대화나 연출부터 다시 시작할 수 있다.
+  const step=garamStep(story);
+  const playing=step ? step.status?.startsWith('WAIT_') : story.stage==='PLAY';
+  return playing ? result.battleId : undefined;
 }
 
 export function requiresStoryAction(currentPlayerData: State['me']) {
