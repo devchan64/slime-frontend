@@ -1038,7 +1038,7 @@ files:
   sha256: 1e33836e86e8b872d8089f1dc32f85c68dc2efa82e27628d84dd0cd562d2b792
 - path: assets/characters/guild-novice/animations/ready/ready-main.animation.json
   source_path: assets/characters/guild-novice/animations/ready/ready-main.animation.json
-  sha256: 32377ffab6c2a36ac9c0aaec9fbbca88de7b0dc87665c73c588e70ed1d0462b9
+  sha256: a39fd8c5a25eac0203d3a926626ef8bec5c1ca50c51ea4918b2db341695a6298
 - path: assets/characters/garam/boxing-v1/boxing-v1.png
   source_path: assets/characters/garam/animations/light-leather/boxing/boxing-v1.png
   sha256: ca94ccbd8ecbcf0cf0d1f97e7866b961d81c3b31a7d52ab20c0566bc4d7fe392
@@ -1596,7 +1596,7 @@ files:
   sha256: f0a4284b92dbe78071760443485e522cf4f9df3b0aa175aa4ba81c4209ec088b
 - path: assets/characters/doyun/animations/ready/ready-v1.animation.json
   source_path: assets/characters/doyun/animations/ready/ready-v1.animation.json
-  sha256: b6e39653eeaf863329bb941f436b7cd80d762e3244c2b0071787c197512c9552
+  sha256: 03fe52046b2d1b70641cf3e9f546164af04a2f4b99b739f9765bd38087ef068b
 - path: assets/characters/raon/animations/hurt/hurt-main.png
   source_path: assets/characters/raon/animations/hurt/hurt-main.png
   sha256: 06c42cc13add9ab5a55bb7ee7b6c80ba42cad6e249d9ba31ea24c93f933881ae
