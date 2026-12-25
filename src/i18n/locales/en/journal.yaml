@@ -50,6 +50,7 @@ storyPowerHint: "You are {gap} below the recommendation. Earn CP and SP from ach
 startEncounter: Start encounter
 optionalCompanions: "Travelling with you: {names}"
 storyRoute: "Destination ({x}, {y}) · {steps} tiles · estimated {fp} FP"
+storyRouteWithCosts: "Destination ({x}, {y}) · {steps} tiles · estimated {fp} FP · max {max} FP"
 storyArrivalReward: "Arrival objective reward: {amount}P"
 storyArrivalRewardClaimed: "You have already received this arrival reward."
 storyArrivalRewardAlreadyPending: "This arrival reward of {amount}P is already pending."

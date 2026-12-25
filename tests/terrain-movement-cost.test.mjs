@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 const {outputFiles:compiledModuleOutputs}=await build({stdin:{contents:`export * from './src/ui/fieldNavigation';export * from './src/ui/terrainMovementCost';export {fieldTerrainAt,buildMeadowRoad} from './src/game/terrain/meadow';`,resolveDir:process.cwd()},bundle:true,write:false,format:'esm',platform:'node'});
-const {fieldRoute,encounterRoute,storyDestinationRoute,fieldMovementEstimate,fieldTerrainAt,buildMeadowRoad}=await import(`data:text/javascript;base64,${Buffer.from(compiledModuleOutputs[0].text).toString('base64')}`);
+const {fieldRoute,encounterRoute,storyDestinationRoute,fieldMovementEstimate,storyRouteSummary,fieldTerrainAt,buildMeadowRoad}=await import(`data:text/javascript;base64,${Buffer.from(compiledModuleOutputs[0].text).toString('base64')}`);
 function createWeightedTestMap(){
  return {columns:6,rows:3,startPoint:{column:0,row:1},connections:[],blocked:Array.from({length:6},(_,terrainColumnIndex)=>({column:terrainColumnIndex,row:2})),terrainRows:['pppppp','gmmmmg','wwwwww'],terrainCodes:{p:'road',g:'grass',m:'mud',w:'water'},movementCosts:{version:1,rows:[
  {tileId:'road',fp:{baseCost:1,extraChanceBasisPoints:0,extraCost:0}},
@@ -96,4 +96,51 @@ test('확장 필드의 지형 표시 이름을 보존하고 퇴역·미등록 �
   const unsupportedFieldMap={...currentFieldMap,terrainRows:['?'],terrainCodes:{'?':unsupportedTerrainName}};
   assert.throws(()=>fieldTerrainAt(unsupportedFieldMap,0,0,fieldRoadCells),/지원하지 않는 종류/);
  }
+});
+
+test('스토리 경로는 기대값의 소수와 최대치를 표시하고 구형 응답에서는 최대치를 추측하지 않는다',()=>{
+ const map=createWeightedTestMap();
+ const route=[{column:1,row:1}];
+ const translate=(key,values)=>({key,values});
+ assert.deepEqual(storyRouteSummary(translate,map,map.startPoint,route),{
+   key:'journal.storyRouteWithCosts',values:{x:1,y:1,steps:1,fp:1.8,max:3}});
+ delete map.movementCosts;
+ assert.deepEqual(storyRouteSummary(translate,map,map.startPoint,route),{
+   key:'journal.storyRoute',values:{x:1,y:1,steps:1,fp:1}});
+ assert.equal(fieldRoute(map.startPoint,{column:5,row:1},map).length,5);
+});
+
+test('무료 마을은 지형 원장에 없는 타일도 이동하고 추가 확률 0인 필드는 최대치에 추가 비용을 더하지 않는다',()=>{
+ const map=createWeightedTestMap();
+ map.movementCosts.rows[2].fp.extraChanceBasisPoints=0;
+ assert.deepEqual(fieldMovementEstimate(map,[{column:1,row:1}]),{base:1,expected:1,max:1});
+ map.safeTown=true;
+ map.movementCosts.rows=[];
+ assert.equal(fieldRoute(map.startPoint,{column:5,row:1},map).length,5);
+});
+
+// 공개 서버의 loaded_fields()에서 각 필드의 view만 JSON 배열로 내보내 통합 검사한다.
+if(process.env.SLIME_REVIEW_MAPS) test('서버 맵 응답으로 필드·도시·교량과 이슬 초원 비용을 대조한다',async()=>{
+ const {readFile}=await import('node:fs/promises');
+ const maps=JSON.parse(await readFile(process.env.SLIME_REVIEW_MAPS,'utf8'));
+ assert.ok(maps.some(map=>map.safeTown));
+ for(const map of maps){
+  assert.ok(map.movementCosts.version>0);
+  const [start,end]=map.connections;
+  if(end){
+   const route=fieldRoute(start,end,map);
+   assert.ok(route,map.id);
+   const cost=fieldMovementEstimate(map,route);
+   assert.ok(cost.base<=cost.expected && cost.expected<=cost.max,map.id);
+   if(map.safeTown)assert.equal(cost.max,0);
+  }
+ }
+ const meadow=maps.find(map=>map.id==='meadow');
+ const path=[13,14,15,16,17].map(column=>({column,row:2})).concat([3,4,5,6,7,8,9].map(row=>({column:17,row})));
+ assert.deepEqual(fieldMovementEstimate(meadow,path),{base:12,expected:12.9,max:18});
+ const bridgeMap=maps.find(map=>map.bridges?.length);
+ const {start,end}=bridgeMap.bridges[0];
+ const crossing=fieldRoute(start,end,bridgeMap);
+ assert.ok(crossing?.length);
+ assert.deepEqual(fieldMovementEstimate(bridgeMap,crossing),{base:crossing.length,expected:crossing.length,max:crossing.length});
 });

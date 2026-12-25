@@ -3,6 +3,9 @@ import {findBridgeSurface} from '../../packages/field-surface/terrain-bridges.mj
 import {canStep} from '../game/terrain/elevation';
 
 const MOVEMENT_NEIGHBOR_OFFSETS = [[0,-1],[-1,0],[1,0],[0,1]] as const;
+const BRIDGE_TERRAIN = 'road';
+const STORY_ROUTE = 'journal.storyRoute';
+const STORY_ROUTE_WITH_COSTS = 'journal.storyRouteWithCosts';
 const PROBABILITY_UNIT_SCALE = 10000;
 const FIELD_ROUTE_CACHE_LIMIT = 8;
 const CITY_FREE_MOVEMENT_COST = {baseCost:0,extraChanceBasisPoints:0,extraCost:0};
@@ -20,17 +23,29 @@ export function fieldMovementEstimate(fieldMapDefinition:State['map'], selectedR
     const targetCostDefinition = fieldTerrainCost(fieldMapDefinition,targetCellPosition);
     basicCostTotal+=targetCostDefinition.baseCost;
     expectedCostTotal+=targetCostDefinition.baseCost*PROBABILITY_UNIT_SCALE+targetCostDefinition.extraChanceBasisPoints*targetCostDefinition.extraCost;
-    maximumCostTotal+=targetCostDefinition.baseCost+targetCostDefinition.extraCost;
+    maximumCostTotal+=targetCostDefinition.baseCost+(targetCostDefinition.extraChanceBasisPoints>0 ? targetCostDefinition.extraCost : 0);
   }
   return {base:basicCostTotal,expected:expectedCostTotal/PROBABILITY_UNIT_SCALE,max:maximumCostTotal};
 }
 
+// 구형 응답은 실제 최대 비용을 알 수 없으므로 기존 예상치만 표시한다.
+export function storyRouteSummary(translate:(key:string, values:Record<string, number>)=>string,
+    map:State['map'], start:Position, route:Position[]) {
+  const destination = route.at(-1) ?? start;
+  const {expected,max} = fieldMovementEstimate(map,route);
+  const values = {x:destination.column,y:destination.row,steps:route.length,fp:expected};
+  return map.movementCosts
+    ? translate(STORY_ROUTE_WITH_COSTS,{...values,max})
+    : translate(STORY_ROUTE,values);
+}
+
 function fieldTerrainCost(fieldMapDefinition:State['map'], targetCellPosition:Position) {
+  if(fieldMapDefinition.safeTown) return CITY_FREE_MOVEMENT_COST;
   const targetTerrainCode=fieldMapDefinition.terrainRows?.[targetCellPosition.row]?.[targetCellPosition.column];
-  const targetTerrainName=findBridgeSurface(targetCellPosition,fieldMapDefinition)?'road':targetTerrainCode && fieldMapDefinition.terrainCodes?.[targetTerrainCode];
+  const targetTerrainName=findBridgeSurface(targetCellPosition,fieldMapDefinition)?BRIDGE_TERRAIN:targetTerrainCode && fieldMapDefinition.terrainCodes?.[targetTerrainCode];
   const targetCostDefinition=fieldMapDefinition.movementCosts?.rows.find(terrainCostDefinition=>terrainCostDefinition.tileId===targetTerrainName)?.fp;
   if(!targetCostDefinition) throw new Error('필드 지형의 FP 비용 정의가 없습니다.');
-  return fieldMapDefinition.safeTown ? CITY_FREE_MOVEMENT_COST : targetCostDefinition;
+  return targetCostDefinition;
 }
 
 export function findExpectedFieldRoute(startCellPosition:Position,targetCellPositions:Position[],fieldMapDefinition:State['map']):Position[]|null {

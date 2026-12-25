@@ -45,7 +45,7 @@ import { ChatPanel } from "./ChatPanel";
 import { useMemo, useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { useMinimumLoading } from "./useMinimumLoading";
 import { FieldPanel, FieldSelection, FieldEventShortcuts, resolveTrackedFieldMonster, type Walking } from "./FieldPanel";
-import { fieldMovementEstimate } from "./terrainMovementCost";
+import { storyRouteSummary } from "./terrainMovementCost";
 import { enteredGaramDestination, storyFieldDestination, storyMovementLocked, arrivalAfterDirection, activatedStoryMarker, fieldRoute, storyDestinationRoute, storyDestinationRegion, shouldConfirmStoryArrival, sameCell as same } from "./fieldNavigation";
 import { FieldMapHelp, FieldSelectionHelp } from "./FieldMapHelp";
 import { PlayerSettings } from "./PlayerSettings";
@@ -1010,8 +1010,7 @@ export function App() {
                 {!['RETURN_TO_OBJECTIVE', 'RETURN_TO_ENCOUNTER'].includes(state.me.storyPrologue?.objectiveAction ?? '') &&
                   <strong>{storyTravelLabel}</strong>}
                 {state.me.storyPrologue?.observations?.map(finding => <p key={finding}>{finding}</p>)}
-                <p>{t('journal.storyRoute', {x:(storyTravelRoute.at(-1) ?? state.me.position).column,y:(storyTravelRoute.at(-1) ?? state.me.position).row,steps:storyTravelRoute.length,
-                  fp:Math.ceil(fieldMovementEstimate(state.map,storyTravelRoute).expected)})}</p>
+                <p>{storyRouteSummary(t, state.map, state.me.position, storyTravelRoute)}</p>
                 {state.me.fieldRest?.active && storyTravelRoute.length > 0 && <p role="status">{t('field.stopRestToMove')}</p>}
                 {storyNeedsFp && <p role="status">{t('field.insufficientFp')}</p>}
                 </div>

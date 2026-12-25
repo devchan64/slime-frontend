@@ -50,6 +50,7 @@ storyPowerHint: "권장치보다 {gap} 낮습니다. 업적으로 CP와 SP를 �
 startEncounter: 조우 시작
 optionalCompanions: "동행: {names}"
 storyRoute: "목적지 ({x}, {y}) · {steps}칸 · 예상 {fp} FP"
+storyRouteWithCosts: "목적지 ({x}, {y}) · {steps}칸 · 예상 {fp} FP · 최대 {max} FP"
 storyArrivalReward: "도착 목표 보상: {amount}P"
 storyArrivalRewardClaimed: "이 도착 목표의 보상은 이미 받았습니다."
 storyArrivalRewardAlreadyPending: "이 도착 목표의 보상 {amount}P가 지급 대기 중입니다."

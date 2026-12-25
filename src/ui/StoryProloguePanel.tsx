@@ -15,7 +15,7 @@ import type {State} from '../client/types';
 import {useTranslation} from '../i18n';
 
 import {storyDestinationRoute, storyDestinationRegion} from './fieldNavigation';
-import {fieldMovementEstimate} from './terrainMovementCost';
+import {storyRouteSummary} from './terrainMovementCost';
 
 // 서버는 소수 HP로 회복 여부를 판정한다. 정수 표시 목표는 안내에만 사용한다.
 function battleRecoveryProgress({hp,maxHp}:State['me']) {
@@ -316,8 +316,7 @@ export function StoryProloguePanel({openBattleGrowth, changeBattleRest, currentP
               {currentSceneProgress.playerPower !== undefined && currentSceneProgress.playerPower < currentSceneProgress.recommendedPower &&
                 <p>{t('journal.storyPowerHint', {gap:currentSceneProgress.recommendedPower - currentSceneProgress.playerPower})}</p>}
             </div>}
-          {destination && currentFieldMap.id === destination.mapId && <p>{route ? t('journal.storyRoute', {x:(route.at(-1) ?? currentPlayerData.position).column,y:(route.at(-1) ?? currentPlayerData.position).row,steps:route.length,
-        fp:Math.ceil(fieldMovementEstimate(currentFieldMap,route).expected)}) : t('journal.storyReturnToMeadow')}</p>}
+          {destination && currentFieldMap.id === destination.mapId && <p>{route ? storyRouteSummary(t, currentFieldMap, currentPlayerData.position, route) : t('journal.storyReturnToMeadow')}</p>}
         </>}
         primaryStoryAction={currentSceneProgress.objectiveAction ? {
           id: currentSceneProgress.objectiveAction,
