@@ -3,11 +3,20 @@ import {useTranslation} from '../i18n';
 import registeredMapMusic from '../../../slime-assets/assets/audio/map-bgm.yaml';
 
 import {depotRoom} from '../game/battle/battleBackgroundSelection.mjs';
-import type {Battle} from '../client/types';
+import type {Battle, State} from '../client/types';
 import type {GaramStep} from '../client/garamStep';
 
 const DEPOT_MUSIC = 'depot-maze';
 const DEPOT_INTERIOR_SCENES = new Set(['CS-GARAM-SC0010', 'CS-GARAM-SC0011', 'CS-GARAM-SC0012']);
+
+// 서버는 마지막 타격 연출 전에 필드 상태를 보낸다. 리포트가 열릴 때까지 화면에 남은 전투의 맵과 장면을 함께 사용한다.
+export function playbackMusicKey(state: State, outcomeScene: State | null, reportOpened: boolean,
+  storyMusic: string | null | undefined, step?: GaramStep) {
+  if (!state.battle && !reportOpened && outcomeScene?.battle && outcomeScene.generation === state.generation) {
+    return fieldMusicKey(outcomeScene.map.id, outcomeScene.battle, null);
+  }
+  return fieldMusicKey(state.map.id, state.battle, storyMusic, step);
+}
 
 // 대화와 조사 중에는 이동용 eventMaze가 빠져도 창고의 음악을 이어 간다.
 export function fieldMusicKey(mapId: string, battle: Battle | null, storyMusic: string | null | undefined, step?: GaramStep) {

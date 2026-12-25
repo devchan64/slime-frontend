@@ -13,7 +13,7 @@ import {BattleActionSettings,useBattleActionSettings} from './BattleActionSettin
 import {observeBattleMapLayout} from './battleMapLayout';
 import {MapViewportReturn} from './MapViewportReturn';
 import {useRenderPerformanceSettings,RenderPerformanceSettings,RenderPerformanceOverlay} from './RenderPerformance';
-import {fieldMusicKey, useMapBackgroundMusic, MapMusicSettingsControl} from './MapBackgroundMusic';
+import {playbackMusicKey, useMapBackgroundMusic, MapMusicSettingsControl} from './MapBackgroundMusic';
 import {DeveloperToolsPanel} from './DeveloperToolsPanel';
 import {AutomaticBattlePatternPanel} from './AutomaticBattlePatternPanel';
 import {DirectMessages} from './DirectMessages';
@@ -302,13 +302,17 @@ export function App() {
   const [storyPictures,setStoryPictures]=useState<import("../game/storyDirector.mjs").StoryPicture[]>([]);
   const [playingStoryMusic,setPlayingStoryMusic]=useState<string|null>(null);
   const storyMusicMap=fieldPlayback?playingStoryMusic:state?.me.storyPrologue?.fieldStage?.music;
-  const currentMusicController = useMapBackgroundMusic(state && worldGeneration === state.generation && state.me.mode !== "LOBBY" && state.me.mode !== "AWAY" ? fieldMusicKey(state.map.id, state.battle, storyMusicMap, activeGaramStep) : null);
+  const battleReportIsReady = !!battleReport && battleReportOpened;
+  const outcomeScene = battleReport ? battleReportSceneSnapshot.current : null;
+  const musicKey = state && worldGeneration === state.generation && state.me.mode !== "LOBBY" && state.me.mode !== "AWAY"
+    ? playbackMusicKey(state, outcomeScene, battleReportIsReady, storyMusicMap, activeGaramStep)
+    : null;
+  const currentMusicController = useMapBackgroundMusic(musicKey);
   const storyVolume=useRef(0);
   storyVolume.current=(currentMusicController.currentMusicPreference?.volume??0)/100;
   useEffect(()=>{
     if(renderer.current)renderer.current.scene.storyVolume=storyVolume.current;
   },[currentMusicController.currentMusicPreference?.volume]);
-  const battleReportIsReady = !!battleReport && battleReportOpened;
   const inWorld = !battleReportIsReady && !menuPage && !automaticPatternPage && !costumeInventoryPage && !userTermsPage && !settingsPage && !gameSettingsPage && !!state && worldGeneration === state.generation && state.me.mode !== "LOBBY" && state.me.mode !== "AWAY";
   useEffect(() => {
     if (!inWorld || !container.current) return;

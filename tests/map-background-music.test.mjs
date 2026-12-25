@@ -13,7 +13,7 @@ const currentBuildResult = await build({entryPoints:['src/ui/MapBackgroundMusic.
     export function useEffect(callback,deps){const index=runtime.cursor++;const previous=runtime.slots[index];if(!previous||deps.some((value,offset)=>value!==previous[offset])){runtime.slots[index]=deps;runtime.effects.push(callback);}}
   `:currentModuleRecord.path==='../i18n'?'export const useTranslation=()=>({t:key=>key});':'export default {"meadow-battle":{instrumental:"/grass.mp3"},"depot-maze-battle":{instrumental:"/guard.mp3"},"reed-crossing-battle":{instrumental:"/ford.mp3"},"broken-quarry-battle":{instrumental:"/stone.mp3"},"depot-maze":{instrumental:"/depot.mp3"},"wind-hills":{instrumental:"/mr.mp3",vocal:"/vocal.mp3"},meadow:{instrumental:"/meadow.mp3"}};',loader:'js'}));
 }}]});
-const {fieldMusicKey, useMapBackgroundMusic} = await import('data:text/javascript;base64,'+Buffer.from(currentBuildResult.outputFiles[0].text).toString('base64'));
+const {fieldMusicKey, playbackMusicKey, useMapBackgroundMusic} = await import('data:text/javascript;base64,'+Buffer.from(currentBuildResult.outputFiles[0].text).toString('base64'));
 test('맵·버전 변경, 음량, 무음 맵, 자동재생 제한 및 정리를 검증한다', async()=>{
   let currentAudioElement, currentSavedPreference;
   globalThis.localStorage={getItem:()=>null,setItem:(_currentStorageKey,currentStorageValue)=>{currentSavedPreference=currentStorageValue;}};
@@ -113,4 +113,18 @@ test('창고 진입부터 탈출까지 대화 중에도 미로 음악을 유지�
     assert.equal(fieldMusicKey('meadow',{},null,{sceneId:scene,stepId:'step-01'}),'meadow-battle');
   }
   assert.equal(music('CS-GARAM-SC0013','step-01'),'story');
+});
+
+test('마지막 연출과 결과 표시 동안 전투곡을 유지하고 리포트 진입 시 복귀한다', () => {
+  const field = {generation:1, map:{id:'meadow'}, battle:null};
+  const depot = {...field, battle:{storySceneId:'CS-GARAM-SC0011'}};
+  const step = {sceneId:'CS-GARAM-SC0011', stepId:'step-05'};
+  assert.equal(playbackMusicKey(field, depot, false, null, step), 'depot-maze-battle');
+  assert.equal(playbackMusicKey(field, depot, true, null, step), 'depot-maze');
+  const quarry = {...field, map:{id:'broken-quarry'}, battle:{}};
+  assert.equal(playbackMusicKey(field, quarry, false), 'broken-quarry-battle');
+  assert.equal(playbackMusicKey(field, quarry, true), 'meadow');
+  assert.equal(playbackMusicKey(field, null, false), 'meadow');
+  assert.equal(playbackMusicKey({...field,generation:2}, quarry, false), 'meadow');
+  assert.equal(playbackMusicKey(depot, quarry, false), 'depot-maze-battle');
 });
