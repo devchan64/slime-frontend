@@ -15,7 +15,8 @@ import { heightAt } from "../game/terrain/elevation";
 import { t, useTranslation } from '../i18n';
 import { localizedFieldMap } from '../client/mapText';
 import type { Position, State } from "../client/types";
-import { encounterRoute, fieldDistance, fieldRoute, sameCell, storyDestinationRegion, storyDestinationRoute } from "./fieldNavigation";
+import {garamStep} from '../client/garamStep';
+import { storyFieldDestination, encounterRoute, fieldDistance, fieldRoute, sameCell, storyDestinationRegion, storyDestinationRoute } from "./fieldNavigation";
 
 type Props = {
   state: State; selected: Position | null; disabled: boolean; now: number;
@@ -72,15 +73,18 @@ export function FieldEventShortcuts({ state, selected, select, disabled, selecte
   const { t, locale } = useTranslation();
   const map = localizedFieldMap(state.map, locale);
   const currentStoryProgress = state.me.storyPrologue;
-  const currentReturnDestination = ['RETURN_TO_ENCOUNTER', 'RETURN_TO_OBJECTIVE'].includes(currentStoryProgress?.objectiveAction ?? '')
-    && currentStoryProgress?.destination?.mapId === map.id ? currentStoryProgress.destination : null;
+  const activeGaramStep = garamStep(currentStoryProgress);
+  const storyShortcutPosition = activeGaramStep ? storyFieldDestination(currentStoryProgress)
+    : ['RETURN_TO_ENCOUNTER', 'RETURN_TO_OBJECTIVE'].includes(currentStoryProgress?.objectiveAction ?? '')
+      ? currentStoryProgress?.destination : undefined;
+  const currentReturnDestination = storyShortcutPosition?.mapId === map.id ? storyShortcutPosition : null;
   const currentStoryRegion = storyDestinationRegion(currentStoryProgress);
   const currentStoryRoute = currentReturnDestination && currentStoryRegion
     ? storyDestinationRoute(state.me.position, currentReturnDestination, map, currentStoryRegion) : null;
   const currentStoryDistancePosition = currentStoryRoute?.at(-1) ?? (currentStoryRoute ? state.me.position : currentReturnDestination);
   const events = [
     ...(currentReturnDestination ? [{
-      id: 'story:return', position: currentReturnDestination, name: currentStoryProgress?.objectiveLabel ?? t('journal.storyRequirementReturnAction'),
+      id: 'story:return', position: currentReturnDestination, name: activeGaramStep?.region?.label ?? activeGaramStep?.objective ?? currentStoryProgress?.objectiveLabel ?? t('journal.storyRequirementReturnAction'),
       targetSafeTown: undefined as boolean | undefined, kind: '', nameClass: '',
     }] : []),
     ...state.monsters.filter(monster => monster.state === "AVAILABLE").map(monster => ({

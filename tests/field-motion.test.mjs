@@ -6,7 +6,7 @@ const {outputFiles: movementTimingFiles}=await build({entryPoints:['src/game/ter
 const {sampleGroundSegment,FIELD_TILE_MOVEMENT_DURATION_MS: movementTileDuration}=await import(`data:text/javascript;base64,${Buffer.from(movementTimingFiles[0].text).toString('base64')}`);
 
 const {outputFiles}=await build({entryPoints:['src/game/terrain/fieldMotion.ts'],bundle:true,write:false,platform:'node',format:'esm'});
-const {FieldMotion}=await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
+const {FieldMotion,withFieldPlayerActor}=await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
 const actor=(column,x,id='slime')=>({id,cell:{column,row:2},point:{x,y:x/2,depth:column*10}});
 
 test('서버 인접 이동은 위치를 보간하고 출발·도착 바닥보다 앞에 그린다',()=>{
@@ -150,4 +150,20 @@ test('유나의 세 칸 보행은 양방향에서 매 프레임 발과 그림자
      assert.ok(Math.abs(ground.x-(cells[0][0]+direction*ms/550))<1e-8);
    }
  }
+});
+
+test('솔로 필드 본체는 이동 좌표를 따르고 파티·전투에 중복으로 나타나지 않는다',()=>{
+  const localFieldPlayer={id:'self',mode:'FIELD',name:'가람',position:{column:15,row:11},fieldFacing:'down_right'};
+  const soloFieldState={me:localFieldPlayer,members:[]};
+  const renderedFieldState=withFieldPlayerActor(soloFieldState);
+  assert.equal(soloFieldState.members.length,0);
+  assert.equal(renderedFieldState.members[0].facing,localFieldPlayer.fieldFacing);
+  assert.deepEqual(renderedFieldState.members[0].position,localFieldPlayer.position);
+  const updatedFieldPosition={column:17,row:9};
+  assert.deepEqual(withFieldPlayerActor({...soloFieldState,me:{...localFieldPlayer,position:updatedFieldPosition}}).members[0].position,updatedFieldPosition);
+  const partyFieldState={...soloFieldState,members:[{id:'other'},localFieldPlayer]};
+  for(const originalSceneState of [partyFieldState,{...soloFieldState,battle:{}},
+    {...soloFieldState,me:{...localFieldPlayer,mode:'LOBBY'}}]){
+    assert.equal(withFieldPlayerActor(originalSceneState),originalSceneState);
+  }
 });

@@ -137,3 +137,21 @@ test('공격 메뉴에 일반 공격과 롱소드 검술만 표시하고 대상 
  assert.ok(longswordPanelNodes.some(currentRenderNode=>currentRenderNode?.type==='button' &&
    currentRenderNode.props.children[0]==='베기' && currentRenderNode.props['aria-pressed']));
 });
+
+test('저장 전투 재접속 시 피해량 없는 과거 기록은 대상 이름만 표시한다', () => {
+ const resumedBattleState = {
+  id:'story', status:'ACTIVE', round:2, turnId:2, version:1, index:0, order:['me','enemy'],
+  field:{id:'sample',columns:5,rows:5,cells:[],blocked:[]},
+  tactics:{canAct:true,moves:[],attacks:[]},
+  units:[{id:'me',name:'가람',side:'ally',hp:10,maxHp:10,position:{column:1,row:1}},
+         {id:'enemy',name:'슬라임',side:'enemy',hp:5,maxHp:5,position:{column:2,row:1}}],
+  log:[{action:'ATTACK',turnId:1,unitId:'me',targetId:'enemy'}],
+ };
+ const renderBattleRecords = () => collectRenderedNodes(BattlePanel({
+  me:{skills:{},battleSkillLoadout:[]},battle:resumedBattleState,actor:'me',
+  selected:null,disabled:false,select:()=>{},execute:()=>{},
+ }));
+ assert.ok(renderBattleRecords().includes(' → 슬라임'));
+ resumedBattleState.log[0].damage = 0;
+ assert.ok(renderBattleRecords().includes('battle.logDamage'));
+});

@@ -268,3 +268,20 @@ test('결계탑과 인접한 일반 장애물은 이동을 차단하고 각각 �
     assert.equal(move.props.disabled, true);
   }
 });
+
+test('가람편 현장 바로가기는 현재 맵에서만 첫 번째로 표시하고 목표 좌표를 선택한다',()=>{
+  const currentGameState=createSelectionFixture([]);
+  currentGameState.map.id='meadow';
+  const currentTargetPosition={mapId:'meadow',column:2,row:2};
+  currentGameState.me.storyPrologue={status:'WAIT_EVENT',op:'arrive',requestId:'req',
+    region:{position:currentTargetPosition,label:'결계탑 휴식처로 간다'}};
+  let chosenStoryPosition;
+  const renderStoryShortcuts=()=>collectActionButtons(FieldEventShortcuts({state:currentGameState,selected:null,
+    select(position){chosenStoryPosition=position;}}));
+  const currentStoryButton=renderStoryShortcuts()[0];
+  assert.match(currentStoryButton.props['aria-label'],/결계탑 휴식처/);
+  currentStoryButton.props.onClick();
+  assert.deepEqual(chosenStoryPosition,currentTargetPosition);
+  currentGameState.map.id='other';
+  assert.equal(renderStoryShortcuts().length,0);
+});

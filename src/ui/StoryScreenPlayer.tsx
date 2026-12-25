@@ -110,9 +110,12 @@ function StoryImageButton({imageSourceUrl, imageDescriptionText, imageDisplayCla
 export function StoryScreenPlayer({
   heroName, currentStoryScreen: screen, actionsAreDisabled, onStoryAction: submitAction, imageBaseUrl = '',
   primaryStoryAction, beforePrimaryAction, children, allowAutomaticPlayback, fallbackIllustration,
+  initialReadingPage = 0, onReadingPageChange,
 }: {
   heroName?: string;
   currentStoryScreen: StoryPlaybackScreen;
+  initialReadingPage?: number;
+  onReadingPageChange?: (nextReadingPage: number) => void;
   allowAutomaticPlayback?: boolean;
   fallbackIllustration?: StoryPlaybackScreen['propImage'];
   actionsAreDisabled: boolean;
@@ -125,7 +128,7 @@ export function StoryScreenPlayer({
   const {t: translateStoryText} = useTranslation();
   // Read the passage before exposing this slot's original line, choice or field action.
   const slot = JSON.stringify([screen.sceneId, screen.beatIndex, screen.narration]);
-  const [cursor, setCursor] = useState({slot, page: 0});
+  const [cursor, setCursor] = useState({slot, page: Math.min(initialReadingPage, screen.readingTurns?.length ?? 0)});
   const page = cursor.slot === slot ? cursor.page : 0;
   useEffect(() => {
     if (cursor.slot !== slot) setCursor({slot, page: 0});
@@ -136,7 +139,10 @@ export function StoryScreenPlayer({
     : screen;
   const onStoryAction = (action: string) => {
     if (turn) {
-      if (action === 'CONTINUE') setCursor({slot, page: page + 1});
+      if (action === 'CONTINUE' && !actionsAreDisabled) {
+        setCursor({slot, page: page + 1});
+        onReadingPageChange?.(page + 1);
+      }
       return;
     }
     submitAction(action);

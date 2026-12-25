@@ -2,6 +2,25 @@ import type {Battle, Unit} from '../../client/types';
 import type {PresentationHitMarker, PresentationHitResult} from '@slime/engine/battle/actionTimeline';
 export * from '@slime/engine/battle/actionTimeline';
 
+/** 정산 전 마지막 화면에 관찰한 전투의 확정 타격만 연결한다. */
+export function withFinalAction(battle: Battle, action?: Battle['log'][number]): Battle {
+  if (!action || !action.targetId || !['ATTACK', 'SKILL'].includes(action.action)
+      || !battle.units.some(unit => unit.id === action.unitId)
+      || !battle.units.some(unit => unit.id === action.targetId)) return battle;
+  const seen = battle.log.some(event => action.executionId
+    ? event.executionId === action.executionId
+    : action.at !== undefined && event.at === action.at && event.unitId === action.unitId
+      && event.targetId === action.targetId && event.turnId === action.turnId && event.action === action.action);
+  const defeated = action.presentationHits?.some(hit =>
+    hit.targetId === action.targetId && hit.targetHealthDepleted);
+  return {
+    ...battle,
+    units: defeated ? battle.units.map(unit => unit.id === action.targetId
+      ? {...unit, hp: 0, healthDepleted: true, healthFull: false} : unit) : battle.units,
+    log: seen ? battle.log : [...battle.log, action],
+  };
+}
+
 export type BattleActionEntry = {executionIdentifier:string; actorSnapshot:Unit; targetSnapshot:Unit; resultRecord:Battle['log'][number]; playbackSpeedMultiplier?:number};
 export const ACTION_QUEUE_CAPACITY = 64;
 const AUTOMATIC_PRESENTATION_SPEED_MULTIPLIER = 2;

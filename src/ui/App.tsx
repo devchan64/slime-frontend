@@ -1,4 +1,5 @@
-import {garamStep} from '../client/garamStep';
+import {garamStep, type StoryReadingBookmark} from '../client/garamStep';
+import {withFinalAction} from '../game/battle/actionTimeline';
 import {depotRoom} from '../game/battle/battleBackgroundSelection.mjs';
 import {canUseCostumes} from '../client/costumeAccess';
 import {protagonistName} from '../client/protagonist';
@@ -45,7 +46,7 @@ import { useMemo, useEffect, useLayoutEffect, useRef, useState } from "preact/ho
 import { useMinimumLoading } from "./useMinimumLoading";
 import { FieldPanel, FieldSelection, FieldEventShortcuts, resolveTrackedFieldMonster, type Walking } from "./FieldPanel";
 import { fieldMovementEstimate } from "./terrainMovementCost";
-import { storyFieldDestination, storyMovementLocked, arrivalAfterDirection, activatedStoryMarker, fieldRoute, storyDestinationRoute, storyDestinationRegion, shouldConfirmStoryArrival, sameCell as same } from "./fieldNavigation";
+import { enteredGaramDestination, storyFieldDestination, storyMovementLocked, arrivalAfterDirection, activatedStoryMarker, fieldRoute, storyDestinationRoute, storyDestinationRegion, shouldConfirmStoryArrival, sameCell as same } from "./fieldNavigation";
 import { FieldMapHelp, FieldSelectionHelp } from "./FieldMapHelp";
 import { PlayerSettings } from "./PlayerSettings";
 import { PlayerSelectionCard } from "./PlayerSelectionCard";
@@ -121,6 +122,7 @@ export function App() {
   const [acknowledgedDefeat,setAcknowledgedDefeat]=useState<string>();
   const defeatId=state && storyDefeatId(state.me);
   const showDefeatGuide=!!defeatId && defeatId!==acknowledgedDefeat;
+  const storyReadingBookmark: StoryReadingBookmark = useRef(null);
   const [storyEntryGeneration, setStoryEntryGeneration] = useState<number | null>(null);
   const [worldGeneration, setWorldGeneration] = useState<number | null>(null);
   const [playerRoute, setPlayerRoute] = useState(location.hash);
@@ -218,15 +220,7 @@ export function App() {
         const canObserveResult = observedBattle?.id === result.battleId && previous.generation === s.generation;
         battleReportSceneSnapshot.current = canObserveResult && observedBattle ? {
           ...previous,
-          battle: {
-            ...observedBattle,
-            units: observedBattle.units.map(unit => finalAction?.presentationHits?.some(hit =>
-              hit.targetId === unit.id && hit.targetHealthDepleted)
-              ? {...unit, hp: 0, healthDepleted: true, healthFull: false} : unit),
-            log: finalAction && !observedBattle.log.some(event => event.executionId === finalAction.executionId
-              && event.unitId === finalAction.unitId && event.at === finalAction.at)
-              ? [...observedBattle.log, finalAction] : observedBattle.log,
-          },
+          battle: withFinalAction(observedBattle, finalAction),
         } : null;
         setDrawer(null);
         setBattleReportOpened(!canObserveResult);
@@ -272,7 +266,10 @@ export function App() {
   const [trackedMonsterId, setTrackedMonsterId] = useState<string>();
   const trackedFieldMonster = state && trackedMonsterId ? resolveTrackedFieldMonster(state.monsters, trackedMonsterId) : undefined;
   const activeStoryDestination = storyFieldDestination(state?.me.storyPrologue);
-  const storyTravelDestination = state?.me.storyPrologue?.destination;
+  const activeGaramStep = garamStep(state?.me.storyPrologue);
+  const storyTravelDestination = activeStoryDestination ?? state?.me.storyPrologue?.destination;
+  const storyTravelLabel = activeGaramStep?.objective ?? activeGaramStep?.region?.label ?? activeGaramStep?.label
+    ?? state?.me.storyPrologue?.objectiveLabel ?? t('journal.storyShowArrival');
   const selectedStoryDestination = storyTravelDestination && selected && same(selected, storyTravelDestination)
     && state?.map.id === storyTravelDestination.mapId ? storyTravelDestination : null;
   const storyTravelRoute = useMemo(() => state && selectedStoryDestination ?
@@ -472,7 +469,7 @@ export function App() {
     const id = battle.id;
     readyRequest.current = id;
     setPreparationError("");
-    void client.command("/v1/game/battle/commands", { action: { type: "READY", battleId: id } })
+    void client.command("/v1/game/battle/commands", { action: { type: "READY", battleId: id, turnId: battle.turnId } })
       .catch(e => { if (stateRef.current?.battle?.id === id) setPreparationError(e as Error); })
       .finally(() => { if (readyRequest.current === id) readyRequest.current = null; });
   }, [state, connected, renderedLocation, renderFailed, clock, minimumElapsed, chatPending]);
@@ -505,7 +502,9 @@ export function App() {
           setStoryEntryGeneration(result.state.generation);
           navigatePlayerPage("#/world");
         }
-        if (path === "/v1/maps/transitions" && result.state.me.storyPrologue?.lastMarkerActivation !== state?.me.storyPrologue?.lastMarkerActivation) {
+        if (path === "/v1/maps/transitions" && state && (result.state.me.storyPrologue?.lastMarkerActivation !== state.me.storyPrologue?.lastMarkerActivation
+            || enteredGaramDestination(state.me.storyPrologue, result.state.me.storyPrologue,
+              state.map.id, state.me.position, result.state.map.id, result.state.me.position))) {
           setStoryEntryGeneration(result.state.generation);
         }
         if (path === "/v1/world/resume") navigatePlayerPage("#/menu");
@@ -534,6 +533,12 @@ export function App() {
         if (moved === null) return false;
         if (moved === false) continue;
         setWalking({ completed: i + 1, total: steps.length, stopping: stopWalking.current });
+        if (moved.me.mode === 'FIELD' && enteredGaramDestination(current.me.storyPrologue, moved.me.storyPrologue,
+            current.map.id, current.me.position, moved.map.id, moved.me.position)) {
+          setSelected(null);
+          setStoryEntryGeneration(moved.generation);
+          return false;
+        }
         if (activatedStoryMarker(current.me.storyPrologue, moved.me.storyPrologue,
             current.map.id, current.me.position, moved.me.position)) {
           setStoryEntryGeneration(moved.generation);
@@ -601,7 +606,9 @@ export function App() {
     !readBattleActionSettings().busy && command("/v1/game/battle/commands", {
       action: {
         type,
+        battleId: battle?.id,
         turnId: battle?.turnId,
+        ...(battle?.rulesVersion === '1.4.0' && ['MOVE','ATTACK','SKILL'].includes(type) ? {endTurn:false} : {}),
         ...(requestedAutomaticState !== undefined ? { enabled: requestedAutomaticState } : {}),
         ...(targetId ? { targetId } : {}),
         ...(selectedActionIdentifier ? { actionId: selectedActionIdentifier } : {}),
@@ -962,7 +969,7 @@ export function App() {
               {!storyTravelDestination && state.me.storyPrologue?.markerRegion?.trigger==="exit" &&
                 <strong role="status">{state.me.storyPrologue.currentRequirement?.label}</strong>}
               {activeStoryDestination && state.me.storyPrologue && <div class="story-arrival-objective">
-                <strong>{t('journal.storyArrivalObjective', {objective:state.me.storyPrologue.objectiveLabel ?? ''})}</strong>
+                <strong>{t('journal.storyArrivalObjective', {objective:storyTravelLabel})}</strong>
                 {state.me.storyPrologue.arrivalReward && <p>{state.me.storyPrologue.arrivalReward.alreadyClaimed
                   ? t('journal.storyArrivalRewardClaimed') : t(state.me.storyPrologue.arrivalReward.status === 'PENDING' ? 'journal.storyArrivalRewardAlreadyPending' : 'journal.storyArrivalReward', {amount:state.me.storyPrologue.arrivalReward.moneyP})}</p>}
                 <button class="secondary compact" disabled={disabled || !!walking} onClick={() => {
@@ -974,7 +981,7 @@ export function App() {
               {selectedStoryDestination && storyTravelRoute && !walking && <div class="story-route-summary">
                 <div>
                 {!['RETURN_TO_OBJECTIVE', 'RETURN_TO_ENCOUNTER'].includes(state.me.storyPrologue?.objectiveAction ?? '') &&
-                  <strong>{state.me.storyPrologue?.objectiveLabel}</strong>}
+                  <strong>{storyTravelLabel}</strong>}
                 {state.me.storyPrologue?.observations?.map(finding => <p key={finding}>{finding}</p>)}
                 <p>{t('journal.storyRoute', {x:(storyTravelRoute.at(-1) ?? state.me.position).column,y:(storyTravelRoute.at(-1) ?? state.me.position).row,steps:storyTravelRoute.length,
                   fp:Math.ceil(fieldMovementEstimate(state.map,storyTravelRoute).expected)})}</p>
@@ -992,10 +999,11 @@ export function App() {
                     if (defeatId) setAcknowledgedDefeat(defeatId);
                     setStoryEntryGeneration(client.state.generation);
                   }
-                })}>{t('journal.confirmRoute')}</button>
+                })}>{activeGaramStep && !storyTravelRoute.length ? t('journal.garamResumeHere') : t('journal.confirmRoute')}</button>
+                {activeGaramStep && <button class="secondary compact" onClick={() => selectField(null)}>{t('field.clear')}</button>}
               </div>}
               {selectedStoryDestination && !storyTravelRoute && !walking && <div role="status">
-                <strong>{state.me.storyPrologue?.objectiveLabel}</strong>
+                <strong>{storyTravelLabel}</strong>
                 <p>{t('field.noApproach')}</p>
                 <button class="secondary compact" onClick={() => selectField(null)}>{t('field.clear')}</button>
               </div>}
@@ -1068,8 +1076,18 @@ export function App() {
                 setSelected(currentEntrancePosition);
               } : undefined}/>}
             {drawer === "story" && <section class="story-reader">{!state.me.storyProloguePending && !state.me.storyPrologue && <p>{t('journal.storyPremise')}</p>}
-              <StoryProloguePanel resumeFieldMovement={() => {
+              <StoryProloguePanel storyReadingBookmark={storyReadingBookmark} resumeFieldMovement={() => {
                 navigatePlayerPage('#/world');
+                if (activeGaramStep && activeStoryDestination) {
+                  if (state.map.id !== activeStoryDestination.mapId) {
+                    setSelectedWorldDestination(activeStoryDestination.mapId);
+                    setJournalDestinationOpen(false);
+                    setDrawer('worldMap');
+                    return;
+                  }
+                  if (!inWorld) pendingFieldFocus.current = activeStoryDestination;
+                  selectField(activeStoryDestination);
+                }
                 setDrawer(null);
               }} openQuestJournal={() => setDrawer("journal")} currentPlayerData={state.me} currentFieldMap={state.map} actionsAreDisabled={disabled || !!walking || !!fieldPlayback}
                 advanceStoryScene={async action => {

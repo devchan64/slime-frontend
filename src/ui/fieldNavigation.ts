@@ -1,3 +1,4 @@
+import {garamStep} from '../client/garamStep';
 import {isHealthDepleted} from '../client/health-state.mjs';
 import {findCityBuilding} from '../game/terrain/cityBuildings';
 import { findExpectedFieldRoute } from "./terrainMovementCost";
@@ -15,6 +16,9 @@ export function fieldRoute(start: Position, end: Position, map: State["map"]): P
 
 // 조우 복귀에는 도착 마커가 없어도 서버가 지정한 지역을 계속 안내한다.
 export function storyFieldDestination(progress: State['me']['storyPrologue']) {
+  const activeGaramStep = garamStep(progress);
+  if (activeGaramStep) return activeGaramStep.requestId && activeGaramStep.status !== 'COMPLETED'
+    ? activeGaramStep.region?.position : undefined;
   if (progress?.stage !== 'PLAY') return undefined;
   return progress.markerRegion || progress.objectiveAction === 'RETURN_TO_ENCOUNTER'
     || progress.objectiveAction === 'RETURN_TO_OBJECTIVE' ? progress.destination : undefined;
@@ -32,11 +36,29 @@ export function storyDestinationRoute(start: Position, end: Position, map: State
 
 /** 장면 진입 위치가 여러 칸이면 서버가 허용한 영역 전체를 경로 후보로 사용한다. */
 export function storyDestinationRegion(progress: State['me']['storyPrologue']): {mapId:string; cells:Position[]} | undefined {
+  const currentGaramRegion = garamStep(progress)?.region;
+  if (currentGaramRegion && storyFieldDestination(progress)) {
+    const {position, cells} = currentGaramRegion;
+    return {mapId: position.mapId, cells: cells ?? [position]};
+  }
   if (progress?.markerRegion) return progress.markerRegion;
   if (progress?.objectiveAction === 'RETURN_TO_OBJECTIVE' && progress.destination && progress.requiredPositionCells?.length) {
     return {mapId:progress.destination.mapId, cells:progress.requiredPositionCells};
   }
   return undefined;
+}
+
+export function reachedGaramDestination(progress: State['me']['storyPrologue'], mapId: string, position: Position) {
+  const currentGaramRegion = garamStep(progress) && storyDestinationRegion(progress);
+  return !!currentGaramRegion && currentGaramRegion.mapId === mapId
+    && currentGaramRegion.cells.some(cell => sameCell(cell, position));
+}
+
+export function enteredGaramDestination(before: State['me']['storyPrologue'], after: State['me']['storyPrologue'],
+  originMapId: string, origin: Position, destinationMapId: string, destination: Position) {
+  return garamStep(before)?.requestId === garamStep(after)?.requestId
+    && !reachedGaramDestination(before, originMapId, origin)
+    && reachedGaramDestination(after, destinationMapId, destination);
 }
 
 /** 서버가 승인한 마커 전환에서만 남은 자동 이동을 끊는다. */
@@ -111,6 +133,11 @@ export function encounterRoute(start: Position, target: Position, map: State["ma
 /** 실행 버튼과 같은 목적지 규칙으로 필드 경로만 미리 계산한다. */
 export function selectedFieldRoute(currentGameState: State, selectedFieldPosition: Position | null): Position[] | null {
   if (currentGameState.battle || currentGameState.me.mode !== 'FIELD' || !selectedFieldPosition) return null;
+  const currentStoryProgress = currentGameState.me.storyPrologue;
+  const currentGaramDestination = garamStep(currentStoryProgress) && storyFieldDestination(currentStoryProgress);
+  if (currentGaramDestination && currentGaramDestination.mapId === currentGameState.map.id && sameCell(selectedFieldPosition, currentGaramDestination))
+    return storyDestinationRoute(currentGameState.me.position, currentGaramDestination, currentGameState.map,
+      storyDestinationRegion(currentStoryProgress));
   const selectedCityBuilding = findCityBuilding(currentGameState.map.buildings,selectedFieldPosition);
   if (selectedCityBuilding) return fieldRoute(currentGameState.me.position,selectedCityBuilding.entrance,currentGameState.map);
   const selectedFieldMonster = currentGameState.monsters.find(currentMonsterState => currentMonsterState.state !== 'COOLDOWN'

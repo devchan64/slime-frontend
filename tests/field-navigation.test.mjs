@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 const {outputFiles}=await build({entryPoints:['src/ui/fieldNavigation.ts'],bundle:true,write:false,platform:'node',format:'esm'});
-const {storyFieldDestination,storyMovementLocked,arrivalAfterDirection,activatedStoryMarker,fieldRoute,encounterRoute,storyDestinationRoute,storyDestinationRegion,shouldConfirmStoryArrival}=await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
+const {enteredGaramDestination,reachedGaramDestination,storyFieldDestination,storyMovementLocked,arrivalAfterDirection,activatedStoryMarker,fieldRoute,encounterRoute,storyDestinationRoute,storyDestinationRegion,shouldConfirmStoryArrival}=await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
 test('복수 장면 진입 셀 중 가까운 곳과 차단되지 않은 곳을 안내한다',()=>{
  const currentMap={id:'broken-quarry',columns:25,rows:25,blocked:[]};
  const currentStart={column:19,row:17},currentDestination={mapId:currentMap.id,column:20,row:16};
@@ -122,4 +122,38 @@ test('스토리 경로 이동은 회복 잠금을 적용하고 제자리 도착 
  assert.equal(storyMovementLocked({hp:0,healthRecoveryPending:true},0),false);
  assert.equal(storyMovementLocked({hp:0,healthDepleted:false},1),false);
  assert.equal(storyMovementLocked({hp:13,healthRecoveryPending:false},1),false);
+});
+
+test('가람편 결계탑 도착은 서버 위치와 같은 진행 요청일 때 한 번만 감지하고 CONFIRM은 사용자에게 맡긴다',()=>{
+ const currentFieldMap={id:'meadow',columns:25,rows:25,blocked:[]};
+ const currentStartCell={column:17,row:9};
+ const currentTowerCell={mapId:'meadow',column:16,row:17};
+ const currentStoryStep={sceneId:'CS-GARAM-SC0003',stepId:'step-06',requestId:'req',status:'WAIT_EVENT',
+   op:'arrive',action:'CONFIRM',region:{position:currentTowerCell}};
+ assert.deepEqual(storyFieldDestination(currentStoryStep),currentTowerCell);
+ const currentStoryRoute=storyDestinationRoute(currentStartCell,currentTowerCell,currentFieldMap,storyDestinationRegion(currentStoryStep));
+ assert.equal(currentStoryRoute.length,9);
+ const currentArrivalCell=currentStoryRoute.at(-1);
+ assert.ok(reachedGaramDestination(currentStoryStep,'meadow',currentArrivalCell));
+ assert.equal(shouldConfirmStoryArrival(currentStoryStep,'meadow',currentArrivalCell,0),false);
+ const detectStoryArrival=(before,after,origin,map='meadow')=>enteredGaramDestination(before,after,'meadow',origin,map,currentArrivalCell);
+ assert.ok(detectStoryArrival(currentStoryStep,currentStoryStep,currentStartCell));
+ assert.ok(!detectStoryArrival(currentStoryStep,currentStoryStep,currentArrivalCell));
+ assert.ok(!detectStoryArrival(currentStoryStep,currentStoryStep,currentStartCell,'other'));
+ assert.ok(!detectStoryArrival(currentStoryStep,{...currentStoryStep,requestId:'new'},currentStartCell));
+ assert.ok(enteredGaramDestination(currentStoryStep,currentStoryStep,'other',currentArrivalCell,'meadow',currentArrivalCell));
+ for(const change of [{requestId:undefined},{status:'COMPLETED'},{region:undefined}])
+   assert.equal(storyFieldDestination({...currentStoryStep,...change}),undefined);
+});
+
+test('가람편 복수 칸은 접근 가능한 칸으로 안내하고 전투 시작은 자동 승인하지 않는다',()=>{
+ const currentFieldMap={id:'quarry',columns:5,rows:5,blocked:[{column:3,row:2}]};
+ const currentBattleStep={status:'WAIT_BATTLE',op:'battle',action:'BATTLE',requestId:'fight',
+   region:{position:{mapId:'quarry',column:3,row:2},cells:[{column:3,row:2},{column:2,row:2}]}};
+ const currentEntryRegion=storyDestinationRegion(currentBattleStep);
+ const currentEntryCell={column:2,row:2};
+ assert.deepEqual(storyDestinationRoute({column:1,row:2},storyFieldDestination(currentBattleStep),currentFieldMap,currentEntryRegion),[currentEntryCell]);
+ assert.deepEqual(storyDestinationRoute(currentEntryCell,storyFieldDestination(currentBattleStep),currentFieldMap,currentEntryRegion),[]);
+ assert.ok(reachedGaramDestination(currentBattleStep,'quarry',currentEntryCell));
+ assert.equal(shouldConfirmStoryArrival(currentBattleStep,'quarry',currentEntryCell,0),false);
 });

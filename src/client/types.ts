@@ -82,7 +82,7 @@ export type Battle = {
     moves: { position: Position; path: Position[]; cost: number; apCost?: number; apAfter?: number; conditionalAttacks?: {targetId:string;damage:number;minimumDamage?:number;apCost?:number}[]; expectedApCost?: number; maximumApCost?: number; attackRange: Position[]; attacks: { targetId: string; actualTargetId?: string; damage: number; minimumDamage?: number; apCost?: number }[] }[];
     attacks: { targetId: string; actualTargetId?: string; damage: number; minimumDamage?: number; apCost?: number }[];
   };
-  log: { unitId: string; action: string; turnId: number; at: number; enabled?: boolean;
+  log: { unitId: string; action: string; turnId: number; at?: number; enabled?: boolean;
          escortEffect?: import('./skillText').EscortEffect; intendedTargetId?: string;
          protectionEnded?: {actorId:string;targetId:string;reason:'expired'|'distance'|'down'|'finished'}[];
          executionId?:string; presentationVersion?:1; presentationMotion?:'melee'|'ranged'|'support'; actionId?: string; healing?:number; drainHealing?:number; presentationHitTimesMs?:number[]; presentationHits?:{id?:string;targetId?:string;outcome?:'hit'|'guarded'|'miss'|'immune'|'healing';targetHealthDepleted?:boolean;damage?:number; healing?:number}[]; damage?: number; targetId?: string; targetHp?: number; path?: Position[]; origin?: Position; position?: Position; facing?: WorldFacing; pathFacings?: WorldFacing[]; autoGuard?: boolean; apCost?: number; apAfter?: number; movementStopped?: boolean }[];

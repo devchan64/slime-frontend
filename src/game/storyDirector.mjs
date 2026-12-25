@@ -209,7 +209,8 @@ export function observedStoryReturn(previous,next){
   const result=next?.me?.lastResult;
   if(!previous?.battle||next?.battle||next?.me?.mode!=='FIELD'||previous.generation!==next.generation||
      previous.me.id!==next.me.id||result?.result!=='WIN'||result.battleId!==previous.battle.id||
-     !result.storySceneId||result.storySceneId!==previous.me.storyPrologue?.sceneId||
+     !result.storySceneId||(previous.battle.storySceneId&&previous.battle.storySceneId!==result.storySceneId)||
+     result.storySceneId!==previous.me.storyPrologue?.sceneId||
      result.storySceneId!==next.me.storyPrologue?.sceneId)return null;
   return previous.me.storyPrologue;
 }

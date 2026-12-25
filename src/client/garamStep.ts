@@ -1,8 +1,12 @@
 import type {StoryPlaybackScreen} from '../ui/StoryScreenPlayer';
 import type {Position} from './types';
 
+// 모달이 닫혀도 같은 플레이어의 같은 서버 요청 안에서만 읽던 위치를 유지한다.
+export type StoryReadingBookmark = {current: {key:string; page:number} | null};
+
 type Option = {id:string; label:string};
 export type GaramStep = {
+  recommendedPower?:number; releaseEnd?:boolean; finishLabel?:string;
   readingTurns?:StoryPlaybackScreen['readingTurns']; speakerPortrait?:string;
   sceneId:string; stepId:string; requestId?:string; status:string; op?:string; action?:string;
   text?:string; actor?:string; url?:string; durationMs?:number; label?:string; objective?:string;

@@ -1,4 +1,4 @@
-import {garamStep} from '../client/garamStep';
+import {garamStep, type StoryReadingBookmark} from '../client/garamStep';
 import {GaramStepPanel} from './GaramStepPanel';
 import {StoryEventMaze} from './StoryEventMaze';
 import {protagonistName} from '../client/protagonist';
@@ -57,7 +57,8 @@ const STORY_MISSING_TRANSLATION = {
 
 
 
-export function StoryProloguePanel({currentPlayerData, currentFieldMap, actionsAreDisabled, advanceStoryScene, openQuestJournal, resumeFieldMovement}: {
+export function StoryProloguePanel({currentPlayerData, currentFieldMap, actionsAreDisabled, advanceStoryScene, openQuestJournal, resumeFieldMovement, storyReadingBookmark}: {
+  storyReadingBookmark?: StoryReadingBookmark;
   currentPlayerData: State['me']; currentFieldMap: State['map']; actionsAreDisabled: boolean;
   resumeFieldMovement: () => void;
   openQuestJournal: () => void;
@@ -165,17 +166,19 @@ export function StoryProloguePanel({currentPlayerData, currentFieldMap, actionsA
     <StoryEventMaze maze={maze} disabled={sceneActionsDisabled} move={submitSceneAction}/>
     {currentStoryError && <p role="alert">{noticeText(currentStoryError, locale, t)}</p>}
   </>;
-  return <section class="story-scene" aria-live="polite">
+  const currentSceneNumber = step?.sceneId?.match(/^CS-GARAM-SC00(\d{2})$/)?.[1];
+  return <section class={step ? 'story-scene garam-reader' : 'story-scene'} aria-live="polite">
     {step?.op !== 'show' && <div class="story-scene-heading">
       <small>{currentPlayerData.worldSeries?.progress && currentPlayerData.worldSeries.progress.number > 1 ? t('player.storyNumber', {number:currentPlayerData.worldSeries.progress.number}) : t('journal.storyChapter')}</small>
-      <h3>{currentSceneProgress?.title ?? (!step || step.sceneId === 'CS-GARAM-SC0001' ? t('journal.sceneTitle') : step.region?.label)}</h3>
+      <h3>{currentSceneNumber && <span class="garam-number">1-{currentSceneNumber} </span>}{currentSceneProgress?.title ?? (!step || step.sceneId === 'CS-GARAM-SC0001' ? t('journal.sceneTitle') : step.region?.label)}</h3>
     </div>}
-    {step ? <>
-    <GaramStepPanel key={step.requestId ?? step.status} step={step} hero={protagonistName(currentPlayerData,locale,t('common.heroName'))}
+    {step ? <div class="garam-content" key={step.requestId ?? step.status}>
+    <GaramStepPanel key={step.requestId ?? step.status} step={step}
+      storyReadingBookmark={storyReadingBookmark} currentPlayerId={currentPlayerData.id} hero={protagonistName(currentPlayerData,locale,t('common.heroName'))}
       disabled={sceneActionsDisabled} failed={!!currentStoryError} submit={submitSceneAction}
       position={currentPlayerData.position} mapId={currentFieldMap.id} resume={resumeFieldMovement}/>
     {currentStoryError && <p role="alert">{noticeText(currentStoryError,locale,t)}</p>}
-    </> : <>
+    </div> : <>
     {currentSceneProgress?.stage !== 'PLAY' && currentSceneProgress?.illustration && <img key={currentSceneProgress.illustration} src={(import.meta.env.VITE_API_BASE_URL || '') + currentSceneProgress.illustration}
       alt={t(currentSceneProgress.presentation?.illustrationLabel === 'cargoImage' ? 'journal.cargoImage' : 'journal.forkImage')}
       style={{width:'100%', maxHeight:'32vh', objectFit:'contain'}} />}

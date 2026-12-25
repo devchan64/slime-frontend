@@ -511,7 +511,7 @@ test('공개 가람편의 현재 화면은 대사, 인물, 장면 삽화와 선�
     const panel=renderOpeningPanel({achievementSeasonId:'initial', storyProloguePending:true,
       storyPrologue:{sceneId:'CS-GARAM-SC0001',stepId:'step',requestId:'scene:1',...step}},
       async action=>actions.push(action));
-    assert.equal(panel.props.class,'story-scene');
+    assert.equal(panel.props.class,'story-scene garam-reader');
     assert.ok(findStoryNode(panel,node=>node.props?.class==='story-scene-heading'));
     assert.ok(findStoryNode(panel,node=>node.props?.class==='story-resources'));
     const projected=findStoryNode(panel,node=>node.props?.step?.requestId==='scene:1');
@@ -527,10 +527,51 @@ test('공개 가람편의 현재 화면은 대사, 인물, 장면 삽화와 선�
   assert.equal(dialogue.props.currentStoryScreen.speakerPortrait,'/portrait');
   assert.deepEqual(dialogue.props.currentStoryScreen.propImage,{...image,kind:'scene'});
   assert.deepEqual(dialogue.props.currentStoryScreen.readingTurns,readingTurns);
+  const completeScenePanel=render({status:'WAIT_EVENT',op:'complete',action:'CONFIRM',objective:'일행 합류'});
+  assert.equal(completeScenePanel.props.primaryStoryAction.label,'journal.garamNextScene');
+  assert.ok(findStoryNode(completeScenePanel,node=>node.props?.class==='garam-summary'));
+  assert.match(JSON.stringify(completeScenePanel.props.children),/일행 합류/);
+  const finalScenePanel=render({status:'WAIT_EVENT',op:'complete',action:'CONFIRM',releaseEnd:true});
+  assert.equal(finalScenePanel.props.primaryStoryAction.label,'journal.garamFinishStory');
+  const battleScenePanel=render({status:'WAIT_BATTLE',op:'battle',action:'BATTLE',objective:'수레 통과',recommendedPower:45});
+  assert.equal(battleScenePanel.props.primaryStoryAction.label,'journal.garamBattle');
+  assert.match(JSON.stringify(battleScenePanel.props.children),/storyRecommendedPower/);
+  assert.match(JSON.stringify(battleScenePanel.props.children),/수레 통과/);
   const choices=render({status:'WAIT_CHOICE',op:'choice',options:[{id:'B',label:'잡기'},{id:'A',label:'묶기'}]});
   assert.deepEqual(choices.props.currentStoryScreen.options,{B:'잡기',A:'묶기'});
   assert.deepEqual(choices.props.currentStoryScreen.optionOrder,['B','A']);
   await choices.props.onStoryAction('B');
   assert.deepEqual(actions,['B']);
   assert.equal(requiresStoryAction({mode:'FIELD',storyProloguePending:true,storyPrologue:{status:'COMPLETED'}}),false);
+});
+
+test('가람편 이동 전 읽은 대사는 현장에 도착해도 반복하지 않고 플레이어와 요청이 바뀌면 초기화한다',()=>{
+ const storyReadingBookmark={current:null};
+ const submittedStoryActions=[];
+ const currentTowerPosition={mapId:'meadow',column:16,row:17};
+ const renderCurrentStep=(position,playerId='hero',requestId='request')=>{
+   const currentStoryPanel=StoryProloguePanel({storyReadingBookmark,currentFieldMap:{id:'meadow'},
+     currentPlayerData:{id:playerId,position,mode:'FIELD',achievementSeasonId:'initial',storyScriptVersion:2,
+       storyPrologue:{sceneId:'CS-GARAM-SC0003',stepId:'step-06',requestId,status:'WAIT_EVENT',op:'arrive',
+         region:{position:currentTowerPosition,label:'결계탑 휴식처로 간다'},action:'CONFIRM',
+         readingTurns:[{speaker:'도윤',line:'탑까지 누가 먼저 가나 볼까?'},{speaker:'가람',line:'이러다 꼴찌 하겠는데요?'}]}},
+     actionsAreDisabled:false,resumeFieldMovement:()=>submittedStoryActions.push('preview'),
+     advanceStoryScene:async action=>submittedStoryActions.push(action),openQuestJournal:()=>{}});
+   const currentStepNode=findStoryNode(currentStoryPanel,node=>node.props?.step?.requestId===requestId);
+   const currentScreenNode=findStoryNode(currentStepNode.type(currentStepNode.props),node=>node.type===StoryScreenPlayer);
+   return StoryScreenPlayer(currentScreenNode.props);
+ };
+ const findStoryText=(view,text)=>findStoryNode(view,node=>node.props?.children===text);
+ const currentStartPosition={column:17,row:9};
+ for(const currentStoryLine of ['탑까지 누가 먼저 가나 볼까?','이러다 꼴찌 하겠는데요?']){
+   const currentStoryView=renderCurrentStep(currentStartPosition);
+   assert.ok(findStoryText(currentStoryView,currentStoryLine));
+   findStoryText(currentStoryView,'journal.nextLine').props.onClick();
+ }
+ findStoryText(renderCurrentStep(currentStartPosition),'journal.storyShowArrival').props.onClick();
+ const currentArrivalView=renderCurrentStep(currentTowerPosition);
+ assert.ok(findStoryText(currentArrivalView,'결계탑 휴식처로 간다'));
+ assert.deepEqual(submittedStoryActions,['preview']);
+ assert.ok(findStoryText(renderCurrentStep(currentTowerPosition,'other'),'탑까지 누가 먼저 가나 볼까?'));
+ assert.ok(findStoryText(renderCurrentStep(currentTowerPosition,'hero','next'),'탑까지 누가 먼저 가나 볼까?'));
 });

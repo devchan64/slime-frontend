@@ -336,6 +336,7 @@ export function BattlePanel({ me, battle, actor, selected, disabled, select, exe
         {event.path?.length ? ` · ${t('battle.logMove',{path:event.path.map(p => `(${p.column}, ${p.row})`).join(' → ')})}` : ""}{event.apCost !== undefined && event.apAfter !== undefined ? ` · ${t('battle.apPreview',{cost:event.apCost,remaining:event.apAfter})}` : ''}{event.movementStopped ? ` · ${t('battle.terrainMovementStopped')}` : ''}{event.autoGuard ? ` · ${t('battle.autoGuard')}` : ""}{event.intendedTargetId && ' · ' + t('battle.interceptedFor',{name:name(event.intendedTargetId)})}
         {event.targetId && (event.escortEffect
           ? ' · ' + t('battle.' + event.escortEffect.replace(/_([a-z])/g, (_, letter) => letter.toUpperCase())) + ' → ' + name(event.targetId)
+          : event.damage == null ? ' → ' + name(event.targetId)
           : t('battle.logDamage',{name:name(event.targetId),damage:String(event.damage)}))}
         {event.protectionEnded?.map(end => <span> · {name(end.actorId)} → {name(end.targetId)} · {t('battle.release' + end.reason[0].toUpperCase() + end.reason.slice(1))}</span>)}</li>)}
     </ol>{battle.log.length === 0 && <p>{t('battle.emptyLog')}</p>}</section>

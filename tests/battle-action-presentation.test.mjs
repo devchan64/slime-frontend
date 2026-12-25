@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 import {readFile} from 'node:fs/promises';
 const {outputFiles}=await build({entryPoints:['src/game/battle/actionTimeline.ts'],bundle:true,write:false,platform:'node',format:'esm'});
-const {resolveHitHealthChange,advancePresentationHitClock,advanceBattleReaction,advanceBattlePlayback,prepareBattlePlayback,sampleBattleActionClock,sampleBattleHitPlayback,planBattleActionPlayback,shouldPlayBattleHurt,sampleBattleActorPlayback,samplePresentationResultTransition,hasPresentationPlaybackCompleted,BattleActionTimeline,calculatePresentationReactionOffset,selectPresentationReactionResult,resolvePresentationHitMarkers,formatPresentationHitResult,resolveActionHitTimes,collectCrossedHitIndices,transformSpriteHitPoint}=await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
+const {withFinalAction,resolveHitHealthChange,advancePresentationHitClock,advanceBattleReaction,advanceBattlePlayback,prepareBattlePlayback,sampleBattleActionClock,sampleBattleHitPlayback,planBattleActionPlayback,shouldPlayBattleHurt,sampleBattleActorPlayback,samplePresentationResultTransition,hasPresentationPlaybackCompleted,BattleActionTimeline,calculatePresentationReactionOffset,selectPresentationReactionResult,resolvePresentationHitMarkers,formatPresentationHitResult,resolveActionHitTimes,collectCrossedHitIndices,transformSpriteHitPoint}=await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
 
 test('공통 재생 계획은 마지막 타격과 피격 시트 길이를 종료 시각에 반영한다',()=>{
  const plan=prepareBattlePlayback({frameDurations:[100,100,100,100],hasAttackClip:false,humanSlash:false,result:{presentationHitTimesMs:[50,250],presentationHits:[{outcome:'hit'},{outcome:'hit'}]},layoutDuration:100,recoveryDuration:100,effectDuration:200,hurtDuration:600});
@@ -497,4 +497,24 @@ test('초보 길드원 NPC는 전투와 관전에서 창 준비와 피격 시트
   const plan=target=>planActionSheets('human',undefined,'human',result,undefined,'human',target);
   assert.equal(plan(battle).hurtDuration,833);
   assert.equal(plan(undefined).hurtDuration,0);
+});
+
+test('정산 타격은 이전 전투를 변경하지 않고 한 번만 재생하고 재접속하면 건너뛴다',()=>{
+  const before={id:'sample',units:[{id:'hero',hp:9,side:'ally'},{id:'slime',hp:1,side:'enemy'}],log:[]};
+  const action={executionId:'sample:9',turnId:4,unitId:'hero',targetId:'slime',action:'ATTACK',damage:3,
+    presentationVersion:1,presentationHits:[{id:'sample:9:0',targetId:'slime',outcome:'hit',damage:3,targetHealthDepleted:true}]};
+  const after=withFinalAction(before,action);
+  assert.equal(before.units[1].hp,1);
+  assert.equal(after.units[1].hp,0);
+  assert.equal(after.units[1].healthDepleted,true);
+  assert.equal(withFinalAction(before,{...action,targetId:'absent'}),before);
+  const duplicate=withFinalAction(after,{...action,at:123});
+  assert.equal(duplicate.log.length,1);
+  const timeline=new BattleActionTimeline();
+  for(const state of [before,after,duplicate])timeline.synchronizeActionResults(state,'session',true);
+  assert.equal(timeline.pendingActionEntries.length,1);
+  assert.equal(timeline.pendingActionEntries[0].targetSnapshot.hp,1);
+  assert.equal(resolvePresentationHitMarkers([100,120],action)[0].result.targetHealthDepleted,true);
+  timeline.synchronizeActionResults(after,'reconnect',true);
+  assert.equal(timeline.pendingActionEntries.length,0);
 });

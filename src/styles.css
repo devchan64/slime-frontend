@@ -1674,3 +1674,69 @@ label > input:is([type="checkbox"], [type="radio"]) { width: auto; min-height: 0
 .story-defeat-guide > div { flex:1 0 100%; }
 .story-defeat-guide p { margin:4px 0; line-height:1.45; }
 .story-defeat-guide button { min-height:44px; margin:0; }
+
+/* 가람편은 같은 화면에서 장면을 넘겨도 제목과 하단 도구가 움직이지 않는다. */
+.world-drawer[open]:has(.garam-reader) {
+  display: flex;
+  flex-direction: column;
+  height: min(46rem, calc(100dvh - 24px));
+  overflow: auto;
+}
+.world-drawer:has(.garam-reader) > .story-reader,
+.story-reader .garam-reader {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.garam-reader .story-scene-heading { flex: none; }
+.garam-number, .garam-summary strong { color: var(--brand-primary); }
+.garam-reader .story-resources { flex: none; max-height: 24dvh; overflow: auto; }
+.garam-content {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1;
+  min-height: 6rem;
+  overflow: auto;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+  line-height: 1.55;
+}
+.garam-content > * { flex: none; }
+.garam-content > .story-image-trigger {
+  height: min(30dvh, 17rem);
+  overflow: hidden;
+  border-radius: .65rem;
+}
+.garam-content > .story-image-trigger > img {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: contain;
+}
+.garam-content .story-dialogue-turn { display: contents; }
+.garam-content .story-speaker-line, .garam-summary {
+  flex: none;
+  padding: .75rem;
+  border-radius: .75rem;
+  background: #18383e;
+}
+.garam-summary { margin-block: auto; border-inline-start: 3px solid var(--brand-primary); }
+.garam-summary p { margin-top: .5rem; }
+.garam-content > button:not(.story-image-trigger),
+.garam-content .story-dialogue-turn > button,
+.garam-content > .story-screen-choices {
+  order: 1;
+  flex: none;
+  margin-top: auto;
+  width: 100%;
+  min-height: 48px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.garam-content > [role="alert"] { order: 2; }
+@media (max-height: 480px) {
+  .world-drawer[open]:has(.garam-reader) { padding: 8px; }
+  .garam-content > .story-image-trigger { height: 24dvh; }
+}

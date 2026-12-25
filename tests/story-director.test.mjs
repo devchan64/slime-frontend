@@ -124,6 +124,7 @@ test('only the observed story victory may start return direction',()=>{
   const lastResult={result:'WIN',battleId:'a',storySceneId:'story'};
   const end={generation:2,me:{...me,mode:'FIELD',lastResult}};
   assert.equal(observedStoryReturn(start,end),me.storyPrologue);
+  assert.equal(observedStoryReturn({...start,battle:{id:'a',storySceneId:'other'}},end),null);
   for(const patch of [{result:'LOSE'},{result:'SURRENDER'},{battleId:'b'},{storySceneId:'other'}])
     assert.equal(observedStoryReturn(start,{...end,me:{...end.me,lastResult:{...lastResult,...patch}}}),null);
   assert.equal(observedStoryReturn(start,{...end,generation:3}),null);
@@ -273,4 +274,17 @@ test('only the followed actor clears scenery and returns to ground depth after p
   assert.equal(storyActorDepth(follow,'other',300,10000),300);
   assert.equal(storyActorDepth({...follow,mode:'pan'},'guide',300,10000),300);
   assert.equal(storyActorDepth(null,'guide',300,10000),300);
+});
+
+test('같은 전투 승리 후 지정된 필드 연출만 한 번 연결하고 대사 단계는 바로 반환한다',()=>{
+  const base={mapId:'field',anchors:{entry:[1,2]},cast:{}};
+  const me={id:'hero',storyPrologue:{sceneId:'story',beatIndex:1,fieldStage:base}};
+  const start={generation:2,battle:{id:'a',storySceneId:'story'},me};
+  const next={sceneId:'story',beatIndex:2,fieldStage:{...base,cast:{guide:{anchor:'entry',direction:'left'}},directions:[enter]}};
+  const end={generation:2,me:{...me,mode:'FIELD',storyPrologue:next,lastResult:{result:'WIN',battleId:'a',storySceneId:'story'}}};
+  const previous=observedStoryReturn(start,end);
+  const direction=confirmedDirection(previous,next,0,null,field);
+  assert.ok(direction);
+  assert.equal(confirmedDirection(next,next,1,direction,field),direction);
+  assert.equal(confirmedDirection(previous,{...next,fieldStage:base},0,null,field),null);
 });

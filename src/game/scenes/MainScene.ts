@@ -40,7 +40,8 @@ import { updateBoardActorSprite } from "../animation/walkingActors";
 import { calculateRestExitDuration, calculateFieldIdleDuration } from "../animation/idleActors";
 import type {Notice} from '../../client/notice';
 import {createRenderContentSignature} from '../terrain/renderContentSignature';
-import {selectedFieldRoute} from '../../ui/fieldNavigation';
+import {garamStep} from '../../client/garamStep';
+import {selectedFieldRoute, storyDestinationRegion} from '../../ui/fieldNavigation';
 import { screenFacing, resolveActorSpriteMirror, resolveActorArtworkDirection, HUMAN_SCREEN_DIRECTION, type WorldFacing } from "../animation/facing";
 import { pickBattleTarget, pickActorPosition, type ActorPickRegion } from '@slime/engine/actor/actorPicking';
 import {BattleMotion} from '../terrain/battleMotion';
@@ -53,6 +54,7 @@ import { prepareTerrain, overlayCells, type TerrainPlan } from '../terrain/rende
 import Phaser from "phaser";
 import {drawFieldCellObjects,resolveBillboardGroundDepth,FIELD_RENDER_METRICS} from '../../../packages/field-renderer/field-renderer.mjs';
 import {MAP_ORIGIN} from '../terrain/elevation';
+import { withFieldPlayerActor } from "../terrain/fieldMotion";
 import type { State, Position } from "../../client/types";
 import { buildMeadowRoad, fieldTerrainAt } from "../terrain/meadow";
 import { createTerrainAtlas, preloadTerrain, resolveGrassFrameForMap, resolveTownGroundFrame,resolveReedFrameForMap,resolvePavingFrameForMap, TERRAIN_ATLAS } from "../terrain/textures";
@@ -907,6 +909,7 @@ export class MainScene extends Phaser.Scene {
     }
   }
   setState(s: State, observedReturn?:State['me']['storyPrologue']|null) {
+    s = withFieldPlayerActor(s);
     validateSceneCostumeReferences(s);
     if (!this.state || this.state.location.id !== s.location.id || this.state.generation !== s.generation || this.state.epoch !== s.epoch || Boolean(this.state.battle) !== Boolean(s.battle))
       this.fieldRestAnimation.resetRestAnimations();
@@ -1466,7 +1469,8 @@ export class MainScene extends Phaser.Scene {
       const currentReturnDestination = ['RETURN_TO_ENCOUNTER', 'RETURN_TO_OBJECTIVE'].includes(currentStoryProgress?.objectiveAction ?? '')
         ? currentStoryProgress?.destination : undefined;
       // 복귀 안내는 현재 활성 도착 영역이 아닐 수 있으므로 이동 목표만 표시한다.
-      const currentStoryMarker = currentStoryProgress?.markerRegion ?? (currentReturnDestination
+      const currentStoryMarker = garamStep(currentStoryProgress) ? storyDestinationRegion(currentStoryProgress)
+        : currentStoryProgress?.markerRegion ?? (currentReturnDestination
         ? {mapId:currentReturnDestination.mapId, cells:[currentReturnDestination]} : undefined);
       if (currentStoryMarker?.mapId === s.map.id) {
         for (const currentMarkerCell of currentStoryMarker.cells) {

@@ -66,3 +66,26 @@ test('초보 길드원의 창 찌르기는 전투와 관전에서 같은 창 공
     assert.equal(plan.attack?.animation.data.animationId,'character.guild-novice.attack');
   }
 });
+
+test('인간형 스토리 적은 한 칸에 배치되고 전용 준비·공격·피격 시트를 사용한다',async()=>{
+  const currentActorBundle=await build({stdin:{resolveDir:process.cwd(),contents:`
+    export {actorSize} from './src/game/terrain/sizes';
+    export {battleMonsterAppearance,spectatorActorKind} from './src/game/battle/unitAppearance';
+    export {monsterSheetId} from './src/game/animation/monsterProfiles';
+  `},bundle:true,write:false,platform:'node',format:'esm'});
+  const {actorSize,battleMonsterAppearance,spectatorActorKind,monsterSheetId}=await import(
+    'data:text/javascript;base64,'+Buffer.from(currentActorBundle.outputFiles[0].contents).toString('base64'));
+  for(const currentActorId of ['guard','captain','pursuer']){
+    const currentEnemyUnit={side:'enemy',storyOpponent:true,appearance:'human',sizeClass:'medium',monsterTypeId:currentActorId};
+    const currentActorAppearance=battleMonsterAppearance(currentEnemyUnit);
+    assert.equal(actorSize(currentActorAppearance).tiles,1);
+    assert.equal(actorSize(currentActorAppearance).scale,1);
+    assert.equal(spectatorActorKind(currentEnemyUnit),currentActorId);
+    const currentSheetId=monsterSheetId(currentActorAppearance.monsterTypeId,currentActorAppearance.sizeClass);
+    for(const currentBattleAction of ['ready','attack','hurt']){
+      const currentSheetPath=metadata.registeredMonsterBattleSheetPath(currentSheetId,currentBattleAction);
+      assert.ok(currentSheetPath.includes('/'+currentActorId+'/'),currentSheetPath);
+      await access('../slime-assets/'+currentSheetPath);
+    }
+  }
+});
