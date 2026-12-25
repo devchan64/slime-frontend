@@ -1737,10 +1737,10 @@ files:
   sha256: d26210cfe328fdab385daa4ff256ff2b1877eb6e9700fc47e4bf566c47fe161f
 - path: assets/characters/doyun/animations/attack/attack-v1.png
   source_path: assets/characters/doyun/animations/attack/attack-v1.png
-  sha256: 3260136697273ac35d249ce41cbdc5b4988e4aaf07c4404ba84decec8f2cb99d
+  sha256: 5d0d1c6d4674a102fb79be7f96a2b33e58aa651ce3ff57aee95d584c9f9eedb9
 - path: assets/characters/doyun/animations/attack/attack-v1.animation.json
   source_path: assets/characters/doyun/animations/attack/attack-v1.animation.json
-  sha256: 256ec9a0c40e5fe497806d67f87853bbc102614aab40f4703c7b3fb32edf96c1
+  sha256: ae9c50bebe9f5a41b86853e46ecaeed5e0f9fcaf6dfd984e63ca35eec7a1c027
 - path: assets/monsters/registered/captain/attack-v1/sheet.png
   source_path: assets/sprites/monsters/registered/captain/attack-v1/sheet.png
   sha256: 6ab697f4b209906dcfd2c715a1766aff5f0758adcccc4b8664b7b35aa2f43cdb
