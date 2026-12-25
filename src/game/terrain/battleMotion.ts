@@ -15,10 +15,13 @@ export class BattleMotion {
   clear(){this.space='';this.logCount=0;this.positions.clear();this.tracks.clear();this.livingAllyIds.clear();this.allyExitEffects.clear();}
   sync(space:string,battle:Battle|null,project:(p:Position, battleUnitIdentifier?: string)=>Point,now:number){
     if(!battle){this.clear();return;}
-    if(space!==this.space || battle.log.length<this.logCount){
-      this.clear();this.space=space;this.logCount=battle.log.length;
+    const offset=battle.logOffset ?? 0;
+    const total=offset+battle.log.length;
+    // 수신 공백으로 경로가 끊겼다면 현재 위치를 새 기준점으로 삼는다.
+    if(space!==this.space || total<this.logCount || offset>this.logCount){
+      this.clear();this.space=space;this.logCount=total;
     }
-    for(const event of battle.log.slice(this.logCount)){
+    for(const event of battle.log.slice(this.logCount-offset)){
       if(event.action!=='MOVE' || !event.path?.length)continue;
       if (event.pathFacings !== undefined) {
         if (event.pathFacings.length !== event.path.length) throw new Error('이동 경로와 구간별 방향 개수가 다릅니다.');
@@ -38,7 +41,7 @@ export class BattleMotion {
       this.tracks.set(event.unitId,{points,started:currentMovementStart,animationStartedAt:currentMotionTrack?.animationStartedAt ?? (previousMotionTrack ? calculateResumedAnimationStart(now, previousMotionTrack.started, previousMotionTrack.animationStartedAt, previousMotionTrack.points.length - 1) : now),segmentWorldFacings});
       this.positions.set(event.unitId,event.path[event.path.length-1]);
     }
-    this.logCount=battle.log.length;
+    this.logCount=total;
     // 초회 접속과 중복 수신은 제외하고 생존 → 전투불능 전환만 기록한다.
     for (const currentBattleUnit of battle.units) {
       this.positions.set(currentBattleUnit.id, {...currentBattleUnit.position});

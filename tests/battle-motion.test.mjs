@@ -217,3 +217,31 @@ test('공격 전환은 마지막 칸 도착 후 90ms까지 기다리며 다른 �
  assert.equal(motion.isSettling('hero',arrival+89),true);
  assert.equal(motion.isSettling('hero',arrival+90),false);
 });
+
+test('최근 50건의 길이가 같아도 새 이동만 재생하고 누락 구간에서는 순간이동을 보간하지 않는다',()=>{
+ const tracker=new BattleMotion();
+ const history=Array(50).fill(attack);
+ const initial={...state(start,history),logOffset:7};
+ const latest={...state(end,[...history.slice(1),{...move,pathFacings:['column_positive','row_positive']}]),logOffset:8};
+ tracker.sync('a',initial,point,0);
+ tracker.sync('a',latest,point,10);
+ tracker.sync('a',latest,point,20);
+ assert.equal(tracker.currentWorldFacing('hero',20),'column_positive');
+ assert.equal(tracker.movementElapsedMilliseconds('hero',20),10);
+ assert.equal(tracker.currentWorldFacing('hero',10+movementTileDuration),'row_positive');
+ tracker.sync('a',{...latest,logOffset:100},point,30);
+ assert.equal(tracker.isMovementActive('hero',30),false);
+});
+
+test('50건 이후 이동 다음의 공격도 한 번만 재생한다',async()=>{
+ const bundle=await build({entryPoints:['src/game/battle/actionTimeline.ts'],bundle:true,write:false,platform:'node',format:'esm'});
+ const {BattleActionTimeline}=await import('data:text/javascript;base64,'+Buffer.from(bundle.outputFiles[0].text).toString('base64'));
+ const timeline=new BattleActionTimeline();
+ const battle={id:'sample',units:[{id:'hero'},{id:'enemy'}],log:Array(50).fill(move)};
+ timeline.synchronizeActionResults(battle,'session',true);
+ const next={...battle,logOffset:1,log:[...battle.log.slice(1),attack]};
+ timeline.synchronizeActionResults(next,'session',true);
+ timeline.synchronizeActionResults(next,'session',true);
+ assert.equal(timeline.pendingActionEntries.length,1);
+ assert.equal(timeline.pendingActionEntries[0].executionIdentifier,'session:sample:50');
+});

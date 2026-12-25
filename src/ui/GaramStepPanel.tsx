@@ -18,7 +18,8 @@ const companionRoleLabels = {
   guardOnly: 'journal.guardRole',
 } as const;
 
-export function GaramStepPanel({readingPlayback, preparationControls, needsRecovery=false, resting, step, hero, disabled, failed, submit, position, mapId, resume, storyReadingBookmark, currentPlayerId}:{
+export function GaramStepPanel({entryCell, readingPlayback, preparationControls, needsRecovery=false, resting, step, hero, disabled, failed, submit, position, mapId, resume, storyReadingBookmark, currentPlayerId}:{
+  entryCell?:Position;
   readingPlayback?:ReadingPlayback;
   needsRecovery?:boolean;
   preparationControls?:import('preact').ComponentChildren;
@@ -30,6 +31,8 @@ export function GaramStepPanel({readingPlayback, preparationControls, needsRecov
   const [loaded,setLoaded]=useState(false);
   const [broken,setBroken]=useState(false);
   const region=step.region;
+  const destination=entryCell ?? region?.position;
+  const multipleEntries=(region?.cells?.length ?? 0)>1;
   const inspectionIsComplete = step.action === FINISH_STORY_INSPECTION;
   const inspectionHeadingRef = useRef<HTMLHeadingElement>(null);
   useEffect(()=>{
@@ -125,7 +128,14 @@ export function GaramStepPanel({readingPlayback, preparationControls, needsRecov
         </div>
       </section> : objective && <p><strong>{t('journal.garamObjective')} · </strong>{objective}</p>}
       {(away || step.op===BATTLE_STEP) && currentActionLabel && currentActionLabel !== objective && <p>{currentActionLabel}</p>}
-      {region && !stage && <p><strong>{t('journal.garamDestination')} · </strong>{indoorName ? t(indoorName) : <>{region.mapNameTranslations?.[locale] ?? region.mapNameTranslations?.ko ?? region.position.mapId} ({region.position.column}, {region.position.row})</>}</p>}
+      {region && destination && !stage && <p>
+        <strong>{t('journal.garamDestination')} · </strong>
+        {indoorName ? t(indoorName) : <>
+          {region.mapNameTranslations?.[locale] ?? region.mapNameTranslations?.ko ?? region.position.mapId}
+          {(!multipleEntries || entryCell) && <> ({destination.column}, {destination.row})</>}
+          {multipleEntries && <> · {t(entryCell ? (away ? 'journal.garamRouteEntry' : 'journal.garamReachedEntry') : 'journal.garamMultipleEntries')}</>}
+        </>}
+      </p>}
       {returnToRest && !needsRecovery && <p role="status" class="is-warning">{t('journal.stopRestBeforeBattle')}</p>}
       {!!step.companions?.length && <p>
         <strong>{t('journal.storyCompanions')} · </strong>

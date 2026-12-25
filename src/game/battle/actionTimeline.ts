@@ -27,22 +27,24 @@ const AUTOMATIC_PRESENTATION_SPEED_MULTIPLIER = 2;
 /** 누적 로그의 위치는 전투 내 불변 실행 식별자다. 최초 스냅샷은 기준점으로만 사용한다. */
 export class BattleActionTimeline {
   private currentBattleIdentity = '';
-  private previousLogRecords:Battle['log'] = [];
+  private observedActionCount = 0;
   private observedExecutionIdentifiers=new Set<string>();
   private previousUnitRecords = new Map<string,Unit>();
   readonly pendingActionEntries:BattleActionEntry[] = [];
   synchronizeActionResults(currentBattleState:Battle|null,currentSessionIdentity:string,currentPresentationEnabled:boolean){
     if(!currentBattleState){this.clearActionTimeline();return;}
     const currentBattleIdentity=`${currentSessionIdentity}:${currentBattleState.id}`;
-    if(currentBattleIdentity!==this.currentBattleIdentity || currentBattleState.log.length<this.previousLogRecords.length){
+    const offset=currentBattleState.logOffset ?? 0;
+    const total=offset+currentBattleState.log.length;
+    if(currentBattleIdentity!==this.currentBattleIdentity || total<this.observedActionCount || offset>this.observedActionCount){
       this.clearActionTimeline();this.currentBattleIdentity=currentBattleIdentity;
-      this.previousLogRecords=currentBattleState.log.slice();
+      this.observedActionCount=total;
       for(const currentInitialResult of currentBattleState.log)if(currentInitialResult.executionId)this.observedExecutionIdentifiers.add(currentInitialResult.executionId);
     }
     const currentUnitRecords=new Map(currentBattleState.units.map(currentUnitRecord=>[currentUnitRecord.id,currentUnitRecord]));
     // 한 번에 여러 행동이 수신돼도 바로 앞 행동의 확정 HP에서 시작한다.
     const previousTargetHealth = new Map<string,number>();
-    for(let currentLogIndex=this.previousLogRecords.length;currentLogIndex<currentBattleState.log.length;currentLogIndex++){
+    for(let currentLogIndex=this.observedActionCount-offset;currentLogIndex<currentBattleState.log.length;currentLogIndex++){
       const currentResultRecord=currentBattleState.log[currentLogIndex];
       // 호위는 피격이나 회복이 없어 위치와 상태만 즉시 반영한다.
       if(currentResultRecord.escortEffect)continue;
@@ -56,14 +58,14 @@ export class BattleActionTimeline {
       const currentTargetSnapshot=this.previousUnitRecords.get(currentResultRecord.targetId)??currentUnitRecords.get(currentResultRecord.targetId);
       if(!currentActorSnapshot||!currentTargetSnapshot)throw Error('전투 액션의 행동자 또는 대상이 없습니다.');
       if(this.pendingActionEntries.length>=ACTION_QUEUE_CAPACITY)throw Error('전투 액션 연출 대기열 한도를 초과했습니다.');
-      this.pendingActionEntries.push({executionIdentifier:currentResultRecord.executionId?`${currentSessionIdentity}:${currentResultRecord.executionId}`:`${currentBattleIdentity}:${currentLogIndex}`,actorSnapshot:{...currentActorSnapshot},targetSnapshot:{...currentTargetSnapshot,hp:previousTargetHealth.get(currentTargetSnapshot.id) ?? currentTargetSnapshot.hp},resultRecord:currentResultRecord,playbackSpeedMultiplier:currentBattleState.units.some(currentUnitRecord=>currentUnitRecord.side==='ally'&&currentUnitRecord.automaticPlay===true)?AUTOMATIC_PRESENTATION_SPEED_MULTIPLIER:1});
+      this.pendingActionEntries.push({executionIdentifier:currentResultRecord.executionId?`${currentSessionIdentity}:${currentResultRecord.executionId}`:`${currentBattleIdentity}:${offset+currentLogIndex}`,actorSnapshot:{...currentActorSnapshot},targetSnapshot:{...currentTargetSnapshot,hp:previousTargetHealth.get(currentTargetSnapshot.id) ?? currentTargetSnapshot.hp},resultRecord:currentResultRecord,playbackSpeedMultiplier:currentBattleState.units.some(currentUnitRecord=>currentUnitRecord.side==='ally'&&currentUnitRecord.automaticPlay===true)?AUTOMATIC_PRESENTATION_SPEED_MULTIPLIER:1});
       if (currentTargetSnapshot.side === 'ally' && currentResultRecord.targetHp !== undefined)
         previousTargetHealth.set(currentTargetSnapshot.id,currentResultRecord.targetHp);
     }
-    this.previousLogRecords=currentBattleState.log.slice();this.previousUnitRecords=currentUnitRecords;
+    this.observedActionCount=total;this.previousUnitRecords=currentUnitRecords;
     if(!currentPresentationEnabled)this.pendingActionEntries.length=0;
   }
-  clearActionTimeline(){this.observedExecutionIdentifiers.clear();this.currentBattleIdentity='';this.previousLogRecords=[];this.previousUnitRecords.clear();this.pendingActionEntries.length=0;}
+  clearActionTimeline(){this.observedExecutionIdentifiers.clear();this.currentBattleIdentity='';this.observedActionCount=0;this.previousUnitRecords.clear();this.pendingActionEntries.length=0;}
 }
 
 

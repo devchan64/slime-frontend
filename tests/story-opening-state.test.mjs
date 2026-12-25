@@ -854,3 +854,25 @@ test('두 조사 결과를 원장 순서로 비교한 뒤 서버가 허용한 �
   assert.ok(findStoryNode(reportStoryPage,node=>node.type==='li' && node.props.children==='바퀴 자국'));
   assert.ok(findActionButton(reportStoryPage,'위치 보고'));
 });
+
+test('복수 진입 좌표는 이동 전 추천 칸, 도착 후 실제 칸, 다른 맵에서는 영역으로 안내한다',()=>{
+ const region={position:{mapId:'quarry',column:20,row:16},cells:[{column:20,row:16},{column:20,row:17}]};
+ const screen=(id,row)=>{
+   const panel=StoryProloguePanel({currentFieldMap:{id,columns:32,rows:32,blocked:[]},
+     currentPlayerData:{mode:'FIELD',position:{column:20,row},storyScriptVersion:2,
+       storyPrologue:{sceneId:'sample',stepId:'entry',requestId:'multi',status:'WAIT_EVENT',op:'arrive',region,action:'CONFIRM'}},
+     actionsAreDisabled:false,advanceStoryScene:async()=>{},openQuestJournal:()=>{}});
+   const node=findStoryNode(panel,n=>n.props?.step?.requestId==='multi');
+   const player=findStoryNode(node.type(node.props),n=>n.type===StoryScreenPlayer);
+   return [node.props.entryCell,JSON.stringify(player.props.children)];
+ };
+ const [entry,travel]=screen('quarry',19);
+ assert.deepEqual(entry,{column:20,row:17});
+ assert.match(travel,/garamRouteEntry/);
+ const [actual,arrival]=screen('quarry',17);
+ assert.deepEqual(actual,entry);
+ assert.match(arrival,/garamReachedEntry/);
+ const [other,label]=screen('town',17);
+ assert.equal(other,undefined);
+ assert.match(label,/garamMultipleEntries/);
+});

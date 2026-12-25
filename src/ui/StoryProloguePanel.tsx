@@ -173,6 +173,12 @@ export function StoryProloguePanel({openBattleGrowth, changeBattleRest, currentP
     <button class="secondary compact" disabled={sceneActionsDisabled} onClick={() => void submitSceneAction('RETRY_STORY_REWARDS')}>{t('journal.storyRewardsRetry')}</button>
   </section>;
   const step=garamStep(currentSceneProgress);
+  // 복수 진입 지점은 필드 경로와 같은 비용 기준으로 고르고 도착 후에는 실제 칸을 표시한다.
+  const region=step?.region;
+  const entryRoute=region?.cells && region.cells.length>1 && region.position.mapId===currentFieldMap.id
+    ? storyDestinationRoute(currentPlayerData.position,region.position,currentFieldMap,storyDestinationRegion(currentSceneProgress))
+    : null;
+  const entryCell=entryRoute ? entryRoute.at(-1) ?? currentPlayerData.position : undefined;
   // 대사 사이의 배우 연출도 같은 구간에 속한다. 이동 화면이나 오프닝으로 나가면 설정을 해제한다.
   const playbackScope = step?.eventMaze?.stage && !showingOpening
     ? JSON.stringify([currentPlayerData.id, step.sceneId, step.eventMaze.instance]) : undefined;
@@ -225,7 +231,7 @@ export function StoryProloguePanel({openBattleGrowth, changeBattleRest, currentP
       <h3>{currentSceneNumber && <span class="garam-number">1-{currentSceneNumber} </span>}{currentSceneProgress?.title ?? (!step || step.sceneId === 'CS-GARAM-SC0001' ? t('journal.sceneTitle') : step.region?.label)}</h3>
     </div>}
     {step ? <div class="garam-content" key={step.requestId ?? step.status}>
-    <GaramStepPanel readingPlayback={scenePlayback.current} preparationControls={preparationControls} resting={battleRestActive} key={step.requestId ?? step.status} step={step}
+    <GaramStepPanel entryCell={entryCell} readingPlayback={scenePlayback.current} preparationControls={preparationControls} resting={battleRestActive} key={step.requestId ?? step.status} step={step}
       storyReadingBookmark={storyReadingBookmark} currentPlayerId={currentPlayerData.id} hero={protagonistName(currentPlayerData,locale,t('common.heroName'))}
       disabled={sceneActionsDisabled} needsRecovery={needsRecovery} failed={!!currentStoryError} submit={submitSceneAction}
       position={currentPlayerData.position} mapId={currentFieldMap.id} resume={resumeFieldMovement}/>

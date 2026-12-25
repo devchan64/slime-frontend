@@ -68,6 +68,8 @@ export type Battle = {
   storySceneId?: string;
   excludedBorrowedParticipants?: import('./borrowedParticipation').BorrowedExclusion[];
   visualVersion?: 1;
+  /** 서버가 최근 전투 로그 앞에서 제거한 행동 수. 기존 응답은 전체 로그로 취급한다. */
+  logOffset?: number;
   rulesVersion?: string;
   apRecoveryPolicyVersion?: 1 | 2;
   ready?: string[];
