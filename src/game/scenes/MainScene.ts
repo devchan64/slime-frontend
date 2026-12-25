@@ -331,7 +331,7 @@ export class MainScene extends Phaser.Scene {
     }
   }
   private readonly hiddenStoryObjects = new Set<Phaser.GameObjects.GameObject & Phaser.GameObjects.Components.Visible>();
-  private readonly sceneryGroups: Phaser.GameObjects.GameObject[][] = [];
+  private readonly sceneryGroups: {sprites:Phaser.GameObjects.Image[]; objects:Phaser.GameObjects.GameObject[]}[] = [];
   private storyZoom?:number;
   private storyOccupiedPoints: {x:number;y:number}[]=[];
   private castOffsets = new Map<string,number>();
@@ -359,8 +359,9 @@ export class MainScene extends Phaser.Scene {
     this.castOffsets=layout.offsets;
     this.storyOccupiedPoints=layout.occupied;
     for(const group of this.sceneryGroups){
-      if(!group.some(o=>o instanceof Phaser.GameObjects.Image && obstructsCast(o.getBounds(),layout.occupied,HUMAN_HEIGHT)))continue;
-      for(const o of group)if(o instanceof Phaser.GameObjects.Image || o instanceof Phaser.GameObjects.Graphics)this.hideForStory(o);
+      // 그림자도 이미지로 캐시하므로 원래 소품만 가림 판정에 사용한다.
+      if(!group.sprites.some(o=>obstructsCast(o.getBounds(),layout.occupied,HUMAN_HEIGHT)))continue;
+      for(const o of group.objects)if(o instanceof Phaser.GameObjects.Image || o instanceof Phaser.GameObjects.Graphics)this.hideForStory(o);
     }
   }
   private restoreStoryZoom(){
@@ -1919,8 +1920,10 @@ export class MainScene extends Phaser.Scene {
     for(const currentObjectRecord of currentSceneryRecords){
       const first=this.children.list.length;
       const currentObjectPlacement=resolveFieldSceneryPlacement(currentObjectRecord,this.project(currentObjectRecord.position),{tileWidth:this.currentTileDimensions.width,tileHeight:this.currentTileDimensions.height,rotation:this.rotation});
-      drawFieldSceneryObject(this,currentObjectRecord,currentObjectPlacement.screen,resolveFieldSceneryDepth(currentObjectRecord,currentSceneryDepthSurface,options),GAME_TOWER_TEXTURE,options);
-      if(currentObjectRecord.kind!=='ward-tower')this.sceneryGroups.push(this.children.list.slice(first));
+      const sprite=drawFieldSceneryObject(this,currentObjectRecord,currentObjectPlacement.screen,resolveFieldSceneryDepth(currentObjectRecord,currentSceneryDepthSurface,options),GAME_TOWER_TEXTURE,options);
+      if(currentObjectRecord.kind!=='ward-tower'){
+        this.sceneryGroups.push({sprites:Array.isArray(sprite)?sprite:[sprite],objects:this.children.list.slice(first)});
+      }
     }
     const currentEffectMap = {effectTextureKeys:GAME_EFFECT_KEYS,effectProfiles:registeredEffectProfiles,...currentMapRecord};
     if(!room)mountTerrainEffectLayer(this,currentEffectMap,currentCellPosition=>this.project(currentCellPosition));

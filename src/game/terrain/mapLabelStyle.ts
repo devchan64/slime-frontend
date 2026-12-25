@@ -1,4 +1,5 @@
 import type Phaser from 'phaser';
+import {guideLabelOutline} from '@slime/engine/town';
 
 type MapGuideLabelKind = 'exit' | 'building';
 
@@ -32,11 +33,12 @@ export function drawMapGuideLabel(
     const currentLabelHeight = currentNameText.height + 2 * currentLabelStyle.verticalPadding;
     const currentLabelLeft = -currentLabelWidth / 2;
     const currentIconLeft = currentLabelLeft + currentLabelStyle.horizontalPadding;
+    const outline = guideLabelOutline(currentLabelWidth, currentLabelHeight, currentLabelStyle.cornerRadius);
     currentLabelPlate.clear();
     currentLabelPlate.fillStyle(currentLabelPalette.background, 0.94)
-      .fillRoundedRect(currentLabelLeft, -currentLabelHeight / 2, currentLabelWidth, currentLabelHeight, currentLabelStyle.cornerRadius)
+      .fillPoints(outline, true, true)
       .lineStyle(1, currentLabelPalette.accent, 0.78)
-      .strokeRoundedRect(currentLabelLeft, -currentLabelHeight / 2, currentLabelWidth, currentLabelHeight, currentLabelStyle.cornerRadius)
+      .strokePoints(outline, true, true)
       .lineStyle(1.5, currentLabelPalette.accent, 1);
     if (currentLabelKind === 'exit') {
       currentLabelPlate.lineBetween(currentIconLeft + 3, -5, currentIconLeft + 3, 5)

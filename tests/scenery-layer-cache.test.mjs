@@ -16,7 +16,7 @@ vm.runInNewContext(currentSignatureJavascript,currentSignatureModule);
 test('이동 갱신은 소품·이펙트를 재사용하고 설정과 맵 변경은 다시 만든다',()=>{
  let currentMountCount=0,currentDestroyCount=0;
  const currentDrawnIdentifiers=[];
- const currentContext={depotRoom,createRenderContentSignature:currentSignatureModule.exports.createRenderContentSignature,registeredEffectProfiles:{},resolveFieldSceneryPlacement:()=>({screen:{x:1,y:2}}),resolveFieldSceneryDepth:()=>1,resolveMapRenderOptions:()=>({}),drawFieldSceneryObject(currentScene,currentObject){currentDrawnIdentifiers.push(currentObject.id);currentScene.children.list.push({destroy(){currentDestroyCount++;}});},mountTerrainEffectLayer(currentScene,currentMap){if(currentMap.terrainEffects?.length){currentMountCount++;currentScene.children.list.push({destroy(){currentDestroyCount++;}});}}};
+ const currentContext={depotRoom,GAME_TOWER_TEXTURE:'tower',GAME_EFFECT_KEYS:{},createRenderContentSignature:currentSignatureModule.exports.createRenderContentSignature,registeredEffectProfiles:{},resolveFieldSceneryPlacement:()=>({screen:{x:1,y:2}}),resolveFieldSceneryDepth:()=>1,resolveMapRenderOptions:()=>({}),drawFieldSceneryObject(currentScene,currentObject){currentDrawnIdentifiers.push(currentObject.id);currentScene.children.list.push({destroy(){currentDestroyCount++;}});},mountTerrainEffectLayer(currentScene,currentMap){if(currentMap.terrainEffects?.length){currentMountCount++;currentScene.children.list.push({destroy(){currentDestroyCount++;}});}}};
  vm.runInNewContext(currentJavascript,currentContext);const currentScene=new currentContext.CacheTest();
  Object.assign(currentScene,{terrainSignature:'map-a',sceneryLayerSignature:'',sceneryLayerObjects:new Set(),sceneryGroups:[],children:{list:[]},terrainPlan:{source:{}},viewPosition:p=>p,viewSurface:{},currentTileDimensions:{width:80,height:40},rotation:0,project:()=>({x:0,y:0})});
  const currentState={map:{objects:[{id:'a',position:{column:1,row:1}}],terrainEffects:[{id:'effect'}],effectProfiles:{a:1}},battle:null};
@@ -29,4 +29,26 @@ test('이동 갱신은 소품·이펙트를 재사용하고 설정과 맵 변경
  currentScene.children.list=[];currentScene.syncSceneryRenderLayer(currentState);
  assert.equal(currentDrawnIdentifiers.at(-1),'battle-billboard');
  assert.equal(currentScene.sceneryLayerObjects.size,1);assert.equal(currentDestroyCount,6);
+});
+
+test('소품 그림자는 연출 중 본체와 함께 숨기되 독립적인 가림 판정에서 제외한다',()=>{
+ const shadow={},back={},front={};
+ const context={
+  depotRoom,GAME_TOWER_TEXTURE:'tower',GAME_EFFECT_KEYS:{},createRenderContentSignature:currentSignatureModule.exports.createRenderContentSignature,
+  registeredEffectProfiles:{},resolveFieldSceneryPlacement:()=>({screen:{x:0,y:0}}),
+  resolveFieldSceneryDepth:()=>1,resolveMapRenderOptions:()=>({}),mountTerrainEffectLayer(){},
+  drawFieldSceneryObject(scene){
+   scene.children.list.push(back,front,shadow);
+   return [back,front];
+  }
+ };
+ vm.runInNewContext(currentJavascript,context);
+ const scene=Object.assign(new context.CacheTest(),{
+  terrainSignature:'town',sceneryLayerObjects:new Set(),sceneryGroups:[],children:{list:[]},
+  terrainPlan:{source:{}},viewPosition:p=>p,currentTileDimensions:{width:80,height:40},rotation:0,project:p=>p
+ });
+ scene.syncSceneryRenderLayer({map:{objects:[{kind:'billboard',position:{column:2,row:2}}]}});
+ const [group]=scene.sceneryGroups;
+ assert.deepEqual(group.sprites,[back,front]);
+ assert.deepEqual(group.objects,[back,front,shadow]);
 });
