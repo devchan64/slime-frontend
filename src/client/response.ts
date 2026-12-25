@@ -1,3 +1,9 @@
+const CITY_ENTRY_PERMIT_REQUIRED = "CITY_ENTRY_PERMIT_REQUIRED";
+const cityEntryMessages = {
+  ko: "이 도시에 유효한 시민권 또는 여행자증명서가 필요합니다. 입구 경비센터에서 요금을 확인하고 여행자증명서를 발급받으세요.",
+  en: "You need valid citizenship or a traveler permit for this city. Check the fee and obtain a permit at the entrance guard center.",
+};
+
 export class ApiError extends Error {
   readonly messages?: Readonly<Record<ApiLocale, string>>;
   constructor(public code: string, message: string, public status: number, messages?: Record<ApiLocale, string>) {
@@ -59,6 +65,9 @@ export async function readApiResponse(response: Response, locale: ApiLocale = "k
   catch { throw invalidResponse(); }
   if (!response.ok) {
     const error = data as Record<string, unknown>;
+    if (error.code === CITY_ENTRY_PERMIT_REQUIRED && !error.messages) {
+      throw new ApiError(CITY_ENTRY_PERMIT_REQUIRED, cityEntryMessages[locale], response.status, cityEntryMessages);
+    }
     throw new ApiError(
       typeof error.code === "string" ? error.code : "REQUEST_FAILED",
       message ?? (locale === "en" ? `The request failed (HTTP ${response.status}).` : `요청을 처리하지 못했습니다 (HTTP ${response.status}).`),

@@ -65,6 +65,8 @@ function partyEncounterBlockReasons(state: State, target: Position) {
   return partyBlockReasons;
 }
 
+const VALID_DOCUMENT = "VALID";
+
 export function resolveTrackedFieldMonster(currentMonsterEntries: State["monsters"], selectedMonsterId?: string) {
   return currentMonsterEntries.find(monster => monster.id === selectedMonsterId && monster.state !== "COOLDOWN");
 }
@@ -146,6 +148,10 @@ export function FieldSelection({ chosenTargetName, chosenFieldTarget, state, sel
   const monsters = state.monsters.filter(m => m.state !== "COOLDOWN" && sameCell(m.position, selected) && (!chosenFieldTarget || chosenFieldTarget === "monster:"+m.id));
   const gate = state.map.connections.find(g => sameCell(g, selected));
   const selectedGuardCenter = gate ? findFieldGuardCenter(state.map,gate.id) : undefined;
+  const {citizenshipSummary, travelerPermitSummary} = state.me;
+  const needsPermit = selectedGuardCenter && citizenshipSummary && travelerPermitSummary
+    && ![...citizenshipSummary.records, ...travelerPermitSummary.records].some(record =>
+      record.cityId === selectedGuardCenter.cityId && record.status === VALID_DOCUMENT);
   const safe = state.map.safeTown || fieldDistance(state.map.startPoint, selected) <= state.map.safeRadius;
   const field = state.me.mode === "FIELD";
   const facilityInteractionAvailable = canUseFacilityServices(state);
@@ -191,6 +197,7 @@ export function FieldSelection({ chosenTargetName, chosenFieldTarget, state, sel
         <div class="field-target-summary">
           <strong>{blocked ? t(isWardTower(state.map, selected) ? 'field.wardTower' : 'field.blockedTerrain') : gate ? t('field.destinationHeading', {name:gate.targetName ?? gate.target}) : here ? t('field.currentPosition') : safe ? t('field.safeArea') : t('field.explorationPoint')}</strong>
           {path?.length && state.map.movementCosts ? <small>{formatCompactMovementEstimate(state.map, path)}</small>
+            : here && needsPermit ? <small class="is-warning" role="status">{t('field.permitRequired')}</small>
             : here && gate ? <small>{t('field.arrivalCompact')}</small>
             : !blocked && !here && !path ? <small class="is-warning">{t('field.noApproach')}</small> : null}
         </div>

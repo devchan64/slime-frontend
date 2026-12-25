@@ -97,6 +97,7 @@ resources: 체력과 필드포인트
 healthUnknown: 미확인
 
 shortcutDistance: "{count}칸"
+permitRequired: "입장 서류 필요 · 경비센터에서 여행자증명서를 발급받으세요."
 arrivalCompact: "도착 · 맵 이동 가능"
 adjacentCompact: "인접"
 compactCoordinates: "좌표 {column},{row} · 높이 {height}"

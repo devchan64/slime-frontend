@@ -63,3 +63,13 @@ test('게임 상태 요청 실패는 번역 오류 계약을 유지하며 잘못
     await assert.rejects(readApiResponse(json(JSON.stringify(state)),'ko','state'), error => error.code === 'INVALID_API_RESPONSE');
   }
 });
+
+test('도시 입장 서류가 없을 때만 경비센터 발급 방법을 안내한다', async () => {
+  const denied = {code: 'CITY_ENTRY_PERMIT_REQUIRED', detail: '시민권 또는 여행자증명서가 필요합니다.'};
+  for (const locale of ['ko', 'en']) {
+    await assert.rejects(readApiResponse(json(JSON.stringify(denied), 403), locale), error =>
+      error.code === denied.code && error.status === 403 && error.message === error.messages[locale]
+      && error.message.includes(locale === 'ko' ? '경비센터' : 'guard center'));
+  }
+  await assert.rejects(readApiResponse(json('{"code":"OTHER"}', 403)), /HTTP 403/);
+});

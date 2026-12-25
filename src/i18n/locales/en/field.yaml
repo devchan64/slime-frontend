@@ -97,6 +97,7 @@ resources: Health and field points
 healthUnknown: Unknown
 
 shortcutDistance: "{count} tiles"
+permitRequired: "Entry document required · Get a traveler permit at the guard center."
 arrivalCompact: "Arrived · travel available"
 adjacentCompact: "Adjacent"
 compactCoordinates: "{column},{row} · Height {height}"
