@@ -6,8 +6,8 @@ import {cliffFaces, elevationTileFaces, type ElevationTile, type Surface} from '
 import {CLIFF_WALL_TEXTURE,RAMP_TREAD_TEXTURE} from './textures';
 
 const CLIFF = { light:0x8d7655, dark:0x675642, seam:0x4b4639, rim:0xb5bb79, strata:10 };
-export function drawCliffs(g:Phaser.GameObjects.Graphics,cell:Position,map:Surface){
-  for(const [index,face] of cliffFaces(cell,map).entries()){
+export function drawCliffs(g:Phaser.GameObjects.Graphics,cell:Position,map:Surface,faces=cliffFaces(cell,map)){
+  for(const [index,face] of faces.entries()){
     const points=face.map(p=>new Phaser.Geom.Point(p.x,p.y));
     g.fillStyle(index===0?CLIFF.light:CLIFF.dark);g.fillPoints(points,true);
     g.lineStyle(1,CLIFF.seam,.7);g.strokePoints(points,true);

@@ -52,7 +52,7 @@ import {FieldMotion} from '../terrain/fieldMotion';
 import {ActorWindowCache, playbackEntries, type ActorEntry} from '../terrain/actorViewport';
 import { TerrainWindowCache, terrainWindow } from '@slime/engine/camera/viewport';
 import { toView, fromView, rotateConnections, type MapRotation } from "@slime/engine/camera/rotation";
-import { elevationTileAt, type Surface } from "../terrain/elevation";
+import { cliffFaces, elevationTileAt, type Surface } from "../terrain/elevation";
 import { prepareTerrain, overlayCells, type TerrainPlan } from '../terrain/renderPlan';
 import Phaser from "phaser";
 import {drawFieldCellObjects,resolveBillboardGroundDepth,FIELD_RENDER_METRICS} from '../../../packages/field-renderer/field-renderer.mjs';
@@ -79,7 +79,6 @@ import { createFieldRestEffectSprite, preloadFieldRestEffectSprite } from "../an
 import type { Appearance } from "../../client/types";
 import { sampleGroundSegment } from "../terrain/movementTransition";
 import { calculateActorPlacement } from "@slime/engine/actor/actorPlacement";
-import { findCityBuilding } from "../terrain/cityBuildings";
 import { drawCityBuildingSprite, type CityBuildingRegion } from "../terrain/citySpriteRendering";
 import { monsterSheetId } from "../animation/monsterProfiles";
 import {battleCompanionId, battleMonsterAppearance } from "../battle/unitAppearance";
@@ -1807,6 +1806,7 @@ export class MainScene extends Phaser.Scene {
     const currentBillboardRecords=definition.objects??[];
     const groundSurface={...this.terrainPlan!.source,objects:currentBillboardRecords.filter(record=>record.kind==='ward-tower')};
     const groundOptions={...resolveMapRenderOptions(groundSurface),rotation:this.rotation,depthOrigin:this.viewPosition({column:0,row:0})};
+    const flatTown = !field && s.map.safeTown && !s.map.elevations?.some(row=>row.some(height=>height>0));
     const roadEdges = field && battleRoadEdges(field, cell => this.viewPosition(cell));
     this.terrainCache=new TerrainWindowCache((viewColumn,viewRow)=>{
       const objects:Phaser.GameObjects.GameObject[]=[];
@@ -1866,7 +1866,7 @@ export class MainScene extends Phaser.Scene {
           }
         }
       }
-      if(field||!s.map.safeTown||s.map.elevations?.some(currentHeightRow=>currentHeightRow.some(currentHeightValue=>currentHeightValue>0))){
+      if(!flatTown){
         const currentConnectionMask=currentCellIsWater?rotateConnections(waterConnections(cell,definition,waterCells),this.rotation):isFieldRoadTerrain(kind)?rotateConnections(roadConnections(cell,definition,road),this.rotation):0;
         const currentTileTextures=field?resolveFieldTileTextures(this,kind,cell,field.id,currentConnectionMask,currentNeighborPosition=>resolveBattleTerrainResourceFrame(resolveGroundMaterial(currentNeighborPosition),currentNeighborPosition.column,currentNeighborPosition.row),field.groundOverrides,field.groundDecals,field.cliffTextureKey,field.cliffOverrides):s.map.safeTown?resolveCityTileTextures(this,kind,s.map.id,currentConnectionMask):resolveFieldTileTextures(this,kind,cell,s.map.id,currentConnectionMask,resolveGroundMaterial,s.map.groundOverrides,s.map.groundDecals,s.map.cliffTextureKey,s.map.cliffOverrides,s.map,this.rotation);
         const edge = roadEdges?.(viewColumn, viewRow);
@@ -1881,9 +1881,12 @@ export class MainScene extends Phaser.Scene {
         addRampWallPatterns(this,remember,elevationTile,this.viewSurface!,depth+TERRAIN_DEPTH.surface);
         return objects;
       }
-      const sides=remember(this.add.graphics().setDepth(depth));
-      drawCliffs(sides,this.viewPosition(cell),this.viewSurface!);
-      addCliffWallPatterns(this,remember,this.viewPosition(cell),this.viewSurface!,depth);
+      const faces=cliffFaces(this.viewPosition(cell),this.viewSurface!);
+      if(faces.length){
+        const sides=remember(this.add.graphics().setDepth(depth));
+        drawCliffs(sides,this.viewPosition(cell),this.viewSurface!,faces);
+        addCliffWallPatterns(this,remember,this.viewPosition(cell),this.viewSurface!,depth,undefined,faces);
+      }
       const frame = currentCellIsWater ? `water-${rotateConnections(waterConnections(cell, definition, waterCells), this.rotation)}`
         : kind === 'road' ? selectFieldRoadFrame(rotateConnections(roadConnections(cell, definition, road), this.rotation), cell, Boolean(s.map.safeTown), s.map.id)
           : kind === 'flowers' && s.map.id === 'meadow' ? 'meadow-flowers' : kind === 'reed-bed' ? resolveReedFrameForMap(s.map.id) : kind === 'paving' ? resolvePavingFrameForMap(s.map.id) : kind === 'grass' ? resolveGrassFrameForMap(s.map.id) : resolveTownGroundFrame(s.map.id,kind);
@@ -1926,9 +1929,9 @@ export class MainScene extends Phaser.Scene {
 
   private syncBuildingRenderLayer(currentSceneState: State) {
     const currentBuildingRecords = currentSceneState.battle ? [] : currentSceneState.map.buildings ?? [];
-    const selectedBuildingRecord = findCityBuilding(currentBuildingRecords, this.selected);
+    // 선택 강조는 동적 레이어에서 처리한다. 건물과 그림자는 선택이 바뀌어도 유지한다.
     const currentLayerSignature = createRenderContentSignature([this.terrainSignature, currentSceneState.map.id,
-      currentBuildingRecords, selectedBuildingRecord?.id, this.annotationDepth()]);
+      currentBuildingRecords, this.annotationDepth()]);
     if (currentLayerSignature === this.buildingLayerSignature) return;
     for (const currentBuildingObject of this.buildingLayerObjects) currentBuildingObject.destroy();
     this.buildingLayerObjects.clear();
@@ -1936,7 +1939,7 @@ export class MainScene extends Phaser.Scene {
     const previousSceneObjects = new Set(this.children.list);
     for (const currentBuildingRecord of currentBuildingRecords) {
       const currentBuildingRegion = drawCityBuildingSprite(this, currentBuildingRecord, this.project, this.depth,
-        this.annotationDepth(), currentBuildingRecord.id === selectedBuildingRecord?.id,this.surface(),this.rotation);
+        this.annotationDepth(), false,this.surface(),this.rotation);
       this.cityBuildingRegions.push(currentBuildingRegion);
     }
     for (const currentSceneObject of this.children.list)
