@@ -24,6 +24,8 @@ Preact·TypeScript·Phaser WebGL 클라이언트다. 코드의 비영리 운영�
 
 0.2.0부터 건물 렌더링은 `@slime/engine/town`, 카메라 경계와 가시 영역 관리는 `@slime/engine/camera`, 개체 표시와 이동 보간은 `@slime/engine/actor`에서 관리한다. 게임은 번역, 배경 색상, 캐릭터별 시트, 서버 이동 요청 및 장면 수명을 담당한다.
 
+0.5.0부터 [배경음악 재생](https://github.com/devchan64/slime-engine#배경음악)은 `@slime/engine/audio`에서 관리한다. 게임은 필드·미로·전투 상황에 맞는 음원 URL과 설정 음량을 전달한다. 전투 종료 연출 중에는 전투곡을 유지하고 리포트가 열릴 때 필드곡으로 복귀한다.
+
 0.3.0부터 전투 무대와 전투자 배치, 다단 타격 재생, 피격 효과와 결과 표시는 `@slime/engine/battle`에서 제공한다. 클라이언트는 서버 로그 중복 제거와 체력 변화 해석, 번역, 시트 선택을 담당한다. 관리 도구용 번들은 `npm run build:battle-renderer`로 생성한다.
 
 엔진 변경 시 `npm run release`로 생성한 새 버전의 tgz를 `vendor/`에 넣고 `npm install ./vendor/파일명.tgz`로 갱신한다. 필드 어댑터의 FIELD_RENDERER_VERSION은 해당 package.json과 맞춘다. 엔진 갱신 시 두 렌더러의 버전을 올리고 아래 명령을 실행한다.
@@ -150,3 +152,4 @@ docker compose -f docker-compose.local.yml up -d --build
 - 통신이 끊기면 입력을 잠그고 재연결한다. 토큰은 메모리에만 보관하므로 페이지를 새로 고치면 다시 로그인한다.
 
 `npm run build`로 이미지 관리 ID·언어팩·TypeScript 검사와 배포 빌드를 수행한다. 웹은 `slime-assets`의 이미지 자산을 사용하며 자산 고지는 `ASSET_LICENSE.md`를 따른다. 비공개 설계 문서는 실행 의존성이 아니다.
+창고 미로는 @slime/engine/maze 0.6.0의 재생 결과를 기존 배우 시트와 미로 좌표계에 그린다.

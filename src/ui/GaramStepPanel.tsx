@@ -1,3 +1,4 @@
+import {DepotField} from './StoryEventMaze';
 import {useEffect, useState} from 'preact/hooks';
 import {garamScreen, type GaramStep, type StoryReadingBookmark} from '../client/garamStep';
 import type {Position} from '../client/types';
@@ -28,7 +29,7 @@ export function GaramStepPanel({resting, step, hero, disabled, failed, submit, p
   const animate=step.status==='WAIT_ANIMATION' && !step.readingTurns?.length;
   const fieldCue=animate && step.fieldStage?.pendingDirection && step.fieldStage.mapId===mapId;
   useEffect(()=>{
-    if (!animate || !step.action || disabled || failed || away || (opening && !loaded)) return;
+    if (step.eventMaze?.stage || !animate || !step.action || disabled || failed || away || (opening && !loaded)) return;
     const action=step.action;
     const timer=setTimeout(()=>submit(action),fieldCue ? 0 : step.durationMs ?? 500);
     return ()=>clearTimeout(timer);
@@ -48,6 +49,9 @@ export function GaramStepPanel({resting, step, hero, disabled, failed, submit, p
   // 필드 연출의 길이는 서버 승인 후 Phaser에서 한 번만 소비한다.
   if (fieldCue && step.action && !away && !failed)
     return <p role="status">{t('journal.fieldDirection')}</p>;
+  const stage=step.eventMaze?.stage && <DepotField maze={step.eventMaze} disabled={disabled || failed || !!away}
+    onComplete={()=>{if (animate && step.action) submit(step.action)}}/>;
+  if (stage && animate && !failed) return stage;
   const returnToRest = resting && !away && step.op === BATTLE_STEP;
   const closingStoryScene = step.op === 'complete' && step.sceneId !== 'opening';
   const finalStoryScene = step.releaseEnd ?? (step.sceneId === 'CS-GARAM-SC0033');
@@ -58,6 +62,7 @@ export function GaramStepPanel({resting, step, hero, disabled, failed, submit, p
     : step.op === BATTLE_STEP ? t('journal.garamBattle')
     : currentActionLabel || (step.op === 'arrive' ? t('journal.garamArrive') : step.objective || t('journal.nextLine'));
   return <>
+    {stage}
     <StoryScreenPlayer currentStoryScreen={garamScreen(away ? {...step, options:[], text:undefined} : step)} heroName={hero} imageBaseUrl={base}
       initialReadingPage={savedReadingPage}
       onReadingPageChange={nextReadingPage=>{
@@ -89,7 +94,7 @@ export function GaramStepPanel({resting, step, hero, disabled, failed, submit, p
         </div>
       </section> : step.objective && <p><strong>{t('journal.garamObjective')} · </strong>{step.objective}</p>}
       {(away || step.op===BATTLE_STEP) && currentActionLabel && currentActionLabel !== step.objective && <p>{currentActionLabel}</p>}
-      {region && <p><strong>{t('journal.garamDestination')} · </strong>{region.mapNameTranslations?.[locale] ?? region.mapNameTranslations?.ko ?? region.position.mapId} ({region.position.column}, {region.position.row})</p>}
+      {region && !stage && <p><strong>{t('journal.garamDestination')} · </strong>{region.mapNameTranslations?.[locale] ?? region.mapNameTranslations?.ko ?? region.position.mapId} ({region.position.column}, {region.position.row})</p>}
       {returnToRest && <p role="status" class="is-warning">{t('journal.stopRestBeforeBattle')}</p>}
       {!!step.companions?.length && <p>
         <strong>{t('journal.storyCompanions')} · </strong>

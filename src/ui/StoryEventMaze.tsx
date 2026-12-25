@@ -1,3 +1,5 @@
+import {playMazeStage, sampleMazeStage, type MazeActor} from '@slime/engine/maze';
+import {mazeActorAction} from '../game/story-actors';
 import {useEffect, useRef, useState} from 'preact/hooks';
 import {projectSurfaceVertex} from '../../packages/field-surface/field-surface.mjs';
 import {CellAnimation} from '../game/animation/cellAnimation';
@@ -48,7 +50,7 @@ export function StoryEventMaze({maze, disabled, move}: {
       {directions.map(([dir, arrow, column, row, label]) =>
         <button key={dir} style={{gridColumn:column,gridRow:row,height:48,padding:0,fontSize:24}}
           disabled={disabled || !maze.moves[dir]} aria-label={t(label)}
-          onClick={() => void move(maze.moves[dir])}>{arrow}</button>)}
+          onClick={() => void move?.(maze.moves[dir])}>{arrow}</button>)}
     </div>
   </section>;
 }
@@ -170,7 +172,43 @@ function DepotDoor({tile,open,occupied}:{tile:keyof typeof doorLabels;open:boole
   </g>;
 }
 
-function DepotField({maze,disabled,move}:{maze:Maze;disabled:boolean;move:(action:string)=>Promise<void>}) {
+function StageActor({actor}:{actor:MazeActor}) {
+  const [time,setTime]=useState(0);
+  useEffect(()=>{
+    const timer=window.setInterval(()=>setTime(t=>t+80),80);
+    return ()=>window.clearInterval(timer);
+  },[]);
+  const action=mazeActorAction(actor.name,actor.clip);
+  if (!action) return null;
+  const {sheet,clip,bodyHeight}=action;
+  const {rect,anchor}=sheet.animation.sample(clip.clipId,time).frame;
+  const flip=(actor.direction==='left')!==clip.direction.endsWith('_left');
+  const scale=56/bodyHeight;
+  const [column,row]=actor.position;
+  const point=projectSurfaceVertex({column,row},projection);
+  return <g transform={`translate(${point.x} ${point.y})`} opacity={actor.opacity} aria-label={actor.name}>
+    <ellipse rx="18" ry="7" fill="#0007"/>
+    <g transform={`scale(${flip?-scale:scale} ${scale})`}>
+      <svg x={-anchor.x} y={-anchor.y} width={rect.width} height={rect.height}
+        viewBox={`${rect.x} ${rect.y} ${rect.width} ${rect.height}`} overflow="hidden">
+        <image href={sheet.url()} width={sheet.animation.data.sheet.width} height={sheet.animation.data.sheet.height}/>
+      </svg>
+    </g>
+  </g>;
+}
+
+export function DepotField({maze,disabled,move,onComplete}:{
+  maze:Maze;disabled:boolean;move?:(action:string)=>Promise<void>;onComplete?:()=>void
+}) {
+  // 요청 ID가 바뀌면 상위 패널이 재생기를 교체한다. 동일 요청의 상태 갱신은 재생을 되감지 않는다.
+  const stage=useRef(maze.stage).current;
+  const [frame,setFrame]=useState(stage && sampleMazeStage(stage,0));
+  const complete=useRef(onComplete);
+  complete.current=onComplete;
+  useEffect(()=>{
+    if (!stage?.current || disabled) return;
+    return playMazeStage(stage,setFrame,()=>complete.current?.());
+  },[stage,disabled]);
   const {t} = useTranslation();
   const previousRevision = useRef(maze.revision);
   const [walking,setWalking] = useState(false);
@@ -182,9 +220,10 @@ function DepotField({maze,disabled,move}:{maze:Maze;disabled:boolean;move:(actio
     return ()=>window.clearTimeout(timer);
   },[maze.revision]);
   const step = (dir:string) => {
-    if (!disabled && maze.moves[dir]) void move(maze.moves[dir]);
+    if (!disabled && maze.moves[dir]) void move?.(maze.moves[dir]);
   };
   useEffect(()=>{
+    if (stage) return;
     function handleKey(event:KeyboardEvent) {
       if (event.altKey || event.ctrlKey || event.metaKey || event.isComposing) return;
       const dir = keys[event.key];
@@ -199,7 +238,8 @@ function DepotField({maze,disabled,move}:{maze:Maze;disabled:boolean;move:(actio
   },[maze,disabled,move]);
 
   // 칸은 창고 좌표에 고정한다. 새로 밝혀지는 칸도 이동 중인 카메라의 위치에서 나타난다.
-  const center = projectSurfaceVertex({column:maze.x,row:maze.y},projection);
+  const player = projectSurfaceVertex({column:maze.x,row:maze.y},projection);
+  const center = frame ? projectSurfaceVertex({column:frame.camera[0],row:frame.camera[1]},projection) : player;
   const cells = maze.rows.flatMap((row,y)=>[...row].map((tile,x)=>{
     const point = projectSurfaceVertex({column:x-maze.x,row:y-maze.y},projection);
     const dir = Object.keys(offsets).find(d=>x===maze.x+offsets[d][0] && y===maze.y+offsets[d][1]);
@@ -209,7 +249,7 @@ function DepotField({maze,disabled,move}:{maze:Maze;disabled:boolean;move:(actio
     const transform = `translate(${world.x}px, ${world.y}px)`;
     return {tile,x,y,point,dir,wall,cargo,transform};
   })).filter(c=>c.tile!==hiddenTile).sort((a,b)=>a.point.y-b.point.y);
-  const goal = cells.find(c=>c.tile===maze.target);
+  const goal = stage ? undefined : cells.find(c=>c.tile===maze.target);
   // 출구 문기둥과 동행자를 피하되 원래 바닥 칸도 계속 클릭할 수 있다.
   const atExit = maze.target===exitTile && goal?.dir===direction.east;
   function arrowPosition(dir:string, point:{x:number,y:number}) {
@@ -223,14 +263,14 @@ function DepotField({maze,disabled,move}:{maze:Maze;disabled:boolean;move:(actio
   const door=maze.target;
   const doorHint=door==='C' && maze.cellOpen ? t('journal.depotCellOpen')
     : door==='C'||door==='I'||door==='E'||door==='A' ? t(doorLabels[door]) : null;
-  return <section class="story-scene depot-field">
-    <header aria-live="polite">
+  return <section class={stage?"depot-field depot-stage":"story-scene depot-field"}>
+    {!stage && <header aria-live="polite">
       <strong>{maze.hint}</strong>
       {doorHint && goal && !bearing && <span>◆ {doorHint}</span>}
       {bearing && <span>◆ {t('journal.depotBearing')} {arrows[bearing]}
         {!maze.moves[bearing] && <> · {t('journal.depotDetour')}</>}</span>}
-    </header>
-    <svg viewBox="-288 -176 576 320" role="img" aria-label={t('journal.depotKey')}>
+    </header>}
+    <svg viewBox={stage?"-210 -125 420 220":"-288 -176 576 320"} role="img" aria-label={t('journal.depotKey')}>
       <defs>
         <radialGradient id="depot-light" cy="43%" r="62%">
           <stop stop-color="#473632"/>
@@ -242,11 +282,11 @@ function DepotField({maze,disabled,move}:{maze:Maze;disabled:boolean;move:(actio
         </linearGradient>
       </defs>
       <rect x="-288" y="-176" width="576" height="320" fill="url(#depot-light)"/>
-      <g class="depot-camera" style={{transform:`translate(${-center.x}px, ${-center.y}px)`}}>
+      <g class={stage?undefined:"depot-camera"} style={{transform:`translate(${-center.x}px, ${-center.y}px)`}}>
         {cells.map(({tile,x,y,point,dir,wall,cargo,transform})=>{
           const foreground = point.y>0 && point.y<=72 && Math.abs(point.x)<=96;
           const hero = x===maze.x && y===maze.y;
-          const target = tile===maze.target;
+          const target = !stage && tile===maze.target;
           const canMove = dir && maze.moves[dir] && !disabled;
           return <g key={x+'-'+y} class="depot-reveal" style={{transform, cursor:canMove?'pointer':'default'}} onClick={()=>dir && step(dir)}>
             <path d="M-48 0L0 -24L48 0L0 24Z" stroke="#302421"
@@ -285,11 +325,14 @@ function DepotField({maze,disabled,move}:{maze:Maze;disabled:boolean;move:(actio
           <path transform={`translate(${maze.target===exitTile ? 22 : 0} 0)`}
             d="M0 -82L9 -71L0 -60L-9 -71Z" fill="#ffcf59" stroke="#482b17" stroke-width="2"/>
         </g>}
+        {frame?.actors.map(actor=><StageActor key={actor.name} actor={actor}/>)}
       </g>
+      <g transform={`translate(${player.x-center.x} ${player.y-center.y})`}>
       <path d="M-38 0L0 -19L38 0L0 19Z" stroke="#afffe9" fill="none" stroke-width="2" pointer-events="none"/>
       <ellipse rx="19" ry="8" fill="#0007" pointer-events="none"/>
       <FieldActor kind={walking?'walking':'hero'} flip={maze.facing==='W'||maze.facing==='S'}/>
       {maze.target===exitTile && <g transform="translate(-26 6)"><FieldActor kind="prisoner"/></g>}
+      </g>
       {cells.map(({dir,point})=>dir && maze.moves[dir] &&
         <g key={dir} transform={arrowPosition(dir,point)}
           style={{cursor:disabled?'default':'pointer'}} onClick={()=>step(dir)}>
@@ -298,7 +341,7 @@ function DepotField({maze,disabled,move}:{maze:Maze;disabled:boolean;move:(actio
           <text text-anchor="middle" y="7" fill="white" font-size="22">{arrows[dir]}</text>
         </g>)}
     </svg>
-    {maze.pickupAction ? <button disabled={disabled} onClick={()=>void move(maze.pickupAction!)}>
+    {stage ? null : maze.pickupAction ? <button disabled={disabled} onClick={()=>void move?.(maze.pickupAction!)}>
       {t('journal.depotTakeHammer')}
     </button> : <>
     <small>{t('journal.depotKey')}</small>

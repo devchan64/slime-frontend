@@ -1787,3 +1787,15 @@ label > input:is([type="checkbox"], [type="radio"]) { width: auto; min-height: 0
   .world-drawer[open]:has(.garam-reader) { padding: 8px; }
   .garam-content > .story-image-trigger { height: 24dvh; }
 }
+
+.garam-content:has(.depot-stage) { position: relative; }
+.depot-stage > svg { display: block; max-height: 34dvh; }
+.garam-content:has(.depot-stage) > .story-image-trigger {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 21%;
+  height: auto;
+  aspect-ratio: 3 / 2;
+}
+.depot-stage .depot-reveal { animation: none; }

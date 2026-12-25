@@ -137,7 +137,7 @@ export type State = {
     storyProloguePending?: boolean;
     storyPendingRewards?: {storyId:string; sceneId:string; beatIndex:number; moneyP:number}[];
     storyPrologue?: {
-      eventMaze?: {instance?:'DEPOT'; pickupAction?:string; cellOpen?:boolean; facing?:string; bearing?:string|null; rows:string[]; elevations?:number[][]; partitions?:[number,number][]; x:number; y:number; target:string; hint:string; moves:Record<string,string>; revision:number};
+      eventMaze?: {stage?:import('@slime/engine/maze').MazeStage; instance?:'DEPOT'; pickupAction?:string; cellOpen?:boolean; facing?:string; bearing?:string|null; rows:string[]; elevations?:number[][]; partitions?:[number,number][]; x:number; y:number; target:string; hint:string; moves:Record<string,string>; revision:number};
       recommendedPower?: number; playerPower?: number;
       storyId: string; contentVersion: 1 | 2; sceneId: string; illustration?: string | null; title?: string; canSkip?: boolean; readLines?: [string,string][]; speaker?: string; speakerPortrait?: string; line?: string; options?: Record<string,string>; optionOrder?: string[]; observations?: string[]; objective?: string; objectiveAction?: string; objectiveLabel?: string; destination?: Position & {mapId:string}; stage: 'PLAY' | 'CHOICE' | 'RESULT' | 'COMPLETE';
       locationLabel?: string; narration?: string; propImage?: {url:string; alt:string; kind?: 'scene'}; question?: string | null; records?: [string,string][];

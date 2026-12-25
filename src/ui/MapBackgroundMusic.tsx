@@ -1,3 +1,4 @@
+import {createMusicPlayer, MusicStatus} from '@slime/engine/audio';
 import {useEffect, useRef, useState} from 'preact/hooks';
 import {useTranslation} from '../i18n';
 import registeredMapMusic from '../../../slime-assets/assets/audio/map-bgm.yaml';
@@ -56,68 +57,30 @@ export function useMapBackgroundMusic(currentMapIdentifier: string | null) {
   const [currentMusicPreference, setCurrentMusicPreference] = useState<MapMusicPreference | null>(() => {
     try { return readMapMusicPreference(); } catch { return null; }
   });
-  const [currentPlaybackStatus, setCurrentPlaybackStatus] = useState('idle');
+  const [currentPlaybackStatus, setCurrentPlaybackStatus] = useState<MusicStatus>(MusicStatus.idle);
   const [currentStorageFailure, setCurrentStorageFailure] = useState(false);
-  const currentAudioReference = useRef<HTMLAudioElement | null>(null);
-  const currentSourceReference = useRef('');
-  const currentPlayPending = useRef(false);
+  const player = useRef<ReturnType<typeof createMusicPlayer> | null>(null);
   const tracks = currentMapIdentifier ? registeredMapMusic[currentMapIdentifier] : undefined;
   // 미로와 전투에 MR만 등록된 동안에도 사용자의 보컬 선호 설정은 그대로 유지한다.
   const allowInstrumental = currentMapIdentifier === DEPOT_MUSIC || currentMapIdentifier?.endsWith('-battle');
   const currentTrackUrl = currentMusicPreference && tracks
     ? tracks[currentMusicPreference.variant] ?? (allowInstrumental ? tracks.instrumental : undefined) ?? ''
     : '';
-  const resumeMusicPlayback = () => {
-    const currentAudioElement = currentAudioReference.current;
-    if (!currentAudioElement || !currentSourceReference.current || !currentAudioElement.paused || currentPlayPending.current || currentAudioElement.volume === 0 || document.hidden || currentAudioElement.error) return;
-    const requestedSourceUrl = currentSourceReference.current;
-    currentPlayPending.current = true;
-    void currentAudioElement.play().then(() => {
-      if (currentAudioReference.current === currentAudioElement && requestedSourceUrl === currentSourceReference.current) setCurrentPlaybackStatus('playing');
-    }).catch((currentPlaybackError: DOMException) => {
-      if (currentAudioReference.current === currentAudioElement && requestedSourceUrl === currentSourceReference.current) setCurrentPlaybackStatus(currentPlaybackError.name === 'NotAllowedError' ? 'blocked' : currentPlaybackError.name === 'AbortError' ? 'idle' : 'error');
-    }).finally(() => {
-      if (requestedSourceUrl === currentSourceReference.current) currentPlayPending.current = false;
-    });
-  };
+  const resumeMusicPlayback = () => player.current?.resume();
   useEffect(() => {
-    const currentAudioElement = new Audio();
-    currentAudioElement.loop = true;
-    currentAudioElement.preload = 'none';
-    currentAudioElement.onerror = () => setCurrentPlaybackStatus('error');
-    currentAudioReference.current = currentAudioElement;
-    const synchronizePageVisibility = () => { if (document.hidden) currentAudioElement.pause(); else resumeMusicPlayback(); };
-    document.addEventListener('pointerdown', resumeMusicPlayback);
-    document.addEventListener('keydown', resumeMusicPlayback);
-    document.addEventListener('visibilitychange', synchronizePageVisibility);
+    const music = createMusicPlayer(setCurrentPlaybackStatus);
+    player.current = music;
     return () => {
-      document.removeEventListener('pointerdown', resumeMusicPlayback);
-      document.removeEventListener('keydown', resumeMusicPlayback);
-      document.removeEventListener('visibilitychange', synchronizePageVisibility);
-      currentAudioElement.onerror = null;
-      currentAudioElement.pause();
-      currentAudioElement.removeAttribute('src');
-      currentAudioElement.load();
-      currentAudioReference.current = null;
-      currentSourceReference.current = '';
+      player.current = null;
+      music.dispose();
     };
   }, []);
+
+  const volume = (currentMusicPreference?.volume ?? 0) / 100;
   useEffect(() => {
-    const currentAudioElement = currentAudioReference.current;
-    if (!currentAudioElement) return;
-    currentAudioElement.volume = (currentMusicPreference?.volume ?? 0) / 100;
-    if (currentSourceReference.current !== currentTrackUrl) {
-      currentAudioElement.pause();
-      currentPlayPending.current = false;
-      currentSourceReference.current = currentTrackUrl;
-      if (currentTrackUrl) currentAudioElement.src = currentTrackUrl;
-      else currentAudioElement.removeAttribute('src');
-      currentAudioElement.load();
-      setCurrentPlaybackStatus('idle');
-    }
-    if (currentAudioElement.volume === 0) currentAudioElement.pause();
-    else resumeMusicPlayback();
-  }, [currentTrackUrl, currentMusicPreference?.volume]);
+    player.current?.update(currentTrackUrl, volume);
+  }, [currentTrackUrl, volume]);
+
   const updateMusicPreference = (nextMusicPreference: MapMusicPreference) => {
     setCurrentMusicPreference(nextMusicPreference);
     try { localStorage.setItem(MUSIC_PREFERENCE_STORAGE, JSON.stringify(nextMusicPreference)); setCurrentStorageFailure(false); }
@@ -136,8 +99,8 @@ export function MapMusicSettingsControl({currentMusicController}: {currentMusicC
       <label>{translateMusicLabel('music.volume', {volume: currentMusicPreference.volume})}<input type="range" min="0" max="100" step="1" value={currentMusicPreference.volume} onInput={currentVolumeEvent => updateMusicPreference({...currentMusicPreference, volume: Number(currentVolumeEvent.currentTarget.value)})}/></label>
       <p>{translateMusicLabel('music.help')}</p>
       {!currentTrackUrl && <p>{translateMusicLabel('music.unassigned')}</p>}
-      {currentPlaybackStatus === 'blocked' && <button onClick={resumeMusicPlayback}>{translateMusicLabel('music.play')}</button>}
-      {currentPlaybackStatus === 'error' && <p role="alert">{translateMusicLabel('music.error')}</p>}
+      {currentPlaybackStatus === MusicStatus.blocked && <button onClick={resumeMusicPlayback}>{translateMusicLabel('music.play')}</button>}
+      {currentPlaybackStatus === MusicStatus.error && <p role="alert">{translateMusicLabel('music.error')}</p>}
     </>}
     {currentStorageFailure && <p role="alert">{translateMusicLabel('music.storage')}</p>}
   </section>;

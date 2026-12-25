@@ -172,3 +172,8 @@ export async function loadStoryActors(names:string[]){
     return image;
   };
 }
+
+export function mazeActorAction(name:string, clip:string) {
+  const actions=definition(name)?.actions;
+  return clip==='walk' ? actions?.walk : actions?.idle;
+}
