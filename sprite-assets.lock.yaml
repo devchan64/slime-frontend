@@ -1338,7 +1338,7 @@ files:
   sha256: 2b2f6292ff3e0a1e09b3033a5f9130d0f5e874f6a93a18976a8d5674457d72fe
 - path: assets/monsters/registered/giant/ready-v1/sheet.animation.json
   source_path: assets/sprites/monsters/registered/giant/ready-v1/sheet.animation.json
-  sha256: 4bf393064dd3992afb4883f90a50eb87c23facb38cde60b2e06575f974fe89da
+  sha256: 927dc835fd1e924e2451d3cc8d793c6fa32d2a578ed6d762fa2e4791842a8edd
 - path: assets/monsters/registered/giant/hurt-v1/sheet.png
   source_path: assets/sprites/monsters/registered/giant/hurt-v1/sheet.png
   sha256: 1004564748828e8e40396808e2ae3c0f4413bc77ad05d94f3f472ce85804ab41
@@ -1350,7 +1350,7 @@ files:
   sha256: 4cd18655130afceae2b59972e4ca3fc7e6fdcd9ad64029b8ef5bfe53864f9c59
 - path: assets/monsters/registered/lantern-moth/ready-v1/sheet.animation.json
   source_path: assets/sprites/monsters/registered/lantern-moth/ready-v1/sheet.animation.json
-  sha256: 2ba3456d8ca658cc8abb9301a3908841c65d684b02b0999e45ea0b85f2ef238b
+  sha256: c0f03dd9183df00583833d7953d7d962964365599c275497796dce2d9c0c57f8
 - path: assets/monsters/registered/lantern-moth/hurt-v1/sheet.png
   source_path: assets/sprites/monsters/registered/lantern-moth/hurt-v1/sheet.png
   sha256: dd6845ed9cbc23bd471a021bdc66b3898a3a44cb37260c3e40bb295192b10c04
@@ -1386,7 +1386,7 @@ files:
   sha256: 4bd4f3f0e7efbf8d0469a6a4d9507933826d4f6006827089206168a88a0e5cc3
 - path: assets/monsters/registered/reed-crawler/ready-v1/sheet.animation.json
   source_path: assets/sprites/monsters/registered/reed-crawler/ready-v1/sheet.animation.json
-  sha256: 1d1d61693dca2eab6285da70c0629b1acd3ba1f7c45c5043df04810008564940
+  sha256: ee4ee4c654afa45fc577bd6671131785f4675dd97bd21f909b6f9a430f20be7b
 - path: assets/monsters/registered/reed-crawler/hurt-v1/sheet.png
   source_path: assets/sprites/monsters/registered/reed-crawler/hurt-v1/sheet.png
   sha256: 6818a8abd3206da51ec0f0bed8ab738f0045c4dc2ad1194adaed977fe196fff7
@@ -1410,7 +1410,7 @@ files:
   sha256: 625f8f0739c32683c1bf3f3601adc7f88012d65294a285ff9f048ec38918e483
 - path: assets/monsters/registered/sand-scorpion/ready-v1/sheet.animation.json
   source_path: assets/sprites/monsters/registered/sand-scorpion/ready-v1/sheet.animation.json
-  sha256: 696de2d90b0ae06d8e45ab4a5b86a02da06e72d9c633be08b6b68cbd1b2908bb
+  sha256: 09cc9c0a03111b494ba7d6b48b39fb2b6546f85ec2627d4fb584f555004f5533
 - path: assets/monsters/registered/sand-scorpion/hurt-v1/sheet.png
   source_path: assets/sprites/monsters/registered/sand-scorpion/hurt-v1/sheet.png
   sha256: 3a49803a10fdb0c5ce1d3fea81991f514fae9025dae3463e1b1d4ec1f0c05606
@@ -1428,7 +1428,7 @@ files:
   sha256: 6997ecc8af9abe201ad0460c49846ce2a1b5739723fbe20411966fd3d824dea4
 - path: assets/monsters/registered/stone-crab/ready-v1/sheet.animation.json
   source_path: assets/sprites/monsters/registered/stone-crab/ready-v1/sheet.animation.json
-  sha256: 1597704da40cd56d70fb59183a2181ef7b200f14fade76a101029eaeae2bc977
+  sha256: 40e658f5ebccdf1602accd3aabe33b012c35c7486bae1a3215f47a4088cdf185
 - path: assets/monsters/registered/stone-crab/hurt-v1/sheet.png
   source_path: assets/sprites/monsters/registered/stone-crab/hurt-v1/sheet.png
   sha256: 97b448b86db1ae78309bebecb44d6fe89febedca283c178bc9b94f4d64f3eacf
