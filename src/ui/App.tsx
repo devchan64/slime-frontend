@@ -51,7 +51,7 @@ import { FieldMapHelp, FieldSelectionHelp } from "./FieldMapHelp";
 import { PlayerSettings } from "./PlayerSettings";
 import { PlayerSelectionCard } from "./PlayerSelectionCard";
 import {observedStoryReturn} from "../game/storyDirector.mjs";
-import { StoryProloguePanel, requiresStoryAction, storyDefeatId } from "./StoryProloguePanel";
+import { StoryProloguePanel, requiresStoryAction, storyDefeatId, prepareStoryRetry } from "./StoryProloguePanel";
 import { WorldDrawer } from "./WorldDrawer";
 import { BattlePanel, BattleTurnOrder } from "./BattlePanel";
 import { consumeCognitoCallback, finishCognitoLogout, InvalidAuthorizationRequestError, startCognitoLogin } from "../client/cognitoLogin";
@@ -69,6 +69,7 @@ const RESULT_NAMES: Record<string, string> = {
   PREPARATION_FAILED: "battle.resultPreparationFailed",
 };
 const BATTLE_OUTCOME_READING_MS = 2500;
+const STORY_DRAWER = 'story';
 const MAP_ZOOM_STEP = 0.15;
 const client = new Client();
 let lastFrontendErrorTime = 0;
@@ -975,7 +976,11 @@ export function App() {
                   actionsAreDisabled={disabled || !!walking} submitRestCommand={commandPathValue => command(commandPathValue)} />
                 <button class="secondary" onClick={()=>setDrawer('player')}>{t('journal.storyGrow')}</button>
                 <button disabled={disabled || !!walking || isHealthDepleted(state.me) || state.me.healthRecoveryPending}
-                  onClick={()=>{setAcknowledgedDefeat(defeatId);setDrawer('story');}}>{t('journal.storyRetry')}</button>
+                  onClick={()=>void run(async()=>{
+                    if (!defeatId || !await prepareStoryRetry(client,defeatId)) return;
+                    setAcknowledgedDefeat(defeatId);
+                    setDrawer(STORY_DRAWER);
+                  })}>{t(state.me.fieldRest?.active ? 'journal.storyRetryAfterRest' : 'journal.storyRetry')}</button>
                 <button class="secondary" onClick={()=>setAcknowledgedDefeat(defeatId)}>{t('journal.storyLater')}</button>
               </div>}
               <FieldEventShortcuts state={state} selectedMonsterId={trackedMonsterId} selected={activeFieldPosition} select={selectField} disabled={loading || !!walking} />

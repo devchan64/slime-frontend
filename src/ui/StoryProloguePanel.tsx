@@ -1,3 +1,6 @@
+import type {Client} from '../client/api';
+import {isHealthDepleted} from '../client/health-state.mjs';
+import {STOP_FIELD_REST} from './FieldRestControls';
 import {garamStep, type StoryReadingBookmark} from '../client/garamStep';
 import {GaramStepPanel} from './GaramStepPanel';
 import {StoryEventMaze} from './StoryEventMaze';
@@ -38,6 +41,19 @@ export function storyDefeatId(player:State['me']) {
   const step=garamStep(story);
   const playing=step ? step.status?.startsWith('WAIT_') : story.stage==='PLAY';
   return playing ? result.battleId : undefined;
+}
+
+// 휴식 종료가 실패하면 패배 안내를 유지한다. 응답 대기 중 장면이 바뀌어도 이전 전투를 열지 않는다.
+export async function prepareStoryRetry(client:Pick<Client,'state'|'command'>, defeatId:string) {
+  const canRetry = (me:State['me']) => storyDefeatId(me)===defeatId &&
+    !isHealthDepleted(me) && !me.healthRecoveryPending;
+  const initial = client.state;
+  if (!initial || !canRetry(initial.me)) return false;
+  if (!initial.me.fieldRest?.active) return true;
+  await client.command(STOP_FIELD_REST);
+  const latest = client.state;
+  return latest?.generation===initial.generation && latest.me.id===initial.me.id &&
+    latest.me.fieldRest?.active===false && canRetry(latest.me);
 }
 
 export function requiresStoryAction(currentPlayerData: State['me']) {
