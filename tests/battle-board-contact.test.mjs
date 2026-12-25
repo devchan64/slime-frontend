@@ -33,14 +33,26 @@ test('회전한 직사각형 판 밑면에 그림자가 정렬되고 외곽으�
       fillStyle(_,alpha) {this.alpha = alpha; return this;},
       fillPoints(points,closed) {assert.ok(closed); layers.push({points,alpha:this.alpha});},
     },surface);
-    assert.ok(layers.length > 1);
-    for (const [i,{points,alpha}] of layers.entries()) {
+    assert.equal(layers.length, 7*4 + 1);
+    const outlines = [];
+    let opacity = 0;
+    for (let band=0; band<8; band++) {
+      opacity += (1-opacity)*(band+1)*0.014;
+      const parts = layers.slice(band*4,band*4+4);
+      for (const part of parts) assert.ok(Math.abs(part.alpha-opacity)<1e-10);
+      const points = band===7 ? parts[0].points : parts.map(part=>part.points[0]);
+      outlines.push(points);
       assert.equal(points[0].x,first.x);
       assert.equal(points[2].x,last.x);
       assert.ok(points[0].y < first.y && points[2].y > last.y);
-      if (i) {
-        assert.ok(alpha > layers[i-1].alpha);
-        assert.ok(points[1].x < layers[i-1].points[1].x);
+      if (band) assert.equal(outlines[band-1][1].x-points[1].x,4);
+    }
+    // 각 사다리꼴은 이웃한 두 윤곽의 대응 변을 빈틈과 중복 없이 잇는다.
+    for(let band=0;band<7;band++){
+      for(let edge=0;edge<4;edge++){
+        const next=(edge+1)%4;
+        const outer=outlines[band],inner=outlines[band+1];
+        assert.deepEqual(layers[band*4+edge].points,[outer[edge],outer[next],inner[next],inner[edge]]);
       }
     }
   }

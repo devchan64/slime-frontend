@@ -55,7 +55,7 @@ import { toView, fromView, rotateConnections, type MapRotation } from "@slime/en
 import { cliffFaces, elevationTileAt, type Surface } from "../terrain/elevation";
 import { prepareTerrain, overlayCells, type TerrainPlan } from '../terrain/renderPlan';
 import Phaser from "phaser";
-import {drawFieldCellObjects,resolveBillboardGroundDepth,FIELD_RENDER_METRICS} from '../../../packages/field-renderer/field-renderer.mjs';
+import {drawBattleGridTile,drawFieldCellObjects,resolveBillboardGroundDepth,FIELD_RENDER_METRICS} from '../../../packages/field-renderer/field-renderer.mjs';
 import {MAP_ORIGIN} from '../terrain/elevation';
 import { withFieldPlayerActor } from "../terrain/fieldMotion";
 import type { State, Position } from "../../client/types";
@@ -1324,8 +1324,8 @@ export class MainScene extends Phaser.Scene {
           point.x - this.currentTileDimensions.width / 2,
           point.y,
         ];
-        if (!meadow) {
-          g.fillStyle(color, textured ? 0 : 1);
+        if (!meadow && !textured) {
+          g.fillStyle(color, 1);
           g.fillPoints(this.points(polygon), true);
         }
         // 물과 장식 지형의 모양이 아니라 서버의 차단 좌표를 표시한다.
@@ -1818,9 +1818,7 @@ export class MainScene extends Phaser.Scene {
       const cell=fromView({column:viewColumn,row:viewRow},definition,this.rotation);
       const {column,row}=cell,p=this.project(cell),depth=this.depth(cell);
       if(field){
-        const grid=remember(this.add.graphics().setDepth(depth+TERRAIN_DEPTH.overlay));
-        grid.lineStyle(1,COLORS.edge,.5);
-        grid.strokePoints(this.points([p.x,p.y-this.currentTileDimensions.height/2,p.x+this.currentTileDimensions.width/2,p.y,p.x,p.y+this.currentTileDimensions.height/2,p.x-this.currentTileDimensions.width/2,p.y]),true);
+        remember(drawBattleGridTile(this,p,this.currentTileDimensions,COLORS.edge,depth+TERRAIN_DEPTH.overlay));
       }
       if(room){
         const {width,height}=this.currentTileDimensions;
