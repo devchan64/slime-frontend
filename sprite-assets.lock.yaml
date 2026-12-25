@@ -1039,6 +1039,12 @@ files:
 - path: assets/characters/guild-novice/animations/ready/ready-main.animation.json
   source_path: assets/characters/guild-novice/animations/ready/ready-main.animation.json
   sha256: a39fd8c5a25eac0203d3a926626ef8bec5c1ca50c51ea4918b2db341695a6298
+- path: assets/characters/garam/hurt-main/hurt-main.png
+  source_path: assets/characters/garam/animations/light-leather/hurt/hurt-main.png
+  sha256: 17d9a66d92878de4ff2326614e177cb0dfd34dedf87e9976e2cf312d108ee55f
+- path: assets/characters/garam/hurt-main/hurt-main.animation.json
+  source_path: assets/characters/garam/animations/light-leather/hurt/hurt-main.animation.json
+  sha256: 937a211a453fc799e4b4dac804f293a4e485f90bdf2449fd0697889b321d2343
 - path: assets/characters/garam/boxing-v1/boxing-v1.png
   source_path: assets/characters/garam/animations/light-leather/boxing/boxing-v1.png
   sha256: ca94ccbd8ecbcf0cf0d1f97e7866b961d81c3b31a7d52ab20c0566bc4d7fe392
