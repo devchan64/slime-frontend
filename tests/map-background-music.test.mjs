@@ -14,6 +14,9 @@ const currentBuildResult = await build({entryPoints:['src/ui/MapBackgroundMusic.
   `:currentModuleRecord.path==='../i18n'?'export const useTranslation=()=>({t:key=>key});':'export default {"meadow-battle":{instrumental:"/grass.mp3"},"depot-maze-battle":{instrumental:"/guard.mp3"},"reed-crossing-battle":{instrumental:"/ford.mp3"},"broken-quarry-battle":{instrumental:"/stone.mp3"},"depot-maze":{instrumental:"/depot.mp3"},"wind-hills":{instrumental:"/mr.mp3",vocal:"/vocal.mp3"},meadow:{instrumental:"/meadow.mp3"}};',loader:'js'}));
 }}]});
 const {fieldMusicKey, playbackMusicKey, useMapBackgroundMusic} = await import('data:text/javascript;base64,'+Buffer.from(currentBuildResult.outputFiles[0].text).toString('base64'));
+const meadowAt = (column, row) => ({map:{id:'meadow'}, me:{position:{column,row}}, battle:null});
+const entrance = meadowAt(23,15);
+
 test('맵·버전 변경, 음량, 무음 맵, 자동재생 제한 및 정리를 검증한다', async()=>{
   let currentAudioElement, currentSavedPreference;
   globalThis.localStorage={getItem:()=>null,setItem:(_currentStorageKey,currentStorageValue)=>{currentSavedPreference=currentStorageValue;}};
@@ -49,14 +52,14 @@ test('맵·버전 변경, 음량, 무음 맵, 자동재생 제한 및 정리를 
   await renderCurrentMusic('depot-maze');
   assert.equal(currentAudioElement.currentTime,16);
   for (const scene of ['CS-GARAM-SC0009','CS-GARAM-SC0011']) {
-    await renderCurrentMusic(fieldMusicKey('meadow',{storySceneId:scene}));
+    await renderCurrentMusic(fieldMusicKey({...entrance,battle:{storySceneId:scene}}));
     assert.equal(currentAudioElement.src,'/guard.mp3');
     assert.equal(currentAudioElement.volume,0.25);
-    await renderCurrentMusic(fieldMusicKey('meadow',null,null,{sceneId:scene,stepId:'step-10'}));
+    await renderCurrentMusic(fieldMusicKey(entrance,null,{sceneId:scene,stepId:'step-10'}));
     assert.equal(currentAudioElement.src,'/depot.mp3');
   }
   for (const [map,src] of [['meadow','/grass.mp3'],['reed-crossing','/ford.mp3'],['broken-quarry','/stone.mp3'],['wind-hills','/vocal.mp3']]) {
-    await renderCurrentMusic(fieldMusicKey(map,{},'story'));
+    await renderCurrentMusic(fieldMusicKey({map:{id:map},battle:{}},'story'));
     assert.equal(currentAudioElement.src,src);
   }
   await renderCurrentMusic('wind-hills');
@@ -105,18 +108,18 @@ test('필드 등록부 변경은 배경음 재로딩에서 제외하고 음원 �
 });
 
 test('창고 진입부터 탈출까지 대화 중에도 미로 음악을 유지하고 다음 장면에서는 해제한다', ()=>{
-  const music = (sceneId, stepId) => fieldMusicKey('meadow', null, 'story', {sceneId,stepId});
+  const music = (sceneId, stepId) => fieldMusicKey(entrance, 'story', {sceneId,stepId});
   assert.equal(music('CS-GARAM-SC0009','step-02'),'story');
   assert.equal(music('CS-GARAM-SC0009','step-03'),'depot-maze');
   for (const scene of ['CS-GARAM-SC0010','CS-GARAM-SC0011','CS-GARAM-SC0012']) {
     assert.equal(music(scene,'step-01'),'depot-maze');
-    assert.equal(fieldMusicKey('meadow',{},null,{sceneId:scene,stepId:'step-01'}),'meadow-battle');
+    assert.equal(fieldMusicKey({...entrance,battle:{}},null,{sceneId:scene,stepId:'step-01'}),'meadow-battle');
   }
   assert.equal(music('CS-GARAM-SC0013','step-01'),'story');
 });
 
 test('마지막 연출과 결과 표시 동안 전투곡을 유지하고 리포트 진입 시 복귀한다', () => {
-  const field = {generation:1, map:{id:'meadow'}, battle:null};
+  const field = {...entrance,generation:1};
   const depot = {...field, battle:{storySceneId:'CS-GARAM-SC0011'}};
   const step = {sceneId:'CS-GARAM-SC0011', stepId:'step-05'};
   assert.equal(playbackMusicKey(field, depot, false, null, step), 'depot-maze-battle');
@@ -127,4 +130,17 @@ test('마지막 연출과 결과 표시 동안 전투곡을 유지하고 리포�
   assert.equal(playbackMusicKey(field, null, false), 'meadow');
   assert.equal(playbackMusicKey({...field,generation:2}, quarry, false), 'meadow');
   assert.equal(playbackMusicKey(depot, quarry, false), 'depot-maze-battle');
+});
+
+test('창고 도착 전에는 초원 음악만 재생하고 진입 후 연출과 장면 종료 중에도 미로 음악을 유지한다', () => {
+  const music = (state,stepId) => fieldMusicKey(state,null,{sceneId:'CS-GARAM-SC0009',stepId});
+  for (const id of [undefined,'step-01','step-01-LOOK_SIDE-1','step-02']) {
+    assert.equal(music(entrance,id),'meadow');
+  }
+  for (const id of ['step-03','serkIdle','step-04','doyunEnter','loadingDoorPan','step-09','end']) {
+    assert.equal(music(meadowAt(22,15),id),'meadow');
+    assert.equal(music(meadowAt(23,16),id),'meadow');
+    assert.equal(music(entrance,id),'depot-maze');
+  }
+  assert.equal(music({...entrance,map:{id:'grove'}},'step-09'),'grove');
 });

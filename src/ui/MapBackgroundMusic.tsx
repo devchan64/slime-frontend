@@ -3,30 +3,42 @@ import {useTranslation} from '../i18n';
 import registeredMapMusic from '../../../slime-assets/assets/audio/map-bgm.yaml';
 
 import {depotRoom} from '../game/battle/battleBackgroundSelection.mjs';
-import type {Battle, State} from '../client/types';
+import type {State} from '../client/types';
 import type {GaramStep} from '../client/garamStep';
 
 const DEPOT_MUSIC = 'depot-maze';
+// 창고 안에서는 미로 좌표와 별개로 공유 필드 위치가 입구에 고정된다 (story_depot.ENTRY).
+const DEPOT_ENTRY = {mapId:'meadow', column:23, row:15};
 const DEPOT_INTERIOR_SCENES = new Set(['CS-GARAM-SC0010', 'CS-GARAM-SC0011', 'CS-GARAM-SC0012']);
 
 // 서버는 마지막 타격 연출 전에 필드 상태를 보낸다. 리포트가 열릴 때까지 화면에 남은 전투의 맵과 장면을 함께 사용한다.
 export function playbackMusicKey(state: State, outcomeScene: State | null, reportOpened: boolean,
   storyMusic: string | null | undefined, step?: GaramStep) {
   if (!state.battle && !reportOpened && outcomeScene?.battle && outcomeScene.generation === state.generation) {
-    return fieldMusicKey(outcomeScene.map.id, outcomeScene.battle, null);
+    return fieldMusicKey(outcomeScene, null);
   }
-  return fieldMusicKey(state.map.id, state.battle, storyMusic, step);
+  return fieldMusicKey(state, storyMusic, step);
 }
 
-// 대화와 조사 중에는 이동용 eventMaze가 빠져도 창고의 음악을 이어 간다.
-export function fieldMusicKey(mapId: string, battle: Battle | null, storyMusic: string | null | undefined, step?: GaramStep) {
+// 대화와 연출 중에는 eventMaze가 빠진다. 단계 이름의 정렬 순서는 진행 순서와 무관하다.
+function insideDepot(state: State, step?: GaramStep) {
+  if (!step?.stepId || state.map.id !== DEPOT_ENTRY.mapId) return false;
+  const {column, row} = state.me.position;
+  if (column !== DEPOT_ENTRY.column || row !== DEPOT_ENTRY.row) return false;
+  if (step.sceneId === 'CS-GARAM-SC0009') {
+    return !step.stepId.startsWith('step-01') && step.stepId !== 'step-02';
+  }
+  return DEPOT_INTERIOR_SCENES.has(step.sceneId);
+}
+
+export function fieldMusicKey(state: State, storyMusic?: string | null, step?: GaramStep) {
+  const {battle, map: {id: mapId}} = state;
   if (battle) {
     const location = depotRoom(battle.storySceneId) ? DEPOT_MUSIC : mapId;
     const battleKey = location + '-battle';
     return registeredMapMusic[battleKey] ? battleKey : mapId;
   }
-  const enteredDepot = step?.sceneId === 'CS-GARAM-SC0009' && step.stepId >= 'step-03';
-  if (step && (enteredDepot || DEPOT_INTERIOR_SCENES.has(step.sceneId))) return DEPOT_MUSIC;
+  if (insideDepot(state, step)) return DEPOT_MUSIC;
   return storyMusic ?? mapId;
 }
 
