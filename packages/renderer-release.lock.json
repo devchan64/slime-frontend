@@ -1,0 +1,24 @@
+{
+  "bundles": {
+    "battle": {
+      "manifest_sha256": "5bf0dc942b2279ea08cec0c965161949b89b9579755626aef5e4baffd37d487d",
+      "version": "1.0.93"
+    },
+    "field": {
+      "manifest_sha256": "3f5b9f21786961cc2db46f66da338ac01652cea5bf36c4d15f38024cbedc3412",
+      "version": "1.0.294"
+    }
+  },
+  "inputs": {
+    "adapters_sha256": "afe633d996a0e715ca0e411896ccc4828e2df457bd90e0ee1448b315952e6ce4",
+    "assets": {
+      "actor-ledger.lock.yaml": "ef384cad0b9a495456a5a5aed9801f502c189c33a0d9123df98f4bc8ee104aa2",
+      "map-assets.lock.yaml": "40ba1fcc5e5c644650f4cce9a1f8aff07c6aca35b3ece734d09847b635436ad6",
+      "sprite-assets.lock.yaml": "7c7561e15f8b466dee9256d8d53fbaa955b3f136b279e92a066167a16bdaf549"
+    },
+    "engine_sha256": "8de68bb70fa5e2a94b22193782849bc642a093246d4bcb2e3b3ecd1e7a6a9283",
+    "engine_version": "0.7.2",
+    "phaser": "3.90.0",
+    "surface_version": "1.0.6"
+  }
+}

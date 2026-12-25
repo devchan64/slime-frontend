@@ -1,6 +1,7 @@
 import {execFileSync} from 'node:child_process';
 import {build} from 'esbuild';
 import {readFile,readdir} from 'node:fs/promises';
+import {rendererOutput} from './renderer-output.mjs';
 import {buildRenderer} from '@slime/engine/renderers';
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';
@@ -12,7 +13,7 @@ const currentProjectRoot=fileURLToPath(new URL('../',import.meta.url));
 execFileSync(process.execPath, ['scripts/prepare-map-assets.mjs','--sprites','--check'],
   {cwd:currentProjectRoot,stdio:'inherit'});
 const currentPackage=JSON.parse(await readFile(new URL('../packages/battle-renderer/package.json',import.meta.url),'utf8'));
-const currentOutputDirectory=path.join(currentProjectRoot,'.tmp/battle-renderer',currentPackage.version);
+const currentOutputDirectory=rendererOutput(currentProjectRoot,'battle-renderer',currentPackage.version);
 const assetsRoot=path.resolve(currentProjectRoot,'../slime-assets/assets');
 const mapIndex=parse(await readFile(path.join(assetsRoot,'maps/field_tiles/index.yaml'),'utf8'));
 const backgroundFiles=await readdir(path.join(assetsRoot,'backgrounds/battle'));

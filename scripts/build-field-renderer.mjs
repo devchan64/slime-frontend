@@ -2,6 +2,7 @@ import {execFileSync} from 'node:child_process';
 import {buildAssetListModule,buildMaterialFrameModule} from './asset-list-module.mjs';
 import {build} from 'esbuild';
 import {readFile,readdir} from 'node:fs/promises';
+import {rendererOutput} from './renderer-output.mjs';
 import {buildRenderer} from '@slime/engine/renderers';
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';
@@ -11,7 +12,7 @@ const currentProjectRoot=fileURLToPath(new URL('../',import.meta.url));
 execFileSync(process.execPath, ['scripts/prepare-map-assets.mjs','--sprites','--check'],
   {cwd:currentProjectRoot,stdio:'inherit'});
 const currentPackageRecord=JSON.parse(await readFile(new URL('../packages/field-renderer/package.json',import.meta.url),'utf8'));
-const currentOutputDirectory=path.join(currentProjectRoot,'.tmp/field-renderer',currentPackageRecord.version);
+const currentOutputDirectory=rendererOutput(currentProjectRoot,'field-renderer',currentPackageRecord.version);
 /** 엔진은 공유하고, 이미지 경로·번역 원문은 빌드 단계에서 고정한다. */
 function createSharedRuntimePlugin(){
  return {name:'shared-runtime-assets',setup(currentBuildContext){
