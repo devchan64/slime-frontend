@@ -63,7 +63,13 @@ export function GaramStepPanel({step, hero, disabled, failed, submit, position, 
       {step.objective && <p><strong>{t('journal.garamObjective')} · </strong>{step.objective}</p>}
       {(away || step.op==='battle') && currentActionLabel && currentActionLabel !== step.objective && <p>{currentActionLabel}</p>}
       {region && <p><strong>{t('journal.garamDestination')} · </strong>{region.position.mapId} ({region.position.column}, {region.position.row})</p>}
-      {step.recommendedPower != null && <strong>{t('journal.storyRecommendedPower',{recommended:step.recommendedPower})}</strong>}
+      {step.recommendedPower != null && <div class="story-power">
+        <strong>{step.playerPower == null
+          ? t('journal.storyRecommendedPower', {recommended:step.recommendedPower})
+          : t('journal.storyPower', {recommended:step.recommendedPower, current:step.playerPower})}</strong>
+        {step.playerPower != null && step.playerPower < step.recommendedPower &&
+          <p>{t('journal.storyPowerHint', {gap:step.recommendedPower - step.playerPower})}</p>}
+      </div>}
       {Object.entries(step.findings ?? {}).map(([id,text])=><p key={id}>{text}</p>)}
     </StoryScreenPlayer>
   </>;

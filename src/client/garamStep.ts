@@ -7,7 +7,7 @@ export type StoryReadingBookmark = {current: {key:string; page:number} | null};
 type Option = {id:string; label:string};
 export type GaramStep = {
   fieldStage?:{mapId:string; pendingDirection?:boolean};
-  recommendedPower?:number; releaseEnd?:boolean; finishLabel?:string;
+  recommendedPower?:number; playerPower?:number; releaseEnd?:boolean; finishLabel?:string;
   readingTurns?:StoryPlaybackScreen['readingTurns']; speakerPortrait?:string;
   sceneId:string; stepId:string; requestId?:string; status:string; op?:string; action?:string;
   text?:string; actor?:string; url?:string; durationMs?:number; label?:string; objective?:string;

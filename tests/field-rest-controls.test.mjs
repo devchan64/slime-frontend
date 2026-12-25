@@ -48,3 +48,12 @@ test('마을에서 서 있을 때 앉기 스위치는 꺼져 있고 HP 회복까
  const recoveryProgressLabel = fieldResourceDisplay.props.children.find(currentFieldEntry => currentFieldEntry?.props?.class === 'field-rest-progress');
  assert.equal(recoveryProgressLabel.props.children,'field.townRecoveryCompact{"amount":6,"seconds":10}');
 });
+
+test('야외 휴식은 소수 회복량을 유지하고 구버전 응답에 없는 양은 표시하지 않는다', () => {
+ for (const recoveryPerMinute of [3.25, undefined]) {
+  const fieldRest = {active:true, nextRecoveryAt:160, recoveryPerMinute};
+  const display = FieldPoints({fieldRest, hp:8, maxHp:20, now:150});
+  const progress = display.props.children.find(entry => entry?.props?.class === 'field-rest-progress');
+  assert.equal(progress?.props.children, recoveryPerMinute == null ? undefined : 'field.restCompactProgress{"amount":3.25,"seconds":10}');
+ }
+});

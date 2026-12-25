@@ -568,6 +568,12 @@ test('공개 가람편의 현재 화면은 대사, 인물, 장면 삽화와 선�
   assert.equal(battleScenePanel.props.primaryStoryAction.label,'journal.garamBattle');
   assert.match(JSON.stringify(battleScenePanel.props.children),/storyRecommendedPower/);
   assert.match(JSON.stringify(battleScenePanel.props.children),/수레 통과/);
+  for (const playerPower of [71,85,90]) {
+    const panel=render({status:'WAIT_BATTLE',op:'battle',action:'BATTLE',recommendedPower:85,playerPower});
+    const content=JSON.stringify(panel.props.children);
+    assert.match(content,/journal.storyPower"/);
+    assert.equal(content.includes('journal.storyPowerHint'),playerPower<85);
+  }
   const choices=render({status:'WAIT_CHOICE',op:'choice',options:[{id:'B',label:'잡기'},{id:'A',label:'묶기'}]});
   assert.deepEqual(choices.props.currentStoryScreen.options,{B:'잡기',A:'묶기'});
   assert.deepEqual(choices.props.currentStoryScreen.optionOrder,['B','A']);
