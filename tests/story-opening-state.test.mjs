@@ -705,3 +705,45 @@ test('미로 심문은 같은 탭에서 다시 접속한 동일 캐릭터와 요
   saved='{';
   assert.equal(reopen().initialReadingPage,0);
 });
+
+test('전투 준비에서 휴식과 성장은 스토리 명령 없이 열리고 휴식 응답 전 중복 입력을 막는다', async()=>{
+  for(const active of [false,true]){
+    const calls=[];
+    let finish;
+    const panel=StoryProloguePanel({
+      currentPlayerData:{mode:'FIELD',hp:1,maxHp:30,fieldRest:{active},position:{column:1,row:1},
+        storyPrologue:{op:'battle',status:'WAIT_BATTLE',sceneId:'scene',stepId:'guard',requestId:'req',action:'BATTLE'}},
+      currentFieldMap:{id:'meadow'},actionsAreDisabled:false,
+      openBattleGrowth:()=>calls.push('growth'),
+      changeBattleRest:path=>{calls.push(path);return new Promise(resolve=>{finish=resolve})},
+      advanceStoryScene:async action=>calls.push(action),
+    });
+    const step=findStoryNode(panel,node=>node.props?.step?.requestId==='req');
+    const screen=findStoryNode(step.type(step.props),node=>node.type===StoryScreenPlayer);
+    const controls=screen.props.beforePrimaryAction;
+    assert.ok(controls);
+    const grow=findStoryNode(controls,node=>node.props?.children==='journal.storyGrow');
+    grow.props.onClick();
+    const rest=findStoryNode(controls,node=>node.props?.submitRestCommand);
+    const toggle=rest.type(rest.props);
+    assert.equal(toggle.props.checked,active);
+    const pending=toggle.props.onToggle();
+    await step.props.submit('BATTLE');
+    assert.deepEqual(calls,['growth',active?'/v1/game/rest/stop':'/v1/game/rest/start']);
+    finish();
+    await pending;
+    await step.props.submit('BATTLE');
+    assert.equal(calls.at(-1),'BATTLE');
+  }
+});
+
+test('전투불능과 회복 대기는 전투 진입만 제한하고 일반 대화에는 준비 UI를 노출하지 않는다',()=>{
+  for(const health of [{hp:0},{hp:8,healthRecoveryPending:true},{hp:0,healthDepleted:false}]){
+    const panel=renderOpeningPanel({...health,storyPrologue:{status:'WAIT_BATTLE',op:'battle',sceneId:'scene',requestId:'guard'}});
+    const step=findStoryNode(panel,node=>node.props?.step?.requestId==='guard');
+    assert.equal(step.props.disabled,health.healthDepleted!==false);
+    assert.equal(step.props.preparationControls.props.class,'story-battle-preparation');
+  }
+  const talk=renderOpeningPanel({storyPrologue:{status:'WAIT_INPUT',op:'say',sceneId:'scene'}});
+  assert.equal(findStoryNode(talk,node=>node.props?.step?.sceneId==='scene').props.preparationControls,false);
+});

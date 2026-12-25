@@ -34,7 +34,8 @@ const companionRoleLabels = {
   guardOnly: 'journal.guardRole',
 } as const;
 
-export function GaramStepPanel({resting, step, hero, disabled, failed, submit, position, mapId, resume, storyReadingBookmark, currentPlayerId}:{
+export function GaramStepPanel({preparationControls, resting, step, hero, disabled, failed, submit, position, mapId, resume, storyReadingBookmark, currentPlayerId}:{
+  preparationControls?:import('preact').ComponentChildren;
   storyReadingBookmark?:StoryReadingBookmark; currentPlayerId:string;
   resting:boolean; step:GaramStep; hero:string; disabled:boolean; failed:boolean; submit:(action:string)=>void;
   position:Position; mapId:string; resume:()=>void;
@@ -91,6 +92,7 @@ export function GaramStepPanel({resting, step, hero, disabled, failed, submit, p
       }}
       actionsAreDisabled={disabled} onStoryAction={action=>away || returnToRest ? resume() : submit(action)}
       allowAutomaticPlayback={!failed && step.op==='say' && !away}
+      beforePrimaryAction={preparationControls}
       primaryStoryAction={away ? {id:'RETURN_TO_OBJECTIVE',label:t('journal.storyShowArrival')}
         : step.action && step.op!=='say' ? {id:step.action,label} : undefined}>
       {closingStoryScene ? <section class="garam-summary">

@@ -8,7 +8,7 @@ import {EquipmentPanel} from './EquipmentPanel';
 import type {BagEquipmentSelection} from '../client/equipment';
 import {CityFacilityGuide} from './CityFacilityGuide';
 import {PartyFormationPanel} from './PartyFormationPanel';
-import {readBattleActionSettings,skipPendingBattleActions} from '../game/battle/actionSettings';
+import {canRevealBattleOutcome,readBattleActionSettings,skipPendingBattleActions} from '../game/battle/actionSettings';
 import {BattleActionSettings,useBattleActionSettings} from './BattleActionSettings';
 import {observeBattleMapLayout} from './battleMapLayout';
 import {MapViewportReturn} from './MapViewportReturn';
@@ -51,7 +51,7 @@ import { FieldMapHelp, FieldSelectionHelp } from "./FieldMapHelp";
 import { PlayerSettings } from "./PlayerSettings";
 import { PlayerSelectionCard } from "./PlayerSelectionCard";
 import {observedStoryReturn} from "../game/storyDirector.mjs";
-import { StoryProloguePanel, requiresStoryAction, storyDefeatId, prepareStoryRetry } from "./StoryProloguePanel";
+import { StoryProloguePanel, isStoryBattlePreparation, requiresStoryAction, storyDefeatId, prepareStoryRetry } from "./StoryProloguePanel";
 import { WorldDrawer } from "./WorldDrawer";
 import { BattlePanel, BattleTurnOrder } from "./BattlePanel";
 import { consumeCognitoCallback, finishCognitoLogout, InvalidAuthorizationRequestError, startCognitoLogin } from "../client/cognitoLogin";
@@ -70,6 +70,7 @@ const RESULT_NAMES: Record<string, string> = {
 };
 const BATTLE_OUTCOME_READING_MS = 2500;
 const STORY_DRAWER = 'story';
+const STORY_GROWTH_DRAWER = 'storyGrowth';
 const MAP_ZOOM_STEP = 0.15;
 const client = new Client();
 let lastFrontendErrorTime = 0;
@@ -103,6 +104,7 @@ export function App() {
   }, []);
 
   const battleReportSceneSnapshot = useRef<State | null>(null);
+  const [synchronizedOutcome, setSynchronizedOutcome] = useState<string>();
   const [battleReportOpened, setBattleReportOpened] = useState(false);
   const [battleReport, setBattleReport] = useState<NonNullable<State["me"]["lastResult"]> | null>(null);
   const [chatReadyKey, setChatReadyKey] = useState<string | null>(null);
@@ -157,7 +159,7 @@ export function App() {
   const gameSettingsPage = settingsAvailable && playerRoute === "#/settings/game";
   const settingsPage = settingsAvailable && playerRoute === "#/players/settings";
   const [selectedBagEquipment,setSelectedBagEquipment] = useState<BagEquipmentSelection | null>(null);
-  const [drawer, setDrawer] = useState<"snapshots" | "channels" | "worldMap" | "nearby" | "party" | "chat" | "player" | "skills" | "bag" | "rewards" | "loans" | "journal" | "story" | "facilities" | "equipment" | null>(null);
+  const [drawer, setDrawer] = useState<typeof STORY_GROWTH_DRAWER | "snapshots" | "channels" | "worldMap" | "nearby" | "party" | "chat" | "player" | "skills" | "bag" | "rewards" | "loans" | "journal" | "story" | "facilities" | "equipment" | null>(null);
   const [initialStorageCategory, setInitialStorageCategory] = useState<AccountStorageCategory>('cards');
   function openAccountStorageCategory(selectedStorageCategory: AccountStorageCategory = 'cards') {
     setInitialStorageCategory(selectedStorageCategory);
@@ -224,6 +226,7 @@ export function App() {
           battle: withFinalAction(observedBattle, finalAction),
         } : null;
         setDrawer(null);
+        setSynchronizedOutcome(undefined);
         setBattleReportOpened(!canObserveResult);
         setBattleReport(result);
       }
@@ -302,6 +305,7 @@ export function App() {
   const [storyPictures,setStoryPictures]=useState<import("../game/storyDirector.mjs").StoryPicture[]>([]);
   const [playingStoryMusic,setPlayingStoryMusic]=useState<string|null>(null);
   const storyMusicMap=fieldPlayback?playingStoryMusic:state?.me.storyPrologue?.fieldStage?.music;
+  const revealOutcome = canRevealBattleOutcome(battleReport?.battleId, synchronizedOutcome, currentBattleActionSettings.busy);
   const battleReportIsReady = !!battleReport && battleReportOpened;
   const outcomeScene = battleReport ? battleReportSceneSnapshot.current : null;
   const musicKey = state && worldGeneration === state.generation && state.me.mode !== "LOBBY" && state.me.mode !== "AWAY"
@@ -410,14 +414,15 @@ export function App() {
           renderer.current?.scene.setState(localizedMonsters({...currentSceneSnapshot, map: localizedFieldMap(currentSceneSnapshot.map, locale)}, locale), observedStoryReturn(pendingStoryReturn.current,currentSceneSnapshot));
           pendingStoryReturn.current=null;
         }
+    if (battleReport) setSynchronizedOutcome(battleReport.battleId);
   }, [state, locale, battleReport]);
   useEffect(() => {
-    if (!battleReport || battleReportOpened || currentBattleActionSettings.busy) return;
+    if (!revealOutcome || battleReportOpened) return;
     const reportOpeningTimer = window.setTimeout(() => {
       if (!readBattleActionSettings().busy) setBattleReportOpened(true);
     }, BATTLE_OUTCOME_READING_MS);
     return () => window.clearTimeout(reportOpeningTimer);
-  }, [battleReport, battleReportOpened, currentBattleActionSettings.busy]);
+  }, [battleReport, battleReportOpened, revealOutcome]);
   useEffect(() => {
     if (inWorld && selected && state && !state.battle && !renderer.current?.scene.isPlayingFieldDirection && renderedLocation === state.location.id) {
       selectedFieldCommands.current?.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" });
@@ -1063,14 +1068,14 @@ export function App() {
 </section>}
             {!battle && <SpectatorBattleView currentGameState={state} gameSessionClient={client}
               leaveSpectatorBattle={battleId => command('/v1/game/spectating/leave', {battleId})}/>}
-            {battle && battleReport && <section class="card battle-outcome" aria-label={t('app.reportRegion')}>
+            {battle && battleReport && revealOutcome && <section class="card battle-outcome" aria-label={t('app.reportRegion')}>
               <strong role="status">{t(RESULT_NAMES[battleReport.result] ?? battleReport.result)}</strong>
               {battleReport.finalAction?.damage != null && <span>{t('battle.finalHitSummary', {
                 actor: battle.units.find(unit => unit.id === battleReport.finalAction?.unitId)?.name ?? '',
                 target: battle.units.find(unit => unit.id === battleReport.finalAction?.targetId)?.name ?? '',
                 damage: battleReport.finalAction.damage,
               })}</span>}
-              <button onClick={() => setBattleReportOpened(true)}>{t('battle.openBattleReport')}</button>
+              <button onClick={() => { if (!readBattleActionSettings().busy) setBattleReportOpened(true); }}>{t('battle.openBattleReport')}</button>
             </section>}
             {battle && !battleReport && <BattlePanel me={state.me} battle={battle} actor={state.me.id} monsterLoreLevel={state.me.skills.monster_lore ?? 0} selected={selected}
               disabled={disabled || currentBattleActionSettings.busy || state.me.requiresStartSpawn} onMode={(mode, selectedAttackId) => {
@@ -1088,7 +1093,10 @@ export function App() {
           </section>
         </main>
       )}
-          {state && drawer && !(drawer === "nearby" && (state.spectating || state.me.spectatorResult)) && !(drawer === "story" && (fieldPlayback || loading)) && (inWorld || menuPage || drawer === "rewards") && <WorldDrawer preventDismissal={drawer === "story" && !defeatId && requiresStoryAction(state.me)} title={drawer === "snapshots" ? t("app.snapshotTitle") : drawer === "equipment" ? t("equipment.title") : drawer === "story" ? t((garamStep(state.me.storyPrologue)?.sceneId === "opening" || (!state.me.storyPrologue && state.me.storyProloguePending)) ? "journal.openingTitle" : "journal.storyTitle") : drawer === "facilities" ? t("city.guideTitle") : drawer === "player" ? t("player.identity") : drawer === "skills" ? t("player.skills") : drawer === "channels" ? t("channels.title") : drawer === "worldMap" ? t("app.worldMap") : drawer === "journal" ? t("journal.title") : drawer === "loans" ? t("loans.title") : drawer === "rewards" ? t("rewards.title") : drawer === "bag" ? t("app.bag") : drawer === "nearby" ? t('app.nearbyHeading') : drawer === "party" ? t('app.partyHeading') : t('app.chat')} onClose={() => {setDrawer(null);setJournalDestinationOpen(false);}}>
+          {state && drawer && !(drawer === "nearby" && (state.spectating || state.me.spectatorResult)) && !(drawer === "story" && (fieldPlayback || loading)) && (inWorld || menuPage || drawer === "rewards") && <WorldDrawer key={drawer === STORY_GROWTH_DRAWER ? STORY_GROWTH_DRAWER : undefined} preventDismissal={drawer === STORY_DRAWER && !defeatId && requiresStoryAction(state.me) && !isStoryBattlePreparation(state.me)} title={drawer === "snapshots" ? t("app.snapshotTitle") : drawer === "equipment" ? t("equipment.title") : drawer === "story" ? t((garamStep(state.me.storyPrologue)?.sceneId === "opening" || (!state.me.storyPrologue && state.me.storyProloguePending)) ? "journal.openingTitle" : "journal.storyTitle") : drawer === "facilities" ? t("city.guideTitle") : drawer === "player" || drawer === STORY_GROWTH_DRAWER ? t("player.identity") : drawer === "skills" ? t("player.skills") : drawer === "channels" ? t("channels.title") : drawer === "worldMap" ? t("app.worldMap") : drawer === "journal" ? t("journal.title") : drawer === "loans" ? t("loans.title") : drawer === "rewards" ? t("rewards.title") : drawer === "bag" ? t("app.bag") : drawer === "nearby" ? t('app.nearbyHeading') : drawer === "party" ? t('app.partyHeading') : t('app.chat')} onClose={() => {
+              setDrawer(drawer === STORY_GROWTH_DRAWER && isStoryBattlePreparation(state.me) ? STORY_DRAWER : null);
+              setJournalDestinationOpen(false);
+            }}>
             {drawer === "snapshots" && <PlayerSaveSlots key={JSON.stringify([state.me.id,state.generation,state.me.achievementSeasonId])} client={client} seasonId={state.me.achievementSeasonId}/>}
             {drawer === "facilities" && <CityFacilityGuide currentGameState={state}
               onSelectFacilityEntrance={state.me.mode === "FIELD" && !battle ? currentEntrancePosition => {
@@ -1099,7 +1107,8 @@ export function App() {
                 setSelected(currentEntrancePosition);
               } : undefined}/>}
             {drawer === "story" && <section class="story-reader">{!state.me.storyProloguePending && !state.me.storyPrologue && <p>{t('journal.storyPremise')}</p>}
-              <StoryProloguePanel storyReadingBookmark={storyReadingBookmark} resumeFieldMovement={() => {
+              <StoryProloguePanel openBattleGrowth={() => setDrawer(STORY_GROWTH_DRAWER)}
+                changeBattleRest={path => client.command(path)} storyReadingBookmark={storyReadingBookmark} resumeFieldMovement={() => {
                 navigatePlayerPage('#/world');
                 if (activeGaramStep && activeStoryDestination) {
                   if (state.map.id !== activeStoryDestination.mapId) {
@@ -1156,7 +1165,7 @@ export function App() {
                   }
                 }} />
               </section>}
-            {(drawer === "player" || drawer === "skills") && !battle && <PlayerSettings key={drawer} expanded initialPlayerCategory={drawer === "skills" ? "skills" : "attributes"} me={state.me} gameSessionClient={client} disabled={disabled || !!walking} command={command} />}
+            {(drawer === "player" || drawer === STORY_GROWTH_DRAWER || drawer === "skills") && !battle && <PlayerSettings key={drawer} expanded initialPlayerCategory={drawer === "skills" ? "skills" : "attributes"} me={state.me} gameSessionClient={client} disabled={disabled || !!walking} command={command} />}
             {drawer === "channels" && <ChannelPanel key={`${state.me.id}:${state.generation}:${state.epoch}:${state.location.id}`} gameSessionClient={client}
               currentGameState={state} actionsAreDisabled={disabled || !!walking} onChannelTransferChange={setTransferPending} />}
             {drawer === "worldMap" && journalDestinationOpen && <button class="secondary" onClick={()=>{setDrawer("journal");setJournalDestinationOpen(false);}}>{t('journal.returnToJournal')}</button>}

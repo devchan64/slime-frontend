@@ -1,6 +1,6 @@
 import type {Client} from '../client/api';
 import {isHealthDepleted} from '../client/health-state.mjs';
-import {STOP_FIELD_REST} from './FieldRestControls';
+import {FieldRestControls, STOP_FIELD_REST} from './FieldRestControls';
 import {garamStep, type StoryReadingBookmark} from '../client/garamStep';
 import {GaramStepPanel} from './GaramStepPanel';
 import {StoryEventMaze} from './StoryEventMaze';
@@ -56,10 +56,17 @@ export async function prepareStoryRetry(client:Pick<Client,'state'|'command'>, d
     latest.me.fieldRest?.active===false && canRetry(latest.me);
 }
 
+const WAITING_FOR_STORY_BATTLE = 'WAIT_BATTLE';
+const FIELD_MODE = 'FIELD';
+
+export function isStoryBattlePreparation(player:State['me']){
+  return player.mode === FIELD_MODE && garamStep(player.storyPrologue)?.status === WAITING_FOR_STORY_BATTLE;
+}
+
 export function requiresStoryAction(currentPlayerData: State['me']) {
   const step=garamStep(currentPlayerData.storyPrologue);
-  if (step) return currentPlayerData.mode === 'FIELD' && step.status !== 'COMPLETED';
-  return currentPlayerData.mode === 'FIELD' && !!(currentPlayerData.storyProloguePending ||
+  if (step) return currentPlayerData.mode === FIELD_MODE && step.status !== 'COMPLETED';
+  return currentPlayerData.mode === FIELD_MODE && !!(currentPlayerData.storyProloguePending ||
     (currentPlayerData.storyPrologue && currentPlayerData.storyPrologue.stage !== 'COMPLETE'));
 }
 
@@ -77,7 +84,9 @@ const STORY_MISSING_TRANSLATION = {
 
 
 
-export function StoryProloguePanel({currentPlayerData, currentFieldMap, actionsAreDisabled, advanceStoryScene, openQuestJournal, resumeFieldMovement, storyReadingBookmark}: {
+export function StoryProloguePanel({openBattleGrowth, changeBattleRest, currentPlayerData, currentFieldMap, actionsAreDisabled, advanceStoryScene, openQuestJournal, resumeFieldMovement, storyReadingBookmark}: {
+  openBattleGrowth?: () => void;
+  changeBattleRest?: (path:string) => Promise<unknown>;
   storyReadingBookmark?: StoryReadingBookmark;
   currentPlayerData: State['me']; currentFieldMap: State['map']; actionsAreDisabled: boolean;
   resumeFieldMovement: () => void;
@@ -88,13 +97,17 @@ export function StoryProloguePanel({currentPlayerData, currentFieldMap, actionsA
   const pendingActionReference = useRef(false);
   const [currentStoryError, setCurrentStoryError] = useState<Notice>('');
   const [storyCommandPending, setStoryCommandPending] = useState(false);
-  async function submitSceneAction(currentStoryAction: StorySceneAction) {
-    if (pendingActionReference.current || actionsAreDisabled || currentPlayerData.mode !== 'FIELD') return;
+  function submitSceneAction(currentStoryAction: StorySceneAction) {
+    return runStoryCommand(() => advanceStoryScene(currentStoryAction));
+  }
+  // 휴식 변경과 스토리 진행을 직렬화해 휴식 응답 전에 전투가 접수되지 않게 한다.
+  async function runStoryCommand(send:()=>Promise<unknown>) {
+    if (pendingActionReference.current || actionsAreDisabled || currentPlayerData.mode !== FIELD_MODE) return;
     pendingActionReference.current = true;
     setCurrentStoryError('');
     setStoryCommandPending(true);
     try {
-      await advanceStoryScene(currentStoryAction);
+      await send();
     } catch (currentActionError) {
       setCurrentStoryError(currentActionError as Error);
     } finally {
@@ -137,7 +150,7 @@ export function StoryProloguePanel({currentPlayerData, currentFieldMap, actionsA
   }, [showingOpening, attempt]);
   const presentation = sessionFrames ?? currentPlayerData.storyOpening ?? legacyOpening;
   const playback = useStoryPresentation(presentation, showingOpening && !!sessionFrames
-    && currentPlayerData.mode === 'FIELD' && !storyCommandPending);
+    && currentPlayerData.mode === FIELD_MODE && !storyCommandPending);
   const openingFrameIndex = playback.position;
   const openingAtEnd = playback.last;
   const currentSceneProgress = currentPlayerData.storyPrologue;
@@ -150,7 +163,7 @@ export function StoryProloguePanel({currentPlayerData, currentFieldMap, actionsA
   const handoverReadingOrder = currentSceneProgress?.presentation?.readingOrder;
   const destination = currentSceneProgress?.destination;
   const route = destination && destination.mapId === currentFieldMap.id ? storyDestinationRoute(currentPlayerData.position, destination, currentFieldMap, storyDestinationRegion(currentSceneProgress)) : null;
-  const sceneActionsDisabled = storyCommandPending || actionsAreDisabled || currentPlayerData.mode !== 'FIELD';
+  const sceneActionsDisabled = storyCommandPending || actionsAreDisabled || currentPlayerData.mode !== FIELD_MODE;
   const optionalCompanions = currentSceneProgress?.optionalCompanions ?? [];
   const currentPendingRewards = currentPlayerData.storyPendingRewards ?? [];
   const pendingRewardSection = currentPendingRewards.length > 0 && <section class="story-reward-notice" aria-live="polite">
@@ -158,6 +171,8 @@ export function StoryProloguePanel({currentPlayerData, currentFieldMap, actionsA
     <button class="secondary compact" disabled={sceneActionsDisabled} onClick={() => void submitSceneAction('RETRY_STORY_REWARDS')}>{t('journal.storyRewardsRetry')}</button>
   </section>;
   const step=garamStep(currentSceneProgress);
+  const preparingBattle = isStoryBattlePreparation(currentPlayerData);
+  const needsRecovery = preparingBattle && (isHealthDepleted(currentPlayerData) || !!currentPlayerData.healthRecoveryPending);
   if (openingIsPending || replayingOpening) return <section class="story-opening">
     {pendingRewardSection}
     {loadError && <button class="secondary compact" onClick={() => { setLoadError(false); setAttempt(value => value + 1); }}>{t('journal.retryImage')}</button>}
@@ -187,15 +202,24 @@ export function StoryProloguePanel({currentPlayerData, currentFieldMap, actionsA
     {currentStoryError && <p role="alert">{noticeText(currentStoryError, locale, t)}</p>}
   </>;
   const currentSceneNumber = step?.sceneId?.match(/^CS-GARAM-SC00(\d{2})$/)?.[1];
+  const preparationControls = preparingBattle && <div class="story-battle-preparation">
+      {currentPlayerData.hp != null && currentPlayerData.maxHp != null &&
+        <strong>HP {currentPlayerData.hp} / {currentPlayerData.maxHp}</strong>}
+      {changeBattleRest && <FieldRestControls currentPlayerState={currentPlayerData}
+        actionsAreDisabled={sceneActionsDisabled} submitRestCommand={path=>runStoryCommand(()=>changeBattleRest(path))}/>}
+      {openBattleGrowth && <button class="secondary compact" disabled={sceneActionsDisabled}
+        onClick={openBattleGrowth}>{t('journal.storyGrow')}</button>}
+      {needsRecovery && <p role="status">{t('journal.storyRecoveryRequired')}</p>}
+  </div>;
   return <section class={step ? 'story-scene garam-reader' : 'story-scene'} aria-live="polite">
     {step?.op !== 'show' && <div class="story-scene-heading">
       <small>{currentPlayerData.worldSeries?.progress && currentPlayerData.worldSeries.progress.number > 1 ? t('player.storyNumber', {number:currentPlayerData.worldSeries.progress.number}) : t('journal.storyChapter')}</small>
       <h3>{currentSceneNumber && <span class="garam-number">1-{currentSceneNumber} </span>}{currentSceneProgress?.title ?? (!step || step.sceneId === 'CS-GARAM-SC0001' ? t('journal.sceneTitle') : step.region?.label)}</h3>
     </div>}
     {step ? <div class="garam-content" key={step.requestId ?? step.status}>
-    <GaramStepPanel resting={currentPlayerData.fieldRest?.active === true} key={step.requestId ?? step.status} step={step}
+    <GaramStepPanel preparationControls={preparationControls} resting={currentPlayerData.fieldRest?.active === true} key={step.requestId ?? step.status} step={step}
       storyReadingBookmark={storyReadingBookmark} currentPlayerId={currentPlayerData.id} hero={protagonistName(currentPlayerData,locale,t('common.heroName'))}
-      disabled={sceneActionsDisabled} failed={!!currentStoryError} submit={submitSceneAction}
+      disabled={sceneActionsDisabled || needsRecovery} failed={!!currentStoryError} submit={submitSceneAction}
       position={currentPlayerData.position} mapId={currentFieldMap.id} resume={resumeFieldMovement}/>
     {currentStoryError && <p role="alert">{noticeText(currentStoryError,locale,t)}</p>}
     </div> : <>
@@ -212,7 +236,7 @@ export function StoryProloguePanel({currentPlayerData, currentFieldMap, actionsA
       ].join(', ')})}</span>}
     </div>
     {currentStoryError && <p role="alert">{noticeText(currentStoryError, locale, t)}</p>}
-    {currentPlayerData.mode !== 'FIELD' && <p>{t('journal.fieldRequired')}</p>}
+    {currentPlayerData.mode !== FIELD_MODE && <p>{t('journal.fieldRequired')}</p>}
     {!currentSceneProgress && <><p>{t('journal.departureParty')}</p>
       <button disabled={sceneActionsDisabled} onClick={() => void submitSceneAction(currentPlayerData.storyScriptVersion === 2 ? 'START_SCRIPT' : 'START')}>{t('journal.startScene')}</button></>}
     {currentSceneProgress?.stage === 'CHOICE' && <><p>{t('journal.cargoOpening')}</p>

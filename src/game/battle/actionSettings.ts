@@ -18,6 +18,10 @@ export function saveBattleActionSettings(currentNextEnabled:boolean){
   publishBattleActionSettings();
 }
 export function publishBattleActionBusy(currentNextBusy:boolean){if(currentPresentationBusy===currentNextBusy)return;currentPresentationBusy=currentNextBusy;publishBattleActionSettings();}
+// 마지막 공격도 대기열에 등록된 뒤에만 idle 상태를 결과 공개 신호로 사용한다.
+export function canRevealBattleOutcome(reportId:string|undefined, synchronizedId:string|undefined, busy:boolean){
+  return !!reportId && reportId===synchronizedId && !busy;
+}
 const battleSkipListeners=new Set<()=>void>();
 export function subscribeBattleActionSkip(currentSkipListener:()=>void){battleSkipListeners.add(currentSkipListener);return ()=>{battleSkipListeners.delete(currentSkipListener);};}
 export function skipPendingBattleActions(){battleSkipListeners.forEach(currentSkipListener=>currentSkipListener());}

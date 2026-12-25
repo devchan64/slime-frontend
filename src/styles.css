@@ -1781,6 +1781,17 @@ label > input:is([type="checkbox"], [type="radio"]) { width: auto; min-height: 0
   white-space: normal;
   overflow-wrap: anywhere;
 }
+.story-battle-preparation {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem .8rem;
+  padding-block: .5rem;
+  border-block-start: 1px solid var(--border);
+  font-variant-numeric: tabular-nums;
+}
+.story-battle-preparation button { min-height: 44px; white-space: normal; }
+.story-battle-preparation p { flex-basis: 100%; }
 .garam-content > [role="alert"] { order: 2; }
 @media (max-height: 480px) {
   .world-drawer[open]:has(.garam-reader) { padding: 8px; }
