@@ -1,7 +1,7 @@
 import {alignSpriteVertices} from './animation/spritePixelAlignment';
 import {observeMapViewportRendering} from './mapViewportRendering';
 import {attachRenderPerformance} from './renderPerformance';
-import {MAP_BUFFER_WIDTH, MAP_BUFFER_HEIGHT} from './renderQuality';
+import {resolveMapBufferSize} from '@slime/engine/core';
 import type {Notice} from '../client/notice';
 import Phaser from "phaser";
 import { MainScene } from "./scenes/MainScene";
@@ -34,8 +34,7 @@ export function createGame(
     type: Phaser.WEBGL,
     parent,
     backgroundColor: "#0d1d28",
-    width: MAP_BUFFER_WIDTH,
-    height: MAP_BUFFER_HEIGHT,
+    ...resolveMapBufferSize(parent.clientWidth, parent.clientHeight, window.devicePixelRatio),
     scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
     scene: [scene],
     render: { antialias: true, pixelArt: false, roundPixels: false },
@@ -46,12 +45,19 @@ export function createGame(
       const releaseViewportObservation = observeMapViewportRendering(parent,currentGameInstance);
       currentGameInstance.events.once(Phaser.Core.Events.DESTROY,releaseViewportObservation);
       // 부모 영역만 변경된 경우에도 표시 크기와 포인터 좌표 변환을 갱신한다.
-      const currentViewportObserver = new ResizeObserver(() => {
+      const refreshViewport = () => {
         const {width, height} = parent.getBoundingClientRect();
-        if (width > 0 && height > 0) currentGameInstance.scale.setParentSize(width, height);
-      });
+        if (width <= 0 || height <= 0) return;
+        currentGameInstance.scale.setParentSize(width, height);
+        scene.requestMapBuffer(resolveMapBufferSize(width, height, window.devicePixelRatio));
+      };
+      const currentViewportObserver = new ResizeObserver(refreshViewport);
       currentViewportObserver.observe(parent);
-      currentGameInstance.events.once(Phaser.Core.Events.DESTROY, () => currentViewportObserver.disconnect());
+      window.addEventListener('resize', refreshViewport);
+      currentGameInstance.events.once(Phaser.Core.Events.DESTROY, () => {
+        window.removeEventListener('resize', refreshViewport);
+        currentViewportObserver.disconnect();
+      });
     } },
   });
   attachRenderPerformance(game,scene);

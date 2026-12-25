@@ -1,6 +1,6 @@
 # 공용 필드 렌더러
 
-`@slime/field-renderer`(1.1.4)는 게임과 관리도구 마을·필드 검수가 동일하게 실행하는 Phaser 3.90.0 렌더러다. `field-surface` 1.1.4의 고도·투영 계약을 사용한다. 엔진이 타일·절벽·계단의 실제 그리기, 결계탑 앵커, 결계 외곽 판정·패널·UV·재생과 메시 경계 표시를 소유한다.
+`@slime/field-renderer`(1.1.5)는 게임과 관리도구 마을·필드 검수가 동일하게 실행하는 Phaser 3.90.0 렌더러다. `field-surface` 1.1.5의 고도·투영 계약을 사용한다. 엔진이 타일·절벽·계단의 실제 그리기, 결계탑 앵커, 결계 외곽 판정·패널·UV·재생과 메시 경계 표시를 소유한다.
 
 필드 본체와 지형 계산은 `@slime/engine`을 재수출한다. 이 패키지는 마을·렌더링 프로필과 기존 관리 도구 배포 계약을 유지한다.
 
@@ -8,7 +8,7 @@
 
 `drawFieldCellObjects`가 반환한 객체는 호출자가 폐기한다. 오러는 객체 폐기 시 프레임 이벤트를 해제한다. 연결 텍스처는 Scene의 텍스처 관리자에 캐시한다. 메시 좌표는 화면 좌표로 입력하며 Phaser의 위쪽 Y축 변환은 패키지가 담당한다. 결계는 바닥 음영 없이 외곽 엣지 전체에 높이 25px의 패널을 세운다.
 
-개별 빌드는 `npm run build:field-renderer`로 실행한다. 기본 출력은 `.tmp/field-renderer/1.1.4/`이다. 관리도구의 일괄 배포는 게임이 고정한 엔진으로 필드·마을과 전투를 함께 빌드하고 검증한다. 엔진과 필드·마을·전투·표면의 공통 버전 및 `packages/renderer-release.lock.json`을 함께 갱신한다. 관리도구는 manifest의 버전으로 게시 URL을 생성한다. 과거 배포본은 Git 이력에 보존하며 field-surface는 번들 안에 포함한다. 관리도구 실행·게시 단계에서 인접 게임 소스를 빌드하지 않는다. 게임 전체 빌드도 필요 없다.
+개별 빌드는 `npm run build:field-renderer`로 실행한다. 기본 출력은 `.tmp/field-renderer/1.1.5/`이다. 관리도구의 일괄 배포는 게임이 고정한 엔진으로 필드·마을과 전투를 함께 빌드하고 검증한다. 엔진과 필드·마을·전투·표면의 공통 버전 및 `packages/renderer-release.lock.json`을 함께 갱신한다. 관리도구는 manifest의 버전으로 게시 URL을 생성한다. 과거 배포본은 Git 이력에 보존하며 field-surface는 번들 안에 포함한다. 관리도구 실행·게시 단계에서 인접 게임 소스를 빌드하지 않는다. 게임 전체 빌드도 필요 없다.
 
 회귀 확인: `node scripts/run-regression.mjs --with-checks tests/field-renderer.test.mjs tests/field-surface.test.mjs tests/elevation.test.mjs`. 메시 검사는 Phaser 실제 Vertex·Matrix 투영으로 엣지 너비·높이·Y 방향을 확인한다.
 

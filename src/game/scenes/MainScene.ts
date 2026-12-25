@@ -182,6 +182,26 @@ export class MainScene extends Phaser.Scene {
   private get maximumZoom() { return 5.6 * this.bufferScale / WORLD_UNIT_MIGRATION; }
 
   private pendingBufferScale = false;
+  private requestedBuffer?: {width:number; height:number};
+
+  // 부모 크기가 연속으로 바뀌면 마지막 요청만 다음 장면 갱신에서 반영한다.
+  requestMapBuffer(size: {width:number; height:number}) {
+    this.requestedBuffer = size;
+  }
+
+  private resizeMapBuffer() {
+    const size = this.requestedBuffer;
+    if (!size || this.battleActionPresentation?.isPresentationActive()) return;
+    this.requestedBuffer = undefined;
+    if (size.width === this.scale.width && size.height === this.scale.height) return;
+
+    // Phaser가 카메라 크기를 바꿀 때 스크롤 원점 대신 기존 월드 중심을 유지한다.
+    const camera = this.cameras.main;
+    const x = camera.scrollX + camera.width / 2;
+    const y = camera.scrollY + camera.height / 2;
+    this.scale.setGameSize(size.width, size.height);
+    camera.centerOn(x, y);
+  }
 
   private updateBufferScale() {
     // 공격 무대는 시작 시점의 월드 좌표로 배치된다. 표시 크기 변경으로
@@ -1015,6 +1035,7 @@ export class MainScene extends Phaser.Scene {
     if (this.sys.isActive()) this.draw();
   }
   update() {
+    if (this.requestedBuffer) this.resizeMapBuffer();
     if (this.pendingBufferScale) this.updateBufferScale();
     const currentEstimatedServerTime = (this.state?.serverTime ?? 0) + (performance.now()-this.receivedStateTimestamp)/1000;
     this.personalMarkerGraphics = this.personalMarkerGraphics.filter(currentMarkerGraphic => {
@@ -1139,6 +1160,9 @@ export class MainScene extends Phaser.Scene {
     this.syncActorViewport();
   }
   focus() {
+    // 새 맵의 첫 프레임에 이전 이동의 마지막 추적 위치가 적용되지 않게 한다.
+    this.cameraFollowPending = false;
+    this.battleFollow = undefined;
     this.playerFocusPoint = undefined;
     if (this.state) {
       this.cameras.main.setZoom(this.defaultZoom);

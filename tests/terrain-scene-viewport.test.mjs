@@ -391,7 +391,11 @@ test('마을·야외·전투의 진입과 시점 복귀는 작은 화면에서�
   currentSceneInstance.animateFieldActors=()=>{};
   currentSceneInstance.scale={displayScale:{x:2}};
   currentSceneInstance.updateBufferScale();
+  currentSceneInstance.cameraFollowPending=true;
+  currentSceneInstance.battleFollow={id:'previous',x:0,y:0,started:0};
   currentSceneInstance.focus();
+  assert.equal(currentSceneInstance.cameraFollowPending,false);
+  assert.equal(currentSceneInstance.battleFollow,undefined);
   assert.equal(currentCameraState.zoom / 2,1,currentFieldKind);
   currentSceneInstance.adjustZoom(0.1);
   assert.ok(currentCameraState.zoom / 2>1,'확대 버튼이 기본 배율보다 작게 되돌리지 않는다');
@@ -514,4 +518,26 @@ for (const side of ['ally','enemy']) test(`전투 ${side} 이동 시작 시 스�
  scene.cameras={main:{scrollX:-100,scrollY:-50,width:200,height:100,centerOn:(x,y)=>centers.push([x,y])}};
  for (const time of [0,120,240,600,700]) scene.followMovingPlayer(time);
  assert.deepEqual(centers,[[0,0],[110,30],[340,60],[700,60]]);
+});
+
+test('전투 연출 종료 뒤 마지막 버퍼만 적용하고 월드 중심과 동일 크기 버퍼를 유지한다',()=>{
+ const scene=new MainScene(()=>{},()=>{},()=>{});
+ const sizes=[], centers=[];
+ scene.scale={width:1280,height:960,setGameSize(width,height){
+  sizes.push([width,height]);
+  Object.assign(this,{width,height});
+ }};
+ scene.cameras={main:{width:1280,height:960,scrollX:12,scrollY:-20,centerOn:(x,y)=>centers.push([x,y])}};
+ let active=true;
+ scene.battleActionPresentation={isPresentationActive:()=>active};
+ scene.requestMapBuffer({width:640,height:480});
+ scene.resizeMapBuffer();
+ assert.equal(sizes.length,0);
+ scene.requestMapBuffer({width:832,height:624});
+ active=false;
+ scene.resizeMapBuffer();
+ scene.requestMapBuffer({width:832,height:624});
+ scene.resizeMapBuffer();
+ assert.deepEqual(sizes,[[832,624]]);
+ assert.deepEqual(centers,[[652,460]]);
 });
