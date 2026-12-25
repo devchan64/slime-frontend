@@ -17,6 +17,9 @@ function requireLocalAccountOrigin() {
     throw new LocalizedError("auth.localOriginRequired");
 }
 
+const LOCAL_SESSION_PATH = "/v1/auth/local/session";
+const LOCAL_RENEW_PATH = LOCAL_SESSION_PATH + "/renew";
+const REFRESH_GRANT = "refresh_token";
 const HEARTBEAT_MS = 10000;
 const SOCKET_RESPONSE_TIMEOUT_MS = 30000;
 const RECONNECT_MAX_MS = 5000;
@@ -158,12 +161,12 @@ export class Client {
   }
 
   private async acceptDevelopmentGrant(currentLoginGrant: Pick<Tokens, "access_token" | "expires_in" | "user_id">,
-      currentLoginRevision: number) {
+      currentLoginRevision: number, refreshToken = "") {
     if (currentLoginRevision !== this.sessionRevision) return false;
     if (typeof currentLoginGrant.access_token !== "string" || !currentLoginGrant.access_token ||
         !currentLoginGrant.user_id || !(currentLoginGrant.expires_in > 0))
       throw new LocalizedError("auth.invalidAccountSession");
-    const currentAccountTokens = {access_token: currentLoginGrant.access_token, refresh_token: "",
+    const currentAccountTokens = {access_token: currentLoginGrant.access_token, refresh_token: refreshToken,
       user_id: currentLoginGrant.user_id, expires_in: currentLoginGrant.expires_in};
     try {
       return await this.enterDevelopmentSession(currentAccountTokens, currentLoginRevision);
@@ -204,6 +207,7 @@ export class Client {
     this.state = currentGameState;
     this.onState(currentGameState);
     this.stopped = false;
+    this.scheduleRefresh();
     await this.connect();
     return currentLoginRevision === this.sessionRevision;
   }
@@ -219,8 +223,8 @@ export class Client {
         {grant_type:"authorization_code",redirect_uri:location.origin+"/auth/callback",...currentCodeExchange});
       if (revision!==this.sessionRevision) return false;
       if (usesLocalCognito) {
-        const currentLoginGrant = await this.request("/v1/auth/local/session", {}, "POST", tokens.access_token);
-        return this.acceptDevelopmentGrant(currentLoginGrant, revision);
+        const currentLoginGrant = await this.request(LOCAL_SESSION_PATH, {}, "POST", tokens.access_token);
+        return this.acceptDevelopmentGrant(currentLoginGrant, revision, tokens.refresh_token);
       }
       const session=await this.request("/v1/auth/session",{}, "POST", tokens.access_token);
       if (revision!==this.sessionRevision) return false;
@@ -242,7 +246,7 @@ export class Client {
     }
   }
   private scheduleRefresh() {
-    if (usesDevelopmentAccounts || usesLocalCognito) return;
+    if (usesDevelopmentAccounts) return;
     const sessionRevision=this.sessionRevision;
     if (this.refreshTimer !== null) clearTimeout(this.refreshTimer);
     this.refreshTimer = setTimeout(
@@ -255,25 +259,37 @@ export class Client {
     );
   }
   private refreshTokens(): Promise<boolean> {
-    if (usesDevelopmentAccounts || usesLocalCognito) return Promise.resolve(!this.stopped && !!this.tokens);
+    if (usesDevelopmentAccounts) return Promise.resolve(!this.stopped && !!this.tokens);
     if (this.refreshRequest) return this.refreshRequest;
     const sessionRevision=this.sessionRevision;
     const request=(async () => {
       if (this.stopped || !this.tokens) return false;
       try {
-        const tokens = await requestCognitoTokens(import.meta.env.VITE_COGNITO_DOMAIN,import.meta.env.VITE_COGNITO_CLIENT_ID,{
-          grant_type:"refresh_token",
+        if (usesLocalCognito) requireLocalAccountOrigin();
+        const tokens = await requestCognitoTokens(currentProviderDomain, currentClientIdentifier,{
+          grant_type:REFRESH_GRANT,
           refresh_token: this.tokens.refresh_token,
         });
         if (this.stopped || sessionRevision!==this.sessionRevision) return false;
+        if (usesLocalCognito) {
+          // 발급자 티켓은 연장 증명에만 쓰고 현재 게임 토큰과 캐릭터 세대를 유지한다.
+          const renewed = await this.request(LOCAL_RENEW_PATH, {ticket: tokens.access_token});
+          if (this.stopped || sessionRevision !== this.sessionRevision) return false;
+          if (!Number.isFinite(renewed?.expires_in) || renewed.expires_in <= 0)
+            throw new LocalizedError("auth.invalidAccountSession");
+          this.tokens = {...this.tokens, refresh_token: tokens.refresh_token, expires_in: renewed.expires_in};
+        } else {
+          this.tokens={...this.tokens,...tokens};
+        }
         this.refreshPending=false;
-        this.tokens={...this.tokens,...tokens};
         this.scheduleRefresh();
         return true;
       } catch (e) {
         if (this.stopped || sessionRevision!==this.sessionRevision) return false;
         // 공급자 일시 장애 중에는 기존 세션을 보존하고 티켓보다 갱신을 먼저 재시도한다.
         if (e instanceof RetryableTokenError || e instanceof TypeError ||
+            (usesLocalCognito && e instanceof ApiError && (e.status === 0 || e.status >= 500 || e.status === 429 || e.status === 408)) ||
+            (usesLocalCognito && e instanceof LocalizedError && e.key === "network.requestTimeout") ||
             (e instanceof DOMException && (e.name === 'TimeoutError' || e.name === 'AbortError'))) {
           this.refreshPending=true;
           this.recoverConnection();

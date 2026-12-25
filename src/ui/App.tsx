@@ -627,11 +627,23 @@ export function App() {
       client.tokens = null;
       client.state = null;
       setState(null);
+      setRequiresSessionLogin(false);
+      setBattleReport(null);
+      setWorldGeneration(null);
       setStatus({key: "app.sessionRelogin"});
+      if (!usesDevelopmentAccounts) void run(() => startCognitoLogin("login", locale));
     } else {
       void run(() => client.connect());
     }
   }}>{t(requiresSessionLogin ? 'common.relogin' : 'app.reconnect')}</button>;
+  if (requiresSessionLogin && state) return <div class="location-loading" role="alertdialog" aria-modal="true" aria-label={t('app.loginRequired')}>
+        <section class="loading-card">
+          <h2>{t('app.loginRequired')}</h2>
+          <p>{t('app.sessionRelogin')}</p>
+          {battle && <p>{t('app.sessionBattle')}</p>}
+          {sessionRecoveryButton}
+        </section>
+      </div>;
   return (
     <div class={`app-shell ${!state ? "login-shell" : inWorld ? "world-shell" : ""}`}>
       {loading && !battleReport && <div class="location-loading" role="dialog" aria-modal="true" aria-label={t('app.loadingRegion')}>

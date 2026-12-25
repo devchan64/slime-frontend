@@ -87,6 +87,10 @@ test('game-cognito는 로컬 PKCE 토큰을 1회 교환하고 게임 API에는 �
     receivedApiPaths.push(currentRequestPath);
     if (currentRequestPath === 'http://127.0.0.1:18765/oauth2/token') {
       assert.equal(currentRequestOptions.body.get('client_id'),'slime-local-game');
+      if (currentRequestOptions.body.get('grant_type') === 'refresh_token') {
+        assert.equal(currentRequestOptions.body.get('refresh_token'),'local-refresh');
+        return Response.json({access_token:'renewal-proof',expires_in:900});
+      }
       assert.equal(currentRequestOptions.body.get('code_verifier'),'test-verifier');
       return Response.json({access_token:'local-ticket',refresh_token:'local-refresh',expires_in:900});
     }
@@ -95,6 +99,10 @@ test('game-cognito는 로컬 PKCE 토큰을 1회 교환하고 게임 API에는 �
       return Response.json({access_token:'game-session',user_id:'owner',expires_in:3600});
     }
     assert.equal(currentRequestOptions.headers.Authorization,'Bearer game-session');
+    if (currentRequestPath === '/v1/auth/local/session/renew') {
+      assert.deepEqual(JSON.parse(currentRequestOptions.body),{ticket:'renewal-proof'});
+      return Response.json({expires_in:3600});
+    }
     if (currentRequestPath === '/v1/auth/me') return Response.json({user_id:'player',generation:1});
     if (currentRequestPath === '/v1/game/state')
       return Response.json({protocolVersion:2, generation:1, messages:[], serverTime:1,location:{id:'lobby'},me:{id:'player',mode:'LOBBY',version:1}});
@@ -103,7 +111,54 @@ test('game-cognito는 로컬 PKCE 토큰을 1회 교환하고 게임 API에는 �
   });
   await assert.rejects(currentGameClient.loginDevelopmentAccount('visitor','test-input'), /localOriginRequired/);
   assert.equal(await currentGameClient.loginWithCognito({code:'test-code',code_verifier:'test-verifier'}),true);
-  assert.equal(currentGameClient.tokens.refresh_token,'');
+  currentTestContext.after(()=>currentGameClient.disconnect());
+  assert.ok(currentGameClient.refreshTimer);
+  await Promise.all([currentGameClient.resumeSession(),currentGameClient.resumeSession()]);
+  assert.equal(currentGameClient.tokens.refresh_token,'local-refresh');
+  assert.equal(currentGameClient.tokens.access_token,'game-session');
+  assert.equal(currentGameClient.tokens.user_id,'player');
+  assert.equal(receivedApiPaths.filter(path=>path.endsWith('/renew')).length,1);
   assert.equal(await currentGameClient.logout(),true);
-  assert.equal(receivedApiPaths.length,5);
+  assert.equal(receivedApiPaths.length,7);
+});
+
+test('로컬 세션 48분 갱신은 일시 장애 후 재시도하고 만료 시 로그인만 요구한다', async t => {
+  globalThis.location = new URL('http://localhost:8080');
+  globalThis.window = {location};
+  const client = await loadAccountClient({DEV:true, MODE:'game-cognito'});
+  t.after(() => {client.disconnect(); delete globalThis.location; delete globalThis.window;});
+  client.stopped = false;
+  client.tokens = {access_token:'game',refresh_token:'refresh',expires_in:3600,user_id:'player'};
+  let retryCount = 0;
+  let loginCount = 0;
+  let scheduled;
+  client.recoverConnection = () => { retryCount++; };
+  client.onStatus = (_, message, login) => { if (login) loginCount++; };
+  const originalTimer = globalThis.setTimeout;
+  t.mock.method(globalThis,'setTimeout',(callback,delay,...args)=>{
+    if (delay !== 48 * 60 * 1000) return originalTimer(callback,delay,...args);
+    scheduled = callback;
+    return 1;
+  });
+  const results = [503,200,401];
+  t.mock.method(globalThis,'fetch',async (path,options)=>{
+    if (path === 'http://127.0.0.1:18765/oauth2/token')
+      return Response.json({access_token:'proof',expires_in:900});
+    assert.equal(path,'/v1/auth/local/session/renew');
+    assert.equal(options.headers.Authorization,'Bearer game');
+    const status = results.shift();
+    return Response.json(status===200 ? {expires_in:3600} : {code:status===401?'SESSION_EXPIRED':'UNAVAILABLE'}, {status});
+  });
+  client.scheduleRefresh();
+  await scheduled();
+  assert.equal(retryCount,1);
+  assert.equal(client.refreshPending,true);
+  assert.equal(loginCount,0);
+  assert.equal(await client.refreshTokens(),true);
+  assert.equal(client.refreshPending,false);
+  await scheduled();
+  assert.equal(loginCount,1);
+  assert.equal(client.stopped,true);
+  assert.equal(retryCount,1);
+  assert.deepEqual(results,[]);
 });
