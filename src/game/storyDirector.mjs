@@ -28,6 +28,9 @@ export function confirmedDirection(previous,next,now,active,field){
   const movement=stage.movement;
   const slot=stage.slot??next.beatIndex;
   if(previous.beatIndex===slot)return active?.slot===slot?active:null;
+  // 같은 장면의 다른 분기나 검수 위치 변경에 직전 동작을 재사용하지 않는다.
+  if(stage.sourceStepId && (previous.stepId!==stage.sourceStepId ||
+      previous.status!=='WAIT_ANIMATION' || !previous.fieldStage?.pendingDirection))return null;
   if(previous.beatIndex!==slot-1||next.beatIndex!==slot)return null;
   const steps=(stage.directions??[]).map((step,index)=>({...step,id:String(index)}));
   const cast={...stage.cast};

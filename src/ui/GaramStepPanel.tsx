@@ -17,12 +17,13 @@ export function GaramStepPanel({step, hero, disabled, failed, submit, position, 
     .some(cell=>cell.column===position.column && cell.row===position.row));
   const opening=step.op==='show';
   const animate=step.status==='WAIT_ANIMATION' && !step.readingTurns?.length;
+  const fieldCue=animate && step.fieldStage?.pendingDirection && step.fieldStage.mapId===mapId;
   useEffect(()=>{
     if (!animate || !step.action || disabled || failed || away || (opening && !loaded)) return;
     const action=step.action;
-    const timer=setTimeout(()=>submit(action),step.durationMs ?? 500);
+    const timer=setTimeout(()=>submit(action),fieldCue ? 0 : step.durationMs ?? 500);
     return ()=>clearTimeout(timer);
-  },[step.requestId,disabled,failed,away,loaded]);
+  },[step.requestId,disabled,failed,away,loaded,fieldCue,animate]);
   if (step.status==='COMPLETED') return <p>{t('journal.storyNextScenePending')}</p>;
   if (!step.requestId) return <p role="alert">{t('journal.storyPending')}</p>;
   const storyReadingKey = JSON.stringify([currentPlayerId, step.sceneId, step.stepId, step.requestId]);
@@ -35,6 +36,9 @@ export function GaramStepPanel({step, hero, disabled, failed, submit, position, 
     {broken && <button onClick={()=>setBroken(false)}>{t('journal.retryImage')}</button>}
     <button disabled={disabled} onClick={()=>submit('SHOWN')}>{t('journal.nextFrame')}</button>
   </section>;
+  // 필드 연출의 길이는 서버 승인 후 Phaser에서 한 번만 소비한다.
+  if (fieldCue && step.action && !away && !failed)
+    return <p role="status">{t('journal.fieldDirection')}</p>;
   const closingStoryScene = step.op === 'complete' && step.sceneId !== 'opening';
   const finalStoryScene = step.releaseEnd ?? (step.sceneId === 'CS-GARAM-SC0033');
   const currentActionLabel = step.label || region?.label || step.finishLabel;

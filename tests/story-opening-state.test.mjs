@@ -522,6 +522,20 @@ test('동료 목록이 없는 필드 응답도 스토리 패널을 표시한다'
  assert.doesNotThrow(()=>renderOpeningPanel({storyProloguePending:false,storyPrologue:{fixedCompanion:'raon'}}));
 });
 
+test('같은 맵의 필드 연출은 비어 있는 다음 버튼 대신 진행 상태를 표시한다',()=>{
+  const step={sceneId:'CS-GARAM-SC0009',stepId:'walk',requestId:'story:3',status:'WAIT_ANIMATION',
+    op:'moveVisual',action:'SHOWN',durationMs:1500,fieldStage:{mapId:'meadow',pendingDirection:true}};
+  const panel=renderOpeningPanel({storyPrologue:step});
+  const component=findStoryNode(panel,node=>node.props?.step===step);
+  const cue=component.type(component.props);
+  assert.equal(cue.props.role,'status');
+  assert.equal(cue.props.children,'journal.fieldDirection');
+  for(const props of [{failed:true},{step:{...step,readingTurns:[{speaker:'가람',line:'대사'}]}}]){
+    const fallback=component.type({...component.props,...props});
+    assert.ok(findStoryNode(fallback,node=>node.type===StoryScreenPlayer));
+  }
+});
+
 test('공개 가람편의 현재 화면은 대사, 인물, 장면 삽화와 선택 순서를 유지한다', async () => {
   const actions=[];
   const render = step => {

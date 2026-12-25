@@ -142,7 +142,7 @@ export type State = {
       locationLabel?: string; narration?: string; propImage?: {url:string; alt:string; kind?: 'scene'}; question?: string | null; records?: [string,string][];
       readingTurns?: {speaker:string; line:string; speakerPortrait?:string; propImage?:{url:string; alt:string; kind:'scene'}}[];
       beatIndex?:number;
-      fieldStage?: {music?:string|null;slot?:number;directions?:unknown[];movement?:import('../game/storyDirector.mjs').ActorRoute;mapId:string;anchors:Record<string,[number,number]>;cast:Record<string,{anchor:string;direction:'left'|'right'}>};
+      fieldStage?: {pendingDirection?:boolean;sourceStepId?:string;music?:string|null;slot?:number;directions?:unknown[];movement?:import('../game/storyDirector.mjs').ActorRoute;mapId:string;anchors:Record<string,[number,number]>;cast:Record<string,{anchor:string;direction:'left'|'right'}>};
       markerRegion?: {mapId:string; cells:Position[]; trigger?:"enter"|"exit"};
       requiredPositionCells?: Position[];
       lastMarkerActivation?: string;

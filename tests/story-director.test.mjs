@@ -288,3 +288,17 @@ test('같은 전투 승리 후 지정된 필드 연출만 한 번 연결하고 �
   assert.equal(confirmedDirection(next,next,1,direction,field),direction);
   assert.equal(confirmedDirection(previous,{...next,fieldStage:base},0,null,field),null);
 });
+
+
+test('가람 연출은 같은 맵에서 승인된 직전 단계에만 연결하고 재접속 시 재생하지 않는다',()=>{
+  const prior={...before,objectiveAction:undefined,status:'WAIT_ANIMATION',stepId:'walk',
+    fieldStage:{...before.fieldStage,pendingDirection:true}};
+  const next={...after,stepId:'talk',fieldStage:{...after.fieldStage,sourceStepId:'walk',
+    movement:{...movement,kind:'dialogue'},directions:[move]}};
+  const track=confirmedDirection(prior,next,0,null,field);
+  assert.deepEqual(track.sample(500).actors[0].cell,[2,2]);
+  assert.equal(confirmedDirection(next,next,600,track,field),track);
+  for(const old of [null,{...prior,stepId:'other'},{...prior,status:'WAIT_INPUT'},
+      {...prior,fieldStage:{...prior.fieldStage,mapId:'town'}}])
+    assert.equal(confirmedDirection(old,next,0,null,field),null);
+});
