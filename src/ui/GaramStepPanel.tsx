@@ -2,7 +2,7 @@ import {openReading, type ReadingPlayback} from '@slime/engine/story';
 import {BATTLE_STEP, depotDestination} from './depotLocation';
 import {DepotField} from './StoryEventMaze';
 import {useEffect, useRef, useState} from 'preact/hooks';
-import {garamScreen, type GaramStep, type StoryReadingBookmark} from '../client/garamStep';
+import {garamObjective, outsideStoryRegion, garamScreen, type GaramStep, type StoryReadingBookmark} from '../client/garamStep';
 import type {Position} from '../client/types';
 import {useTranslation} from '../i18n';
 import {StoryScreenPlayer} from './StoryScreenPlayer';
@@ -35,8 +35,8 @@ export function GaramStepPanel({readingPlayback, preparationControls, needsRecov
   useEffect(()=>{
     if (inspectionIsComplete) inspectionHeadingRef.current?.focus();
   },[inspectionIsComplete,step.requestId]);
-  const away=region && (mapId!==region.position.mapId || !(region.cells ?? [region.position])
-    .some(cell=>cell.column===position.column && cell.row===position.row));
+  const away=outsideStoryRegion(step,mapId,position);
+  const objective=garamObjective(step,away,t);
   const indoorName = depotDestination(step, Boolean(away));
   const opening=step.op==='show';
   const animate=step.status==='WAIT_ANIMATION' && !step.readingTurns?.length;
@@ -123,8 +123,8 @@ export function GaramStepPanel({readingPlayback, preparationControls, needsRecov
           </dl>}
           <p>{t(finalStoryScene ? 'journal.garamFinishHint' : 'journal.garamContinueHint')}</p>
         </div>
-      </section> : step.objective && <p><strong>{t('journal.garamObjective')} · </strong>{step.objective}</p>}
-      {(away || step.op===BATTLE_STEP) && currentActionLabel && currentActionLabel !== step.objective && <p>{currentActionLabel}</p>}
+      </section> : objective && <p><strong>{t('journal.garamObjective')} · </strong>{objective}</p>}
+      {(away || step.op===BATTLE_STEP) && currentActionLabel && currentActionLabel !== objective && <p>{currentActionLabel}</p>}
       {region && !stage && <p><strong>{t('journal.garamDestination')} · </strong>{indoorName ? t(indoorName) : <>{region.mapNameTranslations?.[locale] ?? region.mapNameTranslations?.ko ?? region.position.mapId} ({region.position.column}, {region.position.row})</>}</p>}
       {returnToRest && !needsRecovery && <p role="status" class="is-warning">{t('journal.stopRestBeforeBattle')}</p>}
       {!!step.companions?.length && <p>

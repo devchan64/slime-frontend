@@ -5,6 +5,10 @@ import vm from 'node:vm';
 import ts from 'typescript';
 
 // App의 실제 월드 effect를 실행하고 모듈 로딩과 Phaser만 제어한다.
+const failureSource=await readFile('src/game/rendererFailure.ts','utf8');
+const failureModule=ts.transpileModule(failureSource,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}});
+const {rendererFailureNotice,InvalidMapViewportError}=await import('data:text/javascript;base64,'+Buffer.from(failureModule.outputText).toString('base64'));
+
 const currentAppSource = ts.createSourceFile('App.tsx',await readFile('src/ui/App.tsx','utf8'),ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
 const currentWorldEffects = [];
 function collectWorldEffects(currentSyntaxNode) {
@@ -32,7 +36,7 @@ function createRendererHarness(){
  let resolveRendererModule,rejectRendererModule;
  const currentModulePromise=new Promise((resolveCurrentModule,rejectCurrentModule)=>{resolveRendererModule=resolveCurrentModule;rejectRendererModule=rejectCurrentModule;});
  const recordCurrentEvent=currentEventName=>(...currentEventValues)=>currentRecordedEvents.push([currentEventName,...currentEventValues]);
- const currentEffectContext={inWorld:true,storyVolume:{current:0},currentBattleOverlayMode:{current:'MOVE'},container:{current:{}},renderer:{current:null},stopWalking:{current:false},
+ const currentEffectContext={rendererFailureNotice,inWorld:true,storyVolume:{current:0},currentBattleOverlayMode:{current:'MOVE'},container:{current:{}},renderer:{current:null},stopWalking:{current:false},
   battlePlaybackBlocked:{current:false},currentBattleAttackId:{current:null},
   pendingFieldFocus:{current:null},battleReport:null,battleReportSceneSnapshot:{current:null},stateRef:{current:null},
   loadRendererModule:()=>currentModulePromise,client:{disconnect:recordCurrentEvent('disconnect')},reportFrontendError:recordCurrentEvent('reportFrontendError'),console:{error:recordCurrentEvent('error')}};
@@ -43,7 +47,7 @@ function createRendererHarness(){
   Object.assign(currentRendererCallbacks,{select:currentSelectCallback,ready:currentReadyCallback,failure:currentFailureCallback});
   return {scene:{setBattleMode:recordCurrentEvent('setBattleMode'),selectCell:recordCurrentEvent('selectCell')},game:{canvas:{addEventListener(currentEventName,currentEventCallback){currentRendererCallbacks[currentEventName]=currentEventCallback;},removeEventListener:recordCurrentEvent('remove')},destroy:recordCurrentEvent('destroy')}};
  }};
- return {currentEffectContext,currentRecordedEvents,currentRendererCallbacks,cleanupCurrentEffect,resolveRendererModule:()=>resolveRendererModule(currentRendererModule),rejectRendererModule:()=>rejectRendererModule(new Error('초기화 실패'))};
+ return {currentEffectContext,currentRecordedEvents,currentRendererCallbacks,cleanupCurrentEffect,resolveRendererModule:(module=currentRendererModule)=>resolveRendererModule(module),rejectRendererModule:(error=new Error('초기화 실패'))=>rejectRendererModule(error)};
 }
 const flushRendererCallbacks=()=>new Promise(currentResolveCallback=>setImmediate(currentResolveCallback));
 
@@ -85,7 +89,7 @@ test('현재 화면의 초기화 실패는 연결을 끊고 오류를 표시한�
  const currentRendererHarness=createRendererHarness();
  currentRendererHarness.rejectRendererModule();await flushRendererCallbacks();
  assert.equal(currentRendererHarness.currentRecordedEvents.filter(currentEvent=>currentEvent[0]==='disconnect').length,1);
- assert.ok(currentRendererHarness.currentRecordedEvents.some(currentEvent=>currentEvent[0]==='setRenderError'&&currentEvent[1].key==='app.webglUnsupported'));
+ assert.ok(currentRendererHarness.currentRecordedEvents.some(currentEvent=>currentEvent[0]==='setRenderError'&&currentEvent[1].key==='app.rendererModuleLoadFailed'));
  currentRendererHarness.cleanupCurrentEffect();
 });
 
@@ -122,3 +126,26 @@ test('맵 전체가 화면 밖이면 그리기를 생략하고 복귀·파괴를
   releaseViewportObservation();assert.ok(viewportObserverDisconnected);assert.equal(currentGameInstance.step,originalGameStep);assert.equal(currentMapElement.dataset.viewportRendering,undefined);
  }finally{if(originalViewportObserver===undefined)delete globalThis.IntersectionObserver;else globalThis.IntersectionObserver=originalViewportObserver;}
 });
+
+for(const [reason,loaded,expected] of [
+ [new SyntaxError("The requested module 'field-renderer.mjs' does not provide an export named 'drawBattleGridTile'"),false,'app.rendererVersionMismatch'],
+ [new TypeError('Failed to fetch dynamically imported module'),false,'app.rendererModuleLoadFailed'],
+ [new InvalidMapViewportError(),true,'app.rendererViewportInvalid'],
+ [new Error('WebGL unsupported'),true,'app.webglUnsupported'],
+ [new Error('Cannot create WebGL context, aborting.'),true,'app.webglUnsupported'],
+ [new Error('WebGL shader configuration failed'),true,'app.rendererInitFailed'],
+]){
+ test('렌더러 초기화 실패 안내와 연결 정리 · '+(reason.message||expected),async()=>{
+  const harness=createRendererHarness();
+  if(loaded)harness.resolveRendererModule({createGame(){throw reason;}});
+  else harness.rejectRendererModule(reason);
+  await flushRendererCallbacks();
+  const events=harness.currentRecordedEvents;
+  for(const setter of ['setStatus','setRenderError']){
+   assert.equal(events.filter(([name])=>name===setter).at(-1)[1].key,expected);
+  }
+  assert.equal(events.filter(([name])=>name==='disconnect').length,1);
+  assert.ok(events.some(([name,stage,error])=>name==='reportFrontendError'&&stage==='renderer-init'&&error===reason));
+  harness.cleanupCurrentEffect();
+ });
+}

@@ -7,6 +7,7 @@ import { build } from 'esbuild';
 import { parsePack } from '../src/i18n/catalog.mjs';
 
 const fieldMessageCatalog = parsePack(await readFile('src/i18n/locales/ko/field.yaml', 'utf8'), 'field.yaml');
+const journalMessageCatalog = parsePack(await readFile('src/i18n/locales/ko/journal.yaml', 'utf8'), 'journal.yaml');
 const cityMessageCatalog = parsePack(await readFile('src/i18n/locales/ko/city.yaml', 'utf8'), 'city.yaml');
 const { outputFiles: fieldBundleOutputs } = await build({
   loader: {'.css':'empty'},
@@ -18,9 +19,10 @@ const { outputFiles: fieldBundleOutputs } = await build({
       pluginBuildContext.onResolve({ filter: /^\.\.\/i18n$/ }, () => ({ path: 'translations', namespace: 'field-test' }));
       pluginBuildContext.onLoad({ filter: /.*/, namespace: 'field-test' }, () => ({
         contents: `import {formatMessage} from ${JSON.stringify(pathToFileURL(resolve('src/i18n/catalog.mjs')).href)};
+          const journalMessageCatalog = ${JSON.stringify(journalMessageCatalog)};
           const fieldMessageCatalog = ${JSON.stringify(fieldMessageCatalog)};
           const cityMessageCatalog = ${JSON.stringify(cityMessageCatalog)};
-          export const t = (messageKey, messageValues) => formatMessage(messageKey.startsWith('city.')?cityMessageCatalog[messageKey.slice(5)]:fieldMessageCatalog[messageKey.replace('field.', '')], messageValues);
+          export const t = (messageKey, messageValues) => formatMessage(messageKey.startsWith('journal.')?journalMessageCatalog[messageKey.slice(8)]:messageKey.startsWith('city.')?cityMessageCatalog[messageKey.slice(5)]:fieldMessageCatalog[messageKey.replace('field.', '')], messageValues);
           export const getLocale = () => 'ko';
           export const useTranslation = () => ({t, locale:getLocale()});`,
         loader: 'js', resolveDir: process.cwd(),
@@ -318,4 +320,22 @@ test('도시 입구는 해당 도시의 유효 서류와 만료일을 우선 표
   assert.match(render(90),/시민권으로 입장 가능 · 만료/);
   delete state.me.travelerPermitSummary;
   assert.doesNotMatch(render(100),/입장 서류 필요/);
+});
+
+test('1-23 보호 지점의 선택 단계에서 도착한 플레이어에게 복귀를 요구하지 않는다',()=>{
+  const state=createSelectionFixture([]);
+  state.map.id='town';
+  state.me.position={column:12,row:12};
+  const region={position:{mapId:'town',column:12,row:12}};
+  const step={status:'WAIT_CHOICE',op:'choice',requestId:'choice-23',region};
+  state.me.storyPrologue=step;
+  const label=()=>collectActionButtons(FieldEventShortcuts({state,selected:null,select(){}}))[0].props['aria-label'];
+  assert.match(label(),/다음 행동을 선택하세요.*0칸/);
+  assert.doesNotMatch(label(),/돌아간|목적지 확인|이동해/);
+  state.me.position={column:11,row:12};
+  assert.match(label(),/목적지로 이동해/);
+  region.cells=[region.position,state.me.position];
+  assert.doesNotMatch(label(),/이동해/);
+  step.objective='생존자에게 답한다';
+  assert.match(label(),/생존자에게 답한다/);
 });

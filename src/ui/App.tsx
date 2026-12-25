@@ -1,5 +1,6 @@
 import {recoveryGuide} from './recoveryGuide';
-import {garamStep, type StoryReadingBookmark} from '../client/garamStep';
+import {rendererFailureNotice} from '../game/rendererFailure';
+import {garamObjective, outsideStoryRegion, garamStep, type StoryReadingBookmark} from '../client/garamStep';
 import {withFinalAction} from '../game/battle/actionTimeline';
 import {depotBattleName} from './depotLocation';
 import {canUseCostumes} from '../client/costumeAccess';
@@ -273,7 +274,10 @@ export function App() {
   const activeStoryDestination = storyFieldDestination(state?.me.storyPrologue);
   const activeGaramStep = garamStep(state?.me.storyPrologue);
   const storyTravelDestination = activeStoryDestination ?? state?.me.storyPrologue?.destination;
-  const storyTravelLabel = activeGaramStep?.objective ?? activeGaramStep?.region?.label ?? activeGaramStep?.label
+  const storyObjective = activeGaramStep && state
+    ? garamObjective(activeGaramStep, outsideStoryRegion(activeGaramStep,state.map.id,state.me.position), t)
+    : undefined;
+  const storyTravelLabel = storyObjective ?? activeGaramStep?.region?.label ?? activeGaramStep?.label
     ?? state?.me.storyPrologue?.objectiveLabel ?? t('journal.storyShowArrival');
   const selectedStoryDestination = storyTravelDestination && selected && same(selected, storyTravelDestination)
     && state?.map.id === storyTravelDestination.mapId ? storyTravelDestination : null;
@@ -336,9 +340,11 @@ export function App() {
       setRenderError({key:"app.webglReconnect"});
       setStatus({key:"app.webglReconnect"});
     };
+    let rendererModuleLoaded = false;
     void import("../game/createGame")
       .then(({ createGame }) => {
         if (disposed || !container.current) return;
+        rendererModuleLoaded = true;
         renderer.current = createGame(container.current, (position, pickedFieldTargets) => {
           if (disposed) return;
           const pickedGameState = stateRef.current;
@@ -394,8 +400,9 @@ export function App() {
         stopWalking.current = true;
         setRenderFailed(true);
         client.disconnect();
-        setRenderError({key:"app.webglUnsupported"});
-        setStatus({key:"app.webglUnsupported"});
+        const failure = rendererFailureNotice(worldInitializationError, rendererModuleLoaded);
+        setRenderError(failure);
+        setStatus(failure);
         setConnected(false);
       });
     return () => {

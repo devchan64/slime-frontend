@@ -590,6 +590,14 @@ test('공개 가람편의 현재 화면은 대사, 인물, 장면 삽화와 선�
     assert.equal(content.includes('journal.storyPowerHint'),playerPower<85);
   }
   const choices=render({status:'WAIT_CHOICE',op:'choice',options:[{id:'B',label:'잡기'},{id:'A',label:'묶기'}]});
+  assert.match(JSON.stringify(choices.props.children),/journal.garamChoiceHere/);
+  const choiceStep={status:'WAIT_CHOICE',op:'choice',options:[{id:'A',label:'이동'}]};
+  const awayChoice=render({...choiceStep,region:{position:{mapId:'other-town',column:12,row:12}}});
+  assert.match(JSON.stringify(awayChoice.props.children),/journal.garamChoiceTravel/);
+  assert.deepEqual(awayChoice.props.currentStoryScreen.options,{});
+  const explicitGoal=JSON.stringify(render({...choiceStep,objective:'단서를 비교한다'}).props.children);
+  assert.match(explicitGoal,/단서를 비교한다/);
+  assert.doesNotMatch(explicitGoal,/garamChoiceHere/);
   assert.deepEqual(choices.props.currentStoryScreen.options,{B:'잡기',A:'묶기'});
   assert.deepEqual(choices.props.currentStoryScreen.optionOrder,['B','A']);
   await choices.props.onStoryAction('B');

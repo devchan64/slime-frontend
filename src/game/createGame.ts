@@ -1,3 +1,4 @@
+import {InvalidMapViewportError} from './rendererFailure';
 import {alignSpriteVertices} from './animation/spritePixelAlignment';
 import {observeMapViewportRendering} from './mapViewportRendering';
 import {attachRenderPerformance} from './renderPerformance';
@@ -28,7 +29,7 @@ export function createGame(
   currentMapResourceKeys?:string[],
   currentActorResourceKinds?:string[],
 ) {
-  if (parent.clientWidth <= 0 || parent.clientHeight <= 0) throw new Error("맵 표시 영역의 크기가 올바르지 않습니다.");
+  if (parent.clientWidth <= 0 || parent.clientHeight <= 0) throw new InvalidMapViewportError("맵 표시 영역의 크기가 올바르지 않습니다.");
   const scene = new MainScene(onSelect, onReady, onFailure,currentMapResourceKeys,currentActorResourceKinds);
   const game = new currentGameConstructor({
     type: Phaser.WEBGL,

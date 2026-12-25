@@ -16,7 +16,7 @@ import { heightAt } from "../game/terrain/elevation";
 import { t, useTranslation } from '../i18n';
 import { localizedFieldMap } from '../client/mapText';
 import type { Position, State } from "../client/types";
-import {garamStep} from '../client/garamStep';
+import {garamObjective, outsideStoryRegion, garamStep} from '../client/garamStep';
 import { storyFieldDestination, encounterRoute, fieldDistance, fieldRoute, sameCell, storyDestinationRegion, storyDestinationRoute } from "./fieldNavigation";
 
 type Props = {
@@ -77,6 +77,9 @@ export function FieldEventShortcuts({ state, selected, select, disabled, selecte
   const map = localizedFieldMap(state.map, locale);
   const currentStoryProgress = state.me.storyPrologue;
   const activeGaramStep = garamStep(currentStoryProgress);
+  const shortcutObjective = activeGaramStep
+    ? garamObjective(activeGaramStep, outsideStoryRegion(activeGaramStep,map.id,state.me.position), t)
+    : undefined;
   const storyShortcutPosition = activeGaramStep ? storyFieldDestination(currentStoryProgress)
     : ['RETURN_TO_ENCOUNTER', 'RETURN_TO_OBJECTIVE'].includes(currentStoryProgress?.objectiveAction ?? '')
       ? currentStoryProgress?.destination : undefined;
@@ -87,7 +90,7 @@ export function FieldEventShortcuts({ state, selected, select, disabled, selecte
   const currentStoryDistancePosition = currentStoryRoute?.at(-1) ?? (currentStoryRoute ? state.me.position : currentReturnDestination);
   const events = [
     ...(currentReturnDestination ? [{
-      id: 'story:return', position: currentReturnDestination, name: activeGaramStep?.region?.label ?? activeGaramStep?.objective ?? currentStoryProgress?.objectiveLabel ?? t('journal.storyRequirementReturnAction'),
+      id: 'story:return', position: currentReturnDestination, name: activeGaramStep?.region?.label ?? shortcutObjective ?? activeGaramStep?.label ?? currentStoryProgress?.objectiveLabel ?? t('journal.storyRequirementReturnAction'),
       targetSafeTown: undefined as boolean | undefined, kind: '', nameClass: '',
     }] : []),
     ...state.monsters.filter(monster => monster.state === "AVAILABLE").map(monster => ({
