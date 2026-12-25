@@ -285,3 +285,18 @@ test('가람편 현장 바로가기는 현재 맵에서만 첫 번째로 표시�
   currentGameState.map.id='other';
   assert.equal(renderStoryShortcuts().length,0);
 });
+
+test('수동 휴식 중 연결 지점 이동을 막고 자동 회복 중에는 허용한다', () => {
+  const state = createSelectionFixture();
+  const gate = {id:'north',column:2,row:0,target:'city',targetName:'도시',targetSafeTown:true};
+  state.map.connections = [gate];
+  for (const active of [true,false]) {
+    state.me.fieldRest = {active, automatic:!active};
+    const panel = FieldSelection({state,selected:gate,disabled:false,now:0,walking:null,
+      select(){},command(){},walk(){},stop(){}});
+    const move = collectActionButtons(panel).find(button => !button.props['aria-label']);
+    assert.equal(move.props.disabled,active);
+    assert.equal(JSON.stringify(panel).includes('휴식 스위치'),active);
+    assert.ok(JSON.stringify(panel).includes('연결 지점으로 이동'));
+  }
+});

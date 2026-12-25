@@ -25,7 +25,7 @@ export function storyFieldDestination(progress: State['me']['storyPrologue']) {
 }
 
 export function storyMovementLocked(playerHealthState: State['me'], routeStepCount: number) {
-  return routeStepCount > 0 && (playerHealthState.healthRecoveryPending || isHealthDepleted(playerHealthState));
+  return routeStepCount > 0 && (playerHealthState.fieldRest?.active || playerHealthState.healthRecoveryPending || isHealthDepleted(playerHealthState));
 }
 
 /** 활성 마커에서는 도달 가능한 영역 셀 중 이동 비용이 가장 낮은 곳을 찾는다. */

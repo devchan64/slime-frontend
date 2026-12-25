@@ -526,6 +526,7 @@ export function App() {
       for (let i = 0; i < steps.length;) {
         const current = await travel.sync();
         if (!current) return false;
+        if (current.me.fieldRest?.active) throw new LocalizedError("field.stopRestToMove");
         if (current.me.healthRecoveryPending) throw new LocalizedError("field.recoveryPending");
         if (isHealthDepleted(current.me)) throw new LocalizedError('field.healthDepleted');
         if (!current.map.safeTown && current.me.fp !== undefined && current.me.fp < 1) throw new LocalizedError("app.movementFpError");
@@ -985,6 +986,7 @@ export function App() {
                 {state.me.storyPrologue?.observations?.map(finding => <p key={finding}>{finding}</p>)}
                 <p>{t('journal.storyRoute', {x:(storyTravelRoute.at(-1) ?? state.me.position).column,y:(storyTravelRoute.at(-1) ?? state.me.position).row,steps:storyTravelRoute.length,
                   fp:Math.ceil(fieldMovementEstimate(state.map,storyTravelRoute).expected)})}</p>
+                {state.me.fieldRest?.active && storyTravelRoute.length > 0 && <p role="status">{t('field.stopRestToMove')}</p>}
                 {storyNeedsFp && <p role="status">{t('field.insufficientFp')}</p>}
                 </div>
                 <button disabled={disabled || storyNeedsFp || storyMovementLocked(state.me, storyTravelRoute.length)} onClick={() => void run(async () => {

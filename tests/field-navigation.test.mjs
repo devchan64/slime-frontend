@@ -157,3 +157,9 @@ test('가람편 복수 칸은 접근 가능한 칸으로 안내하고 전투 시
  assert.ok(reachedGaramDestination(currentBattleStep,'quarry',currentEntryCell));
  assert.equal(shouldConfirmStoryArrival(currentBattleStep,'quarry',currentEntryCell,0),false);
 });
+
+test('휴식 중에는 이동이 필요한 스토리 경로만 차단한다',()=>{
+ const player={hp:11,fieldRest:{active:true}};
+ assert.equal(storyMovementLocked(player,2),true);
+ assert.equal(storyMovementLocked(player,0),false);
+});
