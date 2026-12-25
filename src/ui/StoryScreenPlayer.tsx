@@ -1,6 +1,9 @@
+import {ReadingPlayback, readingDelayMs, readingFrame} from '@slime/engine/story';
 import type {ComponentChildren} from 'preact';
 import {useEffect, useRef, useState} from 'preact/hooks';
 import {useTranslation} from '../i18n';
+
+const CONTINUE_READING = 'CONTINUE';
 
 // 한 화면만 받아 재생한다. 다음 장면·분기와 저장 위치는 호출자가 결정한다.
 export type StoryPlaybackScreen = {
@@ -110,10 +113,11 @@ function StoryImageButton({imageSourceUrl, imageDescriptionText, imageDisplayCla
 export function StoryScreenPlayer({
   heroName, currentStoryScreen: screen, actionsAreDisabled, onStoryAction: submitAction, imageBaseUrl = '',
   primaryStoryAction, beforePrimaryAction, children, allowAutomaticPlayback, fallbackIllustration,
-  initialReadingPage = 0, onReadingPageChange,
+  readingPlayback, initialReadingPage = 0, onReadingPageChange,
 }: {
   heroName?: string;
   currentStoryScreen: StoryPlaybackScreen;
+  readingPlayback?: ReadingPlayback;
   initialReadingPage?: number;
   onReadingPageChange?: (nextReadingPage: number) => void;
   allowAutomaticPlayback?: boolean;
@@ -128,20 +132,19 @@ export function StoryScreenPlayer({
   const {t: translateStoryText} = useTranslation();
   // Read the passage before exposing this slot's original line, choice or field action.
   const slot = JSON.stringify([screen.sceneId, screen.beatIndex, screen.narration]);
-  const [cursor, setCursor] = useState({slot, page: Math.min(initialReadingPage, screen.readingTurns?.length ?? 0)});
-  const page = cursor.slot === slot ? cursor.page : 0;
+  const [cursor, setCursor] = useState({slot, page: initialReadingPage});
+  const {page, turn, nextPage} = readingFrame(screen.readingTurns, cursor.slot === slot ? cursor.page : 0);
   useEffect(() => {
     if (cursor.slot !== slot) setCursor({slot, page: 0});
   }, [cursor.slot, slot]);
-  const turn = screen.readingTurns?.[page];
   const currentStoryScreen: StoryPlaybackScreen = turn
     ? {sceneId: screen.sceneId, beatIndex: screen.beatIndex, propImage: screen.propImage, ...turn}
     : screen;
   const onStoryAction = (action: string) => {
-    if (turn) {
-      if (action === 'CONTINUE' && !actionsAreDisabled) {
-        setCursor({slot, page: page + 1});
-        onReadingPageChange?.(page + 1);
+    if (nextPage !== null) {
+      if (action === CONTINUE_READING && !actionsAreDisabled) {
+        setCursor({slot, page: nextPage});
+        onReadingPageChange?.(nextPage);
       }
       return;
     }
@@ -156,8 +159,13 @@ export function StoryScreenPlayer({
     storyQuestionHeading.current?.focus();
   }, [currentStoryScreen.sceneId, currentStoryScreen.beatIndex, currentChoiceIdentity]);
 
-  const [automaticPlaybackEnabled, setAutomaticPlayback] = useState(false);
-  const [readingSpeedMultiplier, setReadingSpeed] = useState(1);
+  const localPlayback = useRef<ReadingPlayback | undefined>(undefined);
+  const playback = readingPlayback ?? (localPlayback.current ??= new ReadingPlayback(screen.sceneId));
+  const [automaticPlaybackEnabled, showAutomaticPlayback] = useState(playback.automatic);
+  const [readingSpeedMultiplier, showReadingSpeed] = useState(playback.speed);
+  function setAutomaticPlayback(enabled:boolean) {
+    showAutomaticPlayback(playback.setAutomatic(enabled));
+  }
   const [expandedStoryImage, setExpandedStoryImage] = useState<{key:string; mode:'large'|'hidden'} | null>(null);
   const imageViewerReference = useRef<HTMLDialogElement>(null);
   const dialogueTurnReference = useRef<HTMLDivElement>(null);
@@ -179,8 +187,8 @@ export function StoryScreenPlayer({
     const readingTimer = window.setTimeout(() => {
       if (document.hidden) { setAutomaticPlayback(false); return; }
       lastAutomaticTurn.current = currentTurnKey;
-      onStoryAction('CONTINUE');
-    }, (1800 + (currentStoryScreen.line?.length ?? 0)*85)/readingSpeedMultiplier);
+      onStoryAction(CONTINUE_READING);
+    }, readingDelayMs(currentStoryScreen.line ?? '', readingSpeedMultiplier));
     return () => window.clearTimeout(readingTimer);
   }, [currentTurnKey, automaticTurnAllowed, automaticPlaybackEnabled, actionsAreDisabled, readingSpeedMultiplier]);
   useEffect(() => {
@@ -198,7 +206,7 @@ export function StoryScreenPlayer({
           imageViewMode !== 'normal' || !['Enter',' '].includes(event.key)) return;
       event.preventDefault();
       setAutomaticPlayback(false);
-      onStoryAction('CONTINUE');
+      onStoryAction(CONTINUE_READING);
     };
     const pauseStoryReading = (event: Event) => {
       if (event.target instanceof Element && event.target.closest('details')) setAutomaticPlayback(false);
@@ -245,13 +253,13 @@ export function StoryScreenPlayer({
         <div>{storySpeakerLabel(currentStoryScreen.speaker, heroName ?? translateStoryText('common.heroName'))}
           <p>{currentStoryScreen.line}</p></div>
       </div>
-      <button autoFocus disabled={actionsAreDisabled} onClick={() => {setAutomaticPlayback(false); onStoryAction('CONTINUE');}}>{translateStoryText('journal.nextLine')}</button>
+      <button autoFocus disabled={actionsAreDisabled} onClick={() => {setAutomaticPlayback(false); onStoryAction(CONTINUE_READING);}}>{translateStoryText('journal.nextLine')}</button>
     </div>}
     {automaticTurnAllowed && <div class="field-menu-actions">
       <button class="secondary compact" aria-pressed={automaticPlaybackEnabled} disabled={actionsAreDisabled}
         onClick={() => {lastAutomaticTurn.current = ''; setAutomaticPlayback(!automaticPlaybackEnabled);}}>{translateStoryText('journal.autoPlay')}</button>
       <button class="secondary compact" aria-label={translateStoryText('journal.playbackRate',{rate:readingSpeedMultiplier})}
-        onClick={() => setReadingSpeed(readingSpeedMultiplier === 1 ? 1.5 : readingSpeedMultiplier === 1.5 ? 2 : 1)}>{readingSpeedMultiplier}×</button>
+        onClick={() => showReadingSpeed(playback.cycleSpeed())}>{readingSpeedMultiplier}×</button>
     </div>}
     {!turn && children}
     {orderedChoiceKeys.length > 0 && <>

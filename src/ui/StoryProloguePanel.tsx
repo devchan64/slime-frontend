@@ -1,3 +1,4 @@
+import {ReadingPlayback} from '@slime/engine/story';
 import type {Client} from '../client/api';
 import {isHealthDepleted} from '../client/health-state.mjs';
 import {FieldRestControls, STOP_FIELD_REST} from './FieldRestControls';
@@ -171,6 +172,11 @@ export function StoryProloguePanel({openBattleGrowth, changeBattleRest, currentP
     <button class="secondary compact" disabled={sceneActionsDisabled} onClick={() => void submitSceneAction('RETRY_STORY_REWARDS')}>{t('journal.storyRewardsRetry')}</button>
   </section>;
   const step=garamStep(currentSceneProgress);
+  // 대사 사이의 배우 연출도 같은 구간에 속한다. 이동 화면이나 오프닝으로 나가면 설정을 해제한다.
+  const playbackScope = step?.eventMaze?.stage && !showingOpening
+    ? JSON.stringify([currentPlayerData.id, step.sceneId, step.eventMaze.instance]) : undefined;
+  const scenePlayback = useRef<ReadingPlayback | undefined>(undefined);
+  scenePlayback.current = ReadingPlayback.forScope(scenePlayback.current, playbackScope);
   const preparingBattle = isStoryBattlePreparation(currentPlayerData);
   const needsRecovery = preparingBattle && (isHealthDepleted(currentPlayerData) || !!currentPlayerData.healthRecoveryPending);
   if (openingIsPending || replayingOpening) return <section class="story-opening">
@@ -217,7 +223,7 @@ export function StoryProloguePanel({openBattleGrowth, changeBattleRest, currentP
       <h3>{currentSceneNumber && <span class="garam-number">1-{currentSceneNumber} </span>}{currentSceneProgress?.title ?? (!step || step.sceneId === 'CS-GARAM-SC0001' ? t('journal.sceneTitle') : step.region?.label)}</h3>
     </div>}
     {step ? <div class="garam-content" key={step.requestId ?? step.status}>
-    <GaramStepPanel preparationControls={preparationControls} resting={currentPlayerData.fieldRest?.active === true} key={step.requestId ?? step.status} step={step}
+    <GaramStepPanel readingPlayback={scenePlayback.current} preparationControls={preparationControls} resting={currentPlayerData.fieldRest?.active === true} key={step.requestId ?? step.status} step={step}
       storyReadingBookmark={storyReadingBookmark} currentPlayerId={currentPlayerData.id} hero={protagonistName(currentPlayerData,locale,t('common.heroName'))}
       disabled={sceneActionsDisabled || needsRecovery} failed={!!currentStoryError} submit={submitSceneAction}
       position={currentPlayerData.position} mapId={currentFieldMap.id} resume={resumeFieldMovement}/>

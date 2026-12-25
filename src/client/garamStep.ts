@@ -1,8 +1,9 @@
+import type {ReadingBookmark} from '@slime/engine/story';
 import type {StoryPlaybackScreen} from '../ui/StoryScreenPlayer';
 import type {Position, State} from './types';
 
 // 모달이 닫혀도 같은 플레이어의 같은 서버 요청 안에서만 읽던 위치를 유지한다.
-export type StoryReadingBookmark = {current: {key:string; page:number} | null};
+export type StoryReadingBookmark = {current: ReadingBookmark | null};
 
 type Option = {id:string; label:string};
 export type GaramStep = {
