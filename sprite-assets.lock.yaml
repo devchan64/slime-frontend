@@ -1467,10 +1467,10 @@ files:
   sha256: c8b11d14a4d267dd260744a6274d41bc20d215e08275c3323b7b23ea4f2f2eb2
 - path: assets/characters/mire/animations/attack/attack-v1.png
   source_path: assets/characters/mire/animations/attack/attack-v1.png
-  sha256: ce3bb14dbde38f8380e7422ecd86137d13111dcfc174472e75863adc253ff306
+  sha256: 4908a62c19ffa18229af64eec392c594ec4a1181843ad16931f50d386df25983
 - path: assets/characters/mire/animations/attack/attack-v1.animation.json
   source_path: assets/characters/mire/animations/attack/attack-v1.animation.json
-  sha256: 2c2a35d5798c66b46d505bc7786be617dcb8d710911ba4f329acd3d1e4648dc7
+  sha256: 93042bcd66df2554debf318900cea7e9fb833dea540f2608990e1f9ed6eeff77
 - path: assets/structures/meadow-verge-v1.png
   source_path: assets/billboards/meadow-verge-v1.png
   sha256: 98118fe7f67e6a5ef7ccabf8b176b7cdcaea4f56b265861232f968e7a6d39a60
