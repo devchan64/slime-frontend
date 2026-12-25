@@ -178,7 +178,16 @@ export class MainScene extends Phaser.Scene {
   private get minimumZoom() { return 0.8 * this.bufferScale / WORLD_UNIT_MIGRATION; }
   private get maximumZoom() { return 5.6 * this.bufferScale / WORLD_UNIT_MIGRATION; }
 
+  private pendingBufferScale = false;
+
   private updateBufferScale() {
+    // 공격 무대는 시작 시점의 월드 좌표로 배치된다. 표시 크기 변경으로
+    // 카메라만 확대·축소하지 않고 마지막 연출 뒤 최신 배율을 적용한다.
+    if (this.battleActionPresentation?.isPresentationActive()) {
+      this.pendingBufferScale = true;
+      return;
+    }
+    this.pendingBufferScale = false;
     const next = this.scale.displayScale.x;
     if (!Number.isFinite(next) || next <= 0 || next === this.bufferScale) return;
     const ratio = next / this.bufferScale;
@@ -974,6 +983,7 @@ export class MainScene extends Phaser.Scene {
     if (this.sys.isActive()) this.draw();
   }
   update() {
+    if (this.pendingBufferScale) this.updateBufferScale();
     const currentEstimatedServerTime = (this.state?.serverTime ?? 0) + (performance.now()-this.receivedStateTimestamp)/1000;
     this.personalMarkerGraphics = this.personalMarkerGraphics.filter(currentMarkerGraphic => {
       if (currentEstimatedServerTime < currentMarkerGraphic.expiresAt) return true;

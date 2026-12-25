@@ -407,6 +407,26 @@ test('마을·야외·전투의 진입과 시점 복귀는 작은 화면에서�
  }
 });
 
+test('결정타 대기와 재생 중 표시 폭이 변해도 무대 배율을 유지하고 종료 후 수동 줌을 복원한다',()=>{
+ const scene=new MainScene(()=>{},()=>{},()=>{});
+ const camera={zoom:1.25,setZoom(value){this.zoom=value;}};
+ scene.cameras={main:camera};
+ scene.scale={displayScale:{x:2}};
+ scene.updateBufferScale();
+ let busy=true;
+ scene.battleActionPresentation={isPresentationActive:()=>busy,updateActionPresentation(){}};
+ for(const width of [114,650,800]){
+  scene.scale.displayScale.x=1280/width;
+  scene.updateBufferScale();
+  assert.equal(camera.zoom,2.5);
+ }
+ busy=false;
+ scene.children={list:[]};
+ scene.update();
+ assert.equal(camera.zoom,2);
+ assert.equal(scene.pendingBufferScale,false);
+});
+
 test('내 캐릭터 찾기는 정지 상태에서도 현재 배율로 필드와 전투의 본인 위치를 중심에 둔다',()=>{
  const scene=new MainScene(()=>{},()=>{},()=>{});
  const centers=[];
