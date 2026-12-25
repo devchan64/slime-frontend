@@ -1,0 +1,5 @@
+export const GAME_STATE_PATH = '/v1/game/state';
+export const MOVE_PATH = '/v1/game/moves';
+export const FIELD_MODE = 'FIELD';
+export const VERSION_CONFLICT = 'VERSION_CONFLICT';
+export const STALE_STATE = 'STALE_STATE';

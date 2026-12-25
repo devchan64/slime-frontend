@@ -17,8 +17,8 @@ test('실제 입력만 전송하고 연속 입력을 병합하며 정리 후 전
  stop();late();assert.equal(count,2);assert.equal(timers.size,0);assert.equal(listeners.size,0);
 });
 
-const bundled=await build({entryPoints:['src/client/api.ts'],bundle:true,write:false,format:'esm',platform:'node',define:{'import.meta.env':JSON.stringify({DEV:true,VITE_COGNITO_DOMAIN:'https://login.example',VITE_COGNITO_CLIENT_ID:'web-client'})},plugins:[{name:'locale-test',setup(b){b.onResolve({filter:/^\.\.\/i18n$/},()=>({path:'locale',namespace:'test'}));b.onLoad({filter:/.*/,namespace:'test'},()=>({contents:'export const getLocale=()=>"ko";'}));}}]});
-const {Client,ApiError}=await import(`data:text/javascript;base64,${Buffer.from(bundled.outputFiles[0].text).toString('base64')}`);
+const bundled=await build({stdin:{contents:"export * from './src/client/api';export {fieldTravel} from './src/ui/fieldTravel';",resolveDir:process.cwd()},bundle:true,write:false,format:'esm',platform:'node',define:{'import.meta.env':JSON.stringify({DEV:true,VITE_COGNITO_DOMAIN:'https://login.example',VITE_COGNITO_CLIENT_ID:'web-client'})},plugins:[{name:'locale-test',setup(b){b.onResolve({filter:/^\.\.\/i18n$/},()=>({path:'locale',namespace:'test'}));b.onLoad({filter:/.*/,namespace:'test'},()=>({contents:'export const getLocale=()=>"ko";'}));}}]});
+const {Client,ApiError,fieldTravel}=await import(`data:text/javascript;base64,${Buffer.from(bundled.outputFiles[0].text).toString('base64')}`);
 test('유휴 오류는 입력 감시·연결·생존 타이머를 정리하고 자동 재접속하지 않는다',async()=>{
  const originals=Object.fromEntries(['WebSocket','document','location','setInterval','clearInterval','setTimeout','clearTimeout'].map(k=>[k,globalThis[k]]));
  const intervals=new Set(),timeouts=new Set(),listeners=new Map(),statuses=[];let id=0,ws;
@@ -54,6 +54,19 @@ test('재접속은 설치된 cursor를 요청하고 복구 승인 후 연속 이
   ws.onmessage({data:JSON.stringify({type:'state',state:state(11)})});assert.equal(ws.closed,true);assert.equal(client.state.cursor,9);
   await client.connect();ws.onopen();assert.equal(ws.sent[0].resume.cursor,9);
   ws.onmessage({data:JSON.stringify({type:'snapshot',state:state(11)})});assert.equal(client.state.cursor,11);
+  // 서버가 이전 순번으로 복구되면 첫 전체 상태에서만 기준을 다시 잡는다.
+  const townState=cursor=>({...state(cursor),map:{id:'town'},location:{id:'map:town'},
+    me:{id:'hero',mode:'FIELD',position:{column:cursor,row:2},version:cursor}});
+  client.accept(townState(12));
+  await client.connect();ws.onopen();
+  assert.equal(ws.sent[0].resume.cursor,12);
+  const frame=(type,cursor)=>ws.onmessage({data:JSON.stringify({type,state:townState(cursor)})});
+  frame('snapshot',8);
+  assert.deepEqual(client.state.me.position,{column:8,row:2});
+  frame('state',9);
+  frame('snapshot',7);
+  assert.equal(client.state.cursor,9);
+  assert.equal(client.state.me.version,9);
   client.disconnect();assert.equal(intervals.size,0);
   const old=new Client();old.stopped=false;old.state=state(8);old.request=async()=>({ticket:'old'});
   await old.connect();ws.onopen();assert.deepEqual(ws.sent[0],{ticket:'old',protocolVersion:2});
@@ -932,4 +945,76 @@ test('개발 서버가 계속 중단되면 조회 대기를 제한하고 실제 
  transport.mock.mockImplementation(async()=>Response.json({code:'SERVER_ERROR',message:'error'},{status:500}));
  await assert.rejects(client.request('/v1/game/state'),{status:500,code:'SERVER_ERROR'});
  assert.equal(transport.mock.callCount(),10);
+});
+
+test('마을 이동 복구 조회는 지연 응답과 구분해 서버의 낮아진 순번과 좌표를 함께 복원한다',()=>{
+ const client=new Client();
+ const state=(cursor,column)=>({protocolVersion:2,generation:1,epoch:2,cursor,serverTime:100,
+   me:{id:'hero',mode:'FIELD',version:cursor,position:{column,row:29}},location:{id:'town'},map:{id:'town'}});
+ client.onState=()=>{};
+ const before=state(15,13);
+ client.state=before;
+ const saved=state(9,14);
+ client.accept(saved);
+ assert.equal(client.state,before);
+ client.acceptTravelSnapshot(saved,before);
+ assert.equal(client.state,saved);
+ const newer=state(10,15);
+ client.accept(newer);
+ client.acceptTravelSnapshot(state(8,12),saved);
+ client.acceptTravelSnapshot(state(10,12),saved);
+ assert.equal(client.state,newer);
+});
+
+function travelClient() {
+ const client=new Client();
+ client.onState=()=>{};
+ client.state={protocolVersion:2,generation:1,epoch:2,cursor:15,serverTime:100,
+   me:{id:'hero',mode:'FIELD',version:5,position:{column:1,row:1}},location:{id:'town'},map:{id:'town'}};
+ const connection={revision:1,online:true,ready:true};
+ return {client,connection,travel:fieldTravel(client.state,client,connection,()=>false)};
+}
+
+test('이동 충돌은 실제 Client에서 한 번만 조회하고 새 버전으로 미완료 칸만 이동한다',async()=>{
+ for(const code of ['VERSION_CONFLICT','STALE_STATE']){
+  const {client,travel}=travelClient();
+  const requests=[];
+  const target={column:2,row:1};
+  client.request=async(path,body)=>{
+   requests.push([path,body?.expectedVersion]);
+   if(path==='/v1/game/state')return {...client.state,cursor:8,me:{...client.state.me,version:6}};
+   if(body.expectedVersion===5)throw new ApiError(code,'stale',409);
+   return {state:{...client.state,cursor:9,me:{...client.state.me,position:target,version:7}}};
+  };
+  assert.equal(await travel.move(target),false);
+  assert.deepEqual((await travel.move(target)).me.position,target);
+  assert.deepEqual(requests,[['/v1/game/moves',5],['/v1/game/state',undefined],['/v1/game/moves',6]]);
+ }
+});
+
+test('이동 재조회에서 전투나 맵 전환을 반영하고 이전 경로를 종료한다',async()=>{
+ for(const change of [{map:{id:'next'},location:{id:'next'}},{battle:{id:'battle'}}]){
+  const {client,travel,connection}=travelClient();
+  const snapshot={...client.state,cursor:16,...change};
+  connection.revision++;
+  client.request=async()=>snapshot;
+  assert.equal(await travel.sync(),null);
+  assert.equal(client.state,snapshot);
+  assert.equal(await travel.move({column:2,row:1}),null);
+ }
+});
+
+test('순번 복원은 대기 ACK와 진행 감시를 지우고 복원 이전 조회 응답을 무시한다',()=>{
+ const {client}=travelClient();
+ const before=client.state;
+ client.queueAcknowledgement(before,{});
+ client.observeHead(before.epoch,20,{});
+ const restored={...before,cursor:8};
+ client.acceptTravelSnapshot(restored,before);
+ assert.equal(client.pendingAck,null);
+ assert.equal(client.ackTimer,null);
+ assert.equal(client.progressHead,null);
+ assert.equal(client.progressTimer,null);
+ client.acceptTravelSnapshot({...before,cursor:16},before);
+ assert.equal(client.state,restored);
 });

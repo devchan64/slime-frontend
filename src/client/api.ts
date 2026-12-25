@@ -1,3 +1,4 @@
+import {FIELD_MODE, GAME_STATE_PATH, VERSION_CONFLICT} from './travelContract';
 import {STORY_CHARACTER_TARGET_KEY} from './storyCharacterContract';
 import {currentProviderDomain, currentClientIdentifier, usesLocalCognito} from "./cognitoLogin";
 import {requestCognitoTokens, RetryableTokenError} from "./cognito-tokens.mjs";
@@ -97,7 +98,7 @@ export class Client {
         if (path === "/v1/auth/logout" && currentApiResponse.status === 204) return {};
         if (path === "/v1/auth/community/login" && currentApiResponse.status === 401)
           throw new LocalizedError("auth.invalidLocalCredentials");
-        return readApiResponse(currentApiResponse, getLocale(), path === "/v1/game/state" ? "state" : "message");
+        return readApiResponse(currentApiResponse, getLocale(), path === GAME_STATE_PATH ? "state" : "message");
       };
       const localProxy = import.meta.env.DEV && !API_BASE;
       let currentResponseValue;
@@ -130,7 +131,7 @@ export class Client {
           if (controller.signal.aborted) throw error;
         }
       }
-      const currentResponseState=path==='/v1/game/state'?currentResponseValue:currentResponseValue?.state;
+      const currentResponseState=path===GAME_STATE_PATH?currentResponseValue:currentResponseValue?.state;
       if(currentResponseState&&typeof currentResponseState==='object')this.stateRequestStarted.set(currentResponseState,currentRequestStarted);
       return currentResponseValue;
     } catch (error) {
@@ -196,7 +197,7 @@ export class Client {
     const currentAccessToken = currentAccountTokens.access_token;
     const currentPlayerSession = await this.request("/v1/auth/me", undefined, "GET", currentAccessToken);
     if (currentLoginRevision !== this.sessionRevision) return false;
-    const currentGameState = await this.request("/v1/game/state", undefined, "GET", currentAccessToken);
+    const currentGameState = await this.request(GAME_STATE_PATH, undefined, "GET", currentAccessToken);
     if (currentLoginRevision !== this.sessionRevision) return false;
     if (!currentPlayerSession.user_id || currentPlayerSession.user_id !== currentGameState.me?.id ||
         !Number.isInteger(currentPlayerSession.generation) || currentPlayerSession.generation !== currentGameState.generation)
@@ -228,7 +229,7 @@ export class Client {
       }
       const session=await this.request("/v1/auth/session",{}, "POST", tokens.access_token);
       if (revision!==this.sessionRevision) return false;
-      const state=await this.request("/v1/game/state",undefined,"GET",tokens.access_token);
+      const state=await this.request(GAME_STATE_PATH,undefined,"GET",tokens.access_token);
       if (revision!==this.sessionRevision) return false;
       if (!session.user_id || session.user_id!==state.me.id || session.generation!==state.generation)
         throw new ApiError("INVALID_API_RESPONSE","로그인 세션과 게임 상태가 일치하지 않습니다.",502);
@@ -326,6 +327,28 @@ export class Client {
     return request;
   }
   accept(state: State) {
+    this.applyState(state);
+  }
+
+  // 재접속 첫 전체 상태나 이동 복구 조회에서만 서버가 되돌린 필드 순번을 채택한다.
+  // 조회 도중 이벤트나 명령이 적용됐으면 일반 순번 검사를 유지한다.
+  acceptTravelSnapshot(state: State, before: State) {
+    if (!this.state || state.me.id !== before.me.id || this.state.me.id !== before.me.id) return;
+    if (this.state !== before && state.generation === this.state.generation
+        && state.epoch === this.state.epoch) {
+      const rolledBack = before.generation === this.state.generation && before.epoch === this.state.epoch
+        && this.state.cursor < before.cursor;
+      if (rolledBack || state.cursor <= this.state.cursor) return;
+    }
+    const resetCursor = this.state === before && state.generation === before.generation
+      && state.epoch === before.epoch && state.location.id === before.location.id
+      && state.me.id === before.me.id && state.me.mode === FIELD_MODE && before.me.mode === FIELD_MODE
+      && state.map?.id === before.map?.id && state.cursor < before.cursor
+      && Number.isSafeInteger(state.cursor) && state.cursor >= 0;
+    this.applyState(state, resetCursor);
+  }
+
+  private applyState(state: State, resetCursor = false) {
     if (state.protocolVersion !== 2)
       throw new LocalizedError("network.protocol");
     if (this.state && state.generation < this.state.generation) return;
@@ -333,17 +356,18 @@ export class Client {
       this.state &&
       state.generation === this.state.generation &&
       (state.epoch < this.state.epoch ||
-        (state.epoch === this.state.epoch && state.cursor < this.state.cursor))
+        (!resetCursor && state.epoch === this.state.epoch && state.cursor < this.state.cursor))
     )
       return;
     if (this.state && (state.generation !== this.state.generation || state.epoch !== this.state.epoch
         || state.location.id !== this.state.location.id)) this.disconnectChat();
+    if (resetCursor) this.clearStreamTracking();
     this.acceptServerTimestamp(state);
     this.state = state;
     if (!this.isBehindHead()) this.clearProgress();
     this.onState(state);
   }
-  async command(path: string, body: Record<string, unknown> = {}) {
+  async command(path: string, body: Record<string, unknown> = {}, {callerHandlesConflict = false} = {}) {
     if (!this.state) throw new LocalizedError("network.stateRequired");
     const revision=this.sessionRevision;
     const assertCurrent=()=>{
@@ -369,8 +393,8 @@ export class Client {
         if (!this.stopped && (e.code === "DEV_API_INTERRUPTED" || e.code === "DEV_API_REFUSED" ||
             (path === "/v1/game/battle/commands" && e.status >= 500)))
           this.recoverConnection();
-        if (e.code === "VERSION_CONFLICT") {
-          const state=await this.request("/v1/game/state");
+        if (!callerHandlesConflict && e.code === VERSION_CONFLICT) {
+          const state=await this.request(GAME_STATE_PATH);
           assertCurrent();
           this.accept(state);
         }
@@ -411,9 +435,11 @@ export class Client {
           ws.send(JSON.stringify({type: 'heartbeat'}));
       }, HEARTBEAT_MS);
       let resume: Pick<State, 'generation' | 'epoch' | 'cursor'> | undefined;
+      let resumeState: State | null = null;
       ws.onopen = () => {
         if (this.socket !== ws || this.stopped) return;
         if (resumeSupported === true && this.state) {
+          resumeState = this.state;
           const {generation, epoch, cursor} = this.state;
           resume = {generation, epoch, cursor};
         }
@@ -432,11 +458,16 @@ export class Client {
               if (msg.type === 'state' && this.state && msg.state.generation === this.state.generation
                   && msg.state.epoch === this.state.epoch && msg.state.cursor > this.state.cursor + 1)
                 throw new Error('실시간 상태 순번이 누락되었습니다.');
-              this.accept(msg.state);
+              if (!verified && msg.type === 'snapshot' && resumeState) {
+                this.acceptTravelSnapshot(msg.state, resumeState);
+              } else {
+                this.accept(msg.state);
+              }
             }
             // 승인 직후 맵 로딩이 타이머를 지연시켜도 연결 기한부터 갱신한다.
             if (!verified && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({type: "heartbeat"}));
             if (ackSupported === true) this.queueAcknowledgement(msg.type === 'resumed' ? msg : msg.state, ws);
+            resumeState = null;
             this.ticketRefreshUsed=false;
             this.attempts = 0;
             this.onStatus(true, {key: "network.connected"});
@@ -630,10 +661,13 @@ export class Client {
       if (missing) this.reconnectSocket(socket, {key: 'network.reconnecting'});
     },STREAM_PROGRESS_WAIT_MS);
   }
-  private clearHeartbeat() {
+  private clearStreamTracking() {
     if (this.ackTimer !== null) clearTimeout(this.ackTimer);
     this.ackTimer=null;this.pendingAck=null;
     this.clearProgress();
+  }
+  private clearHeartbeat() {
+    this.clearStreamTracking();
     if (this.heartbeatTimer) clearInterval(this.heartbeatTimer);
     this.heartbeatTimer = null;
   }
@@ -674,7 +708,7 @@ export class Client {
     }
     if (revision!==this.sessionRevision) return;
     try {
-      const state:State=await this.request('/v1/game/state');
+      const state:State=await this.request(GAME_STATE_PATH);
       if (revision!==this.sessionRevision) return;
       if (session && (session.user_id!==state.me.id || session.generation!==state.generation))
         throw new LocalizedError('network.sessionChanged');

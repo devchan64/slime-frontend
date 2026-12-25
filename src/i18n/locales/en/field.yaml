@@ -162,3 +162,6 @@ partyMemberInsideSafeZone: "{name} is inside the safe zone. Gather outside the s
 exploreOptions: Mineral and treasure search
 citizenEntry: "Entry with citizenship · Expires {expires}"
 permitEntry: "Entry with traveler permit · Expires {expires}"
+moveConflict: "Movement stopped because your state changed. Select your destination again from your current position."
+travelTimeout: "Movement stopped while waiting for the connection. Select your destination again after reconnecting."
+travelPositionChanged: "Your position is outside the route. Select your destination again."

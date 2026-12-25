@@ -162,3 +162,6 @@ partyMemberInsideSafeZone: "{name} 님이 안전구간 안에 있습니다. 안�
 exploreOptions: 광물·보물 탐색
 citizenEntry: "시민권으로 입장 가능 · 만료 {expires}"
 permitEntry: "여행자증명서로 입장 가능 · 만료 {expires}"
+moveConflict: "이동 중 플레이어 상태가 달라져 멈췄습니다. 현재 위치에서 목적지를 다시 선택하세요."
+travelTimeout: "연결 복구가 지연되어 이동을 멈췄습니다. 재접속 후 목적지를 다시 선택하세요."
+travelPositionChanged: "현재 위치가 이동 경로에서 벗어났습니다. 목적지를 다시 선택하세요."

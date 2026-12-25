@@ -10,8 +10,8 @@ function setup() {
   const connection = {revision:0,online:true,ready:true};
   const events = [];
   const client = {
-    state:{generation:3,epoch:1,location:{id:'room'},map:{id:'map'},me:{id:'hero',mode:'FIELD',position:tile(0),fp:2}},
-    accept(snapshot){this.state=snapshot;},
+    state:{generation:3,epoch:1,location:{id:'room'},map:{id:'map'},me:{id:'hero',mode:'FIELD',version:5,position:tile(0),fp:2}},
+    acceptTravelSnapshot(snapshot){this.state=snapshot;},
     async request(path){events.push(path);return this.snapshot ?? this.state;},
     async command(path,{position}){
       events.push(position.column);
@@ -50,9 +50,9 @@ for (const committed of [true,false]) test('이동 응답 유실 시 서버 반�
   assert.equal(client.state.me.fp,1);
   assert.deepEqual(events,committed?[1,'/v1/game/state']:[1,'/v1/game/state',1]);
 });
-test('중지, 세대 변경, 전투, 예상 밖 위치에서는 재개하지 않는다',async()=>{
+test('중지, 세대 변경, 전투에서는 재개하지 않는다',async()=>{
   for(const change of [s=>s.generation++,s=>s.epoch++,s=>s.me.id='other',s=>s.me.mode='IN_BATTLE',
-    s=>s.me.position=tile(3),s=>s.me.lastFieldInterruption={battleId:'new'},s=>s.map.id='other']){
+    s=>s.me.lastFieldInterruption={battleId:'new'},s=>s.map.id='other']){
     const {client,connection,travel}=setup();
     connection.revision++;
     client.snapshot=structuredClone(client.state);
@@ -70,4 +70,54 @@ test('FP 부족은 재시도하지 않는다',async()=>{
   client.command=async()=>{throw new ApiError('FP','insufficient',409);};
   await assert.rejects(travel.move(tile(1)),{code:'FP'});
   assert.deepEqual(events,[]);
+});
+
+test('이동 버전 충돌은 서버 위치에서 아직 이동하지 않은 한 칸만 재시도한다',async()=>{
+  for (const column of [0,1,4]) {
+    const {client,travel,events}=setup();
+    const command=client.command;
+    client.snapshot={...client.state,me:{...client.state.me,version:6,position:tile(column)}};
+    client.command=async()=>{throw new ApiError('STALE_STATE','stale',409);};
+    if(column===4){
+      await assert.rejects(travel.move(tile(1)),{key:'field.travelPositionChanged'});
+      assert.deepEqual(client.state.me.position,tile(4));
+      assert.deepEqual(events,['/v1/game/state']);
+      continue;
+    }
+    const result=await travel.move(tile(1));
+    assert.deepEqual(client.state.me.position,tile(column));
+    assert.deepEqual(events,['/v1/game/state']);
+    if (column===0) {
+      assert.equal(result,false);
+      client.command=command;
+      assert.deepEqual((await travel.move(tile(1))).me.position,tile(1));
+    } else {
+      assert.equal(result,client.state);
+    }
+  }
+});
+
+test('버전이 그대로거나 충돌이 반복되면 마지막 서버 상태에서 중단한다',async()=>{
+  for (const changed of [true,false]) {
+    const {client,travel}=setup();
+    client.command=async()=>{throw new ApiError('STALE_STATE','stale',409);};
+    for (let i=1;i<=3;i++) {
+      client.snapshot={...client.state,me:{...client.state.me,version:changed?5+i:5}};
+      if(changed&&i<3) {
+        assert.equal(await travel.move(tile(1)),false);
+      } else {
+        await assert.rejects(travel.move(tile(1)),{key:'field.moveConflict'});
+        assert.equal(client.state,client.snapshot);
+        break;
+      }
+    }
+  }
+});
+
+test('재접속 대기 만료는 수동 정지와 구별해 사유를 알린다',async t=>{
+  const {connection,travel}=setup();
+  connection.online=false;
+  let now=0;
+  t.mock.method(Date,'now',()=>{now+=120000;return now;});
+  await assert.rejects(travel.sync(),{key:'field.travelTimeout'});
 });
