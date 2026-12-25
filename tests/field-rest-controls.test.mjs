@@ -57,3 +57,16 @@ test('야외 휴식은 소수 회복량을 유지하고 구버전 응답에 없�
   assert.equal(progress?.props.children, recoveryPerMinute == null ? undefined : 'field.restCompactProgress{"amount":3.25,"seconds":10}');
  }
 });
+
+test('복귀 후 필요 체력과 남은 HP를 휴식 상태에 맞춰 표시한다',()=>{
+  for (const [fieldRest,fp,expected] of [
+    [{active:false},10,'journal.startBattleRecovery'],
+    [{active:true},10,'journal.continueBattleRecovery'],
+    [{active:false,automatic:true},10,'field.automaticRecoveryGoal'],
+    [{active:false},-1,'field.offlineRecoveryGoal'],
+  ]) {
+    const display=FieldPoints({hp:5,maxHp:30,fp,healthRecoveryPending:true,fieldRest,now:100});
+    const notice=display.props.children.find(child=>child?.props?.role==='status');
+    assert.equal(notice.props.children,expected+JSON.stringify({requiredHp:15,remainingHp:10}));
+  }
+});

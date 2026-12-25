@@ -1,3 +1,4 @@
+import {recoveryGuide} from './recoveryGuide';
 import {canUseFacilityServices} from './cityFacilityServices';
 import {BuildingFacilityNavigation} from './BuildingFacilityNavigation';
 import {FieldExploration} from './FieldExploration';
@@ -215,9 +216,9 @@ export function FieldSelection({ chosenTargetName, chosenFieldTarget, state, sel
         key={`${state.generation}:${state.epoch}:${state.me.id}:${state.location.id}:${selected.column}:${selected.row}`}
         currentGameState={state} currentTargetPosition={selected} currentGameClient={gameSessionClient}
         currentActionsDisabled={disabled || healthMovementLocked} submitExplorationCommand={command} />}
-      {resting && (!here || gate) && <p class="field-unavailable" role="status">{t('field.stopRestToMove')}</p>}
+      {resting && !healthMovementLocked && (!here || gate) && <p class="field-unavailable" role="status">{t('field.stopRestToMove')}</p>}
       {!canStep && !resting && !healthMovementLocked && !debt && !here && <p class="field-unavailable" role="status">{t('field.insufficientFp')}</p>}
-      {healthMovementLocked && <p class="field-unavailable" role="status">{t("field.recoveryPending")}</p>}
+      {healthMovementLocked && <p class="field-unavailable" role="status">{recoveryGuide(state.me,t)}</p>}
       {monsters.length > 0 && isHealthDepleted(state.me) && <p class="field-unavailable" role="status">{t('field.healthDepleted')}</p>}
       {unavailable && <p class="field-unavailable" role="status">{unavailable}</p>}
     </div>

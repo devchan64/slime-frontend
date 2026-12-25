@@ -28,3 +28,24 @@ test('같은 도시의 개별 증서를 합치지 않고 유효·만료와 기�
   for (const currentExpectedMessage of ['citizenship.valid','citizenship.expired','citizenship.permitIssued','citizenship.expires','검수자']) assert.ok(currentTreeNodes.includes(currentExpectedMessage));
   assert.equal(currentTreeNodes.filter(currentTreeNode=>currentTreeNode?.type==='button').length,0);
 });
+
+test('발급처는 실제 명칭을 한 번만 표시하고 이전 응답은 도시명을 사용한다',()=>{
+  for (const issuerName of ['동문 경비센터',undefined]) {
+    const record={instanceId:'pass',cityName:'시험 도시',issuerName,status:'VALID',
+      nameTranslations:{ko:'여행자증명서'},issuedAt:100,expiresAt:604900};
+    const nodes=collectPermitTreeNodes(TravelerPermitList({currentPermitSummary:{records:[record]},currentNickname:'방문자'}));
+    assert.equal(nodes.filter(node=>node==='citizenship.permitIssuer').length,1);
+    assert.ok(nodes.includes(issuerName ?? '시험 도시'));
+  }
+});
+
+test('기존 증명서와 발급처 이름 추가 응답을 허용하고 비정상 필드는 거절한다',async()=>{
+  const built=await build({entryPoints:['src/client/travelerPermits.ts'],bundle:true,write:false,format:'esm'});
+  const {validateTravelerPermitSummary}=await import('data:text/javascript;base64,'+Buffer.from(built.outputFiles[0].contents).toString('base64'));
+  const record={instanceId:'pass',itemId:'city-traveler-permit',playerId:'owner',cityId:'town',cityName:'시험 도시',
+    issuerId:'gate',issuedAt:100,expiresAt:604900,status:'VALID',quantity:1,weightG:null,nameTranslations:{ko:'증서',en:'Permit'}};
+  const validate=extra=>validateTravelerPermitSummary({records:[{...record,...extra}]},200,'owner');
+  assert.equal(validate({}).records.length,1);
+  assert.equal(validate({issuerName:'동문 경비센터'}).records[0].issuerName,'동문 경비센터');
+  for (const extra of [{issuerName:' '},{issuerName:4},{issuerName:null},{unknown:1}]) assert.throws(()=>validate(extra));
+});

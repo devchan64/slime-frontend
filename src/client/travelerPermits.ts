@@ -1,11 +1,12 @@
 export type TravelerPermitRecord = {
   instanceId: string; itemId: 'city-traveler-permit'; playerId: string; cityId: string; cityName: string;
-  issuerId: string; issuedAt: number; expiresAt: number; status: 'PENDING' | 'VALID' | 'EXPIRED';
+  issuerId: string; issuerName?: string; issuedAt: number; expiresAt: number; status: 'PENDING' | 'VALID' | 'EXPIRED';
   nameTranslations: {ko: string; en: string}; quantity: 1; weightG: null;
 };
 export type TravelerPermitSummary = {records: TravelerPermitRecord[]};
 const TRAVELER_PERMIT_DURATION_SECONDS = 7 * 24 * 60 * 60;
 const INVALID_PERMIT_RESPONSE_MESSAGE = '여행자증명서 표시 정보가 올바르지 않습니다.';
+const ISSUER_NAME = 'issuerName';
 const TRAVELER_PERMIT_RECORD_KEYS = 'cityId,cityName,expiresAt,instanceId,issuedAt,issuerId,itemId,nameTranslations,playerId,quantity,status,weightG';
 
 export function validateTravelerPermitSummary(currentSummaryValue: TravelerPermitSummary, currentServerTimestamp: number, currentPlayerIdentifier?: string): TravelerPermitSummary {
@@ -15,7 +16,9 @@ export function validateTravelerPermitSummary(currentSummaryValue: TravelerPermi
   }
   const currentInstanceIdentifiers = new Set<string>();
   for (const currentPermitRecord of currentSummaryValue.records) {
-    if (!currentPermitRecord || Object.keys(currentPermitRecord).sort().join(',') !== TRAVELER_PERMIT_RECORD_KEYS
+    if (!currentPermitRecord || Object.keys(currentPermitRecord).filter(key=>key!==ISSUER_NAME).sort().join(',') !== TRAVELER_PERMIT_RECORD_KEYS
+        || (Object.hasOwn(currentPermitRecord,ISSUER_NAME) &&
+            (typeof currentPermitRecord.issuerName !== 'string' || !currentPermitRecord.issuerName.trim()))
         || ![currentPermitRecord.instanceId,currentPermitRecord.playerId,currentPermitRecord.cityId,currentPermitRecord.cityName,currentPermitRecord.issuerId]
           .every(currentTextValue => typeof currentTextValue === 'string' && !!currentTextValue.trim())
         || currentInstanceIdentifiers.has(currentPermitRecord.instanceId)

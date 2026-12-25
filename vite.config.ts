@@ -1,3 +1,4 @@
+import {engineCachePlugin} from './scripts/engine-cache.mjs';
 import {createBattlefieldPreviewPlugin} from './scripts/battlefield-preview-data.mjs';
 import {createContentImagePlugin} from './scripts/content-image-module.mjs';
 import {createMapMusicPlugin} from './scripts/map-bgm-module.mjs';
@@ -96,7 +97,7 @@ const LOCAL_WATCH_BINARY_INTERVAL = 1000;
 const LOCAL_WATCH_IGNORED_PATHS = ["**/.local/**", "**/.tmp/**", "**/report/**"];
 export default defineConfig(() => ({
   publicDir: fileURLToPath(new URL("../slime-assets/assets/ui/web-public/", import.meta.url)),
-  plugins: [reviewRestartPlugin(), createLicenseNoticePlugin(), createBattlefieldPreviewPlugin(), createAssetListPlugin(), createMapMusicPlugin(), createContentImagePlugin(fileURLToPath(new URL('../slime-assets',import.meta.url)))],
+  plugins: [engineCachePlugin(), reviewRestartPlugin(), createLicenseNoticePlugin(), createBattlefieldPreviewPlugin(), createAssetListPlugin(), createMapMusicPlugin(), createContentImagePlugin(fileURLToPath(new URL('../slime-assets',import.meta.url)))],
   server: {
     fs: { allow: [FRONTEND_PROJECT_ROOT, SHARED_ASSET_ROOT] },
     host: "127.0.0.1",

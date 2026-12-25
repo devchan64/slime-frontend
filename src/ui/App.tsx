@@ -1,3 +1,4 @@
+import {recoveryGuide} from './recoveryGuide';
 import {garamStep, type StoryReadingBookmark} from '../client/garamStep';
 import {withFinalAction} from '../game/battle/actionTimeline';
 import {depotBattleName} from './depotLocation';
@@ -941,7 +942,7 @@ export function App() {
                 {!battle && <button class="secondary compact" aria-haspopup="dialog" onClick={() => setDrawer("player")}>{state.me.name} · {t("player.identity")}</button>}
                 <span class="world-resources">{battle && `${state.me.name} · `}CP {state.me.cp} · ◈ {state.me.coins}P</span>
               </nav>}
-              {!battle && <FieldPoints fieldRest={state.me.fieldRest} fp={state.me.fp} max={state.me.fpMax} hp={state.me.hp} maxHp={state.me.maxHp} healthRecoveryPending={state.me.healthRecoveryPending} nextChargeAt={state.me.fpNextChargeAt} now={(clock + serverOffset.current) / 1000} />}
+              {!battle && <FieldPoints fieldRest={state.me.fieldRest} fp={state.me.fp} max={state.me.fpMax} hp={state.me.hp} maxHp={state.me.maxHp} healthRecoveryPending={!showDefeatGuide && state.me.healthRecoveryPending} nextChargeAt={state.me.fpNextChargeAt} now={(clock + serverOffset.current) / 1000} />}
             </div>
             <div class={`map-stage card ${battle ? "battle-map-card" : "field-map-card"}`} role="region" aria-label={battle ? t('app.battleMap') : state.map.safeTown ? t('app.townMap') : t('app.fieldMap')}>
               {!battle && fieldPlayback && (storyCaption||storyPictures.length>0)&&<div role="status" class="story-field-caption">
@@ -979,6 +980,7 @@ export function App() {
               {showDefeatGuide && <div class="story-defeat-guide">
                 <div role="status">
                   <strong>{t('journal.storyDefeat')}</strong>
+                  {(isHealthDepleted(state.me) || state.me.healthRecoveryPending) && <p>{recoveryGuide(state.me,t)}</p>}
                   <p>{t(isHealthDepleted(state.me) || state.me.healthRecoveryPending
                     ? 'journal.storyDefeatRest' : 'journal.storyDefeatReady')}</p>
                 </div>

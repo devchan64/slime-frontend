@@ -1,3 +1,4 @@
+import {recoveryGuide} from './recoveryGuide';
 import type { State } from '../client/types';
 import { useTranslation } from '../i18n';
 export function FieldPoints({fp,max,hp,maxHp,healthRecoveryPending,nextChargeAt,now,fieldRest}:{fieldRest?:State['me']['fieldRest'];fp?:number;max?:number;hp?:number;maxHp?:number;healthRecoveryPending?:boolean;nextChargeAt?:number|null;now:number}) {
@@ -12,7 +13,7 @@ export function FieldPoints({fp,max,hp,maxHp,healthRecoveryPending,nextChargeAt,
     {restRecoveryValues && <small class="field-rest-progress" title={t(fieldRest?.automatic ? 'field.townRecoveryProgress' : 'field.restProgress', restRecoveryValues)}>
       {t(fieldRest?.automatic ? 'field.townRecoveryCompact' : 'field.restCompactProgress', restRecoveryValues)}
     </small>}
-    {healthRecoveryPending && <small role="status">{t("field.recoveryPending")}</small>}
+    {healthRecoveryPending && <small role="status">{recoveryGuide({hp,maxHp,fieldRest,fp},t)}</small>}
     {fp !== undefined && fp < 0 && <small role="status">{t("field.debt")}</small>}
   </div>;
 }

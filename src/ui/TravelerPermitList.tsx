@@ -18,7 +18,7 @@ export function TravelerPermitList({currentPermitSummary, currentNickname}: {cur
         <div><strong>{currentPermitRecord.nameTranslations[currentDisplayLocale]} · {currentPermitRecord.cityName}</strong>
           <span>{translatePermitText(TRAVELER_PERMIT_STATUS_KEYS[currentPermitRecord.status])}</span></div>
         <p>{translatePermitText('citizenship.permitOwner')}: {currentNickname}</p>
-        <p>{translatePermitText('citizenship.permitIssuer')}: {currentPermitRecord.cityName} · {translatePermitText('citizenship.permitIssuer')}</p>
+        <p>{translatePermitText('citizenship.permitIssuer')}: {currentPermitRecord.issuerName ?? currentPermitRecord.cityName}</p>
         <p>{translatePermitText('citizenship.permitIssued')}: {formatPermitTimestamp(currentPermitRecord.issuedAt)}</p>
         <p>{translatePermitText('citizenship.expires')}: {formatPermitTimestamp(currentPermitRecord.expiresAt)}</p>
       </li>)}</ul>
