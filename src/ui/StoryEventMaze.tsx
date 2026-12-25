@@ -54,6 +54,9 @@ export function StoryEventMaze({maze, disabled, move}: {
 }
 
 const projection = {tileWidth:96, tileHeight:48, elevationHeight:12, baseThickness:4};
+const exitTile = 'E';
+const wallTile = '#';
+const direction = {east:'E', north:'N', west:'W'} as const;
 const offsets:Record<string,[number,number]> = {N:[0,-1], E:[1,0], S:[0,1], W:[-1,0]};
 const arrows:Record<string,string> = {N:'↗', E:'↘', S:'↙', W:'↖'};
 const keys:Record<string,string> = {ArrowUp:'N',ArrowRight:'E',ArrowDown:'S',ArrowLeft:'W',w:'N',d:'E',s:'S',a:'W'};
@@ -194,9 +197,19 @@ function DepotField({maze,disabled,move}:{maze:Maze;disabled:boolean;move:(actio
   const cells = maze.rows.flatMap((row,y)=>[...row].map((tile,x)=>{
     const point = projectSurfaceVertex({column:x-maze.x,row:y-maze.y},projection);
     const dir = Object.keys(offsets).find(d=>x===maze.x+offsets[d][0] && y===maze.y+offsets[d][1]);
-    return {tile,x,y,point,dir};
+    const wall = !!maze.elevations?.[y][x];
+    const cargo = wall && tile===wallTile && storage[x+','+y];
+    return {tile,x,y,point,dir,wall,cargo};
   })).filter(c=>c.tile!=='?').sort((a,b)=>a.point.y-b.point.y);
   const goal = cells.find(c=>c.tile===maze.target);
+  // 출구 문기둥과 동행자를 피하되 원래 바닥 칸도 계속 클릭할 수 있다.
+  const atExit = maze.target===exitTile && goal?.dir===direction.east;
+  function arrowPosition(dir:string, point:{x:number,y:number}) {
+    if (atExit && dir===direction.east) return 'translate(86 59)';
+    if (atExit && dir===direction.north) return 'translate(30 -24)';
+    if (maze.target===exitTile && dir===direction.west) return 'translate(-62 -24)';
+    return `translate(${point.x} ${point.y})`;
+  }
   const bearing = maze.bearing ?? (goal && (Math.abs(goal.point.x)>245 || Math.abs(goal.point.y)>115)
     ? (Math.abs(goal.x-maze.x)>Math.abs(goal.y-maze.y) ? goal.x>maze.x?'E':'W' : goal.y>maze.y?'S':'N') : null);
   const door=maze.target;
@@ -221,9 +234,7 @@ function DepotField({maze,disabled,move}:{maze:Maze;disabled:boolean;move:(actio
         </linearGradient>
       </defs>
       <rect x="-288" y="-176" width="576" height="320" fill="url(#depot-light)"/>
-      {cells.map(({tile,x,y,point,dir})=>{
-        const wall = !!maze.elevations?.[y][x];
-        const cargo = wall && tile==='#' && storage[x+','+y];
+      {cells.map(({tile,x,y,point,dir,wall,cargo})=>{
         const foreground = point.y>0 && point.y<=72 && Math.abs(point.x)<=96;
         const hero = x===maze.x && y===maze.y;
         const target = tile===maze.target;
@@ -231,12 +242,11 @@ function DepotField({maze,disabled,move}:{maze:Maze;disabled:boolean;move:(actio
         return <g key={x+'-'+y} style={{transform:`translate(${point.x}px, ${point.y}px)`, cursor:canMove?'pointer':'default'}} onClick={()=>dir && step(dir)}>
           <path d="M-48 0L0 -24L48 0L0 24Z" stroke="#302421"
             fill={target?'#c58a39':hero?'#317770':canMove?'#467c71':(x+y)%2?'url(#depot-timber)':'#85583b'}/>
-          {cargo ? <g pointer-events="none" opacity={foreground ? .68 : 1}>
+          {cargo ? <g pointer-events="none">
             <path d="M-48 0L0 -24L48 0L0 24Z" fill="#584033" stroke="#37271f"/>
             <path d="M-32 -8L16 16M-16 -16L32 8M-8 4L8 -4" stroke="#37261f" opacity=".55"/>
             <path d="M-40 0L0 -20L40 0L0 20Z" fill="none" stroke="#d7a766" stroke-dasharray="5 4"/>
             <ellipse cy="2" rx="21" ry="8" fill="#180f0a" opacity=".5"/>
-            <image href={cargo} x="-27" y="-38" width="54" height="48" preserveAspectRatio="xMidYMax meet"/>
           </g> : wall ? <g pointer-events="none" opacity={foreground ? .48 : 1}>
             <path fill="#382932" d="M-48 0v-22L0 2l48 -24V0L0 24Z"/>
             <path fill="#524346" stroke="#8f7361" d="M-48 -22L0 -46L48 -22L0 2Z"/>
@@ -257,14 +267,19 @@ function DepotField({maze,disabled,move}:{maze:Maze;disabled:boolean;move:(actio
           {target && tile==='C' && maze.cellOpen && <FieldActor kind="prisoner"/>}
         </g>;
       })}
+      {/* 반투명 벽의 윤곽이 소품에 비치지 않도록 지형 위, 인물 아래에 그린다. */}
+      {cells.map(({cargo,x,y,point})=>cargo &&
+        <g key={`cargo-${x}-${y}`} pointer-events="none" style={{transform:`translate(${point.x}px, ${point.y}px)`}}>
+          <image href={cargo} x="-27" y="-38" width="54" height="48" preserveAspectRatio="xMidYMax meet"/>
+        </g>)}
       <path d="M-38 0L0 -19L38 0L0 19Z" stroke="#afffe9" fill="none" stroke-width="2" pointer-events="none"/>
       <ellipse rx="19" ry="8" fill="#0007" pointer-events="none"/>
-      {goal && <path transform={`translate(${goal.point.x} ${goal.point.y})`} pointer-events="none"
+      {goal && <path transform={`translate(${goal.point.x + (maze.target===exitTile ? 22 : 0)} ${goal.point.y})`} pointer-events="none"
         d="M0 -82L9 -71L0 -60L-9 -71Z" fill="#ffcf59" stroke="#482b17" stroke-width="2"/>}
       <FieldActor kind={walking?'walking':'hero'} flip={maze.facing==='W'||maze.facing==='S'}/>
-      {maze.target==='E' && <g transform="translate(-26 6)"><FieldActor kind="prisoner"/></g>}
+      {maze.target===exitTile && <g transform="translate(-26 6)"><FieldActor kind="prisoner"/></g>}
       {cells.map(({dir,point})=>dir && maze.moves[dir] &&
-        <g key={dir} transform={`translate(${point.x} ${point.y})`}
+        <g key={dir} transform={arrowPosition(dir,point)}
           style={{cursor:disabled?'default':'pointer'}} onClick={()=>step(dir)}>
           <circle r="23" fill="transparent"/>
           <circle r="15" fill="#103735" stroke="#a8f4df" stroke-width="2"/>

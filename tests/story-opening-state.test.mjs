@@ -465,7 +465,9 @@ test('창고 등불과 화물은 벽체 없이 바닥에 놓이고 차단 칸은
   const map=field.type(field.props);
   for(const [x,y,asset] of [[-48,-24,'ground-lantern'],[48,24,'grain-sacks']]){
     const tile=findStoryNode(map,node=>node.props?.style?.transform===`translate(${x}px, ${y}px)`);
-    const sprite=findStoryNode(tile,node=>node.type==='image' && node.props.href.includes(asset));
+    const layer=findStoryNode(map,node=>node.props?.style?.transform===tile.props.style.transform && node.props['pointer-events']==='none');
+    assert.equal(layer.props.opacity,undefined);
+    const sprite=findStoryNode(layer,node=>node.type==='image' && node.props.href.includes(asset));
     assert.equal(sprite.props.preserveAspectRatio,'xMidYMax meet');
     assert.ok(Number(sprite.props.y)+Number(sprite.props.height)>=0);
     assert.equal(findStoryNode(tile,node=>node.props?.fill==='#524346'),null);
@@ -611,4 +613,19 @@ test('가람편 이동 전 읽은 대사는 현장에 도착해도 반복하지 
  assert.deepEqual(submittedStoryActions,['preview']);
  assert.ok(findStoryText(renderCurrentStep(currentTowerPosition,'other'),'탑까지 누가 먼저 가나 볼까?'));
  assert.ok(findStoryText(renderCurrentStep(currentTowerPosition,'hero','next'),'탑까지 누가 먼저 가나 볼까?'));
+});
+
+test('창고 출구 앞에서 동쪽 화살표와 원래 출구 칸 모두 같은 이동을 요청한다',()=>{
+  const eventMaze={instance:'DEPOT',rows:['...','..E'],target:'E',x:1,y:1,moves:{E:'MAZE_DEPOT_7_E'},revision:7};
+  const sent=[];
+  const panel=renderOpeningPanel({storyPrologue:{stage:'PLAY',eventMaze}});
+  const component=findStoryNode(panel,node=>node.props?.maze===eventMaze);
+  const field=component.type(component.props);
+  const map=field.type({...field.props,move:async action=>sent.push(action)});
+  const tile=findStoryNode(map,node=>node.props?.style?.transform==='translate(48px, 24px)');
+  const arrow=findStoryNode(map,node=>node.props?.transform==='translate(86 59)');
+  arrow.props.onClick();
+  tile.props.onClick();
+  assert.equal(sent.length,2);
+  assert.deepEqual(sent,[eventMaze.moves.E,eventMaze.moves.E]);
 });

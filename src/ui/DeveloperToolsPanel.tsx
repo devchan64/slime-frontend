@@ -1,3 +1,4 @@
+import {confirmedSpVersion} from '../client/developerSkillPoints';
 import {isHealthFull} from '../client/health-state.mjs';
 import type {ComponentChildren} from 'preact';
 import {DeveloperResetPanel} from './DeveloperResetPanel';
@@ -13,6 +14,8 @@ type DeveloperCatalogEntry = {category:string;itemId:string;nameTranslations:{ko
 type DeveloperInventoryRecord = {playerId:string;version:number;items:DeveloperItemRecord[];balances:Record<DeveloperAssetName,number>};
 type DeveloperAdjustmentPayload = {requestId:string;expectedVersion:number;operation:'ADD'|'REMOVE';asset:DeveloperAssetName|'ITEM';category?:string;itemId?:string;batchId?:string;itemLevel?:number;instanceId?:string;instanceVersion?:number;expectedInstanceVersion?:number;cityId?:string;issuerId?:string;quantity:number};
 type DeveloperReceiptRecord = {requestId:string;actorId:string;playerId:string;asset:DeveloperAssetName|'ITEM';category?:string;itemId?:string;batchId?:string;itemLevel?:number;instanceId?:string;instanceVersion?:number;expectedInstanceVersion?:number;cityId?:string;issuerId?:string;operation:'ADD'|'REMOVE';quantity:number;before:number;after:number;version:number;createdAt:number;ok:boolean;batch?:{batchId:string;productionResult:{productId:string;itemLevel:number}};permit?:{playerId:string;cityId:string;issuerId:string}};
+const INVENTORY_PATH='/v1/developer/inventory';
+const SKILL_POINTS='SP';
 const DEVELOPER_ASSET_NAMES:DeveloperAssetName[]=['CP','SP','P'];
 
 export function DeveloperToolsPanel({gameSessionClient,actionsAreDisabled,children,onAccessVerified,onStoryRestarted}:{onStoryRestarted?:(generation:number)=>void;onAccessVerified?:()=>void;children?:ComponentChildren;gameSessionClient:Client;actionsAreDisabled:boolean}){
@@ -64,7 +67,7 @@ export function DeveloperToolsPanel({gameSessionClient,actionsAreDisabled,childr
   &&gameSessionClient.state?.me.id===currentOwnerContext.current.playerId&&gameSessionClient.state?.generation===currentOwnerContext.current.generation
   &&gameSessionClient.state?.epoch===currentOwnerContext.current.epoch;
  async function loadDeveloperPanelData(currentNextCursor?:string){
-  const currentInventory=await gameSessionClient.request('/v1/developer/inventory');
+  const currentInventory=await gameSessionClient.request(INVENTORY_PATH);
   if(!matchesCurrentDeveloperSession())return;
   if(currentInventory.playerId!==currentOwnerContext.current.playerId||!Number.isSafeInteger(currentInventory.version)
    ||!Array.isArray(currentInventory.items)||currentInventory.items.some((currentItemEntry:DeveloperItemRecord)=>typeof currentItemEntry.category!=='string'||typeof currentItemEntry.itemId!=='string'||!Number.isSafeInteger(currentItemEntry.quantity)||currentItemEntry.quantity<1||(currentItemEntry.category==='production_batch'&&(typeof currentItemEntry.batchId!=='string'||![1,2].includes(currentItemEntry.itemLevel!)))||(currentItemEntry.category==='traveler_permit'&&(typeof currentItemEntry.instanceId!=='string'||typeof currentItemEntry.cityId!=='string'||!Number.isFinite(currentItemEntry.expiresAt))))
@@ -143,7 +146,21 @@ export function DeveloperToolsPanel({gameSessionClient,actionsAreDisabled,childr
  async function submitDeveloperAdjustment(currentRetryRequested:boolean){
   if(!currentRetryRequested){
    if(currentMutationBlocked||currentPendingAdjustment.current||!currentInventoryRecord||!currentQuantityValid||currentProjectedBalance<0||(currentItemMode&&!currentItemSupported))return;
-   currentPendingAdjustment.current={payload:{requestId:crypto.randomUUID(),expectedVersion:currentInventoryRecord.version,operation:currentOperationKind,asset:currentItemMode?'ITEM':currentSelectedAsset,quantity:currentQuantityValue,...(currentItemMode?{category:currentSelectedDefinition!.category,itemId:currentSelectedDefinition!.itemId,...(currentBatchMode?(currentOperationKind==='ADD'?{itemLevel:currentSelectedLevel}:{batchId:currentSelectedBatch?.batchId}):{}),...(currentPermitMode?(currentOperationKind==='ADD'?{cityId:currentSelectedCity,issuerId:currentSelectedIssuer}:{instanceId:currentSelectedPermit?.instanceId}):{}),...(currentEquipmentMode&&currentOperationKind==='REMOVE'?{instanceId:currentSelectedEquipment!.instanceId,expectedInstanceVersion:currentSelectedEquipment!.instanceVersion}:{})}:{})}};
+   let expectedVersion=currentInventoryRecord.version;
+   // 휴식 정산으로 버전만 바뀐 경우에도 확인한 SP 잔액이 같을 때만 새 버전을 사용한다.
+   // 응답이 유실된 재시도에서는 최초 요청 ID와 버전을 그대로 보낸다.
+   if(!currentItemMode && currentSelectedAsset===SKILL_POINTS){
+    const latest:DeveloperInventoryRecord=await gameSessionClient.request(INVENTORY_PATH);
+    if(!matchesCurrentDeveloperSession())return;
+    const version=confirmedSpVersion(currentInventoryRecord,latest);
+    if(version===null){
+     await loadDeveloperPanelData();
+     setCurrentNoticeMessage({key:'app.developerBalanceChanged'});
+     return;
+    }
+    expectedVersion=version;
+   }
+   currentPendingAdjustment.current={payload:{requestId:crypto.randomUUID(),expectedVersion,operation:currentOperationKind,asset:currentItemMode?'ITEM':currentSelectedAsset,quantity:currentQuantityValue,...(currentItemMode?{category:currentSelectedDefinition!.category,itemId:currentSelectedDefinition!.itemId,...(currentBatchMode?(currentOperationKind==='ADD'?{itemLevel:currentSelectedLevel}:{batchId:currentSelectedBatch?.batchId}):{}),...(currentPermitMode?(currentOperationKind==='ADD'?{cityId:currentSelectedCity,issuerId:currentSelectedIssuer}:{instanceId:currentSelectedPermit?.instanceId}):{}),...(currentEquipmentMode&&currentOperationKind==='REMOVE'?{instanceId:currentSelectedEquipment!.instanceId,expectedInstanceVersion:currentSelectedEquipment!.instanceVersion}:{})}:{})}};
   }
   const currentPendingRecord=currentPendingAdjustment.current;if(!currentPendingRecord)return;
   try{
@@ -164,6 +181,10 @@ export function DeveloperToolsPanel({gameSessionClient,actionsAreDisabled,childr
    if(!matchesCurrentDeveloperSession())return;
    if(currentLatestState.me?.id!==currentOwnerContext.current.playerId||currentLatestState.generation!==currentOwnerContext.current.generation||currentLatestState.me.version<currentReceipt.version)throw new Error(translateDeveloperText('app.developerInvalid'));
    gameSessionClient.accept(currentLatestState);
+   if(currentPayload.asset===SKILL_POINTS && currentInventoryRecord && currentLatestState.me.version===currentReceipt.version){
+    setCurrentInventoryRecord({...currentInventoryRecord,
+     balances:{...currentInventoryRecord.balances,SP:currentReceipt.after}});
+   }
    currentPendingAdjustment.current=null;setCurrentRequestUncertain(false);
    await loadDeveloperPanelData();setCurrentNoticeMessage({key:'app.developerCompleted'});
   }catch(currentCommandError){
@@ -268,6 +289,8 @@ export function DeveloperToolsPanel({gameSessionClient,actionsAreDisabled,childr
     <button class="secondary" autoFocus onClick={closeDeveloperConfirmation}>{translateDeveloperText('app.developerCancel')}</button>
     <button disabled={currentMutationBlocked||currentRequestBusy} onClick={()=>{closeDeveloperConfirmation();void runDeveloperPanelAction(()=>submitDeveloperAdjustment(false));}}>{translateDeveloperText('app.developerProceed')}</button>
    </dialog>
+   {currentRequestBusy && <p role="status">{translateDeveloperText('app.processing')}</p>}
+   {currentNoticeMessage&&<p role="status">{noticeText(currentNoticeMessage,currentDisplayLocale,translateDeveloperText)}</p>}
    {currentMutationBlocked&&<p>{translateDeveloperText('app.developerFieldOnly')}</p>}
    {currentRequestUncertain&&<><p role="status">{translateDeveloperText('app.developerUncertain')}</p><button disabled={currentRequestBusy} onClick={()=>void runDeveloperPanelAction(()=>submitDeveloperAdjustment(true))}>{translateDeveloperText('app.developerRetry')}</button></>}
 
@@ -327,6 +350,6 @@ export function DeveloperToolsPanel({gameSessionClient,actionsAreDisabled,childr
    {canResetPlayer&&<DeveloperResetPanel currentGameClient={gameSessionClient} onResetPendingChange={setCurrentResetPending} currentActionsDisabled={actionsAreDisabled||currentRequestBusy||currentRequestUncertain}/>}
    </details>
   </div>}
-  {currentNoticeMessage&&<p role="status">{noticeText(currentNoticeMessage,currentDisplayLocale,translateDeveloperText)}</p>}
+  {!currentPanelOpened&&currentNoticeMessage&&<p role="status">{noticeText(currentNoticeMessage,currentDisplayLocale,translateDeveloperText)}</p>}
  </section>;
 }
