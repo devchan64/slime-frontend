@@ -1,4 +1,5 @@
 import {openReading, type ReadingPlayback} from '@slime/engine/story';
+import {BATTLE_STEP, depotDestination} from './depotLocation';
 import {DepotField} from './StoryEventMaze';
 import {useEffect, useRef, useState} from 'preact/hooks';
 import {garamScreen, type GaramStep, type StoryReadingBookmark} from '../client/garamStep';
@@ -8,7 +9,6 @@ import {StoryScreenPlayer} from './StoryScreenPlayer';
 
 const MAZE_BOOKMARK = 'slime.maze.reading';
 
-const BATTLE_STEP = 'battle';
 const FINISH_STORY_INSPECTION = 'FINISH_INSPECTION';
 
 const companionRoleLabels = {
@@ -37,6 +37,7 @@ export function GaramStepPanel({readingPlayback, preparationControls, needsRecov
   },[inspectionIsComplete,step.requestId]);
   const away=region && (mapId!==region.position.mapId || !(region.cells ?? [region.position])
     .some(cell=>cell.column===position.column && cell.row===position.row));
+  const indoorName = depotDestination(step, Boolean(away));
   const opening=step.op==='show';
   const animate=step.status==='WAIT_ANIMATION' && !step.readingTurns?.length;
   const fieldCue=animate && step.fieldStage?.pendingDirection && step.fieldStage.mapId===mapId;
@@ -124,7 +125,7 @@ export function GaramStepPanel({readingPlayback, preparationControls, needsRecov
         </div>
       </section> : step.objective && <p><strong>{t('journal.garamObjective')} · </strong>{step.objective}</p>}
       {(away || step.op===BATTLE_STEP) && currentActionLabel && currentActionLabel !== step.objective && <p>{currentActionLabel}</p>}
-      {region && !stage && <p><strong>{t('journal.garamDestination')} · </strong>{region.mapNameTranslations?.[locale] ?? region.mapNameTranslations?.ko ?? region.position.mapId} ({region.position.column}, {region.position.row})</p>}
+      {region && !stage && <p><strong>{t('journal.garamDestination')} · </strong>{indoorName ? t(indoorName) : <>{region.mapNameTranslations?.[locale] ?? region.mapNameTranslations?.ko ?? region.position.mapId} ({region.position.column}, {region.position.row})</>}</p>}
       {returnToRest && !needsRecovery && <p role="status" class="is-warning">{t('journal.stopRestBeforeBattle')}</p>}
       {!!step.companions?.length && <p>
         <strong>{t('journal.storyCompanions')} · </strong>

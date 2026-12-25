@@ -266,3 +266,4 @@ releaseExpired: 보호 만료
 releaseDistance: 거리 이탈로 보호 해제
 releaseDown: 전투 불능으로 보호 해제
 releaseFinished: 전투 종료로 보호 해제
+depotFloorHelp: "나무 바닥의 격자가 전투 구역입니다. 이동을 선택하면 이번 턴에 갈 수 있는 칸이 청록색으로 표시됩니다."

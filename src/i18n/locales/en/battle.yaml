@@ -266,3 +266,4 @@ releaseExpired: Protection expired
 releaseDistance: Protection ended out of range
 releaseDown: Protection ended due to incapacitation
 releaseFinished: Protection ended with battle
+depotFloorHelp: "The grid on the wooden floor marks the battle area. Select Move to highlight reachable tiles in teal."

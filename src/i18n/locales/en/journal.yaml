@@ -182,3 +182,7 @@ storyRecoveryRequired: "Rest until you have at least half your maximum HP to ent
 startBattleRecovery: "Battle requires {requiredHp} HP. Turn on Rest to recover {remainingHp} more HP."
 continueBattleRecovery: "Resting. Recover {remainingHp} more HP to reach the {requiredHp} HP required for battle."
 stopRestBeforeBattle: "Turn off Rest below to start the battle."
+depotDetentionRoom: "Warehouse · Holding cell"
+depotInterviewRoom: "Warehouse · Interrogation room doorway"
+depotCellFront: "Warehouse · Outside the holding cell"
+depotCourtyardExit: "Warehouse · Courtyard exit"

@@ -1,6 +1,6 @@
 import {garamStep, type StoryReadingBookmark} from '../client/garamStep';
 import {withFinalAction} from '../game/battle/actionTimeline';
-import {depotRoom} from '../game/battle/battleBackgroundSelection.mjs';
+import {depotBattleName} from './depotLocation';
 import {canUseCostumes} from '../client/costumeAccess';
 import {protagonistName} from '../client/protagonist';
 import {SpectatorBattleChat, SpectatorBattleView} from './SpectatorBattle';
@@ -602,6 +602,7 @@ export function App() {
     });
   },[pendingArrival,state,disabled,fieldPlayback,inWorld]);
   const battle = (battleReport ? battleReportSceneSnapshot.current : state)?.battle;
+  const indoorBattleName = depotBattleName(battle?.storySceneId);
   const interruption = state?.me.lastFieldInterruption;
   useLayoutEffect(() => {
     if (inWorld && battle && container.current) return observeBattleMapLayout(container.current);
@@ -924,7 +925,7 @@ export function App() {
                 </div>
                 <h2>
                   {battle
-                    ? t('app.battleHeading',{name:depotRoom(battle.storySceneId) === 'passage' ? t('app.depotPassage') : depotRoom(battle.storySceneId) === 'corridor' ? t('app.depotCorridor') : battle.field.name || t('app.battlefield'),round:battle.round})
+                    ? t('app.battleHeading',{name:indoorBattleName ? t(indoorBattleName) : battle.field.name || t('app.battlefield'),round:battle.round})
                     : localizedMapName(state.map.name, state.map.nameTranslations, locale)}
                 </h2>
                 {!battle && state.channel && <small class="current-channel-address">{t('channels.current',{address:state.channel.address})}</small>}
