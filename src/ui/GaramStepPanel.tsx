@@ -4,12 +4,19 @@ import type {Position} from '../client/types';
 import {useTranslation} from '../i18n';
 import {StoryScreenPlayer} from './StoryScreenPlayer';
 
+const companionRoleLabels = {
+  defender: 'journal.escortRole',
+  attacker: 'journal.attackRole',
+  combatant: 'journal.combatRole',
+  guardOnly: 'journal.guardRole',
+} as const;
+
 export function GaramStepPanel({step, hero, disabled, failed, submit, position, mapId, resume, storyReadingBookmark, currentPlayerId}:{
   storyReadingBookmark?:StoryReadingBookmark; currentPlayerId:string;
   step:GaramStep; hero:string; disabled:boolean; failed:boolean; submit:(action:string)=>void;
   position:Position; mapId:string; resume:()=>void;
 }) {
-  const {t}=useTranslation();
+  const {t, locale}=useTranslation();
   const [loaded,setLoaded]=useState(false);
   const [broken,setBroken]=useState(false);
   const region=step.region;
@@ -62,7 +69,13 @@ export function GaramStepPanel({step, hero, disabled, failed, submit, position, 
       </div>}
       {step.objective && <p><strong>{t('journal.garamObjective')} · </strong>{step.objective}</p>}
       {(away || step.op==='battle') && currentActionLabel && currentActionLabel !== step.objective && <p>{currentActionLabel}</p>}
-      {region && <p><strong>{t('journal.garamDestination')} · </strong>{region.position.mapId} ({region.position.column}, {region.position.row})</p>}
+      {region && <p><strong>{t('journal.garamDestination')} · </strong>{region.mapNameTranslations?.[locale] ?? region.mapNameTranslations?.ko ?? region.position.mapId} ({region.position.column}, {region.position.row})</p>}
+      {!!step.companions?.length && <p>
+        <strong>{t('journal.storyCompanions')} · </strong>
+        {step.companions.map(member =>
+          `${member.nameTranslations[locale] ?? member.nameTranslations.ko} (${t(companionRoleLabels[member.role])})`
+        ).join(', ')}
+      </p>}
       {step.recommendedPower != null && <div class="story-power">
         <strong>{step.playerPower == null
           ? t('journal.storyRecommendedPower', {recommended:step.recommendedPower})

@@ -29,6 +29,7 @@ export type Unit = Appearance & {
   npcRole?: 'guildNovice';
   storyOpponent?: boolean;
   storyCompanion?: string;
+  storyCombatRole?: 'defender' | 'attacker' | 'guardOnly' | 'combatant';
   automaticPlay?: boolean;
   costumeAppearance?: CostumeAppearanceReference;
   id: string;

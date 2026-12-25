@@ -567,6 +567,15 @@ test('공개 가람편의 현재 화면은 대사, 인물, 장면 삽화와 선�
   const finalScenePanel=render({status:'WAIT_EVENT',op:'complete',action:'CONFIRM',releaseEnd:true});
   assert.equal(finalScenePanel.props.primaryStoryAction.label,'journal.garamFinishStory');
   const battleScenePanel=render({status:'WAIT_BATTLE',op:'battle',action:'BATTLE',objective:'수레 통과',recommendedPower:45});
+  const gate={position:{mapId:'reed-crossing',column:19,row:18}};
+  const localized=render({status:'WAIT_BATTLE',op:'battle',action:'BATTLE',
+    region:{...gate,mapNameTranslations:{ko:'갈대 여울',en:'Reed Crossing'}},
+    companions:[{id:'raon',nameTranslations:{ko:'라온',en:'Raon'},role:'defender'}]});
+  const notice=JSON.stringify(localized.props.children);
+  assert.match(notice,/갈대 여울/);
+  assert.doesNotMatch(notice,/reed-crossing/);
+  assert.match(notice,/라온 .*journal.escortRole/);
+  assert.match(JSON.stringify(render({status:'WAIT_BATTLE',op:'battle',region:gate}).props.children),/reed-crossing/);
   assert.equal(battleScenePanel.props.primaryStoryAction.label,'journal.garamBattle');
   assert.match(JSON.stringify(battleScenePanel.props.children),/storyRecommendedPower/);
   assert.match(JSON.stringify(battleScenePanel.props.children),/수레 통과/);

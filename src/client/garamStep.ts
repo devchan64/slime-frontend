@@ -12,7 +12,8 @@ export type GaramStep = {
   sceneId:string; stepId:string; requestId?:string; status:string; op?:string; action?:string;
   text?:string; actor?:string; url?:string; durationMs?:number; label?:string; objective?:string;
   illustration?:{url:string; alt:string}; options?:Option[]; targets?:Option[]; findings?:Record<string,string>;
-  region?:{position:Position & {mapId:string}; cells?:Position[]; label?:string};
+  companions?: {id:string; nameTranslations:Record<'ko'|'en',string>; role:'defender'|'attacker'|'combatant'|'guardOnly'}[];
+  region?:{mapNameTranslations?:Record<'ko'|'en',string>; position:Position & {mapId:string}; cells?:Position[]; label?:string};
 };
 
 // 기존 PLAY 화면은 그대로 두고 서버가 확정한 단일 명령만 변환한다.
