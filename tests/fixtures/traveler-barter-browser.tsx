@@ -23,7 +23,7 @@ let currentSavedRequest:any;
 let currentPaymentRecord:any;
 let currentPurchaseAttempts=0;
 let currentQuoteDuration=60;
-const currentClientStub:any={tokens:{user_id:'account'},state:{generation:1,epoch:1,location:{id:'field-channel'},map:{id:'field'},me:{id:'hero',version:1,mode:'FIELD',battleId:null,position:{column:1,row:1},bag:{items:[{id:'protein-jelly',kind:'material',quantity:4,nameTranslations:{ko:'단백질젤리',en:'Protein Jelly'}}]}}},
+const currentClientStub:any={tokens:{user_id:'account'},state:{generation:1,epoch:1,location:{id:'field-channel'},map:{id:'field'},me:{id:'hero',coins:2,version:1,mode:'FIELD',battleId:null,position:{column:1,row:1},bag:{items:[{id:'protein-jelly',kind:'material',quantity:4,nameTranslations:{ko:'단백질젤리',en:'Protein Jelly'}}]}}},
  request:async(currentRequestPath:string,currentRequestBody:any)=>{
   if(currentRequestPath.endsWith('barter-quote')){
    assertBarterBrowser(currentRequestBody.cashP===2&&currentRequestBody.materials['protein-jelly']===4,'선택한 현금과 재료 전송');

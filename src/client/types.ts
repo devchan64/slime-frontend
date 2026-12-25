@@ -176,6 +176,7 @@ export type State = {
     borrowedPartyLoanIds?: string[];
     lastPartyDisband?: {reason: "LEADER_OFFLINE"; at: number; processedAt: number; leaderId: string; partyId: string | null};
     guildMembership?: GuildMembershipSummary | null;
+    travelerPayment?: import('./permitPayment').PermitOptions;
     bag?: {capacityG: number; knownWeightG: number; unknownWeightQuantity: number; items: Array<{id: string; batchId?: string; definitionId?: string; itemLevel?: 1 | 2; performanceVersion?: number; kind: "material" | "consumable" | "collection" | "refined_material"; grade?: "low" | "medium" | "high"; name: string; nameTranslations: Record<"ko" | "en", string>; description: string; quantity: number; weightG: number | null; useAction?: ConsumableUseAction}>};
     personalMarkers?: PersonalFieldMarker[];
     exploration?: {fpCost:number;literacyRequired:number;options:Record<"mineral"|"treasure",{skillId:string;range:number;successPercent:number}>};

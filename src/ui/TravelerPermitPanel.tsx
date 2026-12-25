@@ -3,9 +3,11 @@ import {useEffect,useRef,useState} from 'preact/hooks';
 import type {Client} from '../client/api';
 import {ApiError} from '../client/response';
 import {noticeText,type Notice} from '../client/notice';
-import {parseTravelerBarterQuote,type TravelerBarterPayment,parseTravelerPermitQuote,validateTravelerPurchaseReceipt,type GuardCenterRecord} from '../client/travelerIssuance';
+import {canConfirmPermit,permitBudget,permitNotice,type PermitMaterial} from '../client/permitPayment';
+import {PERMIT_PRICE_P,parseTravelerBarterQuote,type TravelerBarterPayment,parseTravelerPermitQuote,validateTravelerPurchaseReceipt,type GuardCenterRecord} from '../client/travelerIssuance';
 import {useTranslation} from '../i18n';
 
+const LEGACY_MATERIAL_KINDS = new Set(['material','refined_material']);
 const TRAVELER_PRICE_TICK_MS=1000;
 type TravelerPriceQuote={price:number;deadline:number;policyVersion:number;quotedExpiresAt:number;playerVersion:number;payment?:TravelerBarterPayment};
 export function TravelerPermitPanel({gameSessionClient,currentGuardDefinition,actionsAreDisabled}:{gameSessionClient:Client;currentGuardDefinition:GuardCenterRecord;actionsAreDisabled:boolean}){
@@ -18,7 +20,15 @@ export function TravelerPermitPanel({gameSessionClient,currentGuardDefinition,ac
   const [currentBarterEnabled,setCurrentBarterEnabled]=useState(false);
   const [currentCashSelection,setCurrentCashSelection]=useState('0');
   const [currentMaterialSelection,setCurrentMaterialSelection]=useState<Record<string,string>>({});
-  const currentMaterialEntries=(gameSessionClient.state?.me.bag?.items??[]).filter(currentMaterialEntry=>['material','refined_material'].includes(currentMaterialEntry.kind));
+  const player = gameSessionClient.state!.me;
+  const options = player.travelerPayment?.guardCenterId === currentGuardDefinition.id ? player.travelerPayment : undefined;
+  const currentMaterialEntries:PermitMaterial[] = options?.materials ?? (player.bag?.items ?? [])
+    .filter(item => !item.batchId && LEGACY_MATERIAL_KINDS.has(item.kind));
+  const price = currentPriceQuote?.price ?? options?.priceP ?? PERMIT_PRICE_P;
+  const budget = permitBudget(price,player.coins,currentMaterialEntries,currentBarterEnabled,currentCashSelection,currentMaterialSelection);
+  const quoteBlocked = currentBarterEnabled && !budget.canPay;
+  const confirmBlocked = !canConfirmPermit(budget.canPay,currentPriceQuote?.playerVersion,player.version,
+    currentRemainingSeconds,currentPurchaseUncertain);
   function invalidateTravelerSelection(){setCurrentPriceQuote(null);setCurrentPriceNotice('');}
   const activePanelReference=useRef(false);
   const pendingRequestReference=useRef(false);
@@ -26,23 +36,12 @@ export function TravelerPermitPanel({gameSessionClient,currentGuardDefinition,ac
   const originalSessionReference=useRef(captureFacilitySessionContext(gameSessionClient));
   function travelerSessionMatches(){return activePanelReference.current&&matchesFacilitySessionContext(gameSessionClient,originalSessionReference.current);}
   async function requestTravelerPrice(){
-    if(actionsAreDisabled||pendingRequestReference.current||originalPurchaseReference.current||!travelerSessionMatches())return;
+    if(quoteBlocked||actionsAreDisabled||pendingRequestReference.current||originalPurchaseReference.current||!travelerSessionMatches())return;
     pendingRequestReference.current=true;setCurrentRequestPending(true);setCurrentPriceNotice('');setCurrentPriceQuote(null);
     const currentRequestStarted=performance.now();
     const currentPlayerVersion=gameSessionClient.state!.me.version;
     try{
-      let currentPaymentSelection: {cashP:number;materials:Record<string,number>}|undefined;
-      if(currentBarterEnabled){
-        const currentSelectedMaterials:Record<string,number>={};
-        if(!/^(0|[1-9][0-9]*)$/.test(currentCashSelection)||!Number.isSafeInteger(Number(currentCashSelection)))throw new Error(translateTravelerText('citizenship.barterInvalid'));
-        for(const currentMaterialEntry of currentMaterialEntries){
-          const currentQuantityText=currentMaterialSelection[currentMaterialEntry.id]??'0';
-          if(!/^(0|[1-9][0-9]*)$/.test(currentQuantityText)||!Number.isSafeInteger(Number(currentQuantityText))||Number(currentQuantityText)>currentMaterialEntry.quantity)throw new Error(translateTravelerText('citizenship.barterInvalid'));
-          if(Number(currentQuantityText)>0)currentSelectedMaterials[currentMaterialEntry.id]=Number(currentQuantityText);
-        }
-        if(!Object.keys(currentSelectedMaterials).length)throw new Error(translateTravelerText('citizenship.barterInvalid'));
-        currentPaymentSelection={cashP:Number(currentCashSelection),materials:currentSelectedMaterials};
-      }
+      const currentPaymentSelection = budget.payment;
       const currentRequestPath=`/v1/game/guard-centers/${encodeURIComponent(currentGuardDefinition.id)}/traveler-permit-${currentPaymentSelection?'barter-quote':'quote'}`;
       const currentResponseValue=await gameSessionClient.request(currentRequestPath,currentPaymentSelection);
       const currentReceivedQuote: ReturnType<typeof parseTravelerPermitQuote> & {payment?:TravelerBarterPayment}=currentPaymentSelection
@@ -55,11 +54,13 @@ export function TravelerPermitPanel({gameSessionClient,currentGuardDefinition,ac
         setCurrentRemainingSeconds(Math.max(0,Math.ceil((currentQuoteDeadline-performance.now())/1000)));
         originalPurchaseReference.current=null;setCurrentPurchaseUncertain(false);
       }
-    }catch(currentRequestError){if(travelerSessionMatches())setCurrentPriceNotice(currentRequestError as Error);}
+    }catch(currentRequestError){if(travelerSessionMatches())setCurrentPriceNotice(permitNotice(currentRequestError));}
     finally{pendingRequestReference.current=false;if(travelerSessionMatches())setCurrentRequestPending(false);}
   }
   async function confirmTravelerPurchase(){
-    if(actionsAreDisabled||pendingRequestReference.current||!travelerSessionMatches()||!currentPriceQuote||(!currentPurchaseUncertain&&gameSessionClient.state!.me.version!==currentPriceQuote.playerVersion)||(!currentPurchaseUncertain&&performance.now()>=currentPriceQuote.deadline))return;
+    if (confirmBlocked || actionsAreDisabled || pendingRequestReference.current || !travelerSessionMatches() || !currentPriceQuote) return;
+    if (!currentPurchaseUncertain && (gameSessionClient.state!.me.version !== currentPriceQuote.playerVersion
+        || performance.now() >= currentPriceQuote.deadline)) return;
     pendingRequestReference.current=true;setCurrentRequestPending(true);setCurrentPriceNotice('');
     const currentOriginalRequest=originalPurchaseReference.current??{requestId:crypto.randomUUID(),expectedVersion:currentPriceQuote.playerVersion,
       policyVersion:currentPriceQuote.policyVersion,priceP:currentPriceQuote.price,quotedExpiresAt:currentPriceQuote.quotedExpiresAt,...(currentPriceQuote.payment?{payment:currentPriceQuote.payment}:{})};
@@ -77,7 +78,7 @@ export function TravelerPermitPanel({gameSessionClient,currentGuardDefinition,ac
         const currentOutcomeUncertain=!(currentPurchaseError instanceof ApiError)||currentPurchaseError.status>=500;
         setCurrentPurchaseUncertain(currentOutcomeUncertain);
         if(!currentOutcomeUncertain){setCurrentPriceQuote(null);originalPurchaseReference.current=null;}
-        setCurrentPriceNotice(currentPurchaseError as Error);
+        setCurrentPriceNotice(permitNotice(currentPurchaseError));
       }
     }finally{pendingRequestReference.current=false;if(travelerSessionMatches())setCurrentRequestPending(false);}
   }
@@ -89,17 +90,28 @@ export function TravelerPermitPanel({gameSessionClient,currentGuardDefinition,ac
   },[currentPriceQuote]);
   return <section class="guild-trade-panel" aria-label={currentGuardDefinition.name}>
     <h3>{currentGuardDefinition.name}</h3>
+    <p>{translateTravelerText('citizenship.permitBalance',{price,coins:player.coins})}</p>
+    {budget.heldValue !== null && <p>{translateTravelerText('citizenship.heldValue',{value:budget.heldValue,total:player.coins+budget.heldValue})}</p>}
     <fieldset disabled={actionsAreDisabled||currentRequestPending||currentPurchaseUncertain}>
       <label class="traveler-barter-toggle"><input type="checkbox" checked={currentBarterEnabled} onChange={currentInputEvent=>{setCurrentBarterEnabled(currentInputEvent.currentTarget.checked);invalidateTravelerSelection();}}/>{translateTravelerText('citizenship.barterEnable')}</label>
       {currentBarterEnabled&&<>
-        <label>{translateTravelerText('citizenship.barterCash')}<input type="number" min="0" step="1" value={currentCashSelection} onInput={currentInputEvent=>{setCurrentCashSelection(currentInputEvent.currentTarget.value);invalidateTravelerSelection();}}/></label>
+        <label>{translateTravelerText('citizenship.barterCash')}<input type="number" min="0" step="1" max={player.coins} value={currentCashSelection} onInput={currentInputEvent=>{setCurrentCashSelection(currentInputEvent.currentTarget.value);invalidateTravelerSelection();}}/></label>
         {currentMaterialEntries.length===0&&<p>{translateTravelerText('citizenship.barterEmpty')}</p>}
         {currentMaterialEntries.map(currentMaterialEntry=><label key={currentMaterialEntry.id}>{currentMaterialEntry.nameTranslations[currentTravelerLocale]} ({currentMaterialEntry.quantity})
+          {currentMaterialEntry.unitValueP !== undefined && <small>{translateTravelerText('citizenship.unitValue',{
+            unit:currentMaterialEntry.unitValueP,value:currentMaterialEntry.unitValueP*currentMaterialEntry.quantity,
+          })}</small>}
           <input type="number" min="0" max={currentMaterialEntry.quantity} step="1" value={currentMaterialSelection[currentMaterialEntry.id]??'0'} onInput={currentInputEvent=>{setCurrentMaterialSelection({...currentMaterialSelection,[currentMaterialEntry.id]:currentInputEvent.currentTarget.value});invalidateTravelerSelection();}}/>
         </label>)}
       </>}
     </fieldset>
-    <button class="secondary compact" disabled={actionsAreDisabled||currentRequestPending||currentPurchaseUncertain} onClick={()=>void requestTravelerPrice()}>{translateTravelerText('citizenship.permitPrice')}</button>
+    {!currentPurchaseUncertain && <div role="status">
+      {budget.invalid || budget.missingMaterial ? <p>{translateTravelerText('citizenship.barterInvalid')}</p>
+        : budget.cashExceeded ? <p>{translateTravelerText('citizenship.cashShort')}</p>
+        : budget.selected !== null && <p>{translateTravelerText('citizenship.selectedValue',{amount:budget.selected})}</p>}
+      {budget.shortage !== null && budget.shortage > 0 && <strong>{translateTravelerText('citizenship.permitShortage',{amount:budget.shortage})}</strong>}
+    </div>}
+    <button class="secondary compact" disabled={quoteBlocked||actionsAreDisabled||currentRequestPending||currentPurchaseUncertain} onClick={()=>void requestTravelerPrice()}>{translateTravelerText('citizenship.permitPrice')}</button>
     {currentPriceQuote?.payment&&<div>
       <p>{translateTravelerText('citizenship.barterCashValue',{cash:currentPriceQuote.payment.cashP})}</p>
       {Object.entries(currentPriceQuote.payment.materials).map(([currentMaterialIdentifier,currentMaterialQuantity])=><p key={currentMaterialIdentifier}>{translateTravelerText('citizenship.barterMaterialQuantity',{name:currentMaterialEntries.find(currentMaterialEntry=>currentMaterialEntry.id===currentMaterialIdentifier)?.nameTranslations[currentTravelerLocale]??currentMaterialIdentifier,quantity:currentMaterialQuantity})}</p>)}
@@ -107,8 +119,8 @@ export function TravelerPermitPanel({gameSessionClient,currentGuardDefinition,ac
     </div>}
     {currentPriceQuote&&<div>{currentRemainingSeconds>0?<p>{translateTravelerText('citizenship.permitQuote',{price:currentPriceQuote.price,seconds:currentRemainingSeconds})}</p>
       :<p role="status">{translateTravelerText('citizenship.permitExpired')}</p>}
-      {(currentRemainingSeconds>0||currentPurchaseUncertain)&&<><small>{translateTravelerText(currentPriceQuote.payment?'citizenship.barterPurchaseHelp':'citizenship.permitPurchaseHelp',{price:currentPriceQuote.price})}</small>
-        <button class="compact" disabled={actionsAreDisabled||currentRequestPending||(!currentPurchaseUncertain&&gameSessionClient.state?.me.version!==currentPriceQuote.playerVersion)} onClick={()=>void confirmTravelerPurchase()}>{translateTravelerText(currentPurchaseUncertain?'citizenship.permitRetry':'citizenship.permitPurchase')}</button></>}</div>}
+      {(currentRemainingSeconds>0||currentPurchaseUncertain)&&<>{budget.canPay && !currentPurchaseUncertain && <small>{translateTravelerText(currentPriceQuote.payment?'citizenship.barterPurchaseHelp':'citizenship.permitPurchaseHelp',{price:currentPriceQuote.price})}</small>}
+        <button class="compact" disabled={actionsAreDisabled||currentRequestPending||confirmBlocked} onClick={()=>void confirmTravelerPurchase()}>{translateTravelerText(currentPurchaseUncertain?'citizenship.permitRetry':'citizenship.permitPurchase')}</button></>}</div>}
     {currentPriceQuote&&!currentPurchaseUncertain&&gameSessionClient.state?.me.version!==currentPriceQuote.playerVersion&&<p role="status">{translateTravelerText('citizenship.barterStateChanged')}</p>}
     {currentPurchaseUncertain&&<p role="status">{translateTravelerText('citizenship.permitUncertain')}</p>}
     {currentRequestPending&&<p role="status">{translateTravelerText('guild.pending')}</p>}
