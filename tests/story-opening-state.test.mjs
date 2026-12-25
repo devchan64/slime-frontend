@@ -562,10 +562,14 @@ test('공개 가람편의 현재 화면은 대사, 인물, 장면 삽화와 선�
   assert.deepEqual(dialogue.props.currentStoryScreen.readingTurns,readingTurns);
   const completeScenePanel=render({status:'WAIT_EVENT',op:'complete',action:'CONFIRM',objective:'일행 합류'});
   assert.equal(completeScenePanel.props.primaryStoryAction.label,'journal.garamNextScene');
-  assert.ok(findStoryNode(completeScenePanel,node=>node.props?.class==='garam-summary'));
-  assert.match(JSON.stringify(completeScenePanel.props.children),/일행 합류/);
+  const summary=findStoryNode(completeScenePanel,node=>node.props?.class==='garam-summary');
+  assert.equal(findStoryNode(summary,node=>node.type==='dd').props.children,'일행 합류');
+  assert.match(JSON.stringify(summary),/journal.garamContinueHint/);
+  assert.equal(JSON.stringify(completeScenePanel.props.children).match(/일행 합류/g).length,1);
   const finalScenePanel=render({status:'WAIT_EVENT',op:'complete',action:'CONFIRM',releaseEnd:true});
   assert.equal(finalScenePanel.props.primaryStoryAction.label,'journal.garamFinishStory');
+  assert.match(JSON.stringify(finalScenePanel.props.children),/journal.garamFinishHint/);
+  assert.ok(!findStoryNode(finalScenePanel,node=>node.type==='dl'));
   const battleScenePanel=render({status:'WAIT_BATTLE',op:'battle',action:'BATTLE',objective:'수레 통과',recommendedPower:45});
   const gate={position:{mapId:'reed-crossing',column:19,row:18}};
   const localized=render({status:'WAIT_BATTLE',op:'battle',action:'BATTLE',

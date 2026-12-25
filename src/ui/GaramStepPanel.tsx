@@ -63,11 +63,27 @@ export function GaramStepPanel({step, hero, disabled, failed, submit, position, 
       allowAutomaticPlayback={!failed && step.op==='say' && !away}
       primaryStoryAction={away ? {id:'RETURN_TO_OBJECTIVE',label:t('journal.storyShowArrival')}
         : step.action && step.op!=='say' ? {id:step.action,label} : undefined}>
-      {closingStoryScene && <div class="garam-summary">
-        <strong>{t('journal.garamWrapUp')}</strong>
-        <p>{t(finalStoryScene ? 'journal.garamFinishHint' : 'journal.garamContinueHint')}</p>
-      </div>}
-      {step.objective && <p><strong>{t('journal.garamObjective')} · </strong>{step.objective}</p>}
+      {closingStoryScene ? <section class="garam-summary">
+        <svg class="garam-horizon" aria-hidden="true" viewBox="0 0 480 112" preserveAspectRatio="xMidYMax slice">
+          <circle cx="240" cy="50" r="39" fill="#f5dc92" opacity=".06"/>
+          <circle cx="240" cy="50" r="27" fill="#f5dc92" opacity=".1"/>
+          <circle cx="240" cy="50" r="17" fill="#ffe3a1"/>
+          <path fill="#286164" d="M0 26 76 52 128 36 206 63 240 66 314 43 343 51 408 28 480 46V80H0Z"/>
+          <path fill="#1a474b" d="M0 72 90 49 145 63 171 58 221 73H276L360 53 388 58 480 34V112H0Z"/>
+          <path fill="#13363b" d="M0 43Q118 83 193 81L80 90 207 97 230 112H0ZM480 52Q390 76 286 83L387 90 281 100 248 112H480Z"/>
+          <path stroke="#ffdfa0" strokeWidth="2" strokeLinecap="round" opacity=".75"
+            d="M217 75h46m-36 6h20m5 0h5m-39 7h24m-10 7h19m-14 7h6"/>
+          <path fill="#f4eac5" d="m150 16 1 4 4 1-4 1-1 4-1-4-4-1 4-1zm174 8 1 3 3 1-3 1-1 3-1-3-3-1 3-1z"/>
+        </svg>
+        <div class="garam-summary-body">
+          <h4>{t('journal.garamWrapUp')}</h4>
+          {step.objective && <dl>
+            <dt>{t('journal.garamObjective')}</dt>
+            <dd>{step.objective}</dd>
+          </dl>}
+          <p>{t(finalStoryScene ? 'journal.garamFinishHint' : 'journal.garamContinueHint')}</p>
+        </div>
+      </section> : step.objective && <p><strong>{t('journal.garamObjective')} · </strong>{step.objective}</p>}
       {(away || step.op==='battle') && currentActionLabel && currentActionLabel !== step.objective && <p>{currentActionLabel}</p>}
       {region && <p><strong>{t('journal.garamDestination')} · </strong>{region.mapNameTranslations?.[locale] ?? region.mapNameTranslations?.ko ?? region.position.mapId} ({region.position.column}, {region.position.row})</p>}
       {!!step.companions?.length && <p>

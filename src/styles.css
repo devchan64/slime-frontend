@@ -1695,7 +1695,19 @@ label > input:is([type="checkbox"], [type="radio"]) { width: auto; min-height: 0
   min-height: 0;
 }
 .garam-reader .story-scene-heading { flex: none; }
-.garam-number, .garam-summary strong { color: var(--brand-primary); }
+.garam-number { color: var(--brand-primary); }
+.story-reader .garam-reader .story-scene-heading { gap: .35rem; padding-block: .25rem .5rem; }
+.garam-reader .story-scene-heading h3 {
+  font-size: 1.18rem;
+  line-height: 1.4;
+  word-break: keep-all;
+}
+.garam-reader .garam-number {
+  display: inline-block;
+  margin-inline-end: .4rem;
+  font-size: .95rem;
+  font-variant-numeric: tabular-nums;
+}
 .garam-reader .story-resources { flex: none; max-height: 24dvh; overflow: auto; }
 .garam-content {
   display: flex;
@@ -1721,14 +1733,44 @@ label > input:is([type="checkbox"], [type="radio"]) { width: auto; min-height: 0
   object-fit: contain;
 }
 .garam-content .story-dialogue-turn { display: contents; }
-.garam-content .story-speaker-line, .garam-summary {
+.garam-content .story-speaker-line {
   flex: none;
   padding: .75rem;
   border-radius: .75rem;
   background: #18383e;
 }
-.garam-summary { margin-block: auto; border-inline-start: 3px solid var(--brand-primary); }
-.garam-summary p { margin-top: .5rem; }
+/* 목표와 마무리 안내를 함께 두고, 남은 높이는 카드 바깥에서만 나눈다. */
+.garam-summary {
+  border: 1px solid #34585b;
+  border-radius: .9rem;
+  overflow: hidden;
+  background: #13363b;
+  word-break: keep-all;
+}
+.garam-summary:first-child { margin-block-start: auto; }
+.garam-horizon {
+  display: block;
+  width: 100%;
+  height: clamp(7rem, 18dvh, 10rem);
+  background: radial-gradient(ellipse at 50% 85%, #457879, #103138 78%);
+}
+.garam-content:has(.story-image-trigger) .garam-horizon { display: none; }
+.garam-summary-body { display: grid; gap: .85rem; padding: clamp(.875rem, 4vw, 1.4rem); }
+.garam-summary h4 { font-size: 1.15rem; color: var(--brand-primary); }
+.garam-summary dl { display: grid; grid-template-columns: auto 1fr; gap: .65rem; margin: 0; }
+.garam-summary dt { color: #ffdfa0; font-weight: 700; }
+.garam-summary dd { margin: 0; min-width: 0; }
+.story-reader .garam-summary p {
+  color: #bbd4d4;
+  font-size: .925rem;
+  border-top: 1px solid #34585b;
+  padding-top: .8rem;
+}
+@media (max-height: 620px), (max-width: 360px) {
+  .garam-horizon { display: none; }
+  .garam-summary-body { gap: .55rem; }
+  .garam-summary dl { grid-template-columns: 1fr; gap: .1rem; }
+}
 .garam-content > button:not(.story-image-trigger),
 .garam-content .story-dialogue-turn > button,
 .garam-content > .story-screen-choices {
