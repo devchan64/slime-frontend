@@ -13,6 +13,7 @@ import {battleCompanionId,spectatorActorKind,spectatorTurnIndex} from '../game/b
 
 type SpectatorBattleSnapshot = NonNullable<State['spectating']>;
 const spectatorTerrainColors: Record<string,string> = {
+  'fractured-bedrock':'#89857c', 'angular-quarry-scree':'#ac9b82',
   grass:'#51754d', meadow:'#51754d', dirt:'#876844', flower:'#75845a', water:'#417581',
   flowers:'#85865b', road:'#977c54', boulder:'#697476', rock:'#657574', thicket:'#385e49',
 };
