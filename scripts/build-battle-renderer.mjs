@@ -1,7 +1,7 @@
 import {execFileSync} from 'node:child_process';
 import {build} from 'esbuild';
 import {readFile,readdir} from 'node:fs/promises';
-import {rendererOutput} from './renderer-output.mjs';
+import {rendererOutput, rendererSheetsPlugin, verifyRendererModules} from './renderer-output.mjs';
 import {buildRenderer} from '@slime/engine/renderers';
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';
@@ -32,7 +32,8 @@ await buildRenderer({
   build, kind:'battle', version:currentPackage.version, output:currentOutputDirectory,
   entries:{
     'battle-renderer.mjs':{entry:path.join(currentProjectRoot,'packages/battle-renderer/index.ts'),
-      loader:{'.yaml':'text'},plugins:[catalogPlugin]},
+      loader:{'.yaml':'text'},plugins:[rendererSheetsPlugin(), catalogPlugin]},
   },
 });
+await verifyRendererModules(currentOutputDirectory);
 console.log('전투 렌더러 빌드 완료:',currentOutputDirectory);

@@ -2,7 +2,7 @@ import {execFileSync} from 'node:child_process';
 import {buildAssetListModule,buildMaterialFrameModule} from './asset-list-module.mjs';
 import {build} from 'esbuild';
 import {readFile,readdir} from 'node:fs/promises';
-import {rendererOutput} from './renderer-output.mjs';
+import {rendererOutput, rendererSheetsPlugin, verifyRendererModules} from './renderer-output.mjs';
 import {buildRenderer} from '@slime/engine/renderers';
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';
@@ -46,8 +46,9 @@ await buildRenderer({
   build, kind:'field', version:currentPackageRecord.version, output:currentOutputDirectory,
   entries:{
     'field-renderer.mjs':{entry:path.join(currentProjectRoot,'packages/field-renderer/field-renderer.mjs')},
-    'town-renderer.mjs':{entry:path.join(currentProjectRoot,'packages/field-renderer/town-renderer.ts'), plugins:[createSharedRuntimePlugin()]},
+    'town-renderer.mjs':{entry:path.join(currentProjectRoot,'packages/field-renderer/town-renderer.ts'), plugins:[rendererSheetsPlugin(), createSharedRuntimePlugin()]},
     'game-render-profile.mjs':{entry:path.join(currentProjectRoot,'packages/field-renderer/game-render-profile.ts')},
   },
 });
+await verifyRendererModules(currentOutputDirectory);
 console.log('필드 렌더러 빌드 완료:',currentOutputDirectory);
