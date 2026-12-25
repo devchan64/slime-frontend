@@ -100,8 +100,10 @@ test('신규 동료와 몬스터의 시트를 등록하면 개체별 코드 없�
   for(const [id,{attack}] of [['raon',raon],['doyun',actorRuntimeModule.companionBattleSheets('doyun')]]){
     assert.equal(attack.animation.data.animationId,'character.'+id+'.attack');
     assert.equal(attack.clip.loop,false);
-    assert.equal(attack.clip.frames.length,12);
-    assert.equal(attack.clip.frames.reduce((total,frame)=>total+frame.durationMs,0),2000);
+    // 두 동료의 등록된 6fps 공격은 10프레임이며 타격 시점은 그대로 유지한다.
+    assert.equal(attack.clip.frames.length,10);
+    assert.equal(attack.clip.frames.reduce((total,frame)=>total+frame.durationMs,0),1667);
+    assert.equal(attack.clip.frames.slice(0,6).reduce((total,frame)=>total+frame.durationMs,0),1000);
     assert.deepEqual(attack.animation.data.markers,[{clipId:'attack.down_right',frameIndex:6,type:'hit'}]);
   }
   assert.equal(actorRuntimeModule.companionBattleSheets('미레'),mire);

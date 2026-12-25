@@ -10,7 +10,7 @@ test('베기 이미지를 전투에서 불러오고 8프레임의 앵커와 신�
  assert.equal(data.clips[0].frames.reduce((ms,f)=>ms+f.durationMs,0),1333);
  assert.deepEqual(data.markers,[{clipId:'slash.down_right',frameIndex:5,type:'hit'}]);
  const queued=[]; const registered=new Set();
- const texture={getSourceImage:()=>({width:1536,height:768}),has:name=>registered.has(name),add(name){registered.add(name);return {};}};
+ const texture={getSourceImage:()=>({width:1504,height:768}),has:name=>registered.has(name),add(name){registered.add(name);return {};}};
  const scene={textures:{exists:()=>true,get:()=>texture},load:{image:(...args)=>queued.push(args[0])}};
  queueHumanSlashAsset({...scene,textures:{exists:()=>false}});
  assert.deepEqual(queued,[HUMAN_SLASH_ASSET.key,'player-push-kick-main','player-heavy-slash-main','player-rising-slash-main','player-thrust-main','player-strong-strike-main']);
@@ -20,7 +20,7 @@ test('베기 이미지를 전투에서 불러오고 8프레임의 앵커와 신�
   assert.equal(updateHumanSlashFrame(image,elapsed),true);
   assert.ok(image.frame.name.endsWith(`slash.${frameIndex}`));
   assert.equal(image.scaleX,80/249);
-  assert.equal(image.originX,56/384); assert.equal(image.originY,382/384);
+  assert.equal(image.originX,51/376); assert.equal(image.originY,382/384);
  }
  assert.equal(values.get('slashIdleScale'),0.4);
 });
