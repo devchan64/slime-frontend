@@ -1608,7 +1608,7 @@ files:
   sha256: 265aac1de837523f155044e014dd92c04d500b9aa70307135602d7e9f4615b5f
 - path: assets/characters/raon/animations/ready/ready-v1.animation.json
   source_path: assets/characters/raon/animations/ready/ready-v1.animation.json
-  sha256: f0efd5f1b32a647d772d7ea9b9900adbdc2ec3db8d9b9979bf1b5cc18637b6be
+  sha256: 2a253a4efe9d89bbe857d747bbc866b9a4d8f6c54dc8af709379dd5b8cac42ee
 - path: assets/characters/mire/animations/hurt/hurt-main.png
   source_path: assets/characters/mire/animations/hurt/hurt-main.png
   sha256: af4afe509985bb02ddc860e40f00ab84e3e4408077af8dab82af9f07130e3bc6
@@ -1620,7 +1620,7 @@ files:
   sha256: 3e87f4209fbce4abcb1fa19bccb5b9ca8861bb1f9a5ddba4b35655f194518276
 - path: assets/characters/mire/animations/ready/ready-v1.animation.json
   source_path: assets/characters/mire/animations/ready/ready-v1.animation.json
-  sha256: ed266029e8a7666d3fdb900b21447c08214e3cf55c53bd0f19c41a01f2c2900c
+  sha256: c2b47e57c5741fca9c8fd4dcc41cb5d8a5fc3cc0b4a35164ccce7433515e9b1b
 - path: assets/monsters/registered/guard/attack-v1/sheet.png
   source_path: assets/sprites/monsters/registered/guard/attack-v1/sheet.png
   sha256: dd6244c96180223c106104962854edd986bc3f1cb3078c5f30e1aef2cf011d60
