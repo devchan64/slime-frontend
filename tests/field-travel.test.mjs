@@ -72,6 +72,30 @@ test('FP 부족은 재시도하지 않는다',async()=>{
   assert.deepEqual(events,[]);
 });
 
+test('이동 직후 조우하면 정상 응답과 버전 충돌 복구 모두에서 다음 칸으로 진행하지 않는다', async () => {
+  for (const conflict of [false, true]) {
+    const {client, events, travel} = setup();
+    const battle = {id:'encounter', version:0};
+    const arrived = {
+      ...client.state, battle,
+      me:{...client.state.me, position:tile(1), fp:1, version:6, battleId:battle.id},
+    };
+    client.command = async (_, {position}) => {
+      events.push(position.column);
+      if (conflict) {
+        client.snapshot = arrived;
+        throw new ApiError('STALE_STATE', 'stale', 409);
+      }
+      client.state = arrived;
+    };
+
+    assert.equal(await travel.move(tile(1)), null);
+    assert.equal(await travel.move(tile(2)), null);
+    assert.equal(client.state, arrived);
+    assert.deepEqual(events, conflict ? [1, '/v1/game/state'] : [1]);
+  }
+});
+
 test('이동 버전 충돌은 서버 위치에서 아직 이동하지 않은 한 칸만 재시도한다',async()=>{
   for (const column of [0,1,4]) {
     const {client,travel,events}=setup();
