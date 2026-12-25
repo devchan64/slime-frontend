@@ -2,9 +2,10 @@ const BATTLE_PRESENTATION_STORAGE_KEY='slime.battle-action-presentation.v1';
 const battleSettingsListeners=new Set<()=>void>();
 let currentPresentationEnabled=true;
 let currentPresentationBusy=false;
+let skippedBattleId:string|undefined;
 let currentStorageFailure=false;
 let currentSettingsInitialized=false;
-export function readBattleActionSettings(){return {enabled:currentPresentationEnabled,busy:currentPresentationBusy,storageFailed:currentStorageFailure};}
+export function readBattleActionSettings(){return {skippedBattleId,enabled:currentPresentationEnabled,busy:currentPresentationBusy,storageFailed:currentStorageFailure};}
 export function subscribeBattleActionSettings(currentChangeListener:()=>void){battleSettingsListeners.add(currentChangeListener);return ()=>{battleSettingsListeners.delete(currentChangeListener);};}
 function publishBattleActionSettings(){battleSettingsListeners.forEach(currentChangeListener=>currentChangeListener());}
 export function initializeBattleActionSettings(){
@@ -13,6 +14,7 @@ export function initializeBattleActionSettings(){
   publishBattleActionSettings();
 }
 export function saveBattleActionSettings(currentNextEnabled:boolean){
+  skippedBattleId=undefined;
   currentPresentationEnabled=currentNextEnabled;
   try{localStorage.setItem(BATTLE_PRESENTATION_STORAGE_KEY,currentNextEnabled?'on':'off');currentStorageFailure=false;}catch{currentStorageFailure=true;}
   publishBattleActionSettings();
@@ -24,4 +26,15 @@ export function canRevealBattleOutcome(reportId:string|undefined, synchronizedId
 }
 const battleSkipListeners=new Set<()=>void>();
 export function subscribeBattleActionSkip(currentSkipListener:()=>void){battleSkipListeners.add(currentSkipListener);return ()=>{battleSkipListeners.delete(currentSkipListener);};}
-export function skipPendingBattleActions(){battleSkipListeners.forEach(currentSkipListener=>currentSkipListener());}
+// 사용자 생략은 이번 전투의 후속 로그에도 적용한다. 영구 재생 설정은 유지한다.
+export function skipPendingBattleActions(battleId:string){
+  skippedBattleId=battleId;
+  battleSkipListeners.forEach(listener=>listener());
+  publishBattleActionSettings();
+}
+
+export function resumeBattleActions(battleId:string){
+  if(skippedBattleId!==battleId)return;
+  skippedBattleId=undefined;
+  publishBattleActionSettings();
+}

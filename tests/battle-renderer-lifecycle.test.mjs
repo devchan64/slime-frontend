@@ -29,14 +29,14 @@ const currentModuleStubs={
  '../../i18n':`export function t(key){return {'battle.resultMiss':'빗나감','battle.resultImmune':'무효'}[key]??key}`,
  phaser:'export default {};',
 };
-const {outputFiles:currentRendererBundle}=await build({stdin:{contents:"export {storyActorHeight} from './src/game/story-actors.ts'; export {companionBattleSheets} from './src/game/animation/companionBattle.ts'; export {BattleActionPresentation} from './src/game/battle/actionPresentation.ts'; export {saveBattleActionSettings,readBattleActionSettings} from './src/game/battle/actionSettings.ts';",resolveDir:process.cwd()},bundle:true,write:false,platform:'browser',format:'esm',define:{'import.meta.url':'"file:///game/module.js"'},plugins:[{
+const {outputFiles:currentRendererBundle}=await build({stdin:{contents:"export {storyActorHeight} from './src/game/story-actors.ts'; export {companionBattleSheets} from './src/game/animation/companionBattle.ts'; export {BattleActionPresentation} from './src/game/battle/actionPresentation.ts'; export {saveBattleActionSettings,resumeBattleActions,skipPendingBattleActions,readBattleActionSettings} from './src/game/battle/actionSettings.ts';",resolveDir:process.cwd()},bundle:true,write:false,platform:'browser',format:'esm',define:{'import.meta.url':'"file:///game/module.js"'},plugins:[{
  name:'isolated-render-device',setup(currentBuildContext){
  currentBuildContext.onResolve({filter:/.*/},currentImportRecord=>Object.hasOwn(currentModuleStubs,currentImportRecord.path)?{path:currentImportRecord.path,namespace:'renderer-stub'}:undefined);
  currentBuildContext.onLoad({filter:/.*/,namespace:'renderer-stub'},currentModuleRecord=>({contents:currentModuleStubs[currentModuleRecord.path],loader:'ts'}));
  currentBuildContext.onResolve({filter:/\.yaml\?raw$/},currentImportRecord=>({path:resolve(currentImportRecord.resolveDir,currentImportRecord.path.replace('?raw','')),namespace:'yaml-text'}));
  currentBuildContext.onLoad({filter:/.*/,namespace:'yaml-text'},async currentModuleRecord=>({contents:await readFile(currentModuleRecord.path,'utf8'),loader:'text'}));
  }}]});
-const {storyActorHeight,companionBattleSheets,BattleActionPresentation,saveBattleActionSettings,readBattleActionSettings}=await import(`data:text/javascript;base64,${Buffer.from(currentRendererBundle[0].text).toString('base64')}`);
+const {storyActorHeight,companionBattleSheets,BattleActionPresentation,saveBattleActionSettings,resumeBattleActions,skipPendingBattleActions,readBattleActionSettings}=await import(`data:text/javascript;base64,${Buffer.from(currentRendererBundle[0].text).toString('base64')}`);
 const currentOpaquePixels=new Uint8ClampedArray(400).fill(255);
 globalThis.document={hidden:false,createElement:()=>({width:10,height:10,getContext:()=>({drawImage(){},getImageData(){return {data:currentOpaquePixels};}})})};
 globalThis.localStorage={getItem:()=>null,setItem(){}};
@@ -456,4 +456,51 @@ test('자동전투 방패는 420ms 유지하고 피해 표시는 필드 복귀 �
  assert.ok(scene.children.list.some(item=>item.text==='−5'));
  renderer.updateActionPresentation(700);
  assertRendererRestored(fixture);
+});
+
+test('이번 전투 생략 후 늦게 도착한 타격과 결정타는 재생하지 않고 다음 전투는 재생한다',()=>{
+ const fixture=createRendererFixture({automaticPlay:true});
+ const renderer=fixture.currentRendererInstance;
+ const battle=fixture.currentActionBattle;
+ const sync=state=>renderer.synchronizePresentationState(state,'local-test');
+ try {
+  skipPendingBattleActions(battle.id);
+  assert.equal(renderer.isPresentationActive(),false);
+  assert.equal(readBattleActionSettings().enabled,true);
+  const log=[...battle.log];
+  for(const executionId of ['late','final']){
+   log.push({...battle.log[0],executionId});
+   sync({...battle,log:[...log]});
+   assert.equal(readBattleActionSettings().busy,false);
+   assert.equal(renderer.isPresentationActive(),false);
+  }
+  const next={...battle,id:'next'};
+  sync({...next,log:[]});
+  sync(next);
+  assert.equal(renderer.isPresentationActive(),true);
+ } finally {
+  resumeBattleActions(battle.id);
+  renderer.destroyActionPresentation();
+ }
+});
+
+test('재개하면 생략한 로그를 반복하지 않고 새 행동부터 재생한다',()=>{
+ const fixture=createRendererFixture();
+ const renderer=fixture.currentRendererInstance;
+ const battle=fixture.currentActionBattle;
+ const log=[...battle.log,{...battle.log[0],executionId:'skipped'}];
+ try {
+  skipPendingBattleActions(battle.id);
+  renderer.synchronizePresentationState({...battle,log},'local-test');
+  resumeBattleActions('other');
+  assert.equal(readBattleActionSettings().skippedBattleId,battle.id);
+  resumeBattleActions(battle.id);
+  renderer.synchronizePresentationState({...battle,log},'local-test');
+  assert.equal(renderer.isPresentationActive(),false);
+  renderer.synchronizePresentationState({...battle,log:[...log,{...battle.log[0],executionId:'fresh'}]},'local-test');
+  assert.equal(renderer.isPresentationActive(),true);
+ } finally {
+  resumeBattleActions(battle.id);
+  renderer.destroyActionPresentation();
+ }
 });

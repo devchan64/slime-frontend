@@ -14,7 +14,7 @@ test('결정타가 대기열에 들어가기 전과 재생 중에는 결과를 �
     for(const skip of [false,true]){
       settings.publishBattleActionBusy(true);
       assert.equal(visible('battle-2'),false);
-      if(skip)settings.skipPendingBattleActions();
+      if(skip)settings.skipPendingBattleActions('battle-2');
       else settings.publishBattleActionBusy(false);
       assert.equal(visible('battle-2'),true);
     }

@@ -65,7 +65,13 @@ export class BattleActionPresentation {
     const currentNextBattleIdentity=currentBattleState?`${currentSessionIdentity}:${currentBattleState.id}`:'';
     if(currentNextBattleIdentity!==this.currentSessionBattleIdentity){this.skipActionPresentation();this.currentActionTimeline.clearActionTimeline();this.currentSessionBattleIdentity=currentNextBattleIdentity;}
     if(!currentBattleState||currentBattleState.status!=='ACTIVE'){this.skipActionPresentation();this.currentActionTimeline.clearActionTimeline();return;}
-    try{this.currentActionTimeline.synchronizeActionResults(currentBattleState,currentSessionIdentity,readBattleActionSettings().enabled);publishBattleActionBusy(this.isPresentationActive());}
+    // 생략한 로그도 기준점에 반영해 재생을 다시 켰을 때 밀린 공격이 나오지 않게 한다.
+    const {enabled, skippedBattleId}=readBattleActionSettings();
+    try{
+      this.currentActionTimeline.synchronizeActionResults(currentBattleState,currentSessionIdentity,
+        enabled && skippedBattleId!==currentBattleState.id);
+      publishBattleActionBusy(this.isPresentationActive());
+    }
     catch(currentPresentationError){this.currentActionTimeline.synchronizeActionResults(currentBattleState,currentSessionIdentity,false);this.failActionPresentation(currentPresentationError);}
   }
   skipActionPresentation(currentFinishReason='skipped'){this.playbackPausedAt=null;this.currentActionTimeline.pendingActionEntries.length=0;this.finishActionPresentation(currentFinishReason);}

@@ -9,7 +9,7 @@ import {EquipmentPanel} from './EquipmentPanel';
 import type {BagEquipmentSelection} from '../client/equipment';
 import {CityFacilityGuide} from './CityFacilityGuide';
 import {PartyFormationPanel} from './PartyFormationPanel';
-import {canRevealBattleOutcome,readBattleActionSettings,skipPendingBattleActions} from '../game/battle/actionSettings';
+import {resumeBattleActions,canRevealBattleOutcome,readBattleActionSettings,skipPendingBattleActions} from '../game/battle/actionSettings';
 import {BattleActionSettings,useBattleActionSettings} from './BattleActionSettings';
 import {observeBattleMapLayout} from './battleMapLayout';
 import {MapViewportReturn} from './MapViewportReturn';
@@ -603,6 +603,10 @@ export function App() {
     });
   },[pendingArrival,state,disabled,fieldPlayback,inWorld]);
   const battle = (battleReport ? battleReportSceneSnapshot.current : state)?.battle;
+  useEffect(() => {
+    const battleId = battle?.id;
+    if (battleId) return () => resumeBattleActions(battleId);
+  }, [battle?.id]);
   const indoorBattleName = depotBattleName(battle?.storySceneId);
   const interruption = state?.me.lastFieldInterruption;
   useLayoutEffect(() => {
@@ -938,7 +942,7 @@ export function App() {
               <button class="secondary compact" disabled={renderer.current?.scene.canSkipFieldDirection===false} onClick={()=>renderer.current?.scene.controlFieldPlayback("skip")}>{t('journal.skipDirection')}</button>
             </nav> :
               <nav class="map-menu" aria-label={t('app.mapMenu')}>
-                {battle && <BattleActionSettings compact/>}
+                {battle && <BattleActionSettings compact battleId={battle.id}/>}
                 {!battle && <button class="secondary compact" aria-haspopup="dialog" onClick={() => setDrawer("player")}>{state.me.name} · {t("player.identity")}</button>}
                 <span class="world-resources">{battle && `${state.me.name} · `}CP {state.me.cp} · ◈ {state.me.coins}P</span>
               </nav>}
@@ -966,7 +970,7 @@ export function App() {
                 </button>
               </nav>}
               {battle && currentBattleActionSettings.busy && <div class="map-camera-controls">
-                <button class="secondary compact battle-skip-action" onClick={skipPendingBattleActions}>{t('app.battleActionSkip')}</button>
+                <button class="secondary compact battle-skip-action" onClick={()=>skipPendingBattleActions(battle.id)}>{t('app.battleActionSkip')}</button>
               </div>}
               <div class="canvas-wrap" ref={container} tabIndex={0} role="region" aria-label={t('app.mapExplore')} />
 </div>
