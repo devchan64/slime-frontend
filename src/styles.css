@@ -1613,7 +1613,6 @@ label > input:is([type="checkbox"], [type="radio"]) { width: auto; min-height: 0
 .story-image-viewer img { width: 100%; height: 100dvh; object-fit: contain; }
 .story-image-viewer .field-menu-actions { position: absolute; bottom: 1rem; right: 1rem; }
 .story-reader button[aria-pressed=true] { outline: 2px solid currentColor; }
-.story-reader .story-dialogue-turn .story-speaker-line { max-height: 30dvh; overflow: auto; }
 
 .story-reader .story-narration {
   white-space: pre-line;
@@ -1680,19 +1679,21 @@ label > input:is([type="checkbox"], [type="radio"]) { width: auto; min-height: 0
 .story-defeat-guide p { margin:4px 0; line-height:1.45; }
 .story-defeat-guide button { min-height:44px; margin:0; }
 
-/* 가람편은 같은 화면에서 장면을 넘겨도 제목과 하단 도구가 움직이지 않는다. */
+/* 짧은 장면은 최소 높이를 유지하고 긴 대사와 펼친 자료는 모달을 늘린다. */
+.world-drawer[open]:has(.garam-reader, .depot-field) {
+  min-height: min(46rem, calc(100dvh - 24px));
+  max-height: none;
+  overflow: visible;
+}
 .world-drawer[open]:has(.garam-reader) {
   display: flex;
   flex-direction: column;
-  height: min(46rem, calc(100dvh - 24px));
-  overflow: auto;
 }
 .world-drawer:has(.garam-reader) > .story-reader,
 .story-reader .garam-reader {
   display: flex;
   flex-direction: column;
-  flex: 1 1 auto;
-  min-height: 0;
+  flex: 1 0 auto;
 }
 .garam-reader .story-scene-heading { flex: none; }
 .garam-number { color: var(--brand-primary); }
@@ -1708,15 +1709,13 @@ label > input:is([type="checkbox"], [type="radio"]) { width: auto; min-height: 0
   font-size: .95rem;
   font-variant-numeric: tabular-nums;
 }
-.garam-reader .story-resources { flex: none; max-height: 24dvh; overflow: auto; }
+.garam-reader .story-resources { flex: none; }
 .garam-content {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  flex: 1;
+  flex: 1 0 auto;
   min-height: 6rem;
-  overflow: auto;
-  overscroll-behavior: contain;
   overflow-wrap: anywhere;
   line-height: 1.55;
 }
@@ -1790,7 +1789,6 @@ label > input:is([type="checkbox"], [type="radio"]) { width: auto; min-height: 0
 
 .world-drawer[open]:has(.depot-stage) {
   width: min(54rem, calc(100% - 16px), max(32rem, 88dvh));
-  height: min(46rem, calc(100dvh - 24px));
   padding: 12px;
 }
 .story-reader .garam-reader:has(.depot-stage),

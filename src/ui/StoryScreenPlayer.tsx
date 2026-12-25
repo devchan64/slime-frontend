@@ -160,7 +160,6 @@ export function StoryScreenPlayer({
   const [readingSpeedMultiplier, setReadingSpeed] = useState(1);
   const [expandedStoryImage, setExpandedStoryImage] = useState<{key:string; mode:'large'|'hidden'} | null>(null);
   const imageViewerReference = useRef<HTMLDialogElement>(null);
-  const dialogueTextReference = useRef<HTMLDivElement>(null);
   const dialogueTurnReference = useRef<HTMLDivElement>(null);
   const lastAutomaticTurn = useRef('');
   const currentTurnKey = JSON.stringify([currentStoryScreen.sceneId,currentStoryScreen.beatIndex,
@@ -170,7 +169,6 @@ export function StoryScreenPlayer({
   const setImageViewMode = (mode:'normal'|'large'|'hidden') =>
     setExpandedStoryImage(mode === 'normal' ? null : {key:currentImageKey, mode});
   useEffect(() => {
-    if (dialogueTextReference.current) dialogueTextReference.current.scrollTop = 0;
     setExpandedStoryImage(previous => previous?.key === currentImageKey ? previous : null);
   }, [currentImageKey]);
   const automaticTurnAllowed = allowAutomaticPlayback && currentStoryScreen.line && !primaryStoryAction &&
@@ -233,7 +231,7 @@ export function StoryScreenPlayer({
     </dialog>}
     {!screen.readingTurns?.length && screen.narration && <p class="story-narration">{screen.narration}</p>}
     {currentStoryScreen.line && <div class="story-dialogue-turn" ref={dialogueTurnReference}>
-      <div class="story-speaker-line" tabIndex={0} ref={dialogueTextReference}>
+      <div class="story-speaker-line">
         {currentStoryScreen.speaker && currentStoryScreen.speaker !== '지문' &&
           <span class="story-speaker-portrait" aria-hidden="true">
             <svg viewBox="0 0 80 80" fill="currentColor" focusable="false">
