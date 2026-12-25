@@ -17,6 +17,14 @@ import {useTranslation} from '../i18n';
 import {storyDestinationRoute, storyDestinationRegion} from './fieldNavigation';
 import {fieldMovementEstimate} from './terrainMovementCost';
 
+// 서버는 소수 HP로 회복 여부를 판정한다. 정수 표시 목표는 안내에만 사용한다.
+function battleRecoveryProgress({hp,maxHp}:State['me']) {
+  if (hp == null || maxHp == null || maxHp <= 0 || hp < 0) return;
+  const requiredHp = Math.ceil(maxHp / 2);
+  const remainingHp = requiredHp - hp;
+  if (remainingHp > 0) return {requiredHp,remainingHp};
+}
+
 const openingIllustrationIds = [
   'meadow-first-light-v1',
   'meadow-dewdrop-v1',
@@ -208,6 +216,8 @@ export function StoryProloguePanel({openBattleGrowth, changeBattleRest, currentP
     {currentStoryError && <p role="alert">{noticeText(currentStoryError, locale, t)}</p>}
   </>;
   const currentSceneNumber = step?.sceneId?.match(/^CS-GARAM-SC00(\d{2})$/)?.[1];
+  const battleRestActive = currentPlayerData.fieldRest?.active === true;
+  const currentRecoveryProgress = needsRecovery && battleRecoveryProgress(currentPlayerData);
   const preparationControls = preparingBattle && <div class="story-battle-preparation">
       {currentPlayerData.hp != null && currentPlayerData.maxHp != null &&
         <strong>HP {currentPlayerData.hp} / {currentPlayerData.maxHp}</strong>}
@@ -215,7 +225,11 @@ export function StoryProloguePanel({openBattleGrowth, changeBattleRest, currentP
         actionsAreDisabled={sceneActionsDisabled} submitRestCommand={path=>runStoryCommand(()=>changeBattleRest(path))}/>}
       {openBattleGrowth && <button class="secondary compact" disabled={sceneActionsDisabled}
         onClick={openBattleGrowth}>{t('journal.storyGrow')}</button>}
-      {needsRecovery && <p role="status">{t('journal.storyRecoveryRequired')}</p>}
+      {needsRecovery && <p role="status">{currentRecoveryProgress
+        ? battleRestActive
+          ? t('journal.continueBattleRecovery',currentRecoveryProgress)
+          : t('journal.startBattleRecovery',currentRecoveryProgress)
+        : t('journal.storyRecoveryRequired')}</p>}
   </div>;
   return <section class={step ? 'story-scene garam-reader' : 'story-scene'} aria-live="polite">
     {step?.op !== 'show' && <div class="story-scene-heading">
@@ -223,7 +237,7 @@ export function StoryProloguePanel({openBattleGrowth, changeBattleRest, currentP
       <h3>{currentSceneNumber && <span class="garam-number">1-{currentSceneNumber} </span>}{currentSceneProgress?.title ?? (!step || step.sceneId === 'CS-GARAM-SC0001' ? t('journal.sceneTitle') : step.region?.label)}</h3>
     </div>}
     {step ? <div class="garam-content" key={step.requestId ?? step.status}>
-    <GaramStepPanel readingPlayback={scenePlayback.current} preparationControls={preparationControls} resting={currentPlayerData.fieldRest?.active === true} key={step.requestId ?? step.status} step={step}
+    <GaramStepPanel readingPlayback={scenePlayback.current} preparationControls={preparationControls} resting={battleRestActive} key={step.requestId ?? step.status} step={step}
       storyReadingBookmark={storyReadingBookmark} currentPlayerId={currentPlayerData.id} hero={protagonistName(currentPlayerData,locale,t('common.heroName'))}
       disabled={sceneActionsDisabled} needsRecovery={needsRecovery} failed={!!currentStoryError} submit={submitSceneAction}
       position={currentPlayerData.position} mapId={currentFieldMap.id} resume={resumeFieldMovement}/>

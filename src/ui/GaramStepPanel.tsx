@@ -115,7 +115,7 @@ export function GaramStepPanel({readingPlayback, preparationControls, needsRecov
       </section> : step.objective && <p><strong>{t('journal.garamObjective')} · </strong>{step.objective}</p>}
       {(away || step.op===BATTLE_STEP) && currentActionLabel && currentActionLabel !== step.objective && <p>{currentActionLabel}</p>}
       {region && !stage && <p><strong>{t('journal.garamDestination')} · </strong>{region.mapNameTranslations?.[locale] ?? region.mapNameTranslations?.ko ?? region.position.mapId} ({region.position.column}, {region.position.row})</p>}
-      {returnToRest && <p role="status" class="is-warning">{t('journal.stopRestBeforeBattle')}</p>}
+      {returnToRest && !needsRecovery && <p role="status" class="is-warning">{t('journal.stopRestBeforeBattle')}</p>}
       {!!step.companions?.length && <p>
         <strong>{t('journal.storyCompanions')} · </strong>
         {step.companions.map(member =>

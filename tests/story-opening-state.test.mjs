@@ -12,7 +12,7 @@ const currentModuleBuild=await build({stdin:{contents:"export * from './StoryPro
     export const useState=value=>playbackHooks.state?.(value)??[value,()=>{}];
     export const useRef=value=>({current:value});
     export const useEffect=effect=>playbackHooks.effect?.(effect);
-  `:`export const useTranslation=()=>({t:key=>key,locale:'ko'});`}));
+  `:`export const useTranslation=()=>({t:(key,values)=>values?.requiredHp ? [key,values.requiredHp,values.remainingHp].join('/') : key,locale:'ko'});`}));
 }}]});
 const {StoryProloguePanel,requiresStoryAction,storyDefeatId,WorldDrawer,renderJournalRecords,renderStoryRecords,StoryScreenPlayer,playbackHooks}=await import(`data:text/javascript;base64,${Buffer.from(currentModuleBuild.outputFiles[0].text).toString('base64')}`);
 function findStoryNode(currentTreeNode,currentPredicate){
@@ -763,6 +763,29 @@ test('전투불능과 회복 대기는 전투 진입만 제한하고 일반 대�
   }
   const talk=renderOpeningPanel({storyPrologue:{status:'WAIT_INPUT',op:'say',sceneId:'scene'}});
   assert.equal(findStoryNode(talk,node=>node.props?.step?.sceneId==='scene').props.preparationControls,false);
+});
+
+test('전투불능 회복 중에는 남은 HP를 안내하고 회복 후에만 휴식 해제를 권한다',()=>{
+  for(const [currentPlayerHp,maximumPlayerHp,fieldRestActive,healthRecoveryPending,expectedRecoveryHint] of [
+    [0,40,false,true,'journal.startBattleRecovery/20/20'],
+    [7,40,true,true,'journal.continueBattleRecovery/20/13'],
+    [12,25,true,true,'journal.continueBattleRecovery/13/1'],
+    [20,40,true,false,'journal.stopRestBeforeBattle'],
+  ]){
+    const currentStoryPanel=renderOpeningPanel({hp:currentPlayerHp,maxHp:maximumPlayerHp,
+      healthRecoveryPending,fieldRest:{active:fieldRestActive},
+      storyPrologue:{status:'WAIT_BATTLE',op:'battle',sceneId:'scene',requestId:'guard',action:'BATTLE'}});
+    const currentStoryStep=findStoryNode(currentStoryPanel,node=>node.props?.step?.requestId==='guard');
+    const currentStoryScreen=currentStoryStep.type(currentStoryStep.props);
+    const currentStatusMessages=[];
+    for(const currentStoryPart of [currentStoryScreen,currentStoryStep.props.preparationControls]){
+      findStoryNode(currentStoryPart,node=>{
+        if(node.props?.role==='status') currentStatusMessages.push(node.props.children);
+        return false;
+      });
+    }
+    assert.deepEqual(currentStatusMessages,[expectedRecoveryHint]);
+  }
 });
 
 test('1-30 전투불능 상태의 도입 대사에서도 휴식·성장·다음은 열리고 전투 시작은 숨긴다',()=>{
