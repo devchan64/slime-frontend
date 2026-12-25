@@ -1,3 +1,4 @@
+import {ConfirmationButton} from './ConfirmationButton';
 import {confirmedSpVersion} from '../client/developerSkillPoints';
 import {isHealthFull} from '../client/health-state.mjs';
 import type {ComponentChildren} from 'preact';
@@ -326,9 +327,12 @@ export function DeveloperToolsPanel({gameSessionClient,actionsAreDisabled,childr
         {selectedScene?.steps?.map(step=><option value={step.beatIndex} key={step.beatIndex}>{step.beatIndex+1} · {step.label}{step.slot?' · '+step.slot:''}</option>)}
        </select>
       </label>}
-      <button class="secondary compact" disabled={!selectedScene||(supportsSeek&&!selectedScene.steps?.[reviewStep])} onClick={()=>{
-       if(!selectedScene||!window.confirm([translateDeveloperText('app.developerStoryReplayStartConfirm'), selectedScene.title,
-         selectedScene.steps?.[reviewStep]?.label].filter(Boolean).join('\n')))return;
+      <ConfirmationButton class="secondary compact" disabled={!selectedScene||(supportsSeek&&!selectedScene.steps?.[reviewStep])}
+       label={translateDeveloperText('app.developerStoryReplayStart')}
+       description={[translateDeveloperText('app.developerStoryReplayStartConfirm'), selectedScene?.title,
+         selectedScene?.steps?.[reviewStep]?.label].filter(Boolean).join('\n')}
+       onConfirm={()=>{
+       if(!selectedScene)return;
        void runDeveloperPanelAction(async()=>{
         const result=await gameSessionClient.command('/v1/developer/story-replay',supportsSeek
          ? {action:'SEEK',sceneId:currentReplaySceneId,beatIndex:reviewStep}
@@ -336,17 +340,25 @@ export function DeveloperToolsPanel({gameSessionClient,actionsAreDisabled,childr
         setCurrentReplaySceneId('');setReviewStep(0);
         if(onStoryRestarted)onStoryRestarted(result.state.generation);else await loadDeveloperPanelData();
        });
-      }}>{translateDeveloperText('app.developerStoryReplayStart')}</button>
+      }}/>
      </>}
-     {currentStoryReplayActive&&<button class="secondary compact" onClick={()=>{if(window.confirm(translateDeveloperText('app.developerStoryReplayRestoreConfirm')))void runDeveloperPanelAction(async()=>{await gameSessionClient.command('/v1/developer/story-replay',{action:'RESTORE'});await loadDeveloperPanelData();});}}>{translateDeveloperText('app.developerStoryReplayRestore')}</button>}
+     {currentStoryReplayActive&&<ConfirmationButton class="secondary compact"
+      label={translateDeveloperText('app.developerStoryReplayRestore')}
+      description={translateDeveloperText('app.developerStoryReplayRestoreConfirm')}
+      onConfirm={()=>void runDeveloperPanelAction(async()=>{
+       await gameSessionClient.command('/v1/developer/story-replay',{action:'RESTORE'});
+       await loadDeveloperPanelData();
+      })}/>}
     </fieldset>}
    <details class="developer-disclosure developer-resets"><summary>{translateDeveloperText('app.developerResetGroup')}</summary>
-    {gameSessionClient.state&&onStoryRestarted&&<button class="secondary compact" disabled={actionsAreDisabled||currentResetPending||currentRequestBusy||currentRequestUncertain
+    {gameSessionClient.state&&onStoryRestarted&&<ConfirmationButton class="secondary compact" disabled={actionsAreDisabled||currentResetPending||currentRequestBusy||currentRequestUncertain
      ||currentStoryReplayActive||!gameSessionClient.state.me.name||!['FIELD','AWAY','LOBBY'].includes(gameSessionClient.state.me.mode)||!!gameSessionClient.state.battle||!!gameSessionClient.state.reservation}
-     onClick={()=>{if(window.confirm(translateDeveloperText('app.developerStoryResetConfirm')))void runDeveloperPanelAction(async()=>{
+     label={translateDeveloperText('app.developerStoryReset')}
+     description={translateDeveloperText('app.developerStoryResetConfirm')}
+     onConfirm={()=>void runDeveloperPanelAction(async()=>{
       const result=await gameSessionClient.command('/v1/developer/story-reset');
       onStoryRestarted(result.state.generation);
-     });}}>{translateDeveloperText('app.developerStoryReset')}</button>}
+     })}/>}
    {canResetPlayer&&<DeveloperResetPanel currentGameClient={gameSessionClient} onResetPendingChange={setCurrentResetPending} currentActionsDisabled={actionsAreDisabled||currentRequestBusy||currentRequestUncertain}/>}
    </details>
   </div>}

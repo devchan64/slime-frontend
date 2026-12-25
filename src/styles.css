@@ -1864,3 +1864,6 @@ label > input:is([type="checkbox"], [type="radio"]) { width: auto; min-height: 0
     padding-bottom: 50px;
   }
 }
+
+.action-confirmation p { white-space: pre-line; }
+.action-confirmation .actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 10px; }
