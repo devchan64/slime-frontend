@@ -3,7 +3,7 @@ import {ENTER_WORLD_PATH, FIELD_MODE, STORY_COMMAND_PATH} from '../client/travel
 import {recoveryGuide} from './recoveryGuide';
 import {rendererFailureNotice} from '../game/rendererFailure';
 import {garamObjective, outsideStoryRegion, garamStep, type StoryReadingBookmark} from '../client/garamStep';
-import {withFinalAction} from '../game/battle/actionTimeline';
+import {resolvePlayerStateTransition} from './playerStateTransition';
 import {depotBattleName} from './depotLocation';
 import {canUseCostumes} from '../client/costumeAccess';
 import {protagonistName} from '../client/protagonist';
@@ -77,6 +77,7 @@ const STORY_DRAWER = 'story';
 const STORY_GROWTH_DRAWER = 'storyGrowth';
 const MAP_ZOOM_STEP = 0.15;
 const client = new Client();
+const WORLD_PAGE_HASH = '#/world';
 const allowedEquipmentModes: readonly string[] = [PLAYER_GAME_MODE.lobby, FIELD_MODE, PLAYER_GAME_MODE.away];
 let lastFrontendErrorTime = 0;
 function reportFrontendError(currentErrorStage:"terrain-validation"|"renderer-init"|"asset-load"|"runtime",currentErrorValue:unknown,currentMapIdentifier?:string) {
@@ -92,7 +93,7 @@ function reportFrontendError(currentErrorStage:"terrain-validation"|"renderer-in
 function readFieldPickTargets(state: State, fallbackMonsterName: string) {
   return [
     ...state.monsters.filter(monster => monster.state !== 'COOLDOWN').map(monster => ({id:'monster:'+monster.id,name:monster.name ?? fallbackMonsterName,position:monster.position})),
-    ...state.members.filter(member => member.mode !== 'IN_BATTLE').map(member => ({id:'member:'+member.id,name:member.name,position:member.position})),
+    ...state.members.filter(member => member.mode !== PLAYER_GAME_MODE.inBattle).map(member => ({id:'member:'+member.id,name:member.name,position:member.position})),
     ...(state.map.buildings ?? []).map(building => ({id:'building:'+building.id,name:building.name,position:building.entrance})),
   ];
 }
@@ -141,7 +142,7 @@ export function App() {
   function openRestartedStory(generation: number) {
     setWorldGeneration(generation);
     setStoryEntryGeneration(generation);
-    navigatePlayerPage("#/world");
+    navigatePlayerPage(WORLD_PAGE_HASH);
   }
   useEffect(() => {
     const sync = () => setPlayerRoute(location.hash);
@@ -152,7 +153,7 @@ export function App() {
       window.removeEventListener("hashchange", sync);
     };
   }, []);
-  const settingsAvailable = !battleReport && !!state && !state.battle && !state.me.battleId && state.me.mode !== "IN_BATTLE";
+  const settingsAvailable = !battleReport && !!state && !state.battle && !state.me.battleId && state.me.mode !== PLAYER_GAME_MODE.inBattle;
   const automaticPatternPage=settingsAvailable&&playerRoute==='#/menu/automatic-pattern';
   const costumesAvailable=canUseCostumes(state?.me);
   const costumeInventoryPage=settingsAvailable&&costumesAvailable&&playerRoute==='#/menu/costumes';
@@ -204,40 +205,34 @@ export function App() {
   const stateRef = useRef(state);
   stateRef.current = state;
   useEffect(() => {
-    client.onState = (s) => {
-      serverOffset.current = s.serverTime * 1000 - Date.now();
-      const previous = stateRef.current;
-      if (previous && previous.me.id !== s.me.id) { setPlayerPage("select"); setNickname(""); }
-      if (s.me.lastFieldInterruption?.battleId
-          && s.me.lastFieldInterruption.battleId !== previous?.me.lastFieldInterruption?.battleId) {
+    client.onState = (receivedGameState) => {
+      serverOffset.current = receivedGameState.serverTime * 1000 - Date.now();
+      const {hasChangedPlayer, shouldStopWalking, shouldRestoreBattle, pendingBattleReport} =
+        resolvePlayerStateTransition(stateRef.current, receivedGameState);
+      if (hasChangedPlayer) {
+        setPlayerPage("select");
+        setNickname("");
+      }
+      if (shouldStopWalking) {
         stopWalking.current = true;
         setWalking(null);
       }
-      // 서버가 확정한 진행 전투는 로컬 플레이어 선택 상태보다 우선한다.
-      // 새 필드 입장 명령 없이 기존 전투의 렌더·READY·조작을 복구한다.
-      if (s.battle && s.me.mode === "IN_BATTLE" && s.me.battleId === s.battle.id) {
+      // 서버가 확정한 전투는 입장 명령을 다시 보내지 않고 복구한다.
+      if (shouldRestoreBattle) {
         battleReportSceneSnapshot.current = null;
         setBattleReport(null);
-        setWorldGeneration(s.generation);
-        if (location.hash !== "#/world") navigatePlayerPage("#/world");
+        setWorldGeneration(receivedGameState.generation);
+        if (location.hash !== WORLD_PAGE_HASH) navigatePlayerPage(WORLD_PAGE_HASH);
       }
-      const result = s.me.lastResult;
-      if (previous?.me.id === s.me.id && s.me.mode === FIELD_MODE && !s.me.battleId && result?.battleId
-          && result.battleId !== previous.me.lastResult?.battleId) {
-        const observedBattle = previous.battle;
-        const finalAction = result.finalAction;
-        const canObserveResult = observedBattle?.id === result.battleId && previous.generation === s.generation;
-        battleReportSceneSnapshot.current = canObserveResult && observedBattle ? {
-          ...previous,
-          battle: withFinalAction(observedBattle, finalAction),
-        } : null;
+      if (pendingBattleReport) {
+        battleReportSceneSnapshot.current = pendingBattleReport.finalSceneSnapshot;
         setDrawer(null);
         setSynchronizedOutcome(undefined);
-        setBattleReportOpened(!canObserveResult);
-        setBattleReport(result);
+        setBattleReportOpened(!pendingBattleReport.finalSceneSnapshot);
+        setBattleReport(pendingBattleReport.latestBattleResult);
       }
-      stateRef.current = s;
-      setState(s);
+      stateRef.current = receivedGameState;
+      setState(receivedGameState);
     };
     client.onStatus = (ready, msg, requiresLogin = false) => {
       setRequiresSessionLogin(requiresLogin);
@@ -522,7 +517,7 @@ export function App() {
         if (path === ENTER_WORLD_PATH) {
           setWorldGeneration(result.state.generation);
           setStoryEntryGeneration(result.state.generation);
-          navigatePlayerPage("#/world");
+          navigatePlayerPage(WORLD_PAGE_HASH);
         }
         if (path === GAME_API_PATH.transitions && state && (result.state.me.storyPrologue?.lastMarkerActivation !== state.me.storyPrologue?.lastMarkerActivation
             || enteredGaramDestination(state.me.storyPrologue, result.state.me.storyPrologue,
@@ -799,7 +794,7 @@ export function App() {
       ) : menuPage ? (
         <main class="lobby field-menu-page">
           <section class="card">
-            <div class="field-card-heading"><h1>{t('app.menu')}</h1><button class="secondary" onClick={() => navigatePlayerPage("#/world")}>{t('app.backToMap')}</button></div>
+            <div class="field-card-heading"><h1>{t('app.menu')}</h1><button class="secondary" onClick={() => navigatePlayerPage(WORLD_PAGE_HASH)}>{t('app.backToMap')}</button></div>
             {state.me.lastPartyDisband?.reason === "LEADER_OFFLINE" && <p role="status">{t("terms.partyDisbandNotice")}</p>}
             <nav class="field-menu-actions" aria-label={t('app.gameMenu')}>
               <button class="secondary" aria-haspopup="dialog" onClick={() => setDrawer("player")}>{t("player.identity")}</button>
@@ -819,7 +814,7 @@ export function App() {
                 // 대사를 넘기기 전에 필드 렌더러가 이전 장면을 관찰할 수 있어야 한다.
                 if(state.me.mode===FIELD_MODE && !state.battle){
                   setRenderedLocation("");
-                  navigatePlayerPage("#/world");
+                  navigatePlayerPage(WORLD_PAGE_HASH);
                 }
                 setDrawer("story");
               }}>{t("journal.storyTitle")}</button>
@@ -1126,7 +1121,7 @@ export function App() {
             {drawer === "facilities" && <CityFacilityGuide currentGameState={state}
               onSelectFacilityEntrance={state.me.mode === FIELD_MODE && !battle ? currentEntrancePosition => {
                 setDrawer(null);
-                navigatePlayerPage("#/world");
+                navigatePlayerPage(WORLD_PAGE_HASH);
                 clearFieldCandidates();
                 pendingFieldFocus.current = currentEntrancePosition;
                 setSelected(currentEntrancePosition);
@@ -1137,7 +1132,7 @@ export function App() {
                   openAccountStorageCategory();
                 }} openBattleGrowth={() => setDrawer(STORY_GROWTH_DRAWER)}
                 changeBattleRest={path => client.command(path)} storyReadingBookmark={storyReadingBookmark} resumeFieldMovement={() => {
-                navigatePlayerPage('#/world');
+                navigatePlayerPage(WORLD_PAGE_HASH);
                 if (activeGaramStep && activeStoryDestination) {
                   if (state.map.id !== activeStoryDestination.mapId) {
                     setSelectedWorldDestination(activeStoryDestination.mapId);
@@ -1160,7 +1155,7 @@ export function App() {
                       return;
                     }
                     if (!inWorld) pendingFieldFocus.current = target;
-                    navigatePlayerPage("#/world");
+                    navigatePlayerPage(WORLD_PAGE_HASH);
                     setDrawer(null);
                     selectField({column:target.column, row:target.row});
                     return;
@@ -1184,12 +1179,12 @@ export function App() {
                       updatedStory?.sceneChoices?.[previousStory.sceneId] === returnChoice &&
                       (previousStory.sceneId !== updatedStory.sceneId || updatedStory.releaseComplete)) {
                     setDrawer(null);
-                    if (updatedStory.releaseComplete && menuPage) navigatePlayerPage('#/world');
+                    if (updatedStory.releaseComplete && menuPage) navigatePlayerPage(WORLD_PAGE_HASH);
                   }
                   if (action === 'BEGIN_ENCOUNTER') {
                     setDrawer(null);
                     setWorldGeneration(result.state.generation);
-                    navigatePlayerPage("#/world");
+                    navigatePlayerPage(WORLD_PAGE_HASH);
                   }
                 }} />
               </section>}
@@ -1200,7 +1195,7 @@ export function App() {
             {drawer === "worldMap" && <WorldMapPanel key={`${state.me.id}:${state.generation}`} gameSessionClient={client} currentMapIdentifier={state.map.id} initialSelectedMapIdentifier={selectedWorldDestination}
               fieldConnections={state.map.connections} onSelectExit={exit => {
                 if (!inWorld) pendingFieldFocus.current = exit;
-                navigatePlayerPage("#/world");
+                navigatePlayerPage(WORLD_PAGE_HASH);
                 setDrawer(null);
                 selectField(exit);
               }} />}
@@ -1272,7 +1267,7 @@ export function App() {
         setChatReadyKey(null);
         setBattleReport(null);
         if (battleReport.storySceneId && state && (state.me.storyPrologue?.stage === 'PLAY' || garamStep(state.me.storyPrologue))) setStoryEntryGeneration(state.generation);
-        navigatePlayerPage("#/world");
+        navigatePlayerPage(WORLD_PAGE_HASH);
       }} />}
       <footer role="status">
         <span class={connected ? "status-light" : ""}>●</span>{" "}
