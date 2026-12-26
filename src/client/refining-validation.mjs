@@ -83,3 +83,56 @@ export function parseRefiningQuote(currentResponseValue) {
         throw new Error('정제 견적이 올바르지 않습니다.');
     return currentResponseValue;
 }
+
+// 이전 응답은 state만 제공한다. 성공 표시나 영수증이 있으면 요청과 결과를 함께 확인한다.
+function readRefiningReceipt(currentCommandResponse, originalPlayerState) {
+  const receivedPlayerState = currentCommandResponse?.state;
+  if (!originalPlayerState || receivedPlayerState?.me?.id !== originalPlayerState.me.id
+      || receivedPlayerState.generation !== originalPlayerState.generation
+      || !isRefiningInteger(receivedPlayerState.me.version)) {
+    throw new Error('가공 결과가 현재 플레이어와 일치하지 않습니다.');
+  }
+  if (!Object.hasOwn(currentCommandResponse, 'receipt') && !Object.hasOwn(currentCommandResponse, 'ok')
+      && !Object.hasOwn(currentCommandResponse, 'requestId')) return null;
+  if ((Object.hasOwn(currentCommandResponse, 'ok') && currentCommandResponse.ok !== true)
+      || (Object.hasOwn(currentCommandResponse, 'version') && currentCommandResponse.version !== receivedPlayerState.me.version)
+      || !currentCommandResponse.receipt) {
+    throw new Error('가공 처리 영수증을 확인할 수 없습니다.');
+  }
+  return currentCommandResponse.receipt;
+}
+
+export function validateRefiningCreation(currentCommandResponse, originalPlayerState, currentFacilityIdentifier, originalQuoteData, originalRequestIdentifier) {
+  const currentCreationReceipt = readRefiningReceipt(currentCommandResponse, originalPlayerState);
+  if (!currentCreationReceipt) return;
+  const createdContractQuote = currentCreationReceipt.quote;
+  const originalContractQuote = originalQuoteData.quote;
+  if (currentCommandResponse.requestId !== originalRequestIdentifier
+      || currentCreationReceipt.facilityId !== currentFacilityIdentifier
+      || typeof currentCreationReceipt.contractId !== 'string' || !currentCreationReceipt.contractId
+      || !createdContractQuote
+      || (createdContractQuote.ownerId !== undefined && createdContractQuote.ownerId !== originalPlayerState.me.id)
+      || (createdContractQuote.facilityId !== undefined && createdContractQuote.facilityId !== currentFacilityIdentifier)
+      || createdContractQuote.collectionId !== originalContractQuote.collectionId
+      || createdContractQuote.grade !== originalContractQuote.grade
+      || createdContractQuote.outputMaterial?.materialId !== originalContractQuote.outputMaterial.materialId
+      || createdContractQuote.outputQuantity !== originalContractQuote.outputQuantity
+      || createdContractQuote.inputQuantity !== originalContractQuote.inputQuantity
+      || createdContractQuote.costP !== originalContractQuote.costP
+      || createdContractQuote.durationSeconds !== originalContractQuote.durationSeconds) {
+    throw new Error('가공 계약 영수증이 요청한 작업장 또는 견적과 다릅니다.');
+  }
+}
+
+export function validateRefiningClaim(currentCommandResponse, originalPlayerState, requestedContractIdentifier, expectedContractQuote) {
+  const currentClaimReceipt = readRefiningReceipt(currentCommandResponse, originalPlayerState);
+  if (!currentClaimReceipt) return;
+  if (currentClaimReceipt.contractId !== requestedContractIdentifier
+      || typeof currentClaimReceipt.materialId !== 'string' || !currentClaimReceipt.materialId
+      || !isRefiningInteger(currentClaimReceipt.quantity) || currentClaimReceipt.quantity === 0
+      || !Number.isFinite(currentClaimReceipt.claimedAt) || currentClaimReceipt.claimedAt < 0
+      || (expectedContractQuote && (currentClaimReceipt.materialId !== expectedContractQuote.outputMaterial.materialId
+        || currentClaimReceipt.quantity !== expectedContractQuote.outputQuantity))) {
+    throw new Error('가공 수령 결과가 요청한 계약과 다릅니다.');
+  }
+}

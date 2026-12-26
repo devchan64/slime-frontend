@@ -1,3 +1,4 @@
+import {validateRefiningClaim} from '../client/refining-validation.mjs';
 import {refiningFacilityPaths} from '../client/workshop-paths.mjs';
 import {captureFacilitySessionContext, matchesFacilitySessionContext} from '../client/facilitySessionContext';
 import {ProcessingDetails} from './ProcessingDetails';
@@ -25,8 +26,16 @@ export function RefiningContractsPanel({gameSessionClient,currentFacilityIdentif
     pendingRequestReference.current=true;setCurrentRequestPending(true);setCurrentRequestNotice('');
     try {
       if(currentContractIdentifier) {
-        const currentClaimResponse=await gameSessionClient.request(currentRefiningPaths.claim(currentContractIdentifier),{expectedVersion:gameSessionClient.state!.me.version});
-        if(!matchesRefiningSession()) return;
+        const originalPlayerState = gameSessionClient.state;
+        const selectedContractEntry = currentContractPage?.entries.find(currentContractEntry => currentContractEntry.contractId === currentContractIdentifier);
+        if (!originalPlayerState || !selectedContractEntry) return;
+        const currentClaimResponse = await gameSessionClient.request(currentRefiningPaths.claim(currentContractIdentifier), {
+          expectedVersion: originalPlayerState.me.version,
+        });
+        if (!matchesRefiningSession()) return;
+        validateRefiningClaim(currentClaimResponse, originalPlayerState, currentContractIdentifier, selectedContractEntry.quote);
+        // 수령 확정 뒤 목록 조회만 실패해도 이미 지급된 계약의 수령 버튼은 남기지 않는다.
+        setCurrentContractPage(null);
         gameSessionClient.accept(currentClaimResponse.state);
         if(!matchesRefiningSession()) return;
       }

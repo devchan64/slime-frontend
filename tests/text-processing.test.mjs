@@ -121,3 +121,20 @@ test('늦은 가공 견적이 최근 견적을 덮지 않고 로그인 교체 �
   currentTextClient.request=async()=>assert.fail('교체된 세션에서 계약 요청');
   await assert.rejects(currentTextClient.execute('processing create city-workshop'),/견적/);
 });
+
+test('다른 작업장 가공 영수증이나 다른 계약의 수령 결과는 현재 상태에 적용하지 않는다',async()=>{
+  for(const currentActionName of ['create','claim']){
+    const currentQuoteData=createProcessingQuote();
+    const {currentTextClient}=setupProcessingClient([currentQuoteData]);
+    if(currentActionName==='create')await currentTextClient.execute('processing quote city-workshop iron-ore low 1');
+    currentTextClient.request=async(currentRequestPath,currentRequestBody)=>({
+      ok:true,requestId:currentRequestBody.requestId,state:createProcessingState(5),version:5,
+      receipt:currentActionName==='create'
+        ? {contractId:PROCESSING_TEST_CONTRACT,facilityId:'other',quote:currentQuoteData.quote}
+        : {contractId:'other',materialId:'iron-ingot-low',quantity:1,claimedAt:123},
+    });
+    await assert.rejects(currentTextClient.execute(currentActionName==='create'?'processing create city-workshop':
+      'processing claim city-workshop '+PROCESSING_TEST_CONTRACT),/retry/);
+    assert.equal(currentTextClient.state.me.version,4);
+  }
+});

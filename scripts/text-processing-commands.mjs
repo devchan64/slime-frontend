@@ -1,5 +1,5 @@
 import {refiningFacilityPaths} from '../src/client/workshop-paths.mjs';
-import {parseRefiningCatalog,parseRefiningQuote,parseRefiningContracts} from '../src/client/refining-validation.mjs';
+import {validateRefiningClaim,validateRefiningCreation,parseRefiningCatalog,parseRefiningQuote,parseRefiningContracts} from '../src/client/refining-validation.mjs';
 
 const PROCESSING_COMMAND_ACTION = {
   facilities:'facilities', catalog:'catalog', contracts:'contracts', quote:'quote', create:'create', claim:'claim',
@@ -89,10 +89,17 @@ export async function executeProcessingCommand(currentTextClient,currentCommandA
     const currentQuoteData=currentStoredQuote.data;
     if(currentQuoteData.ownedCoins<currentQuoteData.quote.costP||currentQuoteData.quote.ownedQuantity<currentQuoteData.quote.inputQuantity)throw new Error('견적에 필요한 돈 또는 원재료가 부족합니다.');
     currentTextClient.processingQuote=null;
-    return currentTextClient.command(currentRefiningPaths.contracts,{collectionId:currentQuoteData.quote.collectionId,grade:currentQuoteData.quote.grade,quantity:currentQuoteData.quote.outputQuantity,quoteToken:currentQuoteData.quoteToken});
+    return currentTextClient.command(currentRefiningPaths.contracts,{collectionId:currentQuoteData.quote.collectionId,grade:currentQuoteData.quote.grade,quantity:currentQuoteData.quote.outputQuantity,quoteToken:currentQuoteData.quoteToken}, undefined, {
+      validateCommandResponse: (currentCommandResponse, currentRequestBody) =>
+        validateRefiningCreation(currentCommandResponse, currentGameState, currentFacilityIdentifier, currentQuoteData, currentRequestBody.requestId),
+    });
   }
   if(!PROCESSING_CONTRACT_PATTERN.test(currentActionArguments[0]))throw new Error('목록에 표시된 계약 UUID를 입력하세요.');
   // 수령 API는 계약 ID 자체로 멱등 처리하며 requestId 필드를 받지 않는다.
   const currentClaimPath=currentRefiningPaths.claim(currentActionArguments[0]);
-  return currentTextClient.command(currentClaimPath,{},undefined,{includeRequestIdentifier:false});
+  return currentTextClient.command(currentClaimPath, {}, undefined, {
+    includeRequestIdentifier: false,
+    validateCommandResponse: currentCommandResponse =>
+      validateRefiningClaim(currentCommandResponse, currentGameState, currentActionArguments[0].toLowerCase()),
+  });
 }

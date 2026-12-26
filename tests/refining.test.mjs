@@ -82,3 +82,22 @@ test('가공재 중량은 미정 또는 양의 정수만 허용한다',()=>{
   validateProcessingResponses(currentRecipeValue,![null,1,500].includes(weightG));
  }
 });
+
+test('가공 계약은 원래 견적과 비교하고 수령은 계약의 품목과 수량을 확인한다',async()=>{
+ const {validateRefiningCreation,validateRefiningClaim}=await import('../src/client/refining-validation.mjs');
+ const originalPlayerState={me:{id:'hero',version:3},generation:1};
+ const currentContractEntry=createRefiningPage().entries[0];
+ const originalContractQuote={...currentContractEntry.quote,collectionId:'iron-ore'};
+ const createdContractReceipt={...currentContractEntry,quote:originalContractQuote};
+ const currentCommandResponse={ok:true,version:4,requestId:'request',state:{me:{id:'hero',version:4},generation:1},receipt:createdContractReceipt};
+ validateRefiningCreation(currentCommandResponse,originalPlayerState,currentContractEntry.facilityId,{quote:originalContractQuote},'request');
+ for(const invalidQuotePatch of [{ownerId:'other'},{costP:900},{collectionId:'other'},{outputQuantity:0}]){
+   const invalidCreationResponse={...currentCommandResponse,receipt:{...createdContractReceipt,quote:{...originalContractQuote,...invalidQuotePatch}}};
+   assert.throws(()=>validateRefiningCreation(invalidCreationResponse,originalPlayerState,currentContractEntry.facilityId,{quote:originalContractQuote},'request'));
+ }
+ const confirmedClaimReceipt={contractId:currentContractEntry.contractId,materialId:originalContractQuote.outputMaterial.materialId,
+   quantity:originalContractQuote.outputQuantity,claimedAt:150};
+ validateRefiningClaim({...currentCommandResponse,receipt:confirmedClaimReceipt},originalPlayerState,currentContractEntry.contractId,originalContractQuote);
+ assert.throws(()=>validateRefiningClaim({...currentCommandResponse,receipt:{...confirmedClaimReceipt,quantity:900}},
+   originalPlayerState,currentContractEntry.contractId,originalContractQuote));
+});

@@ -1,3 +1,4 @@
+import {validateRefiningCreation} from '../client/refining-validation.mjs';
 import {refiningFacilityPaths} from '../client/workshop-paths.mjs';
 import {captureFacilitySessionContext, matchesFacilitySessionContext} from '../client/facilitySessionContext';
 import {ProcessingDetails} from './ProcessingDetails';
@@ -7,6 +8,7 @@ import {parseRefiningCatalog,parseRefiningQuote,type RefiningCatalogData,type Re
 import {noticeText,type Notice} from '../client/notice';
 import {useTranslation} from '../i18n';
 
+const REFINING_CREATED_NOTICE = 'workshop.refiningCreated';
 const REFINING_MAXIMUM_QUANTITY=1000;
 export function RefiningCreatePanel({gameSessionClient,currentFacilityIdentifier,actionsAreDisabled,onRefiningCreated}:{gameSessionClient:Client;currentFacilityIdentifier:string;actionsAreDisabled:boolean;onRefiningCreated?:()=>void}){
  const {t:translateRefiningText,locale:currentRefiningLocale}=useTranslation();
@@ -23,41 +25,76 @@ export function RefiningCreatePanel({gameSessionClient,currentFacilityIdentifier
  function matchesRefiningSession() {
    return activePanelReference.current && matchesFacilitySessionContext(gameSessionClient, initialSessionReference.current);
  }
- async function executeRefiningRequest(currentActionName:'catalog'|'quote'|'create'){
-  if(actionsAreDisabled||pendingRequestReference.current||!matchesRefiningSession())return;
-  pendingRequestReference.current=true;setCurrentRequestPending(true);setCurrentRequestNotice('');
-  try{
-   if(currentActionName==='catalog'){
-    setCurrentCatalogData(null);setCurrentQuoteData(null);currentCommandReference.current=null;
-    const currentResponseData=parseRefiningCatalog(await gameSessionClient.request(currentRefiningPaths.catalog));
-    if(currentResponseData.facilityId!==currentFacilityIdentifier)throw new Error('요청한 작업장과 가공 목록이 일치하지 않습니다.');
-    if(matchesRefiningSession()){setCurrentCatalogData(currentResponseData);setSelectedRecipeIndex(0);setCurrentQuoteData(null);currentCommandReference.current=null;}
-   }else if(currentActionName==='quote'){
-    const currentRecipeEntry=currentCatalogData?.entries[selectedRecipeIndex];
-    if(!currentRecipeEntry||!Number.isSafeInteger(requestedOutputQuantity)||requestedOutputQuantity<1||requestedOutputQuantity>REFINING_MAXIMUM_QUANTITY)return;
-    setCurrentQuoteData(null);currentCommandReference.current=null;
-    const currentQueryParameters=new URLSearchParams({collectionId:currentRecipeEntry.collectionId,grade:currentRecipeEntry.grade,quantity:String(requestedOutputQuantity)});
-    const currentResponseData=parseRefiningQuote(await gameSessionClient.request(currentRefiningPaths.quote(currentQueryParameters)));
-    if(currentResponseData.quote.collectionId!==currentRecipeEntry.collectionId||currentResponseData.quote.grade!==currentRecipeEntry.grade
-      ||currentResponseData.quote.outputQuantity!==requestedOutputQuantity)throw new Error('요청한 재료·등급·수량과 가공 견적이 일치하지 않습니다.');
-    if(matchesRefiningSession()){setCurrentQuoteData(currentResponseData);currentCommandReference.current={requestId:crypto.randomUUID(),quote:currentResponseData};}
-   }else{
-    const currentSavedCommand=currentCommandReference.current;
-    if(!currentSavedCommand)return;
-    const currentSavedQuote=currentSavedCommand.quote;
-    const currentResponseData=await gameSessionClient.request(currentRefiningPaths.contracts,{requestId:currentSavedCommand.requestId,expectedVersion:currentSavedQuote.playerVersion,
-     collectionId:currentSavedQuote.quote.collectionId,grade:currentSavedQuote.quote.grade,quantity:currentSavedQuote.quote.outputQuantity,quoteToken:currentSavedQuote.quoteToken});
-    if(matchesRefiningSession()){gameSessionClient.accept(currentResponseData.state);if(matchesRefiningSession()){currentCommandReference.current=null;setCurrentQuoteData(null);setCurrentRequestNotice(translateRefiningText('workshop.refiningCreated'));onRefiningCreated?.();}}
+ async function runRefiningRequest(currentRequestAction: () => Promise<void>) {
+   if (actionsAreDisabled || pendingRequestReference.current || !matchesRefiningSession()) return;
+   pendingRequestReference.current = true;
+   setCurrentRequestPending(true);
+   setCurrentRequestNotice('');
+   try {
+     await currentRequestAction();
+   } catch (currentRequestError) {
+     if (matchesRefiningSession()) setCurrentRequestNotice(currentRequestError as Error);
+   } finally {
+     pendingRequestReference.current = false;
+     if (matchesRefiningSession()) setCurrentRequestPending(false);
    }
-  }catch(currentRequestError){if(matchesRefiningSession())setCurrentRequestNotice(currentRequestError as Error);}
-  finally{pendingRequestReference.current=false;if(matchesRefiningSession())setCurrentRequestPending(false);}
+ }
+
+ async function loadRefiningCatalog() {
+   setCurrentCatalogData(null);
+   clearRefiningQuote();
+   const receivedCatalogData = parseRefiningCatalog(await gameSessionClient.request(currentRefiningPaths.catalog));
+   if (!matchesRefiningSession()) return;
+   if (receivedCatalogData.facilityId !== currentFacilityIdentifier) throw new Error('요청한 작업장과 가공 목록이 일치하지 않습니다.');
+   setCurrentCatalogData(receivedCatalogData);
+   setSelectedRecipeIndex(0);
+ }
+
+ async function requestRefiningQuote() {
+   const currentRecipeEntry = currentCatalogData?.entries[selectedRecipeIndex];
+   if (!currentRecipeEntry || !Number.isSafeInteger(requestedOutputQuantity)
+       || requestedOutputQuantity < 1 || requestedOutputQuantity > REFINING_MAXIMUM_QUANTITY) return;
+   clearRefiningQuote();
+   const currentQueryParameters = new URLSearchParams({
+     collectionId: currentRecipeEntry.collectionId, grade: currentRecipeEntry.grade, quantity: String(requestedOutputQuantity),
+   });
+   const receivedQuoteData = parseRefiningQuote(await gameSessionClient.request(currentRefiningPaths.quote(currentQueryParameters)));
+   if (!matchesRefiningSession()) return;
+   if (receivedQuoteData.playerVersion !== gameSessionClient.state?.me.version
+       || receivedQuoteData.quote.collectionId !== currentRecipeEntry.collectionId
+       || receivedQuoteData.quote.grade !== currentRecipeEntry.grade
+       || receivedQuoteData.quote.outputQuantity !== requestedOutputQuantity) {
+     throw new Error('현재 상태 또는 요청한 재료·등급·수량과 가공 견적이 일치하지 않습니다.');
+   }
+   setCurrentQuoteData(receivedQuoteData);
+   currentCommandReference.current = {requestId: crypto.randomUUID(), quote: receivedQuoteData};
+ }
+
+ // 응답이 불명확하면 같은 요청 ID와 견적을 보존한다. 확정 뒤에는 목록만 다시 조회한다.
+ async function createRefiningContract() {
+   const currentSavedCommand = currentCommandReference.current;
+   const originalPlayerState = gameSessionClient.state;
+   if (!currentSavedCommand || !originalPlayerState) return;
+   const currentSavedQuote = currentSavedCommand.quote;
+   const currentResponseData = await gameSessionClient.request(currentRefiningPaths.contracts, {
+     requestId: currentSavedCommand.requestId, expectedVersion: currentSavedQuote.playerVersion,
+     collectionId: currentSavedQuote.quote.collectionId, grade: currentSavedQuote.quote.grade,
+     quantity: currentSavedQuote.quote.outputQuantity, quoteToken: currentSavedQuote.quoteToken,
+   });
+   if (!matchesRefiningSession()) return;
+   validateRefiningCreation(currentResponseData, originalPlayerState, currentFacilityIdentifier, currentSavedQuote, currentSavedCommand.requestId);
+   clearRefiningQuote();
+   gameSessionClient.accept(currentResponseData.state);
+   if (!matchesRefiningSession()) return;
+   setCurrentRequestNotice({key: REFINING_CREATED_NOTICE});
+   onRefiningCreated?.();
  }
  useEffect(()=>{activePanelReference.current=true;return()=>{activePanelReference.current=false;};},[]);
  const currentControlsDisabled=actionsAreDisabled||currentRequestPending;
  function clearRefiningQuote(){setCurrentQuoteData(null);currentCommandReference.current=null;}
  return <section class="workshop-panel">
   <h3>{translateRefiningText('workshop.refiningCreate')}</h3>
-  <button class="secondary compact" disabled={currentControlsDisabled} onClick={()=>void executeRefiningRequest('catalog')}>{translateRefiningText('workshop.refiningBrowse')}</button>
+  <button class="secondary compact" disabled={currentControlsDisabled} onClick={()=>void runRefiningRequest(loadRefiningCatalog)}>{translateRefiningText('workshop.refiningBrowse')}</button>
   {currentCatalogData&&!currentCatalogData.available&&<p>{translateRefiningText('workshop.refiningUnavailable')}</p>}
   {!!currentCatalogData?.entries.length&&<>
    <label>{translateRefiningText('workshop.refiningRecipe')}<select disabled={currentControlsDisabled} value={selectedRecipeIndex} onChange={currentInputEvent=>{setSelectedRecipeIndex(Number(currentInputEvent.currentTarget.value));clearRefiningQuote();}}>
@@ -65,12 +102,12 @@ export function RefiningCreatePanel({gameSessionClient,currentFacilityIdentifier
    </select></label>
    <ProcessingDetails currentProcessingQuote={currentCatalogData.entries[selectedRecipeIndex]}/>
    <label>{translateRefiningText('workshop.refiningQuantity')}<input type="number" min={1} max={REFINING_MAXIMUM_QUANTITY} step={1} value={requestedOutputQuantity} disabled={currentControlsDisabled} onInput={currentInputEvent=>{setRequestedOutputQuantity(Number(currentInputEvent.currentTarget.value));clearRefiningQuote();}}/></label>
-   <button class="compact" disabled={currentControlsDisabled||!Number.isSafeInteger(requestedOutputQuantity)||requestedOutputQuantity<1||requestedOutputQuantity>REFINING_MAXIMUM_QUANTITY} onClick={()=>void executeRefiningRequest('quote')}>{translateRefiningText('workshop.refiningQuote')}</button>
+   <button class="compact" disabled={currentControlsDisabled||!Number.isSafeInteger(requestedOutputQuantity)||requestedOutputQuantity<1||requestedOutputQuantity>REFINING_MAXIMUM_QUANTITY} onClick={()=>void runRefiningRequest(requestRefiningQuote)}>{translateRefiningText('workshop.refiningQuote')}</button>
   </>}
   {currentQuoteData&&<div>
    <ProcessingDetails currentProcessingQuote={currentQuoteData.quote}/>
    <p>{translateRefiningText('workshop.refiningSummary',{input:currentQuoteData.quote.inputQuantity,owned:currentQuoteData.quote.ownedQuantity,cost:currentQuoteData.quote.costP,seconds:currentQuoteData.quote.durationSeconds})}</p>
-   <button class="compact" disabled={currentControlsDisabled||currentQuoteData.ownedCoins<currentQuoteData.quote.costP||currentQuoteData.quote.ownedQuantity<currentQuoteData.quote.inputQuantity} onClick={()=>void executeRefiningRequest('create')}>{translateRefiningText('workshop.refiningSubmit')}</button>
+   <button class="compact" disabled={currentControlsDisabled||currentQuoteData.ownedCoins<currentQuoteData.quote.costP||currentQuoteData.quote.ownedQuantity<currentQuoteData.quote.inputQuantity} onClick={()=>void runRefiningRequest(createRefiningContract)}>{translateRefiningText('workshop.refiningSubmit')}</button>
   </div>}
   {currentRequestPending&&<p role="status">{translateRefiningText('workshop.pending')}</p>}
   {currentRequestNotice&&<p role="status">{noticeText(currentRequestNotice,currentRefiningLocale,translateRefiningText)}</p>}
