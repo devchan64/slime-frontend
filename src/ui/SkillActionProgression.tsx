@@ -1,5 +1,15 @@
-import {escortMessages, type EscortEffect, type SkillActionProgression as SkillActionDefinition} from '../client/skillText';
+import {escortMessages, skillDefenseModifier, type EscortEffect, type SkillActionProgression as SkillActionDefinition} from '../client/skillText';
 import {useTranslation} from '../i18n';
+
+export function SkillDefenseNotice({currentSkillAction}: {
+  currentSkillAction?: Pick<SkillActionDefinition, 'actionId' | 'defenseBasisPoints'>;
+}) {
+  const {t: translateDefenseMessage} = useTranslation();
+  const currentDefenseModifier = currentSkillAction && skillDefenseModifier(currentSkillAction);
+  return currentDefenseModifier
+    ? <p>{translateDefenseMessage(currentDefenseModifier.message, {percent: currentDefenseModifier.percent})}</p>
+    : null;
+}
 
 export function SkillActionProgression({currentSkillActions,currentSkillLevel}:{
   currentSkillActions?:SkillActionDefinition[];currentSkillLevel:number;
@@ -19,7 +29,7 @@ export function SkillActionProgression({currentSkillActions,currentSkillLevel}:{
       {currentActionDefinition.minimumRange!==undefined&&<p>{translateActionProgression('player.actionRange',{minimum:currentActionDefinition.minimumRange,maximum:currentActionDefinition.maximumRange!})}</p>}
       {currentActionDefinition.actionId==='longsword_push_kick'&&<p>{translateActionProgression('player.actionPushKick')}</p>}
       {currentActionDefinition.actionId==='longsword_harassing_cut'&&<p>{translateActionProgression('player.actionHarassingCut')}</p>}
-      {currentActionDefinition.actionId==='longsword_gap_thrust'&&<p>{translateActionProgression('player.actionGapThrust')}</p>}
+      <SkillDefenseNotice currentSkillAction={currentActionDefinition} />
       {currentActionDefinition.requiresFeedingAnatomy&&<p>{translateActionProgression('player.actionFeedingRequirement')}</p>}
       {!!currentActionDefinition.drainBasisPoints&&<p>{translateActionProgression('player.actionDrainRate',{percent:currentActionDefinition.drainBasisPoints/100})}</p>}
     </div>)}</div>;

@@ -5,10 +5,38 @@ export const escortMessages = {
 export type SkillText = { name: string; description: string };
 export type SkillActionProgression = {
   actionId: string; name: string; requiredLevel: number; apCost: number;
-  powerBasisPoints: number; requiredEquipment: 'longsword' | 'two_handed_sword' | null;
+  powerBasisPoints: number; defenseBasisPoints?: number; requiredEquipment: 'longsword' | 'two_handed_sword' | null;
   effect?: 'physical_damage' | 'physical_drain' | 'magic_damage' | 'healing' | EscortEffect;
   minimumRange?: number; maximumRange?: number; drainBasisPoints?: number; requiresFeedingAnatomy?: boolean;
 };
+const LEGACY_GAP_THRUST = 'longsword_gap_thrust';
+const LEGACY_THRUST_DEFENSE_RATE = 5000;
+const FULL_DEFENSE_BASIS_POINTS = 10000;
+const BASIS_POINTS_PER_PERCENT = 100;
+const DEFENSE_MODIFIER_MESSAGES = {
+  penetration: 'player.actionDefensePenetration',
+  applied: 'player.actionDefenseRate',
+} as const;
+
+type SkillDefenseInput = Pick<SkillActionProgression, 'actionId' | 'defenseBasisPoints'>;
+
+/** 이전 응답에만 동작별 기본값을 적용한다. 반영률 0은 완전 관통, 100%는 일반 방어다. */
+export function skillDefenseModifier(currentSkillAction: SkillDefenseInput) {
+  const {actionId, defenseBasisPoints} = currentSkillAction;
+  const appliedDefenseRate = defenseBasisPoints === undefined
+    ? (actionId === LEGACY_GAP_THRUST ? LEGACY_THRUST_DEFENSE_RATE : FULL_DEFENSE_BASIS_POINTS)
+    : defenseBasisPoints;
+  if (!Number.isSafeInteger(appliedDefenseRate) || appliedDefenseRate < 0)
+    throw new Error(`스킬 방어력 반영률이 올바르지 않습니다. ${actionId}`);
+  if (appliedDefenseRate === FULL_DEFENSE_BASIS_POINTS) return null;
+  if (appliedDefenseRate > FULL_DEFENSE_BASIS_POINTS)
+    return {message: DEFENSE_MODIFIER_MESSAGES.applied, percent: appliedDefenseRate / BASIS_POINTS_PER_PERCENT};
+  return {
+    message: DEFENSE_MODIFIER_MESSAGES.penetration,
+    percent: (FULL_DEFENSE_BASIS_POINTS - appliedDefenseRate) / BASIS_POINTS_PER_PERCENT,
+  };
+}
+
 export type SkillDefinition = SkillText & {
   id: string; icon: string; initial?: boolean;
   actions?: SkillActionProgression[];
@@ -28,6 +56,7 @@ export function localizedSkill(definition: SkillDefinition, locale: "ko" | "en")
             .every(currentPositiveInteger => Number.isSafeInteger(currentPositiveInteger) && currentPositiveInteger > 0)
           || currentActionIdentifiers.has(currentActionDefinition.actionId))
         throw new Error(`스킬 액션 정의가 올바르지 않습니다: ${definition.id}`);
+      skillDefenseModifier(currentActionDefinition);
       if (currentActionDefinition.effect !== undefined) {
         if (!['physical_damage','physical_drain','magic_damage','healing',...Object.keys(escortMessages)].includes(currentActionDefinition.effect)
             || !Number.isSafeInteger(currentActionDefinition.minimumRange) || currentActionDefinition.minimumRange! < 0

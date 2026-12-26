@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { build } from 'esbuild';
 const { outputFiles } = await build({entryPoints:['src/client/skillText.ts'],bundle:true,write:false,format:'esm',platform:'node'});
-const { localizedSkill } = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
+const { localizedSkill, skillDefenseModifier } = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
 const base = {id:'new_skill',name:'새 스킬',description:'설명',icon:'◇'};
 test('새 스킬도 서버 번역을 선택하며 이전 정의는 원문을 보존한다', () => {
  const definition = {...base,translations:{ko:{name:'새 스킬',description:'설명'},en:{name:'New skill',description:'Description'}}};
@@ -36,4 +36,19 @@ test('구형 장비 분류는 읽되 서버 동작 ID는 보존한다',()=>{
  const previousActionDefinition={actionId:'two_hand_cut',name:'베기',requiredLevel:1,apCost:3,powerBasisPoints:11000,requiredEquipment:'two_handed_sword'};
  const previousSkillDefinition={...base,id:'two_handed_swordsmanship',actions:[previousActionDefinition]};
  assert.equal(localizedSkill(previousSkillDefinition,'ko').actions[0].actionId,'two_hand_cut');
+});
+
+test('방어력 반영률은 현재 응답을 우선하고 누락된 이전 틈새 찌르기만 절반으로 처리한다', () => {
+  const oldThrustAction = {actionId: 'longsword_gap_thrust'};
+  assert.deepEqual(skillDefenseModifier(oldThrustAction), {message: 'player.actionDefensePenetration', percent: 50});
+  assert.equal(skillDefenseModifier({...oldThrustAction, defenseBasisPoints: 10000}), null);
+  assert.equal(skillDefenseModifier({actionId: 'sample'}), null);
+  for (const [defenseBasisPoints, expectedDefensePenetration] of [[0, 100], [2500, 75], [9999, 0.01]]) {
+    assert.deepEqual(skillDefenseModifier({actionId: 'sample', defenseBasisPoints}),
+      {message: 'player.actionDefensePenetration', percent: expectedDefensePenetration});
+  }
+  assert.deepEqual(skillDefenseModifier({actionId: 'sample', defenseBasisPoints: 12500}),
+    {message: 'player.actionDefenseRate', percent: 125});
+  for (const invalidDefenseRate of [-1, 0.1, null, true, NaN])
+    assert.throws(() => skillDefenseModifier({...oldThrustAction, defenseBasisPoints: invalidDefenseRate}));
 });
