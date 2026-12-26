@@ -1,6 +1,6 @@
 import {useEffect,useRef,useState} from 'preact/hooks';
 import type {Client} from '../client/api';
-import {parseSubstituteHuntCatalog,type SubstituteHuntCatalog,type SubstituteHuntReceipt} from '../client/substituteHunt';
+import {SUBSTITUTE_HUNT_CATALOG_PATH,parseSubstituteHuntCatalog,type SubstituteHuntCatalog,type SubstituteHuntReceipt} from '../client/substituteHunt';
 import {currentHuntSessionIdentity,getSubstituteHuntCommand} from '../client/substituteHuntCommand';
 import {noticeText,type Notice} from '../client/notice';
 import {useTranslation} from '../i18n';
@@ -20,9 +20,18 @@ export function SubstituteHuntPanel({gameSessionClient,actionsAreDisabled,isHunt
  const currentHuntController=getSubstituteHuntCommand(gameSessionClient);
  function matchesHuntSession(){return currentMountedReference.current&&currentSessionReference.current===currentHuntSessionIdentity(gameSessionClient);}
  async function loadHuntCatalog(preserveTargetPage=false){
-  if(currentBusyReference.current)return;
+  if (currentBusyReference.current || !matchesHuntSession()) return;
   currentBusyReference.current=true;setCurrentRequestPending(true);setCurrentCatalogNotice('');
-  try{const currentCatalogResponse=parseSubstituteHuntCatalog(await gameSessionClient.request('/v1/game/substitute-hunts/catalog'));if(matchesHuntSession()){setCurrentHuntCatalog(currentCatalogResponse);if(!preserveTargetPage)setCurrentTargetPage(0);}}
+  try {
+    const receivedHuntCatalog = parseSubstituteHuntCatalog(await gameSessionClient.request(SUBSTITUTE_HUNT_CATALOG_PATH));
+    if (!matchesHuntSession()) return;
+    if (receivedHuntCatalog.playerVersion < gameSessionClient.state!.me.version) {
+      setCurrentHuntCatalog(null);
+      throw new Error('사냥 목록이 현재 상태보다 오래되었습니다. 다시 조회하세요.');
+    }
+    setCurrentHuntCatalog(receivedHuntCatalog);
+    if (!preserveTargetPage) setCurrentTargetPage(0);
+  }
   catch(currentRequestError){if(matchesHuntSession())setCurrentCatalogNotice(currentRequestError as Error);}
   finally{currentBusyReference.current=false;if(matchesHuntSession())setCurrentRequestPending(false);}
  }

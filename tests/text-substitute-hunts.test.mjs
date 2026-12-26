@@ -49,3 +49,14 @@ test('잘못된 인수는 요청 없이 거절한다',async()=>{
   await assert.rejects(currentTextClient.execute(currentInvalidCommand),/입력하세요/);
  assert.equal(currentRecordedCalls.length,0);
 });
+
+test('다른 세션에서 도착한 대체 사냥 목록을 출력하지 않는다', async () => {
+  const {currentTextClient} = createHuntClientFixture();
+  const readHuntCatalog = currentTextClient.request.bind(currentTextClient);
+  currentTextClient.request = async currentRequestPath => {
+    const receivedHuntCatalog = await readHuntCatalog(currentRequestPath);
+    currentTextClient.tokens = {user_id:'other'};
+    return receivedHuntCatalog;
+  };
+  await assert.rejects(currentTextClient.execute('substitute list'), /세션/);
+});

@@ -1,3 +1,5 @@
+export const SUBSTITUTE_HUNT_PATH = '/v1/game/substitute-hunts';
+export const SUBSTITUTE_HUNT_CATALOG_PATH = SUBSTITUTE_HUNT_PATH + '/catalog';
 function requireHuntResponse(currentResponseCondition) {
   if (!currentResponseCondition) throw new Error("\uB300\uCCB4 \uC0AC\uB0E5 \uC751\uB2F5 \uD615\uC2DD\uC774 \uC62C\uBC14\uB974\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4.");
 }

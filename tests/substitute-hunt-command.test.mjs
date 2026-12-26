@@ -37,3 +37,24 @@ test('세션이 바뀌면 이전 결과로 새 플레이어 상태를 덮지 않
  currentGameClient.request=async(...currentRequestArguments)=>{const currentResponse=await currentOriginalRequest(...currentRequestArguments);if(!currentRequestArguments[1])currentGameClient.state={generation:2,me:{id:'other',version:0}};return currentResponse;};
  const currentHuntController=getSubstituteHuntCommand(currentGameClient);await assert.rejects(currentHuntController.executeHuntCommand('passive',3));assert.equal(currentGameClient.state.me.id,'other');assert.notEqual(getSubstituteHuntCommand(currentGameClient),currentHuntController);
 });
+
+test('동시에 다른 조우를 선택하면 진행 중인 사냥 결과를 공유하지 않는다', async () => {
+  const {currentGameClient,currentRequestCalls} = buildHuntTestClient();
+  const currentHuntController = getSubstituteHuntCommand(currentGameClient);
+  const originalHuntPromise = currentHuntController.executeHuntCommand('passive',3);
+  await assert.rejects(currentHuntController.executeHuntCommand('aggro',3), /이전 대체 사냥/);
+  await originalHuntPromise;
+  assert.equal(currentRequestCalls.filter(currentRequestCall => currentRequestCall.body).length,1);
+});
+
+test('지급 응답이 오는 동안 계정이 바뀌면 새 계정으로 상태를 조회하지 않는다', async () => {
+  const {currentGameClient,currentRequestCalls} = buildHuntTestClient();
+  const sendHuntRequest = currentGameClient.request.bind(currentGameClient);
+  currentGameClient.request = async (...currentRequestArguments) => {
+    const currentHuntResponse = await sendHuntRequest(...currentRequestArguments);
+    currentGameClient.tokens = {user_id:'other'};
+    return currentHuntResponse;
+  };
+  await assert.rejects(getSubstituteHuntCommand(currentGameClient).executeHuntCommand('passive',3), /세션/);
+  assert.deepEqual(currentRequestCalls.map(currentRequestCall => currentRequestCall.path), ['/v1/game/substitute-hunts']);
+});
