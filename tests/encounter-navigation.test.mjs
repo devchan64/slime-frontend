@@ -133,3 +133,19 @@ for(const interruptionStepCount of [1,2,3]) {
   }
  });
 }
+
+test('접근 도중 다음 칸의 기본 FP가 부족하면 이동과 예약을 더 요청하지 않는다', async () => {
+  const {state, events, controls} = setup();
+  state.me.fp = 3;
+  Object.assign(state.map, {
+    terrainRows: Array(4).fill('gggggg'), terrainCodes: {g: 'grass'},
+    movementCosts: {version: 1, rows: [{tileId: 'grass', fp: {baseCost: 2, extraCost: 0, extraChanceBasisPoints: 0}}]},
+  });
+  const submitFieldMovement = controls.move;
+  controls.move = async nextCellPosition => {
+    await submitFieldMovement(nextCellPosition);
+    state.me.fp -= 2;
+  };
+  await assert.rejects(approachMonster('slime', controls), {name: 'LocalizedError', key: 'field.insufficientFp'});
+  assert.deepEqual(events, [['move', {column: 1, row: 1}]]);
+});

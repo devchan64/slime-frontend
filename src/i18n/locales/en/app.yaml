@@ -73,7 +73,7 @@ loginRequired: "Sign in again"
 sessionRelogin: "Your game session ended. Sign in with the same account to check your last saved position and progress. Movement commands will not be repeated automatically."
 loggedOut: "You have signed out."
 noRouteError: "No route is available from your current location."
-movementFpError: "You can move once your FP recovers to 1 or more."
+movementFpError: "You need more FP to enter the next tile."
 
 bag: "Bag"
 emptyBag: "Your bag is empty."

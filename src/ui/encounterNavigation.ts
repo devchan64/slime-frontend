@@ -1,6 +1,7 @@
 import {isHealthDepleted} from '../client/health-state.mjs';
 import { LocalizedError } from '../client/notice';
 import type {Position, State} from '../client/types';
+import {canAffordFieldStep} from './terrainMovementCost';
 import {encounterRoute, fieldDistance} from './fieldNavigation';
 import {fieldActionContext, canContinueFieldAction} from './fieldActionContext';
 
@@ -32,7 +33,7 @@ export async function approachMonster(monsterId: string, controls: {
     if (latest.me.healthRecoveryPending) throw new LocalizedError('field.recoveryPending');
     const route = encounterRoute(latest.me.position, monster.position, latest.map);
     if (!route?.length) throw new LocalizedError('field.noApproach');
-    if (latest.me.fp !== undefined && latest.me.fp < 1) throw new LocalizedError('field.insufficientFp');
+    if (!canAffordFieldStep(latest.map, latest.me.fp, route[0])) throw new LocalizedError('field.insufficientFp');
     if (completed === maxSteps) throw new LocalizedError('field.approachTooLong');
     controls.progress(completed, completed + route.length);
     const moved = await controls.move(route[0]);

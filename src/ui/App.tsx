@@ -48,7 +48,7 @@ import { ChatPanel } from "./ChatPanel";
 import { useMemo, useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { useMinimumLoading } from "./useMinimumLoading";
 import { FieldPanel, FieldSelection, FieldEventShortcuts, resolveTrackedFieldMonster, type Walking } from "./FieldPanel";
-import { storyRouteSummary } from "./terrainMovementCost";
+import { canAffordFieldStep, storyRouteSummary } from "./terrainMovementCost";
 import { enteredGaramDestination, storyFieldDestination, storyMovementLocked, arrivalAfterDirection, activatedStoryMarker, fieldRoute, storyDestinationRoute, storyDestinationRegion, shouldConfirmStoryArrival, sameCell as same } from "./fieldNavigation";
 import { FieldMapHelp, FieldSelectionHelp } from "./FieldMapHelp";
 import { PlayerSettings } from "./PlayerSettings";
@@ -549,7 +549,7 @@ export function App() {
         if (current.me.fieldRest?.active) throw new LocalizedError("field.stopRestToMove");
         if (current.me.healthRecoveryPending) throw new LocalizedError("field.recoveryPending");
         if (isHealthDepleted(current.me)) throw new LocalizedError('field.healthDepleted');
-        if (!current.map.safeTown && current.me.fp !== undefined && current.me.fp < 1) throw new LocalizedError("app.movementFpError");
+        if (!canAffordFieldStep(current.map, current.me.fp, steps[i])) throw new LocalizedError("app.movementFpError");
         const moved = await travel.move(steps[i]);
         if (moved === null) return false;
         if (moved === false) continue;
@@ -589,7 +589,7 @@ export function App() {
       });
     } finally { setWalking(null); }
   }
-  const storyNeedsFp = !!storyTravelRoute?.length && !state?.map.safeTown && state?.me.fp !== undefined && state.me.fp < 1;
+  const storyNeedsFp = !!state && !!storyTravelRoute?.length && !canAffordFieldStep(state.map, state.me.fp, storyTravelRoute[0]);
   const selectField = (position: Position | null, selectedMonsterId?: string) => {
     clearFieldCandidates();
     setTrackedMonsterId(selectedMonsterId);

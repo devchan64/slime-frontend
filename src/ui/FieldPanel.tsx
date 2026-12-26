@@ -9,7 +9,7 @@ import {MapKindIcon} from './MapKindIcon';
 import {TravelerPermitPanel} from './TravelerPermitPanel';
 import {findFieldGuardCenter} from '../client/travelerIssuance';
 import type {Client} from '../client/api';
-import { fieldMovementEstimate } from "./terrainMovementCost";
+import { canAffordFieldStep, fieldMovementEstimate } from "./terrainMovementCost";
 import { findCityBuilding } from "../game/terrain/cityBuildings";
 import { localizedMonster } from '../client/monsterText';
 import { heightAt } from "../game/terrain/elevation";
@@ -130,7 +130,9 @@ export function FieldSelection({ chosenTargetName, chosenFieldTarget, state, sel
   const debt = state.me.fp !== undefined && state.me.fp < 0;
   const healthMovementLocked = state.me.healthRecoveryPending === true;
   const resting = state.me.fieldRest?.active === true;
-  const canStep = !resting && !healthMovementLocked && (state.map.safeTown || state.me.fp === undefined || state.me.fp >= 1);
+  const canStartFieldRoute = (currentFieldRoute: Position[] | null) =>
+    !resting && !healthMovementLocked && !!currentFieldRoute?.length &&
+    canAffordFieldStep(state.map, state.me.fp, currentFieldRoute[0]);
   const spectatorControlDisabled = disabled;
   disabled = disabled || debt;
   if (debt) disabledReason = t('field.debtHelp');
@@ -180,7 +182,7 @@ export function FieldSelection({ chosenTargetName, chosenFieldTarget, state, sel
           <button class="secondary compact" aria-label={t('field.clearSelection')} onClick={() => select(null)}>{t('field.clear')}</button>
           {canSpectateBattle ? <button class="compact" disabled={spectatorControlDisabled}
             onClick={() => command('/v1/game/spectating/join', {monsterId:m.id, battleId:m.spectatableBattleId})}>{t('battle.spectatorTitle')}</button>
-          : m.state === "AVAILABLE" && <button class="compact" disabled={disabled || partyBlockReasons.length > 0 || isHealthDepleted(state.me) || !field || (distance > 1 && (!route || !encounter || !canStep))}
+          : m.state === "AVAILABLE" && <button class="compact" disabled={disabled || partyBlockReasons.length > 0 || isHealthDepleted(state.me) || !field || (distance > 1 && (!encounter || !canStartFieldRoute(route)))}
             onClick={() => distance > 1 ? encounter?.(m.id) : command("/v1/game/encounters/reserve", { monsterId: m.id })}>{chosenTargetName ? t('field.namedAction',{name:chosenTargetName, action:t(distance > 1 ? 'field.approachEncounter' : 'field.startEncounter')}) : t(distance > 1 ? 'field.approachEncounter' : 'field.startEncounter')}</button>}
           {gameSessionClient && !!state.me.borrowedPartyLoanIds?.length && <BorrowedParticipationPreview
             currentGameClient={gameSessionClient} currentGameState={state} currentActionsDisabled={disabled}/>}
@@ -192,7 +194,7 @@ export function FieldSelection({ chosenTargetName, chosenFieldTarget, state, sel
         {!!selectedCityBuilding.npcs?.length && <small>{t('city.staff',{names:selectedCityBuilding.npcs.map(currentFacilityNpc=>currentFacilityNpc.name).join(', ')})}</small>}
         <small>{atBuildingEntrance ? t('city.arrived') : currentEntranceRoute?.length ? t('city.entranceHelp') : t('field.noRoute')}</small></div>
         <button class="secondary compact" onClick={()=>select(null)}>{t('field.clear')}</button>
-        {!atBuildingEntrance && <button disabled={disabled || !field || !canStep || !currentEntranceRoute?.length}
+        {!atBuildingEntrance && <button disabled={disabled || !field || !canStartFieldRoute(currentEntranceRoute)}
           onClick={()=>walk(selectedCityBuilding.entrance)}>{chosenTargetName ? t('field.namedEntrance',{name:chosenTargetName}) : t('city.approach')}</button>}</div>}
       {selectedCityBuilding && atBuildingEntrance && field && gameSessionClient && <BuildingFacilityNavigation
         key={`${state.generation}:${state.epoch}:${state.map.id}:${state.me.id}:${state.location.id}:${selectedCityBuilding.id}`}
@@ -211,7 +213,7 @@ export function FieldSelection({ chosenTargetName, chosenFieldTarget, state, sel
             : !blocked && !here && !path ? <small class="is-warning">{t('field.noApproach')}</small> : null}
         </div>
         <button class="secondary compact" aria-label={t('field.clearSelection')} onClick={() => select(null)}>{t('field.clear')}</button>
-        {!(gate && here) && <button disabled={disabled || blocked || here || !field || !path?.length || !canStep} onClick={()=>walk()}>{gate ? t('field.moveToGate') : chosenTargetName ? t('field.namedAction',{name:chosenTargetName,action:t('field.moveHere')}) : t('field.moveHere')}{path && !state.map.safeTown ? state.map.movementCosts ? t('field.terrainFpButton',{count:path.length}) : t('field.moveCost',{count:path.length}) : ""}</button>}
+        {!(gate && here) && <button disabled={disabled || blocked || here || !field || !canStartFieldRoute(path)} onClick={()=>walk()}>{gate ? t('field.moveToGate') : chosenTargetName ? t('field.namedAction',{name:chosenTargetName,action:t('field.moveHere')}) : t('field.moveHere')}{path && !state.map.safeTown ? state.map.movementCosts ? t('field.terrainFpButton',{count:path.length}) : t('field.moveCost',{count:path.length}) : ""}</button>}
         {gate && here && <button disabled={disabled || !field || resting || healthMovementLocked || !!state.me.partyId} title={state.me.partyId ? t('field.partyTravelBlocked') : undefined} onClick={() => command("/v1/maps/transitions", { connectionId: gate.id })}>{t('field.travelTo',{name:gate.targetName ?? gate.target})} ↗</button>}
       </div>}
       {gate && here && state.me.partyId && <p class="field-unavailable" role="status">{t('field.partyTravelBlocked')}</p>}
@@ -220,7 +222,7 @@ export function FieldSelection({ chosenTargetName, chosenFieldTarget, state, sel
         currentGameState={state} currentTargetPosition={selected} currentGameClient={gameSessionClient}
         currentActionsDisabled={disabled || healthMovementLocked} submitExplorationCommand={command} />}
       {resting && !healthMovementLocked && (!here || gate) && <p class="field-unavailable" role="status">{t('field.stopRestToMove')}</p>}
-      {!canStep && !resting && !healthMovementLocked && !debt && !here && <p class="field-unavailable" role="status">{t('field.insufficientFp')}</p>}
+      {!!path?.length && !canStartFieldRoute(path) && !resting && !healthMovementLocked && !debt && !here && <p class="field-unavailable" role="status">{t('field.insufficientFp')}</p>}
       {healthMovementLocked && <p class="field-unavailable" role="status">{recoveryGuide(state.me,t)}</p>}
       {monsters.length > 0 && isHealthDepleted(state.me) && <p class="field-unavailable" role="status">{t('field.healthDepleted')}</p>}
       {unavailable && <p class="field-unavailable" role="status">{unavailable}</p>}

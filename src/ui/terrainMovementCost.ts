@@ -6,6 +6,7 @@ const MOVEMENT_NEIGHBOR_OFFSETS = [[0,-1],[-1,0],[1,0],[0,1]] as const;
 const BRIDGE_TERRAIN = 'road';
 const STORY_ROUTE = 'journal.storyRoute';
 const STORY_ROUTE_WITH_COSTS = 'journal.storyRouteWithCosts';
+const LEGACY_STEP_BASE_FP = 1;
 const PROBABILITY_UNIT_SCALE = 10000;
 const FIELD_ROUTE_CACHE_LIMIT = 8;
 const CITY_FREE_MOVEMENT_COST = {baseCost:0,extraChanceBasisPoints:0,extraCost:0};
@@ -14,6 +15,17 @@ type MovementQueueEntry = {cost:number;steps:number;column:number;row:number};
 const compareMovementEntries = (firstQueueEntry:MovementQueueEntry, secondQueueEntry:MovementQueueEntry) =>
   firstQueueEntry.cost-secondQueueEntry.cost || firstQueueEntry.steps-secondQueueEntry.steps || firstQueueEntry.row-secondQueueEntry.row || firstQueueEntry.column-secondQueueEntry.column;
 const movementCellKey = (cellPositionValue:Position) => `${cellPositionValue.column},${cellPositionValue.row}`;
+
+/** 다음 한 칸의 기본 FP만 확인한다. 추가 비용은 서버 추첨 후 다음 이동부터 반영한다. */
+export function canAffordFieldStep(
+  fieldMapDefinition: State['map'], currentPlayerFp: number | undefined, nextCellPosition: Position,
+): boolean {
+  if (fieldMapDefinition.safeTown || currentPlayerFp === undefined) return true;
+  const requiredBaseFp = fieldMapDefinition.movementCosts
+    ? fieldTerrainCost(fieldMapDefinition, nextCellPosition).baseCost
+    : LEGACY_STEP_BASE_FP;
+  return currentPlayerFp >= requiredBaseFp;
+}
 
 export function fieldMovementEstimate(fieldMapDefinition:State['map'], selectedRouteCells:Position[]) {
   if(fieldMapDefinition.safeTown) return {base:0,expected:0,max:0};

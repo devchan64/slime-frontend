@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 const {outputFiles:compiledModuleOutputs}=await build({stdin:{contents:`export * from './src/ui/fieldNavigation';export * from './src/ui/terrainMovementCost';export {fieldTerrainAt,buildMeadowRoad} from './src/game/terrain/meadow';`,resolveDir:process.cwd()},bundle:true,write:false,format:'esm',platform:'node'});
-const {fieldRoute,encounterRoute,storyDestinationRoute,fieldMovementEstimate,storyRouteSummary,fieldTerrainAt,buildMeadowRoad}=await import(`data:text/javascript;base64,${Buffer.from(compiledModuleOutputs[0].text).toString('base64')}`);
+const {canAffordFieldStep,fieldRoute,encounterRoute,storyDestinationRoute,fieldMovementEstimate,storyRouteSummary,fieldTerrainAt,buildMeadowRoad}=await import(`data:text/javascript;base64,${Buffer.from(compiledModuleOutputs[0].text).toString('base64')}`);
 function createWeightedTestMap(){
  return {columns:6,rows:3,startPoint:{column:0,row:1},connections:[],blocked:Array.from({length:6},(_,terrainColumnIndex)=>({column:terrainColumnIndex,row:2})),terrainRows:['pppppp','gmmmmg','wwwwww'],terrainCodes:{p:'road',g:'grass',m:'mud',w:'water'},movementCosts:{version:1,rows:[
  {tileId:'road',fp:{baseCost:1,extraChanceBasisPoints:0,extraCost:0}},
@@ -143,4 +143,17 @@ if(process.env.SLIME_REVIEW_MAPS) test('서버 맵 응답으로 필드·도시·
  const crossing=fieldRoute(start,end,bridgeMap);
  assert.ok(crossing?.length);
  assert.deepEqual(fieldMovementEstimate(bridgeMap,crossing),{base:crossing.length,expected:crossing.length,max:crossing.length});
+});
+
+test('다음 칸의 기본 FP만 필요하며 비용표가 없는 이전 맵과 무료 도시를 지원한다', () => {
+  const currentFieldMap = createWeightedTestMap();
+  const nextMudCell = {column: 1, row: 1};
+  currentFieldMap.movementCosts.rows[2].fp.baseCost = 3;
+  assert.equal(canAffordFieldStep(currentFieldMap, 2, nextMudCell), false);
+  assert.equal(canAffordFieldStep(currentFieldMap, 3, nextMudCell), true);
+  assert.equal(canAffordFieldStep(currentFieldMap, 1, {column: 1, row: 0}), true);
+  assert.equal(canAffordFieldStep({safeTown: true}, 0, nextMudCell), true);
+  assert.equal(canAffordFieldStep({}, 0, nextMudCell), false);
+  assert.equal(canAffordFieldStep({}, 1, nextMudCell), true);
+  assert.equal(canAffordFieldStep(currentFieldMap, undefined, nextMudCell), true);
 });
