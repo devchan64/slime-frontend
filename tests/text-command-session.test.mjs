@@ -123,3 +123,32 @@ test('세션 발급 대기 중 계정이 바뀌면 이전 플레이어의 상태
  assert.equal(currentTextClient.tokens,nextSessionTokens);
  assert.deepEqual(requestedSessionPaths,['/oauth2/token','/v1/auth/session']);
 });
+
+test('계정과 다른 선택 캐릭터는 최초 상태에서 프로필과 세대를 확인하고 이후 카드 목록을 동기화한다',async()=>{
+ const receivedRequestPaths=[];
+ const currentTextClient=new TextClient('http://localhost',{fetcher:async currentRequestUrl=>{
+  const currentRequestPath=new URL(currentRequestUrl).pathname;
+  receivedRequestPaths.push(currentRequestPath);
+  if(currentRequestPath==='/v1/auth/me')return Response.json({ok:true,user_id:'hero',generation:2});
+  if(currentRequestPath==='/v1/accounts/me/skill-cards')return Response.json({playerVersion:2,cards:[]});
+  const currentPlayerState=createSessionState('hero',2);
+  if(currentTextClient.state)currentPlayerState.me.version=2;
+  return Response.json(currentPlayerState);
+ }});
+ currentTextClient.tokens={user_id:'account',generation:2};
+ await currentTextClient.snapshot();
+ await currentTextClient.execute('cards list');
+ assert.equal(currentTextClient.tokens.user_id,'account');
+ assert.equal(currentTextClient.state.me.version,2);
+ assert.deepEqual(receivedRequestPaths,['/v1/game/state','/v1/auth/me','/v1/accounts/me/skill-cards','/v1/game/state']);
+});
+
+test('선택 캐릭터 또는 세대가 프로필과 다르면 첫 상태를 적용하지 않는다',async()=>{
+ for(const selectedPlayerProfile of [{user_id:'other',generation:2},{user_id:'hero',generation:1}]){
+  const currentTextClient=new TextClient('http://localhost',{fetcher:async currentRequestUrl=>
+   Response.json(currentRequestUrl.endsWith('/auth/me')?{ok:true,...selectedPlayerProfile}:createSessionState('hero',2))});
+  currentTextClient.tokens={user_id:'account',generation:2};
+  await assert.rejects(currentTextClient.snapshot(),/플레이어/);
+  assert.equal(currentTextClient.state,null);
+ }
+});

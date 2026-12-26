@@ -34,6 +34,10 @@ import { randomUUID } from 'node:crypto';
 
 const BATTLE_PATH = '/v1/game/battle/commands';
 const SCOUTING_RISK_NAMES = Object.freeze({ LOW: '낮음', EVEN: '대등', HIGH: '높음', VERY_HIGH: '매우 높음', UNKNOWN: '알 수 없음' });
+const GAME_PLAYER_STATE_PATH = '/v1/game/state';
+const SELECTED_PLAYER_PROFILE_PATH = '/v1/auth/me';
+const INVALID_API_RESPONSE = 'INVALID_API_RESPONSE';
+
 export class ApiFailure extends Error {
   constructor(code, message, status) { super(message); this.code = code; this.status = status; }
 }
@@ -110,7 +114,7 @@ export class TextClient {
     });
     let result;
     try { result = await response.json(); }
-    catch { throw new ApiFailure('INVALID_API_RESPONSE', '서버가 올바른 JSON을 반환하지 않았습니다.', response.status); }
+    catch { throw new ApiFailure(INVALID_API_RESPONSE, '서버가 올바른 JSON을 반환하지 않았습니다.', response.status); }
     if (!response.ok) throw new ApiFailure(result.code, result.messages?.ko ?? result.message ?? `HTTP ${response.status}`, response.status);
     return result;
   }
@@ -122,7 +126,7 @@ export class TextClient {
     if (state?.protocolVersion !== 2 || !state.me ||
         !['generation', 'epoch', 'cursor'].every(key => Number.isSafeInteger(state[key])) ||
         !Number.isSafeInteger(state.me.version))
-      throw new ApiFailure('INVALID_API_RESPONSE', '지원하지 않거나 불완전한 상태 응답입니다.');
+      throw new ApiFailure(INVALID_API_RESPONSE, '지원하지 않거나 불완전한 상태 응답입니다.');
     const old = this.state;
     if (old && (state.generation < old.generation ||
         (state.generation === old.generation && (state.epoch < old.epoch ||
@@ -136,7 +140,7 @@ export class TextClient {
   }
   setTokens(tokens) {
     if (typeof tokens?.access_token !== 'string' || typeof tokens.refresh_token !== 'string')
-      throw new ApiFailure('INVALID_API_RESPONSE', '로그인 토큰이 누락되었습니다.');
+      throw new ApiFailure(INVALID_API_RESPONSE, '로그인 토큰이 누락되었습니다.');
     if (this.tokens !== tokens) clearFacilityQuotes(this);
     this.tokens = tokens;
   }
@@ -157,12 +161,25 @@ export class TextClient {
   }
   async snapshot() {
     const currentRequestTokens=this.tokens;
-    const currentResponseState=await this.request('/v1/game/state');
+    const currentResponseState=await this.request(GAME_PLAYER_STATE_PATH);
     if(this.tokens!==currentRequestTokens)
       throw new Error('상태 조회 중 로그인 정보가 변경되었습니다. 현재 세션에서 다시 조회하세요.');
-    if((currentRequestTokens?.user_id!==undefined&&currentResponseState?.me?.id!==currentRequestTokens.user_id)
-      ||(this.state?.me?.id!==undefined&&currentResponseState?.me?.id!==this.state.me.id))
-      throw new ApiFailure('INVALID_API_RESPONSE','상태 응답의 플레이어가 현재 로그인 대상과 일치하지 않습니다.');
+    const receivedPlayerId=currentResponseState?.me?.id;
+    const receivedGeneration=currentResponseState?.generation;
+    const rejectPlayerMismatch=()=>{
+      throw new ApiFailure(INVALID_API_RESPONSE,'상태 응답의 플레이어가 현재 로그인 대상과 일치하지 않습니다.');
+    };
+    if(!receivedPlayerId || (currentRequestTokens?.generation!==undefined && currentRequestTokens.generation!==receivedGeneration)){
+      rejectPlayerMismatch();
+    }
+    // 첫 조회에서 계정과 다른 캐릭터는 서버의 선택 정보로 확인한다. 이후 조회는 캐릭터 전환을 허용하지 않는다.
+    if(!this.state && currentRequestTokens?.user_id!==undefined && receivedPlayerId!==currentRequestTokens.user_id){
+      const selectedPlayerProfile=await this.request(SELECTED_PLAYER_PROFILE_PATH);
+      this.requireAuthenticationContext(currentRequestTokens);
+      if(selectedPlayerProfile?.ok!==true || selectedPlayerProfile.user_id!==receivedPlayerId
+          || selectedPlayerProfile.generation!==receivedGeneration)rejectPlayerMismatch();
+    }
+    if(this.state && this.state.me.id!==receivedPlayerId)rejectPlayerMismatch();
     this.accept(currentResponseState);
     return this.state;
   }
@@ -229,7 +246,7 @@ export class TextClient {
             const currentReceiptVersion=currentPendingCommand.readReceiptPlayerVersion(currentCommandResult, currentPendingCommand.payload);
             if(!Number.isSafeInteger(currentReceiptVersion)||currentReceiptVersion<0)throw new Error('명령 영수증의 상태 버전이 올바르지 않습니다.');
             currentPendingCommand.confirmedCommandResult=currentCommandResult;
-            const currentFetchedState=await this.request('/v1/game/state');
+            const currentFetchedState=await this.request(GAME_PLAYER_STATE_PATH);
             this.requirePendingCommandOwnership(currentPendingCommand);
             if(this.state?.me.id!==currentPendingCommand.playerId||this.state.generation!==currentPendingCommand.generation
               ||this.tokens?.user_id!==currentPendingCommand.ownerId||currentFetchedState.me?.id!==currentPendingCommand.playerId
@@ -241,7 +258,7 @@ export class TextClient {
             const currentResponseState=currentCommandResult.state;
             if(currentResponseState?.me?.id!==currentPendingCommand.playerId
               ||currentResponseState?.generation!==currentPendingCommand.generation)
-              throw new ApiFailure('INVALID_API_RESPONSE','명령 응답의 플레이어·세션이 요청 대상과 일치하지 않습니다.');
+              throw new ApiFailure(INVALID_API_RESPONSE,'명령 응답의 플레이어·세션이 요청 대상과 일치하지 않습니다.');
             this.accept(currentResponseState);
           }
         }catch(currentRequestError){
@@ -251,7 +268,7 @@ export class TextClient {
             this.clearParcelListing();
             throw currentRequestError;
           }
-          const currentOutcomeUncertain=!!currentPendingCommand.confirmedCommandResult||!(currentRequestError instanceof ApiFailure)||currentRequestError.status>=500||currentRequestError.code==='INVALID_API_RESPONSE';
+          const currentOutcomeUncertain=!!currentPendingCommand.confirmedCommandResult||!(currentRequestError instanceof ApiFailure)||currentRequestError.status>=500||currentRequestError.code===INVALID_API_RESPONSE;
           if(!currentOutcomeUncertain){
             this.pendingCommandRequest=null;
             if(currentRequestError.code==='VERSION_CONFLICT')await this.snapshot();
