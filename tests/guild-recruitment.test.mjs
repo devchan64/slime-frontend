@@ -6,6 +6,9 @@ const {parseGuildRecruitmentPage,validateGuildRegistrationResult}=await import(`
 test('모집 상태의 중복 도시와 잘못된 버전·시간을 거절한다',()=>{
  const currentPageFixture={playerVersion:2,entries:[{cityId:'iseulon',registeredAt:10}]};
  assert.deepEqual(parseGuildRecruitmentPage(currentPageFixture),currentPageFixture);
+ assert.throws(()=>parseGuildRecruitmentPage(currentPageFixture,3));
+ assert.deepEqual(parseGuildRecruitmentPage(currentPageFixture,2),currentPageFixture);
+ assert.throws(()=>parseGuildRecruitmentPage({...currentPageFixture,entries:[{cityId:'iseulon',registeredAt:Number.MAX_VALUE}]}));
  for(const currentInvalidFixture of [{...currentPageFixture,playerVersion:true},{...currentPageFixture,entries:[...currentPageFixture.entries,...currentPageFixture.entries]},
   {...currentPageFixture,entries:[{cityId:'iseulon',registeredAt:NaN}]}])assert.throws(()=>parseGuildRecruitmentPage(currentInvalidFixture));
 });

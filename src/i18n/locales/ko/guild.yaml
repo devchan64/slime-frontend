@@ -26,4 +26,5 @@ unregistered: 내 플레이어가 이 도시의 모집 후보로 등록되지 �
 registrationHelp: 다른 유저가 모집할 수 있도록 내 플레이어를 후보로 공개합니다. 후보에서 내려도 이미 성립한 7일 대여는 유지됩니다. 다른 플레이어의 파티 편성과는 별개입니다.
 register: 내 플레이어 후보 등록
 unregister: 내 플레이어 후보 해제
+registrationRefreshFailed: 등록 변경이 확정되었습니다. 상태 확인 버튼으로 최신 목록을 조회하세요.
 registrationUncertain: 변경 결과를 확인하지 못했습니다. 상태 확인 버튼으로 현재 파티 모집 등록 여부를 먼저 확인하세요.

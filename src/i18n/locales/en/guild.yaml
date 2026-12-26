@@ -26,4 +26,5 @@ unregistered: Your player is not listed as a recruitment candidate in this city.
 registrationHelp: List your player for other players to recruit. Unlisting preserves existing seven-day loans. This is separate from adding another player to your party.
 register: List my player as a candidate
 unregister: Unlist my player as a candidate
+registrationRefreshFailed: Registration change confirmed. Check the status again to reload the list.
 registrationUncertain: The update result is unconfirmed. Check your current party recruitment status first.

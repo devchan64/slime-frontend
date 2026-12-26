@@ -1,4 +1,4 @@
-import {parseGuildRecruitmentPage,validateGuildRegistrationResult} from '../src/client/guild-recruitment-validation.mjs';
+import {GUILD_RECRUITMENT_PATH,guildRegistrationPath,parseGuildRecruitmentPage,validateGuildRegistrationResult} from '../src/client/guild-recruitment-validation.mjs';
 const GUILD_RECRUITMENT_IDENTIFIER=/^[a-z][a-z0-9-]{0,99}$/;
 export async function executeGuildRecruitment(currentTextClient,currentCommandArguments){
  const [currentActionName,...currentActionArguments]=currentCommandArguments;
@@ -10,7 +10,7 @@ export async function executeGuildRecruitment(currentTextClient,currentCommandAr
  if(currentActionName==='list'){
   const currentRequestTokens=currentTextClient.tokens;
   const currentRequestContext=JSON.stringify([currentGameState.me.id,currentGameState.generation,currentGameState.epoch,currentGameState.me.version]);
-  const currentResponsePage=parseGuildRecruitmentPage(await currentTextClient.request('/v1/game/guild-recruitments'));
+  const currentResponsePage=parseGuildRecruitmentPage(await currentTextClient.request(GUILD_RECRUITMENT_PATH));
   const currentLatestState=currentTextClient.state;
   if(currentTextClient.tokens!==currentRequestTokens||!currentLatestState
    ||currentRequestContext!==JSON.stringify([currentLatestState.me.id,currentLatestState.generation,currentLatestState.epoch,currentLatestState.me.version])
@@ -30,7 +30,7 @@ export async function executeGuildRecruitment(currentTextClient,currentCommandAr
    ||currentGameState.me.position?.column!==currentGuildBuilding.entrance?.column||currentGameState.me.position?.row!==currentGuildBuilding.entrance?.row)
    throw new Error('전투·조우를 종료하고 해당 길드회관 입구에서 등록하세요.');
  }
- return currentTextClient.command('/v1/game/guilds/'+currentFacilityIdentifier+'/registration',{registered:currentRegistrationEnabled},
+ return currentTextClient.command(guildRegistrationPath(currentFacilityIdentifier),{registered:currentRegistrationEnabled},
   ()=>`${currentCityIdentifier} 모집 후보 ${currentRegistrationEnabled?'등록':'해제'} 완료 · 기존 대여 계약은 유지됩니다.`,{
    includeRequestIdentifier:false,fetchStateAfterReceipt:true,
    validateCommandResponse:currentResponseRecord=>validateGuildRegistrationResult(currentResponseRecord,currentCityIdentifier,currentRegistrationEnabled),

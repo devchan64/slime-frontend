@@ -1,10 +1,14 @@
+import {GUILD_RECRUITMENT_PATH, guildRegistrationPath} from '../client/guild-recruitment-validation.mjs';
+import {GAME_ERROR_CODE} from '../client/gameContract';
 import {captureFacilitySessionContext, matchesFacilitySessionContext} from '../client/facilitySessionContext';
 import {useEffect,useRef,useState} from 'preact/hooks';
 import type {Client} from '../client/api';
 import {ApiError} from '../client/response';
-import {noticeText,type Notice} from '../client/notice';
+import {LocalizedError,noticeText,type Notice} from '../client/notice';
 import {parseGuildRecruitmentPage,validateGuildRegistrationResult,type GuildRecruitmentPage} from '../client/guildRecruitment';
 import {useTranslation} from '../i18n';
+
+const REGISTRATION_REFRESH_FAILED = 'guild.registrationRefreshFailed';
 
 export function GuildRecruitmentPanel({gameSessionClient,currentFacilityIdentifier,actionsAreDisabled,embeddedPanelEnabled=false}:{gameSessionClient:Client;currentFacilityIdentifier:string;actionsAreDisabled:boolean;embeddedPanelEnabled?:boolean}){
   const {t:translateRecruitmentText,locale:currentRecruitmentLocale}=useTranslation();
@@ -14,6 +18,7 @@ export function GuildRecruitmentPanel({gameSessionClient,currentFacilityIdentifi
   const [currentResultUncertain,setCurrentResultUncertain]=useState(false);
   const activePanelReference=useRef(false);
   const pendingRequestReference=useRef(false);
+  const confirmedRegistrationVersion = useRef<number | null>(null);
   const initialSessionReference = useRef(captureFacilitySessionContext(gameSessionClient));
   function recruitmentSessionMatches() {
     return activePanelReference.current && matchesFacilitySessionContext(gameSessionClient, initialSessionReference.current);
@@ -24,29 +29,52 @@ export function GuildRecruitmentPanel({gameSessionClient,currentFacilityIdentifi
     try{await currentRequestAction();}catch(currentRequestError){if(recruitmentSessionMatches())setCurrentRecruitmentNotice(currentRequestError as Error);}
     finally{pendingRequestReference.current=false;if(recruitmentSessionMatches())setCurrentRequestPending(false);}
   }
-  async function loadRecruitmentStatus(){await runRecruitmentRequest(async()=>{
-    const currentReceivedPage=parseGuildRecruitmentPage(await gameSessionClient.request('/v1/game/guild-recruitments'));
-    if(recruitmentSessionMatches()){setCurrentRegistrationPage(currentReceivedPage);setCurrentResultUncertain(false);}
-  });}
-  async function changeRecruitmentStatus(){await runRecruitmentRequest(async()=>{
-    if(!currentRegistrationPage||currentResultUncertain)return;
-    const currentRegistrationEnabled=!currentRegistrationPage.entries.some(currentRegistrationEntry=>currentRegistrationEntry.cityId===initialSessionReference.current.map);
-    try{
-      const currentChangeResponse=await gameSessionClient.request(`/v1/game/guilds/${encodeURIComponent(currentFacilityIdentifier)}/registration`,
-        {registered:currentRegistrationEnabled,expectedVersion:currentRegistrationPage.playerVersion});
-      validateGuildRegistrationResult(currentChangeResponse,initialSessionReference.current.map!,currentRegistrationEnabled);
-      if(!recruitmentSessionMatches())return;
-      // 변경 응답만으로 목록을 합성하지 않고 확정된 현재 등록을 조회한다.
-      const currentReceivedPage=parseGuildRecruitmentPage(await gameSessionClient.request('/v1/game/guild-recruitments'));
-      if(recruitmentSessionMatches()){setCurrentRegistrationPage(currentReceivedPage);setCurrentResultUncertain(false);}
-    }catch(currentChangeError){
-      if(recruitmentSessionMatches()){
-        setCurrentResultUncertain(!(currentChangeError instanceof ApiError)||currentChangeError.status>=500);
-        setCurrentRegistrationPage(null);
-      }
-      throw currentChangeError;
+  async function refreshRecruitmentPage() {
+    try {
+      const receivedRegistrationData = await gameSessionClient.request(GUILD_RECRUITMENT_PATH);
+      if (!recruitmentSessionMatches()) return;
+      const minimumPlayerVersion = Math.max(confirmedRegistrationVersion.current ?? 0, gameSessionClient.state?.me.version ?? 0);
+      const receivedRegistrationPage = parseGuildRecruitmentPage(receivedRegistrationData, minimumPlayerVersion);
+      setCurrentRegistrationPage(receivedRegistrationPage);
+      setCurrentResultUncertain(false);
+      confirmedRegistrationVersion.current = null;
+    } catch (registrationReadError) {
+      if (confirmedRegistrationVersion.current !== null) throw new LocalizedError(REGISTRATION_REFRESH_FAILED);
+      throw registrationReadError;
     }
-  });}
+  }
+
+  function loadRecruitmentStatus() {
+    return runRecruitmentRequest(refreshRecruitmentPage);
+  }
+
+  function changeRecruitmentStatus() {
+    return runRecruitmentRequest(async () => {
+      const currentCityIdentifier = initialSessionReference.current.map;
+      if (!currentCityIdentifier || !currentRegistrationPage || currentResultUncertain) return;
+      const requestedRegistrationState = !currentRegistrationPage.entries.some(
+        currentRegistrationEntry => currentRegistrationEntry.cityId === currentCityIdentifier,
+      );
+      try {
+        const currentChangeResponse = await gameSessionClient.request(guildRegistrationPath(currentFacilityIdentifier), {
+          registered: requestedRegistrationState, expectedVersion: currentRegistrationPage.playerVersion,
+        });
+        if (!recruitmentSessionMatches()) return;
+        validateGuildRegistrationResult(currentChangeResponse, currentCityIdentifier, requestedRegistrationState);
+        confirmedRegistrationVersion.current = currentChangeResponse.playerVersion;
+      } catch (registrationChangeError) {
+        if (recruitmentSessionMatches()) {
+          setCurrentResultUncertain(!(registrationChangeError instanceof ApiError)
+            || registrationChangeError.status >= 500 || registrationChangeError.code === GAME_ERROR_CODE.invalidResponse);
+          setCurrentRegistrationPage(null);
+        }
+        throw registrationChangeError;
+      }
+      setCurrentRegistrationPage(null);
+      setCurrentResultUncertain(false);
+      await refreshRecruitmentPage();
+    });
+  }
   useEffect(()=>{activePanelReference.current=true;return()=>{activePanelReference.current=false;};},[]);
   const initialEmbeddedRequest=useRef(false);
   useEffect(()=>{
