@@ -10,3 +10,6 @@ export function formatParcelListing(currentListingRecord:unknown,currentNameLoca
 export function validateParcelReceipt(currentReceiptRecord:unknown,currentParcelIdentifier:string,currentPlayerIdentifier:string,currentExpectedAttachments?:ParcelAttachment[]):{parcelId:string;playerId:string;facilityId:string;claimedAt:number;attachments:ParcelAttachment[]};
 
 export function validateNamedParcelListing(currentListingRecord:unknown,previousParcelEntry?:ParcelPageBoundary|null):ParcelListing;
+export function validateParcelClaimResult(receivedClaimResult:unknown,originalClaimContext:{
+  playerId:string;generation:number;parcelId:string;expectedVersion:number;attachments?:ParcelAttachment[];
+}):void;

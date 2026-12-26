@@ -169,3 +169,25 @@ test('소포 다음 페이지는 기준 ID를 제외하고 발송 시각과 같�
   assert.equal(currentTextClient.parcelListingReceiptContext.entries.length,100);
   assert.throws(()=>formatParcelListing({...currentNextPage,entries:[firstParcelPage.entries[0],earlierParcelRecord]}));
 });
+
+test('계정 소포의 수령처·상태 버전과 지급 시각이 유효한 경우에만 상태를 적용한다', async () => {
+  const currentAccountReceipt = {...createParcelReceipt(), storage:'ACCOUNT',facilityId:'account-storage'};
+  for (const invalidClaimPatch of [
+    {receipt:{...currentAccountReceipt,storage:'other'}},
+    {receipt:{...currentAccountReceipt,facilityId:'other'}},
+    {receipt:{...currentAccountReceipt,claimedAt:Number.MAX_VALUE}},
+    {state:{...createParcelState(),me:{...createParcelState().me,version:3}}},
+    {ok:false},
+  ]) {
+    const invalidParcelResult = {receipt:currentAccountReceipt,state:{...createParcelState(),cursor:2},...invalidClaimPatch};
+    const recoveredPlayerState = createParcelState();
+    recoveredPlayerState.me.version = 8;
+    const {currentTextClient,currentRequestEntries} = createParcelClient([invalidParcelResult,invalidParcelResult,
+      {receipt:currentAccountReceipt,state:recoveredPlayerState}]);
+    await assert.rejects(currentTextClient.execute('rewards parcels claim '+CURRENT_PARCEL_IDENTIFIER), /retry/);
+    assert.equal(currentTextClient.state.cursor,1);
+    assert.match(await currentTextClient.execute('retry'), /7P/);
+    assert.equal(currentTextClient.state.me.version,8);
+    assert.deepEqual(currentRequestEntries[2].body, {expectedVersion:4});
+  }
+});

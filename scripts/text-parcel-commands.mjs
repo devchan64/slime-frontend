@@ -1,6 +1,6 @@
 import {parcelListingPath, parcelClaimPath} from '../src/client/account-inventory-paths.mjs';
 import {PARCEL_NOTICE_PATH, validateParcelArrivalNotice} from '../src/client/parcel-notice.mjs';
-import {isParcelIdentifier,formatParcelListing,validateParcelAttachments,validateParcelReceipt} from '../src/client/parcel-validation.mjs';
+import {isParcelIdentifier,formatParcelListing,validateParcelAttachments,validateParcelClaimResult} from '../src/client/parcel-validation.mjs';
 export {formatParcelListing} from '../src/client/parcel-validation.mjs';
 const PARCEL_COMMAND_ACTION = {notice:'notice',list:'list',claim:'claim'};
 const PARCEL_DISPLAY_LOCALE = 'ko';
@@ -65,6 +65,7 @@ export async function executeParcelCommand(currentTextClient, currentCommandArgu
     return readParcelListing(currentTextClient, currentParcelIdentifier, currentListingContext);
   }
 
+  const originalPlayerGeneration = currentTextClient.state.generation;
   const verifiedParcelListing = currentTextClient.parcelListingReceiptContext;
   const currentExpectedAttachments = verifiedParcelListing?.context === currentListingContext
     ? verifiedParcelListing.entries.find(currentParcelEntry => currentParcelEntry.parcelId === currentParcelIdentifier)?.attachments
@@ -73,8 +74,11 @@ export async function executeParcelCommand(currentTextClient, currentCommandArgu
   return currentTextClient.command(parcelClaimPath(currentParcelIdentifier), {}, currentCommandResult =>
     '소포 수령 완료: ' + currentCommandResult.receipt.parcelId + ' · ' + validateParcelAttachments(currentCommandResult.receipt.attachments).join(', '), {
     includeRequestIdentifier:false,
-    validateCommandResponse(currentCommandResult) {
-      validateParcelReceipt(currentCommandResult?.receipt, currentParcelIdentifier, currentPlayerIdentifier, currentExpectedAttachments);
+    validateCommandResponse(currentCommandResult, originalClaimRequest) {
+      validateParcelClaimResult(currentCommandResult, {
+        playerId:currentPlayerIdentifier, generation:originalPlayerGeneration, parcelId:currentParcelIdentifier,
+        expectedVersion:originalClaimRequest.expectedVersion, attachments:currentExpectedAttachments,
+      });
     },
   });
 }

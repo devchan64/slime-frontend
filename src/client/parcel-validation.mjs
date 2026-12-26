@@ -1,5 +1,7 @@
 // 소포는 계정 보관함에서 조회하며 소포 ID 자체를 수령 재시도 키로 사용한다.
 const PARCEL_IDENTIFIER_PATTERN=/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
+const ACCOUNT_PARCEL_STORAGE = 'ACCOUNT';
+const ACCOUNT_PARCEL_FACILITY = 'account-storage';
 const PARCEL_FACILITY_PATTERN=/^[a-z][a-z0-9-]{0,99}$/;
 const PARCEL_ITEM_CATEGORIES=new Set(['material','collection','refined_material','consumable','equipment','skill_card']);
 function requireParcelCondition(currentConditionValue){if(!currentConditionValue)throw new Error('소포 응답 형식이 올바르지 않습니다.');}
@@ -121,14 +123,39 @@ export function formatParcelListing(currentListingRecord, currentNameLocale = nu
   return (currentOutputLines.join('\n') || '수령 가능한 소포가 없습니다.') + currentCursorText;
 }
 
-export function validateParcelReceipt(currentReceiptRecord,currentParcelIdentifier,currentPlayerIdentifier,currentExpectedAttachments){
- requireParcelCondition(currentReceiptRecord&&currentReceiptRecord.parcelId===currentParcelIdentifier&&currentReceiptRecord.playerId===currentPlayerIdentifier&&PARCEL_FACILITY_PATTERN.test(currentReceiptRecord.facilityId)&&Number.isFinite(currentReceiptRecord.claimedAt)&&currentReceiptRecord.claimedAt>=0);
- validateAttachmentEntries(currentReceiptRecord.attachments);
- if(currentExpectedAttachments!==undefined){
-  validateAttachmentEntries(currentExpectedAttachments);
-  const canonicalizeParcelAttachments=currentAttachmentEntries=>JSON.stringify(currentAttachmentEntries.map(currentAttachmentRecord=>
-   JSON.stringify(Object.keys(currentAttachmentRecord).sort().map(currentFieldName=>[currentFieldName,currentAttachmentRecord[currentFieldName]]))).sort());
-  requireParcelCondition(canonicalizeParcelAttachments(currentReceiptRecord.attachments)===canonicalizeParcelAttachments(currentExpectedAttachments));
- }
- return currentReceiptRecord;
+// 정렬한 사본을 비교해 첨부 순서는 무시하고 동일 품목의 중복 개수는 보존한다.
+function canonicalParcelAttachments(currentAttachmentEntries) {
+  return JSON.stringify(currentAttachmentEntries.map(currentAttachmentRecord =>
+    JSON.stringify(Object.keys(currentAttachmentRecord).sort().map(currentFieldName =>
+      [currentFieldName, currentAttachmentRecord[currentFieldName]]))).sort());
+}
+
+export function validateParcelReceipt(currentReceiptRecord, currentParcelIdentifier, currentPlayerIdentifier, currentExpectedAttachments) {
+  requireParcelCondition(currentReceiptRecord && isParcelIdentifier(currentParcelIdentifier)
+    && currentReceiptRecord.parcelId === currentParcelIdentifier && currentReceiptRecord.playerId === currentPlayerIdentifier
+    && typeof currentReceiptRecord.facilityId === 'string' && PARCEL_FACILITY_PATTERN.test(currentReceiptRecord.facilityId)
+    && Number.isFinite(currentReceiptRecord.claimedAt) && currentReceiptRecord.claimedAt >= 0
+    && Number.isFinite(new Date(currentReceiptRecord.claimedAt * 1000).getTime()));
+  // 이전 길드 영수증에는 storage가 없다. 계정 수령처가 명시되면 두 필드 모두 확인한다.
+  if (Object.hasOwn(currentReceiptRecord, 'storage') || currentReceiptRecord.facilityId === ACCOUNT_PARCEL_FACILITY) {
+    requireParcelCondition(currentReceiptRecord.storage === ACCOUNT_PARCEL_STORAGE
+      && currentReceiptRecord.facilityId === ACCOUNT_PARCEL_FACILITY);
+  }
+  validateAttachmentEntries(currentReceiptRecord.attachments);
+  if (currentExpectedAttachments !== undefined) {
+    validateAttachmentEntries(currentExpectedAttachments);
+    requireParcelCondition(canonicalParcelAttachments(currentReceiptRecord.attachments) === canonicalParcelAttachments(currentExpectedAttachments));
+  }
+  return currentReceiptRecord;
+}
+
+// 같은 소포의 재수령은 저장한 영수증과 조회 시점의 상태를 반환한다. 버전은 최초 요청 이후에도 오를 수 있다.
+export function validateParcelClaimResult(receivedClaimResult, originalClaimContext) {
+  const receivedPlayerState = receivedClaimResult?.state;
+  requireParcelCondition(receivedPlayerState?.me?.id === originalClaimContext.playerId
+    && receivedPlayerState.generation === originalClaimContext.generation
+    && Number.isSafeInteger(receivedPlayerState.me.version)
+    && receivedPlayerState.me.version >= originalClaimContext.expectedVersion
+    && (!Object.hasOwn(receivedClaimResult, 'ok') || receivedClaimResult.ok === true));
+  validateParcelReceipt(receivedClaimResult.receipt, originalClaimContext.parcelId, originalClaimContext.playerId, originalClaimContext.attachments);
 }

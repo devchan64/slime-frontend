@@ -4,9 +4,10 @@ import {useEffect,useRef,useState} from 'preact/hooks';
 import type {Client} from '../client/api';
 import {isCommandOutcomeUncertain} from '../client/response';
 import {noticeText,type Notice} from '../client/notice';
-import {PARCEL_ATTACHMENT_KIND,validateNamedParcelListing,validateParcelReceipt,type ParcelListing,type ParcelPageBoundary,type ParcelAttachment} from '../client/parcel-validation.mjs';
+import {PARCEL_ATTACHMENT_KIND,validateNamedParcelListing,validateParcelClaimResult,type ParcelListing,type ParcelPageBoundary,type ParcelAttachment} from '../client/parcel-validation.mjs';
 import {useTranslation} from '../i18n';
 
+const PARCEL_CLAIM_NOTICE = {expired:'parcels.expired', received:'parcels.received'};
 const PARCEL_EXPIRATION_REFRESH_MILLISECONDS=1000;
 
 export function ParcelPanel({gameSessionClient,actionsAreDisabled}:{gameSessionClient:Client;actionsAreDisabled:boolean}){
@@ -35,28 +36,59 @@ export function ParcelPanel({gameSessionClient,actionsAreDisabled}:{gameSessionC
   }catch(currentRequestError){if(parcelContextMatches())setCurrentParcelNotice(currentRequestError as Error);}
   finally{currentPendingReference.current=false;if(parcelContextMatches())setCurrentRequestPending(false);}
  }
- async function claimParcelEntry(currentParcelIdentifier:string){
-  if(actionsAreDisabled||currentPendingReference.current||!parcelContextMatches()||(!currentOriginalRequest.current&&!currentParcelListing))return;
-  if(!currentOriginalRequest.current){
-   const currentSelectedParcel=currentParcelListing!.entries.find(currentParcelEntry=>currentParcelEntry.parcelId===currentParcelIdentifier);
-   if(!currentSelectedParcel||currentSelectedParcel.expiresAt<=readParcelServerTime()){setCurrentDisplayTime(readParcelServerTime());setCurrentParcelNotice({key:'parcels.expired'});return;}
-  }
-  const currentRequestRecord=currentOriginalRequest.current??{parcelId:currentParcelIdentifier,expectedVersion:currentParcelListing!.playerVersion,attachments:structuredClone(currentParcelListing!.entries.find(currentParcelEntry=>currentParcelEntry.parcelId===currentParcelIdentifier)!.attachments)};
-  if(currentRequestRecord.parcelId!==currentParcelIdentifier)return;
-  currentOriginalRequest.current=currentRequestRecord;currentPendingReference.current=true;setCurrentRequestPending(true);setCurrentParcelNotice('');
-  try{
-   const currentResponseRecord=await gameSessionClient.request(parcelClaimPath(currentParcelIdentifier),{expectedVersion:currentRequestRecord.expectedVersion});
-   validateParcelReceipt(currentResponseRecord.receipt,currentParcelIdentifier,gameSessionClient.state!.me.id,currentRequestRecord.attachments);
-   if(currentResponseRecord.state?.me?.id!==gameSessionClient.state?.me.id||currentResponseRecord.state?.generation!==gameSessionClient.state?.generation)throw new Error('소포 수령 응답의 플레이어·세션이 다릅니다.');
-   if(!parcelContextMatches())return;
-   gameSessionClient.accept(currentResponseRecord.state);
-   currentOriginalRequest.current=null;setCurrentUncertainParcel(null);setCurrentParcelListing(null);setCurrentParcelNotice({key:'parcels.received'});
-  }catch(currentRequestError){if(parcelContextMatches()){
-   const currentOutcomeUncertain=isCommandOutcomeUncertain(currentRequestError);
-   setCurrentUncertainParcel(currentOutcomeUncertain?currentParcelIdentifier:null);
-   if(!currentOutcomeUncertain){currentOriginalRequest.current=null;setCurrentParcelListing(null);}
-   setCurrentParcelNotice(currentRequestError as Error);
-  }}finally{currentPendingReference.current=false;if(parcelContextMatches())setCurrentRequestPending(false);}
+ function prepareParcelClaim(selectedParcelIdentifier:string) {
+   const pendingParcelClaim = currentOriginalRequest.current;
+   if (pendingParcelClaim) return pendingParcelClaim.parcelId === selectedParcelIdentifier ? pendingParcelClaim : null;
+   const selectedParcelEntry = currentParcelListing?.entries.find(currentParcelEntry => currentParcelEntry.parcelId === selectedParcelIdentifier);
+   if (!currentParcelListing || !selectedParcelEntry) return null;
+   const estimatedServerTime = readParcelServerTime();
+   if (selectedParcelEntry.expiresAt <= estimatedServerTime) {
+     setCurrentDisplayTime(estimatedServerTime);
+     setCurrentParcelNotice({key:PARCEL_CLAIM_NOTICE.expired});
+     return null;
+   }
+   if (!canUseCostumes(gameSessionClient.state?.me)
+       && selectedParcelEntry.attachments.some(currentAttachmentEntry => currentAttachmentEntry.kind === PARCEL_ATTACHMENT_KIND.costume)) return null;
+   return {
+     parcelId:selectedParcelIdentifier, expectedVersion:currentParcelListing.playerVersion,
+     attachments:structuredClone(selectedParcelEntry.attachments),
+   };
+ }
+
+ async function claimParcelEntry(currentParcelIdentifier:string) {
+   if (actionsAreDisabled || currentPendingReference.current || !parcelContextMatches()) return;
+   const originalClaimRequest = prepareParcelClaim(currentParcelIdentifier);
+   const originalPlayerState = gameSessionClient.state;
+   if (!originalClaimRequest || !originalPlayerState) return;
+   currentOriginalRequest.current = originalClaimRequest;
+   currentPendingReference.current = true;
+   setCurrentRequestPending(true);
+   setCurrentParcelNotice('');
+   try {
+     const receivedClaimResult = await gameSessionClient.request(parcelClaimPath(originalClaimRequest.parcelId),
+       {expectedVersion:originalClaimRequest.expectedVersion});
+     if (!parcelContextMatches()) return;
+     validateParcelClaimResult(receivedClaimResult, {
+       ...originalClaimRequest, playerId:originalPlayerState.me.id, generation:originalPlayerState.generation,
+     });
+     gameSessionClient.accept(receivedClaimResult.state);
+     currentOriginalRequest.current = null;
+     setCurrentUncertainParcel(null);
+     setCurrentParcelListing(null);
+     setCurrentParcelNotice({key:PARCEL_CLAIM_NOTICE.received});
+   } catch (parcelClaimError) {
+     if (!parcelContextMatches()) return;
+     const claimOutcomeUncertain = isCommandOutcomeUncertain(parcelClaimError);
+     setCurrentUncertainParcel(claimOutcomeUncertain ? currentParcelIdentifier : null);
+     if (!claimOutcomeUncertain) {
+       currentOriginalRequest.current = null;
+       setCurrentParcelListing(null);
+     }
+     setCurrentParcelNotice(parcelClaimError as Error);
+   } finally {
+     currentPendingReference.current = false;
+     if (parcelContextMatches()) setCurrentRequestPending(false);
+   }
  }
  function loadNextParcelPage() {
    const lastParcelEntry = currentParcelListing?.entries.at(-1);
