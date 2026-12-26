@@ -1,3 +1,4 @@
+import {battleSporeNotices} from "../client/battleSporeNotice";
 import {type BattleOverlayMode, ACTIVE_BATTLE_STATUS, PREPARING_BATTLE_STATUS, PHYSICAL_ACTIVITY_SKILL, BATTLE_ACTION_TYPE} from '../client/gameContract';
 import {reachableBattlePath} from '../client/battleMovement';
 import {AP_BATTLE_VERSION, attackHint, battleAttackOptions, LONGSWORD_SKILL_IDS, selectBattleAttack} from '../client/battleAttacks';
@@ -242,6 +243,11 @@ export function BattlePanel({ me, battle, actor, selected, disabled, select, exe
     {wards.length > 0 && <p class="battle-action-hint">
       {wards.some(unit => unit.swarm) ? t('battle.swarmLinks') : t('battle.wardActive')}
     </p>}
+    {battle.status === ACTIVE_BATTLE_STATUS && battleSporeNotices(battle.units).map(currentSporeNotice => (
+      <p key={currentSporeNotice.id} class="battle-action-hint battle-danger" role="status">
+        {t(currentSporeNotice.key, currentSporeNotice.noticeParameters)}
+      </p>
+    ))}
     {threats.map(unit => <p key={unit.id} class="battle-action-hint battle-danger" role="status">
       {t('battle.nextSwing', {name: unit.name, cells: (unit.dangerCells ?? []).map(cell => `(${cell.column}, ${cell.row})`).join(' · ')})}
     </p>)}

@@ -31,6 +31,8 @@ export type Unit = Appearance & {
   ward?: boolean;
   swarm?: boolean;
   dangerCells?: Position[];
+  sporePhase?: import("./battleSporeNotice").BattleSporePhase;
+  sporePoisonActions?: number;
   storyCompanion?: string;
   storyCombatRole?: 'defender' | 'attacker' | 'guardOnly' | 'combatant';
   automaticPlay?: boolean;

@@ -277,3 +277,6 @@ depotFloorHelp: "The grid on the wooden floor marks the battle area. Select Move
 wardActive: 'Destroy the ward to reduce the enemy leader’s defense.'
 swarmLinks: 'Destroy every link. When a link hits a target on a red tile, the link recovers half the HP the target loses.'
 nextSwing: '{name} will strike one red tile on the next turn. {cells}'
+sporeWarning: "The caps on {name} are swelling. After the attacker acts again, spores will be released. Stay at least two tiles away."
+sporeReady: '{name} will release spores on its next action. Stay at least two tiles away.'
+sporePoison: '{name} is poisoned. Lose 2 HP after each action. Actions remaining: {count}'
