@@ -1,3 +1,4 @@
+import {acknowledgeReceivedMessages, createMessageNoticeReader} from './directMessageSync';
 import {protagonistName} from '../client/protagonist';
 import { chatSender } from './chatSender';
 import {useEffect,useMemo,useRef,useState} from 'preact/hooks';
@@ -18,6 +19,7 @@ export function DirectMessages({currentGameClient,currentGameState}:{currentGame
     ()=>currentGameClient.tokens&&currentGameClient.state?{playerId:currentGameClient.state.me.id,generation:currentGameClient.state.generation}:null
   ),[currentGameClient,currentGameState.me.id,currentGameState.generation]);
   const currentComponentAlive=useRef(true);
+  const pendingPanelAction = useRef(false);
   const currentHistoryRevision=useRef(0);
   const currentAcknowledgedIdentifiers=useRef(new Set<string>());
   const currentRefreshHistory=useRef<(()=>Promise<void>)|null>(null);
@@ -35,17 +37,19 @@ export function DirectMessages({currentGameClient,currentGameState}:{currentGame
   const [currentSendConfirmed,setCurrentSendConfirmed]=useState(false);
   const [currentNoticeCount,setCurrentNoticeCount]=useState<number|null>(null);
   const [currentNoticeFailed,setCurrentNoticeFailed]=useState(false);
+  const readLatestNotice = useMemo(() => createMessageNoticeReader(currentMessageClient, currentNoticeCount => {
+    setCurrentNoticeCount(currentNoticeCount);
+    setCurrentNoticeFailed(currentNoticeCount === null);
+  }), [currentMessageClient]);
   const currentSelectedPeer=currentHistoryPage?.peer.playerId;
   useEffect(()=>{
     currentComponentAlive.current=true;
     let currentNoticeTimer:ReturnType<typeof setTimeout>;
     let currentPreviousPending:PendingDirectMessage|null=null;
     async function refreshDirectMessageNotice(){
-      try{
-        const currentNoticeResponse=await currentMessageClient.readDirectMessageNotice();
-        if(currentComponentAlive.current){setCurrentNoticeCount(currentNoticeResponse.count);setCurrentNoticeFailed(false);await currentRefreshHistory.current?.();}
-      }catch{
-        if(currentComponentAlive.current){setCurrentNoticeCount(null);setCurrentNoticeFailed(true);}
+      try {
+        const receivedCurrentNotice = await readLatestNotice(() => currentComponentAlive.current);
+        if (receivedCurrentNotice && !pendingPanelAction.current) await currentRefreshHistory.current?.();
       }finally{
         if(currentComponentAlive.current)currentNoticeTimer=setTimeout(refreshDirectMessageNotice,DIRECT_MESSAGE_NOTICE_INTERVAL);
       }
@@ -79,16 +83,13 @@ export function DirectMessages({currentGameClient,currentGameState}:{currentGame
         const currentReceivedHistory=await currentMessageClient.readDirectMessageHistory(currentSelectedPeer!);
         if(!isCurrentHistoryRefresh())return;
         setCurrentHistoryPage(currentReceivedHistory);
-        const currentReceivedIdentifiers=currentReceivedHistory.entries.filter(currentMessageEntry=>currentMessageEntry.recipientId===currentGameState.me.id).map(currentMessageEntry=>currentMessageEntry.messageId);
-        const currentUnconfirmedIdentifiers=currentReceivedIdentifiers.filter(currentMessageIdentifier=>!currentAcknowledgedIdentifiers.current.has(currentMessageIdentifier));
-        if(currentUnconfirmedIdentifiers.length){
-          await currentMessageClient.acknowledgeDirectMessages(currentUnconfirmedIdentifiers);
-          if(!isCurrentHistoryRefresh())return;
-          const currentNoticeResponse=await currentMessageClient.readDirectMessageNotice();
-          if(!isCurrentHistoryRefresh())return;
-          setCurrentNoticeCount(currentNoticeResponse.count);setCurrentNoticeFailed(false);
-        }
-        currentAcknowledgedIdentifiers.current=new Set(currentReceivedIdentifiers);
+        const currentSyncResult = await acknowledgeReceivedMessages(
+          currentMessageClient, currentReceivedHistory.entries, currentGameState.me.id, currentAcknowledgedIdentifiers.current,
+        );
+        if (!isCurrentHistoryRefresh()) return;
+        currentAcknowledgedIdentifiers.current = currentSyncResult.acknowledgedMessageIds;
+        if (currentSyncResult.shouldRefreshNotice) await readLatestNotice(isCurrentHistoryRefresh);
+        if (!isCurrentHistoryRefresh()) return;
         setCurrentHistoryRefreshFailed(false);
       }catch{if(isCurrentHistoryRefresh())setCurrentHistoryRefreshFailed(true);}
     }
@@ -96,11 +97,30 @@ export function DirectMessages({currentGameClient,currentGameState}:{currentGame
     return ()=>{currentRefreshStopped=true;currentRefreshHistory.current=null;};
   },[currentMessageClient,currentPanelOpen,currentSelectedPeer,currentHistoryCursor,currentRequestBusy,currentHistoryRevision.current]);
   async function runDirectMessageAction(currentActionFunction:()=>Promise<void>){
-    if(currentRequestBusy)return;
-    currentHistoryRevision.current++;setCurrentRequestBusy(true);setCurrentErrorValue(null);setCurrentSendConfirmed(false);
-    try{await currentActionFunction();}
-    catch(currentRequestError){if(currentComponentAlive.current)setCurrentErrorValue(currentRequestError instanceof Error?currentRequestError:new Error(String(currentRequestError)));}
-    finally{if(currentComponentAlive.current){setCurrentRequestBusy(false);try{setCurrentPendingSend(currentMessageClient.readPendingDirectMessage());}catch{setCurrentPendingSend(null);}}}
+    // 다시 렌더링되기 전의 연속 제출도 한 번만 처리한다.
+    if (pendingPanelAction.current || !currentComponentAlive.current) return;
+    pendingPanelAction.current = true;
+    currentHistoryRevision.current++;
+    setCurrentRequestBusy(true);
+    setCurrentErrorValue(null);
+    setCurrentSendConfirmed(false);
+    try {
+      await currentActionFunction();
+    } catch (currentRequestError) {
+      if (currentComponentAlive.current) {
+        setCurrentErrorValue(currentRequestError instanceof Error ? currentRequestError : new Error(String(currentRequestError)));
+      }
+    } finally {
+      pendingPanelAction.current = false;
+      if (currentComponentAlive.current) {
+        setCurrentRequestBusy(false);
+        try {
+          setCurrentPendingSend(currentMessageClient.readPendingDirectMessage());
+        } catch {
+          setCurrentPendingSend(null);
+        }
+      }
+    }
   }
   async function loadDirectMessageHistory(currentPeerIdentifier:string,currentBeforeSequence:string|null=null){
     const currentCapturedRevision=currentHistoryRevision.current;
@@ -109,12 +129,12 @@ export function DirectMessages({currentGameClient,currentGameState}:{currentGame
     if(!isCurrentHistoryRequest())return;
     setCurrentHistoryPage(currentReceivedHistory);setCurrentPeerInput(currentPeerIdentifier);setCurrentHistoryCursor(currentBeforeSequence);setCurrentHistoryRefreshFailed(false);
     currentAcknowledgedIdentifiers.current=new Set();
-    const currentReceivedIdentifiers=currentReceivedHistory.entries.filter(currentMessageEntry=>currentMessageEntry.recipientId===currentGameState.me.id).map(currentMessageEntry=>currentMessageEntry.messageId);
-    if(currentReceivedIdentifiers.length)await currentMessageClient.acknowledgeDirectMessages(currentReceivedIdentifiers);
-    if(!isCurrentHistoryRequest())return;
-    currentAcknowledgedIdentifiers.current=new Set(currentReceivedIdentifiers);
-    const currentNoticeResponse=await currentMessageClient.readDirectMessageNotice();
-    if(isCurrentHistoryRequest()){setCurrentNoticeCount(currentNoticeResponse.count);setCurrentNoticeFailed(false);}
+    const currentSyncResult = await acknowledgeReceivedMessages(
+      currentMessageClient, currentReceivedHistory.entries, currentGameState.me.id, currentAcknowledgedIdentifiers.current,
+    );
+    if (!isCurrentHistoryRequest()) return;
+    currentAcknowledgedIdentifiers.current = currentSyncResult.acknowledgedMessageIds;
+    await readLatestNotice(isCurrentHistoryRequest);
   }
   async function loadDirectMessageConversations(currentBeforeSequence:string|null=null){
     const currentReceivedPage=await currentMessageClient.listDirectMessageConversations(currentBeforeSequence);

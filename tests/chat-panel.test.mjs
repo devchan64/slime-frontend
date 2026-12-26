@@ -80,3 +80,48 @@ test('스토리 전환 중 이전 스토리이나 스토리 미상의 슬롯 응
   assert.equal(matchesSaveSeason('second','second'),true);
   assert.equal(matchesSaveSeason(undefined,undefined),true);
 });
+
+const messageSyncBundle = await build({
+  entryPoints:['src/ui/directMessageSync.ts'],bundle:true,write:false,format:'esm',platform:'node',
+});
+const {createMessageNoticeReader,acknowledgeReceivedMessages} = await import(
+  `data:text/javascript;base64,${Buffer.from(messageSyncBundle.outputFiles[0].text).toString('base64')}`
+);
+
+test('수신 확인 뒤 도착한 이전 알림 성공이나 실패는 최신 미확인 건수를 덮지 않는다',async()=>{
+  for (const previousRequestFails of [false,true]) {
+    const pendingNoticeRequests=[];
+    const displayedNoticeCounts=[];
+    const readLatestNotice=createMessageNoticeReader({
+      readDirectMessageNotice:()=>new Promise((resolveNoticeRequest,rejectNoticeRequest)=>pendingNoticeRequests.push({resolve:resolveNoticeRequest,reject:rejectNoticeRequest})),
+    },currentNoticeCount=>displayedNoticeCounts.push(currentNoticeCount));
+    const previousNoticeRequest=readLatestNotice(()=>true);
+    const updatedNoticeRequest=readLatestNotice(()=>true);
+    pendingNoticeRequests[1].resolve({count:0});
+    await updatedNoticeRequest;
+    if(previousRequestFails) pendingNoticeRequests[0].reject(new Error('지연 실패'));
+    else pendingNoticeRequests[0].resolve({count:2});
+    await previousNoticeRequest;
+    const closedPanelRequest=readLatestNotice(()=>false);
+    pendingNoticeRequests[2].resolve({count:1});
+    await closedPanelRequest;
+    assert.deepEqual(displayedNoticeCounts,[0]);
+  }
+});
+
+test('개인 대화는 받은 메시지 중 영수증에 빠진 ID만 다음 갱신에서 다시 확인한다',async()=>{
+  const submittedMessageGroups=[];
+  const currentMessageClient={acknowledgeDirectMessages:async currentMessageIds=>{
+    submittedMessageGroups.push(currentMessageIds);
+    return {messageIds:[currentMessageIds[0]]};
+  }};
+  const currentHistoryEntries=['friend','hero','hero','hero'].map((currentRecipientId,currentMessageIndex)=>({messageId:String(currentMessageIndex+1),recipientId:currentRecipientId}));
+  let acknowledgedMessageIds=new Set(['2','7']);
+  for (const shouldRefreshNotice of [true,true,false]) {
+    const currentSyncResult=await acknowledgeReceivedMessages(currentMessageClient,currentHistoryEntries,'hero',acknowledgedMessageIds);
+    assert.equal(currentSyncResult.shouldRefreshNotice,shouldRefreshNotice);
+    acknowledgedMessageIds=currentSyncResult.acknowledgedMessageIds;
+  }
+  assert.deepEqual(submittedMessageGroups,[['3','4'],['4']]);
+  assert.deepEqual([...acknowledgedMessageIds],['2','3','4']);
+});
