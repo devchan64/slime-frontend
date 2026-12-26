@@ -60,6 +60,7 @@ export function validateSkillCardCommandResponse(currentCommandResult,currentExp
  const currentCommandReceipt=currentCommandResult?.receipt;
  requireCardResponseCondition(currentReturnedState?.protocolVersion===2&&currentReturnedState?.me?.id===currentExpectedCommand.playerId
   &&currentReturnedState.generation===currentExpectedCommand.generation
+  &&currentReturnedState.epoch===currentExpectedCommand.epoch
   &&['epoch','cursor'].every(currentFieldName=>Number.isSafeInteger(currentReturnedState[currentFieldName])&&currentReturnedState[currentFieldName]>=0)
   &&Number.isSafeInteger(currentReturnedState.me.version)
   &&currentCommandReceipt&&SKILL_CARD_UUID_PATTERN.test(currentCommandReceipt.requestId)&&currentCommandReceipt.requestId===currentExpectedCommand.requestId

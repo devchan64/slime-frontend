@@ -14,7 +14,7 @@ test('스킬카드 보관과 영수증의 소유자·결제·소비 계약을 �
   assert.throws(()=>parseSkillCardInventory({...currentCardResponse,cards:[{...currentCardEntry,...currentInvalidPatch}]}));
  }
  const currentCommandIdentity={kind:'purchase',cardId:currentCardEntry.cardId,facilityId:'iseulon-bookshop',definitionVersion:1,priceP:100};
- const currentExpectedCommand={playerId:'hero',generation:1,expectedVersion:2,requestId:'00000000-0000-4000-8000-000000000001',command:currentCommandIdentity};
+ const currentExpectedCommand={playerId:'hero',generation:1,epoch:1,expectedVersion:2,requestId:'00000000-0000-4000-8000-000000000001',command:currentCommandIdentity};
  const currentCommandResponse={state:{protocolVersion:2,generation:1,epoch:1,cursor:2,me:{id:'hero',version:3}},receipt:{requestId:currentExpectedCommand.requestId,command:currentCommandIdentity,
   completedAt:100,result:{cardId:currentCardEntry.cardId,priceP:100,storage:'ACCOUNT',expiresAt:null}}};
  validateSkillCardCommandResponse(currentCommandResponse,currentExpectedCommand);
@@ -22,6 +22,8 @@ test('스킬카드 보관과 영수증의 소유자·결제·소비 계약을 �
   assert.throws(()=>validateSkillCardCommandResponse({...currentCommandResponse,...conflictingResponseFields},currentExpectedCommand));
  }
  for(const currentMutationAction of [
+  currentResponseValue=>currentResponseValue.state.epoch=99,
+  currentResponseValue=>currentResponseValue.state.epoch=0,
   currentResponseValue=>currentResponseValue.state.me.version=2,
   currentResponseValue=>currentResponseValue.state.me.version=4,
   currentResponseValue=>currentResponseValue.receipt.result.priceP=99,currentResponseValue=>currentResponseValue.state.me.id='other',

@@ -15,4 +15,4 @@ export type PreparedSkillCardCommand = {
 export function prepareSkillCardPurchase(facilityIdentifier:string, selectedCatalogCard:SkillCardCatalogEntry):PreparedSkillCardCommand;
 export function prepareSkillCardUse(selectedStoredCard:StoredSkillCardEntry):PreparedSkillCardCommand;
 export function parseSkillCardInventory(currentResponseValue:unknown, options?:{requireShopCatalog:boolean}):SkillCardInventoryResponse;
-export function validateSkillCardCommandResponse(currentCommandResult:unknown,currentExpectedCommand:{playerId:string;generation:number;expectedVersion:number;requestId:string;command:SkillCardCommandIdentity;grantsSkill?:string}):void;
+export function validateSkillCardCommandResponse(currentCommandResult:unknown,currentExpectedCommand:{playerId:string;generation:number;epoch:number;expectedVersion:number;requestId:string;command:SkillCardCommandIdentity;grantsSkill?:string}):void;

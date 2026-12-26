@@ -12,7 +12,7 @@ import {noticeText,type Notice} from '../client/notice';
 import {useTranslation} from '../i18n';
 
 const CARD_REFRESH_FAILED = 'cards.refreshFailed';
-type PendingSkillCardCommand=PreparedSkillCardCommand & {payload:SkillCardRequestPayload};
+type PendingSkillCardCommand=PreparedSkillCardCommand & {epoch:number;payload:SkillCardRequestPayload};
 
 export function SkillCardPanel({gameSessionClient,currentFacilityIdentifier,actionsAreDisabled}:{gameSessionClient:Client;currentFacilityIdentifier?:string;actionsAreDisabled:boolean}){
  const {t:translateCardText,locale:currentCardLocale}=useTranslation();
@@ -68,9 +68,10 @@ export function SkillCardPanel({gameSessionClient,currentFacilityIdentifier,acti
   if(currentPendingReference.current||confirmedCardChange.current||!allowsCardMutationRequest())return;
   if(currentNewCommand&&currentCommandReference.current)return;
   let currentPendingCommand=currentCommandReference.current;
-  if(currentNewCommand && currentCardInventory){
+  if(currentNewCommand && currentCardInventory && gameSessionClient.state){
    currentPendingCommand={
     ...currentNewCommand,
+    epoch:gameSessionClient.state.epoch,
     payload:{...currentNewCommand.payload, requestId:crypto.randomUUID(), expectedVersion:cardCommandVersion(currentCardInventory)},
    };
   }
@@ -80,7 +81,7 @@ export function SkillCardPanel({gameSessionClient,currentFacilityIdentifier,acti
   try{
    const currentCommandResponse=await gameSessionClient.request(currentPendingCommand.path,currentPendingCommand.payload);
    if(!matchesCardSessionContext())return;
-   validateSkillCardCommandResponse(currentCommandResponse,{playerId:currentRequestState.me.id,generation:currentRequestState.generation,
+   validateSkillCardCommandResponse(currentCommandResponse,{playerId:currentRequestState.me.id,generation:currentRequestState.generation,epoch:currentPendingCommand.epoch,
     expectedVersion:currentPendingCommand.payload.expectedVersion,requestId:currentPendingCommand.payload.requestId,command:currentPendingCommand.identity,grantsSkill:currentPendingCommand.grantsSkill});
    gameSessionClient.accept(currentCommandResponse.state);
    confirmedCardChange.current={

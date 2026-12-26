@@ -76,6 +76,7 @@ export async function executeSkillCardCommand(currentTextClient, currentCommandA
  if(!currentSelectedCard||currentSelectedCard.learned)throw new Error('조회한 목록에서 미습득 스킬카드를 선택하세요.');
  if(currentActionName===SKILL_CARD_ACTION.buy&&(!currentSavedQuote.facilityId||currentSelectedCard.owned))throw new Error('서점 목록에서 보관 중이지 않은 카드를 선택하세요.');
  if(currentActionName===SKILL_CARD_ACTION.use&&currentSelectedCard.currentLiteracy<currentSelectedCard.literacyRequired)throw new Error('카드 사용에 필요한 문해 레벨이 부족합니다.');
+ const originalCommandEpoch = currentGameState.epoch;
  const preparedCardCommand = currentActionName===SKILL_CARD_ACTION.buy
    ? prepareSkillCardPurchase(currentSavedQuote.facilityId, currentSelectedCard)
    : prepareSkillCardUse(currentSelectedCard);
@@ -84,7 +85,7 @@ export async function executeSkillCardCommand(currentTextClient, currentCommandA
   `${currentSelectedCard.nameTranslations.ko} · ${currentActionName===SKILL_CARD_ACTION.buy?'구매 완료 · 계정 보관함 지급':'소모 완료 · 스킬 습득'}`),{
   includeRequestIdentifier:true,
   validateCommandResponse:(currentCommandResult,currentRequestBody)=>validateSkillCardCommandResponse(currentCommandResult,{
-   playerId:currentGameState.me.id,generation:currentGameState.generation,expectedVersion:currentRequestBody.expectedVersion,requestId:currentRequestBody.requestId,
+   playerId:currentGameState.me.id,generation:currentGameState.generation,epoch:originalCommandEpoch,expectedVersion:currentRequestBody.expectedVersion,requestId:currentRequestBody.requestId,
    command:preparedCardCommand.identity,grantsSkill:preparedCardCommand.grantsSkill,
   }),
  });
