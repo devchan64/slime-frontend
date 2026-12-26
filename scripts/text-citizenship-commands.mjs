@@ -4,31 +4,33 @@ import {canUseFieldFacility, captureFacilityQuoteContext, matchesFacilityQuoteCo
 import {guildFacilityPaths} from '../src/client/facility-trade-paths.mjs';
 import {validateCitizenshipSummary} from '../src/client/citizenship-summary-validation.mjs';
 // 시민권 발급은 길드 현장 견적을 확인한 뒤 기존 명령 계약으로 확정한다.
+export const CITIZENSHIP_COMMAND_ACTION = {list:'list',guilds:'guilds',quote:'quote',buy:'buy'};
+const GUILD_FACILITY_KIND = 'guild';
 const CITIZENSHIP_IDENTIFIER_PATTERN=/^[a-z][a-z0-9-]{0,99}$/;
 function readCitizenshipGuilds(currentGameState){
  const currentBuildingEntries=currentGameState?.map?.buildings;
  if(!Array.isArray(currentBuildingEntries))throw new Error('건물 목록이 없습니다. state로 최신 상태를 확인하세요.');
- return currentBuildingEntries.filter(currentBuildingEntry=>currentBuildingEntry.facilityKind==='guild').map(currentBuildingEntry=>{
+ return currentBuildingEntries.filter(currentBuildingEntry=>currentBuildingEntry.facilityKind===GUILD_FACILITY_KIND).map(currentBuildingEntry=>{
   if(typeof currentBuildingEntry.facilityId!=='string'||!CITIZENSHIP_IDENTIFIER_PATTERN.test(currentBuildingEntry.facilityId)||typeof currentBuildingEntry.name!=='string'
    ||![currentBuildingEntry.entrance?.column,currentBuildingEntry.entrance?.row].every(currentCoordinateValue=>Number.isSafeInteger(currentCoordinateValue)&&currentCoordinateValue>=0))throw new Error('길드 정보가 올바르지 않습니다.');
   return currentBuildingEntry;
  });
 }
 export async function executeCitizenshipCommand(currentTextClient,currentCommandArguments){
- if(currentCommandArguments.length===1&&currentCommandArguments[0]==='list'){
+ if(currentCommandArguments.length===1&&currentCommandArguments[0]===CITIZENSHIP_COMMAND_ACTION.list){
   await currentTextClient.snapshot();
   return formatCitizenshipSummary(currentTextClient.state.me.citizenshipSummary,currentTextClient.state.serverTime);
  }
  const currentGameState=currentTextClient.state;
- if(currentCommandArguments.length===1&&currentCommandArguments[0]==='guilds')return readCitizenshipGuilds(currentGameState).map(currentGuildEntry=>currentGuildEntry.name.replace(/[\u0000-\u001f\u007f-\u009f]/g,' ')+' ['+currentGuildEntry.facilityId+'] 입구 ('+currentGuildEntry.entrance.column+','+currentGuildEntry.entrance.row+')').join('\n')||'현재 맵에 모험가 길드가 없습니다.';
+ if(currentCommandArguments.length===1&&currentCommandArguments[0]===CITIZENSHIP_COMMAND_ACTION.guilds)return readCitizenshipGuilds(currentGameState).map(currentGuildEntry=>currentGuildEntry.name.replace(/[\u0000-\u001f\u007f-\u009f]/g,' ')+' ['+currentGuildEntry.facilityId+'] 입구 ('+currentGuildEntry.entrance.column+','+currentGuildEntry.entrance.row+')').join('\n')||'현재 맵에 모험가 길드가 없습니다.';
  const [currentActionName,currentFacilityIdentifier]=currentCommandArguments;
- if(currentCommandArguments.length!==2||!['quote','buy'].includes(currentActionName)||!CITIZENSHIP_IDENTIFIER_PATTERN.test(currentFacilityIdentifier))throw new Error('citizenship guilds / citizenship quote 길드ID / citizenship buy 길드ID로 입력하세요.');
+ if(currentCommandArguments.length!==2||![CITIZENSHIP_COMMAND_ACTION.quote,CITIZENSHIP_COMMAND_ACTION.buy].includes(currentActionName)||!CITIZENSHIP_IDENTIFIER_PATTERN.test(currentFacilityIdentifier))throw new Error('citizenship guilds / citizenship quote 길드ID / citizenship buy 길드ID로 입력하세요.');
  const currentGuildEntry=readCitizenshipGuilds(currentGameState).find(currentGuildEntry=>currentGuildEntry.facilityId===currentFacilityIdentifier);
  if(!currentGuildEntry||!canUseFieldFacility(currentGameState)
   ||currentGameState.me.position?.column!==currentGuildEntry.entrance.column||currentGameState.me.position?.row!==currentGuildEntry.entrance.row)throw new Error('전투·조우를 종료하고 해당 모험가 길드 입구로 이동하세요.');
  const currentQuoteContext=captureFacilityQuoteContext(currentTextClient);
  const currentGuildPaths = guildFacilityPaths(currentFacilityIdentifier);
- if(currentActionName==='quote'){
+ if(currentActionName===CITIZENSHIP_COMMAND_ACTION.quote){
   currentTextClient.citizenshipQuoteRequest = currentQuoteContext;
   currentTextClient.citizenshipQuote=null;
   const currentRequestStarted=performance.now();

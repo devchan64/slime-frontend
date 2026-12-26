@@ -22,8 +22,9 @@ import {executeSubstituteHuntCommand} from './text-substitute-hunts.mjs';
 import {executeParcelCommand} from './text-parcel-commands.mjs';
 import {executeCostumeReadCommand} from './text-costume-catalog.mjs';
 import {executeNpcCommand,executeTimedEventJournal} from './text-npc-commands.mjs';
-import {executeGuildSaleCommand} from './text-guild-sales.mjs';
-import {executeCitizenshipCommand,formatCitizenshipSummary} from './text-citizenship-commands.mjs';
+import {clearFacilityQuotes} from './text-facility-context.mjs';
+import {executeGuildSaleCommand, GUILD_SALE_ACTION} from './text-guild-sales.mjs';
+import {executeCitizenshipCommand,formatCitizenshipSummary,CITIZENSHIP_COMMAND_ACTION} from './text-citizenship-commands.mjs';
 import {executeProcessingCommand} from './text-processing-commands.mjs';
 import {executeTravelerPermitCommand, formatTravelerPermitSummary, readTravelerGuardCenters} from './text-traveler-permits.mjs';
 import {CHANNEL_LIST_PATH,CHANNEL_JOIN_PATH,channelListingContext} from '../src/client/channel-contract.mjs';
@@ -59,10 +60,10 @@ const textCommandHandlers = {
 };
 const simpleReadCommands = new Set(['state', 'bag', 'skills', 'hunts', 'journal', 'guards', 'channels', 'costumes']);
 const pendingReadOperations = {
-  pattern: ['show'], party: ['list'], recruitment: ['list'], citizenship: ['list', 'guilds'],
+  pattern: ['show'], party: ['list'], recruitment: ['list'], citizenship: [CITIZENSHIP_COMMAND_ACTION.list, CITIZENSHIP_COMMAND_ACTION.guilds],
   processing: ['catalog', 'contracts', 'facilities'], npc: ['list', 'talk'], substitute: ['list'],
   missions: ['list'], equipment: ['list', 'history'], workshop: ['catalog', 'contracts'],
-  consumables: ['catalog', 'contracts'], cards: ['list', 'shop'], materials: ['list'],
+  consumables: ['catalog', 'contracts'], cards: ['list', 'shop'], materials: [GUILD_SALE_ACTION.list],
 };
 const LOAN_COMMAND_NAME = 'loans';
 const loanWriteOperations = new Set(['remove', 'add']);
@@ -126,6 +127,7 @@ export class TextClient {
   setTokens(tokens) {
     if (typeof tokens?.access_token !== 'string' || typeof tokens.refresh_token !== 'string')
       throw new ApiFailure('INVALID_API_RESPONSE', '로그인 토큰이 누락되었습니다.');
+    if (this.tokens !== tokens) clearFacilityQuotes(this);
     this.tokens = tokens;
   }
   async login(currentAuthorizationRequest) {
@@ -176,6 +178,7 @@ export class TextClient {
     const currentRequestTokens=this.tokens;
     await this.request('/v1/auth/logout', {});
     this.requireAuthenticationContext(currentRequestTokens);
+    clearFacilityQuotes(this);
     this.tokens = null;
     this.state = null;
     this.directMessageClient?.disposeDirectMessages();this.directMessageClient=null;

@@ -5,6 +5,18 @@ export function canUseFieldFacility(currentGameState) {
     && !currentGameState.battle && !currentGameState.reservation;
 }
 
+// 인증 교체가 확정된 뒤에만 해제한다. 전송한 명령의 재시도 본문은 별도로 관리한다.
+export function clearFacilityQuotes(currentTextClient) {
+  currentTextClient.guildSaleQuote = null;
+  currentTextClient.guildSaleQuoteRequest = null;
+  currentTextClient.citizenshipQuote = null;
+  currentTextClient.citizenshipQuoteRequest = null;
+  currentTextClient.travelerPermitQuote = null;
+  currentTextClient.travelerQuoteRequest = null;
+  currentTextClient.processingQuote = null;
+  currentTextClient.processingQuoteRequest = null;
+}
+
 // 토큰 교체와 같은 세션 안의 이동·재고 변경을 구분한다. 토큰 자체는 직렬화하지 않는다.
 export function captureFacilityQuoteContext(currentTextClient) {
   const currentGameState = currentTextClient.state;

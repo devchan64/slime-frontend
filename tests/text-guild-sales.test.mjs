@@ -82,3 +82,15 @@ test('길드 판매는 요청과 일치하는 영수증과 상태만 적용한�
     assert.equal(currentTextClient.state.me.version, changedResultField ? 1 : 2);
   }
 });
+
+test('인증 정보 갱신 또는 로그아웃이 끝나면 저장한 견적과 이전 토큰 참조를 해제한다', async () => {
+  for (const selectedSessionChange of ['replace','logout']) {
+    const {currentTextClient} = setupGuildSaleClient([createGuildSaleQuote(), {}]);
+    currentTextClient.setTokens({user_id:'hero',access_token:'previous',refresh_token:'first'});
+    await currentTextClient.execute('materials quote iseulon-guild iron-ingot-low 2');
+    if (selectedSessionChange === 'logout') await currentTextClient.logout();
+    else currentTextClient.setTokens({user_id:'hero',access_token:'next',refresh_token:'second'});
+    assert.equal(currentTextClient.guildSaleQuote, null);
+    assert.equal(currentTextClient.guildSaleQuoteRequest, null);
+  }
+});
