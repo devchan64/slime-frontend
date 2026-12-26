@@ -1,4 +1,5 @@
-import {GAME_API_PATH} from '../client/gameContract';
+import {FIELD_MODE} from '../client/travelContract';
+import {type FieldCommandHandler, GAME_API_PATH} from '../client/gameContract';
 import {recoveryGuide} from './recoveryGuide';
 import {canUseFacilityServices} from './cityFacilityServices';
 import {BuildingFacilityNavigation} from './BuildingFacilityNavigation';
@@ -24,7 +25,7 @@ type Props = {
   state: State; selected: Position | null; disabled: boolean; now: number;
   select: (position: Position | null, selectedMonsterId?: string) => void;
   selectedMonsterId?: string;
-  command: (path: string, body?: Record<string, unknown>, currentResultHandler?: (currentCommandResult: {scouting?: unknown}) => void) => unknown;
+  command: (path: string, body?: Record<string, unknown>, currentResultHandler?: FieldCommandHandler) => unknown;
 };
 export type Walking = { completed: number; total: number; stopping: boolean };
 const NEARBY_LIMIT = 4;
@@ -53,7 +54,7 @@ function partyEncounterBlockReasons(state: State, target: Position) {
   for (const partyMemberId of state.party.members) {
     if (partyMemberId === state.me.id) continue;
     const currentPartyMember = state.members.find(entry => entry.id === partyMemberId);
-    if (!currentPartyMember || currentPartyMember.mode !== 'FIELD') {
+    if (!currentPartyMember || currentPartyMember.mode !== FIELD_MODE) {
       partyBlockReasons.push(t('field.partyMemberFieldRequired', { name: currentPartyMember?.name ?? partyMemberId }));
       continue;
     }
@@ -165,7 +166,7 @@ export function FieldSelection({ chosenTargetName, chosenFieldTarget, state, sel
     expires: new Date(entryDocument.expiresAt * 1000).toLocaleString(locale, {dateStyle:'medium',timeStyle:'short'}),
   });
   const safe = state.map.safeTown || fieldDistance(state.map.startPoint, selected) <= state.map.safeRadius;
-  const field = state.me.mode === "FIELD";
+  const field = state.me.mode === FIELD_MODE;
   const facilityInteractionAvailable = canUseFacilityServices(state);
   const unavailable = !field ? t('field.finishPreparation') : disabled ? disabledReason ?? t('field.busy') : null;
   return <section class="field-selection" aria-label={t('field.selectedLocation')}>
@@ -248,13 +249,13 @@ export function FieldPanel({ state, selected, disabled, now, select, command, se
     {reservation ? <div class="field-reservation" aria-label={t('field.preparation')}>
       <h3>{t('field.preparation')}</h3><p role="status">{t('field.readyProgress',{ready:reservation.ready.length,total:reservation.members.length,seconds:Math.max(0,Math.ceil(reservation.deadline-now))})}</p>
       <div class="actions"><button disabled={disabled || isHealthDepleted(state.me) || (state.me.fp !== undefined && state.me.fp < 0) || reservation.ready.includes(state.me.id)} onClick={() => command(GAME_API_PATH.readyEncounter, { reservationId: reservation.id })}>{reservation.ready.includes(state.me.id) ? t('field.waitingParty') : t('field.ready')}</button>
-      <button class="secondary" disabled={disabled} onClick={() => command("/v1/game/encounters/cancel", { reservationId: reservation.id })}>{t('field.cancelReservation')}</button></div>
+      <button class="secondary" disabled={disabled} onClick={() => command(GAME_API_PATH.cancelEncounter, { reservationId: reservation.id })}>{t('field.cancelReservation')}</button></div>
     </div> : !state.map.safeTown ? <><h3>{t('field.nearby')}</h3><p class="field-subtitle">{t('field.nearbyHelp')}</p></> : <p>{t('city.safeTown')}</p>}
     {currentWaypointBuildings.length ? <><h3>{t('city.facilities')}</h3>{currentWaypointBuildings.map(currentCityBuilding=><button
       key={currentCityBuilding.id} class="field-monster secondary" onClick={()=>select(currentCityBuilding.entrance)}>
       <span><strong>{t(`city.${currentCityBuilding.facilityKind}`)}</strong>
         {!!currentCityBuilding.npcs?.length && <small>{t('city.staff',{names:currentCityBuilding.npcs.map(currentFacilityNpc=>currentFacilityNpc.name).join(', ')})}</small>}</span></button>)}</>:null}
-    {state.me.mode === 'FIELD' && !reservation && state.storyBattles?.map(({battleId,monsterId,name}) =>
+    {state.me.mode === FIELD_MODE && !reservation && state.storyBattles?.map(({battleId,monsterId,name}) =>
       <button key={battleId} class="field-monster secondary" disabled={disabled}
         onClick={() => command(GAME_API_PATH.joinSpectator, {battleId,monsterId})}>
         <strong>{t('battle.storySpectatorTitle',{name})}</strong><span aria-hidden="true">›</span>

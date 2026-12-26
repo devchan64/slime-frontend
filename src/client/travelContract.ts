@@ -5,3 +5,9 @@ export const VERSION_CONFLICT = 'VERSION_CONFLICT';
 export const STALE_STATE = 'STALE_STATE';
 export const ENTER_WORLD_PATH = '/v1/world/enter';
 export const STORY_COMMAND_PATH = '/v1/game/story/prologue';
+
+export const STORY_TRAVEL_ACTION = {
+  arrive: 'ARRIVE',
+  returnToEncounter: 'RETURN_TO_ENCOUNTER',
+  returnToObjective: 'RETURN_TO_OBJECTIVE',
+} as const;

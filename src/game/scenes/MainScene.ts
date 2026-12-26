@@ -176,6 +176,9 @@ const TERRAIN_GLOW_SPORE_SOURCE=new URL('../../../../slime-assets/assets/sprites
 const TERRAIN_MUSHROOM_SINGLE_SOURCE=new URL('../../../../slime-assets/assets/sprites/effects/terrain/glow-mushroom-single-sheet-v1.png',import.meta.url).href;
 const TERRAIN_MUSHROOM_CLUSTER_SOURCE=new URL('../../../../slime-assets/assets/sprites/effects/terrain/glow-mushroom-cluster-sheet-v1.png',import.meta.url).href;
 const TERRAIN_MUSHROOM_GROUP_SOURCE=new URL('../../../../slime-assets/assets/sprites/effects/terrain/glow-mushroom-group-sheet-v1.png',import.meta.url).href;
+const BATTLE_MOTION_PREFIX = 'battle:';
+const MEMBER_MOTION_PREFIX = 'member:';
+const MONSTER_MOTION_PREFIX = 'monster:';
 const MONSTER_COOLDOWN_STATE = 'COOLDOWN';
 const AGGRESSIVE_MONSTER_DISPOSITION = 'AGGRESSIVE';
 const ENEMY_BATTLE_SIDE = 'enemy';
@@ -242,14 +245,14 @@ export class MainScene extends Phaser.Scene {
   }
 
   readPerformanceActor(){
-    const currentPlayerKey=this.state?.battle?`battle:${this.state.me.id}`:`member:${this.state?.me.id}`;
+    const currentPlayerKey=this.state?.battle?`${BATTLE_MOTION_PREFIX}${this.state.me.id}`:`${MEMBER_MOTION_PREFIX}${this.state?.me.id}`;
     const currentPlayerImage=this.movingObjects.find(currentMovingObject=>currentMovingObject.key===currentPlayerKey&&currentMovingObject.object.getData('actorIdleKind')==='human')?.object;
     return {identity:this.state?`${this.state.generation}:${this.state.epoch}:${this.state.location.id}`:'loading',frame:currentPlayerImage?`${currentPlayerImage.texture.key}/${currentPlayerImage.frame.name}`:null};
   }
   readRenderPerformance(){
     const currentActorRecord=this.readPerformanceActor();
     const currentCameraRecord=this.cameras?.main;
-    return {...currentActorRecord,animationFps:currentActorRecord.frame?BOARD_ANIMATION_FRAME_RATE:null,mapId:this.state?.location.mapId??null,objects:this.children?.list.length??null,visible:currentCameraRecord?.renderList.length??null,zoom:currentCameraRecord?.zoom??null,width:this.game.canvas.clientWidth,height:this.game.canvas.clientHeight,dpr:window.devicePixelRatio,renderer:this.game.renderer.type===Phaser.WEBGL?'WebGL':'Canvas',moving:this.state?(this.state.battle?this.battleMotion.movementElapsedMilliseconds(this.state.me.id,performance.now())!==undefined:this.fieldMotion.isMovementActive(`member:${this.state.me.id}`,performance.now())):false};
+    return {...currentActorRecord,animationFps:currentActorRecord.frame?BOARD_ANIMATION_FRAME_RATE:null,mapId:this.state?.location.mapId??null,objects:this.children?.list.length??null,visible:currentCameraRecord?.renderList.length??null,zoom:currentCameraRecord?.zoom??null,width:this.game.canvas.clientWidth,height:this.game.canvas.clientHeight,dpr:window.devicePixelRatio,renderer:this.game.renderer.type===Phaser.WEBGL?'WebGL':'Canvas',moving:this.state?(this.state.battle?this.battleMotion.movementElapsedMilliseconds(this.state.me.id,performance.now())!==undefined:this.fieldMotion.isMovementActive(`${MEMBER_MOTION_PREFIX}${this.state.me.id}`,performance.now())):false};
   }
   private fieldBattleTimeline = new FieldBattleTimeline();
   private fieldBattleEffectLayer = new FieldBattleEffectLayer();
@@ -274,56 +277,57 @@ export class MainScene extends Phaser.Scene {
   private actorRenderContext = "";
   private actorEntries: ActorEntry<Phaser.GameObjects.GameObject[]>[] = [];
   private queueBattleActors(currentBattleState: NonNullable<State['battle']>, currentPlayerId: string) {
-    const {units, order, index} = currentBattleState;
-    const sortedBattleUnits = [...units].sort((left, right) =>
-      left.position.row + left.position.column - right.position.row - right.position.column);
-    for (const unit of sortedBattleUnits) {
-      if (isHealthDepleted(unit)) continue;
-      const isLocalPlayer = unit.id === currentPlayerId;
-      const unitTurnIndex = order.indexOf(unit.id);
-      this.queueSceneActor(unit.id, {
-        position: unit.position,
-        color: unit.side === ENEMY_BATTLE_SIDE ? COLORS.enemy : isLocalPlayer ? COLORS.player : COLORS.other,
-        label: isLocalPlayer ? undefined : unit.name,
-        active: unit.id === order[index],
+    const currentTurnOrder = currentBattleState.order;
+    const currentTurnIndex = currentBattleState.index;
+    const sortedBattleUnits = [...currentBattleState.units].sort((leftBattleUnit, rightBattleUnit) =>
+      leftBattleUnit.position.row + leftBattleUnit.position.column - rightBattleUnit.position.row - rightBattleUnit.position.column);
+    for (const currentBattleUnit of sortedBattleUnits) {
+      if (isHealthDepleted(currentBattleUnit)) continue;
+      const isLocalPlayer = currentBattleUnit.id === currentPlayerId;
+      const unitTurnIndex = currentTurnOrder.indexOf(currentBattleUnit.id);
+      this.queueSceneActor(currentBattleUnit.id, {
+        position: currentBattleUnit.position,
+        color: currentBattleUnit.side === ENEMY_BATTLE_SIDE ? COLORS.enemy : isLocalPlayer ? COLORS.player : COLORS.other,
+        label: isLocalPlayer ? undefined : currentBattleUnit.name,
+        active: currentBattleUnit.id === currentTurnOrder[currentTurnIndex],
         rank: unitTurnIndex + 1,
-        completed: unitTurnIndex < index,
-        appearance: battleMonsterAppearance(unit),
-        motionKey: `battle:${unit.id}`,
-        actorWorldFacing: unit.facing,
-        storyCompanion: battleCompanionId(unit),
+        completed: unitTurnIndex < currentTurnIndex,
+        appearance: battleMonsterAppearance(currentBattleUnit),
+        motionKey: `${BATTLE_MOTION_PREFIX}${currentBattleUnit.id}`,
+        actorWorldFacing: currentBattleUnit.facing,
+        storyCompanion: battleCompanionId(currentBattleUnit),
       });
     }
   }
 
   private queueFieldActors(currentGameState: State) {
-    const {me, monsters, members} = currentGameState;
-    for (const monster of monsters) {
-      if (monster.state === MONSTER_COOLDOWN_STATE) continue;
-      const monsterMotionKey = `monster:${monster.id}`;
+    const currentPlayerState = currentGameState.me;
+    for (const currentFieldMonster of currentGameState.monsters) {
+      if (currentFieldMonster.state === MONSTER_COOLDOWN_STATE) continue;
+      const monsterMotionKey = `${MONSTER_MOTION_PREFIX}${currentFieldMonster.id}`;
       this.queueSceneActor(monsterMotionKey, {
-        position: monster.position,
-        color: monster.disposition === AGGRESSIVE_MONSTER_DISPOSITION ? COLORS.enemy : COLORS.passive,
-        label: monster.name || "슬라임",
+        position: currentFieldMonster.position,
+        color: currentFieldMonster.disposition === AGGRESSIVE_MONSTER_DISPOSITION ? COLORS.enemy : COLORS.passive,
+        label: currentFieldMonster.name || "슬라임",
         active: false,
-        appearance: monster,
+        appearance: currentFieldMonster,
         motionKey: monsterMotionKey,
-        actorWorldFacing: monster.facing,
-        currentFieldCombatIndicator: monster.combatIndicator,
+        actorWorldFacing: currentFieldMonster.facing,
+        currentFieldCombatIndicator: currentFieldMonster.combatIndicator,
       });
     }
-    for (const member of members) {
-      if (member.mode === PLAYER_GAME_MODE.inBattle) continue;
-      const memberMotionKey = `member:${member.id}`;
-      const isLocalPlayer = member.id === me.id;
+    for (const currentFieldMember of currentGameState.members) {
+      if (currentFieldMember.mode === PLAYER_GAME_MODE.inBattle) continue;
+      const memberMotionKey = `${MEMBER_MOTION_PREFIX}${currentFieldMember.id}`;
+      const isLocalPlayer = currentFieldMember.id === currentPlayerState.id;
       this.queueSceneActor(memberMotionKey, {
-        position: member.position,
+        position: currentFieldMember.position,
         color: isLocalPlayer ? COLORS.player : COLORS.other,
-        label: isLocalPlayer ? undefined : member.name,
+        label: isLocalPlayer ? undefined : currentFieldMember.name,
         active: isLocalPlayer,
         motionKey: memberMotionKey,
-        actorWorldFacing: member.facing ?? (isLocalPlayer ? me.fieldFacing : undefined),
-        actorRestIsActive: member.mode === FIELD_MODE && (isLocalPlayer ? !!me.fieldRest?.active : !!member.fieldRestActive),
+        actorWorldFacing: currentFieldMember.facing ?? (isLocalPlayer ? currentPlayerState.fieldFacing : undefined),
+        actorRestIsActive: currentFieldMember.mode === FIELD_MODE && (isLocalPlayer ? !!currentPlayerState.fieldRest?.active : !!currentFieldMember.fieldRestActive),
       });
     }
   }
@@ -581,7 +585,7 @@ export class MainScene extends Phaser.Scene {
     const checkRenderedMovement = () => {
       const currentFieldState = this.state;
       if (currentFieldState && !currentFieldState.battle &&
-          this.fieldMotion.isMovementActive(`member:${currentFieldState.me.id}`, performance.now())) return;
+          this.fieldMotion.isMovementActive(`${MEMBER_MOTION_PREFIX}${currentFieldState.me.id}`, performance.now())) return;
       currentGameEvents.off(Phaser.Core.Events.POST_RENDER, checkRenderedMovement);
       onMovementComplete();
     };
@@ -597,12 +601,12 @@ export class MainScene extends Phaser.Scene {
         return this.calculateActorPlacement(battlePathPosition, battleMonsterAppearance(movingBattleUnit));
       },performance.now());
     const actors=s.battle ? [] : [
-      ...s.monsters.filter(m=>m.state!==MONSTER_COOLDOWN_STATE).map(m=>({id:`monster:${m.id}`,cell:m.position, serverWorldFacing:m.facing, appearance:m})),
-      ...s.members.filter(m=>m.mode!==PLAYER_GAME_MODE.inBattle).map(m=>({id:`member:${m.id}`,cell:m.position, serverWorldFacing:m.facing ?? (m.id === s.me.id ? s.me.fieldFacing : undefined), appearance:undefined})),
+      ...s.monsters.filter(m=>m.state!==MONSTER_COOLDOWN_STATE).map(m=>({id:`${MONSTER_MOTION_PREFIX}${m.id}`,cell:m.position, serverWorldFacing:m.facing, appearance:m})),
+      ...s.members.filter(m=>m.mode!==PLAYER_GAME_MODE.inBattle).map(m=>({id:`${MEMBER_MOTION_PREFIX}${m.id}`,cell:m.position, serverWorldFacing:m.facing ?? (m.id === s.me.id ? s.me.fieldFacing : undefined), appearance:undefined})),
     ];
     this.fieldMotion.sync(`${s.location.id}:${s.generation}:${s.epoch}:${this.rotation}`,
       actors.map(a=>({...a,point:this.calculateActorPlacement(a.cell,a.appearance)})),performance.now());
-    if (s.battle ? this.battleMotion.isMovementActive(s.me.id, performance.now()) : this.fieldMotion.isMovementActive(`member:${s.me.id}`, performance.now()))
+    if (s.battle ? this.battleMotion.isMovementActive(s.me.id, performance.now()) : this.fieldMotion.isMovementActive(`${MEMBER_MOTION_PREFIX}${s.me.id}`, performance.now()))
       this.cameraFollowPending = true;
   }
   private fieldRestAnimation = new FieldRestAnimation();
@@ -618,24 +622,24 @@ export class MainScene extends Phaser.Scene {
     const plaqueBodies = bodies.map(body => ({...body, halfWidth:body.halfWidth*1.6}));
     const labels: Phaser.GameObjects.Image[] = [];
     for(const item of this.movingObjects){
-      const offset=item.key.startsWith("battle:") ? this.battleMotion.offset(item.key.slice(7),now) : this.fieldMotion.offset(item.key,now);
-      const actorMovementElapsed = item.key.startsWith("battle:")
-        ? this.battleMotion.movementElapsedMilliseconds(item.key.slice(7), now) : this.fieldMotion.movementElapsedMilliseconds(item.key, now);
+      const offset=item.key.startsWith(BATTLE_MOTION_PREFIX) ? this.battleMotion.offset(item.key.slice(BATTLE_MOTION_PREFIX.length),now) : this.fieldMotion.offset(item.key,now);
+      const actorMovementElapsed = item.key.startsWith(BATTLE_MOTION_PREFIX)
+        ? this.battleMotion.movementElapsedMilliseconds(item.key.slice(BATTLE_MOTION_PREFIX.length), now) : this.fieldMotion.movementElapsedMilliseconds(item.key, now);
       const actorRestingFacing = item.object.getData("actorRestingFacing");
       if (actorRestingFacing) {
-        const currentMovementFacing = item.key.startsWith("battle:") ? this.battleMotion.currentWorldFacing(item.key.slice(7), now) : this.fieldMotion.currentWorldFacing(item.key,now);
+        const currentMovementFacing = item.key.startsWith(BATTLE_MOTION_PREFIX) ? this.battleMotion.currentWorldFacing(item.key.slice(BATTLE_MOTION_PREFIX.length), now) : this.fieldMotion.currentWorldFacing(item.key,now);
         const currentActorKind = item.object.getData("actorIdleKind");
         const selectedScreenFacing = currentMovementFacing ? screenFacing(currentMovementFacing, this.rotation, ["human", "human-rest"].includes(currentActorKind) ? HUMAN_SCREEN_DIRECTION : "down_left") : actorRestingFacing;
         const actorRestPlayback = this.fieldRestAnimation.sampleRestAnimation(item.key, now, calculateRestExitDuration());
         let idleActionElapsedTime: number | null = null;
-        if (item.key === `member:${this.state?.me.id}`) {
+        if (item.key === `${MEMBER_MOTION_PREFIX}${this.state?.me.id}`) {
           const idleActionAllowedFlag = this.state?.location.kind === "FIELD" && !this.state.battle && !document.hidden &&
             item.object.getData("actorIdleKind") === "human" && !actorRestPlayback && actorMovementElapsed === undefined && offset.x === 0 && offset.y === 0;
           idleActionElapsedTime = this.fieldIdleAction.sampleIdleAction(now, calculateFieldIdleDuration(), idleActionAllowedFlag);
           item.object.setData("fieldIdleAction", idleActionElapsedTime === null ? "idle" : "stretch-placeholder");
         }
         if (currentMovementFacing) item.object.setData("actorWorldFacing", currentMovementFacing);
-        const settledFieldFacing = item.key.startsWith("battle:") ? undefined : this.fieldMotion.settledWorldFacing(item.key,now);
+        const settledFieldFacing = item.key.startsWith(BATTLE_MOTION_PREFIX) ? undefined : this.fieldMotion.settledWorldFacing(item.key,now);
         if (settledFieldFacing) item.object.setData("actorWorldFacing", settledFieldFacing);
         const selectedWorldFacing = currentMovementFacing ?? settledFieldFacing ?? item.object.getData("actorWorldFacing");
         const isHumanActor = ["human", "human-rest"].includes(currentActorKind);
@@ -1059,7 +1063,7 @@ export class MainScene extends Phaser.Scene {
     if (!this.state || this.state.location.id !== s.location.id || this.state.generation !== s.generation || this.state.epoch !== s.epoch || Boolean(this.state.battle) !== Boolean(s.battle))
       this.fieldRestAnimation.resetRestAnimations();
     this.fieldRestAnimation.syncRestAnimations(s.battle ? [] : s.members.filter(currentMemberRecord => currentMemberRecord.mode === 'FIELD').map(currentMemberRecord => ({
-      actorStableIdentifier: `member:${currentMemberRecord.id}`,
+      actorStableIdentifier: `${MEMBER_MOTION_PREFIX}${currentMemberRecord.id}`,
       restingActiveFlag: currentMemberRecord.id === s.me.id ? !!s.me.fieldRest?.active : !!currentMemberRecord.fieldRestActive,
     })), performance.now());
     if (!this.state || this.state.location.id !== s.location.id || this.state.generation !== s.generation || this.state.epoch !== s.epoch ||
@@ -1678,10 +1682,10 @@ export class MainScene extends Phaser.Scene {
     const bodies:TurnPlaqueBody[]=[];
     if (!this.state?.battle) return bodies;
     for (const item of this.movingObjects) {
-      if (!item.key.startsWith("battle:") || !item.object.visible) continue;
+      if (!item.key.startsWith(BATTLE_MOTION_PREFIX) || !item.object.visible) continue;
       const bodyHeight=item.object.getData("actorDisplayHeight");
       if (!(bodyHeight>0)) continue;
-      const offset=this.battleMotion.offset(item.key.slice(7),now);
+      const offset=this.battleMotion.offset(item.key.slice(BATTLE_MOTION_PREFIX.length),now);
       const feet=item.y+offset.y;
       bodies.push({key:item.key,x:item.x+offset.x,top:feet-bodyHeight*1.05,bottom:feet,halfWidth:bodyHeight*0.14});
     }
@@ -1768,7 +1772,7 @@ export class MainScene extends Phaser.Scene {
       return;
     }
     this.battleFollow = undefined;
-    const currentMovementActive = this.fieldMotion.isMovementActive(`member:${currentGameState.me.id}`, currentRenderTimestamp);
+    const currentMovementActive = this.fieldMotion.isMovementActive(`${MEMBER_MOTION_PREFIX}${currentGameState.me.id}`, currentRenderTimestamp);
     if (!currentMovementActive && !this.cameraFollowPending) return;
     this.cameraFollowPending = currentMovementActive;
     this.centerPlayerCamera(currentRenderTimestamp);
@@ -1784,7 +1788,7 @@ export class MainScene extends Phaser.Scene {
     const currentGameState = this.state;
     if (!currentGameState || this.battleActionPresentation?.isRenderingAction()) return;
     const battle = currentGameState.battle;
-    const actorId = battle ? (followId ?? currentGameState.me.id) : `member:${currentGameState.me.id}`;
+    const actorId = battle ? (followId ?? currentGameState.me.id) : `${MEMBER_MOTION_PREFIX}${currentGameState.me.id}`;
     const unit = battle?.units.find(unit => unit.id === actorId);
     const position = battle ? unit?.position : currentGameState.me.position;
     if (!position) return;

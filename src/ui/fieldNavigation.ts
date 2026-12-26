@@ -1,3 +1,4 @@
+import {STORY_TRAVEL_ACTION} from '../client/travelContract';
 import {garamStep} from '../client/garamStep';
 import {isHealthDepleted} from '../client/health-state.mjs';
 import {findCityBuilding} from '../game/terrain/cityBuildings';
@@ -20,8 +21,8 @@ export function storyFieldDestination(progress: State['me']['storyPrologue']) {
   if (activeGaramStep) return activeGaramStep.requestId && activeGaramStep.status !== 'COMPLETED'
     ? activeGaramStep.region?.position : undefined;
   if (progress?.stage !== 'PLAY') return undefined;
-  return progress.markerRegion || progress.objectiveAction === 'RETURN_TO_ENCOUNTER'
-    || progress.objectiveAction === 'RETURN_TO_OBJECTIVE' ? progress.destination : undefined;
+  return progress.markerRegion || progress.objectiveAction === STORY_TRAVEL_ACTION.returnToEncounter
+    || progress.objectiveAction === STORY_TRAVEL_ACTION.returnToObjective ? progress.destination : undefined;
 }
 
 export function storyMovementLocked(playerHealthState: State['me'], routeStepCount: number) {
@@ -42,7 +43,7 @@ export function storyDestinationRegion(progress: State['me']['storyPrologue']): 
     return {mapId: position.mapId, cells: cells ?? [position]};
   }
   if (progress?.markerRegion) return progress.markerRegion;
-  if (progress?.objectiveAction === 'RETURN_TO_OBJECTIVE' && progress.destination && progress.requiredPositionCells?.length) {
+  if (progress?.objectiveAction === STORY_TRAVEL_ACTION.returnToObjective && progress.destination && progress.requiredPositionCells?.length) {
     return {mapId:progress.destination.mapId, cells:progress.requiredPositionCells};
   }
   return undefined;
@@ -73,7 +74,7 @@ export function activatedStoryMarker(before: State['me']['storyPrologue'], after
 
 /** 이동 명령이 없는 0칸 마커는 서버에 현재 위치를 직접 확인한다. */
 export function shouldConfirmStoryArrival(progress: State['me']['storyPrologue'], mapId: string, position: Position, routeLength: number): boolean {
-  if (progress?.objectiveAction !== 'ARRIVE') return false;
+  if (progress?.objectiveAction !== STORY_TRAVEL_ACTION.arrive) return false;
   if (!progress.markerRegion) return true;
   return routeLength === 0 && progress.markerRegion.mapId === mapId
     && progress.markerRegion.cells.some(cell => sameCell(cell, position));

@@ -1,7 +1,7 @@
 import {buildBattleCommand} from '../client/battleCommand';
 import {assertFieldStepAllowed} from './fieldStep';
-import {type BattleOverlayMode, GAME_API_PATH, BATTLE_ACTION_TYPE, PLAYER_GAME_MODE} from '../client/gameContract';
-import {ENTER_WORLD_PATH, FIELD_MODE, STORY_COMMAND_PATH} from '../client/travelContract';
+import {type BattleOverlayMode, type FieldCommandHandler, GAME_API_PATH, ACTIVE_BATTLE_STATUS, BATTLE_ACTION_TYPE, PLAYER_GAME_MODE} from '../client/gameContract';
+import {ENTER_WORLD_PATH, FIELD_MODE, STORY_TRAVEL_ACTION, STORY_COMMAND_PATH} from '../client/travelContract';
 import {recoveryGuide} from './recoveryGuide';
 import {rendererFailureNotice} from '../game/rendererFailure';
 import {garamObjective, outsideStoryRegion, garamStep, type StoryReadingBookmark} from '../client/garamStep';
@@ -81,6 +81,9 @@ const MAP_ZOOM_STEP = 0.15;
 const client = new Client();
 const transferCommandPaths = new Set<string>([
   ENTER_WORLD_PATH, GAME_API_PATH.transitions, GAME_API_PATH.reserveEncounter, GAME_API_PATH.readyEncounter,
+]);
+const storyReturnActions = new Set<string>([
+  STORY_TRAVEL_ACTION.returnToObjective, STORY_TRAVEL_ACTION.returnToEncounter,
 ]);
 const WORLD_PAGE_HASH = '#/world';
 const allowedEquipmentModes: readonly string[] = [PLAYER_GAME_MODE.lobby, FIELD_MODE, PLAYER_GAME_MODE.away];
@@ -517,10 +520,10 @@ export function App() {
       setBusy(false);
     }
   }
-  const command = (path: string, body: Record<string, unknown> = {}, currentResultHandler?: (currentCommandResult: {scouting?: unknown}) => void) =>
+  const command = (path: string, body: Record<string, unknown> = {}, currentResultHandler?: FieldCommandHandler) =>
     run(async () => {
-      const transfer = transferCommandPaths.has(path);
-      if (transfer) setTransferPending(true);
+      const isWorldTransfer = transferCommandPaths.has(path);
+      if (isWorldTransfer) setTransferPending(true);
       try {
         const result = await client.command(path, body);
         currentResultHandler?.(result);
@@ -543,7 +546,7 @@ export function App() {
         if (path === GAME_API_PATH.resume) navigatePlayerPage("#/menu");
         return result;
       }
-      finally { if (transfer) setTransferPending(false); }
+      finally { if (isWorldTransfer) setTransferPending(false); }
     });
   async function walk(requestedWalkingDestination: Position | null = selected, requestedWalkingRoute?: Position[]) {
     if (!state || !requestedWalkingDestination) return;
@@ -617,7 +620,7 @@ export function App() {
       || !shouldConfirmStoryArrival(story,state.map.id,state.me.position,0))return;
     setStoryEntryGeneration(null);
     void run(async()=>{
-      try { await client.command(STORY_COMMAND_PATH,{action:'ARRIVE'}); }
+      try { await client.command(STORY_COMMAND_PATH,{action:STORY_TRAVEL_ACTION.arrive}); }
       finally { if(inWorld)setStoryEntryGeneration(state.generation); }
     });
   },[pendingArrival,state,disabled,fieldPlayback,inWorld]);
@@ -984,7 +987,7 @@ export function App() {
               </div>}
               <div class="canvas-wrap" ref={container} tabIndex={0} role="region" aria-label={t('app.mapExplore')} />
 </div>
-            {battle?.status === 'ACTIVE' && !battleReport && <BattleTurnOrder battle={battle} selected={selected}
+            {battle?.status === ACTIVE_BATTLE_STATUS && !battleReport && <BattleTurnOrder battle={battle} selected={selected}
               disabled={disabled || currentBattleActionSettings.busy}
               select={position => { renderer.current?.scene.selectCell(position, true); setSelected(position); }} />}
             <MapViewportReturn currentMapReference={container}/>
@@ -1029,7 +1032,7 @@ export function App() {
               <div ref={selectedFieldCommands} class="field-selected-commands">
               {selectedStoryDestination && storyTravelRoute && !walking && <div class="story-route-summary">
                 <div>
-                {!['RETURN_TO_OBJECTIVE', 'RETURN_TO_ENCOUNTER'].includes(state.me.storyPrologue?.objectiveAction ?? '') &&
+                {!storyReturnActions.has(state.me.storyPrologue?.objectiveAction ?? '') &&
                   <strong>{storyTravelLabel}</strong>}
                 {state.me.storyPrologue?.observations?.map(finding => <p key={finding}>{finding}</p>)}
                 <p>{storyRouteSummary(t, state.map, state.me.position, storyTravelRoute)}</p>
@@ -1042,7 +1045,7 @@ export function App() {
                   if (reached && client.state?.me.mode === FIELD_MODE && same(client.state.me.position, currentRouteDestination)) {
                     if (shouldConfirmStoryArrival(client.state.me.storyPrologue, client.state.map.id,
                         client.state.me.position, storyTravelRoute.length)) {
-                      await client.command(STORY_COMMAND_PATH, {action:"ARRIVE"});
+                      await client.command(STORY_COMMAND_PATH, {action:STORY_TRAVEL_ACTION.arrive});
                     }
                     setSelected(null);
                     if (defeatId) setAcknowledgedDefeat(defeatId);
@@ -1105,7 +1108,7 @@ export function App() {
                 renderer.current?.scene.setBattleMode(mode,selectedAttackId);
               }}
               select={p => { renderer.current?.scene.selectCell(p); setSelected(p); }} execute={battleCommand} />}
-            {!battleReport && battle?.status === 'ACTIVE' && <SpectatorBattleChat heroName={protagonistName(state.me, locale, t('common.heroName'))} key={battle.id} gameSessionClient={client}
+            {!battleReport && battle?.status === ACTIVE_BATTLE_STATUS && <SpectatorBattleChat heroName={protagonistName(state.me, locale, t('common.heroName'))} key={battle.id} gameSessionClient={client}
               currentBattleIdentifier={battle.id} latestMessageIdentifier={state.spectatorChatRevision}/>}
             {!battle && <>
             <FieldMapHelp currentFieldState={state} />
@@ -1150,7 +1153,7 @@ export function App() {
                 setDrawer(null);
               }} openQuestJournal={() => setDrawer("journal")} currentPlayerData={state.me} currentFieldMap={state.map} actionsAreDisabled={disabled || !!walking || !!fieldPlayback}
                 advanceStoryScene={async action => {
-                  if ((action === 'ARRIVE' || action === 'RETURN_TO_ENCOUNTER' || action === 'RETURN_TO_OBJECTIVE') && state.me.storyPrologue?.destination) {
+                  if ((action === STORY_TRAVEL_ACTION.arrive || storyReturnActions.has(action)) && state.me.storyPrologue?.destination) {
                     const target = state.me.storyPrologue.destination;
                     if (state.map.id !== target.mapId) {
                       setSelectedWorldDestination(target.mapId);

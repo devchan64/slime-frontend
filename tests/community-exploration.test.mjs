@@ -23,7 +23,7 @@ function collectWorldNodes(currentWorldNode) {
   return [currentWorldNode, ...collectWorldNodes(currentWorldNode.props.children)];
 }
 
-test('응답 유실 후 이동으로 정산 상태를 읽어도 최초 탐사를 재조회한다', async testRunContext => {
+async function prepareExplorationSession(testRunContext) {
   const {CommunityWorld} = await loadCommunityWorld();
   const initialWorldState = {
     channel: 'sample', coins: 0, revision: 1, map: {columns: 3, rows: 3, blocked: []},
@@ -48,6 +48,11 @@ test('응답 유실 후 이동으로 정산 상태를 읽어도 최초 탐사를
     assert.ok(selectedWorldButton && !selectedWorldButton.props.disabled);
     return selectedWorldButton.props.onClick();
   }
+  return {clickWorldButton, renderWorldNodes, initialWorldState};
+}
+
+test('응답 유실 후 이동으로 정산 상태를 읽어도 최초 탐사를 재조회한다', async testRunContext => {
+  const {clickWorldButton, renderWorldNodes, initialWorldState} = await prepareExplorationSession(testRunContext);
   const submittedExplorationCommands = [];
   testRunContext.mock.method(globalThis, 'fetch', async (worldRequestPath, worldRequestOptions) => {
     if (worldRequestPath === '/v1/community/move') return Response.json({}, {status: 409});
@@ -66,4 +71,28 @@ test('응답 유실 후 이동으로 정산 상태를 읽어도 최초 탐사를
   await clickWorldButton('탐사하기');
   assert.notEqual(submittedExplorationCommands[2].requestId, submittedExplorationCommands[0].requestId);
   assert.equal(submittedExplorationCommands[2].revision, 2);
+});
+
+test('접수가 거절되면 새 리비전으로 다시 시작하고 접수 후 조회 실패에는 원래 요청을 유지한다', async testRunContext => {
+  const {clickWorldButton, initialWorldState} = await prepareExplorationSession(testRunContext);
+  const submittedExplorationCommands = [];
+  let worldReadCount = 0;
+  testRunContext.mock.method(globalThis, 'fetch', async (worldRequestPath, worldRequestOptions) => {
+    if (worldRequestPath === '/v1/community/world') {
+      worldReadCount++;
+      if (worldReadCount === 2) return Response.json({}, {status: 409});
+      return Response.json({...initialWorldState, revision: 4});
+    }
+    const currentExplorationCommand = JSON.parse(worldRequestOptions.body);
+    submittedExplorationCommands.push(currentExplorationCommand);
+    if (submittedExplorationCommands.length === 1) return Response.json({}, {status: 409});
+    return Response.json({requestId: currentExplorationCommand.requestId, reward: 5, settled: true});
+  });
+  await clickWorldButton('탐사하기');
+  await clickWorldButton('탐사하기');
+  await clickWorldButton('탐사하기');
+  assert.equal(submittedExplorationCommands.length, 3);
+  assert.notEqual(submittedExplorationCommands[0].requestId, submittedExplorationCommands[1].requestId);
+  assert.equal(submittedExplorationCommands[1].revision, 4);
+  assert.deepEqual(submittedExplorationCommands[2], submittedExplorationCommands[1]);
 });

@@ -13,6 +13,7 @@ export const GAME_API_PATH = {
   communityExplorations: '/v1/community/explorations',
   battleCommands: '/v1/game/battle/commands',
   transitions: '/v1/maps/transitions',
+  cancelEncounter: '/v1/game/encounters/cancel',
   reserveEncounter: '/v1/game/encounters/reserve',
   readyEncounter: '/v1/game/encounters/ready',
   resume: '/v1/world/resume',
@@ -60,3 +61,7 @@ export const continuousBattleActions = [
   BATTLE_ACTION_TYPE.move, BATTLE_ACTION_TYPE.attack, BATTLE_ACTION_TYPE.skill,
 ] as const;
 export type BattleOverlayMode = typeof continuousBattleActions[number];
+
+// 개별 명령의 추가 응답은 해당 화면의 파서가 확인한다.
+export type FieldCommandResult = {scouting?: unknown};
+export type FieldCommandHandler = (currentCommandResult: FieldCommandResult) => void;
