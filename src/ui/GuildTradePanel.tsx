@@ -1,3 +1,4 @@
+import {validateFacilityTradeResponse} from '../client/facility-trade-validation.mjs';
 import {guildFacilityPaths, guildSaleResultPath} from '../client/facility-trade-paths.mjs';
 import {captureFacilitySessionContext,matchesFacilitySessionContext} from '../client/facilitySessionContext';
 import {useEffect,useRef,useState} from 'preact/hooks';
@@ -55,8 +56,9 @@ export function GuildTradePanel({gameSessionClient,currentFacilityIdentifier,act
     if(!currentConfirmedReceipt){
       try{
         const currentSaleResponse=await gameSessionClient.request(currentGuildPaths.materialSales,currentOriginalRequest);
-        validateGuildSaleReceipt(currentSaleResponse.receipt,currentOriginalRequest,currentFacilityIdentifier);
-        if(!guildSessionMatches())return;
+        if (!guildSessionMatches()) return;
+        validateFacilityTradeResponse(currentSaleResponse, currentOriginalRequest, gameSessionClient.state,
+          currentSaleReceipt => validateGuildSaleReceipt(currentSaleReceipt, currentOriginalRequest, currentFacilityIdentifier));
         gameSessionClient.accept(currentSaleResponse.state);
       }catch(currentSaleError){
         if(guildSessionMatches()){

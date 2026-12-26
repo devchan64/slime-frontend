@@ -1,3 +1,5 @@
+const PURCHASED_CITIZENSHIP_SOURCE = 'purchase';
+const GUILD_SALE_IDENTIFIER = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 const CITIZENSHIP_QUOTE_FIELDS = 'cityId,expiresAt,policyVersion,priceP,serverTime';
 const MIN_CITIZENSHIP_PRICE = 100;
 const MAX_CITIZENSHIP_PRICE = 300;
@@ -28,8 +30,8 @@ export function parseGuildMaterialQuote(currentResponseValue, currentMaterialIde
     return currentResponseValue;
 }
 export function validateGuildSaleReceipt(currentReceiptValue, currentOriginalRequest, currentFacilityIdentifier) {
-    requireGuildResponseCondition(currentReceiptValue && typeof currentReceiptValue.saleId === 'string' && /^[0-9a-f-]{36}$/i.test(currentReceiptValue.saleId)
-        && currentReceiptValue.facilityId === currentFacilityIdentifier && Number.isFinite(currentReceiptValue.completedAt)
+    requireGuildResponseCondition(currentReceiptValue && typeof currentReceiptValue.saleId === 'string' && GUILD_SALE_IDENTIFIER.test(currentReceiptValue.saleId)
+        && currentReceiptValue.facilityId === currentFacilityIdentifier && Number.isFinite(currentReceiptValue.completedAt) && currentReceiptValue.completedAt >= 0
         && currentReceiptValue.totalPriceP === Number(currentOriginalRequest.quantity) * Number(currentOriginalRequest.unitPriceP));
     for (const currentFieldName of ['requestId', 'materialId', 'quantity', 'policyVersion', 'unitPriceP'])
         requireGuildResponseCondition(currentReceiptValue[currentFieldName] === currentOriginalRequest[currentFieldName]);
@@ -53,12 +55,15 @@ export function canUseCitizenshipQuote(selectedPriceQuote, currentPlayerVersion,
         && currentMonotonicTime < selectedPriceQuote.deadline;
 }
 
-export function validateCitizenshipPurchaseReceipt(currentReceiptValue, currentOriginalRequest, currentFacilityIdentifier, currentCityIdentifier) {
+export function validateCitizenshipPurchaseReceipt(currentReceiptValue, currentOriginalRequest, currentFacilityIdentifier, currentCityIdentifier, currentPlayerIdentifier) {
     requireGuildResponseCondition(currentReceiptValue && currentReceiptValue.requestId === currentOriginalRequest.requestId
         && currentReceiptValue.facilityId === currentFacilityIdentifier && currentReceiptValue.cityId === currentCityIdentifier
         && currentReceiptValue.policyVersion === currentOriginalRequest.policyVersion && currentReceiptValue.priceP === currentOriginalRequest.priceP
         && Number.isFinite(currentReceiptValue.issuedAt) && currentReceiptValue.citizenship?.cityId === currentCityIdentifier
-        && currentReceiptValue.citizenship?.source === 'purchase' && Number.isFinite(currentReceiptValue.citizenship?.startsAt)
+        && currentReceiptValue.citizenship?.source === PURCHASED_CITIZENSHIP_SOURCE
+        && currentReceiptValue.citizenship.playerId === currentPlayerIdentifier
+        && currentReceiptValue.issuedAt >= 0 && currentReceiptValue.issuedAt < currentOriginalRequest.quotedExpiresAt
+        && Number.isFinite(currentReceiptValue.citizenship?.startsAt)
         && Number.isFinite(currentReceiptValue.citizenship?.expiresAt)
         && currentReceiptValue.citizenship.startsAt === currentReceiptValue.issuedAt
         && currentReceiptValue.citizenship.expiresAt > currentReceiptValue.citizenship.startsAt);

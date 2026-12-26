@@ -61,3 +61,24 @@ test('나중에 요청한 견적만 판매에 쓰며 토큰이 바뀌면 이전 
   await assert.rejects(pendingCatalogRequest, /세션/);
   await assert.rejects(currentTextClient.execute('materials sell iseulon-guild'), /견적/);
 });
+
+test('길드 판매는 요청과 일치하는 영수증과 상태만 적용한다', async () => {
+  for (const changedResultField of ['totalPriceP','cursor','requestId','version','receipt',null]) {
+    const {currentTextClient} = setupGuildSaleClient([createGuildSaleQuote()]);
+    await currentTextClient.execute('materials quote iseulon-guild iron-ingot-low 2');
+    currentTextClient.request = async (currentSalePath, originalSaleRequest) => {
+      const updatedPlayerState = createGuildSaleState();
+      updatedPlayerState.me.version = 2;
+      const currentSaleReceipt = {...originalSaleRequest, saleId:'11111111-1111-4111-8111-111111111111',
+        facilityId:'iseulon-guild', completedAt:30, totalPriceP:changedResultField === 'totalPriceP' ? 7 : 6};
+      const currentSaleResult = {ok:true, requestId:originalSaleRequest.requestId, version:2,
+        cursor:updatedPlayerState.cursor, state:updatedPlayerState, receipt:currentSaleReceipt};
+      if (changedResultField && changedResultField !== 'totalPriceP') currentSaleResult[changedResultField] = null;
+      return currentSaleResult;
+    };
+    const currentSalePromise = currentTextClient.execute('materials sell iseulon-guild');
+    if (changedResultField) await assert.rejects(currentSalePromise, /retry/);
+    else await currentSalePromise;
+    assert.equal(currentTextClient.state.me.version, changedResultField ? 1 : 2);
+  }
+});

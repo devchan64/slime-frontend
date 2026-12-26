@@ -1,4 +1,5 @@
-import {parseCitizenshipPriceQuote, canUseCitizenshipQuote} from '../src/client/guild-trade-validation.mjs';
+import {validateFacilityTradeResponse} from '../src/client/facility-trade-validation.mjs';
+import {parseCitizenshipPriceQuote, canUseCitizenshipQuote, validateCitizenshipPurchaseReceipt} from '../src/client/guild-trade-validation.mjs';
 import {canUseFieldFacility, captureFacilityQuoteContext, matchesFacilityQuoteContext, requireCurrentFacilityQuote} from './text-facility-context.mjs';
 import {guildFacilityPaths} from '../src/client/facility-trade-paths.mjs';
 import {validateCitizenshipSummary} from '../src/client/citizenship-summary-validation.mjs';
@@ -41,7 +42,17 @@ export async function executeCitizenshipCommand(currentTextClient,currentCommand
  const currentSavedQuote=currentTextClient.citizenshipQuote;
  if(!currentSavedQuote||!matchesFacilityQuoteContext(currentTextClient, currentSavedQuote.context)||currentSavedQuote.facilityId!==currentFacilityIdentifier||!canUseCitizenshipQuote(currentSavedQuote,currentGameState.me.version,performance.now()))throw new Error('유효한 견적이 없습니다. citizenship quote 길드ID로 먼저 확인하세요.');
  currentTextClient.citizenshipQuote=null;
- return currentTextClient.command(currentGuildPaths.citizenshipPurchases,{policyVersion:currentSavedQuote.data.policyVersion,priceP:currentSavedQuote.data.priceP,quotedExpiresAt:currentSavedQuote.data.expiresAt});
+ return currentTextClient.command(currentGuildPaths.citizenshipPurchases, {
+   policyVersion:currentSavedQuote.data.policyVersion, priceP:currentSavedQuote.data.priceP,
+   quotedExpiresAt:currentSavedQuote.data.expiresAt,
+ }, undefined, {
+   validateCommandResponse(currentPurchaseResult, originalPurchaseRequest) {
+     validateFacilityTradeResponse(currentPurchaseResult, originalPurchaseRequest, currentGameState,
+       currentPurchaseReceipt => validateCitizenshipPurchaseReceipt(currentPurchaseReceipt, originalPurchaseRequest,
+         currentFacilityIdentifier, currentGameState.map.id, currentGameState.me.id),
+       {allowStateOnly:true});
+   },
+ });
 }
 
 const CITIZENSHIP_STATUS_LABELS={PENDING:'발급 전',VALID:'유효',EXPIRED:'만료'};

@@ -1,6 +1,7 @@
 import {canUseFieldFacility, captureFacilityQuoteContext, matchesFacilityQuoteContext, requireCurrentFacilityQuote} from './text-facility-context.mjs';
 import {guildFacilityPaths} from '../src/client/facility-trade-paths.mjs';
-import {parseGuildMaterialCatalog,parseGuildMaterialQuote} from '../src/client/guild-trade-validation.mjs';
+import {validateFacilityTradeResponse} from '../src/client/facility-trade-validation.mjs';
+import {parseGuildMaterialCatalog,parseGuildMaterialQuote,validateGuildSaleReceipt} from '../src/client/guild-trade-validation.mjs';
 const GUILD_SALE_IDENTIFIER_PATTERN=/^[a-z][a-z0-9-]{0,99}$/;
 export async function executeGuildSaleCommand(currentTextClient,currentCommandArguments){
  const [currentActionName,currentFacilityIdentifier,...currentSaleArguments]=currentCommandArguments;
@@ -33,5 +34,14 @@ export async function executeGuildSaleCommand(currentTextClient,currentCommandAr
  if(!currentSavedQuote||!matchesFacilityQuoteContext(currentTextClient, currentSavedQuote.context)||currentSavedQuote.facilityId!==currentFacilityIdentifier)throw new Error('현재 상태에서 materials quote로 판매 견적을 먼저 확인하세요.');
  currentTextClient.guildSaleQuote=null;
  const currentQuoteData=currentSavedQuote.data;
- return currentTextClient.command(currentGuildPaths.materialSales,{materialId:currentQuoteData.materialId,quantity:currentQuoteData.quantity,policyVersion:currentQuoteData.policyVersion,unitPriceP:currentQuoteData.unitPriceP});
+ return currentTextClient.command(currentGuildPaths.materialSales, {
+   materialId:currentQuoteData.materialId, quantity:currentQuoteData.quantity,
+   policyVersion:currentQuoteData.policyVersion, unitPriceP:currentQuoteData.unitPriceP,
+ }, undefined, {
+   validateCommandResponse(currentSaleResult, originalSaleRequest) {
+     validateFacilityTradeResponse(currentSaleResult, originalSaleRequest, currentGameState,
+       currentSaleReceipt => validateGuildSaleReceipt(currentSaleReceipt, originalSaleRequest, currentFacilityIdentifier),
+       {allowStateOnly:true});
+   },
+ });
 }

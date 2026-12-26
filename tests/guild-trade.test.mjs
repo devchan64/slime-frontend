@@ -16,7 +16,7 @@ test('복구 영수증이 원래 요청·시설·수령액과 일치해야 한�
  const currentOriginalRequest={requestId:'22222222-2222-4222-8222-222222222222',materialId:'herb',quantity:2,unitPriceP:2,policyVersion:1};
  const currentReceiptFixture={...currentOriginalRequest,saleId:'11111111-1111-4111-8111-111111111111',facilityId:'iseulon-guild',completedAt:10,totalPriceP:4};
  validateGuildSaleReceipt(currentReceiptFixture,currentOriginalRequest,'iseulon-guild');
- for(const currentInvalidPatch of [{requestId:'other'},{materialId:'salt'},{totalPriceP:5},{quantity:3},{facilityId:'other'}])
+ for(const currentInvalidPatch of [{requestId:'other'},{saleId:'-'.repeat(36)},{completedAt:-1},{materialId:'salt'},{totalPriceP:5},{quantity:3},{facilityId:'other'}])
   assert.throws(()=>validateGuildSaleReceipt({...currentReceiptFixture,...currentInvalidPatch},currentOriginalRequest,'iseulon-guild'));
 });
 

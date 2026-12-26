@@ -89,3 +89,17 @@ test('시민권 견적 대기 중 조우가 시작되거나 토큰이 교체되�
     assert.equal(currentTextClient.citizenshipQuote, null);
   }
 });
+
+test('다른 캐릭터에게 발급한 시민권을 현재 구매 결과로 확정하지 않는다', async () => {
+  const {currentTextClient} = setupCitizenshipClient([createCitizenshipQuote()]);
+  await currentTextClient.execute('citizenship quote iseulon-guild');
+  currentTextClient.request = async (currentPurchasePath, originalPurchaseRequest) => {
+    const updatedPlayerState = createCitizenshipState();
+    updatedPlayerState.me.version = 2;
+    return {ok:true, version:2, state:updatedPlayerState, requestId:originalPurchaseRequest.requestId,
+      receipt:{...originalPurchaseRequest, facilityId:'iseulon-guild', cityId:'iseulon',issuedAt:110,
+        citizenship:{cityId:'iseulon',playerId:'other',source:'purchase',startsAt:110,expiresAt:999}}};
+  };
+  await assert.rejects(currentTextClient.execute('citizenship buy iseulon-guild'), /retry/);
+  assert.equal(currentTextClient.state.me.version,1);
+});

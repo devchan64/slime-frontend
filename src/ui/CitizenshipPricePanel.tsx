@@ -1,3 +1,4 @@
+import {validateFacilityTradeResponse} from '../client/facility-trade-validation.mjs';
 import {guildFacilityPaths} from '../client/facility-trade-paths.mjs';
 import {captureFacilitySessionContext,matchesFacilitySessionContext} from '../client/facilitySessionContext';
 import {useEffect,useRef,useState} from 'preact/hooks';
@@ -59,8 +60,10 @@ export function CitizenshipPricePanel({gameSessionClient,currentFacilityIdentifi
     originalPurchaseReference.current=currentOriginalRequest;
     try{
       const currentPurchaseResponse=await gameSessionClient.request(currentGuildPaths.citizenshipPurchases,currentOriginalRequest);
-      validateCitizenshipPurchaseReceipt(currentPurchaseResponse.receipt,currentOriginalRequest,currentFacilityIdentifier,originalSessionReference.current.map!);
-      if(!citizenshipSessionMatches())return;
+      if (!citizenshipSessionMatches()) return;
+      validateFacilityTradeResponse(currentPurchaseResponse, currentOriginalRequest, gameSessionClient.state,
+        currentPurchaseReceipt => validateCitizenshipPurchaseReceipt(currentPurchaseReceipt, currentOriginalRequest,
+          currentFacilityIdentifier, originalSessionReference.current.map!, originalSessionReference.current.playerId!));
       gameSessionClient.accept(currentPurchaseResponse.state);
       setCurrentPriceQuote(null);originalPurchaseReference.current=null;setCurrentPurchaseUncertain(false);
       setCurrentPriceNotice({key:'guild.citizenshipPurchased'});
