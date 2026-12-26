@@ -14,6 +14,8 @@
 | 맵·개체 표시 | [렌더러 수명](../src/ui/worldRendererLifecycle.ts) → [렌더러 생성](../src/game/createGame.ts) → [MainScene](../src/game/scenes/MainScene.ts) | 텍스처 준비, 개체 재사용, 장면 종료와 재진입 |
 | 개인 메시지 | [DirectMessages](../src/ui/DirectMessages.tsx) → [알림·수신 확인](../src/ui/directMessageSync.ts) | [메시지 클라이언트](../src/client/direct-messages.mjs)의 발송 대기, 서버 시각과 이전 페이지 경계 |
 | 채널 이동 | [ChannelPanel](../src/ui/ChannelPanel.tsx) → [이동 제한](../src/client/channels.ts) | [공통 목록 검사](../src/client/channel-contract.mjs)와 [터미널 출력](../scripts/text-channel-commands.mjs) |
+| 사냥 기록·일지·업적 | [사냥 기록](../src/ui/HuntLedgerPanel.tsx) · [일지](../src/ui/MainEventJournal.tsx) · [업적](../src/ui/AchievementsPage.tsx) | [공통 경로](../src/client/player-record-paths.mjs)에서 사냥 기록의 페이지 크기와 일지의 언어·상세 조회 조건을 확인한다. |
+| 자동전투 패턴 | [패턴 편집](../src/ui/AutomaticBattlePatternPanel.tsx) · [터미널 명령](../scripts/text-client-core.mjs)의 `executeBattlePatternCommand` | 미등록 응답은 `pattern: null`이다. 손상된 응답과 구분하는 [조회 검사](../tests/text-command-session.test.mjs)를 확인한다. |
 | 파티 모집·해제 | [PartyFormationPanel](../src/ui/PartyFormationPanel.tsx) → [편성 요청](../src/client/partyFormation.ts) | [후보 검증](../src/client/party-candidate-validation.mjs), [대여 목록](../src/client/borrowedLoans.ts), 영수증과 상태 조회 |
 | 계정 보상 | [AccountRewardsPanel](../src/ui/AccountRewardsPanel.tsx) → [목록·전체 수령 검증](../src/client/account-rewards.mjs) | [개별 영수증과 만료 시각](../src/client/accountRewards.ts), 수령 후 가방 갱신 |
 | 장착·해제와 수리 후보 | [장비 패널](../src/ui/EquipmentPanel.tsx)과 [공방 패널](../src/ui/WorkshopPanel.tsx) → [상태·수리 후보 조회](../src/client/equipment.ts) | [장비 API 경로](../src/client/equipment-paths.mjs)와 [변경 응답 검증](../src/client/equipment-validation.mjs)을 터미널과 공유 |
@@ -62,6 +64,8 @@ node scripts/run-regression.mjs --with-checks tests/community-exploration.test.m
 | 대화가 사라지거나 이전 페이지가 반복됨 | `validateMessageSequenceWindow`는 본문을 숨기기 전의 가장 오래된 ID를 검사한다. 잘못된 응답의 시각은 발송 재시도 기한에 반영하지 않는다. | [개인 메시지와 텍스트 명령](../tests/text-client.test.mjs) |
 | 채널이나 길드 후보 조회 도중 이동함 | `channelListingContext`는 플레이어·세대·epoch·맵·위치를 비교한다. 편성은 좌표와 전투·조우 여부도 검사한다. 후보 조회 후 플레이어 버전이 바뀌면 목록을 새로 읽는다. | [시설 전환](../tests/facility-channel-context.test.mjs)과 [후보 버전](../tests/party-formation.test.mjs) |
 | 대여 목록의 다음 페이지에서 같은 계약이 보임 | [공통 요약 검사](../src/client/borrowed-loan-summary.mjs)에서 대여 ID와 커서를 확인한다. GUI는 앞서 읽은 계약과 편성용 상세 필드까지 검증한 뒤 목록을 갱신한다. | [대여 페이지](../tests/borrowed-loans.test.mjs) |
+| 먼저 조회한 후보가 나중에 도착함 | [후보 조회](../scripts/text-party-candidates.mjs)는 가장 최근 요청에 대해서만 [길드 입구·세션 조건](../scripts/text-facility-context.mjs)을 다시 확인한다. 새 조회가 실패하면 이전 목록으로 편성할 수 없다. | [후보 조회 순서와 전투 전환](../tests/text-party-candidates.test.mjs) |
+| 편성 영수증은 맞지만 상태가 오래됨 | [영수증과 상태 검증](../src/client/party-formation-receipt.mjs)에서 원 요청의 플레이어 버전보다 높아야 한다. 화면은 상태 조회만 다시 하고 터미널은 같은 ID로 재확인한다. | [편성 상태 복구](../tests/text-party-candidates.test.mjs) |
 | 편성 요청의 결과를 받지 못함 | `submitPartyFormation`은 원래 요청 ID로 결과를 조회한다. 같은 세션에서 HTTP 404와 `PARTY_FORMATION_NOT_FOUND`가 함께 온 경우에만 원래 요청을 다시 보낸다. 영수증이 확인되면 상태 조회 실패 시에도 편성 명령을 반복하지 않는다. | [편성 결과 복구](../tests/party-formation.test.mjs) |
 | 보상 수령은 확정됐지만 가방이 그대로임 | GUI에서 새로고침하면 `refreshClaimedInventory`가 상태부터 다시 읽는다. 터미널에서는 `state`로 확인한다. `rewards claim-all`을 다시 실행하면 새로 입고된 보상까지 수령할 수 있다. | [보관함 새로고침](../tests/account-rewards-panel.test.mjs) |
 | 장착 후 상태나 목록을 읽지 못함 | 변경 응답이 확인되면 기존 목록을 비운다. 새로고침은 미완료된 상태 조회부터 이어가고 장착 명령은 반복하지 않는다. | [두 가지 장비 응답](../tests/text-equipment.test.mjs)과 [상태 복구](../tests/equipment.test.mjs) |
