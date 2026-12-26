@@ -1,3 +1,4 @@
+import {GAME_API_PATH} from '../client/gameContract';
 import {groupBagSupplies} from '../client/bagStacks';
 import {BagItemIcon} from './BagItemIcon';
 import {LOADOUT_SLOT_NAMES, type BagEquipmentSelection, formatEquipmentDifference, formatEquipmentItemName} from '../client/equipment';
@@ -14,6 +15,17 @@ import { useTranslation } from '../i18n';
 
 const BAG_SUPPLIES_PAGE_SIZE = 10;
 const BAG_REFINING_GRADE_KEYS = {low:'app.refiningGradeLow',medium:'app.refiningGradeMedium',high:'app.refiningGradeHigh'} as const;
+
+const BAG_INVENTORY_PATH = GAME_API_PATH.equipment + '?includeRefining=true&includeTravelerPermits=true';
+
+// 다음 페이지를 표시하기 전에 같은 버전인지, 직전 페이지와 장비가 겹치지 않는지 확인한다.
+function assertBagPageContinuity(previousInventoryPage: BagInventoryPage | null, receivedInventoryPage: BagInventoryPage) {
+  if (!previousInventoryPage || receivedInventoryPage.playerVersion !== previousInventoryPage.playerVersion)
+    throw new LocalizedError('app.bagChanged');
+  const previousInstanceIdentifiers = new Set(previousInventoryPage.items.map(currentItemEntry => currentItemEntry.instanceId));
+  if (receivedInventoryPage.items.some(currentItemEntry => previousInstanceIdentifiers.has(currentItemEntry.instanceId)))
+    throw new LocalizedError('app.bagChanged');
+}
 
 export function BagPanel({me, gameSessionClient, actionsAreDisabled = true, submitConsumableUse, openEquipmentLoadout, initialBagSelection}: {
   initialBagSelection?: BagEquipmentSelection | null;
@@ -57,17 +69,10 @@ export function BagPanel({me, gameSessionClient, actionsAreDisabled = true, subm
       && gameSessionClient.tokens?.user_id === currentAccountIdentifier;
     setCurrentRequestPending(true); setCurrentRequestNotice('');
     try {
-      const receivedInventoryPage = parseBagInventory(await gameSessionClient.request('/v1/game/equipment?includeRefining=true&includeTravelerPermits=true'
+      const receivedInventoryPage = parseBagInventory(await gameSessionClient.request(BAG_INVENTORY_PATH
         + (afterInstanceIdentifier ? `&after=${encodeURIComponent(afterInstanceIdentifier)}` : '')), currentPlayerIdentifier);
       if (!matchesCurrentRequest()) return;
-      const previousInventoryItems = preserveInventoryVersion ? currentInventoryPage?.items ?? [] : [];
-      if (preserveInventoryVersion && receivedInventoryPage.playerVersion !== currentInventoryPage?.playerVersion) {
-        throw new LocalizedError('app.bagChanged');
-      }
-      const previousInstanceIdentifiers = new Set(previousInventoryItems.map(currentItemEntry => currentItemEntry.instanceId));
-      if (receivedInventoryPage.items.some(currentItemEntry => previousInstanceIdentifiers.has(currentItemEntry.instanceId))) {
-        throw new LocalizedError('app.bagChanged');
-      }
+      if (preserveInventoryVersion) assertBagPageContinuity(currentInventoryPage, receivedInventoryPage);
       const receivedSuppliesPageCount = Math.max(1,Math.ceil(groupBagSupplies(receivedInventoryPage.bag.items).length/BAG_SUPPLIES_PAGE_SIZE));
       setCurrentSuppliesPage(previousSuppliesPageIndex=>Math.min(previousSuppliesPageIndex,receivedSuppliesPageCount-1));
       setCurrentInventoryPage(receivedInventoryPage);

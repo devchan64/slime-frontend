@@ -1,3 +1,5 @@
+import {GAME_API_PATH} from '../client/gameContract';
+import {FIELD_MODE} from '../client/travelContract';
 import {recoveryGuide} from './recoveryGuide';
 import {ReadingPlayback} from '@slime/engine/story';
 import type {Client} from '../client/api';
@@ -18,6 +20,7 @@ import {useTranslation} from '../i18n';
 import {storyDestinationRoute, storyDestinationRegion} from './fieldNavigation';
 import {storyRouteSummary} from './terrainMovementCost';
 
+const SHOW_FRAME_OPERATION = 'show';
 const openingIllustrationIds = [
   'meadow-first-light-v1',
   'meadow-dewdrop-v1',
@@ -31,8 +34,20 @@ const openingIllustrationIds = [
 // 이전 API 버전의 시작 대기 화면도 지원한다.
 const legacyOpening: StoryPresentation = {
   hash: 'legacy',
-  frames: openingIllustrationIds.map(id => ({id, op:'show', url:'/v1/game/story/illustrations/' + id, durationMs:1500})),
+  frames: openingIllustrationIds.map(id => ({id, op:SHOW_FRAME_OPERATION, url:GAME_API_PATH.storyIllustrations + id, durationMs:1500})),
 };
+
+// 구형 서버의 404만 기본 장면으로 복구한다. 손상된 응답은 다시 불러올 수 있게 실패로 남긴다.
+export async function readStoryOpening(storyOpeningResponse: Response): Promise<StoryPresentation> {
+  if (storyOpeningResponse.status === 404) return legacyOpening;
+  if (!storyOpeningResponse.ok) throw new Error(String(storyOpeningResponse.status));
+  const receivedStoryOpening: StoryPresentation = await storyOpeningResponse.json();
+  if (!receivedStoryOpening.frames?.length || receivedStoryOpening.frames.some(currentStoryFrame => currentStoryFrame.op !== SHOW_FRAME_OPERATION
+      || !currentStoryFrame.url.startsWith(GAME_API_PATH.storyIllustrations) || !(currentStoryFrame.durationMs > 0))) {
+    throw new Error('Invalid presentation');
+  }
+  return receivedStoryOpening;
+}
 
 export function storyDefeatId(player:State['me']) {
   const result=player.lastResult;
@@ -59,7 +74,6 @@ export async function prepareStoryRetry(client:Pick<Client,'state'|'command'>, d
 }
 
 const WAITING_FOR_STORY_BATTLE = 'WAIT_BATTLE';
-const FIELD_MODE = 'FIELD';
 
 export function isStoryBattlePreparation(player:State['me']){
   return player.mode === FIELD_MODE && garamStep(player.storyPrologue)?.status === WAITING_FOR_STORY_BATTLE;
@@ -142,17 +156,8 @@ export function StoryProloguePanel({openEscortCards, openBattleGrowth, changeBat
       return;
     }
     const request = new AbortController();
-    fetch((import.meta.env.VITE_API_BASE_URL || '') + '/v1/game/story/opening', {signal:request.signal})
-      .then(async response => {
-        if (response.status === 404) return legacyOpening;
-        if (!response.ok) throw new Error(String(response.status));
-        const data: StoryPresentation = await response.json();
-        if (!data.frames?.length || data.frames.some(item => item.op !== 'show'
-            || !item.url.startsWith('/v1/game/story/illustrations/') || !(item.durationMs > 0))) {
-          throw new Error('Invalid presentation');
-        }
-        return data;
-      })
+    fetch((import.meta.env.VITE_API_BASE_URL || '') + GAME_API_PATH.storyOpening, {signal:request.signal})
+      .then(readStoryOpening)
       .then(data => { if (!request.signal.aborted) setSessionFrames(data); })
       .catch(() => { if (!request.signal.aborted) setLoadError(true); });
     return () => request.abort();
@@ -239,7 +244,7 @@ export function StoryProloguePanel({openEscortCards, openBattleGrowth, changeBat
       {needsRecovery && <p role="status">{recoveryGuide(currentPlayerData,t)}</p>}
   </div>;
   return <section class={step ? 'story-scene garam-reader' : 'story-scene'} aria-live="polite">
-    {step?.op !== 'show' && <div class="story-scene-heading">
+    {step?.op !== SHOW_FRAME_OPERATION && <div class="story-scene-heading">
       <small>{currentPlayerData.worldSeries?.progress && currentPlayerData.worldSeries.progress.number > 1 ? t('player.storyNumber', {number:currentPlayerData.worldSeries.progress.number}) : t('journal.storyChapter')}</small>
       <h3>{currentSceneNumber && <span class="garam-number">1-{currentSceneNumber} </span>}{currentSceneProgress?.title ?? (!step || step.sceneId === 'CS-GARAM-SC0001' ? t('journal.sceneTitle') : step.region?.label)}</h3>
     </div>}
@@ -376,7 +381,7 @@ export function StoryProloguePanel({openEscortCards, openBattleGrowth, changeBat
         <button disabled={sceneActionsDisabled} onClick={resumeFieldMovement}>{t('journal.resumeFieldMovement')}</button>}
     </>}
     </>}
-    {step?.op !== 'show' && <footer class="story-resources">
+    {step?.op !== SHOW_FRAME_OPERATION && <footer class="story-resources">
     {pendingRewardSection && <details>
       <summary>{t('journal.pendingRewardCount',{count:currentPendingRewards.length})}</summary>
       {pendingRewardSection}

@@ -9,7 +9,7 @@ const bundle=await build({entryPoints:['src/ui/StoryProloguePanel.tsx'],bundle:t
     ctx.onLoad({filter:/.*/,namespace:'locale'},()=>({contents:'export const useTranslation=()=>({t:key=>key});'}));
     ctx.onLoad({filter:/scenery\.asset-list\.yaml$/},()=>({contents:'export default {}'}));
   }}]});
-const {prepareStoryRetry,mustStopRestForStory}=await import('data:text/javascript;base64,'+Buffer.from(bundle.outputFiles[0].text).toString('base64'));
+const {readStoryOpening,prepareStoryRetry,mustStopRestForStory}=await import('data:text/javascript;base64,'+Buffer.from(bundle.outputFiles[0].text).toString('base64'));
 const sceneId='CS-GARAM-SC0009';
 function player(){
   return {id:'hero',mode:'FIELD',hp:15,fieldRest:{active:true},lastResult:{result:'LOSE',storySceneId:sceneId,battleId:'guard'},
@@ -50,4 +50,10 @@ test('야외 휴식 중에는 호위 진행을 막고 전투 준비 화면은 �
   assert.equal(mustStopRestForStory(hero),true);
   hero.fieldRest.active=false;
   assert.equal(mustStopRestForStory(hero),false);
+});
+
+test('시작 연출은 404만 기본 장면으로 복구하고 서버 오류와 잘못된 경로는 거절한다', async () => {
+  assert.equal((await readStoryOpening(new Response(null, {status: 404}))).hash, 'legacy');
+  await assert.rejects(readStoryOpening(new Response(null, {status: 503})));
+  await assert.rejects(readStoryOpening(Response.json({frames: [{op: 'show', url: '/other', durationMs: 1}]})));
 });

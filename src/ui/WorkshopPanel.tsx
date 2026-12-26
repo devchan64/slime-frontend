@@ -1,3 +1,5 @@
+import {GAME_API_PATH} from '../client/gameContract';
+import {GAME_STATE_PATH} from '../client/travelContract';
 import {captureFacilitySessionContext,matchesFacilitySessionContext} from '../client/facilitySessionContext';
 import {RefiningContractsPanel} from './RefiningContractsPanel';
 import {useEffect,useRef,useState} from 'preact/hooks';
@@ -11,6 +13,9 @@ import './workshop.css';
 
 const WORKSHOP_REFRESH_MINIMUM_MS=1000;
 const WORKSHOP_REFRESH_MAXIMUM_MS=2147483647;
+
+const WORKSHOP_PATH_PREFIX = '/v1/game/workshops/';
+const REPAIR_CONTRACT_KIND = 'repair';
 
 type WorkshopSelectionOption={id:string;batchSlots?:WorkshopBatchSlot[];materialSelection?:WorkshopMaterialSelection;materialSlots?:(WorkshopMaterialSelection & {slotId:string})[];nameTranslations:{ko:string;en:string}};
 function validateWorkshopMaterialSlot(currentMaterialSlot:WorkshopMaterialSelection,currentMaterialQuantities:Record<string,number>,currentQuantityMultiplier:number){
@@ -40,7 +45,7 @@ export function WorkshopPanel({gameSessionClient,currentFacilityIdentifier,actio
   const pendingWorkshopReference=useRef(false);
   const quotedRequestReference=useRef<Record<string,unknown>|null>(null);
   const originalSessionReference=useRef(captureFacilitySessionContext(gameSessionClient));
-  const workshopRequestBase=`/v1/game/workshops/${encodeURIComponent(currentFacilityIdentifier)}`;
+  const workshopRequestBase=WORKSHOP_PATH_PREFIX + encodeURIComponent(currentFacilityIdentifier);
   function workshopSessionMatches(){return activeWorkshopReference.current&&matchesFacilitySessionContext(gameSessionClient,originalSessionReference.current);}
   async function runWorkshopRequest(currentRequestAction:()=>Promise<void>){
     if(actionsAreDisabled||pendingWorkshopReference.current||!workshopSessionMatches())return;
@@ -48,26 +53,36 @@ export function WorkshopPanel({gameSessionClient,currentFacilityIdentifier,actio
     try{await currentRequestAction();}catch(currentRequestError){if(workshopSessionMatches())setCurrentWorkshopNotice(currentRequestError as Error);}
     finally{pendingWorkshopReference.current=false;if(workshopSessionMatches())setWorkshopRequestPending(false);}
   }
+  // 세션이 바뀌면 다음 페이지를 요청하지 않는다. 반영 직전 호출부에서 세션을 다시 확인한다.
+  async function loadRepairCandidates(): Promise<WorkshopSelectionOption[]> {
+    const availableRepairCandidates: WorkshopSelectionOption[] = [];
+    const visitedInventoryCursors = new Set<string>();
+    let currentInventoryCursor: string | null = null;
+    do {
+      const inventoryPagePath: string = GAME_API_PATH.equipment +
+        (currentInventoryCursor ? '?after=' + encodeURIComponent(currentInventoryCursor) : '');
+      const receivedInventoryPage = parseEquipmentInventory(await gameSessionClient.request(inventoryPagePath));
+      for (const currentEquipmentItem of receivedInventoryPage.items) {
+        const {equippedSlot, reserved, maxDurability, currentDurability, instanceId, nameTranslations} = currentEquipmentItem;
+        if (!equippedSlot && !reserved && maxDurability > 1 && currentDurability < maxDurability)
+          availableRepairCandidates.push({id: instanceId, nameTranslations});
+      }
+      currentInventoryCursor = receivedInventoryPage.nextCursor;
+      if (currentInventoryCursor && visitedInventoryCursors.has(currentInventoryCursor))
+        throw new Error('장비 목록 페이지가 반복되었습니다.');
+      if (currentInventoryCursor) visitedInventoryCursors.add(currentInventoryCursor);
+    } while (currentInventoryCursor && workshopSessionMatches());
+    return availableRepairCandidates;
+  }
+
   async function loadWorkshopContents(currentRequestedKind:WorkshopContractKind,currentPageCursor:string|null=null){
     await runWorkshopRequest(async()=>{
       const receivedContractPage=parseWorkshopContracts(await gameSessionClient.request(`${workshopRequestBase}/contracts?kind=${currentRequestedKind}${currentPageCursor?'&after='+encodeURIComponent(currentPageCursor):''}`),currentRequestedKind);
       if(!workshopSessionMatches())return;
       let receivedSelectionOptions:WorkshopSelectionOption[]=[];
-      if(currentRequestedKind!=='repair')receivedSelectionOptions=parseWorkshopCatalog(await gameSessionClient.request(`${workshopRequestBase}/catalog?kind=${currentRequestedKind}`))
+      if(currentRequestedKind!==REPAIR_CONTRACT_KIND)receivedSelectionOptions=parseWorkshopCatalog(await gameSessionClient.request(`${workshopRequestBase}/catalog?kind=${currentRequestedKind}`))
         .map(currentCatalogItem=>({id:currentCatalogItem.id,materialSelection:currentCatalogItem.materialSelection,materialSlots:currentCatalogItem.materialSlots,batchSlots:currentCatalogItem.batchSlots,nameTranslations:{ko:currentCatalogItem.name,en:currentCatalogItem.englishName}}));
-      else{
-        let currentInventoryCursor:string|null=null;
-        const visitedInventoryCursors=new Set<string>();
-        do{
-          const receivedInventoryPage=parseEquipmentInventory(await gameSessionClient.request(`/v1/game/equipment${currentInventoryCursor?'?after='+encodeURIComponent(currentInventoryCursor):''}`));
-          receivedSelectionOptions.push(...receivedInventoryPage.items.filter(currentEquipmentItem=>!currentEquipmentItem.equippedSlot&&!currentEquipmentItem.reserved
-            &&currentEquipmentItem.maxDurability>1&&currentEquipmentItem.currentDurability<currentEquipmentItem.maxDurability)
-            .map(currentEquipmentItem=>({id:currentEquipmentItem.instanceId,nameTranslations:currentEquipmentItem.nameTranslations})));
-          currentInventoryCursor=receivedInventoryPage.nextCursor;
-          if(currentInventoryCursor&&visitedInventoryCursors.has(currentInventoryCursor))throw new Error('장비 목록 페이지가 반복되었습니다.');
-          if(currentInventoryCursor)visitedInventoryCursors.add(currentInventoryCursor);
-        }while(currentInventoryCursor&&workshopSessionMatches());
-      }
+      else receivedSelectionOptions = await loadRepairCandidates();
       if(workshopSessionMatches()){setCurrentContractKind(currentRequestedKind);setCurrentContractPage(receivedContractPage);contractObservedAtReference.current=performance.now();setCurrentContractCursor(currentPageCursor);attemptedRefreshKeyReference.current='';setCurrentSelectionOptions(receivedSelectionOptions);
         setCurrentTargetIdentifier('');setCurrentQuoteResponse(null);quotedRequestReference.current=null;}
     });
@@ -85,7 +100,7 @@ export function WorkshopPanel({gameSessionClient,currentFacilityIdentifier,actio
       ...(currentSelectedMaterials?{materialInputs:currentSelectedMaterials}:{}),...(currentSelectedBatches?{batchInputs:currentSelectedBatches}:{}),
       ...((currentContractKind==='consumable'||currentContractKind==='material')?{quantity:receivedQuoteResponse.quote.quantity}:{}),
       quoteToken:receivedQuoteResponse.quoteToken,expectedVersion:receivedQuoteResponse.playerVersion,requestId:crypto.randomUUID(),
-      ...(currentContractKind==='repair'?{expectedInstanceVersion:receivedQuoteResponse.quote.instanceVersion}:{})};}
+      ...(currentContractKind===REPAIR_CONTRACT_KIND?{expectedInstanceVersion:receivedQuoteResponse.quote.instanceVersion}:{})};}
   });}
   async function submitWorkshopContract(currentContractIdentifier?:string){
     let currentActionSucceeded=false;
@@ -95,7 +110,7 @@ export function WorkshopPanel({gameSessionClient,currentFacilityIdentifier,actio
         if(!workshopSessionMatches())return;
         setWorkshopCreationUncertain(false);setCurrentQuoteResponse(null);quotedRequestReference.current=null;
         currentActionSucceeded=true;
-        const currentRecoveredState=await gameSessionClient.request('/v1/game/state');
+        const currentRecoveredState=await gameSessionClient.request(GAME_STATE_PATH);
         if(workshopSessionMatches())gameSessionClient.accept(currentRecoveredState);
         return;
       }
@@ -135,7 +150,7 @@ export function WorkshopPanel({gameSessionClient,currentFacilityIdentifier,actio
     return()=>window.clearTimeout(currentRefreshTimer);
   },[workshopPanelOpened,currentContractPage,currentContractKind,currentContractCursor,actionsAreDisabled,workshopRequestPending,workshopCreationUncertain]);
   const currentSelectedOption=currentSelectionOptions.find(currentSelectionOption=>currentSelectionOption.id===currentTargetIdentifier);
-  const currentMaterialSlots=currentContractKind==='repair'?[]:(currentSelectedOption?.materialSlots??(currentSelectedOption?.materialSelection?[currentSelectedOption.materialSelection]:[]));
+  const currentMaterialSlots=currentContractKind===REPAIR_CONTRACT_KIND?[]:(currentSelectedOption?.materialSlots??(currentSelectedOption?.materialSelection?[currentSelectedOption.materialSelection]:[]));
   const currentQuantityMultiplier=(currentContractKind==='consumable'||currentContractKind==='material')?currentRequestedQuantity:1;
   const currentBatchSlots=['craft','consumable'].includes(currentContractKind)?(currentSelectedOption?.batchSlots??[]):[];
   const currentBatchSelectionValid=currentBatchSlots.every(currentBatchSlot=>currentBatchSlot.choices.reduce((currentTotalQuantity,currentBatchChoice)=>currentTotalQuantity+(currentBatchQuantities[currentBatchChoice.batchId]??0),0)===currentBatchSlot.requiredQuantity*currentQuantityMultiplier
@@ -153,7 +168,7 @@ export function WorkshopPanel({gameSessionClient,currentFacilityIdentifier,actio
         <button class="secondary compact" aria-pressed={currentWorkshopView==='contracts'} onClick={()=>setCurrentWorkshopView('contracts')}>{translateWorkshopText('city.workshopContracts')}</button>
       </nav>
       <p>{translateWorkshopText('workshop.citizenship')}</p>
-      <div class="workshop-controls">{(['craft','consumable','material','repair'] as const).map(currentKindOption=><button class="secondary compact" aria-pressed={currentContractKind===currentKindOption}
+      <div class="workshop-controls">{(['craft','consumable','material',REPAIR_CONTRACT_KIND] as const).map(currentKindOption=><button class="secondary compact" aria-pressed={currentContractKind===currentKindOption}
         disabled={currentControlsDisabled} onClick={()=>void loadWorkshopContents(currentKindOption)}>{translateWorkshopText(`workshop.${currentKindOption}`)}</button>)}
         <button class="secondary compact" disabled={currentControlsDisabled} onClick={()=>void loadWorkshopContents(currentContractKind)}>{translateWorkshopText('journal.refresh')}</button></div>
       {currentWorkshopNotice&&<p role="alert">{noticeText(currentWorkshopNotice,currentWorkshopLocale,translateWorkshopText)}</p>}

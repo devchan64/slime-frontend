@@ -22,6 +22,8 @@ export const GAME_API_PATH = {
   useConsumable: '/v1/game/consumables/use',
   partyCommands: '/v1/game/party/commands',
   messages: '/v1/game/messages',
+  equipment: '/v1/game/equipment',
+  storyOpening: '/v1/game/story/opening',
   storyIllustrations: '/v1/game/story/illustrations/',
 } as const;
 

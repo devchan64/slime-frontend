@@ -1,3 +1,4 @@
+import {GAME_STATE_PATH} from '../client/travelContract';
 import {ConfirmationButton} from './ConfirmationButton';
 import {confirmedSpVersion} from '../client/developerSkillPoints';
 import {isHealthFull} from '../client/health-state.mjs';
@@ -15,9 +16,30 @@ type DeveloperCatalogEntry = {category:string;itemId:string;nameTranslations:{ko
 type DeveloperInventoryRecord = {playerId:string;version:number;items:DeveloperItemRecord[];balances:Record<DeveloperAssetName,number>};
 type DeveloperAdjustmentPayload = {requestId:string;expectedVersion:number;operation:'ADD'|'REMOVE';asset:DeveloperAssetName|'ITEM';category?:string;itemId?:string;batchId?:string;itemLevel?:number;instanceId?:string;instanceVersion?:number;expectedInstanceVersion?:number;cityId?:string;issuerId?:string;quantity:number};
 type DeveloperReceiptRecord = {requestId:string;actorId:string;playerId:string;asset:DeveloperAssetName|'ITEM';category?:string;itemId?:string;batchId?:string;itemLevel?:number;instanceId?:string;instanceVersion?:number;expectedInstanceVersion?:number;cityId?:string;issuerId?:string;operation:'ADD'|'REMOVE';quantity:number;before:number;after:number;version:number;createdAt:number;ok:boolean;batch?:{batchId:string;productionResult:{productId:string;itemLevel:number}};permit?:{playerId:string;cityId:string;issuerId:string}};
-const INVENTORY_PATH='/v1/developer/inventory';
+const DEVELOPER_API_PATH = {
+  adjustments: '/v1/developer/adjustments',
+  capabilities: '/v1/developer/capabilities',
+  catalog: '/v1/developer/catalog',
+  health: '/v1/developer/health',
+  inventory: '/v1/developer/inventory',
+  mapMove: '/v1/developer/map-move',
+  maps: '/v1/developer/maps',
+  nickname: '/v1/developer/nickname',
+  restoreHealth: '/v1/developer/restore-health',
+  storyReplay: '/v1/developer/story-replay',
+  storyReset: '/v1/developer/story-reset',
+  storyScenes: '/v1/developer/story-scenes',
+} as const;
 const SKILL_POINTS='SP';
 const DEVELOPER_ASSET_NAMES:DeveloperAssetName[]=['CP','SP','P'];
+
+type DeveloperMapEntry = {mapId: string; nameTranslations: {ko: string; en: string}};
+
+function isValidMapCatalog(receivedMapEntries: unknown): receivedMapEntries is DeveloperMapEntry[] {
+  return Array.isArray(receivedMapEntries) && receivedMapEntries.every(currentMapEntry =>
+    typeof currentMapEntry?.mapId === 'string' && typeof currentMapEntry.nameTranslations?.ko === 'string' &&
+    typeof currentMapEntry.nameTranslations?.en === 'string');
+}
 
 export function DeveloperToolsPanel({gameSessionClient,actionsAreDisabled,children,onAccessVerified,onStoryRestarted}:{onStoryRestarted?:(generation:number)=>void;onAccessVerified?:()=>void;children?:ComponentChildren;gameSessionClient:Client;actionsAreDisabled:boolean}){
  const {t:translateDeveloperText,locale:currentDisplayLocale}=useTranslation();
@@ -68,12 +90,12 @@ export function DeveloperToolsPanel({gameSessionClient,actionsAreDisabled,childr
   &&gameSessionClient.state?.me.id===currentOwnerContext.current.playerId&&gameSessionClient.state?.generation===currentOwnerContext.current.generation
   &&gameSessionClient.state?.epoch===currentOwnerContext.current.epoch;
  async function loadDeveloperPanelData(currentNextCursor?:string){
-  const currentInventory=await gameSessionClient.request(INVENTORY_PATH);
+  const currentInventory=await gameSessionClient.request(DEVELOPER_API_PATH.inventory);
   if(!matchesCurrentDeveloperSession())return;
   if(currentInventory.playerId!==currentOwnerContext.current.playerId||!Number.isSafeInteger(currentInventory.version)
    ||!Array.isArray(currentInventory.items)||currentInventory.items.some((currentItemEntry:DeveloperItemRecord)=>typeof currentItemEntry.category!=='string'||typeof currentItemEntry.itemId!=='string'||!Number.isSafeInteger(currentItemEntry.quantity)||currentItemEntry.quantity<1||(currentItemEntry.category==='production_batch'&&(typeof currentItemEntry.batchId!=='string'||![1,2].includes(currentItemEntry.itemLevel!)))||(currentItemEntry.category==='traveler_permit'&&(typeof currentItemEntry.instanceId!=='string'||typeof currentItemEntry.cityId!=='string'||!Number.isFinite(currentItemEntry.expiresAt))))
    ||!DEVELOPER_ASSET_NAMES.every(currentAssetName=>Number.isSafeInteger(currentInventory.balances?.[currentAssetName])&&currentInventory.balances[currentAssetName]>=0))throw new Error(translateDeveloperText('app.developerInvalid'));
-  const currentCatalog=await gameSessionClient.request('/v1/developer/catalog');
+  const currentCatalog=await gameSessionClient.request(DEVELOPER_API_PATH.catalog);
   if(!matchesCurrentDeveloperSession())return;
   if(currentCatalog.accountId!==currentOwnerContext.current.owner||currentCatalog.targetScope!=='SELF'||!Array.isArray(currentCatalog.entries)
    ||currentCatalog.entries.some((currentItemEntry:DeveloperCatalogEntry)=>typeof currentItemEntry.category!=='string'||typeof currentItemEntry.itemId!=='string'
@@ -83,12 +105,12 @@ export function DeveloperToolsPanel({gameSessionClient,actionsAreDisabled,childr
   setCurrentPermitIssuers(currentCatalog.permitIssuers);
   if(!Array.isArray(currentCatalog.productionRecipes)||currentCatalog.productionRecipes.some((currentRecipeEntry:DeveloperCatalogEntry)=>typeof currentRecipeEntry.itemId!=='string'||typeof currentRecipeEntry.nameTranslations?.ko!=='string'||typeof currentRecipeEntry.nameTranslations?.en!=='string'||!Array.isArray(currentRecipeEntry.itemLevels)||!currentRecipeEntry.itemLevels.length||currentRecipeEntry.itemLevels.some(currentLevelValue=>![1,2].includes(currentLevelValue))))throw new Error(translateDeveloperText('app.developerInvalid'));
   setCurrentCatalogEntries([...currentCatalog.entries,...currentCatalog.productionRecipes.map((currentRecipeEntry:DeveloperCatalogEntry)=>({...currentRecipeEntry,category:'production_batch',supportedOperations:['ADD','REMOVE']}))]);
-  const currentMapCatalog=await gameSessionClient.request('/v1/developer/maps');
+  const currentMapCatalog=await gameSessionClient.request(DEVELOPER_API_PATH.maps);
   if(!matchesCurrentDeveloperSession())return;
-  if(!Array.isArray(currentMapCatalog.entries)||currentMapCatalog.entries.some((currentMapEntry:{mapId:string;nameTranslations:{ko:string;en:string}})=>typeof currentMapEntry.mapId!=='string'||typeof currentMapEntry.nameTranslations?.ko!=='string'||typeof currentMapEntry.nameTranslations?.en!=='string'))throw new Error(translateDeveloperText('app.developerInvalid'));
+  if (!isValidMapCatalog(currentMapCatalog.entries)) throw new Error(translateDeveloperText('app.developerInvalid'));
   setCurrentMapEntries(currentMapCatalog.entries);
   try {
-   const currentStorySceneCatalog=await gameSessionClient.request('/v1/developer/story-scenes');
+   const currentStorySceneCatalog=await gameSessionClient.request(DEVELOPER_API_PATH.storyScenes);
    if(!matchesCurrentDeveloperSession())return;
    if(typeof currentStorySceneCatalog.replayActive!=='boolean'||!Array.isArray(currentStorySceneCatalog.completedScenes)||currentStorySceneCatalog.completedScenes.some((currentSceneId:unknown)=>typeof currentSceneId!=='string')||!Array.isArray(currentStorySceneCatalog.entries)||currentStorySceneCatalog.entries.some((currentSceneEntry:{sceneId:string;title:string})=>typeof currentSceneEntry.sceneId!=='string'||typeof currentSceneEntry.title!=='string'))throw new Error(translateDeveloperText('app.developerInvalid'));
    setCurrentStorySceneEntries(currentStorySceneCatalog.entries);
@@ -99,7 +121,7 @@ export function DeveloperToolsPanel({gameSessionClient,actionsAreDisabled,childr
    if(!matchesCurrentDeveloperSession())return;
    setCurrentStorySceneEntries([]);
   }
-  const currentHistory=await gameSessionClient.request('/v1/developer/adjustments'+(currentNextCursor?'?after='+encodeURIComponent(currentNextCursor):''));
+  const currentHistory=await gameSessionClient.request(DEVELOPER_API_PATH.adjustments+(currentNextCursor?'?after='+encodeURIComponent(currentNextCursor):''));
   if(!matchesCurrentDeveloperSession())return;
   if(currentHistory.playerId!==currentOwnerContext.current.playerId||!Array.isArray(currentHistory.entries)
    ||currentHistory.entries.some((currentEntry:DeveloperReceiptRecord)=>currentEntry.playerId!==currentOwnerContext.current.playerId||!(DEVELOPER_ASSET_NAMES as string[]).includes(currentEntry.asset)&&!(currentEntry.asset==='ITEM'&&typeof currentEntry.category==='string'&&typeof currentEntry.itemId==='string')
@@ -115,7 +137,7 @@ export function DeveloperToolsPanel({gameSessionClient,actionsAreDisabled,childr
  }
  useEffect(()=>{
   currentActiveReference.current=true;
-  void gameSessionClient.request('/v1/developer/capabilities').then(currentCapabilities=>{
+  void gameSessionClient.request(DEVELOPER_API_PATH.capabilities).then(currentCapabilities=>{
    if(matchesCurrentDeveloperSession()&&currentCapabilities.accountId===currentOwnerContext.current.owner&&currentCapabilities.targetScope==='SELF'){setCanResetPlayer(currentCapabilities.playerReset!==false);setCurrentAccessAllowed(true);onAccessVerified?.();}
   }).catch(currentAccessError=>{if(matchesCurrentDeveloperSession()&&(!(currentAccessError instanceof ApiError)||![403,404].includes(currentAccessError.status)))setCurrentNoticeMessage(currentAccessError as Error);});
   return()=>{currentActiveReference.current=false;};
@@ -151,7 +173,7 @@ export function DeveloperToolsPanel({gameSessionClient,actionsAreDisabled,childr
    // 휴식 정산으로 버전만 바뀐 경우에도 확인한 SP 잔액이 같을 때만 새 버전을 사용한다.
    // 응답이 유실된 재시도에서는 최초 요청 ID와 버전을 그대로 보낸다.
    if(!currentItemMode && currentSelectedAsset===SKILL_POINTS){
-    const latest:DeveloperInventoryRecord=await gameSessionClient.request(INVENTORY_PATH);
+    const latest:DeveloperInventoryRecord=await gameSessionClient.request(DEVELOPER_API_PATH.inventory);
     if(!matchesCurrentDeveloperSession())return;
     const version=confirmedSpVersion(currentInventoryRecord,latest);
     if(version===null){
@@ -165,7 +187,7 @@ export function DeveloperToolsPanel({gameSessionClient,actionsAreDisabled,childr
   }
   const currentPendingRecord=currentPendingAdjustment.current;if(!currentPendingRecord)return;
   try{
-   const currentReceipt:DeveloperReceiptRecord=currentPendingRecord.receipt??await gameSessionClient.request('/v1/developer/adjustments',currentPendingRecord.payload);
+   const currentReceipt:DeveloperReceiptRecord=currentPendingRecord.receipt??await gameSessionClient.request(DEVELOPER_API_PATH.adjustments,currentPendingRecord.payload);
    if(!matchesCurrentDeveloperSession())return;
    const currentPayload=currentPendingRecord.payload;
    if(currentReceipt.ok!==true||currentReceipt.requestId!==currentPayload.requestId||currentReceipt.playerId!==currentOwnerContext.current.playerId
@@ -178,7 +200,7 @@ export function DeveloperToolsPanel({gameSessionClient,actionsAreDisabled,childr
     ||![currentReceipt.before,currentReceipt.after].every(currentBalance=>Number.isSafeInteger(currentBalance)&&currentBalance>=0)
     ||currentReceipt.after-currentReceipt.before!==currentPayload.quantity*(currentPayload.operation==='ADD'?1:-1))throw new Error(translateDeveloperText('app.developerInvalid'));
    currentPendingRecord.receipt=currentReceipt;
-   const currentLatestState=await gameSessionClient.request('/v1/game/state');
+   const currentLatestState=await gameSessionClient.request(GAME_STATE_PATH);
    if(!matchesCurrentDeveloperSession())return;
    if(currentLatestState.me?.id!==currentOwnerContext.current.playerId||currentLatestState.generation!==currentOwnerContext.current.generation||currentLatestState.me.version<currentReceipt.version)throw new Error(translateDeveloperText('app.developerInvalid'));
    gameSessionClient.accept(currentLatestState);
@@ -216,7 +238,7 @@ export function DeveloperToolsPanel({gameSessionClient,actionsAreDisabled,childr
     event.preventDefault();
     if (!event.currentTarget.checkValidity() || !requestedNickname.trim() || requestedNickname.trim()===gameSessionClient.state?.me.name) return;
     void runDeveloperPanelAction(async()=>{
-     await gameSessionClient.command('/v1/developer/nickname',{nickname:requestedNickname.trim()});
+     await gameSessionClient.command(DEVELOPER_API_PATH.nickname,{nickname:requestedNickname.trim()});
      if(matchesCurrentDeveloperSession()){
       setRequestedNickname('');
       setCurrentNoticeMessage({key:'app.developerNameChanged'});
@@ -236,7 +258,7 @@ export function DeveloperToolsPanel({gameSessionClient,actionsAreDisabled,childr
     if(healthLocked||!hpValid||!event.currentTarget.checkValidity())return;
     const hp=Number(requestedHp);
     void runDeveloperPanelAction(async()=>{
-     await gameSessionClient.command('/v1/developer/health',{hp});
+     await gameSessionClient.command(DEVELOPER_API_PATH.health,{hp});
      if(matchesCurrentDeveloperSession()){
       setRequestedHp('');
       await loadDeveloperPanelData();
@@ -252,7 +274,7 @@ export function DeveloperToolsPanel({gameSessionClient,actionsAreDisabled,childr
     <button class="compact" type="submit" disabled={healthLocked||!hpValid}>{translateDeveloperText('app.developerSetHealth')}</button>
     <button type="button" class="secondary compact" disabled={healthLocked||isHealthFull(gameSessionClient.state.me)}
      onClick={()=>void runDeveloperPanelAction(async()=>{
-      await gameSessionClient.command('/v1/developer/restore-health');
+      await gameSessionClient.command(DEVELOPER_API_PATH.restoreHealth);
       if(matchesCurrentDeveloperSession()){
        setRequestedHp('');
        await loadDeveloperPanelData();
@@ -302,7 +324,7 @@ export function DeveloperToolsPanel({gameSessionClient,actionsAreDisabled,childr
      <option value="">{translateDeveloperText('app.developerSelectItem')}</option>
      {currentMapEntries.map(currentMapEntry=><option value={currentMapEntry.mapId}>{currentMapEntry.nameTranslations[currentDisplayLocale]} · {currentMapEntry.mapId}</option>)}
     </select></label>
-    <button disabled={!currentSelectedMap} onClick={()=>void runDeveloperPanelAction(async()=>{await gameSessionClient.command('/v1/developer/map-move',{mapId:currentSelectedMap});window.location.hash='/world';})}>{translateDeveloperText('app.developerMapMove')}</button>
+    <button disabled={!currentSelectedMap} onClick={()=>void runDeveloperPanelAction(async()=>{await gameSessionClient.command(DEVELOPER_API_PATH.mapMove,{mapId:currentSelectedMap});window.location.hash='/world';})}>{translateDeveloperText('app.developerMapMove')}</button>
    </fieldset>
    {children}
    <details class="developer-disclosure"><summary>{translateDeveloperText('app.developerHistory')} ({currentHistoryEntries.length})</summary>
@@ -334,7 +356,7 @@ export function DeveloperToolsPanel({gameSessionClient,actionsAreDisabled,childr
        onConfirm={()=>{
        if(!selectedScene)return;
        void runDeveloperPanelAction(async()=>{
-        const result=await gameSessionClient.command('/v1/developer/story-replay',supportsSeek
+        const result=await gameSessionClient.command(DEVELOPER_API_PATH.storyReplay,supportsSeek
          ? {action:'SEEK',sceneId:currentReplaySceneId,beatIndex:reviewStep}
          : {action:'START',sceneId:currentReplaySceneId});
         setCurrentReplaySceneId('');setReviewStep(0);
@@ -346,7 +368,7 @@ export function DeveloperToolsPanel({gameSessionClient,actionsAreDisabled,childr
       label={translateDeveloperText('app.developerStoryReplayRestore')}
       description={translateDeveloperText('app.developerStoryReplayRestoreConfirm')}
       onConfirm={()=>void runDeveloperPanelAction(async()=>{
-       await gameSessionClient.command('/v1/developer/story-replay',{action:'RESTORE'});
+       await gameSessionClient.command(DEVELOPER_API_PATH.storyReplay,{action:'RESTORE'});
        await loadDeveloperPanelData();
       })}/>}
     </fieldset>}
@@ -356,7 +378,7 @@ export function DeveloperToolsPanel({gameSessionClient,actionsAreDisabled,childr
      label={translateDeveloperText('app.developerStoryReset')}
      description={translateDeveloperText('app.developerStoryResetConfirm')}
      onConfirm={()=>void runDeveloperPanelAction(async()=>{
-      const result=await gameSessionClient.command('/v1/developer/story-reset');
+      const result=await gameSessionClient.command(DEVELOPER_API_PATH.storyReset);
       onStoryRestarted(result.state.generation);
      })}/>}
    {canResetPlayer&&<DeveloperResetPanel currentGameClient={gameSessionClient} onResetPendingChange={setCurrentResetPending} currentActionsDisabled={actionsAreDisabled||currentRequestBusy||currentRequestUncertain}/>}
