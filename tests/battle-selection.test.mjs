@@ -140,3 +140,25 @@ test('확인 시 유효한 대상과 행동만 명령으로 바꾸고 이동에�
   assert.deepEqual(resolveConfirmedAction({...selectedAttackInput, mode: 'MOVE', hasMove: true}), {type: 'MOVE'});
   assert.deepEqual(resolveConfirmedAction({...selectedAttackInput, mode: 'END_TURN'}), {type: 'END_TURN'});
 });
+
+test('이동 미리보기는 사라진 공격 대상만 건너뛰고 도달 가능한 경로와 요청 좌표를 구분한다', async () => {
+  const overlayModuleBuild = await build({entryPoints: ['src/game/battle/overlaySelection.ts'], bundle: true, write: false, format: 'esm'});
+  const {resolveBattleOverlay} = await import('data:text/javascript;base64,' +
+    Buffer.from(overlayModuleBuild.outputFiles[0].contents).toString('base64'));
+  const selectedMoveOption = {
+    position: {column: 3, row: 2}, path: [{column: 2, row: 2}, {column: 3, row: 2}], maxReachableSteps: 1,
+    attacks: [{targetId: 'gone'}, {targetId: 'enemy'}], conditionalAttacks: [{targetId: 'gone'}],
+  };
+  const currentOverlaySelection = resolveBattleOverlay({
+    mode: 'MOVE', selectedPosition: selectedMoveOption.position, selectedAttackId: null,
+    state: {me: {id: 'player'}, battle: {
+      tactics: {canAct: true, moves: [selectedMoveOption, {position: {column: 2, row: 2}}]},
+      units: [{id: 'player', position: {column: 1, row: 2}}, {id: 'enemy', position: {column: 4, row: 2}}],
+    }},
+  });
+  assert.deepEqual([...currentOverlaySelection.arrivalTargets], ['4,2']);
+  assert.equal(currentOverlaySelection.conditionalTargetCells.size, 0);
+  assert.deepEqual(currentOverlaySelection.reachableBattleCells, new Set(['1,2', '2,2']));
+  assert.deepEqual(currentOverlaySelection.selectedBattlePath, [{column: 2, row: 2}]);
+  assert.deepEqual(currentOverlaySelection.selectedMove.position, {column: 3, row: 2});
+});

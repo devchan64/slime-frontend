@@ -1,5 +1,5 @@
-import {PLAYER_GAME_MODE} from '../../client/gameContract';
-import {FIELD_MODE} from '../../client/travelContract';
+import {type BattleOverlayMode, BATTLE_ACTION_TYPE, PLAYER_GAME_MODE} from '../../client/gameContract';
+import {FIELD_MODE, STORY_TRAVEL_ACTION} from '../../client/travelContract';
 import {GAME_EFFECT_KEYS,GAME_TOWER_TEXTURE} from '../../../packages/field-renderer/surface-policy.mjs';
 import {RENDER_DATA} from '@slime/engine/core';
 import {placeBattleName, type Obstacle} from '../battle/namePlacement';
@@ -7,7 +7,7 @@ import {drawActiveTurnRing,loadTacticalAtlas,prepareTacticalAtlas,paintTacticalE
 import {depotRoom} from '../battle/battleBackgroundSelection.mjs';
 import {preloadDepot,depotBackdrop,depotTerrain} from '../battle/depot';
 import {reachableBattlePath} from '../../client/battleMovement';
-import {resolveBattleAttack} from '../../client/battleAttacks';
+import {battleCellKey, resolveBattleOverlay} from '../battle/overlaySelection';
 import {composeCast,frameCast,obstructsCast,fitStoryCastZoom} from '../storyFraming.mjs';
 import {loadStoryActors,storyActorHeight} from '../story-actors';
 import {followShotCenter, storyActorDepth, resolveStoryCast, confirmedDirection, playStoryEffect, type FieldDirection} from '../storyDirector.mjs';
@@ -176,6 +176,13 @@ const TERRAIN_GLOW_SPORE_SOURCE=new URL('../../../../slime-assets/assets/sprites
 const TERRAIN_MUSHROOM_SINGLE_SOURCE=new URL('../../../../slime-assets/assets/sprites/effects/terrain/glow-mushroom-single-sheet-v1.png',import.meta.url).href;
 const TERRAIN_MUSHROOM_CLUSTER_SOURCE=new URL('../../../../slime-assets/assets/sprites/effects/terrain/glow-mushroom-cluster-sheet-v1.png',import.meta.url).href;
 const TERRAIN_MUSHROOM_GROUP_SOURCE=new URL('../../../../slime-assets/assets/sprites/effects/terrain/glow-mushroom-group-sheet-v1.png',import.meta.url).href;
+const storyReturnActions = new Set<string>([
+  STORY_TRAVEL_ACTION.returnToEncounter, STORY_TRAVEL_ACTION.returnToObjective,
+]);
+const TACTICAL_DISPLAY_MODE = {move: 'move', support: 'support', magic: 'magic', attack: 'attack', physical: 'physical'} as const;
+const HEALING_SKILL_EFFECT = 'healing';
+const MAGIC_DAMAGE_EFFECT = 'magic_damage';
+const ESCORT_TACTICS_SKILL = 'escort_tactics';
 const BATTLE_MOTION_PREFIX = 'battle:';
 const MEMBER_MOTION_PREFIX = 'member:';
 const MONSTER_MOTION_PREFIX = 'monster:';
@@ -721,7 +728,7 @@ export class MainScene extends Phaser.Scene {
   private targetRings: {position:Position;x:number;y:number;width:number;height:number}[] = [];
   private targetCells = new Set<string>();
   private selectedAttackId: string | null = null;
-  private battleMode: "MOVE" | "ATTACK" | "SKILL" | null = null;
+  private battleMode: BattleOverlayMode | null = null;
   private onSelect: (p: Position | null, fieldTargetIdentifiers?: string[]) => void;
   private previousMap = "";
   private preparedLocation = "";
@@ -748,7 +755,6 @@ export class MainScene extends Phaser.Scene {
   private onReady: (location: string) => void;
   private loadFailed = false;
   private onFailure: (failureNoticeValue: Notice, currentFailureDetail?: {stage:"terrain-validation"|"asset-load"; error:unknown}) => void;
-  private reachable = new Set<string>();
   private terrainObjects = new Set<Phaser.GameObjects.GameObject>();
   private backdropLayer: Phaser.GameObjects.Image | null = null;
   private currentImageLoadController: AbortController | null = null;
@@ -996,7 +1002,7 @@ export class MainScene extends Phaser.Scene {
           top: renderedImageBounds.top, bottom: renderedImageBounds.bottom});
       }
       const currentSurfaceCell = picked ? fromView(picked, this.surface(), this.rotation) : null;
-      if (this.state.battle && (this.battleMode === "ATTACK" || this.battleMode === "SKILL") && this.targetCells.size) {
+      if (this.state.battle && (this.battleMode === BATTLE_ACTION_TYPE.attack || this.battleMode === BATTLE_ACTION_TYPE.skill) && this.targetCells.size) {
         const ring = this.targetRings.find(r => ((at.x-r.x)*2/r.width)**2 + ((at.y-r.y)*2/r.height)**2 <= 1.15);
         const target = pickBattleTarget(at, visibleActorRegions, this.selected, ring?.position ?? currentSurfaceCell, this.targetCells);
         if (target !== undefined) {
@@ -1013,7 +1019,7 @@ export class MainScene extends Phaser.Scene {
           if (selectedBuildingRecord?.entrance) fieldTargetIdentifiers.add('building:' + selectedBuildingRecord.id);
         }
       }
-      const reachableSurfaceCell = this.battleMode === 'MOVE' && currentSurfaceCell && this.state.battle?.tactics.canAct &&
+      const reachableSurfaceCell = this.battleMode === BATTLE_ACTION_TYPE.move && currentSurfaceCell && this.state.battle?.tactics.canAct &&
         this.state.battle.tactics.moves.some(move => move.position.column === currentSurfaceCell.column && move.position.row === currentSurfaceCell.row)
         ? currentSurfaceCell : null;
       const cell = pickActorPosition(at, visibleActorRegions, this.selected, reachableSurfaceCell)
@@ -1071,7 +1077,7 @@ export class MainScene extends Phaser.Scene {
     if(this.battleActionPresentation?.isPresentationActive())return;
     this.cameras.main.setZoom(Phaser.Math.Clamp(this.cameras.main.zoom+delta * this.bufferScale / WORLD_UNIT_MIGRATION,this.minimumZoom,this.maximumZoom));
   }
-  setBattleMode(mode: "MOVE" | "ATTACK" | "SKILL" | null, selectedAttackId: string | null = null) {
+  setBattleMode(mode: BattleOverlayMode | null, selectedAttackId: string | null = null) {
     this.selectedAttackId = selectedAttackId;
     this.battleMode = mode;
     if (this.sys.isActive()) this.draw();
@@ -1389,57 +1395,124 @@ export class MainScene extends Phaser.Scene {
     const textured = meadow || !!s.battle?.field.cells;
     this.updateTerrain(s, textured);
     this.syncBuildingRenderLayer(s);
-    const blocked = s.battle?.blocked || s.map.blocked;
-    this.reachable.clear();
-    for (const move of this.battleMode === "MOVE" ? s.battle?.tactics.moves || [] : [])
-      if (move.maxReachableSteps === undefined) this.reachable.add(`${move.position.column},${move.position.row}`);
-    // 출발 칸은 이동 영역에 포함해 플레이어 발밑에 가짜 내부 경계가 생기지 않게 한다.
-    const movingUnit = s.battle?.units.find(unit => unit.id === s.me.id);
-    if (this.reachable.size && movingUnit)
-      this.reachable.add(`${movingUnit.position.column},${movingUnit.position.row}`);
     this.tacticalLayer=undefined;
     const battle=s.battle;
     const actor=battle?.units.find(unit=>unit.id===battle.order[battle.index]);
     const integrated=!this.battleReview && battle?.tactics.canAct && actor && this.battleMode &&
       !this.battleActionPresentation?.isPresentationActive();
-    const selectedMove = this.battleMode === "MOVE" ? s.battle?.tactics.moves.find(m => this.selected?.column === m.position.column && this.selected.row === m.position.row) : undefined;
-    const selectedBattlePath = selectedMove && reachableBattlePath(selectedMove);
-    const previewPath = new Set((selectedBattlePath || []).map(p => `${p.column},${p.row}`));
-    const arrivalRange = new Set((selectedMove?.attackRange || []).map(p => `${p.column},${p.row}`));
-    const arrivalTargets = new Set((selectedMove?.attacks || []).map(a => {
-      const target = s.battle!.units.find(u => u.id === a.targetId)!;
-      return `${target.position.column},${target.position.row}`;
-    }));
-    const conditionalTargetCells = new Set((selectedMove?.conditionalAttacks ?? []).map(candidate => {
-      const target = s.battle!.units.find(unit => unit.id === candidate.targetId)!;
-      return `${target.position.column},${target.position.row}`;
-    }));
-    const targets = !s.battle || !s.battle.tactics.canAct ? []
-      : this.battleMode === "ATTACK" ? resolveBattleAttack(s.battle,this.selectedAttackId).targets
-      : this.battleMode === "SKILL" ? s.battle.tactics.skillActions?.find(action => action.actionId === this.selectedAttackId)?.targets ?? []
-      : [];
-    const targetIds = new Set(targets.map(target => target.targetId));
-    const targetUnits = new Map((s.battle?.units ?? []).filter(unit => targetIds.has(unit.id) && !isHealthDepleted(unit))
-      .map(unit => [`${unit.position.column},${unit.position.row}`, unit]));
+    const currentOverlaySelection = resolveBattleOverlay({
+      state: s, mode: this.battleMode, selectedPosition: this.selected, selectedAttackId: this.selectedAttackId,
+    });
+    const {selectedMove, targetUnits} = currentOverlaySelection;
+    this.drawOverlayCells(s, currentOverlaySelection, !!integrated);
+    this.drawSelectedRoute(s, currentOverlaySelection, !!integrated);
+    this.syncSceneryRenderLayer(s);
+    if (s.battle) {
+      this.queueBattleActors(s.battle, s.me.id);
+    } else {
+      this.drawFieldMarkers(s);
+      this.composeStory(s);
+      this.queueStoryCast(s);
+      this.queueFieldActors(s);
+    }
+    this.rebuildActorViewport();
+    this.animateFieldActors();
+    if (integrated && battle && actor) {
+      const isMovementPreview = this.battleMode === BATTLE_ACTION_TYPE.move;
+      const currentActionId = currentOverlaySelection.activeAttackId;
+      const currentSkillAction = battle.tactics.skillActions?.find(currentSkillEntry => currentSkillEntry.actionId === currentActionId);
+      const isSupportAction = currentSkillAction?.effect === HEALING_SKILL_EFFECT || currentSkillAction?.skillId === ESCORT_TACTICS_SKILL;
+      const currentDisplayMode = isMovementPreview ? TACTICAL_DISPLAY_MODE.move
+        : isSupportAction ? TACTICAL_DISPLAY_MODE.support
+        : currentSkillAction?.effect === MAGIC_DAMAGE_EFFECT ? TACTICAL_DISPLAY_MODE.magic
+        : this.battleMode === BATTLE_ACTION_TYPE.attack ? TACTICAL_DISPLAY_MODE.attack : TACTICAL_DISPLAY_MODE.physical;
+      const currentAttackRange = isMovementPreview ? [] : currentActionId == null && this.battleMode === BATTLE_ACTION_TYPE.attack
+        ? battle.tactics.attackRange : currentSkillAction?.attackRange;
+      const previewMovementPaths = new Map<string, Position[]>();
+      if (isMovementPreview) for (const currentMoveOption of battle.tactics.moves) {
+        if (currentMoveOption.maxReachableSteps !== undefined && currentMoveOption !== selectedMove) continue;
+        previewMovementPaths.set(battleCellKey(currentMoveOption.position), [actor.position, ...reachableBattlePath(currentMoveOption)]);
+      }
+      const chosenTargetUnit = this.selected ? targetUnits.get(battleCellKey(this.selected)) : undefined;
+      this.tacticalLayer = paintTacticalEffects(this, battle,
+        {mode: currentDisplayMode, range: true, rings: true, marker: true, glow: true, speed: 1},
+        {actor, candidates: [...targetUnits.values()], range: currentAttackRange ?? [], paths: previewMovementPaths},
+        selectedMove?.position ?? chosenTargetUnit?.position ?? null, chosenTargetUnit);
+    }
+    this.renderFieldBattleEffects();
+    updateFieldActorOcclusion(this);
+    this.scheduleLocationReady(s.location.id);
+    const mapKey = s.battle?.id || s.map.id;
+    if (this.previousMap !== mapKey) {
+      this.previousMap = mapKey;
+      this.focus();
+    }
+  }
+
+  private drawFieldMarkers(currentGameState: State) {
+    const currentStoryProgress = currentGameState.me.storyPrologue;
+    const currentReturnDestination = storyReturnActions.has(currentStoryProgress?.objectiveAction ?? '')
+      ? currentStoryProgress?.destination : undefined;
+    // 복귀 안내는 현재 활성 도착 영역이 아닐 수 있으므로 이동 목표만 표시한다.
+    const currentStoryMarker = garamStep(currentStoryProgress) ? storyDestinationRegion(currentStoryProgress)
+      : currentStoryProgress?.markerRegion ?? (currentReturnDestination
+      ? {mapId:currentReturnDestination.mapId, cells:[currentReturnDestination]} : undefined);
+    if (currentStoryMarker?.mapId === currentGameState.map.id) {
+      for (const currentMarkerCell of currentStoryMarker.cells) {
+        const currentMarkerPoint = this.project(currentMarkerCell);
+        const currentStoryGraphic = this.add.graphics({x:currentMarkerPoint.x,y:currentMarkerPoint.y});
+        currentStoryGraphic.fillStyle(0xffd36e, 0.22).fillEllipse(0, 0, 34, 18);
+        currentStoryGraphic.lineStyle(2, 0xffe8a5, 0.95).strokeEllipse(0, 0, 34, 18);
+        currentStoryGraphic.fillStyle(0xffe8a5, 1).fillTriangle(0, -25, -6, -35, 6, -35);
+        currentStoryGraphic.setDepth(this.annotationDepth());
+        this.hideForStory(currentStoryGraphic);
+      }
+    }
+    const currentEstimatedServerTime = currentGameState.serverTime + (performance.now()-this.receivedStateTimestamp)/1000;
+    for (const currentMarkerRecord of currentGameState.me.personalMarkers ?? []) {
+      if (currentMarkerRecord.mapId !== currentGameState.map.id || currentMarkerRecord.expiresAt <= currentEstimatedServerTime) continue;
+      const currentMarkerGraphic = drawPersonalMarker(this,currentMarkerRecord,this.project(currentMarkerRecord.position))
+        .setDepth(this.depth(currentMarkerRecord.position)+TERRAIN_DEPTH.overlay);
+      this.hideForStory(currentMarkerGraphic);
+      this.personalMarkerGraphics.push({graphic:currentMarkerGraphic,expiresAt:currentMarkerRecord.expiresAt});
+    }
+    for (const currentGuardRecord of currentGameState.map.guardCenters ?? []) {
+      if (currentGameState.map.safeTown) continue;
+      const currentGuardPlacement = resolveGuardDisplayPlacement(currentGuardRecord.position,currentGameState.map);
+      const currentGuardPosition = currentGuardPlacement.position;
+      if (!currentGameState.map.safeTown) applyTerrainAmbientTint(drawGuardCenterSprite(this,currentGuardRecord.cityId,projectGuardDisplayCenter(currentGuardPlacement,this.project))
+        .setDepth(this.depth(currentGuardPosition) + TERRAIN_DEPTH.overlay),currentGameState.map);
+    }
+    for (const gate of currentGameState.map.connections) {
+      const p = this.project(gate);
+      this.hideForStory(drawWaypoint(this, gate, p.x, p.y).setDepth(this.annotationDepth()));
+    }
+  }
+
+  private drawOverlayCells(currentGameState: State, currentOverlaySelection: ReturnType<typeof resolveBattleOverlay>, usesTacticalLayer: boolean) {
+    const {reachableBattleCells, selectedMove, previewPath, arrivalRange, arrivalTargets,
+      conditionalTargetCells, targetUnits} = currentOverlaySelection;
+    const hasTexturedSurface = !currentGameState.battle || !!currentGameState.battle.field.cells;
+    const blocked = currentGameState.battle?.blocked || currentGameState.map.blocked;
     const attackCells = new Set(targetUnits.keys());
     this.targetRings = [];
     this.targetCells = attackCells;
     this.targetGlow = undefined;
-    const blockedKeys = new Set(blocked.map(p=>`${p.column},${p.row}`));
-    const currentAllySpawnKeys=new Set(this.battleSpawnRegionsVisible?(s.battle?.field.allySpawns??[]).map(currentSpawnPosition=>`${currentSpawnPosition.column},${currentSpawnPosition.row}`):[]);
-    const currentEnemySpawnKeys=new Set(this.battleSpawnRegionsVisible?(s.battle?.field.enemySpawns??[]).map(currentSpawnPosition=>`${currentSpawnPosition.column},${currentSpawnPosition.row}`):[]);
-    for (const {column,row} of overlayCells(s,textured,this.selected,
-      [...(s.battle && this.battleMode === "MOVE" ? [blockedKeys] : []),this.reachable,previewPath,arrivalRange,arrivalTargets,conditionalTargetCells,attackCells,currentAllySpawnKeys,currentEnemySpawnKeys])) {
+    const blockedKeys = new Set(blocked.map(battleCellKey));
+    const currentAllySpawnKeys=new Set(this.battleSpawnRegionsVisible?(currentGameState.battle?.field.allySpawns??[]).map(currentSpawnPosition=>`${currentSpawnPosition.column},${currentSpawnPosition.row}`):[]);
+    const currentEnemySpawnKeys=new Set(this.battleSpawnRegionsVisible?(currentGameState.battle?.field.enemySpawns??[]).map(currentSpawnPosition=>`${currentSpawnPosition.column},${currentSpawnPosition.row}`):[]);
+    for (const {column,row} of overlayCells(currentGameState,hasTexturedSurface,this.selected,
+      [...(currentGameState.battle && this.battleMode === BATTLE_ACTION_TYPE.move ? [blockedKeys] : []),reachableBattleCells,previewPath,arrivalRange,arrivalTargets,conditionalTargetCells,attackCells,currentAllySpawnKeys,currentEnemySpawnKeys])) {
         const point = this.project({ column, row });
         const g = this.add.graphics().setDepth(this.depth({column,row}) + TERRAIN_DEPTH.overlay);
         const wall = blockedKeys.has(`${column},${row}`);
         const isSafe =
-          !s.battle &&
-          Math.abs(column - s.map.startPoint.column) +
-            Math.abs(row - s.map.startPoint.row) <=
-            s.map.safeRadius;
+          !currentGameState.battle &&
+          Math.abs(column - currentGameState.map.startPoint.column) +
+            Math.abs(row - currentGameState.map.startPoint.row) <=
+            currentGameState.map.safeRadius;
         const cellKey = `${column},${row}`;
-        const reachable = !wall && this.reachable.has(cellKey);
+        const reachable = !wall && reachableBattleCells.has(cellKey);
         const onPath = previewPath.has(cellKey);
         const color = wall ? COLORS.blocked : (row + column) % 2
                 ? COLORS.ground
@@ -1454,12 +1527,12 @@ export class MainScene extends Phaser.Scene {
           point.x - this.currentTileDimensions.width / 2,
           point.y,
         ];
-        if (!meadow && !textured) {
+        if (!hasTexturedSurface) {
           g.fillStyle(color, 1);
           g.fillPoints(this.points(polygon), true);
         }
         // 물과 장식 지형의 모양이 아니라 서버의 차단 좌표를 표시한다.
-        if (s.battle && (this.battleMode === "MOVE" || s.battle.field.obstacleLayout !== "explicit") && textured && wall) {
+        if (currentGameState.battle && (this.battleMode === BATTLE_ACTION_TYPE.move || currentGameState.battle.field.obstacleLayout !== "explicit") && hasTexturedSurface && wall) {
           g.fillStyle(BLOCKED_OVERLAY.fill, BLOCKED_OVERLAY.alpha);
           g.fillPoints(this.points(polygon), true);
           this.drawBlockedMark(point);
@@ -1475,20 +1548,20 @@ export class MainScene extends Phaser.Scene {
           g.strokePoints(currentSpawnPolygon,true);
           g.setData('battleSpawnRegion',currentAllySpawnKeys.has(cellKey)?'ally':'enemy');
         }
-        if (isSafe && !s.map.safeTown) {
-          drawSafeBoundaryAura(this, this.safeBarrierSprites, point, this.viewPosition({column, row}), this.viewPosition(s.map.startPoint), s.map.safeRadius, this.depth({column, row}) + TERRAIN_DEPTH.actor);
+        if (isSafe && !currentGameState.map.safeTown) {
+          drawSafeBoundaryAura(this, this.safeBarrierSprites, point, this.viewPosition({column, row}), this.viewPosition(currentGameState.map.startPoint), currentGameState.map.safeRadius, this.depth({column, row}) + TERRAIN_DEPTH.actor);
         }
-        if (!meadow && !textured) {
+        if (!hasTexturedSurface) {
           g.lineStyle(1, COLORS.edge, 0.5);
           g.strokePoints(this.points(polygon), true);
         }
         // 연결된 이동 영역은 지형이 비치는 한 면으로 읽히도록 바깥 변만 그린다.
-        if (reachable && !integrated) {
+        if (reachable && !usesTacticalLayer) {
           g.fillStyle(onPath ? MOVE_OVERLAY.pathFill : MOVE_OVERLAY.fill,
             onPath ? MOVE_OVERLAY.pathAlpha : selectedMove ? 0.07 : MOVE_OVERLAY.alpha);
           const corners = this.points(polygon);
           g.fillPoints(corners, true);
-          const edges = movementOutlineEdges({ column, row }, this.surface(), this.rotation, this.reachable);
+          const edges = movementOutlineEdges({ column, row }, this.surface(), this.rotation, reachableBattleCells);
           const viewCell = this.viewPosition({column, row});
           for (const edge of edges) {
             const start = corners[edge], end = corners[(edge + 1) % 4];
@@ -1510,7 +1583,7 @@ export class MainScene extends Phaser.Scene {
             }
           }
         }
-        if (!integrated && arrivalRange.has(cellKey)) {
+        if (!usesTacticalLayer && arrivalRange.has(cellKey)) {
           const inset = this.points(polygon).map(p => new Phaser.Geom.Point(
             point.x + (p.x - point.x) * MOVE_OVERLAY.arrivalInset,
             point.y + (p.y - point.y) * MOVE_OVERLAY.arrivalInset));
@@ -1532,7 +1605,7 @@ export class MainScene extends Phaser.Scene {
           const width = this.currentTileDimensions.width * (size.tiles === 1 ? 0.66 : 0.78) * scale;
           const height = this.currentTileDimensions.height * (size.tiles === 1 ? 0.55 : 0.72) * scale;
           this.targetRings.push({position:targetUnit.position,x:foot.x,y:foot.y,width,height});
-          if(integrated)continue;
+          if(usesTacticalLayer)continue;
           const ring = this.add.graphics().setDepth(foot.depth + TERRAIN_DEPTH.overlay);
           const pixel = this.bufferScale / this.cameras.main.zoom;
           const stroke = Math.min(2.4 * pixel, width / 14);
@@ -1545,7 +1618,7 @@ export class MainScene extends Phaser.Scene {
           ring.lineStyle(stroke, chosen ? 0xff3829 : 0xff7762, 1).strokeEllipse(foot.x, foot.y, width, height);
           if (chosen) ring.lineStyle(stroke * 0.8, 0xfff1a6, 1).strokeEllipse(foot.x, foot.y, width * 0.78, height * 0.78);
         }
-        if ((!integrated && arrivalTargets.has(cellKey)) || conditionalTargetCells.has(cellKey)) {
+        if ((!usesTacticalLayer && arrivalTargets.has(cellKey)) || conditionalTargetCells.has(cellKey)) {
           const targetHalfWidth = this.currentTileDimensions.width * 0.38;
           const targetHalfHeight = this.currentTileDimensions.height * 0.16;
           for (const side of [-1, 1]) {
@@ -1558,24 +1631,28 @@ export class MainScene extends Phaser.Scene {
           }
         }
       }
-    const selectedFieldPath = selectedFieldRoute(s,this.selected);
-    const currentPreviewPath = integrated ? undefined : selectedBattlePath ?? selectedFieldPath;
+  }
+
+  private drawSelectedRoute(currentGameState: State, currentOverlaySelection: ReturnType<typeof resolveBattleOverlay>, usesTacticalLayer: boolean) {
+    const {selectedBattlePath, selectedMove} = currentOverlaySelection;
+    const selectedFieldPath = selectedFieldRoute(currentGameState,this.selected);
+    const currentPreviewPath = usesTacticalLayer ? undefined : selectedBattlePath ?? selectedFieldPath;
     this.meadowWindSprites = [];
     this.selectionRipple = undefined;
     this.meadowDestinationFootprint = undefined;
-    const fieldPathSelected = !s.battle && !!currentPreviewPath?.length;
-    const meadowRouteSignature = !s.battle && this.selected ? JSON.stringify([s.map.id, this.selected.column, this.selected.row]) : "";
+    const fieldPathSelected = !currentGameState.battle && !!currentPreviewPath?.length;
+    const meadowRouteSignature = !currentGameState.battle && this.selected ? JSON.stringify([currentGameState.map.id, this.selected.column, this.selected.row]) : "";
     if (this.meadowRouteSignature !== meadowRouteSignature) {
       this.meadowRouteSignature = meadowRouteSignature;
       this.selectedWindRouteCells = [];
     }
     // 발자국은 남은 경로를 따르고, 홀씨는 선택 당시의 경로와 시각을 유지한다.
     if (selectedFieldPath?.length && !this.selectedWindRouteCells.length) {
-      this.selectedWindRouteCells = [s.me.position, ...selectedFieldPath].map(cell => ({...cell}));
+      this.selectedWindRouteCells = [currentGameState.me.position, ...selectedFieldPath].map(cell => ({...cell}));
       this.meadowWindStartTime = this.time.now;
     }
     if (currentPreviewPath?.length) {
-      const currentRouteOrigin = s.battle ? s.battle.units.find(currentBattleUnit => currentBattleUnit.id === s.me.id)!.position : s.me.position;
+      const currentRouteOrigin = currentGameState.battle ? currentGameState.battle.units.find(currentBattleUnit => currentBattleUnit.id === currentGameState.me.id)!.position : currentGameState.me.position;
       const steps = [currentRouteOrigin, ...currentPreviewPath];
       const points = steps.map(p => this.project(p));
       const last = points.length - 1;
@@ -1638,79 +1715,8 @@ export class MainScene extends Phaser.Scene {
           .setAlpha(selectedMove ? 1 : 0.8).setDepth(this.depth(steps[last]) + TERRAIN_DEPTH.overlay);
       }
     }
-    this.syncSceneryRenderLayer(s);
-    if (s.battle) {
-      this.queueBattleActors(s.battle, s.me.id);
-    } else {
-      const currentStoryProgress = s.me.storyPrologue;
-      const currentReturnDestination = ['RETURN_TO_ENCOUNTER', 'RETURN_TO_OBJECTIVE'].includes(currentStoryProgress?.objectiveAction ?? '')
-        ? currentStoryProgress?.destination : undefined;
-      // 복귀 안내는 현재 활성 도착 영역이 아닐 수 있으므로 이동 목표만 표시한다.
-      const currentStoryMarker = garamStep(currentStoryProgress) ? storyDestinationRegion(currentStoryProgress)
-        : currentStoryProgress?.markerRegion ?? (currentReturnDestination
-        ? {mapId:currentReturnDestination.mapId, cells:[currentReturnDestination]} : undefined);
-      if (currentStoryMarker?.mapId === s.map.id) {
-        for (const currentMarkerCell of currentStoryMarker.cells) {
-          const currentMarkerPoint = this.project(currentMarkerCell);
-          const currentStoryGraphic = this.add.graphics({x:currentMarkerPoint.x,y:currentMarkerPoint.y});
-          currentStoryGraphic.fillStyle(0xffd36e, 0.22).fillEllipse(0, 0, 34, 18);
-          currentStoryGraphic.lineStyle(2, 0xffe8a5, 0.95).strokeEllipse(0, 0, 34, 18);
-          currentStoryGraphic.fillStyle(0xffe8a5, 1).fillTriangle(0, -25, -6, -35, 6, -35);
-          currentStoryGraphic.setDepth(this.annotationDepth());
-          this.hideForStory(currentStoryGraphic);
-        }
-      }
-      const currentEstimatedServerTime = s.serverTime + (performance.now()-this.receivedStateTimestamp)/1000;
-      for (const currentMarkerRecord of s.me.personalMarkers ?? []) {
-        if (currentMarkerRecord.mapId !== s.map.id || currentMarkerRecord.expiresAt <= currentEstimatedServerTime) continue;
-        const currentMarkerGraphic = drawPersonalMarker(this,currentMarkerRecord,this.project(currentMarkerRecord.position))
-          .setDepth(this.depth(currentMarkerRecord.position)+TERRAIN_DEPTH.overlay);
-        this.hideForStory(currentMarkerGraphic);
-        this.personalMarkerGraphics.push({graphic:currentMarkerGraphic,expiresAt:currentMarkerRecord.expiresAt});
-      }
-      for (const currentGuardRecord of s.map.guardCenters ?? []) {
-        if (s.map.safeTown) continue;
-        const currentGuardPlacement = resolveGuardDisplayPlacement(currentGuardRecord.position,s.map);
-        const currentGuardPosition = currentGuardPlacement.position;
-        if (!s.map.safeTown) applyTerrainAmbientTint(drawGuardCenterSprite(this,currentGuardRecord.cityId,projectGuardDisplayCenter(currentGuardPlacement,this.project))
-          .setDepth(this.depth(currentGuardPosition) + TERRAIN_DEPTH.overlay),s.map);
-      }
-      for (const gate of s.map.connections) {
-        const p = this.project(gate);
-        this.hideForStory(drawWaypoint(this, gate, p.x, p.y).setDepth(this.annotationDepth()));
-      }
-      this.composeStory(s);
-      this.queueStoryCast(s);
-      this.queueFieldActors(s);
-    }
-    this.rebuildActorViewport();
-    this.animateFieldActors();
-    if(integrated && battle && actor){
-      const moving=this.battleMode==='MOVE';
-      const actionId=this.battleMode==='ATTACK'?resolveBattleAttack(battle,this.selectedAttackId).actionId:this.selectedAttackId;
-      const action=battle.tactics.skillActions?.find(entry=>entry.actionId===actionId);
-      const mode=moving?'move':(action?.effect==='healing'||action?.skillId==='escort_tactics')?'support':action?.effect==='magic_damage'?'magic':
-        this.battleMode==='ATTACK'?'attack':'physical';
-      const range=moving?[]:actionId==null && this.battleMode==='ATTACK'?battle.tactics.attackRange:action?.attackRange;
-      const paths=new Map<string,Position[]>();
-      if (moving) for (const currentMoveOption of battle.tactics.moves) {
-        const {position, maxReachableSteps} = currentMoveOption;
-        if (maxReachableSteps !== undefined && currentMoveOption !== selectedMove) continue;
-        paths.set(position.column+','+position.row, [actor.position, ...reachableBattlePath(currentMoveOption)]);
-      }
-      const chosen=this.selected?targetUnits.get(this.selected.column+','+this.selected.row):undefined;
-      this.tacticalLayer=paintTacticalEffects(this,battle,{mode,range:true,rings:true,marker:true,glow:true,speed:1},
-        {actor,candidates:[...targetUnits.values()],range:range??[],paths},selectedMove?.position??chosen?.position??null,chosen);
-    }
-    this.renderFieldBattleEffects();
-    updateFieldActorOcclusion(this);
-    this.scheduleLocationReady(s.location.id);
-    const mapKey = s.battle?.id || s.map.id;
-    if (this.previousMap !== mapKey) {
-      this.previousMap = mapKey;
-      this.focus();
-    }
   }
+
   private surface = () => this.state!.battle?.field ?? this.state!.map;
   private readonly blockedMarks: {graphic:Phaser.GameObjects.Graphics; x:number; y:number}[] = [];
 
