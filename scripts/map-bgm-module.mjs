@@ -4,6 +4,18 @@ import {createHash} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
 import {parseDocument} from 'yaml';
 
+const MUSIC_DIRECTORY = 'assets/audio/bgm/';
+const MUSIC_FILENAME = /^[a-z0-9-]+\.mp3$/;
+
+// 구 등록본은 등록 버전과 같은 폴더에서만 읽는다.
+export function matchesMusicPath(path, mapId, variant, version) {
+  if (typeof path !== 'string') return false;
+  const directory = MUSIC_DIRECTORY + mapId + '/';
+  if (path === directory + mapId + '-' + variant + '-main.mp3') return true;
+  const legacyDirectory = directory + version + '/';
+  return path.startsWith(legacyDirectory) && MUSIC_FILENAME.test(path.slice(legacyDirectory.length));
+}
+
 const REGISTERED_ASSET_ROOT = fileURLToPath(new URL('../../slime-assets/', import.meta.url));
 function readStrictYamlFile(currentFilePath) {
   const currentYamlDocument = parseDocument(readFileSync(currentFilePath, 'utf8'), {uniqueKeys: true});
@@ -55,7 +67,7 @@ export function createMapMusicPlugin() {
       if (!/^[a-z0-9-]+$/.test(currentMapIdentifier) || !currentVariantRecords || typeof currentVariantRecords !== 'object' || Array.isArray(currentVariantRecords) || !Object.keys(currentVariantRecords).length) throw Error('BGM 맵 항목 오류');
       const currentVariantEntries = [];
       for (const [currentVariantName, currentAssetRecord] of Object.entries(currentVariantRecords)) {
-        if (!['vocal','instrumental'].includes(currentVariantName) || !currentAssetRecord || Object.keys(currentAssetRecord).sort().join() !== 'management_id,path,sha256,version' || typeof currentAssetRecord.management_id !== 'string' || !currentAssetRecord.management_id.startsWith('audio.bgm.'+currentMapIdentifier+'.') || !/^v[1-9][0-9]*$/.test(currentAssetRecord.version) || !/^[a-f0-9]{64}$/.test(currentAssetRecord.sha256) || typeof currentAssetRecord.path !== 'string' || !/^assets\/audio\/bgm\/[a-z0-9-]+\/v[1-9][0-9]*\/[a-z0-9-]+\.mp3$/.test(currentAssetRecord.path)) throw Error('BGM 버전 항목 오류: '+currentMapIdentifier);
+        if (!['vocal','instrumental'].includes(currentVariantName) || !currentAssetRecord || Object.keys(currentAssetRecord).sort().join() !== 'management_id,path,sha256,version' || typeof currentAssetRecord.management_id !== 'string' || !currentAssetRecord.management_id.startsWith('audio.bgm.'+currentMapIdentifier+'.') || !/^v[1-9][0-9]*$/.test(currentAssetRecord.version) || !/^[a-f0-9]{64}$/.test(currentAssetRecord.sha256) || !matchesMusicPath(currentAssetRecord.path, currentMapIdentifier, currentVariantName, currentAssetRecord.version)) throw Error('BGM 버전 항목 오류: '+currentMapIdentifier);
         const currentMatchingEntries = currentRegistryEntries.filter(currentRegisteredEntry => currentRegisteredEntry.managementId === currentAssetRecord.management_id &&
           currentRegisteredEntry.version === currentAssetRecord.version);
         if (currentMatchingEntries.length !== 1 || ['path','sha256'].some(currentFieldName => currentMatchingEntries[0][currentFieldName] !== currentAssetRecord[currentFieldName])) throw Error('BGM 등록 정보 불일치: '+currentMapIdentifier);

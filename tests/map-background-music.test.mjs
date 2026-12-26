@@ -144,3 +144,13 @@ test('창고 도착 전에는 초원 음악만 재생하고 진입 후 연출과
   }
   assert.equal(music({...entrance,map:{id:'grove'}},'step-09'),'grove');
 });
+
+test('맵 바로 아래의 채택 음원과 등록 버전이 일치하는 구 경로만 허용한다', async () => {
+  const {matchesMusicPath} = await import('../scripts/map-bgm-module.mjs');
+  const accepts = path => matchesMusicPath('assets/audio/bgm/' + path, 'grove', 'instrumental', 'v3');
+  assert.ok(accepts('grove/grove-instrumental-main.mp3'));
+  assert.ok(accepts('grove/v3/grove-mr.mp3'));
+  for (const path of ['grove/grove-vocal-main.mp3', 'grove/v2/grove-mr.mp3', 'grove/../other.mp3', 'other/grove-instrumental-main.mp3']) {
+    assert.equal(accepts(path), false);
+  }
+});
