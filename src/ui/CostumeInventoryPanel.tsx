@@ -3,6 +3,7 @@ import {isCommandOutcomeUncertain} from '../client/response';
 import {resolveCostumeActorKind} from '../client/costumeAppearance';
 import {useEffect,useRef,useState} from 'preact/hooks';
 import type {Client} from '../client/api';
+import {COSTUME_ACQUISITION_SOURCE} from '../client/costume-inventory-validation.mjs';
 import {parseCostumeInventory,type CostumeInventoryPage} from '../client/costumeInventory';
 import {noticeText,type Notice} from '../client/notice';
 import {useTranslation} from '../i18n';
@@ -60,7 +61,7 @@ export function CostumeInventoryPanel({gameSessionClient,actionsAreDisabled,show
    <h3>{currentOwnedEntry.nameTranslations[currentCostumeLocale]}</h3>
    <p>{currentOwnedEntry.descriptionTranslations[currentCostumeLocale]}</p>
    <button disabled={actionsAreDisabled||currentRequestPending||currentEquipUncertain||!costumeChangeAvailable()} onClick={()=>void equipSelectedCostume(currentOwnedEntry.costumeId)}>{translateCostumeText('wardrobe.equip')}</button>
-   <p>{translateCostumeText(currentOwnedEntry.source==='shop'?'wardrobe.purchased':'wardrobe.received',{time:new Date(currentOwnedEntry.acquiredAt*1000).toLocaleString(currentCostumeLocale)})}</p>
+   <p>{translateCostumeText(currentOwnedEntry.source===COSTUME_ACQUISITION_SOURCE.shop?'wardrobe.purchased':'wardrobe.received',{time:new Date(currentOwnedEntry.acquiredAt*1000).toLocaleString(currentCostumeLocale)})}</p>
   </article>)}
  </section>;
 }

@@ -1,3 +1,6 @@
+export const COSTUME_IDENTIFIER_PATTERN:RegExp;
+export function requireCostumeRecord(currentRecordValue:unknown, currentExpectedKeys:string[]):void;
+export function validateCostumeDefinition(currentCostumeEntry:unknown):void;
 export type CostumeCatalogEntry = {
     costumeId: string;
     version: number;

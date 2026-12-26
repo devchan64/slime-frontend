@@ -1,18 +1,34 @@
-import { parseCostumeCatalog } from "./costume-catalog-validation.mjs";
-function parseCostumeInventory(currentResponseValue) {
-  if (!currentResponseValue || typeof currentResponseValue !== "object" || Array.isArray(currentResponseValue) || Object.keys(currentResponseValue).sort().join(",") !== "defaultCostumeId,entries,playerVersion") throw new Error("\uCF54\uC2A4\uD2AC \uC18C\uC720 \uBAA9\uB85D \uD544\uB4DC\uAC00 \uC62C\uBC14\uB974\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4.");
-  const currentResponseRecord = currentResponseValue;
-  if (!Number.isSafeInteger(currentResponseRecord.playerVersion) || currentResponseRecord.playerVersion < 0 || typeof currentResponseRecord.defaultCostumeId !== "string" || !/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(currentResponseRecord.defaultCostumeId) || !Array.isArray(currentResponseRecord.entries)) throw new Error("\uCF54\uC2A4\uD2AC \uC18C\uC720 \uBAA9\uB85D\uC774 \uC62C\uBC14\uB974\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4.");
-  const currentSeenIdentifiers = /* @__PURE__ */ new Set();
-  for (const currentOwnedEntry of currentResponseRecord.entries) {
-    if (!currentOwnedEntry || typeof currentOwnedEntry !== "object" || Array.isArray(currentOwnedEntry)) throw new Error("\uCF54\uC2A4\uD2AC \uC18C\uC720 \uD56D\uBAA9\uC774 \uC62C\uBC14\uB974\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4.");
-    const { source: currentSourceKind, acquiredAt: currentAcquiredTime, ...currentDefinitionRecord } = currentOwnedEntry;
-    parseCostumeCatalog({ version: 2, defaultCostumeId: currentDefinitionRecord.costumeId, entries: [currentDefinitionRecord] });
-    if (currentSourceKind !== "parcel" && currentSourceKind !== "shop" || !Number.isFinite(currentAcquiredTime) || currentAcquiredTime < 0 || !Number.isFinite(new Date(currentAcquiredTime * 1e3).getTime()) || currentSeenIdentifiers.has(currentDefinitionRecord.costumeId)) throw new Error("\uCF54\uC2A4\uD2AC \uD68D\uB4DD \uAE30\uB85D\uC774 \uC62C\uBC14\uB974\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4.");
-    currentSeenIdentifiers.add(currentDefinitionRecord.costumeId);
+import {COSTUME_IDENTIFIER_PATTERN, requireCostumeRecord, validateCostumeDefinition} from './costume-catalog-validation.mjs';
+
+export const COSTUME_ACQUISITION_SOURCE = {parcel:'parcel', shop:'shop'};
+const INVENTORY_PAGE_FIELDS = ['defaultCostumeId', 'entries', 'playerVersion'];
+const VALID_ACQUISITION_SOURCES = new Set(Object.values(COSTUME_ACQUISITION_SOURCE));
+
+// 획득 시점의 정의를 검증한다. 현재 카탈로그와 버전이 달라도 원래 외형과 설명을 유지한다.
+function validateOwnedCostumeEntry(currentOwnedEntry) {
+  if (!currentOwnedEntry || typeof currentOwnedEntry !== 'object' || Array.isArray(currentOwnedEntry)) {
+    throw new Error('코스튬 소유 항목이 올바르지 않습니다.');
+  }
+  const {source, acquiredAt, ...acquiredCostumeDefinition} = currentOwnedEntry;
+  validateCostumeDefinition(acquiredCostumeDefinition);
+  if (!VALID_ACQUISITION_SOURCES.has(source) || !Number.isFinite(acquiredAt) || acquiredAt < 0
+      || !Number.isFinite(new Date(acquiredAt * 1000).getTime())) {
+    throw new Error('코스튬 획득 기록이 올바르지 않습니다.');
+  }
+}
+
+export function parseCostumeInventory(currentResponseRecord) {
+  requireCostumeRecord(currentResponseRecord, INVENTORY_PAGE_FIELDS);
+  const {playerVersion, defaultCostumeId, entries} = currentResponseRecord;
+  if (!Number.isSafeInteger(playerVersion) || playerVersion < 0 || !Array.isArray(entries)
+      || typeof defaultCostumeId !== 'string' || !COSTUME_IDENTIFIER_PATTERN.test(defaultCostumeId)) {
+    throw new Error('코스튬 소유 목록이 올바르지 않습니다.');
+  }
+  const ownedCostumeIdentifiers = new Set();
+  for (const currentOwnedEntry of entries) {
+    validateOwnedCostumeEntry(currentOwnedEntry);
+    if (ownedCostumeIdentifiers.has(currentOwnedEntry.costumeId)) throw new Error('중복된 코스튬 ID입니다.');
+    ownedCostumeIdentifiers.add(currentOwnedEntry.costumeId);
   }
   return currentResponseRecord;
 }
-export {
-  parseCostumeInventory
-};

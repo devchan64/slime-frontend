@@ -58,6 +58,8 @@ test('플레이어 세션이 없으면 개인 목록을 요청하지 않는다',
 });
 test('조회 중 소유자·플레이어·세대가 바뀌면 개인 응답을 표시하지 않는다',async()=>{
  for(const currentChangeContext of [
+  currentTextClient=>{currentTextClient.tokens={...currentTextClient.tokens};},
+  currentTextClient=>{currentTextClient.state.epoch=10;},
   currentTextClient=>{currentTextClient.tokens.user_id='other';},
   currentTextClient=>{currentTextClient.state.me.id='other';},
   currentTextClient=>{currentTextClient.state.generation++;},
