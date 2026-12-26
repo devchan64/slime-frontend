@@ -1,4 +1,4 @@
-import {resolveBattleAttack} from '../client/battleAttacks';
+import {AP_BATTLE_VERSION, attackHint, resolveBattleAttack} from '../client/battleAttacks';
 import {isHealthDepleted} from '../client/health-state.mjs';
 import type {Battle, Position} from '../client/types';
 export type BattleMode = 'MOVE' | 'ATTACK' | 'END_TURN';
@@ -13,8 +13,8 @@ export function findLivingBattleUnitAt(currentBattleState: Battle, selectedTileP
 
 export function defaultBattleMode(battle: Battle, actor: string): BattleMode | null {
   if (battle.units.some(currentUnitRecord => currentUnitRecord.id === actor && currentUnitRecord.automaticPlay === true) || battle.status !== 'ACTIVE' || !battle.tactics.canAct || battle.order[battle.index] !== actor) return null;
-  const ap = battle.rulesVersion === '1.4.0';
-  const hasAttackTarget = resolveBattleAttack(battle,null).targets.length > 0;
+  const ap = battle.rulesVersion === AP_BATTLE_VERSION;
+  const hasAttackTarget = attackHint(battle, resolveBattleAttack(battle,null).targets.length > 0) === null;
   if (ap && battle.moved && hasAttackTarget) return 'ATTACK';
   if ((ap || !battle.moved) && battle.tactics.moves.length) return 'MOVE';
   if ((ap || !battle.acted) && hasAttackTarget) return 'ATTACK';
@@ -24,7 +24,7 @@ export function defaultBattleMode(battle: Battle, actor: string): BattleMode | n
 // 대상 자동 선택은 공격 진입 시에만 수행하며 공격 명령은 전송하지 않는다.
 export function singleAttackTarget(battle: Battle, selectedAttackId: string | null = null): Position | null {
   const currentAttackTargets = resolveBattleAttack(battle,selectedAttackId).targets;
-  if ((battle.rulesVersion !== '1.4.0' && battle.acted) || currentAttackTargets.length !== 1) return null;
+  if (currentAttackTargets.length !== 1 || attackHint(battle, true) !== null) return null;
   const target = battle.units.find(u => u.id === currentAttackTargets[0].targetId && !isHealthDepleted(u));
   return target ? target.position : null;
 }
@@ -33,6 +33,6 @@ export function singleAttackTarget(battle: Battle, selectedAttackId: string | nu
 export function availableSkillAction(battle: Battle, actor: string, skill: string | null, level: number): 'ATTACK' | null {
   if (battle.units.some(currentUnitRecord => currentUnitRecord.id === actor && currentUnitRecord.automaticPlay === true) || skill !== 'physical_activity' || !Number.isInteger(level) || level < 1
       || battle.status !== 'ACTIVE' || !battle.tactics.canAct || battle.order[battle.index] !== actor
-      || (battle.rulesVersion !== '1.4.0' && battle.acted) || !battle.tactics.attacks.length) return null;
+      || (battle.rulesVersion !== AP_BATTLE_VERSION && battle.acted) || !battle.tactics.attacks.length) return null;
   return 'ATTACK';
 }

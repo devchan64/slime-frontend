@@ -1,4 +1,4 @@
-import {attackHint, battleAttackOptions, LONGSWORD_SKILL_IDS, resolveBattleAttack} from '../client/battleAttacks';
+import {AP_BATTLE_VERSION, attackHint, battleAttackOptions, LONGSWORD_SKILL_IDS, resolveBattleAttack} from '../client/battleAttacks';
 import {GameOptionSwitch} from './GameOptionSwitch';
 import { turnPlaque, PLAQUE_HEIGHT } from "@slime/engine/battle/turnPlaque";
 import {isHealthDepleted} from '../client/health-state.mjs';
@@ -107,7 +107,7 @@ export function BattlePanel({ me, battle, actor, selected, disabled, select, exe
     (ranks.get(left.id) ?? ranks.size) - (ranks.get(right.id) ?? ranks.size));
   const currentOwnedUnit = battle.units.find(currentUnitRecord => currentUnitRecord.id === actor && currentUnitRecord.side === 'ally');
   const currentAutomaticEnabled = currentOwnedUnit?.automaticPlay === true;
-  const apBattle = battle.rulesVersion === "1.4.0";
+  const apBattle = battle.rulesVersion === AP_BATTLE_VERSION;
   const healthLabel = (unit: Battle["units"][number]) => {
     const display = healthDisplay(unit, monsterLoreLevel);
     return t(display.labelKey, display.values);
@@ -164,6 +164,10 @@ export function BattlePanel({ me, battle, actor, selected, disabled, select, exe
   const player = battle.units.find(u => u.id === actor && u.side === "ally");
   const current = battle.units.find(u => u.id === battle.order[battle.index]);
   const currentActionCosts = battleActionCosts(battle.tactics, current?.ap);
+  const carryRemainingPoints = battle.apRecoveryPolicyVersion === 2;
+  const currentRulesMessage = current?.basicAttackAvailable === false
+    ? t(carryRemainingPoints ? 'battle.movementRulesFloor' : 'battle.movementRules')
+    : t(carryRemainingPoints ? 'battle.apRulesFloor' : 'battle.apRules', {cost: currentActionCosts.basicAttackApCost});
   const guardCostValues = {cost: currentActionCosts.guardApCost};
   const endTurnSummary = currentActionCosts.canGuard
     ? t('battle.turnEndChoice', guardCostValues)
@@ -179,7 +183,7 @@ export function BattlePanel({ me, battle, actor, selected, disabled, select, exe
   const currentMoveCostLabel = move ? (move.expectedApCost !== undefined ? ' · ' + t('battle.terrainApPreview',{base:move.apCost!,expected:move.expectedApCost,max:move.maximumApCost!}) : move.apCost !== undefined ? ' · ' + t('battle.apPreview',{cost:move.apCost,remaining:move.apAfter!}) : '') : '';
   const target = findLivingBattleUnitAt(battle, selected);
   const attack = currentAttackTargets.find(a => a.targetId === target?.id);
-  const valid = own && mode !== null && (mode === "MOVE" ? !!move : mode === "ATTACK" ? !!attack : true);
+  const valid = own && mode !== null && (mode === "MOVE" ? !!move : mode === "ATTACK" ? !!attack && attackHintKey === null : true);
   const automaticAllyTurn = battle.status === 'ACTIVE' && current?.side === 'ally' && current.id !== actor && current.automaticPlay === true;
   const actionConfirmationVisible = !surrenderDialogOpen && confirming && valid && mode !== null;
   const slottedSkill = selectedSkill && menuSkillIdentifiers.includes(selectedSkill) ? selectedSkill : null;
@@ -191,7 +195,7 @@ export function BattlePanel({ me, battle, actor, selected, disabled, select, exe
   const intercepted = (id?: string) => id ? ' · ' + t('battle.interceptedBy', {name:name(id)}) : '';
   const moveTargetSummary = [
     move?.attacks.length && t('battle.arrivalTargetNames', {names: move.attacks.map(a => name(a.targetId)).join(', ')}),
-    move?.conditionalAttacks?.length && t('battle.conditionalTargetNames', {names: move.conditionalAttacks.map(a => name(a.targetId)).join(', ')}),
+    move?.conditionalAttacks?.length && t('battle.conditionalTargetNames', {names: move.conditionalAttacks.map(currentAttackOption => name(currentAttackOption.targetId) + intercepted(currentAttackOption.actualTargetId)).join(', ')}),
   ].filter(Boolean).join(' · ') || t('battle.noArrivalTargets');
   return <>
     <BorrowedExclusionNotice currentExcludedEntries={battle.excludedBorrowedParticipants ?? []}/>
@@ -319,7 +323,7 @@ export function BattlePanel({ me, battle, actor, selected, disabled, select, exe
     <div class="battle-help-sections">
     <section class="battle-status-details" aria-label={t('battle.turnUnits')}><div class="battle-status">
     <p class="battle-round-summary">{t('battle.roundStatus',{round:battle.round,name:current?.name ?? t('battle.participant')})}</p>
-    {apBattle ? <p>{t(battle.apRecoveryPolicyVersion===2?'battle.apRulesFloor':'battle.apRules', {cost: currentActionCosts.basicAttackApCost})}</p> : <p>{t('battle.actionUsage',{move:t(battle.moved ? 'battle.used' : 'battle.once'),action:t(battle.acted ? 'battle.used' : 'battle.once')})}<br />{t('battle.legacyActionHelp')}</p>}
+    {apBattle ? <p>{currentRulesMessage}</p> : <p>{t('battle.actionUsage',{move:t(battle.moved ? 'battle.used' : 'battle.once'),action:t(battle.acted ? 'battle.used' : 'battle.once')})}<br />{t('battle.legacyActionHelp')}</p>}
 
     </div>
     </section>

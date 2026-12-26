@@ -105,3 +105,18 @@ test('이전 서버의 롱소드 검술도 공격 메뉴에서 선택한다',()=
  assert.equal(defaultBattleMode(currentBattleState,'hero'),'ATTACK');
  assert.deepEqual(singleAttackTarget(currentBattleState,'two_hand_cut'),{column:2,row:1});
 });
+
+test('기본 공격 AP만 부족할 때는 검술 대상에 진입하고 무기 파손 시에는 선택하지 않는다', () => {
+  const currentBattleState = makeBattle();
+  currentBattleState.rulesVersion = '1.4.0';
+  currentBattleState.moved = true;
+  currentBattleState.tactics.attacks = [];
+  currentBattleState.tactics.attackBlocker = 'INSUFFICIENT_AP';
+  currentBattleState.tactics.skillActions = [{actionId:'cut', skillId:'longsword_technique',
+    apCost:2, targets:[{targetId:'slime',actualTargetId:'guard'}]}];
+  assert.equal(defaultBattleMode(currentBattleState,'hero'), 'ATTACK');
+  assert.deepEqual(singleAttackTarget(currentBattleState), {column:2,row:1});
+  currentBattleState.tactics.attackBlocker = 'WEAPON_BROKEN';
+  assert.equal(defaultBattleMode(currentBattleState,'hero'), 'MOVE');
+  assert.equal(singleAttackTarget(currentBattleState), null);
+});

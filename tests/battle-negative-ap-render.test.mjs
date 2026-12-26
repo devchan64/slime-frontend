@@ -30,6 +30,12 @@ for(const currentMaximumPoints of [0,5])for(const currentPolicyVersion of [undef
  assert.ok(renderedPanelNodes.includes('battle.apRecovery:'+(currentMaximumPoints===0?0:currentPolicyVersion===2?2:3)));
  const endTurnButtonNode=renderedPanelNodes.find(renderedPanelNode=>renderedPanelNode?.type==='button'&&renderedPanelNode.props.children==='battle.endTurn');
  assert.equal(endTurnButtonNode.props.disabled,false);
+
+ battleStateRecord.units[0].basicAttackAvailable = false;
+ const disabledAttackNodes = collectRenderedNodes(BattlePanel({me:{skills:{},battleSkillLoadout:[]},
+   battle:battleStateRecord,actor:'me',selected:null,disabled:false,select:()=>{},execute:()=>{}}));
+ assert.ok(disabledAttackNodes.includes(currentPolicyVersion===2?'battle.movementRulesFloor':'battle.movementRules'));
+ assert.ok(!disabledAttackNodes.includes('battle.apRules') && !disabledAttackNodes.includes('battle.apRulesFloor'));
 });
 
 for (const currentAutomaticEnabled of [false, true]) for (const currentOwnTurn of [false, true]) test(`자동전투 ${currentAutomaticEnabled} · 본인 턴 ${currentOwnTurn}의 전환과 수동 버튼`, () => {

@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 const {outputFiles} = await build({entryPoints:['src/client/battleAttacks.ts'], bundle:true, write:false, format:'esm', platform:'node'});
-const {attackHint,resolveBattleAttack} = await import('data:text/javascript;base64,'+Buffer.from(outputFiles[0].text).toString('base64'));
+const {attackHint,battleAttackOptions,resolveBattleAttack} = await import('data:text/javascript;base64,'+Buffer.from(outputFiles[0].text).toString('base64'));
 
 test('공격 불가 사유와 기존 서버 사거리 안내를 구분한다',()=>{
   const battle={rulesVersion:'1.4.0', tactics:{canAct:true}};
@@ -29,4 +29,23 @@ test('슬롯 변경과 턴 전환 직후 서버 후보를 다시 판정한다',(
   assert.equal(hint(),'battle.attackDataMismatch');
   battle.tactics.attackBlocker='SLOT_MISSING';
   assert.equal(hint(),'battle.attackSlotMissing');
+});
+
+test('일반 공격 비용이 부족해도 서버가 허용한 검술만 선택할 수 있다', () => {
+  const currentBattleState = {rulesVersion:'1.4.0', units:[{id:'owner'}], index:0, order:['owner'],
+    tactics:{canAct:true, basicAttackApCost:4, attacks:[], attackBlocker:'INSUFFICIENT_AP', skillActions:[
+      {actionId:'cut', skillId:'longsword_technique', apCost:2, targets:[{targetId:'enemy', actualTargetId:'guard'}]}]}};
+  assert.equal(battleAttackOptions(currentBattleState)[0].apCost, 4);
+  const selectedAttackOption = resolveBattleAttack(currentBattleState, null);
+  assert.equal(selectedAttackOption.actionId, 'cut');
+  assert.deepEqual(selectedAttackOption.targets, [{targetId:'enemy', actualTargetId:'guard', apCost:2}]);
+  assert.equal(attackHint(currentBattleState, true), null);
+  currentBattleState.tactics.attackBlocker = 'WEAPON_BROKEN';
+  assert.equal(attackHint(currentBattleState, true), 'battle.attackBroken');
+  currentBattleState.tactics.attackBlocker = 'INSUFFICIENT_AP';
+  currentBattleState.tactics.skillActions = [];
+  assert.equal(attackHint(currentBattleState, false), 'battle.attackLowAp');
+  delete currentBattleState.tactics.basicAttackApCost;
+  currentBattleState.tactics.attacks = [{targetId:'enemy', apCost:5}];
+  assert.equal(battleAttackOptions(currentBattleState)[0].apCost, 5);
 });

@@ -100,6 +100,8 @@ resultPreparationFailed: "전투 준비 실패"
 earnedCurrency: "획득 재화"
 returnCountdown: "{seconds}초 후 맵 복귀를 시작합니다."
 acknowledge: 확인
+movementRules: "이동 비용은 지형에 따라 달라집니다."
+movementRulesFloor: "지형별 이동 비용 적용 · 잔여 AP 이월"
 apRules: "이동 비용은 지형에 따라 달라집니다. 일반 공격은 {cost} AP를 소모합니다."
 nextTurnAp: "지금 턴 종료 시 다음 턴 예상 AP {count}"
 apRecovery: '자기 턴 시작 +{count} AP'
