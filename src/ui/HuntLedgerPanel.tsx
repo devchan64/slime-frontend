@@ -1,3 +1,4 @@
+import {huntLedgerPagePath} from '../client/player-record-paths.mjs';
 import {useEffect,useRef,useState} from 'preact/hooks';
 import type {Client} from '../client/api';
 import {parseHuntLedgerPage,localizedHuntName,type HuntLedgerPage} from '../client/huntLedger';
@@ -27,7 +28,7 @@ export function HuntLedgerPanel({gameSessionClient,isLedgerPanelActive=true}:{ga
       &&currentSessionIdentity.playerId===gameSessionClient.state?.me.id;
     setCurrentRequestPending(true);setCurrentLedgerNotice('');
     try{
-      const receivedLedgerPage=parseHuntLedgerPage(await gameSessionClient.request('/v2/players/me/hunts?after='+requestedLedgerCursor+'&limit='+HUNT_LEDGER_PAGE_SIZE),requestedLedgerCursor);
+      const receivedLedgerPage=parseHuntLedgerPage(await gameSessionClient.request(huntLedgerPagePath(requestedLedgerCursor,HUNT_LEDGER_PAGE_SIZE)),requestedLedgerCursor);
       if(matchesCurrentSession()){setCurrentLedgerPage(receivedLedgerPage);setLedgerPageCursorHistory(requestedLedgerCursors);}
     }catch(currentRequestError){if(matchesCurrentSession())setCurrentLedgerNotice(currentRequestError as Error);}
     finally{if(matchesCurrentSession()){pendingRequestReference.current=false;setCurrentRequestPending(false);}}

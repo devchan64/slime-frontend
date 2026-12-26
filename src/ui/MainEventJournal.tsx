@@ -1,3 +1,4 @@
+import {detailedJournalPath} from '../client/player-record-paths.mjs';
 import {questRewardKey} from './questReward';
 import {renderJournalRecords, renderStoryRecords} from './journalRecords';
 import {RefiningMissionPanel} from './RefiningMissionPanel';
@@ -9,7 +10,6 @@ import {parseMainEventJournal,type MainJournalPage} from '../client/mainEventJou
 import {noticeText,type Notice} from '../client/notice';
 import {getLocale,useTranslation} from '../i18n';
 
-const JOURNAL_PATH = '/v1/game/main-events?includeCapacity=true&includeStory=true';
 
 export function MainEventJournal({playerStateVersion,gameSessionClient,actionsAreDisabled,onShowDestinationCity}:{playerStateVersion?:number;gameSessionClient:Client;actionsAreDisabled:boolean;onShowDestinationCity?:(currentCityIdentifier:string)=>void}) {
   const {t:translateJournalText,locale:currentJournalLocale}=useTranslation();
@@ -38,7 +38,7 @@ export function MainEventJournal({playerStateVersion,gameSessionClient,actionsAr
     const requestedJournalLocale=getLocale();
     pendingRequestReference.current=true;setJournalRequestPending(true);setCurrentJournalNotice('');
     try {
-      const receivedJournalPage=parseMainEventJournal(await gameSessionClient.request(`${JOURNAL_PATH}&language=${requestedJournalLocale}`));
+      const receivedJournalPage=parseMainEventJournal(await gameSessionClient.request(detailedJournalPath(requestedJournalLocale)));
       if(journalSessionMatches()&&requestedJournalLocale===getLocale())setCurrentJournalPage(receivedJournalPage);
     } catch(currentRequestError) {
       if(journalSessionMatches())setCurrentJournalNotice(currentRequestError as Error);

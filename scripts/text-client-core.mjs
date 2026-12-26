@@ -1,3 +1,4 @@
+import {PLAYER_RECORD_PATHS,huntLedgerPagePath} from '../src/client/player-record-paths.mjs';
 import {GAME_STATE_PATH, PLAYER_SESSION_PATHS, requiresSessionLoginForCode, isValidPlayerSession, matchesSelectedPlayerSession} from '../src/client/player-session-contract.mjs';
 import {ParcelAlreadyClaimedError} from '../src/client/parcel-validation.mjs';
 import {validateBorrowedLoanSummary} from '../src/client/borrowed-loan-summary.mjs';
@@ -72,7 +73,9 @@ const textCommandHandlers = {
   processing: executeProcessingCommand,
   recruitment: executeGuildRecruitment,
 };
-const simpleReadCommands = new Set(['state', 'bag', 'skills', 'hunts', 'journal', 'guards', 'channels', 'costumes']);
+const PLAYER_RECORD_COMMAND = {hunts:'hunts', journal:'journal', achievements:'achievements', timed:'timed'};
+const TERMINAL_HUNT_PAGE_SIZE = 50;
+const simpleReadCommands = new Set(['state', 'bag', 'skills', PLAYER_RECORD_COMMAND.hunts, PLAYER_RECORD_COMMAND.journal, 'guards', 'channels', 'costumes']);
 const pendingReadOperations = {
   pattern: ['show'], party: ['list'], recruitment: ['list'], citizenship: [CITIZENSHIP_COMMAND_ACTION.list, CITIZENSHIP_COMMAND_ACTION.guilds],
   processing: ['catalog', 'contracts', 'facilities'], npc: ['list', 'talk'], substitute: ['list'],
@@ -509,27 +512,33 @@ export class TextClient {
         formatScoutingResult(receivedCommandResult.scouting) + '\n' + formatState(this.state));
     }
     if (name === REWARDS_COMMAND_NAME) return this.executeRewardCommand(args);
-    if (name === 'achievements') {
+    if (name === PLAYER_RECORD_COMMAND.achievements) {
       if (args.length > 1 || args.length === 1 && !/^[a-z][a-z0-9_]*$/.test(args[0]))
         throw new Error('achievements [시즌ID]를 입력하세요.');
-      const currentRequestTokens = this.tokens;
-      const currentProgressResponse = await this.request('/v2/players/me/achievements');
-      this.requireAuthenticationContext(currentRequestTokens);
+      const requireRecordSession = this.captureAccountSessionGuard();
+      const currentProgressResponse = await this.request(PLAYER_RECORD_PATHS.achievements);
+      requireRecordSession();
       const currentCatalogResponse = !args.length || args[0] === currentProgressResponse.seasonId
-        ? await this.request('/v1/achievements') : undefined;
-      this.requireAuthenticationContext(currentRequestTokens);
+        ? await this.request(PLAYER_RECORD_PATHS.achievementCatalog) : undefined;
+      requireRecordSession();
       return formatAchievementRecords(currentProgressResponse, currentCatalogResponse, args[0]);
     }
-    if (name === 'hunts') {
+    if (name === PLAYER_RECORD_COMMAND.hunts) {
       if (args.length > 1 || args.length === 1 && (!/^\d+$/.test(args[0]) || !Number.isSafeInteger(Number(args[0]))))
         throw new Error('hunts 또는 hunts 다음커서(0 이상의 정수)를 입력하세요.');
       const requestedHuntCursor = args.length ? Number(args[0]) : 0;
-      return formatHuntLedger(await this.request('/v2/players/me/hunts?after=' + requestedHuntCursor + '&limit=50'), requestedHuntCursor);
+      const requireRecordSession = this.captureAccountSessionGuard();
+      const receivedHuntPage = await this.request(huntLedgerPagePath(requestedHuntCursor, TERMINAL_HUNT_PAGE_SIZE));
+      requireRecordSession();
+      return formatHuntLedger(receivedHuntPage, requestedHuntCursor);
     }
-    if (name === 'journal') {
-      if(args[0]==='timed')return executeTimedEventJournal(this,args.slice(1));
+    if (name === PLAYER_RECORD_COMMAND.journal) {
+      if(args[0]===PLAYER_RECORD_COMMAND.timed)return executeTimedEventJournal(this,args.slice(1));
       arity(0);
-      return formatMainEventJournal(await this.request('/v1/game/main-events'));
+      const requireRecordSession = this.captureAccountSessionGuard();
+      const receivedJournalPage = await this.request(PLAYER_RECORD_PATHS.journal);
+      requireRecordSession();
+      return formatMainEventJournal(receivedJournalPage);
     }
     if (name === LOAN_COMMAND_NAME) {
       if(['candidates','add'].includes(args[0]))return executePartyCandidateCommand(this,args);

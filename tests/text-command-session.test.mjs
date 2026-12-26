@@ -320,3 +320,17 @@ test('인증 거절과 토큰 만료 시점의 장애는 갱신을 미루지 않
   await assert.rejects(currentTextClient.refreshSessionIfDue(0,()=>elapsedMilliseconds),/인증/);
  }
 });
+
+for(const requestedRecordCommand of ['hunts','journal','achievements']){
+ test(requestedRecordCommand+' 조회 도중 플레이어가 바뀌면 이전 결과와 후속 조회를 폐기한다',async()=>{
+  const recordedRequestPaths=[];
+  const currentTextClient=new TextClient('http://localhost',{fetcher:async currentRequestUrl=>{
+   recordedRequestPaths.push(currentRequestUrl);
+   currentTextClient.state=createSessionState('second',2);
+   return Response.json({seasonId:'initial',entries:[]});
+  }});
+  currentTextClient.state=createSessionState('first',1);
+  await assert.rejects(currentTextClient.execute(requestedRecordCommand),/세션이 변경/);
+  assert.equal(recordedRequestPaths.length,1);
+ });
+}
