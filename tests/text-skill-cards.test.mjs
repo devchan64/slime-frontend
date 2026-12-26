@@ -63,3 +63,32 @@ test('잘못된 카드 구매 응답은 상태 적용 없이 같은 요청을 �
  assert.ok(currentTextClient.pendingCommandRequest);
  assert.deepEqual(currentRequestRecords[1],currentRequestRecords[2]);
 });
+
+test('서점 응답이 늦게 도착해도 최신 카드 목록과 결제 장소를 바꾸지 않는다', async () => {
+  const pendingShopResponses = [];
+  const {currentTextClient} = createSkillCardClient(() => new Promise(resolveShopRequest => pendingShopResponses.push(resolveShopRequest)));
+  const firstShopRequest = currentTextClient.execute('cards shop first-shop');
+  const secondShopRequest = currentTextClient.execute('cards shop second-shop');
+  pendingShopResponses[1]({playerVersion:2, cards:[], catalog:[]});
+  await secondShopRequest;
+  pendingShopResponses[0]({playerVersion:2, cards:[], catalog:[]});
+  await assert.rejects(firstShopRequest, /최근/);
+  assert.equal(currentTextClient.skillCardQuote.facilityId,'second-shop');
+});
+
+test('카드 상태 재조회는 좌표 필드 순서에 영향받지 않고 조우·토큰 교체를 구분한다', async () => {
+  for (const selectedSessionChange of ['positionOrder','reservation','tokens']) {
+    const {currentTextClient} = createSkillCardClient(currentRequestRecord => {
+      if (currentRequestRecord.path !== '/v1/game/state') return {playerVersion:3,cards:[]};
+      const updatedPlayerState = structuredClone(currentTextClient.state);
+      updatedPlayerState.me.version = 3;
+      if (selectedSessionChange === 'positionOrder') updatedPlayerState.me.position = {row:1,column:1};
+      if (selectedSessionChange === 'reservation') updatedPlayerState.reservation = {id:'battle'};
+      if (selectedSessionChange === 'tokens') currentTextClient.tokens = {...currentTextClient.tokens};
+      return updatedPlayerState;
+    });
+    const pendingCardList = currentTextClient.execute('cards list');
+    if (selectedSessionChange === 'positionOrder') assert.match(await pendingCardList,/없습니다/);
+    else await assert.rejects(pendingCardList, /세션|로그인/);
+  }
+});

@@ -17,7 +17,7 @@ import {readBorrowedParticipation,removeBorrowedParticipant} from './text-borrow
 import {executeEquipmentCommand} from './text-equipment-commands.mjs';
 import {executeWorkshopCommand} from './text-workshop-commands.mjs';
 import {executeConsumableCommand} from './text-consumable-commands.mjs';
-import {executeSkillCardCommand} from './text-skill-card-commands.mjs';
+import {executeSkillCardCommand, SKILL_CARD_ACTION} from './text-skill-card-commands.mjs';
 import {executeSubstituteHuntCommand} from './text-substitute-hunts.mjs';
 import {executeParcelCommand} from './text-parcel-commands.mjs';
 import {executeCostumeReadCommand} from './text-costume-catalog.mjs';
@@ -63,7 +63,7 @@ const pendingReadOperations = {
   pattern: ['show'], party: ['list'], recruitment: ['list'], citizenship: [CITIZENSHIP_COMMAND_ACTION.list, CITIZENSHIP_COMMAND_ACTION.guilds],
   processing: ['catalog', 'contracts', 'facilities'], npc: ['list', 'talk'], substitute: ['list'],
   missions: ['list'], equipment: ['list', 'history'], workshop: ['catalog', 'contracts'],
-  consumables: ['catalog', 'contracts'], cards: ['list', 'shop'], materials: [GUILD_SALE_ACTION.list],
+  consumables: ['catalog', 'contracts'], cards: [SKILL_CARD_ACTION.list, SKILL_CARD_ACTION.shop], materials: [GUILD_SALE_ACTION.list],
 };
 const LOAN_COMMAND_NAME = 'loans';
 const loanWriteOperations = new Set(['remove', 'add']);
