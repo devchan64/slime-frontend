@@ -37,6 +37,7 @@ export const GAME_ERROR_CODE = {
   idleDisconnected: 'IDLE_DISCONNECTED',
 } as const;
 
+export const PREPARING_BATTLE_STATUS = 'PREPARING';
 export const ACTIVE_BATTLE_STATUS = 'ACTIVE';
 export const PHYSICAL_ACTIVITY_SKILL = 'physical_activity';
 

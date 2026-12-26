@@ -1,7 +1,65 @@
-import {PLAYER_GAME_MODE} from '../client/gameContract';
+import {canUseCostumes} from '../client/costumeAccess';
+import {BATTLE_ACTION_TYPE, PLAYER_GAME_MODE, PREPARING_BATTLE_STATUS} from '../client/gameContract';
 import {FIELD_MODE} from '../client/travelContract';
 import type {State} from '../client/types';
 import {withFinalAction} from '../game/battle/actionTimeline';
+
+export const PLAYER_PAGE_HASH = {
+  world: '#/world',
+  players: '#/players',
+  settings: '#/players/settings',
+  menu: '#/menu',
+  automaticPattern: '#/menu/automatic-pattern',
+  costumes: '#/menu/costumes',
+  terms: '#/terms',
+  gameSettings: '#/settings/game',
+} as const;
+
+type PlayerScreenInput = {
+  state: State | null;
+  playerRoute: string;
+  worldGeneration: number | null;
+  hasBattleReport: boolean;
+  battleReportIsReady: boolean;
+  requiresSessionLogin: boolean;
+};
+
+// 전투 중에는 메뉴 주소를 무시한다. 결과 연출 동안만 캔버스를 유지하고 재로그인 안내에서는 해제한다.
+export function resolvePlayerScreen(currentScreenInput: PlayerScreenInput) {
+  const {state, playerRoute, worldGeneration, hasBattleReport, battleReportIsReady, requiresSessionLogin} = currentScreenInput;
+  const canOpenSettings = !hasBattleReport && !!state && !state.battle && !state.me.battleId &&
+    state.me.mode !== PLAYER_GAME_MODE.inBattle;
+  const costumesAvailable = canUseCostumes(state?.me);
+  const automaticPatternPage = canOpenSettings && playerRoute === PLAYER_PAGE_HASH.automaticPattern;
+  const costumeInventoryPage = canOpenSettings && costumesAvailable && playerRoute === PLAYER_PAGE_HASH.costumes;
+  const menuPage = canOpenSettings && (playerRoute === PLAYER_PAGE_HASH.menu ||
+    (!costumesAvailable && playerRoute === PLAYER_PAGE_HASH.costumes));
+  const userTermsPage = canOpenSettings && playerRoute === PLAYER_PAGE_HASH.terms;
+  const gameSettingsPage = canOpenSettings && playerRoute === PLAYER_PAGE_HASH.gameSettings;
+  const settingsPage = canOpenSettings && playerRoute === PLAYER_PAGE_HASH.settings;
+  const hasMenuScreen = menuPage || automaticPatternPage || costumeInventoryPage || userTermsPage || gameSettingsPage || settingsPage;
+  const inWorld = !requiresSessionLogin && !battleReportIsReady && !hasMenuScreen && !!state &&
+    worldGeneration === state.generation && state.me.mode !== PLAYER_GAME_MODE.lobby && state.me.mode !== PLAYER_GAME_MODE.away;
+  return {inWorld, menuPage, automaticPatternPage, costumesAvailable, costumeInventoryPage, userTermsPage, gameSettingsPage, settingsPage};
+}
+
+type BattlePreparationInput = {
+  state: State | null;
+  inWorld: boolean;
+  connected: boolean;
+  minimumElapsed: boolean;
+  renderedLocation: string;
+  chatPending: boolean;
+  renderFailed: boolean;
+};
+
+export function resolveBattlePreparation(currentBattleView: BattlePreparationInput) {
+  const {state, inWorld, connected, minimumElapsed, renderedLocation, chatPending, renderFailed} = currentBattleView;
+  if (!inWorld || !state?.battle || state.battle.status !== PREPARING_BATTLE_STATUS) return null;
+  if (!connected || chatPending || !minimumElapsed || renderFailed || renderedLocation !== state.location.id ||
+      !state.location.roomReady || state.me.requiresStartSpawn || state.battle.ready?.includes(state.me.id)) return null;
+  return {type: BATTLE_ACTION_TYPE.ready, battleId: state.battle.id, turnId: state.battle.turnId};
+}
 
 // 같은 플레이어가 지켜본 전투만 마지막 장면을 재생한다. 세대가 바뀌면 결과만 표시한다.
 function resolveBattleReport(previousGameState: State | null, receivedGameState: State) {

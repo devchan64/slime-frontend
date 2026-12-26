@@ -1,4 +1,4 @@
-import {type BattleOverlayMode, ACTIVE_BATTLE_STATUS, PHYSICAL_ACTIVITY_SKILL, BATTLE_ACTION_TYPE} from '../client/gameContract';
+import {type BattleOverlayMode, ACTIVE_BATTLE_STATUS, PREPARING_BATTLE_STATUS, PHYSICAL_ACTIVITY_SKILL, BATTLE_ACTION_TYPE} from '../client/gameContract';
 import {reachableBattlePath} from '../client/battleMovement';
 import {AP_BATTLE_VERSION, attackHint, battleAttackOptions, LONGSWORD_SKILL_IDS, selectBattleAttack} from '../client/battleAttacks';
 import {SkillDefenseNotice} from './SkillActionProgression';
@@ -160,7 +160,7 @@ export function BattlePanel({ me, battle, actor, selected, disabled, select, exe
     setMode(next);
     setConfirming(next === BATTLE_ACTION_TYPE.endTurn);
   };
-  if (battle.status === "PREPARING") return <section class="card">
+  if (battle.status === PREPARING_BATTLE_STATUS) return <section class="card">
     <BorrowedExclusionNotice currentExcludedEntries={battle.excludedBorrowedParticipants ?? []}/>
     <h3>{t('battle.preparing')}</h3><p>{t('battle.preparingHelp')}</p>
   </section>;
