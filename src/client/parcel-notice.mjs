@@ -1,3 +1,4 @@
+export const PARCEL_NOTICE_PATH = '/v2/accounts/me/parcels/notice';
 // 도착 알림은 첨부물 조회·수령 권한을 부여하지 않는다.
 export const PARCEL_NOTICE_REFRESH_MS = 15000;
 export function validateParcelArrivalNotice(currentNoticeRecord, currentPlayerIdentifier) {

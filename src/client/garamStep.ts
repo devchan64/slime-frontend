@@ -7,6 +7,9 @@ export type StoryReadingBookmark = {current: ReadingBookmark | null};
 
 type Option = {id:string; label:string};
 export type GaramStep = {
+  firstEscort?:boolean;
+  fieldPractice?:boolean;
+  escortLearning?:boolean;
   eventMaze?:NonNullable<State['me']['storyPrologue']>['eventMaze'];
   fieldStage?:{mapId:string; pendingDirection?:boolean};
   recommendedPower?:number; playerPower?:number; releaseEnd?:boolean; finishLabel?:string;
@@ -14,6 +17,8 @@ export type GaramStep = {
   sceneId:string; stepId:string; requestId?:string; status:string; op?:string; action?:string;
   text?:string; actor?:string; url?:string; durationMs?:number; label?:string; objective?:string;
   illustration?:{url:string; alt:string}; options?:Option[]; targets?:Option[]; findings?:Record<string,string>;
+  completionReward?: {cp:number; sp:number; fp:number; heal:number};
+  comparisonRecords?: {title:string; text:string}[];
   companions?: {id:string; nameTranslations:Record<'ko'|'en',string>; role:'defender'|'attacker'|'combatant'|'guardOnly'}[];
   region?:{mapNameTranslations?:Record<'ko'|'en',string>; position:Position & {mapId:string}; cells?:Position[]; label?:string};
 };

@@ -1743,6 +1743,16 @@ label > input:is([type="checkbox"], [type="radio"]) { width: auto; min-height: 0
   background: #18383e;
 }
 /* 목표와 마무리 안내를 함께 두고, 남은 높이는 카드 바깥에서만 나눈다. */
+.garam-comparison {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: .75rem;
+  margin: .75rem 0;
+}
+.garam-comparison > div { padding: .75rem; border: 1px solid currentColor; border-radius: .5rem; }
+.garam-comparison dt { font-weight: 700; color: var(--brand-primary); }
+.garam-comparison dd { margin: .4rem 0 0; line-height: 1.55; overflow-wrap: anywhere; }
+
 .garam-summary {
   border: 1px solid #34585b;
   border-radius: .9rem;

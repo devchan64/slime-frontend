@@ -163,3 +163,13 @@ test('휴식 중에는 이동이 필요한 스토리 경로만 차단한다',()=
  assert.equal(storyMovementLocked(player,2),true);
  assert.equal(storyMovementLocked(player,0),false);
 });
+
+test('첫 호위 남문 도착은 같은 짐 인계 요청에서만 열리고 학습 중에는 이동 목표를 남기지 않는다', () => {
+ const gate = {column:14, row:29};
+ const delivery = {sceneId:'CS-GARAM-SC0003', status:'WAIT_EVENT', firstEscort:true,
+   requestId:'CS-GARAM-SC0003:7:delivery', region:{position:{mapId:'iseulon', ...gate}}};
+ const practice = {...delivery, requestId:'CS-GARAM-SC0003:7:training', region:null, fieldPractice:true};
+ assert.equal(enteredGaramDestination(delivery,delivery,'meadow',{column:16,row:0},'iseulon',gate), true);
+ assert.equal(enteredGaramDestination(practice,delivery,'meadow',{column:16,row:0},'iseulon',gate), false);
+ assert.equal(storyFieldDestination(practice), undefined);
+});

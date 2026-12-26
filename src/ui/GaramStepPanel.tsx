@@ -79,6 +79,7 @@ export function GaramStepPanel({entryCell, readingPlayback, preparationControls,
   if (stage && animate && !failed) return stage;
   const returnToRest = resting && !away && step.op === BATTLE_STEP;
   const battleBlocked = needsRecovery && !away && !returnToRest && step.op === BATTLE_STEP;
+  const reward = step.completionReward;
   const closingStoryScene = step.op === 'complete' && step.sceneId !== 'opening';
   const finalStoryScene = step.releaseEnd ?? (step.sceneId === 'CS-GARAM-SC0033');
   const currentActionLabel = inspectionIsComplete ? step.finishLabel : step.label || region?.label;
@@ -106,6 +107,7 @@ export function GaramStepPanel({entryCell, readingPlayback, preparationControls,
       beforePrimaryAction={preparationControls} showControlsWhileReading
       primaryStoryAction={away ? {id:'RETURN_TO_OBJECTIVE',label:t('journal.storyShowArrival')}
         : step.action && step.op!=='say' ? {id:step.action,label,disabled:battleBlocked} : undefined}>
+      {step.fieldPractice && !away && <button disabled={disabled} onClick={resume}>{t("journal.escortPractice")}</button>}
       {closingStoryScene ? <section class="garam-summary">
         <svg class="garam-horizon" aria-hidden="true" viewBox="0 0 480 112" preserveAspectRatio="xMidYMax slice">
           <circle cx="240" cy="50" r="39" fill="#f5dc92" opacity=".06"/>
@@ -124,9 +126,22 @@ export function GaramStepPanel({entryCell, readingPlayback, preparationControls,
             <dt>{t('journal.garamObjective')}</dt>
             <dd>{step.objective}</dd>
           </dl>}
+          {reward && <div>
+            <strong>{t('journal.garamCompletionReward')}</strong>
+            <p>{[reward.cp && `+${reward.cp} CP`, reward.sp && `+${reward.sp} SP`,
+              reward.fp && `+${reward.fp} FP`, reward.heal && t('journal.garamRecovery',{percent:reward.heal})]
+              .filter(Boolean).join(' · ')}</p>
+            {!!reward.fp && <p>{t('journal.garamTravelSupport')}</p>}
+          </div>}
           <p>{t(finalStoryScene ? 'journal.garamFinishHint' : 'journal.garamContinueHint')}</p>
         </div>
       </section> : objective && <p><strong>{t('journal.garamObjective')} · </strong>{objective}</p>}
+      {!away && !!step.comparisonRecords?.length && <dl class="garam-comparison">
+        {step.comparisonRecords.map(record=><div key={record.title}>
+          <dt>{record.title}</dt>
+          <dd>{record.text}</dd>
+        </div>)}
+      </dl>}
       {(away || step.op===BATTLE_STEP) && currentActionLabel && currentActionLabel !== objective && <p>{currentActionLabel}</p>}
       {region && destination && !stage && <p>
         <strong>{t('journal.garamDestination')} · </strong>

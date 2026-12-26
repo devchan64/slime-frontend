@@ -191,3 +191,11 @@ depotDetentionRoom: "운송 창고 · 감금실"
 depotInterviewRoom: "운송 창고 · 심문실 문가"
 depotCellFront: "운송 창고 · 감금실 앞"
 depotCourtyardExit: "운송 창고 · 안뜰 출구"
+escortPractice: "필드에서 진행하기"
+lessonReward: '완료 보상: {amount} P와 몬스터 해부 스킬카드 1장. 이미 카드를 보관 중이거나 스킬을 배웠다면 돈만 받습니다.'
+lessonPaid: '지급된 보상: {amount} P. 몬스터 해부 스킬카드는 완료 당시 미보유·미습득자에게만 지급됩니다.'
+stopRestForStory: 휴식을 종료한 뒤 이야기를 계속하세요.
+
+garamCompletionReward: "첫 완료 시 지급"
+garamRecovery: "최대 HP의 {percent}% 회복"
+garamTravelSupport: "다음 여정에 필요한 FP를 지원받습니다. 최대 1,000 FP까지 충전됩니다."

@@ -57,3 +57,48 @@ test('현장 이탈은 서점 목록만 무효화하고 보관함 목록에는 �
     assert.ok(await inspectBookPanelSession(currentSessionMutation,undefined)>0);
   }
 });
+
+test('서점 조회 뒤 자동 회복이 발생하면 첫 구매만 최신 버전을 사용하고 응답 유실 시 원 요청을 보존한다', async t => {
+  const previous = globalThis.skillCardPanelHarness;
+  t.after(() => { globalThis.skillCardPanelHarness = previous; });
+  const slots = [], requests = [];
+  let cursor, mount;
+  globalThis.skillCardPanelHarness = {
+    useState(initial) {
+      const index = cursor++;
+      if (!(index in slots)) slots[index] = initial;
+      return [slots[index], value => { slots[index] = value; }];
+    },
+    useRef(initial) { return slots[cursor++] ??= {current: initial}; },
+    useEffect(callback) { mount ??= callback; },
+  };
+  const card = {cardId:'monster-lore-card', grantsSkill:'monster_lore', definitionVersion:2,
+    nameTranslations:{ko:'몬스터학', en:'Monster Lore'}, literacyRequired:3, priceP:100, learned:false, owned:false};
+  const client = {
+    tokens:{user_id:'account'},
+    state:{generation:1, epoch:1, location:{id:'channel'}, map:{id:'iseulon'},
+      me:{id:'owner', version:242, mode:'FIELD', coins:153, position:{column:23,row:15}}},
+    async request(path, body) {
+      if (!body) return {playerVersion:242, cards:[], catalog:[card]};
+      requests.push(structuredClone(body));
+      throw new TypeError('응답 유실');
+    },
+  };
+  function render() {
+    cursor = 0;
+    return SkillCardPanel({gameSessionClient:client, currentFacilityIdentifier:'iseulon-bookshop', actionsAreDisabled:false});
+  }
+  render();
+  mount();
+  await new Promise(resolve => setImmediate(resolve));
+  const buy = findPanelButton(render(), 'cards.buy');
+  client.state.me.version = 243;
+  buy.props.onClick();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(requests[0].expectedVersion, 243);
+  assert.equal(requests[0].priceP, 100);
+  assert.equal(requests[0].definitionVersion, 2);
+  client.state.me.version = 244;
+  findPanelButton(render(), 'cards.retry').props.onClick();
+  assert.deepEqual(requests[1], requests[0]);
+});

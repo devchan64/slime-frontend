@@ -1,3 +1,4 @@
+import {questRewardKey} from './questReward';
 import {renderJournalRecords, renderStoryRecords} from './journalRecords';
 import {RefiningMissionPanel} from './RefiningMissionPanel';
 import {TimedEventJournal} from './TimedEventJournal';
@@ -78,7 +79,7 @@ export function MainEventJournal({playerStateVersion,gameSessionClient,actionsAr
       {currentJournalEntry.items.map(currentMaterialItem=><p key={currentMaterialItem.itemId}>
         {currentJournalEntry.status==='ACCEPTED' && <strong>{translateJournalText(currentMaterialItem.owned>=currentMaterialItem.required?'journal.enoughItems':'journal.missingItems')} · </strong>}{translateJournalText('journal.material',{name:currentMaterialItem.nameTranslations[currentJournalLocale],owned:currentMaterialItem.owned,required:currentMaterialItem.required})}
       </p>)}
-      <p>{translateJournalText(currentJournalEntry.status==='COMPLETED'?'journal.paid':'journal.reward',{amount:currentJournalEntry.moneyP})}</p>
+      <p>{translateJournalText(questRewardKey(currentJournalEntry),{amount:currentJournalEntry.moneyP})}</p>
       <small>{translateJournalText(currentJournalEntry.status==='COMPLETED'?'journal.finishedAt':'journal.startedAt',
         {time:new Date((currentJournalEntry.completedAt??currentJournalEntry.acceptedAt)*1000).toLocaleString(currentJournalLocale)})}</small>
       {currentJournalEntry.materialsSufficient && <p>{translateJournalText('journal.materialsReady')}</p>}

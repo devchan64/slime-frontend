@@ -67,6 +67,14 @@ test('재접속은 설치된 cursor를 요청하고 복구 승인 후 연속 이
   frame('snapshot',7);
   assert.equal(client.state.cursor,9);
   assert.equal(client.state.me.version,9);
+  // 서버가 오류 뒤 소켓을 닫지 않아도 입력이 잠긴 채 남지 않아야 한다.
+  const statuses=[];
+  client.onStatus=ready=>statuses.push(ready);
+  ws.onmessage({data:JSON.stringify({type:'error',code:'TEMPORARY',messages:{ko:'일시 오류',en:'Temporary error'}})});
+  assert.equal(ws.closed,true);
+  assert.ok(client.reconnectTimer);
+  await client.connect();ws.onopen();frame('snapshot',10);
+  assert.deepEqual(statuses,[false,true]);
   client.disconnect();assert.equal(intervals.size,0);
   const old=new Client();old.stopped=false;old.state=state(8);old.request=async()=>({ticket:'old'});
   await old.connect();ws.onopen();assert.deepEqual(ws.sent[0],{ticket:'old',protocolVersion:2});
@@ -389,10 +397,10 @@ test('소켓 연결·초기 승인 대기에도 기한을 적용하며 종료 �
    now=0;const client=new Client();client.stopped=false;client.request=async()=>({ticket:'test'});
    await client.connect();const check=[...intervals.values()][0];
    if(open){ws.readyState=1;ws.onopen();}
-   now=20000;check();assert.equal(ws.sent.some(frame=>frame.type==='heartbeat'),false);
+   now=4999;check();assert.equal(ws.closed,undefined);assert.equal(ws.sent.some(frame=>frame.type==='heartbeat'),false);
    // 초기 승인 없는 heartbeat만으로 준비 대기를 무기한 연장하지 않는다.
    if(open)ws.onmessage({data:JSON.stringify({type:'heartbeat',epoch:0,cursor:0})});
-   now=30000;check();assert.equal(ws.closed,true);assert.equal(timers.size,1);
+   now=5000;check();assert.equal(ws.closed,true);assert.equal(timers.size,1);
    client.disconnect();assert.equal(timers.size,0);check();assert.equal(timers.size,0);
   }
  } finally {for(const [key,value] of Object.entries(originals)){if(value===undefined)delete globalThis[key];else globalThis[key]=value;}}
@@ -602,7 +610,10 @@ test('서버 재시작 종료 1012는 세션과 cursor를 유지해 새 티켓�
   const currentPreviousSocket=currentCreatedSockets[0];
   currentPreviousSocket.onopen();
   currentPreviousSocket.onmessage({data:JSON.stringify({type:'resumed',generation:3,epoch:4,cursor:8})});
+  const recoveryStatuses=[];
+  currentGameClient.onStatus=(ready,notice)=>recoveryStatuses.push([ready,notice.key]);
   currentPreviousSocket.onclose({code:1012});
+  assert.deepEqual(recoveryStatuses,[[false,'network.serverRestarting']]);
   assert.equal(currentScheduledRetries.length,1);
   assert.ok(currentScheduledRetries[0].delay>=500&&currentScheduledRetries[0].delay<800);
   currentScheduledRetries[0].callback();
@@ -612,6 +623,7 @@ test('서버 재시작 종료 1012는 세션과 cursor를 유지해 새 티켓�
   currentReplacementSocket.onopen();
   assert.deepEqual(currentReplacementSocket.sent[0],{ticket:'ticket-2',protocolVersion:2,resume:{generation:3,epoch:4,cursor:8}});
   currentReplacementSocket.onmessage({data:JSON.stringify({type:'resumed',generation:3,epoch:4,cursor:8})});
+  assert.deepEqual(recoveryStatuses.at(-1),[true,'network.connected']);
   currentPreviousSocket.onmessage({data:JSON.stringify({type:'state',state:{...currentGameClient.state,cursor:99}})});
   assert.equal(currentGameClient.state.cursor,8);
   assert.equal(currentGameClient.tokens.access_token,'original-session');
@@ -900,7 +912,7 @@ test('재기동 중 티켓 전송 실패는 복구 안내를 유지하고 인증
 });
 
 test('프런트 재시작 중 응답을 잃은 조회만 복구하고 명령과 로그인은 반복하지 않는다',async t=>{
- const client=new Client();
+ const client=new Client();client.stopped=false;
  let calls=0;
  const fetchMock=t.mock.method(globalThis,'fetch',async()=>{
   if(++calls===1) throw new TypeError('Failed to fetch');
@@ -1049,4 +1061,51 @@ test('자동 회복으로 버전이 바뀌면 입장과 동일한 이야기 선�
   assert.equal(calls.length,['enter','choice','repeat'].includes(scenario)?2:1,scenario);
   if(calls.length===2)assert.deepEqual(calls[1],{...calls[0],expectedVersion:3});
  }
+});
+
+test('첫 생존 응답이 앞서면 자동 회복 이후 버전으로 월드 입장을 한 번만 요청한다',async()=>{
+ const client=new Client();
+ const before={protocolVersion:2,generation:1,epoch:1,cursor:5,location:{id:'city'},me:{id:'a',mode:'FIELD',version:2}};
+ const latest={...before,cursor:6,me:{...before.me,version:3}};
+ client.state=before;
+ client.progressHead={generation:1,epoch:1,cursor:6};
+ const calls=[];
+ client.request=async(path,body)=>{
+  calls.push([path,body?.expectedVersion]);
+  return body?{state:latest}:latest;
+ };
+ await client.command('/v1/world/enter');
+ assert.deepEqual(calls,[['/v1/game/state',undefined],['/v1/world/enter',3]]);
+});
+
+test('로그아웃은 소포 조회를 먼저 취소하고 늦은 타이머의 추가 조회를 막는다',async t=>{
+ const client=new Client();
+ client.stopped=false;
+ client.tokens={access_token:'session'};
+ const path='/v2/accounts/me/parcels/notice';
+ const calls=[];
+ t.mock.method(globalThis,'fetch',async(url,options)=>{
+  calls.push(url);
+  if(url===path)return new Promise((resolve,reject)=>{
+   options.signal.addEventListener('abort',()=>{calls.push('cancel');reject(options.signal.reason)});
+  });
+  return new Response(null,{status:204});
+ });
+ const cancelled=assert.rejects(client.request(path),{key:'network.sessionChanged'});
+ const loggedOut=client.logout();
+ await assert.rejects(client.request(path),{key:'network.sessionChanged'});
+ await cancelled;
+ assert.equal(await loggedOut,true);
+ assert.deepEqual(calls,[path,'cancel','/v1/auth/logout']);
+});
+
+test('개발 프록시에서는 실시간 티켓만 짧게 기다리고 일반 명령의 기한은 유지한다',async t=>{
+ const client=new Client();
+ const deadlines=[];
+ t.mock.method(globalThis,'setTimeout',(_callback,ms)=>{deadlines.push(ms);return 0});
+ t.mock.method(globalThis,'clearTimeout',()=>{});
+ t.mock.method(globalThis,'fetch',async()=>Response.json({ok:true}));
+ await client.request('/v1/realtime/tickets',{});
+ await client.request('/v1/world/enter',{});
+ assert.deepEqual(deadlines,[5000,30000]);
 });

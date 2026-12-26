@@ -49,7 +49,7 @@ export type Unit = Appearance & {
   guard: boolean;
   protectingId?: string;
   protectedById?: string;
-} & ({ side: "ally"; attack: number; defense: number; speed: number; move: number; range: number[] }
+} & ({ side: "ally"; attack: number; defense: number; speed?: number; move?: number; range: number[] }
   | { side: "enemy"; attack?: number; defense?: number; speed?: number; move?: number; range?: number[] });
 export type Battlefield = Surface & {
   objects?: import('../../packages/field-renderer/field-renderer.mjs').FieldSceneryRecord[];

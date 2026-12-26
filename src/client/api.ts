@@ -1,3 +1,4 @@
+import {PARCEL_NOTICE_PATH} from './parcel-notice.mjs';
 import {ENTER_WORLD_PATH, FIELD_MODE, GAME_STATE_PATH, STALE_STATE, STORY_COMMAND_PATH, VERSION_CONFLICT} from './travelContract';
 import {STORY_CHARACTER_TARGET_KEY} from './storyCharacterContract';
 import {currentProviderDomain, currentClientIdentifier, usesLocalCognito} from "./cognitoLogin";
@@ -5,7 +6,7 @@ import {requestCognitoTokens, RetryableTokenError} from "./cognito-tokens.mjs";
 import { watchUserActivity } from "./userActivity";
 import { LocalizedError, type Notice } from './notice';
 import { getLocale } from "../i18n";
-import { ApiError, readApiResponse, readApiMessage } from "./response";
+import { ApiError, REQUEST_FAILED, readApiResponse, readApiMessage } from "./response";
 import type { State, Tokens } from "./types";
 import {garamStep} from './garamStep';
 export { ApiError } from "./response";
@@ -20,11 +21,12 @@ function selectionError(error:unknown) {
   return new ApiError(error.code, selectionChanged[getLocale()], error.status, selectionChanged);
 }
 
-// 서버가 적용 전에 버전 불일치로 거절했고, 같은 플레이어와 선택지가 유지될 때만 재전송한다.
-function canRepeatSelection(path:string, body:Record<string,unknown>, before:State, latest:State) {
+// 입장 전 동기화는 같은 버전도 허용한다. 서버가 거절한 선택의 재전송은 새 버전에서만 허용한다.
+function canRepeatSelection(path:string, body:Record<string,unknown>, before:State, latest:State, {requireNewVersion = true} = {}) {
   if (before.me.id !== latest.me.id || before.generation !== latest.generation ||
       before.epoch !== latest.epoch || before.me.mode !== latest.me.mode ||
-      before.location.id !== latest.location.id || latest.me.version <= before.me.version ||
+      before.location.id !== latest.location.id || latest.me.version < before.me.version ||
+      (requireNewVersion && latest.me.version === before.me.version) ||
       before.me.position?.column !== latest.me.position?.column || before.me.position?.row !== latest.me.position?.row ||
       latest.battle || latest.reservation) return false;
   if (path === ENTER_WORLD_PATH) return Object.keys(body).length === 0;
@@ -50,6 +52,12 @@ const LOCAL_SESSION_PATH = "/v1/auth/local/session";
 const LOCAL_RENEW_PATH = LOCAL_SESSION_PATH + "/renew";
 const REFRESH_GRANT = "refresh_token";
 const HEARTBEAT_MS = 10000;
+const SOCKET_APPROVAL_TIMEOUT_MS = 5000;
+const REALTIME_TICKET_PATH = "/v1/realtime/tickets";
+const DEV_TICKET_TIMEOUT_MS = 5000;
+const SERVICE_RESTART_CLOSE_CODE = 1012;
+const RESTART_NOTICE = {key: "network.serverRestarting"};
+const RECONNECT_NOTICE = {key: "network.reconnecting"};
 const SOCKET_RESPONSE_TIMEOUT_MS = 30000;
 const RECONNECT_MAX_MS = 5000;
 const STREAM_PROGRESS_WAIT_MS = 5000;
@@ -82,6 +90,7 @@ export class Client {
   private sessionRevision = 0;
   private stopActivity: (() => void) | null = null;
   private stopped = true;
+  private readonly parcelNoticeRequests = new Set<AbortController>();
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
   private ackTimer: ReturnType<typeof setTimeout> | null = null;
   private pendingAck: Pick<State, "epoch" | "cursor"> | null = null;
@@ -105,7 +114,15 @@ export class Client {
   async request(path: string, body?: unknown, currentRequestMethod?: "GET" | "POST" | "PUT", accessToken=this.tokens?.access_token): Promise<any> {
     const sessionRevision=this.sessionRevision;
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+    // UI 정리보다 로그아웃이 먼저 시작될 수 있다. 이전 세션의 알림만 취소하고 명령은 유지한다.
+    if (path === PARCEL_NOTICE_PATH) {
+      if (this.stopped) throw new LocalizedError('network.sessionChanged');
+      this.parcelNoticeRequests.add(controller);
+    }
+    // 개발 API 교체 중 프록시가 소켓을 계속 열어 두어도 티켓만 짧게 기다린다.
+    const localProxy = import.meta.env.DEV && !API_BASE;
+    const requestTimeout = localProxy && path === REALTIME_TICKET_PATH ? DEV_TICKET_TIMEOUT_MS : REQUEST_TIMEOUT_MS;
+    const timeout = setTimeout(() => controller.abort(), requestTimeout);
     try {
       const options: RequestInit = {
         method: currentRequestMethod ?? (body === undefined ? "GET" : "POST"),
@@ -128,7 +145,6 @@ export class Client {
           throw new LocalizedError("auth.invalidLocalCredentials");
         return readApiResponse(currentApiResponse, getLocale(), path === GAME_STATE_PATH ? "state" : "message");
       };
-      const localProxy = import.meta.env.DEV && !API_BASE;
       let currentResponseValue;
       let currentRequestStarted: number;
       for (let attempt = 0; ; attempt++) {
@@ -164,12 +180,15 @@ export class Client {
       return currentResponseValue;
     } catch (error) {
       // 전송 취소는 서버의 명령 취소·실패 확정을 뜻하지 않는다.
+      if (controller.signal.aborted && sessionRevision !== this.sessionRevision)
+        throw new LocalizedError('network.sessionChanged');
       if (controller.signal.aborted) throw new LocalizedError('network.requestTimeout');
       if (!this.stopped && sessionRevision===this.sessionRevision && error instanceof ApiError && requiresSessionLoginForCode(error.code)) {
         this.disconnect(); this.onStatus(false, error, true);
       }
       throw error;
     } finally {
+      this.parcelNoticeRequests.delete(controller);
       clearTimeout(timeout);
     }
   }
@@ -345,7 +364,7 @@ export class Client {
     this.reconnectTimer=null;
     this.stopActivity?.();this.stopActivity=null;
     this.disconnectChat();
-    this.onStatus(false,{key:'network.reconnecting'});
+    this.onStatus(false,RECONNECT_NOTICE);
     const request=(async () => {
       if (!await this.refreshTokens() || this.stopped || revision!==this.sessionRevision) return;
       await this.connect();
@@ -401,6 +420,17 @@ export class Client {
     const assertCurrent=()=>{
       if (revision!==this.sessionRevision) throw new LocalizedError('network.sessionChanged');
     };
+    // 첫 생존 응답에서 회복 정산이 확인되면 뒤따르는 필드 이벤트보다 먼저 입장하지 않는다.
+    if (path === ENTER_WORLD_PATH && this.isBehindHead()) {
+      const selected = this.state;
+      const latest: State = await this.request(GAME_STATE_PATH);
+      assertCurrent();
+      if (latest.me.id !== selected.me.id || latest.generation !== selected.generation)
+        throw new LocalizedError('network.sessionChanged');
+      this.accept(latest);
+      if (this.isBehindHead() || !canRepeatSelection(path, body, selected, this.state, {requireNewVersion:false}))
+        throw new ApiError(STALE_STATE, selectionChanged[getLocale()], 409, selectionChanged);
+    }
     const before = this.state;
     const payload = {
       ...body,
@@ -455,7 +485,7 @@ export class Client {
     try {
       if (this.refreshPending && !await this.refreshTokens()) return;
       if (this.stopped || attempt!==this.connectionAttempt) return;
-      const { ticket, resumeSupported, ackSupported } = await this.request("/v1/realtime/tickets", {});
+      const { ticket, resumeSupported, ackSupported } = await this.request(REALTIME_TICKET_PATH, {});
       if (this.stopped || attempt!==this.connectionAttempt) return;
       const previous=this.socket;this.socket=null;
       this.clearHeartbeat();previous?.close();
@@ -465,16 +495,22 @@ export class Client {
       this.socket = ws;
       let lastResponseAt = performance.now();
       let verified = false;
-      // close 이벤트가 오지 않는 연결·초기 승인 대기도 제한한다.
+      // 승인 전에는 조작이 잠겨 있으므로 응답 없는 연결을 빨리 교체한다.
+      // 승인 뒤에는 기존 생존 확인 주기와 응답 기한을 유지한다.
+      let nextHeartbeatAt = lastResponseAt + HEARTBEAT_MS;
       this.heartbeatTimer = setInterval(() => {
         if (this.socket !== ws || this.stopped) return;
-        if (performance.now() - lastResponseAt >= SOCKET_RESPONSE_TIMEOUT_MS) {
-          this.reconnectSocket(ws, {key: 'network.reconnecting'});
+        const now = performance.now();
+        const deadline = verified ? SOCKET_RESPONSE_TIMEOUT_MS : SOCKET_APPROVAL_TIMEOUT_MS;
+        if (now - lastResponseAt >= deadline) {
+          this.reconnectSocket(ws, RECONNECT_NOTICE);
           return;
         }
-        if (verified && ws.readyState === WebSocket.OPEN)
+        if (verified && now >= nextHeartbeatAt && ws.readyState === WebSocket.OPEN) {
           ws.send(JSON.stringify({type: 'heartbeat'}));
-      }, HEARTBEAT_MS);
+          nextHeartbeatAt = now + HEARTBEAT_MS;
+        }
+      }, SOCKET_APPROVAL_TIMEOUT_MS);
       let resume: Pick<State, 'generation' | 'epoch' | 'cursor'> | undefined;
       let resumeState: State | null = null;
       ws.onopen = () => {
@@ -525,17 +561,23 @@ export class Client {
             const message = readApiMessage(msg, getLocale());
             if (message === undefined) throw new Error("API 오류 안내가 누락되었습니다.");
             const requiresSessionLogin = requiresSessionLoginForCode(msg.code);
-            this.onStatus(false, new ApiError(msg.code ?? "REQUEST_FAILED", message, 0, msg.messages), requiresSessionLogin);
-            if (requiresSessionLogin) this.disconnect();
+            const error = new ApiError(msg.code ?? REQUEST_FAILED, message, 0, msg.messages);
+            if (requiresSessionLogin) {
+              this.onStatus(false, error, true);
+              this.disconnect();
+            } else {
+              // 오류 뒤 생존 응답만 계속되면 입력 승인이 오지 않으므로 새 연결에서 복구한다.
+              this.reconnectSocket(ws, error);
+            }
           }
         } catch {
           this.reconnectSocket(ws, {key: "network.invalidMessage"});
         }
       };
-      ws.onclose = () => {
-        this.reconnectSocket(ws, {key: "network.reconnecting"});
+      ws.onclose = event => {
+        this.reconnectSocket(ws, event?.code === SERVICE_RESTART_CLOSE_CODE ? RESTART_NOTICE : RECONNECT_NOTICE);
       };
-      ws.onerror = () => this.reconnectSocket(ws, {key: "network.reconnecting"});
+      ws.onerror = () => this.reconnectSocket(ws, RECONNECT_NOTICE);
     } catch (e) {
       if (this.stopped || attempt!==this.connectionAttempt) return;
       // 갱신 후에도 인증이 거절되면 반복하지 않는다. 세션 만료·유휴 종료는 즉시 존중한다.
@@ -553,14 +595,14 @@ export class Client {
         (e instanceof ApiError && (e.code === "DEV_API_INTERRUPTED" ||
           (e.status >= 500 && ["DEV_API_REFUSED", "WORKER_UNAVAILABLE", "INVALID_API_RESPONSE"].includes(e.code))));
       this.onStatus(false, temporaryFailure && !requiresSessionLogin
-        ? {key: "network.reconnecting"} : e as Error, requiresSessionLogin);
+        ? RECONNECT_NOTICE : e as Error, requiresSessionLogin);
       if (requiresSessionLogin) this.disconnect();
       else this.retry();
     }
   }
   private recoverConnection() {
     this.connectionAttempt++;
-    const notice = {key: 'network.reconnecting'};
+    const notice = RECONNECT_NOTICE;
     if (this.socket) this.reconnectSocket(this.socket, notice);
     else {
       this.onStatus(false, notice);
@@ -699,7 +741,7 @@ export class Client {
       if (this.socket!==socket || this.stopped) return;
       const missing=this.isBehindHead();
       this.clearProgress();
-      if (missing) this.reconnectSocket(socket, {key: 'network.reconnecting'});
+      if (missing) this.reconnectSocket(socket, RECONNECT_NOTICE);
     },STREAM_PROGRESS_WAIT_MS);
   }
   private clearStreamTracking() {
@@ -720,6 +762,8 @@ export class Client {
     this.stopActivity?.(); this.stopActivity = null;
     this.disconnectChat();
     this.stopped = true;
+    for (const request of this.parcelNoticeRequests) request.abort();
+    this.parcelNoticeRequests.clear();
     this.clearHeartbeat();
     if (this.reconnectTimer) clearTimeout(this.reconnectTimer);
     if (this.refreshTimer) clearTimeout(this.refreshTimer);

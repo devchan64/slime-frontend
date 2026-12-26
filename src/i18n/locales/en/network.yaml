@@ -2,6 +2,7 @@ protocol: Unsupported protocol.
 stateRequired: Load the game state first.
 connected: Live connection established
 invalidMessage: Unable to read the server message.
+serverRestarting: Game server restarting. Controls will unlock automatically after reconnection.
 reconnecting: Reconnecting · Controls locked
 transitioning: Checking the session transition · Please wait.
 transitionDelayed: The session transition is taking longer than expected. Sign in again to check its status.

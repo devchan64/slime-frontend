@@ -9,7 +9,7 @@ const bundle=await build({entryPoints:['src/ui/StoryProloguePanel.tsx'],bundle:t
     ctx.onLoad({filter:/.*/,namespace:'locale'},()=>({contents:'export const useTranslation=()=>({t:key=>key});'}));
     ctx.onLoad({filter:/scenery\.asset-list\.yaml$/},()=>({contents:'export default {}'}));
   }}]});
-const {prepareStoryRetry}=await import('data:text/javascript;base64,'+Buffer.from(bundle.outputFiles[0].text).toString('base64'));
+const {prepareStoryRetry,mustStopRestForStory}=await import('data:text/javascript;base64,'+Buffer.from(bundle.outputFiles[0].text).toString('base64'));
 const sceneId='CS-GARAM-SC0009';
 function player(){
   return {id:'hero',mode:'FIELD',hp:15,fieldRest:{active:true},lastResult:{result:'LOSE',storySceneId:sceneId,battleId:'guard'},
@@ -41,4 +41,13 @@ test('종료 실패, 휴식 유지, 세션 변경 시 재도전 창을 열지 �
   assert.equal(await prepareStoryRetry(client,'guard'),false);
   client.command=async()=>{client.state={generation:2,me:{...player(),fieldRest:{active:false}}}};
   assert.equal(await prepareStoryRetry(client,'guard'),false);
+});
+
+test('야외 휴식 중에는 호위 진행을 막고 전투 준비 화면은 기존 조작을 유지한다',()=>{
+  const hero=player();
+  assert.equal(mustStopRestForStory(hero),false);
+  hero.storyPrologue={status:'WAIT_ACTION',firstEscort:true,stepId:'crawlerTrail'};
+  assert.equal(mustStopRestForStory(hero),true);
+  hero.fieldRest.active=false;
+  assert.equal(mustStopRestForStory(hero),false);
 });

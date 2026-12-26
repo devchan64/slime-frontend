@@ -1,6 +1,11 @@
 import { render } from "preact";
 import "./styles.css";
 
+const VITE_DISCONNECTED = "vite:ws:disconnect";
+const VITE_RELOAD = "vite:beforeFullReload";
+const AUTH_CALLBACK = "/auth/callback";
+const GAME_ROUTE_PREFIX = "#/";
+
 const root = document.getElementById("app") as HTMLElement;
 if (import.meta.env.MODE === "community") {
   const communityFontStylesheet = document.createElement("link");
@@ -14,16 +19,18 @@ if (import.meta.env.MODE === "community") {
 
 // 로컬 플레이 중에는 모듈 변경으로 메모리의 로그인 세션과 전장을 버리지 않는다.
 if (import.meta.hot && import.meta.env.MODE !== "community") {
-  const playing = () => location.pathname === "/auth/callback" || location.hash.startsWith("#/");
-  // Vite 6은 disconnect 리스너가 끝나면 서버를 폴링하고 페이지를 새로고침한다.
-  // 게임 소켓의 자체 재접속을 유지하고 탭을 떠날 때 개발용 연결 처리를 끝낸다.
-  import.meta.hot.on("vite:ws:disconnect", () => {
+  const playing = () => location.pathname === AUTH_CALLBACK || location.hash.startsWith(GAME_ROUTE_PREFIX);
+  // Vite 6은 리스너가 끝난 뒤 페이지를 다시 연다. 플레이 중에는 개발용 갱신 큐만
+  // 보류하고 게임 소켓과 메모리 세션은 유지한다. 직접 새로고침하면 새 코드를 받는다.
+  function deferReloadDuringPlay() {
     if (!playing()) return;
-    console.info("[SLIME] 개발 서버 재기동 중 플레이를 유지합니다. 코드 갱신은 새로고침 후 재개됩니다.");
+    console.info("[SLIME] 플레이를 유지합니다. 개발 코드 변경은 새로고침 후 적용됩니다.");
     return new Promise<void>(resolve => {
       window.addEventListener("pagehide", () => resolve(), { once: true });
     });
-  });
+  }
+  import.meta.hot.on(VITE_DISCONNECTED, deferReloadDuringPlay);
+  import.meta.hot.on(VITE_RELOAD, deferReloadDuringPlay);
   import.meta.hot.accept("./ui/App", () => {
     if (!playing()) {
       location.reload();

@@ -1,3 +1,4 @@
+import {hasLocalCitizenship} from '../client/citizenship-summary-validation.mjs';
 import {canOpenFacilityService, CITY_FACILITY_SERVICES} from './cityFacilityServices';
 import type {ComponentChildren} from 'preact';
 import {useState} from 'preact/hooks';
@@ -13,6 +14,7 @@ import {SkillCardPanel} from './SkillCardPanel';
 import {WorkshopPanel} from './WorkshopPanel';
 import './buildingFacilityNavigation.css';
 
+const FORMATION_SERVICE = "formation";
 type BuildingServiceEntry={serviceIdentifier:string;serviceLabel:string;serviceContent:ComponentChildren;serviceAvailable:boolean};
 export function BuildingFacilityNavigation({currentBuildingDefinition,gameSessionClient,actionsAreDisabled,facilityInteractionAvailable,currentPlayerVersion}:{
   currentBuildingDefinition:CityBuilding;gameSessionClient:Client;actionsAreDisabled:boolean;facilityInteractionAvailable:boolean;currentPlayerVersion:number;
@@ -28,17 +30,20 @@ export function BuildingFacilityNavigation({currentBuildingDefinition,gameSessio
       actionsAreDisabled={actionsAreDisabled} currentPlayerVersion={currentPlayerVersion} embeddedPanelEnabled/>,
   }));
   const facilityServicePanels = {
-    formation: PartyFormationPanel, recruitment: GuildRecruitmentPanel,
+    [FORMATION_SERVICE]: PartyFormationPanel, recruitment: GuildRecruitmentPanel,
     citizenship: CitizenshipPricePanel, trade: GuildTradePanel,
     cards: SkillCardPanel, workshop: WorkshopPanel,
   };
   if (currentBuildingDefinition.facilityKind !== 'residence') {
     for (const [serviceIdentifier, serviceLabelKey] of CITY_FACILITY_SERVICES[currentBuildingDefinition.facilityKind]) {
       const CurrentServicePanel = facilityServicePanels[serviceIdentifier];
+      const state = gameSessionClient.state;
+      const needsCitizenship = serviceIdentifier === FORMATION_SERVICE
+        && (!state || !hasLocalCitizenship(state.me.citizenshipSummary, state.map.id, state.serverTime));
       currentServiceEntries.push({
         serviceIdentifier, serviceLabel: translateBuildingText(serviceLabelKey),
         serviceAvailable: canOpenFacilityService(serviceIdentifier, facilityInteractionAvailable),
-        serviceContent: <CurrentServicePanel {...sharedFacilityProperties}/>,
+        serviceContent: needsCitizenship ? <p role="status">{translateBuildingText('npc.citizenshiprequired')}</p> : <CurrentServicePanel {...sharedFacilityProperties}/>,
       });
     }
   }

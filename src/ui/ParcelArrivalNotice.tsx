@@ -1,6 +1,6 @@
 import {useEffect, useState} from 'preact/hooks';
 import {useTranslation} from '../i18n';
-import {watchParcelArrivalNotice} from '../client/parcel-notice.mjs';
+import {PARCEL_NOTICE_PATH, watchParcelArrivalNotice} from '../client/parcel-notice.mjs';
 import type {Client} from '../client/api';
 
 export function ParcelArrivalNotice({currentGameClient, currentPlayerIdentifier,openAccountStorage}: {
@@ -10,7 +10,7 @@ export function ParcelArrivalNotice({currentGameClient, currentPlayerIdentifier,
   const [currentPendingCount, setCurrentPendingCount] = useState<number | null>(null);
   const [currentNoticeFailed, setCurrentNoticeFailed] = useState(false);
   useEffect(() => watchParcelArrivalNotice(
-    () => currentGameClient.request('/v2/accounts/me/parcels/notice'), currentPlayerIdentifier,
+    () => currentGameClient.request(PARCEL_NOTICE_PATH), currentPlayerIdentifier,
     currentNoticeCount => {setCurrentPendingCount(currentNoticeCount); setCurrentNoticeFailed(false);},
     () => {setCurrentPendingCount(null); setCurrentNoticeFailed(true);}
   ), [currentGameClient, currentPlayerIdentifier]);

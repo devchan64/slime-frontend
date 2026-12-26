@@ -145,6 +145,23 @@ test('창고 도착 전에는 초원 음악만 재생하고 진입 후 연출과
   assert.equal(music({...entrance,map:{id:'grove'}},'step-09'),'grove');
 });
 
+test('개발 중 BGM 교체 실패는 무음으로 격리하고 배포 검증은 실패한다',async()=>{
+  const {createMapMusicPlugin}=await import('../scripts/map-bgm-module.mjs');
+  const plugin=createMapMusicPlugin();
+  const warnings=[];
+  const watched=[];
+  const context={warn:message=>warnings.push(message),addWatchFile:path=>watched.push(path)};
+  const missing='/missing/audio/map-bgm.yaml';
+  plugin.configResolved({command:'serve'});
+  const module=plugin.load.call(context,missing);
+  assert.ok(!watched.includes(missing));
+  assert.match(module,/export default \{\}/);
+  assert.match(module,/import.meta.hot.accept\(\)/);
+  assert.equal(warnings.length,1);
+  plugin.configResolved({command:'build'});
+  assert.throws(()=>plugin.load.call(context,missing),/ENOENT/);
+});
+
 test('맵 바로 아래의 채택 음원과 등록 버전이 일치하는 구 경로만 허용한다', async () => {
   const {matchesMusicPath} = await import('../scripts/map-bgm-module.mjs');
   const accepts = path => matchesMusicPath('assets/audio/bgm/' + path, 'grove', 'instrumental', 'v3');

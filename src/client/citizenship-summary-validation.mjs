@@ -13,3 +13,12 @@ export function validateCitizenshipSummary(currentSummaryValue) {
     }
     return currentSummaryValue;
 }
+
+const VALID_CITIZENSHIP = 'VALID';
+
+// 여행자증명서는 입장만 허용하므로 길드 후보 조회 자격에 포함하지 않는다.
+export function hasLocalCitizenship(summary, cityId, serverTime) {
+    return summary?.records.some(record => record.cityId === cityId
+        && record.status === VALID_CITIZENSHIP
+        && record.startsAt <= serverTime && serverTime < record.expiresAt) ?? false;
+}

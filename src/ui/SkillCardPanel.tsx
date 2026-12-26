@@ -38,6 +38,10 @@ export function SkillCardPanel({gameSessionClient,currentFacilityIdentifier,acti
   }catch(currentRequestError){if(matchesCardSessionContext())setCurrentCardNotice(currentRequestError as Error);}
   finally{currentPendingReference.current=false;if(matchesCardSessionContext())setCurrentRequestPending(false);}
  }
+ // 목록 조회 뒤 자동 회복 등으로 버전이 바뀔 수 있다. 새 명령만 클릭 시점에 확정하고 재시도는 원본을 쓴다.
+ function cardCommandVersion(inventory:SkillCardInventoryResponse):number {
+  return Math.max(inventory.playerVersion, gameSessionClient.state?.me.version ?? 0);
+ }
  async function executeCurrentCardRequest(currentNewCommand?:PendingSkillCardCommand){
   if(currentPendingReference.current||!allowsCardMutationRequest())return;
   if(currentNewCommand&&currentCommandReference.current)return;
@@ -81,7 +85,7 @@ export function SkillCardPanel({gameSessionClient,currentFacilityIdentifier,acti
     <button disabled={currentActionsDisabled||(gameSessionClient.state?.me.coins??0)<currentCardEntry.priceP} onClick={()=>void executeCurrentCardRequest({
      path:`/v1/game/bookshops/${encodeURIComponent(currentFacilityIdentifier)}/skill-card-purchases`,grantsSkill:currentCardEntry.grantsSkill,
      identity:{kind:'purchase',cardId:currentCardEntry.cardId,facilityId:currentFacilityIdentifier,definitionVersion:currentCardEntry.definitionVersion,priceP:currentCardEntry.priceP},
-     payload:{requestId:crypto.randomUUID(),expectedVersion:currentCardInventory.playerVersion,cardId:currentCardEntry.cardId,definitionVersion:currentCardEntry.definitionVersion,priceP:currentCardEntry.priceP}
+     payload:{requestId:crypto.randomUUID(),expectedVersion:cardCommandVersion(currentCardInventory),cardId:currentCardEntry.cardId,definitionVersion:currentCardEntry.definitionVersion,priceP:currentCardEntry.priceP}
     })}>{translateCardText('cards.buy',{price:currentCardEntry.priceP})}</button>}
   </li>):currentCardInventory.cards.map(currentCardEntry=><li key={currentCardEntry.cardId}>
    <strong>{currentCardEntry.nameTranslations[currentCardLocale]}</strong><p>{translateCardText('cards.requirement',{required:currentCardEntry.literacyRequired,current:currentCardEntry.currentLiteracy})}</p>
@@ -93,7 +97,7 @@ export function SkillCardPanel({gameSessionClient,currentFacilityIdentifier,acti
    <p>{translateCardText('cards.confirm',{name:currentSelectedCard.nameTranslations[currentCardLocale]})}</p>
    <button disabled={currentActionsDisabled} onClick={()=>void executeCurrentCardRequest({
     path:`/v1/accounts/me/skill-cards/${encodeURIComponent(currentSelectedCard.cardId)}/use`,grantsSkill:currentSelectedCard.grantsSkill,
-    identity:{kind:'use',cardId:currentSelectedCard.cardId},payload:{requestId:crypto.randomUUID(),expectedVersion:Math.max(currentCardInventory.playerVersion,gameSessionClient.state?.me.version??0)}
+    identity:{kind:'use',cardId:currentSelectedCard.cardId},payload:{requestId:crypto.randomUUID(),expectedVersion:cardCommandVersion(currentCardInventory)}
    })}>{translateCardText('cards.confirmUse')}</button>
    <button class="secondary" disabled={currentRequestPending||currentUncertainRequest} onClick={()=>setCurrentSelectedCard(null)}>{translateCardText('cards.cancel')}</button>
   </div>}

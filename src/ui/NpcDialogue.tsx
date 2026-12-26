@@ -1,3 +1,4 @@
+import {questRewardKey} from './questReward';
 import {parseTimedEventPage,validateTimedEventAction,type TimedEventPage,type TimedEventEntry} from '../client/timed-event-validation.mjs';
 import {createPositionIdentity} from '../client/positionIdentity';
 import {useEffect,useRef,useState} from 'preact/hooks';
@@ -119,7 +120,7 @@ export function NpcDialogue({gameSessionClient,currentNpcIdentifier,currentNpcNa
         {currentQuestEntry.destination&&'cityNameTranslations' in currentQuestEntry.destination&&currentQuestEntry.status!=='COMPLETED'&&currentQuestEntry.status!=='EXPIRED'&&<p>{translateDialogueText('npc.destinationCitizenship',{city:currentQuestEntry.destination.cityNameTranslations[currentDialogueLocale]})}</p>}
         {currentQuestEntry.items.map(currentMaterialItem=><p key={currentMaterialItem.itemId}>{translateDialogueText('journal.material',{
           name:currentMaterialItem.nameTranslations[currentDialogueLocale],owned:currentMaterialItem.owned,required:currentMaterialItem.required})}</p>)}
-        {currentQuestEntry.status!=='EXPIRED'&&<p>{translateDialogueText(currentQuestEntry.status==='COMPLETED'?'journal.paid':'journal.reward',{amount:currentQuestEntry.moneyP})}</p>}
+        {currentQuestEntry.status!=='EXPIRED'&&<p>{translateDialogueText(questRewardKey(currentQuestEntry),{amount:currentQuestEntry.moneyP})}</p>}
         {currentQuestEntry.blockedReasons.map(currentReasonCode=><p class="is-warning" key={currentReasonCode}>{translateDialogueText(`npc.${currentReasonCode.toLowerCase().replaceAll('_','')}`)}</p>)}
         {currentQuestEntry.action&&<button class="compact" disabled={actionsAreDisabled||dialogueRequestPending||!currentQuestEntry.canExecute||currentDialoguePage?.playerVersion!==currentPlayerVersion}
           onClick={()=>currentQuestEntry.action==='complete'?selectDeliveryEntry(currentQuestEntry):void executeNpcQuest(currentQuestEntry)}>{translateDialogueText(`npc.${currentQuestEntry.action}`)}</button>}
@@ -131,7 +132,7 @@ export function NpcDialogue({gameSessionClient,currentNpcIdentifier,currentNpcNa
         <p>{translateDialogueText('npc.deliveryPlayer',{name:gameSessionClient.state?.me.name??''})}</p>
         {pendingDeliveryEntry.items.map(currentMaterialItem=><p key={currentMaterialItem.itemId}>{translateDialogueText('npc.deliveryMaterial',{
           name:currentMaterialItem.nameTranslations[currentDialogueLocale],quantity:currentMaterialItem.required})}</p>)}
-        <p>{translateDialogueText('journal.reward',{amount:pendingDeliveryEntry.moneyP})}</p>
+        <p>{translateDialogueText(questRewardKey(pendingDeliveryEntry),{amount:pendingDeliveryEntry.moneyP})}</p>
         <button disabled={actionsAreDisabled||dialogueRequestPending} onClick={()=>void executeNpcQuest(pendingDeliveryEntry)}>{translateDialogueText('npc.deliveryConfirm')}</button>
         <button class="secondary" disabled={dialogueRequestPending} onClick={clearDeliveryConfirmation}>{translateDialogueText('npc.deliveryCancel')}</button>
       </section>}

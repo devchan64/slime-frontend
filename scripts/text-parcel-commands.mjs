@@ -1,4 +1,4 @@
-import {validateParcelArrivalNotice} from '../src/client/parcel-notice.mjs';
+import {PARCEL_NOTICE_PATH, validateParcelArrivalNotice} from '../src/client/parcel-notice.mjs';
 import {formatParcelListing,validateParcelAttachments,validateParcelReceipt} from '../src/client/parcel-validation.mjs';
 export {formatParcelListing} from '../src/client/parcel-validation.mjs';
 const PARCEL_IDENTIFIER_PATTERN=/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
@@ -11,7 +11,7 @@ export async function executeParcelCommand(currentTextClient,currentCommandArgum
   const currentPlayerIdentifier=currentTextClient.state?.me.id;
   const currentSessionGeneration=currentTextClient.state?.generation;
   if(!currentPlayerIdentifier)throw new Error('플레이어 로그인 후 확인하세요.');
-  const currentNoticeRecord=await currentTextClient.request('/v2/accounts/me/parcels/notice');
+  const currentNoticeRecord=await currentTextClient.request(PARCEL_NOTICE_PATH);
   if(currentTextClient.state?.me.id!==currentPlayerIdentifier||currentTextClient.state?.generation!==currentSessionGeneration)
    throw new Error('소포 알림 조회 중 세션이 바뀌었습니다. 다시 조회하세요.');
   const currentPendingCount=validateParcelArrivalNotice(currentNoticeRecord,currentPlayerIdentifier);

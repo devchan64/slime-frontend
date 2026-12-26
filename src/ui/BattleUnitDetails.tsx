@@ -4,6 +4,8 @@ import type { Unit } from '../client/types';
 import { healthDisplay } from '../game/terrain/healthDisplay';
 import { actionPoints } from './battleActionPoints';
 
+const UNREPORTED_STAT = "—";
+
 /** 선택 정보는 맵을 가리지 않는 하단 설명 영역에서 제공한다. */
 export function BattleUnitDetails({unit, monsterLoreLevel}: {unit?: Unit; monsterLoreLevel: number}) {
   const { t } = useTranslation();
@@ -15,7 +17,7 @@ export function BattleUnitDetails({unit, monsterLoreLevel}: {unit?: Unit; monste
     <p>{t(health.labelKey, health.values)} · {isHealthDepleted(unit) ? t('battle.incapacitated') : unit.guard ? t('battle.guarding') : t('battle.noGuard')}</p>
     {unit.side === 'ally' && <>
       <p>{points ? t(points.maximum === undefined ? 'battle.apValue' : 'battle.apMaximum', points.maximum === undefined ? {value:points.value} : {value:points.value,maximum:points.maximum}) : t('battle.apUnknown')}</p>
-      <p>{t('battle.unitStats',{attack:unit.attack,defense:unit.defense,speed:unit.speed,move:unit.move,range:unit.range.join('~')})}</p>
+      <p>{t('battle.unitStats',{attack:unit.attack,defense:unit.defense,speed:unit.speed ?? UNREPORTED_STAT,move:unit.move ?? UNREPORTED_STAT,range:unit.range.join('~')})}</p>
     </>}
   </section>;
 }

@@ -191,3 +191,11 @@ depotDetentionRoom: "Warehouse · Holding cell"
 depotInterviewRoom: "Warehouse · Interrogation room doorway"
 depotCellFront: "Warehouse · Outside the holding cell"
 depotCourtyardExit: "Warehouse · Courtyard exit"
+escortPractice: "Continue in the field"
+lessonReward: 'Reward: {amount} P and one Monster Dissection skill card. If you already have the card or know the skill, you receive only the money.'
+lessonPaid: 'Paid: {amount} P. Only players who had neither the Monster Dissection card nor the skill at completion received the card.'
+stopRestForStory: Stop resting to continue the story.
+
+garamCompletionReward: "First completion reward"
+garamRecovery: "Restore {percent}% of max HP"
+garamTravelSupport: "Travel support replenishes FP up to the 1,000 FP limit."

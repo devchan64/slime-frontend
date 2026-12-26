@@ -9,7 +9,7 @@ const bundledPanelOutput = await build({entryPoints:['src/ui/BattlePanel.tsx'],b
  bundleBuildContext.onResolve({filter:/^preact\/hooks$|^\.\.\/i18n$/},importPathRecord=>({path:importPathRecord.path,namespace:'render-test'}));
  bundleBuildContext.onLoad({filter:/.*/,namespace:'render-test'},importPathRecord=>({contents:importPathRecord.path==='preact/hooks'?
   'export const useState=(value)=>[typeof value==="function"?value():value,()=>{}];export const useRef=(value)=>({current:value});export const useEffect=()=>{};':
-  'export const useTranslation=()=>({locale:"ko",t:(key,values)=>key==="battle.apRecovery"?key+":"+values.count:key==="battle.terrainApPreview"?key+":"+[values.base,values.expected,values.max].join(","):key});',loader:'js'}));
+  'export const useTranslation=()=>({locale:"ko",t:(key,values)=>key==="battle.unitStats"?[values.speed,values.move].join("/"):key==="battle.apRecovery"?key+":"+values.count:key==="battle.terrainApPreview"?key+":"+[values.base,values.expected,values.max].join(","):key});',loader:'js'}));
 }}]});
 const { BattlePanel, BattleTurnOrder } = await import(`data:text/javascript;base64,${Buffer.from(bundledPanelOutput.outputFiles[0].text).toString('base64')}`);
 function collectRenderedNodes(currentRenderNode) {
@@ -158,7 +158,7 @@ test('저장 전투 재접속 시 피해량 없는 과거 기록은 대상 이�
 
 test('동행자가 적 뒤에 저장돼도 차례와 명단은 가람, 라온, 돌껍질게 순으로 표시한다', () => {
  const battle = {
-  id:'escort', status:'ACTIVE', round:1, turnId:1, version:1, index:0, order:['me','raon','crab'],
+  id:'escort', blocked:[], status:'ACTIVE', round:1, turnId:1, version:1, index:0, order:['me','raon','crab'],
   field:{columns:5,rows:5,cells:[],blocked:[]}, tactics:{canAct:true,moves:[],attacks:[]},
   units:[
    {id:'me',name:'가람',side:'ally',hp:10,maxHp:10,position:{column:1,row:1}},
@@ -178,4 +178,11 @@ test('동행자가 적 뒤에 저장돼도 차례와 명단은 가람, 라온, �
   ['가람','라온','돌껍질게']);
  assert.ok(panel.includes(' → 돌껍질게'));
  assert.deepEqual(battle.units.map(unit=>unit.id),['me','crab','raon']);
+ const companion=battle.units[2];
+ Object.assign(companion,{attack:4,defense:1,range:[1,1]});
+ const details=()=>collectRenderedNodes(BattlePanel({...props,selected:companion.position,
+   me:{skills:{},battleSkillLoadout:[]},actor:'me',execute:()=>{}}));
+ assert.ok(details().includes('—/—'));
+ Object.assign(companion,{speed:0,move:3});
+ assert.ok(details().includes('0/3'));
 });

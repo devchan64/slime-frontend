@@ -65,6 +65,11 @@ export function isStoryBattlePreparation(player:State['me']){
   return player.mode === FIELD_MODE && garamStep(player.storyPrologue)?.status === WAITING_FOR_STORY_BATTLE;
 }
 
+// 전투 준비 화면은 기존 휴식 스위치와 재도전 절차를 유지한다.
+export function mustStopRestForStory(player: State['me']) {
+  return player.fieldRest?.active === true && !!garamStep(player.storyPrologue) && !isStoryBattlePreparation(player);
+}
+
 export function requiresStoryAction(currentPlayerData: State['me']) {
   const step=garamStep(currentPlayerData.storyPrologue);
   if (step) return currentPlayerData.mode === FIELD_MODE && step.status !== 'COMPLETED';
@@ -86,7 +91,8 @@ const STORY_MISSING_TRANSLATION = {
 
 
 
-export function StoryProloguePanel({openBattleGrowth, changeBattleRest, currentPlayerData, currentFieldMap, actionsAreDisabled, advanceStoryScene, openQuestJournal, resumeFieldMovement, storyReadingBookmark}: {
+export function StoryProloguePanel({openEscortCards, openBattleGrowth, changeBattleRest, currentPlayerData, currentFieldMap, actionsAreDisabled, advanceStoryScene, openQuestJournal, resumeFieldMovement, storyReadingBookmark}: {
+  openEscortCards?: () => void;
   openBattleGrowth?: () => void;
   changeBattleRest?: (path:string) => Promise<unknown>;
   storyReadingBookmark?: StoryReadingBookmark;
@@ -100,6 +106,7 @@ export function StoryProloguePanel({openBattleGrowth, changeBattleRest, currentP
   const [currentStoryError, setCurrentStoryError] = useState<Notice>('');
   const [storyCommandPending, setStoryCommandPending] = useState(false);
   function submitSceneAction(currentStoryAction: StorySceneAction) {
+    if (mustStopRestForStory(currentPlayerData)) return Promise.resolve();
     return runStoryCommand(() => advanceStoryScene(currentStoryAction));
   }
   // 휴식 변경과 스토리 진행을 직렬화해 휴식 응답 전에 전투가 접수되지 않게 한다.
@@ -216,7 +223,13 @@ export function StoryProloguePanel({openBattleGrowth, changeBattleRest, currentP
   </>;
   const currentSceneNumber = step?.sceneId?.match(/^CS-GARAM-SC00(\d{2})$/)?.[1];
   const battleRestActive = currentPlayerData.fieldRest?.active === true;
-  const preparationControls = preparingBattle && <div class="story-battle-preparation">
+  const restBlocksStory = mustStopRestForStory(currentPlayerData);
+  const preparationControls = step?.escortLearning ? <div class="field-menu-actions">
+    {openEscortCards && <button class="secondary compact" disabled={sceneActionsDisabled}
+      onClick={openEscortCards}>{t('cards.storage')}</button>}
+    {openBattleGrowth && <button class="secondary compact" disabled={sceneActionsDisabled}
+      onClick={openBattleGrowth}>{t('player.skills')}</button>}
+  </div> : preparingBattle && <div class="story-battle-preparation">
       {currentPlayerData.hp != null && currentPlayerData.maxHp != null &&
         <strong>HP {currentPlayerData.hp} / {currentPlayerData.maxHp}</strong>}
       {changeBattleRest && <FieldRestControls currentPlayerState={currentPlayerData}
@@ -231,9 +244,14 @@ export function StoryProloguePanel({openBattleGrowth, changeBattleRest, currentP
       <h3>{currentSceneNumber && <span class="garam-number">1-{currentSceneNumber} </span>}{currentSceneProgress?.title ?? (!step || step.sceneId === 'CS-GARAM-SC0001' ? t('journal.sceneTitle') : step.region?.label)}</h3>
     </div>}
     {step ? <div class="garam-content" key={step.requestId ?? step.status}>
+    {restBlocksStory && <div class="story-battle-preparation">
+      <p role="status">{t('journal.stopRestForStory')}</p>
+      {changeBattleRest && <button disabled={sceneActionsDisabled}
+        onClick={() => void runStoryCommand(() => changeBattleRest(STOP_FIELD_REST))}>{t('field.restStop')}</button>}
+    </div>}
     <GaramStepPanel entryCell={entryCell} readingPlayback={scenePlayback.current} preparationControls={preparationControls} resting={battleRestActive} key={step.requestId ?? step.status} step={step}
       storyReadingBookmark={storyReadingBookmark} currentPlayerId={currentPlayerData.id} hero={protagonistName(currentPlayerData,locale,t('common.heroName'))}
-      disabled={sceneActionsDisabled} needsRecovery={needsRecovery} failed={!!currentStoryError} submit={submitSceneAction}
+      disabled={sceneActionsDisabled || restBlocksStory} needsRecovery={needsRecovery} failed={!!currentStoryError} submit={submitSceneAction}
       position={currentPlayerData.position} mapId={currentFieldMap.id} resume={resumeFieldMovement}/>
     {currentStoryError && <p role="alert">{noticeText(currentStoryError,locale,t)}</p>}
     </div> : <>
