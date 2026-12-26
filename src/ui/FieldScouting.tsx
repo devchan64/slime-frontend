@@ -1,3 +1,4 @@
+import {GAME_API_PATH} from '../client/gameContract';
 import {useEffect,useRef,useState} from 'preact/hooks';
 import type {State} from '../client/types';
 import type {Client} from '../client/api';
@@ -8,7 +9,7 @@ import {useTranslation} from '../i18n';
 
 export function FieldScouting({currentGameState,currentTargetMonster,currentServerTime,currentActionsDisabled,currentGameClient,submitScoutCommand}:{
   currentGameState:State;currentTargetMonster:State['monsters'][number];currentServerTime:number;currentActionsDisabled:boolean;currentGameClient:Client;
-  submitScoutCommand:(currentCommandPath:string,currentCommandBody:Record<string,unknown>,currentResultHandler:(currentCommandResult:any)=>void)=>unknown;
+  submitScoutCommand:(currentCommandPath:string,currentCommandBody:Record<string,unknown>,currentResultHandler:(currentCommandResult: {scouting?: unknown})=>void)=>unknown;
 }) {
   const {t}=useTranslation();
   const [currentObservationResult,setCurrentObservationResult]=useState<ScoutingObservation|null>(null);
@@ -35,7 +36,7 @@ export function FieldScouting({currentGameState,currentTargetMonster,currentServ
       if(currentPendingReference.current || currentScoutingDisabled)return;
       currentPendingReference.current=true;
       const currentRequestContext=fieldActionContext(currentGameState);
-      const currentCommandPromise=submitScoutCommand('/v1/game/skills/scout',{monsterId:currentTargetMonster.id},currentCommandResult=>{
+      const currentCommandPromise=submitScoutCommand(GAME_API_PATH.scout,{monsterId:currentTargetMonster.id},currentCommandResult=>{
         if(!currentMountedReference.current || !canContinueFieldAction(currentRequestContext,currentGameClient.state))return;
         const currentParsedResult=parseScoutingObservation(currentCommandResult.scouting);
         if(currentParsedResult.mapId!==currentGameState.map.id || currentParsedResult.monsterId!==currentTargetMonster.id)throw new Error('정찰 요청과 결과 대상이 다릅니다.');

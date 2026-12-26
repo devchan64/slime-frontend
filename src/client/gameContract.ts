@@ -1,5 +1,8 @@
 // API 전송값을 화면 문구와 분리한다. 이동·스토리 재시도 계약은 travelContract에서 관리한다.
 export const GAME_API_PATH = {
+  createPlayer: '/v2/players/me',
+  scout: '/v1/game/skills/scout',
+  joinSpectator: '/v1/game/spectating/join',
   communityLogin: '/v1/auth/community/login',
   session: '/v1/auth/session',
   profile: '/v1/auth/me',

@@ -1,3 +1,4 @@
+import {GAME_API_PATH} from '../client/gameContract';
 import {recoveryGuide} from './recoveryGuide';
 import {canUseFacilityServices} from './cityFacilityServices';
 import {BuildingFacilityNavigation} from './BuildingFacilityNavigation';
@@ -23,7 +24,7 @@ type Props = {
   state: State; selected: Position | null; disabled: boolean; now: number;
   select: (position: Position | null, selectedMonsterId?: string) => void;
   selectedMonsterId?: string;
-  command: (path: string, body?: Record<string, unknown>, currentResultHandler?: (currentCommandResult: any) => void) => unknown;
+  command: (path: string, body?: Record<string, unknown>, currentResultHandler?: (currentCommandResult: {scouting?: unknown}) => void) => unknown;
 };
 export type Walking = { completed: number; total: number; stopping: boolean };
 const NEARBY_LIMIT = 4;
@@ -181,9 +182,9 @@ export function FieldSelection({ chosenTargetName, chosenFieldTarget, state, sel
           {partyBlockReasons.length > 0 && <div role="status">{partyBlockReasons.map(reason => <small>{reason}</small>)}</div>}</div>
           <button class="secondary compact" aria-label={t('field.clearSelection')} onClick={() => select(null)}>{t('field.clear')}</button>
           {canSpectateBattle ? <button class="compact" disabled={spectatorControlDisabled}
-            onClick={() => command('/v1/game/spectating/join', {monsterId:m.id, battleId:m.spectatableBattleId})}>{t('battle.spectatorTitle')}</button>
+            onClick={() => command(GAME_API_PATH.joinSpectator, {monsterId:m.id, battleId:m.spectatableBattleId})}>{t('battle.spectatorTitle')}</button>
           : m.state === "AVAILABLE" && <button class="compact" disabled={disabled || partyBlockReasons.length > 0 || isHealthDepleted(state.me) || !field || (distance > 1 && (!encounter || !canStartFieldRoute(route)))}
-            onClick={() => distance > 1 ? encounter?.(m.id) : command("/v1/game/encounters/reserve", { monsterId: m.id })}>{chosenTargetName ? t('field.namedAction',{name:chosenTargetName, action:t(distance > 1 ? 'field.approachEncounter' : 'field.startEncounter')}) : t(distance > 1 ? 'field.approachEncounter' : 'field.startEncounter')}</button>}
+            onClick={() => distance > 1 ? encounter?.(m.id) : command(GAME_API_PATH.reserveEncounter, { monsterId: m.id })}>{chosenTargetName ? t('field.namedAction',{name:chosenTargetName, action:t(distance > 1 ? 'field.approachEncounter' : 'field.startEncounter')}) : t(distance > 1 ? 'field.approachEncounter' : 'field.startEncounter')}</button>}
           {gameSessionClient && !!state.me.borrowedPartyLoanIds?.length && <BorrowedParticipationPreview
             currentGameClient={gameSessionClient} currentGameState={state} currentActionsDisabled={disabled}/>}
           {gameSessionClient && <FieldScouting key={`${state.generation}:${state.me.id}:${state.location.id}:${m.id}`} currentGameState={state} currentTargetMonster={m} currentServerTime={now}
@@ -214,7 +215,7 @@ export function FieldSelection({ chosenTargetName, chosenFieldTarget, state, sel
         </div>
         <button class="secondary compact" aria-label={t('field.clearSelection')} onClick={() => select(null)}>{t('field.clear')}</button>
         {!(gate && here) && <button disabled={disabled || blocked || here || !field || !canStartFieldRoute(path)} onClick={()=>walk()}>{gate ? t('field.moveToGate') : chosenTargetName ? t('field.namedAction',{name:chosenTargetName,action:t('field.moveHere')}) : t('field.moveHere')}{path && !state.map.safeTown ? state.map.movementCosts ? t('field.terrainFpButton',{count:path.length}) : t('field.moveCost',{count:path.length}) : ""}</button>}
-        {gate && here && <button disabled={disabled || !field || resting || healthMovementLocked || !!state.me.partyId} title={state.me.partyId ? t('field.partyTravelBlocked') : undefined} onClick={() => command("/v1/maps/transitions", { connectionId: gate.id })}>{t('field.travelTo',{name:gate.targetName ?? gate.target})} ↗</button>}
+        {gate && here && <button disabled={disabled || !field || resting || healthMovementLocked || !!state.me.partyId} title={state.me.partyId ? t('field.partyTravelBlocked') : undefined} onClick={() => command(GAME_API_PATH.transitions, { connectionId: gate.id })}>{t('field.travelTo',{name:gate.targetName ?? gate.target})} ↗</button>}
       </div>}
       {gate && here && state.me.partyId && <p class="field-unavailable" role="status">{t('field.partyTravelBlocked')}</p>}
       {gameSessionClient && !state.map.safeTown && !blocked && !safe && <FieldExploration
@@ -246,7 +247,7 @@ export function FieldPanel({ state, selected, disabled, now, select, command, se
   return <section class="card field-panel">
     {reservation ? <div class="field-reservation" aria-label={t('field.preparation')}>
       <h3>{t('field.preparation')}</h3><p role="status">{t('field.readyProgress',{ready:reservation.ready.length,total:reservation.members.length,seconds:Math.max(0,Math.ceil(reservation.deadline-now))})}</p>
-      <div class="actions"><button disabled={disabled || isHealthDepleted(state.me) || (state.me.fp !== undefined && state.me.fp < 0) || reservation.ready.includes(state.me.id)} onClick={() => command("/v1/game/encounters/ready", { reservationId: reservation.id })}>{reservation.ready.includes(state.me.id) ? t('field.waitingParty') : t('field.ready')}</button>
+      <div class="actions"><button disabled={disabled || isHealthDepleted(state.me) || (state.me.fp !== undefined && state.me.fp < 0) || reservation.ready.includes(state.me.id)} onClick={() => command(GAME_API_PATH.readyEncounter, { reservationId: reservation.id })}>{reservation.ready.includes(state.me.id) ? t('field.waitingParty') : t('field.ready')}</button>
       <button class="secondary" disabled={disabled} onClick={() => command("/v1/game/encounters/cancel", { reservationId: reservation.id })}>{t('field.cancelReservation')}</button></div>
     </div> : !state.map.safeTown ? <><h3>{t('field.nearby')}</h3><p class="field-subtitle">{t('field.nearbyHelp')}</p></> : <p>{t('city.safeTown')}</p>}
     {currentWaypointBuildings.length ? <><h3>{t('city.facilities')}</h3>{currentWaypointBuildings.map(currentCityBuilding=><button
@@ -255,7 +256,7 @@ export function FieldPanel({ state, selected, disabled, now, select, command, se
         {!!currentCityBuilding.npcs?.length && <small>{t('city.staff',{names:currentCityBuilding.npcs.map(currentFacilityNpc=>currentFacilityNpc.name).join(', ')})}</small>}</span></button>)}</>:null}
     {state.me.mode === 'FIELD' && !reservation && state.storyBattles?.map(({battleId,monsterId,name}) =>
       <button key={battleId} class="field-monster secondary" disabled={disabled}
-        onClick={() => command('/v1/game/spectating/join', {battleId,monsterId})}>
+        onClick={() => command(GAME_API_PATH.joinSpectator, {battleId,monsterId})}>
         <strong>{t('battle.storySpectatorTitle',{name})}</strong><span aria-hidden="true">›</span>
       </button>)}
     {monsters.slice(0, NEARBY_LIMIT).map(renderMonster)}

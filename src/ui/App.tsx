@@ -1,4 +1,6 @@
-import {type BattleOverlayMode, continuousBattleActions, GAME_API_PATH, BATTLE_ACTION_TYPE, PLAYER_GAME_MODE} from '../client/gameContract';
+import {buildBattleCommand} from '../client/battleCommand';
+import {assertFieldStepAllowed} from './fieldStep';
+import {type BattleOverlayMode, GAME_API_PATH, BATTLE_ACTION_TYPE, PLAYER_GAME_MODE} from '../client/gameContract';
 import {ENTER_WORLD_PATH, FIELD_MODE, STORY_COMMAND_PATH} from '../client/travelContract';
 import {recoveryGuide} from './recoveryGuide';
 import {rendererFailureNotice} from '../game/rendererFailure';
@@ -77,6 +79,9 @@ const STORY_DRAWER = 'story';
 const STORY_GROWTH_DRAWER = 'storyGrowth';
 const MAP_ZOOM_STEP = 0.15;
 const client = new Client();
+const transferCommandPaths = new Set<string>([
+  ENTER_WORLD_PATH, GAME_API_PATH.transitions, GAME_API_PATH.reserveEncounter, GAME_API_PATH.readyEncounter,
+]);
 const WORLD_PAGE_HASH = '#/world';
 const allowedEquipmentModes: readonly string[] = [PLAYER_GAME_MODE.lobby, FIELD_MODE, PLAYER_GAME_MODE.away];
 let lastFrontendErrorTime = 0;
@@ -501,14 +506,14 @@ export function App() {
       setBusy(false);
     }
   }
-  const command = (path: string, body: Record<string, unknown> = {}, currentResultHandler?: (currentCommandResult: any) => void) =>
+  const command = (path: string, body: Record<string, unknown> = {}, currentResultHandler?: (currentCommandResult: {scouting?: unknown}) => void) =>
     run(async () => {
-      const transfer = [ENTER_WORLD_PATH, GAME_API_PATH.transitions, GAME_API_PATH.reserveEncounter, GAME_API_PATH.readyEncounter].includes(path);
+      const transfer = transferCommandPaths.has(path);
       if (transfer) setTransferPending(true);
       try {
         const result = await client.command(path, body);
         currentResultHandler?.(result);
-        if (path === "/v2/players/me") {
+        if (path === GAME_API_PATH.createPlayer) {
           setPlayerPage("select");
           setNickname("");
           const entry = await client.command(ENTER_WORLD_PATH);
@@ -543,10 +548,7 @@ export function App() {
       for (let i = 0; i < steps.length;) {
         const current = await travel.sync();
         if (!current) return false;
-        if (current.me.fieldRest?.active) throw new LocalizedError("field.stopRestToMove");
-        if (current.me.healthRecoveryPending) throw new LocalizedError("field.recoveryPending");
-        if (isHealthDepleted(current.me)) throw new LocalizedError('field.healthDepleted');
-        if (!canAffordFieldStep(current.map, current.me.fp, steps[i])) throw new LocalizedError("app.movementFpError");
+        assertFieldStepAllowed(current, steps[i]);
         const moved = await travel.move(steps[i]);
         if (moved === null) return false;
         if (moved === false) continue;
@@ -626,18 +628,9 @@ export function App() {
   const selectedPickCandidate = currentFieldCandidates.find(target => target.id === chosenFieldTarget);
   const fieldSelectionExpired = (!!chosenFieldTarget && !selectedPickCandidate) || (!!trackedMonsterId && !trackedFieldMonster);
   const battleCommand = (type: string, targetId?: string, selectedActionIdentifier?: string, requestedAutomaticState?: boolean) =>
-    !readBattleActionSettings().busy && command(GAME_API_PATH.battleCommands, {
-      action: {
-        type,
-        battleId: battle?.id,
-        turnId: battle?.turnId,
-        ...(battle?.rulesVersion === '1.4.0' && continuousBattleActions.some(actionTypeValue => actionTypeValue === type) ? {endTurn:false} : {}),
-        ...(requestedAutomaticState !== undefined ? { enabled: requestedAutomaticState } : {}),
-        ...(targetId ? { targetId } : {}),
-        ...(selectedActionIdentifier ? { actionId: selectedActionIdentifier } : {}),
-        ...(type === BATTLE_ACTION_TYPE.move ? { position: selected } : {}),
-      },
-    }, () => {
+    !readBattleActionSettings().busy && command(GAME_API_PATH.battleCommands, buildBattleCommand(battle, {
+      type, targetId, actionId: selectedActionIdentifier, enabled: requestedAutomaticState, position: selected,
+    }), () => {
       // 좁은 화면에서 확정 버튼까지 스크롤해도 다음 행동은 전장에서 볼 수 있게 한다.
       if (type === BATTLE_ACTION_TYPE.autoPlay ? requestedAutomaticState : [BATTLE_ACTION_TYPE.move, BATTLE_ACTION_TYPE.attack, BATTLE_ACTION_TYPE.skill, "GUARD", "END_TURN"].includes(type)) {
         container.current?.scrollIntoView({block:"nearest", inline:"nearest", behavior:"instant"});
@@ -907,7 +900,7 @@ export function App() {
                 <p class="growth-help">{t('app.createLimit')}</p>
               </div>
             ) : playerPage === "create" && !state.me.name ? (
-              <form onSubmit={event => { event.preventDefault(); if (!disabled && nickname.trim()) void command("/v2/players/me", { nickname: nickname.trim() }); }}>
+              <form onSubmit={event => { event.preventDefault(); if (!disabled && nickname.trim()) void command(GAME_API_PATH.createPlayer, { nickname: nickname.trim() }); }}>
                 <h2>{protagonistName(state.me, locale, t('common.heroName'))}</h2>
                 <label>{t('common.accountNickname')}<input aria-label={t('common.accountNickname')} maxLength={20} value={nickname}
                   disabled={busy} onInput={event => setNickname(event.currentTarget.value)} autoFocus /></label>

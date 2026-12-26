@@ -76,7 +76,6 @@ function requireLocalAccountOrigin() {
     throw new LocalizedError("auth.localOriginRequired");
 }
 
-const CREATE_PLAYER_PATH = '/v2/players/me';
 const PLAYER_REQUIRED_CODE = 'PLAYER_REQUIRED';
 const LOCAL_SESSION_PATH = "/v1/auth/local/session";
 const LOCAL_RENEW_PATH = LOCAL_SESSION_PATH + "/renew";
@@ -270,7 +269,7 @@ export class Client {
     const currentAccountTokens = this.pendingDevelopmentLogin;
     if (!currentAccountTokens) throw new LocalizedError("auth.invalidAccountSession");
     const currentLoginRevision = this.sessionRevision;
-    await this.request(CREATE_PLAYER_PATH, {nickname: nickname.trim(), expectedVersion: 0,
+    await this.request(GAME_API_PATH.createPlayer, {nickname: nickname.trim(), expectedVersion: 0,
       requestId: crypto.randomUUID()}, "POST", currentAccountTokens.access_token);
     if (currentLoginRevision !== this.sessionRevision) return false;
     if (!await this.enterDevelopmentSession(currentAccountTokens, currentLoginRevision)) return false;
