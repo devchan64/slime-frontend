@@ -1,5 +1,14 @@
 import {useEffect, useState} from 'preact/hooks';
 
+const COMMUNITY_WORLD_PATH = '/v1/community/world';
+const COMMUNITY_EXPLORATIONS_PATH = '/v1/community/explorations';
+type ExplorationCommand = {requestId: string; revision: number};
+type ExplorationReceipt = {requestId: string; reward: number; settled: boolean};
+
+class CommunityRequestError extends Error {
+  constructor(readonly status: number, message: string) { super(message); }
+}
+
 type World = {
   playerId: string;
   channel: string;
@@ -21,7 +30,7 @@ async function requestWorldApi<T>(path: string, token?: string, body?: unknown):
   });
   if (!response.ok) {
     const error = await response.json().catch(() => null);
-    throw new Error(typeof error?.detail === 'string' ? error.detail : '요청 실패 (' + response.status + ')');
+    throw new CommunityRequestError(response.status, typeof error?.detail === 'string' ? error.detail : '요청 실패 (' + response.status + ')');
   }
   return response.json();
 }
@@ -32,14 +41,14 @@ export function CommunityWorld() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [reward, setReward] = useState<number | null>(null);
-  const [requestId, setRequestId] = useState('');
+  const [pendingExplorationCommand, setPendingExplorationCommand] = useState<ExplorationCommand | null>(null);
 
   // 접수 직후와 폴링 중 어느 쪽에서 정산을 처음 확인해도 같은 기준으로 표시한다.
-  function applyExplorationSnapshot(nextWorldState: World, coinsBeforeExploration: number): void {
+  function applyExplorationSnapshot(nextWorldState: World, coinsBeforeExploration: number, confirmedExplorationReward?: number): void {
     setWorld(nextWorldState);
     if (nextWorldState.pendingExploration) return;
-    setReward(nextWorldState.coins - coinsBeforeExploration);
-    setRequestId('');
+    setReward(confirmedExplorationReward ?? nextWorldState.coins - coinsBeforeExploration);
+    setPendingExplorationCommand(null);
   }
 
   useEffect(() => {
@@ -50,7 +59,7 @@ export function CommunityWorld() {
     let explorationPollTimer: ReturnType<typeof setTimeout>;
     async function pollExplorationStatus(): Promise<void> {
       try {
-        const nextWorldState = await requestWorldApi<World>('/v1/community/world', token);
+        const nextWorldState = await requestWorldApi<World>(COMMUNITY_WORLD_PATH, token);
         if (!isPollingActive) return;
         applyExplorationSnapshot(nextWorldState, coinsBeforeExploration);
         setError('');
@@ -72,7 +81,7 @@ export function CommunityWorld() {
       const values = new FormData(form);
       const session = await requestWorldApi<{access_token: string}>('/v1/auth/community/login', undefined,
         {login_name: values.get('username'), password: values.get('password')});
-      const initial = await requestWorldApi<World>('/v1/community/world', session.access_token);
+      const initial = await requestWorldApi<World>(COMMUNITY_WORLD_PATH, session.access_token);
       setWorld(initial);
       setToken(session.access_token);
       form.reset();
@@ -89,7 +98,7 @@ export function CommunityWorld() {
       setReward(null);
     } catch (failure) {
       setError(String(failure));
-      try { setWorld(await requestWorldApi<World>('/v1/community/world', token)); } catch { /* 다음 이동 시 재확인 */ }
+      try { setWorld(await requestWorldApi<World>(COMMUNITY_WORLD_PATH, token)); } catch { /* 다음 이동 시 재확인 */ }
     } finally { setBusy(false); }
   }
 
@@ -101,24 +110,42 @@ export function CommunityWorld() {
       setWorld(await requestWorldApi<World>('/v1/community/attack', token, {revision: world.revision}));
     } catch (failure) {
       setError(String(failure));
-      try { setWorld(await requestWorldApi<World>('/v1/community/world', token)); } catch { /* 재접속 시 상태 복원 */ }
+      try { setWorld(await requestWorldApi<World>(COMMUNITY_WORLD_PATH, token)); } catch { /* 재접속 시 상태 복원 */ }
     } finally { setBusy(false); }
   }
 
-  // 응답이 유실돼도 같은 탐사를 다시 조회할 수 있도록 정산 확인까지 요청 ID를 보관한다.
+  // 이동·공격으로 월드를 다시 읽어도 최초 ID와 리비전의 조합만 재전송할 수 있다.
   async function submitWorldExploration(): Promise<void> {
-    if (!world || busy) return;
+    if (!world || busy || world.pendingExploration) return;
     setBusy(true);
     setError('');
     setReward(null);
-    const explorationRequestId = requestId || crypto.randomUUID();
-    setRequestId(explorationRequestId);
+    let hasExplorationReceipt = false;
     try {
-      await requestWorldApi('/v1/community/explorations', token, {requestId: explorationRequestId, revision: world.revision});
-      const nextWorldState = await requestWorldApi<World>('/v1/community/world', token);
-      applyExplorationSnapshot(nextWorldState, world.coins);
-    } catch (failure) { setError(String(failure)); }
-    finally { setBusy(false); }
+      const currentExplorationCommand = pendingExplorationCommand ?? {
+        requestId: crypto.randomUUID(), revision: world.revision,
+      };
+      setPendingExplorationCommand(currentExplorationCommand);
+      const currentExplorationReceipt = await requestWorldApi<ExplorationReceipt>(
+        COMMUNITY_EXPLORATIONS_PATH, token, currentExplorationCommand,
+      );
+      hasExplorationReceipt = true;
+      const nextWorldState = await requestWorldApi<World>(COMMUNITY_WORLD_PATH, token);
+      applyExplorationSnapshot(nextWorldState, world.coins, currentExplorationReceipt.reward);
+    } catch (explorationRequestFailure) {
+      setError(String(explorationRequestFailure));
+      if (!hasExplorationReceipt && explorationRequestFailure instanceof CommunityRequestError && explorationRequestFailure.status === 409) {
+        // 접수가 거절된 경우에만 최신 상태를 읽고 다음 시도에 새 요청을 만든다.
+        try {
+          setWorld(await requestWorldApi<World>(COMMUNITY_WORLD_PATH, token));
+          setPendingExplorationCommand(null);
+        } catch (worldRefreshFailure) {
+          setError(String(worldRefreshFailure));
+        }
+      }
+    } finally {
+      setBusy(false);
+    }
   }
 
   return <main aria-label="커뮤니티 월드">
@@ -143,7 +170,7 @@ export function CommunityWorld() {
       <p>보유 코인 <strong>{world.coins}</strong></p>
       <button disabled={busy || !!world.pendingExploration} onClick={submitWorldExploration}>탐사하기</button>
       <p role="status">{world.pendingExploration ? '탐사 중…' : reward !== null ? `탐사 완료 · ${reward}코인 획득` : ''}</p>
-      <button disabled={busy} onClick={() => {setWorld(null); setToken(''); setReward(null); setRequestId(''); setError('');}}>월드 나가기</button>
+      <button disabled={busy} onClick={() => {setWorld(null); setToken(''); setReward(null); setPendingExplorationCommand(null); setError('');}}>월드 나가기</button>
     </section> : <form onSubmit={event => {event.preventDefault(); void login(event.currentTarget);}}>
       <label>계정 <input required name="username" autoComplete="username" /></label>
       <label>비밀번호 <input required name="password" type="password" autoComplete="current-password" /></label>
