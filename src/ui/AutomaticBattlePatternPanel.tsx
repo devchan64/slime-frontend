@@ -1,3 +1,4 @@
+import {PLAYER_RECORD_PATHS} from '../client/player-record-paths.mjs';
 import {useLayoutEffect, useRef, useState} from 'preact/hooks';
 import {useTranslation} from '../i18n';
 import type {State, AutomaticBattleRule} from '../client/types';
@@ -81,9 +82,9 @@ export function AutomaticBattlePatternPanel({currentPlayerState, currentActionsD
       {currentPatternRules.length>=AUTOMATIC_PATTERN_RULE_LIMIT && <p>{t('battle.patternRuleLimit')}</p>}
       {currentInvalidRules && <p role="alert">{t('battle.patternInvalidRules')}</p>}
       <div class="field-menu-actions ui-button-row pattern-save-actions">
-        <button disabled={currentInvalidRules} onClick={() => submitPatternCommand('/v2/players/me/automatic-pattern',{pattern:{version:1,rules:currentPatternRules}},() => {setCurrentSaveComplete(true);onDraftRulesChange?.(null);})}>{t('battle.patternSave')}</button>
+        <button disabled={currentInvalidRules} onClick={() => submitPatternCommand(PLAYER_RECORD_PATHS.automaticPattern,{pattern:{version:1,rules:currentPatternRules}},() => {setCurrentSaveComplete(true);onDraftRulesChange?.(null);})}>{t('battle.patternSave')}</button>
         <button class="secondary" onClick={() => updatePatternRules(structuredClone(currentPlayerState.automaticPattern?.rules ?? [AUTOMATIC_PATTERN_END_RULE]))}>{t('battle.patternReload')}</button>
-        <button class="secondary" disabled={!currentPlayerState.automaticPattern} onClick={() => submitPatternCommand('/v2/players/me/automatic-pattern',{pattern:null},() => {
+        <button class="secondary" disabled={!currentPlayerState.automaticPattern} onClick={() => submitPatternCommand(PLAYER_RECORD_PATHS.automaticPattern,{pattern:null},() => {
           setCurrentPatternRules([AUTOMATIC_PATTERN_END_RULE]);onDraftRulesChange?.(null); setCurrentSaveComplete(true);
         })}>{t('battle.patternDelete')}</button>
       </div>

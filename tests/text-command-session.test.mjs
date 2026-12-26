@@ -334,3 +334,19 @@ for(const requestedRecordCommand of ['hunts','journal','achievements']){
   assert.equal(recordedRequestPaths.length,1);
  });
 }
+
+test('자동전투 패턴은 이전 로그인 응답이나 손상된 목록을 표시하지 않는다',async()=>{
+ const currentTextClient=new TextClient('http://localhost');
+ currentTextClient.state=createSessionState('first',1);
+ currentTextClient.request=async()=>{
+  currentTextClient.tokens={user_id:'second'};
+  return {playerVersion:1,pattern:null};
+ };
+ await assert.rejects(currentTextClient.execute('pattern show'),/세션이 변경/);
+ for(const damagedPatternResponse of [{playerVersion:1},{playerVersion:1,pattern:{version:1,rules:[]}},{playerVersion:-1,pattern:null}]){
+  currentTextClient.request=async()=>damagedPatternResponse;
+  await assert.rejects(currentTextClient.execute('pattern show'),/패턴 응답/);
+ }
+ currentTextClient.request=async()=>({playerVersion:1,pattern:null});
+ assert.match(await currentTextClient.execute('pattern show'),/없습니다/);
+});

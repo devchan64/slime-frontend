@@ -56,7 +56,10 @@ const RETRY_COMMAND_NAME = 'retry';
 const DIRECT_MESSAGE_COMMAND = 'dm';
 const PENDING_COMMAND_MESSAGE = '결과가 확인되지 않은 명령이 있습니다. retry로 먼저 확인하세요.';
 const parcelRewardCommand = 'parcels';
+const BATTLE_PATTERN_COMMAND = 'pattern';
+const BATTLE_PATTERN_ACTION = {show:'show', clear:'clear', set:'set'};
 const textCommandHandlers = {
+  [BATTLE_PATTERN_COMMAND]:executeBattlePatternCommand,
   dev: executeDeveloperCommand,
   party: executeOnlinePartyCommand,
   missions: executeRefiningMissionCommand,
@@ -77,7 +80,7 @@ const PLAYER_RECORD_COMMAND = {hunts:'hunts', journal:'journal', achievements:'a
 const TERMINAL_HUNT_PAGE_SIZE = 50;
 const simpleReadCommands = new Set(['state', 'bag', 'skills', PLAYER_RECORD_COMMAND.hunts, PLAYER_RECORD_COMMAND.journal, 'guards', 'channels', 'costumes']);
 const pendingReadOperations = {
-  pattern: ['show'], party: ['list'], recruitment: ['list'], citizenship: [CITIZENSHIP_COMMAND_ACTION.list, CITIZENSHIP_COMMAND_ACTION.guilds],
+  [BATTLE_PATTERN_COMMAND]: [BATTLE_PATTERN_ACTION.show], party: ['list'], recruitment: ['list'], citizenship: [CITIZENSHIP_COMMAND_ACTION.list, CITIZENSHIP_COMMAND_ACTION.guilds],
   processing: ['catalog', 'contracts', 'facilities'], npc: ['list', 'talk'], substitute: ['list'],
   missions: ['list'], equipment: ['list', 'history'], workshop: ['catalog', 'contracts'],
   consumables: ['catalog', 'contracts'], cards: [SKILL_CARD_ACTION.list, SKILL_CARD_ACTION.shop], materials: [GUILD_SALE_ACTION.list],
@@ -97,6 +100,39 @@ function canReadWhilePending(textCommandName, textCommandArguments) {
   if (!Object.hasOwn(pendingReadOperations, textCommandName)) return false;
   const requestedReadOperation = textCommandArguments[textCommandName === WORKSHOP_COMMAND_NAME ? 1 : 0];
   return pendingReadOperations[textCommandName].includes(requestedReadOperation);
+}
+
+// null은 미등록 상태다. 형식이 잘못된 응답을 미등록으로 안내하지 않는다.
+function formatBattlePatternResponse(receivedPatternResponse) {
+  const savedBattlePattern = receivedPatternResponse?.pattern;
+  if (!Number.isSafeInteger(receivedPatternResponse?.playerVersion) || receivedPatternResponse.playerVersion < 0
+      || (savedBattlePattern !== null && (savedBattlePattern?.version !== 1
+        || !Array.isArray(savedBattlePattern.rules) || !savedBattlePattern.rules.length))) {
+    throw new Error('자동전투 패턴 응답 형식이 올바르지 않습니다.');
+  }
+  return savedBattlePattern === null ? '등록된 자동전투 패턴이 없습니다.' : JSON.stringify(savedBattlePattern, null, 2);
+}
+
+async function executeBattlePatternCommand(currentTextClient, currentCommandArguments) {
+  const [requestedPatternAction, ...patternInputTokens] = currentCommandArguments;
+  const currentPatternPath = PLAYER_RECORD_PATHS.automaticPattern;
+  if (requestedPatternAction === BATTLE_PATTERN_ACTION.show && !patternInputTokens.length) {
+    const requireOriginalSession = currentTextClient.captureAccountSessionGuard();
+    const receivedPatternResponse = await currentTextClient.request(currentPatternPath);
+    requireOriginalSession();
+    return formatBattlePatternResponse(receivedPatternResponse);
+  }
+  if (requestedPatternAction === BATTLE_PATTERN_ACTION.clear && !patternInputTokens.length) {
+    return currentTextClient.command(currentPatternPath, {pattern:null});
+  }
+  if (requestedPatternAction !== BATTLE_PATTERN_ACTION.set || !patternInputTokens.length) {
+    throw new Error('pattern show / pattern clear / pattern set JSON을 입력하세요.');
+  }
+  const requestedPatternRecord = JSON.parse(patternInputTokens.join(' '));
+  if (!requestedPatternRecord || typeof requestedPatternRecord !== 'object' || Array.isArray(requestedPatternRecord)) {
+    throw new Error('패턴은 version과 rules를 포함한 JSON 객체여야 합니다.');
+  }
+  return currentTextClient.command(currentPatternPath, {pattern:requestedPatternRecord});
 }
 
 function validatePlayerStateShape(receivedPlayerState) {
@@ -449,22 +485,6 @@ export class TextClient {
       arity(1);
       if (!['on','off'].includes(args[0])) throw new Error('auto on 또는 auto off를 입력하세요.');
       return battle('AUTO_PLAY', {enabled: args[0] === 'on'});
-    }
-    if (name === 'pattern') {
-      if (args[0] === 'show') {
-        arity(1);
-        const currentPatternResponse = await this.request('/v2/players/me/automatic-pattern');
-        return currentPatternResponse.pattern === null ? '등록된 자동전투 패턴이 없습니다.' : JSON.stringify(currentPatternResponse.pattern, null, 2);
-      }
-      if (args[0] === 'clear') {
-        arity(1);
-        return this.command('/v2/players/me/automatic-pattern', {pattern: null});
-      }
-      if (args[0] !== 'set' || args.length < 2) throw new Error('pattern show / pattern clear / pattern set JSON을 입력하세요.');
-      const requestedPatternRecord = JSON.parse(args.slice(1).join(' '));
-      if (requestedPatternRecord === null || typeof requestedPatternRecord !== 'object' || Array.isArray(requestedPatternRecord))
-        throw new Error('패턴은 version과 rules를 포함한 JSON 객체여야 합니다.');
-      return this.command('/v2/players/me/automatic-pattern', {pattern: requestedPatternRecord});
     }
     if (name === 'skills') {
       arity(0);

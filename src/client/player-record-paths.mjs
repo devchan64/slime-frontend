@@ -1,4 +1,5 @@
 export const PLAYER_RECORD_PATHS = {
+  automaticPattern:'/v2/players/me/automatic-pattern',
   achievements:'/v2/players/me/achievements',
   achievementCatalog:'/v1/achievements',
   journal:'/v1/game/main-events',
