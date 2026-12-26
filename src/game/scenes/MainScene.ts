@@ -18,7 +18,9 @@ import { resolveTurnPlaquePosition, type TurnPlaqueBody } from "@slime/engine/ba
 import { drawBoardContact, isBoardEdge } from '@slime/engine/battle/boardContact';
 import { movementOutlineEdges } from '@slime/engine/battle/movementOutline';
 import {companionBattleSheets} from '../animation/companionBattle';
-import {queueBattleActionAssets} from '../animation/monsterAttack';
+import {BattleSporePlayback} from '../animation/sporePlayback';
+import {MONSTER_HIDE_ASSETS, MONSTER_RELEASE_ASSETS} from '../animation/monsterBattleAssets';
+import {queueBattleActionAssets, updateMonsterActionFrame} from '../animation/monsterAttack';
 import registeredEffectProfiles from '../../../../slime-assets/assets/sprites/effects/catalog.yaml';
 import {BATTLE_BACKGROUND_TEXTURE_KEY, preloadBattleActionEffects, queueBattleBackgrounds} from '../battle/actionEffects';
 import {BattleActionPresentation} from '../battle/actionPresentation';
@@ -655,6 +657,7 @@ export class MainScene extends Phaser.Scene {
     if (s.battle ? this.battleMotion.isMovementActive(s.me.id, performance.now()) : this.fieldMotion.isMovementActive(`${FIELD_TARGET_PREFIX.member}${s.me.id}`, performance.now()))
       this.cameraFollowPending = true;
   }
+  private readonly battleSporePlayback = new BattleSporePlayback(MONSTER_HIDE_ASSETS, MONSTER_RELEASE_ASSETS);
   private fieldRestAnimation = new FieldRestAnimation();
   private fieldIdleAction = new FieldIdleAction();
   private animateFieldActors() {
@@ -696,6 +699,12 @@ export class MainScene extends Phaser.Scene {
         updateBoardActorSprite(item.object, selectedScreenFacing, {
           rest: actorRestPlayback, movement: actorMovementElapsed, idle: idleActionElapsedTime ?? undefined,
         });
+        if (item.key.startsWith(BATTLE_MOTION_PREFIX) && actorMovementElapsed === undefined &&
+            !this.battleActionPresentation?.isPresentationActive()) {
+          const currentSporeFrame = this.battleSporePlayback.sampleSporeFrame(
+            item.key.slice(BATTLE_MOTION_PREFIX.length), now, this.reducedMotionPreference.matches);
+          if (currentSporeFrame) updateMonsterActionFrame(item.object, currentSporeFrame.selectedMonsterSheet, currentSporeFrame.elapsedTimeMs);
+        }
       }
       if (item.object.getData("fieldCombatIndicator")) animateFieldCombatIndicator(item.object, now);
       item.object.setPosition(item.x + offset.x, item.y + offset.y);
@@ -1170,6 +1179,7 @@ export class MainScene extends Phaser.Scene {
       return room ? depotBackdrop(room) :
         this.textures.exists(this.battleBackgrounds.action) ? this.battleBackgrounds.action : BATTLE_BACKGROUND_TEXTURE_KEY;
     }, () => this.state?.me.id);
+    this.battleSporePlayback.synchronizeBattleUnits(s.battle);
     this.battleActionPresentation.synchronizePresentationState(s.battle,`${s.generation}:${s.epoch}:${s.location.id}`);
     const sameField=this.state&&!this.state.battle&&!s.battle&&this.state.location.id===s.location.id
       &&this.state.epoch===s.epoch&&this.state.generation===s.generation;

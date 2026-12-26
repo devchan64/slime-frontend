@@ -10,7 +10,7 @@ import {shouldPlayBattleHurt} from '../battle/actionTimeline';
 import {queueHumanSlashAsset} from './humanSlash';
 import {queueHumanReadyAsset} from './humanReady';
 import {ACTOR_IDLE_ASSETS} from './idleActors';
-import {MONSTER_ATTACK_ASSETS,MONSTER_HURT_ASSETS,MONSTER_READY_ASSETS,battleMonsterKind,type MonsterBattleAsset} from './monsterBattleAssets';
+import {MONSTER_ATTACK_ASSETS,MONSTER_HURT_ASSETS,MONSTER_READY_ASSETS,MONSTER_HIDE_ASSETS,MONSTER_RELEASE_ASSETS,battleMonsterKind,type MonsterBattleAsset} from './monsterBattleAssets';
 export {MONSTER_ATTACK_ASSETS,MONSTER_HURT_ASSETS,MONSTER_READY_ASSETS} from './monsterBattleAssets';
 export function getMonsterHurtDuration(currentMonsterKind: string) {
   const animation=MONSTER_HURT_ASSETS[battleMonsterKind(currentMonsterKind)]?.animation;
@@ -39,7 +39,7 @@ export function queueBattleActionAssets(currentRenderScene: Phaser.Scene, curren
       return [kind,combatSheetId(kind,unit.sizeClass)];
     }));
   for(const currentMonsterKind of selectedMonsterKinds){
-    for(const currentActionAssets of [MONSTER_READY_ASSETS,MONSTER_HURT_ASSETS,MONSTER_ATTACK_ASSETS]){
+    for(const currentActionAssets of [MONSTER_READY_ASSETS,MONSTER_HURT_ASSETS,MONSTER_ATTACK_ASSETS,MONSTER_HIDE_ASSETS,MONSTER_RELEASE_ASSETS]){
       const currentActionAsset=currentActionAssets[currentMonsterKind];
       if(currentActionAsset&&!currentRenderScene.textures.exists(currentActionAsset.key))
         currentRenderScene.load.image(currentActionAsset.key,currentActionAsset.url());

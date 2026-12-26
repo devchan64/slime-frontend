@@ -13,3 +13,5 @@ function registeredBattleAssets(selectedActionName:string):Record<string,Monster
 export const MONSTER_READY_ASSETS=registeredBattleAssets('ready');
 export const MONSTER_ATTACK_ASSETS=registeredBattleAssets('attack');
 export const MONSTER_HURT_ASSETS=registeredBattleAssets('hurt');
+export const MONSTER_HIDE_ASSETS=registeredBattleAssets('hide');
+export const MONSTER_RELEASE_ASSETS=registeredBattleAssets('release');
