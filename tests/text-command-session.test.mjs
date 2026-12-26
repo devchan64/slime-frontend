@@ -170,3 +170,24 @@ test('손상된 로그인 세션은 상태를 조회하거나 기존 계정 정�
   assert.deepEqual(receivedRequestPaths,['/oauth2/token','/v1/auth/session']);
  }
 });
+
+test('새 로그인에서 선택 캐릭터 확인이 실패하면 기존 상태와 재시도 정보를 유지한다',async()=>{
+ const pendingLoginResponses=[
+  {access_token:'new',refresh_token:'new-refresh',expires_in:900},
+  {user_id:'account',generation:2},createSessionState('hero',2),{ok:true,user_id:'other',generation:2},
+ ];
+ const currentTextClient=new TextClient('http://localhost',{fetcher:async(currentRequestUrl,currentRequestOptions)=>{
+  if(!currentRequestUrl.endsWith('/oauth2/token'))assert.equal(currentRequestOptions.headers.Authorization,'Bearer new');
+  return Response.json(pendingLoginResponses.shift());
+ }});
+ const originalLoginTokens={user_id:'first',access_token:'old'};
+ const originalPlayerState=createSessionState('first',1);
+ const originalPendingCommand={path:'/pending'};
+ currentTextClient.tokens=originalLoginTokens;
+ currentTextClient.state=originalPlayerState;
+ currentTextClient.pendingCommandRequest=originalPendingCommand;
+ await assert.rejects(currentTextClient.login(testAuthorizationRequest),/플레이어/);
+ assert.equal(currentTextClient.state,originalPlayerState);
+ assert.equal(currentTextClient.tokens,originalLoginTokens);
+ assert.equal(currentTextClient.pendingCommandRequest,originalPendingCommand);
+});

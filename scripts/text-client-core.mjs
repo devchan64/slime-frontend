@@ -86,6 +86,13 @@ function canReadWhilePending(textCommandName, textCommandArguments) {
   return pendingReadOperations[textCommandName].includes(requestedReadOperation);
 }
 
+function validatePlayerStateShape(state) {
+    if (state?.protocolVersion !== 2 || !state.me ||
+        !['generation', 'epoch', 'cursor'].every(key => Number.isSafeInteger(state[key])) ||
+        !Number.isSafeInteger(state.me.version))
+      throw new ApiFailure(INVALID_API_RESPONSE, '지원하지 않거나 불완전한 상태 응답입니다.');
+}
+
 // 브라우저·자산·비공개 서버 모듈에 의존하지 않는 HTTP 클라이언트다.
 export class TextClient {
   constructor(baseUrl, { fetcher = fetch, sleep = ms => new Promise(r => setTimeout(r, ms)) } = {}) {
@@ -122,10 +129,7 @@ export class TextClient {
       throw new Error('인증 요청 중 로그인 정보가 변경되어 이전 응답을 처리할 수 없습니다.');
   }
   accept(state) {
-    if (state?.protocolVersion !== 2 || !state.me ||
-        !['generation', 'epoch', 'cursor'].every(key => Number.isSafeInteger(state[key])) ||
-        !Number.isSafeInteger(state.me.version))
-      throw new ApiFailure(INVALID_API_RESPONSE, '지원하지 않거나 불완전한 상태 응답입니다.');
+    validatePlayerStateShape(state);
     const old = this.state;
     if (old && (state.generation < old.generation ||
         (state.generation === old.generation && (state.epoch < old.epoch ||
@@ -144,43 +148,63 @@ export class TextClient {
     this.tokens = tokens;
   }
   async login(currentAuthorizationRequest) {
-    this.directMessageClient?.disposeDirectMessages();this.directMessageClient=null;
+    const currentLoginAttempt = Symbol();
+    this.latestLoginAttempt = currentLoginAttempt;
     const currentRequestTokens=this.tokens;
+    const requireLatestLogin = () => {
+      this.requireAuthenticationContext(currentRequestTokens);
+      if(this.latestLoginAttempt!==currentLoginAttempt)throw new Error('더 최근에 시작한 로그인이 있습니다.');
+    };
     const currentResponseTokens=await requestCognitoTokens(process.env.COGNITO_DOMAIN,process.env.COGNITO_CLIENT_ID,
       {grant_type:'authorization_code',redirect_uri:'http://127.0.0.1:8765/auth/callback',
        code:currentAuthorizationRequest.code,code_verifier:currentAuthorizationRequest.code_verifier},this.fetcher);
-    this.requireAuthenticationContext(currentRequestTokens);
+    requireLatestLogin();
     const session=await this.request(PLAYER_SESSION_PATHS.session,{},'POST',currentResponseTokens.access_token);
-    this.requireAuthenticationContext(currentRequestTokens);
+    requireLatestLogin();
     if(!isValidPlayerSession(session))throw new ApiFailure(INVALID_API_RESPONSE,'로그인 세션이 올바르지 않습니다.');
-    this.setTokens({...currentResponseTokens,user_id:session.user_id,generation:session.generation});
+    const verifiedLoginTokens={...currentResponseTokens,user_id:session.user_id,generation:session.generation};
+    const initialPlayerState=await this.readVerifiedSnapshot(verifiedLoginTokens,null,requireLatestLogin);
+    requireLatestLogin();
+
+    // 새 계정과 최초 상태가 모두 확인된 뒤에만 이전 계정의 재시도 정보와 메시지를 정리한다.
+    this.setTokens(verifiedLoginTokens);
+    this.directMessageClient?.disposeDirectMessages();
+    this.directMessageClient=null;
     this.pendingCommandRequest=null;
     this.clearParcelListing();
-    this.state=null;
-    await this.snapshot();
+    this.state=initialPlayerState;
   }
   async snapshot() {
     const currentRequestTokens=this.tokens;
-    const currentResponseState=await this.request(GAME_STATE_PATH);
-    if(this.tokens!==currentRequestTokens)
-      throw new Error('상태 조회 중 로그인 정보가 변경되었습니다. 현재 세션에서 다시 조회하세요.');
+    const requireCurrentSession=()=>this.requireAuthenticationContext(currentRequestTokens);
+    const currentResponseState=await this.readVerifiedSnapshot(currentRequestTokens,this.state?.me.id,requireCurrentSession);
+    requireCurrentSession();
+    if(this.state && this.state.me.id!==currentResponseState.me.id)
+      throw new ApiFailure(INVALID_API_RESPONSE,'조회 중 플레이어가 변경되었습니다.');
+    this.accept(currentResponseState);
+    return this.state;
+  }
+  async readVerifiedSnapshot(currentRequestTokens, originalPlayerId, requireCurrentSession) {
+    const currentAccessToken=currentRequestTokens?.access_token;
+    const currentResponseState=await this.request(GAME_STATE_PATH,undefined,'GET',currentAccessToken);
+    requireCurrentSession();
+    validatePlayerStateShape(currentResponseState);
     const receivedPlayerId=currentResponseState?.me?.id;
     const receivedGeneration=currentResponseState?.generation;
     const rejectPlayerMismatch=()=>{
       throw new ApiFailure(INVALID_API_RESPONSE,'상태 응답의 플레이어가 현재 로그인 대상과 일치하지 않습니다.');
     };
-    if(!receivedPlayerId || (currentRequestTokens?.generation!==undefined && currentRequestTokens.generation!==receivedGeneration)){
+    if(typeof receivedPlayerId!=='string' || !receivedPlayerId.trim() || (originalPlayerId && originalPlayerId!==receivedPlayerId)
+        || (currentRequestTokens?.generation!==undefined && currentRequestTokens.generation!==receivedGeneration)){
       rejectPlayerMismatch();
     }
     // 첫 조회에서 계정과 다른 캐릭터는 서버의 선택 정보로 확인한다. 이후 조회는 캐릭터 전환을 허용하지 않는다.
-    if(!this.state && currentRequestTokens?.user_id!==undefined && receivedPlayerId!==currentRequestTokens.user_id){
-      const selectedPlayerProfile=await this.request(PLAYER_SESSION_PATHS.profile);
-      this.requireAuthenticationContext(currentRequestTokens);
+    if(!originalPlayerId && currentRequestTokens?.user_id!==undefined && receivedPlayerId!==currentRequestTokens.user_id){
+      const selectedPlayerProfile=await this.request(PLAYER_SESSION_PATHS.profile,undefined,'GET',currentAccessToken);
+      requireCurrentSession();
       if(!matchesSelectedPlayerSession(selectedPlayerProfile,currentResponseState))rejectPlayerMismatch();
     }
-    if(this.state && this.state.me.id!==receivedPlayerId)rejectPlayerMismatch();
-    this.accept(currentResponseState);
-    return this.state;
+    return currentResponseState;
   }
   async refresh() {
     const currentRequestTokens=this.tokens;
