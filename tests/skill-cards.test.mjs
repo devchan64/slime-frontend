@@ -18,11 +18,18 @@ test('스킬카드 보관과 영수증의 소유자·결제·소비 계약을 �
  const currentCommandResponse={state:{protocolVersion:2,generation:1,epoch:1,cursor:2,me:{id:'hero',version:3}},receipt:{requestId:currentExpectedCommand.requestId,command:currentCommandIdentity,
   completedAt:100,result:{cardId:currentCardEntry.cardId,priceP:100,storage:'ACCOUNT',expiresAt:null}}};
  validateSkillCardCommandResponse(currentCommandResponse,currentExpectedCommand);
- for(const currentMutationAction of [currentResponseValue=>currentResponseValue.receipt.result.priceP=99,currentResponseValue=>currentResponseValue.state.me.id='other',
+ for(const conflictingResponseFields of [{ok:false},{requestId:'wrong'},{cursor:3},{version:4}]){
+  assert.throws(()=>validateSkillCardCommandResponse({...currentCommandResponse,...conflictingResponseFields},currentExpectedCommand));
+ }
+ for(const currentMutationAction of [
+  currentResponseValue=>currentResponseValue.state.me.version=2,
+  currentResponseValue=>currentResponseValue.state.me.version=4,
+  currentResponseValue=>currentResponseValue.receipt.result.priceP=99,currentResponseValue=>currentResponseValue.state.me.id='other',
   currentResponseValue=>currentResponseValue.receipt.requestId='wrong',currentResponseValue=>currentResponseValue.receipt.command.cardId='wrong']){
   const currentInvalidResponse=structuredClone(currentCommandResponse);currentMutationAction(currentInvalidResponse);
   assert.throws(()=>validateSkillCardCommandResponse(currentInvalidResponse,currentExpectedCommand));
  }
+ assert.throws(()=>parseSkillCardInventory({playerVersion:2,cards:[]},{requireShopCatalog:true}));
  const currentUseIdentity={kind:'use',cardId:currentCardEntry.cardId};
  currentCommandResponse.receipt.command=currentUseIdentity;
  currentCommandResponse.receipt.result={cardId:currentCardEntry.cardId,skillId:'monster_dissection',level:0};

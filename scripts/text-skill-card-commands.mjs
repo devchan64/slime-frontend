@@ -1,7 +1,7 @@
 import {canUseFieldFacility} from './text-facility-context.mjs';
-import {ACCOUNT_CARDS_PATH, bookshopCardPaths, consumeCardPath} from '../src/client/account-inventory-paths.mjs';
-import {parseSkillCardInventory,validateSkillCardCommandResponse} from '../src/client/skill-card-validation.mjs';
-const SKILL_CARD_IDENTIFIER_PATTERN=/^[a-z][a-z0-9-]{0,99}$/;
+import {ACCOUNT_CARDS_PATH, bookshopCardPaths} from '../src/client/account-inventory-paths.mjs';
+import {parseSkillCardInventory, prepareSkillCardPurchase, prepareSkillCardUse,
+  SKILL_CARD_ID_PATTERN, validateSkillCardCommandResponse} from '../src/client/skill-card-validation.mjs';
 function sanitizeCardDisplayText(currentDisplayText){return currentDisplayText.replace(/[\u0000-\u001f\u007f-\u009f]/g,' ');}
 export const SKILL_CARD_ACTION = {list:'list', shop:'shop', buy:'buy', use:'use'};
 
@@ -35,11 +35,10 @@ async function readSkillCardInventory(currentTextClient, selectedBookshopIdentif
   currentTextClient.skillCardQuoteRequest = originalCardRequest;
   currentTextClient.skillCardQuote = null;
   const currentRequestPath = selectedBookshopIdentifier ? bookshopCardPaths(selectedBookshopIdentifier).catalog : ACCOUNT_CARDS_PATH;
-  const receivedCardInventory = parseSkillCardInventory(await currentTextClient.request(currentRequestPath));
+  const receivedCardInventory = parseSkillCardInventory(await currentTextClient.request(currentRequestPath), {requireShopCatalog:!!selectedBookshopIdentifier});
   if (currentTextClient.tokens !== originalRequestTokens) throw new Error('카드 조회 중 로그인 정보가 변경되었습니다.');
   let currentRequestContext = requireCurrentCardRequest(currentTextClient, originalCardRequest);
   if (currentRequestContext.version !== originalCardRequest.version) throw new Error('상태가 변경되었습니다. 카드 목록을 다시 확인하세요.');
-  if (selectedBookshopIdentifier && !receivedCardInventory.catalog) throw new Error('서점 카드 목록이 누락되었습니다.');
   if (receivedCardInventory.playerVersion !== currentRequestContext.version) {
     await currentTextClient.snapshot();
     currentRequestContext = requireCurrentCardRequest(currentTextClient, originalCardRequest);
@@ -54,7 +53,7 @@ export async function executeSkillCardCommand(currentTextClient, currentCommandA
  const requestsStoredCards = currentActionName === SKILL_CARD_ACTION.list;
  const requiresCardTarget = [SKILL_CARD_ACTION.shop, SKILL_CARD_ACTION.buy, SKILL_CARD_ACTION.use].includes(currentActionName);
  if (!(requestsStoredCards && currentCommandArguments.length === 1)
-     && !(requiresCardTarget && currentCommandArguments.length === 2 && SKILL_CARD_IDENTIFIER_PATTERN.test(currentTargetIdentifier))) {
+     && !(requiresCardTarget && currentCommandArguments.length === 2 && SKILL_CARD_ID_PATTERN.test(currentTargetIdentifier))) {
    throw new Error('cards list / cards shop 서점ID / cards buy 카드ID / cards use 카드ID로 입력하세요.');
  }
  if (!currentTextClient.state || !currentTextClient.tokens?.user_id) throw new Error('먼저 로그인하고 플레이어 상태를 조회하세요.');
@@ -77,16 +76,16 @@ export async function executeSkillCardCommand(currentTextClient, currentCommandA
  if(!currentSelectedCard||currentSelectedCard.learned)throw new Error('조회한 목록에서 미습득 스킬카드를 선택하세요.');
  if(currentActionName===SKILL_CARD_ACTION.buy&&(!currentSavedQuote.facilityId||currentSelectedCard.owned))throw new Error('서점 목록에서 보관 중이지 않은 카드를 선택하세요.');
  if(currentActionName===SKILL_CARD_ACTION.use&&currentSelectedCard.currentLiteracy<currentSelectedCard.literacyRequired)throw new Error('카드 사용에 필요한 문해 레벨이 부족합니다.');
- const currentCommandIdentity=currentActionName===SKILL_CARD_ACTION.buy?{kind:'purchase',cardId:currentTargetIdentifier,facilityId:currentSavedQuote.facilityId,definitionVersion:currentSelectedCard.definitionVersion,priceP:currentSelectedCard.priceP}:{kind:'use',cardId:currentTargetIdentifier};
- const currentCommandPath=currentActionName===SKILL_CARD_ACTION.buy?bookshopCardPaths(currentSavedQuote.facilityId).purchase:consumeCardPath(currentTargetIdentifier);
- const currentCommandPayload=currentActionName===SKILL_CARD_ACTION.buy?{cardId:currentTargetIdentifier,definitionVersion:currentSelectedCard.definitionVersion,priceP:currentSelectedCard.priceP}:{};
+ const preparedCardCommand = currentActionName===SKILL_CARD_ACTION.buy
+   ? prepareSkillCardPurchase(currentSavedQuote.facilityId, currentSelectedCard)
+   : prepareSkillCardUse(currentSelectedCard);
  currentTextClient.skillCardQuote=null;
- return currentTextClient.command(currentCommandPath,currentCommandPayload,()=>sanitizeCardDisplayText(
+ return currentTextClient.command(preparedCardCommand.path,preparedCardCommand.payload,()=>sanitizeCardDisplayText(
   `${currentSelectedCard.nameTranslations.ko} · ${currentActionName===SKILL_CARD_ACTION.buy?'구매 완료 · 계정 보관함 지급':'소모 완료 · 스킬 습득'}`),{
   includeRequestIdentifier:true,
   validateCommandResponse:(currentCommandResult,currentRequestBody)=>validateSkillCardCommandResponse(currentCommandResult,{
    playerId:currentGameState.me.id,generation:currentGameState.generation,expectedVersion:currentRequestBody.expectedVersion,requestId:currentRequestBody.requestId,
-   command:currentCommandIdentity,grantsSkill:currentSelectedCard.grantsSkill,
+   command:preparedCardCommand.identity,grantsSkill:preparedCardCommand.grantsSkill,
   }),
  });
 }

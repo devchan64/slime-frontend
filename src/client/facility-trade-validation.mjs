@@ -9,12 +9,19 @@ export function validateFacilityTradeResponse(currentTradeResponse, originalTrad
   }
 
   if (allowStateOnly && Object.keys(currentTradeResponse).length === 1) return;
-  if (!currentTradeResponse.receipt || receivedPlayerVersion !== originalTradeRequest.expectedVersion + 1
+  validateTradeResultEnvelope(currentTradeResponse, originalTradeRequest);
+  validateTradeReceipt(currentTradeResponse.receipt);
+}
+
+// 시설 거래와 카드 명령은 최초 처리 시 한 번 버전을 올리고 재전송에는 저장된 결과를 돌려준다.
+export function validateTradeResultEnvelope(currentTradeResponse, originalTradeRequest) {
+  const receivedPlayerState = currentTradeResponse?.state;
+  const receivedPlayerVersion = receivedPlayerState?.me?.version;
+  if (!currentTradeResponse?.receipt || receivedPlayerVersion !== originalTradeRequest.expectedVersion + 1
       || (Object.hasOwn(currentTradeResponse, 'ok') && currentTradeResponse.ok !== true)
       || (Object.hasOwn(currentTradeResponse, 'requestId') && currentTradeResponse.requestId !== originalTradeRequest.requestId)
       || (Object.hasOwn(currentTradeResponse, 'version') && currentTradeResponse.version !== receivedPlayerVersion)
       || (Object.hasOwn(currentTradeResponse, 'cursor') && currentTradeResponse.cursor !== receivedPlayerState.cursor)) {
     throw new Error('거래 영수증과 상태가 일치하지 않습니다.');
   }
-  validateTradeReceipt(currentTradeResponse.receipt);
 }
