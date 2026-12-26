@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 const {outputFiles}=await build({entryPoints:['src/ui/growthCost.ts'],bundle:true,write:false,format:'esm',platform:'node'});
-const {growthCost}=await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
+const {growthCost, readPlayerGrowthCost}=await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
 test('능력치와 스킬 비용은 각 분류의 상승 횟수만 반영한다',()=>{
  const attributes={body:3,intellect:2};
  const skills={literacy:1,speaking:0};
@@ -36,4 +36,16 @@ test('20단계와 이후에도 완만하게 비용이 증가한다',()=>{
 test('스토리 주인공의 시작 레벨은 성장 비용에서 제외한다',()=>{
  assert.equal(growthCost('attributes',{body:4},{}, {}, undefined, {body:4}).cost,1);
  assert.equal(growthCost('skills',{body:4},{literacy:3},{literacy:3},'literacy').cost,1);
+});
+
+test('서버가 제공한 성장 비용의 표시 정밀도를 유지하고 불완전한 응답을 거부한다', () => {
+  const currentPlayerState = {
+    attributes: { body: 10 }, skills: { literacy: 10 },
+    growthQuotes: { attributes: { count: 9, cost: '10' }, skills: { literacy: { count: 8, cost: '9007199254740993' } } },
+  };
+  assert.deepEqual(readPlayerGrowthCost(currentPlayerState), { count: 9, cost: 10, label: '10' });
+  assert.equal(readPlayerGrowthCost(currentPlayerState, 'literacy').label, '9007199254740993');
+  assert.throws(() => readPlayerGrowthCost(currentPlayerState, 'missing'));
+  currentPlayerState.growthQuotes.attributes.cost = '0';
+  assert.throws(() => readPlayerGrowthCost(currentPlayerState));
 });

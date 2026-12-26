@@ -103,6 +103,8 @@ export type Battle = {
   acted: boolean;
   blocked: Position[];
 };
+export type PlayerGrowthQuote = {count: number; cost: string};
+
 export type State = {
   spectatorChatRevision?: string | null;
   storyBattles?: {battleId:string; monsterId:string; name:string}[];
@@ -213,6 +215,7 @@ export type State = {
     skills: Record<string, number>;
     attributeGrowthBaselines?: Record<string, number>;
     skillGrowthBaselines?: Record<string, number>;
+    growthQuotes?: {attributes: PlayerGrowthQuote; skills: Record<string, PlayerGrowthQuote>};
     battleSkillLoadout?: string[];
     battleSkillSlotLimit?: number;
     skillDefinitions?: Record<string, SkillDefinition>;

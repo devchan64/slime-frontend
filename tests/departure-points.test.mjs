@@ -54,3 +54,10 @@ test('스토리별 시작 능력치와 스킬 지급분은 첫 성장 비용에 
   assert.equal(unallocatedPoints(player), '1 CP · 1 SP');
   assert.equal(unallocatedPoints({...player, skills: {literacy: 4}}), '1 CP');
 });
+
+test('출발 전 안내는 현재 서버의 능력치와 스킬 비용으로 잔액을 비교한다', () => {
+  const currentPlayerState = state({
+    cp: 2, sp: 1, growthQuotes: { attributes: { count: 1, cost: '3' }, skills: { physical_activity: { count: 1, cost: '1' } } },
+  });
+  assert.equal(unallocatedPoints(currentPlayerState), '1 SP');
+});

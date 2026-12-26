@@ -1,4 +1,28 @@
+import type { State } from "../client/types";
+
+type PlayerGrowthState = Pick<State["me"], "attributes" | "skills" | "growthQuotes" | "skillGrowthBaselines" | "attributeGrowthBaselines">;
 const GROWTH_COST_DIVISOR = 4n;
+const ATTRIBUTE_GROWTH_CATEGORY = "attributes";
+const SKILL_GROWTH_CATEGORY = "skills";
+const POSITIVE_COST_PATTERN = /^[1-9][0-9]*$/;
+
+/** 비용표가 없는 이전 응답에만 기존 공식을 적용한다. 일부만 누락된 비용표는 혼용하지 않는다. */
+export function readPlayerGrowthCost(currentPlayerState: PlayerGrowthState, selectedSkillId?: string) {
+  const { growthQuotes, attributes, skills, skillGrowthBaselines, attributeGrowthBaselines } = currentPlayerState;
+  if (growthQuotes === undefined) {
+    return selectedSkillId === undefined
+      ? growthCost(ATTRIBUTE_GROWTH_CATEGORY, attributes, skills, skillGrowthBaselines, undefined, attributeGrowthBaselines)
+      : growthCost(SKILL_GROWTH_CATEGORY, attributes, skills, skillGrowthBaselines, selectedSkillId);
+  }
+  const currentGrowthQuote = selectedSkillId === undefined
+    ? growthQuotes?.attributes
+    : growthQuotes?.skills?.[selectedSkillId];
+  if (!currentGrowthQuote || !Number.isSafeInteger(currentGrowthQuote.count) || currentGrowthQuote.count < 0 ||
+      typeof currentGrowthQuote.cost !== "string" || !POSITIVE_COST_PATTERN.test(currentGrowthQuote.cost)) {
+    throw new Error("서버의 성장 비용이 올바르지 않습니다.");
+  }
+  return { count: currentGrowthQuote.count, cost: Number(currentGrowthQuote.cost), label: currentGrowthQuote.cost };
+}
 
 /** 지급 당시 기준 레벨을 제외한 실제 성장 횟수를 합산한다. */
 export function growthCost(category: "attributes" | "skills", attributes: Record<string, number>, skills: Record<string, number>, baselines: Record<string, number> = {}, skillId?: string, attributeGrowthBaselines?: Record<string, number>) {

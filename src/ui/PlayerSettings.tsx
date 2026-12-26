@@ -10,7 +10,7 @@ import {WorldSeriesStatus} from "./WorldSeriesStatus";
 import {PlayerCitizenships} from "./PlayerCitizenships";
 import { useTranslation } from "../i18n";
 import { localizedSkill } from "../client/skillText";
-import { growthCost } from "./growthCost";
+import { readPlayerGrowthCost } from "./growthCost";
 import { useState } from "preact/hooks";
 import type { State } from "../client/types";
 import { PlayerIdlePortrait } from "./PlayerIdlePortrait";
@@ -51,7 +51,7 @@ export function PlayerSettings({ me, disabled, command, expanded = false, initia
   const levels: Record<string, number> = category === "attributes" ? me.attributes : me.skills;
   const currency = category === "skills" ? "SP" : "CP";
   const balance = category === "skills" ? me.sp : me.cp;
-  const attributeGrowth = growthCost("attributes", me.attributes, me.skills, me.skillGrowthBaselines, undefined, me.attributeGrowthBaselines);
+  const attributeGrowth = readPlayerGrowthCost(me);
   const locked = !["LOBBY", "FIELD"].includes(me.mode) || !!me.battleId;
   const currentGuildMembership = validateGuildMembership(me.guildMembership,me.id);
   const content = <div class="player-sheet">
@@ -107,7 +107,7 @@ export function PlayerSettings({ me, disabled, command, expanded = false, initia
       {category === "attributes" && <p class="growth-help">{t("player.nextCost", { category: t("player.attributes"), count: attributeGrowth.count, cost: attributeGrowth.label, currency })}</p>}
       <div class="attribute-list">{entries.map(({ id, name, icon, description }) => {
         const level = levels[id];
-        const growth = category === "skills" ? growthCost("skills", me.attributes, me.skills, me.skillGrowthBaselines, id) : attributeGrowth;
+        const growth = category === "skills" ? readPlayerGrowthCost(me, id) : attributeGrowth;
         const cost = growth.cost;
         const insufficient = balance === undefined || balance < cost;
         return <div class={`attribute-card attribute-${id}${category === 'skills' && me.skillDefinitions?.[id]?.actions?.length ? ' has-skill-actions' : ''}`} key={id}>
