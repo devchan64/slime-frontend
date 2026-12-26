@@ -11,6 +11,7 @@ import {
 import {noticeText,type Notice} from '../client/notice';
 import {useTranslation} from '../i18n';
 
+const CARD_REFRESH_FAILED = 'cards.refreshFailed';
 type PendingSkillCardCommand=PreparedSkillCardCommand & {payload:SkillCardRequestPayload};
 
 export function SkillCardPanel({gameSessionClient,currentFacilityIdentifier,actionsAreDisabled}:{gameSessionClient:Client;currentFacilityIdentifier?:string;actionsAreDisabled:boolean}){
@@ -23,6 +24,8 @@ export function SkillCardPanel({gameSessionClient,currentFacilityIdentifier,acti
  const currentActiveReference=useRef(false);
  const currentPendingReference=useRef(false);
  const currentCommandReference=useRef<PendingSkillCardCommand|null>(null);
+ // 영수증을 확인한 뒤에는 목록 조회만 허용한다. 확인 전 목록으로는 다음 명령을 만들지 않는다.
+ const confirmedCardChange=useRef<{minimumVersion:number; notice:Notice}|null>(null);
  const currentSessionReference=useRef({owner:gameSessionClient.tokens?.user_id,playerId:gameSessionClient.state?.me.id,generation:gameSessionClient.state?.generation,epoch:gameSessionClient.state?.epoch});
  const currentFacilityReference=useRef(currentFacilityIdentifier?captureFacilitySessionContext(gameSessionClient):null);
  function matchesCardSessionContext(){
@@ -39,8 +42,22 @@ export function SkillCardPanel({gameSessionClient,currentFacilityIdentifier,acti
   try{
    const currentCatalogPath=currentFacilityIdentifier?bookshopCardPaths(currentFacilityIdentifier).catalog:ACCOUNT_CARDS_PATH;
    const currentReceivedInventory=parseSkillCardInventory(await gameSessionClient.request(currentCatalogPath), {requireShopCatalog:!!currentFacilityIdentifier});
-   if(matchesCardSessionContext()){setCurrentCardInventory(currentReceivedInventory);return true;}
-  }catch(currentRequestError){if(matchesCardSessionContext())setCurrentCardNotice(currentRequestError as Error);}
+   if(!matchesCardSessionContext())return;
+   const confirmedCommand=confirmedCardChange.current;
+   if(confirmedCommand && currentReceivedInventory.playerVersion < confirmedCommand.minimumVersion){
+    setCurrentCardNotice({key:CARD_REFRESH_FAILED});
+    return;
+   }
+   setCurrentCardInventory(currentReceivedInventory);
+   if(confirmedCommand){
+    confirmedCardChange.current=null;
+    setCurrentCardNotice(confirmedCommand.notice);
+   }
+  }catch(currentRequestError){
+   if(matchesCardSessionContext()){
+    setCurrentCardNotice(confirmedCardChange.current ? {key:CARD_REFRESH_FAILED} : currentRequestError as Error);
+   }
+  }
   finally{currentPendingReference.current=false;if(matchesCardSessionContext())setCurrentRequestPending(false);}
  }
  // 목록 조회 뒤 자동 회복 등으로 버전이 바뀔 수 있다. 새 명령만 클릭 시점에 확정하고 재시도는 원본을 쓴다.
@@ -48,7 +65,7 @@ export function SkillCardPanel({gameSessionClient,currentFacilityIdentifier,acti
   return Math.max(inventory.playerVersion, gameSessionClient.state?.me.version ?? 0);
  }
  async function executeCurrentCardRequest(currentNewCommand?:PreparedSkillCardCommand){
-  if(currentPendingReference.current||!allowsCardMutationRequest())return;
+  if(currentPendingReference.current||confirmedCardChange.current||!allowsCardMutationRequest())return;
   if(currentNewCommand&&currentCommandReference.current)return;
   let currentPendingCommand=currentCommandReference.current;
   if(currentNewCommand && currentCardInventory){
@@ -60,25 +77,27 @@ export function SkillCardPanel({gameSessionClient,currentFacilityIdentifier,acti
   const currentRequestState=gameSessionClient.state;
   if(!currentPendingCommand||!currentRequestState)return;
   currentCommandReference.current=currentPendingCommand;currentPendingReference.current=true;setCurrentRequestPending(true);setCurrentCardNotice('');
-  let currentCommandCompleted=false;
   try{
    const currentCommandResponse=await gameSessionClient.request(currentPendingCommand.path,currentPendingCommand.payload);
    if(!matchesCardSessionContext())return;
    validateSkillCardCommandResponse(currentCommandResponse,{playerId:currentRequestState.me.id,generation:currentRequestState.generation,
     expectedVersion:currentPendingCommand.payload.expectedVersion,requestId:currentPendingCommand.payload.requestId,command:currentPendingCommand.identity,grantsSkill:currentPendingCommand.grantsSkill});
    gameSessionClient.accept(currentCommandResponse.state);
+   confirmedCardChange.current={
+    minimumVersion:currentCommandResponse.state.me.version,
+    notice:{key:currentPendingCommand.identity.kind===SKILL_CARD_COMMAND.purchase?'cards.purchased':'cards.used'},
+   };
    setCurrentCardInventory(null);
-   currentCommandReference.current=null;setCurrentUncertainRequest(false);setCurrentSelectedCard(null);currentCommandCompleted=true;
+   currentCommandReference.current=null;
+   setCurrentUncertainRequest(false);
+   setCurrentSelectedCard(null);
   }catch(currentRequestError){if(matchesCardSessionContext()){
    const currentOutcomeUncertain=isCommandOutcomeUncertain(currentRequestError);
    setCurrentUncertainRequest(currentOutcomeUncertain);
    if(!currentOutcomeUncertain){currentCommandReference.current=null;setCurrentCardInventory(null);setCurrentSelectedCard(null);}
    setCurrentCardNotice(currentRequestError as Error);
   }}finally{currentPendingReference.current=false;if(matchesCardSessionContext())setCurrentRequestPending(false);}
-  if(currentCommandCompleted&&matchesCardSessionContext()){
-   const currentInventoryLoaded=await loadCurrentCardInventory();
-   if(currentInventoryLoaded&&matchesCardSessionContext())setCurrentCardNotice({key:currentPendingCommand.identity.kind===SKILL_CARD_COMMAND.purchase?'cards.purchased':'cards.used'});
-  }
+  if(confirmedCardChange.current)await loadCurrentCardInventory();
  }
  useEffect(()=>{currentActiveReference.current=true;void loadCurrentCardInventory();return()=>{currentActiveReference.current=false;};},[]);
  const currentPlayerState=gameSessionClient.state;

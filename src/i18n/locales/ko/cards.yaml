@@ -2,6 +2,7 @@ shop: 서점 스킬카드
 storage: 보관 중인 스킬카드
 policy: 구매한 카드는 계정 보관함에 지급됩니다. 사용하면 소모되며 스킬을 습득합니다.
 refresh: 카드 목록 새로고침
+refreshFailed: 카드 처리는 완료됐지만 최신 목록을 확인하지 못했습니다. 카드 목록을 새로고침하세요.
 pending: 스킬카드를 확인하고 있습니다.
 literacy: '사용 요구 문해: {level}'
 requirement: '문해 요구 {required} · 현재 {current}'

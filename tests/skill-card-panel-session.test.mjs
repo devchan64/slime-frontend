@@ -58,7 +58,7 @@ test('현장 이탈은 서점 목록만 무효화하고 보관함 목록에는 �
   }
 });
 
-test('서점 조회 뒤 자동 회복이 발생하면 첫 구매만 최신 버전을 사용하고 응답 유실 시 원 요청을 보존한다', async t => {
+async function mountCardShopPanel(t) {
   const previous = globalThis.skillCardPanelHarness;
   t.after(() => { globalThis.skillCardPanelHarness = previous; });
   const slots = [], requests = [];
@@ -91,6 +91,11 @@ test('서점 조회 뒤 자동 회복이 발생하면 첫 구매만 최신 버�
   render();
   mount();
   await new Promise(resolve => setImmediate(resolve));
+  return {client, render, requests};
+}
+
+test('서점 조회 뒤 자동 회복이 발생하면 첫 구매만 최신 버전을 사용하고 응답 유실 시 원 요청을 보존한다', async t => {
+  const {client, render, requests} = await mountCardShopPanel(t);
   const buy = findPanelButton(render(), 'cards.buy');
   client.state.me.version = 243;
   buy.props.onClick();
@@ -101,4 +106,47 @@ test('서점 조회 뒤 자동 회복이 발생하면 첫 구매만 최신 버�
   client.state.me.version = 244;
   findPanelButton(render(), 'cards.retry').props.onClick();
   assert.deepEqual(requests[1], requests[0]);
+});
+
+
+function panelStatusMessage(panelRootNode) {
+  return panelRootNode.props.children.flat(Infinity).find(child => child?.props?.role === 'status')?.props.children;
+}
+
+test('구매 확정 뒤 목록 유실과 오래된 응답에는 조회만 재시도한다', async t => {
+  const {client, render, requests} = await mountCardShopPanel(t);
+  const previousCardPage = await client.request();
+  let inventoryReadCount = 0;
+  client.accept = updatedPlayerState => { client.state = updatedPlayerState; };
+  client.request = async (path, body) => {
+    if (body) {
+      requests.push(body);
+      const {requestId, ...purchaseFields} = body;
+      delete purchaseFields.expectedVersion;
+      return {
+        state:{...client.state, protocolVersion:2, cursor:5, me:{...client.state.me, version:243}},
+        receipt:{requestId, command:{kind:'purchase', facilityId:'iseulon-bookshop', ...purchaseFields}, completedAt:10,
+          result:{cardId:body.cardId, priceP:100, storage:'ACCOUNT', expiresAt:null}},
+      };
+    }
+    inventoryReadCount++;
+    if (inventoryReadCount === 1) throw new TypeError('조회 실패');
+    if (inventoryReadCount === 2) return previousCardPage;
+    return {playerVersion:243, cards:[], catalog:[]};
+  };
+  const originalPurchaseButton = findPanelButton(render(), 'cards.buy');
+  originalPurchaseButton.props.onClick();
+  for (const expectedReadCount of [1, 2]) {
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(inventoryReadCount, expectedReadCount);
+    assert.equal(panelStatusMessage(render()), 'cards.refreshFailed');
+    assert.equal(findPanelButton(render(), 'cards.retry'), null);
+    assert.equal(findPanelButton(render(), 'cards.buy'), null);
+    originalPurchaseButton.props.onClick();
+    findPanelButton(render(), 'cards.refresh').props.onClick();
+  }
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(panelStatusMessage(render()), 'cards.purchased');
+  assert.equal(requests.length, 1);
+  assert.equal(inventoryReadCount, 3);
 });

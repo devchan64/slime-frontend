@@ -2,6 +2,7 @@ shop: Bookshop skill cards
 storage: Stored skill cards
 policy: Purchased cards go to account storage. Using a card consumes it and teaches its skill.
 refresh: Refresh cards
+refreshFailed: The card action succeeded, but the latest list is unavailable. Refresh the card list.
 pending: Checking skill cards.
 literacy: 'Required literacy to use: {level}'
 requirement: 'Required literacy {required} · Current {current}'
