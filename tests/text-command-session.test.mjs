@@ -152,3 +152,21 @@ test('선택 캐릭터 또는 세대가 프로필과 다르면 첫 상태를 적
   assert.equal(currentTextClient.state,null);
  }
 });
+
+test('손상된 로그인 세션은 상태를 조회하거나 기존 계정 정보를 교체하지 않는다',async()=>{
+ for(const invalidAccountSession of [{},{user_id:' ',generation:1},{user_id:'hero'},{user_id:'hero',generation:-1},{user_id:'hero',generation:1,ok:false}]){
+  const receivedRequestPaths=[];
+  const currentTextClient=new TextClient('http://localhost',{fetcher:async currentRequestUrl=>{
+   const currentRequestPath=new URL(currentRequestUrl).pathname;
+   receivedRequestPaths.push(currentRequestPath);
+   if(currentRequestPath==='/oauth2/token')return Response.json({access_token:'new',refresh_token:'new-refresh',expires_in:900});
+   if(currentRequestPath==='/v1/auth/session')return Response.json(invalidAccountSession);
+   return Response.json(createSessionState('hero',1));
+  }});
+  const originalLoginTokens={user_id:'first',access_token:'old'};
+  currentTextClient.tokens=originalLoginTokens;
+  await assert.rejects(currentTextClient.login(testAuthorizationRequest),/로그인 세션/);
+  assert.equal(currentTextClient.tokens,originalLoginTokens);
+  assert.deepEqual(receivedRequestPaths,['/oauth2/token','/v1/auth/session']);
+ }
+});

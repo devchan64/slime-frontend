@@ -1,4 +1,4 @@
-export const GAME_STATE_PATH = '/v1/game/state';
+export {GAME_STATE_PATH} from './player-session-contract.mjs';
 export const MOVE_PATH = '/v1/game/moves';
 export const FIELD_MODE = 'FIELD';
 export const VERSION_CONFLICT = 'VERSION_CONFLICT';

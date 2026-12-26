@@ -1,3 +1,4 @@
+import {PLAYER_SESSION_PATHS} from './player-session-contract.mjs';
 import {EQUIPMENT_INVENTORY_PATH} from './equipment-paths.mjs';
 
 // API 전송값을 화면 문구와 분리한다. 이동·스토리 재시도 계약은 travelContract에서 관리한다.
@@ -8,9 +9,7 @@ export const GAME_API_PATH = {
   scout: '/v1/game/skills/scout',
   joinSpectator: '/v1/game/spectating/join',
   communityLogin: '/v1/auth/community/login',
-  session: '/v1/auth/session',
-  profile: '/v1/auth/me',
-  logout: '/v1/auth/logout',
+  ...PLAYER_SESSION_PATHS,
   communityWorld: '/v1/community/world',
   communityMove: '/v1/community/move',
   communityAttack: '/v1/community/attack',

@@ -1,3 +1,4 @@
+import {isValidPlayerSession, matchesSelectedPlayerSession} from './player-session-contract.mjs';
 import {chatSessionKey} from './chatSession';
 import {GAME_API_PATH, GAME_ERROR_CODE, PLAYER_GAME_MODE} from './gameContract';
 import {PARCEL_NOTICE_PATH} from './parcel-notice.mjs';
@@ -106,15 +107,6 @@ const REQUEST_TIMEOUT_MS = 30000;
 type StreamMark = Pick<State, "generation" | "epoch" | "cursor">;
 function requiresSessionLoginForCode(currentErrorCode: unknown): boolean {
   return currentErrorCode === GAME_ERROR_CODE.sessionExpired || currentErrorCode === GAME_ERROR_CODE.idleDisconnected;
-}
-
-type SelectedPlayerSession = {user_id:string; generation:number; ok?:boolean};
-
-function matchesSelectedPlayerSession(playerSession:SelectedPlayerSession | null, receivedGameState:State):boolean {
-  return playerSession?.ok !== false && typeof playerSession?.user_id === "string" && !!playerSession.user_id.trim()
-    && playerSession.user_id === receivedGameState?.me?.id
-    && Number.isSafeInteger(playerSession.generation) && playerSession.generation >= 0
-    && playerSession.generation === receivedGameState.generation;
 }
 
 export class Client {
@@ -328,8 +320,10 @@ export class Client {
       const state=await this.request(GAME_STATE_PATH,undefined,"GET",tokens.access_token);
       if (revision!==this.sessionRevision) return false;
       // 인증 응답은 계정을 가리킨다. 선택 캐릭터가 다르면 같은 토큰의 프로필을 확인한 뒤 연결한다.
+      if (!isValidPlayerSession(session))
+        throw new ApiError(GAME_ERROR_CODE.invalidResponse,"로그인 세션이 올바르지 않습니다.",502);
       let selectedPlayerSession = session;
-      if (session?.user_id && session.user_id !== state?.me?.id) {
+      if (session.user_id !== state?.me?.id) {
         selectedPlayerSession = await this.request(GAME_API_PATH.profile, undefined, "GET", tokens.access_token);
         if (revision !== this.sessionRevision) return false;
       }

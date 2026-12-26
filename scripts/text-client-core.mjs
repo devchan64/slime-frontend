@@ -1,3 +1,4 @@
+import {GAME_STATE_PATH, PLAYER_SESSION_PATHS, isValidPlayerSession, matchesSelectedPlayerSession} from '../src/client/player-session-contract.mjs';
 import {ParcelAlreadyClaimedError} from '../src/client/parcel-validation.mjs';
 import {validateBorrowedLoanSummary} from '../src/client/borrowed-loan-summary.mjs';
 import {resolveBorrowedLoanSource, PARTY_CANDIDATE_SOURCE} from '../src/client/party-candidate-validation.mjs';
@@ -34,8 +35,6 @@ import { randomUUID } from 'node:crypto';
 
 const BATTLE_PATH = '/v1/game/battle/commands';
 const SCOUTING_RISK_NAMES = Object.freeze({ LOW: '낮음', EVEN: '대등', HIGH: '높음', VERY_HIGH: '매우 높음', UNKNOWN: '알 수 없음' });
-const GAME_PLAYER_STATE_PATH = '/v1/game/state';
-const SELECTED_PLAYER_PROFILE_PATH = '/v1/auth/me';
 const INVALID_API_RESPONSE = 'INVALID_API_RESPONSE';
 
 export class ApiFailure extends Error {
@@ -151,8 +150,9 @@ export class TextClient {
       {grant_type:'authorization_code',redirect_uri:'http://127.0.0.1:8765/auth/callback',
        code:currentAuthorizationRequest.code,code_verifier:currentAuthorizationRequest.code_verifier},this.fetcher);
     this.requireAuthenticationContext(currentRequestTokens);
-    const session=await this.request('/v1/auth/session',{},'POST',currentResponseTokens.access_token);
+    const session=await this.request(PLAYER_SESSION_PATHS.session,{},'POST',currentResponseTokens.access_token);
     this.requireAuthenticationContext(currentRequestTokens);
+    if(!isValidPlayerSession(session))throw new ApiFailure(INVALID_API_RESPONSE,'로그인 세션이 올바르지 않습니다.');
     this.setTokens({...currentResponseTokens,user_id:session.user_id,generation:session.generation});
     this.pendingCommandRequest=null;
     this.clearParcelListing();
@@ -161,7 +161,7 @@ export class TextClient {
   }
   async snapshot() {
     const currentRequestTokens=this.tokens;
-    const currentResponseState=await this.request(GAME_PLAYER_STATE_PATH);
+    const currentResponseState=await this.request(GAME_STATE_PATH);
     if(this.tokens!==currentRequestTokens)
       throw new Error('상태 조회 중 로그인 정보가 변경되었습니다. 현재 세션에서 다시 조회하세요.');
     const receivedPlayerId=currentResponseState?.me?.id;
@@ -174,10 +174,9 @@ export class TextClient {
     }
     // 첫 조회에서 계정과 다른 캐릭터는 서버의 선택 정보로 확인한다. 이후 조회는 캐릭터 전환을 허용하지 않는다.
     if(!this.state && currentRequestTokens?.user_id!==undefined && receivedPlayerId!==currentRequestTokens.user_id){
-      const selectedPlayerProfile=await this.request(SELECTED_PLAYER_PROFILE_PATH);
+      const selectedPlayerProfile=await this.request(PLAYER_SESSION_PATHS.profile);
       this.requireAuthenticationContext(currentRequestTokens);
-      if(selectedPlayerProfile?.ok!==true || selectedPlayerProfile.user_id!==receivedPlayerId
-          || selectedPlayerProfile.generation!==receivedGeneration)rejectPlayerMismatch();
+      if(!matchesSelectedPlayerSession(selectedPlayerProfile,currentResponseState))rejectPlayerMismatch();
     }
     if(this.state && this.state.me.id!==receivedPlayerId)rejectPlayerMismatch();
     this.accept(currentResponseState);
@@ -204,7 +203,7 @@ export class TextClient {
   }
   async logout() {
     const currentRequestTokens=this.tokens;
-    await this.request('/v1/auth/logout', {});
+    await this.request(PLAYER_SESSION_PATHS.logout, {});
     this.requireAuthenticationContext(currentRequestTokens);
     clearFacilityQuotes(this);
     this.clearParcelListing();
@@ -246,7 +245,7 @@ export class TextClient {
             const currentReceiptVersion=currentPendingCommand.readReceiptPlayerVersion(currentCommandResult, currentPendingCommand.payload);
             if(!Number.isSafeInteger(currentReceiptVersion)||currentReceiptVersion<0)throw new Error('명령 영수증의 상태 버전이 올바르지 않습니다.');
             currentPendingCommand.confirmedCommandResult=currentCommandResult;
-            const currentFetchedState=await this.request(GAME_PLAYER_STATE_PATH);
+            const currentFetchedState=await this.request(GAME_STATE_PATH);
             this.requirePendingCommandOwnership(currentPendingCommand);
             if(this.state?.me.id!==currentPendingCommand.playerId||this.state.generation!==currentPendingCommand.generation
               ||this.tokens?.user_id!==currentPendingCommand.ownerId||currentFetchedState.me?.id!==currentPendingCommand.playerId
