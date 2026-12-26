@@ -1,3 +1,4 @@
+import {parcelListingPath, parcelClaimPath} from '../src/client/account-inventory-paths.mjs';
 import {PARCEL_NOTICE_PATH, validateParcelArrivalNotice} from '../src/client/parcel-notice.mjs';
 import {formatParcelListing,validateParcelAttachments,validateParcelReceipt} from '../src/client/parcel-validation.mjs';
 export {formatParcelListing} from '../src/client/parcel-validation.mjs';
@@ -21,14 +22,13 @@ export async function executeParcelCommand(currentTextClient,currentCommandArgum
  if(!['list','claim'].includes(currentActionName)||currentCommandArguments.length<1||currentCommandArguments.length>2||(currentActionName==='claim'&&!currentParcelIdentifier)||(currentParcelIdentifier&&!PARCEL_IDENTIFIER_PATTERN.test(currentParcelIdentifier)))throw new Error('rewards parcels list [다음커서] / rewards parcels claim 소포ID로 입력하세요.');
  const currentGameState=currentTextClient.state;
  if(!currentGameState?.me.id)throw new Error('플레이어 로그인 후 계정 보관함을 확인하세요.');
- const currentEndpointPrefix='/v2/accounts/me/parcels';
  const currentListingContext=captureParcelListingContext(currentTextClient);
  if(currentActionName==='list'){
   const currentPreviousListing=currentTextClient.parcelListingReceiptContext;
   const currentRetainedEntries=currentParcelIdentifier&&currentPreviousListing?.context===currentListingContext&&currentPreviousListing.nextCursor===currentParcelIdentifier
    ?currentPreviousListing.entries:[];
   currentTextClient.parcelListingReceiptContext=null;
-  const currentListingRecord=await currentTextClient.request(currentEndpointPrefix+'?includeNames=true'+(currentParcelIdentifier?'&after='+currentParcelIdentifier:''));
+  const currentListingRecord=await currentTextClient.request(parcelListingPath(currentParcelIdentifier));
   const currentListingText=formatParcelListing(currentListingRecord,'ko');
   if(captureParcelListingContext(currentTextClient)!==currentListingContext)throw new Error('소포 조회 중 플레이어·세션이 바뀌었습니다. 다시 조회하세요.');
   const currentCombinedEntries=new Map(currentRetainedEntries.map(currentParcelEntry=>[currentParcelEntry.parcelId,currentParcelEntry]));
@@ -39,7 +39,7 @@ export async function executeParcelCommand(currentTextClient,currentCommandArgum
  const currentExpectedAttachments=currentTextClient.parcelListingReceiptContext?.context===currentListingContext
   ?currentTextClient.parcelListingReceiptContext.entries.find(currentParcelEntry=>currentParcelEntry.parcelId===currentParcelIdentifier)?.attachments:undefined;
  const currentPlayerIdentifier=currentGameState.me.id;
- return currentTextClient.command(currentEndpointPrefix+'/'+currentParcelIdentifier+'/claim',{},currentCommandResult=>'소포 수령 완료: '+currentCommandResult.receipt.parcelId+' · '+validateParcelAttachments(currentCommandResult.receipt.attachments).join(', '),{
+ return currentTextClient.command(parcelClaimPath(currentParcelIdentifier),{},currentCommandResult=>'소포 수령 완료: '+currentCommandResult.receipt.parcelId+' · '+validateParcelAttachments(currentCommandResult.receipt.attachments).join(', '),{
   includeRequestIdentifier:false,
   validateCommandResponse(currentCommandResult){
    validateParcelReceipt(currentCommandResult?.receipt,currentParcelIdentifier,currentPlayerIdentifier,currentExpectedAttachments);

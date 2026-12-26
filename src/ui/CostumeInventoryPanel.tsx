@@ -1,3 +1,4 @@
+import {OWNED_COSTUMES_PATH, EQUIP_COSTUME_PATH} from '../client/account-inventory-paths.mjs';
 import {isCommandOutcomeUncertain} from '../client/response';
 import {resolveCostumeActorKind} from '../client/costumeAppearance';
 import {useEffect,useRef,useState} from 'preact/hooks';
@@ -20,7 +21,7 @@ export function CostumeInventoryPanel({gameSessionClient,actionsAreDisabled,show
   if(actionsAreDisabled||currentPendingReference.current||currentEquipRequest.current||!costumeInventorySessionMatches())return;
   currentPendingReference.current=true;setCurrentRequestPending(true);setCurrentInventoryNotice('');setCurrentInventoryPage(null);
   try{
-   const currentResponseRecord=parseCostumeInventory(await gameSessionClient.request('/v2/players/me/costumes'));
+   const currentResponseRecord=parseCostumeInventory(await gameSessionClient.request(OWNED_COSTUMES_PATH));
    if(costumeInventorySessionMatches())setCurrentInventoryPage(currentResponseRecord);
   }catch(currentRequestError){if(costumeInventorySessionMatches())setCurrentInventoryNotice(currentRequestError as Error);}
   finally{currentPendingReference.current=false;if(costumeInventorySessionMatches())setCurrentRequestPending(false);}
@@ -32,7 +33,7 @@ export function CostumeInventoryPanel({gameSessionClient,actionsAreDisabled,show
   if(currentRequestRecord.costumeId!==currentCostumeIdentifier)return;
   currentEquipRequest.current=currentRequestRecord;currentPendingReference.current=true;setCurrentRequestPending(true);setCurrentInventoryNotice('');
   try{
-   const currentResponseRecord=await gameSessionClient.request('/v2/players/me/costume',currentRequestRecord);
+   const currentResponseRecord=await gameSessionClient.request(EQUIP_COSTUME_PATH,currentRequestRecord);
    if(currentResponseRecord.requestId!==currentRequestRecord.requestId||currentResponseRecord.state?.me?.id!==currentSessionReference.current.playerId||currentResponseRecord.state?.generation!==currentSessionReference.current.generation||currentResponseRecord.state?.me?.costumeAppearance?.costumeId!==currentCostumeIdentifier)throw new Error(translateCostumeText('wardrobe.invalidResponse'));
    resolveCostumeActorKind(currentResponseRecord.state.me.costumeAppearance);
    if(!costumeInventorySessionMatches()||!costumeChangeAvailable())return;

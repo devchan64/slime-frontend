@@ -1,3 +1,4 @@
+import {COSTUME_CATALOG_PATH} from '../client/account-inventory-paths.mjs';
 import {useEffect,useRef,useState} from 'preact/hooks';
 import {useCostumePanel} from './useCostumePanel';
 import type {Client} from '../client/api';
@@ -22,7 +23,7 @@ export function CostumeDescription({gameSessionClient}:{gameSessionClient:Client
   if(pendingCostumeReference.current||!costumeSessionMatches())return;
   pendingCostumeReference.current=true;setCostumeRequestPending(true);setCurrentCostumeNotice('');
   try{
-   const currentCatalogPage=parseCostumeCatalog(await gameSessionClient.request('/v2/costumes'));
+   const currentCatalogPage=parseCostumeCatalog(await gameSessionClient.request(COSTUME_CATALOG_PATH));
    const selectedCostumeEntry=currentCatalogPage.entries.find(currentCatalogEntry=>currentCatalogEntry.costumeId===currentCatalogPage.defaultCostumeId)!;
    // 현재 기본 미리보기와 같은 전체 디자인 정의만 연결한다.
    if(selectedCostumeEntry.costumeId!==DEFAULT_PREVIEW_COSTUME_ID||selectedCostumeEntry.designId!==DEFAULT_PREVIEW_DESIGN_ID||selectedCostumeEntry.designVersion!==DEFAULT_PREVIEW_DESIGN_VERSION)throw new LocalizedError('player.costumeUnsupported');

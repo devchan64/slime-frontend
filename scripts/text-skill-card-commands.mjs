@@ -1,3 +1,4 @@
+import {ACCOUNT_CARDS_PATH, bookshopCardPaths, consumeCardPath} from '../src/client/account-inventory-paths.mjs';
 import {parseSkillCardInventory,validateSkillCardCommandResponse} from '../src/client/skill-card-validation.mjs';
 const SKILL_CARD_IDENTIFIER_PATTERN=/^[a-z][a-z0-9-]{0,99}$/;
 function sanitizeCardDisplayText(currentDisplayText){return currentDisplayText.replace(/[\u0000-\u001f\u007f-\u009f]/g,' ');}
@@ -15,7 +16,7 @@ export async function executeSkillCardCommand(currentTextClient,currentCommandAr
  let currentRequestContext=captureCardRequestContext(currentTextClient);
  if(currentActionName==='list'||currentActionName==='shop'){
   currentTextClient.skillCardQuote=null;
-  const currentRequestPath=currentActionName==='list'?'/v1/accounts/me/skill-cards':'/v1/game/bookshops/'+encodeURIComponent(currentTargetIdentifier)+'/skill-cards';
+  const currentRequestPath=currentActionName==='list'?ACCOUNT_CARDS_PATH:bookshopCardPaths(currentTargetIdentifier).catalog;
   const currentInventoryPage=parseSkillCardInventory(await currentTextClient.request(currentRequestPath));
   if(captureCardRequestContext(currentTextClient)!==currentRequestContext)throw new Error('플레이어·세션·위치·상태가 변경되었습니다. 다시 조회하세요.');
   if(currentInventoryPage.playerVersion!==currentTextClient.state.me.version){
@@ -43,7 +44,7 @@ export async function executeSkillCardCommand(currentTextClient,currentCommandAr
  if(currentActionName==='buy'&&(!currentSavedQuote.facilityId||currentSelectedCard.owned))throw new Error('서점 목록에서 보관 중이지 않은 카드를 선택하세요.');
  if(currentActionName==='use'&&currentSelectedCard.currentLiteracy<currentSelectedCard.literacyRequired)throw new Error('카드 사용에 필요한 문해 레벨이 부족합니다.');
  const currentCommandIdentity=currentActionName==='buy'?{kind:'purchase',cardId:currentTargetIdentifier,facilityId:currentSavedQuote.facilityId,definitionVersion:currentSelectedCard.definitionVersion,priceP:currentSelectedCard.priceP}:{kind:'use',cardId:currentTargetIdentifier};
- const currentCommandPath=currentActionName==='buy'?'/v1/game/bookshops/'+encodeURIComponent(currentSavedQuote.facilityId)+'/skill-card-purchases':'/v1/accounts/me/skill-cards/'+encodeURIComponent(currentTargetIdentifier)+'/use';
+ const currentCommandPath=currentActionName==='buy'?bookshopCardPaths(currentSavedQuote.facilityId).purchase:consumeCardPath(currentTargetIdentifier);
  const currentCommandPayload=currentActionName==='buy'?{cardId:currentTargetIdentifier,definitionVersion:currentSelectedCard.definitionVersion,priceP:currentSelectedCard.priceP}:{};
  currentTextClient.skillCardQuote=null;
  return currentTextClient.command(currentCommandPath,currentCommandPayload,()=>sanitizeCardDisplayText(

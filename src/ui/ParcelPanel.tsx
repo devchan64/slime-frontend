@@ -1,3 +1,4 @@
+import {parcelListingPath, parcelClaimPath} from '../client/account-inventory-paths.mjs';
 import {canUseCostumes} from '../client/costumeAccess';
 import {useEffect,useRef,useState} from 'preact/hooks';
 import type {Client} from '../client/api';
@@ -23,13 +24,12 @@ export function ParcelPanel({gameSessionClient,actionsAreDisabled}:{gameSessionC
  const currentOriginalRequest=useRef<{parcelId:string;expectedVersion:number;attachments:ParcelAttachment[]}|null>(null);
  const currentInitialContext=useRef({owner:gameSessionClient.tokens?.user_id,playerId:gameSessionClient.state?.me.id,generation:gameSessionClient.state?.generation});
  function parcelContextMatches(){return currentActiveReference.current&&!!gameSessionClient.state&&gameSessionClient.tokens?.user_id===currentInitialContext.current.owner&&gameSessionClient.state.me.id===currentInitialContext.current.playerId&&gameSessionClient.state.generation===currentInitialContext.current.generation;}
- const currentEndpointPrefix='/v2/accounts/me/parcels';
  async function loadParcelListing(requestedCursorHistory:(string|null)[]=[null]){
   if(actionsAreDisabled||currentPendingReference.current||currentOriginalRequest.current||!parcelContextMatches())return;
   currentPendingReference.current=true;setCurrentRequestPending(true);setCurrentParcelNotice('');
   try{
    const currentAfterCursor=requestedCursorHistory[requestedCursorHistory.length-1];
-   const currentResponseRecord=validateNamedParcelListing(await gameSessionClient.request(currentEndpointPrefix+'?includeNames=true'+(currentAfterCursor?'&after='+encodeURIComponent(currentAfterCursor):'')));
+   const currentResponseRecord=validateNamedParcelListing(await gameSessionClient.request(parcelListingPath(currentAfterCursor)));
    if(parcelContextMatches()){currentListingClock.current={serverTime:currentResponseRecord.serverTime,receivedAt:performance.now()};setCurrentDisplayTime(currentResponseRecord.serverTime);setCurrentParcelListing(currentResponseRecord);setParcelPageCursorHistory(requestedCursorHistory);}
   }catch(currentRequestError){if(parcelContextMatches())setCurrentParcelNotice(currentRequestError as Error);}
   finally{currentPendingReference.current=false;if(parcelContextMatches())setCurrentRequestPending(false);}
@@ -44,7 +44,7 @@ export function ParcelPanel({gameSessionClient,actionsAreDisabled}:{gameSessionC
   if(currentRequestRecord.parcelId!==currentParcelIdentifier)return;
   currentOriginalRequest.current=currentRequestRecord;currentPendingReference.current=true;setCurrentRequestPending(true);setCurrentParcelNotice('');
   try{
-   const currentResponseRecord=await gameSessionClient.request(currentEndpointPrefix+'/'+currentParcelIdentifier+'/claim',{expectedVersion:currentRequestRecord.expectedVersion});
+   const currentResponseRecord=await gameSessionClient.request(parcelClaimPath(currentParcelIdentifier),{expectedVersion:currentRequestRecord.expectedVersion});
    validateParcelReceipt(currentResponseRecord.receipt,currentParcelIdentifier,gameSessionClient.state!.me.id,currentRequestRecord.attachments);
    if(currentResponseRecord.state?.me?.id!==gameSessionClient.state?.me.id||currentResponseRecord.state?.generation!==gameSessionClient.state?.generation)throw new Error('소포 수령 응답의 플레이어·세션이 다릅니다.');
    if(!parcelContextMatches())return;

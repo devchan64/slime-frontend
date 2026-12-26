@@ -1,3 +1,4 @@
+import {ACCOUNT_CARDS_PATH, bookshopCardPaths, consumeCardPath} from '../client/account-inventory-paths.mjs';
 import {useEffect,useRef,useState} from 'preact/hooks';
 import type {Client} from '../client/api';
 import {isCommandOutcomeUncertain} from '../client/response';
@@ -32,7 +33,7 @@ export function SkillCardPanel({gameSessionClient,currentFacilityIdentifier,acti
   if(currentPendingReference.current||currentCommandReference.current||!matchesCardSessionContext())return;
   currentPendingReference.current=true;setCurrentRequestPending(true);setCurrentCardNotice('');setCurrentSelectedCard(null);
   try{
-   const currentCatalogPath=currentFacilityIdentifier?`/v1/game/bookshops/${encodeURIComponent(currentFacilityIdentifier)}/skill-cards`:'/v1/accounts/me/skill-cards';
+   const currentCatalogPath=currentFacilityIdentifier?bookshopCardPaths(currentFacilityIdentifier).catalog:ACCOUNT_CARDS_PATH;
    const currentReceivedInventory=parseSkillCardInventory(await gameSessionClient.request(currentCatalogPath));
    if(matchesCardSessionContext()){setCurrentCardInventory(currentReceivedInventory);return true;}
   }catch(currentRequestError){if(matchesCardSessionContext())setCurrentCardNotice(currentRequestError as Error);}
@@ -83,7 +84,7 @@ export function SkillCardPanel({gameSessionClient,currentFacilityIdentifier,acti
    {!currentCardEntry.learned&&!currentCardEntry.owned&&(gameSessionClient.state?.me.coins??0)<currentCardEntry.priceP&&<p>{translateCardText('cards.insufficientFunds')}</p>}
    {currentCardEntry.learned?<span>{translateCardText('cards.learned')}</span>:currentCardEntry.owned?<span>{translateCardText('cards.owned')}</span>:
     <button disabled={currentActionsDisabled||(gameSessionClient.state?.me.coins??0)<currentCardEntry.priceP} onClick={()=>void executeCurrentCardRequest({
-     path:`/v1/game/bookshops/${encodeURIComponent(currentFacilityIdentifier)}/skill-card-purchases`,grantsSkill:currentCardEntry.grantsSkill,
+     path:bookshopCardPaths(currentFacilityIdentifier).purchase,grantsSkill:currentCardEntry.grantsSkill,
      identity:{kind:'purchase',cardId:currentCardEntry.cardId,facilityId:currentFacilityIdentifier,definitionVersion:currentCardEntry.definitionVersion,priceP:currentCardEntry.priceP},
      payload:{requestId:crypto.randomUUID(),expectedVersion:cardCommandVersion(currentCardInventory),cardId:currentCardEntry.cardId,definitionVersion:currentCardEntry.definitionVersion,priceP:currentCardEntry.priceP}
     })}>{translateCardText('cards.buy',{price:currentCardEntry.priceP})}</button>}
@@ -96,7 +97,7 @@ export function SkillCardPanel({gameSessionClient,currentFacilityIdentifier,acti
   {currentSelectedCard&&currentCardInventory&&<div role="group" aria-label={translateCardText('cards.confirmTitle')}>
    <p>{translateCardText('cards.confirm',{name:currentSelectedCard.nameTranslations[currentCardLocale]})}</p>
    <button disabled={currentActionsDisabled} onClick={()=>void executeCurrentCardRequest({
-    path:`/v1/accounts/me/skill-cards/${encodeURIComponent(currentSelectedCard.cardId)}/use`,grantsSkill:currentSelectedCard.grantsSkill,
+    path:consumeCardPath(currentSelectedCard.cardId),grantsSkill:currentSelectedCard.grantsSkill,
     identity:{kind:'use',cardId:currentSelectedCard.cardId},payload:{requestId:crypto.randomUUID(),expectedVersion:cardCommandVersion(currentCardInventory)}
    })}>{translateCardText('cards.confirmUse')}</button>
    <button class="secondary" disabled={currentRequestPending||currentUncertainRequest} onClick={()=>setCurrentSelectedCard(null)}>{translateCardText('cards.cancel')}</button>

@@ -1,0 +1,9 @@
+export const PARCEL_NOTICE_PATH:string;
+export const ACCOUNT_CARDS_PATH:string;
+export const COSTUME_CATALOG_PATH:string;
+export const OWNED_COSTUMES_PATH:string;
+export const EQUIP_COSTUME_PATH:string;
+export function parcelListingPath(previousParcelIdentifier?:string|null):string;
+export function parcelClaimPath(selectedParcelIdentifier:string):string;
+export function bookshopCardPaths(currentFacilityIdentifier:string):{catalog:string;purchase:string};
+export function consumeCardPath(selectedCardIdentifier:string):string;
