@@ -108,6 +108,15 @@ function requiresSessionLoginForCode(currentErrorCode: unknown): boolean {
   return currentErrorCode === GAME_ERROR_CODE.sessionExpired || currentErrorCode === GAME_ERROR_CODE.idleDisconnected;
 }
 
+type SelectedPlayerSession = {user_id:string; generation:number; ok?:boolean};
+
+function matchesSelectedPlayerSession(playerSession:SelectedPlayerSession | null, receivedGameState:State):boolean {
+  return playerSession?.ok !== false && typeof playerSession?.user_id === "string" && !!playerSession.user_id.trim()
+    && playerSession.user_id === receivedGameState?.me?.id
+    && Number.isSafeInteger(playerSession.generation) && playerSession.generation >= 0
+    && playerSession.generation === receivedGameState.generation;
+}
+
 export class Client {
   tokens: Tokens | null = null;
   state: State | null = null;
@@ -296,8 +305,7 @@ export class Client {
     if (currentLoginRevision !== this.sessionRevision) return false;
     const currentGameState = await this.request(GAME_STATE_PATH, undefined, "GET", currentAccessToken);
     if (currentLoginRevision !== this.sessionRevision) return false;
-    if (!currentPlayerSession.user_id || currentPlayerSession.user_id !== currentGameState.me?.id ||
-        !Number.isInteger(currentPlayerSession.generation) || currentPlayerSession.generation !== currentGameState.generation)
+    if (!matchesSelectedPlayerSession(currentPlayerSession, currentGameState))
       throw new LocalizedError("auth.invalidAccountSession");
     this.pendingDevelopmentLogin = null;
     await this.activatePlayerSession({...currentAccountTokens, user_id: currentPlayerSession.user_id}, currentGameState);
@@ -319,9 +327,15 @@ export class Client {
       if (revision!==this.sessionRevision) return false;
       const state=await this.request(GAME_STATE_PATH,undefined,"GET",tokens.access_token);
       if (revision!==this.sessionRevision) return false;
-      if (!session.user_id || session.user_id!==state.me.id || session.generation!==state.generation)
+      // 인증 응답은 계정을 가리킨다. 선택 캐릭터가 다르면 같은 토큰의 프로필을 확인한 뒤 연결한다.
+      let selectedPlayerSession = session;
+      if (session?.user_id && session.user_id !== state?.me?.id) {
+        selectedPlayerSession = await this.request(GAME_API_PATH.profile, undefined, "GET", tokens.access_token);
+        if (revision !== this.sessionRevision) return false;
+      }
+      if (!matchesSelectedPlayerSession(selectedPlayerSession, state) || session.generation !== state.generation)
         throw new ApiError(GAME_ERROR_CODE.invalidResponse,"로그인 세션과 게임 상태가 일치하지 않습니다.",502);
-      await this.activatePlayerSession({...tokens,user_id:session.user_id}, state);
+      await this.activatePlayerSession({...tokens,user_id:state.me.id}, state);
       return revision===this.sessionRevision;
     } catch (error) {
       if (revision!==this.sessionRevision) return false;

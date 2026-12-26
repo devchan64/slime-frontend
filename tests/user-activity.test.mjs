@@ -1138,3 +1138,34 @@ test('장면 마무리 중 상태가 갱신돼도 같은 완료 요청만 한 �
   }
  }
 });
+
+test('Cognito 계정과 다른 캐릭터는 선택 프로필과 세대가 일치할 때만 연결한다',async t=>{
+ const originalLocationValue=globalThis.location;
+ t.after(()=>{if(originalLocationValue===undefined)delete globalThis.location;else globalThis.location=originalLocationValue;});
+ globalThis.location={origin:'http://localhost'};
+ t.mock.method(globalThis,'fetch',async()=>Response.json({access_token:'login',refresh_token:'refresh',expires_in:900}));
+ for(const selectedPlayerProfile of [{user_id:'hero',generation:2},{user_id:'other',generation:2},{user_id:'hero',generation:3}]){
+  const currentGameClient=new Client();
+  const installedPlayerStates=[];
+  currentGameClient.scheduleRefresh=()=>{};
+  currentGameClient.connect=async()=>{};
+  currentGameClient.onState=receivedPlayerState=>installedPlayerStates.push(receivedPlayerState);
+  currentGameClient.request=async(requestPath,requestBody,requestMethod,requestToken)=>{
+   assert.equal(requestToken,'login');
+   if(requestPath==='/v1/auth/session')return {user_id:'account',generation:2};
+   if(requestPath==='/v1/game/state')return {me:{id:'hero'},generation:2};
+   assert.equal(requestPath,'/v1/auth/me');
+   return {ok:true,...selectedPlayerProfile};
+  };
+  const pendingLoginResult=currentGameClient.loginWithCognito({code:'new',code_verifier:'v'.repeat(43)});
+  if(selectedPlayerProfile.user_id==='hero' && selectedPlayerProfile.generation===2){
+   assert.equal(await pendingLoginResult,true);
+   assert.equal(currentGameClient.tokens.user_id,'hero');
+   assert.equal(installedPlayerStates.length,1);
+  }else{
+   await assert.rejects(pendingLoginResult,/로그인 세션/);
+   assert.equal(installedPlayerStates.length,0);
+  }
+  currentGameClient.disconnect();
+ }
+});
