@@ -88,3 +88,14 @@ node scripts/run-regression.mjs --with-checks tests/community-exploration.test.m
 
 - 다른 캐릭터가 이미 받은 소포는 [계정 영수증 검증](../src/client/parcel-validation.mjs)을 마치면 재시도를 끝낸다. 지급 내용이 다르거나 응답이 유실된 경우에는 원 요청을 유지한다.
 - 카드 구매·사용은 최초 요청의 epoch를 보관한다. [구매 복구 검사](../tests/text-skill-cards.test.mjs)에서 잘못된 상태를 폐기하고 같은 요청 ID로 결과를 확인하는 과정을 볼 수 있다.
+
+### 터미널에서 입력이 실행되지 않을 때
+
+[터미널 실행부](../scripts/text-client.mjs)에서 입력과 연결 유지 작업이 대기열에 들어가는 순서를 확인한다. [텍스트 클라이언트](../scripts/text-client-core.mjs)의 다음 함수와 [세션 전환 회귀 검사](../tests/text-command-session.test.mjs)를 함께 읽는다.
+
+| 관찰한 현상 | 확인할 함수와 동작 |
+|---|---|
+| 활동 알림 뒤 명령이 전송되지 않음 | `interact`는 알림 전후의 토큰·캐릭터·세대를 대조한다. 계정이 바뀌면 새 계정에서 입력 내용을 다시 확인한다. |
+| 재로그인 직후 명령과 이전 응답이 겹침 | `submitPendingCommand`는 전송 중인 요청을 기준으로 중복을 차단한다. 이전 명령이 끝나도 새 명령의 잠금을 풀지 않는다. |
+| 인증 장애 이후 갱신이 지연됨 | `refreshSessionIfDue`는 일시 장애와 인증 거절을 구분한다. 갱신을 미뤘을 때는 마지막 성공 시각과 미확정 요청을 유지한다. |
+| 로그아웃 결과가 비어 있음 | `request`는 로그아웃 경로에서만 HTTP 204를 허용한다. `logout`은 세션 종료를 확인하고 요청 당시의 로그인 정보가 유지될 때만 상태를 정리한다. |
