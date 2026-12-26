@@ -9,6 +9,13 @@ const failureSource=await readFile('src/game/rendererFailure.ts','utf8');
 const failureModule=ts.transpileModule(failureSource,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}});
 const {rendererFailureNotice,InvalidMapViewportError}=await import('data:text/javascript;base64,'+Buffer.from(failureModule.outputText).toString('base64'));
 
+const rendererLifecycleSource = await readFile('src/ui/worldRendererLifecycle.ts', 'utf8');
+const rendererLifecycleModule = ts.transpileModule(rendererLifecycleSource, {
+  compilerOptions: {target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext},
+});
+const {mountWorldRenderer} = await import('data:text/javascript;base64,' +
+  Buffer.from(rendererLifecycleModule.outputText).toString('base64'));
+
 const currentAppSource = ts.createSourceFile('App.tsx',await readFile('src/ui/App.tsx','utf8'),ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
 const currentWorldEffects = [];
 function collectWorldEffects(currentSyntaxNode) {
@@ -36,7 +43,8 @@ function createRendererHarness(){
  let resolveRendererModule,rejectRendererModule;
  const currentModulePromise=new Promise((resolveCurrentModule,rejectCurrentModule)=>{resolveRendererModule=resolveCurrentModule;rejectRendererModule=rejectCurrentModule;});
  const recordCurrentEvent=currentEventName=>(...currentEventValues)=>currentRecordedEvents.push([currentEventName,...currentEventValues]);
- const currentEffectContext={rendererFailureNotice,inWorld:true,storyVolume:{current:0},currentBattleOverlayMode:{current:'MOVE'},container:{current:{}},renderer:{current:null},stopWalking:{current:false},
+ const currentEffectContext={rendererFailureNotice, mountWorldRenderer, currentOutcomeScene:{current:null},
+  applyWorldSceneSnapshot:recordCurrentEvent('snapshot'), getLocale:()=> 'ko',inWorld:true,storyVolume:{current:0},currentBattleOverlayMode:{current:'MOVE'},container:{current:{}},renderer:{current:null},stopWalking:{current:false},
   battlePlaybackBlocked:{current:false},currentBattleAttackId:{current:null},
   pendingFieldFocus:{current:null},battleReport:null,battleReportSceneSnapshot:{current:null},stateRef:{current:null},
   loadRendererModule:()=>currentModulePromise,client:{disconnect:recordCurrentEvent('disconnect')},reportFrontendError:recordCurrentEvent('reportFrontendError'),console:{error:recordCurrentEvent('error')}};
@@ -171,4 +179,16 @@ test('생성 뒤 장면 설정이 실패하면 이탈 전에 자원을 해제하
   failedRendererHarness.cleanupCurrentEffect();
   assert.deepEqual(failedRendererHarness.currentRecordedEvents, eventsBeforeCleanup);
   assert.equal(rendererDestroyCount, 1);
+});
+
+test('모듈 로드 중 전투 결과가 도착하면 필드 대신 마지막 전투 장면을 적용한다', async () => {
+  const currentRendererHarness = createRendererHarness();
+  currentRendererHarness.currentEffectContext.stateRef.current = {location: {id: 'field'}};
+  const finalBattleScene = {location: {id: 'battle'}};
+  currentRendererHarness.currentEffectContext.currentOutcomeScene.current = finalBattleScene;
+  currentRendererHarness.resolveRendererModule();
+  await flushRendererCallbacks();
+  assert.deepEqual(currentRendererHarness.currentRecordedEvents.filter(([event]) => event === 'snapshot'),
+    [['snapshot', finalBattleScene, 'ko']]);
+  currentRendererHarness.cleanupCurrentEffect();
 });
