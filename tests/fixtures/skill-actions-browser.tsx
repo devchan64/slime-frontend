@@ -60,8 +60,8 @@ const refresh_review_panel=()=>render(<CurrentReviewPanel/>,document.getElementB
  verify_current_condition(document.body.textContent.includes(t('battle.apRecovery',{count:0})),'최대 AP 0의 회복량 0 안내');
  for(const currentActionLabel of ['battle.move','battle.attack'])verify_current_condition([...document.querySelectorAll('button')].find(currentButtonElement=>currentButtonElement.textContent===t(currentActionLabel))?.disabled,'AP 0 행동 비활성: '+currentActionLabel);
  await click_matching_button(t('battle.endTurn'));
- verify_current_condition(document.querySelector('dialog[open]')?.textContent.includes(t('battle.guardEndDisabledDetail')),'AP 0 턴 종료 확인 가능');
- verify_current_condition([...document.querySelectorAll('dialog[open] button')].find(currentButtonElement=>currentButtonElement.textContent.includes(t('battle.guardEndTurn')))?.disabled,'AP 1 방어 종료 비활성');
+ verify_current_condition(document.querySelector('dialog[open]')?.textContent.includes(t('battle.guardEndDisabledDetail', {cost: 1})),'AP 0 턴 종료 확인 가능');
+ verify_current_condition([...document.querySelectorAll('dialog[open] button')].find(currentButtonElement=>currentButtonElement.textContent.includes(t('battle.guardEndTurn', {cost: 1})))?.disabled,'AP 1 방어 종료 비활성');
  await click_matching_button(t('battle.cancel'));
  verify_current_condition(current_commands_sent.length===1,'과중량 확인 취소는 명령 미전송');
  const currentPatternCommands = [];

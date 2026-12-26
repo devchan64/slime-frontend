@@ -100,7 +100,8 @@ resultPreparationFailed: "Battle preparation failed"
 earnedCurrency: "Currency earned"
 returnCountdown: "Returning to the map in {seconds}s."
 acknowledge: OK
-apRules: Movement costs 1 AP per tile · Basic attack costs 3 AP without a longsword · Recover 50% of max AP rounded each turn · Unused AP carries over
+apRules: "Movement costs depend on terrain. A basic attack costs {cost} AP."
+nextTurnAp: "Next turn if you end now · {count} AP"
 apRecovery: '+{count} AP at the start of your turn'
 apPreview: 'Cost {cost} AP · {remaining} AP after action'
 
@@ -124,15 +125,15 @@ moveSummary: "Move {count} tiles · View the full path on the map and in the con
 attackHelpDetail: "Choose a target on the map or in the list, then press Attack beside Clear selection to open confirmation. Review expected damage before confirming; enemy health information depends on Monster Lore."
 
 plainEndTurn: "End turn · 0 AP"
-guardEndTurn: "Guard and end · 1 AP"
-turnEndChoice: "Guard and end costs 1 AP. Ending without guarding costs no AP."
-guardEndUnavailable: "Guarding requires 1 AP. You can end without guarding at no AP cost."
+guardEndTurn: "Guard and end · {cost} AP"
+turnEndChoice: "Guard and end costs {cost} AP. Ending without guarding costs no AP."
+guardEndUnavailable: "Guarding requires {cost} AP. You can end without guarding at no AP cost."
 
 lostLoot: "Lost while fleeing"
 turnEndPrompt: "Choose how to end your turn."
 plainEndDetail: "End your turn without guarding."
 guardEndDetail: "Guard, then end your turn."
-guardEndDisabledDetail: "Not enough AP · Guarding requires 1 AP."
+guardEndDisabledDetail: "Not enough AP · Guarding requires {cost} AP."
 distributionTitle: "Loot and distribution"
 distributionQuantities: "Total {total} / Yours {mine}"
 distributionInitiator: "Leader"
@@ -165,7 +166,7 @@ dissectionRecoveryHint: "Difficulty varies by monster. Low dissection proficienc
 expectedHealing: "Expected HP healing {healing}"
 expectedDrain: "Self HP healing {healing}"
 
-apRulesFloor: "Move: 1 AP per tile · Basic attack without a longsword: 3 AP · Recover 50% of maximum AP rounded down each turn · Unused AP carries over"
+apRulesFloor: "Movement costs depend on terrain · Basic attack costs {cost} AP · Remaining AP carries over"
 
 automaticSwitchLabel: Auto-battle
 

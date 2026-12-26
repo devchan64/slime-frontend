@@ -7,7 +7,7 @@ import {BorrowedExclusionNotice} from './BorrowedParticipation';
 import { watchTurnIdle } from "./turnIdleNotice";
 import { localizedSkill } from "../client/skillText";
 import type { State } from "../client/types";
-import { actionPoints } from "./battleActionPoints";
+import { actionPoints, battleActionCosts } from "./battleActionPoints";
 import { localizedBattle } from '../client/monsterText';
 import { useTranslation } from '../i18n';
 import { BattleUnitDetails } from "./BattleUnitDetails";
@@ -23,9 +23,9 @@ const LABELS: Record<string, string> = {
   SKILL: "battle.skills", MOVE: "battle.move", ATTACK: "battle.attack", GUARD: "battle.guard", END_TURN: "battle.endTurn", WAIT: "battle.wait", SURRENDER: "battle.surrenderVote",
 };
 const same = (a: Position, b: Position | null) => !!b && a.column === b.column && a.row === b.row;
-function BattleConfirmation({ title, summary, disabled, close, confirm, confirmButtonLabel, alternateButtonLabel, alternateConfirmAction, alternateActionDisabled }: {
+function BattleConfirmation({ title, summary, disabled, close, confirm, confirmButtonLabel, alternateButtonLabel, alternateConfirmAction, alternateActionDisabled, alternateActionDetail }: {
   title: string; summary: string; disabled: boolean; close: () => void; confirm: () => void;
-  confirmButtonLabel?: string; alternateButtonLabel?: string; alternateConfirmAction?: () => void; alternateActionDisabled?: boolean;
+  confirmButtonLabel?: string; alternateButtonLabel?: string; alternateConfirmAction?: () => void; alternateActionDisabled?: boolean; alternateActionDetail?: string;
 }) {
   const { t } = useTranslation();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -51,7 +51,7 @@ function BattleConfirmation({ title, summary, disabled, close, confirm, confirmB
         if (disabled || alternateActionDisabled || submitted.current) return;
         submitted.current = true;
         alternateConfirmAction();
-        }}><strong>{alternateButtonLabel}</strong><span>{t(alternateActionDisabled ? 'battle.guardEndDisabledDetail' : 'battle.guardEndDetail')}</span></button>
+        }}><strong>{alternateButtonLabel}</strong><span>{alternateActionDetail}</span></button>
       </div>
       <div class="battle-end-footer"><button class="secondary" autoFocus onClick={close}>{t('battle.cancel')}</button></div>
     </> : <div class="battle-confirm-actions">
@@ -163,6 +163,11 @@ export function BattlePanel({ me, battle, actor, selected, disabled, select, exe
   </section>;
   const player = battle.units.find(u => u.id === actor && u.side === "ally");
   const current = battle.units.find(u => u.id === battle.order[battle.index]);
+  const currentActionCosts = battleActionCosts(battle.tactics, current?.ap);
+  const guardCostValues = {cost: currentActionCosts.guardApCost};
+  const endTurnSummary = currentActionCosts.canGuard
+    ? t('battle.turnEndChoice', guardCostValues)
+    : t('battle.guardEndUnavailable', guardCostValues);
   const own = !currentAutomaticEnabled && battle.tactics.canAct && current?.id === actor;
   const attackHintKey = attackHint(battle, currentAttackTargets.length > 0);
   const attackMessage = currentAutomaticEnabled ? t('battle.automaticActiveHelp') : attackHintKey && t(attackHintKey);
@@ -299,7 +304,7 @@ export function BattlePanel({ me, battle, actor, selected, disabled, select, exe
     </div>}
     <div class="battle-command-content">{mode !== "ATTACK" && <div class="command-preview" aria-live="polite">
       {mode === "MOVE" ? move ? t('battle.moveSummary',{count:move.path.length}) : currentSelectedBlocked ? t(currentSelectedWater ? 'battle.blockedWater' : 'field.blockedTerrain') : t('battle.chooseTile')
-        : apBattle ? t('battle.turnEndChoice') : battle.acted ? t('battle.endAfterAction') : t('battle.autoGuardHelp')}
+        : apBattle ? endTurnSummary : battle.acted ? t('battle.endAfterAction') : t('battle.autoGuardHelp')}
     </div>}
     {mode === "MOVE" && move && <div class="arrival-preview" aria-live="polite">
 
@@ -314,7 +319,7 @@ export function BattlePanel({ me, battle, actor, selected, disabled, select, exe
     <div class="battle-help-sections">
     <section class="battle-status-details" aria-label={t('battle.turnUnits')}><div class="battle-status">
     <p class="battle-round-summary">{t('battle.roundStatus',{round:battle.round,name:current?.name ?? t('battle.participant')})}</p>
-    {apBattle ? <p>{t(battle.apRecoveryPolicyVersion===2?'battle.apRulesFloor':'battle.apRules')}</p> : <p>{t('battle.actionUsage',{move:t(battle.moved ? 'battle.used' : 'battle.once'),action:t(battle.acted ? 'battle.used' : 'battle.once')})}<br />{t('battle.legacyActionHelp')}</p>}
+    {apBattle ? <p>{t(battle.apRecoveryPolicyVersion===2?'battle.apRulesFloor':'battle.apRules', {cost: currentActionCosts.basicAttackApCost})}</p> : <p>{t('battle.actionUsage',{move:t(battle.moved ? 'battle.used' : 'battle.once'),action:t(battle.acted ? 'battle.used' : 'battle.once')})}<br />{t('battle.legacyActionHelp')}</p>}
 
     </div>
     </section>
@@ -355,10 +360,11 @@ export function BattlePanel({ me, battle, actor, selected, disabled, select, exe
     title={t('battle.confirmAction',{action:mode === 'ATTACK' && activeAttackOption.name ? activeAttackOption.name : t(LABELS[mode])})}
     summary={mode === "MOVE" && move ? t('battle.moveRoute',{count:move.cost,path:move.path.map(p => `(${p.column}, ${p.row})`).join(' → ')}) + currentMoveCostLabel + " " + moveTargetSummary
       : mode === "ATTACK" && target && attack ? `${target.name}${intercepted(attack.actualTargetId)} · ${t('battle.expectedDamage',{damage:formatDamageRange(attack)})}` + (attack.apCost !== undefined && current?.ap !== undefined ? ' · ' + t('battle.apPreview',{cost:attack.apCost,remaining:current.ap-attack.apCost}) : '')
-      : apBattle ? t(current && current.ap !== undefined && current.ap >= 1 ? 'battle.turnEndChoice' : 'battle.guardEndUnavailable') : battle.acted ? t('battle.endNoGuard') : t('battle.endWithGuard')}
+      : apBattle ? endTurnSummary : battle.acted ? t('battle.endNoGuard') : t('battle.endWithGuard')}
     confirmButtonLabel={apBattle && mode === "END_TURN" ? t('battle.plainEndTurn') : undefined}
-    alternateButtonLabel={t('battle.guardEndTurn')}
-    alternateActionDisabled={!current || current.ap === undefined || current.ap < 1}
+    alternateButtonLabel={t('battle.guardEndTurn', guardCostValues)}
+    alternateActionDetail={currentActionCosts.canGuard ? t('battle.guardEndDetail') : t('battle.guardEndDisabledDetail', guardCostValues)}
+    alternateActionDisabled={!currentActionCosts.canGuard}
     alternateConfirmAction={apBattle && mode === "END_TURN" ? () => { setConfirming(false); execute("GUARD"); } : undefined}
     disabled={disabled || !valid} close={() => setConfirming(false)}
     confirm={() => { setConfirming(false);

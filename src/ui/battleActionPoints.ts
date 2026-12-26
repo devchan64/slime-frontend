@@ -1,6 +1,19 @@
 import { findLivingBattleUnitAt } from './battleSelection';
 import type { Battle, Position, Unit } from '../client/types';
 
+const LEGACY_GUARD_AP = 1;
+const LEGACY_ATTACK_AP = 3;
+
+/** 이전 응답에 비용이 없을 때만 당시의 고정값을 사용한다. */
+export function battleActionCosts(currentBattleTactics: Battle["tactics"], currentActorAp?: number) {
+  const {guardApCost = LEGACY_GUARD_AP, basicAttackApCost = LEGACY_ATTACK_AP} = currentBattleTactics;
+  if (!Number.isSafeInteger(guardApCost) || guardApCost < 1 ||
+      !Number.isSafeInteger(basicAttackApCost) || basicAttackApCost < 1) {
+    throw new Error('전투 행동 비용이 올바르지 않습니다.');
+  }
+  return {guardApCost, basicAttackApCost, canGuard: currentActorAp !== undefined && currentActorAp >= guardApCost};
+}
+
 type ActionPoints = { value: number; maximum?: number };
 
 export function actionPoints(unit: Unit): ActionPoints | null {
@@ -8,6 +21,10 @@ export function actionPoints(unit: Unit): ActionPoints | null {
   if (!Number.isInteger(unit.ap) || (unit.maxAp !== undefined &&
       (!Number.isInteger(unit.maxAp) || unit.maxAp < 0 || unit.ap > unit.maxAp))) {
     throw new Error('전투 AP 잔고가 올바르지 않습니다.');
+  }
+  if (unit.nextTurnAp !== undefined && (!Number.isSafeInteger(unit.nextTurnAp) ||
+      unit.maxAp === undefined || unit.nextTurnAp > unit.maxAp)) {
+    throw new Error('다음 턴 예상 AP가 올바르지 않습니다.');
   }
   // 지형 추가 비용은 잔고를 음수로 만들 수 있으며 다음 턴 회복에 반영된다.
   return { value: unit.ap, maximum: unit.maxAp };

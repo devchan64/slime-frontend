@@ -9,7 +9,7 @@ const bundledPanelOutput = await build({entryPoints:['src/ui/BattlePanel.tsx'],b
  bundleBuildContext.onResolve({filter:/^preact\/hooks$|^\.\.\/i18n$/},importPathRecord=>({path:importPathRecord.path,namespace:'render-test'}));
  bundleBuildContext.onLoad({filter:/.*/,namespace:'render-test'},importPathRecord=>({contents:importPathRecord.path==='preact/hooks'?
   'export const useState=(value)=>[typeof value==="function"?value():value,()=>{}];export const useRef=(value)=>({current:value});export const useEffect=()=>{};':
-  'export const useTranslation=()=>({locale:"ko",t:(key,values)=>key==="battle.unitStats"?[values.speed,values.move].join("/"):key==="battle.apRecovery"?key+":"+values.count:key==="battle.terrainApPreview"?key+":"+[values.base,values.expected,values.max].join(","):key});',loader:'js'}));
+  'export const useTranslation=()=>({locale:"ko",t:(key,values)=>key==="battle.unitStats"?[values.speed,values.move].join("/"):key==="battle.nextTurnAp"||key==="battle.apRecovery"?key+":"+values.count:key==="battle.terrainApPreview"?key+":"+[values.base,values.expected,values.max].join(","):key});',loader:'js'}));
 }}]});
 const { BattlePanel, BattleTurnOrder } = await import(`data:text/javascript;base64,${Buffer.from(bundledPanelOutput.outputFiles[0].text).toString('base64')}`);
 function collectRenderedNodes(currentRenderNode) {
@@ -185,4 +185,18 @@ test('동행자가 적 뒤에 저장돼도 차례와 명단은 가람, 라온, �
  assert.ok(details().includes('—/—'));
  Object.assign(companion,{speed:0,move:3});
  assert.ok(details().includes('0/3'));
+});
+
+test('회복 후 예상 잔액이 있으면 이전 응답의 정액 회복 안내를 대체한다', () => {
+  const currentBattleRecord = {
+    id:'battle', rulesVersion:'1.4.0', status:'ACTIVE', round:2, turnId:3, version:4, index:0, order:['me'], log:[],
+    field:{columns:5, rows:5, cells:[], blocked:[]}, tactics:{canAct:true, moves:[], attacks:[], guardApCost:2},
+    units:[{id:'me', name:'모험가', side:'ally', hp:25, maxHp:25, ap:-2, maxAp:5, nextTurnAp:-1, position:{column:1,row:1}}],
+  };
+  const renderedPanelNodes = collectRenderedNodes(BattlePanel({
+    me:{skills:{},battleSkillLoadout:[]}, battle:currentBattleRecord, actor:'me', selected:null,
+    disabled:false, select:()=>{}, execute:()=>{},
+  }));
+  assert.ok(renderedPanelNodes.includes('battle.nextTurnAp:-1'));
+  assert.ok(!renderedPanelNodes.includes('battle.apRecovery:3'));
 });

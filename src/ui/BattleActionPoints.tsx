@@ -12,6 +12,10 @@ export function BattleActionPoints({ battle, selected }: { battle: Battle; selec
     <span class={points && points.value <= 0 ? 'ap-empty' : ''}>
       {points ? <>{t('battle.remainingAp')} <b>{points.value}</b>{points.maximum !== undefined && <small> / {points.maximum}</small>}</> : t('battle.apUnknown')}
     </span>
-    {battle.rulesVersion === '1.4.0' && points?.maximum !== undefined && <small>{t('battle.apRecovery',{count:calculateTurnApRecovery(battle,points.maximum)})}</small>}
+    {battle.rulesVersion === '1.4.0' && points?.maximum !== undefined && <small>
+      {subject.unit.nextTurnAp !== undefined
+        ? t('battle.nextTurnAp', {count: subject.unit.nextTurnAp})
+        : t('battle.apRecovery', {count: calculateTurnApRecovery(battle, points.maximum)})}
+    </small>}
   </div>;
 }

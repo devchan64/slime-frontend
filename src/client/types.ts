@@ -46,6 +46,7 @@ export type Unit = Appearance & {
   /** AP 전투에서 서버가 제공하는 실제 잔고. 이전 전투에서는 생략한다. */
   ap?: number;
   maxAp?: number;
+  nextTurnAp?: number;
   guard: boolean;
   protectingId?: string;
   protectedById?: string;
@@ -79,6 +80,8 @@ export type Battle = {
   field: Battlefield;
   tactics: {
     canAct: boolean;
+    guardApCost?: number;
+    basicAttackApCost?: number;
     attackBlocker?: import('./battleAttacks').AttackBlocker | null;
     attackRange?: Position[];
     skillActions?: {effect?: string; attackRange?: Position[]; actionId: string; skillId: string; name: string; apCost: number; targets: {targetId: string; escortEffect?: import('./skillText').EscortEffect; actualTargetId?: string; damage: number; minimumDamage?: number; healing?: number; drainHealing?: number}[]}[];

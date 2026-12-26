@@ -100,7 +100,8 @@ resultPreparationFailed: "전투 준비 실패"
 earnedCurrency: "획득 재화"
 returnCountdown: "{seconds}초 후 맵 복귀를 시작합니다."
 acknowledge: 확인
-apRules: 이동 1칸당 1 AP · 롱소드 미장착 시 일반 공격 3 AP · 자기 턴마다 최대 AP의 50% 반올림 회복 · 잔여 AP 이월
+apRules: "이동 비용은 지형에 따라 달라집니다. 일반 공격은 {cost} AP를 소모합니다."
+nextTurnAp: "지금 턴 종료 시 다음 턴 예상 AP {count}"
 apRecovery: '자기 턴 시작 +{count} AP'
 apPreview: '소모 {cost} AP · 실행 후 {remaining} AP'
 
@@ -124,15 +125,15 @@ moveSummary: "이동 {count}칸 · 전체 경로는 맵과 확인창에서 확�
 attackHelpDetail: "맵이나 목록에서 대상을 선택한 뒤 선택 해제 옆 공격 버튼으로 확인창을 여세요. 확정 전 예상 피해를 확인할 수 있으며, 적 체력 정보는 몬스터학 수준에 따라 표시됩니다."
 
 plainEndTurn: "그냥 종료 · AP 0"
-guardEndTurn: "방어 후 종료 · AP 1"
-turnEndChoice: "방어 후 종료는 AP 1을 소모합니다. 그냥 종료하면 AP 소모 없이 방어하지 않고 턴을 넘깁니다."
-guardEndUnavailable: "방어 후 종료에는 AP 1이 필요합니다. 지금은 AP 소모 없이 그냥 종료할 수 있습니다."
+guardEndTurn: "방어 후 종료 · AP {cost}"
+turnEndChoice: "방어 후 종료는 AP {cost}을 소모합니다. 그냥 종료하면 AP 소모 없이 방어하지 않고 턴을 넘깁니다."
+guardEndUnavailable: "방어 후 종료에는 AP {cost}이 필요합니다. 지금은 AP 소모 없이 그냥 종료할 수 있습니다."
 
 lostLoot: "도주 중 분실"
 turnEndPrompt: "턴을 마칠 방법을 선택하세요."
 plainEndDetail: "방어 없이 턴을 넘깁니다."
 guardEndDetail: "방어 상태로 전환한 뒤 턴을 넘깁니다."
-guardEndDisabledDetail: "AP 부족 · 방어하려면 AP 1이 필요합니다."
+guardEndDisabledDetail: "AP 부족 · 방어하려면 AP {cost}이 필요합니다."
 distributionTitle: "획득 및 분배"
 distributionQuantities: "총 획득 {total} / 내 지급 {mine}"
 distributionInitiator: "진행자"
@@ -165,7 +166,7 @@ dissectionRecoveryHint: "몬스터별 난이도가 반영됩니다. 해부가 �
 expectedHealing: "예상 HP 회복 {healing}"
 expectedDrain: "자신 HP 회복 {healing}"
 
-apRulesFloor: "이동 1칸당 1 AP · 롱소드 미장착 시 일반 공격 3 AP · 자기 턴마다 최대 AP의 50% 내림 회복 · 잔여 AP 이월"
+apRulesFloor: "지형별 이동 비용 적용 · 일반 공격 {cost} AP · 잔여 AP 이월"
 
 automaticSwitchLabel: 자동전투
 

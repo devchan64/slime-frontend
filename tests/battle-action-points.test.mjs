@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 const {outputFiles}=await build({entryPoints:['src/ui/battleActionPoints.ts'],bundle:true,write:false,format:'esm',platform:'node'});
-const {actionPoints,actionPointSubject,calculateTurnApRecovery}=await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
+const {battleActionCosts,actionPoints,actionPointSubject,calculateTurnApRecovery}=await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
 const unit=(id,side,column,ap)=>({id,side,position:{column,row:0},ap,maxAp:6});
 const battle={units:[unit('me','ally',0,4),unit('friend','ally',1,0),unit('monster','enemy',2,5)],order:['me','monster'],index:0};
 test('선택한 아군의 AP를 우선하며 0도 유효한 잔고다',()=>{
@@ -51,4 +51,16 @@ test('과중량 최대 AP 0은 유효하며 턴 회복량도 0이다',()=>{
 test('쓰러진 동료와 겹친 적 선택 시 행동 중인 아군의 AP를 유지한다',()=>{
  const fallenAllyUnit={...unit('fallen','ally',2,0),hp:0};
  assert.equal(actionPointSubject({...battle,units:[fallenAllyUnit,...battle.units]},fallenAllyUnit.position).unit.id,'me');
+});
+
+test('서버의 방어 비용과 잔액이 같을 때부터 방어가 가능하다', () => {
+  const currentBattleTactics = {guardApCost: 2, basicAttackApCost: 5};
+  assert.equal(battleActionCosts(currentBattleTactics, 1).canGuard, false);
+  assert.deepEqual(battleActionCosts(currentBattleTactics, 2), {...currentBattleTactics, canGuard: true});
+  assert.equal(battleActionCosts({}, 1).canGuard, true);
+  assert.equal(battleActionCosts({}, 0).canGuard, false);
+  for (const invalidGuardCost of [null, 0, -1, 1.2, true]) {
+    assert.throws(() => battleActionCosts({guardApCost: invalidGuardCost}, 1));
+  }
+  assert.throws(() => actionPoints({ap: 1, maxAp: 2, nextTurnAp: 3}));
 });
