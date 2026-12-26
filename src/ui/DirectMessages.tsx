@@ -3,7 +3,7 @@ import { chatSender } from './chatSender';
 import {useEffect,useMemo,useRef,useState} from 'preact/hooks';
 import type {Client} from '../client/api';
 import type {State} from '../client/types';
-import {DirectMessageClient,DirectMessageClientError,retainUnexpiredDirectMessages,type DirectMessageHistory,type DirectMessageConversations,type DirectMessageBlocks,type PendingDirectMessage} from '../client/direct-messages.mjs';
+import {DIRECT_MESSAGE_ERROR,DirectMessageClient,DirectMessageClientError,retainUnexpiredDirectMessages,type DirectMessageHistory,type DirectMessageConversations,type DirectMessageBlocks,type PendingDirectMessage} from '../client/direct-messages.mjs';
 import {noticeText} from '../client/notice';
 import {useTranslation} from '../i18n';
 import {WorldDrawer} from './WorldDrawer';
@@ -62,7 +62,7 @@ export function DirectMessages({currentGameClient,currentGameState}:{currentGame
         if(currentPreviousPending&&!currentRetainedPending&&currentPreviousPending.expiresAt<=currentMessageClient.readDirectMessageTime()){
           const currentExpiredTarget=currentPreviousPending.payload.recipientId;
           setCurrentPeerDrafts(currentStoredDrafts=>({...currentStoredDrafts,[currentExpiredTarget]:''}));
-          setCurrentErrorValue(new DirectMessageClientError('noPendingSend'));
+          setCurrentErrorValue(new DirectMessageClientError(DIRECT_MESSAGE_ERROR.noPendingSend));
         }
         currentPreviousPending=currentRetainedPending;setCurrentPendingSend(currentRetainedPending);
       }catch{setCurrentHistoryPage(null);setCurrentPeerDrafts(Object.create(null));setCurrentPendingSend(null);}

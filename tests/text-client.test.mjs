@@ -1150,3 +1150,36 @@ test('텍스트 클라이언트는 이전 롱소드 검술의 장비 조건과 �
   previousSkillState.battleSkillLoadout = ['two_handed_swordsmanship'];
   assert.match(formatPlayerSkills(previousSkillState), /베기 \[two_hand_cut\].*필요 장비: 롱소드/);
 });
+
+test('잘못된 알림의 미래 시각으로 재전송 대기 중인 개인 메시지를 만료시키지 않는다',async()=>{
+  const {DirectMessageClient}=await import('../src/client/direct-messages.mjs');
+  const currentServerReplies=[
+    {requestId:'00000001-86a0-7000-8000-000000000001',playerId:'hero',firstSendBefore:160,expiresAt:100+30*86400},
+    null,
+    {serverTime:9999999,count:-1,latestMessageId:null},
+    {messageId:'10',sentAt:101},
+  ];
+  const currentRequestBodies=[];
+  const currentMessageClient=new DirectMessageClient(async(currentRequestPath,currentRequestBody)=>{
+    currentRequestBodies.push(currentRequestBody);
+    return currentServerReplies.shift();
+  },()=>({playerId:'hero',generation:1}),()=>0);
+  await assert.rejects(currentMessageClient.sendDirectMessageText('friend','안녕'),/invalidResponse/);
+  await assert.rejects(currentMessageClient.readDirectMessageNotice(),/invalidResponse/);
+  assert.equal(currentMessageClient.readDirectMessageTime(),100);
+  await currentMessageClient.retryPendingDirectMessage();
+  assert.deepEqual(currentRequestBodies[3],currentRequestBodies[1]);
+  assert.equal(currentMessageClient.readPendingDirectMessage(),null);
+});
+
+test('개인 메시지 요청이 실패한 사이 계정이 바뀌면 기존 세션으로 재시도할 수 없다',async()=>{
+  const {DirectMessageClient}=await import('../src/client/direct-messages.mjs');
+  let currentPlayerIdentifier='hero';
+  const currentMessageClient=new DirectMessageClient(async()=>{
+    currentPlayerIdentifier='other';
+    throw new Error('연결 종료');
+  },()=>({playerId:currentPlayerIdentifier,generation:1}));
+  await assert.rejects(currentMessageClient.readDirectMessageNotice(),/sessionChanged/);
+  currentPlayerIdentifier='hero';
+  assert.throws(()=>currentMessageClient.readPendingDirectMessage(),/sessionChanged/);
+});

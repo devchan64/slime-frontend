@@ -4,6 +4,10 @@ export type DirectMessageHistory={serverTime:number;peer:DirectMessagePeer;block
 export type DirectMessageConversations={serverTime:number;entries:(DirectMessagePeer&{latestMessageId:string;sentAt:number})[];nextCursor:string|null};
 export type DirectMessageBlocks={entries:DirectMessagePeer[];nextCursor:string|null};
 export type PendingDirectMessage={readonly payload:Readonly<{requestId:string;recipientId:string;text:string}>;readonly expiresAt:number};
+export const DIRECT_MESSAGE_ERROR: {
+  readonly invalidResponse:'invalidResponse'; readonly invalidRecipient:'invalidRecipient'; readonly sessionChanged:'sessionChanged';
+  readonly pendingSend:'pendingSend'; readonly noPendingSend:'noPendingSend'; readonly requestExpired:'requestExpired'; readonly invalidText:'invalidText';
+};
 export class DirectMessageClientError extends Error {messageKey:string;constructor(currentErrorKey:string);}
 export function retainUnexpiredDirectMessages(currentMessageEntries:DirectMessageEntry[],currentServerTimestamp:number):DirectMessageEntry[];
 export class DirectMessageClient {
