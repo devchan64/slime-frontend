@@ -26,3 +26,15 @@ export function validatePartyFormationReceipt(currentReceiptValue, currentReques
     throw new Error('파티 편성 결과가 요청과 다릅니다.');
   }
 }
+
+// 최초 편성은 버전을 한 번 올린다. 같은 요청의 재확인은 저장된 영수증과 더 최근의 상태를 돌려줄 수 있다.
+export function validateFormationPlayerState(receivedPlayerState, currentPlayerState, originalRequestVersion) {
+  if (!currentPlayerState || receivedPlayerState?.protocolVersion !== 2
+      || !receivedPlayerState.me?.id || receivedPlayerState.me.id !== currentPlayerState.me.id
+      || receivedPlayerState.generation !== currentPlayerState.generation || receivedPlayerState.epoch !== currentPlayerState.epoch
+      || !Number.isSafeInteger(receivedPlayerState.cursor) || receivedPlayerState.cursor < 0
+      || !Number.isSafeInteger(originalRequestVersion) || !Number.isSafeInteger(receivedPlayerState.me.version)
+      || receivedPlayerState.me.version <= originalRequestVersion) {
+    throw new Error('파티 편성 이후의 플레이어 상태를 다시 확인하세요.');
+  }
+}

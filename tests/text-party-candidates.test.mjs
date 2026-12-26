@@ -87,3 +87,25 @@ test('전투 ID가 남아 있으면 전투 본문이 없어도 후보 조회와 
  await assert.rejects(currentTextClient.execute('loans remove 11111111-1111-4111-8111-111111111111'),/전투/);
  assert.equal(receivedRequestCount,0);
 });
+
+test('편성 영수증이 맞아도 이전 버전이나 다른 채널 세대는 보류하고 같은 요청의 최신 상태를 적용한다',async()=>{
+ const {currentTextClient}=createCandidateFixture();
+ await currentTextClient.execute('loans candidates iseulon-guild');
+ const submittedFormationRequests=[];
+ const originalPartyState=currentTextClient.state;
+ currentTextClient.request=async(currentRequestPath,currentRequestBody)=>{
+  submittedFormationRequests.push(currentRequestBody);
+  const currentAttemptNumber=submittedFormationRequests.length;
+  return {
+   receipt:{requestId:currentRequestBody.requestId,action:'ADD',loanId:'loan',loanIds:['loan'],completedAt:100},
+   state:{...originalPartyState,cursor:4,epoch:currentAttemptNumber===2?99:1,
+    me:{...originalPartyState.me,version:currentAttemptNumber===1?1:4}},
+  };
+ };
+ await assert.rejects(currentTextClient.execute('loans add iseulon-guild guild:novice'),/retry/);
+ assert.equal(currentTextClient.state,originalPartyState);
+ await currentTextClient.execute('retry');
+ assert.equal(currentTextClient.state.me.version,4);
+ assert.equal(submittedFormationRequests.length,3);
+ assert.deepEqual(submittedFormationRequests[2],submittedFormationRequests[0]);
+});

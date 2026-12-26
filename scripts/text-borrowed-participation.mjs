@@ -1,6 +1,6 @@
 import {canUseFieldFacility} from './text-facility-context.mjs';
 import {PARTY_PARTICIPATION_PATH,partyRemovalPath} from '../src/client/party-formation-paths.mjs';
-import {PARTY_FORMATION_ACTION, validatePartyFormationReceipt} from '../src/client/party-formation-receipt.mjs';
+import {PARTY_FORMATION_ACTION, validateFormationPlayerState, validatePartyFormationReceipt} from '../src/client/party-formation-receipt.mjs';
 import {parseBorrowedParticipation} from '../src/client/borrowed-participation-validation.mjs';
 
 const BORROWED_PARTICIPATION_REASONS=Object.freeze({
@@ -43,6 +43,7 @@ export async function removeBorrowedParticipant(currentTextClient,currentLoanIde
   ()=>`편성 해제: ${currentSelectedLoan} · 기존 대여 계약은 유지됩니다.`,{
    validateCommandResponse:(currentResponseRecord,currentRequestPayload)=>{
     validatePartyFormationReceipt(currentResponseRecord.receipt,currentRequestPayload.requestId,PARTY_FORMATION_ACTION.remove,currentSelectedLoan);
+    validateFormationPlayerState(currentResponseRecord.state,currentTextClient.state,currentRequestPayload.expectedVersion);
    },
   });
 }

@@ -1,3 +1,5 @@
+import {validateFormationPlayerState} from '../client/party-formation-receipt.mjs';
+import type {State} from '../client/types';
 import {PARTY_CANDIDATE_SOURCE, PARTY_CANDIDATE_STATUS} from '../client/party-candidate-validation.mjs';
 import {captureFacilitySessionContext, matchesFacilitySessionContext} from '../client/facilitySessionContext';
 import {borrowedLoansPath, partyCandidatePath, partyMemberPath, partyRemovalPath} from '../client/party-formation-paths.mjs';
@@ -22,7 +24,7 @@ export function PartyFormationPanel({gameSessionClient,currentFacilityIdentifier
   const [currentRequestPending,setCurrentRequestPending]=useState(false);
   const [currentFormationUncertain,setCurrentFormationUncertain]=useState(false);
   const activePanelReference=useRef(false),pendingRequestReference=useRef(false);
-  const needsFormationSnapshot = useRef(false);
+  const confirmedRequestVersion = useRef<number|null>(null);
   const originalCommandReference=useRef<PendingFormationRequest|null>(null);
   const originalSessionReference = useRef(captureFacilitySessionContext(gameSessionClient));
   function formationSessionMatches() {
@@ -34,15 +36,23 @@ export function PartyFormationPanel({gameSessionClient,currentFacilityIdentifier
     try{await currentRequestAction();}catch(currentRequestError){if(formationSessionMatches())setCurrentFormationNotice(currentRequestError as Error);}
     finally{pendingRequestReference.current=false;if(activePanelReference.current)setCurrentRequestPending(false);}
   }
+  // 검증과 적용이 모두 끝나야 조회 대기를 해제한다. 실패하면 다음 새로고침에서도 상태만 다시 읽는다.
+  function acceptConfirmedFormation(receivedPlayerState:State) {
+    const originalRequestVersion = confirmedRequestVersion.current;
+    if (originalRequestVersion === null) throw new Error('확인된 편성 요청이 없습니다.');
+    validateFormationPlayerState(receivedPlayerState, gameSessionClient.state, originalRequestVersion);
+    gameSessionClient.accept(receivedPlayerState);
+    confirmedRequestVersion.current = null;
+  }
+
   // 후보와 모든 대여 페이지를 같은 위치에서 확인한 뒤 화면을 한 번에 교체한다.
   async function loadFormationContents(currentPageCursor?: string) {
     const originalMapIdentifier = originalSessionReference.current.map;
     if (!originalMapIdentifier || !formationSessionMatches()) return;
-    if (needsFormationSnapshot.current) {
+    if (confirmedRequestVersion.current !== null) {
       const latestPlayerState = await gameSessionClient.request(GAME_STATE_PATH);
       if (!formationSessionMatches()) return;
-      gameSessionClient.accept(latestPlayerState);
-      needsFormationSnapshot.current = false;
+      acceptConfirmedFormation(latestPlayerState);
       if (!formationSessionMatches()) return;
     }
     let currentReceivedPage: PartyCandidatePage | null = null;
@@ -72,9 +82,9 @@ export function PartyFormationPanel({gameSessionClient,currentFacilityIdentifier
     setCurrentBorrowedEntries(currentLoanEntries);
     setCurrentSelectedCandidate(null);
   }
-  function clearConfirmedFormation() {
+  function clearConfirmedFormation(originalRequestVersion:number) {
     originalCommandReference.current = null;
-    needsFormationSnapshot.current = true;
+    confirmedRequestVersion.current = originalRequestVersion;
     setCurrentFormationUncertain(false);
     setCurrentFormationLoaded(false);
     setCurrentSelectedCandidate(null);
@@ -88,12 +98,11 @@ export function PartyFormationPanel({gameSessionClient,currentFacilityIdentifier
       const confirmedPlayerState = await submitPartyFormation({
         gameSessionClient, originalFormationCommand, formationSessionMatches,
         shouldRecoverReceipt: currentFormationUncertain,
-        onReceiptConfirmed: clearConfirmedFormation,
+        onReceiptConfirmed: () => clearConfirmedFormation(originalFormationCommand.body.expectedVersion),
         onSubmissionFailure: setCurrentFormationUncertain,
       });
       if (!confirmedPlayerState || !formationSessionMatches()) return;
-      gameSessionClient.accept(confirmedPlayerState);
-      needsFormationSnapshot.current = false;
+      acceptConfirmedFormation(confirmedPlayerState);
       await loadFormationContents();
       if (formationSessionMatches()) setCurrentFormationNotice({key: FORMATION_SAVED_NOTICE});
     });
