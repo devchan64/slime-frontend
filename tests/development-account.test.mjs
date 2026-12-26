@@ -162,3 +162,30 @@ test('로컬 세션 48분 갱신은 일시 장애 후 재시도하고 만료 시
   assert.equal(retryCount,1);
   assert.deepEqual(results,[]);
 });
+
+test('전투 서버 오류는 명령을 반복하지 않고 연결만 복구한다', async currentTestContext => {
+  const currentGameClient = await loadAccountClient({});
+  currentGameClient.stopped = false;
+  currentGameClient.state = {me: {version: 2}, battle: {version: 7}};
+  const recoverGameConnection = currentTestContext.mock.method(currentGameClient, 'recoverConnection', () => {});
+  const sendBattleRequest = currentTestContext.mock.method(globalThis, 'fetch', async () =>
+    Response.json({code: 'BATTLE_UNAVAILABLE'}, {status: 503}));
+  await assert.rejects(currentGameClient.command('/v1/game/battle/commands'), {status: 503});
+  assert.equal(sendBattleRequest.mock.callCount(), 1);
+  assert.equal(recoverGameConnection.mock.callCount(), 1);
+});
+
+test('전송 예외의 재시도는 요청 ID와 전투 버전을 유지한다', async () => {
+  const currentGameClient = await loadAccountClient({});
+  currentGameClient.state = {me: {version: 2}, battle: {version: 7}};
+  const sentCommandPayloads = [];
+  currentGameClient.request = async (currentCommandPath, currentCommandBody) => {
+    sentCommandPayloads.push({...currentCommandBody});
+    throw new TypeError('응답 유실');
+  };
+  await assert.rejects(currentGameClient.command('/v1/game/battle/commands'), TypeError);
+  assert.equal(sentCommandPayloads.length, 2);
+  assert.equal(sentCommandPayloads[0].expectedVersion, 7);
+  assert.ok(sentCommandPayloads[0].requestId);
+  assert.deepEqual(sentCommandPayloads[0], sentCommandPayloads[1]);
+});

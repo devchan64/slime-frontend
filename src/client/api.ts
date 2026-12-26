@@ -20,6 +20,30 @@ const selectionChanged = {
   en: 'Your player state changed. Check the current screen and select again.',
 };
 
+const BATTLE_PATH_SEGMENT = '/battle/';
+
+// 본문 수신이 끊겨도 조회는 반복할 수 있다. 세션 생성은 연결 자체가 거부된 경우만 반복한다.
+function canRetryProxyRequest(requestApiPath: string, requestHttpMethod: string | undefined, requestFailureCause: unknown) {
+  const proxyErrorCode = requestFailureCause instanceof ApiError && requestFailureCause.status === 503
+    ? requestFailureCause.code : undefined;
+  if (proxyErrorCode === GAME_ERROR_CODE.proxyRefused)
+    return requestHttpMethod === 'GET' || requestApiPath === GAME_API_PATH.session;
+  return requestHttpMethod === 'GET' &&
+    (requestFailureCause instanceof TypeError || proxyErrorCode === GAME_ERROR_CODE.proxyInterrupted);
+}
+
+// 서버 적용 여부가 불확실한 응답은 연결 복구로 확인한다. 명령 자체는 재전송하지 않는다.
+function requiresCommandRecovery(commandApiPath: string, commandApiError: ApiError) {
+  return commandApiError.code === GAME_ERROR_CODE.proxyInterrupted ||
+    commandApiError.code === GAME_ERROR_CODE.proxyRefused ||
+    (commandApiPath === GAME_API_PATH.battleCommands && commandApiError.status >= 500);
+}
+
+function isRejectedTravelSelection(commandApiPath: string, commandApiError: ApiError) {
+  return commandApiError.code === STALE_STATE && commandApiError.status === 409 &&
+    (commandApiPath === ENTER_WORLD_PATH || commandApiPath === STORY_COMMAND_PATH);
+}
+
 function selectionError(error:unknown) {
   if (!(error instanceof ApiError) || error.code !== STALE_STATE || error.messages) return error;
   return new ApiError(error.code, selectionChanged[getLocale()], error.status, selectionChanged);
@@ -158,13 +182,7 @@ export class Client {
           break;
         } catch (error) {
           if (!localProxy || controller.signal.aborted) throw error;
-          // Vite 자체가 내려가면 HTTP 응답 없이 fetch 또는 본문 읽기가 실패한다.
-          const refused = error instanceof ApiError && error.status === 503 && error.code === GAME_ERROR_CODE.proxyRefused;
-          const interrupted = error instanceof TypeError ||
-            (error instanceof ApiError && error.status === 503 && error.code === GAME_ERROR_CODE.proxyInterrupted);
-          // 로그인 생성은 API 연결 거부가 확실할 때만, 결과 불명 시에는 조회만 재시도한다.
-          const retry = (options.method === "GET" && (refused || interrupted)) ||
-            (path === GAME_API_PATH.session && refused);
+          const retry = canRetryProxyRequest(path, options.method, error);
           if (retry && sessionRevision !== this.sessionRevision) throw new LocalizedError("network.sessionChanged");
           if (!retry || attempt >= 8) {
             if (!(error instanceof TypeError)) throw error;
@@ -439,11 +457,10 @@ export class Client {
     const payload = {
       ...body,
       requestId: crypto.randomUUID(),
-      expectedVersion: path.includes("/battle/")
+      expectedVersion: path.includes(BATTLE_PATH_SEGMENT)
         ? this.state.battle?.version
         : this.state.me.version,
     };
-    // 전송 결과를 알 수 없을 때 동일한 명령 ID로 한 번만 재시도한다.
     let result;
     try {
       result = await this.request(path, payload);
@@ -452,12 +469,8 @@ export class Client {
       if (this.stopped && e instanceof ApiError && requiresSessionLoginForCode(e.code)) throw e;
       assertCurrent();
       if (e instanceof ApiError) {
-        // 결과가 불분명한 명령을 다시 보내지 않고 최신 상태를 복구한다.
-        if (!this.stopped && (e.code === GAME_ERROR_CODE.proxyInterrupted || e.code === GAME_ERROR_CODE.proxyRefused ||
-            (path === GAME_API_PATH.battleCommands && e.status >= 500)))
-          this.recoverConnection();
-        const staleSelection = e.code === STALE_STATE && e.status === 409 &&
-          (path === ENTER_WORLD_PATH || path === STORY_COMMAND_PATH);
+        if (!this.stopped && requiresCommandRecovery(path, e)) this.recoverConnection();
+        const staleSelection = isRejectedTravelSelection(path, e);
         if (!callerHandlesConflict && (e.code === VERSION_CONFLICT || staleSelection)) {
           const state=await this.request(GAME_STATE_PATH);
           assertCurrent();
@@ -475,6 +488,7 @@ export class Client {
         }
         throw e;
       }
+      // API 오류 응답이 없는 예외는 동일 ID와 버전으로 한 번만 반복한다.
       result = await this.request(path, payload);
     }
     assertCurrent();
