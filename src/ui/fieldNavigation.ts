@@ -1,4 +1,4 @@
-import {STORY_TRAVEL_ACTION} from '../client/travelContract';
+import {isStoryReturnAction, STORY_TRAVEL_ACTION} from '../client/travelContract';
 import {garamStep} from '../client/garamStep';
 import {isHealthDepleted} from '../client/health-state.mjs';
 import {findCityBuilding} from '../game/terrain/cityBuildings';
@@ -21,8 +21,7 @@ export function storyFieldDestination(progress: State['me']['storyPrologue']) {
   if (activeGaramStep) return activeGaramStep.requestId && activeGaramStep.status !== 'COMPLETED'
     ? activeGaramStep.region?.position : undefined;
   if (progress?.stage !== 'PLAY') return undefined;
-  return progress.markerRegion || progress.objectiveAction === STORY_TRAVEL_ACTION.returnToEncounter
-    || progress.objectiveAction === STORY_TRAVEL_ACTION.returnToObjective ? progress.destination : undefined;
+  return progress.markerRegion || isStoryReturnAction(progress.objectiveAction) ? progress.destination : undefined;
 }
 
 export function storyMovementLocked(playerHealthState: State['me'], routeStepCount: number) {

@@ -1,4 +1,5 @@
-import {FIELD_MODE} from '../client/travelContract';
+import {FIELD_TARGET_PREFIX, MONSTER_COOLDOWN_STATE, MONSTER_AVAILABLE_STATE, AGGRESSIVE_MONSTER_DISPOSITION} from '../client/fieldTarget';
+import {FIELD_MODE, isStoryReturnAction} from '../client/travelContract';
 import {type FieldCommandHandler, GAME_API_PATH} from '../client/gameContract';
 import {recoveryGuide} from './recoveryGuide';
 import {canUseFacilityServices} from './cityFacilityServices';
@@ -32,6 +33,7 @@ const NEARBY_LIMIT = 4;
 const monsterName = (m: State["monsters"][number]) => m.name ?? t(m.appearance ? `field.legacy${m.appearance}` : 'field.monster');
 
 
+const STORY_RETURN_SHORTCUT_ID = 'story:return';
 const EVENT_SHORTCUT_LIMIT = 3;
 
 function formatCompactMovementEstimate(fieldMapDefinition: State["map"], selectedRouteCells: Position[]) {
@@ -71,7 +73,7 @@ function partyEncounterBlockReasons(state: State, target: Position) {
 const VALID_DOCUMENT = "VALID";
 
 export function resolveTrackedFieldMonster(currentMonsterEntries: State["monsters"], selectedMonsterId?: string) {
-  return currentMonsterEntries.find(monster => monster.id === selectedMonsterId && monster.state !== "COOLDOWN");
+  return currentMonsterEntries.find(monster => monster.id === selectedMonsterId && monster.state !== MONSTER_COOLDOWN_STATE);
 }
 
 export function FieldEventShortcuts({ state, selected, select, disabled, selectedMonsterId }: Pick<Props, "state" | "selected" | "select" | "disabled" | "selectedMonsterId">) {
@@ -83,7 +85,7 @@ export function FieldEventShortcuts({ state, selected, select, disabled, selecte
     ? garamObjective(activeGaramStep, outsideStoryRegion(activeGaramStep,map.id,state.me.position), t)
     : undefined;
   const storyShortcutPosition = activeGaramStep ? storyFieldDestination(currentStoryProgress)
-    : ['RETURN_TO_ENCOUNTER', 'RETURN_TO_OBJECTIVE'].includes(currentStoryProgress?.objectiveAction ?? '')
+    : isStoryReturnAction(currentStoryProgress?.objectiveAction ?? '')
       ? currentStoryProgress?.destination : undefined;
   const currentReturnDestination = storyShortcutPosition?.mapId === map.id ? storyShortcutPosition : null;
   const currentStoryRegion = storyDestinationRegion(currentStoryProgress);
@@ -92,26 +94,26 @@ export function FieldEventShortcuts({ state, selected, select, disabled, selecte
   const currentStoryDistancePosition = currentStoryRoute?.at(-1) ?? (currentStoryRoute ? state.me.position : currentReturnDestination);
   const events = [
     ...(currentReturnDestination ? [{
-      id: 'story:return', position: currentReturnDestination, name: activeGaramStep?.region?.label ?? shortcutObjective ?? activeGaramStep?.label ?? currentStoryProgress?.objectiveLabel ?? t('journal.storyRequirementReturnAction'),
+      id: STORY_RETURN_SHORTCUT_ID, position: currentReturnDestination, name: activeGaramStep?.region?.label ?? shortcutObjective ?? activeGaramStep?.label ?? currentStoryProgress?.objectiveLabel ?? t('journal.storyRequirementReturnAction'),
       targetSafeTown: undefined as boolean | undefined, kind: '', nameClass: '',
     }] : []),
-    ...state.monsters.filter(monster => monster.state === "AVAILABLE").map(monster => ({
-      id: `monster:${monster.id}`, position: monster.position, name: monsterName(localizedMonster(monster, locale)),
-      targetSafeTown: undefined as boolean | undefined, kind: "", nameClass: monster.disposition === "AGGRESSIVE" ? "monster-name is-aggressive" : "monster-name is-passive",
+    ...state.monsters.filter(monster => monster.state === MONSTER_AVAILABLE_STATE).map(monster => ({
+      id: FIELD_TARGET_PREFIX.monster + monster.id, position: monster.position, name: monsterName(localizedMonster(monster, locale)),
+      targetSafeTown: undefined as boolean | undefined, kind: "", nameClass: monster.disposition === AGGRESSIVE_MONSTER_DISPOSITION ? "monster-name is-aggressive" : "monster-name is-passive",
     })),
     ...map.connections.map(gate => ({
-      id: `connection:${gate.id}`, position: gate, name: gate.targetName ?? gate.target, targetSafeTown: gate.targetSafeTown, kind: t(gate.targetSafeTown === undefined ? 'app.mapUnknownKind' : gate.targetSafeTown ? 'app.mapTown' : 'app.mapField'), nameClass: "",
+      id: FIELD_TARGET_PREFIX.connection + gate.id, position: gate, name: gate.targetName ?? gate.target, targetSafeTown: gate.targetSafeTown, kind: t(gate.targetSafeTown === undefined ? 'app.mapUnknownKind' : gate.targetSafeTown ? 'app.mapTown' : 'app.mapField'), nameClass: "",
     })),
   ].map(event => ({ ...event, distance: fieldDistance(state.me.position,
-    event.id === 'story:return' && currentStoryDistancePosition ? currentStoryDistancePosition : event.position) }))
-    .sort((a, b) => Number(b.id === 'story:return') - Number(a.id === 'story:return') || a.distance - b.distance || a.id.localeCompare(b.id))
+    event.id === STORY_RETURN_SHORTCUT_ID && currentStoryDistancePosition ? currentStoryDistancePosition : event.position) }))
+    .sort((a, b) => Number(b.id === STORY_RETURN_SHORTCUT_ID) - Number(a.id === STORY_RETURN_SHORTCUT_ID) || a.distance - b.distance || a.id.localeCompare(b.id))
     .slice(0, EVENT_SHORTCUT_LIMIT);
   return <nav class="field-event-shortcuts" aria-label={t('field.nearbyEvents')}>
     {events.map(event => <button key={event.id} class="secondary" disabled={disabled}
-      aria-pressed={selectedMonsterId ? event.id === `monster:${selectedMonsterId}` : !!selected && sameCell(event.position, selected)}
+      aria-pressed={selectedMonsterId ? event.id === FIELD_TARGET_PREFIX.monster + selectedMonsterId : !!selected && sameCell(event.position, selected)}
       title={`${event.kind ? `${event.kind} · ` : ""}${event.name} · ${t('field.gridDistance',{count:event.distance})}`}
       aria-label={`${event.kind ? `${event.kind} · ` : ""}${event.name} · ${t('field.gridDistance',{count:event.distance})}`}
-      onClick={() => select(event.position, event.id.startsWith("monster:") ? event.id.slice(8) : undefined)}>
+      onClick={() => select(event.position, event.id.startsWith(FIELD_TARGET_PREFIX.monster) ? event.id.slice(FIELD_TARGET_PREFIX.monster.length) : undefined)}>
       {event.kind && <MapKindIcon targetMapSafeTown={event.targetSafeTown}/>}<strong class={event.nameClass}>{event.name}</strong><small>{t('field.shortcutDistance',{count:event.distance})}</small>
     </button>)}
     {!events.length && <p>{t('field.noEvents')}</p>}
@@ -146,14 +148,17 @@ export function FieldSelection({ chosenTargetName, chosenFieldTarget, state, sel
     <progress value={walking.completed} max={walking.total} aria-label={t('field.progressLabel')} />
   </section>;
   if (!selected) return null;
-  const selectedCityBuilding = !chosenFieldTarget || chosenFieldTarget.startsWith('building:') ? findCityBuilding(state.map.buildings,selected) : undefined;
+  const selectedBuildingId = chosenFieldTarget?.startsWith(FIELD_TARGET_PREFIX.building)
+    ? chosenFieldTarget.slice(FIELD_TARGET_PREFIX.building.length) : undefined;
+  const selectedCityBuilding = !chosenFieldTarget || selectedBuildingId
+    ? findCityBuilding(state.map.buildings, selected, selectedBuildingId) : undefined;
   const currentBuildingEntrance = selectedCityBuilding?.entrance;
   const currentEntranceRoute = currentBuildingEntrance ? fieldRoute(state.me.position,currentBuildingEntrance,state.map) : null;
   const atBuildingEntrance = currentBuildingEntrance ? sameCell(state.me.position,currentBuildingEntrance) : false;
   const blocked = state.map.blocked.some(p => sameCell(p, selected));
   const path = fieldRoute(state.me.position, selected, state.map);
   const here = sameCell(state.me.position, selected);
-  const monsters = state.monsters.filter(m => m.state !== "COOLDOWN" && sameCell(m.position, selected) && (!chosenFieldTarget || chosenFieldTarget === "monster:"+m.id));
+  const monsters = state.monsters.filter(m => m.state !== MONSTER_COOLDOWN_STATE && sameCell(m.position, selected) && (!chosenFieldTarget || chosenFieldTarget === FIELD_TARGET_PREFIX.monster + m.id));
   const gate = state.map.connections.find(g => sameCell(g, selected));
   const selectedGuardCenter = gate ? findFieldGuardCenter(state.map,gate.id) : undefined;
   const {citizenshipSummary, travelerPermitSummary} = state.me;
@@ -174,17 +179,17 @@ export function FieldSelection({ chosenTargetName, chosenFieldTarget, state, sel
       {monsters.map(m => {
         const distance = fieldDistance(state.me.position, m.position);
         const route = encounterRoute(state.me.position, m.position, state.map);
-        const partyBlockReasons = field && m.state === "AVAILABLE" ? partyEncounterBlockReasons(state, m.position) : [];
+        const partyBlockReasons = field && m.state === MONSTER_AVAILABLE_STATE ? partyEncounterBlockReasons(state, m.position) : [];
         const canSpectateBattle = Boolean(m.spectatableBattleId) && field;
         return <div class="field-target" key={m.id}><div>
-          <strong class={`monster-name ${m.disposition === "AGGRESSIVE" ? "is-aggressive" : "is-passive"}`}>{monsterName(localizedMonster(m, locale))}</strong>
-          <small>{canSpectateBattle ? t('field.spectateFromHere') : m.state === "AVAILABLE"
+          <strong class={`monster-name ${m.disposition === AGGRESSIVE_MONSTER_DISPOSITION ? "is-aggressive" : "is-passive"}`}>{monsterName(localizedMonster(m, locale))}</strong>
+          <small>{canSpectateBattle ? t('field.spectateFromHere') : m.state === MONSTER_AVAILABLE_STATE
             ? formatEncounterApproachCost(state.map, route) : t('field.encounterBusy')}</small>
           {partyBlockReasons.length > 0 && <div role="status">{partyBlockReasons.map(reason => <small>{reason}</small>)}</div>}</div>
           <button class="secondary compact" aria-label={t('field.clearSelection')} onClick={() => select(null)}>{t('field.clear')}</button>
           {canSpectateBattle ? <button class="compact" disabled={spectatorControlDisabled}
             onClick={() => command(GAME_API_PATH.joinSpectator, {monsterId:m.id, battleId:m.spectatableBattleId})}>{t('battle.spectatorTitle')}</button>
-          : m.state === "AVAILABLE" && <button class="compact" disabled={disabled || partyBlockReasons.length > 0 || isHealthDepleted(state.me) || !field || (distance > 1 && (!encounter || !canStartFieldRoute(route)))}
+          : m.state === MONSTER_AVAILABLE_STATE && <button class="compact" disabled={disabled || partyBlockReasons.length > 0 || isHealthDepleted(state.me) || !field || (distance > 1 && (!encounter || !canStartFieldRoute(route)))}
             onClick={() => distance > 1 ? encounter?.(m.id) : command(GAME_API_PATH.reserveEncounter, { monsterId: m.id })}>{chosenTargetName ? t('field.namedAction',{name:chosenTargetName, action:t(distance > 1 ? 'field.approachEncounter' : 'field.startEncounter')}) : t(distance > 1 ? 'field.approachEncounter' : 'field.startEncounter')}</button>}
           {gameSessionClient && !!state.me.borrowedPartyLoanIds?.length && <BorrowedParticipationPreview
             currentGameClient={gameSessionClient} currentGameState={state} currentActionsDisabled={disabled}/>}
@@ -235,13 +240,13 @@ export function FieldSelection({ chosenTargetName, chosenFieldTarget, state, sel
 export function FieldPanel({ state, selected, disabled, now, select, command, selectedMonsterId }: Props) {
   const { t, locale } = useTranslation();
   state = {...state, map: localizedFieldMap(state.map, locale)};
-  const monsters = state.monsters.filter(m => m.state !== "COOLDOWN").sort((a, b) => fieldDistance(state.me.position, a.position) - fieldDistance(state.me.position, b.position) || a.id.localeCompare(b.id));
+  const monsters = state.monsters.filter(m => m.state !== MONSTER_COOLDOWN_STATE).sort((a, b) => fieldDistance(state.me.position, a.position) - fieldDistance(state.me.position, b.position) || a.id.localeCompare(b.id));
   const renderMonster = (m: State["monsters"][number]) => <button key={m.id}
     class={`field-monster secondary ${(selectedMonsterId ? selectedMonsterId === m.id : selected && sameCell(selected, m.position)) ? "is-selected" : ""}`}
     aria-pressed={selectedMonsterId ? selectedMonsterId === m.id : !!selected && sameCell(selected, m.position)} onClick={() => select(m.position, m.id)}>
-    <span><strong class={`monster-name ${m.disposition === "AGGRESSIVE" ? "is-aggressive" : "is-passive"}`}>{monsterName(localizedMonster(m, locale))}</strong><small>{m.state === "AVAILABLE" ? t('field.available') : m.spectatableBattleId ? t('battle.spectatorTitle') : t('field.unavailable')}</small></span>
+    <span><strong class={`monster-name ${m.disposition === AGGRESSIVE_MONSTER_DISPOSITION ? "is-aggressive" : "is-passive"}`}>{monsterName(localizedMonster(m, locale))}</strong><small>{m.state === MONSTER_AVAILABLE_STATE ? t('field.available') : m.spectatableBattleId ? t('battle.spectatorTitle') : t('field.unavailable')}</small></span>
     <span>{t('field.gridDistance',{count:fieldDistance(state.me.position, m.position)})} <span aria-hidden="true">›</span>
-      {m.state === "AVAILABLE" && <small>{formatEncounterApproachCost(state.map, encounterRoute(state.me.position, m.position, state.map))}</small>}</span>
+      {m.state === MONSTER_AVAILABLE_STATE && <small>{formatEncounterApproachCost(state.map, encounterRoute(state.me.position, m.position, state.map))}</small>}</span>
   </button>;
   const currentWaypointBuildings = state.map.buildings?.filter(currentCityBuilding => currentCityBuilding.facilityKind !== 'residence') ?? [];
   const reservation = state.reservation;

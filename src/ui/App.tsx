@@ -1,9 +1,10 @@
+import {FIELD_TARGET_PREFIX, readFieldPickTargets} from '../client/fieldTarget';
 import {mountWorldRenderer} from './worldRendererLifecycle';
 import {chatSessionKey} from '../client/chatSession';
 import {buildBattleCommand} from '../client/battleCommand';
 import {assertFieldStepAllowed} from './fieldStep';
 import {type BattleOverlayMode, type FieldCommandHandler, GAME_API_PATH, ACTIVE_BATTLE_STATUS, PREPARING_BATTLE_STATUS, BATTLE_ACTION_TYPE, PLAYER_GAME_MODE} from '../client/gameContract';
-import {ENTER_WORLD_PATH, FIELD_MODE, STORY_TRAVEL_ACTION, STORY_COMMAND_PATH} from '../client/travelContract';
+import {isStoryReturnAction, ENTER_WORLD_PATH, FIELD_MODE, STORY_TRAVEL_ACTION, STORY_COMMAND_PATH} from '../client/travelContract';
 import {recoveryGuide} from './recoveryGuide';
 import {rendererFailureNotice} from '../game/rendererFailure';
 import {garamObjective, outsideStoryRegion, garamStep, type StoryReadingBookmark} from '../client/garamStep';
@@ -83,9 +84,6 @@ const client = new Client();
 const transferCommandPaths = new Set<string>([
   ENTER_WORLD_PATH, GAME_API_PATH.transitions, GAME_API_PATH.reserveEncounter, GAME_API_PATH.readyEncounter,
 ]);
-const storyReturnActions = new Set<string>([
-  STORY_TRAVEL_ACTION.returnToObjective, STORY_TRAVEL_ACTION.returnToEncounter,
-]);
 const allowedEquipmentModes: readonly string[] = [PLAYER_GAME_MODE.lobby, FIELD_MODE, PLAYER_GAME_MODE.away];
 let lastFrontendErrorTime = 0;
 function reportFrontendError(currentErrorStage:"terrain-validation"|"renderer-init"|"asset-load"|"runtime",currentErrorValue:unknown,currentMapIdentifier?:string) {
@@ -96,14 +94,6 @@ function reportFrontendError(currentErrorStage:"terrain-validation"|"renderer-in
   const currentErrorMessage=currentErrorObject.message.replace(/https?:\/\/\S+/g,'[주소 제거]').replace(/[\r\n]/g,' ').slice(0,500) || '오류 내용 없음';
   const currentErrorType=/^[A-Za-z][A-Za-z0-9]{0,79}$/.test(currentErrorObject.name)?currentErrorObject.name:'Error';
   void client.request('/v1/client-errors',{stage:currentErrorStage,mapId:currentMapIdentifier || "unknown",errorType:currentErrorType,message:currentErrorMessage}).catch(()=>{});
-}
-
-function readFieldPickTargets(state: State, fallbackMonsterName: string) {
-  return [
-    ...state.monsters.filter(monster => monster.state !== 'COOLDOWN').map(monster => ({id:'monster:'+monster.id,name:monster.name ?? fallbackMonsterName,position:monster.position})),
-    ...state.members.filter(member => member.mode !== PLAYER_GAME_MODE.inBattle).map(member => ({id:'member:'+member.id,name:member.name,position:member.position})),
-    ...(state.map.buildings ?? []).map(building => ({id:'building:'+building.id,name:building.name,position:building.entrance})),
-  ];
 }
 
 export function App() {
@@ -295,7 +285,7 @@ export function App() {
     if (!trackedFieldMonster) {
       setSelected(null);
       setTrackedMonsterId(undefined);
-      setChosenFieldTarget(`monster:${trackedMonsterId}`);
+      setChosenFieldTarget(FIELD_TARGET_PREFIX.monster + trackedMonsterId);
     }
   }, [trackedMonsterId, trackedFieldMonster?.position.column, trackedFieldMonster?.position.row]);
   function clearFieldCandidates() {
@@ -1018,7 +1008,7 @@ export function App() {
               <div ref={selectedFieldCommands} class="field-selected-commands">
               {selectedStoryDestination && storyTravelRoute && !walking && <div class="story-route-summary">
                 <div>
-                {!storyReturnActions.has(state.me.storyPrologue?.objectiveAction ?? '') &&
+                {!isStoryReturnAction(state.me.storyPrologue?.objectiveAction ?? '') &&
                   <strong>{storyTravelLabel}</strong>}
                 {state.me.storyPrologue?.observations?.map(finding => <p key={finding}>{finding}</p>)}
                 <p>{storyRouteSummary(t, state.map, state.me.position, storyTravelRoute)}</p>
@@ -1052,7 +1042,7 @@ export function App() {
               {fieldSelectionExpired && <p role="status">{t('field.targetChanged')}</p>}
               {(!selectedStoryDestination || walking) && <>
               <FieldSelectionHelp currentFieldState={state} selectedFieldPosition={fieldSelectionExpired ? null : activeFieldPosition} />
-              <FieldSelection chosenFieldTarget={trackedMonsterId ? `monster:${trackedMonsterId}` : selectedPickCandidate?.id} chosenTargetName={selectedPickCandidate?.name} state={state} selected={fieldSelectionExpired ? null : activeFieldPosition} disabled={disabled} gameSessionClient={client} now={(clock + serverOffset.current) / 1000}
+              <FieldSelection chosenFieldTarget={trackedMonsterId ? FIELD_TARGET_PREFIX.monster + trackedMonsterId : selectedPickCandidate?.id} chosenTargetName={selectedPickCandidate?.name} state={state} selected={fieldSelectionExpired ? null : activeFieldPosition} disabled={disabled} gameSessionClient={client} now={(clock + serverOffset.current) / 1000}
                 disabledReason={renderFailed ? t('app.reconnectHelp') : !connected ? t('app.connectingHelp') : loading ? t('app.preparingMap') : t('app.processing')}
                 select={selectField} command={command} walking={walking} walk={requestedWalkingDestination => void run(()=>walk(requestedWalkingDestination))} encounter={id => void run(() => approachEncounter(id))}
                 stop={cancelWalking} />
@@ -1139,7 +1129,7 @@ export function App() {
                 setDrawer(null);
               }} openQuestJournal={() => setDrawer("journal")} currentPlayerData={state.me} currentFieldMap={state.map} actionsAreDisabled={disabled || !!walking || !!fieldPlayback}
                 advanceStoryScene={async action => {
-                  if ((action === STORY_TRAVEL_ACTION.arrive || storyReturnActions.has(action)) && state.me.storyPrologue?.destination) {
+                  if ((action === STORY_TRAVEL_ACTION.arrive || isStoryReturnAction(action)) && state.me.storyPrologue?.destination) {
                     const target = state.me.storyPrologue.destination;
                     if (state.map.id !== target.mapId) {
                       setSelectedWorldDestination(target.mapId);

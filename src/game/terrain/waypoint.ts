@@ -1,3 +1,4 @@
+import {FIELD_TARGET_PREFIX} from '../../client/fieldTarget';
 import { FIELD_OCCLUSION_ALPHA } from '@slime/engine/field';
 import {placeExitLabel, waypointLabelBottom} from '../../../packages/field-renderer/town-display';
 import {sheets} from '../animation/ledger.generated';
@@ -57,7 +58,7 @@ export function drawWaypointMarker(currentGameScene:Phaser.Scene,currentDestinat
 
 /** 실제 이동 연출의 발 위치를 사용하므로 서버가 다음 칸을 미리 전송해도 명패가 앞서 움직이지 않는다. */
 export function updateExitLabels(scene: Phaser.Scene, playerId: string) {
- const actorId = 'member:' + playerId;
+ const actorId = FIELD_TARGET_PREFIX.member + playerId;
  const player = scene.children.list.find(child => child instanceof Phaser.GameObjects.Image && child.visible &&
    child.data?.get('actorSelectionIdentifier') === actorId) as Phaser.GameObjects.Image | undefined;
  const camera = scene.cameras.main;

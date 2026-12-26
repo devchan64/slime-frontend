@@ -339,3 +339,30 @@ test('1-23 보호 지점의 선택 단계에서 도착한 플레이어에게 복
   step.objective='생존자에게 답한다';
   assert.match(label(),/생존자에게 답한다/);
 });
+
+test('입구가 겹쳐도 명시적으로 고른 건물만 열고 사라진 대상은 다른 시설로 대체하지 않는다', () => {
+  const currentGameState = createSelectionFixture();
+  Object.assign(currentGameState, {generation: 1, epoch: 1, location: {id: 'city'}});
+  Object.assign(currentGameState.me, {id: 'hero'});
+  const sharedEntrancePosition = {column: 0, row: 0};
+  currentGameState.map.buildings = ['first', 'second:branch'].map((currentBuildingId, currentBuildingIndex) => ({
+    id: currentBuildingId, facilityKind: 'guild', facilityId: currentBuildingId,
+    origin: {column: currentBuildingIndex, row: 1}, width: 1, height: 1, entrance: sharedEntrancePosition,
+  }));
+  function collectBuildingIdentifiers(currentRenderedNode) {
+    if (Array.isArray(currentRenderedNode)) return currentRenderedNode.flatMap(collectBuildingIdentifiers);
+    if (!currentRenderedNode?.props) return [];
+    if (currentRenderedNode.props.currentBuildingDefinition) return [currentRenderedNode.props.currentBuildingDefinition.id];
+    return collectBuildingIdentifiers(currentRenderedNode.props.children);
+  }
+  function selectedBuildingIdentifiers(chosenFieldTarget) {
+    return collectBuildingIdentifiers(FieldSelection({
+      state: currentGameState, selected: sharedEntrancePosition, chosenFieldTarget, disabled: false,
+      walking: null, gameSessionClient: {state: currentGameState},
+    }));
+  }
+  assert.deepEqual(selectedBuildingIdentifiers(undefined), ['first']);
+  assert.deepEqual(selectedBuildingIdentifiers('building:second:branch'), ['second:branch']);
+  assert.deepEqual(selectedBuildingIdentifiers('building:missing'), []);
+  assert.deepEqual(selectedBuildingIdentifiers('monster:first'), []);
+});

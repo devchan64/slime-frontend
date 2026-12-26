@@ -11,3 +11,8 @@ export const STORY_TRAVEL_ACTION = {
   returnToEncounter: 'RETURN_TO_ENCOUNTER',
   returnToObjective: 'RETURN_TO_OBJECTIVE',
 } as const;
+
+export function isStoryReturnAction(currentObjectiveAction?: string | null) {
+  return currentObjectiveAction === STORY_TRAVEL_ACTION.returnToEncounter ||
+    currentObjectiveAction === STORY_TRAVEL_ACTION.returnToObjective;
+}
