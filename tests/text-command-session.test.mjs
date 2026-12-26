@@ -219,3 +219,18 @@ test('같은 계정에서 로그인이 겹쳐도 먼저 시작한 요청이 새 
  await latestLoginResult;
  assert.equal(currentTextClient.tokens.access_token,'new');
 });
+
+test('활동 요청을 기다리던 이전 입력은 새 플레이어의 명령으로 전송하지 않는다',async()=>{
+ const receivedRequestPaths=[];
+ const currentTextClient=new TextClient('http://localhost',{fetcher:async currentRequestUrl=>{
+  receivedRequestPaths.push(new URL(currentRequestUrl).pathname);
+  currentTextClient.tokens={user_id:'second'};
+  currentTextClient.state=createSessionState('second',2);
+  return Response.json({state:currentTextClient.state});
+ }});
+ currentTextClient.tokens={user_id:'first'};
+ currentTextClient.state=createSessionState('first',1);
+ await assert.rejects(currentTextClient.interact('enter'),/세션이 변경/);
+ assert.deepEqual(receivedRequestPaths,['/v1/sessions/activity']);
+ assert.equal(currentTextClient.pendingCommandRequest??null,null);
+});

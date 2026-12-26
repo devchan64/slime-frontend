@@ -2,6 +2,8 @@ export const PLAYER_SESSION_PATHS = {
   session: '/v1/auth/session',
   profile: '/v1/auth/me',
   logout: '/v1/auth/logout',
+  activity: '/v1/sessions/activity',
+  heartbeat: '/v1/sessions/heartbeat',
 };
 export const GAME_STATE_PATH = '/v1/game/state';
 

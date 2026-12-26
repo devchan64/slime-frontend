@@ -220,7 +220,7 @@ export class TextClient {
   }
   async heartbeat() {
     try {
-      await this.request('/v1/sessions/heartbeat', {});
+      await this.request(PLAYER_SESSION_PATHS.heartbeat, {});
       return true;
     } catch (error) {
       // 서버 재기동 중의 연결 실패는 다음 주기에 재시도한다. 세션 거절은 호출자에게 전달한다.
@@ -313,7 +313,9 @@ export class TextClient {
     const input = line.trim();
     if (!input) return null;
     // 터미널의 실제 입력 경로 전용이다. 자동 snapshot/heartbeat에서 호출하지 않는다.
-    await this.request('/v1/sessions/activity', {});
+    const requireOriginalSession = this.captureAccountSessionGuard();
+    await this.request(PLAYER_SESSION_PATHS.activity, {});
+    requireOriginalSession();
     return input === 'help' ? null : this.execute(input);
   }
   captureAccountSessionGuard() {
