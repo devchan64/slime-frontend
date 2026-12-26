@@ -459,7 +459,7 @@ test('겹친 채팅 연결 요청과 승인 후 재요청은 소켓 하나를 �
  const activeGameClient=new Client();
  try {
   globalThis.WebSocket=ChatSocketDouble;globalThis.location={href:'http://localhost/'};
-  activeGameClient.stopped=false;activeGameClient.state={generation:1,epoch:2,location:{id:'map:meadow',chatRoomId:'map:meadow'}};
+  activeGameClient.stopped=false;activeGameClient.state={me:{id:'review-player'},generation:1,epoch:2,location:{id:'map:meadow',chatRoomId:'map:meadow'}};
   activeGameClient.request=()=>{issuedTicketCount++;return new Promise(resolveTicketRequest=>finishTicketRequest=resolveTicketRequest);};
   const firstConnectionRequest=activeGameClient.connectChat();
   const secondConnectionRequest=activeGameClient.connectChat();
@@ -488,7 +488,7 @@ test('연결 취소 이후 늦게 도착한 채팅 티켓으로 소켓을 만들
  const activeGameClient=new Client();
  try {
   globalThis.WebSocket=ChatSocketDouble;globalThis.location={href:'http://localhost/'};
-  activeGameClient.stopped=false;activeGameClient.state={generation:1,epoch:2,location:{id:'map:meadow',chatRoomId:'map:meadow'}};
+  activeGameClient.stopped=false;activeGameClient.state={me:{id:'review-player'},generation:1,epoch:2,location:{id:'map:meadow',chatRoomId:'map:meadow'}};
   activeGameClient.request=()=>new Promise(resolveTicketRequest=>finishTicketRequest=resolveTicketRequest);
   const pendingChatRequest=activeGameClient.connectChat();
   activeGameClient.disconnectChat();
@@ -691,7 +691,7 @@ for(const currentFailureKind of ['timeout','error','invalid-frame']){
   try{
    globalThis.WebSocket=SilentCloseSocket;globalThis.location={href:'http://localhost/'};
    currentGameClient.stopped=false;
-   currentGameClient.state={generation:1,epoch:2,location:{id:'room',chatRoomId:'room'}};
+   currentGameClient.state={me:{id:'review-player'},generation:1,epoch:2,location:{id:'room',chatRoomId:'room'}};
    currentGameClient.request=async()=>({ticket:'ticket'});
    currentGameClient.onChat=currentChatMessages=>currentMessages.push(currentChatMessages);
    const currentPendingConnection=currentGameClient.connectChat();
@@ -1108,4 +1108,33 @@ test('개발 프록시에서는 실시간 티켓만 짧게 기다리고 일반 �
  await client.request('/v1/realtime/tickets',{});
  await client.request('/v1/world/enter',{});
  assert.deepEqual(deadlines,[5000,30000]);
+});
+
+test('장면 마무리 중 상태가 갱신돼도 같은 완료 요청만 한 번 다시 보낸다', async () => {
+ const path = '/v1/game/story/prologue';
+ const step = {sceneId:'CS-GARAM-SC0070',stepId:'end',op:'complete',status:'WAIT_EVENT',requestId:'end-70',action:'CONFIRM'};
+ for (const change of [{}, {requestId:'other'}, {op:'battle'}, {action:'OTHER'}, {status:'COMPLETED'}]) {
+  const client = new Client();
+  const before = {generation:1,epoch:1,location:{id:'city'},me:{id:'a',mode:'FIELD',version:2,storyPrologue:step,position:{column:17,row:17}}};
+  const latest = structuredClone(before);
+  latest.me.version++;
+  Object.assign(latest.me.storyPrologue,change);
+  client.state=before;
+  client.accept=state=>{client.state=state;};
+  const calls=[];
+  client.request=async(url,body)=>{
+   if(url==='/v1/game/state')return latest;
+   calls.push(body);
+   if(calls.length===1)throw new ApiError('STALE_STATE','갱신 필요',409);
+   return {state:latest};
+  };
+  const pending=client.command(path,{stepRequestId:step.requestId,action:step.action});
+  if(Object.keys(change).length){
+   await assert.rejects(pending,e=>e.code==='STALE_STATE');
+   assert.equal(calls.length,1);
+  }else{
+   await pending;
+   assert.deepEqual(calls,[calls[0],{...calls[0],expectedVersion:3}]);
+  }
+ }
 });

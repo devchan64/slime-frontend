@@ -22,6 +22,7 @@ const selectionChanged = {
 };
 
 const BATTLE_PATH_SEGMENT = '/battle/';
+const STORY_COMPLETION = {op:'complete', status:'WAIT_EVENT', action:'CONFIRM'} as const;
 
 // 본문 수신이 끊겨도 조회는 반복할 수 있다. 세션 생성은 연결 자체가 거부된 경우만 반복한다.
 function canRetryProxyRequest(requestApiPath: string, requestHttpMethod: string | undefined, requestFailureCause: unknown) {
@@ -61,10 +62,15 @@ function canRepeatSelection(path:string, body:Record<string,unknown>, before:Sta
   if (path === ENTER_WORLD_PATH) return Object.keys(body).length === 0;
   const prior = garamStep(before.me.storyPrologue);
   const current = garamStep(latest.me.storyPrologue);
-  return path === STORY_COMMAND_PATH && !!current?.requestId &&
-    current.requestId === body.stepRequestId && prior?.requestId === current.requestId &&
-    current.sceneId === prior.sceneId && current.stepId === prior.stepId &&
-    current.options?.some(option => option.id === body.action) === true;
+  if (path !== STORY_COMMAND_PATH || !current?.requestId || current.requestId !== body.stepRequestId ||
+      prior?.requestId !== current.requestId || current.sceneId !== prior.sceneId || current.stepId !== prior.stepId)
+    return false;
+  // 장면 마무리에는 선택지 목록이 없다. 갱신 전후 모두 같은 종료 확인인 경우에만 재시도한다.
+  if (prior.op === STORY_COMPLETION.op || current.op === STORY_COMPLETION.op) {
+    return body.action === STORY_COMPLETION.action && [prior, current].every(step =>
+      step.op === STORY_COMPLETION.op && step.status === STORY_COMPLETION.status && step.action === STORY_COMPLETION.action);
+  }
+  return current.options?.some(option => option.id === body.action) === true;
 }
 
 const API_BASE =
