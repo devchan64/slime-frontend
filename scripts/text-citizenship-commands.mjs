@@ -1,3 +1,4 @@
+import {guildFacilityPaths} from '../src/client/facility-trade-paths.mjs';
 import {validateCitizenshipSummary} from '../src/client/citizenship-summary-validation.mjs';
 // 시민권 발급은 길드 현장 견적을 확인한 뒤 기존 명령 계약으로 확정한다.
 const CITIZENSHIP_IDENTIFIER_PATTERN=/^[a-z][a-z0-9-]{0,99}$/;
@@ -25,11 +26,11 @@ export async function executeCitizenshipCommand(currentTextClient,currentCommand
  if(!currentGuildEntry||currentGameState.me.mode!=='FIELD'||currentGameState.battle||currentGameState.reservation
   ||currentGameState.me.position?.column!==currentGuildEntry.entrance.column||currentGameState.me.position?.row!==currentGuildEntry.entrance.row)throw new Error('전투·조우를 종료하고 해당 모험가 길드 입구로 이동하세요.');
  const currentQuoteContext=captureCitizenshipContext(currentGameState);
- const currentRequestPrefix='/v1/game/guilds/'+encodeURIComponent(currentFacilityIdentifier)+'/citizenship-';
+ const currentGuildPaths = guildFacilityPaths(currentFacilityIdentifier);
  if(currentActionName==='quote'){
   currentTextClient.citizenshipQuote=null;
   const currentRequestStarted=performance.now();
-  const currentQuoteData=await currentTextClient.request(currentRequestPrefix+'quote');
+  const currentQuoteData=await currentTextClient.request(currentGuildPaths.citizenshipQuote);
   if(!currentQuoteData||Object.keys(currentQuoteData).sort().join(',')!==CITIZENSHIP_QUOTE_FIELDS
    ||currentQuoteData.cityId!==currentGameState.map.id||(!Number.isSafeInteger(currentQuoteData.priceP)||currentQuoteData.priceP<100||currentQuoteData.priceP>300)
    ||!Number.isSafeInteger(currentQuoteData.policyVersion)||currentQuoteData.policyVersion<1
@@ -41,7 +42,7 @@ export async function executeCitizenshipCommand(currentTextClient,currentCommand
  const currentSavedQuote=currentTextClient.citizenshipQuote;
  if(!currentSavedQuote||currentSavedQuote.context!==currentQuoteContext||currentSavedQuote.facilityId!==currentFacilityIdentifier||performance.now()>=currentSavedQuote.deadline)throw new Error('유효한 견적이 없습니다. citizenship quote 길드ID로 먼저 확인하세요.');
  currentTextClient.citizenshipQuote=null;
- return currentTextClient.command(currentRequestPrefix+'purchases',{policyVersion:currentSavedQuote.data.policyVersion,priceP:currentSavedQuote.data.priceP,quotedExpiresAt:currentSavedQuote.data.expiresAt});
+ return currentTextClient.command(currentGuildPaths.citizenshipPurchases,{policyVersion:currentSavedQuote.data.policyVersion,priceP:currentSavedQuote.data.priceP,quotedExpiresAt:currentSavedQuote.data.expiresAt});
 }
 
 const CITIZENSHIP_STATUS_LABELS={PENDING:'발급 전',VALID:'유효',EXPIRED:'만료'};

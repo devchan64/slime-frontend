@@ -1,3 +1,4 @@
+import {guildFacilityPaths} from '../client/facility-trade-paths.mjs';
 import {captureFacilitySessionContext,matchesFacilitySessionContext} from '../client/facilitySessionContext';
 import {useEffect,useRef,useState} from 'preact/hooks';
 import type {Client} from '../client/api';
@@ -19,13 +20,14 @@ export function CitizenshipPricePanel({gameSessionClient,currentFacilityIdentifi
   const pendingRequestReference=useRef(false);
   const originalPurchaseReference=useRef<Record<string,unknown>|null>(null);
   const originalSessionReference=useRef(captureFacilitySessionContext(gameSessionClient));
+  const currentGuildPaths = guildFacilityPaths(currentFacilityIdentifier);
   function citizenshipSessionMatches(){return activePanelReference.current&&matchesFacilitySessionContext(gameSessionClient,originalSessionReference.current);}
   async function requestCitizenshipPrice(){
     if(actionsAreDisabled||pendingRequestReference.current||!citizenshipSessionMatches())return;
     pendingRequestReference.current=true;setCurrentRequestPending(true);setCurrentPriceNotice('');setCurrentPriceQuote(null);
     const currentRequestStarted=performance.now();
     try{
-      const currentReceivedQuote=parseCitizenshipPriceQuote(await gameSessionClient.request(`/v1/game/guilds/${encodeURIComponent(currentFacilityIdentifier)}/citizenship-quote`),originalSessionReference.current.map!);
+      const currentReceivedQuote=parseCitizenshipPriceQuote(await gameSessionClient.request(currentGuildPaths.citizenshipQuote),originalSessionReference.current.map!);
       if(citizenshipSessionMatches()){
         // 브라우저 시계 대신 단조 시각을 쓰고 왕복 지연을 포함해 보수적으로 만료시킨다.
         const currentQuoteDeadline=currentRequestStarted+(currentReceivedQuote.expiresAt-currentReceivedQuote.serverTime)*1000;
@@ -44,7 +46,7 @@ export function CitizenshipPricePanel({gameSessionClient,currentFacilityIdentifi
       policyVersion:currentPriceQuote.policyVersion,priceP:currentPriceQuote.price,quotedExpiresAt:currentPriceQuote.quotedExpiresAt};
     originalPurchaseReference.current=currentOriginalRequest;
     try{
-      const currentPurchaseResponse=await gameSessionClient.request(`/v1/game/guilds/${encodeURIComponent(currentFacilityIdentifier)}/citizenship-purchases`,currentOriginalRequest);
+      const currentPurchaseResponse=await gameSessionClient.request(currentGuildPaths.citizenshipPurchases,currentOriginalRequest);
       validateCitizenshipPurchaseReceipt(currentPurchaseResponse.receipt,currentOriginalRequest,currentFacilityIdentifier,originalSessionReference.current.map!);
       if(!citizenshipSessionMatches())return;
       gameSessionClient.accept(currentPurchaseResponse.state);

@@ -1,3 +1,4 @@
+import {travelerPermitPaths} from '../client/facility-trade-paths.mjs';
 import {captureFacilitySessionContext,matchesFacilitySessionContext} from '../client/facilitySessionContext';
 import {useEffect,useRef,useState} from 'preact/hooks';
 import type {Client} from '../client/api';
@@ -25,6 +26,7 @@ export function TravelerPermitPanel({gameSessionClient,currentGuardDefinition,ac
   const pendingRequestReference=useRef(false);
   const originalPurchaseReference=useRef<Record<string,unknown>|null>(null);
   const originalSessionReference=useRef(captureFacilitySessionContext(gameSessionClient));
+  const currentPermitPaths = travelerPermitPaths(currentGuardDefinition.id);
   function travelerSessionMatches(){return activePanelReference.current&&matchesFacilitySessionContext(gameSessionClient,originalSessionReference.current);}
   async function requestTravelerPrice(){
     if(quoteBlocked||actionsAreDisabled||pendingRequestReference.current||originalPurchaseReference.current||!travelerSessionMatches())return;
@@ -33,7 +35,7 @@ export function TravelerPermitPanel({gameSessionClient,currentGuardDefinition,ac
     const currentPlayerVersion=gameSessionClient.state!.me.version;
     try{
       const currentPaymentSelection = budget.payment;
-      const currentRequestPath=`/v1/game/guard-centers/${encodeURIComponent(currentGuardDefinition.id)}/traveler-permit-${currentPaymentSelection?'barter-quote':'quote'}`;
+      const currentRequestPath=currentPaymentSelection ? currentPermitPaths.barter : currentPermitPaths.quote;
       const currentResponseValue=await gameSessionClient.request(currentRequestPath,currentPaymentSelection);
       const currentReceivedQuote: ReturnType<typeof parseTravelerPermitQuote> & {payment?:TravelerBarterPayment}=currentPaymentSelection
         ?parseTravelerBarterQuote(currentResponseValue,currentGuardDefinition,currentPaymentSelection):parseTravelerPermitQuote(currentResponseValue,currentGuardDefinition);
@@ -57,7 +59,7 @@ export function TravelerPermitPanel({gameSessionClient,currentGuardDefinition,ac
       policyVersion:currentPriceQuote.policyVersion,priceP:currentPriceQuote.price,quotedExpiresAt:currentPriceQuote.quotedExpiresAt,...(currentPriceQuote.payment?{payment:currentPriceQuote.payment}:{})};
     originalPurchaseReference.current=currentOriginalRequest;
     try{
-      const currentPurchaseResponse=await gameSessionClient.request(`/v2/game/guard-centers/${encodeURIComponent(currentGuardDefinition.id)}/traveler-permit-purchases`,currentOriginalRequest);
+      const currentPurchaseResponse=await gameSessionClient.request(currentPermitPaths.purchases,currentOriginalRequest);
       validateTravelerPurchaseReceipt(currentPurchaseResponse.receipt,currentOriginalRequest,currentGuardDefinition,originalSessionReference.current.playerId!);
       if(currentPurchaseResponse.state?.me?.id!==originalSessionReference.current.playerId || currentPurchaseResponse.state?.generation!==originalSessionReference.current.generation) throw new Error("발급 응답의 플레이어·세션이 다릅니다.");
       if(!travelerSessionMatches())return;

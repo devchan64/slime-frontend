@@ -22,6 +22,7 @@ import {executeSubstituteHuntCommand} from './text-substitute-hunts.mjs';
 import {executeParcelCommand} from './text-parcel-commands.mjs';
 import {executeCostumeReadCommand} from './text-costume-catalog.mjs';
 import {executeNpcCommand,executeTimedEventJournal} from './text-npc-commands.mjs';
+import {travelerPermitPaths} from '../src/client/facility-trade-paths.mjs';
 import {executeGuildSaleCommand} from './text-guild-sales.mjs';
 import {executeCitizenshipCommand,formatCitizenshipSummary} from './text-citizenship-commands.mjs';
 import {executeProcessingCommand} from './text-processing-commands.mjs';
@@ -315,14 +316,14 @@ export class TextClient {
       if(!['quote','barter','buy'].includes(args[0]))throw new Error('permit quote 경비센터ID 또는 permit buy 경비센터ID로 입력하세요.');
       const currentGuardEntry=requireTravelerGuardPresence(this.state,args[1]);
       const currentQuoteContext=captureTravelerQuoteContext(this.state);
-      const currentEndpointPrefix='/v1/game/guard-centers/'+encodeURIComponent(currentGuardEntry.id);
+      const currentPermitPaths = travelerPermitPaths(currentGuardEntry.id);
       if(args[0]==='quote'||args[0]==='barter'){
         this.travelerPermitQuote=null;
         const currentRequestStarted=performance.now();
         const currentPaymentSelection=args[0]==='barter'?parseTravelerBarterSelection(args):null;
         const currentQuoteResponse=currentPaymentSelection
-          ?validateTravelerBarterQuote(await this.request(currentEndpointPrefix+'/traveler-permit-barter-quote',currentPaymentSelection),currentGuardEntry,currentPaymentSelection)
-          :validateTravelerQuoteResponse(await this.request(currentEndpointPrefix+'/traveler-permit-quote'),currentGuardEntry);
+          ?validateTravelerBarterQuote(await this.request(currentPermitPaths.barter,currentPaymentSelection),currentGuardEntry,currentPaymentSelection)
+          :validateTravelerQuoteResponse(await this.request(currentPermitPaths.quote),currentGuardEntry);
         if(captureTravelerQuoteContext(this.state)!==currentQuoteContext)throw new Error('견적 조회 중 플레이어·위치가 변경되었습니다.');
         this.travelerPermitQuote={quote:currentQuoteResponse,context:currentQuoteContext,receivedAt:currentRequestStarted};
         return (currentQuoteResponse.payment?formatTravelerBarterPayment(currentQuoteResponse.payment)+'\n':'')+'여행자증명서 5P · 현실 7일 · 견적 유효 '+(currentQuoteResponse.expiresAt-currentQuoteResponse.serverTime)+'초 · 발급 확정: permit buy '+currentGuardEntry.id;
@@ -332,7 +333,7 @@ export class TextClient {
         || performance.now()-currentStoredQuote.receivedAt>=(currentStoredQuote.quote.expiresAt-currentStoredQuote.quote.serverTime)*1000)
         throw new Error('유효한 견적이 없습니다. permit quote 경비센터ID로 먼저 확인하세요.');
       this.travelerPermitQuote=null;
-      return this.command('/v2/game/guard-centers/'+encodeURIComponent(currentGuardEntry.id)+'/traveler-permit-purchases',{policyVersion:currentStoredQuote.quote.policyVersion,priceP:currentStoredQuote.quote.priceP,quotedExpiresAt:currentStoredQuote.quote.expiresAt,...(currentStoredQuote.quote.payment?{payment:currentStoredQuote.quote.payment}:{})});
+      return this.command(currentPermitPaths.purchases,{policyVersion:currentStoredQuote.quote.policyVersion,priceP:currentStoredQuote.quote.priceP,quotedExpiresAt:currentStoredQuote.quote.expiresAt,...(currentStoredQuote.quote.payment?{payment:currentStoredQuote.quote.payment}:{})});
     }
     if (name === 'channels') {
       arity(0);

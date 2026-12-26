@@ -1,3 +1,4 @@
+import {guildFacilityPaths, guildSaleResultPath} from '../client/facility-trade-paths.mjs';
 import {captureFacilitySessionContext,matchesFacilitySessionContext} from '../client/facilitySessionContext';
 import {useEffect,useRef,useState} from 'preact/hooks';
 import type {Client} from '../client/api';
@@ -21,7 +22,7 @@ export function GuildTradePanel({gameSessionClient,currentFacilityIdentifier,act
   const pendingGuildReference=useRef(false);
   const originalSaleReference=useRef<Record<string,unknown>|null>(null);
   const originalSessionReference=useRef(captureFacilitySessionContext(gameSessionClient));
-  const currentRequestBase=`/v1/game/guilds/${encodeURIComponent(currentFacilityIdentifier)}`;
+  const currentGuildPaths = guildFacilityPaths(currentFacilityIdentifier);
   function guildSessionMatches(){return activeGuildReference.current&&matchesFacilitySessionContext(gameSessionClient,originalSessionReference.current);}
   async function runGuildRequest(currentRequestAction:()=>Promise<void>){
     if(actionsAreDisabled||pendingGuildReference.current||!guildSessionMatches())return;
@@ -30,11 +31,11 @@ export function GuildTradePanel({gameSessionClient,currentFacilityIdentifier,act
     finally{pendingGuildReference.current=false;if(guildSessionMatches())setGuildRequestPending(false);}
   }
   async function loadGuildMaterials(){
-    const currentReceivedCatalog=parseGuildMaterialCatalog(await gameSessionClient.request(`${currentRequestBase}/materials`));
+    const currentReceivedCatalog=parseGuildMaterialCatalog(await gameSessionClient.request(currentGuildPaths.materials));
     if(guildSessionMatches()){setCurrentMaterialCatalog(currentReceivedCatalog);setCurrentMaterialIdentifier('');setCurrentSaleQuantity(1);setCurrentSaleQuote(null);originalSaleReference.current=null;}
   }
   async function requestGuildQuote(){await runGuildRequest(async()=>{
-    const currentReceivedQuote=parseGuildMaterialQuote(await gameSessionClient.request(`${currentRequestBase}/material-quote?materialId=${encodeURIComponent(currentMaterialIdentifier)}&quantity=${currentSaleQuantity}`),currentMaterialIdentifier,currentSaleQuantity);
+    const currentReceivedQuote=parseGuildMaterialQuote(await gameSessionClient.request(currentGuildPaths.materialQuote(currentMaterialIdentifier, currentSaleQuantity)),currentMaterialIdentifier,currentSaleQuantity);
     if(guildSessionMatches()){setCurrentSaleQuote(currentReceivedQuote);originalSaleReference.current={requestId:crypto.randomUUID(),expectedVersion:currentReceivedQuote.playerVersion,
       materialId:currentReceivedQuote.materialId,quantity:currentReceivedQuote.quantity,policyVersion:currentReceivedQuote.policyVersion,unitPriceP:currentReceivedQuote.unitPriceP};}
   });}
@@ -44,7 +45,7 @@ export function GuildTradePanel({gameSessionClient,currentFacilityIdentifier,act
     let currentConfirmedReceipt=false;
     if(guildSaleUncertain){
       try{
-        const currentStoredReceipt=await gameSessionClient.request(`/v1/game/guild-sales/${currentOriginalRequest.requestId}`);
+        const currentStoredReceipt=await gameSessionClient.request(guildSaleResultPath(String(currentOriginalRequest.requestId)));
         validateGuildSaleReceipt(currentStoredReceipt,currentOriginalRequest,currentFacilityIdentifier);currentConfirmedReceipt=true;
       }catch(currentRecoveryError){
         if(!(currentRecoveryError instanceof ApiError&&currentRecoveryError.status===404&&currentRecoveryError.code==='GUILD_SALE_NOT_FOUND'))throw currentRecoveryError;
@@ -53,7 +54,7 @@ export function GuildTradePanel({gameSessionClient,currentFacilityIdentifier,act
     }
     if(!currentConfirmedReceipt){
       try{
-        const currentSaleResponse=await gameSessionClient.request(`${currentRequestBase}/material-sales`,currentOriginalRequest);
+        const currentSaleResponse=await gameSessionClient.request(currentGuildPaths.materialSales,currentOriginalRequest);
         validateGuildSaleReceipt(currentSaleResponse.receipt,currentOriginalRequest,currentFacilityIdentifier);
         if(!guildSessionMatches())return;
         gameSessionClient.accept(currentSaleResponse.state);

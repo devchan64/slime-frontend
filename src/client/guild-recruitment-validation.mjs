@@ -1,9 +1,9 @@
+import {guildFacilityPaths} from './facility-trade-paths.mjs';
+
 export const GUILD_RECRUITMENT_PATH = '/v1/game/guild-recruitments';
-const GUILD_FACILITY_PREFIX = '/v1/game/guilds/';
-const GUILD_REGISTRATION_SUFFIX = '/registration';
 
 export function guildRegistrationPath(currentFacilityIdentifier) {
-  return GUILD_FACILITY_PREFIX + encodeURIComponent(currentFacilityIdentifier) + GUILD_REGISTRATION_SUFFIX;
+  return guildFacilityPaths(currentFacilityIdentifier).registration;
 }
 
 // 변경 직후에는 영수증보다 오래된 목록으로 등록 여부를 되돌리지 않는다.
