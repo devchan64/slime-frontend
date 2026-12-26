@@ -68,3 +68,16 @@ test('과거 대여 원본 ID를 읽되 예약된 전투 ID는 거절한다',()=
  page.entries[0].sourcePlayerId='story:mire';
  assert.throws(()=>parseBorrowedLoanPage(page));
 });
+
+test('추가 대여 페이지가 앞선 계약이나 커서를 반복하면 기존 목록을 유지한다',()=>{
+  const firstLoanPage=createLoanResponse();
+  const previousLoanIds=new Set(['loan-one']);
+  const followingLoanPage=createLoanResponse();
+  assert.throws(()=>parseBorrowedLoanPage(followingLoanPage,previousLoanIds,'loan-one'),/대여/);
+  followingLoanPage.entries[0].id='loan-two';
+  followingLoanPage.nextCursor='loan-one';
+  assert.throws(()=>parseBorrowedLoanPage(followingLoanPage,previousLoanIds,'loan-one'),/대여/);
+  followingLoanPage.nextCursor=null;
+  assert.equal(parseBorrowedLoanPage(followingLoanPage,previousLoanIds,'loan-one').entries[0].id,'loan-two');
+  assert.deepEqual([...previousLoanIds],firstLoanPage.entries.map(currentLoanEntry=>currentLoanEntry.id));
+});

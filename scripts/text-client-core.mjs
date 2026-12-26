@@ -1,4 +1,5 @@
-import {resolveBorrowedLoanSource} from '../src/client/party-candidate-validation.mjs';
+import {validateBorrowedLoanSummary} from '../src/client/borrowed-loan-summary.mjs';
+import {resolveBorrowedLoanSource, PARTY_CANDIDATE_SOURCE} from '../src/client/party-candidate-validation.mjs';
 import {requestCognitoTokens} from '../src/client/cognito-tokens.mjs';
 import {executeDeveloperCommand} from './text-developer-commands.mjs';
 import {executeDirectMessageCommand} from './text-direct-messages.mjs';
@@ -250,19 +251,22 @@ export class TextClient {
     await this.request('/v1/sessions/activity', {});
     return input === 'help' ? null : this.execute(input);
   }
+  captureAccountSessionGuard() {
+    const originalAccountTokens = this.tokens;
+    const originalPlayerIdentifier = this.state?.me.id;
+    const originalPlayerGeneration = this.state?.generation;
+    return () => {
+      if (this.tokens !== originalAccountTokens || this.state?.me.id !== originalPlayerIdentifier
+        || this.state?.generation !== originalPlayerGeneration) {
+        throw new Error('요청 중 세션이 변경되었습니다. 현재 계정에서 다시 조회하세요.');
+      }
+    };
+  }
+
   async executeRewardCommand(currentRewardArguments) {
     if (currentRewardArguments.length > 1) throw new Error('rewards [다음커서] 또는 rewards claim-all을 입력하세요.');
     const currentRewardArgument = currentRewardArguments[0];
-    const originalRewardTokens = this.tokens;
-    const originalPlayerIdentifier = this.state?.me.id;
-    const originalPlayerGeneration = this.state?.generation;
-    const requireRewardSession = () => {
-      if (this.tokens !== originalRewardTokens || this.state?.me.id !== originalPlayerIdentifier
-        || this.state?.generation !== originalPlayerGeneration) {
-        throw new Error('보관함 요청 중 세션이 변경되었습니다. 현재 계정의 보관함을 다시 조회하세요.');
-      }
-    };
-
+    const requireRewardSession = this.captureAccountSessionGuard();
     if (currentRewardArgument === CLAIM_ALL_REWARDS_COMMAND) {
       const receivedClaimResult = await this.request(CLAIM_ALL_REWARDS_PATH, {});
       requireRewardSession();
@@ -453,7 +457,10 @@ export class TextClient {
       if(args[0]==='remove'){arity(2);return removeBorrowedParticipant(this,args[1]);}
       if(args[0]==='participation'){arity(1);return readBorrowedParticipation(this);}
       if (args.length > 1) throw new Error('loans 또는 loans 다음커서로 입력하세요.');
-      return formatBorrowedLoanPage(await this.request(borrowedLoansPath(args[0])));
+      const requireLoanSession = this.captureAccountSessionGuard();
+      const receivedLoanPage = await this.request(borrowedLoansPath(args[0]));
+      requireLoanSession();
+      return formatBorrowedLoanPage(receivedLoanPage, args[0]);
     }
     if (['enter', 'away', 'resume'].includes(name)) { arity(0); return this.command(`/v1/world/${name}`); }
     if (name === 'create') { arity(1); return this.command('/v2/players/me', { nickname: args[0] }); }
@@ -522,21 +529,11 @@ export function formatState(state) {
 }
 
 
-export function formatBorrowedLoanPage(receivedLoanPage) {
-  if (!receivedLoanPage || !Number.isFinite(receivedLoanPage.serverTime) || !Array.isArray(receivedLoanPage.entries)
-      || !(receivedLoanPage.nextCursor === null || typeof receivedLoanPage.nextCursor === 'string')) {
-    throw new Error('대여 목록 응답 형식이 올바르지 않습니다.');
-  }
+export function formatBorrowedLoanPage(receivedLoanPage, requestedLoanCursor) {
+  validateBorrowedLoanSummary(receivedLoanPage, undefined, requestedLoanCursor);
   const renderedLoanLines = receivedLoanPage.entries.map(receivedLoanEntry => {
-    if (!receivedLoanEntry || typeof receivedLoanEntry.name !== 'string' || typeof receivedLoanEntry.id !== 'string'
-        || !Number.isSafeInteger(receivedLoanEntry.hp) || !Number.isSafeInteger(receivedLoanEntry.maxHp)
-        || receivedLoanEntry.hp < 0 || receivedLoanEntry.maxHp <= 0 || receivedLoanEntry.hp > receivedLoanEntry.maxHp
-        || ('healthRecoveryPending' in receivedLoanEntry && typeof receivedLoanEntry.healthRecoveryPending !== 'boolean')
-        || !Number.isFinite(receivedLoanEntry.expiresAt) || typeof receivedLoanEntry.inBattle !== 'boolean') {
-      throw new Error('대여 파티원 정보가 올바르지 않습니다.');
-    }
     const remainingLoanMinutes = Math.max(0, Math.floor((receivedLoanEntry.expiresAt - receivedLoanPage.serverTime) / 60));
-    return receivedLoanEntry.id + ' ' + receivedLoanEntry.name + (resolveBorrowedLoanSource(receivedLoanEntry.sourcePlayerId,receivedLoanEntry.sourceKind)==='GUILD'?' (NPC)':'') + ' | HP ' + receivedLoanEntry.hp + '/' + receivedLoanEntry.maxHp
+    return receivedLoanEntry.id + ' ' + receivedLoanEntry.name + (resolveBorrowedLoanSource(receivedLoanEntry.sourcePlayerId,receivedLoanEntry.sourceKind)===PARTY_CANDIDATE_SOURCE.guild?' (NPC)':'') + ' | HP ' + receivedLoanEntry.hp + '/' + receivedLoanEntry.maxHp
       + ' | ' + (receivedLoanEntry.inBattle ? '전투 참가 중' : '대여 유지 중')
       + (receivedLoanEntry.healthRecoveryPending ? ' | 전투불능 회복 대기 · 최대 HP 50% 이상 회복 전 이동 불가' : '')
       + ' | ' + (receivedLoanEntry.expiresAt <= receivedLoanPage.serverTime ? '대여 만료' : '남은 기간 ' + remainingLoanMinutes + '분');

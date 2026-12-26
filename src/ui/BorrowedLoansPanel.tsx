@@ -1,4 +1,5 @@
 import {createPositionIdentity} from '../client/positionIdentity';
+import {PARTY_CANDIDATE_SOURCE} from '../client/party-candidate-validation.mjs';
 import {borrowedLoansPath} from '../client/party-formation-paths.mjs';
 import {FIELD_MODE} from '../client/travelContract';
 import { PartyFormationPanel } from './PartyFormationPanel';
@@ -19,20 +20,27 @@ export function BorrowedLoansPanel({gameSessionClient, actionsAreDisabled}: {gam
   const loanClockAnchor = useRef(performance.now());
   const activePanelReference = useRef(false);
   const pendingLoanRequest = useRef(false);
-  const initialSessionReference = useRef({owner: gameSessionClient.tokens?.user_id, generation: gameSessionClient.state?.generation});
+  const initialSessionReference = useRef({
+    owner: gameSessionClient.tokens?.user_id, generation: gameSessionClient.state?.generation,
+    playerId: gameSessionClient.state?.me.id,
+  });
   function panelSessionMatches() {
     return activePanelReference.current && gameSessionClient.tokens?.user_id === initialSessionReference.current.owner
-      && gameSessionClient.state?.generation === initialSessionReference.current.generation;
+      && gameSessionClient.state?.generation === initialSessionReference.current.generation
+      && gameSessionClient.state?.me.id === initialSessionReference.current.playerId;
   }
   async function loadLoanPage(afterLoanIdentifier?: string) {
     if (pendingLoanRequest.current || !panelSessionMatches()) return;
     pendingLoanRequest.current = true; setIsLoanLoading(true); setCurrentLoanNotice('');
     try {
-      const receivedLoanPage = parseBorrowedLoanPage(await gameSessionClient.request(borrowedLoansPath(afterLoanIdentifier)));
+      const receivedLoanResponse = await gameSessionClient.request(borrowedLoansPath(afterLoanIdentifier));
       if (!panelSessionMatches()) return;
-      loanClockAnchor.current = performance.now(); setLoanClockValue(loanClockAnchor.current);
-      setStoredLoanPage(previousLoanPage => ({...receivedLoanPage, entries: afterLoanIdentifier
-        ? [...(previousLoanPage?.entries ?? []), ...receivedLoanPage.entries] : receivedLoanPage.entries}));
+      const previousLoanEntries = afterLoanIdentifier ? storedLoanPage?.entries ?? [] : [];
+      const previousLoanIds = new Set(previousLoanEntries.map(currentLoanEntry => currentLoanEntry.id));
+      const receivedLoanPage = parseBorrowedLoanPage(receivedLoanResponse, previousLoanIds, afterLoanIdentifier);
+      loanClockAnchor.current = performance.now();
+      setLoanClockValue(loanClockAnchor.current);
+      setStoredLoanPage({...receivedLoanPage, entries: [...previousLoanEntries, ...receivedLoanPage.entries]});
     } catch (loanRequestError) { if (panelSessionMatches()) setCurrentLoanNotice(loanRequestError as Error); }
     finally { pendingLoanRequest.current = false; if (panelSessionMatches()) setIsLoanLoading(false); }
   }
@@ -54,7 +62,7 @@ export function BorrowedLoansPanel({gameSessionClient, actionsAreDisabled}: {gam
     <ul class="bag-items">{storedLoanPage?.entries.map(storedLoanEntry => {
       const remainingLoanSeconds = calculateLoanRemainingSeconds(storedLoanEntry.expiresAt, storedLoanPage.serverTime, loanClockValue - loanClockAnchor.current);
       return <li key={storedLoanEntry.id}>
-        <strong>{storedLoanEntry.sourceKind==='GUILD'?translateLoanText('formation.noviceName'):storedLoanEntry.name}</strong>
+        <strong>{storedLoanEntry.sourceKind===PARTY_CANDIDATE_SOURCE.guild?translateLoanText('formation.noviceName'):storedLoanEntry.name}</strong>
         <p>{translateLoanText(storedLoanEntry.partyCpStatus?LOAN_CP_STATUS_LABELS[storedLoanEntry.partyCpStatus]:'loans.cpUnknown')}</p>
         <p>{translateLoanText('loans.health', {current: storedLoanEntry.hp, maximum: storedLoanEntry.maxHp})}</p>
         {storedLoanEntry.healthRecoveryPending && <p class="is-warning">{translateLoanText('loans.recoveryPending')}</p>}

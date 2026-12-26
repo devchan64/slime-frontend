@@ -53,12 +53,14 @@ export function PartyFormationPanel({gameSessionClient,currentFacilityIdentifier
     }
 
     const currentLoanEntries: BorrowedLoanEntry[] = [];
+    const previousLoanIds = new Set<string>();
     const currentVisitedCursors = new Set<string>();
     let currentLoanCursor: string | null = null;
     do {
       const currentLoanResponse = await gameSessionClient.request(borrowedLoansPath(currentLoanCursor));
       if (!formationSessionMatches()) return;
-      const currentLoanPage = parseBorrowedLoanPage(currentLoanResponse);
+      const currentLoanPage = parseBorrowedLoanPage(currentLoanResponse, previousLoanIds, currentLoanCursor);
+      for (const currentLoanEntry of currentLoanPage.entries) previousLoanIds.add(currentLoanEntry.id);
       currentLoanEntries.push(...currentLoanPage.entries);
       currentLoanCursor = currentLoanPage.nextCursor;
       if (currentLoanCursor && currentVisitedCursors.has(currentLoanCursor)) throw new Error('대여 목록 페이지가 반복되었습니다.');

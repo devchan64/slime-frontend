@@ -1234,3 +1234,16 @@ test('텍스트 보상 수령 후 조회 실패에는 확정 건수와 상태 �
   await assert.rejects(currentTextClient.execute('rewards claim-all'),/1건[\s\S]+state/);
   assert.equal(observedRequestCalls.length,2);
 });
+
+test('텍스트 대여 목록은 요약 응답을 허용하되 중복 계약과 이전 계정 응답을 거절한다',async()=>{
+  const currentLoanEntry={id:'loan',name:'파티원',hp:0,maxHp:25,expiresAt:99,inBattle:true};
+  const currentLoanPage={serverTime:100,entries:[currentLoanEntry],nextCursor:null};
+  const {client:currentTextClient}=setup([{...currentLoanPage,entries:[currentLoanEntry,currentLoanEntry]}]);
+  currentTextClient.accept(state());
+  await assert.rejects(currentTextClient.execute('loans'),/대여/);
+  currentTextClient.request=async()=>{
+    currentTextClient.accept(state({generation:2}));
+    return currentLoanPage;
+  };
+  await assert.rejects(currentTextClient.execute('loans'),/세션/);
+});
