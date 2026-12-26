@@ -32,6 +32,49 @@ export class ApiFailure extends Error {
   constructor(code, message, status) { super(message); this.code = code; this.status = status; }
 }
 
+const RETRY_COMMAND_NAME = 'retry';
+const DIRECT_MESSAGE_COMMAND = 'dm';
+const PENDING_COMMAND_MESSAGE = '결과가 확인되지 않은 명령이 있습니다. retry로 먼저 확인하세요.';
+const parcelRewardCommand = 'parcels';
+const textCommandHandlers = {
+  dev: executeDeveloperCommand,
+  party: executeOnlinePartyCommand,
+  missions: executeRefiningMissionCommand,
+  equipment: executeEquipmentCommand,
+  workshop: executeWorkshopCommand,
+  consumables: executeConsumableCommand,
+  cards: executeSkillCardCommand,
+  substitute: executeSubstituteHuntCommand,
+  [parcelRewardCommand]: executeParcelCommand,
+  costumes: executeCostumeReadCommand,
+  materials: executeGuildSaleCommand,
+  citizenship: executeCitizenshipCommand,
+  processing: executeProcessingCommand,
+  recruitment: executeGuildRecruitment,
+};
+const simpleReadCommands = new Set(['state', 'bag', 'skills', 'hunts', 'journal', 'guards', 'channels', 'costumes']);
+const pendingReadOperations = {
+  pattern: ['show'], party: ['list'], recruitment: ['list'], citizenship: ['list', 'guilds'],
+  processing: ['catalog', 'contracts', 'facilities'], npc: ['list', 'talk'], substitute: ['list'],
+  missions: ['list'], equipment: ['list', 'history'], workshop: ['catalog', 'contracts'],
+  consumables: ['catalog', 'contracts'], cards: ['list', 'shop'], materials: ['list'],
+};
+const LOAN_COMMAND_NAME = 'loans';
+const loanWriteOperations = new Set(['remove', 'add']);
+const WORKSHOP_COMMAND_NAME = 'workshop';
+const NPC_COMMAND_NAME = 'npc';
+const QUEST_COMMAND_NAME = 'quest';
+const REWARDS_COMMAND_NAME = 'rewards';
+
+// 접수 결과가 불명확한 동안 기존 명령을 대체하지 않는 조회만 허용한다. 공방은 시설 ID 다음이 작업명이다.
+function canReadWhilePending(textCommandName, textCommandArguments) {
+  if (simpleReadCommands.has(textCommandName)) return true;
+  if (textCommandName === LOAN_COMMAND_NAME) return !loanWriteOperations.has(textCommandArguments[0]);
+  if (!Object.hasOwn(pendingReadOperations, textCommandName)) return false;
+  const requestedReadOperation = textCommandArguments[textCommandName === WORKSHOP_COMMAND_NAME ? 1 : 0];
+  return pendingReadOperations[textCommandName].includes(requestedReadOperation);
+}
+
 // 브라우저·자산·비공개 서버 모듈에 의존하지 않는 HTTP 클라이언트다.
 export class TextClient {
   constructor(baseUrl, { fetcher = fetch, sleep = ms => new Promise(r => setTimeout(r, ms)) } = {}) {
@@ -134,7 +177,7 @@ export class TextClient {
   }
   async command(path, body = {}, projectCommandResponse = null, currentCommandOptions = {}) {
     if (!this.state) throw new Error('먼저 로그인하세요.');
-    if(this.pendingCommandRequest)throw new Error('결과가 확인되지 않은 명령이 있습니다. retry로 먼저 확인하세요.');
+    if(this.pendingCommandRequest)throw new Error(PENDING_COMMAND_MESSAGE);
     const expectedVersion = path === BATTLE_PATH ? this.state.battle?.version : this.state.me.version;
     if (!Number.isSafeInteger(expectedVersion)) throw new Error('명령에 필요한 상태 버전이 없습니다.');
     this.pendingCommandRequest={path,payload:{...body,...(currentCommandOptions.includeRequestIdentifier===false?{}:{requestId:randomUUID()}),expectedVersion},projectCommandResponse,endsGameSession:currentCommandOptions.endsGameSession===true,validateCommandResponse:currentCommandOptions.validateCommandResponse,fetchStateAfterReceipt:currentCommandOptions.fetchStateAfterReceipt,readReceiptPlayerVersion:currentCommandOptions.readReceiptPlayerVersion,
@@ -206,42 +249,20 @@ export class TextClient {
   async execute(line) {
     const [name, ...args] = line.trim().split(/\s+/);
     const arity = n => { if (args.length !== n) throw new Error('명령 인수를 확인하세요. help로 사용법을 볼 수 있습니다.'); };
-    if(name==='retry'){arity(0);return this.submitPendingCommand();}
-    if(name==='dm')return executeDirectMessageCommand(this,line);
-    if(this.pendingCommandRequest&&!['state','bag','skills','hunts','journal','guards','channels','costumes'].includes(name)
-      &&!(name==='pattern'&&args[0]==='show')
-      &&!(name==='party'&&args[0]==='list')
-      &&!(name==='recruitment'&&args[0]==='list')
-      &&!(name==='loans'&&!['remove','add'].includes(args[0]))
-      &&!(name==='citizenship'&&['list','guilds'].includes(args[0]))
-      &&!(name==='processing'&&['catalog','contracts','facilities'].includes(args[0]))
-      &&!(name==='npc'&&['list','talk'].includes(args[0]))
-      &&!(name==='substitute'&&args[0]==='list')
-      &&!(name==='missions'&&args[0]==='list')
-      &&!(name==='equipment'&&['list','history'].includes(args[0]))
-      &&!(name==='workshop'&&['catalog','contracts'].includes(args[1]))
-      &&!(name==='consumables'&&['catalog','contracts'].includes(args[0]))
-      &&!(name==='cards'&&['list','shop'].includes(args[0]))
-      &&!(name==='materials'&&args[0]==='list'))throw new Error('결과가 확인되지 않은 명령이 있습니다. retry로 먼저 확인하세요.');
+    if (name === RETRY_COMMAND_NAME) {
+      arity(0);
+      return this.submitPendingCommand();
+    }
+    if (name === DIRECT_MESSAGE_COMMAND) return executeDirectMessageCommand(this, line);
+    if (this.pendingCommandRequest && !canReadWhilePending(name, args)) throw new Error(PENDING_COMMAND_MESSAGE);
+    if (Object.hasOwn(textCommandHandlers, name)) return textCommandHandlers[name](this, args);
+    if (name === REWARDS_COMMAND_NAME && args[0] === parcelRewardCommand)
+      return executeParcelCommand(this, args.slice(1));
+    if (name === NPC_COMMAND_NAME || name === QUEST_COMMAND_NAME) return executeNpcCommand(this, name, args);
     const battle = (type, extra = {}) => {
       if (!this.state?.battle) throw new Error('참가 중인 전투가 없습니다.');
       return this.command(BATTLE_PATH, { action: { type, battleId: this.state.battle.id, turnId: this.state.battle.turnId, ...extra } });
     };
-    if (name === 'dev') return executeDeveloperCommand(this,args);
-    if (name === 'party') return executeOnlinePartyCommand(this,args);
-    if (name === 'missions') return executeRefiningMissionCommand(this,args);
-    if (name === 'equipment') return executeEquipmentCommand(this,args);
-    if (name === 'workshop') return executeWorkshopCommand(this,args);
-    if (name === 'consumables') return executeConsumableCommand(this,args);
-    if (name === 'cards') return executeSkillCardCommand(this,args);
-    if (name === 'substitute') return executeSubstituteHuntCommand(this,args);
-    if (name === 'parcels') return executeParcelCommand(this,args);
-    if(name==='rewards'&&args[0]==='parcels')return executeParcelCommand(this,args.slice(1));
-    if (name === 'costumes') return executeCostumeReadCommand(this,args);
-    if (name === 'npc'||name === 'quest') return executeNpcCommand(this,name,args);
-    if (name === 'materials') return executeGuildSaleCommand(this,args);
-    if (name === 'citizenship') return executeCitizenshipCommand(this,args);
-    if (name === 'processing') return executeProcessingCommand(this,args);
     if (name === 'guards') {
       arity(0);
       return readTravelerGuardCenters(this.state).map(currentGuardEntry=>currentGuardEntry.name.replace(/[\u0000-\u001f\u007f-\u009f]/g,' ')+' ['+currentGuardEntry.id+'] ('+currentGuardEntry.position.column+','+currentGuardEntry.position.row+')').join('\n') || '현재 맵에 경비센터가 없습니다.';
@@ -365,7 +386,7 @@ export class TextClient {
       return this.command('/v1/game/skills/scout', { monsterId: args[0] }, receivedCommandResult =>
         formatScoutingResult(receivedCommandResult.scouting) + '\n' + formatState(this.state));
     }
-    if (name === 'rewards') {
+    if (name === REWARDS_COMMAND_NAME) {
       if (args.length > 1) throw new Error('rewards [다음커서] 또는 rewards claim-all을 입력하세요.');
       if (args[0] === 'claim-all') {
         const receivedClaimResult = await this.request('/v1/accounts/me/rewards/claim-all', {});
@@ -399,8 +420,7 @@ export class TextClient {
       arity(0);
       return formatMainEventJournal(await this.request('/v1/game/main-events'));
     }
-    if(name==='recruitment')return executeGuildRecruitment(this,args);
-    if (name === 'loans') {
+    if (name === LOAN_COMMAND_NAME) {
       if(['candidates','add'].includes(args[0]))return executePartyCandidateCommand(this,args);
       if(args[0]==='remove'){arity(2);return removeBorrowedParticipant(this,args[1]);}
       if(args[0]==='participation'){arity(1);return readBorrowedParticipation(this);}

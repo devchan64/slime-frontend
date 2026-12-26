@@ -6,11 +6,30 @@ import {resolve} from 'node:path';
 import {constants} from 'node:os';
 const REGRESSION_TERMINATION_GRACE_MS=10000;
 const REGRESSION_FAILURE_OUTPUT_LIMIT=4000;
-const currentRunnerArguments=process.argv.slice(2);
-const currentChecksEnabled=currentRunnerArguments[0]==='--with-checks';
-const currentTestTargets=currentChecksEnabled?currentRunnerArguments.slice(1):currentRunnerArguments;
-const currentCommandSteps=[...(currentChecksEnabled?[['scripts/check-locales.mjs'],['scripts/check-player-domain.mjs'],['node_modules/typescript/bin/tsc','-b']]:[]),['--test',...currentTestTargets]];
-if(!currentTestTargets.length||currentTestTargets.some(currentTestPath=>!/^tests\/[a-zA-Z0-9_./-]+\.test\.mjs$/.test(currentTestPath)||currentTestPath.includes('..')))throw new Error('사용법: node scripts/run-regression.mjs [--with-checks] tests/<대상>.test.mjs');
+const REGRESSION_CHECKS_FLAG = '--with-checks';
+const NODE_TEST_FLAG = '--test';
+const regressionPreflightSteps = [
+  ['scripts/check-locales.mjs'],
+  ['scripts/check-player-domain.mjs'],
+  ['node_modules/typescript/bin/tsc', '-b'],
+];
+const regressionSummaryFields = ['tests', 'pass', 'fail', 'cancelled', 'skipped', 'todo'];
+const regressionJunitFilename = 'junit.xml';
+const regressionReportStatus = {passed: 'PASSED', failed: 'FAILED'};
+
+function planRegressionSteps(currentRunnerArguments) {
+  const currentChecksEnabled = currentRunnerArguments[0] === REGRESSION_CHECKS_FLAG;
+  const currentTestTargets = currentChecksEnabled ? currentRunnerArguments.slice(1) : currentRunnerArguments;
+  const validTestPath = /^tests\/[a-zA-Z0-9_./-]+\.test\.mjs$/;
+  if (!currentTestTargets.length || currentTestTargets.some(currentTestPath =>
+    !validTestPath.test(currentTestPath) || currentTestPath.includes('..'))) {
+    throw new Error('사용법: node scripts/run-regression.mjs [--with-checks] tests/<대상>.test.mjs');
+  }
+  const currentCommandSteps = [...(currentChecksEnabled ? regressionPreflightSteps : []), [NODE_TEST_FLAG, ...currentTestTargets]];
+  return {currentChecksEnabled, currentTestTargets, currentCommandSteps};
+}
+
+const {currentChecksEnabled, currentTestTargets, currentCommandSteps} = planRegressionSteps(process.argv.slice(2));
 const currentStartTime=new Date();
 const currentSeoulTimestamp=new Date(currentStartTime.getTime()+9*60*60*1000).toISOString().replace('T','_').replaceAll(':','-').replace('Z','');
 const currentOutputDirectory=resolve('.tmp/test/frontend-regression',currentSeoulTimestamp);
@@ -50,8 +69,8 @@ for(const currentTestTarget of currentTestTargets){
 for(const currentCommandArguments of currentCommandSteps){
  if(currentTerminationSignal||currentExitCode!==0)break;
  const currentStepStarted=performance.now();
- const currentExecutionArguments=currentCommandArguments[0]==='--test'
-  ? ['--test','--test-reporter=tap','--test-reporter-destination=stdout','--test-reporter=junit',`--test-reporter-destination=${resolve(currentOutputDirectory,'junit.xml')}`,...currentCommandArguments.slice(1)]
+ const currentExecutionArguments=currentCommandArguments[0] === NODE_TEST_FLAG
+  ? [NODE_TEST_FLAG,'--test-reporter=tap','--test-reporter-destination=stdout','--test-reporter=junit',`--test-reporter-destination=${resolve(currentOutputDirectory,regressionJunitFilename)}`,...currentCommandArguments.slice(1)]
   : currentCommandArguments;
  writeRegressionTrace('start',JSON.stringify(currentExecutionArguments));
  const currentTestProcess=spawn(process.execPath,currentExecutionArguments,{stdio:['ignore','pipe','pipe'],detached:process.platform!=='win32'});
@@ -68,22 +87,33 @@ if(currentTerminationSignal)currentExitCode=128+constants.signals[currentTermina
 clearTimeout(currentTerminationTimer);
 await new Promise(currentResolve=>currentLogStream.end(currentResolve));
 const currentCompleteLog=await readFile(resolve(currentOutputDirectory,'run.log'),'utf8');
-const currentSummaryValues=Object.fromEntries(['tests','pass','fail','cancelled','skipped','todo'].map(currentSummaryName=>{
- const currentSummaryMatches=[...currentCompleteLog.matchAll(new RegExp(`^# ${currentSummaryName} (\\d+)$`,'gm'))];
- return [currentSummaryName,currentSummaryMatches.length===1?Number(currentSummaryMatches[0][1]):null];
-}));
-let currentReportAvailable=false;
-try{
- const currentJunitReport=await readFile(resolve(currentOutputDirectory,'junit.xml'),'utf8');
- currentReportAvailable=currentJunitReport.includes('<testsuites>')&&currentJunitReport.trimEnd().endsWith('</testsuites>');
-}catch(currentReportError){
- if(currentReportError.code!=='ENOENT')currentReportAvailable=false;
+// TAP의 단일 집계와 끝까지 기록된 JUnit이 모두 있어야 완료로 인정한다.
+async function readRegressionSummary(currentCompleteLog, currentOutputDirectory) {
+  const currentSummaryValues = {};
+  for (const currentSummaryName of regressionSummaryFields) {
+    const currentSummaryPattern = new RegExp(`^# ${currentSummaryName} (\\d+)$`, 'gm');
+    const currentSummaryMatches = [...currentCompleteLog.matchAll(currentSummaryPattern)];
+    if (currentSummaryMatches.length !== 1) return null;
+    const currentSummaryCount = Number(currentSummaryMatches[0][1]);
+    if (!Number.isSafeInteger(currentSummaryCount)) return null;
+    currentSummaryValues[currentSummaryName] = currentSummaryCount;
+  }
+  const {tests, pass, fail, cancelled, skipped, todo} = currentSummaryValues;
+  if (tests !== pass + fail + cancelled + skipped + todo) return null;
+  try {
+    const currentJunitReport = await readFile(resolve(currentOutputDirectory, regressionJunitFilename), 'utf8');
+    if (!currentJunitReport.includes('<testsuites>') || !currentJunitReport.trimEnd().endsWith('</testsuites>')) return null;
+  } catch {
+    return null;
+  }
+  return currentSummaryValues;
 }
-const currentSummaryAvailable=currentReportAvailable&&Object.values(currentSummaryValues).every(currentSummaryValue=>Number.isSafeInteger(currentSummaryValue))
- && currentSummaryValues.tests===currentSummaryValues.pass+currentSummaryValues.fail+currentSummaryValues.cancelled+currentSummaryValues.skipped+currentSummaryValues.todo;
-const currentTestSummary=currentSummaryAvailable?currentSummaryValues:null;
+
+const currentTestSummary = await readRegressionSummary(currentCompleteLog, currentOutputDirectory);
+if (currentExitCode === 0 && (!currentTestSummary || currentTestSummary.fail || currentTestSummary.cancelled))
+  currentExitCode = 1;
 const currentElapsedSeconds=(Date.now()-currentStartTime.getTime())/1000;
-await writeFile(resolve(currentOutputDirectory,'result.pending.json'),JSON.stringify({summary:currentTestSummary,durationSeconds:currentElapsedSeconds,junitPath:resolve(currentOutputDirectory,'junit.xml'),status:currentExitCode===0?'PASSED':'FAILED',exitCode:currentExitCode,terminationSignal:currentTerminationSignal,steps:currentStepResults,checksIncluded:currentChecksEnabled,targets:currentTestTargets,startedAt:currentStartTime.toISOString(),finishedAt:new Date().toISOString()},null,2)+'\n');
+await writeFile(resolve(currentOutputDirectory,'result.pending.json'),JSON.stringify({summary:currentTestSummary,durationSeconds:currentElapsedSeconds,junitPath:resolve(currentOutputDirectory,regressionJunitFilename),status:currentExitCode === 0 ? regressionReportStatus.passed : regressionReportStatus.failed,exitCode:currentExitCode,terminationSignal:currentTerminationSignal,steps:currentStepResults,checksIncluded:currentChecksEnabled,targets:currentTestTargets,startedAt:currentStartTime.toISOString(),finishedAt:new Date().toISOString()},null,2)+'\n');
 await rename(resolve(currentOutputDirectory,'result.pending.json'),resolve(currentOutputDirectory,'result.json'));
 for(const [currentSignalName,currentSignalHandler] of currentSignalHandlers)process.removeListener(currentSignalName,currentSignalHandler);
 const currentSummaryText=currentTestSummary
