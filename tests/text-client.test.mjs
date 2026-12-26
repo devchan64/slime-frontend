@@ -1183,3 +1183,29 @@ test('개인 메시지 요청이 실패한 사이 계정이 바뀌면 기존 세
   currentPlayerIdentifier='hero';
   assert.throws(()=>currentMessageClient.readPendingDirectMessage(),/sessionChanged/);
 });
+
+test('개인 대화는 서버가 정한 순서와 가장 오래된 메시지 ID로 이전 페이지를 찾는다',async()=>{
+  const {DirectMessageClient}=await import('../src/client/direct-messages.mjs');
+  const currentRequestPaths=[];
+  const currentConversationEntries=['10','9'].map(latestMessageId=>({latestMessageId,playerId:'peer'+latestMessageId,name:'친구',sentAt:90}));
+  const currentHistoryEntries=['9','10'].map(messageId=>({messageId,senderId:'friend',recipientId:'hero',text:'본문',sentAt:90,expiresAt:200}));
+  const currentHistoryPage={serverTime:100,peer:{playerId:'friend',name:'친구'},blocked:false,entries:currentHistoryEntries,nextCursor:'9'};
+  const currentConversationPage={serverTime:100,entries:currentConversationEntries,nextCursor:'9'};
+  const currentServerReplies=[
+    currentConversationPage,currentHistoryPage,currentConversationPage,
+    {...currentConversationPage,entries:[...currentConversationEntries].reverse()},
+    {...currentHistoryPage,nextCursor:'11'},
+    {entries:[{playerId:'friend',name:'친구'}],nextCursor:'friend'},
+  ];
+  const currentMessageClient=new DirectMessageClient(async currentRequestPath=>{
+    currentRequestPaths.push(currentRequestPath);
+    return currentServerReplies.shift();
+  },()=>({playerId:'hero',generation:1}),()=>0);
+  assert.deepEqual(await currentMessageClient.listDirectMessageConversations('11'),currentConversationPage);
+  assert.deepEqual(await currentMessageClient.readDirectMessageHistory('friend','11'),currentHistoryPage);
+  await assert.rejects(currentMessageClient.listDirectMessageConversations('10'),/invalidResponse/);
+  await assert.rejects(currentMessageClient.listDirectMessageConversations(),/invalidResponse/);
+  await assert.rejects(currentMessageClient.readDirectMessageHistory('friend','11'),/invalidResponse/);
+  await assert.rejects(currentMessageClient.listDirectMessageBlocks('friend'),/invalidResponse/);
+  assert.deepEqual(currentRequestPaths.slice(0,2),['/v1/direct-messages/conversations?before=11','/v1/direct-messages/conversations/friend/messages?before=11']);
+});

@@ -43,7 +43,7 @@ async function selectDirectMessagePeer(currentPeerIdentifier:string){
      const currentPeerIdentifier=currentRequestPath.split('/')[4];
      const currentOlderPage=currentRequestPath.includes('?before=');
      const currentHistoryResponse={serverTime:currentInitialTimestamp,peer:{playerId:currentPeerIdentifier,name:currentPeerIdentifier==='friend'?'친구':'다른 상대'},blocked:currentBlockedValue,
-       entries:[{messageId:currentOlderPage?'1':currentLatestSequence,senderId:currentPeerIdentifier,recipientId:'hero',text:currentHistoryPaging?(currentOlderPage?'이전 대화 본문':currentLatestBody):'<img src=x onerror=alert(1)> 개인 본문',sentAt:currentInitialTimestamp-10,expiresAt:currentExpireHistory?Date.now()/1000+0.6:currentInitialTimestamp+600}],nextCursor:currentHistoryPaging&&!currentOlderPage?'2':null};
+       entries:[{messageId:currentOlderPage?'1':currentLatestSequence,senderId:currentPeerIdentifier,recipientId:'hero',text:currentHistoryPaging?(currentOlderPage?'이전 대화 본문':currentLatestBody):'<img src=x onerror=alert(1)> 개인 본문',sentAt:currentInitialTimestamp-10,expiresAt:currentExpireHistory?Date.now()/1000+0.6:currentInitialTimestamp+600}],nextCursor:currentHistoryPaging&&!currentOlderPage?currentLatestSequence:null};
      if(currentDelayHistory){currentDelayHistory=false;currentDelayedResponse=currentHistoryResponse;return new Promise(currentResolveCallback=>{currentDeferredHistory=currentResolveCallback;});}
      return currentHistoryResponse;
    }

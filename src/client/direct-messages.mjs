@@ -11,6 +11,9 @@ export const DIRECT_MESSAGE_ERROR = {
 const DIRECT_MESSAGE_REJECTIONS = new Set([
   'DIRECT_MESSAGE_REJECTED', 'DIRECT_MESSAGE_RATE_LIMIT', 'DIRECT_MESSAGE_EXPIRED',
 ]);
+const DIRECT_MESSAGE_PAGE_SIZE = 50;
+const DIRECT_MESSAGE_BEFORE_QUERY = '?before=';
+const DIRECT_MESSAGE_AFTER_QUERY = '?after=';
 const DIRECT_MESSAGE_TEXT_LIMIT=1000;
 const DIRECT_MESSAGE_MAX_SEQUENCE=9223372036854775807n;
 export class DirectMessageClientError extends Error {
@@ -22,10 +25,32 @@ function requireDirectMessageValue(currentValidValue,currentErrorKey=DIRECT_MESS
 function isDirectMessageIdentifier(currentIdentifierValue){return typeof currentIdentifierValue==='string'&&currentIdentifierValue.length>0&&currentIdentifierValue.length<=200;}
 function isDirectMessageSequence(currentSequenceValue){return typeof currentSequenceValue==='string'&&/^[1-9][0-9]{0,18}$/.test(currentSequenceValue)&&BigInt(currentSequenceValue)<=DIRECT_MESSAGE_MAX_SEQUENCE;}
 function isDirectMessageTimestamp(currentTimestampValue){return Number.isFinite(currentTimestampValue)&&currentTimestampValue>0;}
-function validateDirectMessagePage(currentResponseValue){
-  requireDirectMessageValue(Array.isArray(currentResponseValue?.entries)&&currentResponseValue.entries.length<=50);
-  requireDirectMessageValue(currentResponseValue.nextCursor===null||isDirectMessageSequence(currentResponseValue.nextCursor));
+function validateDirectMessagePage(currentResponseValue) {
+  requireDirectMessageValue(Array.isArray(currentResponseValue.entries)
+    && currentResponseValue.entries.length <= DIRECT_MESSAGE_PAGE_SIZE
+    && currentResponseValue.entries.every(currentPageEntry => currentPageEntry && typeof currentPageEntry === 'object'));
 }
+
+// 목록은 최신순, 본문은 시간순이다. 만료 항목을 숨기기 전의 가장 오래된 ID가 다음 조회 경계다.
+function validateMessageSequenceWindow(newestFirstIdentifiers, currentBeforeSequence, currentNextCursor) {
+  let previousMessageIdentifier = currentBeforeSequence;
+  for (const currentMessageIdentifier of newestFirstIdentifiers) {
+    requireDirectMessageValue(isDirectMessageSequence(currentMessageIdentifier));
+    if (previousMessageIdentifier !== null) {
+      requireDirectMessageValue(BigInt(currentMessageIdentifier) < BigInt(previousMessageIdentifier));
+    }
+    previousMessageIdentifier = currentMessageIdentifier;
+  }
+  requireDirectMessageValue(currentNextCursor === null
+    || (newestFirstIdentifiers.length > 0 && currentNextCursor === previousMessageIdentifier));
+}
+
+function buildConversationQuery(currentBeforeSequence) {
+  if (currentBeforeSequence === null) return '';
+  requireDirectMessageValue(isDirectMessageSequence(currentBeforeSequence));
+  return DIRECT_MESSAGE_BEFORE_QUERY + currentBeforeSequence;
+}
+
 export function retainUnexpiredDirectMessages(currentMessageEntries,currentServerTimestamp){
   return currentMessageEntries.filter(currentMessageEntry=>currentMessageEntry.expiresAt>currentServerTimestamp);
 }
@@ -109,34 +134,41 @@ export class DirectMessageClient {
     }
   }
   async listDirectMessageConversations(currentBeforeSequence=null){
-    requireDirectMessageValue(currentBeforeSequence===null||isDirectMessageSequence(currentBeforeSequence));
     const currentRequestStarted = this.currentClockFunction();
-    const currentConversationPage=await this.requestDirectMessageData(DIRECT_MESSAGE_PATH.conversations+(currentBeforeSequence?'?before='+currentBeforeSequence:''));
+    const currentConversationPage=await this.requestDirectMessageData(DIRECT_MESSAGE_PATH.conversations+buildConversationQuery(currentBeforeSequence));
     validateDirectMessagePage(currentConversationPage);
     requireDirectMessageValue(isDirectMessageTimestamp(currentConversationPage.serverTime));
-    const currentPeerIdentifiers=new Set();
-    for(const currentConversationEntry of currentConversationPage.entries){
-      requireDirectMessageValue(isDirectMessageIdentifier(currentConversationEntry.playerId)&&currentConversationEntry.playerId!==this.currentSessionIdentity.playerId&&typeof currentConversationEntry.name==='string'&&isDirectMessageSequence(currentConversationEntry.latestMessageId)&&isDirectMessageTimestamp(currentConversationEntry.sentAt)&&!currentPeerIdentifiers.has(currentConversationEntry.playerId));
-      currentPeerIdentifiers.add(currentConversationEntry.playerId);
+    validateMessageSequenceWindow(currentConversationPage.entries.map(currentPeerEntry => currentPeerEntry.latestMessageId),
+      currentBeforeSequence, currentConversationPage.nextCursor);
+    const currentPeerIdentifiers = new Set();
+    for (const currentConversationEntry of currentConversationPage.entries) {
+      const currentPeerIdentifier = currentConversationEntry.playerId;
+      requireDirectMessageValue(isDirectMessageIdentifier(currentPeerIdentifier)
+        && currentPeerIdentifier !== this.currentSessionIdentity.playerId
+        && !currentPeerIdentifiers.has(currentPeerIdentifier)
+        && typeof currentConversationEntry.name === 'string'
+        && isDirectMessageTimestamp(currentConversationEntry.sentAt));
+      currentPeerIdentifiers.add(currentPeerIdentifier);
     }
     this.acceptDirectMessageTime(currentConversationPage.serverTime, currentRequestStarted);
     return currentConversationPage;
   }
   async readDirectMessageHistory(currentPeerIdentifier,currentBeforeSequence=null){
     requireDirectMessageValue(isDirectMessageIdentifier(currentPeerIdentifier)&&currentPeerIdentifier!==this.currentSessionIdentity.playerId,DIRECT_MESSAGE_ERROR.invalidRecipient);
-    requireDirectMessageValue(currentBeforeSequence===null||isDirectMessageSequence(currentBeforeSequence));
     const currentRequestStarted = this.currentClockFunction();
-    const currentHistoryPage=await this.requestDirectMessageData(DIRECT_MESSAGE_PATH.conversations+'/'+encodeURIComponent(currentPeerIdentifier)+DIRECT_MESSAGE_PATH.messages+(currentBeforeSequence?'?before='+currentBeforeSequence:''));
+    const currentHistoryPage=await this.requestDirectMessageData(DIRECT_MESSAGE_PATH.conversations+'/'+encodeURIComponent(currentPeerIdentifier)+DIRECT_MESSAGE_PATH.messages+buildConversationQuery(currentBeforeSequence));
     validateDirectMessagePage(currentHistoryPage);
     requireDirectMessageValue(isDirectMessageTimestamp(currentHistoryPage.serverTime)&&currentHistoryPage.peer?.playerId===currentPeerIdentifier&&typeof currentHistoryPage.peer.name==='string'&&typeof currentHistoryPage.blocked==='boolean');
-    let currentPreviousSequence=0n;
-    for(const currentMessageEntry of currentHistoryPage.entries){
-      requireDirectMessageValue(isDirectMessageSequence(currentMessageEntry.messageId)&&BigInt(currentMessageEntry.messageId)>currentPreviousSequence
-        &&(currentBeforeSequence===null||BigInt(currentMessageEntry.messageId)<BigInt(currentBeforeSequence))
-        &&((currentMessageEntry.senderId===this.currentSessionIdentity.playerId&&currentMessageEntry.recipientId===currentPeerIdentifier)||(currentMessageEntry.recipientId===this.currentSessionIdentity.playerId&&currentMessageEntry.senderId===currentPeerIdentifier))
-        &&typeof currentMessageEntry.text==='string'&&Array.from(currentMessageEntry.text).length>0&&Array.from(currentMessageEntry.text).length<=DIRECT_MESSAGE_TEXT_LIMIT
-        &&isDirectMessageTimestamp(currentMessageEntry.sentAt)&&isDirectMessageTimestamp(currentMessageEntry.expiresAt)&&currentMessageEntry.expiresAt>currentMessageEntry.sentAt);
-      currentPreviousSequence=BigInt(currentMessageEntry.messageId);
+    validateMessageSequenceWindow(currentHistoryPage.entries.map(currentMessageEntry => currentMessageEntry.messageId).reverse(),
+      currentBeforeSequence, currentHistoryPage.nextCursor);
+    const currentPlayerIdentifier = this.currentSessionIdentity.playerId;
+    for (const currentMessageEntry of currentHistoryPage.entries) {
+      const {senderId, recipientId, text, sentAt, expiresAt} = currentMessageEntry;
+      const sentToPeer = senderId === currentPlayerIdentifier && recipientId === currentPeerIdentifier;
+      const receivedFromPeer = senderId === currentPeerIdentifier && recipientId === currentPlayerIdentifier;
+      requireDirectMessageValue((sentToPeer || receivedFromPeer)
+        && typeof text === 'string' && text.length > 0 && Array.from(text).length <= DIRECT_MESSAGE_TEXT_LIMIT
+        && isDirectMessageTimestamp(sentAt) && isDirectMessageTimestamp(expiresAt) && expiresAt > sentAt);
     }
     this.acceptDirectMessageTime(currentHistoryPage.serverTime, currentRequestStarted);
     return {...currentHistoryPage,entries:retainUnexpiredDirectMessages(currentHistoryPage.entries,this.readDirectMessageTime())};
@@ -163,9 +195,19 @@ export class DirectMessageClient {
   }
   async listDirectMessageBlocks(currentAfterIdentifier=null){
     requireDirectMessageValue(currentAfterIdentifier===null||isDirectMessageIdentifier(currentAfterIdentifier));
-    const currentBlockPage=await this.requestDirectMessageData(DIRECT_MESSAGE_PATH.blocks+(currentAfterIdentifier?'?after='+encodeURIComponent(currentAfterIdentifier):''));
-    requireDirectMessageValue(Array.isArray(currentBlockPage.entries)&&currentBlockPage.entries.length<=50&&(currentBlockPage.nextCursor===null||isDirectMessageIdentifier(currentBlockPage.nextCursor)));
-    for(const currentBlockedEntry of currentBlockPage.entries)requireDirectMessageValue(isDirectMessageIdentifier(currentBlockedEntry.playerId)&&typeof currentBlockedEntry.name==='string');
+    const currentBlockPage=await this.requestDirectMessageData(DIRECT_MESSAGE_PATH.blocks+(currentAfterIdentifier?DIRECT_MESSAGE_AFTER_QUERY+encodeURIComponent(currentAfterIdentifier):''));
+    validateDirectMessagePage(currentBlockPage);
+    const blockedPlayerIdentifiers = new Set();
+    for (const currentBlockedEntry of currentBlockPage.entries) {
+      requireDirectMessageValue(isDirectMessageIdentifier(currentBlockedEntry.playerId)
+        && currentBlockedEntry.playerId !== currentAfterIdentifier
+        && !blockedPlayerIdentifiers.has(currentBlockedEntry.playerId)
+        && typeof currentBlockedEntry.name === 'string');
+      blockedPlayerIdentifiers.add(currentBlockedEntry.playerId);
+    }
+    // 문자열 정렬은 서버에 맡기고 마지막 항목과 커서의 일치만 확인한다.
+    requireDirectMessageValue(currentBlockPage.nextCursor === null
+      || (currentBlockPage.entries.length > 0 && currentBlockPage.nextCursor === currentBlockPage.entries.at(-1).playerId));
     return currentBlockPage;
   }
 }
