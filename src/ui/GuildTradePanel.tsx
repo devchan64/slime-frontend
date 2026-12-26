@@ -1,13 +1,25 @@
+import {GAME_STATE_PATH} from '../client/travelContract';
 import {validateFacilityTradeResponse} from '../client/facility-trade-validation.mjs';
 import {guildFacilityPaths, guildSaleResultPath} from '../client/facility-trade-paths.mjs';
 import {captureFacilitySessionContext,matchesFacilitySessionContext} from '../client/facilitySessionContext';
 import {useEffect,useRef,useState} from 'preact/hooks';
 import type {Client} from '../client/api';
 import {ApiError, isCommandOutcomeUncertain} from '../client/response';
-import {noticeText,type Notice} from '../client/notice';
+import {LocalizedError,noticeText,type Notice} from '../client/notice';
 import {parseGuildMaterialCatalog,parseGuildMaterialQuote,validateGuildSaleReceipt,type GuildMaterialCatalog,type GuildMaterialQuote} from '../client/guildTrade';
 import {useTranslation} from '../i18n';
 import './guildTrade.css';
+
+const MISSING_GUILD_SALE = 'GUILD_SALE_NOT_FOUND';
+const GUILD_TRADE_NOTICE = {
+  sold:'guild.sold',
+  changed:'guild.inventoryChanged',
+  reload:'guild.saleRefreshFailed',
+};
+type GuildSaleRequest = {
+  requestId:string; expectedVersion:number; materialId:string; quantity:number; policyVersion:number; unitPriceP:number;
+};
+type ConfirmedSaleRefresh = {minimumVersion:number; needsSnapshot:boolean};
 
 export function GuildTradePanel({gameSessionClient,currentFacilityIdentifier,actionsAreDisabled,embeddedPanelEnabled=false}:{gameSessionClient:Client;currentFacilityIdentifier:string;actionsAreDisabled:boolean;embeddedPanelEnabled?:boolean}){
   const {t:translateGuildText,locale:currentGuildLocale}=useTranslation();
@@ -21,7 +33,8 @@ export function GuildTradePanel({gameSessionClient,currentFacilityIdentifier,act
   const [guildSaleUncertain,setGuildSaleUncertain]=useState(false);
   const activeGuildReference=useRef(false);
   const pendingGuildReference=useRef(false);
-  const originalSaleReference=useRef<Record<string,unknown>|null>(null);
+  const originalSaleReference = useRef<GuildSaleRequest|null>(null);
+  const confirmedSaleRefresh = useRef<ConfirmedSaleRefresh|null>(null);
   const originalSessionReference=useRef(captureFacilitySessionContext(gameSessionClient));
   const currentGuildPaths = guildFacilityPaths(currentFacilityIdentifier);
   function guildSessionMatches(){return activeGuildReference.current&&matchesFacilitySessionContext(gameSessionClient,originalSessionReference.current);}
@@ -31,50 +44,125 @@ export function GuildTradePanel({gameSessionClient,currentFacilityIdentifier,act
     try{await currentRequestAction();}catch(currentRequestError){if(guildSessionMatches())setCurrentGuildNotice(currentRequestError as Error);}
     finally{pendingGuildReference.current=false;if(guildSessionMatches())setGuildRequestPending(false);}
   }
-  async function loadGuildMaterials(){
-    const currentReceivedCatalog=parseGuildMaterialCatalog(await gameSessionClient.request(currentGuildPaths.materials));
-    if(guildSessionMatches()){setCurrentMaterialCatalog(currentReceivedCatalog);setCurrentMaterialIdentifier('');setCurrentSaleQuantity(1);setCurrentSaleQuote(null);originalSaleReference.current=null;}
+  function clearSaleQuote() {
+    originalSaleReference.current = null;
+    setCurrentSaleQuote(null);
   }
-  async function requestGuildQuote(){await runGuildRequest(async()=>{
-    const currentReceivedQuote=parseGuildMaterialQuote(await gameSessionClient.request(currentGuildPaths.materialQuote(currentMaterialIdentifier, currentSaleQuantity)),currentMaterialIdentifier,currentSaleQuantity);
-    if(guildSessionMatches()){setCurrentSaleQuote(currentReceivedQuote);originalSaleReference.current={requestId:crypto.randomUUID(),expectedVersion:currentReceivedQuote.playerVersion,
-      materialId:currentReceivedQuote.materialId,quantity:currentReceivedQuote.quantity,policyVersion:currentReceivedQuote.policyVersion,unitPriceP:currentReceivedQuote.unitPriceP};}
-  });}
-  async function confirmGuildSale(){await runGuildRequest(async()=>{
-    const currentOriginalRequest=originalSaleReference.current;
-    if(!currentOriginalRequest)return;
-    let currentConfirmedReceipt=false;
-    if(guildSaleUncertain){
-      try{
-        const currentStoredReceipt=await gameSessionClient.request(guildSaleResultPath(String(currentOriginalRequest.requestId)));
-        validateGuildSaleReceipt(currentStoredReceipt,currentOriginalRequest,currentFacilityIdentifier);currentConfirmedReceipt=true;
-      }catch(currentRecoveryError){
-        if(!(currentRecoveryError instanceof ApiError&&currentRecoveryError.status===404&&currentRecoveryError.code==='GUILD_SALE_NOT_FOUND'))throw currentRecoveryError;
-      }
-      if(!guildSessionMatches())return;
-    }
-    if(!currentConfirmedReceipt){
-      try{
-        const currentSaleResponse=await gameSessionClient.request(currentGuildPaths.materialSales,currentOriginalRequest);
+
+  // 복구 영수증에는 상태가 없다. 확정 뒤에는 상태와 재료 목록 중 실패한 조회만 다시 시도한다.
+  async function loadGuildMaterials() {
+    if (guildSaleUncertain && originalSaleReference.current) return;
+    const pendingSaleRefresh = confirmedSaleRefresh.current;
+    try {
+      if (pendingSaleRefresh?.needsSnapshot) {
+        const recoveredPlayerState = await gameSessionClient.request(GAME_STATE_PATH);
         if (!guildSessionMatches()) return;
-        validateFacilityTradeResponse(currentSaleResponse, currentOriginalRequest, gameSessionClient.state,
-          currentSaleReceipt => validateGuildSaleReceipt(currentSaleReceipt, currentOriginalRequest, currentFacilityIdentifier));
-        gameSessionClient.accept(currentSaleResponse.state);
-      }catch(currentSaleError){
-        if(guildSessionMatches()){
-          const currentOutcomeUncertain=isCommandOutcomeUncertain(currentSaleError);
-          setGuildSaleUncertain(currentOutcomeUncertain);
-          if(!currentOutcomeUncertain){setCurrentSaleQuote(null);originalSaleReference.current=null;}
+        if (recoveredPlayerState?.me?.id !== originalSessionReference.current.playerId
+            || recoveredPlayerState.generation !== originalSessionReference.current.generation
+            || !Number.isSafeInteger(recoveredPlayerState.me.version)
+            || recoveredPlayerState.me.version < pendingSaleRefresh.minimumVersion
+            || recoveredPlayerState.me.version < gameSessionClient.state!.me.version) {
+          throw new LocalizedError(GUILD_TRADE_NOTICE.reload);
         }
-        throw currentSaleError;
+        gameSessionClient.accept(recoveredPlayerState);
+        pendingSaleRefresh.needsSnapshot = false;
+        if (!guildSessionMatches()) return;
       }
+      const receivedMaterialCatalog = parseGuildMaterialCatalog(await gameSessionClient.request(currentGuildPaths.materials));
+      if (!guildSessionMatches()) return;
+      const minimumPlayerVersion = Math.max(gameSessionClient.state!.me.version, pendingSaleRefresh?.minimumVersion ?? 0);
+      if (receivedMaterialCatalog.playerVersion < minimumPlayerVersion) throw new LocalizedError(GUILD_TRADE_NOTICE.changed);
+      setCurrentMaterialCatalog(receivedMaterialCatalog);
+      setCurrentMaterialIdentifier('');
+      setCurrentSaleQuantity(1);
+      clearSaleQuote();
+      if (pendingSaleRefresh) setCurrentGuildNotice({key:GUILD_TRADE_NOTICE.sold});
+      confirmedSaleRefresh.current = null;
+    } catch (catalogReadError) {
+      if (pendingSaleRefresh) throw new LocalizedError(GUILD_TRADE_NOTICE.reload);
+      throw catalogReadError;
     }
-    if(!guildSessionMatches())return;
-    setGuildSaleUncertain(false);setCurrentSaleQuote(null);originalSaleReference.current=null;
-    setCurrentGuildNotice({key:'guild.sold'});
-    if(currentConfirmedReceipt){const currentRecoveredState=await gameSessionClient.request('/v1/game/state');if(!guildSessionMatches())return;gameSessionClient.accept(currentRecoveredState);}
-    await loadGuildMaterials();
-  });}
+  }
+
+  function requestGuildQuote() {
+    return runGuildRequest(async () => {
+      if (!currentMaterialCatalog || guildSaleUncertain || confirmedSaleRefresh.current) return;
+      clearSaleQuote();
+      const selectedQuotePath = currentGuildPaths.materialQuote(currentMaterialIdentifier, currentSaleQuantity);
+      const receivedSaleQuote = parseGuildMaterialQuote(
+        await gameSessionClient.request(selectedQuotePath), currentMaterialIdentifier, currentSaleQuantity,
+      );
+      if (!guildSessionMatches()) return;
+      if (receivedSaleQuote.playerVersion !== currentMaterialCatalog.playerVersion
+          || receivedSaleQuote.playerVersion < gameSessionClient.state!.me.version) {
+        throw new LocalizedError(GUILD_TRADE_NOTICE.changed);
+      }
+      setCurrentSaleQuote(receivedSaleQuote);
+      originalSaleReference.current = {
+        requestId:crypto.randomUUID(), expectedVersion:receivedSaleQuote.playerVersion,
+        materialId:receivedSaleQuote.materialId, quantity:receivedSaleQuote.quantity,
+        policyVersion:receivedSaleQuote.policyVersion, unitPriceP:receivedSaleQuote.unitPriceP,
+      };
+    });
+  }
+
+  async function recoverGuildSale(originalSaleRequest: GuildSaleRequest) {
+    try {
+      const storedSaleReceipt = await gameSessionClient.request(guildSaleResultPath(originalSaleRequest.requestId));
+      validateGuildSaleReceipt(storedSaleReceipt, originalSaleRequest, currentFacilityIdentifier);
+      return true;
+    } catch (receiptLookupError) {
+      if (receiptLookupError instanceof ApiError && receiptLookupError.status === 404
+          && receiptLookupError.code === MISSING_GUILD_SALE) return false;
+      throw receiptLookupError;
+    }
+  }
+
+  async function submitGuildSale(originalSaleRequest: GuildSaleRequest) {
+    try {
+      const receivedSaleResult = await gameSessionClient.request(currentGuildPaths.materialSales, originalSaleRequest);
+      if (!guildSessionMatches()) return;
+      validateFacilityTradeResponse(receivedSaleResult, originalSaleRequest, gameSessionClient.state,
+        currentSaleReceipt => validateGuildSaleReceipt(currentSaleReceipt, originalSaleRequest, currentFacilityIdentifier));
+      return receivedSaleResult.state;
+    } catch (saleRequestError) {
+      if (guildSessionMatches()) {
+        const saleOutcomeUncertain = isCommandOutcomeUncertain(saleRequestError);
+        setGuildSaleUncertain(saleOutcomeUncertain);
+        if (!saleOutcomeUncertain) clearSaleQuote();
+      }
+      throw saleRequestError;
+    }
+  }
+
+  function confirmGuildSale() {
+    return runGuildRequest(async () => {
+      const originalSaleRequest = originalSaleReference.current;
+      if (!originalSaleRequest) return;
+      const recoveredSaleReceipt = guildSaleUncertain && await recoverGuildSale(originalSaleRequest);
+      if (!guildSessionMatches()) return;
+      if (!recoveredSaleReceipt && originalSaleRequest.expectedVersion < gameSessionClient.state!.me.version) {
+        clearSaleQuote();
+        setGuildSaleUncertain(false);
+        throw new LocalizedError(GUILD_TRADE_NOTICE.changed);
+      }
+      const confirmedPlayerState = recoveredSaleReceipt ? null : await submitGuildSale(originalSaleRequest);
+      if (!guildSessionMatches() || (!recoveredSaleReceipt && !confirmedPlayerState)) return;
+      clearSaleQuote();
+      setGuildSaleUncertain(false);
+      setCurrentMaterialCatalog(null);
+      confirmedSaleRefresh.current = {minimumVersion:originalSaleRequest.expectedVersion + 1, needsSnapshot:true};
+      if (confirmedPlayerState) {
+        try {
+          gameSessionClient.accept(confirmedPlayerState);
+          confirmedSaleRefresh.current.needsSnapshot = false;
+        } catch {
+          throw new LocalizedError(GUILD_TRADE_NOTICE.reload);
+        }
+      }
+      if (guildSessionMatches()) await loadGuildMaterials();
+    });
+  }
   useEffect(()=>{activeGuildReference.current=true;return()=>{activeGuildReference.current=false;};},[]);
   const initialEmbeddedRequest=useRef(false);
   useEffect(()=>{
@@ -94,12 +182,12 @@ export function GuildTradePanel({gameSessionClient,currentFacilityIdentifier,act
       {currentMaterialCatalog&&!currentMaterialCatalog.items.length&&<p>{translateGuildText('guild.empty')}</p>}
       {!!currentMaterialCatalog?.items.length&&<>
         <label>{translateGuildText('guild.material')}<select value={currentMaterialIdentifier} disabled={currentControlsDisabled} onChange={currentInputEvent=>{
-          setCurrentMaterialIdentifier(currentInputEvent.currentTarget.value);setCurrentSaleQuantity(1);setCurrentSaleQuote(null);originalSaleReference.current=null;
+          setCurrentMaterialIdentifier(currentInputEvent.currentTarget.value);setCurrentSaleQuantity(1);clearSaleQuote();
         }}><option value="">{translateGuildText('guild.choose')}</option>{currentMaterialCatalog.items.map(currentMaterialEntry=><option key={currentMaterialEntry.materialId} value={currentMaterialEntry.materialId}>
           {translateGuildText('guild.option',{name:currentMaterialEntry.nameTranslations[currentGuildLocale],count:currentMaterialEntry.quantity,price:currentMaterialEntry.unitPriceP})}
         </option>)}</select></label>
         {currentSelectedMaterial&&<label>{translateGuildText('guild.quantity',{max:currentMaximumQuantity})}<input type="number" min={1} max={currentMaximumQuantity} step={1}
-          value={currentSaleQuantity} disabled={currentControlsDisabled} onInput={currentInputEvent=>{setCurrentSaleQuantity(Number(currentInputEvent.currentTarget.value));setCurrentSaleQuote(null);originalSaleReference.current=null;}}/></label>}
+          value={currentSaleQuantity} disabled={currentControlsDisabled} onInput={currentInputEvent=>{setCurrentSaleQuantity(Number(currentInputEvent.currentTarget.value));clearSaleQuote();}}/></label>}
         <button class="secondary compact" disabled={currentControlsDisabled||!currentSelectedMaterial||!Number.isSafeInteger(currentSaleQuantity)||currentSaleQuantity<1||currentSaleQuantity>currentMaximumQuantity}
           onClick={()=>void requestGuildQuote()}>{translateGuildText('guild.quote')}</button>
       </>}

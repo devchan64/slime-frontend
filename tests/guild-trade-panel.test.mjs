@@ -55,3 +55,82 @@ test('길드 판매창의 중복 조회와 세션·맵·조우 변경 뒤 늦은
   assert.ok(await inspectGuildPanelSession(()=>{},embeddedPanelEnabled)>0);
   }
 });
+
+test('판매 영수증이 확인되면 이전 재료를 숨기고 새로고침으로 상태 조회부터 이어간다', async () => {
+  const currentRequestPaths = [];
+  const appliedPlayerStates = [];
+  const materialCatalogPath = '/v1/game/guilds/iseulon-guild/materials';
+  const materialSalesPath = '/v1/game/guilds/iseulon-guild/material-sales';
+  const playerSnapshotPath = '/v1/game/state';
+  let originalSaleRequest;
+  let snapshotRequestCount = 0;
+  const currentSessionClient = {
+    tokens:{user_id:'owner'},state:{generation:1,epoch:1,map:{id:'iseulon'},me:{id:'hero',version:3,mode:'FIELD',position:{column:1,row:1}}},
+    async request(currentRequestPath, currentRequestBody) {
+      currentRequestPaths.push(currentRequestPath);
+      if (currentRequestPath === materialCatalogPath) return {playerVersion:this.state.me.version,policyVersion:1,maximumQuantity:5,
+        items:[{materialId:'herb',quantity:3,unitPriceP:2,nameTranslations:{ko:'약초',en:'Herb'}}]};
+      if (currentRequestPath.endsWith('/material-quote?materialId=herb&quantity=1')) return {
+        playerVersion:3, policyVersion:1,maximumQuantity:5,materialId:'herb',quantity:1,unitPriceP:2,totalPriceP:2,
+      };
+      if (currentRequestPath === materialSalesPath) {
+        originalSaleRequest = currentRequestBody;
+        throw new TypeError('응답 유실');
+      }
+      if (currentRequestPath === '/v1/game/guild-sales/'+originalSaleRequest.requestId) {
+        return {...originalSaleRequest,facilityId:'iseulon-guild',completedAt:100,totalPriceP:2,saleId:'11111111-1111-4111-8111-111111111111'};
+      }
+      assert.equal(currentRequestPath,playerSnapshotPath);
+      snapshotRequestCount++;
+      if (snapshotRequestCount === 1) throw new Error('상태 조회 실패');
+      return {...this.state,me:{...this.state.me,version:snapshotRequestCount === 2 ? 3 : 4}};
+    },
+    accept(nextPlayerState) {this.state=nextPlayerState;appliedPlayerStates.push(nextPlayerState.me.version);},
+  };
+  const previousPanelHarness = globalThis.guildPanelHarness;
+  const savedHookValues = [];
+  const pendingPanelEffects = [];
+  let currentHookIndex = 0;
+  globalThis.guildPanelHarness = {
+    useState(initialHookValue) {
+      const currentHookSlot = currentHookIndex++;
+      if (!(currentHookSlot in savedHookValues)) savedHookValues[currentHookSlot] = initialHookValue;
+      return [savedHookValues[currentHookSlot], nextHookValue => {savedHookValues[currentHookSlot]=nextHookValue;}];
+    },
+    useRef(initialHookValue) {return savedHookValues[currentHookIndex++] ??= {current:initialHookValue};},
+    useEffect(currentPanelEffect) {const currentHookSlot = currentHookIndex++; if (!(currentHookSlot in savedHookValues)) {savedHookValues[currentHookSlot]=true;pendingPanelEffects.push(currentPanelEffect);}},
+  };
+  function renderTradePanel() {
+    currentHookIndex = 0;
+    return GuildTradePanel({gameSessionClient:currentSessionClient,currentFacilityIdentifier:'iseulon-guild',actionsAreDisabled:false,embeddedPanelEnabled:true});
+  }
+  function findTradeSelection(currentTreeNode) {
+    if (currentTreeNode?.type === 'select') return currentTreeNode;
+    return [currentTreeNode?.props?.children].flat(Infinity).filter(currentChildNode=>currentChildNode?.props)
+      .map(findTradeSelection).find(Boolean);
+  }
+  const finishPendingRequests = () => new Promise(resolvePendingRequests=>setImmediate(resolvePendingRequests));
+  async function clickTradeButton(currentButtonLabel) {
+    const selectedTradeButton = findPanelButton(renderTradePanel(), currentButtonLabel);
+    assert.ok(selectedTradeButton && !selectedTradeButton.props.disabled,currentButtonLabel);
+    selectedTradeButton.props.onClick();
+    await finishPendingRequests();
+  }
+  try {
+    renderTradePanel();
+    for (const currentPanelEffect of pendingPanelEffects) currentPanelEffect();
+    await finishPendingRequests();
+    findTradeSelection(renderTradePanel()).props.onChange({currentTarget:{value:'herb'}});
+    await clickTradeButton('guild.quote');
+    await clickTradeButton('guild.confirm');
+    await clickTradeButton('guild.retry');
+    assert.equal(findTradeSelection(renderTradePanel()), undefined);
+    await clickTradeButton('journal.refresh');
+    assert.deepEqual(appliedPlayerStates, []);
+    await clickTradeButton('journal.refresh');
+    assert.deepEqual(appliedPlayerStates, [4]);
+    assert.equal(currentRequestPaths.filter(currentRequestPath=>currentRequestPath===materialSalesPath).length,1);
+    assert.deepEqual(currentRequestPaths.slice(-4),[playerSnapshotPath,playerSnapshotPath,playerSnapshotPath,materialCatalogPath]);
+    assert.ok(findTradeSelection(renderTradePanel()));
+  } finally {globalThis.guildPanelHarness=previousPanelHarness;}
+});
