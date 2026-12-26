@@ -12,6 +12,10 @@
 | 전투 명령 | [BattlePanel](../src/ui/BattlePanel.tsx) | [행동 후보](../src/client/battleAttacks.ts) → [확정 판단](../src/ui/battleSelection.ts) → [요청 본문](../src/client/battleCommand.ts) |
 | 필드 선택 | [선택 대상 ID](../src/client/fieldTarget.ts) → [FieldPanel](../src/ui/FieldPanel.tsx) | 이름·좌표가 같은 후보, 이동한 몬스터, 입구를 공유하는 시설 |
 | 맵·개체 표시 | [렌더러 수명](../src/ui/worldRendererLifecycle.ts) → [렌더러 생성](../src/game/createGame.ts) → [MainScene](../src/game/scenes/MainScene.ts) | 텍스처 준비, 개체 재사용, 장면 종료와 재진입 |
+| 개인 메시지 | [DirectMessages](../src/ui/DirectMessages.tsx) → [알림·수신 확인](../src/ui/directMessageSync.ts) | [메시지 클라이언트](../src/client/direct-messages.mjs)의 발송 대기, 서버 시각과 이전 페이지 경계 |
+| 채널 이동 | [ChannelPanel](../src/ui/ChannelPanel.tsx) → [이동 제한](../src/client/channels.ts) | [공통 목록 검사](../src/client/channel-contract.mjs)와 [터미널 출력](../scripts/text-channel-commands.mjs) |
+| 파티 모집·해제 | [PartyFormationPanel](../src/ui/PartyFormationPanel.tsx) → [편성 요청](../src/client/partyFormation.ts) | [후보 검증](../src/client/party-candidate-validation.mjs), [대여 목록](../src/client/borrowedLoans.ts), 영수증과 상태 조회 |
+| 계정 보상 | [AccountRewardsPanel](../src/ui/AccountRewardsPanel.tsx) → [목록·전체 수령 검증](../src/client/account-rewards.mjs) | [개별 영수증과 만료 시각](../src/client/accountRewards.ts), 수령 후 가방 갱신 |
 | 터미널 명령 | [텍스트 클라이언트](../scripts/text-client-core.mjs) | [API 안내](../CLIENT_API.md)의 명령과 영수증 |
 
 ## 처음 변경할 때
@@ -37,3 +41,14 @@
 ```sh
 node scripts/run-regression.mjs --with-checks tests/community-exploration.test.mjs tests/player-state-transition.test.mjs tests/battle-selection.test.mjs tests/battle-command.test.mjs
 ```
+
+## 늦은 응답과 재시도 판단
+
+| 증상 | 먼저 확인할 내용 | 재현하는 검사 |
+|---|---|---|
+| 개인 메시지를 확인한 뒤 알림이 되돌아옴 | `createMessageNoticeReader`는 마지막에 시작한 조회만 반영한다. `acknowledgeReceivedMessages`는 수신 확인 영수증에 없는 ID를 다음 갱신에서 다시 확인한다. | [알림 순서와 부분 확인](../tests/chat-panel.test.mjs) |
+| 대화가 사라지거나 이전 페이지가 반복됨 | `validateMessageSequenceWindow`는 본문을 숨기기 전의 가장 오래된 ID를 검사한다. 잘못된 응답의 시각은 발송 재시도 기한에 반영하지 않는다. | [개인 메시지와 텍스트 명령](../tests/text-client.test.mjs) |
+| 채널이나 길드 후보 조회 도중 이동함 | `channelListingContext`는 플레이어·세대·epoch·맵·위치를 비교한다. 편성은 좌표와 전투·조우 여부도 검사한다. 후보 조회 후 플레이어 버전이 바뀌면 목록을 새로 읽는다. | [시설 전환](../tests/facility-channel-context.test.mjs)과 [후보 버전](../tests/party-formation.test.mjs) |
+| 대여 목록의 다음 페이지에서 같은 계약이 보임 | [공통 요약 검사](../src/client/borrowed-loan-summary.mjs)에서 대여 ID와 커서를 확인한다. GUI는 앞서 읽은 계약과 편성용 상세 필드까지 검증한 뒤 목록을 갱신한다. | [대여 페이지](../tests/borrowed-loans.test.mjs) |
+| 편성 요청의 결과를 받지 못함 | `submitPartyFormation`은 원래 요청 ID로 결과를 조회한다. 같은 세션에서 HTTP 404와 `PARTY_FORMATION_NOT_FOUND`가 함께 온 경우에만 원래 요청을 다시 보낸다. 영수증이 확인되면 상태 조회 실패 시에도 편성 명령을 반복하지 않는다. | [편성 결과 복구](../tests/party-formation.test.mjs) |
+| 보상 수령은 확정됐지만 가방이 그대로임 | GUI에서 새로고침하면 `refreshClaimedInventory`가 상태부터 다시 읽는다. 터미널에서는 `state`로 확인한다. `rewards claim-all`을 다시 실행하면 새로 입고된 보상까지 수령할 수 있다. | [보관함 새로고침](../tests/account-rewards-panel.test.mjs) |
