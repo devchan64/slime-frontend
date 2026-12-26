@@ -51,12 +51,19 @@ export function validateParcelAttachments(currentAttachmentEntries) {
   return currentAttachmentEntries.map(currentAttachmentRecord => formatParcelAttachment(currentAttachmentRecord));
 }
 
-export function validateParcelListing(currentListingRecord) {
+// 서버는 발송 시각과 ID의 오름차순으로 조회하며 기준 행은 다음 페이지에 포함하지 않는다.
+function followsParcelBoundary(currentParcelEntry, previousParcelEntry) {
+  return currentParcelEntry.sentAt > previousParcelEntry.sentAt
+    || (currentParcelEntry.sentAt === previousParcelEntry.sentAt && currentParcelEntry.parcelId > previousParcelEntry.parcelId);
+}
+
+export function validateParcelListing(currentListingRecord, previousParcelEntry = null) {
   requireParcelCondition(currentListingRecord && Number.isSafeInteger(currentListingRecord.playerVersion)
     && currentListingRecord.playerVersion >= 0 && Number.isFinite(currentListingRecord.serverTime)
     && currentListingRecord.serverTime >= 0 && Array.isArray(currentListingRecord.entries)
     && currentListingRecord.entries.length <= PARCEL_PAGE_SIZE);
-  const currentSeenIdentifiers = new Set();
+  const currentSeenIdentifiers = new Set(previousParcelEntry ? [previousParcelEntry.parcelId] : []);
+  let lastParcelBoundary = previousParcelEntry;
   for (const currentParcelRecord of currentListingRecord.entries) {
     requireParcelCondition(currentParcelRecord && isParcelIdentifier(currentParcelRecord.parcelId)
       && !currentSeenIdentifiers.has(currentParcelRecord.parcelId)
@@ -64,6 +71,8 @@ export function validateParcelListing(currentListingRecord) {
       && Number.isFinite(currentParcelRecord.expiresAt)
       && currentParcelRecord.expiresAt > Math.max(currentParcelRecord.sentAt, currentListingRecord.serverTime)
       && Number.isFinite(new Date(currentParcelRecord.expiresAt * 1000).getTime()));
+    if (lastParcelBoundary) requireParcelCondition(followsParcelBoundary(currentParcelRecord, lastParcelBoundary));
+    lastParcelBoundary = currentParcelRecord;
     currentSeenIdentifiers.add(currentParcelRecord.parcelId);
     validateAttachmentEntries(currentParcelRecord.attachments);
   }
@@ -73,8 +82,8 @@ export function validateParcelListing(currentListingRecord) {
   return currentListingRecord;
 }
 
-export function validateNamedParcelListing(currentListingRecord) {
-  validateParcelListing(currentListingRecord);
+export function validateNamedParcelListing(currentListingRecord, previousParcelEntry = null) {
+  validateParcelListing(currentListingRecord, previousParcelEntry);
   for (const currentParcelRecord of currentListingRecord.entries) {
     const receivedAttachmentNames = currentParcelRecord.attachmentNames;
     requireParcelCondition(Array.isArray(receivedAttachmentNames)
@@ -95,11 +104,11 @@ export function validateNamedParcelListing(currentListingRecord) {
   return currentListingRecord;
 }
 
-export function formatParcelListing(currentListingRecord, currentNameLocale = null) {
-  if (currentNameLocale === null) validateParcelListing(currentListingRecord);
+export function formatParcelListing(currentListingRecord, currentNameLocale = null, previousParcelEntry = null) {
+  if (currentNameLocale === null) validateParcelListing(currentListingRecord, previousParcelEntry);
   else {
     requireParcelCondition(PARCEL_NAME_LOCALES.includes(currentNameLocale));
-    validateNamedParcelListing(currentListingRecord);
+    validateNamedParcelListing(currentListingRecord, previousParcelEntry);
   }
   const currentOutputLines = currentListingRecord.entries.map(currentParcelRecord => {
     const currentAttachmentLabels = currentParcelRecord.attachments.map((currentAttachmentRecord, currentAttachmentIndex) =>

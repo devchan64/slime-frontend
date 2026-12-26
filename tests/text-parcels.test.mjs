@@ -20,8 +20,9 @@ function createParcelClient(currentResponseEntries){
 test('소포 첨부와 만료를 표시하고 목록 커서를 전송한다',async()=>{
  const currentListingRecord={playerVersion:4,serverTime:100,nextCursor:null,entries:[{parcelId:CURRENT_PARCEL_IDENTIFIER,sentAt:90,expiresAt:200,attachmentNames:[null,{ko:'기본 의상',en:'Default outfit'},{ko:'단백질 젤리',en:'Protein jelly'}],attachments:[{kind:'money',amountP:7},{kind:'costume',costumeId:'default'},{kind:'item',category:'material',itemId:'protein-jelly',quantity:2}]}]};
  const {currentTextClient,currentRequestEntries}=createParcelClient([currentListingRecord]);
- assert.match(await currentTextClient.execute('rewards parcels list '+CURRENT_PARCEL_IDENTIFIER),/7P.*코스튬 기본 의상.*단백질 젤리 × 2.*만료/);
- assert.ok(currentRequestEntries[0].url.endsWith('?includeNames=true&after='+CURRENT_PARCEL_IDENTIFIER));
+ const previousParcelIdentifier='00000000-1111-4111-8111-111111111111';
+ assert.match(await currentTextClient.execute('rewards parcels list '+previousParcelIdentifier),/7P.*코스튬 기본 의상.*단백질 젤리 × 2.*만료/);
+ assert.ok(currentRequestEntries[0].url.endsWith('?includeNames=true&after='+previousParcelIdentifier));
  assert.match(formatParcelListing(currentListingRecord,'en'),/Default outfit.*Protein jelly/);
  for(const currentAttachmentNames of [[],[null,null,null],[null,{ko:'기본 의상'}, {ko:'젤리',en:'Jelly'}]])assert.throws(()=>formatParcelListing({...currentListingRecord,entries:[{...currentListingRecord.entries[0],attachmentNames:currentAttachmentNames}]},'ko'));
  for(const currentInvalidPatch of [{serverTime:200},{nextCursor:CURRENT_PARCEL_IDENTIFIER},{entries:[...currentListingRecord.entries,...currentListingRecord.entries]}])assert.throws(()=>formatParcelListing({...currentListingRecord,...currentInvalidPatch}));
@@ -151,4 +152,20 @@ test('늦은 소포 목록은 최신 조회의 첨부물 기준을 덮어쓰지 
   await assert.rejects(firstListingRequest, /최근/);
   currentTextClient.request = async () => ({state:createParcelState(),receipt:createParcelReceipt()});
   await assert.rejects(currentTextClient.execute('rewards parcels claim '+CURRENT_PARCEL_IDENTIFIER),/retry/);
+});
+
+test('소포 다음 페이지는 기준 ID를 제외하고 발송 시각과 같은 시각의 ID 순서를 지킨다', async () => {
+  const firstParcelPage = createMoneyParcelPage(7);
+  firstParcelPage.entries.unshift(...Array.from({length:99}, (unusedEntryValue,currentParcelIndex) => ({
+    ...firstParcelPage.entries[0],parcelId:String(currentParcelIndex).padStart(8,'0')+'-1111-4111-8111-111111111111',
+  })));
+  firstParcelPage.nextCursor = CURRENT_PARCEL_IDENTIFIER;
+  const earlierParcelRecord = {...firstParcelPage.entries[0],parcelId:'22222222-2222-4222-8222-222222222222',sentAt:80};
+  const currentNextPage = {...createMoneyParcelPage(7),entries:[earlierParcelRecord]};
+  const {currentTextClient} = createParcelClient([firstParcelPage,currentNextPage,createMoneyParcelPage(7)]);
+  await currentTextClient.execute('rewards parcels list');
+  await assert.rejects(currentTextClient.execute('rewards parcels list '+CURRENT_PARCEL_IDENTIFIER), /소포/);
+  await assert.rejects(currentTextClient.execute('rewards parcels list '+CURRENT_PARCEL_IDENTIFIER), /소포/);
+  assert.equal(currentTextClient.parcelListingReceiptContext.entries.length,100);
+  assert.throws(()=>formatParcelListing({...currentNextPage,entries:[firstParcelPage.entries[0],earlierParcelRecord]}));
 });

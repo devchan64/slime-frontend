@@ -30,9 +30,10 @@ async function readParcelListing(currentTextClient, requestedParcelCursor, curre
   if (currentTextClient.latestParcelRequest !== currentListingRequest) {
     throw new Error('더 최근에 요청한 소포 목록을 확인하세요.');
   }
-  const currentListingText = formatParcelListing(receivedParcelPage, PARCEL_DISPLAY_LOCALE);
   const previousParcelEntries = continuesPreviousPage ? previousParcelListing.entries : [];
+  const currentListingText = formatParcelListing(receivedParcelPage, PARCEL_DISPLAY_LOCALE, previousParcelEntries.at(-1));
   const previousParcelIdentifiers = new Set(previousParcelEntries.map(currentParcelEntry => currentParcelEntry.parcelId));
+  if (requestedParcelCursor) previousParcelIdentifiers.add(requestedParcelCursor);
   if (receivedParcelPage.entries.some(currentParcelEntry => previousParcelIdentifiers.has(currentParcelEntry.parcelId))) {
     throw new Error('이전 페이지와 중복된 소포가 있습니다. 처음부터 다시 조회하세요.');
   }
