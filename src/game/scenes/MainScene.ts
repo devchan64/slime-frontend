@@ -1,3 +1,5 @@
+import {PLAYER_GAME_MODE} from '../../client/gameContract';
+import {FIELD_MODE} from '../../client/travelContract';
 import {GAME_EFFECT_KEYS,GAME_TOWER_TEXTURE} from '../../../packages/field-renderer/surface-policy.mjs';
 import {RENDER_DATA} from '@slime/engine/core';
 import {placeBattleName, type Obstacle} from '../battle/namePlacement';
@@ -174,6 +176,25 @@ const TERRAIN_GLOW_SPORE_SOURCE=new URL('../../../../slime-assets/assets/sprites
 const TERRAIN_MUSHROOM_SINGLE_SOURCE=new URL('../../../../slime-assets/assets/sprites/effects/terrain/glow-mushroom-single-sheet-v1.png',import.meta.url).href;
 const TERRAIN_MUSHROOM_CLUSTER_SOURCE=new URL('../../../../slime-assets/assets/sprites/effects/terrain/glow-mushroom-cluster-sheet-v1.png',import.meta.url).href;
 const TERRAIN_MUSHROOM_GROUP_SOURCE=new URL('../../../../slime-assets/assets/sprites/effects/terrain/glow-mushroom-group-sheet-v1.png',import.meta.url).href;
+const MONSTER_COOLDOWN_STATE = 'COOLDOWN';
+const AGGRESSIVE_MONSTER_DISPOSITION = 'AGGRESSIVE';
+const ENEMY_BATTLE_SIDE = 'enemy';
+
+type SceneActorInput = {
+  position: Position;
+  color: number;
+  label?: string;
+  active: boolean;
+  rank?: number;
+  completed?: boolean;
+  appearance?: Appearance;
+  motionKey: string;
+  actorWorldFacing?: WorldFacing;
+  actorRestIsActive?: boolean;
+  currentFieldCombatIndicator?: FieldCombatIndicator;
+  storyCompanion?: string;
+};
+
 export class MainScene extends Phaser.Scene {
   // CSS 1px에 대응하는 버퍼 픽셀 수. FIT의 포인터 변환과 같은 배율을 사용한다.
   private bufferScale = 1;
@@ -252,14 +273,75 @@ export class MainScene extends Phaser.Scene {
   private actorRenderObjects = new Set<Phaser.GameObjects.GameObject>();
   private actorRenderContext = "";
   private actorEntries: ActorEntry<Phaser.GameObjects.GameObject[]>[] = [];
-  private queueUnit(id:string,...args:Parameters<MainScene['unit']>) {
-    const currentSelectionMatches=this.selected?.column===args[0].column&&this.selected?.row===args[0].row;
-    const currentActorSignature=this.actorRenderContext+createRenderContentSignature([args,currentSelectionMatches]);
-    this.actorEntries.push({id,...this.calculateActorPlacement(args[0], args[6]),signature:currentActorSignature,create:()=>{
-      const currentCreatedObjects=this.unit(...args);
-      for(const currentActorObject of currentCreatedObjects)this.actorRenderObjects.add(currentActorObject);
-      return currentCreatedObjects;
-    }});
+  private queueBattleActors(currentBattleState: NonNullable<State['battle']>, currentPlayerId: string) {
+    const {units, order, index} = currentBattleState;
+    const sortedBattleUnits = [...units].sort((left, right) =>
+      left.position.row + left.position.column - right.position.row - right.position.column);
+    for (const unit of sortedBattleUnits) {
+      if (isHealthDepleted(unit)) continue;
+      const isLocalPlayer = unit.id === currentPlayerId;
+      const unitTurnIndex = order.indexOf(unit.id);
+      this.queueSceneActor(unit.id, {
+        position: unit.position,
+        color: unit.side === ENEMY_BATTLE_SIDE ? COLORS.enemy : isLocalPlayer ? COLORS.player : COLORS.other,
+        label: isLocalPlayer ? undefined : unit.name,
+        active: unit.id === order[index],
+        rank: unitTurnIndex + 1,
+        completed: unitTurnIndex < index,
+        appearance: battleMonsterAppearance(unit),
+        motionKey: `battle:${unit.id}`,
+        actorWorldFacing: unit.facing,
+        storyCompanion: battleCompanionId(unit),
+      });
+    }
+  }
+
+  private queueFieldActors(currentGameState: State) {
+    const {me, monsters, members} = currentGameState;
+    for (const monster of monsters) {
+      if (monster.state === MONSTER_COOLDOWN_STATE) continue;
+      const monsterMotionKey = `monster:${monster.id}`;
+      this.queueSceneActor(monsterMotionKey, {
+        position: monster.position,
+        color: monster.disposition === AGGRESSIVE_MONSTER_DISPOSITION ? COLORS.enemy : COLORS.passive,
+        label: monster.name || "슬라임",
+        active: false,
+        appearance: monster,
+        motionKey: monsterMotionKey,
+        actorWorldFacing: monster.facing,
+        currentFieldCombatIndicator: monster.combatIndicator,
+      });
+    }
+    for (const member of members) {
+      if (member.mode === PLAYER_GAME_MODE.inBattle) continue;
+      const memberMotionKey = `member:${member.id}`;
+      const isLocalPlayer = member.id === me.id;
+      this.queueSceneActor(memberMotionKey, {
+        position: member.position,
+        color: isLocalPlayer ? COLORS.player : COLORS.other,
+        label: isLocalPlayer ? undefined : member.name,
+        active: isLocalPlayer,
+        motionKey: memberMotionKey,
+        actorWorldFacing: member.facing ?? (isLocalPlayer ? me.fieldFacing : undefined),
+        actorRestIsActive: member.mode === FIELD_MODE && (isLocalPlayer ? !!me.fieldRest?.active : !!member.fieldRestActive),
+      });
+    }
+  }
+
+  // 선택 여부도 캐시 키에 포함한다. 실제 객체는 뷰포트에 들어올 때 생성한다.
+  private queueSceneActor(sceneActorId: string, sceneActorInput: SceneActorInput) {
+    const {position, appearance} = sceneActorInput;
+    const currentSelectionMatches = this.selected?.column === position.column && this.selected?.row === position.row;
+    this.actorEntries.push({
+      id: sceneActorId,
+      ...this.calculateActorPlacement(position, appearance),
+      signature: this.actorRenderContext + createRenderContentSignature([sceneActorInput, currentSelectionMatches]),
+      create: () => {
+        const currentCreatedObjects = this.drawSceneActor(sceneActorInput);
+        for (const currentActorObject of currentCreatedObjects) this.actorRenderObjects.add(currentActorObject);
+        return currentCreatedObjects;
+      },
+    });
   }
   private fieldDirection:FieldDirection|null=null;
   private fieldPlayback:"playing"|"paused"|null=null;
@@ -515,8 +597,8 @@ export class MainScene extends Phaser.Scene {
         return this.calculateActorPlacement(battlePathPosition, battleMonsterAppearance(movingBattleUnit));
       },performance.now());
     const actors=s.battle ? [] : [
-      ...s.monsters.filter(m=>m.state!=="COOLDOWN").map(m=>({id:`monster:${m.id}`,cell:m.position, serverWorldFacing:m.facing, appearance:m})),
-      ...s.members.filter(m=>m.mode!=="IN_BATTLE").map(m=>({id:`member:${m.id}`,cell:m.position, serverWorldFacing:m.facing ?? (m.id === s.me.id ? s.me.fieldFacing : undefined), appearance:undefined})),
+      ...s.monsters.filter(m=>m.state!==MONSTER_COOLDOWN_STATE).map(m=>({id:`monster:${m.id}`,cell:m.position, serverWorldFacing:m.facing, appearance:m})),
+      ...s.members.filter(m=>m.mode!==PLAYER_GAME_MODE.inBattle).map(m=>({id:`member:${m.id}`,cell:m.position, serverWorldFacing:m.facing ?? (m.id === s.me.id ? s.me.fieldFacing : undefined), appearance:undefined})),
     ];
     this.fieldMotion.sync(`${s.location.id}:${s.generation}:${s.epoch}:${this.rotation}`,
       actors.map(a=>({...a,point:this.calculateActorPlacement(a.cell,a.appearance)})),performance.now());
@@ -1512,28 +1594,7 @@ export class MainScene extends Phaser.Scene {
     }
     this.syncSceneryRenderLayer(s);
     if (s.battle) {
-      for (const unit of [...s.battle.units].sort(
-        (a, b) =>
-          a.position.row +
-          a.position.column -
-          b.position.row -
-          b.position.column,
-      ))
-        if (!isHealthDepleted(unit))
-          this.queueUnit(unit.id,
-            unit.position,
-            unit.side === "enemy"
-              ? COLORS.enemy
-              : unit.id === s.me.id
-                ? COLORS.player
-                : COLORS.other,
-            unit.id === s.me.id ? undefined : unit.name,
-            unit.id === s.battle.order[s.battle.index],
-            s.battle.order.indexOf(unit.id) + 1,
-            s.battle.order.indexOf(unit.id) < s.battle.index,
-            battleMonsterAppearance(unit),
-            `battle:${unit.id}`, unit.facing, false, undefined, battleCompanionId(unit),
-          );
+      this.queueBattleActors(s.battle, s.me.id);
     } else {
       const currentStoryProgress = s.me.storyPrologue;
       const currentReturnDestination = ['RETURN_TO_ENCOUNTER', 'RETURN_TO_OBJECTIVE'].includes(currentStoryProgress?.objectiveAction ?? '')
@@ -1574,22 +1635,7 @@ export class MainScene extends Phaser.Scene {
       }
       this.composeStory(s);
       this.queueStoryCast(s);
-      for (const m of s.monsters.filter(monster => monster.state !== "COOLDOWN"))
-        this.queueUnit(`monster:${m.id}`,
-          m.position,
-          m.disposition === "AGGRESSIVE" ? COLORS.enemy : COLORS.passive,
-          m.name || "슬라임",
-          false, undefined, false, m, `monster:${m.id}`, m.facing, false, m.combatIndicator,
-        );
-      for (const member of s.members)
-        if (member.mode !== "IN_BATTLE")
-          this.queueUnit(`member:${member.id}`,
-            member.position,
-            member.id === s.me.id ? COLORS.player : COLORS.other,
-            member.id === s.me.id ? undefined : member.name,
-            member.id === s.me.id, undefined, false, undefined, `member:${member.id}`, member.facing ?? (member.id === s.me.id ? s.me.fieldFacing : undefined),
-            member.mode === "FIELD" && (member.id === s.me.id ? !!s.me.fieldRest?.active : !!member.fieldRestActive),
-          );
+      this.queueFieldActors(s);
     }
     this.rebuildActorViewport();
     this.animateFieldActors();
@@ -1987,7 +2033,10 @@ export class MainScene extends Phaser.Scene {
     const left=camera.scrollX+(camera.width-width)/2,top=camera.scrollY+(camera.height-height)/2;
     this.actorCache.sync({left,top,right:left+width,bottom:top+height});
   }
-  private unit(pos: Position, color: number, label: string | undefined, active: boolean, rank?: number, completed = false, appearance?: Appearance, motionKey?: string, actorWorldFacing?: WorldFacing, actorRestIsActive = false, currentFieldCombatIndicator?: FieldCombatIndicator, storyCompanion?: string) {
+  private drawSceneActor({
+    position: pos, color, label, active, rank, completed = false, appearance, motionKey,
+    actorWorldFacing, actorRestIsActive = false, currentFieldCombatIndicator, storyCompanion,
+  }: SceneActorInput) {
     const firstChild=this.children.list.length;
     const p = this.calculateActorPlacement(pos, appearance),
       g = this.add.graphics();

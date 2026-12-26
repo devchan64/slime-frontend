@@ -84,8 +84,8 @@ test('실제 씬에서 카메라 밖 개체의 몸체·그림자·이름표와 �
  scene.viewSurface={columns:4000,rows:1000};
  scene.state={location:{kind:"FIELD"},battle:null,map:scene.viewSurface,me:{id:"hero"}};
  scene.cameras={main:{scrollX:0,scrollY:0,width:200,height:200,zoom:1}};
- scene.queueUnit('near',{column:50,row:50},0xffffff,'주변',true,undefined,false,undefined,'member:near');
- scene.queueUnit('far',{column:3000,row:50},0xffffff,'먼 곳',true,undefined,false,undefined,'member:far');
+ scene.queueSceneActor('near',{position: {column:50,row:50}, color: 0xffffff, label: '주변', active: true, completed: false, motionKey: 'member:near'});
+ scene.queueSceneActor('far',{position: {column:3000,row:50}, color: 0xffffff, label: '먼 곳', active: true, completed: false, motionKey: 'member:far'});
  scene.rebuildActorViewport();
  // 몸체·접지 그림자·이름표만 생성하고 외곽선 복제 이미지는 만들지 않는다.
  assert.equal(created.length,3);assert.equal(scene.movingObjects.length,3);
@@ -183,7 +183,7 @@ test('실제 씬은 필드 몸체·그림자·이름표를 함께 이동하고 �
  const now=performance.now();
  scene.fieldMotion.sync('map',[{id:'monster:s',cell:{column:2,row:2},point:{x:100,y:50,depth:30020}}],now);
  scene.fieldMotion.sync('map',[{id:'monster:s',cell:{column:3,row:2},point:{x:164,y:82,depth:30030}}],now);
- scene.unit({column:3,row:2},0xff0000,'슬라임',false,undefined,false,undefined,'monster:s');
+ scene.drawSceneActor({position: {column:3,row:2}, color: 0xff0000, label: '슬라임', active: false, completed: false, motionKey: 'monster:s'});
  assert.equal(scene.movingObjects.length,3);
  scene.animateFieldActors();
  scene.events.emit('postupdate');
@@ -214,7 +214,7 @@ test('실제 씬은 필드 몸체·그림자·이름표를 함께 이동하고 �
  const originalCharacterImage=scene.movingObjects.find(currentRenderObject=>currentRenderObject.object.type==='Image').object;
  assert.equal(originalCharacterImage.texture.key,DEFAULT_HUMAN_WALK_ASSET.key);
  assert.match(originalCharacterImage.frame.name, /down_right\.1$/);
- scene.unit({column:3,row:2},0xff0000,'슬라임',false,undefined,false,undefined,'monster:s');
+ scene.drawSceneActor({position: {column:3,row:2}, color: 0xff0000, label: '슬라임', active: false, completed: false, motionKey: 'monster:s'});
  scene.animateFieldActors();
  const currentCharacterImages=scene.movingObjects.filter(currentRenderObject=>currentRenderObject.object.type==='Image');
  assert.equal(currentCharacterImages.length,2);
@@ -242,8 +242,8 @@ test('뒤쪽 전투 유닛의 발밑 표시는 앞쪽 유닛의 몸체에 가려
  scene.depth=currentPosition=>100+currentPosition.row*100;
  scene.cameras={main:{zoom:1}};
  scene.viewSurface={columns:10,rows:10};scene.state={location:{kind:"BATTLE"},battle:{field:scene.viewSurface},map:scene.viewSurface,me:{id:'hero'}};
- scene.unit({column:1,row:1},0xffffff,undefined,true,1,false,undefined,'battle:rear');
- scene.unit({column:1,row:2},0xffffff,undefined,false,3,false,undefined,'battle:front');
+ scene.drawSceneActor({position: {column:1,row:1}, color: 0xffffff, active: true, rank: 1, completed: false, motionKey: 'battle:rear'});
+ scene.drawSceneActor({position: {column:1,row:2}, color: 0xffffff, active: false, rank: 3, completed: false, motionKey: 'battle:front'});
  const activeTurnRings=scene.children.list.filter(currentObject=>currentObject.data.activeTurnRing===true);
  assert.equal(activeTurnRings.length,1);
  const currentCharacterImages=scene.children.list.filter(currentObject=>currentObject.data.actorIdleKind);
