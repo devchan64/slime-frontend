@@ -1,4 +1,5 @@
 import {parseWorkshopCatalog,parseWorkshopQuote,parseWorkshopContracts} from '../src/client/workshop-validation.mjs';
+import {workshopFacilityPath} from '../src/client/workshop-paths.mjs';
 import {equipmentInventoryPath} from '../src/client/equipment-paths.mjs';
 import {isRepairCandidate,parseEquipmentInventory} from '../src/client/equipment-validation.mjs';
 const WORKSHOP_IDENTIFIER_PATTERN=/^[a-z][a-z0-9-]{0,99}$/;
@@ -27,7 +28,7 @@ export async function executeWorkshopCommand(currentTextClient,currentCommandArg
  const currentWorkshopEntry=currentGameState?.map?.buildings?.find(currentBuildingEntry=>currentBuildingEntry.facilityKind==='workshop'&&currentBuildingEntry.facilityId===currentFacilityIdentifier);
  if(!currentWorkshopEntry||currentGameState.me.mode!=='FIELD'||currentGameState.battle||currentGameState.reservation
   ||currentGameState.me.position?.column!==currentWorkshopEntry.entrance?.column||currentGameState.me.position?.row!==currentWorkshopEntry.entrance?.row)throw new Error('전투·조우를 종료하고 해당 공방 입구로 이동하세요.');
- const currentRequestPrefix='/v1/game/workshops/'+currentFacilityIdentifier;
+ const currentRequestPrefix=workshopFacilityPath(currentFacilityIdentifier);
  const currentQuoteContext=captureWorkshopContext(currentTextClient);
  const currentCommandPrefix='workshop '+currentContractKind;
  if(currentActionName==='catalog'){

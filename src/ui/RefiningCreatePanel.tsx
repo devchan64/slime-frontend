@@ -1,3 +1,4 @@
+import {refiningFacilityPaths} from '../client/workshop-paths.mjs';
 import {captureFacilitySessionContext, matchesFacilitySessionContext} from '../client/facilitySessionContext';
 import {ProcessingDetails} from './ProcessingDetails';
 import {useEffect,useRef,useState} from 'preact/hooks';
@@ -17,7 +18,7 @@ export function RefiningCreatePanel({gameSessionClient,currentFacilityIdentifier
  const [currentRequestPending,setCurrentRequestPending]=useState(false);
  const activePanelReference=useRef(false),pendingRequestReference=useRef(false);
  const currentCommandReference=useRef<{requestId:string;quote:RefiningQuoteData}|null>(null);
- const currentRequestBase=`/v1/game/workshops/${encodeURIComponent(currentFacilityIdentifier)}/refining-`;
+ const currentRefiningPaths = refiningFacilityPaths(currentFacilityIdentifier);
  const initialSessionReference = useRef(captureFacilitySessionContext(gameSessionClient));
  function matchesRefiningSession() {
    return activePanelReference.current && matchesFacilitySessionContext(gameSessionClient, initialSessionReference.current);
@@ -28,7 +29,7 @@ export function RefiningCreatePanel({gameSessionClient,currentFacilityIdentifier
   try{
    if(currentActionName==='catalog'){
     setCurrentCatalogData(null);setCurrentQuoteData(null);currentCommandReference.current=null;
-    const currentResponseData=parseRefiningCatalog(await gameSessionClient.request(currentRequestBase+'catalog'));
+    const currentResponseData=parseRefiningCatalog(await gameSessionClient.request(currentRefiningPaths.catalog));
     if(currentResponseData.facilityId!==currentFacilityIdentifier)throw new Error('요청한 작업장과 가공 목록이 일치하지 않습니다.');
     if(matchesRefiningSession()){setCurrentCatalogData(currentResponseData);setSelectedRecipeIndex(0);setCurrentQuoteData(null);currentCommandReference.current=null;}
    }else if(currentActionName==='quote'){
@@ -36,7 +37,7 @@ export function RefiningCreatePanel({gameSessionClient,currentFacilityIdentifier
     if(!currentRecipeEntry||!Number.isSafeInteger(requestedOutputQuantity)||requestedOutputQuantity<1||requestedOutputQuantity>REFINING_MAXIMUM_QUANTITY)return;
     setCurrentQuoteData(null);currentCommandReference.current=null;
     const currentQueryParameters=new URLSearchParams({collectionId:currentRecipeEntry.collectionId,grade:currentRecipeEntry.grade,quantity:String(requestedOutputQuantity)});
-    const currentResponseData=parseRefiningQuote(await gameSessionClient.request(currentRequestBase+'quote?'+currentQueryParameters));
+    const currentResponseData=parseRefiningQuote(await gameSessionClient.request(currentRefiningPaths.quote(currentQueryParameters)));
     if(currentResponseData.quote.collectionId!==currentRecipeEntry.collectionId||currentResponseData.quote.grade!==currentRecipeEntry.grade
       ||currentResponseData.quote.outputQuantity!==requestedOutputQuantity)throw new Error('요청한 재료·등급·수량과 가공 견적이 일치하지 않습니다.');
     if(matchesRefiningSession()){setCurrentQuoteData(currentResponseData);currentCommandReference.current={requestId:crypto.randomUUID(),quote:currentResponseData};}
@@ -44,7 +45,7 @@ export function RefiningCreatePanel({gameSessionClient,currentFacilityIdentifier
     const currentSavedCommand=currentCommandReference.current;
     if(!currentSavedCommand)return;
     const currentSavedQuote=currentSavedCommand.quote;
-    const currentResponseData=await gameSessionClient.request(currentRequestBase+'contracts',{requestId:currentSavedCommand.requestId,expectedVersion:currentSavedQuote.playerVersion,
+    const currentResponseData=await gameSessionClient.request(currentRefiningPaths.contracts,{requestId:currentSavedCommand.requestId,expectedVersion:currentSavedQuote.playerVersion,
      collectionId:currentSavedQuote.quote.collectionId,grade:currentSavedQuote.quote.grade,quantity:currentSavedQuote.quote.outputQuantity,quoteToken:currentSavedQuote.quoteToken});
     if(matchesRefiningSession()){gameSessionClient.accept(currentResponseData.state);if(matchesRefiningSession()){currentCommandReference.current=null;setCurrentQuoteData(null);setCurrentRequestNotice(translateRefiningText('workshop.refiningCreated'));onRefiningCreated?.();}}
    }

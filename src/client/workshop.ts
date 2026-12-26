@@ -1,3 +1,4 @@
+import {workshopFacilityPath} from './workshop-paths.mjs';
 import type {Client} from './api';
 import type {State} from './types';
 import {GAME_STATE_PATH} from './travelContract';
@@ -20,15 +21,12 @@ function requireWorkshopCondition(currentConditionResult:unknown):asserts curren
   if(!currentConditionResult)throw new Error('공방 응답 형식이 올바르지 않습니다.');
 }
 function isWorkshopWholeNumber(currentNumberValue:unknown){return Number.isSafeInteger(currentNumberValue)&&Number(currentNumberValue)>=0;}
-const WORKSHOP_PATH_PREFIX = '/v1/game/workshops/';
 const WORKSHOP_RESULTS_PREFIX = '/v1/game/workshop-results/';
 const WORKSHOP_RESULT_MISSING = 'WORKSHOP_RESULT_NOT_FOUND';
 const WORKSHOP_CONTRACT_SUFFIX = '/contracts';
 const WORKSHOP_CLAIM_SUFFIX = '/claim';
 
-export function workshopFacilityPath(currentFacilityIdentifier: string) {
-  return WORKSHOP_PATH_PREFIX + encodeURIComponent(currentFacilityIdentifier);
-}
+export {workshopFacilityPath};
 
 export function workshopContractPath(currentFacilityIdentifier: string, currentContractIdentifier?: string) {
   const currentContractsPath = workshopFacilityPath(currentFacilityIdentifier) + WORKSHOP_CONTRACT_SUFFIX;

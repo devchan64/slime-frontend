@@ -1,3 +1,4 @@
+import {refiningFacilityPaths} from '../client/workshop-paths.mjs';
 import {captureFacilitySessionContext, matchesFacilitySessionContext} from '../client/facilitySessionContext';
 import {ProcessingDetails} from './ProcessingDetails';
 import {RefiningCreatePanel} from './RefiningCreatePanel';
@@ -14,7 +15,7 @@ export function RefiningContractsPanel({gameSessionClient,currentFacilityIdentif
   const [currentRequestPending,setCurrentRequestPending]=useState(false);
   const activePanelReference=useRef(false);
   const pendingRequestReference=useRef(false);
-  const currentRequestBase=`/v1/game/workshops/${encodeURIComponent(currentFacilityIdentifier)}/refining-contracts`;
+  const currentRefiningPaths = refiningFacilityPaths(currentFacilityIdentifier);
   const initialSessionReference = useRef(captureFacilitySessionContext(gameSessionClient));
   function matchesRefiningSession() {
     return activePanelReference.current && matchesFacilitySessionContext(gameSessionClient, initialSessionReference.current);
@@ -24,12 +25,12 @@ export function RefiningContractsPanel({gameSessionClient,currentFacilityIdentif
     pendingRequestReference.current=true;setCurrentRequestPending(true);setCurrentRequestNotice('');
     try {
       if(currentContractIdentifier) {
-        const currentClaimResponse=await gameSessionClient.request(`${currentRequestBase}/${encodeURIComponent(currentContractIdentifier)}/claim`,{expectedVersion:gameSessionClient.state!.me.version});
+        const currentClaimResponse=await gameSessionClient.request(currentRefiningPaths.claim(currentContractIdentifier),{expectedVersion:gameSessionClient.state!.me.version});
         if(!matchesRefiningSession()) return;
         gameSessionClient.accept(currentClaimResponse.state);
         if(!matchesRefiningSession()) return;
       }
-      const currentReceivedPage=parseRefiningContracts(await gameSessionClient.request(currentRequestBase+(currentPageCursor?'?after='+encodeURIComponent(currentPageCursor):'')));
+      const currentReceivedPage=parseRefiningContracts(await gameSessionClient.request(currentRefiningPaths.contractPage(currentPageCursor)));
       if(currentReceivedPage.entries.some(currentContractEntry=>currentContractEntry.facilityId!==currentFacilityIdentifier))throw new Error('요청한 작업장과 가공 계약 목록이 일치하지 않습니다.');
       if(matchesRefiningSession()) setCurrentContractPage(currentReceivedPage);
     } catch(currentRequestError) {if(matchesRefiningSession()) setCurrentRequestNotice(currentRequestError as Error);}

@@ -85,3 +85,39 @@ test('가공 수령 응답을 연속 유실해도 원래 버전으로 결과를 
   assert.deepEqual(currentRequestEntry.body,{expectedVersion:4});
  }
 });
+
+test('가공 조회 중 채널이나 로그인 정보가 바뀌면 목록과 재사용할 견적을 폐기한다',async()=>{
+  for(const currentSessionChange of ['location','tokens','logout','encounter']){
+    for(const currentProcessingAction of ['catalog','contracts','quote']){
+      const {currentTextClient}=setupProcessingClient([]);
+      currentTextClient.request=async()=>{
+        if(currentSessionChange==='location')currentTextClient.state.location.id='other';
+        if(currentSessionChange==='tokens')currentTextClient.tokens={user_id:'other'};
+        if(currentSessionChange==='logout')currentTextClient.state=null;
+        if(currentSessionChange==='encounter')currentTextClient.state.reservation={monsterId:'wolf'};
+        if(currentProcessingAction==='catalog')return {facilityId:'city-workshop',available:true,unavailableReason:null,grades:['low'],entries:[createProcessingQuote().quote]};
+        if(currentProcessingAction==='contracts')return {playerVersion:4,serverTime:100,nextCursor:null,entries:[]};
+        return createProcessingQuote();
+      };
+      const currentActionArguments=currentProcessingAction==='quote'?' iron-ore low 1':'';
+      await assert.rejects(currentTextClient.execute('processing '+currentProcessingAction+' city-workshop'+currentActionArguments),/세션/);
+      assert.ok(!currentTextClient.processingQuote);
+    }
+  }
+});
+
+test('늦은 가공 견적이 최근 견적을 덮지 않고 로그인 교체 후에는 계약을 보내지 않는다',async()=>{
+  const {currentTextClient}=setupProcessingClient([]);
+  const pendingQuoteRequests=[];
+  currentTextClient.request=()=>new Promise(resolveQuoteRequest=>pendingQuoteRequests.push(resolveQuoteRequest));
+  const firstQuoteRequest=currentTextClient.execute('processing quote city-workshop iron-ore low 1');
+  const latestQuoteRequest=currentTextClient.execute('processing quote city-workshop iron-ore low 1');
+  pendingQuoteRequests[1]({...createProcessingQuote(),quoteToken:'b'.repeat(64)});
+  await latestQuoteRequest;
+  pendingQuoteRequests[0](createProcessingQuote());
+  await assert.rejects(firstQuoteRequest,/최근/);
+  assert.equal(currentTextClient.processingQuote.data.quoteToken,'b'.repeat(64));
+  currentTextClient.tokens={user_id:'other'};
+  currentTextClient.request=async()=>assert.fail('교체된 세션에서 계약 요청');
+  await assert.rejects(currentTextClient.execute('processing create city-workshop'),/견적/);
+});
