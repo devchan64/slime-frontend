@@ -77,3 +77,13 @@ test('길드 후보는 좌표 필드 순서가 바뀌어도 유지하고 전투 
  await assert.rejects(currentTextClient.execute('loans candidates iseulon-guild'),/상태가 변경/);
  assert.equal(currentTextClient.partyCandidatePage,null);
 });
+
+test('전투 ID가 남아 있으면 전투 본문이 없어도 후보 조회와 해제를 전송하지 않는다',async()=>{
+ const {currentTextClient}=createCandidateFixture();
+ currentTextClient.state.me.battleId='active';
+ let receivedRequestCount=0;
+ currentTextClient.request=async()=>{receivedRequestCount++;};
+ await assert.rejects(currentTextClient.execute('loans candidates iseulon-guild'),/전투/);
+ await assert.rejects(currentTextClient.execute('loans remove 11111111-1111-4111-8111-111111111111'),/전투/);
+ assert.equal(receivedRequestCount,0);
+});

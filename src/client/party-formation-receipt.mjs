@@ -1,8 +1,28 @@
-export function validatePartyFormationReceipt(currentReceiptValue,currentRequestIdentifier,currentActionName,currentRemovedLoan){
-  if(!currentReceiptValue||currentReceiptValue.requestId!==currentRequestIdentifier||currentReceiptValue.action!==currentActionName
-    ||typeof currentReceiptValue.loanId!=='string'||!currentReceiptValue.loanId||!Array.isArray(currentReceiptValue.loanIds)
-    ||currentReceiptValue.loanIds.length>3||currentReceiptValue.loanIds.some((currentLoanIdentifier)=>typeof currentLoanIdentifier!=='string'||!currentLoanIdentifier)
-    ||new Set(currentReceiptValue.loanIds).size!==currentReceiptValue.loanIds.length||!Number.isFinite(currentReceiptValue.completedAt)
-    ||(currentActionName==='REMOVE'&&(currentReceiptValue.loanId!==currentRemovedLoan||currentReceiptValue.loanIds.includes(currentRemovedLoan)))
-    ||(currentActionName==='ADD'&&!currentReceiptValue.loanIds.includes(currentReceiptValue.loanId)))throw new Error('파티 편성 결과가 요청과 다릅니다.');
+export const PARTY_FORMATION_ACTION = {add:'ADD', remove:'REMOVE'};
+const MAX_FORMATION_MEMBERS = 3;
+const UNSAFE_IDENTIFIER_CHARACTERS = /[\s\u0000-\u001f\u007f-\u009f]/;
+
+function isFormationIdentifier(receivedIdentifierValue) {
+  return typeof receivedIdentifierValue === 'string' && receivedIdentifierValue.length > 0
+    && !UNSAFE_IDENTIFIER_CHARACTERS.test(receivedIdentifierValue);
+}
+
+// 영수증에는 변경 대상과 처리 직후 편성이 함께 들어 있다. 해제한 대여 계약 자체는 남는다.
+function matchesFinalFormation(receivedFormationReceipt, originalRemovedLoan) {
+  const {action, loanId, loanIds} = receivedFormationReceipt;
+  if (!isFormationIdentifier(loanId) || !Array.isArray(loanIds) || loanIds.length > MAX_FORMATION_MEMBERS
+      || !loanIds.every(isFormationIdentifier) || new Set(loanIds).size !== loanIds.length) return false;
+  if (action === PARTY_FORMATION_ACTION.add) return loanIds.includes(loanId);
+  if (action === PARTY_FORMATION_ACTION.remove) return loanId === originalRemovedLoan && !loanIds.includes(loanId);
+  return false;
+}
+
+export function validatePartyFormationReceipt(currentReceiptValue, currentRequestIdentifier, currentActionName, currentRemovedLoan) {
+  if (!currentReceiptValue || !isFormationIdentifier(currentRequestIdentifier)
+      || currentReceiptValue.requestId !== currentRequestIdentifier || currentReceiptValue.action !== currentActionName
+      || !Number.isFinite(currentReceiptValue.completedAt) || currentReceiptValue.completedAt < 0
+      || !Number.isFinite(new Date(currentReceiptValue.completedAt * 1000).getTime())
+      || !matchesFinalFormation(currentReceiptValue, currentRemovedLoan)) {
+    throw new Error('파티 편성 결과가 요청과 다릅니다.');
+  }
 }

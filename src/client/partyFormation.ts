@@ -1,12 +1,12 @@
 import type {Client} from './api';
 import type {State} from './types';
 import {ApiError, isCommandOutcomeUncertain} from './response';
-import {validatePartyFormationReceipt} from './party-formation-receipt.mjs';
+import {PARTY_FORMATION_ACTION, validatePartyFormationReceipt} from './party-formation-receipt.mjs';
 import {GAME_STATE_PATH} from './travelContract';
 
 const PARTY_RESULTS_PREFIX = '/v1/game/borrowed-party-results/';
 const PARTY_RESULT_MISSING = 'PARTY_FORMATION_NOT_FOUND';
-export const PARTY_FORMATION_ACTION = {add: 'ADD', remove: 'REMOVE'} as const;
+export {PARTY_FORMATION_ACTION};
 
 export type PartyCandidateEntry=({candidateId:string;source:'USER'}|{candidateId:'guild:novice';source:'GUILD'}) & {name:string;status:'AVAILABLE'|'ALREADY_BORROWED'|'CP_OUT_OF_RANGE'|'CAPACITY_FULL';cpEligible:boolean;remainingBorrowerSlots:number};
 export type PartyCandidatePage={cityId:string;playerVersion:number;serverTime:number;entries:PartyCandidateEntry[];nextCursor:string|null};

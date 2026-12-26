@@ -1,6 +1,6 @@
 import {partyCandidatePath,partyMemberPath} from '../src/client/party-formation-paths.mjs';
 import {isPartyCandidateCursor,PARTY_CANDIDATE_STATUS,PARTY_CANDIDATE_SOURCE,parsePartyCandidatePage,resolvePartyCandidateSource} from '../src/client/party-candidate-validation.mjs';
-import {validatePartyFormationReceipt} from '../src/client/party-formation-receipt.mjs';
+import {PARTY_FORMATION_ACTION, validatePartyFormationReceipt} from '../src/client/party-formation-receipt.mjs';
 import {GUILD_FACILITY_KIND, canUseFieldFacility, captureFacilityQuoteContext,
   matchesFacilityQuoteContext, requireCurrentFacilityQuote} from './text-facility-context.mjs';
 
@@ -56,6 +56,6 @@ export async function executePartyCandidateCommand(currentTextClient,currentComm
  currentTextClient.partyCandidatePage=null;
  return currentTextClient.command(partyMemberPath(currentFacilityIdentifier),{playerId:currentCandidateIdentifier},
   currentResponseRecord=>`대여 편성 추가: ${sanitizePartyCandidateText(currentSelectedCandidate.name)} [${currentResponseRecord.receipt.loanId}]`,{
-   validateCommandResponse:(currentResponseRecord,currentRequestPayload)=>validatePartyFormationReceipt(currentResponseRecord.receipt,currentRequestPayload.requestId,'ADD'),
+   validateCommandResponse:(currentResponseRecord,currentRequestPayload)=>validatePartyFormationReceipt(currentResponseRecord.receipt,currentRequestPayload.requestId,PARTY_FORMATION_ACTION.add),
   });
 }

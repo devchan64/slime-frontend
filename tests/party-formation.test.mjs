@@ -118,3 +118,14 @@ test('편성 성공 응답이 잘린 경우 원래 요청을 보존하고 명시
     assert.deepEqual(observedFailureStates,[expectedUncertainResult]);
   }
 });
+
+test('편성 동작과 영수증 시각·식별자를 확인한 뒤에만 완료로 판정한다',()=>{
+ const validFormationReceipt={requestId:'r',action:'ADD',loanId:'loan',loanIds:['loan'],completedAt:0};
+ for(const invalidReceiptFields of [
+  {action:'UNKNOWN'},{completedAt:-1},{completedAt:1e20},{loanId:' ',loanIds:[' ']},
+  {loanId:'loan\n',loanIds:['loan\n']},{requestId:''},
+ ]){
+  const receivedFormationReceipt={...validFormationReceipt,...invalidReceiptFields};
+  assert.throws(()=>validatePartyFormationReceipt(receivedFormationReceipt,receivedFormationReceipt.requestId,receivedFormationReceipt.action));
+ }
+});

@@ -1,5 +1,6 @@
+import {canUseFieldFacility} from './text-facility-context.mjs';
 import {PARTY_PARTICIPATION_PATH,partyRemovalPath} from '../src/client/party-formation-paths.mjs';
-import {validatePartyFormationReceipt} from '../src/client/party-formation-receipt.mjs';
+import {PARTY_FORMATION_ACTION, validatePartyFormationReceipt} from '../src/client/party-formation-receipt.mjs';
 import {parseBorrowedParticipation} from '../src/client/borrowed-participation-validation.mjs';
 
 const BORROWED_PARTICIPATION_REASONS=Object.freeze({
@@ -35,13 +36,13 @@ export async function removeBorrowedParticipant(currentTextClient,currentLoanIde
  if(typeof currentLoanIdentifier!=='string'||!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(currentLoanIdentifier))
   throw new Error('loans remove 대여ID(UUID)로 입력하세요.');
  const currentGameState=currentTextClient.state;
- if(currentGameState?.me.mode!=='FIELD'||currentGameState.battle||currentGameState.reservation)
+ if(!canUseFieldFacility(currentGameState))
   throw new Error('전투·조우를 종료한 뒤 대여 편성을 변경하세요.');
  const currentSelectedLoan=currentLoanIdentifier.toLowerCase();
  return currentTextClient.command(partyRemovalPath(currentSelectedLoan),{},
   ()=>`편성 해제: ${currentSelectedLoan} · 기존 대여 계약은 유지됩니다.`,{
    validateCommandResponse:(currentResponseRecord,currentRequestPayload)=>{
-    validatePartyFormationReceipt(currentResponseRecord.receipt,currentRequestPayload.requestId,'REMOVE',currentSelectedLoan);
+    validatePartyFormationReceipt(currentResponseRecord.receipt,currentRequestPayload.requestId,PARTY_FORMATION_ACTION.remove,currentSelectedLoan);
    },
   });
 }
