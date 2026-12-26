@@ -332,93 +332,104 @@ export function App() {
     setRenderFailed(false);
     setRenderError("");
     setRenderedLocation("");
+    const rendererFailureStage = 'renderer-init';
+    const webglLossEvent = 'webglcontextlost';
+    const reconnectRenderNotice = {key: 'app.webglReconnect'} as const;
     let disposed = false;
     let canvas: HTMLCanvasElement | null = null;
-    const lost = (e: Event) => {
-      if (disposed) return;
-      e.preventDefault();
+    let rendererModuleLoaded = false;
+
+    function disconnectFailedRenderer(currentFailureNotice: ReturnType<typeof rendererFailureNotice>) {
       stopWalking.current = true;
       setRenderFailed(true);
       client.disconnect();
       setConnected(false);
-      setRenderError({key:"app.webglReconnect"});
-      setStatus({key:"app.webglReconnect"});
-    };
-    let rendererModuleLoaded = false;
-    void import("../game/createGame")
-      .then(({ createGame }) => {
-        if (disposed || !container.current) return;
-        rendererModuleLoaded = true;
-        renderer.current = createGame(container.current, (position, pickedFieldTargets) => {
-          if (disposed) return;
-          const pickedGameState = stateRef.current;
-          const pickedTargets = pickedGameState && pickedFieldTargets && pickedFieldTargets.length > 1
-            ? readFieldPickTargets(pickedGameState, '').filter(target => pickedFieldTargets.includes(target.id)) : [];
-          setTrackedMonsterId(undefined);
-          setPickedFieldPositions(new Map(pickedTargets.map(target => [target.id, {...target.position}])));
-          setChosenFieldTarget('');
-          setSelected(position);
-        }, currentReadyLocation => {
-          if (disposed) return;
-          setRenderedLocation(currentReadyLocation);
-          if (pendingFieldFocus.current && stateRef.current?.location.id === currentReadyLocation) {
-            const selectedFieldFocus = pendingFieldFocus.current;
-            pendingFieldFocus.current = null;
-            renderer.current?.scene.selectCell(selectedFieldFocus, true);
-          }
-        }, (message,currentFailureDetail) => {
-          if (disposed) return;
-          if(currentFailureDetail) reportFrontendError(currentFailureDetail.stage,currentFailureDetail.error,stateRef.current?.map.id);
-          stopWalking.current = true;
-          setRenderFailed(true);
-          setRenderError(message);
-          setStatus(message);
-        });
-        renderer.current.scene.storyVolume=storyVolume.current;
-        renderer.current.scene.onStoryCaption=(text,pictures)=>{if(!disposed){setStoryCaption(text);setStoryPictures(pictures);}};
-        renderer.current.scene.onStoryMusic=asset=>{if(!disposed)setPlayingStoryMusic(asset);};
-        renderer.current.scene.onFieldPlayback=status=>{
-          if(disposed)return;
-          if(!status)setPlayingStoryMusic(null);
-          setFieldPlayback(status);
-          if(status==="playing"){
-            setDrawer(old=>old==="story"?null:old);
-            setStoryEntryGeneration(stateRef.current?.generation??null);
-          }
-        };
-        renderer.current.scene.battlePlaybackBlocked = battlePlaybackBlocked.current;
-        renderer.current.scene.setBattleMode(currentBattleOverlayMode.current,currentBattleAttackId.current);
-        const initialSceneSnapshot = (battleReport ? battleReportSceneSnapshot.current : null) ?? stateRef.current;
-        if (initialSceneSnapshot && renderer.current) {
-          renderer.current.scene.setState(localizedMonsters({...initialSceneSnapshot,
-          map: localizedFieldMap(initialSceneSnapshot.map, getLocale())}, getLocale()), observedStoryReturn(pendingStoryReturn.current,initialSceneSnapshot));
-          pendingStoryReturn.current=null;
-        }
-        canvas = renderer.current.game.canvas;
-        canvas.addEventListener("webglcontextlost", lost);
-      })
-      .catch((worldInitializationError) => {
-        if (disposed) return;
-        console.error(`[${new Date().toISOString()}/world/renderer-init] 월드 렌더러 초기화 실패`, worldInitializationError);
-        reportFrontendError("renderer-init",worldInitializationError,stateRef.current?.map.id);
-        stopWalking.current = true;
-        setRenderFailed(true);
-        client.disconnect();
-        const failure = rendererFailureNotice(worldInitializationError, rendererModuleLoaded);
-        setRenderError(failure);
-        setStatus(failure);
-        setConnected(false);
-      });
-    return () => {
+      setRenderError(currentFailureNotice);
+      setStatus(currentFailureNotice);
+    }
+
+    function handleWebglContextLoss(contextLossEvent: Event) {
+      if (disposed) return;
+      contextLossEvent.preventDefault();
+      disconnectFailedRenderer(reconnectRenderNotice);
+    }
+
+    // 초기화 실패와 화면 이탈이 연달아 일어나도 이전 장면과 이벤트만 한 번 해제한다.
+    function releaseWorldRenderer() {
+      if (disposed) return;
       disposed = true;
-      canvas?.removeEventListener("webglcontextlost", lost);
+      canvas?.removeEventListener(webglLossEvent, handleWebglContextLoss);
       setPlayingStoryMusic(null);
       setStoryPictures([]);
       setStoryCaption("");
       setFieldPlayback(null);
-      renderer.current?.game.destroy(true);
+      const previousWorldRenderer = renderer.current;
       renderer.current = null;
-    };
+      previousWorldRenderer?.game.destroy(true);
+    }
+
+    function initializeWorldRenderer({createGame}: typeof import("../game/createGame")) {
+      if (disposed || !container.current) return;
+      rendererModuleLoaded = true;
+      renderer.current = createGame(container.current, (position, pickedFieldTargets) => {
+        if (disposed) return;
+        const pickedGameState = stateRef.current;
+        const pickedTargets = pickedGameState && pickedFieldTargets && pickedFieldTargets.length > 1
+          ? readFieldPickTargets(pickedGameState, '').filter(target => pickedFieldTargets.includes(target.id)) : [];
+        setTrackedMonsterId(undefined);
+        setPickedFieldPositions(new Map(pickedTargets.map(target => [target.id, {...target.position}])));
+        setChosenFieldTarget('');
+        setSelected(position);
+      }, currentReadyLocation => {
+        if (disposed) return;
+        setRenderedLocation(currentReadyLocation);
+        if (pendingFieldFocus.current && stateRef.current?.location.id === currentReadyLocation) {
+          const selectedFieldFocus = pendingFieldFocus.current;
+          pendingFieldFocus.current = null;
+          renderer.current?.scene.selectCell(selectedFieldFocus, true);
+        }
+      }, (message,currentFailureDetail) => {
+        if (disposed) return;
+        if(currentFailureDetail) reportFrontendError(currentFailureDetail.stage,currentFailureDetail.error,stateRef.current?.map.id);
+        stopWalking.current = true;
+        setRenderFailed(true);
+        setRenderError(message);
+        setStatus(message);
+      });
+      renderer.current.scene.storyVolume=storyVolume.current;
+      renderer.current.scene.onStoryCaption=(text,pictures)=>{if(!disposed){setStoryCaption(text);setStoryPictures(pictures);}};
+      renderer.current.scene.onStoryMusic=asset=>{if(!disposed)setPlayingStoryMusic(asset);};
+      renderer.current.scene.onFieldPlayback=status=>{
+        if(disposed)return;
+        if(!status)setPlayingStoryMusic(null);
+        setFieldPlayback(status);
+        if(status==="playing"){
+          setDrawer(old=>old==="story"?null:old);
+          setStoryEntryGeneration(stateRef.current?.generation??null);
+        }
+      };
+      renderer.current.scene.battlePlaybackBlocked = battlePlaybackBlocked.current;
+      renderer.current.scene.setBattleMode(currentBattleOverlayMode.current,currentBattleAttackId.current);
+      const initialSceneSnapshot = (battleReport ? battleReportSceneSnapshot.current : null) ?? stateRef.current;
+      if (initialSceneSnapshot && renderer.current) {
+        renderer.current.scene.setState(localizedMonsters({...initialSceneSnapshot,
+        map: localizedFieldMap(initialSceneSnapshot.map, getLocale())}, getLocale()), observedStoryReturn(pendingStoryReturn.current,initialSceneSnapshot));
+        pendingStoryReturn.current=null;
+      }
+      canvas = renderer.current.game.canvas;
+      canvas.addEventListener(webglLossEvent, handleWebglContextLoss);
+    }
+
+    function handleRendererInitializationFailure(worldInitializationError: unknown) {
+      if (disposed) return;
+      console.error(`[${new Date().toISOString()}/world/renderer-init] 월드 렌더러 초기화 실패`, worldInitializationError);
+      reportFrontendError(rendererFailureStage, worldInitializationError, stateRef.current?.map.id);
+      disconnectFailedRenderer(rendererFailureNotice(worldInitializationError, rendererModuleLoaded));
+      releaseWorldRenderer();
+    }
+
+    void import("../game/createGame").then(initializeWorldRenderer).catch(handleRendererInitializationFailure);
+    return releaseWorldRenderer;
   }, [inWorld]);
   useEffect(() => {
     const currentSceneSnapshot = (battleReport ? battleReportSceneSnapshot.current : null) ?? state;

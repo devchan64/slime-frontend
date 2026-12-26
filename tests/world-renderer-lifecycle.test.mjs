@@ -149,3 +149,26 @@ for(const [reason,loaded,expected] of [
   harness.cleanupCurrentEffect();
  });
 }
+
+test('생성 뒤 장면 설정이 실패하면 이탈 전에 자원을 해제하고 늦은 콜백을 무시한다', async () => {
+  const failedRendererHarness = createRendererHarness();
+  let rendererDestroyCount = 0;
+  let notifyRendererReady;
+  failedRendererHarness.resolveRendererModule({
+    createGame(currentParentElement, currentSelectCallback, currentReadyCallback) {
+      notifyRendererReady = currentReadyCallback;
+      return {
+        scene: {setBattleMode() { throw new Error('장면 설정 실패'); }},
+        game: {destroy() { rendererDestroyCount++; }},
+      };
+    },
+  });
+  await flushRendererCallbacks();
+  assert.equal(rendererDestroyCount, 1);
+  assert.equal(failedRendererHarness.currentEffectContext.renderer.current, null);
+  const eventsBeforeCleanup = [...failedRendererHarness.currentRecordedEvents];
+  notifyRendererReady('old-map');
+  failedRendererHarness.cleanupCurrentEffect();
+  assert.deepEqual(failedRendererHarness.currentRecordedEvents, eventsBeforeCleanup);
+  assert.equal(rendererDestroyCount, 1);
+});
