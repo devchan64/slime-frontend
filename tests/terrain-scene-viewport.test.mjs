@@ -567,3 +567,10 @@ test('한 프레임 안에 같은 위치로 돌아오면 마지막 장면만 준
     assert.equal(currentWorldScene.events.listenerCount('destroy') + currentWorldScene.events.listenerCount('shutdown'), 0);
   }
 });
+
+test('장면에 플레이어가 없으면 전투 이동 경로의 발자국을 그리지 않는다', () => {
+  const currentWorldScene = new MainScene(() => {}, () => {}, () => {});
+  const currentGameState = {me: {id: 'player'}, battle: {units: []}};
+  const currentOverlaySelection = {selectedBattlePath: [{column: 1, row: 2}], playerBattlePosition: undefined};
+  assert.doesNotThrow(() => currentWorldScene.drawSelectedRoute(currentGameState, currentOverlaySelection, false));
+});

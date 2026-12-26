@@ -181,6 +181,11 @@ const TACTICAL_DISPLAY_MODE = {move: 'move', support: 'support', magic: 'magic',
 const HEALING_SKILL_EFFECT = 'healing';
 const MAGIC_DAMAGE_EFFECT = 'magic_damage';
 const ESCORT_TACTICS_SKILL = 'escort_tactics';
+const FIELD_FOOTPRINT_TEXTURE = 'field-route-footprint';
+const MEADOW_WIND_TEXTURE = 'field-route-meadow-wind';
+const MAP_CANVAS_SELECTOR = '.canvas-wrap';
+const OPEN_DIALOG_SELECTOR = 'dialog[open]';
+const EXPLICIT_OBSTACLE_LAYOUT = 'explicit';
 const ACTOR_SELECTION_KEY = 'actorSelectionIdentifier';
 const BATTLE_MOTION_PREFIX = 'battle:';
 const ENEMY_BATTLE_SIDE = 'enemy';
@@ -805,8 +810,8 @@ export class MainScene extends Phaser.Scene {
     loadTacticalAtlas(this);
     this.load.spritesheet(SELECTION_RIPPLE_KEY, selectionRippleSheetSource, { frameWidth: 192, frameHeight: 96 });
     this.load.image("battle-target-marker", targetMarkerSource);
-    this.load.image("field-route-footprint", footprintSource);
-    this.load.spritesheet("field-route-meadow-wind", meadowWindSheetSource, { frameWidth: 96, frameHeight: 56 });
+    this.load.image(FIELD_FOOTPRINT_TEXTURE, footprintSource);
+    this.load.spritesheet(MEADOW_WIND_TEXTURE, meadowWindSheetSource, { frameWidth: 96, frameHeight: 56 });
     this.load.image('safe-terrain-firefly-swarm',TERRAIN_FIREFLY_SHEET_SOURCE);
     this.load.image('safe-terrain-moth-swarm',TERRAIN_MOTH_SHEET_SOURCE);
     this.load.image('safe-terrain-lake-fog',TERRAIN_FOG_SHEET_SOURCE);
@@ -953,7 +958,7 @@ export class MainScene extends Phaser.Scene {
       if(this.battleActionPresentation?.isPresentationActive()||p.event.target !== this.game.canvas || this.panStart)return;
       this.panStart={x:p.x,y:p.y,scrollX:this.cameras.main.scrollX,scrollY:this.cameras.main.scrollY,
         currentPointerIdentifier:p.id,currentStartPositionX:p.x,currentStartPositionY:p.y,currentDragOccurred:false};
-      this.game.canvas.closest<HTMLElement>(".canvas-wrap")?.focus({preventScroll:true});
+      this.game.canvas.closest<HTMLElement>(MAP_CANVAS_SELECTOR)?.focus({preventScroll:true});
     });
     this.input.on("pointermove", (p: Phaser.Input.Pointer) => {
       if (!p.isDown || !this.panStart || !updateMapPointerGesture(this.panStart,p.id,p.x,p.y,6 * this.bufferScale)) return;
@@ -970,7 +975,7 @@ export class MainScene extends Phaser.Scene {
       if (!start || !updateMapPointerGesture(start,p.id,p.x,p.y,6 * this.bufferScale)) return;
       this.panStart=null;
       if (start.currentDragOccurred) return;
-      this.game.canvas.closest<HTMLElement>(".canvas-wrap")?.focus({ preventScroll: true });
+      this.game.canvas.closest<HTMLElement>(MAP_CANVAS_SELECTOR)?.focus({ preventScroll: true });
       const at = this.cameras.main.getWorldPoint(p.x, p.y);
       if (!this.state) return;
       const picked = pickSurface(at.x, at.y, this.viewSurface!, this.terrainPlan!.heights);
@@ -1040,8 +1045,8 @@ export class MainScene extends Phaser.Scene {
   private bindMapKeyboardInput() {
     this.input.keyboard?.on("keydown", (e: KeyboardEvent) => {
       if (this.battleActionPresentation?.isPresentationActive())return;
-      if (!(e.target as HTMLElement)?.closest(".canvas-wrap") ||
-          (e.target as HTMLElement)?.closest("dialog[open]")) return;
+      if (!(e.target as HTMLElement)?.closest(MAP_CANVAS_SELECTOR) ||
+          (e.target as HTMLElement)?.closest(OPEN_DIALOG_SELECTOR)) return;
       const delta: Record<string, number[]> = {
         ArrowUp: [0, -1],
         ArrowDown: [0, 1],
@@ -1105,7 +1110,7 @@ export class MainScene extends Phaser.Scene {
     validateSceneCostumeReferences(s);
     if (!this.state || this.state.location.id !== s.location.id || this.state.generation !== s.generation || this.state.epoch !== s.epoch || Boolean(this.state.battle) !== Boolean(s.battle))
       this.fieldRestAnimation.resetRestAnimations();
-    this.fieldRestAnimation.syncRestAnimations(s.battle ? [] : s.members.filter(currentMemberRecord => currentMemberRecord.mode === 'FIELD').map(currentMemberRecord => ({
+    this.fieldRestAnimation.syncRestAnimations(s.battle ? [] : s.members.filter(currentMemberRecord => currentMemberRecord.mode === FIELD_MODE).map(currentMemberRecord => ({
       actorStableIdentifier: `${FIELD_TARGET_PREFIX.member}${currentMemberRecord.id}`,
       restingActiveFlag: currentMemberRecord.id === s.me.id ? !!s.me.fieldRest?.active : !!currentMemberRecord.fieldRestActive,
     })), performance.now());
@@ -1484,7 +1489,8 @@ export class MainScene extends Phaser.Scene {
     }
   }
 
-  private drawOverlayCells(currentGameState: State, currentOverlaySelection: ReturnType<typeof resolveBattleOverlay>, usesTacticalLayer: boolean) {
+  private drawOverlayCells(currentGameState: State,
+    currentOverlaySelection: ReturnType<typeof resolveBattleOverlay>, usesTacticalLayer: boolean) {
     const {reachableBattleCells, selectedMove, previewPath, arrivalRange, arrivalTargets,
       conditionalTargetCells, targetUnits} = currentOverlaySelection;
     const hasTexturedSurface = !currentGameState.battle || !!currentGameState.battle.field.cells;
@@ -1527,7 +1533,7 @@ export class MainScene extends Phaser.Scene {
           g.fillPoints(this.points(polygon), true);
         }
         // 물과 장식 지형의 모양이 아니라 서버의 차단 좌표를 표시한다.
-        if (currentGameState.battle && (this.battleMode === BATTLE_ACTION_TYPE.move || currentGameState.battle.field.obstacleLayout !== "explicit") && hasTexturedSurface && wall) {
+        if (currentGameState.battle && (this.battleMode === BATTLE_ACTION_TYPE.move || currentGameState.battle.field.obstacleLayout !== EXPLICIT_OBSTACLE_LAYOUT) && hasTexturedSurface && wall) {
           g.fillStyle(BLOCKED_OVERLAY.fill, BLOCKED_OVERLAY.alpha);
           g.fillPoints(this.points(polygon), true);
           this.drawBlockedMark(point);
@@ -1628,7 +1634,8 @@ export class MainScene extends Phaser.Scene {
       }
   }
 
-  private drawSelectedRoute(currentGameState: State, currentOverlaySelection: ReturnType<typeof resolveBattleOverlay>, usesTacticalLayer: boolean) {
+  private drawSelectedRoute(currentGameState: State,
+    currentOverlaySelection: ReturnType<typeof resolveBattleOverlay>, usesTacticalLayer: boolean) {
     const {selectedBattlePath, selectedMove} = currentOverlaySelection;
     const selectedFieldPath = selectedFieldRoute(currentGameState,this.selected);
     const currentPreviewPath = usesTacticalLayer ? undefined : selectedBattlePath ?? selectedFieldPath;
@@ -1647,12 +1654,14 @@ export class MainScene extends Phaser.Scene {
       this.meadowWindStartTime = this.time.now;
     }
     if (currentPreviewPath?.length) {
-      const currentRouteOrigin = currentGameState.battle ? currentGameState.battle.units.find(currentBattleUnit => currentBattleUnit.id === currentGameState.me.id)!.position : currentGameState.me.position;
+      // 관전·퇴장으로 본인 유닛이 사라진 장면에는 출발점이 없는 이동 경로를 그리지 않는다.
+      const currentRouteOrigin = currentGameState.battle ? currentOverlaySelection.playerBattlePosition : currentGameState.me.position;
+      if (!currentRouteOrigin) return;
       const steps = [currentRouteOrigin, ...currentPreviewPath];
       const points = steps.map(p => this.project(p));
       const last = points.length - 1;
       for (const print of fieldRouteFootprints(points)) {
-        this.add.image(print.x, print.y, "field-route-footprint")
+        this.add.image(print.x, print.y, FIELD_FOOTPRINT_TEXTURE)
           .setDisplaySize(8, 15).setAlpha(0.48).setRotation(print.rotation)
           .setFlipX(print.flipX).setDepth(this.annotationDepth());
       }
@@ -1677,7 +1686,7 @@ export class MainScene extends Phaser.Scene {
           const previousRoutePoint = windScreenPoints[routeStepIndex - 1];
           const isRouteDestination = routeStepIndex === windDestinationIndex;
           const shortRouteArrival = isRouteDestination && windDestinationIndex <= 2;
-          const meadowWindImage = this.add.image(projectedRoutePoint.x, projectedRoutePoint.y, "field-route-meadow-wind")
+          const meadowWindImage = this.add.image(projectedRoutePoint.x, projectedRoutePoint.y, MEADOW_WIND_TEXTURE)
             .setOrigin(0.5, 0.9).setDisplaySize(56, 33).setFlipX(projectedRoutePoint.x < previousRoutePoint.x)
             .setDepth(shortRouteArrival ? this.annotationDepth() + 1 : this.depth(currentRouteCell) + TERRAIN_DEPTH.overlay);
           const nextRoutePoint = windScreenPoints[routeStepIndex + 1];
@@ -1699,7 +1708,7 @@ export class MainScene extends Phaser.Scene {
         }
         const destinationScreenPoint = points[last];
         const previousScreenPoint = points[last - 1];
-        this.meadowDestinationFootprint = this.add.image(destinationScreenPoint.x, destinationScreenPoint.y, "field-route-footprint")
+        this.meadowDestinationFootprint = this.add.image(destinationScreenPoint.x, destinationScreenPoint.y, FIELD_FOOTPRINT_TEXTURE)
           .setDisplaySize(12, 19).setAlpha(0.94).setDepth(this.annotationDepth())
           .setRotation(Math.atan2(destinationScreenPoint.y - previousScreenPoint.y, destinationScreenPoint.x - previousScreenPoint.x) + Math.PI / 2);
         this.updateMeadowWindFrames();

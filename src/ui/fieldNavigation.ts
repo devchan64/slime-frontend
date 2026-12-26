@@ -1,4 +1,4 @@
-import {isStoryReturnAction, STORY_TRAVEL_ACTION} from '../client/travelContract';
+import {FIELD_MODE, isStoryReturnAction, STORY_TRAVEL_ACTION} from '../client/travelContract';
 import {garamStep} from '../client/garamStep';
 import {isHealthDepleted} from '../client/health-state.mjs';
 import {findCityBuilding} from '../game/terrain/cityBuildings';
@@ -131,7 +131,7 @@ export function encounterRoute(start: Position, target: Position, map: State["ma
 
 /** 실행 버튼과 같은 목적지 규칙으로 필드 경로만 미리 계산한다. */
 export function selectedFieldRoute(currentGameState: State, selectedFieldPosition: Position | null): Position[] | null {
-  if (currentGameState.battle || currentGameState.me.mode !== 'FIELD' || !selectedFieldPosition) return null;
+  if (currentGameState.battle || currentGameState.me.mode !== FIELD_MODE || !selectedFieldPosition) return null;
   const currentStoryProgress = currentGameState.me.storyPrologue;
   const currentGaramDestination = garamStep(currentStoryProgress) && storyFieldDestination(currentStoryProgress);
   if (currentGaramDestination && currentGaramDestination.mapId === currentGameState.map.id && sameCell(selectedFieldPosition, currentGaramDestination))

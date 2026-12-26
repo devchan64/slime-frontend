@@ -83,6 +83,10 @@ const STORY_DRAWER = 'story';
 const STORY_GROWTH_DRAWER = 'storyGrowth';
 const MAP_ZOOM_STEP = 0.15;
 const client = new Client();
+const battleFocusActions = new Set<string>([
+  BATTLE_ACTION_TYPE.move, BATTLE_ACTION_TYPE.attack, BATTLE_ACTION_TYPE.skill,
+  BATTLE_ACTION_TYPE.guard, BATTLE_ACTION_TYPE.endTurn,
+]);
 const transferCommandPaths = new Set<string>([
   ENTER_WORLD_PATH, GAME_API_PATH.transitions, GAME_API_PATH.reserveEncounter, GAME_API_PATH.readyEncounter,
 ]);
@@ -620,7 +624,7 @@ export function App() {
       type, targetId, actionId: selectedActionIdentifier, enabled: requestedAutomaticState, position: selected,
     }), () => {
       // 좁은 화면에서 확정 버튼까지 스크롤해도 다음 행동은 전장에서 볼 수 있게 한다.
-      if (type === BATTLE_ACTION_TYPE.autoPlay ? requestedAutomaticState : [BATTLE_ACTION_TYPE.move, BATTLE_ACTION_TYPE.attack, BATTLE_ACTION_TYPE.skill, "GUARD", "END_TURN"].includes(type)) {
+      if (type === BATTLE_ACTION_TYPE.autoPlay ? requestedAutomaticState : battleFocusActions.has(type)) {
         container.current?.scrollIntoView({block:"nearest", inline:"nearest", behavior:"instant"});
       }
     });

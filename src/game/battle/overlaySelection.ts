@@ -55,6 +55,7 @@ export function resolveBattleOverlay(currentOverlayInput: OverlaySelectionInput)
   }
   return {
     reachableBattleCells, selectedMove, selectedBattlePath, targetUnits,
+    playerBattlePosition: movingPlayerUnit?.position,
     activeAttackId: currentAttackOption ? currentAttackOption.actionId : selectedAttackId,
     previewPath: new Set((selectedBattlePath ?? []).map(battleCellKey)),
     arrivalRange: new Set((selectedMove?.attackRange ?? []).map(battleCellKey)),
