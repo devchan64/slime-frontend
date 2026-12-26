@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 const equipmentModuleBuild = await build({entryPoints:['src/client/equipment.ts'],bundle:true,write:false,format:'esm',platform:'node'});
-const {refreshEquipmentSnapshot,parseEquipmentInventory,mergeEquipmentInventoryPages,formatEquipmentItemName} = await import(`data:text/javascript;base64,${Buffer.from(equipmentModuleBuild.outputFiles[0].text).toString('base64')}`);
+const {loadRepairCandidates,refreshEquipmentSnapshot,parseEquipmentInventory,mergeEquipmentInventoryPages,formatEquipmentItemName} = await import(`data:text/javascript;base64,${Buffer.from(equipmentModuleBuild.outputFiles[0].text).toString('base64')}`);
 function createEquipmentResponse() {
   return {serverTime:100,playerVersion:2,knownEquipmentWeightG:1400,nextCursor:null,slots:{},items:[{
     instanceId:'00000000-0000-0000-0000-000000000001',definitionId:'iron-longsword',definitionVersion:1,stateVersion:1,
@@ -121,4 +121,29 @@ test('확정된 장비 변경은 같은 플레이어의 확정 버전 이상만 
   assert.equal(await refreshEquipmentSnapshot(gameSessionClient,3,()=>false),false);
   assert.deepEqual(acceptedPlayerVersions,[4]);
   assert.deepEqual(currentRequestPaths,Array(4).fill('/v1/game/state'));
+});
+
+test('공방 수리 목록은 같은 버전의 서로 다른 개체만 모으고 위치 변경 시 다음 요청을 멈춘다',async()=>{
+  const firstInventoryPage=createEquipmentResponse();
+  firstInventoryPage.nextCursor=firstInventoryPage.items[0].instanceId;
+  firstInventoryPage.items[0].currentDurability=50;
+  const secondInventoryPage=createEquipmentResponse();
+  secondInventoryPage.items[0].instanceId='00000000-0000-0000-0000-000000000002';
+  for(const currentPageCase of ['valid','duplicate','version','moved']){
+    const currentRequestPaths=[];
+    let currentSessionMatches=true;
+    const currentRepairRequest=loadRepairCandidates({request:async currentRequestPath=>{
+      currentRequestPaths.push(currentRequestPath);
+      if(currentPageCase==='moved')currentSessionMatches=false;
+      if(currentRequestPaths.length===1)return firstInventoryPage;
+      if(currentPageCase==='duplicate')return {...firstInventoryPage,nextCursor:null};
+      if(currentPageCase==='version')return {...secondInventoryPage,playerVersion:3};
+      return secondInventoryPage;
+    }},()=>currentSessionMatches,2);
+    if(currentPageCase==='valid')assert.deepEqual((await currentRepairRequest).map(currentRepairItem=>currentRepairItem.id),[firstInventoryPage.nextCursor]);
+    else if(currentPageCase==='moved')assert.deepEqual(await currentRepairRequest,[]);
+    else await assert.rejects(currentRepairRequest,/inventoryChanged/);
+    assert.deepEqual(currentRequestPaths,currentPageCase==='moved'?['/v1/game/equipment']:
+      ['/v1/game/equipment','/v1/game/equipment?after=00000000-0000-0000-0000-000000000001']);
+  }
 });

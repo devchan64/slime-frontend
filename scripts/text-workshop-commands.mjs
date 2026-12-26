@@ -1,5 +1,6 @@
 import {parseWorkshopCatalog,parseWorkshopQuote,parseWorkshopContracts} from '../src/client/workshop-validation.mjs';
-import {parseEquipmentInventory} from '../src/client/equipment-validation.mjs';
+import {equipmentInventoryPath} from '../src/client/equipment-paths.mjs';
+import {isRepairCandidate,parseEquipmentInventory} from '../src/client/equipment-validation.mjs';
 const WORKSHOP_IDENTIFIER_PATTERN=/^[a-z][a-z0-9-]{0,99}$/;
 const WORKSHOP_CONTRACT_PATTERN=/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const WORKSHOP_STATUS_LABELS={IN_PROGRESS:'작업 중',READY:'수령 가능',CLAIMED:'수령 완료'};
@@ -35,8 +36,8 @@ export async function executeWorkshopCommand(currentTextClient,currentCommandArg
    return sanitizeWorkshopText(currentItemEntry.name)+' ['+sanitizeWorkshopText(currentItemEntry.id)+']'+currentMaterialSlots.map(currentSlot=>' · 개당 필요 '+currentSlot.requiredQuantity+(currentSlot.source==='inventory_material'?' · 보유 재료만 사용(부족분 구매 불가)':'')+' · '+currentSlot.choices.map(currentChoice=>sanitizeWorkshopText(currentChoice.nameTranslations.ko)+' ['+sanitizeWorkshopText(currentChoice.materialId)+'] 보유 '+currentChoice.ownedQuantity).join(' / ')).join('')+(currentItemEntry.batchSlots??[]).map(currentBatchSlot=>' · '+sanitizeWorkshopText(currentBatchSlot.nameTranslations.ko)+' 필요 '+currentBatchSlot.requiredQuantity+' · '+(currentBatchSlot.choices.map(currentBatchChoice=>'batch:'+sanitizeWorkshopText(currentBatchChoice.batchId)+' · Lv.'+currentBatchChoice.itemLevel+' · 보유 '+currentBatchChoice.ownedQuantity).join(' / ')||'보유 배치 없음')).join('');
   }).join('\n')||'제작 가능한 품목이 없습니다.';
   if(currentActionArguments.length&&!WORKSHOP_CONTRACT_PATTERN.test(currentActionArguments[0]))throw new Error(WORKSHOP_COMMAND_HELP);
-  const currentInventoryPage=parseEquipmentInventory(await currentTextClient.request('/v1/game/equipment'+(currentActionArguments.length?'?after='+currentActionArguments[0]:'')));
-  return (currentInventoryPage.items.filter(currentItemEntry=>!currentItemEntry.equippedSlot&&!currentItemEntry.reserved&&currentItemEntry.maxDurability>1&&currentItemEntry.currentDurability<currentItemEntry.maxDurability)
+  const currentInventoryPage=parseEquipmentInventory(await currentTextClient.request(equipmentInventoryPath(currentActionArguments[0])));
+  return (currentInventoryPage.items.filter(isRepairCandidate)
    .map(currentItemEntry=>sanitizeWorkshopText(currentItemEntry.nameTranslations.ko)+' ['+currentItemEntry.instanceId+'] 내구도 '+currentItemEntry.currentDurability+'/'+currentItemEntry.maxDurability).join('\n')||'이 페이지에 수리 가능한 장비가 없습니다.')+(currentInventoryPage.nextCursor?'\n다음커서: '+currentInventoryPage.nextCursor:'');
  }
  if(currentActionName==='contracts'){

@@ -1,4 +1,7 @@
-export const EQUIPMENT_LOADOUT_PATH = '/v1/game/equipment/loadout';
+export function isRepairCandidate(currentEquipmentItem) {
+  return !currentEquipmentItem.equippedSlot && !currentEquipmentItem.reserved
+    && currentEquipmentItem.maxDurability > 1 && currentEquipmentItem.currentDurability < currentEquipmentItem.maxDurability;
+}
 
 export const LOADOUT_SLOT_NAMES = ['main_hand', 'body', 'back', 'feet', 'tool'];
 // 이전 응답과 장비 이력에는 현재 장착할 수 없는 슬롯도 남아 있다.

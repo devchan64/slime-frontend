@@ -1,3 +1,4 @@
+import {equipmentHistoryPath} from '../client/equipment-paths.mjs';
 import {useEffect,useRef,useState} from 'preact/hooks';
 import type {Client} from '../client/api';
 import {parseEquipmentHistory,type EquipmentHistoryPage} from '../client/equipmentHistory';
@@ -30,8 +31,7 @@ export function EquipmentHistory({gameSessionClient,equipmentInstanceIdentifier,
     const currentPlayerIdentifier=gameSessionClient.state?.me.id;
     setCurrentRequestPending(true);setCurrentRequestNotice('');
     try {
-      const receivedHistoryPage=parseEquipmentHistory(await gameSessionClient.request(`/v1/game/equipment/${encodeURIComponent(equipmentInstanceIdentifier)}/history`
-        +(beforeInstanceVersion ? `?before=${beforeInstanceVersion}` : '')),equipmentInstanceIdentifier);
+      const receivedHistoryPage=parseEquipmentHistory(await gameSessionClient.request(equipmentHistoryPath(equipmentInstanceIdentifier, beforeInstanceVersion)),equipmentInstanceIdentifier);
       if(!historySessionMatches() || activeRequestSequence.current!==currentRequestSequence || gameSessionClient.state?.generation!==currentSessionGeneration
           || gameSessionClient.state?.me.id!==currentPlayerIdentifier) return;
       if(beforeInstanceVersion && receivedHistoryPage.items.some(currentHistoryRecord=>currentHistoryRecord.after.stateVersion>=beforeInstanceVersion)) {

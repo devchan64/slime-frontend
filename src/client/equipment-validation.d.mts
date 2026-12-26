@@ -5,7 +5,7 @@ export function parseEquipmentInventory(currentResponseValue:unknown):EquipmentI
 
 export function formatEquipmentItemName(currentItemEntry:import('./equipment').EquipmentInstanceEntry,currentLanguageCode:'ko'|'en'):string;
 
-export const EQUIPMENT_LOADOUT_PATH: string;
+export function isRepairCandidate(currentEquipmentItem: import('./equipment').EquipmentInstanceEntry): boolean;
 export function validateEquipmentLoadoutReceipt(
   currentCommandResult: unknown, currentRequestBody: import('./equipment').EquipmentLoadoutCommand,
   originalPlayerState: Pick<import('./types').State, 'me' | 'generation'>,

@@ -1,4 +1,5 @@
-import {EQUIPMENT_LOADOUT_PATH, formatEquipmentItemName, validateEquipmentLoadoutReceipt} from '../src/client/equipment-validation.mjs';
+import {equipmentHistoryPath, equipmentInventoryPath, EQUIPMENT_LOADOUT_PATH} from '../src/client/equipment-paths.mjs';
+import {formatEquipmentItemName, validateEquipmentLoadoutReceipt} from '../src/client/equipment-validation.mjs';
 import {parseEquipmentHistory} from '../src/client/equipment-history-validation.mjs';
 import {parseEquipmentInventory,LOADOUT_SLOT_NAMES} from '../src/client/equipment-validation.mjs';
 const EQUIPMENT_HISTORY_LABELS={ACQUIRED:'획득',EQUIPPED:'장착',UNEQUIPPED:'해제',REPAIR_RESERVED:'수리 예약',REPAIRED:'수리 완료',WORN:'전투 마모',REVOKED:'개발자 회수'};
@@ -14,7 +15,7 @@ export async function executeEquipmentCommand(currentTextClient,currentCommandAr
    ||(currentBeforeVersionText!==undefined&&(!/^[1-9][0-9]*$/.test(currentBeforeVersionText)||!Number.isSafeInteger(Number(currentBeforeVersionText)))))throw new Error('equipment history 개체ID [이전버전]');
   const currentHistoryContext=captureEquipmentContext(currentTextClient);
   const currentHistoryOwner=currentTextClient.state?.me.id;
-  const currentHistoryPage=parseEquipmentHistory(await currentTextClient.request('/v1/game/equipment/'+currentTargetIdentifier+'/history'+(currentBeforeVersionText?'?before='+currentBeforeVersionText:'')),currentTargetIdentifier);
+  const currentHistoryPage=parseEquipmentHistory(await currentTextClient.request(equipmentHistoryPath(currentTargetIdentifier,currentBeforeVersionText)),currentTargetIdentifier);
   if(captureEquipmentContext(currentTextClient)!==currentHistoryContext)throw new Error('장비 이력 조회 중 플레이어·세션·상태가 바뀌었습니다. 다시 조회하세요.');
   const currentHistoryLines=currentHistoryPage.items.map(currentHistoryRecord=>{
    if(currentHistoryRecord.after.ownerPlayerId!==currentHistoryOwner||(currentHistoryRecord.before!==null&&currentHistoryRecord.before.ownerPlayerId!==currentHistoryOwner)
@@ -34,7 +35,7 @@ export async function executeEquipmentCommand(currentTextClient,currentCommandAr
  const currentEquipmentContext=captureEquipmentContext(currentTextClient);
  if(currentActionName==='list'){
   currentTextClient.equipmentInventoryContext=null;
-  const currentInventoryPage=parseEquipmentInventory(await currentTextClient.request('/v1/game/equipment'+(currentTargetIdentifier?'?after='+currentTargetIdentifier:'')));
+  const currentInventoryPage=parseEquipmentInventory(await currentTextClient.request(equipmentInventoryPath(currentTargetIdentifier)));
   if(captureEquipmentContext(currentTextClient)!==currentEquipmentContext||currentInventoryPage.playerVersion!==currentTextClient.state?.me.version)throw new Error('장비 조회 중 상태가 바뀌었습니다. state 후 다시 조회하세요.');
   currentTextClient.equipmentInventoryContext={context:currentEquipmentContext,page:currentInventoryPage};
   const currentEquipmentLines=currentInventoryPage.items.map(currentItemEntry=>formatEquipmentItemName(currentItemEntry,'ko').replace(/[\u0000-\u001f\u007f-\u009f]/g,' ')+' ['+currentItemEntry.instanceId+'] '+currentItemEntry.slot+' · 내구도 '+currentItemEntry.currentDurability+'/'+currentItemEntry.maxDurability+' · '+(currentItemEntry.reserved?'예약 중':currentItemEntry.equippedSlot?'장착 중':'미장착'));

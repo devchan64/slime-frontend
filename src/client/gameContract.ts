@@ -1,3 +1,5 @@
+import {EQUIPMENT_INVENTORY_PATH} from './equipment-paths.mjs';
+
 // API 전송값을 화면 문구와 분리한다. 이동·스토리 재시도 계약은 travelContract에서 관리한다.
 export const GAME_API_PATH = {
   createPlayer: '/v2/players/me',
@@ -23,7 +25,7 @@ export const GAME_API_PATH = {
   useConsumable: '/v1/game/consumables/use',
   partyCommands: '/v1/game/party/commands',
   messages: '/v1/game/messages',
-  equipment: '/v1/game/equipment',
+  equipment: EQUIPMENT_INVENTORY_PATH,
   storyOpening: '/v1/game/story/opening',
   storyIllustrations: '/v1/game/story/illustrations/',
 } as const;

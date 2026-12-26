@@ -2,8 +2,10 @@ import type {Client} from './api';
 import {GAME_STATE_PATH} from './travelContract';
 import {LocalizedError} from './notice';
 
-import {EQUIPMENT_SLOT_NAMES,LOADOUT_SLOT_NAMES} from './equipment-validation.mjs';
+import {equipmentInventoryPath} from './equipment-paths.mjs';
+import {EQUIPMENT_SLOT_NAMES,LOADOUT_SLOT_NAMES,isRepairCandidate,parseEquipmentInventory} from './equipment-validation.mjs';
 export {EQUIPMENT_SLOT_NAMES,LOADOUT_SLOT_NAMES,parseEquipmentInventory,formatEquipmentItemName} from './equipment-validation.mjs';
+const EQUIPMENT_INVENTORY_CHANGED = 'equipment.inventoryChanged';
 const EQUIPMENT_SYNC_FAILED = 'equipment.syncFailed';
 export type EquipmentSlotName = typeof LOADOUT_SLOT_NAMES[number];
 type StoredEquipmentSlot = typeof EQUIPMENT_SLOT_NAMES[number];
@@ -36,10 +38,10 @@ export function mergeEquipmentInventoryPages(previousInventoryPage: EquipmentInv
   if (!requestedPageCursor) return receivedInventoryPage;
   if (!previousInventoryPage || previousInventoryPage.nextCursor !== requestedPageCursor
       || previousInventoryPage.playerVersion !== receivedInventoryPage.playerVersion)
-    throw new LocalizedError('equipment.inventoryChanged');
+    throw new LocalizedError(EQUIPMENT_INVENTORY_CHANGED);
   const previousInstanceIdentifiers = new Set(previousInventoryPage.items.map(currentItemEntry => currentItemEntry.instanceId));
   if (receivedInventoryPage.items.some(currentItemEntry => previousInstanceIdentifiers.has(currentItemEntry.instanceId)))
-    throw new LocalizedError('equipment.inventoryChanged');
+    throw new LocalizedError(EQUIPMENT_INVENTORY_CHANGED);
   return {...receivedInventoryPage, ...(receivedInventoryPage.equipActionPoints?{equipActionPoints:{...previousInventoryPage.equipActionPoints,...receivedInventoryPage.equipActionPoints}}:{}), items:[...previousInventoryPage.items, ...receivedInventoryPage.items]};
 }
 
@@ -69,4 +71,31 @@ export async function refreshEquipmentSnapshot(
   } catch {
     throw new LocalizedError(EQUIPMENT_SYNC_FAILED);
   }
+}
+
+// 계약 조회와 장비 목록은 별도 요청이다. 다른 버전이나 중복 개체가 섞이면 부분 목록을 노출하지 않는다.
+export async function loadRepairCandidates(
+  gameSessionClient: Pick<Client, 'request'>, workshopSessionMatches: () => boolean, expectedPlayerVersion: number,
+) {
+  const availableRepairCandidates: Array<{id: string; nameTranslations: EquipmentInstanceEntry['nameTranslations']}> = [];
+  const visitedInventoryCursors = new Set<string>();
+  const observedInstanceIdentifiers = new Set<string>();
+  let currentInventoryCursor: string | null = null;
+  do {
+    if (!workshopSessionMatches()) return [];
+    const receivedInventoryData = await gameSessionClient.request(equipmentInventoryPath(currentInventoryCursor));
+    if (!workshopSessionMatches()) return [];
+    const receivedInventoryPage = parseEquipmentInventory(receivedInventoryData);
+    if (receivedInventoryPage.playerVersion !== expectedPlayerVersion) throw new LocalizedError(EQUIPMENT_INVENTORY_CHANGED);
+    for (const currentEquipmentItem of receivedInventoryPage.items) {
+      const {instanceId, nameTranslations} = currentEquipmentItem;
+      if (observedInstanceIdentifiers.has(instanceId)) throw new LocalizedError(EQUIPMENT_INVENTORY_CHANGED);
+      observedInstanceIdentifiers.add(instanceId);
+      if (isRepairCandidate(currentEquipmentItem)) availableRepairCandidates.push({id: instanceId, nameTranslations});
+    }
+    currentInventoryCursor = receivedInventoryPage.nextCursor;
+    if (currentInventoryCursor && visitedInventoryCursors.has(currentInventoryCursor)) throw new LocalizedError(EQUIPMENT_INVENTORY_CHANGED);
+    if (currentInventoryCursor) visitedInventoryCursors.add(currentInventoryCursor);
+  } while (currentInventoryCursor);
+  return availableRepairCandidates;
 }

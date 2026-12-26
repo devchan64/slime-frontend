@@ -1,10 +1,9 @@
 import type {State} from '../client/types';
-import {GAME_API_PATH} from '../client/gameContract';
 import {captureFacilitySessionContext,matchesFacilitySessionContext} from '../client/facilitySessionContext';
 import {RefiningContractsPanel} from './RefiningContractsPanel';
 import {useEffect,useRef,useState} from 'preact/hooks';
 import type {Client} from '../client/api';
-import {parseEquipmentInventory} from '../client/equipment';
+import {loadRepairCandidates} from '../client/equipment';
 import {submitWorkshopCreation, workshopFacilityPath, workshopContractPath,parseWorkshopCatalog,parseWorkshopContracts,parseWorkshopQuote,type WorkshopMaterialSelection,type WorkshopBatchSlot,type WorkshopContractKind,type WorkshopContractPage,type WorkshopQuoteResponse} from '../client/workshop';
 import {noticeText,type Notice} from '../client/notice';
 import {useTranslation} from '../i18n';
@@ -51,28 +50,6 @@ export function WorkshopPanel({gameSessionClient,currentFacilityIdentifier,actio
     try{await currentRequestAction();}catch(currentRequestError){if(workshopSessionMatches())setCurrentWorkshopNotice(currentRequestError as Error);}
     finally{pendingWorkshopReference.current=false;if(workshopSessionMatches())setWorkshopRequestPending(false);}
   }
-  // 세션이 바뀌면 다음 페이지를 요청하지 않는다. 반영 직전 호출부에서 세션을 다시 확인한다.
-  async function loadRepairCandidates(): Promise<WorkshopSelectionOption[]> {
-    const availableRepairCandidates: WorkshopSelectionOption[] = [];
-    const visitedInventoryCursors = new Set<string>();
-    let currentInventoryCursor: string | null = null;
-    do {
-      const inventoryPagePath: string = GAME_API_PATH.equipment +
-        (currentInventoryCursor ? '?after=' + encodeURIComponent(currentInventoryCursor) : '');
-      const receivedInventoryPage = parseEquipmentInventory(await gameSessionClient.request(inventoryPagePath));
-      for (const currentEquipmentItem of receivedInventoryPage.items) {
-        const {equippedSlot, reserved, maxDurability, currentDurability, instanceId, nameTranslations} = currentEquipmentItem;
-        if (!equippedSlot && !reserved && maxDurability > 1 && currentDurability < maxDurability)
-          availableRepairCandidates.push({id: instanceId, nameTranslations});
-      }
-      currentInventoryCursor = receivedInventoryPage.nextCursor;
-      if (currentInventoryCursor && visitedInventoryCursors.has(currentInventoryCursor))
-        throw new Error('장비 목록 페이지가 반복되었습니다.');
-      if (currentInventoryCursor) visitedInventoryCursors.add(currentInventoryCursor);
-    } while (currentInventoryCursor && workshopSessionMatches());
-    return availableRepairCandidates;
-  }
-
   async function loadWorkshopContents(currentRequestedKind:WorkshopContractKind,currentPageCursor:string|null=null){
     await runWorkshopRequest(async()=>{
       const receivedContractPage=parseWorkshopContracts(await gameSessionClient.request(`${workshopContractPath(currentFacilityIdentifier)}?kind=${currentRequestedKind}${currentPageCursor?'&after='+encodeURIComponent(currentPageCursor):''}`),currentRequestedKind);
@@ -80,7 +57,7 @@ export function WorkshopPanel({gameSessionClient,currentFacilityIdentifier,actio
       let receivedSelectionOptions:WorkshopSelectionOption[]=[];
       if(currentRequestedKind!==REPAIR_CONTRACT_KIND)receivedSelectionOptions=parseWorkshopCatalog(await gameSessionClient.request(`${workshopRequestBase}/catalog?kind=${currentRequestedKind}`))
         .map(currentCatalogItem=>({id:currentCatalogItem.id,materialSelection:currentCatalogItem.materialSelection,materialSlots:currentCatalogItem.materialSlots,batchSlots:currentCatalogItem.batchSlots,nameTranslations:{ko:currentCatalogItem.name,en:currentCatalogItem.englishName}}));
-      else receivedSelectionOptions = await loadRepairCandidates();
+      else receivedSelectionOptions = await loadRepairCandidates(gameSessionClient, workshopSessionMatches, receivedContractPage.playerVersion);
       if(workshopSessionMatches()){setCurrentContractKind(currentRequestedKind);setCurrentContractPage(receivedContractPage);contractObservedAtReference.current=performance.now();setCurrentContractCursor(currentPageCursor);attemptedRefreshKeyReference.current='';setCurrentSelectionOptions(receivedSelectionOptions);
         setCurrentTargetIdentifier('');setCurrentQuoteResponse(null);quotedRequestReference.current=null;}
     });

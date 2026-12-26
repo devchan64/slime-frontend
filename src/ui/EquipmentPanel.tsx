@@ -1,4 +1,5 @@
-import {EQUIPMENT_LOADOUT_PATH, validateEquipmentLoadoutReceipt} from '../client/equipment-validation.mjs';
+import {equipmentInventoryPath, EQUIPMENT_LOADOUT_PATH} from '../client/equipment-paths.mjs';
+import {validateEquipmentLoadoutReceipt} from '../client/equipment-validation.mjs';
 import {GAME_ERROR_CODE} from '../client/gameContract';
 import { EquipmentHistory } from './EquipmentHistory';
 import { useEffect, useRef, useState } from 'preact/hooks';
@@ -43,8 +44,7 @@ export function EquipmentPanel({gameSessionClient, actionsAreDisabled, playerSta
       if (!snapshotWasApplied || !equipmentSessionMatches()) return;
       pendingSnapshotVersion.current = null;
     }
-    const receivedInventoryPage = parseEquipmentInventory(await gameSessionClient.request('/v1/game/equipment'
-      + (afterInstanceIdentifier ? `?after=${encodeURIComponent(afterInstanceIdentifier)}` : '')));
+    const receivedInventoryPage = parseEquipmentInventory(await gameSessionClient.request(equipmentInventoryPath(afterInstanceIdentifier)));
     if (!equipmentSessionMatches()) return;
     try {
       if (receivedInventoryPage.playerVersion < (gameSessionClient.state?.me.version ?? playerStateVersion)
