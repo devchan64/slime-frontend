@@ -16,7 +16,7 @@ for(const currentFirstSubmissionFails of [false,true])test('가공 의뢰 완료
  const currentStateSlots=[],currentReferenceSlots=[],currentEffects=[];let currentStateCursor=0,currentReferenceCursor=0;
  const currentRecipeEntry={collectionId:'hide',grade:'low',outputQuantity:1,inputQuantity:2,costP:1,durationSeconds:30,outputMaterial:{materialId:'leather-low',name:'하급 가죽',englishName:'Low leather'}};
  const currentRequestCalls=[];
- const currentClientState={generation:1,location:{id:'city'},me:{id:'player',mode:'FIELD',battleId:null,position:{column:1,row:1},version:1}};
+ const currentClientState={generation:1,epoch:1,map:{id:'city'},location:{id:'city'},me:{id:'player',mode:'FIELD',battleId:null,position:{column:1,row:1},version:1}};
  let currentAcceptedCount=0,currentCreatedNotifications=0;
  const currentClientMock={tokens:{user_id:'owner'},state:currentClientState,accept:()=>{currentAcceptedCount++;},request:async(currentPath,currentBody)=>{
   currentRequestCalls.push({currentPath,currentBody});
@@ -39,6 +39,11 @@ for(const currentFirstSubmissionFails of [false,true])test('가공 의뢰 완료
   currentPanelTree=renderRefiningPanel();findRefiningButton(currentPanelTree,'workshop.refiningQuote').props.onClick();await new Promise(resolvePendingWork=>setImmediate(resolvePendingWork));
   currentPanelTree=renderRefiningPanel();const currentSubmitButton=findRefiningButton(currentPanelTree,'workshop.refiningSubmit');assert.ok(currentSubmitButton);
   // 실제 이동 응답 뒤 상태 재조회는 좌표 객체의 필드 순서를 바꿀 수 있다.
+  currentClientMock.state.epoch++;
+  currentSubmitButton.props.onClick();
+  await new Promise(resolvePendingWork=>setImmediate(resolvePendingWork));
+  assert.equal(currentRequestCalls.length,2);
+  currentClientMock.state.epoch--;
   currentClientMock.state.me.position={row:1,column:1};
   currentSubmitButton.props.onClick();currentSubmitButton.props.onClick();await new Promise(resolvePendingWork=>setImmediate(resolvePendingWork));
   if(currentFirstSubmissionFails){
@@ -57,7 +62,7 @@ for(const currentMismatchKind of ['facility','collection','grade','quantity'])te
  const currentStateSlots=[],currentReferenceSlots=[],currentEffects=[],currentRequestCalls=[];
  let currentStateCursor=0,currentReferenceCursor=0;
  const currentRecipeEntry={collectionId:'hide',grade:'low',outputQuantity:1,inputQuantity:2,costP:1,durationSeconds:30,outputMaterial:{materialId:'leather-low',name:'하급 가죽',englishName:'Low leather'}};
- const currentClientMock={tokens:{user_id:'owner'},state:{generation:1,location:{id:'city'},me:{id:'player',mode:'FIELD',battleId:null,position:{column:1,row:1},version:1}},request:async(currentRequestPath,currentRequestBody)=>{
+ const currentClientMock={tokens:{user_id:'owner'},state:{generation:1,epoch:1,map:{id:'city'},location:{id:'city'},me:{id:'player',mode:'FIELD',battleId:null,position:{column:1,row:1},version:1}},request:async(currentRequestPath,currentRequestBody)=>{
   currentRequestCalls.push({currentRequestPath,currentRequestBody});
   if(currentRequestPath.includes('catalog'))return {facilityId:currentMismatchKind==='facility'?'other':'workshop',available:true,unavailableReason:null,grades:['low'],entries:[currentRecipeEntry]};
   return {quote:{...currentRecipeEntry,ownedQuantity:10,collectionId:currentMismatchKind==='collection'?'iron-ore':'hide',grade:currentMismatchKind==='grade'?'high':'low',outputQuantity:currentMismatchKind==='quantity'?2:1},quoteToken:'a'.repeat(64),playerVersion:1,ownedCoins:10};

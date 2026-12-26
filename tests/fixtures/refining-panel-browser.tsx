@@ -12,7 +12,7 @@ let currentCreateFailure=true;
 let currentClaimFailure=true;
 let currentClaimCompleted=false;
 let currentCatalogMismatch=false;
-const currentFixtureClient={tokens:{user_id:'owner'},state:{generation:1,location:{id:'city'},me:{id:'hero',mode:'FIELD',battleId:null,position:{column:1,row:1},version:1}},
+const currentFixtureClient={tokens:{user_id:'owner'},state:{generation:1,epoch:1,map:{id:'city'},location:{id:'city'},me:{id:'hero',mode:'FIELD',battleId:null,position:{column:1,row:1},version:1}},
  async request(currentRequestPath:string,currentRequestBody?:any):Promise<any>{
   if(currentRequestBody){
    currentMutationRequests.push({path:currentRequestPath,body:structuredClone(currentRequestBody)});

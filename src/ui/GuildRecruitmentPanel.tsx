@@ -1,4 +1,4 @@
-import {createPositionIdentity} from '../client/positionIdentity';
+import {captureFacilitySessionContext, matchesFacilitySessionContext} from '../client/facilitySessionContext';
 import {useEffect,useRef,useState} from 'preact/hooks';
 import type {Client} from '../client/api';
 import {ApiError} from '../client/response';
@@ -14,13 +14,10 @@ export function GuildRecruitmentPanel({gameSessionClient,currentFacilityIdentifi
   const [currentResultUncertain,setCurrentResultUncertain]=useState(false);
   const activePanelReference=useRef(false);
   const pendingRequestReference=useRef(false);
-  const initialSessionReference=useRef({owner:gameSessionClient.tokens?.user_id,generation:gameSessionClient.state?.generation,epoch:gameSessionClient.state?.epoch,location:gameSessionClient.state?.location?.id,
-    playerId:gameSessionClient.state?.me.id,map:gameSessionClient.state?.map.id,position:createPositionIdentity(gameSessionClient.state?.me.position)});
-  function recruitmentSessionMatches(){return activePanelReference.current&&gameSessionClient.tokens?.user_id===initialSessionReference.current.owner
-    &&gameSessionClient.state?.generation===initialSessionReference.current.generation&&gameSessionClient.state?.me.id===initialSessionReference.current.playerId
-    &&gameSessionClient.state?.epoch===initialSessionReference.current.epoch&&gameSessionClient.state?.location?.id===initialSessionReference.current.location
-    &&gameSessionClient.state?.map.id===initialSessionReference.current.map&&gameSessionClient.state?.me.mode==='FIELD'
-    &&createPositionIdentity(gameSessionClient.state?.me.position)===initialSessionReference.current.position;}
+  const initialSessionReference = useRef(captureFacilitySessionContext(gameSessionClient));
+  function recruitmentSessionMatches() {
+    return activePanelReference.current && matchesFacilitySessionContext(gameSessionClient, initialSessionReference.current);
+  }
   async function runRecruitmentRequest(currentRequestAction:()=>Promise<void>){
     if(actionsAreDisabled||pendingRequestReference.current||!recruitmentSessionMatches())return;
     pendingRequestReference.current=true;setCurrentRequestPending(true);setCurrentRecruitmentNotice('');

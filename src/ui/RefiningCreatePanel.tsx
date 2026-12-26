@@ -1,4 +1,4 @@
-import {createPositionIdentity} from '../client/positionIdentity';
+import {captureFacilitySessionContext, matchesFacilitySessionContext} from '../client/facilitySessionContext';
 import {ProcessingDetails} from './ProcessingDetails';
 import {useEffect,useRef,useState} from 'preact/hooks';
 import type {Client} from '../client/api';
@@ -17,13 +17,11 @@ export function RefiningCreatePanel({gameSessionClient,currentFacilityIdentifier
  const [currentRequestPending,setCurrentRequestPending]=useState(false);
  const activePanelReference=useRef(false),pendingRequestReference=useRef(false);
  const currentCommandReference=useRef<{requestId:string;quote:RefiningQuoteData}|null>(null);
- const initialSessionReference=useRef({owner:gameSessionClient.tokens?.user_id,generation:gameSessionClient.state?.generation,
-  playerId:gameSessionClient.state?.me.id,location:gameSessionClient.state?.location.id,position:createPositionIdentity(gameSessionClient.state?.me.position)});
  const currentRequestBase=`/v1/game/workshops/${encodeURIComponent(currentFacilityIdentifier)}/refining-`;
- function matchesRefiningSession(){const currentClientState=gameSessionClient.state;return activePanelReference.current&&gameSessionClient.tokens?.user_id===initialSessionReference.current.owner
-  &&currentClientState?.generation===initialSessionReference.current.generation&&currentClientState?.me.id===initialSessionReference.current.playerId
-  &&currentClientState?.location.id===initialSessionReference.current.location&&currentClientState?.me.mode==='FIELD'&&!currentClientState.me.battleId
-  &&createPositionIdentity(currentClientState.me.position)===initialSessionReference.current.position;}
+ const initialSessionReference = useRef(captureFacilitySessionContext(gameSessionClient));
+ function matchesRefiningSession() {
+   return activePanelReference.current && matchesFacilitySessionContext(gameSessionClient, initialSessionReference.current);
+ }
  async function executeRefiningRequest(currentActionName:'catalog'|'quote'|'create'){
   if(actionsAreDisabled||pendingRequestReference.current||!matchesRefiningSession())return;
   pendingRequestReference.current=true;setCurrentRequestPending(true);setCurrentRequestNotice('');

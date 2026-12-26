@@ -14,7 +14,8 @@ for(const currentPanelName of ['CitizenshipPricePanel','GuildRecruitmentPanel','
  const currentPanelModule=await import(`data:text/javascript;base64,${Buffer.from(currentBuildResult.outputFiles[0].text).toString('base64')}`);
  test(currentPanelName+'는 같은 맵·좌표의 다른 채널에서 이전 화면 요청을 차단한다',async()=>{
   const currentMutationKinds=['unchanged','epoch','location'];
-  if(currentPanelName==='PartyFormationPanel')currentMutationKinds.push('afterCandidates','encounter');
+  currentMutationKinds.push('encounter');
+  if(currentPanelName==='PartyFormationPanel')currentMutationKinds.push('afterCandidates');
   for(const currentMutationKind of currentMutationKinds){
    const previousEffectHooks=globalThis.facilityContextEffects;globalThis.facilityContextEffects=[];
    let currentRequestCount=0;

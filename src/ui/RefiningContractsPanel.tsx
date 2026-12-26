@@ -1,4 +1,4 @@
-import {createPositionIdentity} from '../client/positionIdentity';
+import {captureFacilitySessionContext, matchesFacilitySessionContext} from '../client/facilitySessionContext';
 import {ProcessingDetails} from './ProcessingDetails';
 import {RefiningCreatePanel} from './RefiningCreatePanel';
 import {useEffect,useRef,useState} from 'preact/hooks';
@@ -14,15 +14,10 @@ export function RefiningContractsPanel({gameSessionClient,currentFacilityIdentif
   const [currentRequestPending,setCurrentRequestPending]=useState(false);
   const activePanelReference=useRef(false);
   const pendingRequestReference=useRef(false);
-  const initialSessionReference=useRef({owner:gameSessionClient.tokens?.user_id,generation:gameSessionClient.state?.generation,
-    playerId:gameSessionClient.state?.me.id,location:gameSessionClient.state?.location.id,position:createPositionIdentity(gameSessionClient.state?.me.position)});
   const currentRequestBase=`/v1/game/workshops/${encodeURIComponent(currentFacilityIdentifier)}/refining-contracts`;
+  const initialSessionReference = useRef(captureFacilitySessionContext(gameSessionClient));
   function matchesRefiningSession() {
-    const currentClientState=gameSessionClient.state;
-    return activePanelReference.current && gameSessionClient.tokens?.user_id===initialSessionReference.current.owner
-      && currentClientState?.generation===initialSessionReference.current.generation && currentClientState?.me.id===initialSessionReference.current.playerId
-      && currentClientState?.location.id===initialSessionReference.current.location && currentClientState?.me.mode==='FIELD'&&!currentClientState.me.battleId
-      && createPositionIdentity(currentClientState.me.position)===initialSessionReference.current.position;
+    return activePanelReference.current && matchesFacilitySessionContext(gameSessionClient, initialSessionReference.current);
   }
   async function loadRefiningContracts(currentPageCursor:string|null=null,currentContractIdentifier?:string) {
     if(actionsAreDisabled || pendingRequestReference.current || !matchesRefiningSession()) return;
