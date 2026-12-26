@@ -2,7 +2,7 @@ import {GAME_STATE_PATH, PLAYER_SESSION_PATHS, requiresSessionLoginForCode, isVa
 import {ParcelAlreadyClaimedError} from '../src/client/parcel-validation.mjs';
 import {validateBorrowedLoanSummary} from '../src/client/borrowed-loan-summary.mjs';
 import {resolveBorrowedLoanSource, PARTY_CANDIDATE_SOURCE} from '../src/client/party-candidate-validation.mjs';
-import {requestCognitoTokens} from '../src/client/cognito-tokens.mjs';
+import {requestCognitoTokens, RetryableTokenError} from '../src/client/cognito-tokens.mjs';
 import {executeDeveloperCommand} from './text-developer-commands.mjs';
 import {executeDirectMessageCommand} from './text-direct-messages.mjs';
 import {validateProductionBagItem} from '../src/client/production-bag-validation.mjs';
@@ -35,6 +35,16 @@ import { randomUUID } from 'node:crypto';
 
 const BATTLE_PATH = '/v1/game/battle/commands';
 const SCOUTING_RISK_NAMES = Object.freeze({ LOW: '낮음', EVEN: '대등', HIGH: '높음', VERY_HIGH: '매우 높음', UNKNOWN: '알 수 없음' });
+const TOKEN_REFRESH_FRACTION = 0.8;
+const MILLISECONDS_PER_SECOND = 1000;
+const FETCH_CONNECTION_FAILURE = 'fetch failed';
+const FETCH_TIMEOUT_NAME = 'TimeoutError';
+
+function isTemporaryConnectionFailure(requestFailure) {
+  return (requestFailure instanceof TypeError && requestFailure.message === FETCH_CONNECTION_FAILURE)
+    || requestFailure?.name === FETCH_TIMEOUT_NAME;
+}
+
 const INVALID_API_RESPONSE = 'INVALID_API_RESPONSE';
 
 export class ApiFailure extends Error {
@@ -219,14 +229,31 @@ export class TextClient {
     this.requireAuthenticationContext(currentRequestTokens);
     this.setTokens({...currentRequestTokens,...currentResponseTokens});
   }
+  // 갱신에 실패해도 기존 토큰이 유효하면 다음 유지 주기에 재시도한다. 최초 만료 시각은 연장하지 않는다.
+  async refreshSessionIfDue(lastRefreshTime, readCurrentTime = Date.now) {
+    const originalLoginTokens = this.tokens;
+    if (!originalLoginTokens) throw new Error('먼저 로그인하세요.');
+    const tokenLifetimeMilliseconds = originalLoginTokens.expires_in * MILLISECONDS_PER_SECOND;
+    if (readCurrentTime() - lastRefreshTime < tokenLifetimeMilliseconds * TOKEN_REFRESH_FRACTION) {
+      return {refreshedAt:lastRefreshTime, deferred:false};
+    }
+    try {
+      await this.refresh();
+      return {refreshedAt:readCurrentTime(), deferred:false};
+    } catch (tokenRefreshError) {
+      this.requireAuthenticationContext(originalLoginTokens);
+      const temporaryRefreshFailure = tokenRefreshError instanceof RetryableTokenError || isTemporaryConnectionFailure(tokenRefreshError);
+      if (!temporaryRefreshFailure || readCurrentTime() >= lastRefreshTime + tokenLifetimeMilliseconds) throw tokenRefreshError;
+      return {refreshedAt:lastRefreshTime, deferred:true};
+    }
+  }
   async heartbeat() {
     try {
       await this.request(PLAYER_SESSION_PATHS.heartbeat, {});
       return true;
     } catch (error) {
       // 서버 재기동 중의 연결 실패는 다음 주기에 재시도한다. 세션 거절은 호출자에게 전달한다.
-      if ((error instanceof TypeError && error.message === 'fetch failed') ||
-          error.name === 'TimeoutError' || (error.status >= 500 && error.status < 600)) return false;
+      if (isTemporaryConnectionFailure(error) || (error.status >= 500 && error.status < 600)) return false;
       throw error;
     }
   }

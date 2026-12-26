@@ -287,3 +287,36 @@ test('상태 조회의 빈 본문은 로그아웃 성공으로 해석하지 않�
  const currentTextClient=new TextClient('http://localhost',{fetcher:async()=>new Response(null,{status:204})});
  await assert.rejects(currentTextClient.snapshot(),error=>error.code==='INVALID_API_RESPONSE');
 });
+
+test('갱신 중 일시 장애는 기존 인증과 미확정 요청을 보존하고 다음 주기에 복구한다',async()=>{
+ const receivedRequestPaths=[];
+ const providerResponseQueue=[Response.json({}, {status:503}),Response.json({access_token:'renewed',expires_in:100})];
+ const currentTextClient=new TextClient('http://localhost',{fetcher:async currentRequestUrl=>{
+  receivedRequestPaths.push(new URL(currentRequestUrl).pathname);
+  return providerResponseQueue.shift();
+ }});
+ const originalLoginTokens={access_token:'old',refresh_token:'original',expires_in:100,user_id:'hero'};
+ const originalPendingCommand={path:'/pending'};
+ currentTextClient.tokens=originalLoginTokens;
+ currentTextClient.pendingCommandRequest=originalPendingCommand;
+ const currentClockValue={now:79999};
+ const readCurrentTime=()=>currentClockValue.now;
+ assert.deepEqual(await currentTextClient.refreshSessionIfDue(0,readCurrentTime),{refreshedAt:0,deferred:false});
+ currentClockValue.now=80000;
+ assert.deepEqual(await currentTextClient.refreshSessionIfDue(0,readCurrentTime),{refreshedAt:0,deferred:true});
+ assert.equal(currentTextClient.tokens,originalLoginTokens);
+ currentClockValue.now=90000;
+ assert.deepEqual(await currentTextClient.refreshSessionIfDue(0,readCurrentTime),{refreshedAt:90000,deferred:false});
+ assert.equal(currentTextClient.tokens.access_token,'renewed');
+ assert.equal(currentTextClient.tokens.refresh_token,'original');
+ assert.equal(currentTextClient.pendingCommandRequest,originalPendingCommand);
+ assert.deepEqual(receivedRequestPaths,['/oauth2/token','/oauth2/token']);
+});
+
+test('인증 거절과 토큰 만료 시점의 장애는 갱신을 미루지 않는다',async()=>{
+ for(const [responseStatusCode,elapsedMilliseconds] of [[400,80000],[503,100000]]){
+  const currentTextClient=new TextClient('http://localhost',{fetcher:async()=>Response.json({},{status:responseStatusCode})});
+  currentTextClient.tokens={access_token:'old',refresh_token:'original',expires_in:100};
+  await assert.rejects(currentTextClient.refreshSessionIfDue(0,()=>elapsedMilliseconds),/인증/);
+ }
+});

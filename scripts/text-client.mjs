@@ -3,6 +3,7 @@ import { createInterface } from 'node:readline/promises';
 import { authorizeTextClient } from './text-cognito-login.mjs';
 import { TextClient, formatState } from './text-client-core.mjs';
 
+const SESSION_MAINTENANCE_INTERVAL_MS = 10000;
 const TERMINAL_TIMEOUT_LIMIT_MS=2147483647;
 const HELP = `dev status / inventory 개발자 본인 권한·CP·SP·P 조회 (로컬 전용)
 dev item add|remove 분류 품목ID 수량 아이템 조정
@@ -152,10 +153,10 @@ if (args.length !== 1 || args[0] === '--help') {
       maintenancePending = true;
       void serialize(async () => {
         if (stopped) return;
-        if (Date.now() - lastRefresh >= client.tokens.expires_in * 800) {
-          await client.refresh();
-          lastRefresh = Date.now();
-        }
+        const sessionRefreshResult = await client.refreshSessionIfDue(lastRefresh);
+        lastRefresh = sessionRefreshResult.refreshedAt;
+        if (sessionRefreshResult.deferred)
+          console.error('인증 서버 연결이 지연되어 다음 연결 확인 때 토큰 갱신을 다시 시도합니다.');
         if (!await client.heartbeat())
           console.error('게임 서버에 연결할 수 없습니다. 다음 연결 확인 때 다시 시도합니다.');
       }).catch(error => {
@@ -164,7 +165,7 @@ if (args.length !== 1 || args[0] === '--help') {
         stopped = true;
         terminal.close();
       }).finally(() => { maintenancePending = false; });
-    }, 10000);
+    }, SESSION_MAINTENANCE_INTERVAL_MS);
     while (!stopped) {
       const line = (await terminal.question('slime> ', { signal: inputClosed.signal })).trim();
       terminal.history=[];
