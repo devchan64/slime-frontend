@@ -1,3 +1,4 @@
+import {chatSessionKey} from '../client/chatSession';
 import {buildBattleCommand} from '../client/battleCommand';
 import {assertFieldStepAllowed} from './fieldStep';
 import {type BattleOverlayMode, type FieldCommandHandler, GAME_API_PATH, ACTIVE_BATTLE_STATUS, PREPARING_BATTLE_STATUS, BATTLE_ACTION_TYPE, PLAYER_GAME_MODE} from '../client/gameContract';
@@ -455,7 +456,7 @@ export function App() {
     return ()=>cancelAnimationFrame(frame);
   },[inWorld,fieldPlayback,drawer]);
 
-  const chatKey = state ? `${state.generation}:${state.epoch}:${state.location.id}` : '';
+  const chatKey = state ? chatSessionKey(state) : '';
   const chatPending = inWorld && chatReadyKey !== chatKey;
   const loadingRequested = !battleReport && (transferPending || (inWorld && !!state &&
     (renderFailed || chatPending || renderedLocation !== state.location.id || !connected || !state.location.roomReady || state.battle?.status === PREPARING_BATTLE_STATUS)));
@@ -681,7 +682,7 @@ export function App() {
             generation={state.generation} epoch={state.epoch} room={state.location.chatRoomId} approved={!chatPending}
             onReady={() => {
               const current = stateRef.current;
-              if (current && `${current.generation}:${current.epoch}:${current.location.id}` === chatKey)
+              if (current && chatSessionKey(current) === chatKey)
                 setChatReadyKey(chatKey);
             }} onExit={() => void run(async () => {
               if (!await client.logout()) return;

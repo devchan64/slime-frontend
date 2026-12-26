@@ -202,3 +202,65 @@ test('연결을 반복 종료해도 이전 소켓은 분리한 뒤 한 번만 �
   currentGameClient.disconnect();
   assert.equal(socketCloseCount, 1);
 });
+
+test('같은 맵에서도 방이 교체되면 이전 채팅 승인 대기를 끝내고 늦은 메시지를 버린다', async currentTestContext => {
+  const currentGameClient = await loadAccountClient({});
+  const originalWebSocketClass = globalThis.WebSocket;
+  const connectedChatSockets = [];
+  const receivedChatMessages = [];
+  globalThis.location = new URL('http://localhost:8080');
+  globalThis.WebSocket = class {
+    static OPEN = 1;
+    readyState = 1;
+    constructor() { connectedChatSockets.push(this); }
+    send() {}
+    close() { this.readyState = 3; }
+  };
+  currentTestContext.after(() => {
+    currentGameClient.disconnect();
+    globalThis.WebSocket = originalWebSocketClass;
+    delete globalThis.location;
+  });
+  currentGameClient.request = async () => ({ticket: 'local'});
+  currentGameClient.stopped = false;
+  currentGameClient.onChat = currentChatBatch => receivedChatMessages.push(...currentChatBatch);
+  const currentChatState = {
+    protocolVersion: 2, generation: 1, epoch: 2, cursor: 1, serverTime: 1,
+    me: {id: 'player'}, location: {id: 'field', chatRoomId: 'old'},
+  };
+  currentGameClient.accept(currentChatState);
+  const previousChatApproval = currentGameClient.connectChat();
+  assert.equal(currentGameClient.connectChat(), previousChatApproval);
+  await new Promise(resolveChatSetup => setImmediate(resolveChatSetup));
+  const [previousChatSocket] = connectedChatSockets;
+  const interruptedChatApproval = assert.rejects(previousChatApproval);
+  currentGameClient.accept({...currentChatState, cursor: 2, location: {id: 'field', chatRoomId: 'next'}});
+  assert.equal(previousChatSocket.readyState, 3);
+  await interruptedChatApproval;
+  const nextChatApproval = currentGameClient.connectChat();
+  await new Promise(resolveChatSetup => setImmediate(resolveChatSetup));
+  for (const [currentSocketIndex, currentRoomName] of ['old', 'next'].entries()) {
+    connectedChatSockets[currentSocketIndex].onmessage({data: JSON.stringify({
+      type: 'chat', generation: 1, epoch: 2, room: currentRoomName, messages: [currentRoomName],
+    })});
+  }
+  await nextChatApproval;
+  assert.deepEqual(receivedChatMessages, ['next']);
+});
+
+test('방이 바뀐 뒤 도착한 채팅 티켓은 소켓을 열지 않는다', async () => {
+  const currentGameClient = await loadAccountClient({});
+  currentGameClient.stopped = false;
+  const initialChatState = {
+    protocolVersion: 2, generation: 1, epoch: 2, cursor: 1, serverTime: 1,
+    me: {id: 'player'}, location: {id: 'field', chatRoomId: 'old'},
+  };
+  currentGameClient.accept(initialChatState);
+  let releaseDelayedTicket;
+  currentGameClient.request = () => new Promise(resolveTicketRequest => { releaseDelayedTicket = resolveTicketRequest; });
+  const previousChatApproval = currentGameClient.connectChat();
+  currentGameClient.accept({...initialChatState, cursor: 2, location: {id: 'field', chatRoomId: 'new'}});
+  releaseDelayedTicket({ticket: 'old'});
+  await assert.rejects(previousChatApproval, /채팅 연결 중/);
+  currentGameClient.disconnect();
+});

@@ -1,3 +1,4 @@
+import {chatSessionKey} from './chatSession';
 import {GAME_API_PATH, GAME_ERROR_CODE, PLAYER_GAME_MODE} from './gameContract';
 import {PARCEL_NOTICE_PATH} from './parcel-notice.mjs';
 import {ENTER_WORLD_PATH, FIELD_MODE, GAME_STATE_PATH, STALE_STATE, STORY_COMMAND_PATH, VERSION_CONFLICT} from './travelContract';
@@ -80,6 +81,10 @@ const PLAYER_REQUIRED_CODE = 'PLAYER_REQUIRED';
 const LOCAL_SESSION_PATH = "/v1/auth/local/session";
 const LOCAL_RENEW_PATH = LOCAL_SESSION_PATH + "/renew";
 const REFRESH_GRANT = "refresh_token";
+const CHAT_TICKET_PATH = '/v1/chat/tickets';
+const CHAT_SOCKET_PATH = '/v1/chat/realtime';
+const CHAT_APPROVAL_TIMEOUT_MS = 10000;
+const SOCKET_FRAME_TYPE = {chat: 'chat', error: 'error', heartbeat: 'heartbeat'} as const;
 const HEARTBEAT_MS = 10000;
 const SOCKET_APPROVAL_TIMEOUT_MS = 5000;
 const REALTIME_TICKET_PATH = "/v1/realtime/tickets";
@@ -134,6 +139,7 @@ export class Client {
   private attempts = 0;
   private chatSocket: WebSocket | null = null;
   private chatConnectionRequest: Promise<void> | null = null;
+  private cancelChatApproval: (() => void) | null = null;
   private chatConnectionRevision = 0;
   private chatHeartbeat: ReturnType<typeof setInterval> | null = null;
   onChat: (messages: State['messages']) => void = () => {};
@@ -428,8 +434,7 @@ export class Client {
         (!resetCursor && state.epoch === this.state.epoch && state.cursor < this.state.cursor))
     )
       return;
-    if (this.state && (state.generation !== this.state.generation || state.epoch !== this.state.epoch
-        || state.location.id !== this.state.location.id)) this.disconnectChat();
+    if (this.state && chatSessionKey(state) !== chatSessionKey(this.state)) this.disconnectChat();
     if (resetCursor) this.clearStreamTracking();
     this.acceptServerTimestamp(state);
     this.state = state;
@@ -524,7 +529,7 @@ export class Client {
           return;
         }
         if (verified && now >= nextHeartbeatAt && ws.readyState === WebSocket.OPEN) {
-          ws.send(JSON.stringify({type: 'heartbeat'}));
+          ws.send(JSON.stringify({type: SOCKET_FRAME_TYPE.heartbeat}));
           nextHeartbeatAt = now + HEARTBEAT_MS;
         }
       }, SOCKET_APPROVAL_TIMEOUT_MS);
@@ -559,7 +564,7 @@ export class Client {
               }
             }
             // 승인 직후 맵 로딩이 타이머를 지연시켜도 연결 기한부터 갱신한다.
-            if (!verified && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({type: "heartbeat"}));
+            if (!verified && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({type: SOCKET_FRAME_TYPE.heartbeat}));
             if (ackSupported === true) this.queueAcknowledgement(msg.type === 'resumed' ? msg : msg.state, ws);
             resumeState = null;
             this.ticketRefreshUsed=false;
@@ -571,10 +576,10 @@ export class Client {
             });
             lastResponseAt = performance.now();
             verified = true;
-          } else if (msg.type === 'heartbeat') {
+          } else if (msg.type === SOCKET_FRAME_TYPE.heartbeat) {
             this.observeHead(msg.epoch, msg.cursor, ws);
             if (verified) lastResponseAt = performance.now();
-          } else if (msg.type === "error") {
+          } else if (msg.type === SOCKET_FRAME_TYPE.error) {
             const message = readApiMessage(msg, getLocale());
             if (message === undefined) throw new Error("API 오류 안내가 누락되었습니다.");
             const requiresSessionLogin = requiresSessionLoginForCode(msg.code);
@@ -660,10 +665,12 @@ export class Client {
     const currentChatRevision = this.chatConnectionRevision;
     const state = this.state;
     if (!state || this.stopped) throw new Error('세션이 없습니다.');
-    const { ticket } = await this.request('/v1/chat/tickets', {});
-    if (this.stopped || currentChatRevision !== this.chatConnectionRevision || this.state?.generation !== state.generation || this.state?.epoch !== state.epoch
-        || this.state?.location.id !== state.location.id) throw new Error('채팅 연결 중 맵이 변경되었습니다.');
-    const url = new URL(`${API_BASE}/v1/chat/realtime`, location.href);
+    const requestedChatSession = chatSessionKey(state);
+    const isCurrentChatSession = () => !this.stopped && currentChatRevision === this.chatConnectionRevision &&
+      this.state !== null && chatSessionKey(this.state) === requestedChatSession;
+    const {ticket} = await this.request(CHAT_TICKET_PATH, {});
+    if (!isCurrentChatSession()) throw new Error('채팅 연결 중 맵이 변경되었습니다.');
+    const url = new URL(API_BASE + CHAT_SOCKET_PATH, location.href);
     url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
     const socket = new WebSocket(url);
     this.chatSocket = socket;
@@ -671,35 +678,45 @@ export class Client {
       let ready = false;
       const rejectChatConnection = (currentConnectionError: unknown) => {
         clearTimeout(timeout);
-        if (this.chatSocket === socket) this.disconnectChat();
-        else socket.close();
         reject(currentConnectionError);
+        if (this.chatSocket === socket) this.disconnectChat();
       };
-      const timeout = setTimeout(() => rejectChatConnection(new LocalizedError('network.chatVerificationExpired')), 10000);
+      const timeout = setTimeout(() => rejectChatConnection(new LocalizedError('network.chatVerificationExpired')),
+        CHAT_APPROVAL_TIMEOUT_MS);
+      // 일부 환경에서는 close 이벤트가 늦게 도착한다. 방 전환 시 승인 타이머와 요청을 즉시 종료한다.
+      this.cancelChatApproval = () => {
+        clearTimeout(timeout);
+        reject(new LocalizedError('network.chatVerificationExpired'));
+      };
       socket.onopen = () => {
-        if (this.chatSocket !== socket || this.stopped || currentChatRevision !== this.chatConnectionRevision
-            || this.state?.generation !== state.generation || this.state?.epoch !== state.epoch
-            || this.state?.location.id !== state.location.id) {
-          socket.close();
+        if (this.chatSocket !== socket) return;
+        if (!isCurrentChatSession()) {
+          rejectChatConnection(new LocalizedError('network.sessionChanged'));
           return;
         }
-        socket.send(JSON.stringify({ ticket, protocolVersion: 2 }));
+        try {
+          socket.send(JSON.stringify({ticket, protocolVersion: 2}));
+        } catch (chatTicketSendError) {
+          rejectChatConnection(chatTicketSendError);
+        }
       };
       socket.onmessage = event => {
         if (this.chatSocket !== socket) return;
         try {
           const frame = JSON.parse(event.data);
-          if (frame.type === 'error' && requiresSessionLoginForCode(frame.code)) {
+          if (frame.type === SOCKET_FRAME_TYPE.error && requiresSessionLoginForCode(frame.code)) {
             const error = new ApiError(frame.code, readApiMessage(frame, getLocale()) ?? frame.code, 409, frame.messages);
             clearTimeout(timeout); reject(error); this.disconnect(); this.onStatus(false, error, true); return;
           }
-          if (frame.type !== 'chat' || frame.generation !== state.generation || frame.epoch !== state.epoch
+          if (frame.type !== SOCKET_FRAME_TYPE.chat || frame.generation !== state.generation || frame.epoch !== state.epoch
               || frame.room !== state.location.chatRoomId || !Array.isArray(frame.messages)) throw new Error('채팅 입장 검증에 실패했습니다.');
           this.onChat(frame.messages);
           if (!ready) {
-            ready = true; clearTimeout(timeout);
+            ready = true;
+            clearTimeout(timeout);
+            this.cancelChatApproval = null;
             this.chatHeartbeat = setInterval(() => {
-              if (socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify({type:'heartbeat'}));
+              if (socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify({type: SOCKET_FRAME_TYPE.heartbeat}));
             }, HEARTBEAT_MS);
             this.onChatStatus(true); resolve();
           }
@@ -715,6 +732,8 @@ export class Client {
   }
   private disconnectChat() {
     this.chatConnectionRevision += 1;
+    this.cancelChatApproval?.();
+    this.cancelChatApproval = null;
     this.chatConnectionRequest = null;
     if (this.chatHeartbeat) clearInterval(this.chatHeartbeat);
     this.chatHeartbeat = null;
