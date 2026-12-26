@@ -14,6 +14,7 @@ pending: 거래 정보를 확인하고 있습니다.
 sold: 판매가 완료되었습니다.
 citizenshipPrice: 시민권 가격 조회
 citizenshipQuote: '현재 시민권 가격 {price} P · 견적 유효 {seconds}초'
+citizenshipQuoteChanged: 플레이어 상태가 바뀌었거나 견적이 만료되었습니다. 가격을 다시 조회하세요.
 citizenshipExpired: 견적이 만료되었습니다. 가격을 다시 조회하세요.
 citizenshipPurchaseHelp: '{price} P를 지불하면 이 도시의 시민권을 1년간 발급합니다.'
 citizenshipPurchase: 시민권 발급 확정

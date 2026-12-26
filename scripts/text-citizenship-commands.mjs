@@ -1,9 +1,9 @@
+import {parseCitizenshipPriceQuote, canUseCitizenshipQuote} from '../src/client/guild-trade-validation.mjs';
 import {canUseFieldFacility, captureFacilityQuoteContext, matchesFacilityQuoteContext, requireCurrentFacilityQuote} from './text-facility-context.mjs';
 import {guildFacilityPaths} from '../src/client/facility-trade-paths.mjs';
 import {validateCitizenshipSummary} from '../src/client/citizenship-summary-validation.mjs';
 // 시민권 발급은 길드 현장 견적을 확인한 뒤 기존 명령 계약으로 확정한다.
 const CITIZENSHIP_IDENTIFIER_PATTERN=/^[a-z][a-z0-9-]{0,99}$/;
-const CITIZENSHIP_QUOTE_FIELDS='cityId,expiresAt,policyVersion,priceP,serverTime';
 function readCitizenshipGuilds(currentGameState){
  const currentBuildingEntries=currentGameState?.map?.buildings;
  if(!Array.isArray(currentBuildingEntries))throw new Error('건물 목록이 없습니다. state로 최신 상태를 확인하세요.');
@@ -31,17 +31,15 @@ export async function executeCitizenshipCommand(currentTextClient,currentCommand
   currentTextClient.citizenshipQuoteRequest = currentQuoteContext;
   currentTextClient.citizenshipQuote=null;
   const currentRequestStarted=performance.now();
-  const currentQuoteData=await currentTextClient.request(currentGuildPaths.citizenshipQuote);
-  if(!currentQuoteData||Object.keys(currentQuoteData).sort().join(',')!==CITIZENSHIP_QUOTE_FIELDS
-   ||currentQuoteData.cityId!==currentGameState.map.id||(!Number.isSafeInteger(currentQuoteData.priceP)||currentQuoteData.priceP<100||currentQuoteData.priceP>300)
-   ||!Number.isSafeInteger(currentQuoteData.policyVersion)||currentQuoteData.policyVersion<1
-   ||!Number.isFinite(currentQuoteData.serverTime)||currentQuoteData.serverTime<0||!Number.isFinite(currentQuoteData.expiresAt)||currentQuoteData.expiresAt<=currentQuoteData.serverTime)throw new Error('시민권 견적 응답이 올바르지 않습니다.');
+  const currentQuoteData = parseCitizenshipPriceQuote(
+    await currentTextClient.request(currentGuildPaths.citizenshipQuote), currentGameState.map.id,
+  );
   requireCurrentFacilityQuote(currentTextClient, currentQuoteContext, currentTextClient.citizenshipQuoteRequest);
-  currentTextClient.citizenshipQuote={context:currentQuoteContext,facilityId:currentFacilityIdentifier,data:currentQuoteData,deadline:currentRequestStarted+(currentQuoteData.expiresAt-currentQuoteData.serverTime)*1000};
+  currentTextClient.citizenshipQuote={context:currentQuoteContext,facilityId:currentFacilityIdentifier,data:currentQuoteData,playerVersion:currentGameState.me.version,deadline:currentRequestStarted+(currentQuoteData.expiresAt-currentQuoteData.serverTime)*1000};
   return '시민권 '+currentQuoteData.priceP+'P · 발급일부터 현실 1년 · 도시 '+currentQuoteData.cityId+'\n발급 확정: citizenship buy '+currentFacilityIdentifier;
  }
  const currentSavedQuote=currentTextClient.citizenshipQuote;
- if(!currentSavedQuote||!matchesFacilityQuoteContext(currentTextClient, currentSavedQuote.context)||currentSavedQuote.facilityId!==currentFacilityIdentifier||performance.now()>=currentSavedQuote.deadline)throw new Error('유효한 견적이 없습니다. citizenship quote 길드ID로 먼저 확인하세요.');
+ if(!currentSavedQuote||!matchesFacilityQuoteContext(currentTextClient, currentSavedQuote.context)||currentSavedQuote.facilityId!==currentFacilityIdentifier||!canUseCitizenshipQuote(currentSavedQuote,currentGameState.me.version,performance.now()))throw new Error('유효한 견적이 없습니다. citizenship quote 길드ID로 먼저 확인하세요.');
  currentTextClient.citizenshipQuote=null;
  return currentTextClient.command(currentGuildPaths.citizenshipPurchases,{policyVersion:currentSavedQuote.data.policyVersion,priceP:currentSavedQuote.data.priceP,quotedExpiresAt:currentSavedQuote.data.expiresAt});
 }

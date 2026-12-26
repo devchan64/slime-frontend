@@ -1,3 +1,7 @@
+const CITIZENSHIP_QUOTE_FIELDS = 'cityId,expiresAt,policyVersion,priceP,serverTime';
+const MIN_CITIZENSHIP_PRICE = 100;
+const MAX_CITIZENSHIP_PRICE = 300;
+
 function requireGuildResponseCondition(currentValidationResult) {
     if (!currentValidationResult)
         throw new Error('길드 거래 응답 형식이 올바르지 않습니다.');
@@ -31,11 +35,24 @@ export function validateGuildSaleReceipt(currentReceiptValue, currentOriginalReq
         requireGuildResponseCondition(currentReceiptValue[currentFieldName] === currentOriginalRequest[currentFieldName]);
 }
 export function parseCitizenshipPriceQuote(currentResponseValue, currentCityIdentifier) {
-    requireGuildResponseCondition(currentResponseValue && currentResponseValue.cityId === currentCityIdentifier && isGuildPositiveInteger(currentResponseValue.policyVersion)
-        && isGuildPositiveInteger(currentResponseValue.priceP) && Number.isFinite(currentResponseValue.serverTime) && currentResponseValue.serverTime >= 0
-        && Number.isFinite(currentResponseValue.expiresAt) && currentResponseValue.expiresAt > currentResponseValue.serverTime);
+    if (!currentResponseValue || Object.keys(currentResponseValue).sort().join(',') !== CITIZENSHIP_QUOTE_FIELDS
+        || currentResponseValue.cityId !== currentCityIdentifier || !isGuildPositiveInteger(currentResponseValue.policyVersion)
+        || !isGuildPositiveInteger(currentResponseValue.priceP)
+        || currentResponseValue.priceP < MIN_CITIZENSHIP_PRICE || currentResponseValue.priceP > MAX_CITIZENSHIP_PRICE
+        || !Number.isFinite(currentResponseValue.serverTime) || currentResponseValue.serverTime < 0
+        || !Number.isFinite(currentResponseValue.expiresAt * 1000) || currentResponseValue.expiresAt <= currentResponseValue.serverTime
+        || !Number.isFinite(currentResponseValue.expiresAt)) {
+        throw new Error('시민권 견적 응답이 올바르지 않습니다.');
+    }
     return currentResponseValue;
 }
+
+// 타이머 표시가 갱신되기 전에도 실제 마감 시각부터는 새 발급을 막는다.
+export function canUseCitizenshipQuote(selectedPriceQuote, currentPlayerVersion, currentMonotonicTime) {
+    return Number.isSafeInteger(currentPlayerVersion) && selectedPriceQuote.playerVersion === currentPlayerVersion
+        && currentMonotonicTime < selectedPriceQuote.deadline;
+}
+
 export function validateCitizenshipPurchaseReceipt(currentReceiptValue, currentOriginalRequest, currentFacilityIdentifier, currentCityIdentifier) {
     requireGuildResponseCondition(currentReceiptValue && currentReceiptValue.requestId === currentOriginalRequest.requestId
         && currentReceiptValue.facilityId === currentFacilityIdentifier && currentReceiptValue.cityId === currentCityIdentifier

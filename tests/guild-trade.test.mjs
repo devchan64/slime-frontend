@@ -24,6 +24,14 @@ test('시민권 가격의 도시·금액·만료 시각을 검증한다',async()
  const {parseCitizenshipPriceQuote}=await import(`data:text/javascript;base64,${Buffer.from(currentCompiledBundle.outputFiles[0].text).toString('base64')}`);
  const currentPriceFixture={cityId:'iseulon',policyVersion:1,priceP:100,serverTime:10,expiresAt:70};
  assert.equal(parseCitizenshipPriceQuote(currentPriceFixture,'iseulon').priceP,100);
- for(const currentInvalidPatch of [{cityId:'other'},{priceP:0},{priceP:'100'},{expiresAt:10},{serverTime:Infinity},{policyVersion:true}])
+ for(const currentInvalidPatch of [{cityId:'other'},{priceP:0},{priceP:99},{priceP:301},{surchargeP:20},{expiresAt:Number.MAX_VALUE},{priceP:'100'},{expiresAt:10},{serverTime:Infinity},{policyVersion:true}])
   assert.throws(()=>parseCitizenshipPriceQuote({...currentPriceFixture,...currentInvalidPatch},'iseulon'));
+});
+
+test('견적을 조회한 플레이어 버전과 실제 확인 시각을 기준으로 발급 가능 여부를 판정한다',async()=>{
+  const {canUseCitizenshipQuote} = await import('../src/client/guild-trade-validation.mjs');
+  const selectedPriceQuote = {playerVersion:5,deadline:101};
+  assert.equal(canUseCitizenshipQuote(selectedPriceQuote,5,100),true);
+  assert.equal(canUseCitizenshipQuote(selectedPriceQuote,6,100),false);
+  assert.equal(canUseCitizenshipQuote(selectedPriceQuote,5,101),false);
 });

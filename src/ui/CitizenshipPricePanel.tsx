@@ -4,9 +4,10 @@ import {useEffect,useRef,useState} from 'preact/hooks';
 import type {Client} from '../client/api';
 import {ApiError} from '../client/response';
 import {noticeText,type Notice} from '../client/notice';
-import {parseCitizenshipPriceQuote,validateCitizenshipPurchaseReceipt} from '../client/guildTrade';
+import {canUseCitizenshipQuote,parseCitizenshipPriceQuote,validateCitizenshipPurchaseReceipt} from '../client/guildTrade';
 import {useTranslation} from '../i18n';
 
+const CITIZENSHIP_QUOTE_CHANGED = 'guild.citizenshipQuoteChanged';
 const CITIZENSHIP_PRICE_TICK_MS=1000;
 type CitizenshipPriceQuote={price:number;deadline:number;policyVersion:number;quotedExpiresAt:number;playerVersion:number};
 export function CitizenshipPricePanel({gameSessionClient,currentFacilityIdentifier,actionsAreDisabled,embeddedPanelEnabled=false}:{gameSessionClient:Client;currentFacilityIdentifier:string;actionsAreDisabled:boolean;embeddedPanelEnabled?:boolean}){
@@ -23,16 +24,21 @@ export function CitizenshipPricePanel({gameSessionClient,currentFacilityIdentifi
   const currentGuildPaths = guildFacilityPaths(currentFacilityIdentifier);
   function citizenshipSessionMatches(){return activePanelReference.current&&matchesFacilitySessionContext(gameSessionClient,originalSessionReference.current);}
   async function requestCitizenshipPrice(){
-    if(actionsAreDisabled||pendingRequestReference.current||!citizenshipSessionMatches())return;
+    if (actionsAreDisabled || pendingRequestReference.current || originalPurchaseReference.current || !citizenshipSessionMatches()) return;
+    const quotedPlayerVersion = gameSessionClient.state!.me.version;
     pendingRequestReference.current=true;setCurrentRequestPending(true);setCurrentPriceNotice('');setCurrentPriceQuote(null);
     const currentRequestStarted=performance.now();
     try{
       const currentReceivedQuote=parseCitizenshipPriceQuote(await gameSessionClient.request(currentGuildPaths.citizenshipQuote),originalSessionReference.current.map!);
       if(citizenshipSessionMatches()){
+        if (gameSessionClient.state?.me.version !== quotedPlayerVersion) {
+          setCurrentPriceNotice({key:CITIZENSHIP_QUOTE_CHANGED});
+          return;
+        }
         // 브라우저 시계 대신 단조 시각을 쓰고 왕복 지연을 포함해 보수적으로 만료시킨다.
         const currentQuoteDeadline=currentRequestStarted+(currentReceivedQuote.expiresAt-currentReceivedQuote.serverTime)*1000;
         setCurrentPriceQuote({price:currentReceivedQuote.priceP,deadline:currentQuoteDeadline,policyVersion:currentReceivedQuote.policyVersion,
-          quotedExpiresAt:currentReceivedQuote.expiresAt,playerVersion:gameSessionClient.state!.me.version});
+          quotedExpiresAt:currentReceivedQuote.expiresAt,playerVersion:quotedPlayerVersion});
         setCurrentRemainingSeconds(Math.max(0,Math.ceil((currentQuoteDeadline-performance.now())/1000)));
         originalPurchaseReference.current=null;setCurrentPurchaseUncertain(false);
       }
@@ -40,7 +46,13 @@ export function CitizenshipPricePanel({gameSessionClient,currentFacilityIdentifi
     finally{pendingRequestReference.current=false;if(citizenshipSessionMatches())setCurrentRequestPending(false);}
   }
   async function confirmCitizenshipPurchase(){
-    if(actionsAreDisabled||pendingRequestReference.current||!citizenshipSessionMatches()||!currentPriceQuote||(!currentPurchaseUncertain&&currentRemainingSeconds<=0))return;
+    if (actionsAreDisabled || pendingRequestReference.current || !citizenshipSessionMatches() || !currentPriceQuote) return;
+    // 결과가 불분명한 발급은 만료 뒤에도 최초 본문으로만 재확인할 수 있다.
+    if (!originalPurchaseReference.current && !canUseCitizenshipQuote(currentPriceQuote, gameSessionClient.state?.me.version, performance.now())) {
+      setCurrentPriceQuote(null);
+      setCurrentPriceNotice({key:CITIZENSHIP_QUOTE_CHANGED});
+      return;
+    }
     pendingRequestReference.current=true;setCurrentRequestPending(true);setCurrentPriceNotice('');
     const currentOriginalRequest=originalPurchaseReference.current??{requestId:crypto.randomUUID(),expectedVersion:currentPriceQuote.playerVersion,
       policyVersion:currentPriceQuote.policyVersion,priceP:currentPriceQuote.price,quotedExpiresAt:currentPriceQuote.quotedExpiresAt};
@@ -72,9 +84,12 @@ export function CitizenshipPricePanel({gameSessionClient,currentFacilityIdentifi
     const currentRefreshTimer=window.setInterval(()=>setCurrentRemainingSeconds(Math.max(0,Math.ceil((currentPriceQuote.deadline-performance.now())/1000))),CITIZENSHIP_PRICE_TICK_MS);
     return()=>window.clearInterval(currentRefreshTimer);
   },[currentPriceQuote]);
+  const quoteVersionChanged = currentPriceQuote && !currentPurchaseUncertain
+    && currentPriceQuote.playerVersion !== gameSessionClient.state?.me.version;
   return <section class="guild-trade-panel">
     <button class="secondary compact" disabled={actionsAreDisabled||currentRequestPending||currentPurchaseUncertain} onClick={()=>void requestCitizenshipPrice()}>{translateCitizenshipText(embeddedPanelEnabled?'journal.refresh':('guild.citizenshipPrice'))}</button>
-    {currentPriceQuote&&<div>{currentRemainingSeconds>0?<p>{translateCitizenshipText('guild.citizenshipQuote',{price:currentPriceQuote.price,seconds:currentRemainingSeconds})}</p>
+    {quoteVersionChanged && <p role="status">{translateCitizenshipText(CITIZENSHIP_QUOTE_CHANGED)}</p>}
+    {currentPriceQuote&&!quoteVersionChanged&&<div>{currentRemainingSeconds>0?<p>{translateCitizenshipText('guild.citizenshipQuote',{price:currentPriceQuote.price,seconds:currentRemainingSeconds})}</p>
       :<p role="status">{translateCitizenshipText('guild.citizenshipExpired')}</p>}
       {(currentRemainingSeconds>0||currentPurchaseUncertain)&&<><small>{translateCitizenshipText('guild.citizenshipPurchaseHelp',{price:currentPriceQuote.price})}</small>
         <button class="compact" disabled={actionsAreDisabled||currentRequestPending} onClick={()=>void confirmCitizenshipPurchase()}>{translateCitizenshipText(currentPurchaseUncertain?'guild.citizenshipRetry':'guild.citizenshipPurchase')}</button></>}</div>}
