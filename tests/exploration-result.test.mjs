@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {validateExplorationResult,describeExplorationReward} from '../src/client/exploration-result.mjs';
+import {hasExplorationSkill,validateExplorationResult,describeExplorationReward} from '../src/client/exploration-result.mjs';
 const currentTargetPosition={column:6,row:3};
 const currentValidResult={mapId:'meadow',resourceKind:'mineral',position:currentTargetPosition,succeeded:true,fpCost:2,nextAttemptAt:86401,reward:{kind:'material',itemId:'iron-ore',quantity:1}};
 test('탐색 성공 보상과 실패 무보상 계약을 확인한다',()=>{
@@ -19,4 +19,12 @@ test('탐색 보상은 실제 가방의 한영 재료 이름·수량 또는 P �
  assert.equal(describeExplorationReward({...currentValidResult,reward:{kind:'money',amountP:5}},[]),'5P');
  assert.equal(describeExplorationReward({...currentValidResult,succeeded:false,reward:null},[]),'');
  assert.throws(()=>describeExplorationReward(currentValidResult,[]),/표시 이름/);
+});
+
+test('현재 칸 탐색 허용과 미습득 상태, 이전 응답을 구분한다', () => {
+  assert.equal(hasExplorationSkill({range: 0, skillAvailable: true}), true);
+  assert.equal(hasExplorationSkill({range: 0, skillAvailable: false}), false);
+  assert.equal(hasExplorationSkill({range: 0}), false);
+  assert.equal(hasExplorationSkill({range: 2}), true);
+  assert.throws(() => hasExplorationSkill({range: 2, skillAvailable: 1}));
 });

@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 const currentBundleResult=await build({entryPoints:['src/client/scouting.ts'],bundle:true,write:false,format:'esm',platform:'node'});
-const {parseScoutingObservation}=await import(`data:text/javascript;base64,${Buffer.from(currentBundleResult.outputFiles[0].text).toString('base64')}`);
+const {parseScoutingObservation,readScoutingRange}=await import(`data:text/javascript;base64,${Buffer.from(currentBundleResult.outputFiles[0].text).toString('base64')}`);
 const currentValidObservation=()=>({monsterId:'slime',mapId:'meadow',succeeded:true,observedAt:100,expiresAt:160,fpCost:1,countBand:{minimumCount:2,maximumCount:3}});
 test('정찰은 개인 인원 구간과 최초 만료 시각을 보존하고 원본을 공유하지 않는다',()=>{
  const currentOriginalResult=currentValidObservation();const currentParsedResult=parseScoutingObservation(currentOriginalResult);
@@ -20,4 +20,12 @@ test('위험도는 승인 등급과 버전만 허용하고 이전 영수증도 �
   assert.equal(parseScoutingObservation({...currentValidObservation(),riskGrade:currentRiskGrade,riskVersion}).riskGrade,currentRiskGrade);
  for(const currentInvalidPatch of [{riskGrade:'INVALID',riskVersion:1},{riskGrade:'LOW'},{riskVersion:1},{riskGrade:'LOW',riskVersion:3},{riskGrade:'LOW',riskVersion:1,csp:100}])
   assert.throws(()=>parseScoutingObservation({...currentValidObservation(),...currentInvalidPatch}));
+});
+
+test('정찰 거리는 서버 값을 우선하며 이전 구간표는 순서와 무관하다', () => {
+  const currentScoutingPolicy = {ranges: [{minimumLevel: 3, tiles: 6}, {minimumLevel: 1, tiles: 2}]};
+  assert.equal(readScoutingRange(currentScoutingPolicy, 3), 6);
+  assert.equal(readScoutingRange(currentScoutingPolicy, 2), 2);
+  assert.equal(readScoutingRange({...currentScoutingPolicy, range: 0}, 3), 0);
+  assert.throws(() => readScoutingRange({...currentScoutingPolicy, range: -1}, 3));
 });

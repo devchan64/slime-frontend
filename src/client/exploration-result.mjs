@@ -1,3 +1,12 @@
+/** 거리 0은 현재 칸이다. 사용 여부가 누락된 이전 응답만 거리로 스킬 습득을 판정한다. */
+export function hasExplorationSkill(currentOptionRecord) {
+  if (currentOptionRecord.skillAvailable === undefined) return currentOptionRecord.range > 0;
+  if (typeof currentOptionRecord.skillAvailable !== 'boolean') {
+    throw new Error('탐색 스킬 사용 조건이 올바르지 않습니다.');
+  }
+  return currentOptionRecord.skillAvailable;
+}
+
 export function validateExplorationResult(currentResultRecord, currentMapIdentifier, currentResourceKind, currentTargetPosition) {
  if(!currentResultRecord||currentResultRecord.mapId!==currentMapIdentifier||currentResultRecord.resourceKind!==currentResourceKind||
     currentResultRecord.position?.column!==currentTargetPosition.column||currentResultRecord.position?.row!==currentTargetPosition.row||

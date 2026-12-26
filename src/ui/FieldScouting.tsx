@@ -1,7 +1,7 @@
 import {useEffect,useRef,useState} from 'preact/hooks';
 import type {State} from '../client/types';
 import type {Client} from '../client/api';
-import {parseScoutingObservation,SCOUTING_RISK_LABELS,type ScoutingObservation} from '../client/scouting';
+import {readScoutingRange,parseScoutingObservation,SCOUTING_RISK_LABELS,type ScoutingObservation} from '../client/scouting';
 import {fieldActionContext,canContinueFieldAction} from './fieldActionContext';
 import {fieldDistance} from './fieldNavigation';
 import {useTranslation} from '../i18n';
@@ -20,7 +20,7 @@ export function FieldScouting({currentGameState,currentTargetMonster,currentServ
   if(!currentScoutingPolicy)return null;
   const currentScoutingLevel=currentGameState.me.skills.scouting??0;
   const currentLiteracyLevel=currentGameState.me.skills.literacy??0;
-  const currentAllowedDistance=[...currentScoutingPolicy.ranges].reverse().find(currentRangeEntry=>currentScoutingLevel>=currentRangeEntry.minimumLevel)?.tiles??0;
+  const currentAllowedDistance=readScoutingRange(currentScoutingPolicy, currentScoutingLevel);
   const currentTargetDistance=fieldDistance(currentGameState.me.position,currentTargetMonster.position);
   const currentSafePosition=currentGameState.map.safeTown || fieldDistance(currentGameState.me.position,currentGameState.map.startPoint)<=currentGameState.map.safeRadius;
   const currentScoutingDisabled=currentActionsDisabled || currentGameState.me.mode!=='FIELD' || !!currentGameState.me.battleId

@@ -4,7 +4,7 @@ import type {Client} from '../client/api';
 import {useTranslation} from '../i18n';
 import {fieldDistance} from './fieldNavigation';
 import {fieldActionContext,canContinueFieldAction} from './fieldActionContext';
-import {validateExplorationResult,describeExplorationReward} from '../client/exploration-result.mjs';
+import {hasExplorationSkill,validateExplorationResult,describeExplorationReward} from '../client/exploration-result.mjs';
 export function FieldExploration({currentGameState,currentTargetPosition,currentGameClient,currentActionsDisabled,submitExplorationCommand}:{
  currentGameState:State;currentTargetPosition:Position;currentGameClient:Client;currentActionsDisabled:boolean;
  submitExplorationCommand:(currentPath:string,currentBody:Record<string,unknown>,currentResultHandler:(currentResult:any)=>void)=>unknown;
@@ -20,7 +20,7 @@ export function FieldExploration({currentGameState,currentTargetPosition,current
  return <details class="field-exploration-options"><summary>{translateExplorationText('field.exploreOptions')}</summary><div class="field-exploration"><p>{translateExplorationText('field.exploreHelp',{cost:currentPolicyRecord.fpCost})}</p>
  {(['mineral','treasure'] as const).map(currentResourceKind=>{
   const currentOptionRecord=currentPolicyRecord.options[currentResourceKind];
-  const currentSkillUnavailable=currentOptionRecord.range===0||(currentGameState.me.skills?.literacy??0)<currentPolicyRecord.literacyRequired;
+  const currentSkillUnavailable=!hasExplorationSkill(currentOptionRecord) || (currentGameState.me.skills?.literacy??0)<currentPolicyRecord.literacyRequired;
   const currentBlockedReason=currentActionsDisabled||currentGameState.me.mode!=='FIELD'||Boolean(currentGameState.reservation)||Boolean(currentGameState.battle)?'exploreBusy':currentSafePosition?'exploreSafe':currentSkillUnavailable?'exploreSkill':currentTargetDistance>currentOptionRecord.range?'exploreRange':(currentGameState.me.fp??0)<currentPolicyRecord.fpCost?'exploreFp':null;
   const currentButtonDisabled=currentBlockedReason!==null;
   return <div><button disabled={currentButtonDisabled} title={translateExplorationText('field.exploreRequirements',{range:currentOptionRecord.range,chance:currentOptionRecord.successPercent})} onClick={()=>{

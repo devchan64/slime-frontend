@@ -1,3 +1,26 @@
+import type { State } from "./types";
+
+type FieldScoutingPolicy = NonNullable<State["me"]["scouting"]>;
+
+/** 서버가 거리를 계산하지 않은 이전 응답은 개방된 구간 중 가장 먼 거리를 쓴다. */
+export function readScoutingRange(currentScoutingPolicy: FieldScoutingPolicy, currentScoutingLevel: number): number {
+  const currentAllowedDistance = currentScoutingPolicy.range;
+  if (currentAllowedDistance !== undefined) {
+    if (!Number.isSafeInteger(currentAllowedDistance) || currentAllowedDistance < 0) {
+      throw new Error("정찰 가능 거리가 올바르지 않습니다.");
+    }
+    return currentAllowedDistance;
+  }
+
+  let longestUnlockedRange = 0;
+  for (const currentRangeEntry of currentScoutingPolicy.ranges) {
+    if (currentScoutingLevel >= currentRangeEntry.minimumLevel) {
+      longestUnlockedRange = Math.max(longestUnlockedRange, currentRangeEntry.tiles);
+    }
+  }
+  return longestUnlockedRange;
+}
+
 export const SCOUTING_RISK_LABELS = {LOW:'field.scoutRiskLow',EVEN:'field.scoutRiskEven',HIGH:'field.scoutRiskHigh',VERY_HIGH:'field.scoutRiskVeryHigh',UNKNOWN:'field.scoutRiskUnknown'} as const;
 export type ScoutingObservation = {monsterId:string;mapId:string;succeeded:boolean;observedAt:number;expiresAt:number;fpCost:number;riskGrade?:keyof typeof SCOUTING_RISK_LABELS;riskVersion?:1|2;countBand?:{minimumCount:number;maximumCount:number|null}};
 export function parseScoutingObservation(currentResponseValue: unknown): ScoutingObservation {
