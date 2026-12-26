@@ -33,8 +33,10 @@ const currentClientStub:any={tokens:{user_id:'account'},state:{generation:1,epoc
   currentPurchaseAttempts++;
   if(currentPurchaseAttempts===1){currentSavedRequest=structuredClone(currentRequestBody);throw new TypeError('response lost');}
   assertBarterBrowser(JSON.stringify(currentSavedRequest)===JSON.stringify(currentRequestBody),'응답 유실 후 같은 요청 재전송');
-  const {expectedVersion:_,...currentReceiptFields}=currentRequestBody;
-  return {receipt:{...currentReceiptFields,guardCenterId:'guard-one',permit:{instanceId:'00000000-0000-4000-8000-000000000001',itemId:'city-traveler-permit',playerId:'hero',cityId:'iseulon',issuerId:'guard-one',issuedAt:100,expiresAt:604900}},state:structuredClone(currentClientStub.state)};
+  const {expectedVersion:originalPlayerVersion,...currentReceiptFields}=currentRequestBody;
+  const updatedPlayerState = structuredClone(currentClientStub.state);
+  updatedPlayerState.me.version = originalPlayerVersion + 1;
+  return {receipt:{...currentReceiptFields,guardCenterId:'guard-one',permit:{instanceId:'00000000-0000-4000-8000-000000000001',itemId:'city-traveler-permit',playerId:'hero',cityId:'iseulon',issuerId:'guard-one',issuedAt:100,expiresAt:604900}},state:updatedPlayerState};
  },accept:()=>{}};
 function renderBarterPanel(){render(<TravelerPermitPanel gameSessionClient={currentClientStub} currentGuardDefinition={currentGuardRecord} actionsAreDisabled={false}/>,document.getElementById('root')!);}
 async function clickBarterButton(currentTranslationKey:string){const currentButton=[...document.querySelectorAll('button')].find(currentButtonEntry=>currentButtonEntry.textContent===t(currentTranslationKey));assertBarterBrowser(currentButton&&!currentButton.disabled,currentTranslationKey+' 사용 가능');currentButton!.click();for(let currentWaitAttempt=0;currentWaitAttempt<20;currentWaitAttempt++){await currentWaitRender();if(!document.body.textContent!.includes(t('guild.pending')))return;}throw new Error('응답 렌더 대기 시간 초과 '+JSON.stringify(document.body.dataset));}

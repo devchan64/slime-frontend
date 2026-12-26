@@ -51,3 +51,29 @@ test('경비센터 견적을 받은 뒤 토큰이 교체되면 같은 좌표에�
   currentTextClient.request = async () => assert.fail('이전 견적을 사용했습니다.');
   await assert.rejects(currentTextClient.execute('permit buy test-guard'), /견적/);
 });
+
+test('혼합 납부 요청과 발급 영수증의 경비센터·재료 수량·증서 소유자가 일치해야 한다', async () => {
+  for (const mismatchedReceiptField of ['guardCenterId','materials','playerId',null]) {
+    const currentTextClient = new TextClient('http://localhost');
+    currentTextClient.accept(createBarterClientState());
+    currentTextClient.request = async () => createBarterQuoteRecord();
+    await currentTextClient.execute('permit barter test-guard 2 protein-jelly=4');
+    currentTextClient.request = async (currentPurchasePath, currentPurchaseBody) => {
+      const updatedPlayerState = createBarterClientState();
+      updatedPlayerState.me.version = 2;
+      const currentPermitReceipt = {
+        requestId:currentPurchaseBody.requestId, guardCenterId:'test-guard', policyVersion:1, priceP:5, quotedExpiresAt:160,
+        payment:createBarterQuoteRecord().payment, permit:{instanceId:'permit-one',itemId:'city-traveler-permit',
+          playerId:'hero',cityId:'iseulon',issuerId:'test-guard',issuedAt:110,expiresAt:604910},
+      };
+      if (mismatchedReceiptField === 'guardCenterId') currentPermitReceipt.guardCenterId = 'other';
+      if (mismatchedReceiptField === 'materials') currentPermitReceipt.payment.materials['protein-jelly'] = 5;
+      if (mismatchedReceiptField === 'playerId') currentPermitReceipt.permit.playerId = 'other';
+      return {ok:true, state:updatedPlayerState,requestId:currentPurchaseBody.requestId,version:2,receipt:currentPermitReceipt};
+    };
+    const pendingPermitPurchase = currentTextClient.execute('permit buy test-guard');
+    if (mismatchedReceiptField) await assert.rejects(pendingPermitPurchase, /retry/);
+    else await pendingPermitPurchase;
+    assert.equal(currentTextClient.state.me.version,mismatchedReceiptField ? 1 : 2);
+  }
+});

@@ -22,12 +22,10 @@ import {executeSubstituteHuntCommand} from './text-substitute-hunts.mjs';
 import {executeParcelCommand} from './text-parcel-commands.mjs';
 import {executeCostumeReadCommand} from './text-costume-catalog.mjs';
 import {executeNpcCommand,executeTimedEventJournal} from './text-npc-commands.mjs';
-import {captureFacilityQuoteContext, matchesFacilityQuoteContext, requireCurrentFacilityQuote} from './text-facility-context.mjs';
-import {travelerPermitPaths} from '../src/client/facility-trade-paths.mjs';
 import {executeGuildSaleCommand} from './text-guild-sales.mjs';
 import {executeCitizenshipCommand,formatCitizenshipSummary} from './text-citizenship-commands.mjs';
 import {executeProcessingCommand} from './text-processing-commands.mjs';
-import {parseTravelerBarterSelection,validateTravelerBarterQuote,formatTravelerBarterPayment,formatTravelerPermitSummary,readTravelerGuardCenters,requireTravelerGuardPresence,validateTravelerQuoteResponse} from './text-traveler-permits.mjs';
+import {executeTravelerPermitCommand, formatTravelerPermitSummary, readTravelerGuardCenters} from './text-traveler-permits.mjs';
 import {CHANNEL_LIST_PATH,CHANNEL_JOIN_PATH,channelListingContext} from '../src/client/channel-contract.mjs';
 import {normalizeChannelAddressInput,validateChannelIdentifierInput,formatChannelListingOutput} from './text-channel-commands.mjs';
 import { randomUUID } from 'node:crypto';
@@ -53,6 +51,7 @@ const textCommandHandlers = {
   substitute: executeSubstituteHuntCommand,
   [parcelRewardCommand]: executeParcelCommand,
   costumes: executeCostumeReadCommand,
+  permit: executeTravelerPermitCommand,
   materials: executeGuildSaleCommand,
   citizenship: executeCitizenshipCommand,
   processing: executeProcessingCommand,
@@ -311,31 +310,6 @@ export class TextClient {
     if (name === 'guards') {
       arity(0);
       return readTravelerGuardCenters(this.state).map(currentGuardEntry=>currentGuardEntry.name.replace(/[\u0000-\u001f\u007f-\u009f]/g,' ')+' ['+currentGuardEntry.id+'] ('+currentGuardEntry.position.column+','+currentGuardEntry.position.row+')').join('\n') || '현재 맵에 경비센터가 없습니다.';
-    }
-    if (name === 'permit') {
-      if(args[0]!=='barter')arity(2);
-      if(!['quote','barter','buy'].includes(args[0]))throw new Error('permit quote 경비센터ID 또는 permit buy 경비센터ID로 입력하세요.');
-      const currentGuardEntry=requireTravelerGuardPresence(this.state,args[1]);
-      const currentQuoteContext = captureFacilityQuoteContext(this);
-      const currentPermitPaths = travelerPermitPaths(currentGuardEntry.id);
-      if(args[0]==='quote'||args[0]==='barter'){
-        this.travelerQuoteRequest = currentQuoteContext;
-        this.travelerPermitQuote=null;
-        const currentRequestStarted=performance.now();
-        const currentPaymentSelection=args[0]==='barter'?parseTravelerBarterSelection(args):null;
-        const currentQuoteResponse=currentPaymentSelection
-          ?validateTravelerBarterQuote(await this.request(currentPermitPaths.barter,currentPaymentSelection),currentGuardEntry,currentPaymentSelection)
-          :validateTravelerQuoteResponse(await this.request(currentPermitPaths.quote),currentGuardEntry);
-        requireCurrentFacilityQuote(this, currentQuoteContext, this.travelerQuoteRequest);
-        this.travelerPermitQuote={quote:currentQuoteResponse,context:currentQuoteContext,receivedAt:currentRequestStarted};
-        return (currentQuoteResponse.payment?formatTravelerBarterPayment(currentQuoteResponse.payment)+'\n':'')+'여행자증명서 5P · 현실 7일 · 견적 유효 '+(currentQuoteResponse.expiresAt-currentQuoteResponse.serverTime)+'초 · 발급 확정: permit buy '+currentGuardEntry.id;
-      }
-      const currentStoredQuote=this.travelerPermitQuote;
-      if(!currentStoredQuote || !matchesFacilityQuoteContext(this, currentStoredQuote.context) || currentStoredQuote.quote.guardCenterId!==currentGuardEntry.id
-        || performance.now()-currentStoredQuote.receivedAt>=(currentStoredQuote.quote.expiresAt-currentStoredQuote.quote.serverTime)*1000)
-        throw new Error('유효한 견적이 없습니다. permit quote 경비센터ID로 먼저 확인하세요.');
-      this.travelerPermitQuote=null;
-      return this.command(currentPermitPaths.purchases,{policyVersion:currentStoredQuote.quote.policyVersion,priceP:currentStoredQuote.quote.priceP,quotedExpiresAt:currentStoredQuote.quote.expiresAt,...(currentStoredQuote.quote.payment?{payment:currentStoredQuote.quote.payment}:{})});
     }
     if (name === 'channels') {
       arity(0);

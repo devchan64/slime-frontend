@@ -1,3 +1,11 @@
+import {validateTravelerBarterPayment} from './traveler-barter-validation.mjs';
+
+const PERMIT_RECEIPT_FIELDS = {
+  cash:'guardCenterId,permit,policyVersion,priceP,quotedExpiresAt,requestId',
+  barter:'guardCenterId,payment,permit,policyVersion,priceP,quotedExpiresAt,requestId',
+};
+const ISSUED_PERMIT_FIELDS = 'cityId,expiresAt,instanceId,issuedAt,issuerId,itemId,playerId';
+const PERMIT_REQUEST_FIELDS = ['requestId','policyVersion','priceP','quotedExpiresAt'];
 export const PERMIT_PRICE_P = 5;
 const TRAVELER_PERMIT_DURATION_SECONDS = 7 * 24 * 60 * 60;
 const TRAVELER_PERMIT_ITEM = 'city-traveler-permit';
@@ -66,4 +74,24 @@ export function validateTravelerPermitSummary(currentSummaryValue, currentServer
     currentInstanceIdentifiers.add(currentPermitRecord.instanceId);
   }
   return currentSummaryValue;
+}
+
+// 발급 직후에는 목록용 번역명이나 상태가 없으므로 발급 원본과 선택한 납부 내역을 대조한다.
+export function validateTravelerPurchaseReceipt(receivedPurchaseReceipt, originalPurchaseRequest, selectedGuardCenter, currentPlayerIdentifier) {
+  const expectedReceiptFields = originalPurchaseRequest.payment ? PERMIT_RECEIPT_FIELDS.barter : PERMIT_RECEIPT_FIELDS.cash;
+  if (!receivedPurchaseReceipt || Object.keys(receivedPurchaseReceipt).sort().join(',') !== expectedReceiptFields
+      || receivedPurchaseReceipt.guardCenterId !== selectedGuardCenter.id
+      || !PERMIT_REQUEST_FIELDS.every(currentFieldName => receivedPurchaseReceipt[currentFieldName] === originalPurchaseRequest[currentFieldName])) {
+    throw new Error('여행자증명서 발급 영수증이 요청과 다릅니다.');
+  }
+  if (originalPurchaseRequest.payment) {
+    validateTravelerBarterPayment(receivedPurchaseReceipt.payment, originalPurchaseRequest.payment);
+  }
+  const issuedPermitRecord = receivedPurchaseReceipt.permit;
+  validateIssuedPermit(issuedPermitRecord, currentPlayerIdentifier);
+  if (Object.keys(issuedPermitRecord).sort().join(',') !== ISSUED_PERMIT_FIELDS
+      || issuedPermitRecord.cityId !== selectedGuardCenter.cityId || issuedPermitRecord.issuerId !== selectedGuardCenter.id
+      || issuedPermitRecord.issuedAt >= originalPurchaseRequest.quotedExpiresAt) {
+    throw new Error('발급 증서의 도시·경비센터 또는 발급 시각이 견적과 다릅니다.');
+  }
 }

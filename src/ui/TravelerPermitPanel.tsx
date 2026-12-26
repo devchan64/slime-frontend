@@ -1,3 +1,4 @@
+import {validateFacilityTradeResponse} from '../client/facility-trade-validation.mjs';
 import {travelerPermitPaths} from '../client/facility-trade-paths.mjs';
 import {captureFacilitySessionContext,matchesFacilitySessionContext} from '../client/facilitySessionContext';
 import {useEffect,useRef,useState} from 'preact/hooks';
@@ -60,9 +61,10 @@ export function TravelerPermitPanel({gameSessionClient,currentGuardDefinition,ac
     originalPurchaseReference.current=currentOriginalRequest;
     try{
       const currentPurchaseResponse=await gameSessionClient.request(currentPermitPaths.purchases,currentOriginalRequest);
-      validateTravelerPurchaseReceipt(currentPurchaseResponse.receipt,currentOriginalRequest,currentGuardDefinition,originalSessionReference.current.playerId!);
-      if(currentPurchaseResponse.state?.me?.id!==originalSessionReference.current.playerId || currentPurchaseResponse.state?.generation!==originalSessionReference.current.generation) throw new Error("발급 응답의 플레이어·세션이 다릅니다.");
-      if(!travelerSessionMatches())return;
+      if (!travelerSessionMatches()) return;
+      validateFacilityTradeResponse(currentPurchaseResponse, currentOriginalRequest, gameSessionClient.state,
+        currentPurchaseReceipt => validateTravelerPurchaseReceipt(currentPurchaseReceipt, currentOriginalRequest,
+          currentGuardDefinition, originalSessionReference.current.playerId!));
       gameSessionClient.accept(currentPurchaseResponse.state);
       setCurrentPriceQuote(null);originalPurchaseReference.current=null;setCurrentPurchaseUncertain(false);
       setCurrentPriceNotice({key:'citizenship.permitPurchased'});

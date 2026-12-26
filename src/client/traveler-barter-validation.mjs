@@ -3,6 +3,11 @@ export function validateTravelerBarterQuote(currentQuoteResponse,currentGuardEnt
   if(!currentQuoteResponse||!Object.hasOwn(currentQuoteResponse,'payment'))throw new Error('혼합 납부 견적이 없습니다.');
   const {payment:currentPaymentRecord,...currentBaseQuote}=currentQuoteResponse;
   currentQuoteValidator(currentBaseQuote,currentGuardEntry);
+  validateTravelerBarterPayment(currentPaymentRecord, currentSelectedPayment);
+  return currentQuoteResponse;
+}
+
+export function validateTravelerBarterPayment(currentPaymentRecord, currentSelectedPayment) {
   const currentInvalidMessage='혼합 납부 견적 응답이 올바르지 않습니다.';
   if(!currentPaymentRecord||Object.keys(currentPaymentRecord).sort().join(',')!=='cashP,materials'
     ||!Number.isSafeInteger(currentPaymentRecord.cashP)||currentPaymentRecord.cashP<0
@@ -14,5 +19,4 @@ export function validateTravelerBarterQuote(currentQuoteResponse,currentGuardEnt
       ||!Number.isSafeInteger(currentMaterialQuantity)||currentMaterialQuantity<1
       ||currentPaymentRecord.materials[currentMaterialIdentifier]!==currentMaterialQuantity)throw new Error(currentInvalidMessage);
   }
-  return currentQuoteResponse;
 }

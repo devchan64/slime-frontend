@@ -1,8 +1,11 @@
-import {canUseFieldFacility} from './text-facility-context.mjs';
+import {travelerPermitPaths} from '../src/client/facility-trade-paths.mjs';
+import {validateFacilityTradeResponse} from '../src/client/facility-trade-validation.mjs';
+import {canUseFieldFacility, captureFacilityQuoteContext, matchesFacilityQuoteContext, requireCurrentFacilityQuote} from './text-facility-context.mjs';
 import {validateTravelerBarterQuote as validateSharedBarterQuote} from '../src/client/traveler-barter-validation.mjs';
 // 경비센터 현장 접근과 유료 증서 견적의 터미널 계약.
-import {parseTravelerPermitQuote as validateTravelerQuoteResponse, validateTravelerPermitSummary} from '../src/client/traveler-permit-validation.mjs';
+import {parseTravelerPermitQuote as validateTravelerQuoteResponse, validateTravelerPermitSummary, validateTravelerPurchaseReceipt} from '../src/client/traveler-permit-validation.mjs';
 export {validateTravelerQuoteResponse};
+const TRAVELER_PERMIT_ACTION = {quote:'quote', barter:'barter', buy:'buy'};
 const GUARD_IDENTIFIER_TEXT_PATTERN = /^[a-z][a-z0-9-]*$/;
 
 export function readTravelerGuardCenters(currentGameState) {
@@ -69,4 +72,54 @@ export function formatTravelerBarterPayment(currentPaymentRecord) {
   return '폰 '+currentPaymentRecord.cashP+'P\n'+Object.entries(currentPaymentRecord.materials).map(([currentMaterialIdentifier,currentMaterialQuantity])=>
     currentMaterialIdentifier+' × '+currentMaterialQuantity).join('\n')
     +'\n선택한 폰과 재료를 모두 납부합니다. 거스름돈 없음';
+}
+
+async function requestPermitQuote(currentTextClient, currentGuardEntry, currentCommandArguments) {
+  const currentQuoteContext = captureFacilityQuoteContext(currentTextClient);
+  currentTextClient.travelerQuoteRequest = currentQuoteContext;
+  currentTextClient.travelerPermitQuote = null;
+  const currentPermitPaths = travelerPermitPaths(currentGuardEntry.id);
+  const selectedBarterPayment = currentCommandArguments[0] === TRAVELER_PERMIT_ACTION.barter
+    ? parseTravelerBarterSelection(currentCommandArguments) : null;
+  const currentRequestStarted = performance.now();
+  const receivedPermitQuote = selectedBarterPayment
+    ? validateTravelerBarterQuote(await currentTextClient.request(currentPermitPaths.barter, selectedBarterPayment), currentGuardEntry, selectedBarterPayment)
+    : validateTravelerQuoteResponse(await currentTextClient.request(currentPermitPaths.quote), currentGuardEntry);
+  requireCurrentFacilityQuote(currentTextClient, currentQuoteContext, currentTextClient.travelerQuoteRequest);
+  currentTextClient.travelerPermitQuote = {quote:receivedPermitQuote, context:currentQuoteContext, receivedAt:currentRequestStarted};
+  const selectedPaymentText = receivedPermitQuote.payment ? formatTravelerBarterPayment(receivedPermitQuote.payment) + '\n' : '';
+  const validQuoteSeconds = receivedPermitQuote.expiresAt - receivedPermitQuote.serverTime;
+  return selectedPaymentText + `여행자증명서 ${receivedPermitQuote.priceP}P · 현실 7일 · 견적 유효 ${validQuoteSeconds}초 · 발급 확정: permit buy ${currentGuardEntry.id}`;
+}
+
+export function executeTravelerPermitCommand(currentTextClient, currentCommandArguments) {
+  const [currentActionName, selectedGuardIdentifier] = currentCommandArguments;
+  if (!Object.values(TRAVELER_PERMIT_ACTION).includes(currentActionName)
+      || (currentActionName !== TRAVELER_PERMIT_ACTION.barter && currentCommandArguments.length !== 2)) {
+    throw new Error('permit quote 경비센터ID / permit barter 경비센터ID 폰P 재료ID=수량 / permit buy 경비센터ID로 입력하세요.');
+  }
+  const originalPlayerState = currentTextClient.state;
+  const selectedGuardCenter = requireTravelerGuardPresence(originalPlayerState, selectedGuardIdentifier);
+  if (currentActionName !== TRAVELER_PERMIT_ACTION.buy) {
+    return requestPermitQuote(currentTextClient, selectedGuardCenter, currentCommandArguments);
+  }
+  const currentStoredQuote = currentTextClient.travelerPermitQuote;
+  if (!currentStoredQuote || !matchesFacilityQuoteContext(currentTextClient, currentStoredQuote.context)
+      || currentStoredQuote.quote.guardCenterId !== selectedGuardCenter.id
+      || performance.now() - currentStoredQuote.receivedAt >= (currentStoredQuote.quote.expiresAt - currentStoredQuote.quote.serverTime) * 1000) {
+    throw new Error('유효한 견적이 없습니다. permit quote 경비센터ID로 먼저 확인하세요.');
+  }
+  const selectedPermitQuote = currentStoredQuote.quote;
+  currentTextClient.travelerPermitQuote = null;
+  return currentTextClient.command(travelerPermitPaths(selectedGuardCenter.id).purchases, {
+    policyVersion:selectedPermitQuote.policyVersion, priceP:selectedPermitQuote.priceP,
+    quotedExpiresAt:selectedPermitQuote.expiresAt, ...(selectedPermitQuote.payment ? {payment:selectedPermitQuote.payment} : {}),
+  }, undefined, {
+    validateCommandResponse(currentPurchaseResult, originalPurchaseRequest) {
+      validateFacilityTradeResponse(currentPurchaseResult, originalPurchaseRequest, originalPlayerState,
+        currentPermitReceipt => validateTravelerPurchaseReceipt(currentPermitReceipt, originalPurchaseRequest,
+          selectedGuardCenter, originalPlayerState.me.id),
+        {allowStateOnly:true});
+    },
+  });
 }
