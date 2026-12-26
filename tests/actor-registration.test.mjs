@@ -29,7 +29,7 @@ test('신규 동료와 몬스터의 시트를 등록하면 개체별 코드 없�
     registerFixtureAsset(currentSheetPath+'.animation.json',{animationId:currentAnimationId,version:currentSheetPath.includes('-main')?'main':'v1',sheet:{width:32,height:16},frames:registeredSheetFrames,
       clips:selectedActionNames.map(currentActionName=>({action:currentActionName,clipId:currentActionName,direction:'down_right',
         frames:[0,1].map(currentFrameIndex=>({frameId:currentActionName+'.'+currentFrameIndex,durationMs:100})),
-        loop:currentActionName!=='attack',nextClipId:null}))});
+        loop:!['attack','hide','release'].includes(currentActionName),nextClipId:null}))});
   }
   const companionSheetPath='assets/characters/iris/animations/field/field-main';
   registerFixtureSheet(companionSheetPath,'character.iris.field',['idle','walk']);
@@ -37,11 +37,15 @@ test('신규 동료와 몬스터의 시트를 등록하면 개체별 코드 없�
   // 스토리 로더가 초기화할 때 필요한 세르크 필드 시트도 테스트 원장에 포함한다.
   for(const currentActionName of ['idle','walk'])
     registerFixtureSheet('assets/sprites/monsters/registered/serk/'+currentActionName+'-v1/sheet','monster.serk.'+currentActionName,[currentActionName]);
-  for(const currentActionName of ['idle','walk','attack'])
+  for(const currentActionName of ['idle','walk','attack','hide','release'])
     registerFixtureSheet('assets/sprites/monsters/registered/test-bird/'+currentActionName+'-main/sheet','monster.test-bird.'+currentActionName,[currentActionName]);
   const testRegistrationData={combat_idle:{},battle_scale:{},player:{artwork:'down_right'}};
   assert.throws(()=>monsterActorModules(registeredAssetFiles.slice(0,-1),temporaryAssetRoot,testRegistrationData,readSheet),/잠금 누락/);
   const monsterCatalogSources=monsterActorModules(registeredAssetFiles,temporaryAssetRoot,testRegistrationData,readSheet);
+  for(const specialActionName of ['hide','release']){
+    assert.ok(monsterCatalogSources.battle.includes(`id:'test-bird',action:'${specialActionName}'`));
+    assert.ok(!monsterCatalogSources.field.includes(`action:'${specialActionName}'`));
+  }
   registerFixtureSheet('assets/sprites/monsters/registered/test-bird/idle-battle-v1/sheet','monster.test-bird.idle',['idle']);
   const variants=monsterActorModules(registeredAssetFiles,temporaryAssetRoot,
     {...testRegistrationData,combat_idle:{'test-bird':'idle-battle-v1'}},readSheet);

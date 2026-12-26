@@ -4,6 +4,8 @@ import {createHash} from 'node:crypto';
 import {readFileSync,realpathSync,writeFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 
+const monsterBattleActions = new Set(['ready','attack','hurt','hide','release']);
+
 function hashLedgerBytes(currentFileBytes){
   return createHash('sha256').update(currentFileBytes).digest('hex');
 }
@@ -125,8 +127,8 @@ export function loadActorLedger(assetRepositoryRoot,registeredAssetFiles,checkEx
       if(!action.startsWith('rest-'))currentPlayerProfile.sheets[action]=sheetPrefix.split('/').slice(5).join('/');
     }else if(kind==='monster'){
       const currentVersionFolder=sheetPrefix.split('/').at(-2);
-      if(context==='battle' && ['ready','attack','hurt'].includes(action))combatReferenceHeights[actorId+'/'+action]=Number(height);
-      if(context==='battle' && ['ready','attack','hurt'].includes(action) && sourceMetadata.bodyReference){
+      if(context==='battle' && monsterBattleActions.has(action))combatReferenceHeights[actorId+'/'+action]=Number(height);
+      if(context==='battle' && monsterBattleActions.has(action) && sourceMetadata.bodyReference){
         const {frameId,headY}=sourceMetadata.bodyReference;
         const anchorY=sheetData.frames.find(frame=>frame.frameId===frameId)?.anchor.y;
         if(!Number.isFinite(headY)||headY<0||!Number.isFinite(anchorY)||anchorY<=headY)
