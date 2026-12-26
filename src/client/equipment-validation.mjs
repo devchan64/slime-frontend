@@ -1,3 +1,5 @@
+export const EQUIPMENT_LOADOUT_PATH = '/v1/game/equipment/loadout';
+
 export const LOADOUT_SLOT_NAMES = ['main_hand', 'body', 'back', 'feet', 'tool'];
 // 이전 응답과 장비 이력에는 현재 장착할 수 없는 슬롯도 남아 있다.
 export const EQUIPMENT_SLOT_NAMES = [...LOADOUT_SLOT_NAMES, 'off_hand'];
@@ -73,3 +75,36 @@ function validateEquipmentActionPoints(currentApSummary){
 }
 
 export function formatEquipmentItemName(currentItemEntry,currentLanguageCode){return currentItemEntry.nameTranslations[currentLanguageCode]+(currentItemEntry.itemLevel===undefined?'':' · Lv.'+currentItemEntry.itemLevel);}
+
+// 서버의 상태 포함 응답과 이전 슬롯 영수증을 구분한다. 상태 응답의 일부가 잘못돼도 다른 형식으로 통과시키지 않는다.
+export function validateEquipmentLoadoutReceipt(currentCommandResult, currentRequestBody, originalPlayerState) {
+  if (!currentCommandResult || typeof currentCommandResult !== 'object' || Array.isArray(currentCommandResult)) {
+    throw new Error('장비 변경 응답 형식이 올바르지 않습니다.');
+  }
+  if ('state' in currentCommandResult || 'ok' in currentCommandResult) {
+    const receivedPlayerState = currentCommandResult.state;
+    if (currentCommandResult.ok !== true || currentCommandResult.requestId !== currentRequestBody.requestId
+        || !Number.isSafeInteger(currentCommandResult.version) || currentCommandResult.version !== currentRequestBody.expectedVersion + 1
+        || receivedPlayerState?.me?.id !== originalPlayerState.me.id
+        || receivedPlayerState.generation !== originalPlayerState.generation
+        || receivedPlayerState.me.version !== currentCommandResult.version
+        || !Number.isSafeInteger(currentCommandResult.cursor) || receivedPlayerState.cursor !== currentCommandResult.cursor) {
+      throw new Error('장비 변경 상태가 요청과 일치하지 않습니다.');
+    }
+    return currentCommandResult.version;
+  }
+
+  const appliedVersionIncrement = Number(currentCommandResult.changed);
+  const expectedInstanceVersion = currentRequestBody.instanceId === null
+    ? null : currentRequestBody.expectedInstanceVersion + appliedVersionIncrement;
+  if (typeof currentCommandResult.changed !== 'boolean'
+      || ('requestId' in currentCommandResult && currentCommandResult.requestId !== currentRequestBody.requestId)
+      || currentCommandResult.slot !== currentRequestBody.slot
+      || currentCommandResult.instanceId !== currentRequestBody.instanceId
+      || currentCommandResult.instanceVersion !== expectedInstanceVersion
+      || !Number.isSafeInteger(currentCommandResult.playerVersion)
+      || currentCommandResult.playerVersion !== currentRequestBody.expectedVersion + appliedVersionIncrement) {
+    throw new Error('장비 변경 영수증이 요청과 일치하지 않습니다.');
+  }
+  return currentCommandResult.playerVersion;
+}

@@ -1,4 +1,4 @@
-import {formatEquipmentItemName} from '../src/client/equipment-validation.mjs';
+import {EQUIPMENT_LOADOUT_PATH, formatEquipmentItemName, validateEquipmentLoadoutReceipt} from '../src/client/equipment-validation.mjs';
 import {parseEquipmentHistory} from '../src/client/equipment-history-validation.mjs';
 import {parseEquipmentInventory,LOADOUT_SLOT_NAMES} from '../src/client/equipment-validation.mjs';
 const EQUIPMENT_HISTORY_LABELS={ACQUIRED:'획득',EQUIPPED:'장착',UNEQUIPPED:'해제',REPAIR_RESERVED:'수리 예약',REPAIRED:'수리 완료',WORN:'전투 마모',REVOKED:'개발자 회수'};
@@ -63,13 +63,14 @@ export async function executeEquipmentCommand(currentTextClient,currentCommandAr
  }
  if(!LOADOUT_SLOT_NAMES.includes(currentRequestedSlot))throw new Error('목록에 표시된 장비 슬롯을 입력하세요.');
  currentTextClient.equipmentInventoryContext=null;
- return currentTextClient.command('/v1/game/equipment/loadout',{slot:currentRequestedSlot,instanceId:currentSelectedInstance?.instanceId??null,expectedInstanceVersion:currentSelectedInstance?.stateVersion??null},()=> '장비 변경 완료. equipment list로 최신 장비를 조회하세요.',{
-  fetchStateAfterReceipt:true,readReceiptPlayerVersion:currentCommandResult=>currentCommandResult.playerVersion,
-  validateCommandResponse(currentCommandResult,currentRequestBody){
-   if(!currentCommandResult||currentCommandResult.slot!==currentRequestBody.slot||currentCommandResult.instanceId!==currentRequestBody.instanceId
-    ||typeof currentCommandResult.changed!=='boolean'||!Number.isSafeInteger(currentCommandResult.playerVersion)
-    ||currentCommandResult.playerVersion!==currentRequestBody.expectedVersion+Number(currentCommandResult.changed)
-    ||(currentRequestBody.instanceId===null?currentCommandResult.instanceVersion!==null:currentCommandResult.instanceVersion!==currentRequestBody.expectedInstanceVersion+Number(currentCommandResult.changed)))throw new Error('장비 변경 영수증이 요청과 일치하지 않습니다.');
-  }
+ const originalPlayerState = currentTextClient.state;
+ return currentTextClient.command(EQUIPMENT_LOADOUT_PATH, {
+   slot: currentRequestedSlot,
+   instanceId: currentSelectedInstance?.instanceId ?? null,
+   expectedInstanceVersion: currentSelectedInstance?.stateVersion ?? null,
+ }, () => '장비 변경 완료. equipment list로 최신 장비를 조회하세요.', {
+   fetchStateAfterReceipt: true,
+   readReceiptPlayerVersion: (currentCommandResult, currentRequestBody) =>
+     validateEquipmentLoadoutReceipt(currentCommandResult, currentRequestBody, originalPlayerState),
  });
 }

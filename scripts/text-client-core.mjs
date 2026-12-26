@@ -210,7 +210,7 @@ export class TextClient {
           this.requirePendingCommandOwnership(currentPendingCommand);
           currentPendingCommand.validateCommandResponse?.(currentCommandResult,currentPendingCommand.payload);
           if(currentPendingCommand.fetchStateAfterReceipt){
-            const currentReceiptVersion=currentPendingCommand.readReceiptPlayerVersion(currentCommandResult);
+            const currentReceiptVersion=currentPendingCommand.readReceiptPlayerVersion(currentCommandResult, currentPendingCommand.payload);
             if(!Number.isSafeInteger(currentReceiptVersion)||currentReceiptVersion<0)throw new Error('명령 영수증의 상태 버전이 올바르지 않습니다.');
             currentPendingCommand.confirmedCommandResult=currentCommandResult;
             const currentFetchedState=await this.request('/v1/game/state');

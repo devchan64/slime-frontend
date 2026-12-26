@@ -92,3 +92,31 @@ test('텍스트 장비 조회에 서버 중량 AP와 과중량 안내를 표시�
  assert.match(currentOutputText,/전투 전에 장비를 가볍게/);
  assert.match(currentOutputText,/장착 미리보기.*최대 AP 0/);
 });
+
+test('서버의 장비 상태 응답은 요청과 플레이어가 일치할 때만 확정하고 상태 조회를 이어 간다',async()=>{
+  for(const currentResponseCase of ['valid','request','player','generation','version','rejected']){
+    const {currentTextClient}=createEquipmentClient([]);
+    const recordedEquipmentRequests=[];
+    currentTextClient.request=async(currentRequestPath,currentRequestBody)=>{
+      recordedEquipmentRequests.push(currentRequestPath);
+      if(currentRequestPath==='/v1/game/equipment')return createEquipmentPage();
+      if(currentRequestPath==='/v1/game/state')return createEquipmentState(5);
+      const receivedPlayerState=createEquipmentState(5);
+      if(currentResponseCase==='player')receivedPlayerState.me.id='other';
+      if(currentResponseCase==='generation')receivedPlayerState.generation++;
+      return {ok:currentResponseCase!=='rejected',requestId:currentResponseCase==='request'?'other':currentRequestBody.requestId,
+        version:currentResponseCase==='version'?6:5,cursor:5,state:receivedPlayerState};
+    };
+    await currentTextClient.execute('equipment list');
+    const currentChangeRequest=currentTextClient.execute('equipment equip '+CURRENT_INSTANCE_IDENTIFIER);
+    if(currentResponseCase==='valid'){
+      await currentChangeRequest;
+      assert.deepEqual(recordedEquipmentRequests,['/v1/game/equipment','/v1/game/equipment/loadout','/v1/game/state']);
+      assert.equal(currentTextClient.state.me.version,5);
+    }else{
+      await assert.rejects(currentChangeRequest,/retry/);
+      assert.equal(currentTextClient.state.me.version,4);
+      assert.equal(recordedEquipmentRequests.includes('/v1/game/state'),false);
+    }
+  }
+});
