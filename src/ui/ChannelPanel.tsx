@@ -1,3 +1,5 @@
+import {CHANNEL_LIST_PATH, CHANNEL_JOIN_PATH, CHANNEL_LIST_STATUS, channelListingContext} from '../client/channel-contract.mjs';
+import {GAME_STATE_PATH} from '../client/travelContract';
 import {useEffect,useRef,useState} from 'preact/hooks';
 import type {Client} from '../client/api';
 import type {State} from '../client/types';
@@ -19,25 +21,24 @@ export function ChannelPanel({gameSessionClient,currentGameState,actionsAreDisab
   const [currentResultUncertain,setCurrentResultUncertain]=useState(false);
   const activePanelReference=useRef(false);
   const pendingRequestReference=useRef(false);
-  const initialSessionReference=useRef({owner:gameSessionClient.tokens?.user_id,playerId:currentGameState.me.id,
-    generation:currentGameState.generation,epoch:currentGameState.epoch,location:currentGameState.location.id});
-  function channelSessionMatches(){
-    const currentClientState=gameSessionClient.state;
-    return activePanelReference.current && gameSessionClient.tokens?.user_id===initialSessionReference.current.owner
-      && currentClientState?.me.id===initialSessionReference.current.playerId && currentClientState.generation===initialSessionReference.current.generation
-      && currentClientState.epoch===initialSessionReference.current.epoch && currentClientState.location.id===initialSessionReference.current.location;
+  const originalChannelContext = useRef(channelListingContext(currentGameState));
+  const originalAccountOwner = useRef(gameSessionClient.tokens?.user_id);
+
+  function channelSessionMatches() {
+    return activePanelReference.current && gameSessionClient.tokens?.user_id === originalAccountOwner.current
+      && channelListingContext(gameSessionClient.state) === originalChannelContext.current;
   }
   async function refreshChannelListing(){
     if(pendingRequestReference.current || !channelSessionMatches())return;
     pendingRequestReference.current=true;setCurrentRequestPending(true);setCurrentChannelNotice('');setCurrentChannelEntries(null);
     try {
       if(currentResultUncertain || !gameSessionClient.state?.channel){
-        const currentRecoveredState=await gameSessionClient.request('/v1/game/state');
+        const currentRecoveredState=await gameSessionClient.request(GAME_STATE_PATH);
         if(!channelSessionMatches())return;
         gameSessionClient.accept(currentRecoveredState);
         if(!channelSessionMatches())return;
       }
-      const currentReceivedEntries=parseChannelListing(await gameSessionClient.request('/v1/channels'));
+      const currentReceivedEntries=parseChannelListing(await gameSessionClient.request(CHANNEL_LIST_PATH));
       if(!channelSessionMatches())return;
       const receivedMapChannelCount=currentReceivedEntries.filter(currentChannelEntry=>currentChannelEntry.mapDefinitionId===currentGameState.map.id).length;
       const receivedLastPageIndex=Math.max(0,Math.ceil(receivedMapChannelCount/CHANNEL_LIST_PAGE_SIZE)-1);
@@ -55,7 +56,7 @@ export function ChannelPanel({gameSessionClient,currentGameState,actionsAreDisab
     const currentRestrictionKey=channelMovementRestriction(currentClientState) || (currentSelectedEntry && channelTargetRestriction(currentClientState,currentSelectedEntry));
     if(currentRestrictionKey){setCurrentChannelNotice({key:currentRestrictionKey});return;}
     pendingRequestReference.current=true;setCurrentRequestPending(true);setCurrentChannelNotice('');onChannelTransferChange(true);
-    try {await gameSessionClient.command('/v1/channels/joins',currentJoinTarget);}
+    try {await gameSessionClient.command(CHANNEL_JOIN_PATH,currentJoinTarget);}
     catch(currentRequestError){
       if(channelSessionMatches()){
         setCurrentChannelNotice(currentRequestError as Error);
@@ -95,7 +96,7 @@ export function ChannelPanel({gameSessionClient,currentGameState,actionsAreDisab
       {currentAddressReason && <p role="status">{translateChannelText(currentAddressReason)}</p>}
     </form>
     <h3>{translateChannelText('channels.sameMap')}</h3>
-    <p>{!currentRequestPending && currentMapChannels.length===1 && currentMapChannels[0].id===currentGameState.channel?.id && currentMapChannels[0].status==='OPEN'
+    <p>{!currentRequestPending && currentMapChannels.length===1 && currentMapChannels[0].id===currentGameState.channel?.id && currentMapChannels[0].status===CHANNEL_LIST_STATUS.open
       ? translateChannelText('channels.onlyCurrent',{address:currentMapChannels[0].address})
       : translateChannelText('channels.populationHelp')}</p>
     {currentChannelPageCount>1 && <nav class="record-page-navigation" aria-label={translateChannelText('channels.pagination')}>

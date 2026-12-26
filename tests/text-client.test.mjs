@@ -806,6 +806,7 @@ for(const currentMismatchKind of ['player','generation']){
 test('채널 조회 중 맵·플레이어·세션 전환 시 이전 목록을 표시하지 않는다',async()=>{
  for(const currentContextChange of [
   currentTextClient=>{currentTextClient.state.map.id='city';},
+  currentTextClient=>{currentTextClient.state.location={id:'other-channel'};},
   currentTextClient=>{currentTextClient.state.me.id='another';},
   currentTextClient=>{currentTextClient.state.generation+=1;},
   currentTextClient=>{currentTextClient.state.epoch+=1;},

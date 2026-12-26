@@ -25,6 +25,7 @@ import {executeGuildSaleCommand} from './text-guild-sales.mjs';
 import {executeCitizenshipCommand,formatCitizenshipSummary} from './text-citizenship-commands.mjs';
 import {executeProcessingCommand} from './text-processing-commands.mjs';
 import {parseTravelerBarterSelection,validateTravelerBarterQuote,formatTravelerBarterPayment,formatTravelerPermitSummary,readTravelerGuardCenters,requireTravelerGuardPresence,validateTravelerQuoteResponse,captureTravelerQuoteContext} from './text-traveler-permits.mjs';
+import {CHANNEL_LIST_PATH,CHANNEL_JOIN_PATH,channelListingContext} from '../src/client/channel-contract.mjs';
 import {normalizeChannelAddressInput,validateChannelIdentifierInput,formatChannelListingOutput} from './text-channel-commands.mjs';
 import { randomUUID } from 'node:crypto';
 
@@ -333,11 +334,11 @@ export class TextClient {
       arity(0);
       if(!this.state?.map?.id)throw new Error('현재 맵 상태가 필요합니다. state로 먼저 조회하세요.');
       const currentRequestTokens=this.tokens;
-      const currentChannelContext=JSON.stringify([this.state.me.id,this.state.generation,this.state.epoch,this.state.map.id]);
+      const currentChannelContext=channelListingContext(this.state);
       const currentRequestedMap=this.state.map.id;
-      const currentListingResponse=await this.request('/v1/channels');
+      const currentListingResponse=await this.request(CHANNEL_LIST_PATH);
       if(this.tokens!==currentRequestTokens||!this.state
-        ||currentChannelContext!==JSON.stringify([this.state.me.id,this.state.generation,this.state.epoch,this.state.map?.id]))
+        ||currentChannelContext!==channelListingContext(this.state))
         throw new Error('채널 조회 중 맵·플레이어·세션이 변경되었습니다. 다시 조회하세요.');
       return formatChannelListingOutput(currentListingResponse,currentRequestedMap);
     }
@@ -348,7 +349,7 @@ export class TextClient {
       if(this.state.me.partyId)throw new Error('파티를 탈퇴한 뒤 채널을 이동하세요.');
       if(this.state.me.healthRecoveryPending || isHealthDepleted(this.state.me))throw new Error('전투불능 후 최대 HP의 50% 이상을 회복해야 이동할 수 있습니다. state로 현재 회복 상태를 확인하세요.');
       const requestedChannelTarget=args[0]==='address' ? {address:normalizeChannelAddressInput(args[1])} : {channelId:validateChannelIdentifierInput(args[1])};
-      return this.command('/v1/channels/joins',requestedChannelTarget);
+      return this.command(CHANNEL_JOIN_PATH,requestedChannelTarget);
     }
     if (name === 'state') { arity(0); return this.snapshot(); }
     if (name === 'rest') {

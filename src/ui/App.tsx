@@ -27,6 +27,7 @@ import {AutomaticBattlePatternPanel} from './AutomaticBattlePatternPanel';
 import {DirectMessages} from './DirectMessages';
 import {ParcelArrivalNotice} from './ParcelArrivalNotice';
 import {CostumeInventoryPanel} from './CostumeInventoryPanel';
+import {channelListingContext} from '../client/channel-contract.mjs';
 import {ChannelPanel} from './ChannelPanel';
 import {WorldMapPanel} from './WorldMapPanel';
 import {MainEventJournal} from './MainEventJournal';
@@ -1207,7 +1208,7 @@ export function App() {
                 }} />
               </section>}
             {(drawer === "player" || drawer === STORY_GROWTH_DRAWER || drawer === "skills") && !battle && <PlayerSettings key={drawer} expanded initialPlayerCategory={drawer === "skills" || (drawer === STORY_GROWTH_DRAWER && activeGaramStep?.fieldPractice) ? "skills" : "attributes"} me={state.me} gameSessionClient={client} disabled={disabled || !!walking} command={command} />}
-            {drawer === "channels" && <ChannelPanel key={`${state.me.id}:${state.generation}:${state.epoch}:${state.location.id}`} gameSessionClient={client}
+            {drawer === "channels" && <ChannelPanel key={channelListingContext(state) ?? undefined} gameSessionClient={client}
               currentGameState={state} actionsAreDisabled={disabled || !!walking} onChannelTransferChange={setTransferPending} />}
             {drawer === "worldMap" && journalDestinationOpen && <button class="secondary" onClick={()=>{setDrawer("journal");setJournalDestinationOpen(false);}}>{t('journal.returnToJournal')}</button>}
             {drawer === "worldMap" && <WorldMapPanel key={`${state.me.id}:${state.generation}`} gameSessionClient={client} currentMapIdentifier={state.map.id} initialSelectedMapIdentifier={selectedWorldDestination}
