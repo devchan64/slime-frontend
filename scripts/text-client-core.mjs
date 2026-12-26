@@ -258,9 +258,10 @@ export class TextClient {
   async submitPendingCommand(){
     const currentPendingCommand=this.pendingCommandRequest;
     if(!currentPendingCommand)throw new Error('재시도할 명령이 없습니다.');
-    if(this.pendingCommandInFlight)throw new Error('명령 응답을 기다리는 중입니다.');
+    // 로그인 교체 직후에는 이전 HTTP 요청과 새 계정의 명령이 동시에 진행될 수 있다.
+    if(this.pendingCommandInFlight===currentPendingCommand)throw new Error('명령 응답을 기다리는 중입니다.');
     this.requirePendingCommandOwnership(currentPendingCommand);
-    this.pendingCommandInFlight=true;
+    this.pendingCommandInFlight=currentPendingCommand;
     try{
       for(let currentAttemptCount=0;currentAttemptCount<2;currentAttemptCount++){
         this.requirePendingCommandOwnership(currentPendingCommand);
@@ -307,7 +308,9 @@ export class TextClient {
         this.pendingCommandRequest=null;
         return currentPendingCommand.projectCommandResponse?currentPendingCommand.projectCommandResponse(currentCommandResult):this.state;
       }
-    }finally{this.pendingCommandInFlight=false;}
+    }finally{
+      if(this.pendingCommandInFlight===currentPendingCommand)this.pendingCommandInFlight=null;
+    }
   }
   async interact(line) {
     const input = line.trim();

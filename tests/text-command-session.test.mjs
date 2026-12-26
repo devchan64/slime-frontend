@@ -234,3 +234,27 @@ test('활동 요청을 기다리던 이전 입력은 새 플레이어의 명령�
  assert.deepEqual(receivedRequestPaths,['/v1/sessions/activity']);
  assert.equal(currentTextClient.pendingCommandRequest??null,null);
 });
+
+test('이전 명령 대기 중 재로그인해도 새 요청은 한 번만 전송하고 이전 응답은 새 잠금을 풀지 않는다',async()=>{
+ const pendingCommandResponses=[];
+ const currentTextClient=new TextClient('http://localhost',{fetcher:async currentRequestUrl=>{
+  if(currentRequestUrl.endsWith('/oauth2/token'))return Response.json({access_token:'new',refresh_token:'fresh',expires_in:900});
+  if(currentRequestUrl.endsWith('/auth/session'))return Response.json({user_id:'second',generation:2});
+  if(currentRequestUrl.endsWith('/game/state'))return Response.json(createSessionState('second',2));
+  return new Promise(resolve=>pendingCommandResponses.push(resolve));
+ }});
+ currentTextClient.tokens={user_id:'first'};
+ currentTextClient.state=createSessionState('first',1);
+ const previousCommandResult=currentTextClient.command('/old');
+ await currentTextClient.login(testAuthorizationRequest);
+ const currentCommandResult=currentTextClient.command('/new');
+ currentCommandResult.catch(()=>{});
+ assert.equal(pendingCommandResponses.length,2);
+ pendingCommandResponses[0](Response.json({state:createSessionState('first',1)}));
+ await assert.rejects(previousCommandResult,/세션이 변경/);
+ await assert.rejects(currentTextClient.execute('retry'),/기다리는 중/);
+ assert.equal(pendingCommandResponses.length,2);
+ pendingCommandResponses[1](Response.json({state:createSessionState('second',2)}));
+ await currentCommandResult;
+ assert.equal(currentTextClient.pendingCommandRequest,null);
+});
