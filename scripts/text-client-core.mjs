@@ -9,6 +9,7 @@ import {isHealthDepleted} from '../src/client/health-state.mjs';
 import {validateGuildMembership} from '../src/client/guild-membership-validation.mjs';
 import {executeOnlinePartyCommand} from './text-online-party.mjs';
 import {executeGuildRecruitment} from './text-guild-recruitment.mjs';
+import {borrowedLoansPath} from '../src/client/party-formation-paths.mjs';
 import {executePartyCandidateCommand} from './text-party-candidates.mjs';
 import {readBorrowedParticipation,removeBorrowedParticipant} from './text-borrowed-participation.mjs';
 import {executeEquipmentCommand} from './text-equipment-commands.mjs';
@@ -425,7 +426,7 @@ export class TextClient {
       if(args[0]==='remove'){arity(2);return removeBorrowedParticipant(this,args[1]);}
       if(args[0]==='participation'){arity(1);return readBorrowedParticipation(this);}
       if (args.length > 1) throw new Error('loans 또는 loans 다음커서로 입력하세요.');
-      return formatBorrowedLoanPage(await this.request('/v2/players/me/loans' + (args.length ? '?after=' + encodeURIComponent(args[0]) : '')));
+      return formatBorrowedLoanPage(await this.request(borrowedLoansPath(args[0])));
     }
     if (['enter', 'away', 'resume'].includes(name)) { arity(0); return this.command(`/v1/world/${name}`); }
     if (name === 'create') { arity(1); return this.command('/v2/players/me', { nickname: args[0] }); }

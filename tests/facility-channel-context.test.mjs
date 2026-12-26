@@ -13,19 +13,29 @@ for(const currentPanelName of ['CitizenshipPricePanel','GuildRecruitmentPanel','
  }}]});
  const currentPanelModule=await import(`data:text/javascript;base64,${Buffer.from(currentBuildResult.outputFiles[0].text).toString('base64')}`);
  test(currentPanelName+'는 같은 맵·좌표의 다른 채널에서 이전 화면 요청을 차단한다',async()=>{
-  for(const currentMutationKind of ['unchanged','epoch','location']){
+  const currentMutationKinds=['unchanged','epoch','location'];
+  if(currentPanelName==='PartyFormationPanel')currentMutationKinds.push('afterCandidates','encounter');
+  for(const currentMutationKind of currentMutationKinds){
    const previousEffectHooks=globalThis.facilityContextEffects;globalThis.facilityContextEffects=[];
    let currentRequestCount=0;
-   const currentSessionClient={tokens:{user_id:'owner'},state:{generation:1,epoch:1,location:{id:'channel-one'},map:{id:'city'},me:{id:'hero',mode:'FIELD',position:{column:1,row:2}}},request:async()=>{currentRequestCount++;throw new Error('검사 응답 종료');}};
+   const currentSessionClient={tokens:{user_id:'owner'},state:{generation:1,epoch:1,location:{id:'channel-one'},map:{id:'city'},me:{id:'hero',mode:'FIELD',position:{column:1,row:2}}},request:async currentRequestPath=>{
+     currentRequestCount++;
+     if(currentMutationKind==='afterCandidates' && currentRequestPath==='/v2/game/guilds/city-guild/party-candidates'){
+       currentSessionClient.state.epoch++;
+       return {cityId:'city',playerVersion:1,serverTime:100,entries:[],nextCursor:null};
+     }
+     throw new Error('검사 응답 종료');
+   }};
    let currentCleanupCallbacks=[];
    try{
     const currentPanelTree=currentPanelModule[currentPanelName]({gameSessionClient:currentSessionClient,currentFacilityIdentifier:'city-guild',actionsAreDisabled:false});
     currentCleanupCallbacks=globalThis.facilityContextEffects.map(currentEffectCallback=>currentEffectCallback());
+    if(currentMutationKind==='encounter')currentSessionClient.state.reservation={monsterId:'wolf'};
     if(currentMutationKind==='epoch')currentSessionClient.state.epoch++;
     if(currentMutationKind==='location')currentSessionClient.state.location.id='channel-two';
     const currentButtonNode=findFacilityButton(currentPanelTree);assert.ok(currentButtonNode);currentButtonNode.props.onClick();
     await new Promise(currentResolveCallback=>setImmediate(currentResolveCallback));
-    assert.equal(currentRequestCount,currentMutationKind==='unchanged'?1:0);
+    assert.equal(currentRequestCount,['unchanged','afterCandidates'].includes(currentMutationKind)?1:0);
    }finally{currentCleanupCallbacks.forEach(currentCleanupCallback=>currentCleanupCallback?.());globalThis.facilityContextEffects=previousEffectHooks;}
   }
  });

@@ -1,3 +1,4 @@
+import {FIELD_MODE} from './travelContract';
 import type {Client} from './api';
 import {createPositionIdentity} from './positionIdentity';
 
@@ -13,7 +14,7 @@ export function captureFacilitySessionContext(currentSessionClient:FacilitySessi
 export function matchesFacilitySessionContext(currentSessionClient:FacilitySessionClient,
   currentOriginalContext:ReturnType<typeof captureFacilitySessionContext>){
   const currentGameState=currentSessionClient.state;
-  if(!currentGameState||currentGameState.me.mode!=='FIELD'||currentGameState.me.battleId
+  if(!currentGameState||currentGameState.me.mode!==FIELD_MODE||currentGameState.me.battleId
     ||currentGameState.battle||currentGameState.reservation)return false;
   const currentSessionContext=captureFacilitySessionContext(currentSessionClient);
   return currentSessionContext.owner===currentOriginalContext.owner

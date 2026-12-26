@@ -1,4 +1,6 @@
 import {createPositionIdentity} from '../client/positionIdentity';
+import {borrowedLoansPath} from '../client/party-formation-paths.mjs';
+import {FIELD_MODE} from '../client/travelContract';
 import { PartyFormationPanel } from './PartyFormationPanel';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Client } from '../client/api';
@@ -26,7 +28,7 @@ export function BorrowedLoansPanel({gameSessionClient, actionsAreDisabled}: {gam
     if (pendingLoanRequest.current || !panelSessionMatches()) return;
     pendingLoanRequest.current = true; setIsLoanLoading(true); setCurrentLoanNotice('');
     try {
-      const receivedLoanPage = parseBorrowedLoanPage(await gameSessionClient.request('/v2/players/me/loans' + (afterLoanIdentifier ? `?after=${encodeURIComponent(afterLoanIdentifier)}` : '')));
+      const receivedLoanPage = parseBorrowedLoanPage(await gameSessionClient.request(borrowedLoansPath(afterLoanIdentifier)));
       if (!panelSessionMatches()) return;
       loanClockAnchor.current = performance.now(); setLoanClockValue(loanClockAnchor.current);
       setStoredLoanPage(previousLoanPage => ({...receivedLoanPage, entries: afterLoanIdentifier
@@ -40,7 +42,7 @@ export function BorrowedLoansPanel({gameSessionClient, actionsAreDisabled}: {gam
     return () => {activePanelReference.current = false; clearInterval(loanClockTimer);};
   }, []);
   return <section aria-label={translateLoanText('loans.title')}>
-    {gameSessionClient.state?.me.mode==='FIELD'&&<PartyFormationPanel
+    {gameSessionClient.state?.me.mode===FIELD_MODE&&<PartyFormationPanel
       key={`${gameSessionClient.state.generation}:${gameSessionClient.state.epoch}:${gameSessionClient.state.location.id}:${createPositionIdentity(gameSessionClient.state.me.position)}`}
       gameSessionClient={gameSessionClient} actionsAreDisabled={actionsAreDisabled} />}
     <p>{translateLoanText('loans.help')}</p>

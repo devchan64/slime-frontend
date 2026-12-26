@@ -1,3 +1,4 @@
+import {partyCandidatePath,partyMemberPath} from '../src/client/party-formation-paths.mjs';
 import {parsePartyCandidatePage,resolvePartyCandidateSource} from '../src/client/party-candidate-validation.mjs';
 import {validatePartyFormationReceipt} from '../src/client/party-formation-receipt.mjs';
 const PARTY_CANDIDATE_STATUS_LABELS={AVAILABLE:'참가 가능',ALREADY_BORROWED:'기존 대여',CP_OUT_OF_RANGE:'CP 조건 불충족',CAPACITY_FULL:'대여 정원 초과'};
@@ -19,12 +20,11 @@ export async function executePartyCandidateCommand(currentTextClient,currentComm
   throw new Error('전투·조우를 종료하고 해당 길드회관 입구로 이동하세요.');
  const currentRequestContext=capturePartyCandidateContext(currentTextClient);
  const currentRequestTokens=currentTextClient.tokens;
- const currentRequestPrefix='/v2/game/guilds/'+currentFacilityIdentifier;
  if(currentActionName==='candidates'){
   currentTextClient.partyCandidatePage=null;
   const currentPageCursor=currentActionArguments[0];
   if(currentPageCursor!==undefined&&!/^[a-z0-9]{1,40}$/.test(currentPageCursor))throw new Error('후보 목록에 표시된 다음커서를 입력하세요.');
-  const currentCandidatePage=parsePartyCandidatePage(await currentTextClient.request(currentRequestPrefix+'/party-candidates'+(currentPageCursor?'?after='+currentPageCursor:'')),currentGameState.map.id);
+  const currentCandidatePage=parsePartyCandidatePage(await currentTextClient.request(partyCandidatePath(currentFacilityIdentifier,currentPageCursor)),currentGameState.map.id);
   if(currentTextClient.tokens!==currentRequestTokens||capturePartyCandidateContext(currentTextClient)!==currentRequestContext
    ||currentCandidatePage.playerVersion!==currentGameState.me.version)throw new Error('후보 조회 중 상태가 변경되었습니다. 다시 조회하세요.');
   if(currentCandidatePage.nextCursor!==null&&!/^[a-z0-9]{1,40}$/.test(currentCandidatePage.nextCursor))throw new Error('후보 목록 커서가 올바르지 않습니다.');
@@ -40,7 +40,7 @@ export async function executePartyCandidateCommand(currentTextClient,currentComm
   ||currentSavedPage.facilityId!==currentFacilityIdentifier||!currentSelectedCandidate)throw new Error('현재 길드에서 loans candidates로 해당 후보를 먼저 조회하세요.');
  if(!currentSelectedCandidate.cpEligible||!['AVAILABLE','ALREADY_BORROWED'].includes(currentSelectedCandidate.status))throw new Error('이 후보는 현재 참가 조건을 충족하지 않습니다.');
  currentTextClient.partyCandidatePage=null;
- return currentTextClient.command(currentRequestPrefix+'/party-members',{playerId:currentCandidateIdentifier},
+ return currentTextClient.command(partyMemberPath(currentFacilityIdentifier),{playerId:currentCandidateIdentifier},
   currentResponseRecord=>`대여 편성 추가: ${sanitizePartyCandidateText(currentSelectedCandidate.name)} [${currentResponseRecord.receipt.loanId}]`,{
    validateCommandResponse:(currentResponseRecord,currentRequestPayload)=>validatePartyFormationReceipt(currentResponseRecord.receipt,currentRequestPayload.requestId,'ADD'),
   });
