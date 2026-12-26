@@ -241,6 +241,8 @@ snapshotTitle: "세이브 슬롯"
 snapshotauto: "로그아웃 자동저장"
 snapshotmanual1: "수동저장 1"
 snapshotmanual2: "수동저장 2"
+snapshotUncertain: 처리 결과를 확인하지 못했습니다. 다시 실행하기 전에 저장 내역을 확인하세요.
+snapshotRefreshFailed: 요청이 처리되었습니다. 새로고침으로 저장 내역을 확인하세요.
 snapshotSeasonChanged: "캐릭터 스토리가 변경되었습니다. 다시 로그인하세요."
 snapshotReviewPolicy: "현재 캐릭터의 저장본만 조회하고 복구를 신청할 수 있습니다. 운영자는 저장 이후의 거래와 사용 내역을 확인합니다. 이미 거래한 아이템이나 사용한 재화가 복구로 다시 생기면 게임 내 시장에 영향을 줄 수 있어, 복구 신청이 승인되지 않을 수 있습니다."
 snapshotDetails: "저장된 내용 보기"

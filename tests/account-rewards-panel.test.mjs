@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
-const {outputFiles}=await build({entryPoints:['src/ui/AccountRewardsPanel.tsx'],bundle:true,write:false,format:'esm',platform:'node',jsx:'automatic',jsxImportSource:'preact',plugins:[{name:'reward-panel-hooks',setup(buildContextValue){
+const {outputFiles}=await build({stdin:{contents:"export {AccountRewardsPanel} from './src/ui/AccountRewardsPanel'; export {PlayerSaveSlots} from './src/ui/PlayerSaveSlots';",resolveDir:process.cwd()},bundle:true,write:false,format:'esm',platform:'node',jsx:'automatic',jsxImportSource:'preact',plugins:[{name:'reward-panel-hooks',setup(buildContextValue){
   buildContextValue.onResolve({filter:/^preact\/hooks$|^\.\.\/i18n$/},importPathData=>({path:importPathData.path,namespace:'reward-test-hooks'}));
   buildContextValue.onLoad({filter:/.*/,namespace:'reward-test-hooks'},importPathData=>({contents:importPathData.path==='preact/hooks'?`
     export const useState=(initialValue)=>globalThis.rewardPanelHarness.useState(initialValue);
@@ -10,8 +10,8 @@ const {outputFiles}=await build({entryPoints:['src/ui/AccountRewardsPanel.tsx'],
     export const useLayoutEffect=useEffect;
   `:`export const useTranslation=()=>({t:(messageKey)=>messageKey,locale:'ko'});`,loader:'js'}));
 }}]});
-const {AccountRewardsPanel}=await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
-function createPanelHarness(gameSessionClient){
+const {AccountRewardsPanel,PlayerSaveSlots}=await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
+function createPanelHarness(gameSessionClient, renderCurrentPanel = () => AccountRewardsPanel({gameSessionClient,actionsAreDisabled:false})){
   const savedHookValues=[];const queuedEffectCalls=[];const effectCleanupCalls=[];let currentHookIndex=0;
   const previousPanelHarness=globalThis.rewardPanelHarness;
   globalThis.rewardPanelHarness={
@@ -20,14 +20,14 @@ function createPanelHarness(gameSessionClient){
     useEffect(effectCallbackValue){const savedHookIndex=currentHookIndex++;if(!savedHookValues[savedHookIndex]){savedHookValues[savedHookIndex]=true;queuedEffectCalls.push(effectCallbackValue);}}
   };
   return {
-    renderRewardPanel(){currentHookIndex=0;const renderedRewardTree=AccountRewardsPanel({gameSessionClient,actionsAreDisabled:false});for(const effectCallbackValue of queuedEffectCalls.splice(0))effectCleanupCalls.push(effectCallbackValue());return renderedRewardTree;},
-    closeRewardPanel(){for(const effectCleanupValue of effectCleanupCalls)effectCleanupValue?.();globalThis.rewardPanelHarness=previousPanelHarness;}
+    renderAccountPanel(){currentHookIndex=0;const renderedRewardTree=renderCurrentPanel();for(const effectCallbackValue of queuedEffectCalls.splice(0))effectCleanupCalls.push(effectCallbackValue());return renderedRewardTree;},
+    closeAccountPanel(){for(const effectCleanupValue of effectCleanupCalls)effectCleanupValue?.();globalThis.rewardPanelHarness=previousPanelHarness;}
   };
 }
-function findRewardButtons(renderedRewardTree){
-  if(Array.isArray(renderedRewardTree))return renderedRewardTree.flatMap(findRewardButtons);
+function findPanelButtons(renderedRewardTree){
+  if(Array.isArray(renderedRewardTree))return renderedRewardTree.flatMap(findPanelButtons);
   if(!renderedRewardTree||typeof renderedRewardTree!=='object')return [];
-  return [...(renderedRewardTree.type==='button'?[renderedRewardTree]:[]),...findRewardButtons(renderedRewardTree.props?.children)];
+  return [...(renderedRewardTree.type==='button'?[renderedRewardTree]:[]),...findPanelButtons(renderedRewardTree.props?.children)];
 }
 const finishPendingPromises=()=>new Promise(resolvePendingWork=>setImmediate(resolvePendingWork));
 function sampleRewardPage(expirationSecondsValue=1000){return {serverTime:100,nextCursor:null,entries:[{id:'reward-one',storedAt:50,expiresAt:expirationSecondsValue,materials:[{materialId:'jelly',quantity:3,nameTranslations:{ko:'젤리',en:'Jelly'}}]}]};}
@@ -40,23 +40,23 @@ test('보관함의 연속 수령 클릭은 한 번만 요청하며 성공 후 �
   },accept:receivedPlayerState=>receivedPlayerStates.push(receivedPlayerState)};
   const currentPanelHarness=createPanelHarness(currentSessionClient);
   try{
-    currentPanelHarness.renderRewardPanel();await finishPendingPromises();
-    const claimRewardButton=findRewardButtons(currentPanelHarness.renderRewardPanel()).find(rewardButtonNode=>rewardButtonNode.props.children==='rewards.claim');
+    currentPanelHarness.renderAccountPanel();await finishPendingPromises();
+    const claimRewardButton=findPanelButtons(currentPanelHarness.renderAccountPanel()).find(rewardButtonNode=>rewardButtonNode.props.children==='rewards.claim');
     claimRewardButton.props.onClick();claimRewardButton.props.onClick();
     assert.equal(observedRequestPaths.filter(requestPathValue=>requestPathValue.endsWith('/claim')).length,1);
     finishClaimRequest({id:'reward-one',status:'CLAIMED',claimedAt:101});await finishPendingPromises();
     assert.equal(receivedPlayerStates.length,1);
-    assert.equal(findRewardButtons(currentPanelHarness.renderRewardPanel()).some(rewardButtonNode=>rewardButtonNode.props.children==='rewards.claim'),false);
-  }finally{currentPanelHarness.closeRewardPanel();}
+    assert.equal(findPanelButtons(currentPanelHarness.renderAccountPanel()).some(rewardButtonNode=>rewardButtonNode.props.children==='rewards.claim'),false);
+  }finally{currentPanelHarness.closeAccountPanel();}
 });
 test('만료된 보상은 수령 버튼을 잠근다',async()=>{
   const currentSessionClient={tokens:{user_id:'owner'},state:{generation:1,epoch:1,me:{id:'hero'}},request:async()=>sampleRewardPage(100),accept:()=>assert.fail('만료 보상의 상태를 적용했습니다.')};
   const currentPanelHarness=createPanelHarness(currentSessionClient);
   try{
-    currentPanelHarness.renderRewardPanel();await finishPendingPromises();
-    const claimRewardButton=findRewardButtons(currentPanelHarness.renderRewardPanel()).find(rewardButtonNode=>rewardButtonNode.props.children==='rewards.claim');
+    currentPanelHarness.renderAccountPanel();await finishPendingPromises();
+    const claimRewardButton=findPanelButtons(currentPanelHarness.renderAccountPanel()).find(rewardButtonNode=>rewardButtonNode.props.children==='rewards.claim');
     assert.equal(claimRewardButton.props.disabled,true);
-  }finally{currentPanelHarness.closeRewardPanel();}
+  }finally{currentPanelHarness.closeAccountPanel();}
 });
 
 test('수령 요청 중 화면을 닫으면 늦은 응답으로 현재 세션을 갱신하지 않는다',async()=>{
@@ -67,9 +67,9 @@ test('수령 요청 중 화면을 닫으면 늦은 응답으로 현재 세션을
     return sampleRewardPage();
   },accept:()=>assert.fail('닫힌 화면의 응답을 적용했습니다.')};
   const currentPanelHarness=createPanelHarness(currentSessionClient);
-  currentPanelHarness.renderRewardPanel();await finishPendingPromises();
-  const claimRewardButton=findRewardButtons(currentPanelHarness.renderRewardPanel()).find(rewardButtonNode=>rewardButtonNode.props.children==='rewards.claim');
-  claimRewardButton.props.onClick();currentPanelHarness.closeRewardPanel();
+  currentPanelHarness.renderAccountPanel();await finishPendingPromises();
+  const claimRewardButton=findPanelButtons(currentPanelHarness.renderAccountPanel()).find(rewardButtonNode=>rewardButtonNode.props.children==='rewards.claim');
+  claimRewardButton.props.onClick();currentPanelHarness.closeAccountPanel();
   finishClaimRequest({id:'reward-one',status:'CLAIMED',claimedAt:101});await finishPendingPromises();
   assert.equal(observedRequestPaths.includes('/v1/game/state'),false);
 });
@@ -83,8 +83,8 @@ test('모두 수령은 추가 페이지를 펼치지 않고 전체 수령 API를
   },accept:receivedPlayerState=>receivedPlayerStates.push(receivedPlayerState)};
   const currentPanelHarness=createPanelHarness(currentSessionClient);
   try{
-    currentPanelHarness.renderRewardPanel();await finishPendingPromises();
-    const claimRewardButton=findRewardButtons(currentPanelHarness.renderRewardPanel()).find(rewardButtonNode=>rewardButtonNode.props.children==='rewards.claimAll');
+    currentPanelHarness.renderAccountPanel();await finishPendingPromises();
+    const claimRewardButton=findPanelButtons(currentPanelHarness.renderAccountPanel()).find(rewardButtonNode=>rewardButtonNode.props.children==='rewards.claimAll');
     assert.equal(claimRewardButton.props.disabled,false);
     claimRewardButton.props.onClick();claimRewardButton.props.onClick();
     assert.equal(observedRequestPaths.filter(requestPathValue=>requestPathValue.endsWith('/claim-all')).length,1);
@@ -92,7 +92,7 @@ test('모두 수령은 추가 페이지를 펼치지 않고 전체 수령 API를
     assert.equal(receivedPlayerStates.length,1);
     assert.equal(observedRequestPaths.filter(requestPathValue=>requestPathValue==='/v1/accounts/me/rewards').length,2);
     assert.equal(observedRequestPaths.some(requestPathValue=>requestPathValue.includes('?after=')),false);
-  }finally{currentPanelHarness.closeRewardPanel();}
+  }finally{currentPanelHarness.closeAccountPanel();}
 });
 
 test('수령 직전 만료된 0건 응답에는 지급 성공 대신 수령할 보상 없음을 안내한다',async()=>{
@@ -108,13 +108,13 @@ test('수령 직전 만료된 0건 응답에는 지급 성공 대신 수령할 �
     return typeof currentPanelNode==='string'?currentPanelNode:'';
   }
   try{
-    currentPanelHarness.renderRewardPanel();await finishPendingPromises();
-    findRewardButtons(currentPanelHarness.renderRewardPanel()).find(currentButtonNode=>currentButtonNode.props.children==='rewards.claimAll').props.onClick();
+    currentPanelHarness.renderAccountPanel();await finishPendingPromises();
+    findPanelButtons(currentPanelHarness.renderAccountPanel()).find(currentButtonNode=>currentButtonNode.props.children==='rewards.claimAll').props.onClick();
     await finishPendingPromises();
-    const currentPanelText=collectPanelText(currentPanelHarness.renderRewardPanel());
+    const currentPanelText=collectPanelText(currentPanelHarness.renderAccountPanel());
     assert.match(currentPanelText,/rewards.nothingClaimed/);
     assert.doesNotMatch(currentPanelText,/rewards.claimed|rewards.claimSummary/);
-  }finally{currentPanelHarness.closeRewardPanel();}
+  }finally{currentPanelHarness.closeAccountPanel();}
 });
 
 test('잘못된 개별 영수증은 목록·상태를 보존하고 같은 보상으로 다시 확인한다',async()=>{
@@ -127,19 +127,19 @@ test('잘못된 개별 영수증은 목록·상태를 보존하고 같은 보상
     },accept:()=>{currentAcceptedStates++;}};
     const currentPanelHarness=createPanelHarness(currentSessionClient);
     try{
-      currentPanelHarness.renderRewardPanel();await finishPendingPromises();
-      findRewardButtons(currentPanelHarness.renderRewardPanel()).find(currentButtonNode=>currentButtonNode.props.children==='rewards.claim').props.onClick();
+      currentPanelHarness.renderAccountPanel();await finishPendingPromises();
+      findPanelButtons(currentPanelHarness.renderAccountPanel()).find(currentButtonNode=>currentButtonNode.props.children==='rewards.claim').props.onClick();
       await finishPendingPromises();
       assert.equal(currentAcceptedStates,0);
       assert.equal(currentRequestedPaths.includes('/v1/game/state'),false);
-      const currentRetryButton=findRewardButtons(currentPanelHarness.renderRewardPanel()).find(currentButtonNode=>currentButtonNode.props.children==='rewards.claim');
+      const currentRetryButton=findPanelButtons(currentPanelHarness.renderAccountPanel()).find(currentButtonNode=>currentButtonNode.props.children==='rewards.claim');
       assert.ok(currentRetryButton);assert.equal(currentRetryButton.props.disabled,false);
       currentRetryButton.props.onClick();await finishPendingPromises();
       assert.equal(currentAcceptedStates,1);
       assert.deepEqual(currentRequestedPaths.filter(currentRequestPath=>currentRequestPath.endsWith('/claim')),
         ['/v1/accounts/me/rewards/reward-one/claim','/v1/accounts/me/rewards/reward-one/claim']);
-      assert.equal(findRewardButtons(currentPanelHarness.renderRewardPanel()).some(currentButtonNode=>currentButtonNode.props.children==='rewards.claim'),false);
-    }finally{currentPanelHarness.closeRewardPanel();}
+      assert.equal(findPanelButtons(currentPanelHarness.renderAccountPanel()).some(currentButtonNode=>currentButtonNode.props.children==='rewards.claim'),false);
+    }finally{currentPanelHarness.closeAccountPanel();}
   }
 });
 
@@ -159,23 +159,23 @@ test('대여 보상 페이지는 교체 표시하고 조회 실패 시 현재 �
     if(!currentRenderNode||typeof currentRenderNode!=='object')return [];
     return [...(currentRenderNode.type==='li'?[currentRenderNode.key]:[]),...collectRewardIdentifiers(currentRenderNode.props?.children)];
   }
-  function findPaginationButton(currentButtonKey){return findRewardButtons(currentPanelHarness.renderRewardPanel()).find(currentButtonNode=>currentButtonNode.props.children===currentButtonKey);}
+  function findPaginationButton(currentButtonKey){return findPanelButtons(currentPanelHarness.renderAccountPanel()).find(currentButtonNode=>currentButtonNode.props.children===currentButtonKey);}
   try{
-    currentPanelHarness.renderRewardPanel();await finishPendingPromises();
+    currentPanelHarness.renderAccountPanel();await finishPendingPromises();
     assert.equal(findPaginationButton('rewards.previous').props.disabled,true);
     findPaginationButton('rewards.next').props.onClick();await finishPendingPromises();
-    assert.deepEqual(collectRewardIdentifiers(currentPanelHarness.renderRewardPanel()),['reward-one']);
+    assert.deepEqual(collectRewardIdentifiers(currentPanelHarness.renderAccountPanel()),['reward-one']);
     assert.equal(findPaginationButton('rewards.previous').props.disabled,true);
     shouldRejectNextPage=false;
     findPaginationButton('rewards.next').props.onClick();await finishPendingPromises();
-    assert.deepEqual(collectRewardIdentifiers(currentPanelHarness.renderRewardPanel()),['reward-two']);
+    assert.deepEqual(collectRewardIdentifiers(currentPanelHarness.renderAccountPanel()),['reward-two']);
     assert.equal(findPaginationButton('rewards.next').props.disabled,true);
     assert.equal(findPaginationButton('rewards.previous').props.disabled,false);
     findPaginationButton('rewards.previous').props.onClick();await finishPendingPromises();
-    assert.deepEqual(collectRewardIdentifiers(currentPanelHarness.renderRewardPanel()),['reward-one']);
+    assert.deepEqual(collectRewardIdentifiers(currentPanelHarness.renderAccountPanel()),['reward-one']);
     assert.equal(findPaginationButton('rewards.previous').props.disabled,true);
     assert.deepEqual(observedRequestPaths,['/v1/accounts/me/rewards','/v1/accounts/me/rewards?after=reward-one','/v1/accounts/me/rewards?after=reward-one','/v1/accounts/me/rewards']);
-  }finally{currentPanelHarness.closeRewardPanel();}
+  }finally{currentPanelHarness.closeAccountPanel();}
 });
 
 test('수령 확정 후 상태 동기화 실패는 새로고침에서 조회만 재시도한다',async()=>{
@@ -193,15 +193,73 @@ test('수령 확정 후 상태 동기화 실패는 새로고침에서 조회만 
     },accept(){}};
   const currentPanelHarness=createPanelHarness(currentSessionClient);
   function findRewardAction(currentButtonKey){
-    return findRewardButtons(currentPanelHarness.renderRewardPanel()).find(currentButtonNode=>currentButtonNode.props.children===currentButtonKey);
+    return findPanelButtons(currentPanelHarness.renderAccountPanel()).find(currentButtonNode=>currentButtonNode.props.children===currentButtonKey);
   }
   try{
-    currentPanelHarness.renderRewardPanel();await finishPendingPromises();
+    currentPanelHarness.renderAccountPanel();await finishPendingPromises();
     findRewardAction('rewards.claimAll').props.onClick();await finishPendingPromises();
     assert.equal(findRewardAction('rewards.claimAll').props.disabled,true);
     shouldFailSnapshot=false;
     findRewardAction('rewards.refresh').props.onClick();await finishPendingPromises();
     assert.deepEqual(observedRequestPaths,['/v1/accounts/me/rewards','/v1/accounts/me/rewards/claim-all',
       '/v1/game/state','/v1/game/state','/v1/accounts/me/rewards']);
-  }finally{currentPanelHarness.closeRewardPanel();}
+  }finally{currentPanelHarness.closeAccountPanel();}
+});
+
+const saveSlotsPath = '/v2/players/me/save-slots';
+
+async function openSaveSlots(requestSlotData) {
+  const currentSessionClient = {tokens:{user_id:'owner'}, state:{generation:1, me:{id:'hero'}}, request:requestSlotData};
+  const currentPanelHarness = createPanelHarness(currentSessionClient, () => PlayerSaveSlots({client:currentSessionClient}));
+  currentPanelHarness.renderAccountPanel();
+  await finishPendingPromises();
+  function findSlotButton(currentButtonLabel) {
+    return findPanelButtons(currentPanelHarness.renderAccountPanel()).find(currentButtonNode => currentButtonNode.props.children === currentButtonLabel);
+  }
+  return {...currentPanelHarness, currentSessionClient, findSlotButton};
+}
+
+test('수동저장 확인을 연속 입력해도 한 번만 쓰고 계정 전환 후에는 목록을 요청하지 않는다', async () => {
+  const observedSlotRequests = [];
+  let finishPendingSave;
+  const currentSlotPanel = await openSaveSlots(async (...currentRequestArguments) => {
+    observedSlotRequests.push(currentRequestArguments);
+    if (currentRequestArguments[0] === saveSlotsPath) return {slots:[], requests:[]};
+    return new Promise(resolveSaveRequest => {finishPendingSave = resolveSaveRequest;});
+  });
+  try {
+    currentSlotPanel.findSlotButton('app.snapshotSave').props.onClick({currentTarget:{}});
+    const confirmSlotButton = currentSlotPanel.findSlotButton('battle.acknowledge');
+    confirmSlotButton.props.onClick();
+    confirmSlotButton.props.onClick();
+    currentSlotPanel.currentSessionClient.tokens.user_id = 'other';
+    finishPendingSave({ok:true});
+    await finishPendingPromises();
+    assert.deepEqual(observedSlotRequests, [[saveSlotsPath], [saveSlotsPath+'/manual1',{expectedRevision:null},'PUT']]);
+  } finally { currentSlotPanel.closeAccountPanel(); }
+});
+
+test('저장 취소는 초점을 돌려주며 확정 후 조회만 실패하면 저장 성공을 알린다', async () => {
+  const observedSlotRequests = [];
+  const currentSlotPanel = await openSaveSlots(async currentSlotPath => {
+    observedSlotRequests.push(currentSlotPath);
+    if (observedSlotRequests.length === 1) return {slots:[], requests:[]};
+    if (currentSlotPath === saveSlotsPath) throw new Error('connection failed');
+    return {ok:true};
+  });
+  try {
+    let restoredTriggerFocus = false;
+    const currentTriggerEvent = {currentTarget:{focus(){restoredTriggerFocus = true;}}};
+    currentSlotPanel.findSlotButton('app.snapshotSave').props.onClick(currentTriggerEvent);
+    currentSlotPanel.renderAccountPanel().props.onKeyDown({key:'Escape', stopPropagation(){}});
+    assert.equal(restoredTriggerFocus, true);
+    assert.equal(currentSlotPanel.findSlotButton('battle.acknowledge'), undefined);
+    assert.deepEqual(observedSlotRequests, [saveSlotsPath]);
+    currentSlotPanel.findSlotButton('app.snapshotSave').props.onClick(currentTriggerEvent);
+    currentSlotPanel.findSlotButton('battle.acknowledge').props.onClick();
+    await finishPendingPromises();
+    const currentPanelNotice = currentSlotPanel.renderAccountPanel().props.children.find(currentPanelNode => currentPanelNode?.props?.role === 'alert');
+    assert.equal(currentPanelNotice.props.children, 'app.snapshotRefreshFailed');
+    assert.deepEqual(observedSlotRequests, [saveSlotsPath,saveSlotsPath+'/manual1',saveSlotsPath]);
+  } finally { currentSlotPanel.closeAccountPanel(); }
 });

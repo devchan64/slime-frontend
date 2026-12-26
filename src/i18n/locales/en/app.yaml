@@ -241,6 +241,8 @@ snapshotTitle: "Save slots"
 snapshotauto: "Logout autosave"
 snapshotmanual1: "Manual save 1"
 snapshotmanual2: "Manual save 2"
+snapshotUncertain: Could not confirm the result. Check the save history before trying again.
+snapshotRefreshFailed: Request confirmed. Refresh to see the updated save history.
 snapshotSeasonChanged: "Your character story has changed. Sign in again."
 snapshotReviewPolicy: "Only saves for the current character can be viewed or submitted for recovery. Support reviews trades and spending since the save. Returning traded items or spent currency could duplicate them and disrupt the in-game economy, so your restoration request may be declined."
 snapshotDetails: "View saved details"
