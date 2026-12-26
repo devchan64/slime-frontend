@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 const equipmentModuleBuild = await build({entryPoints:['src/client/equipment.ts'],bundle:true,write:false,format:'esm',platform:'node'});
-const {parseEquipmentInventory,mergeEquipmentInventoryPages,formatEquipmentItemName} = await import(`data:text/javascript;base64,${Buffer.from(equipmentModuleBuild.outputFiles[0].text).toString('base64')}`);
+const {refreshEquipmentSnapshot,parseEquipmentInventory,mergeEquipmentInventoryPages,formatEquipmentItemName} = await import(`data:text/javascript;base64,${Buffer.from(equipmentModuleBuild.outputFiles[0].text).toString('base64')}`);
 function createEquipmentResponse() {
   return {serverTime:100,playerVersion:2,knownEquipmentWeightG:1400,nextCursor:null,slots:{},items:[{
     instanceId:'00000000-0000-0000-0000-000000000001',definitionId:'iron-longsword',definitionVersion:1,stateVersion:1,
@@ -99,4 +99,26 @@ test('이전 장비와 새 롱소드가 각각 같은 등록 아이콘을 사용
     assert.equal(currentIconSource, BagItemIcon({itemId: previousWeaponIdentifier, kind: 'equipment'}).props.src);
     assert.ok(currentIconSource.endsWith('/bag-icons/active/' + previousWeaponIdentifier + '-v1.png'));
   }
+});
+
+test('확정된 장비 변경은 같은 플레이어의 확정 버전 이상만 반영하고 조회 실패 시 상태만 재요청한다',async()=>{
+  const currentCharacterState={generation:1,me:{id:'player',version:2}};
+  const currentStateResponses=[
+    {generation:1,me:{id:'player',version:2}},
+    {generation:1,me:{id:'other',version:3}},
+    {generation:2,me:{id:'player',version:3}},
+    {generation:1,me:{id:'player',version:4}},
+  ];
+  const currentRequestPaths=[],acceptedPlayerVersions=[];
+  const gameSessionClient={state:currentCharacterState,request:async currentRequestPath=>{
+    currentRequestPaths.push(currentRequestPath);
+    return currentStateResponses.shift();
+  },accept:currentPlayerState=>acceptedPlayerVersions.push(currentPlayerState.me.version)};
+  for(let currentAttemptNumber=0;currentAttemptNumber<3;currentAttemptNumber++){
+    await assert.rejects(refreshEquipmentSnapshot(gameSessionClient,3,()=>true),/equipment.syncFailed/);
+  }
+  assert.equal(await refreshEquipmentSnapshot(gameSessionClient,3,()=>true),true);
+  assert.equal(await refreshEquipmentSnapshot(gameSessionClient,3,()=>false),false);
+  assert.deepEqual(acceptedPlayerVersions,[4]);
+  assert.deepEqual(currentRequestPaths,Array(4).fill('/v1/game/state'));
 });

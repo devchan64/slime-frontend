@@ -1,12 +1,16 @@
+import {EQUIPMENT_LOADOUT_PATH, validateEquipmentLoadoutReceipt} from '../client/equipment-validation.mjs';
+import {GAME_ERROR_CODE} from '../client/gameContract';
 import { EquipmentHistory } from './EquipmentHistory';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Client } from '../client/api';
 import { ApiError } from '../client/response';
 import { LocalizedError, noticeText, type Notice } from '../client/notice';
-import { formatEquipmentDifference, formatEquipmentItemName, LOADOUT_SLOT_NAMES, parseEquipmentInventory, type EquipmentInventoryPage, type EquipmentInstanceEntry, type EquipmentSlotName, type EquipmentLoadoutCommand, type BagEquipmentSelection } from '../client/equipment';
+import { refreshEquipmentSnapshot, formatEquipmentDifference, formatEquipmentItemName, LOADOUT_SLOT_NAMES, parseEquipmentInventory, type EquipmentInventoryPage, type EquipmentInstanceEntry, type EquipmentSlotName, type EquipmentLoadoutCommand, type BagEquipmentSelection } from '../client/equipment';
 import { useTranslation } from '../i18n';
 import './equipment.css';
 
+const EQUIPMENT_SAVED_NOTICE = 'equipment.saved';
+const EQUIPMENT_INVENTORY_CHANGED = 'equipment.inventoryChanged';
 const EQUIPMENT_SLOT_LABEL_KEYS = {main_hand:'mainHand', body:'body', back:'back', feet:'feet', tool:'tool'} as const;
 
 
@@ -21,6 +25,7 @@ export function EquipmentPanel({gameSessionClient, actionsAreDisabled, playerSta
   const [currentEquipmentNotice, setCurrentEquipmentNotice] = useState<Notice>('');
   const [equipmentRequestPending, setEquipmentRequestPending] = useState(false);
   const [unresolvedEquipmentCommand, setUnresolvedEquipmentCommand] = useState<EquipmentLoadoutCommand | null>(null);
+  const pendingSnapshotVersion = useRef<number | null>(null);
   const equipmentPanelActive = useRef(false);
   const equipmentRequestActive = useRef(false);
   const initialSessionIdentity = useRef({owner:gameSessionClient.tokens?.user_id, generation:gameSessionClient.state?.generation, epoch:gameSessionClient.state?.epoch, playerId:gameSessionClient.state?.me.id});
@@ -33,11 +38,19 @@ export function EquipmentPanel({gameSessionClient, actionsAreDisabled, playerSta
   async function refreshEquipmentInventory(requestedEquipmentCursors: string[] = [''], preserveInventoryVersion = false) {
     const afterInstanceIdentifier=requestedEquipmentCursors[requestedEquipmentCursors.length-1];
     if (!equipmentSessionMatches()) return;
+    if (pendingSnapshotVersion.current !== null) {
+      const snapshotWasApplied = await refreshEquipmentSnapshot(gameSessionClient, pendingSnapshotVersion.current, equipmentSessionMatches);
+      if (!snapshotWasApplied || !equipmentSessionMatches()) return;
+      pendingSnapshotVersion.current = null;
+    }
     const receivedInventoryPage = parseEquipmentInventory(await gameSessionClient.request('/v1/game/equipment'
       + (afterInstanceIdentifier ? `?after=${encodeURIComponent(afterInstanceIdentifier)}` : '')));
     if (!equipmentSessionMatches()) return;
     try {
-      if(preserveInventoryVersion && (!currentInventoryPage || currentInventoryPage.playerVersion!==receivedInventoryPage.playerVersion)) throw new LocalizedError('equipment.inventoryChanged');
+      if (receivedInventoryPage.playerVersion < (gameSessionClient.state?.me.version ?? playerStateVersion)
+          || (preserveInventoryVersion && currentInventoryPage?.playerVersion !== receivedInventoryPage.playerVersion)) {
+        throw new LocalizedError(EQUIPMENT_INVENTORY_CHANGED);
+      }
       setCurrentInventoryPage(receivedInventoryPage);
       setEquipmentPageCursorHistory(requestedEquipmentCursors);
     } catch (currentInventoryError) {
@@ -57,30 +70,38 @@ export function EquipmentPanel({gameSessionClient, actionsAreDisabled, playerSta
     if (!currentInventoryPage || playerStateVersion > currentInventoryPage.playerVersion) void loadEquipmentInventory(currentInventoryPage ? undefined : initialBagSelection?.pageCursors);
   }, [playerStateVersion]);
   async function submitEquipmentCommand(currentLoadoutCommand: EquipmentLoadoutCommand) {
-    if (equipmentRequestActive.current || actionsAreDisabled || !equipmentSessionMatches()) return;
-    equipmentRequestActive.current = true; setEquipmentRequestPending(true); setCurrentEquipmentNotice('');
-    let equipmentChangeConfirmed = false;
+    const originalPlayerState = gameSessionClient.state;
+    if (!originalPlayerState || equipmentRequestActive.current || actionsAreDisabled || !equipmentSessionMatches()) return;
+    equipmentRequestActive.current = true;
+    setEquipmentRequestPending(true);
+    setCurrentEquipmentNotice('');
     try {
-      await gameSessionClient.request('/v1/game/equipment/loadout', currentLoadoutCommand);
-      if (!equipmentSessionMatches()) return;
-      equipmentChangeConfirmed = true; setUnresolvedEquipmentCommand(null);
+      let confirmedPlayerVersion: number;
+      try {
+        const currentCommandResult = await gameSessionClient.request(EQUIPMENT_LOADOUT_PATH, currentLoadoutCommand);
+        if (!equipmentSessionMatches()) return;
+        confirmedPlayerVersion = validateEquipmentLoadoutReceipt(currentCommandResult, currentLoadoutCommand, originalPlayerState);
+      } catch (currentCommandError) {
+        if (!equipmentSessionMatches()) return;
+        const outcomeIsUncertain = !(currentCommandError instanceof ApiError)
+          || currentCommandError.status >= 500 || currentCommandError.code === GAME_ERROR_CODE.invalidResponse;
+        setUnresolvedEquipmentCommand(outcomeIsUncertain ? currentLoadoutCommand : null);
+        if (!outcomeIsUncertain) await refreshEquipmentInventory();
+        throw currentCommandError;
+      }
+
+      // 이 시점부터 새로고침은 상태와 목록만 읽는다. 이전 목록에서 새 명령을 만들지 않는다.
+      setUnresolvedEquipmentCommand(null);
+      setCurrentInventoryPage(null);
+      pendingSnapshotVersion.current = confirmedPlayerVersion;
       await refreshEquipmentInventory();
-      if (!equipmentSessionMatches()) return;
-      const receivedPlayerState = await gameSessionClient.request('/v1/game/state');
-      if (equipmentSessionMatches()) {
-        gameSessionClient.accept(receivedPlayerState);
-        setCurrentEquipmentNotice({key:'equipment.saved'});
-      }
+      if (equipmentSessionMatches()) setCurrentEquipmentNotice({key: EQUIPMENT_SAVED_NOTICE});
     } catch (currentRequestError) {
-      if (!equipmentSessionMatches()) return;
-      setCurrentEquipmentNotice(currentRequestError as Error);
-      if (!equipmentChangeConfirmed && (!(currentRequestError instanceof ApiError) || currentRequestError.status >= 500)) {
-        setUnresolvedEquipmentCommand(currentLoadoutCommand);
-      } else {
-        setUnresolvedEquipmentCommand(null);
-        try {await refreshEquipmentInventory();} catch (currentRefreshError) {if (equipmentSessionMatches()) setCurrentEquipmentNotice(currentRefreshError as Error);}
-      }
-    } finally {equipmentRequestActive.current = false; if (equipmentSessionMatches()) setEquipmentRequestPending(false);}
+      if (equipmentSessionMatches()) setCurrentEquipmentNotice(currentRequestError as Error);
+    } finally {
+      equipmentRequestActive.current = false;
+      if (equipmentSessionMatches()) setEquipmentRequestPending(false);
+    }
   }
   function selectEquipmentInstance(currentInstanceEntry: EquipmentInstanceEntry | null) {
     if (!currentInventoryPage || unresolvedEquipmentCommand) return;

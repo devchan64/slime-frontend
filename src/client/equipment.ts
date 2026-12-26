@@ -1,7 +1,10 @@
+import type {Client} from './api';
+import {GAME_STATE_PATH} from './travelContract';
 import {LocalizedError} from './notice';
 
 import {EQUIPMENT_SLOT_NAMES,LOADOUT_SLOT_NAMES} from './equipment-validation.mjs';
 export {EQUIPMENT_SLOT_NAMES,LOADOUT_SLOT_NAMES,parseEquipmentInventory,formatEquipmentItemName} from './equipment-validation.mjs';
+const EQUIPMENT_SYNC_FAILED = 'equipment.syncFailed';
 export type EquipmentSlotName = typeof LOADOUT_SLOT_NAMES[number];
 type StoredEquipmentSlot = typeof EQUIPMENT_SLOT_NAMES[number];
 export type EquipmentInstanceEntry = {
@@ -42,4 +45,28 @@ export function mergeEquipmentInventoryPages(previousInventoryPage: EquipmentInv
 
 export function formatEquipmentDifference(currentBonusDifference: number) {
   return currentBonusDifference >= 0 ? `+${currentBonusDifference}` : String(currentBonusDifference);
+}
+
+// 장착 확정 후에는 상태 조회만 재시도한다. 다른 세션이나 확정 버전보다 오래된 응답을 적용하지 않는다.
+export async function refreshEquipmentSnapshot(
+  gameSessionClient: Pick<Client, 'request' | 'accept' | 'state'>,
+  confirmedPlayerVersion: number,
+  equipmentSessionMatches: () => boolean,
+): Promise<boolean> {
+  const originalPlayerState = gameSessionClient.state;
+  if (!originalPlayerState || !equipmentSessionMatches()) return false;
+  try {
+    const receivedPlayerState = await gameSessionClient.request(GAME_STATE_PATH);
+    if (!equipmentSessionMatches()) return false;
+    if (receivedPlayerState?.me?.id !== originalPlayerState.me.id
+        || receivedPlayerState.generation !== originalPlayerState.generation
+        || !Number.isSafeInteger(receivedPlayerState.me.version)
+        || receivedPlayerState.me.version < confirmedPlayerVersion) {
+      throw new LocalizedError(EQUIPMENT_SYNC_FAILED);
+    }
+    gameSessionClient.accept(receivedPlayerState);
+    return equipmentSessionMatches();
+  } catch {
+    throw new LocalizedError(EQUIPMENT_SYNC_FAILED);
+  }
 }
