@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 const {outputFiles} = await build({entryPoints:['src/ui/battleSelection.ts'], bundle:true, write:false, format:'esm', platform:'node'});
-const {findLivingBattleUnitAt, defaultBattleMode, singleAttackTarget, availableSkillAction} = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
+const {resolveConfirmedAction, findLivingBattleUnitAt, defaultBattleMode, singleAttackTarget, availableSkillAction} = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
 test('지도 표시 경로는 서버의 최대 걸음까지만 그리며 요청 원본을 유지한다', async () => {
   const bundledMovementModule = await build({entryPoints:['src/client/battleMovement.ts'],bundle:true,write:false,format:'esm'});
   const {reachableBattlePath} = await import('data:text/javascript;base64,'+Buffer.from(bundledMovementModule.outputFiles[0].text).toString('base64'));
@@ -128,4 +128,15 @@ test('기본 공격 AP만 부족할 때는 검술 대상에 진입하고 무기 
   currentBattleState.tactics.attackBlocker = 'WEAPON_BROKEN';
   assert.equal(defaultBattleMode(currentBattleState,'hero'), 'MOVE');
   assert.equal(singleAttackTarget(currentBattleState), null);
+});
+
+test('확인 시 유효한 대상과 행동만 명령으로 바꾸고 이동에는 과거 대상이 남지 않는다', () => {
+  const selectedAttackInput = {mode: 'ATTACK', canAct: true, targetId: 'enemy', actionId: 'slash'};
+  assert.deepEqual(resolveConfirmedAction(selectedAttackInput), {type: 'SKILL', targetId: 'enemy', actionId: 'slash'});
+  assert.deepEqual(resolveConfirmedAction({...selectedAttackInput, actionId: null}), {type: 'ATTACK', targetId: 'enemy'});
+  assert.equal(resolveConfirmedAction({...selectedAttackInput, targetId: undefined}), null);
+  assert.equal(resolveConfirmedAction({...selectedAttackInput, canAct: false}), null);
+  assert.equal(resolveConfirmedAction({...selectedAttackInput, mode: 'MOVE', hasMove: false}), null);
+  assert.deepEqual(resolveConfirmedAction({...selectedAttackInput, mode: 'MOVE', hasMove: true}), {type: 'MOVE'});
+  assert.deepEqual(resolveConfirmedAction({...selectedAttackInput, mode: 'END_TURN'}), {type: 'END_TURN'});
 });

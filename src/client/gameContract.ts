@@ -34,7 +34,13 @@ export const GAME_ERROR_CODE = {
   idleDisconnected: 'IDLE_DISCONNECTED',
 } as const;
 
+export const ACTIVE_BATTLE_STATUS = 'ACTIVE';
+export const PHYSICAL_ACTIVITY_SKILL = 'physical_activity';
+
 export const BATTLE_ACTION_TYPE = {
+  guard: 'GUARD',
+  endTurn: 'END_TURN',
+  surrender: 'SURRENDER',
   ready: 'READY',
   move: 'MOVE',
   attack: 'ATTACK',

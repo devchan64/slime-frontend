@@ -1,6 +1,6 @@
-import {type BattleOverlayMode, BATTLE_ACTION_TYPE} from '../client/gameContract';
+import {type BattleOverlayMode, ACTIVE_BATTLE_STATUS, PHYSICAL_ACTIVITY_SKILL, BATTLE_ACTION_TYPE} from '../client/gameContract';
 import {reachableBattlePath} from '../client/battleMovement';
-import {AP_BATTLE_VERSION, attackHint, battleAttackOptions, LONGSWORD_SKILL_IDS, resolveBattleAttack} from '../client/battleAttacks';
+import {AP_BATTLE_VERSION, attackHint, battleAttackOptions, LONGSWORD_SKILL_IDS, selectBattleAttack} from '../client/battleAttacks';
 import {SkillDefenseNotice} from './SkillActionProgression';
 import {GameOptionSwitch} from './GameOptionSwitch';
 import { turnPlaque, PLAQUE_HEIGHT } from "@slime/engine/battle/turnPlaque";
@@ -18,7 +18,7 @@ import { BattleActionPoints } from "./BattleActionPoints";
 import { healthDisplay } from "../game/terrain/healthDisplay";
 import { TerrainLegend } from "./TerrainLegend";
 import { useEffect, useRef, useState } from "preact/hooks";
-import { findLivingBattleUnitAt, defaultBattleMode, singleAttackTarget, availableSkillAction, type BattleMode } from "./battleSelection";
+import { resolveConfirmedAction, findLivingBattleUnitAt, defaultBattleMode, singleAttackTarget, availableSkillAction, type BattleMode } from "./battleSelection";
 import type { Battle, Position } from "../client/types";
 
 type Mode = BattleMode;
@@ -121,11 +121,11 @@ export function BattlePanel({ me, battle, actor, selected, disabled, select, exe
   const [skillsOpen, setSkillsOpen] = useState(false);
   const [selectedAttackId, setSelectedAttackId] = useState<string | null>(null);
   const availableAttackOptions = battleAttackOptions(battle);
-  const activeAttackOption = resolveBattleAttack(battle,selectedAttackId);
+  const activeAttackOption = selectBattleAttack(availableAttackOptions, selectedAttackId);
   const currentAttackTargets = activeAttackOption.targets;
   const showAttackOptions = availableAttackOptions.some(currentAttackOption => currentAttackOption.actionId !== null);
   const menuSkillIdentifiers = (me.battleSkillLoadout ?? []).filter(currentSkillId => !LONGSWORD_SKILL_IDS.includes(currentSkillId) &&
-    (currentSkillId !== 'physical_activity' || currentOwnedUnit?.basicAttackAvailable !== false));
+    (currentSkillId !== PHYSICAL_ACTIVITY_SKILL || currentOwnedUnit?.basicAttackAvailable !== false));
   const [selectedSkill, setSelectedSkill] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
   useEffect(() => { setConfirming(false); setSurrenderDialogOpen(false); }, [battle.id, battle.turnId, battle.version, battle.status]);
@@ -135,7 +135,7 @@ export function BattlePanel({ me, battle, actor, selected, disabled, select, exe
   };
   const canActNow = !currentAutomaticEnabled && battle.tactics.canAct && battle.order[battle.index] === actor;
   const [selectedActionIdentifier, setSelectedActionIdentifier] = useState<string | null>(null);
-  const overlayMode = !canActNow || disabled || battle.status !== "ACTIVE" ? null
+  const overlayMode = !canActNow || disabled || battle.status !== ACTIVE_BATTLE_STATUS ? null
     : skillsOpen ? (selectedActionIdentifier ? BATTLE_ACTION_TYPE.skill : null)
     : mode === BATTLE_ACTION_TYPE.move || mode === BATTLE_ACTION_TYPE.attack ? mode : null;
   const overlayAction = skillsOpen ? selectedActionIdentifier : activeAttackOption.actionId;
@@ -149,7 +149,7 @@ export function BattlePanel({ me, battle, actor, selected, disabled, select, exe
   }, [battle.id, battle.turnId, battle.moved, battle.acted, apBattle ? battle.version : null, canActNow, battle.status]);
   useEffect(() => {
     setIdleNotice(false);
-    if (!canActNow || disabled || battle.status !== "ACTIVE") return;
+    if (!canActNow || disabled || battle.status !== ACTIVE_BATTLE_STATUS) return;
     return watchTurnIdle(document, setIdleNotice);
   }, [battle.id, battle.turnId, battle.status, canActNow, disabled]);
   const chooseMode = (next: Mode) => {
@@ -158,7 +158,7 @@ export function BattlePanel({ me, battle, actor, selected, disabled, select, exe
     const automaticTarget = next === BATTLE_ACTION_TYPE.attack ? singleAttackTarget(battle) : null;
     select(automaticTarget);
     setMode(next);
-    setConfirming(next === "END_TURN");
+    setConfirming(next === BATTLE_ACTION_TYPE.endTurn);
   };
   if (battle.status === "PREPARING") return <section class="card">
     <BorrowedExclusionNotice currentExcludedEntries={battle.excludedBorrowedParticipants ?? []}/>
@@ -178,7 +178,7 @@ export function BattlePanel({ me, battle, actor, selected, disabled, select, exe
   const own = !currentAutomaticEnabled && battle.tactics.canAct && current?.id === actor;
   const attackHintKey = attackHint(battle, currentAttackTargets.length > 0);
   const attackMessage = currentAutomaticEnabled ? t('battle.automaticActiveHelp') : attackHintKey && t(attackHintKey);
-  const apExhausted = own && battle.status === "ACTIVE" && !!current && (actionPoints(current)?.value ?? 1) <= 0;
+  const apExhausted = own && battle.status === ACTIVE_BATTLE_STATUS && !!current && (actionPoints(current)?.value ?? 1) <= 0;
   const move = battle.tactics.moves.find(m => same(m.position, selected));
   const currentSelectedBlocked = selected !== null && battle.blocked.some(currentBlockedPosition => same(currentBlockedPosition, selected));
   const currentSelectedTerrain = battle.field.cells?.find(currentTerrainCell => same(currentTerrainCell, selected))?.terrain;
@@ -200,8 +200,13 @@ export function BattlePanel({ me, battle, actor, selected, disabled, select, exe
   const currentMoveCostLabel = formatMoveCostLabel();
   const target = findLivingBattleUnitAt(battle, selected);
   const attack = currentAttackTargets.find(a => a.targetId === target?.id);
-  const valid = own && mode !== null && (mode === BATTLE_ACTION_TYPE.move ? !!move : mode === BATTLE_ACTION_TYPE.attack ? !!attack && attackHintKey === null : true);
-  const automaticAllyTurn = battle.status === 'ACTIVE' && current?.side === 'ally' && current.id !== actor && current.automaticPlay === true;
+  const confirmedBattleAction = resolveConfirmedAction({
+    mode, canAct: own, hasMove: !!move,
+    targetId: attackHintKey === null ? attack?.targetId : undefined,
+    actionId: activeAttackOption.actionId,
+  });
+  const valid = confirmedBattleAction !== null;
+  const automaticAllyTurn = battle.status === ACTIVE_BATTLE_STATUS && current?.side === 'ally' && current.id !== actor && current.automaticPlay === true;
   const actionConfirmationVisible = !surrenderDialogOpen && confirming && valid && mode !== null;
   const slottedSkill = selectedSkill && menuSkillIdentifiers.includes(selectedSkill) ? selectedSkill : null;
   const skillAction = availableSkillAction(battle, actor, slottedSkill, slottedSkill ? me.skills[slottedSkill] : 0);
@@ -223,7 +228,7 @@ export function BattlePanel({ me, battle, actor, selected, disabled, select, exe
         <strong>{player.name}</strong><span>HP {player.hp} / {player.maxHp}</span>
         <progress value={player.hp} max={player.maxHp} aria-label={t('battle.healthLabel', {name:player.name})} />
       </div>}
-    {apBattle && currentOwnedUnit && battle.status === 'ACTIVE' && (
+    {apBattle && currentOwnedUnit && battle.status === ACTIVE_BATTLE_STATUS && (
       <GameOptionSwitch label={t('battle.automaticSwitchLabel')} checked={currentAutomaticEnabled}
         title={t('battle.automaticManualHelp')}
         disabled={disabled || (!currentAutomaticEnabled && isHealthDepleted(currentOwnedUnit))}
@@ -251,8 +256,8 @@ export function BattlePanel({ me, battle, actor, selected, disabled, select, exe
     <div class="battle-skill-column"><button class="secondary" disabled={disabled || !own || (!menuSkillIdentifiers.length && !!me.battleSkillLoadout?.length)}
       aria-expanded={skillsOpen} aria-controls="battle-skill-selection" onClick={() => { setSkillsOpen(!skillsOpen); setConfirming(false); }}>{t("battle.skills")}</button></div>
     </div>
-    <div class="battle-end-column"><button class={`${mode === "END_TURN" ? "" : "secondary"}${apExhausted ? " battle-end-suggested" : ""}`}
-      aria-pressed={mode === "END_TURN"} disabled={disabled || !own} onClick={() => chooseMode("END_TURN")}>{t('battle.endTurn')}</button></div>
+    <div class="battle-end-column"><button class={`${mode === BATTLE_ACTION_TYPE.endTurn ? "" : "secondary"}${apExhausted ? " battle-end-suggested" : ""}`}
+      aria-pressed={mode === BATTLE_ACTION_TYPE.endTurn} disabled={disabled || !own} onClick={() => chooseMode(BATTLE_ACTION_TYPE.endTurn)}>{t('battle.endTurn')}</button></div>
     <div class="battle-submit-row">
       <button class="secondary battle-surrender" disabled={disabled} aria-haspopup="dialog"
         onClick={() => { setConfirming(false); setSurrenderDialogOpen(true); }}>{t('battle.surrender')}</button>
@@ -270,7 +275,7 @@ export function BattlePanel({ me, battle, actor, selected, disabled, select, exe
       })}</div>
       {!menuSkillIdentifiers.length && <p>{t("battle.noSlottedSkills")}</p>}
       {selectedSkill && menuSkillIdentifiers.includes(selectedSkill) && <p>{localizedSkill(me.skillDefinitions![selectedSkill], locale).description}</p>}
-      {slottedSkill === "physical_activity" ? <>
+      {slottedSkill === PHYSICAL_ACTIVITY_SKILL ? <>
         <p role="status">{t("battle.basicAttackSkillHelp")}</p>
         <button disabled={disabled || !skillAction} onClick={() => { if (skillAction) chooseMode(skillAction); }}>{t("battle.attack")}</button>
       </> : <BattleSkillActionPanel selectedActionIdentifier={selectedActionIdentifier} setSelectedActionIdentifier={setSelectedActionIdentifier} key={`${battle.id}:${battle.version}:${slottedSkill}`} currentBattleState={battle}
@@ -379,22 +384,23 @@ export function BattlePanel({ me, battle, actor, selected, disabled, select, exe
   {surrenderDialogOpen && <BattleConfirmation
     title={t('battle.confirmSurrender')} summary={t('battle.surrenderConfirmation')}
     disabled={disabled} close={() => setSurrenderDialogOpen(false)}
-    confirm={() => { setSurrenderDialogOpen(false); execute("SURRENDER"); }} />}
+    confirm={() => { setSurrenderDialogOpen(false); execute(BATTLE_ACTION_TYPE.surrender); }} />}
   {actionConfirmationVisible && mode && <BattleConfirmation
     title={t('battle.confirmAction',{action:mode === BATTLE_ACTION_TYPE.attack && activeAttackOption.name ? activeAttackOption.name : t(LABELS[mode])})}
     summary={mode === BATTLE_ACTION_TYPE.move && move ? currentRouteSummary + currentMoveCostLabel + " " + moveTargetSummary
       : mode === BATTLE_ACTION_TYPE.attack && target && attack ? `${target.name}${intercepted(attack.actualTargetId)} · ${t('battle.expectedDamage',{damage:formatDamageRange(attack)})}` + (attack.apCost !== undefined && current?.ap !== undefined ? ' · ' + t('battle.apPreview',{cost:attack.apCost,remaining:current.ap-attack.apCost}) : '')
       : apBattle ? endTurnSummary : battle.acted ? t('battle.endNoGuard') : t('battle.endWithGuard')}
-    confirmButtonLabel={apBattle && mode === "END_TURN" ? t('battle.plainEndTurn') : undefined}
+    confirmButtonLabel={apBattle && mode === BATTLE_ACTION_TYPE.endTurn ? t('battle.plainEndTurn') : undefined}
     alternateButtonLabel={t('battle.guardEndTurn', guardCostValues)}
     alternateActionDetail={currentActionCosts.canGuard ? t('battle.guardEndDetail') : t('battle.guardEndDisabledDetail', guardCostValues)}
     alternateActionDisabled={!currentActionCosts.canGuard}
-    alternateConfirmAction={apBattle && mode === "END_TURN" ? () => { setConfirming(false); execute("GUARD"); } : undefined}
+    alternateConfirmAction={apBattle && mode === BATTLE_ACTION_TYPE.endTurn ? () => { setConfirming(false); execute(BATTLE_ACTION_TYPE.guard); } : undefined}
     disabled={disabled || !valid} close={() => setConfirming(false)}
-    confirm={() => { setConfirming(false);
-      // 공격 메뉴에서 롱소드 검술 동작을 선택하고 서버의 동작별 비용과 피해 판정을 그대로 사용한다.
-      if (mode === BATTLE_ACTION_TYPE.attack && activeAttackOption.actionId) execute(BATTLE_ACTION_TYPE.skill,target?.id,activeAttackOption.actionId);
-      else execute(mode, mode === BATTLE_ACTION_TYPE.attack ? target?.id : undefined); }} />}
+    confirm={() => {
+      if (disabled || !confirmedBattleAction) return;
+      setConfirming(false);
+      execute(confirmedBattleAction.type, confirmedBattleAction.targetId, confirmedBattleAction.actionId);
+    }} />}
   </>;
 }
 

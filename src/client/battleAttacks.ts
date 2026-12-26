@@ -21,7 +21,10 @@ export function battleAttackOptions(currentBattleState: Battle) {
 }
 
 export function resolveBattleAttack(currentBattleState: Battle, selectedAttackId: string | null) {
-  const availableAttackOptions = battleAttackOptions(currentBattleState);
+  return selectBattleAttack(battleAttackOptions(currentBattleState), selectedAttackId);
+}
+
+export function selectBattleAttack(availableAttackOptions: ReturnType<typeof battleAttackOptions>, selectedAttackId: string | null) {
   return availableAttackOptions.find(currentAttackOption => currentAttackOption.actionId === selectedAttackId && currentAttackOption.targets.length)
     ?? availableAttackOptions.find(currentAttackOption => currentAttackOption.targets.length)
     ?? availableAttackOptions[0] ?? {actionId:null,name:null,targets:[]};
