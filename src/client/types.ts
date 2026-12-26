@@ -28,6 +28,8 @@ export type Unit = Appearance & {
   basicAttackAvailable?: boolean;
   npcRole?: 'guildNovice';
   storyOpponent?: boolean;
+  ward?: boolean;
+  dangerCells?: Position[];
   storyCompanion?: string;
   storyCombatRole?: 'defender' | 'attacker' | 'guardOnly' | 'combatant';
   automaticPlay?: boolean;

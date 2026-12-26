@@ -273,3 +273,6 @@ releaseDistance: Protection ended out of range
 releaseDown: Protection ended due to incapacitation
 releaseFinished: Protection ended with battle
 depotFloorHelp: "The grid on the wooden floor marks the battle area. Select Move to highlight reachable tiles in teal."
+
+wardActive: 'Destroy the ward to reduce Serk’s defense.'
+nextSwing: 'On his next action, Serk will strike one marked red tile. {cells}'

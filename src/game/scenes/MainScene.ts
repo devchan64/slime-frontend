@@ -186,6 +186,10 @@ const MEADOW_WIND_TEXTURE = 'field-route-meadow-wind';
 const MAP_CANVAS_SELECTOR = '.canvas-wrap';
 const OPEN_DIALOG_SELECTOR = 'dialog[open]';
 const EXPLICIT_OBSTACLE_LAYOUT = 'explicit';
+const TARGET_MARKER_TEXTURE = 'battle-target-marker';
+const PLAQUE_LEADER = 'turnPlaqueLeader';
+const PLAQUE_POSITION = 'battlePosition';
+const PLAQUE_MARKER = 'targetMarker';
 const ACTOR_SELECTION_KEY = 'actorSelectionIdentifier';
 const BATTLE_MOTION_PREFIX = 'battle:';
 const ENEMY_BATTLE_SIDE = 'enemy';
@@ -283,6 +287,35 @@ export class MainScene extends Phaser.Scene {
   private actorRenderObjects = new Set<Phaser.GameObjects.GameObject>();
   private actorRenderContext = "";
   private actorEntries: ActorEntry<Phaser.GameObjects.GameObject[]>[] = [];
+
+  private drawWard(position: Position, rank: number, motionKey: string, completed: boolean) {
+    const point = this.project(position);
+    const graphic = this.add.graphics(point).setDepth(this.depth(position) + TERRAIN_DEPTH.overlay);
+    graphic.fillStyle(0x101922, 0.6).fillEllipse(0, 0, 44, 19);
+    graphic.fillStyle(0x605347).fillRect(-17, -12, 34, 12);
+    graphic.fillStyle(0xcfa873).fillRect(-19, -14, 38, 4);
+    graphic.lineStyle(3, 0x6c5546).strokeCircle(0, -29, 16);
+    graphic.lineStyle(2, 0xffd891).strokeCircle(0, -29, 13);
+    graphic.fillStyle(0xff785c).fillTriangle(0, -40, 7, -29, -7, -29)
+      .fillTriangle(0, -18, 7, -29, -7, -29);
+    if (rank > 0) {
+      const object = this.drawTurnPlaque(position, rank, point.x, point.y - 46, completed);
+      this.movingObjects.push({key: motionKey, object, x: object.x, y: object.y, depth: object.depth});
+    }
+  }
+
+  private drawTurnPlaque(pos: Position, rank: number, x: number, y: number, completed: boolean) {
+    const highlighted = this.selected?.column === pos.column && this.selected?.row === pos.row;
+    const plaque = turnPlaque(rank, highlighted);
+    if (!this.textures.exists(plaque.key)) this.textures.addCanvas(plaque.key, plaque.canvas);
+    const leader = this.add.graphics().setDepth(this.annotationDepth());
+    const targetMarker = highlighted && this.battleReview ? this.add.image(x, y, TARGET_MARKER_TEXTURE)
+      .setOrigin(CENTER, 1).setVisible(false).setDepth(this.annotationDepth() + ACTOR_DEPTH.labelOffset * 2) : undefined;
+    return this.add.image(x, y, plaque.key).setData(PLAQUE_MARKER, targetMarker).setOrigin(CENTER, 1)
+      .setAlpha(completed && !highlighted ? 0.82 : 1).setData(PLAQUE_LEADER, leader).setData(PLAQUE_POSITION, pos)
+      .setDepth(this.annotationDepth() + ACTOR_DEPTH.labelOffset);
+  }
+
   private queueBattleActors(currentBattleState: NonNullable<State['battle']>, currentPlayerId: string) {
     const currentTurnOrder = currentBattleState.order;
     const currentTurnIndex = currentBattleState.index;
@@ -290,17 +323,23 @@ export class MainScene extends Phaser.Scene {
       leftBattleUnit.position.row + leftBattleUnit.position.column - rightBattleUnit.position.row - rightBattleUnit.position.column);
     for (const currentBattleUnit of sortedBattleUnits) {
       if (isHealthDepleted(currentBattleUnit)) continue;
-      const isLocalPlayer = currentBattleUnit.id === currentPlayerId;
       const unitTurnIndex = currentTurnOrder.indexOf(currentBattleUnit.id);
+      const motionKey = `${BATTLE_MOTION_PREFIX}${currentBattleUnit.id}`;
+      const completed = unitTurnIndex < currentTurnIndex;
+      if (currentBattleUnit.ward) {
+        this.drawWard(currentBattleUnit.position, unitTurnIndex + 1, motionKey, completed);
+        continue;
+      }
+      const isLocalPlayer = currentBattleUnit.id === currentPlayerId;
       this.queueSceneActor(currentBattleUnit.id, {
         position: currentBattleUnit.position,
         color: currentBattleUnit.side === ENEMY_BATTLE_SIDE ? COLORS.enemy : isLocalPlayer ? COLORS.player : COLORS.other,
         label: isLocalPlayer ? undefined : currentBattleUnit.name,
         active: currentBattleUnit.id === currentTurnOrder[currentTurnIndex],
         rank: unitTurnIndex + 1,
-        completed: unitTurnIndex < currentTurnIndex,
+        completed,
         appearance: battleMonsterAppearance(currentBattleUnit),
-        motionKey: `${BATTLE_MOTION_PREFIX}${currentBattleUnit.id}`,
+        motionKey,
         actorWorldFacing: currentBattleUnit.facing,
         storyCompanion: battleCompanionId(currentBattleUnit),
       });
@@ -665,7 +704,7 @@ export class MainScene extends Phaser.Scene {
         item.object.setScale(pixel);
         if (this.state?.battle) labels.push(item.object);
       }
-      const leader = item.object.getData("turnPlaqueLeader") as Phaser.GameObjects.Graphics | undefined;
+      const leader = item.object.getData(PLAQUE_LEADER) as Phaser.GameObjects.Graphics | undefined;
       if (leader) {
         const badge = item.object;
         badge.setScale(pixel / PLAQUE_RESOLUTION);
@@ -678,8 +717,8 @@ export class MainScene extends Phaser.Scene {
         badge.setPosition(x, bottom);
         placed.push({ x, y: bottom, halfWidth });
         leader.clear();
-        const position = badge.getData("battlePosition") as Position;
-        const marker = badge.getData("targetMarker") as Phaser.GameObjects.Image | undefined;
+        const position = badge.getData(PLAQUE_POSITION) as Position;
+        const marker = badge.getData(PLAQUE_MARKER) as Phaser.GameObjects.Image | undefined;
         if (marker) {
           const tip = bottom - (PLAQUE_HEIGHT + 4 + 2 * Math.sin(now / 220)) * pixel;
           marker.setVisible(this.targetCells.has(`${position.column},${position.row}`))
@@ -809,7 +848,7 @@ export class MainScene extends Phaser.Scene {
   preload() {
     loadTacticalAtlas(this);
     this.load.spritesheet(SELECTION_RIPPLE_KEY, selectionRippleSheetSource, { frameWidth: 192, frameHeight: 96 });
-    this.load.image("battle-target-marker", targetMarkerSource);
+    this.load.image(TARGET_MARKER_TEXTURE, targetMarkerSource);
     this.load.image(FIELD_FOOTPRINT_TEXTURE, footprintSource);
     this.load.spritesheet(MEADOW_WIND_TEXTURE, meadowWindSheetSource, { frameWidth: 96, frameHeight: 56 });
     this.load.image('safe-terrain-firefly-swarm',TERRAIN_FIREFLY_SHEET_SOURCE);
@@ -1496,6 +1535,8 @@ export class MainScene extends Phaser.Scene {
     const hasTexturedSurface = !currentGameState.battle || !!currentGameState.battle.field.cells;
     const blocked = currentGameState.battle?.blocked || currentGameState.map.blocked;
     const attackCells = new Set(targetUnits.keys());
+    const dangerCells = new Set(currentGameState.battle?.units.flatMap(unit =>
+      (unit.dangerCells ?? []).map(battleCellKey)));
     this.targetRings = [];
     this.targetCells = attackCells;
     this.targetGlow = undefined;
@@ -1503,7 +1544,7 @@ export class MainScene extends Phaser.Scene {
     const currentAllySpawnKeys=new Set(this.battleSpawnRegionsVisible?(currentGameState.battle?.field.allySpawns??[]).map(currentSpawnPosition=>`${currentSpawnPosition.column},${currentSpawnPosition.row}`):[]);
     const currentEnemySpawnKeys=new Set(this.battleSpawnRegionsVisible?(currentGameState.battle?.field.enemySpawns??[]).map(currentSpawnPosition=>`${currentSpawnPosition.column},${currentSpawnPosition.row}`):[]);
     for (const {column,row} of overlayCells(currentGameState,hasTexturedSurface,this.selected,
-      [...(currentGameState.battle && this.battleMode === BATTLE_ACTION_TYPE.move ? [blockedKeys] : []),reachableBattleCells,previewPath,arrivalRange,arrivalTargets,conditionalTargetCells,attackCells,currentAllySpawnKeys,currentEnemySpawnKeys])) {
+      [...(currentGameState.battle && this.battleMode === BATTLE_ACTION_TYPE.move ? [blockedKeys] : []),reachableBattleCells,previewPath,arrivalRange,arrivalTargets,conditionalTargetCells,attackCells,dangerCells,currentAllySpawnKeys,currentEnemySpawnKeys])) {
         const point = this.project({ column, row });
         const g = this.add.graphics().setDepth(this.depth({column,row}) + TERRAIN_DEPTH.overlay);
         const wall = blockedKeys.has(`${column},${row}`);
@@ -1594,6 +1635,10 @@ export class MainScene extends Phaser.Scene {
           }
           g.lineStyle(MOVE_OVERLAY.arrivalWidth, ARRIVAL_COLOR, 0.72);
           g.strokePoints(inset, true);
+        }
+        if (dangerCells.has(cellKey)) {
+          g.fillStyle(0xd52b23, 0.54).fillPoints(this.points(polygon), true);
+          g.lineStyle(3, 0xffaf83, 1).strokePoints(this.points(polygon), true);
         }
         const targetUnit = targetUnits.get(cellKey);
         if (targetUnit) {
@@ -2122,17 +2167,8 @@ export class MainScene extends Phaser.Scene {
     if (currentFieldCombatIndicator && !this.state?.battle)
       createFieldCombatIndicator(this, p, height, this.annotationDepth(), currentFieldCombatIndicator);
     if (rank !== undefined) {
-      const highlighted = this.selected?.column === pos.column && this.selected?.row === pos.row;
-      // 행동 선택 레이어와 별개로 유닛의 이동 및 턴 전환을 따라간다.
       if (active) drawActiveTurnRing(this,p,size,this.currentTileDimensions);
-      const plaque = turnPlaque(rank, highlighted);
-      if (!this.textures.exists(plaque.key)) this.textures.addCanvas(plaque.key, plaque.canvas);
-      const leader = this.add.graphics().setDepth(this.annotationDepth());
-      const targetMarker = highlighted && this.battleReview ? this.add.image(p.x, p.y, "battle-target-marker")
-        .setOrigin(CENTER, 1).setVisible(false).setDepth(this.annotationDepth() + ACTOR_DEPTH.labelOffset * 2) : undefined;
-      this.add.image(p.x, turnNumberY(image), plaque.key).setData("targetMarker", targetMarker).setOrigin(CENTER, 1)
-        .setAlpha(completed && !highlighted ? 0.82 : 1).setData("turnPlaqueLeader", leader).setData("battlePosition", pos)
-        .setDepth(this.annotationDepth() + ACTOR_DEPTH.labelOffset);
+      this.drawTurnPlaque(pos, rank, p.x, turnNumberY(image), completed);
     }
     if (label && !appearance) {
       // 전투에서는 머리 위 순번과 겹치지 않도록 발밑에 이름을 둔다.

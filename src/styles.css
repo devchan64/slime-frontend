@@ -839,6 +839,12 @@ body.battle-preview-shell .preview-hud { display: contents; }
 .battle-help-card .battle-status-details .battle-status { padding: 0; }
 .battle-help-card .battle-records { border-top: 1px solid var(--border); }
 /* 행동 선택·확정·기권은 한 행에 모으고 폭이 부족할 때만 줄바꿈한다. */
+.battle-control-card .battle-action-hint.battle-danger {
+  border-left: 3px solid #ff9476;
+  background: #4a2225;
+  color: #ffe6cb;
+  padding: 6px 10px;
+}
 .battle-control-card .battle-control-heading { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; margin-bottom: 8px; }
 .battle-control-card .battle-control-heading h3 { margin: 0; font-size: var(--ui-font-body); }
 .battle-control-card .battle-control-heading .battle-step { display: block; margin: 0; padding: 0; font-size: 12px; }
