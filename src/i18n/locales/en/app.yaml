@@ -241,6 +241,7 @@ snapshotTitle: "Save slots"
 snapshotauto: "Logout autosave"
 snapshotmanual1: "Manual save 1"
 snapshotmanual2: "Manual save 2"
+snapshotInvalid: Invalid save history. Refresh to check again.
 snapshotUncertain: Could not confirm the result. Check the save history before trying again.
 snapshotRefreshFailed: Request confirmed. Refresh to see the updated save history.
 snapshotSeasonChanged: "Your character story has changed. Sign in again."

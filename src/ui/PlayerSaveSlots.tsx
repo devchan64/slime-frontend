@@ -3,24 +3,18 @@ import type {Client} from '../client/api';
 import {matchesSaveSeason} from '../client/protagonist';
 import {LocalizedError, noticeText} from '../client/notice';
 import {useTranslation} from '../i18n';
+import {
+  AUTOMATIC_SAVE_SLOT, PLAYER_SAVE_SLOTS, SAVE_SEASON_CHANGED, parseSaveSlotCollection,
+  type PlayerSaveCollection, type SaveSlotName,
+} from '../client/playerSaveSlots';
 
-const AUTOMATIC_SAVE_SLOT = 'auto';
-const PLAYER_SAVE_SLOTS = [AUTOMATIC_SAVE_SLOT, 'manual1', 'manual2'] as const;
 const PLAYER_SAVE_PATH = '/v2/players/me/save-slots';
 const RESTORE_REQUEST_SUFFIX = '/restore-requests';
 const SAVE_SLOT_ACTION = {save:'save', request:'request'} as const;
 const SLOT_NOTICE_KEY = {
-  seasonChanged:'app.snapshotSeasonChanged',
   refreshFailed:'app.snapshotRefreshFailed',
   uncertain:'app.snapshotUncertain',
 } as const;
-type SaveSlotName = typeof PLAYER_SAVE_SLOTS[number];
-type PlayerSaveRecord = {slot:SaveSlotName;revision:string;savedAt:number;
-  player:{name:string;coins:number;cp:number;sp:number;hp:number;fp:number;attributes:Record<string,number>;
-    skills:Record<string,number>;materials:Record<string,number>|null;position:{column:number;row:number};lastMapId:string};
-  equipment:string[];storedRewards:number};
-type RestoreReviewRecord = {slot:SaveSlotName;revision:string;savedAt:number;requestedAt:number;status:'PENDING'|'APPROVED'|'REJECTED'};
-type PlayerSaveCollection = {seasonId?:string;slots:PlayerSaveRecord[];requests:RestoreReviewRecord[]};
 type SaveSlotAction = {slot:SaveSlotName;revision:string|null;action:typeof SAVE_SLOT_ACTION[keyof typeof SAVE_SLOT_ACTION]};
 
 export function PlayerSaveSlots({client,seasonId}:{client:Client;seasonId?:string}) {
@@ -89,13 +83,11 @@ export function PlayerSaveSlots({client,seasonId}:{client:Client;seasonId?:strin
       }
       const receivedSlotCollection = await client.request(PLAYER_SAVE_PATH);
       if (!matchesSlotSession()) return;
-      if (!matchesSaveSeason(seasonId, receivedSlotCollection.seasonId)) {
-        throw new LocalizedError(SLOT_NOTICE_KEY.seasonChanged);
-      }
-      setSavedCollection(receivedSlotCollection);
+      setSavedCollection(parseSaveSlotCollection(receivedSlotCollection, seasonId));
     } catch (slotReadError) {
       if (!matchesSlotSession() || slotChangeError) return;
-      const confirmedChangeReadFailed = selectedSlotAction && !(slotReadError instanceof LocalizedError);
+      const saveSeasonChanged = slotReadError instanceof LocalizedError && slotReadError.key === SAVE_SEASON_CHANGED;
+      const confirmedChangeReadFailed = selectedSlotAction && !saveSeasonChanged;
       setSlotActionError(confirmedChangeReadFailed ? new LocalizedError(SLOT_NOTICE_KEY.refreshFailed) : slotReadError as Error);
     } finally {
       pendingSlotRequest.current = false;
@@ -120,14 +112,14 @@ export function PlayerSaveSlots({client,seasonId}:{client:Client;seasonId?:strin
     {slotActionError&&<p role="alert">{noticeText(slotActionError,locale,t)}</p>}
     {savedCollection && PLAYER_SAVE_SLOTS.map(slot=>{
       const record=savedCollection.slots.find(entry=>entry.slot===slot);
-      const alreadyRequested=record&&savedCollection.requests.some(entry=>entry.revision===record.revision);
+      const alreadyRequested=record&&savedCollection.requests.some(entry=>entry.revision.toLowerCase()===record.revision.toLowerCase());
       return <section key={slot} class="save-slot-card"><h3>{t('app.snapshot'+slot)}</h3>
         {record ? <><p>{formatSavedTime(record.savedAt)} · {record.player.name}</p>
-          <p>CP {record.player.cp} · SP {record.player.sp} · {record.player.coins}P</p>
+          <p>CP {record.player.cp ?? '—'} · SP {record.player.sp ?? '—'} · {record.player.coins ?? '—'}P</p>
           <details><summary>{t('app.snapshotDetails')}</summary>
-            <p>{record.player.lastMapId} ({record.player.position.column}, {record.player.position.row}) · HP {record.player.hp} · FP {record.player.fp}</p>
-            <p>{t('player.attributes')} · {formatSavedEntries(record.player.attributes)}</p>
-            <p>{t('player.skills')} · {formatSavedEntries(record.player.skills)}</p>
+            <p>{record.player.lastMapId ?? '—'} ({record.player.position?.column ?? '—'}, {record.player.position?.row ?? '—'}) · HP {record.player.hp ?? '—'} · FP {record.player.fp ?? '—'}</p>
+            <p>{t('player.attributes')} · {formatSavedEntries(record.player.attributes) || '—'}</p>
+            <p>{t('player.skills')} · {formatSavedEntries(record.player.skills) || '—'}</p>
             <p>{t('app.bagSupplies')} · {formatSavedEntries(record.player.materials)||'—'}</p>
             <p>{t('equipment.title')} · {record.equipment.join(', ')||'—'}</p>
             <p>{t('rewards.title')} · {record.storedRewards}</p>

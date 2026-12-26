@@ -263,3 +263,45 @@ test('저장 취소는 초점을 돌려주며 확정 후 조회만 실패하면 
     assert.deepEqual(observedSlotRequests, [saveSlotsPath,saveSlotsPath+'/manual1',saveSlotsPath]);
   } finally { currentSlotPanel.closeAccountPanel(); }
 });
+
+const savedSlotFixture = {
+  slot:'manual2', revision:'11111111-1111-4111-8111-111111111111', savedAt:10,
+  player:{name:'hero', cp:1, sp:1, coins:3, hp:5, fp:2, position:{column:2,row:3}, lastMapId:'home',
+    attributes:{}, skills:{}, materials:null},
+  equipment:[], storedRewards:0,
+};
+
+test('다른 스토리·중복 슬롯·잘못된 리비전·깨진 요약에는 덮어쓰기와 복구를 제안하지 않는다', async () => {
+  for (const invalidSlotPage of [
+    {seasonId:'other', slots:[]}, {slots:[savedSlotFixture,savedSlotFixture]},
+    {slots:[{...savedSlotFixture, revision:''}]}, {slots:[{...savedSlotFixture, player:null}]},
+    {slots:[],requests:[{...savedSlotFixture, requestedAt:12,status:'OTHER'}]},
+  ]) {
+    const currentSlotPanel = await openSaveSlots(async () => ({requests:[], ...invalidSlotPage}));
+    try {
+      assert.equal(currentSlotPanel.findSlotButton('app.snapshotSave'), undefined);
+      assert.equal(currentSlotPanel.findSlotButton('app.snapshotRequest'), undefined);
+      assert.ok(currentSlotPanel.renderAccountPanel().props.children.some(currentPanelNode => currentPanelNode?.props?.role === 'alert'));
+    } finally { currentSlotPanel.closeAccountPanel(); }
+  }
+});
+
+test('이전 저장본의 복구 심사 이력이 있어도 새 리비전을 신청하고 같은 저장본은 다시 신청할 수 없다', async () => {
+  const observedSlotRequests = [];
+  const currentSlotPanel = await openSaveSlots(async (...currentRequestArguments) => {
+    observedSlotRequests.push(currentRequestArguments);
+    if (currentRequestArguments[0] !== saveSlotsPath) return {ok:true};
+    const requestedSlotRevision = observedSlotRequests.length === 1 ? '22222222-2222-4222-8222-222222222222' : savedSlotFixture.revision;
+    const previousSaveRecord = {...savedSlotFixture, player:{...savedSlotFixture.player,fp:null,position:null,skills:null,lastMapId:null}};
+    return {slots:[previousSaveRecord], requests:[{slot:'manual2',revision:requestedSlotRevision,savedAt:10,requestedAt:12,status:'PENDING'}]};
+  });
+  try {
+    const requestRestoreButton = currentSlotPanel.findSlotButton('app.snapshotRequest');
+    assert.equal(requestRestoreButton.props.disabled, false);
+    requestRestoreButton.props.onClick({currentTarget:{}});
+    currentSlotPanel.findSlotButton('battle.acknowledge').props.onClick();
+    await finishPendingPromises();
+    assert.deepEqual(observedSlotRequests, [[saveSlotsPath],[saveSlotsPath+'/manual2/restore-requests',{expectedRevision:savedSlotFixture.revision},'POST'],[saveSlotsPath]]);
+    assert.equal(currentSlotPanel.findSlotButton('app.snapshotRequest').props.disabled, true);
+  } finally { currentSlotPanel.closeAccountPanel(); }
+});
