@@ -725,6 +725,26 @@ export class MainScene extends Phaser.Scene {
   private onSelect: (p: Position | null, fieldTargetIdentifiers?: string[]) => void;
   private previousMap = "";
   private preparedLocation = "";
+  private pendingLocationReady: (() => void) | null = null;
+
+  private cancelLocationReady() {
+    if (this.pendingLocationReady)
+      this.game.events.off(Phaser.Core.Events.POST_RENDER, this.pendingLocationReady);
+    this.pendingLocationReady = null;
+    this.preparedLocation = "";
+  }
+
+  // 한 프레임 안에 A → B → A로 돌아와도 첫 번째 A의 예약은 폐기한다.
+  private scheduleLocationReady(currentLocationId: string) {
+    if (this.preparedLocation === currentLocationId) return;
+    this.cancelLocationReady();
+    this.preparedLocation = currentLocationId;
+    this.pendingLocationReady = () => {
+      this.pendingLocationReady = null;
+      if (this.state?.location.id === currentLocationId) this.onReady(currentLocationId);
+    };
+    this.game.events.once(Phaser.Core.Events.POST_RENDER, this.pendingLocationReady);
+  }
   private onReady: (location: string) => void;
   private loadFailed = false;
   private onFailure: (failureNoticeValue: Notice, currentFailureDetail?: {stage:"terrain-validation"|"asset-load"; error:unknown}) => void;
@@ -826,16 +846,6 @@ export class MainScene extends Phaser.Scene {
   }
   create() {
     prepareTacticalAtlas(this);
-    // 전투필드 검수의 Game 해제는 SHUTDOWN 없이 DESTROY로 끝날 수도 있다.
-    const registerSceneCleanup = (currentCleanupCallback: () => void) => {
-      const releaseSceneResources = () => {
-        this.events.off(Phaser.Scenes.Events.SHUTDOWN, releaseSceneResources);
-        this.events.off(Phaser.Scenes.Events.DESTROY, releaseSceneResources);
-        currentCleanupCallback();
-      };
-      this.events.once(Phaser.Scenes.Events.SHUTDOWN, releaseSceneResources);
-      this.events.once(Phaser.Scenes.Events.DESTROY, releaseSceneResources);
-    };
     this.buildingLayerSignature = "";
     this.buildingLayerObjects.clear();
     this.sceneryLayerSignature = "";
@@ -843,8 +853,42 @@ export class MainScene extends Phaser.Scene {
     this.battleFollow = undefined;
     this.cameraFollowPending = false;
     if (this.loadFailed) return;
+    this.registerSceneCleanup(() => this.cancelLocationReady());
+    this.bindSceneResources();
+    this.observeFieldActivity();
+    this.observeSceneViewport();
+    if (this.state) {
+      if (this.state.battle) queueBattleActionAssets(this, this.state.battle);
+      this.battleBackgrounds = queueBattleBackgrounds(this, this.state.map.id);
+      this.load.start();
+    }
+    try { createTerrainAtlas(this,this.currentMapResourceKeys); }
+    catch (terrainInitializationError) {
+      console.error(`[${new Date().toISOString()}/world/terrain-validation] 지형 초기화 실패`, terrainInitializationError);
+      this.loadFailed = true;
+      this.onFailure({key:"app.mapSceneFailed"},{stage:"terrain-validation",error:terrainInitializationError});
+      return;
+    }
+    this.cameras.main.setZoom(this.defaultZoom);
+    this.bindMapPointerInput();
+    this.bindMapKeyboardInput();
+    this.draw();
+  }
+
+  // 전투필드 검수에서는 SHUTDOWN 없이 DESTROY만 발생할 수도 있다.
+  private registerSceneCleanup(currentCleanupCallback: () => void) {
+    const releaseSceneResources = () => {
+      this.events.off(Phaser.Scenes.Events.SHUTDOWN, releaseSceneResources);
+      this.events.off(Phaser.Scenes.Events.DESTROY, releaseSceneResources);
+      currentCleanupCallback();
+    };
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, releaseSceneResources);
+    this.events.once(Phaser.Scenes.Events.DESTROY, releaseSceneResources);
+  }
+
+  private bindSceneResources() {
     const releaseMapGestureListeners=bindMapGestureCancellation(this.game.canvas,document,window,()=>{this.panStart=null;});
-    registerSceneCleanup(()=>{
+    this.registerSceneCleanup(()=>{
       releaseMapGestureListeners();
       this.panStart=null;
     });
@@ -853,17 +897,23 @@ export class MainScene extends Phaser.Scene {
       if(currentTextureKey===this.battleBackgrounds.terrain && this.state?.battle && this.sys.isActive())this.draw();
     };
     this.load.on(Phaser.Loader.Events.FILE_COMPLETE,redrawLoadedBattleBackground);
-    registerSceneCleanup(()=>this.load.off(Phaser.Loader.Events.FILE_COMPLETE,redrawLoadedBattleBackground));
+    this.registerSceneCleanup(()=>this.load.off(Phaser.Loader.Events.FILE_COMPLETE,redrawLoadedBattleBackground));
+  }
+
+  private observeFieldActivity() {
     this.fieldIdleAction.resetIdleAction(performance.now());
     const resetFieldIdleAction = () => this.fieldIdleAction.resetIdleAction(performance.now());
     const recordFieldPointerDrag = (pointerEventValue: PointerEvent) => { if (pointerEventValue.buttons) resetFieldIdleAction(); };
     const idleActivityEventNames = ['pointerdown', 'pointerup', 'keydown', 'keyup', 'wheel', 'visibilitychange'] as const;
     for (const activityEventName of idleActivityEventNames) document.addEventListener(activityEventName, resetFieldIdleAction, {capture:true, passive:true});
     document.addEventListener('pointermove', recordFieldPointerDrag, {capture:true, passive:true});
-    registerSceneCleanup(() => {
+    this.registerSceneCleanup(() => {
       for (const activityEventName of idleActivityEventNames) document.removeEventListener(activityEventName, resetFieldIdleAction, true);
       document.removeEventListener('pointermove', recordFieldPointerDrag, true);
     });
+  }
+
+  private observeSceneViewport() {
     // 크기 변경은 수동 줌을 초기화하지 않고 새 카메라 범위만 반영한다.
     const refreshResizedViewport = () => {
       this.syncTerrainViewport();
@@ -876,7 +926,7 @@ export class MainScene extends Phaser.Scene {
       this.game.events.once(Phaser.Core.Events.POST_STEP, refreshResizedViewport);
     };
     this.scale.on(Phaser.Scale.Events.RESIZE, scheduleViewportRefresh);
-    registerSceneCleanup(() => {
+    this.registerSceneCleanup(() => {
       this.currentImageLoadController?.abort();
       this.currentImageLoadController=null;
       this.actorCache?.clear();
@@ -895,19 +945,9 @@ export class MainScene extends Phaser.Scene {
       this.scale.off(Phaser.Scale.Events.RESIZE, scheduleViewportRefresh);
       this.game.events.off(Phaser.Core.Events.POST_STEP, refreshResizedViewport);
     });
-    if (this.state) {
-      if (this.state.battle) queueBattleActionAssets(this, this.state.battle);
-      this.battleBackgrounds = queueBattleBackgrounds(this, this.state.map.id);
-      this.load.start();
-    }
-    try { createTerrainAtlas(this,this.currentMapResourceKeys); }
-    catch (terrainInitializationError) {
-      console.error(`[${new Date().toISOString()}/world/terrain-validation] 지형 초기화 실패`, terrainInitializationError);
-      this.loadFailed = true;
-      this.onFailure({key:"app.mapSceneFailed"},{stage:"terrain-validation",error:terrainInitializationError});
-      return;
-    }
-    this.cameras.main.setZoom(this.defaultZoom);
+  }
+
+  private bindMapPointerInput() {
     this.input.on("pointerdown", (p: Phaser.Input.Pointer) => {
       if(this.battleActionPresentation?.isPresentationActive()||p.event.target !== this.game.canvas || this.panStart)return;
       this.panStart={x:p.x,y:p.y,scrollX:this.cameras.main.scrollX,scrollY:this.cameras.main.scrollY,
@@ -994,6 +1034,9 @@ export class MainScene extends Phaser.Scene {
         Phaser.Math.Clamp(this.cameras.main.zoom - dy * 0.001 * this.bufferScale / WORLD_UNIT_MIGRATION, this.minimumZoom, this.maximumZoom),
       ),
     );
+  }
+
+  private bindMapKeyboardInput() {
     this.input.keyboard?.on("keydown", (e: KeyboardEvent) => {
       if (this.battleActionPresentation?.isPresentationActive())return;
       if (!(e.target as HTMLElement)?.closest(".canvas-wrap") ||
@@ -1022,7 +1065,6 @@ export class MainScene extends Phaser.Scene {
         this.onSelect(cell);
       }
     });
-    this.draw();
   }
   adjustZoom(delta: number) {
     this.storyCameraEnabled=false;
@@ -1662,13 +1704,7 @@ export class MainScene extends Phaser.Scene {
     }
     this.renderFieldBattleEffects();
     updateFieldActorOcclusion(this);
-    const location = s.location.id;
-    if (this.preparedLocation !== location) {
-      this.preparedLocation = location;
-      this.game.events.once(Phaser.Core.Events.POST_RENDER, () => {
-        if (this.state?.location.id === location) this.onReady(location);
-      });
-    }
+    this.scheduleLocationReady(s.location.id);
     const mapKey = s.battle?.id || s.map.id;
     if (this.previousMap !== mapKey) {
       this.previousMap = mapKey;

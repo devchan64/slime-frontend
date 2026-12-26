@@ -25,7 +25,7 @@ const {outputFiles}=await build({stdin:{contents:"export * from './src/game/terr
   build.onResolve({filter:/i18n$/},()=>({path:'i18n',namespace:'locale-double'}));
   build.onLoad({filter:/.*/,namespace:'locale-double'},()=>({contents:'export const t = currentMessageKey => currentMessageKey;'}));
   build.onResolve({filter:/^phaser$/},()=>({path:'phaser',namespace:'double'}));
-  build.onLoad({filter:/.*/,namespace:'double'},()=>({contents:'export default {Core:{Events:{POST_RENDER:"postrender"}},Loader:{Events:{FILE_LOAD_ERROR:"loaderror",COMPLETE:"complete"}},Math:{Clamp:(currentZoomValue,minimumZoomValue,maximumZoomValue)=>Math.min(maximumZoomValue,Math.max(minimumZoomValue,currentZoomValue))},Scene:class {time={now:0};},GameObjects:{Image:class {static [Symbol.hasInstance](renderedObjectValue){return renderedObjectValue.type==="Image";}}},Geom:{Point:class {constructor(x,y){this.x=x;this.y=y;}}}};'}));
+  build.onLoad({filter:/.*/,namespace:'double'},()=>({contents:'export default {Scenes:{Events:{SHUTDOWN:"shutdown",DESTROY:"destroy"}},Core:{Events:{POST_RENDER:"postrender"}},Loader:{Events:{FILE_LOAD_ERROR:"loaderror",COMPLETE:"complete"}},Math:{Clamp:(currentZoomValue,minimumZoomValue,maximumZoomValue)=>Math.min(maximumZoomValue,Math.max(minimumZoomValue,currentZoomValue))},Scene:class {time={now:0};},GameObjects:{Image:class {static [Symbol.hasInstance](renderedObjectValue){return renderedObjectValue.type==="Image";}}},Geom:{Point:class {constructor(x,y){this.x=x;this.y=y;}}}};'}));
  }}]});
 const {MainScene,ACTOR_IDLE_TEXTURES,DEFAULT_HUMAN_WALK_ASSET,drawGuardCenterSprite}=await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
 
@@ -540,4 +540,30 @@ test('전투 연출 종료 뒤 마지막 버퍼만 적용하고 월드 중심과
  scene.resizeMapBuffer();
  assert.deepEqual(sizes,[[832,624]]);
  assert.deepEqual(centers,[[652,460]]);
+});
+
+test('한 프레임 안에 같은 위치로 돌아오면 마지막 장면만 준비를 알리고 종료 후에는 알리지 않는다', () => {
+  const notifiedLocationIds = [];
+  const currentWorldScene = new MainScene(() => {}, currentLocationId => notifiedLocationIds.push(currentLocationId), () => {});
+  currentWorldScene.events = new EventEmitter();
+  currentWorldScene.game = {events: new EventEmitter()};
+  function scheduleSceneLocation(currentLocationId) {
+    currentWorldScene.state = {location: {id: currentLocationId}};
+    currentWorldScene.scheduleLocationReady(currentLocationId);
+  }
+  for (const sceneEndEvent of ['shutdown', 'destroy']) {
+    currentWorldScene.registerSceneCleanup(() => currentWorldScene.cancelLocationReady());
+    scheduleSceneLocation('field');
+    scheduleSceneLocation('battle');
+    scheduleSceneLocation('field');
+    assert.equal(currentWorldScene.game.events.listenerCount('postrender'), 1);
+    currentWorldScene.game.events.emit('postrender');
+    assert.deepEqual(notifiedLocationIds.splice(0), ['field']);
+    scheduleSceneLocation('battle');
+    currentWorldScene.events.emit(sceneEndEvent);
+    assert.equal(currentWorldScene.game.events.listenerCount('postrender'), 0);
+    currentWorldScene.game.events.emit('postrender');
+    assert.deepEqual(notifiedLocationIds, []);
+    assert.equal(currentWorldScene.events.listenerCount('destroy') + currentWorldScene.events.listenerCount('shutdown'), 0);
+  }
 });
