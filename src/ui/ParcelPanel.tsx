@@ -1,7 +1,7 @@
 import {canUseCostumes} from '../client/costumeAccess';
 import {useEffect,useRef,useState} from 'preact/hooks';
 import type {Client} from '../client/api';
-import {ApiError} from '../client/response';
+import {isCommandOutcomeUncertain} from '../client/response';
 import {noticeText,type Notice} from '../client/notice';
 import {validateNamedParcelListing,validateParcelReceipt,type ParcelListing,type ParcelAttachment} from '../client/parcel-validation.mjs';
 import {useTranslation} from '../i18n';
@@ -51,7 +51,7 @@ export function ParcelPanel({gameSessionClient,actionsAreDisabled}:{gameSessionC
    gameSessionClient.accept(currentResponseRecord.state);
    currentOriginalRequest.current=null;setCurrentUncertainParcel(null);setCurrentParcelListing(null);setCurrentParcelNotice({key:'parcels.received'});
   }catch(currentRequestError){if(parcelContextMatches()){
-   const currentOutcomeUncertain=!(currentRequestError instanceof ApiError)||currentRequestError.status>=500;
+   const currentOutcomeUncertain=isCommandOutcomeUncertain(currentRequestError);
    setCurrentUncertainParcel(currentOutcomeUncertain?currentParcelIdentifier:null);
    if(!currentOutcomeUncertain){currentOriginalRequest.current=null;setCurrentParcelListing(null);}
    setCurrentParcelNotice(currentRequestError as Error);

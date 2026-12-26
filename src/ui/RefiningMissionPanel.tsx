@@ -1,7 +1,7 @@
 import {renderJournalRecords} from './journalRecords';
 import {useEffect,useRef,useState} from 'preact/hooks';
 import type {Client} from '../client/api';
-import {ApiError} from '../client/response';
+import {isCommandOutcomeUncertain} from '../client/response';
 import {noticeText,type Notice} from '../client/notice';
 import {validateMissionPage,validateMissionCancellation,type RefiningMissionPage,type RefiningMissionRecord} from '../client/refining-mission-validation.mjs';
 import {useTranslation} from '../i18n';
@@ -42,7 +42,7 @@ export function RefiningMissionPanel({gameSessionClient,actionsAreDisabled,playe
   }catch(currentRequestError){
    if(missionSessionMatches()){
     setCurrentMissionNotice(currentRequestError as Error);
-    if(!(currentRequestError instanceof ApiError)||currentRequestError.status>=500)setCurrentUncertainRequest(currentCancellationRequest);
+    if(isCommandOutcomeUncertain(currentRequestError))setCurrentUncertainRequest(currentCancellationRequest);
     else{setCurrentUncertainRequest(null);setCurrentSelectedMission(null);}
    }
   }finally{currentBusyReference.current=false;if(missionSessionMatches())setCurrentRequestPending(false);}

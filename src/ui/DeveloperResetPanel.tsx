@@ -1,6 +1,6 @@
 import {useEffect,useRef,useState} from 'preact/hooks';
 import type {Client} from '../client/api';
-import {ApiError} from '../client/response';
+import {isCommandOutcomeUncertain} from '../client/response';
 import {noticeText,type Notice} from '../client/notice';
 import {useTranslation} from '../i18n';
 
@@ -31,7 +31,7 @@ export function DeveloperResetPanel({currentGameClient,currentActionsDisabled,on
    if(onResetCompleted)onResetCompleted();else {window.location.hash='#/players';window.location.reload();}
   } catch(currentResetError) {
    if(!currentActiveReference.current)return;
-   if(currentResetError instanceof ApiError&&currentResetError.status<500){setCurrentPendingReset(null);onResetPendingChange?.(false);}
+   if(!isCommandOutcomeUncertain(currentResetError)){setCurrentPendingReset(null);onResetPendingChange?.(false);}
    setCurrentNoticeMessage(currentResetError instanceof Error?currentResetError:translateResetText('app.developerResetUncertain'));
   } finally {currentBusyReference.current=false;if(currentActiveReference.current)setCurrentRequestBusy(false);}
  }

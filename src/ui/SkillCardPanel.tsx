@@ -1,6 +1,6 @@
 import {useEffect,useRef,useState} from 'preact/hooks';
 import type {Client} from '../client/api';
-import {ApiError} from '../client/response';
+import {isCommandOutcomeUncertain} from '../client/response';
 import {captureFacilitySessionContext,matchesFacilitySessionContext} from '../client/facilitySessionContext';
 import {parseSkillCardInventory,validateSkillCardCommandResponse,type SkillCardInventoryResponse,type SkillCardCommandIdentity,type SkillCardRequestPayload,type StoredSkillCardEntry} from '../client/skill-card-validation.mjs';
 import {noticeText,type Notice} from '../client/notice';
@@ -59,7 +59,7 @@ export function SkillCardPanel({gameSessionClient,currentFacilityIdentifier,acti
    setCurrentCardInventory(null);
    currentCommandReference.current=null;setCurrentUncertainRequest(false);setCurrentSelectedCard(null);currentCommandCompleted=true;
   }catch(currentRequestError){if(matchesCardSessionContext()){
-   const currentOutcomeUncertain=!(currentRequestError instanceof ApiError)||currentRequestError.status>=500;
+   const currentOutcomeUncertain=isCommandOutcomeUncertain(currentRequestError);
    setCurrentUncertainRequest(currentOutcomeUncertain);
    if(!currentOutcomeUncertain){currentCommandReference.current=null;setCurrentCardInventory(null);setCurrentSelectedCard(null);}
    setCurrentCardNotice(currentRequestError as Error);

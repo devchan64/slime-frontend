@@ -1,4 +1,4 @@
-import {ApiError} from '../client/response';
+import {isCommandOutcomeUncertain} from '../client/response';
 import {resolveCostumeActorKind} from '../client/costumeAppearance';
 import {useEffect,useRef,useState} from 'preact/hooks';
 import type {Client} from '../client/api';
@@ -39,7 +39,7 @@ export function CostumeInventoryPanel({gameSessionClient,actionsAreDisabled,show
    gameSessionClient.accept(currentResponseRecord.state);
    currentEquipRequest.current=null;setCurrentEquipUncertain(false);setCurrentInventoryNotice({key:'wardrobe.equipped'});
   }catch(currentRequestError){if(costumeInventorySessionMatches()){
-   const currentOutcomeUncertain=!(currentRequestError instanceof ApiError)||currentRequestError.status>=500;
+   const currentOutcomeUncertain=isCommandOutcomeUncertain(currentRequestError);
    setCurrentEquipUncertain(currentOutcomeUncertain);
    if(!currentOutcomeUncertain)currentEquipRequest.current=null;
    setCurrentInventoryNotice(currentRequestError as Error);

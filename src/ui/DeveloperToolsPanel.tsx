@@ -11,7 +11,7 @@ import type {ComponentChildren} from 'preact';
 import {DeveloperResetPanel} from './DeveloperResetPanel';
 import {useEffect,useRef,useState} from 'preact/hooks';
 import type {Client} from '../client/api';
-import {ApiError} from '../client/response';
+import {ApiError, isCommandOutcomeUncertain} from '../client/response';
 import {noticeText,type Notice} from '../client/notice';
 import {useTranslation} from '../i18n';
 
@@ -234,7 +234,7 @@ export function DeveloperToolsPanel({gameSessionClient,actionsAreDisabled,childr
    await loadDeveloperPanelData();setCurrentNoticeMessage({key:'app.developerCompleted'});
   }catch(currentCommandError){
    if(matchesCurrentDeveloperSession()){
-    const currentOutcomeUncertain=!!currentPendingRecord.receipt||!(currentCommandError instanceof ApiError)||currentCommandError.status>=500;
+    const currentOutcomeUncertain=!!currentPendingRecord.receipt||isCommandOutcomeUncertain(currentCommandError);
     setCurrentRequestUncertain(currentOutcomeUncertain&&currentPendingAdjustment.current!==null);
     if(!currentOutcomeUncertain){currentPendingAdjustment.current=null;setCurrentInventoryRecord(null);}
    }

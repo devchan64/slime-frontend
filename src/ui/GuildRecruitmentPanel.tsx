@@ -1,9 +1,8 @@
 import {GUILD_RECRUITMENT_PATH, guildRegistrationPath} from '../client/guild-recruitment-validation.mjs';
-import {GAME_ERROR_CODE} from '../client/gameContract';
 import {captureFacilitySessionContext, matchesFacilitySessionContext} from '../client/facilitySessionContext';
 import {useEffect,useRef,useState} from 'preact/hooks';
 import type {Client} from '../client/api';
-import {ApiError} from '../client/response';
+import {isCommandOutcomeUncertain} from '../client/response';
 import {LocalizedError,noticeText,type Notice} from '../client/notice';
 import {parseGuildRecruitmentPage,validateGuildRegistrationResult,type GuildRecruitmentPage} from '../client/guildRecruitment';
 import {useTranslation} from '../i18n';
@@ -64,8 +63,7 @@ export function GuildRecruitmentPanel({gameSessionClient,currentFacilityIdentifi
         confirmedRegistrationVersion.current = currentChangeResponse.playerVersion;
       } catch (registrationChangeError) {
         if (recruitmentSessionMatches()) {
-          setCurrentResultUncertain(!(registrationChangeError instanceof ApiError)
-            || registrationChangeError.status >= 500 || registrationChangeError.code === GAME_ERROR_CODE.invalidResponse);
+          setCurrentResultUncertain(isCommandOutcomeUncertain(registrationChangeError));
           setCurrentRegistrationPage(null);
         }
         throw registrationChangeError;

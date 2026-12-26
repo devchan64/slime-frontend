@@ -1,10 +1,9 @@
 import {equipmentInventoryPath, EQUIPMENT_LOADOUT_PATH} from '../client/equipment-paths.mjs';
 import {validateEquipmentLoadoutReceipt} from '../client/equipment-validation.mjs';
-import {GAME_ERROR_CODE} from '../client/gameContract';
 import { EquipmentHistory } from './EquipmentHistory';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Client } from '../client/api';
-import { ApiError } from '../client/response';
+import {isCommandOutcomeUncertain} from '../client/response';
 import { LocalizedError, noticeText, type Notice } from '../client/notice';
 import { refreshEquipmentSnapshot, formatEquipmentDifference, formatEquipmentItemName, LOADOUT_SLOT_NAMES, parseEquipmentInventory, type EquipmentInventoryPage, type EquipmentInstanceEntry, type EquipmentSlotName, type EquipmentLoadoutCommand, type BagEquipmentSelection } from '../client/equipment';
 import { useTranslation } from '../i18n';
@@ -83,8 +82,7 @@ export function EquipmentPanel({gameSessionClient, actionsAreDisabled, playerSta
         confirmedPlayerVersion = validateEquipmentLoadoutReceipt(currentCommandResult, currentLoadoutCommand, originalPlayerState);
       } catch (currentCommandError) {
         if (!equipmentSessionMatches()) return;
-        const outcomeIsUncertain = !(currentCommandError instanceof ApiError)
-          || currentCommandError.status >= 500 || currentCommandError.code === GAME_ERROR_CODE.invalidResponse;
+        const outcomeIsUncertain = isCommandOutcomeUncertain(currentCommandError);
         setUnresolvedEquipmentCommand(outcomeIsUncertain ? currentLoadoutCommand : null);
         if (!outcomeIsUncertain) await refreshEquipmentInventory();
         throw currentCommandError;

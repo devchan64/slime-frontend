@@ -3,7 +3,7 @@ import {guildFacilityPaths, guildSaleResultPath} from '../client/facility-trade-
 import {captureFacilitySessionContext,matchesFacilitySessionContext} from '../client/facilitySessionContext';
 import {useEffect,useRef,useState} from 'preact/hooks';
 import type {Client} from '../client/api';
-import {ApiError} from '../client/response';
+import {ApiError, isCommandOutcomeUncertain} from '../client/response';
 import {noticeText,type Notice} from '../client/notice';
 import {parseGuildMaterialCatalog,parseGuildMaterialQuote,validateGuildSaleReceipt,type GuildMaterialCatalog,type GuildMaterialQuote} from '../client/guildTrade';
 import {useTranslation} from '../i18n';
@@ -62,7 +62,7 @@ export function GuildTradePanel({gameSessionClient,currentFacilityIdentifier,act
         gameSessionClient.accept(currentSaleResponse.state);
       }catch(currentSaleError){
         if(guildSessionMatches()){
-          const currentOutcomeUncertain=!(currentSaleError instanceof ApiError)||currentSaleError.status>=500;
+          const currentOutcomeUncertain=isCommandOutcomeUncertain(currentSaleError);
           setGuildSaleUncertain(currentOutcomeUncertain);
           if(!currentOutcomeUncertain){setCurrentSaleQuote(null);originalSaleReference.current=null;}
         }

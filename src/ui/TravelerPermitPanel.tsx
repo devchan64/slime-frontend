@@ -2,7 +2,7 @@ import {travelerPermitPaths} from '../client/facility-trade-paths.mjs';
 import {captureFacilitySessionContext,matchesFacilitySessionContext} from '../client/facilitySessionContext';
 import {useEffect,useRef,useState} from 'preact/hooks';
 import type {Client} from '../client/api';
-import {ApiError} from '../client/response';
+import {isCommandOutcomeUncertain} from '../client/response';
 import {noticeText,type Notice} from '../client/notice';
 import {canConfirmPermit,permitBudget,permitNotice,type PermitMaterial} from '../client/permitPayment';
 import {PERMIT_PRICE_P,parseTravelerBarterQuote,type TravelerBarterPayment,parseTravelerPermitQuote,validateTravelerPurchaseReceipt,type GuardCenterRecord} from '../client/travelerIssuance';
@@ -68,7 +68,7 @@ export function TravelerPermitPanel({gameSessionClient,currentGuardDefinition,ac
       setCurrentPriceNotice({key:'citizenship.permitPurchased'});
     }catch(currentPurchaseError){
       if(travelerSessionMatches()){
-        const currentOutcomeUncertain=!(currentPurchaseError instanceof ApiError)||currentPurchaseError.status>=500;
+        const currentOutcomeUncertain=isCommandOutcomeUncertain(currentPurchaseError);
         setCurrentPurchaseUncertain(currentOutcomeUncertain);
         if(!currentOutcomeUncertain){setCurrentPriceQuote(null);originalPurchaseReference.current=null;}
         setCurrentPriceNotice(permitNotice(currentPurchaseError));

@@ -99,3 +99,22 @@ test('화면을 다시 그리기 전이라도 이전 버전의 후보로 새 편
   }
   assert.deepEqual(submittedPartyBodies,[{requestId:'request',expectedVersion:5,playerId:'hero'}]);
 });
+
+test('편성 성공 응답이 잘린 경우 원래 요청을 보존하고 명시적 거절만 해제한다', async () => {
+  for (const [receivedApiError, expectedUncertainResult] of [
+    [new ApiError('INVALID_API_RESPONSE', '잘린 응답', 200), true],
+    [new ApiError('STALE_STATE', '잘못된 버전', 409), false],
+    [new ApiError('SERVER_ERROR', '서버 오류', 503), true],
+    [new TypeError('연결 종료'), true],
+  ]) {
+    const observedFailureStates = [];
+    await assert.rejects(submitPartyFormation({
+      originalFormationCommand:{path:'/v1/game/borrowed-party/loan/remove',action:'REMOVE',loanId:'loan',
+        body:{requestId:'request',expectedVersion:3}},
+      shouldRecoverReceipt:false, formationSessionMatches:()=>true,
+      onReceiptConfirmed:()=>assert.fail('영수증 누락'), onSubmissionFailure:currentFailureState=>observedFailureStates.push(currentFailureState),
+      gameSessionClient:{state:{me:{version:3}}, async request(){throw receivedApiError;}},
+    }), receivedApiError);
+    assert.deepEqual(observedFailureStates,[expectedUncertainResult]);
+  }
+});

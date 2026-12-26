@@ -1,5 +1,5 @@
 import type {Client} from './api';
-import {ApiError} from './response';
+import {isCommandOutcomeUncertain} from './response';
 import {parseSubstituteHuntReceipt,type SubstituteHuntReceipt} from './substituteHunt';
 type PendingHuntCommand={requestId:string;expectedVersion:number;encounterId:string};
 const SESSION_HUNT_COMMANDS=new WeakMap<Client,SubstituteHuntCommand>();
@@ -30,7 +30,7 @@ export class SubstituteHuntCommand {
    this.pendingHuntRequest=null;this.completedHuntReceipt=null;
    return currentCompletedReceipt;
   }catch(currentRequestError){
-   if(!this.completedHuntReceipt&&currentRequestError instanceof ApiError&&currentRequestError.status<500){this.pendingHuntRequest=null;}
+   if(!this.completedHuntReceipt&&!isCommandOutcomeUncertain(currentRequestError)){this.pendingHuntRequest=null;}
    throw currentRequestError;
   }
  }

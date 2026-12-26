@@ -3,7 +3,7 @@ import {GAME_STATE_PATH} from '../client/travelContract';
 import {useEffect,useRef,useState} from 'preact/hooks';
 import type {Client} from '../client/api';
 import type {State} from '../client/types';
-import {ApiError} from '../client/response';
+import {isCommandOutcomeUncertain} from '../client/response';
 import {noticeText,type Notice} from '../client/notice';
 import {CHANNEL_ADDRESS_MAX_LENGTH,normalizeChannelAddress,parseChannelListing,compareChannelAddresses,channelMovementRestriction,channelTargetRestriction,type ChannelListingEntry,type ChannelJoinTarget} from '../client/channels';
 import {useTranslation} from '../i18n';
@@ -60,7 +60,7 @@ export function ChannelPanel({gameSessionClient,currentGameState,actionsAreDisab
     catch(currentRequestError){
       if(channelSessionMatches()){
         setCurrentChannelNotice(currentRequestError as Error);
-        setCurrentResultUncertain(!(currentRequestError instanceof ApiError) || currentRequestError.status>=500);
+        setCurrentResultUncertain(isCommandOutcomeUncertain(currentRequestError));
       }
     }finally {
       pendingRequestReference.current=false;onChannelTransferChange(false);

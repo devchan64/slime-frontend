@@ -1,6 +1,6 @@
 import type {Client} from './api';
 import type {State} from './types';
-import {ApiError} from './response';
+import {ApiError, isCommandOutcomeUncertain} from './response';
 import {validatePartyFormationReceipt} from './party-formation-receipt.mjs';
 import {GAME_STATE_PATH} from './travelContract';
 
@@ -68,7 +68,7 @@ export async function submitPartyFormation(currentSubmissionInput: FormationSubm
     checkFormationReceipt(currentCommandResponse.receipt, originalFormationCommand);
   } catch (currentCommandError) {
     if (formationSessionMatches()) {
-      onSubmissionFailure(!(currentCommandError instanceof ApiError) || currentCommandError.status >= 500);
+      onSubmissionFailure(isCommandOutcomeUncertain(currentCommandError));
     }
     throw currentCommandError;
   }

@@ -3,7 +3,7 @@ import type {Client} from './api';
 import type {State} from './types';
 import {GAME_STATE_PATH} from './travelContract';
 import {matchesWorkshopMaterials,matchesWorkshopBatches} from './workshop-validation.mjs';
-import {ApiError} from './response';
+import {ApiError, isCommandOutcomeUncertain} from './response';
 export type WorkshopBatchInput={batchId:string;quantity:number};
 export type WorkshopBatchSlot={materialId:string;requiredQuantity:number;nameTranslations:{ko:string;en:string};choices:{batchId:string;ownedQuantity:number;itemLevel:number}[]};
 export type WorkshopMaterialInput={materialId:string;quantity:number};
@@ -67,7 +67,7 @@ export async function submitWorkshopCreation(currentCreationInput: WorkshopCreat
     return currentCreationResponse.state;
   } catch (currentCommandError) {
     if (workshopSessionMatches())
-      onCreationFailure(!(currentCommandError instanceof ApiError) || currentCommandError.status >= 500);
+      onCreationFailure(isCommandOutcomeUncertain(currentCommandError));
     throw currentCommandError;
   }
 }

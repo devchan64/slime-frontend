@@ -18,6 +18,13 @@ export class ApiError extends Error {
   }
 }
 
+// 응답이 손상되면 HTTP 성공이라도 서버 반영 여부를 알 수 없다. 기존 요청 ID를 보존한다.
+export function isCommandOutcomeUncertain(currentRequestError: unknown): boolean {
+  return !(currentRequestError instanceof ApiError)
+    || currentRequestError.code === GAME_ERROR_CODE.invalidResponse
+    || currentRequestError.status === 0 || currentRequestError.status >= 500;
+}
+
 export type ApiLocale = "ko" | "en";
 
 /** 두 언어 계약을 검증한다. messages가 없는 직전 v1의 문자열만 명시적으로 호환한다. */
