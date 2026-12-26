@@ -157,3 +157,34 @@ test('다음 칸의 기본 FP만 필요하며 비용표가 없는 이전 맵과 
   assert.equal(canAffordFieldStep({}, 1, nextMudCell), true);
   assert.equal(canAffordFieldStep(currentFieldMap, undefined, nextMudCell), true);
 });
+
+test('서버 차단 경계는 양방향이며 빈 배열과 이전 응답의 장식물 추정을 구분한다', () => {
+  const currentFieldMap = createWeightedTestMap();
+  const firstRoadCell = {column: 1, row: 0};
+  const secondRoadCell = {column: 2, row: 0};
+  const adjacentMudCell = {column: 1, row: 1};
+  assert.deepEqual(fieldRoute(firstRoadCell, secondRoadCell, currentFieldMap), [secondRoadCell]);
+  currentFieldMap.blockedEdges = [{start: firstRoadCell, end: secondRoadCell}];
+  assert.ok(fieldRoute(firstRoadCell, secondRoadCell, currentFieldMap).length > 1);
+  assert.ok(fieldRoute(secondRoadCell, firstRoadCell, currentFieldMap).length > 1);
+  currentFieldMap.objects = [{position: {column: 0, row: 0}, groundFootprintColumns: 3, groundFootprintRows: 2}];
+  currentFieldMap.blockedEdges = [];
+  assert.deepEqual(fieldRoute(firstRoadCell, adjacentMudCell, currentFieldMap), [adjacentMudCell]);
+  delete currentFieldMap.blockedEdges;
+  assert.ok(fieldRoute(firstRoadCell, adjacentMudCell, currentFieldMap).length > 1);
+  currentFieldMap.objects = [];
+  assert.deepEqual(fieldRoute(firstRoadCell, adjacentMudCell, currentFieldMap), [adjacentMudCell]);
+});
+
+test('같은 지도의 고도 이동 버전을 변경하면 이전 경로를 사용하지 않는다', () => {
+  const currentFieldMap = createWeightedTestMap();
+  const firstRoadCell = {column: 1, row: 0};
+  const secondRoadCell = {column: 2, row: 0};
+  currentFieldMap.elevations = Array.from({length: 3}, () => [0, 0, 1, 1, 1, 1]);
+  currentFieldMap.terrainMovementVersion = 2;
+  assert.deepEqual(fieldRoute(firstRoadCell, secondRoadCell, currentFieldMap), [secondRoadCell]);
+  currentFieldMap.terrainMovementVersion = 1;
+  assert.equal(fieldRoute(firstRoadCell, secondRoadCell, currentFieldMap), null);
+  currentFieldMap.ramps = [{start: secondRoadCell, end: firstRoadCell}];
+  assert.deepEqual(fieldRoute(firstRoadCell, secondRoadCell, currentFieldMap), [secondRoadCell]);
+});

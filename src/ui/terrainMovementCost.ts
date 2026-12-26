@@ -1,6 +1,6 @@
 import type {Position, State} from '../client/types';
 import {findBridgeSurface} from '../../packages/field-surface/terrain-bridges.mjs';
-import {canStep} from '../game/terrain/elevation';
+import {canStep, fieldBlockedEdges} from '../game/terrain/elevation';
 
 const MOVEMENT_NEIGHBOR_OFFSETS = [[0,-1],[-1,0],[1,0],[0,1]] as const;
 const BRIDGE_TERRAIN = 'road';
@@ -61,11 +61,14 @@ function fieldTerrainCost(fieldMapDefinition:State['map'], targetCellPosition:Po
 }
 
 export function findExpectedFieldRoute(startCellPosition:Position,targetCellPositions:Position[],fieldMapDefinition:State['map']):Position[]|null {
+  const blockedMovementEdges = fieldBlockedEdges(fieldMapDefinition);
   const routeCacheSignature=JSON.stringify([startCellPosition,targetCellPositions,fieldMapDefinition.columns,fieldMapDefinition.rows,
-    fieldMapDefinition.blocked,fieldMapDefinition.bridges,fieldMapDefinition.elevations,fieldMapDefinition.ramps,fieldMapDefinition.elevationTiles,
+    fieldMapDefinition.blocked,blockedMovementEdges,fieldMapDefinition.terrainMovementVersion,fieldMapDefinition.bridges,fieldMapDefinition.elevations,fieldMapDefinition.ramps,fieldMapDefinition.elevationTiles,
     fieldMapDefinition.terrainRows,fieldMapDefinition.terrainCodes,fieldMapDefinition.movementCosts,fieldMapDefinition.safeTown]);
   if(cachedFieldRouteResults.has(routeCacheSignature))return structuredClone(cachedFieldRouteResults.get(routeCacheSignature)!);
-  const calculatedFieldRoute=computeExpectedFieldRoute(startCellPosition,targetCellPositions,fieldMapDefinition);
+  const calculatedFieldRoute = computeExpectedFieldRoute(startCellPosition, targetCellPositions, {
+    ...fieldMapDefinition, blockedEdges: blockedMovementEdges,
+  });
   if(cachedFieldRouteResults.size>=FIELD_ROUTE_CACHE_LIMIT)cachedFieldRouteResults.delete(cachedFieldRouteResults.keys().next().value!);
   cachedFieldRouteResults.set(routeCacheSignature,structuredClone(calculatedFieldRoute));
   return calculatedFieldRoute;

@@ -94,3 +94,11 @@ test('회전한 소금여울 도로는 원본 포장 지형을 읽고 다른 마
  const next=prepareTerrain(state,1,plan);
  assert.equal(next.source.smoothPavedRoads,false);
 });
+
+test('통행 경계만 갱신해도 도로 연결을 다시 그린다', () => {
+  const currentFieldState = field();
+  currentFieldState.map.blockedEdges = [];
+  const previousTerrainSignature = terrainRenderSignature(currentFieldState, 0);
+  currentFieldState.map.blockedEdges.push({start: {column: 0, row: 0}, end: {column: 1, row: 0}});
+  assert.notEqual(terrainRenderSignature(currentFieldState, 0), previousTerrainSignature);
+});
