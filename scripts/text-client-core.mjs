@@ -94,6 +94,11 @@ export class TextClient {
     this.tokens = null;
     this.state = null;
     this.directMessageClient=null;
+    this.clearParcelListing();
+  }
+  clearParcelListing() {
+    this.latestParcelRequest = null;
+    this.parcelListingReceiptContext = null;
   }
   async request(path, body, currentRequestMethod, accessToken=this.tokens?.access_token) {
     const response = await this.fetcher(this.baseUrl + path, {
@@ -121,7 +126,11 @@ export class TextClient {
     if (old && (state.generation < old.generation ||
         (state.generation === old.generation && (state.epoch < old.epoch ||
         (state.epoch === old.epoch && state.cursor < old.cursor))))) return;
-    if(old&&(old.me.id!==state.me.id||old.generation!==state.generation)){this.directMessageClient?.disposeDirectMessages();this.directMessageClient=null;}
+    if (old && (old.me.id !== state.me.id || old.generation !== state.generation)) {
+      this.clearParcelListing();
+      this.directMessageClient?.disposeDirectMessages();
+      this.directMessageClient = null;
+    }
     this.state = state;
   }
   setTokens(tokens) {
@@ -141,6 +150,7 @@ export class TextClient {
     this.requireAuthenticationContext(currentRequestTokens);
     this.setTokens({...currentResponseTokens,user_id:session.user_id,generation:session.generation});
     this.pendingCommandRequest=null;
+    this.clearParcelListing();
     this.state=null;
     await this.snapshot();
   }
@@ -179,6 +189,7 @@ export class TextClient {
     await this.request('/v1/auth/logout', {});
     this.requireAuthenticationContext(currentRequestTokens);
     clearFacilityQuotes(this);
+    this.clearParcelListing();
     this.tokens = null;
     this.state = null;
     this.directMessageClient?.disposeDirectMessages();this.directMessageClient=null;

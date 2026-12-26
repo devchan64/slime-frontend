@@ -123,3 +123,32 @@ test('코스튬 이름이 없는 계정 소포는 디자인 ID를 표시하고 �
   assert.throws(()=>formatCostumeParcel({parcelId:[CURRENT_PARCEL_IDENTIFIER]}));
   assert.doesNotMatch(formatCostumeParcel({attachmentNames:[{ko:'밤\u001b[2J\n하늘',en:'Night'}]}), /[\u001b\n]/);
 });
+
+function createMoneyParcelPage(currentMoneyAmount) {
+  return {playerVersion:4,serverTime:100,nextCursor:null,entries:[{
+    parcelId:CURRENT_PARCEL_IDENTIFIER,sentAt:90,expiresAt:200,attachmentNames:[null],
+    attachments:[{kind:'money',amountP:currentMoneyAmount}],
+  }]};
+}
+
+test('소포 재조회가 실패해도 직전 목록과 다른 지급액을 성공으로 처리하지 않는다', async () => {
+  const wrongClaimResponse = {state:createParcelState(),receipt:createParcelReceipt()};
+  const {currentTextClient} = createParcelClient([createMoneyParcelPage(70),new Error('조회 실패'),wrongClaimResponse,wrongClaimResponse]);
+  await currentTextClient.execute('rewards parcels list');
+  await assert.rejects(currentTextClient.execute('rewards parcels list'),/조회 실패/);
+  await assert.rejects(currentTextClient.execute('rewards parcels claim '+CURRENT_PARCEL_IDENTIFIER),/retry/);
+});
+
+test('늦은 소포 목록은 최신 조회의 첨부물 기준을 덮어쓰지 않는다', async () => {
+  const {currentTextClient} = createParcelClient([]);
+  const pendingListingResolvers = [];
+  currentTextClient.request = () => new Promise(resolveListingRequest => pendingListingResolvers.push(resolveListingRequest));
+  const firstListingRequest = currentTextClient.execute('rewards parcels list');
+  const secondListingRequest = currentTextClient.execute('rewards parcels list');
+  pendingListingResolvers[1](createMoneyParcelPage(70));
+  await secondListingRequest;
+  pendingListingResolvers[0](createMoneyParcelPage(7));
+  await assert.rejects(firstListingRequest, /최근/);
+  currentTextClient.request = async () => ({state:createParcelState(),receipt:createParcelReceipt()});
+  await assert.rejects(currentTextClient.execute('rewards parcels claim '+CURRENT_PARCEL_IDENTIFIER),/retry/);
+});

@@ -2,46 +2,78 @@ import {parcelListingPath, parcelClaimPath} from '../src/client/account-inventor
 import {PARCEL_NOTICE_PATH, validateParcelArrivalNotice} from '../src/client/parcel-notice.mjs';
 import {isParcelIdentifier,formatParcelListing,validateParcelAttachments,validateParcelReceipt} from '../src/client/parcel-validation.mjs';
 export {formatParcelListing} from '../src/client/parcel-validation.mjs';
-function captureParcelListingContext(currentTextClient){
- const currentGameState=currentTextClient.state;
- return JSON.stringify([currentTextClient.tokens?.user_id,currentGameState?.me.id,currentGameState?.generation]);
+const PARCEL_COMMAND_ACTION = {notice:'notice',list:'list',claim:'claim'};
+const PARCEL_DISPLAY_LOCALE = 'ko';
+
+function captureParcelListingContext(currentTextClient) {
+  const currentGameState = currentTextClient.state;
+  return JSON.stringify([currentTextClient.tokens?.user_id, currentGameState?.me.id, currentGameState?.generation]);
 }
-export async function executeParcelCommand(currentTextClient,currentCommandArguments){
- if(currentCommandArguments.length===1&&currentCommandArguments[0]==='notice'){
-  const currentPlayerIdentifier=currentTextClient.state?.me.id;
-  const currentSessionGeneration=currentTextClient.state?.generation;
-  if(!currentPlayerIdentifier)throw new Error('플레이어 로그인 후 확인하세요.');
-  const currentNoticeRecord=await currentTextClient.request(PARCEL_NOTICE_PATH);
-  if(currentTextClient.state?.me.id!==currentPlayerIdentifier||currentTextClient.state?.generation!==currentSessionGeneration)
-   throw new Error('소포 알림 조회 중 세션이 바뀌었습니다. 다시 조회하세요.');
-  const currentPendingCount=validateParcelArrivalNotice(currentNoticeRecord,currentPlayerIdentifier);
-  return currentPendingCount?`소포 ${currentPendingCount}개가 도착했습니다. 계정 보관함에서 수령할 수 있습니다.`:'수령 가능한 소포가 없습니다.';
- }
- const [currentActionName,currentParcelIdentifier]=currentCommandArguments;
- if(!['list','claim'].includes(currentActionName)||currentCommandArguments.length<1||currentCommandArguments.length>2||(currentActionName==='claim'&&!currentParcelIdentifier)||(currentParcelIdentifier&&!isParcelIdentifier(currentParcelIdentifier)))throw new Error('rewards parcels list [다음커서] / rewards parcels claim 소포ID로 입력하세요.');
- const currentGameState=currentTextClient.state;
- if(!currentGameState?.me.id)throw new Error('플레이어 로그인 후 계정 보관함을 확인하세요.');
- const currentListingContext=captureParcelListingContext(currentTextClient);
- if(currentActionName==='list'){
-  const currentPreviousListing=currentTextClient.parcelListingReceiptContext;
-  const currentRetainedEntries=currentParcelIdentifier&&currentPreviousListing?.context===currentListingContext&&currentPreviousListing.nextCursor===currentParcelIdentifier
-   ?currentPreviousListing.entries:[];
-  currentTextClient.parcelListingReceiptContext=null;
-  const currentListingRecord=await currentTextClient.request(parcelListingPath(currentParcelIdentifier));
-  const currentListingText=formatParcelListing(currentListingRecord,'ko');
-  if(captureParcelListingContext(currentTextClient)!==currentListingContext)throw new Error('소포 조회 중 플레이어·세션이 바뀌었습니다. 다시 조회하세요.');
-  const currentCombinedEntries=new Map(currentRetainedEntries.map(currentParcelEntry=>[currentParcelEntry.parcelId,currentParcelEntry]));
-  for(const currentParcelEntry of currentListingRecord.entries)currentCombinedEntries.set(currentParcelEntry.parcelId,currentParcelEntry);
-  currentTextClient.parcelListingReceiptContext={context:currentListingContext,nextCursor:currentListingRecord.nextCursor,entries:structuredClone([...currentCombinedEntries.values()])};
-  return currentListingText;
- }
- const currentExpectedAttachments=currentTextClient.parcelListingReceiptContext?.context===currentListingContext
-  ?currentTextClient.parcelListingReceiptContext.entries.find(currentParcelEntry=>currentParcelEntry.parcelId===currentParcelIdentifier)?.attachments:undefined;
- const currentPlayerIdentifier=currentGameState.me.id;
- return currentTextClient.command(parcelClaimPath(currentParcelIdentifier),{},currentCommandResult=>'소포 수령 완료: '+currentCommandResult.receipt.parcelId+' · '+validateParcelAttachments(currentCommandResult.receipt.attachments).join(', '),{
-  includeRequestIdentifier:false,
-  validateCommandResponse(currentCommandResult){
-   validateParcelReceipt(currentCommandResult?.receipt,currentParcelIdentifier,currentPlayerIdentifier,currentExpectedAttachments);
+
+async function requestParcelPage(currentTextClient, currentRequestPath, originalListingContext) {
+  const originalSessionTokens = currentTextClient.tokens;
+  const receivedParcelData = await currentTextClient.request(currentRequestPath);
+  if (currentTextClient.tokens !== originalSessionTokens || captureParcelListingContext(currentTextClient) !== originalListingContext) {
+    throw new Error('소포 조회 중 플레이어·세션이 바뀌었습니다. 다시 조회하세요.');
   }
- });
+  return receivedParcelData;
+}
+
+// 다음 페이지의 검증이 끝날 때까지 직전 목록을 보존해야 조회 실패 뒤에도 지급액을 대조할 수 있다.
+async function readParcelListing(currentTextClient, requestedParcelCursor, currentListingContext) {
+  const previousParcelListing = currentTextClient.parcelListingReceiptContext;
+  const continuesPreviousPage = requestedParcelCursor && previousParcelListing?.context === currentListingContext
+    && previousParcelListing.nextCursor === requestedParcelCursor;
+  const currentListingRequest = Symbol();
+  currentTextClient.latestParcelRequest = currentListingRequest;
+  const receivedParcelPage = await requestParcelPage(currentTextClient, parcelListingPath(requestedParcelCursor), currentListingContext);
+  if (currentTextClient.latestParcelRequest !== currentListingRequest) {
+    throw new Error('더 최근에 요청한 소포 목록을 확인하세요.');
+  }
+  const currentListingText = formatParcelListing(receivedParcelPage, PARCEL_DISPLAY_LOCALE);
+  const previousParcelEntries = continuesPreviousPage ? previousParcelListing.entries : [];
+  const previousParcelIdentifiers = new Set(previousParcelEntries.map(currentParcelEntry => currentParcelEntry.parcelId));
+  if (receivedParcelPage.entries.some(currentParcelEntry => previousParcelIdentifiers.has(currentParcelEntry.parcelId))) {
+    throw new Error('이전 페이지와 중복된 소포가 있습니다. 처음부터 다시 조회하세요.');
+  }
+  currentTextClient.parcelListingReceiptContext = {
+    context:currentListingContext, nextCursor:receivedParcelPage.nextCursor,
+    entries:[...previousParcelEntries, ...structuredClone(receivedParcelPage.entries)],
+  };
+  return currentListingText;
+}
+
+export async function executeParcelCommand(currentTextClient, currentCommandArguments) {
+  const [currentActionName, currentParcelIdentifier] = currentCommandArguments;
+  const currentPlayerIdentifier = currentTextClient.state?.me.id;
+  const currentListingContext = captureParcelListingContext(currentTextClient);
+  if (currentActionName === PARCEL_COMMAND_ACTION.notice && currentCommandArguments.length === 1) {
+    if (!currentPlayerIdentifier) throw new Error('플레이어 로그인 후 확인하세요.');
+    const currentNoticeRecord = await requestParcelPage(currentTextClient, PARCEL_NOTICE_PATH, currentListingContext);
+    const currentPendingCount = validateParcelArrivalNotice(currentNoticeRecord, currentPlayerIdentifier);
+    return currentPendingCount ? `소포 ${currentPendingCount}개가 도착했습니다. 계정 보관함에서 수령할 수 있습니다.` : '수령 가능한 소포가 없습니다.';
+  }
+  if (![PARCEL_COMMAND_ACTION.list, PARCEL_COMMAND_ACTION.claim].includes(currentActionName)
+      || currentCommandArguments.length > 2
+      || (currentActionName === PARCEL_COMMAND_ACTION.claim && !currentParcelIdentifier)
+      || (currentParcelIdentifier !== undefined && !isParcelIdentifier(currentParcelIdentifier))) {
+    throw new Error('rewards parcels list [다음커서] / rewards parcels claim 소포ID로 입력하세요.');
+  }
+  if (!currentPlayerIdentifier) throw new Error('플레이어 로그인 후 계정 보관함을 확인하세요.');
+  if (currentActionName === PARCEL_COMMAND_ACTION.list) {
+    return readParcelListing(currentTextClient, currentParcelIdentifier, currentListingContext);
+  }
+
+  const verifiedParcelListing = currentTextClient.parcelListingReceiptContext;
+  const currentExpectedAttachments = verifiedParcelListing?.context === currentListingContext
+    ? verifiedParcelListing.entries.find(currentParcelEntry => currentParcelEntry.parcelId === currentParcelIdentifier)?.attachments
+    : undefined;
+  currentTextClient.latestParcelRequest = null;
+  return currentTextClient.command(parcelClaimPath(currentParcelIdentifier), {}, currentCommandResult =>
+    '소포 수령 완료: ' + currentCommandResult.receipt.parcelId + ' · ' + validateParcelAttachments(currentCommandResult.receipt.attachments).join(', '), {
+    includeRequestIdentifier:false,
+    validateCommandResponse(currentCommandResult) {
+      validateParcelReceipt(currentCommandResult?.receipt, currentParcelIdentifier, currentPlayerIdentifier, currentExpectedAttachments);
+    },
+  });
 }
