@@ -86,11 +86,15 @@ function canReadWhilePending(textCommandName, textCommandArguments) {
   return pendingReadOperations[textCommandName].includes(requestedReadOperation);
 }
 
-function validatePlayerStateShape(state) {
-    if (state?.protocolVersion !== 2 || !state.me ||
-        !['generation', 'epoch', 'cursor'].every(key => Number.isSafeInteger(state[key])) ||
-        !Number.isSafeInteger(state.me.version))
-      throw new ApiFailure(INVALID_API_RESPONSE, '지원하지 않거나 불완전한 상태 응답입니다.');
+function validatePlayerStateShape(receivedPlayerState) {
+  const stateSequenceNumbers = [
+    receivedPlayerState?.generation, receivedPlayerState?.epoch,
+    receivedPlayerState?.cursor, receivedPlayerState?.me?.version,
+  ];
+  if (receivedPlayerState?.protocolVersion !== 2
+      || !stateSequenceNumbers.every(sequenceNumberValue => Number.isSafeInteger(sequenceNumberValue) && sequenceNumberValue >= 0)) {
+    throw new ApiFailure(INVALID_API_RESPONSE, '지원하지 않거나 불완전한 상태 응답입니다.');
+  }
 }
 
 // 브라우저·자산·비공개 서버 모듈에 의존하지 않는 HTTP 클라이언트다.

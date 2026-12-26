@@ -191,3 +191,31 @@ test('새 로그인에서 선택 캐릭터 확인이 실패하면 기존 상태�
  assert.equal(currentTextClient.tokens,originalLoginTokens);
  assert.equal(currentTextClient.pendingCommandRequest,originalPendingCommand);
 });
+
+test('음수 상태 순번은 유효한 세션의 최초 상태로 설치하지 않는다',async()=>{
+ for(const invalidStateField of ['generation','epoch','cursor','version']){
+  const receivedPlayerState=createSessionState('hero',1);
+  if(invalidStateField==='version')receivedPlayerState.me.version=-1;
+  else receivedPlayerState[invalidStateField]=-1;
+  const currentTextClient=new TextClient('http://localhost',{fetcher:async()=>Response.json(receivedPlayerState)});
+  await assert.rejects(currentTextClient.snapshot(),/불완전한 상태/);
+  assert.equal(currentTextClient.state,null);
+ }
+});
+
+test('같은 계정에서 로그인이 겹쳐도 먼저 시작한 요청이 새 시도를 취소하지 않는다',async()=>{
+ const delayedTokenResponses=[];
+ const currentTextClient=new TextClient('http://localhost',{fetcher:async currentRequestUrl=>{
+  if(currentRequestUrl.endsWith('/oauth2/token'))return new Promise(resolve=>delayedTokenResponses.push(resolve));
+  if(currentRequestUrl.endsWith('/auth/session'))return Response.json({user_id:'hero',generation:1});
+  return Response.json(createSessionState('hero',1));
+ }});
+ const previousLoginResult=currentTextClient.login(testAuthorizationRequest);
+ const latestLoginResult=currentTextClient.login(testAuthorizationRequest);
+ delayedTokenResponses[0](Response.json({access_token:'old',refresh_token:'first',expires_in:900}));
+ await assert.rejects(previousLoginResult,/최근에 시작/);
+ assert.equal(currentTextClient.tokens,null);
+ delayedTokenResponses[1](Response.json({access_token:'new',refresh_token:'second',expires_in:900}));
+ await latestLoginResult;
+ assert.equal(currentTextClient.tokens.access_token,'new');
+});
