@@ -835,10 +835,10 @@ export class Client {
     this.releaseRealtimeSocket();
   }
   async switchStoryCharacter(seasonId:string, mode:'SEASON'|'WORLD_STORY', nickname?:string) {
-    return this.changeCharacter('/v2/players/me/story-characters',{seasonId,mode,...(nickname?{nickname}:{})});
+    return this.changeCharacter(GAME_API_PATH.switchStoryCharacter,{seasonId,mode,...(nickname?{nickname}:{})});
   }
   async deleteWorldCharacter(targetStoryPlayerId:string, confirmation:string) {
-    return this.changeCharacter('/v2/players/me/story-characters/open-world/delete',{[STORY_CHARACTER_TARGET_KEY]:targetStoryPlayerId,confirmation});
+    return this.changeCharacter(GAME_API_PATH.deleteWorldCharacter,{[STORY_CHARACTER_TARGET_KEY]:targetStoryPlayerId,confirmation});
   }
   private async changeCharacter(path:string, fields:Record<string,string>) {
     if (!this.tokens || !this.state || this.stopped) throw new LocalizedError('network.sessionChanged');
@@ -856,9 +856,13 @@ export class Client {
     }
     if (revision!==this.sessionRevision) return;
     try {
-      const state:State=await this.request(GAME_STATE_PATH);
-      if (revision!==this.sessionRevision) return;
-      if (session && (session.user_id!==state.me.id || session.generation!==state.generation))
+      // 전환을 다시 전송하지 않는다. 연결 복구와 원래 명령의 성공 여부는 별도로 처리한다.
+      const selectedPlayerSession = session ?? await this.request(GAME_API_PATH.profile);
+      if (revision !== this.sessionRevision) return;
+      const state:State = await this.request(GAME_STATE_PATH);
+      if (revision !== this.sessionRevision) return;
+      if (!matchesSelectedPlayerSession(selectedPlayerSession, state) || state.generation < body.generation
+          || (state.me.id !== body.fromPlayerId && state.generation === body.generation))
         throw new LocalizedError('network.sessionChanged');
       await this.activatePlayerSession({...tokens,user_id:state.me.id}, state);
     } catch (error) {

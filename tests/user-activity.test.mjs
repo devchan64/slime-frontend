@@ -816,6 +816,7 @@ test('캐릭터 전환 결과를 서버에서 다시 읽고 새 세대로 연결
     client.state=before;
     const connected=[];
     client.request=async (path,body)=>{
+      if (path==='/v1/auth/me') return {user_id:'first',generation:4};
       if (path==='/v1/game/state') return after;
       assert.equal(path,'/v2/players/me/story-characters');
       assert.deepEqual(body,{fromPlayerId:'first',generation:4,seasonId:'second',mode:'SEASON'});
@@ -1166,6 +1167,32 @@ test('Cognito 계정과 다른 캐릭터는 선택 프로필과 세대가 일치
    await assert.rejects(pendingLoginResult,/로그인 세션/);
    assert.equal(installedPlayerStates.length,0);
   }
+  currentGameClient.disconnect();
+ }
+});
+
+test('전환 응답 유실 시 프로필과 다른 캐릭터 또는 이전 세대로 재연결하지 않는다',async()=>{
+ for(const recoveredPlayerState of [
+  {generation:5,me:{id:'other'}},{generation:4,me:{id:'second'}},{generation:5,me:{id:'second'}},
+ ]){
+  const currentGameClient=new Client();
+  currentGameClient.stopped=false;
+  currentGameClient.tokens={user_id:'first',access_token:'token'};
+  currentGameClient.state={me:{id:'first'},generation:4};
+  const connectedPlayerIds=[];
+  const receivedRequestPaths=[];
+  currentGameClient.request=async currentRequestPath=>{
+   receivedRequestPaths.push(currentRequestPath);
+   if(currentRequestPath==='/v1/game/state')return recoveredPlayerState;
+   if(currentRequestPath==='/v1/auth/me')return {ok:true,user_id:'second',generation:5};
+   throw new Error('응답 유실');
+  };
+  currentGameClient.scheduleRefresh=()=>{};
+  currentGameClient.connect=async()=>connectedPlayerIds.push(currentGameClient.state.me.id);
+  await assert.rejects(currentGameClient.switchStoryCharacter('second','SEASON'));
+  const confirmedSelection=recoveredPlayerState.generation===5 && recoveredPlayerState.me.id==='second';
+  assert.deepEqual(connectedPlayerIds,confirmedSelection?['second']:[]);
+  assert.deepEqual(receivedRequestPaths,['/v2/players/me/story-characters','/v1/auth/me','/v1/game/state']);
   currentGameClient.disconnect();
  }
 });
