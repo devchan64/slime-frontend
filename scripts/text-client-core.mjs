@@ -1,4 +1,4 @@
-import {GAME_STATE_PATH, PLAYER_SESSION_PATHS, isValidPlayerSession, matchesSelectedPlayerSession} from '../src/client/player-session-contract.mjs';
+import {GAME_STATE_PATH, PLAYER_SESSION_PATHS, requiresSessionLoginForCode, isValidPlayerSession, matchesSelectedPlayerSession} from '../src/client/player-session-contract.mjs';
 import {ParcelAlreadyClaimedError} from '../src/client/parcel-validation.mjs';
 import {validateBorrowedLoanSummary} from '../src/client/borrowed-loan-summary.mjs';
 import {resolveBorrowedLoanSource, PARTY_CANDIDATE_SOURCE} from '../src/client/party-candidate-validation.mjs';
@@ -122,6 +122,7 @@ export class TextClient {
       body: body === undefined ? undefined : JSON.stringify(body),
       signal: AbortSignal.timeout(10000), redirect: 'error',
     });
+    if (path === PLAYER_SESSION_PATHS.logout && response.status === 204) return {};
     let result;
     try { result = await response.json(); }
     catch { throw new ApiFailure(INVALID_API_RESPONSE, '서버가 올바른 JSON을 반환하지 않았습니다.', response.status); }
@@ -231,7 +232,12 @@ export class TextClient {
   }
   async logout() {
     const currentRequestTokens=this.tokens;
-    await this.request(PLAYER_SESSION_PATHS.logout, {});
+    try {
+      await this.request(PLAYER_SESSION_PATHS.logout, {});
+    } catch (logoutRequestError) {
+      // 성공 응답이 유실된 뒤 재요청하면 이미 종료된 세션으로 응답할 수 있다.
+      if (!(logoutRequestError instanceof ApiFailure && requiresSessionLoginForCode(logoutRequestError.code))) throw logoutRequestError;
+    }
     this.requireAuthenticationContext(currentRequestTokens);
     clearFacilityQuotes(this);
     this.clearParcelListing();

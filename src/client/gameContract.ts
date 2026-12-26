@@ -1,4 +1,4 @@
-import {PLAYER_SESSION_PATHS} from './player-session-contract.mjs';
+import {PLAYER_SESSION_PATHS, SESSION_END_CODES} from './player-session-contract.mjs';
 import {EQUIPMENT_INVENTORY_PATH} from './equipment-paths.mjs';
 
 // API 전송값을 화면 문구와 분리한다. 이동·스토리 재시도 계약은 travelContract에서 관리한다.
@@ -36,8 +36,7 @@ export const GAME_ERROR_CODE = {
   proxyInterrupted: 'DEV_API_INTERRUPTED',
   workerUnavailable: 'WORKER_UNAVAILABLE',
   invalidResponse: 'INVALID_API_RESPONSE',
-  sessionExpired: 'SESSION_EXPIRED',
-  idleDisconnected: 'IDLE_DISCONNECTED',
+  ...SESSION_END_CODES,
 } as const;
 
 export const PREPARING_BATTLE_STATUS = 'PREPARING';

@@ -19,3 +19,12 @@ export function matchesSelectedPlayerSession(selectedPlayerProfile, receivedGame
     && selectedPlayerProfile.user_id === receivedGameState?.me?.id
     && selectedPlayerProfile.generation === receivedGameState.generation;
 }
+
+export const SESSION_END_CODES = {
+  sessionExpired: 'SESSION_EXPIRED',
+  idleDisconnected: 'IDLE_DISCONNECTED',
+};
+
+export function requiresSessionLoginForCode(currentErrorCode) {
+  return currentErrorCode === SESSION_END_CODES.sessionExpired || currentErrorCode === SESSION_END_CODES.idleDisconnected;
+}

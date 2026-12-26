@@ -1,4 +1,4 @@
-import {isValidPlayerSession, matchesSelectedPlayerSession} from './player-session-contract.mjs';
+import {isValidPlayerSession, matchesSelectedPlayerSession, requiresSessionLoginForCode} from './player-session-contract.mjs';
 import {chatSessionKey} from './chatSession';
 import {GAME_API_PATH, GAME_ERROR_CODE, PLAYER_GAME_MODE} from './gameContract';
 import {PARCEL_NOTICE_PATH} from './parcel-notice.mjs';
@@ -105,9 +105,7 @@ const STREAM_PROGRESS_WAIT_MS = 5000;
 const ACK_BATCH_MS = 250;
 const REQUEST_TIMEOUT_MS = 30000;
 type StreamMark = Pick<State, "generation" | "epoch" | "cursor">;
-function requiresSessionLoginForCode(currentErrorCode: unknown): boolean {
-  return currentErrorCode === GAME_ERROR_CODE.sessionExpired || currentErrorCode === GAME_ERROR_CODE.idleDisconnected;
-}
+
 
 export class Client {
   tokens: Tokens | null = null;

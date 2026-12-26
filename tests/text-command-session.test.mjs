@@ -258,3 +258,32 @@ test('이전 명령 대기 중 재로그인해도 새 요청은 한 번만 전�
  await currentCommandResult;
  assert.equal(currentTextClient.pendingCommandRequest,null);
 });
+
+test('로그아웃은 빈 성공 응답과 세션 종료 확인에만 로컬 정보를 정리한다',async()=>{
+ for(const responseStatusCode of [204,401,503]){
+  const currentTextClient=new TextClient('http://localhost',{fetcher:async currentRequestUrl=>{
+   assert.ok(currentRequestUrl.endsWith('/v1/auth/logout'));
+   if(responseStatusCode===204)return new Response(null,{status:204});
+   return Response.json({code:responseStatusCode===401?'SESSION_EXPIRED':'UNAVAILABLE'},{status:responseStatusCode});
+  }});
+  const originalLoginTokens={user_id:'first',access_token:'token'};
+  currentTextClient.tokens=originalLoginTokens;
+  currentTextClient.state=createSessionState('first',1);
+  currentTextClient.pendingCommandRequest={path:'/pending'};
+  if(responseStatusCode===503){
+   await assert.rejects(currentTextClient.logout(),error=>error.status===503);
+   assert.equal(currentTextClient.tokens,originalLoginTokens);
+   assert.ok(currentTextClient.pendingCommandRequest);
+  }else{
+   await currentTextClient.logout();
+   assert.equal(currentTextClient.tokens,null);
+   assert.equal(currentTextClient.state,null);
+   assert.equal(currentTextClient.pendingCommandRequest,null);
+  }
+ }
+});
+
+test('상태 조회의 빈 본문은 로그아웃 성공으로 해석하지 않는다',async()=>{
+ const currentTextClient=new TextClient('http://localhost',{fetcher:async()=>new Response(null,{status:204})});
+ await assert.rejects(currentTextClient.snapshot(),error=>error.code==='INVALID_API_RESPONSE');
+});

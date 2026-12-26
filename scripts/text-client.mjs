@@ -1,3 +1,4 @@
+import {requiresSessionLoginForCode} from '../src/client/player-session-contract.mjs';
 import { createInterface } from 'node:readline/promises';
 import { authorizeTextClient } from './text-cognito-login.mjs';
 import { TextClient, formatState } from './text-client-core.mjs';
@@ -159,7 +160,7 @@ if (args.length !== 1 || args[0] === '--help') {
           console.error('게임 서버에 연결할 수 없습니다. 다음 연결 확인 때 다시 시도합니다.');
       }).catch(error => {
         console.error(`\n연결 유지 실패: ${error.message}`);
-        if (error.code === 'IDLE_DISCONNECTED') logoutOnExit = false;
+        if (requiresSessionLoginForCode(error.code)) logoutOnExit = false;
         stopped = true;
         terminal.close();
       }).finally(() => { maintenancePending = false; });
@@ -181,7 +182,7 @@ if (args.length !== 1 || args[0] === '--help') {
         console.log(typeof result === 'string' ? result : result ? formatState(result) : HELP);
       } catch (error) {
         console.error(`명령 실패: ${error.message}`);
-        if (error.code === 'IDLE_DISCONNECTED') {
+        if (requiresSessionLoginForCode(error.code)) {
           logoutOnExit = false; stopped = true; terminal.close();
         }
       }
