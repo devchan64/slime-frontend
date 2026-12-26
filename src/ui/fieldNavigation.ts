@@ -2,7 +2,7 @@ import {garamStep} from '../client/garamStep';
 import {isHealthDepleted} from '../client/health-state.mjs';
 import {findCityBuilding} from '../game/terrain/cityBuildings';
 import { findExpectedFieldRoute } from "./terrainMovementCost";
-import { canStep } from "../game/terrain/elevation";
+import { canStep, inBounds } from "../game/terrain/elevation";
 import type { Position, State } from "../client/types";
 
 const DIRECTIONS = [[0, -1], [-1, 0], [1, 0], [0, 1]] as const;
@@ -81,10 +81,9 @@ export function shouldConfirmStoryArrival(progress: State['me']['storyPrologue']
 
 function routeToAny(start: Position, ends: Position[], map: State['map']): Position[] | null {
   if(map.movementCosts)return findExpectedFieldRoute(start,ends,map);
-  const valid = (p: Position) => Number.isInteger(p.column) && Number.isInteger(p.row) && p.column >= 0 && p.row >= 0 && p.column < map.columns && p.row < map.rows;
   const blocked = new Set(map.blocked.map(key));
-  if (!valid(start)) return null;
-  const targets = ends.filter(p => valid(p) && !blocked.has(key(p)));
+  if (!inBounds(start, map)) return null;
+  const targets = ends.filter(p => inBounds(p, map) && !blocked.has(key(p)));
   if (!targets.length) return null;
   const priority = new Map(targets.map((p, index) => [key(p), index]));
   const queue = [start];
@@ -113,7 +112,7 @@ function routeToAny(start: Position, ends: Position[], map: State['map']): Posit
       const current = queue[i];
       for (const [dc, dr] of DIRECTIONS) {
         const p = { column: current.column + dc, row: current.row + dr };
-        if (valid(p) && !blocked.has(key(p)) && !parents.has(key(p)) && canStep(current, p, map)) {
+        if (inBounds(p, map) && !blocked.has(key(p)) && !parents.has(key(p)) && canStep(current, p, map)) {
           parents.set(key(p), current);
           queue.push(p);
         }

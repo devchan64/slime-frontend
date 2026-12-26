@@ -188,3 +188,16 @@ test('같은 지도의 고도 이동 버전을 변경하면 이전 경로를 사
   currentFieldMap.ramps = [{start: secondRoadCell, end: firstRoadCell}];
   assert.deepEqual(fieldRoute(firstRoadCell, secondRoadCell, currentFieldMap), [secondRoadCell]);
 });
+
+test('차단된 현재 칸은 벗어날 수 있지만 다시 진입하거나 지도 밖에서 출발할 수 없다', () => {
+  const currentFieldMap = createWeightedTestMap();
+  const occupiedStartCell = {column: 0, row: 1};
+  const adjacentRoadCell = {column: 0, row: 0};
+  currentFieldMap.blocked.push(occupiedStartCell);
+  for (const currentMovementCosts of [currentFieldMap.movementCosts, undefined]) {
+    const selectedFieldMap = {...currentFieldMap, movementCosts: currentMovementCosts};
+    assert.deepEqual(fieldRoute(occupiedStartCell, adjacentRoadCell, selectedFieldMap), [adjacentRoadCell]);
+    assert.equal(fieldRoute(adjacentRoadCell, occupiedStartCell, selectedFieldMap), null);
+    assert.equal(fieldRoute({column: -1, row: 0}, adjacentRoadCell, selectedFieldMap), null);
+  }
+});

@@ -1,6 +1,6 @@
 import type {Position, State} from '../client/types';
 import {findBridgeSurface} from '../../packages/field-surface/terrain-bridges.mjs';
-import {canStep, fieldBlockedEdges} from '../game/terrain/elevation';
+import {canStep, fieldBlockedEdges, inBounds} from '../game/terrain/elevation';
 
 const MOVEMENT_NEIGHBOR_OFFSETS = [[0,-1],[-1,0],[1,0],[0,1]] as const;
 const BRIDGE_TERRAIN = 'road';
@@ -76,9 +76,11 @@ export function findExpectedFieldRoute(startCellPosition:Position,targetCellPosi
 
 function computeExpectedFieldRoute(startCellPosition:Position,targetCellPositions:Position[],fieldMapDefinition:State['map']):Position[]|null {
   const blockedCellKeys=new Set(fieldMapDefinition.blocked.map(movementCellKey));
-  const validCellPosition=(cellPositionValue:Position)=>Number.isInteger(cellPositionValue.column)&&Number.isInteger(cellPositionValue.row)&&cellPositionValue.column>=0&&cellPositionValue.row>=0&&cellPositionValue.column<fieldMapDefinition.columns&&cellPositionValue.row<fieldMapDefinition.rows&&!blockedCellKeys.has(movementCellKey(cellPositionValue));
-  if(!validCellPosition(startCellPosition))return null;
-  const targetCellKeys=new Set(targetCellPositions.filter(validCellPosition).map(movementCellKey));
+  // 서버는 지도 안의 현재 칸에서 이탈을 허용하고 진입할 칸에만 차단 목록을 적용한다.
+  if (!inBounds(startCellPosition, fieldMapDefinition)) return null;
+  const canEnterCell = (cellPositionValue: Position) =>
+    inBounds(cellPositionValue, fieldMapDefinition) && !blockedCellKeys.has(movementCellKey(cellPositionValue));
+  const targetCellKeys=new Set(targetCellPositions.filter(canEnterCell).map(movementCellKey));
   if(!targetCellKeys.size)return null;
   const pendingRouteHeap:MovementQueueEntry[]=[];
   const appendQueueEntry=(nextQueueEntry:MovementQueueEntry)=>{
@@ -121,7 +123,7 @@ function computeExpectedFieldRoute(startCellPosition:Position,targetCellPosition
     }
     for(const [neighborColumnOffset,neighborRowOffset] of MOVEMENT_NEIGHBOR_OFFSETS){
       const nextCellPosition={column:currentQueueEntry.column+neighborColumnOffset,row:currentQueueEntry.row+neighborRowOffset};
-      if(!validCellPosition(nextCellPosition)||!canStep(currentQueueEntry,nextCellPosition,fieldMapDefinition))continue;
+      if(!canEnterCell(nextCellPosition)||!canStep(currentQueueEntry,nextCellPosition,fieldMapDefinition))continue;
       const nextCostDefinition=fieldTerrainCost(fieldMapDefinition,nextCellPosition);
       const nextRouteCost=currentQueueEntry.cost+nextCostDefinition.baseCost*PROBABILITY_UNIT_SCALE+nextCostDefinition.extraChanceBasisPoints*nextCostDefinition.extraCost;
       const nextRouteSteps=currentQueueEntry.steps+1,previousRouteLabel=bestRouteLabels.get(movementCellKey(nextCellPosition));
