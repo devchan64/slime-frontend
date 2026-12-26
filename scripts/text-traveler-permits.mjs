@@ -1,9 +1,8 @@
 import {canUseFieldFacility} from './text-facility-context.mjs';
 import {validateTravelerBarterQuote as validateSharedBarterQuote} from '../src/client/traveler-barter-validation.mjs';
 // 경비센터 현장 접근과 유료 증서 견적의 터미널 계약.
-const TRAVELER_ISSUANCE_PRICE_P = 5;
-const TRAVELER_VALIDITY_DURATION_SECONDS = 604800;
-const TRAVELER_QUOTE_FIELD_NAMES = ['cityId','expiresAt','guardCenterId','policyVersion','priceP','serverTime','validitySeconds'];
+import {parseTravelerPermitQuote as validateTravelerQuoteResponse, validateTravelerPermitSummary} from '../src/client/traveler-permit-validation.mjs';
+export {validateTravelerQuoteResponse};
 const GUARD_IDENTIFIER_TEXT_PATTERN = /^[a-z][a-z0-9-]*$/;
 
 export function readTravelerGuardCenters(currentGameState) {
@@ -30,43 +29,20 @@ export function requireTravelerGuardPresence(currentGameState,currentGuardIdenti
   return currentGuardEntry;
 }
 
-export function validateTravelerQuoteResponse(currentQuoteResponse,currentGuardEntry) {
-  if(!currentQuoteResponse || Object.keys(currentQuoteResponse).sort().join(',')!==TRAVELER_QUOTE_FIELD_NAMES.join(',')
-    || currentQuoteResponse.guardCenterId!==currentGuardEntry.id || currentQuoteResponse.cityId!==currentGuardEntry.cityId
-    || currentQuoteResponse.priceP!==TRAVELER_ISSUANCE_PRICE_P || currentQuoteResponse.validitySeconds!==TRAVELER_VALIDITY_DURATION_SECONDS
-    || !Number.isSafeInteger(currentQuoteResponse.policyVersion) || currentQuoteResponse.policyVersion<1
-    || !Number.isFinite(currentQuoteResponse.serverTime) || currentQuoteResponse.serverTime<0
-    || !Number.isFinite(currentQuoteResponse.expiresAt) || currentQuoteResponse.expiresAt<=currentQuoteResponse.serverTime)
-    throw new Error('여행자증명서 견적 응답이 올바르지 않습니다.');
-  return currentQuoteResponse;
-}
-
-const TRAVELER_PERMIT_PUBLIC_KEYS = 'cityId,cityName,expiresAt,instanceId,issuedAt,issuerId,itemId,nameTranslations,playerId,quantity,status,weightG';
 const TRAVELER_STATUS_DISPLAY_NAMES = {PENDING:'발급 전',VALID:'유효',EXPIRED:'만료'};
 
 export function formatTravelerPermitSummary(currentPermitSummary,currentServerTimestamp,currentPlayerIdentifier) {
   if(currentPermitSummary===undefined)return '현재 서버 응답에 여행자증명서 정보가 없습니다.';
-  const invalidPermitResponseMessage='여행자증명서 응답이 올바르지 않습니다.';
-  if(!currentPermitSummary || Object.keys(currentPermitSummary).join(',')!=='records' || !Array.isArray(currentPermitSummary.records)
-    || !Number.isFinite(currentServerTimestamp) || currentServerTimestamp<0)throw new Error(invalidPermitResponseMessage);
-  const seenPermitIdentifiers=new Set();
+  validateTravelerPermitSummary(currentPermitSummary, currentServerTimestamp, currentPlayerIdentifier);
   const renderedPermitLines=[];
   const sanitizePermitText=currentTextValue=>currentTextValue.replace(/[\u0000-\u001f\u007f-\u009f]/g,' ');
   for(const currentPermitRecord of currentPermitSummary.records){
-    if(!currentPermitRecord || Object.keys(currentPermitRecord).sort().join(',')!==TRAVELER_PERMIT_PUBLIC_KEYS
-      || !['instanceId','playerId','cityId','cityName','issuerId'].every(currentFieldName=>typeof currentPermitRecord[currentFieldName]==='string'&&!!currentPermitRecord[currentFieldName].trim())
-      || currentPermitRecord.playerId!==currentPlayerIdentifier || seenPermitIdentifiers.has(currentPermitRecord.instanceId)
-      || currentPermitRecord.itemId!=='city-traveler-permit' || currentPermitRecord.quantity!==1 || currentPermitRecord.weightG!==null
-      || !currentPermitRecord.nameTranslations || Object.keys(currentPermitRecord.nameTranslations).sort().join(',')!=='en,ko'
-      || !['ko','en'].every(currentLocaleCode=>typeof currentPermitRecord.nameTranslations[currentLocaleCode]==='string'&&!!currentPermitRecord.nameTranslations[currentLocaleCode].trim())
-      || !Number.isFinite(currentPermitRecord.issuedAt) || currentPermitRecord.issuedAt<0
-      || currentPermitRecord.expiresAt!==currentPermitRecord.issuedAt+TRAVELER_VALIDITY_DURATION_SECONDS
-      || currentPermitRecord.status!==(currentServerTimestamp<currentPermitRecord.issuedAt?'PENDING':currentServerTimestamp>=currentPermitRecord.expiresAt?'EXPIRED':'VALID'))throw new Error(invalidPermitResponseMessage);
-    const currentIssuedDate=new Date(currentPermitRecord.issuedAt*1000),currentExpiryDate=new Date(currentPermitRecord.expiresAt*1000);
-    if(!Number.isFinite(currentIssuedDate.getTime())||!Number.isFinite(currentExpiryDate.getTime()))throw new Error(invalidPermitResponseMessage);
-    seenPermitIdentifiers.add(currentPermitRecord.instanceId);
+    const currentIssuedDate = new Date(currentPermitRecord.issuedAt * 1000);
+    const currentExpiryDate = new Date(currentPermitRecord.expiresAt * 1000);
+    const currentIssuerLabel = currentPermitRecord.issuerName
+      ? currentPermitRecord.issuerName + ' [' + currentPermitRecord.issuerId + ']' : currentPermitRecord.issuerId;
     renderedPermitLines.push('여행자증명서 · '+sanitizePermitText(currentPermitRecord.cityName)+' ['+TRAVELER_STATUS_DISPLAY_NAMES[currentPermitRecord.status]+']'
-      +' | 증서 '+sanitizePermitText(currentPermitRecord.instanceId)+' | 발급처 '+sanitizePermitText(currentPermitRecord.issuerId)
+      +' | 증서 '+sanitizePermitText(currentPermitRecord.instanceId)+' | 발급처 '+sanitizePermitText(currentIssuerLabel)
       +' | 발급 '+currentIssuedDate.toISOString()+' | 만료 '+currentExpiryDate.toISOString());
   }
   return renderedPermitLines.join('\n') || '보유한 여행자증명서가 없습니다.';

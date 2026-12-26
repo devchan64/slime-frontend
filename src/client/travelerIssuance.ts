@@ -5,8 +5,8 @@ import type {State} from './types';
 
 export type GuardCenterRecord = {id:string;cityId:string;mapId:string;connectionId:string;name:string;position:{column:number;row:number}};
 export type TravelerPermitQuote = {guardCenterId:string;cityId:string;policyVersion:number;priceP:number;validitySeconds:number;serverTime:number;expiresAt:number};
-export const PERMIT_PRICE_P = 5;
-const INVALID_TRAVELER_QUOTE_MESSAGE = '여행자증명서 견적 정보가 올바르지 않습니다.';
+import {parseTravelerPermitQuote} from './traveler-permit-validation.mjs';
+export {PERMIT_PRICE_P, parseTravelerPermitQuote} from './traveler-permit-validation.mjs';
 
 export function findFieldGuardCenter(currentMapDefinition: State['map'], currentConnectionIdentifier: string): GuardCenterRecord | undefined {
   if (currentMapDefinition.guardCenters === undefined) return undefined;
@@ -22,16 +22,6 @@ export function findFieldGuardCenter(currentMapDefinition: State['map'], current
     currentGuardIdentifiers.add(currentGuardRecord.id);
   }
   return currentMapDefinition.guardCenters.find(currentGuardRecord => currentGuardRecord.connectionId === currentConnectionIdentifier);
-}
-
-export function parseTravelerPermitQuote(currentResponseValue: TravelerPermitQuote, currentGuardDefinition: GuardCenterRecord): TravelerPermitQuote {
-  if (!currentResponseValue || Object.keys(currentResponseValue).sort().join(',') !== 'cityId,expiresAt,guardCenterId,policyVersion,priceP,serverTime,validitySeconds'
-      || currentResponseValue.guardCenterId !== currentGuardDefinition.id || currentResponseValue.cityId !== currentGuardDefinition.cityId
-      || !Number.isSafeInteger(currentResponseValue.policyVersion) || currentResponseValue.policyVersion < 1
-      || currentResponseValue.priceP !== PERMIT_PRICE_P || currentResponseValue.validitySeconds !== 604800
-      || !Number.isFinite(currentResponseValue.serverTime) || currentResponseValue.serverTime < 0
-      || !Number.isFinite(currentResponseValue.expiresAt) || currentResponseValue.expiresAt <= currentResponseValue.serverTime) throw new Error(INVALID_TRAVELER_QUOTE_MESSAGE);
-  return currentResponseValue;
 }
 
 export function validateTravelerPurchaseReceipt(currentReceiptValue: any, currentOriginalRequest: Record<string,unknown>, currentGuardDefinition: GuardCenterRecord, currentPlayerIdentifier: string) {

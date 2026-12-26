@@ -722,6 +722,8 @@ test('텍스트 증서 조회는 개별 식별자·도시·발급처·UTC 기간
  const {formatTravelerPermitSummary}=await import('../scripts/text-traveler-permits.mjs');
  const currentPermitSummary=createTravelerSummaryFixture();
  assert.match(formatTravelerPermitSummary(currentPermitSummary,100,'hero'),/이슬온 \[유효\].*permit-one.*gate-north.*1970-01-01T00:01:40.000Z/);
+ currentPermitSummary.records[0].issuerName='북문\n경비센터';
+ assert.match(formatTravelerPermitSummary(currentPermitSummary,100,'hero'),/북문 경비센터.*gate-north/);
  currentPermitSummary.records[0].status='EXPIRED';
  assert.match(formatTravelerPermitSummary(currentPermitSummary,604900,'hero'),/만료/);
  assert.equal(currentPermitSummary.records.length,1);
@@ -732,7 +734,7 @@ test('텍스트 증서 조회는 개별 식별자·도시·발급처·UTC 기간
 test('텍스트 증서는 타인 소유·기간·상태·중복 오류를 거절하고 제어 문자를 제거한다',async()=>{
  const {formatTravelerPermitSummary}=await import('../scripts/text-traveler-permits.mjs');
  const currentPermitSummary=createTravelerSummaryFixture();
- for(const currentRecordPatch of [{playerId:'other'},{expiresAt:101},{status:'EXPIRED'},{quantity:2},{weightG:0},{extra:1}])assert.throws(()=>formatTravelerPermitSummary({records:[{...currentPermitSummary.records[0],...currentRecordPatch}]},100,'hero'));
+ for(const currentRecordPatch of [{issuerName:' '},{issuerName:42},{playerId:'other'},{expiresAt:101},{status:'EXPIRED'},{quantity:2},{weightG:0},{extra:1}])assert.throws(()=>formatTravelerPermitSummary({records:[{...currentPermitSummary.records[0],...currentRecordPatch}]},100,'hero'));
  assert.throws(()=>formatTravelerPermitSummary({records:[...currentPermitSummary.records,...currentPermitSummary.records]},100,'hero'));
  currentPermitSummary.records[0].cityName='이슬온\u001b[2J';assert.doesNotMatch(formatTravelerPermitSummary(currentPermitSummary,100,'hero'),/\u001b/);
 });
