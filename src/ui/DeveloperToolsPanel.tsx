@@ -1,4 +1,9 @@
-import {GAME_STATE_PATH} from '../client/travelContract';
+import {
+  DEVELOPER_ADJUSTMENT_PATH, DEVELOPER_ITEM_CATEGORY, DEVELOPER_ADJUSTMENT_OPERATION, matchesDeveloperReceipt,
+  type DeveloperAssetName, type DeveloperAdjustmentPayload, type DeveloperReceiptRecord,
+} from '../client/developer-adjustment.mjs';
+import {FIELD_MODE, GAME_STATE_PATH} from '../client/travelContract';
+import {PLAYER_GAME_MODE} from '../client/gameContract';
 import {ConfirmationButton} from './ConfirmationButton';
 import {confirmedSpVersion} from '../client/developerSkillPoints';
 import {isHealthFull} from '../client/health-state.mjs';
@@ -10,14 +15,15 @@ import {ApiError} from '../client/response';
 import {noticeText,type Notice} from '../client/notice';
 import {useTranslation} from '../i18n';
 
-type DeveloperAssetName = 'CP'|'SP'|'P';
 type DeveloperItemRecord = {category:string;itemId:string;quantity:number;batchId?:string;itemLevel?:number;instanceId?:string;instanceVersion?:number;removable?:boolean;cityId?:string;issuerId?:string;expiresAt?:number};
 type DeveloperCatalogEntry = {category:string;itemId:string;nameTranslations:{ko:string;en:string};itemLevels?:number[];supportedOperations:('ADD'|'REMOVE')[]};
 type DeveloperInventoryRecord = {playerId:string;version:number;items:DeveloperItemRecord[];balances:Record<DeveloperAssetName,number>};
-type DeveloperAdjustmentPayload = {requestId:string;expectedVersion:number;operation:'ADD'|'REMOVE';asset:DeveloperAssetName|'ITEM';category?:string;itemId?:string;batchId?:string;itemLevel?:number;instanceId?:string;instanceVersion?:number;expectedInstanceVersion?:number;cityId?:string;issuerId?:string;quantity:number};
-type DeveloperReceiptRecord = {requestId:string;actorId:string;playerId:string;asset:DeveloperAssetName|'ITEM';category?:string;itemId?:string;batchId?:string;itemLevel?:number;instanceId?:string;instanceVersion?:number;expectedInstanceVersion?:number;cityId?:string;issuerId?:string;operation:'ADD'|'REMOVE';quantity:number;before:number;after:number;version:number;createdAt:number;ok:boolean;batch?:{batchId:string;productionResult:{productId:string;itemLevel:number}};permit?:{playerId:string;cityId:string;issuerId:string}};
+const DEVELOPER_ITEM_ASSET = 'ITEM';
+const allowedHealthModes = new Set<string>([FIELD_MODE, PLAYER_GAME_MODE.away]);
+const singleItemCategories = new Set<string>([
+  DEVELOPER_ITEM_CATEGORY.skillCard, DEVELOPER_ITEM_CATEGORY.equipment, DEVELOPER_ITEM_CATEGORY.permit,
+]);
 const DEVELOPER_API_PATH = {
-  adjustments: '/v1/developer/adjustments',
   capabilities: '/v1/developer/capabilities',
   catalog: '/v1/developer/catalog',
   health: '/v1/developer/health',
@@ -93,7 +99,7 @@ export function DeveloperToolsPanel({gameSessionClient,actionsAreDisabled,childr
   const currentInventory=await gameSessionClient.request(DEVELOPER_API_PATH.inventory);
   if(!matchesCurrentDeveloperSession())return;
   if(currentInventory.playerId!==currentOwnerContext.current.playerId||!Number.isSafeInteger(currentInventory.version)
-   ||!Array.isArray(currentInventory.items)||currentInventory.items.some((currentItemEntry:DeveloperItemRecord)=>typeof currentItemEntry.category!=='string'||typeof currentItemEntry.itemId!=='string'||!Number.isSafeInteger(currentItemEntry.quantity)||currentItemEntry.quantity<1||(currentItemEntry.category==='production_batch'&&(typeof currentItemEntry.batchId!=='string'||![1,2].includes(currentItemEntry.itemLevel!)))||(currentItemEntry.category==='traveler_permit'&&(typeof currentItemEntry.instanceId!=='string'||typeof currentItemEntry.cityId!=='string'||!Number.isFinite(currentItemEntry.expiresAt))))
+   ||!Array.isArray(currentInventory.items)||currentInventory.items.some((currentItemEntry:DeveloperItemRecord)=>typeof currentItemEntry.category!=='string'||typeof currentItemEntry.itemId!=='string'||!Number.isSafeInteger(currentItemEntry.quantity)||currentItemEntry.quantity<1||(currentItemEntry.category===DEVELOPER_ITEM_CATEGORY.batch&&(typeof currentItemEntry.batchId!=='string'||![1,2].includes(currentItemEntry.itemLevel!)))||(currentItemEntry.category===DEVELOPER_ITEM_CATEGORY.permit&&(typeof currentItemEntry.instanceId!=='string'||typeof currentItemEntry.cityId!=='string'||!Number.isFinite(currentItemEntry.expiresAt))))
    ||!DEVELOPER_ASSET_NAMES.every(currentAssetName=>Number.isSafeInteger(currentInventory.balances?.[currentAssetName])&&currentInventory.balances[currentAssetName]>=0))throw new Error(translateDeveloperText('app.developerInvalid'));
   const currentCatalog=await gameSessionClient.request(DEVELOPER_API_PATH.catalog);
   if(!matchesCurrentDeveloperSession())return;
@@ -104,7 +110,7 @@ export function DeveloperToolsPanel({gameSessionClient,actionsAreDisabled,childr
   if(!Array.isArray(currentCatalog.permitIssuers)||currentCatalog.permitIssuers.some((currentIssuerEntry:{cityId:string;issuerId:string})=>typeof currentIssuerEntry.cityId!=='string'||typeof currentIssuerEntry.issuerId!=='string'))throw new Error(translateDeveloperText('app.developerInvalid'));
   setCurrentPermitIssuers(currentCatalog.permitIssuers);
   if(!Array.isArray(currentCatalog.productionRecipes)||currentCatalog.productionRecipes.some((currentRecipeEntry:DeveloperCatalogEntry)=>typeof currentRecipeEntry.itemId!=='string'||typeof currentRecipeEntry.nameTranslations?.ko!=='string'||typeof currentRecipeEntry.nameTranslations?.en!=='string'||!Array.isArray(currentRecipeEntry.itemLevels)||!currentRecipeEntry.itemLevels.length||currentRecipeEntry.itemLevels.some(currentLevelValue=>![1,2].includes(currentLevelValue))))throw new Error(translateDeveloperText('app.developerInvalid'));
-  setCurrentCatalogEntries([...currentCatalog.entries,...currentCatalog.productionRecipes.map((currentRecipeEntry:DeveloperCatalogEntry)=>({...currentRecipeEntry,category:'production_batch',supportedOperations:['ADD','REMOVE']}))]);
+  setCurrentCatalogEntries([...currentCatalog.entries,...currentCatalog.productionRecipes.map((currentRecipeEntry:DeveloperCatalogEntry)=>({...currentRecipeEntry,category:DEVELOPER_ITEM_CATEGORY.batch,supportedOperations:['ADD','REMOVE']}))]);
   const currentMapCatalog=await gameSessionClient.request(DEVELOPER_API_PATH.maps);
   if(!matchesCurrentDeveloperSession())return;
   if (!isValidMapCatalog(currentMapCatalog.entries)) throw new Error(translateDeveloperText('app.developerInvalid'));
@@ -121,10 +127,10 @@ export function DeveloperToolsPanel({gameSessionClient,actionsAreDisabled,childr
    if(!matchesCurrentDeveloperSession())return;
    setCurrentStorySceneEntries([]);
   }
-  const currentHistory=await gameSessionClient.request(DEVELOPER_API_PATH.adjustments+(currentNextCursor?'?after='+encodeURIComponent(currentNextCursor):''));
+  const currentHistory=await gameSessionClient.request(DEVELOPER_ADJUSTMENT_PATH+(currentNextCursor?'?after='+encodeURIComponent(currentNextCursor):''));
   if(!matchesCurrentDeveloperSession())return;
   if(currentHistory.playerId!==currentOwnerContext.current.playerId||!Array.isArray(currentHistory.entries)
-   ||currentHistory.entries.some((currentEntry:DeveloperReceiptRecord)=>currentEntry.playerId!==currentOwnerContext.current.playerId||!(DEVELOPER_ASSET_NAMES as string[]).includes(currentEntry.asset)&&!(currentEntry.asset==='ITEM'&&typeof currentEntry.category==='string'&&typeof currentEntry.itemId==='string')
+   ||currentHistory.entries.some((currentEntry:DeveloperReceiptRecord)=>currentEntry.playerId!==currentOwnerContext.current.playerId||!(DEVELOPER_ASSET_NAMES as string[]).includes(currentEntry.asset)&&!(currentEntry.asset===DEVELOPER_ITEM_ASSET&&typeof currentEntry.category==='string'&&typeof currentEntry.itemId==='string')
     ||!Number.isSafeInteger(currentEntry.before)||!Number.isSafeInteger(currentEntry.after)||typeof currentEntry.requestId!=='string')
    ||(currentHistory.nextCursor!==null&&typeof currentHistory.nextCursor!=='string'))throw new Error(translateDeveloperText('app.developerInvalid'));
   setCurrentInventoryRecord(currentInventory);setCurrentHistoryEntries(currentHistory.entries);setCurrentHistoryCursor(currentHistory.nextCursor);
@@ -145,27 +151,27 @@ export function DeveloperToolsPanel({gameSessionClient,actionsAreDisabled,childr
  const currentQuantityValue=Number(currentQuantityInput);
  const currentQuantityValid=/^[1-9][0-9]*$/.test(currentQuantityInput)&&Number.isSafeInteger(currentQuantityValue)&&currentQuantityValue<=1000000000;
  const currentSelectedDefinition=currentCatalogEntries.find(currentItemEntry=>currentItemEntry.category+':'+currentItemEntry.itemId===currentSelectedItem);
- const currentBatchMode=currentItemMode&&currentSelectedDefinition?.category==='production_batch';
- const currentOwnedBatches=currentInventoryRecord?.items.filter(currentItemEntry=>currentItemEntry.category==='production_batch'&&currentItemEntry.itemId===currentSelectedDefinition?.itemId)??[];
+ const currentBatchMode=currentItemMode&&currentSelectedDefinition?.category===DEVELOPER_ITEM_CATEGORY.batch;
+ const currentOwnedBatches=currentInventoryRecord?.items.filter(currentItemEntry=>currentItemEntry.category===DEVELOPER_ITEM_CATEGORY.batch&&currentItemEntry.itemId===currentSelectedDefinition?.itemId)??[];
  const currentSelectedBatch=currentOwnedBatches.find(currentItemEntry=>currentItemEntry.batchId===currentSelectedInstance);
- const currentPermitMode=currentItemMode&&currentSelectedDefinition?.category==='traveler_permit';
- const currentOwnedPermits=currentInventoryRecord?.items.filter(currentItemEntry=>currentItemEntry.category==='traveler_permit')??[];
+ const currentPermitMode=currentItemMode&&currentSelectedDefinition?.category===DEVELOPER_ITEM_CATEGORY.permit;
+ const currentOwnedPermits=currentInventoryRecord?.items.filter(currentItemEntry=>currentItemEntry.category===DEVELOPER_ITEM_CATEGORY.permit)??[];
  const currentSelectedPermit=currentOwnedPermits.find(currentItemEntry=>currentItemEntry.instanceId===currentSelectedInstance);
  const currentPermitIssuer=currentPermitIssuers.find(currentIssuerEntry=>currentIssuerEntry.cityId===currentSelectedCity&&currentIssuerEntry.issuerId===currentSelectedIssuer);
- const currentEquipmentMode=currentItemMode&&currentSelectedDefinition?.category==='equipment';
- const currentOwnedEquipment=currentInventoryRecord?.items.filter(currentItemEntry=>currentItemEntry.category==='equipment'&&currentItemEntry.itemId===currentSelectedDefinition?.itemId)??[];
+ const currentEquipmentMode=currentItemMode&&currentSelectedDefinition?.category===DEVELOPER_ITEM_CATEGORY.equipment;
+ const currentOwnedEquipment=currentInventoryRecord?.items.filter(currentItemEntry=>currentItemEntry.category===DEVELOPER_ITEM_CATEGORY.equipment&&currentItemEntry.itemId===currentSelectedDefinition?.itemId)??[];
  const currentSelectedEquipment=currentOwnedEquipment.find(currentItemEntry=>currentItemEntry.instanceId===currentSelectedInstance);
  const currentItemSupported=!!currentSelectedDefinition?.supportedOperations.includes(currentOperationKind)
-  &&(!['skill_card','equipment','traveler_permit'].includes(currentSelectedDefinition.category)||currentQuantityValue===1)
-  &&(!currentEquipmentMode||currentOperationKind==='ADD'||currentSelectedEquipment?.removable===true)
-  &&(!currentBatchMode||(currentOperationKind==='ADD'?currentSelectedDefinition.itemLevels?.includes(currentSelectedLevel):!!currentSelectedBatch))
-  &&(!currentPermitMode||(currentOperationKind==='ADD'?!!currentPermitIssuer:!!currentSelectedPermit));
+  &&(!singleItemCategories.has(currentSelectedDefinition.category)||currentQuantityValue===1)
+  &&(!currentEquipmentMode||currentOperationKind===DEVELOPER_ADJUSTMENT_OPERATION.add||currentSelectedEquipment?.removable===true)
+  &&(!currentBatchMode||(currentOperationKind===DEVELOPER_ADJUSTMENT_OPERATION.add?currentSelectedDefinition.itemLevels?.includes(currentSelectedLevel):!!currentSelectedBatch))
+  &&(!currentPermitMode||(currentOperationKind===DEVELOPER_ADJUSTMENT_OPERATION.add?!!currentPermitIssuer:!!currentSelectedPermit));
  const currentSelectedLabel=currentItemMode&&currentSelectedDefinition?currentSelectedDefinition.nameTranslations[currentDisplayLocale]+' ('+currentSelectedDefinition.itemId+')':currentSelectedAsset;
- const currentBalanceValue=currentBatchMode?(currentOperationKind==='REMOVE'?currentSelectedBatch?.quantity??0:0):currentPermitMode?(currentOperationKind==='REMOVE'&&currentSelectedPermit?1:0):currentEquipmentMode?(currentOperationKind==='REMOVE'&&currentSelectedEquipment?1:0):(currentItemMode?currentInventoryRecord?.items.find(currentItemEntry=>currentItemEntry.category+':'+currentItemEntry.itemId===currentSelectedItem)?.quantity:currentInventoryRecord?.balances[currentSelectedAsset])??0;
- const currentProjectedBalance=currentBalanceValue+(currentOperationKind==='ADD'?currentQuantityValue:-currentQuantityValue);
- const currentMutationBlocked=actionsAreDisabled||gameSessionClient.state?.me.mode!=='FIELD'||!!gameSessionClient.state?.battle||!!gameSessionClient.state?.reservation;
+ const currentBalanceValue=currentBatchMode?(currentOperationKind===DEVELOPER_ADJUSTMENT_OPERATION.remove?currentSelectedBatch?.quantity??0:0):currentPermitMode?(currentOperationKind===DEVELOPER_ADJUSTMENT_OPERATION.remove&&currentSelectedPermit?1:0):currentEquipmentMode?(currentOperationKind===DEVELOPER_ADJUSTMENT_OPERATION.remove&&currentSelectedEquipment?1:0):(currentItemMode?currentInventoryRecord?.items.find(currentItemEntry=>currentItemEntry.category+':'+currentItemEntry.itemId===currentSelectedItem)?.quantity:currentInventoryRecord?.balances[currentSelectedAsset])??0;
+ const currentProjectedBalance=currentBalanceValue+(currentOperationKind===DEVELOPER_ADJUSTMENT_OPERATION.add?currentQuantityValue:-currentQuantityValue);
+ const currentMutationBlocked=actionsAreDisabled||gameSessionClient.state?.me.mode!==FIELD_MODE||!!gameSessionClient.state?.battle||!!gameSessionClient.state?.reservation;
  const currentAdjustmentIssue=!currentInventoryRecord?'app.developerRefresh':!currentQuantityValid?'app.developerInvalidQuantity':currentItemMode&&!currentItemSupported?'app.developerSelectionRequired':currentProjectedBalance<0?'app.developerInsufficientBalance':null;
- const currentConfirmationText=translateDeveloperText('app.developerConfirm',{asset:currentSelectedLabel+(currentEquipmentMode&&currentOperationKind==='REMOVE'?' · '+currentSelectedEquipment?.instanceId+' · v'+currentSelectedEquipment?.instanceVersion:'')+(currentBatchMode?' · Lv.'+(currentOperationKind==='ADD'?currentSelectedLevel:currentSelectedBatch?.itemLevel)+' · '+(currentOperationKind==='REMOVE'?currentSelectedBatch?.batchId:''):'')+(currentPermitMode?' · '+(currentOperationKind==='ADD'?currentSelectedCity+' · '+currentSelectedIssuer:currentSelectedPermit?.cityId+' · '+currentSelectedPermit?.instanceId):''),before:currentBalanceValue,after:currentProjectedBalance});
+ const currentConfirmationText=translateDeveloperText('app.developerConfirm',{asset:currentSelectedLabel+(currentEquipmentMode&&currentOperationKind===DEVELOPER_ADJUSTMENT_OPERATION.remove?' · '+currentSelectedEquipment?.instanceId+' · v'+currentSelectedEquipment?.instanceVersion:'')+(currentBatchMode?' · Lv.'+(currentOperationKind===DEVELOPER_ADJUSTMENT_OPERATION.add?currentSelectedLevel:currentSelectedBatch?.itemLevel)+' · '+(currentOperationKind===DEVELOPER_ADJUSTMENT_OPERATION.remove?currentSelectedBatch?.batchId:''):'')+(currentPermitMode?' · '+(currentOperationKind===DEVELOPER_ADJUSTMENT_OPERATION.add?currentSelectedCity+' · '+currentSelectedIssuer:currentSelectedPermit?.cityId+' · '+currentSelectedPermit?.instanceId):''),before:currentBalanceValue,after:currentProjectedBalance});
  async function submitDeveloperAdjustment(currentRetryRequested:boolean){
   if(!currentRetryRequested){
    if(currentMutationBlocked||currentPendingAdjustment.current||!currentInventoryRecord||!currentQuantityValid||currentProjectedBalance<0||(currentItemMode&&!currentItemSupported))return;
@@ -183,26 +189,42 @@ export function DeveloperToolsPanel({gameSessionClient,actionsAreDisabled,childr
     }
     expectedVersion=version;
    }
-   currentPendingAdjustment.current={payload:{requestId:crypto.randomUUID(),expectedVersion,operation:currentOperationKind,asset:currentItemMode?'ITEM':currentSelectedAsset,quantity:currentQuantityValue,...(currentItemMode?{category:currentSelectedDefinition!.category,itemId:currentSelectedDefinition!.itemId,...(currentBatchMode?(currentOperationKind==='ADD'?{itemLevel:currentSelectedLevel}:{batchId:currentSelectedBatch?.batchId}):{}),...(currentPermitMode?(currentOperationKind==='ADD'?{cityId:currentSelectedCity,issuerId:currentSelectedIssuer}:{instanceId:currentSelectedPermit?.instanceId}):{}),...(currentEquipmentMode&&currentOperationKind==='REMOVE'?{instanceId:currentSelectedEquipment!.instanceId,expectedInstanceVersion:currentSelectedEquipment!.instanceVersion}:{})}:{})}};
+   const currentAdjustmentPayload: DeveloperAdjustmentPayload = {
+     requestId: crypto.randomUUID(), expectedVersion, operation: currentOperationKind,
+     asset: currentItemMode ? DEVELOPER_ITEM_ASSET : currentSelectedAsset, quantity: currentQuantityValue,
+   };
+   if (currentItemMode && currentSelectedDefinition) {
+     currentAdjustmentPayload.category = currentSelectedDefinition.category;
+     currentAdjustmentPayload.itemId = currentSelectedDefinition.itemId;
+     const isRemovalRequest = currentOperationKind === DEVELOPER_ADJUSTMENT_OPERATION.remove;
+     if (currentBatchMode) {
+       if (isRemovalRequest) currentAdjustmentPayload.batchId = currentSelectedBatch?.batchId;
+       else currentAdjustmentPayload.itemLevel = currentSelectedLevel;
+     } else if (currentPermitMode) {
+       if (isRemovalRequest) currentAdjustmentPayload.instanceId = currentSelectedPermit?.instanceId;
+       else {
+         currentAdjustmentPayload.cityId = currentSelectedCity;
+         currentAdjustmentPayload.issuerId = currentSelectedIssuer;
+       }
+     } else if (currentEquipmentMode && isRemovalRequest) {
+       currentAdjustmentPayload.instanceId = currentSelectedEquipment?.instanceId;
+       currentAdjustmentPayload.expectedInstanceVersion = currentSelectedEquipment?.instanceVersion;
+     }
+   }
+   currentPendingAdjustment.current = {payload: currentAdjustmentPayload};
   }
   const currentPendingRecord=currentPendingAdjustment.current;if(!currentPendingRecord)return;
   try{
-   const currentReceipt:DeveloperReceiptRecord=currentPendingRecord.receipt??await gameSessionClient.request(DEVELOPER_API_PATH.adjustments,currentPendingRecord.payload);
+   const currentReceipt: unknown = currentPendingRecord.receipt ??
+     await gameSessionClient.request(DEVELOPER_ADJUSTMENT_PATH, currentPendingRecord.payload);
    if(!matchesCurrentDeveloperSession())return;
    const currentPayload=currentPendingRecord.payload;
-   if(currentReceipt.ok!==true||currentReceipt.requestId!==currentPayload.requestId||currentReceipt.playerId!==currentOwnerContext.current.playerId
-    ||currentReceipt.actorId!==currentOwnerContext.current.owner||currentReceipt.asset!==currentPayload.asset||currentReceipt.operation!==currentPayload.operation
-    ||currentReceipt.category!==currentPayload.category||currentReceipt.itemId!==currentPayload.itemId
-    ||(currentPayload.category==='production_batch'&&(typeof currentReceipt.batchId!=='string'||currentReceipt.batch?.batchId!==currentReceipt.batchId||currentReceipt.batch?.productionResult.productId!==currentPayload.itemId||(currentPayload.operation==='ADD'?currentReceipt.batch?.productionResult.itemLevel!==currentPayload.itemLevel:currentReceipt.batchId!==currentPayload.batchId)))
-    ||(currentPayload.category==='traveler_permit'&&(typeof currentReceipt.instanceId!=='string'||currentReceipt.permit?.playerId!==currentOwnerContext.current.playerId||(currentPayload.operation==='REMOVE'?currentReceipt.instanceId!==currentPayload.instanceId:currentReceipt.permit.cityId!==currentPayload.cityId||currentReceipt.permit.issuerId!==currentPayload.issuerId)))
-    ||(currentPayload.category==='equipment'&&(typeof currentReceipt.instanceId!=='string'||!Number.isSafeInteger(currentReceipt.instanceVersion)||(currentPayload.operation==='REMOVE'&&(currentReceipt.instanceId!==currentPayload.instanceId||currentReceipt.instanceVersion!==currentPayload.expectedInstanceVersion!+1))))
-    ||currentReceipt.quantity!==currentPayload.quantity||currentReceipt.version!==currentPayload.expectedVersion+1
-    ||![currentReceipt.before,currentReceipt.after].every(currentBalance=>Number.isSafeInteger(currentBalance)&&currentBalance>=0)
-    ||currentReceipt.after-currentReceipt.before!==currentPayload.quantity*(currentPayload.operation==='ADD'?1:-1))throw new Error(translateDeveloperText('app.developerInvalid'));
+   if (!matchesDeveloperReceipt(currentReceipt, currentPayload, currentOwnerContext.current))
+     throw new Error(translateDeveloperText('app.developerInvalid'));
    currentPendingRecord.receipt=currentReceipt;
    const currentLatestState=await gameSessionClient.request(GAME_STATE_PATH);
    if(!matchesCurrentDeveloperSession())return;
-   if(currentLatestState.me?.id!==currentOwnerContext.current.playerId||currentLatestState.generation!==currentOwnerContext.current.generation||currentLatestState.me.version<currentReceipt.version)throw new Error(translateDeveloperText('app.developerInvalid'));
+   if(currentLatestState.me?.id!==currentOwnerContext.current.playerId||currentLatestState.generation!==currentOwnerContext.current.generation||!Number.isSafeInteger(currentLatestState.me.version)||currentLatestState.me.version<currentReceipt.version)throw new Error(translateDeveloperText('app.developerInvalid'));
    gameSessionClient.accept(currentLatestState);
    if(currentPayload.asset===SKILL_POINTS && currentInventoryRecord && currentLatestState.me.version===currentReceipt.version){
     setCurrentInventoryRecord({...currentInventoryRecord,
@@ -221,7 +243,7 @@ export function DeveloperToolsPanel({gameSessionClient,actionsAreDisabled,childr
  }
  if(!currentAccessAllowed)return currentNoticeMessage?<p role="status">{noticeText(currentNoticeMessage,currentDisplayLocale,translateDeveloperText)}</p>:null;
  const healthLocked=actionsAreDisabled||currentResetPending||currentRequestBusy||currentRequestUncertain
-  ||!gameSessionClient.state||!['FIELD','AWAY'].includes(gameSessionClient.state.me.mode)
+  ||!gameSessionClient.state||!allowedHealthModes.has(gameSessionClient.state.me.mode)
   ||!!gameSessionClient.state.battle||!!gameSessionClient.state.reservation;
  const hpValid=requestedHp!==''&&Number.isInteger(Number(requestedHp))&&Number(requestedHp)>=0
   &&Number(requestedHp)<=(gameSessionClient.state?.me.maxHp??0);
@@ -292,12 +314,12 @@ export function DeveloperToolsPanel({gameSessionClient,actionsAreDisabled,childr
      </select></label></>:
     <label>{translateDeveloperText('app.developerAsset')}<select value={currentSelectedAsset} onChange={currentInputEvent=>setCurrentSelectedAsset(currentInputEvent.currentTarget.value as DeveloperAssetName)}>{DEVELOPER_ASSET_NAMES.map(currentAssetName=><option value={currentAssetName}>{currentAssetName}</option>)}</select></label>}
     <label>{translateDeveloperText('app.developerOperation')}<select value={currentOperationKind} onChange={currentInputEvent=>setCurrentOperationKind(currentInputEvent.currentTarget.value as 'ADD'|'REMOVE')}><option value="ADD">{translateDeveloperText('app.developerAdd')}</option><option value="REMOVE">{translateDeveloperText('app.developerRemove')}</option></select></label>
-    {currentBatchMode&&(currentOperationKind==='ADD'?<label>{translateDeveloperText('app.developerBatchLevel')}<select value={currentSelectedLevel} onChange={currentInputEvent=>setCurrentSelectedLevel(Number(currentInputEvent.currentTarget.value))}>{currentSelectedDefinition?.itemLevels?.map(currentLevelValue=><option value={currentLevelValue}>Lv.{currentLevelValue}</option>)}</select></label>:<label>{translateDeveloperText('app.developerBatchInstance')}<select value={currentSelectedInstance} onChange={currentInputEvent=>setCurrentSelectedInstance(currentInputEvent.currentTarget.value)}><option value="">{translateDeveloperText('app.developerSelectItem')}</option>{currentOwnedBatches.map(currentBatchEntry=><option value={currentBatchEntry.batchId}>Lv.{currentBatchEntry.itemLevel} · {currentBatchEntry.quantity} · {currentBatchEntry.batchId}</option>)}</select></label>)}
-    {currentPermitMode&&<><p>{translateDeveloperText('app.developerPermitDuration')}</p>{currentOperationKind==='ADD'?<>
+    {currentBatchMode&&(currentOperationKind===DEVELOPER_ADJUSTMENT_OPERATION.add?<label>{translateDeveloperText('app.developerBatchLevel')}<select value={currentSelectedLevel} onChange={currentInputEvent=>setCurrentSelectedLevel(Number(currentInputEvent.currentTarget.value))}>{currentSelectedDefinition?.itemLevels?.map(currentLevelValue=><option value={currentLevelValue}>Lv.{currentLevelValue}</option>)}</select></label>:<label>{translateDeveloperText('app.developerBatchInstance')}<select value={currentSelectedInstance} onChange={currentInputEvent=>setCurrentSelectedInstance(currentInputEvent.currentTarget.value)}><option value="">{translateDeveloperText('app.developerSelectItem')}</option>{currentOwnedBatches.map(currentBatchEntry=><option value={currentBatchEntry.batchId}>Lv.{currentBatchEntry.itemLevel} · {currentBatchEntry.quantity} · {currentBatchEntry.batchId}</option>)}</select></label>)}
+    {currentPermitMode&&<><p>{translateDeveloperText('app.developerPermitDuration')}</p>{currentOperationKind===DEVELOPER_ADJUSTMENT_OPERATION.add?<>
      <label>{translateDeveloperText('app.developerPermitCity')}<select value={currentSelectedCity} onChange={currentInputEvent=>{setCurrentSelectedCity(currentInputEvent.currentTarget.value);setCurrentSelectedIssuer('');}}><option value="">{translateDeveloperText('app.developerSelectItem')}</option>{[...new Set(currentPermitIssuers.map(currentIssuerEntry=>currentIssuerEntry.cityId))].map(currentCityIdentifier=><option value={currentCityIdentifier}>{currentCityIdentifier}</option>)}</select></label>
      <label>{translateDeveloperText('app.developerPermitIssuer')}<select value={currentSelectedIssuer} onChange={currentInputEvent=>setCurrentSelectedIssuer(currentInputEvent.currentTarget.value)}><option value="">{translateDeveloperText('app.developerSelectItem')}</option>{currentPermitIssuers.filter(currentIssuerEntry=>currentIssuerEntry.cityId===currentSelectedCity).map(currentIssuerEntry=><option value={currentIssuerEntry.issuerId}>{currentIssuerEntry.issuerId}</option>)}</select></label>
     </>:<label>{translateDeveloperText('app.developerPermitInstance')}<select value={currentSelectedInstance} onChange={currentInputEvent=>setCurrentSelectedInstance(currentInputEvent.currentTarget.value)}><option value="">{translateDeveloperText('app.developerSelectItem')}</option>{currentOwnedPermits.map(currentPermitEntry=><option value={currentPermitEntry.instanceId}>{currentPermitEntry.cityId} · {new Date(currentPermitEntry.expiresAt!*1000).toLocaleString(currentDisplayLocale)} · {currentPermitEntry.instanceId}</option>)}</select></label>}</>}
-    {currentEquipmentMode&&<><p>{translateDeveloperText('app.developerEquipmentQuantity')}</p>{currentOperationKind==='REMOVE'&&<label>{translateDeveloperText('app.developerInstance')}<select value={currentSelectedInstance} onChange={currentInputEvent=>setCurrentSelectedInstance(currentInputEvent.currentTarget.value)}><option value="">{translateDeveloperText('app.developerSelectItem')}</option>{currentOwnedEquipment.map(currentItemEntry=><option value={currentItemEntry.instanceId} disabled={!currentItemEntry.removable}>{currentItemEntry.instanceId} · v{currentItemEntry.instanceVersion}{!currentItemEntry.removable?' · '+translateDeveloperText('app.developerEquipmentLocked'):''}</option>)}</select></label>}</>}
+    {currentEquipmentMode&&<><p>{translateDeveloperText('app.developerEquipmentQuantity')}</p>{currentOperationKind===DEVELOPER_ADJUSTMENT_OPERATION.remove&&<label>{translateDeveloperText('app.developerInstance')}<select value={currentSelectedInstance} onChange={currentInputEvent=>setCurrentSelectedInstance(currentInputEvent.currentTarget.value)}><option value="">{translateDeveloperText('app.developerSelectItem')}</option>{currentOwnedEquipment.map(currentItemEntry=><option value={currentItemEntry.instanceId} disabled={!currentItemEntry.removable}>{currentItemEntry.instanceId} · v{currentItemEntry.instanceVersion}{!currentItemEntry.removable?' · '+translateDeveloperText('app.developerEquipmentLocked'):''}</option>)}</select></label>}</>}
     {currentItemMode&&currentSelectedDefinition?.category==='skill_card'&&<p>{translateDeveloperText('app.developerCardQuantity')}</p>}
     <label>{translateDeveloperText('app.developerQuantity')}<input type="number" min="1" max="1000000000" step="1" value={currentQuantityInput} onInput={currentInputEvent=>setCurrentQuantityInput(currentInputEvent.currentTarget.value)}/></label>
     </div>
@@ -328,11 +350,11 @@ export function DeveloperToolsPanel({gameSessionClient,actionsAreDisabled,childr
    </fieldset>
    {children}
    <details class="developer-disclosure"><summary>{translateDeveloperText('app.developerHistory')} ({currentHistoryEntries.length})</summary>
-   <ul>{currentHistoryEntries.map(currentEntry=><li key={currentEntry.requestId}>{currentEntry.asset==='ITEM'?currentEntry.category+' '+currentEntry.itemId:currentEntry.asset}: {currentEntry.before} → {currentEntry.after} {currentEntry.batchId&&<small>{currentEntry.batchId} </small>}{currentEntry.instanceId&&<small>{currentEntry.instanceId} </small>}<small>{currentEntry.requestId}</small></li>)}</ul>
+   <ul>{currentHistoryEntries.map(currentEntry=><li key={currentEntry.requestId}>{currentEntry.asset===DEVELOPER_ITEM_ASSET?currentEntry.category+' '+currentEntry.itemId:currentEntry.asset}: {currentEntry.before} → {currentEntry.after} {currentEntry.batchId&&<small>{currentEntry.batchId} </small>}{currentEntry.instanceId&&<small>{currentEntry.instanceId} </small>}<small>{currentEntry.requestId}</small></li>)}</ul>
    {currentHistoryCursor&&<button disabled={currentRequestBusy||currentRequestUncertain||currentResetPending} onClick={()=>void runDeveloperPanelAction(()=>loadDeveloperPanelData(currentHistoryCursor))}>{translateDeveloperText('app.developerNext')}</button>}
    </details>
     {gameSessionClient.state&&<fieldset class="developer-adjustment" disabled={actionsAreDisabled||currentResetPending||currentRequestBusy||currentRequestUncertain
-     ||!['FIELD','AWAY'].includes(gameSessionClient.state.me.mode)||!!gameSessionClient.state.battle||!!gameSessionClient.state.reservation}>
+     ||!allowedHealthModes.has(gameSessionClient.state.me.mode)||!!gameSessionClient.state.battle||!!gameSessionClient.state.reservation}>
      <legend>{translateDeveloperText('app.developerStoryReplay')}</legend>
      <p>{translateDeveloperText('app.developerStoryReplayHelp')}</p>
      {storyPosition&&<p role="status">{translateDeveloperText('app.developerStoryPosition')} · {storyPosition.sceneId} · {storyPosition.title} · {(storyPosition.beatIndex??0)+1} {storyPosition.stage==='COMPLETE'&&translateDeveloperText('app.developerStoryCompleted')}</p>}

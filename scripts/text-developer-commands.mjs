@@ -1,3 +1,5 @@
+import {DEVELOPER_ADJUSTMENT_PATH, matchesDeveloperReceipt} from '../src/client/developer-adjustment.mjs';
+
 /** 개발자 명령은 인증된 본인만 대상으로 하며 기존 재시도 원장을 공유한다. */
 export async function executeDeveloperCommand(currentTextClient,currentCommandArguments){
  if(!currentTextClient.tokens||!currentTextClient.state?.me?.name)throw new Error('로그인하고 플레이어를 만든 뒤 이용하세요.');
@@ -52,7 +54,7 @@ export async function executeDeveloperCommand(currentTextClient,currentCommandAr
  }
  if(currentActionName==='history'&&(currentCommandArguments.length===1||currentCommandArguments.length===2)){
   if(currentAssetArgument&&!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(currentAssetArgument))throw new Error('변경 이력의 다음 커서 UUID를 입력하세요.');
-  const currentHistoryPage=await currentTextClient.request('/v1/developer/adjustments'+(currentAssetArgument?'?after='+encodeURIComponent(currentAssetArgument):''));requireCurrentDeveloperSession();
+  const currentHistoryPage=await currentTextClient.request(DEVELOPER_ADJUSTMENT_PATH+(currentAssetArgument?'?after='+encodeURIComponent(currentAssetArgument):''));requireCurrentDeveloperSession();
   if(currentHistoryPage.playerId!==currentPlayerIdentifier||!Array.isArray(currentHistoryPage.entries)
     ||currentHistoryPage.entries.some(currentReceiptRecord=>currentReceiptRecord.playerId!==currentPlayerIdentifier||currentReceiptRecord.actorId!==currentSessionTokens.user_id
      ||!['CP','SP','P','ITEM'].includes(currentReceiptRecord.asset)||(currentReceiptRecord.asset==='ITEM'&&(typeof currentReceiptRecord.itemId!=='string'||typeof currentReceiptRecord.category!=='string'))||!['ADD','REMOVE'].includes(currentReceiptRecord.operation)
@@ -101,22 +103,15 @@ export async function executeDeveloperCommand(currentTextClient,currentCommandAr
   throw new Error('dev add|remove cp|sp|p 수량 또는 dev item add|remove 분류 품목ID 수량(1~1000000000) 형식으로 입력하세요.');
  const currentAssetName=currentItemRequested?'ITEM':currentAssetArgument.toUpperCase();
  const currentAssetLabel=currentItemRequested?currentItemCategory+' '+currentItemIdentifier:currentAssetName;
- return currentTextClient.command('/v1/developer/adjustments',{
+ return currentTextClient.command(DEVELOPER_ADJUSTMENT_PATH,{
   operation:currentOperationArgument==='add'?'ADD':'REMOVE',asset:currentAssetName,quantity:Number(currentQuantityText),
   ...(currentItemRequested?{category:currentItemCategory,itemId:currentItemIdentifier}:{}),...currentEquipmentFields,
  },currentReceiptRecord=>`${currentAssetLabel} ${currentReceiptRecord.before} → ${currentReceiptRecord.after}${currentReceiptRecord.instanceId?' · '+currentReceiptRecord.instanceId:''}${currentReceiptRecord.batchId?' · '+currentReceiptRecord.batchId:''} · 요청 ${currentReceiptRecord.requestId}`,{
   fetchStateAfterReceipt:true,readReceiptPlayerVersion:currentReceiptRecord=>currentReceiptRecord.version,
   validateCommandResponse:(currentReceiptRecord,currentRequestBody)=>{
-   if(currentReceiptRecord.ok!==true||currentReceiptRecord.requestId!==currentRequestBody.requestId
-     ||currentReceiptRecord.actorId!==currentSessionTokens.user_id||currentReceiptRecord.playerId!==currentPlayerIdentifier
-     ||currentReceiptRecord.asset!==currentRequestBody.asset||currentReceiptRecord.operation!==currentRequestBody.operation
-     ||currentReceiptRecord.itemId!==currentRequestBody.itemId||currentReceiptRecord.category!==currentRequestBody.category
-     ||(currentRequestBody.category==='production_batch'&&(typeof currentReceiptRecord.batchId!=='string'||currentReceiptRecord.batch?.productionResult?.productId!==currentRequestBody.itemId||(currentRequestBody.operation==='REMOVE'?currentReceiptRecord.batchId!==currentRequestBody.batchId:currentReceiptRecord.batch.productionResult.itemLevel!==currentRequestBody.itemLevel)))
-     ||(currentRequestBody.category==='traveler_permit'&&(typeof currentReceiptRecord.instanceId!=='string'||currentReceiptRecord.permit?.playerId!==currentPlayerIdentifier||(currentRequestBody.operation==='REMOVE'?currentReceiptRecord.instanceId!==currentRequestBody.instanceId:currentReceiptRecord.permit.cityId!==currentRequestBody.cityId||currentReceiptRecord.permit.issuerId!==currentRequestBody.issuerId)))
-     ||(currentRequestBody.category==='equipment'&&(typeof currentReceiptRecord.instanceId!=='string'||!Number.isSafeInteger(currentReceiptRecord.instanceVersion)||(currentRequestBody.operation==='REMOVE'&&(currentReceiptRecord.instanceId!==currentRequestBody.instanceId||currentReceiptRecord.instanceVersion!==currentRequestBody.expectedInstanceVersion+1))))
-     ||currentReceiptRecord.quantity!==currentRequestBody.quantity||currentReceiptRecord.version!==currentRequestBody.expectedVersion+1
-     ||![currentReceiptRecord.before,currentReceiptRecord.after].every(currentBalanceValue=>Number.isSafeInteger(currentBalanceValue)&&currentBalanceValue>=0)
-     ||currentReceiptRecord.after-currentReceiptRecord.before!==currentRequestBody.quantity*(currentRequestBody.operation==='ADD'?1:-1))
+   if (!matchesDeveloperReceipt(currentReceiptRecord, currentRequestBody, {
+     owner: currentSessionTokens.user_id, playerId: currentPlayerIdentifier, allowMissingBatchId: true,
+   }))
     throw new Error('개발자 조정 영수증이 요청과 일치하지 않습니다.');
   },
  });
