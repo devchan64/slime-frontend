@@ -876,3 +876,15 @@ test('복수 진입 좌표는 이동 전 추천 칸, 도착 후 실제 칸, 다�
  assert.equal(other,undefined);
  assert.match(label,/garamMultipleEntries/);
 });
+
+test('가람편 세 자리 장면 번호와 에필로그 완료 안내를 표시한다', () => {
+  for (const [sceneId, number] of [['CS-GARAM-SC0009','09'], ['CS-GARAM-SC0100','100'], ['CS-GARAM-SC0413','413']]) {
+    const panel = renderOpeningPanel({achievementSeasonId:'initial', storyProloguePending:true,
+      storyPrologue:{sceneId, stepId:'end', status:'COMPLETED'}}, async () => {});
+    const badge = findStoryNode(panel, node => node.props?.class === 'garam-number');
+    assert.equal(badge.props.children.join('').trim(), '1-' + number);
+    const step = findStoryNode(panel, node => node.props?.step?.sceneId === sceneId);
+    assert.equal(step.type(step.props).props.children,
+      number === '413' ? 'journal.garamComplete' : 'journal.storyNextScenePending');
+  }
+});

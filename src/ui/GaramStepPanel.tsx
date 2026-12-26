@@ -7,6 +7,9 @@ import type {Position} from '../client/types';
 import {useTranslation} from '../i18n';
 import {StoryScreenPlayer} from './StoryScreenPlayer';
 
+const LEGACY_RELEASE_END = 'CS-GARAM-SC0033';
+const EPILOGUE_END = 'CS-GARAM-SC0413';
+const COMPLETED = 'COMPLETED';
 const MAZE_BOOKMARK = 'slime.maze.reading';
 
 const FINISH_STORY_INSPECTION = 'FINISH_INSPECTION';
@@ -62,7 +65,9 @@ export function GaramStepPanel({entryCell, readingPlayback, preparationControls,
   useEffect(()=>{
     if (readingPlayback && step.requestId) reading.save(page);
   },[readingPlayback, step.requestId]);
-  if (step.status==='COMPLETED') return <p>{t('journal.storyNextScenePending')}</p>;
+  if (step.status === COMPLETED) {
+    return <p>{t(step.sceneId === EPILOGUE_END ? 'journal.garamComplete' : 'journal.storyNextScenePending')}</p>;
+  }
   if (!step.requestId) return <p role="alert">{t('journal.storyPending')}</p>;
   const base=import.meta.env.VITE_API_BASE_URL || '';
   if (opening) return <section class="story-opening">
@@ -81,7 +86,7 @@ export function GaramStepPanel({entryCell, readingPlayback, preparationControls,
   const battleBlocked = needsRecovery && !away && !returnToRest && step.op === BATTLE_STEP;
   const reward = step.completionReward;
   const closingStoryScene = step.op === 'complete' && step.sceneId !== 'opening';
-  const finalStoryScene = step.releaseEnd ?? (step.sceneId === 'CS-GARAM-SC0033');
+  const finalStoryScene = step.releaseEnd ?? (step.sceneId === LEGACY_RELEASE_END);
   const currentActionLabel = inspectionIsComplete ? step.finishLabel : step.label || region?.label;
   const currentInspectionFindings = step.findings ?? {};
   const orderedFindingIds = step.targets

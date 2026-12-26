@@ -226,7 +226,7 @@ export function StoryProloguePanel({openEscortCards, openBattleGrowth, changeBat
     <StoryEventMaze maze={maze} disabled={sceneActionsDisabled} move={submitSceneAction}/>
     {currentStoryError && <p role="alert">{noticeText(currentStoryError, locale, t)}</p>}
   </>;
-  const currentSceneNumber = step?.sceneId?.match(/^CS-GARAM-SC00(\d{2})$/)?.[1];
+  const currentSceneNumber = step?.sceneId?.match(/^CS-GARAM-SC(\d{4})$/)?.[1].replace(/^0{1,2}(?=\d{2})/, '');
   const battleRestActive = currentPlayerData.fieldRest?.active === true;
   const restBlocksStory = mustStopRestForStory(currentPlayerData);
   const preparationControls = step?.escortLearning ? <div class="field-menu-actions">

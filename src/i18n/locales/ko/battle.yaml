@@ -274,5 +274,6 @@ releaseDown: 전투 불능으로 보호 해제
 releaseFinished: 전투 종료로 보호 해제
 depotFloorHelp: "나무 바닥의 격자가 전투 구역입니다. 이동을 선택하면 이번 턴에 갈 수 있는 칸이 청록색으로 표시됩니다."
 
-wardActive: '수호 고정구를 파괴하면 세르크의 방어력이 낮아집니다.'
-nextSwing: '세르크가 다음 차례에 붉은 칸 한 곳을 공격합니다. {cells}'
+wardActive: '방어 장치를 파괴하면 적 지휘관의 방어력이 낮아집니다.'
+swarmLinks: '연결을 모두 파괴하세요. 공격이 적중하면 연결이 잃게 한 체력의 절반을 흡수합니다.'
+nextSwing: '{name} · 다음 차례에 붉은 칸 한 곳을 공격합니다. {cells}'

@@ -165,8 +165,8 @@ export function BattlePanel({ me, battle, actor, selected, disabled, select, exe
     <h3>{t('battle.preparing')}</h3><p>{t('battle.preparingHelp')}</p>
   </section>;
   const player = battle.units.find(u => u.id === actor && u.side === "ally");
-  const activeWard = battle.units.some(unit => unit.ward && !isHealthDepleted(unit));
-  const danger = battle.units.flatMap(unit => unit.dangerCells ?? []);
+  const wards = battle.units.filter(unit => unit.ward && !isHealthDepleted(unit));
+  const threats = battle.units.filter(unit => unit.dangerCells?.length && !isHealthDepleted(unit));
   const current = battle.units.find(u => u.id === battle.order[battle.index]);
   const currentActionCosts = battleActionCosts(battle.tactics, current?.ap);
   const carryRemainingPoints = battle.apRecoveryPolicyVersion === 2;
@@ -239,10 +239,12 @@ export function BattlePanel({ me, battle, actor, selected, disabled, select, exe
     </div>
 <div class="battle-command-area">
     <BattleActionPoints battle={battle} selected={selected} />
-    {activeWard && <p class="battle-action-hint">{t('battle.wardActive')}</p>}
-    {danger.length > 0 && <p class="battle-action-hint battle-danger" role="status">
-      {t('battle.nextSwing', {cells: danger.map(cell => `(${cell.column}, ${cell.row})`).join(' · ')})}
+    {wards.length > 0 && <p class="battle-action-hint">
+      {wards.some(unit => unit.swarm) ? t('battle.swarmLinks') : t('battle.wardActive')}
     </p>}
+    {threats.map(unit => <p key={unit.id} class="battle-action-hint battle-danger" role="status">
+      {t('battle.nextSwing', {name: unit.name, cells: (unit.dangerCells ?? []).map(cell => `(${cell.column}, ${cell.row})`).join(' · ')})}
+    </p>)}
     {player?.healthRecoveryPending && <p class="battle-action-hint" role="status">{t("battle.recoveryPending")}</p>}
     <p id={!own || apExhausted ? "battle-attack-reason" : undefined} class={`battle-action-hint${apExhausted ? " battle-ap-exhausted" : ""}`} role="status" aria-live="polite">{automaticAllyTurn ? t('battle.automaticAllyTurn', {name: current.name}) : currentAutomaticEnabled ? t('battle.automaticActiveHelp') : apExhausted ? t("battle.apExhausted") : !own ? t('battle.waitFor',{name:current?.name ?? t('battle.participant')}) : skillsOpen ? t('battle.selectSkillHelp') : mode === BATTLE_ACTION_TYPE.move ? t('battle.moveHint') : mode === BATTLE_ACTION_TYPE.attack ? t(showAttackOptions ? 'battle.attackActionHint' : 'battle.attackHint') : t('battle.endHint')}</p>
     {own && !skillsOpen && mode === BATTLE_ACTION_TYPE.move && move && <div class="battle-move-choice">
