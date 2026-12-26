@@ -254,3 +254,57 @@ test('장비 배치 견적·복구는 선택 수량을 검증하고 카탈로그
  assert.equal(parseWorkshopCatalog(currentCatalogResponse)[0].materialSlots[0].choices[0].grade,null);
  currentCatalogResponse.items[0].materialSlots[0].choices[0].grade='low';assert.throws(()=>parseWorkshopCatalog(currentCatalogResponse));
  });
+
+test('공방 거래 기록이 없더라도 조회 중 세션이 바뀌면 재전송하지 않는다', async () => {
+  const currentRecoveryBundle = await build({stdin: {
+    contents: "export {submitWorkshopCreation} from './src/client/workshop'; export {ApiError} from './src/client/response';",
+    resolveDir: process.cwd(),
+  }, bundle: true, write: false, format: 'esm', platform: 'node'});
+  const {submitWorkshopCreation, ApiError} = await import('data:text/javascript;base64,' +
+    Buffer.from(currentRecoveryBundle.outputFiles[0].contents).toString('base64'));
+  const currentOriginalRequest = {requestId:'22222222-2222-4222-8222-222222222222',kind:'craft',targetId:'iron-longsword'};
+  for (const shouldChangeSession of [true, false]) {
+    const currentRecordedRequests = [];
+    let sessionIsCurrent = true;
+    const nextPlayerState = {me: {version: 7}};
+    const currentCreationState = await submitWorkshopCreation({
+      currentRequestClient: {async request(currentRequestPath, currentRequestBody) {
+        currentRecordedRequests.push([currentRequestPath, currentRequestBody]);
+        if (currentRecordedRequests.length === 1) {
+          sessionIsCurrent = !shouldChangeSession;
+          throw new ApiError('WORKSHOP_RESULT_NOT_FOUND', '거래 기록 없음', 404);
+        }
+        return {state: nextPlayerState};
+      }},
+      currentOriginalRequest, currentFacilityIdentifier: 'central/hall', workshopCreationUncertain: true,
+      workshopSessionMatches: () => sessionIsCurrent, onReceiptConfirmed: assert.fail, onCreationFailure: assert.fail,
+    });
+    assert.equal(currentRecordedRequests.length, shouldChangeSession ? 1 : 2);
+    assert.equal(currentCreationState, shouldChangeSession ? null : nextPlayerState);
+    if (!shouldChangeSession) assert.deepEqual(currentRecordedRequests[1], ['/v1/game/workshops/central%2Fhall/contracts', currentOriginalRequest]);
+  }
+});
+
+test('공방 영수증을 확인한 뒤 상태 조회가 실패해도 생성 요청은 종료한다', async () => {
+  const {submitWorkshopCreation} = await import('data:text/javascript;base64,' +
+    Buffer.from(currentCompiledBundle.outputFiles[0].contents).toString('base64'));
+  const currentOriginalRequest = {requestId:'22222222-2222-4222-8222-222222222222', kind:'craft', targetId:'iron-longsword'};
+  let creationIsConfirmed = false;
+  const recordedRequestPaths = [];
+  await assert.rejects(submitWorkshopCreation({
+    currentRequestClient: {async request(currentRequestPath, currentRequestBody) {
+      assert.equal(currentRequestBody, undefined);
+      recordedRequestPaths.push(currentRequestPath);
+      if (currentRequestPath === '/v1/game/state') {
+        assert.ok(creationIsConfirmed);
+        throw new Error('상태 조회 실패');
+      }
+      return {...currentOriginalRequest, facilityId:'workshop', expectedInstanceVersion:null,
+        contractId:currentContractFixture.entries[0].contractId, costP:23};
+    }},
+    currentOriginalRequest, currentFacilityIdentifier: 'workshop', workshopCreationUncertain: true,
+    workshopSessionMatches: () => true, onReceiptConfirmed: () => {creationIsConfirmed = true;}, onCreationFailure: assert.fail,
+  }), /상태 조회 실패/);
+  assert.equal(recordedRequestPaths.length, 2);
+  assert.ok(creationIsConfirmed);
+});

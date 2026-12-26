@@ -1,3 +1,6 @@
+import type {Client} from './api';
+import type {State} from './types';
+import {GAME_STATE_PATH} from './travelContract';
 import {matchesWorkshopMaterials,matchesWorkshopBatches} from './workshop-validation.mjs';
 import {ApiError} from './response';
 export type WorkshopBatchInput={batchId:string;quantity:number};
@@ -17,13 +20,67 @@ function requireWorkshopCondition(currentConditionResult:unknown):asserts curren
   if(!currentConditionResult)throw new Error('공방 응답 형식이 올바르지 않습니다.');
 }
 function isWorkshopWholeNumber(currentNumberValue:unknown){return Number.isSafeInteger(currentNumberValue)&&Number(currentNumberValue)>=0;}
-export async function recoverWorkshopCreationResult(currentRequestClient:{request:(currentRequestPath:string,currentRequestBody?:Record<string,unknown>)=>Promise<any>},
+const WORKSHOP_PATH_PREFIX = '/v1/game/workshops/';
+const WORKSHOP_RESULTS_PREFIX = '/v1/game/workshop-results/';
+const WORKSHOP_RESULT_MISSING = 'WORKSHOP_RESULT_NOT_FOUND';
+const WORKSHOP_CONTRACT_SUFFIX = '/contracts';
+const WORKSHOP_CLAIM_SUFFIX = '/claim';
+
+export function workshopFacilityPath(currentFacilityIdentifier: string) {
+  return WORKSHOP_PATH_PREFIX + encodeURIComponent(currentFacilityIdentifier);
+}
+
+export function workshopContractPath(currentFacilityIdentifier: string, currentContractIdentifier?: string) {
+  const currentContractsPath = workshopFacilityPath(currentFacilityIdentifier) + WORKSHOP_CONTRACT_SUFFIX;
+  return currentContractIdentifier
+    ? currentContractsPath + '/' + encodeURIComponent(currentContractIdentifier) + WORKSHOP_CLAIM_SUFFIX
+    : currentContractsPath;
+}
+
+type WorkshopCreationInput = {
+  currentRequestClient: Pick<Client, 'request'>;
+  currentOriginalRequest: Record<string, unknown>;
+  currentFacilityIdentifier: string;
+  workshopCreationUncertain: boolean;
+  workshopSessionMatches: () => boolean;
+  onReceiptConfirmed: () => void;
+  onCreationFailure: (outcomeIsUncertain: boolean) => void;
+};
+
+// 조회 장애는 재전송 허가가 아니다. 영수증이 있으면 화면의 재시도 요청을 지운 뒤 상태만 동기화한다.
+export async function submitWorkshopCreation(currentCreationInput: WorkshopCreationInput): Promise<State | null> {
+  const {currentRequestClient, currentOriginalRequest, currentFacilityIdentifier, workshopCreationUncertain,
+    workshopSessionMatches, onReceiptConfirmed, onCreationFailure} = currentCreationInput;
+  if (!workshopSessionMatches()) return null;
+  if (workshopCreationUncertain) {
+    const hasCreationReceipt = await recoverWorkshopCreationResult(
+      currentRequestClient, currentOriginalRequest, currentFacilityIdentifier,
+    );
+    if (!workshopSessionMatches()) return null;
+    if (hasCreationReceipt) {
+      onReceiptConfirmed();
+      return currentRequestClient.request(GAME_STATE_PATH);
+    }
+  }
+  try {
+    const currentCreationResponse = await currentRequestClient.request(
+      workshopContractPath(currentFacilityIdentifier), currentOriginalRequest,
+    );
+    return currentCreationResponse.state;
+  } catch (currentCommandError) {
+    if (workshopSessionMatches())
+      onCreationFailure(!(currentCommandError instanceof ApiError) || currentCommandError.status >= 500);
+    throw currentCommandError;
+  }
+}
+
+export async function recoverWorkshopCreationResult(currentRequestClient:Pick<Client, 'request'>,
   currentOriginalRequest:Record<string,unknown>,currentFacilityIdentifier:string):Promise<boolean>{
   let currentReceiptResponse;
-  try{currentReceiptResponse=await currentRequestClient.request(`/v1/game/workshop-results/${encodeURIComponent(String(currentOriginalRequest.requestId))}?kind=${currentOriginalRequest.kind}`);}
+  try{currentReceiptResponse=await currentRequestClient.request(`${WORKSHOP_RESULTS_PREFIX}${encodeURIComponent(String(currentOriginalRequest.requestId))}?kind=${currentOriginalRequest.kind}`);}
   catch(currentRecoveryError){
     // 이 시점에 기록이 없다는 응답만 원본 ID의 명시적 재시도를 허용한다. 통신 장애는 미확정으로 유지한다.
-    if(currentRecoveryError instanceof ApiError&&currentRecoveryError.status===404&&currentRecoveryError.code==='WORKSHOP_RESULT_NOT_FOUND')return false;
+    if(currentRecoveryError instanceof ApiError&&currentRecoveryError.status===404&&currentRecoveryError.code===WORKSHOP_RESULT_MISSING)return false;
     throw currentRecoveryError;
   }
   requireWorkshopCondition(currentReceiptResponse&&currentReceiptResponse.requestId===currentOriginalRequest.requestId

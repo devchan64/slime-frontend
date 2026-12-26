@@ -1,12 +1,11 @@
+import type {State} from '../client/types';
 import {GAME_API_PATH} from '../client/gameContract';
-import {GAME_STATE_PATH} from '../client/travelContract';
 import {captureFacilitySessionContext,matchesFacilitySessionContext} from '../client/facilitySessionContext';
 import {RefiningContractsPanel} from './RefiningContractsPanel';
 import {useEffect,useRef,useState} from 'preact/hooks';
-import {ApiError} from '../client/response';
 import type {Client} from '../client/api';
 import {parseEquipmentInventory} from '../client/equipment';
-import {recoverWorkshopCreationResult,parseWorkshopCatalog,parseWorkshopContracts,parseWorkshopQuote,type WorkshopMaterialSelection,type WorkshopBatchSlot,type WorkshopContractKind,type WorkshopContractPage,type WorkshopQuoteResponse} from '../client/workshop';
+import {submitWorkshopCreation, workshopFacilityPath, workshopContractPath,parseWorkshopCatalog,parseWorkshopContracts,parseWorkshopQuote,type WorkshopMaterialSelection,type WorkshopBatchSlot,type WorkshopContractKind,type WorkshopContractPage,type WorkshopQuoteResponse} from '../client/workshop';
 import {noticeText,type Notice} from '../client/notice';
 import {useTranslation} from '../i18n';
 import './workshop.css';
@@ -14,7 +13,6 @@ import './workshop.css';
 const WORKSHOP_REFRESH_MINIMUM_MS=1000;
 const WORKSHOP_REFRESH_MAXIMUM_MS=2147483647;
 
-const WORKSHOP_PATH_PREFIX = '/v1/game/workshops/';
 const REPAIR_CONTRACT_KIND = 'repair';
 
 type WorkshopSelectionOption={id:string;batchSlots?:WorkshopBatchSlot[];materialSelection?:WorkshopMaterialSelection;materialSlots?:(WorkshopMaterialSelection & {slotId:string})[];nameTranslations:{ko:string;en:string}};
@@ -45,7 +43,7 @@ export function WorkshopPanel({gameSessionClient,currentFacilityIdentifier,actio
   const pendingWorkshopReference=useRef(false);
   const quotedRequestReference=useRef<Record<string,unknown>|null>(null);
   const originalSessionReference=useRef(captureFacilitySessionContext(gameSessionClient));
-  const workshopRequestBase=WORKSHOP_PATH_PREFIX + encodeURIComponent(currentFacilityIdentifier);
+  const workshopRequestBase=workshopFacilityPath(currentFacilityIdentifier);
   function workshopSessionMatches(){return activeWorkshopReference.current&&matchesFacilitySessionContext(gameSessionClient,originalSessionReference.current);}
   async function runWorkshopRequest(currentRequestAction:()=>Promise<void>){
     if(actionsAreDisabled||pendingWorkshopReference.current||!workshopSessionMatches())return;
@@ -77,7 +75,7 @@ export function WorkshopPanel({gameSessionClient,currentFacilityIdentifier,actio
 
   async function loadWorkshopContents(currentRequestedKind:WorkshopContractKind,currentPageCursor:string|null=null){
     await runWorkshopRequest(async()=>{
-      const receivedContractPage=parseWorkshopContracts(await gameSessionClient.request(`${workshopRequestBase}/contracts?kind=${currentRequestedKind}${currentPageCursor?'&after='+encodeURIComponent(currentPageCursor):''}`),currentRequestedKind);
+      const receivedContractPage=parseWorkshopContracts(await gameSessionClient.request(`${workshopContractPath(currentFacilityIdentifier)}?kind=${currentRequestedKind}${currentPageCursor?'&after='+encodeURIComponent(currentPageCursor):''}`),currentRequestedKind);
       if(!workshopSessionMatches())return;
       let receivedSelectionOptions:WorkshopSelectionOption[]=[];
       if(currentRequestedKind!==REPAIR_CONTRACT_KIND)receivedSelectionOptions=parseWorkshopCatalog(await gameSessionClient.request(`${workshopRequestBase}/catalog?kind=${currentRequestedKind}`))
@@ -102,25 +100,37 @@ export function WorkshopPanel({gameSessionClient,currentFacilityIdentifier,actio
       quoteToken:receivedQuoteResponse.quoteToken,expectedVersion:receivedQuoteResponse.playerVersion,requestId:crypto.randomUUID(),
       ...(currentContractKind===REPAIR_CONTRACT_KIND?{expectedInstanceVersion:receivedQuoteResponse.quote.instanceVersion}:{})};}
   });}
-  async function submitWorkshopContract(currentContractIdentifier?:string){
-    let currentActionSucceeded=false;
-    await runWorkshopRequest(async()=>{
-      if(!currentContractIdentifier&&!quotedRequestReference.current)return;
-      if(!currentContractIdentifier&&workshopCreationUncertain&&await recoverWorkshopCreationResult(gameSessionClient,quotedRequestReference.current!,currentFacilityIdentifier)){
-        if(!workshopSessionMatches())return;
-        setWorkshopCreationUncertain(false);setCurrentQuoteResponse(null);quotedRequestReference.current=null;
-        currentActionSucceeded=true;
-        const currentRecoveredState=await gameSessionClient.request(GAME_STATE_PATH);
-        if(workshopSessionMatches())gameSessionClient.accept(currentRecoveredState);
-        return;
+  function clearWorkshopQuote() {
+    setWorkshopCreationUncertain(false);
+    setCurrentQuoteResponse(null);
+    quotedRequestReference.current = null;
+  }
+
+  async function submitWorkshopContract(currentContractIdentifier?: string) {
+    let currentActionSucceeded = false;
+    await runWorkshopRequest(async () => {
+      let nextPlayerState: State | null;
+      if (currentContractIdentifier) {
+        const currentClaimResponse = await gameSessionClient.request(
+          workshopContractPath(currentFacilityIdentifier, currentContractIdentifier),
+          {kind: currentContractKind, expectedVersion: gameSessionClient.state!.me.version},
+        );
+        nextPlayerState = currentClaimResponse.state;
+      } else {
+        const currentOriginalRequest = quotedRequestReference.current;
+        if (!currentOriginalRequest) return;
+        nextPlayerState = await submitWorkshopCreation({
+          currentRequestClient: gameSessionClient, currentOriginalRequest, currentFacilityIdentifier,
+          workshopCreationUncertain, workshopSessionMatches, onReceiptConfirmed: clearWorkshopQuote,
+          onCreationFailure: setWorkshopCreationUncertain,
+        });
       }
-      let currentCommandResponse;
-      try{currentCommandResponse=await gameSessionClient.request(`${workshopRequestBase}/contracts${currentContractIdentifier?'/'+encodeURIComponent(currentContractIdentifier)+'/claim':''}`,
-        currentContractIdentifier?{kind:currentContractKind,expectedVersion:gameSessionClient.state!.me.version}:quotedRequestReference.current!);}
-      catch(currentCommandError){if(!currentContractIdentifier&&workshopSessionMatches())setWorkshopCreationUncertain(!(currentCommandError instanceof ApiError)||currentCommandError.status>=500);throw currentCommandError;}
-      if(workshopSessionMatches()){gameSessionClient.accept(currentCommandResponse.state);currentActionSucceeded=true;setWorkshopCreationUncertain(false);setCurrentQuoteResponse(null);quotedRequestReference.current=null;}
+      if (!workshopSessionMatches() || nextPlayerState === null) return;
+      gameSessionClient.accept(nextPlayerState);
+      clearWorkshopQuote();
+      currentActionSucceeded = true;
     });
-    if(currentActionSucceeded)await loadWorkshopContents(currentContractKind);
+    if (currentActionSucceeded) await loadWorkshopContents(currentContractKind);
   }
   useEffect(()=>{activeWorkshopReference.current=true;return()=>{activeWorkshopReference.current=false;};},[]);
   const initialEmbeddedRequest=useRef(false);
@@ -143,7 +153,7 @@ export function WorkshopPanel({gameSessionClient,currentFacilityIdentifier,actio
       attemptedRefreshKeyReference.current=currentRefreshKey;
       void runWorkshopRequest(async()=>{
         const receivedContractPage=parseWorkshopContracts(await gameSessionClient.request(
-          `${workshopRequestBase}/contracts?kind=${currentContractKind}${currentContractCursor?'&after='+encodeURIComponent(currentContractCursor):''}`),currentContractKind);
+          `${workshopContractPath(currentFacilityIdentifier)}?kind=${currentContractKind}${currentContractCursor?'&after='+encodeURIComponent(currentContractCursor):''}`),currentContractKind);
         if(workshopSessionMatches()){contractObservedAtReference.current=performance.now();setCurrentContractPage(receivedContractPage);}
       });
     },Math.min(WORKSHOP_REFRESH_MAXIMUM_MS,Math.max(WORKSHOP_REFRESH_MINIMUM_MS,remainingContractTime)));
