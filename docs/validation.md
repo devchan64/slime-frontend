@@ -26,7 +26,7 @@ manifest v2의 `componentModules`는 직접 마운트할 페이지 ID와 해시�
 
 ### 게임 맵의 배율 기준
 
-필드·마을·전투는 `MainScene`과 `src/game/terrain/renderMetrics.ts`의 월드 크기 기준을 공유한다.
+필드·마을·전투는 `MainScene`과 `@slime/engine/camera/renderMetrics`의 월드 크기 기준을 공유한다.
 기본 카메라 줌은 1이며, 필드·전투 타일은 80×40, 마을(`safeTown`) 타일은 160×80 월드 단위이며 사람의 기준 몸체 높이는 모두 80이다.
 고도 한 단계는 32, 지형 바닥 두께는 16이며 길이 기준값은 정수로 관리한다. 비율·투명도·카메라 배율과 보간 중 좌표는 소수를 허용한다.
 전투는 화면 크기와 살아 있는 유닛의 범위에 따라 1 이하로 자동 맞춤할 수 있다.
@@ -58,11 +58,13 @@ npm run check:production-browser
 node scripts/run-regression.mjs tests/field-navigation.test.mjs
 ```
 
-번역·타입 변경의 통합 확인이나 전체 검증 시에는 `--with-checks`를 명시한다. 번역 검사 → TypeScript 검사 → 선택 테스트 순서로 실행한다. 배포 빌드의 기존 번역·타입 검사는 그대로 유지한다.
+번역·타입 변경을 확인할 때는 `--with-checks`로 번역, 플레이어 도메인, TypeScript, 선택 테스트를 차례대로 실행한다. 배포 빌드의 기존 번역·타입 검사는 그대로 유지한다.
 
 ```sh
-node scripts/run-regression.mjs --with-checks tests/*.test.mjs
+node scripts/run-regression.mjs --with-checks tests/field-navigation.test.mjs tests/battle-selection.test.mjs
 ```
+
+`tests/*.test.mjs`에는 실제 브라우저를 여는 검사도 포함된다. 브라우저 검수는 대상과 범위에 대한 승인을 받은 뒤 진행한다. 전체 스펙과 장시간 회귀 검사는 저장소의 Docker 작업 절차를 따른다.
 
 
 

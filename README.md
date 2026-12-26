@@ -73,6 +73,8 @@ Pretendard 1.3.9와 Noto Serif KR의 Fontsource 5.3.2로 기록한다.
 
 ## 코드와 검증
 
+처음 수정할 때는 [업무별 코드 안내](docs/onboarding.md)에서 실행 모드, 상태 소유자, 실패 시 확인할 값과 관련 테스트를 찾는다.
+
 - `src/`에는 클라이언트 코드, `packages/`에는 공용 렌더러, `scripts/`와 `tests/`에는 빌드 도구와 테스트가 있다.
 - `npm run build`는 기본 클라이언트의 에셋·언어팩·타입 검사와 배포 빌드를 수행한다. [빌드·회귀 검사와 운영 안내](docs/validation.md)에서 검수 빌드, Docker 검증, 서버 수용 검사와 로그 보관 방법을 확인한다.
 
