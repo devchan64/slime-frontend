@@ -9,6 +9,11 @@ const {parsePartyCandidatePage,validatePartyFormationReceipt,submitPartyFormatio
 test('후보 응답의 도시·중복·정원을 검증한다',()=>{
  const currentPageFixture={cityId:'iseulon',playerVersion:1,serverTime:10,nextCursor:null,entries:[{playerId:'hero',name:'모험가',source:'USER',status:'AVAILABLE',cpEligible:true,remainingBorrowerSlots:3}]};
  assert.equal(parsePartyCandidatePage(currentPageFixture,'iseulon').entries.length,1);
+ assert.equal(parsePartyCandidatePage({...currentPageFixture,nextCursor:'hero'},'iseulon').nextCursor,'hero');
+ for(const invalidCandidateCursor of ['','guild:novice','other','hero/2']){
+   assert.throws(()=>parsePartyCandidatePage({...currentPageFixture,nextCursor:invalidCandidateCursor},'iseulon'));
+ }
+ assert.throws(()=>parsePartyCandidatePage(currentPageFixture,'iseulon','hero'));
  assert.throws(()=>parsePartyCandidatePage({...currentPageFixture,entries:[{...currentPageFixture.entries[0],candidateId:'other'}]},'iseulon'));
  assert.throws(()=>parsePartyCandidatePage(currentPageFixture,'other'));
  assert.throws(()=>parsePartyCandidatePage({...currentPageFixture,entries:[...currentPageFixture.entries,...currentPageFixture.entries]},'iseulon'));
@@ -76,4 +81,21 @@ test('편성 복구는 같은 세션에서 결과가 없을 때만 최초 요청
     assert.deepEqual(recordedPartyRequests,['/v1/game/borrowed-party-results/request',...expectedFollowupPaths]);
     assert.equal(receiptConfirmationCount,expectedFollowupPaths.length);
   }
+});
+
+test('화면을 다시 그리기 전이라도 이전 버전의 후보로 새 편성을 보내지 않는다',async()=>{
+  const submittedPartyBodies=[];
+  for (const currentPlayerVersion of [5,6]) {
+    await submitPartyFormation({
+      originalFormationCommand:{path:'/v2/game/guilds/city/party-members',action:'ADD',
+        body:{requestId:'request',expectedVersion:5,playerId:'hero'}},
+      shouldRecoverReceipt:false,formationSessionMatches:()=>true,
+      onReceiptConfirmed:()=>{},onSubmissionFailure:()=>assert.fail('요청 실패'),
+      gameSessionClient:{state:{me:{version:currentPlayerVersion}},async request(currentRequestPath,currentRequestBody){
+        submittedPartyBodies.push(currentRequestBody);
+        return {state:{cursor:1},receipt:{requestId:'request',action:'ADD',loanId:'loan',loanIds:['loan'],completedAt:100}};
+      }},
+    });
+  }
+  assert.deepEqual(submittedPartyBodies,[{requestId:'request',expectedVersion:5,playerId:'hero'}]);
 });

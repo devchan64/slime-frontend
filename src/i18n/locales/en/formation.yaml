@@ -7,6 +7,7 @@ cpBlocked: Outside the CP range
 full: Loan capacity full
 selected: Already in your party
 empty: No other candidates are registered at this guild.
+refreshCandidates: Your player state has changed. Refresh the candidate list.
 choose: Select candidate
 confirmName: 'Add {name} to your party.'
 add: Add to party

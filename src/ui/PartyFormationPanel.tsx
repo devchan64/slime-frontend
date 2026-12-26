@@ -1,3 +1,4 @@
+import {PARTY_CANDIDATE_SOURCE, PARTY_CANDIDATE_STATUS} from '../client/party-candidate-validation.mjs';
 import {captureFacilitySessionContext, matchesFacilitySessionContext} from '../client/facilitySessionContext';
 import {borrowedLoansPath, partyCandidatePath, partyMemberPath, partyRemovalPath} from '../client/party-formation-paths.mjs';
 import {useEffect,useRef,useState} from 'preact/hooks';
@@ -9,6 +10,7 @@ import {parseBorrowedLoanPage,type BorrowedLoanEntry} from '../client/borrowedLo
 import {useTranslation} from '../i18n';
 
 const PARTY_CANDIDATE_LABELS={AVAILABLE:'formation.available',ALREADY_BORROWED:'formation.borrowed',CP_OUT_OF_RANGE:'formation.cpBlocked',CAPACITY_FULL:'formation.full'};
+const SELECTABLE_CANDIDATE_STATUSES = new Set<string>([PARTY_CANDIDATE_STATUS.available, PARTY_CANDIDATE_STATUS.borrowed]);
 const FORMATION_SAVED_NOTICE = 'formation.saved';
 export function PartyFormationPanel({gameSessionClient,currentFacilityIdentifier,actionsAreDisabled,embeddedPanelEnabled=false}:{gameSessionClient:Client;currentFacilityIdentifier?:string;actionsAreDisabled:boolean;embeddedPanelEnabled?:boolean}){
   const {t:translateFormationText,locale:currentFormationLocale}=useTranslation();
@@ -47,7 +49,7 @@ export function PartyFormationPanel({gameSessionClient,currentFacilityIdentifier
     if (currentFacilityIdentifier) {
       const candidateResponseValue = await gameSessionClient.request(partyCandidatePath(currentFacilityIdentifier, currentPageCursor));
       if (!formationSessionMatches()) return;
-      currentReceivedPage = parsePartyCandidatePage(candidateResponseValue, originalMapIdentifier);
+      currentReceivedPage = parsePartyCandidatePage(candidateResponseValue, originalMapIdentifier, currentPageCursor);
     }
 
     const currentLoanEntries: BorrowedLoanEntry[] = [];
@@ -100,9 +102,12 @@ export function PartyFormationPanel({gameSessionClient,currentFacilityIdentifier
     if(!embeddedPanelEnabled||actionsAreDisabled||initialEmbeddedRequest.current)return;
     initialEmbeddedRequest.current=true;void runFormationRequest(()=>loadFormationContents());
   },[embeddedPanelEnabled,actionsAreDisabled]);
-  function displayFormationMemberName(currentSourceKind:string|undefined,currentMemberName:string){return currentSourceKind==='GUILD'?translateFormationText('formation.noviceName'):currentMemberName;}
+  function displayFormationMemberName(currentSourceKind:string|undefined,currentMemberName:string){return currentSourceKind===PARTY_CANDIDATE_SOURCE.guild?translateFormationText('formation.noviceName'):currentMemberName;}
   const currentSelectedLoanIds=gameSessionClient.state?.me.borrowedPartyLoanIds??[];
   const currentSelectedMembers=currentBorrowedEntries.filter(currentLoanEntry=>currentSelectedLoanIds.includes(currentLoanEntry.id));
+  // 선택한 후보를 다른 시점의 플레이어 버전으로 확정하지 않는다.
+  const candidatePageOutdated = currentCandidatePage !== null
+    && currentCandidatePage.playerVersion !== gameSessionClient.state?.me.version;
   const currentControlsDisabled=actionsAreDisabled||currentRequestPending||currentFormationUncertain;
   return <section class="guild-trade-panel">
     <button class="secondary compact" disabled={currentControlsDisabled} onClick={()=>void runFormationRequest(()=>loadFormationContents())}>{translateFormationText(embeddedPanelEnabled?'journal.refresh':(currentFacilityIdentifier?'formation.title':'formation.manage'))}</button>
@@ -112,17 +117,18 @@ export function PartyFormationPanel({gameSessionClient,currentFacilityIdentifier
       <ul class="bag-items"><li><strong>{translateFormationText(gameSessionClient.state?.party && gameSessionClient.state.party.leader !== gameSessionClient.state.me.id ? 'formation.partyMemberSelf' : 'formation.partyOwnerName',{name:gameSessionClient.state?.me.name ?? translateFormationText('app.unknownPartyMember')})}</strong></li>{currentSelectedMembers.map(currentLoanEntry=><li key={currentLoanEntry.id}><strong>{displayFormationMemberName(currentLoanEntry.sourceKind,currentLoanEntry.name)}</strong>{currentLoanEntry.expired&&<span>{translateFormationText('formation.expired')}</span>}
         <button class="secondary compact" disabled={currentControlsDisabled} onClick={()=>void submitFormationChange({action:PARTY_FORMATION_ACTION.remove,loanId:currentLoanEntry.id,
           path:partyRemovalPath(currentLoanEntry.id),body:{requestId:crypto.randomUUID(),expectedVersion:gameSessionClient.state!.me.version}})}>{translateFormationText('formation.remove')}</button></li>)}</ul>
-      {currentCandidatePage&&<>
+      {candidatePageOutdated && <p role="status">{translateFormationText('formation.refreshCandidates')}</p>}
+      {currentCandidatePage && !candidatePageOutdated && <>
       {!currentCandidatePage.entries.length&&<p>{translateFormationText('formation.empty')}</p>}
       <ul class="bag-items">{currentCandidatePage.entries.map(currentCandidateEntry=>{
         const currentAlreadySelected=currentSelectedMembers.some(currentLoanEntry=>!currentLoanEntry.expired&&currentLoanEntry.sourceId===currentCandidateEntry.candidateId);
-        return <li key={currentCandidateEntry.candidateId}><strong>{displayFormationMemberName(currentCandidateEntry.source,currentCandidateEntry.name)}</strong>{currentCandidateEntry.source==='GUILD'&&<p>{translateFormationText('formation.noviceTerms')}</p>}<p>{translateFormationText(currentAlreadySelected?'formation.selected':PARTY_CANDIDATE_LABELS[currentCandidateEntry.status])}</p>
-          <button class="secondary compact" disabled={currentControlsDisabled||currentAlreadySelected||!['AVAILABLE','ALREADY_BORROWED'].includes(currentCandidateEntry.status)||currentSelectedMembers.filter(currentLoanEntry=>!currentLoanEntry.expired).length>=3}
+        return <li key={currentCandidateEntry.candidateId}><strong>{displayFormationMemberName(currentCandidateEntry.source,currentCandidateEntry.name)}</strong>{currentCandidateEntry.source===PARTY_CANDIDATE_SOURCE.guild&&<p>{translateFormationText('formation.noviceTerms')}</p>}<p>{translateFormationText(currentAlreadySelected?'formation.selected':PARTY_CANDIDATE_LABELS[currentCandidateEntry.status])}</p>
+          <button class="secondary compact" disabled={currentControlsDisabled||currentAlreadySelected||!SELECTABLE_CANDIDATE_STATUSES.has(currentCandidateEntry.status)||currentSelectedMembers.filter(currentLoanEntry=>!currentLoanEntry.expired).length>=3}
             onClick={()=>setCurrentSelectedCandidate(currentCandidateEntry)}>{translateFormationText('formation.choose')}</button></li>;
       })}</ul>
       {currentSelectedCandidate&&<div class="guild-sale-quote"><strong>{translateFormationText('formation.confirmName',{name:displayFormationMemberName(currentSelectedCandidate.source,currentSelectedCandidate.name)})}</strong>
         <button class="compact" disabled={currentControlsDisabled} onClick={()=>void submitFormationChange({action:PARTY_FORMATION_ACTION.add,path:partyMemberPath(currentFacilityIdentifier!),
-          body:{requestId:crypto.randomUUID(),expectedVersion:gameSessionClient.state!.me.version,playerId:currentSelectedCandidate.candidateId}})}>{translateFormationText('formation.add')}</button></div>}
+          body:{requestId:crypto.randomUUID(),expectedVersion:currentCandidatePage.playerVersion,playerId:currentSelectedCandidate.candidateId}})}>{translateFormationText('formation.add')}</button></div>}
       {currentCandidatePage.nextCursor&&<button class="secondary compact" disabled={currentControlsDisabled} onClick={()=>void runFormationRequest(()=>loadFormationContents(currentCandidatePage.nextCursor!))}>{translateFormationText('formation.next')}</button>}
       </>}
     </div>}

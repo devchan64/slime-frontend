@@ -7,6 +7,7 @@ cpBlocked: CP 편성 범위 초과
 full: 대여 정원 마감
 selected: 이미 파티에 편성됨
 empty: 이 길드에 등록된 다른 후보가 없습니다.
+refreshCandidates: 플레이어 상태가 변경되었습니다. 후보 목록을 새로고침하세요.
 choose: 후보 선택
 confirmName: '파티에 {name} 추가'
 add: 파티 모집 등록
