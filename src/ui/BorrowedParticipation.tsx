@@ -1,3 +1,4 @@
+import {PARTY_PARTICIPATION_PATH} from '../client/party-formation-paths.mjs';
 import {useEffect,useState} from 'preact/hooks';
 import type {Client} from '../client/api';
 import type {State} from '../client/types';
@@ -22,7 +23,7 @@ export function BorrowedParticipationPreview({currentGameClient,currentGameState
     if(currentActionsDisabled)return;
     const currentRequestContext=fieldActionContext(currentGameState);
     if(!canContinueFieldAction(currentRequestContext,currentGameClient.state))return;
-    void currentGameClient.request('/v1/game/borrowed-party/participation').then(currentResponseValue=>{
+    void currentGameClient.request(PARTY_PARTICIPATION_PATH).then(currentResponseValue=>{
       if(currentRequestCancelled || !canContinueFieldAction(currentRequestContext,currentGameClient.state))return;
       setCurrentParticipationResult(parseBorrowedParticipation(currentResponseValue));
     }).catch(()=>{if(!currentRequestCancelled&&canContinueFieldAction(currentRequestContext,currentGameClient.state))setCurrentPreviewFailed(true);});

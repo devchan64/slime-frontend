@@ -1,3 +1,4 @@
+import {PARTY_PARTICIPATION_PATH,partyRemovalPath} from '../src/client/party-formation-paths.mjs';
 import {validatePartyFormationReceipt} from '../src/client/party-formation-receipt.mjs';
 import {parseBorrowedParticipation} from '../src/client/borrowed-participation-validation.mjs';
 
@@ -11,7 +12,7 @@ export async function readBorrowedParticipation(currentTextClient){
  const currentRequestTokens=currentTextClient.tokens;
  const currentRequestState=currentTextClient.state;
  const currentRequestIdentity=[currentRequestState.me.id,currentRequestState.generation,currentRequestState.epoch,currentRequestState.me.version];
- const currentResponseRecord=await currentTextClient.request('/v1/game/borrowed-party/participation');
+ const currentResponseRecord=await currentTextClient.request(PARTY_PARTICIPATION_PATH);
  const currentLatestState=currentTextClient.state;
  if(currentTextClient.tokens!==currentRequestTokens||!currentLatestState
   ||JSON.stringify(currentRequestIdentity)!==JSON.stringify([currentLatestState.me.id,currentLatestState.generation,currentLatestState.epoch,currentLatestState.me.version]))
@@ -37,7 +38,7 @@ export async function removeBorrowedParticipant(currentTextClient,currentLoanIde
  if(currentGameState?.me.mode!=='FIELD'||currentGameState.battle||currentGameState.reservation)
   throw new Error('전투·조우를 종료한 뒤 대여 편성을 변경하세요.');
  const currentSelectedLoan=currentLoanIdentifier.toLowerCase();
- return currentTextClient.command('/v1/game/borrowed-party/'+currentSelectedLoan+'/remove',{},
+ return currentTextClient.command(partyRemovalPath(currentSelectedLoan),{},
   ()=>`편성 해제: ${currentSelectedLoan} · 기존 대여 계약은 유지됩니다.`,{
    validateCommandResponse:(currentResponseRecord,currentRequestPayload)=>{
     validatePartyFormationReceipt(currentResponseRecord.receipt,currentRequestPayload.requestId,'REMOVE',currentSelectedLoan);

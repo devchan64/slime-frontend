@@ -1,8 +1,11 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
-const currentCompiledBundle=await build({entryPoints:['src/client/partyFormation.ts'],bundle:true,write:false,platform:'node',format:'esm'});
-const {parsePartyCandidatePage,validatePartyFormationReceipt}=await import(`data:text/javascript;base64,${Buffer.from(currentCompiledBundle.outputFiles[0].text).toString('base64')}`);
+const currentCompiledBundle=await build({stdin:{
+  contents:"export * from './src/client/partyFormation'; export {ApiError} from './src/client/response';",
+  resolveDir:process.cwd(),
+},bundle:true,write:false,platform:'node',format:'esm'});
+const {parsePartyCandidatePage,validatePartyFormationReceipt,submitPartyFormation,ApiError}=await import(`data:text/javascript;base64,${Buffer.from(currentCompiledBundle.outputFiles[0].text).toString('base64')}`);
 test('후보 응답의 도시·중복·정원을 검증한다',()=>{
  const currentPageFixture={cityId:'iseulon',playerVersion:1,serverTime:10,nextCursor:null,entries:[{playerId:'hero',name:'모험가',source:'USER',status:'AVAILABLE',cpEligible:true,remainingBorrowerSlots:3}]};
  assert.equal(parsePartyCandidatePage(currentPageFixture,'iseulon').entries.length,1);
@@ -37,4 +40,40 @@ test('신규 후보 ID는 소문자 영숫자 40자 이내 또는 길드 예약 
  for(const id of ['Hero','abc def','hero-1','a'.repeat(41),'story:mire','loan:123','abc\n'])assert.throws(()=>resolvePartyCandidateSource(id));
  assert.equal(resolvePartyCandidateSource('a'.repeat(40)),'USER');
  assert.equal(resolvePartyCandidateSource('guild:novice'),'GUILD');
+});
+
+test('편성 복구는 같은 세션에서 결과가 없을 때만 최초 요청으로 다시 보낸다',async()=>{
+  const originalFormationCommand={action:'REMOVE',loanId:'loan',path:'/v1/game/borrowed-party/loan/remove',
+    body:{requestId:'request',expectedVersion:3}};
+  const storedFormationReceipt={requestId:'request',action:'REMOVE',loanId:'loan',loanIds:[],completedAt:100};
+  for (const recoveryScenarioName of ['missing','moved','unrelated','malformed','confirmed']) {
+    const recordedPartyRequests=[];
+    let currentSessionMatches=true;
+    let receiptConfirmationCount=0;
+    const currentFormationPromise=submitPartyFormation({
+      originalFormationCommand,shouldRecoverReceipt:true,formationSessionMatches:()=>currentSessionMatches,
+      onReceiptConfirmed:()=>receiptConfirmationCount++,
+      onSubmissionFailure:()=>assert.fail('조회 실패로 편성 재전송 상태를 변경했습니다.'),
+      gameSessionClient:{async request(currentRequestPath,currentRequestBody){
+        recordedPartyRequests.push(currentRequestPath);
+        if(currentRequestPath==='/v1/game/borrowed-party-results/request'){
+          if(recoveryScenarioName==='confirmed')return storedFormationReceipt;
+          if(recoveryScenarioName==='malformed')return {...storedFormationReceipt,requestId:'other'};
+          if(recoveryScenarioName==='moved')currentSessionMatches=false;
+          throw new ApiError(recoveryScenarioName==='unrelated'?'OTHER':'PARTY_FORMATION_NOT_FOUND','없음',404);
+        }
+        if(currentRequestPath==='/v1/game/state')throw new Error('상태 조회 실패');
+        assert.equal(currentRequestPath,'/v1/game/borrowed-party/loan/remove');
+        assert.deepEqual(currentRequestBody,{requestId:'request',expectedVersion:3});
+        return {receipt:storedFormationReceipt,state:{cursor:4}};
+      }},
+    });
+    if(recoveryScenarioName==='missing')assert.deepEqual(await currentFormationPromise,{cursor:4});
+    else if(recoveryScenarioName==='moved')assert.equal(await currentFormationPromise,null);
+    else await assert.rejects(currentFormationPromise,/없음|편성 결과|상태 조회 실패/);
+    const expectedFollowupPaths=recoveryScenarioName==='confirmed'?['/v1/game/state']:
+      recoveryScenarioName==='missing'?['/v1/game/borrowed-party/loan/remove']:[];
+    assert.deepEqual(recordedPartyRequests,['/v1/game/borrowed-party-results/request',...expectedFollowupPaths]);
+    assert.equal(receiptConfirmationCount,expectedFollowupPaths.length);
+  }
 });

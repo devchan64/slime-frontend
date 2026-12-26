@@ -19,3 +19,12 @@ export function partyMemberPath(currentFacilityIdentifier) {
 export function borrowedLoansPath(currentPageCursor) {
   return BORROWED_LOANS_PATH + partyPageQuery(currentPageCursor);
 }
+
+const BORROWED_PARTY_ROOT = '/v1/game/borrowed-party/';
+const PARTY_REMOVAL_SUFFIX = '/remove';
+const PARTY_PARTICIPATION_SUFFIX = 'participation';
+export const PARTY_PARTICIPATION_PATH = BORROWED_PARTY_ROOT + PARTY_PARTICIPATION_SUFFIX;
+
+export function partyRemovalPath(currentLoanIdentifier) {
+  return BORROWED_PARTY_ROOT + encodeURIComponent(currentLoanIdentifier) + PARTY_REMOVAL_SUFFIX;
+}

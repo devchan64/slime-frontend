@@ -1,15 +1,15 @@
 import {captureFacilitySessionContext, matchesFacilitySessionContext} from '../client/facilitySessionContext';
-import {borrowedLoansPath, partyCandidatePath, partyMemberPath} from '../client/party-formation-paths.mjs';
+import {borrowedLoansPath, partyCandidatePath, partyMemberPath, partyRemovalPath} from '../client/party-formation-paths.mjs';
 import {useEffect,useRef,useState} from 'preact/hooks';
 import type {Client} from '../client/api';
-import {ApiError} from '../client/response';
+import {GAME_STATE_PATH} from '../client/travelContract';
 import {noticeText,type Notice} from '../client/notice';
-import {parsePartyCandidatePage,validatePartyFormationReceipt,type PartyCandidatePage,type PartyCandidateEntry} from '../client/partyFormation';
+import {parsePartyCandidatePage,PARTY_FORMATION_ACTION,submitPartyFormation,type PendingFormationRequest,type PartyCandidatePage,type PartyCandidateEntry} from '../client/partyFormation';
 import {parseBorrowedLoanPage,type BorrowedLoanEntry} from '../client/borrowedLoans';
 import {useTranslation} from '../i18n';
 
 const PARTY_CANDIDATE_LABELS={AVAILABLE:'formation.available',ALREADY_BORROWED:'formation.borrowed',CP_OUT_OF_RANGE:'formation.cpBlocked',CAPACITY_FULL:'formation.full'};
-type PendingFormationRequest={body:Record<string,unknown>;path:string;action:'ADD'|'REMOVE';loanId?:string};
+const FORMATION_SAVED_NOTICE = 'formation.saved';
 export function PartyFormationPanel({gameSessionClient,currentFacilityIdentifier,actionsAreDisabled,embeddedPanelEnabled=false}:{gameSessionClient:Client;currentFacilityIdentifier?:string;actionsAreDisabled:boolean;embeddedPanelEnabled?:boolean}){
   const {t:translateFormationText,locale:currentFormationLocale}=useTranslation();
   const [currentFormationLoaded,setCurrentFormationLoaded]=useState(false);
@@ -20,6 +20,7 @@ export function PartyFormationPanel({gameSessionClient,currentFacilityIdentifier
   const [currentRequestPending,setCurrentRequestPending]=useState(false);
   const [currentFormationUncertain,setCurrentFormationUncertain]=useState(false);
   const activePanelReference=useRef(false),pendingRequestReference=useRef(false);
+  const needsFormationSnapshot = useRef(false);
   const originalCommandReference=useRef<PendingFormationRequest|null>(null);
   const originalSessionReference = useRef(captureFacilitySessionContext(gameSessionClient));
   function formationSessionMatches() {
@@ -35,6 +36,13 @@ export function PartyFormationPanel({gameSessionClient,currentFacilityIdentifier
   async function loadFormationContents(currentPageCursor?: string) {
     const originalMapIdentifier = originalSessionReference.current.map;
     if (!originalMapIdentifier || !formationSessionMatches()) return;
+    if (needsFormationSnapshot.current) {
+      const latestPlayerState = await gameSessionClient.request(GAME_STATE_PATH);
+      if (!formationSessionMatches()) return;
+      gameSessionClient.accept(latestPlayerState);
+      needsFormationSnapshot.current = false;
+      if (!formationSessionMatches()) return;
+    }
     let currentReceivedPage: PartyCandidatePage | null = null;
     if (currentFacilityIdentifier) {
       const candidateResponseValue = await gameSessionClient.request(partyCandidatePath(currentFacilityIdentifier, currentPageCursor));
@@ -60,34 +68,32 @@ export function PartyFormationPanel({gameSessionClient,currentFacilityIdentifier
     setCurrentBorrowedEntries(currentLoanEntries);
     setCurrentSelectedCandidate(null);
   }
-  async function submitFormationChange(currentRequestedCommand?:PendingFormationRequest){await runFormationRequest(async()=>{
-    if(currentRequestedCommand)originalCommandReference.current=currentRequestedCommand;
-    const currentOriginalCommand=originalCommandReference.current;if(!currentOriginalCommand)return;
-    let currentReceiptConfirmed=false;
-    if(currentFormationUncertain){
-      try{
-        const currentStoredReceipt=await gameSessionClient.request('/v1/game/borrowed-party-results/'+currentOriginalCommand.body.requestId);
-        validatePartyFormationReceipt(currentStoredReceipt,String(currentOriginalCommand.body.requestId),currentOriginalCommand.action,currentOriginalCommand.loanId);currentReceiptConfirmed=true;
-      }catch(currentRecoveryError){if(!(currentRecoveryError instanceof ApiError&&currentRecoveryError.status===404&&currentRecoveryError.code==='PARTY_FORMATION_NOT_FOUND'))throw currentRecoveryError;}
-      if(!formationSessionMatches())return;
-    }
-    if(!currentReceiptConfirmed){
-      try{
-        const currentCommandResponse=await gameSessionClient.request(currentOriginalCommand.path,currentOriginalCommand.body);
-        validatePartyFormationReceipt(currentCommandResponse.receipt,String(currentOriginalCommand.body.requestId),currentOriginalCommand.action,currentOriginalCommand.loanId);
-        if(!formationSessionMatches())return;
-        gameSessionClient.accept(currentCommandResponse.state);
-      }catch(currentCommandError){if(formationSessionMatches())setCurrentFormationUncertain(!(currentCommandError instanceof ApiError)||currentCommandError.status>=500);throw currentCommandError;}
-    }else{
-      const currentLatestState=await gameSessionClient.request('/v1/game/state');if(!formationSessionMatches())return;gameSessionClient.accept(currentLatestState);
-    }
-    if(!formationSessionMatches())return;
-    setCurrentFormationUncertain(false);originalCommandReference.current=null;
+  function clearConfirmedFormation() {
+    originalCommandReference.current = null;
+    needsFormationSnapshot.current = true;
+    setCurrentFormationUncertain(false);
     setCurrentFormationLoaded(false);
     setCurrentSelectedCandidate(null);
-    await loadFormationContents();
-    if(formationSessionMatches())setCurrentFormationNotice({key:'formation.saved'});
-  });}
+  }
+
+  async function submitFormationChange(currentRequestedCommand?: PendingFormationRequest) {
+    await runFormationRequest(async () => {
+      if (currentRequestedCommand) originalCommandReference.current = currentRequestedCommand;
+      const originalFormationCommand = originalCommandReference.current;
+      if (!originalFormationCommand) return;
+      const confirmedPlayerState = await submitPartyFormation({
+        gameSessionClient, originalFormationCommand, formationSessionMatches,
+        shouldRecoverReceipt: currentFormationUncertain,
+        onReceiptConfirmed: clearConfirmedFormation,
+        onSubmissionFailure: setCurrentFormationUncertain,
+      });
+      if (!confirmedPlayerState || !formationSessionMatches()) return;
+      gameSessionClient.accept(confirmedPlayerState);
+      needsFormationSnapshot.current = false;
+      await loadFormationContents();
+      if (formationSessionMatches()) setCurrentFormationNotice({key: FORMATION_SAVED_NOTICE});
+    });
+  }
   useEffect(()=>{activePanelReference.current=true;return()=>{activePanelReference.current=false;};},[]);
   const initialEmbeddedRequest=useRef(false);
   useEffect(()=>{
@@ -104,8 +110,8 @@ export function PartyFormationPanel({gameSessionClient,currentFacilityIdentifier
       <p>{translateFormationText('formation.count',{count:currentSelectedMembers.filter(currentLoanEntry=>!currentLoanEntry.expired).length+1})}</p>
       <p>{translateFormationText(currentFacilityIdentifier?'formation.help':'formation.fieldHelp')}</p>
       <ul class="bag-items"><li><strong>{translateFormationText(gameSessionClient.state?.party && gameSessionClient.state.party.leader !== gameSessionClient.state.me.id ? 'formation.partyMemberSelf' : 'formation.partyOwnerName',{name:gameSessionClient.state?.me.name ?? translateFormationText('app.unknownPartyMember')})}</strong></li>{currentSelectedMembers.map(currentLoanEntry=><li key={currentLoanEntry.id}><strong>{displayFormationMemberName(currentLoanEntry.sourceKind,currentLoanEntry.name)}</strong>{currentLoanEntry.expired&&<span>{translateFormationText('formation.expired')}</span>}
-        <button class="secondary compact" disabled={currentControlsDisabled} onClick={()=>void submitFormationChange({action:'REMOVE',loanId:currentLoanEntry.id,
-          path:`/v1/game/borrowed-party/${encodeURIComponent(currentLoanEntry.id)}/remove`,body:{requestId:crypto.randomUUID(),expectedVersion:gameSessionClient.state!.me.version}})}>{translateFormationText('formation.remove')}</button></li>)}</ul>
+        <button class="secondary compact" disabled={currentControlsDisabled} onClick={()=>void submitFormationChange({action:PARTY_FORMATION_ACTION.remove,loanId:currentLoanEntry.id,
+          path:partyRemovalPath(currentLoanEntry.id),body:{requestId:crypto.randomUUID(),expectedVersion:gameSessionClient.state!.me.version}})}>{translateFormationText('formation.remove')}</button></li>)}</ul>
       {currentCandidatePage&&<>
       {!currentCandidatePage.entries.length&&<p>{translateFormationText('formation.empty')}</p>}
       <ul class="bag-items">{currentCandidatePage.entries.map(currentCandidateEntry=>{
@@ -115,7 +121,7 @@ export function PartyFormationPanel({gameSessionClient,currentFacilityIdentifier
             onClick={()=>setCurrentSelectedCandidate(currentCandidateEntry)}>{translateFormationText('formation.choose')}</button></li>;
       })}</ul>
       {currentSelectedCandidate&&<div class="guild-sale-quote"><strong>{translateFormationText('formation.confirmName',{name:displayFormationMemberName(currentSelectedCandidate.source,currentSelectedCandidate.name)})}</strong>
-        <button class="compact" disabled={currentControlsDisabled} onClick={()=>void submitFormationChange({action:'ADD',path:partyMemberPath(currentFacilityIdentifier!),
+        <button class="compact" disabled={currentControlsDisabled} onClick={()=>void submitFormationChange({action:PARTY_FORMATION_ACTION.add,path:partyMemberPath(currentFacilityIdentifier!),
           body:{requestId:crypto.randomUUID(),expectedVersion:gameSessionClient.state!.me.version,playerId:currentSelectedCandidate.candidateId}})}>{translateFormationText('formation.add')}</button></div>}
       {currentCandidatePage.nextCursor&&<button class="secondary compact" disabled={currentControlsDisabled} onClick={()=>void runFormationRequest(()=>loadFormationContents(currentCandidatePage.nextCursor!))}>{translateFormationText('formation.next')}</button>}
       </>}
