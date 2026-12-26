@@ -617,6 +617,8 @@ test('보관함 잘못된 인수는 송신하지 않고 수령 네트워크 오�
 test('전체 수령의 잘못된 건수·수량·중복 재료를 거절한다',async()=>{
   for(const malformedClaimResponse of [
     {claimedCount:-1,materials:[]},{claimedCount:1,materials:[]},
+    {claimedCount:1,materials:[{materialId:'  ',quantity:1}]},
+    {claimedCount:2,materials:[{materialId:'jelly',quantity:Number.MAX_SAFE_INTEGER},{materialId:'berry',quantity:1}]},
     {claimedCount:0,materials:[{materialId:'jelly',quantity:1}]},
     {claimedCount:1,materials:[{materialId:'jelly',quantity:0}]},
     {claimedCount:2,materials:[{materialId:'jelly',quantity:1},{materialId:'jelly',quantity:1}]}

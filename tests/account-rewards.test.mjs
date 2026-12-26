@@ -14,6 +14,8 @@ test('보관함 페이지의 물품·수량·두 언어와 기한을 보존한�
 test('잘못된 기한·중복 보상·물품 정보는 수령 화면에서 거절한다',()=>{
   for (const mutateRewardPage of [
     rewardPageData=>{rewardPageData.serverTime=NaN;},
+    rewardPageData=>{rewardPageData.entries[0].expiresAt=Number.MAX_VALUE;},
+    rewardPageData=>{rewardPageData.nextCursor='';},
     rewardPageData=>{rewardPageData.entries[0].expiresAt=50;},
     rewardPageData=>{rewardPageData.entries.push(rewardPageData.entries[0]);},
     rewardPageData=>{rewardPageData.entries[0].materials[0].materialId='';},

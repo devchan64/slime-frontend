@@ -1,3 +1,5 @@
+import {accountRewardPagePath, accountRewardClaimPath, CLAIM_ALL_REWARDS_PATH} from '../client/account-rewards.mjs';
+import {GAME_STATE_PATH} from '../client/travelContract';
 import {SkillCardPanel} from './SkillCardPanel';
 import {ParcelPanel} from './ParcelPanel';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
@@ -41,7 +43,7 @@ export function AccountRewardsPanel({gameSessionClient, actionsAreDisabled, init
     pendingRewardRequest.current = true; setIsRewardLoading(true); setCurrentRewardNotice(''); setLatestClaimSummary(null);
     try {
       const afterRewardIdentifier = requestedCursorHistory[requestedCursorHistory.length - 1];
-      const receivedRewardPage = parseAccountRewardPage(await gameSessionClient.request('/v1/accounts/me/rewards' + (afterRewardIdentifier ? `?after=${encodeURIComponent(afterRewardIdentifier)}` : '')));
+      const receivedRewardPage = parseAccountRewardPage(await gameSessionClient.request(accountRewardPagePath(afterRewardIdentifier)));
       if (!panelSessionMatches()) return;
       rewardClockAnchor.current = performance.now(); setRewardClockValue(rewardClockAnchor.current);
       setStoredRewardPage(receivedRewardPage);
@@ -63,12 +65,12 @@ export function AccountRewardsPanel({gameSessionClient, actionsAreDisabled, init
     setRequestedPageNumber(null);
     pendingRewardRequest.current = true; setClaimedRewardIdentifier(accountRewardIdentifier); setCurrentRewardNotice(''); setLatestClaimSummary(null);
     try {
-      const currentClaimResponse = await gameSessionClient.request(`/v1/accounts/me/rewards/${encodeURIComponent(accountRewardIdentifier)}/claim`, {});
+      const currentClaimResponse = await gameSessionClient.request(accountRewardClaimPath(accountRewardIdentifier), {});
       if (!panelSessionMatches()) return;
       parseAccountRewardReceipt(currentClaimResponse,accountRewardIdentifier);
       setStoredRewardPage(previousRewardPage => previousRewardPage && ({...previousRewardPage, entries: previousRewardPage.entries.filter(storedRewardEntry => storedRewardEntry.id !== accountRewardIdentifier)}));
       setCurrentRewardNotice({key:'rewards.claimed'});
-      const currentPlayerState = await gameSessionClient.request('/v1/game/state');
+      const currentPlayerState = await gameSessionClient.request(GAME_STATE_PATH);
       if (panelSessionMatches()) gameSessionClient.accept(currentPlayerState);
     } catch (rewardRequestError) { if (panelSessionMatches()) setCurrentRewardNotice(rewardRequestError as Error); }
     finally {pendingRewardRequest.current = false; if (panelSessionMatches()) setClaimedRewardIdentifier(null);}
@@ -78,15 +80,15 @@ export function AccountRewardsPanel({gameSessionClient, actionsAreDisabled, init
     setRequestedPageNumber(null);
     pendingRewardRequest.current = true; setClaimedRewardIdentifier('all'); setCurrentRewardNotice(''); setLatestClaimSummary(null);
     try {
-      const receivedClaimSummary = parseAccountRewardClaim(await gameSessionClient.request('/v1/accounts/me/rewards/claim-all', {}));
+      const receivedClaimSummary = parseAccountRewardClaim(await gameSessionClient.request(CLAIM_ALL_REWARDS_PATH, {}));
       if (!panelSessionMatches()) return;
       setStoredRewardPage(null);
       setRewardPageCursorHistory([undefined]);
       setLatestClaimSummary(receivedClaimSummary);
-      const currentPlayerState = await gameSessionClient.request('/v1/game/state');
+      const currentPlayerState = await gameSessionClient.request(GAME_STATE_PATH);
       if (!panelSessionMatches()) return;
       gameSessionClient.accept(currentPlayerState);
-      const receivedRewardPage = parseAccountRewardPage(await gameSessionClient.request('/v1/accounts/me/rewards'));
+      const receivedRewardPage = parseAccountRewardPage(await gameSessionClient.request(accountRewardPagePath()));
       if (!panelSessionMatches()) return;
       rewardClockAnchor.current = performance.now(); setRewardClockValue(rewardClockAnchor.current);
       setStoredRewardPage(receivedRewardPage);
