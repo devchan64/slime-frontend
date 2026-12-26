@@ -1,3 +1,4 @@
+export const GUILD_FACILITY_KIND = 'guild';
 const FACILITY_FIELD_MODE = 'FIELD';
 
 export function canUseFieldFacility(currentGameState) {
@@ -7,6 +8,8 @@ export function canUseFieldFacility(currentGameState) {
 
 // 인증 교체가 확정된 뒤에만 해제한다. 전송한 명령의 재시도 본문은 별도로 관리한다.
 export function clearFacilityQuotes(currentTextClient) {
+  currentTextClient.partyCandidatePage = null;
+  currentTextClient.partyCandidateRequest = null;
   currentTextClient.skillCardQuote = null;
   currentTextClient.skillCardQuoteRequest = null;
   currentTextClient.guildSaleQuote = null;

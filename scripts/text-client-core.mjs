@@ -15,7 +15,7 @@ import {executeOnlinePartyCommand} from './text-online-party.mjs';
 import {executeGuildRecruitment} from './text-guild-recruitment.mjs';
 import {accountRewardPagePath, CLAIM_ALL_REWARDS_PATH, parseAccountRewardPage, parseAccountRewardClaim} from '../src/client/account-rewards.mjs';
 import {borrowedLoansPath} from '../src/client/party-formation-paths.mjs';
-import {executePartyCandidateCommand} from './text-party-candidates.mjs';
+import {LOAN_COMMAND_ACTION, executePartyCandidateCommand} from './text-party-candidates.mjs';
 import {readBorrowedParticipation,removeBorrowedParticipant} from './text-borrowed-participation.mjs';
 import {executeEquipmentCommand} from './text-equipment-commands.mjs';
 import {executeWorkshopCommand} from './text-workshop-commands.mjs';
@@ -86,7 +86,7 @@ const pendingReadOperations = {
   consumables: ['catalog', 'contracts'], cards: [SKILL_CARD_ACTION.list, SKILL_CARD_ACTION.shop], materials: [GUILD_SALE_ACTION.list],
 };
 const LOAN_COMMAND_NAME = 'loans';
-const loanWriteOperations = new Set(['remove', 'add']);
+const loanWriteOperations = new Set([LOAN_COMMAND_ACTION.remove, LOAN_COMMAND_ACTION.add]);
 const WORKSHOP_COMMAND_NAME = 'workshop';
 const NPC_COMMAND_NAME = 'npc';
 const QUEST_COMMAND_NAME = 'quest';
@@ -561,9 +561,9 @@ export class TextClient {
       return formatMainEventJournal(receivedJournalPage);
     }
     if (name === LOAN_COMMAND_NAME) {
-      if(['candidates','add'].includes(args[0]))return executePartyCandidateCommand(this,args);
-      if(args[0]==='remove'){arity(2);return removeBorrowedParticipant(this,args[1]);}
-      if(args[0]==='participation'){arity(1);return readBorrowedParticipation(this);}
+      if([LOAN_COMMAND_ACTION.candidates,LOAN_COMMAND_ACTION.add].includes(args[0]))return executePartyCandidateCommand(this,args);
+      if(args[0]===LOAN_COMMAND_ACTION.remove){arity(2);return removeBorrowedParticipant(this,args[1]);}
+      if(args[0]===LOAN_COMMAND_ACTION.participation){arity(1);return readBorrowedParticipation(this);}
       if (args.length > 1) throw new Error('loans 또는 loans 다음커서로 입력하세요.');
       const requireLoanSession = this.captureAccountSessionGuard();
       const receivedLoanPage = await this.request(borrowedLoansPath(args[0]));

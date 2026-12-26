@@ -1,11 +1,10 @@
 import {validateFacilityTradeResponse} from '../src/client/facility-trade-validation.mjs';
 import {parseCitizenshipPriceQuote, canUseCitizenshipQuote, validateCitizenshipPurchaseReceipt} from '../src/client/guild-trade-validation.mjs';
-import {canUseFieldFacility, captureFacilityQuoteContext, matchesFacilityQuoteContext, requireCurrentFacilityQuote} from './text-facility-context.mjs';
+import {GUILD_FACILITY_KIND, canUseFieldFacility, captureFacilityQuoteContext, matchesFacilityQuoteContext, requireCurrentFacilityQuote} from './text-facility-context.mjs';
 import {guildFacilityPaths} from '../src/client/facility-trade-paths.mjs';
 import {validateCitizenshipSummary} from '../src/client/citizenship-summary-validation.mjs';
 // 시민권 발급은 길드 현장 견적을 확인한 뒤 기존 명령 계약으로 확정한다.
 export const CITIZENSHIP_COMMAND_ACTION = {list:'list',guilds:'guilds',quote:'quote',buy:'buy'};
-const GUILD_FACILITY_KIND = 'guild';
 const CITIZENSHIP_IDENTIFIER_PATTERN=/^[a-z][a-z0-9-]{0,99}$/;
 function readCitizenshipGuilds(currentGameState){
  const currentBuildingEntries=currentGameState?.map?.buildings;

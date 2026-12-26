@@ -47,3 +47,33 @@ test('조회 중 변경과 잘못된 커서를 거절하고 미확정 명령 중
  currentTextClient.pendingCommandRequest={};
  await assert.rejects(currentTextClient.execute('loans add iseulon-guild guild:novice'),/retry/);
 });
+
+test('같은 입구에서 먼저 요청한 후보 목록이 늦게 도착해도 최신 선택을 유지한다',async()=>{
+ const {currentTextClient,currentPage,currentCandidate}=createCandidateFixture();
+ const pendingCandidatePages=[];
+ currentTextClient.request=()=>new Promise(resolve=>pendingCandidatePages.push(resolve));
+ const previousCandidateList=currentTextClient.execute('loans candidates iseulon-guild');
+ const latestCandidateList=currentTextClient.execute('loans candidates iseulon-guild');
+ pendingCandidatePages[1](currentPage);
+ await latestCandidateList;
+ pendingCandidatePages[0]({...currentPage,guildEntries:[{...currentCandidate,cpEligible:false,status:'CP_OUT_OF_RANGE'}]});
+ await assert.rejects(previousCandidateList,/최근/);
+ assert.equal(currentTextClient.partyCandidatePage.data.entries[0].cpEligible,true);
+});
+
+test('길드 후보는 좌표 필드 순서가 바뀌어도 유지하고 전투 시작과 토큰 교체에는 폐기한다',async()=>{
+ const {currentTextClient,currentPage}=createCandidateFixture();
+ currentTextClient.request=async()=>{
+  currentTextClient.state.me.position={row:1,column:1};
+  return currentPage;
+ };
+ await currentTextClient.execute('loans candidates iseulon-guild');
+ currentTextClient.setTokens({access_token:'new',refresh_token:'new',user_id:'owner'});
+ assert.equal(currentTextClient.partyCandidatePage,null);
+ currentTextClient.request=async()=>{
+  currentTextClient.state.me.battleId='battle';
+  return currentPage;
+ };
+ await assert.rejects(currentTextClient.execute('loans candidates iseulon-guild'),/상태가 변경/);
+ assert.equal(currentTextClient.partyCandidatePage,null);
+});
