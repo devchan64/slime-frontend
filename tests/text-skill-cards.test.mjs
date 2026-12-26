@@ -92,3 +92,26 @@ test('카드 상태 재조회는 좌표 필드 순서에 영향받지 않고 조
     else await assert.rejects(pendingCardList, /세션|로그인/);
   }
 });
+
+test('미래 epoch가 섞인 구매 응답은 적용하지 않고 최초 요청으로 복구한다',async()=>{
+ const selectedShopCard={cardId:'lore-card',definitionVersion:1,priceP:100,literacyRequired:1,grantsSkill:'lore',
+  nameTranslations:{ko:'학습',en:'Learning'},learned:false,owned:false};
+ const {currentTextClient,currentRequestRecords}=createSkillCardClient(({body,method},requestHistory)=>{
+  if(method==='GET')return {playerVersion:2,cards:[],catalog:[selectedShopCard]};
+  const returnedPlayerState=structuredClone(currentTextClient.state);
+  returnedPlayerState.epoch=requestHistory.length<4?99:1;
+  returnedPlayerState.cursor=2;
+  returnedPlayerState.me.version=3;
+  return {state:returnedPlayerState,receipt:{requestId:body.requestId,completedAt:10,
+   command:{kind:'purchase',facilityId:'iseulon-bookshop',cardId:'lore-card',definitionVersion:1,priceP:100},
+   result:{cardId:'lore-card',priceP:100,storage:'ACCOUNT',expiresAt:null}}};
+ });
+ await currentTextClient.execute('cards shop iseulon-bookshop');
+ await assert.rejects(currentTextClient.execute('cards buy lore-card'),/retry/);
+ assert.equal(currentTextClient.state.epoch,1);
+ assert.equal(currentTextClient.state.me.version,2);
+ await currentTextClient.execute('retry');
+ assert.equal(currentTextClient.state.me.version,3);
+ assert.deepEqual(currentRequestRecords[3],currentRequestRecords[1]);
+ assert.equal(currentTextClient.pendingCommandRequest,null);
+});

@@ -78,3 +78,9 @@ node scripts/run-regression.mjs --with-checks tests/community-exploration.test.m
 | 옷장 조회 중 재로그인하거나 착용 응답이 늦게 도착함 | 이전 로그인의 개인 목록을 폐기한다. 착용 결과는 최초 요청과 같은 플레이어·세대·외형인지 확인한다. | [개인 목록](../tests/text-costumes.test.mjs)과 [착용 결과](../tests/costume-inventory-contract.test.mjs) |
 
 경로를 바꿀 때는 [소포·카드·코스튬 API 경로](../src/client/account-inventory-paths.mjs)에서 시작한다. GUI와 터미널이 공유하는 주소를 바꾼 뒤 양쪽 요청의 경로와 본문을 확인한다.
+
+### 계정과 선택 캐릭터가 다른 경우
+
+- [터미널 상태 조회](../scripts/text-client-core.mjs)의 로그인 계정과 현재 캐릭터를 구분한다. 최초 조회에서 두 ID가 다르면 선택 캐릭터와 세대를 서버 프로필로 확인한다. [세션 검증 사례](../tests/text-command-session.test.mjs)를 참고한다.
+- 다른 캐릭터가 이미 받은 소포는 [계정 영수증 검증](../src/client/parcel-validation.mjs)을 마치면 재시도를 끝낸다. 지급 내용이 다르거나 응답이 유실된 경우에는 원 요청을 유지한다.
+- 카드 구매·사용은 최초 요청의 epoch를 보관한다. [구매 복구 검사](../tests/text-skill-cards.test.mjs)에서 잘못된 상태를 폐기하고 같은 요청 ID로 결과를 확인하는 과정을 볼 수 있다.
