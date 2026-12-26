@@ -20,6 +20,9 @@
 | 가공 견적·계약·수령 | [견적과 계약 생성](../src/ui/RefiningCreatePanel.tsx) → [계약 조회와 수령](../src/ui/RefiningContractsPanel.tsx) | [작업장별 경로](../src/client/workshop-paths.mjs), [견적과 영수증 대조](../src/client/refining-validation.mjs), [터미널 가공 명령](../scripts/text-processing-commands.mjs) |
 | 길드 모집 후보 등록·해제 | [모집 패널](../src/ui/GuildRecruitmentPanel.tsx) → [목록·영수증 검증](../src/client/guild-recruitment-validation.mjs) | [시설 세션](../src/client/facilitySessionContext.ts)과 등록된 도시, 변경 직후의 최소 플레이어 버전 |
 | 수동저장·복구 심사 신청 | [저장 슬롯 패널](../src/ui/PlayerSaveSlots.tsx) → [저장본과 심사 이력 검증](../src/client/playerSaveSlots.ts) | 계정·캐릭터·세대·스토리, 선택한 저장본의 리비전과 신청 이력 |
+| 길드 재료 판매 | [판매 패널](../src/ui/GuildTradePanel.tsx) → [목록·견적·판매 영수증](../src/client/guild-trade-validation.mjs) | [터미널 판매](../scripts/text-guild-sales.mjs), 판매 결과 조회와 잔고·재료 동기화 |
+| 시민권과 여행자증명서 | [길드 발급](../src/ui/CitizenshipPricePanel.tsx)과 [경비센터 발급](../src/ui/TravelerPermitPanel.tsx) → [시설별 API 경로](../src/client/facility-trade-paths.mjs) | [거래 상태와 요청 ID](../src/client/facility-trade-validation.mjs), [증서 목록·발급 영수증](../src/client/traveler-permit-validation.mjs), [혼합 납부](../src/client/traveler-barter-validation.mjs) |
+| 대체 사냥 | [조우 선택](../src/ui/SubstituteHuntPanel.tsx) → [명령과 지급 결과 보관](../src/client/substituteHuntCommand.ts) | [공통 응답 검증](../src/client/substitute-hunt-validation.mjs), [터미널 지급 후 조회](../scripts/text-substitute-hunts.mjs) |
 | 터미널 명령 | [텍스트 클라이언트](../scripts/text-client-core.mjs) | [API 안내](../CLIENT_API.md)의 명령과 영수증 |
 
 ## 처음 변경할 때
@@ -33,6 +36,8 @@
 
 - **공개 월드 탐사**  접수 응답이 유실되면 최초 요청 ID와 리비전을 함께 재사용한다. 접수 자체가 409로 거절되면 최신 월드를 읽은 뒤 새 요청을 만든다. 접수 뒤 월드 조회만 실패한 경우는 원래 요청을 유지한다. [탐사 회귀 검사](../tests/community-exploration.test.mjs)에서 두 상황을 비교한다.
 - **기본 게임 요청**  [공용 경로와 상태](../src/client/gameContract.ts)와 [이동 계약](../src/client/travelContract.ts)을 먼저 확인한다. [Client](../src/client/api.ts)의 `request`는 개발 프록시 재시도를, `command`는 명령 ID 보존과 최신 상태 확인을 담당한다. 세션이 바뀌면 이전 응답을 반영하지 않는다.
+- **시설 견적**  GUI는 [시설 세션](../src/client/facilitySessionContext.ts)에서 위치와 조우 여부를 확인한다. 터미널은 [견적 요청 시점](../scripts/text-facility-context.mjs)에 인증 정보와 플레이어 버전까지 기록한다. 같은 종류의 견적을 다시 요청하면 최신 요청만 저장한다. 인증이 교체되면 이전 견적은 폐기한다.
+- **명령 응답**  HTTP 200이어도 본문이 잘리면 서버가 이미 변경을 반영했을 수 있다. [공통 응답 처리](../src/client/response.ts)의 `isCommandOutcomeUncertain`으로 판정한 뒤 각 명령의 결과 조회 또는 재전송 경로를 따라간다. [편성 오류 검사](../tests/party-formation.test.mjs)에서 명시적인 거절과 비교할 수 있다.
 - **렌더러**  [App](../src/ui/App.tsx)의 월드 진입 조건과 [mountWorldRenderer](../src/ui/worldRendererLifecycle.ts)를 함께 읽는다. 초기화 실패와 화면 이탈은 `releaseWorldRenderer`에서 정리한다. [MainScene](../src/game/scenes/MainScene.ts)의 `queueBattleActors`와 `queueFieldActors`는 `SceneActorInput`을 만들고 `drawSceneActor`는 화면에 필요한 객체를 그린다.
 - **채팅과 세션**  [채팅 세션 키](../src/client/chatSession.ts)는 플레이어·세대·epoch·위치·채팅방을 함께 구분한다. [ChatGate](../src/ui/ChatGate.tsx)가 기다리던 승인은 방이 바뀌면 폐기한다. 같은 세션의 재접속에서는 입력을 보존한다. 플레이어 변경이나 로그아웃 확정 시 `clearPlayerInputs`에서 초안을 비운다.
 - **전투 표시**  [전투 후보 계산](../src/game/battle/overlaySelection.ts)은 서버의 도달 가능 거리까지만 경로를 표시한다. 원래 요청 좌표는 유지한다. 장면에 없는 예상 공격 대상은 건너뛴다. 준비 알림은 `scheduleLocationReady`가 렌더링 후 전달하고, [전투 준비 판정](../src/ui/playerStateTransition.ts)이 채팅과 접속 상태까지 확인한 뒤 `READY` 전송을 허용한다.
@@ -61,3 +66,7 @@ node scripts/run-regression.mjs --with-checks tests/community-exploration.test.m
 | 견적이 늦게 도착하거나 수령 결과가 다름 | 견적을 요청한 시설과 현재 세션을 대조한다. 생성 영수증은 원래 견적과, 수령 영수증은 요청한 계약 ID와 비교한다. 계약 내역이 있으면 지급 품목과 수량도 확인한다. | [터미널 견적](../tests/text-processing.test.mjs)과 [가공 영수증](../tests/refining.test.mjs) |
 | 모집 변경 직후 이전 목록이 도착함 | GUI는 등록 영수증과 현재 플레이어 중 더 높은 버전 이상인 목록만 받는다. 변경이 확정된 경우 상태 확인으로 목록만 다시 조회한다. | [등록 버전과 시각](../tests/guild-recruitment.test.mjs) |
 | 저장·복구 신청 후 목록을 읽지 못함 | 처리 결과를 먼저 확인하고 새로고침으로 목록만 읽는다. 계정이 바뀌면 후속 조회를 중단한다. 같은 슬롯의 과거 신청은 새 저장본의 신청을 막지 않는다. | [저장 확인·계정 전환·복구 이력](../tests/account-rewards-panel.test.mjs) |
+| 재료 판매 후 잔고와 재료 수량이 다름 | GUI에서 결과 확인을 누르면 먼저 원래 요청 ID로 영수증을 찾는다. 판매가 확인되면 이전 목록을 숨긴다. 상태를 읽은 뒤 재료를 조회하며, 새로고침은 실패한 조회부터 이어간다. | [판매 후 복구](../tests/guild-trade-panel.test.mjs) |
+| 수량을 바꿨는데 이전 견적이 도착함 | 뒤늦은 응답이 새 선택을 덮지 못하도록 요청 시점을 대조한다. 시민권은 사용자가 확인할 때 남은 시간과 플레이어 버전을 다시 확인한다. | [견적 순서](../tests/text-guild-sales.test.mjs)와 [시민권 만료](../tests/guild-trade.test.mjs) |
+| 여행자증명서 발급 결과가 선택과 다름 | 경비센터·도시·소유자·발급 시각을 확인한다. 혼합 납부는 선택한 폰과 모든 재료의 수량까지 대조한다. | [혼합 납부](../tests/text-barter.test.mjs) |
+| 대체 사냥 도중 다른 조우를 선택함 | 같은 조우에 대한 중복 실행만 진행 중인 결과를 공유한다. 이전 사냥의 지급이 확인되면 상태만 다시 읽는다. 세션이 바뀌면 후속 조회를 중단한다. | [동시 실행과 세션 교체](../tests/substitute-hunt-command.test.mjs) |
