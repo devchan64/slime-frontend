@@ -1,3 +1,4 @@
+import {GAME_ERROR_CODE} from './gameContract';
 export const REQUEST_FAILED = "REQUEST_FAILED";
 const CITY_ENTRY_PERMIT_REQUIRED = "CITY_ENTRY_PERMIT_REQUIRED";
 const cityEntryMessages = {
@@ -46,7 +47,7 @@ export async function readApiResponse(response: Response, locale: ApiLocale = "k
         ? `서버 응답 오류 (HTTP ${response.status}). API 서버 연결 상태를 확인한 뒤 다시 시도해 주세요.`
         : `서버가 올바른 JSON 응답을 보내지 않았습니다 (HTTP ${response.status}).`,
     };
-    return new ApiError("INVALID_API_RESPONSE", messages[locale], response.status, messages);
+    return new ApiError(GAME_ERROR_CODE.invalidResponse, messages[locale], response.status, messages);
   };
   if (!body.trim()) throw invalidResponse();
   const mediaType = response.headers.get("content-type")?.split(";", 1)[0].trim().toLowerCase();

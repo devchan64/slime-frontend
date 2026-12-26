@@ -1,7 +1,6 @@
+import {GAME_API_PATH} from '../client/gameContract';
 import {useEffect, useState} from 'preact/hooks';
 
-const COMMUNITY_WORLD_PATH = '/v1/community/world';
-const COMMUNITY_EXPLORATIONS_PATH = '/v1/community/explorations';
 type ExplorationCommand = {requestId: string; revision: number};
 type ExplorationReceipt = {requestId: string; reward: number; settled: boolean};
 
@@ -59,7 +58,7 @@ export function CommunityWorld() {
     let explorationPollTimer: ReturnType<typeof setTimeout>;
     async function pollExplorationStatus(): Promise<void> {
       try {
-        const nextWorldState = await requestWorldApi<World>(COMMUNITY_WORLD_PATH, token);
+        const nextWorldState = await requestWorldApi<World>(GAME_API_PATH.communityWorld, token);
         if (!isPollingActive) return;
         applyExplorationSnapshot(nextWorldState, coinsBeforeExploration);
         setError('');
@@ -79,9 +78,9 @@ export function CommunityWorld() {
     setError('');
     try {
       const values = new FormData(form);
-      const session = await requestWorldApi<{access_token: string}>('/v1/auth/community/login', undefined,
+      const session = await requestWorldApi<{access_token: string}>(GAME_API_PATH.communityLogin, undefined,
         {login_name: values.get('username'), password: values.get('password')});
-      const initial = await requestWorldApi<World>(COMMUNITY_WORLD_PATH, session.access_token);
+      const initial = await requestWorldApi<World>(GAME_API_PATH.communityWorld, session.access_token);
       setWorld(initial);
       setToken(session.access_token);
       form.reset();
@@ -94,11 +93,11 @@ export function CommunityWorld() {
     setBusy(true);
     setError('');
     try {
-      setWorld(await requestWorldApi<World>('/v1/community/move', token, {column, row, revision: world.revision}));
+      setWorld(await requestWorldApi<World>(GAME_API_PATH.communityMove, token, {column, row, revision: world.revision}));
       setReward(null);
     } catch (failure) {
       setError(String(failure));
-      try { setWorld(await requestWorldApi<World>(COMMUNITY_WORLD_PATH, token)); } catch { /* 다음 이동 시 재확인 */ }
+      try { setWorld(await requestWorldApi<World>(GAME_API_PATH.communityWorld, token)); } catch { /* 다음 이동 시 재확인 */ }
     } finally { setBusy(false); }
   }
 
@@ -107,10 +106,10 @@ export function CommunityWorld() {
     setBusy(true);
     setError('');
     try {
-      setWorld(await requestWorldApi<World>('/v1/community/attack', token, {revision: world.revision}));
+      setWorld(await requestWorldApi<World>(GAME_API_PATH.communityAttack, token, {revision: world.revision}));
     } catch (failure) {
       setError(String(failure));
-      try { setWorld(await requestWorldApi<World>(COMMUNITY_WORLD_PATH, token)); } catch { /* 재접속 시 상태 복원 */ }
+      try { setWorld(await requestWorldApi<World>(GAME_API_PATH.communityWorld, token)); } catch { /* 재접속 시 상태 복원 */ }
     } finally { setBusy(false); }
   }
 
@@ -127,17 +126,17 @@ export function CommunityWorld() {
       };
       setPendingExplorationCommand(currentExplorationCommand);
       const currentExplorationReceipt = await requestWorldApi<ExplorationReceipt>(
-        COMMUNITY_EXPLORATIONS_PATH, token, currentExplorationCommand,
+        GAME_API_PATH.communityExplorations, token, currentExplorationCommand,
       );
       hasExplorationReceipt = true;
-      const nextWorldState = await requestWorldApi<World>(COMMUNITY_WORLD_PATH, token);
+      const nextWorldState = await requestWorldApi<World>(GAME_API_PATH.communityWorld, token);
       applyExplorationSnapshot(nextWorldState, world.coins, currentExplorationReceipt.reward);
     } catch (explorationRequestFailure) {
       setError(String(explorationRequestFailure));
       if (!hasExplorationReceipt && explorationRequestFailure instanceof CommunityRequestError && explorationRequestFailure.status === 409) {
         // 접수가 거절된 경우에만 최신 상태를 읽고 다음 시도에 새 요청을 만든다.
         try {
-          setWorld(await requestWorldApi<World>(COMMUNITY_WORLD_PATH, token));
+          setWorld(await requestWorldApi<World>(GAME_API_PATH.communityWorld, token));
           setPendingExplorationCommand(null);
         } catch (worldRefreshFailure) {
           setError(String(worldRefreshFailure));

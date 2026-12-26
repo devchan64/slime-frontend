@@ -1,11 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { transform } from 'esbuild';
-import { readFile } from 'node:fs/promises';
+import { build } from 'esbuild';
 
-const source = await readFile(new URL('../src/client/response.ts', import.meta.url), 'utf8');
-const { code } = await transform(source, { loader: 'ts', format: 'esm' });
-const { readApiResponse, readApiMessage, ApiError } = await import(`data:text/javascript;base64,${Buffer.from(code).toString('base64')}`);
+const responseModuleBuild = await build({
+  entryPoints: ['src/client/response.ts'], bundle: true, write: false, format: 'esm', platform: 'node',
+});
+const responseModuleCode = responseModuleBuild.outputFiles[0].contents;
+const { readApiResponse, readApiMessage, ApiError } = await import(`data:text/javascript;base64,${Buffer.from(responseModuleCode).toString('base64')}`);
 const json = (body, status = 200) => new Response(body, { status, headers: { 'Content-Type': 'application/json' } });
 
 test('빈 프록시 오류를 API 서버 안내로 표시한다', async () => {

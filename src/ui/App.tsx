@@ -1,4 +1,5 @@
-import {ENTER_WORLD_PATH, STORY_COMMAND_PATH} from '../client/travelContract';
+import {type BattleOverlayMode, continuousBattleActions, GAME_API_PATH, BATTLE_ACTION_TYPE, PLAYER_GAME_MODE} from '../client/gameContract';
+import {ENTER_WORLD_PATH, FIELD_MODE, STORY_COMMAND_PATH} from '../client/travelContract';
 import {recoveryGuide} from './recoveryGuide';
 import {rendererFailureNotice} from '../game/rendererFailure';
 import {garamObjective, outsideStoryRegion, garamStep, type StoryReadingBookmark} from '../client/garamStep';
@@ -76,6 +77,7 @@ const STORY_DRAWER = 'story';
 const STORY_GROWTH_DRAWER = 'storyGrowth';
 const MAP_ZOOM_STEP = 0.15;
 const client = new Client();
+const allowedEquipmentModes: readonly string[] = [PLAYER_GAME_MODE.lobby, FIELD_MODE, PLAYER_GAME_MODE.away];
 let lastFrontendErrorTime = 0;
 function reportFrontendError(currentErrorStage:"terrain-validation"|"renderer-init"|"asset-load"|"runtime",currentErrorValue:unknown,currentMapIdentifier?:string) {
   const currentReportTime=Date.now();
@@ -195,7 +197,7 @@ export function App() {
   const container = useRef<HTMLDivElement>(null),
     renderer = useRef<ReturnType<typeof createGame> | null>(null);
   const currentBattleAttackId = useRef<string | null>(null);
-  const currentBattleOverlayMode = useRef<"MOVE" | "ATTACK" | "SKILL" | null>(null);
+  const currentBattleOverlayMode = useRef<BattleOverlayMode | null>(null);
   const [pendingArrival,setPendingArrival]=useState<{generation:number;scene:string;beat:number}|null>(null);
   const selectedFieldCommands = useRef<HTMLDivElement>(null);
   const serverOffset = useRef(0);
@@ -220,7 +222,7 @@ export function App() {
         if (location.hash !== "#/world") navigatePlayerPage("#/world");
       }
       const result = s.me.lastResult;
-      if (previous?.me.id === s.me.id && s.me.mode === "FIELD" && !s.me.battleId && result?.battleId
+      if (previous?.me.id === s.me.id && s.me.mode === FIELD_MODE && !s.me.battleId && result?.battleId
           && result.battleId !== previous.me.lastResult?.battleId) {
         const observedBattle = previous.battle;
         const finalAction = result.finalAction;
@@ -315,7 +317,7 @@ export function App() {
   const revealOutcome = canRevealBattleOutcome(battleReport?.battleId, synchronizedOutcome, currentBattleActionSettings.busy);
   const battleReportIsReady = !!battleReport && battleReportOpened;
   const outcomeScene = battleReport ? battleReportSceneSnapshot.current : null;
-  const musicKey = state && worldGeneration === state.generation && state.me.mode !== "LOBBY" && state.me.mode !== "AWAY"
+  const musicKey = state && worldGeneration === state.generation && state.me.mode !== PLAYER_GAME_MODE.lobby && state.me.mode !== PLAYER_GAME_MODE.away
     ? playbackMusicKey(state, outcomeScene, battleReportIsReady, storyMusicMap, activeGaramStep)
     : null;
   const currentMusicController = useMapBackgroundMusic(musicKey);
@@ -324,7 +326,7 @@ export function App() {
   useEffect(()=>{
     if(renderer.current)renderer.current.scene.storyVolume=storyVolume.current;
   },[currentMusicController.currentMusicPreference?.volume]);
-  const inWorld = !battleReportIsReady && !menuPage && !automaticPatternPage && !costumeInventoryPage && !userTermsPage && !settingsPage && !gameSettingsPage && !!state && worldGeneration === state.generation && state.me.mode !== "LOBBY" && state.me.mode !== "AWAY";
+  const inWorld = !battleReportIsReady && !menuPage && !automaticPatternPage && !costumeInventoryPage && !userTermsPage && !settingsPage && !gameSettingsPage && !!state && worldGeneration === state.generation && state.me.mode !== PLAYER_GAME_MODE.lobby && state.me.mode !== PLAYER_GAME_MODE.away;
   useEffect(() => {
     if (!inWorld || !container.current) return;
     setRenderFailed(false);
@@ -463,7 +465,7 @@ export function App() {
   }, [loading, loadingRequested, battleReport]);
   useEffect(() => {
     if (pendingArrival || fieldPlayback || !state || storyEntryGeneration !== state.generation || !inWorld || loading || transferPending) return;
-    if (busy || walking || state.me.mode !== "FIELD") return;
+    if (busy || walking || state.me.mode !== FIELD_MODE) return;
     const currentFieldScene = renderer.current?.scene;
     if (!currentFieldScene || currentFieldScene.isPlayingFieldDirection) return;
     return currentFieldScene.afterPlayerMovement(() => {
@@ -489,7 +491,7 @@ export function App() {
     const id = battle.id;
     readyRequest.current = id;
     setPreparationError("");
-    void client.command("/v1/game/battle/commands", { action: { type: "READY", battleId: id, turnId: battle.turnId } })
+    void client.command(GAME_API_PATH.battleCommands, { action: { type: BATTLE_ACTION_TYPE.ready, battleId: id, turnId: battle.turnId } })
       .catch(e => { if (stateRef.current?.battle?.id === id) setPreparationError(e as Error); })
       .finally(() => { if (readyRequest.current === id) readyRequest.current = null; });
   }, [state, connected, renderedLocation, renderFailed, clock, minimumElapsed, chatPending]);
@@ -506,7 +508,7 @@ export function App() {
   }
   const command = (path: string, body: Record<string, unknown> = {}, currentResultHandler?: (currentCommandResult: any) => void) =>
     run(async () => {
-      const transfer = [ENTER_WORLD_PATH, "/v1/maps/transitions", "/v1/game/encounters/reserve", "/v1/game/encounters/ready"].includes(path);
+      const transfer = [ENTER_WORLD_PATH, GAME_API_PATH.transitions, GAME_API_PATH.reserveEncounter, GAME_API_PATH.readyEncounter].includes(path);
       if (transfer) setTransferPending(true);
       try {
         const result = await client.command(path, body);
@@ -522,12 +524,12 @@ export function App() {
           setStoryEntryGeneration(result.state.generation);
           navigatePlayerPage("#/world");
         }
-        if (path === "/v1/maps/transitions" && state && (result.state.me.storyPrologue?.lastMarkerActivation !== state.me.storyPrologue?.lastMarkerActivation
+        if (path === GAME_API_PATH.transitions && state && (result.state.me.storyPrologue?.lastMarkerActivation !== state.me.storyPrologue?.lastMarkerActivation
             || enteredGaramDestination(state.me.storyPrologue, result.state.me.storyPrologue,
               state.map.id, state.me.position, result.state.map.id, result.state.me.position))) {
           setStoryEntryGeneration(result.state.generation);
         }
-        if (path === "/v1/world/resume") navigatePlayerPage("#/menu");
+        if (path === GAME_API_PATH.resume) navigatePlayerPage("#/menu");
         return result;
       }
       finally { if (transfer) setTransferPending(false); }
@@ -554,7 +556,7 @@ export function App() {
         if (moved === null) return false;
         if (moved === false) continue;
         setWalking({ completed: i + 1, total: steps.length, stopping: stopWalking.current });
-        if (moved.me.mode === 'FIELD' && enteredGaramDestination(current.me.storyPrologue, moved.me.storyPrologue,
+        if (moved.me.mode === FIELD_MODE && enteredGaramDestination(current.me.storyPrologue, moved.me.storyPrologue,
             current.map.id, current.me.position, moved.map.id, moved.me.position)) {
           setSelected(null);
           setStoryEntryGeneration(moved.generation);
@@ -581,7 +583,7 @@ export function App() {
         move: travel.move, sync: travel.sync,
         reserve: async id => {
           setTransferPending(true);
-          try { await client.command("/v1/game/encounters/reserve", {monsterId:id}); }
+          try { await client.command(GAME_API_PATH.reserveEncounter, {monsterId:id}); }
           finally { setTransferPending(false); }
         },
         progress: (completed,total) => setWalking({completed,total,stopping:false}),
@@ -607,7 +609,7 @@ export function App() {
       || !shouldConfirmStoryArrival(story,state.map.id,state.me.position,0))return;
     setStoryEntryGeneration(null);
     void run(async()=>{
-      try { await client.command('/v1/game/story/prologue',{action:'ARRIVE'}); }
+      try { await client.command(STORY_COMMAND_PATH,{action:'ARRIVE'}); }
       finally { if(inWorld)setStoryEntryGeneration(state.generation); }
     });
   },[pendingArrival,state,disabled,fieldPlayback,inWorld]);
@@ -629,20 +631,20 @@ export function App() {
   const selectedPickCandidate = currentFieldCandidates.find(target => target.id === chosenFieldTarget);
   const fieldSelectionExpired = (!!chosenFieldTarget && !selectedPickCandidate) || (!!trackedMonsterId && !trackedFieldMonster);
   const battleCommand = (type: string, targetId?: string, selectedActionIdentifier?: string, requestedAutomaticState?: boolean) =>
-    !readBattleActionSettings().busy && command("/v1/game/battle/commands", {
+    !readBattleActionSettings().busy && command(GAME_API_PATH.battleCommands, {
       action: {
         type,
         battleId: battle?.id,
         turnId: battle?.turnId,
-        ...(battle?.rulesVersion === '1.4.0' && ['MOVE','ATTACK','SKILL'].includes(type) ? {endTurn:false} : {}),
+        ...(battle?.rulesVersion === '1.4.0' && continuousBattleActions.some(actionTypeValue => actionTypeValue === type) ? {endTurn:false} : {}),
         ...(requestedAutomaticState !== undefined ? { enabled: requestedAutomaticState } : {}),
         ...(targetId ? { targetId } : {}),
         ...(selectedActionIdentifier ? { actionId: selectedActionIdentifier } : {}),
-        ...(type === "MOVE" ? { position: selected } : {}),
+        ...(type === BATTLE_ACTION_TYPE.move ? { position: selected } : {}),
       },
     }, () => {
       // 좁은 화면에서 확정 버튼까지 스크롤해도 다음 행동은 전장에서 볼 수 있게 한다.
-      if (type === "AUTO_PLAY" ? requestedAutomaticState : ["MOVE", "ATTACK", "SKILL", "GUARD", "END_TURN"].includes(type)) {
+      if (type === BATTLE_ACTION_TYPE.autoPlay ? requestedAutomaticState : [BATTLE_ACTION_TYPE.move, BATTLE_ACTION_TYPE.attack, BATTLE_ACTION_TYPE.skill, "GUARD", "END_TURN"].includes(type)) {
         container.current?.scrollIntoView({block:"nearest", inline:"nearest", behavior:"instant"});
       }
     });
@@ -792,8 +794,8 @@ export function App() {
         </main>
       ) : battleReportIsReady ? (
         <main aria-label={t('app.reportRegion')} />
-      ) : state.me.mode === "AWAY" ? (
-        <AchievementsPage key={`${client.tokens?.user_id}:${state.me.id}:${state.generation}:${state.epoch}`} client={client} disabled={busy || !connected} onReturn={() => command("/v1/world/resume")} />
+      ) : state.me.mode === PLAYER_GAME_MODE.away ? (
+        <AchievementsPage key={`${client.tokens?.user_id}:${state.me.id}:${state.generation}:${state.epoch}`} client={client} disabled={busy || !connected} onReturn={() => command(GAME_API_PATH.resume)} />
       ) : menuPage ? (
         <main class="lobby field-menu-page">
           <section class="card">
@@ -806,7 +808,7 @@ export function App() {
               <button class="secondary" aria-haspopup="dialog" onClick={() => openAccountStorageCategory()}>{t("rewards.title")}</button>
               <button class="secondary" onClick={()=>navigatePlayerPage('#/menu/automatic-pattern')}>{t('battle.patternTitle')}</button>
               {costumesAvailable && <button class="secondary" onClick={()=>navigatePlayerPage('#/menu/costumes')}>{t('wardrobe.title')}</button>}
-              <button class="secondary" disabled={disabled || state.me.mode !== "FIELD"} onClick={() => command("/v1/world/away")}>{t('common.achievements')}</button>
+              <button class="secondary" disabled={disabled || state.me.mode !== FIELD_MODE} onClick={() => command(GAME_API_PATH.away)}>{t('common.achievements')}</button>
             </nav>
           </section>
           <section class="card">
@@ -815,7 +817,7 @@ export function App() {
               <button class="secondary" aria-haspopup="dialog" onClick={() => setDrawer("journal")}>{t("journal.title")}</button>
               <button class="secondary" aria-haspopup="dialog" onClick={() => {
                 // 대사를 넘기기 전에 필드 렌더러가 이전 장면을 관찰할 수 있어야 한다.
-                if(state.me.mode==="FIELD" && !state.battle){
+                if(state.me.mode===FIELD_MODE && !state.battle){
                   setRenderedLocation("");
                   navigatePlayerPage("#/world");
                 }
@@ -887,8 +889,8 @@ export function App() {
             <button class="secondary" aria-haspopup="dialog" onClick={() => openAccountStorageCategory()}>{t("rewards.title")}</button>
             <button class="secondary" disabled={busy} onClick={() => {
               setPlayerPage("select");
-              navigatePlayerPage(worldGeneration === state.generation && state.me.mode !== "LOBBY" ? "#/menu" : "#/players");
-            }}>{worldGeneration === state.generation && state.me.mode !== "LOBBY" ? t('app.back') : t('app.playerSelectLink')}</button>
+              navigatePlayerPage(worldGeneration === state.generation && state.me.mode !== PLAYER_GAME_MODE.lobby ? "#/menu" : "#/players");
+            }}>{worldGeneration === state.generation && state.me.mode !== PLAYER_GAME_MODE.lobby ? t('app.back') : t('app.playerSelectLink')}</button>
             </nav>
             <PlayerSettings me={state.me} disabled={disabled} command={command} gameSessionClient={client} expanded />
           </section>
@@ -961,7 +963,7 @@ export function App() {
               {!battle && fieldPlayback && (storyCaption||storyPictures.length>0)&&<div role="status" class="story-field-caption">
                 {storyPictures.map(picture=><img key={JSON.stringify([picture.actor, picture.asset])} alt={picture.alt}
                   class={picture.actor?"story-portrait":"story-illustration"}
-                  src={(import.meta.env.VITE_API_BASE_URL||"")+"/v1/game/story/illustrations/"+encodeURIComponent(picture.asset)}/>)}
+                  src={(import.meta.env.VITE_API_BASE_URL||"")+GAME_API_PATH.storyIllustrations+encodeURIComponent(picture.asset)}/>)}
                 {storyCaption}
               </div>}
               {(battle || !fieldPlayback) && !currentBattleActionSettings.busy && <nav class="map-camera-controls" aria-label={t('app.cameraControls')}>
@@ -1038,7 +1040,7 @@ export function App() {
                 <button disabled={disabled || storyNeedsFp || storyMovementLocked(state.me, storyTravelRoute.length)} onClick={() => void run(async () => {
                   const currentRouteDestination = storyTravelRoute.at(-1) ?? state.me.position;
                   const reached = await walk(currentRouteDestination, storyTravelRoute);
-                  if (reached && client.state?.me.mode === 'FIELD' && same(client.state.me.position, currentRouteDestination)) {
+                  if (reached && client.state?.me.mode === FIELD_MODE && same(client.state.me.position, currentRouteDestination)) {
                     if (shouldConfirmStoryArrival(client.state.me.storyPrologue, client.state.map.id,
                         client.state.me.position, storyTravelRoute.length)) {
                       await client.command(STORY_COMMAND_PATH, {action:"ARRIVE"});
@@ -1083,11 +1085,11 @@ export function App() {
                 <button class="secondary" disabled={loading} onClick={() => navigatePlayerPage("#/menu")}>{t('app.menu')}</button>
               </nav>
               <div class="field-support-actions"><FieldFirstAid currentGameState={state} actionsAreDisabled={disabled || !!walking}
-                submitFirstAidCommand={(currentBatchIdentifier) => command('/v1/game/skills/first-aid',currentBatchIdentifier?{batchId:currentBatchIdentifier}:{})} /></div>
+                submitFirstAidCommand={(currentBatchIdentifier) => command(GAME_API_PATH.firstAid,currentBatchIdentifier?{batchId:currentBatchIdentifier}:{})} /></div>
 
 </section>}
             {!battle && <SpectatorBattleView currentGameState={state} gameSessionClient={client}
-              leaveSpectatorBattle={battleId => command('/v1/game/spectating/leave', {battleId})}/>}
+              leaveSpectatorBattle={battleId => command(GAME_API_PATH.leaveSpectator, {battleId})}/>}
             {battle && battleReport && revealOutcome && <section class="card battle-outcome" aria-label={t('app.reportRegion')}>
               <strong role="status">{t(RESULT_NAMES[battleReport.result] ?? battleReport.result)}</strong>
               {battleReport.finalAction?.damage != null && <span>{t('battle.finalHitSummary', {
@@ -1122,7 +1124,7 @@ export function App() {
             }}>
             {drawer === "snapshots" && <PlayerSaveSlots key={JSON.stringify([state.me.id,state.generation,state.me.achievementSeasonId])} client={client} seasonId={state.me.achievementSeasonId}/>}
             {drawer === "facilities" && <CityFacilityGuide currentGameState={state}
-              onSelectFacilityEntrance={state.me.mode === "FIELD" && !battle ? currentEntrancePosition => {
+              onSelectFacilityEntrance={state.me.mode === FIELD_MODE && !battle ? currentEntrancePosition => {
                 setDrawer(null);
                 navigatePlayerPage("#/world");
                 clearFieldCandidates();
@@ -1203,10 +1205,10 @@ export function App() {
                 selectField(exit);
               }} />}
             {drawer === "equipment" && selectedBagEquipment && <EquipmentPanel key={`${state.generation}:${state.epoch}:${state.me.id}`} gameSessionClient={client}
-              actionsAreDisabled={disabled || !!walking || !!state.me.battleId || !['LOBBY','FIELD','AWAY'].includes(state.me.mode)}
+              actionsAreDisabled={disabled || !!walking || !!state.me.battleId || !allowedEquipmentModes.includes(state.me.mode)}
               playerStateVersion={state.me.version} initialBagSelection={selectedBagEquipment} returnToBagSelection={() => setDrawer("bag")}/>}
             {drawer === "bag" && <BagPanel initialBagSelection={selectedBagEquipment} openEquipmentLoadout={currentBagSelection => {setSelectedBagEquipment(currentBagSelection);setDrawer("equipment");}} key={`${state.me.id}:${state.generation}`} me={state.me} gameSessionClient={client}
-              actionsAreDisabled={disabled || !!walking} submitConsumableUse={currentItemIdentifier => command('/v1/game/consumables/use',{itemId:currentItemIdentifier})} />}
+              actionsAreDisabled={disabled || !!walking} submitConsumableUse={currentItemIdentifier => command(GAME_API_PATH.useConsumable,{itemId:currentItemIdentifier})} />}
             {(drawer === "journal" || drawer === "worldMap" && journalDestinationOpen) && <div hidden={drawer !== "journal"} key={`${client.tokens?.user_id}:${state.generation}:${state.epoch}:${state.me.id}`}><MainEventJournal playerStateVersion={state.me.version} gameSessionClient={client} actionsAreDisabled={busy || !connected} onShowDestinationCity={currentCityIdentifier=>{setSelectedWorldDestination(currentCityIdentifier);setJournalDestinationOpen(true);setDrawer("worldMap");}} /></div>}
             {drawer === "loans" && <BorrowedLoansPanel key={`${client.tokens?.user_id}:${state.generation}`} gameSessionClient={client} actionsAreDisabled={busy || !connected} />}
             {drawer === "rewards" && <AccountRewardsPanel initialStorageCategory={initialStorageCategory} key={`${client.tokens?.user_id}:${state.generation}`} gameSessionClient={client} actionsAreDisabled={busy || !connected} />}
@@ -1215,7 +1217,7 @@ export function App() {
             {drawer === "party" && !battle && (
               <section class="card">
                 <PartyFormationPanel key={JSON.stringify([state.generation,state.epoch,state.me.id,state.location.id,state.me.position.column,state.me.position.row])}
-                  gameSessionClient={client} actionsAreDisabled={disabled || !!walking || state.me.mode !== "FIELD"} embeddedPanelEnabled/>
+                  gameSessionClient={client} actionsAreDisabled={disabled || !!walking || state.me.mode !== FIELD_MODE} embeddedPanelEnabled/>
                 {state.party ? (
                   <>
                     <p>
@@ -1225,7 +1227,7 @@ export function App() {
                       class="secondary"
                       disabled={disabled}
                       onClick={() =>
-                        command("/v1/game/party/commands", { action: "LEAVE" })
+                        command(GAME_API_PATH.partyCommands, { action: "LEAVE" })
                       }
                     >
                       {t('app.leaveParty')}
@@ -1235,7 +1237,7 @@ export function App() {
                         class="secondary"
                         disabled={disabled}
                         onClick={() =>
-                          command("/v1/game/party/commands", {
+                          command(GAME_API_PATH.partyCommands, {
                             action: "DISBAND",
                           })
                         }
@@ -1253,7 +1255,7 @@ export function App() {
               : t('common.channelChat')}
               messages={chatMessages} value={chat} disabled={disabled || chatReadyKey !== chatKey} onChange={setChat}
               onSubmit={() => void run(async () => {
-                await client.command("/v1/game/messages", { text: chat });
+                await client.command(GAME_API_PATH.messages, { text: chat });
                 setChat(currentDraftText => currentDraftText === chat ? "" : currentDraftText);
               })} />}
 

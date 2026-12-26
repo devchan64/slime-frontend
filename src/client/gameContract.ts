@@ -1,0 +1,50 @@
+// API 전송값을 화면 문구와 분리한다. 이동·스토리 재시도 계약은 travelContract에서 관리한다.
+export const GAME_API_PATH = {
+  communityLogin: '/v1/auth/community/login',
+  session: '/v1/auth/session',
+  profile: '/v1/auth/me',
+  logout: '/v1/auth/logout',
+  communityWorld: '/v1/community/world',
+  communityMove: '/v1/community/move',
+  communityAttack: '/v1/community/attack',
+  communityExplorations: '/v1/community/explorations',
+  battleCommands: '/v1/game/battle/commands',
+  transitions: '/v1/maps/transitions',
+  reserveEncounter: '/v1/game/encounters/reserve',
+  readyEncounter: '/v1/game/encounters/ready',
+  resume: '/v1/world/resume',
+  away: '/v1/world/away',
+  firstAid: '/v1/game/skills/first-aid',
+  leaveSpectator: '/v1/game/spectating/leave',
+  useConsumable: '/v1/game/consumables/use',
+  partyCommands: '/v1/game/party/commands',
+  messages: '/v1/game/messages',
+  storyIllustrations: '/v1/game/story/illustrations/',
+} as const;
+
+export const GAME_ERROR_CODE = {
+  proxyRefused: 'DEV_API_REFUSED',
+  proxyInterrupted: 'DEV_API_INTERRUPTED',
+  workerUnavailable: 'WORKER_UNAVAILABLE',
+  invalidResponse: 'INVALID_API_RESPONSE',
+  sessionExpired: 'SESSION_EXPIRED',
+  idleDisconnected: 'IDLE_DISCONNECTED',
+} as const;
+
+export const BATTLE_ACTION_TYPE = {
+  ready: 'READY',
+  move: 'MOVE',
+  attack: 'ATTACK',
+  skill: 'SKILL',
+  autoPlay: 'AUTO_PLAY',
+} as const;
+
+export const PLAYER_GAME_MODE = {
+  lobby: 'LOBBY',
+  away: 'AWAY',
+} as const;
+
+export const continuousBattleActions = [
+  BATTLE_ACTION_TYPE.move, BATTLE_ACTION_TYPE.attack, BATTLE_ACTION_TYPE.skill,
+] as const;
+export type BattleOverlayMode = typeof continuousBattleActions[number];

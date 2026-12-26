@@ -1,3 +1,4 @@
+import {GAME_API_PATH, GAME_ERROR_CODE, PLAYER_GAME_MODE} from './gameContract';
 import {PARCEL_NOTICE_PATH} from './parcel-notice.mjs';
 import {ENTER_WORLD_PATH, FIELD_MODE, GAME_STATE_PATH, STALE_STATE, STORY_COMMAND_PATH, VERSION_CONFLICT} from './travelContract';
 import {STORY_CHARACTER_TARGET_KEY} from './storyCharacterContract';
@@ -11,6 +12,9 @@ import type { State, Tokens } from "./types";
 import {garamStep} from './garamStep';
 export { ApiError } from "./response";
 
+const retryableServiceErrors = new Set<string>([
+  GAME_ERROR_CODE.proxyRefused, GAME_ERROR_CODE.workerUnavailable, GAME_ERROR_CODE.invalidResponse,
+]);
 const selectionChanged = {
   ko: '플레이어 상태가 바뀌었습니다. 현재 화면을 확인하고 다시 선택하세요.',
   en: 'Your player state changed. Check the current screen and select again.',
@@ -65,7 +69,7 @@ const ACK_BATCH_MS = 250;
 const REQUEST_TIMEOUT_MS = 30000;
 type StreamMark = Pick<State, "generation" | "epoch" | "cursor">;
 function requiresSessionLoginForCode(currentErrorCode: unknown): boolean {
-  return currentErrorCode === "SESSION_EXPIRED" || currentErrorCode === "IDLE_DISCONNECTED";
+  return currentErrorCode === GAME_ERROR_CODE.sessionExpired || currentErrorCode === GAME_ERROR_CODE.idleDisconnected;
 }
 
 export class Client {
@@ -140,8 +144,8 @@ export class Client {
       };
       const read = async () => {
         const currentApiResponse = await fetch(API_BASE + path, options);
-        if (path === "/v1/auth/logout" && currentApiResponse.status === 204) return {};
-        if (path === "/v1/auth/community/login" && currentApiResponse.status === 401)
+        if (path === GAME_API_PATH.logout && currentApiResponse.status === 204) return {};
+        if (path === GAME_API_PATH.communityLogin && currentApiResponse.status === 401)
           throw new LocalizedError("auth.invalidLocalCredentials");
         return readApiResponse(currentApiResponse, getLocale(), path === GAME_STATE_PATH ? "state" : "message");
       };
@@ -155,12 +159,12 @@ export class Client {
         } catch (error) {
           if (!localProxy || controller.signal.aborted) throw error;
           // Vite 자체가 내려가면 HTTP 응답 없이 fetch 또는 본문 읽기가 실패한다.
-          const refused = error instanceof ApiError && error.status === 503 && error.code === "DEV_API_REFUSED";
+          const refused = error instanceof ApiError && error.status === 503 && error.code === GAME_ERROR_CODE.proxyRefused;
           const interrupted = error instanceof TypeError ||
-            (error instanceof ApiError && error.status === 503 && error.code === "DEV_API_INTERRUPTED");
+            (error instanceof ApiError && error.status === 503 && error.code === GAME_ERROR_CODE.proxyInterrupted);
           // 로그인 생성은 API 연결 거부가 확실할 때만, 결과 불명 시에는 조회만 재시도한다.
           const retry = (options.method === "GET" && (refused || interrupted)) ||
-            (path === "/v1/auth/session" && refused);
+            (path === GAME_API_PATH.session && refused);
           if (retry && sessionRevision !== this.sessionRevision) throw new LocalizedError("network.sessionChanged");
           if (!retry || attempt >= 8) {
             if (!(error instanceof TypeError)) throw error;
@@ -168,7 +172,7 @@ export class Client {
               ko: "개발 서버 연결이 끊겼습니다. 다시 시도하기 전에 진행 상태를 확인하세요.",
               en: "The development server connection was interrupted. Check progress before retrying.",
             };
-            throw new ApiError("DEV_API_INTERRUPTED", messages[getLocale()], 0, messages);
+            throw new ApiError(GAME_ERROR_CODE.proxyInterrupted, messages[getLocale()], 0, messages);
           }
           await new Promise(resolve => setTimeout(resolve, Math.min(250 * 2 ** attempt, 2000)));
           if (retry && sessionRevision !== this.sessionRevision) throw new LocalizedError("network.sessionChanged");
@@ -203,7 +207,7 @@ export class Client {
     this.tokens = null;
     this.state = null;
     const currentLoginRevision = this.sessionRevision;
-    const currentLoginGrant = await this.request("/v1/auth/community/login",
+    const currentLoginGrant = await this.request(GAME_API_PATH.communityLogin,
       {login_name: loginAccountName, password: loginAccountPassword}, "POST");
     return this.acceptDevelopmentGrant(currentLoginGrant, currentLoginRevision);
   }
@@ -236,13 +240,13 @@ export class Client {
     if (currentLoginRevision !== this.sessionRevision) return false;
     if (!await this.enterDevelopmentSession(currentAccountTokens, currentLoginRevision)) return false;
     if (currentLoginRevision !== this.sessionRevision) return false;
-    if (this.state?.me.mode === "LOBBY") await this.command(ENTER_WORLD_PATH);
+    if (this.state?.me.mode === PLAYER_GAME_MODE.lobby) await this.command(ENTER_WORLD_PATH);
     return currentLoginRevision === this.sessionRevision;
   }
 
   private async enterDevelopmentSession(currentAccountTokens: Tokens, currentLoginRevision: number) {
     const currentAccessToken = currentAccountTokens.access_token;
-    const currentPlayerSession = await this.request("/v1/auth/me", undefined, "GET", currentAccessToken);
+    const currentPlayerSession = await this.request(GAME_API_PATH.profile, undefined, "GET", currentAccessToken);
     if (currentLoginRevision !== this.sessionRevision) return false;
     const currentGameState = await this.request(GAME_STATE_PATH, undefined, "GET", currentAccessToken);
     if (currentLoginRevision !== this.sessionRevision) return false;
@@ -274,12 +278,12 @@ export class Client {
         const currentLoginGrant = await this.request(LOCAL_SESSION_PATH, {}, "POST", tokens.access_token);
         return this.acceptDevelopmentGrant(currentLoginGrant, revision, tokens.refresh_token);
       }
-      const session=await this.request("/v1/auth/session",{}, "POST", tokens.access_token);
+      const session=await this.request(GAME_API_PATH.session,{}, "POST", tokens.access_token);
       if (revision!==this.sessionRevision) return false;
       const state=await this.request(GAME_STATE_PATH,undefined,"GET",tokens.access_token);
       if (revision!==this.sessionRevision) return false;
       if (!session.user_id || session.user_id!==state.me.id || session.generation!==state.generation)
-        throw new ApiError("INVALID_API_RESPONSE","로그인 세션과 게임 상태가 일치하지 않습니다.",502);
+        throw new ApiError(GAME_ERROR_CODE.invalidResponse,"로그인 세션과 게임 상태가 일치하지 않습니다.",502);
       this.acceptServerTimestamp(state);
       this.tokens={...tokens,user_id:session.user_id};
       this.state=state;
@@ -449,8 +453,8 @@ export class Client {
       assertCurrent();
       if (e instanceof ApiError) {
         // 결과가 불분명한 명령을 다시 보내지 않고 최신 상태를 복구한다.
-        if (!this.stopped && (e.code === "DEV_API_INTERRUPTED" || e.code === "DEV_API_REFUSED" ||
-            (path === "/v1/game/battle/commands" && e.status >= 500)))
+        if (!this.stopped && (e.code === GAME_ERROR_CODE.proxyInterrupted || e.code === GAME_ERROR_CODE.proxyRefused ||
+            (path === GAME_API_PATH.battleCommands && e.status >= 500)))
           this.recoverConnection();
         const staleSelection = e.code === STALE_STATE && e.status === 409 &&
           (path === ENTER_WORLD_PATH || path === STORY_COMMAND_PATH);
@@ -592,8 +596,8 @@ export class Client {
       // 재접속 티켓을 다시 요청하는 동안 전송 오류가 복구 안내를 덮지 않게 한다.
       const temporaryFailure = e instanceof TypeError ||
         (e instanceof LocalizedError && e.key === "network.requestTimeout") ||
-        (e instanceof ApiError && (e.code === "DEV_API_INTERRUPTED" ||
-          (e.status >= 500 && ["DEV_API_REFUSED", "WORKER_UNAVAILABLE", "INVALID_API_RESPONSE"].includes(e.code))));
+        (e instanceof ApiError && (e.code === GAME_ERROR_CODE.proxyInterrupted ||
+          (e.status >= 500 && retryableServiceErrors.has(e.code))));
       this.onStatus(false, temporaryFailure && !requiresSessionLogin
         ? RECONNECT_NOTICE : e as Error, requiresSessionLogin);
       if (requiresSessionLogin) this.disconnect();
@@ -818,7 +822,7 @@ export class Client {
     this.disconnect();
     const revision=this.sessionRevision;
     try {
-      await this.request("/v1/auth/logout", {});
+      await this.request(GAME_API_PATH.logout, {});
     } catch (error) {
       if (revision!==this.sessionRevision) return false;
       // 재기동 중 응답을 잃은 뒤 이미 종료된 세션의 로그아웃을 재시도할 수 있다.
