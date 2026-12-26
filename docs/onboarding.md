@@ -81,6 +81,10 @@ node scripts/run-regression.mjs --with-checks tests/community-exploration.test.m
 
 ### 계정과 선택 캐릭터가 다른 경우
 
-- [터미널 상태 조회](../scripts/text-client-core.mjs)의 로그인 계정과 현재 캐릭터를 구분한다. 최초 조회에서 두 ID가 다르면 선택 캐릭터와 세대를 서버 프로필로 확인한다. [세션 검증 사례](../tests/text-command-session.test.mjs)를 참고한다.
+[세션 계약](../src/client/player-session-contract.mjs)에서 세션 발급과 프로필 조회가 반환하는 `user_id`의 의미를 먼저 확인한다. 세션 발급 응답은 계정을, 프로필은 현재 선택한 캐릭터를 가리킨다.
+
+- [웹 로그인과 캐릭터 전환](../src/client/api.ts)에서는 `loginWithCognito`와 `changeCharacter`에서 검증한 상태만 `activatePlayerSession`에 넘긴다. 연결 복구 뒤에도 원래 변경 요청의 오류가 남을 수 있다. [응답 유실과 세대 변경 검사](../tests/user-activity.test.mjs)를 참고한다.
+- [터미널 로그인](../scripts/text-client-core.mjs)은 `readVerifiedSnapshot`에서 새 토큰으로 첫 상태를 확인한다. 검증이 끝날 때까지 기존 계정의 상태와 미확정 명령을 지우지 않는다. [로그인 중복과 실패 검사](../tests/text-command-session.test.mjs)에서 응답 순서를 바꿔 확인할 수 있다.
+
 - 다른 캐릭터가 이미 받은 소포는 [계정 영수증 검증](../src/client/parcel-validation.mjs)을 마치면 재시도를 끝낸다. 지급 내용이 다르거나 응답이 유실된 경우에는 원 요청을 유지한다.
 - 카드 구매·사용은 최초 요청의 epoch를 보관한다. [구매 복구 검사](../tests/text-skill-cards.test.mjs)에서 잘못된 상태를 폐기하고 같은 요청 ID로 결과를 확인하는 과정을 볼 수 있다.

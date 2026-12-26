@@ -52,8 +52,10 @@ quit
 
 - Cognito의 `POST /oauth2/token`에서 PKCE 인증 코드를 교환한다. 클라이언트는 토큰을 메모리에 보관하고 같은 주소에서 `refresh_token` grant로 갱신한다.
 - 게임 API의 `POST /v1/auth/session`에 Cognito 액세스 토큰을 Bearer 헤더로 보내면 `user_id`와 `generation`을 받는다. 이후 게임 요청에는 최신 액세스 토큰을 사용한다.
-- `GET /v1/auth/me`로 현재 플레이어와 세대를 확인한다. 터미널은 첫 상태의 캐릭터 ID가 계정 ID와 다를 때 이 프로필을 조회해 캐릭터와 세대를 대조한다. 이후 상태 조회는 같은 캐릭터만 허용한다. `POST /v1/auth/logout`은 해당 게임 세션을 종료한다.
+- `GET /v1/auth/me`로 현재 플레이어와 세대를 확인한다. 웹과 터미널의 Cognito 로그인에서는 첫 상태의 캐릭터 ID가 계정 ID와 다르면 같은 액세스 토큰으로 이 프로필을 조회한다. 프로필의 `user_id`는 선택 캐릭터 ID이며, 세션·프로필·상태의 `generation`이 일치해야 한다. 터미널은 이후 상태 조회에서도 같은 캐릭터만 허용한다. `POST /v1/auth/logout`은 해당 게임 세션을 종료한다.
 - `GET /v1/game/state`의 `protocolVersion`은 항상 2다. `generation → epoch → cursor` 순서로 이전 스냅샷을 버린다.
+- 터미널은 최초 상태 검증을 마친 뒤 로그인 정보를 교체한다. 검증이 실패하면 기존 상태와 미확정 명령을 메모리에 유지한다. 이전 토큰의 서버 유효 기간은 연장되지 않는다.
+- 웹에서 캐릭터 전환이나 오픈월드 캐릭터 삭제의 응답을 잃으면 프로필과 상태를 다시 읽는다. 캐릭터가 달라지면 세대도 증가해야 한다. 원래 변경 요청은 재전송하지 않으며 재연결에 성공해도 최초 요청 오류는 호출자에게 전달한다.
 - HTTP 세션 유지는 `POST /v1/sessions/heartbeat`에 빈 객체를 보낸다. 웹은 `/v1/realtime/tickets`로 일회용 티켓을 받아 WebSocket에 `{ticket, protocolVersion: 2}`을 보내며 토큰을 URL에 넣지 않는다.
 - 오류는 HTTP 상태·`code`와 `messages.ko/en`을 확인한다. 이전 응답의 문자열 `message`도 표시할 수 있다. 상태 API가 HTML 또는 빈 응답을 반환하면 프록시·API 주소를 확인한다.
 
