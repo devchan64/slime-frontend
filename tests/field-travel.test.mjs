@@ -4,7 +4,7 @@ import {build} from 'esbuild';
 const {outputFiles} = await build({stdin:{contents:
   "export * from './src/ui/fieldTravel'; export * from './src/client/response';",
   resolveDir:process.cwd()},bundle:true,write:false,format:'esm',platform:'node'});
-const {fieldTravel,ApiError} = await import('data:text/javascript;base64,'+Buffer.from(outputFiles[0].text).toString('base64'));
+const {fieldTravel,followFieldRoute,ApiError} = await import('data:text/javascript;base64,'+Buffer.from(outputFiles[0].text).toString('base64'));
 const tile = column => ({column,row:1});
 function setup() {
   const connection = {revision:0,online:true,ready:true};
@@ -144,4 +144,33 @@ test('재접속 대기 만료는 수동 정지와 구별해 사유를 알린다'
   let now=0;
   t.mock.method(Date,'now',()=>{now+=120000;return now;});
   await assert.rejects(travel.sync(),{key:'field.travelTimeout'});
+});
+
+test('같은 칸 재시도 전에 FP를 재검사하고 미확정 이동은 진행률에 넣지 않는다', async () => {
+  const {client, travel, events} = setup();
+  travel.move = async nextStepPosition => {
+    events.push(nextStepPosition.column);
+    client.state.me.fp = 0;
+    return false;
+  };
+  await assert.rejects(followFieldRoute([tile(1)], travel, {
+    reportCompletedSteps: assert.fail, pauseBetweenSteps: assert.fail,
+  }), {key:'app.movementFpError'});
+  assert.deepEqual(events, [1]);
+});
+
+test('마지막 칸의 표식은 선택을 유지하고 후속 도착 명령을 막는다', async () => {
+  const {client, travel, events} = setup();
+  client.state.me.storyPrologue = {markerRegion:{mapId:'map', cells:[tile(1)]}};
+  const sendFieldCommand = client.command.bind(client);
+  client.command = async (...fieldCommandArguments) => {
+    await sendFieldCommand(...fieldCommandArguments);
+    client.state.me.storyPrologue = {lastMarkerActivation:1};
+  };
+  const routeCompletionResult = await followFieldRoute([tile(1)], travel, {
+    reportCompletedSteps: completedStepCount => events.push({completedStepCount}),
+    pauseBetweenSteps: assert.fail,
+  });
+  assert.deepEqual(events, [1, {completedStepCount:1}]);
+  assert.deepEqual(routeCompletionResult, {reachedRouteEnd:false, storyEntryGeneration:3, clearFieldSelection:false});
 });

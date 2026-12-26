@@ -2,7 +2,6 @@ import {FIELD_TARGET_PREFIX, readFieldPickTargets} from '../client/fieldTarget';
 import {mountWorldRenderer} from './worldRendererLifecycle';
 import {chatSessionKey} from '../client/chatSession';
 import {buildBattleCommand} from '../client/battleCommand';
-import {assertFieldStepAllowed} from './fieldStep';
 import {type BattleOverlayMode, type FieldCommandHandler, GAME_API_PATH, ACTIVE_BATTLE_STATUS, PREPARING_BATTLE_STATUS, BATTLE_ACTION_TYPE, PLAYER_GAME_MODE} from '../client/gameContract';
 import {isStoryReturnAction, ENTER_WORLD_PATH, FIELD_MODE, STORY_TRAVEL_ACTION, STORY_COMMAND_PATH} from '../client/travelContract';
 import {recoveryGuide} from './recoveryGuide';
@@ -39,7 +38,7 @@ import { AccountRewardsPanel, type AccountStorageCategory } from "./AccountRewar
 import { BagPanel } from "./BagPanel";
 import { noticeText, LocalizedError, type Notice } from '../client/notice';
 import { FieldInterruptionNotice } from './FieldInterruptionNotice';
-import { fieldTravel } from './fieldTravel';
+import { fieldTravel, followFieldRoute } from './fieldTravel';
 import {isHealthDepleted} from '../client/health-state.mjs';
 import { localizedMonsters } from '../client/monsterText';
 import { BattleReport } from "./BattleReport";
@@ -55,7 +54,7 @@ import { useMemo, useEffect, useLayoutEffect, useRef, useState } from "preact/ho
 import { useMinimumLoading } from "./useMinimumLoading";
 import { FieldPanel, FieldSelection, FieldEventShortcuts, resolveTrackedFieldMonster, type Walking } from "./FieldPanel";
 import { canAffordFieldStep, storyRouteSummary } from "./terrainMovementCost";
-import { enteredGaramDestination, storyFieldDestination, storyMovementLocked, arrivalAfterDirection, activatedStoryMarker, fieldRoute, storyDestinationRoute, storyDestinationRegion, shouldConfirmStoryArrival, sameCell as same } from "./fieldNavigation";
+import { enteredGaramDestination, storyFieldDestination, storyMovementLocked, arrivalAfterDirection, fieldRoute, storyDestinationRoute, storyDestinationRegion, shouldConfirmStoryArrival, sameCell as same } from "./fieldNavigation";
 import { FieldMapHelp, FieldSelectionHelp } from "./FieldMapHelp";
 import { PlayerSettings } from "./PlayerSettings";
 import { PlayerSelectionCard } from "./PlayerSelectionCard";
@@ -91,6 +90,7 @@ const battleFocusActions = new Set<string>([
 const transferCommandPaths = new Set<string>([
   ENTER_WORLD_PATH, GAME_API_PATH.transitions, GAME_API_PATH.reserveEncounter, GAME_API_PATH.readyEncounter,
 ]);
+const FIELD_ROUTE_UNAVAILABLE = 'app.noRouteError';
 const allowedEquipmentModes: readonly string[] = [PLAYER_GAME_MODE.lobby, FIELD_MODE, PLAYER_GAME_MODE.away];
 let lastFrontendErrorTime = 0;
 function reportFrontendError(currentErrorStage:"terrain-validation"|"renderer-init"|"asset-load"|"runtime",currentErrorValue:unknown,currentMapIdentifier?:string) {
@@ -533,34 +533,23 @@ export function App() {
     setSelected(requestedWalkingDestination);
     renderer.current?.scene.selectCell(requestedWalkingDestination);
     const steps = requestedWalkingRoute ?? fieldRoute(state.me.position, requestedWalkingDestination, state.map);
-    if (!steps) throw new LocalizedError("app.noRouteError");
+    if (!steps) throw new LocalizedError(FIELD_ROUTE_UNAVAILABLE);
     const travel = fieldTravel(state, client, travelConnection.current, () => stopWalking.current);
     stopWalking.current = false;
     setWalking({ completed: 0, total: steps.length, stopping: false });
     try {
-      for (let i = 0; i < steps.length;) {
-        const current = await travel.sync();
-        if (!current) return false;
-        assertFieldStepAllowed(current, steps[i]);
-        const moved = await travel.move(steps[i]);
-        if (moved === null) return false;
-        if (moved === false) continue;
-        setWalking({ completed: i + 1, total: steps.length, stopping: stopWalking.current });
-        if (moved.me.mode === FIELD_MODE && enteredGaramDestination(current.me.storyPrologue, moved.me.storyPrologue,
-            current.map.id, current.me.position, moved.map.id, moved.me.position)) {
-          setSelected(null);
-          setStoryEntryGeneration(moved.generation);
-          return false;
-        }
-        if (activatedStoryMarker(current.me.storyPrologue, moved.me.storyPrologue,
-            current.map.id, current.me.position, moved.me.position)) {
-          setStoryEntryGeneration(moved.generation);
-          return false;
-        }
-        if (i + 1 < steps.length) await new Promise(resolve => setTimeout(resolve, calculateFieldMovementPause(i + 1, true)));
-        i++;
+      const routeCompletionResult = await followFieldRoute(steps, travel, {
+        reportCompletedSteps(completedStepCount) {
+          setWalking({ completed: completedStepCount, total: steps.length, stopping: stopWalking.current });
+        },
+        pauseBetweenSteps: completedStepCount => new Promise(resolveMovementPause =>
+          setTimeout(resolveMovementPause, calculateFieldMovementPause(completedStepCount, true))),
+      });
+      if (routeCompletionResult.storyEntryGeneration !== null) {
+        if (routeCompletionResult.clearFieldSelection) setSelected(null);
+        setStoryEntryGeneration(routeCompletionResult.storyEntryGeneration);
       }
-      return true;
+      return routeCompletionResult.reachedRouteEnd;
     } finally { setWalking(null); }
   }
   async function approachEncounter(monsterId: string) {

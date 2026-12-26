@@ -1,10 +1,11 @@
-import {GAME_STATE_PATH, MOVE_PATH, VERSION_CONFLICT, STALE_STATE} from '../client/travelContract';
+import {FIELD_MODE, GAME_STATE_PATH, MOVE_PATH, VERSION_CONFLICT, STALE_STATE} from '../client/travelContract';
 import type {Client} from '../client/api';
 import {ApiError} from '../client/response';
 import {LocalizedError} from '../client/notice';
 import type {Position, State} from '../client/types';
 import {canContinueFieldAction, fieldActionContext} from './fieldActionContext';
-import {sameCell} from './fieldNavigation';
+import {assertFieldStepAllowed} from './fieldStep';
+import {activatedStoryMarker, enteredGaramDestination, sameCell} from './fieldNavigation';
 
 const POSITION_CHANGED_NOTICE = 'field.travelPositionChanged';
 const MOVE_CONFLICT_NOTICE = 'field.moveConflict';
@@ -93,4 +94,43 @@ export function fieldTravel(initial: State, client: Pick<Client,'state'|'request
     return current;
   }
   return {sync, move};
+}
+
+type FieldRouteProgress = {
+  reportCompletedSteps(completedStepCount: number): void;
+  pauseBetweenSteps(completedStepCount: number): Promise<void>;
+};
+
+// 이동 결과가 false면 같은 칸을 최신 상태로 다시 검사한다. null이면 이전 세션의 경로를 중단한다.
+export async function followFieldRoute(
+  requestedRouteSteps: readonly Position[],
+  currentFieldTravel: ReturnType<typeof fieldTravel>,
+  fieldRouteProgress: FieldRouteProgress,
+) {
+  let completedStepCount = 0;
+  while (completedStepCount < requestedRouteSteps.length) {
+    const beforeStepState = await currentFieldTravel.sync();
+    if (!beforeStepState) break;
+    const nextStepPosition = requestedRouteSteps[completedStepCount];
+    assertFieldStepAllowed(beforeStepState, nextStepPosition);
+    const afterStepState = await currentFieldTravel.move(nextStepPosition);
+    if (afterStepState === null) break;
+    if (afterStepState === false) continue;
+
+    completedStepCount++;
+    fieldRouteProgress.reportCompletedSteps(completedStepCount);
+    const enteredStoryDestination = afterStepState.me.mode === FIELD_MODE && enteredGaramDestination(
+      beforeStepState.me.storyPrologue, afterStepState.me.storyPrologue,
+      beforeStepState.map.id, beforeStepState.me.position, afterStepState.map.id, afterStepState.me.position,
+    );
+    if (enteredStoryDestination || activatedStoryMarker(
+      beforeStepState.me.storyPrologue, afterStepState.me.storyPrologue,
+      beforeStepState.map.id, beforeStepState.me.position, afterStepState.me.position,
+    )) {
+      // 마지막 칸에서도 스토리 진입이 후속 도착 명령보다 우선한다.
+      return { reachedRouteEnd: false, storyEntryGeneration: afterStepState.generation, clearFieldSelection: enteredStoryDestination };
+    }
+    if (completedStepCount < requestedRouteSteps.length) await fieldRouteProgress.pauseBetweenSteps(completedStepCount);
+  }
+  return { reachedRouteEnd: completedStepCount === requestedRouteSteps.length, storyEntryGeneration: null, clearFieldSelection: false };
 }
