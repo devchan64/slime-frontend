@@ -37,6 +37,12 @@
 3. 화면을 떠난 뒤 이전 응답이 도착하는 경우를 확인한다. 타이머·연결·렌더링 자원을 만든 코드와 정리하는 코드를 함께 읽는다.
 4. 변경한 동작에 맞는 [선별 검사](validation.md#자동-회귀검사)를 실행한다. 예를 들어 경로 선택은 `tests/field-navigation.test.mjs`, 렌더러 해제는 `tests/world-renderer-lifecycle.test.mjs`로 확인한다.
 
+## 렌더링과 검수 화면을 변경할 때
+
+- 게임 재진입 후 화면이 중복되면 [게임 생성](../src/game/createGame.ts)과 [메인 장면](../src/game/scenes/MainScene.ts)에서 생성과 해제를 짝지어 확인한다. [월드 수명 검사](../tests/world-renderer-lifecycle.test.mjs)와 [전투 수명 검사](../tests/battle-renderer-lifecycle.test.mjs)를 나누어 실행한다.
+- 필드 표시가 다르면 [필드 렌더러 안내](../packages/field-renderer/README.md)와 [필드 검사](../tests/field-renderer.test.mjs)를 먼저 읽는다. 검수 화면에서만 재현되면 [검수 런타임](../review/battlefield-runtime.ts)에서 입력을 비교하고 [번들 재사용](../tests/reuse-review-bundle.test.mjs)과 [에셋 공유](../tests/share-review-assets.test.mjs) 조건을 확인한다.
+- 언어별로 표시가 다르면 [번역 원본](../src/i18n/locales/)에서 같은 영역의 키를 비교하고 저장소 루트에서 `node scripts/check-locales.mjs`를 실행한다. 키 검사를 통과해도 실제 화면에서 선택한 키와 전달한 변수는 호출부에서 따로 확인한다.
+
 ## 오류를 따라가는 순서
 
 - **공개 월드 탐사**  접수 응답이 유실되면 최초 요청 ID와 리비전을 함께 재사용한다. 접수 자체가 409로 거절되면 최신 월드를 읽은 뒤 새 요청을 만든다. 접수 뒤 월드 조회만 실패한 경우는 원래 요청을 유지한다. [탐사 회귀 검사](../tests/community-exploration.test.mjs)에서 두 상황을 비교한다.
