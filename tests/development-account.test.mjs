@@ -189,3 +189,16 @@ test('전송 예외의 재시도는 요청 ID와 전투 버전을 유지한다',
   assert.ok(sentCommandPayloads[0].requestId);
   assert.deepEqual(sentCommandPayloads[0], sentCommandPayloads[1]);
 });
+
+test('연결을 반복 종료해도 이전 소켓은 분리한 뒤 한 번만 닫는다', async () => {
+  const currentGameClient = await loadAccountClient({});
+  let socketCloseCount = 0;
+  currentGameClient.socket = {close() {
+    assert.equal(currentGameClient.socket, null);
+    assert.equal(currentGameClient.stopped, true);
+    socketCloseCount++;
+  }};
+  currentGameClient.disconnect();
+  currentGameClient.disconnect();
+  assert.equal(socketCloseCount, 1);
+});

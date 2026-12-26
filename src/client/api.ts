@@ -76,6 +76,8 @@ function requireLocalAccountOrigin() {
     throw new LocalizedError("auth.localOriginRequired");
 }
 
+const CREATE_PLAYER_PATH = '/v2/players/me';
+const PLAYER_REQUIRED_CODE = 'PLAYER_REQUIRED';
 const LOCAL_SESSION_PATH = "/v1/auth/local/session";
 const LOCAL_RENEW_PATH = LOCAL_SESSION_PATH + "/renew";
 const REFRESH_GRANT = "refresh_token";
@@ -221,13 +223,28 @@ export class Client {
   async loginDevelopmentAccount(loginAccountName: string, loginAccountPassword: string) {
     requireLocalAccountOrigin();
     if (!usesDevelopmentAccounts) throw new LocalizedError("auth.localOriginRequired");
-    this.disconnect();
-    this.tokens = null;
-    this.state = null;
-    const currentLoginRevision = this.sessionRevision;
+    const currentLoginRevision = this.beginLoginAttempt();
     const currentLoginGrant = await this.request(GAME_API_PATH.communityLogin,
       {login_name: loginAccountName, password: loginAccountPassword}, "POST");
     return this.acceptDevelopmentGrant(currentLoginGrant, currentLoginRevision);
+  }
+
+  private beginLoginAttempt(): number {
+    this.disconnect();
+    this.tokens = null;
+    this.state = null;
+    return this.sessionRevision;
+  }
+
+  // 호출자가 응답 세대와 플레이어를 확인한 뒤에만 상태를 공개하고 실시간 연결을 시작한다.
+  private async activatePlayerSession(verifiedPlayerTokens: Tokens, verifiedGameState: State) {
+    this.acceptServerTimestamp(verifiedGameState);
+    this.tokens = verifiedPlayerTokens;
+    this.state = verifiedGameState;
+    this.onState(verifiedGameState);
+    this.stopped = false;
+    this.scheduleRefresh();
+    await this.connect();
   }
 
   private async acceptDevelopmentGrant(currentLoginGrant: Pick<Tokens, "access_token" | "expires_in" | "user_id">,
@@ -242,7 +259,7 @@ export class Client {
       return await this.enterDevelopmentSession(currentAccountTokens, currentLoginRevision);
     } catch (currentLoginError) {
       if (currentLoginRevision !== this.sessionRevision) return false;
-      if (!(currentLoginError instanceof ApiError && currentLoginError.code === "PLAYER_REQUIRED")) throw currentLoginError;
+      if (!(currentLoginError instanceof ApiError && currentLoginError.code === PLAYER_REQUIRED_CODE)) throw currentLoginError;
       this.pendingDevelopmentLogin = currentAccountTokens;
       return "create" as const;
     }
@@ -253,7 +270,7 @@ export class Client {
     const currentAccountTokens = this.pendingDevelopmentLogin;
     if (!currentAccountTokens) throw new LocalizedError("auth.invalidAccountSession");
     const currentLoginRevision = this.sessionRevision;
-    await this.request("/v2/players/me", {nickname: nickname.trim(), expectedVersion: 0,
+    await this.request(CREATE_PLAYER_PATH, {nickname: nickname.trim(), expectedVersion: 0,
       requestId: crypto.randomUUID()}, "POST", currentAccountTokens.access_token);
     if (currentLoginRevision !== this.sessionRevision) return false;
     if (!await this.enterDevelopmentSession(currentAccountTokens, currentLoginRevision)) return false;
@@ -272,21 +289,12 @@ export class Client {
         !Number.isInteger(currentPlayerSession.generation) || currentPlayerSession.generation !== currentGameState.generation)
       throw new LocalizedError("auth.invalidAccountSession");
     this.pendingDevelopmentLogin = null;
-    this.acceptServerTimestamp(currentGameState);
-    this.tokens = {...currentAccountTokens, user_id: currentPlayerSession.user_id};
-    this.state = currentGameState;
-    this.onState(currentGameState);
-    this.stopped = false;
-    this.scheduleRefresh();
-    await this.connect();
+    await this.activatePlayerSession({...currentAccountTokens, user_id: currentPlayerSession.user_id}, currentGameState);
     return currentLoginRevision === this.sessionRevision;
   }
 
   async loginWithCognito(currentCodeExchange: {code: string, code_verifier: string}): Promise<boolean | "create"> {
-    this.disconnect();
-    this.tokens=null;
-    this.state=null;
-    const revision=this.sessionRevision;
+    const revision = this.beginLoginAttempt();
     try {
       if (usesLocalCognito) requireLocalAccountOrigin();
       const tokens=await requestCognitoTokens(currentProviderDomain, currentClientIdentifier,
@@ -302,13 +310,7 @@ export class Client {
       if (revision!==this.sessionRevision) return false;
       if (!session.user_id || session.user_id!==state.me.id || session.generation!==state.generation)
         throw new ApiError(GAME_ERROR_CODE.invalidResponse,"로그인 세션과 게임 상태가 일치하지 않습니다.",502);
-      this.acceptServerTimestamp(state);
-      this.tokens={...tokens,user_id:session.user_id};
-      this.state=state;
-      this.onState(state);
-      this.stopped=false;
-      this.scheduleRefresh();
-      await this.connect();
+      await this.activatePlayerSession({...tokens,user_id:session.user_id}, state);
       return revision===this.sessionRevision;
     } catch (error) {
       if (revision!==this.sessionRevision) return false;
@@ -380,8 +382,7 @@ export class Client {
     const revision=this.sessionRevision;
     // 절전 중 살아 있는 것처럼 보이는 소켓도 폐기하고 서버 승인 뒤 조작을 연다.
     this.connectionAttempt++;
-    const previous=this.socket;this.socket=null;
-    this.clearHeartbeat();previous?.close();
+    this.releaseRealtimeSocket();
     if (this.reconnectTimer!==null) clearTimeout(this.reconnectTimer);
     this.reconnectTimer=null;
     this.stopActivity?.();this.stopActivity=null;
@@ -505,8 +506,7 @@ export class Client {
       if (this.stopped || attempt!==this.connectionAttempt) return;
       const { ticket, resumeSupported, ackSupported } = await this.request(REALTIME_TICKET_PATH, {});
       if (this.stopped || attempt!==this.connectionAttempt) return;
-      const previous=this.socket;this.socket=null;
-      this.clearHeartbeat();previous?.close();
+      this.releaseRealtimeSocket();
       const url = new URL(`${API_BASE}/v1/realtime`, location.href);
       url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
       const ws = new WebSocket(url);
@@ -772,6 +772,14 @@ export class Client {
     if (this.heartbeatTimer) clearInterval(this.heartbeatTimer);
     this.heartbeatTimer = null;
   }
+  // close 처리기가 동기 실행돼도 이전 소켓을 현재 연결로 판단하지 않게 먼저 분리한다.
+  private releaseRealtimeSocket() {
+    const previousRealtimeSocket = this.socket;
+    this.socket = null;
+    this.clearHeartbeat();
+    previousRealtimeSocket?.close();
+  }
+
   disconnect() {
     this.pendingDevelopmentLogin = null;
     this.connectionAttempt++;this.sessionRevision++;
@@ -782,12 +790,11 @@ export class Client {
     this.stopped = true;
     for (const request of this.parcelNoticeRequests) request.abort();
     this.parcelNoticeRequests.clear();
-    this.clearHeartbeat();
-    if (this.reconnectTimer) clearTimeout(this.reconnectTimer);
-    if (this.refreshTimer) clearTimeout(this.refreshTimer);
-    const ws = this.socket;
-    this.socket = null;
-    ws?.close();
+    if (this.reconnectTimer !== null) clearTimeout(this.reconnectTimer);
+    if (this.refreshTimer !== null) clearTimeout(this.refreshTimer);
+    this.reconnectTimer = null;
+    this.refreshTimer = null;
+    this.releaseRealtimeSocket();
   }
   async switchStoryCharacter(seasonId:string, mode:'SEASON'|'WORLD_STORY', nickname?:string) {
     return this.changeCharacter('/v2/players/me/story-characters',{seasonId,mode,...(nickname?{nickname}:{})});
@@ -815,13 +822,7 @@ export class Client {
       if (revision!==this.sessionRevision) return;
       if (session && (session.user_id!==state.me.id || session.generation!==state.generation))
         throw new LocalizedError('network.sessionChanged');
-      this.acceptServerTimestamp(state);
-      this.tokens={...tokens,user_id:state.me.id};
-      this.state=state;
-      this.onState(state);
-      this.stopped=false;
-      this.scheduleRefresh();
-      await this.connect();
+      await this.activatePlayerSession({...tokens,user_id:state.me.id}, state);
     } catch (error) {
       if (revision===this.sessionRevision) {
         this.disconnect();
