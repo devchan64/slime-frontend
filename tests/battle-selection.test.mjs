@@ -3,6 +3,15 @@ import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 const {outputFiles} = await build({entryPoints:['src/ui/battleSelection.ts'], bundle:true, write:false, format:'esm', platform:'node'});
 const {findLivingBattleUnitAt, defaultBattleMode, singleAttackTarget, availableSkillAction} = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
+test('지도 표시 경로는 서버의 최대 걸음까지만 그리며 요청 원본을 유지한다', async () => {
+  const bundledMovementModule = await build({entryPoints:['src/client/battleMovement.ts'],bundle:true,write:false,format:'esm'});
+  const {reachableBattlePath} = await import('data:text/javascript;base64,'+Buffer.from(bundledMovementModule.outputFiles[0].text).toString('base64'));
+  const requestedBattlePath = [{column:1,row:0},{column:2,row:0}];
+  assert.equal(reachableBattlePath({path:requestedBattlePath}),requestedBattlePath);
+  assert.deepEqual(reachableBattlePath({path:requestedBattlePath,maxReachableSteps:1}),[requestedBattlePath[0]]);
+  assert.equal(requestedBattlePath.length,2);
+});
+
 const makeBattle = () => ({status:'ACTIVE', order:['hero'], index:0, moved:false, acted:false,
  tactics:{canAct:true, moves:[{position:{column:1,row:1}}], attacks:[{targetId:'slime',damage:3}]},
  units:[{id:'slime',hp:10,position:{column:2,row:1}}]});

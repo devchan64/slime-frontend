@@ -118,7 +118,7 @@ noLoot: "획득한 전리품이 없습니다."
 
 basicAttackSkillHelp: "신체활동에 포함된 일반 공격입니다. 대상을 선택하고 확인하면 실행합니다."
 selectSkillHelp: "스킬을 선택해 설명과 사용 가능한 행동을 확인하세요."
-terrainApPreview: "기본 {base} AP · 예상 {expected} AP · 최대 {max} AP. 지형 추가 소모로 AP가 0 이하가 되면 도착 전에 멈출 수 있습니다."
+terrainApPreview: "기본 {base} AP · 예상 {expected} AP · 최대 {max} AP. 남은 AP가 다음 칸의 기본 비용보다 적으면 이동이 멈춥니다."
 terrainMovementStopped: "AP 부족으로 경로 중단"
 
 surrenderConfirmation: "도주에 동의하시겠습니까? 도주하면 이번 전투에서 획득한 전리품을 개당 50% 확률로 분실합니다. HP가 1보다 높으면 각 참가자는 20% 확률로 HP가 1이 됩니다."
@@ -235,6 +235,9 @@ spectatorActionEffects: 전투 액션 연출
 openBattleReport: "전투 리포트 보기"
 finalHitSummary: "{actor} → {target} · 피해 {damage}"
 
+requestedCell: "요청 위치 ({column}, {row})"
+moveStopsEarly: "이번 이동으로는 목적지에 도달할 수 없습니다. 최대 {count}칸까지 이동합니다."
+limitedMoveRoute: "최대 {count}칸 이동 · {path}"
 destinationCell: "도착 ({column}, {row})"
 arrivalTargetNames: "공격 가능 · {names}"
 conditionalTargetNames: "AP가 충분히 남으면 공격 가능 · {names}"

@@ -85,7 +85,7 @@ export type Battle = {
     attackBlocker?: import('./battleAttacks').AttackBlocker | null;
     attackRange?: Position[];
     skillActions?: {effect?: string; attackRange?: Position[]; actionId: string; skillId: string; name: string; apCost: number; targets: {targetId: string; escortEffect?: import('./skillText').EscortEffect; actualTargetId?: string; damage: number; minimumDamage?: number; healing?: number; drainHealing?: number}[]}[];
-    moves: { position: Position; path: Position[]; cost: number; apCost?: number; apAfter?: number; conditionalAttacks?: {targetId:string;actualTargetId?:string;damage:number;minimumDamage?:number;apCost?:number}[]; expectedApCost?: number; maximumApCost?: number; attackRange: Position[]; attacks: { targetId: string; actualTargetId?: string; damage: number; minimumDamage?: number; apCost?: number }[] }[];
+    moves: { position: Position; path: Position[]; cost: number; maxReachableSteps?: number; apCost?: number; apAfter?: number; conditionalAttacks?: {targetId:string;actualTargetId?:string;damage:number;minimumDamage?:number;apCost?:number}[]; expectedApCost?: number; maximumApCost?: number; attackRange: Position[]; attacks: { targetId: string; actualTargetId?: string; damage: number; minimumDamage?: number; apCost?: number }[] }[];
     attacks: { targetId: string; actualTargetId?: string; damage: number; minimumDamage?: number; apCost?: number }[];
   };
   log: { unitId: string; action: string; turnId: number; at?: number; enabled?: boolean;

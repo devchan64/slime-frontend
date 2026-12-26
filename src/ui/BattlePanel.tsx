@@ -1,3 +1,4 @@
+import {reachableBattlePath} from '../client/battleMovement';
 import {AP_BATTLE_VERSION, attackHint, battleAttackOptions, LONGSWORD_SKILL_IDS, resolveBattleAttack} from '../client/battleAttacks';
 import {GameOptionSwitch} from './GameOptionSwitch';
 import { turnPlaque, PLAQUE_HEIGHT } from "@slime/engine/battle/turnPlaque";
@@ -180,7 +181,21 @@ export function BattlePanel({ me, battle, actor, selected, disabled, select, exe
   const currentSelectedBlocked = selected !== null && battle.blocked.some(currentBlockedPosition => same(currentBlockedPosition, selected));
   const currentSelectedTerrain = battle.field.cells?.find(currentTerrainCell => same(currentTerrainCell, selected))?.terrain;
   const currentSelectedWater = currentSelectedTerrain === 'water' || currentSelectedTerrain === 'shallow-water' || currentSelectedTerrain === 'deep-water';
-  const currentMoveCostLabel = move ? (move.expectedApCost !== undefined ? ' · ' + t('battle.terrainApPreview',{base:move.apCost!,expected:move.expectedApCost,max:move.maximumApCost!}) : move.apCost !== undefined ? ' · ' + t('battle.apPreview',{cost:move.apCost,remaining:move.apAfter!}) : '') : '';
+  const currentReachablePath = move ? reachableBattlePath(move) : [];
+  const movementStopsEarly = move?.maxReachableSteps !== undefined;
+  const currentRouteSummary = move && t(movementStopsEarly ? 'battle.limitedMoveRoute' : 'battle.moveRoute', {
+    count: currentReachablePath.length,
+    path: currentReachablePath.map(currentPathCell => `(${currentPathCell.column}, ${currentPathCell.row})`).join(' → '),
+  });
+  function formatMoveCostLabel() {
+    if (!move || movementStopsEarly) return '';
+    if (move.expectedApCost !== undefined) {
+      return ' · ' + t('battle.terrainApPreview', {base:move.apCost!, expected:move.expectedApCost, max:move.maximumApCost!});
+    }
+    if (move.apCost === undefined || move.apAfter === undefined) return '';
+    return ' · ' + t('battle.apPreview', {cost:move.apCost, remaining:move.apAfter});
+  }
+  const currentMoveCostLabel = formatMoveCostLabel();
   const target = findLivingBattleUnitAt(battle, selected);
   const attack = currentAttackTargets.find(a => a.targetId === target?.id);
   const valid = own && mode !== null && (mode === "MOVE" ? !!move : mode === "ATTACK" ? !!attack && attackHintKey === null : true);
@@ -193,7 +208,7 @@ export function BattlePanel({ me, battle, actor, selected, disabled, select, exe
       [currentAttackAction.actionId,currentAttackAction.name] as const) ?? []));
   const name = (id: string) => battle.units.find(u => u.id === id)?.name || id;
   const intercepted = (id?: string) => id ? ' · ' + t('battle.interceptedBy', {name:name(id)}) : '';
-  const moveTargetSummary = [
+  const moveTargetSummary = movementStopsEarly ? t('battle.moveStopsEarly', {count: currentReachablePath.length}) : [
     move?.attacks.length && t('battle.arrivalTargetNames', {names: move.attacks.map(a => name(a.targetId)).join(', ')}),
     move?.conditionalAttacks?.length && t('battle.conditionalTargetNames', {names: move.conditionalAttacks.map(currentAttackOption => name(currentAttackOption.targetId) + intercepted(currentAttackOption.actualTargetId)).join(', ')}),
   ].filter(Boolean).join(' · ') || t('battle.noArrivalTargets');
@@ -218,7 +233,7 @@ export function BattlePanel({ me, battle, actor, selected, disabled, select, exe
     {player?.healthRecoveryPending && <p class="battle-action-hint" role="status">{t("battle.recoveryPending")}</p>}
     <p id={!own || apExhausted ? "battle-attack-reason" : undefined} class={`battle-action-hint${apExhausted ? " battle-ap-exhausted" : ""}`} role="status" aria-live="polite">{automaticAllyTurn ? t('battle.automaticAllyTurn', {name: current.name}) : currentAutomaticEnabled ? t('battle.automaticActiveHelp') : apExhausted ? t("battle.apExhausted") : !own ? t('battle.waitFor',{name:current?.name ?? t('battle.participant')}) : skillsOpen ? t('battle.selectSkillHelp') : mode === "MOVE" ? t('battle.moveHint') : mode === "ATTACK" ? t(showAttackOptions ? 'battle.attackActionHint' : 'battle.attackHint') : t('battle.endHint')}</p>
     {own && !skillsOpen && mode === 'MOVE' && move && <div class="battle-move-choice">
-      <span role="status">{t('battle.destinationCell',{column:move.position.column,row:move.position.row})}{currentMoveCostLabel}</span>
+      <span role="status">{t(movementStopsEarly ? 'battle.requestedCell' : 'battle.destinationCell',{column:move.position.column,row:move.position.row})}{currentMoveCostLabel}</span>
       <span>{moveTargetSummary}</span>
       <button class="secondary compact" onClick={()=>{setConfirming(false);select(null);}}>{t('battle.clearSelection')}</button>
       <button class="compact" disabled={disabled} onClick={()=>setConfirming(true)}>{t('battle.confirmAction',{action:t('battle.move')})}</button>
@@ -304,13 +319,13 @@ export function BattlePanel({ me, battle, actor, selected, disabled, select, exe
       <span><i class="range-key range-key-move" aria-hidden="true" />{t('battle.moveTiles')}</span>
       <span><i class="range-key range-key-path" aria-hidden="true"/>{t('battle.pathLine')}</span>
       <span>{t('battle.blockedLegend')}</span>
-      {move && <span><i class="range-key range-key-arrival" aria-hidden="true" />{t('battle.arrivalLine')}</span>}
+      {move && !movementStopsEarly && <span><i class="range-key range-key-arrival" aria-hidden="true" />{t('battle.arrivalLine')}</span>}
     </div>}
     <div class="battle-command-content">{mode !== "ATTACK" && <div class="command-preview" aria-live="polite">
-      {mode === "MOVE" ? move ? t('battle.moveSummary',{count:move.path.length}) : currentSelectedBlocked ? t(currentSelectedWater ? 'battle.blockedWater' : 'field.blockedTerrain') : t('battle.chooseTile')
+      {mode === "MOVE" ? move ? (movementStopsEarly ? currentRouteSummary : t('battle.moveSummary',{count:move.path.length})) : currentSelectedBlocked ? t(currentSelectedWater ? 'battle.blockedWater' : 'field.blockedTerrain') : t('battle.chooseTile')
         : apBattle ? endTurnSummary : battle.acted ? t('battle.endAfterAction') : t('battle.autoGuardHelp')}
     </div>}
-    {mode === "MOVE" && move && <div class="arrival-preview" aria-live="polite">
+    {mode === "MOVE" && move && !movementStopsEarly && <div class="arrival-preview" aria-live="polite">
 
       {battle.acted && !apBattle ? <p>{t('battle.moveEndsTurn')}</p> : <>
         <p>{t('battle.arrivalRange',{range:current?.range?.join('~') ?? ''})}</p>
@@ -362,7 +377,7 @@ export function BattlePanel({ me, battle, actor, selected, disabled, select, exe
     confirm={() => { setSurrenderDialogOpen(false); execute("SURRENDER"); }} />}
   {actionConfirmationVisible && mode && <BattleConfirmation
     title={t('battle.confirmAction',{action:mode === 'ATTACK' && activeAttackOption.name ? activeAttackOption.name : t(LABELS[mode])})}
-    summary={mode === "MOVE" && move ? t('battle.moveRoute',{count:move.cost,path:move.path.map(p => `(${p.column}, ${p.row})`).join(' → ')}) + currentMoveCostLabel + " " + moveTargetSummary
+    summary={mode === "MOVE" && move ? currentRouteSummary + currentMoveCostLabel + " " + moveTargetSummary
       : mode === "ATTACK" && target && attack ? `${target.name}${intercepted(attack.actualTargetId)} · ${t('battle.expectedDamage',{damage:formatDamageRange(attack)})}` + (attack.apCost !== undefined && current?.ap !== undefined ? ' · ' + t('battle.apPreview',{cost:attack.apCost,remaining:current.ap-attack.apCost}) : '')
       : apBattle ? endTurnSummary : battle.acted ? t('battle.endNoGuard') : t('battle.endWithGuard')}
     confirmButtonLabel={apBattle && mode === "END_TURN" ? t('battle.plainEndTurn') : undefined}

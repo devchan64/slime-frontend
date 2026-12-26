@@ -69,6 +69,7 @@ export function paintTacticalEffects(scene:MainScene,b:Battle,settings:Settings,
   const route=selected && settings.mode==='move'?plan.paths.get(key(selected)):undefined;
   const arrival=route && b.tactics.moves.find(move=>key(move.position)===key(selected!));
   const reachable=settings.mode==='move'?new Set(plan.paths.keys()):new Set(plan.range.map(key));
+  if (arrival?.maxReachableSteps !== undefined) reachable.delete(key(arrival.position));
   const impact=plan.impact??[];
   const cells=new Map<string,Position>();
   for(const cell of [...plan.range,...impact,...(arrival?.attackRange??[])])cells.set(key(cell),cell);

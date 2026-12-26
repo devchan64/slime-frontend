@@ -4,6 +4,7 @@ import {placeBattleName, type Obstacle} from '../battle/namePlacement';
 import {drawActiveTurnRing,loadTacticalAtlas,prepareTacticalAtlas,paintTacticalEffects} from '../battle/tacticalEffects';
 import {depotRoom} from '../battle/battleBackgroundSelection.mjs';
 import {preloadDepot,depotBackdrop,depotTerrain} from '../battle/depot';
+import {reachableBattlePath} from '../../client/battleMovement';
 import {resolveBattleAttack} from '../../client/battleAttacks';
 import {composeCast,frameCast,obstructsCast,fitStoryCastZoom} from '../storyFraming.mjs';
 import {loadStoryActors,storyActorHeight} from '../story-actors';
@@ -1263,7 +1264,7 @@ export class MainScene extends Phaser.Scene {
     const blocked = s.battle?.blocked || s.map.blocked;
     this.reachable.clear();
     for (const move of this.battleMode === "MOVE" ? s.battle?.tactics.moves || [] : [])
-      this.reachable.add(`${move.position.column},${move.position.row}`);
+      if (move.maxReachableSteps === undefined) this.reachable.add(`${move.position.column},${move.position.row}`);
     // 출발 칸은 이동 영역에 포함해 플레이어 발밑에 가짜 내부 경계가 생기지 않게 한다.
     const movingUnit = s.battle?.units.find(unit => unit.id === s.me.id);
     if (this.reachable.size && movingUnit)
@@ -1274,7 +1275,8 @@ export class MainScene extends Phaser.Scene {
     const integrated=!this.battleReview && battle?.tactics.canAct && actor && this.battleMode &&
       !this.battleActionPresentation?.isPresentationActive();
     const selectedMove = this.battleMode === "MOVE" ? s.battle?.tactics.moves.find(m => this.selected?.column === m.position.column && this.selected.row === m.position.row) : undefined;
-    const previewPath = new Set((selectedMove?.path || []).map(p => `${p.column},${p.row}`));
+    const selectedBattlePath = selectedMove && reachableBattlePath(selectedMove);
+    const previewPath = new Set((selectedBattlePath || []).map(p => `${p.column},${p.row}`));
     const arrivalRange = new Set((selectedMove?.attackRange || []).map(p => `${p.column},${p.row}`));
     const arrivalTargets = new Set((selectedMove?.attacks || []).map(a => {
       const target = s.battle!.units.find(u => u.id === a.targetId)!;
@@ -1429,7 +1431,7 @@ export class MainScene extends Phaser.Scene {
         }
       }
     const selectedFieldPath = selectedFieldRoute(s,this.selected);
-    const currentPreviewPath = integrated ? undefined : selectedMove?.path ?? selectedFieldPath;
+    const currentPreviewPath = integrated ? undefined : selectedBattlePath ?? selectedFieldPath;
     this.meadowWindSprites = [];
     this.selectionRipple = undefined;
     this.meadowDestinationFootprint = undefined;
@@ -1599,8 +1601,11 @@ export class MainScene extends Phaser.Scene {
         this.battleMode==='ATTACK'?'attack':'physical';
       const range=moving?[]:actionId==null && this.battleMode==='ATTACK'?battle.tactics.attackRange:action?.attackRange;
       const paths=new Map<string,Position[]>();
-      if(moving)for(const {position,path} of battle.tactics.moves)
-        paths.set(position.column+','+position.row,[actor.position,...path]);
+      if (moving) for (const currentMoveOption of battle.tactics.moves) {
+        const {position, maxReachableSteps} = currentMoveOption;
+        if (maxReachableSteps !== undefined && currentMoveOption !== selectedMove) continue;
+        paths.set(position.column+','+position.row, [actor.position, ...reachableBattlePath(currentMoveOption)]);
+      }
       const chosen=this.selected?targetUnits.get(this.selected.column+','+this.selected.row):undefined;
       this.tacticalLayer=paintTacticalEffects(this,battle,{mode,range:true,rings:true,marker:true,glow:true,speed:1},
         {actor,candidates:[...targetUnits.values()],range:range??[],paths},selectedMove?.position??chosen?.position??null,chosen);

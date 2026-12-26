@@ -9,7 +9,7 @@ const bundledPanelOutput = await build({entryPoints:['src/ui/BattlePanel.tsx'],b
  bundleBuildContext.onResolve({filter:/^preact\/hooks$|^\.\.\/i18n$/},importPathRecord=>({path:importPathRecord.path,namespace:'render-test'}));
  bundleBuildContext.onLoad({filter:/.*/,namespace:'render-test'},importPathRecord=>({contents:importPathRecord.path==='preact/hooks'?
   'export const useState=(value)=>[typeof value==="function"?value():value,()=>{}];export const useRef=(value)=>({current:value});export const useEffect=()=>{};':
-  'export const useTranslation=()=>({locale:"ko",t:(key,values)=>key==="battle.unitStats"?[values.speed,values.move].join("/"):key==="battle.nextTurnAp"||key==="battle.apRecovery"?key+":"+values.count:key==="battle.terrainApPreview"?key+":"+[values.base,values.expected,values.max].join(","):key});',loader:'js'}));
+  'export const useTranslation=()=>({locale:"ko",t:(key,values)=>key==="battle.unitStats"?[values.speed,values.move].join("/"):key==="battle.limitedMoveRoute"?key+":"+values.path:key==="battle.moveStopsEarly"||key==="battle.nextTurnAp"||key==="battle.apRecovery"?key+":"+values.count:key==="battle.terrainApPreview"?key+":"+[values.base,values.expected,values.max].join(","):key});',loader:'js'}));
 }}]});
 const { BattlePanel, BattleTurnOrder } = await import(`data:text/javascript;base64,${Buffer.from(bundledPanelOutput.outputFiles[0].text).toString('base64')}`);
 function collectRenderedNodes(currentRenderNode) {
@@ -85,6 +85,23 @@ test('선택한 물길은 서버가 차단한 경우에만 이동 불가라고 �
  assert.ok(currentRenderPanel().includes('battle.blockedWater'));
  currentBattleState.blocked=[];
  assert.ok(!currentRenderPanel().includes('battle.blockedWater'));
+});
+
+test('확정 중단 경로는 요청 좌표와 최대 걸음만 안내하고 도착 정보는 숨긴다', () => {
+ const requestedBattleCell = {column:3,row:1};
+ const currentMoveOption = {position:requestedBattleCell,path:[{column:2,row:1},requestedBattleCell],
+  cost:2,maxReachableSteps:1,apCost:2,expectedApCost:6,maximumApCost:6,attacks:[],attackRange:[]};
+ const currentBattleState = {id:'battle',rulesVersion:'1.4.0',status:'ACTIVE',round:1,turnId:1,version:1,index:0,order:['me'],log:[],
+  field:{columns:5,rows:5,cells:[]},blocked:[],tactics:{canAct:true,moves:[currentMoveOption],attacks:[]},
+  units:[{id:'me',name:'모험가',side:'ally',hp:25,maxHp:25,ap:3,maxAp:5,position:{column:1,row:1}}]};
+ const currentRenderedNodes = collectRenderedNodes(BattlePanel({me:{skills:{},battleSkillLoadout:[]},
+  battle:currentBattleState,actor:'me',selected:requestedBattleCell,disabled:false,select:()=>{},execute:()=>{}}));
+ assert.ok(currentRenderedNodes.includes('battle.requestedCell'));
+ assert.ok(currentRenderedNodes.includes('battle.moveStopsEarly:1'));
+ assert.ok(currentRenderedNodes.includes('battle.limitedMoveRoute:(2, 1)'));
+ for (const excludedMessageKey of ['battle.arrivalRange','battle.destinationCell','battle.noArrivalTargets','battle.terrainApPreview'])
+  assert.ok(!currentRenderedNodes.some(currentRenderedNode => typeof currentRenderedNode === 'string' && currentRenderedNode.includes(excludedMessageKey)));
+ assert.equal(currentMoveOption.path.length,2);
 });
 
 test('이동 목적지 선택 단계에서 서버의 지형 비용을 안내한다',()=>{

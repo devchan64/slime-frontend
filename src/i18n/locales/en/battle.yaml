@@ -118,7 +118,7 @@ noLoot: "No loot acquired."
 
 basicAttackSkillHelp: "Basic attack is part of Physical Activity. Select a target and confirm to attack."
 selectSkillHelp: "Select a skill to view its description and available actions."
-terrainApPreview: "Base {base} AP · expected {expected} AP · maximum {max} AP. Terrain costs may reduce AP to zero or below and stop movement before arrival."
+terrainApPreview: "Base {base} AP · expected {expected} AP · maximum {max} AP. Movement stops if the remaining AP cannot cover the next tile’s base cost."
 terrainMovementStopped: "Route stopped due to insufficient AP"
 
 surrenderConfirmation: "Agree to flee? Each item acquired in this battle has a 50% chance of being lost when fleeing. Each participant above 1 HP has a 20% chance of dropping to 1 HP."
@@ -235,6 +235,9 @@ spectatorActionEffects: Battle action effects
 openBattleReport: "View battle report"
 finalHitSummary: "{actor} → {target} · {damage} damage"
 
+requestedCell: "Requested tile ({column}, {row})"
+moveStopsEarly: "This move cannot reach the destination. You can move up to {count} tiles."
+limitedMoveRoute: "Up to {count} tiles · {path}"
 destinationCell: "Destination ({column}, {row})"
 arrivalTargetNames: "Attack available · {names}"
 conditionalTargetNames: "Attack if enough AP remains · {names}"
