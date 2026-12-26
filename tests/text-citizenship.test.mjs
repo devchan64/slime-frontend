@@ -74,3 +74,18 @@ for(const currentPriceAmount of [100,300])test('시민권 물가 경계 금액 '
  await currentTextClient.execute('citizenship buy iseulon-guild');
  assert.equal(currentRequestCalls[1].body.priceP,currentPriceAmount);
 });
+
+test('시민권 견적 대기 중 조우가 시작되거나 토큰이 교체되면 구매할 수 없다', async () => {
+  for (const changeClientSession of [
+    currentSessionClient => {currentSessionClient.state.reservation = {id:'pending'};},
+    currentSessionClient => {currentSessionClient.tokens = {user_id:'other'};},
+  ]) {
+    const {currentTextClient} = setupCitizenshipClient([]);
+    currentTextClient.request = async () => {
+      changeClientSession(currentTextClient);
+      return createCitizenshipQuote();
+    };
+    await assert.rejects(currentTextClient.execute('citizenship quote iseulon-guild'), /세션/);
+    assert.equal(currentTextClient.citizenshipQuote, null);
+  }
+});

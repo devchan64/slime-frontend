@@ -41,3 +41,13 @@ test('견적 뒤 상태 변경은 발급 전 재확인을 요구한다',async()=
  await assert.rejects(currentTextClient.execute('permit buy test-guard'),/견적/);
  assert.equal(currentRequestCount,1);
 });
+
+test('경비센터 견적을 받은 뒤 토큰이 교체되면 같은 좌표에서도 발급 요청을 차단한다', async () => {
+  const currentTextClient = new TextClient('http://localhost');
+  currentTextClient.accept(createBarterClientState());
+  currentTextClient.request = async () => createBarterQuoteRecord();
+  await currentTextClient.execute('permit barter test-guard 2 protein-jelly=4');
+  currentTextClient.tokens = {user_id:'new'};
+  currentTextClient.request = async () => assert.fail('이전 견적을 사용했습니다.');
+  await assert.rejects(currentTextClient.execute('permit buy test-guard'), /견적/);
+});

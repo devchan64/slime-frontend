@@ -43,3 +43,21 @@ test('견적 이후 채널·위치·재고 버전 변경은 재견적을 요구�
   await assert.rejects(currentTextClient.execute('materials sell iseulon-guild'),/견적/);assert.equal(currentRequestCalls.length,1);
  }
 });
+
+test('나중에 요청한 견적만 판매에 쓰며 토큰이 바뀌면 이전 목록도 버린다', async () => {
+  const {currentTextClient} = setupGuildSaleClient([]);
+  const pendingQuoteResolvers = [];
+  currentTextClient.request = () => new Promise(resolveQuoteRequest => pendingQuoteResolvers.push(resolveQuoteRequest));
+  const firstQuoteRequest = currentTextClient.execute('materials quote iseulon-guild iron-ingot-low 2');
+  const nextQuoteRequest = currentTextClient.execute('materials quote iseulon-guild iron-ingot-low 3');
+  pendingQuoteResolvers[1]({...createGuildSaleQuote(), quantity:3, totalPriceP:9});
+  await nextQuoteRequest;
+  pendingQuoteResolvers[0](createGuildSaleQuote());
+  await assert.rejects(firstQuoteRequest, /최근/);
+  assert.equal(currentTextClient.guildSaleQuote.data.quantity, 3);
+  const pendingCatalogRequest = currentTextClient.execute('materials list iseulon-guild');
+  currentTextClient.tokens = {user_id:'new'};
+  pendingQuoteResolvers[2]({playerVersion:1,policyVersion:2,maximumQuantity:100,items:[]});
+  await assert.rejects(pendingCatalogRequest, /세션/);
+  await assert.rejects(currentTextClient.execute('materials sell iseulon-guild'), /견적/);
+});

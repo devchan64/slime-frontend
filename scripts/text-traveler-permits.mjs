@@ -1,3 +1,4 @@
+import {canUseFieldFacility} from './text-facility-context.mjs';
 import {validateTravelerBarterQuote as validateSharedBarterQuote} from '../src/client/traveler-barter-validation.mjs';
 // 경비센터 현장 접근과 유료 증서 견적의 터미널 계약.
 const TRAVELER_ISSUANCE_PRICE_P = 5;
@@ -23,7 +24,7 @@ export function readTravelerGuardCenters(currentGameState) {
 
 export function requireTravelerGuardPresence(currentGameState,currentGuardIdentifier) {
   const currentGuardEntry=readTravelerGuardCenters(currentGameState).find(currentGuardEntry=>currentGuardEntry.id===currentGuardIdentifier);
-  if(!currentGuardEntry || currentGameState.me.mode!=='FIELD' || currentGameState.battle || currentGameState.reservation
+  if(!currentGuardEntry || !canUseFieldFacility(currentGameState)
     || currentGameState.me.position?.column!==currentGuardEntry.position.column || currentGameState.me.position?.row!==currentGuardEntry.position.row)
     throw new Error('전투·조우를 종료하고 해당 경비센터 좌표에 도착하세요.');
   return currentGuardEntry;
@@ -38,10 +39,6 @@ export function validateTravelerQuoteResponse(currentQuoteResponse,currentGuardE
     || !Number.isFinite(currentQuoteResponse.expiresAt) || currentQuoteResponse.expiresAt<=currentQuoteResponse.serverTime)
     throw new Error('여행자증명서 견적 응답이 올바르지 않습니다.');
   return currentQuoteResponse;
-}
-
-export function captureTravelerQuoteContext(currentGameState) {
-  return JSON.stringify([currentGameState.me.id,currentGameState.me.version,currentGameState.generation,currentGameState.epoch,currentGameState.location?.id,currentGameState.map.id,currentGameState.me.position?.column,currentGameState.me.position?.row]);
 }
 
 const TRAVELER_PERMIT_PUBLIC_KEYS = 'cityId,cityName,expiresAt,instanceId,issuedAt,issuerId,itemId,nameTranslations,playerId,quantity,status,weightG';
