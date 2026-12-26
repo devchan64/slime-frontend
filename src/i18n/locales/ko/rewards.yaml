@@ -8,6 +8,7 @@ expires: "수령 기한: {time}"
 expired: "보관 기간 만료 · 수령 불가"
 claim: "수령"
 claiming: "수령 중…"
+syncFailed: 보상 수령 결과를 확인했습니다. 가방을 갱신하려면 새로고침하세요.
 claimed: "보상을 가방으로 수령했습니다."
 more: "더 보기"
 claimAll: "대여 보상 모두 수령"

@@ -1211,3 +1211,25 @@ test('개인 대화는 서버가 정한 순서와 가장 오래된 메시지 ID�
   await assert.rejects(currentMessageClient.listDirectMessageBlocks('friend'),/invalidResponse/);
   assert.deepEqual(currentRequestPaths.slice(0,2),['/v1/direct-messages/conversations?before=11','/v1/direct-messages/conversations/friend/messages?before=11']);
 });
+
+test('전체 수령 응답을 기다리는 동안 세션이 바뀌면 새 계정의 상태를 조회하지 않는다',async()=>{
+  const {client:currentTextClient}=setup([]);
+  currentTextClient.accept(state());
+  const observedRequestPaths=[];
+  currentTextClient.request=async currentRequestPath=>{
+    observedRequestPaths.push(currentRequestPath);
+    currentTextClient.accept(state({generation:2}));
+    return {claimedCount:0,materials:[]};
+  };
+  await assert.rejects(currentTextClient.execute('rewards claim-all'),/세션/);
+  assert.deepEqual(observedRequestPaths,['/v1/accounts/me/rewards/claim-all']);
+});
+
+test('텍스트 보상 수령 후 조회 실패에는 확정 건수와 상태 조회 방법을 남긴다',async()=>{
+  const {client:currentTextClient,calls:observedRequestCalls}=setup([
+    {claimedCount:1,materials:[{materialId:'jelly',quantity:3}]},new Error('연결 종료'),
+  ]);
+  currentTextClient.accept(state());
+  await assert.rejects(currentTextClient.execute('rewards claim-all'),/1건[\s\S]+state/);
+  assert.equal(observedRequestCalls.length,2);
+});

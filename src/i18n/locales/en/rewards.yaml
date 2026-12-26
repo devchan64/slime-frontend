@@ -8,6 +8,7 @@ expires: "Claim before: {time}"
 expired: "Expired · Cannot claim"
 claim: "Claim"
 claiming: "Claiming…"
+syncFailed: Reward claim confirmed. Refresh to sync your inventory.
 claimed: "Rewards have been added to your bag."
 more: "Load more"
 claimAll: "Claim all lending rewards"

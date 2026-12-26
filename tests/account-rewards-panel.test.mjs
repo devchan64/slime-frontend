@@ -177,3 +177,31 @@ test('대여 보상 페이지는 교체 표시하고 조회 실패 시 현재 �
     assert.deepEqual(observedRequestPaths,['/v1/accounts/me/rewards','/v1/accounts/me/rewards?after=reward-one','/v1/accounts/me/rewards?after=reward-one','/v1/accounts/me/rewards']);
   }finally{currentPanelHarness.closeRewardPanel();}
 });
+
+test('수령 확정 후 상태 동기화 실패는 새로고침에서 조회만 재시도한다',async()=>{
+  const observedRequestPaths=[];
+  let shouldFailSnapshot=true;
+  const currentSessionClient={tokens:{user_id:'owner'},state:{generation:1,me:{id:'hero'}},
+    async request(currentRequestPath){
+      observedRequestPaths.push(currentRequestPath);
+      if(currentRequestPath.endsWith('/claim-all'))return {claimedCount:1,materials:[{materialId:'jelly',quantity:3}]};
+      if(currentRequestPath==='/v1/game/state'){
+        if(shouldFailSnapshot)throw new Error('연결 중단');
+        return {generation:1,me:{id:'hero'}};
+      }
+      return sampleRewardPage();
+    },accept(){}};
+  const currentPanelHarness=createPanelHarness(currentSessionClient);
+  function findRewardAction(currentButtonKey){
+    return findRewardButtons(currentPanelHarness.renderRewardPanel()).find(currentButtonNode=>currentButtonNode.props.children===currentButtonKey);
+  }
+  try{
+    currentPanelHarness.renderRewardPanel();await finishPendingPromises();
+    findRewardAction('rewards.claimAll').props.onClick();await finishPendingPromises();
+    assert.equal(findRewardAction('rewards.claimAll').props.disabled,true);
+    shouldFailSnapshot=false;
+    findRewardAction('rewards.refresh').props.onClick();await finishPendingPromises();
+    assert.deepEqual(observedRequestPaths,['/v1/accounts/me/rewards','/v1/accounts/me/rewards/claim-all',
+      '/v1/game/state','/v1/game/state','/v1/accounts/me/rewards']);
+  }finally{currentPanelHarness.closeRewardPanel();}
+});

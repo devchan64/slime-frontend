@@ -249,6 +249,41 @@ export class TextClient {
     await this.request('/v1/sessions/activity', {});
     return input === 'help' ? null : this.execute(input);
   }
+  async executeRewardCommand(currentRewardArguments) {
+    if (currentRewardArguments.length > 1) throw new Error('rewards [다음커서] 또는 rewards claim-all을 입력하세요.');
+    const currentRewardArgument = currentRewardArguments[0];
+    const originalRewardTokens = this.tokens;
+    const originalPlayerIdentifier = this.state?.me.id;
+    const originalPlayerGeneration = this.state?.generation;
+    const requireRewardSession = () => {
+      if (this.tokens !== originalRewardTokens || this.state?.me.id !== originalPlayerIdentifier
+        || this.state?.generation !== originalPlayerGeneration) {
+        throw new Error('보관함 요청 중 세션이 변경되었습니다. 현재 계정의 보관함을 다시 조회하세요.');
+      }
+    };
+
+    if (currentRewardArgument === CLAIM_ALL_REWARDS_COMMAND) {
+      const receivedClaimResult = await this.request(CLAIM_ALL_REWARDS_PATH, {});
+      requireRewardSession();
+      const renderedClaimResult = formatRewardClaimResult(receivedClaimResult);
+      try {
+        await this.snapshot();
+      } catch (snapshotRequestError) {
+        requireRewardSession();
+        throw new Error(renderedClaimResult + '\n가방 갱신에 실패했습니다. state로 다시 조회하세요.', {cause: snapshotRequestError});
+      }
+      requireRewardSession();
+      return renderedClaimResult;
+    }
+
+    if (currentRewardArgument !== undefined && !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(currentRewardArgument)) {
+      throw new Error('보관함에서 표시한 다음커서 UUID를 입력하세요.');
+    }
+    const receivedRewardPage = await this.request(accountRewardPagePath(currentRewardArgument));
+    requireRewardSession();
+    return formatAccountRewardPage(receivedRewardPage);
+  }
+
   async execute(line) {
     const [name, ...args] = line.trim().split(/\s+/);
     const arity = n => { if (args.length !== n) throw new Error('명령 인수를 확인하세요. help로 사용법을 볼 수 있습니다.'); };
@@ -389,18 +424,7 @@ export class TextClient {
       return this.command('/v1/game/skills/scout', { monsterId: args[0] }, receivedCommandResult =>
         formatScoutingResult(receivedCommandResult.scouting) + '\n' + formatState(this.state));
     }
-    if (name === REWARDS_COMMAND_NAME) {
-      if (args.length > 1) throw new Error('rewards [다음커서] 또는 rewards claim-all을 입력하세요.');
-      if (args[0] === CLAIM_ALL_REWARDS_COMMAND) {
-        const receivedClaimResult = await this.request(CLAIM_ALL_REWARDS_PATH, {});
-        const renderedClaimResult = formatRewardClaimResult(receivedClaimResult);
-        await this.snapshot();
-        return renderedClaimResult;
-      }
-      if (args.length && !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(args[0]))
-        throw new Error('보관함에서 표시한 다음커서 UUID를 입력하세요.');
-      return formatAccountRewardPage(await this.request(accountRewardPagePath(args[0])));
-    }
+    if (name === REWARDS_COMMAND_NAME) return this.executeRewardCommand(args);
     if (name === 'achievements') {
       if (args.length > 1 || args.length === 1 && !/^[a-z][a-z0-9_]*$/.test(args[0]))
         throw new Error('achievements [시즌ID]를 입력하세요.');

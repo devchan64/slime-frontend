@@ -4,9 +4,13 @@ import {SkillCardPanel} from './SkillCardPanel';
 import {ParcelPanel} from './ParcelPanel';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { Client } from '../client/api';
-import { noticeText, type Notice } from '../client/notice';
+import { LocalizedError, noticeText, type Notice } from '../client/notice';
 import { parseAccountRewardPage, parseAccountRewardClaim, parseAccountRewardReceipt, type AccountRewardClaimSummary, rewardRemainingSeconds, REWARD_CLOCK_INTERVAL_MS, type AccountRewardPage } from '../client/accountRewards';
 import { useTranslation } from '../i18n';
+
+const BULK_REWARD_SELECTION = Symbol();
+const REWARD_SYNC_FAILED = 'rewards.syncFailed';
+const REWARD_CLAIMED_NOTICE = 'rewards.claimed';
 
 export type AccountStorageCategory = 'cards' | 'parcels' | 'rewards';
 
@@ -19,13 +23,17 @@ export function AccountRewardsPanel({gameSessionClient, actionsAreDisabled, init
   const [currentRewardNotice, setCurrentRewardNotice] = useState<Notice>('');
   const [requestedPageNumber, setRequestedPageNumber] = useState<number | null>(null);
   const [isRewardLoading, setIsRewardLoading] = useState(false);
-  const [claimedRewardIdentifier, setClaimedRewardIdentifier] = useState<string | null>(null);
+  const [claimedRewardIdentifier, setClaimedRewardIdentifier] = useState<string | typeof BULK_REWARD_SELECTION | null>(null);
   const [rewardClockValue, setRewardClockValue] = useState(performance.now());
   const rewardPageStatus = useRef<HTMLSpanElement>(null);
   const rewardClockAnchor = useRef(performance.now());
   const activePanelReference = useRef(false);
   const pendingRewardRequest = useRef(false);
-  const initialSessionReference = useRef({owner: gameSessionClient.tokens?.user_id, generation: gameSessionClient.state?.generation});
+  const rewardSnapshotRequired = useRef(false);
+  const initialSessionReference = useRef({
+    owner: gameSessionClient.tokens?.user_id, generation: gameSessionClient.state?.generation,
+    playerId: gameSessionClient.state?.me.id,
+  });
   useLayoutEffect(() => {
     const pageStatusElement = rewardPageStatus.current;
     if (requestedPageNumber !== null && currentRewardNotice && pageStatusElement && document.activeElement === pageStatusElement) {
@@ -34,19 +42,42 @@ export function AccountRewardsPanel({gameSessionClient, actionsAreDisabled, init
   }, [currentRewardNotice, requestedPageNumber]);
   function panelSessionMatches() {
     return activePanelReference.current && gameSessionClient.tokens?.user_id === initialSessionReference.current.owner
-      && gameSessionClient.state?.generation === initialSessionReference.current.generation;
+      && gameSessionClient.state?.generation === initialSessionReference.current.generation
+      && gameSessionClient.state?.me.id === initialSessionReference.current.playerId;
   }
+  // 영수증 확인 뒤 가방 동기화만 실패하면 다음 새로고침에서 상태 조회만 다시 시도한다.
+  async function refreshClaimedInventory() {
+    try {
+      const currentPlayerState = await gameSessionClient.request(GAME_STATE_PATH);
+      if (!panelSessionMatches()) return false;
+      gameSessionClient.accept(currentPlayerState);
+      rewardSnapshotRequired.current = false;
+      return panelSessionMatches();
+    } catch {
+      throw new LocalizedError(REWARD_SYNC_FAILED);
+    }
+  }
+
+  function displayRewardPage(receivedRewardPage: AccountRewardPage) {
+    rewardClockAnchor.current = performance.now();
+    setRewardClockValue(rewardClockAnchor.current);
+    setStoredRewardPage(receivedRewardPage);
+  }
+
   async function loadRewardPage(pageNavigationHistory?: (string | undefined)[]) {
     if (pendingRewardRequest.current || !panelSessionMatches()) return;
     const requestedCursorHistory = pageNavigationHistory ?? [undefined];
     setRequestedPageNumber(pageNavigationHistory?.length ?? null);
-    pendingRewardRequest.current = true; setIsRewardLoading(true); setCurrentRewardNotice(''); setLatestClaimSummary(null);
+    pendingRewardRequest.current = true;
+    setIsRewardLoading(true);
+    setCurrentRewardNotice('');
     try {
+      if (rewardSnapshotRequired.current && !await refreshClaimedInventory()) return;
       const afterRewardIdentifier = requestedCursorHistory[requestedCursorHistory.length - 1];
       const receivedRewardPage = parseAccountRewardPage(await gameSessionClient.request(accountRewardPagePath(afterRewardIdentifier)));
       if (!panelSessionMatches()) return;
-      rewardClockAnchor.current = performance.now(); setRewardClockValue(rewardClockAnchor.current);
-      setStoredRewardPage(receivedRewardPage);
+      displayRewardPage(receivedRewardPage);
+      setLatestClaimSummary(null);
       setRewardPageCursorHistory(requestedCursorHistory);
     } catch (rewardRequestError) { if (panelSessionMatches()) setCurrentRewardNotice(rewardRequestError as Error); }
     finally { pendingRewardRequest.current = false; if (panelSessionMatches()) setIsRewardLoading(false); }
@@ -60,40 +91,44 @@ export function AccountRewardsPanel({gameSessionClient, actionsAreDisabled, init
     const rewardClockTimer = setInterval(() => setRewardClockValue(performance.now()), REWARD_CLOCK_INTERVAL_MS);
     return () => {activePanelReference.current = false; clearInterval(rewardClockTimer);};
   }, []);
-  async function claimStoredReward(accountRewardIdentifier: string) {
+  async function claimStoredRewards(currentRewardSelection: string | typeof BULK_REWARD_SELECTION) {
     if (pendingRewardRequest.current || actionsAreDisabled || !panelSessionMatches()) return;
+    pendingRewardRequest.current = true;
     setRequestedPageNumber(null);
-    pendingRewardRequest.current = true; setClaimedRewardIdentifier(accountRewardIdentifier); setCurrentRewardNotice(''); setLatestClaimSummary(null);
+    setClaimedRewardIdentifier(currentRewardSelection);
+    setCurrentRewardNotice('');
+    setLatestClaimSummary(null);
     try {
-      const currentClaimResponse = await gameSessionClient.request(accountRewardClaimPath(accountRewardIdentifier), {});
+      const isBulkClaim = currentRewardSelection === BULK_REWARD_SELECTION;
+      const rewardClaimPath = isBulkClaim ? CLAIM_ALL_REWARDS_PATH : accountRewardClaimPath(currentRewardSelection);
+      const currentClaimResponse = await gameSessionClient.request(rewardClaimPath, {});
       if (!panelSessionMatches()) return;
-      parseAccountRewardReceipt(currentClaimResponse,accountRewardIdentifier);
-      setStoredRewardPage(previousRewardPage => previousRewardPage && ({...previousRewardPage, entries: previousRewardPage.entries.filter(storedRewardEntry => storedRewardEntry.id !== accountRewardIdentifier)}));
-      setCurrentRewardNotice({key:'rewards.claimed'});
-      const currentPlayerState = await gameSessionClient.request(GAME_STATE_PATH);
-      if (panelSessionMatches()) gameSessionClient.accept(currentPlayerState);
-    } catch (rewardRequestError) { if (panelSessionMatches()) setCurrentRewardNotice(rewardRequestError as Error); }
-    finally {pendingRewardRequest.current = false; if (panelSessionMatches()) setClaimedRewardIdentifier(null);}
-  }
-  async function claimAllStoredRewards() {
-    if (pendingRewardRequest.current || actionsAreDisabled || !panelSessionMatches()) return;
-    setRequestedPageNumber(null);
-    pendingRewardRequest.current = true; setClaimedRewardIdentifier('all'); setCurrentRewardNotice(''); setLatestClaimSummary(null);
-    try {
-      const receivedClaimSummary = parseAccountRewardClaim(await gameSessionClient.request(CLAIM_ALL_REWARDS_PATH, {}));
-      if (!panelSessionMatches()) return;
-      setStoredRewardPage(null);
-      setRewardPageCursorHistory([undefined]);
-      setLatestClaimSummary(receivedClaimSummary);
-      const currentPlayerState = await gameSessionClient.request(GAME_STATE_PATH);
-      if (!panelSessionMatches()) return;
-      gameSessionClient.accept(currentPlayerState);
+
+      if (isBulkClaim) {
+        const receivedClaimSummary = parseAccountRewardClaim(currentClaimResponse);
+        setLatestClaimSummary(receivedClaimSummary);
+        setStoredRewardPage(null);
+        setRewardPageCursorHistory([undefined]);
+      } else {
+        parseAccountRewardReceipt(currentClaimResponse, currentRewardSelection);
+        setStoredRewardPage(previousRewardPage => previousRewardPage && ({
+          ...previousRewardPage,
+          entries: previousRewardPage.entries.filter(storedRewardEntry => storedRewardEntry.id !== currentRewardSelection),
+        }));
+        setCurrentRewardNotice({key: REWARD_CLAIMED_NOTICE});
+      }
+
+      rewardSnapshotRequired.current = true;
+      const inventoryRefreshSucceeded = await refreshClaimedInventory();
+      if (!inventoryRefreshSucceeded || !isBulkClaim || !panelSessionMatches()) return;
       const receivedRewardPage = parseAccountRewardPage(await gameSessionClient.request(accountRewardPagePath()));
-      if (!panelSessionMatches()) return;
-      rewardClockAnchor.current = performance.now(); setRewardClockValue(rewardClockAnchor.current);
-      setStoredRewardPage(receivedRewardPage);
-    } catch (rewardRequestError) { if (panelSessionMatches()) setCurrentRewardNotice(rewardRequestError as Error); }
-    finally {pendingRewardRequest.current = false; if (panelSessionMatches()) setClaimedRewardIdentifier(null);}
+      if (panelSessionMatches()) displayRewardPage(receivedRewardPage);
+    } catch (rewardRequestError) {
+      if (panelSessionMatches()) setCurrentRewardNotice(rewardRequestError as Error);
+    } finally {
+      pendingRewardRequest.current = false;
+      if (panelSessionMatches()) setClaimedRewardIdentifier(null);
+    }
   }
   const rewardActionPending = isRewardLoading || claimedRewardIdentifier !== null;
   return <section aria-label={translateRewardText('rewards.title')}>
@@ -113,7 +148,7 @@ export function AccountRewardsPanel({gameSessionClient, actionsAreDisabled, init
     <h3>{translateRewardText('rewards.loanRewards')}</h3>
     <div class="ui-button-row">
       <button class="secondary" disabled={actionsAreDisabled || rewardActionPending} onClick={() => void loadRewardPage()}>{translateRewardText('rewards.refresh')}</button>
-      <button disabled={actionsAreDisabled || rewardActionPending || !(rewardPageCursorHistory.length > 1 || storedRewardPage?.nextCursor || storedRewardPage?.entries.some(storedRewardEntry => rewardRemainingSeconds(storedRewardEntry.expiresAt, storedRewardPage.serverTime, rewardClockValue - rewardClockAnchor.current) > 0))} onClick={() => void claimAllStoredRewards()}>{translateRewardText(claimedRewardIdentifier === 'all' ? 'rewards.claiming' : 'rewards.claimAll')}</button>
+      <button disabled={actionsAreDisabled || rewardActionPending || !(rewardPageCursorHistory.length > 1 || storedRewardPage?.nextCursor || storedRewardPage?.entries.some(storedRewardEntry => rewardRemainingSeconds(storedRewardEntry.expiresAt, storedRewardPage.serverTime, rewardClockValue - rewardClockAnchor.current) > 0))} onClick={() => void claimStoredRewards(BULK_REWARD_SELECTION)}>{translateRewardText(claimedRewardIdentifier === BULK_REWARD_SELECTION ? 'rewards.claiming' : 'rewards.claimAll')}</button>
     </div>
     <p>{translateRewardText('rewards.claimAllHelp')}</p>
     {latestClaimSummary && <p role="status">{latestClaimSummary.claimedCount === 0
@@ -128,7 +163,7 @@ export function AccountRewardsPanel({gameSessionClient, actionsAreDisabled, init
         {storedRewardEntry.materials.map(storedMaterialEntry => <div key={storedMaterialEntry.materialId}><strong>{storedMaterialEntry.nameTranslations[currentLocaleCode]}</strong><span>×{storedMaterialEntry.quantity.toLocaleString(currentLocaleCode)}</span></div>)}
         <p>{remainingRewardSeconds > 0 ? translateRewardText('rewards.remaining', {hours:Math.floor(remainingRewardSeconds / 3600), minutes:Math.floor(remainingRewardSeconds % 3600 / 60)}) : translateRewardText('rewards.expired')}</p>
         <p>{translateRewardText('rewards.expires', {time:new Date(storedRewardEntry.expiresAt * 1000).toLocaleString(currentLocaleCode)})}</p>
-        <button disabled={actionsAreDisabled || rewardActionPending || remainingRewardSeconds <= 0} onClick={() => void claimStoredReward(storedRewardEntry.id)}>{translateRewardText(claimedRewardIdentifier === storedRewardEntry.id ? 'rewards.claiming' : 'rewards.claim')}</button>
+        <button disabled={actionsAreDisabled || rewardActionPending || remainingRewardSeconds <= 0} onClick={() => void claimStoredRewards(storedRewardEntry.id)}>{translateRewardText(claimedRewardIdentifier === storedRewardEntry.id ? 'rewards.claiming' : 'rewards.claim')}</button>
       </li>;
     })}</ul>
     {requestedPageNumber !== null && isRewardLoading && <p role="status">{translateRewardText('rewards.pageLoading', {page: requestedPageNumber})}</p>}
