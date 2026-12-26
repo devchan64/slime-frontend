@@ -77,6 +77,8 @@ const RESULT_NAMES: Record<string, string> = {
   PREPARATION_FAILED: "battle.resultPreparationFailed",
 };
 const BATTLE_OUTCOME_READING_MS = 2500;
+const PLAYER_SELECTION_PAGE = 'select';
+const COGNITO_LOGIN_PROMPT = 'login';
 const STORY_DRAWER = 'story';
 const STORY_GROWTH_DRAWER = 'storyGrowth';
 const MAP_ZOOM_STEP = 0.15;
@@ -204,10 +206,7 @@ export function App() {
       serverOffset.current = receivedGameState.serverTime * 1000 - Date.now();
       const {hasChangedPlayer, shouldStopWalking, shouldRestoreBattle, pendingBattleReport} =
         resolvePlayerStateTransition(stateRef.current, receivedGameState);
-      if (hasChangedPlayer) {
-        setPlayerPage("select");
-        setNickname("");
-      }
+      if (hasChangedPlayer) clearPlayerInputs();
       if (shouldStopWalking) {
         stopWalking.current = true;
         setWalking(null);
@@ -344,7 +343,6 @@ export function App() {
     }
 
     const storyPlaybackActive = 'playing';
-    const storyDrawerName = 'story';
     return mountWorldRenderer({
       container, renderer,
       loadRendererModule: () => import('../game/createGame'),
@@ -386,7 +384,7 @@ export function App() {
           if (!currentPlaybackStatus) setPlayingStoryMusic(null);
           setFieldPlayback(currentPlaybackStatus);
           if (currentPlaybackStatus === storyPlaybackActive) {
-            setDrawer(previousDrawerSelection => previousDrawerSelection === storyDrawerName ? null : previousDrawerSelection);
+            setDrawer(previousDrawerSelection => previousDrawerSelection === STORY_DRAWER ? null : previousDrawerSelection);
             setStoryEntryGeneration(stateRef.current?.generation ?? null);
           }
         };
@@ -504,7 +502,7 @@ export function App() {
         const result = await client.command(path, body);
         currentResultHandler?.(result);
         if (path === GAME_API_PATH.createPlayer) {
-          setPlayerPage("select");
+          setPlayerPage(PLAYER_SELECTION_PAGE);
           setNickname("");
           const entry = await client.command(ENTER_WORLD_PATH);
           openRestartedStory(entry.state.generation);
@@ -626,21 +624,70 @@ export function App() {
         container.current?.scrollIntoView({block:"nearest", inline:"nearest", behavior:"instant"});
       }
     });
-  const sessionRecoveryButton = <button class="subtle" disabled={busy} onClick={() => {
-    if (requiresSessionLogin) {
-      client.disconnect();
-      client.tokens = null;
-      client.state = null;
-      setState(null);
-      setRequiresSessionLogin(false);
-      setBattleReport(null);
-      setWorldGeneration(null);
-      setStatus({key: "app.sessionRelogin"});
-      if (!usesDevelopmentAccounts) void run(() => startCognitoLogin("login", locale));
-    } else {
+  // 같은 세션의 일시적인 재연결은 작성 중인 메시지와 화면 선택을 유지한다.
+  function clearPlayerInputs() {
+    setChat("");
+    setNickname("");
+    setPlayerPage(PLAYER_SELECTION_PAGE);
+    setSelectedBagEquipment(null);
+    setSelectedWorldDestination(undefined);
+    setAcknowledgedDefeat(undefined);
+    setPendingArrival(null);
+    setStoryEntryGeneration(null);
+    setVerifiedDeveloperSession(null);
+    setDrawer(null);
+    setJournalDestinationOpen(false);
+    setSelected(null);
+    clearFieldCandidates();
+    pendingFieldFocus.current = null;
+    pendingStoryReturn.current = null;
+    storyReadingBookmark.current = null;
+    automaticPatternDraft.current = null;
+    escortStorage.current = undefined;
+  }
+
+  function clearSessionView() {
+    clearPlayerInputs();
+    stateRef.current = null;
+    battleReportSceneSnapshot.current = null;
+    setBattleReport(null);
+    setBattleReportOpened(false);
+    setSynchronizedOutcome(undefined);
+    setWorldGeneration(null);
+    setState(null);
+    setConnected(false);
+    setRequiresSessionLogin(false);
+    setChatReadyKey(null);
+    setChatMessages([]);
+    setPreparationError("");
+    setNeedsDevelopmentPlayer(false);
+  }
+
+  async function finishPlayerLogout() {
+    // 이전 세션의 로그아웃 응답은 새 플레이어의 화면을 닫지 않는다.
+    if (!await client.logout()) return;
+    clearSessionView();
+    if (!usesDevelopmentAccounts) finishCognitoLogout();
+    navigatePlayerPage(PLAYER_PAGE_HASH.players);
+    setStatus({key: "app.loggedOut"});
+  }
+
+  function recoverPlayerSession() {
+    if (!requiresSessionLogin) {
       void run(() => client.connect());
+      return;
     }
-  }}>{t(requiresSessionLogin ? 'common.relogin' : 'app.reconnect')}</button>;
+    client.disconnect();
+    client.tokens = null;
+    client.state = null;
+    clearSessionView();
+    setStatus({key: "app.sessionRelogin"});
+    if (!usesDevelopmentAccounts) void run(() => startCognitoLogin(COGNITO_LOGIN_PROMPT, locale));
+  }
+
+  const sessionRecoveryButton = <button class="subtle" disabled={busy} onClick={recoverPlayerSession}>
+    {t(requiresSessionLogin ? 'common.relogin' : 'app.reconnect')}
+  </button>;
   if (requiresSessionLogin && state) return <div class="location-loading" role="alertdialog" aria-modal="true" aria-label={t('app.loginRequired')}>
         <section class="loading-card">
           <h2>{t('app.loginRequired')}</h2>
@@ -662,12 +709,7 @@ export function App() {
               const current = stateRef.current;
               if (current && chatSessionKey(current) === chatKey)
                 setChatReadyKey(chatKey);
-            }} onExit={() => void run(async () => {
-              if (!await client.logout()) return;
-              if (!usesDevelopmentAccounts) finishCognitoLogout();
-              setBattleReport(null); setState(null); setWorldGeneration(null);
-              setConnected(false);
-            })} />}
+            }} onExit={() => void run(finishPlayerLogout)} />}
           <div class="loading-progress" role="status">
             <p>{t('app.loadingStepCount',{completed:currentCompletedSteps,total:currentLoadingSteps.length})}</p>
             <progress max={currentLoadingSteps.length} value={currentCompletedSteps} aria-label={t('app.loadingStepCount',{completed:currentCompletedSteps,total:currentLoadingSteps.length})}/>
@@ -698,18 +740,7 @@ export function App() {
           <button
             class="subtle"
             disabled={busy}
-            onClick={() =>
-              run(async () => {
-                if (!await client.logout()) return;
-                if (!usesDevelopmentAccounts) finishCognitoLogout();
-                setBattleReport(null);
-                setState(null);
-                setWorldGeneration(null);
-                navigatePlayerPage(PLAYER_PAGE_HASH.players);
-                setConnected(false);
-                setStatus({key:"app.loggedOut"});
-              })
-            }
+            onClick={() => void run(finishPlayerLogout)}
           >
             {t('common.logout')}</button>
         )}
@@ -763,7 +794,7 @@ export function App() {
             </form> : <>
             <p class="welcome-subtitle">{t('auth.subtitle')}</p>
             <div class="welcome-actions" aria-busy={busy}>
-              <button disabled={busy} onClick={() => void run(async () => { setStatus(""); await startCognitoLogin("login", locale); })}>{t('auth.login')}</button>
+              <button disabled={busy} onClick={() => void run(async () => { setStatus(""); await startCognitoLogin(COGNITO_LOGIN_PROMPT, locale); })}>{t('auth.login')}</button>
               <button class="secondary" disabled={busy} onClick={() => void run(async () => { setStatus(""); await startCognitoLogin("signup", locale); })}>{t('auth.register')}</button>
             </div>
             </>}
@@ -866,7 +897,7 @@ export function App() {
             <nav class="player-settings-navigation" aria-label={t('app.playerNavigation')}>
             <button class="secondary" aria-haspopup="dialog" onClick={() => openAccountStorageCategory()}>{t("rewards.title")}</button>
             <button class="secondary" disabled={busy} onClick={() => {
-              setPlayerPage("select");
+              setPlayerPage(PLAYER_SELECTION_PAGE);
               navigatePlayerPage(worldGeneration === state.generation && state.me.mode !== PLAYER_GAME_MODE.lobby ? PLAYER_PAGE_HASH.menu : PLAYER_PAGE_HASH.players);
             }}>{worldGeneration === state.generation && state.me.mode !== PLAYER_GAME_MODE.lobby ? t('app.back') : t('app.playerSelectLink')}</button>
             </nav>
@@ -895,10 +926,10 @@ export function App() {
                 <label>{t('common.accountNickname')}<input aria-label={t('common.accountNickname')} maxLength={20} value={nickname}
                   disabled={busy} onInput={event => setNickname(event.currentTarget.value)} autoFocus /></label>
                 <button type="submit" disabled={disabled || !nickname.trim()}>{busy ? t('app.creating') : t('app.playerCreate')}</button>
-                <button type="button" class="secondary" disabled={busy} onClick={() => setPlayerPage("select")}>{t('app.playerSelectLink')}</button>
+                <button type="button" class="secondary" disabled={busy} onClick={() => setPlayerPage(PLAYER_SELECTION_PAGE)}>{t('app.playerSelectLink')}</button>
               </form>
             ) : <>
-              <button class="secondary" disabled={busy} onClick={() => setPlayerPage("select")}>{t('app.playerSelectLink')}</button>
+              <button class="secondary" disabled={busy} onClick={() => setPlayerPage(PLAYER_SELECTION_PAGE)}>{t('app.playerSelectLink')}</button>
               <PlayerSettings me={state.me} disabled={disabled} command={command} gameSessionClient={client} expanded />
             </>}
             {state.me.lastResult && (

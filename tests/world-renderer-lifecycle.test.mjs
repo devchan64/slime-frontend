@@ -43,7 +43,7 @@ function createRendererHarness(){
  let resolveRendererModule,rejectRendererModule;
  const currentModulePromise=new Promise((resolveCurrentModule,rejectCurrentModule)=>{resolveRendererModule=resolveCurrentModule;rejectRendererModule=rejectCurrentModule;});
  const recordCurrentEvent=currentEventName=>(...currentEventValues)=>currentRecordedEvents.push([currentEventName,...currentEventValues]);
- const currentEffectContext={rendererFailureNotice, mountWorldRenderer, currentOutcomeScene:{current:null},
+ const currentEffectContext={rendererFailureNotice, mountWorldRenderer, STORY_DRAWER: "story", currentOutcomeScene:{current:null},
   applyWorldSceneSnapshot:recordCurrentEvent('snapshot'), getLocale:()=> 'ko',inWorld:true,storyVolume:{current:0},currentBattleOverlayMode:{current:'MOVE'},container:{current:{}},renderer:{current:null},stopWalking:{current:false},
   battlePlaybackBlocked:{current:false},currentBattleAttackId:{current:null},
   pendingFieldFocus:{current:null},battleReport:null,battleReportSceneSnapshot:{current:null},stateRef:{current:null},
@@ -191,4 +191,50 @@ test('모듈 로드 중 전투 결과가 도착하면 필드 대신 마지막 �
   assert.deepEqual(currentRendererHarness.currentRecordedEvents.filter(([event]) => event === 'snapshot'),
     [['snapshot', finalBattleScene, 'ko']]);
   currentRendererHarness.cleanupCurrentEffect();
+});
+
+test('월드 재접속과 뒤늦은 로그아웃은 입력을 유지하고 확정 종료와 재로그인은 이전 입력을 지운다', async () => {
+  const appComponentSource = currentAppSource.statements.find(currentStatement =>
+    ts.isFunctionDeclaration(currentStatement) && currentStatement.name?.text === 'App');
+  const sessionHandlerSource = appComponentSource.body.statements.filter(currentStatement =>
+    ts.isFunctionDeclaration(currentStatement) && [
+      'clearFieldCandidates', 'clearPlayerInputs', 'clearSessionView', 'finishPlayerLogout',
+      'recoverPlayerSession', 'navigatePlayerPage',
+    ].includes(currentStatement.name?.text)).map(currentStatement => currentStatement.getText(currentAppSource)).join('\n');
+  const sessionHandlerCode = ts.transpileModule(sessionHandlerSource, {
+    compilerOptions: {target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React},
+  }).outputText;
+  const sessionStateChanges = new Map();
+  const currentSessionContext = {
+    client: {logout: async () => false, connect() {}, disconnect() {}},
+    usesDevelopmentAccounts: true, requiresSessionLogin: false,
+    run: currentSessionTask => currentSessionTask(),
+    PLAYER_PAGE_HASH: {players: '#/players'}, PLAYER_SELECTION_PAGE: 'select',
+    history: {pushState() {}},
+  };
+  for (const currentRefName of ['pendingFieldFocus', 'pendingStoryReturn', 'storyReadingBookmark', 'automaticPatternDraft',
+    'escortStorage', 'stateRef', 'battleReportSceneSnapshot']) currentSessionContext[currentRefName] = {current: 'prior'};
+  for (const currentSetterName of ['setChat', 'setNickname', 'setPlayerPage', 'setSelectedBagEquipment', 'setSelectedWorldDestination',
+    'setAcknowledgedDefeat', 'setPendingArrival', 'setStoryEntryGeneration', 'setVerifiedDeveloperSession', 'setDrawer',
+    'setJournalDestinationOpen', 'setSelected', 'setTrackedMonsterId', 'setPickedFieldPositions', 'setChosenFieldTarget',
+    'setBattleReport', 'setBattleReportOpened', 'setSynchronizedOutcome', 'setWorldGeneration', 'setState', 'setConnected',
+    'setRequiresSessionLogin', 'setChatReadyKey', 'setChatMessages', 'setPreparationError', 'setNeedsDevelopmentPlayer',
+    'setPlayerRoute', 'setStatus']) {
+    currentSessionContext[currentSetterName] = currentSetterValue => sessionStateChanges.set(currentSetterName, currentSetterValue);
+  }
+  vm.runInNewContext(sessionHandlerCode, currentSessionContext);
+  currentSessionContext.recoverPlayerSession();
+  await currentSessionContext.finishPlayerLogout();
+  assert.equal(sessionStateChanges.size, 0);
+  currentSessionContext.client.logout = async () => true;
+  for (const currentExitHandler of ['finishPlayerLogout', 'recoverPlayerSession']) {
+    sessionStateChanges.clear();
+    currentSessionContext.requiresSessionLogin = true;
+    await currentSessionContext[currentExitHandler]();
+    assert.equal(sessionStateChanges.get('setChat'), '');
+    assert.equal(sessionStateChanges.get('setSelectedBagEquipment'), null);
+    assert.equal(sessionStateChanges.get('setVerifiedDeveloperSession'), null);
+    assert.equal(sessionStateChanges.get('setState'), null);
+    assert.equal(currentSessionContext.pendingStoryReturn.current, null);
+  }
 });
