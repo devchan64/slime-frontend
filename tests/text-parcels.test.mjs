@@ -111,3 +111,15 @@ test('계정 소포는 메뉴·전투·길드 밖에서도 동일 API로 조회�
   assert.equal(currentRequestEntries[0].url,'http://localhost:18080/v2/accounts/me/parcels?includeNames=true');
  }
 });
+
+test('코스튬 이름이 없는 계정 소포는 디자인 ID를 표시하고 잘못된 이름과 ID는 거절한다', () => {
+  const currentCostumeParcel = {parcelId:CURRENT_PARCEL_IDENTIFIER,sentAt:90,expiresAt:200,
+    attachmentNames:[null],attachments:[{kind:'costume',costumeId:'night-sky'}]};
+  const formatCostumeParcel = currentEntryPatch => formatParcelListing({
+    playerVersion:4,serverTime:100,nextCursor:null,entries:[{...currentCostumeParcel,...currentEntryPatch}],
+  },'ko');
+  assert.match(formatCostumeParcel({}), /코스튬 night-sky/);
+  assert.throws(()=>formatCostumeParcel({attachmentNames:[{ko:'밤',en:''}]}));
+  assert.throws(()=>formatCostumeParcel({parcelId:[CURRENT_PARCEL_IDENTIFIER]}));
+  assert.doesNotMatch(formatCostumeParcel({attachmentNames:[{ko:'밤\u001b[2J\n하늘',en:'Night'}]}), /[\u001b\n]/);
+});

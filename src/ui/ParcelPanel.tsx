@@ -4,7 +4,7 @@ import {useEffect,useRef,useState} from 'preact/hooks';
 import type {Client} from '../client/api';
 import {isCommandOutcomeUncertain} from '../client/response';
 import {noticeText,type Notice} from '../client/notice';
-import {validateNamedParcelListing,validateParcelReceipt,type ParcelListing,type ParcelAttachment} from '../client/parcel-validation.mjs';
+import {PARCEL_ATTACHMENT_KIND,validateNamedParcelListing,validateParcelReceipt,type ParcelListing,type ParcelAttachment} from '../client/parcel-validation.mjs';
 import {useTranslation} from '../i18n';
 
 const PARCEL_EXPIRATION_REFRESH_MILLISECONDS=1000;
@@ -58,8 +58,8 @@ export function ParcelPanel({gameSessionClient,actionsAreDisabled}:{gameSessionC
   }}finally{currentPendingReference.current=false;if(parcelContextMatches())setCurrentRequestPending(false);}
  }
  function formatParcelAttachment(currentAttachmentRecord:ParcelAttachment,currentAttachmentNames:{ko:string;en:string}|null){
-  if(currentAttachmentRecord.kind==='money')return translateParcelText('parcels.money',{amount:currentAttachmentRecord.amountP});
-  if(currentAttachmentRecord.kind==='costume')return translateParcelText('parcels.costume',{name:currentAttachmentNames![currentParcelLocale]});
+  if(currentAttachmentRecord.kind===PARCEL_ATTACHMENT_KIND.money)return translateParcelText('parcels.money',{amount:currentAttachmentRecord.amountP});
+  if(currentAttachmentRecord.kind===PARCEL_ATTACHMENT_KIND.costume)return translateParcelText('parcels.costume',{name:currentAttachmentNames?.[currentParcelLocale] ?? currentAttachmentRecord.costumeId});
   return translateParcelText('parcels.item',{name:currentAttachmentNames![currentParcelLocale],quantity:currentAttachmentRecord.quantity});
  }
  useEffect(()=>{
@@ -77,7 +77,7 @@ export function ParcelPanel({gameSessionClient,actionsAreDisabled}:{gameSessionC
    <ul>{currentParcelEntry.attachments.map((currentAttachmentRecord,currentAttachmentIndex)=><li key={currentAttachmentIndex}>{formatParcelAttachment(currentAttachmentRecord,currentParcelEntry.attachmentNames![currentAttachmentIndex])}</li>)}</ul>
    <p>{translateParcelText('parcels.expires',{time:new Date(currentParcelEntry.expiresAt*1000).toLocaleString(currentParcelLocale)})}</p>
    {currentParcelEntry.expiresAt<=currentDisplayTime&&<p>{translateParcelText('parcels.expired')}</p>}
-   {!canUseCostumes(gameSessionClient.state?.me) && currentParcelEntry.attachments.some(item=>item.kind==='costume')
+   {!canUseCostumes(gameSessionClient.state?.me) && currentParcelEntry.attachments.some(item=>item.kind===PARCEL_ATTACHMENT_KIND.costume)
      ? <p>{translateParcelText('parcels.costumeWorldOnly')}</p>
      : <button class="compact" disabled={actionsAreDisabled||currentRequestPending||!!currentUncertainParcel||currentParcelEntry.expiresAt<=currentDisplayTime} onClick={()=>void claimParcelEntry(currentParcelEntry.parcelId)}>{translateParcelText('parcels.claim')}</button>}
   </article>)}

@@ -1,3 +1,5 @@
+export const PARCEL_ATTACHMENT_KIND:{readonly money:'money';readonly item:'item';readonly costume:'costume'};
+export function isParcelIdentifier(currentParcelIdentifier:unknown):boolean;
 export type ParcelAttachment={kind:'money';amountP:number}|{kind:'costume';costumeId:string}|{kind:'item';category:string;itemId:string;quantity:number};
 export type ParcelEntry={parcelId:string;sentAt:number;expiresAt:number;attachments:ParcelAttachment[];attachmentNames?:({ko:string;en:string}|null)[]};
 export type ParcelListing={serverTime:number;playerVersion:number;nextCursor:string|null;entries:ParcelEntry[]};

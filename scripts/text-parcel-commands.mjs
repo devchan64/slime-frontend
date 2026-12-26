@@ -1,8 +1,7 @@
 import {parcelListingPath, parcelClaimPath} from '../src/client/account-inventory-paths.mjs';
 import {PARCEL_NOTICE_PATH, validateParcelArrivalNotice} from '../src/client/parcel-notice.mjs';
-import {formatParcelListing,validateParcelAttachments,validateParcelReceipt} from '../src/client/parcel-validation.mjs';
+import {isParcelIdentifier,formatParcelListing,validateParcelAttachments,validateParcelReceipt} from '../src/client/parcel-validation.mjs';
 export {formatParcelListing} from '../src/client/parcel-validation.mjs';
-const PARCEL_IDENTIFIER_PATTERN=/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
 function captureParcelListingContext(currentTextClient){
  const currentGameState=currentTextClient.state;
  return JSON.stringify([currentTextClient.tokens?.user_id,currentGameState?.me.id,currentGameState?.generation]);
@@ -19,7 +18,7 @@ export async function executeParcelCommand(currentTextClient,currentCommandArgum
   return currentPendingCount?`소포 ${currentPendingCount}개가 도착했습니다. 계정 보관함에서 수령할 수 있습니다.`:'수령 가능한 소포가 없습니다.';
  }
  const [currentActionName,currentParcelIdentifier]=currentCommandArguments;
- if(!['list','claim'].includes(currentActionName)||currentCommandArguments.length<1||currentCommandArguments.length>2||(currentActionName==='claim'&&!currentParcelIdentifier)||(currentParcelIdentifier&&!PARCEL_IDENTIFIER_PATTERN.test(currentParcelIdentifier)))throw new Error('rewards parcels list [다음커서] / rewards parcels claim 소포ID로 입력하세요.');
+ if(!['list','claim'].includes(currentActionName)||currentCommandArguments.length<1||currentCommandArguments.length>2||(currentActionName==='claim'&&!currentParcelIdentifier)||(currentParcelIdentifier&&!isParcelIdentifier(currentParcelIdentifier)))throw new Error('rewards parcels list [다음커서] / rewards parcels claim 소포ID로 입력하세요.');
  const currentGameState=currentTextClient.state;
  if(!currentGameState?.me.id)throw new Error('플레이어 로그인 후 계정 보관함을 확인하세요.');
  const currentListingContext=captureParcelListingContext(currentTextClient);
