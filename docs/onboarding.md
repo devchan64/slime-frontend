@@ -16,6 +16,10 @@
 | 채널 이동 | [ChannelPanel](../src/ui/ChannelPanel.tsx) → [이동 제한](../src/client/channels.ts) | [공통 목록 검사](../src/client/channel-contract.mjs)와 [터미널 출력](../scripts/text-channel-commands.mjs) |
 | 파티 모집·해제 | [PartyFormationPanel](../src/ui/PartyFormationPanel.tsx) → [편성 요청](../src/client/partyFormation.ts) | [후보 검증](../src/client/party-candidate-validation.mjs), [대여 목록](../src/client/borrowedLoans.ts), 영수증과 상태 조회 |
 | 계정 보상 | [AccountRewardsPanel](../src/ui/AccountRewardsPanel.tsx) → [목록·전체 수령 검증](../src/client/account-rewards.mjs) | [개별 영수증과 만료 시각](../src/client/accountRewards.ts), 수령 후 가방 갱신 |
+| 장착·해제와 수리 후보 | [장비 패널](../src/ui/EquipmentPanel.tsx)과 [공방 패널](../src/ui/WorkshopPanel.tsx) → [상태·수리 후보 조회](../src/client/equipment.ts) | [장비 API 경로](../src/client/equipment-paths.mjs)와 [변경 응답 검증](../src/client/equipment-validation.mjs)을 터미널과 공유 |
+| 가공 견적·계약·수령 | [견적과 계약 생성](../src/ui/RefiningCreatePanel.tsx) → [계약 조회와 수령](../src/ui/RefiningContractsPanel.tsx) | [작업장별 경로](../src/client/workshop-paths.mjs), [견적과 영수증 대조](../src/client/refining-validation.mjs), [터미널 가공 명령](../scripts/text-processing-commands.mjs) |
+| 길드 모집 후보 등록·해제 | [모집 패널](../src/ui/GuildRecruitmentPanel.tsx) → [목록·영수증 검증](../src/client/guild-recruitment-validation.mjs) | [시설 세션](../src/client/facilitySessionContext.ts)과 등록된 도시, 변경 직후의 최소 플레이어 버전 |
+| 수동저장·복구 심사 신청 | [저장 슬롯 패널](../src/ui/PlayerSaveSlots.tsx) → [저장본과 심사 이력 검증](../src/client/playerSaveSlots.ts) | 계정·캐릭터·세대·스토리, 선택한 저장본의 리비전과 신청 이력 |
 | 터미널 명령 | [텍스트 클라이언트](../scripts/text-client-core.mjs) | [API 안내](../CLIENT_API.md)의 명령과 영수증 |
 
 ## 처음 변경할 때
@@ -52,3 +56,8 @@ node scripts/run-regression.mjs --with-checks tests/community-exploration.test.m
 | 대여 목록의 다음 페이지에서 같은 계약이 보임 | [공통 요약 검사](../src/client/borrowed-loan-summary.mjs)에서 대여 ID와 커서를 확인한다. GUI는 앞서 읽은 계약과 편성용 상세 필드까지 검증한 뒤 목록을 갱신한다. | [대여 페이지](../tests/borrowed-loans.test.mjs) |
 | 편성 요청의 결과를 받지 못함 | `submitPartyFormation`은 원래 요청 ID로 결과를 조회한다. 같은 세션에서 HTTP 404와 `PARTY_FORMATION_NOT_FOUND`가 함께 온 경우에만 원래 요청을 다시 보낸다. 영수증이 확인되면 상태 조회 실패 시에도 편성 명령을 반복하지 않는다. | [편성 결과 복구](../tests/party-formation.test.mjs) |
 | 보상 수령은 확정됐지만 가방이 그대로임 | GUI에서 새로고침하면 `refreshClaimedInventory`가 상태부터 다시 읽는다. 터미널에서는 `state`로 확인한다. `rewards claim-all`을 다시 실행하면 새로 입고된 보상까지 수령할 수 있다. | [보관함 새로고침](../tests/account-rewards-panel.test.mjs) |
+| 장착 후 상태나 목록을 읽지 못함 | 변경 응답이 확인되면 기존 목록을 비운다. 새로고침은 미완료된 상태 조회부터 이어가고 장착 명령은 반복하지 않는다. | [두 가지 장비 응답](../tests/text-equipment.test.mjs)과 [상태 복구](../tests/equipment.test.mjs) |
+| 수리 후보를 모으던 중 장비가 바뀜 | `loadRepairCandidates`는 계약과 각 장비 페이지의 플레이어 버전을 대조한다. 버전이 다르거나 개체 ID 또는 커서가 반복되면 부분 목록을 표시하지 않는다. 계약 목록부터 다시 조회한다. | [수리 목록](../tests/equipment.test.mjs) |
+| 견적이 늦게 도착하거나 수령 결과가 다름 | 견적을 요청한 시설과 현재 세션을 대조한다. 생성 영수증은 원래 견적과, 수령 영수증은 요청한 계약 ID와 비교한다. 계약 내역이 있으면 지급 품목과 수량도 확인한다. | [터미널 견적](../tests/text-processing.test.mjs)과 [가공 영수증](../tests/refining.test.mjs) |
+| 모집 변경 직후 이전 목록이 도착함 | GUI는 등록 영수증과 현재 플레이어 중 더 높은 버전 이상인 목록만 받는다. 변경이 확정된 경우 상태 확인으로 목록만 다시 조회한다. | [등록 버전과 시각](../tests/guild-recruitment.test.mjs) |
+| 저장·복구 신청 후 목록을 읽지 못함 | 처리 결과를 먼저 확인하고 새로고침으로 목록만 읽는다. 계정이 바뀌면 후속 조회를 중단한다. 같은 슬롯의 과거 신청은 새 저장본의 신청을 막지 않는다. | [저장 확인·계정 전환·복구 이력](../tests/account-rewards-panel.test.mjs) |
