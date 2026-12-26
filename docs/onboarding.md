@@ -23,6 +23,9 @@
 | 길드 재료 판매 | [판매 패널](../src/ui/GuildTradePanel.tsx) → [목록·견적·판매 영수증](../src/client/guild-trade-validation.mjs) | [터미널 판매](../scripts/text-guild-sales.mjs), 판매 결과 조회와 잔고·재료 동기화 |
 | 시민권과 여행자증명서 | [길드 발급](../src/ui/CitizenshipPricePanel.tsx)과 [경비센터 발급](../src/ui/TravelerPermitPanel.tsx) → [시설별 API 경로](../src/client/facility-trade-paths.mjs) | [거래 상태와 요청 ID](../src/client/facility-trade-validation.mjs), [증서 목록·발급 영수증](../src/client/traveler-permit-validation.mjs), [혼합 납부](../src/client/traveler-barter-validation.mjs) |
 | 대체 사냥 | [조우 선택](../src/ui/SubstituteHuntPanel.tsx) → [명령과 지급 결과 보관](../src/client/substituteHuntCommand.ts) | [공통 응답 검증](../src/client/substitute-hunt-validation.mjs), [터미널 지급 후 조회](../scripts/text-substitute-hunts.mjs) |
+| 소포 알림·조회·수령 | [알림](../src/ui/ParcelArrivalNotice.tsx) → [수령 화면](../src/ui/ParcelPanel.tsx) 또는 [터미널](../scripts/text-parcel-commands.mjs) | [소포 검증](../src/client/parcel-validation.mjs)에서 다음 페이지의 첫 행과 수령 영수증을 확인한다. |
+| 서점 구매·보관함 카드 사용 | [카드 화면](../src/ui/SkillCardPanel.tsx) 또는 [터미널](../scripts/text-skill-card-commands.mjs) → [요청 조립·영수증 검증](../src/client/skill-card-validation.mjs) | [거래 응답](../src/client/facility-trade-validation.mjs)의 버전과 구매 가격 또는 습득 스킬을 대조한다. |
+| 보유 의상·착용 | [옷장](../src/ui/CostumeInventoryPanel.tsx) → [착용 결과](../src/client/costumeInventory.ts) | [보유 목록](../src/client/costume-inventory-validation.mjs)은 획득 당시 정의를 적용한다. [터미널](../scripts/text-costume-catalog.mjs)은 조회만 제공한다. |
 | 터미널 명령 | [텍스트 클라이언트](../scripts/text-client-core.mjs) | [API 안내](../CLIENT_API.md)의 명령과 영수증 |
 
 ## 처음 변경할 때
@@ -70,3 +73,8 @@ node scripts/run-regression.mjs --with-checks tests/community-exploration.test.m
 | 수량을 바꿨는데 이전 견적이 도착함 | 뒤늦은 응답이 새 선택을 덮지 못하도록 요청 시점을 대조한다. 시민권은 사용자가 확인할 때 남은 시간과 플레이어 버전을 다시 확인한다. | [견적 순서](../tests/text-guild-sales.test.mjs)와 [시민권 만료](../tests/guild-trade.test.mjs) |
 | 여행자증명서 발급 결과가 선택과 다름 | 경비센터·도시·소유자·발급 시각을 확인한다. 혼합 납부는 선택한 폰과 모든 재료의 수량까지 대조한다. | [혼합 납부](../tests/text-barter.test.mjs) |
 | 대체 사냥 도중 다른 조우를 선택함 | 같은 조우에 대한 중복 실행만 진행 중인 결과를 공유한다. 이전 사냥의 지급이 확인되면 상태만 다시 읽는다. 세션이 바뀌면 후속 조회를 중단한다. | [동시 실행과 세션 교체](../tests/substitute-hunt-command.test.mjs) |
+| 소포의 다음 페이지가 실패하거나 응답 순서가 뒤바뀜 | 직전에 검증한 첨부물과 다음 커서를 유지한다. 같은 발송 시각이면 소포 ID까지 대조한다. | [터미널 조회·수령](../tests/text-parcels.test.mjs)과 [수령 화면](../tests/parcel-panel-session.test.mjs) |
+| 카드 구매 후 목록이 비어 보임 | 영수증이 미확정이면 같은 요청을 재확인한다. 확정 후에는 목록만 새로고침한다. | [구매 후 조회 실패](../tests/skill-card-panel-session.test.mjs)와 [서점·보관함 전환](../tests/text-skill-cards.test.mjs) |
+| 옷장 조회 중 재로그인하거나 착용 응답이 늦게 도착함 | 이전 로그인의 개인 목록을 폐기한다. 착용 결과는 최초 요청과 같은 플레이어·세대·외형인지 확인한다. | [개인 목록](../tests/text-costumes.test.mjs)과 [착용 결과](../tests/costume-inventory-contract.test.mjs) |
+
+경로를 바꿀 때는 [소포·카드·코스튬 API 경로](../src/client/account-inventory-paths.mjs)에서 시작한다. GUI와 터미널이 공유하는 주소를 바꾼 뒤 양쪽 요청의 경로와 본문을 확인한다.
