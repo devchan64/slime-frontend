@@ -4,10 +4,10 @@ import {useEffect,useRef,useState} from 'preact/hooks';
 import type {Client} from '../client/api';
 import {isCommandOutcomeUncertain} from '../client/response';
 import {noticeText,type Notice} from '../client/notice';
-import {PARCEL_ATTACHMENT_KIND,validateNamedParcelListing,validateParcelClaimResult,type ParcelListing,type ParcelPageBoundary,type ParcelAttachment} from '../client/parcel-validation.mjs';
+import {ParcelAlreadyClaimedError,PARCEL_ATTACHMENT_KIND,validateNamedParcelListing,validateParcelClaimResult,type ParcelListing,type ParcelPageBoundary,type ParcelAttachment} from '../client/parcel-validation.mjs';
 import {useTranslation} from '../i18n';
 
-const PARCEL_CLAIM_NOTICE = {expired:'parcels.expired', received:'parcels.received'};
+const PARCEL_CLAIM_NOTICE = {alreadyClaimed:'parcels.alreadyClaimed',expired:'parcels.expired', received:'parcels.received'};
 const PARCEL_EXPIRATION_REFRESH_MILLISECONDS=1000;
 
 export function ParcelPanel({gameSessionClient,actionsAreDisabled}:{gameSessionClient:Client;actionsAreDisabled:boolean}){
@@ -78,13 +78,14 @@ export function ParcelPanel({gameSessionClient,actionsAreDisabled}:{gameSessionC
      setCurrentParcelNotice({key:PARCEL_CLAIM_NOTICE.received});
    } catch (parcelClaimError) {
      if (!parcelContextMatches()) return;
-     const claimOutcomeUncertain = isCommandOutcomeUncertain(parcelClaimError);
+     const claimedByOtherPlayer = parcelClaimError instanceof ParcelAlreadyClaimedError;
+     const claimOutcomeUncertain = !claimedByOtherPlayer && isCommandOutcomeUncertain(parcelClaimError);
      setCurrentUncertainParcel(claimOutcomeUncertain ? currentParcelIdentifier : null);
      if (!claimOutcomeUncertain) {
        currentOriginalRequest.current = null;
        setCurrentParcelListing(null);
      }
-     setCurrentParcelNotice(parcelClaimError as Error);
+     setCurrentParcelNotice(claimedByOtherPlayer ? {key:PARCEL_CLAIM_NOTICE.alreadyClaimed} : parcelClaimError as Error);
    } finally {
      currentPendingReference.current = false;
      if (parcelContextMatches()) setCurrentRequestPending(false);

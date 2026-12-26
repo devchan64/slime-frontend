@@ -149,6 +149,8 @@ export function validateParcelReceipt(currentReceiptRecord, currentParcelIdentif
   return currentReceiptRecord;
 }
 
+export class ParcelAlreadyClaimedError extends Error {}
+
 // 같은 소포의 재수령은 저장한 영수증과 조회 시점의 상태를 반환한다. 버전은 최초 요청 이후에도 오를 수 있다.
 export function validateParcelClaimResult(receivedClaimResult, originalClaimContext) {
   const receivedPlayerState = receivedClaimResult?.state;
@@ -157,5 +159,15 @@ export function validateParcelClaimResult(receivedClaimResult, originalClaimCont
     && Number.isSafeInteger(receivedPlayerState.me.version)
     && receivedPlayerState.me.version >= originalClaimContext.expectedVersion
     && (!Object.hasOwn(receivedClaimResult, 'ok') || receivedClaimResult.ok === true));
+  // 이전 길드 기록과 손상된 응답은 계속 재확인한다. 계정 영수증 전체가 일치해야 종료한다.
+  const originalReceipt = receivedClaimResult.receipt;
+  const previousPlayerId = originalReceipt?.playerId;
+  if (originalReceipt?.storage === ACCOUNT_PARCEL_STORAGE && typeof previousPlayerId === 'string'
+      && previousPlayerId.trim() && previousPlayerId !== originalClaimContext.playerId) {
+    requireParcelCondition(receivedPlayerState.protocolVersion === 2
+      && [receivedPlayerState.epoch, receivedPlayerState.cursor].every(stateSequence => Number.isSafeInteger(stateSequence) && stateSequence >= 0));
+    validateParcelReceipt(originalReceipt, originalClaimContext.parcelId, previousPlayerId, originalClaimContext.attachments);
+    throw new ParcelAlreadyClaimedError('다른 캐릭터가 이미 수령한 소포입니다.');
+  }
   validateParcelReceipt(receivedClaimResult.receipt, originalClaimContext.parcelId, originalClaimContext.playerId, originalClaimContext.attachments);
 }

@@ -13,3 +13,4 @@ export function validateNamedParcelListing(currentListingRecord:unknown,previous
 export function validateParcelClaimResult(receivedClaimResult:unknown,originalClaimContext:{
   playerId:string;generation:number;parcelId:string;expectedVersion:number;attachments?:ParcelAttachment[];
 }):void;
+export class ParcelAlreadyClaimedError extends Error {}

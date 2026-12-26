@@ -191,3 +191,18 @@ test('계정 소포의 수령처·상태 버전과 지급 시각이 유효한 �
     assert.deepEqual(currentRequestEntries[2].body, {expectedVersion:4});
   }
 });
+
+test('다른 캐릭터가 이미 받은 계정 소포는 한 번만 확인하고 다음 명령을 허용한다', async()=>{
+ const previousPlayerReceipt={...createParcelReceipt(),playerId:'previous',storage:'ACCOUNT',facilityId:'account-storage'};
+ const {currentTextClient,currentRequestEntries}=createParcelClient([
+  {state:createParcelState(),receipt:previousPlayerReceipt},
+  {state:createParcelState(),receipt:createParcelReceipt()},
+ ]);
+ const originalPlayerState=currentTextClient.state;
+ await assert.rejects(currentTextClient.execute('rewards parcels claim '+CURRENT_PARCEL_IDENTIFIER),/다른 캐릭터/);
+ assert.equal(currentRequestEntries.length,1);
+ assert.equal(currentTextClient.state,originalPlayerState);
+ assert.equal(currentTextClient.pendingCommandRequest,null);
+ await currentTextClient.command('/next');
+ assert.equal(currentRequestEntries.length,2);
+});

@@ -1,3 +1,4 @@
+import {ParcelAlreadyClaimedError} from '../src/client/parcel-validation.mjs';
 import {validateBorrowedLoanSummary} from '../src/client/borrowed-loan-summary.mjs';
 import {resolveBorrowedLoanSource, PARTY_CANDIDATE_SOURCE} from '../src/client/party-candidate-validation.mjs';
 import {requestCognitoTokens} from '../src/client/cognito-tokens.mjs';
@@ -245,6 +246,11 @@ export class TextClient {
           }
         }catch(currentRequestError){
           this.requirePendingCommandOwnership(currentPendingCommand);
+          if(currentRequestError instanceof ParcelAlreadyClaimedError){
+            this.pendingCommandRequest=null;
+            this.clearParcelListing();
+            throw currentRequestError;
+          }
           const currentOutcomeUncertain=!!currentPendingCommand.confirmedCommandResult||!(currentRequestError instanceof ApiFailure)||currentRequestError.status>=500||currentRequestError.code==='INVALID_API_RESPONSE';
           if(!currentOutcomeUncertain){
             this.pendingCommandRequest=null;
