@@ -2263,3 +2263,9 @@ files:
 - path: assets/monsters/registered/straw-scarecrow/hurt-main/sheet.animation.json
   source_path: assets/sprites/monsters/registered/straw-scarecrow/hurt-main/sheet.animation.json
   sha256: 95f003bf4da62274daba3d2c027428058087ba6cd87b2fc3d10bb7b82ffa8c9a
+- path: assets/monsters/registered/apple-mimic/idle-main/sheet.png
+  source_path: assets/sprites/monsters/registered/apple-mimic/idle-main/sheet.png
+  sha256: f321047eb2448b57d174fba2a8f9f0b24f26403071da6a6473a46de293bce6c6
+- path: assets/monsters/registered/apple-mimic/idle-main/sheet.animation.json
+  source_path: assets/sprites/monsters/registered/apple-mimic/idle-main/sheet.animation.json
+  sha256: 70084485a25dfa439fce1b5c71f6178dccc7056353067234dabaf8a5d4aeb137
