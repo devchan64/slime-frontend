@@ -1,4 +1,5 @@
-import {BAG_ITEM_KIND, hasValidBagGrade, isBagItemKind, validateProductionBagItem} from './production-bag-validation.mjs';
+import {hasValidBagAction} from './bag-use-validation.mjs';
+import {hasValidBagGrade, isBagItemKind, validateProductionBagItem} from './production-bag-validation.mjs';
 import {validateTravelerPermitSummary, type TravelerPermitSummary} from './travelerPermits';
 import type { State } from './types';
 import { parseEquipmentInventory, type EquipmentInventoryPage } from './equipment';
@@ -31,14 +32,7 @@ export function parseBagInventory(currentResponseValue: unknown, currentPlayerId
     if (!hasValidBagGrade(currentMaterialEntry)) throw new Error('정제 재료 등급이 올바르지 않습니다.');
     validateProductionBagItem(currentMaterialEntry);
     currentMaterialIdentifiers.add(currentMaterialEntry.id);
-    if (currentMaterialEntry.useAction !== undefined && (currentMaterialEntry.kind !== BAG_ITEM_KIND.consumable
-        || !currentMaterialEntry.useAction || !['RESTORE_HP','PLACE_MARKER'].includes(currentMaterialEntry.useAction.type)
-        || (currentMaterialEntry.useAction.type === 'RESTORE_HP' && (!Number.isSafeInteger(currentMaterialEntry.useAction.restorationHp) || currentMaterialEntry.useAction.restorationHp < 1))
-        || (currentMaterialEntry.useAction.type === 'PLACE_MARKER' && (!['ROUTE','LIGHT'].includes(currentMaterialEntry.useAction.markerKind)
-          || !Number.isSafeInteger(currentMaterialEntry.useAction.validSeconds) || currentMaterialEntry.useAction.validSeconds < 1))
-        || !Number.isSafeInteger(currentMaterialEntry.useAction.consumedOnSuccess) || currentMaterialEntry.useAction.consumedOnSuccess < 1)) {
-      throw new Error('소모품 사용 응답이 올바르지 않습니다.');
-    }
+    if (!hasValidBagAction(currentMaterialEntry)) throw new Error('소모품 사용 응답이 올바르지 않습니다.');
     if (currentMaterialEntry.weightG === null) calculatedUnknownQuantity += currentMaterialEntry.quantity;
     else calculatedKnownWeight += currentMaterialEntry.quantity * currentMaterialEntry.weightG;
   }

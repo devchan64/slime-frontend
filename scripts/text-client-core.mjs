@@ -6,7 +6,8 @@ import {resolveBorrowedLoanSource, PARTY_CANDIDATE_SOURCE} from '../src/client/p
 import {requestCognitoTokens, RetryableTokenError} from '../src/client/cognito-tokens.mjs';
 import {executeDeveloperCommand} from './text-developer-commands.mjs';
 import {executeDirectMessageCommand} from './text-direct-messages.mjs';
-import {BAG_ITEM_KIND, PRODUCTION_BATCH_PREFIX, hasValidBagGrade, isBagItemKind, validateProductionBagItem} from '../src/client/production-bag-validation.mjs';
+import {BAG_USE_ACTION, PERSONAL_MARKER_KIND, hasValidBagAction, isPersonalMarkerKind} from '../src/client/bag-use-validation.mjs';
+import {PRODUCTION_BATCH_PREFIX, hasValidBagGrade, isBagItemKind, validateProductionBagItem} from '../src/client/production-bag-validation.mjs';
 import {executeRefiningMissionCommand} from './text-refining-missions.mjs';
 import {validateExplorationResult,describeExplorationReward} from '../src/client/exploration-result.mjs';
 import {isHealthDepleted} from '../src/client/health-state.mjs';
@@ -791,19 +792,11 @@ export function formatPlayerBag(receivedPlayerBag) {
     let renderedUseCommand = '';
     if (receivedBagItem.useAction !== undefined) {
       const receivedUseAction = receivedBagItem.useAction;
-      if (receivedBagItem.kind !== BAG_ITEM_KIND.consumable || !receivedUseAction
-          || !Number.isSafeInteger(receivedUseAction.consumedOnSuccess) || receivedUseAction.consumedOnSuccess < 1) throw new Error(invalidBagMessage);
-      let renderedItemEffect = '';
-      if (receivedUseAction.type === 'RESTORE_HP') {
-        if (!Number.isSafeInteger(receivedUseAction.restorationHp) || receivedUseAction.restorationHp < 1
-            || Object.keys(receivedUseAction).sort().join() !== 'consumedOnSuccess,restorationHp,type') throw new Error(invalidBagMessage);
-        renderedItemEffect = 'HP 회복 ' + receivedUseAction.restorationHp;
-      } else if (receivedUseAction.type === 'PLACE_MARKER') {
-        if (!['ROUTE', 'LIGHT'].includes(receivedUseAction.markerKind)
-            || !Number.isSafeInteger(receivedUseAction.validSeconds) || receivedUseAction.validSeconds < 1
-            || Object.keys(receivedUseAction).sort().join() !== 'consumedOnSuccess,markerKind,type,validSeconds') throw new Error(invalidBagMessage);
-        renderedItemEffect = (receivedUseAction.markerKind === 'ROUTE' ? '경로' : '광원') + ' 표식 ' + receivedUseAction.validSeconds + '초 · 현재 타일 설치';
-      } else throw new Error(invalidBagMessage);
+      if (!hasValidBagAction(receivedBagItem, {exactFields:true})) throw new Error(invalidBagMessage);
+      const renderedItemEffect = receivedUseAction.type === BAG_USE_ACTION.restoreHp
+        ? 'HP 회복 ' + receivedUseAction.restorationHp
+        : (receivedUseAction.markerKind === PERSONAL_MARKER_KIND.route ? '경로' : '광원')
+          + ' 표식 ' + receivedUseAction.validSeconds + '초 · 현재 타일 설치';
       renderedUseCommand = ' | ' + renderedItemEffect + ' · 소비 ' + receivedUseAction.consumedOnSuccess
         + '개 | 사용: use-item ' + renderBagText(receivedBagItem.id);
     }
@@ -825,14 +818,14 @@ function formatPersonalMarkers(receivedPersonalMarkers, currentMapIdentifier, ob
   for (const receivedPersonalMarker of receivedPersonalMarkers) {
     if (!receivedPersonalMarker || typeof receivedPersonalMarker.id !== 'string' || !receivedPersonalMarker.id
         || seenMarkerIdentifiers.has(receivedPersonalMarker.id) || typeof receivedPersonalMarker.mapId !== 'string'
-        || !['ROUTE', 'LIGHT'].includes(receivedPersonalMarker.kind)
+        || !isPersonalMarkerKind(receivedPersonalMarker.kind)
         || !Number.isSafeInteger(receivedPersonalMarker.position?.column) || receivedPersonalMarker.position.column < 0
         || !Number.isSafeInteger(receivedPersonalMarker.position?.row) || receivedPersonalMarker.position.row < 0
         || !Number.isFinite(receivedPersonalMarker.createdAt) || receivedPersonalMarker.createdAt < 0
         || !Number.isFinite(receivedPersonalMarker.expiresAt) || receivedPersonalMarker.expiresAt <= receivedPersonalMarker.createdAt) throw new Error(invalidMarkerMessage);
     seenMarkerIdentifiers.add(receivedPersonalMarker.id);
     if (receivedPersonalMarker.mapId !== currentMapIdentifier || receivedPersonalMarker.expiresAt <= observedServerTime) continue;
-    renderedMarkerLines.push('개인 ' + (receivedPersonalMarker.kind === 'ROUTE' ? '경로' : '광원') + ' 표식 ('
+    renderedMarkerLines.push('개인 ' + (receivedPersonalMarker.kind === PERSONAL_MARKER_KIND.route ? '경로' : '광원') + ' 표식 ('
       + receivedPersonalMarker.position.column + ',' + receivedPersonalMarker.position.row + ') | 만료 시각 '
       + receivedPersonalMarker.expiresAt + ' (Unix 초, 서버 시각 ' + observedServerTime + ' 기준)');
   }

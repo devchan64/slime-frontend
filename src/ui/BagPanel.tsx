@@ -1,3 +1,6 @@
+import {BAG_USE_ACTION} from '../client/bag-use-validation.mjs';
+import {BAG_ITEM_KIND} from '../client/production-bag-validation.mjs';
+import {FIELD_MODE} from '../client/travelContract';
 import {inventoryDescription} from '../client/inventoryDescription';
 import {GAME_API_PATH} from '../client/gameContract';
 import {groupBagSupplies} from '../client/bagStacks';
@@ -127,16 +130,16 @@ export function BagPanel({me, gameSessionClient, actionsAreDisabled = true, subm
       <ul class="bag-items">
         {currentSupplyEntries.slice(displayedSuppliesPageIndex*BAG_SUPPLIES_PAGE_SIZE,(displayedSuppliesPageIndex+1)*BAG_SUPPLIES_PAGE_SIZE).map(({item:currentMaterialEntry,quantity,usableItemId}) => <li key={currentMaterialEntry.id}>
           <div><BagItemIcon itemId={currentMaterialEntry.definitionId ?? currentMaterialEntry.id} kind={currentMaterialEntry.kind}/><strong>{currentMaterialEntry.nameTranslations[currentLocaleCode]}{currentMaterialEntry.itemLevel !== undefined ? ` · Lv.${currentMaterialEntry.itemLevel}` : ''}</strong><span>×{quantity}</span></div>
-          {currentMaterialEntry.kind === 'collection' && <small>{translateBagText('app.bagCollection')}</small>}
-          {currentMaterialEntry.kind === 'refined_material' && currentMaterialEntry.grade && <small>{translateBagText('app.bagRefinedMaterial')} · {translateBagText(BAG_REFINING_GRADE_KEYS[currentMaterialEntry.grade])}</small>}
+          {currentMaterialEntry.kind === BAG_ITEM_KIND.collection && <small>{translateBagText('app.bagCollection')}</small>}
+          {currentMaterialEntry.kind === BAG_ITEM_KIND.refined && currentMaterialEntry.grade && <small>{translateBagText('app.bagRefinedMaterial')} · {translateBagText(BAG_REFINING_GRADE_KEYS[currentMaterialEntry.grade])}</small>}
           <p>{inventoryDescription(currentMaterialEntry, currentLocaleCode)}</p>
           {currentMaterialEntry.weightG !== null && <p>{translateBagText('app.itemWeight',{weight:currentMaterialEntry.weightG})}</p>}
           {currentMaterialEntry.useAction && submitConsumableUse && <button class="secondary compact"
-            disabled={actionsAreDisabled || currentRequestPending || me.mode !== 'FIELD' || !!me.battleId || (me.fp ?? 0) < 0
-              || (currentMaterialEntry.useAction.type === 'RESTORE_HP' && (me.hp === undefined || me.maxHp === undefined || isHealthFull(me)))
+            disabled={actionsAreDisabled || currentRequestPending || me.mode !== FIELD_MODE || !!me.battleId || (me.fp ?? 0) < 0
+              || (currentMaterialEntry.useAction.type === BAG_USE_ACTION.restoreHp && (me.hp === undefined || me.maxHp === undefined || isHealthFull(me)))
               || !usableItemId}
             onClick={() => usableItemId && useBagConsumable(usableItemId)}>
-            {currentMaterialEntry.useAction.type === 'RESTORE_HP'
+            {currentMaterialEntry.useAction.type === BAG_USE_ACTION.restoreHp
               ? translateBagText('app.useHealingItem',{amount:currentMaterialEntry.useAction.restorationHp,count:currentMaterialEntry.useAction.consumedOnSuccess})
               : translateBagText('app.useMarkerItem',{seconds:currentMaterialEntry.useAction.validSeconds,count:currentMaterialEntry.useAction.consumedOnSuccess})}
           </button>}

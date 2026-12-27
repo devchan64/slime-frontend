@@ -181,3 +181,23 @@ test('화면과 텍스트 가방은 같은 품목 종류와 정제 등급 조합
     }
   }
 });
+
+test('화면은 소모품의 추가 필드를 허용하고 텍스트 명령은 정해진 필드만 받는다', async () => {
+  const {formatPlayerBag} = await import('../scripts/text-client-core.mjs');
+  for (const currentUseAction of [
+    {type:'RESTORE_HP', restorationHp:2, consumedOnSuccess:1},
+    {type:'PLACE_MARKER', markerKind:'LIGHT', validSeconds:10, consumedOnSuccess:1},
+  ]) {
+    const currentBagResponse = createBagResponse();
+    const currentBagItem = currentBagResponse.bag.items[0];
+    Object.assign(currentBagItem, {name:'소모품', kind:'consumable', useAction:currentUseAction});
+    const renderTextBag = () => formatPlayerBag({items:[currentBagItem]});
+    assert.match(renderTextBag(), /use-item/);
+    currentBagItem.useAction = {...currentUseAction, futureField:true};
+    assert.equal(parseBagInventory(currentBagResponse), currentBagResponse);
+    assert.throws(renderTextBag, /가방/);
+    currentBagItem.useAction = {...currentUseAction, consumedOnSuccess:0};
+    assert.throws(() => parseBagInventory(currentBagResponse), /소모품/);
+    assert.throws(renderTextBag, /가방/);
+  }
+});

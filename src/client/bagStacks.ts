@@ -1,3 +1,4 @@
+import {BAG_USE_ACTION} from './bag-use-validation.mjs';
 import type {BagInventoryPage} from './bag';
 
 type BagSupplyEntry = BagInventoryPage['bag']['items'][number];
@@ -10,7 +11,7 @@ export function groupBagSupplies(items: BagSupplyEntry[]) {
     const action = item.useAction;
     const key = JSON.stringify([item.kind, item.definitionId ?? item.id, item.grade, item.itemLevel,
       item.performanceVersion, item.weightG, action?.type, action?.consumedOnSuccess,
-      action?.type === 'RESTORE_HP' ? action.restorationHp : [action?.markerKind, action?.validSeconds]]);
+      action?.type === BAG_USE_ACTION.restoreHp ? action.restorationHp : [action?.markerKind, action?.validSeconds]]);
     let stack = stacks.get(key);
     if (!stack) {
       stack = {item, quantity: 0};
