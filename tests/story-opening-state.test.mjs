@@ -14,7 +14,7 @@ const currentModuleBuild=await build({stdin:{contents:"export * from './StoryPro
     export const useEffect=effect=>playbackHooks.effect?.(effect);
   `:`export const useTranslation=()=>({t:(key,values)=>values?.requiredHp ? [key,values.requiredHp,values.remainingHp].join('/') : key,locale:'ko'});`}));
 }}]});
-const {StoryProloguePanel,requiresStoryAction,storyDefeatId,WorldDrawer,renderJournalRecords,renderStoryRecords,StoryScreenPlayer,playbackHooks}=await import(`data:text/javascript;base64,${Buffer.from(currentModuleBuild.outputFiles[0].text).toString('base64')}`);
+const {StoryProloguePanel,requiresStoryAction,storyDefeatId,WorldDrawer,renderJournalRecords,renderStoryRecords,StoryScreenPlayer,storySpeakerLabel,playbackHooks}=await import(`data:text/javascript;base64,${Buffer.from(currentModuleBuild.outputFiles[0].text).toString('base64')}`);
 function findStoryNode(currentTreeNode,currentPredicate){
  if(!currentTreeNode||typeof currentTreeNode!=='object')return null;
  if(currentPredicate(currentTreeNode))return currentTreeNode;
@@ -887,4 +887,15 @@ test('가람편 세 자리 장면 번호와 에필로그 완료 안내를 표시
     assert.equal(step.type(step.props).props.children,
       number === '413' ? 'journal.garamComplete' : 'journal.storyNextScenePending');
   }
+});
+
+test('대화와 지난 대사의 배역 번호만 숨기고 플레이어 이름은 보존한다', () => {
+  const label = speaker => storySpeakerLabel(speaker, '가람12')?.props.children;
+  assert.equal(label('주민1'), '주민');
+  assert.equal(label('인계 담당105'), '인계 담당');
+  assert.equal(label('주인공'), '가람12');
+  assert.equal(label('미레'), '미레');
+  assert.equal(label('제2대장'), '제2대장');
+  assert.equal(label('지문'), undefined);
+  assert.equal(label(undefined), undefined);
 });
