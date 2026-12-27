@@ -2251,3 +2251,15 @@ files:
 - path: assets/monsters/registered/straw-scarecrow/ready-main/sheet.animation.json
   source_path: assets/sprites/monsters/registered/straw-scarecrow/ready-main/sheet.animation.json
   sha256: e4dd6cc68195285c66479cd7267c096e086d51f07a736e723fc4bf320711e86e
+- path: assets/monsters/registered/straw-scarecrow/attack-main/sheet.png
+  source_path: assets/sprites/monsters/registered/straw-scarecrow/attack-main/sheet.png
+  sha256: 7de6c77b8d2108c7efb8f33b70b0971514d66a2b63e7f82b602dfd532e168998
+- path: assets/monsters/registered/straw-scarecrow/attack-main/sheet.animation.json
+  source_path: assets/sprites/monsters/registered/straw-scarecrow/attack-main/sheet.animation.json
+  sha256: 38c29a81ba59564adb4c6691147b854a359d58050716487a60e32c68c048c9b8
+- path: assets/monsters/registered/straw-scarecrow/hurt-main/sheet.png
+  source_path: assets/sprites/monsters/registered/straw-scarecrow/hurt-main/sheet.png
+  sha256: d03fbe1d8da71d5c6339ce5a91e34a942aa6a0fda7b62887d9adcd190d5455a0
+- path: assets/monsters/registered/straw-scarecrow/hurt-main/sheet.animation.json
+  source_path: assets/sprites/monsters/registered/straw-scarecrow/hurt-main/sheet.animation.json
+  sha256: 95f003bf4da62274daba3d2c027428058087ba6cd87b2fc3d10bb7b82ffa8c9a
