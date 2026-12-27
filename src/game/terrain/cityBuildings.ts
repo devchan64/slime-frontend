@@ -1,6 +1,6 @@
 import type {CityBuilding, Position} from '../../client/types';
 
-const RESIDENTIAL_FACILITY_KIND = 'residence';
+import {RESIDENTIAL_FACILITY_KIND} from './terrainContract';
 
 // 좌표만 선택한 경우 기존의 첫 시설을 사용한다. 명시한 건물이 사라져도 다른 시설로 대체하지 않는다.
 export function findCityBuilding(currentCityBuildings: CityBuilding[] | undefined, selectedCityPosition: Position | null,

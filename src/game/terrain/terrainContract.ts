@@ -19,3 +19,5 @@ export function isWaterTerrainKind(currentTerrainKind: string) {
     || currentTerrainKind === FIELD_TERRAIN_KIND.shallowWater
     || currentTerrainKind === FIELD_TERRAIN_KIND.deepWater;
 }
+
+export const WARD_TOWER_KIND = 'ward-tower';

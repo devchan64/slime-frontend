@@ -1,3 +1,4 @@
+import {STORY_PROGRESS_STAGE} from '../client/story-playback.mjs';
 import {
   DEVELOPER_ADJUSTMENT_PATH, DEVELOPER_ITEM_CATEGORY, DEVELOPER_ADJUSTMENT_OPERATION, matchesDeveloperReceipt,
   type DeveloperAssetName, type DeveloperAdjustmentPayload, type DeveloperReceiptRecord,
@@ -14,6 +15,9 @@ import type {Client} from '../client/api';
 import {ApiError, isCommandOutcomeUncertain} from '../client/response';
 import {noticeText,type Notice} from '../client/notice';
 import {useTranslation} from '../i18n';
+const DEVELOPER_SELF_SCOPE = 'SELF';
+const SKILL_CARD_CATEGORY = 'skill_card';
+
 
 type DeveloperItemRecord = {category:string;itemId:string;quantity:number;batchId?:string;itemLevel?:number;instanceId?:string;instanceVersion?:number;removable?:boolean;cityId?:string;issuerId?:string;expiresAt?:number};
 type DeveloperCatalogEntry = {category:string;itemId:string;nameTranslations:{ko:string;en:string};itemLevels?:number[];supportedOperations:('ADD'|'REMOVE')[]};
@@ -103,7 +107,7 @@ export function DeveloperToolsPanel({gameSessionClient,actionsAreDisabled,childr
    ||!DEVELOPER_ASSET_NAMES.every(currentAssetName=>Number.isSafeInteger(currentInventory.balances?.[currentAssetName])&&currentInventory.balances[currentAssetName]>=0))throw new Error(translateDeveloperText('app.developerInvalid'));
   const currentCatalog=await gameSessionClient.request(DEVELOPER_API_PATH.catalog);
   if(!matchesCurrentDeveloperSession())return;
-  if(currentCatalog.accountId!==currentOwnerContext.current.owner||currentCatalog.targetScope!=='SELF'||!Array.isArray(currentCatalog.entries)
+  if(currentCatalog.accountId!==currentOwnerContext.current.owner||currentCatalog.targetScope!==DEVELOPER_SELF_SCOPE||!Array.isArray(currentCatalog.entries)
    ||currentCatalog.entries.some((currentItemEntry:DeveloperCatalogEntry)=>typeof currentItemEntry.category!=='string'||typeof currentItemEntry.itemId!=='string'
     ||typeof currentItemEntry.nameTranslations?.ko!=='string'||typeof currentItemEntry.nameTranslations?.en!=='string'||!Array.isArray(currentItemEntry.supportedOperations)
     ||currentItemEntry.supportedOperations.some(currentOperationName=>!['ADD','REMOVE'].includes(currentOperationName))))throw new Error(translateDeveloperText('app.developerInvalid'));
@@ -144,7 +148,7 @@ export function DeveloperToolsPanel({gameSessionClient,actionsAreDisabled,childr
  useEffect(()=>{
   currentActiveReference.current=true;
   void gameSessionClient.request(DEVELOPER_API_PATH.capabilities).then(currentCapabilities=>{
-   if(matchesCurrentDeveloperSession()&&currentCapabilities.accountId===currentOwnerContext.current.owner&&currentCapabilities.targetScope==='SELF'){setCanResetPlayer(currentCapabilities.playerReset!==false);setCurrentAccessAllowed(true);onAccessVerified?.();}
+   if(matchesCurrentDeveloperSession()&&currentCapabilities.accountId===currentOwnerContext.current.owner&&currentCapabilities.targetScope===DEVELOPER_SELF_SCOPE){setCanResetPlayer(currentCapabilities.playerReset!==false);setCurrentAccessAllowed(true);onAccessVerified?.();}
   }).catch(currentAccessError=>{if(matchesCurrentDeveloperSession()&&(!(currentAccessError instanceof ApiError)||![403,404].includes(currentAccessError.status)))setCurrentNoticeMessage(currentAccessError as Error);});
   return()=>{currentActiveReference.current=false;};
  },[]);
@@ -320,7 +324,7 @@ export function DeveloperToolsPanel({gameSessionClient,actionsAreDisabled,childr
      <label>{translateDeveloperText('app.developerPermitIssuer')}<select value={currentSelectedIssuer} onChange={currentInputEvent=>setCurrentSelectedIssuer(currentInputEvent.currentTarget.value)}><option value="">{translateDeveloperText('app.developerSelectItem')}</option>{currentPermitIssuers.filter(currentIssuerEntry=>currentIssuerEntry.cityId===currentSelectedCity).map(currentIssuerEntry=><option value={currentIssuerEntry.issuerId}>{currentIssuerEntry.issuerId}</option>)}</select></label>
     </>:<label>{translateDeveloperText('app.developerPermitInstance')}<select value={currentSelectedInstance} onChange={currentInputEvent=>setCurrentSelectedInstance(currentInputEvent.currentTarget.value)}><option value="">{translateDeveloperText('app.developerSelectItem')}</option>{currentOwnedPermits.map(currentPermitEntry=><option value={currentPermitEntry.instanceId}>{currentPermitEntry.cityId} · {new Date(currentPermitEntry.expiresAt!*1000).toLocaleString(currentDisplayLocale)} · {currentPermitEntry.instanceId}</option>)}</select></label>}</>}
     {currentEquipmentMode&&<><p>{translateDeveloperText('app.developerEquipmentQuantity')}</p>{currentOperationKind===DEVELOPER_ADJUSTMENT_OPERATION.remove&&<label>{translateDeveloperText('app.developerInstance')}<select value={currentSelectedInstance} onChange={currentInputEvent=>setCurrentSelectedInstance(currentInputEvent.currentTarget.value)}><option value="">{translateDeveloperText('app.developerSelectItem')}</option>{currentOwnedEquipment.map(currentItemEntry=><option value={currentItemEntry.instanceId} disabled={!currentItemEntry.removable}>{currentItemEntry.instanceId} · v{currentItemEntry.instanceVersion}{!currentItemEntry.removable?' · '+translateDeveloperText('app.developerEquipmentLocked'):''}</option>)}</select></label>}</>}
-    {currentItemMode&&currentSelectedDefinition?.category==='skill_card'&&<p>{translateDeveloperText('app.developerCardQuantity')}</p>}
+    {currentItemMode&&currentSelectedDefinition?.category===SKILL_CARD_CATEGORY&&<p>{translateDeveloperText('app.developerCardQuantity')}</p>}
     <label>{translateDeveloperText('app.developerQuantity')}<input type="number" min="1" max="1000000000" step="1" value={currentQuantityInput} onInput={currentInputEvent=>setCurrentQuantityInput(currentInputEvent.currentTarget.value)}/></label>
     </div>
     {currentInventoryRecord&&<p class="developer-balance-preview">{currentSelectedLabel}: {currentBalanceValue} → {currentAdjustmentIssue?'—':currentProjectedBalance}</p>}
@@ -357,7 +361,7 @@ export function DeveloperToolsPanel({gameSessionClient,actionsAreDisabled,childr
      ||!allowedHealthModes.has(gameSessionClient.state.me.mode)||!!gameSessionClient.state.battle||!!gameSessionClient.state.reservation}>
      <legend>{translateDeveloperText('app.developerStoryReplay')}</legend>
      <p>{translateDeveloperText('app.developerStoryReplayHelp')}</p>
-     {storyPosition&&<p role="status">{translateDeveloperText('app.developerStoryPosition')} · {storyPosition.sceneId} · {storyPosition.title} · {(storyPosition.beatIndex??0)+1} {storyPosition.stage==='COMPLETE'&&translateDeveloperText('app.developerStoryCompleted')}</p>}
+     {storyPosition&&<p role="status">{translateDeveloperText('app.developerStoryPosition')} · {storyPosition.sceneId} · {storyPosition.title} · {(storyPosition.beatIndex??0)+1} {storyPosition.stage===STORY_PROGRESS_STAGE.complete&&translateDeveloperText('app.developerStoryCompleted')}</p>}
      {(supportsSeek||!currentStoryReplayActive)&&<>
       <label>{translateDeveloperText('app.developerStoryReplayScene')}
        <select value={currentReplaySceneId} onChange={event=>{setCurrentReplaySceneId(event.currentTarget.value);setReviewStep(0);}}>

@@ -27,3 +27,6 @@ export function readFieldPickTargets(currentGameState: State, fallbackMonsterNam
     })),
   ];
 }
+
+export const MONSTER_RESERVED_STATE = 'RESERVED';
+export const MONSTER_ENGAGED_STATE = 'ENGAGED';

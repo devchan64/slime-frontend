@@ -56,6 +56,7 @@ export const BATTLE_ACTION_TYPE = {
 
 export const PLAYER_GAME_MODE = {
   lobby: 'LOBBY',
+  reserved: 'RESERVED',
   inBattle: 'IN_BATTLE',
   away: 'AWAY',
 } as const;

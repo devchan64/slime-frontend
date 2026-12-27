@@ -1,6 +1,8 @@
 import {isHealthFull} from '../client/health-state.mjs';
 import type { State } from '../client/types';
 import { useTranslation } from '../i18n';
+import {FIELD_MODE} from '../client/travelContract';
+const CONSUMABLE_ITEM_KIND = 'consumable';
 
 export function FieldFirstAid({ currentGameState, actionsAreDisabled, submitFirstAidCommand }: {
   currentGameState: State; actionsAreDisabled: boolean; submitFirstAidCommand: (currentBatchIdentifier?:string) => unknown;
@@ -9,11 +11,11 @@ export function FieldFirstAid({ currentGameState, actionsAreDisabled, submitFirs
   const currentPlayerState = currentGameState.me;
   const currentFirstAidPolicy = currentPlayerState.firstAid;
   if (!currentFirstAidPolicy) return null;
-  const currentBandageCount = currentPlayerState.bag?.items.find(currentItemEntry => currentItemEntry.kind === 'consumable'
+  const currentBandageCount = currentPlayerState.bag?.items.find(currentItemEntry => currentItemEntry.kind === CONSUMABLE_ITEM_KIND
     && currentItemEntry.id === currentFirstAidPolicy.consumableId)?.quantity ?? 0;
   const currentSafeDistance = Math.abs(currentPlayerState.position.column-currentGameState.map.startPoint.column)
     + Math.abs(currentPlayerState.position.row-currentGameState.map.startPoint.row);
-  const currentCommonDisabled = actionsAreDisabled || currentPlayerState.mode !== 'FIELD' || !!currentPlayerState.battleId
+  const currentCommonDisabled = actionsAreDisabled || currentPlayerState.mode !== FIELD_MODE || !!currentPlayerState.battleId
     || currentSafeDistance <= currentGameState.map.safeRadius || (currentPlayerState.fp ?? 0) < 0
     || currentPlayerState.hp === undefined || currentPlayerState.maxHp === undefined
     || isHealthFull(currentPlayerState)
@@ -23,7 +25,7 @@ export function FieldFirstAid({ currentGameState, actionsAreDisabled, submitFirs
     title={translateFirstAid('field.firstAidHint',{amount:currentFirstAidPolicy.restorationHp, count:currentFirstAidPolicy.consumedOnSuccess, literacy:currentFirstAidPolicy.literacyRequired})}>
     {translateFirstAid('field.firstAidButton',{count:currentBandageCount})}
   </button>;
-  const currentBatchEntries=currentPlayerState.bag?.items.filter(currentItemEntry=>currentItemEntry.kind==='consumable'
+  const currentBatchEntries=currentPlayerState.bag?.items.filter(currentItemEntry=>currentItemEntry.kind===CONSUMABLE_ITEM_KIND
     &&currentItemEntry.definitionId===currentFirstAidPolicy.consumableId&&currentItemEntry.batchId!==undefined)??[];
   if(!currentBatchEntries.length)return currentLegacyButton;
   return <>{currentLegacyButton}{currentBatchEntries.map((currentBatchEntry,currentBatchIndex)=><button key={currentBatchEntry.id} class="secondary compact"

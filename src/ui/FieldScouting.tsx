@@ -7,6 +7,7 @@ import {readScoutingRange,parseScoutingObservation,SCOUTING_RISK_LABELS,type Sco
 import {fieldActionContext,canContinueFieldAction} from './fieldActionContext';
 import {fieldDistance} from './fieldNavigation';
 import {useTranslation} from '../i18n';
+import {MONSTER_AVAILABLE_STATE} from '../client/fieldTarget';
 
 export function FieldScouting({currentGameState,currentTargetMonster,currentServerTime,currentActionsDisabled,currentGameClient,submitScoutCommand}:{
   currentGameState:State;currentTargetMonster:State['monsters'][number];currentServerTime:number;currentActionsDisabled:boolean;currentGameClient:Client;
@@ -26,11 +27,11 @@ export function FieldScouting({currentGameState,currentTargetMonster,currentServ
   const currentTargetDistance=fieldDistance(currentGameState.me.position,currentTargetMonster.position);
   const currentSafePosition=currentGameState.map.safeTown || fieldDistance(currentGameState.me.position,currentGameState.map.startPoint)<=currentGameState.map.safeRadius;
   const currentScoutingDisabled=currentActionsDisabled || currentGameState.me.mode!==FIELD_MODE || !!currentGameState.me.battleId
-    || currentTargetMonster.state!=='AVAILABLE' || !!currentSafePosition || currentScoutingLevel<currentScoutingPolicy.minimumUseLevel
+    || currentTargetMonster.state!==MONSTER_AVAILABLE_STATE || !!currentSafePosition || currentScoutingLevel<currentScoutingPolicy.minimumUseLevel
     || currentLiteracyLevel<currentScoutingPolicy.literacyRequired || currentTargetDistance>currentAllowedDistance
     || (currentGameState.me.fp??0)<currentScoutingPolicy.fpCost;
   const currentVisibleResult=currentObservationResult && currentObservationResult.expiresAt>currentServerTime && currentGameState.me.mode===FIELD_MODE
-    && currentTargetMonster.state==='AVAILABLE' ? currentObservationResult:null;
+    && currentTargetMonster.state===MONSTER_AVAILABLE_STATE ? currentObservationResult:null;
   return <div class="field-scouting-controls"><button class="secondary compact" disabled={currentScoutingDisabled}
     title={t('field.scoutHelp',{range:currentAllowedDistance,cost:currentScoutingPolicy.fpCost})}
     onClick={()=>{

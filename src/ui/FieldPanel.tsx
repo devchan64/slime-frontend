@@ -21,6 +21,7 @@ import { localizedFieldMap } from '../client/mapText';
 import type { Position, State } from "../client/types";
 import {garamObjective, outsideStoryRegion, garamStep} from '../client/garamStep';
 import { storyFieldDestination, encounterRoute, fieldDistance, fieldRoute, sameCell, storyDestinationRegion, storyDestinationRoute } from "./fieldNavigation";
+import {RESIDENTIAL_FACILITY_KIND, WARD_TOWER_KIND} from '../game/terrain/terrainContract';
 
 type Props = {
   state: State; selected: Position | null; disabled: boolean; now: number;
@@ -31,7 +32,6 @@ type Props = {
 export type Walking = { completed: number; total: number; stopping: boolean };
 const NEARBY_LIMIT = 4;
 const monsterName = (m: State["monsters"][number]) => m.name ?? t(m.appearance ? `field.legacy${m.appearance}` : 'field.monster');
-
 
 const STORY_RETURN_SHORTCUT_ID = 'story:return';
 const EVENT_SHORTCUT_LIMIT = 3;
@@ -121,7 +121,7 @@ export function FieldEventShortcuts({ state, selected, select, disabled, selecte
 }
 
 function isWardTower(map: State["map"], position: Position) {
-  return map.objects?.some(object => object.kind === 'ward-tower' && sameCell(object.position, position));
+  return map.objects?.some(object => object.kind === WARD_TOWER_KIND && sameCell(object.position, position));
 }
 
 export function FieldSelection({ chosenTargetName, chosenFieldTarget, state, selected, disabled, select, command, walking, walk, stop, encounter, disabledReason, gameSessionClient, now }: Props & {
@@ -257,7 +257,7 @@ export function FieldPanel({ state, selected, disabled, now, select, command, se
     <span>{t('field.gridDistance',{count:fieldDistance(state.me.position, m.position)})} <span aria-hidden="true">›</span>
       {m.state === MONSTER_AVAILABLE_STATE && <small>{formatEncounterApproachCost(state.map, encounterRoute(state.me.position, m.position, state.map))}</small>}</span>
   </button>;
-  const currentWaypointBuildings = state.map.buildings?.filter(currentCityBuilding => currentCityBuilding.facilityKind !== 'residence') ?? [];
+  const currentWaypointBuildings = state.map.buildings?.filter(currentCityBuilding => currentCityBuilding.facilityKind !== RESIDENTIAL_FACILITY_KIND) ?? [];
   const reservation = state.reservation;
   return <section class="card field-panel">
     {reservation ? <div class="field-reservation" aria-label={t('field.preparation')}>

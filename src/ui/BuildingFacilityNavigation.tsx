@@ -13,6 +13,7 @@ import {GuildTradePanel} from './GuildTradePanel';
 import {SkillCardPanel} from './SkillCardPanel';
 import {WorkshopPanel} from './WorkshopPanel';
 import './buildingFacilityNavigation.css';
+import {RESIDENTIAL_FACILITY_KIND} from '../game/terrain/terrainContract';
 
 const FORMATION_SERVICE = "formation";
 type BuildingServiceEntry={serviceIdentifier:string;serviceLabel:string;serviceContent:ComponentChildren;serviceAvailable:boolean};
@@ -34,7 +35,7 @@ export function BuildingFacilityNavigation({currentBuildingDefinition,gameSessio
     citizenship: CitizenshipPricePanel, trade: GuildTradePanel,
     cards: SkillCardPanel, workshop: WorkshopPanel,
   };
-  if (currentBuildingDefinition.facilityKind !== 'residence') {
+  if (currentBuildingDefinition.facilityKind !== RESIDENTIAL_FACILITY_KIND) {
     for (const [serviceIdentifier, serviceLabelKey] of CITY_FACILITY_SERVICES[currentBuildingDefinition.facilityKind]) {
       const CurrentServicePanel = facilityServicePanels[serviceIdentifier];
       const state = gameSessionClient.state;

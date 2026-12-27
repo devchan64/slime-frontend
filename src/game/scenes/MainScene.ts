@@ -93,14 +93,13 @@ import {battleRoadEdges, composeBattleRoad} from "../terrain/battleRoadEdges";
 import { roadConnections, selectFieldRoadFrame, waterConnections } from "../terrain/roadTiles";
 import { addRampWallPatterns, addCliffWallPatterns, drawCliffs, drawElevationTile } from "../terrain/terraces";
 import {project, pickSurface, resolveCityGroundDepth, mapAnnotationDepth, TERRAIN_DEPTH} from "../terrain/elevation";
-import {FIELD_TERRAIN_KIND, TERRAIN_MAP_ID, isWaterTerrainKind} from '../terrain/terrainContract';
+import {WARD_TOWER_KIND, FIELD_TERRAIN_KIND, TERRAIN_MAP_ID, isWaterTerrainKind} from '../terrain/terrainContract';
 import {ACTOR_APPEARANCE_ID, BATTLE_UNIT_SIDE} from '../../client/actorContract';
 import {STORY_CAMERA_MODE} from '../../client/story-playback.mjs';
 const SKIP_FIELD_PLAYBACK = 'skip';
 const PAUSE_FIELD_PLAYBACK = 'pause';
 const FIELD_PLAYBACK_PAUSED = 'paused';
 const MIST_LAKE_THEME = 'mist-lake';
-const WARD_TOWER_KIND = 'ward-tower';
 const FIELD_PLAYBACK_PLAYING = 'playing';
 
 const COLORS = {

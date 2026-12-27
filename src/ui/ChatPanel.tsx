@@ -1,5 +1,6 @@
 import { chatSender } from './chatSender';
 import { useEffect, useRef } from 'preact/hooks';
+const USER_CHAT_MESSAGE = 'USER';
 
 // 실제 화면과 반응형 미리보기에서 같은 대화 입력 레이아웃을 사용한다.
 export function ChatPanel({title, heroName, messages, value, disabled, onChange, onSubmit}: {
@@ -16,7 +17,7 @@ export function ChatPanel({title, heroName, messages, value, disabled, onChange,
   return <section class="card chat">
     <h3>{title}</h3>
     <div ref={chatLinesElement} class="chat-lines" aria-live="polite">
-      {messages.map(message => <p key={message.id}><b>{message.kind && message.kind !== 'USER' ? message.name : chatSender(message.name, heroName)}</b> {message.text}</p>)}
+      {messages.map(message => <p key={message.id}><b>{message.kind && message.kind !== USER_CHAT_MESSAGE ? message.name : chatSender(message.name, heroName)}</b> {message.text}</p>)}
     </div>
     <form onSubmit={event => { event.preventDefault(); if (!isSubmissionBlocked) onSubmit(); }}>
       <input aria-label="채팅 메시지" maxLength={200} value={value} enterKeyHint="send"

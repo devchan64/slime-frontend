@@ -4,13 +4,15 @@ import { useTranslation } from '../i18n';
 import { FieldLocationHelp } from './FieldPanel';
 import { sameCell } from './fieldNavigation';
 import { TerrainLegend } from './TerrainLegend';
+import {PLAYER_GAME_MODE} from '../client/gameContract';
+import {MONSTER_COOLDOWN_STATE} from '../client/fieldTarget';
 
 export function FieldSelectionHelp({ currentFieldState, selectedFieldPosition }: {
   currentFieldState: State; selectedFieldPosition: Position | null;
 }) {
   const { t: translateHelpMessage } = useTranslation();
   const selectedMonsterPresent = selectedFieldPosition !== null && currentFieldState.monsters.some(
-    currentMonsterEntry => currentMonsterEntry.state !== 'COOLDOWN' && sameCell(currentMonsterEntry.position, selectedFieldPosition),
+    currentMonsterEntry => currentMonsterEntry.state !== MONSTER_COOLDOWN_STATE && sameCell(currentMonsterEntry.position, selectedFieldPosition),
   );
   return <div class="field-help-context" aria-live="polite">
       {!selectedFieldPosition ? <p>{translateHelpMessage('app.fieldPickHint')}</p>
@@ -40,7 +42,7 @@ export function FieldMapHelp({ currentFieldState }: { currentFieldState: State }
     </details>
     <p class="field-help-position">{translateHelpMessage('app.position', {
       column: currentFieldState.me.position.column, row: currentFieldState.me.position.row,
-      status: translateHelpMessage(currentFieldState.me.mode === 'RESERVED' ? 'app.reserved' : 'app.exploring'),
+      status: translateHelpMessage(currentFieldState.me.mode === PLAYER_GAME_MODE.reserved ? 'app.reserved' : 'app.exploring'),
     })}</p>
   </section>;
 }

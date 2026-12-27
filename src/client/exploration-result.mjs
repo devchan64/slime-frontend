@@ -1,4 +1,4 @@
-const MINERAL_RESOURCE_KIND = 'mineral';
+export const MINERAL_RESOURCE_KIND = 'mineral';
 const MONEY_REWARD_KIND = 'money';
 const MATERIAL_REWARD_KIND = 'material';
 

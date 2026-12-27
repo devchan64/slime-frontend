@@ -4,6 +4,8 @@ import type {Position, State} from '../client/types';
 import {canAffordFieldStep} from './terrainMovementCost';
 import {encounterRoute, fieldDistance} from './fieldNavigation';
 import {fieldActionContext, canContinueFieldAction} from './fieldActionContext';
+import {FIELD_MODE} from '../client/travelContract';
+import {MONSTER_AVAILABLE_STATE, MONSTER_RESERVED_STATE, MONSTER_ENGAGED_STATE} from '../client/fieldTarget';
 
 export async function approachMonster(monsterId: string, controls: {
   state: () => State | null; stopped: () => boolean;
@@ -12,7 +14,7 @@ export async function approachMonster(monsterId: string, controls: {
   progress: (completed: number, total: number) => void; pause: (currentCompletedSteps: number, currentHasNextStep: boolean) => Promise<void>;
 }) {
   const initial = controls.state();
-  if (!initial || initial.me.mode !== 'FIELD') throw new LocalizedError('field.approachFieldRequired');
+  if (!initial || initial.me.mode !== FIELD_MODE) throw new LocalizedError('field.approachFieldRequired');
   const context = fieldActionContext(initial);
   const maxSteps = initial.map.columns * initial.map.rows;
   for (let completed = 0; completed <= maxSteps;) {
@@ -22,10 +24,10 @@ export async function approachMonster(monsterId: string, controls: {
     if (isHealthDepleted(latest.me)) throw new LocalizedError('field.healthDepleted');
     if (latest.me.fp !== undefined && latest.me.fp < 0) throw new LocalizedError('field.approachFpDebt');
     const monster = latest.monsters.find(m => m.id === monsterId);
-    if (monster?.state === 'RESERVED' || monster?.state === 'ENGAGED') {
+    if (monster?.state === MONSTER_RESERVED_STATE || monster?.state === MONSTER_ENGAGED_STATE) {
       throw new LocalizedError('field.approachTargetBusy');
     }
-    if (!monster || monster.state !== 'AVAILABLE') throw new LocalizedError('field.approachTargetLost');
+    if (!monster || monster.state !== MONSTER_AVAILABLE_STATE) throw new LocalizedError('field.approachTargetLost');
     if (fieldDistance(latest.me.position, monster.position) <= 1) {
       await controls.reserve(monsterId);
       return;
