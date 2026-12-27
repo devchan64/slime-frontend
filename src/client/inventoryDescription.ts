@@ -1,0 +1,48 @@
+import type {EquipmentInstanceEntry} from './equipment';
+import type {BagInventoryPage} from './bag';
+
+type Supply = BagInventoryPage['bag']['items'][number];
+const REFINED = 'refined_material';
+const MATERIAL = 'material';
+const COLLECTION = 'collection';
+
+// 생산 배치도 같은 품목의 설명을 사용한다. 새 품목은 원문을 보존한다.
+const englishDescriptions = new Map(Object.entries({
+  'trail-biscuit': 'A hard-baked biscuit for the road.',
+  'gel-ration': 'A grain ration with cooked slime jelly that tastes like pudding.',
+  'trail-chalk': 'Chalk for marking a route on stone.',
+  'scent-sachet': 'A fragrant pouch of herbs used to mark a trail.',
+  'moth-lamp': 'A single-use light marker filled with glowing moth dust.',
+  'clean-bandage': 'Clean cloth for first aid.',
+  'cooling-wrap': 'A cool, damp wrap for resting.',
+  'herb-poultice': 'A single-use poultice made from crushed riverside herbs.',
+  'salt-broth': 'A light broth for travelers.',
+  'protein-jelly': 'A slime drop that tastes like pudding when cooked.',
+  'hide': 'Tough hide used in crafting.',
+  'timber': 'Dry wood from an ancient tree giant.',
+  'crystal-wing-fiber': 'Wing fibers used to craft crystal wing boots.',
+  'sand-chitin': 'Scorpion chitin used to craft a protective vest.',
+  'mist-membrane': 'Frog membrane used to craft a mist cloak.',
+  'trail-boots': 'Leather boots with ankle support and layered soles.',
+  'reed-cloak': 'A gray-green cloak woven from dried reed fibers.',
+  'leather-vest': 'A short vest with open shoulders for ease of movement.',
+  'training-longsword': 'A round-tipped practice sword for learning footwork and grip.',
+  'survey-lens': 'A crystal lens with a metal rim and a folding handle.',
+  'iron-longsword': 'A two-handed iron sword with a workshop stamp on the grip.',
+  'crystal-wing-boots': 'Boots woven from crystal wing fibers for extra defense.',
+  'mist-membrane-cloak': 'A protective cloak made from mist membranes.',
+  'sand-chitin-vest': 'A protective vest made from sand chitin.',
+}));
+
+export function inventoryDescription(item: Supply | EquipmentInstanceEntry, locale: 'ko' | 'en'): string {
+  if (locale === 'ko') return item.description;
+  const id = item.definitionId ?? ('id' in item ? item.id : undefined);
+  const translated = id && englishDescriptions.get(id);
+  if (translated) return translated;
+  if ('kind' in item) {
+    if (item.kind === REFINED) return 'Refined material for crafting.';
+    if (item.kind === COLLECTION) return 'A monster drop that can be processed into crafting materials.';
+    if (item.kind === MATERIAL) return 'A material used in crafting.';
+  }
+  return item.description;
+}
