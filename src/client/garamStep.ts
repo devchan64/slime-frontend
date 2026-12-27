@@ -1,6 +1,8 @@
 import type {ReadingBookmark} from '@slime/engine/story';
 import type {StoryPlaybackScreen} from '../ui/StoryScreenPlayer';
 import type {Position, State} from './types';
+import {STORY_STEP_OPERATION} from './story-playback.mjs';
+
 
 // 모달이 닫혀도 같은 플레이어의 같은 서버 요청 안에서만 읽던 위치를 유지한다.
 export type StoryReadingBookmark = {current: ReadingBookmark | null};
@@ -52,7 +54,7 @@ export function garamScreen(step:GaramStep) {
     speaker:step.actor,
     speakerPortrait:step.speakerPortrait,
     readingTurns:step.readingTurns,
-    line:step.op==='say'?step.text:undefined,
+    line:step.op===STORY_STEP_OPERATION.say?step.text:undefined,
     propImage:step.illustration && {...step.illustration,kind:'scene' as const},
     options:Object.fromEntries(choices.map(item=>[item.id,item.label])),
     optionOrder:choices.map(item=>item.id),

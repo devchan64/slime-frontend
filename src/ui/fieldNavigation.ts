@@ -5,6 +5,10 @@ import {findCityBuilding} from '../game/terrain/cityBuildings';
 import { findExpectedFieldRoute } from "./terrainMovementCost";
 import { canStep, inBounds } from "../game/terrain/elevation";
 import type { Position, State } from "../client/types";
+import {STORY_PLAYBACK_STATUS, STORY_PROGRESS_STAGE, STORY_REGION_TRIGGER} from '../client/story-playback.mjs';
+const MONSTER_COOLDOWN_STATE = 'COOLDOWN';
+const MONSTER_AVAILABLE_STATE = 'AVAILABLE';
+
 
 const DIRECTIONS = [[0, -1], [-1, 0], [1, 0], [0, 1]] as const;
 const key = (p: Position) => `${p.column},${p.row}`;
@@ -18,9 +22,9 @@ export function fieldRoute(start: Position, end: Position, map: State["map"]): P
 // 조우 복귀에는 도착 마커가 없어도 서버가 지정한 지역을 계속 안내한다.
 export function storyFieldDestination(progress: State['me']['storyPrologue']) {
   const activeGaramStep = garamStep(progress);
-  if (activeGaramStep) return activeGaramStep.requestId && activeGaramStep.status !== 'COMPLETED'
+  if (activeGaramStep) return activeGaramStep.requestId && activeGaramStep.status !== STORY_PLAYBACK_STATUS.completed
     ? activeGaramStep.region?.position : undefined;
-  if (progress?.stage !== 'PLAY') return undefined;
+  if (progress?.stage !== STORY_PROGRESS_STAGE.play) return undefined;
   return progress.markerRegion || isStoryReturnAction(progress.objectiveAction) ? progress.destination : undefined;
 }
 
@@ -68,7 +72,7 @@ export function activatedStoryMarker(before: State['me']['storyPrologue'], after
   if (!region || region.mapId !== mapId || !after?.lastMarkerActivation ||
       after.lastMarkerActivation === before.lastMarkerActivation) return false;
   const contains = (position: Position) => region.cells.some(cell => sameCell(cell, position));
-  return region.trigger === "exit" ? contains(origin) && !contains(destination) : contains(destination);
+  return region.trigger === STORY_REGION_TRIGGER.exit ? contains(origin) && !contains(destination) : contains(destination);
 }
 
 /** 이동 명령이 없는 0칸 마커는 서버에 현재 위치를 직접 확인한다. */
@@ -139,9 +143,9 @@ export function selectedFieldRoute(currentGameState: State, selectedFieldPositio
       storyDestinationRegion(currentStoryProgress));
   const selectedCityBuilding = findCityBuilding(currentGameState.map.buildings,selectedFieldPosition);
   if (selectedCityBuilding) return fieldRoute(currentGameState.me.position,selectedCityBuilding.entrance,currentGameState.map);
-  const selectedFieldMonster = currentGameState.monsters.find(currentMonsterState => currentMonsterState.state !== 'COOLDOWN'
+  const selectedFieldMonster = currentGameState.monsters.find(currentMonsterState => currentMonsterState.state !== MONSTER_COOLDOWN_STATE
     && sameCell(currentMonsterState.position,selectedFieldPosition));
-  if (selectedFieldMonster) return selectedFieldMonster.state === 'AVAILABLE'
+  if (selectedFieldMonster) return selectedFieldMonster.state === MONSTER_AVAILABLE_STATE
     ? encounterRoute(currentGameState.me.position,selectedFieldMonster.position,currentGameState.map) : null;
   return fieldRoute(currentGameState.me.position,selectedFieldPosition,currentGameState.map);
 }
@@ -150,6 +154,6 @@ export function arrivalAfterDirection(before:State['me']['storyPrologue'], after
   mapId:string, position:Position) {
   return !!before && !!after && before.sceneId===after.sceneId && before.beatIndex!==undefined
     && after.beatIndex===before.beatIndex+1 && after.fieldStage?.mapId===mapId
-    && !!after.fieldStage.directions?.length && after.markerRegion?.trigger!=='exit'
+    && !!after.fieldStage.directions?.length && after.markerRegion?.trigger!==STORY_REGION_TRIGGER.exit
     && !!after.markerRegion && shouldConfirmStoryArrival(after,mapId,position,0);
 }

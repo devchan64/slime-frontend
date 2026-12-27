@@ -7,17 +7,22 @@ import {resolveActorDisplayHeight} from './animation/actorScale';
 
 import {registeredMonsterSheets,registeredFieldUrls} from './animation/monster-field-catalog';
 import {registeredMonsterSources} from './animation/monster-source-catalog';
+import {GUILD_NOVICE_ROLE} from '../client/actorContract';
+import {ACTOR_CLIP_ACTION} from './animation/clipContract';
+import {STORY_ACTOR_DIRECTION} from '../client/story-playback.mjs';
+const SERK_ACTOR_ID = 'serk';
+
 
 // 세르크는 동료 명단에 넣지 않고 필드 원장의 왼쪽 방향 시트를 그대로 재생한다.
 const serkStorySheets = (['idle','walk'] as const).map(currentActionName=>{
   const matchingFieldSheet = registeredMonsterSheets.find(
-    currentSheetRecord=>currentSheetRecord.id==='serk' && currentSheetRecord.action===currentActionName);
+    currentSheetRecord=>currentSheetRecord.id===SERK_ACTOR_ID && currentSheetRecord.action===currentActionName);
   if(!matchingFieldSheet)throw Error('세르크 필드 동작 누락 '+currentActionName);
   const currentSourceProfile = registeredMonsterSources[`assets/sprites/monsters/registered/serk/${currentActionName}-v1/sheet.png`];
   return {...matchingFieldSheet, url:registeredFieldUrls[matchingFieldSheet.urlIndex], idleFrame:null, transparent:true,
     profiles:{[currentActionName]:{fps:BOARD_ANIMATION_FRAME_RATE,bodyHeight:currentSourceProfile.referenceBodyHeight}}};
 });
-const storyFieldActors = [...actors,{actorId:'serk',displayName:'세르크',sheets:serkStorySheets}];
+const storyFieldActors = [...actors,{actorId:SERK_ACTOR_ID,displayName:'세르크',sheets:serkStorySheets}];
 type StorySheetRecord = typeof storyFieldActors[number]['sheets'][number];
 
 function compileStorySheet(currentSheetRecord:StorySheetRecord){
@@ -72,7 +77,7 @@ const storyActorsById=new Map(registeredStoryActors.map(actor=>[actor.actorId,ac
 const storyActorsByName=new Map(registeredStoryActors.map(actor=>[actor.displayName,actor]));
 const companionActorIds=new Set(actors.map(actor=>actor.actorId));
 // 대여 후보 ID와 NPC 역할은 같은 야외 배우를 가리킨다.
-const fieldActorId=(value:string)=>value==='guild:novice'||value==='guildNovice'?'guild-novice':value;
+const fieldActorId=(value:string)=>value==='guild:novice'||value===GUILD_NOVICE_ROLE?'guild-novice':value;
 const definition=(value:string)=>storyActorsById.get(fieldActorId(value))??storyActorsByName.get(value);
 
 // 명시된 배우 식별자만 변환한다. 플레이어 닉네임은 조회하지 않는다.
@@ -157,12 +162,12 @@ export async function loadStoryActors(names:string[]){
     const fieldBodyHeight = storyActorHeight(entry.actorId,height);
     const applyPose=(current:StoryActorPose)=>{
       const elapsed=current.frameMs??0;
-      const left=current.direction==='left'||current.direction?.endsWith('_left')===true;
-      renderCompanionMotion(image,entry.actions,fieldBodyHeight,elapsed,current.clip==='walk'?elapsed:undefined,left);
+      const left=current.direction===STORY_ACTOR_DIRECTION.left||current.direction?.endsWith('_left')===true;
+      renderCompanionMotion(image,entry.actions,fieldBodyHeight,elapsed,current.clip===ACTOR_CLIP_ACTION.walk?elapsed:undefined,left);
     };
     image.setData('applyStoryPose',applyPose);
     applyPose(pose);
-    if(pose.clip!=='walk'){
+    if(pose.clip!==ACTOR_CLIP_ACTION.walk){
       const tick=(time:number)=>{
         if(!image.getData('movingStoryActor'))applyPose({...pose,frameMs:time});
       };
@@ -175,5 +180,5 @@ export async function loadStoryActors(names:string[]){
 
 export function mazeActorAction(name:string, clip:string) {
   const actions=definition(name)?.actions;
-  return clip==='walk' ? actions?.walk : actions?.idle;
+  return clip===ACTOR_CLIP_ACTION.walk ? actions?.walk : actions?.idle;
 }

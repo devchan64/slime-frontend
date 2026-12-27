@@ -19,8 +19,19 @@ import {useTranslation} from '../i18n';
 
 import {storyDestinationRoute, storyDestinationRegion} from './fieldNavigation';
 import {storyRouteSummary} from './terrainMovementCost';
+import {STORY_STEP_OPERATION, STORY_PLAYBACK_STATUS, STORY_PROGRESS_STAGE, STORY_REQUIREMENT_KIND, STORY_REGION_TRIGGER, STORY_BATTLE_RESULT} from '../client/story-playback.mjs';
+const FIRST_GARAM_SCENE = 'CS-GARAM-SC0001';
+const CARGO_IMAGE_LABEL = 'cargoImage';
+const FIXED_COMPANION_RAON = 'raon';
+const GUILD_COMPANION_SOURCE = 'GUILD';
+const HOLD_CARGO_CHOICE = 'HOLD_CARGO';
+const PENDING_ARRIVAL_REWARD = 'PENDING';
+const BEGIN_ENCOUNTER_ACTION = 'BEGIN_ENCOUNTER';
+const SIGNED_RECORD_FIRST = 'signed';
+const MISSING_RECORD_FIRST = 'missing';
 
-const SHOW_FRAME_OPERATION = 'show';
+
+const SHOW_FRAME_OPERATION = STORY_STEP_OPERATION.show;
 const openingIllustrationIds = [
   'meadow-first-light-v1',
   'meadow-dewdrop-v1',
@@ -52,11 +63,11 @@ export async function readStoryOpening(storyOpeningResponse: Response): Promise<
 export function storyDefeatId(player:State['me']) {
   const result=player.lastResult;
   const story=player.storyPrologue;
-  if (player.mode!=='FIELD' || result?.result!=='LOSE' || !result.storySceneId ||
+  if (player.mode!==FIELD_MODE || result?.result!==STORY_BATTLE_RESULT.lose || !result.storySceneId ||
       result.storySceneId!==story?.sceneId) return;
   // 패배 분기는 재전투 직전의 대화나 연출부터 다시 시작할 수 있다.
   const step=garamStep(story);
-  const playing=step ? step.status?.startsWith('WAIT_') : story.stage==='PLAY';
+  const playing=step ? step.status?.startsWith('WAIT_') : story.stage===STORY_PROGRESS_STAGE.play;
   return playing ? result.battleId : undefined;
 }
 
@@ -73,7 +84,7 @@ export async function prepareStoryRetry(client:Pick<Client,'state'|'command'>, d
     latest.me.fieldRest?.active===false && canRetry(latest.me);
 }
 
-const WAITING_FOR_STORY_BATTLE = 'WAIT_BATTLE';
+const WAITING_FOR_STORY_BATTLE = STORY_PLAYBACK_STATUS.waitBattle;
 
 export function isStoryBattlePreparation(player:State['me']){
   return player.mode === FIELD_MODE && garamStep(player.storyPrologue)?.status === WAITING_FOR_STORY_BATTLE;
@@ -86,9 +97,9 @@ export function mustStopRestForStory(player: State['me']) {
 
 export function requiresStoryAction(currentPlayerData: State['me']) {
   const step=garamStep(currentPlayerData.storyPrologue);
-  if (step) return currentPlayerData.mode === FIELD_MODE && step.status !== 'COMPLETED';
+  if (step) return currentPlayerData.mode === FIELD_MODE && step.status !== STORY_PLAYBACK_STATUS.completed;
   return currentPlayerData.mode === FIELD_MODE && !!(currentPlayerData.storyProloguePending ||
-    (currentPlayerData.storyPrologue && currentPlayerData.storyPrologue.stage !== 'COMPLETE'));
+    (currentPlayerData.storyPrologue && currentPlayerData.storyPrologue.stage !== STORY_PROGRESS_STAGE.complete));
 }
 
 type StorySceneAction = string;
@@ -171,7 +182,7 @@ export function StoryProloguePanel({openEscortCards, openBattleGrowth, changeBat
   const notebook = currentSceneProgress?.investigation;
   const requirement = currentSceneProgress?.currentRequirement;
   const showRequirement = requirement && (requirement.needsReturn || requirement.needsConfirmation ||
-    requirement.kind === 'inspection' || requirement.kind === 'arrival' ||
+    requirement.kind === STORY_REQUIREMENT_KIND.inspection || requirement.kind === STORY_REQUIREMENT_KIND.arrival ||
     (!currentSceneProgress?.objectiveAction && !currentSceneProgress?.line &&
       !Object.keys(currentSceneProgress?.options ?? {}).length));
   const handoverReadingOrder = currentSceneProgress?.presentation?.readingOrder;
@@ -246,7 +257,7 @@ export function StoryProloguePanel({openEscortCards, openBattleGrowth, changeBat
   return <section class={step ? 'story-scene garam-reader' : 'story-scene'} aria-live="polite">
     {step?.op !== SHOW_FRAME_OPERATION && <div class="story-scene-heading">
       <small>{currentPlayerData.worldSeries?.progress && currentPlayerData.worldSeries.progress.number > 1 ? t('player.storyNumber', {number:currentPlayerData.worldSeries.progress.number}) : t('journal.storyChapter')}</small>
-      <h3>{currentSceneNumber && <span class="garam-number">1-{currentSceneNumber} </span>}{currentSceneProgress?.title ?? (!step || step.sceneId === 'CS-GARAM-SC0001' ? t('journal.sceneTitle') : step.region?.label)}</h3>
+      <h3>{currentSceneNumber && <span class="garam-number">1-{currentSceneNumber} </span>}{currentSceneProgress?.title ?? (!step || step.sceneId === FIRST_GARAM_SCENE ? t('journal.sceneTitle') : step.region?.label)}</h3>
     </div>}
     {step ? <div class="garam-content" key={step.requestId ?? step.status}>
     {restBlocksStory && <div class="story-battle-preparation">
@@ -260,42 +271,42 @@ export function StoryProloguePanel({openEscortCards, openBattleGrowth, changeBat
       position={currentPlayerData.position} mapId={currentFieldMap.id} resume={resumeFieldMovement}/>
     {currentStoryError && <p role="alert">{noticeText(currentStoryError,locale,t)}</p>}
     </div> : <>
-    {currentSceneProgress?.stage !== 'PLAY' && currentSceneProgress?.illustration && <img key={currentSceneProgress.illustration} src={(import.meta.env.VITE_API_BASE_URL || '') + currentSceneProgress.illustration}
-      alt={t(currentSceneProgress.presentation?.illustrationLabel === 'cargoImage' ? 'journal.cargoImage' : 'journal.forkImage')}
+    {currentSceneProgress?.stage !== STORY_PROGRESS_STAGE.play && currentSceneProgress?.illustration && <img key={currentSceneProgress.illustration} src={(import.meta.env.VITE_API_BASE_URL || '') + currentSceneProgress.illustration}
+      alt={t(currentSceneProgress.presentation?.illustrationLabel === CARGO_IMAGE_LABEL ? 'journal.cargoImage' : 'journal.forkImage')}
       style={{width:'100%', maxHeight:'32vh', objectFit:'contain'}} />}
     <div class="story-scene-meta">
       {currentSceneProgress?.locationLabel && <span>{currentSceneProgress.locationLabel}</span>}
     {currentSceneProgress && !currentSceneProgress.presentation?.hideParty && (currentSceneProgress.fixedCompanion || optionalCompanions.length > 0) &&
       <span>{t('journal.optionalCompanions', {names: [
-        ...(currentSceneProgress.fixedCompanion ? [t(currentSceneProgress.fixedCompanion === 'raon' ? 'journal.raon' : 'journal.doyun')] : []),
+        ...(currentSceneProgress.fixedCompanion ? [t(currentSceneProgress.fixedCompanion === FIXED_COMPANION_RAON ? 'journal.raon' : 'journal.doyun')] : []),
         ...(currentSceneProgress.mireJoined ? [t('journal.mire')] : []),
-        ...optionalCompanions.map(companion => companion.sourceKind==='GUILD'?t('formation.noviceName'):companion.name),
+        ...optionalCompanions.map(companion => companion.sourceKind===GUILD_COMPANION_SOURCE?t('formation.noviceName'):companion.name),
       ].join(', ')})}</span>}
     </div>
     {currentStoryError && <p role="alert">{noticeText(currentStoryError, locale, t)}</p>}
     {currentPlayerData.mode !== FIELD_MODE && <p>{t('journal.fieldRequired')}</p>}
     {!currentSceneProgress && <><p>{t('journal.departureParty')}</p>
       <button disabled={sceneActionsDisabled} onClick={() => void submitSceneAction(currentPlayerData.storyScriptVersion === 2 ? 'START_SCRIPT' : 'START')}>{t('journal.startScene')}</button></>}
-    {currentSceneProgress?.stage === 'CHOICE' && <><p>{t('journal.cargoOpening')}</p>
+    {currentSceneProgress?.stage === STORY_PROGRESS_STAGE.choice && <><p>{t('journal.cargoOpening')}</p>
       <div class="field-menu-actions">
         <button disabled={sceneActionsDisabled} onClick={() => void submitSceneAction('HOLD_CARGO')}>{t('journal.holdCargo')}</button>
         <button disabled={sceneActionsDisabled} onClick={() => void submitSceneAction('RETIE_ROPE')}>{t('journal.retieRope')}</button>
       </div></>}
-    {currentSceneProgress?.stage === 'RESULT' && <><p>{t(currentSceneProgress.choice === 'HOLD_CARGO' ? 'journal.heldCargo' : 'journal.retiedRope')}</p>
+    {currentSceneProgress?.stage === STORY_PROGRESS_STAGE.result && <><p>{t(currentSceneProgress.choice === HOLD_CARGO_CHOICE ? 'journal.heldCargo' : 'journal.retiedRope')}</p>
       <p>{t('journal.cargoThanks')}</p>
       <button disabled={sceneActionsDisabled} onClick={() => void submitSceneAction('FINISH')}>{t('journal.finishScene')}</button></>}
-    {currentSceneProgress?.stage === 'COMPLETE' && currentSceneProgress.contentVersion === 1 && <>
+    {currentSceneProgress?.stage === STORY_PROGRESS_STAGE.complete && currentSceneProgress.contentVersion === 1 && <>
       <p>{t('journal.departureReady')}</p>
       <button disabled={sceneActionsDisabled} onClick={() => void submitSceneAction('CONTINUE')}>{t('journal.leaveWithCart')}</button></>}
-    {currentSceneProgress?.stage === 'COMPLETE' && currentSceneProgress.contentVersion === 2 && (currentSceneProgress.continuationMissing?.length
+    {currentSceneProgress?.stage === STORY_PROGRESS_STAGE.complete && currentSceneProgress.contentVersion === 2 && (currentSceneProgress.continuationMissing?.length
       ? <section role="status"><p>{t('journal.storyContinuationMissing')}</p><ul>{currentSceneProgress.continuationMissing.map(currentMissing => <li key={currentMissing}>
         {Object.hasOwn(STORY_MISSING_TRANSLATION,currentMissing)
           ? t(STORY_MISSING_TRANSLATION[currentMissing as keyof typeof STORY_MISSING_TRANSLATION])
           : currentSceneProgress.continuationLabels?.[currentMissing] || t('journal.storyMissingScene')}
       </li>)}</ul></section>
       : <p>{t(!currentSceneProgress.releaseComplete ? 'journal.storyNextScenePending' : 'journal.escortComplete')}</p>)}
-    {(currentSceneProgress?.stage === 'PLAY' || currentSceneProgress?.stage === 'COMPLETE') && currentSceneProgress.lastArrivalReward && <p role="status">{t(currentSceneProgress.lastArrivalReward.status === 'PENDING' ? 'journal.storyArrivalRewardPending' : 'journal.storyArrivalRewardReceived', {objective:currentSceneProgress.lastArrivalReward.objectiveLabel, amount:currentSceneProgress.lastArrivalReward.moneyP})}</p>}
-    {currentSceneProgress?.stage === 'PLAY' && <>
+    {(currentSceneProgress?.stage === STORY_PROGRESS_STAGE.play || currentSceneProgress?.stage === STORY_PROGRESS_STAGE.complete) && currentSceneProgress.lastArrivalReward && <p role="status">{t(currentSceneProgress.lastArrivalReward.status === PENDING_ARRIVAL_REWARD ? 'journal.storyArrivalRewardPending' : 'journal.storyArrivalRewardReceived', {objective:currentSceneProgress.lastArrivalReward.objectiveLabel, amount:currentSceneProgress.lastArrivalReward.moneyP})}</p>}
+    {currentSceneProgress?.stage === STORY_PROGRESS_STAGE.play && <>
       {currentSceneProgress.requirements && <section class="story-requirement">
         <strong>{t('journal.storyRequirementTitle')}</strong>
         <p>{t('journal.storyRequirementProgress', {completed:currentSceneProgress.requirements.filter(rule=>rule.met).length,
@@ -306,22 +317,22 @@ export function StoryProloguePanel({openEscortCards, openBattleGrowth, changeBat
       </section>}
       {showRequirement && currentSceneProgress.currentRequirement && <section class="story-requirement" aria-label={t('journal.storyRequirementTitle')}>
         <strong>{t('journal.storyRequirementTitle')}</strong>
-        {(currentSceneProgress.currentRequirement.kind !== 'interaction' || !currentSceneProgress.currentRequirement.label) &&
-          <p>{t(currentSceneProgress.currentRequirement.kind === 'choice' && currentSceneProgress.currentRequirement.needsReturn
+        {(currentSceneProgress.currentRequirement.kind !== STORY_REQUIREMENT_KIND.interaction || !currentSceneProgress.currentRequirement.label) &&
+          <p>{t(currentSceneProgress.currentRequirement.kind === STORY_REQUIREMENT_KIND.choice && currentSceneProgress.currentRequirement.needsReturn
           ? 'journal.storyRequirementReturnAction' : currentSceneProgress.currentRequirement.needsConfirmation && !currentSceneProgress.currentRequirement.needsReturn
             ? 'journal.storyRequirementConfirmInspection' : STORY_REQUIREMENT_TRANSLATION[currentSceneProgress.currentRequirement.kind])}</p>}
         {currentSceneProgress.currentRequirement.label && <p>{currentSceneProgress.currentRequirement.label}</p>}
-        {currentSceneProgress.currentRequirement.kind === 'inspection' && <p>{t('journal.storyRequirementProgress', {
+        {currentSceneProgress.currentRequirement.kind === STORY_REQUIREMENT_KIND.inspection && <p>{t('journal.storyRequirementProgress', {
           completed:currentSceneProgress.currentRequirement.completed ?? 0, total:currentSceneProgress.currentRequirement.total ?? 0})}</p>}
-        {currentSceneProgress.currentRequirement.needsReturn && currentSceneProgress.currentRequirement.kind !== 'choice' &&
-          !(currentSceneProgress.currentRequirement.kind === 'inspection' && currentSceneProgress.currentRequirement.label) && <p>{t(currentSceneProgress.currentRequirement.kind === 'battle'
+        {currentSceneProgress.currentRequirement.needsReturn && currentSceneProgress.currentRequirement.kind !== STORY_REQUIREMENT_KIND.choice &&
+          !(currentSceneProgress.currentRequirement.kind === STORY_REQUIREMENT_KIND.inspection && currentSceneProgress.currentRequirement.label) && <p>{t(currentSceneProgress.currentRequirement.kind === STORY_REQUIREMENT_KIND.battle
           ? 'journal.storyRequirementReturn' : 'journal.storyRequirementReturnAction')}</p>}
 
       </section>}
       <StoryScreenPlayer heroName={protagonistName(currentPlayerData, locale, t('common.heroName'))} currentStoryScreen={currentSceneProgress}
         fallbackIllustration={currentSceneProgress.illustration ? {url:currentSceneProgress.illustration,kind:'scene',
-          alt:t(currentSceneProgress.presentation?.illustrationLabel === 'cargoImage' ? 'journal.cargoImage' : 'journal.forkImage')} : undefined}
-        allowAutomaticPlayback={!currentStoryError && currentSceneProgress.currentRequirement?.kind === 'dialogue'
+          alt:t(currentSceneProgress.presentation?.illustrationLabel === CARGO_IMAGE_LABEL ? 'journal.cargoImage' : 'journal.forkImage')} : undefined}
+        allowAutomaticPlayback={!currentStoryError && currentSceneProgress.currentRequirement?.kind === STORY_REQUIREMENT_KIND.dialogue
           && !currentSceneProgress.currentRequirement.needsReturn && !currentSceneProgress.currentRequirement.needsConfirmation} actionsAreDisabled={sceneActionsDisabled}
         onStoryAction={submitSceneAction} imageBaseUrl={import.meta.env.VITE_API_BASE_URL || ''}
         beforePrimaryAction={<>
@@ -341,7 +352,7 @@ export function StoryProloguePanel({openEscortCards, openBattleGrowth, changeBat
           label: destination && destination.mapId !== currentFieldMap.id ? t('journal.viewDestination', {place:currentSceneProgress.objectiveLabel ?? t('app.worldMap')})
           : currentSceneProgress.objectiveLabel && currentSceneProgress.objectiveLabel === currentSceneProgress.currentRequirement?.label && destination
             ? t('journal.storyShowArrival')
-            : currentSceneProgress.objectiveAction === 'BEGIN_ENCOUNTER' && currentSceneProgress.objectiveLabel === currentSceneProgress.currentRequirement?.label
+            : currentSceneProgress.objectiveAction === BEGIN_ENCOUNTER_ACTION && currentSceneProgress.objectiveLabel === currentSceneProgress.currentRequirement?.label
               ? t('journal.startEncounter') : currentSceneProgress.objectiveLabel ?? t('journal.startEncounter')
         } : undefined}>
         {notebook && <section class="story-notebook" aria-label={t('journal.storyNotebook')}>
@@ -361,8 +372,8 @@ export function StoryProloguePanel({openEscortCards, openBattleGrowth, changeBat
         {currentSceneProgress.observations?.map(observation => <p key={observation}>{observation}</p>)}
         {currentSceneProgress.handoverComparison && <section class="story-handover-comparison">
           <p>{currentSceneProgress.handoverComparison.mark}</p>
-          {handoverReadingOrder === 'signed' && <p>{t('journal.readSignedRecordFirst')}</p>}
-          {handoverReadingOrder === 'missing' && <p>{t('journal.readMissingRecordFirst')}</p>}
+          {handoverReadingOrder === SIGNED_RECORD_FIRST && <p>{t('journal.readSignedRecordFirst')}</p>}
+          {handoverReadingOrder === MISSING_RECORD_FIRST && <p>{t('journal.readMissingRecordFirst')}</p>}
           <dl>{currentSceneProgress.handoverComparison.records.map(([title, receipt]) =>
             <div key={title}><dt>{title}</dt><dd>{receipt}</dd></div>)}</dl>
           {currentSceneProgress.showContact && <p>{currentSceneProgress.handoverComparison.contact} · {currentSceneProgress.handoverComparison.missing}</p>}
@@ -371,12 +382,12 @@ export function StoryProloguePanel({openEscortCards, openBattleGrowth, changeBat
           (!showRequirement || currentSceneProgress.objective !== requirement?.label) &&
           currentSceneProgress.objective !== currentSceneProgress.objectiveLabel && <p>{currentSceneProgress.objective}</p>}
         {currentSceneProgress.arrivalReward && <p>{currentSceneProgress.arrivalReward.alreadyClaimed
-          ? t('journal.storyArrivalRewardClaimed') : t(currentSceneProgress.arrivalReward.status === 'PENDING' ? 'journal.storyArrivalRewardAlreadyPending' : 'journal.storyArrivalReward', {amount:currentSceneProgress.arrivalReward.moneyP})}</p>}
+          ? t('journal.storyArrivalRewardClaimed') : t(currentSceneProgress.arrivalReward.status === PENDING_ARRIVAL_REWARD ? 'journal.storyArrivalRewardAlreadyPending' : 'journal.storyArrivalReward', {amount:currentSceneProgress.arrivalReward.moneyP})}</p>}
         {currentSceneProgress.records && <div class="story-handover-comparison"><dl>{currentSceneProgress.records.map(([title, detail]) =>
           <div key={title}><dt>{title}</dt><dd>{detail}</dd></div>)}</dl></div>}
       </StoryScreenPlayer>
       {((destination && currentFieldMap.id === destination.mapId && !route) ||
-        (!destination && currentSceneProgress.markerRegion?.trigger === 'exit' && !currentSceneProgress.line &&
+        (!destination && currentSceneProgress.markerRegion?.trigger === STORY_REGION_TRIGGER.exit && !currentSceneProgress.line &&
           !currentSceneProgress.objectiveAction && !Object.keys(currentSceneProgress.options ?? {}).length)) &&
         <button disabled={sceneActionsDisabled} onClick={resumeFieldMovement}>{t('journal.resumeFieldMovement')}</button>}
     </>}

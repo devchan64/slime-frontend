@@ -1,6 +1,18 @@
+import {PLAYER_FIELD_MODE} from '../client/player-session-contract.mjs';
+import {STORY_STEP_OPERATION, STORY_PLAYBACK_STATUS, STORY_REQUIREMENT_KIND, STORY_CAMERA_MODE, STORY_BATTLE_RESULT} from '../client/story-playback.mjs';
+const FADE_OUT_DIRECTION = 'out';
+const PLAY_MUSIC_ACTION = 'play';
+const PARALLEL_CHILD_EVENT = 'child';
+
 // Presentation only. The host supplies confirmed history and a map adapter.
 const commands = step => step.children ?? [step];
-export const duration = step => Math.max(...commands(step).map(item => item.durationMs ?? (item.op==="say"?Math.max(2000,Array.from(item.text).length*90):500)));
+function storyCommandDuration(currentStoryCommand) {
+  if (currentStoryCommand.durationMs != null) return currentStoryCommand.durationMs;
+  if (currentStoryCommand.op !== STORY_STEP_OPERATION.say) return 500;
+  return Math.max(2000, Array.from(currentStoryCommand.text).length * 90);
+}
+
+export const duration = step => Math.max(...commands(step).map(storyCommandDuration));
 const fraction = (item, ms) => Math.min(1, Math.max(0, ms / (item.durationMs ?? 500)));
 
 export function resolveStoryCast(stage,field){
@@ -30,7 +42,7 @@ export function confirmedDirection(previous,next,now,active,field){
   if(previous.beatIndex===slot)return active?.slot===slot?active:null;
   // 같은 장면의 다른 분기나 검수 위치 변경에 직전 동작을 재사용하지 않는다.
   if(stage.sourceStepId && (previous.stepId!==stage.sourceStepId ||
-      previous.status!=='WAIT_ANIMATION' || !previous.fieldStage?.pendingDirection))return null;
+      previous.status!==STORY_PLAYBACK_STATUS.waitAnimation || !previous.fieldStage?.pendingDirection))return null;
   if(previous.beatIndex!==slot-1||next.beatIndex!==slot)return null;
   const steps=(stage.directions??[]).map((step,index)=>({...step,id:String(index)}));
   const cast={...stage.cast};
@@ -40,10 +52,10 @@ export function confirmedDirection(previous,next,now,active,field){
   // 종료 시점에 없는 배우도 퇴장 명령 전까지 렌더링한다.
   const transientActors=new Map();
   for(const item of items){
-    if(item.op!=='appear'&&item.op!=='disappear')continue;
+    if(item.op!==STORY_STEP_OPERATION.appear&&item.op!==STORY_STEP_OPERATION.disappear)continue;
     const name=item.actor;
     const old=previous.fieldStage?.cast[name];
-    if(old&&item.op==='disappear'){
+    if(old&&item.op===STORY_STEP_OPERATION.disappear){
       cast[name]??=old;
       anchors[old.anchor]??=previous.fieldStage.anchors[old.anchor];
     }
@@ -54,7 +66,7 @@ export function confirmedDirection(previous,next,now,active,field){
   }
   for(const [name,pose] of Object.entries(cast)){
     const old=previous.fieldStage?.cast[name];
-    if(items.find(item=>item.actor===name&&['appear','disappear'].includes(item.op))?.op==='appear')delete cast[name];
+    if(items.find(item=>item.actor===name&&[STORY_STEP_OPERATION.appear, STORY_STEP_OPERATION.disappear].includes(item.op))?.op===STORY_STEP_OPERATION.appear)delete cast[name];
     else if(old)cast[name]={...pose,direction:old.direction};
   }
   if(movement){
@@ -62,9 +74,9 @@ export function confirmedDirection(previous,next,now,active,field){
     const old=previous.fieldStage?.cast[movement.actor];
     const visual=steps.at(-1);
     const focus=steps[0];
-    const followsMover=steps.length===2&&focus.op==='camera'&&focus.mode==='follow'&&focus.focus===movement.actor;
-    const confirmed=movement.kind==='dialogue'
-      ? !previous.objectiveAction&&(steps.length===1||followsMover)&&visual.op==='moveVisual'&&
+    const followsMover=steps.length===2&&focus.op===STORY_STEP_OPERATION.camera&&focus.mode===STORY_CAMERA_MODE.follow&&focus.focus===movement.actor;
+    const confirmed=movement.kind===STORY_REQUIREMENT_KIND.dialogue
+      ? !previous.objectiveAction&&(steps.length===1||followsMover)&&visual.op===STORY_STEP_OPERATION.moveVisual&&
         visual.actor===movement.actor&&visual.path===movement.step
       : previous.objectiveAction==='MOVE_ACTOR:'+movement.step;
     if(!pose||!old||!confirmed||
@@ -72,7 +84,7 @@ export function confirmedDirection(previous,next,now,active,field){
        anchors[pose.anchor]?.join()!==movement.cells.at(-1).join())return null;
     anchors[pose.anchor]=movement.origin;
     paths[movement.step]=movement.cells;
-    if(!items.some(item=>item.op==='moveVisual')){
+    if(!items.some(item=>item.op===STORY_STEP_OPERATION.moveVisual)){
       steps.unshift({id:'auto',op:'moveVisual',actor:movement.actor,path:movement.step,durationMs:movement.cells.length*320});
     }
   }
@@ -131,14 +143,14 @@ export function prepareDirection({steps,stage,cursor,view,field:runtime},history
     const t=fraction(item,ms);
     const actor=actors.get(item.actor);
     switch(item.op){
-      case 'appear': actors.set(item.actor,{name:item.actor,cell:anchor(item.anchor),direction:item.direction??stage.appearance?.[item.actor]?.direction??runtime?.bindings?.cast?.[item.actor]?.direction??stage.cast?.[item.actor]?.direction});break;
-      case 'disappear': actors.delete(item.actor);break;
-      case 'motion':case 'face':case 'emote':case 'moveVisual':{
+      case STORY_STEP_OPERATION.appear: actors.set(item.actor,{name:item.actor,cell:anchor(item.anchor),direction:item.direction??stage.appearance?.[item.actor]?.direction??runtime?.bindings?.cast?.[item.actor]?.direction??stage.cast?.[item.actor]?.direction});break;
+      case STORY_STEP_OPERATION.disappear: actors.delete(item.actor);break;
+      case STORY_STEP_OPERATION.motion:case STORY_STEP_OPERATION.face:case STORY_STEP_OPERATION.emote:case STORY_STEP_OPERATION.moveVisual:{
         if(!actor)throw Error(item.actor+' 등장 위치를 먼저 지정하세요.');
-        if(item.op==='motion'){actor.clip=Number.isFinite(ms)&&t<1?item.clip:null;actor.frameMs=actor.clip?ms:0;}
-        if(item.op==='face')actor.direction=item.direction;
-        if(item.op==='emote')actor.expression=item.expression;
-        if(item.op!=='moveVisual')break;
+        if(item.op===STORY_STEP_OPERATION.motion){actor.clip=Number.isFinite(ms)&&t<1?item.clip:null;actor.frameMs=actor.clip?ms:0;}
+        if(item.op===STORY_STEP_OPERATION.face)actor.direction=item.direction;
+        if(item.op===STORY_STEP_OPERATION.emote)actor.expression=item.expression;
+        if(item.op!==STORY_STEP_OPERATION.moveVisual)break;
         const route=stage.paths[item.path];
         if(!Array.isArray(route)||!route.length)throw Error(item.path+' 경로를 배치하세요.');
         const cells=[actor.cell,...route];
@@ -146,51 +158,51 @@ export function prepareDirection({steps,stage,cursor,view,field:runtime},history
         Object.assign(actor,sampleActorRoute(actor.cell,route,ms,item.durationMs));
         break;
       }
-      case 'camera': camera={focus:item.focus,mode:item.mode,cell:item.mode==='follow'?null:anchor(item.focus),zoom:item.zoom??camera?.zoom??1,t:t<.5?2*t*t:1-2*(1-t)**2};break;
-      case 'fade':fade=item.direction==='out'?t:1-t;break;
-      case 'music':music=item.action==='play'?item.asset:null;break;
-      case 'moveActor':anchor(item.region);break;
-      case 'arrive':if(!stage.references || Object.hasOwn(stage.anchors,item.region))anchor(item.region);break;
-      case 'inspect':if(!stage.references)item.targets.forEach(anchor);break;
+      case STORY_STEP_OPERATION.camera: camera={focus:item.focus,mode:item.mode,cell:item.mode===STORY_CAMERA_MODE.follow?null:anchor(item.focus),zoom:item.zoom??camera?.zoom??1,t:t<.5?2*t*t:1-2*(1-t)**2};break;
+      case STORY_STEP_OPERATION.fade:fade=item.direction===FADE_OUT_DIRECTION?t:1-t;break;
+      case STORY_STEP_OPERATION.music:music=item.action===PLAY_MUSIC_ACTION?item.asset:null;break;
+      case STORY_STEP_OPERATION.moveActor:anchor(item.region);break;
+      case STORY_STEP_OPERATION.arrive:if(!stage.references || Object.hasOwn(stage.anchors,item.region))anchor(item.region);break;
+      case STORY_STEP_OPERATION.inspect:if(!stage.references)item.targets.forEach(anchor);break;
     }
   }
   const inView=id=>!runtime?.bindings?.stages||!stage.localSteps||stage.localSteps.includes(id);
   for(const actor of resolveStoryCast(stage,field)){
     const firstVisibility=steps.filter(step=>inView(step.id)).flatMap(commands)
-      .find(item=>item.actor===actor.name&&(item.op==="appear"||item.op==="disappear"));
-    if(firstVisibility?.op!=="appear")actors.set(actor.name,actor);
+      .find(item=>item.actor===actor.name&&(item.op===STORY_STEP_OPERATION.appear||item.op===STORY_STEP_OPERATION.disappear));
+    if(firstVisibility?.op!==STORY_STEP_OPERATION.appear)actors.set(actor.name,actor);
   }
   for(const input of history){
     if(!inView(input.step))continue;
     const step=byId.get(input.step);
     for(const item of commands(step)){
-      if(input.event!=='child'||input.value===item.id)perform(item,Infinity);
+      if(input.event!==PARALLEL_CHILD_EVENT||input.value===item.id)perform(item,Infinity);
     }
   }
   const base=structuredClone({actors,camera,fade,music});
-  const pending=view.status==='COMPLETED'||!inView(cursor)?[]:view.children??commands(byId.get(cursor));
+  const pending=view.status===STORY_PLAYBACK_STATUS.completed||!inView(cursor)?[]:view.children??commands(byId.get(cursor));
   return ms=>{
     const saved=structuredClone(base);
     actors.clear();
     saved.actors.forEach((value,key)=>actors.set(key,value));
     ({camera,fade,music}=saved);
     pending.forEach(item=>perform(item,ms));
-    const target=camera?.mode==='follow'?actors.get(camera.focus):camera;
+    const target=camera?.mode===STORY_CAMERA_MODE.follow?actors.get(camera.focus):camera;
     if(camera&&!target)throw Error(camera.focus+' 추적 대상이 없습니다.');
-    const speech=pending.find(item=>item.op==='say');
-    const expressions=pending.filter(item=>item.op==='emote').map(item=>item.actor+' · '+item.expression);
+    const speech=pending.find(item=>item.op===STORY_STEP_OPERATION.say);
+    const expressions=pending.filter(item=>item.op===STORY_STEP_OPERATION.emote).map(item=>item.actor+' · '+item.expression);
     const caption=[...expressions,...(speech?[speech.actor+'  '+speech.text]:[])].join('  /  ');
     const pictures=[];
-    const illustration=pending.find(item=>item.op==='show');
+    const illustration=pending.find(item=>item.op===STORY_STEP_OPERATION.show);
     if(illustration)pictures.push({asset:illustration.asset,actor:'',alt:illustration.asset});
     const portraits=new Map();
     if(speech?.portrait)portraits.set(speech.actor,{asset:speech.portrait,actor:speech.actor,alt:speech.actor});
     for(const item of pending){
-      if(item.op==='emote'&&item.portrait)portraits.set(item.actor,{asset:item.portrait,actor:item.actor,alt:item.actor+' · '+item.expression});
+      if(item.op===STORY_STEP_OPERATION.emote&&item.portrait)portraits.set(item.actor,{asset:item.portrait,actor:item.actor,alt:item.actor+' · '+item.expression});
     }
     pictures.push(...portraits.values());
     return {actors:[...actors.values()],caption,pictures,camera:camera&&{...camera,cell:target.cell,to:target.to,progress:target.progress},
-      fade,music,sounds:pending.filter(item=>item.op==='sound').map(item=>item.asset)};
+      fade,music,sounds:pending.filter(item=>item.op===STORY_STEP_OPERATION.sound).map(item=>item.asset)};
   };
 }
 
@@ -210,8 +222,8 @@ export function playStoryEffect(context,name,volume=1,output=context.destination
 
 export function observedStoryReturn(previous,next){
   const result=next?.me?.lastResult;
-  if(!previous?.battle||next?.battle||next?.me?.mode!=='FIELD'||previous.generation!==next.generation||
-     previous.me.id!==next.me.id||result?.result!=='WIN'||result.battleId!==previous.battle.id||
+  if(!previous?.battle||next?.battle||next?.me?.mode!==PLAYER_FIELD_MODE||previous.generation!==next.generation||
+     previous.me.id!==next.me.id||result?.result!==STORY_BATTLE_RESULT.win||result.battleId!==previous.battle.id||
      !result.storySceneId||(previous.battle.storySceneId&&previous.battle.storySceneId!==result.storySceneId)||
      result.storySceneId!==previous.me.storyPrologue?.sceneId||
      result.storySceneId!==next.me.storyPrologue?.sceneId)return null;
@@ -249,5 +261,5 @@ export function followShotCenter(start, target, t, width, height, bodyHeight) {
 }
 
 export function storyActorDepth(camera, name, groundDepth, annotationDepth) {
-  return camera?.mode === 'follow' && camera.focus === name ? annotationDepth - 1 : groundDepth;
+  return camera?.mode === STORY_CAMERA_MODE.follow && camera.focus === name ? annotationDepth - 1 : groundDepth;
 }

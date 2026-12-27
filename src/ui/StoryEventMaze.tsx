@@ -10,6 +10,15 @@ import {registeredMonsterSheets, registeredFieldUrls} from '../game/animation/mo
 import scenery from '../game/terrain/scenery.asset-list.yaml';
 import type {State} from '../client/types';
 import {useTranslation} from '../i18n';
+import {ACTOR_CLIP_ACTION} from '../game/animation/clipContract';
+import {STORY_ACTOR_DIRECTION} from '../client/story-playback.mjs';
+const DEPOT_MAZE_INSTANCE = 'DEPOT';
+const PRISONER_ACTOR_ID = 'prisoner';
+const GUARD_ACTOR_ID = 'guard';
+const DEPOT_HAMMER_TILE = 'H';
+const DEPOT_INTERVIEW_TILE = 'I';
+const DEPOT_LOADING_TILE = 'A';
+
 
 type Maze = NonNullable<NonNullable<State['me']['storyPrologue']>['eventMaze']>;
 const directions = [
@@ -21,7 +30,7 @@ export function StoryEventMaze({maze, disabled, move}: {
   maze: Maze; disabled: boolean; move: (action:string) => Promise<void>;
 }) {
   const {t} = useTranslation();
-  if (maze.instance === 'DEPOT') return <DepotField maze={maze} disabled={disabled} move={move}/>;
+  if (maze.instance === DEPOT_MAZE_INSTANCE) return <DepotField maze={maze} disabled={disabled} move={move}/>;
   const unit = 24;
   return <section class="story-scene">
     <strong aria-live="polite">{maze.hint}</strong>
@@ -62,12 +71,12 @@ const hiddenTile = '?';
 const guardTile = 'G';
 const pursuitTile = 'B';
 const cellTile = 'C';
-const direction = {east:'E', north:'N', west:'W'} as const;
+const direction = {east:'E', north:'N', west:'W', south:'S'} as const;
 const offsets:Record<string,[number,number]> = {N:[0,-1], E:[1,0], S:[0,1], W:[-1,0]};
 const arrows:Record<string,string> = {N:'↗', E:'↘', S:'↙', W:'↖'};
 const keys:Record<string,string> = {ArrowUp:'N',ArrowRight:'E',ArrowDown:'S',ArrowLeft:'W',w:'N',d:'E',s:'S',a:'W'};
-const prisoner = actors.find(actor => actor.actorId === 'prisoner')!.sheets[0];
-const guard = registeredMonsterSheets.find(sheet => sheet.id === 'guard' && sheet.action === 'idle')!;
+const prisoner = actors.find(actor => actor.actorId === PRISONER_ACTOR_ID)!.sheets[0];
+const guard = registeredMonsterSheets.find(sheet => sheet.id === GUARD_ACTOR_ID && sheet.action === ACTOR_CLIP_ACTION.idle)!;
 const sprites = {
   walking: {animation:new CellAnimation(walk.selectedSheetMetadata), url:()=>walk.selectedSheetUrl},
   hero: {animation:new CellAnimation(selectedSheetMetadata), url:()=>selectedSheetUrl},
@@ -105,26 +114,30 @@ const storage:Record<string,string> = {
 };
 
 const doorLabels = {
-  I: 'journal.depotInterview', A: 'journal.depotLoading',
-  C: 'journal.depotCell', E: 'journal.depotExit',
+  [DEPOT_INTERVIEW_TILE]: 'journal.depotInterview', [DEPOT_LOADING_TILE]: 'journal.depotLoading',
+  [cellTile]: 'journal.depotCell', [exitTile]: 'journal.depotExit',
 } as const;
+
+function isDepotDoorTile(currentTileCode: unknown): currentTileCode is keyof typeof doorLabels {
+  return typeof currentTileCode === 'string' && Object.hasOwn(doorLabels, currentTileCode);
+}
 
 function DepotDoor({tile,open,occupied}:{tile:keyof typeof doorLabels;open:boolean;occupied:boolean}) {
   const {t}=useTranslation();
-  const loading=tile==='A';
-  const cell=tile==='C';
+  const loading=tile===DEPOT_LOADING_TILE;
+  const cell=tile===cellTile;
   const radius=loading?26:20;
   const label=cell && open?t('journal.depotCellOpen'):t(doorLabels[tile]);
   // 문턱을 칸 뒤쪽 모서리에 붙여 중앙에 캐릭터와 이동 표식 공간을 남긴다.
   return <g pointer-events="none" opacity={occupied ? .64 : 1}>
     <title>{label}</title>
     <path d="M-42 -3L0 -24L44 -2L2 19Z" fill="#160e18" opacity=".32"/>
-    <g transform={tile==='E'?'translate(22 11) skewY(-26.565)':'translate(22 -13) skewY(26.565)'}>
+    <g transform={tile===exitTile?'translate(22 11) skewY(-26.565)':'translate(22 -13) skewY(26.565)'}>
       <rect x={-radius} y="-54" width={2*radius} height="54" fill={open?'#17242a':'#251a1c'}/>
       {open && <g>
         <path d="M-17 -4L17 -4L11 -15H-11Z" fill="#496260"/>
         <path d="M-15 -9H15M-12 -14H12" stroke="#9bb9aa" stroke-width="1.5"/>
-        {tile==='E' && <g>
+        {tile===exitTile && <g>
           <rect x="-15" y="-49" width="30" height="43" fill="#a7dbf2"/>
           <path d="M-15 -20L2 -30L15 -22V-6H-15Z" fill="#567788"/>
           <path d="M-16 -5H16L-4 13H-34Z" fill="#c5f3fd" opacity=".45"/>
@@ -167,7 +180,7 @@ function DepotDoor({tile,open,occupied}:{tile:keyof typeof doorLabels;open:boole
       <path d={`M${-radius-5} -56h${2*radius+10}`} stroke="#dcaa6b" stroke-width="2"/>
       <path d={`M${-radius} 0h${2*radius}`} stroke={open?'#9ce9cf':'#b18a62'} stroke-width="3"/>
     </g>
-    {tile==='I' && <image href={scenery.town_ground_lantern_v1} x="-29" y="-36" width="26" height="32" preserveAspectRatio="xMidYMax meet"/>}
+    {tile===DEPOT_INTERVIEW_TILE && <image href={scenery.town_ground_lantern_v1} x="-29" y="-36" width="26" height="32" preserveAspectRatio="xMidYMax meet"/>}
     {loading && <image href={scenery.town_handcart_v1} x="-44" y="-36" width="46" height="39" preserveAspectRatio="xMidYMax meet"/>}
   </g>;
 }
@@ -182,7 +195,7 @@ function StageActor({actor}:{actor:MazeActor}) {
   if (!action) return null;
   const {sheet,clip,bodyHeight}=action;
   const {rect,anchor}=sheet.animation.sample(clip.clipId,time).frame;
-  const flip=(actor.direction==='left')!==clip.direction.endsWith('_left');
+  const flip=(actor.direction===STORY_ACTOR_DIRECTION.left)!==clip.direction.endsWith('_left');
   const scale=56/bodyHeight;
   const [column,row]=actor.position;
   const point=projectSurfaceVertex({column,row},projection);
@@ -261,8 +274,8 @@ export function DepotField({maze,disabled,move,onComplete}:{
   const bearing = maze.bearing ?? (goal && (Math.abs(goal.point.x)>245 || Math.abs(goal.point.y)>115)
     ? (Math.abs(goal.x-maze.x)>Math.abs(goal.y-maze.y) ? goal.x>maze.x?'E':'W' : goal.y>maze.y?'S':'N') : null);
   const door=maze.target;
-  const doorHint=door==='C' && maze.cellOpen ? t('journal.depotCellOpen')
-    : door==='C'||door==='I'||door==='E'||door==='A' ? t(doorLabels[door]) : null;
+  const doorHint=door===cellTile && maze.cellOpen ? t('journal.depotCellOpen')
+    : isDepotDoorTile(door) ? t(doorLabels[door]) : null;
   return <section class={stage?"depot-field depot-stage":"story-scene depot-field"}>
     {!stage && <header aria-live="polite">
       <strong>{maze.hint}</strong>
@@ -303,9 +316,9 @@ export function DepotField({maze,disabled,move,onComplete}:{
               <path d="M-39 -22L0 -41L39 -22L0 -3Z M-19 -31L19 -12" stroke="#342327" fill="none"/>
             </g> : tile==='#' ? <image href={scenery.town_low_fence_v1} x="-38" y="-45" width="76" height="56"/>
             : <path stroke="#37261f" opacity=".45" d="M-32 -8L16 16M-16 -16L32 8M-8 4L8 -4"/>}
-            {(tile==='A'||tile==='C'||tile==='I'||tile==='E') &&
-              <DepotDoor tile={tile} occupied={hero} open={tile==='E'||(tile==='C' && maze.cellOpen===true)}/>}
-            {target && tile==='H' && !hero && <g pointer-events="none" transform="translate(0 -11) rotate(27)">
+            {isDepotDoorTile(tile) &&
+              <DepotDoor tile={tile} occupied={hero} open={tile===exitTile||(tile===cellTile && maze.cellOpen===true)}/>}
+            {target && tile===DEPOT_HAMMER_TILE && !hero && <g pointer-events="none" transform="translate(0 -11) rotate(27)">
               <title>{t('journal.depotHammer')}</title>
               <rect x="-3" y="-35" width="6" height="41" rx="2" fill="#ca874b" stroke="#372222" stroke-width="2"/>
               <rect x="-16" y="-45" width="32" height="14" rx="3" fill="#7f899b" stroke="#241f26" stroke-width="2"/>
@@ -330,7 +343,7 @@ export function DepotField({maze,disabled,move,onComplete}:{
       <g transform={`translate(${player.x-center.x} ${player.y-center.y})`}>
       <path d="M-38 0L0 -19L38 0L0 19Z" stroke="#afffe9" fill="none" stroke-width="2" pointer-events="none"/>
       <ellipse rx="19" ry="8" fill="#0007" pointer-events="none"/>
-      <FieldActor kind={walking?'walking':'hero'} flip={maze.facing==='W'||maze.facing==='S'}/>
+      <FieldActor kind={walking?'walking':'hero'} flip={maze.facing===direction.west||maze.facing===direction.south}/>
       {maze.target===exitTile && <g transform="translate(-26 6)"><FieldActor kind="prisoner"/></g>}
       </g>
       {cells.map(({dir,point})=>dir && maze.moves[dir] &&

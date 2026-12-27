@@ -6,10 +6,13 @@ import {garamObjective, outsideStoryRegion, garamScreen, type GaramStep, type St
 import type {Position} from '../client/types';
 import {useTranslation} from '../i18n';
 import {StoryScreenPlayer} from './StoryScreenPlayer';
+import {STORY_STEP_OPERATION, STORY_PLAYBACK_STATUS} from '../client/story-playback.mjs';
+const OPENING_SCENE_ID = 'opening';
+
 
 const LEGACY_RELEASE_END = 'CS-GARAM-SC0033';
 const EPILOGUE_END = 'CS-GARAM-SC0413';
-const COMPLETED = 'COMPLETED';
+const COMPLETED = STORY_PLAYBACK_STATUS.completed;
 const MAZE_BOOKMARK = 'slime.maze.reading';
 
 const FINISH_STORY_INSPECTION = 'FINISH_INSPECTION';
@@ -44,8 +47,8 @@ export function GaramStepPanel({entryCell, readingPlayback, preparationControls,
   const away=outsideStoryRegion(step,mapId,position);
   const objective=garamObjective(step,away,t);
   const indoorName = depotDestination(step, Boolean(away));
-  const opening=step.op==='show';
-  const animate=step.status==='WAIT_ANIMATION' && !step.readingTurns?.length;
+  const opening=step.op===STORY_STEP_OPERATION.show;
+  const animate=step.status===STORY_PLAYBACK_STATUS.waitAnimation && !step.readingTurns?.length;
   const fieldCue=animate && step.fieldStage?.pendingDirection && step.fieldStage.mapId===mapId;
   useEffect(()=>{
     if (step.eventMaze?.stage || !animate || !step.action || disabled || failed || away || (opening && !loaded)) return;
@@ -85,7 +88,7 @@ export function GaramStepPanel({entryCell, readingPlayback, preparationControls,
   const returnToRest = resting && !away && step.op === BATTLE_STEP;
   const battleBlocked = needsRecovery && !away && !returnToRest && step.op === BATTLE_STEP;
   const reward = step.completionReward;
-  const closingStoryScene = step.op === 'complete' && step.sceneId !== 'opening';
+  const closingStoryScene = step.op === STORY_STEP_OPERATION.complete && step.sceneId !== OPENING_SCENE_ID;
   const finalStoryScene = step.releaseEnd ?? (step.sceneId === LEGACY_RELEASE_END);
   const currentActionLabel = inspectionIsComplete ? step.finishLabel : step.label || region?.label;
   const currentInspectionFindings = step.findings ?? {};
@@ -93,10 +96,10 @@ export function GaramStepPanel({entryCell, readingPlayback, preparationControls,
     ? step.targets.map(target=>target.id).filter(id=>Object.hasOwn(currentInspectionFindings,id))
     : Object.keys(currentInspectionFindings);
   const label = closingStoryScene ? t(finalStoryScene ? 'journal.garamFinishStory' : 'journal.garamNextScene')
-    : step.sceneId === 'opening' ? t('journal.meetDoyun')
+    : step.sceneId === OPENING_SCENE_ID ? t('journal.meetDoyun')
     : returnToRest ? t('journal.returnToRest')
     : step.op === BATTLE_STEP ? t('journal.garamBattle')
-    : currentActionLabel || (step.op === 'arrive' ? t('journal.garamArrive') : step.objective || t('journal.nextLine'));
+    : currentActionLabel || (step.op === STORY_STEP_OPERATION.arrive ? t('journal.garamArrive') : step.objective || t('journal.nextLine'));
   return <>
     {stage}
     <StoryScreenPlayer currentStoryScreen={garamScreen(away ? {...step, options:[], text:undefined} : step)} heroName={hero} imageBaseUrl={base}
@@ -108,10 +111,10 @@ export function GaramStepPanel({entryCell, readingPlayback, preparationControls,
         if (away || returnToRest) resume();
         else if (!battleBlocked) submit(action);
       }}
-      allowAutomaticPlayback={!failed && step.op==='say' && !away}
+      allowAutomaticPlayback={!failed && step.op===STORY_STEP_OPERATION.say && !away}
       beforePrimaryAction={preparationControls} showControlsWhileReading
       primaryStoryAction={away ? {id:'RETURN_TO_OBJECTIVE',label:t('journal.storyShowArrival')}
-        : step.action && step.op!=='say' ? {id:step.action,label,disabled:battleBlocked} : undefined}>
+        : step.action && step.op!==STORY_STEP_OPERATION.say ? {id:step.action,label,disabled:battleBlocked} : undefined}>
       {step.fieldPractice && !away && <button disabled={disabled} onClick={resume}>{t("journal.escortPractice")}</button>}
       {closingStoryScene ? <section class="garam-summary">
         <svg class="garam-horizon" aria-hidden="true" viewBox="0 0 480 112" preserveAspectRatio="xMidYMax slice">
