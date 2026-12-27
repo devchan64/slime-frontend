@@ -10,6 +10,10 @@ import { type Direction } from "./cellAnimation";
 import { playActorSpriteFrame, selectActorSpriteAction, type ActorSpriteSheet } from "@slime/engine/actor/actorSpriteEngine";
 import type { RestPlaybackSample } from "./fieldRestAnimation";
 import { BOARD_IDLE_ASSETS, registeredBoardAssets, updateActorIdleFrame, updateActorRestPlayback, type IdleActorKind } from "./idleActors";
+import {usesHumanRestSheet} from '../../client/actorContract';
+import {ACTOR_CLIP_ACTION} from './clipContract';
+const BATTLE_READY_COMPANION = {raon: 'raon', mire: 'mire'} as const;
+
 
 const WALKING_REFERENCE_BODY_HEIGHT = resolveActorBodyHeight(walkingActorSource, walkingActorMetadata);
 export const DEFAULT_HUMAN_WALK_ASSET = {
@@ -47,7 +51,7 @@ export function updateBoardActorSprite(actorRenderImage: Phaser.GameObjects.Imag
     const movement=actions.walk && actorRenderImage.scene.textures.exists(actions.walk.sheet.key)
       ? actorPlaybackState.movement : undefined;
     // 라온과 미레의 준비 자세는 전투 액션 연출에서만 사용한다.
-    const companionBattleReady=companionId==='raon'||companionId==='mire'
+    const companionBattleReady=companionId===BATTLE_READY_COMPANION.raon||companionId===BATTLE_READY_COMPANION.mire
       ? undefined : actorRenderImage.getData('companionBattleReady');
     if(actorPlaybackState.movement===undefined && companionBattleReady && actorRenderImage.scene.textures.exists(companionBattleReady.key)){
       playActorSpriteFrame(actorRenderImage,companionBattleReady,elapsed,actorRenderImage.flipX,companionBattleReady.clipId);
@@ -58,7 +62,7 @@ export function updateBoardActorSprite(actorRenderImage: Phaser.GameObjects.Imag
   }
   const currentActorKind = actorRenderImage.getData("actorIdleKind") as IdleActorKind;
   const currentRestSample=actorPlaybackState.rest;
-  const supportsRestPlayback=currentActorKind==='human'||currentActorKind==='human-rest';
+  const supportsRestPlayback=usesHumanRestSheet(currentActorKind);
   if(supportsRestPlayback&&!currentRestSample)updateActorRestPlayback(actorRenderImage,null);
   const activeActorKind=actorRenderImage.getData('actorIdleKind') as IdleActorKind;
   const selectedWalkProfile=actorWalkingProfiles[activeActorKind];
@@ -67,16 +71,16 @@ export function updateBoardActorSprite(actorRenderImage: Phaser.GameObjects.Imag
     idle:BOARD_IDLE_ASSETS[activeActorKind],walk:selectedWalkProfile?.sheet,
     'rest-entry':restingActorSheet,'rest-exit':restingActorSheet,
   },{
-    'rest-entry':currentRestSample?.actionNameValue==='rest-entry'?currentRestSample.elapsedTimeValue:undefined,
-    'rest-exit':currentRestSample?.actionNameValue==='rest-exit'?currentRestSample.elapsedTimeValue:undefined,
+    'rest-entry':currentRestSample?.actionNameValue===ACTOR_CLIP_ACTION.restEntry?currentRestSample.elapsedTimeValue:undefined,
+    'rest-exit':currentRestSample?.actionNameValue===ACTOR_CLIP_ACTION.restExit?currentRestSample.elapsedTimeValue:undefined,
     walk:actorPlaybackState.movement,idle:actorPlaybackState.idle??0,
   });
-  if(selectedActorAction.action==='rest-entry'||selectedActorAction.action==='rest-exit'){
+  if(selectedActorAction.action===ACTOR_CLIP_ACTION.restEntry||selectedActorAction.action===ACTOR_CLIP_ACTION.restExit){
     updateActorRestPlayback(actorRenderImage,currentRestSample);
     return selectedActorAction.action;
   }
   const savedIdleScaleValue = actorRenderImage.getData("walkingIdleScale");
-  if (selectedActorAction.action==='walk' && selectedWalkProfile) {
+  if (selectedActorAction.action===ACTOR_CLIP_ACTION.walk && selectedWalkProfile) {
     const selectedWalkSheet = selectedActorAction.sheet;
     const currentWalkContact = selectedWalkSheet === DEFAULT_HUMAN_WALK_ASSET && actorPlaybackState.contact
       ? sampleGaramWalk(selectedActorAction.time, actorPlaybackState.contact, actorRenderImage.getData("actorDisplayHeight"))

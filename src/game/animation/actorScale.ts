@@ -2,6 +2,9 @@ import {battleSheetScale,battleBodyHeight} from '@slime/engine/battle/actionLayo
 import {fieldActorHeightPercent} from './ledger.generated';
 import {fieldPlaybackSettings} from './field-playback-catalog';
 import {combatGuideHeights,combatReferenceHeights,fieldReferenceHeights,registeredMonsterSources} from './monster-source-catalog';
+import {ACTOR_CLIP_ACTION} from './clipContract';
+const SCALED_STORY_ACTORS = ['guard', 'captain', 'pursuer', 'serk'] as const;
+
 
 const actorHeightPercentages = new Map<string, number>(Object.entries(fieldActorHeightPercent));
 
@@ -17,16 +20,17 @@ export function resolveActorDisplayHeight(referenceBodyHeight:number, actorProfi
 
 // 인간형 적의 전투 준비와 공격 보정 배율은 서 있는 신장을 기준으로 제작됐다.
 export function monsterReferenceHeight(actorKind:string, actionName:'idle'|'walk', frameHeight:number) {
-  if(actionName==='idle' && fieldReferenceHeights[actorKind])return fieldReferenceHeights[actorKind];
-  if(actorKind==='guard'||actorKind==='captain'||actorKind==='pursuer'||actorKind==='serk'){
-    return registeredMonsterSources[`assets/sprites/monsters/registered/${actorKind}/${actionName}-v1/sheet.png`].referenceBodyHeight;
+  if(actionName===ACTOR_CLIP_ACTION.idle && fieldReferenceHeights[actorKind])return fieldReferenceHeights[actorKind];
+  const registeredActorKind = SCALED_STORY_ACTORS.find(currentActorKind => currentActorKind === actorKind);
+  if (registeredActorKind) {
+    return registeredMonsterSources[`assets/sprites/monsters/registered/${registeredActorKind}/${actionName}-v1/sheet.png`].referenceBodyHeight;
   }
   return frameHeight * fieldPlaybackSettings.monster_height_ratio;
 }
 
 /** 몬스터 대기 프레임에 적용하는 게임의 기준 배율. */
 export function calculateMonsterIdleScale(actorDisplayHeight: number, idleFrameHeight: number, actorKind: string = ''): number {
-  return battleSheetScale(actorDisplayHeight,monsterReferenceHeight(actorKind,'idle',idleFrameHeight));
+  return battleSheetScale(actorDisplayHeight,monsterReferenceHeight(actorKind, ACTOR_CLIP_ACTION.idle, idleFrameHeight));
 }
 
 // 최적화 후에는 투명 여백을 포함한 셀 높이와 신체 기준 높이가 다르다.
@@ -39,6 +43,6 @@ export function calculateMonsterReadyScale(height:number, frameHeight:number, sh
 }
 
 export function spectatorCombatFrameHeight(sheetId:string,action:'idle'|'attack'|'hurt',frameHeight:number){
-  const reference=combatReferenceHeights[sheetId+'/'+(action==='idle'?'ready':action)];
+  const reference=combatReferenceHeights[sheetId+'/'+(action===ACTOR_CLIP_ACTION.idle?ACTOR_CLIP_ACTION.ready:action)];
   return reference ? reference/fieldPlaybackSettings.monster_height_ratio : frameHeight;
 }

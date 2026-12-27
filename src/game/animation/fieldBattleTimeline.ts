@@ -1,4 +1,7 @@
 import type {MapChatBattleEvent, State} from '../../client/types';
+const ENDED_BATTLE_PHASE = 'ENDED';
+const MONSTER_VANISH_EFFECT = 'MONSTER_VANISH';
+
 
 export type FieldVanishSample = {event: MapChatBattleEvent; progress: number};
 
@@ -33,8 +36,8 @@ export class FieldBattleTimeline {
           currentEventRecord.expiresAt <= currentEventRecord.occurredAt ||
           !Number.isInteger(currentEventRecord.position.column) || !Number.isInteger(currentEventRecord.position.row))
         throw new Error('맵챗 전투 이벤트 형식이 올바르지 않습니다.');
-      if (currentEventRecord.channelId !== currentGameState.channel.id || currentEventRecord.phase !== 'ENDED' ||
-          currentEventRecord.effect !== 'MONSTER_VANISH' || currentEventRecord.expiresAt <= this.latestServerTimestamp) continue;
+      if (currentEventRecord.channelId !== currentGameState.channel.id || currentEventRecord.phase !== ENDED_BATTLE_PHASE ||
+          currentEventRecord.effect !== MONSTER_VANISH_EFFECT || currentEventRecord.expiresAt <= this.latestServerTimestamp) continue;
       if (!this.activeBattleEvents.has(currentEventRecord.eventId))
         this.activeBattleEvents.set(currentEventRecord.eventId, structuredClone(currentEventRecord));
     }

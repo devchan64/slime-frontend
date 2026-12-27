@@ -2,6 +2,8 @@ import type Phaser from 'phaser';
 import type {FieldCombatIndicator, Position} from '../../client/types';
 import type {FieldVanishSample} from './fieldBattleTimeline';
 import {BOARD_ANIMATION_FRAME_RATE} from './boardAnimation';
+const ACTIVE_FIELD_BATTLE_EFFECT = 'BATTLE_ACTIVE';
+
 
 const FIELD_BATTLE_TEXTURE_KEY = 'field-battle-active-v1';
 const FIELD_VANISH_TEXTURE_KEY = 'field-monster-vanish-v1';
@@ -25,7 +27,7 @@ export function preloadFieldBattleEffects(currentSceneInstance: Phaser.Scene) {
 
 export function createFieldCombatIndicator(currentSceneInstance: Phaser.Scene, currentActorPlacement: {x:number;y:number},
   currentActorHeight: number, currentAnnotationDepth: number, currentCombatIndicator: FieldCombatIndicator) {
-  if (currentCombatIndicator.effect !== 'BATTLE_ACTIVE') throw new Error('지원하지 않는 필드 전투 표시입니다.');
+  if (currentCombatIndicator.effect !== ACTIVE_FIELD_BATTLE_EFFECT) throw new Error('지원하지 않는 필드 전투 표시입니다.');
   const currentEffectImage = currentSceneInstance.add.image(currentActorPlacement.x,
     currentActorPlacement.y-currentActorHeight-FIELD_BATTLE_HEAD_OFFSET, FIELD_BATTLE_TEXTURE_KEY)
     .setDisplaySize(FIELD_BATTLE_DISPLAY_WIDTH,FIELD_BATTLE_DISPLAY_WIDTH).setDepth(currentAnnotationDepth);

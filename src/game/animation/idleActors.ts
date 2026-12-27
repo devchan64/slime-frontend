@@ -11,6 +11,9 @@ import {MONSTER_READY_ASSETS} from "./monsterBattleAssets";
 import { CellAnimation, type Direction } from "./cellAnimation";
 import { playActorSpriteFrame } from "@slime/engine/actor/actorSpriteEngine";
 import type { RestPlaybackSample } from "./fieldRestAnimation";
+import {ACTOR_APPEARANCE_ID, usesHumanRestSheet} from '../../client/actorContract';
+import {ACTOR_CLIP_ACTION, FIELD_ACTOR_DIRECTION} from './clipContract';
+
 
 const DEFAULT_IDLE_ANIMATION = createBoardActorAnimation(standingActorMetadata);
 const DEFAULT_HUMAN_IDLE_ASSET = {
@@ -38,7 +41,7 @@ export const BOARD_IDLE_ASSETS = {...ACTOR_IDLE_ASSETS};
 for (const [id, ready] of Object.entries(MONSTER_READY_ASSETS)) {
   if (Object.hasOwn(BOARD_IDLE_ASSETS, id)) continue;
   const data = ready.animation.data;
-  const clips = data.clips.map(clip => clip.action === 'ready' ? {...clip, action: 'idle'} : clip);
+  const clips = data.clips.map(clip => clip.action === ACTOR_CLIP_ACTION.ready ? {...clip, action: ACTOR_CLIP_ACTION.idle} : clip);
   BOARD_IDLE_ASSETS[id] = {key: ready.key, url: ready.url(), animation: new CellAnimation({...data, clips})};
 }
 export type IdleActorKind = keyof typeof ACTOR_IDLE_ASSETS;
@@ -47,7 +50,10 @@ export const DEFAULT_IDLE_BODY_HEIGHT = resolveActorBodyHeight(actorIdleSourceMe
 if (!Number.isFinite(DEFAULT_IDLE_BODY_HEIGHT) || DEFAULT_IDLE_BODY_HEIGHT <= 0) throw new Error("가람 기준 높이가 올바르지 않습니다.");
 export const ACTOR_IDLE_TEXTURES = Object.values(ACTOR_IDLE_ASSETS);
 export function resolveActorIdleAsset(actorIdleKind: IdleActorKind, actorScreenDirection: Direction) {
-  if (actorScreenDirection !== "down_left" && !(actorScreenDirection === "down_right" && (actorIdleKind === "human" || actorIdleKind === "human-rest"))) throw new Error("지원하지 않는 개체 방향입니다.");
+  const supportsRightFacing = actorScreenDirection === FIELD_ACTOR_DIRECTION.right && usesHumanRestSheet(actorIdleKind);
+  if (actorScreenDirection !== FIELD_ACTOR_DIRECTION.left && !supportsRightFacing) {
+    throw new Error("지원하지 않는 개체 방향입니다.");
+  }
   const selectedIdleAsset = Object.hasOwn(BOARD_IDLE_ASSETS,actorIdleKind) ? BOARD_IDLE_ASSETS[actorIdleKind] : undefined;
   if (!selectedIdleAsset) throw new Error("등록되지 않은 대기 개체 또는 방향입니다.");
   return selectedIdleAsset;
@@ -57,7 +63,7 @@ export function updateActorIdleFrame(actorRenderImage: Phaser.GameObjects.Image,
   const actorIdleKind = actorRenderImage.getData("actorIdleKind") as IdleActorKind;
   const actorIdleAsset = resolveActorIdleAsset(actorIdleKind, actorScreenDirection);
   const actorIdleAnimation = actorIdleAsset.animation;
-  const idleClipDirection = actorIdleAsset.animation.data.clips.find(currentClipRecord=>currentClipRecord.action==="idle")!.direction;
+  const idleClipDirection = actorIdleAsset.animation.data.clips.find(currentClipRecord=>currentClipRecord.action===ACTOR_CLIP_ACTION.idle)!.direction;
   const idleElapsedMilliseconds = actionElapsedMilliseconds ?? (actorRenderImage.scene.time.now + actorRenderImage.getData("idlePhaseOffset"));
   playActorSpriteFrame(actorRenderImage, actorIdleAsset, idleElapsedMilliseconds, actorRenderImage.flipX,
     actorIdleAnimation.clip("idle", idleClipDirection));
@@ -66,11 +72,18 @@ export function updateActorIdleFrame(actorRenderImage: Phaser.GameObjects.Image,
 export function createActorIdleImage(actorRenderScene: Phaser.Scene, actorIdleKind: IdleActorKind,
   actorWorldPosition: {x:number;y:number}, actorDisplayHeight: number, actorScreenDirection: Direction, actorStableIdentifier: string) {
   const actorIdleAsset = resolveActorIdleAsset(actorIdleKind, actorScreenDirection);
-  const idleCycleDuration = actorIdleAsset.animation.data.clips.find(idleClipRecord => idleClipRecord.action === "idle")!
+  const idleCycleDuration = actorIdleAsset.animation.data.clips.find(idleClipRecord => idleClipRecord.action === ACTOR_CLIP_ACTION.idle)!
     .frames.reduce((totalFrameDuration, idleFrameRecord) => totalFrameDuration + idleFrameRecord.durationMs, 0);
   const idlePhaseOffset = calculateIdlePhase(actorStableIdentifier, idleCycleDuration);
   const initialIdleFrame = actorIdleAsset.animation.data.frames[0];
-  const actorRenderImage = createBattleActorImage(actorRenderScene, actorWorldPosition.x, actorWorldPosition.y, actorIdleAsset.key,{scale:actorIdleKind === "human" ? actorDisplayHeight / DEFAULT_IDLE_BODY_HEIGHT : actorIdleKind === "human-rest" ? actorDisplayHeight / REST_REFERENCE_BODY_HEIGHT : calculateMonsterIdleScale(actorDisplayHeight, initialIdleFrame.rect.height, actorIdleKind)})
+  const idleDisplayScale = actorIdleKind === ACTOR_APPEARANCE_ID.human
+    ? actorDisplayHeight / DEFAULT_IDLE_BODY_HEIGHT
+    : actorIdleKind === ACTOR_APPEARANCE_ID.restingHuman
+      ? actorDisplayHeight / REST_REFERENCE_BODY_HEIGHT
+      : calculateMonsterIdleScale(actorDisplayHeight, initialIdleFrame.rect.height, actorIdleKind);
+  const actorRenderImage = createBattleActorImage(
+    actorRenderScene, actorWorldPosition.x, actorWorldPosition.y, actorIdleAsset.key, {scale: idleDisplayScale},
+  )
     .setData("actorDisplayHeight", actorDisplayHeight).setData("idlePhaseOffset", idlePhaseOffset).setData("actorIdleKind", actorIdleKind).setData("actorRestingFacing", actorScreenDirection);
   updateActorIdleFrame(actorRenderImage, actorScreenDirection);
   return actorRenderImage;
@@ -78,13 +91,13 @@ export function createActorIdleImage(actorRenderScene: Phaser.Scene, actorIdleKi
 
 // 스트레칭 에셋 채택 전에는 현재 대기 한 주기를 대신 재생한다.
 export function calculateFieldIdleDuration(): number {
-  const selectedIdleClip = DEFAULT_IDLE_ANIMATION.data.clips.find(clipRecordValue => clipRecordValue.action === "idle")!;
+  const selectedIdleClip = DEFAULT_IDLE_ANIMATION.data.clips.find(clipRecordValue => clipRecordValue.action === ACTOR_CLIP_ACTION.idle)!;
   return selectedIdleClip.frames.reduce((totalDurationValue, frameRecordValue) => totalDurationValue + frameRecordValue.durationMs, 0);
 }
 
 /** 비반복 해제 클립의 실제 재생 시간. */
 export function calculateRestExitDuration(): number {
-  return ACTOR_IDLE_ASSETS['human-rest'].animation.data.clips.find(currentClipRecord => currentClipRecord.action === 'rest-exit')!
+  return ACTOR_IDLE_ASSETS['human-rest'].animation.data.clips.find(currentClipRecord => currentClipRecord.action === ACTOR_CLIP_ACTION.restExit)!
     .frames.reduce((totalDurationValue, currentFrameRecord) => totalDurationValue + currentFrameRecord.durationMs, 0);
 }
 

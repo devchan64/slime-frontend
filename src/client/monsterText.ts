@@ -1,5 +1,7 @@
 import {spectatorTurnIndex} from '../game/battle/unitAppearance';
 import type { Battle, State, Appearance } from './types';
+import {GUILD_NOVICE_ROLE} from './actorContract';
+
 
 /** 이전 v1 원문은 보존하고, 새 번역 계약은 두 언어를 모두 검증한다. */
 function localizedActorName<T extends Appearance & {name?: string}>(monster: T, locale: 'ko' | 'en'): T {
@@ -15,7 +17,7 @@ export const localizedMonster = localizedActorName;
 
 export function localizedBattle(battle: Battle, locale: 'ko' | 'en'): Battle {
   return {...battle, units: battle.units.map(unit =>
-    unit.npcRole==='guildNovice' || (!unit.owner && (unit.storyOpponent || unit.storyCompanion || unit.monsterTypeId || unit.appearance || unit.owner===null))
+    unit.npcRole===GUILD_NOVICE_ROLE || (!unit.owner && (unit.storyOpponent || unit.storyCompanion || unit.monsterTypeId || unit.appearance || unit.owner===null))
       ? localizedActorName(unit, locale) : unit)};
 }
 
