@@ -1,3 +1,4 @@
+import { QUEST_STATUS, JOURNAL_STATUSES } from './quest-status.mjs';
 const JOURNAL_INVALID_MESSAGE = '의뢰 기록 응답이 올바르지 않습니다.';
 const validJournalText = (currentTextValue) => typeof currentTextValue === 'string' && !!currentTextValue.trim();
 const validJournalNumber = (currentNumberValue) => typeof currentNumberValue === 'number' && Number.isFinite(currentNumberValue) && currentNumberValue >= 0;
@@ -46,9 +47,9 @@ export function parseMainEventJournal(currentResponseValue) {
         validateJournalRecord(currentJournalEntry, ['eventId', 'title', 'acceptedAt', 'completedAt', 'moneyP', 'status', 'materialsSufficient', 'giver', 'receiver', 'items']);
         if (!validJournalText(currentJournalEntry.eventId) || observedEventIdentifiers.has(currentJournalEntry.eventId) || !validJournalText(currentJournalEntry.title)
             || !validJournalNumber(currentJournalEntry.acceptedAt) || !Number.isSafeInteger(currentJournalEntry.moneyP) || currentJournalEntry.moneyP < 1
-            || !['ACCEPTED', 'COMPLETED'].includes(currentJournalEntry.status) || typeof currentJournalEntry.materialsSufficient !== 'boolean'
+            || !JOURNAL_STATUSES.includes(currentJournalEntry.status) || typeof currentJournalEntry.materialsSufficient !== 'boolean'
             || !Array.isArray(currentJournalEntry.items) || !currentJournalEntry.items.length
-            || (currentJournalEntry.status === 'ACCEPTED' ? currentJournalEntry.completedAt !== null
+            || (currentJournalEntry.status === QUEST_STATUS.accepted ? currentJournalEntry.completedAt !== null
                 : !validJournalNumber(currentJournalEntry.completedAt) || currentJournalEntry.completedAt < currentJournalEntry.acceptedAt))
             throw new Error(JOURNAL_INVALID_MESSAGE);
         observedEventIdentifiers.add(currentJournalEntry.eventId);
@@ -68,7 +69,7 @@ export function parseMainEventJournal(currentResponseValue) {
                 throw new Error(JOURNAL_INVALID_MESSAGE);
             observedMaterialIdentifiers.add(currentMaterialItem.itemId);
         }
-        if (currentJournalEntry.materialsSufficient !== (currentJournalEntry.status === 'ACCEPTED'
+        if (currentJournalEntry.materialsSufficient !== (currentJournalEntry.status === QUEST_STATUS.accepted
             && currentJournalEntry.items.every((currentMaterialItem) => currentMaterialItem.owned >= currentMaterialItem.required)))
             throw new Error(JOURNAL_INVALID_MESSAGE);
     }

@@ -1,3 +1,4 @@
+import { QUEST_STATUS, JOURNAL_STATUSES } from '../src/client/quest-status.mjs';
 import {PLAYER_RECORD_PATHS,huntLedgerPagePath} from '../src/client/player-record-paths.mjs';
 import {GAME_STATE_PATH, PLAYER_SESSION_PATHS, requiresSessionLoginForCode, isValidPlayerSession, matchesSelectedPlayerSession} from '../src/client/player-session-contract.mjs';
 import {ParcelAlreadyClaimedError} from '../src/client/parcel-validation.mjs';
@@ -25,7 +26,7 @@ import {executeSkillCardCommand, SKILL_CARD_ACTION} from './text-skill-card-comm
 import {executeSubstituteHuntCommand} from './text-substitute-hunts.mjs';
 import {executeParcelCommand} from './text-parcel-commands.mjs';
 import {executeCostumeReadCommand} from './text-costume-catalog.mjs';
-import {executeNpcCommand,executeTimedEventJournal} from './text-npc-commands.mjs';
+import {NPC_COMMAND_NAME, QUEST_COMMAND_NAME, executeNpcCommand,executeTimedEventJournal} from './text-npc-commands.mjs';
 import {clearFacilityQuotes} from './text-facility-context.mjs';
 import {executeGuildSaleCommand, GUILD_SALE_ACTION} from './text-guild-sales.mjs';
 import {executeCitizenshipCommand,formatCitizenshipSummary,CITIZENSHIP_COMMAND_ACTION} from './text-citizenship-commands.mjs';
@@ -89,8 +90,6 @@ const pendingReadOperations = {
 const LOAN_COMMAND_NAME = 'loans';
 const loanWriteOperations = new Set([LOAN_COMMAND_ACTION.remove, LOAN_COMMAND_ACTION.add]);
 const WORKSHOP_COMMAND_NAME = 'workshop';
-const NPC_COMMAND_NAME = 'npc';
-const QUEST_COMMAND_NAME = 'quest';
 const CLAIM_ALL_REWARDS_COMMAND = 'claim-all';
 const REWARDS_COMMAND_NAME = 'rewards';
 
@@ -667,10 +666,10 @@ export function formatMainEventJournal(receivedJournalPage) {
   const renderedJournalLines = [];
   for (const currentJournalEntry of receivedJournalPage.entries) {
     if (!currentJournalEntry || !isJournalText(currentJournalEntry.eventId) || seenJournalIdentifiers.has(currentJournalEntry.eventId)
-        || !isJournalText(currentJournalEntry.title) || !['ACCEPTED', 'COMPLETED'].includes(currentJournalEntry.status)
+        || !isJournalText(currentJournalEntry.title) || !JOURNAL_STATUSES.includes(currentJournalEntry.status)
         || !isJournalInteger(currentJournalEntry.moneyP) || typeof currentJournalEntry.materialsSufficient !== 'boolean'
         || !Number.isFinite(currentJournalEntry.acceptedAt) || currentJournalEntry.acceptedAt < 0
-        || (currentJournalEntry.status === 'ACCEPTED' ? currentJournalEntry.completedAt !== null
+        || (currentJournalEntry.status === QUEST_STATUS.accepted ? currentJournalEntry.completedAt !== null
           : !Number.isFinite(currentJournalEntry.completedAt) || currentJournalEntry.completedAt < currentJournalEntry.acceptedAt)
         || !Array.isArray(currentJournalEntry.items) || !currentJournalEntry.items.length) throw new Error(invalidJournalMessage);
     seenJournalIdentifiers.add(currentJournalEntry.eventId);
@@ -685,17 +684,17 @@ export function formatMainEventJournal(receivedJournalPage) {
           || !isJournalText(currentMaterialEntry.nameTranslations?.ko)) throw new Error(invalidJournalMessage);
       seenMaterialIdentifiers.add(currentMaterialEntry.itemId);
     }
-    const expectedMaterialSufficiency = currentJournalEntry.status === 'ACCEPTED'
+    const expectedMaterialSufficiency = currentJournalEntry.status === QUEST_STATUS.accepted
       && currentJournalEntry.items.every(currentMaterialEntry => currentMaterialEntry.owned >= currentMaterialEntry.required);
     if (currentJournalEntry.materialsSufficient !== expectedMaterialSufficiency) throw new Error(invalidJournalMessage);
-    renderedJournalLines.push(renderJournalText(currentJournalEntry.title) + ' [' + (currentJournalEntry.status === 'COMPLETED' ? '완료' : '진행 중') + ']');
+    renderedJournalLines.push(renderJournalText(currentJournalEntry.title) + ' [' + (currentJournalEntry.status === QUEST_STATUS.completed ? '완료' : '진행 중') + ']');
     renderedJournalLines.push('수령: ' + renderJournalText(currentJournalEntry.giver.name) + ' → 전달: '
       + renderJournalText(currentJournalEntry.receiver.name) + ' (' + renderJournalText(currentJournalEntry.receiver.cityId)
       + ' / ' + renderJournalText(currentJournalEntry.receiver.facilityId) + ')');
     for (const currentMaterialEntry of currentJournalEntry.items) renderedJournalLines.push('재료: '
       + renderJournalText(currentMaterialEntry.nameTranslations.ko) + ' 현재 ' + currentMaterialEntry.owned + ' / 필요 ' + currentMaterialEntry.required);
-    renderedJournalLines.push((currentJournalEntry.status === 'COMPLETED' ? '지급 보상: ' : '완료 보상: ') + currentJournalEntry.moneyP + 'P');
-    if (currentJournalEntry.status === 'ACCEPTED') renderedJournalLines.push(currentJournalEntry.materialsSufficient
+    renderedJournalLines.push((currentJournalEntry.status === QUEST_STATUS.completed ? '지급 보상: ' : '완료 보상: ') + currentJournalEntry.moneyP + 'P');
+    if (currentJournalEntry.status === QUEST_STATUS.accepted) renderedJournalLines.push(currentJournalEntry.materialsSufficient
       ? '재료 충족 · 전달 권한은 별도 확인이 필요합니다.' : '재료가 부족합니다.');
   }
   return renderedJournalLines.join('\n') || '수령한 메인 의뢰가 없습니다.';

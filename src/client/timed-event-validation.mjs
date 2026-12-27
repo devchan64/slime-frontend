@@ -1,3 +1,4 @@
+import { QUEST_STATUS, QUEST_ACTION, JOURNAL_STATUSES } from './quest-status.mjs';
 import {parseNpcDialogue} from './npc-dialogue-validation.mjs';
 const TIMED_EVENT_ERROR_TEXT='기간 의뢰 응답이 올바르지 않습니다.';
 const TIMED_EVENT_EXTRA_KEYS=['offerId','type','periodId','acceptanceEndsAt','deliveryDeadline','acceptedAt','completedAt'];
@@ -15,15 +16,15 @@ export function parseTimedEventPage(currentResponseValue){
     ||!validTimedEventTimestamp(currentAcceptanceEnd)||!validTimedEventTimestamp(currentDeliveryEnd)
     ||!(currentAcceptedTime===null||validTimedEventTimestamp(currentAcceptedTime)&&currentAcceptedTime<currentAcceptanceEnd)
     ||!(currentCompletedTime===null||validTimedEventTimestamp(currentCompletedTime)&&currentAcceptedTime!==null&&currentCompletedTime>=currentAcceptedTime&&currentCompletedTime<currentDeliveryEnd)
-    ||(currentBaseEntry.status==='COMPLETED')!==(currentCompletedTime!==null)
-    ||(['AVAILABLE','LOCKED'].includes(currentBaseEntry.status))!==(currentAcceptedTime===null)
+    ||(currentBaseEntry.status===QUEST_STATUS.completed)!==(currentCompletedTime!==null)
+    ||([QUEST_STATUS.available,QUEST_STATUS.locked].includes(currentBaseEntry.status))!==(currentAcceptedTime===null)
     ||currentAcceptedTime!==null&&currentDeliveryEnd!==(currentEventKind==='random'?currentAcceptedTime:currentAcceptanceEnd)+86400
-    ||currentBaseEntry.status==='EXPIRED'&&(currentResponseValue.serverTime<currentDeliveryEnd||currentBaseEntry.action!==null||currentBaseEntry.canExecute||currentBaseEntry.blockedReasons?.length)
-    ||currentBaseEntry.status==='ACCEPTED'&&currentResponseValue.serverTime>=currentDeliveryEnd)throw new Error(TIMED_EVENT_ERROR_TEXT);
+    ||currentBaseEntry.status===QUEST_STATUS.expired&&(currentResponseValue.serverTime<currentDeliveryEnd||currentBaseEntry.action!==null||currentBaseEntry.canExecute||currentBaseEntry.blockedReasons?.length)
+    ||currentBaseEntry.status===QUEST_STATUS.accepted&&currentResponseValue.serverTime>=currentDeliveryEnd)throw new Error(TIMED_EVENT_ERROR_TEXT);
   currentSeenOffers.add(currentOfferIdentifier);
   const currentDestinationValue=currentBaseEntry.destination;
   if(!currentDestinationValue||currentDestinationValue.npcId!==currentBaseEntry.receiverNpcId)throw new Error(TIMED_EVENT_ERROR_TEXT);
-  return {...currentBaseEntry,eventId:currentOfferIdentifier,status:currentBaseEntry.status==='EXPIRED'?'COMPLETED':currentBaseEntry.status};
+  return {...currentBaseEntry,eventId:currentOfferIdentifier,status:currentBaseEntry.status===QUEST_STATUS.expired?QUEST_STATUS.completed:currentBaseEntry.status};
  });
  // 재료·보상·행동 조건의 공통 계약은 기존 NPC 검증기를 사용한다.
  const currentNpcIdentity=currentResponseValue.npc??{id:'journal',name:'journal',cityId:'journal',facilityId:'journal'};
@@ -38,9 +39,9 @@ export function validateTimedEventAction(currentActionResponse,currentRequestedE
  if(!currentReturnedState||currentReturnedState.me?.id!==currentOriginalState.me.id||currentReturnedState.generation!==currentOriginalState.generation
    ||!Number.isSafeInteger(currentReturnedState.me.version)||currentReturnedState.me.version<=currentOriginalState.me.version
    ||currentReturnedEntry?.offerId!==currentRequestedEntry.offerId||currentReturnedEntry.moneyP!==currentRequestedEntry.moneyP
-   ||currentActionName==='complete'&&(currentReturnedEntry.acceptedAt!==currentRequestedEntry.acceptedAt||currentReturnedEntry.deliveryDeadline!==currentRequestedEntry.deliveryDeadline)
+   ||currentActionName===QUEST_ACTION.complete&&(currentReturnedEntry.acceptedAt!==currentRequestedEntry.acceptedAt||currentReturnedEntry.deliveryDeadline!==currentRequestedEntry.deliveryDeadline)
    ||currentReturnedEntry.type!==currentRequestedEntry.type||currentReturnedEntry.periodId!==currentRequestedEntry.periodId
-   ||!['ACCEPTED','COMPLETED'].includes(currentReturnedEntry.status)||currentActionName==='complete'&&currentReturnedEntry.status!=='COMPLETED'
+   ||!JOURNAL_STATUSES.includes(currentReturnedEntry.status)||currentActionName===QUEST_ACTION.complete&&currentReturnedEntry.status!==QUEST_STATUS.completed
    ||JSON.stringify(currentReturnedEntry.items?.map(currentItemEntry=>[currentItemEntry.itemId,currentItemEntry.required]))!==JSON.stringify(currentRequestedEntry.items.map(currentItemEntry=>[currentItemEntry.itemId,currentItemEntry.required])))throw new Error(TIMED_EVENT_ERROR_TEXT);
  parseTimedEventPage({serverTime:currentReturnedState.serverTime,playerVersion:currentReturnedState.me.version,npc:null,
   entries:[currentReturnedEntry],nextOffset:null,acceptedCount:0,maximumAcceptedCount:5});

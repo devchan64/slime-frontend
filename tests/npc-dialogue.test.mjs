@@ -49,3 +49,11 @@ test('기간 의뢰는 동일 콘텐츠의 날짜별 원장과 만료 상태를 
   const currentInvalidPage=structuredClone(currentExpiredPage);currentMutatePage(currentInvalidPage);assert.throws(()=>parseTimedEventPage(currentInvalidPage));
  }
 });
+
+test('일반 의뢰는 만료 상태와 알려지지 않은 명령 조합을 거절한다',()=>{
+ for(const status of ['EXPIRED','UNKNOWN','toString']){
+  const page=structuredClone(currentDialogueFixture);
+  Object.assign(page.entries[0],{status,action:null,canExecute:false});
+  assert.throws(()=>parseNpcDialogue(page),/NPC 대화/);
+ }
+});
