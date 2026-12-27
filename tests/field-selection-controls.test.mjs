@@ -81,7 +81,7 @@ test('실제 번역 검증과 지형 비용을 사용해 원거리 몬스터 접
 function collectFacilityPanels(currentRenderedNode){
   if(!currentRenderedNode||typeof currentRenderedNode!=='object')return [];
   if(Array.isArray(currentRenderedNode))return currentRenderedNode.flatMap(collectFacilityPanels);
-  return [...(currentRenderedNode.type?.name==='TravelerPermitPanel'?[currentRenderedNode]:[]),...collectFacilityPanels(currentRenderedNode.props?.children)];
+  return [...(currentRenderedNode.type?.name==='GuardCenterDialog'?[currentRenderedNode]:[]),...collectFacilityPanels(currentRenderedNode.props?.children)];
 }
 test('경비센터는 조우 중 닫히고 종료 후 재생성되며 epoch 변경에 다른 창구 키를 쓴다',()=>{
   const currentGameState=createSelectionFixture();
@@ -316,6 +316,8 @@ test('도시 입구는 해당 도시의 유효 서류와 만료일을 우선 표
   state.me.travelerPermitSummary={records:[record]};
   assert.match(render(99),/여행자증명서로 입장 가능 · 만료/);
   assert.match(render(100),/입장 서류 필요/);
+  assert.doesNotMatch(render(100),/맵 이동 가능|도시 이동/);
+  assert.doesNotMatch(JSON.stringify(FieldLocationHelp({state,selected:gate})),/다음 맵으로 이동/);
   state.me.citizenshipSummary.records=[record];
   assert.match(render(90),/시민권으로 입장 가능 · 만료/);
   delete state.me.travelerPermitSummary;

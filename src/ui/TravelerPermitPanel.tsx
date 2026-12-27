@@ -5,14 +5,46 @@ import {useEffect,useRef,useState} from 'preact/hooks';
 import type {Client} from '../client/api';
 import {isCommandOutcomeUncertain} from '../client/response';
 import {noticeText,type Notice} from '../client/notice';
-import {canConfirmPermit,permitBudget,permitNotice,type PermitMaterial} from '../client/permitPayment';
+import {canConfirmPermit,permitBudget,suggestPermitPayment,permitNotice,type PermitMaterial} from '../client/permitPayment';
 import {PERMIT_PRICE_P,parseTravelerBarterQuote,type TravelerBarterPayment,parseTravelerPermitQuote,validateTravelerPurchaseReceipt,type GuardCenterRecord} from '../client/travelerIssuance';
 import {useTranslation} from '../i18n';
 
 const LEGACY_MATERIAL_KINDS = new Set(['material','refined_material']);
 const TRAVELER_PRICE_TICK_MS=1000;
 type TravelerPriceQuote={price:number;deadline:number;policyVersion:number;quotedExpiresAt:number;playerVersion:number;payment?:TravelerBarterPayment};
-export function TravelerPermitPanel({gameSessionClient,currentGuardDefinition,actionsAreDisabled}:{gameSessionClient:Client;currentGuardDefinition:GuardCenterRecord;actionsAreDisabled:boolean}){
+const PAYMENT_METHOD = {cash:'cash',materials:'materials'} as const;
+const METHOD_GROUP = 'permit-payment';
+
+function PermitQuantity({label,detail,value,limit,onChange}:{label:string;detail?:string;value:string;limit:number;onChange:(value:string)=>void}) {
+  const {t} = useTranslation();
+  const amount = Number(value);
+  return <div class="permit-quantity">
+    <span>{label}<small>{detail}</small></span>
+    <div>
+      <button type="button" class="secondary" aria-label={t('citizenship.decrease',{label})}
+        disabled={amount<=0} onClick={()=>onChange(String(Math.min(limit,Math.ceil(amount)-1)))}>−</button>
+      <input aria-label={label} type="number" inputMode="numeric" min="0" step="1" max={limit} value={value}
+        onInput={event=>onChange(event.currentTarget.value)}/>
+      <button type="button" class="secondary" aria-label={t('citizenship.increase',{label})}
+        disabled={amount>=limit} onClick={()=>onChange(String(Math.max(0,Math.floor(amount)+1)))}>+</button>
+    </div>
+  </div>;
+}
+
+type PermitPanelProps = {
+  cityName?:string;
+  gameSessionClient:Client;
+  currentGuardDefinition:GuardCenterRecord;
+  actionsAreDisabled:boolean;
+};
+export type PermitReceipt = {
+  expiresAt:number;
+  cash:number;
+  materials:{name:string;quantity:number}[];
+};
+
+export function TravelerPermitPanel({cityName,onCancel,onIssued,gameSessionClient,currentGuardDefinition,actionsAreDisabled}:
+  PermitPanelProps & {onCancel?:()=>void;onIssued?:(receipt:PermitReceipt)=>void}){
   const {t:translateTravelerText,locale:currentTravelerLocale}=useTranslation();
   const [currentPriceQuote,setCurrentPriceQuote]=useState<TravelerPriceQuote|null>(null);
   const [currentRemainingSeconds,setCurrentRemainingSeconds]=useState(0);
@@ -23,6 +55,10 @@ export function TravelerPermitPanel({gameSessionClient,currentGuardDefinition,ac
   const [currentCashSelection,setCurrentCashSelection]=useState('0');
   const [currentMaterialSelection,setCurrentMaterialSelection]=useState<Record<string,string>>({});
   function invalidateTravelerSelection(){setCurrentPriceQuote(null);setCurrentPriceNotice('');}
+  const summaryRef = useRef<HTMLDivElement>(null);
+  useEffect(()=>{
+    if (currentPriceQuote) summaryRef.current?.focus();
+  },[currentPriceQuote]);
   const activePanelReference=useRef(false);
   const pendingRequestReference=useRef(false);
   const originalPurchaseReference=useRef<Record<string,unknown>|null>(null);
@@ -65,7 +101,18 @@ export function TravelerPermitPanel({gameSessionClient,currentGuardDefinition,ac
       validateFacilityTradeResponse(currentPurchaseResponse, currentOriginalRequest, gameSessionClient.state,
         currentPurchaseReceipt => validateTravelerPurchaseReceipt(currentPurchaseReceipt, currentOriginalRequest,
           currentGuardDefinition, originalSessionReference.current.playerId!));
+      // 가방 갱신으로 소진된 재료가 사라지기 전에 검증된 영수증의 표시 정보를 보존한다.
+      const paid = currentPriceQuote.payment;
+      const receipt:PermitReceipt = {
+        expiresAt:currentPurchaseResponse.receipt.permit.expiresAt,
+        cash:paid?.cashP ?? currentPriceQuote.price,
+        materials:Object.entries(paid?.materials ?? {}).map(([id,quantity])=>({
+          name:currentMaterialEntries.find(item=>item.id===id)?.nameTranslations[currentTravelerLocale] ?? id,
+          quantity,
+        })),
+      };
       gameSessionClient.accept(currentPurchaseResponse.state);
+      onIssued?.(receipt);
       setCurrentPriceQuote(null);originalPurchaseReference.current=null;setCurrentPurchaseUncertain(false);
       setCurrentPriceNotice({key:'citizenship.permitPurchased'});
     }catch(currentPurchaseError){
@@ -91,45 +138,92 @@ export function TravelerPermitPanel({gameSessionClient,currentGuardDefinition,ac
     .filter(item => !item.batchId && LEGACY_MATERIAL_KINDS.has(item.kind));
   const price = currentPriceQuote?.price ?? options?.priceP ?? PERMIT_PRICE_P;
   const budget = permitBudget(price,player.coins,currentMaterialEntries,currentBarterEnabled,currentCashSelection,currentMaterialSelection);
-  const quoteBlocked = currentBarterEnabled && !budget.canPay;
+  const quoteBlocked = !budget.canPay;
   const confirmBlocked = !canConfirmPermit(budget.canPay,currentPriceQuote?.playerVersion,player.version,
     currentRemainingSeconds,currentPurchaseUncertain);
-  return <section class="guild-trade-panel" aria-label={currentGuardDefinition.name}>
-    <h3>{currentGuardDefinition.name}</h3>
-    <p>{translateTravelerText('citizenship.permitBalance',{price,coins:player.coins})}</p>
-    {budget.heldValue !== null && <p>{translateTravelerText('citizenship.heldValue',{value:budget.heldValue,total:player.coins+budget.heldValue})}</p>}
-    <fieldset disabled={actionsAreDisabled||currentRequestPending||currentPurchaseUncertain}>
-      <label class="traveler-barter-toggle"><input type="checkbox" checked={currentBarterEnabled} onChange={currentInputEvent=>{setCurrentBarterEnabled(currentInputEvent.currentTarget.checked);invalidateTravelerSelection();}}/>{translateTravelerText('citizenship.barterEnable')}</label>
-      {currentBarterEnabled&&<>
-        <label>{translateTravelerText('citizenship.barterCash')}<input type="number" min="0" step="1" max={player.coins} value={currentCashSelection} onInput={currentInputEvent=>{setCurrentCashSelection(currentInputEvent.currentTarget.value);invalidateTravelerSelection();}}/></label>
-        {currentMaterialEntries.length===0&&<p>{translateTravelerText('citizenship.barterEmpty')}</p>}
-        {currentMaterialEntries.map(currentMaterialEntry=><label key={currentMaterialEntry.id}>{currentMaterialEntry.nameTranslations[currentTravelerLocale]} ({currentMaterialEntry.quantity})
-          {currentMaterialEntry.unitValueP !== undefined && <small>{translateTravelerText('citizenship.unitValue',{
-            unit:currentMaterialEntry.unitValueP,value:currentMaterialEntry.unitValueP*currentMaterialEntry.quantity,
-          })}</small>}
-          <input type="number" min="0" max={currentMaterialEntry.quantity} step="1" value={currentMaterialSelection[currentMaterialEntry.id]??'0'} onInput={currentInputEvent=>{setCurrentMaterialSelection({...currentMaterialSelection,[currentMaterialEntry.id]:currentInputEvent.currentTarget.value});invalidateTravelerSelection();}}/>
-        </label>)}
+  const t = translateTravelerText;
+  const suggestion = suggestPermitPayment(price,player.coins,currentMaterialEntries);
+  const locked = actionsAreDisabled || currentRequestPending || currentPurchaseUncertain;
+  const stale = currentPriceQuote && player.version !== currentPriceQuote.playerVersion;
+  const needsQuote = !currentPriceQuote || stale || currentRemainingSeconds<=0;
+  const payment = currentPriceQuote?.payment ?? budget.payment;
+  const excess = budget.selected === null ? 0 : budget.selected-price;
+
+  function selectMethod(mixed:boolean) {
+    setCurrentBarterEnabled(mixed);
+    invalidateTravelerSelection();
+  }
+  function fillShortage() {
+    if (!suggestion) return;
+    selectMethod(true);
+    setCurrentCashSelection(String(suggestion.cash));
+    setCurrentMaterialSelection(suggestion.materials);
+  }
+
+  return <section class="permit-panel" aria-busy={currentRequestPending || currentPurchaseUncertain} aria-label={currentGuardDefinition.name}>
+    <div>
+      <small>{currentGuardDefinition.name}</small>
+      <h3>{t('citizenship.permitHeading',{city:cityName || currentGuardDefinition.cityId})}</h3>
+      <p>{t('citizenship.permitTerms')}</p>
+    </div>
+    <div>
+      <strong>{t('citizenship.permitBalance',{price,coins:player.coins})}</strong>
+      {budget.heldValue !== null && <p>{t('citizenship.heldValue',{value:budget.heldValue,total:player.coins+budget.heldValue})}</p>}
+    </div>
+    <fieldset disabled={locked}>
+      <legend>{t('citizenship.paymentMethod')}</legend>
+      <div class="permit-methods">
+        <label><input type="radio" name={METHOD_GROUP} value={PAYMENT_METHOD.cash}
+          checked={!currentBarterEnabled} onChange={()=>selectMethod(false)}/>{t('citizenship.cashOnly')}</label>
+        <label><input type="radio" name={METHOD_GROUP} value={PAYMENT_METHOD.materials}
+          checked={currentBarterEnabled} onChange={()=>selectMethod(true)}/>{t('citizenship.barterEnable')}</label>
+      </div>
+      {currentBarterEnabled && <>
+        <PermitQuantity label={t('citizenship.barterCash')} value={currentCashSelection} limit={player.coins}
+          onChange={value=>{setCurrentCashSelection(value);invalidateTravelerSelection();}}/>
+        {currentMaterialEntries.length===0 && <p>{t('citizenship.barterEmpty')}</p>}
+        {currentMaterialEntries.map(entry=><PermitQuantity key={entry.id}
+          label={entry.nameTranslations[currentTravelerLocale] + ' (' + entry.quantity + ')'}
+          detail={entry.unitValueP===undefined ? undefined : t('citizenship.unitValue',{unit:entry.unitValueP,value:entry.unitValueP*entry.quantity})}
+          limit={entry.quantity} value={currentMaterialSelection[entry.id]??'0'}
+          onChange={value=>{setCurrentMaterialSelection({...currentMaterialSelection,[entry.id]:value});invalidateTravelerSelection();}}/>)}
+      </>}
+      {suggestion && needsQuote && !currentPurchaseUncertain && <>
+        {!currentBarterEnabled && <p>{t('citizenship.cashGap',{amount:price-player.coins})}</p>}
+        <button class="secondary" onClick={fillShortage}>{t('citizenship.fillGap')}</button>
       </>}
     </fieldset>
-    {!currentPurchaseUncertain && <div role="status">
-      {budget.invalid || budget.missingMaterial ? <p>{translateTravelerText('citizenship.barterInvalid')}</p>
-        : budget.cashExceeded ? <p>{translateTravelerText('citizenship.cashShort')}</p>
-        : budget.selected !== null && <p>{translateTravelerText('citizenship.selectedValue',{amount:budget.selected})}</p>}
-      {budget.shortage !== null && budget.shortage > 0 && <strong>{translateTravelerText('citizenship.permitShortage',{amount:budget.shortage})}</strong>}
-    </div>}
-    <button class="secondary compact" disabled={quoteBlocked||actionsAreDisabled||currentRequestPending||currentPurchaseUncertain} onClick={()=>void requestTravelerPrice()}>{translateTravelerText('citizenship.permitPrice')}</button>
-    {currentPriceQuote?.payment&&<div>
-      <p>{translateTravelerText('citizenship.barterCashValue',{cash:currentPriceQuote.payment.cashP})}</p>
-      {Object.entries(currentPriceQuote.payment.materials).map(([currentMaterialIdentifier,currentMaterialQuantity])=><p key={currentMaterialIdentifier}>{translateTravelerText('citizenship.barterMaterialQuantity',{name:currentMaterialEntries.find(currentMaterialEntry=>currentMaterialEntry.id===currentMaterialIdentifier)?.nameTranslations[currentTravelerLocale]??currentMaterialIdentifier,quantity:currentMaterialQuantity})}</p>)}
-      <p>{translateTravelerText('citizenship.barterNoChange')}</p>
-    </div>}
-    {currentPriceQuote&&<div>{currentRemainingSeconds>0?<p>{translateTravelerText('citizenship.permitQuote',{price:currentPriceQuote.price,seconds:currentRemainingSeconds})}</p>
-      :<p role="status">{translateTravelerText('citizenship.permitExpired')}</p>}
-      {(currentRemainingSeconds>0||currentPurchaseUncertain)&&<>{budget.canPay && !currentPurchaseUncertain && <small>{translateTravelerText(currentPriceQuote.payment?'citizenship.barterPurchaseHelp':'citizenship.permitPurchaseHelp',{price:currentPriceQuote.price})}</small>}
-        <button class="compact" disabled={actionsAreDisabled||currentRequestPending||confirmBlocked} onClick={()=>void confirmTravelerPurchase()}>{translateTravelerText(currentPurchaseUncertain?'citizenship.permitRetry':'citizenship.permitPurchase')}</button></>}</div>}
-    {currentPriceQuote&&!currentPurchaseUncertain&&gameSessionClient.state?.me.version!==currentPriceQuote.playerVersion&&<p role="status">{translateTravelerText('citizenship.barterStateChanged')}</p>}
-    {currentPurchaseUncertain&&<p role="status">{translateTravelerText('citizenship.permitUncertain')}</p>}
-    {currentRequestPending&&<p role="status">{translateTravelerText('guild.pending')}</p>}
-    {currentPriceNotice&&<p role="status">{noticeText(currentPriceNotice,currentTravelerLocale,translateTravelerText)}</p>}
+    <div class="permit-summary" ref={summaryRef} tabIndex={-1} role="status">
+      <strong>{t('citizenship.paymentSummary')}</strong>
+      {budget.invalid ? <p>{t('citizenship.barterInvalid')}</p>
+        : budget.cashExceeded ? <p>{t('citizenship.cashShort')}</p>
+        : budget.missingMaterial ? <p>{t('citizenship.chooseMaterial')}</p>
+        : <>
+          <p>{t('citizenship.barterCashValue',{cash:payment?.cashP ?? Math.min(price,player.coins)})}</p>
+          {Object.entries(payment?.materials ?? {}).map(([id,quantity])=>
+            <p key={id}>{t('citizenship.barterMaterialQuantity',{name:currentMaterialEntries.find(item=>item.id===id)?.nameTranslations[currentTravelerLocale]??id,quantity})}</p>)}
+          {budget.selected!==null && <strong>{t('citizenship.selectedValue',{amount:budget.selected,price})}</strong>}
+          {budget.shortage && (currentBarterEnabled || !suggestion) ?
+            <p>{t('citizenship.permitShortage',{amount:budget.shortage})}</p> : null}
+        </>}
+    </div>
+    {currentPriceQuote && !stale && (currentRemainingSeconds>0 ?
+      <p>{t('citizenship.permitQuote',{price,seconds:currentRemainingSeconds})}</p>
+      : <p role="status">{t('citizenship.permitExpired')}</p>)}
+    {stale && !currentPurchaseUncertain && <p role="status">{t('citizenship.barterStateChanged')}</p>}
+    {currentPurchaseUncertain && <p role="status">{t('citizenship.permitUncertain')}</p>}
+    {currentRequestPending && <p role="status">{t('guild.pending')}</p>}
+    {currentPriceNotice && <p role="status">{noticeText(currentPriceNotice,currentTravelerLocale,t)}</p>}
+    {excess>0 && budget.canPay && <strong class="permit-warning" role="status">{t('citizenship.overpayment',{amount:excess})}</strong>}
+    {payment && budget.selected===null && budget.canPay && <p>{t('citizenship.barterNoChange')}</p>}
+    <div class="permit-actions">
+      {!currentPurchaseUncertain && <button class="secondary" disabled={currentRequestPending} onClick={onCancel}>{t('citizenship.cancelPermit')}</button>}
+      {needsQuote && !currentPurchaseUncertain &&
+        <button disabled={quoteBlocked||locked} onClick={()=>void requestTravelerPrice()}>{t('citizenship.permitPrice')}</button>}
+      {currentPriceQuote && (!needsQuote||currentPurchaseUncertain) &&
+        <button disabled={actionsAreDisabled||currentRequestPending||confirmBlocked} onClick={()=>void confirmTravelerPurchase()}>
+          {t(currentPurchaseUncertain?'citizenship.permitRetry':'citizenship.permitPurchase')}
+        </button>}
+    </div>
   </section>;
 }

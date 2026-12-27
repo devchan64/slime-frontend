@@ -9,7 +9,7 @@ import {isHealthDepleted} from '../client/health-state.mjs';
 import {BorrowedParticipationPreview} from './BorrowedParticipation';
 import {FieldScouting} from './FieldScouting';
 import {MapKindIcon} from './MapKindIcon';
-import {TravelerPermitPanel} from './TravelerPermitPanel';
+import {GuardCenterDialog} from './GuardCenterDialog';
 import {findFieldGuardCenter} from '../client/travelerIssuance';
 import type {Client} from '../client/api';
 import { canAffordFieldStep, fieldMovementEstimate } from "./terrainMovementCost";
@@ -173,6 +173,13 @@ export function FieldSelection({ chosenTargetName, chosenFieldTarget, state, sel
   const safe = state.map.safeTown || fieldDistance(state.map.startPoint, selected) <= state.map.safeRadius;
   const field = state.me.mode === FIELD_MODE;
   const facilityInteractionAvailable = canUseFacilityServices(state);
+  const guardAvailable = selectedGuardCenter && here && facilityInteractionAvailable && gameSessionClient;
+  const travelBlocked = disabled || !field || resting || healthMovementLocked || !!state.me.partyId;
+  const travelReason = state.me.partyId ? t('field.partyTravelBlocked') : healthMovementLocked ? recoveryGuide(state.me,t)
+    : resting ? t('field.stopRestToMove') : disabled ? disabledReason ?? t('field.busy') : undefined;
+  function travel() {
+    if (gate && here && !travelBlocked && !needsPermit) command(GAME_API_PATH.transitions,{connectionId:gate.id});
+  }
   const unavailable = !field ? t('field.finishPreparation') : disabled ? disabledReason ?? t('field.busy') : null;
   return <section class="field-selection" aria-label={t('field.selectedLocation')}>
     <div class="field-command-body">
@@ -207,10 +214,7 @@ export function FieldSelection({ chosenTargetName, chosenFieldTarget, state, sel
         key={`${state.generation}:${state.epoch}:${state.map.id}:${state.me.id}:${state.location.id}:${selectedCityBuilding.id}`}
         currentBuildingDefinition={selectedCityBuilding} gameSessionClient={gameSessionClient}
         actionsAreDisabled={disabled} facilityInteractionAvailable={facilityInteractionAvailable} currentPlayerVersion={state.me.version}/>}
-      {selectedGuardCenter && field && <p class="field-target-summary" role="status">{entryNotice ?? t('field.guardCenterHelp')}</p>}
-      {selectedGuardCenter && !entryDocument && here && facilityInteractionAvailable && gameSessionClient && <TravelerPermitPanel
-        key={`permit:${state.generation}:${state.epoch}:${state.map.id}:${state.me.id}:${state.location.id}:${selectedGuardCenter.id}`}
-        gameSessionClient={gameSessionClient} currentGuardDefinition={selectedGuardCenter} actionsAreDisabled={disabled}/>}
+      {selectedGuardCenter && field && (entryNotice || !here) && <p class="field-target-summary" role="status">{entryNotice ?? t('field.guardCenterHelp')}</p>}
       {!monsters.length && !selectedCityBuilding && <div class="field-target">
         <div class="field-target-summary">
           <strong>{blocked ? t(isWardTower(state.map, selected) ? 'field.wardTower' : 'field.blockedTerrain') : gate ? t('field.destinationHeading', {name:gate.targetName ?? gate.target}) : here ? t('field.currentPosition') : safe ? t('field.safeArea') : t('field.explorationPoint')}</strong>
@@ -221,7 +225,12 @@ export function FieldSelection({ chosenTargetName, chosenFieldTarget, state, sel
         </div>
         <button class="secondary compact" aria-label={t('field.clearSelection')} onClick={() => select(null)}>{t('field.clear')}</button>
         {!(gate && here) && <button disabled={disabled || blocked || here || !field || !canStartFieldRoute(path)} onClick={()=>walk()}>{gate ? t('field.moveToGate') : chosenTargetName ? t('field.namedAction',{name:chosenTargetName,action:t('field.moveHere')}) : t('field.moveHere')}{path && !state.map.safeTown ? state.map.movementCosts ? t('field.terrainFpButton',{count:path.length}) : t('field.moveCost',{count:path.length}) : ""}</button>}
-        {gate && here && <button disabled={disabled || !field || resting || healthMovementLocked || !!state.me.partyId} title={state.me.partyId ? t('field.partyTravelBlocked') : undefined} onClick={() => command(GAME_API_PATH.transitions, { connectionId: gate.id })}>{t('field.travelTo',{name:gate.targetName ?? gate.target})} ↗</button>}
+        {guardAvailable ? <GuardCenterDialog
+          key={`permit:${state.generation}:${state.epoch}:${state.map.id}:${state.me.id}:${state.location.id}:${selectedGuardCenter.id}`}
+          cityName={gate?.targetName} currentGuardDefinition={selectedGuardCenter} gameSessionClient={gameSessionClient}
+          admitted={!!entryDocument} actionsAreDisabled={disabled} travelBlocked={travelBlocked}
+          travelReason={travelReason} travel={travel}/>
+          : gate && here && !needsPermit && <button disabled={travelBlocked} title={travelReason} onClick={travel}>{t('field.travelTo',{name:gate.targetName ?? gate.target})} ↗</button>}
       </div>}
       {gate && here && state.me.partyId && <p class="field-unavailable" role="status">{t('field.partyTravelBlocked')}</p>}
       {gameSessionClient && !state.map.safeTown && !blocked && !safe && <FieldExploration
@@ -284,11 +293,12 @@ export function FieldLocationHelp({ state: currentFieldState, selected: selected
   const selectedMapConnection = currentLocalizedMap.connections.find(currentMapConnection => sameCell(currentMapConnection, selectedFieldPosition));
   const selectedPositionBlocked = currentLocalizedMap.blocked.some(currentBlockedPosition => sameCell(currentBlockedPosition, selectedFieldPosition));
   const selectedPositionCurrent = sameCell(currentFieldState.me.position, selectedFieldPosition);
+  const guard = selectedMapConnection && findFieldGuardCenter(currentLocalizedMap,selectedMapConnection.id);
   return <div class="field-location-help">
     <p>{translateFieldMessage('field.compactCoordinates', {column: selectedFieldPosition.column, row: selectedFieldPosition.row, height: heightAt(selectedFieldPosition, currentLocalizedMap)})}</p>
-    {!selectedCityBuilding && <p>{selectedPositionBlocked ? translateFieldMessage(isWardTower(currentLocalizedMap, selectedFieldPosition) ? 'field.wardTowerHelp' : 'field.blockedHelp') : selectedPositionCurrent
+    {!selectedCityBuilding && !(guard && selectedPositionCurrent) && <p>{selectedPositionBlocked ? translateFieldMessage(isWardTower(currentLocalizedMap, selectedFieldPosition) ? 'field.wardTowerHelp' : 'field.blockedHelp') : selectedPositionCurrent
       ? translateFieldMessage(selectedMapConnection ? 'field.destinationArrival' : 'field.currentHelp')
-      : selectedWalkingRoute ? translateFieldMessage(selectedMapConnection ? 'field.destinationRoute' : 'field.walkRoute', {count: selectedWalkingRoute.length})
+      : selectedWalkingRoute ? translateFieldMessage(guard ? 'field.guardRoute' : selectedMapConnection ? 'field.destinationRoute' : 'field.walkRoute', {count: selectedWalkingRoute.length})
       : translateFieldMessage('field.noRoute')}</p>}
   </div>;
 }

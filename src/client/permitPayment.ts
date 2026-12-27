@@ -69,3 +69,30 @@ export function canConfirmPermit(canPay:boolean, quoteVersion:number|undefined, 
   if (quoteVersion === undefined) return false;
   return uncertain || (canPay && quoteVersion === playerVersion && remainingSeconds > 0);
 }
+
+// 발급료까지만 부분합을 보관한다. 초과액이 같으면 현금을 먼저 써서 재료를 아낀다.
+// 단가가 없는 재료는 자동 선택하지 않는다. 실제 납부는 서버 견적 확인 후에만 가능하다.
+export function suggestPermitPayment(price:number, coins:number, entries:PermitMaterial[]) {
+  if (!Number.isSafeInteger(coins) || coins < 0 || coins >= price) return null;
+  const combinations = new Map<number,Record<string,string>>([[0,{}]]);
+  let best: {cash:number; materials:Record<string,string>; excess:number} | null = null;
+  for (const entry of entries) {
+    const unit = entry.unitValueP;
+    if (unit === undefined || !Number.isSafeInteger(unit) || unit <= 0) continue;
+    for (const [subtotal,selection] of [...combinations]) {
+      const limit = Math.min(entry.quantity, Math.ceil((price-subtotal)/unit));
+      for (let count=1; count<=limit; count++) {
+        const value = subtotal + unit*count;
+        const materials = {...selection,[entry.id]:String(count)};
+        if (value < price && !combinations.has(value)) combinations.set(value,materials);
+        const cash = Math.max(0,price-value);
+        if (cash > coins) continue;
+        const excess = cash+value-price;
+        if (!best || excess < best.excess || (excess === best.excess && cash > best.cash)) {
+          best = {cash,materials,excess};
+        }
+      }
+    }
+  }
+  return best;
+}

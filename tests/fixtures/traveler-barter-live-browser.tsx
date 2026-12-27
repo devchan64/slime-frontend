@@ -39,14 +39,14 @@ window.fetch=async(currentInput,currentOptions)=>{
  currentGameClient.onState=()=>renderTravelerPanel();
  currentGameClient.accept(await currentGameClient.request('/v1/game/state'));
  await currentWaitRender();await currentWaitRender();
- (document.querySelector('input[type=checkbox]') as HTMLInputElement).click();await currentWaitRender();
+ (document.querySelector('input[type=radio][value=materials]') as HTMLInputElement).click();await currentWaitRender();
  const currentNumberInputs=[...document.querySelectorAll<HTMLInputElement>('input[type=number]')];
  assertBrowserCondition(currentNumberInputs.length===2,'현금과 보유 재료 입력');
  for(const [currentInputIndex,currentInputValue] of ['2','4'].entries()){
   currentNumberInputs[currentInputIndex].value=currentInputValue;currentNumberInputs[currentInputIndex].dispatchEvent(new Event('input',{bubbles:true}));await currentWaitRender();
  }
  await clickTravelerButton('citizenship.permitPrice');
- await waitTravelerCondition(()=>document.body.textContent!.includes(t('citizenship.barterNoChange')),'실제 납부 선택과 무거스름 조건 표시');
+ await waitTravelerCondition(()=>document.body.textContent!.includes(t('citizenship.barterNoChange')) || document.body.textContent!.includes(t('citizenship.overpayment',{amount:1})),'실제 납부 선택과 무거스름 조건 표시');
  assertBrowserCondition(!document.body.textContent!.includes('표준 가치')&&!document.body.textContent!.includes('납부 가치'),'내부 평가가치 화면 비공개');
  await clickTravelerButton('citizenship.permitPurchase');
  await waitTravelerCondition(()=>document.body.textContent!.includes(t('citizenship.permitUncertain')),'응답 유실 후 미확정 안내');

@@ -4,7 +4,7 @@ import {build} from 'esbuild';
 
 const bundle = await build({stdin:{contents:"export * from './src/client/permitPayment';export * from './src/client/response'",resolveDir:process.cwd()},
   bundle:true,write:false,platform:'node',format:'esm'});
-const {permitBudget,canConfirmPermit,permitNotice,readApiResponse} = await import('data:text/javascript;base64,'+Buffer.from(bundle.outputFiles[0].text).toString('base64'));
+const {suggestPermitPayment,permitBudget,canConfirmPermit,permitNotice,readApiResponse} = await import('data:text/javascript;base64,'+Buffer.from(bundle.outputFiles[0].text).toString('base64'));
 const stock = [{id:'moth-dust',unitValueP:2,quantity:2}];
 const offer = (coins,cash,count) => permitBudget(5,coins,stock,true,cash,{'moth-dust':count});
 
@@ -52,4 +52,14 @@ test('서버 detail 형식 409 응답을 발급 사유별 안내 키로 변환�
     const response=new Response(JSON.stringify({code,detail:'거절'}),{status:409,headers:{'Content-Type':'application/json'}});
     await assert.rejects(readApiResponse(response),error=>permitNotice(error).key==='citizenship.'+key);
   }
+});
+
+test('부족분은 정확한 조합을 우선하고 불가피한 초과액은 최소화한다',()=>{
+  const jelly = {id:'jelly',unitValueP:1,quantity:4};
+  assert.deepEqual(suggestPermitPayment(5,2,[jelly]),{cash:2,materials:{jelly:'3'},excess:0});
+  assert.deepEqual(suggestPermitPayment(5,2,stock),{cash:1,materials:{'moth-dust':'2'},excess:0});
+  assert.deepEqual(suggestPermitPayment(5,0,[...stock,jelly])?.excess,0);
+  assert.equal(suggestPermitPayment(5,0,[{...jelly,unitValueP:3}])?.excess,1);
+  assert.equal(suggestPermitPayment(5,0,[jelly]),null);
+  assert.equal(suggestPermitPayment(5,2,[{...jelly,unitValueP:undefined}]),null);
 });

@@ -195,3 +195,6 @@ terrainRock: "Rock"
 terrainThicket: "Thicket"
 automaticRecoveryGoal: "Recovering automatically in town. You need {remainingHp} more HP to reach {requiredHp} HP."
 offlineRecoveryGoal: "You need {remainingHp} more HP to reach {requiredHp} HP. You can recover while logged out."
+openGuardCenter: Visit guard center
+closeGuardCenter: Close
+guardRoute: '{count} tiles to the city gate · Entry documents are checked on arrival.'
