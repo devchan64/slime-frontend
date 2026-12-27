@@ -2239,3 +2239,9 @@ files:
 - path: assets/monsters/registered/spore-snail/hurt-main/sheet.animation.json
   source_path: assets/sprites/monsters/registered/spore-snail/hurt-main/sheet.animation.json
   sha256: a36f401b93c644da095bf32e4914bd8b22448d9470b640ee4002aed794f96059
+- path: assets/monsters/registered/straw-scarecrow/idle-main/sheet.png
+  source_path: assets/sprites/monsters/registered/straw-scarecrow/idle-main/sheet.png
+  sha256: ba8bae6c88f7dec37492e3a9cf3cb355ffc5e77c5db778dafc73486c290ff291
+- path: assets/monsters/registered/straw-scarecrow/idle-main/sheet.animation.json
+  source_path: assets/sprites/monsters/registered/straw-scarecrow/idle-main/sheet.animation.json
+  sha256: 2b1b05507f851266b2fb3d9548b17b2f488161d35291421c06147c274e0d23c3

@@ -26,6 +26,7 @@ const registeredMonsterSheet22=sheets['assets/sprites/monsters/registered/serk/w
 const registeredMonsterSheet23=sheets['assets/sprites/monsters/registered/slime/idle-v1/sheet.animation.json'];
 const registeredMonsterSheet24=sheets['assets/sprites/monsters/registered/spore-snail/idle-main/sheet.animation.json'];
 const registeredMonsterSheet25=sheets['assets/sprites/monsters/registered/stone-crab/idle-v1/sheet.animation.json'];
+const registeredMonsterSheet26=sheets['assets/sprites/monsters/registered/straw-scarecrow/idle-main/sheet.animation.json'];
 export const registeredMonsterSheets = [
   {id:'ash-fox',action:'idle',folder:'idle-v1',meta:registeredMonsterSheet0,urlIndex:0},
   {id:'beast-elder',action:'idle',folder:'idle-v1',meta:registeredMonsterSheet1,urlIndex:1},
@@ -53,6 +54,7 @@ export const registeredMonsterSheets = [
   {id:'slime',action:'idle',folder:'idle-v1',meta:registeredMonsterSheet23,urlIndex:23},
   {id:'spore-snail',action:'idle',folder:'idle-main',meta:registeredMonsterSheet24,urlIndex:24},
   {id:'stone-crab',action:'idle',folder:'idle-v1',meta:registeredMonsterSheet25,urlIndex:25},
+  {id:'straw-scarecrow',action:'idle',folder:'idle-main',meta:registeredMonsterSheet26,urlIndex:26},
 ] as const;
 export const registeredFieldUrls = [
   ()=>new URL('../../../../slime-assets/assets/sprites/monsters/registered/ash-fox/idle-v1/sheet.png',import.meta.url).href,
@@ -81,4 +83,5 @@ export const registeredFieldUrls = [
   ()=>new URL('../../../../slime-assets/assets/sprites/monsters/registered/slime/idle-v1/sheet.png',import.meta.url).href,
   ()=>new URL('../../../../slime-assets/assets/sprites/monsters/registered/spore-snail/idle-main/sheet.png',import.meta.url).href,
   ()=>new URL('../../../../slime-assets/assets/sprites/monsters/registered/stone-crab/idle-v1/sheet.png',import.meta.url).href,
+  ()=>new URL('../../../../slime-assets/assets/sprites/monsters/registered/straw-scarecrow/idle-main/sheet.png',import.meta.url).href,
 ] as const;
