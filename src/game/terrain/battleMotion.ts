@@ -1,9 +1,12 @@
+import {BOARD_ANIMATION_FRAME_RATE} from '../animation/boardAnimation';
+import {sampleWalkingContact, resumeWalkingPhase, walkingStops, walkingProgress} from '@slime/engine/actor/movementTransition';
 import {isHealthDepleted} from '../../client/health-state.mjs';
-import {sampleGroundSegment, calculateResumedAnimationStart, calculateTileMovementProgress, BATTLE_TILE_MOVEMENT_DURATION_MS} from './movementTransition';
+import {sampleGroundSegment, BATTLE_TILE_MOVEMENT_DURATION_MS} from './movementTransition';
 import { screenFacing, type WorldFacing } from '../animation/facing';
 import type {Battle, Position} from '../../client/types';
 type Point = {x:number;y:number;depth:number};
-type Track = {points:Point[];started:number;animationStartedAt:number;segmentWorldFacings:(WorldFacing|undefined)[]};
+const BATTLE_WALK_FRAMES_PER_TILE = BATTLE_TILE_MOVEMENT_DURATION_MS * BOARD_ANIMATION_FRAME_RATE / 1000;
+type Track = {startsAtTurn:boolean;stops:boolean[];points:Point[];started:number;animationStartedAt:number;segmentWorldFacings:(WorldFacing|undefined)[]};
 /** 새로 수신한 확정 이동 로그만 재생하며 초기 접속의 과거 기록은 재생하지 않는다. */
 export class BattleMotion {
   private space='';
@@ -38,7 +41,16 @@ export class BattleMotion {
       const segmentWorldFacings=currentMotionTrack ? currentMotionTrack.segmentWorldFacings.slice(completedSegmentCount) : [];
       segmentWorldFacings.push(...event.path.map((_, pathSegmentIndex) => event.pathFacings?.[pathSegmentIndex]));
       points.push(...event.path.map(battlePathPosition => project(battlePathPosition, event.unitId)));
-      this.tracks.set(event.unitId,{points,started:currentMovementStart,animationStartedAt:currentMotionTrack?.animationStartedAt ?? (previousMotionTrack ? calculateResumedAnimationStart(now, previousMotionTrack.started, previousMotionTrack.animationStartedAt, previousMotionTrack.points.length - 1) : now),segmentWorldFacings});
+      const movementStopFlags = walkingStops(points, currentMotionTrack?.stops.slice(completedSegmentCount) ?? [],
+        (now - currentMovementStart) / BATTLE_TILE_MOVEMENT_DURATION_MS, BATTLE_WALK_FRAMES_PER_TILE);
+      // 완료 구간을 잘라낸 뒤에도 회전 직후의 첫 자세를 유지한다.
+      const startsAtTurn = currentMotionTrack !== undefined &&
+        (completedSegmentCount > 0 ? currentMotionTrack.stops[completedSegmentCount] : currentMotionTrack.startsAtTurn);
+      const animationStartedAt = currentMotionTrack?.animationStartedAt ?? (previousMotionTrack
+        ? resumeWalkingPhase(now, previousMotionTrack.started, previousMotionTrack.animationStartedAt,
+          previousMotionTrack.points.length - 1, BATTLE_TILE_MOVEMENT_DURATION_MS)
+        : now);
+      this.tracks.set(event.unitId, {points, startsAtTurn, stops:movementStopFlags, started:currentMovementStart, animationStartedAt, segmentWorldFacings});
       this.positions.set(event.unitId,event.path[event.path.length-1]);
     }
     this.logCount=total;
@@ -79,6 +91,13 @@ export class BattleMotion {
     const currentSegmentIndex=Math.floor(Math.max(0,currentRenderTime-currentMotionTrack.started)/BATTLE_TILE_MOVEMENT_DURATION_MS);
     return currentMotionTrack.segmentWorldFacings[currentSegmentIndex];
   }
+  walkingContact(actorStableIdentifier: string, currentRenderTime: number) {
+    const currentMotionTrack = this.tracks.get(actorStableIdentifier);
+    if (!currentMotionTrack) return;
+    return sampleWalkingContact(currentMotionTrack.points, currentMotionTrack.stops,
+      (currentRenderTime - currentMotionTrack.started) / BATTLE_TILE_MOVEMENT_DURATION_MS,
+      BATTLE_WALK_FRAMES_PER_TILE, currentMotionTrack.startsAtTurn);
+  }
   movementElapsedMilliseconds(actorStableIdentifier:string,currentRenderTime:number):number|undefined {
     if(!this.isMovementActive(actorStableIdentifier,currentRenderTime))return undefined;
     return Math.max(0,currentRenderTime-this.tracks.get(actorStableIdentifier)!.animationStartedAt);
@@ -102,7 +121,7 @@ export class BattleMotion {
   private sample(track:Track,now:number):Point{
     const progress=Math.max(0,now-track.started)/BATTLE_TILE_MOVEMENT_DURATION_MS;
     const index=Math.min(Math.floor(progress),track.points.length-1);
-    const a=track.points[index],b=track.points[Math.min(index+1,track.points.length-1)],t=calculateTileMovementProgress(progress-index);
+    const a=track.points[index],b=track.points[Math.min(index+1,track.points.length-1)],t=walkingProgress(progress-index, track.stops, index, BATTLE_WALK_FRAMES_PER_TILE);
     return sampleGroundSegment(a,b,t);
   }
 }

@@ -4,7 +4,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 const {outputFiles}=await build({stdin:{contents:"export * from './src/ui/encounterNavigation'; export * from './src/client/notice'; export * from './src/game/terrain/movementTransition';",resolveDir:process.cwd()},bundle:true,write:false,format:'esm',platform:'node'});
-const {approachMonster,noticeText,calculateFieldMovementPause}=await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
+const {approachMonster,noticeText,createFieldMovementSchedule}=await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
 function setup() {
  const state={me:{id:'hero',mode:'FIELD',position:{column:0,row:1}},map:{columns:6,rows:4,blocked:[]},location:{id:'meadow'},generation:1,epoch:1,monsters:[{id:'slime',state:'AVAILABLE',position:{column:4,row:1}}]};
  const events=[];
@@ -26,14 +26,13 @@ test('음수 FP는 조우를 막지만 0 FP에서 인접 조우는 가능하다'
 });
 test('원거리 몬스터 인접 위치에 도착한 후 한 번만 조우 요청',async()=>{
  const {state,events,controls}=setup();
- const currentPauseDurations=[];
- controls.pause=async(currentCompletedSteps,currentHasNextStep)=>{currentPauseDurations.push(calculateFieldMovementPause(currentCompletedSteps,currentHasNextStep));};
+ const calculateMovementDelay=createFieldMovementSchedule();
+ let confirmedMovementTime=0;
+ controls.pause=async(_completedStepCount,hasNextStep)=>{
+   confirmedMovementTime+=calculateMovementDelay(confirmedMovementTime,hasNextStep);
+ };
  await approachMonster('slime',controls);
- assert.deepEqual(currentPauseDurations,[250,250,1590]);
- assert.equal(calculateFieldMovementPause(1,false),2000/3+90);
- assert.equal(calculateFieldMovementPause(2,false),2*(2000/3)+90-250);
- assert.equal(calculateFieldMovementPause(4,false),2000/3+90);
- assert.equal(calculateFieldMovementPause(5,false),2*(2000/3)+90-250);
+ assert.ok(Math.abs(confirmedMovementTime-2090)<1e-7);
  assert.deepEqual(state.me.position,{column:3,row:1});
  assert.deepEqual(events.map(e=>e[0]),['move','move','move','reserve']);
 });
@@ -148,4 +147,15 @@ test('접근 도중 다음 칸의 기본 FP가 부족하면 이동과 예약을 
   };
   await assert.rejects(approachMonster('slime', controls), {name: 'LocalizedError', key: 'field.insufficientFp'});
   assert.deepEqual(events, [['move', {column: 1, row: 1}]]);
+});
+
+test('여러 칸을 연속 요청할 때 응답 지연을 빼고 긴 지연 뒤에는 최소 간격을 지킨다',()=>{
+ const calculateMovementDelay=createFieldMovementSchedule();
+ let confirmedMovementTime=0;
+ for(let currentStepIndex=0;currentStepIndex<12;currentStepIndex++){
+   const scheduledRequestTime=confirmedMovementTime+calculateMovementDelay(confirmedMovementTime,true);
+   assert.ok(Math.abs(scheduledRequestTime-(currentStepIndex*1000/1.5+250))<1e-7);
+   confirmedMovementTime=scheduledRequestTime+80;
+ }
+ assert.equal(calculateMovementDelay(12000,true),250);
 });

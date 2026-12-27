@@ -1,3 +1,5 @@
+import type {WalkingContact} from '@slime/engine/actor/movementTransition';
+import {createGaramWalkSampler} from './garamWalk';
 import {resolveStoryActorId,companionMotion,renderCompanionMotion} from '../story-actors';
 import {monsterReferenceHeight} from './actorScale';
 import {selectedSheetMetadata as walkingActorMetadata, selectedSourceMetadata as walkingActorSource, selectedSheetUrl as walkSheetUrl} from './player-walk-catalog';
@@ -16,6 +18,8 @@ export const DEFAULT_HUMAN_WALK_ASSET = {
   animation: createBoardActorAnimation(walkingActorMetadata),
 } as const;
 
+const sampleGaramWalk = createGaramWalkSampler(DEFAULT_HUMAN_WALK_ASSET.animation);
+
 // 걷기 시트가 없는 개체는 이동 중에도 자신의 대기를 재생한다.
 export const actorWalkingProfiles: Partial<Record<IdleActorKind, {
   sheet: ActorSpriteSheet & {url:string}; direction: Direction; height: number;
@@ -27,7 +31,7 @@ export const actorWalkingProfiles: Partial<Record<IdleActorKind, {
 };
 
 export function updateBoardActorSprite(actorRenderImage: Phaser.GameObjects.Image, actorScreenDirection: Direction,
-  actorPlaybackState: {rest: RestPlaybackSample | null; movement?: number; idle?: number}) {
+  actorPlaybackState: {rest: RestPlaybackSample | null; movement?: number; idle?: number; contact?: WalkingContact}) {
   // 동료 시트가 도착하기 전에는 생성 시 할당된 플레이어 이미지를 숨긴다.
   const companionId=resolveStoryActorId(actorRenderImage.getData('storyCompanion'));
   const actions=companionId && companionMotion(companionId);
@@ -74,10 +78,21 @@ export function updateBoardActorSprite(actorRenderImage: Phaser.GameObjects.Imag
   const savedIdleScaleValue = actorRenderImage.getData("walkingIdleScale");
   if (selectedActorAction.action==='walk' && selectedWalkProfile) {
     const selectedWalkSheet = selectedActorAction.sheet;
-    playActorSpriteFrame(actorRenderImage, selectedWalkSheet, selectedActorAction.time,
+    const currentWalkContact = selectedWalkSheet === DEFAULT_HUMAN_WALK_ASSET && actorPlaybackState.contact
+      ? sampleGaramWalk(selectedActorAction.time, actorPlaybackState.contact, actorRenderImage.getData("actorDisplayHeight"))
+      : undefined;
+    const displayedWalkFrame = playActorSpriteFrame(actorRenderImage, selectedWalkSheet, currentWalkContact?.elapsedMs ?? selectedActorAction.time,
       actorRenderImage.flipX, selectedWalkSheet.animation.clip("walk", selectedWalkProfile.direction));
     if (savedIdleScaleValue === undefined) actorRenderImage.setData("walkingIdleScale", actorRenderImage.scaleX);
     actorRenderImage.setScale(actorRenderImage.getData("actorDisplayHeight") / selectedWalkProfile.height);
+    if (currentWalkContact) {
+      // 표시 원점만 보정한다. 카메라·그림자·선택 영역의 지면 좌표는 그대로 둔다.
+      const displayedWalkScale = actorRenderImage.scaleX;
+      const mirroredTorsoShift = actorRenderImage.flipX ? -currentWalkContact.torsoShift : currentWalkContact.torsoShift;
+      actorRenderImage.setOrigin(
+        actorRenderImage.originX - (currentWalkContact.x / displayedWalkScale + mirroredTorsoShift) / displayedWalkFrame.rect.width,
+        actorRenderImage.originY - currentWalkContact.y / (displayedWalkFrame.rect.height * displayedWalkScale));
+    }
     return "walk";
   }
   if (savedIdleScaleValue !== undefined)

@@ -86,14 +86,14 @@ test('공격 돌진은 걷기로 처리하지 않고 이동 경로의 종료 경
  assert.equal(battleMotionTracker.isMovementActive('hero',(20+movementTileDuration*2)),false);
 });
 
-test('각 타일 구간은 약한 탄성 후 끝에서 정확히 도착한다',()=>{
+test('직각 경로에서도 각 구간 중간을 지나 도착점을 넘지 않는다',()=>{
  const battleMotionTracker=new BattleMotion();
  battleMotionTracker.sync('a',state(start),point,0);
  battleMotionTracker.sync('a',state(end,[move]),point,10);
- assert.deepEqual(battleMotionTracker.offset('hero',(10+movementTileDuration/2)),{x:0,y:-10,depth:-1});
- assert.deepEqual(battleMotionTracker.offset('hero',(10+movementTileDuration*1.5)),{x:0,y:0,depth:0});
- const currentOvershootOffset=battleMotionTracker.offset('hero',(10+movementTileDuration*5/3));
- assert.ok(currentOvershootOffset.y>0 && currentOvershootOffset.y<.4);
+ assert.deepEqual(battleMotionTracker.offset('hero',(10+movementTileDuration/2)),{x:-5,y:-10,depth:-1});
+ assert.deepEqual(battleMotionTracker.offset('hero',(10+movementTileDuration*1.5)),{x:0,y:-5,depth:0});
+ const currentMovementOffset=battleMotionTracker.offset('hero',(10+movementTileDuration*5/3));
+ assert.ok(currentMovementOffset.y > -3.75 && currentMovementOffset.y < -3);
  assert.equal(battleMotionTracker.isMovementActive('hero',(10+movementTileDuration*2-1)),true);
  assert.equal(battleMotionTracker.isMovementActive('hero',(10+movementTileDuration*2)),false);
 });
@@ -175,19 +175,19 @@ test('전투 경로 추가로 완료 구간을 정리해도 걷기 프레임은 
  assert.ok(Math.abs(currentMotionTracker.offset('hero',(10+movementTileDuration*1.4)).y+point(corner).y-currentPreviousOffset.y-point(end).y)<1e-10);
  assert.equal(currentMotionTracker.isMovementActive('hero',(10+movementTileDuration*3)),false);
  currentMotionTracker.sync('phase',state(end,[move,currentNextMove,{...move,path:[end]}]),point,3000);
- assert.equal(currentMotionTracker.movementElapsedMilliseconds('hero',3000),0);
+ assert.ok(Math.abs(currentMotionTracker.movementElapsedMilliseconds('hero',3000)-3*movementTileDuration)<1e-7);
 });
 
-test('한 칸씩 대기 후 이동해도 세 칸에 걷기 한 루프를 완료한다',()=>{
+test('한 칸씩 대기 후 이동해도 이동 시간만 계속 누적한다',()=>{
  const currentMotionTracker=new BattleMotion();
  currentMotionTracker.sync('delayed',state(start),point,0);
  const currentMovementLogs=[];
- for(let currentStepIndex=0;currentStepIndex<4;currentStepIndex++){
+ for(let currentStepIndex=0;currentStepIndex<9;currentStepIndex++){
   const currentStepPosition={column:currentStepIndex+1,row:0};
   currentMovementLogs.push({...move,path:[currentStepPosition]});
   const currentStepTime=100+currentStepIndex*2000;
   currentMotionTracker.sync('delayed',state(currentStepPosition,[...currentMovementLogs]),point,currentStepTime);
-  assert.ok(Math.abs(currentMotionTracker.movementElapsedMilliseconds('hero',currentStepTime)-(currentStepIndex%3)*movementTileDuration)<1e-7);
+  assert.ok(Math.abs(currentMotionTracker.movementElapsedMilliseconds('hero',currentStepTime)-currentStepIndex*movementTileDuration)<1e-7);
   assert.equal(currentMotionTracker.isMovementActive('hero',currentStepTime+movementTileDuration),false);
  }
 });
@@ -244,4 +244,25 @@ test('50건 이후 이동 다음의 공격도 한 번만 재생한다',async()=>
  timeline.synchronizeActionResults(next,'session',true);
  assert.equal(timeline.pendingActionEntries.length,1);
  assert.equal(timeline.pendingActionEntries[0].executionIdentifier,'session:sample:50');
+});
+
+test('방향 전환과 반전은 꼭짓점에서 감속한 뒤 다음 칸 방향으로 출발한다',()=>{
+ for(const nextBattlePosition of [end,start]){
+  const currentMotionTracker=new BattleMotion();
+  currentMotionTracker.sync('turn',state(start),point,0);
+  const nextMovementRecord={...move,path:[corner,nextBattlePosition],
+   pathFacings:['column_positive',nextBattlePosition===start?'column_negative':'row_positive']};
+  currentMotionTracker.sync('turn',state(nextBattlePosition,[nextMovementRecord]),point,0);
+  const projectedTargetPoint=point(nextBattlePosition);
+  const distanceFromCorner=elapsedMovementTime=>{
+   const currentMotionOffset=currentMotionTracker.offset('hero',elapsedMovementTime);
+   return Math.hypot(projectedTargetPoint.x+currentMotionOffset.x-10,projectedTargetPoint.y+currentMotionOffset.y);
+  };
+  assert.equal(distanceFromCorner(movementTileDuration),0);
+  for(const currentTimeOffset of [-10,10]){
+   assert.ok(distanceFromCorner(movementTileDuration+currentTimeOffset)<0.04);
+  }
+  assert.equal(currentMotionTracker.currentWorldFacing('hero',movementTileDuration-1),'column_positive');
+  assert.equal(currentMotionTracker.currentWorldFacing('hero',movementTileDuration),nextMovementRecord.pathFacings[1]);
+ }
 });

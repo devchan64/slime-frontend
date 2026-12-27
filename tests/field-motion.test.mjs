@@ -13,7 +13,7 @@ test('서버 인접 이동은 위치를 보간하고 출발·도착 바닥보다
  const motion=new FieldMotion();motion.sync('field',[actor(2,100)],0);
  motion.sync('field',[actor(3,164)],10);
  assert.deepEqual(motion.offset('slime',10),{x:-64,y:-32,depth:0});
- assert.deepEqual(motion.offset('slime',(10+movementTileDuration/2)),{x:0,y:0,depth:0});
+ assert.deepEqual(motion.offset('slime',(10+movementTileDuration/2)),{x:-32,y:-16,depth:0});
  assert.deepEqual(motion.offset('slime',(10+movementTileDuration)),{x:0,y:0,depth:0});
 });
 test('중복 상태와 선택 화면 재조회는 이동을 다시 시작하지 않는다',()=>{
@@ -23,11 +23,11 @@ test('중복 상태와 선택 화면 재조회는 이동을 다시 시작하지 
  assert.equal(motion.movementElapsedMilliseconds('slime',(10+movementTileDuration)),undefined);
  assert.equal(motion.offset('slime',(10+movementTileDuration)).x,0);
 });
-test('연속 확정 이동은 각 칸의 한 칸를 보존하고 서버 좌표는 변경하지 않는다',()=>{
+test('연속 확정 이동은 현재 칸의 속도를 보존하고 서버 좌표는 변경하지 않는다',()=>{
  const motion=new FieldMotion();motion.sync('field',[actor(2,100)],0);motion.sync('field',[actor(3,164)],10);
  const next=actor(4,228),original=structuredClone(next);
  motion.sync('field',[next],(10+movementTileDuration/2));
- assert.equal(motion.offset('slime',(10+movementTileDuration/2)).x+next.point.x,164);
+ assert.equal(motion.offset('slime',(10+movementTileDuration/2)).x+next.point.x,132);
  assert.deepEqual(next,original);
  assert.equal(motion.offset('slime',(10+movementTileDuration)).x+next.point.x,164);
  assert.equal(motion.isMovementActive('slime',(10+movementTileDuration*2-1)),true);
@@ -58,15 +58,15 @@ test('걷기 상태는 인접 이동 중에만 켜지고 완료·순간 배치 �
  assert.equal(fieldMotionTracker.isMovementActive('slime',200),false);
 });
 
-test('도착점을 조금 넘은 몸체·그림자는 복귀하고 깊이는 바닥 위에 유지한다',()=>{
+test('몸체와 그림자가 함께 접근하고 깊이는 바닥 위에 유지한다',()=>{
  const currentMotionTracker=new FieldMotion();
  currentMotionTracker.sync('field',[actor(2,100)],0);
  currentMotionTracker.sync('field',[actor(3,164)],10);
  const currentMotionOffset=currentMotionTracker.offset('slime',(10+movementTileDuration*2/3));
- assert.ok(currentMotionOffset.x>0 && currentMotionOffset.x<64*.4);
+ assert.ok(currentMotionOffset.x > -24 && currentMotionOffset.x < -20);
  assert.ok(Math.abs(currentMotionOffset.y-currentMotionOffset.x/2)<1e-10);
  assert.equal(currentMotionOffset.depth,0);
- assert.ok(currentMotionTracker.offset('slime',(10+movementTileDuration*.9)).x<currentMotionOffset.x);
+ assert.ok(currentMotionTracker.offset('slime',(10+movementTileDuration*.9)).x>currentMotionOffset.x);
  assert.deepEqual(currentMotionTracker.offset('slime',(10+movementTileDuration)),{x:0,y:0,depth:0});
 });
 
@@ -108,10 +108,10 @@ test('완료 구간을 정리해도 연속 걷기 프레임 시각은 유지한�
  const currentPreviousOffset=currentMotionTracker.offset('slime',(10+movementTileDuration*1.4));
  currentMotionTracker.sync('phase',[actor(3,192)],(10+movementTileDuration*1.4));
  assert.equal(currentMotionTracker.movementElapsedMilliseconds('slime',(10+movementTileDuration*1.4)),(movementTileDuration*1.4));
- assert.equal(currentMotionTracker.offset('slime',(10+movementTileDuration*1.4)).x+192,currentPreviousOffset.x+128);
+ assert.ok(Math.abs(currentMotionTracker.offset('slime',10+movementTileDuration*1.4).x+192-(currentPreviousOffset.x+128))<1e-10);
  assert.equal(currentMotionTracker.isMovementActive('slime',(10+movementTileDuration*3)),false);
  currentMotionTracker.sync('phase',[actor(4,256)],3000);
- assert.equal(currentMotionTracker.movementElapsedMilliseconds('slime',3000),0);
+ assert.ok(Math.abs(currentMotionTracker.movementElapsedMilliseconds('slime',3000)-3*movementTileDuration)<1e-7);
 });
 
 test('이동 중 구간 방향을 유지하고 완료 후 서버가 확정한 마지막 방향을 반환한다',()=>{
@@ -127,13 +127,13 @@ test('이동 중 구간 방향을 유지하고 완료 후 서버가 확정한 �
  assert.equal(currentMotionTracker.settledWorldFacing('slime',800),'row_negative');
 });
 
-test('필드와 마을도 정지 시간을 제외하고 세 칸 걷기 위상을 이어간다',()=>{
+test('필드와 마을도 정지 시간을 제외하고 걷기 위상을 이어간다',()=>{
  const currentMotionTracker=new FieldMotion();
  currentMotionTracker.sync('delayed',[actor(0,0)],0);
- for(let currentStepIndex=0;currentStepIndex<4;currentStepIndex++){
+ for(let currentStepIndex=0;currentStepIndex<9;currentStepIndex++){
   const currentStepTime=100+currentStepIndex*2000;
   currentMotionTracker.sync('delayed',[actor(currentStepIndex+1,(currentStepIndex+1)*64)],currentStepTime);
-  assert.ok(Math.abs(currentMotionTracker.movementElapsedMilliseconds('slime',currentStepTime)-(currentStepIndex%3)*movementTileDuration)<1e-7);
+  assert.ok(Math.abs(currentMotionTracker.movementElapsedMilliseconds('slime',currentStepTime)-currentStepIndex*movementTileDuration)<1e-7);
  }
 });
 

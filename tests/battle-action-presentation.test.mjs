@@ -62,7 +62,7 @@ test('공통 반응은 실제 관찰된 타격만 표시하고 연속 타격의 
 test('공격자와 피격자는 같은 시계에서 동작별 시트 시각을 선택한다',()=>{
  const base={attackActive:true,clipElapsed:410,attackElapsed:400,reactionElapsed:25,hurtDuration:300,outcome:'hit'};
  assert.deepEqual(sampleBattleActorPlayback({...base,isAttacker:true,isTarget:false}),{attackActive:true,hurtActive:false,idleTime:410,attackTime:400,hurtTime:25});
- assert.deepEqual(sampleBattleActorPlayback({...base,isAttacker:false,isTarget:true}),{attackActive:false,hurtActive:true,idleTime:25,attackTime:400,hurtTime:25});
+ assert.deepEqual(sampleBattleActorPlayback({...base,isAttacker:false,isTarget:true}),{attackActive:false,hurtActive:true,idleTime:410,attackTime:400,hurtTime:25});
  assert.equal(sampleBattleActorPlayback({...base,isAttacker:false,isTarget:true,outcome:'miss'}).hurtActive,false);
  assert.equal(sampleBattleActorPlayback({...base,isAttacker:false,isTarget:true,reactionElapsed:Infinity}).idleTime,410);
 });

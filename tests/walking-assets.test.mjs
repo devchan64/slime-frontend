@@ -189,3 +189,58 @@ for(const companionActorId of ['raon','mire','다미']) test(companionActorId+' 
   updateBoardActorSprite(companionTestImage,'down_right',{rest:null});
   assert.equal(companionTestImage.textureKey,companionIdleSheet.key);
 });
+
+test('가람은 출발·회전·정지 자세만 조정하고 직선의 6fps 순서를 유지한다',()=>{
+  const currentActorImage=createCharacterTestImage();
+  const sampleWalkingPose=(movement,flags={})=>{
+    const contact={leavingStop:false,approachingStop:false,turningOut:false,shiftX:0,shiftY:0,...flags};
+    updateBoardActorSprite(currentActorImage,'down_right',{rest:null,movement,contact});
+    return currentActorImage.frame.name.split('.').at(-1);
+  };
+  assert.deepEqual([0,167,333,500,667,833,1000].map((time,index)=>sampleWalkingPose(time,{leavingStop:index===0})),
+    ['1','2','3','4','5','0','1']);
+  assert.equal(sampleWalkingPose(1167,{approachingStop:true}),'3');
+  currentActorImage.flipX=true;
+  assert.equal(sampleWalkingPose(1334,{leavingStop:true,turningOut:true}),'2');
+  assert.equal(sampleWalkingPose(1834,{approachingStop:true}),'4');
+  for(const turnTimeMilliseconds of [667,1334,2000]){
+    const previousWalkingPose=sampleWalkingPose(turnTimeMilliseconds-80,{approachingStop:true});
+    const turningWalkingPose=sampleWalkingPose(turnTimeMilliseconds+80,{leavingStop:true,turningOut:true});
+    assert.notEqual(previousWalkingPose,turningWalkingPose);
+    assert.notEqual(turningWalkingPose,sampleWalkingPose(turnTimeMilliseconds+240));
+  }
+  updateBoardActorSprite(currentActorImage,'down_right',{rest:null});
+  assert.equal(currentActorImage.textureKey,'idle-human');
+});
+
+test('접지 보정은 좌우 반전과 무관하게 화면 방향을 따르고 같은 시각 재표시에서 누적되지 않는다',()=>{
+  for(const flipX of [false,true]){
+    const currentActorImage=createCharacterTestImage();
+    currentActorImage.flipX=flipX;
+    const contact={leavingStop:false,approachingStop:false,turningOut:false,shiftX:0,shiftY:0};
+    const renderCurrentFrame=()=>updateBoardActorSprite(currentActorImage,'down_right',{rest:null,movement:220,contact});
+    renderCurrentFrame();
+    const originalOriginPosition=currentActorImage.originX;
+    contact.shiftX=-10;
+    renderCurrentFrame();
+    const shiftedOriginPosition=currentActorImage.originX;
+    const frameWidthPixels=DEFAULT_HUMAN_WALK_ASSET.animation.data.frames[2].rect.width;
+    assert.ok(Math.abs((shiftedOriginPosition-originalOriginPosition)*currentActorImage.scaleX*frameWidthPixels-2)<1e-8);
+    renderCurrentFrame();
+    assert.equal(currentActorImage.originX,shiftedOriginPosition);
+    contact.shiftX=0;
+    renderCurrentFrame();
+    assert.equal(currentActorImage.originX,originalOriginPosition);
+  }
+});
+
+test('가람은 회전 경계에서 좌우로 반전해도 몸통 중심이 같은 위치에 남는다',()=>{
+  for(const flipX of [false,true]){
+    const currentActorImage=createCharacterTestImage();
+    currentActorImage.flipX=flipX;
+    const contact={leavingStop:true,approachingStop:false,turningOut:true,turnWeight:1,shiftX:0,shiftY:0};
+    updateBoardActorSprite(currentActorImage,'down_right',{rest:null,movement:667,contact});
+    const torsoCenterRatio=(57-3.1)/116;
+    assert.ok(Math.abs(currentActorImage.originX-(flipX?1-torsoCenterRatio:torsoCenterRatio))<1e-10);
+  }
+});

@@ -67,7 +67,7 @@ import { Client, usesDevelopmentAccounts } from "../client/api";
 import { watchBrowserResume } from "../client/browserResume";
 import type { Position, State } from "../client/types";
 import type { createGame } from "../game/createGame";
-import { calculateFieldMovementPause } from '../game/terrain/movementTransition';
+import { createFieldMovementPause } from '../game/terrain/movementTransition';
 const loginIllustration = new URL("../../../slime-assets/assets/ui/login/slime-welcome-v1.png", import.meta.url).href;
 const RESULT_NAMES: Record<string, string> = {
   WIN: "battle.resultWin",
@@ -542,8 +542,7 @@ export function App() {
         reportCompletedSteps(completedStepCount) {
           setWalking({ completed: completedStepCount, total: steps.length, stopping: stopWalking.current });
         },
-        pauseBetweenSteps: completedStepCount => new Promise(resolveMovementPause =>
-          setTimeout(resolveMovementPause, calculateFieldMovementPause(completedStepCount, true))),
+        pauseBetweenSteps: createFieldMovementPause(),
       });
       if (routeCompletionResult.storyEntryGeneration !== null) {
         if (routeCompletionResult.clearFieldSelection) setSelected(null);
@@ -566,7 +565,7 @@ export function App() {
           finally { setTransferPending(false); }
         },
         progress: (completed,total) => setWalking({completed,total,stopping:false}),
-        pause: (currentCompletedSteps,currentHasNextStep) => new Promise(resolve => setTimeout(resolve,calculateFieldMovementPause(currentCompletedSteps,currentHasNextStep))),
+        pause: createFieldMovementPause(),
       });
     } finally { setWalking(null); }
   }

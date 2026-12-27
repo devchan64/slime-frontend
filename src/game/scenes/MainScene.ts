@@ -696,7 +696,13 @@ export class MainScene extends Phaser.Scene {
         const currentArtworkDirection = companionIdle && this.textures.exists(companionIdle.key)
           ? companionIdle.direction : resolveActorArtworkDirection(currentActorKind);
         item.object.setFlipX(resolveActorSpriteMirror(selectedWorldFacing, this.rotation, currentArtworkDirection, isHumanActor));
+        const currentWalkContact = isHumanActor && actorMovementElapsed !== undefined
+          ? item.key.startsWith(BATTLE_MOTION_PREFIX)
+            ? this.battleMotion.walkingContact(item.key.slice(BATTLE_MOTION_PREFIX.length), now)
+            : this.fieldMotion.walkingContact(item.key, now)
+          : undefined;
         updateBoardActorSprite(item.object, selectedScreenFacing, {
+          contact: currentWalkContact,
           rest: actorRestPlayback, movement: actorMovementElapsed, idle: idleActionElapsedTime ?? undefined,
         });
         if (item.key.startsWith(BATTLE_MOTION_PREFIX) && actorMovementElapsed === undefined &&
