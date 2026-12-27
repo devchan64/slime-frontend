@@ -1,7 +1,18 @@
+export const MATERIAL_PROCESSING_METHOD = Object.freeze({
+  smelting: 'smelting',
+  refining: 'refining',
+});
+export const PROCESSING_OUTPUT_KIND = Object.freeze({
+  essence: 'essence',
+  material: 'material',
+});
+const SUPPORTED_PROCESSING_METHODS = Object.values(MATERIAL_PROCESSING_METHOD);
+const UNASSIGNED_CITY_SIZE = 'CITY_SIZE_UNASSIGNED';
+
 const REFINING_STATUS_VALUES = ['IN_PROGRESS', 'READY', 'CLAIMED'];
 function isRefiningInteger(currentNumericValue) { return Number.isSafeInteger(currentNumericValue) && Number(currentNumericValue) >= 0; }
 function validateProcessingMetadata(currentRecipeValue) {
-    if (Object.hasOwn(currentRecipeValue, 'processingMethod') && !['refining', 'smelting'].includes(currentRecipeValue.processingMethod))
+    if (Object.hasOwn(currentRecipeValue, 'processingMethod') && !SUPPORTED_PROCESSING_METHODS.includes(currentRecipeValue.processingMethod))
         throw new Error('가공 방식이 올바르지 않습니다.');
     const currentOutputMaterial = currentRecipeValue.outputMaterial;
     const currentMaterialKeys = Object.keys(currentOutputMaterial);
@@ -17,9 +28,9 @@ function validateProcessingMetadata(currentRecipeValue) {
         throw new Error('가공재 정보 필드가 올바르지 않습니다.');
     if (!currentHasMetadata)
         return; // 이전 v1 응답·계약은 분류를 추측하지 않고 보존한다.
-    if (currentOutputMaterial.materialKind === 'material' && currentOutputMaterial.essenceAttribute === null)
+    if (currentOutputMaterial.materialKind === PROCESSING_OUTPUT_KIND.material && currentOutputMaterial.essenceAttribute === null)
         return;
-    if (currentOutputMaterial.materialKind === 'essence' && typeof currentOutputMaterial.essenceAttribute === 'string'
+    if (currentOutputMaterial.materialKind === PROCESSING_OUTPUT_KIND.essence && typeof currentOutputMaterial.essenceAttribute === 'string'
         && /^[a-z][a-z0-9-]*$/.test(currentOutputMaterial.essenceAttribute) && currentOutputMaterial.name.endsWith('정수'))
         return;
     throw new Error('가공재 종류와 정수 속성이 일치하지 않습니다.');
@@ -65,7 +76,7 @@ export function parseRefiningCatalog(currentResponseValue) {
         || currentResponseValue.grades.some((currentGradeValue) => !['low', 'medium', 'high'].includes(String(currentGradeValue)))
         || new Set(currentResponseValue.grades).size !== currentResponseValue.grades.length
         || (currentResponseValue.available ? currentResponseValue.unavailableReason !== null || !currentResponseValue.grades.length :
-            currentResponseValue.unavailableReason !== 'CITY_SIZE_UNASSIGNED' || currentResponseValue.entries.length || currentResponseValue.grades.length))
+            currentResponseValue.unavailableReason !== UNASSIGNED_CITY_SIZE || currentResponseValue.entries.length || currentResponseValue.grades.length))
         throw new Error('정제 목록이 올바르지 않습니다.');
     const currentRecipeKeys = new Set();
     for (const currentRecipeEntry of currentResponseValue.entries) {

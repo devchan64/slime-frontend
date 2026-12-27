@@ -1,3 +1,4 @@
+import {hasAccessRecordList} from './city-access-summary.mjs';
 import {validateTravelerBarterPayment} from './traveler-barter-validation.mjs';
 
 const PERMIT_RECEIPT_FIELDS = {
@@ -54,8 +55,7 @@ function expectedPermitStatus(currentPermitRecord, currentServerTimestamp) {
 
 // 발급처 이름을 제공하지 않는 이전 목록도 허용하되 제공된 이름은 반드시 검증한다.
 export function validateTravelerPermitSummary(currentSummaryValue, currentServerTimestamp, currentPlayerIdentifier) {
-  if (!currentSummaryValue || Object.keys(currentSummaryValue).join(',') !== 'records'
-      || !Array.isArray(currentSummaryValue.records) || !isPermitTimestamp(currentServerTimestamp)) {
+  if (!hasAccessRecordList(currentSummaryValue) || !isPermitTimestamp(currentServerTimestamp)) {
     throw new Error(INVALID_PERMIT_RESPONSE_MESSAGE);
   }
   const currentInstanceIdentifiers = new Set();

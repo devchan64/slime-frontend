@@ -1,3 +1,4 @@
+export const RANDOM_QUEST_TYPE = 'random';
 import { QUEST_STATUS, QUEST_ACTION, JOURNAL_STATUSES } from './quest-status.mjs';
 import {parseNpcDialogue} from './npc-dialogue-validation.mjs';
 const TIMED_EVENT_ERROR_TEXT='기간 의뢰 응답이 올바르지 않습니다.';
@@ -11,14 +12,14 @@ export function parseTimedEventPage(currentResponseValue){
  const currentProjectedEntries=currentResponseValue.entries.map(currentEntryValue=>{
   if(!currentEntryValue||typeof currentEntryValue!=='object'||!TIMED_EVENT_EXTRA_KEYS.every(currentFieldName=>Object.hasOwn(currentEntryValue,currentFieldName)))throw new Error(TIMED_EVENT_ERROR_TEXT);
   const {offerId:currentOfferIdentifier,type:currentEventKind,periodId:currentPeriodIdentifier,acceptanceEndsAt:currentAcceptanceEnd,deliveryDeadline:currentDeliveryEnd,acceptedAt:currentAcceptedTime,completedAt:currentCompletedTime,...currentBaseEntry}=currentEntryValue;
-  if(!['random','season'].includes(currentEventKind)||typeof currentPeriodIdentifier!=='string'||!/^[a-zA-Z0-9_-]+$/.test(currentPeriodIdentifier)
+  if(![RANDOM_QUEST_TYPE,'season'].includes(currentEventKind)||typeof currentPeriodIdentifier!=='string'||!/^[a-zA-Z0-9_-]+$/.test(currentPeriodIdentifier)
     ||currentOfferIdentifier!==`${currentEventKind}:${currentPeriodIdentifier}:${currentBaseEntry.eventId}`||currentSeenOffers.has(currentOfferIdentifier)
     ||!validTimedEventTimestamp(currentAcceptanceEnd)||!validTimedEventTimestamp(currentDeliveryEnd)
     ||!(currentAcceptedTime===null||validTimedEventTimestamp(currentAcceptedTime)&&currentAcceptedTime<currentAcceptanceEnd)
     ||!(currentCompletedTime===null||validTimedEventTimestamp(currentCompletedTime)&&currentAcceptedTime!==null&&currentCompletedTime>=currentAcceptedTime&&currentCompletedTime<currentDeliveryEnd)
     ||(currentBaseEntry.status===QUEST_STATUS.completed)!==(currentCompletedTime!==null)
     ||([QUEST_STATUS.available,QUEST_STATUS.locked].includes(currentBaseEntry.status))!==(currentAcceptedTime===null)
-    ||currentAcceptedTime!==null&&currentDeliveryEnd!==(currentEventKind==='random'?currentAcceptedTime:currentAcceptanceEnd)+86400
+    ||currentAcceptedTime!==null&&currentDeliveryEnd!==(currentEventKind===RANDOM_QUEST_TYPE?currentAcceptedTime:currentAcceptanceEnd)+86400
     ||currentBaseEntry.status===QUEST_STATUS.expired&&(currentResponseValue.serverTime<currentDeliveryEnd||currentBaseEntry.action!==null||currentBaseEntry.canExecute||currentBaseEntry.blockedReasons?.length)
     ||currentBaseEntry.status===QUEST_STATUS.accepted&&currentResponseValue.serverTime>=currentDeliveryEnd)throw new Error(TIMED_EVENT_ERROR_TEXT);
   currentSeenOffers.add(currentOfferIdentifier);

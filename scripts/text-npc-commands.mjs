@@ -1,8 +1,8 @@
 import { QUEST_ACTION, QUEST_STATUS } from '../src/client/quest-status.mjs';
-import {parseTimedEventPage,validateTimedEventAction} from '../src/client/timed-event-validation.mjs';
+import {RANDOM_QUEST_TYPE, parseTimedEventPage,validateTimedEventAction} from '../src/client/timed-event-validation.mjs';
 import {parseNpcDialogue} from '../src/client/npc-dialogue-validation.mjs';
 import {PLAYER_FIELD_MODE} from './text-player-modes.mjs';
-const RANDOM_QUEST_TYPE = 'random';
+
 
 export const NPC_COMMAND_NAME = 'npc';
 export const QUEST_COMMAND_NAME = 'quest';

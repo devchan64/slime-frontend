@@ -1,3 +1,6 @@
+const EQUIP_ACTION_POINTS = 'equipActionPoints';
+const EQUIPMENT_PREVIEW_FIELDS = [EQUIP_ACTION_POINTS, 'unequipActionPoints'];
+
 export function isRepairCandidate(currentEquipmentItem) {
   return !currentEquipmentItem.equippedSlot && !currentEquipmentItem.reserved
     && currentEquipmentItem.maxDurability > 1 && currentEquipmentItem.currentDurability < currentEquipmentItem.maxDurability;
@@ -56,14 +59,17 @@ export function parseEquipmentInventory(rawEquipmentResponse) {
       throw new Error('장착 슬롯 응답이 올바르지 않습니다.');
     }
   }
-  const currentApFields=['actionPoints','equipActionPoints','unequipActionPoints'];
+  const currentApFields = ['actionPoints', ...EQUIPMENT_PREVIEW_FIELDS];
   if(currentApFields.some(currentFieldName=>currentFieldName in currentInventoryPage)){
     validateEquipmentActionPoints(currentInventoryPage.actionPoints);
-    for(const currentPreviewName of ['equipActionPoints','unequipActionPoints']){
+    for (const currentPreviewName of EQUIPMENT_PREVIEW_FIELDS){
       const currentPreviewRecords=currentInventoryPage[currentPreviewName];
       if(!currentPreviewRecords||typeof currentPreviewRecords!=='object'||Array.isArray(currentPreviewRecords))throw new Error('장비 AP 미리보기가 누락되었습니다.');
       for(const [currentPreviewIdentifier,currentPreviewSummary] of Object.entries(currentPreviewRecords)){
-        if(currentPreviewName==='equipActionPoints'?!inventoryInstanceIdentifiers.has(currentPreviewIdentifier):!Object.hasOwn(currentInventoryPage.slots,currentPreviewIdentifier))throw new Error('장비 AP 미리보기 대상이 목록과 다릅니다.');
+        const matchesPreviewTarget = currentPreviewName === EQUIP_ACTION_POINTS
+          ? inventoryInstanceIdentifiers.has(currentPreviewIdentifier)
+          : Object.hasOwn(currentInventoryPage.slots, currentPreviewIdentifier);
+        if (!matchesPreviewTarget) throw new Error('장비 AP 미리보기 대상이 목록과 다릅니다.');
         validateEquipmentActionPoints(currentPreviewSummary);
       }
     }

@@ -1,16 +1,6 @@
 import {canUseFieldFacility, captureFacilityQuoteContext, matchesFacilityQuoteContext, requireCurrentFacilityQuote} from './text-facility-context.mjs';
 import {refiningFacilityPaths} from '../src/client/workshop-paths.mjs';
-import {validateRefiningClaim,validateRefiningCreation,parseRefiningCatalog,parseRefiningQuote,parseRefiningContracts} from '../src/client/refining-validation.mjs';
-const MATERIAL_PROCESSING_METHOD = Object.freeze({
-  smelting: 'smelting',
-  refining: 'refining',
-});
-const PROCESSING_OUTPUT_KIND = Object.freeze({
-  essence: 'essence',
-  material: 'material',
-});
-
-
+import {MATERIAL_PROCESSING_METHOD, PROCESSING_OUTPUT_KIND, validateRefiningClaim,validateRefiningCreation,parseRefiningCatalog,parseRefiningQuote,parseRefiningContracts} from '../src/client/refining-validation.mjs';
 const PROCESSING_COMMAND_ACTION = {
   facilities:'facilities', catalog:'catalog', contracts:'contracts', quote:'quote', create:'create', claim:'claim',
 };

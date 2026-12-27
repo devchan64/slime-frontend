@@ -1,3 +1,8 @@
+export const REFINING_MISSION_STATUS = Object.freeze({
+  active: 'ACTIVE', cancelled: 'CANCELLED', completed: 'COMPLETED',
+});
+const REFINING_STATUS_VALUES = Object.values(REFINING_MISSION_STATUS);
+
 export const MISSION_REQUEST_ID_PATTERN=/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 function isMissionPositiveInteger(currentNumberValue){return Number.isSafeInteger(currentNumberValue)&&currentNumberValue>0;}
 export function validateMissionRecord(currentMissionRecord,currentPlayerIdentifier){
@@ -5,7 +10,7 @@ export function validateMissionRecord(currentMissionRecord,currentPlayerIdentifi
  const currentMissionDefinition=currentMissionQuote?.definitionSnapshot;
  const currentRefiningQuote=currentMissionQuote?.refining;
  if(!currentMissionRecord||currentMissionRecord.playerId!==currentPlayerIdentifier||!MISSION_REQUEST_ID_PATTERN.test(currentMissionRecord.requestId)
-  ||!['ACTIVE','CANCELLED','COMPLETED'].includes(currentMissionRecord.status)||!Number.isFinite(currentMissionRecord.acceptedAt)||currentMissionRecord.acceptedAt<0
+  ||!REFINING_STATUS_VALUES.includes(currentMissionRecord.status)||!Number.isFinite(currentMissionRecord.acceptedAt)||currentMissionRecord.acceptedAt<0
   ||!currentMissionDefinition||!['missionId','cityId','receiverNpcId','collectionId'].every(currentFieldName=>typeof currentMissionDefinition[currentFieldName]==='string'&&currentMissionDefinition[currentFieldName].trim())
   ||!isMissionPositiveInteger(currentMissionQuote.deposit?.depositP)||!isMissionPositiveInteger(currentMissionQuote.rewardP)
   ||!currentRefiningQuote||!isMissionPositiveInteger(currentRefiningQuote.inputQuantity)||!isMissionPositiveInteger(currentRefiningQuote.outputQuantity)
@@ -14,7 +19,7 @@ export function validateMissionRecord(currentMissionRecord,currentPlayerIdentifi
   ||typeof currentRefiningQuote.outputMaterial.englishName!=='string'||!currentRefiningQuote.outputMaterial.englishName.trim()
   ||currentMissionDefinition.collectionId!==currentRefiningQuote.collectionId||currentMissionDefinition.grade!==currentRefiningQuote.grade
   ||currentMissionDefinition.quantity!==currentRefiningQuote.outputQuantity||currentMissionDefinition.rewardP!==currentMissionQuote.rewardP)throw new Error('정제 임무 기록이 올바르지 않습니다.');
- const currentTerminalField=currentMissionRecord.status==='CANCELLED'?'cancelledAt':currentMissionRecord.status==='COMPLETED'?'completedAt':null;
+ const currentTerminalField=currentMissionRecord.status===REFINING_MISSION_STATUS.cancelled?'cancelledAt':currentMissionRecord.status===REFINING_MISSION_STATUS.completed?'completedAt':null;
  for(const currentFieldName of ['cancelledAt','completedAt']){
   const currentTimestampValue=currentMissionRecord[currentFieldName];
   if(currentFieldName===currentTerminalField?(!Number.isFinite(currentTimestampValue)||currentTimestampValue<currentMissionRecord.acceptedAt):currentTimestampValue!=null)throw new Error('정제 임무 종료 시각이 올바르지 않습니다.');
@@ -53,6 +58,6 @@ function compareMissionValues(currentFirstValue,currentSecondValue){
 }
 export function validateMissionCancellation(currentReceiptValue,currentOriginalRecord,currentPlayerIdentifier){
  const currentReceiptRecord=validateMissionRecord(currentReceiptValue,currentPlayerIdentifier);
- if(currentReceiptRecord.requestId!==currentOriginalRecord.requestId||currentReceiptRecord.status!=='CANCELLED'||currentReceiptRecord.acceptedAt!==currentOriginalRecord.acceptedAt||!compareMissionValues(currentReceiptRecord.quote,currentOriginalRecord.quote))throw new Error('정제 임무 취소 영수증이 요청과 다릅니다.');
+ if(currentReceiptRecord.requestId!==currentOriginalRecord.requestId||currentReceiptRecord.status!==REFINING_MISSION_STATUS.cancelled||currentReceiptRecord.acceptedAt!==currentOriginalRecord.acceptedAt||!compareMissionValues(currentReceiptRecord.quote,currentOriginalRecord.quote))throw new Error('정제 임무 취소 영수증이 요청과 다릅니다.');
  return currentReceiptRecord;
 }

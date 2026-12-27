@@ -1,3 +1,5 @@
+const SUBSTITUTE_HUNT_RESULT = 'substitute_hunt';
+
 export const SUBSTITUTE_HUNT_PATH = '/v1/game/substitute-hunts';
 export const SUBSTITUTE_HUNT_CATALOG_PATH = SUBSTITUTE_HUNT_PATH + '/catalog';
 function requireHuntResponse(currentResponseCondition) {
@@ -38,7 +40,7 @@ function parseSubstituteHuntCatalog(currentResponseValue) {
   return currentResponseValue;
 }
 function parseSubstituteHuntReceipt(currentResponseValue, currentRequestIdentifier, currentEncounterIdentifier) {
-  requireHuntResponse(isHuntRecord(currentResponseValue) && currentResponseValue.ok === true && currentResponseValue.kind === "substitute_hunt" && currentResponseValue.requestId === currentRequestIdentifier);
+  requireHuntResponse(isHuntRecord(currentResponseValue) && currentResponseValue.ok === true && currentResponseValue.kind === SUBSTITUTE_HUNT_RESULT && currentResponseValue.requestId === currentRequestIdentifier);
   const currentResultValue = currentResponseValue.substituteHunt;
   requireHuntResponse(isHuntRecord(currentResultValue));
   validateHuntQuote(currentResultValue);

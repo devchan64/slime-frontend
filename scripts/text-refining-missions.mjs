@@ -1,10 +1,9 @@
-import {MISSION_REQUEST_ID_PATTERN,validateMissionCancellation,validateMissionPage} from '../src/client/refining-mission-validation.mjs';
+import {REFINING_MISSION_STATUS, MISSION_REQUEST_ID_PATTERN,validateMissionCancellation,validateMissionPage} from '../src/client/refining-mission-validation.mjs';
 import {PLAYER_FIELD_MODE} from './text-player-modes.mjs';
 const MISSION_COMMAND_ACTION = Object.freeze({
   list: 'list',
   cancel: 'cancel',
 });
-const ACTIVE_MISSION_STATUS = 'ACTIVE';
 
 const MISSION_STATUS_LABELS={ACTIVE:'진행 중',CANCELLED:'취소',COMPLETED:'완료'};
 const MISSION_GUIDANCE_TEXT='취소하면 담보금은 반환되지 않으며 완료 보수도 지급되지 않습니다. 위탁 물품은 자동 회수되지 않습니다.';
@@ -36,7 +35,7 @@ export async function executeRefiningMissionCommand(currentTextClient,currentCom
  const currentStoredListing=currentTextClient.refiningMissionContext;
  const currentSelectedMission=currentStoredListing?.records.find(currentMissionRecord=>currentMissionRecord.requestId===currentTargetArgument);
  if(!currentSelectedMission||currentStoredListing.context!==captureMissionContext(currentTextClient))throw new Error('현재 상태에서 missions list로 취소 조건과 임무를 먼저 확인하세요.');
- if(currentSelectedMission.status!==ACTIVE_MISSION_STATUS)throw new Error('진행 중인 정제 임무만 취소할 수 있습니다.');
+ if(currentSelectedMission.status!==REFINING_MISSION_STATUS.active)throw new Error('진행 중인 정제 임무만 취소할 수 있습니다.');
  if(currentGameState.me.mode!==PLAYER_FIELD_MODE||currentGameState.battle||currentGameState.reservation)throw new Error('전투·조우를 종료한 뒤 정제 임무를 취소하세요.');
  currentTextClient.refiningMissionContext=null;
  return currentTextClient.command('/v1/game/refining-missions/'+currentTargetArgument+'/cancel',{},()=> '정제 임무를 취소했습니다. '+MISSION_GUIDANCE_TEXT,{

@@ -1,3 +1,7 @@
+const MINERAL_RESOURCE_KIND = 'mineral';
+const MONEY_REWARD_KIND = 'money';
+const MATERIAL_REWARD_KIND = 'material';
+
 /** 거리 0은 현재 칸이다. 사용 여부가 누락된 이전 응답만 거리로 스킬 습득을 판정한다. */
 export function hasExplorationSkill(currentOptionRecord) {
   if (currentOptionRecord.skillAvailable === undefined) return currentOptionRecord.range > 0;
@@ -14,9 +18,9 @@ export function validateExplorationResult(currentResultRecord, currentMapIdentif
     !Number.isFinite(currentResultRecord.nextAttemptAt)||currentResultRecord.nextAttemptAt<0)throw new Error('탐색 결과가 요청과 일치하지 않습니다.');
  const currentRewardRecord=currentResultRecord.reward;
  if(!currentResultRecord.succeeded){if(currentRewardRecord!==null)throw new Error('실패한 탐색에 보상이 있습니다.');}
- else if(currentResourceKind==='mineral'){
-  if(currentRewardRecord?.kind!=='material'||typeof currentRewardRecord.itemId!=='string'||!currentRewardRecord.itemId||!Number.isSafeInteger(currentRewardRecord.quantity)||currentRewardRecord.quantity<1)throw new Error('광물 보상이 올바르지 않습니다.');
- }else if(currentRewardRecord?.kind!=='money'||!Number.isSafeInteger(currentRewardRecord.amountP)||currentRewardRecord.amountP<1)throw new Error('보물 보상이 올바르지 않습니다.');
+ else if(currentResourceKind===MINERAL_RESOURCE_KIND){
+  if(currentRewardRecord?.kind!==MATERIAL_REWARD_KIND||typeof currentRewardRecord.itemId!=='string'||!currentRewardRecord.itemId||!Number.isSafeInteger(currentRewardRecord.quantity)||currentRewardRecord.quantity<1)throw new Error('광물 보상이 올바르지 않습니다.');
+ }else if(currentRewardRecord?.kind!==MONEY_REWARD_KIND||!Number.isSafeInteger(currentRewardRecord.amountP)||currentRewardRecord.amountP<1)throw new Error('보물 보상이 올바르지 않습니다.');
  return currentResultRecord;
 }
 
@@ -24,8 +28,8 @@ export function describeExplorationReward(currentResultRecord,currentBagItems,cu
  if(!['ko','en'].includes(currentLocaleCode))throw new Error('지원하지 않는 탐색 표시 언어입니다.');
  const currentRewardRecord=currentResultRecord.reward;
  if(!currentResultRecord.succeeded)return '';
- if(currentRewardRecord.kind==='money')return `${currentRewardRecord.amountP}P`;
- const currentMaterialRecord=currentBagItems?.find(currentBagItem=>currentBagItem.kind==='material'&&currentBagItem.id===currentRewardRecord.itemId);
+ if(currentRewardRecord.kind===MONEY_REWARD_KIND)return `${currentRewardRecord.amountP}P`;
+ const currentMaterialRecord=currentBagItems?.find(currentBagItem=>currentBagItem.kind===MATERIAL_REWARD_KIND&&currentBagItem.id===currentRewardRecord.itemId);
  const currentMaterialName=currentMaterialRecord?.nameTranslations?.[currentLocaleCode];
  if(typeof currentMaterialName!=='string'||!currentMaterialName.trim())throw new Error('탐색 보상 재료의 표시 이름이 없습니다.');
  return `${currentMaterialName} × ${currentRewardRecord.quantity}`;
