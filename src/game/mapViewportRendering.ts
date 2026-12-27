@@ -1,6 +1,8 @@
 import type Phaser from 'phaser';
 
-let currentMapViewportStatus:'active'|'suspended'|'unmounted'='unmounted';
+import {MAP_VIEWPORT_STATUS} from './viewportStatus';
+
+let currentMapViewportStatus: typeof MAP_VIEWPORT_STATUS[keyof typeof MAP_VIEWPORT_STATUS] = MAP_VIEWPORT_STATUS.unmounted;
 const viewportStatusListeners=new Set<()=>void>();
 export function readMapViewportStatus(){return currentMapViewportStatus;}
 export function subscribeMapViewportStatus(currentStatusListener:()=>void){viewportStatusListeners.add(currentStatusListener);return ()=>{viewportStatusListeners.delete(currentStatusListener);};}
@@ -18,12 +20,12 @@ export function observeMapViewportRendering(currentMapElement:HTMLElement,curren
   const originalInputEnabled=currentGameInstance.input.enabled;
   function applyViewportVisibility(currentNextVisible:boolean){
     currentViewportVisible=currentNextVisible;
-    currentMapElement.dataset.viewportRendering=currentNextVisible?'active':'suspended';
-    currentMapStage.dataset.viewportRendering=currentNextVisible?'active':'suspended';
+    currentMapElement.dataset.viewportRendering=currentNextVisible?MAP_VIEWPORT_STATUS.active:MAP_VIEWPORT_STATUS.suspended;
+    currentMapStage.dataset.viewportRendering=currentNextVisible?MAP_VIEWPORT_STATUS.active:MAP_VIEWPORT_STATUS.suspended;
     currentMapStage.inert=currentNextVisible?originalStageInert:true;
     currentGameInstance.input.enabled=currentNextVisible?originalInputEnabled:false;
     if(!currentNextVisible)currentGameInstance.canvas.dispatchEvent(new Event('pointercancel'));
-    publishMapViewportStatus(currentNextVisible?'active':'suspended');
+    publishMapViewportStatus(currentNextVisible?MAP_VIEWPORT_STATUS.active:MAP_VIEWPORT_STATUS.suspended);
   }
   applyViewportVisibility(false);
   const currentViewportObserver=new IntersectionObserver(currentViewportEntries=>{
@@ -36,9 +38,9 @@ export function observeMapViewportRendering(currentMapElement:HTMLElement,curren
   },{threshold:0});
   // postBoot에서 설정하므로 Phaser가 아래 함수를 메인 루프에 바인딩한다.
   currentGameInstance.step=function(currentFrameTime:number,currentFrameDelta:number){
-    if(currentViewportVisible){originalGameStep.call(currentGameInstance,currentFrameTime,currentFrameDelta);if(currentMapViewportStatus!=='active')applyViewportVisibility(true);}
+    if(currentViewportVisible){originalGameStep.call(currentGameInstance,currentFrameTime,currentFrameDelta);if(currentMapViewportStatus!==MAP_VIEWPORT_STATUS.active)applyViewportVisibility(true);}
     else currentGameInstance.headlessStep(currentFrameTime,currentFrameDelta);
   };
   currentViewportObserver.observe(currentMapElement);
-  return ()=>{currentViewportObserver.disconnect();currentGameInstance.step=originalGameStep;delete currentMapElement.dataset.viewportRendering;delete currentMapStage.dataset.viewportRendering;currentMapStage.inert=originalStageInert;currentGameInstance.input.enabled=originalInputEnabled;publishMapViewportStatus('unmounted');};
+  return ()=>{currentViewportObserver.disconnect();currentGameInstance.step=originalGameStep;delete currentMapElement.dataset.viewportRendering;delete currentMapStage.dataset.viewportRendering;currentMapStage.inert=originalStageInert;currentGameInstance.input.enabled=originalInputEnabled;publishMapViewportStatus(MAP_VIEWPORT_STATUS.unmounted);};
 }

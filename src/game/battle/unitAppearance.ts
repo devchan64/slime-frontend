@@ -1,31 +1,46 @@
 import type {Unit} from '../../client/types';
+import {BATTLE_ACTION_TYPE} from '../../client/gameContract';
+import {ACTOR_APPEARANCE_ID, GUILD_NOVICE_ROLE, BATTLE_UNIT_SIDE} from '../../client/actorContract';
+import {BATTLE_PRESENTATION_MOTION} from './motionContract';
+const ATTACK_SKILL_ID = {
+  longswordCut: 'longsword_cut', longswordHarassingCut: 'longsword_harassing_cut',
+  longswordGapThrust: 'longsword_gap_thrust', spearThrust: 'spear_thrust',
+  longswordStrongStrike: 'longsword_strong_strike', longswordPushKick: 'longsword_push_kick',
+} as const;
+
 
 // 플레이어와 동행자의 기존 전투 기록에는 별도 외형이 없다.
 export function battleMonsterAppearance(unit?:Unit){
-  return unit && (unit.monsterTypeId || (unit.appearance && unit.appearance!=='human')) ? unit : undefined;
+  return unit && (unit.monsterTypeId || (unit.appearance && unit.appearance!==ACTOR_APPEARANCE_ID.human)) ? unit : undefined;
 }
 
 export function battleAttackMotion(kind:string,result:{action:string;actionId?:string;presentationMotion?:string;healing?:number}){
-  if(result.presentationMotion==='support'||result.healing!==undefined)return 'none';
-  if(kind!=='human')return 'monster';
-  if(result.action==='SKILL' && result.presentationMotion!=='ranged' &&
-    (result.actionId==='longsword_cut'||result.presentationMotion==='slash'))return 'slash';
-  if(result.action==='SKILL' && result.actionId==='longsword_harassing_cut' && result.presentationMotion!=='ranged')return 'rising-slash';
-  if(result.action==='SKILL' && (result.actionId==='longsword_gap_thrust'||result.actionId==='spear_thrust'||result.presentationMotion==='thrust') && result.presentationMotion!=='ranged')return 'thrust';
-  if(result.action==='SKILL' && (result.actionId==='longsword_strong_strike'||result.presentationMotion==='strong-strike') && result.presentationMotion!=='ranged')return 'strong-strike';
-  if(result.action==='SKILL' && (result.presentationMotion==='heavy-slash'||result.presentationMotion==='rising-slash'))return result.presentationMotion;
-  if(result.action==='SKILL' && result.presentationMotion!=='ranged' &&
-    (result.actionId==='longsword_push_kick'||result.presentationMotion==='push-kick'))return 'push-kick';
-  return result.action==='ATTACK'&&result.presentationMotion!=='ranged'?'slash':'none';
+  const {action, actionId, presentationMotion} = result;
+  const motion = BATTLE_PRESENTATION_MOTION;
+  if (presentationMotion === motion.support || result.healing !== undefined) return motion.none;
+  if (kind !== ACTOR_APPEARANCE_ID.human) return motion.monster;
+  if (presentationMotion === motion.ranged) return motion.none;
+  if (action === BATTLE_ACTION_TYPE.attack) return motion.slash;
+  if (action !== BATTLE_ACTION_TYPE.skill) return motion.none;
+
+  // 구형 기록에 스킬 ID와 연출 정보가 함께 있으면 기존 시트 선택 순서를 유지한다.
+  if (actionId === ATTACK_SKILL_ID.longswordCut || presentationMotion === motion.slash) return motion.slash;
+  if (actionId === ATTACK_SKILL_ID.longswordHarassingCut) return motion.risingSlash;
+  if (actionId === ATTACK_SKILL_ID.longswordGapThrust || actionId === ATTACK_SKILL_ID.spearThrust
+      || presentationMotion === motion.thrust) return motion.thrust;
+  if (actionId === ATTACK_SKILL_ID.longswordStrongStrike || presentationMotion === motion.strongStrike) return motion.strongStrike;
+  if (presentationMotion === motion.heavySlash || presentationMotion === motion.risingSlash) return presentationMotion;
+  if (actionId === ATTACK_SKILL_ID.longswordPushKick || presentationMotion === motion.pushKick) return motion.pushKick;
+  return motion.none;
 }
 
 // 외형이 없는 이전 관전 응답에서만 기존 기본 시트를 사용한다.
 export function battleCompanionId(unit:Pick<Unit,'storyCompanion'|'npcRole'>){
-  return unit.npcRole==='guildNovice'?'guild-novice':unit.storyCompanion;
+  return unit.npcRole===GUILD_NOVICE_ROLE?'guild-novice':unit.storyCompanion;
 }
 
 export function spectatorActorKind(unit:Pick<Unit,'monsterTypeId'|'appearance'|'side'|'storyCompanion'|'npcRole'>){
-  return unit.monsterTypeId || unit.appearance || (unit.side==='enemy' && !battleCompanionId(unit)?'slime':'human');
+  return unit.monsterTypeId || unit.appearance || (unit.side===BATTLE_UNIT_SIDE.enemy && !battleCompanionId(unit) ? ACTOR_APPEARANCE_ID.slime : ACTOR_APPEARANCE_ID.human);
 }
 
 // 인덱스가 없는 이전 응답에서는 같은 이름의 유닛이 여럿이면 강조하지 않는다.

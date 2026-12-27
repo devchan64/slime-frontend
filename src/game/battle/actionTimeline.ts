@@ -1,5 +1,8 @@
 import type {Battle, Unit} from '../../client/types';
 import type {PresentationHitMarker, PresentationHitResult} from '@slime/engine/battle/actionTimeline';
+import {BATTLE_UNIT_SIDE} from '../../client/actorContract';
+import {BATTLE_HIT_OUTCOME} from './motionContract';
+
 export * from '@slime/engine/battle/actionTimeline';
 
 /** 정산 전 마지막 화면에 관찰한 전투의 확정 타격만 연결한다. */
@@ -58,8 +61,8 @@ export class BattleActionTimeline {
       const currentTargetSnapshot=this.previousUnitRecords.get(currentResultRecord.targetId)??currentUnitRecords.get(currentResultRecord.targetId);
       if(!currentActorSnapshot||!currentTargetSnapshot)throw Error('전투 액션의 행동자 또는 대상이 없습니다.');
       if(this.pendingActionEntries.length>=ACTION_QUEUE_CAPACITY)throw Error('전투 액션 연출 대기열 한도를 초과했습니다.');
-      this.pendingActionEntries.push({executionIdentifier:currentResultRecord.executionId?`${currentSessionIdentity}:${currentResultRecord.executionId}`:`${currentBattleIdentity}:${offset+currentLogIndex}`,actorSnapshot:{...currentActorSnapshot},targetSnapshot:{...currentTargetSnapshot,hp:previousTargetHealth.get(currentTargetSnapshot.id) ?? currentTargetSnapshot.hp},resultRecord:currentResultRecord,playbackSpeedMultiplier:currentBattleState.units.some(currentUnitRecord=>currentUnitRecord.side==='ally'&&currentUnitRecord.automaticPlay===true)?AUTOMATIC_PRESENTATION_SPEED_MULTIPLIER:1});
-      if (currentTargetSnapshot.side === 'ally' && currentResultRecord.targetHp !== undefined)
+      this.pendingActionEntries.push({executionIdentifier:currentResultRecord.executionId?`${currentSessionIdentity}:${currentResultRecord.executionId}`:`${currentBattleIdentity}:${offset+currentLogIndex}`,actorSnapshot:{...currentActorSnapshot},targetSnapshot:{...currentTargetSnapshot,hp:previousTargetHealth.get(currentTargetSnapshot.id) ?? currentTargetSnapshot.hp},resultRecord:currentResultRecord,playbackSpeedMultiplier:currentBattleState.units.some(currentUnitRecord=>currentUnitRecord.side===BATTLE_UNIT_SIDE.ally&&currentUnitRecord.automaticPlay===true)?AUTOMATIC_PRESENTATION_SPEED_MULTIPLIER:1});
+      if (currentTargetSnapshot.side === BATTLE_UNIT_SIDE.ally && currentResultRecord.targetHp !== undefined)
         previousTargetHealth.set(currentTargetSnapshot.id,currentResultRecord.targetHp);
     }
     this.observedActionCount=total;this.previousUnitRecords=currentUnitRecords;
@@ -75,7 +78,7 @@ export function resolveHitHealthChange(currentActionEntry:BattleActionEntry, act
   const {targetSnapshot:hitTargetUnit,resultRecord:hitActionRecord}=currentActionEntry;
   const {hp:previousHitPoints,maxHp:maximumHitPoints}=hitTargetUnit;
   const remainingHitPoints=hitActionRecord.targetHp;
-  if (hitTargetUnit.side !== 'ally' || remainingHitPoints === undefined ||
+  if (hitTargetUnit.side !== BATTLE_UNIT_SIDE.ally || remainingHitPoints === undefined ||
       ![previousHitPoints,remainingHitPoints,maximumHitPoints].every(Number.isFinite) ||
       remainingHitPoints < 0 || remainingHitPoints >= previousHitPoints || previousHitPoints > maximumHitPoints ||
       !actionHitMarkers[currentHitIndex]?.result.damage || actionHitMarkers[currentHitIndex].result.visualOnly ||
@@ -88,9 +91,9 @@ export type BattleResultPart = {kind:'label'|'damage'|'healing'; value:string};
 export function formatPresentationHitResult(result:PresentationHitResult):BattleResultPart[] {
   const parts:BattleResultPart[] = [];
   const outcome = result.outcome;
-  if (outcome === 'guarded' || outcome === 'miss' || outcome === 'immune') {
+  if (outcome === BATTLE_HIT_OUTCOME.guarded || outcome === BATTLE_HIT_OUTCOME.miss || outcome === BATTLE_HIT_OUTCOME.immune) {
     parts.push({kind:'label', value:{guarded:'battle.resultGuarded',miss:'battle.resultMiss',immune:'battle.resultImmune'}[outcome]});
-    if (outcome !== 'guarded') return parts;
+    if (outcome !== BATTLE_HIT_OUTCOME.guarded) return parts;
   }
   if (result.damage !== undefined) parts.push({kind:'damage', value:String(result.damage)});
   if (result.healing !== undefined) parts.push({kind:'healing', value:'+' + result.healing});

@@ -8,8 +8,19 @@ import {getMonsterHurtDuration,MONSTER_ATTACK_ASSETS,MONSTER_HURT_ASSETS,MONSTER
 import {BATTLE_PRESENTATION_DEFINITION as settings} from './actionDefinitions';
 import {prepareBattlePlayback,shouldPlayBattleHurt} from './actionTimeline';
 import {battleAttackMotion} from './unitAppearance';
+import {ACTOR_APPEARANCE_ID} from '../../client/actorContract';
+import {ACTOR_CLIP_ACTION} from '../animation/clipContract';
+import {BATTLE_PRESENTATION_MOTION} from './motionContract';
+const playerAttackSheets = new Map<string, typeof HUMAN_SLASH_ASSET>([
+  [BATTLE_PRESENTATION_MOTION.strongStrike, HUMAN_STRONG_STRIKE_ASSET],
+  [BATTLE_PRESENTATION_MOTION.thrust, HUMAN_THRUST_ASSET],
+  [BATTLE_PRESENTATION_MOTION.risingSlash, HUMAN_RISING_SLASH_ASSET],
+  [BATTLE_PRESENTATION_MOTION.heavySlash, HUMAN_HEAVY_SLASH_ASSET],
+  [BATTLE_PRESENTATION_MOTION.pushKick, HUMAN_PUSH_KICK_ASSET],
+]);
 
-const HUMAN_ACTOR_KIND='human';
+
+const HUMAN_ACTOR_KIND = ACTOR_APPEARANCE_ID.human;
 
 type Companion=ReturnType<typeof companionPresentationSheets>;
 
@@ -21,11 +32,7 @@ function humanHurtSheet(companion:Companion){
 export function battleActionSheets(kind:IdleActorKind,companion:Companion,monster=battleMonsterKind(kind),
   result?:Parameters<typeof battleAttackMotion>[1]){
   const motion=result&&battleAttackMotion(kind,result);
-  const playerAttack=motion==='strong-strike'?HUMAN_STRONG_STRIKE_ASSET:
-    motion==='thrust'?HUMAN_THRUST_ASSET:
-    motion==='rising-slash'?HUMAN_RISING_SLASH_ASSET:
-    motion==='heavy-slash'?HUMAN_HEAVY_SLASH_ASSET:
-    motion==='push-kick'?HUMAN_PUSH_KICK_ASSET:HUMAN_SLASH_ASSET;
+  const playerAttack = (motion && playerAttackSheets.get(motion)) ?? HUMAN_SLASH_ASSET;
   const standby=companion?.idle??BOARD_IDLE_ASSETS[kind];
   return {
     standby,
@@ -41,10 +48,10 @@ export function planActionSheets(kind:IdleActorKind,companion:Companion,targetKi
   available:(key:string)=>boolean=()=>true,monster=battleMonsterKind(kind),targetCompanion?:Companion){
   const sheets=battleActionSheets(kind,companion,monster,result);
   const motion=battleAttackMotion(kind,result);
-  const attack=motion!=='none' && sheets.attack && available(sheets.attack.key)?sheets.attack:undefined;
+  const attack=motion!==BATTLE_PRESENTATION_MOTION.none && sheets.attack && available(sheets.attack.key)?sheets.attack:undefined;
   const clip=attack && (companion?.attack?.clip??attack.animation.data.clips[0]);
-  const fallback=companion?.idle.clip??sheets.standby.animation.data.clips.find(entry=>entry.action==='idle')??sheets.standby.animation.data.clips[0];
-  const support=result.presentationMotion==='support'||result.healing!==undefined;
+  const fallback=companion?.idle.clip??sheets.standby.animation.data.clips.find(entry=>entry.action===ACTOR_CLIP_ACTION.idle)??sheets.standby.animation.data.clips[0];
+  const support=result.presentationMotion===BATTLE_PRESENTATION_MOTION.support||result.healing!==undefined;
   const effectDuration=support
     ?settings.healingEffectDurationMs:settings.effectDurationMs;
   const targetHurtSheet=targetKind===HUMAN_ACTOR_KIND?humanHurtSheet(targetCompanion):undefined;
@@ -58,7 +65,7 @@ export function planActionSheets(kind:IdleActorKind,companion:Companion,targetKi
   const hurtDuration=hasHurtReaction?targetHurtDuration:0;
   const plan=prepareBattlePlayback({
     frameDurations:(clip??fallback).frames.map(frame=>frame.durationMs),
-    hasAttackClip:!!clip,humanSlash:motion==='slash'&&!!attack,
+    hasAttackClip:!!clip,humanSlash:motion===BATTLE_PRESENTATION_MOTION.slash&&!!attack,
     supportWithoutAttack:support,
     contactFrameIndex:clip&&attack?firstHitMarkerFrame(attack.animation.data,clip.clipId):undefined,
     contactFrameIndices:clip&&attack?hitMarkerFrames(attack.animation.data,clip.clipId):[],

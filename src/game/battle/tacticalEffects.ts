@@ -6,6 +6,9 @@ import {TERRAIN_DEPTH} from '../terrain/elevation';
 import {actorSize} from '../terrain/sizes';
 import {battleMonsterAppearance} from './unitAppearance';
 import atlas from '../../../../slime-assets/assets/ui/battle/tactical-effects-main.png';
+import {BATTLE_UNIT_SIDE} from '../../client/actorContract';
+const TACTICAL_MOVE_MODE = 'move';
+
 
 const key=(p:Position)=>p.column+','+p.row;
 type Settings={mode:string;range:boolean;marker:boolean;rings:boolean;glow:boolean;speed:number};
@@ -66,14 +69,14 @@ export function paintTacticalEffects(scene:MainScene,b:Battle,settings:Settings,
   const animations:((time:number,pixel:number)=>void)[]=[];
   const sprite=(x:number,y:number,index:number,z:number,width:number,height=width)=>
     scene.add.image(x,y,sheet,index).setDepth(z).setDisplaySize(width,height).setAlpha(0.83);
-  const route=selected && settings.mode==='move'?plan.paths.get(key(selected)):undefined;
+  const route=selected && settings.mode===TACTICAL_MOVE_MODE?plan.paths.get(key(selected)):undefined;
   const arrival=route && b.tactics.moves.find(move=>key(move.position)===key(selected!));
-  const reachable=settings.mode==='move'?new Set(plan.paths.keys()):new Set(plan.range.map(key));
+  const reachable=settings.mode===TACTICAL_MOVE_MODE?new Set(plan.paths.keys()):new Set(plan.range.map(key));
   if (arrival?.maxReachableSteps !== undefined) reachable.delete(key(arrival.position));
   const impact=plan.impact??[];
   const cells=new Map<string,Position>();
   for(const cell of [...plan.range,...impact,...(arrival?.attackRange??[])])cells.set(key(cell),cell);
-  if(settings.mode==='move')for(const path of plan.paths.values()){
+  if(settings.mode===TACTICAL_MOVE_MODE)for(const path of plan.paths.values()){
     const end=path[path.length-1];
     if(end)cells.set(key(end),end);
   }
@@ -158,9 +161,9 @@ export function paintTacticalEffects(scene:MainScene,b:Battle,settings:Settings,
     });
   }
   const candidates=arrival?b.units.filter(u=>arrival.attacks.some(a=>a.targetId===u.id)):
-    settings.mode==='move'?[]:plan.candidates;
+    settings.mode===TACTICAL_MOVE_MODE?[]:plan.candidates;
   for(const unit of b.units){
-    const active=unit===plan.actor, chosen=unit===selectedUnit, ally=unit.side==='ally';
+    const active=unit===plan.actor, chosen=unit===selectedUnit, ally=unit.side===BATTLE_UNIT_SIDE.ally;
     if(!chosen && !candidates.includes(unit))continue;
     const foot=placement(unit.position,battleMonsterAppearance(unit));
     const size=actorSize(battleMonsterAppearance(unit));

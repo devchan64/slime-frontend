@@ -1,6 +1,8 @@
 import type Phaser from 'phaser';
 import scenery from '../terrain/scenery.asset-list.yaml';
-import {depotRoom} from './battleBackgroundSelection.mjs';
+import {DEPOT_ROOM_KIND, depotRoom} from './battleBackgroundSelection.mjs';
+
+
 
 type Room = NonNullable<ReturnType<typeof depotRoom>>;
 const cargo = [scenery.town_delivery_crates_v1, scenery.town_salt_barrels_v1,
@@ -29,7 +31,7 @@ export function depotTerrain(scene:Phaser.Scene,room:Room,columns:number,rows:nu
   const height=(columns+rows+16)*24;
   const canvas=scene.textures.createCanvas(key,width,height)!;
   const ctx=canvas.context;
-  const warm=room==='passage';
+  const warm=room===DEPOT_ROOM_KIND.passage;
   const x=(c:number,r:number)=>width/2+48*(c-r-(columns-rows)/2);
   const y=(c:number,r:number)=>height/2+24*(c+r-(columns+rows)/2);
   ctx.fillStyle=warm?'#513625':'#42383b';

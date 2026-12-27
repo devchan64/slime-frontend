@@ -24,9 +24,15 @@ import {BattleResultOverlay} from './battleResultOverlay';
 import type {Battle,Unit} from '../../client/types';
 import {BOARD_IDLE_ASSETS,createActorIdleImage,type IdleActorKind} from '../animation/idleActors';
 import {actorSize} from '../terrain/sizes';
+import {MAP_VIEWPORT_STATUS} from '../viewportStatus';
 import {readMapViewportStatus} from '../mapViewportRendering';
 import {BattleActionTimeline,hasPresentationPlaybackCompleted,type PresentationHitMarker,type BattleActionEntry,type SpriteHitGeometry} from './actionTimeline';
 import {initializeBattleActionSettings,readBattleActionSettings,publishBattleActionBusy,subscribeBattleActionSettings,subscribeBattleActionSkip} from './actionSettings';
+import {ACTIVE_BATTLE_STATUS} from '../../client/gameContract';
+import {ACTOR_APPEARANCE_ID, BATTLE_UNIT_SIDE} from '../../client/actorContract';
+import {ACTOR_CLIP_ACTION} from '../animation/clipContract';
+import {BATTLE_HIT_OUTCOME, BATTLE_PRESENTATION_MOTION} from './motionContract';
+
 
 const PRESENTATION_LAYER_DEPTH=9000000;
 const PRESENTATION_HEIGHT_RATIO=BATTLE_PRESENTATION_DEFINITION.heightViewportRatio;
@@ -64,7 +70,7 @@ export class BattleActionPresentation {
   synchronizePresentationState(currentBattleState:Battle|null,currentSessionIdentity:string){
     const currentNextBattleIdentity=currentBattleState?`${currentSessionIdentity}:${currentBattleState.id}`:'';
     if(currentNextBattleIdentity!==this.currentSessionBattleIdentity){this.skipActionPresentation();this.currentActionTimeline.clearActionTimeline();this.currentSessionBattleIdentity=currentNextBattleIdentity;}
-    if(!currentBattleState||currentBattleState.status!=='ACTIVE'){this.skipActionPresentation();this.currentActionTimeline.clearActionTimeline();return;}
+    if(!currentBattleState||currentBattleState.status!==ACTIVE_BATTLE_STATUS){this.skipActionPresentation();this.currentActionTimeline.clearActionTimeline();return;}
     // 생략한 로그도 기준점에 반영해 재생을 다시 켰을 때 밀린 공격이 나오지 않게 한다.
     const {enabled, skippedBattleId}=readBattleActionSettings();
     try{
@@ -118,19 +124,19 @@ export class BattleActionPresentation {
       const currentBaseHeight=currentViewport.baseHeight;
       const currentGroundPosition=currentViewOrigin.y+currentViewport.ground;
       const currentBackgroundTextureKey = this.readBackgroundTextureKey();
-      const currentHealingAction=currentActionEntry.resultRecord.presentationMotion==='support'||currentActionEntry.resultRecord.healing!==undefined;
+      const currentHealingAction=currentActionEntry.resultRecord.presentationMotion===BATTLE_PRESENTATION_MOTION.support||currentActionEntry.resultRecord.healing!==undefined;
       const currentStage=createBattleStage(this.currentRenderScene,{backgroundKey:currentBackgroundTextureKey,effectKey:currentHealingAction?BATTLE_HEALING_TEXTURE_KEY:BATTLE_IMPACT_TEXTURE_KEY,origin:currentViewOrigin,width:currentViewWidth,height:currentViewHeight,backgroundHeight:currentViewport.backgroundHeight,depth:PRESENTATION_LAYER_DEPTH});
       const currentActorObjects=currentActorUnits.map((currentUnitRecord,currentActorIndex)=>{
         const currentActorKind=this.resolvePresentationKind(currentUnitRecord);
         const currentDisplayHeight=currentBaseHeight*presentationHeightRatios[currentActorIndex];
         const currentBasePositionX=currentViewOrigin.x+currentViewWidth*(currentActorUnits.length===1?0.5:currentActorIndex===0?0.34:0.66);
         const currentRenderImage=createActorIdleImage(this.currentRenderScene,currentActorKind,{x:currentBasePositionX,y:currentGroundPosition},currentDisplayHeight,'down_left',currentUnitRecord.id).setDepth(PRESENTATION_LAYER_DEPTH+2);
-        const companion=currentActorKind==='human'?companionPresentationSheets(battleCompanionId(currentUnitRecord)):undefined;
+        const companion=currentActorKind===ACTOR_APPEARANCE_ID.human?companionPresentationSheets(battleCompanionId(currentUnitRecord)):undefined;
         const sheetId=combatSheetId(currentActorKind,currentUnitRecord.sizeClass);
-        const currentReadyAsset=currentActorKind==='human'?companion?.idle??HUMAN_READY_ASSET:MONSTER_READY_ASSETS[sheetId];
+        const currentReadyAsset=currentActorKind===ACTOR_APPEARANCE_ID.human?companion?.idle??HUMAN_READY_ASSET:MONSTER_READY_ASSETS[sheetId];
         if(currentReadyAsset){
           if(!this.currentRenderScene.textures.exists(currentReadyAsset.key))throw Error('전투 준비 시트가 로드되지 않았습니다: '+currentActorKind);
-          if(currentActorKind==='human'){
+          if(currentActorKind===ACTOR_APPEARANCE_ID.human){
             renderBattleActorFrame(currentRenderImage,currentReadyAsset,0,{x:currentBasePositionX,y:currentGroundPosition,scale:battleSheetScale(currentDisplayHeight,companion?.idle.bodyHeight??HUMAN_READY_BODY_HEIGHT),mirror:false});
           }else{
             if(!updateMonsterActionFrame(currentRenderImage,currentReadyAsset as NonNullable<typeof MONSTER_READY_ASSETS[string]>,0))throw Error('전투 준비 시트를 표시하지 못했습니다: '+currentActorKind);
@@ -139,7 +145,7 @@ export class BattleActionPresentation {
         }
         // 사용자 지정: 왼쪽 객체는 오른쪽, 오른쪽 객체는 왼쪽을 바라본다.
         const currentSameSide=currentActorUnits.every(currentOtherUnit=>currentOtherUnit.side===currentUnitRecord.side);
-        const currentFacesRight=currentActorUnits.length===1?currentUnitRecord.side==='ally':currentSameSide?currentActorIndex===0:currentUnitRecord.side==='ally';
+        const currentFacesRight=currentActorUnits.length===1?currentUnitRecord.side===BATTLE_UNIT_SIDE.ally:currentSameSide?currentActorIndex===0:currentUnitRecord.side===BATTLE_UNIT_SIDE.ally;
         currentRenderImage.setFlipX(shouldMirrorPresentationActor(companion?.idle.direction??resolveActorArtworkDirection(currentActorKind),currentFacesRight));
         const currentActorLabel=currentUnitRecord.id===this.readSessionPlayerId()?null:createBattleActorLabel(this.currentRenderScene,{x:currentBasePositionX,ground:currentGroundPosition,baseHeight:currentBaseHeight,text:currentUnitRecord.name,side:currentUnitRecord.side,zoom:currentMainCamera.zoom,depth:PRESENTATION_LAYER_DEPTH+4});
         const currentIdleAsset=currentReadyAsset ?? BOARD_IDLE_ASSETS[currentActorKind];
@@ -179,7 +185,7 @@ export class BattleActionPresentation {
       this.playbackPausedAt=null;
     }
     try{
-      if(document.hidden||readMapViewportStatus()==='suspended'||!readBattleActionSettings().enabled){this.skipActionPresentation('hidden-or-disabled');return;}
+      if(document.hidden||readMapViewportStatus()===MAP_VIEWPORT_STATUS.suspended||!readBattleActionSettings().enabled){this.skipActionPresentation('hidden-or-disabled');return;}
       this.battleResultOverlay.update(currentRenderTimestamp);
       if (!this.activeActionExecution) {
         const pending = this.currentActionTimeline.pendingActionEntries;
@@ -225,7 +231,7 @@ export class BattleActionPresentation {
         const companion=currentActorObject.companion;
         const {idle:currentIdleAsset,attack:currentAttackAsset,hurt:currentHurtAsset}=battleActionSheets(currentActorObject.actorKind,companion,currentActorObject.sheetId,currentActorIndex===0?currentExecution.actionEntry.resultRecord:undefined);
         const currentAvailable=(asset:typeof currentAttackAsset)=>asset&&this.currentRenderScene.textures.exists(asset.key)?asset:undefined;
-        const {x:currentPosition,playback:currentPlayback}=sampleBattleCombatant({active:true,position:{baseX:currentActorObject.basePositionX,direction:currentAttackDirection,actorIndex:currentActorIndex,elapsed:currentClipElapsed,firstHitTime:currentExecution.hitTimes[0],lastHitTime:currentLastMarker,reactionElapsed:currentReactionElapsed,reactionInitial:currentExecution.reactionInitialOffset,reactionPeak:currentExecution.reactionPeakOffset,bodyHeight:currentActorObject.displayHeight,approachDistance:currentExecution.actorApproachDistance,preparationRatio:BATTLE_PRESENTATION_DEFINITION.preparationBodyRatio,attackRatio:BATTLE_PRESENTATION_DEFINITION.attackBodyRatio,reactionRiseMs:BATTLE_PRESENTATION_DEFINITION.reactionRiseMs,recoveryMs:ACTION_RECOVERY_DURATION,melee:currentPresentationMotion==='melee'},playback:{isAttacker:currentActorIndex===0,isTarget:currentActorIndex===currentExecution.actorObjects.length-1&&currentExecution.actorObjects.length>1&&currentReactionResult!==undefined,attackActive:currentClock.attackActive,clipElapsed:currentClipElapsed,attackElapsed:currentClock.attackElapsed,reactionElapsed:currentReactionElapsed,hurtDuration:currentExecution.hurtDuration,outcome:currentHitOutcome}});
+        const {x:currentPosition,playback:currentPlayback}=sampleBattleCombatant({active:true,position:{baseX:currentActorObject.basePositionX,direction:currentAttackDirection,actorIndex:currentActorIndex,elapsed:currentClipElapsed,firstHitTime:currentExecution.hitTimes[0],lastHitTime:currentLastMarker,reactionElapsed:currentReactionElapsed,reactionInitial:currentExecution.reactionInitialOffset,reactionPeak:currentExecution.reactionPeakOffset,bodyHeight:currentActorObject.displayHeight,approachDistance:currentExecution.actorApproachDistance,preparationRatio:BATTLE_PRESENTATION_DEFINITION.preparationBodyRatio,attackRatio:BATTLE_PRESENTATION_DEFINITION.attackBodyRatio,reactionRiseMs:BATTLE_PRESENTATION_DEFINITION.reactionRiseMs,recoveryMs:ACTION_RECOVERY_DURATION,melee:currentPresentationMotion===BATTLE_PRESENTATION_MOTION.melee},playback:{isAttacker:currentActorIndex===0,isTarget:currentActorIndex===currentExecution.actorObjects.length-1&&currentExecution.actorObjects.length>1&&currentReactionResult!==undefined,attackActive:currentClock.attackActive,clipElapsed:currentClipElapsed,attackElapsed:currentClock.attackElapsed,reactionElapsed:currentReactionElapsed,hurtDuration:currentExecution.hurtDuration,outcome:currentHitOutcome}});
         currentRenderActors.push({image:currentActorImage,label:currentActorObject.actorNameLabel,shadows:currentExecution.shadowGraphics,sheets:{idle:currentIdleAsset,attack:currentAvailable(currentAttackAsset),hurt:currentAvailable(currentHurtAsset)},playback:currentPlayback,x:currentPosition,y:currentActorObject.basePositionY,bodyHeight:currentActorObject.displayHeight,mirror:currentActorImage.flipX,style:selection=>{
           const sheet=selection.sheet.key===HUMAN_HURT_ASSET.key?HUMAN_HURT_ASSET:companion?.[selection.action];
           if(sheet){
@@ -233,18 +239,18 @@ export class BattleActionPresentation {
           }
           const scale=selection.sheet.key===HUMAN_READY_ASSET.key?battleSheetScale(currentActorObject.displayHeight,HUMAN_READY_BODY_HEIGHT):calculateBattleActorSheetScale({actorKind:currentActorObject.sheetId,action:selection.action,version:selection.sheet.animation.data.version,bodyHeight:currentActorObject.displayHeight,baseScale:currentActorImage.getData('battleBaseScale'),playerAttackBodyHeight:humanAttackHeight(selection.sheet.key)});
           const currentShadowActorKind=currentActorObject.sheetId;
-          const url=selection.sheet.key===HUMAN_READY_ASSET.key?HUMAN_READY_ASSET.url:selection.action==='attack'&&currentActorObject.actorKind!=='human'?MONSTER_ATTACK_ASSETS[currentShadowActorKind]?.url():selection.action==='hurt'?MONSTER_HURT_ASSETS[currentShadowActorKind]?.url():MONSTER_READY_ASSETS[currentShadowActorKind]?.url() ?? BOARD_IDLE_ASSETS[currentActorObject.actorKind].url;
+          const url=selection.sheet.key===HUMAN_READY_ASSET.key?HUMAN_READY_ASSET.url:selection.action===ACTOR_CLIP_ACTION.attack&&currentActorObject.actorKind!==ACTOR_APPEARANCE_ID.human?MONSTER_ATTACK_ASSETS[currentShadowActorKind]?.url():selection.action===ACTOR_CLIP_ACTION.hurt?MONSTER_HURT_ASSETS[currentShadowActorKind]?.url():MONSTER_READY_ASSETS[currentShadowActorKind]?.url() ?? BOARD_IDLE_ASSETS[currentActorObject.actorKind].url;
           return {scale,shadow:resolveBattleSpriteShadow(url ?? BOARD_IDLE_ASSETS[currentActorObject.actorKind].url)};
         }});
       }
       const currentTargetActor=currentExecution.actorObjects[currentExecution.actorObjects.length-1];
       // 피격 시트는 대기 시트의 픽셀 맵과 다르므로 프레임과 앵커에서 효과 위치를 계산한다.
-      const currentEffectVisible=currentReactionElapsed<currentExecution.effectDuration&&currentHitOutcome!=='miss'&&currentHitOutcome!=='immune';
-      const {hit:{geometry:currentFrameGeometry,point:currentHitPosition}}=renderBattleSceneFrame({actors:currentRenderActors,targetGeometry:currentTargetActor.hitGeometry,effect:currentExecution.effectImage,effectState:{visible:currentEffectVisible && currentHitOutcome !== 'guarded',elapsed:currentReactionElapsed,duration:currentExecution.effectDuration,healing:currentPresentationMotion==='support',referenceHeight:currentExecution.effectReferenceHeight}});
+      const currentEffectVisible=currentReactionElapsed<currentExecution.effectDuration&&currentHitOutcome!==BATTLE_HIT_OUTCOME.miss&&currentHitOutcome!==BATTLE_HIT_OUTCOME.immune;
+      const {hit:{geometry:currentFrameGeometry,point:currentHitPosition}}=renderBattleSceneFrame({actors:currentRenderActors,targetGeometry:currentTargetActor.hitGeometry,effect:currentExecution.effectImage,effectState:{visible:currentEffectVisible && currentHitOutcome !== BATTLE_HIT_OUTCOME.guarded,elapsed:currentReactionElapsed,duration:currentExecution.effectDuration,healing:currentPresentationMotion===BATTLE_PRESENTATION_MOTION.support,referenceHeight:currentExecution.effectReferenceHeight}});
       // 방패는 자동전투 배속과 무관하게 실제 표시 시각부터 유지한다.
-      if (currentCrossedHits.length) this.shieldStartedAt = currentHitOutcome === 'guarded' ? currentRenderTimestamp : -Infinity;
+      if (currentCrossedHits.length) this.shieldStartedAt = currentHitOutcome === BATTLE_HIT_OUTCOME.guarded ? currentRenderTimestamp : -Infinity;
       const shieldProgress = (currentRenderTimestamp - this.shieldStartedAt) / guardDuration;
-      const showShield = shieldProgress < 1 && currentHitOutcome === 'guarded';
+      const showShield = shieldProgress < 1 && currentHitOutcome === BATTLE_HIT_OUTCOME.guarded;
       if (showShield) {
         drawGuardImpact(currentExecution.effectGraphics, currentHitPosition.x, currentHitPosition.y,
           currentTargetActor.displayHeight, shieldProgress);
@@ -260,7 +266,7 @@ export class BattleActionPresentation {
           resolveHitHealthChange(currentExecution.actionEntry,currentExecution.hitMarkers,hitIndex));
       }
       if(showShield)this.currentRenderScene.game.canvas.dataset.battleEffect='guard';
-      else if(currentEffectVisible && currentHitOutcome!=='guarded')this.currentRenderScene.game.canvas.dataset.battleEffect=currentPresentationMotion==='support'?'healing':'impact';
+      else if(currentEffectVisible && currentHitOutcome!==BATTLE_HIT_OUTCOME.guarded)this.currentRenderScene.game.canvas.dataset.battleEffect=currentPresentationMotion===BATTLE_PRESENTATION_MOTION.support?'healing':'impact';
       else delete this.currentRenderScene.game.canvas.dataset.battleEffect;
       if(currentRenderTimestamp >= this.resultVisibleUntil && hasPresentationPlaybackCompleted(currentElapsedTime,currentExecution.totalDuration,currentReactionElapsed,ACTION_RECOVERY_DURATION,currentExecution.effectDuration,currentExecution.hurtDuration)){this.finishActionPresentation();return;}
       this.currentRenderScene.game.canvas.dataset.battleAction=currentExecution.actionEntry.executionIdentifier;

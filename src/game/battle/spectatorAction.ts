@@ -23,6 +23,12 @@ import {humanAttackHeight} from '../animation/humanSlash';
 import {frontDistances} from '../animation/ledger.generated';
 import {hurtMarkerOffset} from '../animation/cellAnimation';
 import {sampleActorSpriteFrame,type ActorSpriteSheet} from '@slime/engine/actor/actorSpriteEngine';
+import {ACTOR_APPEARANCE_ID, BATTLE_UNIT_SIDE} from '../../client/actorContract';
+import {ACTOR_CLIP_ACTION} from '../animation/clipContract';
+import {BATTLE_HIT_OUTCOME, BATTLE_PRESENTATION_MOTION, isSpectatorMeleeMotion} from './motionContract';
+const IMAGE_LOAD_WAITING = 'waiting';
+const IMAGE_LOAD_FAILED = 'failed';
+
 
 type Snapshot=NonNullable<State['spectating']>;
 export type PublicPresentation=NonNullable<Snapshot['actions'][number]['presentation']>&{action:string};
@@ -43,16 +49,16 @@ export function createSpectatorRenderer(context:CanvasRenderingContext2D,mapId:s
     const kind=battleMonsterKind(spectatorActorKind(unit));
     const combat=combatActorKind(kind);
     const actorKind=(Object.hasOwn(BOARD_IDLE_ASSETS,combat)?combat:'slime') as IdleActorKind;
-    const companion=kind==='human'?companionPresentationSheets(battleCompanionId(unit)):undefined;
+    const companion=kind===ACTOR_APPEARANCE_ID.human?companionPresentationSheets(battleCompanionId(unit)):undefined;
     const sheetId=combatSheetId(actorKind,unit.sizeClass);
     const sheets=battleActionSheets(actorKind,companion,sheetId,scene && {action:scene.action,presentationMotion:scene.motion});
-    const profileId=resolveStoryActorId(kind==='human'?battleCompanionId(unit):kind);
-    const defaultSizeRatio=actorSize(kind==='human'?undefined:unit).scale;
+    const profileId=resolveStoryActorId(kind===ACTOR_APPEARANCE_ID.human?battleCompanionId(unit):kind);
+    const defaultSizeRatio=actorSize(kind===ACTOR_APPEARANCE_ID.human?undefined:unit).scale;
     const mirror=shouldMirrorPresentationActor(companion?.idle.direction??resolveActorArtworkDirection(actorKind),facesRight);
     const idle=sheets.idle.animation.data;
     const scale=(action:'idle'|'attack'|'hurt',version:string,frameHeight:number)=>spectatorSpriteScale({
       kind,profileId,sheetId,defaultSizeRatio,readyVersion:idle.version,referenceHeight:baseHeight,frameHeight:spectatorCombatFrameHeight(sheetId,action,frameHeight),standingFrameHeight:idle.frames[0].rect.height,action,version,
-      companionBodyHeight:action==='hurt'&&sheets.hurt&&'bodyHeight' in sheets.hurt?sheets.hurt.bodyHeight:companion?.[action]?.bodyHeight,
+      companionBodyHeight:action===ACTOR_CLIP_ACTION.hurt&&sheets.hurt&&'bodyHeight' in sheets.hurt?sheets.hurt.bodyHeight:companion?.[action]?.bodyHeight,
       humanIdleHeight:HUMAN_READY_BODY_HEIGHT,humanAttackHeight:humanAttackHeight(sheets.attack?.key),
     });
     function bounds(){
@@ -67,11 +73,11 @@ export function createSpectatorRenderer(context:CanvasRenderingContext2D,mapId:s
     const actor=snapshot.units[scene.actorIndex],target=snapshot.units[scene.targetIndex];
     if(!actor||!target)throw Error('관전 대상이 없습니다.');
     const units=actor===target?[actor]:[actor,target];
-    const people=units.map((unit,index)=>participant(unit,units.length===2&&actor.side===target.side?index===0:unit.side==='ally',index===0?scene:undefined));
+    const people=units.map((unit,index)=>participant(unit,units.length===2&&actor.side===target.side?index===0:unit.side===BATTLE_UNIT_SIDE.ally,index===0?scene:undefined));
     const plan=planActionSheets(people[0].actorKind,people[0].companion,people[1]?.actorKind,
       {action:scene.action,presentationMotion:scene.motion,...publicHitResults(scene)},undefined,people[0].sheetId,people[1]?.companion);
     if(plan.totalDuration>settings.maximumDurationMs)throw Error('관전 연출 재생 한도 초과');
-    const effect=load(scene.motion==='support'?BATTLE_HEALING_SOURCE_URL:BATTLE_IMPACT_SOURCE_URL);
+    const effect=load(scene.motion===BATTLE_PRESENTATION_MOTION.support?BATTLE_HEALING_SOURCE_URL:BATTLE_IMPACT_SOURCE_URL);
     const images=[background,effect,...people.map(person=>imageFor(person.sheets.idle))];
     if(plan.attack)images.push(imageFor(plan.attack));
     const targetHurtSheet=plan.hurtDuration>0?people[1]?.sheets.hurt:undefined;
@@ -84,8 +90,8 @@ export function createSpectatorRenderer(context:CanvasRenderingContext2D,mapId:s
     return function draw(now:number){
       if(started===undefined){
         const status=sceneReadiness(images,now-queued,settings.maximumDurationMs);
-        if(status==='waiting')return 'waiting';
-        if(status==='failed')throw Error('관전 연출 이미지 로드 실패');
+        if(status===IMAGE_LOAD_WAITING)return 'waiting';
+        if(status===IMAGE_LOAD_FAILED)throw Error('관전 연출 이미지 로드 실패');
         layout=calculateBattleComposition({width,baseHeight,contactBodyGapRatio:settings.contactBodyGapRatio,
           initialGapViewportRatio:settings.initialGapViewportRatio,actors:people.map(person=>person.bounds())});
         if(targetHurtSheet)sheetGeometry(targetHurtSheet);
@@ -120,12 +126,12 @@ export function createSpectatorRenderer(context:CanvasRenderingContext2D,mapId:s
           firstHitTime:plan.hitTimes[0],lastHitTime:plan.lastHitTime,reactionElapsed,reactionInitial:reaction.initial,
           reactionPeak:reaction.peak,bodyHeight:person.bodyHeight*layout.scale,approachDistance:layout.approachDistance,
           preparationRatio:settings.preparationBodyRatio,attackRatio:settings.attackBodyRatio,reactionRiseMs:settings.reactionRiseMs,
-          recoveryMs:settings.recoveryDurationMs,melee:scene.motion==='melee'||scene.motion==='slash'||scene.motion==='push-kick'||scene.motion==='heavy-slash'||scene.motion==='rising-slash'||scene.motion==='thrust'||scene.motion==='strong-strike'},
+          recoveryMs:settings.recoveryDurationMs,melee:isSpectatorMeleeMotion(scene.motion)},
           playback:{isAttacker:index===0,isTarget:index===1&&!!result,attackActive:clock.attackActive,clipElapsed:clock.clipElapsed,
             attackElapsed:clock.attackElapsed,reactionElapsed,hurtDuration:plan.hurtDuration,outcome:result?.outcome}});
         const {action,sheet,time}=selectBattleActorSheet(person.sheets,playback);
         const data=sheet.animation.data;
-        const offset=action==='hurt'?hurtMarkerOffset(data,sheet.clipId??data.clips[0].clipId):0;
+        const offset=action===ACTOR_CLIP_ACTION.hurt?hurtMarkerOffset(data,sheet.clipId??data.clips[0].clipId):0;
         const {rect,anchor,frameId}=sampleActorSpriteFrame(sheet,time+offset);
         const scale=person.scale(action,data.version,rect.height)*layout.scale;
         const image=imageFor(person.sheets[action]!);
@@ -146,11 +152,11 @@ export function createSpectatorRenderer(context:CanvasRenderingContext2D,mapId:s
           hit=bounds?transformSpriteHitPoint(bounds,{x,y:ground,scale,rotation:0,flipped:person.mirror}):{x,y:ground-bodyHeight/2};
         }
       }
-      if(result?.outcome==='guarded'){
+      if(result?.outcome===BATTLE_HIT_OUTCOME.guarded){
         if(reactionElapsed<guardDuration)drawShield(context,hit,bodyHeight,reactionElapsed);
-      }else if(reactionElapsed<plan.effectDuration && result?.outcome!=='miss' && result?.outcome!=='immune'){
+      }else if(reactionElapsed<plan.effectDuration && result?.outcome!==BATTLE_HIT_OUTCOME.miss && result?.outcome!==BATTLE_HIT_OUTCOME.immune){
         const {height:size,y,alpha}=battleEffectFrame({y:hit.y,bodyHeight,referenceHeight:baseHeight,
-          elapsed:reactionElapsed,duration:plan.effectDuration,healing:scene.motion==='support'});
+          elapsed:reactionElapsed,duration:plan.effectDuration,healing:scene.motion===BATTLE_PRESENTATION_MOTION.support});
         context.save();
         context.globalAlpha=alpha;
         context.drawImage(effect,hit.x-size/2,y-size/2,size,size);

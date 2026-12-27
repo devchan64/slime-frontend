@@ -1,3 +1,6 @@
+const PRESENTATION_DISABLED_VALUE = 'off';
+const PRESENTATION_ENABLED_VALUE = 'on';
+
 const BATTLE_PRESENTATION_STORAGE_KEY='slime.battle-action-presentation.v1';
 const battleSettingsListeners=new Set<()=>void>();
 let currentPresentationEnabled=true;
@@ -10,13 +13,13 @@ export function subscribeBattleActionSettings(currentChangeListener:()=>void){ba
 function publishBattleActionSettings(){battleSettingsListeners.forEach(currentChangeListener=>currentChangeListener());}
 export function initializeBattleActionSettings(){
   if(currentSettingsInitialized)return;currentSettingsInitialized=true;
-  try{const currentStoredValue=localStorage.getItem(BATTLE_PRESENTATION_STORAGE_KEY);if(currentStoredValue!==null&&!['on','off'].includes(currentStoredValue))throw Error('잘못된 전투 연출 설정');currentPresentationEnabled=currentStoredValue!=='off';}catch{currentStorageFailure=true;}
+  try{const currentStoredValue=localStorage.getItem(BATTLE_PRESENTATION_STORAGE_KEY);if(currentStoredValue!==null&&![PRESENTATION_ENABLED_VALUE,PRESENTATION_DISABLED_VALUE].includes(currentStoredValue))throw Error('잘못된 전투 연출 설정');currentPresentationEnabled=currentStoredValue!==PRESENTATION_DISABLED_VALUE;}catch{currentStorageFailure=true;}
   publishBattleActionSettings();
 }
 export function saveBattleActionSettings(currentNextEnabled:boolean){
   skippedBattleId=undefined;
   currentPresentationEnabled=currentNextEnabled;
-  try{localStorage.setItem(BATTLE_PRESENTATION_STORAGE_KEY,currentNextEnabled?'on':'off');currentStorageFailure=false;}catch{currentStorageFailure=true;}
+  try{localStorage.setItem(BATTLE_PRESENTATION_STORAGE_KEY,currentNextEnabled?PRESENTATION_ENABLED_VALUE:PRESENTATION_DISABLED_VALUE);currentStorageFailure=false;}catch{currentStorageFailure=true;}
   publishBattleActionSettings();
 }
 export function publishBattleActionBusy(currentNextBusy:boolean){if(currentPresentationBusy===currentNextBusy)return;currentPresentationBusy=currentNextBusy;publishBattleActionSettings();}
