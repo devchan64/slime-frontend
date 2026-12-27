@@ -6,7 +6,7 @@ import {resolveBorrowedLoanSource, PARTY_CANDIDATE_SOURCE} from '../src/client/p
 import {requestCognitoTokens, RetryableTokenError} from '../src/client/cognito-tokens.mjs';
 import {executeDeveloperCommand} from './text-developer-commands.mjs';
 import {executeDirectMessageCommand} from './text-direct-messages.mjs';
-import {validateProductionBagItem} from '../src/client/production-bag-validation.mjs';
+import {BAG_ITEM_KIND, PRODUCTION_BATCH_PREFIX, hasValidBagGrade, isBagItemKind, validateProductionBagItem} from '../src/client/production-bag-validation.mjs';
 import {executeRefiningMissionCommand} from './text-refining-missions.mjs';
 import {validateExplorationResult,describeExplorationReward} from '../src/client/exploration-result.mjs';
 import {isHealthDepleted} from '../src/client/health-state.mjs';
@@ -506,7 +506,8 @@ export class TextClient {
       return formatPlayerBag(this.state.me.bag)+'\n'+formatTravelerPermitSummary(this.state.me.travelerPermitSummary,this.state.serverTime,this.state.me.id);
     }
     if (name === 'first-aid' || name === 'use-item') {
-      const currentFirstAidBatch=args[0]?.replace(/^production-batch:/,'');
+      const currentFirstAidBatch = args[0]?.startsWith(PRODUCTION_BATCH_PREFIX)
+        ? args[0].slice(PRODUCTION_BATCH_PREFIX.length) : args[0];
       if(name==='first-aid'){
         if(args.length>1||(args.length===1&&!/^[A-Za-z0-9_-]{1,60}$/.test(currentFirstAidBatch)))throw new Error('first-aid [배치ID]로 입력하세요.');
       }else arity(1);
@@ -781,18 +782,16 @@ export function formatPlayerBag(receivedPlayerBag) {
   const renderedBagLines = receivedPlayerBag.items.map(receivedBagItem => {
     if (!receivedBagItem || typeof receivedBagItem.id !== 'string' || !receivedBagItem.id
         || typeof receivedBagItem.name !== 'string' || !receivedBagItem.name
-        || !['material', 'consumable', 'collection', 'refined_material'].includes(receivedBagItem.kind)
+        || !isBagItemKind(receivedBagItem.kind)
         || !Number.isSafeInteger(receivedBagItem.quantity) || receivedBagItem.quantity < 1
         || seenBagIdentifiers.has(receivedBagItem.id)) throw new Error(invalidBagMessage);
-    if (receivedBagItem.kind === 'refined_material'
-        ? !['low', 'medium', 'high'].includes(receivedBagItem.grade)
-        : receivedBagItem.grade !== undefined) throw new Error(invalidBagMessage);
+    if (!hasValidBagGrade(receivedBagItem)) throw new Error(invalidBagMessage);
     validateProductionBagItem(receivedBagItem);
     seenBagIdentifiers.add(receivedBagItem.id);
     let renderedUseCommand = '';
     if (receivedBagItem.useAction !== undefined) {
       const receivedUseAction = receivedBagItem.useAction;
-      if (receivedBagItem.kind !== 'consumable' || !receivedUseAction
+      if (receivedBagItem.kind !== BAG_ITEM_KIND.consumable || !receivedUseAction
           || !Number.isSafeInteger(receivedUseAction.consumedOnSuccess) || receivedUseAction.consumedOnSuccess < 1) throw new Error(invalidBagMessage);
       let renderedItemEffect = '';
       if (receivedUseAction.type === 'RESTORE_HP') {

@@ -1,11 +1,8 @@
+import {BAG_ITEM_KIND} from './production-bag-validation.mjs';
 import type {EquipmentInstanceEntry} from './equipment';
 import type {BagInventoryPage} from './bag';
 
 type Supply = BagInventoryPage['bag']['items'][number];
-const REFINED = 'refined_material';
-const MATERIAL = 'material';
-const COLLECTION = 'collection';
-
 // 생산 배치도 같은 품목의 설명을 사용한다. 새 품목은 원문을 보존한다.
 const englishDescriptions = new Map(Object.entries({
   'trail-biscuit': 'A hard-baked biscuit for the road.',
@@ -40,9 +37,9 @@ export function inventoryDescription(item: Supply | EquipmentInstanceEntry, loca
   const translated = id && englishDescriptions.get(id);
   if (translated) return translated;
   if ('kind' in item) {
-    if (item.kind === REFINED) return 'Refined material for crafting.';
-    if (item.kind === COLLECTION) return 'A monster drop that can be processed into crafting materials.';
-    if (item.kind === MATERIAL) return 'A material used in crafting.';
+    if (item.kind === BAG_ITEM_KIND.refined) return 'Refined material for crafting.';
+    if (item.kind === BAG_ITEM_KIND.collection) return 'A monster drop that can be processed into crafting materials.';
+    if (item.kind === BAG_ITEM_KIND.material) return 'A material used in crafting.';
   }
   return item.description;
 }

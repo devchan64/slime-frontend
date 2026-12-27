@@ -1,4 +1,4 @@
-import {validateProductionBagItem} from './production-bag-validation.mjs';
+import {BAG_ITEM_KIND, hasValidBagGrade, isBagItemKind, validateProductionBagItem} from './production-bag-validation.mjs';
 import {validateTravelerPermitSummary, type TravelerPermitSummary} from './travelerPermits';
 import type { State } from './types';
 import { parseEquipmentInventory, type EquipmentInventoryPage } from './equipment';
@@ -20,7 +20,7 @@ export function parseBagInventory(currentResponseValue: unknown, currentPlayerId
       currentInventoryPage.serverTime, currentPlayerIdentifier).records.length;
   }
   for (const currentMaterialEntry of currentBagSummary.items) {
-    if (!currentMaterialEntry || !['material','consumable','collection','refined_material'].includes(currentMaterialEntry.kind) || typeof currentMaterialEntry.id !== 'string'
+    if (!currentMaterialEntry || !isBagItemKind(currentMaterialEntry.kind) || typeof currentMaterialEntry.id !== 'string'
         || !currentMaterialEntry.id || currentMaterialIdentifiers.has(currentMaterialEntry.id)
         || !Number.isSafeInteger(currentMaterialEntry.quantity) || currentMaterialEntry.quantity < 1
         || typeof currentMaterialEntry.nameTranslations?.ko !== 'string' || typeof currentMaterialEntry.nameTranslations?.en !== 'string'
@@ -28,10 +28,10 @@ export function parseBagInventory(currentResponseValue: unknown, currentPlayerId
         || !(currentMaterialEntry.weightG === null || Number.isSafeInteger(currentMaterialEntry.weightG) && currentMaterialEntry.weightG >= 0)) {
       throw new Error('가방 재료 응답이 올바르지 않습니다.');
     }
-    if (currentMaterialEntry.kind === 'refined_material' ? !['low','medium','high'].includes(currentMaterialEntry.grade ?? '') : currentMaterialEntry.grade !== undefined) throw new Error('정제 재료 등급이 올바르지 않습니다.');
+    if (!hasValidBagGrade(currentMaterialEntry)) throw new Error('정제 재료 등급이 올바르지 않습니다.');
     validateProductionBagItem(currentMaterialEntry);
     currentMaterialIdentifiers.add(currentMaterialEntry.id);
-    if (currentMaterialEntry.useAction !== undefined && (currentMaterialEntry.kind !== 'consumable'
+    if (currentMaterialEntry.useAction !== undefined && (currentMaterialEntry.kind !== BAG_ITEM_KIND.consumable
         || !currentMaterialEntry.useAction || !['RESTORE_HP','PLACE_MARKER'].includes(currentMaterialEntry.useAction.type)
         || (currentMaterialEntry.useAction.type === 'RESTORE_HP' && (!Number.isSafeInteger(currentMaterialEntry.useAction.restorationHp) || currentMaterialEntry.useAction.restorationHp < 1))
         || (currentMaterialEntry.useAction.type === 'PLACE_MARKER' && (!['ROUTE','LIGHT'].includes(currentMaterialEntry.useAction.markerKind)

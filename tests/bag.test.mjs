@@ -160,3 +160,24 @@ test('영어 가방은 생산 배치와 장비의 품목 설명을 표시하고 
   assert.match(inventoryDescription({definitionId:'iron-longsword'},'en'),/sword/);
   assert.match(inventoryDescription({kind:'refined_material',id:'sample'},'en'),/Refined/);
 });
+
+test('화면과 텍스트 가방은 같은 품목 종류와 정제 등급 조합만 허용한다', async () => {
+  const {formatPlayerBag} = await import('../scripts/text-client-core.mjs');
+  for (const [itemKindValue, refiningGradeValue, expectedAcceptance] of [
+    ['refined_material', 'low', true], ['refined_material', 'medium', true], ['refined_material', 'high', true],
+    ['refined_material', undefined, false], ['refined_material', 'unknown', false],
+    ['material', null, false], ['unknown', undefined, false], ['collection', undefined, true],
+  ]) {
+    const currentBagResponse = createBagResponse();
+    const currentBagItem = currentBagResponse.bag.items[0];
+    Object.assign(currentBagItem, {name:'재료', kind:itemKindValue, grade:refiningGradeValue});
+    const renderTextBag = () => formatPlayerBag({items:[currentBagItem]});
+    if (expectedAcceptance) {
+      assert.equal(parseBagInventory(currentBagResponse), currentBagResponse);
+      assert.match(renderTextBag(), /재료/);
+    } else {
+      assert.throws(() => parseBagInventory(currentBagResponse));
+      assert.throws(renderTextBag, /가방/);
+    }
+  }
+});
