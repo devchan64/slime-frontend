@@ -24,7 +24,8 @@ const registeredMonsterSheet20=sheets['assets/sprites/monsters/registered/sand-s
 const registeredMonsterSheet21=sheets['assets/sprites/monsters/registered/serk/idle-v1/sheet.animation.json'];
 const registeredMonsterSheet22=sheets['assets/sprites/monsters/registered/serk/walk-v1/sheet.animation.json'];
 const registeredMonsterSheet23=sheets['assets/sprites/monsters/registered/slime/idle-v1/sheet.animation.json'];
-const registeredMonsterSheet24=sheets['assets/sprites/monsters/registered/stone-crab/idle-v1/sheet.animation.json'];
+const registeredMonsterSheet24=sheets['assets/sprites/monsters/registered/spore-snail/idle-main/sheet.animation.json'];
+const registeredMonsterSheet25=sheets['assets/sprites/monsters/registered/stone-crab/idle-v1/sheet.animation.json'];
 export const registeredMonsterSheets = [
   {id:'ash-fox',action:'idle',folder:'idle-v1',meta:registeredMonsterSheet0,urlIndex:0},
   {id:'beast-elder',action:'idle',folder:'idle-v1',meta:registeredMonsterSheet1,urlIndex:1},
@@ -50,7 +51,8 @@ export const registeredMonsterSheets = [
   {id:'serk',action:'idle',folder:'idle-v1',meta:registeredMonsterSheet21,urlIndex:21},
   {id:'serk',action:'walk',folder:'walk-v1',meta:registeredMonsterSheet22,urlIndex:22},
   {id:'slime',action:'idle',folder:'idle-v1',meta:registeredMonsterSheet23,urlIndex:23},
-  {id:'stone-crab',action:'idle',folder:'idle-v1',meta:registeredMonsterSheet24,urlIndex:24},
+  {id:'spore-snail',action:'idle',folder:'idle-main',meta:registeredMonsterSheet24,urlIndex:24},
+  {id:'stone-crab',action:'idle',folder:'idle-v1',meta:registeredMonsterSheet25,urlIndex:25},
 ] as const;
 export const registeredFieldUrls = [
   ()=>new URL('../../../../slime-assets/assets/sprites/monsters/registered/ash-fox/idle-v1/sheet.png',import.meta.url).href,
@@ -77,5 +79,6 @@ export const registeredFieldUrls = [
   ()=>new URL('../../../../slime-assets/assets/sprites/monsters/registered/serk/idle-v1/sheet.png',import.meta.url).href,
   ()=>new URL('../../../../slime-assets/assets/sprites/monsters/registered/serk/walk-v1/sheet.png',import.meta.url).href,
   ()=>new URL('../../../../slime-assets/assets/sprites/monsters/registered/slime/idle-v1/sheet.png',import.meta.url).href,
+  ()=>new URL('../../../../slime-assets/assets/sprites/monsters/registered/spore-snail/idle-main/sheet.png',import.meta.url).href,
   ()=>new URL('../../../../slime-assets/assets/sprites/monsters/registered/stone-crab/idle-v1/sheet.png',import.meta.url).href,
 ] as const;

@@ -2209,3 +2209,9 @@ files:
 - path: assets/characters/ep02-intake/animations/walk/walk-main.animation.json
   source_path: assets/characters/ep02-intake/animations/walk/walk-main.animation.json
   sha256: 066ba40ec01adacf0536c7978522a7abfe9b1622a57f504488636ae064dbbc0a
+- path: assets/monsters/registered/spore-snail/idle-main/sheet.png
+  source_path: assets/sprites/monsters/registered/spore-snail/idle-main/sheet.png
+  sha256: ea91ab6daed00da4efa7b2b3ccb21746f2a37488220f84cce5380a191dba24f5
+- path: assets/monsters/registered/spore-snail/idle-main/sheet.animation.json
+  source_path: assets/sprites/monsters/registered/spore-snail/idle-main/sheet.animation.json
+  sha256: 1a4b96eec39b66ecd7cada3c712b97bb20b47376cce0fe6764c8dd8280368180
