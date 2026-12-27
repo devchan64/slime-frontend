@@ -1,4 +1,5 @@
 import {REQUEST_TIMEOUT_NOTICE, isValidPlayerSession, matchesSelectedPlayerSession, requiresSessionLoginForCode} from './player-session-contract.mjs';
+import {ConnectionRecoveryTrace, CONNECTION_RECOVERY_STAGE} from './connectionRecovery';
 import {chatSessionKey} from './chatSession';
 import {GAME_API_PATH, GAME_ERROR_CODE, PLAYER_GAME_MODE} from './gameContract';
 import {PARCEL_NOTICE_PATH} from './parcel-notice.mjs';
@@ -129,6 +130,16 @@ export class Client {
   }
   private socket: WebSocket | null = null;
   private connectionAttempt = 0;
+  private serverRestartPending = false;
+  private connectionRecoveryTrace = new ConnectionRecoveryTrace();
+
+  recordInputRecoveryComplete() {
+    this.connectionRecoveryTrace.recordConnectionStage(CONNECTION_RECOVERY_STAGE.unlocked);
+  }
+
+  private currentRecoveryNotice() {
+    return this.serverRestartPending ? RESTART_NOTICE : RECONNECT_NOTICE;
+  }
   private sessionRevision = 0;
   private stopActivity: (() => void) | null = null;
   private stopped = true;
@@ -407,7 +418,7 @@ export class Client {
     this.reconnectTimer=null;
     this.stopActivity?.();this.stopActivity=null;
     this.disconnectChat();
-    this.onStatus(false,RECONNECT_NOTICE);
+    this.onStatus(false,this.currentRecoveryNotice());
     const request=(async () => {
       if (!await this.refreshTokens() || this.stopped || revision!==this.sessionRevision) return;
       await this.connect();
@@ -473,6 +484,11 @@ export class Client {
       if (this.isBehindHead() || !canRepeatSelection(path, body, selected, this.state, {requireNewVersion:false}))
         throw new ApiError(STALE_STATE, selectionChanged[getLocale()], 409, selectionChanged);
     }
+    // 연결 교체 후에는 이전 소켓에서 시작한 명령을 새 연결에 다시 제출하지 않는다.
+    const commandConnectionAttempt = this.connectionAttempt;
+    const commandOriginSocket = this.socket;
+    const commandConnectionUnchanged = () => commandConnectionAttempt === this.connectionAttempt &&
+      commandOriginSocket === this.socket;
     const before = this.state;
     const payload = {
       ...body,
@@ -496,7 +512,7 @@ export class Client {
           assertCurrent();
           if (staleSelection && state.me.id !== before.me.id) throw new LocalizedError('network.sessionChanged');
           this.accept(state);
-          if (staleSelection && this.state === state && canRepeatSelection(path, body, before, state)) {
+          if (staleSelection && commandConnectionUnchanged() && this.state === state && canRepeatSelection(path, body, before, state)) {
             assertCurrent();
             const retried = await this.request(path, {...payload, expectedVersion: state.me.version})
               .catch(error => { assertCurrent(); throw selectionError(error); });
@@ -508,7 +524,8 @@ export class Client {
         }
         throw e;
       }
-      // API 오류 응답이 없는 예외는 동일 ID와 버전으로 한 번만 반복한다.
+      if (!commandConnectionUnchanged()) throw e;
+      // 같은 연결에서만 동일 ID와 버전으로 한 번 재확인한다.
       result = await this.request(path, payload);
     }
     assertCurrent();
@@ -518,12 +535,18 @@ export class Client {
   async connect() {
     if (this.stopped) return;
     const attempt=++this.connectionAttempt;
+    let ticketRequestStart: number | undefined;
+    const connectionTraceLog = this.connectionRecoveryTrace;
     if (this.reconnectTimer !== null) clearTimeout(this.reconnectTimer);
     this.reconnectTimer=null;
     try {
       if (this.refreshPending && !await this.refreshTokens()) return;
       if (this.stopped || attempt!==this.connectionAttempt) return;
+      ticketRequestStart = performance.now();
+      connectionTraceLog.beginConnectionAttempt();
       const { ticket, resumeSupported, ackSupported } = await this.request(REALTIME_TICKET_PATH, {});
+      connectionTraceLog.recordConnectionStage(CONNECTION_RECOVERY_STAGE.ticket, ticketRequestStart);
+      ticketRequestStart = undefined;
       if (this.stopped || attempt!==this.connectionAttempt) return;
       this.releaseRealtimeSocket();
       const url = new URL(`${API_BASE}/v1/realtime`, location.href);
@@ -531,6 +554,7 @@ export class Client {
       const ws = new WebSocket(url);
       this.socket = ws;
       let lastResponseAt = performance.now();
+      let socketOpenedAt = lastResponseAt;
       let verified = false;
       // 승인 전에는 조작이 잠겨 있으므로 응답 없는 연결을 빨리 교체한다.
       // 승인 뒤에는 기존 생존 확인 주기와 응답 기한을 유지한다.
@@ -552,6 +576,8 @@ export class Client {
       let resumeState: State | null = null;
       ws.onopen = () => {
         if (this.socket !== ws || this.stopped) return;
+        socketOpenedAt = performance.now();
+        connectionTraceLog.recordConnectionStage(CONNECTION_RECOVERY_STAGE.socket, lastResponseAt);
         if (resumeSupported === true && this.state) {
           resumeState = this.state;
           const {generation, epoch, cursor} = this.state;
@@ -564,6 +590,7 @@ export class Client {
         try {
           const msg = JSON.parse(e.data);
           if (msg.type === STREAM_MESSAGE_TYPE.snapshot || msg.type === STREAM_MESSAGE_TYPE.state || msg.type === STREAM_MESSAGE_TYPE.resumed) {
+            const stateSyncStart = performance.now();
             if (msg.type === STREAM_MESSAGE_TYPE.resumed) {
               if (!resume || !this.state || msg.generation !== resume.generation
                   || msg.epoch !== resume.epoch || msg.cursor !== resume.cursor)
@@ -577,6 +604,11 @@ export class Client {
               } else {
                 this.accept(msg.state);
               }
+            }
+            if (!verified) {
+              connectionTraceLog.recordConnectionStage(CONNECTION_RECOVERY_STAGE.approved, socketOpenedAt);
+              connectionTraceLog.recordConnectionStage(CONNECTION_RECOVERY_STAGE.synced, stateSyncStart);
+              this.serverRestartPending = false;
             }
             // 승인 직후 맵 로딩이 타이머를 지연시켜도 연결 기한부터 갱신한다.
             if (!verified && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({type: SOCKET_FRAME_TYPE.heartbeat}));
@@ -612,11 +644,15 @@ export class Client {
         }
       };
       ws.onclose = event => {
-        this.reconnectSocket(ws, event?.code === SERVICE_RESTART_CLOSE_CODE ? RESTART_NOTICE : RECONNECT_NOTICE);
+        if (this.socket !== ws || this.stopped) return;
+        if (event?.code === SERVICE_RESTART_CLOSE_CODE) this.serverRestartPending = true;
+        this.reconnectSocket(ws, this.currentRecoveryNotice(), event?.code);
       };
       ws.onerror = () => this.reconnectSocket(ws, RECONNECT_NOTICE);
     } catch (e) {
       if (this.stopped || attempt!==this.connectionAttempt) return;
+      if (ticketRequestStart !== undefined)
+        connectionTraceLog.recordConnectionStage(CONNECTION_RECOVERY_STAGE.ticketFailed, ticketRequestStart);
       // 갱신 후에도 인증이 거절되면 반복하지 않는다. 세션 만료·유휴 종료는 즉시 존중한다.
       if (e instanceof ApiError && e.status === 401 && !requiresSessionLoginForCode(e.code)
           && this.tokens?.refresh_token && !this.ticketRefreshUsed) {
@@ -632,25 +668,26 @@ export class Client {
         (e instanceof ApiError && (e.code === GAME_ERROR_CODE.proxyInterrupted ||
           (e.status >= 500 && retryableServiceErrors.has(e.code))));
       this.onStatus(false, temporaryFailure && !requiresSessionLogin
-        ? RECONNECT_NOTICE : e as Error, requiresSessionLogin);
+        ? this.currentRecoveryNotice() : e as Error, requiresSessionLogin);
       if (requiresSessionLogin) this.disconnect();
       else this.retry();
     }
   }
   private recoverConnection() {
     this.connectionAttempt++;
-    const notice = RECONNECT_NOTICE;
+    const notice = this.currentRecoveryNotice();
     if (this.socket) this.reconnectSocket(this.socket, notice);
     else {
       this.onStatus(false, notice);
       this.retry();
     }
   }
-  private reconnectSocket(socket: WebSocket, notice: Notice) {
+  private reconnectSocket(socket: WebSocket, notice: Notice, socketCloseCode?: number) {
     if (this.socket !== socket || this.stopped) return;
+    this.connectionRecoveryTrace.recordConnectionStage(CONNECTION_RECOVERY_STAGE.interrupted, undefined, socketCloseCode);
     this.socket = null;
     this.clearHeartbeat();
-    this.onStatus(false, notice);
+    this.onStatus(false, notice === RECONNECT_NOTICE ? this.currentRecoveryNotice() : notice);
     // 이전 연결의 close 응답을 기다리지 않고 현재 cursor로 복구한다.
     socket.close();
     this.retry();
@@ -677,6 +714,7 @@ export class Client {
   }
   private async openChatConnection() {
     this.disconnectChat();
+    const chatApprovalStart = performance.now();
     const currentChatRevision = this.chatConnectionRevision;
     const state = this.state;
     if (!state || this.stopped) throw new Error('세션이 없습니다.');
@@ -727,6 +765,7 @@ export class Client {
               || frame.room !== state.location.chatRoomId || !Array.isArray(frame.messages)) throw new Error('채팅 입장 검증에 실패했습니다.');
           this.onChat(frame.messages);
           if (!ready) {
+            this.connectionRecoveryTrace.recordConnectionStage(CONNECTION_RECOVERY_STAGE.chat, chatApprovalStart);
             ready = true;
             clearTimeout(timeout);
             this.cancelChatApproval = null;
@@ -814,6 +853,8 @@ export class Client {
   }
 
   disconnect() {
+    this.connectionRecoveryTrace = new ConnectionRecoveryTrace();
+    this.serverRestartPending = false;
     this.pendingDevelopmentLogin = null;
     this.connectionAttempt++;this.sessionRevision++;
     this.refreshPending=false;this.ticketRefreshUsed=false;

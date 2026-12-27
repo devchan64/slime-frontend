@@ -1,4 +1,7 @@
 export type EscortEffect = 'protect' | 'rally_guard' | 'swap_positions';
+export const escortActionLabels = {
+  protect: 'battle.protect', rally_guard: 'battle.rallyGuard', swap_positions: 'battle.swapPositions',
+} as const satisfies Record<EscortEffect, string>;
 export const escortMessages = {
   protect: 'battle.protectEffect', rally_guard: 'battle.rallyGuardEffect', swap_positions: 'battle.swapEffect',
 } as const;

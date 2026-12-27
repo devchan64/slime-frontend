@@ -9,7 +9,7 @@ import {DEPOT_ROOM_KIND, depotRoom} from '../battle/battleBackgroundSelection.mj
 import {preloadDepot,depotBackdrop,depotTerrain} from '../battle/depot';
 import {reachableBattlePath} from '../../client/battleMovement';
 import {battleCellKey, resolveBattleOverlay} from '../battle/overlaySelection';
-import {composeCast,frameCast,obstructsCast,fitStoryCastZoom} from '../storyFraming.mjs';
+import {composeCast,frameCast,obstructsCast,fitStoryCastZoom,frameOpeningFormation} from '../storyFraming.mjs';
 import {loadStoryActors,storyActorHeight} from '../story-actors';
 import {followShotCenter, storyActorDepth, resolveStoryCast, confirmedDirection, playStoryEffect, type FieldDirection} from '../storyDirector.mjs';
 import {drawActorContactShadow} from '@slime/engine/actor/actorContactShadow';
@@ -1359,17 +1359,24 @@ export class MainScene extends Phaser.Scene {
     currentCamera.centerOn((currentMinimumX + currentMaximumX) / 2, (currentMinimumY + currentMaximumY) / 2);
     this.syncActorViewport();
   }
-  focus() {
+  focus(showOpeningFormation = false) {
     // 새 맵의 첫 프레임에 이전 이동의 마지막 추적 위치가 적용되지 않게 한다.
     this.cameraFollowPending = false;
     this.battleFollow = undefined;
     this.playerFocusPoint = undefined;
     if (this.state) {
-      this.cameras.main.setZoom(this.defaultZoom);
-      const point = this.project(
-        this.state.battle?.units.find(unit => unit.id === this.state!.me.id)?.position ?? this.state.me.position,
+      const currentBattleState = this.state.battle;
+      const activeMapCamera = this.cameras.main;
+      const openingFormationFrame = showOpeningFormation && currentBattleState?.storySceneId
+        ? frameOpeningFormation(currentBattleState.units.map(currentBattleUnit =>
+            this.calculateActorPlacement(currentBattleUnit.position, battleMonsterAppearance(currentBattleUnit))),
+            activeMapCamera.width, activeMapCamera.height, HUMAN_HEIGHT, this.defaultZoom)
+        : undefined;
+      const currentCameraCenter = openingFormationFrame ?? this.project(
+        currentBattleState?.units.find(currentBattleUnit => currentBattleUnit.id === this.state!.me.id)?.position ?? this.state.me.position,
       );
-      this.cameras.main.centerOn(point.x, point.y);
+      activeMapCamera.setZoom(openingFormationFrame?.zoom ?? this.defaultZoom);
+      activeMapCamera.centerOn(currentCameraCenter.x, currentCameraCenter.y);
       this.syncActorViewport();
       this.animateFieldActors();
       this.renderFieldBattleEffects();
@@ -1509,7 +1516,7 @@ export class MainScene extends Phaser.Scene {
     const mapKey = s.battle?.id || s.map.id;
     if (this.previousMap !== mapKey) {
       this.previousMap = mapKey;
-      this.focus();
+      this.focus(true);
     }
   }
 

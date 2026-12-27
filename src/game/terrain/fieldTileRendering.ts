@@ -2,7 +2,7 @@ import {fieldTransition,isWaterMaterial} from './fieldTransitions';
 import type {SurfaceRecord} from '../../../packages/field-surface/field-surface.mjs';
 import {composeGroundDecalTexture,type GroundDecalRecord} from './groundDecals';
 import fieldMaterialFrames from './field-material-frames.yaml';
-/** 게임·관리도구의 필드 재질 선택과 연결 텍스처 계약. */
+/** 게임·워크플로의 필드 재질 선택과 연결 텍스처 계약. */
 import type Phaser from 'phaser';
 import type {Position} from '../../client/types';
 import {resolveFieldGroundMaterial} from '../../../packages/field-renderer/field-renderer.mjs';

@@ -533,7 +533,7 @@ pattern clear
 
 ### 경비센터 표시 에셋
 
-필드 `map.guardCenters`의 `cityId`로 `slime-assets/assets/ui/guard-centers.yaml`의 외형을 선택합니다. 스프라이트와 UI 잠금 목록으로 원본 해시를 검증하며, 관리도구도 같은 설정을 읽습니다. 이미지는 기존 발급 좌표 옆에 표시하며 발급 위치·통행·도시 입장 API 계약은 변경하지 않습니다.
+필드 `map.guardCenters`의 `cityId`로 `slime-assets/assets/ui/guard-centers.yaml`의 외형을 선택합니다. 스프라이트와 UI 잠금 목록으로 원본 해시를 검증하며, 워크플로도 같은 설정을 읽습니다. 이미지는 기존 발급 좌표 옆에 표시하며 발급 위치·통행·도시 입장 API 계약은 변경하지 않습니다.
 
 ## 로컬 개발자 재산 명령
 

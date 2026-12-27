@@ -31,6 +31,23 @@ export function fitStoryCastZoom(castGroundPoints, viewportPixelWidth, viewportP
   );
 }
 
+// 상단 순서표와 하단 지도 조작부를 피하면서 양 진영의 양끝을 같은 비중으로 담는다.
+const OPENING_ROSTER_WIDTH_RATIO = 0.90;
+const OPENING_ROSTER_HEIGHT_RATIO = 0.72;
+
+export function frameOpeningFormation(projectedUnitPositions, viewportPixelWidth, viewportPixelHeight, referenceBodyHeight, defaultCameraZoom) {
+  if (!projectedUnitPositions.length || viewportPixelWidth <= 0 || viewportPixelHeight <= 0) return;
+  const horizontalFootPositions = projectedUnitPositions.map(unitGroundPoint => unitGroundPoint.x);
+  const verticalFootPositions = projectedUnitPositions.map(unitGroundPoint => unitGroundPoint.y);
+  const fittedFormationZoom = fitStoryCastZoom(projectedUnitPositions, viewportPixelWidth * OPENING_ROSTER_WIDTH_RATIO,
+    viewportPixelHeight * OPENING_ROSTER_HEIGHT_RATIO, referenceBodyHeight);
+  return {
+    x: (Math.min(...horizontalFootPositions) + Math.max(...horizontalFootPositions)) / 2,
+    y: (Math.min(...verticalFootPositions) + Math.max(...verticalFootPositions) - referenceBodyHeight) / 2,
+    zoom: Math.min(defaultCameraZoom, fittedFormationZoom),
+  };
+}
+
 function verticalCenterRange(castGroundPoint, viewportWorldHeight, referenceBodyHeight) {
   const actorBodyHeight = castGroundPoint.bodyHeight ?? referenceBodyHeight;
   const actorCenterY = castGroundPoint.y - actorBodyHeight / 2;

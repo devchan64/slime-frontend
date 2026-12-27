@@ -1,4 +1,4 @@
-/** 엔진의 전투 API와 게임별 카탈로그를 관리도구용 번들로 결합한다. */
+/** 엔진의 전투 API와 게임별 카탈로그를 워크플로용 번들로 결합한다. */
 export {createBattleActorImage,renderBattleSceneFrame,placeBattleActors,createBattleActorLabel,calculateBattleActorBounds} from '@slime/engine/battle/battleActorRenderer';
 export {createBattleStage} from '@slime/engine/battle/battleBackdrop';
 export {readBattleSpriteGeometry} from '@slime/engine/battle/spriteGeometry';

@@ -577,6 +577,8 @@ test('서버 시계는 HTTP 왕복 시간을 반영하고 오래된 상태로 �
 test('서버 재시작 종료 1012는 세션과 cursor를 유지해 새 티켓으로 자동 복구한다',async(currentTestContext)=>{
  const currentCreatedSockets=[];
  const currentScheduledRetries=[];
+ const recordedConnectionEvents=[];
+ currentTestContext.mock.method(console,'info',(label,entry)=>recordedConnectionEvents.push(entry));
  const currentUserListeners=new Map();
  class RestartTestSocket {
   static OPEN=1;
@@ -616,7 +618,13 @@ test('서버 재시작 종료 1012는 세션과 cursor를 유지해 새 티켓�
   assert.deepEqual(recoveryStatuses,[[false,'network.serverRestarting']]);
   assert.equal(currentScheduledRetries.length,1);
   assert.ok(currentScheduledRetries[0].delay>=500&&currentScheduledRetries[0].delay<800);
+  const successfulTicketRequest=currentGameClient.request;
+  currentGameClient.request=async()=>{throw new TypeError('offline');};
   currentScheduledRetries[0].callback();
+  await Promise.resolve();
+  assert.deepEqual(recoveryStatuses.at(-1),[false,'network.serverRestarting']);
+  currentGameClient.request=successfulTicketRequest;
+  currentScheduledRetries[1].callback();
   await Promise.resolve();
   assert.equal(currentCreatedSockets.length,2);
   const currentReplacementSocket=currentCreatedSockets[1];
@@ -624,6 +632,12 @@ test('서버 재시작 종료 1012는 세션과 cursor를 유지해 새 티켓�
   assert.deepEqual(currentReplacementSocket.sent[0],{ticket:'ticket-2',protocolVersion:2,resume:{generation:3,epoch:4,cursor:8}});
   currentReplacementSocket.onmessage({data:JSON.stringify({type:'resumed',generation:3,epoch:4,cursor:8})});
   assert.deepEqual(recoveryStatuses.at(-1),[true,'network.connected']);
+  currentGameClient.recordInputRecoveryComplete();
+  assert.equal(recordedConnectionEvents.find(entry=>entry.stage==='interrupted').closeCode,1012);
+  assert.deepEqual(recordedConnectionEvents.slice(-6).map(entry=>entry.stage),
+   ['ticket-failed','ticket','socket-open','socket-approved','state-synced','input-unlocked']);
+  assert.ok(recordedConnectionEvents.at(-1).recoveryMs>=0);
+  assert.doesNotMatch(JSON.stringify(recordedConnectionEvents),/original-session|ticket-2|hero/);
   currentPreviousSocket.onmessage({data:JSON.stringify({type:'state',state:{...currentGameClient.state,cursor:99}})});
   assert.equal(currentGameClient.state.cursor,8);
   assert.equal(currentGameClient.tokens.access_token,'original-session');
@@ -1194,5 +1208,21 @@ test('전환 응답 유실 시 프로필과 다른 캐릭터 또는 이전 세�
   assert.deepEqual(connectedPlayerIds,confirmedSelection?['second']:[]);
   assert.deepEqual(receivedRequestPaths,['/v2/players/me/story-characters','/v1/auth/me','/v1/game/state']);
   currentGameClient.disconnect();
+ }
+});
+
+test('이동·전투 응답을 잃고 소켓이 교체되면 이전 명령을 재전송하지 않는다', async()=>{
+ for(const commandApiPath of ['/v1/game/moves','/v1/game/battle/commands']){
+  const currentGameClient=new Client();
+  currentGameClient.state={me:{version:7},battle:{version:3}};
+  currentGameClient.socket={};
+  let submittedCommandCount=0;
+  currentGameClient.request=async()=>{
+   submittedCommandCount++;
+   currentGameClient.socket=null;
+   throw new TypeError('offline');
+  };
+  await assert.rejects(currentGameClient.command(commandApiPath),/offline/);
+  assert.equal(submittedCommandCount,1);
  }
 });

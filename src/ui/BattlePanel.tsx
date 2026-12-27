@@ -9,7 +9,7 @@ import {isHealthDepleted} from '../client/health-state.mjs';
 import {formatSkillEffectPreview,formatDamageRange} from '../client/skillEffectText';
 import {BorrowedExclusionNotice} from './BorrowedParticipation';
 import { watchTurnIdle } from "./turnIdleNotice";
-import { localizedSkill } from "../client/skillText";
+import { localizedSkill, escortMessages, escortActionLabels } from "../client/skillText";
 import type { State } from "../client/types";
 import { actionPoints, battleActionCosts } from "./battleActionPoints";
 import { localizedBattle } from '../client/monsterText';
@@ -219,6 +219,9 @@ export function BattlePanel({ me, battle, actor, selected, disabled, select, exe
     me.skillDefinitions?.[currentSkillId]?.actions?.map(currentAttackAction =>
       [currentAttackAction.actionId,currentAttackAction.name] as const) ?? []));
   const name = (id: string) => battle.units.find(u => u.id === id)?.name || id;
+  // 전투기록이 화면 아래에 있어도 이번 턴에 누가 누구를 도왔는지 알 수 있게 한다.
+  const latestEscortAction = [...battle.log].reverse().find(currentLogEntry =>
+    currentLogEntry.turnId === battle.turnId && currentLogEntry.escortEffect && currentLogEntry.targetId);
   const intercepted = (id?: string) => id ? ' · ' + t('battle.interceptedBy', {name:name(id)}) : '';
   const moveTargetSummary = movementStopsEarly ? t('battle.moveStopsEarly', {count: currentReachablePath.length}) : [
     move?.attacks.length && t('battle.arrivalTargetNames', {names: move.attacks.map(a => name(a.targetId)).join(', ')}),
@@ -242,6 +245,10 @@ export function BattlePanel({ me, battle, actor, selected, disabled, select, exe
     </div>
 <div class="battle-command-area">
     <BattleActionPoints battle={battle} selected={selected} />
+    {latestEscortAction?.escortEffect && latestEscortAction.targetId && <p class="battle-action-hint" role="status">
+      {name(latestEscortAction.unitId)} · {t(escortActionLabels[latestEscortAction.escortEffect])} → {name(latestEscortAction.targetId)}
+      {' · '}{t(escortMessages[latestEscortAction.escortEffect])}
+    </p>}
     {wards.length > 0 && <p class="battle-action-hint">
       {wards.some(unit => unit.swarm) ? t('battle.swarmLinks') : t('battle.wardActive')}
     </p>}
@@ -383,12 +390,12 @@ export function BattlePanel({ me, battle, actor, selected, disabled, select, exe
     <section class="battle-records"><h4>{t('battle.logCount',{count:battle.log.length})}</h4>
       <div role="status" aria-atomic="true">{fallenAllyNames.length > 0 && <strong class="battle-exit-summary">{t('battle.allyExitSummary',{names:fallenAllyNames.join(', ')})}</strong>}</div>
       <ol class="battle-log">
-      {battle.log.map((event, index) => <li key={`${event.turnId}-${index}`}><span class="battle-log-turn">{t('battle.turnNumber',{turn:event.turnId})} · </span>{name(event.unitId)} · {event.action === BATTLE_ACTION_TYPE.autoPlay ? t(event.enabled ? 'battle.automaticEnabledLog' : 'battle.automaticDisabledLog') : event.action === BATTLE_ACTION_TYPE.skill && event.actionId && longswordActionNames.has(event.actionId)
+      {battle.log.map((event, index) => <li key={`${event.turnId}-${index}`}><span class="battle-log-turn">{t('battle.turnNumber',{turn:event.turnId})} · </span>{name(event.unitId)} · {event.escortEffect ? t(escortActionLabels[event.escortEffect]) : event.action === BATTLE_ACTION_TYPE.autoPlay ? t(event.enabled ? 'battle.automaticEnabledLog' : 'battle.automaticDisabledLog') : event.action === BATTLE_ACTION_TYPE.skill && event.actionId && longswordActionNames.has(event.actionId)
           ? t('battle.attack') + ' · ' + longswordActionNames.get(event.actionId)
           : LABELS[event.action] ? t(LABELS[event.action]) : event.action}
         {event.path?.length ? ` · ${t('battle.logMove',{path:event.path.map(p => `(${p.column}, ${p.row})`).join(' → ')})}` : ""}{event.apCost !== undefined && event.apAfter !== undefined ? ` · ${t('battle.apPreview',{cost:event.apCost,remaining:event.apAfter})}` : ''}{event.movementStopped ? ` · ${t('battle.terrainMovementStopped')}` : ''}{event.autoGuard ? ` · ${t('battle.autoGuard')}` : ""}{event.intendedTargetId && ' · ' + t('battle.interceptedFor',{name:name(event.intendedTargetId)})}
         {event.targetId && (event.escortEffect
-          ? ' · ' + t('battle.' + event.escortEffect.replace(/_([a-z])/g, (_, letter) => letter.toUpperCase())) + ' → ' + name(event.targetId)
+          ? ' → ' + name(event.targetId) + ' · ' + t(escortMessages[event.escortEffect])
           : event.damage == null ? ' → ' + name(event.targetId)
           : t('battle.logDamage',{name:name(event.targetId),damage:String(event.damage)}))}
         {event.protectionEnded?.map(end => <span> · {name(end.actorId)} → {name(end.targetId)} · {t('battle.release' + end.reason[0].toUpperCase() + end.reason.slice(1))}</span>)}</li>)}

@@ -627,6 +627,9 @@ export function App() {
   };
 
   const disabled = !!battleReport || busy || !connected || renderFailed || loading;
+  useLayoutEffect(() => {
+    if (inWorld && !disabled && !loadingRequested) client.recordInputRecoveryComplete();
+  }, [inWorld, disabled, loadingRequested]);
   useEffect(()=>{
     if(!pendingArrival || !state || disabled || fieldPlayback || renderer.current?.scene.isPlayingFieldDirection)return;
     const story=state.me.storyPrologue;
