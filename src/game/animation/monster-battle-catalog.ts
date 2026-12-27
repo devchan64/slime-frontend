@@ -67,6 +67,7 @@ const registeredMonsterSheet63=sheets['assets/sprites/monsters/registered/spore-
 const registeredMonsterSheet64=sheets['assets/sprites/monsters/registered/stone-crab/attack-v1/sheet.animation.json'];
 const registeredMonsterSheet65=sheets['assets/sprites/monsters/registered/stone-crab/hurt-v1/sheet.animation.json'];
 const registeredMonsterSheet66=sheets['assets/sprites/monsters/registered/stone-crab/ready-v1/sheet.animation.json'];
+const registeredMonsterSheet67=sheets['assets/sprites/monsters/registered/straw-scarecrow/ready-main/sheet.animation.json'];
 export const registeredMonsterSheets = [
   {id:'ash-fox',action:'attack',folder:'attack-v1',meta:registeredMonsterSheet0,urlIndex:0},
   {id:'ash-fox',action:'hurt',folder:'hurt-v1',meta:registeredMonsterSheet1,urlIndex:1},
@@ -135,6 +136,7 @@ export const registeredMonsterSheets = [
   {id:'stone-crab',action:'attack',folder:'attack-v1',meta:registeredMonsterSheet64,urlIndex:64},
   {id:'stone-crab',action:'hurt',folder:'hurt-v1',meta:registeredMonsterSheet65,urlIndex:65},
   {id:'stone-crab',action:'ready',folder:'ready-v1',meta:registeredMonsterSheet66,urlIndex:66},
+  {id:'straw-scarecrow',action:'ready',folder:'ready-main',meta:registeredMonsterSheet67,urlIndex:67},
 ] as const;
 export const registeredBattleUrls = [
   ()=>new URL('../../../../slime-assets/assets/sprites/monsters/registered/ash-fox/attack-v1/sheet.png',import.meta.url).href,
@@ -204,4 +206,5 @@ export const registeredBattleUrls = [
   ()=>new URL('../../../../slime-assets/assets/sprites/monsters/registered/stone-crab/attack-v1/sheet.png',import.meta.url).href,
   ()=>new URL('../../../../slime-assets/assets/sprites/monsters/registered/stone-crab/hurt-v1/sheet.png',import.meta.url).href,
   ()=>new URL('../../../../slime-assets/assets/sprites/monsters/registered/stone-crab/ready-v1/sheet.png',import.meta.url).href,
+  ()=>new URL('../../../../slime-assets/assets/sprites/monsters/registered/straw-scarecrow/ready-main/sheet.png',import.meta.url).href,
 ] as const;
