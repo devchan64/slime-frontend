@@ -10,6 +10,11 @@ import {BOARD_IDLE_ASSETS, DEFAULT_IDLE_BODY_HEIGHT, type IdleActorKind} from '.
 
 import {sampleActorSpriteFrame} from '@slime/engine/actor/actorSpriteEngine';
 import {battleCompanionId,spectatorActorKind,spectatorTurnIndex} from '../game/battle/unitAppearance';
+import {BATTLE_UNIT_SIDE, ACTOR_APPEARANCE_ID} from '../client/actorContract';
+const SPECTATOR_PLAYBACK_STATUS = {
+  playing: 'playing',
+  finished: 'finished',
+} as const;
 
 type SpectatorBattleSnapshot = NonNullable<State['spectating']>;
 const spectatorTerrainColors: Record<string,string> = {
@@ -51,12 +56,12 @@ export function SpectatorBattleCanvas(props:CanvasProps) {
       height:number, elapsed:number) {
       if (!context) return;
       const kind=battleMonsterKind(spectatorActorKind(unit));
-      const companion=kind==='human'?companionPresentationSheets(battleCompanionId(unit)):undefined;
+      const companion=kind===ACTOR_APPEARANCE_ID.human?companionPresentationSheets(battleCompanionId(unit)):undefined;
       const idle=companion?.idle??BOARD_IDLE_ASSETS[Object.hasOwn(BOARD_IDLE_ASSETS,kind)?kind as IdleActorKind:'slime'];
       const image=loadSpriteImage(idle.url);
       if(!image.complete||!image.naturalWidth)return;
       const {rect,anchor}=sampleActorSpriteFrame(idle,elapsed);
-      const scale=spectatorSpriteScale({kind,profileId:resolveStoryActorId(kind==='human'?battleCompanionId(unit):kind),
+      const scale=spectatorSpriteScale({kind,profileId:resolveStoryActorId(kind===ACTOR_APPEARANCE_ID.human?battleCompanionId(unit):kind),
         referenceHeight:height,frameHeight:rect.height,standingFrameHeight:idle.animation.data.frames[0].rect.height,
         action:'board',version:idle.animation.data.version,companionBodyHeight:companion?.idle.bodyHeight,
         humanIdleHeight:DEFAULT_IDLE_BODY_HEIGHT,humanAttackHeight:DEFAULT_IDLE_BODY_HEIGHT});
@@ -74,11 +79,11 @@ export function SpectatorBattleCanvas(props:CanvasProps) {
         try {
           active??=prepare(scene,snapshot);
           const status=active(performance.now());
-          if(status==='playing'){
+          if(status===SPECTATOR_PLAYBACK_STATUS.playing){
             canvas.dataset.battleAction=String(scene.sequence);
             return;
           }
-          if(status==='finished')active=undefined;
+          if(status===SPECTATOR_PLAYBACK_STATUS.finished)active=undefined;
         } catch(error){
           console.error('관전 액션 연출 중단',scene.sequence,error);
           active=undefined;
@@ -117,7 +122,7 @@ export function SpectatorBattleCanvas(props:CanvasProps) {
         displayedUnitPositions.set(index,{x,y});
         const active = index === activeIndex;
         context.beginPath(); context.ellipse(x,y,halfWidth*.64,halfHeight*.56,0,0,Math.PI*2);
-        context.fillStyle=unit.side==='ally'?'#95e2cf':'#ffad99'; context.fill();
+        context.fillStyle=unit.side===BATTLE_UNIT_SIDE.ally?'#95e2cf':'#ffad99'; context.fill();
         if (active) { context.lineWidth=2; context.strokeStyle='#ffe57a'; context.stroke(); context.lineWidth=1; }
         drawActorSprite(unit,x,y,halfWidth*2.1,performance.now());
       }

@@ -3,6 +3,7 @@ import { useTranslation } from '../i18n';
 import type { Unit } from '../client/types';
 import { healthDisplay } from '../game/terrain/healthDisplay';
 import { actionPoints } from './battleActionPoints';
+import {BATTLE_UNIT_SIDE} from '../client/actorContract';
 
 const UNREPORTED_STAT = "—";
 
@@ -11,11 +12,11 @@ export function BattleUnitDetails({unit, monsterLoreLevel}: {unit?: Unit; monste
   const { t } = useTranslation();
   if (!unit) return <div class="battle-unit-details" aria-label={t('battle.unitDetails')}>{t('battle.selectUnitHelp')}</div>;
   const health = healthDisplay(unit, monsterLoreLevel);
-  const points = unit.side === 'ally' ? actionPoints(unit) : null;
+  const points = unit.side === BATTLE_UNIT_SIDE.ally ? actionPoints(unit) : null;
   return <section class="battle-unit-details" aria-label={t('battle.unitDetails')} aria-live="polite">
-    <strong>{unit.side === 'ally' ? t('battle.ally') : t('battle.enemy')} · {unit.name}</strong>
+    <strong>{unit.side === BATTLE_UNIT_SIDE.ally ? t('battle.ally') : t('battle.enemy')} · {unit.name}</strong>
     <p>{t(health.labelKey, health.values)} · {isHealthDepleted(unit) ? t('battle.incapacitated') : unit.guard ? t('battle.guarding') : t('battle.noGuard')}</p>
-    {unit.side === 'ally' && <>
+    {unit.side === BATTLE_UNIT_SIDE.ally && <>
       <p>{points ? t(points.maximum === undefined ? 'battle.apValue' : 'battle.apMaximum', points.maximum === undefined ? {value:points.value} : {value:points.value,maximum:points.maximum}) : t('battle.apUnknown')}</p>
       <p>{t('battle.unitStats',{attack:unit.attack,defense:unit.defense,speed:unit.speed ?? UNREPORTED_STAT,move:unit.move ?? UNREPORTED_STAT,range:unit.range.join('~')})}</p>
     </>}

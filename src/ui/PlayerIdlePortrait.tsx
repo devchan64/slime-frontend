@@ -3,9 +3,10 @@ import { useTranslation } from "../i18n";
 import {selectedSheetMetadata as playerIdlePortraitMetadata, selectedSheetUrl as DEFAULT_PLAYER_PORTRAIT} from "../game/animation/player-idle-catalog";
 import {CellAnimation} from "../game/animation/cellAnimation";
 import {sampleActorSpriteFrame} from "@slime/engine/actor/actorSpriteEngine";
+import {ACTOR_CLIP_ACTION} from '../game/animation/clipContract';
 
 const portraitSpriteAnimation = new CellAnimation(playerIdlePortraitMetadata);
-const PLAYER_PORTRAIT_CLIP = portraitSpriteAnimation.data.clips.find(currentClipRecord => currentClipRecord.action === "idle");
+const PLAYER_PORTRAIT_CLIP = portraitSpriteAnimation.data.clips.find(currentClipRecord => currentClipRecord.action === ACTOR_CLIP_ACTION.idle);
 if (!PLAYER_PORTRAIT_CLIP) throw new Error("플레이어 초상화의 대기 클립이 없습니다.");
 const portraitSpriteSheet = {key:"idle-human", animation:portraitSpriteAnimation, clipId:PLAYER_PORTRAIT_CLIP.clipId};
 const PLAYER_PORTRAIT_BASE = sampleActorSpriteFrame(portraitSpriteSheet,0);

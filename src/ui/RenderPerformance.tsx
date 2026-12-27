@@ -2,6 +2,8 @@ import {readMapViewportStatus,subscribeMapViewportStatus} from '../game/mapViewp
 import {useEffect,useState} from 'preact/hooks';
 import {useTranslation} from '../i18n';
 import {initializePerformanceSettings,readPerformanceEnabled,readPerformanceReport,savePerformanceSettings,subscribePerformanceSettings,subscribePerformanceReports} from '../game/renderPerformance';
+import {MAP_VIEWPORT_STATUS} from '../game/viewportStatus';
+
 export function useRenderPerformanceSettings(developerAccessAllowed:boolean){
  const [currentDisplayEnabled,setCurrentDisplayEnabled]=useState(readPerformanceEnabled);
  const [currentStorageFailed,setCurrentStorageFailed]=useState(false);
@@ -22,12 +24,12 @@ export function RenderPerformanceOverlay({currentLoadingActive,currentMovementRe
  const [currentReportValue,setCurrentReportValue]=useState(readPerformanceReport);
  useEffect(()=>subscribePerformanceReports(()=>{
   const currentNextReport=readPerformanceReport();
-  setCurrentReportValue(currentPreviousReport=>currentNextReport??(readMapViewportStatus()==='suspended'||document.hidden?currentPreviousReport:null));
+  setCurrentReportValue(currentPreviousReport=>currentNextReport??(readMapViewportStatus()===MAP_VIEWPORT_STATUS.suspended||document.hidden?currentPreviousReport:null));
  }),[]);
  const formatPerformanceValue=(currentMetricValue:number|null|undefined)=>currentMetricValue==null?'—':currentMetricValue.toFixed(1);
  return <aside class="render-performance-panel" aria-label={translatePerformanceText('app.renderPerformanceTitle')}>
   <strong>{translatePerformanceText('app.renderPerformanceTitle')}</strong>
-  {currentDocumentHidden?<p>{translatePerformanceText('app.renderPerformanceTabHidden')}</p>:currentViewportStatus==='suspended'?<p>{translatePerformanceText('app.mapRenderingSuspended')}</p>:null}
+  {currentDocumentHidden?<p>{translatePerformanceText('app.renderPerformanceTabHidden')}</p>:currentViewportStatus===MAP_VIEWPORT_STATUS.suspended?<p>{translatePerformanceText('app.mapRenderingSuspended')}</p>:null}
   {!currentReportValue?<p>{translatePerformanceText('app.renderPerformanceCollecting')}</p>:<>
    <p>FPS {formatPerformanceValue(currentReportValue.fps)} · {translatePerformanceText('app.renderPerformanceFrames',{count:currentReportValue.samples,seconds:formatPerformanceValue(currentReportValue.seconds)})}</p>
    <p>{translatePerformanceText('app.renderPerformanceIntervals')} {formatPerformanceValue(currentReportValue.average)} / {formatPerformanceValue(currentReportValue.p50)} / {formatPerformanceValue(currentReportValue.p95)} / {formatPerformanceValue(currentReportValue.maximum)} ms</p>

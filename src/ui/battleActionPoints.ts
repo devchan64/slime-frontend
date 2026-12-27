@@ -1,5 +1,6 @@
 import { findLivingBattleUnitAt } from './battleSelection';
 import type { Battle, Position, Unit } from '../client/types';
+import {BATTLE_UNIT_SIDE} from '../client/actorContract';
 
 const LEGACY_GUARD_AP = 1;
 const LEGACY_ATTACK_AP = 3;
@@ -33,8 +34,8 @@ export function actionPoints(unit: Unit): ActionPoints | null {
 // 선택한 아군을 우선하고, 이동 목적지·적 선택 중에는 현재 행동 아군을 유지한다.
 export function actionPointSubject(battle: Battle, selected: Position | null) {
   const selectedBattleUnit = findLivingBattleUnitAt(battle, selected);
-  if (selectedBattleUnit?.side === 'ally') return { unit: selectedBattleUnit, labelKey: 'battle.selectedUnit' };
-  const current = battle.units.find(unit => unit.id === battle.order[battle.index] && unit.side === 'ally');
+  if (selectedBattleUnit?.side === BATTLE_UNIT_SIDE.ally) return { unit: selectedBattleUnit, labelKey: 'battle.selectedUnit' };
+  const current = battle.units.find(unit => unit.id === battle.order[battle.index] && unit.side === BATTLE_UNIT_SIDE.ally);
   return current ? { unit: current, labelKey: 'battle.activeUnit' } : null;
 }
 

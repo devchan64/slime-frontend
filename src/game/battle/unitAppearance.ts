@@ -1,12 +1,8 @@
 import type {Unit} from '../../client/types';
-import {BATTLE_ACTION_TYPE} from '../../client/gameContract';
+import {ATTACK_SKILL_ID, BATTLE_ACTION_TYPE} from '../../client/gameContract';
 import {ACTOR_APPEARANCE_ID, GUILD_NOVICE_ROLE, BATTLE_UNIT_SIDE} from '../../client/actorContract';
 import {BATTLE_PRESENTATION_MOTION} from './motionContract';
-const ATTACK_SKILL_ID = {
-  longswordCut: 'longsword_cut', longswordHarassingCut: 'longsword_harassing_cut',
-  longswordGapThrust: 'longsword_gap_thrust', spearThrust: 'spear_thrust',
-  longswordStrongStrike: 'longsword_strong_strike', longswordPushKick: 'longsword_push_kick',
-} as const;
+
 
 
 // 플레이어와 동행자의 기존 전투 기록에는 별도 외형이 없다.

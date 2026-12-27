@@ -68,3 +68,10 @@ export type BattleOverlayMode = typeof continuousBattleActions[number];
 // 개별 명령의 추가 응답은 해당 화면의 파서가 확인한다.
 export type FieldCommandResult = {scouting?: unknown};
 export type FieldCommandHandler = (currentCommandResult: FieldCommandResult) => void;
+
+export const BATTLE_PREPARATION_FAILED = 'PREPARATION_FAILED';
+export const ATTACK_SKILL_ID = {
+  longswordCut: 'longsword_cut', longswordHarassingCut: 'longsword_harassing_cut',
+  longswordGapThrust: 'longsword_gap_thrust', spearThrust: 'spear_thrust',
+  longswordStrongStrike: 'longsword_strong_strike', longswordPushKick: 'longsword_push_kick',
+} as const;

@@ -1,6 +1,11 @@
 import { battleMaterialName } from '../client/battleMaterialName';
 import { useTranslation } from '../i18n';
 import type { PartyRewardReportData } from '../client/types';
+const GUILD_REWARD_RECIPIENT = 'guild';
+const PARTY_REWARD_ROLE = {
+  initiator: 'initiator',
+  supporter: 'supporter',
+} as const;
 
 export function PartyRewardReport({ rewardReportData }: { rewardReportData: PartyRewardReportData }) {
   const { t: translateRewardText, locale: selectedLocaleCode } = useTranslation();
@@ -11,7 +16,7 @@ export function PartyRewardReport({ rewardReportData }: { rewardReportData: Part
       <h4>{battleMaterialName(materialReportEntry, selectedLocaleCode)}</h4>
       <p>{translateRewardText('battle.distributionQuantities', { total: materialReportEntry.quantity, mine: materialReportEntry.mineQuantity })}</p>
       <ul>{materialReportEntry.recipients.map(recipientReportEntry => <li key={recipientReportEntry.id}>
-        <span>{recipientReportEntry.name} · {translateRewardText(recipientReportEntry.recipientKind === 'guild' ? 'battle.distributionGuild' : recipientReportEntry.role === 'initiator' ? 'battle.distributionInitiator' : 'battle.distributionSupporter')}</span>
+        <span>{recipientReportEntry.name} · {translateRewardText(recipientReportEntry.recipientKind === GUILD_REWARD_RECIPIENT ? 'battle.distributionGuild' : recipientReportEntry.role === PARTY_REWARD_ROLE.initiator ? 'battle.distributionInitiator' : 'battle.distributionSupporter')}</span>
         <strong>×{recipientReportEntry.quantity}</strong>
       </li>)}</ul>
       <details><summary>{translateRewardText('battle.distributionDetails')}</summary>
@@ -22,9 +27,9 @@ export function PartyRewardReport({ rewardReportData }: { rewardReportData: Part
         </li>)}</ol>
       </details>
     </article>)}
-    {rewardReportData.materials.some(materialReportEntry => materialReportEntry.recipients.some(recipientReportEntry => recipientReportEntry.role === 'supporter' && recipientReportEntry.recipientKind !== 'guild')) &&
+    {rewardReportData.materials.some(materialReportEntry => materialReportEntry.recipients.some(recipientReportEntry => recipientReportEntry.role === PARTY_REWARD_ROLE.supporter && recipientReportEntry.recipientKind !== GUILD_REWARD_RECIPIENT)) &&
       <p class="party-reward-note">{translateRewardText('battle.distributionMailbox')}</p>}
-    {rewardReportData.materials.some(materialReportEntry => materialReportEntry.recipients.some(recipientReportEntry => recipientReportEntry.recipientKind === 'guild')) &&
+    {rewardReportData.materials.some(materialReportEntry => materialReportEntry.recipients.some(recipientReportEntry => recipientReportEntry.recipientKind === GUILD_REWARD_RECIPIENT)) &&
       <p class="party-reward-note">{translateRewardText('battle.distributionGuildStorage')}</p>}
   </section>;
 }

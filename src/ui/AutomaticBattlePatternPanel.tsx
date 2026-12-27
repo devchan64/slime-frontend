@@ -2,13 +2,15 @@ import {PLAYER_RECORD_PATHS} from '../client/player-record-paths.mjs';
 import {useLayoutEffect, useRef, useState} from 'preact/hooks';
 import {useTranslation} from '../i18n';
 import type {State, AutomaticBattleRule} from '../client/types';
+import {BATTLE_ACTION_TYPE} from '../client/gameContract';
+const UNCONDITIONAL_PATTERN_RULE = 'ALWAYS';
 
 const AUTOMATIC_PATTERN_RULE_LIMIT = 10;
-const AUTOMATIC_PATTERN_CONDITIONS = ['ALWAYS','SELF_HP','ALLY_HP'] as const;
-const AUTOMATIC_PATTERN_ACTIONS = ['ATTACK','SKILL','APPROACH','END_TURN'] as const;
+const AUTOMATIC_PATTERN_CONDITIONS = [UNCONDITIONAL_PATTERN_RULE,'SELF_HP','ALLY_HP'] as const;
+const AUTOMATIC_PATTERN_ACTIONS = [BATTLE_ACTION_TYPE.attack,BATTLE_ACTION_TYPE.skill,'APPROACH',BATTLE_ACTION_TYPE.endTurn] as const;
 const AUTOMATIC_PATTERN_CONDITION_LABELS = {ALWAYS:'patternConditionAlways',SELF_HP:'patternConditionSelfHp',ALLY_HP:'patternConditionAllyHp'} as const;
 const AUTOMATIC_PATTERN_ACTION_LABELS = {ATTACK:'patternActionAttack',SKILL:'patternActionSkill',APPROACH:'patternActionApproach',END_TURN:'patternActionEndTurn'} as const;
-const AUTOMATIC_PATTERN_END_RULE: AutomaticBattleRule = {condition:'ALWAYS',action:'END_TURN'};
+const AUTOMATIC_PATTERN_END_RULE: AutomaticBattleRule = {condition:UNCONDITIONAL_PATTERN_RULE,action:BATTLE_ACTION_TYPE.endTurn};
 
 export function AutomaticBattlePatternPanel({currentPlayerState, currentActionsDisabled, submitPatternCommand,initialDraftRules,onDraftRulesChange,showPanelHeading=true}: {
   showPanelHeading?:boolean;
@@ -34,8 +36,8 @@ export function AutomaticBattlePatternPanel({currentPlayerState, currentActionsD
     (currentPlayerState.skillDefinitions?.[currentSkillIdentifier]?.actions ?? []).filter(currentActionRecord =>
       (currentPlayerState.skills[currentSkillIdentifier] ?? 0) >= currentActionRecord.requiredLevel));
   const currentInvalidRules = currentPatternRules.some(currentRuleRecord =>
-    (currentRuleRecord.condition !== 'ALWAYS' && (!Number.isInteger(currentRuleRecord.hpPercent) || currentRuleRecord.hpPercent! < 1 || currentRuleRecord.hpPercent! > 100)) ||
-    (currentRuleRecord.action === 'SKILL' && !currentAvailableActions.some(currentActionRecord => currentActionRecord.actionId === currentRuleRecord.actionId)));
+    (currentRuleRecord.condition !== UNCONDITIONAL_PATTERN_RULE && (!Number.isInteger(currentRuleRecord.hpPercent) || currentRuleRecord.hpPercent! < 1 || currentRuleRecord.hpPercent! > 100)) ||
+    (currentRuleRecord.action === BATTLE_ACTION_TYPE.skill && !currentAvailableActions.some(currentActionRecord => currentActionRecord.actionId === currentRuleRecord.actionId)));
   const updatePatternRules = (requestedPatternRules: AutomaticBattleRule[]) => {
     setCurrentPatternRules(requestedPatternRules);onDraftRulesChange?.(requestedPatternRules); setCurrentSaveComplete(false);
   };
@@ -56,15 +58,15 @@ export function AutomaticBattlePatternPanel({currentPlayerState, currentActionsD
         {currentRuleIndex === currentPatternRules.length-1 ? <p>{t('battle.patternEndRule')}</p> : <>
           <label>{t('battle.patternCondition')}<select data-rule-condition value={currentRuleRecord.condition} onChange={currentInputEvent => {
             const requestedConditionValue = currentInputEvent.currentTarget.value as AutomaticBattleRule['condition'];
-            replacePatternRule(currentRuleIndex,{...currentRuleRecord,condition:requestedConditionValue,hpPercent:requestedConditionValue === 'ALWAYS' ? null : currentRuleRecord.hpPercent ?? 50});
+            replacePatternRule(currentRuleIndex,{...currentRuleRecord,condition:requestedConditionValue,hpPercent:requestedConditionValue === UNCONDITIONAL_PATTERN_RULE ? null : currentRuleRecord.hpPercent ?? 50});
           }}>{AUTOMATIC_PATTERN_CONDITIONS.map(currentConditionValue => <option value={currentConditionValue}>{t(`battle.${AUTOMATIC_PATTERN_CONDITION_LABELS[currentConditionValue]}`)}</option>)}</select></label>
-          {currentRuleRecord.condition !== 'ALWAYS' && <label>{t('battle.patternHpPercent')}<input type="number" min="1" max="100" step="1" value={Number.isFinite(currentRuleRecord.hpPercent) ? currentRuleRecord.hpPercent! : ''}
+          {currentRuleRecord.condition !== UNCONDITIONAL_PATTERN_RULE && <label>{t('battle.patternHpPercent')}<input type="number" min="1" max="100" step="1" value={Number.isFinite(currentRuleRecord.hpPercent) ? currentRuleRecord.hpPercent! : ''}
             onInput={currentInputEvent => replacePatternRule(currentRuleIndex,{...currentRuleRecord,hpPercent:currentInputEvent.currentTarget.valueAsNumber})}/></label>}
           <label>{t('battle.patternAction')}<select value={currentRuleRecord.action} onChange={currentInputEvent => {
             const requestedActionValue = currentInputEvent.currentTarget.value as AutomaticBattleRule['action'];
-            replacePatternRule(currentRuleIndex,{...currentRuleRecord,action:requestedActionValue,actionId:requestedActionValue === 'SKILL' ? currentAvailableActions[0]?.actionId ?? null : null});
-          }}>{AUTOMATIC_PATTERN_ACTIONS.map(currentActionValue => <option value={currentActionValue} disabled={currentActionValue === 'SKILL' && currentAvailableActions.length === 0}>{t(`battle.${AUTOMATIC_PATTERN_ACTION_LABELS[currentActionValue]}`)}</option>)}</select></label>
-          {currentRuleRecord.action === 'SKILL' && <label>{t('battle.patternSkillAction')}<select value={currentRuleRecord.actionId ?? ''} onChange={currentInputEvent => replacePatternRule(currentRuleIndex,{...currentRuleRecord,actionId:currentInputEvent.currentTarget.value})}>
+            replacePatternRule(currentRuleIndex,{...currentRuleRecord,action:requestedActionValue,actionId:requestedActionValue === BATTLE_ACTION_TYPE.skill ? currentAvailableActions[0]?.actionId ?? null : null});
+          }}>{AUTOMATIC_PATTERN_ACTIONS.map(currentActionValue => <option value={currentActionValue} disabled={currentActionValue === BATTLE_ACTION_TYPE.skill && currentAvailableActions.length === 0}>{t(`battle.${AUTOMATIC_PATTERN_ACTION_LABELS[currentActionValue]}`)}</option>)}</select></label>
+          {currentRuleRecord.action === BATTLE_ACTION_TYPE.skill && <label>{t('battle.patternSkillAction')}<select value={currentRuleRecord.actionId ?? ''} onChange={currentInputEvent => replacePatternRule(currentRuleIndex,{...currentRuleRecord,actionId:currentInputEvent.currentTarget.value})}>
             {!currentAvailableActions.some(currentActionRecord => currentActionRecord.actionId === currentRuleRecord.actionId) && <option value={currentRuleRecord.actionId ?? ''}>{t('battle.patternMissingSkill')}</option>}
             {currentAvailableActions.map(currentActionRecord => <option value={currentActionRecord.actionId}>{currentActionRecord.name}</option>)}
           </select></label>}
@@ -78,7 +80,7 @@ export function AutomaticBattlePatternPanel({currentPlayerState, currentActionsD
           </div>
         </>}
       </fieldset>)}
-      <button ref={addRuleButton} class="secondary" disabled={currentPatternRules.length>=AUTOMATIC_PATTERN_RULE_LIMIT} onClick={() => updatePatternRules([...currentPatternRules.slice(0,-1),{condition:'ALWAYS',action:'ATTACK'},AUTOMATIC_PATTERN_END_RULE])}>{t('battle.patternAddRule')}</button>
+      <button ref={addRuleButton} class="secondary" disabled={currentPatternRules.length>=AUTOMATIC_PATTERN_RULE_LIMIT} onClick={() => updatePatternRules([...currentPatternRules.slice(0,-1),{condition:UNCONDITIONAL_PATTERN_RULE,action:BATTLE_ACTION_TYPE.attack},AUTOMATIC_PATTERN_END_RULE])}>{t('battle.patternAddRule')}</button>
       {currentPatternRules.length>=AUTOMATIC_PATTERN_RULE_LIMIT && <p>{t('battle.patternRuleLimit')}</p>}
       {currentInvalidRules && <p role="alert">{t('battle.patternInvalidRules')}</p>}
       <div class="field-menu-actions ui-button-row pattern-save-actions">

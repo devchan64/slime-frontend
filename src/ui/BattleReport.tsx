@@ -3,11 +3,12 @@ import { useTranslation } from '../i18n';
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { State } from "../client/types";
 import { PartyRewardReport } from './PartyRewardReport';
+import {BATTLE_PREPARATION_FAILED} from '../client/gameContract';
 
 export const BATTLE_REPORT_SECONDS = 5;
 const RESULT_LABELS: Record<string, string> = {
   WIN: "battle.resultWin", LOSE: "battle.resultLose", TIMEOUT: "battle.resultTimeout", SURRENDER: "battle.resultSurrender",
-  PREPARATION_FAILED: "battle.resultPreparationFailed",
+  [BATTLE_PREPARATION_FAILED]: "battle.resultPreparationFailed",
 };
 
 export function BattleReport({ result, onReturn }: {
@@ -47,7 +48,7 @@ export function BattleReport({ result, onReturn }: {
         {!result.rewardDistribution && (result.materials ?? []).map(material => <div key={material.materialId}><dt>{battleMaterialName(material, locale)}</dt>
           <dd>×{material.quantity}</dd></div>)}
       </dl>
-      {result.dissection && result.result !== 'PREPARATION_FAILED' && <p>{t('battle.dissectionApplied',{level:result.dissection.usableLevel})}<br />{t('battle.dissectionRecoveryHint')}</p>}
+      {result.dissection && result.result !== BATTLE_PREPARATION_FAILED && <p>{t('battle.dissectionApplied',{level:result.dissection.usableLevel})}<br />{t('battle.dissectionRecoveryHint')}</p>}
       {result.rewardDistribution && <PartyRewardReport rewardReportData={result.rewardDistribution} />}
       {!result.rewardDistribution && !result.coins && !(result.materials ?? []).length && <p>{t('battle.noLoot')}</p>}
       {!!result.lostMaterials?.length && <section class="battle-lost-loot">

@@ -8,6 +8,9 @@ import {localizedSpectatorBattle} from '../client/monsterText';
 import {SpectatorBattleCanvas} from './SpectatorBattleCanvas';
 import {ChatPanel} from './ChatPanel';
 import {WorldDrawer} from './WorldDrawer';
+import {BATTLE_PREPARATION_FAILED} from '../client/gameContract';
+import {BATTLE_UNIT_SIDE} from '../client/actorContract';
+import {FIELD_MODE} from '../client/travelContract';
 
 type SpectatorRoomProps = {
   heroName: string;
@@ -73,7 +76,7 @@ export function SpectatorBattleView({currentGameState, gameSessionClient, leaveS
   const [,refresh]=useState(0);
   const completedBattleResult=currentGameState.me.spectatorResult;
   const {scene,view}=playback.update(currentGameState.spectating,completedBattleResult,
-    showBattleRendering && showActionPresentation && currentGameState.me.mode==='FIELD');
+    showBattleRendering && showActionPresentation && currentGameState.me.mode===FIELD_MODE);
   const currentBattleView=localizedSpectatorBattle(view,locale);
   const latestPublicAction = currentBattleView?.actions.at(-1);
   useEffect(() => {
@@ -81,9 +84,9 @@ export function SpectatorBattleView({currentGameState, gameSessionClient, leaveS
     if (list) list.scrollTop = list.scrollHeight;
   }, [currentBattleView?.id, currentBattleView?.actionCount, currentBattleView?.actions.length, latestPublicAction?.turnId, latestPublicAction?.actor, latestPublicAction?.action]);
   const currentBattleIdentifier = currentBattleView?.id ?? completedBattleResult?.id;
-  if (!currentBattleIdentifier || currentGameState.me.mode !== 'FIELD') return null;
+  if (!currentBattleIdentifier || currentGameState.me.mode !== FIELD_MODE) return null;
   return <WorldDrawer title={t('battle.spectatorTitle')} onClose={() => leaveSpectatorBattle(currentBattleIdentifier)}>
-    {completedBattleResult && !scene ? <p role="status">{t('battle.spectatorResult', {result:t('battle.spectatorResult' + (completedBattleResult.result === 'PREPARATION_FAILED' ? 'PreparationFailed' : completedBattleResult.result))})}</p>
+    {completedBattleResult && !scene ? <p role="status">{t('battle.spectatorResult', {result:t('battle.spectatorResult' + (completedBattleResult.result === BATTLE_PREPARATION_FAILED ? 'PreparationFailed' : completedBattleResult.result))})}</p>
     : currentBattleView && <>
       <p role="status">{scene ? t('battle.spectatorPlayback',{turn:scene.turnId,name:currentBattleView.units[scene.actorIndex]?.name??'—'}) : t('battle.spectatorTurn', {round:currentBattleView.round,name:currentBattleView.currentActor ?? '—'})}</p>
       <label><input type="checkbox" checked={showBattleRendering} onChange={event => setShowBattleRendering(event.currentTarget.checked)}/> {t('battle.spectatorRendering')}</label>
@@ -92,7 +95,7 @@ export function SpectatorBattleView({currentGameState, gameSessionClient, leaveS
         <SpectatorBattleCanvas scene={scene} onFinish={finished=>{playback.finish(finished);refresh(value=>value+1);}}
           mapId={currentGameState.map.id} battle={currentBattleView} label={t('battle.spectatorRendering')} showEffects={showActionPresentation}/>
       </>}
-      <ul>{currentBattleView.units.map((unit,index) => <li key={index}>{t(unit.side === 'ally' ? 'battle.ally' : 'battle.enemy')} · {unit.name}
+      <ul>{currentBattleView.units.map((unit,index) => <li key={index}>{t(unit.side === BATTLE_UNIT_SIDE.ally ? 'battle.ally' : 'battle.enemy')} · {unit.name}
         {' (' + unit.position.column + ', ' + unit.position.row + ')'}{unit.healthBand && ' · ' + t('battle.spectatorHealth' + unit.healthBand)}</li>)}</ul>
       <h3>{t('battle.spectatorActions')}</h3>
       <ol ref={publicActionList} class="spectator-actions">{currentBattleView.actions.map((action,index) => <li key={index}>{t('battle.turnNumber',{turn:action.turnId})} · {action.actor} · {publicActionLabels[action.action] ? t(publicActionLabels[action.action]) : action.action}</li>)}</ol>

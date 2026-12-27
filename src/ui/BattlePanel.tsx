@@ -1,5 +1,5 @@
 import {battleSporeNotices} from "../client/battleSporeNotice";
-import {type BattleOverlayMode, ACTIVE_BATTLE_STATUS, PREPARING_BATTLE_STATUS, PHYSICAL_ACTIVITY_SKILL, BATTLE_ACTION_TYPE} from '../client/gameContract';
+import {type BattleOverlayMode, ACTIVE_BATTLE_STATUS, PREPARING_BATTLE_STATUS, PHYSICAL_ACTIVITY_SKILL, BATTLE_ACTION_TYPE, ATTACK_SKILL_ID} from '../client/gameContract';
 import {reachableBattlePath} from '../client/battleMovement';
 import {AP_BATTLE_VERSION, attackHint, battleAttackOptions, LONGSWORD_SKILL_IDS, selectBattleAttack} from '../client/battleAttacks';
 import {SkillDefenseNotice} from './SkillActionProgression';
@@ -21,6 +21,8 @@ import { TerrainLegend } from "./TerrainLegend";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { resolveConfirmedAction, findLivingBattleUnitAt, defaultBattleMode, singleAttackTarget, availableSkillAction, type BattleMode } from "./battleSelection";
 import type { Battle, Position } from "../client/types";
+import {BATTLE_UNIT_SIDE} from '../client/actorContract';
+import {isWaterTerrainKind} from '../game/terrain/terrainContract';
 
 type Mode = BattleMode;
 const LABELS: Record<string, string> = {
@@ -71,7 +73,7 @@ function BattleConfirmation({ title, summary, disabled, close, confirm, confirmB
 
 // 전투 기록과 지도 번호를 유지하기 위해 원본 유닛과 턴 순서는 변경하지 않는다.
 function showBattleRosterUnit(currentBattleUnit: Battle['units'][number]) {
-  return currentBattleUnit.side !== 'ally' || !isHealthDepleted(currentBattleUnit);
+  return currentBattleUnit.side !== BATTLE_UNIT_SIDE.ally || !isHealthDepleted(currentBattleUnit);
 }
 
 export function BattleTurnOrder({ battle, selected, disabled, select }: {
@@ -109,7 +111,7 @@ export function BattlePanel({ me, battle, actor, selected, disabled, select, exe
   const ranks = new Map(battle.order.map((id, index) => [id, index]));
   const visibleRosterUnits = battle.units.filter(showBattleRosterUnit).sort((left, right) =>
     (ranks.get(left.id) ?? ranks.size) - (ranks.get(right.id) ?? ranks.size));
-  const currentOwnedUnit = battle.units.find(currentUnitRecord => currentUnitRecord.id === actor && currentUnitRecord.side === 'ally');
+  const currentOwnedUnit = battle.units.find(currentUnitRecord => currentUnitRecord.id === actor && currentUnitRecord.side === BATTLE_UNIT_SIDE.ally);
   const currentAutomaticEnabled = currentOwnedUnit?.automaticPlay === true;
   const apBattle = battle.rulesVersion === AP_BATTLE_VERSION;
   const healthLabel = (unit: Battle["units"][number]) => {
@@ -165,7 +167,7 @@ export function BattlePanel({ me, battle, actor, selected, disabled, select, exe
     <BorrowedExclusionNotice currentExcludedEntries={battle.excludedBorrowedParticipants ?? []}/>
     <h3>{t('battle.preparing')}</h3><p>{t('battle.preparingHelp')}</p>
   </section>;
-  const player = battle.units.find(u => u.id === actor && u.side === "ally");
+  const player = battle.units.find(u => u.id === actor && u.side === BATTLE_UNIT_SIDE.ally);
   const wards = battle.units.filter(unit => unit.ward && !isHealthDepleted(unit));
   const threats = battle.units.filter(unit => unit.dangerCells?.length && !isHealthDepleted(unit));
   const current = battle.units.find(u => u.id === battle.order[battle.index]);
@@ -185,7 +187,7 @@ export function BattlePanel({ me, battle, actor, selected, disabled, select, exe
   const move = battle.tactics.moves.find(m => same(m.position, selected));
   const currentSelectedBlocked = selected !== null && battle.blocked.some(currentBlockedPosition => same(currentBlockedPosition, selected));
   const currentSelectedTerrain = battle.field.cells?.find(currentTerrainCell => same(currentTerrainCell, selected))?.terrain;
-  const currentSelectedWater = currentSelectedTerrain === 'water' || currentSelectedTerrain === 'shallow-water' || currentSelectedTerrain === 'deep-water';
+  const currentSelectedWater = currentSelectedTerrain !== undefined && isWaterTerrainKind(currentSelectedTerrain);
   const currentReachablePath = move ? reachableBattlePath(move) : [];
   const movementStopsEarly = move?.maxReachableSteps !== undefined;
   const currentRouteSummary = move && t(movementStopsEarly ? 'battle.limitedMoveRoute' : 'battle.moveRoute', {
@@ -209,7 +211,7 @@ export function BattlePanel({ me, battle, actor, selected, disabled, select, exe
     actionId: activeAttackOption.actionId,
   });
   const valid = confirmedBattleAction !== null;
-  const automaticAllyTurn = battle.status === ACTIVE_BATTLE_STATUS && current?.side === 'ally' && current.id !== actor && current.automaticPlay === true;
+  const automaticAllyTurn = battle.status === ACTIVE_BATTLE_STATUS && current?.side === BATTLE_UNIT_SIDE.ally && current.id !== actor && current.automaticPlay === true;
   const actionConfirmationVisible = !surrenderDialogOpen && confirming && valid && mode !== null;
   const slottedSkill = selectedSkill && menuSkillIdentifiers.includes(selectedSkill) ? selectedSkill : null;
   const skillAction = availableSkillAction(battle, actor, slottedSkill, slottedSkill ? me.skills[slottedSkill] : 0);
@@ -371,7 +373,7 @@ export function BattlePanel({ me, battle, actor, selected, disabled, select, exe
     <section class="battle-roster-details"><h4>{t('battle.unitCount',{count:visibleRosterUnits.length})}</h4>
     <div class="units" aria-label={t('battle.units')}>
       {visibleRosterUnits.map(u => <button class="secondary unit-row" disabled={isHealthDepleted(u)} onClick={() => { setConfirming(false); select(u.position); }}>
-        <span>{u.side === "ally" ? t('battle.ally') : t('battle.enemy')} · {u.name}</span>
+        <span>{u.side === BATTLE_UNIT_SIDE.ally ? t('battle.ally') : t('battle.enemy')} · {u.name}</span>
         {u.protectingId && <span>{t('battle.protecting',{name:name(u.protectingId)})}</span>}
         {u.protectedById && <span>{t('battle.protectedBy',{name:name(u.protectedById)})}</span>}
         <span>{healthLabel(u)}{u.guard ? ` · ${t('battle.guard')}` : ""}</span>
@@ -418,7 +420,6 @@ export function BattlePanel({ me, battle, actor, selected, disabled, select, exe
   </>;
 }
 
-
 function BattleSkillActionPanel({selectedActionIdentifier, setSelectedActionIdentifier, currentBattleState, selectedSkillIdentifier, selectedTargetPosition, currentActionsDisabled, selectTargetPosition, executeSkillCommand}: {
   selectedActionIdentifier: string | null; setSelectedActionIdentifier: (id: string) => void;
   currentBattleState: Battle; selectedSkillIdentifier: string | null; selectedTargetPosition: Position | null; currentActionsDisabled: boolean;
@@ -448,7 +449,7 @@ function BattleSkillActionPanel({selectedActionIdentifier, setSelectedActionIden
         selectTargetPosition(currentBattleState.units.find(currentUnitEntry => currentUnitEntry.id === singleTargetIdentifier)?.position ?? null);
       }}>{currentActionEntry.name} · {currentActionEntry.apCost} AP</button>)}</div>
     {currentSkillActions.length > 0 && currentSkillActions.every(currentActionEntry => !currentActionEntry.targets.length) && <p role="status">{t('battle.skillUnavailable')}</p>}
-    {selectedActionEntry?.actionId==='longsword_harassing_cut' && <p>{t('player.actionHarassingCut')}</p>}
+    {selectedActionEntry?.actionId===ATTACK_SKILL_ID.longswordHarassingCut && <p>{t('player.actionHarassingCut')}</p>}
     <SkillDefenseNotice currentSkillAction={selectedActionEntry} />
     {selectedActionEntry && <section class="attack-targets" aria-label={t('battle.targetSelection')}>
       <div class="battle-target-heading"><h4>{t('battle.targetCount', {count: selectedActionEntry.targets.length})}</h4>
