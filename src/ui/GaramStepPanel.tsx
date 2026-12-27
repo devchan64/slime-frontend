@@ -6,8 +6,7 @@ import {garamObjective, outsideStoryRegion, garamScreen, type GaramStep, type St
 import type {Position} from '../client/types';
 import {useTranslation} from '../i18n';
 import {StoryScreenPlayer} from './StoryScreenPlayer';
-import {STORY_STEP_OPERATION, STORY_PLAYBACK_STATUS} from '../client/story-playback.mjs';
-const OPENING_SCENE_ID = 'opening';
+import {OPENING_SCENE_ID, STORY_STEP_OPERATION, STORY_PLAYBACK_STATUS} from '../client/story-playback.mjs';
 
 
 const LEGACY_RELEASE_END = 'CS-GARAM-SC0033';

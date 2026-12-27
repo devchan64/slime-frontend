@@ -1,3 +1,4 @@
+import {STORY_REGION_TRIGGER, STORY_PROGRESS_STAGE, OPENING_SCENE_ID, CONTINUE_STORY_ACTION, BEGIN_ENCOUNTER_ACTION, PENDING_ARRIVAL_REWARD} from '../client/story-playback.mjs';
 import {FIELD_TARGET_PREFIX, readFieldPickTargets} from '../client/fieldTarget';
 import {mountWorldRenderer} from './worldRendererLifecycle';
 import {chatSessionKey} from '../client/chatSession';
@@ -79,8 +80,56 @@ const RESULT_NAMES: Record<string, string> = {
 const BATTLE_OUTCOME_READING_MS = 2500;
 const PLAYER_SELECTION_PAGE = 'select';
 const COGNITO_LOGIN_PROMPT = 'login';
-const STORY_DRAWER = 'story';
-const STORY_GROWTH_DRAWER = 'storyGrowth';
+const PLAYER_CREATION_PAGE = 'create';
+const LOGIN_REQUIRES_CREATION = 'create';
+const PARTY_LEADER_OFFLINE = 'LEADER_OFFLINE';
+const FIELD_PLAYBACK_PAUSED = 'paused';
+const FIELD_PLAYBACK_COMMAND = {resume: 'resume', pause: 'pause'} as const;
+
+const WORLD_DRAWER_ID = {
+  snapshots: 'snapshots',
+  equipment: 'equipment',
+  facilities: 'facilities',
+  player: 'player',
+  storyGrowth: 'storyGrowth',
+  skills: 'skills',
+  channels: 'channels',
+  worldMap: 'worldMap',
+  journal: 'journal',
+  loans: 'loans',
+  rewards: 'rewards',
+  bag: 'bag',
+  nearby: 'nearby',
+  party: 'party',
+  chat: 'chat',
+  story: 'story',
+} as const;
+type WorldDrawerId = typeof WORLD_DRAWER_ID[keyof typeof WORLD_DRAWER_ID];
+
+const WORLD_DRAWER_TITLE = {
+  [WORLD_DRAWER_ID.snapshots]: 'app.snapshotTitle',
+  [WORLD_DRAWER_ID.equipment]: 'equipment.title',
+  [WORLD_DRAWER_ID.facilities]: 'city.guideTitle',
+  [WORLD_DRAWER_ID.player]: 'player.identity',
+  [WORLD_DRAWER_ID.storyGrowth]: 'player.identity',
+  [WORLD_DRAWER_ID.skills]: 'player.skills',
+  [WORLD_DRAWER_ID.channels]: 'channels.title',
+  [WORLD_DRAWER_ID.worldMap]: 'app.worldMap',
+  [WORLD_DRAWER_ID.journal]: 'journal.title',
+  [WORLD_DRAWER_ID.loans]: 'loans.title',
+  [WORLD_DRAWER_ID.rewards]: 'rewards.title',
+  [WORLD_DRAWER_ID.bag]: 'app.bag',
+  [WORLD_DRAWER_ID.nearby]: 'app.nearbyHeading',
+  [WORLD_DRAWER_ID.party]: 'app.partyHeading',
+  [WORLD_DRAWER_ID.chat]: 'app.chat',
+} as const;
+
+function worldDrawerTitleKey(drawer: WorldDrawerId, isOpeningScene: boolean) {
+  if (drawer === WORLD_DRAWER_ID.story) {
+    return isOpeningScene ? 'journal.openingTitle' : 'journal.storyTitle';
+  }
+  return WORLD_DRAWER_TITLE[drawer];
+}
 const MAP_ZOOM_STEP = 0.15;
 const client = new Client();
 const battleFocusActions = new Set<string>([
@@ -132,7 +181,7 @@ export function App() {
   const [nickname, setNickname] = useState("");
   const [selected, setSelected] = useState<Position | null>(null),
     [chat, setChat] = useState("");
-  const [playerPage, setPlayerPage] = useState<"select" | "create" | "settings">("select");
+  const [playerPage, setPlayerPage] = useState<"select" | "create" | "settings">(PLAYER_SELECTION_PAGE);
   const [acknowledgedDefeat,setAcknowledgedDefeat]=useState<string>();
   const defeatId=state && storyDefeatId(state.me);
   const showDefeatGuide=!!defeatId && defeatId!==acknowledgedDefeat;
@@ -167,17 +216,17 @@ export function App() {
   const currentDraftIdentity=`${client.tokens?.user_id}:${state?.generation}:${state?.epoch}:${state?.me.id}`;
   if(automaticPatternDraft.current?.identity!==currentDraftIdentity)automaticPatternDraft.current=null;
   const [selectedBagEquipment,setSelectedBagEquipment] = useState<BagEquipmentSelection | null>(null);
-  const [drawer, setDrawer] = useState<typeof STORY_GROWTH_DRAWER | "snapshots" | "channels" | "worldMap" | "nearby" | "party" | "chat" | "player" | "skills" | "bag" | "rewards" | "loans" | "journal" | "story" | "facilities" | "equipment" | null>(null);
+  const [drawer, setDrawer] = useState<WorldDrawerId | null>(null);
   const escortStorage = useRef<string | undefined>(undefined);
   const [initialStorageCategory, setInitialStorageCategory] = useState<AccountStorageCategory>('cards');
   function openAccountStorageCategory(selectedStorageCategory: AccountStorageCategory = 'cards') {
     setInitialStorageCategory(selectedStorageCategory);
-    setDrawer("rewards");
+    setDrawer(WORLD_DRAWER_ID.rewards);
   }
   const [journalDestinationOpen,setJournalDestinationOpen]=useState(false);
   const [selectedWorldDestination,setSelectedWorldDestination]=useState<string|undefined>(undefined);
   useEffect(() => { setDrawer(null);setJournalDestinationOpen(false); }, [state?.location.id, state?.battle?.id]);
-  useEffect(() => { if (state?.reservation) setDrawer("nearby"); }, [state?.reservation?.id]);
+  useEffect(() => { if (state?.reservation) setDrawer(WORLD_DRAWER_ID.nearby); }, [state?.reservation?.id]);
   const [renderedLocation, setRenderedLocation] = useState("");
   const [transferPending, setTransferPending] = useState(false);
   const [preparationNotice, setPreparationError] = useState<Notice>("");
@@ -261,7 +310,7 @@ export function App() {
       void run(async () => {
         const currentAuthorizationRequest = consumeCognitoCallback();
         navigatePlayerPage(PLAYER_PAGE_HASH.players);
-        setNeedsDevelopmentPlayer(await client.loginWithCognito(currentAuthorizationRequest) === "create");
+        setNeedsDevelopmentPlayer(await client.loginWithCognito(currentAuthorizationRequest) === LOGIN_REQUIRES_CREATION);
       });
     }
   }, []);
@@ -389,7 +438,7 @@ export function App() {
           if (!currentPlaybackStatus) setPlayingStoryMusic(null);
           setFieldPlayback(currentPlaybackStatus);
           if (currentPlaybackStatus === storyPlaybackActive) {
-            setDrawer(previousDrawerSelection => previousDrawerSelection === STORY_DRAWER ? null : previousDrawerSelection);
+            setDrawer(previousDrawerSelection => previousDrawerSelection === WORLD_DRAWER_ID.story ? null : previousDrawerSelection);
             setStoryEntryGeneration(stateRef.current?.generation ?? null);
           }
         };
@@ -460,7 +509,7 @@ export function App() {
     return currentFieldScene.afterPlayerMovement(() => {
       if (currentFieldScene.isPlayingFieldDirection || stateRef.current !== state) return;
       setStoryEntryGeneration(null);
-      if (!showDefeatGuide && requiresStoryAction(state.me)) setDrawer("story");
+      if (!showDefeatGuide && requiresStoryAction(state.me)) setDrawer(WORLD_DRAWER_ID.story);
     });
   }, [showDefeatGuide, busy, walking, pendingArrival, fieldPlayback, storyEntryGeneration, inWorld, loading, transferPending, state]);
   const currentLoadingSteps = [
@@ -583,7 +632,7 @@ export function App() {
     const story=state.me.storyPrologue;
     setPendingArrival(null);
     if(state.generation!==pendingArrival.generation || story?.sceneId!==pendingArrival.scene
-      || story.beatIndex!==pendingArrival.beat || !story.markerRegion || story.markerRegion.trigger==='exit'
+      || story.beatIndex!==pendingArrival.beat || !story.markerRegion || story.markerRegion.trigger===STORY_REGION_TRIGGER.exit
       || !shouldConfirmStoryArrival(story,state.map.id,state.me.position,0))return;
     setStoryEntryGeneration(null);
     void run(async()=>{
@@ -763,7 +812,7 @@ export function App() {
                   ? await client.createDevelopmentPlayer(String(currentLoginFields.get("nickname")).trim())
                   : await client.loginDevelopmentAccount(String(currentLoginFields.get("username")).trim(),
                       String(currentLoginFields.get("password")));
-                if (currentLoginResult === "create") setNeedsDevelopmentPlayer(true);
+                if (currentLoginResult === LOGIN_REQUIRES_CREATION) setNeedsDevelopmentPlayer(true);
                 else if (currentLoginResult) {
                   setNeedsDevelopmentPlayer(false);
                   if (needsDevelopmentPlayer && client.state) openRestartedStory(client.state.generation);
@@ -802,11 +851,11 @@ export function App() {
         <main class="lobby field-menu-page">
           <section class="card">
             <div class="field-card-heading"><h1>{t('app.menu')}</h1><button class="secondary" onClick={() => navigatePlayerPage(PLAYER_PAGE_HASH.world)}>{t('app.backToMap')}</button></div>
-            {state.me.lastPartyDisband?.reason === "LEADER_OFFLINE" && <p role="status">{t("terms.partyDisbandNotice")}</p>}
+            {state.me.lastPartyDisband?.reason === PARTY_LEADER_OFFLINE && <p role="status">{t("terms.partyDisbandNotice")}</p>}
             <nav class="field-menu-actions" aria-label={t('app.gameMenu')}>
-              <button class="secondary" aria-haspopup="dialog" onClick={() => setDrawer("player")}>{t("player.identity")}</button>
-              <button class="secondary" aria-haspopup="dialog" onClick={() => setDrawer("skills")}>{t("player.skills")}</button>
-              <button class="secondary" aria-haspopup="dialog" onClick={() => {setSelectedBagEquipment(null);setDrawer("bag");}}>{t("app.bag")}</button>
+              <button class="secondary" aria-haspopup="dialog" onClick={() => setDrawer(WORLD_DRAWER_ID.player)}>{t("player.identity")}</button>
+              <button class="secondary" aria-haspopup="dialog" onClick={() => setDrawer(WORLD_DRAWER_ID.skills)}>{t("player.skills")}</button>
+              <button class="secondary" aria-haspopup="dialog" onClick={() => {setSelectedBagEquipment(null);setDrawer(WORLD_DRAWER_ID.bag);}}>{t("app.bag")}</button>
               <button class="secondary" aria-haspopup="dialog" onClick={() => openAccountStorageCategory()}>{t("rewards.title")}</button>
               <button class="secondary" onClick={()=>navigatePlayerPage(PLAYER_PAGE_HASH.automaticPattern)}>{t('battle.patternTitle')}</button>
               {costumesAvailable && <button class="secondary" onClick={()=>navigatePlayerPage(PLAYER_PAGE_HASH.costumes)}>{t('wardrobe.title')}</button>}
@@ -816,25 +865,25 @@ export function App() {
           <section class="card">
             <h2>{t('app.adventureMenu')}</h2>
             <nav class="field-menu-actions" aria-label={t('app.adventureMenu')}>
-              <button class="secondary" aria-haspopup="dialog" onClick={() => setDrawer("journal")}>{t("journal.title")}</button>
+              <button class="secondary" aria-haspopup="dialog" onClick={() => setDrawer(WORLD_DRAWER_ID.journal)}>{t("journal.title")}</button>
               <button class="secondary" aria-haspopup="dialog" onClick={() => {
                 // 대사를 넘기기 전에 필드 렌더러가 이전 장면을 관찰할 수 있어야 한다.
                 if(state.me.mode===FIELD_MODE && !state.battle){
                   setRenderedLocation("");
                   navigatePlayerPage(PLAYER_PAGE_HASH.world);
                 }
-                setDrawer("story");
+                setDrawer(WORLD_DRAWER_ID.story);
               }}>{t("journal.storyTitle")}</button>
-              <button class="secondary" aria-haspopup="dialog" onClick={() => setDrawer("party")}>{t("app.partyHeading")}</button>
-              <button class="secondary" aria-haspopup="dialog" onClick={() => setDrawer("loans")}>{t("loans.title")}</button>
-              <button class="secondary" aria-haspopup="dialog" onClick={() => setDrawer("facilities")}>{t("city.guideTitle")}</button>
+              <button class="secondary" aria-haspopup="dialog" onClick={() => setDrawer(WORLD_DRAWER_ID.party)}>{t("app.partyHeading")}</button>
+              <button class="secondary" aria-haspopup="dialog" onClick={() => setDrawer(WORLD_DRAWER_ID.loans)}>{t("loans.title")}</button>
+              <button class="secondary" aria-haspopup="dialog" onClick={() => setDrawer(WORLD_DRAWER_ID.facilities)}>{t("city.guideTitle")}</button>
             </nav>
           </section>
           <section class="card">
             <h2>{t('app.preferencesHeading')}</h2>
             <nav class="field-menu-actions" aria-label={t('app.preferencesHeading')}>
               <button class="secondary" onClick={() => navigatePlayerPage(PLAYER_PAGE_HASH.gameSettings)}>{t("app.gameSettings")}</button>
-              <button class="secondary" aria-haspopup="dialog" onClick={() => setDrawer("snapshots")}>{t("app.snapshotTitle")}</button>
+              <button class="secondary" aria-haspopup="dialog" onClick={() => setDrawer(WORLD_DRAWER_ID.snapshots)}>{t("app.snapshotTitle")}</button>
               <button class="secondary" onClick={() => navigatePlayerPage(PLAYER_PAGE_HASH.terms)}>{t("terms.title")}</button>
             </nav>
           </section>
@@ -900,8 +949,8 @@ export function App() {
       ) : !inWorld ? (
         <main class={`lobby ${state.me.name ? "player-lobby" : ""}`}>
           <section class="card">
-            <h1>{playerPage === "select" ? t('app.playerSelect') : playerPage === "create" ? t('app.playerCreate') : t('common.settings')}</h1>
-            {playerPage === "select" ? (
+            <h1>{playerPage === PLAYER_SELECTION_PAGE ? t('app.playerSelect') : playerPage === PLAYER_CREATION_PAGE ? t('app.playerCreate') : t('common.settings')}</h1>
+            {playerPage === PLAYER_SELECTION_PAGE ? (
               state.me.name ? <>
                 <PlayerSelectionCard currentPlayerState={state.me} actionsAreDisabled={disabled}
                   openPlayerSettings={() => navigatePlayerPage(PLAYER_PAGE_HASH.settings)}
@@ -910,10 +959,10 @@ export function App() {
                 <p class="growth-help">{t('app.playerLimit')}</p>
               </> : <div class="player-select-empty">
                 <p>{t('app.noPlayer')}</p>
-                <button disabled={disabled} onClick={() => { setNickname(state.me.nickname ?? ""); setPlayerPage("create"); }}>{t('app.playerCreate')}</button>
+                <button disabled={disabled} onClick={() => { setNickname(state.me.nickname ?? ""); setPlayerPage(PLAYER_CREATION_PAGE); }}>{t('app.playerCreate')}</button>
                 <p class="growth-help">{t('app.createLimit')}</p>
               </div>
-            ) : playerPage === "create" && !state.me.name ? (
+            ) : playerPage === PLAYER_CREATION_PAGE && !state.me.name ? (
               <form onSubmit={event => { event.preventDefault(); if (!disabled && nickname.trim()) void command(GAME_API_PATH.createPlayer, { nickname: nickname.trim() }); }}>
                 <h2>{protagonistName(state.me, locale, t('common.heroName'))}</h2>
                 <label>{t('common.accountNickname')}<input aria-label={t('common.accountNickname')} maxLength={20} value={nickname}
@@ -949,14 +998,14 @@ export function App() {
                 {!battle && state.channel && <small class="current-channel-address">{t('channels.current',{address:state.channel.address})}</small>}
               </div>
             {!battle && fieldPlayback ? <nav class="story-playback-controls" aria-label={t('journal.fieldDirection')}>
-              <button class="secondary compact" onClick={()=>renderer.current?.scene.controlFieldPlayback(fieldPlayback==="paused"?"resume":"pause")}>
-                {t(fieldPlayback==="paused"?"journal.resumeDirection":"journal.pauseDirection")}
+              <button class="secondary compact" onClick={()=>renderer.current?.scene.controlFieldPlayback(fieldPlayback===FIELD_PLAYBACK_PAUSED ? FIELD_PLAYBACK_COMMAND.resume : FIELD_PLAYBACK_COMMAND.pause)}>
+                {t(fieldPlayback===FIELD_PLAYBACK_PAUSED?"journal.resumeDirection":"journal.pauseDirection")}
               </button>
               <button class="secondary compact" disabled={renderer.current?.scene.canSkipFieldDirection===false} onClick={()=>renderer.current?.scene.controlFieldPlayback("skip")}>{t('journal.skipDirection')}</button>
             </nav> :
               <nav class="map-menu" aria-label={t('app.mapMenu')}>
                 {battle && <BattleActionSettings compact battleId={battle.id}/>}
-                {!battle && <button class="secondary compact" aria-haspopup="dialog" onClick={() => setDrawer("player")}>{state.me.name} · {t("player.identity")}</button>}
+                {!battle && <button class="secondary compact" aria-haspopup="dialog" onClick={() => setDrawer(WORLD_DRAWER_ID.player)}>{state.me.name} · {t("player.identity")}</button>}
                 <span class="world-resources">{battle && `${state.me.name} · `}CP {state.me.cp} · ◈ {state.me.coins}P</span>
               </nav>}
               {!battle && <FieldPoints fieldRest={state.me.fieldRest} fp={state.me.fp} max={state.me.fpMax} hp={state.me.hp} maxHp={state.me.maxHp} healthRecoveryPending={!showDefeatGuide && state.me.healthRecoveryPending} nextChargeAt={state.me.fpNextChargeAt} now={(clock + serverOffset.current) / 1000} />}
@@ -1003,12 +1052,12 @@ export function App() {
                 </div>
                 <FieldRestControls currentPlayerState={state.me}
                   actionsAreDisabled={disabled || !!walking} submitRestCommand={commandPathValue => command(commandPathValue)} />
-                <button class="secondary" onClick={()=>setDrawer('player')}>{t('journal.storyGrow')}</button>
+                <button class="secondary" onClick={()=>setDrawer(WORLD_DRAWER_ID.player)}>{t('journal.storyGrow')}</button>
                 <button disabled={disabled || !!walking || isHealthDepleted(state.me) || state.me.healthRecoveryPending}
                   onClick={()=>void run(async()=>{
                     if (!defeatId || !await prepareStoryRetry(client,defeatId)) return;
                     setAcknowledgedDefeat(defeatId);
-                    setDrawer(STORY_DRAWER);
+                    setDrawer(WORLD_DRAWER_ID.story);
                   })}>{t(state.me.fieldRest?.active ? 'journal.storyRetryAfterRest' : 'journal.storyRetry')}</button>
                 <button class="secondary" onClick={()=>setAcknowledgedDefeat(defeatId)}>{t('journal.storyLater')}</button>
               </div>}
@@ -1016,17 +1065,17 @@ export function App() {
               {activeGaramStep?.firstEscort && !activeStoryDestination && <div class="story-arrival-objective">
                 <strong>{storyTravelLabel}</strong>
                 <button class="secondary compact" disabled={disabled || !!walking}
-                  onClick={() => setDrawer(STORY_DRAWER)}>{t('journal.garamResumeHere')}</button>
+                  onClick={() => setDrawer(WORLD_DRAWER_ID.story)}>{t('journal.garamResumeHere')}</button>
               </div>}
-              {!storyTravelDestination && state.me.storyPrologue?.markerRegion?.trigger==="exit" &&
+              {!storyTravelDestination && state.me.storyPrologue?.markerRegion?.trigger===STORY_REGION_TRIGGER.exit &&
                 <strong role="status">{state.me.storyPrologue.currentRequirement?.label}</strong>}
               {activeStoryDestination && state.me.storyPrologue && <div class="story-arrival-objective">
                 <strong>{t('journal.storyArrivalObjective', {objective:storyTravelLabel})}</strong>
                 {state.me.storyPrologue.arrivalReward && <p>{state.me.storyPrologue.arrivalReward.alreadyClaimed
-                  ? t('journal.storyArrivalRewardClaimed') : t(state.me.storyPrologue.arrivalReward.status === 'PENDING' ? 'journal.storyArrivalRewardAlreadyPending' : 'journal.storyArrivalReward', {amount:state.me.storyPrologue.arrivalReward.moneyP})}</p>}
+                  ? t('journal.storyArrivalRewardClaimed') : t(state.me.storyPrologue.arrivalReward.status === PENDING_ARRIVAL_REWARD ? 'journal.storyArrivalRewardAlreadyPending' : 'journal.storyArrivalReward', {amount:state.me.storyPrologue.arrivalReward.moneyP})}</p>}
                 <button class="secondary compact" disabled={disabled || !!walking} onClick={() => {
                   if (state.map.id === activeStoryDestination.mapId) selectField(activeStoryDestination);
-                  else { setSelectedWorldDestination(activeStoryDestination.mapId); setJournalDestinationOpen(false); setDrawer('worldMap'); }
+                  else { setSelectedWorldDestination(activeStoryDestination.mapId); setJournalDestinationOpen(false); setDrawer(WORLD_DRAWER_ID.worldMap); }
                 }}>{t('journal.storyShowArrival')}</button>
               </div>}
               <div ref={selectedFieldCommands} class="field-selected-commands">
@@ -1073,17 +1122,17 @@ export function App() {
               </>}
               </div>
               <div class="field-travel-actions">
-                <button class="secondary" aria-haspopup="dialog" onClick={() => setDrawer("nearby")}>{state.reservation ? t('common.encounter') : t('common.nearby')}</button>
-                <button class="secondary" aria-haspopup="dialog" onClick={() => {setSelectedWorldDestination(activeStoryDestination?.mapId);setJournalDestinationOpen(false);setDrawer("worldMap");}}>{t('app.worldMap')}</button>
+                <button class="secondary" aria-haspopup="dialog" onClick={() => setDrawer(WORLD_DRAWER_ID.nearby)}>{state.reservation ? t('common.encounter') : t('common.nearby')}</button>
+                <button class="secondary" aria-haspopup="dialog" onClick={() => {setSelectedWorldDestination(activeStoryDestination?.mapId);setJournalDestinationOpen(false);setDrawer(WORLD_DRAWER_ID.worldMap);}}>{t('app.worldMap')}</button>
                 {!showDefeatGuide && <FieldRestControls currentPlayerState={state.me}
                   actionsAreDisabled={disabled || !!walking} submitRestCommand={commandPathValue => command(commandPathValue)} />}
               </div>
               <nav class="field-player-actions" aria-label={t('app.gameMenu')}>
-                <button class="secondary" aria-haspopup="dialog" onClick={() => setDrawer("player")}>{t("player.identity")}</button>
-                <button class="secondary" aria-haspopup="dialog" onClick={() => setDrawer("skills")}>{t("player.skills")}</button>
-                <button class="secondary" aria-haspopup="dialog" onClick={() => {setSelectedBagEquipment(null);setDrawer("bag");}}>{t("app.bag")}</button>
-                <button class="secondary" aria-haspopup="dialog" onClick={() => setDrawer("chat")}>{t('common.channelChat')}</button>
-                <button class="secondary" aria-haspopup="dialog" onClick={() => setDrawer("channels")}>{t('channels.open')}</button>
+                <button class="secondary" aria-haspopup="dialog" onClick={() => setDrawer(WORLD_DRAWER_ID.player)}>{t("player.identity")}</button>
+                <button class="secondary" aria-haspopup="dialog" onClick={() => setDrawer(WORLD_DRAWER_ID.skills)}>{t("player.skills")}</button>
+                <button class="secondary" aria-haspopup="dialog" onClick={() => {setSelectedBagEquipment(null);setDrawer(WORLD_DRAWER_ID.bag);}}>{t("app.bag")}</button>
+                <button class="secondary" aria-haspopup="dialog" onClick={() => setDrawer(WORLD_DRAWER_ID.chat)}>{t('common.channelChat')}</button>
+                <button class="secondary" aria-haspopup="dialog" onClick={() => setDrawer(WORLD_DRAWER_ID.channels)}>{t('channels.open')}</button>
                 <button class="secondary" disabled={loading} onClick={() => navigatePlayerPage(PLAYER_PAGE_HASH.menu)}>{t('app.menu')}</button>
               </nav>
               <div class="field-support-actions"><FieldFirstAid currentGameState={state} actionsAreDisabled={disabled || !!walking}
@@ -1117,15 +1166,25 @@ export function App() {
           </section>
         </main>
       )}
-          {state && drawer && !(drawer === "nearby" && (state.spectating || state.me.spectatorResult)) && !(drawer === "story" && (fieldPlayback || loading)) && (inWorld || menuPage || drawer === "rewards") && <WorldDrawer key={drawer === STORY_GROWTH_DRAWER ? STORY_GROWTH_DRAWER : undefined} preventDismissal={drawer === STORY_DRAWER && !defeatId && !activeGaramStep?.firstEscort && requiresStoryAction(state.me) && !isStoryBattlePreparation(state.me)} title={drawer === "snapshots" ? t("app.snapshotTitle") : drawer === "equipment" ? t("equipment.title") : drawer === "story" ? t((garamStep(state.me.storyPrologue)?.sceneId === "opening" || (!state.me.storyPrologue && state.me.storyProloguePending)) ? "journal.openingTitle" : "journal.storyTitle") : drawer === "facilities" ? t("city.guideTitle") : drawer === "player" || drawer === STORY_GROWTH_DRAWER ? t("player.identity") : drawer === "skills" ? t("player.skills") : drawer === "channels" ? t("channels.title") : drawer === "worldMap" ? t("app.worldMap") : drawer === "journal" ? t("journal.title") : drawer === "loans" ? t("loans.title") : drawer === "rewards" ? t("rewards.title") : drawer === "bag" ? t("app.bag") : drawer === "nearby" ? t('app.nearbyHeading') : drawer === "party" ? t('app.partyHeading') : t('app.chat')} onClose={() => {
-              const returnFromGrowth = drawer === STORY_GROWTH_DRAWER && (isStoryBattlePreparation(state.me) || activeGaramStep?.fieldPractice);
-              const returnFromCards = drawer === "rewards" && escortStorage.current && escortStorage.current === activeGaramStep?.requestId;
+          {state && drawer
+            && !(drawer === WORLD_DRAWER_ID.nearby && (state.spectating || state.me.spectatorResult))
+            && !(drawer === WORLD_DRAWER_ID.story && (fieldPlayback || loading))
+            && (inWorld || menuPage || drawer === WORLD_DRAWER_ID.rewards) && <WorldDrawer
+            key={drawer === WORLD_DRAWER_ID.storyGrowth ? WORLD_DRAWER_ID.storyGrowth : undefined}
+            preventDismissal={drawer === WORLD_DRAWER_ID.story && !defeatId && !activeGaramStep?.firstEscort && requiresStoryAction(state.me) && !isStoryBattlePreparation(state.me)}
+            title={t(worldDrawerTitleKey(drawer,
+              activeGaramStep?.sceneId === OPENING_SCENE_ID ||
+              (!state.me.storyPrologue && !!state.me.storyProloguePending)
+            ))}
+            onClose={() => {
+              const returnFromGrowth = drawer === WORLD_DRAWER_ID.storyGrowth && (isStoryBattlePreparation(state.me) || activeGaramStep?.fieldPractice);
+              const returnFromCards = drawer === WORLD_DRAWER_ID.rewards && escortStorage.current && escortStorage.current === activeGaramStep?.requestId;
               escortStorage.current = undefined;
-              setDrawer(returnFromGrowth || returnFromCards ? STORY_DRAWER : null);
+              setDrawer(returnFromGrowth || returnFromCards ? WORLD_DRAWER_ID.story : null);
               setJournalDestinationOpen(false);
             }}>
-            {drawer === "snapshots" && <PlayerSaveSlots key={JSON.stringify([state.me.id,state.generation,state.me.achievementSeasonId])} client={client} seasonId={state.me.achievementSeasonId}/>}
-            {drawer === "facilities" && <CityFacilityGuide currentGameState={state}
+            {drawer === WORLD_DRAWER_ID.snapshots && <PlayerSaveSlots key={JSON.stringify([state.me.id,state.generation,state.me.achievementSeasonId])} client={client} seasonId={state.me.achievementSeasonId}/>}
+            {drawer === WORLD_DRAWER_ID.facilities && <CityFacilityGuide currentGameState={state}
               onSelectFacilityEntrance={state.me.mode === FIELD_MODE && !battle ? currentEntrancePosition => {
                 setDrawer(null);
                 navigatePlayerPage(PLAYER_PAGE_HASH.world);
@@ -1133,32 +1192,32 @@ export function App() {
                 pendingFieldFocus.current = currentEntrancePosition;
                 setSelected(currentEntrancePosition);
               } : undefined}/>}
-            {drawer === "story" && <section class="story-reader">{!state.me.storyProloguePending && !state.me.storyPrologue && <p>{t('journal.storyPremise')}</p>}
+            {drawer === WORLD_DRAWER_ID.story && <section class="story-reader">{!state.me.storyProloguePending && !state.me.storyPrologue && <p>{t('journal.storyPremise')}</p>}
               <StoryProloguePanel openEscortCards={() => {
                   escortStorage.current = activeGaramStep?.requestId;
                   openAccountStorageCategory();
-                }} openBattleGrowth={() => setDrawer(STORY_GROWTH_DRAWER)}
+                }} openBattleGrowth={() => setDrawer(WORLD_DRAWER_ID.storyGrowth)}
                 changeBattleRest={path => client.command(path)} storyReadingBookmark={storyReadingBookmark} resumeFieldMovement={() => {
                 navigatePlayerPage(PLAYER_PAGE_HASH.world);
                 if (activeGaramStep && activeStoryDestination) {
                   if (state.map.id !== activeStoryDestination.mapId) {
                     setSelectedWorldDestination(activeStoryDestination.mapId);
                     setJournalDestinationOpen(false);
-                    setDrawer('worldMap');
+                    setDrawer(WORLD_DRAWER_ID.worldMap);
                     return;
                   }
                   if (!inWorld) pendingFieldFocus.current = activeStoryDestination;
                   selectField(activeStoryDestination);
                 }
                 setDrawer(null);
-              }} openQuestJournal={() => setDrawer("journal")} currentPlayerData={state.me} currentFieldMap={state.map} actionsAreDisabled={disabled || !!walking || !!fieldPlayback}
+              }} openQuestJournal={() => setDrawer(WORLD_DRAWER_ID.journal)} currentPlayerData={state.me} currentFieldMap={state.map} actionsAreDisabled={disabled || !!walking || !!fieldPlayback}
                 advanceStoryScene={async action => {
                   if ((action === STORY_TRAVEL_ACTION.arrive || isStoryReturnAction(action)) && state.me.storyPrologue?.destination) {
                     const target = state.me.storyPrologue.destination;
                     if (state.map.id !== target.mapId) {
                       setSelectedWorldDestination(target.mapId);
                       setJournalDestinationOpen(false);
-                      setDrawer("worldMap");
+                      setDrawer(WORLD_DRAWER_ID.worldMap);
                       return;
                     }
                     if (!inWorld) pendingFieldFocus.current = target;
@@ -1182,41 +1241,41 @@ export function App() {
                     setPendingArrival({generation:result.state.generation,scene:updatedStory.sceneId,beat:updatedStory.beatIndex!});
                   }
                   const returnChoice = previousStory?.presentation?.returnToField;
-                  if (action === 'CONTINUE' && previousStory && returnChoice &&
+                  if (action === CONTINUE_STORY_ACTION && previousStory && returnChoice &&
                       updatedStory?.sceneChoices?.[previousStory.sceneId] === returnChoice &&
                       (previousStory.sceneId !== updatedStory.sceneId || updatedStory.releaseComplete)) {
                     setDrawer(null);
                     if (updatedStory.releaseComplete && menuPage) navigatePlayerPage(PLAYER_PAGE_HASH.world);
                   }
-                  if (action === 'BEGIN_ENCOUNTER') {
+                  if (action === BEGIN_ENCOUNTER_ACTION) {
                     setDrawer(null);
                     setWorldGeneration(result.state.generation);
                     navigatePlayerPage(PLAYER_PAGE_HASH.world);
                   }
                 }} />
               </section>}
-            {(drawer === "player" || drawer === STORY_GROWTH_DRAWER || drawer === "skills") && !battle && <PlayerSettings key={drawer} expanded initialPlayerCategory={drawer === "skills" || (drawer === STORY_GROWTH_DRAWER && activeGaramStep?.fieldPractice) ? "skills" : "attributes"} me={state.me} gameSessionClient={client} disabled={disabled || !!walking} command={command} />}
-            {drawer === "channels" && <ChannelPanel key={channelListingContext(state) ?? undefined} gameSessionClient={client}
+            {(drawer === WORLD_DRAWER_ID.player || drawer === WORLD_DRAWER_ID.storyGrowth || drawer === WORLD_DRAWER_ID.skills) && !battle && <PlayerSettings key={drawer} expanded initialPlayerCategory={drawer === WORLD_DRAWER_ID.skills || (drawer === WORLD_DRAWER_ID.storyGrowth && activeGaramStep?.fieldPractice) ? "skills" : "attributes"} me={state.me} gameSessionClient={client} disabled={disabled || !!walking} command={command} />}
+            {drawer === WORLD_DRAWER_ID.channels && <ChannelPanel key={channelListingContext(state) ?? undefined} gameSessionClient={client}
               currentGameState={state} actionsAreDisabled={disabled || !!walking} onChannelTransferChange={setTransferPending} />}
-            {drawer === "worldMap" && journalDestinationOpen && <button class="secondary" onClick={()=>{setDrawer("journal");setJournalDestinationOpen(false);}}>{t('journal.returnToJournal')}</button>}
-            {drawer === "worldMap" && <WorldMapPanel key={`${state.me.id}:${state.generation}`} gameSessionClient={client} currentMapIdentifier={state.map.id} initialSelectedMapIdentifier={selectedWorldDestination}
+            {drawer === WORLD_DRAWER_ID.worldMap && journalDestinationOpen && <button class="secondary" onClick={()=>{setDrawer(WORLD_DRAWER_ID.journal);setJournalDestinationOpen(false);}}>{t('journal.returnToJournal')}</button>}
+            {drawer === WORLD_DRAWER_ID.worldMap && <WorldMapPanel key={`${state.me.id}:${state.generation}`} gameSessionClient={client} currentMapIdentifier={state.map.id} initialSelectedMapIdentifier={selectedWorldDestination}
               fieldConnections={state.map.connections} onSelectExit={exit => {
                 if (!inWorld) pendingFieldFocus.current = exit;
                 navigatePlayerPage(PLAYER_PAGE_HASH.world);
                 setDrawer(null);
                 selectField(exit);
               }} />}
-            {drawer === "equipment" && selectedBagEquipment && <EquipmentPanel key={`${state.generation}:${state.epoch}:${state.me.id}`} gameSessionClient={client}
+            {drawer === WORLD_DRAWER_ID.equipment && selectedBagEquipment && <EquipmentPanel key={`${state.generation}:${state.epoch}:${state.me.id}`} gameSessionClient={client}
               actionsAreDisabled={disabled || !!walking || !!state.me.battleId || !allowedEquipmentModes.includes(state.me.mode)}
-              playerStateVersion={state.me.version} initialBagSelection={selectedBagEquipment} returnToBagSelection={() => setDrawer("bag")}/>}
-            {drawer === "bag" && <BagPanel initialBagSelection={selectedBagEquipment} openEquipmentLoadout={currentBagSelection => {setSelectedBagEquipment(currentBagSelection);setDrawer("equipment");}} key={`${state.me.id}:${state.generation}`} me={state.me} gameSessionClient={client}
+              playerStateVersion={state.me.version} initialBagSelection={selectedBagEquipment} returnToBagSelection={() => setDrawer(WORLD_DRAWER_ID.bag)}/>}
+            {drawer === WORLD_DRAWER_ID.bag && <BagPanel initialBagSelection={selectedBagEquipment} openEquipmentLoadout={currentBagSelection => {setSelectedBagEquipment(currentBagSelection);setDrawer(WORLD_DRAWER_ID.equipment);}} key={`${state.me.id}:${state.generation}`} me={state.me} gameSessionClient={client}
               actionsAreDisabled={disabled || !!walking} submitConsumableUse={currentItemIdentifier => command(GAME_API_PATH.useConsumable,{itemId:currentItemIdentifier})} />}
-            {(drawer === "journal" || drawer === "worldMap" && journalDestinationOpen) && <div hidden={drawer !== "journal"} key={`${client.tokens?.user_id}:${state.generation}:${state.epoch}:${state.me.id}`}><MainEventJournal playerStateVersion={state.me.version} gameSessionClient={client} actionsAreDisabled={busy || !connected} onShowDestinationCity={currentCityIdentifier=>{setSelectedWorldDestination(currentCityIdentifier);setJournalDestinationOpen(true);setDrawer("worldMap");}} /></div>}
-            {drawer === "loans" && <BorrowedLoansPanel key={JSON.stringify([client.tokens?.user_id,state.me.id,state.generation])} gameSessionClient={client} actionsAreDisabled={busy || !connected} />}
-            {drawer === "rewards" && <AccountRewardsPanel initialStorageCategory={initialStorageCategory} key={JSON.stringify([client.tokens?.user_id,state.me.id,state.generation])} gameSessionClient={client} actionsAreDisabled={busy || !connected} />}
-            {drawer === "nearby" && !battle && <FieldPanel state={state} selectedMonsterId={trackedMonsterId} selected={activeFieldPosition} disabled={disabled} now={(clock + serverOffset.current) / 1000}
+            {(drawer === WORLD_DRAWER_ID.journal || drawer === WORLD_DRAWER_ID.worldMap && journalDestinationOpen) && <div hidden={drawer !== "journal"} key={`${client.tokens?.user_id}:${state.generation}:${state.epoch}:${state.me.id}`}><MainEventJournal playerStateVersion={state.me.version} gameSessionClient={client} actionsAreDisabled={busy || !connected} onShowDestinationCity={currentCityIdentifier=>{setSelectedWorldDestination(currentCityIdentifier);setJournalDestinationOpen(true);setDrawer(WORLD_DRAWER_ID.worldMap);}} /></div>}
+            {drawer === WORLD_DRAWER_ID.loans && <BorrowedLoansPanel key={JSON.stringify([client.tokens?.user_id,state.me.id,state.generation])} gameSessionClient={client} actionsAreDisabled={busy || !connected} />}
+            {drawer === WORLD_DRAWER_ID.rewards && <AccountRewardsPanel initialStorageCategory={initialStorageCategory} key={JSON.stringify([client.tokens?.user_id,state.me.id,state.generation])} gameSessionClient={client} actionsAreDisabled={busy || !connected} />}
+            {drawer === WORLD_DRAWER_ID.nearby && !battle && <FieldPanel state={state} selectedMonsterId={trackedMonsterId} selected={activeFieldPosition} disabled={disabled} now={(clock + serverOffset.current) / 1000}
               select={(position, monsterId) => { selectField(position, monsterId); setDrawer(null); }} command={command} />}
-            {drawer === "party" && !battle && (
+            {drawer === WORLD_DRAWER_ID.party && !battle && (
               <section class="card">
                 <PartyFormationPanel key={JSON.stringify([state.generation,state.epoch,state.me.id,state.location.id,state.me.position.column,state.me.position.row])}
                   gameSessionClient={client} actionsAreDisabled={disabled || !!walking || state.me.mode !== FIELD_MODE} embeddedPanelEnabled/>
@@ -1252,7 +1311,7 @@ export function App() {
 
               </section>
             )}
-            {drawer === "chat" && <ChatPanel heroName={protagonistName(state.me, locale, t('common.heroName'))} title={battle ? t('common.battleChat') : state.channel
+            {drawer === WORLD_DRAWER_ID.chat && <ChatPanel heroName={protagonistName(state.me, locale, t('common.heroName'))} title={battle ? t('common.battleChat') : state.channel
               ? t('channels.chatLocation', {map: localizedMapName(state.map.name, state.map.nameTranslations, locale), address: state.channel.address})
               : t('common.channelChat')}
               messages={chatMessages} value={chat} disabled={disabled || chatReadyKey !== chatKey} onChange={setChat}
@@ -1261,7 +1320,7 @@ export function App() {
                 setChat(currentDraftText => currentDraftText === chat ? "" : currentDraftText);
               })} />}
 
-            {drawer === "nearby" && !battle && state.me.lastResult && (
+            {drawer === WORLD_DRAWER_ID.nearby && !battle && state.me.lastResult && (
               <p class="result">
                 {t('app.recentBattle')} {t('app.resultSummary',{result:RESULT_NAMES[state.me.lastResult.result] ? t(RESULT_NAMES[state.me.lastResult.result]) : state.me.lastResult.result,coins:state.me.lastResult.coins})}
               </p>
@@ -1273,7 +1332,7 @@ export function App() {
         setRenderedLocation("");
         setChatReadyKey(null);
         setBattleReport(null);
-        if (battleReport.storySceneId && state && (state.me.storyPrologue?.stage === 'PLAY' || garamStep(state.me.storyPrologue))) setStoryEntryGeneration(state.generation);
+        if (battleReport.storySceneId && state && (state.me.storyPrologue?.stage === STORY_PROGRESS_STAGE.play || garamStep(state.me.storyPrologue))) setStoryEntryGeneration(state.generation);
         navigatePlayerPage(PLAYER_PAGE_HASH.world);
       }} />}
       <footer role="status">

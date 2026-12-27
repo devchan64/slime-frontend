@@ -1,3 +1,4 @@
+import {build} from 'esbuild';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
@@ -43,7 +44,7 @@ function createRendererHarness(){
  let resolveRendererModule,rejectRendererModule;
  const currentModulePromise=new Promise((resolveCurrentModule,rejectCurrentModule)=>{resolveRendererModule=resolveCurrentModule;rejectRendererModule=rejectCurrentModule;});
  const recordCurrentEvent=currentEventName=>(...currentEventValues)=>currentRecordedEvents.push([currentEventName,...currentEventValues]);
- const currentEffectContext={rendererFailureNotice, mountWorldRenderer, STORY_DRAWER: "story", currentOutcomeScene:{current:null},
+ const currentEffectContext={rendererFailureNotice, mountWorldRenderer, WORLD_DRAWER_ID: {story: "story"}, currentOutcomeScene:{current:null},
   applyWorldSceneSnapshot:recordCurrentEvent('snapshot'), getLocale:()=> 'ko',inWorld:true,storyVolume:{current:0},currentBattleOverlayMode:{current:'MOVE'},container:{current:{}},renderer:{current:null},stopWalking:{current:false},
   battlePlaybackBlocked:{current:false},currentBattleAttackId:{current:null},
   pendingFieldFocus:{current:null},battleReport:null,battleReportSceneSnapshot:{current:null},stateRef:{current:null},
@@ -102,7 +103,10 @@ test('현재 화면의 초기화 실패는 연결을 끊고 오류를 표시한�
 });
 
 test('맵 전체가 화면 밖이면 그리기를 생략하고 복귀·파괴를 처리한다',async()=>{
- const currentViewportSource=ts.transpileModule(await readFile('src/game/mapViewportRendering.ts','utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}}).outputText;
+ const viewportModuleBundle = await build({
+   entryPoints: ['src/game/mapViewportRendering.ts'], bundle: true, write: false, format: 'esm',
+ });
+ const currentViewportSource = viewportModuleBundle.outputFiles[0].contents;
  const {observeMapViewportRendering}=await import('data:text/javascript;base64,'+Buffer.from(currentViewportSource).toString('base64'));
  const originalViewportObserver=globalThis.IntersectionObserver;
  let receiveViewportEntries;let observedMapElement;let viewportObserverDisconnected=false;

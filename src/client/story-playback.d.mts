@@ -1,3 +1,8 @@
+export const OPENING_SCENE_ID: 'opening';
+export const CONTINUE_STORY_ACTION: 'CONTINUE';
+export const BEGIN_ENCOUNTER_ACTION: 'BEGIN_ENCOUNTER';
+export const PENDING_ARRIVAL_REWARD: 'PENDING';
+
 export const STORY_STEP_OPERATION: {
   readonly say: 'say';
   readonly appear: 'appear';

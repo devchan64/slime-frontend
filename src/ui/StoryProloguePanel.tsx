@@ -19,14 +19,12 @@ import {useTranslation} from '../i18n';
 
 import {storyDestinationRoute, storyDestinationRegion} from './fieldNavigation';
 import {storyRouteSummary} from './terrainMovementCost';
-import {STORY_STEP_OPERATION, STORY_PLAYBACK_STATUS, STORY_PROGRESS_STAGE, STORY_REQUIREMENT_KIND, STORY_REGION_TRIGGER, STORY_BATTLE_RESULT} from '../client/story-playback.mjs';
+import {CONTINUE_STORY_ACTION, BEGIN_ENCOUNTER_ACTION, PENDING_ARRIVAL_REWARD, STORY_STEP_OPERATION, STORY_PLAYBACK_STATUS, STORY_PROGRESS_STAGE, STORY_REQUIREMENT_KIND, STORY_REGION_TRIGGER, STORY_BATTLE_RESULT} from '../client/story-playback.mjs';
 const FIRST_GARAM_SCENE = 'CS-GARAM-SC0001';
 const CARGO_IMAGE_LABEL = 'cargoImage';
 const FIXED_COMPANION_RAON = 'raon';
 const GUILD_COMPANION_SOURCE = 'GUILD';
 const HOLD_CARGO_CHOICE = 'HOLD_CARGO';
-const PENDING_ARRIVAL_REWARD = 'PENDING';
-const BEGIN_ENCOUNTER_ACTION = 'BEGIN_ENCOUNTER';
 const SIGNED_RECORD_FIRST = 'signed';
 const MISSING_RECORD_FIRST = 'missing';
 
@@ -297,7 +295,7 @@ export function StoryProloguePanel({openEscortCards, openBattleGrowth, changeBat
       <button disabled={sceneActionsDisabled} onClick={() => void submitSceneAction('FINISH')}>{t('journal.finishScene')}</button></>}
     {currentSceneProgress?.stage === STORY_PROGRESS_STAGE.complete && currentSceneProgress.contentVersion === 1 && <>
       <p>{t('journal.departureReady')}</p>
-      <button disabled={sceneActionsDisabled} onClick={() => void submitSceneAction('CONTINUE')}>{t('journal.leaveWithCart')}</button></>}
+      <button disabled={sceneActionsDisabled} onClick={() => void submitSceneAction(CONTINUE_STORY_ACTION)}>{t('journal.leaveWithCart')}</button></>}
     {currentSceneProgress?.stage === STORY_PROGRESS_STAGE.complete && currentSceneProgress.contentVersion === 2 && (currentSceneProgress.continuationMissing?.length
       ? <section role="status"><p>{t('journal.storyContinuationMissing')}</p><ul>{currentSceneProgress.continuationMissing.map(currentMissing => <li key={currentMissing}>
         {Object.hasOwn(STORY_MISSING_TRANSLATION,currentMissing)
