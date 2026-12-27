@@ -1,3 +1,4 @@
+import {PROXY_CONNECTION_INTERRUPTED, REQUEST_TIMEOUT_NOTICE} from './player-session-contract.mjs';
 export {PARCEL_NOTICE_PATH} from './account-inventory-paths.mjs';
 // 도착 알림은 첨부물 조회·수령 권한을 부여하지 않는다.
 export const PARCEL_NOTICE_REFRESH_MS = 15000;
@@ -22,7 +23,7 @@ export function watchParcelArrivalNotice(currentRequestNotice, currentPlayerIden
     } catch (error) {
       if (currentWatcherStopped) return;
       const transient = error instanceof TypeError || error?.status >= 500 ||
-        error?.code === 'DEV_API_INTERRUPTED' || error?.key === 'network.requestTimeout';
+        error?.code === PROXY_CONNECTION_INTERRUPTED || error?.key === REQUEST_TIMEOUT_NOTICE;
       transientFailures = transient ? transientFailures + 1 : 0;
       if (transientFailures === 1) delay = 3000;
       else currentReceiveError(error);

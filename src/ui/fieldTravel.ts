@@ -1,3 +1,5 @@
+import {GAME_ERROR_CODE} from '../client/gameContract';
+import {REQUEST_TIMEOUT_NOTICE} from '../client/player-session-contract.mjs';
 import {FIELD_MODE, GAME_STATE_PATH, MOVE_PATH, VERSION_CONFLICT, STALE_STATE} from '../client/travelContract';
 import type {Client} from '../client/api';
 import {ApiError} from '../client/response';
@@ -10,8 +12,7 @@ import {activatedStoryMarker, enteredGaramDestination, sameCell} from './fieldNa
 const POSITION_CHANGED_NOTICE = 'field.travelPositionChanged';
 const MOVE_CONFLICT_NOTICE = 'field.moveConflict';
 const RECOVERY_TIMEOUT_NOTICE = 'field.travelTimeout';
-const CONNECTION_ERRORS = new Set(['DEV_API_REFUSED','DEV_API_INTERRUPTED']);
-const REQUEST_TIMEOUT = 'network.requestTimeout';
+const CONNECTION_ERRORS = new Set<string>([GAME_ERROR_CODE.proxyRefused, GAME_ERROR_CODE.proxyInterrupted]);
 const MAX_MOVE_RETRIES = 2;
 
 export type TravelConnection = {revision: number; online: boolean; ready: boolean};
@@ -76,7 +77,7 @@ export function fieldTravel(initial: State, client: Pick<Client,'state'|'request
       stale = error instanceof ApiError && error.status === 409
         && (error.code === STALE_STATE || error.code === VERSION_CONFLICT);
       if (!stale && !(error instanceof TypeError) && !(error instanceof ApiError && CONNECTION_ERRORS.has(error.code))
-          && !(error instanceof LocalizedError && error.key === REQUEST_TIMEOUT)) throw error;
+          && !(error instanceof LocalizedError && error.key === REQUEST_TIMEOUT_NOTICE)) throw error;
       retries++;
       if (retries > MAX_MOVE_RETRIES && !stale) throw error;
       uncertain = true;

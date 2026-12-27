@@ -1,13 +1,19 @@
+export const LOCAL_COGNITO_DOMAIN = 'http://127.0.0.1:18765';
+export const LOCAL_COGNITO_CLIENT_ID = 'slime-local-game';
+export const LOCAL_COGNITO_MODE = 'game-cognito';
+const LOCAL_APPLICATION_STAGE = 'local';
+const LOCAL_LOGIN_ENABLED = '1';
+
 export class RetryableTokenError extends Error {}
 
 export function readCognitoProviderOrigin(domain, clientId) {
   if (typeof domain !== 'string' || !URL.canParse(domain) || typeof clientId !== 'string' || !clientId.trim())
     throw new Error('Cognito 도메인과 공개 앱 클라이언트 ID를 설정하세요.');
   const origin = new URL(domain);
-  if (origin.href === 'http://127.0.0.1:18765/' && clientId === 'slime-local-game') {
+  if (origin.href === LOCAL_COGNITO_DOMAIN + '/' && clientId === LOCAL_COGNITO_CLIENT_ID) {
     const localLoginEnabled = typeof window === 'undefined'
-      ? typeof process !== 'undefined' && process.env.APP_ENV === 'local' && process.env.SLIME_LOCAL_TEST_LOGIN === '1'
-      : import.meta.env?.DEV && (import.meta.env?.MODE === 'game-cognito' || import.meta.env?.VITE_LOCAL_TEST_LOGIN === '1') &&
+      ? typeof process !== 'undefined' && process.env.APP_ENV === LOCAL_APPLICATION_STAGE && process.env.SLIME_LOCAL_TEST_LOGIN === LOCAL_LOGIN_ENABLED
+      : import.meta.env?.DEV && (import.meta.env?.MODE === LOCAL_COGNITO_MODE || import.meta.env?.VITE_LOCAL_TEST_LOGIN === LOCAL_LOGIN_ENABLED) &&
         ['http://localhost:8080','http://127.0.0.1:8080'].includes(window.location.origin);
     if (localLoginEnabled) return origin;
   }

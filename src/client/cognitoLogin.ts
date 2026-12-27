@@ -1,8 +1,10 @@
 import {LocalizedError} from './notice';
-import {readCognitoProviderOrigin} from './cognito-tokens.mjs';
-export const usesLocalCognito = import.meta.env?.DEV && import.meta.env?.MODE === "game-cognito";
-export const currentProviderDomain = usesLocalCognito ? "http://127.0.0.1:18765" : import.meta.env?.VITE_COGNITO_DOMAIN;
-export const currentClientIdentifier = usesLocalCognito ? "slime-local-game" : import.meta.env?.VITE_COGNITO_CLIENT_ID;
+import {LOCAL_COGNITO_DOMAIN, LOCAL_COGNITO_CLIENT_ID, LOCAL_COGNITO_MODE, readCognitoProviderOrigin} from './cognito-tokens.mjs';
+export const usesLocalCognito = import.meta.env?.DEV && import.meta.env?.MODE === LOCAL_COGNITO_MODE;
+export const currentProviderDomain = usesLocalCognito ? LOCAL_COGNITO_DOMAIN : import.meta.env?.VITE_COGNITO_DOMAIN;
+export const currentClientIdentifier = usesLocalCognito ? LOCAL_COGNITO_CLIENT_ID : import.meta.env?.VITE_COGNITO_CLIENT_ID;
+const COGNITO_SIGNUP_ACTION = 'signup';
+const COGNITO_AUTHORIZATION_PATH = {signup: '/signup', login: '/oauth2/authorize'} as const;
 const pendingAuthorizationKey = "slime.cognito.authorization";
 
 export class InvalidAuthorizationRequestError extends Error {}
@@ -31,7 +33,7 @@ async function checkLocalLoginReadiness() {
 }
 
 export async function startCognitoLogin(currentAuthenticationAction: "login" | "signup" = "login", currentInterfaceLanguage: "ko" | "en" = "ko") {
-  const currentAuthorizeUrl = createProviderUrl(currentAuthenticationAction === "signup" ? "/signup" : "/oauth2/authorize");
+  const currentAuthorizeUrl = createProviderUrl(currentAuthenticationAction === COGNITO_SIGNUP_ACTION ? COGNITO_AUTHORIZATION_PATH.signup : COGNITO_AUTHORIZATION_PATH.login);
   if (usesLocalCognito) await checkLocalLoginReadiness();
   const currentRequestState = encodeAuthorizationBytes(crypto.getRandomValues(new Uint8Array(32)));
   const currentCodeVerifier = encodeAuthorizationBytes(crypto.getRandomValues(new Uint8Array(32)));
@@ -39,7 +41,7 @@ export async function startCognitoLogin(currentAuthenticationAction: "login" | "
   currentAuthorizeUrl.search = new URLSearchParams({response_type: "code", scope: "openid", client_id: currentClientIdentifier,
     redirect_uri: location.origin + "/auth/callback", state: currentRequestState,
     code_challenge_method: "S256", code_challenge: encodeAuthorizationBytes(new Uint8Array(currentChallengeDigest))}).toString();
-  if (currentAuthorizeUrl.origin === "http://127.0.0.1:18765") currentAuthorizeUrl.searchParams.set("lang", currentInterfaceLanguage);
+  if (currentAuthorizeUrl.origin === LOCAL_COGNITO_DOMAIN) currentAuthorizeUrl.searchParams.set("lang", currentInterfaceLanguage);
   sessionStorage.setItem(pendingAuthorizationKey, JSON.stringify({currentRequestState, currentCodeVerifier, createdAt: Date.now()}));
   location.assign(currentAuthorizeUrl.href);
 }

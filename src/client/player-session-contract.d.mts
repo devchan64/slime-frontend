@@ -1,3 +1,7 @@
+export const PROXY_CONNECTION_INTERRUPTED: 'DEV_API_INTERRUPTED';
+export const REQUEST_TIMEOUT_NOTICE: 'network.requestTimeout';
+export const PLAYER_FIELD_MODE: 'FIELD';
+export const PLAYER_VERSION_CONFLICT: 'VERSION_CONFLICT';
 export const PLAYER_SESSION_PATHS:Readonly<{session:'/v1/auth/session';profile:'/v1/auth/me';logout:'/v1/auth/logout';activity:'/v1/sessions/activity';heartbeat:'/v1/sessions/heartbeat'}>;
 export const GAME_STATE_PATH:'/v1/game/state';
 export function isValidPlayerSession(receivedSessionRecord:unknown):boolean;

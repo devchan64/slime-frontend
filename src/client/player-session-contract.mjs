@@ -1,3 +1,8 @@
+export const PROXY_CONNECTION_INTERRUPTED = 'DEV_API_INTERRUPTED';
+export const REQUEST_TIMEOUT_NOTICE = 'network.requestTimeout';
+export const PLAYER_FIELD_MODE = 'FIELD';
+export const PLAYER_VERSION_CONFLICT = 'VERSION_CONFLICT';
+
 export const PLAYER_SESSION_PATHS = {
   session: '/v1/auth/session',
   profile: '/v1/auth/me',

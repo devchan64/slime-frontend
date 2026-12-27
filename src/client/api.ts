@@ -1,4 +1,4 @@
-import {isValidPlayerSession, matchesSelectedPlayerSession, requiresSessionLoginForCode} from './player-session-contract.mjs';
+import {REQUEST_TIMEOUT_NOTICE, isValidPlayerSession, matchesSelectedPlayerSession, requiresSessionLoginForCode} from './player-session-contract.mjs';
 import {chatSessionKey} from './chatSession';
 import {GAME_API_PATH, GAME_ERROR_CODE, PLAYER_GAME_MODE} from './gameContract';
 import {PARCEL_NOTICE_PATH} from './parcel-notice.mjs';
@@ -9,7 +9,7 @@ import {requestCognitoTokens, RetryableTokenError} from "./cognito-tokens.mjs";
 import { watchUserActivity } from "./userActivity";
 import { LocalizedError, type Notice } from './notice';
 import { getLocale } from "../i18n";
-import { ApiError, REQUEST_FAILED, readApiResponse, readApiMessage } from "./response";
+import { ApiError, API_RESPONSE_KIND, REQUEST_FAILED, readApiResponse, readApiMessage } from "./response";
 import type { State, Tokens } from "./types";
 import {garamStep} from './garamStep';
 export { ApiError } from "./response";
@@ -76,7 +76,10 @@ function canRepeatSelection(path:string, body:Record<string,unknown>, before:Sta
 
 const API_BASE =
   (import.meta.env.VITE_API_BASE_URL as string | undefined) || "";
-export const usesDevelopmentAccounts = import.meta.env?.DEV && import.meta.env?.MODE === "game-dev";
+const DEVELOPMENT_ACCOUNT_MODE = 'game-dev';
+const STREAM_MESSAGE_TYPE = {snapshot: 'snapshot', state: 'state', resumed: 'resumed'} as const;
+
+export const usesDevelopmentAccounts = import.meta.env?.DEV && import.meta.env?.MODE === DEVELOPMENT_ACCOUNT_MODE;
 
 function requireLocalAccountOrigin() {
   if (!(usesDevelopmentAccounts || usesLocalCognito) || API_BASE ||
@@ -183,7 +186,7 @@ export class Client {
         if (path === GAME_API_PATH.logout && currentApiResponse.status === 204) return {};
         if (path === GAME_API_PATH.communityLogin && currentApiResponse.status === 401)
           throw new LocalizedError("auth.invalidLocalCredentials");
-        return readApiResponse(currentApiResponse, getLocale(), path === GAME_STATE_PATH ? "state" : "message");
+        return readApiResponse(currentApiResponse, getLocale(), path === GAME_STATE_PATH ? API_RESPONSE_KIND.state : API_RESPONSE_KIND.message);
       };
       let currentResponseValue;
       let currentRequestStarted: number;
@@ -216,7 +219,7 @@ export class Client {
       // 전송 취소는 서버의 명령 취소·실패 확정을 뜻하지 않는다.
       if (controller.signal.aborted && sessionRevision !== this.sessionRevision)
         throw new LocalizedError('network.sessionChanged');
-      if (controller.signal.aborted) throw new LocalizedError('network.requestTimeout');
+      if (controller.signal.aborted) throw new LocalizedError(REQUEST_TIMEOUT_NOTICE);
       if (!this.stopped && sessionRevision===this.sessionRevision && error instanceof ApiError && requiresSessionLoginForCode(error.code)) {
         this.disconnect(); this.onStatus(false, error, true);
       }
@@ -378,7 +381,7 @@ export class Client {
         // 공급자 일시 장애 중에는 기존 세션을 보존하고 티켓보다 갱신을 먼저 재시도한다.
         if (e instanceof RetryableTokenError || e instanceof TypeError ||
             (usesLocalCognito && e instanceof ApiError && (e.status === 0 || e.status >= 500 || e.status === 429 || e.status === 408)) ||
-            (usesLocalCognito && e instanceof LocalizedError && e.key === "network.requestTimeout") ||
+            (usesLocalCognito && e instanceof LocalizedError && e.key === REQUEST_TIMEOUT_NOTICE) ||
             (e instanceof DOMException && (e.name === 'TimeoutError' || e.name === 'AbortError'))) {
           this.refreshPending=true;
           this.recoverConnection();
@@ -560,16 +563,16 @@ export class Client {
         if (this.socket !== ws) return;
         try {
           const msg = JSON.parse(e.data);
-          if (msg.type === "snapshot" || msg.type === "state" || msg.type === "resumed") {
-            if (msg.type === 'resumed') {
+          if (msg.type === STREAM_MESSAGE_TYPE.snapshot || msg.type === STREAM_MESSAGE_TYPE.state || msg.type === STREAM_MESSAGE_TYPE.resumed) {
+            if (msg.type === STREAM_MESSAGE_TYPE.resumed) {
               if (!resume || !this.state || msg.generation !== resume.generation
                   || msg.epoch !== resume.epoch || msg.cursor !== resume.cursor)
                 throw new Error('복구 승인 순번이 요청과 다릅니다.');
             } else {
-              if (msg.type === 'state' && this.state && msg.state.generation === this.state.generation
+              if (msg.type === STREAM_MESSAGE_TYPE.state && this.state && msg.state.generation === this.state.generation
                   && msg.state.epoch === this.state.epoch && msg.state.cursor > this.state.cursor + 1)
                 throw new Error('실시간 상태 순번이 누락되었습니다.');
-              if (!verified && msg.type === 'snapshot' && resumeState) {
+              if (!verified && msg.type === STREAM_MESSAGE_TYPE.snapshot && resumeState) {
                 this.acceptTravelSnapshot(msg.state, resumeState);
               } else {
                 this.accept(msg.state);
@@ -577,7 +580,7 @@ export class Client {
             }
             // 승인 직후 맵 로딩이 타이머를 지연시켜도 연결 기한부터 갱신한다.
             if (!verified && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({type: SOCKET_FRAME_TYPE.heartbeat}));
-            if (ackSupported === true) this.queueAcknowledgement(msg.type === 'resumed' ? msg : msg.state, ws);
+            if (ackSupported === true) this.queueAcknowledgement(msg.type === STREAM_MESSAGE_TYPE.resumed ? msg : msg.state, ws);
             resumeState = null;
             this.ticketRefreshUsed=false;
             this.attempts = 0;
@@ -625,7 +628,7 @@ export class Client {
       const requiresSessionLogin = e instanceof ApiError && (e.status === 401 || requiresSessionLoginForCode(e.code));
       // 재접속 티켓을 다시 요청하는 동안 전송 오류가 복구 안내를 덮지 않게 한다.
       const temporaryFailure = e instanceof TypeError ||
-        (e instanceof LocalizedError && e.key === "network.requestTimeout") ||
+        (e instanceof LocalizedError && e.key === REQUEST_TIMEOUT_NOTICE) ||
         (e instanceof ApiError && (e.code === GAME_ERROR_CODE.proxyInterrupted ||
           (e.status >= 500 && retryableServiceErrors.has(e.code))));
       this.onStatus(false, temporaryFailure && !requiresSessionLogin

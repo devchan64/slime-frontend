@@ -1,1 +1,1 @@
-export const PLAYER_FIELD_MODE = 'FIELD';
+export {PLAYER_FIELD_MODE} from '../src/client/player-session-contract.mjs';

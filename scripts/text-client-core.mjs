@@ -1,6 +1,6 @@
 import { QUEST_STATUS, JOURNAL_STATUSES } from '../src/client/quest-status.mjs';
 import {PLAYER_RECORD_PATHS,huntLedgerPagePath} from '../src/client/player-record-paths.mjs';
-import {GAME_STATE_PATH, PLAYER_SESSION_PATHS, requiresSessionLoginForCode, isValidPlayerSession, matchesSelectedPlayerSession} from '../src/client/player-session-contract.mjs';
+import {PLAYER_VERSION_CONFLICT, GAME_STATE_PATH, PLAYER_SESSION_PATHS, requiresSessionLoginForCode, isValidPlayerSession, matchesSelectedPlayerSession} from '../src/client/player-session-contract.mjs';
 import {ParcelAlreadyClaimedError} from '../src/client/parcel-validation.mjs';
 import {validateBorrowedLoanSummary} from '../src/client/borrowed-loan-summary.mjs';
 import {resolveBorrowedLoanSource, PARTY_CANDIDATE_SOURCE} from '../src/client/party-candidate-validation.mjs';
@@ -36,7 +36,6 @@ import {CHANNEL_LIST_PATH,CHANNEL_JOIN_PATH,channelListingContext} from '../src/
 import {normalizeChannelAddressInput,validateChannelIdentifierInput,formatChannelListingOutput} from './text-channel-commands.mjs';
 import { randomUUID } from 'node:crypto';
 import {PLAYER_FIELD_MODE} from './text-player-modes.mjs';
-const PLAYER_VERSION_CONFLICT = 'VERSION_CONFLICT';
 const TEXT_CLIENT_COMMAND = Object.freeze({
   help: 'help',
   guards: 'guards',

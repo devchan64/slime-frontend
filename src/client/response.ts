@@ -1,4 +1,9 @@
 import {GAME_ERROR_CODE} from './gameContract';
+export const API_MESSAGE_LANGUAGE = {korean: 'ko', english: 'en'} as const;
+export type ApiLocale = typeof API_MESSAGE_LANGUAGE[keyof typeof API_MESSAGE_LANGUAGE];
+export const API_RESPONSE_KIND = {message: 'message', state: 'state'} as const;
+type ApiResponseKind = typeof API_RESPONSE_KIND[keyof typeof API_RESPONSE_KIND];
+
 export const REQUEST_FAILED = "REQUEST_FAILED";
 const CITY_ENTRY_PERMIT_REQUIRED = "CITY_ENTRY_PERMIT_REQUIRED";
 const cityEntryMessages = {
@@ -12,7 +17,7 @@ export class ApiError extends Error {
     super(message);
     this.name = "ApiError";
     if (messages !== undefined) {
-      readApiMessage({messages}, "ko");
+      readApiMessage({messages}, API_MESSAGE_LANGUAGE.korean);
       this.messages = Object.freeze({...messages});
     }
   }
@@ -25,11 +30,9 @@ export function isCommandOutcomeUncertain(currentRequestError: unknown): boolean
     || currentRequestError.status === 0 || currentRequestError.status >= 500;
 }
 
-export type ApiLocale = "ko" | "en";
-
 /** 두 언어 계약을 검증한다. messages가 없는 직전 v1의 문자열만 명시적으로 호환한다. */
 export function readApiMessage(data: Record<string, unknown>, locale: ApiLocale): string | undefined {
-  if (locale !== "ko" && locale !== "en") throw new Error("지원하지 않는 API 메시지 언어입니다.");
+  if (locale !== API_MESSAGE_LANGUAGE.korean && locale !== API_MESSAGE_LANGUAGE.english) throw new Error("지원하지 않는 API 메시지 언어입니다.");
   if (data.messages !== undefined) {
     const messages = data.messages;
     if (!messages || typeof messages !== "object" || Array.isArray(messages)
@@ -43,7 +46,7 @@ export function readApiMessage(data: Record<string, unknown>, locale: ApiLocale)
   return data.message;
 }
 
-export async function readApiResponse(response: Response, locale: ApiLocale = "ko", kind: "message" | "state" = "message"): Promise<any> {
+export async function readApiResponse(response: Response, locale: ApiLocale = API_MESSAGE_LANGUAGE.korean, kind: ApiResponseKind = API_RESPONSE_KIND.message): Promise<any> {
   const body = await response.text();
   const invalidResponse = () => {
     const messages = {
@@ -64,7 +67,7 @@ export async function readApiResponse(response: Response, locale: ApiLocale = "k
   catch { throw invalidResponse(); }
   if (data === null || typeof data !== "object") throw invalidResponse();
   // 게임 상태의 messages는 채팅 목록이며 번역 안내 계약과 별개다.
-  if (response.ok && kind === "state") {
+  if (response.ok && kind === API_RESPONSE_KIND.state) {
     const state = data as Record<string, unknown>;
     if (state.protocolVersion !== 2 || !Array.isArray(state.messages)) throw invalidResponse();
     return state;
@@ -79,7 +82,7 @@ export async function readApiResponse(response: Response, locale: ApiLocale = "k
     }
     throw new ApiError(
       typeof error.code === "string" ? error.code : REQUEST_FAILED,
-      message ?? (locale === "en" ? `The request failed (HTTP ${response.status}).` : `요청을 처리하지 못했습니다 (HTTP ${response.status}).`),
+      message ?? (locale === API_MESSAGE_LANGUAGE.english ? `The request failed (HTTP ${response.status}).` : `요청을 처리하지 못했습니다 (HTTP ${response.status}).`),
       response.status,
       error.messages as Record<ApiLocale, string> | undefined,
     );
