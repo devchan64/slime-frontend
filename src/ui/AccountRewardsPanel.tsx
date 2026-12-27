@@ -7,6 +7,11 @@ import type { Client } from '../client/api';
 import { LocalizedError, noticeText, type Notice } from '../client/notice';
 import { parseAccountRewardPage, parseAccountRewardClaim, parseAccountRewardReceipt, type AccountRewardClaimSummary, rewardRemainingSeconds, REWARD_CLOCK_INTERVAL_MS, type AccountRewardPage } from '../client/accountRewards';
 import { useTranslation } from '../i18n';
+const ACCOUNT_STORAGE_CATEGORY = {
+  cards: 'cards',
+  parcels: 'parcels',
+  rewards: 'rewards',
+} as const;
 
 const BULK_REWARD_SELECTION = Symbol();
 const REWARD_SYNC_FAILED = 'rewards.syncFailed';
@@ -134,17 +139,17 @@ export function AccountRewardsPanel({gameSessionClient, actionsAreDisabled, init
   return <section aria-label={translateRewardText('rewards.title')}>
     <p>{translateRewardText('rewards.help')}</p>
     <div class="account-storage-categories" role="group" aria-label={translateRewardText('rewards.title')}>
-      <button class="secondary" aria-pressed={selectedStorageCategory === 'cards'} aria-controls="account-storage-cards" onClick={() => setSelectedStorageCategory('cards')}>{translateRewardText('cards.storage')}</button>
-      <button class="secondary" aria-pressed={selectedStorageCategory === 'parcels'} aria-controls="account-storage-parcels" onClick={() => setSelectedStorageCategory('parcels')}>{translateRewardText('parcels.title')}</button>
-      <button class="secondary" aria-pressed={selectedStorageCategory === 'rewards'} aria-controls="account-storage-rewards" onClick={() => setSelectedStorageCategory('rewards')}>{translateRewardText('rewards.loanRewards')}</button>
+      <button class="secondary" aria-pressed={selectedStorageCategory === ACCOUNT_STORAGE_CATEGORY.cards} aria-controls="account-storage-cards" onClick={() => setSelectedStorageCategory('cards')}>{translateRewardText('cards.storage')}</button>
+      <button class="secondary" aria-pressed={selectedStorageCategory === ACCOUNT_STORAGE_CATEGORY.parcels} aria-controls="account-storage-parcels" onClick={() => setSelectedStorageCategory('parcels')}>{translateRewardText('parcels.title')}</button>
+      <button class="secondary" aria-pressed={selectedStorageCategory === ACCOUNT_STORAGE_CATEGORY.rewards} aria-controls="account-storage-rewards" onClick={() => setSelectedStorageCategory('rewards')}>{translateRewardText('rewards.loanRewards')}</button>
     </div>
-    <div id="account-storage-cards" hidden={selectedStorageCategory !== 'cards'}>
+    <div id="account-storage-cards" hidden={selectedStorageCategory !== ACCOUNT_STORAGE_CATEGORY.cards}>
     <SkillCardPanel key={`${gameSessionClient.state?.me.id}:${gameSessionClient.state?.generation}:${gameSessionClient.state?.epoch}`} gameSessionClient={gameSessionClient} actionsAreDisabled={actionsAreDisabled || isRewardLoading || claimedRewardIdentifier!==null}/>
     </div>
-    <div id="account-storage-parcels" hidden={selectedStorageCategory !== 'parcels'}>
+    <div id="account-storage-parcels" hidden={selectedStorageCategory !== ACCOUNT_STORAGE_CATEGORY.parcels}>
     <ParcelPanel gameSessionClient={gameSessionClient} actionsAreDisabled={actionsAreDisabled || isRewardLoading || claimedRewardIdentifier!==null}/>
     </div>
-    <div id="account-storage-rewards" hidden={selectedStorageCategory !== 'rewards'}>
+    <div id="account-storage-rewards" hidden={selectedStorageCategory !== ACCOUNT_STORAGE_CATEGORY.rewards}>
     <h3>{translateRewardText('rewards.loanRewards')}</h3>
     <div class="ui-button-row">
       <button class="secondary" disabled={actionsAreDisabled || rewardActionPending} onClick={() => void loadRewardPage()}>{translateRewardText('rewards.refresh')}</button>

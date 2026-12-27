@@ -1,4 +1,5 @@
 import type { State } from '../client/types';
+const TRAVELER_PERMIT_ICON = 'traveler-permit';
 
 type SupplyKind = NonNullable<State['me']['bag']>['items'][number]['kind'];
 type BagIconKind = SupplyKind | 'equipment' | 'permit';
@@ -86,7 +87,7 @@ const bagIconKeys = new Map<string, string>([
 ]);
 
 function bagIconUrl(key: string) {
-  if (key === 'traveler-permit') return new URL('../../../slime-assets/assets/ui/bag-icons/active/traveler-permit-v1.png', import.meta.url).href;
+  if (key === TRAVELER_PERMIT_ICON) return new URL('../../../slime-assets/assets/ui/bag-icons/active/traveler-permit-v1.png', import.meta.url).href;
   return new URL(`../../../slime-assets/assets/ui/bag-icons/active/${key}-v1.png`, import.meta.url).href;
 }
 

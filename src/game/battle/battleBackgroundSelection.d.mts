@@ -1,3 +1,4 @@
+export const DEPOT_PASSAGE_SCENE: 'CS-GARAM-SC0009';
 export function resolveBattleBackgroundId(mapId:string,availableIds:ReadonlySet<string>):string;
 export function depotRoom(sceneId?:string):'passage'|'corridor'|null;
 export const DEPOT_ROOM_KIND: {readonly passage: 'passage'; readonly corridor: 'corridor'};

@@ -3,9 +3,11 @@ import {useEffect, useRef, useState} from 'preact/hooks';
 import {useTranslation} from '../i18n';
 import registeredMapMusic from '../../../slime-assets/assets/audio/map-bgm.yaml';
 
-import {depotRoom} from '../game/battle/battleBackgroundSelection.mjs';
+import {depotRoom, DEPOT_PASSAGE_SCENE} from '../game/battle/battleBackgroundSelection.mjs';
 import type {State} from '../client/types';
 import type {GaramStep} from '../client/garamStep';
+const DEPOT_SECOND_STEP = 'step-02';
+const DEPOT_FIRST_STEP_PREFIX = 'step-01';
 
 const DEPOT_MUSIC = 'depot-maze';
 // 창고 안에서는 미로 좌표와 별개로 공유 필드 위치가 입구에 고정된다 (story_depot.ENTRY).
@@ -26,8 +28,8 @@ function insideDepot(state: State, step?: GaramStep) {
   if (!step?.stepId || state.map.id !== DEPOT_ENTRY.mapId) return false;
   const {column, row} = state.me.position;
   if (column !== DEPOT_ENTRY.column || row !== DEPOT_ENTRY.row) return false;
-  if (step.sceneId === 'CS-GARAM-SC0009') {
-    return !step.stepId.startsWith('step-01') && step.stepId !== 'step-02';
+  if (step.sceneId === DEPOT_PASSAGE_SCENE) {
+    return !step.stepId.startsWith(DEPOT_FIRST_STEP_PREFIX) && step.stepId !== DEPOT_SECOND_STEP;
   }
   return DEPOT_INTERIOR_SCENES.has(step.sceneId);
 }

@@ -2,6 +2,12 @@ import {ReadingPlayback, readingDelayMs, readingFrame} from '@slime/engine/story
 import type {ComponentChildren} from 'preact';
 import {useEffect, useRef, useState} from 'preact/hooks';
 import {useTranslation} from '../i18n';
+const STORY_IMAGE_MODE = {
+  normal: 'normal',
+  hidden: 'hidden',
+  large: 'large',
+} as const;
+const STORY_SCENE_IMAGE = 'scene';
 
 const CONTINUE_READING = 'CONTINUE';
 
@@ -181,14 +187,14 @@ export function StoryScreenPlayer({
   const currentTurnKey = JSON.stringify([currentStoryScreen.sceneId,currentStoryScreen.beatIndex,
     page,!!turn,currentStoryScreen.speaker,currentStoryScreen.line]);
   const currentImageKey = JSON.stringify([currentTurnKey, imageBaseUrl, currentScreenImage?.url]);
-  const imageViewMode = expandedStoryImage?.key === currentImageKey ? expandedStoryImage.mode : 'normal';
+  const imageViewMode = expandedStoryImage?.key === currentImageKey ? expandedStoryImage.mode : STORY_IMAGE_MODE.normal;
   const setImageViewMode = (mode:'normal'|'large'|'hidden') =>
-    setExpandedStoryImage(mode === 'normal' ? null : {key:currentImageKey, mode});
+    setExpandedStoryImage(mode === STORY_IMAGE_MODE.normal ? null : {key:currentImageKey, mode});
   useEffect(() => {
     setExpandedStoryImage(previous => previous?.key === currentImageKey ? previous : null);
   }, [currentImageKey]);
   const automaticTurnAllowed = allowAutomaticPlayback && currentStoryScreen.line && !primaryStoryAction &&
-    !orderedChoiceKeys.length && imageViewMode === 'normal';
+    !orderedChoiceKeys.length && imageViewMode === STORY_IMAGE_MODE.normal;
   useEffect(() => {
     if (!automaticTurnAllowed) setAutomaticPlayback(false);
     if (!automaticTurnAllowed || !automaticPlaybackEnabled || actionsAreDisabled || lastAutomaticTurn.current === currentTurnKey) return;
@@ -201,8 +207,8 @@ export function StoryScreenPlayer({
   }, [currentTurnKey, automaticTurnAllowed, automaticPlaybackEnabled, actionsAreDisabled, readingSpeedMultiplier]);
   useEffect(() => {
     const currentViewer = imageViewerReference.current;
-    if (imageViewMode !== 'normal' && currentViewer && !currentViewer.open) currentViewer.showModal();
-    if (imageViewMode === 'normal') currentViewer?.close();
+    if (imageViewMode !== STORY_IMAGE_MODE.normal && currentViewer && !currentViewer.open) currentViewer.showModal();
+    if (imageViewMode === STORY_IMAGE_MODE.normal) currentViewer?.close();
   }, [imageViewMode]);
   useEffect(() => {
     const currentDrawer = dialogueTurnReference.current?.closest('dialog');
@@ -211,7 +217,7 @@ export function StoryScreenPlayer({
       if (event.repeat && (event.key === 'Enter' || event.key === ' ')) event.preventDefault();
       if (event.defaultPrevented || actionsAreDisabled || event.altKey || event.ctrlKey || event.metaKey ||
           !(event.target instanceof Element) || event.target.closest('button,summary,input,select,textarea,a,details') ||
-          imageViewMode !== 'normal' || !['Enter',' '].includes(event.key)) return;
+          imageViewMode !== STORY_IMAGE_MODE.normal || !['Enter',' '].includes(event.key)) return;
       event.preventDefault();
       setAutomaticPlayback(false);
       onStoryAction(CONTINUE_READING);
@@ -231,18 +237,18 @@ export function StoryScreenPlayer({
     {currentScreenImage && <StoryImageButton key={imageBaseUrl + currentScreenImage.url}
       imageSourceUrl={imageBaseUrl + currentScreenImage.url} imageDescriptionText={currentScreenImage.alt}
       currentSceneIdentifier={screen.sceneId} pauseAutomaticPlayback={() => setAutomaticPlayback(false)}
-      imageDisplayClass={currentScreenImage.kind === 'scene' ? 'story-character-scene' : 'story-prop'}
-      imageActionLabel={translateStoryText('journal.enlargeImage')} handleImageClick={() => setImageViewMode('large')} />}
-    {currentScreenImage && imageViewMode !== 'normal' && <dialog class="story-image-viewer" ref={imageViewerReference}
-      aria-label={currentScreenImage.alt} onCancel={event => {event.preventDefault(); event.stopPropagation(); setImageViewMode('normal');}}>
+      imageDisplayClass={currentScreenImage.kind === STORY_SCENE_IMAGE ? 'story-character-scene' : 'story-prop'}
+      imageActionLabel={translateStoryText('journal.enlargeImage')} handleImageClick={() => setImageViewMode(STORY_IMAGE_MODE.large)} />}
+    {currentScreenImage && imageViewMode !== STORY_IMAGE_MODE.normal && <dialog class="story-image-viewer" ref={imageViewerReference}
+      aria-label={currentScreenImage.alt} onCancel={event => {event.preventDefault(); event.stopPropagation(); setImageViewMode(STORY_IMAGE_MODE.normal);}}>
       <StoryImageButton key={imageBaseUrl + currentScreenImage.url}
         imageSourceUrl={imageBaseUrl + currentScreenImage.url} imageDescriptionText={currentScreenImage.alt}
-        currentSceneIdentifier={screen.sceneId} pauseAutomaticPlayback={() => setImageViewMode('large')}
-        imageActionLabel={translateStoryText(imageViewMode === 'hidden' ? 'journal.showControls' : 'journal.hideControls')}
-        handleImageClick={() => setImageViewMode(imageViewMode === 'hidden' ? 'large' : 'hidden')} />
-      {imageViewMode === 'large' && <div class="field-menu-actions">
-        <button class="secondary compact" onClick={() => setImageViewMode('hidden')}>{translateStoryText('journal.hideControls')}</button>
-        <button class="compact" onClick={() => setImageViewMode('normal')}>{translateStoryText('journal.returnStory')}</button>
+        currentSceneIdentifier={screen.sceneId} pauseAutomaticPlayback={() => setImageViewMode(STORY_IMAGE_MODE.large)}
+        imageActionLabel={translateStoryText(imageViewMode === STORY_IMAGE_MODE.hidden ? 'journal.showControls' : 'journal.hideControls')}
+        handleImageClick={() => setImageViewMode(imageViewMode === STORY_IMAGE_MODE.hidden ? STORY_IMAGE_MODE.large : STORY_IMAGE_MODE.hidden)} />
+      {imageViewMode === STORY_IMAGE_MODE.large && <div class="field-menu-actions">
+        <button class="secondary compact" onClick={() => setImageViewMode(STORY_IMAGE_MODE.hidden)}>{translateStoryText('journal.hideControls')}</button>
+        <button class="compact" onClick={() => setImageViewMode(STORY_IMAGE_MODE.normal)}>{translateStoryText('journal.returnStory')}</button>
       </div>}
     </dialog>}
     {!screen.readingTurns?.length && screen.narration && <p class="story-narration">{screen.narration}</p>}

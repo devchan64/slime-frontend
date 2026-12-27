@@ -1,5 +1,5 @@
 const GROVE_FIELD_MAP = 'grove';
-const DEPOT_PASSAGE_SCENE = 'CS-GARAM-SC0009';
+export const DEPOT_PASSAGE_SCENE = 'CS-GARAM-SC0009';
 const DEPOT_CORRIDOR_SCENE = 'CS-GARAM-SC0011';
 export const DEFAULT_BATTLE_BACKGROUND = 'forest-clearing';
 export const DEPOT_ROOM_KIND = Object.freeze({passage: 'passage', corridor: 'corridor'});

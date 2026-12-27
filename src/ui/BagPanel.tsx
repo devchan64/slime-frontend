@@ -16,6 +16,11 @@ import type { Client } from '../client/api';
 import { assertBagPageContinuity, parseBagInventory, type BagInventoryPage } from '../client/bag';
 import { noticeText, type Notice } from '../client/notice';
 import { useTranslation } from '../i18n';
+const BAG_ITEM_CATEGORY = {
+  supplies: 'supplies',
+  equipment: 'equipment',
+  permits: 'permits',
+} as const;
 
 const BAG_SUPPLIES_PAGE_SIZE = 10;
 const BAG_REFINING_GRADE_KEYS = {low:'app.refiningGradeLow',medium:'app.refiningGradeMedium',high:'app.refiningGradeHigh'} as const;
@@ -107,12 +112,12 @@ export function BagPanel({me, gameSessionClient, actionsAreDisabled = true, subm
       {!currentBagSummary.items.length && !currentInventoryPage.items.length && !currentInventoryPage.nextCursor && me.citizenshipSummary?.records.length === 0 && currentInventoryPage.travelerPermitSummary?.records.length === 0 && <p>{translateBagText('app.emptyBag')}</p>}
       <div class="growth-categories" role="group" aria-label={translateBagText('app.bagCategory')}>
         {(['supplies','equipment','permits'] as const).map(currentCategoryValue=><button class="secondary" key={currentCategoryValue} aria-pressed={currentBagCategory===currentCategoryValue} onClick={()=>setCurrentBagCategory(currentCategoryValue)}>
-          {translateBagText(currentCategoryValue==='supplies'?'app.bagSupplies':currentCategoryValue==='equipment'?'equipment.title':'citizenship.bagDocuments')}
+          {translateBagText(currentCategoryValue===BAG_ITEM_CATEGORY.supplies?'app.bagSupplies':currentCategoryValue===BAG_ITEM_CATEGORY.equipment?'equipment.title':'citizenship.bagDocuments')}
         </button>)}
       </div>
-      {currentBagCategory==='supplies'&&!currentSupplyEntries.length&&<p>{translateBagText('app.bagCategoryEmpty')}</p>}
-      {currentBagCategory==='equipment'&&!currentInventoryPage.items.length&&<p>{translateBagText('app.bagCategoryEmpty')}</p>}
-      {currentBagCategory==='supplies' && !!currentSupplyEntries.length && <><h3>{translateBagText('app.bagSupplies')}</h3>
+      {currentBagCategory===BAG_ITEM_CATEGORY.supplies&&!currentSupplyEntries.length&&<p>{translateBagText('app.bagCategoryEmpty')}</p>}
+      {currentBagCategory===BAG_ITEM_CATEGORY.equipment&&!currentInventoryPage.items.length&&<p>{translateBagText('app.bagCategoryEmpty')}</p>}
+      {currentBagCategory===BAG_ITEM_CATEGORY.supplies && !!currentSupplyEntries.length && <><h3>{translateBagText('app.bagSupplies')}</h3>
       {currentSuppliesPageCount>1&&<nav class="record-page-navigation" aria-label={translateBagText('app.bagSuppliesPagination')}>
         <button class="secondary" disabled={currentRequestPending||displayedSuppliesPageIndex===0} onClick={()=>setCurrentSuppliesPage(displayedSuppliesPageIndex-1)}>{translateBagText('app.bagPreviousPage')}</button>
         <span role="status">{translateBagText('app.bagPageNumber',{page:displayedSuppliesPageIndex+1,total:currentSuppliesPageCount})}</span>
@@ -136,12 +141,12 @@ export function BagPanel({me, gameSessionClient, actionsAreDisabled = true, subm
           </button>}
         </li>)}
       </ul></>}
-      {currentBagCategory==='equipment' && (equipmentPageCursorHistory.length>1||currentInventoryPage.nextCursor) && <nav class="record-page-navigation" aria-label={translateBagText('app.bagEquipmentPagination')}>
+      {currentBagCategory===BAG_ITEM_CATEGORY.equipment && (equipmentPageCursorHistory.length>1||currentInventoryPage.nextCursor) && <nav class="record-page-navigation" aria-label={translateBagText('app.bagEquipmentPagination')}>
         <button class="secondary" disabled={currentRequestPending||equipmentPageCursorHistory.length===1} onClick={()=>void loadBagInventory(equipmentPageCursorHistory.slice(0,-1),true)}>{translateBagText('app.bagPreviousPage')}</button>
         <span role="status">{translateBagText('app.bagEquipmentPage',{page:equipmentPageCursorHistory.length})}</span>
         <button class="secondary" disabled={currentRequestPending||!currentInventoryPage.nextCursor} onClick={()=>void loadBagInventory([...equipmentPageCursorHistory,currentInventoryPage.nextCursor!],true)}>{translateBagText('app.bagNextPage')}</button>
       </nav>}
-      {currentBagCategory==='equipment' && !!currentInventoryPage.items.length && <><h3>{translateBagText('equipment.title')}</h3><ul class="bag-items">
+      {currentBagCategory===BAG_ITEM_CATEGORY.equipment && !!currentInventoryPage.items.length && <><h3>{translateBagText('equipment.title')}</h3><ul class="bag-items">
         {currentInventoryPage.items.map(currentEquipmentEntry => {
           const currentLoadoutSlot = LOADOUT_SLOT_NAMES.find(currentSlotName => currentSlotName === currentEquipmentEntry.slot);
           return <li key={currentEquipmentEntry.instanceId}>
@@ -162,7 +167,7 @@ export function BagPanel({me, gameSessionClient, actionsAreDisabled = true, subm
         </li>;
         })}
       </ul></>}
-      {currentBagCategory==='permits' && <>
+      {currentBagCategory===BAG_ITEM_CATEGORY.permits && <>
         <PlayerCitizenships currentCitizenshipSummary={me.citizenshipSummary} initiallyShowDetails/>
         <TravelerPermitList currentPermitSummary={currentInventoryPage.travelerPermitSummary} currentNickname={me.name ?? me.id}/>
       </>}
