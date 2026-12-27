@@ -5,7 +5,7 @@ import {GAME_EFFECT_KEYS,GAME_TOWER_TEXTURE} from '../../../packages/field-rende
 import {RENDER_DATA} from '@slime/engine/core';
 import {placeBattleName, type Obstacle} from '../battle/namePlacement';
 import {drawActiveTurnRing,loadTacticalAtlas,prepareTacticalAtlas,paintTacticalEffects} from '../battle/tacticalEffects';
-import {depotRoom} from '../battle/battleBackgroundSelection.mjs';
+import {DEPOT_ROOM_KIND, depotRoom} from '../battle/battleBackgroundSelection.mjs';
 import {preloadDepot,depotBackdrop,depotTerrain} from '../battle/depot';
 import {reachableBattlePath} from '../../client/battleMovement';
 import {battleCellKey, resolveBattleOverlay} from '../battle/overlaySelection';
@@ -66,7 +66,7 @@ import {MAP_ORIGIN} from '../terrain/elevation';
 import { withFieldPlayerActor } from "../terrain/fieldMotion";
 import type { State, Position } from "../../client/types";
 import { buildMeadowRoad, fieldTerrainAt } from "../terrain/meadow";
-import { createTerrainAtlas, preloadTerrain, resolveGrassFrameForMap, resolveTownGroundFrame,resolveReedFrameForMap,resolvePavingFrameForMap, TERRAIN_ATLAS } from "../terrain/textures";
+import { createTerrainAtlas, preloadTerrain, resolveMapGroundFrame, TERRAIN_ATLAS } from "../terrain/textures";
 import { drawWaypoint, preloadWaypointGuide, updateExitLabels } from "../terrain/waypoint";
 import { drawPersonalMarker } from '../terrain/personalMarkers';
 import {drawGuardCenterSprite, preloadGuardCenterSprites} from "../terrain/guardCenters";
@@ -93,6 +93,16 @@ import {battleRoadEdges, composeBattleRoad} from "../terrain/battleRoadEdges";
 import { roadConnections, selectFieldRoadFrame, waterConnections } from "../terrain/roadTiles";
 import { addRampWallPatterns, addCliffWallPatterns, drawCliffs, drawElevationTile } from "../terrain/terraces";
 import {project, pickSurface, resolveCityGroundDepth, mapAnnotationDepth, TERRAIN_DEPTH} from "../terrain/elevation";
+import {FIELD_TERRAIN_KIND, TERRAIN_MAP_ID, isWaterTerrainKind} from '../terrain/terrainContract';
+import {ACTOR_APPEARANCE_ID, BATTLE_UNIT_SIDE} from '../../client/actorContract';
+import {STORY_CAMERA_MODE} from '../../client/story-playback.mjs';
+const SKIP_FIELD_PLAYBACK = 'skip';
+const PAUSE_FIELD_PLAYBACK = 'pause';
+const FIELD_PLAYBACK_PAUSED = 'paused';
+const MIST_LAKE_THEME = 'mist-lake';
+const WARD_TOWER_KIND = 'ward-tower';
+const FIELD_PLAYBACK_PLAYING = 'playing';
+
 const COLORS = {
   ground: 0x172e3b,
   alternate: 0x1b3540,
@@ -194,7 +204,7 @@ const PLAQUE_POSITION = 'battlePosition';
 const PLAQUE_MARKER = 'targetMarker';
 const ACTOR_SELECTION_KEY = 'actorSelectionIdentifier';
 const BATTLE_MOTION_PREFIX = 'battle:';
-const ENEMY_BATTLE_SIDE = 'enemy';
+const ENEMY_BATTLE_SIDE = BATTLE_UNIT_SIDE.enemy;
 
 type SceneActorInput = {
   position: Position;
@@ -259,7 +269,7 @@ export class MainScene extends Phaser.Scene {
 
   readPerformanceActor(){
     const currentPlayerKey=this.state?.battle?`${BATTLE_MOTION_PREFIX}${this.state.me.id}`:`${FIELD_TARGET_PREFIX.member}${this.state?.me.id}`;
-    const currentPlayerImage=this.movingObjects.find(currentMovingObject=>currentMovingObject.key===currentPlayerKey&&currentMovingObject.object.getData('actorIdleKind')==='human')?.object;
+    const currentPlayerImage=this.movingObjects.find(currentMovingObject=>currentMovingObject.key===currentPlayerKey&&currentMovingObject.object.getData('actorIdleKind')===ACTOR_APPEARANCE_ID.human)?.object;
     return {identity:this.state?`${this.state.generation}:${this.state.epoch}:${this.state.location.id}`:'loading',frame:currentPlayerImage?`${currentPlayerImage.texture.key}/${currentPlayerImage.frame.name}`:null};
   }
   readRenderPerformance(){
@@ -416,7 +426,7 @@ export class MainScene extends Phaser.Scene {
   storyVolume=.5;
   controlFieldPlayback(action:"pause"|"resume"|"skip",finished=false){
     if(!this.fieldDirection||!this.fieldPlayback)return;
-    if(action==="skip"){
+    if(action===SKIP_FIELD_PLAYBACK){
       if(!finished&&!this.canSkipFieldDirection)return;
       this.setStoryLoading(false);
       this.fieldDirection.skip();
@@ -429,7 +439,7 @@ export class MainScene extends Phaser.Scene {
       if(this.actorCache)this.rebuildActorViewport();
     }else{
       if(!this.waitingForField)this.fieldDirection[action](performance.now());
-      this.fieldPlayback=action==="pause"?"paused":"playing";
+      this.fieldPlayback=action===PAUSE_FIELD_PLAYBACK?FIELD_PLAYBACK_PAUSED:FIELD_PLAYBACK_PLAYING;
     }
     this.onFieldPlayback?.(this.fieldPlayback);
   }
@@ -443,7 +453,7 @@ export class MainScene extends Phaser.Scene {
     const now=performance.now();
     if(this.waitingForField){
       if(this.preparedLocation!==this.state?.location.id||this.preparedStoryDirection!==track||
-         this.fieldPlayback==="paused")return;
+         this.fieldPlayback===FIELD_PLAYBACK_PAUSED)return;
       track.resume(now);
       this.setStoryLoading(false);
     }
@@ -525,10 +535,10 @@ export class MainScene extends Phaser.Scene {
       this.defaultZoom*shot.zoom,this.minimumZoom,this.maximumZoom),t));
     const target={x:mix(a.x,b.x,shot.progress??0),y:mix(a.y,b.y,shot.progress??0),
       bodyHeight:storyActorHeight(shot.focus,HUMAN_HEIGHT)};
-    const center=shot.mode==='follow'
+    const center=shot.mode===STORY_CAMERA_MODE.follow
       ? followShotCenter(start,target,t,camera.width/camera.zoom,camera.height/camera.zoom,target.bodyHeight)
       : {x:mix(start.x,target.x,t),y:mix(start.y,target.y,t)};
-    if(shot.mode==='follow'){
+    if(shot.mode===STORY_CAMERA_MODE.follow){
       const others=frame.actors.filter(actor=>actor.name!==shot.focus).map(actor=>{
         const from=place(actor.cell),to=actor.to?place(actor.to):from;
         const point=sampleGroundSegment(from,to,actor.progress??0);
@@ -682,8 +692,8 @@ export class MainScene extends Phaser.Scene {
         const actorRestPlayback = this.fieldRestAnimation.sampleRestAnimation(item.key, now, calculateRestExitDuration());
         let idleActionElapsedTime: number | null = null;
         if (item.key === `${FIELD_TARGET_PREFIX.member}${this.state?.me.id}`) {
-          const idleActionAllowedFlag = this.state?.location.kind === "FIELD" && !this.state.battle && !document.hidden &&
-            item.object.getData("actorIdleKind") === "human" && !actorRestPlayback && actorMovementElapsed === undefined && offset.x === 0 && offset.y === 0;
+          const idleActionAllowedFlag = this.state?.location.kind === FIELD_MODE && !this.state.battle && !document.hidden &&
+            item.object.getData("actorIdleKind") === ACTOR_APPEARANCE_ID.human && !actorRestPlayback && actorMovementElapsed === undefined && offset.x === 0 && offset.y === 0;
           idleActionElapsedTime = this.fieldIdleAction.sampleIdleAction(now, calculateFieldIdleDuration(), idleActionAllowedFlag);
           item.object.setData("fieldIdleAction", idleActionElapsedTime === null ? "idle" : "stretch-placeholder");
         }
@@ -1954,9 +1964,24 @@ export class MainScene extends Phaser.Scene {
     const cells = new Map(field?.cells?.map(cell => [`${cell.column},${cell.row}`, cell.terrain]));
     const road=field ? new Set([...cells].filter(([,kind])=>isFieldRoadTerrain(kind)).map(([key])=>key)) : buildMeadowRoad(s.map);
     const blockedCells=new Set(blocked.map(p=>`${p.column},${p.row}`));
-    const waterCells = field ? new Set([...cells].filter(([, kind]) => kind === "water" || kind === "shallow-water" || kind === "deep-water").map(([key]) => key))
-      : s.map.safeTown ? new Set((s.map.terrainRows ?? []).flatMap((currentTerrainRow,currentRowIndex)=>[...currentTerrainRow].flatMap((currentTerrainCode,currentColumnIndex)=>s.map.terrainCodes?.[currentTerrainCode]==='water'?[`${currentColumnIndex},${currentRowIndex}`]:[])))
-      : new Set([...(theme === "mist-lake" ? blockedCells : []), ...(s.map.terrainRows ?? []).flatMap((currentTerrainRow,currentRowIndex)=>[...currentTerrainRow].flatMap((currentTerrainCode,currentColumnIndex)=>s.map.terrainCodes?.[currentTerrainCode]==='water'?[`${currentColumnIndex},${currentRowIndex}`]:[]))]);
+    const waterCells = new Set<string>();
+    if (field) {
+      for (const [currentCellKey, currentTerrainKind] of cells) {
+        if (isWaterTerrainKind(currentTerrainKind)) waterCells.add(currentCellKey);
+      }
+    } else {
+      // 옛 안개 호수 전장은 물 타일에 더해 통행 금지 칸도 수면으로 표시한다.
+      if (!s.map.safeTown && theme === MIST_LAKE_THEME) {
+        for (const blockedCellKey of blockedCells) waterCells.add(blockedCellKey);
+      }
+      (s.map.terrainRows ?? []).forEach((currentTerrainRow, currentRowIndex) => {
+        [...currentTerrainRow].forEach((currentTerrainCode, currentColumnIndex) => {
+          if (s.map.terrainCodes?.[currentTerrainCode] === FIELD_TERRAIN_KIND.water) {
+            waterCells.add(`${currentColumnIndex},${currentRowIndex}`);
+          }
+        });
+      });
+    }
     const currentBlockedWaterCells = new Set([...waterCells].filter(currentWaterKey => blockedCells.has(currentWaterKey)));
     const towerCenterCellKey = field || s.map.safeTown ? null : `${s.map.startPoint.column},${s.map.startPoint.row}`;
     if (towerCenterCellKey) waterCells.delete(towerCenterCellKey);
@@ -1968,7 +1993,7 @@ export class MainScene extends Phaser.Scene {
     };
     // 지면과 소품은 같은 원본 접지점과 회전 방향을 사용한다.
     const currentBillboardRecords=definition.objects??[];
-    const groundSurface={...this.terrainPlan!.source,objects:currentBillboardRecords.filter(record=>record.kind==='ward-tower')};
+    const groundSurface={...this.terrainPlan!.source,objects:currentBillboardRecords.filter(record=>record.kind===WARD_TOWER_KIND)};
     const groundOptions={...resolveMapRenderOptions(groundSurface),rotation:this.rotation,depthOrigin:this.viewPosition({column:0,row:0})};
     const flatTown = !field && s.map.safeTown && !s.map.elevations?.some(row=>row.some(height=>height>0));
     const roadEdges = field && battleRoadEdges(field, cell => this.viewPosition(cell));
@@ -1988,9 +2013,9 @@ export class MainScene extends Phaser.Scene {
         const floor=remember(this.add.graphics().setDepth(depth+TERRAIN_DEPTH.surface));
         const corners=this.points([p.x-w,p.y,p.x,p.y-h,p.x+w,p.y,p.x,p.y+h]);
         const aisle=Math.abs(row-(definition.rows-1)/2)<=1;
-        const crossing=room==='corridor' && Math.abs(column-(definition.columns-1)/2)<=1;
+        const crossing=room===DEPOT_ROOM_KIND.corridor && Math.abs(column-(definition.columns-1)/2)<=1;
         const occupied=blockedCells.has(`${column},${row}`);
-        const palette=room==='passage'
+        const palette=room===DEPOT_ROOM_KIND.passage
           ? [0x704a34,0x785039,0x986944,0xa5744c]
           : [0x504448,0x58494b,0x816557,0x8d705d];
         floor.fillStyle(occupied?0x483437:palette[(aisle||crossing?2:0)+(column+row)%2]);
@@ -2004,7 +2029,7 @@ export class MainScene extends Phaser.Scene {
         if(occupied){
           floor.fillStyle(0x20151c,.55);
           floor.fillEllipse(p.x,p.y+h*.12,width*.73,height*.54);
-          const props=room==='passage'?[0,2,3,4]:[1,2,0,5];
+          const props=room===DEPOT_ROOM_KIND.passage?[0,2,3,4]:[1,2,0,5];
           const prop=remember(this.add.image(p.x,p.y,'depot-prop-'+props[(column+row)%4])
             .setOrigin(.5,.86).setDepth(depth+TERRAIN_DEPTH.overlay-1));
           prop.setScale(Math.min(width*.76/prop.width,height*1.32/prop.height));
@@ -2050,8 +2075,8 @@ export class MainScene extends Phaser.Scene {
         addCliffWallPatterns(this,remember,this.viewPosition(cell),this.viewSurface!,depth,undefined,faces);
       }
       const frame = currentCellIsWater ? `water-${rotateConnections(waterConnections(cell, definition, waterCells), this.rotation)}`
-        : kind === 'road' ? selectFieldRoadFrame(rotateConnections(roadConnections(cell, definition, road), this.rotation), cell, Boolean(s.map.safeTown), s.map.id)
-          : kind === 'flowers' && s.map.id === 'meadow' ? 'meadow-flowers' : kind === 'reed-bed' ? resolveReedFrameForMap(s.map.id) : kind === 'paving' ? resolvePavingFrameForMap(s.map.id) : kind === 'grass' ? resolveGrassFrameForMap(s.map.id) : resolveTownGroundFrame(s.map.id,kind);
+        : kind === FIELD_TERRAIN_KIND.road ? selectFieldRoadFrame(rotateConnections(roadConnections(cell, definition, road), this.rotation), cell, Boolean(s.map.safeTown), s.map.id)
+          : kind === FIELD_TERRAIN_KIND.flowers && s.map.id === TERRAIN_MAP_ID.meadow ? 'meadow-flowers' : resolveMapGroundFrame(kind, s.map.id);
       remember(this.add.image(p.x,p.y,TERRAIN_ATLAS,frame)
         .setDisplaySize(this.currentTileDimensions.width,this.currentTileDimensions.height).setDepth(resolveCityGroundDepth(depth,s.map)+TERRAIN_DEPTH.surface));
       if(s.map.safeTown)for(const currentBoundaryGraphic of drawTownMaterialEdges(this,cell,currentCellPosition=>resolveGroundMaterial(this.viewPosition(currentCellPosition)),currentCellPosition=>this.project(currentCellPosition),currentCellPosition=>resolveCityGroundDepth(this.depth(currentCellPosition),s.map),TERRAIN_DEPTH.surface))remember(currentBoundaryGraphic);
@@ -2081,7 +2106,7 @@ export class MainScene extends Phaser.Scene {
       const first=this.children.list.length;
       const currentObjectPlacement=resolveFieldSceneryPlacement(currentObjectRecord,this.project(currentObjectRecord.position),{tileWidth:this.currentTileDimensions.width,tileHeight:this.currentTileDimensions.height,rotation:this.rotation});
       const sprite=drawFieldSceneryObject(this,currentObjectRecord,currentObjectPlacement.screen,resolveFieldSceneryDepth(currentObjectRecord,currentSceneryDepthSurface,options),GAME_TOWER_TEXTURE,options);
-      if(currentObjectRecord.kind!=='ward-tower'){
+      if(currentObjectRecord.kind!==WARD_TOWER_KIND){
         this.sceneryGroups.push({sprites:Array.isArray(sprite)?sprite:[sprite],objects:this.children.list.slice(first)});
       }
     }
@@ -2152,12 +2177,12 @@ export class MainScene extends Phaser.Scene {
     const p = this.calculateActorPlacement(pos, appearance),
       g = this.add.graphics();
     const size = actorSize(appearance);
-    const monsterId = appearance?.monsterTypeId ?? (appearance?.appearance === "beast" ? "beast" : undefined);
+    const monsterId = appearance?.monsterTypeId ?? (appearance?.appearance === ACTOR_APPEARANCE_ID.beast ? ACTOR_APPEARANCE_ID.beast : undefined);
     const sheetId = monsterId && monsterSheetId(monsterId, appearance?.sizeClass);
     const depth = p.depth + TERRAIN_DEPTH.actor;
     g.setDepth(depth);
     const { height, image } = drawActor(g, p.x, p.y, appearance ? appearance.appearance ?? "slime" : "human",
-      size.scale, size.tiles, screenFacing(actorWorldFacing ?? "row_positive", this.rotation, !appearance ? HUMAN_SCREEN_DIRECTION : "down_left"), sheetId, motionKey, actorRestIsActive, this.state?.location.kind==="FIELD" && !this.state.battle, storyCompanion);
+      size.scale, size.tiles, screenFacing(actorWorldFacing ?? "row_positive", this.rotation, !appearance ? HUMAN_SCREEN_DIRECTION : "down_left"), sheetId, motionKey, actorRestIsActive, this.state?.location.kind===FIELD_MODE && !this.state.battle, storyCompanion);
     const companionIdle = storyCompanion && !appearance ? companionBattleSheets(storyCompanion)?.idle : undefined;
     if (companionIdle) {
       image.setData('companionBattleReady', this.state?.battle ? companionBattleSheets(storyCompanion)?.ready : undefined).setData('companionIdle', companionIdle).setData('storyCompanion',storyCompanion);

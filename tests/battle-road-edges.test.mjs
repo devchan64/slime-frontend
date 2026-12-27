@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 
-const {outputFiles} = await build({entryPoints:['src/game/terrain/battleRoadEdges.ts'], write:false, format:'esm'});
+const {outputFiles} = await build({entryPoints:['src/game/terrain/battleRoadEdges.ts'], bundle:true, write:false, format:'esm'});
 const {battleRoadEdges, roadCoverage} = await import('data:text/javascript;base64,' + Buffer.from(outputFiles[0].contents).toString('base64'));
 const identity = cell => cell;
 const field = {

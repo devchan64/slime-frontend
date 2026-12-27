@@ -1,5 +1,7 @@
 import type Phaser from 'phaser';
 import type {Battlefield, Position} from '../../client/types';
+import {FIELD_TERRAIN_KIND} from './terrainContract';
+
 
 // 평지 두 재질만 사용하는 시범 필드. 다른 지형이나 단차가 추가되면 원래 면을 유지한다.
 const pilotFields = new Set(['mist-lake-field-11', 'dry-creek-field-4']);
@@ -19,8 +21,8 @@ export function battleRoadEdges(field: Battlefield, toView: (cell: Position) => 
     maxX = Math.max(maxX, view.column);
     maxY = Math.max(maxY, view.row);
     const material = overrides.get(key(cell)) ?? cell.terrain;
-    if (material === 'dirt-road') roads.add(key(view));
-    else if ((material === 'grass' || material === 'dry-soil-branches') && (!background || background === material)) background = material;
+    if (material === FIELD_TERRAIN_KIND.dirtRoad) roads.add(key(view));
+    else if ((material === FIELD_TERRAIN_KIND.grass || material === FIELD_TERRAIN_KIND.drySoilBranches) && (!background || background === material)) background = material;
     else return;
   }
   if (!background || !roads.size) return;

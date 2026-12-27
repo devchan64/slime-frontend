@@ -7,6 +7,8 @@ import Phaser from 'phaser';
 import currentWaypointSource from '../../../../slime-assets/assets/sprites/effects/waypoint/waypoint-guide-v1.png';
 import type {Waypoint} from './meadow';
 import {drawMapGuideLabel} from './mapLabelStyle';
+import {EXIT_LABEL_KIND} from './terrainContract';
+
 
 // 시트의 바닥 고리 중심을 타일 좌표에 맞춘다. 상승 입자의 외곽은 기준에서 제외한다.
 const WAYPOINT_RING_CENTER = {x:0.5,y:0.62};
@@ -48,7 +50,7 @@ export function drawWaypointMarker(currentGameScene:Phaser.Scene,currentDestinat
  const currentGuideSprite=currentGameScene.add.sprite(0,-WAYPOINT_GUIDE_STYLE.lift,WAYPOINT_GUIDE_TEXTURE,'guide-0').setOrigin(WAYPOINT_RING_CENTER.x,WAYPOINT_RING_CENTER.y).setDisplaySize(WAYPOINT_GUIDE_STYLE.size,WAYPOINT_GUIDE_STYLE.size);
  if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches)currentGuideSprite.play(WAYPOINT_GUIDE_ANIMATION);
  const currentGuideLabel=drawMapGuideLabel(currentGameScene,currentDestinationName,currentLabelKind,WAYPOINT_GUIDE_STYLE.labelY[currentLabelKind]);
- if (currentLabelKind === 'exit') {
+ if (currentLabelKind === EXIT_LABEL_KIND) {
   return currentGameScene.add.container(currentScreenColumn, currentScreenRow, [currentGuideSprite, currentGuideLabel])
     .setData('exitLabel', currentGuideLabel).setData('exitRing', currentGuideSprite).setDepth(WAYPOINT_GUIDE_STYLE.depth);
  }

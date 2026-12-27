@@ -1,6 +1,8 @@
 import type Phaser from 'phaser';
 import {findSurfaceStair, readSurfaceHeight, rotateSurfacePosition, type SurfacePosition, type SurfaceRecord} from '../../../packages/field-surface/field-surface.mjs';
 import {roadCoverage} from './battleRoadEdges';
+import {FIELD_TERRAIN_KIND, isWaterTerrainKind} from './terrainContract';
+
 
 const SIZE = 128;
 // 앞쪽 재질부터 그린다. 타일마다 같은 순서를 써야 세 재질이 만나는 곳도 이어진다.
@@ -33,7 +35,7 @@ function noiseTile(phase:number) {
   return values;
 }
 
-export const isWaterMaterial=(kind:string)=>kind==='deep-water'||kind==='water'||kind==='shallow-water';
+export const isWaterMaterial = isWaterTerrainKind;
 type Layer = {kind:string; key:string; mask:number};
 
 function smooth(value:number) {
@@ -83,7 +85,7 @@ function compose(scene:Phaser.Scene, layers:Layer[], valid:number, phase:number,
     const target=index===0 ? ctx : buffer!;
     const image=target.createImageData(SIZE,SIZE);
     const water=isWaterMaterial(kind);
-    const joins=kind==='deep-water' ? diagonalJoins(mask,waterMask) : [];
+    const joins=kind===FIELD_TERRAIN_KIND.deepWater ? diagonalJoins(mask,waterMask) : [];
     for(let y=0;y<SIZE;y++) for(let x=0;x<SIZE;x++) {
       const u=(x+.5)/SIZE, v=(y+.5)/SIZE;
       const weight=remaining===511 ? 1 : roadCoverage(remaining,u,v);

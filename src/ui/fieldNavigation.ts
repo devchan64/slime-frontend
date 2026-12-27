@@ -6,8 +6,7 @@ import { findExpectedFieldRoute } from "./terrainMovementCost";
 import { canStep, inBounds } from "../game/terrain/elevation";
 import type { Position, State } from "../client/types";
 import {STORY_PLAYBACK_STATUS, STORY_PROGRESS_STAGE, STORY_REGION_TRIGGER} from '../client/story-playback.mjs';
-const MONSTER_COOLDOWN_STATE = 'COOLDOWN';
-const MONSTER_AVAILABLE_STATE = 'AVAILABLE';
+import {MONSTER_COOLDOWN_STATE, MONSTER_AVAILABLE_STATE} from '../client/fieldTarget';
 
 
 const DIRECTIONS = [[0, -1], [-1, 0], [1, 0], [0, 1]] as const;

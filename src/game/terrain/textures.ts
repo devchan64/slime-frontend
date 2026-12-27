@@ -79,6 +79,8 @@ import Phaser from "phaser";
 import { BASE_FIELD_TERRAIN_KINDS, TEXTURE_SIZE } from "./meadow";
 import { validateTerrainSourceDimensions } from "@slime/engine/camera/renderMetrics";
 import { ROAD_TILE_COUNT, roadFrame } from "./roadTiles";
+import {FIELD_TERRAIN_KIND, TERRAIN_MAP_ID} from './terrainContract';
+
 
 export const TERRAIN_ATLAS = "meadow-terrain";
 export const RAMP_TREAD_TEXTURE = "ramp-tread-surface-v1";
@@ -197,20 +199,20 @@ export function preloadTerrain(scene: Phaser.Scene) {
 }
 
 export function resolveGrassFrameForMap(currentMapIdentifier: string) {
-  return currentMapIdentifier === "iseulon" ? ISEULON_GRASS_FRAME : "grass";
+  return currentMapIdentifier === TERRAIN_MAP_ID.iseulon ? ISEULON_GRASS_FRAME : "grass";
 }
 
 /** 도시 돌둑의 표시와 리소스 수집이 같은 벽면을 사용한다. */
 export function resolveCityCliffTexture(currentMapIdentifier:string):string {
- return currentMapIdentifier==='saltford'?'saltford-ashlar-wall-v1':CLIFF_WALL_TEXTURE;
+ return currentMapIdentifier===TERRAIN_MAP_ID.saltford?'saltford-ashlar-wall-v1':CLIFF_WALL_TEXTURE;
 }
 
 export function resolvePavingFrameForMap(currentMapIdentifier: string) {
-  if (currentMapIdentifier === "iseulon") return "iseulon-courtyard-paving";
-  if (currentMapIdentifier === "stonewarm") return "iseulon-courtyard-paving";
-  if (currentMapIdentifier === "saltford") return "saltford-cream-paving-v1";
-  if (currentMapIdentifier === "reedhaven") return "stonewarm-granite-paving";
-  if (currentMapIdentifier === "grainstead") return "pebble-sand-base-v1";
+  if (currentMapIdentifier === TERRAIN_MAP_ID.iseulon) return "iseulon-courtyard-paving";
+  if (currentMapIdentifier === TERRAIN_MAP_ID.stonewarm) return "iseulon-courtyard-paving";
+  if (currentMapIdentifier === TERRAIN_MAP_ID.saltford) return "saltford-cream-paving-v1";
+  if (currentMapIdentifier === TERRAIN_MAP_ID.reedhaven) return "stonewarm-granite-paving";
+  if (currentMapIdentifier === TERRAIN_MAP_ID.grainstead) return "pebble-sand-base-v1";
   return "paving";
 }
 
@@ -247,7 +249,7 @@ export function createTerrainAtlas(scene: Phaser.Scene, currentSelectedKeys?:Rea
     ctx.translate(x + FRAME_W / 2, y);
     ctx.transform(FRAME_W / (2 * TEXTURE_SIZE), FRAME_H / (2 * TEXTURE_SIZE),
       -FRAME_W / (2 * TEXTURE_SIZE), FRAME_H / (2 * TEXTURE_SIZE), 0, 0);
-    if (kind === "flowers") {
+    if (kind === FIELD_TERRAIN_KIND.flowers) {
       ctx.drawImage(grassSource, 0, 0, TEXTURE_SIZE, TEXTURE_SIZE);
       ctx.drawImage(flowerPatch, 0, 0);
     } else {
@@ -273,7 +275,7 @@ export function createTerrainAtlas(scene: Phaser.Scene, currentSelectedKeys?:Rea
   });
   for (const [surfaceIndex, surface] of ["road", "water", "dirt-road", "stone-road"].entries()) {
     if(!shouldCreateTexture(`terrain-source-${surface}`))continue;
-    const surfaceSource = (surface === "dirt-road" || surface === "stone-road")
+    const surfaceSource = (surface === FIELD_TERRAIN_KIND.dirtRoad || surface === FIELD_TERRAIN_KIND.stoneRoad)
       ? scene.textures.get(`terrain-source-${surface}`).getSourceImage() as HTMLImageElement
       : readValidatedTileSource(scene, `terrain-source-${surface}`);
     for (let mask = 0; mask < ROAD_TILE_COUNT; mask++) {
@@ -282,25 +284,34 @@ export function createTerrainAtlas(scene: Phaser.Scene, currentSelectedKeys?:Rea
       ctx.translate(x + FRAME_W / 2, y);
       ctx.transform(FRAME_W / (2 * TEXTURE_SIZE), FRAME_H / (2 * TEXTURE_SIZE),
         -FRAME_W / (2 * TEXTURE_SIZE), FRAME_H / (2 * TEXTURE_SIZE), 0, 0);
-      if (surface !== "water") {
+      if (surface !== FIELD_TERRAIN_KIND.water) {
         ctx.drawImage(grassSource, 0, 0, TEXTURE_SIZE, TEXTURE_SIZE);
         clipRoad(ctx, mask);
       }
       ctx.drawImage(surfaceSource, 0, 0, TEXTURE_SIZE, TEXTURE_SIZE);
       ctx.restore();
-      atlas.add(surface === "road" ? roadFrame(mask) : `${surface}-${mask}`, 0, x, y, FRAME_W, FRAME_H);
+      atlas.add(surface === FIELD_TERRAIN_KIND.road ? roadFrame(mask) : `${surface}-${mask}`, 0, x, y, FRAME_W, FRAME_H);
     }
   }
   atlas.refresh();
 }
 
 export function resolveReedFrameForMap(currentMapIdentifier: string) {
-  return currentMapIdentifier === "reedhaven" ? "marsh-reed-clumps" : "reed-bed";
+  return currentMapIdentifier === TERRAIN_MAP_ID.reedhaven ? "marsh-reed-clumps" : "reed-bed";
 }
 
 export function resolveTownGroundFrame(currentMapIdentifier: string,currentTerrainName: string) {
- if(currentMapIdentifier==="grainstead" && ["dry-soil-branches","gravel","stone"].includes(currentTerrainName))return "pebble-sand-base-v1";
- if(currentMapIdentifier==="saltford")return ({gravel:"saltford-calcareous-earth-v1",stone:"salt-flat-crust-v2",water:"salt-flat-calm-brine-v1","dry-soil-branches":"saltford-calcareous-earth-v1"} as Record<string,string>)[currentTerrainName]??currentTerrainName;
- if(currentMapIdentifier!=="stonewarm")return currentTerrainName;
+ if(currentMapIdentifier===TERRAIN_MAP_ID.grainstead && ["dry-soil-branches","gravel","stone"].includes(currentTerrainName))return "pebble-sand-base-v1";
+ if(currentMapIdentifier===TERRAIN_MAP_ID.saltford)return ({gravel:"saltford-calcareous-earth-v1",stone:"salt-flat-crust-v2",water:"salt-flat-calm-brine-v1","dry-soil-branches":"saltford-calcareous-earth-v1"} as Record<string,string>)[currentTerrainName]??currentTerrainName;
+ if(currentMapIdentifier!==TERRAIN_MAP_ID.stonewarm)return currentTerrainName;
  return ({gravel:"stonewarm-exposed-ground",stone:"stonewarm-pebble-ground","dry-soil-branches":"reedhaven-dry-embankment"} as Record<string,string>)[currentTerrainName]??currentTerrainName;
+}
+
+export function resolveMapGroundFrame(currentTerrainName: string, currentMapIdentifier: string) {
+  switch (currentTerrainName) {
+    case FIELD_TERRAIN_KIND.grass: return resolveGrassFrameForMap(currentMapIdentifier);
+    case FIELD_TERRAIN_KIND.paving: return resolvePavingFrameForMap(currentMapIdentifier);
+    case FIELD_TERRAIN_KIND.reedBed: return resolveReedFrameForMap(currentMapIdentifier);
+    default: return resolveTownGroundFrame(currentMapIdentifier, currentTerrainName);
+  }
 }

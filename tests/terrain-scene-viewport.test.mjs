@@ -202,7 +202,7 @@ test('실제 씬은 필드 몸체·그림자·이름표를 함께 이동하고 �
  assert.ok(scene.annotationDepth()>30030);
  assert.deepEqual(scene.selected,{column:3,row:2});
  // 같은 실제 장면에서 이미지 재생성 이후에도 이동 트래커의 프레임을 따른다.
- // 6 FPS에서 310ms에는 두 번째 프레임을 표시한다.
+ // 가람은 1번 셀에서 걷기를 시작한다. 6fps에서 310ms에는 다음 셀인 2번을 표시한다.
  const continuedMovementTimestamp=performance.now();
  const originalClock=Object.getOwnPropertyDescriptor(globalThis,'performance');
  Object.defineProperty(globalThis,'performance',{configurable:true,value:{now:()=>continuedMovementTimestamp+310}});
@@ -213,7 +213,7 @@ test('실제 씬은 필드 몸체·그림자·이름표를 함께 이동하고 �
  scene.animateFieldActors();
  const originalCharacterImage=scene.movingObjects.find(currentRenderObject=>currentRenderObject.object.type==='Image').object;
  assert.equal(originalCharacterImage.texture.key,DEFAULT_HUMAN_WALK_ASSET.key);
- assert.match(originalCharacterImage.frame.name, /down_right\.1$/);
+ assert.match(originalCharacterImage.frame.name, /down_right\.2$/);
  scene.drawSceneActor({position: {column:3,row:2}, color: 0xff0000, label: '슬라임', active: false, completed: false, motionKey: 'monster:s'});
  scene.animateFieldActors();
  const currentCharacterImages=scene.movingObjects.filter(currentRenderObject=>currentRenderObject.object.type==='Image');

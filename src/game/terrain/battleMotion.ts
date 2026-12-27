@@ -4,6 +4,9 @@ import {isHealthDepleted} from '../../client/health-state.mjs';
 import {sampleGroundSegment, BATTLE_TILE_MOVEMENT_DURATION_MS} from './movementTransition';
 import { screenFacing, type WorldFacing } from '../animation/facing';
 import type {Battle, Position} from '../../client/types';
+import {BATTLE_UNIT_SIDE} from '../../client/actorContract';
+import {BATTLE_ACTION_TYPE} from '../../client/gameContract';
+
 type Point = {x:number;y:number;depth:number};
 const BATTLE_WALK_FRAMES_PER_TILE = BATTLE_TILE_MOVEMENT_DURATION_MS * BOARD_ANIMATION_FRAME_RATE / 1000;
 type Track = {startsAtTurn:boolean;stops:boolean[];points:Point[];started:number;animationStartedAt:number;segmentWorldFacings:(WorldFacing|undefined)[]};
@@ -25,7 +28,7 @@ export class BattleMotion {
       this.clear();this.space=space;this.logCount=total;
     }
     for(const event of battle.log.slice(this.logCount-offset)){
-      if(event.action!=='MOVE' || !event.path?.length)continue;
+      if(event.action!==BATTLE_ACTION_TYPE.move || !event.path?.length)continue;
       if (event.pathFacings !== undefined) {
         if (event.pathFacings.length !== event.path.length) throw new Error('이동 경로와 구간별 방향 개수가 다릅니다.');
         for (const segmentWorldFacing of event.pathFacings) screenFacing(segmentWorldFacing, 0);
@@ -57,7 +60,7 @@ export class BattleMotion {
     // 초회 접속과 중복 수신은 제외하고 생존 → 전투불능 전환만 기록한다.
     for (const currentBattleUnit of battle.units) {
       this.positions.set(currentBattleUnit.id, {...currentBattleUnit.position});
-      if (currentBattleUnit.side !== 'ally') continue;
+      if (currentBattleUnit.side !== BATTLE_UNIT_SIDE.ally) continue;
       if (!isHealthDepleted(currentBattleUnit)) {
         this.livingAllyIds.add(currentBattleUnit.id);
         this.allyExitEffects.delete(currentBattleUnit.id);

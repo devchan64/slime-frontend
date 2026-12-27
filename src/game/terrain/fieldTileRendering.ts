@@ -6,7 +6,9 @@ import fieldMaterialFrames from './field-material-frames.yaml';
 import type Phaser from 'phaser';
 import type {Position} from '../../client/types';
 import {resolveFieldGroundMaterial} from '../../../packages/field-renderer/field-renderer.mjs';
-import {resolveCityCliffTexture,resolveTownGroundFrame,resolveGrassFrameForMap,resolvePavingFrameForMap,resolveReedFrameForMap,CLIFF_WALL_TEXTURE,RAMP_TREAD_TEXTURE} from './textures';
+import {resolveCityCliffTexture,resolveMapGroundFrame,CLIFF_WALL_TEXTURE,RAMP_TREAD_TEXTURE} from './textures';
+import {TERRAIN_MAP_ID} from './terrainContract';
+
 
 
 // 모래 위 자갈 변형은 같은 지면이므로 재질 경계선을 만들지 않는다.
@@ -86,7 +88,7 @@ export function resolveFieldTileTextures(currentGameScene:Phaser.Scene,currentTe
   const currentSourceImage=currentGameScene.textures.get(currentSourceTexture).getSourceImage() as HTMLImageElement;
   if(!currentSourceImage.src)throw new Error('경계 판정용 지면 원본 경로 누락: '+currentSourceTexture);
   if(BRINE_GRAVEL_MATERIAL_KEYS.has(currentSourceTexture))return 'brine-gravel-ground-material';
-  if(currentMapIdentifier==='brine-bank' && BRINE_WATER_MATERIAL_KEYS.has(currentSourceTexture))return 'brine-water-ground-material';
+  if(currentMapIdentifier===TERRAIN_MAP_ID.brineBank && BRINE_WATER_MATERIAL_KEYS.has(currentSourceTexture))return 'brine-water-ground-material';
   return SAND_GROUND_TEXTURE_KEYS.has(currentSourceTexture)?'sand-ground-material':currentSourceImage.src;
  };
  const currentOverrideRecord=currentGroundOverrides.find(currentGroundRecord=>currentGroundRecord.position.column===currentCellPosition.column&&currentGroundRecord.position.row===currentCellPosition.row);
@@ -102,7 +104,7 @@ export function resolveFieldTileTextures(currentGameScene:Phaser.Scene,currentTe
 }
 
 export function resolveCityTileTextures(currentGameScene:Phaser.Scene,currentTerrainName:string,currentMapIdentifier:string,currentConnectionMask:number){
- const currentTerrainFrame=currentTerrainName==='grass'?resolveGrassFrameForMap(currentMapIdentifier):currentTerrainName==='paving'?resolvePavingFrameForMap(currentMapIdentifier):currentTerrainName==='reed-bed'?resolveReedFrameForMap(currentMapIdentifier):resolveTownGroundFrame(currentMapIdentifier,currentTerrainName);
+ const currentTerrainFrame = resolveMapGroundFrame(currentTerrainName, currentMapIdentifier);
  const currentGroundKey='terrain-source-'+currentTerrainFrame;
  return {ground:currentGroundKey,cliff:resolveCityCliffTexture(currentMapIdentifier),tread:RAMP_TREAD_TEXTURE};
 }

@@ -1,5 +1,7 @@
 import type Phaser from 'phaser';
 import {guideLabelOutline} from '@slime/engine/town';
+import {EXIT_LABEL_KIND} from './terrainContract';
+
 
 type MapGuideLabelKind = 'exit' | 'building';
 
@@ -40,7 +42,7 @@ export function drawMapGuideLabel(
       .lineStyle(1, currentLabelPalette.accent, 0.78)
       .strokePoints(outline, true, true)
       .lineStyle(1.5, currentLabelPalette.accent, 1);
-    if (currentLabelKind === 'exit') {
+    if (currentLabelKind === EXIT_LABEL_KIND) {
       currentLabelPlate.lineBetween(currentIconLeft + 3, -5, currentIconLeft + 3, 5)
         .fillStyle(currentLabelPalette.accent)
         .fillRect(currentIconLeft, -4, 7, 4)

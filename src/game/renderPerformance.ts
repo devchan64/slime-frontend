@@ -1,5 +1,8 @@
 import type Phaser from 'phaser';
 import type {MainScene} from './scenes/MainScene';
+const PERFORMANCE_DISPLAY_ENABLED = String(true);
+const PERFORMANCE_DISPLAY_DISABLED = String(false);
+
 export const PERFORMANCE_WINDOW_MS = 5000;
 export const PERFORMANCE_REFRESH_MS = 500;
 const PERFORMANCE_SAMPLE_LIMIT = 2000;
@@ -19,7 +22,14 @@ function publishPerformanceReport(currentNextReport:PerformanceReport|null){curr
 function applyPerformanceEnabled(currentNextEnabled:boolean){currentDisplayEnabled=currentNextEnabled;currentSettingListeners.forEach(currentChangeCallback=>currentChangeCallback());}
 export function initializePerformanceSettings(developerAccessAllowed: boolean){
  if(!developerAccessAllowed){applyPerformanceEnabled(false);return;}
- try{const currentStoredValue=localStorage.getItem(PERFORMANCE_STORAGE_KEY);if(currentStoredValue!==null&&!['true','false'].includes(currentStoredValue))throw Error('잘못된 성능 표시 설정');applyPerformanceEnabled(currentStoredValue==='true');}
+ try {
+   const currentStoredValue = localStorage.getItem(PERFORMANCE_STORAGE_KEY);
+   if (currentStoredValue !== null && currentStoredValue !== PERFORMANCE_DISPLAY_ENABLED
+       && currentStoredValue !== PERFORMANCE_DISPLAY_DISABLED) {
+     throw Error('잘못된 성능 표시 설정');
+   }
+   applyPerformanceEnabled(currentStoredValue === PERFORMANCE_DISPLAY_ENABLED);
+ }
  catch(currentStorageError){applyPerformanceEnabled(false);throw currentStorageError;}
 }
 export function savePerformanceSettings(currentNextEnabled:boolean){

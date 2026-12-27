@@ -19,9 +19,11 @@ export {BATTLE_BACKGROUND_OPTIONS} from 'virtual:battle-background-catalog';
 import {registeredMonsterSheets as fieldSheets} from '../../src/game/animation/monster-field-catalog';
 export {combatSheetId} from '../../src/game/animation/monsterProfiles';
 import {combatActorKind} from '../../src/game/animation/monsterProfiles';
+import {ACTOR_CLIP_ACTION} from '../../src/game/animation/clipContract';
+
 
 export function registeredMonsterIdlePath(id:string){
-  const sheet=fieldSheets.find(s=>s.id===combatActorKind(id)&&s.action==='idle');
+  const sheet=fieldSheets.find(s=>s.id===combatActorKind(id)&&s.action===ACTOR_CLIP_ACTION.idle);
   if(!sheet)return undefined;
   return `assets/sprites/monsters/registered/${id}/${sheet.folder}/sheet.png`;
 }

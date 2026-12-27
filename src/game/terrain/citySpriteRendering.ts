@@ -4,6 +4,8 @@ import type {CityBuilding,Position} from '../../client/types';
 import {t} from '../../i18n';
 import {drawWaypointMarker} from './waypoint';
 import {drawCityBuildingSprite as drawBuilding, type CityBuildingRegion} from '@slime/engine/town';
+import {RESIDENTIAL_FACILITY_KIND} from './terrainContract';
+
 export {resolveCityBuildingFrontDepth, type CityBuildingRegion} from '@slime/engine/town';
 
 type CityScreenPoint = {x:number;y:number};
@@ -16,7 +18,7 @@ export function drawCityBuildingSprite(currentMapScene:Phaser.Scene,currentCityB
  const displayBuilding = {...currentCityBuilding, sprite: {...sprite, textureKey}};
  const region = drawBuilding(Phaser, currentMapScene, displayBuilding, projectTerrainPosition,
    calculateTerrainDepth, currentAmbientSurface, currentMapRotation,
-   facility === 'residence' ? undefined : point =>
+   facility === RESIDENTIAL_FACILITY_KIND ? undefined : point =>
      drawWaypointMarker(currentMapScene, t(`city.${facility}`), point.x, point.y, 'building').setDepth(currentAnnotationDepth));
  return {...region, appliedTextureIdentifiers: [sprite.textureKey]};
 }
