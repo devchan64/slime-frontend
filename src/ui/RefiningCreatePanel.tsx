@@ -7,6 +7,7 @@ import type {Client} from '../client/api';
 import {parseRefiningCatalog,parseRefiningQuote,type RefiningCatalogData,type RefiningQuoteData} from '../client/refining';
 import {noticeText,type Notice} from '../client/notice';
 import {useTranslation} from '../i18n';
+import {SUPPORTED_INTERFACE_LOCALE} from '../i18n/supportedLocales';
 
 const REFINING_CREATED_NOTICE = 'workshop.refiningCreated';
 const REFINING_MAXIMUM_QUANTITY=1000;
@@ -98,7 +99,7 @@ export function RefiningCreatePanel({gameSessionClient,currentFacilityIdentifier
   {currentCatalogData&&!currentCatalogData.available&&<p>{translateRefiningText('workshop.refiningUnavailable')}</p>}
   {!!currentCatalogData?.entries.length&&<>
    <label>{translateRefiningText('workshop.refiningRecipe')}<select disabled={currentControlsDisabled} value={selectedRecipeIndex} onChange={currentInputEvent=>{setSelectedRecipeIndex(Number(currentInputEvent.currentTarget.value));clearRefiningQuote();}}>
-    {currentCatalogData.entries.map((currentRecipeEntry,currentRecipeIndex)=><option value={currentRecipeIndex}>{currentRecipeEntry.outputMaterial[currentRefiningLocale==='ko'?'name':'englishName']}</option>)}
+    {currentCatalogData.entries.map((currentRecipeEntry,currentRecipeIndex)=><option value={currentRecipeIndex}>{currentRecipeEntry.outputMaterial[currentRefiningLocale===SUPPORTED_INTERFACE_LOCALE.korean?'name':'englishName']}</option>)}
    </select></label>
    <ProcessingDetails currentProcessingQuote={currentCatalogData.entries[selectedRecipeIndex]}/>
    <label>{translateRefiningText('workshop.refiningQuantity')}<input type="number" min={1} max={REFINING_MAXIMUM_QUANTITY} step={1} value={requestedOutputQuantity} disabled={currentControlsDisabled} onInput={currentInputEvent=>{setRequestedOutputQuantity(Number(currentInputEvent.currentTarget.value));clearRefiningQuote();}}/></label>

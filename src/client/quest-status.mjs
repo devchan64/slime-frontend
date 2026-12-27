@@ -19,3 +19,4 @@ const dialogueActions = new Map([
 export function matchesDialogueAction(status, action) {
   return dialogueActions.has(status) && dialogueActions.get(status) === action;
 }
+export const QUEST_JOURNAL_CATEGORY = Object.freeze({main: 'main', timed: 'timed', refining: 'refining'});

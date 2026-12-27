@@ -9,18 +9,18 @@ import type {Client} from '../client/api';
 import {parseMainEventJournal,type MainJournalPage} from '../client/mainEventJournal';
 import {noticeText,type Notice} from '../client/notice';
 import {getLocale,useTranslation} from '../i18n';
-
+import {QUEST_STATUS, QUEST_JOURNAL_CATEGORY} from '../client/quest-status.mjs';
 
 export function MainEventJournal({playerStateVersion,gameSessionClient,actionsAreDisabled,onShowDestinationCity}:{playerStateVersion?:number;gameSessionClient:Client;actionsAreDisabled:boolean;onShowDestinationCity?:(currentCityIdentifier:string)=>void}) {
   const {t:translateJournalText,locale:currentJournalLocale}=useTranslation();
   const timedAvailable=canUseTimedEvents(gameSessionClient.state?.me);
   const [selectedCategory,setCurrentJournalCategory]=useState<'main'|'timed'|'refining'>('main');
-  const currentJournalCategory=selectedCategory==='timed'&&!timedAvailable?'main':selectedCategory;
+  const currentJournalCategory=selectedCategory===QUEST_JOURNAL_CATEGORY.timed&&!timedAvailable?'main':selectedCategory;
   // 한 번 연 목록은 지도 왕복과 분류 전환 중에도 페이지와 미확정 요청을 유지한다.
   const [openedJournalCategories,setOpenedJournalCategories]=useState({timed:false,refining:false});
   function selectJournalCategory(nextJournalCategory:typeof currentJournalCategory) {
     setCurrentJournalCategory(nextJournalCategory);
-    if(nextJournalCategory!=='main')setOpenedJournalCategories(previousJournalCategories=>({...previousJournalCategories,[nextJournalCategory]:true}));
+    if(nextJournalCategory!==QUEST_JOURNAL_CATEGORY.main)setOpenedJournalCategories(previousJournalCategories=>({...previousJournalCategories,[nextJournalCategory]:true}));
   }
   const [currentJournalPage,setCurrentJournalPage]=useState<MainJournalPage|null>(null);
   const [currentJournalNotice,setCurrentJournalNotice]=useState<Notice>('');
@@ -50,13 +50,13 @@ export function MainEventJournal({playerStateVersion,gameSessionClient,actionsAr
   useEffect(()=>{activeJournalReference.current=true;void loadJournalEntries();return()=>{activeJournalReference.current=false;};},[currentJournalLocale]);
   return <section class="quest-journal" aria-label={translateJournalText('journal.title')}>
     <div class="quest-categories" role="group" aria-label={translateJournalText('journal.title')}>
-      {(['main','timed','refining'] as const).filter(key=>key!=='timed'||timedAvailable).map(journalCategoryKey=>
+      {(['main','timed','refining'] as const).filter(key=>key!==QUEST_JOURNAL_CATEGORY.timed||timedAvailable).map(journalCategoryKey=>
         <button key={journalCategoryKey} class="secondary" aria-pressed={currentJournalCategory===journalCategoryKey}
           onClick={()=>selectJournalCategory(journalCategoryKey)}>
-          {translateJournalText(journalCategoryKey==='main'?'journal.mainCategory':journalCategoryKey==='timed'?'journal.timedCategory':'journal.refiningCategory')}
+          {translateJournalText(journalCategoryKey===QUEST_JOURNAL_CATEGORY.main?'journal.mainCategory':journalCategoryKey===QUEST_JOURNAL_CATEGORY.timed?'journal.timedCategory':'journal.refiningCategory')}
         </button>)}
     </div>
-    <div hidden={currentJournalCategory!=='main'}>
+    <div hidden={currentJournalCategory!==QUEST_JOURNAL_CATEGORY.main}>
     <div class="quest-journal-toolbar">
       {currentJournalPage?.acceptedCount!==undefined && <div class="quest-capacity">
         <strong role="status">{translateJournalText('journal.capacity',{count:currentJournalPage.acceptedCount,limit:currentJournalPage.maximumAcceptedCount!})}</strong>
@@ -73,22 +73,22 @@ export function MainEventJournal({playerStateVersion,gameSessionClient,actionsAr
     {currentJournalPage && !currentJournalPage.storyScenes?.length && !currentJournalPage.entries.length && <p class="quest-empty-state">{translateJournalText('journal.empty')}</p>}
     {currentJournalPage && renderJournalRecords(currentJournalPage.entries,translateJournalText('journal.pastRecords'),currentJournalEntry=><li key={currentJournalEntry.eventId}>
       <strong>{currentJournalEntry.title}</strong>
-      <p>{translateJournalText(currentJournalEntry.status==='COMPLETED'?'journal.completed':'journal.accepted')}</p>
+      <p>{translateJournalText(currentJournalEntry.status===QUEST_STATUS.completed?'journal.completed':'journal.accepted')}</p>
       <p>{translateJournalText('journal.receiver',{name:currentJournalEntry.receiver.name})}</p>
-      {currentJournalEntry.status==='ACCEPTED'&&onShowDestinationCity&&<button class="secondary compact" disabled={actionsAreDisabled} onClick={()=>onShowDestinationCity(currentJournalEntry.receiver.cityId)}>{translateJournalText('journal.showDestination')}</button>}
+      {currentJournalEntry.status===QUEST_STATUS.accepted&&onShowDestinationCity&&<button class="secondary compact" disabled={actionsAreDisabled} onClick={()=>onShowDestinationCity(currentJournalEntry.receiver.cityId)}>{translateJournalText('journal.showDestination')}</button>}
       {currentJournalEntry.items.map(currentMaterialItem=><p key={currentMaterialItem.itemId}>
-        {currentJournalEntry.status==='ACCEPTED' && <strong>{translateJournalText(currentMaterialItem.owned>=currentMaterialItem.required?'journal.enoughItems':'journal.missingItems')} · </strong>}{translateJournalText('journal.material',{name:currentMaterialItem.nameTranslations[currentJournalLocale],owned:currentMaterialItem.owned,required:currentMaterialItem.required})}
+        {currentJournalEntry.status===QUEST_STATUS.accepted && <strong>{translateJournalText(currentMaterialItem.owned>=currentMaterialItem.required?'journal.enoughItems':'journal.missingItems')} · </strong>}{translateJournalText('journal.material',{name:currentMaterialItem.nameTranslations[currentJournalLocale],owned:currentMaterialItem.owned,required:currentMaterialItem.required})}
       </p>)}
       <p>{translateJournalText(questRewardKey(currentJournalEntry),{amount:currentJournalEntry.moneyP})}</p>
-      <small>{translateJournalText(currentJournalEntry.status==='COMPLETED'?'journal.finishedAt':'journal.startedAt',
+      <small>{translateJournalText(currentJournalEntry.status===QUEST_STATUS.completed?'journal.finishedAt':'journal.startedAt',
         {time:new Date((currentJournalEntry.completedAt??currentJournalEntry.acceptedAt)*1000).toLocaleString(currentJournalLocale)})}</small>
       {currentJournalEntry.materialsSufficient && <p>{translateJournalText('journal.materialsReady')}</p>}
     </li>)}
     </div>
-    {timedAvailable && openedJournalCategories.timed && <div hidden={currentJournalCategory!=='timed'}>
+    {timedAvailable && openedJournalCategories.timed && <div hidden={currentJournalCategory!==QUEST_JOURNAL_CATEGORY.timed}>
       <TimedEventJournal gameSessionClient={gameSessionClient} actionsAreDisabled={actionsAreDisabled} onShowDestinationCity={onShowDestinationCity}/>
     </div>}
-    {openedJournalCategories.refining && <div hidden={currentJournalCategory!=='refining'}>
+    {openedJournalCategories.refining && <div hidden={currentJournalCategory!==QUEST_JOURNAL_CATEGORY.refining}>
       <RefiningMissionPanel gameSessionClient={gameSessionClient} actionsAreDisabled={actionsAreDisabled}
         playerStateVersion={playerStateVersion ?? gameSessionClient.state?.me.version ?? -1}/>
     </div>}

@@ -4,6 +4,7 @@ import type {Client} from '../client/api';
 import {parseTimedEventPage,type TimedEventPage} from '../client/timed-event-validation.mjs';
 import {noticeText} from '../client/notice';
 import {getLocale,useTranslation} from '../i18n';
+import {QUEST_STATUS} from '../client/quest-status.mjs';
 
 export function TimedEventJournal({gameSessionClient,actionsAreDisabled,onShowDestinationCity}:{gameSessionClient:Client;actionsAreDisabled:boolean;onShowDestinationCity?:(currentCityIdentifier:string)=>void}){
  const {t:translateTimedText,locale:currentDisplayLocale}=useTranslation();
@@ -37,12 +38,12 @@ export function TimedEventJournal({gameSessionClient,actionsAreDisabled,onShowDe
    {currentRequestBusy&&<p role="status">{translateTimedText('journal.loading')}</p>}
    {currentJournalPage&&!currentJournalPage.entries.length&&<p class="quest-empty-state">{translateTimedText('timedquests.empty')}</p>}
    {currentJournalPage && renderJournalRecords(currentJournalPage.entries,translateTimedText('journal.pastRecords'),currentQuestEntry=><li key={currentQuestEntry.offerId}>
-    <strong>{currentQuestEntry.title}</strong><p>{translateTimedText(currentQuestEntry.status==='EXPIRED'?'timedquests.expired':currentQuestEntry.status==='COMPLETED'?'journal.completed':'journal.accepted')}</p>
+    <strong>{currentQuestEntry.title}</strong><p>{translateTimedText(currentQuestEntry.status===QUEST_STATUS.expired?'timedquests.expired':currentQuestEntry.status===QUEST_STATUS.completed?'journal.completed':'journal.accepted')}</p>
     <p>{translateTimedText('npc.destination',{city:currentQuestEntry.destination.cityNameTranslations[currentDisplayLocale],name:currentQuestEntry.destination.name})}</p>
-    {currentQuestEntry.status==='ACCEPTED'&&onShowDestinationCity&&<button class="secondary compact" disabled={actionsAreDisabled||currentRequestBusy} onClick={()=>onShowDestinationCity(currentQuestEntry.destination.cityId)}>{translateTimedText('journal.showDestination')}</button>}
+    {currentQuestEntry.status===QUEST_STATUS.accepted&&onShowDestinationCity&&<button class="secondary compact" disabled={actionsAreDisabled||currentRequestBusy} onClick={()=>onShowDestinationCity(currentQuestEntry.destination.cityId)}>{translateTimedText('journal.showDestination')}</button>}
     <p>{translateTimedText('timedquests.deliverBefore',{time:new Date(currentQuestEntry.deliveryDeadline*1000).toLocaleString(currentDisplayLocale)})}</p>
-    {currentQuestEntry.items.map(currentItemEntry=><p key={currentItemEntry.itemId}>{currentQuestEntry.status==='ACCEPTED' && <strong>{translateTimedText(currentItemEntry.owned>=currentItemEntry.required?'journal.enoughItems':'journal.missingItems')} · </strong>}{translateTimedText('journal.material',{name:currentItemEntry.nameTranslations[currentDisplayLocale],owned:currentItemEntry.owned,required:currentItemEntry.required})}</p>)}
-    {currentQuestEntry.status!=='EXPIRED'&&<p>{translateTimedText(currentQuestEntry.status==='COMPLETED'?'journal.paid':'journal.reward',{amount:currentQuestEntry.moneyP})}</p>}
+    {currentQuestEntry.items.map(currentItemEntry=><p key={currentItemEntry.itemId}>{currentQuestEntry.status===QUEST_STATUS.accepted && <strong>{translateTimedText(currentItemEntry.owned>=currentItemEntry.required?'journal.enoughItems':'journal.missingItems')} · </strong>}{translateTimedText('journal.material',{name:currentItemEntry.nameTranslations[currentDisplayLocale],owned:currentItemEntry.owned,required:currentItemEntry.required})}</p>)}
+    {currentQuestEntry.status!==QUEST_STATUS.expired&&<p>{translateTimedText(currentQuestEntry.status===QUEST_STATUS.completed?'journal.paid':'journal.reward',{amount:currentQuestEntry.moneyP})}</p>}
    </li>)}
    {currentJournalPage&&(currentJournalPage.nextOffset!=null||journalPageOffsetHistory.length>1)&&<nav class="record-page-navigation" aria-label={translateTimedText('timedquests.pagination')}>
     <button disabled={actionsAreDisabled||currentRequestBusy||journalPageOffsetHistory.length<=1} onClick={()=>void loadTimedJournalPage(journalPageOffsetHistory.slice(0,-1))}>{translateTimedText('timedquests.previous')}</button>

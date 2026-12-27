@@ -3,8 +3,10 @@ import {useEffect,useRef,useState} from 'preact/hooks';
 import type {Client} from '../client/api';
 import {isCommandOutcomeUncertain} from '../client/response';
 import {noticeText,type Notice} from '../client/notice';
-import {validateMissionPage,validateMissionCancellation,type RefiningMissionPage,type RefiningMissionRecord} from '../client/refining-mission-validation.mjs';
+import {validateMissionPage,validateMissionCancellation,type RefiningMissionPage,type RefiningMissionRecord, REFINING_MISSION_STATUS} from '../client/refining-mission-validation.mjs';
 import {useTranslation} from '../i18n';
+import {FIELD_MODE} from '../client/travelContract';
+import {SUPPORTED_INTERFACE_LOCALE} from '../i18n/supportedLocales';
 
 type MissionCancellationRequest={record:RefiningMissionRecord;payload:{expectedVersion:number}};
 export function RefiningMissionPanel({gameSessionClient,actionsAreDisabled,playerStateVersion}:{gameSessionClient:Client;actionsAreDisabled:boolean;playerStateVersion:number}){
@@ -50,13 +52,13 @@ export function RefiningMissionPanel({gameSessionClient,actionsAreDisabled,playe
  function renderMissionSummary(currentMissionRecord:RefiningMissionRecord){
   const currentDestinationEntry=currentMissionPage?.destinations?.[currentMissionRecord.requestId];
   return <>
-   <p>{translateMissionText('missions.output',{item:currentLocaleCode==='en'?currentMissionRecord.quote.refining.outputMaterial.englishName:currentMissionRecord.quote.refining.outputMaterial.name,grade:translateMissionText('missions.'+currentMissionRecord.quote.refining.grade),count:currentMissionRecord.quote.refining.outputQuantity})}</p>
+   <p>{translateMissionText('missions.output',{item:currentLocaleCode===SUPPORTED_INTERFACE_LOCALE.english?currentMissionRecord.quote.refining.outputMaterial.englishName:currentMissionRecord.quote.refining.outputMaterial.name,grade:translateMissionText('missions.'+currentMissionRecord.quote.refining.grade),count:currentMissionRecord.quote.refining.outputQuantity})}</p>
    {currentDestinationEntry&&<p>{translateMissionText('missions.destination',{city:currentDestinationEntry.refiningCityNameTranslations[currentLocaleCode],receiverCity:currentDestinationEntry.receiverCityNameTranslations[currentLocaleCode],npc:currentDestinationEntry.receiverName})}</p>}
-   <p>{translateMissionText('missions.acceptedAt',{time:new Date(currentMissionRecord.acceptedAt*1000).toLocaleString(currentLocaleCode==='ko'?'ko-KR':'en-US')})}</p>
+   <p>{translateMissionText('missions.acceptedAt',{time:new Date(currentMissionRecord.acceptedAt*1000).toLocaleString(currentLocaleCode===SUPPORTED_INTERFACE_LOCALE.korean?'ko-KR':'en-US')})}</p>
   </>;
  }
  const currentPageStale=!!currentMissionPage&&currentMissionPage.playerVersion!==playerStateVersion;
- const currentActionsLocked=actionsAreDisabled||currentRequestPending||!!currentUncertainRequest||currentPageStale||gameSessionClient.state?.me.mode!=='FIELD'||!!gameSessionClient.state?.battle||!!gameSessionClient.state?.reservation;
+ const currentActionsLocked=actionsAreDisabled||currentRequestPending||!!currentUncertainRequest||currentPageStale||gameSessionClient.state?.me.mode!==FIELD_MODE||!!gameSessionClient.state?.battle||!!gameSessionClient.state?.reservation;
  return <section class="card" aria-label={translateMissionText('missions.title')}>
   <div class="quest-journal-toolbar"><h3>{translateMissionText('missions.title')}</h3>
   <button class="secondary" disabled={actionsAreDisabled||currentRequestPending||!!currentUncertainRequest} onClick={()=>void loadMissionRecords()}>{translateMissionText('missions.refresh')}</button></div>
@@ -74,7 +76,7 @@ export function RefiningMissionPanel({gameSessionClient,actionsAreDisabled,playe
      {renderMissionSummary(currentMissionRecord)}
      <p>{translateMissionText('missions.processing',{count:currentMissionRecord.quote.refining.inputQuantity,seconds:currentMissionRecord.quote.refining.durationSeconds})}</p>
      <p>{translateMissionText('missions.payment',{deposit:currentMissionRecord.quote.deposit.depositP,cost:currentMissionRecord.quote.refining.costP,reward:currentMissionRecord.quote.rewardP})}</p>
-     {currentMissionRecord.status==='ACTIVE'&&<>
+     {currentMissionRecord.status===REFINING_MISSION_STATUS.active&&<>
       <p class="mission-cancel-warning">{translateMissionText('missions.noRefund')}</p>
       {confirmingMissionCancellation?<div class="mission-cancel-actions">
        <button class="secondary" disabled={currentRequestPending} onClick={()=>setCurrentSelectedMission(null)}>{translateMissionText('missions.keep')}</button>

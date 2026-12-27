@@ -1,3 +1,4 @@
+import {WORKSHOP_CONTRACT_STATUS, expectedWorkshopStatus} from './workshop-kinds.mjs';
 export const MATERIAL_PROCESSING_METHOD = Object.freeze({
   smelting: 'smelting',
   refining: 'refining',
@@ -9,7 +10,7 @@ export const PROCESSING_OUTPUT_KIND = Object.freeze({
 const SUPPORTED_PROCESSING_METHODS = Object.values(MATERIAL_PROCESSING_METHOD);
 const UNASSIGNED_CITY_SIZE = 'CITY_SIZE_UNASSIGNED';
 
-const REFINING_STATUS_VALUES = ['IN_PROGRESS', 'READY', 'CLAIMED'];
+const REFINING_STATUS_VALUES = Object.values(WORKSHOP_CONTRACT_STATUS);
 function isRefiningInteger(currentNumericValue) { return Number.isSafeInteger(currentNumericValue) && Number(currentNumericValue) >= 0; }
 function validateProcessingMetadata(currentRecipeValue) {
     if (Object.hasOwn(currentRecipeValue, 'processingMethod') && !SUPPORTED_PROCESSING_METHODS.includes(currentRecipeValue.processingMethod))
@@ -55,7 +56,7 @@ export function parseRefiningContracts(currentResponseValue) {
         validateProcessingMetadata(currentSavedQuote);
         if (currentContractEntry.claimedAt !== null && (!Number.isFinite(currentContractEntry.claimedAt) || currentContractEntry.claimedAt < currentContractEntry.readyAt || currentContractEntry.claimedAt > currentResponseValue.serverTime))
             throw new Error('정제 수령 시각이 올바르지 않습니다.');
-        const expectedContractStatus = currentContractEntry.claimedAt !== null ? 'CLAIMED' : currentResponseValue.serverTime >= currentContractEntry.readyAt ? 'READY' : 'IN_PROGRESS';
+        const expectedContractStatus = expectedWorkshopStatus(currentContractEntry, currentResponseValue.serverTime);
         if (currentContractEntry.status !== expectedContractStatus)
             throw new Error('정제 계약 상태가 일치하지 않습니다.');
         currentContractIdentifiers.add(currentContractEntry.contractId);

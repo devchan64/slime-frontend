@@ -6,3 +6,4 @@ export function validateMissionRecord(currentValue:unknown,currentPlayerIdentifi
 export function validateMissionPage(currentValue:unknown,currentPlayerIdentifier:string,currentPageOffset?:number):RefiningMissionPage;
 
 export function validateMissionCancellation(currentReceiptValue:unknown,currentOriginalRecord:RefiningMissionRecord,currentPlayerIdentifier:string):RefiningMissionRecord;
+export const REFINING_MISSION_STATUS: {readonly active: 'ACTIVE'; readonly cancelled: 'CANCELLED'; readonly completed: 'COMPLETED'};

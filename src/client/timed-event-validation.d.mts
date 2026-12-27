@@ -7,3 +7,4 @@ export type TimedEventEntry=Omit<NpcQuestEntry,'status'|'destination'>&{
 export type TimedEventPage=Omit<NpcDialoguePage,'entries'|'npc'>&{entries:TimedEventEntry[];npc:NpcDialoguePage['npc']|null;nextOffset:number|null};
 export declare function parseTimedEventPage(currentResponseValue:unknown):TimedEventPage;
 export declare function validateTimedEventAction(currentActionResponse:any,currentRequestedEntry:TimedEventEntry,currentActionName:string,currentOriginalState:any):void;
+export const RANDOM_QUEST_TYPE: 'random';

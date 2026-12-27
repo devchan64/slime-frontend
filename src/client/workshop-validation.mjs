@@ -1,4 +1,4 @@
-import { WORKSHOP_CONTRACT_KIND, WORKSHOP_CONTRACT_VALUES, INVENTORY_MATERIAL_SOURCE, requiresWorkshopQuantity } from './workshop-kinds.mjs';
+import { expectedWorkshopStatus, WORKSHOP_CONTRACT_KIND, WORKSHOP_CONTRACT_VALUES, INVENTORY_MATERIAL_SOURCE, requiresWorkshopQuantity } from './workshop-kinds.mjs';
 const RESTORE_HEALTH_EFFECT = 'restore_hp';
 const FIRST_AID_REAGENT = 'first_aid_reagent';
 const GUILD_PURCHASE_SOURCE = 'guild_purchase';
@@ -117,7 +117,7 @@ export function parseWorkshopContracts(currentResponseValue,currentContractKind)
       &&Number.isFinite(currentContractRecord.startedAt)&&Number.isFinite(currentContractRecord.readyAt)&&currentContractRecord.readyAt>currentContractRecord.startedAt
       &&(currentContractRecord.claimedAt===null||Number.isFinite(currentContractRecord.claimedAt)));
     currentContractIdentifiers.add(currentContractRecord.contractId);
-    requireWorkshopCondition(currentContractRecord.status===(currentContractRecord.claimedAt!==null?'CLAIMED':currentResponseValue.serverTime>=currentContractRecord.readyAt?'READY':'IN_PROGRESS'));
+    requireWorkshopCondition(currentContractRecord.status === expectedWorkshopStatus(currentContractRecord, currentResponseValue.serverTime));
     validateWorkshopQuote(currentContractRecord.quote,currentContractKind);
   }
   return currentResponseValue;

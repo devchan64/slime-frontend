@@ -8,6 +8,8 @@ import type {Client} from '../client/api';
 import {parseRefiningContracts,type RefiningContractPage} from '../client/refining';
 import {noticeText,type Notice} from '../client/notice';
 import {useTranslation} from '../i18n';
+import {WORKSHOP_CONTRACT_STATUS} from '../client/workshop-kinds.mjs';
+import {SUPPORTED_INTERFACE_LOCALE} from '../i18n/supportedLocales';
 
 export function RefiningContractsPanel({gameSessionClient,currentFacilityIdentifier,actionsAreDisabled}:{gameSessionClient:Client;currentFacilityIdentifier:string;actionsAreDisabled:boolean}) {
   const {t:translateRefiningText,locale:currentRefiningLocale}=useTranslation();
@@ -54,12 +56,12 @@ export function RefiningContractsPanel({gameSessionClient,currentFacilityIdentif
     {currentRequestNotice&&<p role="alert">{noticeText(currentRequestNotice,currentRefiningLocale,translateRefiningText)}</p>}
     {currentContractPage&&!currentContractPage.entries.length&&<p>{translateRefiningText('workshop.empty')}</p>}
     <ul>{currentContractPage?.entries.map(currentContractEntry=><li key={currentContractEntry.contractId}>
-      <strong>{currentContractEntry.quote.outputMaterial[currentRefiningLocale==='ko'?'name':'englishName']} × {currentContractEntry.quote.outputQuantity}</strong>
+      <strong>{currentContractEntry.quote.outputMaterial[currentRefiningLocale===SUPPORTED_INTERFACE_LOCALE.korean?'name':'englishName']} × {currentContractEntry.quote.outputQuantity}</strong>
       <ProcessingDetails currentProcessingQuote={currentContractEntry.quote}/>
       <p>{translateRefiningText(`workshop.${currentContractEntry.status.toLowerCase().replaceAll('_','')}`)}</p>
       <p>{translateRefiningText('workshop.paidTotal',{cost:currentContractEntry.quote.costP})}</p>
       <p>{translateRefiningText('workshop.readyAt',{time:new Date(currentContractEntry.readyAt*1000).toLocaleString(currentRefiningLocale)})}</p>
-      {currentContractEntry.status==='READY'&&<button class="compact" disabled={actionsAreDisabled||currentRequestPending} onClick={()=>void loadRefiningContracts(null,currentContractEntry.contractId)}>{translateRefiningText('workshop.claim')}</button>}
+      {currentContractEntry.status===WORKSHOP_CONTRACT_STATUS.ready&&<button class="compact" disabled={actionsAreDisabled||currentRequestPending} onClick={()=>void loadRefiningContracts(null,currentContractEntry.contractId)}>{translateRefiningText('workshop.claim')}</button>}
     </li>)}</ul>
     {currentContractPage?.nextCursor&&<button class="secondary compact" disabled={actionsAreDisabled||currentRequestPending} onClick={()=>void loadRefiningContracts(currentContractPage.nextCursor)}>{translateRefiningText('workshop.next')}</button>}
   </section>;

@@ -12,3 +12,5 @@ export function validateRefiningClaim(
   currentCommandResponse: unknown, originalPlayerState: RefiningPlayerState, requestedContractIdentifier: string,
   expectedContractQuote?: import('./refining').RefiningContractEntry['quote'],
 ): void;
+export const MATERIAL_PROCESSING_METHOD: {readonly smelting: 'smelting'; readonly refining: 'refining'};
+export const PROCESSING_OUTPUT_KIND: {readonly essence: 'essence'; readonly material: 'material'};
