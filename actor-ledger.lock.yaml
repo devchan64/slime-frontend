@@ -3,7 +3,7 @@ actors:
   actors/companion-damho.yaml: c01fcaa8828f0d1636fc0cab9e44f70b2025cdbbc18a415fcd38a82fe03114da
   actors/companion-dami.yaml: c1a68c111b2a9a77d22345b86d0fc9a420d142473fae9e8ba5577551e8803959
   actors/companion-daon.yaml: 208e78770ccd5e77f94b5d60e5c12b8b5a43202371f7b33c3cf5d42ef9316927
-  actors/companion-doyun.yaml: 2d50e5da22a65e506e93d097ed29576946f3c34962049ada779a37a7513f3518
+  actors/companion-doyun.yaml: a5c9d532fc86478511c2bb3149cce46ba33dbbb6ac14340a683b7682e05b221e
   actors/companion-dren.yaml: dadbd423e79d3ac066e411c2de758595022698e5f00dfe29f86df1fbc0f3076a
   actors/companion-eden.yaml: 01624b81e79bd3cd2cd2369311b5db95c257bbb900238aa7e462a3f0ca218ed7
   actors/companion-edran.yaml: eef2cbefb193c94fbc5f6ceba7c187182cc865e5b830275f69eace574d41afca
@@ -17,7 +17,7 @@ actors:
   actors/companion-ep02-witness.yaml: 8d48767ac070507ae3e8d11f48ccc02c32c91b0ee538f29f56ba3da12af45e10
   actors/companion-eungyeol.yaml: 36ab70e2566c604a30866e53c37ae4ed8e89f55c77b138b691c5545893cb03a6
   actors/companion-goram.yaml: 226c727e983a13ef8065474487f42c47c98dd84b518fa1f85c3c434b40e973ad
-  actors/companion-guild-novice.yaml: 82a1da3607502f792220f74efae2608b754bb66aa94176d03f16928d6f3d8c49
+  actors/companion-guild-novice.yaml: 91c0e830965337e7c994e89013503c374ef3ba3a9c0bd6b07a293240f2fdf15b
   actors/companion-haje.yaml: e91658a9288cf11bf6a048bae7dfe128e8da133e4db1a11c006cf2296d8019d0
   actors/companion-harin.yaml: 6d4d5cbb6d740719b7649e8681bb19cbef29c92e3674cf10220a61c50367ec14
   actors/companion-injured-traveler.yaml: 2c3eea707dfb3273c9e388ea86e5ffbc07550c0966e23e4f43c8a1989ba46c8a
@@ -26,13 +26,13 @@ actors:
   actors/companion-jiseo.yaml: 1f263aa52501fdc1fbdb31982277a55f2aa919f8a3af206e34969e506bd85171
   actors/companion-jiwan.yaml: 5a034590e56694b2d011efe07308849f0560e10790c8a6b6d8c168ec88ada4c6
   actors/companion-mael.yaml: 2ae4dd85638a6c54c06583b0a8271512f7103228a495dcd3ae49ecac31d4764b
-  actors/companion-mire.yaml: c13caa2350f8485eef30c6fe98c6362439dff80f60a7bd2b0e8ccb46d5979014
+  actors/companion-mire.yaml: f0969a2e12480e0be6cc490ef0c43f84d152886d2ab2d27e1683e8b05e1d95bc
   actors/companion-mora.yaml: 84350da3e69f4c5ec1a60bdc570d6a7883d51893dc0645a31a0cb26e459a14c4
   actors/companion-mugyeom.yaml: 9fed72c9e99a6d3fe793e8ab2877f24e72f3cf03ab503d3d2fc8ca150d0a6b22
   actors/companion-narin.yaml: 668010160d2cd85b266c08db2faec7e2f8463161325dc7340b7d31f742d1aa19
   actors/companion-orsen.yaml: 10ab0316a83825fbf95b5961e247720b54e725fc4d9c49b86d0a555f218c39f4
   actors/companion-prisoner.yaml: 98aebe9776b4ae5149f79d0968cb6b54669ce0d02f3a124d9da512a549bbeddc
-  actors/companion-raon.yaml: e651d453a21ccc74d56a967d74bbdabe918638cc4effd30848fe77c605200b74
+  actors/companion-raon.yaml: 90a21c33befb226024fc7dde1685876ee6bb5a2ca6b3f0adac3a5b2a928cb704
   actors/companion-roen.yaml: df88cfa1d032e98eccf150eedacc4c115f9a8f5b781bd2a35ef7bc57c29a6fc6
   actors/companion-romi.yaml: d1b7ae12e206e7f3f536f1d33e2052e65011b04596f04c0120f3564b0297822e
   actors/companion-sabel.yaml: f0064fbe09846c14228279b23284273b7ccd4a62f95037ff3348636078ae7419
@@ -42,7 +42,7 @@ actors:
   actors/companion-suan.yaml: c776454a91c6a096cda9f76828b8326a6cc9b40bb822e8f511179fb2dc90b06d
   actors/companion-tesa.yaml: 4a01f1eaa86917f7973eb515d87694c34e766c4bd8e00d1ab175e382393fac89
   actors/companion-yeonsu.yaml: edb6cd805ffa96081013c7e302f99f5bc448fb4e505a63d3a17e67463b69adf9
-  actors/companion-yuna.yaml: 6433643663023c1aabf54f2c0bee904fba75b2bb49f303b19b58d34323134077
+  actors/companion-yuna.yaml: 60dd3c7ce688a2af265c55326b2dbdee11a2b5044e30f7722677fbcdea7aca69
   actors/monster-apple-mimic.yaml: 1cc58f773bff357c839c12d9ff0f0478649360b63f9792bea8674cfe8f743139
   actors/monster-ash-fox.yaml: 84a453ef7b9e5e8a7e37e3e6a1e4b4aff547418fe7d3ccff46f25404a1c638cf
   actors/monster-beast-elder.yaml: 21420027360ff6408cf485d6613669c7f719a627b568983d04ac473439dacd14
@@ -62,7 +62,7 @@ actors:
   actors/monster-reed-crawler.yaml: 484d58ea6d501f4bd0f18120dd0a96bbf1227bd58f378f48f67a8910fa5ac2f7
   actors/monster-ridge-boar.yaml: 6b4103e9b5bd913e363129bc6c0035bf27a6c2fdefca5083e6319807d52fa2ed
   actors/monster-sand-scorpion.yaml: 59d27949b2f0ca71cd091d233aa30cf76d037804872addb379373b9137b6361b
-  actors/monster-serk.yaml: e35eb162b3f521f61c4142d5d355a4d6c5fe169751afdb1f4a926cb1f393cb9c
+  actors/monster-serk.yaml: bac8cf6b6593a040afa5e8ade3c6d0df25cf9bda388bc8583d83db0a0504bea8
   actors/monster-slime.yaml: 9c6a61b490183bc9d8d46c49397167810fa6c7cafa6ce431e724cf2ed424bc60
   actors/monster-spore-snail.yaml: 4afb7d28e3982b5cd4b19c54b651cc2264aa5b2547443b72454b4385cc81ecc1
   actors/monster-stone-crab.yaml: 4d7b892d33464d7dc01873c23ad7ec8f3d27a35d36f1ed55aa695e6161a5f9ba
