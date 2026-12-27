@@ -21,7 +21,7 @@ test('본인·근처 캐릭터·전투 사람형의 미지원 외형을 그리�
 });
 
 test('옷장은 개방된 오픈월드 전용 캐릭터에게만 표시한다', async () => {
-  const {outputFiles} = await build({entryPoints:['src/client/costumeAccess.ts'],format:'esm',write:false});
+  const {outputFiles} = await build({bundle:true, entryPoints:['src/client/costumeAccess.ts'],format:'esm',write:false});
   const {canUseCostumes} = await import('data:text/javascript;base64,'+Buffer.from(outputFiles[0].text).toString('base64'));
   const me = {openWorldOnly:true, playMode:'WORLD_STORY', worldSeries:{serviceStatus:'OPEN'}};
   assert.equal(canUseCostumes(me), true);

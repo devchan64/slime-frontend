@@ -1,0 +1,11 @@
+import type {State} from './types';
+
+export const WORLD_STORY_MODE = 'WORLD_STORY';
+export const INITIAL_STORY_SEASON = 'initial';
+export const WORLD_SERVICE_STATUS = {open: 'OPEN', preparing: 'PREPARING'} as const;
+export const WORLD_ACCESS_REASON = {incomplete: 'INCOMPLETE', catalogUnavailable: 'CATALOG_UNAVAILABLE'} as const;
+
+export function hasOpenWorldService(currentPlayerState?: State['me']) {
+  return currentPlayerState?.playMode === WORLD_STORY_MODE
+    && currentPlayerState.worldSeries?.serviceStatus === WORLD_SERVICE_STATUS.open;
+}

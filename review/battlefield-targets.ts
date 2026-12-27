@@ -1,5 +1,7 @@
 import type {Position, State, Unit} from '../src/client/types';
 import {ACTOR_SIZES} from '../src/game/terrain/sizes';
+import {BATTLE_UNIT_SIDE} from '../src/client/actorContract';
+
 
 const targets = [
   {size: 'small', kind: 'slime', name: '슬라임', columnRatio: 0.38, rowRatio: 0.76},
@@ -11,8 +13,8 @@ const targets = [
 export function createTargetReview(source: State): State {
   const state = structuredClone(source);
   const battle = state.battle;
-  const player = battle?.units.find(unit => unit.side === 'ally');
-  const enemy = battle?.units.find(unit => unit.side === 'enemy');
+  const player = battle?.units.find(unit => unit.side === BATTLE_UNIT_SIDE.ally);
+  const enemy = battle?.units.find(unit => unit.side === BATTLE_UNIT_SIDE.enemy);
   if (!battle || !player || !enemy) throw new Error('체급 검수에 필요한 전투 참가자가 없습니다.');
   const {field} = battle;
   const key = ({column,row}:Position) => column + ',' + row;

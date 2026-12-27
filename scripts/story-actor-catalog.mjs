@@ -1,6 +1,6 @@
 import {sheetData} from './animation-ledger.mjs';
 import {readFileSync,writeFileSync} from 'node:fs';
-import { IDLE_SHEET_ACTION, WALK_SHEET_ACTION, BATTLE_ACTOR_CONTEXT, STORY_ACTOR_CONTEXT } from './actor-sheet-codes.mjs';
+import { ACTOR_ANIMATION_PREFIX, IDLE_SHEET_ACTION, WALK_SHEET_ACTION, BATTLE_ACTOR_CONTEXT, STORY_ACTOR_CONTEXT } from './actor-sheet-codes.mjs';
 const COMBINED_FIELD_SHEET = 'field';
 
 // 잠금된 원본만 정적 import로 생성한다. 시트와 재생 설정은 별도로 유지한다.
@@ -53,7 +53,7 @@ export function storyActorModule(registeredAssetFiles,assetRepositoryRoot,walkOn
       if(!actorSourceProfile&&(combined||!currentStoryProfiles.size))throw Error('필드 배우 원장 출처 누락 '+currentSheetPrefix);
       const actorSheetMetadata=readSheet(currentSheetPrefix+'.animation.json');
       const sheetName=currentSheetPrefix.slice(currentSheetRoot.length).replace(/-(?:main|v\d+)$/,'');
-      if(actorSheetMetadata.animationId!=='character.'+registeredActorId+'.'+sheetName)
+      if(actorSheetMetadata.animationId!==ACTOR_ANIMATION_PREFIX.character + registeredActorId+'.'+sheetName)
         throw Error('필드 배우 시트 등록 정보 불일치 '+registeredActorId);
       const actorClipProfiles=combined?{...actorSourceProfile.clips}:{};
       if(combined){

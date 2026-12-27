@@ -1,5 +1,7 @@
 import type {State} from './types';
+import {hasOpenWorldService} from './worldSeriesContract';
+
 
 export function canUseTimedEvents(me?: State['me']) {
-  return me?.playMode === 'WORLD_STORY' && me.worldSeries?.serviceStatus === 'OPEN';
+  return hasOpenWorldService(me);
 }

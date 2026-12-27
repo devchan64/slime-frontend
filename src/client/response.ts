@@ -1,5 +1,6 @@
 import {GAME_ERROR_CODE} from './gameContract';
-export const API_MESSAGE_LANGUAGE = {korean: 'ko', english: 'en'} as const;
+import {SUPPORTED_INTERFACE_LOCALE as API_MESSAGE_LANGUAGE} from '../i18n/supportedLocales';
+export {API_MESSAGE_LANGUAGE};
 export type ApiLocale = typeof API_MESSAGE_LANGUAGE[keyof typeof API_MESSAGE_LANGUAGE];
 export const API_RESPONSE_KIND = {message: 'message', state: 'state'} as const;
 type ApiResponseKind = typeof API_RESPONSE_KIND[keyof typeof API_RESPONSE_KIND];

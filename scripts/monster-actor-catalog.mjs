@@ -1,7 +1,7 @@
 import {sheetData} from './animation-ledger.mjs';
 import {resolve} from 'node:path';
 import {writeActorCatalog} from './actor-registration.mjs';
-import { IDLE_SHEET_ACTION, WALK_SHEET_ACTION, BATTLE_ACTOR_CONTEXT, FIELD_ACTOR_CONTEXT } from './actor-sheet-codes.mjs';
+import { ACTOR_ANIMATION_PREFIX, IDLE_SHEET_ACTION, WALK_SHEET_ACTION, BATTLE_ACTOR_CONTEXT, FIELD_ACTOR_CONTEXT } from './actor-sheet-codes.mjs';
 const BATTLE_IDLE_FOLDER = 'idle-battle';
 
 
@@ -29,7 +29,7 @@ export function monsterActorModules(registeredAssetFiles,assetRepositoryRoot,act
       if(!registeredSourcePaths.has(currentSheetPath+requiredSheetSuffix))throw Error('몬스터 시트 잠금 누락 '+currentSheetPath+requiredSheetSuffix);
     const currentSheetMetadata=readSheet(currentSheetPath+'.animation.json');
     const currentSheetClip=currentSheetMetadata.clips?.[0];
-    if(currentSheetMetadata.animationId!=='monster.'+currentMonsterId+'.'+currentActionName||
+    if(currentSheetMetadata.animationId!==ACTOR_ANIMATION_PREFIX.monster + currentMonsterId+'.'+currentActionName||
       currentSheetMetadata.version.split('.')[0]!==currentSheetVersion||currentSheetClip?.action!==currentActionName||
       currentSheetMetadata.clips.length!==1||!currentSheetClip.frames.length||!['down_left','down_right'].includes(currentSheetClip.direction))
       throw Error('몬스터 시트 등록 오류 '+currentSheetPath);

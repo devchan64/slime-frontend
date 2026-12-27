@@ -9,6 +9,11 @@ import {noticeText} from '../src/client/notice';
 import {t,type Locale} from '../src/i18n';
 import currentBattleFixtures from '../src/dev/community-battlefield.json';
 import {createOfficialBattlefieldFixtures} from './battlefield-fixtures';
+import {BATTLE_UNIT_SIDE} from '../src/client/actorContract';
+const RANDOM_FIELD_SELECTION = 'random';
+const CAMERA_REVIEW_ACTION = {zoomOut: 'zoom-out', zoomIn: 'zoom-in', fit: 'fit', reset: 'reset'} as const;
+const ALL_REVIEW_FIELDS = 'all';
+
 
 const BATTLE_REVIEW_POLL_MS=50;
 const BATTLE_REVIEW_ZOOM_STEP=0.15;
@@ -86,7 +91,7 @@ export function mountBattlefieldReview(currentReviewRoot:HTMLElement,currentRevi
    const currentBattleRecord=currentFixtureRecord.battle!;
    const currentFieldRecord=currentBattleRecord.field!;
    const currentSectionElement=document.createElement('section');
-   const currentTitleElement=document.createElement('h2');currentTitleElement.textContent=(currentFieldRecord.selection==='random'?'랜덤 · ':'이벤트 고정 · ')+currentFieldRecord.name;
+   const currentTitleElement=document.createElement('h2');currentTitleElement.textContent=(currentFieldRecord.selection===RANDOM_FIELD_SELECTION?'랜덤 · ':'이벤트 고정 · ')+currentFieldRecord.name;
    const currentCanvasElement=document.createElement('div');currentCanvasElement.setAttribute('role','img');currentCanvasElement.setAttribute('aria-label',`${currentFieldRecord.name} 전투필드 미리보기 · ${currentFieldRecord.columns}×${currentFieldRecord.rows} 타일`);
    // WebGL 표시 영역의 종횡비·클리핑만 지정한다. UI 테마는 Gradio가 담당한다.
    currentCanvasElement.style.aspectRatio=BATTLE_CANVAS_ASPECT_RATIO;
@@ -110,7 +115,7 @@ export function mountBattlefieldReview(currentReviewRoot:HTMLElement,currentRevi
     currentCameraReady=true;
     if(targetReview)currentSceneInstance.fitBattlefieldView();
     updateReviewStatus(`${currentFieldRecord.name} 렌더링 완료 · ${currentFieldRecord.columns}×${currentFieldRecord.rows} 타일`);
-   },currentFailureNotice=>reportReviewFailure(noticeText(currentFailureNotice,currentReviewOptions.locale,t)),BattlefieldReviewGame,collectMapResourceKeys(currentFieldRecord,'battle'),[...new Set(currentBattleRecord.units.map(currentUnitRecord=>currentUnitRecord.side==='enemy'?(currentUnitRecord.monsterTypeId??currentUnitRecord.appearance??'slime'):'human'))]);
+   },currentFailureNotice=>reportReviewFailure(noticeText(currentFailureNotice,currentReviewOptions.locale,t)),BattlefieldReviewGame,collectMapResourceKeys(currentFieldRecord,'battle'),[...new Set(currentBattleRecord.units.map(currentUnitRecord=>currentUnitRecord.side===BATTLE_UNIT_SIDE.enemy?(currentUnitRecord.monsterTypeId??currentUnitRecord.appearance??'slime'):'human'))]);
    currentSceneInstance.battleReview=true;
    if(targetReview){
     currentCanvasElement.setAttribute('role','group');
@@ -124,15 +129,15 @@ export function mountBattlefieldReview(currentReviewRoot:HTMLElement,currentRevi
    currentBlockedMarkSetter=currentVisible=>currentSceneInstance.setBattleMode(targetReview?'ATTACK':currentVisible?'MOVE':null);
    currentCameraAction=currentActionName=>{
     if(!currentCameraReady)throw new Error('전투필드를 불러온 뒤 화면 조정을 사용할 수 있습니다.');
-    if(currentActionName==='zoom-out')currentSceneInstance.adjustZoom(-BATTLE_REVIEW_ZOOM_STEP);
-    else if(currentActionName==='zoom-in')currentSceneInstance.adjustZoom(BATTLE_REVIEW_ZOOM_STEP);
-    else if(currentActionName==='fit')currentSceneInstance.fitBattlefieldView();
-    else if(currentActionName==='reset')currentSceneInstance.focus();
+    if(currentActionName===CAMERA_REVIEW_ACTION.zoomOut)currentSceneInstance.adjustZoom(-BATTLE_REVIEW_ZOOM_STEP);
+    else if(currentActionName===CAMERA_REVIEW_ACTION.zoomIn)currentSceneInstance.adjustZoom(BATTLE_REVIEW_ZOOM_STEP);
+    else if(currentActionName===CAMERA_REVIEW_ACTION.fit)currentSceneInstance.fitBattlefieldView();
+    else if(currentActionName===CAMERA_REVIEW_ACTION.reset)currentSceneInstance.focus();
     else throw new Error('지원하지 않는 전투필드 화면 조정입니다.');
    };
    if(currentReviewOptions.controls){
     const currentCameraMenu=document.createElement('nav');currentCameraMenu.setAttribute('aria-label','맵 화면 조정');
-    for(const [currentActionName,currentButtonLabel] of [['zoom-out','맵 축소'],['zoom-in','맵 확대'],['fit','전체 보기'],['reset','시점 복귀']]){
+    for(const [currentActionName,currentButtonLabel] of [[CAMERA_REVIEW_ACTION.zoomOut,'맵 축소'],[CAMERA_REVIEW_ACTION.zoomIn,'맵 확대'],[CAMERA_REVIEW_ACTION.fit,'전체 보기'],[CAMERA_REVIEW_ACTION.reset,'시점 복귀']]){
      const currentActionButton=document.createElement('button');currentActionButton.textContent=currentButtonLabel;
      currentActionButton.onclick=()=>currentCameraAction?.(currentActionName);currentCameraMenu.append(currentActionButton);
     }
@@ -151,7 +156,7 @@ export function mountBattlefieldReview(currentReviewRoot:HTMLElement,currentRevi
  }
  currentFieldSelector.onchange=()=>selectReviewField(currentFieldSelector.value);
  // 이전 전체 비교 링크는 첫 번째 개별 전투필드로 전환한다.
- try{selectReviewField(currentReviewOptions.field==='all'?currentDefaultField:currentReviewOptions.field);}catch(currentMountError){releaseReviewSelection();throw currentMountError;}
+ try{selectReviewField(currentReviewOptions.field===ALL_REVIEW_FIELDS?currentDefaultField:currentReviewOptions.field);}catch(currentMountError){releaseReviewSelection();throw currentMountError;}
  return {
   readState:()=>({choices:currentReviewChoices.map(currentChoiceRecord=>[...currentChoiceRecord]),field:currentSelectedField,status:currentReviewStatus,cameraReady:currentCameraReady,spawnRegionsVisible:currentSpawnRegionsVisible,blockedMarksVisible:currentBlockedMarksVisible}),
   selectField:selectReviewField,

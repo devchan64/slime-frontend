@@ -1,11 +1,14 @@
 import type {t} from '../i18n';
 import type {State} from './types';
+import {SUPPORTED_INTERFACE_LOCALE} from '../i18n/supportedLocales';
+import {WORLD_STORY_MODE, INITIAL_STORY_SEASON} from './worldSeriesContract';
+
 
 export function protagonistName(player: State['me'], locale: 'ko' | 'en', fallback: string) {
   const name = player.protagonistNames?.[locale];
   if (typeof name === 'string' && name.trim()) return name;
-  if (player.achievementSeasonId === 'initial' && player.playMode !== 'WORLD_STORY')
-    return locale === 'ko' ? '가람' : 'Garam';
+  if (player.achievementSeasonId === INITIAL_STORY_SEASON && player.playMode !== WORLD_STORY_MODE)
+    return locale === SUPPORTED_INTERFACE_LOCALE.korean ? '가람' : 'Garam';
   return fallback;
 }
 

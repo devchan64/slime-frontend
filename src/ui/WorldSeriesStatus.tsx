@@ -1,6 +1,8 @@
 import {characterStoryTitle} from '../client/protagonist';
 import type {State} from '../client/types';
 import type {Locale, t} from '../i18n';
+import {WORLD_STORY_MODE, WORLD_SERVICE_STATUS, WORLD_ACCESS_REASON} from '../client/worldSeriesContract';
+
 
 type Props = {me: State['me']; locale: Locale; t: typeof t};
 
@@ -8,21 +10,21 @@ export function WorldSeriesStatus({me, locale, t}: Props) {
   const access = me.worldSeries;
   const current = !!me.achievementSeasonId && access?.seasonId === me.achievementSeasonId
     && Array.isArray(access.remaining);
-  const preparing = current && access.serviceStatus === 'PREPARING';
+  const preparing = current && access.serviceStatus === WORLD_SERVICE_STATUS.preparing;
   const qualified = current && access.qualified === true && access.reason === null && !access.remaining.length
-    && ((preparing && access.unlocked === false) || (access.serviceStatus === 'OPEN' && access.unlocked === true));
-  const remaining = current && access.qualified === false && access.unlocked === false && access.reason === 'INCOMPLETE'
+    && ((preparing && access.unlocked === false) || (access.serviceStatus === WORLD_SERVICE_STATUS.open && access.unlocked === true));
+  const remaining = current && access.qualified === false && access.unlocked === false && access.reason === WORLD_ACCESS_REASON.incomplete
     && access.remaining.every(item => item?.id && typeof item[locale] === 'string' && item[locale].trim())
     ? access.remaining : [];
   const message = qualified ? 'player.seriesQualified' : remaining.length ? 'player.seriesIncomplete'
-    : current && access.reason === 'CATALOG_UNAVAILABLE' ? 'player.seriesUnavailable' : 'player.seriesUnverified';
+    : current && access.reason === WORLD_ACCESS_REASON.catalogUnavailable ? 'player.seriesUnavailable' : 'player.seriesUnverified';
 
   return <section class="world-series-status" aria-label={t('player.seriesTitle')}>
     {current && access.progress && <p>{characterStoryTitle(access.progress.number, t)} · {`${access.progress.completed}/${access.progress.total} (${access.progress.percent}%)`}</p>}
-    <p>{t(me.playMode==='WORLD_STORY' ? 'player.worldMaps' : 'player.storyMaps')}</p>
+    <p>{t(me.playMode===WORLD_STORY_MODE ? 'player.worldMaps' : 'player.storyMaps')}</p>
     <h3>{t('player.seriesTitle')}</h3>
     {preparing && <p><strong>{t('player.seriesPreparing')}</strong></p>}
-    <p role="status">{t(me.playMode==='WORLD_STORY' && qualified ? 'player.worldBound' : message)}</p>
+    <p role="status">{t(me.playMode===WORLD_STORY_MODE && qualified ? 'player.worldBound' : message)}</p>
     {remaining.length > 0 && <details>
       <summary>{t('player.seriesRemaining', {count: remaining.length})}</summary>
       <ul>{remaining.map(episode => <li key={episode.id}>{episode[locale]}</li>)}</ul>

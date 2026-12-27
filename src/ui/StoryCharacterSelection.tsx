@@ -5,7 +5,7 @@ import {useState} from 'preact/hooks';
 import type {Client} from '../client/api';
 import {useTranslation} from '../i18n';
 
-const WORLD_STORY='WORLD_STORY';
+import {WORLD_STORY_MODE as WORLD_STORY} from '../client/worldSeriesContract';
 
 type Choice = {seasonId:string; number:number; name:string|null; selected:boolean; created:boolean; worldStory:boolean; worldBound:boolean; dedicated?:boolean; [STORY_CHARACTER_TARGET_KEY]?:string};
 

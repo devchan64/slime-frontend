@@ -8,7 +8,7 @@ import { ServerResponse } from "node:http";
 import { join } from "node:path";
 import { defineConfig, type Plugin, type ProxyOptions } from "vite";
 import { fileURLToPath } from "node:url";
-const COMMUNITY_BUILD_MODE = 'community';
+import {COMMUNITY_BUILD_MODE} from './src/client/buildMode';
 
 const SHARED_ASSET_ROOT = fileURLToPath(new URL("../slime-assets/assets", import.meta.url));
 const FRONTEND_PROJECT_ROOT = fileURLToPath(new URL(".", import.meta.url));

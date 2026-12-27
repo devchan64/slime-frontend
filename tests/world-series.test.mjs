@@ -54,7 +54,7 @@ test('미확인 상태나 모순된 응답에서는 개방으로 표시하지 �
 });
 
 test('기간 의뢰는 개방된 오픈월드에 입장한 캐릭터에게만 표시한다', async () => {
-  const {outputFiles} = await build({entryPoints:['src/client/timedEvents.ts'], write:false, format:'esm'});
+  const {outputFiles} = await build({bundle:true, entryPoints:['src/client/timedEvents.ts'], write:false, format:'esm'});
   const {canUseTimedEvents} = await import('data:text/javascript;base64,' + Buffer.from(outputFiles[0].text).toString('base64'));
   const worldSeries = {serviceStatus:'OPEN', unlocked:true};
   assert.equal(canUseTimedEvents(), false);

@@ -1,7 +1,13 @@
 import type {MainScene} from '../src/game/scenes/MainScene';
 import type {State,Position,Unit} from '../src/client/types';
-import {defaults,freeSpace,footprint,distance,key,previewPlan,type PreviewSettings} from './battlefield-preview';
+import {BATTLEFIELD_PREVIEW_MODE,defaults,freeSpace,footprint,distance,key,previewPlan,type PreviewSettings} from './battlefield-preview';
 import {paintTacticalEffects as paintPreview} from '../src/game/battle/tacticalEffects';
+const LARGE_UNIT_SIZE = 'large';
+const HUGE_UNIT_SIZE = 'huge';
+const PACKED_REVIEW_LAYOUT = 'packed';
+const CLASSIC_REVIEW_DESIGN = 'classic';
+const PREVIEW_PLAYER_ID = 'player';
+
 
 export function createEffectController(scene:MainScene,state:State,onTarget:(id:string|null)=>void,
   notify:(data:object)=>void){
@@ -15,8 +21,8 @@ export function createEffectController(scene:MainScene,state:State,onTarget:(id:
   let dirty=true;
   function arrange(){
     b.units=base.map(u=>({...u,position:{...u.position}}));
-    const big=b.units.find(u=>u.sizeClass==='large')!;
-    if(options.size==='huge'){big.sizeClass='huge';big.name='초대형 · 거인';}
+    const big=b.units.find(u=>u.sizeClass===LARGE_UNIT_SIZE)!;
+    if(options.size===HUGE_UNIT_SIZE){big.sizeClass=HUGE_UNIT_SIZE;big.name='초대형 · 거인';}
     const cells=b.field.cells??[];
     const find=(unit:Unit,x:number,y:number)=>{
       const free=freeSpace(b,unit);
@@ -25,7 +31,7 @@ export function createEffectController(scene:MainScene,state:State,onTarget:(id:
       if(!cell)throw Error('이 전장에 배치 공간이 부족합니다.');
       return {column:cell.column,row:cell.row};
     };
-    if(options.layout==='packed'){
+    if(options.layout===PACKED_REVIEW_LAYOUT){
       const center=b.units[2].position;
       for(const [i,unit] of b.units.slice(1).entries())unit.position=find(unit,center.column+i-1,center.row);
     }
@@ -40,22 +46,22 @@ export function createEffectController(scene:MainScene,state:State,onTarget:(id:
     onTarget(unit?.id??null);
     notify({choices:b.units.map((u,i)=>({id:u.id,name:i===0?'플레이어':u.name,
       enabled:plan.candidates.includes(u)})),message:message || (move?'이동 '+move.cost+'칸 · 도착 후 공격 대상 '+move.attacks.length+'명':
-      unit?unit.name+' 선택됨':selected?'중심 칸 '+key(selected):options.mode==='move'?'이동 가능 '+b.tactics.moves.length+'칸':'선택 가능 '+plan.candidates.length+'명'),
+      unit?unit.name+' 선택됨':selected?'중심 칸 '+key(selected):options.mode===BATTLEFIELD_PREVIEW_MODE.move?'이동 가능 '+b.tactics.moves.length+'칸':'선택 가능 '+plan.candidates.length+'명'),
       current:!!selected,settings:options});
     dirty=true;
   }
   function configure(patch:Partial<PreviewSettings>,reset=false){
     const previous=options;
     options={...options,...patch};
-    if(options.mode!=='support')options.min=Math.max(1,options.min);
-    if(options.design==='classic' && !previous.placing && selected && !b.units.some(u=>key(u.position)===key(selected!)) && options.mode==='area')selected=null;
+    if(options.mode!==BATTLEFIELD_PREVIEW_MODE.support)options.min=Math.max(1,options.min);
+    if(options.design===CLASSIC_REVIEW_DESIGN && !previous.placing && selected && !b.units.some(u=>key(u.position)===key(selected!)) && options.mode===BATTLEFIELD_PREVIEW_MODE.area)selected=null;
     if(reset || options.layout!==previous.layout || options.size!==previous.size)arrange();
-    const actor=options.actor==='player'?b.units[0]:b.units.find(u=>u.id===options.actor)??b.units[0];
+    const actor=options.actor===PREVIEW_PLAYER_ID?b.units[0]:b.units.find(u=>u.id===options.actor)??b.units[0];
     b.index=b.units.indexOf(actor);
     plan=previewPlan(b,options);
     if(reset || ['mode','actor','layout','min','max','steps','size','placing'].some(k=>k in patch))selected=null;
     if(reset || "layout" in patch || "size" in patch || "actor" in patch || "placing" in patch)scene.setState(state);
-    scene.setBattleMode(options.design==='classic' && !options.placing?(options.mode==='move'?'MOVE':'ATTACK'):null);
+    scene.setBattleMode(options.design===CLASSIC_REVIEW_DESIGN && !options.placing?(options.mode===BATTLEFIELD_PREVIEW_MODE.move?'MOVE':'ATTACK'):null);
     scene.selectCell(selected);
     update();
   }
@@ -70,20 +76,20 @@ export function createEffectController(scene:MainScene,state:State,onTarget:(id:
     }
     const unit=cell?plan.candidates.find(u=>footprint(u).some(p=>key(p)===key(cell))):undefined;
     let next:Position|null=null;
-    if(cell && options.mode==='move'){
+    if(cell && options.mode===BATTLEFIELD_PREVIEW_MODE.move){
       if(plan.paths.has(key(cell)) && key(cell)!==key(plan.actor.position))next=cell;
     }else if(unit)next=unit.position;
-    else if(cell && options.mode==='area' && plan.range.some(p=>key(p)===key(cell)))next=cell;
+    else if(cell && options.mode===BATTLEFIELD_PREVIEW_MODE.area && plan.range.some(p=>key(p)===key(cell)))next=cell;
     selected=next;
     scene.selectCell(selected);
     update();
   }
   function tick(_now:number,delta:number){
-    if(!plan || options.design==='classic')return;
+    if(!plan || options.design===CLASSIC_REVIEW_DESIGN)return;
     time+=Math.min(delta,100)*options.speed;
     if(dirty || !overlay?.anchor.scene){
       const unit=b.units.find(u=>selected && key(u.position)===key(selected));
-      const impact=selected && options.mode==='area'?(b.field.cells??[]).filter(cell=>distance(cell,selected!)<=1):[];
+      const impact=selected && options.mode===BATTLEFIELD_PREVIEW_MODE.area?(b.field.cells??[]).filter(cell=>distance(cell,selected!)<=1):[];
       overlay=paintPreview(scene,b,options,{...plan,impact},selected,unit);
       dirty=false;
     }

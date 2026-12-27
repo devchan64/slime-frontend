@@ -1,6 +1,8 @@
 import type {Battle, Position, Unit} from '../src/client/types';
 import {canStep} from '../src/game/terrain/elevation';
 import {actorSize} from '../src/game/terrain/sizes';
+export const BATTLEFIELD_PREVIEW_MODE = {move:'move', support:'support', area:'area'} as const;
+
 
 export const defaults = {
   design:'spectral', mode:'attack', actor:'player', layout:'spread', size:'large',
@@ -25,7 +27,7 @@ export function previewPlan(b:Battle, options:PreviewSettings){
     const d=distance(p,cell);
     return d>=options.min && d<=options.max && !blocked.has(key(cell));
   }).map(({column,row})=>({column,row}));
-  const support=options.mode==='support';
+  const support=options.mode===BATTLEFIELD_PREVIEW_MODE.support;
   const targets=(range:Position[])=>{
     const inRange=new Set(range.map(key));
     return b.units.filter(u=>(u.side===actor.side)===support && inRange.has(key(u.position)));
@@ -33,7 +35,7 @@ export function previewPlan(b:Battle, options:PreviewSettings){
   const range=attackRange(origin);
   const candidates=targets(range);
   const paths=new Map<string,Position[]>([[key(origin),[origin]]]);
-  if(options.mode==='move'){
+  if(options.mode===BATTLEFIELD_PREVIEW_MODE.move){
     const free=freeSpace(b,actor);
     for(const path of paths.values()){
       if(path.length>options.steps)continue;

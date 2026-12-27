@@ -1,6 +1,8 @@
 import {BAG_ITEM_KIND} from './production-bag-validation.mjs';
 import type {EquipmentInstanceEntry} from './equipment';
 import type {BagInventoryPage} from './bag';
+import {SUPPORTED_INTERFACE_LOCALE} from '../i18n/supportedLocales';
+
 
 type Supply = BagInventoryPage['bag']['items'][number];
 // 생산 배치도 같은 품목의 설명을 사용한다. 새 품목은 원문을 보존한다.
@@ -32,7 +34,7 @@ const englishDescriptions = new Map(Object.entries({
 }));
 
 export function inventoryDescription(item: Supply | EquipmentInstanceEntry, locale: 'ko' | 'en'): string {
-  if (locale === 'ko') return item.description;
+  if (locale === SUPPORTED_INTERFACE_LOCALE.korean) return item.description;
   const id = item.definitionId ?? ('id' in item ? item.id : undefined);
   const translated = id && englishDescriptions.get(id);
   if (translated) return translated;

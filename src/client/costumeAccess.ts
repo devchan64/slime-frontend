@@ -1,5 +1,7 @@
 import type {State} from './types';
+import {hasOpenWorldService} from './worldSeriesContract';
+
 
 export function canUseCostumes(me?: State['me']) {
-  return me?.openWorldOnly === true && me.playMode === 'WORLD_STORY' && me.worldSeries?.serviceStatus === 'OPEN';
+  return me?.openWorldOnly === true && hasOpenWorldService(me);
 }

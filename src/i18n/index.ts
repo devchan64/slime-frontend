@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'preact/hooks';
 import { parsePack, validatePair, formatMessage } from './catalog.mjs';
-export type Locale = 'ko' | 'en';
+import {isInterfaceLocale, SUPPORTED_INTERFACE_LOCALE, type InterfaceLocale} from './supportedLocales';
+
+export type Locale = InterfaceLocale;
 const STORAGE_KEY = 'slime.locale';
 const sources = import.meta.glob('./locales/*/*.yaml', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
 const catalogs: Record<Locale, Record<string, string>> = { ko: {}, en: {} };
@@ -12,9 +14,9 @@ for (const [path, source] of Object.entries(sources)) {
 }
 validatePair(catalogs.ko, catalogs.en, 'en');
 const saved = localStorage.getItem(STORAGE_KEY);
-let locale: Locale = saved === null ? 'ko' : checkedLocale(saved);
+let locale: Locale = saved === null ? SUPPORTED_INTERFACE_LOCALE.korean : checkedLocale(saved);
 function checkedLocale(value: string): Locale {
-  if (value !== 'ko' && value !== 'en') throw new Error(`지원하지 않는 언어: ${value}`);
+  if (!isInterfaceLocale(value)) throw new Error(`지원하지 않는 언어: ${value}`);
   return value;
 }
 document.documentElement.lang = locale;
