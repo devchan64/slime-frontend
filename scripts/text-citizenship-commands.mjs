@@ -3,6 +3,8 @@ import {parseCitizenshipPriceQuote, canUseCitizenshipQuote, validateCitizenshipP
 import {GUILD_FACILITY_KIND, canUseFieldFacility, captureFacilityQuoteContext, matchesFacilityQuoteContext, requireCurrentFacilityQuote} from './text-facility-context.mjs';
 import {guildFacilityPaths} from '../src/client/facility-trade-paths.mjs';
 import {validateCitizenshipSummary} from '../src/client/citizenship-summary-validation.mjs';
+const INITIAL_CITIZENSHIP_SOURCE = 'initial';
+
 // 시민권 발급은 길드 현장 견적을 확인한 뒤 기존 명령 계약으로 확정한다.
 export const CITIZENSHIP_COMMAND_ACTION = {list:'list',guilds:'guilds',quote:'quote',buy:'buy'};
 const CITIZENSHIP_IDENTIFIER_PATTERN=/^[a-z][a-z0-9-]{0,99}$/;
@@ -67,7 +69,7 @@ export function formatCitizenshipSummary(currentSummaryValue,currentServerTime){
   const currentStartDate=new Date(currentCitizenRecord.startsAt*1000),currentExpiryDate=new Date(currentCitizenRecord.expiresAt*1000);
   if(!Number.isFinite(currentStartDate.getTime())||!Number.isFinite(currentExpiryDate.getTime()))throw new Error('시민권 기간을 표시할 수 없습니다.');
   const currentCityLabel=(currentCitizenRecord.cityName+' ['+currentCitizenRecord.cityId+']').replace(/[\u0000-\u001f\u007f-\u009f]/g,' ');
-  return currentCityLabel+' · '+CITIZENSHIP_STATUS_LABELS[currentCitizenRecord.status]+' · '+(currentCitizenRecord.source==='initial'?'기본 지급':'유료 발급')+' · '+currentStartDate.toISOString()+' ~ '+currentExpiryDate.toISOString();
+  return currentCityLabel+' · '+CITIZENSHIP_STATUS_LABELS[currentCitizenRecord.status]+' · '+(currentCitizenRecord.source===INITIAL_CITIZENSHIP_SOURCE?'기본 지급':'유료 발급')+' · '+currentStartDate.toISOString()+' ~ '+currentExpiryDate.toISOString();
  });
  return '시민권 (마지막 서버 조회 기준, UTC)\n'+(currentSummaryLines.join('\n')||'보유 시민권이 없습니다.');
 }

@@ -2,6 +2,14 @@ import {equipmentHistoryPath, equipmentInventoryPath, EQUIPMENT_LOADOUT_PATH} fr
 import {formatEquipmentItemName, validateEquipmentLoadoutReceipt} from '../src/client/equipment-validation.mjs';
 import {parseEquipmentHistory} from '../src/client/equipment-history-validation.mjs';
 import {parseEquipmentInventory,LOADOUT_SLOT_NAMES} from '../src/client/equipment-validation.mjs';
+import {PLAYER_FIELD_MODE} from './text-player-modes.mjs';
+const EQUIPMENT_COMMAND_ACTION = Object.freeze({
+  history: 'history',
+  list: 'list',
+  equip: 'equip',
+  unequip: 'unequip',
+});
+
 const EQUIPMENT_HISTORY_LABELS={ACQUIRED:'획득',EQUIPPED:'장착',UNEQUIPPED:'해제',REPAIR_RESERVED:'수리 예약',REPAIRED:'수리 완료',WORN:'전투 마모',REVOKED:'개발자 회수'};
 const EQUIPMENT_IDENTIFIER_PATTERN=/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 function captureEquipmentContext(currentTextClient){
@@ -10,7 +18,7 @@ function captureEquipmentContext(currentTextClient){
 }
 export async function executeEquipmentCommand(currentTextClient,currentCommandArguments){
  const [currentActionName,currentTargetIdentifier,currentBeforeVersionText]=currentCommandArguments;
- if(currentActionName==='history'){
+ if(currentActionName===EQUIPMENT_COMMAND_ACTION.history){
   if(currentCommandArguments.length<2||currentCommandArguments.length>3||!EQUIPMENT_IDENTIFIER_PATTERN.test(currentTargetIdentifier)
    ||(currentBeforeVersionText!==undefined&&(!/^[1-9][0-9]*$/.test(currentBeforeVersionText)||!Number.isSafeInteger(Number(currentBeforeVersionText)))))throw new Error('equipment history 개체ID [이전버전]');
   const currentHistoryContext=captureEquipmentContext(currentTextClient);
@@ -30,10 +38,10 @@ export async function executeEquipmentCommand(currentTextClient,currentCommandAr
   }
   return currentHistoryLines.join('\n')||'보존된 장비 이력이 없습니다. 과거 기록을 추정해 복원하지 않습니다.';
  }
- if(!(['list','equip','unequip'].includes(currentActionName)&&currentCommandArguments.length<3
-  &&(currentActionName==='list'?currentTargetIdentifier===undefined||EQUIPMENT_IDENTIFIER_PATTERN.test(currentTargetIdentifier):currentTargetIdentifier!==undefined)))throw new Error('equipment list [다음커서] / equip 개체ID / unequip 슬롯');
+ if(!([EQUIPMENT_COMMAND_ACTION.list,EQUIPMENT_COMMAND_ACTION.equip,EQUIPMENT_COMMAND_ACTION.unequip].includes(currentActionName)&&currentCommandArguments.length<3
+  &&(currentActionName===EQUIPMENT_COMMAND_ACTION.list?currentTargetIdentifier===undefined||EQUIPMENT_IDENTIFIER_PATTERN.test(currentTargetIdentifier):currentTargetIdentifier!==undefined)))throw new Error('equipment list [다음커서] / equip 개체ID / unequip 슬롯');
  const currentEquipmentContext=captureEquipmentContext(currentTextClient);
- if(currentActionName==='list'){
+ if(currentActionName===EQUIPMENT_COMMAND_ACTION.list){
   currentTextClient.equipmentInventoryContext=null;
   const currentInventoryPage=parseEquipmentInventory(await currentTextClient.request(equipmentInventoryPath(currentTargetIdentifier)));
   if(captureEquipmentContext(currentTextClient)!==currentEquipmentContext||currentInventoryPage.playerVersion!==currentTextClient.state?.me.version)throw new Error('장비 조회 중 상태가 바뀌었습니다. state 후 다시 조회하세요.');
@@ -52,9 +60,9 @@ export async function executeEquipmentCommand(currentTextClient,currentCommandAr
  }
  const currentStoredInventory=currentTextClient.equipmentInventoryContext;
  if(!currentStoredInventory||currentStoredInventory.context!==currentEquipmentContext)throw new Error('현재 상태에서 equipment list로 장비를 먼저 조회하세요.');
- if(currentTextClient.state.me.mode!=='FIELD'||currentTextClient.state.battle||currentTextClient.state.reservation)throw new Error('전투·조우를 종료한 뒤 장비를 변경하세요.');
+ if(currentTextClient.state.me.mode!==PLAYER_FIELD_MODE||currentTextClient.state.battle||currentTextClient.state.reservation)throw new Error('전투·조우를 종료한 뒤 장비를 변경하세요.');
  let currentRequestedSlot,currentSelectedInstance;
- if(currentActionName==='equip'){
+ if(currentActionName===EQUIPMENT_COMMAND_ACTION.equip){
   if(!EQUIPMENT_IDENTIFIER_PATTERN.test(currentTargetIdentifier))throw new Error('조회한 장비 개체 ID를 입력하세요.');
   currentSelectedInstance=currentStoredInventory.page.items.find(currentItemEntry=>currentItemEntry.instanceId===currentTargetIdentifier);
   if(!currentSelectedInstance||currentSelectedInstance.reserved)throw new Error('조회한 장비 중 예약되지 않은 장비를 선택하세요.');

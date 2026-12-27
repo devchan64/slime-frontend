@@ -1,6 +1,9 @@
 import { QUEST_ACTION, QUEST_STATUS } from '../src/client/quest-status.mjs';
 import {parseTimedEventPage,validateTimedEventAction} from '../src/client/timed-event-validation.mjs';
 import {parseNpcDialogue} from '../src/client/npc-dialogue-validation.mjs';
+import {PLAYER_FIELD_MODE} from './text-player-modes.mjs';
+const RANDOM_QUEST_TYPE = 'random';
+
 export const NPC_COMMAND_NAME = 'npc';
 export const QUEST_COMMAND_NAME = 'quest';
 const NPC_LIST_ACTION = 'list';
@@ -37,7 +40,7 @@ export async function executeNpcCommand(currentTextClient,currentCommandName,cur
  if(!hasValidNpcArguments(currentCommandName, currentCommandArguments))throw new Error('npc list / npc talk NPC_ID / quest accept NPC_ID 의뢰ID / quest complete NPC_ID 의뢰ID로 입력하세요.');
  if(typeof currentNpcIdentifier!=='string'||!NPC_IDENTIFIER_PATTERN.test(currentNpcIdentifier))throw new Error('올바른 NPC ID를 입력하세요.');
  const currentGameState=currentTextClient.state;
- if(currentGameState?.me.mode!=='FIELD'||currentGameState.battle||currentGameState.reservation)throw new Error('전투·조우가 없는 필드에서 NPC를 만나세요.');
+ if(currentGameState?.me.mode!==PLAYER_FIELD_MODE||currentGameState.battle||currentGameState.reservation)throw new Error('전투·조우가 없는 필드에서 NPC를 만나세요.');
  const currentDialogueContext=captureDialogueContext(currentGameState);
  if(currentCommandName===NPC_COMMAND_NAME){
   currentTextClient.npcDialoguePage=null;
@@ -48,7 +51,7 @@ export async function executeNpcCommand(currentTextClient,currentCommandName,cur
    sanitizeDialogueText(currentQuestEntry.title)+' ['+sanitizeDialogueText(currentQuestEntry.offerId??currentQuestEntry.eventId)+']',sanitizeDialogueText(currentQuestEntry.dialogue),
    ...(currentQuestEntry.destination?.cityNameTranslations?['전달처: '+sanitizeDialogueText(currentQuestEntry.destination.cityNameTranslations.ko)+' · '+sanitizeDialogueText(currentQuestEntry.destination.name)+' ['+sanitizeDialogueText(currentQuestEntry.destination.npcId)+']']:[]),
    ...(currentQuestEntry.destination?.cityNameTranslations&&currentQuestEntry.status!==QUEST_STATUS.completed&&currentQuestEntry.status!==QUEST_STATUS.expired?['완료하려면 '+sanitizeDialogueText(currentQuestEntry.destination.cityNameTranslations.ko)+'의 유효한 시민권이 필요합니다. 현지 모험가 길드에서 시민권을 발급받을 수 있으며, 시민권이 없어도 재료를 팔아 발급 비용을 마련할 수 있습니다.']:[]),
-   ...(currentQuestEntry.offerId?['수령 마감: '+new Date(currentQuestEntry.acceptanceEndsAt*1000).toISOString(),currentQuestEntry.acceptedAt===null&&currentQuestEntry.type==='random'?'수령 후 24시간 내 전달':'전달 마감: '+new Date(currentQuestEntry.deliveryDeadline*1000).toISOString(),...(currentQuestEntry.status===QUEST_STATUS.expired?['기한 만료 · 보상 없음']:[])]:[]),
+   ...(currentQuestEntry.offerId?['수령 마감: '+new Date(currentQuestEntry.acceptanceEndsAt*1000).toISOString(),currentQuestEntry.acceptedAt===null&&currentQuestEntry.type===RANDOM_QUEST_TYPE?'수령 후 24시간 내 전달':'전달 마감: '+new Date(currentQuestEntry.deliveryDeadline*1000).toISOString(),...(currentQuestEntry.status===QUEST_STATUS.expired?['기한 만료 · 보상 없음']:[])]:[]),
    ...currentQuestEntry.items.map(currentMaterialEntry=>sanitizeDialogueText(currentMaterialEntry.nameTranslations.ko)+': '+currentMaterialEntry.owned+'/'+currentMaterialEntry.required),
    ...(currentQuestEntry.status===QUEST_STATUS.expired?[]:[(currentQuestEntry.status===QUEST_STATUS.completed?'완료 보상 ':'완료 시 재료 차감 · 보상 ')+currentQuestEntry.moneyP+'P']),
    ...currentQuestEntry.blockedReasons.map(currentReasonCode=>NPC_REASON_LABELS[currentReasonCode]),

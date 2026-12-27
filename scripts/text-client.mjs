@@ -2,6 +2,8 @@ import {requiresSessionLoginForCode} from '../src/client/player-session-contract
 import { createInterface } from 'node:readline/promises';
 import { authorizeTextClient } from './text-cognito-login.mjs';
 import { TextClient, formatState } from './text-client-core.mjs';
+const QUIT_CLIENT_COMMAND = 'quit';
+
 
 const SESSION_MAINTENANCE_INTERVAL_MS = 10000;
 const TERMINAL_TIMEOUT_LIMIT_MS=2147483647;
@@ -171,7 +173,7 @@ if (args.length !== 1 || args[0] === '--help') {
       terminal.history=[];
       clearPrivateMessageDisplay();
       if (!line) continue;
-      if (line === 'quit') break;
+      if (line === QUIT_CLIENT_COMMAND) break;
       if(/^dm\s+(send|read)\b/.test(line)){process.stdout.write('\x1b[2J\x1b[3J\x1b[H');currentPrivateDisplayActive=true;}
       try {
         const result = await serialize(() => client.interact(line));

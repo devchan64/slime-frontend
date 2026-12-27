@@ -35,6 +35,42 @@ import {executeTravelerPermitCommand, formatTravelerPermitSummary, readTravelerG
 import {CHANNEL_LIST_PATH,CHANNEL_JOIN_PATH,channelListingContext} from '../src/client/channel-contract.mjs';
 import {normalizeChannelAddressInput,validateChannelIdentifierInput,formatChannelListingOutput} from './text-channel-commands.mjs';
 import { randomUUID } from 'node:crypto';
+import {PLAYER_FIELD_MODE} from './text-player-modes.mjs';
+const PLAYER_VERSION_CONFLICT = 'VERSION_CONFLICT';
+const TEXT_CLIENT_COMMAND = Object.freeze({
+  help: 'help',
+  guards: 'guards',
+  channels: 'channels',
+  channel: 'channel',
+  state: 'state',
+  rest: 'rest',
+  auto: 'auto',
+  skills: 'skills',
+  loadout: 'loadout',
+  bag: 'bag',
+  firstAid: 'first-aid',
+  useItem: 'use-item',
+  explore: 'explore',
+  scout: 'scout',
+  create: 'create',
+  skill: 'skill',
+  attribute: 'attribute',
+  gate: 'gate',
+  encounter: 'encounter',
+  cancel: 'cancel',
+  ready: 'ready',
+  move: 'move',
+  useSkill: 'use-skill',
+  attack: 'attack',
+});
+const CHANNEL_ADDRESS_OPTION = 'address';
+const AUTO_ENABLE_OPTION = 'on';
+const CLEAR_LOADOUT_OPTION = 'clear';
+const ENEMY_BATTLE_SIDE = 'enemy';
+const BANDED_HEALTH_VISIBILITY = 'BANDED';
+const ALLY_BATTLE_SIDE = 'ally';
+const CLEAN_BANDAGE_ID = 'clean-bandage';
+
 
 const BATTLE_PATH = '/v1/game/battle/commands';
 const SCOUTING_RISK_NAMES = Object.freeze({ LOW: '낮음', EVEN: '대등', HIGH: '높음', VERY_HIGH: '매우 높음', UNKNOWN: '알 수 없음' });
@@ -371,7 +407,7 @@ export class TextClient {
           const currentOutcomeUncertain=!!currentPendingCommand.confirmedCommandResult||!(currentRequestError instanceof ApiFailure)||currentRequestError.status>=500||currentRequestError.code===INVALID_API_RESPONSE;
           if(!currentOutcomeUncertain){
             this.pendingCommandRequest=null;
-            if(currentRequestError.code==='VERSION_CONFLICT')await this.snapshot();
+            if(currentRequestError.code===PLAYER_VERSION_CONFLICT)await this.snapshot();
             throw currentRequestError;
           }
           if(currentAttemptCount===0)continue;
@@ -391,7 +427,7 @@ export class TextClient {
     const requireOriginalSession = this.captureAccountSessionGuard();
     await this.request(PLAYER_SESSION_PATHS.activity, {});
     requireOriginalSession();
-    return input === 'help' ? null : this.execute(input);
+    return input === TEXT_CLIENT_COMMAND.help ? null : this.execute(input);
   }
   captureAccountSessionGuard() {
     const originalAccountTokens = this.tokens;
@@ -448,11 +484,11 @@ export class TextClient {
       if (!this.state?.battle) throw new Error('참가 중인 전투가 없습니다.');
       return this.command(BATTLE_PATH, { action: { type, battleId: this.state.battle.id, turnId: this.state.battle.turnId, ...extra } });
     };
-    if (name === 'guards') {
+    if (name === TEXT_CLIENT_COMMAND.guards) {
       arity(0);
       return readTravelerGuardCenters(this.state).map(currentGuardEntry=>currentGuardEntry.name.replace(/[\u0000-\u001f\u007f-\u009f]/g,' ')+' ['+currentGuardEntry.id+'] ('+currentGuardEntry.position.column+','+currentGuardEntry.position.row+')').join('\n') || '현재 맵에 경비센터가 없습니다.';
     }
-    if (name === 'channels') {
+    if (name === TEXT_CLIENT_COMMAND.channels) {
       arity(0);
       if(!this.state?.map?.id)throw new Error('현재 맵 상태가 필요합니다. state로 먼저 조회하세요.');
       const currentRequestTokens=this.tokens;
@@ -464,58 +500,58 @@ export class TextClient {
         throw new Error('채널 조회 중 맵·플레이어·세션이 변경되었습니다. 다시 조회하세요.');
       return formatChannelListingOutput(currentListingResponse,currentRequestedMap);
     }
-    if (name === 'channel') {
+    if (name === TEXT_CLIENT_COMMAND.channel) {
       arity(2);
-      if(!['address','id'].includes(args[0]))throw new Error('channel address 주소 또는 channel id 채널ID로 입력하세요.');
-      if(this.state?.me.mode!=='FIELD' || this.state.me.battleId || this.state.battle || this.state.reservation)throw new Error('전투·조우가 없는 필드에서만 채널을 이동할 수 있습니다.');
+      if(![CHANNEL_ADDRESS_OPTION,'id'].includes(args[0]))throw new Error('channel address 주소 또는 channel id 채널ID로 입력하세요.');
+      if(this.state?.me.mode!==PLAYER_FIELD_MODE || this.state.me.battleId || this.state.battle || this.state.reservation)throw new Error('전투·조우가 없는 필드에서만 채널을 이동할 수 있습니다.');
       if(this.state.me.partyId)throw new Error('파티를 탈퇴한 뒤 채널을 이동하세요.');
       if(this.state.me.healthRecoveryPending || isHealthDepleted(this.state.me))throw new Error('전투불능 후 최대 HP의 50% 이상을 회복해야 이동할 수 있습니다. state로 현재 회복 상태를 확인하세요.');
-      const requestedChannelTarget=args[0]==='address' ? {address:normalizeChannelAddressInput(args[1])} : {channelId:validateChannelIdentifierInput(args[1])};
+      const requestedChannelTarget=args[0]===CHANNEL_ADDRESS_OPTION ? {address:normalizeChannelAddressInput(args[1])} : {channelId:validateChannelIdentifierInput(args[1])};
       return this.command(CHANNEL_JOIN_PATH,requestedChannelTarget);
     }
-    if (name === 'state') { arity(0); return this.snapshot(); }
-    if (name === 'rest') {
+    if (name === TEXT_CLIENT_COMMAND.state) { arity(0); return this.snapshot(); }
+    if (name === TEXT_CLIENT_COMMAND.rest) {
       arity(1);
       const requestedRestAction = args[0];
       if (!['start', 'stop'].includes(requestedRestAction)) throw new Error('rest start 또는 rest stop으로 입력하세요.');
-      if (this.state?.battle || this.state?.me.mode !== 'FIELD') throw new Error('필드에서만 휴식할 수 있습니다.');
+      if (this.state?.battle || this.state?.me.mode !== PLAYER_FIELD_MODE) throw new Error('필드에서만 휴식할 수 있습니다.');
       return this.command('/v1/game/rest/' + requestedRestAction);
     }
-    if (name === 'auto') {
+    if (name === TEXT_CLIENT_COMMAND.auto) {
       arity(1);
-      if (!['on','off'].includes(args[0])) throw new Error('auto on 또는 auto off를 입력하세요.');
-      return battle('AUTO_PLAY', {enabled: args[0] === 'on'});
+      if (![AUTO_ENABLE_OPTION,'off'].includes(args[0])) throw new Error('auto on 또는 auto off를 입력하세요.');
+      return battle('AUTO_PLAY', {enabled: args[0] === AUTO_ENABLE_OPTION});
     }
-    if (name === 'skills') {
+    if (name === TEXT_CLIENT_COMMAND.skills) {
       arity(0);
       await this.snapshot();
       return formatPlayerSkills(this.state.me);
     }
-    if (name === 'loadout') {
+    if (name === TEXT_CLIENT_COMMAND.loadout) {
       if (!args.length) throw new Error('loadout 스킬ID ... 또는 loadout clear를 입력하세요.');
       if (this.state?.battle || !['LOBBY', 'FIELD'].includes(this.state?.me.mode))
         throw new Error('전투·조우 중에는 스킬 슬롯을 변경할 수 없습니다.');
-      const requestedSkillIdentifiers = args.length === 1 && args[0] === 'clear' ? [] : args;
-      if (requestedSkillIdentifiers.includes('clear') || new Set(requestedSkillIdentifiers).size !== requestedSkillIdentifiers.length)
+      const requestedSkillIdentifiers = args.length === 1 && args[0] === CLEAR_LOADOUT_OPTION ? [] : args;
+      if (requestedSkillIdentifiers.includes(CLEAR_LOADOUT_OPTION) || new Set(requestedSkillIdentifiers).size !== requestedSkillIdentifiers.length)
         throw new Error('스킬 ID는 중복 없이 지정하고 clear는 단독으로 사용하세요.');
       return this.command('/v2/players/me/skill-loadout', { skills: requestedSkillIdentifiers });
     }
-    if (name === 'bag') {
+    if (name === TEXT_CLIENT_COMMAND.bag) {
       arity(0);
       await this.snapshot();
       return formatPlayerBag(this.state.me.bag)+'\n'+formatTravelerPermitSummary(this.state.me.travelerPermitSummary,this.state.serverTime,this.state.me.id);
     }
-    if (name === 'first-aid' || name === 'use-item') {
+    if (name === TEXT_CLIENT_COMMAND.firstAid || name === TEXT_CLIENT_COMMAND.useItem) {
       const currentFirstAidBatch = args[0]?.startsWith(PRODUCTION_BATCH_PREFIX)
         ? args[0].slice(PRODUCTION_BATCH_PREFIX.length) : args[0];
-      if(name==='first-aid'){
+      if(name===TEXT_CLIENT_COMMAND.firstAid){
         if(args.length>1||(args.length===1&&!/^[A-Za-z0-9_-]{1,60}$/.test(currentFirstAidBatch)))throw new Error('first-aid [배치ID]로 입력하세요.');
       }else arity(1);
-      if (this.state?.battle || this.state?.me.mode !== 'FIELD') throw new Error('필드에서만 응급처치·소모품을 사용할 수 있습니다.');
-      return name === 'first-aid' ? this.command('/v1/game/skills/first-aid',args.length?{batchId:currentFirstAidBatch}:{})
+      if (this.state?.battle || this.state?.me.mode !== PLAYER_FIELD_MODE) throw new Error('필드에서만 응급처치·소모품을 사용할 수 있습니다.');
+      return name === TEXT_CLIENT_COMMAND.firstAid ? this.command('/v1/game/skills/first-aid',args.length?{batchId:currentFirstAidBatch}:{})
         : this.command('/v1/game/consumables/use', { itemId: args[0] });
     }
-    if (name === 'explore') {
+    if (name === TEXT_CLIENT_COMMAND.explore) {
       arity(3);
       const currentResourceKind=args[0];
       const currentTargetPosition={column:Number(args[1]),row:Number(args[2])};
@@ -526,9 +562,9 @@ export class TextClient {
         return (currentExplorationResult.succeeded?'탐색 성공: '+describeExplorationReward(currentExplorationResult,currentCommandResult.state?.me.bag?.items)+' 획득.':'탐색 실패: 발견하지 못했습니다.')+' 재탐색 가능: '+new Date(currentExplorationResult.nextAttemptAt*1000).toISOString();
       });
     }
-    if (name === 'scout') {
+    if (name === TEXT_CLIENT_COMMAND.scout) {
       arity(1);
-      if (this.state?.battle || this.state?.me.mode !== 'FIELD') throw new Error('필드에서만 정찰할 수 있습니다.');
+      if (this.state?.battle || this.state?.me.mode !== PLAYER_FIELD_MODE) throw new Error('필드에서만 정찰할 수 있습니다.');
       return this.command('/v1/game/skills/scout', { monsterId: args[0] }, receivedCommandResult =>
         formatScoutingResult(receivedCommandResult.scouting) + '\n' + formatState(this.state));
     }
@@ -572,10 +608,10 @@ export class TextClient {
       return formatBorrowedLoanPage(receivedLoanPage, args[0]);
     }
     if (['enter', 'away', 'resume'].includes(name)) { arity(0); return this.command(`/v1/world/${name}`); }
-    if (name === 'create') { arity(1); return this.command('/v2/players/me', { nickname: args[0] }); }
-    if (name === 'skill') { arity(1); return this.command('/v2/players/me/skills', { skill: args[0] }); }
-    if (name === 'attribute') { arity(1); return this.command('/v2/players/me/attributes', { attribute: args[0] }); }
-    if (name === 'gate') {
+    if (name === TEXT_CLIENT_COMMAND.create) { arity(1); return this.command('/v2/players/me', { nickname: args[0] }); }
+    if (name === TEXT_CLIENT_COMMAND.skill) { arity(1); return this.command('/v2/players/me/skills', { skill: args[0] }); }
+    if (name === TEXT_CLIENT_COMMAND.attribute) { arity(1); return this.command('/v2/players/me/attributes', { attribute: args[0] }); }
+    if (name === TEXT_CLIENT_COMMAND.gate) {
       if (args.length > 1) throw new Error('gate 또는 gate 웨이포인트ID로 입력하세요.');
       if (this.state?.battle) throw new Error('전투 중에는 맵을 이동할 수 없습니다.');
       const position = this.state?.me.position;
@@ -584,20 +620,20 @@ export class TextClient {
       if (candidates.length !== 1) throw new Error('현재 위치의 웨이포인트를 확인하세요. state에서 ID와 좌표를 볼 수 있습니다.');
       return this.command('/v1/maps/transitions', { connectionId: candidates[0].id });
     }
-    if (name === 'encounter') { arity(1); return this.command('/v1/game/encounters/reserve', { monsterId: args[0] }); }
-    if (name === 'cancel' || (name === 'ready' && this.state?.reservation)) {
+    if (name === TEXT_CLIENT_COMMAND.encounter) { arity(1); return this.command('/v1/game/encounters/reserve', { monsterId: args[0] }); }
+    if (name === TEXT_CLIENT_COMMAND.cancel || (name === TEXT_CLIENT_COMMAND.ready && this.state?.reservation)) {
       arity(0);
       if (!this.state?.reservation) throw new Error('조우 예약이 없습니다.');
       return this.command(`/v1/game/encounters/${name}`, { reservationId: this.state.reservation.id });
     }
-    if (name === 'move') {
+    if (name === TEXT_CLIENT_COMMAND.move) {
       arity(2);
       if (!args.every(v => /^\d+$/.test(v) && Number.isSafeInteger(Number(v)))) throw new Error('좌표는 0 이상의 정수입니다.');
       const position = { column: Number(args[0]), row: Number(args[1]) };
       return this.state?.battle ? battle('MOVE', { position }) : this.command('/v1/game/moves', { position });
     }
-    if (name === 'use-skill') { arity(2); return battle('SKILL', { actionId: args[0], targetId: args[1] }); }
-    if (name === 'attack') { arity(1); return battle('ATTACK', { targetId: args[0] }); }
+    if (name === TEXT_CLIENT_COMMAND.useSkill) { arity(2); return battle('SKILL', { actionId: args[0], targetId: args[1] }); }
+    if (name === TEXT_CLIENT_COMMAND.attack) { arity(1); return battle('ATTACK', { targetId: args[0] }); }
     const actions = { ready: 'READY', end: 'END_TURN', surrender: 'SURRENDER' };
     if (Object.hasOwn(actions, name)) { arity(0); return battle(actions[name]); }
     throw new Error('지원하지 않는 명령입니다. help로 사용법을 확인하세요.');
@@ -621,8 +657,8 @@ export function formatState(state) {
   if (state.battle) {
     const b = state.battle;
     lines.push(`전투 ${b.id} | ${b.status} | 턴 ${b.turnId} | 현재 ${b.order[b.index]}`);
-    for (const u of b.units) lines.push(`${u.id} ${u.name} [${u.side}] (${u.position.column},${u.position.row}) ${u.side === 'enemy' ? (u.healthVisibility === 'BANDED' ? `추정 건강 단계 ${u.hp}/${u.maxHp}` : '체력 정보 없음') : `HP ${u.hp}/${u.maxHp}${Number.isInteger(u.ap) && Number.isInteger(u.maxAp) ? ` | AP ${u.ap}/${u.maxAp}` : ''}`}`);
-    const currentOwnedUnit = b.units.find(currentUnitRecord => currentUnitRecord.id === state.me.id && currentUnitRecord.side === 'ally');
+    for (const u of b.units) lines.push(`${u.id} ${u.name} [${u.side}] (${u.position.column},${u.position.row}) ${u.side === ENEMY_BATTLE_SIDE ? (u.healthVisibility === BANDED_HEALTH_VISIBILITY ? `추정 건강 단계 ${u.hp}/${u.maxHp}` : '체력 정보 없음') : `HP ${u.hp}/${u.maxHp}${Number.isInteger(u.ap) && Number.isInteger(u.maxAp) ? ` | AP ${u.ap}/${u.maxAp}` : ''}`}`);
+    const currentOwnedUnit = b.units.find(currentUnitRecord => currentUnitRecord.id === state.me.id && currentUnitRecord.side === ALLY_BATTLE_SIDE);
     if (currentOwnedUnit) lines.push(currentOwnedUnit.automaticPlay === true ? '자동전투 켬 · 수동 행동 전 auto off로 해제하세요.' : '자동전투 끔 · auto on으로 시작할 수 있습니다.');
     const recoveringBattleUnit = b.units.find(battleUnitEntry => battleUnitEntry.id === state.me.id && battleUnitEntry.healthRecoveryPending);
     if (recoveringBattleUnit) lines.push('전투 이동 불가: 전투불능 회복 대기 · 제자리 행동/턴 종료 가능');
@@ -799,7 +835,7 @@ export function formatPlayerBag(receivedPlayerBag) {
       renderedUseCommand = ' | ' + renderedItemEffect + ' · 소비 ' + receivedUseAction.consumedOnSuccess
         + '개 | 사용: use-item ' + renderBagText(receivedBagItem.id);
     }
-    if(receivedBagItem.definitionId==='clean-bandage'&&receivedBagItem.batchId&&!receivedBagItem.useAction)renderedUseCommand=' | 응급처치: first-aid '+renderBagText(receivedBagItem.id);
+    if(receivedBagItem.definitionId===CLEAN_BANDAGE_ID&&receivedBagItem.batchId&&!receivedBagItem.useAction)renderedUseCommand=' | 응급처치: first-aid '+renderBagText(receivedBagItem.id);
     return renderBagText(receivedBagItem.name) + (receivedBagItem.itemLevel === undefined ? '' : ' · Lv.'+receivedBagItem.itemLevel) + ' [' + renderBagText(receivedBagItem.id) + '] × ' + receivedBagItem.quantity + renderedUseCommand;
   });
   return renderedBagLines.length ? renderedBagLines.join('\n') : '가방이 비어 있습니다.';

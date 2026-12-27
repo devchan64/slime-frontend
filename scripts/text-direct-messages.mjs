@@ -1,4 +1,15 @@
 import {DirectMessageClient,DirectMessageClientError} from '../src/client/direct-messages.mjs';
+const DIRECT_MESSAGE_ACTION = Object.freeze({
+  send: 'send',
+  retry: 'retry',
+  list: 'list',
+  blocks: 'blocks',
+  notice: 'notice',
+  block: 'block',
+  unblock: 'unblock',
+  read: 'read',
+});
+
 const DIRECT_MESSAGE_KOREAN_TEXT={
   retention:'대화별 최근 30일, 양방향 합계 최대 100개 보관 · 서버 저장은 상대 읽음 확인이 아닙니다.',
   invalidResponse:'개인 메시지 응답이 올바르지 않습니다.',sessionChanged:'로그인 세션이 변경되었습니다. 다시 실행하세요.',
@@ -22,33 +33,33 @@ export async function executeDirectMessageCommand(currentTextClient,currentComma
     if(currentCommandArguments.length<currentMinimumCount||currentCommandArguments.length>currentMaximumCount)throw new Error('dm 명령 인수를 확인하세요. help로 사용법을 볼 수 있습니다.');
   }
   try{
-    if(currentCommandAction==='send'){
+    if(currentCommandAction===DIRECT_MESSAGE_ACTION.send){
       const currentSendMatch=/^dm\s+send\s+(\S+)\s+([\s\S]+)$/.exec(currentCommandLine.trim());
       if(!currentSendMatch)throw new Error('dm send 플레이어ID 메시지 형식으로 입력하세요.');
       const currentSendReceipt=await currentMessageClient.sendDirectMessageText(currentSendMatch[1],currentSendMatch[2]);
       return '서버 저장 완료 · 메시지 '+currentSendReceipt.messageId+' (상대 읽음 확인 아님)';
     }
-    if(currentCommandAction==='retry'){
+    if(currentCommandAction===DIRECT_MESSAGE_ACTION.retry){
       requireDirectMessageArguments(0);
       const currentSendReceipt=await currentMessageClient.retryPendingDirectMessage();
       return '서버 저장 확인 · 메시지 '+currentSendReceipt.messageId+' (상대 읽음 확인 아님)';
     }
-    if(currentCommandAction==='list'||currentCommandAction==='blocks'){
+    if(currentCommandAction===DIRECT_MESSAGE_ACTION.list||currentCommandAction===DIRECT_MESSAGE_ACTION.blocks){
       requireDirectMessageArguments(0,1);
-      const currentListPage=currentCommandAction==='list'?await currentMessageClient.listDirectMessageConversations(currentPeerIdentifier):await currentMessageClient.listDirectMessageBlocks(currentPeerIdentifier);
+      const currentListPage=currentCommandAction===DIRECT_MESSAGE_ACTION.list?await currentMessageClient.listDirectMessageConversations(currentPeerIdentifier):await currentMessageClient.listDirectMessageBlocks(currentPeerIdentifier);
       return currentListPage.entries.map(currentPeerEntry=>formatDirectMessageTerminal(currentPeerEntry.name)+' (가람) ['+formatDirectMessageTerminal(currentPeerEntry.playerId)+']').join('\n')+'\n'+(currentListPage.nextCursor?'다음: dm '+currentCommandAction+' '+currentListPage.nextCursor:'목록 끝');
     }
-    if(currentCommandAction==='notice'){
+    if(currentCommandAction===DIRECT_MESSAGE_ACTION.notice){
       requireDirectMessageArguments(0);
       const currentNoticeValue=await currentMessageClient.readDirectMessageNotice();
       return '미확인 개인 메시지 '+currentNoticeValue.count+'개';
     }
-    if(currentCommandAction==='block'||currentCommandAction==='unblock'){
+    if(currentCommandAction===DIRECT_MESSAGE_ACTION.block||currentCommandAction===DIRECT_MESSAGE_ACTION.unblock){
       requireDirectMessageArguments(1);
-      await currentMessageClient.setDirectMessageBlock(currentPeerIdentifier,currentCommandAction==='block');
-      return formatDirectMessageTerminal(currentPeerIdentifier)+(currentCommandAction==='block'?' 수신 차단 완료':' 수신 차단 해제 완료');
+      await currentMessageClient.setDirectMessageBlock(currentPeerIdentifier,currentCommandAction===DIRECT_MESSAGE_ACTION.block);
+      return formatDirectMessageTerminal(currentPeerIdentifier)+(currentCommandAction===DIRECT_MESSAGE_ACTION.block?' 수신 차단 완료':' 수신 차단 해제 완료');
     }
-    if(currentCommandAction==='read'){
+    if(currentCommandAction===DIRECT_MESSAGE_ACTION.read){
       requireDirectMessageArguments(1,2);
       const currentHistoryPage=await currentMessageClient.readDirectMessageHistory(currentPeerIdentifier,currentCommandArguments[1]);
       const currentReceivedIdentifiers=currentHistoryPage.entries.filter(currentMessageEntry=>currentMessageEntry.recipientId===currentTextClient.state.me.id).map(currentMessageEntry=>currentMessageEntry.messageId);

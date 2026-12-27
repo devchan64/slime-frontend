@@ -1,6 +1,15 @@
 import {canUseFieldFacility, captureFacilityQuoteContext, matchesFacilityQuoteContext, requireCurrentFacilityQuote} from './text-facility-context.mjs';
 import {refiningFacilityPaths} from '../src/client/workshop-paths.mjs';
 import {validateRefiningClaim,validateRefiningCreation,parseRefiningCatalog,parseRefiningQuote,parseRefiningContracts} from '../src/client/refining-validation.mjs';
+const MATERIAL_PROCESSING_METHOD = Object.freeze({
+  smelting: 'smelting',
+  refining: 'refining',
+});
+const PROCESSING_OUTPUT_KIND = Object.freeze({
+  essence: 'essence',
+  material: 'material',
+});
+
 
 const PROCESSING_COMMAND_ACTION = {
   facilities:'facilities', catalog:'catalog', contracts:'contracts', quote:'quote', create:'create', claim:'claim',
@@ -19,8 +28,8 @@ const PROCESSING_STATUS_LABELS={IN_PROGRESS:'가공 중',READY:'수령 가능',C
 const PROCESSING_HELP_MESSAGE='processing catalog 시설ID / quote 시설ID 재료ID 등급 수량 / create 시설ID / contracts 시설ID [다음커서] / claim 시설ID 계약ID';
 function sanitizeProcessingText(currentDisplayText){return currentDisplayText.replace(/[\u0000-\u001f\u007f-\u009f]/g,' ');}
 function formatProcessingRecipe(currentRecipeEntry){
-  const currentMethodLabel=currentRecipeEntry.processingMethod==='smelting'?'정련':currentRecipeEntry.processingMethod==='refining'?'정제':'가공';
-  const currentKindLabel=currentRecipeEntry.outputMaterial.materialKind==='essence'?' · 속성 정수':currentRecipeEntry.outputMaterial.materialKind==='material'?' · 일반 가공재':'';
+  const currentMethodLabel=currentRecipeEntry.processingMethod===MATERIAL_PROCESSING_METHOD.smelting?'정련':currentRecipeEntry.processingMethod===MATERIAL_PROCESSING_METHOD.refining?'정제':'가공';
+  const currentKindLabel=currentRecipeEntry.outputMaterial.materialKind===PROCESSING_OUTPUT_KIND.essence?' · 속성 정수':currentRecipeEntry.outputMaterial.materialKind===PROCESSING_OUTPUT_KIND.material?' · 일반 가공재':'';
   return sanitizeProcessingText(`${currentRecipeEntry.collectionId ?? ''} / ${currentRecipeEntry.grade} → ${currentRecipeEntry.outputMaterial.name} × ${currentRecipeEntry.outputQuantity} | ${currentMethodLabel}${currentKindLabel} | 원재료 ${currentRecipeEntry.inputQuantity}개 · ${currentRecipeEntry.costP}P · ${currentRecipeEntry.durationSeconds}초`);
 }
 export async function executeProcessingCommand(currentTextClient,currentCommandArguments){
