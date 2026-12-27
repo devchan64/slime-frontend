@@ -2281,3 +2281,9 @@ files:
 - path: assets/monsters/registered/apple-mimic/attack-main/sheet.animation.json
   source_path: assets/sprites/monsters/registered/apple-mimic/attack-main/sheet.animation.json
   sha256: 723a0ed3b6e84c88aa6b662b754738443cb148e1abb9ca4e8b4acb42c8652467
+- path: assets/monsters/registered/apple-mimic/ready-main/sheet.png
+  source_path: assets/sprites/monsters/registered/apple-mimic/ready-main/sheet.png
+  sha256: 01bb495f6a9dd657c090e3aa523e235bcfde353125664961aac6e994115acc85
+- path: assets/monsters/registered/apple-mimic/ready-main/sheet.animation.json
+  source_path: assets/sprites/monsters/registered/apple-mimic/ready-main/sheet.animation.json
+  sha256: 92acc231d09bc208679847ed70cd4454f5e0b911ee449d36d0c5166a0d466cad
