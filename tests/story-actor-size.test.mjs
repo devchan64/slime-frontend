@@ -44,7 +44,11 @@ test('재사용한 동료 시트의 첫 프레임에도 발 위치와 배율을 
     const document={createElement:()=>({getContext:()=>({
       drawImage(){},getImageData:()=>({data:[]}),putImageData(){}
     })})};`}});
-  const {loadStoryActors}=await import('data:text/javascript;base64,'+Buffer.from(outputFiles[0].text).toString('base64'));
+  const {loadStoryActors,resolveStoryActorId,storyActorNames}=await import('data:text/javascript;base64,'+Buffer.from(outputFiles[0].text).toString('base64'));
+  assert.equal(resolveStoryActorId('카일'),'doyun');
+  assert.equal(resolveStoryActorId('도윤'),'doyun');
+  assert.ok(storyActorNames.includes('리네'));
+  assert.ok(!storyActorNames.includes('하린'));
   const drawStoryActor=await loadStoryActors(['라온','미레']);
   for(const [actorName,actorId] of [['라온','raon'],['미레','mire']]){
     const firstFrame=lockedAnimation('assets/characters/'+actorId+'/animations/idle/idle-v1.animation.json').frames[0];
@@ -111,8 +115,8 @@ test('라온 걷기 시트는 등록된 이미지와 재생 정보를 모두 요
   assert.throws(()=>storyActorModule(one.slice(1),root,currentLedger.settings.walk_only,raonStories,currentLedger.sources),/누락/);
 });
 
-for (const [id,name,idleCount] of [['yuna','유나',15],['doyun','도윤',16],
-  ['serk','세르크',16],['harin','하린',16],['mora','모라',16],['daon','다온',16],['seorin','서린',16],['mugyeom','무겸',16],['roen','로엔',16]]) {
+for (const [id,name,idleCount] of [['yuna','유나',15],['doyun','카일',16],
+  ['serk','세르크',16],['harin','리네',16],['mora','모라',16],['daon','다온',16],['seorin','서린',16],['mugyeom','브루노',16],['roen','로엔',16]]) {
 test(`${name} 대기 ${idleCount}장과 걷기의 6fps 재생, 양방향 앵커와 대기 복귀`,async()=>{
   const usesMonsterSheet=id==='serk';
   const bindings=actorDocument((usesMonsterSheet?'monster-':'companion-')+id).sprite_action_bindings.rows;

@@ -614,7 +614,7 @@ test('가람편 이동 전 읽은 대사는 현장에 도착해도 반복하지 
      currentPlayerData:{id:playerId,position,mode:'FIELD',achievementSeasonId:'initial',storyScriptVersion:2,
        storyPrologue:{sceneId:'CS-GARAM-SC0003',stepId:'step-06',requestId,status:'WAIT_EVENT',op:'arrive',
          region:{position:currentTowerPosition,label:'결계탑 휴식처로 간다'},action:'CONFIRM',
-         readingTurns:[{speaker:'도윤',line:'탑까지 누가 먼저 가나 볼까?'},{speaker:'가람',line:'이러다 꼴찌 하겠는데요?'}]}},
+         readingTurns:[{speaker:'카일',line:'탑까지 누가 먼저 가나 볼까?'},{speaker:'가람',line:'이러다 꼴찌 하겠는데요?'}]}},
      actionsAreDisabled:false,resumeFieldMovement:()=>submittedStoryActions.push('preview'),
      advanceStoryScene:async action=>submittedStoryActions.push(action),openQuestJournal:()=>{}});
    const currentStepNode=findStoryNode(currentStoryPanel,node=>node.props?.step?.requestId===requestId);
@@ -701,7 +701,7 @@ test('미로 심문은 같은 탭에서 다시 접속한 동일 캐릭터와 요
       currentPlayerData:{id,position:{column:23,row:15},mode:'FIELD',achievementSeasonId:'initial',storyScriptVersion:2,
         storyPrologue:{sceneId:'CS-GARAM-SC0009',stepId:'step-06',requestId,status:'WAIT_INPUT',op:'say',
           eventMaze:{instance:'DEPOT',moves:{},stage:{current:null}},action:'CONTINUE',
-          readingTurns:[{speaker:'도윤',line:'첫 문장'},{speaker:'도윤',line:'다음 문장'}]}},
+          readingTurns:[{speaker:'카일',line:'첫 문장'},{speaker:'카일',line:'다음 문장'}]}},
       actionsAreDisabled:false});
     const step=findStoryNode(panel,node=>node.props?.step?.requestId===requestId);
     return findStoryNode(step.type(step.props),node=>node.type===StoryScreenPlayer).props;

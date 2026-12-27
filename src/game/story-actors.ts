@@ -62,6 +62,19 @@ function compileStorySheet(currentSheetRecord:StorySheetRecord){
 
 type StoryAction = {sheet:ReturnType<typeof compileStorySheet>; clip:CellClip; bodyHeight:number};
 
+// 시트의 기존 배치명은 저장된 장면에서 계속 조회하고, 대사와 이름 목록에는 채택명을 쓴다.
+const storyDisplayNames = new Map<string, string>([
+  ['damho', '토빈'],
+  ['doyun', '카일'],
+  ['eungyeol', '키란'],
+  ['goram', '볼커'],
+  ['harin', '리네'],
+  ['jiseo', '베라'],
+  ['jiwan', '줄리안'],
+  ['mugyeom', '브루노'],
+  ['suan', '니카'],
+  ['yeonsu', '샛별'],
+]);
 const registeredStoryActors=storyFieldActors.map(currentActorEntry=>{
   const registeredActorSheets=currentActorEntry.sheets.map(compileStorySheet);
   const registeredActorActions = new Map<string, StoryAction>();
@@ -70,11 +83,13 @@ const registeredStoryActors=storyFieldActors.map(currentActorEntry=>{
   }
   const idleActorSheet=registeredActorActions.get('idle');
   if(!idleActorSheet)throw Error('필드 배우 대기 누락 '+currentActorEntry.actorId);
-  return {...currentActorEntry,sheets:registeredActorSheets,actions:{idle:idleActorSheet,walk:registeredActorActions.get('walk')}};
+  const displayName = storyDisplayNames.get(currentActorEntry.actorId) ?? currentActorEntry.displayName;
+  return {...currentActorEntry,displayName,castName:currentActorEntry.displayName,sheets:registeredActorSheets,actions:{idle:idleActorSheet,walk:registeredActorActions.get('walk')}};
 
 });
 const storyActorsById=new Map(registeredStoryActors.map(actor=>[actor.actorId,actor]));
-const storyActorsByName=new Map(registeredStoryActors.map(actor=>[actor.displayName,actor]));
+const storyActorsByName=new Map(registeredStoryActors.flatMap(actor=>
+  [actor.displayName, actor.castName].map(name=>[name, actor] as const)));
 const companionActorIds=new Set(actors.map(actor=>actor.actorId));
 // 대여 후보 ID와 NPC 역할은 같은 야외 배우를 가리킨다.
 const fieldActorId=(value:string)=>value==='guild:novice'||value===GUILD_NOVICE_ROLE?'guild-novice':value;
@@ -107,7 +122,7 @@ export function storyActorHeight(actorNameOrId:string, referenceBodyHeight:numbe
   return resolveActorDisplayHeight(referenceBodyHeight, storyActorId);
 }
 export const storyActorClips=Object.fromEntries(registeredStoryActors.flatMap(currentActorEntry=>
-  [currentActorEntry.actorId,currentActorEntry.displayName].map(currentActorName=>[currentActorName,['idle','walk'].filter(currentActionName=>currentActorEntry.actions[currentActionName as "idle"|"walk"]!==undefined)])));
+  [currentActorEntry.actorId,currentActorEntry.displayName,currentActorEntry.castName].map(currentActorName=>[currentActorName,['idle','walk'].filter(currentActionName=>currentActorEntry.actions[currentActionName as "idle"|"walk"]!==undefined)])));
 export type StoryActorPose = {name:string;direction?:string;clip?:string|null;frameMs?:number};
 
 async function decodeSheet({meta,url,transparent}:{meta:{sheet:{width:number;height:number};animationId:string};url:()=>string;transparent:boolean}){

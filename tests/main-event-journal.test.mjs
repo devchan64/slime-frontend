@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 const compiledJournalBundle=await build({entryPoints:['src/client/mainEventJournal.ts'],bundle:true,write:false,platform:'node',format:'esm'});
 const {parseMainEventJournal}=await import(`data:text/javascript;base64,${Buffer.from(compiledJournalBundle.outputFiles[0].text).toString('base64')}`);
-const currentJournalNpc={id:'npc',name:'하린',cityId:'iseulon',facilityId:'iseulon-guild'};
+const currentJournalNpc={id:'npc',name:'리네',cityId:'iseulon',facilityId:'iseulon-guild'};
 const currentJournalFixture={serverTime:30,playerVersion:2,entries:[{eventId:'first',title:'첫 납품',acceptedAt:10,completedAt:null,moneyP:4,status:'ACCEPTED',materialsSufficient:true,giver:currentJournalNpc,receiver:currentJournalNpc,items:[{itemId:'protein-jelly',required:2,owned:3,nameTranslations:{ko:'단백질젤리',en:'Protein jelly'}}]}]};
 test('진행·완료·빈 기록의 계약을 검증한다',()=>{
  assert.deepEqual(parseMainEventJournal(currentJournalFixture),currentJournalFixture);
