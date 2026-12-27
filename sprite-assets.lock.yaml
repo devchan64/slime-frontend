@@ -2215,3 +2215,27 @@ files:
 - path: assets/monsters/registered/spore-snail/idle-main/sheet.animation.json
   source_path: assets/sprites/monsters/registered/spore-snail/idle-main/sheet.animation.json
   sha256: 1a4b96eec39b66ecd7cada3c712b97bb20b47376cce0fe6764c8dd8280368180
+- path: assets/monsters/registered/spore-snail/hide-main/sheet.png
+  source_path: assets/sprites/monsters/registered/spore-snail/hide-main/sheet.png
+  sha256: ab62fb458f3e677e45e5e39031e39b05efc80c4e7ca90b81a3d24f6ff3480e34
+- path: assets/monsters/registered/spore-snail/hide-main/sheet.animation.json
+  source_path: assets/sprites/monsters/registered/spore-snail/hide-main/sheet.animation.json
+  sha256: 8e176ba1d96d0cb66a9376f4bb7001090efebb5c04fe401c3b44f2f4d579061c
+- path: assets/monsters/registered/spore-snail/release-main/sheet.png
+  source_path: assets/sprites/monsters/registered/spore-snail/release-main/sheet.png
+  sha256: aff899e6144434f8a24228b39bce81778342d5269af1b831676e18cc18ca28f3
+- path: assets/monsters/registered/spore-snail/release-main/sheet.animation.json
+  source_path: assets/sprites/monsters/registered/spore-snail/release-main/sheet.animation.json
+  sha256: 57a16795f98a4bfda1d2068903542cbaeb56b79dd8d3a1f16b89271363c082e8
+- path: assets/monsters/registered/spore-snail/attack-main/sheet.png
+  source_path: assets/sprites/monsters/registered/spore-snail/attack-main/sheet.png
+  sha256: 236ececee8ef9872a12b230dc39ce8c7af10acbb4bd3f0729c9d201adee223ee
+- path: assets/monsters/registered/spore-snail/attack-main/sheet.animation.json
+  source_path: assets/sprites/monsters/registered/spore-snail/attack-main/sheet.animation.json
+  sha256: edcc552460e2a7b08a80d26f75f4b1a83b12e976034b08e0e54448a7e2527a31
+- path: assets/monsters/registered/spore-snail/hurt-main/sheet.png
+  source_path: assets/sprites/monsters/registered/spore-snail/hurt-main/sheet.png
+  sha256: d225576f765f9866d8be4eda8152f3ae9024d83d53c9c969aebf4cb82206771c
+- path: assets/monsters/registered/spore-snail/hurt-main/sheet.animation.json
+  source_path: assets/sprites/monsters/registered/spore-snail/hurt-main/sheet.animation.json
+  sha256: a36f401b93c644da095bf32e4914bd8b22448d9470b640ee4002aed794f96059

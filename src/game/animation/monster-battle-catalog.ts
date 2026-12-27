@@ -60,9 +60,13 @@ const registeredMonsterSheet56=sheets['assets/sprites/monsters/registered/serk/r
 const registeredMonsterSheet57=sheets['assets/sprites/monsters/registered/slime/attack-v1/sheet.animation.json'];
 const registeredMonsterSheet58=sheets['assets/sprites/monsters/registered/slime/hurt-v1/sheet.animation.json'];
 const registeredMonsterSheet59=sheets['assets/sprites/monsters/registered/slime/ready-v1/sheet.animation.json'];
-const registeredMonsterSheet60=sheets['assets/sprites/monsters/registered/stone-crab/attack-v1/sheet.animation.json'];
-const registeredMonsterSheet61=sheets['assets/sprites/monsters/registered/stone-crab/hurt-v1/sheet.animation.json'];
-const registeredMonsterSheet62=sheets['assets/sprites/monsters/registered/stone-crab/ready-v1/sheet.animation.json'];
+const registeredMonsterSheet60=sheets['assets/sprites/monsters/registered/spore-snail/attack-main/sheet.animation.json'];
+const registeredMonsterSheet61=sheets['assets/sprites/monsters/registered/spore-snail/hide-main/sheet.animation.json'];
+const registeredMonsterSheet62=sheets['assets/sprites/monsters/registered/spore-snail/hurt-main/sheet.animation.json'];
+const registeredMonsterSheet63=sheets['assets/sprites/monsters/registered/spore-snail/release-main/sheet.animation.json'];
+const registeredMonsterSheet64=sheets['assets/sprites/monsters/registered/stone-crab/attack-v1/sheet.animation.json'];
+const registeredMonsterSheet65=sheets['assets/sprites/monsters/registered/stone-crab/hurt-v1/sheet.animation.json'];
+const registeredMonsterSheet66=sheets['assets/sprites/monsters/registered/stone-crab/ready-v1/sheet.animation.json'];
 export const registeredMonsterSheets = [
   {id:'ash-fox',action:'attack',folder:'attack-v1',meta:registeredMonsterSheet0,urlIndex:0},
   {id:'ash-fox',action:'hurt',folder:'hurt-v1',meta:registeredMonsterSheet1,urlIndex:1},
@@ -124,9 +128,13 @@ export const registeredMonsterSheets = [
   {id:'slime',action:'attack',folder:'attack-v1',meta:registeredMonsterSheet57,urlIndex:57},
   {id:'slime',action:'hurt',folder:'hurt-v1',meta:registeredMonsterSheet58,urlIndex:58},
   {id:'slime',action:'ready',folder:'ready-v1',meta:registeredMonsterSheet59,urlIndex:59},
-  {id:'stone-crab',action:'attack',folder:'attack-v1',meta:registeredMonsterSheet60,urlIndex:60},
-  {id:'stone-crab',action:'hurt',folder:'hurt-v1',meta:registeredMonsterSheet61,urlIndex:61},
-  {id:'stone-crab',action:'ready',folder:'ready-v1',meta:registeredMonsterSheet62,urlIndex:62},
+  {id:'spore-snail',action:'attack',folder:'attack-main',meta:registeredMonsterSheet60,urlIndex:60},
+  {id:'spore-snail',action:'hide',folder:'hide-main',meta:registeredMonsterSheet61,urlIndex:61},
+  {id:'spore-snail',action:'hurt',folder:'hurt-main',meta:registeredMonsterSheet62,urlIndex:62},
+  {id:'spore-snail',action:'release',folder:'release-main',meta:registeredMonsterSheet63,urlIndex:63},
+  {id:'stone-crab',action:'attack',folder:'attack-v1',meta:registeredMonsterSheet64,urlIndex:64},
+  {id:'stone-crab',action:'hurt',folder:'hurt-v1',meta:registeredMonsterSheet65,urlIndex:65},
+  {id:'stone-crab',action:'ready',folder:'ready-v1',meta:registeredMonsterSheet66,urlIndex:66},
 ] as const;
 export const registeredBattleUrls = [
   ()=>new URL('../../../../slime-assets/assets/sprites/monsters/registered/ash-fox/attack-v1/sheet.png',import.meta.url).href,
@@ -189,6 +197,10 @@ export const registeredBattleUrls = [
   ()=>new URL('../../../../slime-assets/assets/sprites/monsters/registered/slime/attack-v1/sheet.png',import.meta.url).href,
   ()=>new URL('../../../../slime-assets/assets/sprites/monsters/registered/slime/hurt-v1/sheet.png',import.meta.url).href,
   ()=>new URL('../../../../slime-assets/assets/sprites/monsters/registered/slime/ready-v1/sheet.png',import.meta.url).href,
+  ()=>new URL('../../../../slime-assets/assets/sprites/monsters/registered/spore-snail/attack-main/sheet.png',import.meta.url).href,
+  ()=>new URL('../../../../slime-assets/assets/sprites/monsters/registered/spore-snail/hide-main/sheet.png',import.meta.url).href,
+  ()=>new URL('../../../../slime-assets/assets/sprites/monsters/registered/spore-snail/hurt-main/sheet.png',import.meta.url).href,
+  ()=>new URL('../../../../slime-assets/assets/sprites/monsters/registered/spore-snail/release-main/sheet.png',import.meta.url).href,
   ()=>new URL('../../../../slime-assets/assets/sprites/monsters/registered/stone-crab/attack-v1/sheet.png',import.meta.url).href,
   ()=>new URL('../../../../slime-assets/assets/sprites/monsters/registered/stone-crab/hurt-v1/sheet.png',import.meta.url).href,
   ()=>new URL('../../../../slime-assets/assets/sprites/monsters/registered/stone-crab/ready-v1/sheet.png',import.meta.url).href,
