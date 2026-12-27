@@ -2,9 +2,20 @@ import {hasValidBagAction} from './bag-use-validation.mjs';
 import {hasValidBagGrade, isBagItemKind, validateProductionBagItem} from './production-bag-validation.mjs';
 import {validateTravelerPermitSummary, type TravelerPermitSummary} from './travelerPermits';
 import type { State } from './types';
-import { parseEquipmentInventory, type EquipmentInventoryPage } from './equipment';
+import {LocalizedError} from './notice';
+import { canAcceptEquipmentPage, parseEquipmentInventory, type EquipmentInventoryPage } from './equipment';
 
 export type BagInventoryPage = EquipmentInventoryPage & {bag: NonNullable<State['me']['bag']>; travelerPermitSummary?: TravelerPermitSummary};
+
+const BAG_INVENTORY_CHANGED = 'app.bagChanged';
+
+export function assertBagPageContinuity(previousInventoryPage: BagInventoryPage | null,
+  receivedInventoryPage: BagInventoryPage, requestedEquipmentCursors: readonly string[], preserveInventoryVersion = true) {
+  if (!canAcceptEquipmentPage(previousInventoryPage, receivedInventoryPage, requestedEquipmentCursors, preserveInventoryVersion)) {
+    throw new LocalizedError(BAG_INVENTORY_CHANGED);
+  }
+}
+
 export function parseBagInventory(currentResponseValue: unknown, currentPlayerIdentifier?: string): BagInventoryPage {
   const currentInventoryPage = parseEquipmentInventory(currentResponseValue) as BagInventoryPage;
   const currentBagSummary = currentInventoryPage.bag;

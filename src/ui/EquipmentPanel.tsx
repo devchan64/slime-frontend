@@ -6,12 +6,15 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Client } from '../client/api';
 import {isCommandOutcomeUncertain} from '../client/response';
 import { LocalizedError, noticeText, type Notice } from '../client/notice';
-import { refreshEquipmentSnapshot, compareEquipment, formatEquipmentItemName, LOADOUT_SLOT_NAMES, parseEquipmentInventory, type EquipmentInventoryPage, type EquipmentInstanceEntry, type EquipmentSlotName, type EquipmentLoadoutCommand, type BagEquipmentSelection } from '../client/equipment';
+import {
+  canAcceptEquipmentPage, EQUIPMENT_INVENTORY_CHANGED, refreshEquipmentSnapshot, compareEquipment,
+  formatEquipmentItemName, LOADOUT_SLOT_NAMES, parseEquipmentInventory, type EquipmentInventoryPage,
+  type EquipmentInstanceEntry, type EquipmentSlotName, type EquipmentLoadoutCommand, type BagEquipmentSelection,
+} from '../client/equipment';
 import { useTranslation } from '../i18n';
 import './equipment.css';
 
 const EQUIPMENT_SAVED_NOTICE = 'equipment.saved';
-const EQUIPMENT_INVENTORY_CHANGED = 'equipment.inventoryChanged';
 const EQUIPMENT_SLOT_LABEL_KEYS = {main_hand:'mainHand', body:'body', back:'back', feet:'feet', tool:'tool'} as const;
 
 
@@ -48,7 +51,7 @@ export function EquipmentPanel({gameSessionClient, actionsAreDisabled, playerSta
     if (!equipmentSessionMatches()) return;
     try {
       if (receivedInventoryPage.playerVersion < (gameSessionClient.state?.me.version ?? playerStateVersion)
-          || (preserveInventoryVersion && currentInventoryPage?.playerVersion !== receivedInventoryPage.playerVersion)) {
+          || !canAcceptEquipmentPage(currentInventoryPage, receivedInventoryPage, requestedEquipmentCursors, preserveInventoryVersion)) {
         throw new LocalizedError(EQUIPMENT_INVENTORY_CHANGED);
       }
       setCurrentInventoryPage(receivedInventoryPage);

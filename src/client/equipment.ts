@@ -5,7 +5,7 @@ import {LocalizedError} from './notice';
 import {equipmentInventoryPath} from './equipment-paths.mjs';
 import {EQUIPMENT_SLOT_NAMES,LOADOUT_SLOT_NAMES,isRepairCandidate,parseEquipmentInventory} from './equipment-validation.mjs';
 export {EQUIPMENT_SLOT_NAMES,LOADOUT_SLOT_NAMES,parseEquipmentInventory,formatEquipmentItemName} from './equipment-validation.mjs';
-const EQUIPMENT_INVENTORY_CHANGED = 'equipment.inventoryChanged';
+export const EQUIPMENT_INVENTORY_CHANGED = 'equipment.inventoryChanged';
 const EQUIPMENT_SYNC_FAILED = 'equipment.syncFailed';
 export type EquipmentSlotName = typeof LOADOUT_SLOT_NAMES[number];
 type StoredEquipmentSlot = typeof EQUIPMENT_SLOT_NAMES[number];
@@ -32,15 +32,33 @@ export type EquipmentLoadoutCommand = {
   requestId: string; expectedVersion: number; slot: EquipmentSlotName;
   instanceId: string | null; expectedInstanceVersion: number | null;
 };
+// 뒤로 갈 때는 잘라낸 커서를 제외하므로 방금 떠난 페이지로 다시 전진할 수 있다.
+export function canAcceptEquipmentPage(
+  previousInventoryPage: EquipmentInventoryPage | null,
+  receivedInventoryPage: EquipmentInventoryPage,
+  requestedEquipmentCursors: readonly string[],
+  preserveInventoryVersion: boolean,
+) {
+  const nextPageCursor = receivedInventoryPage.nextCursor;
+  if (nextPageCursor !== null && requestedEquipmentCursors.includes(nextPageCursor)) return false;
+  if (!preserveInventoryVersion) return true;
+  return previousInventoryPage !== null && areEquipmentPagesCompatible(previousInventoryPage, receivedInventoryPage);
+}
+
+// 가방은 앞뒤로 이동하고 장비 목록은 뒤에 덧붙인다. 양쪽 모두 같은 버전의 서로 다른 행만 받는다.
+function areEquipmentPagesCompatible(previousInventoryPage: EquipmentInventoryPage, receivedInventoryPage: EquipmentInventoryPage) {
+  if (previousInventoryPage.playerVersion !== receivedInventoryPage.playerVersion) return false;
+  const previousInstanceIdentifiers = new Set(previousInventoryPage.items.map(currentItemEntry => currentItemEntry.instanceId));
+  return !receivedInventoryPage.items.some(currentItemEntry => previousInstanceIdentifiers.has(currentItemEntry.instanceId));
+}
+
 /** 다른 시점의 장비 상태를 하나의 목록으로 합치지 않는다. */
 export function mergeEquipmentInventoryPages(previousInventoryPage: EquipmentInventoryPage | null,
   receivedInventoryPage: EquipmentInventoryPage, requestedPageCursor?: string): EquipmentInventoryPage {
   if (!requestedPageCursor) return receivedInventoryPage;
   if (!previousInventoryPage || previousInventoryPage.nextCursor !== requestedPageCursor
-      || previousInventoryPage.playerVersion !== receivedInventoryPage.playerVersion)
-    throw new LocalizedError(EQUIPMENT_INVENTORY_CHANGED);
-  const previousInstanceIdentifiers = new Set(previousInventoryPage.items.map(currentItemEntry => currentItemEntry.instanceId));
-  if (receivedInventoryPage.items.some(currentItemEntry => previousInstanceIdentifiers.has(currentItemEntry.instanceId)))
+      || receivedInventoryPage.nextCursor === requestedPageCursor
+      || !areEquipmentPagesCompatible(previousInventoryPage, receivedInventoryPage))
     throw new LocalizedError(EQUIPMENT_INVENTORY_CHANGED);
   return {...receivedInventoryPage, ...(receivedInventoryPage.equipActionPoints?{equipActionPoints:{...previousInventoryPage.equipActionPoints,...receivedInventoryPage.equipActionPoints}}:{}), items:[...previousInventoryPage.items, ...receivedInventoryPage.items]};
 }

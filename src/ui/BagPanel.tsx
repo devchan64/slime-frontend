@@ -13,23 +13,14 @@ import { EquipmentHistory } from './EquipmentHistory';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { State } from '../client/types';
 import type { Client } from '../client/api';
-import { parseBagInventory, type BagInventoryPage } from '../client/bag';
-import { LocalizedError, noticeText, type Notice } from '../client/notice';
+import { assertBagPageContinuity, parseBagInventory, type BagInventoryPage } from '../client/bag';
+import { noticeText, type Notice } from '../client/notice';
 import { useTranslation } from '../i18n';
 
 const BAG_SUPPLIES_PAGE_SIZE = 10;
 const BAG_REFINING_GRADE_KEYS = {low:'app.refiningGradeLow',medium:'app.refiningGradeMedium',high:'app.refiningGradeHigh'} as const;
 
 const BAG_INVENTORY_PATH = GAME_API_PATH.equipment + '?includeRefining=true&includeTravelerPermits=true';
-
-// 다음 페이지를 표시하기 전에 같은 버전인지, 직전 페이지와 장비가 겹치지 않는지 확인한다.
-function assertBagPageContinuity(previousInventoryPage: BagInventoryPage | null, receivedInventoryPage: BagInventoryPage) {
-  if (!previousInventoryPage || receivedInventoryPage.playerVersion !== previousInventoryPage.playerVersion)
-    throw new LocalizedError('app.bagChanged');
-  const previousInstanceIdentifiers = new Set(previousInventoryPage.items.map(currentItemEntry => currentItemEntry.instanceId));
-  if (receivedInventoryPage.items.some(currentItemEntry => previousInstanceIdentifiers.has(currentItemEntry.instanceId)))
-    throw new LocalizedError('app.bagChanged');
-}
 
 export function BagPanel({me, gameSessionClient, actionsAreDisabled = true, submitConsumableUse, openEquipmentLoadout, initialBagSelection}: {
   initialBagSelection?: BagEquipmentSelection | null;
@@ -76,7 +67,7 @@ export function BagPanel({me, gameSessionClient, actionsAreDisabled = true, subm
       const receivedInventoryPage = parseBagInventory(await gameSessionClient.request(BAG_INVENTORY_PATH
         + (afterInstanceIdentifier ? `&after=${encodeURIComponent(afterInstanceIdentifier)}` : '')), currentPlayerIdentifier);
       if (!matchesCurrentRequest()) return;
-      if (preserveInventoryVersion) assertBagPageContinuity(currentInventoryPage, receivedInventoryPage);
+      assertBagPageContinuity(currentInventoryPage, receivedInventoryPage, requestedEquipmentCursors, preserveInventoryVersion);
       const receivedSuppliesPageCount = Math.max(1,Math.ceil(groupBagSupplies(receivedInventoryPage.bag.items).length/BAG_SUPPLIES_PAGE_SIZE));
       setCurrentSuppliesPage(previousSuppliesPageIndex=>Math.min(previousSuppliesPageIndex,receivedSuppliesPageCount-1));
       setCurrentInventoryPage(receivedInventoryPage);

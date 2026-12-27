@@ -162,3 +162,15 @@ test('중량 감점 후 최소 AP를 적용하고 잘못된 하한을 거부한�
   assert.equal(parseEquipmentInventory(page).actionPoints.effectiveMaxAp,1);
   assert.throws(()=>parseEquipmentInventory({...page,actionPoints:{...summary,minimumEffectiveAp:-1}}),/AP/);
 });
+
+test('장비 목록이 요청 커서를 그대로 돌려주면 원본을 보존하고 재요청을 막는다', () => {
+  const previousInventoryPage = createEquipmentResponse();
+  const requestedPageCursor = previousInventoryPage.items[0].instanceId;
+  previousInventoryPage.nextCursor = requestedPageCursor;
+  const receivedInventoryPage = createEquipmentResponse();
+  receivedInventoryPage.items[0].instanceId = '00000000-0000-0000-0000-000000000002';
+  receivedInventoryPage.nextCursor = requestedPageCursor;
+  assert.throws(() => mergeEquipmentInventoryPages(previousInventoryPage, receivedInventoryPage, requestedPageCursor),
+    {key:'equipment.inventoryChanged'});
+  assert.equal(previousInventoryPage.items.length, 1);
+});

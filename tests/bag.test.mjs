@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 const currentModuleBuild = await build({entryPoints:['src/client/bag.ts'],bundle:true,write:false,format:'esm',platform:'node'});
-const {parseBagInventory} = await import(`data:text/javascript;base64,${Buffer.from(currentModuleBuild.outputFiles[0].text).toString('base64')}`);
+const {parseBagInventory, assertBagPageContinuity} = await import(`data:text/javascript;base64,${Buffer.from(currentModuleBuild.outputFiles[0].text).toString('base64')}`);
 function createBagResponse() {
   return {serverTime:100,playerVersion:2,knownEquipmentWeightG:1400,nextCursor:null,slots:{},items:[],bag:{capacityG:20000,knownWeightG:1600,unknownWeightQuantity:3,items:[
     {id:'protein-jelly',kind:'material',quantity:2,nameTranslations:{ko:'젤리',en:'Jelly'},description:'재료',weightG:100},
@@ -200,4 +200,22 @@ test('화면은 소모품의 추가 필드를 허용하고 텍스트 명령은 �
     assert.throws(() => parseBagInventory(currentBagResponse), /소모품/);
     assert.throws(renderTextBag, /가방/);
   }
+});
+
+test('가방은 현재 경로의 순환 커서를 거부하고 뒤로 이동한 뒤에는 다시 전진할 수 있다', () => {
+  const previousInventoryPage = createBagResponse();
+  const receivedInventoryPage = createBagResponse();
+  const activeCursorHistory = ['', 'first', 'second'];
+  receivedInventoryPage.nextCursor = 'first';
+  assert.throws(() => assertBagPageContinuity(previousInventoryPage, receivedInventoryPage, activeCursorHistory),
+    {key:'app.bagChanged'});
+  assert.throws(() => assertBagPageContinuity(null, receivedInventoryPage, activeCursorHistory, false),
+    {key:'app.bagChanged'});
+  assertBagPageContinuity(null, receivedInventoryPage, [''], false);
+  assertBagPageContinuity(previousInventoryPage, receivedInventoryPage, ['']);
+  receivedInventoryPage.nextCursor = null;
+  assertBagPageContinuity(previousInventoryPage, receivedInventoryPage, activeCursorHistory);
+  receivedInventoryPage.playerVersion++;
+  assert.throws(() => assertBagPageContinuity(previousInventoryPage, receivedInventoryPage, activeCursorHistory),
+    {key:'app.bagChanged'});
 });
