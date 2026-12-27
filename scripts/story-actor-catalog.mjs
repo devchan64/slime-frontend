@@ -1,7 +1,7 @@
 import {sheetData} from './animation-ledger.mjs';
 import {readFileSync,writeFileSync} from 'node:fs';
-
-
+import { IDLE_SHEET_ACTION, WALK_SHEET_ACTION, BATTLE_ACTOR_CONTEXT, STORY_ACTOR_CONTEXT } from './actor-sheet-codes.mjs';
+const COMBINED_FIELD_SHEET = 'field';
 
 // 잠금된 원본만 정적 import로 생성한다. 시트와 재생 설정은 별도로 유지한다.
 export function storyActorModule(registeredAssetFiles,assetRepositoryRoot,walkOnlyActors={},currentStoryProfiles=new Map(),currentSourceProfiles=new Map(),readSheet=sheetData) {
@@ -10,14 +10,21 @@ export function storyActorModule(registeredAssetFiles,assetRepositoryRoot,walkOn
   const paths=new Map();
   function register(prefix,actorId,action){
     const match=prefix.match(/^assets\/characters\/([a-z][a-z0-9_-]{0,63})\/animations\/(field|idle|walk)\/\2(-cycle)?-(?:main|v[1-9]\d*)$/);
-    if(!match||(match[3]&&match[2]!=='walk')||match[1]!==actorId||!(match[2]===action||match[2]==='field'||(match[2]==='walk'&&action==='idle')))throw Error('필드 배우 경로 오류 '+prefix);
+    if (!match || match[1] !== actorId) throw Error('필드 배우 경로 오류 '+prefix);
+    const [, , currentSheetType, walkCycleSuffix] = match;
+    const permitsRequestedAction = currentSheetType === action
+      || currentSheetType === COMBINED_FIELD_SHEET
+      || (currentSheetType === WALK_SHEET_ACTION && action === IDLE_SHEET_ACTION);
+    if (!permitsRequestedAction || (walkCycleSuffix && currentSheetType !== WALK_SHEET_ACTION)) {
+      throw Error('필드 배우 경로 오류 '+prefix);
+    }
     if(!paths.has(actorId))paths.set(actorId,new Map());
     const actions=paths.get(actorId);
     if(actions.has(action)&&actions.get(action)!==prefix)throw Error('필드 배우 동작 중복 '+actorId+'/'+action);
     actions.set(action,prefix);
   }
   for(const binding of currentStoryProfiles.values()){
-    if(binding.context==='story')register(binding.sheetPrefix,binding.actorId,binding.action);
+    if(binding.context===STORY_ACTOR_CONTEXT)register(binding.sheetPrefix,binding.actorId,binding.action);
   }
   if(!currentStoryProfiles.size){
     for(const path of registeredAssetHashes.keys()){
@@ -35,11 +42,11 @@ export function storyActorModule(registeredAssetFiles,assetRepositoryRoot,walkOn
     let actorDisplayName;
     const selected=paths.get(registeredActorId);
     // 통합 시트를 먼저 읽고 교체된 개별 동작을 나중에 적용한다.
-    for(const currentSheetType of ['field','idle','walk']){
+    for(const currentSheetType of [COMBINED_FIELD_SHEET,IDLE_SHEET_ACTION,WALK_SHEET_ACTION]){
       const currentSheetRoot=actorAnimationRoot+currentSheetType+'/';
       const currentSheetPrefix=[...selected.values()].find(prefix=>prefix.startsWith(currentSheetRoot));
       if(!currentSheetPrefix)continue;
-      const combined=currentSheetType==='field';
+      const combined=currentSheetType===COMBINED_FIELD_SHEET;
       for(const requiredAssetPath of [currentSheetPrefix+'.png',currentSheetPrefix+'.animation.json'])
         if(!registeredAssetHashes.has(requiredAssetPath))throw Error('필드 배우 잠금 누락 '+requiredAssetPath);
       const actorSourceProfile=currentSourceProfiles.get(currentSheetPrefix);
@@ -53,7 +60,7 @@ export function storyActorModule(registeredAssetFiles,assetRepositoryRoot,walkOn
         if(actorSourceProfile.actorId!==registeredActorId)throw Error('필드 배우 ID 불일치 '+registeredActorId);
         actorDisplayName=actorSourceProfile.displayName;
       }
-      for(const currentActionName of combined?['idle','walk']:[currentSheetType]){
+      for(const currentActionName of combined?[IDLE_SHEET_ACTION,WALK_SHEET_ACTION]:[currentSheetType]){
         const selectedStoryBinding=currentStoryProfiles.get(currentSheetPrefix+'/'+currentActionName);
         if(selectedStoryBinding){
           actorDisplayName=selectedStoryBinding.name;
@@ -69,7 +76,7 @@ export function storyActorModule(registeredAssetFiles,assetRepositoryRoot,walkOn
       const sheetImportName=currentSheetType+'Sheet'+generatedActorEntries.length;
       generatedImportLines.push(`const ${sheetImportName}=sheets['${currentSheetPrefix}.animation.json'];`);
       let stationaryFrameIndex=null;
-      if(currentSheetType==='walk'&&!actorSheetEntries.length){
+      if(currentSheetType===WALK_SHEET_ACTION&&!actorSheetEntries.length){
         const walkOnlyProfile=walkOnlyActors[registeredActorId];
         actorDisplayName=walkOnlyProfile?.display_name;
         stationaryFrameIndex=walkOnlyProfile?.idle_frame;
@@ -103,10 +110,10 @@ function updateCatalog(output,source,check,message){
 // 대기와 걷기는 스토리와 같은 카탈로그에서 읽고 전투 준비와 공격을 추가한다.
 export function prepareCompanionBattleCatalog(ledger,output,check){
   const bindings=[...ledger.stories.values()];
-  const battleActionBindings=bindings.filter(entry=>entry.context==='battle'&&['ready','attack','hurt'].includes(entry.action));
+  const battleActionBindings=bindings.filter(entry=>entry.context===BATTLE_ACTOR_CONTEXT&&['ready','attack','hurt'].includes(entry.action));
   const lines=["// prepare:sprite-assets로 생성한 동료 전투 시트", "import {sheets} from './ledger.generated';",'export const companionBattleCatalog = ['];
   for(const actorId of [...new Set(battleActionBindings.map(entry=>entry.actorId))].sort()){
-    const idle=bindings.find(entry=>entry.actorId===actorId&&entry.context==='story'&&entry.action==='idle');
+    const idle=bindings.find(entry=>entry.actorId===actorId&&entry.context===STORY_ACTOR_CONTEXT&&entry.action===IDLE_SHEET_ACTION);
     if(!idle||!['down_left','down_right'].includes(idle.direction))throw Error('동료 전투 대기 누락 또는 방향 오류 '+actorId);
     lines.push('  {actorId:'+JSON.stringify(actorId)+',direction:'+JSON.stringify(idle.direction)+' as const,');
     const registeredBattleActions=new Set();

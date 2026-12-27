@@ -8,6 +8,8 @@ import { ServerResponse } from "node:http";
 import { join } from "node:path";
 import { defineConfig, type Plugin, type ProxyOptions } from "vite";
 import { fileURLToPath } from "node:url";
+const COMMUNITY_BUILD_MODE = 'community';
+
 const SHARED_ASSET_ROOT = fileURLToPath(new URL("../slime-assets/assets", import.meta.url));
 const FRONTEND_PROJECT_ROOT = fileURLToPath(new URL(".", import.meta.url));
 // 관리 게이트웨이는 재기동 ID만 기록한다. Vite가 자신의 연결을 직접 정리한다.
@@ -16,7 +18,7 @@ function reviewRestartPlugin(): Plugin {
     name: 'slime-review-restart',
     apply: 'serve',
     configureServer(server) {
-      if (server.config.mode === 'community' || !server.httpServer) return;
+      if (server.config.mode === COMMUNITY_BUILD_MODE || !server.httpServer) return;
       const directory = join(FRONTEND_PROJECT_ROOT, '.local');
       const request = join(directory, 'review-restart.request');
       mkdirSync(directory, {recursive: true});

@@ -7,6 +7,9 @@ import {rmdirSync, rmSync, readFileSync, writeFileSync, mkdirSync, mkdtempSync, 
 import {resolve as resolveReviewPath, relative as relativeReviewPath} from 'node:path';
 import {createHash as createReviewHash} from 'node:crypto';
 import {parseDocument as parseYamlDocument} from 'yaml';
+import { UI_REVIEW_MANIFEST_KIND } from './review-manifest-kind.mjs';
+const DIRTY_SOURCE_FLAG = 'true';
+
 
 const reviewProjectRoot=process.cwd();
 const reviewStartedTime=new Date().toISOString();
@@ -37,7 +40,7 @@ if(!/^[a-f0-9]{40}$/.test(reviewSourceCommit??''))throw new Error('검수 빌드
 const currentBattleEntry=currentReviewBuild.output.find(currentOutputChunk=>currentOutputChunk.type==='chunk'&&currentOutputChunk.facadeModuleId===resolveReviewPath('review/battlefield-native.ts'));
 if(!currentBattleEntry)throw new Error('전투필드 직접 마운트 모듈이 없습니다.');
 writeFileSync(resolveReviewPath(reviewOutputRoot,'assets/story-director.js'),readFileSync(resolveReviewPath('src/game/storyDirector.mjs')));
-const reviewManifestValue={schemaVersion:2,componentModules:{'battlefield-layout':currentBattleEntry.fileName},kind:'slime-ui-review',sourceCommit:reviewSourceCommit,sourceDirty:process.env.UI_REVIEW_SOURCE_DIRTY==='true',createdAt:reviewStartedTime,pages:reviewCatalogValue.pages,files:collectReviewFiles(reviewOutputRoot)};
+const reviewManifestValue={schemaVersion:2,componentModules:{'battlefield-layout':currentBattleEntry.fileName},kind:UI_REVIEW_MANIFEST_KIND,sourceCommit:reviewSourceCommit,sourceDirty:process.env.UI_REVIEW_SOURCE_DIRTY===DIRTY_SOURCE_FLAG,createdAt:reviewStartedTime,pages:reviewCatalogValue.pages,files:collectReviewFiles(reviewOutputRoot)};
 const matchingReviewBundle=findMatchingReviewBundle(resolveReviewPath('.tmp'),reviewManifestValue);
 if(matchingReviewBundle){
  // 이번 실행에서 만든 미게시 빌드만 폐기한다.

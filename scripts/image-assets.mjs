@@ -1,12 +1,14 @@
 import { readFileSync, readdirSync, lstatSync, existsSync } from 'node:fs';
 import { resolve, relative, extname, isAbsolute } from 'node:path';
 import { parseDocument } from 'yaml';
+const PUBLIC_IMAGE_AREA = 'public';
+
 const EXTENSIONS = new Set(['.png', '.webp', '.jpg', '.jpeg', '.svg', '.gif', '.ico', '.bmp', '.tif', '.tiff', '.avif', '.apng']);
 const ID = /^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$/;
 function exact(value, keys, label) {
   if (!value || typeof value !== 'object' || Array.isArray(value) || Object.keys(value).sort().join() !== [...keys].sort().join()) throw new Error(`${label}: 필수 필드·알 수 없는 필드를 확인하세요.`);
 }
-export function validateImages(root, areas = ['src', 'public']) {
+export function validateImages(root, areas = ['src', PUBLIC_IMAGE_AREA]) {
   const document = parseDocument(readFileSync(resolve(root, 'image-assets.yaml'), 'utf8'), { uniqueKeys: true });
   if (document.errors.length) throw new Error(document.errors[0].message);
   const registry = document.toJS({ maxAliasCount: 0 });
@@ -34,7 +36,7 @@ export function validateImages(root, areas = ['src', 'public']) {
   }
   for (const area of areas) {
     const directory = resolve(root, area);
-    if (area === 'public' && !existsSync(directory)) continue;
+    if (area === PUBLIC_IMAGE_AREA && !existsSync(directory)) continue;
     walk(directory);
   }
   for (const currentImagePath of paths) {

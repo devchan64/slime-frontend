@@ -1,6 +1,9 @@
 import {sheetData} from './animation-ledger.mjs';
 import {resolve} from 'node:path';
 import {writeActorCatalog} from './actor-registration.mjs';
+import { IDLE_SHEET_ACTION, WALK_SHEET_ACTION, BATTLE_ACTOR_CONTEXT, FIELD_ACTOR_CONTEXT } from './actor-sheet-codes.mjs';
+const BATTLE_IDLE_FOLDER = 'idle-battle';
+
 
 const monsterSheetPattern=/^assets\/sprites\/monsters\/registered\/([a-z][a-z0-9-]*)\/(idle(?:-battle)?|ready|attack|hurt|hide|release|walk)-(main|v[1-9]\d*)\/sheet\.(animation\.json|png)$/;
 
@@ -19,7 +22,7 @@ export function monsterActorModules(registeredAssetFiles,assetRepositoryRoot,act
   }
   for(const currentSheetPath of [...registeredSheetPaths].sort()){
     const [,currentMonsterId,folderAction,currentSheetVersion]=monsterSheetPattern.exec(currentSheetPath+'.png');
-    const currentActionName=folderAction==='idle-battle'?'idle':folderAction;
+    const currentActionName=folderAction===BATTLE_IDLE_FOLDER?IDLE_SHEET_ACTION:folderAction;
     const folder=folderAction+'-'+currentSheetVersion;
     if(['human','human-rest','constructor'].includes(currentMonsterId)||currentMonsterId.endsWith('-combat'))throw Error('예약된 개체 ID '+currentMonsterId);
     for(const requiredSheetSuffix of ['.png','.animation.json'])
@@ -30,13 +33,13 @@ export function monsterActorModules(registeredAssetFiles,assetRepositoryRoot,act
       currentSheetMetadata.version.split('.')[0]!==currentSheetVersion||currentSheetClip?.action!==currentActionName||
       currentSheetMetadata.clips.length!==1||!currentSheetClip.frames.length||!['down_left','down_right'].includes(currentSheetClip.direction))
       throw Error('몬스터 시트 등록 오류 '+currentSheetPath);
-    const combatIdleVariant=currentActionName==='idle'&&actorSettingsData.combat_idle[currentMonsterId]===folder;
+    const combatIdleVariant=currentActionName===IDLE_SHEET_ACTION&&actorSettingsData.combat_idle[currentMonsterId]===folder;
     const currentActorKey=currentMonsterId+(combatIdleVariant?'-combat':'');
-    if(currentActionName==='idle')actorArtworkDirections[currentActorKey]=currentSheetClip.direction;
+    if(currentActionName===IDLE_SHEET_ACTION)actorArtworkDirections[currentActorKey]=currentSheetClip.direction;
     const currentSlotKey=currentActorKey+'/'+currentActionName;
     if(registeredActorSlots.has(currentSlotKey))throw Error('몬스터 동작 중복 '+currentSlotKey);
     registeredActorSlots.set(currentSlotKey,currentSheetClip.direction);
-    const currentModuleName=['idle','walk'].includes(currentActionName)?'field':'battle';
+    const currentModuleName=[IDLE_SHEET_ACTION,WALK_SHEET_ACTION].includes(currentActionName)?FIELD_ACTOR_CONTEXT:BATTLE_ACTOR_CONTEXT;
     const currentSheetImport='registeredMonsterSheet'+generatedModuleLines[currentModuleName].length;
     const currentSheetBase='../../../../slime-assets/'+currentSheetPath;
     generatedModuleLines[currentModuleName].push(`const ${currentSheetImport}=sheets['${currentSheetPath}.animation.json'];`);
@@ -65,10 +68,10 @@ export function monsterActorModules(registeredAssetFiles,assetRepositoryRoot,act
     if(!/\/(ready|attack|hurt|hide|release)-(?:main|v\d+)$/.test(currentScaleKey)||!registeredSheetPaths.has('assets/sprites/monsters/registered/'+currentScaleKey+'/sheet')||!Number.isFinite(currentScaleRatio)||currentScaleRatio<=0)
       throw Error('전투 배율 등록 오류 '+currentScaleKey);
   const generatedModuleSources={};
-  for(const currentModuleName of ['field','battle']){
+  for(const currentModuleName of [FIELD_ACTOR_CONTEXT,BATTLE_ACTOR_CONTEXT]){
     generatedModuleSources[currentModuleName]=["import {sheets} from './ledger.generated';",...generatedModuleLines[currentModuleName],
       'export const registeredMonsterSheets = [',...generatedActorEntries[currentModuleName],'] as const;',
-      currentModuleName==='battle'?'export const registeredBattleUrls = [':'export const registeredFieldUrls = [',
+      currentModuleName===BATTLE_ACTOR_CONTEXT?'export const registeredBattleUrls = [':'export const registeredFieldUrls = [',
       ...imageUrls[currentModuleName],'] as const;',''].join('\n');
   }
   generatedModuleSources.settings='export const actorArtworkDirections:Record<string,"down_left"|"down_right"> = '+JSON.stringify(actorArtworkDirections)+';\n'+

@@ -3,6 +3,8 @@ import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
 import {parseDocument} from 'yaml';
+import { RETIRED_ASSET_STATUS } from './map-asset-codes.mjs';
+
 
 const MUSIC_DIRECTORY = 'assets/audio/bgm/';
 const MUSIC_FILENAME = /^[a-z0-9-]+\.mp3$/;
@@ -33,7 +35,7 @@ export function createMapMusicPlugin() {
   const loadedMusicModules = new Map();
   function activeMusicEntries() {
     return assetCatalog(REGISTERED_ASSET_ROOT).assets.filter(entry =>
-      entry.managementId.startsWith('audio.bgm.') && entry.source.lifecycle_status !== 'retired');
+      entry.managementId.startsWith('audio.bgm.') && entry.source.lifecycle_status !== RETIRED_ASSET_STATUS);
   }
   function musicRegistrySignature(currentRegistryEntries) {
     return JSON.stringify(currentRegistryEntries

@@ -7,6 +7,8 @@ import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
 import { parseDocument } from 'yaml';
 import { createBillboardCategoryMap, readPngSourceDimensions, validateMapSpriteDimensions } from './map-sprite-dimensions.mjs';
+import { MAP_ASSET_REPOSITORY, RETIRED_ASSET_STATUS } from './map-asset-codes.mjs';
+
 
 const frontendRootDirectory = fileURLToPath(new URL('../', import.meta.url));
 const interfaceAssetsSelected = process.argv.includes('--ui');
@@ -20,7 +22,7 @@ const allowedSourcePattern = interfaceAssetsSelected ? /^assets\/ui\/[\w./-]+$/ 
 const assetLockDocument = parseDocument(readFileSync(resolve(frontendRootDirectory, selectedLockFilename), 'utf8'), { uniqueKeys: true });
 if (assetLockDocument.errors.length) throw assetLockDocument.errors[0];
 const assetLockRecord = assetLockDocument.toJS();
-if (assetLockRecord.schema_version !== 1 || assetLockRecord.repository !== 'slime-assets' || !Array.isArray(assetLockRecord.files)
+if (assetLockRecord.schema_version !== 1 || assetLockRecord.repository !== MAP_ASSET_REPOSITORY || !Array.isArray(assetLockRecord.files)
     || Object.keys(assetLockRecord).sort().join() !== 'files,repository,schema_version') throw new Error('에셋 잠금 파일 계약 오류');
 const assetRepositoryDirectory = resolve(frontendRootDirectory, '../slime-assets');
 const assetRegistryRecord = assetCatalog(assetRepositoryDirectory);
@@ -49,7 +51,7 @@ for (const currentAssetRecord of assetLockRecord.files) {
       || !/^[a-f0-9]{64}$/.test(currentAssetRecord.sha256) || registeredAssetPaths.has(currentAssetRecord.path)) throw new Error('에셋 항목 계약 오류');
   registeredAssetPaths.add(currentAssetRecord.path);
   const currentRegistryAsset = registeredSourceAssets.get(currentAssetRecord.source_path);
-  if (spriteAssetsSelected && currentRegistryAsset?.source?.lifecycle_status === 'retired') throw Error(`폐기된 스프라이트 잠금: ${currentRegistryAsset.path}`);
+  if (spriteAssetsSelected && currentRegistryAsset?.source?.lifecycle_status === RETIRED_ASSET_STATUS) throw Error(`폐기된 스프라이트 잠금: ${currentRegistryAsset.path}`);
   const currentSourceBytes = readAsset(assetRepositoryDirectory,currentAssetRecord.source_path,currentAssetRecord.sha256);
   const currentAssetDigest = createHash('sha256').update(currentSourceBytes).digest('hex');
   if (currentAssetDigest !== currentAssetRecord.sha256) throw new Error(`slime-assets 원본 해시 불일치: ${currentAssetRecord.path}`);
@@ -76,9 +78,9 @@ if (spriteAssetsSelected) {
   for (const currentRegistryAsset of registeredSourceAssets.values()) {
     if (typeof currentRegistryAsset.path !== 'string' || !/\.png$/.test(currentRegistryAsset.path) || !(currentRegistryAsset.path.startsWith('assets/billboards/') || currentRegistryAsset.path.startsWith('assets/buildings/'))) continue;
     const canonicalPath = currentRegistryAsset.source?.canonical_path;
-    if (canonicalPath && currentRegistryAsset.source.lifecycle_status === 'retired') {
+    if (canonicalPath && currentRegistryAsset.source.lifecycle_status === RETIRED_ASSET_STATUS) {
       const active = registeredSourceAssets.get(canonicalPath);
-      if (!active || active.source.lifecycle_status === 'retired' || !['main','v1'].includes(active.version)
+      if (!active || active.source.lifecycle_status === RETIRED_ASSET_STATUS || !['main','v1'].includes(active.version)
           || active.sha256 !== currentRegistryAsset.sha256 || lockedSources.get(canonicalPath) !== active.sha256
           || active.width !== currentRegistryAsset.width || active.height !== currentRegistryAsset.height) {
         throw new Error(`보관된 스프라이트와 채택본 등록·잠금 불일치: ${currentRegistryAsset.path}`);

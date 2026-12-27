@@ -3,6 +3,12 @@ import {readAsset} from './animation-ledger.mjs';
 import {createHash} from 'node:crypto';
 import {readFileSync,realpathSync,writeFileSync} from 'node:fs';
 import {resolve} from 'node:path';
+import { IDLE_SHEET_ACTION, BATTLE_ACTOR_CONTEXT, FIELD_ACTOR_CONTEXT } from './actor-sheet-codes.mjs';
+const COMPANION_PROFILE_KIND = 'companion';
+const PLAYER_PROFILE_KIND = 'player';
+const GARAM_PROFILE_ID = 'garam';
+const MONSTER_PROFILE_KIND = 'monster';
+
 
 const monsterBattleActions = new Set(['ready','attack','hurt','hide','release']);
 
@@ -37,7 +43,7 @@ export function loadActorLedger(assetRepositoryRoot,registeredAssetFiles,checkEx
     if(hashLedgerBytes(currentFileBytes)!==currentFileHash)throw Error('캐릭터 원장 손상 '+currentFileName);
     const currentActorDocument=parse(currentFileBytes.toString('utf8'),{uniqueKeys:true,maxAliasCount:0});
     const currentProfiles=currentActorDocument.sprite_profiles.rows;
-    if(currentProfiles.length!==1||(currentProfiles[0][1]==='companion' && currentProfiles[0][0].length>64)||currentFileName!=='actors/'+currentProfiles[0][1]+'-'+currentProfiles[0][0]+'.yaml')
+    if(currentProfiles.length!==1||(currentProfiles[0][1]===COMPANION_PROFILE_KIND && currentProfiles[0][0].length>64)||currentFileName!=='actors/'+currentProfiles[0][1]+'-'+currentProfiles[0][0]+'.yaml')
       throw Error('캐릭터 원장 소유자 오류 '+currentFileName);
     const [actorProfileId,actorProfileKind,,,,actorHeightPercent]=currentProfiles[0];
     if(currentActorDocument.sprite_profiles.columns.join(' ')!=='profile_id actor_kind display_name artwork_direction retired height_percent'
@@ -49,7 +55,7 @@ export function loadActorLedger(assetRepositoryRoot,registeredAssetFiles,checkEx
         throw Error('캐릭터 키 비율 오류 '+actorProfileId);
       actorHeightPercentages.set(actorProfileId,actorHeightPercent);
     }
-    if(actorProfileKind==='player' && actorProfileId==='garam' && actorHeightPercent!==100)
+    if(actorProfileKind===PLAYER_PROFILE_KIND && actorProfileId===GARAM_PROFILE_ID && actorHeightPercent!==100)
       throw Error('가람 기준 비율 오류');
     currentActorDocuments.push(currentActorDocument);
   }
@@ -119,25 +125,25 @@ export function loadActorLedger(assetRepositoryRoot,registeredAssetFiles,checkEx
       if(marker.clipId!==id||marker.frameIndex!==index||marker.type!==type)throw Error('시트 마커 불일치 '+animationId);
     }
     for(const selectedPath of [metadataPath,sheetPrefix+'.png'])currentSelectedPaths.add(selectedPath);
-    if(context==='field')requireCommonSetting(currentFieldSettings,'fps',fps);
-    if(kind==='player'){
+    if(context===FIELD_ACTOR_CONTEXT)requireCommonSetting(currentFieldSettings,'fps',fps);
+    if(kind===PLAYER_PROFILE_KIND){
       requireCommonSetting(currentPlayerProfile,'character',actorId);
       requireCommonSetting(currentPlayerProfile,'outfit',sheetPrefix.split('/')[4]);
       currentPlayerProfile.artwork=direction;
       if(!action.startsWith('rest-'))currentPlayerProfile.sheets[action]=sheetPrefix.split('/').slice(5).join('/');
-    }else if(kind==='monster'){
+    }else if(kind===MONSTER_PROFILE_KIND){
       const currentVersionFolder=sheetPrefix.split('/').at(-2);
-      if(context==='battle' && monsterBattleActions.has(action))combatReferenceHeights[actorId+'/'+action]=Number(height);
-      if(context==='battle' && monsterBattleActions.has(action) && sourceMetadata.bodyReference){
+      if(context===BATTLE_ACTOR_CONTEXT && monsterBattleActions.has(action))combatReferenceHeights[actorId+'/'+action]=Number(height);
+      if(context===BATTLE_ACTOR_CONTEXT && monsterBattleActions.has(action) && sourceMetadata.bodyReference){
         const {frameId,headY}=sourceMetadata.bodyReference;
         const anchorY=sheetData.frames.find(frame=>frame.frameId===frameId)?.anchor.y;
         if(!Number.isFinite(headY)||headY<0||!Number.isFinite(anchorY)||anchorY<=headY)
           throw Error('전투 머리 기준과 앵커 오류 '+animationId);
         combatGuideHeights[actorId+'/'+currentVersionFolder]=anchorY-headY;
       }
-      if(context==='battle'&&action==='idle')currentActorSettings.combat_idle[actorId]=currentVersionFolder;
+      if(context===BATTLE_ACTOR_CONTEXT&&action===IDLE_SHEET_ACTION)currentActorSettings.combat_idle[actorId]=currentVersionFolder;
       if(Number(scale)!==1)currentActorSettings.battle_scale[actorId+'/'+currentVersionFolder]=Number(scale);
-      if(context==='field')requireCommonSetting(currentFieldSettings,'monster_height_ratio',Number(height)/sheetFrames[0][7]);
+      if(context===FIELD_ACTOR_CONTEXT)requireCommonSetting(currentFieldSettings,'monster_height_ratio',Number(height)/sheetFrames[0][7]);
     }else{
       if(fixedFrame!==null)currentActorSettings.walk_only[actorId]={display_name:name,idle_frame:fixedFrame};
       currentStoryProfiles.set(sheetPrefix+'/'+action,{name,direction,fps,bodyHeight:Number(height),actorId,context,action,clipId,sheetPrefix});

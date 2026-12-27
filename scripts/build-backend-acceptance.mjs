@@ -6,6 +6,9 @@ import {createHash} from 'node:crypto';
 import {resolve,dirname} from 'node:path';
 
 import {browserTargets,nodeTargets,configureBrowser,browserDefinitions,sourceMetadata} from './acceptance-extension.mjs';
+const FAILED_BUILD_STATUS = 'FAILED';
+const SPLIT_SERVICE_TARGET = 'split-service';
+
 
 const ACCEPTANCE_BROWSER_TARGETS=[
  ...browserTargets,
@@ -15,7 +18,7 @@ const ACCEPTANCE_BROWSER_TARGETS=[
  ['parcel','SLIME_PARCEL_BROWSER_BUNDLE'],
  ['skill-card','SLIME_SKILL_CARD_BROWSER_BUNDLE'],
  ['refining','SLIME_PROCESSING_BROWSER_BUNDLE'],
- ['split-service','SLIME_SPLIT_BROWSER_BUNDLE'],
+ [SPLIT_SERVICE_TARGET,'SLIME_SPLIT_BROWSER_BUNDLE'],
  ['traveler-barter','SLIME_TRAVELER_BROWSER_BUNDLE'],
  ['production','SLIME_PRODUCTION_BROWSER_BUNDLE'],
  ['refining-mission','SLIME_MISSION_BROWSER_BUNDLE'],
@@ -26,7 +29,7 @@ const ACCEPTANCE_NODE_TARGETS=[
  ['src/client/accountRewards.ts','account-rewards.mjs',['SLIME_ACCOUNT_REWARD_CLIENT_BUNDLE']],
 ];
 const ACCEPTANCE_BROWSER_FIXTURES=Object.fromEntries([
- ...ACCEPTANCE_BROWSER_TARGETS.map(([currentTargetName])=>[currentTargetName,`tests/fixtures/${currentTargetName}-live-browser.${currentTargetName==='split-service'?'ts':'tsx'}`]),
+ ...ACCEPTANCE_BROWSER_TARGETS.map(([currentTargetName])=>[currentTargetName,`tests/fixtures/${currentTargetName}-live-browser.${currentTargetName===SPLIT_SERVICE_TARGET?'ts':'tsx'}`]),
 ]);
 const ACCEPTANCE_LOCALE_EXPRESSION="import.meta.glob('./locales/*/*.yaml', { query: '?raw', import: 'default', eager: true })";
 const currentCommandArguments=process.argv.slice(2);
@@ -62,7 +65,7 @@ async function executeBrowserBuilder(currentBuilderName,currentArtifactPath){
   currentLocaleSources[`./locales/${currentLocaleName}/${currentFileName}`]=await readFile(`src/i18n/locales/${currentLocaleName}/${currentFileName}`,'utf8');
  }
  const currentBuildDefinitions={...browserDefinitions(currentBuilderName),'import.meta.env.VITE_API_BASE_URL':'""','import.meta.env.VITE_IDENTITY_API_BASE_URL':'undefined'};
- if(currentBuilderName==='split-service')Object.assign(currentBuildDefinitions,{
+ if(currentBuilderName===SPLIT_SERVICE_TARGET)Object.assign(currentBuildDefinitions,{
   'import.meta.env.VITE_API_BASE_URL':'globalThis.__SLIME_SPLIT_CONTEXT__.gameOrigin',
   'import.meta.env.DEV':'false',
   'import.meta.env.VITE_LOCAL_TEST_LOGIN':'undefined',
@@ -108,7 +111,7 @@ try{
  await writeFile(resolve(currentOutputRoot,'manifest.json'),JSON.stringify(currentManifestRecord,null,2)+'\n');
  currentBuildResult={status:'PASSED',manifest:resolve(currentOutputRoot,'manifest.json'),artifactCount:currentManifestArtifacts.length};
 }catch(currentBuildError){
- currentBuildResult={status:'FAILED',stage:currentBuildStage,error:String(currentBuildError)};
+ currentBuildResult={status:FAILED_BUILD_STATUS,stage:currentBuildStage,error:String(currentBuildError)};
  await writeAcceptanceTrace('error',currentBuildError.stack||String(currentBuildError));
  process.exitCode=1;
 }finally{
@@ -116,5 +119,5 @@ try{
  await writeFile(resolve(currentOutputRoot,'result.json'),JSON.stringify(currentBuildResult,null,2)+'\n');
  await writeAcceptanceTrace('finish',JSON.stringify(currentBuildResult));
  console.log(`검사 번들 생성 ${currentBuildResult.status}: ${currentOutputRoot}`);
- if(currentBuildResult.status==='FAILED')console.error((await readFile(currentLogPath,'utf8')).slice(-8192));
+ if(currentBuildResult.status===FAILED_BUILD_STATUS)console.error((await readFile(currentLogPath,'utf8')).slice(-8192));
 }

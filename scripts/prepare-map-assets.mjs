@@ -12,6 +12,8 @@ import { resolve, sep } from 'node:path';
 import { HUMAN_BODY_HEIGHT } from '@slime/engine/core';
 import { parseDocument } from 'yaml';
 import { createBillboardCategoryMap, readPngSourceDimensions, validateMapSpriteDimensions } from './map-sprite-dimensions.mjs';
+import { MAP_ASSET_REPOSITORY, RETIRED_ASSET_STATUS } from './map-asset-codes.mjs';
+
 
 const frontendRootDirectory = fileURLToPath(new URL('../', import.meta.url));
 const interfaceAssetsSelected = process.argv.includes('--ui');
@@ -33,7 +35,7 @@ try {
   const assetRegistryRecord = assetCatalog(assetRepositoryDirectory);
   const assetLockRecord = readUniqueDocument(resolve(frontendRootDirectory, selectedLockFilename));
   if (assetRegistryRecord.schema_version !== 1 || Object.keys(assetRegistryRecord).sort().join() !== 'assets,schema_version' || !Array.isArray(assetRegistryRecord.assets)) throw Error('에셋 등록부 계약 오류');
-  if (assetLockRecord.schema_version !== 1 || assetLockRecord.repository !== 'slime-assets' || Object.keys(assetLockRecord).sort().join() !== 'files,repository,schema_version' || !Array.isArray(assetLockRecord.files)) throw Error('에셋 잠금 계약 오류');
+  if (assetLockRecord.schema_version !== 1 || assetLockRecord.repository !== MAP_ASSET_REPOSITORY || Object.keys(assetLockRecord).sort().join() !== 'files,repository,schema_version' || !Array.isArray(assetLockRecord.files)) throw Error('에셋 잠금 계약 오류');
   const registeredSourcePaths = new Map();
   const registeredVersionPairs = new Set();
   const allowedRegistryFields = new Set(['managementId', 'version', 'path', 'sha256', 'source', 'frontend_path', 'name', 'width', 'height', 'license']);
@@ -77,7 +79,7 @@ try {
     if (!currentLockRecord || Object.keys(currentLockRecord).sort().join() !== 'path,sha256,source_path' || typeof currentLockRecord.path !== 'string' || typeof currentLockRecord.source_path !== 'string' || !allowedTargetPattern.test(currentLockRecord.path) || !allowedSourcePattern.test(currentLockRecord.source_path) || currentLockRecord.path.split('/').includes('..') || currentLockRecord.source_path.split('/').includes('..') || !/^[a-f0-9]{64}$/.test(currentLockRecord.sha256) || registeredTargetPaths.has(currentLockRecord.path)) throw Error('에셋 잠금 항목 오류');
     registeredTargetPaths.add(currentLockRecord.path);
     const currentRegistryRecord = registeredSourcePaths.get(currentLockRecord.source_path);
-    if (spriteAssetsSelected && currentRegistryRecord?.source?.lifecycle_status === 'retired') throw Error(`폐기된 스프라이트 잠금: ${currentRegistryRecord.path}`);
+    if (spriteAssetsSelected && currentRegistryRecord?.source?.lifecycle_status === RETIRED_ASSET_STATUS) throw Error(`폐기된 스프라이트 잠금: ${currentRegistryRecord.path}`);
     if (!currentRegistryRecord || currentRegistryRecord.sha256 !== currentLockRecord.sha256) throw Error(`에셋 등록·잠금 불일치: ${currentLockRecord.source_path}`);
     const currentSourcePath = currentLockRecord.source_path.endsWith('.animation.json') ? resolve(assetRepositoryDirectory,currentLockRecord.source_path) : realpathSync(resolve(assetRepositoryDirectory, currentLockRecord.source_path));
     const currentSourceDirectory = spriteAssetsSelected && currentLockRecord.source_path === 'assets/maps/sprite-display-properties.yaml' ? 'assets/maps' : spriteAssetsSelected && currentLockRecord.source_path.startsWith('assets/buildings/') ? 'assets/buildings' : spriteAssetsSelected && currentLockRecord.source_path.startsWith('assets/billboards/') ? 'assets/billboards' : spriteAssetsSelected && currentLockRecord.source_path.startsWith('assets/characters/') ? 'assets/characters' : !interfaceAssetsSelected && !spriteAssetsSelected && currentLockRecord.source_path.startsWith('assets/backgrounds/') ? 'assets/backgrounds' : selectedSourceDirectory;
@@ -104,7 +106,7 @@ try {
     generateSheets(frontendRootDirectory,currentActorLedger.sources,currentActorLedger.actorHeightPercentages);
     for (const currentRegistryRecord of registeredSourcePaths.values()) {
       // 폐기 원본은 이력 보존 대상이며 활성 스프라이트 해상도 검증에서 제외한다.
-      if (currentRegistryRecord.source.lifecycle_status === 'retired') continue;
+      if (currentRegistryRecord.source.lifecycle_status === RETIRED_ASSET_STATUS) continue;
       if (typeof currentRegistryRecord.path !== 'string' || !/\.png$/.test(currentRegistryRecord.path) || !(currentRegistryRecord.path.startsWith('assets/billboards/') || currentRegistryRecord.path.startsWith('assets/buildings/'))) continue;
       const currentSourcePath = realpathSync(resolve(assetRepositoryDirectory, currentRegistryRecord.path));
       if (!currentSourcePath.startsWith(resolve(assetRepositoryDirectory, currentRegistryRecord.path.startsWith('assets/billboards/') ? 'assets/billboards' : 'assets/buildings') + sep)) throw Error('스프라이트 원본 경로 이탈');

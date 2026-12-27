@@ -2,6 +2,8 @@
 import {createHash} from 'node:crypto';
 import {chmodSync, linkSync, lstatSync, readFileSync, readdirSync, realpathSync, renameSync, unlinkSync} from 'node:fs';
 import {join, resolve} from 'node:path';
+import { UI_REVIEW_MANIFEST_KIND } from './review-manifest-kind.mjs';
+
 
 function assetPath(bundle, name) {
   if (typeof name !== 'string' || !name.startsWith('assets/') ||
@@ -56,7 +58,7 @@ export function shareReviewAssets(root, output, files) {
       if (error instanceof SyntaxError || error.code) continue;
       throw error;
     }
-    if (manifest?.kind !== 'slime-ui-review' || !Array.isArray(manifest.files)) continue;
+    if (manifest?.kind !== UI_REVIEW_MANIFEST_KIND || !Array.isArray(manifest.files)) continue;
     for (const record of manifest.files) {
       const targets = pending.get(record?.sha256);
       if (!targets) continue;
