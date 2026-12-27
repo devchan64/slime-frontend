@@ -18,7 +18,7 @@ export type EquipmentInstanceEntry = {
   currentDurability: number; maxDurability: number; weightG: number;
   statBonus: {attackFlat: number; defenseFlat: number};
 };
-export type EquipmentActionPointSummary = {policyVersion:1;totalWeightG:number;baseMaxAp:number;penaltyAp:number;effectiveMaxAp:number};
+export type EquipmentActionPointSummary = {policyVersion:1;minimumEffectiveAp?:number;totalWeightG:number;baseMaxAp:number;penaltyAp:number;effectiveMaxAp:number};
 export type EquipmentInventoryPage = {
   actionPoints?:EquipmentActionPointSummary;
   equipActionPoints?:Record<string,EquipmentActionPointSummary>;
@@ -98,4 +98,18 @@ export async function loadRepairCandidates(
     if (currentInventoryCursor) visitedInventoryCursors.add(currentInventoryCursor);
   } while (currentInventoryCursor);
   return availableRepairCandidates;
+}
+
+// 내구도가 소진되면 장착 상태와 무관하게 전투 보너스가 사라진다.
+function activeBonus(item?: EquipmentInstanceEntry) {
+  return item && item.currentDurability > 0 ? item.statBonus : {attackFlat: 0, defenseFlat: 0};
+}
+
+export function compareEquipment(candidate: EquipmentInstanceEntry, equipped?: EquipmentInstanceEntry) {
+  const next = activeBonus(candidate);
+  const previous = activeBonus(equipped);
+  return {
+    attack: formatEquipmentDifference(next.attackFlat - previous.attackFlat),
+    defense: formatEquipmentDifference(next.defenseFlat - previous.defenseFlat),
+  };
 }

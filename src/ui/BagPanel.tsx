@@ -1,7 +1,8 @@
+import {inventoryDescription} from '../client/inventoryDescription';
 import {GAME_API_PATH} from '../client/gameContract';
 import {groupBagSupplies} from '../client/bagStacks';
 import {BagItemIcon} from './BagItemIcon';
-import {LOADOUT_SLOT_NAMES, type BagEquipmentSelection, formatEquipmentDifference, formatEquipmentItemName} from '../client/equipment';
+import {LOADOUT_SLOT_NAMES, type BagEquipmentSelection, compareEquipment, formatEquipmentItemName} from '../client/equipment';
 import {isHealthFull} from '../client/health-state.mjs';
 import {PlayerCitizenships} from './PlayerCitizenships';
 import {TravelerPermitList} from './TravelerPermitList';
@@ -128,7 +129,7 @@ export function BagPanel({me, gameSessionClient, actionsAreDisabled = true, subm
           <div><BagItemIcon itemId={currentMaterialEntry.definitionId ?? currentMaterialEntry.id} kind={currentMaterialEntry.kind}/><strong>{currentMaterialEntry.nameTranslations[currentLocaleCode]}{currentMaterialEntry.itemLevel !== undefined ? ` · Lv.${currentMaterialEntry.itemLevel}` : ''}</strong><span>×{quantity}</span></div>
           {currentMaterialEntry.kind === 'collection' && <small>{translateBagText('app.bagCollection')}</small>}
           {currentMaterialEntry.kind === 'refined_material' && currentMaterialEntry.grade && <small>{translateBagText('app.bagRefinedMaterial')} · {translateBagText(BAG_REFINING_GRADE_KEYS[currentMaterialEntry.grade])}</small>}
-          {currentLocaleCode === 'ko' && <p>{currentMaterialEntry.description}</p>}
+          <p>{inventoryDescription(currentMaterialEntry, currentLocaleCode)}</p>
           {currentMaterialEntry.weightG !== null && <p>{translateBagText('app.itemWeight',{weight:currentMaterialEntry.weightG})}</p>}
           {currentMaterialEntry.useAction && submitConsumableUse && <button class="secondary compact"
             disabled={actionsAreDisabled || currentRequestPending || me.mode !== 'FIELD' || !!me.battleId || (me.fp ?? 0) < 0
@@ -153,10 +154,7 @@ export function BagPanel({me, gameSessionClient, actionsAreDisabled = true, subm
           <div><BagItemIcon itemId={currentEquipmentEntry.definitionId} kind="equipment"/><strong>{formatEquipmentItemName(currentEquipmentEntry,currentLocaleCode)}</strong><span>{translateBagText(currentEquipmentEntry.reserved ? 'equipment.reserved' : currentEquipmentEntry.equippedSlot ? 'equipment.equipped' : 'equipment.emptySlot')}</span></div>
           <p>{translateBagText('equipment.durability')} {currentEquipmentEntry.currentDurability}/{currentEquipmentEntry.maxDurability} · {currentEquipmentEntry.weightG} g</p>
           <details ref={currentEquipmentEntry.instanceId === initialBagSelection?.instanceId ? restoredEquipmentDetails : undefined}><summary>{translateBagText('equipment.compareDetails')}</summary>
-            <p>{translateBagText('equipment.comparison', {
-              attack: formatEquipmentDifference(currentEquipmentEntry.statBonus.attackFlat - (currentInventoryPage.slots[currentEquipmentEntry.slot]?.statBonus.attackFlat ?? 0)),
-              defense: formatEquipmentDifference(currentEquipmentEntry.statBonus.defenseFlat - (currentInventoryPage.slots[currentEquipmentEntry.slot]?.statBonus.defenseFlat ?? 0)),
-            })}</p>
+            <p>{translateBagText('equipment.comparison', compareEquipment(currentEquipmentEntry, currentInventoryPage.slots[currentEquipmentEntry.slot]))}</p>
             {currentEquipmentEntry.weaponSkill && <p>{translateBagText('equipment.weaponSkillLevel', {
               name:currentEquipmentEntry.weaponSkill.nameTranslations[currentLocaleCode],
               level:me.skills[currentEquipmentEntry.weaponSkill.id] ?? 0,

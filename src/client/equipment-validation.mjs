@@ -73,8 +73,9 @@ export function parseEquipmentInventory(rawEquipmentResponse) {
 
 
 function validateEquipmentActionPoints(currentApSummary){
-  if(!currentApSummary||currentApSummary.policyVersion!==1||!['totalWeightG','baseMaxAp','penaltyAp','effectiveMaxAp'].every(currentFieldName=>isNonnegativeInteger(currentApSummary[currentFieldName]))
-    ||currentApSummary.effectiveMaxAp!==Math.max(0,currentApSummary.baseMaxAp-currentApSummary.penaltyAp))throw new Error('장비 AP 계산 응답이 올바르지 않습니다.');
+  const minimum = currentApSummary?.minimumEffectiveAp ?? 0;
+  if(!isNonnegativeInteger(minimum)||!currentApSummary||currentApSummary.policyVersion!==1||!['totalWeightG','baseMaxAp','penaltyAp','effectiveMaxAp'].every(currentFieldName=>isNonnegativeInteger(currentApSummary[currentFieldName]))
+    ||currentApSummary.effectiveMaxAp!==Math.max(minimum,currentApSummary.baseMaxAp-currentApSummary.penaltyAp))throw new Error('장비 AP 계산 응답이 올바르지 않습니다.');
 }
 
 export function formatEquipmentItemName(currentItemEntry,currentLanguageCode){return currentItemEntry.nameTranslations[currentLanguageCode]+(currentItemEntry.itemLevel===undefined?'':' · Lv.'+currentItemEntry.itemLevel);}

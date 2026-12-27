@@ -1,3 +1,4 @@
+import {inventoryDescription} from '../client/inventoryDescription';
 import {equipmentInventoryPath, EQUIPMENT_LOADOUT_PATH} from '../client/equipment-paths.mjs';
 import {validateEquipmentLoadoutReceipt} from '../client/equipment-validation.mjs';
 import { EquipmentHistory } from './EquipmentHistory';
@@ -5,7 +6,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Client } from '../client/api';
 import {isCommandOutcomeUncertain} from '../client/response';
 import { LocalizedError, noticeText, type Notice } from '../client/notice';
-import { refreshEquipmentSnapshot, formatEquipmentDifference, formatEquipmentItemName, LOADOUT_SLOT_NAMES, parseEquipmentInventory, type EquipmentInventoryPage, type EquipmentInstanceEntry, type EquipmentSlotName, type EquipmentLoadoutCommand, type BagEquipmentSelection } from '../client/equipment';
+import { refreshEquipmentSnapshot, compareEquipment, formatEquipmentItemName, LOADOUT_SLOT_NAMES, parseEquipmentInventory, type EquipmentInventoryPage, type EquipmentInstanceEntry, type EquipmentSlotName, type EquipmentLoadoutCommand, type BagEquipmentSelection } from '../client/equipment';
 import { useTranslation } from '../i18n';
 import './equipment.css';
 
@@ -139,16 +140,13 @@ export function EquipmentPanel({gameSessionClient, actionsAreDisabled, playerSta
       </nav>}
       <p>{translateEquipmentText('equipment.inventoryPageHelp')}</p>
       <ul class="equipment-inventory">{matchingEquipmentItems.map(currentItemEntry => <li key={currentItemEntry.instanceId}>
-        <div><h4>{formatEquipmentItemName(currentItemEntry,currentLocaleCode)}</h4><p>{currentItemEntry.description}</p>
+        <div><h4>{formatEquipmentItemName(currentItemEntry,currentLocaleCode)}</h4><p>{inventoryDescription(currentItemEntry, currentLocaleCode)}</p>
           <dl><div><dt>{translateEquipmentText('equipment.durability')}</dt><dd>{currentItemEntry.currentDurability}/{currentItemEntry.maxDurability}</dd></div>
           <div><dt>{translateEquipmentText('equipment.itemWeight')}</dt><dd>{currentItemEntry.weightG} g</dd></div>
           <div><dt>{translateEquipmentText('equipment.attack')}</dt><dd>+{currentItemEntry.statBonus.attackFlat}</dd></div>
           <div><dt>{translateEquipmentText('equipment.defense')}</dt><dd>+{currentItemEntry.statBonus.defenseFlat}</dd></div></dl>
           {!currentItemEntry.equippedSlot&&currentInventoryPage.equipActionPoints?.[currentItemEntry.instanceId]&&<p>{translateEquipmentText('equipment.equipAp',{maximum:currentInventoryPage.equipActionPoints[currentItemEntry.instanceId].effectiveMaxAp})}</p>}
-          {!currentItemEntry.equippedSlot && <p>{translateEquipmentText('equipment.comparison', {
-            attack:formatEquipmentDifference(currentItemEntry.statBonus.attackFlat - (selectedSlotEquipment?.statBonus.attackFlat ?? 0)),
-            defense:formatEquipmentDifference(currentItemEntry.statBonus.defenseFlat - (selectedSlotEquipment?.statBonus.defenseFlat ?? 0)),
-          })}</p>}
+          {!currentItemEntry.equippedSlot && <p>{translateEquipmentText('equipment.comparison', compareEquipment(currentItemEntry, selectedSlotEquipment))}</p>}
         </div>
         <div class="equipment-item-actions"><button class="secondary compact" onClick={() => setHistoryInstanceIdentifier(currentItemEntry.instanceId)}>{translateEquipmentText('equipment.history')}</button>
         <button disabled={equipmentActionsLocked || currentItemEntry.reserved || currentItemEntry.currentDurability === 0 || currentItemEntry.equippedSlot !== null}

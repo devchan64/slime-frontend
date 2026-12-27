@@ -150,3 +150,13 @@ test('중간재 생산 배치는 레벨·개별 식별자를 표시하며 사용
   assert.throws(()=>formatPlayerBag({items:[{...currentMaterialBatch,...currentInvalidFields}]}));
  }
 });
+
+test('영어 가방은 생산 배치와 장비의 품목 설명을 표시하고 한국어 원문은 유지한다',async()=>{
+  const {outputFiles}=await build({entryPoints:['src/client/inventoryDescription.ts'],bundle:true,write:false,format:'esm'});
+  const {inventoryDescription}=await import('data:text/javascript;base64,'+Buffer.from(outputFiles[0].text).toString('base64'));
+  const batch={kind:'consumable',id:'production-batch:a',definitionId:'gel-ration',description:'식량'};
+  assert.match(inventoryDescription(batch,'en'),/ration/);
+  assert.equal(inventoryDescription(batch,'ko'),'식량');
+  assert.match(inventoryDescription({definitionId:'iron-longsword'},'en'),/sword/);
+  assert.match(inventoryDescription({kind:'refined_material',id:'sample'},'en'),/Refined/);
+});

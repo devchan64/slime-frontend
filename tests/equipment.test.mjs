@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 const equipmentModuleBuild = await build({entryPoints:['src/client/equipment.ts'],bundle:true,write:false,format:'esm',platform:'node'});
-const {loadRepairCandidates,refreshEquipmentSnapshot,parseEquipmentInventory,mergeEquipmentInventoryPages,formatEquipmentItemName} = await import(`data:text/javascript;base64,${Buffer.from(equipmentModuleBuild.outputFiles[0].text).toString('base64')}`);
+const {compareEquipment,loadRepairCandidates,refreshEquipmentSnapshot,parseEquipmentInventory,mergeEquipmentInventoryPages,formatEquipmentItemName} = await import(`data:text/javascript;base64,${Buffer.from(equipmentModuleBuild.outputFiles[0].text).toString('base64')}`);
 function createEquipmentResponse() {
   return {serverTime:100,playerVersion:2,knownEquipmentWeightG:1400,nextCursor:null,slots:{},items:[{
     instanceId:'00000000-0000-0000-0000-000000000001',definitionId:'iron-longsword',definitionVersion:1,stateVersion:1,
@@ -146,4 +146,19 @@ test('공방 수리 목록은 같은 버전의 서로 다른 개체만 모으고
     assert.deepEqual(currentRequestPaths,currentPageCase==='moved'?['/v1/game/equipment']:
       ['/v1/game/equipment','/v1/game/equipment?after=00000000-0000-0000-0000-000000000001']);
   }
+});
+
+test('내구도 소진 장비는 교체 전후 공격과 방어 보너스에서 제외한다',()=>{
+  const old={currentDurability:0,statBonus:{attackFlat:5,defenseFlat:1}};
+  const next={currentDurability:1,statBonus:{attackFlat:7,defenseFlat:2}};
+  assert.deepEqual(compareEquipment(next,old),{attack:'+7',defense:'+2'});
+  assert.deepEqual(compareEquipment(old,next),{attack:'-7',defense:'-2'});
+  assert.deepEqual(compareEquipment(next,{...old,currentDurability:1}),{attack:'+2',defense:'+1'});
+});
+
+test('중량 감점 후 최소 AP를 적용하고 잘못된 하한을 거부한다',()=>{
+  const summary={policyVersion:1,totalWeightG:2000,baseMaxAp:3,penaltyAp:4,minimumEffectiveAp:1,effectiveMaxAp:1};
+  const page={...createEquipmentResponse(),actionPoints:summary,equipActionPoints:{},unequipActionPoints:{}};
+  assert.equal(parseEquipmentInventory(page).actionPoints.effectiveMaxAp,1);
+  assert.throws(()=>parseEquipmentInventory({...page,actionPoints:{...summary,minimumEffectiveAp:-1}}),/AP/);
 });
