@@ -9,6 +9,10 @@ const STORY_IMAGE_MODE = {
 } as const;
 const STORY_SCENE_IMAGE = 'scene';
 
+const NARRATOR = '지문';
+const PROTAGONIST = '주인공';
+const NUMBERED_STORY_ROLE = /^([가-힣]+(?: [가-힣]+)*)[0-9]+$/;
+
 const CONTINUE_READING = 'CONTINUE';
 
 // 한 화면만 받아 재생한다. 다음 장면·분기와 저장 위치는 호출자가 결정한다.
@@ -28,8 +32,12 @@ export type StoryPlaybackScreen = {
 };
 
 export function storySpeakerLabel(currentSpeakerName: string | undefined, playerDisplayName: string) {
-  if (!currentSpeakerName || currentSpeakerName === '지문') return null;
-  return <strong>{currentSpeakerName === '주인공' ? playerDisplayName : currentSpeakerName}</strong>;
+  if (!currentSpeakerName || currentSpeakerName === NARRATOR) return null;
+  // 초상화와 재생 기록은 원래 화자 키를 쓰고, 표시할 때만 배역 번호를 뺀다.
+  const label = currentSpeakerName === PROTAGONIST
+    ? playerDisplayName
+    : currentSpeakerName.replace(NUMBERED_STORY_ROLE, '$1');
+  return <strong>{label}</strong>;
 }
 
 function StoryImageButton({imageSourceUrl, imageDescriptionText, imageDisplayClass, imageActionLabel,
@@ -254,7 +262,7 @@ export function StoryScreenPlayer({
     {!screen.readingTurns?.length && screen.narration && <p class="story-narration">{screen.narration}</p>}
     {currentStoryScreen.line && <div class="story-dialogue-turn" ref={dialogueTurnReference}>
       <div class="story-speaker-line">
-        {currentStoryScreen.speaker && currentStoryScreen.speaker !== '지문' &&
+        {currentStoryScreen.speaker && currentStoryScreen.speaker !== NARRATOR &&
           <span class="story-speaker-portrait" aria-hidden="true">
             <svg viewBox="0 0 80 80" fill="currentColor" focusable="false">
               <path d="M12 80v-7q1-11 16-16l4-2v-6q-6-5-7-15c-2-15 4-23 15-23s17 8 15 23q-1 10-7 15v6l4 2q15 5 16 16v7Z" />
