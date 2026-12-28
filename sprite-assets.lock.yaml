@@ -2665,3 +2665,9 @@ files:
 - path: assets/characters/saenyeok/animations/idle/idle-main.png
   source_path: assets/characters/saenyeok/animations/idle/idle-main.png
   sha256: 728eed48698742be8c1783308f4d3b49579a4f627169d6837d870335c1364a7c
+- path: assets/characters/trace/animations/idle/idle-main.png
+  source_path: assets/characters/trace/animations/idle/idle-main.png
+  sha256: d748dd3a2c704069af370a14024d86e7a3d5288f1ce943b0b97f3acd500308fa
+- path: assets/characters/trace/animations/idle/idle-main.animation.json
+  source_path: assets/characters/trace/animations/idle/idle-main.animation.json
+  sha256: 6c50f0c36959c0504c61f37a653c0dd7786490f659ef74a0a63af62bcbbba56f
