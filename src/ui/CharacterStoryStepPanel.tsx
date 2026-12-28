@@ -152,7 +152,7 @@ export function CharacterStoryStepPanel({counter, previousOpening, config, broke
           </div>}
           <p>{t(finalStoryScene ? 'journal.garamFinishHint' : 'journal.garamContinueHint')}</p>
         </div>
-      </section> : objective && <p><strong>{t('journal.garamObjective')} · </strong>{objective}</p>}
+      </section> : objective && <p class="garam-objective"><strong>{t('journal.garamObjective')} · </strong>{objective}</p>}
       {!away && !!step.comparisonRecords?.length && <dl class="garam-comparison">
         {step.comparisonRecords.map(record=><div key={record.title}>
           <dt>{record.title}</dt>

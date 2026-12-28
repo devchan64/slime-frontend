@@ -1801,6 +1801,15 @@ label > input:is([type="checkbox"], [type="radio"]) { width: auto; min-height: 0
   white-space: normal;
   overflow-wrap: anywhere;
 }
+/* 목표와 행동 하나만 있는 경우에만 본문 높이로 줄인다. */
+.world-drawer[open]:has(.garam-content > .garam-objective:first-child + button:last-child) {
+  min-height: 0;
+}
+.garam-content:has(> .garam-objective:first-child + button:last-child) {
+  min-height: 0;
+  gap: 16px;
+}
+.garam-content > .garam-objective:first-child + button:last-child { margin-top: 0; }
 .story-records { margin-block: 1rem; overflow-wrap: anywhere; }
 .story-records details { border-top: 1px solid var(--border); }
 .story-records summary { cursor: pointer; min-height: 44px; align-content: center; }
