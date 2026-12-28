@@ -1,4 +1,5 @@
-import {STORY_PROGRESS_STAGE} from '../client/story-playback.mjs';
+import {garamStep} from '../client/garamStep';
+import {STORY_PLAYBACK_STATUS, STORY_PROGRESS_STAGE} from '../client/story-playback.mjs';
 import {
   DEVELOPER_ADJUSTMENT_PATH, DEVELOPER_ITEM_CATEGORY, DEVELOPER_ADJUSTMENT_OPERATION, matchesDeveloperReceipt,
   type DeveloperAssetName, type DeveloperAdjustmentPayload, type DeveloperReceiptRecord,
@@ -37,10 +38,13 @@ const DEVELOPER_API_PATH = {
   maps: '/v1/developer/maps',
   nickname: '/v1/developer/nickname',
   restoreHealth: '/v1/developer/restore-health',
+  repairEquipment: '/v1/developer/repair-equipment',
   storyReplay: '/v1/developer/story-replay',
   storyReset: '/v1/developer/story-reset',
   storyScenes: '/v1/developer/story-scenes',
 } as const;
+const STORY_SEEK = 'SEEK';
+type ReviewOption = {startBeatIndex?:number; sceneId:string; fact:string; default:string; value:string};
 const SKILL_POINTS='SP';
 const DEVELOPER_ASSET_NAMES:DeveloperAssetName[]=['CP','SP','P'];
 
@@ -58,12 +62,15 @@ export function DeveloperToolsPanel({gameSessionClient,actionsAreDisabled,childr
  const {t:translateDeveloperText,locale:currentDisplayLocale}=useTranslation();
  const [requestedHp,setRequestedHp]=useState('');
  const [requestedNickname,setRequestedNickname]=useState('');
- const [currentStorySceneEntries,setCurrentStorySceneEntries]=useState<{sceneId:string;title:string;steps?:{beatIndex:number;label:string;slot?:string|null}[]}[]>([]);
+ const [currentStorySceneEntries,setCurrentStorySceneEntries]=useState<{sceneId:string;title:string;reviewOptions?:ReviewOption[];steps?:{beatIndex:number;label:string;slot?:string|null}[]}[]>([]);
  const [currentCompletedStoryScenes,setCurrentCompletedStoryScenes]=useState<string[]>([]);
  const [currentStoryReplayActive,setCurrentStoryReplayActive]=useState(false);
  const [currentReplaySceneId,setCurrentReplaySceneId]=useState('');
  const [reviewStep,setReviewStep]=useState(0);
+ const [reviewFact,setReviewFact]=useState('');
  const selectedScene=currentStorySceneEntries.find(entry=>entry.sceneId===currentReplaySceneId);
+ const selectedReviewOption=currentStoryReplayActive
+  ? selectedScene?.reviewOptions?.find(option=>option.fact===reviewFact) : undefined;
  const supportsSeek=currentStorySceneEntries.some(entry=>entry.steps?.length);
  const storyPosition=gameSessionClient.state?.me.storyPrologue;
  const [currentMapEntries,setCurrentMapEntries]=useState<DeveloperMapEntry[]>([]);
@@ -318,6 +325,16 @@ export function DeveloperToolsPanel({gameSessionClient,actionsAreDisabled,childr
       }
      })}>{translateDeveloperText('app.developerRestoreHealth')}</button>
    </form>}
+   <div class="developer-health">
+    <button type="button" class="secondary compact"
+     disabled={currentMutationBlocked||currentResetPending||currentRequestBusy||currentRequestUncertain||!!gameSessionClient.state?.party}
+     onClick={()=>void runDeveloperPanelAction(async()=>{
+      const result=await gameSessionClient.command(DEVELOPER_API_PATH.repairEquipment);
+      if(!matchesCurrentDeveloperSession())return;
+      setCurrentNoticeMessage({key:result.repairedCount===0?'app.developerNoRepair':'app.developerRepairDone'});
+     })}>{translateDeveloperText('app.developerRepairEquipment')}</button>
+    <small>{translateDeveloperText('app.developerRepairScope')}</small>
+   </div>
    <fieldset class="developer-adjustment" disabled={currentResetPending||currentRequestBusy||currentRequestUncertain||currentMutationBlocked}>
     <legend>{translateDeveloperText('app.developerBalance')}</legend>
     <div class="developer-form-grid">
@@ -390,10 +407,12 @@ export function DeveloperToolsPanel({gameSessionClient,actionsAreDisabled,childr
      ||!allowedHealthModes.has(gameSessionClient.state.me.mode)||!!gameSessionClient.state.battle||!!gameSessionClient.state.reservation}>
      <legend>{translateDeveloperText('app.developerStoryReplay')}</legend>
      <p>{translateDeveloperText('app.developerStoryReplayHelp')}</p>
-     {storyPosition&&<p role="status">{translateDeveloperText('app.developerStoryPosition')} · {storyPosition.sceneId} · {storyPosition.title} · {(storyPosition.beatIndex??0)+1} {storyPosition.stage===STORY_PROGRESS_STAGE.complete&&translateDeveloperText('app.developerStoryCompleted')}</p>}
+     {storyPosition&&<p role="status">{translateDeveloperText('app.developerStoryPosition')} · {storyPosition.sceneId} · {storyPosition.title} · {storyPosition.stage===STORY_PROGRESS_STAGE.complete||garamStep(storyPosition)?.status===STORY_PLAYBACK_STATUS.completed
+       ?translateDeveloperText('app.developerStoryCompleted')
+       :(storyPosition.beatIndex??0)+1}</p>}
      {(supportsSeek||!currentStoryReplayActive)&&<>
       <label>{translateDeveloperText('app.developerStoryReplayScene')}
-       <select value={currentReplaySceneId} onChange={event=>{setCurrentReplaySceneId(event.currentTarget.value);setReviewStep(0);}}>
+       <select value={currentReplaySceneId} onChange={event=>{setCurrentReplaySceneId(event.currentTarget.value);setReviewStep(0);setReviewFact('');}}>
         <option value="">{translateDeveloperText('app.developerStoryReplaySelect')}</option>
         {currentStorySceneEntries.filter(entry=>supportsSeek||currentCompletedStoryScenes.includes(entry.sceneId)).map(entry=>
          <option value={entry.sceneId} key={entry.sceneId}>{entry.sceneId} · {entry.title}</option>)}
@@ -404,17 +423,34 @@ export function DeveloperToolsPanel({gameSessionClient,actionsAreDisabled,childr
         {selectedScene?.steps?.map(step=><option value={step.beatIndex} key={step.beatIndex}>{step.beatIndex+1} · {step.label}{step.slot?' · '+step.slot:''}</option>)}
        </select>
       </label>}
+      {currentStoryReplayActive && supportsSeek && selectedScene?.reviewOptions?.length ? <label>
+       {translateDeveloperText('app.developerReviewCondition')}
+       <select value={selectedReviewOption?.fact ?? ''} onChange={event=>{
+        const fact=event.currentTarget.value;
+        const start=selectedScene.reviewOptions?.find(option=>option.fact===fact)?.startBeatIndex;
+        setReviewFact(fact);
+        if(start!==undefined)setReviewStep(start);
+       }}>
+        <option value="">{translateDeveloperText('app.developerReviewDefault')}</option>
+        {selectedScene.reviewOptions.map(option=><option key={option.fact} value={option.fact}>
+         {option.sceneId} · {option.fact} · {option.default} → {option.value}
+        </option>)}
+       </select>
+       <small>{translateDeveloperText('app.developerReviewConditionHelp')}</small>
+      </label> : null}
       <ConfirmationButton class="secondary compact" disabled={!selectedScene||(supportsSeek&&!selectedScene.steps?.[reviewStep])}
        label={translateDeveloperText('app.developerStoryReplayStart')}
        description={[translateDeveloperText('app.developerStoryReplayStartConfirm'), selectedScene?.title,
-         selectedScene?.steps?.[reviewStep]?.label].filter(Boolean).join('\n')}
+         selectedScene?.steps?.[reviewStep]?.label,
+         selectedReviewOption && selectedReviewOption.sceneId+' · '+selectedReviewOption.fact+' → '+selectedReviewOption.value].filter(Boolean).join('\n')}
        onConfirm={()=>{
        if(!selectedScene)return;
        void runDeveloperPanelAction(async()=>{
         const result=await gameSessionClient.command(DEVELOPER_API_PATH.storyReplay,supportsSeek
-         ? {action:'SEEK',sceneId:currentReplaySceneId,beatIndex:reviewStep}
+         ? {action:STORY_SEEK,sceneId:currentReplaySceneId,beatIndex:reviewStep,
+            ...(selectedReviewOption ? {reviewFact:selectedReviewOption.fact} : {})}
          : {action:'START',sceneId:currentReplaySceneId});
-        setCurrentReplaySceneId('');setReviewStep(0);
+        setCurrentReplaySceneId('');setReviewStep(0);setReviewFact('');
         if(onStoryRestarted)onStoryRestarted(result.state.generation);else await loadDeveloperPanelData();
        });
       }}/>
@@ -424,6 +460,7 @@ export function DeveloperToolsPanel({gameSessionClient,actionsAreDisabled,childr
       description={translateDeveloperText('app.developerStoryReplayRestoreConfirm')}
       onConfirm={()=>void runDeveloperPanelAction(async()=>{
        await gameSessionClient.command(DEVELOPER_API_PATH.storyReplay,{action:'RESTORE'});
+       setReviewFact('');
        await loadDeveloperPanelData();
       })}/>}
     </fieldset>}

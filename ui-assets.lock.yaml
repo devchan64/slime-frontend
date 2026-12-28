@@ -1,6 +1,12 @@
 schema_version: 1
 repository: slime-assets
 files:
+- path: assets/ui/story/player-portraits-main.png
+  source_path: assets/ui/story/player-portraits-main.png
+  sha256: aaebed89a6ea2d52001e3d71301bf7d98558b1fa81f7b35594e77c361b52d0b0
+- path: assets/ui/story/garam-ending-main.webp
+  source_path: assets/ui/story/garam-ending-main.webp
+  sha256: 74def0bd295ee9bfb39faafada6b27ace99ec5c311c511198b76d202cd30f869
 - path: assets/ui/animation-labels.yaml
   source_path: assets/ui/animation-labels.yaml
   sha256: 55a1b3458b2203a6bd4306379c86624cc039695fbb019ed2903527b6d5153826
@@ -9,7 +15,7 @@ files:
   sha256: 74e468ca68a81ee84f68d31bb5e25dc6c30ae00b13894bcd8dbc37b5b5aeccb4
 - path: assets/ui/guard-centers.yaml
   source_path: assets/ui/guard-centers.yaml
-  sha256: 7152f4b23fbd4bef7ebebeb34e70618c251b7d9e5a73247a28215af88456552c
+  sha256: d2d2c393988c4215d91418b63d876944d8bcc62d34e286bb82d654647073122c
 - path: assets/ui/world-map/thumbnails.yaml
   source_path: assets/ui/world-map/thumbnails.yaml
   sha256: d4a024cb9d221ad6b2a13699a207efd0bca55421ec4fb1c697af2397a001c085

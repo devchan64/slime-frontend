@@ -99,7 +99,8 @@ export function BattleTurnOrder({ battle, selected, disabled, select }: {
   </nav>;
 }
 
-export function BattlePanel({ me, battle, actor, selected, disabled, select, execute, onMode, monsterLoreLevel = 0 }: {
+export function BattlePanel({ brokenLongsword, me, battle, actor, selected, disabled, select, execute, onMode, monsterLoreLevel = 0 }: {
+  brokenLongsword?: boolean;
   me: State["me"]; battle: Battle; monsterLoreLevel?: number; actor: string; selected: Position | null; disabled: boolean;
   onMode?: (mode: BattleOverlayMode | null, selectedAttackId: string | null) => void;
   select: (p: Position | null) => void; execute: (type: string, targetId?: string, selectedActionIdentifier?: string, requestedAutomaticState?: boolean, skillTargetPosition?: Position) => void;
@@ -189,7 +190,7 @@ export function BattlePanel({ me, battle, actor, selected, disabled, select, exe
   const own = !currentAutomaticEnabled && battle.tactics.canAct && current?.id === actor;
   const parry = battle.tactics.skillActions?.find(entry => entry.actionId === ATTACK_SKILL_ID.longswordParry);
   const parryHint = t('battle.parryHint') + (parry?.restTurns ? ' ' + t('battle.parryRest') : '');
-  const attackHintKey = attackHint(battle, currentAttackTargets.length > 0);
+  const attackHintKey = attackHint(battle, currentAttackTargets.length > 0, brokenLongsword);
   const attackMessage = currentAutomaticEnabled ? t('battle.automaticActiveHelp') : attackHintKey && t(attackHintKey);
   const apExhausted = own && battle.status === ACTIVE_BATTLE_STATUS && !!current && (actionPoints(current)?.value ?? 1) <= 0;
   const move = battle.tactics.moves.find(m => same(m.position, selected));

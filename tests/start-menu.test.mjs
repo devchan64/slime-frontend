@@ -51,7 +51,9 @@ test('여섯 명 중 가람만 기존 플레이어 화면을 열고 돌아온다
   buttons(render())[0].onClick();
   const roster = buttons(render());
   assert.equal(roster.length, 7);
-  assert.equal(roster[0].children, 'player.garamStory');
+  assert.deepEqual(roster.slice(0, 6).map(button => button.children[1]), [
+    'player.garamStory', 'app.trace', 'app.saenyeok', 'app.meari', 'app.feinn', 'app.signa',
+  ]);
   assert.ok(roster.slice(1, 6).every(button => button.disabled && !button.onClick));
   await roster[0].onClick();
   assert.equal(render().props.children[1], 'player');
@@ -69,4 +71,57 @@ test('월드 세션에서 가람 전환에 실패하면 플레이어 화면을 �
   assert.deepEqual(calls, [['initial', 'SEASON']]);
   assert.match(JSON.stringify(render()), /player.storyError/);
   assert.equal(buttons(render()).length, 7);
+});
+
+test('트레이스가 열려도 세 번째 새녘은 잠금 상태를 유지한다', () => {
+  const render = setup({traceAvailable: true});
+  buttons(render())[0].onClick();
+  const [, trace, saenyeok] = buttons(render());
+  assert.equal(trace.disabled, false);
+  assert.equal(typeof trace.onClick, 'function');
+  assert.equal(saenyeok.disabled, true);
+  assert.match(JSON.stringify(saenyeok.children), /app.requiresGaram/);
+});
+
+test('가람편 완료 후 기존 새녘을 선택하고 시나리오 준비 안내에서 돌아온다', async () => {
+  const me = {achievementSeasonId: 'initial', saenyeokAvailable: true};
+  const client = {
+    state: {me},
+    async request() { return {characters: [{seasonId: 'saenyeok'}]}; },
+    async switchStoryCharacter(season, mode, nickname) {
+      assert.deepEqual([season, mode, nickname], ['saenyeok', 'SEASON', undefined]);
+      me.achievementSeasonId = season;
+    },
+  };
+  const render = setup(me, client);
+  buttons(render())[0].onClick();
+  const roster = buttons(render());
+  assert.equal(roster[2].disabled, false);
+  for (const story of roster.slice(3, 6)) {
+    assert.equal(story.disabled, true);
+    assert.match(JSON.stringify(story.children), /app.storyPreparing/);
+  }
+  await roster[2].onClick();
+  assert.equal(buttons(render()).length, 1);
+  assert.match(JSON.stringify(render()), /app.storyPreparing/);
+  buttons(render())[0].onClick();
+  assert.equal(buttons(render()).length, 7);
+});
+
+test('새녘이 없으면 별명을 입력한 후에만 생성 요청을 보낸다', async () => {
+  const me = {achievementSeasonId: 'trace', saenyeokAvailable: true};
+  const calls = [];
+  const render = setup(me, {
+    state: {me},
+    async request() { return {characters: []}; },
+    async switchStoryCharacter(...args) { calls.push(args); me.achievementSeasonId = args[0]; },
+  });
+  buttons(render())[0].onClick();
+  await buttons(render())[2].onClick();
+  assert.equal(buttons(render())[0].disabled, true);
+  const form = render().props.children;
+  assert.match(JSON.stringify(form), /app.saenyeokStart/);
+  form.props.children[2].props.children[1].props.onInput({currentTarget: {value: ' Dawn '}});
+  render().props.children.props.onSubmit({preventDefault() {}});
+  assert.deepEqual(calls, [['saenyeok', 'SEASON', 'Dawn']]);
 });

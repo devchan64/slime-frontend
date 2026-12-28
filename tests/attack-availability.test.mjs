@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 const {outputFiles} = await build({entryPoints:['src/client/battleAttacks.ts'], bundle:true, write:false, format:'esm', platform:'node'});
-const {skillBlockerMessage,attackHint,battleAttackOptions,resolveBattleAttack} = await import('data:text/javascript;base64,'+Buffer.from(outputFiles[0].text).toString('base64'));
+const {skillBlockerMessage,shouldCheckLongsword,attackHint,battleAttackOptions,resolveBattleAttack} = await import('data:text/javascript;base64,'+Buffer.from(outputFiles[0].text).toString('base64'));
 
 test('공격 불가 사유와 기존 서버 사거리 안내를 구분한다',()=>{
   const battle={rulesVersion:'1.4.0', tactics:{canAct:true}};
@@ -57,4 +57,23 @@ test('스킬 대기와 AP·장비·대상 부족 안내를 구별하고 구 응�
   assert.equal(skillBlockerMessage('target'),'battle.skillNoTarget');
   assert.equal(skillBlockerMessage(),'battle.skillUnavailable');
   assert.equal(skillBlockerMessage('unknown'),'battle.skillUnavailable');
+});
+
+test('SC0059 베기 조건 실패와 파손 장비가 모두 확인된 경우에만 파손 이유를 표시한다',()=>{
+  const cut={skillId:'longsword_technique',actionId:'longsword_cut',unavailableReason:'requirements',targets:[]};
+  const battle={order:['me'],index:0,units:[{id:'me',basicAttackAvailable:false,ap:12}],
+    tactics:{canAct:true,attacks:[],skillActions:[cut]}};
+  assert.equal(shouldCheckLongsword(battle,'me'),true);
+  assert.equal(shouldCheckLongsword(battle,'ally'),false);
+  assert.equal(attackHint(battle,false,false),'battle.noTarget');
+  assert.equal(attackHint(battle,false,true),'battle.longswordBroken');
+  assert.equal(attackHint(battle,true,true),null);
+  cut.unavailableReason='target';
+  assert.equal(shouldCheckLongsword(battle,'me'),false);
+  battle.tactics.attackBlocker='WEAPON_BROKEN';
+  assert.equal(attackHint(battle,false,false),'battle.attackBroken');
+  assert.equal(attackHint(battle,false,true),'battle.longswordBroken');
+  battle.tactics.attackBlocker='INSUFFICIENT_AP';
+  assert.equal(shouldCheckLongsword(battle,'me'),false);
+  assert.equal(attackHint(battle,false,true),'battle.attackLowAp');
 });

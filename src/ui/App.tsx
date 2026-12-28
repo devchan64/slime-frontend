@@ -1,3 +1,5 @@
+import {useBrokenLongsword} from './useBrokenLongsword';
+import {shouldCheckLongsword} from '../client/battleAttacks';
 import {useLoginProgress} from './useLoginProgress';
 import {AUTH_CALLBACK} from '../client/authRoute';
 import {STORY_REGION_TRIGGER, STORY_PROGRESS_STAGE, OPENING_SCENE_ID, CONTINUE_STORY_ACTION, BEGIN_ENCOUNTER_ACTION, PENDING_ARRIVAL_REWARD} from '../client/story-playback.mjs';
@@ -63,7 +65,7 @@ import { PlayerSettings } from "./PlayerSettings";
 import { PlayerSelectionCard } from "./PlayerSelectionCard";
 import { StartMenu } from "./StartMenu";
 import {observedStoryReturn} from "../game/storyDirector.mjs";
-import { StoryProloguePanel, isStoryBattlePreparation, requiresStoryAction, storyDefeatId, prepareStoryRetry } from "./StoryProloguePanel";
+import { StoryProloguePanel, isStoryBattlePreparation, requiresStoryAction, lockStoryDrawer, storyDefeatId, prepareStoryRetry } from "./StoryProloguePanel";
 import { WorldDrawer } from "./WorldDrawer";
 import { BattlePanel, BattleTurnOrder } from "./BattlePanel";
 import { consumeCognitoCallback, finishCognitoLogout, InvalidAuthorizationRequestError, startCognitoLogin } from "../client/cognitoLogin";
@@ -72,6 +74,8 @@ import { watchBrowserResume } from "../client/browserResume";
 import type { Position, State } from "../client/types";
 import type { createGame } from "../game/createGame";
 import { createFieldMovementPause } from '../game/terrain/movementTransition';
+const FINAL_GUILD_SCENE = 'CS-GARAM-SC0375';
+const FINAL_GUILD_STEP = 'guild';
 const loginIllustration = new URL("../../../slime-assets/assets/ui/login/slime-welcome-v1.png", import.meta.url).href;
 const RESULT_NAMES: Record<string, string> = {
   WIN: "battle.resultWin",
@@ -658,6 +662,13 @@ export function App() {
     });
   },[pendingArrival,state,disabled,fieldPlayback,inWorld]);
   const battle = (battleReport ? battleReportSceneSnapshot.current : state)?.battle;
+  const checkStoryWeapon = state && drawer === WORLD_DRAWER_ID.story && !state.me.regionReviewActive
+    && !activeGaramStep?.traceChapter && isStoryBattlePreparation(state.me);
+  const checkBattleWeapon = state && battle && !battleReport && shouldCheckLongsword(battle, state.me.id);
+  const weaponScreen = state && (checkStoryWeapon || checkBattleWeapon)
+    ? JSON.stringify([state.generation, state.epoch, state.me.id, state.me.version, battle?.id, activeGaramStep?.requestId])
+    : null;
+  const brokenLongsword = useBrokenLongsword(client, weaponScreen, state?.me.version ?? 0);
   useEffect(() => {
     const battleId = battle?.id;
     if (battleId) return () => resumeBattleActions(battleId);
@@ -1183,7 +1194,7 @@ export function App() {
               })}</span>}
               <button onClick={() => { if (!readBattleActionSettings().busy) setBattleReportOpened(true); }}>{t('battle.openBattleReport')}</button>
             </section>}
-            {battle && !battleReport && <BattlePanel me={state.me} battle={battle} actor={state.me.id} monsterLoreLevel={state.me.skills.monster_lore ?? 0} selected={selected}
+            {battle && !battleReport && <BattlePanel brokenLongsword={brokenLongsword} me={state.me} battle={battle} actor={state.me.id} monsterLoreLevel={state.me.skills.monster_lore ?? 0} selected={selected}
               disabled={disabled || currentBattleActionSettings.busy || state.me.requiresStartSpawn} onMode={(mode, selectedAttackId) => {
                 currentBattleOverlayMode.current=mode;
                 currentBattleAttackId.current=selectedAttackId;
@@ -1204,7 +1215,7 @@ export function App() {
             && !(drawer === WORLD_DRAWER_ID.story && (fieldPlayback || loading))
             && (inWorld || menuPage || drawer === WORLD_DRAWER_ID.rewards) && <WorldDrawer
             key={drawer === WORLD_DRAWER_ID.storyGrowth ? WORLD_DRAWER_ID.storyGrowth : undefined}
-            preventDismissal={drawer === WORLD_DRAWER_ID.story && !defeatId && !activeGaramStep?.traceLines && !activeGaramStep?.firstEscort && requiresStoryAction(state.me) && !isStoryBattlePreparation(state.me)}
+            preventDismissal={drawer === WORLD_DRAWER_ID.story && !defeatId && lockStoryDrawer(state.me)}
             title={t(worldDrawerTitleKey(drawer,
               activeGaramStep?.sceneId === OPENING_SCENE_ID ||
               (!state.me.storyPrologue && !!state.me.storyProloguePending)
@@ -1228,7 +1239,12 @@ export function App() {
             {drawer === WORLD_DRAWER_ID.story && state.me.regionReviewActive &&
               <p role="status">{t('journal.regionReviewPaused')}</p>}
             {drawer === WORLD_DRAWER_ID.story && !state.me.regionReviewActive && <section class="story-reader">{!state.me.storyProloguePending && !state.me.storyPrologue && <p>{t('journal.storyPremise')}</p>}
-              <StoryProloguePanel openEscortCards={() => {
+              {activeGaramStep?.sceneId === FINAL_GUILD_SCENE && activeGaramStep.stepId === FINAL_GUILD_STEP && !battle && <>
+                <p>{t('journal.expeditionFormation')}</p>
+                <PartyFormationPanel key={activeGaramStep.requestId} showPartyCount={false} gameSessionClient={client}
+                  actionsAreDisabled={disabled || !!walking || !!fieldPlayback || state.me.mode !== FIELD_MODE}/>
+              </>}
+              <StoryProloguePanel brokenLongsword={brokenLongsword} openEscortCards={() => {
                   escortStorage.current = activeGaramStep?.requestId;
                   openAccountStorageCategory();
                 }} openBattleGrowth={() => setDrawer(WORLD_DRAWER_ID.storyGrowth)}

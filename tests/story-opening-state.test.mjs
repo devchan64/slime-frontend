@@ -14,7 +14,7 @@ const currentModuleBuild=await build({stdin:{contents:"export * from './StoryPro
     export const useEffect=(effect,deps)=>playbackHooks.effect?.(effect,deps);
   `:`export const useTranslation=()=>({t:(key,values)=>values?.requiredHp ? [key,values.requiredHp,values.remainingHp].join('/') : key,locale:'ko'});`}));
 }}]});
-const {useStoryPresentation,StoryProloguePanel,requiresStoryAction,storyDefeatId,WorldDrawer,renderJournalRecords,renderStoryRecords,StoryScreenPlayer,storySpeakerLabel,playbackHooks}=await import(`data:text/javascript;base64,${Buffer.from(currentModuleBuild.outputFiles[0].text).toString('base64')}`);
+const {useStoryPresentation,StoryProloguePanel,requiresStoryAction,lockStoryDrawer,storyDefeatId,WorldDrawer,renderJournalRecords,renderStoryRecords,StoryScreenPlayer,storySpeakerLabel,playbackHooks}=await import(`data:text/javascript;base64,${Buffer.from(currentModuleBuild.outputFiles[0].text).toString('base64')}`);
 function findStoryNode(currentTreeNode,currentPredicate){
  if(!currentTreeNode||typeof currentTreeNode!=='object')return null;
  if(currentPredicate(currentTreeNode))return currentTreeNode;
@@ -22,8 +22,8 @@ function findStoryNode(currentTreeNode,currentPredicate){
  for(const currentChildNode of [currentTreeNode.props?.children].flat(Infinity)){const currentMatch=findStoryNode(currentChildNode,currentPredicate);if(currentMatch)return currentMatch;}
  return null;
 }
-function renderOpeningPanel(currentStoryState,currentAdvanceScene=async()=>{}){
- return StoryProloguePanel({currentPlayerData:{mode:'FIELD',position:{column:1,row:1},storyScriptVersion:2,...currentStoryState},
+function renderOpeningPanel(currentStoryState,currentAdvanceScene=async()=>{},brokenLongsword=false){
+ return StoryProloguePanel({brokenLongsword,currentPlayerData:{mode:'FIELD',position:{column:1,row:1},storyScriptVersion:2,...currentStoryState},
   currentFieldMap:{id:'meadow'},actionsAreDisabled:false,advanceStoryScene:currentAdvanceScene,openQuestJournal:()=>{}});
 }
 
@@ -540,10 +540,10 @@ test('같은 맵의 필드 연출은 비어 있는 다음 버튼 대신 진행 �
 
 test('공개 가람편의 현재 화면은 대사, 인물, 장면 삽화와 선택 순서를 유지한다', async () => {
   const actions=[];
-  const render = step => {
+  const render = (step, brokenLongsword=false) => {
     const panel=renderOpeningPanel({achievementSeasonId:'initial', storyProloguePending:true,
       storyPrologue:{sceneId:'CS-GARAM-SC0001',stepId:'step',requestId:'scene:1',...step}},
-      async action=>actions.push(action));
+      async action=>actions.push(action),brokenLongsword);
     assert.equal(panel.props.class,'story-scene garam-reader');
     assert.ok(findStoryNode(panel,node=>node.props?.class==='story-scene-heading'));
     assert.ok(findStoryNode(panel,node=>node.props?.class==='story-resources'));
@@ -568,6 +568,12 @@ test('공개 가람편의 현재 화면은 대사, 인물, 장면 삽화와 선�
   assert.equal(JSON.stringify(completeScenePanel.props.children).match(/일행 합류/g).length,1);
   const finalScenePanel=render({status:'WAIT_EVENT',op:'complete',action:'CONFIRM',releaseEnd:true});
   assert.equal(finalScenePanel.props.primaryStoryAction.label,'journal.garamFinishStory');
+  const endingImage = node=>node.props?.class==='story-ending-art';
+  assert.ok(findStoryNode(summary,node=>node.type==='svg'));
+  assert.equal(findStoryNode(finalScenePanel,endingImage),null);
+  const epilogue=render({sceneId:'CS-GARAM-SC0413',status:'WAIT_EVENT',op:'complete',action:'CONFIRM',releaseEnd:true});
+  assert.match(findStoryNode(epilogue,endingImage).props.src,/garam-ending-main[.]webp$/);
+  assert.equal(findStoryNode(epilogue,node=>node.props?.class==='garam-horizon'),null);
   assert.match(JSON.stringify(finalScenePanel.props.children),/journal.garamFinishHint/);
   assert.ok(!findStoryNode(finalScenePanel,node=>node.type==='dl'));
   const battleScenePanel=render({status:'WAIT_BATTLE',op:'battle',action:'BATTLE',objective:'수레 통과',recommendedPower:45});
@@ -583,6 +589,11 @@ test('공개 가람편의 현재 화면은 대사, 인물, 장면 삽화와 선�
   assert.equal(battleScenePanel.props.primaryStoryAction.label,'journal.garamBattle');
   assert.match(JSON.stringify(battleScenePanel.props.children),/storyRecommendedPower/);
   assert.match(JSON.stringify(battleScenePanel.props.children),/수레 통과/);
+  const duel = {status:'WAIT_BATTLE',op:'battle',action:'BATTLE',recommendedPower:239,playerPower:259};
+  const broken = render(duel,true);
+  assert.match(JSON.stringify(broken.props.children),/journal.storyBrokenLongsword/);
+  assert.equal(broken.props.primaryStoryAction.label,battleScenePanel.props.primaryStoryAction.label);
+  assert.doesNotMatch(JSON.stringify(render(duel).props.children),/journal.storyBrokenLongsword/);
   for (const playerPower of [71,85,90]) {
     const panel=render({status:'WAIT_BATTLE',op:'battle',action:'BATTLE',recommendedPower:85,playerPower});
     const content=JSON.stringify(panel.props.children);
@@ -960,4 +971,85 @@ test('첫 삽화 오류가 초기화보다 먼저 도착해도 재시도할 수 
  retry.onLoad();
  assert.equal(render('published').frameReady,true);
  assert.equal(render('revised').frameReady,false);
+});
+
+test('패배 뒤 전투 준비가 아닌 조사 단계에서도 회복을 시작하고 같은 요청으로 복귀한다',async()=>{
+  const calls=[];
+  const render=(health,extra={})=>StoryProloguePanel({
+    currentPlayerData:{mode:'FIELD',maxHp:30,fp:8,position:{column:1,row:1},...health,
+      storyPrologue:{status:'WAIT_INPUT',sceneId:'CS-GARAM-SC0018',op:'inspect',action:'INSPECT',
+        requestId:'after-loss',stepId:'inspect',targets:[{id:'trail',label:'발자국'}],...extra}},
+    currentFieldMap:{id:'meadow'},actionsAreDisabled:false,
+    changeBattleRest:async path=>calls.push(path),advanceStoryScene:async action=>calls.push(action),
+  });
+  const screen=panel=>{
+    const step=findStoryNode(panel,node=>node.props?.step?.requestId==='after-loss');
+    return findStoryNode(step.type(step.props),node=>node.type===StoryScreenPlayer);
+  };
+  const down=render({hp:0,healthRecoveryPending:true,fieldRest:{active:false}});
+  const control=findStoryNode(down,node=>node.props?.submitRestCommand);
+  assert.ok(control);
+  assert.equal(screen(down).props.actionsAreDisabled,true);
+  await screen(down).props.onStoryAction('trail');
+  assert.deepEqual(calls,[]);
+  await control.type(control.props).props.onToggle();
+  assert.deepEqual(calls,['/v1/game/rest/start']);
+  const waiting=render({hp:5,healthRecoveryPending:true,fieldRest:{active:true}});
+  assert.match(JSON.stringify(waiting),/journal.continueBattleRecovery\/15\/10/);
+  assert.doesNotMatch(JSON.stringify(waiting),/journal.stopRestForStory/);
+  const ready=render({hp:15,healthRecoveryPending:false,fieldRest:{active:true}});
+  const stop=findStoryNode(ready,node=>node.type==='button'&&node.props.children==='field.restStop');
+  assert.ok(stop);
+  stop.props.onClick();
+  const resumed=screen(render({hp:15,healthRecoveryPending:false,fieldRest:{active:false}}));
+  assert.equal(resumed.props.actionsAreDisabled,false);
+  resumed.props.onStoryAction('trail');
+  assert.deepEqual(calls,['/v1/game/rest/start','/v1/game/rest/stop','trail']);
+  const fractional=screen(render({hp:0,healthDepleted:false,fieldRest:{active:false}}));
+  assert.equal(fractional.props.actionsAreDisabled,false);
+  const negative=render({hp:0,fp:-1,healthRecoveryPending:true,fieldRest:{active:false}},{op:'say'});
+  assert.match(JSON.stringify(negative),/field.offlineRecoveryGoal/);
+  const tired=findStoryNode(negative,node=>node.props?.submitRestCommand);
+  assert.equal(tired.type(tired.props).props.disabled,true);
+});
+
+
+test('회복 중에는 스토리를 닫고 필드로 나갈 수 있고 회복 후에는 기존 장면 잠금을 따른다',()=>{
+  const me={mode:'FIELD',hp:2,storyPrologue:{status:'WAIT_INPUT',op:'inspect',sceneId:'scene'}};
+  assert.equal(lockStoryDrawer(me),true);
+  assert.equal(lockStoryDrawer({...me,healthRecoveryPending:true,fp:-1}),false);
+  assert.equal(lockStoryDrawer({...me,hp:0}),false);
+  assert.equal(lockStoryDrawer({...me,hp:0,healthDepleted:false}),true);
+  assert.equal(lockStoryDrawer({...me,storyPrologue:{status:'WAIT_BATTLE'}}),false);
+  assert.equal(lockStoryDrawer({...me,storyPrologue:{status:'COMPLETED'}}),false);
+});
+
+test('가람 도착 전 보상은 활성 목표에만 표시한다',()=>{
+ const step={sceneId:'CS-GARAM-SC0018',stepId:'step-01',status:'WAIT_EVENT',op:'arrive',action:'CONFIRM'};
+ const preview=renderOpeningPanel({storyPrologue:{...step,arrivalReward:{moneyP:1,alreadyClaimed:false}}});
+ const reward=node=>node.props?.children==='journal.storyArrivalReward';
+ assert.ok(findStoryNode(preview,reward));
+ assert.equal(findStoryNode(renderOpeningPanel({storyPrologue:step}),reward),null);
+});
+
+test('가람 지급 대기를 한 번만 재시도하고 수령 후 버튼을 숨긴다',async()=>{
+ const calls=[];
+ const sceneId='CS-GARAM-SC0018';
+ const reward={sceneId,moneyP:1,objectiveLabel:'인계터'};
+ const step={sceneId,stepId:'step-02',status:'WAIT_INPUT',op:'say',action:'CONTINUE'};
+ const retry=node=>node.type==='button' && node.props.children==='journal.storyRewardsRetry';
+ const waiting=renderOpeningPanel({
+  storyPendingRewards:[{storyId:'CS-GARAM',sceneId,beatIndex:0,moneyP:1}],
+  storyPrologue:{...step,lastArrivalReward:{...reward,status:'PENDING'}}
+ },async action=>calls.push(action));
+ assert.ok(findStoryNode(waiting,node=>node.props?.children==='journal.storyArrivalRewardPending'));
+ const button=findStoryNode(waiting,retry);
+ assert.ok(!button.props.disabled);
+ button.props.onClick();
+ button.props.onClick();
+ await Promise.resolve();
+ assert.deepEqual(calls,['RETRY_STORY_REWARDS']);
+ const paid=renderOpeningPanel({storyPrologue:{...step,lastArrivalReward:{...reward,status:'PAID'}}});
+ assert.equal(findStoryNode(paid,retry),null);
+ assert.ok(findStoryNode(paid,node=>node.props?.children==='journal.storyArrivalRewardReceived'));
 });

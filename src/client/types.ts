@@ -150,6 +150,7 @@ export type State = {
     xp: number;
     coins: number;
     regionReviewActive?: boolean;
+    saenyeokAvailable?: boolean;
     traceAvailable?: boolean;
     storyScriptVersion?: number;
     storyOpening?: import('../ui/storyPresentation').StoryPresentation;

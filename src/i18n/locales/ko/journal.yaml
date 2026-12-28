@@ -46,6 +46,7 @@ nextLine: 다음
 storyRecommendedPower: "권장 전투력 {recommended}"
 storyPower: "권장 전투력 {recommended} · 내 전투력 {current}"
 storyRecords: "스토리 확인 기록"
+storyBrokenLongsword: "롱소드의 내구도가 다해 기본 공격과 베기를 쓸 수 없습니다. 맨손으로 싸우려면 전투 전에 롱소드를 해제하세요."
 storyPowerHint: "권장치보다 {gap} 낮습니다. 업적으로 CP와 SP를 모아 신체와 신체활동을 키우거나 장비를 정비하세요."
 startEncounter: 조우 시작
 optionalCompanions: "동행: {names}"
@@ -207,3 +208,9 @@ traceAdvance: "장면 마치기"
 
 traceSamples: "채집 표본"
 regionReviewPaused: "지역 검수 중에는 캐릭터 스토리가 일시 정지됩니다. 관리자 메뉴에서 지역 검수를 종료하고 원위치로 복귀하면 이어서 진행할 수 있습니다."
+expeditionFormation: "라온과 미레가 동행합니다. 출전 가능한 대여원은 한 명까지입니다. 새 대여는 도시 길드에서만 가능합니다."
+traceReview: "장면 검수 중 · 실제 진행도와 보상에는 반영되지 않습니다."
+traceEnding: "트레이스편 완결"
+traceRecord: "여정 기록"
+traceCount: "{done} / {total}장면 · 포획 {catches}회"
+traceChoices: "걸어온 길"

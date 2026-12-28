@@ -198,6 +198,10 @@ developerNameChanged: 계정 닉네임을 변경했습니다.
 developerTargetHealth: 설정할 HP
 developerSetHealth: HP 적용
 developerRestoreHealth: 체력 모두 회복
+developerRepairEquipment: 장비 모두 수리
+developerRepairScope: 필드에서 장착·보관 장비를 현재 최대 내구도까지 무료로 수리합니다. 공방에 맡긴 장비는 제외합니다.
+developerRepairDone: 장비 수리를 마쳤습니다.
+developerNoRepair: 수리할 장비가 없습니다.
 developerReviewStory: 검수할 스토리
 developerRestoreMap: 지역 검수 종료 및 원위치 복귀
 developerMapMove: 맵 이동
@@ -275,6 +279,9 @@ developerStoryReplaySelect: "등록된 장면 선택"
 developerStoryReplayStart: "선택한 단계로 이동"
 developerStoryReplayStartConfirm: "선택한 단계부터 검수할까요? 원래 진행은 복구할 수 있습니다."
 developerStoryPosition: "현재 진행"
+developerReviewCondition: "현장 조건 · 검수 재생 전용"
+developerReviewDefault: "발행된 조건 사용"
+developerReviewConditionHelp: "직전 단계가 하나면 조건 선택 시 자동으로 맞춰집니다. 필요하면 단계를 다시 고르세요. 새 검수 이동이나 복구 시 조건이 해제됩니다."
 developerStoryStep: "진행 단계"
 developerStoryCompleted: "완료"
 developerStoryReplayRestore: "원래 스토리 복구"
@@ -287,6 +294,9 @@ depotCorridor: "운송 창고 · 중앙 통로"
 startStories: 캐릭터 스토리
 startWorld: 오픈월드
 startSettings: 설정
+requiresGaram: 가람편 완료 후
+storyPreparing: 시나리오 준비 중
+saenyeokStart: 별명을 정하면 새녘을 선택할 수 있습니다. 시나리오가 준비되면 모험을 시작할 수 있습니다.
 startLocked: 잠금
 meari: 메아리
 saenyeok: 새녘

@@ -6,7 +6,8 @@ import type {Client} from '../client/api';
 import {isHealthDepleted} from '../client/health-state.mjs';
 import {FieldRestControls, STOP_FIELD_REST} from './FieldRestControls';
 import {garamStep, type StoryReadingBookmark} from '../client/garamStep';
-import {GaramStepPanel} from './GaramStepPanel';
+import {garamStoryPanel} from './GaramStepPanel';
+import {CharacterStoryStepPanel} from './CharacterStoryStepPanel';
 import {StoryEventMaze} from './StoryEventMaze';
 import {protagonistName} from '../client/protagonist';
 import {StoryScreenPlayer, storySpeakerLabel} from './StoryScreenPlayer';
@@ -90,7 +91,18 @@ export function isStoryBattlePreparation(player:State['me']){
 
 // 전투 준비 화면은 기존 휴식 스위치와 재도전 절차를 유지한다.
 export function mustStopRestForStory(player: State['me']) {
-  return player.fieldRest?.active === true && !!garamStep(player.storyPrologue) && !isStoryBattlePreparation(player);
+  return player.fieldRest?.active === true && requiresStoryAction(player) && !isStoryBattlePreparation(player);
+}
+
+function needsFieldRecovery(player: State['me']) {
+  return isHealthDepleted(player) || !!player.healthRecoveryPending;
+}
+
+// 음수 FP 등으로 휴식을 시작할 수 없어도 필드로 돌아가 로그아웃할 수 있어야 한다.
+export function lockStoryDrawer(player: State['me']) {
+  const step = garamStep(player.storyPrologue);
+  return requiresStoryAction(player) && !needsFieldRecovery(player) && !isStoryBattlePreparation(player)
+    && !step?.traceLines && !step?.firstEscort;
 }
 
 export function requiresStoryAction(currentPlayerData: State['me']) {
@@ -114,11 +126,12 @@ const STORY_MISSING_TRANSLATION = {
 
 
 
-export function StoryProloguePanel({openEscortCards, openBattleGrowth, changeBattleRest, currentPlayerData, currentFieldMap, actionsAreDisabled, advanceStoryScene, openQuestJournal, resumeFieldMovement, storyReadingBookmark}: {
+export function StoryProloguePanel({brokenLongsword, openEscortCards, openBattleGrowth, changeBattleRest, currentPlayerData, currentFieldMap, actionsAreDisabled, advanceStoryScene, openQuestJournal, resumeFieldMovement, storyReadingBookmark}: {
   openEscortCards?: () => void;
   openBattleGrowth?: () => void;
   changeBattleRest?: (path:string) => Promise<unknown>;
   storyReadingBookmark?: StoryReadingBookmark;
+  brokenLongsword?: boolean;
   currentPlayerData: State['me']; currentFieldMap: State['map']; actionsAreDisabled: boolean;
   resumeFieldMovement: () => void;
   openQuestJournal: () => void;
@@ -129,7 +142,7 @@ export function StoryProloguePanel({openEscortCards, openBattleGrowth, changeBat
   const [currentStoryError, setCurrentStoryError] = useState<Notice>('');
   const [storyCommandPending, setStoryCommandPending] = useState(false);
   function submitSceneAction(currentStoryAction: StorySceneAction) {
-    if (mustStopRestForStory(currentPlayerData)) return Promise.resolve();
+    if (storyBlocked) return Promise.resolve();
     return runStoryCommand(() => advanceStoryScene(currentStoryAction));
   }
   // 휴식 변경과 스토리 진행을 직렬화해 휴식 응답 전에 전투가 접수되지 않게 한다.
@@ -186,7 +199,14 @@ export function StoryProloguePanel({openEscortCards, openBattleGrowth, changeBat
   const handoverReadingOrder = currentSceneProgress?.presentation?.readingOrder;
   const destination = currentSceneProgress?.destination;
   const route = destination && destination.mapId === currentFieldMap.id ? storyDestinationRoute(currentPlayerData.position, destination, currentFieldMap, storyDestinationRegion(currentSceneProgress)) : null;
-  const sceneActionsDisabled = storyCommandPending || actionsAreDisabled || currentPlayerData.mode !== FIELD_MODE;
+  const preparingBattle = isStoryBattlePreparation(currentPlayerData);
+  const needsRecovery = needsFieldRecovery(currentPlayerData);
+  // 서버는 회복 대기와 수동 휴식 중 대화·조사 명령도 받지 않는다. 휴식 조작은 계속 허용한다.
+  const resting = mustStopRestForStory(currentPlayerData);
+  const recoveryBlocksStory = needsRecovery && !preparingBattle && requiresStoryAction(currentPlayerData);
+  const storyBlocked = recoveryBlocksStory || resting;
+  const commandsDisabled = storyCommandPending || actionsAreDisabled || currentPlayerData.mode !== FIELD_MODE;
+  const sceneActionsDisabled = commandsDisabled || storyBlocked;
   const optionalCompanions = currentSceneProgress?.optionalCompanions ?? [];
   const currentPendingRewards = currentPlayerData.storyPendingRewards ?? [];
   const pendingRewardSection = currentPendingRewards.length > 0 && <section class="story-reward-notice" aria-live="polite">
@@ -205,9 +225,18 @@ export function StoryProloguePanel({openEscortCards, openBattleGrowth, changeBat
     ? JSON.stringify([currentPlayerData.id, step.sceneId, step.eventMaze.instance]) : undefined;
   const scenePlayback = useRef<ReadingPlayback | undefined>(undefined);
   scenePlayback.current = ReadingPlayback.forScope(scenePlayback.current, playbackScope);
-  const preparingBattle = isStoryBattlePreparation(currentPlayerData);
-  const needsRecovery = preparingBattle && (isHealthDepleted(currentPlayerData) || !!currentPlayerData.healthRecoveryPending);
+  const restControl = changeBattleRest && <FieldRestControls currentPlayerState={currentPlayerData}
+    actionsAreDisabled={commandsDisabled} submitRestCommand={path=>runStoryCommand(()=>changeBattleRest(path))}/>;
+  const recoveryPanel = recoveryBlocksStory ? <div class="story-battle-preparation">
+    <p role="status">{recoveryGuide(currentPlayerData,t)}</p>
+    {restControl}
+  </div> : resting && <div class="story-battle-preparation">
+    <p role="status">{t('journal.stopRestForStory')}</p>
+    {changeBattleRest && <button disabled={commandsDisabled}
+      onClick={() => void runStoryCommand(() => changeBattleRest(STOP_FIELD_REST))}>{t('field.restStop')}</button>}
+  </div>;
   if (openingIsPending || replayingOpening) return <section class="story-opening">
+    {!replayingOpening && recoveryPanel}
     {pendingRewardSection}
     {loadError && <button class="secondary compact" onClick={() => { setLoadError(false); setAttempt(value => value + 1); }}>{t('journal.retryImage')}</button>}
     {sessionFrames && <img key={playback.frameKey} aria-busy={!playback.frameReady && !playback.failed} width="960" height="640" style={{width:'100%',height:'auto',display:'block'}}
@@ -232,6 +261,7 @@ export function StoryProloguePanel({openEscortCards, openBattleGrowth, changeBat
   if (currentSceneProgress === undefined) return <>{pendingRewardSection}{currentStoryError && <p role="alert">{noticeText(currentStoryError, locale, t)}</p>}<p>{t('journal.storyPending')}</p></>;
   const maze = currentSceneProgress?.eventMaze;
   if (maze && (maze.pickupAction || Object.keys(maze.moves).length)) return <>
+    {recoveryPanel}
     <StoryEventMaze maze={maze} disabled={sceneActionsDisabled} move={submitSceneAction}/>
     {currentStoryError && <p role="alert">{noticeText(currentStoryError, locale, t)}</p>}
   </>;
@@ -240,6 +270,17 @@ export function StoryProloguePanel({openEscortCards, openBattleGrowth, changeBat
       <small>{t('app.trace')} · {step.traceChapter}</small>
       <h3>{step.sceneId} · {currentSceneProgress?.title}</h3>
     </div>
+    {step.traceReview && <p role="status">{t('journal.traceReview')}</p>}
+    {step.traceJourney && <section class="trace-record">
+      <strong>{step.traceJourney.endingReached ? t('journal.traceEnding') : t('journal.traceRecord')}</strong>
+      <progress max={step.traceJourney.total} value={step.traceJourney.completed} />
+      <span>{t('journal.traceCount', {done:step.traceJourney.completed, total:step.traceJourney.total,
+        catches:step.traceJourney.captures})}</span>
+      {step.traceJourney.choices.length>0 && <details open={step.traceJourney.endingReached}>
+        <summary>{t('journal.traceChoices')}</summary>
+        <ol>{step.traceJourney.choices.map(choice=><li key={choice}>{choice}</li>)}</ol>
+      </details>}
+    </section>}
     {step.traceCards?.length && openEscortCards ? <button class="secondary" disabled={sceneActionsDisabled}
       onClick={openEscortCards}>{t('journal.traceCards')} · {step.traceCards.join(' / ')}</button> : null}
     {step.tracePlace && <p><strong>{step.tracePlace}</strong> {step.traceAction}</p>}
@@ -253,18 +294,17 @@ export function StoryProloguePanel({openEscortCards, openBattleGrowth, changeBat
     </button>}
     {!step.traceTravel && step.traceLines.map((line,index)=><p key={index} style={{lineHeight:1.7}}>
       {line.actor && <strong>{line.actor}　</strong>}{line.text}</p>)}
-    {mustStopRestForStory(currentPlayerData) && changeBattleRest && <button disabled={sceneActionsDisabled}
-      onClick={()=>void runStoryCommand(()=>changeBattleRest(STOP_FIELD_REST))}>{t('field.restStop')}</button>}
-    {!step.traceTravel && step.options?.map(option=><button key={option.id} disabled={sceneActionsDisabled || mustStopRestForStory(currentPlayerData)}
+    {recoveryPanel}
+    {!step.traceTravel && step.traceQuestion && <p><strong>{step.traceQuestion}</strong></p>}
+    {!step.traceTravel && step.options?.map(option=><button key={option.id} disabled={sceneActionsDisabled}
       onClick={()=>void submitSceneAction(option.id)}>{option.label}</button>)}
-    {!step.traceTravel && step.action && <button disabled={sceneActionsDisabled || mustStopRestForStory(currentPlayerData)}
+    {!step.traceTravel && step.action && <button disabled={sceneActionsDisabled}
       onClick={()=>void submitSceneAction(step.action!)}>{step.traceAction ?? t('journal.traceAdvance')}</button>}
     {step.status===STORY_PLAYBACK_STATUS.completed && <p>{t('journal.completed')}</p>}
     {currentStoryError && <p role="alert">{noticeText(currentStoryError,locale,t)}</p>}
   </section>;
   const currentSceneNumber = step?.sceneId?.match(/^CS-GARAM-SC(\d{4})$/)?.[1].replace(/^0{1,2}(?=\d{2})/, '');
   const battleRestActive = currentPlayerData.fieldRest?.active === true;
-  const restBlocksStory = mustStopRestForStory(currentPlayerData);
   const preparationControls = step?.escortLearning ? <div class="field-menu-actions">
     {openEscortCards && <button class="secondary compact" disabled={sceneActionsDisabled}
       onClick={openEscortCards}>{t('cards.storage')}</button>}
@@ -273,8 +313,7 @@ export function StoryProloguePanel({openEscortCards, openBattleGrowth, changeBat
   </div> : preparingBattle && <div class="story-battle-preparation">
       {currentPlayerData.hp != null && currentPlayerData.maxHp != null &&
         <strong>HP {currentPlayerData.hp} / {currentPlayerData.maxHp}</strong>}
-      {changeBattleRest && <FieldRestControls currentPlayerState={currentPlayerData}
-        actionsAreDisabled={sceneActionsDisabled} submitRestCommand={path=>runStoryCommand(()=>changeBattleRest(path))}/>}
+      {restControl}
       {openBattleGrowth && <button class="secondary compact" disabled={sceneActionsDisabled}
         onClick={openBattleGrowth}>{t('journal.storyGrow')}</button>}
       {needsRecovery && <p role="status">{recoveryGuide(currentPlayerData,t)}</p>}
@@ -285,17 +324,24 @@ export function StoryProloguePanel({openEscortCards, openBattleGrowth, changeBat
       <h3>{currentSceneNumber && <span class="garam-number">1-{currentSceneNumber} </span>}{currentSceneProgress?.title ?? (!step || step.sceneId === FIRST_GARAM_SCENE ? t('journal.sceneTitle') : step.region?.label)}</h3>
     </div>}
     {step ? <div class="garam-content" key={step.requestId ?? step.status}>
-    {restBlocksStory && <div class="story-battle-preparation">
-      <p role="status">{t('journal.stopRestForStory')}</p>
-      {changeBattleRest && <button disabled={sceneActionsDisabled}
-        onClick={() => void runStoryCommand(() => changeBattleRest(STOP_FIELD_REST))}>{t('field.restStop')}</button>}
-    </div>}
-    <GaramStepPanel entryCell={entryCell} readingPlayback={scenePlayback.current} preparationControls={preparationControls} resting={battleRestActive} key={step.requestId ?? step.status} step={step}
+    {recoveryPanel}
+    {currentSceneProgress?.arrivalReward && <p role="status">{currentSceneProgress.arrivalReward.alreadyClaimed
+      ? t('journal.storyArrivalRewardClaimed')
+      : t(currentSceneProgress.arrivalReward.status === PENDING_ARRIVAL_REWARD ? 'journal.storyArrivalRewardAlreadyPending'
+        : 'journal.storyArrivalReward', {amount: currentSceneProgress.arrivalReward.moneyP})}</p>}
+    {currentSceneProgress?.lastArrivalReward && <p role="status">{t(
+      currentSceneProgress.lastArrivalReward.status === PENDING_ARRIVAL_REWARD
+        ? 'journal.storyArrivalRewardPending' : 'journal.storyArrivalRewardReceived',
+      {objective: currentSceneProgress.lastArrivalReward.objectiveLabel, amount: currentSceneProgress.lastArrivalReward.moneyP}
+    )}</p>}
+    {pendingRewardSection}
+    <CharacterStoryStepPanel config={garamStoryPanel} brokenLongsword={brokenLongsword} entryCell={entryCell} readingPlayback={scenePlayback.current} preparationControls={preparationControls} resting={battleRestActive} key={step.requestId ?? step.status} step={step}
       storyReadingBookmark={storyReadingBookmark} currentPlayerId={currentPlayerData.id} hero={protagonistName(currentPlayerData,locale,t('common.heroName'))}
-      disabled={sceneActionsDisabled || restBlocksStory} needsRecovery={needsRecovery} failed={!!currentStoryError} submit={submitSceneAction}
+      disabled={sceneActionsDisabled} needsRecovery={preparingBattle && needsRecovery} failed={!!currentStoryError} submit={submitSceneAction}
       position={currentPlayerData.position} mapId={currentFieldMap.id} resume={resumeFieldMovement}/>
     {currentStoryError && <p role="alert">{noticeText(currentStoryError,locale,t)}</p>}
     </div> : <>
+    {recoveryPanel}
     {currentSceneProgress?.stage !== STORY_PROGRESS_STAGE.play && currentSceneProgress?.illustration && <img key={currentSceneProgress.illustration} src={(import.meta.env.VITE_API_BASE_URL || '') + currentSceneProgress.illustration}
       alt={t(currentSceneProgress.presentation?.illustrationLabel === CARGO_IMAGE_LABEL ? 'journal.cargoImage' : 'journal.forkImage')}
       style={{width:'100%', maxHeight:'32vh', objectFit:'contain'}} />}

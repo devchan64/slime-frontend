@@ -6,6 +6,11 @@ export const API_RESPONSE_KIND = {message: 'message', state: 'state'} as const;
 type ApiResponseKind = typeof API_RESPONSE_KIND[keyof typeof API_RESPONSE_KIND];
 
 export const REQUEST_FAILED = "REQUEST_FAILED";
+const STORY_ANSWER_MISMATCH = "STORY_ANSWER_MISMATCH";
+const storyAnswerMessages = {
+  ko: "현장 기록과 맞지 않습니다. 단서를 다시 살펴보고 선택하세요.",
+  en: "That does not match your field notes. Check the clues and choose again.",
+};
 const CITY_ENTRY_PERMIT_REQUIRED = "CITY_ENTRY_PERMIT_REQUIRED";
 const cityEntryMessages = {
   ko: "이 도시에 유효한 시민권 또는 여행자증명서가 필요합니다. 입구 경비센터에서 요금을 확인하고 여행자증명서를 발급받으세요.",
@@ -78,6 +83,9 @@ export async function readApiResponse(response: Response, locale: ApiLocale = AP
   catch { throw invalidResponse(); }
   if (!response.ok) {
     const error = data as Record<string, unknown>;
+    if (error.code === STORY_ANSWER_MISMATCH && !error.messages) {
+      throw new ApiError(STORY_ANSWER_MISMATCH, storyAnswerMessages[locale], response.status, storyAnswerMessages);
+    }
     if (error.code === CITY_ENTRY_PERMIT_REQUIRED && !error.messages) {
       throw new ApiError(CITY_ENTRY_PERMIT_REQUIRED, cityEntryMessages[locale], response.status, cityEntryMessages);
     }

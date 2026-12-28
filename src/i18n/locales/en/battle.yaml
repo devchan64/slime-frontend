@@ -252,6 +252,7 @@ bridgeTerrainHelp: "Bridge decks can be crossed from either end. Water outside t
 attackWait: "Wait for your turn to attack."
 attackUsed: "You already attacked. End your turn."
 attackLowAp: "You need more AP to attack. Try again next turn."
+longswordBroken: "Your longsword is broken, so you can’t attack. After battle, unequip it to fight unarmed, or repair or replace it to keep fighting with a sword."
 attackBroken: "Your weapon is broken. Repair or replace it after battle."
 attackUnlearned: "Raise the required attack skill to level 1 or higher after battle."
 attackSlotMissing: "Assign Longsword Technique to a battle slot after battle."

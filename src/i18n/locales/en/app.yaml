@@ -198,6 +198,10 @@ developerNameChanged: Account nickname updated.
 developerTargetHealth: Target HP
 developerSetHealth: Set HP
 developerRestoreHealth: Restore full HP
+developerRepairEquipment: Repair all equipment
+developerRepairScope: In the field, restore equipped and stored gear to its current maximum durability for free. Excludes gear at the workshop.
+developerRepairDone: Equipment repaired.
+developerNoRepair: No equipment needs repair.
 developerReviewStory: Story to review
 developerRestoreMap: End map review and return
 developerMapMove: Move to map
@@ -275,6 +279,9 @@ developerStoryReplaySelect: "Select a registered scene"
 developerStoryReplayStart: "Go to selected step"
 developerStoryReplayStartConfirm: "Review from this step? You can restore your original progress."
 developerStoryPosition: "Current progress"
+developerReviewCondition: "Field condition · replay only"
+developerReviewDefault: "Use published conditions"
+developerReviewConditionHelp: "Choosing a condition selects the preceding step when unique. You can change the step. Seeking again or restoring clears the condition."
 developerStoryStep: "Story step"
 developerStoryCompleted: "Complete"
 developerStoryReplayRestore: "Restore original story"
@@ -287,6 +294,9 @@ depotCorridor: "Warehouse · Central Aisle"
 startStories: Character Story
 startWorld: Open World
 startSettings: Settings
+requiresGaram: Complete Garam’s story
+storyPreparing: Story in development
+saenyeokStart: Choose a nickname to select Saenyeok. The adventure will be available when the story is ready.
 startLocked: Locked
 meari: Meari
 saenyeok: Saenyeok

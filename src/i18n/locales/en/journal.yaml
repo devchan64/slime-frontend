@@ -46,6 +46,7 @@ nextLine: Next
 storyRecommendedPower: "Recommended power {recommended}"
 storyPower: "Recommended power {recommended} · Your power {current}"
 storyRecords: "Confirmed story records"
+storyBrokenLongsword: "Your longsword is broken. Basic Attack and Slash are unavailable. Unequip it before battle to fight unarmed."
 storyPowerHint: "You are {gap} below the recommendation. Earn CP and SP from achievements to improve Body and Physical Activity, or upgrade your gear."
 startEncounter: Start encounter
 optionalCompanions: "Travelling with you: {names}"
@@ -207,3 +208,9 @@ traceAdvance: "Finish scene"
 
 traceSamples: "Collected samples"
 regionReviewPaused: "Character story is paused during region review. End the review in the admin menu to return and resume."
+expeditionFormation: "Raon and Mire will join you. You can bring one eligible hired companion. New hires are only available at a city guild."
+traceReview: "Scene review · story progress and rewards are not saved."
+traceEnding: "Trace · The End"
+traceRecord: "Journey"
+traceCount: "{done} / {total} scenes · Captures {catches}"
+traceChoices: "Chosen paths"

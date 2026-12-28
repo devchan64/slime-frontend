@@ -14,7 +14,7 @@ import {useTranslation} from '../i18n';
 const PARTY_CANDIDATE_LABELS={AVAILABLE:'formation.available',ALREADY_BORROWED:'formation.borrowed',CP_OUT_OF_RANGE:'formation.cpBlocked',CAPACITY_FULL:'formation.full'};
 const SELECTABLE_CANDIDATE_STATUSES = new Set<string>([PARTY_CANDIDATE_STATUS.available, PARTY_CANDIDATE_STATUS.borrowed]);
 const FORMATION_SAVED_NOTICE = 'formation.saved';
-export function PartyFormationPanel({gameSessionClient,currentFacilityIdentifier,actionsAreDisabled,embeddedPanelEnabled=false}:{gameSessionClient:Client;currentFacilityIdentifier?:string;actionsAreDisabled:boolean;embeddedPanelEnabled?:boolean}){
+export function PartyFormationPanel({gameSessionClient,currentFacilityIdentifier,actionsAreDisabled,embeddedPanelEnabled=false,showPartyCount=true}:{gameSessionClient:Client;currentFacilityIdentifier?:string;actionsAreDisabled:boolean;embeddedPanelEnabled?:boolean;showPartyCount?:boolean}){
   const {t:translateFormationText,locale:currentFormationLocale}=useTranslation();
   const [currentFormationLoaded,setCurrentFormationLoaded]=useState(false);
   const [currentCandidatePage,setCurrentCandidatePage]=useState<PartyCandidatePage|null>(null);
@@ -123,7 +123,7 @@ export function PartyFormationPanel({gameSessionClient,currentFacilityIdentifier
   return <section class="guild-trade-panel">
     <button class="secondary compact" disabled={currentControlsDisabled} onClick={()=>void runFormationRequest(()=>loadFormationContents())}>{translateFormationText(embeddedPanelEnabled?'journal.refresh':(currentFacilityIdentifier?'formation.title':'formation.manage'))}</button>
     {currentFormationLoaded&&<div>
-      <p>{translateFormationText('formation.count',{count:currentSelectedMembers.filter(currentLoanEntry=>!currentLoanEntry.expired).length+1})}</p>
+      {showPartyCount && <p>{translateFormationText('formation.count',{count:currentSelectedMembers.filter(currentLoanEntry=>!currentLoanEntry.expired).length+1})}</p>}
       <p>{translateFormationText(currentFacilityIdentifier?'formation.help':'formation.fieldHelp')}</p>
       <ul class="bag-items"><li><strong>{translateFormationText(gameSessionClient.state?.party && gameSessionClient.state.party.leader !== gameSessionClient.state.me.id ? 'formation.partyMemberSelf' : 'formation.partyOwnerName',{name:gameSessionClient.state?.me.name ?? translateFormationText('app.unknownPartyMember')})}</strong></li>{currentSelectedMembers.map(currentLoanEntry=><li key={currentLoanEntry.id}><strong>{displayFormationMemberName(currentLoanEntry.sourceKind,currentLoanEntry.name)}</strong>{currentLoanEntry.expired&&<span>{translateFormationText('formation.expired')}</span>}
         <button class="secondary compact" disabled={currentControlsDisabled} onClick={()=>void submitFormationChange({action:PARTY_FORMATION_ACTION.remove,loanId:currentLoanEntry.id,

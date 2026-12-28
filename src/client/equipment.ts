@@ -13,6 +13,7 @@ export type EquipmentInstanceEntry = {
   instanceId: string; definitionId: string; definitionVersion: number; stateVersion: number;
   nameTranslations: {ko: string; en: string}; description: string; slot: StoredEquipmentSlot;
   equippedSlot: StoredEquipmentSlot | null; reserved: boolean;
+  category?: string;
   weaponSkill?: {id: string; nameTranslations: {ko: string; en: string}} | null;
   itemLevel?:number; performanceVersion?:number;
   currentDurability: number; maxDurability: number; weightG: number;

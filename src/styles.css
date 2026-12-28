@@ -1766,6 +1766,7 @@ label > input:is([type="checkbox"], [type="radio"]) { width: auto; min-height: 0
   word-break: keep-all;
 }
 .garam-summary:first-child { margin-block-start: auto; }
+.story-ending-art { display: block; width: 100%; height: auto; }
 .garam-horizon {
   display: block;
   width: 100%;
@@ -1959,10 +1960,77 @@ label > input:is([type="checkbox"], [type="radio"]) { width: auto; min-height: 0
 .start-menu button:disabled { opacity: .78; }
 .start-menu button small { display: inline-block; margin-inline-start: 6px; }
 .start-roster { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-.start-roster button { margin: 0; min-height: 100px; padding: 10px 4px; }
-.start-roster button small { display: block; margin: 8px 0 0; }
+.story-heading { display: flex; align-items: center; gap: 16px; }
+.story-heading::before, .story-heading::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #579c99);
+}
+.story-heading::after { transform: scaleX(-1); }
+.start-roster button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  margin: 0;
+  min-height: 144px;
+  padding: 14px 5px;
+  overflow-wrap: anywhere;
+  border-radius: 14px;
+}
+.start-roster button:enabled {
+  color: #f2fffb;
+  background: radial-gradient(ellipse at top, #24685f, #103439 85%);
+  border: 1px solid #54d8c0;
+}
+.start-roster button:enabled:hover { background: #20564f; }
+.start-roster button:focus-visible { outline: 3px solid #ffe2a4; outline-offset: 3px; }
+.story-face {
+  display: block;
+  width: min(94px, 88%);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #fff url("../../slime-assets/assets/ui/story/player-portraits-main.png") no-repeat;
+  background-size: 1200% 600%;
+  box-shadow: 0 0 0 2px #7de2c8, 0 4px 12px #00141980;
+}
+.story-waiting { text-align: center; overflow-wrap: anywhere; }
+.story-waiting .story-face { margin: 0 auto 16px; }
+.story-enter { color: #80f2d8; }
+.story-enter { font-size: 21px; line-height: 20px; }
+.start-menu .start-roster button:disabled {
+  opacity: 1;
+  background: #0e252e;
+  border: 1px solid #29454f;
+  color: #b2c8ce;
+}
+.start-roster button:disabled .story-face {
+  filter: saturate(.45) brightness(.83);
+  box-shadow: 0 0 0 2px #69868a;
+}
+.start-roster small svg { flex: none; }
+.start-roster button small {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  color: #a2bac3;
+  line-height: 20px;
+}
+.start-menu .story-heading ~ button.secondary {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  margin-inline: auto;
+  padding-inline: 24px;
+}
 .start-return { max-width: 1060px; margin: 16px auto; padding-inline: 12px; }
 @media (max-width: 480px) {
+  .start-menu:has(.start-roster) { margin-block: 20px; padding-inline: 12px; }
+  .start-roster .story-face { max-width: 72px; }
+  .start-roster button { min-height: 120px; gap: 5px; padding-block: 10px; }
   .start-roster { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
@@ -2078,4 +2146,20 @@ label > input:is([type="checkbox"], [type="radio"]) { width: auto; min-height: 0
   .bag-tabs .bag-item-icon { grid-row: span 2; }
   .bag-summary { flex-wrap: wrap; }
   .bag-panel .bag-items > li { padding: 10px; }
+}
+
+.trace-record {
+  display: grid;
+  grid-template-columns: auto minmax(2rem, 1fr) auto;
+  align-items: center;
+  gap: .5rem .8rem;
+  padding: .75rem 0;
+  border-block: 1px solid currentColor;
+  font-size: .9rem;
+}
+.trace-record progress { width: 100%; height: .55rem; accent-color: #358379; }
+.trace-record details { grid-column: 1 / -1; }
+.trace-record summary { cursor: pointer; }
+@media (max-width: 520px) {
+  .trace-record { grid-template-columns: 1fr; }
 }

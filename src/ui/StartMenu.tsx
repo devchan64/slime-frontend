@@ -3,11 +3,28 @@ import {useState} from 'preact/hooks';
 import type {Client} from '../client/api';
 import type {State} from '../client/types';
 import {GAME_API_PATH} from '../client/gameContract';
-import {TRACE_SEASON, INITIAL_STORY_SEASON, STORY_MODE, WORLD_STORY_MODE} from '../client/worldSeriesContract';
+import {SAENYEOK_SEASON, TRACE_SEASON, INITIAL_STORY_SEASON, STORY_MODE, WORLD_STORY_MODE} from '../client/worldSeriesContract';
 import {useTranslation} from '../i18n';
 
-const PAGE = {createTrace:'createTrace',home: 'home', stories: 'stories', settings: 'settings', player: 'player'} as const;
-const LOCKED_STORIES = ['app.meari', 'app.saenyeok', 'app.feinn', 'app.signa'] as const;
+const PAGE = {create:'create', home: 'home', stories: 'stories', settings: 'settings', player: 'player'} as const;
+const LOCKED_STORIES = ['app.meari', 'app.feinn', 'app.signa'] as const;
+
+// 2160×1080 원화의 얼굴 중심을 기준으로 180px 정사각형만 노출한다.
+const PORTRAITS = {
+  'player.garamStory': [570, 326],
+  'app.trace': [230, 337],
+  'app.saenyeok': [1242, 292],
+  'app.meari': [905, 328],
+  'app.feinn': [1920, 263],
+  'app.signa': [1580, 310],
+} as const;
+
+function StoryPortrait({story}: {story: keyof typeof PORTRAITS}) {
+  const [x, y] = PORTRAITS[story];
+  return <span aria-hidden="true" class="story-face" style={{
+    backgroundPosition: ((x - 90) / 1980 * 100) + '% ' + ((y - 90) / 900 * 100) + '%',
+  }} />;
+}
 
 type Props = {
   client: Client;
@@ -30,22 +47,27 @@ export function StartMenu({client, me, disabled, settings, children}: Props) {
   const [failed, setFailed] = useState(false);
 
   const [nickname,setNickname]=useState('');
-  async function chooseTrace(create=false) {
+  type Season = typeof TRACE_SEASON | typeof SAENYEOK_SEASON;
+  const [creating, setCreating] = useState<Season>(TRACE_SEASON);
+
+  async function chooseStory(season: Season, create = false) {
     if (disabled || switching) return;
     setFailed(false);
     setSwitching(true);
     try {
-      if (me.achievementSeasonId !== TRACE_SEASON) {
+      if (me.achievementSeasonId !== season) {
         if (!create) {
-          const roster=await client.request(GAME_API_PATH.switchStoryCharacter);
-          if (!roster.characters.some((entry:{seasonId:string})=>entry.seasonId===TRACE_SEASON)) {
-            setPage(PAGE.createTrace);
+          const roster = await client.request(GAME_API_PATH.switchStoryCharacter);
+          if (!roster.characters.some((entry: {seasonId: string}) => entry.seasonId === season)) {
+            setCreating(season);
+            setNickname('');
+            setPage(PAGE.create);
             return;
           }
         }
-        await client.switchStoryCharacter(TRACE_SEASON, STORY_MODE, create ? nickname.trim() : undefined);
+        await client.switchStoryCharacter(season, STORY_MODE, create ? nickname.trim() : undefined);
       }
-      if (client.state?.me.achievementSeasonId===TRACE_SEASON) setPage(PAGE.player);
+      if (client.state?.me.achievementSeasonId === season) setPage(PAGE.player);
       else setFailed(true);
     } catch {
       setFailed(true);
@@ -73,17 +95,28 @@ export function StartMenu({client, me, disabled, settings, children}: Props) {
     }
   }
 
-  const lock = <small><span aria-hidden="true">🔒 </span>{t('app.startLocked')}</small>;
-  if (page===PAGE.createTrace) return <main class="lobby start-menu">
-    <form class="card" onSubmit={event=>{event.preventDefault(); if(nickname.trim()) void chooseTrace(true);}}>
-      <h1>{t('app.trace')}</h1>
-      <p>{t('player.traceStart')}</p>
+  const lock = (reason = t('app.startLocked')) => <small><svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+    <rect x="3" y="7" width="10" height="8" rx="2" /><path d="M5 7 V5 a3 3 0 0 1 6 0 V7 M8 10 V12" />
+  </svg> {reason}</small>;
+  const enter = <span aria-hidden="true" class="story-enter">→</span>;
+  if (page===PAGE.create) return <main class="lobby start-menu">
+    <form class="card" onSubmit={event=>{event.preventDefault(); if(nickname.trim()) void chooseStory(creating, true);}}>
+      <h1>{creating === SAENYEOK_SEASON ? t('app.saenyeok') : t('app.trace')}</h1>
+      <p>{creating === SAENYEOK_SEASON ? t('app.saenyeokStart') : t('player.traceStart')}</p>
       <label>{t('auth.firstNickname')}<input required maxLength={20} value={nickname}
         onInput={event=>setNickname(event.currentTarget.value)} disabled={switching}/></label>
       <button disabled={disabled||switching||!nickname.trim()}>{t('app.playerCreate')}</button>
       <button type="button" class="secondary" disabled={switching} onClick={()=>{setFailed(false);setPage(PAGE.stories)}}>{t('app.back')}</button>
       {failed && <p role="alert">{t('player.storyError')}</p>}
     </form>
+  </main>;
+  if (page === PAGE.player && me.achievementSeasonId === SAENYEOK_SEASON) return <main class="lobby start-menu">
+    <section class="card story-waiting">
+      <StoryPortrait story="app.saenyeok" />
+      <h1>{t('app.saenyeok')} · {me.name}</h1>
+      <p>{t('app.storyPreparing')}</p>
+      <button autoFocus class="secondary" onClick={() => setPage(PAGE.stories)}>← {t('app.startStories')}</button>
+    </section>
   </main>;
   if (page === PAGE.player && (isGaram(me)||me.achievementSeasonId===TRACE_SEASON)) return <>
     <div class="start-return"><button class="secondary" disabled={disabled}
@@ -96,20 +129,29 @@ export function StartMenu({client, me, disabled, settings, children}: Props) {
       {page === PAGE.home ? <>
         <h1>SLIME</h1>
         <button autoFocus onClick={() => setPage(PAGE.stories)}>{t('app.startStories')}</button>
-        <button class="secondary" disabled>{t('app.startWorld')} {lock}</button>
+        <button class="secondary" disabled>{t('app.startWorld')} {lock()}</button>
         <button class="secondary" onClick={() => setPage(PAGE.settings)}>{t('app.startSettings')}</button>
       </> : <>
         {page === PAGE.settings ? <>
           <h1>{t('app.gameSettings')}</h1>
           {settings}
         </> : <>
-          <h1>{t('app.startStories')}</h1>
+          <h1 class="story-heading">{t('app.startStories')}</h1>
           <div class="start-roster">
-            <button autoFocus disabled={disabled || switching} onClick={chooseGaram}>{t('player.garamStory')}</button>
-            <button disabled={disabled||switching||!me.traceAvailable} onClick={me.traceAvailable ? ()=>chooseTrace() : undefined}>
-              {t('app.trace')}{!me.traceAvailable && lock}
+            <button autoFocus disabled={disabled || switching} onClick={chooseGaram}>
+              <StoryPortrait story="player.garamStory" />{t('player.garamStory')}{enter}
             </button>
-            {LOCKED_STORIES.map(label => <button key={label} class="secondary" disabled>{t(label)}{lock}</button>)}
+            <button disabled={disabled||switching||!me.traceAvailable} onClick={me.traceAvailable ? () => chooseStory(TRACE_SEASON) : undefined}>
+              <StoryPortrait story="app.trace" />{t('app.trace')}{me.traceAvailable ? enter : lock(t('app.storyPreparing'))}
+            </button>
+            <button disabled={disabled || switching || !me.saenyeokAvailable}
+              onClick={me.saenyeokAvailable ? () => chooseStory(SAENYEOK_SEASON) : undefined}>
+              <StoryPortrait story="app.saenyeok" />{t('app.saenyeok')}
+              {me.saenyeokAvailable ? enter : lock(t('app.requiresGaram'))}
+            </button>
+            {LOCKED_STORIES.map(label => <button key={label} class="secondary" disabled>
+              <StoryPortrait story={label} />{t(label)}{lock(t('app.storyPreparing'))}
+            </button>)}
           </div>
           {failed && <p role="alert">{t('player.storyError')}</p>}
         </>}

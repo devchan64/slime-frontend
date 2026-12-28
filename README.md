@@ -158,4 +158,6 @@ docker compose -f docker-compose.local.yml up -d --build
 
 가람편 대사 진행과 책갈피는 [엔진의 대사 재생](https://github.com/devchan64/slime-engine#대사-재생)을 사용한다. 미로 심문에서만 탭 저장소를 연결하며 나머지 장면은 메모리에 기록한다.
 미로 심문은 배우의 등장과 이동 중에도 같은 ReadingPlayback을 유지한다. 수동 진행은 자동 재생을 멈추며 미로 탐색으로 돌아가면 설정을 초기화한다.
+캐릭터 스토리 단계는 `@slime/engine/story`의 `createCharacterStory`로 작품별로 구성한다. `CharacterStoryStepPanel`에 `StoryPanelConfig`를 전달하면 선택지·조사 기록·장면 마무리와 연출 대기를 같은 방식으로 처리한다. 번역, 목적지와 에셋 경로는 게임이 지정한다. 가람편 설정은 `src/ui/GaramStepPanel.tsx`에 있으며 마지막 장면의 완료 단계에만 엔딩 그림을 전체 비율로 표시한다.
+
 같은 탭에서 심문에 재접속하면 같은 캐릭터와 대본 요청에 한해 읽던 문장, 자동 재생 여부와 배속을 복원한다. 문장 타이머는 처음부터 시작한다.
