@@ -331,6 +331,7 @@ export function App() {
   const storyObjective = activeGaramStep && state
     ? garamObjective(activeGaramStep, outsideStoryRegion(activeGaramStep,state.map.id,state.me.position), t)
     : undefined;
+  const achievementsBlockedByRest = state?.me.mode === FIELD_MODE && state.me.fieldRest?.active === true;
   const storyTravelLabel = storyObjective ?? activeGaramStep?.region?.label ?? activeGaramStep?.label
     ?? state?.me.storyPrologue?.objectiveLabel ?? t('journal.storyShowArrival');
   const selectedStoryDestination = storyTravelDestination && selected && same(selected, storyTravelDestination)
@@ -893,13 +894,14 @@ export function App() {
           <section class="card">
             <div class="field-card-heading"><h1>{t('app.menu')}</h1><button class="secondary" onClick={() => navigatePlayerPage(PLAYER_PAGE_HASH.world)}>{t('app.backToMap')}</button></div>
             {state.me.lastPartyDisband?.reason === PARTY_LEADER_OFFLINE && <p role="status">{t("terms.partyDisbandNotice")}</p>}
+            {achievementsBlockedByRest && <p role="status">{t('achievements.stopRestToOpen')}</p>}
             <nav class="field-menu-actions" aria-label={t('app.gameMenu')}>
               <button class="secondary" aria-haspopup="dialog" onClick={() => setDrawer(WORLD_DRAWER_ID.player)}>{t("player.identity")}</button>
               <button class="secondary" aria-haspopup="dialog" onClick={() => {setSelectedBagEquipment(null);setDrawer(WORLD_DRAWER_ID.bag);}}>{t("app.bag")}</button>
               <button class="secondary" aria-haspopup="dialog" onClick={() => openAccountStorageCategory()}>{t("rewards.title")}</button>
               <button class="secondary" onClick={()=>navigatePlayerPage(PLAYER_PAGE_HASH.automaticPattern)}>{t('battle.patternTitle')}</button>
               {costumesAvailable && <button class="secondary" onClick={()=>navigatePlayerPage(PLAYER_PAGE_HASH.costumes)}>{t('wardrobe.title')}</button>}
-              <button class="secondary" disabled={disabled || state.me.mode !== FIELD_MODE} onClick={() => command(GAME_API_PATH.away)}>{t('common.achievements')}</button>
+              <button class="secondary" disabled={disabled || state.me.mode !== FIELD_MODE || achievementsBlockedByRest} onClick={() => command(GAME_API_PATH.away)}>{t('common.achievements')}</button>
             </nav>
           </section>
           <section class="card">

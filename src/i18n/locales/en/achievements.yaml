@@ -32,3 +32,4 @@ historyPagination: Award history pages
 previous: Previous
 next: Next
 page: "Page {page} of {total}"
+stopRestToOpen: "You cannot open Achievements while resting. Turn off rest on the map and try again."
