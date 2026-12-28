@@ -1378,10 +1378,11 @@ label > input:is([type="checkbox"], [type="radio"]) { width: auto; min-height: 0
 .story-speaker-line { display: flex; align-items: flex-start; gap: .75rem; }
 .story-speaker-portrait {
   position: relative; flex: none; width: clamp(3.25rem, 12vw, 5rem); aspect-ratio: 1;
-  border-radius: .5rem; overflow: hidden; background: radial-gradient(circle at 50% 35%, #638e90, #21434a);
+  border-radius: .5rem; overflow: hidden; background: #fff;
   color: #10292f;
 }
-.story-speaker-portrait :is(img, svg) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.story-speaker-portrait canvas { background: #fff; }
+.story-speaker-portrait :is(img, svg, canvas) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .story-speaker-portrait:has(img:not([hidden])) svg { visibility: hidden; }
 .story-speaker-line > div { min-width: 0; overflow-wrap: anywhere; }
 .story-speaker-line p { margin-block: .25rem .75rem; }

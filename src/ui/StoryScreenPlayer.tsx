@@ -1,4 +1,5 @@
 import {ReadingPlayback, readingDelayMs, readingFrame} from '@slime/engine/story';
+import {displaySpeakerPortrait} from './speakerPortrait';
 import type {ComponentChildren} from 'preact';
 import {useEffect, useRef, useState} from 'preact/hooks';
 import {useTranslation} from '../i18n';
@@ -270,7 +271,9 @@ export function StoryScreenPlayer({
             </svg>
             {currentStoryScreen.speakerPortrait && <img key={currentStoryScreen.speakerPortrait}
               src={imageBaseUrl + currentStoryScreen.speakerPortrait} alt="" width="80" height="80"
+              onLoad={event => displaySpeakerPortrait(event.currentTarget)}
               onError={portraitLoadEvent => { portraitLoadEvent.currentTarget.hidden = true; }} />}
+            {currentStoryScreen.speakerPortrait && <canvas key={currentStoryScreen.speakerPortrait + "-background"} hidden />}
           </span>}
         <div>{storySpeakerLabel(currentStoryScreen.speaker, heroName ?? translateStoryText('common.heroName'))}
           <p>{currentStoryScreen.line}</p></div>
