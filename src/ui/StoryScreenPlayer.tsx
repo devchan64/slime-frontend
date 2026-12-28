@@ -10,6 +10,7 @@ const STORY_IMAGE_MODE = {
 } as const;
 const STORY_SCENE_IMAGE = 'scene';
 
+const ANONYMOUS_PORTRAIT = '/assets/story/anonymous-main.png';
 const NARRATOR = '지문';
 const PROTAGONIST = '주인공';
 const NUMBERED_STORY_ROLE = /^([가-힣]+(?: [가-힣]+)*)[0-9]+$/;
@@ -269,13 +270,14 @@ export function StoryScreenPlayer({
     {!screen.readingTurns?.length && screen.narration && <p class="story-narration">{screen.narration}</p>}
     {currentStoryScreen.line && <div class="story-dialogue-turn" ref={dialogueTurnReference}>
       <div class="story-speaker-line">
-        {currentStoryScreen.speaker && currentStoryScreen.speaker !== NARRATOR && currentStoryScreen.speakerPortrait &&
+        {currentStoryScreen.speaker && currentStoryScreen.speaker !== NARRATOR &&
+          (currentStoryScreen.speakerPortrait || currentStoryScreen.speaker !== PROTAGONIST) &&
           <span class="story-speaker-portrait" aria-hidden="true">
             <img key={currentStoryScreen.speakerPortrait}
-              src={imageBaseUrl + currentStoryScreen.speakerPortrait} alt="" width="80" height="80"
-              onLoad={event => displaySpeakerPortrait(event.currentTarget)}
+              src={currentStoryScreen.speakerPortrait ? imageBaseUrl + currentStoryScreen.speakerPortrait : ANONYMOUS_PORTRAIT} alt="" width="80" height="80"
+              onLoad={currentStoryScreen.speakerPortrait ? event => displaySpeakerPortrait(event.currentTarget) : undefined}
               onError={portraitLoadEvent => { portraitLoadEvent.currentTarget.hidden = true; }} />
-            <canvas key={currentStoryScreen.speakerPortrait + "-background"} hidden />
+            {currentStoryScreen.speakerPortrait && <canvas key={currentStoryScreen.speakerPortrait + "-background"} hidden />}
           </span>}
         <div>{storySpeakerLabel(currentStoryScreen.speaker, heroName ?? translateStoryText('common.heroName'))}
           <p>{currentStoryScreen.line}</p></div>

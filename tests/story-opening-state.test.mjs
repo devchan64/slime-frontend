@@ -108,12 +108,12 @@ function renderCurrentStoryScreen(storyScreenFields, submitStoryCommand) {
  return currentPlayerNode.type(currentPlayerNode.props);
 }
 
-test('초상화가 없거나 로드에 실패해도 대체 실루엣을 그리지 않는다',()=>{
+test('익명 화자는 공통 그림자 초상화를 쓰고 지문과 전용 초상화 오류는 제외한다',()=>{
  const anonymousStoryScreen=renderCurrentStoryScreen({speaker:'구출자',line:'여기 있어요.'});
  assert.equal(findStoryNode(anonymousStoryScreen,currentNode=>currentNode.type==='svg'),null);
- assert.equal(findStoryNode(anonymousStoryScreen,currentNode=>currentNode.type==='img'),null);
+ assert.equal(findStoryNode(anonymousStoryScreen,currentNode=>currentNode.type==='img').props.src,'/assets/story/anonymous-main.png');
  const narrationStoryScreen=renderCurrentStoryScreen({speaker:'지문',line:'문이 열린다.'});
- assert.equal(findStoryNode(narrationStoryScreen,currentNode=>currentNode.type==='svg'),null);
+ assert.equal(findStoryNode(narrationStoryScreen,currentNode=>currentNode.type==='img'),null);
  const illustratedStoryScreen=renderCurrentStoryScreen({speaker:'미레',speakerPortrait:'/face',line:'여기예요.',
   propImage:{url:'/scene',alt:'열린 문',kind:'scene'}});
  assert.ok(findStoryNode(illustratedStoryScreen,currentNode=>currentNode.props?.alt==='열린 문'));
