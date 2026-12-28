@@ -53,9 +53,9 @@ function StarwellMap({places, current, goal}: {places: Place[]; current: number;
     <svg viewBox="0 0 400 225" role="img" aria-label={places[goal].name}>
       {places.map((point, i) => point.exits.filter(j => j > i).map(j =>
         <line key={i + '-' + j} x1={point.x*4} y1={point.y*2} x2={places[j].x*4} y2={places[j].y*2}
-          stroke={i === current || j === current ? '#84ebce' : '#456979'} stroke-width="2" />))}
+          stroke={i === current || j === current ? '#86ffe4' : '#adc3cc'} stroke-opacity={i === current || j === current ? 1 : 0.47} stroke-dasharray="4 2" stroke-width="1.6" />))}
       {places.map((point, i) => <g key={i} transform={`translate(${point.x*4} ${point.y*2})`}>
-        <circle r={i === goal || i === current ? 7 : 3.5} fill={i === goal ? '#ffce85' : i === current ? '#72efd2' : '#89a7af'} />
+        <circle stroke="#09232c" stroke-width="1.4" r={i === goal || i === current ? 7 : 3.5} fill={i === goal ? '#ffce85' : i === current ? '#72efd2' : '#89a7af'} />
         {(i === current || i === goal || places[current].exits.includes(i)) &&
           <text y={i === current ? -10 : 18} text-anchor={point.x < 12 ? 'start' : point.x > 86 ? 'end' : 'middle'}
             fill={i === goal ? '#ffce85' : '#effffa'} stroke="#0c222c" stroke-width="3" paint-order="stroke" font-size="11">

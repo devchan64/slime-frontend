@@ -2229,4 +2229,7 @@ label > input:is([type="checkbox"], [type="radio"]) { width: auto; min-height: 0
 .saenyeok-book summary { padding: 16px 0; cursor: pointer; color: #b8d7da; }
 .saenyeok-book > button { min-height: 44px; }
 .starwell-map { margin: 0 0 18px; padding: 12px; background: #0c222c; border-radius: 12px; }
-.starwell-map svg { display: block; width: 100%; margin-top: 8px; }
+.starwell-map svg {
+  display: block; width: 100%; margin-top: 8px; border-radius: 8px;
+  background: linear-gradient(#07192852, #07192852), center / cover no-repeat url("../../slime-assets/assets/ui/story/starwell-eagle-eye-main.png");
+}
