@@ -105,10 +105,16 @@ export function SkillCardPanel({gameSessionClient,currentFacilityIdentifier,acti
  const currentCardActionBlocked=currentPlayerState?.me.mode!==FIELD_MODE||!!currentPlayerState.me.battleId||!!currentPlayerState.battle||!!currentPlayerState.reservation;
  const currentActionsDisabled=!allowsCardMutationRequest()||currentRequestPending||currentUncertainRequest;
  return <section class="bag-panel" aria-label={translateCardText(currentFacilityIdentifier?'cards.shop':'cards.storage')}>
-  <h3>{translateCardText(currentFacilityIdentifier?'cards.shop':'cards.storage')}</h3><p>{translateCardText('cards.policy')}</p>
+  {currentFacilityIdentifier && <><h3>{translateCardText('cards.shop')}</h3><p>{translateCardText('cards.policy')}</p></>}
   {currentCardActionBlocked&&<p>{translateCardText('cards.fieldRequired')}</p>}
   {!currentCardActionBlocked&&actionsAreDisabled&&<p>{translateCardText('cards.waitForConnection')}</p>}
-  <button class="secondary compact" disabled={currentRequestPending||currentUncertainRequest} onClick={()=>void loadCurrentCardInventory()}>{translateCardText('cards.refresh')}</button>
+  <div class="card-inventory-tools">
+   {!currentFacilityIdentifier && <strong>{currentCardInventory
+     ? translateCardText('cards.count',{count:currentCardInventory.cards.length})
+     : translateCardText('cards.storage')}</strong>}
+   <button class="secondary compact" disabled={currentRequestPending||currentUncertainRequest} onClick={()=>void loadCurrentCardInventory()}>{translateCardText('cards.refresh')}</button>
+  </div>
+  {!currentFacilityIdentifier && !!currentCardInventory?.cards.length && <p class="storage-terms">{translateCardText('cards.policy')}</p>}
   {currentCardInventory&&<ul class="bag-items">{currentFacilityIdentifier?currentCardInventory.catalog?.map(currentCardEntry=><li key={currentCardEntry.cardId}>
    <strong>{currentCardEntry.nameTranslations[currentCardLocale]}</strong><p>{translateCardText('cards.literacy',{level:currentCardEntry.literacyRequired})}</p>
    {!currentCardEntry.learned&&!currentCardEntry.owned&&(gameSessionClient.state?.me.coins??0)<currentCardEntry.priceP&&<p>{translateCardText('cards.insufficientFunds')}</p>}
@@ -119,7 +125,10 @@ export function SkillCardPanel({gameSessionClient,currentFacilityIdentifier,acti
    <p>{translateCardText('cards.indefinite')}</p>
    {currentCardEntry.learned?<span>{translateCardText('cards.learned')}</span>:<button disabled={currentActionsDisabled||currentCardEntry.currentLiteracy<currentCardEntry.literacyRequired} onClick={()=>setCurrentSelectedCard(currentCardEntry)}>{translateCardText('cards.use')}</button>}
   </li>)}</ul>}
-  {currentCardInventory&&!currentFacilityIdentifier&&!currentCardInventory.cards.length&&<p>{translateCardText('cards.empty')}</p>}
+  {currentCardInventory&&!currentFacilityIdentifier&&!currentCardInventory.cards.length&&<div class="storage-empty">
+   <strong>{translateCardText('cards.empty')}</strong>
+   <p>{translateCardText('cards.find')}</p>
+  </div>}
   {currentSelectedCard&&currentCardInventory&&<div role="group" aria-label={translateCardText('cards.confirmTitle')}>
    <p>{translateCardText(currentSelectedCard.literacyRequired===0?'cards.traceConfirm':'cards.confirm',{name:currentSelectedCard.nameTranslations[currentCardLocale]})}</p>
    <button disabled={currentActionsDisabled} onClick={()=>void executeCurrentCardRequest(prepareSkillCardUse(currentSelectedCard))}>{translateCardText('cards.confirmUse')}</button>

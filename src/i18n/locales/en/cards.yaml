@@ -26,3 +26,6 @@ waitForConnection: Try again once the connection is restored and pending request
 insufficientFunds: You do not have enough P for this purchase.
 
 traceConfirm: "Use one {name} to learn the skill at level 1. No literacy required."
+tab: "Skill cards"
+count: "Cards in storage · {count}"
+find: "Use cards bought at a bookshop or earned from quests here."

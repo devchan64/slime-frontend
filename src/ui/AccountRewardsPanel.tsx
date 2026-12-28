@@ -136,12 +136,11 @@ export function AccountRewardsPanel({gameSessionClient, actionsAreDisabled, init
     }
   }
   const rewardActionPending = isRewardLoading || claimedRewardIdentifier !== null;
-  return <section aria-label={translateRewardText('rewards.title')}>
-    <p>{translateRewardText('rewards.help')}</p>
+  return <section class="account-storage" aria-label={translateRewardText('rewards.title')}>
     <div class="account-storage-categories" role="group" aria-label={translateRewardText('rewards.title')}>
-      <button class="secondary" aria-pressed={selectedStorageCategory === ACCOUNT_STORAGE_CATEGORY.cards} aria-controls="account-storage-cards" onClick={() => setSelectedStorageCategory('cards')}>{translateRewardText('cards.storage')}</button>
-      <button class="secondary" aria-pressed={selectedStorageCategory === ACCOUNT_STORAGE_CATEGORY.parcels} aria-controls="account-storage-parcels" onClick={() => setSelectedStorageCategory('parcels')}>{translateRewardText('parcels.title')}</button>
-      <button class="secondary" aria-pressed={selectedStorageCategory === ACCOUNT_STORAGE_CATEGORY.rewards} aria-controls="account-storage-rewards" onClick={() => setSelectedStorageCategory('rewards')}>{translateRewardText('rewards.loanRewards')}</button>
+      <button class="secondary" aria-pressed={selectedStorageCategory === ACCOUNT_STORAGE_CATEGORY.cards} aria-controls="account-storage-cards" onClick={() => setSelectedStorageCategory(ACCOUNT_STORAGE_CATEGORY.cards)}>{translateRewardText('cards.tab')}</button>
+      <button class="secondary" aria-pressed={selectedStorageCategory === ACCOUNT_STORAGE_CATEGORY.parcels} aria-controls="account-storage-parcels" onClick={() => setSelectedStorageCategory(ACCOUNT_STORAGE_CATEGORY.parcels)}>{translateRewardText('parcels.title')}</button>
+      <button class="secondary" aria-pressed={selectedStorageCategory === ACCOUNT_STORAGE_CATEGORY.rewards} aria-controls="account-storage-rewards" onClick={() => setSelectedStorageCategory(ACCOUNT_STORAGE_CATEGORY.rewards)}>{translateRewardText('rewards.loanRewards')}</button>
     </div>
     <div id="account-storage-cards" hidden={selectedStorageCategory !== ACCOUNT_STORAGE_CATEGORY.cards}>
     <SkillCardPanel key={`${gameSessionClient.state?.me.id}:${gameSessionClient.state?.generation}:${gameSessionClient.state?.epoch}`} gameSessionClient={gameSessionClient} actionsAreDisabled={actionsAreDisabled || isRewardLoading || claimedRewardIdentifier!==null}/>
@@ -150,7 +149,7 @@ export function AccountRewardsPanel({gameSessionClient, actionsAreDisabled, init
     <ParcelPanel gameSessionClient={gameSessionClient} actionsAreDisabled={actionsAreDisabled || isRewardLoading || claimedRewardIdentifier!==null}/>
     </div>
     <div id="account-storage-rewards" hidden={selectedStorageCategory !== ACCOUNT_STORAGE_CATEGORY.rewards}>
-    <h3>{translateRewardText('rewards.loanRewards')}</h3>
+    <p class="storage-terms">{translateRewardText('rewards.help')}</p>
     <div class="ui-button-row">
       <button class="secondary" disabled={actionsAreDisabled || rewardActionPending} onClick={() => void loadRewardPage()}>{translateRewardText('rewards.refresh')}</button>
       <button disabled={actionsAreDisabled || rewardActionPending || !(rewardPageCursorHistory.length > 1 || storedRewardPage?.nextCursor || storedRewardPage?.entries.some(storedRewardEntry => rewardRemainingSeconds(storedRewardEntry.expiresAt, storedRewardPage.serverTime, rewardClockValue - rewardClockAnchor.current) > 0))} onClick={() => void claimStoredRewards(BULK_REWARD_SELECTION)}>{translateRewardText(claimedRewardIdentifier === BULK_REWARD_SELECTION ? 'rewards.claiming' : 'rewards.claimAll')}</button>

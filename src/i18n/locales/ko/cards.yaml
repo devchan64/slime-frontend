@@ -26,3 +26,6 @@ waitForConnection: 연결이 복구되고 진행 중인 요청이 끝나면 다�
 insufficientFunds: 구매에 필요한 P가 부족합니다.
 
 traceConfirm: "{name} 1개를 사용해 문해 조건 없이 해당 기술을 1레벨로 배웁니다."
+tab: "스킬카드"
+count: "보유 카드 {count}장"
+find: "서점에서 구매하거나 의뢰 보상으로 받은 카드를 여기서 사용할 수 있어요."

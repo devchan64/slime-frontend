@@ -1259,9 +1259,57 @@ header .message-notice-button:hover, header .message-notice-button.has-notices {
 .message-notice-error { position: absolute; bottom: -4px; right: -4px; padding: 0 5px; border-radius: var(--ui-radius-panel); background: #edbf70; color: #081f23; font-size: var(--ui-font-meta); font-weight: 800; }
 .message-notice-status { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-.account-storage-categories { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
-.account-storage-categories button { flex: 1 1 140px; width: auto; }
-.account-storage-categories button[aria-pressed="true"] { border-color: var(--brand-primary); color: var(--brand-primary); }
+.account-storage { container-type: inline-size; overflow-wrap: anywhere; }
+.account-storage-categories {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  margin-bottom: 16px;
+  background: #081e23;
+  border-radius: 12px;
+}
+.account-storage-categories button.secondary {
+  min-height: 44px;
+  padding: 8px 4px;
+  margin: 0;
+  white-space: normal;
+  background: transparent;
+  border-color: transparent;
+  color: #bdd6d9;
+}
+.account-storage-categories button[aria-pressed="true"] {
+  background: #214b4c;
+  border-color: var(--brand-primary);
+  color: #91f4dd;
+}
+.account-storage .bag-items > li > button:enabled { color: var(--brand-ink); }
+.account-storage .card-inventory-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.account-storage .storage-terms, .storage-empty p {
+  color: #bdd6d9;
+  font-size: .9rem;
+  line-height: 1.55;
+  margin: 6px 0 12px;
+}
+.storage-empty {
+  padding: 22px 16px;
+  text-align: center;
+  background: #0b2126;
+  border: 1px dashed #42686a;
+  border-radius: 12px;
+  text-wrap: balance;
+}
+.storage-empty p { margin-bottom: 0; }
+@container (max-width: 340px) {
+  .account-storage-categories button.secondary { font-size: .85rem; }
+}
 
 .record-page-navigation { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-block: 12px; }
 .record-page-navigation button { flex: 1 1 120px; width: auto; }
