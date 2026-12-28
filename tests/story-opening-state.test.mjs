@@ -4,7 +4,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 
-const currentModuleBuild=await build({stdin:{contents:"export * from './StoryProloguePanel'; export {useStoryPresentation} from './storyPresentation'; export * from './WorldDrawer'; export * from './journalRecords'; export * from './StoryScreenPlayer'; export {playbackHooks} from 'preact/hooks';",resolveDir:process.cwd()+'/src/ui'},bundle:true,write:false,format:'esm',platform:'node',jsx:'automatic',jsxImportSource:'preact',define:{'import.meta.url':JSON.stringify(import.meta.url),'import.meta.env':'{}'},plugins:[{name:'story-opening-dependencies',setup(currentBuildContext){
+const currentModuleBuild=await build({stdin:{contents:"export * from './OpeningImage'; export * from './StoryProloguePanel'; export {useStoryPresentation} from './storyPresentation'; export * from './WorldDrawer'; export * from './journalRecords'; export * from './StoryScreenPlayer'; export {playbackHooks} from 'preact/hooks';",resolveDir:process.cwd()+'/src/ui'},bundle:true,write:false,format:'esm',platform:'node',jsx:'automatic',jsxImportSource:'preact',define:{'import.meta.url':JSON.stringify(import.meta.url),'import.meta.env':'{}'},plugins:[{name:'story-opening-dependencies',setup(currentBuildContext){
   currentBuildContext.onLoad({filter:/scenery[.]asset-list[.]yaml$/}, ({path}) => ({loader:"json", contents:JSON.stringify(parse(readFileSync(path,"utf8")))}));
   currentBuildContext.onResolve({filter:/^preact\/hooks$|^\.\.\/i18n$/},currentImportValue=>({path:currentImportValue.path,namespace:'story-opening-test'}));
   currentBuildContext.onLoad({filter:/.*/,namespace:'story-opening-test'},currentImportValue=>({loader:'js',contents:currentImportValue.path==='preact/hooks'?`
@@ -14,7 +14,7 @@ const currentModuleBuild=await build({stdin:{contents:"export * from './StoryPro
     export const useEffect=(effect,deps)=>playbackHooks.effect?.(effect,deps);
   `:`export const useTranslation=()=>({t:(key,values)=>values?.requiredHp ? [key,values.requiredHp,values.remainingHp].join('/') : key,locale:'ko'});`}));
 }}]});
-const {useStoryPresentation,StoryProloguePanel,requiresStoryAction,lockStoryDrawer,storyDefeatId,WorldDrawer,renderJournalRecords,renderStoryRecords,StoryScreenPlayer,storySpeakerLabel,playbackHooks}=await import(`data:text/javascript;base64,${Buffer.from(currentModuleBuild.outputFiles[0].text).toString('base64')}`);
+const {OpeningImage,useStoryPresentation,StoryProloguePanel,requiresStoryAction,lockStoryDrawer,storyDefeatId,WorldDrawer,renderJournalRecords,renderStoryRecords,StoryScreenPlayer,storySpeakerLabel,playbackHooks}=await import(`data:text/javascript;base64,${Buffer.from(currentModuleBuild.outputFiles[0].text).toString('base64')}`);
 function findStoryNode(currentTreeNode,currentPredicate){
  if(!currentTreeNode||typeof currentTreeNode!=='object')return null;
  if(currentPredicate(currentTreeNode))return currentTreeNode;
@@ -1052,4 +1052,18 @@ test('가람 지급 대기를 한 번만 재시도하고 수령 후 버튼을 �
  const paid=renderOpeningPanel({storyPrologue:{...step,lastArrivalReward:{...reward,status:'PAID'}}});
  assert.equal(findStoryNode(paid,retry),null);
  assert.ok(findStoryNode(paid,node=>node.props?.children==='journal.storyArrivalRewardReceived'));
+});
+
+test('오프닝은 첫 로딩을 안내하고 교체 컷이 준비되기까지 직전 삽화를 유지한다',()=>{
+ const previous={current:''};
+ const render=(source,ready=false)=>OpeningImage({previous,source,ready,description:source,onLoad(){},onError(){}});
+ const first=render('morning');
+ assert.ok(findStoryNode(first,node=>node.props.role==='status'));
+ findStoryNode(first,node=>node.type==='img').props.onLoad();
+ const pending=render('market');
+ assert.equal(findStoryNode(pending,node=>node.type==='img'&&!node.props.hidden).props.src,'morning');
+ findStoryNode(pending,node=>node.props.src==='market').props.onLoad();
+ const loaded=render('market',true);
+ assert.equal(findStoryNode(loaded,node=>node.type==='img'&&!node.props.hidden).props.src,'market');
+ assert.equal(findStoryNode(loaded,node=>node.props.src==='morning'),null);
 });

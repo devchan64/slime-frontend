@@ -1,3 +1,4 @@
+import {OpeningImage} from './OpeningImage';
 import {openReading, outsideStoryRegion, scheduleStoryAdvance, type ReadingPlayback, type createCharacterStory} from '@slime/engine/story';
 import {BATTLE_STEP} from './depotLocation';
 import {DepotField} from './StoryEventMaze';
@@ -30,7 +31,8 @@ export interface StoryPanelConfig {
   destination?: (step:CharacterStep, away:boolean)=>string | null;
 }
 
-export function CharacterStoryStepPanel({config, brokenLongsword, entryCell, readingPlayback, preparationControls, needsRecovery=false, resting, step, hero, disabled, failed, submit, position, mapId, resume, storyReadingBookmark, currentPlayerId}:{
+export function CharacterStoryStepPanel({previousOpening, config, brokenLongsword, entryCell, readingPlayback, preparationControls, needsRecovery=false, resting, step, hero, disabled, failed, submit, position, mapId, resume, storyReadingBookmark, currentPlayerId}:{
+  previousOpening?: {current:string};
   config:StoryPanelConfig;
   brokenLongsword?:boolean;
   entryCell?:Position;
@@ -79,8 +81,9 @@ export function CharacterStoryStepPanel({config, brokenLongsword, entryCell, rea
   if (!step.requestId) return <p role="alert">{t('journal.storyPending')}</p>;
   const base=import.meta.env.VITE_API_BASE_URL || '';
   if (opening) return <section class="story-opening">
-    {!broken && <img src={base+step.url} width="960" height="640" style={{width:'100%',height:'auto'}}
-      alt={t('journal.openingTitle')} onLoad={()=>setLoaded(true)} onError={()=>setBroken(true)} />}
+    {!broken && <OpeningImage source={base + step.url} description={t('journal.openingTitle')}
+      previous={previousOpening ?? {current:''}} ready={loaded}
+      onLoad={()=>setLoaded(true)} onError={()=>setBroken(true)} />}
     {broken && <button onClick={()=>setBroken(false)}>{t('journal.retryImage')}</button>}
     <button disabled={disabled} onClick={()=>submit(FRAME_SHOWN)}>{t('journal.nextFrame')}</button>
   </section>;

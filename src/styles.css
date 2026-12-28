@@ -1418,6 +1418,8 @@ label > input:is([type="checkbox"], [type="radio"]) { width: auto; min-height: 0
 .story-dialogue-turn .story-speaker-line p { margin: 4px 0 0; line-height: 1.55; }
 .story-dialogue-turn > button { justify-self: end; }
 .story-reader button { width: fit-content; max-width: 100%; margin: 0; min-height: 44px; white-space: normal; }
+.opening-image { display: grid; place-items: center; aspect-ratio: 16 / 9; }
+.opening-image img:not([hidden]) { display: block; width: 100%; height: auto; }
 .opening-playback-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .opening-playback-controls span { font-variant-numeric: tabular-nums; }
 .opening-playback-controls button:last-child { margin-inline-start: auto; }
@@ -1600,9 +1602,7 @@ label > input:is([type="checkbox"], [type="radio"]) { width: auto; min-height: 0
   to { opacity: 1; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .story-reader, .story-field-caption { animation: story-reveal 240ms ease-out; }
-  .story-reader .story-opening > img[aria-busy="true"] { opacity: 0; }
-  .story-reader .story-opening > img[aria-busy="false"],
+  .story-reader:not(:has(.story-opening)), .story-field-caption { animation: story-reveal 240ms ease-out; }
   .story-image-trigger[aria-busy="false"] > img { animation: story-reveal 300ms ease-out; }
 
   /* 기존 연출의 캔버스 불투명도와 별개로 준비 중 밝기만 조절한다. */

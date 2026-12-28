@@ -1,3 +1,4 @@
+import {OpeningImage} from './OpeningImage';
 import {GAME_API_PATH} from '../client/gameContract';
 import {FIELD_MODE} from '../client/travelContract';
 import {recoveryGuide} from './recoveryGuide';
@@ -187,6 +188,7 @@ export function StoryProloguePanel({brokenLongsword, openEscortCards, openBattle
   const presentation = sessionFrames ?? currentPlayerData.storyOpening ?? legacyOpening;
   const playback = useStoryPresentation(presentation, showingOpening && !!sessionFrames
     && currentPlayerData.mode === FIELD_MODE && !storyCommandPending);
+  const previousOpening = useRef('');
   const openingFrameIndex = playback.position;
   const openingAtEnd = playback.last;
   const currentSceneProgress = currentPlayerData.storyPrologue;
@@ -216,6 +218,9 @@ export function StoryProloguePanel({brokenLongsword, openEscortCards, openBattle
   const step=garamStep(currentSceneProgress);
   // 복수 진입 지점은 필드 경로와 같은 비용 기준으로 고르고 도착 후에는 실제 칸을 표시한다.
   const region=step?.region;
+  useEffect(() => {
+    if (!showingOpening && step?.op !== SHOW_FRAME_OPERATION) previousOpening.current = '';
+  }, [showingOpening, step?.op]);
   const entryRoute=region?.cells && region.cells.length>1 && region.position.mapId===currentFieldMap.id
     ? storyDestinationRoute(currentPlayerData.position,region.position,currentFieldMap,storyDestinationRegion(currentSceneProgress))
     : null;
@@ -239,9 +244,10 @@ export function StoryProloguePanel({brokenLongsword, openEscortCards, openBattle
     {!replayingOpening && recoveryPanel}
     {pendingRewardSection}
     {loadError && <button class="secondary compact" onClick={() => { setLoadError(false); setAttempt(value => value + 1); }}>{t('journal.retryImage')}</button>}
-    {sessionFrames && <img key={playback.frameKey} aria-busy={!playback.frameReady && !playback.failed} width="960" height="640" style={{width:'100%',height:'auto',display:'block'}}
-      src={(import.meta.env.VITE_API_BASE_URL || '') + playback.frame.url}
-      alt={t(`journal.openingFrame${openingFrameIndex + 1}`)}
+    {!sessionFrames && !loadError && <span role="status">{t('app.loading')}</span>}
+    {sessionFrames && !playback.failed && <OpeningImage key={playback.frameKey} previous={previousOpening}
+      ready={playback.frameReady} source={(import.meta.env.VITE_API_BASE_URL || '') + playback.frame.url}
+      description={t(`journal.openingFrame${openingFrameIndex + 1}`)}
       onLoad={playback.onLoad} onError={playback.onError} />}
     {playback.failed && <button class="secondary compact" onClick={playback.retry}>{t('journal.retryImage')}</button>}
     <div class="opening-playback-controls">
@@ -341,7 +347,7 @@ export function StoryProloguePanel({brokenLongsword, openEscortCards, openBattle
       {objective: currentSceneProgress.lastArrivalReward.objectiveLabel, amount: currentSceneProgress.lastArrivalReward.moneyP}
     )}</p>}
     {pendingRewardSection}
-    <CharacterStoryStepPanel config={garamStoryPanel} brokenLongsword={brokenLongsword} entryCell={entryCell} readingPlayback={scenePlayback.current} preparationControls={preparationControls} resting={battleRestActive} key={step.requestId ?? step.status} step={step}
+    <CharacterStoryStepPanel previousOpening={previousOpening} config={garamStoryPanel} brokenLongsword={brokenLongsword} entryCell={entryCell} readingPlayback={scenePlayback.current} preparationControls={preparationControls} resting={battleRestActive} key={step.requestId ?? step.status} step={step}
       storyReadingBookmark={storyReadingBookmark} currentPlayerId={currentPlayerData.id} hero={protagonistName(currentPlayerData,locale,t('common.heroName'))}
       disabled={sceneActionsDisabled} needsRecovery={preparingBattle && needsRecovery} failed={!!currentStoryError} submit={submitSceneAction}
       position={currentPlayerData.position} mapId={currentFieldMap.id} resume={resumeFieldMovement}/>
