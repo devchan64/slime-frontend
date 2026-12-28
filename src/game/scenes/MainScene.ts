@@ -1,3 +1,6 @@
+import {followParty, type Formation} from '../terrain/storyFollowers';
+import {canStep} from '../terrain/elevation';
+import {getLocale} from '../../i18n';
 import {TRACE_SEASON, SAENYEOK_SEASON} from '../../client/worldSeriesContract';
 import {FIELD_TARGET_PREFIX, MONSTER_COOLDOWN_STATE, AGGRESSIVE_MONSTER_DISPOSITION} from '../../client/fieldTarget';
 import {type BattleOverlayMode, BATTLE_ACTION_TYPE, PLAYER_GAME_MODE} from '../../client/gameContract';
@@ -103,6 +106,7 @@ const FIELD_PLAYBACK_PAUSED = 'paused';
 const MIST_LAKE_THEME = 'mist-lake';
 const FIELD_PLAYBACK_PLAYING = 'playing';
 
+const FOLLOWER_PREFIX = 'story-follower:';
 const COLORS = {
   ground: 0x172e3b,
   alternate: 0x1b3540,
@@ -287,6 +291,38 @@ export class MainScene extends Phaser.Scene {
   private personalMarkerGraphics: {graphic: Phaser.GameObjects.Graphics; expiresAt: number}[] = [];
   private receivedStateTimestamp = 0;
   private state: State | null = null;
+  private partyFormation?: Formation;
+  private followers: {id:string; actor:string; cell:Position; label:string}[] = [];
+
+  // 동행자는 필드의 실제 접속자와 충돌·명령 대상을 늘리지 않는다.
+  private syncFollowers(s:State) {
+    this.followers = [];
+    const party = garamStep(s.me.storyPrologue)?.companions;
+    if (s.battle || s.location.kind !== FIELD_MODE || !party?.length || s.me.storyPrologue?.presentation?.hideParty ||
+        s.me.storyPrologue?.fieldStage?.mapId === s.map.id) {
+      this.partyFormation = undefined;
+      return;
+    }
+    const sameMap = this.state?.map.id === s.map.id && this.state.location.id === s.location.id
+      && this.state.generation === s.generation && this.state.epoch === s.epoch && this.state.me.id === s.me.id;
+    const occupied = [...s.map.blocked, ...s.members.map(m=>m.position),
+      ...s.monsters.filter(m=>m.state!==MONSTER_COOLDOWN_STATE).map(m=>m.position)];
+    this.partyFormation = followParty(s.me.position, party.map(m=>m.id), occupied,
+      (from,to)=>canStep(from,to,s.map), sameMap ? this.partyFormation : undefined);
+    for (const member of party) {
+      const cell = this.partyFormation.cells.get(member.id);
+      if (cell) this.followers.push({id:FOLLOWER_PREFIX+member.id, actor:member.id, cell,
+        label:member.nameTranslations[getLocale()] ?? member.nameTranslations.ko});
+    }
+  }
+
+  private loadFollowers() {
+    for (const follower of this.followers) {
+      const idle = companionBattleSheets(follower.actor)?.idle;
+      if (idle && !this.textures.exists(idle.key)) this.load.image(idle.key,idle.url);
+    }
+  }
+
   private fieldMotion = new FieldMotion();
   private cameraFollowPending = false;
   private battleFollow?: {id:string; x:number; y:number; started:number};
@@ -374,6 +410,10 @@ export class MainScene extends Phaser.Scene {
         currentFieldCombatIndicator: currentFieldMonster.combatIndicator,
       });
     }
+    for (const follower of this.followers) {
+      this.queueSceneActor(follower.id, {position:follower.cell,color:COLORS.other,label:follower.label,
+        active:false,motionKey:follower.id,storyCompanion:follower.actor,actorWorldFacing:currentPlayerState.fieldFacing});
+    }
     for (const currentFieldMember of currentGameState.members) {
       if (currentFieldMember.mode === PLAYER_GAME_MODE.inBattle) continue;
       const memberMotionKey = `${FIELD_TARGET_PREFIX.member}${currentFieldMember.id}`;
@@ -395,11 +435,13 @@ export class MainScene extends Phaser.Scene {
   // 선택 여부도 캐시 키에 포함한다. 실제 객체는 뷰포트에 들어올 때 생성한다.
   private queueSceneActor(sceneActorId: string, sceneActorInput: SceneActorInput) {
     const {position, appearance} = sceneActorInput;
+    const idleSheet = sceneActorInput.storyCompanion && companionBattleSheets(sceneActorInput.storyCompanion)?.idle;
+    const idleLoaded = !!idleSheet && this.textures.exists(idleSheet.key);
     const currentSelectionMatches = this.selected?.column === position.column && this.selected?.row === position.row;
     this.actorEntries.push({
       id: sceneActorId,
       ...this.calculateActorPlacement(position, appearance),
-      signature: this.actorRenderContext + createRenderContentSignature([sceneActorInput, currentSelectionMatches]),
+      signature: this.actorRenderContext + createRenderContentSignature([sceneActorInput, currentSelectionMatches, idleLoaded]),
       create: () => {
         const currentCreatedObjects = this.drawSceneActor(sceneActorInput);
         for (const currentActorObject of currentCreatedObjects) this.actorRenderObjects.add(currentActorObject);
@@ -661,6 +703,7 @@ export class MainScene extends Phaser.Scene {
         return this.calculateActorPlacement(battlePathPosition, battleMonsterAppearance(movingBattleUnit));
       },performance.now());
     const actors=s.battle ? [] : [
+      ...this.followers.map(f=>({id:f.id,cell:f.cell,appearance:undefined,serverWorldFacing:s.me.fieldFacing})),
       ...s.monsters.filter(m=>m.state!==MONSTER_COOLDOWN_STATE).map(m=>({id:`${FIELD_TARGET_PREFIX.monster}${m.id}`,cell:m.position, serverWorldFacing:m.facing, appearance:m})),
       ...s.members.filter(m=>m.mode!==PLAYER_GAME_MODE.inBattle).map(m=>({id:`${FIELD_TARGET_PREFIX.member}${m.id}`,cell:m.position, serverWorldFacing:m.facing ?? (m.id === s.me.id ? s.me.fieldFacing : undefined), appearance:undefined})),
     ];
@@ -898,6 +941,7 @@ export class MainScene extends Phaser.Scene {
       }
     }else preloadTerrain(this);
 
+    this.loadFollowers();
     for (const id of storyPlayerIds) {
       const idle = companionBattleSheets(id)?.idle;
       if (idle && !this.textures.exists(idle.key)) this.load.image(idle.key, idle.url);
@@ -970,6 +1014,7 @@ export class MainScene extends Phaser.Scene {
     });
     // 지역 배경은 장면 생성 이후에도 로드될 수 있으므로 완료된 현재 배경만 다시 그린다.
     const redrawLoadedBattleBackground=(currentTextureKey:string)=>{
+      if (this.sys.isActive() && this.followers.some(f=>companionBattleSheets(f.actor)?.idle.key===currentTextureKey)) this.draw();
       if(currentTextureKey===this.battleBackgrounds.terrain && this.state?.battle && this.sys.isActive())this.draw();
     };
     this.load.on(Phaser.Loader.Events.FILE_COMPLETE,redrawLoadedBattleBackground);
@@ -1177,6 +1222,12 @@ export class MainScene extends Phaser.Scene {
   }
   setState(s: State, observedReturn?:State['me']['storyPrologue']|null) {
     s = withFieldPlayerActor(s);
+    const previousFollowers = this.followers;
+    this.syncFollowers(s);
+    if (this.sys.isActive() && this.followers.some(f=>!previousFollowers.some(old=>old.id===f.id))) {
+      this.loadFollowers();
+      this.load.start();
+    }
     // 연출용 복사본에만 배우를 지정해 전투판과 공격·피격 장면이 같은 시트를 참조한다.
     if (s.battle && storyPlayerIds.has(s.me.achievementSeasonId ?? '')) {
       const units = s.battle.units.map(unit => unit.id === s.me.id
