@@ -2659,3 +2659,9 @@ files:
 - path: assets/monsters/registered/heavy-escort/hurt-main/sheet.animation.json
   source_path: assets/sprites/monsters/registered/heavy-escort/hurt-main/sheet.animation.json
   sha256: 9526b926039d030948644f242db21251129be8825239ac020af74380e2939c0a
+- path: assets/characters/saenyeok/animations/idle/idle-main.animation.json
+  source_path: assets/characters/saenyeok/animations/idle/idle-main.animation.json
+  sha256: 0f6f0a2b68f4697c016f3c5e2970292cadf42a25caf3bc71cf9052d5150dd30b
+- path: assets/characters/saenyeok/animations/idle/idle-main.png
+  source_path: assets/characters/saenyeok/animations/idle/idle-main.png
+  sha256: 728eed48698742be8c1783308f4d3b49579a4f627169d6837d870335c1364a7c

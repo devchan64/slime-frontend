@@ -126,6 +126,14 @@ export function loadActorLedger(assetRepositoryRoot,registeredAssetFiles,checkEx
     }
     for(const selectedPath of [metadataPath,sheetPrefix+'.png'])currentSelectedPaths.add(selectedPath);
     if(context===FIELD_ACTOR_CONTEXT)requireCommonSetting(currentFieldSettings,'fps',fps);
+    // 기본 조작 캐릭터의 필수 동작 목록에는 가람 시트만 연결한다.
+    // 추가 플레이어의 시트는 검증 후 공용 애니메이션 원장에 보존한다.
+    if(kind===PLAYER_PROFILE_KIND && actorId!==GARAM_PROFILE_ID){
+      if(!sheetPrefix.startsWith(`assets/characters/${actorId}/animations/`) ||
+         !currentLockedHashes.has(sheetPrefix+'.png') || selectedClip[4]!==action || selectedClip[5]!==direction)
+        throw Error('추가 플레이어 시트 연결 오류 '+actorId);
+      continue;
+    }
     if(kind===PLAYER_PROFILE_KIND){
       requireCommonSetting(currentPlayerProfile,'character',actorId);
       requireCommonSetting(currentPlayerProfile,'outfit',sheetPrefix.split('/')[4]);
