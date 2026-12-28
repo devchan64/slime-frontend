@@ -4,7 +4,7 @@ import {LocalizedError} from './notice';
 
 import {equipmentInventoryPath} from './equipment-paths.mjs';
 import {EQUIPMENT_SLOT_NAMES,LOADOUT_SLOT_NAMES,isRepairCandidate,parseEquipmentInventory} from './equipment-validation.mjs';
-export {EQUIPMENT_SLOT_NAMES,LOADOUT_SLOT_NAMES,parseEquipmentInventory,formatEquipmentItemName} from './equipment-validation.mjs';
+export {ACCESSORY_SLOTS, fitsEquipmentSlot, preferredEquipmentSlot, EQUIPMENT_SLOT_NAMES,LOADOUT_SLOT_NAMES,parseEquipmentInventory,formatEquipmentItemName} from './equipment-validation.mjs';
 export const EQUIPMENT_INVENTORY_CHANGED = 'equipment.inventoryChanged';
 const EQUIPMENT_SYNC_FAILED = 'equipment.syncFailed';
 export type EquipmentSlotName = typeof LOADOUT_SLOT_NAMES[number];
@@ -21,6 +21,7 @@ export type EquipmentInstanceEntry = {
 export type EquipmentActionPointSummary = {policyVersion:1;minimumEffectiveAp?:number;totalWeightG:number;baseMaxAp:number;penaltyAp:number;effectiveMaxAp:number};
 export type EquipmentInventoryPage = {
   actionPoints?:EquipmentActionPointSummary;
+  accessoryActionPoints?:Record<string,Partial<Record<EquipmentSlotName,EquipmentActionPointSummary>>>;
   equipActionPoints?:Record<string,EquipmentActionPointSummary>;
   unequipActionPoints?:Partial<Record<StoredEquipmentSlot,EquipmentActionPointSummary>>;
   serverTime: number; playerVersion: number; items: EquipmentInstanceEntry[];
@@ -60,7 +61,14 @@ export function mergeEquipmentInventoryPages(previousInventoryPage: EquipmentInv
       || receivedInventoryPage.nextCursor === requestedPageCursor
       || !areEquipmentPagesCompatible(previousInventoryPage, receivedInventoryPage))
     throw new LocalizedError(EQUIPMENT_INVENTORY_CHANGED);
-  return {...receivedInventoryPage, ...(receivedInventoryPage.equipActionPoints?{equipActionPoints:{...previousInventoryPage.equipActionPoints,...receivedInventoryPage.equipActionPoints}}:{}), items:[...previousInventoryPage.items, ...receivedInventoryPage.items]};
+  const merged = {...receivedInventoryPage, items:[...previousInventoryPage.items, ...receivedInventoryPage.items]};
+  if (receivedInventoryPage.equipActionPoints) {
+    merged.equipActionPoints = {...previousInventoryPage.equipActionPoints, ...receivedInventoryPage.equipActionPoints};
+  }
+  if (receivedInventoryPage.accessoryActionPoints) {
+    merged.accessoryActionPoints = {...previousInventoryPage.accessoryActionPoints, ...receivedInventoryPage.accessoryActionPoints};
+  }
+  return merged;
 }
 
 export function formatEquipmentDifference(currentBonusDifference: number) {

@@ -59,8 +59,8 @@ async function clickProductionButton(currentLocaleKey:string){
  await clickProductionButton('journal.refresh');await clickProductionButton('workshop.claim');await waitProductionText(t('workshop.claimed'));
  assertProductionCondition(currentGameClient.state!.me.version===currentInitialVersion+2,'제작과 수령 각각 한 번 처리');
  currentEquipmentVisible=true;renderProductionPanel();await waitProductionText('소지 장비 무게');
- const currentBodySlot=[...document.querySelectorAll<HTMLButtonElement>('.equipment-slots button')].find(currentButton=>currentButton.querySelector('strong')?.textContent==='몸통');
- assertProductionCondition(currentBodySlot,'몸통 슬롯 표시');currentBodySlot!.click();await waitProductionText('가죽 조끼 · Lv.2');
+ const currentBodySlot=[...document.querySelectorAll<HTMLButtonElement>('.equipment-slots button')].find(currentButton=>currentButton.querySelector('strong')?.textContent==='방어구');
+ assertProductionCondition(currentBodySlot,'방어구 슬롯 표시');currentBodySlot!.click();await waitProductionText('가죽 조끼 · Lv.2');
  setLocale('en');await waitProductionRender();await waitProductionText('Leather Vest · Lv.2');
  const currentInventory=await currentGameClient.request('/v1/game/equipment');
  const currentCraftedVests=currentInventory.items.filter((currentItemEntry:any)=>currentItemEntry.definitionId==='leather-vest');

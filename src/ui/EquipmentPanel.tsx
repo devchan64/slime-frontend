@@ -1,3 +1,4 @@
+import {BagItemIcon} from './BagItemIcon';
 import {inventoryDescription} from '../client/inventoryDescription';
 import {equipmentInventoryPath, EQUIPMENT_LOADOUT_PATH} from '../client/equipment-paths.mjs';
 import {validateEquipmentLoadoutReceipt} from '../client/equipment-validation.mjs';
@@ -8,15 +9,45 @@ import {isCommandOutcomeUncertain} from '../client/response';
 import { LocalizedError, noticeText, type Notice } from '../client/notice';
 import {
   canAcceptEquipmentPage, EQUIPMENT_INVENTORY_CHANGED, refreshEquipmentSnapshot, compareEquipment,
-  formatEquipmentItemName, LOADOUT_SLOT_NAMES, parseEquipmentInventory, type EquipmentInventoryPage,
+  formatEquipmentItemName, LOADOUT_SLOT_NAMES, ACCESSORY_SLOTS, fitsEquipmentSlot, parseEquipmentInventory, type EquipmentInventoryPage,
   type EquipmentInstanceEntry, type EquipmentSlotName, type EquipmentLoadoutCommand, type BagEquipmentSelection,
 } from '../client/equipment';
 import { useTranslation } from '../i18n';
 import './equipment.css';
 
 const EQUIPMENT_SAVED_NOTICE = 'equipment.saved';
-const EQUIPMENT_SLOT_LABEL_KEYS = {main_hand:'mainHand', body:'body', back:'back', feet:'feet', tool:'tool'} as const;
+const [WEAPON_SLOT, ARMOR_SLOT] = LOADOUT_SLOT_NAMES;
 
+function EmptySlotIcon({slot}: {slot: EquipmentSlotName}) {
+  const outline = slot === WEAPON_SLOT
+    ? 'M8 13 18 3h3v3L11 16M5 11l8 8M9 15l-6 6M3 18l3 3'
+    : slot === ARMOR_SLOT
+    ? 'M8 3 3 5l2 6 2-1v11h10V10l2 1 2-6-5-2c0 5-8 5-8 0ZM7 16h10'
+    : 'M9 3h6l2 3-5 5-5-5zM7 8a7 7 0 1 0 10 0';
+  return <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+    stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d={outline}/></svg>;
+}
+
+function EquipmentDetails({item}: {item: EquipmentInstanceEntry}) {
+  const {t, locale} = useTranslation();
+  const broken = item.currentDurability === 0;
+  return <>
+    <div class="gear-heading">
+      <BagItemIcon itemId={item.definitionId} kind="equipment"/>
+      <div><h4>{formatEquipmentItemName(item, locale)}</h4><p>{inventoryDescription(item, locale)}</p></div>
+    </div>
+    <dl class="gear-stats">
+      <div><dt>{t('equipment.attack')}</dt><dd>+{broken ? 0 : item.statBonus.attackFlat}</dd></div>
+      <div><dt>{t('equipment.defense')}</dt><dd>+{broken ? 0 : item.statBonus.defenseFlat}</dd></div>
+      <div><dt>{t('equipment.itemWeight')}</dt><dd>{item.weightG} g</dd></div>
+    </dl>
+    <div class="gear-durability" data-broken={broken}>
+      <span>{t(broken ? 'equipment.broken' : 'equipment.durability')}</span>
+      <progress aria-label={t('equipment.durability')} value={item.currentDurability} max={item.maxDurability || 1}/>
+      <span>{item.currentDurability}/{item.maxDurability}</span>
+    </div>
+  </>;
+}
 
 export function EquipmentPanel({gameSessionClient, actionsAreDisabled, playerStateVersion, initialBagSelection, returnToBagSelection}: {
   gameSessionClient: Client; actionsAreDisabled: boolean; playerStateVersion: number; initialBagSelection?: BagEquipmentSelection; returnToBagSelection?: () => void;
@@ -25,7 +56,7 @@ export function EquipmentPanel({gameSessionClient, actionsAreDisabled, playerSta
   const [historyInstanceIdentifier,setHistoryInstanceIdentifier] = useState<string | null>(null);
   const [currentInventoryPage, setCurrentInventoryPage] = useState<EquipmentInventoryPage | null>(null);
   const [equipmentPageCursorHistory,setEquipmentPageCursorHistory]=useState<string[]>(initialBagSelection?.pageCursors ?? ['']);
-  const [selectedEquipmentSlot, setSelectedEquipmentSlot] = useState<EquipmentSlotName>(initialBagSelection?.slot ?? 'main_hand');
+  const [selectedEquipmentSlot, setSelectedEquipmentSlot] = useState<EquipmentSlotName>(initialBagSelection?.slot ?? WEAPON_SLOT);
   const [currentEquipmentNotice, setCurrentEquipmentNotice] = useState<Notice>('');
   const [equipmentRequestPending, setEquipmentRequestPending] = useState(false);
   const [unresolvedEquipmentCommand, setUnresolvedEquipmentCommand] = useState<EquipmentLoadoutCommand | null>(null);
@@ -111,8 +142,17 @@ export function EquipmentPanel({gameSessionClient, actionsAreDisabled, playerSta
       slot:selectedEquipmentSlot, instanceId:currentInstanceEntry?.instanceId ?? null, expectedInstanceVersion:currentInstanceEntry?.stateVersion ?? null});
   }
   const equipmentActionsLocked = actionsAreDisabled || equipmentRequestPending || !!unresolvedEquipmentCommand;
+  const isAccessorySlot = selectedEquipmentSlot !== WEAPON_SLOT && selectedEquipmentSlot !== ARMOR_SLOT;
   const selectedSlotEquipment = currentInventoryPage?.slots[selectedEquipmentSlot];
-  const matchingEquipmentItems = currentInventoryPage?.items.filter(currentItemEntry => currentItemEntry.slot === selectedEquipmentSlot) ?? [];
+  const actionPoints = currentInventoryPage?.actionPoints;
+  const unequipPreview = currentInventoryPage?.unequipActionPoints?.[selectedEquipmentSlot];
+  const matchingEquipmentItems = currentInventoryPage?.items.filter(item =>
+    !item.equippedSlot && fitsEquipmentSlot(item.slot, selectedEquipmentSlot)) ?? [];
+  function slotLabel(slot: EquipmentSlotName) {
+    if (slot === WEAPON_SLOT) return translateEquipmentText('equipment.mainHand');
+    if (slot === ARMOR_SLOT) return translateEquipmentText('equipment.body');
+    return translateEquipmentText('equipment.accessory', {number: ACCESSORY_SLOTS.indexOf(slot) + 1});
+  }
   if (initialBagSelection) matchingEquipmentItems.sort((firstEquipmentEntry, secondEquipmentEntry) =>
     Number(secondEquipmentEntry.instanceId === initialBagSelection.instanceId) - Number(firstEquipmentEntry.instanceId === initialBagSelection.instanceId));
   return <section class="equipment-panel" aria-label={translateEquipmentText('equipment.title')}>
@@ -122,40 +162,66 @@ export function EquipmentPanel({gameSessionClient, actionsAreDisabled, playerSta
     {unresolvedEquipmentCommand && <div role="status"><p>{translateEquipmentText('equipment.uncertain')}</p><button disabled={actionsAreDisabled || equipmentRequestPending} onClick={() => void submitEquipmentCommand(unresolvedEquipmentCommand)}>{translateEquipmentText('equipment.retry')}</button></div>}
     {equipmentRequestPending && <p role="status">{translateEquipmentText('equipment.loading')}</p>}
     {currentInventoryPage && <>
-      <p class="growth-help">{translateEquipmentText('equipment.weight', {weight:currentInventoryPage.knownEquipmentWeightG})}</p>
-      {currentInventoryPage.actionPoints&&<p>{translateEquipmentText('equipment.actionPoints',{
-        base:currentInventoryPage.actionPoints.baseMaxAp,weight:currentInventoryPage.actionPoints.totalWeightG,
-        penalty:currentInventoryPage.actionPoints.penaltyAp,maximum:currentInventoryPage.actionPoints.effectiveMaxAp})}</p>}
-      {currentInventoryPage.actionPoints?.effectiveMaxAp===0&&<p role="alert">{translateEquipmentText('equipment.zeroActionPoints')}</p>}
+      {actionPoints ? <div class="gear-overview">
+        <div><span>{translateEquipmentText('equipment.wornWeight')}</span><strong>{actionPoints.totalWeightG} g</strong></div>
+        <div><span>{translateEquipmentText('equipment.maxAp')}</span><strong>{actionPoints.effectiveMaxAp}</strong></div>
+        <details><summary>{translateEquipmentText('equipment.apDetails')}</summary>
+          <p>{translateEquipmentText('equipment.weight', {weight:currentInventoryPage.knownEquipmentWeightG})}</p>
+          <p>{translateEquipmentText('equipment.actionPoints',{base:actionPoints.baseMaxAp,weight:actionPoints.totalWeightG,
+            penalty:actionPoints.penaltyAp,maximum:actionPoints.effectiveMaxAp})}</p>
+        </details>
+      </div> : <p>{translateEquipmentText('equipment.weight', {weight:currentInventoryPage.knownEquipmentWeightG})}</p>}
+      {actionPoints?.effectiveMaxAp===0 && <p role="alert">{translateEquipmentText('equipment.zeroActionPoints')}</p>}
       <div class="equipment-slots" role="group" aria-label={translateEquipmentText('equipment.slots')}>
-        {LOADOUT_SLOT_NAMES.map(currentSlotName => <button key={currentSlotName} class="secondary" aria-pressed={selectedEquipmentSlot === currentSlotName} onClick={() => setSelectedEquipmentSlot(currentSlotName)}>
-          <strong>{translateEquipmentText(`equipment.${EQUIPMENT_SLOT_LABEL_KEYS[currentSlotName]}`)}</strong><span>{currentInventoryPage.slots[currentSlotName]?formatEquipmentItemName(currentInventoryPage.slots[currentSlotName]!,currentLocaleCode):translateEquipmentText('equipment.emptySlot')}</span>
-        </button>)}
+        {LOADOUT_SLOT_NAMES.map(slot => {
+          const item = currentInventoryPage.slots[slot];
+          return <button key={slot} class="secondary" aria-pressed={selectedEquipmentSlot === slot}
+            onClick={() => setSelectedEquipmentSlot(slot)}>
+            <strong>{slotLabel(slot)}</strong>
+            {item ? <BagItemIcon itemId={item.definitionId} kind="equipment"/> : <EmptySlotIcon slot={slot}/>}
+            <span>{item ? formatEquipmentItemName(item,currentLocaleCode) : translateEquipmentText('equipment.emptySlot')}</span>
+          </button>;
+        })}
       </div>
-      <div class="equipment-current"><strong>{translateEquipmentText(`equipment.${EQUIPMENT_SLOT_LABEL_KEYS[selectedEquipmentSlot]}`)} · {selectedSlotEquipment?formatEquipmentItemName(selectedSlotEquipment,currentLocaleCode):translateEquipmentText('equipment.emptySlot')}</strong>
-        {selectedSlotEquipment && <button class="secondary" disabled={equipmentActionsLocked} onClick={() => selectEquipmentInstance(null)}>{translateEquipmentText('equipment.unequip')}</button>}
-      </div>
-      {currentInventoryPage.unequipActionPoints?.[selectedEquipmentSlot]&&<p>{translateEquipmentText('equipment.unequipAp',{maximum:currentInventoryPage.unequipActionPoints[selectedEquipmentSlot]!.effectiveMaxAp})}</p>}
+      {isAccessorySlot &&
+        <p class="gear-hint">{translateEquipmentText('equipment.accessoryHelp')}</p>}
+      {selectedSlotEquipment && <section class="equipment-current">
+        <div class="gear-kicker">{slotLabel(selectedEquipmentSlot)} · {translateEquipmentText('equipment.equipped')}</div>
+        <EquipmentDetails item={selectedSlotEquipment}/>
+        {unequipPreview && <p class="gear-preview">{translateEquipmentText('equipment.unequipAp',{maximum:unequipPreview.effectiveMaxAp})}</p>}
+        <div class="equipment-item-actions">
+          <button class="secondary" onClick={() => setHistoryInstanceIdentifier(selectedSlotEquipment.instanceId)}>{translateEquipmentText('equipment.history')}</button>
+          <button class="secondary" disabled={equipmentActionsLocked} onClick={() => selectEquipmentInstance(null)}>{translateEquipmentText('equipment.unequip')}</button>
+        </div>
+      </section>}
+      <h4 class="gear-list-title">{slotLabel(selectedEquipmentSlot)} · {translateEquipmentText('equipment.availableItems',{count:matchingEquipmentItems.length})}</h4>
       {(equipmentPageCursorHistory.length>1||currentInventoryPage.nextCursor)&&<nav class="record-page-navigation" aria-label={translateEquipmentText('equipment.inventoryPagination')}>
         <button class="secondary" disabled={equipmentActionsLocked||equipmentPageCursorHistory.length===1} onClick={()=>void loadEquipmentInventory(equipmentPageCursorHistory.slice(0,-1),true)}>{translateEquipmentText('equipment.previousPage')}</button>
         <span role="status">{translateEquipmentText('equipment.historyPage',{page:equipmentPageCursorHistory.length})}</span>
         <button class="secondary" disabled={equipmentActionsLocked||!currentInventoryPage.nextCursor} onClick={()=>void loadEquipmentInventory([...equipmentPageCursorHistory,currentInventoryPage.nextCursor!],true)}>{translateEquipmentText('equipment.nextPage')}</button>
       </nav>}
-      <p>{translateEquipmentText('equipment.inventoryPageHelp')}</p>
-      <ul class="equipment-inventory">{matchingEquipmentItems.map(currentItemEntry => <li key={currentItemEntry.instanceId}>
-        <div><h4>{formatEquipmentItemName(currentItemEntry,currentLocaleCode)}</h4><p>{inventoryDescription(currentItemEntry, currentLocaleCode)}</p>
-          <dl><div><dt>{translateEquipmentText('equipment.durability')}</dt><dd>{currentItemEntry.currentDurability}/{currentItemEntry.maxDurability}</dd></div>
-          <div><dt>{translateEquipmentText('equipment.itemWeight')}</dt><dd>{currentItemEntry.weightG} g</dd></div>
-          <div><dt>{translateEquipmentText('equipment.attack')}</dt><dd>+{currentItemEntry.statBonus.attackFlat}</dd></div>
-          <div><dt>{translateEquipmentText('equipment.defense')}</dt><dd>+{currentItemEntry.statBonus.defenseFlat}</dd></div></dl>
-          {!currentItemEntry.equippedSlot&&currentInventoryPage.equipActionPoints?.[currentItemEntry.instanceId]&&<p>{translateEquipmentText('equipment.equipAp',{maximum:currentInventoryPage.equipActionPoints[currentItemEntry.instanceId].effectiveMaxAp})}</p>}
-          {!currentItemEntry.equippedSlot && <p>{translateEquipmentText('equipment.comparison', compareEquipment(currentItemEntry, selectedSlotEquipment))}</p>}
-        </div>
-        <div class="equipment-item-actions"><button class="secondary compact" onClick={() => setHistoryInstanceIdentifier(currentItemEntry.instanceId)}>{translateEquipmentText('equipment.history')}</button>
-        <button disabled={equipmentActionsLocked || currentItemEntry.reserved || currentItemEntry.currentDurability === 0 || currentItemEntry.equippedSlot !== null}
-          onClick={() => selectEquipmentInstance(currentItemEntry)}>{translateEquipmentText(currentItemEntry.reserved ? 'equipment.reserved' : currentItemEntry.equippedSlot ? 'equipment.equipped' : currentItemEntry.currentDurability === 0 ? 'equipment.broken' : 'equipment.equip')}</button></div>
-      </li>)}</ul>
-      {matchingEquipmentItems.length === 0 && <p>{translateEquipmentText('equipment.noItems')}</p>}
+      {(equipmentPageCursorHistory.length > 1 || currentInventoryPage.nextCursor) && <p class="gear-hint">{translateEquipmentText('equipment.inventoryPageHelp')}</p>}
+      <ul class="equipment-inventory">{matchingEquipmentItems.map(item => {
+        const preview = isAccessorySlot
+          ? currentInventoryPage.accessoryActionPoints?.[item.instanceId]?.[selectedEquipmentSlot]
+          : currentInventoryPage.equipActionPoints?.[item.instanceId];
+        const broken = item.currentDurability === 0;
+        return <li key={item.instanceId}>
+          <EquipmentDetails item={item}/>
+          <div class="gear-comparison">
+            <p>{translateEquipmentText('equipment.comparison', compareEquipment(item, selectedSlotEquipment))}</p>
+            {preview && <p class="gear-preview" data-zero={preview.effectiveMaxAp === 0}>
+              {translateEquipmentText('equipment.equipAp',{maximum:preview.effectiveMaxAp})}
+            </p>}
+          </div>
+          <div class="equipment-item-actions">
+            <button class="secondary" onClick={() => setHistoryInstanceIdentifier(item.instanceId)}>{translateEquipmentText('equipment.history')}</button>
+            <button disabled={equipmentActionsLocked || item.reserved || broken}
+              onClick={() => selectEquipmentInstance(item)}>{translateEquipmentText(item.reserved ? 'equipment.reserved' : broken ? 'equipment.broken' : 'equipment.equip')}</button>
+          </div>
+        </li>;
+      })}</ul>
+      {!matchingEquipmentItems.length && <p class="gear-empty">{translateEquipmentText('equipment.emptyChoices')}</p>}
     </>}
     {historyInstanceIdentifier && <EquipmentHistory key={historyInstanceIdentifier} gameSessionClient={gameSessionClient} equipmentInstanceIdentifier={historyInstanceIdentifier} closeEquipmentHistory={() => setHistoryInstanceIdentifier(null)} />}
   </section>;

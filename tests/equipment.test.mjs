@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 const equipmentModuleBuild = await build({entryPoints:['src/client/equipment.ts'],bundle:true,write:false,format:'esm',platform:'node'});
-const {compareEquipment,loadRepairCandidates,refreshEquipmentSnapshot,parseEquipmentInventory,mergeEquipmentInventoryPages,formatEquipmentItemName} = await import(`data:text/javascript;base64,${Buffer.from(equipmentModuleBuild.outputFiles[0].text).toString('base64')}`);
+const {LOADOUT_SLOT_NAMES,ACCESSORY_SLOTS,preferredEquipmentSlot,fitsEquipmentSlot,compareEquipment,loadRepairCandidates,refreshEquipmentSnapshot,parseEquipmentInventory,mergeEquipmentInventoryPages,formatEquipmentItemName} = await import(`data:text/javascript;base64,${Buffer.from(equipmentModuleBuild.outputFiles[0].text).toString('base64')}`);
 function createEquipmentResponse() {
   return {serverTime:100,playerVersion:2,knownEquipmentWeightG:1400,nextCursor:null,slots:{},items:[{
     instanceId:'00000000-0000-0000-0000-000000000001',definitionId:'iron-longsword',definitionVersion:1,stateVersion:1,
@@ -173,4 +173,34 @@ test('장비 목록이 요청 커서를 그대로 돌려주면 원본을 보존�
   assert.throws(() => mergeEquipmentInventoryPages(previousInventoryPage, receivedInventoryPage, requestedPageCursor),
     {key:'equipment.inventoryChanged'});
   assert.equal(previousInventoryPage.items.length, 1);
+});
+
+test('망토, 장화, 스킬 도구는 네 액세서리 칸 어디에나 장착할 수 있다',()=>{
+  assert.deepEqual(LOADOUT_SLOT_NAMES,['main_hand','body','accessory_1','accessory_2','accessory_3','accessory_4']);
+  for(const slot of ACCESSORY_SLOTS) {
+    assert.equal(fitsEquipmentSlot('body',slot),false);
+    assert.equal(fitsEquipmentSlot('main_hand',slot),false);
+    for(const category of ['back','feet','tool','accessory']) {
+      const page=createEquipmentResponse();
+      const item=Object.assign(page.items[0],{slot:category,equippedSlot:slot});
+      page.slots[slot]=item;
+      assert.deepEqual(parseEquipmentInventory(page),page);
+      assert.equal(preferredEquipmentSlot(item,page.slots),slot);
+      assert.equal(preferredEquipmentSlot({...item,equippedSlot:null},{accessory_1:item}),'accessory_2');
+    }
+  }
+});
+
+test('장비 페이지 병합 후에도 네 칸의 교체 AP를 보존하고 누락된 응답은 거절한다',()=>{
+  const first=createEquipmentResponse();
+  first.items[0].slot='tool';
+  first.nextCursor=first.items[0].instanceId;
+  const id=first.items[0].instanceId;
+  const preview={policyVersion:1,totalWeightG:100,baseMaxAp:10,penaltyAp:1,effectiveMaxAp:9};
+  first.accessoryActionPoints={[id]:Object.fromEntries(ACCESSORY_SLOTS.map(slot=>[slot,preview]))};
+  const next={...createEquipmentResponse(), items:[],accessoryActionPoints:{}};
+  const merged=mergeEquipmentInventoryPages(parseEquipmentInventory(first),next,first.nextCursor);
+  assert.deepEqual(merged.accessoryActionPoints,first.accessoryActionPoints);
+  delete first.accessoryActionPoints[id].accessory_4;
+  assert.throws(()=>parseEquipmentInventory(first));
 });

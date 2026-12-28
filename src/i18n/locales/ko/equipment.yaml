@@ -3,7 +3,7 @@ refresh: 새로고침
 loading: 장비를 확인하고 있습니다.
 slots: 장착 슬롯
 mainHand: 주무기
-body: 몸통
+body: 방어구
 back: 등
 feet: 발
 tool: 도구
@@ -54,3 +54,10 @@ compareDetails: 장비 비교
 weaponSkillLevel: "{name} · 현재 {level}레벨"
 manageLoadout: 장착 관리
 returnToBag: 가방으로 돌아가기
+accessory: "액세서리 {number}"
+accessoryHelp: 망토·장화·스킬용 도구는 네 칸 어디에나 장착할 수 있습니다.
+availableItems: "교체 목록 · {count}"
+wornWeight: 장착 무게
+maxAp: 최대 AP
+apDetails: 무게와 AP 상세
+emptyChoices: 이 페이지에 교체할 장비가 없습니다.

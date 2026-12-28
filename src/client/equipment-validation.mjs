@@ -6,9 +6,22 @@ export function isRepairCandidate(currentEquipmentItem) {
     && currentEquipmentItem.maxDurability > 1 && currentEquipmentItem.currentDurability < currentEquipmentItem.maxDurability;
 }
 
-export const LOADOUT_SLOT_NAMES = ['main_hand', 'body', 'back', 'feet', 'tool'];
-// 이전 응답과 장비 이력에는 현재 장착할 수 없는 슬롯도 남아 있다.
-export const EQUIPMENT_SLOT_NAMES = [...LOADOUT_SLOT_NAMES, 'off_hand'];
+export const ACCESSORY_SLOTS = ['accessory_1', 'accessory_2', 'accessory_3', 'accessory_4'];
+export const LOADOUT_SLOT_NAMES = ['main_hand', 'body', ...ACCESSORY_SLOTS];
+const ACCESSORY_TYPES = ['back', 'feet', 'tool', 'accessory'];
+// 과거 장착 기록과 품목 분류는 새 장착 위치와 별도로 읽는다.
+export const EQUIPMENT_SLOT_NAMES = [...LOADOUT_SLOT_NAMES, ...ACCESSORY_TYPES, 'off_hand'];
+
+export function fitsEquipmentSlot(itemType, slot) {
+  if (ACCESSORY_TYPES.includes(itemType)) return ACCESSORY_SLOTS.includes(slot);
+  return !ACCESSORY_SLOTS.includes(slot) && LOADOUT_SLOT_NAMES.includes(slot) && itemType === slot;
+}
+
+export function preferredEquipmentSlot(item, slots) {
+  const choices = LOADOUT_SLOT_NAMES.filter(slot => fitsEquipmentSlot(item.slot, slot));
+  return choices.find(slot => slot === item.equippedSlot) ?? choices.find(slot => !slots[slot]) ?? choices[0];
+}
+
 const EQUIPMENT_UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function isEquipmentIdentifier(currentIdentifierValue) {
@@ -27,8 +40,9 @@ function validateEquipmentInstance(currentInstanceValue) {
       || typeof currentInstanceValue.definitionId !== 'string' || !/^[a-z][a-z0-9-]*$/.test(currentInstanceValue.definitionId)
       || !isNonnegativeInteger(currentInstanceValue.definitionVersion) || currentInstanceValue.definitionVersion < 1
       || !isNonnegativeInteger(currentInstanceValue.stateVersion) || currentInstanceValue.stateVersion < 1
-      || !EQUIPMENT_SLOT_NAMES.includes(currentInstanceValue.slot)
-      || !(currentInstanceValue.equippedSlot === null || currentInstanceValue.equippedSlot === currentInstanceValue.slot)
+      || !EQUIPMENT_SLOT_NAMES.includes(currentInstanceValue.slot) || ACCESSORY_SLOTS.includes(currentInstanceValue.slot)
+      || !(currentInstanceValue.equippedSlot === null || currentInstanceValue.equippedSlot === currentInstanceValue.slot
+          || fitsEquipmentSlot(currentInstanceValue.slot, currentInstanceValue.equippedSlot))
       || typeof currentInstanceValue.reserved !== 'boolean' || currentInstanceValue.reserved && currentInstanceValue.equippedSlot !== null
       || !isNonnegativeInteger(currentInstanceValue.currentDurability) || !isNonnegativeInteger(currentInstanceValue.maxDurability)
       || currentInstanceValue.currentDurability > currentInstanceValue.maxDurability || !isNonnegativeInteger(currentInstanceValue.weightG)
@@ -72,6 +86,17 @@ export function parseEquipmentInventory(rawEquipmentResponse) {
         if (!matchesPreviewTarget) throw new Error('장비 AP 미리보기 대상이 목록과 다릅니다.');
         validateEquipmentActionPoints(currentPreviewSummary);
       }
+    }
+  }
+  const previews = currentInventoryPage.accessoryActionPoints;
+  if (previews !== undefined) {
+    const candidates = currentInventoryPage.items.filter(item => !item.equippedSlot && ACCESSORY_TYPES.includes(item.slot));
+    if (!previews || typeof previews !== 'object' || Array.isArray(previews) || Object.keys(previews).length !== candidates.length)
+      throw new Error('액세서리 미리보기 대상이 목록과 다릅니다.');
+    for (const item of candidates) {
+      const bySlot = previews[item.instanceId];
+      if (!bySlot || Object.keys(bySlot).length !== ACCESSORY_SLOTS.length) throw new Error('액세서리 슬롯별 AP가 누락되었습니다.');
+      for (const slot of ACCESSORY_SLOTS) validateEquipmentActionPoints(bySlot[slot]);
     }
   }
   return currentInventoryPage;

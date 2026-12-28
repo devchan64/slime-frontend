@@ -6,11 +6,23 @@ export const escortMessages = {
   protect: 'battle.protectEffect', rally_guard: 'battle.rallyGuardEffect', swap_positions: 'battle.swapEffect',
 } as const;
 export type SkillText = { name: string; description: string };
+export const SKILL_EFFECT_TYPE = {
+  skillGuard: 'skill_guard',
+  swordReaction: 'sword_reaction',
+  physicalDamage: 'physical_damage',
+  physicalDrain: 'physical_drain',
+  magicDamage: 'magic_damage',
+  healing: 'healing',
+} as const;
+type SkillEffect = typeof SKILL_EFFECT_TYPE[keyof typeof SKILL_EFFECT_TYPE] | EscortEffect;
+const supportedEffects = new Set<string>([...Object.values(SKILL_EFFECT_TYPE), ...Object.keys(escortMessages)]);
+
 export type SkillActionProgression = {
   actionId: string; name: string; requiredLevel: number; apCost: number;
   powerBasisPoints: number; defenseBasisPoints?: number; requiredEquipment: 'longsword' | 'two_handed_sword' | null;
+  requiredToolId?: string; requiredToolNames?: Record<"ko" | "en", string>;
   growthBasisPoints?: number; powerCapBasisPoints?: number;
-  effect?: 'skill_guard' | 'sword_reaction' | 'physical_damage' | 'physical_drain' | 'magic_damage' | 'healing' | EscortEffect;
+  effect?: SkillEffect;
   minimumRange?: number; maximumRange?: number; drainBasisPoints?: number; requiresFeedingAnatomy?: boolean;
 };
 const LEGACY_GAP_THRUST = 'longsword_gap_thrust';
@@ -47,6 +59,13 @@ export type SkillDefinition = SkillText & {
   translations?: Record<"ko" | "en", SkillText>;
 };
 
+function hasValidSkillRange({effect, minimumRange, maximumRange}: SkillActionProgression) {
+  if (effect === SKILL_EFFECT_TYPE.skillGuard) return minimumRange === 0 && maximumRange === 0;
+  return minimumRange !== undefined && maximumRange !== undefined
+    && Number.isSafeInteger(minimumRange) && Number.isSafeInteger(maximumRange)
+    && minimumRange >= 0 && maximumRange >= 1 && minimumRange <= maximumRange;
+}
+
 /** 번역 없는 이전 v1 정의는 원문을 보존하고 불완전한 새 계약은 거절한다. */
 export function localizedSkill(definition: SkillDefinition, locale: "ko" | "en"): SkillDefinition {
   if (definition.actions !== undefined) {
@@ -60,12 +79,16 @@ export function localizedSkill(definition: SkillDefinition, locale: "ko" | "en")
             .every(currentPositiveInteger => Number.isSafeInteger(currentPositiveInteger) && currentPositiveInteger > 0)
           || currentActionIdentifiers.has(currentActionDefinition.actionId))
         throw new Error(`스킬 액션 정의가 올바르지 않습니다: ${definition.id}`);
+      const {requiredToolId, requiredToolNames} = currentActionDefinition;
+      if (requiredToolId !== undefined || requiredToolNames !== undefined) {
+        if (typeof requiredToolId !== 'string' || !requiredToolId.trim()
+            || ![requiredToolNames?.ko, requiredToolNames?.en].every(name => typeof name === 'string' && name.trim()))
+          throw new Error(`스킬 도구 정보가 올바르지 않습니다: ${definition.id}`);
+      }
       skillDefenseModifier(currentActionDefinition);
       if (currentActionDefinition.effect !== undefined) {
-        if (!['physical_damage','physical_drain','magic_damage','healing',...Object.keys(escortMessages)].includes(currentActionDefinition.effect)
-            || !Number.isSafeInteger(currentActionDefinition.minimumRange) || currentActionDefinition.minimumRange! < 0
-            || !Number.isSafeInteger(currentActionDefinition.maximumRange) || currentActionDefinition.maximumRange! < 1
-            || currentActionDefinition.minimumRange! > currentActionDefinition.maximumRange!
+        if (!supportedEffects.has(currentActionDefinition.effect)
+            || !hasValidSkillRange(currentActionDefinition)
             || !Number.isSafeInteger(currentActionDefinition.drainBasisPoints) || currentActionDefinition.drainBasisPoints! < 0 || currentActionDefinition.drainBasisPoints! > 10000
             || typeof currentActionDefinition.requiresFeedingAnatomy !== 'boolean')
           throw new Error(`스킬 효과 정의가 올바르지 않습니다: ${definition.id}`);

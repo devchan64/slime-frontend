@@ -1,12 +1,6 @@
-import {escortMessages, skillDefenseModifier, type EscortEffect, type SkillActionProgression as SkillActionDefinition} from '../client/skillText';
+import {SKILL_EFFECT_TYPE, escortMessages, skillDefenseModifier, type EscortEffect, type SkillActionProgression as SkillActionDefinition} from '../client/skillText';
 import {useTranslation} from '../i18n';
 import {ATTACK_SKILL_ID} from '../client/gameContract';
-const SKILL_EFFECT_TYPE = {
-  skillGuard: 'skill_guard',
-  healing: 'healing',
-  magic_damage: 'magic_damage',
-} as const;
-
 export function SkillDefenseNotice({currentSkillAction}: {
   currentSkillAction?: Pick<SkillActionDefinition, 'actionId' | 'defenseBasisPoints'>;
 }) {
@@ -26,7 +20,7 @@ function trainedActionPower(currentActionDefinition: SkillActionDefinition, curr
 export function SkillActionProgression({currentSkillActions,currentSkillLevel}:{
   currentSkillActions?:SkillActionDefinition[];currentSkillLevel:number;
 }){
-  const {t:translateActionProgression}=useTranslation();
+  const {t:translateActionProgression, locale}=useTranslation();
   if(!currentSkillActions?.length)return null;
   return <div class="skill-action-progression">{currentSkillActions.map(currentActionDefinition=>
     <div key={currentActionDefinition.actionId}>
@@ -37,11 +31,14 @@ export function SkillActionProgression({currentSkillActions,currentSkillLevel}:{
         ? translateActionProgression('battle.guardSkillPower', {cost: currentActionDefinition.apCost, percent: trainedActionPower(currentActionDefinition, currentSkillLevel) / 100})
         : currentActionDefinition.effect && currentActionDefinition.effect in escortMessages
         ? currentActionDefinition.apCost + ' AP · ' + translateActionProgression(escortMessages[currentActionDefinition.effect as EscortEffect])
-        : translateActionProgression(currentActionDefinition.effect===SKILL_EFFECT_TYPE.healing?'player.actionHealingPower':currentActionDefinition.effect===SKILL_EFFECT_TYPE.magic_damage?'player.actionMagicPower':'player.actionCostPower',{ap:currentActionDefinition.apCost,
+        : translateActionProgression(currentActionDefinition.effect===SKILL_EFFECT_TYPE.healing?'player.actionHealingPower':currentActionDefinition.effect===SKILL_EFFECT_TYPE.magicDamage?'player.actionMagicPower':'player.actionCostPower',{ap:currentActionDefinition.apCost,
         power:trainedActionPower(currentActionDefinition,currentSkillLevel)/10000})}</p>
       <p>{translateActionProgression(currentActionDefinition.actionId === ATTACK_SKILL_ID.physicalGuard
         ? 'battle.bodyGuardRequirement'
         : currentActionDefinition.requiredEquipment !== null ? 'player.actionLongswordRequirement' : 'player.actionGeneralRequirement')}</p>
+      {currentActionDefinition.requiredToolNames && <p>{translateActionProgression('player.actionToolRequirement', {
+        name: currentActionDefinition.requiredToolNames[locale],
+      })}</p>}
       {currentActionDefinition.minimumRange!==undefined&&currentActionDefinition.effect!==SKILL_EFFECT_TYPE.skillGuard&&<p>{translateActionProgression('player.actionRange',{minimum:currentActionDefinition.minimumRange,maximum:currentActionDefinition.maximumRange!})}</p>}
       {currentActionDefinition.actionId===ATTACK_SKILL_ID.longswordPushKick&&<p>{translateActionProgression('player.actionPushKick')}</p>}
       {currentActionDefinition.actionId===ATTACK_SKILL_ID.longswordHarassingCut&&<p>{translateActionProgression('player.actionHarassingCut')}</p>}

@@ -103,3 +103,4 @@ storyChoose: Choose a character and mode
 storyHelp: Only Garam’s story is available. Switching saves your current character.
 storyNew: Start a new story
 storyError: Character selection failed. Leave your party and finish combat before retrying.
+actionToolRequirement: "Equip a usable {name} in any accessory slot."

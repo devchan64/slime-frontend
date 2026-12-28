@@ -38,7 +38,7 @@ test('잘못된 영수증은 적용하지 않으며 원래 명령을 재전송�
 test('슬롯 해제는 개체와 개체 버전을 null로 전송한다',async()=>{
  const {currentTextClient,currentRequestEntries}=createEquipmentClient([createEquipmentPage(),{slot:'main_hand',instanceId:null,instanceVersion:null,changed:false,playerVersion:4},createEquipmentState()]);
  const currentSlotListing=await currentTextClient.execute('equipment list');
- assert.match(currentSlotListing,/장착 슬롯: main_hand=없음, body=없음, back=없음, feet=없음, tool=없음$/);
+ assert.match(currentSlotListing,/장착 슬롯: main_hand=없음, body=없음, accessory_1=없음, accessory_2=없음, accessory_3=없음, accessory_4=없음$/);
  await assert.rejects(currentTextClient.execute('equipment unequip off_hand'),/슬롯/);
  assert.equal(currentRequestEntries.length,1);
  await currentTextClient.execute('equipment unequip main_hand');
@@ -119,4 +119,14 @@ test('서버의 장비 상태 응답은 요청과 플레이어가 일치할 때�
       assert.equal(recordedEquipmentRequests.includes('/v1/game/state'),false);
     }
   }
+});
+
+test('도구를 사용자가 고른 네 번째 액세서리 칸에 장착한다',async()=>{
+ const page=createEquipmentPage();
+ page.items[0].slot='tool';
+ const receipt={slot:'accessory_4',instanceId:CURRENT_INSTANCE_IDENTIFIER,instanceVersion:8,changed:true,playerVersion:5};
+ const {currentTextClient,currentRequestEntries}=createEquipmentClient([page,receipt,createEquipmentState(5)]);
+ await currentTextClient.execute('equipment list');
+ await currentTextClient.execute('equipment equip '+CURRENT_INSTANCE_IDENTIFIER+' accessory_4');
+ assert.equal(currentRequestEntries[1].body.slot,'accessory_4');
 });

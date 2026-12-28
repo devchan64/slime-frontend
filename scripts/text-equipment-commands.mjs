@@ -1,7 +1,7 @@
 import {equipmentHistoryPath, equipmentInventoryPath, EQUIPMENT_LOADOUT_PATH} from '../src/client/equipment-paths.mjs';
 import {formatEquipmentItemName, validateEquipmentLoadoutReceipt} from '../src/client/equipment-validation.mjs';
 import {parseEquipmentHistory} from '../src/client/equipment-history-validation.mjs';
-import {parseEquipmentInventory,LOADOUT_SLOT_NAMES} from '../src/client/equipment-validation.mjs';
+import {parseEquipmentInventory,LOADOUT_SLOT_NAMES,fitsEquipmentSlot,ACCESSORY_SLOTS} from '../src/client/equipment-validation.mjs';
 import {PLAYER_FIELD_MODE} from './text-player-modes.mjs';
 const EQUIPMENT_COMMAND_ACTION = Object.freeze({
   history: 'history',
@@ -38,8 +38,8 @@ export async function executeEquipmentCommand(currentTextClient,currentCommandAr
   }
   return currentHistoryLines.join('\n')||'보존된 장비 이력이 없습니다. 과거 기록을 추정해 복원하지 않습니다.';
  }
- if(!([EQUIPMENT_COMMAND_ACTION.list,EQUIPMENT_COMMAND_ACTION.equip,EQUIPMENT_COMMAND_ACTION.unequip].includes(currentActionName)&&currentCommandArguments.length<3
-  &&(currentActionName===EQUIPMENT_COMMAND_ACTION.list?currentTargetIdentifier===undefined||EQUIPMENT_IDENTIFIER_PATTERN.test(currentTargetIdentifier):currentTargetIdentifier!==undefined)))throw new Error('equipment list [다음커서] / equip 개체ID / unequip 슬롯');
+ if(!([EQUIPMENT_COMMAND_ACTION.list,EQUIPMENT_COMMAND_ACTION.equip,EQUIPMENT_COMMAND_ACTION.unequip].includes(currentActionName)&&currentCommandArguments.length<=(currentActionName===EQUIPMENT_COMMAND_ACTION.equip?3:2)
+  &&(currentActionName===EQUIPMENT_COMMAND_ACTION.list?currentTargetIdentifier===undefined||EQUIPMENT_IDENTIFIER_PATTERN.test(currentTargetIdentifier):currentTargetIdentifier!==undefined)))throw new Error('equipment list [다음커서] / equip 개체ID [액세서리슬롯] / unequip 슬롯');
  const currentEquipmentContext=captureEquipmentContext(currentTextClient);
  if(currentActionName===EQUIPMENT_COMMAND_ACTION.list){
   currentTextClient.equipmentInventoryContext=null;
@@ -53,6 +53,9 @@ export async function executeEquipmentCommand(currentTextClient,currentCommandAr
    currentEquipmentLines.push(`기본 최대 AP ${currentApSummary.baseMaxAp} · 장착 ${currentApSummary.totalWeightG} g · 중량 감소 ${currentApSummary.penaltyAp} AP · 최종 최대 AP ${currentApSummary.effectiveMaxAp}`);
    if(currentApSummary.effectiveMaxAp===0)currentEquipmentLines.push('최대 AP가 0입니다. AP가 필요한 행동을 하려면 전투 전에 장비를 가볍게 바꾸세요.');
    for(const [currentInstanceIdentifier,currentPreviewSummary] of Object.entries(currentInventoryPage.equipActionPoints))currentEquipmentLines.push(`장착 미리보기 ${currentInstanceIdentifier}: 최대 AP ${currentPreviewSummary.effectiveMaxAp}`);
+   for (const [id, previews] of Object.entries(currentInventoryPage.accessoryActionPoints ?? {})) {
+    currentEquipmentLines.push(id+' · 장착 후 최대 AP '+ACCESSORY_SLOTS.map(slot=>slot+'='+previews[slot].effectiveMaxAp).join(', '));
+   }
    for(const [currentSlotIdentifier,currentPreviewSummary] of Object.entries(currentInventoryPage.unequipActionPoints))if(LOADOUT_SLOT_NAMES.includes(currentSlotIdentifier))currentEquipmentLines.push(`해제 미리보기 ${currentSlotIdentifier}: 최대 AP ${currentPreviewSummary.effectiveMaxAp}`);
   }
   if(currentInventoryPage.nextCursor)currentEquipmentLines.push('다음커서: '+currentInventoryPage.nextCursor);
@@ -66,7 +69,9 @@ export async function executeEquipmentCommand(currentTextClient,currentCommandAr
   if(!EQUIPMENT_IDENTIFIER_PATTERN.test(currentTargetIdentifier))throw new Error('조회한 장비 개체 ID를 입력하세요.');
   currentSelectedInstance=currentStoredInventory.page.items.find(currentItemEntry=>currentItemEntry.instanceId===currentTargetIdentifier);
   if(!currentSelectedInstance||currentSelectedInstance.reserved)throw new Error('조회한 장비 중 예약되지 않은 장비를 선택하세요.');
-  currentRequestedSlot=currentSelectedInstance.slot;
+  currentRequestedSlot=currentCommandArguments[2] ?? currentSelectedInstance.slot;
+  if (!fitsEquipmentSlot(currentSelectedInstance.slot,currentRequestedSlot))
+   throw new Error('장착할 슬롯을 확인하세요. 액세서리 슬롯: '+ACCESSORY_SLOTS.join(', '));
  }else{
   currentRequestedSlot=currentTargetIdentifier;
  }

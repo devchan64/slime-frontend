@@ -5,7 +5,7 @@ import {inventoryDescription} from '../client/inventoryDescription';
 import {GAME_API_PATH} from '../client/gameContract';
 import {groupBagSupplies} from '../client/bagStacks';
 import {BagItemIcon} from './BagItemIcon';
-import {LOADOUT_SLOT_NAMES, type BagEquipmentSelection, compareEquipment, formatEquipmentItemName} from '../client/equipment';
+import {preferredEquipmentSlot, type BagEquipmentSelection, compareEquipment, formatEquipmentItemName} from '../client/equipment';
 import {isHealthFull} from '../client/health-state.mjs';
 import {PlayerCitizenships} from './PlayerCitizenships';
 import {TravelerPermitList} from './TravelerPermitList';
@@ -148,12 +148,12 @@ export function BagPanel({me, gameSessionClient, actionsAreDisabled = true, subm
       </nav>}
       {currentBagCategory===BAG_ITEM_CATEGORY.equipment && !!currentInventoryPage.items.length && <><h3>{translateBagText('equipment.title')}</h3><ul class="bag-items">
         {currentInventoryPage.items.map(currentEquipmentEntry => {
-          const currentLoadoutSlot = LOADOUT_SLOT_NAMES.find(currentSlotName => currentSlotName === currentEquipmentEntry.slot);
+          const currentLoadoutSlot = preferredEquipmentSlot(currentEquipmentEntry, currentInventoryPage.slots);
           return <li key={currentEquipmentEntry.instanceId}>
           <div><BagItemIcon itemId={currentEquipmentEntry.definitionId} kind="equipment"/><strong>{formatEquipmentItemName(currentEquipmentEntry,currentLocaleCode)}</strong><span>{translateBagText(currentEquipmentEntry.reserved ? 'equipment.reserved' : currentEquipmentEntry.equippedSlot ? 'equipment.equipped' : 'equipment.emptySlot')}</span></div>
           <p>{translateBagText('equipment.durability')} {currentEquipmentEntry.currentDurability}/{currentEquipmentEntry.maxDurability} · {currentEquipmentEntry.weightG} g</p>
           <details ref={currentEquipmentEntry.instanceId === initialBagSelection?.instanceId ? restoredEquipmentDetails : undefined}><summary>{translateBagText('equipment.compareDetails')}</summary>
-            <p>{translateBagText('equipment.comparison', compareEquipment(currentEquipmentEntry, currentInventoryPage.slots[currentEquipmentEntry.slot]))}</p>
+            <p>{translateBagText('equipment.comparison', compareEquipment(currentEquipmentEntry, currentLoadoutSlot && currentInventoryPage.slots[currentLoadoutSlot]))}</p>
             {currentEquipmentEntry.weaponSkill && <p>{translateBagText('equipment.weaponSkillLevel', {
               name:currentEquipmentEntry.weaponSkill.nameTranslations[currentLocaleCode],
               level:me.skills[currentEquipmentEntry.weaponSkill.id] ?? 0,

@@ -20,8 +20,8 @@ function assertEquipmentBrowser(currentCondition:unknown,currentMessage:string){
  const renderEquipmentPanel=()=>render(<EquipmentPanel gameSessionClient={currentGameClient} actionsAreDisabled={false} playerStateVersion={currentInventoryPage.playerVersion}/>,currentRootElement);
  renderEquipmentPanel();await new Promise(currentResolveCallback=>setTimeout(currentResolveCallback,250));
  const displayedSlotLabels=Array.from(document.querySelectorAll('.equipment-slots button strong'),currentSlotLabel=>currentSlotLabel.textContent);
- const expectedSlotLabels=[t('equipment.mainHand'),t('equipment.body'),t('equipment.back'),t('equipment.feet'),t('equipment.tool')];
- assertEquipmentBrowser(displayedSlotLabels.length===expectedSlotLabels.length&&expectedSlotLabels.every(currentSlotLabel=>displayedSlotLabels.includes(currentSlotLabel)),'장착 가능한 다섯 슬롯 표시');
+ const expectedSlotLabels=[t('equipment.mainHand'),t('equipment.body'),...[1,2,3,4].map(number=>t('equipment.accessory',{number}))];
+ assertEquipmentBrowser(displayedSlotLabels.length===expectedSlotLabels.length&&expectedSlotLabels.every(currentSlotLabel=>displayedSlotLabels.includes(currentSlotLabel)),'주무기·방어구와 액세서리 네 칸 표시');
  assertEquipmentBrowser(document.body.textContent!.includes(t('equipment.actionPoints',{base:4,weight:0,penalty:0,maximum:4})),'미장착 무게 제외 요약');
  assertEquipmentBrowser(document.body.textContent!.includes(t('equipment.equipAp',{maximum:0})),'장착 전 최대 AP 0 안내');
  currentInventoryPage={...currentInventoryPage,playerVersion:2,items:[{...currentItemRecord,equippedSlot:'main_hand'}],slots:{main_hand:{...currentItemRecord,equippedSlot:'main_hand'}},actionPoints:currentHeavySummary,unequipActionPoints:{main_hand:currentBaseSummary}};

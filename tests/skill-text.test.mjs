@@ -52,3 +52,21 @@ test('방어력 반영률은 현재 응답을 우선하고 누락된 이전 틈�
   for (const invalidDefenseRate of [-1, 0.1, null, true, NaN])
     assert.throws(() => skillDefenseModifier({...oldThrustAction, defenseBasisPoints: invalidDefenseRate}));
 });
+
+test('신체활동과 롱소드의 자기 방어 및 반격을 포함해 스킬 목록을 읽는다', () => {
+  const guard = {actionId:'physical_guard', name:'신체활동 방어', requiredLevel:1, apCost:1,
+    powerBasisPoints:3000, requiredEquipment:null, effect:'skill_guard', minimumRange:0, maximumRange:0,
+    drainBasisPoints:0, requiresFeedingAnatomy:false, growthBasisPoints:50, powerCapBasisPoints:4500};
+  const swordGuard = {...guard, actionId:'longsword_guard', name:'롱소드 방어', requiredEquipment:'longsword',
+    requiredLevel:2, powerBasisPoints:5000, powerCapBasisPoints:6500};
+  const parry = {...swordGuard, actionId:'longsword_parry', name:'흘리기', effect:'sword_reaction',
+    requiredLevel:6, apCost:3, minimumRange:1, maximumRange:1, powerBasisPoints:7500, powerCapBasisPoints:undefined};
+  const point = {...parry, actionId:'longsword_point', name:'검끝 겨누기', requiredLevel:16, apCost:4, powerBasisPoints:9000};
+  for (const actions of [[guard], [swordGuard, parry, point]]) {
+    assert.deepEqual(localizedSkill({...base, actions}, 'ko').actions, actions);
+  }
+  for (const action of [{...guard, maximumRange:1}, {...guard, minimumRange:undefined},
+      {...parry, minimumRange:0, maximumRange:0}, {...guard, effect:'physical_damage'}]) {
+    assert.throws(() => localizedSkill({...base, actions:[action]}, 'ko'), /스킬 효과 정의/);
+  }
+});
