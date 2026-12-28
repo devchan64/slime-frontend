@@ -30,6 +30,17 @@ export function selectBattleAttack(availableAttackOptions: ReturnType<typeof bat
     ?? availableAttackOptions[0] ?? {actionId:null,name:null,targets:[]};
 }
 
+export const skillBlockerMessages = {
+  recovery: 'battle.skillResting',
+  requirements: 'battle.skillRequirements',
+  ap: 'battle.skillLowAp',
+  target: 'battle.skillNoTarget',
+} as const;
+
+export function skillBlockerMessage(reason?: keyof typeof skillBlockerMessages) {
+  return reason && Object.hasOwn(skillBlockerMessages, reason) ? skillBlockerMessages[reason] : 'battle.skillUnavailable';
+}
+
 const attackMessages = {
   NOT_YOUR_TURN: 'battle.attackWait',
   ALREADY_ACTED: 'battle.attackUsed',

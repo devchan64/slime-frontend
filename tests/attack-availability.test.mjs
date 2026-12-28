@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 const {outputFiles} = await build({entryPoints:['src/client/battleAttacks.ts'], bundle:true, write:false, format:'esm', platform:'node'});
-const {attackHint,battleAttackOptions,resolveBattleAttack} = await import('data:text/javascript;base64,'+Buffer.from(outputFiles[0].text).toString('base64'));
+const {skillBlockerMessage,attackHint,battleAttackOptions,resolveBattleAttack} = await import('data:text/javascript;base64,'+Buffer.from(outputFiles[0].text).toString('base64'));
 
 test('공격 불가 사유와 기존 서버 사거리 안내를 구분한다',()=>{
   const battle={rulesVersion:'1.4.0', tactics:{canAct:true}};
@@ -48,4 +48,13 @@ test('일반 공격 비용이 부족해도 서버가 허용한 검술만 선택�
   delete currentBattleState.tactics.basicAttackApCost;
   currentBattleState.tactics.attacks = [{targetId:'enemy', apCost:5}];
   assert.equal(battleAttackOptions(currentBattleState)[0].apCost, 5);
+});
+
+test('스킬 대기와 AP·장비·대상 부족 안내를 구별하고 구 응답을 지원한다',()=>{
+  assert.equal(skillBlockerMessage('recovery'),'battle.skillResting');
+  assert.equal(skillBlockerMessage('ap'),'battle.skillLowAp');
+  assert.equal(skillBlockerMessage('requirements'),'battle.skillRequirements');
+  assert.equal(skillBlockerMessage('target'),'battle.skillNoTarget');
+  assert.equal(skillBlockerMessage(),'battle.skillUnavailable');
+  assert.equal(skillBlockerMessage('unknown'),'battle.skillUnavailable');
 });

@@ -769,6 +769,11 @@ export function formatMainEventJournal(receivedJournalPage) {
 }
 
 
+const skillBlockerLabels = new Map([
+  ['recovery', '다음 자기 턴까지 대기'], ['requirements', '장비·신체 조건 미충족'],
+  ['ap', 'AP 부족'], ['target', '조건에 맞는 대상 없음'],
+]);
+
 function formatBattleSkillActions(receivedSkillActions) {
   if (receivedSkillActions === undefined) return [];
   const invalidSkillMessage = '전투 스킬 응답 형식이 올바르지 않습니다.';
@@ -804,7 +809,8 @@ function formatBattleSkillActions(receivedSkillActions) {
     });
     return '전투 스킬 ' + renderSkillText(receivedSkillAction.name) + ' [' + renderSkillText(receivedSkillAction.actionId)
       + '] | ' + receivedSkillAction.apCost + ' AP | 대상: ' + (renderedSkillTargets.join(', ') || '없음')
-      + (renderedSkillTargets.length ? ' | 사용: use-skill ' + renderSkillText(receivedSkillAction.actionId) + (receivedSkillAction.targets[0]?.secondTargetIds ? ' 대상ID 둘째ID' : ' 대상ID') : ' (현재 사용 불가)');
+      + (renderedSkillTargets.length ? ' | 사용: use-skill ' + renderSkillText(receivedSkillAction.actionId) + (receivedSkillAction.targets[0]?.secondTargetIds ? ' 대상ID 둘째ID' : ' 대상ID') : ' (' + (skillBlockerLabels.get(receivedSkillAction.unavailableReason) ?? '현재 사용 불가') + ')')
+      + (receivedSkillAction.restTurns ? ' · 예약 후 다음 자기 턴에는 재사용 불가' : '');
   });
 }
 

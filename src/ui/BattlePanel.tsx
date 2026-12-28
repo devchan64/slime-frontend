@@ -1,7 +1,7 @@
 import {battleSporeNotices} from "../client/battleSporeNotice";
 import {type BattleOverlayMode, ACTIVE_BATTLE_STATUS, PREPARING_BATTLE_STATUS, PHYSICAL_ACTIVITY_SKILL, BATTLE_ACTION_TYPE, ATTACK_SKILL_ID} from '../client/gameContract';
 import {reachableBattlePath} from '../client/battleMovement';
-import {AP_BATTLE_VERSION, attackHint, battleAttackOptions, LONGSWORD_SKILL_IDS, selectBattleAttack} from '../client/battleAttacks';
+import {AP_BATTLE_VERSION, attackHint, battleAttackOptions, LONGSWORD_SKILL_IDS, selectBattleAttack, skillBlockerMessage} from '../client/battleAttacks';
 import {SkillDefenseNotice} from './SkillActionProgression';
 import {GameOptionSwitch} from './GameOptionSwitch';
 import { turnPlaque, PLAQUE_HEIGHT } from "@slime/engine/battle/turnPlaque";
@@ -187,6 +187,8 @@ export function BattlePanel({ me, battle, actor, selected, disabled, select, exe
     ? t('battle.turnEndChoice', guardCostValues)
     : t('battle.guardEndUnavailable', guardCostValues);
   const own = !currentAutomaticEnabled && battle.tactics.canAct && current?.id === actor;
+  const parry = battle.tactics.skillActions?.find(entry => entry.actionId === ATTACK_SKILL_ID.longswordParry);
+  const parryHint = t('battle.parryHint') + (parry?.restTurns ? ' ' + t('battle.parryRest') : '');
   const attackHintKey = attackHint(battle, currentAttackTargets.length > 0);
   const attackMessage = currentAutomaticEnabled ? t('battle.automaticActiveHelp') : attackHintKey && t(attackHintKey);
   const apExhausted = own && battle.status === ACTIVE_BATTLE_STATUS && !!current && (actionPoints(current)?.value ?? 1) <= 0;
@@ -307,6 +309,8 @@ export function BattlePanel({ me, battle, actor, selected, disabled, select, exe
         onClick={() => {setConfirming(false); setReservedSwordCell(currentPointCell);}}>
         {t('battle.pointCell', currentPointCell)}</button>)}
     </div>}
+    {own && parry?.unavailableReason && !parry.targets.length &&
+      <p class="battle-action-hint" role="status">{parry.name} · {t(skillBlockerMessage(parry.unavailableReason))}</p>}
     {own && attackMessage && !apExhausted && <p class="battle-action-hint" id="battle-attack-reason" role="status">{t('battle.attack')} · {attackMessage}</p>}
     {skillsOpen && <section id="battle-skill-selection" class="battle-skill-selection" aria-label={t("battle.skillSelection")}>
       <div class="skill-loadout-options">{menuSkillIdentifiers.map((id, index) => {
@@ -335,12 +339,14 @@ export function BattlePanel({ me, battle, actor, selected, disabled, select, exe
             setSelectedAttackId(currentAttackOption.actionId);
             if (!currentAttackOption.targets.some(currentTargetEntry => currentTargetEntry.targetId === target?.id))
               select(singleAttackTarget(battle,currentAttackOption.actionId));
-          }}>{currentAttackOption.name ?? t('battle.basicAttack')}{currentAttackOption.apCost !== undefined && ` · ${currentAttackOption.apCost} AP`}</button>)}
+          }}>{currentAttackOption.name ?? t('battle.basicAttack')}{currentAttackOption.apCost !== undefined && ` · ${currentAttackOption.apCost} AP`}
+          {'unavailableReason' in currentAttackOption && currentAttackOption.unavailableReason &&
+            ' · ' + t(skillBlockerMessage(currentAttackOption.unavailableReason))}</button>)}
       </div>}
       <SkillDefenseNotice currentSkillAction={battle.tactics.skillActions?.find(
         currentActionEntry => currentActionEntry.actionId === activeAttackOption.actionId,
       )} />
-      {activeAttackOption.actionId === ATTACK_SKILL_ID.longswordParry && <p>{t('battle.parryHint')}</p>}
+      {activeAttackOption.actionId === ATTACK_SKILL_ID.longswordParry && <p>{parryHint}</p>}
       {activeAttackOption.actionId === ATTACK_SKILL_ID.longswordDisengage && <p>{t('battle.disengageHint')}</p>}
       {activeAttackOption.actionId === ATTACK_SKILL_ID.longswordDouble && <div class="skill-loadout-options">
         <span>{t('battle.doubleHint')}</span>
@@ -446,7 +452,7 @@ export function BattlePanel({ me, battle, actor, selected, disabled, select, exe
     title={t('battle.confirmAction',{action:mode === BATTLE_ACTION_TYPE.attack && activeAttackOption.name ? activeAttackOption.name : t(LABELS[mode])})}
     summary={mode === BATTLE_ACTION_TYPE.move && move ? currentRouteSummary + currentMoveCostLabel + " " + moveTargetSummary
       : mode === BATTLE_ACTION_TYPE.attack && target && attack ?
-        (activeAttackOption.actionId === ATTACK_SKILL_ID.longswordParry ? t('battle.parryHint') + ' ' : '')
+        (activeAttackOption.actionId === ATTACK_SKILL_ID.longswordParry ? parryHint + ' ' : '')
         + target.name + intercepted(attack.actualTargetId) + ' · ' + t('battle.expectedDamage',{damage:formatDamageRange(attack)})
         + (secondAttackPreview && secondAttackTarget ? ' / ' + secondAttackTarget.name + intercepted(secondAttackPreview.actualTargetId)
           + ' · ' + t('battle.expectedDamage',{damage:formatDamageRange(secondAttackPreview)}) : '')
@@ -492,13 +498,14 @@ function BattleSkillActionPanel({selectedActionIdentifier, setSelectedActionIden
     {!currentSkillActions.length && <p role="status">{t(selectedSkillIdentifier ? 'battle.skillPreviewOnly' : 'battle.selectSkillHelp')}</p>}
     <div class="skill-loadout-options">{currentSkillActions.map(currentActionEntry => <button class="secondary" key={currentActionEntry.actionId}
       disabled={currentActionsDisabled || !currentActionEntry.targets.length} aria-pressed={selectedActionIdentifier === currentActionEntry.actionId}
-      title={!currentActionEntry.targets.length ? t('battle.skillUnavailable') : undefined}
+      title={!currentActionEntry.targets.length ? t(skillBlockerMessage(currentActionEntry.unavailableReason)) : undefined}
       onClick={() => {
         setSelectedActionIdentifier(currentActionEntry.actionId); setSkillConfirmationVisible(false);
         const singleTargetIdentifier = currentActionEntry.targets.length === 1 ? currentActionEntry.targets[0].targetId : null;
         selectTargetPosition(currentBattleState.units.find(currentUnitEntry => currentUnitEntry.id === singleTargetIdentifier)?.position ?? null);
-      }}>{currentActionEntry.name} · {currentActionEntry.apCost} AP</button>)}</div>
-    {currentSkillActions.length > 0 && currentSkillActions.every(currentActionEntry => !currentActionEntry.targets.length) && <p role="status">{t('battle.skillUnavailable')}</p>}
+      }}>{currentActionEntry.name} · {currentActionEntry.apCost} AP
+        {currentActionEntry.unavailableReason && ' · ' + t(skillBlockerMessage(currentActionEntry.unavailableReason))}</button>)}</div>
+    {currentSkillActions.length > 0 && currentSkillActions.every(currentActionEntry => !currentActionEntry.targets.length && !currentActionEntry.unavailableReason) && <p role="status">{t('battle.skillUnavailable')}</p>}
     {selectedActionEntry?.actionId===ATTACK_SKILL_ID.longswordHarassingCut && <p>{t('player.actionHarassingCut')}</p>}
     <SkillDefenseNotice currentSkillAction={selectedActionEntry} />
     {selectedActionEntry && <section class="attack-targets" aria-label={t('battle.targetSelection')}>

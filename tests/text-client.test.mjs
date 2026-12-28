@@ -1269,3 +1269,12 @@ test('스킬 방어, 돌려베기와 검끝 겨누기에 필요한 대상만 전
     assert.deepEqual(recordedClientCalls[0].body.action,{type:'SKILL',battleId:'battle-skill',turnId:3,...expectedSkillFields});
   }
 });
+
+test('흘리기 대기 턴과 다음 사용 조건을 표시하고 실행 명령은 숨긴다', () => {
+  const text = formatState(createSkillPreviewState([
+    {actionId:'longsword_parry',name:'흘리기',apCost:3,unavailableReason:'recovery',restTurns:1,targets:[]},
+  ]));
+  assert.match(text,/다음 자기 턴까지 대기/);
+  assert.match(text,/예약 후 다음 자기 턴에는 재사용 불가/);
+  assert.doesNotMatch(text,/use-skill longsword_parry/);
+});
