@@ -1685,7 +1685,7 @@ label > input:is([type="checkbox"], [type="radio"]) { width: auto; min-height: 0
 .story-defeat-guide button { min-height:44px; margin:0; }
 
 /* 짧은 장면은 최소 높이를 유지하고 긴 대사와 펼친 자료는 모달을 늘린다. */
-.world-drawer[open]:has(.garam-reader, .depot-field) {
+.world-drawer[open]:has(.garam-reader, .depot-field):not(:has(.story-opening)) {
   min-height: min(46rem, calc(100dvh - 24px));
   max-height: none;
   overflow: visible;

@@ -48,6 +48,14 @@ const legacyOpening: StoryPresentation = {
   frames: openingIllustrationIds.map(id => ({id, op:SHOW_FRAME_OPERATION, url:GAME_API_PATH.storyIllustrations + id, durationMs:1500})),
 };
 
+// 최초 재생의 URL에는 원본 해시가 붙는다. 구형 목록은 해시 없는 에셋 경로로 대조한다.
+export function openingCounter(presentation: StoryPresentation, url?: string) {
+  if (!url) return;
+  const path = url.split('?')[0];
+  const index = presentation.frames.findIndex(frame => frame.url.split('?')[0] === path);
+  if (index >= 0) return {number:index + 1, total:presentation.frames.length};
+}
+
 // 구형 서버의 404만 기본 장면으로 복구한다. 손상된 응답은 다시 불러올 수 있게 실패로 남긴다.
 export async function readStoryOpening(storyOpeningResponse: Response): Promise<StoryPresentation> {
   if (storyOpeningResponse.status === 404) return legacyOpening;
@@ -347,7 +355,7 @@ export function StoryProloguePanel({brokenLongsword, openEscortCards, openBattle
       {objective: currentSceneProgress.lastArrivalReward.objectiveLabel, amount: currentSceneProgress.lastArrivalReward.moneyP}
     )}</p>}
     {pendingRewardSection}
-    <CharacterStoryStepPanel previousOpening={previousOpening} config={garamStoryPanel} brokenLongsword={brokenLongsword} entryCell={entryCell} readingPlayback={scenePlayback.current} preparationControls={preparationControls} resting={battleRestActive} key={step.requestId ?? step.status} step={step}
+    <CharacterStoryStepPanel counter={openingCounter(presentation, step.url)} previousOpening={previousOpening} config={garamStoryPanel} brokenLongsword={brokenLongsword} entryCell={entryCell} readingPlayback={scenePlayback.current} preparationControls={preparationControls} resting={battleRestActive} key={step.requestId ?? step.status} step={step}
       storyReadingBookmark={storyReadingBookmark} currentPlayerId={currentPlayerData.id} hero={protagonistName(currentPlayerData,locale,t('common.heroName'))}
       disabled={sceneActionsDisabled} needsRecovery={preparingBattle && needsRecovery} failed={!!currentStoryError} submit={submitSceneAction}
       position={currentPlayerData.position} mapId={currentFieldMap.id} resume={resumeFieldMovement}/>

@@ -31,7 +31,8 @@ export interface StoryPanelConfig {
   destination?: (step:CharacterStep, away:boolean)=>string | null;
 }
 
-export function CharacterStoryStepPanel({previousOpening, config, brokenLongsword, entryCell, readingPlayback, preparationControls, needsRecovery=false, resting, step, hero, disabled, failed, submit, position, mapId, resume, storyReadingBookmark, currentPlayerId}:{
+export function CharacterStoryStepPanel({counter, previousOpening, config, brokenLongsword, entryCell, readingPlayback, preparationControls, needsRecovery=false, resting, step, hero, disabled, failed, submit, position, mapId, resume, storyReadingBookmark, currentPlayerId}:{
+  counter?: {number:number; total:number};
   previousOpening?: {current:string};
   config:StoryPanelConfig;
   brokenLongsword?:boolean;
@@ -85,7 +86,10 @@ export function CharacterStoryStepPanel({previousOpening, config, brokenLongswor
       previous={previousOpening ?? {current:''}} ready={loaded}
       onLoad={()=>setLoaded(true)} onError={()=>setBroken(true)} />}
     {broken && <button onClick={()=>setBroken(false)}>{t('journal.retryImage')}</button>}
-    <button disabled={disabled} onClick={()=>submit(FRAME_SHOWN)}>{t('journal.nextFrame')}</button>
+    <div class="opening-playback-controls">
+      {counter && <span aria-live="polite">{counter.number} / {counter.total}</span>}
+      <button disabled={disabled} onClick={()=>submit(FRAME_SHOWN)}>{t('journal.nextFrame')}</button>
+    </div>
   </section>;
   // 필드 연출의 길이는 서버 승인 후 Phaser에서 한 번만 소비한다.
   if (fieldCue && step.action && !away && !failed)

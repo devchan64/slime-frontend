@@ -14,7 +14,7 @@ const currentModuleBuild=await build({stdin:{contents:"export * from './OpeningI
     export const useEffect=(effect,deps)=>playbackHooks.effect?.(effect,deps);
   `:`export const useTranslation=()=>({t:(key,values)=>values?.requiredHp ? [key,values.requiredHp,values.remainingHp].join('/') : key,locale:'ko'});`}));
 }}]});
-const {OpeningImage,useStoryPresentation,StoryProloguePanel,requiresStoryAction,lockStoryDrawer,storyDefeatId,WorldDrawer,renderJournalRecords,renderStoryRecords,StoryScreenPlayer,storySpeakerLabel,playbackHooks}=await import(`data:text/javascript;base64,${Buffer.from(currentModuleBuild.outputFiles[0].text).toString('base64')}`);
+const {openingCounter,OpeningImage,useStoryPresentation,StoryProloguePanel,requiresStoryAction,lockStoryDrawer,storyDefeatId,WorldDrawer,renderJournalRecords,renderStoryRecords,StoryScreenPlayer,storySpeakerLabel,playbackHooks}=await import(`data:text/javascript;base64,${Buffer.from(currentModuleBuild.outputFiles[0].text).toString('base64')}`);
 function findStoryNode(currentTreeNode,currentPredicate){
  if(!currentTreeNode||typeof currentTreeNode!=='object')return null;
  if(currentPredicate(currentTreeNode))return currentTreeNode;
@@ -1066,4 +1066,11 @@ test('오프닝은 첫 로딩을 안내하고 교체 컷이 준비되기까지 �
  const loaded=render('market',true);
  assert.equal(findStoryNode(loaded,node=>node.type==='img'&&!node.props.hidden).props.src,'market');
  assert.equal(findStoryNode(loaded,node=>node.props.src==='morning'),null);
+});
+
+test('첫 진입 번호는 삽화 경로로 찾고 일치하지 않는 컷에는 표시하지 않는다',()=>{
+ const presentation={frames:[{url:'/morning'},{url:'/market'}]};
+ assert.deepEqual(openingCounter(presentation,'/morning?sha256=abc'),{number:1,total:2});
+ assert.deepEqual(openingCounter(presentation,'/market'),{number:2,total:2});
+ assert.equal(openingCounter(presentation,'/unknown'),undefined);
 });
