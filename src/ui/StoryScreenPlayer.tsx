@@ -243,6 +243,12 @@ export function StoryScreenPlayer({
   }, [onStoryAction, actionsAreDisabled, imageViewMode, currentTurnKey]);
 
   return <>
+    {automaticTurnAllowed && <div class="field-menu-actions story-playback-controls">
+      <button class="secondary compact" aria-pressed={automaticPlaybackEnabled} disabled={actionsAreDisabled}
+        onClick={() => {lastAutomaticTurn.current = ''; setAutomaticPlayback(!automaticPlaybackEnabled);}}>{translateStoryText('journal.autoPlay')}</button>
+      <button class="secondary compact" aria-label={translateStoryText('journal.playbackRate',{rate:readingSpeedMultiplier})}
+        onClick={cycleReadingSpeed}>{readingSpeedMultiplier}×</button>
+    </div>}
     {currentScreenImage && <StoryImageButton key={imageBaseUrl + currentScreenImage.url}
       imageSourceUrl={imageBaseUrl + currentScreenImage.url} imageDescriptionText={currentScreenImage.alt}
       currentSceneIdentifier={screen.sceneId} pauseAutomaticPlayback={() => setAutomaticPlayback(false)}
@@ -279,12 +285,6 @@ export function StoryScreenPlayer({
           <p>{currentStoryScreen.line}</p></div>
       </div>
       <button autoFocus disabled={actionsAreDisabled} onClick={() => {setAutomaticPlayback(false); onStoryAction(CONTINUE_READING);}}>{translateStoryText('journal.nextLine')}</button>
-    </div>}
-    {automaticTurnAllowed && <div class="field-menu-actions story-playback-controls">
-      <button class="secondary compact" aria-pressed={automaticPlaybackEnabled} disabled={actionsAreDisabled}
-        onClick={() => {lastAutomaticTurn.current = ''; setAutomaticPlayback(!automaticPlaybackEnabled);}}>{translateStoryText('journal.autoPlay')}</button>
-      <button class="secondary compact" aria-label={translateStoryText('journal.playbackRate',{rate:readingSpeedMultiplier})}
-        onClick={cycleReadingSpeed}>{readingSpeedMultiplier}×</button>
     </div>}
     {!turn && children}
     {orderedChoiceKeys.length > 0 && <>

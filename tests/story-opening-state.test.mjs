@@ -152,7 +152,11 @@ test('필드 오프닝과 미완료 캐릭터 스토리는 명시적인 행동�
 test('자동 재생은 순수 대사에서만 제공한다',()=>{
  const dialogue={line:'여기예요.',currentRequirement:{kind:'dialogue'}};
  const autoButton=node=>node.props?.children==='journal.autoPlay';
- assert.ok(findStoryNode(renderCurrentStoryScreen(dialogue),autoButton));
+ const screen=renderCurrentStoryScreen(dialogue);
+ const controls=findStoryNode(screen, node=>node.props?.class?.includes('story-playback-controls'));
+ assert.ok(findStoryNode(controls,autoButton));
+ const line=findStoryNode(screen,node=>node.props?.class==='story-dialogue-turn');
+ assert.ok(line && screen.props.children.indexOf(controls) < screen.props.children.indexOf(line));
  for(const extra of [{options:{A:'확인'}},{objectiveAction:'ARRIVE'},{currentRequirement:{kind:'inspection'}},{currentRequirement:{kind:'battle'}}]){
   assert.equal(findStoryNode(renderCurrentStoryScreen({...dialogue,...extra}),autoButton),null);
  }

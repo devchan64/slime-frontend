@@ -251,6 +251,10 @@ export function StoryProloguePanel({brokenLongsword, openEscortCards, openBattle
   if (openingIsPending || replayingOpening) return <section class="story-opening">
     {!replayingOpening && recoveryPanel}
     {pendingRewardSection}
+    {sessionFrames && !openingAtEnd && <div class="story-playback-controls">
+      <GameOptionSwitch label={t('journal.openingAutoplay')} checked={playback.playing} onToggle={playback.toggle}/>
+      <button class="secondary compact" aria-label={t('journal.playbackRate',{rate:playback.rate})} onClick={playback.cycleSpeed}>{playback.rate}×</button>
+    </div>}
     {loadError && <button class="secondary compact" onClick={() => { setLoadError(false); setAttempt(value => value + 1); }}>{t('journal.retryImage')}</button>}
     {!sessionFrames && !loadError && <span role="status">{t('app.loading')}</span>}
     {sessionFrames && !playback.failed && <OpeningImage key={playback.frameKey} previous={previousOpening}
@@ -261,8 +265,6 @@ export function StoryProloguePanel({brokenLongsword, openEscortCards, openBattle
     <div class="opening-playback-controls">
       <span aria-live="polite">{openingFrameIndex + 1} / {presentation.frames.length}</span>
       <button class="secondary compact" disabled={!sessionFrames || openingFrameIndex === 0} onClick={() => playback.selectFrame(openingFrameIndex - 1)}>{t('journal.previousFrame')}</button>
-      {sessionFrames && !openingAtEnd && <GameOptionSwitch label={t('journal.openingAutoplay')} checked={playback.playing} onToggle={playback.toggle}/>}
-      {sessionFrames && !openingAtEnd && <button class="secondary compact" aria-label={t('journal.playbackRate',{rate:playback.rate})} onClick={playback.cycleSpeed}>{playback.rate}×</button>}
       {sessionFrames && !playback.playing && !openingAtEnd && <button class="secondary compact" onClick={() => playback.selectFrame(openingFrameIndex + 1)}>{t('journal.nextFrame')}</button>}
       {replayingOpening
         ? <button class="compact" onClick={() => setReplayingOpening(false)}>{t('journal.returnStory')}</button>

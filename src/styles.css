@@ -1684,22 +1684,17 @@ label > input:is([type="checkbox"], [type="radio"]) { width: auto; min-height: 0
 .story-defeat-guide p { margin:4px 0; line-height:1.45; }
 .story-defeat-guide button { min-height:44px; margin:0; }
 
-/* 짧은 장면은 최소 높이를 유지하고 긴 대사와 펼친 자료는 모달을 늘린다. */
-.world-drawer[open]:has(.garam-reader, .depot-field):not(:has(.story-opening)) {
-  min-height: min(46rem, calc(100dvh - 24px));
-  max-height: none;
-  overflow: visible;
+/* 본문 길이에 따라 아래로만 늘어나도록 상단의 재생 조작 위치를 유지한다. */
+.world-drawer[open]:has(.story-reader) {
+  margin-block: min(4dvh, 24px) auto;
+  max-height: calc(100dvh - min(8dvh, 48px));
+  overflow-y: auto;
 }
-.world-drawer[open]:has(.garam-reader) {
-  display: flex;
-  flex-direction: column;
+.story-reader .story-playback-controls {
+  justify-content: flex-end;
+  margin: 0;
 }
-.world-drawer:has(.garam-reader) > .story-reader,
-.story-reader .garam-reader {
-  display: flex;
-  flex-direction: column;
-  flex: 1 0 auto;
-}
+.story-opening > .story-playback-controls { margin-bottom: 8px; }
 .garam-reader .story-scene-heading { flex: none; }
 .garam-number { color: var(--brand-primary); }
 .story-reader .garam-reader .story-scene-heading { gap: .35rem; padding-block: .25rem .5rem; }
@@ -1719,8 +1714,6 @@ label > input:is([type="checkbox"], [type="radio"]) { width: auto; min-height: 0
   display: flex;
   flex-direction: column;
   gap: 10px;
-  flex: 1 0 auto;
-  min-height: 6rem;
   overflow-wrap: anywhere;
   line-height: 1.55;
 }
@@ -1730,13 +1723,14 @@ label > input:is([type="checkbox"], [type="radio"]) { width: auto; min-height: 0
 .story-inspection ul { margin: 0; padding-inline-start: 1.2rem; }
 .story-inspection li + li { margin-block-start: .5rem; }
 .garam-content > .story-image-trigger {
-  height: min(30dvh, 17rem);
+  max-height: 30dvh;
   overflow: hidden;
   border-radius: .65rem;
 }
 .garam-content > .story-image-trigger > img {
   width: 100%;
-  height: 100%;
+  height: auto;
+  max-height: inherit;
   min-height: 0;
   object-fit: contain;
 }
@@ -1795,21 +1789,13 @@ label > input:is([type="checkbox"], [type="radio"]) { width: auto; min-height: 0
 .garam-content > .story-screen-choices {
   order: 1;
   flex: none;
-  margin-top: auto;
+  margin-top: 0;
   width: 100%;
   min-height: 48px;
   white-space: normal;
   overflow-wrap: anywhere;
 }
-/* 목표와 행동 하나만 있는 경우에만 본문 높이로 줄인다. */
-.world-drawer[open]:has(.garam-content > .garam-objective:first-child + button:last-child) {
-  min-height: 0;
-}
-.garam-content:has(> .garam-objective:first-child + button:last-child) {
-  min-height: 0;
-  gap: 16px;
-}
-.garam-content > .garam-objective:first-child + button:last-child { margin-top: 0; }
+.garam-content:has(> .garam-objective:first-child + button:last-child) { gap: 16px; }
 .story-records { margin-block: 1rem; overflow-wrap: anywhere; }
 .story-records details { border-top: 1px solid var(--border); }
 .story-records summary { cursor: pointer; min-height: 44px; align-content: center; }
@@ -1830,7 +1816,7 @@ label > input:is([type="checkbox"], [type="radio"]) { width: auto; min-height: 0
 .garam-content > [role="alert"] { order: 2; }
 @media (max-height: 480px) {
   .world-drawer[open]:has(.garam-reader) { padding: 8px; }
-  .garam-content > .story-image-trigger { height: 24dvh; }
+  .garam-content > .story-image-trigger { max-height: 24dvh; }
 }
 
 .world-drawer[open]:has(.depot-stage) {
@@ -1860,6 +1846,7 @@ label > input:is([type="checkbox"], [type="radio"]) { width: auto; min-height: 0
   inset: 0 0 auto;
   width: 100%;
   height: var(--depot-stage-height);
+  max-height: none;
   background: #12151c;
 }
 .garam-content:has(> .depot-stage) > .story-image-trigger[aria-busy="true"] {
