@@ -1,3 +1,4 @@
+import {ConfirmationButton} from './ConfirmationButton';
 import {OpeningImage} from './OpeningImage';
 import {GAME_API_PATH} from '../client/gameContract';
 import {FIELD_MODE} from '../client/travelContract';
@@ -328,6 +329,10 @@ export function StoryProloguePanel({brokenLongsword, openEscortCards, openBattle
     {!step.traceTravel && step.action && <button disabled={sceneActionsDisabled}
       onClick={()=>void submitSceneAction(step.action!)}>{step.traceAction ?? t('journal.traceAdvance')}</button>}
     {step.status===STORY_PLAYBACK_STATUS.completed && <p>{t('journal.completed')}</p>}
+    {step.traceReplayTravel && <p>{t('journal.traceReplayTravel')}</p>}
+    {step.traceReplayAction && <ConfirmationButton disabled={sceneActionsDisabled}
+      label={t('journal.traceReplayStart')} description={t('journal.traceReplayConfirm')}
+      onConfirm={() => void submitSceneAction(step.traceReplayAction!)}/>}
     {currentStoryError && <p role="alert">{noticeText(currentStoryError,locale,t)}</p>}
   </section>;
   const currentSceneNumber = step?.sceneId?.match(/^CS-GARAM-SC(\d{4})$/)?.[1].replace(/^0{1,2}(?=\d{2})/, '');

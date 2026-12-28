@@ -12,6 +12,8 @@ export type CharacterStep = CharacterStoryStep & {
   companionsText?: string[];
   traceChapter?: string;
   traceReview?: boolean;
+  traceReplayTravel?: boolean;
+  traceReplayAction?: string;
   traceJourney?: {completed:number;total:number;captures:number;endingReached:boolean;choices:string[]};
   traceQuestion?: string;
   traceLines?: Array<{actor?:string; text:string}>;
