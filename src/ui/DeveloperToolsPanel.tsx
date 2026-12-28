@@ -37,6 +37,7 @@ const DEVELOPER_API_PATH = {
   mapMove: '/v1/developer/map-move',
   maps: '/v1/developer/maps',
   nickname: '/v1/developer/nickname',
+  fillFieldPoints: '/v1/developer/fill-field-points',
   restoreHealth: '/v1/developer/restore-health',
   repairEquipment: '/v1/developer/repair-equipment',
   storyReplay: '/v1/developer/story-replay',
@@ -60,6 +61,8 @@ function isValidMapCatalog(receivedMapEntries: unknown): receivedMapEntries is D
 
 export function DeveloperToolsPanel({gameSessionClient,actionsAreDisabled,children,onAccessVerified,onStoryRestarted}:{onStoryRestarted?:(generation:number)=>void;onAccessVerified?:()=>void;children?:ComponentChildren;gameSessionClient:Client;actionsAreDisabled:boolean}){
  const {t:translateDeveloperText,locale:currentDisplayLocale}=useTranslation();
+ const [canFillFieldPoints,setCanFillFieldPoints]=useState(false);
+ const [lastFpFill,setLastFpFill]=useState<{before:number;after:number}|null>(null);
  const [requestedHp,setRequestedHp]=useState('');
  const [requestedNickname,setRequestedNickname]=useState('');
  const [currentStorySceneEntries,setCurrentStorySceneEntries]=useState<{sceneId:string;title:string;reviewOptions?:ReviewOption[];steps?:{beatIndex:number;label:string;slot?:string|null}[]}[]>([]);
@@ -166,7 +169,12 @@ export function DeveloperToolsPanel({gameSessionClient,actionsAreDisabled,childr
  useEffect(()=>{
   currentActiveReference.current=true;
   void gameSessionClient.request(DEVELOPER_API_PATH.capabilities).then(currentCapabilities=>{
-   if(matchesCurrentDeveloperSession()&&currentCapabilities.accountId===currentOwnerContext.current.owner&&currentCapabilities.targetScope===DEVELOPER_SELF_SCOPE){setCanResetPlayer(currentCapabilities.playerReset!==false);setCurrentAccessAllowed(true);onAccessVerified?.();}
+   if(matchesCurrentDeveloperSession()&&currentCapabilities.accountId===currentOwnerContext.current.owner&&currentCapabilities.targetScope===DEVELOPER_SELF_SCOPE){
+    setCanFillFieldPoints(currentCapabilities.fillFieldPoints===true);
+    setCanResetPlayer(currentCapabilities.playerReset!==false);
+    setCurrentAccessAllowed(true);
+    onAccessVerified?.();
+   }
   }).catch(currentAccessError=>{if(matchesCurrentDeveloperSession()&&(!(currentAccessError instanceof ApiError)||![403,404].includes(currentAccessError.status)))setCurrentNoticeMessage(currentAccessError as Error);});
   return()=>{currentActiveReference.current=false;};
  },[]);
@@ -267,6 +275,24 @@ export function DeveloperToolsPanel({gameSessionClient,actionsAreDisabled,childr
  const healthLocked=actionsAreDisabled||currentResetPending||currentRequestBusy||currentRequestUncertain
   ||!gameSessionClient.state||!allowedHealthModes.has(gameSessionClient.state.me.mode)
   ||!!gameSessionClient.state.battle||!!gameSessionClient.state.reservation;
+ const fieldPlayer=gameSessionClient.state?.me;
+ const fpLocked=!canFillFieldPoints||currentMutationBlocked||currentResetPending||currentRequestBusy||
+  currentRequestUncertain||!!gameSessionClient.state?.party||fieldPlayer?.fp==null||
+  fieldPlayer.fpMax==null||fieldPlayer.fp>=fieldPlayer.fpMax;
+
+ async function fillFieldPoints(){
+  if(fpLocked||fieldPlayer?.fp==null)return;
+  const before=fieldPlayer.fp;
+  setLastFpFill(null);
+  const result=await gameSessionClient.command(DEVELOPER_API_PATH.fillFieldPoints);
+  if(!matchesCurrentDeveloperSession())return;
+  const updated=result.state?.me;
+  if(updated?.id!==fieldPlayer.id||updated.fp!==fieldPlayer.fpMax){
+   throw new Error(translateDeveloperText('app.developerInvalid'));
+  }
+  setLastFpFill({before,after:updated.fp});
+ }
+
  const hpValid=requestedHp!==''&&Number.isInteger(Number(requestedHp))&&Number(requestedHp)>=0
   &&Number(requestedHp)<=(gameSessionClient.state?.me.maxHp??0);
  return <section class="card developer-menu" aria-label={translateDeveloperText('app.developerTitle')}>
@@ -325,6 +351,13 @@ export function DeveloperToolsPanel({gameSessionClient,actionsAreDisabled,childr
       }
      })}>{translateDeveloperText('app.developerRestoreHealth')}</button>
    </form>}
+   {fieldPlayer?.fp!=null&&fieldPlayer.fpMax!=null&&<div class="developer-health">
+    <span>FP {fieldPlayer.fp} / {fieldPlayer.fpMax}</span>
+    <button type="button" class="secondary compact" disabled={fpLocked}
+     onClick={()=>void runDeveloperPanelAction(fillFieldPoints)}>{translateDeveloperText('app.developerFillFp')}</button>
+    {!canFillFieldPoints&&<small>{translateDeveloperText('app.developerFpUnavailable')}</small>}
+    {lastFpFill&&<small role="status">{translateDeveloperText('app.developerFpFilled',lastFpFill)}</small>}
+   </div>}
    <div class="developer-health">
     <button type="button" class="secondary compact"
      disabled={currentMutationBlocked||currentResetPending||currentRequestBusy||currentRequestUncertain||!!gameSessionClient.state?.party}

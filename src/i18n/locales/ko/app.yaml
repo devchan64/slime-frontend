@@ -310,3 +310,6 @@ storyNotebook: 조사 수첩
 encountersWon: 승리
 retreats: 후퇴
 storyTeam: 동행
+developerFillFp: "FP 모두 회복"
+developerFpUnavailable: "현재 서버에서는 관리자 FP 회복을 지원하지 않습니다."
+developerFpFilled: "최근 FP 회복 {before} → {after}"

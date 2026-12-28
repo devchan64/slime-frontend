@@ -310,3 +310,6 @@ storyNotebook: Notebook
 encountersWon: wins
 retreats: retreats
 storyTeam: Party
+developerFillFp: "Restore all FP"
+developerFpUnavailable: "This server does not support admin FP recovery."
+developerFpFilled: "Last FP recovery {before} → {after}"
