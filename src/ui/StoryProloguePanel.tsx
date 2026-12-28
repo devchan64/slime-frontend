@@ -341,49 +341,51 @@ export function StoryProloguePanel({brokenLongsword, openEscortCards, openBattle
       {needsRecovery && <p role="status">{recoveryGuide(currentPlayerData,t)}</p>}
   </div>;
   return <section class={step ? 'story-scene garam-reader' : 'story-scene'} aria-live="polite">
-    {step?.op !== SHOW_FRAME_OPERATION && <div class="story-scene-heading">
-      <small>{currentPlayerData.worldSeries?.progress && currentPlayerData.worldSeries.progress.number > 1 ? t('player.storyNumber', {number:currentPlayerData.worldSeries.progress.number}) : t('journal.storyChapter')}</small>
-      <h3>{currentSceneNumber && <span class="garam-number">1-{currentSceneNumber} </span>}{currentSceneProgress?.title ?? (!step || step.sceneId === FIRST_GARAM_SCENE ? t('journal.sceneTitle') : step.region?.label)}</h3>
-    </div>}
-    {step?.op !== SHOW_FRAME_OPERATION && <div class="story-resources">
-    {pendingRewardSection && <details>
-      <summary>{t('journal.pendingRewardCount',{count:currentPendingRewards.length})}</summary>
-      {pendingRewardSection}
-    </details>}
-    {currentSceneProgress && <button class="secondary compact" disabled={storyCommandPending} onClick={() => {
-      playback.selectFrame(0);
-      setReplayingOpening(true);
-    }}>{t('journal.replayOpening')}</button>}
-    {currentSceneProgress?.inquiryNotes && <details>
-      <summary>{t('journal.storyNotebook')}</summary>
-      <ul>{Object.entries(currentSceneProgress.inquiryNotes).map(([scene, note]) =>
-        <li key={scene}>{note.summary}</li>)}</ul>
-    </details>}
-    {currentSceneProgress?.reedContact && <details><summary>{t('journal.handoverNote')}</summary><p>{currentSceneProgress.reedContact.contact} · {currentSceneProgress.reedContact.missing}</p></details>}
-    {!!currentSceneProgress?.confirmedRecords && Object.values(currentSceneProgress.confirmedRecords).some(currentSceneRecords => Object.keys(currentSceneRecords).length > 0) &&
-      <details><summary>{t('journal.confirmedStoryRecords')}</summary>
-        {Object.entries(currentSceneProgress.confirmedRecords).flatMap(([currentSceneId, currentSceneRecords]) =>
-          Object.entries(currentSceneRecords).map(([currentBeatId, currentRecords]) => <dl key={`${currentSceneId}:${currentBeatId}`}>
-            {currentRecords.map(([currentTitle, currentDetail], currentIndex) => <div key={`${currentIndex}:${currentTitle}`}><dt>{currentTitle}</dt><dd>{currentDetail}</dd></div>)}
-          </dl>))}
-      </details>}
-    {currentSceneProgress && (() => {
-      const sceneIds = new Set([...Object.keys(currentSceneProgress.inspectionFindings ?? {}),
-        ...Object.keys(currentSceneProgress.sceneFindings ?? {})]);
-      const findings = [...sceneIds].sort().flatMap(sceneId => {
-        const inspections = currentSceneProgress.inspectionFindings?.[sceneId] ?? {};
-        const steps = Object.keys(inspections).sort((a, b) => Number(a) - Number(b));
-        return steps.length ? steps.flatMap(step => Object.values(inspections[step]))
-          : Object.values(currentSceneProgress.sceneFindings?.[sceneId] ?? {});
-      });
-      return findings.length > 0 && <details><summary>{t('journal.storyInspectionRecords')}</summary>
-        <ul>{findings.map((finding, index) => <li key={index}>{finding}</li>)}</ul></details>;
-    })()}
-    {!!currentSceneProgress?.readLines?.length && <details key={currentSceneProgress.sceneId}>
-      <summary>{t('journal.readDialogue')}</summary>
-      {currentSceneProgress.readLines.map(([speaker,line], index) => <p key={index}>{storySpeakerLabel(speaker, protagonistName(currentPlayerData, locale, t('common.heroName')))} {line}</p>)}
-    </details>}
-    <button class="secondary compact" disabled={storyCommandPending} onClick={openQuestJournal}>{t('journal.title')}</button>
+    {step?.op !== SHOW_FRAME_OPERATION && <div class="story-scene-header">
+      <div class="story-scene-heading">
+        <small>{currentPlayerData.worldSeries?.progress && currentPlayerData.worldSeries.progress.number > 1 ? t('player.storyNumber', {number:currentPlayerData.worldSeries.progress.number}) : t('journal.storyChapter')}</small>
+        <h3>{currentSceneNumber && <span class="garam-number">1-{currentSceneNumber} </span>}{currentSceneProgress?.title ?? (!step || step.sceneId === FIRST_GARAM_SCENE ? t('journal.sceneTitle') : step.region?.label)}</h3>
+      </div>
+      <div class="story-resources">
+        {pendingRewardSection && <details>
+          <summary>{t('journal.pendingRewardCount',{count:currentPendingRewards.length})}</summary>
+          {pendingRewardSection}
+        </details>}
+        {currentSceneProgress && <button class="secondary compact" disabled={storyCommandPending} onClick={() => {
+          playback.selectFrame(0);
+          setReplayingOpening(true);
+        }}>{t('journal.replayOpening')}</button>}
+        {currentSceneProgress?.inquiryNotes && <details>
+          <summary>{t('journal.storyNotebook')}</summary>
+          <ul>{Object.entries(currentSceneProgress.inquiryNotes).map(([scene, note]) =>
+            <li key={scene}>{note.summary}</li>)}</ul>
+        </details>}
+        {currentSceneProgress?.reedContact && <details><summary>{t('journal.handoverNote')}</summary><p>{currentSceneProgress.reedContact.contact} · {currentSceneProgress.reedContact.missing}</p></details>}
+        {!!currentSceneProgress?.confirmedRecords && Object.values(currentSceneProgress.confirmedRecords).some(currentSceneRecords => Object.keys(currentSceneRecords).length > 0) &&
+          <details><summary>{t('journal.confirmedStoryRecords')}</summary>
+            {Object.entries(currentSceneProgress.confirmedRecords).flatMap(([currentSceneId, currentSceneRecords]) =>
+              Object.entries(currentSceneRecords).map(([currentBeatId, currentRecords]) => <dl key={`${currentSceneId}:${currentBeatId}`}>
+                {currentRecords.map(([currentTitle, currentDetail], currentIndex) => <div key={`${currentIndex}:${currentTitle}`}><dt>{currentTitle}</dt><dd>{currentDetail}</dd></div>)}
+              </dl>))}
+          </details>}
+        {currentSceneProgress && (() => {
+          const sceneIds = new Set([...Object.keys(currentSceneProgress.inspectionFindings ?? {}),
+            ...Object.keys(currentSceneProgress.sceneFindings ?? {})]);
+          const findings = [...sceneIds].sort().flatMap(sceneId => {
+            const inspections = currentSceneProgress.inspectionFindings?.[sceneId] ?? {};
+            const steps = Object.keys(inspections).sort((a, b) => Number(a) - Number(b));
+            return steps.length ? steps.flatMap(step => Object.values(inspections[step]))
+              : Object.values(currentSceneProgress.sceneFindings?.[sceneId] ?? {});
+          });
+          return findings.length > 0 && <details><summary>{t('journal.storyInspectionRecords')}</summary>
+            <ul>{findings.map((finding, index) => <li key={index}>{finding}</li>)}</ul></details>;
+        })()}
+        {!!currentSceneProgress?.readLines?.length && <details key={currentSceneProgress.sceneId}>
+          <summary>{t('journal.readDialogue')}</summary>
+          {currentSceneProgress.readLines.map(([speaker,line], index) => <p key={index}>{storySpeakerLabel(speaker, protagonistName(currentPlayerData, locale, t('common.heroName')))} {line}</p>)}
+        </details>}
+        <button class="secondary compact" disabled={storyCommandPending} onClick={openQuestJournal}>{t('journal.title')}</button>
+      </div>
     </div>}
     {step ? <div class="garam-content" key={step.requestId ?? step.status}>
     {recoveryPanel}

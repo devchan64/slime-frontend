@@ -1472,10 +1472,12 @@ label > input:is([type="checkbox"], [type="radio"]) { width: auto; min-height: 0
 .opening-playback-controls span { font-variant-numeric: tabular-nums; }
 .opening-playback-controls button:last-child { margin-inline-start: auto; }
 .story-reader .field-menu-actions { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
-.story-resources { display: flex; flex-wrap: wrap; align-items: start; gap: 4px 12px; padding-top: 8px; border-top: 1px solid var(--border); }
+.story-resources { display: flex; flex-wrap: wrap; align-items: start; gap: 4px 8px; }
 .story-resources details[open] { flex-basis: 100%; }
 .story-resources summary { cursor: pointer; min-height: 44px; align-content: center; }
-.story-reader .story-resources > button:last-child { margin-inline-start: auto; }
+.story-scene-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 12px; }
+.story-scene-header > * { min-width: 0; }
+.story-resources:has(details[open]) { flex-basis: 100%; }
 .story-reader .story-resources p { margin-bottom: 8px; }
 
 .developer-menu-heading, .developer-health {
@@ -1732,10 +1734,12 @@ label > input:is([type="checkbox"], [type="radio"]) { width: auto; min-height: 0
 
 /* 본문 길이에 따라 아래로만 늘어나도록 상단의 재생 조작 위치를 유지한다. */
 .world-drawer[open]:has(.story-reader) {
+  padding: 12px;
   margin-block: min(4dvh, 24px) auto;
   max-height: calc(100dvh - min(8dvh, 48px));
   overflow-y: auto;
 }
+.world-drawer:has(.story-reader) > .drawer-heading { top: -12px; padding: 0; margin-bottom: 6px; }
 .story-reader .story-playback-controls {
   justify-content: flex-end;
   margin: 0;
@@ -1743,7 +1747,7 @@ label > input:is([type="checkbox"], [type="radio"]) { width: auto; min-height: 0
 .story-opening > .story-playback-controls { margin-bottom: 8px; }
 .garam-reader .story-scene-heading { flex: none; }
 .garam-number { color: var(--brand-primary); }
-.story-reader .garam-reader .story-scene-heading { gap: .35rem; padding-block: .25rem .5rem; }
+.story-reader .garam-reader { gap: 8px; }
 .garam-reader .story-scene-heading h3 {
   font-size: 1.18rem;
   line-height: 1.4;
@@ -1759,7 +1763,7 @@ label > input:is([type="checkbox"], [type="radio"]) { width: auto; min-height: 0
 .garam-content {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
   overflow-wrap: anywhere;
   line-height: 1.55;
 }
@@ -1805,9 +1809,8 @@ label > input:is([type="checkbox"], [type="radio"]) { width: auto; min-height: 0
   background: #13363b;
   word-break: keep-all;
 }
-.garam-summary:first-child { margin-block-start: auto; }
 .story-ending-art { display: block; width: 100%; height: auto; }
-.garam-summary-body { display: grid; gap: .85rem; padding: clamp(.875rem, 4vw, 1.4rem); }
+.garam-summary-body { display: grid; gap: .5rem; padding: .75rem; }
 .garam-summary h4 { font-size: 1.15rem; color: var(--brand-primary); }
 .garam-summary dl { display: grid; grid-template-columns: auto 1fr; gap: .65rem; margin: 0; }
 .garam-summary dt { color: #ffdfa0; font-weight: 700; }
@@ -1816,7 +1819,7 @@ label > input:is([type="checkbox"], [type="radio"]) { width: auto; min-height: 0
   color: #bbd4d4;
   font-size: .925rem;
   border-top: 1px solid #34585b;
-  padding-top: .8rem;
+  padding-top: .5rem;
 }
 @media (max-height: 620px), (max-width: 360px) {
   .garam-summary-body { gap: .55rem; }
@@ -1826,7 +1829,6 @@ label > input:is([type="checkbox"], [type="radio"]) { width: auto; min-height: 0
 .story-main-actions:empty { display: none; }
 .story-main-actions > button { padding: 8px 16px; overflow-wrap: anywhere; }
 .story-main-actions > .story-battle-preparation { padding: 0; border: 0; }
-.garam-content:has(> .story-main-actions:first-child + .garam-objective:last-child) { gap: 16px; }
 .story-records { margin-block: 1rem; overflow-wrap: anywhere; }
 .story-records details { border-top: 1px solid var(--border); }
 .story-records summary { cursor: pointer; min-height: 44px; align-content: center; }
@@ -1847,6 +1849,7 @@ label > input:is([type="checkbox"], [type="radio"]) { width: auto; min-height: 0
 .garam-content > [role="alert"] { order: 2; }
 @media (max-height: 480px) {
   .world-drawer[open]:has(.garam-reader) { padding: 8px; }
+  .world-drawer:has(.garam-reader) > .drawer-heading { top: -8px; }
   .garam-content > .story-image-trigger { max-height: 24dvh; }
 }
 
