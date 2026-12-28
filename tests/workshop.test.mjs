@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 const currentCompiledBundle=await build({entryPoints:['src/client/workshop.ts'],bundle:true,write:false,platform:'node',format:'esm'});
-const {parseWorkshopQuote,parseWorkshopContracts,parseWorkshopCatalog}=await import(`data:text/javascript;base64,${Buffer.from(currentCompiledBundle.outputFiles[0].text).toString('base64')}`);
+const {hasWorkshopUnitTime,parseWorkshopQuote,parseWorkshopContracts,parseWorkshopCatalog}=await import(`data:text/javascript;base64,${Buffer.from(currentCompiledBundle.outputFiles[0].text).toString('base64')}`);
 const currentQuoteFixture={playerVersion:2,quoteToken:'a'.repeat(64),quote:{costP:23,durationSeconds:600,definitionSnapshot:{name:'철 롱소드',englishName:'Iron Longsword'}},materials:[{quantity:4,nameTranslations:{ko:'철광석',en:'Iron ore'}}]};
 const currentContractFixture={playerVersion:2,serverTime:30,nextCursor:null,entries:[{contractId:'11111111-1111-4111-8111-111111111111',kind:'craft',quote:currentQuoteFixture.quote,startedAt:1,readyAt:20,claimedAt:null,status:'READY'}]};
 test('제작·수리 견적과 계약 완료 상태를 검증한다',()=>{
@@ -307,4 +307,11 @@ test('공방 영수증을 확인한 뒤 상태 조회가 실패해도 생성 요
   }), /상태 조회 실패/);
   assert.equal(recordedRequestPaths.length, 2);
   assert.ok(creationIsConfirmed);
+});
+
+test('수리 견적은 수량만 있을 때 개당 시간을 생략하고 총 시간을 유지한다', () => {
+  const repair = {quantity: 1, durationSeconds: 60, costP: 6};
+  assert.equal(hasWorkshopUnitTime(repair), false);
+  assert.equal(hasWorkshopUnitTime({...repair, unitDurationSeconds: 60}), true);
+  assert.equal(hasWorkshopUnitTime({unitDurationSeconds: 60}), false);
 });

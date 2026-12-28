@@ -12,6 +12,14 @@ export type WorkshopContractKind='craft'|'repair'|'consumable'|'material';
 export type WorkshopReadKind=WorkshopContractKind;
 export type WorkshopPriceQuote={requestedBatches?:WorkshopBatchInput[];productionResult?:{itemLevel:number;performanceVersion:number};baseCostP?:number;missingMaterialValueP?:number;missingMaterialCostP?:number;quantity?:number;unitDurationSeconds?:number;unitCostP?:number;costP:number;durationSeconds:number;definitionSnapshot?:{name:string;englishName:string};instanceVersion?:number;
   before?:{currentDurability:number;maxDurability:number};after?:{currentDurability:number;maxDurability:number}};
+// 수리 견적은 수량이 있어도 총 소요 시간만 제공할 수 있다.
+export function hasWorkshopUnitTime(quote: WorkshopPriceQuote): quote is WorkshopPriceQuote & {
+  quantity: number;
+  unitDurationSeconds: number;
+} {
+  return typeof quote.quantity === 'number' && typeof quote.unitDurationSeconds === 'number';
+}
+
 export type WorkshopQuoteResponse={playerVersion:number;ownedCoins?:number;quoteToken:string;quote:WorkshopPriceQuote;materials:{quantity:number;ownedQuantity?:number;materialId?:string;consumedQuantity?:number;missingQuantity?:number;nameTranslations:{ko:string;en:string}}[]};
 export type WorkshopContractPage<CurrentWorkshopKind extends WorkshopReadKind=WorkshopContractKind>={playerVersion:number;serverTime:number;nextCursor:string|null;entries:{contractId:string;kind:CurrentWorkshopKind;
   quote:WorkshopPriceQuote;startedAt:number;readyAt:number;claimedAt:number|null;status:'CLAIMED'|'READY'|'IN_PROGRESS'}[]};
