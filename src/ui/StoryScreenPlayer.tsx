@@ -269,17 +269,13 @@ export function StoryScreenPlayer({
     {!screen.readingTurns?.length && screen.narration && <p class="story-narration">{screen.narration}</p>}
     {currentStoryScreen.line && <div class="story-dialogue-turn" ref={dialogueTurnReference}>
       <div class="story-speaker-line">
-        {currentStoryScreen.speaker && currentStoryScreen.speaker !== NARRATOR &&
+        {currentStoryScreen.speaker && currentStoryScreen.speaker !== NARRATOR && currentStoryScreen.speakerPortrait &&
           <span class="story-speaker-portrait" aria-hidden="true">
-            <svg viewBox="0 0 80 80" fill="currentColor" focusable="false">
-              <path d="M12 80v-7q1-11 16-16l4-2v-6q-6-5-7-15c-2-15 4-23 15-23s17 8 15 23q-1 10-7 15v6l4 2q15 5 16 16v7Z" />
-              <path d="M14 80v-6q0-9 15-16l11 11 11-11q15 7 15 16v6Z" fill="var(--ui-surface-raised, #18383e)" />
-            </svg>
-            {currentStoryScreen.speakerPortrait && <img key={currentStoryScreen.speakerPortrait}
+            <img key={currentStoryScreen.speakerPortrait}
               src={imageBaseUrl + currentStoryScreen.speakerPortrait} alt="" width="80" height="80"
               onLoad={event => displaySpeakerPortrait(event.currentTarget)}
-              onError={portraitLoadEvent => { portraitLoadEvent.currentTarget.hidden = true; }} />}
-            {currentStoryScreen.speakerPortrait && <canvas key={currentStoryScreen.speakerPortrait + "-background"} hidden />}
+              onError={portraitLoadEvent => { portraitLoadEvent.currentTarget.hidden = true; }} />
+            <canvas key={currentStoryScreen.speakerPortrait + "-background"} hidden />
           </span>}
         <div>{storySpeakerLabel(currentStoryScreen.speaker, heroName ?? translateStoryText('common.heroName'))}
           <p>{currentStoryScreen.line}</p></div>

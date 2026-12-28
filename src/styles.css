@@ -1430,8 +1430,8 @@ label > input:is([type="checkbox"], [type="radio"]) { width: auto; min-height: 0
   color: #10292f;
 }
 .story-speaker-portrait canvas { background: #fff; }
-.story-speaker-portrait :is(img, svg, canvas) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.story-speaker-portrait:has(img:not([hidden])) svg { visibility: hidden; }
+.story-speaker-portrait :is(img, canvas) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.story-speaker-portrait:has(img[hidden]) { display: none; }
 .story-speaker-line > div { min-width: 0; overflow-wrap: anywhere; }
 .story-speaker-line p { margin-block: .25rem .75rem; }
 
@@ -1809,13 +1809,6 @@ label > input:is([type="checkbox"], [type="radio"]) { width: auto; min-height: 0
 }
 .garam-summary:first-child { margin-block-start: auto; }
 .story-ending-art { display: block; width: 100%; height: auto; }
-.garam-horizon {
-  display: block;
-  width: 100%;
-  height: clamp(7rem, 18dvh, 10rem);
-  background: radial-gradient(ellipse at 50% 85%, #457879, #103138 78%);
-}
-.garam-content:has(.story-image-trigger) .garam-horizon { display: none; }
 .garam-summary-body { display: grid; gap: .85rem; padding: clamp(.875rem, 4vw, 1.4rem); }
 .garam-summary h4 { font-size: 1.15rem; color: var(--brand-primary); }
 .garam-summary dl { display: grid; grid-template-columns: auto 1fr; gap: .65rem; margin: 0; }
@@ -1828,7 +1821,6 @@ label > input:is([type="checkbox"], [type="radio"]) { width: auto; min-height: 0
   padding-top: .8rem;
 }
 @media (max-height: 620px), (max-width: 360px) {
-  .garam-horizon { display: none; }
   .garam-summary-body { gap: .55rem; }
   .garam-summary dl { grid-template-columns: 1fr; gap: .1rem; }
 }

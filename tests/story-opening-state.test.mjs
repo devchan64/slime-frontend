@@ -108,9 +108,9 @@ function renderCurrentStoryScreen(storyScreenFields, submitStoryCommand) {
  return currentPlayerNode.type(currentPlayerNode.props);
 }
 
-test('대사에만 실루엣을 제공하고 화자 초상화 오류 시에도 자리를 유지한다',()=>{
+test('초상화가 없거나 로드에 실패해도 대체 실루엣을 그리지 않는다',()=>{
  const anonymousStoryScreen=renderCurrentStoryScreen({speaker:'구출자',line:'여기 있어요.'});
- assert.ok(findStoryNode(anonymousStoryScreen,currentNode=>currentNode.type==='svg'));
+ assert.equal(findStoryNode(anonymousStoryScreen,currentNode=>currentNode.type==='svg'),null);
  assert.equal(findStoryNode(anonymousStoryScreen,currentNode=>currentNode.type==='img'),null);
  const narrationStoryScreen=renderCurrentStoryScreen({speaker:'지문',line:'문이 열린다.'});
  assert.equal(findStoryNode(narrationStoryScreen,currentNode=>currentNode.type==='svg'),null);
@@ -121,7 +121,7 @@ test('대사에만 실루엣을 제공하고 화자 초상화 오류 시에도 �
  const failedPortraitElement={hidden:false};
  currentPortraitNode.props.onError({currentTarget:failedPortraitElement});
  assert.equal(failedPortraitElement.hidden,true);
- assert.ok(findStoryNode(illustratedStoryScreen,currentNode=>currentNode.type==='svg'));
+ assert.equal(findStoryNode(illustratedStoryScreen,currentNode=>currentNode.type==='svg'),null);
 });
 
 test('대사 중복 진행을 막고 서버가 보낸 순서와 선택 ID를 유지한다',()=>{
@@ -573,11 +573,11 @@ test('공개 가람편의 현재 화면은 대사, 인물, 장면 삽화와 선�
   const finalScenePanel=render({status:'WAIT_EVENT',op:'complete',action:'CONFIRM',releaseEnd:true});
   assert.equal(finalScenePanel.props.primaryStoryAction.label,'journal.garamFinishStory');
   const endingImage = node=>node.props?.class==='story-ending-art';
-  assert.ok(findStoryNode(summary,node=>node.type==='svg'));
+  assert.equal(findStoryNode(summary,node=>node.type==='svg'),null);
   assert.equal(findStoryNode(finalScenePanel,endingImage),null);
   const epilogue=render({sceneId:'CS-GARAM-SC0413',status:'WAIT_EVENT',op:'complete',action:'CONFIRM',releaseEnd:true});
   assert.match(findStoryNode(epilogue,endingImage).props.src,/garam-ending-main[.]webp$/);
-  assert.equal(findStoryNode(epilogue,node=>node.props?.class==='garam-horizon'),null);
+  assert.equal(findStoryNode(epilogue,node=>node.type==='svg'),null);
   assert.match(JSON.stringify(finalScenePanel.props.children),/journal.garamFinishHint/);
   assert.ok(!findStoryNode(finalScenePanel,node=>node.type==='dl'));
   const battleScenePanel=render({status:'WAIT_BATTLE',op:'battle',action:'BATTLE',objective:'수레 통과',recommendedPower:45});
