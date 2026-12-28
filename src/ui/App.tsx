@@ -59,6 +59,7 @@ import { enteredGaramDestination, storyFieldDestination, storyMovementLocked, ar
 import { FieldMapHelp, FieldSelectionHelp } from "./FieldMapHelp";
 import { PlayerSettings } from "./PlayerSettings";
 import { PlayerSelectionCard } from "./PlayerSelectionCard";
+import { StartMenu } from "./StartMenu";
 import {observedStoryReturn} from "../game/storyDirector.mjs";
 import { StoryProloguePanel, isStoryBattlePreparation, requiresStoryAction, storyDefeatId, prepareStoryRetry } from "./StoryProloguePanel";
 import { WorldDrawer } from "./WorldDrawer";
@@ -950,6 +951,10 @@ export function App() {
           </section>
         </main>
       ) : !inWorld ? (
+        <StartMenu client={client} me={state.me} disabled={disabled} settings={<>
+          <MapMusicSettingsControl currentMusicController={currentMusicController}/>
+          <BattleActionSettings/>
+        </>}>
         <main class={`lobby ${state.me.name ? "player-lobby" : ""}`}>
           <section class="card">
             <h1>{playerPage === PLAYER_SELECTION_PAGE ? t('app.playerSelect') : playerPage === PLAYER_CREATION_PAGE ? t('app.playerCreate') : t('common.settings')}</h1>
@@ -985,6 +990,7 @@ export function App() {
           </section>
         <DeveloperToolsPanel key={`developer-selection:${state.generation}:${state.epoch}:${state.me.id}`} gameSessionClient={client} onStoryRestarted={openRestartedStory} onAccessVerified={() => setVerifiedDeveloperSession(currentDeveloperSession)} actionsAreDisabled={disabled}><RenderPerformanceSettings {...currentPerformanceSettings}/></DeveloperToolsPanel>
         </main>
+        </StartMenu>
       ) : (
         <main class="world-layout world-layout--immersive">
           <section class={`world ${battle ? "is-battle" : "is-field"}`}>

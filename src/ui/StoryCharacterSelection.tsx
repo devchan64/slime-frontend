@@ -1,18 +1,17 @@
-import {ConfirmationButton} from './ConfirmationButton';
+import {GAME_API_PATH} from '../client/gameContract';
 import {STORY_CHARACTER_TARGET_KEY} from '../client/storyCharacterContract';
 import {characterStoryTitle} from '../client/protagonist';
 import {useState} from 'preact/hooks';
 import type {Client} from '../client/api';
 import {useTranslation} from '../i18n';
 
-import {WORLD_STORY_MODE as WORLD_STORY} from '../client/worldSeriesContract';
+import {INITIAL_STORY_SEASON, STORY_MODE} from '../client/worldSeriesContract';
 
 type Choice = {seasonId:string; number:number; name:string|null; selected:boolean; created:boolean; worldStory:boolean; worldBound:boolean; dedicated?:boolean; [STORY_CHARACTER_TARGET_KEY]?:string};
 
 export function StoryCharacterSelection({client,disabled,world}:{client:Client;disabled:boolean;world:boolean}) {
   const {t}=useTranslation();
   const [choices,setChoices]=useState<Choice[]>([]);
-  const [name,setName]=useState('');
   const [busy,setBusy]=useState(false);
   const [failed,setFailed]=useState(false);
   const [deleteId,setDeleteId]=useState('');
@@ -36,22 +35,20 @@ export function StoryCharacterSelection({client,disabled,world}:{client:Client;d
       setBusy(false);
     }
   }
-  async function select(choice?:Choice,mode:'SEASON'|'WORLD_STORY'='SEASON') {
+  async function select(choice?:Choice) {
     if (busy || disabled) return;
     resetDelete();
     setDeleteNotice(undefined);
-    const nickname=choice?.dedicated && !choice.created ? name.trim() : undefined;
-    if (nickname==='') return;
+    if (choice && (choice.dedicated || choice.seasonId !== INITIAL_STORY_SEASON)) return;
     setBusy(true);
     setFailed(false);
     try {
       if (choice) {
-        await client.switchStoryCharacter(choice.seasonId,mode,nickname);
+        await client.switchStoryCharacter(choice.seasonId,STORY_MODE);
         setChoices([]);
-        setName('');
-        if (choice.dedicated || client.state?.me.achievementSeasonId===choice.seasonId) window.location.hash="#/players";
+        if (client.state?.me.achievementSeasonId===choice.seasonId) window.location.hash="#/players";
       } else {
-        const roster=await client.request('/v2/players/me/story-characters');
+        const roster=await client.request(GAME_API_PATH.switchStoryCharacter);
         if (roster.playerId!==client.state?.me.id || roster.generation!==client.state?.generation ||
             !Array.isArray(roster.characters)) throw new Error();
         setChoices(roster.characters);
@@ -70,17 +67,7 @@ export function StoryCharacterSelection({client,disabled,world}:{client:Client;d
     {!!choices.length && <p>{t('player.storyHelp')}</p>}
     {choices.map(choice=>choice.dedicated ? <div key="dedicated">
       <h3>{t('player.seriesTitle')}</h3>
-      {choice.created ? <p>{t('player.worldBound')} · {choice.name}</p> : <>
-        <p>{t('player.worldHelp')}</p>
-        <label>{t('player.worldName')} <input maxLength={20} value={name} disabled={disabled||busy}
-          onInput={event=>setName(event.currentTarget.value)}/></label>
-      </>}
-      {choice.created
-        ? <button disabled={disabled||busy||choice.selected||!choice.worldStory}
-            onClick={()=>select(choice,WORLD_STORY)}>{t('player.worldEnter')}</button>
-        : <ConfirmationButton disabled={disabled||busy||choice.selected||!choice.worldStory||!name.trim()}
-            label={t('player.worldCreate')} description={t('player.worldConfirm',{name:name.trim()})}
-            onConfirm={()=>void select(choice,WORLD_STORY)}/>}
+      <p>{t('app.startLocked')}{choice.created && <> · {choice.name}</>}</p>
       {choice.created && choice.worldBound && choice[STORY_CHARACTER_TARGET_KEY] && (deleteId===choice[STORY_CHARACTER_TARGET_KEY] ?
         <fieldset disabled={busy||disabled}>
           <legend>{t('player.worldDelete')}</legend>
@@ -97,8 +84,8 @@ export function StoryCharacterSelection({client,disabled,world}:{client:Client;d
           {t('player.worldDelete')}
         </button>)}
     </div> : <div key={choice.seasonId}>
-      <button disabled={disabled || busy || (choice.selected && !world)} onClick={()=>select(choice)}>
-        {characterStoryTitle(choice.number, t)} · {choice.name || t('player.storyNew')}
+      <button disabled={choice.seasonId !== INITIAL_STORY_SEASON || disabled || busy || (choice.selected && !world)} onClick={()=>select(choice)}>
+        {characterStoryTitle(choice.number, t)} · {choice.seasonId === INITIAL_STORY_SEASON ? choice.name || t('player.storyNew') : t('app.startLocked')}
       </button>
     </div>)}
   </section>;

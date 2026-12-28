@@ -274,3 +274,12 @@ developerStoryResetConfirm: "Clear this character’s story choices, dialogue, f
 developerResetGroup: "Reset progress"
 depotPassage: "Warehouse · Loading Bay"
 depotCorridor: "Warehouse · Central Aisle"
+startStories: Character Story
+startWorld: Open World
+startSettings: Settings
+startLocked: Locked
+meari: Meari
+saenyeok: Saenyeok
+feinn: Feinn
+trace: Trace
+signa: Signa

@@ -1,5 +1,6 @@
 import type {State} from './types';
 
+export const STORY_MODE = 'SEASON';
 export const WORLD_STORY_MODE = 'WORLD_STORY';
 export const INITIAL_STORY_SEASON = 'initial';
 export const WORLD_SERVICE_STATUS = {open: 'OPEN', preparing: 'PREPARING'} as const;

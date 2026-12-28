@@ -1951,3 +1951,16 @@ label > input:is([type="checkbox"], [type="radio"]) { width: auto; min-height: 0
 .guard-center-dialog .permit-panel { padding-bottom: 4px; }
 .guard-center-dialog .permit-quantity > div { max-width: 100%; }
 .guard-center-dialog .permit-quantity input { min-width: 44px; }
+
+.start-menu { margin-block: clamp(20px, 8vh, 84px); }
+.start-menu h1 { text-align: center; margin: 0 0 16px; }
+.start-menu > .card > button, .start-roster button, .start-return button { min-height: 48px; }
+.start-menu button:disabled { opacity: .78; }
+.start-menu button small { display: inline-block; margin-inline-start: 6px; }
+.start-roster { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.start-roster button { margin: 0; min-height: 100px; padding: 10px 4px; }
+.start-roster button small { display: block; margin: 8px 0 0; }
+.start-return { max-width: 1060px; margin: 16px auto; padding-inline: 12px; }
+@media (max-width: 480px) {
+  .start-roster { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
