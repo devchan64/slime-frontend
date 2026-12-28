@@ -16,6 +16,7 @@ export const PLAYER_PAGE_HASH = {
 } as const;
 
 type PlayerScreenInput = {
+  loginPending?: boolean;
   state: State | null;
   playerRoute: string;
   worldGeneration: number | null;
@@ -38,7 +39,8 @@ export function resolvePlayerScreen(currentScreenInput: PlayerScreenInput) {
   const gameSettingsPage = canOpenSettings && playerRoute === PLAYER_PAGE_HASH.gameSettings;
   const settingsPage = canOpenSettings && playerRoute === PLAYER_PAGE_HASH.settings;
   const hasMenuScreen = menuPage || automaticPatternPage || costumeInventoryPage || userTermsPage || gameSettingsPage || settingsPage;
-  const inWorld = !requiresSessionLogin && !battleReportIsReady && !hasMenuScreen && !!state &&
+  // 전투 복구 상태가 먼저 도착해도 로그인 안내가 닫힌 뒤 캔버스를 초기화한다.
+  const inWorld = !currentScreenInput.loginPending && !requiresSessionLogin && !battleReportIsReady && !hasMenuScreen && !!state &&
     worldGeneration === state.generation && state.me.mode !== PLAYER_GAME_MODE.lobby && state.me.mode !== PLAYER_GAME_MODE.away;
   return {inWorld, menuPage, automaticPatternPage, costumesAvailable, costumeInventoryPage, userTermsPage, gameSettingsPage, settingsPage};
 }

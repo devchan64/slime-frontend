@@ -1,3 +1,4 @@
+import {AUTH_CALLBACK} from './client/authRoute';
 import { render } from "preact";
 import "./styles.css";
 import {COMMUNITY_BUILD_MODE} from './client/buildMode';
@@ -5,7 +6,6 @@ import {COMMUNITY_BUILD_MODE} from './client/buildMode';
 
 const VITE_DISCONNECTED = "vite:ws:disconnect";
 const VITE_RELOAD = "vite:beforeFullReload";
-const AUTH_CALLBACK = "/auth/callback";
 const GAME_ROUTE_PREFIX = "#/";
 
 const root = document.getElementById("app") as HTMLElement;

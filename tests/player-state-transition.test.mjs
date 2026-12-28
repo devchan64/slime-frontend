@@ -58,3 +58,12 @@ test('월드·채팅·장면이 모두 준비된 현재 참여자만 준비 명�
     {state: {...currentBattleView.state, battle: {...currentBattleView.state.battle, ready: ['player']}}},
   ]) assert.equal(resolveBattlePreparation({...currentBattleView, ...missingPreparation}), null);
 });
+
+test('전투 복구 상태가 로그인 도중 먼저 도착하면 안내 종료 후 필드를 연다', () => {
+  const screen = {
+    state: activeBattleState, playerRoute: '#/world', worldGeneration: activeBattleState.generation,
+    hasBattleReport: false, battleReportIsReady: false, requiresSessionLogin: false,
+  };
+  assert.equal(resolvePlayerScreen({...screen, loginPending: true}).inWorld, false);
+  assert.equal(resolvePlayerScreen({...screen, loginPending: false}).inWorld, true);
+});

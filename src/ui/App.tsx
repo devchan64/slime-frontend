@@ -1,3 +1,5 @@
+import {useLoginProgress} from './useLoginProgress';
+import {AUTH_CALLBACK} from '../client/authRoute';
 import {STORY_REGION_TRIGGER, STORY_PROGRESS_STAGE, OPENING_SCENE_ID, CONTINUE_STORY_ACTION, BEGIN_ENCOUNTER_ACTION, PENDING_ARRIVAL_REWARD} from '../client/story-playback.mjs';
 import {FIELD_TARGET_PREFIX, readFieldPickTargets} from '../client/fieldTarget';
 import {mountWorldRenderer} from './worldRendererLifecycle';
@@ -81,6 +83,7 @@ const RESULT_NAMES: Record<string, string> = {
 const BATTLE_OUTCOME_READING_MS = 2500;
 const PLAYER_SELECTION_PAGE = 'select';
 const COGNITO_LOGIN_PROMPT = 'login';
+const COGNITO_SIGNUP_PROMPT = 'signup';
 const PLAYER_CREATION_PAGE = 'create';
 const LOGIN_REQUIRES_CREATION = 'create';
 const PARTY_LEADER_OFFLINE = 'LEADER_OFFLINE';
@@ -178,6 +181,7 @@ export function App() {
   const [verifiedDeveloperSession, setVerifiedDeveloperSession] = useState<string | null>(null);
   const currentDeveloperSession = state && client.tokens ? JSON.stringify([client.tokens.user_id, state.generation]) : null;
   const currentPerformanceSettings = useRenderPerformanceSettings(!!currentDeveloperSession && currentDeveloperSession === verifiedDeveloperSession);
+  const loginProgress = useLoginProgress(usesDevelopmentAccounts);
   const [needsDevelopmentPlayer, setNeedsDevelopmentPlayer] = useState(false);
   const [nickname, setNickname] = useState("");
   const [selected, setSelected] = useState<Position | null>(null),
@@ -211,7 +215,7 @@ export function App() {
   const battleReportIsReady = !!battleReport && battleReportOpened;
   const {inWorld, menuPage, automaticPatternPage, costumesAvailable, costumeInventoryPage,
     userTermsPage, gameSettingsPage, settingsPage} = resolvePlayerScreen({
-      state, playerRoute, worldGeneration, hasBattleReport: !!battleReport, battleReportIsReady, requiresSessionLogin,
+      state, loginPending: loginProgress.pending, playerRoute, worldGeneration, hasBattleReport: !!battleReport, battleReportIsReady, requiresSessionLogin,
     });
   const automaticPatternDraft=useRef<{identity:string;rules:NonNullable<State['me']['automaticPattern']>['rules']}|null>(null);
   const currentDraftIdentity=`${client.tokens?.user_id}:${state?.generation}:${state?.epoch}:${state?.me.id}`;
@@ -307,12 +311,12 @@ export function App() {
     };
   }, []);
   useEffect(() => {
-    if (!usesDevelopmentAccounts && location.pathname === "/auth/callback") {
-      void run(async () => {
+    if (!usesDevelopmentAccounts && location.pathname === AUTH_CALLBACK) {
+      void run(() => loginProgress.prepareSession(async () => {
         const currentAuthorizationRequest = consumeCognitoCallback();
         navigatePlayerPage(PLAYER_PAGE_HASH.players);
         setNeedsDevelopmentPlayer(await client.loginWithCognito(currentAuthorizationRequest) === LOGIN_REQUIRES_CREATION);
-      });
+      }));
     }
   }, []);
   const [pickedFieldPositions,setPickedFieldPositions] = useState<Map<string,Position>>(new Map());
@@ -718,6 +722,10 @@ export function App() {
     setStatus({key: "app.loggedOut"});
   }
 
+  function openAccountPage(action: typeof COGNITO_LOGIN_PROMPT | typeof COGNITO_SIGNUP_PROMPT) {
+    void run(() => loginProgress.redirect(() => startCognitoLogin(action, locale)));
+  }
+
   function recoverPlayerSession() {
     if (!requiresSessionLogin) {
       void run(() => client.connect());
@@ -728,12 +736,21 @@ export function App() {
     client.state = null;
     clearSessionView();
     setStatus({key: "app.sessionRelogin"});
-    if (!usesDevelopmentAccounts) void run(() => startCognitoLogin(COGNITO_LOGIN_PROMPT, locale));
+    if (!usesDevelopmentAccounts) openAccountPage(COGNITO_LOGIN_PROMPT);
   }
 
   const sessionRecoveryButton = <button class="subtle" disabled={busy} onClick={recoverPlayerSession}>
     {t(requiresSessionLogin ? 'common.relogin' : 'app.reconnect')}
   </button>;
+  if (loginProgress.pending) return (
+    <main class="location-loading">
+      <section class="loading-card login-progress" role="status" aria-live="polite">
+        <h1>{t(loginProgress.redirecting ? 'auth.openingAccount' : 'auth.preparingGame')}</h1>
+        <p>{t('auth.busy')}</p>
+        <progress aria-label={t('auth.busy')} />
+      </section>
+    </main>
+  );
   if (requiresSessionLogin && state) return <div class="location-loading" role="alertdialog" aria-modal="true" aria-label={t('app.loginRequired')}>
         <section class="loading-card">
           <h2>{t('app.loginRequired')}</h2>
@@ -810,7 +827,7 @@ export function App() {
               if (busy) return;
               const currentLoginFields = new FormData(currentLoginForm);
               currentLoginForm.reset();
-              void run(async () => {
+              void run(() => loginProgress.prepareSession(async () => {
                 setStatus("");
                 const currentLoginResult = needsDevelopmentPlayer
                   ? await client.createDevelopmentPlayer(String(currentLoginFields.get("nickname")).trim())
@@ -822,7 +839,7 @@ export function App() {
                   if (needsDevelopmentPlayer && client.state) openRestartedStory(client.state.generation);
                   else navigatePlayerPage(PLAYER_PAGE_HASH.players);
                 }
-              });
+              }));
             }}>
               {needsDevelopmentPlayer ? <>
                 <h3>{t("player.garamStory")}</h3>
@@ -840,8 +857,8 @@ export function App() {
             </form> : <>
             <p class="welcome-subtitle">{t('auth.subtitle')}</p>
             <div class="welcome-actions" aria-busy={busy}>
-              <button disabled={busy} onClick={() => void run(async () => { setStatus(""); await startCognitoLogin(COGNITO_LOGIN_PROMPT, locale); })}>{t('auth.login')}</button>
-              <button class="secondary" disabled={busy} onClick={() => void run(async () => { setStatus(""); await startCognitoLogin("signup", locale); })}>{t('auth.register')}</button>
+              <button disabled={busy} onClick={() => openAccountPage(COGNITO_LOGIN_PROMPT)}>{t('auth.login')}</button>
+              <button class="secondary" disabled={busy} onClick={() => openAccountPage(COGNITO_SIGNUP_PROMPT)}>{t('auth.register')}</button>
             </div>
             </>}
             <p class="welcome-status" role="status" aria-live="polite">{busy ? t('auth.busy') : status}</p>

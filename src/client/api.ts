@@ -1,3 +1,4 @@
+import {AUTH_CALLBACK} from './authRoute';
 import {REQUEST_TIMEOUT_NOTICE, isValidPlayerSession, matchesSelectedPlayerSession, requiresSessionLoginForCode} from './player-session-contract.mjs';
 import {ConnectionRecoveryTrace, CONNECTION_RECOVERY_STAGE} from './connectionRecovery';
 import {chatSessionKey} from './chatSession';
@@ -321,7 +322,7 @@ export class Client {
     try {
       if (usesLocalCognito) requireLocalAccountOrigin();
       const tokens=await requestCognitoTokens(currentProviderDomain, currentClientIdentifier,
-        {grant_type:"authorization_code",redirect_uri:location.origin+"/auth/callback",...currentCodeExchange});
+        {grant_type:"authorization_code",redirect_uri:location.origin+AUTH_CALLBACK,...currentCodeExchange});
       if (revision!==this.sessionRevision) return false;
       if (usesLocalCognito) {
         const currentLoginGrant = await this.request(LOCAL_SESSION_PATH, {}, "POST", tokens.access_token);

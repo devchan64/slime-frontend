@@ -1,3 +1,4 @@
+import {AUTH_CALLBACK} from './authRoute';
 import {LocalizedError} from './notice';
 import {LOCAL_COGNITO_DOMAIN, LOCAL_COGNITO_CLIENT_ID, LOCAL_COGNITO_MODE, readCognitoProviderOrigin} from './cognito-tokens.mjs';
 export const usesLocalCognito = import.meta.env?.DEV && import.meta.env?.MODE === LOCAL_COGNITO_MODE;
@@ -39,7 +40,7 @@ export async function startCognitoLogin(currentAuthenticationAction: "login" | "
   const currentCodeVerifier = encodeAuthorizationBytes(crypto.getRandomValues(new Uint8Array(32)));
   const currentChallengeDigest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(currentCodeVerifier));
   currentAuthorizeUrl.search = new URLSearchParams({response_type: "code", scope: "openid", client_id: currentClientIdentifier,
-    redirect_uri: location.origin + "/auth/callback", state: currentRequestState,
+    redirect_uri: location.origin + AUTH_CALLBACK, state: currentRequestState,
     code_challenge_method: "S256", code_challenge: encodeAuthorizationBytes(new Uint8Array(currentChallengeDigest))}).toString();
   if (currentAuthorizeUrl.origin === LOCAL_COGNITO_DOMAIN) currentAuthorizeUrl.searchParams.set("lang", currentInterfaceLanguage);
   sessionStorage.setItem(pendingAuthorizationKey, JSON.stringify({currentRequestState, currentCodeVerifier, createdAt: Date.now()}));
