@@ -2,6 +2,7 @@ import {escortMessages, skillDefenseModifier, type EscortEffect, type SkillActio
 import {useTranslation} from '../i18n';
 import {ATTACK_SKILL_ID} from '../client/gameContract';
 const SKILL_EFFECT_TYPE = {
+  skillGuard: 'skill_guard',
   healing: 'healing',
   magic_damage: 'magic_damage',
 } as const;
@@ -16,6 +17,12 @@ export function SkillDefenseNotice({currentSkillAction}: {
     : null;
 }
 
+function trainedActionPower(currentActionDefinition: SkillActionDefinition, currentSkillLevel: number) {
+  const trainedLevelCount = Math.max(0, currentSkillLevel - currentActionDefinition.requiredLevel);
+  return Math.min(currentActionDefinition.powerCapBasisPoints ?? Infinity,
+    currentActionDefinition.powerBasisPoints + trainedLevelCount * (currentActionDefinition.growthBasisPoints ?? 0));
+}
+
 export function SkillActionProgression({currentSkillActions,currentSkillLevel}:{
   currentSkillActions?:SkillActionDefinition[];currentSkillLevel:number;
 }){
@@ -26,14 +33,23 @@ export function SkillActionProgression({currentSkillActions,currentSkillLevel}:{
       <p><strong>{currentActionDefinition.name}</strong>
         {' · '}{translateActionProgression(currentSkillLevel>=currentActionDefinition.requiredLevel
           ?'player.actionUnlocked':'player.actionUnlockLevel',{level:currentActionDefinition.requiredLevel})}</p>
-      <p>{currentActionDefinition.effect && currentActionDefinition.effect in escortMessages
+      <p>{currentActionDefinition.effect === SKILL_EFFECT_TYPE.skillGuard
+        ? translateActionProgression('battle.guardSkillPower', {cost: currentActionDefinition.apCost, percent: trainedActionPower(currentActionDefinition, currentSkillLevel) / 100})
+        : currentActionDefinition.effect && currentActionDefinition.effect in escortMessages
         ? currentActionDefinition.apCost + ' AP · ' + translateActionProgression(escortMessages[currentActionDefinition.effect as EscortEffect])
         : translateActionProgression(currentActionDefinition.effect===SKILL_EFFECT_TYPE.healing?'player.actionHealingPower':currentActionDefinition.effect===SKILL_EFFECT_TYPE.magic_damage?'player.actionMagicPower':'player.actionCostPower',{ap:currentActionDefinition.apCost,
-        power:currentActionDefinition.powerBasisPoints/10000})}</p>
-      <p>{translateActionProgression(currentActionDefinition.requiredEquipment!==null?'player.actionLongswordRequirement':'player.actionGeneralRequirement')}</p>
-      {currentActionDefinition.minimumRange!==undefined&&<p>{translateActionProgression('player.actionRange',{minimum:currentActionDefinition.minimumRange,maximum:currentActionDefinition.maximumRange!})}</p>}
+        power:trainedActionPower(currentActionDefinition,currentSkillLevel)/10000})}</p>
+      <p>{translateActionProgression(currentActionDefinition.actionId === ATTACK_SKILL_ID.physicalGuard
+        ? 'battle.bodyGuardRequirement'
+        : currentActionDefinition.requiredEquipment !== null ? 'player.actionLongswordRequirement' : 'player.actionGeneralRequirement')}</p>
+      {currentActionDefinition.minimumRange!==undefined&&currentActionDefinition.effect!==SKILL_EFFECT_TYPE.skillGuard&&<p>{translateActionProgression('player.actionRange',{minimum:currentActionDefinition.minimumRange,maximum:currentActionDefinition.maximumRange!})}</p>}
       {currentActionDefinition.actionId===ATTACK_SKILL_ID.longswordPushKick&&<p>{translateActionProgression('player.actionPushKick')}</p>}
       {currentActionDefinition.actionId===ATTACK_SKILL_ID.longswordHarassingCut&&<p>{translateActionProgression('player.actionHarassingCut')}</p>}
+      {currentActionDefinition.actionId===ATTACK_SKILL_ID.longswordParry && <p>{translateActionProgression('battle.parryHint')}</p>}
+      {currentActionDefinition.actionId===ATTACK_SKILL_ID.longswordDouble && <p>{translateActionProgression('battle.doubleHint')}</p>}
+      {currentActionDefinition.actionId===ATTACK_SKILL_ID.longswordPoint && <p>{translateActionProgression('battle.pointHint')}</p>}
+      {currentActionDefinition.actionId===ATTACK_SKILL_ID.longswordDisengage && <p>{translateActionProgression('battle.disengageHint')}</p>}
+      {currentActionDefinition.actionId===ATTACK_SKILL_ID.longswordThrust && <p>{translateActionProgression('battle.thrustHint')}</p>}
       <SkillDefenseNotice currentSkillAction={currentActionDefinition} />
       {currentActionDefinition.requiresFeedingAnatomy&&<p>{translateActionProgression('player.actionFeedingRequirement')}</p>}
       {!!currentActionDefinition.drainBasisPoints&&<p>{translateActionProgression('player.actionDrainRate',{percent:currentActionDefinition.drainBasisPoints/100})}</p>}

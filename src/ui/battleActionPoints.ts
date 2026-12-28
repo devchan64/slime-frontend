@@ -12,7 +12,7 @@ export function battleActionCosts(currentBattleTactics: Battle["tactics"], curre
       !Number.isSafeInteger(basicAttackApCost) || basicAttackApCost < 1) {
     throw new Error('전투 행동 비용이 올바르지 않습니다.');
   }
-  return {guardApCost, basicAttackApCost, canGuard: currentActorAp !== undefined && currentActorAp >= guardApCost};
+  return {guardApCost, basicAttackApCost, canGuard: (!currentBattleTactics.skillDefense || !!currentBattleTactics.guardActionId) && currentActorAp !== undefined && currentActorAp >= guardApCost};
 }
 
 type ActionPoints = { value: number; maximum?: number };

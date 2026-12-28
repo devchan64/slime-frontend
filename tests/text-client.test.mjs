@@ -1249,3 +1249,23 @@ test('텍스트 대여 목록은 요약 응답을 허용하되 중복 계약과 
   };
   await assert.rejects(currentTextClient.execute('loans'),/세션/);
 });
+
+test('스킬 방어, 돌려베기와 검끝 겨누기에 필요한 대상만 전송한다', async () => {
+  const selectedBattleCell = {column: 2, row: 1};
+  const currentBattleState = {
+    id: 'battle-skill', version: 7, turnId: 3,
+    units: [{id:'other',position:selectedBattleCell}],
+    tactics: {guardActionId:'physical_guard',pointCells:[selectedBattleCell],pointActionId:'longsword_point',
+      skillActions:[{actionId:'longsword_turn_cut',targets:[{targetId:'first',secondTargetIds:['other']}]}]},
+  };
+  for (const [currentCommandLine, expectedSkillFields] of [
+    ['use-skill physical_guard', {actionId:'physical_guard'}],
+    ['use-skill longsword_point 2 1', {actionId:'longsword_point',position:selectedBattleCell}],
+    ['use-skill longsword_turn_cut first other', {actionId:'longsword_turn_cut',targetId:'first',position:selectedBattleCell}],
+  ]) {
+    const {client:currentTextClient,calls:recordedClientCalls}=setup([{state:state({cursor:2})}]);
+    currentTextClient.accept(state({battle:currentBattleState}));
+    await currentTextClient.execute(currentCommandLine);
+    assert.deepEqual(recordedClientCalls[0].body.action,{type:'SKILL',battleId:'battle-skill',turnId:3,...expectedSkillFields});
+  }
+});

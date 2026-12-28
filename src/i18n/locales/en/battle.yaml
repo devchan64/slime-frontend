@@ -280,3 +280,15 @@ nextSwing: '{name} will strike one red tile on the next turn. {cells}'
 sporeWarning: "The caps on {name} are swelling. After the attacker acts again, spores will be released. Stay at least two tiles away."
 sporeReady: '{name} will release spores on its next action. Stay at least two tiles away.'
 sporePoison: '{name} is poisoned. Lose 2 HP after each action. Actions remaining: {count}'
+
+guardSkillPower: "{cost} AP · Reduce damage by {percent}%"
+bodyGuard: "Body guard"
+swordGuard: "Longsword guard"
+noGuardSkill: "No guard skill available."
+pointCell: "Hold at point ({column}, {row})"
+pointHint: "End turn. Thrust at the first enemy entering this cell and stop its movement."
+parryHint: "End turn. Parry and counter if the chosen enemy targets you with their next sword attack."
+doubleHint: "Choose a second enemy at a right angle to the first."
+disengageHint: "Bypass the target’s guard for one attack."
+thrustHint: "Thrust two cells in a straight line through an empty cell."
+bodyGuardRequirement: "No weapon or battle slot required. Longsword guard takes priority when available."

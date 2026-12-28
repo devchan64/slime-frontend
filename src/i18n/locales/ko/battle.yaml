@@ -280,3 +280,15 @@ nextSwing: '{name} · 다음 차례에 붉은 칸 한 곳을 공격합니다. {c
 sporeWarning: '{name}의 갓이 부풉니다. 공격자가 한 번 더 행동하면 포자를 뿜습니다. 두 칸 이상 떨어지세요.'
 sporeReady: '{name}의 다음 행동은 독포자 방출입니다. 두 칸 이상 떨어지세요.'
 sporePoison: '{name} 중독 · 행동을 마칠 때마다 체력 2 감소 · {count}회 남음'
+
+guardSkillPower: "{cost} AP · 피해 {percent}% 감소"
+bodyGuard: "신체활동 방어"
+swordGuard: "롱소드 방어"
+noGuardSkill: "사용 가능한 방어 스킬이 없습니다."
+pointCell: "검끝 겨누기 ({column}, {row})"
+pointHint: "턴 종료 · 지정 칸에 먼저 들어오는 적을 찌르고 이동을 멈춥니다."
+parryHint: "턴 종료 · 지정 검사의 다음 검 공격이 나를 향하면 흘리고 반격합니다."
+doubleHint: "첫 대상과 직각인 두 번째 적을 선택하세요."
+disengageHint: "방어 중인 적의 피해 감소를 한 번 무시합니다."
+thrustHint: "사이가 비어 있는 직선 두 칸 앞을 찌릅니다."
+bodyGuardRequirement: "장비나 전투 슬롯 없이 사용할 수 있습니다. 롱소드 방어가 가능하면 그쪽을 우선합니다."

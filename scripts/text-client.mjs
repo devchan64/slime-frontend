@@ -67,7 +67,7 @@ encounter 몬스터ID     조우 예약
 scout 몬스터ID         개인 정찰 (서버 FP 비용 적용)
 ready / cancel         조우·전투 준비 / 조우 예약 취소
 attack 유닛ID          일반 공격
-use-skill 액션ID 유닛ID 전투 스킬 실행
+use-skill 액션ID [대상ID [둘째ID] 또는 열 행] 전투 스킬 실행 · 방어는 대상 생략
 auto on / auto off     본인 자동전투 켜기 / 끄기
 pattern show / clear   등록 패턴 조회 / 삭제
 pattern set JSON       version·rules 패턴 저장 (마지막 규칙 ALWAYS/END_TURN)

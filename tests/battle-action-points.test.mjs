@@ -64,3 +64,11 @@ test('서버의 방어 비용과 잔액이 같을 때부터 방어가 가능하�
   }
   assert.throws(() => actionPoints({ap: 1, maxAp: 2, nextTurnAp: 3}));
 });
+
+test('신규 전투는 AP와 방어 스킬이 모두 필요하며 기존 전투는 종전 방어를 유지한다',()=>{
+  const currentGuardTactics = {skillDefense:true,guardApCost:1};
+  assert.equal(battleActionCosts(currentGuardTactics,3).canGuard,false);
+  assert.equal(battleActionCosts({...currentGuardTactics,guardActionId:'physical_guard'},1).canGuard,true);
+  assert.equal(battleActionCosts({...currentGuardTactics,guardActionId:'longsword_guard'},0).canGuard,false);
+  assert.equal(battleActionCosts({},1).canGuard,true);
+});

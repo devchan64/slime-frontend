@@ -36,6 +36,7 @@ import {CHANNEL_LIST_PATH,CHANNEL_JOIN_PATH,channelListingContext} from '../src/
 import {normalizeChannelAddressInput,validateChannelIdentifierInput,formatChannelListingOutput} from './text-channel-commands.mjs';
 import { randomUUID } from 'node:crypto';
 import {PLAYER_FIELD_MODE} from './text-player-modes.mjs';
+const SKILL_COMMAND_TYPE = 'SKILL';
 const TEXT_CLIENT_COMMAND = Object.freeze({
   help: 'help',
   guards: 'guards',
@@ -631,7 +632,33 @@ export class TextClient {
       const position = { column: Number(args[0]), row: Number(args[1]) };
       return this.state?.battle ? battle('MOVE', { position }) : this.command('/v1/game/moves', { position });
     }
-    if (name === TEXT_CLIENT_COMMAND.useSkill) { arity(2); return battle('SKILL', { actionId: args[0], targetId: args[1] }); }
+    if (name === TEXT_CLIENT_COMMAND.useSkill) {
+      const currentBattleTactics = this.state?.battle?.tactics;
+      const [selectedActionId, firstTargetIdentifier, secondTargetIdentifier] = args;
+      if (selectedActionId && selectedActionId === currentBattleTactics?.guardActionId) {
+        arity(1);
+        return battle(SKILL_COMMAND_TYPE, {actionId: selectedActionId});
+      }
+      if (selectedActionId && selectedActionId === currentBattleTactics?.pointActionId) {
+        arity(3);
+        const chosenPointCell = currentBattleTactics.pointCells.find(currentCellPosition =>
+          String(currentCellPosition.column) === firstTargetIdentifier && String(currentCellPosition.row) === secondTargetIdentifier);
+        if (!chosenPointCell) throw new Error('겨눌 수 있는 인접 칸을 확인하세요.');
+        return battle(SKILL_COMMAND_TYPE, {actionId: selectedActionId, position: chosenPointCell});
+      }
+      const validSecondaryTargets = currentBattleTactics?.skillActions?.find(currentSkillEntry =>
+        currentSkillEntry.actionId === selectedActionId)?.targets.find(currentTargetEntry =>
+        currentTargetEntry.targetId === firstTargetIdentifier)?.secondTargetIds;
+      if (validSecondaryTargets) {
+        arity(3);
+        const secondTargetPosition = this.state.battle.units.find(currentBattleUnit => currentBattleUnit.id === secondTargetIdentifier)?.position;
+        if (!secondTargetPosition || !validSecondaryTargets.includes(secondTargetIdentifier))
+          throw new Error('두 번째 대상 ID를 확인하세요.');
+        return battle(SKILL_COMMAND_TYPE, {actionId: selectedActionId, targetId: firstTargetIdentifier, position: secondTargetPosition});
+      }
+      arity(2);
+      return battle(SKILL_COMMAND_TYPE, {actionId: selectedActionId, targetId: firstTargetIdentifier});
+    }
     if (name === TEXT_CLIENT_COMMAND.attack) { arity(1); return battle('ATTACK', { targetId: args[0] }); }
     const actions = { ready: 'READY', end: 'END_TURN', surrender: 'SURRENDER' };
     if (Object.hasOwn(actions, name)) { arity(0); return battle(actions[name]); }
@@ -663,6 +690,12 @@ export function formatState(state) {
     if (recoveringBattleUnit) lines.push('전투 이동 불가: 전투불능 회복 대기 · 제자리 행동/턴 종료 가능');
     lines.push(`이동 가능: ${(b.tactics?.moves ?? []).map(m => `${m.position.column},${m.position.row}${Number.isInteger(m.apCost) ? ` (${m.apCost} AP → 잔여 ${m.apAfter})` : ''}`).join(' / ') || '없음'}`);
     lines.push(...formatBattleSkillActions(b.tactics?.skillActions));
+    if (b.tactics?.guardActionId) lines.push('방어 · ' + b.tactics.guardApCost + ' AP · 피해 ' +
+      b.tactics.guardReduction / 100 + '% 감소 · use-skill ' + renderSkillText(b.tactics.guardActionId));
+    for (const availablePointCell of b.tactics?.pointCells ?? []) {
+      lines.push('검끝 겨누기 · ' + b.tactics.pointApCost + ' AP · use-skill ' +
+        renderSkillText(b.tactics.pointActionId) + ' ' + availablePointCell.column + ' ' + availablePointCell.row);
+    }
     lines.push(`공격 가능: ${(b.tactics?.attacks ?? []).map(a => `${a.targetId}${Number.isInteger(a.apCost) ? ` (${a.apCost} AP)` : ''}`).join(', ') || '없음'}`);
   } else {
     lines.push(...formatPersonalMarkers(state.me.personalMarkers, state.map?.id, state.serverTime));
@@ -766,11 +799,12 @@ function formatBattleSkillActions(receivedSkillActions) {
         : '예상 피해 ' + (receivedSkillTarget.minimumDamage === 1 && receivedSkillTarget.damage > 1 ? '1–' : '')
           + receivedSkillTarget.damage + (receivedSkillTarget.drainHealing !== undefined ? ' · 자신 HP 회복 '
           + (receivedSkillTarget.minimumDamage === 1 && receivedSkillTarget.drainHealing > 0 ? '0–' : '') + receivedSkillTarget.drainHealing : '');
-      return renderSkillText(receivedSkillTarget.targetId) + ' (' + currentEffectDescription + ')';
+      return renderSkillText(receivedSkillTarget.targetId) + ' (' + currentEffectDescription + ')'
+        + (receivedSkillTarget.secondTargetIds ? ' → ' + receivedSkillTarget.secondTargetIds.map(renderSkillText).join('/') : '');
     });
     return '전투 스킬 ' + renderSkillText(receivedSkillAction.name) + ' [' + renderSkillText(receivedSkillAction.actionId)
       + '] | ' + receivedSkillAction.apCost + ' AP | 대상: ' + (renderedSkillTargets.join(', ') || '없음')
-      + (renderedSkillTargets.length ? ' | 사용: use-skill ' + renderSkillText(receivedSkillAction.actionId) + ' 대상ID' : ' (현재 사용 불가)');
+      + (renderedSkillTargets.length ? ' | 사용: use-skill ' + renderSkillText(receivedSkillAction.actionId) + (receivedSkillAction.targets[0]?.secondTargetIds ? ' 대상ID 둘째ID' : ' 대상ID') : ' (현재 사용 불가)');
   });
 }
 

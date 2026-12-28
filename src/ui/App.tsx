@@ -665,9 +665,9 @@ export function App() {
   }) : [];
   const selectedPickCandidate = currentFieldCandidates.find(target => target.id === chosenFieldTarget);
   const fieldSelectionExpired = (!!chosenFieldTarget && !selectedPickCandidate) || (!!trackedMonsterId && !trackedFieldMonster);
-  const battleCommand = (type: string, targetId?: string, selectedActionIdentifier?: string, requestedAutomaticState?: boolean) =>
+  const battleCommand = (type: string, targetId?: string, selectedActionIdentifier?: string, requestedAutomaticState?: boolean, skillTargetPosition?: Position) =>
     !readBattleActionSettings().busy && command(GAME_API_PATH.battleCommands, buildBattleCommand(battle, {
-      type, targetId, actionId: selectedActionIdentifier, enabled: requestedAutomaticState, position: selected,
+      type, targetId, actionId: selectedActionIdentifier, enabled: requestedAutomaticState, position: skillTargetPosition ?? selected,
     }), () => {
       // 좁은 화면에서 확정 버튼까지 스크롤해도 다음 행동은 전장에서 볼 수 있게 한다.
       if (type === BATTLE_ACTION_TYPE.autoPlay ? requestedAutomaticState : battleFocusActions.has(type)) {

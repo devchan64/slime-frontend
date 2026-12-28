@@ -9,7 +9,8 @@ export type SkillText = { name: string; description: string };
 export type SkillActionProgression = {
   actionId: string; name: string; requiredLevel: number; apCost: number;
   powerBasisPoints: number; defenseBasisPoints?: number; requiredEquipment: 'longsword' | 'two_handed_sword' | null;
-  effect?: 'physical_damage' | 'physical_drain' | 'magic_damage' | 'healing' | EscortEffect;
+  growthBasisPoints?: number; powerCapBasisPoints?: number;
+  effect?: 'skill_guard' | 'sword_reaction' | 'physical_damage' | 'physical_drain' | 'magic_damage' | 'healing' | EscortEffect;
   minimumRange?: number; maximumRange?: number; drainBasisPoints?: number; requiresFeedingAnatomy?: boolean;
 };
 const LEGACY_GAP_THRUST = 'longsword_gap_thrust';
