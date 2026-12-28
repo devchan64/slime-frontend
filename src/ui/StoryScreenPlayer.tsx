@@ -10,7 +10,7 @@ const STORY_IMAGE_MODE = {
 } as const;
 const STORY_SCENE_IMAGE = 'scene';
 
-const ANONYMOUS_PORTRAIT = '/assets/story/anonymous-main.png';
+const ANONYMOUS_PORTRAIT = new URL('../assets/story/anonymous-main.png', import.meta.url).href;
 const NARRATOR = '지문';
 const PROTAGONIST = '주인공';
 const NUMBERED_STORY_ROLE = /^([가-힣]+(?: [가-힣]+)*)[0-9]+$/;

@@ -111,7 +111,9 @@ function renderCurrentStoryScreen(storyScreenFields, submitStoryCommand) {
 test('익명 화자는 공통 그림자 초상화를 쓰고 지문과 전용 초상화 오류는 제외한다',()=>{
  const anonymousStoryScreen=renderCurrentStoryScreen({speaker:'구출자',line:'여기 있어요.'});
  assert.equal(findStoryNode(anonymousStoryScreen,currentNode=>currentNode.type==='svg'),null);
- assert.equal(findStoryNode(anonymousStoryScreen,currentNode=>currentNode.type==='img').props.src,'/assets/story/anonymous-main.png');
+ const portrait=findStoryNode(anonymousStoryScreen,currentNode=>currentNode.type==='img');
+ assert.ok(portrait.props.src.endsWith('/assets/story/anonymous-main.png'));
+ assert.equal(readFileSync(new URL('../src/assets/story/anonymous-main.png',import.meta.url)).toString('ascii',1,4),'PNG');
  const narrationStoryScreen=renderCurrentStoryScreen({speaker:'지문',line:'문이 열린다.'});
  assert.equal(findStoryNode(narrationStoryScreen,currentNode=>currentNode.type==='img'),null);
  const illustratedStoryScreen=renderCurrentStoryScreen({speaker:'미레',speakerPortrait:'/face',line:'여기예요.',
