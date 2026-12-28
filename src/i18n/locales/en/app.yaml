@@ -313,3 +313,6 @@ storyTeam: Party
 developerFillFp: "Restore all FP"
 developerFpUnavailable: "This server does not support admin FP recovery."
 developerFpFilled: "Last FP recovery {before} → {after}"
+developerGaramClear: Register Garam clear
+developerGaramClearConfirm: Unlock Trace and Saenyeok for this review account without changing Garam’s progress or rewards. Register the clear?
+developerGaramCleared: Garam cleared · Trace and Saenyeok unlocked

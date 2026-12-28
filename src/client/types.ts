@@ -152,6 +152,7 @@ export type State = {
     regionReviewActive?: boolean;
     saenyeokAvailable?: boolean;
     saenyeokStory?: import('../ui/SaenyeokStory').SaenyeokStep | null;
+    garamClearedForStories?: boolean;
     traceAvailable?: boolean;
     storyScriptVersion?: number;
     storyOpening?: import('../ui/storyPresentation').StoryPresentation;

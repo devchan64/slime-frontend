@@ -6,6 +6,7 @@ import {
 } from '../client/developer-adjustment.mjs';
 import {FIELD_MODE, GAME_STATE_PATH} from '../client/travelContract';
 import {PLAYER_GAME_MODE} from '../client/gameContract';
+import {INITIAL_STORY_SEASON} from '../client/worldSeriesContract';
 import {ConfirmationButton} from './ConfirmationButton';
 import {confirmedSpVersion} from '../client/developerSkillPoints';
 import {isHealthFull} from '../client/health-state.mjs';
@@ -40,6 +41,7 @@ const DEVELOPER_API_PATH = {
   fillFieldPoints: '/v1/developer/fill-field-points',
   restoreHealth: '/v1/developer/restore-health',
   repairEquipment: '/v1/developer/repair-equipment',
+  registerGaramClear: '/v1/developer/garam-clear',
   storyReplay: '/v1/developer/story-replay',
   storyReset: '/v1/developer/story-reset',
   storyScenes: '/v1/developer/story-scenes',
@@ -310,6 +312,17 @@ export function DeveloperToolsPanel({gameSessionClient,actionsAreDisabled,childr
   </div>
   {currentPanelOpened&&<div class="developer-menu-body">
    <p class="developer-scope">{gameSessionClient.state?.me.name && <strong>{gameSessionClient.state.me.name} · </strong>}{translateDeveloperText('app.developerSelf')}</p>
+   {gameSessionClient.state?.me.achievementSeasonId === INITIAL_STORY_SEASON &&
+    (gameSessionClient.state.me.garamClearedForStories
+     ? <p role="status">{translateDeveloperText('app.developerGaramCleared')}</p>
+     : <ConfirmationButton class="secondary compact"
+       disabled={actionsAreDisabled||currentRequestBusy||currentRequestUncertain||currentResetPending}
+       label={translateDeveloperText('app.developerGaramClear')}
+       description={translateDeveloperText('app.developerGaramClearConfirm')}
+       onConfirm={()=>void runDeveloperPanelAction(async()=>{
+        await gameSessionClient.command(DEVELOPER_API_PATH.registerGaramClear);
+        if(matchesCurrentDeveloperSession()) await loadDeveloperPanelData();
+       })}/>)}
    <div class="developer-recovery">
    {gameSessionClient.state&&<div class="developer-resource developer-hp">
     <div aria-live="polite"><strong>HP</strong> {gameSessionClient.state.me.hp} / {gameSessionClient.state.me.maxHp}</div>

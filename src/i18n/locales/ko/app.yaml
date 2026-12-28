@@ -313,3 +313,6 @@ storyTeam: 동행
 developerFillFp: "FP 모두 회복"
 developerFpUnavailable: "현재 서버에서는 관리자 FP 회복을 지원하지 않습니다."
 developerFpFilled: "최근 FP 회복 {before} → {after}"
+developerGaramClear: 가람편 클리어 등록
+developerGaramClearConfirm: 이 검수 계정에서 트레이스편과 새녘편을 엽니다. 가람편 진행 기록과 보상은 바뀌지 않습니다. 클리어를 등록할까요?
+developerGaramCleared: 가람편 클리어 · 트레이스편과 새녘편 선택 가능

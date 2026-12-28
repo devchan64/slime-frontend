@@ -146,7 +146,7 @@ export function StartMenu({client, me, disabled, settings, children}: Props) {
               <StoryPortrait story="player.garamStory" />{t('player.garamStory')}{enter}
             </button>
             <button disabled={disabled||switching||!me.traceAvailable} onClick={me.traceAvailable ? () => chooseStory(TRACE_SEASON) : undefined}>
-              <StoryPortrait story="app.trace" />{t('app.trace')}{me.traceAvailable ? enter : lock(t('app.storyPreparing'))}
+              <StoryPortrait story="app.trace" />{t('app.trace')}{me.traceAvailable ? enter : lock(me.garamClearedForStories === false ? t('app.requiresGaram') : t('app.storyPreparing'))}
             </button>
             <button disabled={disabled || switching || !me.saenyeokAvailable}
               onClick={me.saenyeokAvailable ? () => chooseStory(SAENYEOK_SEASON) : undefined}>
