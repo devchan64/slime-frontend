@@ -8,7 +8,7 @@ import {isHealthDepleted} from '../client/health-state.mjs';
 import {FieldRestControls, STOP_FIELD_REST} from './FieldRestControls';
 import {garamStep, type StoryReadingBookmark} from '../client/garamStep';
 import {garamStoryPanel} from './GaramStepPanel';
-import {CharacterStoryStepPanel} from './CharacterStoryStepPanel';
+import {CharacterStoryStepPanel, renderStoryCompanions} from './CharacterStoryStepPanel';
 import {StoryEventMaze} from './StoryEventMaze';
 import {protagonistName} from '../client/protagonist';
 import {StoryScreenPlayer, storySpeakerLabel} from './StoryScreenPlayer';
@@ -306,7 +306,7 @@ export function StoryProloguePanel({brokenLongsword, openEscortCards, openBattle
     {step.traceCards?.length && openEscortCards ? <button class="secondary" disabled={sceneActionsDisabled}
       onClick={openEscortCards}>{t('journal.traceCards')} · {step.traceCards.join(' / ')}</button> : null}
     {step.tracePlace && <p><strong>{step.tracePlace}</strong> {step.traceAction}</p>}
-    {!!step.companionsText?.length && <p>{t('app.storyTeam')} · {step.companionsText.join(' · ')}</p>}
+    {renderStoryCompanions(step, t, locale)}
     {step.traceTrap && <p role="status">{step.traceTrap}</p>}
     {!!step.traceSamples?.length && <details>
       <summary>{step.characterStory ? t('app.storyNotebook') : t('journal.traceSamples')} · {step.traceSamples.length}</summary>

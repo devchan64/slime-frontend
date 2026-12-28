@@ -22,6 +22,22 @@ const companionRoleLabels = {
   guardOnly: 'journal.guardRole',
 } as const;
 
+export function renderStoryCompanions(
+  {companions: members, companionsText: names}: CharacterStep,
+  t: ReturnType<typeof useTranslation>['t'],
+  locale: ReturnType<typeof useTranslation>['locale'],
+) {
+  if (!members?.length) {
+    return names?.length ? <p>{t('app.storyTeam')} · {names.join(' · ')}</p> : null;
+  }
+  return <p>
+    <strong>{t('journal.storyCompanions')} · </strong>
+    {members.map(member =>
+      `${member.nameTranslations[locale] ?? member.nameTranslations.ko} (${t(companionRoleLabels[member.role])})`
+    ).join(', ')}
+  </p>;
+}
+
 export interface StoryPanelConfig {
   story: ReturnType<typeof createCharacterStory>;
   openingAction: string;
@@ -159,12 +175,7 @@ export function CharacterStoryStepPanel({counter, previousOpening, config, broke
         </>}
       </p>}
       {returnToRest && !needsRecovery && <p role="status" class="is-warning">{t('journal.stopRestBeforeBattle')}</p>}
-      {!!step.companions?.length && <p>
-        <strong>{t('journal.storyCompanions')} · </strong>
-        {step.companions.map(member =>
-          `${member.nameTranslations[locale] ?? member.nameTranslations.ko} (${t(companionRoleLabels[member.role])})`
-        ).join(', ')}
-      </p>}
+      {renderStoryCompanions(step, t, locale)}
       {step.recommendedPower != null && <div class="story-power">
         <strong>{step.playerPower == null
           ? t('journal.storyRecommendedPower', {recommended:step.recommendedPower})
