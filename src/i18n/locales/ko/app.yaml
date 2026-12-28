@@ -296,10 +296,17 @@ startWorld: 오픈월드
 startSettings: 설정
 requiresGaram: 가람편 완료 후
 storyPreparing: 시나리오 준비 중
-saenyeokStart: 별명을 정하면 새녘을 선택할 수 있습니다. 시나리오가 준비되면 모험을 시작할 수 있습니다.
 startLocked: 잠금
 meari: 메아리
 saenyeok: 새녘
 feinn: 페인
 trace: 트레이스
 signa: 시그나
+saenyeokStart: 별명과 진행 기록은 가람편과 별도로 저장됩니다.
+starwell: 별우물
+formation: 대열
+saenyeokEnd: 신이 잠든 동안 · 끝
+storyNotebook: 조사 수첩
+encountersWon: 승리
+retreats: 후퇴
+storyTeam: 동행

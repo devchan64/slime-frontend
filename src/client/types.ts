@@ -151,6 +151,7 @@ export type State = {
     coins: number;
     regionReviewActive?: boolean;
     saenyeokAvailable?: boolean;
+    saenyeokStory?: import('../ui/SaenyeokStory').SaenyeokStep | null;
     traceAvailable?: boolean;
     storyScriptVersion?: number;
     storyOpening?: import('../ui/storyPresentation').StoryPresentation;

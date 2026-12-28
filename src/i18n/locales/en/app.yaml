@@ -296,10 +296,17 @@ startWorld: Open World
 startSettings: Settings
 requiresGaram: Complete Garam’s story
 storyPreparing: Story in development
-saenyeokStart: Choose a nickname to select Saenyeok. The adventure will be available when the story is ready.
 startLocked: Locked
 meari: Meari
 saenyeok: Saenyeok
 feinn: Feinn
 trace: Trace
 signa: Signa
+saenyeokStart: Your nickname and progress are saved separately from Garam’s story.
+starwell: Starwell
+formation: Cohesion
+saenyeokEnd: While the God Slept · End
+storyNotebook: Notebook
+encountersWon: wins
+retreats: retreats
+storyTeam: Party

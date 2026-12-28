@@ -4,6 +4,7 @@ import type {Client} from '../client/api';
 import type {State} from '../client/types';
 import {GAME_API_PATH} from '../client/gameContract';
 import {SAENYEOK_SEASON, TRACE_SEASON, INITIAL_STORY_SEASON, STORY_MODE, WORLD_STORY_MODE} from '../client/worldSeriesContract';
+import {SaenyeokStory} from './SaenyeokStory';
 import {useTranslation} from '../i18n';
 
 const PAGE = {create:'create', home: 'home', stories: 'stories', settings: 'settings', player: 'player'} as const;
@@ -110,6 +111,9 @@ export function StartMenu({client, me, disabled, settings, children}: Props) {
       {failed && <p role="alert">{t('player.storyError')}</p>}
     </form>
   </main>;
+  if (page === PAGE.player && me.achievementSeasonId === SAENYEOK_SEASON && me.saenyeokStory) {
+    return <SaenyeokStory client={client} step={me.saenyeokStory} disabled={disabled} back={() => setPage(PAGE.stories)} />;
+  }
   if (page === PAGE.player && me.achievementSeasonId === SAENYEOK_SEASON) return <main class="lobby start-menu">
     <section class="card story-waiting">
       <StoryPortrait story="app.saenyeok" />

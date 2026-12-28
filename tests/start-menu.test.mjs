@@ -125,3 +125,23 @@ test('새녘이 없으면 별명을 입력한 후에만 생성 요청을 보낸�
   render().props.children.props.onSubmit({preventDefault() {}});
   assert.deepEqual(calls, [['saenyeok', 'SEASON', 'Dawn']]);
 });
+
+test('새녘의 현재 장면에서 서버가 제시한 이동과 단계 ID를 함께 보낸다', async () => {
+  const calls = [];
+  const step = {
+    requestId: 'sample:4', sceneId: '01.02', completed: 1, total: 2, place: 0, destination: 1,
+    places: [{name: '마을', exits: [1]}, {name: '언덕', exits: [0]}],
+    options: [{id: 'walk:1', label: '언덕', place: 1}], bag: [], party: [], choices: [],
+  };
+  const me = {achievementSeasonId: 'saenyeok', saenyeokAvailable: true, saenyeokStory: step};
+  const render = setup(me, {state: {me}, async command(...args) {calls.push(args);}});
+  buttons(render())[0].onClick();
+  await buttons(render())[2].onClick();
+  const page = render();
+  const [walk, back] = buttons(page.type(page.props));
+  assert.equal(walk.children[0], '↗ ');
+  await walk.onClick();
+  assert.deepEqual(calls, [['/v1/game/story/prologue', {action: 'walk:1', stepRequestId: 'sample:4'}]]);
+  back.onClick();
+  assert.equal(buttons(render()).length, 7);
+});
