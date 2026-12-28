@@ -4,6 +4,7 @@ import background from "../../../../slime-assets/assets/backgrounds/meadow-backd
 export const BACKDROP_KEY = "meadow-backdrop";
 const BACKDROP_DEPTH = -3;
 const THEMES: Record<string, number> = {
+  "starwell-terrace": 0xbac4de, "dry-ridge": 0x979dc0,
   reedhaven: 0xa6c8cb, stonewarm: 0xc9b79b,
   grainstead: 0xe0d3a1, saltford: 0xc3d7d7,
   "windrow-road": 0xe0d3a1, "granary-flats": 0xd3d5ad, "mill-ridge": 0xc9b79b,
