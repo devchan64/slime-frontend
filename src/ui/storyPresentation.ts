@@ -24,8 +24,9 @@ export function useStoryPresentation(presentation: StoryPresentation, enabled: b
   useEffect(() => {
     setIndex(0);
     setPlaying(false);
-    setReady('');
-    setFailed('');
+    // 캐시된 삽화의 이벤트가 이 효과보다 먼저 도착하면 현재 프레임의 결과는 보존한다.
+    setReady(previous => previous === frameKey ? previous : '');
+    setFailed(previous => previous === frameKey ? previous : '');
   }, [presentation.hash]);
   useEffect(() => { elapsed.current = 0; }, [frameKey]);
   useEffect(() => {

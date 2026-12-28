@@ -4,17 +4,17 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 
-const currentModuleBuild=await build({stdin:{contents:"export * from './StoryProloguePanel'; export * from './WorldDrawer'; export * from './journalRecords'; export * from './StoryScreenPlayer'; export {playbackHooks} from 'preact/hooks';",resolveDir:process.cwd()+'/src/ui'},bundle:true,write:false,format:'esm',platform:'node',jsx:'automatic',jsxImportSource:'preact',define:{'import.meta.url':JSON.stringify(import.meta.url),'import.meta.env':'{}'},plugins:[{name:'story-opening-dependencies',setup(currentBuildContext){
+const currentModuleBuild=await build({stdin:{contents:"export * from './StoryProloguePanel'; export {useStoryPresentation} from './storyPresentation'; export * from './WorldDrawer'; export * from './journalRecords'; export * from './StoryScreenPlayer'; export {playbackHooks} from 'preact/hooks';",resolveDir:process.cwd()+'/src/ui'},bundle:true,write:false,format:'esm',platform:'node',jsx:'automatic',jsxImportSource:'preact',define:{'import.meta.url':JSON.stringify(import.meta.url),'import.meta.env':'{}'},plugins:[{name:'story-opening-dependencies',setup(currentBuildContext){
   currentBuildContext.onLoad({filter:/scenery[.]asset-list[.]yaml$/}, ({path}) => ({loader:"json", contents:JSON.stringify(parse(readFileSync(path,"utf8")))}));
   currentBuildContext.onResolve({filter:/^preact\/hooks$|^\.\.\/i18n$/},currentImportValue=>({path:currentImportValue.path,namespace:'story-opening-test'}));
   currentBuildContext.onLoad({filter:/.*/,namespace:'story-opening-test'},currentImportValue=>({loader:'js',contents:currentImportValue.path==='preact/hooks'?`
     export const playbackHooks={};
     export const useState=value=>playbackHooks.state?.(value)??[value,()=>{}];
     export const useRef=value=>({current:value});
-    export const useEffect=effect=>playbackHooks.effect?.(effect);
+    export const useEffect=(effect,deps)=>playbackHooks.effect?.(effect,deps);
   `:`export const useTranslation=()=>({t:(key,values)=>values?.requiredHp ? [key,values.requiredHp,values.remainingHp].join('/') : key,locale:'ko'});`}));
 }}]});
-const {StoryProloguePanel,requiresStoryAction,storyDefeatId,WorldDrawer,renderJournalRecords,renderStoryRecords,StoryScreenPlayer,storySpeakerLabel,playbackHooks}=await import(`data:text/javascript;base64,${Buffer.from(currentModuleBuild.outputFiles[0].text).toString('base64')}`);
+const {useStoryPresentation,StoryProloguePanel,requiresStoryAction,storyDefeatId,WorldDrawer,renderJournalRecords,renderStoryRecords,StoryScreenPlayer,storySpeakerLabel,playbackHooks}=await import(`data:text/javascript;base64,${Buffer.from(currentModuleBuild.outputFiles[0].text).toString('base64')}`);
 function findStoryNode(currentTreeNode,currentPredicate){
  if(!currentTreeNode||typeof currentTreeNode!=='object')return null;
  if(currentPredicate(currentTreeNode))return currentTreeNode;
@@ -898,4 +898,66 @@ test('대화와 지난 대사의 배역 번호만 숨기고 플레이어 이름�
   assert.equal(label('제2대장'), '제2대장');
   assert.equal(label('지문'), undefined);
   assert.equal(label(undefined), undefined);
+});
+
+// 이미지 이벤트가 렌더 직후와 지연 효과 실행 뒤에 각각 도착하는 순서를 재현한다.
+function openingPlaybackFixture(context) {
+ const slots=[], pending=[];
+ let cursor=0;
+ playbackHooks.state=initial=>{
+  const index=cursor++;
+  const value=slots[index]??initial;
+  return [value,next=>{slots[index]=typeof next==='function'?next(slots[index]??initial):next;}];
+ };
+ playbackHooks.effect=(effect,deps)=>{
+  const index=cursor++;
+  const previous=slots[index];
+  if(!previous || deps.some((value,i)=>value!==previous[i])) pending.push(effect);
+  slots[index]=deps;
+ };
+ context.after(()=>{delete playbackHooks.state;delete playbackHooks.effect;});
+ const frames=['sunrise','dew'].map(id=>({id,op:'show',url:'/v1/game/story/illustrations/'+id,durationMs:1500}));
+ function render(hash) {
+  cursor=0;
+  return useStoryPresentation({hash,frames},true);
+ }
+ function flush() {
+  for(const effect of pending.splice(0)) effect();
+ }
+ render('legacy');
+ flush();
+ return {render,flush};
+}
+
+test('오프닝 대본 전환 직후 캐시에서 먼저 로드된 첫 삽화는 초기화 뒤에도 보인다',context=>{
+ const {render,flush}=openingPlaybackFixture(context);
+ const first=render('published');
+ first.onLoad();
+ flush();
+ const ready=render('published');
+ assert.equal(ready.frameReady,true);
+ assert.equal(ready.failed,false);
+ ready.selectFrame(1);
+ const second=render('published');
+ assert.equal(second.frameReady,false);
+ flush();
+ second.onLoad();
+ assert.equal(render('published').frameReady,true);
+});
+
+test('첫 삽화 오류가 초기화보다 먼저 도착해도 재시도할 수 있고 이전 요청과 구분한다',context=>{
+ const {render,flush}=openingPlaybackFixture(context);
+ const first=render('published');
+ first.onError();
+ flush();
+ const failed=render('published');
+ assert.equal(failed.failed,true);
+ failed.retry();
+ const retry=render('published');
+ assert.notEqual(retry.frameKey,first.frameKey);
+ assert.equal(retry.failed,false);
+ assert.equal(retry.frameReady,false);
+ retry.onLoad();
+ assert.equal(render('published').frameReady,true);
+ assert.equal(render('revised').frameReady,false);
 });
