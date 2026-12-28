@@ -2,7 +2,7 @@ import {OpeningImage} from './OpeningImage';
 import {GAME_API_PATH} from '../client/gameContract';
 import {FIELD_MODE} from '../client/travelContract';
 import {recoveryGuide} from './recoveryGuide';
-import {ReadingPlayback} from '@slime/engine/story';
+import {outsideStoryRegion, ReadingPlayback} from '@slime/engine/story';
 import type {Client} from '../client/api';
 import {isHealthDepleted} from '../client/health-state.mjs';
 import {FieldRestControls, STOP_FIELD_REST} from './FieldRestControls';
@@ -240,10 +240,14 @@ export function StoryProloguePanel({brokenLongsword, openEscortCards, openBattle
   scenePlayback.current = ReadingPlayback.forScope(scenePlayback.current, playbackScope);
   const restControl = changeBattleRest && <FieldRestControls currentPlayerState={currentPlayerData}
     actionsAreDisabled={commandsDisabled} submitRestCommand={path=>runStoryCommand(()=>changeBattleRest(path))}/>;
+  // 출발 전 휴식은 장면 옵션으로만 연다. 완전히 회복해도 직접 끌 때까지 스위치를 유지한다.
+  const travelRestAvailable = step?.restBeforeTravel === true && step.op === STORY_STEP_OPERATION.arrive
+    && !recoveryBlocksStory && !!restControl && !!currentPlayerData.fieldRest
+    && outsideStoryRegion(step, currentFieldMap.id, currentPlayerData.position);
   const recoveryPanel = recoveryBlocksStory ? <div class="story-battle-preparation">
     <p role="status">{recoveryGuide(currentPlayerData,t)}</p>
     {restControl}
-  </div> : resting && <div class="story-battle-preparation">
+  </div> : resting && !travelRestAvailable && <div class="story-battle-preparation">
     <p role="status">{t('journal.stopRestForStory')}</p>
     {changeBattleRest && <button disabled={commandsDisabled}
       onClick={() => void runStoryCommand(() => changeBattleRest(STOP_FIELD_REST))}>{t('field.restStop')}</button>}
@@ -332,11 +336,12 @@ export function StoryProloguePanel({brokenLongsword, openEscortCards, openBattle
       onClick={openEscortCards}>{t('cards.storage')}</button>}
     {openBattleGrowth && <button class="secondary compact" disabled={sceneActionsDisabled}
       onClick={openBattleGrowth}>{t('player.skills')}</button>}
-  </div> : preparingBattle && <div class="story-battle-preparation">
+  </div> : (preparingBattle || travelRestAvailable) && <div class="story-battle-preparation">
       {currentPlayerData.hp != null && currentPlayerData.maxHp != null &&
         <strong>HP {currentPlayerData.hp} / {currentPlayerData.maxHp}</strong>}
       {restControl}
-      {openBattleGrowth && <button class="secondary compact" disabled={sceneActionsDisabled}
+      {travelRestAvailable && resting && <p role="status">{t('journal.stopRestForStory')}</p>}
+      {preparingBattle && openBattleGrowth && <button class="secondary compact" disabled={sceneActionsDisabled}
         onClick={openBattleGrowth}>{t('journal.storyGrow')}</button>}
       {needsRecovery && <p role="status">{recoveryGuide(currentPlayerData,t)}</p>}
   </div>;

@@ -1087,3 +1087,37 @@ test('첫 진입 번호는 삽화 경로로 찾고 일치하지 않는 컷에는
  assert.deepEqual(openingCounter(presentation,'/market'),{number:2,total:2});
  assert.equal(openingCounter(presentation,'/unknown'),undefined);
 });
+
+test('이동 전 휴식 옵션은 출발지에서만 작동하고 휴식 중 이동을 잠근다', async()=>{
+  const calls=[];
+  function render({active=false, enabled=true, column=1, hp=18}={}) {
+    const panel=StoryProloguePanel({
+      currentPlayerData:{id:'player',mode:'FIELD',hp,maxHp:20,fieldRest:{active},position:{column,row:1},
+        storyPrologue:{sceneId:'sample',stepId:'travel',requestId:'r',op:'arrive',status:'WAIT_EVENT',
+          restBeforeTravel:enabled,action:'ARRIVE',region:{position:{mapId:'field',column:2,row:1}}}},
+      currentFieldMap:{id:'field'},actionsAreDisabled:false,
+      changeBattleRest:async path=>calls.push(path), resumeFieldMovement:()=>calls.push('travel'),
+      openBattleGrowth:()=>calls.push('growth'),advanceStoryScene:async action=>calls.push(action),
+    });
+    const step=findStoryNode(panel,node=>node.props?.step?.requestId==='r');
+    const screen=findStoryNode(step.type(step.props),node=>node.type===StoryScreenPlayer);
+    const actions=screen.type(screen.props).props.children[0];
+    const rest=findStoryNode(actions,node=>node.props?.submitRestCommand);
+    const travel=findStoryNode(actions,node=>node.props?.children==='journal.storyShowArrival');
+    assert.equal(findStoryNode(actions,node=>node.props?.children==='journal.storyGrow'),null);
+    return {rest,travel};
+  }
+  assert.equal(render({enabled:false}).rest,null);
+  assert.equal(render({column:2}).rest,null);
+  const start=render();
+  await start.rest.type(start.rest.props).props.onToggle();
+  const recovered=render({active:true,hp:20});
+  assert.equal(recovered.travel.props.disabled,true);
+  const stop=recovered.rest.type(recovered.rest.props);
+  assert.equal(stop.props.disabled,false);
+  await stop.props.onToggle();
+  const ready=render({hp:20});
+  assert.equal(!!ready.travel.props.disabled,false);
+  ready.travel.props.onClick();
+  assert.deepEqual(calls,['/v1/game/rest/start','/v1/game/rest/stop','travel']);
+});

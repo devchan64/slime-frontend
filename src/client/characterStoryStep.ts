@@ -21,6 +21,7 @@ export type CharacterStep = CharacterStoryStep & {
   traceCards?: string[];
   firstEscort?:boolean;
   fieldPractice?:boolean;
+  restBeforeTravel?:boolean;
   escortLearning?:boolean;
   eventMaze?:NonNullable<State['me']['storyPrologue']>['eventMaze'];
   fieldStage?:{mapId:string; pendingDirection?:boolean};
