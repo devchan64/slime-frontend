@@ -46,7 +46,7 @@ async function inspectDelayedBagResponse(changeCurrentSession, rejectedRequestVa
         return currentConsumableCalls;
       }
       const previousRequestCount=currentRequestCount;
-      currentPanelTree.props.children[0].props.onClick();
+      currentPanelTree.props.children[0].props.children.find(child=>child?.type==='button').props.onClick();
       return currentRequestCount-previousRequestCount;
     }
     if(rejectedRequestValue) rejectCurrentRequest(new Error('이전 세션 오류'));
@@ -111,4 +111,60 @@ test('동일 배치 속성만 합산하고 한 번에 소비할 수 있는 실�
   const stacks=groupBagSupplies(entries);
   assert.deepEqual(stacks.map(stack=>[stack.quantity,stack.usableItemId]),[[4,'production-batch:b'],[1,undefined],[1,undefined]]);
   assert.equal(entries[0].quantity,1);
+});
+
+function inspectBag(page, inspect, me = {}) {
+  const previousHarness = globalThis.bagSessionHarness;
+  const state = new Map();
+  let index;
+  globalThis.bagSessionHarness = {
+    useState(initial) {
+      const slot = index++;
+      if (!state.has(slot)) state.set(slot, slot === 1 ? page : initial);
+      return [state.get(slot), value => state.set(slot, value)];
+    },
+    useRef: current => ({current}),
+    useEffect() {},
+  };
+  function render() {
+    index = 0;
+    const nodes = [];
+    function visit(node) {
+      if (!node?.props) return;
+      nodes.push(node);
+      for (const child of [node.props.children].flat(Infinity)) visit(child);
+    }
+    visit(BagPanel({me:{id:'player',skills:{},...me}, gameSessionClient:{}, openEquipmentLoadout() {}}));
+    return nodes;
+  }
+  try { inspect(render); }
+  finally { globalThis.bagSessionHarness = previousHarness; }
+}
+
+test('장비만 있는 900g 가방은 장비와 장착 관리를 먼저 보여준다',()=>{
+  const sword = {instanceId:'sword',definitionId:'training-longsword',slot:'main_hand',nameTranslations:{ko:'연습용 롱소드'},
+    currentDurability:12,maxDurability:24,weightG:900,statBonus:{attackFlat:1,defenseFlat:0}};
+  inspectBag({items:[sword],slots:{},bag:{items:[],knownWeightG:900,capacityG:30000}},render=>{
+    const nodes=render();
+    assert.equal(nodes.find(node=>node.props['aria-pressed'])?.key,'equipment');
+    assert.ok(nodes.some(node=>node.props.children==='equipment.manageLoadout'));
+    assert.ok(nodes.some(node=>node.type==='progress' && node.props.value===900 && node.props.max===30000));
+    assert.ok(!nodes.some(node=>node.props.children==='app.bagCategoryEmpty'));
+  });
+});
+
+test('재료 설명 검색은 묶음 전체에 적용하고 분류를 전환하면 초기화한다',()=>{
+  const items=Array.from({length:12},(_,i)=>({id:String(i),kind:'material',quantity:1,weightG:5,
+    description:i===11?'바느질용':'목재',nameTranslations:{ko:'재료'+i}}));
+  inspectBag({items:[],bag:{items,knownWeightG:60,capacityG:30000}},render=>{
+    const search=()=>render().find(node=>node.type==='input');
+    search().props.onInput({currentTarget:{value:'바느질'}});
+    assert.equal(render().filter(node=>node.type==='li').length,1);
+    search().props.onInput({currentTarget:{value:'없는물건'}});
+    assert.ok(render().some(node=>node.props.children==='app.bagNoMatch'));
+    render().find(node=>node.key==='equipment').props.onClick();
+    assert.equal(search(),undefined);
+    render().find(node=>node.key==='materials').props.onClick();
+    assert.equal(search().props.value,'');
+  });
 });

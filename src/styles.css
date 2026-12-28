@@ -1969,3 +1969,113 @@ label > input:is([type="checkbox"], [type="radio"]) { width: auto; min-height: 0
 .login-progress { text-align: center; max-width: 480px; word-break: keep-all; }
 .login-progress h1 { margin: 0; font-size: var(--ui-font-page); }
 .login-progress progress { width: 100%; height: 8px; accent-color: var(--brand-primary); }
+
+/* 가방은 야외 메뉴와 시설 안에서 같은 폭 기준으로 정렬한다. */
+.bag-panel {
+  container: bag / inline-size;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+  --bag-accent: #80ebd3;
+  --bag-gold: #f3d398;
+}
+.bag-panel .bag-summary {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 0 0 16px;
+}
+.bag-summary .bag-weight { flex: 1; min-width: 0; }
+.bag-weight > div {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px;
+  color: #c5dedd;
+  font-size: .875rem;
+}
+.bag-weight strong { color: var(--bag-accent); }
+.bag-panel progress {
+  display: block;
+  width: 100%;
+  height: 8px;
+  margin-top: 6px;
+  border: 0;
+  border-radius: 8px;
+  background: #081e23;
+  overflow: hidden;
+  accent-color: var(--bag-accent);
+}
+.bag-panel progress::-webkit-progress-bar { background: #081e23; }
+.bag-panel progress::-webkit-progress-value { background: var(--bag-accent); border-radius: 8px; }
+.bag-panel progress::-moz-progress-bar { background: var(--bag-accent); }
+.bag-weight[data-over=true] { --bag-accent: #ffb68e; }
+.bag-panel button { min-height: 44px; margin: 0; }
+.bag-panel .bag-summary button { width: auto; flex: none; padding: 8px 12px; }
+.bag-tabs { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 6px; margin-bottom: 16px; }
+.bag-panel .bag-tabs button {
+  min-width: 0;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 3px;
+  border: 1px solid #34535a;
+  background: #0c242b;
+  color: #b4cdd0;
+  border-radius: 12px;
+  white-space: normal;
+  padding: 9px 3px;
+  font-size: .875rem;
+  line-height: 1.35;
+}
+.bag-tabs .bag-item-icon { width: 34px; height: 34px; }
+.bag-tabs small { font-size: .8rem; font-weight: 500; }
+.bag-panel .bag-tabs button:hover { border-color: #73c3b8; }
+.bag-panel .bag-tabs button[aria-pressed=true] {
+  background: #1b4642;
+  color: #cbfff0;
+  border-color: var(--bag-accent);
+  box-shadow: inset 0 -3px var(--bag-accent);
+}
+.bag-tabs [aria-pressed=true] small { color: var(--bag-accent); }
+.bag-panel .bag-search { width: 100%; min-height: 44px; margin: 0 0 10px; box-sizing: border-box; }
+.bag-panel .bag-items { gap: 10px; margin: 0; }
+.bag-panel .bag-items > li {
+  min-width: 0;
+  border: 1px solid #36555f;
+  border-radius: 14px;
+  background: linear-gradient(120deg,#193a40,#112b33);
+  padding: 14px;
+}
+.bag-panel .bag-items li > div:first-child { align-items: center; gap: 10px; }
+.bag-panel .bag-items .bag-item-icon {
+  border: 1px solid #446268;
+  background: #0c242a;
+  padding: 4px;
+  border-radius: 10px;
+  box-sizing: border-box;
+}
+.bag-panel .bag-items li > div:first-child > span {
+  color: var(--bag-gold);
+  background: #0c242bb3;
+  padding: 4px 8px;
+  border-radius: 8px;
+  font-size: .84rem;
+  max-width: 40%;
+}
+.bag-panel .bag-items p { color: #bdd6d9; font-size: .9rem; line-height: 1.55; }
+.bag-panel .bag-items small { display: block; margin-top: 8px; color: var(--bag-gold); }
+.bag-panel .bag-items .bag-broken { color: #ffb6a3; }
+.bag-panel .bag-items > li > button { width: 100%; color: var(--bag-accent); }
+.bag-panel .bag-gear summary { padding-block: 12px; cursor: pointer; color: #bbe9df; }
+.bag-panel .bag-actions { flex-wrap: wrap; gap: 8px; }
+.bag-panel .bag-actions button { flex: 1 1 105px; padding: 8px; }
+.bag-panel .bag-empty { padding: 24px 12px; border: 1px dashed #476668; border-radius: 12px; color: #b5d0d1; text-align: center; }
+@container bag (max-width: 335px) {
+  .bag-tabs { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .bag-panel .bag-tabs button { grid-template-columns: auto 1fr; padding: 6px 8px; }
+  .bag-tabs .bag-item-icon { grid-row: span 2; }
+  .bag-summary { flex-wrap: wrap; }
+  .bag-panel .bag-items > li { padding: 10px; }
+}

@@ -96,7 +96,6 @@ const WORLD_DRAWER_ID = {
   facilities: 'facilities',
   player: 'player',
   storyGrowth: 'storyGrowth',
-  skills: 'skills',
   channels: 'channels',
   worldMap: 'worldMap',
   journal: 'journal',
@@ -116,7 +115,6 @@ const WORLD_DRAWER_TITLE = {
   [WORLD_DRAWER_ID.facilities]: 'city.guideTitle',
   [WORLD_DRAWER_ID.player]: 'player.identity',
   [WORLD_DRAWER_ID.storyGrowth]: 'player.identity',
-  [WORLD_DRAWER_ID.skills]: 'player.skills',
   [WORLD_DRAWER_ID.channels]: 'channels.title',
   [WORLD_DRAWER_ID.worldMap]: 'app.worldMap',
   [WORLD_DRAWER_ID.journal]: 'journal.title',
@@ -875,7 +873,6 @@ export function App() {
             {state.me.lastPartyDisband?.reason === PARTY_LEADER_OFFLINE && <p role="status">{t("terms.partyDisbandNotice")}</p>}
             <nav class="field-menu-actions" aria-label={t('app.gameMenu')}>
               <button class="secondary" aria-haspopup="dialog" onClick={() => setDrawer(WORLD_DRAWER_ID.player)}>{t("player.identity")}</button>
-              <button class="secondary" aria-haspopup="dialog" onClick={() => setDrawer(WORLD_DRAWER_ID.skills)}>{t("player.skills")}</button>
               <button class="secondary" aria-haspopup="dialog" onClick={() => {setSelectedBagEquipment(null);setDrawer(WORLD_DRAWER_ID.bag);}}>{t("app.bag")}</button>
               <button class="secondary" aria-haspopup="dialog" onClick={() => openAccountStorageCategory()}>{t("rewards.title")}</button>
               <button class="secondary" onClick={()=>navigatePlayerPage(PLAYER_PAGE_HASH.automaticPattern)}>{t('battle.patternTitle')}</button>
@@ -1155,7 +1152,6 @@ export function App() {
               </div>
               <nav class="field-player-actions" aria-label={t('app.gameMenu')}>
                 <button class="secondary" aria-haspopup="dialog" onClick={() => setDrawer(WORLD_DRAWER_ID.player)}>{t("player.identity")}</button>
-                <button class="secondary" aria-haspopup="dialog" onClick={() => setDrawer(WORLD_DRAWER_ID.skills)}>{t("player.skills")}</button>
                 <button class="secondary" aria-haspopup="dialog" onClick={() => {setSelectedBagEquipment(null);setDrawer(WORLD_DRAWER_ID.bag);}}>{t("app.bag")}</button>
                 <button class="secondary" aria-haspopup="dialog" onClick={() => setDrawer(WORLD_DRAWER_ID.chat)}>{t('common.channelChat')}</button>
                 <button class="secondary" aria-haspopup="dialog" onClick={() => setDrawer(WORLD_DRAWER_ID.channels)}>{t('channels.open')}</button>
@@ -1280,7 +1276,11 @@ export function App() {
                   }
                 }} />
               </section>}
-            {(drawer === WORLD_DRAWER_ID.player || drawer === WORLD_DRAWER_ID.storyGrowth || drawer === WORLD_DRAWER_ID.skills) && !battle && <PlayerSettings key={drawer} expanded initialPlayerCategory={drawer === WORLD_DRAWER_ID.skills || (drawer === WORLD_DRAWER_ID.storyGrowth && activeGaramStep?.fieldPractice) ? "skills" : "attributes"} me={state.me} gameSessionClient={client} disabled={disabled || !!walking} command={command} />}
+            {(drawer === WORLD_DRAWER_ID.player || drawer === WORLD_DRAWER_ID.storyGrowth) && !battle && (
+              <PlayerSettings key={drawer} expanded
+                initialPlayerCategory={drawer === WORLD_DRAWER_ID.storyGrowth && activeGaramStep?.fieldPractice ? "skills" : "attributes"}
+                me={state.me} gameSessionClient={client} disabled={disabled || !!walking} command={command} />
+            )}
             {drawer === WORLD_DRAWER_ID.channels && <ChannelPanel key={channelListingContext(state) ?? undefined} gameSessionClient={client}
               currentGameState={state} actionsAreDisabled={disabled || !!walking} onChannelTransferChange={setTransferPending} />}
             {drawer === WORLD_DRAWER_ID.worldMap && journalDestinationOpen && <button class="secondary" onClick={()=>{setDrawer(WORLD_DRAWER_ID.journal);setJournalDestinationOpen(false);}}>{t('journal.returnToJournal')}</button>}

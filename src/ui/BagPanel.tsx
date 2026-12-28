@@ -17,10 +17,16 @@ import { assertBagPageContinuity, parseBagInventory, type BagInventoryPage } fro
 import { noticeText, type Notice } from '../client/notice';
 import { useTranslation } from '../i18n';
 const BAG_ITEM_CATEGORY = {
-  supplies: 'supplies',
-  equipment: 'equipment',
-  permits: 'permits',
+  consumables: 'consumables', materials: 'materials', equipment: 'equipment', permits: 'permits',
 } as const;
+type BagCategory = keyof typeof BAG_ITEM_CATEGORY;
+const BAG_TABS = [
+  {id: BAG_ITEM_CATEGORY.consumables, label:'app.bagConsumables', icon:'fallback-consumable', kind:'consumable'},
+  {id: BAG_ITEM_CATEGORY.materials, label:'app.bagResources', icon:'iron-ore', kind:'material'},
+  {id: BAG_ITEM_CATEGORY.equipment, label:'equipment.title', icon:'fallback-equipment', kind:'equipment'},
+  {id: BAG_ITEM_CATEGORY.permits, label:'app.bagPapers', icon:'traveler-permit', kind:'permit'},
+] as const;
+const BAG_SEARCH_THRESHOLD = 5;
 
 const BAG_SUPPLIES_PAGE_SIZE = 10;
 const BAG_REFINING_GRADE_KEYS = {low:'app.refiningGradeLow',medium:'app.refiningGradeMedium',high:'app.refiningGradeHigh'} as const;
@@ -37,7 +43,8 @@ export function BagPanel({me, gameSessionClient, actionsAreDisabled = true, subm
   const [currentInventoryPage,setCurrentInventoryPage] = useState<BagInventoryPage | null>(null);
   const [currentRequestNotice,setCurrentRequestNotice] = useState<Notice>('');
   const [currentRequestPending,setCurrentRequestPending] = useState(false);
-  const [currentBagCategory,setCurrentBagCategory] = useState<'supplies'|'equipment'|'permits'>(initialBagSelection ? 'equipment' : 'supplies');
+  const [selectedCategory,setSelectedCategory] = useState<BagCategory | null>(initialBagSelection ? BAG_ITEM_CATEGORY.equipment : null);
+  const [search,setSearch] = useState('');
   const [currentSuppliesPage,setCurrentSuppliesPage] = useState(0);
   const [equipmentPageCursorHistory,setEquipmentPageCursorHistory] = useState<string[]>(initialBagSelection?.pageCursors ?? ['']);
   const restoredEquipmentDetails = useRef<HTMLDetailsElement>(null);
@@ -54,6 +61,7 @@ export function BagPanel({me, gameSessionClient, actionsAreDisabled = true, subm
   }
   function useBagConsumable(currentItemIdentifier: string) {
     if (!matchesBagSession() || actionsAreDisabled || currentRequestPending) return;
+    setSelectedCategory(currentBagCategory);
     submitConsumableUse?.(currentItemIdentifier);
   }
   async function loadBagInventory(requestedEquipmentCursors: string[] = [''], preserveInventoryVersion = false) {
@@ -73,8 +81,6 @@ export function BagPanel({me, gameSessionClient, actionsAreDisabled = true, subm
         + (afterInstanceIdentifier ? `&after=${encodeURIComponent(afterInstanceIdentifier)}` : '')), currentPlayerIdentifier);
       if (!matchesCurrentRequest()) return;
       assertBagPageContinuity(currentInventoryPage, receivedInventoryPage, requestedEquipmentCursors, preserveInventoryVersion);
-      const receivedSuppliesPageCount = Math.max(1,Math.ceil(groupBagSupplies(receivedInventoryPage.bag.items).length/BAG_SUPPLIES_PAGE_SIZE));
-      setCurrentSuppliesPage(previousSuppliesPageIndex=>Math.min(previousSuppliesPageIndex,receivedSuppliesPageCount-1));
       setCurrentInventoryPage(receivedInventoryPage);
       setEquipmentPageCursorHistory(requestedEquipmentCursors);
     } catch (currentRequestError) {
@@ -99,25 +105,68 @@ export function BagPanel({me, gameSessionClient, actionsAreDisabled = true, subm
     }
   }, [currentInventoryPage]);
   const currentBagSummary = currentInventoryPage?.bag;
-  const currentSupplyEntries = groupBagSupplies(currentBagSummary?.items ?? []);
+  const supplies = groupBagSupplies(currentBagSummary?.items ?? []);
+  const consumables = supplies.filter(({item}) => item.kind === BAG_ITEM_KIND.consumable);
+  const materials = supplies.filter(({item}) => item.kind !== BAG_ITEM_KIND.consumable);
+  const equipment = currentInventoryPage?.items ?? [];
+  const hasMoreEquipment = !!currentInventoryPage?.nextCursor || equipmentPageCursorHistory.length > 1;
+  const counts = {
+    consumables: consumables.length,
+    materials: materials.length,
+    equipment: equipment.length,
+    permits: (me.citizenshipSummary?.records.length ?? 0) + (currentInventoryPage?.travelerPermitSummary?.records.length ?? 0),
+  };
+  // 첫 진입에만 보유한 분류를 우선하고 사용자가 선택한 빈 분류도 유지한다.
+  const currentBagCategory = selectedCategory ?? BAG_TABS.find(tab => counts[tab.id] > 0)?.id ?? BAG_ITEM_CATEGORY.consumables;
+  const showingSupplies = currentBagCategory === BAG_ITEM_CATEGORY.consumables || currentBagCategory === BAG_ITEM_CATEGORY.materials;
+  const activeSupplies = currentBagCategory === BAG_ITEM_CATEGORY.consumables ? consumables : materials;
+  const query = search.trim().toLocaleLowerCase(currentLocaleCode);
+  const currentSupplyEntries = activeSupplies.filter(({item}) =>
+    !query || item.nameTranslations[currentLocaleCode].toLocaleLowerCase(currentLocaleCode).includes(query)
+    || inventoryDescription(item,currentLocaleCode).toLocaleLowerCase(currentLocaleCode).includes(query));
+  const emptyBag = !supplies.length && !equipment.length && !hasMoreEquipment
+    && me.citizenshipSummary?.records.length === 0 && currentInventoryPage?.travelerPermitSummary?.records.length === 0;
+  const weight = currentBagSummary?.knownWeightG ?? 0;
+  const capacity = currentBagSummary?.capacityG ?? 0;
+  const weightPercent = capacity > 0 ? Math.round(weight * 100 / capacity) : null;
   const currentSuppliesPageCount = Math.max(1,Math.ceil(currentSupplyEntries.length/BAG_SUPPLIES_PAGE_SIZE));
   const displayedSuppliesPageIndex = Math.min(currentSuppliesPage,currentSuppliesPageCount-1);
   return <section class="bag-panel" aria-label={translateBagText('app.bag')}>
-    <button class="secondary compact" disabled={currentRequestPending} onClick={() => void loadBagInventory()}>{translateBagText('equipment.refresh')}</button>
+    <header class="bag-summary">
+      {currentBagSummary && <div class="bag-weight" data-over={weight > capacity}>
+        <div><span>{translateBagText('app.bagWeight',{weight:weight.toLocaleString(currentLocaleCode),capacity:capacity.toLocaleString(currentLocaleCode)})}</span>
+          {weightPercent !== null && <strong>{weightPercent}%</strong>}
+        </div>
+        {capacity > 0 && <progress aria-label={translateBagText('app.bagLoad')} value={Math.min(weight,capacity)} max={capacity}/>}
+      </div>}
+      <button class="secondary compact" disabled={currentRequestPending} onClick={() => void loadBagInventory()}>{translateBagText('equipment.refresh')}</button>
+    </header>
     {currentRequestPending && <p role="status">{translateBagText('app.bagLoading')}</p>}
     {currentRequestNotice && <p role="alert">{noticeText(currentRequestNotice,currentLocaleCode,translateBagText)}</p>}
     {currentBagSummary && currentInventoryPage && <>
-      <p class="bag-weight">{translateBagText('app.bagWeight',{weight:currentBagSummary.knownWeightG.toLocaleString(currentLocaleCode),capacity:currentBagSummary.capacityG.toLocaleString(currentLocaleCode)})}</p>
       {currentBagSummary.unknownWeightQuantity > 0 && <p>{translateBagText('app.bagUnknownWeight',{count:currentBagSummary.unknownWeightQuantity})}</p>}
-      {!currentBagSummary.items.length && !currentInventoryPage.items.length && !currentInventoryPage.nextCursor && me.citizenshipSummary?.records.length === 0 && currentInventoryPage.travelerPermitSummary?.records.length === 0 && <p>{translateBagText('app.emptyBag')}</p>}
-      <div class="growth-categories" role="group" aria-label={translateBagText('app.bagCategory')}>
-        {(['supplies','equipment','permits'] as const).map(currentCategoryValue=><button class="secondary" key={currentCategoryValue} aria-pressed={currentBagCategory===currentCategoryValue} onClick={()=>setCurrentBagCategory(currentCategoryValue)}>
-          {translateBagText(currentCategoryValue===BAG_ITEM_CATEGORY.supplies?'app.bagSupplies':currentCategoryValue===BAG_ITEM_CATEGORY.equipment?'equipment.title':'citizenship.bagDocuments')}
+      <div class="bag-tabs" role="group" aria-label={translateBagText('app.bagCategory')}>
+        {BAG_TABS.map(tab => <button class="secondary" key={tab.id} aria-pressed={currentBagCategory===tab.id}
+          onClick={() => {setSelectedCategory(tab.id); setSearch(''); setCurrentSuppliesPage(0);}}>
+          <BagItemIcon itemId={tab.icon} kind={tab.kind}/>
+          <span>{translateBagText(tab.label)}</span>
+          <small>{tab.id === BAG_ITEM_CATEGORY.equipment && hasMoreEquipment
+            ? translateBagText('app.bagPageCount',{count:counts.equipment}) : counts[tab.id]}</small>
         </button>)}
       </div>
-      {currentBagCategory===BAG_ITEM_CATEGORY.supplies&&!currentSupplyEntries.length&&<p>{translateBagText('app.bagCategoryEmpty')}</p>}
-      {currentBagCategory===BAG_ITEM_CATEGORY.equipment&&!currentInventoryPage.items.length&&<p>{translateBagText('app.bagCategoryEmpty')}</p>}
-      {currentBagCategory===BAG_ITEM_CATEGORY.supplies && !!currentSupplyEntries.length && <><h3>{translateBagText('app.bagSupplies')}</h3>
+      {showingSupplies && (activeSupplies.length >= BAG_SEARCH_THRESHOLD || search) &&
+        <input type="search" class="bag-search" value={search} placeholder={translateBagText('app.bagSearch')}
+          aria-label={translateBagText('app.bagSearch')} onInput={event => {
+            setSelectedCategory(currentBagCategory);
+            setSearch(event.currentTarget.value);
+            setCurrentSuppliesPage(0);
+          }}/>}
+      {emptyBag ? <p class="bag-empty">{translateBagText('app.emptyBag')}</p>
+        : currentBagCategory !== BAG_ITEM_CATEGORY.permits && !counts[currentBagCategory] &&
+          <p class="bag-empty">{translateBagText('app.bagCategoryEmpty')}</p>}
+      {showingSupplies && !!query && !!activeSupplies.length && !currentSupplyEntries.length &&
+        <p class="bag-empty" role="status">{translateBagText('app.bagNoMatch')}</p>}
+      {showingSupplies && !!currentSupplyEntries.length && <>
       {currentSuppliesPageCount>1&&<nav class="record-page-navigation" aria-label={translateBagText('app.bagSuppliesPagination')}>
         <button class="secondary" disabled={currentRequestPending||displayedSuppliesPageIndex===0} onClick={()=>setCurrentSuppliesPage(displayedSuppliesPageIndex-1)}>{translateBagText('app.bagPreviousPage')}</button>
         <span role="status">{translateBagText('app.bagPageNumber',{page:displayedSuppliesPageIndex+1,total:currentSuppliesPageCount})}</span>
@@ -146,28 +195,32 @@ export function BagPanel({me, gameSessionClient, actionsAreDisabled = true, subm
         <span role="status">{translateBagText('app.bagEquipmentPage',{page:equipmentPageCursorHistory.length})}</span>
         <button class="secondary" disabled={currentRequestPending||!currentInventoryPage.nextCursor} onClick={()=>void loadBagInventory([...equipmentPageCursorHistory,currentInventoryPage.nextCursor!],true)}>{translateBagText('app.bagNextPage')}</button>
       </nav>}
-      {currentBagCategory===BAG_ITEM_CATEGORY.equipment && !!currentInventoryPage.items.length && <><h3>{translateBagText('equipment.title')}</h3><ul class="bag-items">
+      {currentBagCategory===BAG_ITEM_CATEGORY.equipment && !!currentInventoryPage.items.length && <><ul class="bag-items bag-gear">
         {currentInventoryPage.items.map(currentEquipmentEntry => {
           const currentLoadoutSlot = preferredEquipmentSlot(currentEquipmentEntry, currentInventoryPage.slots);
           return <li key={currentEquipmentEntry.instanceId}>
           <div><BagItemIcon itemId={currentEquipmentEntry.definitionId} kind="equipment"/><strong>{formatEquipmentItemName(currentEquipmentEntry,currentLocaleCode)}</strong><span>{translateBagText(currentEquipmentEntry.reserved ? 'equipment.reserved' : currentEquipmentEntry.equippedSlot ? 'equipment.equipped' : 'equipment.emptySlot')}</span></div>
           <p>{translateBagText('equipment.durability')} {currentEquipmentEntry.currentDurability}/{currentEquipmentEntry.maxDurability} · {currentEquipmentEntry.weightG} g</p>
+          <progress class="bag-condition" aria-label={translateBagText('equipment.durability')}
+            value={currentEquipmentEntry.currentDurability} max={currentEquipmentEntry.maxDurability || 1}/>
+          {currentEquipmentEntry.currentDurability === 0 && <small class="bag-broken">{translateBagText('equipment.broken')}</small>}
           <details ref={currentEquipmentEntry.instanceId === initialBagSelection?.instanceId ? restoredEquipmentDetails : undefined}><summary>{translateBagText('equipment.compareDetails')}</summary>
             <p>{translateBagText('equipment.comparison', compareEquipment(currentEquipmentEntry, currentLoadoutSlot && currentInventoryPage.slots[currentLoadoutSlot]))}</p>
             {currentEquipmentEntry.weaponSkill && <p>{translateBagText('equipment.weaponSkillLevel', {
               name:currentEquipmentEntry.weaponSkill.nameTranslations[currentLocaleCode],
               level:me.skills[currentEquipmentEntry.weaponSkill.id] ?? 0,
             })}</p>}
-            {openEquipmentLoadout && currentLoadoutSlot && <button class="secondary compact" onClick={() => openEquipmentLoadout({
+          </details>
+          <div class="bag-actions">
+            {openEquipmentLoadout && currentLoadoutSlot && <button onClick={() => openEquipmentLoadout({
               slot:currentLoadoutSlot, instanceId:currentEquipmentEntry.instanceId, pageCursors:equipmentPageCursorHistory,
             })}>{translateBagText('equipment.manageLoadout')}</button>}
-          </details>
-          <button class="secondary compact" onClick={() => setHistoryInstanceIdentifier(currentEquipmentEntry.instanceId)}>{translateBagText('equipment.history')}</button>
-          {currentEquipmentEntry.currentDurability === 0 && <p>{translateBagText('equipment.broken')}</p>}
+            <button class="secondary" onClick={() => setHistoryInstanceIdentifier(currentEquipmentEntry.instanceId)}>{translateBagText('equipment.history')}</button>
+          </div>
         </li>;
         })}
       </ul></>}
-      {currentBagCategory===BAG_ITEM_CATEGORY.permits && <>
+      {currentBagCategory===BAG_ITEM_CATEGORY.permits && !emptyBag && <>
         <PlayerCitizenships currentCitizenshipSummary={me.citizenshipSummary} initiallyShowDetails/>
         <TravelerPermitList currentPermitSummary={currentInventoryPage.travelerPermitSummary} currentNickname={me.name ?? me.id}/>
       </>}
