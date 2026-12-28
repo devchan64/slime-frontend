@@ -51,11 +51,11 @@ const DEVELOPER_ASSET_NAMES:DeveloperAssetName[]=['CP','SP','P'];
 
 const REGION_STORY = {garam: 'garam', trace: 'trace'} as const;
 type RegionStory = typeof REGION_STORY[keyof typeof REGION_STORY];
-type DeveloperMapEntry = {storyId: RegionStory; mapId: string; nameTranslations: {ko: string; en: string}};
+type DeveloperMapEntry = {storyId: string; mapId: string; nameTranslations: {ko: string; en: string}};
 
 function isValidMapCatalog(receivedMapEntries: unknown): receivedMapEntries is DeveloperMapEntry[] {
   return Array.isArray(receivedMapEntries) && receivedMapEntries.every(currentMapEntry =>
-    Object.values(REGION_STORY).includes(currentMapEntry?.storyId) && typeof currentMapEntry?.mapId === 'string' && typeof currentMapEntry.nameTranslations?.ko === 'string' &&
+    typeof currentMapEntry?.storyId === 'string' && currentMapEntry.storyId.trim().length > 0 && typeof currentMapEntry?.mapId === 'string' && typeof currentMapEntry.nameTranslations?.ko === 'string' &&
     typeof currentMapEntry.nameTranslations?.en === 'string');
 }
 
@@ -116,7 +116,24 @@ export function DeveloperToolsPanel({gameSessionClient,actionsAreDisabled,childr
  const matchesCurrentDeveloperSession=()=>currentActiveReference.current&&gameSessionClient.tokens?.user_id===currentOwnerContext.current.owner
   &&gameSessionClient.state?.me.id===currentOwnerContext.current.playerId&&gameSessionClient.state?.generation===currentOwnerContext.current.generation
   &&gameSessionClient.state?.epoch===currentOwnerContext.current.epoch;
+ async function loadStoryScenes(){
+  try {
+   const currentStorySceneCatalog=await gameSessionClient.request(DEVELOPER_API_PATH.storyScenes);
+   if(!matchesCurrentDeveloperSession())return;
+   if(typeof currentStorySceneCatalog.replayActive!=='boolean'||!Array.isArray(currentStorySceneCatalog.completedScenes)||currentStorySceneCatalog.completedScenes.some((currentSceneId:unknown)=>typeof currentSceneId!=='string')||!Array.isArray(currentStorySceneCatalog.entries)||currentStorySceneCatalog.entries.some((currentSceneEntry:{sceneId:string;title:string})=>typeof currentSceneEntry.sceneId!=='string'||typeof currentSceneEntry.title!=='string'))throw new Error(translateDeveloperText('app.developerInvalid'));
+   setCurrentStorySceneEntries(currentStorySceneCatalog.entries);
+   setCurrentCompletedStoryScenes(currentStorySceneCatalog.completedScenes);
+   setCurrentStoryReplayActive(currentStorySceneCatalog.replayActive);
+  } catch {
+   // 이전 서버에서는 새 목록이 없어도 기존 관리자 기능은 계속 이용한다.
+   if(!matchesCurrentDeveloperSession())return;
+   setCurrentStorySceneEntries([]);
+  }
+ }
  async function loadDeveloperPanelData(currentNextCursor?:string){
+  // 맵과 아이템 목록의 형식이 바뀌어도 장면 검수는 독립적으로 사용할 수 있다.
+  await loadStoryScenes();
+  if(!matchesCurrentDeveloperSession())return;
   const currentInventory=await gameSessionClient.request(DEVELOPER_API_PATH.inventory);
   if(!matchesCurrentDeveloperSession())return;
   if(currentInventory.playerId!==currentOwnerContext.current.playerId||!Number.isSafeInteger(currentInventory.version)
@@ -136,22 +153,11 @@ export function DeveloperToolsPanel({gameSessionClient,actionsAreDisabled,childr
   if(!matchesCurrentDeveloperSession())return;
   if (!isValidMapCatalog(currentMapCatalog.entries)) throw new Error(translateDeveloperText('app.developerInvalid'));
   setCurrentMapEntries(currentMapCatalog.entries);
-  setRegionStory(currentMapCatalog.currentStory ?? REGION_STORY.garam);
+  const currentRegion = Object.values(REGION_STORY).find(id => id === currentMapCatalog.currentStory);
+  setRegionStory(currentRegion ?? REGION_STORY.garam);
   setCurrentSelectedMap('');
   setTraceStarter(currentMapCatalog.traceStarterEquipment ?? []);
   setReturnMap(currentMapCatalog.returnMap ?? '');
-  try {
-   const currentStorySceneCatalog=await gameSessionClient.request(DEVELOPER_API_PATH.storyScenes);
-   if(!matchesCurrentDeveloperSession())return;
-   if(typeof currentStorySceneCatalog.replayActive!=='boolean'||!Array.isArray(currentStorySceneCatalog.completedScenes)||currentStorySceneCatalog.completedScenes.some((currentSceneId:unknown)=>typeof currentSceneId!=='string')||!Array.isArray(currentStorySceneCatalog.entries)||currentStorySceneCatalog.entries.some((currentSceneEntry:{sceneId:string;title:string})=>typeof currentSceneEntry.sceneId!=='string'||typeof currentSceneEntry.title!=='string'))throw new Error(translateDeveloperText('app.developerInvalid'));
-   setCurrentStorySceneEntries(currentStorySceneCatalog.entries);
-   setCurrentCompletedStoryScenes(currentStorySceneCatalog.completedScenes);
-   setCurrentStoryReplayActive(currentStorySceneCatalog.replayActive);
-  } catch {
-   // 이전 서버에서는 새 목록이 없어도 기존 관리자 기능은 계속 이용한다.
-   if(!matchesCurrentDeveloperSession())return;
-   setCurrentStorySceneEntries([]);
-  }
   const currentHistory=await gameSessionClient.request(DEVELOPER_ADJUSTMENT_PATH+(currentNextCursor?'?after='+encodeURIComponent(currentNextCursor):''));
   if(!matchesCurrentDeveloperSession())return;
   if(currentHistory.playerId!==currentOwnerContext.current.playerId||!Array.isArray(currentHistory.entries)
@@ -304,6 +310,40 @@ export function DeveloperToolsPanel({gameSessionClient,actionsAreDisabled,childr
   </div>
   {currentPanelOpened&&<div class="developer-menu-body">
    <p class="developer-scope">{gameSessionClient.state?.me.name && <strong>{gameSessionClient.state.me.name} · </strong>}{translateDeveloperText('app.developerSelf')}</p>
+   <div class="developer-recovery">
+   {gameSessionClient.state&&<div class="developer-resource developer-hp">
+    <div aria-live="polite"><strong>HP</strong> {gameSessionClient.state.me.hp} / {gameSessionClient.state.me.maxHp}</div>
+    <progress aria-label="HP" value={gameSessionClient.state.me.hp} max={gameSessionClient.state.me.maxHp}/>
+    <button type="button" class="secondary compact" disabled={healthLocked||isHealthFull(gameSessionClient.state.me)}
+     onClick={()=>void runDeveloperPanelAction(async()=>{
+      await gameSessionClient.command(DEVELOPER_API_PATH.restoreHealth);
+      if(matchesCurrentDeveloperSession()){
+       setRequestedHp('');
+       await loadDeveloperPanelData();
+      }
+     })}>{translateDeveloperText('app.developerRestoreHealth')}</button>
+   </div>}
+   {fieldPlayer?.fp!=null&&fieldPlayer.fpMax!=null&&<div class="developer-resource">
+    <div aria-live="polite"><strong>FP</strong> {fieldPlayer.fp} / {fieldPlayer.fpMax}</div>
+    <progress aria-label="FP" value={Math.max(0,fieldPlayer.fp)} max={fieldPlayer.fpMax}/>
+    <button type="button" class="secondary compact" disabled={fpLocked}
+     onClick={()=>void runDeveloperPanelAction(fillFieldPoints)}>{translateDeveloperText('app.developerFillFp')}</button>
+    {!canFillFieldPoints&&<small>{translateDeveloperText('app.developerFpUnavailable')}</small>}
+    {lastFpFill&&<small role="status">{translateDeveloperText('app.developerFpFilled',lastFpFill)}</small>}
+   </div>}
+   </div>
+   <div class="developer-repair">
+    <button type="button" class="secondary compact"
+     disabled={currentMutationBlocked||currentResetPending||currentRequestBusy||currentRequestUncertain||!!gameSessionClient.state?.party}
+     onClick={()=>void runDeveloperPanelAction(async()=>{
+      const result=await gameSessionClient.command(DEVELOPER_API_PATH.repairEquipment);
+      if(!matchesCurrentDeveloperSession())return;
+      setCurrentNoticeMessage({key:result.repairedCount===0?'app.developerNoRepair':'app.developerRepairDone'});
+     })}>{translateDeveloperText('app.developerRepairEquipment')}</button>
+    <small>{translateDeveloperText('app.developerRepairScope')}</small>
+   </div>
+   {gameSessionClient.state&&<details class="developer-disclosure">
+    <summary>{translateDeveloperText('app.developerRename')} · {translateDeveloperText('app.developerSetHealth')}</summary>
    {gameSessionClient.state?.me.name&&<form class="developer-health" onSubmit={event=>{
     event.preventDefault();
     if (!event.currentTarget.checkValidity() || !requestedNickname.trim() || requestedNickname.trim()===gameSessionClient.state?.me.name) return;
@@ -335,42 +375,18 @@ export function DeveloperToolsPanel({gameSessionClient,actionsAreDisabled,childr
      }
     });
    }}>
-    <span aria-live="polite">HP {gameSessionClient.state.me.hp} / {gameSessionClient.state.me.maxHp}</span>
     <label>{translateDeveloperText('app.developerTargetHealth')}
      <input type="number" inputMode="numeric" required min={0} max={gameSessionClient.state.me.maxHp} step={1}
       placeholder={`0–${gameSessionClient.state.me.maxHp}`} value={requestedHp} disabled={healthLocked}
       onInput={event=>setRequestedHp(event.currentTarget.value)}/>
     </label>
     <button class="compact" type="submit" disabled={healthLocked||!hpValid}>{translateDeveloperText('app.developerSetHealth')}</button>
-    <button type="button" class="secondary compact" disabled={healthLocked||isHealthFull(gameSessionClient.state.me)}
-     onClick={()=>void runDeveloperPanelAction(async()=>{
-      await gameSessionClient.command(DEVELOPER_API_PATH.restoreHealth);
-      if(matchesCurrentDeveloperSession()){
-       setRequestedHp('');
-       await loadDeveloperPanelData();
-      }
-     })}>{translateDeveloperText('app.developerRestoreHealth')}</button>
    </form>}
-   {fieldPlayer?.fp!=null&&fieldPlayer.fpMax!=null&&<div class="developer-health">
-    <span>FP {fieldPlayer.fp} / {fieldPlayer.fpMax}</span>
-    <button type="button" class="secondary compact" disabled={fpLocked}
-     onClick={()=>void runDeveloperPanelAction(fillFieldPoints)}>{translateDeveloperText('app.developerFillFp')}</button>
-    {!canFillFieldPoints&&<small>{translateDeveloperText('app.developerFpUnavailable')}</small>}
-    {lastFpFill&&<small role="status">{translateDeveloperText('app.developerFpFilled',lastFpFill)}</small>}
-   </div>}
-   <div class="developer-health">
-    <button type="button" class="secondary compact"
-     disabled={currentMutationBlocked||currentResetPending||currentRequestBusy||currentRequestUncertain||!!gameSessionClient.state?.party}
-     onClick={()=>void runDeveloperPanelAction(async()=>{
-      const result=await gameSessionClient.command(DEVELOPER_API_PATH.repairEquipment);
-      if(!matchesCurrentDeveloperSession())return;
-      setCurrentNoticeMessage({key:result.repairedCount===0?'app.developerNoRepair':'app.developerRepairDone'});
-     })}>{translateDeveloperText('app.developerRepairEquipment')}</button>
-    <small>{translateDeveloperText('app.developerRepairScope')}</small>
-   </div>
-   <fieldset class="developer-adjustment" disabled={currentResetPending||currentRequestBusy||currentRequestUncertain||currentMutationBlocked}>
-    <legend>{translateDeveloperText('app.developerBalance')}</legend>
-    <div class="developer-form-grid">
+   </details>}
+   <details class="developer-disclosure">
+    <summary>{translateDeveloperText('app.developerBalance')}</summary>
+    <fieldset aria-label={translateDeveloperText('app.developerBalance')} class="developer-adjustment" disabled={currentResetPending||currentRequestBusy||currentRequestUncertain||currentMutationBlocked}>
+      <div class="developer-form-grid">
     <label class="developer-item-mode"><input type="checkbox" checked={currentItemMode} onChange={currentInputEvent=>setCurrentItemMode(currentInputEvent.currentTarget.checked)}/>{translateDeveloperText('app.developerItems')}</label>
     {currentItemMode?<><label>{translateDeveloperText('app.developerSearch')}<input value={currentItemSearch} onInput={currentInputEvent=>setCurrentItemSearch(currentInputEvent.currentTarget.value)}/></label>
      <label>{translateDeveloperText('app.developerAsset')}<select value={currentSelectedItem} onChange={currentInputEvent=>setCurrentSelectedItem(currentInputEvent.currentTarget.value)}>
@@ -392,6 +408,7 @@ export function DeveloperToolsPanel({gameSessionClient,actionsAreDisabled,childr
     {currentAdjustmentIssue&&<p role="status" id="developer-adjustment-issue">{translateDeveloperText(currentAdjustmentIssue)}</p>}
     <button ref={currentApplyButton} aria-describedby={currentAdjustmentIssue?"developer-adjustment-issue":undefined} disabled={!!currentAdjustmentIssue} onClick={()=>setCurrentConfirmationOpen(true)}>{translateDeveloperText('app.developerApply')}</button>
    </fieldset>
+   </details>
    <dialog ref={currentConfirmationDialog} class="battle-confirm-dialog" aria-labelledby="developer-confirm-title" aria-describedby="developer-confirm-description" onCancel={currentCancelEvent=>{currentCancelEvent.preventDefault();closeDeveloperConfirmation();}}>
     <h2 id="developer-confirm-title">{translateDeveloperText('app.developerApply')}</h2>
     <p id="developer-confirm-description">{currentConfirmationText}</p>
@@ -404,9 +421,10 @@ export function DeveloperToolsPanel({gameSessionClient,actionsAreDisabled,childr
    {currentMutationBlocked&&<p>{translateDeveloperText('app.developerFieldOnly')}</p>}
    {currentRequestUncertain&&<><p role="status">{translateDeveloperText('app.developerUncertain')}</p><button disabled={currentRequestBusy} onClick={()=>void runDeveloperPanelAction(()=>submitDeveloperAdjustment(true))}>{translateDeveloperText('app.developerRetry')}</button></>}
 
-   <fieldset disabled={actionsAreDisabled||currentResetPending||currentRequestBusy||currentRequestUncertain||!!gameSessionClient.state?.battle||!!gameSessionClient.state?.reservation||!!gameSessionClient.state?.me.partyId}>
-    <legend>{translateDeveloperText('app.developerMapMove')}</legend>
-    <p>{translateDeveloperText('app.developerMapMoveDescription')}</p>
+   <details class="developer-disclosure">
+    <summary>{translateDeveloperText('app.developerMapMove')} {returnMap&&<small> · {translateDeveloperText('app.developerRestoreMap')}</small>}</summary>
+    <fieldset aria-label={translateDeveloperText('app.developerMapMove')} disabled={actionsAreDisabled||currentResetPending||currentRequestBusy||currentRequestUncertain||!!gameSessionClient.state?.battle||!!gameSessionClient.state?.reservation||!!gameSessionClient.state?.me.partyId}>
+      <p>{translateDeveloperText('app.developerMapMoveDescription')}</p>
     <label>{translateDeveloperText('app.developerReviewStory')}
      <select value={regionStory} onChange={event=>{
       setRegionStory(event.currentTarget.value as RegionStory);
@@ -431,15 +449,17 @@ export function DeveloperToolsPanel({gameSessionClient,actionsAreDisabled,childr
      window.location.hash='/world';
     })}>{translateDeveloperText('app.developerRestoreMap')} · {currentMapEntries.find(entry=>entry.mapId===returnMap)?.nameTranslations[currentDisplayLocale] ?? returnMap}</button>}
    </fieldset>
+   </details>
    {children}
    <details class="developer-disclosure"><summary>{translateDeveloperText('app.developerHistory')} ({currentHistoryEntries.length})</summary>
    <ul>{currentHistoryEntries.map(currentEntry=><li key={currentEntry.requestId}>{currentEntry.asset===DEVELOPER_ITEM_ASSET?currentEntry.category+' '+currentEntry.itemId:currentEntry.asset}: {currentEntry.before} → {currentEntry.after} {currentEntry.batchId&&<small>{currentEntry.batchId} </small>}{currentEntry.instanceId&&<small>{currentEntry.instanceId} </small>}<small>{currentEntry.requestId}</small></li>)}</ul>
    {currentHistoryCursor&&<button disabled={currentRequestBusy||currentRequestUncertain||currentResetPending} onClick={()=>void runDeveloperPanelAction(()=>loadDeveloperPanelData(currentHistoryCursor))}>{translateDeveloperText('app.developerNext')}</button>}
    </details>
-    {gameSessionClient.state&&<fieldset class="developer-adjustment" disabled={actionsAreDisabled||currentResetPending||currentRequestBusy||currentRequestUncertain
+    {gameSessionClient.state&&<details class="developer-disclosure">
+    <summary>{translateDeveloperText('app.developerStoryReplay')} {storyPosition&&<small> · {storyPosition.sceneId}</small>}</summary>
+    <fieldset aria-label={translateDeveloperText('app.developerStoryReplay')} class="developer-adjustment" disabled={actionsAreDisabled||currentResetPending||currentRequestBusy||currentRequestUncertain
      ||!allowedHealthModes.has(gameSessionClient.state.me.mode)||!!gameSessionClient.state.battle||!!gameSessionClient.state.reservation}>
-     <legend>{translateDeveloperText('app.developerStoryReplay')}</legend>
-     <p>{translateDeveloperText('app.developerStoryReplayHelp')}</p>
+        <p>{translateDeveloperText('app.developerStoryReplayHelp')}</p>
      {storyPosition&&<p role="status">{translateDeveloperText('app.developerStoryPosition')} · {storyPosition.sceneId} · {storyPosition.title} · {storyPosition.stage===STORY_PROGRESS_STAGE.complete||garamStep(storyPosition)?.status===STORY_PLAYBACK_STATUS.completed
        ?translateDeveloperText('app.developerStoryCompleted')
        :(storyPosition.beatIndex??0)+1}</p>}
@@ -496,7 +516,8 @@ export function DeveloperToolsPanel({gameSessionClient,actionsAreDisabled,childr
        setReviewFact('');
        await loadDeveloperPanelData();
       })}/>}
-    </fieldset>}
+    </fieldset>
+   </details>}
    <details class="developer-disclosure developer-resets"><summary>{translateDeveloperText('app.developerResetGroup')}</summary>
     {gameSessionClient.state&&onStoryRestarted&&<ConfirmationButton class="secondary compact" disabled={actionsAreDisabled||currentResetPending||currentRequestBusy||currentRequestUncertain
      ||currentStoryReplayActive||!gameSessionClient.state.me.name||!['FIELD','AWAY','LOBBY'].includes(gameSessionClient.state.me.mode)||!!gameSessionClient.state.battle||!!gameSessionClient.state.reservation}
