@@ -1,6 +1,6 @@
 shop: Bookshop skill cards
 storage: Stored skill cards
-policy: Purchased cards go to account storage. Using a card consumes it and teaches its skill.
+policy: Cards you buy or earn through the story go to account storage. Using a card consumes it and teaches its skill.
 refresh: Refresh cards
 refreshFailed: The card action succeeded, but the latest list is unavailable. Refresh the card list.
 pending: Checking skill cards.
