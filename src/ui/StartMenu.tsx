@@ -114,7 +114,7 @@ export function StartMenu({client, me, disabled, settings, children}: Props) {
   if (page === PAGE.player && me.achievementSeasonId === SAENYEOK_SEASON && me.saenyeokStory) {
     return <SaenyeokStory client={client} step={me.saenyeokStory} disabled={disabled} back={() => setPage(PAGE.stories)} />;
   }
-  if (page === PAGE.player && me.achievementSeasonId === SAENYEOK_SEASON) return <main class="lobby start-menu">
+  if (page === PAGE.player && me.achievementSeasonId === SAENYEOK_SEASON && !me.storyPrologue) return <main class="lobby start-menu">
     <section class="card story-waiting">
       <StoryPortrait story="app.saenyeok" />
       <h1>{t('app.saenyeok')} · {me.name}</h1>
@@ -122,7 +122,7 @@ export function StartMenu({client, me, disabled, settings, children}: Props) {
       <button autoFocus class="secondary" onClick={() => setPage(PAGE.stories)}>← {t('app.startStories')}</button>
     </section>
   </main>;
-  if (page === PAGE.player && (isGaram(me)||me.achievementSeasonId===TRACE_SEASON)) return <>
+  if (page === PAGE.player && (isGaram(me)||me.achievementSeasonId===TRACE_SEASON||me.achievementSeasonId===SAENYEOK_SEASON)) return <>
     <div class="start-return"><button class="secondary" disabled={disabled}
       onClick={() => setPage(PAGE.stories)}>← {t('app.startStories')}</button></div>
     {children}

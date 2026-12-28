@@ -216,3 +216,5 @@ traceEnding: "Trace · The End"
 traceRecord: "Journey"
 traceCount: "{done} / {total} scenes · Captures {catches}"
 traceChoices: "Chosen paths"
+
+fieldStoryCount: "{done} / {total} scenes · {catches} battles won"

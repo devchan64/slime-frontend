@@ -289,14 +289,14 @@ export function StoryProloguePanel({brokenLongsword, openEscortCards, openBattle
   const traceDestination = step?.tracePlace?.split(' (')[0] ?? '';
   if (step?.traceLines) return <section key={step.sceneId} class="story-scene" aria-live="polite">
     <div class="story-scene-heading">
-      <small>{t('app.trace')} · {step.traceChapter}</small>
+      <small>{step.characterStory ? currentPlayerData.protagonistNames?.[locale] : t('app.trace')} · {step.traceChapter}</small>
       <h3>{step.sceneId} · {currentSceneProgress?.title}</h3>
     </div>
     {step.traceReview && <p role="status">{t('journal.traceReview')}</p>}
     {step.traceJourney && <section class="trace-record">
-      <strong>{step.traceJourney.endingReached ? t('journal.traceEnding') : t('journal.traceRecord')}</strong>
+      <strong>{step.traceJourney.endingReached ? t('journal.completed') : t('journal.traceRecord')}</strong>
       <progress max={step.traceJourney.total} value={step.traceJourney.completed} />
-      <span>{t('journal.traceCount', {done:step.traceJourney.completed, total:step.traceJourney.total,
+      <span>{t(step.characterStory ? 'journal.fieldStoryCount' : 'journal.traceCount', {done:step.traceJourney.completed, total:step.traceJourney.total,
         catches:step.traceJourney.captures})}</span>
       {step.traceJourney.choices.length>0 && <details open={step.traceJourney.endingReached}>
         <summary>{t('journal.traceChoices')}</summary>
@@ -306,9 +306,10 @@ export function StoryProloguePanel({brokenLongsword, openEscortCards, openBattle
     {step.traceCards?.length && openEscortCards ? <button class="secondary" disabled={sceneActionsDisabled}
       onClick={openEscortCards}>{t('journal.traceCards')} · {step.traceCards.join(' / ')}</button> : null}
     {step.tracePlace && <p><strong>{step.tracePlace}</strong> {step.traceAction}</p>}
+    {!!step.companionsText?.length && <p>{t('app.storyTeam')} · {step.companionsText.join(' · ')}</p>}
     {step.traceTrap && <p role="status">{step.traceTrap}</p>}
     {!!step.traceSamples?.length && <details>
-      <summary>{t('journal.traceSamples')} · {step.traceSamples.length}</summary>
+      <summary>{step.characterStory ? t('app.storyNotebook') : t('journal.traceSamples')} · {step.traceSamples.length}</summary>
       <ul>{step.traceSamples.map(sample=><li key={sample}>{sample}</li>)}</ul>
     </details>}
     {traceMapChange && <p role="status">

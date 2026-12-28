@@ -1,4 +1,4 @@
-import {TRACE_SEASON} from '../../client/worldSeriesContract';
+import {TRACE_SEASON, SAENYEOK_SEASON} from '../../client/worldSeriesContract';
 import {FIELD_TARGET_PREFIX, MONSTER_COOLDOWN_STATE, AGGRESSIVE_MONSTER_DISPOSITION} from '../../client/fieldTarget';
 import {type BattleOverlayMode, BATTLE_ACTION_TYPE, PLAYER_GAME_MODE} from '../../client/gameContract';
 import {FIELD_MODE, isStoryReturnAction} from '../../client/travelContract';
@@ -384,8 +384,8 @@ export class MainScene extends Phaser.Scene {
         label: isLocalPlayer ? undefined : currentFieldMember.name,
         active: isLocalPlayer,
         motionKey: memberMotionKey,
-        storyCompanion: isLocalPlayer && currentPlayerState.achievementSeasonId === TRACE_SEASON
-          ? TRACE_SEASON : undefined,
+        storyCompanion: isLocalPlayer && storyPlayerIds.has(currentPlayerState.achievementSeasonId ?? '')
+          ? currentPlayerState.achievementSeasonId : undefined,
         actorWorldFacing: currentFieldMember.facing ?? (isLocalPlayer ? currentPlayerState.fieldFacing : undefined),
         actorRestIsActive: currentFieldMember.mode === FIELD_MODE && (isLocalPlayer ? !!currentPlayerState.fieldRest?.active : !!currentFieldMember.fieldRestActive),
       });
@@ -898,9 +898,10 @@ export class MainScene extends Phaser.Scene {
       }
     }else preloadTerrain(this);
 
-    // 정지 시트만 있는 트레이스도 첫 필드 프레임부터 같은 배우를 쓴다.
-    const traceIdle = companionBattleSheets(TRACE_SEASON)?.idle;
-    if (traceIdle && !this.textures.exists(traceIdle.key)) this.load.image(traceIdle.key, traceIdle.url);
+    for (const id of storyPlayerIds) {
+      const idle = companionBattleSheets(id)?.idle;
+      if (idle && !this.textures.exists(idle.key)) this.load.image(idle.key, idle.url);
+    }
     preloadActors(this,this.currentActorResourceKinds,error=>{
       if (this.loadFailed) return;
       this.loadFailed=true;
@@ -1177,9 +1178,9 @@ export class MainScene extends Phaser.Scene {
   setState(s: State, observedReturn?:State['me']['storyPrologue']|null) {
     s = withFieldPlayerActor(s);
     // 연출용 복사본에만 배우를 지정해 전투판과 공격·피격 장면이 같은 시트를 참조한다.
-    if (s.battle && s.me.achievementSeasonId === TRACE_SEASON) {
+    if (s.battle && storyPlayerIds.has(s.me.achievementSeasonId ?? '')) {
       const units = s.battle.units.map(unit => unit.id === s.me.id
-        ? {...unit, storyCompanion: TRACE_SEASON} : unit);
+        ? {...unit, storyCompanion: s.me.achievementSeasonId} : unit);
       s = {...s, battle: {...s.battle, units}};
     }
     validateSceneCostumeReferences(s);
@@ -2245,3 +2246,5 @@ export class MainScene extends Phaser.Scene {
     return this.children.list.slice(firstChild);
   }
 }
+
+const storyPlayerIds = new Set<string>([TRACE_SEASON, SAENYEOK_SEASON]);

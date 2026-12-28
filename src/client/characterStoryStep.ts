@@ -8,6 +8,8 @@ import {STORY_STEP_OPERATION} from './story-playback.mjs';
 export type StoryReadingBookmark = {current: ReadingBookmark | null};
 
 export type CharacterStep = CharacterStoryStep & {
+  characterStory?: string;
+  companionsText?: string[];
   traceChapter?: string;
   traceReview?: boolean;
   traceJourney?: {completed:number;total:number;captures:number;endingReached:boolean;choices:string[]};

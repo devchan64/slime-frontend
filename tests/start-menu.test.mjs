@@ -145,3 +145,14 @@ test('새녘의 현재 장면에서 서버가 제시한 이동과 단계 ID를 �
   back.onClick();
   assert.equal(buttons(render()).length, 7);
 });
+
+test('전용 필드가 있는 캐릭터는 공통 월드 입장 화면을 연다', async () => {
+  const me = {achievementSeasonId:'saenyeok',saenyeokAvailable:true,
+    storyPrologue:{characterStory:'saenyeok', status:'WAIT_INPUT', stage:'solve'}};
+  const render = setup(me,{state:{me}});
+  buttons(render())[0].onClick();
+  await buttons(render())[2].onClick();
+  assert.equal(render().props.children[1], 'player');
+  buttons(render())[0].onClick();
+  assert.equal(buttons(render()).length, 7);
+});

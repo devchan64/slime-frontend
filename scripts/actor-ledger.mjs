@@ -3,7 +3,7 @@ import {readAsset} from './animation-ledger.mjs';
 import {createHash} from 'node:crypto';
 import {readFileSync,realpathSync,writeFileSync} from 'node:fs';
 import {resolve} from 'node:path';
-import { IDLE_SHEET_ACTION, BATTLE_ACTOR_CONTEXT, FIELD_ACTOR_CONTEXT } from './actor-sheet-codes.mjs';
+import { IDLE_SHEET_ACTION, BATTLE_ACTOR_CONTEXT, FIELD_ACTOR_CONTEXT, STORY_ACTOR_CONTEXT } from './actor-sheet-codes.mjs';
 const COMPANION_PROFILE_KIND = 'companion';
 const PLAYER_PROFILE_KIND = 'player';
 const GARAM_PROFILE_ID = 'garam';
@@ -132,6 +132,10 @@ export function loadActorLedger(assetRepositoryRoot,registeredAssetFiles,checkEx
       if(!sheetPrefix.startsWith(`assets/characters/${actorId}/animations/`) ||
          !currentLockedHashes.has(sheetPrefix+'.png') || selectedClip[4]!==action || selectedClip[5]!==direction)
         throw Error('추가 플레이어 시트 연결 오류 '+actorId);
+      if(context===FIELD_ACTOR_CONTEXT){
+        currentStoryProfiles.set(sheetPrefix+'/'+action,{name,direction,fps,bodyHeight:Number(height),actorId,
+          context:STORY_ACTOR_CONTEXT,action,clipId,sheetPrefix});
+      }
       continue;
     }
     if(kind===PLAYER_PROFILE_KIND){

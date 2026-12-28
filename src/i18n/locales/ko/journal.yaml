@@ -216,3 +216,5 @@ traceEnding: "트레이스편 완결"
 traceRecord: "여정 기록"
 traceCount: "{done} / {total}장면 · 포획 {catches}회"
 traceChoices: "걸어온 길"
+
+fieldStoryCount: "{done} / {total}장면 · 전투 승리 {catches}회"

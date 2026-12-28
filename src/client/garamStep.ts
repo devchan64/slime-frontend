@@ -5,7 +5,7 @@ export type GaramStep = CharacterStep;
 
 // 기존 PLAY 화면은 그대로 두고 서버가 확정한 단일 명령만 변환한다.
 export function garamStep(value:unknown):GaramStep | undefined {
-  if (!value || typeof value !== 'object' || !('status' in value) || 'stage' in value) return;
+  if (!value || typeof value !== 'object' || !('status' in value) || ('stage' in value && !('characterStory' in value))) return;
   return value as GaramStep;
 }
 
