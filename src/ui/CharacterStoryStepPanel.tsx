@@ -82,14 +82,14 @@ export function CharacterStoryStepPanel({counter, previousOpening, config, broke
   if (!step.requestId) return <p role="alert">{t('journal.storyPending')}</p>;
   const base=import.meta.env.VITE_API_BASE_URL || '';
   if (opening) return <section class="story-opening">
-    {!broken && <OpeningImage source={base + step.url} description={t('journal.openingTitle')}
-      previous={previousOpening ?? {current:''}} ready={loaded}
-      onLoad={()=>setLoaded(true)} onError={()=>setBroken(true)} />}
-    {broken && <button onClick={()=>setBroken(false)}>{t('journal.retryImage')}</button>}
     <div class="opening-playback-controls">
       {counter && <span aria-live="polite">{counter.number} / {counter.total}</span>}
       <button disabled={disabled} onClick={()=>submit(FRAME_SHOWN)}>{t('journal.nextFrame')}</button>
     </div>
+    {!broken && <OpeningImage source={base + step.url} description={t('journal.openingTitle')}
+      previous={previousOpening ?? {current:''}} ready={loaded}
+      onLoad={()=>setLoaded(true)} onError={()=>setBroken(true)} />}
+    {broken && <button onClick={()=>setBroken(false)}>{t('journal.retryImage')}</button>}
   </section>;
   // 필드 연출의 길이는 서버 승인 후 Phaser에서 한 번만 소비한다.
   if (fieldCue && step.action && !away && !failed)
@@ -120,10 +120,11 @@ export function CharacterStoryStepPanel({counter, previousOpening, config, broke
         else if (!battleBlocked) submit(action);
       }}
       allowAutomaticPlayback={!failed && step.op===STORY_STEP_OPERATION.say && !away}
-      beforePrimaryAction={preparationControls} showControlsWhileReading
+      beforePrimaryAction={step.fieldPractice && !away ? <>{preparationControls}
+        <button disabled={disabled} onClick={resume}>{t("journal.escortPractice")}</button>
+      </> : preparationControls} showControlsWhileReading
       primaryStoryAction={away ? {id:STORY_TRAVEL_ACTION.returnToObjective,label:t('journal.storyShowArrival')}
         : step.action && step.op!==STORY_STEP_OPERATION.say ? {id:step.action,label,disabled:battleBlocked} : undefined}>
-      {step.fieldPractice && !away && <button disabled={disabled} onClick={resume}>{t("journal.escortPractice")}</button>}
       {closingStoryScene ? <section class="garam-summary">
         {frame.endingImage && <img class="story-ending-art" src={frame.endingImage} alt="" width="960" height="540"/>}
         <div class="garam-summary-body">

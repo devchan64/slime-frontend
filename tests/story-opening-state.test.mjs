@@ -156,7 +156,10 @@ test('자동 재생은 순수 대사에서만 제공한다',()=>{
  const controls=findStoryNode(screen, node=>node.props?.class?.includes('story-playback-controls'));
  assert.ok(findStoryNode(controls,autoButton));
  const line=findStoryNode(screen,node=>node.props?.class==='story-dialogue-turn');
- assert.ok(line && screen.props.children.indexOf(controls) < screen.props.children.indexOf(line));
+ const actions=screen.props.children[0];
+ assert.ok(actions.props.children.includes(controls));
+ assert.ok(findStoryNode(actions,node=>node.props?.children==='journal.nextLine'));
+ assert.ok(screen.props.children.indexOf(line)>0);
  for(const extra of [{options:{A:'확인'}},{objectiveAction:'ARRIVE'},{currentRequirement:{kind:'inspection'}},{currentRequirement:{kind:'battle'}}]){
   assert.equal(findStoryNode(renderCurrentStoryScreen({...dialogue,...extra}),autoButton),null);
  }
@@ -755,6 +758,10 @@ test('전투 준비에서 휴식과 성장은 스토리 명령 없이 열리고 
     });
     const step=findStoryNode(panel,node=>node.props?.step?.requestId==='req');
     const screen=findStoryNode(step.type(step.props),node=>node.type===StoryScreenPlayer);
+    const actions=screen.type(screen.props).props.children[0];
+    assert.equal(actions.props.class,'story-main-actions');
+    assert.ok(actions.props.children.includes(screen.props.beforePrimaryAction));
+    assert.ok(findStoryNode(actions,node=>node.props?.children===screen.props.primaryStoryAction.label));
     const controls=screen.props.beforePrimaryAction;
     assert.ok(controls);
     const grow=findStoryNode(controls,node=>node.props?.children==='journal.storyGrow');

@@ -244,12 +244,26 @@ export function StoryScreenPlayer({
   }, [onStoryAction, actionsAreDisabled, imageViewMode, currentTurnKey]);
 
   return <>
-    {automaticTurnAllowed && <div class="field-menu-actions story-playback-controls">
-      <button class="secondary compact" aria-pressed={automaticPlaybackEnabled} disabled={actionsAreDisabled}
-        onClick={() => {lastAutomaticTurn.current = ''; setAutomaticPlayback(!automaticPlaybackEnabled);}}>{translateStoryText('journal.autoPlay')}</button>
-      <button class="secondary compact" aria-label={translateStoryText('journal.playbackRate',{rate:readingSpeedMultiplier})}
-        onClick={cycleReadingSpeed}>{readingSpeedMultiplier}×</button>
-    </div>}
+    <div class="story-main-actions">
+      {automaticTurnAllowed && <div class="field-menu-actions story-playback-controls">
+        <button class="secondary compact" aria-pressed={automaticPlaybackEnabled} disabled={actionsAreDisabled}
+          onClick={() => {lastAutomaticTurn.current = ''; setAutomaticPlayback(!automaticPlaybackEnabled);}}>{translateStoryText('journal.autoPlay')}</button>
+        <button class="secondary compact" aria-label={translateStoryText('journal.playbackRate',{rate:readingSpeedMultiplier})}
+          onClick={cycleReadingSpeed}>{readingSpeedMultiplier}×</button>
+      </div>}
+      {currentStoryScreen.line && <button autoFocus disabled={actionsAreDisabled} onClick={() => {setAutomaticPlayback(false); onStoryAction(CONTINUE_READING);}}>{translateStoryText('journal.nextLine')}</button>}
+      {(!turn || showControlsWhileReading) && beforePrimaryAction}
+      {!turn && primaryStoryAction && <button disabled={actionsAreDisabled || primaryStoryAction.disabled}
+        onClick={() => onStoryAction(primaryStoryAction.id)}>{primaryStoryAction.label}</button>}
+      {currentStoryScreen.canSkip && <button class="secondary compact" disabled={actionsAreDisabled}
+        onClick={() => onStoryAction('SKIP_DIALOGUE')}>{translateStoryText('journal.skipDialogue')}</button>}
+    </div>
+    {orderedChoiceKeys.length > 0 && <>
+      <h4 ref={storyQuestionHeading} tabIndex={-1}>{currentStoryScreen.question ?? translateStoryText('journal.chooseAction')}</h4>
+      <div class="story-screen-choices">{orderedChoiceKeys.map(storyChoiceKey =>
+        <button key={storyChoiceKey} disabled={actionsAreDisabled}
+          onClick={() => onStoryAction(storyChoiceKey)}>{currentScreenChoices[storyChoiceKey]}</button>)}</div>
+    </>}
     {currentScreenImage && <StoryImageButton key={imageBaseUrl + currentScreenImage.url}
       imageSourceUrl={imageBaseUrl + currentScreenImage.url} imageDescriptionText={currentScreenImage.alt}
       currentSceneIdentifier={screen.sceneId} pauseAutomaticPlayback={() => setAutomaticPlayback(false)}
@@ -282,19 +296,7 @@ export function StoryScreenPlayer({
         <div>{storySpeakerLabel(currentStoryScreen.speaker, heroName ?? translateStoryText('common.heroName'))}
           <p>{currentStoryScreen.line}</p></div>
       </div>
-      <button autoFocus disabled={actionsAreDisabled} onClick={() => {setAutomaticPlayback(false); onStoryAction(CONTINUE_READING);}}>{translateStoryText('journal.nextLine')}</button>
     </div>}
     {!turn && children}
-    {orderedChoiceKeys.length > 0 && <>
-      <h4 ref={storyQuestionHeading} tabIndex={-1}>{currentStoryScreen.question ?? translateStoryText('journal.chooseAction')}</h4>
-      <div class="story-screen-choices">{orderedChoiceKeys.map(storyChoiceKey =>
-        <button key={storyChoiceKey} disabled={actionsAreDisabled}
-          onClick={() => onStoryAction(storyChoiceKey)}>{currentScreenChoices[storyChoiceKey]}</button>)}</div>
-    </>}
-    {(!turn || showControlsWhileReading) && beforePrimaryAction}
-    {!turn && primaryStoryAction && <button disabled={actionsAreDisabled || primaryStoryAction.disabled}
-      onClick={() => onStoryAction(primaryStoryAction.id)}>{primaryStoryAction.label}</button>}
-    {currentStoryScreen.canSkip && <button class="secondary compact" disabled={actionsAreDisabled}
-      onClick={() => onStoryAction('SKIP_DIALOGUE')}>{translateStoryText('journal.skipDialogue')}</button>}
   </>;
 }

@@ -1462,13 +1462,13 @@ label > input:is([type="checkbox"], [type="radio"]) { width: auto; min-height: 0
 .story-scene-heading h3 { font-size: var(--ui-font-body); }
 .story-scene-meta { display: flex; flex-wrap: wrap; gap: 2px 12px; }
 .story-scene-meta:empty { display: none; }
-.story-dialogue-turn { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 12px; background: var(--ui-surface-raised, #18383e); border-radius: var(--ui-radius-panel); }
+.story-dialogue-turn { display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; gap: 12px; padding: 12px; background: var(--ui-surface-raised, #18383e); border-radius: var(--ui-radius-panel); }
 .story-dialogue-turn .story-speaker-line p { margin: 4px 0 0; line-height: 1.55; }
-.story-dialogue-turn > button { justify-self: end; }
+
 .story-reader button { width: fit-content; max-width: 100%; margin: 0; min-height: 44px; white-space: normal; }
 .opening-image { display: grid; place-items: center; aspect-ratio: 16 / 9; }
 .opening-image img:not([hidden]) { display: block; width: 100%; height: auto; }
-.opening-playback-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.opening-playback-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
 .opening-playback-controls span { font-variant-numeric: tabular-nums; }
 .opening-playback-controls button:last-child { margin-inline-start: auto; }
 .story-reader .field-menu-actions { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
@@ -1605,7 +1605,7 @@ label > input:is([type="checkbox"], [type="radio"]) { width: auto; min-height: 0
 }
 .story-screen-choices { display: flex; flex-wrap: wrap; gap: 8px; }
 .story-reader .story-screen-choices button { width: fit-content; text-align: start; overflow-wrap: anywhere; }
-.story-reader .story-dialogue-turn > button { min-width: 4.5rem; }
+.story-reader .story-main-actions > button[autofocus] { min-width: 4.5rem; }
 .story-reward-notice { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: var(--ui-font-label); }
 .story-reward-notice p { flex: 1 1 14rem; color: var(--muted); }
 .quest-journal { overflow-wrap: anywhere; }
@@ -1822,17 +1822,11 @@ label > input:is([type="checkbox"], [type="radio"]) { width: auto; min-height: 0
   .garam-summary-body { gap: .55rem; }
   .garam-summary dl { grid-template-columns: 1fr; gap: .1rem; }
 }
-.garam-content > button:not(.story-image-trigger),
-.garam-content .story-dialogue-turn > button {
-  order: 1;
-  align-self: flex-end;
-  width: fit-content;
-  min-height: 44px;
-  padding: 8px 16px;
-  overflow-wrap: anywhere;
-}
-.garam-content > .story-screen-choices { order: 1; }
-.garam-content:has(> .garam-objective:first-child + button:last-child) { gap: 16px; }
+.story-main-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.story-main-actions:empty { display: none; }
+.story-main-actions > button { padding: 8px 16px; overflow-wrap: anywhere; }
+.story-main-actions > .story-battle-preparation { padding: 0; border: 0; }
+.garam-content:has(> .story-main-actions:first-child + .garam-objective:last-child) { gap: 16px; }
 .story-records { margin-block: 1rem; overflow-wrap: anywhere; }
 .story-records details { border-top: 1px solid var(--border); }
 .story-records summary { cursor: pointer; min-height: 44px; align-content: center; }
@@ -1872,15 +1866,16 @@ label > input:is([type="checkbox"], [type="radio"]) { width: auto; min-height: 0
 }
 /* 미로와 삽화가 같은 영역을 사용한다. 로딩 중에는 미로를 유지한다. */
 .garam-content:has(> .depot-stage) {
-  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   container-type: inline-size;
   /* 16:9 삽화를 본문 너비의 80%로 표시한다. */
   --depot-stage-height: 45cqw;
 }
+.garam-content > .depot-stage { grid-area: 2 / 1; }
 .depot-stage > svg { display: block; height: var(--depot-stage-height); max-height: none; }
 .garam-content:has(> .depot-stage) > button.story-image-trigger {
-  position: absolute;
-  inset: 0 0 auto;
+  grid-area: 2 / 1;
   width: 100%;
   height: var(--depot-stage-height);
   max-height: none;
@@ -1894,25 +1889,7 @@ label > input:is([type="checkbox"], [type="radio"]) { width: auto; min-height: 0
 }
 .depot-stage .depot-reveal { animation: none; }
 
-/* 심문 조작부는 본문 바로 위의 제목 행에 둔다. */
-.garam-reader:has(.depot-stage):has(.story-playback-controls) > .story-scene-heading {
-  padding-inline-end: 11rem;
-  min-height: 44px;
-}
-.garam-content:has(> .depot-stage) > .story-playback-controls {
-  position: absolute;
-  inset-inline-end: 0;
-  bottom: calc(100% + 6px);
-  flex-wrap: nowrap;
-  white-space: nowrap;
-}
 .story-playback-controls button { min-width: 44px; }
-@media (max-width: 390px) {
-  .garam-reader:has(.depot-stage):has(.story-playback-controls) > .story-scene-heading {
-    padding-inline-end: 0;
-    padding-bottom: 50px;
-  }
-}
 
 .action-confirmation p { white-space: pre-line; }
 .action-confirmation .actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 10px; }
