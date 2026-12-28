@@ -265,6 +265,8 @@ export function StoryProloguePanel({brokenLongsword, openEscortCards, openBattle
     <StoryEventMaze maze={maze} disabled={sceneActionsDisabled} move={submitSceneAction}/>
     {currentStoryError && <p role="alert">{noticeText(currentStoryError, locale, t)}</p>}
   </>;
+  const traceMapChange = step?.traceTravel && step.region && step.region.position.mapId !== currentFieldMap.id;
+  const traceDestination = step?.tracePlace?.split(' (')[0] ?? '';
   if (step?.traceLines) return <section key={step.sceneId} class="story-scene" aria-live="polite">
     <div class="story-scene-heading">
       <small>{t('app.trace')} · {step.traceChapter}</small>
@@ -289,8 +291,12 @@ export function StoryProloguePanel({brokenLongsword, openEscortCards, openBattle
       <summary>{t('journal.traceSamples')} · {step.traceSamples.length}</summary>
       <ul>{step.traceSamples.map(sample=><li key={sample}>{sample}</li>)}</ul>
     </details>}
+    {traceMapChange && <p role="status">
+      <strong>{currentFieldMap.nameTranslations?.[locale] ?? currentFieldMap.name} → {traceDestination}</strong>
+      <br/>{t('journal.traceExitGuide')}
+    </p>}
     {step.traceTravel && <button disabled={sceneActionsDisabled} onClick={resumeFieldMovement}>
-      {t('journal.storyShowArrival')} · {step.tracePlace}
+      {traceMapChange ? t('journal.traceDirections', {place:traceDestination}) : <>{t('journal.storyShowArrival')} · {step.tracePlace}</>}
     </button>}
     {!step.traceTravel && step.traceLines.map((line,index)=><p key={index} style={{lineHeight:1.7}}>
       {line.actor && <strong>{line.actor}　</strong>}{line.text}</p>)}

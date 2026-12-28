@@ -60,6 +60,8 @@ storyArrivalRewardPending: "Arrival objective completed: {objective} · {amount}
 storyRewardsPending: "Pending story rewards: {count} · {amount}P. Check again when funding is available."
 storyRewardsRetry: "Check pending rewards"
 storyArrivalObjective: "Arrival objective · {objective}"
+traceExitGuide: "Show the next exit on the world map. Walk to it and select map travel."
+traceDirections: "Show route to {place}"
 storyShowArrival: "Show destination"
 storyNotebook: "Investigation notes"
 storyClaim: "Claim"
