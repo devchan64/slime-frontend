@@ -612,6 +612,15 @@ test('공개 가람편의 현재 화면은 대사, 인물, 장면 삽화와 선�
   const choices=render({status:'WAIT_CHOICE',op:'choice',options:[{id:'B',label:'잡기'},{id:'A',label:'묶기'}]});
   assert.match(JSON.stringify(choices.props.children),/journal.garamChoiceHere/);
   const choiceStep={status:'WAIT_CHOICE',op:'choice',options:[{id:'A',label:'이동'}]};
+  for (const [stepId, column, key] of [
+    ['s04',14,'journal.garamHighRock'], ['s06',11,'journal.garamSplitRock'],
+    ['s07',11,'journal.garamSplitRock'], ['s09',14,'journal.garamHighRock'],
+  ]) {
+    const lookout = {sceneId:'CS-GARAM-SC0043',stepId,status:'WAIT_EVENT',op:'say',
+      region:{position:{mapId:'broken-quarry',column,row:15}}};
+    assert.ok(JSON.stringify(render(lookout).props.children).includes(key));
+    assert.ok(!JSON.stringify(render({...lookout,objective:'원장 목표'}).props.children).includes(key));
+  }
   const awayChoice=render({...choiceStep,region:{position:{mapId:'other-town',column:12,row:12}}});
   assert.match(JSON.stringify(awayChoice.props.children),/journal.garamChoiceTravel/);
   assert.deepEqual(awayChoice.props.currentStoryScreen.options,{});

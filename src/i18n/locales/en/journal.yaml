@@ -218,3 +218,5 @@ traceCount: "{done} / {total} scenes · Captures {catches}"
 traceChoices: "Chosen paths"
 
 fieldStoryCount: "{done} / {total} scenes · {catches} battles won"
+garamHighRock: "From the high rock, examine the path behind the machinery."
+garamSplitRock: "From the split rock, survey the other side of the machinery."

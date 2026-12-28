@@ -218,3 +218,5 @@ traceCount: "{done} / {total}장면 · 포획 {catches}회"
 traceChoices: "걸어온 길"
 
 fieldStoryCount: "{done} / {total}장면 · 전투 승리 {catches}회"
+garamHighRock: "높은 바위에서 설비 뒤로 이어지는 길을 살핀다."
+garamSplitRock: "갈라진 바위에서 설비 반대편을 살핀다."

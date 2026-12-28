@@ -9,6 +9,15 @@ export function garamStep(value:unknown):GaramStep | undefined {
   return value as GaramStep;
 }
 
+const QUARRY_LOOKOUT_SCENE = 'CS-GARAM-SC0043';
+// 어느 바위를 먼저 선택하든 현재 이동할 관측점만 안내한다.
+const lookoutObjectives = new Map([
+  ['s04', 'journal.garamHighRock'],
+  ['s06', 'journal.garamSplitRock'],
+  ['s07', 'journal.garamSplitRock'],
+  ['s09', 'journal.garamHighRock'],
+]);
+
 const CHOICE_STEP = 'choice';
 
 export {outsideStoryRegion} from '@slime/engine/story';
@@ -16,6 +25,10 @@ export {outsideStoryRegion} from '@slime/engine/story';
 // 선택지 자체는 공개하지 않고, 원장에 목표가 없을 때만 현재 위치에 맞는 안내를 사용한다.
 export function garamObjective(step:GaramStep, away:boolean, t:(key:string)=>string) {
   if (step.objective?.trim()) return step.objective;
+  if (away && step.sceneId === QUARRY_LOOKOUT_SCENE && step.stepId && !step.region?.label) {
+    const objectiveKey = lookoutObjectives.get(step.stepId);
+    if (objectiveKey) return t(objectiveKey);
+  }
   if (step.op!==CHOICE_STEP) return undefined;
   return away ? t('journal.garamChoiceTravel') : t('journal.garamChoiceHere');
 }
