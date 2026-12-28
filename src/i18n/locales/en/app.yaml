@@ -198,9 +198,12 @@ developerNameChanged: Account nickname updated.
 developerTargetHealth: Target HP
 developerSetHealth: Set HP
 developerRestoreHealth: Restore full HP
+developerReviewStory: Story to review
+developerRestoreMap: End map review and return
 developerMapMove: Move to map
 developerMapDestination: Destination map
-developerMapMoveDescription: Move to a safe tile beside the barrier tower, or the designated city start. Finish combat and encounter preparation and leave your party first.
+developerTraceStarter: Trace starting gear (not granted during region review)
+developerMapMoveDescription: Move to a safe tile beside the barrier tower, or the designated city start. Finish combat and encounter preparation and leave your party first. The original map and position are saved on the first review move. Returning does not undo FP costs or battles. End the map review before changing scenes.
 loadingDestination: "Destination confirmed"
 loadingMap: "Map display ready"
 loadingConnection: "Connection ready"

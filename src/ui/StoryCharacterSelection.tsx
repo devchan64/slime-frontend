@@ -9,7 +9,7 @@ import {INITIAL_STORY_SEASON, STORY_MODE} from '../client/worldSeriesContract';
 
 type Choice = {seasonId:string; number:number; name:string|null; selected:boolean; created:boolean; worldStory:boolean; worldBound:boolean; dedicated?:boolean; [STORY_CHARACTER_TARGET_KEY]?:string};
 
-export function StoryCharacterSelection({client,disabled,world}:{client:Client;disabled:boolean;world:boolean}) {
+export function StoryCharacterSelection({client,disabled}:{client:Client;disabled:boolean}) {
   const {t}=useTranslation();
   const [choices,setChoices]=useState<Choice[]>([]);
   const [busy,setBusy]=useState(false);
@@ -84,7 +84,7 @@ export function StoryCharacterSelection({client,disabled,world}:{client:Client;d
           {t('player.worldDelete')}
         </button>)}
     </div> : <div key={choice.seasonId}>
-      <button disabled={choice.seasonId !== INITIAL_STORY_SEASON || disabled || busy || (choice.selected && !world)} onClick={()=>select(choice)}>
+      <button disabled={choice.seasonId !== INITIAL_STORY_SEASON || disabled || busy} onClick={()=>select(choice)}>
         {characterStoryTitle(choice.number, t)} · {choice.seasonId === INITIAL_STORY_SEASON ? choice.name || t('player.storyNew') : t('app.startLocked')}
       </button>
     </div>)}

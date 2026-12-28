@@ -24,3 +24,5 @@ retry: 같은 요청 다시 확인
 fieldRequired: 게임에 입장한 뒤 전투·조우가 없는 상태에서 스킬카드를 구매하거나 사용할 수 있습니다.
 waitForConnection: 연결이 복구되고 진행 중인 요청이 끝나면 다시 시도하세요.
 insufficientFunds: 구매에 필요한 P가 부족합니다.
+
+traceConfirm: "{name} 1개를 사용해 문해 조건 없이 해당 기술을 1레벨로 배웁니다."

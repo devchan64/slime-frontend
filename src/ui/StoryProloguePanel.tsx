@@ -235,6 +235,33 @@ export function StoryProloguePanel({openEscortCards, openBattleGrowth, changeBat
     <StoryEventMaze maze={maze} disabled={sceneActionsDisabled} move={submitSceneAction}/>
     {currentStoryError && <p role="alert">{noticeText(currentStoryError, locale, t)}</p>}
   </>;
+  if (step?.traceLines) return <section key={step.sceneId} class="story-scene" aria-live="polite">
+    <div class="story-scene-heading">
+      <small>{t('app.trace')} · {step.traceChapter}</small>
+      <h3>{step.sceneId} · {currentSceneProgress?.title}</h3>
+    </div>
+    {step.traceCards?.length && openEscortCards ? <button class="secondary" disabled={sceneActionsDisabled}
+      onClick={openEscortCards}>{t('journal.traceCards')} · {step.traceCards.join(' / ')}</button> : null}
+    {step.tracePlace && <p><strong>{step.tracePlace}</strong> {step.traceAction}</p>}
+    {step.traceTrap && <p role="status">{step.traceTrap}</p>}
+    {!!step.traceSamples?.length && <details>
+      <summary>{t('journal.traceSamples')} · {step.traceSamples.length}</summary>
+      <ul>{step.traceSamples.map(sample=><li key={sample}>{sample}</li>)}</ul>
+    </details>}
+    {step.traceTravel && <button disabled={sceneActionsDisabled} onClick={resumeFieldMovement}>
+      {t('journal.storyShowArrival')} · {step.tracePlace}
+    </button>}
+    {!step.traceTravel && step.traceLines.map((line,index)=><p key={index} style={{lineHeight:1.7}}>
+      {line.actor && <strong>{line.actor}　</strong>}{line.text}</p>)}
+    {mustStopRestForStory(currentPlayerData) && changeBattleRest && <button disabled={sceneActionsDisabled}
+      onClick={()=>void runStoryCommand(()=>changeBattleRest(STOP_FIELD_REST))}>{t('field.restStop')}</button>}
+    {!step.traceTravel && step.options?.map(option=><button key={option.id} disabled={sceneActionsDisabled || mustStopRestForStory(currentPlayerData)}
+      onClick={()=>void submitSceneAction(option.id)}>{option.label}</button>)}
+    {!step.traceTravel && step.action && <button disabled={sceneActionsDisabled || mustStopRestForStory(currentPlayerData)}
+      onClick={()=>void submitSceneAction(step.action!)}>{step.traceAction ?? t('journal.traceAdvance')}</button>}
+    {step.status===STORY_PLAYBACK_STATUS.completed && <p>{t('journal.completed')}</p>}
+    {currentStoryError && <p role="alert">{noticeText(currentStoryError,locale,t)}</p>}
+  </section>;
   const currentSceneNumber = step?.sceneId?.match(/^CS-GARAM-SC(\d{4})$/)?.[1].replace(/^0{1,2}(?=\d{2})/, '');
   const battleRestActive = currentPlayerData.fieldRest?.active === true;
   const restBlocksStory = mustStopRestForStory(currentPlayerData);

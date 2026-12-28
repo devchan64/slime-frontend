@@ -630,6 +630,17 @@ export function App() {
   };
 
   const disabled = !!battleReport || busy || !connected || renderFailed || loading;
+  const fpReading = useRef(false);
+  const nextFpAttempt = useRef(0);
+  useEffect(() => {
+    const due = state?.me.fpNextChargeAt;
+    if (!state || !inWorld || disabled || walking || state.me.mode !== FIELD_MODE || due == null ||
+        clock + serverOffset.current < due * 1000 || fpReading.current || clock < nextFpAttempt.current) return;
+    fpReading.current = true;
+    void client.refreshFieldPoints(state).catch(() => {
+      nextFpAttempt.current = Date.now() + 5000;
+    }).finally(() => { fpReading.current = false; });
+  }, [clock, state, inWorld, disabled, walking, client]);
   useLayoutEffect(() => {
     if (inWorld && !disabled && !loadingRequested) client.recordInputRecoveryComplete();
   }, [inWorld, disabled, loadingRequested]);
@@ -1193,7 +1204,7 @@ export function App() {
             && !(drawer === WORLD_DRAWER_ID.story && (fieldPlayback || loading))
             && (inWorld || menuPage || drawer === WORLD_DRAWER_ID.rewards) && <WorldDrawer
             key={drawer === WORLD_DRAWER_ID.storyGrowth ? WORLD_DRAWER_ID.storyGrowth : undefined}
-            preventDismissal={drawer === WORLD_DRAWER_ID.story && !defeatId && !activeGaramStep?.firstEscort && requiresStoryAction(state.me) && !isStoryBattlePreparation(state.me)}
+            preventDismissal={drawer === WORLD_DRAWER_ID.story && !defeatId && !activeGaramStep?.traceLines && !activeGaramStep?.firstEscort && requiresStoryAction(state.me) && !isStoryBattlePreparation(state.me)}
             title={t(worldDrawerTitleKey(drawer,
               activeGaramStep?.sceneId === OPENING_SCENE_ID ||
               (!state.me.storyPrologue && !!state.me.storyProloguePending)
@@ -1214,7 +1225,9 @@ export function App() {
                 pendingFieldFocus.current = currentEntrancePosition;
                 setSelected(currentEntrancePosition);
               } : undefined}/>}
-            {drawer === WORLD_DRAWER_ID.story && <section class="story-reader">{!state.me.storyProloguePending && !state.me.storyPrologue && <p>{t('journal.storyPremise')}</p>}
+            {drawer === WORLD_DRAWER_ID.story && state.me.regionReviewActive &&
+              <p role="status">{t('journal.regionReviewPaused')}</p>}
+            {drawer === WORLD_DRAWER_ID.story && !state.me.regionReviewActive && <section class="story-reader">{!state.me.storyProloguePending && !state.me.storyPrologue && <p>{t('journal.storyPremise')}</p>}
               <StoryProloguePanel openEscortCards={() => {
                   escortStorage.current = activeGaramStep?.requestId;
                   openAccountStorageCategory();

@@ -1,5 +1,21 @@
 export type WorldMapNode={id:string;name:string;nameTranslations:Record<'ko'|'en',string>;safeTown:boolean;thumbnailId?:string;column:number;row:number;connections:{target:string;direction:'north'|'south'|'east'|'west';id?:string;targetWaypointId?:string}[]};
 const WORLD_MAP_DIRECTION_OFFSETS={north:[0,-1],south:[0,1],west:[-1,0],east:[1,0]} as const;
+const WORLD_THUMBNAIL_PREFIX = 'image.ui.world-map.';
+// 신규 지역은 발행된 월드맵에서 지정한 기존 지형 썸네일만 공유한다.
+const SHARED_THUMBNAILS = new Map<string, string>([
+  ['waterknot', 'reedhaven'], ['potpass', 'stonewarm'],
+  ['moonstone-flat', 'dry-creek'], ['rope-bank', 'clover-bank'],
+  ['reed-knee', 'reed-crossing'], ['white-ledge', 'wind-hills'],
+  ['upper-valley', 'grove'], ['stone-slope', 'broken-quarry'],
+  ['first-hearth', 'cinder-path'], ['basket-road', 'mill-ridge'],
+]);
+
+function matchesWorldThumbnail(id: string, thumbnailId: unknown): boolean {
+  const shared = SHARED_THUMBNAILS.get(id);
+  return typeof id === 'string' && (thumbnailId === WORLD_THUMBNAIL_PREFIX + id ||
+    (shared !== undefined && thumbnailId === WORLD_THUMBNAIL_PREFIX + shared));
+}
+
 export function parseWorldMapCatalog(receivedWorldCatalog:unknown):WorldMapNode[] {
   const requireWorldObject=(currentWorldValue:unknown,expectedWorldKeys:string[]):Record<string,any>=>{
     if(!currentWorldValue||typeof currentWorldValue!=='object'||Array.isArray(currentWorldValue)||Object.keys(currentWorldValue).sort().join()!==expectedWorldKeys.sort().join())throw new Error('월드맵 응답 필드가 올바르지 않습니다.');
@@ -10,7 +26,7 @@ export function parseWorldMapCatalog(receivedWorldCatalog:unknown):WorldMapNode[
   const currentMapIdentifiers=new Set<string>(),occupiedMapPositions=new Set<string>();
   for(const currentWorldNode of parsedWorldCatalog.maps){
     requireWorldObject(currentWorldNode,['id','name','nameTranslations','safeTown','column','row','connections',...(parsedWorldCatalog.version===3?['thumbnailId']:[])]);
-    if(parsedWorldCatalog.version===3&&(typeof currentWorldNode.thumbnailId!=='string'||currentWorldNode.thumbnailId!=='image.ui.world-map.'+currentWorldNode.id))throw new Error('월드맵 썸네일 참조가 올바르지 않습니다.');
+    if(parsedWorldCatalog.version===3&&!matchesWorldThumbnail(currentWorldNode.id, currentWorldNode.thumbnailId))throw new Error('월드맵 썸네일 참조가 올바르지 않습니다.');
     requireWorldObject(currentWorldNode.nameTranslations,['ko','en']);
     if([currentWorldNode.id,currentWorldNode.name,...Object.values(currentWorldNode.nameTranslations)].some(currentTextValue=>typeof currentTextValue!=='string'||!currentTextValue.trim())||typeof currentWorldNode.safeTown!=='boolean'||!Number.isSafeInteger(currentWorldNode.column)||!Number.isSafeInteger(currentWorldNode.row)||!Array.isArray(currentWorldNode.connections))throw new Error('월드맵 데이터 형식이 올바르지 않습니다.');
     const currentMapPosition=`${currentWorldNode.column},${currentWorldNode.row}`;

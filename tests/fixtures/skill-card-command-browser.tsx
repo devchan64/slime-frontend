@@ -1,5 +1,6 @@
 import {render} from 'preact';
 import {act} from 'preact/test-utils';
+import {StartMenu} from '../../src/ui/StartMenu';
 import {SkillCardPanel} from '../../src/ui/SkillCardPanel';
 import {setLocale,t} from '../../src/i18n';
 const currentAssertionsList:string[]=[];
@@ -16,6 +17,7 @@ async function clickBookPanelButton(currentButtonText:string){
 (async()=>{try{
  setLocale(location.hash==='#en'?'en':'ko');
  await verifySkillCardFlow();
+ await verifyTrace();
  document.body.dataset.result=JSON.stringify({status:'PASS',assertions:currentAssertionsList});
 }catch(currentTestError){document.body.dataset.result=JSON.stringify({status:'FAIL',error:String(currentTestError),assertions:currentAssertionsList});}})();
 
@@ -60,7 +62,7 @@ async function verifySkillCardFlow(){
  assertBookCommandResult([...document.querySelectorAll('button')].some(currentButtonEntry=>currentButtonEntry.textContent===t('cards.refresh')&&currentButtonEntry.disabled),'구매 결과 불명일 때 새 목록으로 요청을 덮어쓰지 않음');
  await clickBookPanelButton(t('cards.retry'));
  assertBookCommandResult(JSON.stringify(currentCardRequests[0])===JSON.stringify(currentCardRequests[1]),'구매 응답 유실 후 동일 요청 복구');
- assertBookCommandResult(document.body.textContent!.includes('목록 재조회 실패')&&!document.body.textContent!.includes(t('cards.purchased')),'구매 후 조회 오류를 성공 문구로 덮지 않음');
+ assertBookCommandResult(document.body.textContent!.includes(t('cards.refreshFailed'))&&!document.body.textContent!.includes(t('cards.purchased')),'구매 후 조회 오류를 성공 문구로 덮지 않음');
  assertBookCommandResult(![...document.querySelectorAll('button')].some(currentButtonEntry=>currentButtonEntry.textContent===t('cards.buy',{price:100})),'구매 후 낡은 재구매 버튼 제거');
  assertBookCommandResult(!document.body.textContent!.includes(t('cards.uncertain')),'확정 구매의 조회 실패를 명령 결과 불명과 구분');
  await clickBookPanelButton(t('cards.refresh'));
@@ -78,4 +80,46 @@ async function verifySkillCardFlow(){
  await clickBookPanelButton(t('cards.retry'));
  assertBookCommandResult(JSON.stringify(currentCardRequests[2])===JSON.stringify(currentCardRequests[3]),'사용 응답 유실 후 동일 요청 복구');
  assertBookCommandResult(currentCardClient.state.me.skills.monster_dissection===0&&document.body.textContent!.includes(t('cards.empty')),'카드 소비 후 스킬 레벨 0 및 빈 보관함 표시');
+}
+
+async function verifyTrace(){
+ const root=document.getElementById('root')!;
+ render(null,root);
+ const client:any={
+  tokens:{user_id:'trace-player'},
+  state:{protocolVersion:2,generation:2,epoch:1,cursor:0,me:{id:'trace-player',mode:'FIELD',version:1,skills:{physical_activity:1}}},
+  request:async()=>({characters:[]}),
+  switchStoryCharacter:async(season:string,mode:string,nickname:string)=>{
+   assertBookCommandResult(season==='trace'&&mode==='SEASON'&&nickname==='Scout','트레이스 독립 생성');
+   client.state.me.achievementSeasonId=season;
+  },
+ };
+ const me:any={traceAvailable:true,achievementSeasonId:'initial'};
+ render(<StartMenu client={client} me={me} disabled={false} settings={null}>Player</StartMenu>,root);
+ await clickBookPanelButton(t('app.startStories'));
+ await clickBookPanelButton(t('app.trace'));
+ const input=root.querySelector('input')!;
+ input.value='Scout';input.dispatchEvent(new Event('input',{bubbles:true}));
+ await waitBookPanelRender();
+ await clickBookPanelButton(t('app.playerCreate'));
+ assertBookCommandResult(root.textContent?.includes('Player'),'생성 후 캐릭터 선택 화면');
+ render(null,root);
+ for(const [cardId,skill] of [['monster-lore-card','monster_lore'],['scouting-card','scouting']]){
+  const card={cardId,grantsSkill:skill,nameTranslations:{ko:skill,en:skill},definitionVersion:2,
+   currentLiteracy:0,literacyRequired:0,source:'trace_story',storage:'ACCOUNT',expiresAt:null,learned:false,acquiredAt:100};
+  client.accept=(state:any)=>{client.state=state};
+  client.request=async(path:string,body:any)=>{
+   if(!body)return {playerVersion:client.state.me.version,cards:skill in client.state.me.skills?[]:[card]};
+   const state=structuredClone(client.state);
+   state.me.skills[skill]=1;state.me.version++;state.cursor++;
+   return {state,receipt:{requestId:body.requestId,completedAt:101,command:{kind:'use',cardId},result:{cardId,skillId:skill,level:1}}};
+  };
+  await act(()=>{render(<SkillCardPanel gameSessionClient={client} actionsAreDisabled={false}/>,root)});
+  await waitBookPanelRender();
+  await clickBookPanelButton(t('cards.use'));
+  assertBookCommandResult(root.textContent?.includes(t('cards.traceConfirm',{name:skill})),'문해 없는 1레벨 안내');
+  await clickBookPanelButton(t('cards.confirmUse'));
+  assertBookCommandResult(client.state.me.skills[skill]===1&&root.textContent?.includes(t('cards.empty')),skill+' 카드 소모');
+  render(null,root);
+ }
 }

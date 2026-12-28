@@ -103,4 +103,6 @@ storyChoose: Choose a character and mode
 storyHelp: Only Garam’s story is available. Switching saves your current character.
 storyNew: Start a new story
 storyError: Character selection failed. Leave your party and finish combat before retrying.
+
+traceStart: "Start in Waterknot with Physical Activity Lv. 1. Your nickname and progress are separate from Garam’s story."
 actionToolRequirement: "Equip a usable {name} in any accessory slot."

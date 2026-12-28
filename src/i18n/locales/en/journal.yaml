@@ -200,3 +200,10 @@ stopRestForStory: Stop resting to continue the story.
 garamCompletionReward: "First completion reward"
 garamRecovery: "Restore {percent}% of max HP"
 garamTravelSupport: "Travel support replenishes FP up to the 1,000 FP limit."
+
+traceCards: "Open skill cards"
+
+traceAdvance: "Finish scene"
+
+traceSamples: "Collected samples"
+regionReviewPaused: "Character story is paused during region review. End the review in the admin menu to return and resume."

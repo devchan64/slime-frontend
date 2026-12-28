@@ -82,7 +82,7 @@ export function SkillCardPanel({gameSessionClient,currentFacilityIdentifier,acti
    const currentCommandResponse=await gameSessionClient.request(currentPendingCommand.path,currentPendingCommand.payload);
    if(!matchesCardSessionContext())return;
    validateSkillCardCommandResponse(currentCommandResponse,{playerId:currentRequestState.me.id,generation:currentRequestState.generation,epoch:currentPendingCommand.epoch,
-    expectedVersion:currentPendingCommand.payload.expectedVersion,requestId:currentPendingCommand.payload.requestId,command:currentPendingCommand.identity,grantsSkill:currentPendingCommand.grantsSkill});
+    expectedVersion:currentPendingCommand.payload.expectedVersion,requestId:currentPendingCommand.payload.requestId,command:currentPendingCommand.identity,learnedLevel:currentPendingCommand.learnedLevel,grantsSkill:currentPendingCommand.grantsSkill});
    gameSessionClient.accept(currentCommandResponse.state);
    confirmedCardChange.current={
     minimumVersion:currentCommandResponse.state.me.version,
@@ -121,7 +121,7 @@ export function SkillCardPanel({gameSessionClient,currentFacilityIdentifier,acti
   </li>)}</ul>}
   {currentCardInventory&&!currentFacilityIdentifier&&!currentCardInventory.cards.length&&<p>{translateCardText('cards.empty')}</p>}
   {currentSelectedCard&&currentCardInventory&&<div role="group" aria-label={translateCardText('cards.confirmTitle')}>
-   <p>{translateCardText('cards.confirm',{name:currentSelectedCard.nameTranslations[currentCardLocale]})}</p>
+   <p>{translateCardText(currentSelectedCard.literacyRequired===0?'cards.traceConfirm':'cards.confirm',{name:currentSelectedCard.nameTranslations[currentCardLocale]})}</p>
    <button disabled={currentActionsDisabled} onClick={()=>void executeCurrentCardRequest(prepareSkillCardUse(currentSelectedCard))}>{translateCardText('cards.confirmUse')}</button>
    <button class="secondary" disabled={currentRequestPending||currentUncertainRequest} onClick={()=>setCurrentSelectedCard(null)}>{translateCardText('cards.cancel')}</button>
   </div>}

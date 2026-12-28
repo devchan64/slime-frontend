@@ -9,6 +9,14 @@ export type StoryReadingBookmark = {current: ReadingBookmark | null};
 
 type Option = {id:string; label:string};
 export type GaramStep = {
+  traceChapter?: string;
+  traceLines?: Array<{actor?:string; text:string}>;
+  tracePlace?: string;
+  traceTravel?: boolean;
+  traceAction?: string;
+  traceSamples?: string[];
+  traceTrap?: string;
+  traceCards?: string[];
   firstEscort?:boolean;
   fieldPractice?:boolean;
   escortLearning?:boolean;

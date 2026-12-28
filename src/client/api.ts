@@ -428,6 +428,14 @@ export class Client {
     void request.finally(() => { if (this.resumeRequest===request) this.resumeRequest=null; });
     return request;
   }
+  // 회복 시각이 지나면 서버 잔액을 다시 읽는다. 이동·세션 전환 중 도착한 이전 응답은 버린다.
+  async refreshFieldPoints(before: State) {
+    if (this.state !== before) return;
+    const latest: State = await this.request(GAME_STATE_PATH);
+    if (this.state === before && latest.me.id === before.me.id && latest.generation === before.generation)
+      this.applyState(latest);
+  }
+
   accept(state: State) {
     this.applyState(state);
   }

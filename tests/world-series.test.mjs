@@ -12,15 +12,31 @@ function text(node) {
   if (Array.isArray(node)) return node.map(text).join(' ');
   return node?.props ? text(node.props.children) : '';
 }
-function display(me, locale='ko') {
+function display(me, locale='ko', children) {
   const path = `src/i18n/locales/${locale}/player.yaml`;
   const messages = parsePack(readFileSync(path, 'utf8'), path);
   const t = (key, values={}) => formatMessage(messages[key.slice('player.'.length)], values);
-  return text(WorldSeriesStatus({me, t, locale}));
+  return text(WorldSeriesStatus({me, t, locale, children}));
 }
 
-test('남은 에피소드와 이용 자격은 현재 스토리의 서버 응답을 따른다', () => {
-  const me = {achievementSeasonId:'initial', worldSeries:{seasonId:'initial', serviceStatus:'PREPARING', qualified:false, unlocked:false,
+test('스토리와 모드 미확인 상태에서는 개방 여부와 무관하게 진행도만 표시한다', () => {
+  const controls = '캐릭터와 모드 선택';
+  const me = {achievementSeasonId:'initial', worldSeries:{
+    seasonId:'initial', serviceStatus:'OPEN', qualified:true, unlocked:true, reason:null, remaining:[],
+    progress:{number:1,completed:3,total:10,percent:30}
+  }};
+  for (const playMode of ['SEASON', undefined]) {
+    assert.equal(display({playMode}, 'ko', controls), '');
+    assert.equal(display({...me, playMode, achievementSeasonId:'other'}, 'ko', controls), '');
+    const result = display({...me, playMode}, 'ko', controls);
+    assert.match(result, /가람편.*3\/10.*30%/);
+    assert.doesNotMatch(result, /오픈월드|모드 선택|모든 맵|잠김/);
+  }
+  assert.match(display({...me, playMode:'WORLD_STORY'}, 'ko', controls), /오픈월드.*캐릭터와 모드 선택/);
+});
+
+test('오픈월드 상태와 남은 에피소드는 서버 응답을 따른다', () => {
+  const me = {playMode:'WORLD_STORY', achievementSeasonId:'initial', worldSeries:{seasonId:'initial', serviceStatus:'PREPARING', qualified:false, unlocked:false,
     reason:'INCOMPLETE', remaining:[{id:'last', ko:'남은 약속', en:'The Remaining Promise'}]}};
   assert.match(display(me), /남은 에피소드 1개.*남은 약속/);
   assert.match(display(me, 'en'), /Episodes remaining: 1.*The Remaining Promise/);
@@ -31,12 +47,11 @@ test('남은 에피소드와 이용 자격은 현재 스토리의 서버 응답�
   assert.match(display({...me,worldSeries:{...me.worldSeries,progress:{...me.worldSeries.progress,number:2}}}), /캐릭터 스토리 2/);
   assert.match(display({...me,playMode:'WORLD_STORY'}), /모든 맵/);
   me.worldSeries = {seasonId:'initial', serviceStatus:'PREPARING', qualified:true, unlocked:false, reason:null, remaining:[]};
-  assert.match(display(me), /오픈월드는 준비 중입니다.*이용 자격을 얻었습니다/);
-  assert.match(display(me, 'en'), /Open World is in development.*qualified/);
+  assert.match(display(me), /오픈월드는 준비 중입니다.*오픈월드 전용 캐릭터/);
+  assert.match(display(me, 'en'), /Open World is in development.*Open World character/);
   me.worldSeries = {...me.worldSeries, serviceStatus:'OPEN', unlocked:true};
   assert.doesNotMatch(display(me), /준비 중|서비스 개방 후/);
-  assert.match(display(me), /이용 자격을 얻었습니다/);
-  assert.match(display({...me,playMode:'WORLD_STORY'}), /오픈월드 전용 캐릭터/);
+  assert.match(display(me), /오픈월드 전용 캐릭터/);
   assert.doesNotMatch(display(me), /남은 약속/);
   me.achievementSeasonId = 'second';
   assert.match(display(me), /기록을 확인할 수 없습니다/);
@@ -49,7 +64,7 @@ test('미확인 상태나 모순된 응답에서는 개방으로 표시하지 �
     {seasonId:'initial',serviceStatus:'PREPARING',qualified:true,unlocked:true,reason:null,remaining:[]}, {seasonId:'initial',unlocked:true},
     {seasonId:'initial',unlocked:true,reason:'UNVERIFIED',remaining:[]},
     {seasonId:'initial',unlocked:true,reason:null,remaining:[{}]}]) {
-    assert.match(display({achievementSeasonId:'initial',worldSeries}), /잠김/);
+    assert.match(display({playMode:'WORLD_STORY', achievementSeasonId:'initial',worldSeries}), /잠김/);
   }
 });
 

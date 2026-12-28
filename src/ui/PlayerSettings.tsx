@@ -18,7 +18,6 @@ import { PlayerIdlePortrait } from "./PlayerIdlePortrait";
 import { EquipmentPanel } from './EquipmentPanel';
 import type { Client } from '../client/api';
 import {PLAYER_GAME_MODE} from '../client/gameContract';
-import {WORLD_STORY_MODE} from '../client/worldSeriesContract';
 const PLAYER_HUNTS_TAB = 'hunts';
 const PLAYER_HUNT_TAB = {
   history: 'history',
@@ -81,9 +80,10 @@ export function PlayerSettings({ me, disabled, command, expanded = false, initia
         <div><dt>{t("player.coins")}</dt><dd>{me.coins}P</dd></div>
       </dl>
       <PlayerCitizenships currentCitizenshipSummary={me.citizenshipSummary} />
-      <WorldSeriesStatus me={me} locale={locale} t={t} />
-      {gameSessionClient && <StoryCharacterSelection key={me.id+me.playMode} client={gameSessionClient}
-        disabled={disabled || (locked && me.mode!==PLAYER_GAME_MODE.away)} world={me.playMode===WORLD_STORY_MODE} />}
+      <WorldSeriesStatus me={me} locale={locale} t={t}>
+        {gameSessionClient && <StoryCharacterSelection key={me.id} client={gameSessionClient}
+          disabled={disabled || (locked && me.mode!==PLAYER_GAME_MODE.away)} />}
+      </WorldSeriesStatus>
     </section>
     <section class="player-growth" aria-label={t("player.growth")}>
       {category !== PLAYER_EQUIPMENT_TAB && category !== PLAYER_HUNTS_TAB && <><div class="growth-heading"><div><span class="player-kicker">{t("player.direction")}</span><h3>{t("player.growth")}</h3></div>

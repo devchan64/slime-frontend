@@ -32,6 +32,7 @@ const DEVELOPER_API_PATH = {
   catalog: '/v1/developer/catalog',
   health: '/v1/developer/health',
   inventory: '/v1/developer/inventory',
+  mapRestore: '/v1/developer/map-restore',
   mapMove: '/v1/developer/map-move',
   maps: '/v1/developer/maps',
   nickname: '/v1/developer/nickname',
@@ -43,11 +44,13 @@ const DEVELOPER_API_PATH = {
 const SKILL_POINTS='SP';
 const DEVELOPER_ASSET_NAMES:DeveloperAssetName[]=['CP','SP','P'];
 
-type DeveloperMapEntry = {mapId: string; nameTranslations: {ko: string; en: string}};
+const REGION_STORY = {garam: 'garam', trace: 'trace'} as const;
+type RegionStory = typeof REGION_STORY[keyof typeof REGION_STORY];
+type DeveloperMapEntry = {storyId: RegionStory; mapId: string; nameTranslations: {ko: string; en: string}};
 
 function isValidMapCatalog(receivedMapEntries: unknown): receivedMapEntries is DeveloperMapEntry[] {
   return Array.isArray(receivedMapEntries) && receivedMapEntries.every(currentMapEntry =>
-    typeof currentMapEntry?.mapId === 'string' && typeof currentMapEntry.nameTranslations?.ko === 'string' &&
+    Object.values(REGION_STORY).includes(currentMapEntry?.storyId) && typeof currentMapEntry?.mapId === 'string' && typeof currentMapEntry.nameTranslations?.ko === 'string' &&
     typeof currentMapEntry.nameTranslations?.en === 'string');
 }
 
@@ -63,7 +66,11 @@ export function DeveloperToolsPanel({gameSessionClient,actionsAreDisabled,childr
  const selectedScene=currentStorySceneEntries.find(entry=>entry.sceneId===currentReplaySceneId);
  const supportsSeek=currentStorySceneEntries.some(entry=>entry.steps?.length);
  const storyPosition=gameSessionClient.state?.me.storyPrologue;
- const [currentMapEntries,setCurrentMapEntries]=useState<{mapId:string;nameTranslations:{ko:string;en:string}}[]>([]);
+ const [currentMapEntries,setCurrentMapEntries]=useState<DeveloperMapEntry[]>([]);
+ const [regionStory,setRegionStory]=useState<RegionStory>(REGION_STORY.garam);
+ const [traceStarter,setTraceStarter]=useState<Array<{ko:string,en:string}>>([]);
+ const [returnMap,setReturnMap]=useState('');
+ const regionMaps=currentMapEntries.filter(entry=>entry.storyId===regionStory);
  const [currentSelectedMap,setCurrentSelectedMap]=useState('');
  const [currentResetPending,setCurrentResetPending]=useState(false);
  const [canResetPlayer,setCanResetPlayer]=useState(false);
@@ -119,6 +126,10 @@ export function DeveloperToolsPanel({gameSessionClient,actionsAreDisabled,childr
   if(!matchesCurrentDeveloperSession())return;
   if (!isValidMapCatalog(currentMapCatalog.entries)) throw new Error(translateDeveloperText('app.developerInvalid'));
   setCurrentMapEntries(currentMapCatalog.entries);
+  setRegionStory(currentMapCatalog.currentStory ?? REGION_STORY.garam);
+  setCurrentSelectedMap('');
+  setTraceStarter(currentMapCatalog.traceStarterEquipment ?? []);
+  setReturnMap(currentMapCatalog.returnMap ?? '');
   try {
    const currentStorySceneCatalog=await gameSessionClient.request(DEVELOPER_API_PATH.storyScenes);
    if(!matchesCurrentDeveloperSession())return;
@@ -346,11 +357,29 @@ export function DeveloperToolsPanel({gameSessionClient,actionsAreDisabled,childr
    <fieldset disabled={actionsAreDisabled||currentResetPending||currentRequestBusy||currentRequestUncertain||!!gameSessionClient.state?.battle||!!gameSessionClient.state?.reservation||!!gameSessionClient.state?.me.partyId}>
     <legend>{translateDeveloperText('app.developerMapMove')}</legend>
     <p>{translateDeveloperText('app.developerMapMoveDescription')}</p>
+    <label>{translateDeveloperText('app.developerReviewStory')}
+     <select value={regionStory} onChange={event=>{
+      setRegionStory(event.currentTarget.value as RegionStory);
+      setCurrentSelectedMap('');
+     }}>
+      <option value={REGION_STORY.garam}>{translateDeveloperText('player.garamStory')}</option>
+      <option value={REGION_STORY.trace}>{translateDeveloperText('app.trace')}</option>
+     </select>
+    </label>
+    {regionStory===REGION_STORY.trace && traceStarter.length>0 &&
+     <p>{translateDeveloperText('app.developerTraceStarter')} {traceStarter.map(item=>item[currentDisplayLocale]).join(' · ')}</p>}
     <label>{translateDeveloperText('app.developerMapDestination')}<select value={currentSelectedMap} onChange={currentInputEvent=>setCurrentSelectedMap(currentInputEvent.currentTarget.value)}>
      <option value="">{translateDeveloperText('app.developerSelectItem')}</option>
-     {currentMapEntries.map(currentMapEntry=><option value={currentMapEntry.mapId}>{currentMapEntry.nameTranslations[currentDisplayLocale]} · {currentMapEntry.mapId}</option>)}
+     {regionMaps.map(currentMapEntry=><option value={currentMapEntry.mapId}>{currentMapEntry.nameTranslations[currentDisplayLocale]} · {currentMapEntry.mapId}</option>)}
     </select></label>
-    <button disabled={!currentSelectedMap} onClick={()=>void runDeveloperPanelAction(async()=>{await gameSessionClient.command(DEVELOPER_API_PATH.mapMove,{mapId:currentSelectedMap});window.location.hash='/world';})}>{translateDeveloperText('app.developerMapMove')}</button>
+    <button disabled={!regionMaps.some(entry=>entry.mapId===currentSelectedMap)} onClick={()=>void runDeveloperPanelAction(async()=>{
+     await gameSessionClient.command(DEVELOPER_API_PATH.mapMove,{mapId:currentSelectedMap,reviewStory:regionStory});
+     window.location.hash='/world';
+    })}>{translateDeveloperText('app.developerMapMove')}</button>
+    {returnMap && <button onClick={()=>void runDeveloperPanelAction(async()=>{
+     await gameSessionClient.command(DEVELOPER_API_PATH.mapRestore,{});
+     window.location.hash='/world';
+    })}>{translateDeveloperText('app.developerRestoreMap')} · {currentMapEntries.find(entry=>entry.mapId===returnMap)?.nameTranslations[currentDisplayLocale] ?? returnMap}</button>}
    </fieldset>
    {children}
    <details class="developer-disclosure"><summary>{translateDeveloperText('app.developerHistory')} ({currentHistoryEntries.length})</summary>

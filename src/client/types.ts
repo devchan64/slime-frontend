@@ -149,6 +149,8 @@ export type State = {
     lastPosition: Position;
     xp: number;
     coins: number;
+    regionReviewActive?: boolean;
+    traceAvailable?: boolean;
     storyScriptVersion?: number;
     storyOpening?: import('../ui/storyPresentation').StoryPresentation;
     storyProloguePending?: boolean;

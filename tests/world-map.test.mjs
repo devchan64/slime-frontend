@@ -34,3 +34,14 @@ test('순환 구간에서도 목적지까지 가장 적은 연결을 첫 이동�
   assert.deepEqual(findWorldMapRoute(nodes,'start','start'),[]);
   assert.deepEqual(findWorldMapRoute(nodes,'start','island'),[]);
 });
+
+test('달돌밭의 공유 썸네일은 발행된 마른 개울 참조만 허용한다', () => {
+  const world = createThumbnailWorldFixture();
+  const [field, town] = world.maps;
+  field.id = 'moonstone-flat';
+  town.connections[0].target = field.id;
+  field.thumbnailId = 'image.ui.world-map.dry-creek';
+  assert.equal(parseWorldMapCatalog(world)[0].thumbnailId, field.thumbnailId);
+  field.thumbnailId = 'image.ui.world-map.stonewarm';
+  assert.throws(() => parseWorldMapCatalog(world), /썸네일/);
+});

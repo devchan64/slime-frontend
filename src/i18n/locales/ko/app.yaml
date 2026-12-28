@@ -198,9 +198,12 @@ developerNameChanged: 계정 닉네임을 변경했습니다.
 developerTargetHealth: 설정할 HP
 developerSetHealth: HP 적용
 developerRestoreHealth: 체력 모두 회복
+developerReviewStory: 검수할 스토리
+developerRestoreMap: 지역 검수 종료 및 원위치 복귀
 developerMapMove: 맵 이동
 developerMapDestination: 목적지 맵
-developerMapMoveDescription: 선택한 맵의 결계탑 인접 안전 칸으로 이동합니다. 도시는 지정 시작점으로 이동합니다. 전투·조우 준비를 종료하고 파티에서 탈퇴한 뒤 사용하세요.
+developerTraceStarter: 트레이스 첫 입장 장비 (지역 검수 중에는 지급되지 않습니다)
+developerMapMoveDescription: 선택한 맵의 결계탑 인접 안전 칸으로 이동합니다. 도시는 지정 시작점으로 이동합니다. 전투·조우 준비를 종료하고 파티에서 탈퇴한 뒤 사용하세요. 첫 검수 이동 전의 맵과 좌표를 보관합니다. 복귀해도 소모한 FP와 전투 결과는 유지됩니다. 장면 변경 전에는 지역 검수를 종료하세요.
 loadingDestination: "목적지 확인"
 loadingMap: "맵 화면 준비"
 loadingConnection: "연결 준비"

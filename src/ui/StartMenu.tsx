@@ -2,11 +2,12 @@ import type {ComponentChildren} from 'preact';
 import {useState} from 'preact/hooks';
 import type {Client} from '../client/api';
 import type {State} from '../client/types';
-import {INITIAL_STORY_SEASON, STORY_MODE, WORLD_STORY_MODE} from '../client/worldSeriesContract';
+import {GAME_API_PATH} from '../client/gameContract';
+import {TRACE_SEASON, INITIAL_STORY_SEASON, STORY_MODE, WORLD_STORY_MODE} from '../client/worldSeriesContract';
 import {useTranslation} from '../i18n';
 
-const PAGE = {home: 'home', stories: 'stories', settings: 'settings', player: 'player'} as const;
-const LOCKED_STORIES = ['app.meari', 'app.saenyeok', 'app.feinn', 'app.trace', 'app.signa'] as const;
+const PAGE = {createTrace:'createTrace',home: 'home', stories: 'stories', settings: 'settings', player: 'player'} as const;
+const LOCKED_STORIES = ['app.meari', 'app.saenyeok', 'app.feinn', 'app.signa'] as const;
 
 type Props = {
   client: Client;
@@ -28,6 +29,31 @@ export function StartMenu({client, me, disabled, settings, children}: Props) {
   const [switching, setSwitching] = useState(false);
   const [failed, setFailed] = useState(false);
 
+  const [nickname,setNickname]=useState('');
+  async function chooseTrace(create=false) {
+    if (disabled || switching) return;
+    setFailed(false);
+    setSwitching(true);
+    try {
+      if (me.achievementSeasonId !== TRACE_SEASON) {
+        if (!create) {
+          const roster=await client.request(GAME_API_PATH.switchStoryCharacter);
+          if (!roster.characters.some((entry:{seasonId:string})=>entry.seasonId===TRACE_SEASON)) {
+            setPage(PAGE.createTrace);
+            return;
+          }
+        }
+        await client.switchStoryCharacter(TRACE_SEASON, STORY_MODE, create ? nickname.trim() : undefined);
+      }
+      if (client.state?.me.achievementSeasonId===TRACE_SEASON) setPage(PAGE.player);
+      else setFailed(true);
+    } catch {
+      setFailed(true);
+    } finally {
+      setSwitching(false);
+    }
+  }
+
   async function chooseGaram() {
     if (disabled || switching) return;
     setFailed(false);
@@ -48,7 +74,18 @@ export function StartMenu({client, me, disabled, settings, children}: Props) {
   }
 
   const lock = <small><span aria-hidden="true">🔒 </span>{t('app.startLocked')}</small>;
-  if (page === PAGE.player && isGaram(me)) return <>
+  if (page===PAGE.createTrace) return <main class="lobby start-menu">
+    <form class="card" onSubmit={event=>{event.preventDefault(); if(nickname.trim()) void chooseTrace(true);}}>
+      <h1>{t('app.trace')}</h1>
+      <p>{t('player.traceStart')}</p>
+      <label>{t('auth.firstNickname')}<input required maxLength={20} value={nickname}
+        onInput={event=>setNickname(event.currentTarget.value)} disabled={switching}/></label>
+      <button disabled={disabled||switching||!nickname.trim()}>{t('app.playerCreate')}</button>
+      <button type="button" class="secondary" disabled={switching} onClick={()=>{setFailed(false);setPage(PAGE.stories)}}>{t('app.back')}</button>
+      {failed && <p role="alert">{t('player.storyError')}</p>}
+    </form>
+  </main>;
+  if (page === PAGE.player && (isGaram(me)||me.achievementSeasonId===TRACE_SEASON)) return <>
     <div class="start-return"><button class="secondary" disabled={disabled}
       onClick={() => setPage(PAGE.stories)}>← {t('app.startStories')}</button></div>
     {children}
@@ -69,6 +106,9 @@ export function StartMenu({client, me, disabled, settings, children}: Props) {
           <h1>{t('app.startStories')}</h1>
           <div class="start-roster">
             <button autoFocus disabled={disabled || switching} onClick={chooseGaram}>{t('player.garamStory')}</button>
+            <button disabled={disabled||switching||!me.traceAvailable} onClick={me.traceAvailable ? ()=>chooseTrace() : undefined}>
+              {t('app.trace')}{!me.traceAvailable && lock}
+            </button>
             {LOCKED_STORIES.map(label => <button key={label} class="secondary" disabled>{t(label)}{lock}</button>)}
           </div>
           {failed && <p role="alert">{t('player.storyError')}</p>}

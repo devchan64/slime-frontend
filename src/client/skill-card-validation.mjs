@@ -3,7 +3,9 @@ import {validateTradeResultEnvelope} from './facility-trade-validation.mjs';
 
 export const SKILL_CARD_COMMAND = {purchase:'purchase', use:'use'};
 const CARD_STORAGE_KIND = 'ACCOUNT';
-const CARD_ACQUISITION_SOURCES = new Set(['purchase','event','legacy_book','developer']);
+const STORY_CARD_SOURCE='trace_story';
+const STORY_CARD_SKILLS=new Map([['monster-lore-card','monster_lore'],['scouting-card','scouting']]);
+const CARD_ACQUISITION_SOURCES = new Set([STORY_CARD_SOURCE,'purchase','event','legacy_book','developer']);
 
 export function prepareSkillCardPurchase(facilityIdentifier, selectedCatalogCard) {
   const {cardId, definitionVersion, priceP, grantsSkill} = selectedCatalogCard;
@@ -22,6 +24,7 @@ export function prepareSkillCardUse(selectedStoredCard) {
     payload:{},
     identity:{kind:SKILL_CARD_COMMAND.use, cardId:selectedStoredCard.cardId},
     grantsSkill:selectedStoredCard.grantsSkill,
+    learnedLevel:selectedStoredCard.source===STORY_CARD_SOURCE?1:0,
   };
 }
 
@@ -37,7 +40,11 @@ export function parseSkillCardInventory(currentResponseValue, {requireShopCatalo
   const currentSeenIdentifiers=new Set();
   for(const currentCardEntry of currentEntryCollection){
    requireCardResponseCondition(currentCardEntry&&typeof currentCardEntry.cardId==='string'&&SKILL_CARD_ID_PATTERN.test(currentCardEntry.cardId)
-    &&!currentSeenIdentifiers.has(currentCardEntry.cardId)&&[currentCardEntry.definitionVersion,currentCardEntry.literacyRequired].every(currentNumericValue=>Number.isSafeInteger(currentNumericValue)&&currentNumericValue>=1)
+    &&!currentSeenIdentifiers.has(currentCardEntry.cardId)&&Number.isSafeInteger(currentCardEntry.definitionVersion)&&currentCardEntry.definitionVersion>=1
+    &&(currentCardEntry.source===STORY_CARD_SOURCE
+       ? currentEntryCollection===currentResponseValue.cards && currentCardEntry.literacyRequired===0
+         && STORY_CARD_SKILLS.get(currentCardEntry.cardId)===currentCardEntry.grantsSkill
+       : Number.isSafeInteger(currentCardEntry.literacyRequired)&&currentCardEntry.literacyRequired>=1)
     &&typeof currentCardEntry.grantsSkill==='string'&&/^[a-z][a-z0-9_]*$/.test(currentCardEntry.grantsSkill)&&typeof currentCardEntry.learned==='boolean'
     &&['ko','en'].every(currentLocaleCode=>typeof currentCardEntry.nameTranslations?.[currentLocaleCode]==='string'&&currentCardEntry.nameTranslations[currentLocaleCode].trim()));
    currentSeenIdentifiers.add(currentCardEntry.cardId);
@@ -72,7 +79,7 @@ export function validateSkillCardCommandResponse(currentCommandResult,currentExp
  if(currentExpectedIdentity.kind===SKILL_CARD_COMMAND.purchase){
   requireCardResponseCondition(currentCommandReceipt.result.priceP===currentExpectedIdentity.priceP&&currentCommandReceipt.result.storage===CARD_STORAGE_KIND&&currentCommandReceipt.result.expiresAt===null);
  }else{
-  requireCardResponseCondition(currentExpectedIdentity.kind===SKILL_CARD_COMMAND.use&&currentCommandReceipt.result.level===0&&currentCommandReceipt.result.skillId===currentExpectedCommand.grantsSkill
-   &&Number.isSafeInteger(currentReturnedState.me.skills?.[currentExpectedCommand.grantsSkill])&&currentReturnedState.me.skills[currentExpectedCommand.grantsSkill]>=0);
+  requireCardResponseCondition(currentExpectedIdentity.kind===SKILL_CARD_COMMAND.use&&currentCommandReceipt.result.level===(currentExpectedCommand.learnedLevel??0)&&currentCommandReceipt.result.skillId===currentExpectedCommand.grantsSkill
+   &&Number.isSafeInteger(currentReturnedState.me.skills?.[currentExpectedCommand.grantsSkill])&&currentReturnedState.me.skills[currentExpectedCommand.grantsSkill]>=(currentExpectedCommand.learnedLevel??0));
  }
 }
