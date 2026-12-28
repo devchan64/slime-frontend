@@ -37,3 +37,26 @@ export function followParty(leader:Position, ids:string[], occupied:Position[],
   }
   return {leader,cells};
 }
+
+type Foot = {x:number; y:number};
+type FollowerFoot = Foot & {id:string};
+
+// 이동 보간이 끝난 화면 좌표에서만 간격을 벌린다. 선두의 발과 실제 이동 칸은 고정한다.
+// 방향 전환으로 두 후보가 비슷해지면 직전 쪽을 유지해 좌우 떨림을 줄인다.
+export function spreadFollowers(leader:Foot, followers:FollowerFoot[], height:number,
+  prior:ReadonlyMap<string,number>) {
+  const shifts = new Map<string,number>();
+  const placed = [leader];
+  const gap = height * 0.39;
+  for (const foot of followers) {
+    const nearby = placed.filter(other=>Math.abs(other.y-foot.y)<height);
+    const candidates = [foot.x,...nearby.flatMap(other=>[other.x-gap,other.x+gap])];
+    const previous = prior.get(foot.id) ?? 0;
+    const score = (x:number)=>Math.abs(x-foot.x)+0.45*Math.abs(x-foot.x-previous);
+    const free = candidates.filter(x=>nearby.every(other=>Math.abs(x-other.x)>=gap-1e-6));
+    const x = free.sort((a,b)=>score(a)-score(b))[0] ?? foot.x;
+    shifts.set(foot.id,x-foot.x);
+    placed.push({x,y:foot.y});
+  }
+  return {shifts, bodies:placed.map(({x,y})=>({x,halfWidth:gap/2,top:y-height,bottom:y}))};
+}

@@ -1,4 +1,4 @@
-import {followParty, type Formation} from '../terrain/storyFollowers';
+import {followParty, spreadFollowers, type Formation} from '../terrain/storyFollowers';
 import {canStep} from '../terrain/elevation';
 import {getLocale} from '../../i18n';
 import {TRACE_SEASON, SAENYEOK_SEASON} from '../../client/worldSeriesContract';
@@ -291,6 +291,25 @@ export class MainScene extends Phaser.Scene {
   private personalMarkerGraphics: {graphic: Phaser.GameObjects.Graphics; expiresAt: number}[] = [];
   private receivedStateTimestamp = 0;
   private state: State | null = null;
+  private followerShifts = new Map<string,number>();
+
+  private spaceFieldParty(now:number) {
+    const state = this.state;
+    if (!state || state.battle || !this.followers.length) {
+      this.followerShifts.clear();
+      return [];
+    }
+    const foot = (id:string,cell:Position) => {
+      const point = this.calculateActorPlacement(cell);
+      const offset = this.fieldMotion.offset(id,now);
+      return {id,x:point.x+offset.x,y:point.y+offset.y};
+    };
+    const leader = foot(FIELD_TARGET_PREFIX.member+state.me.id,state.me.position);
+    const layout = spreadFollowers(leader,this.followers.map(f=>foot(f.id,f.cell)),HUMAN_HEIGHT,this.followerShifts);
+    this.followerShifts = layout.shifts;
+    return layout.bodies;
+  }
+
   private partyFormation?: Formation;
   private followers: {id:string; actor:string; cell:Position; label:string}[] = [];
 
@@ -305,6 +324,7 @@ export class MainScene extends Phaser.Scene {
     }
     const sameMap = this.state?.map.id === s.map.id && this.state.location.id === s.location.id
       && this.state.generation === s.generation && this.state.epoch === s.epoch && this.state.me.id === s.me.id;
+    if (!sameMap) this.followerShifts.clear();
     const occupied = [...s.map.blocked, ...s.members.map(m=>m.position),
       ...s.monsters.filter(m=>m.state!==MONSTER_COOLDOWN_STATE).map(m=>m.position)];
     this.partyFormation = followParty(s.me.position, party.map(m=>m.id), occupied,
@@ -721,6 +741,7 @@ export class MainScene extends Phaser.Scene {
     const now=performance.now();
     if (this.targetGlow?.scene) this.targetGlow.setAlpha(0.65 + 0.35 * Math.sin(now / 220));
     // 턴 순번도 캐릭터를 피해 옮겨진 실제 X 위치를 기준으로 배치한다.
+    const fieldBodies = this.spaceFieldParty(now);
     const bodies = this.battleBodies(now);
     const blockedMarks = this.placeBlockedMarks(bodies);
     const plaqueBodies = bodies.map(body => ({...body, halfWidth:body.halfWidth*1.6}));
@@ -768,11 +789,11 @@ export class MainScene extends Phaser.Scene {
         }
       }
       if (item.object.getData("fieldCombatIndicator")) animateFieldCombatIndicator(item.object, now);
-      item.object.setPosition(item.x + offset.x, item.y + offset.y);
+      item.object.setPosition(item.x + offset.x + (this.followerShifts.get(item.key) ?? 0), item.y + offset.y);
       if (item.object.getData("activeTurnRing")) item.object.setAlpha(0.89+0.05*Math.cos(now*Math.PI/1450));
       if (item.object.getData("playerNameLabel")) {
         item.object.setScale(pixel);
-        if (this.state?.battle) labels.push(item.object);
+        if (this.state?.battle || this.followerShifts.has(item.key)) labels.push(item.object);
       }
       const leader = item.object.getData(PLAQUE_LEADER) as Phaser.GameObjects.Graphics | undefined;
       if (leader) {
@@ -808,18 +829,20 @@ export class MainScene extends Phaser.Scene {
       const obstacles:Obstacle[]=placed.map(badge=>({
         x:badge.x,halfWidth:badge.halfWidth,top:badge.y-PLAQUE_HEIGHT*pixel,bottom:badge.y,
       }));
-      obstacles.push(...plaqueBodies);
+      obstacles.push(...plaqueBodies,...fieldBodies);
       for (const mark of blockedMarks) obstacles.push({
         x:mark.x,halfWidth:this.currentTileDimensions.width*BLOCKED_OVERLAY.markScale,
         top:mark.y-this.currentTileDimensions.height*BLOCKED_OVERLAY.markScale,
         bottom:mark.y+this.currentTileDimensions.height*BLOCKED_OVERLAY.markScale,
       });
       for (const label of labels) {
-        const box=placeBattleName({x:label.x,y:label.y,width:label.displayWidth,height:label.displayHeight},
+        const fieldLabel = !this.state?.battle;
+        const anchorY = fieldLabel ? label.y-label.displayHeight-6*pixel : label.y;
+        const box=placeBattleName({x:label.x,y:anchorY,width:label.displayWidth,height:label.displayHeight},
           obstacles,view,3*pixel);
         label.setVisible(!!box);
         if (box) {
-          label.setPosition(box.x,box.top);
+          label.setPosition(box.x,fieldLabel ? box.bottom : box.top);
           obstacles.push(box);
         }
       }

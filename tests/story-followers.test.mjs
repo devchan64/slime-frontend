@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 
 const source = await build({entryPoints:['src/game/terrain/storyFollowers.ts'],write:false,format:'esm'});
-const {followParty} = await import('data:text/javascript;base64,'+Buffer.from(source.outputFiles[0].contents).toString('base64'));
+const {followParty,spreadFollowers} = await import('data:text/javascript;base64,'+Buffer.from(source.outputFiles[0].contents).toString('base64'));
 const pos=(column,row)=>({column,row});
 const ids=['guard','scout'];
 const open=()=>true;
@@ -23,4 +23,31 @@ test('통행 금지 경계와 점유 칸을 피하고 공간이 없을 때 중�
   const next=followParty(pos(1,1),ids,[pos(0,1)],corridor,first);
   assert.deepEqual([...next.cells.values()],[pos(2,1),pos(3,1)]);
   assert.equal(followParty(pos(1,1),ids,[],()=>false,next).cells.size,0);
+});
+
+const placement = await build({entryPoints:['src/game/battle/namePlacement.ts'],write:false,format:'esm'});
+const {placeBattleName} = await import('data:text/javascript;base64,'+Buffer.from(placement.outputFiles[0].contents).toString('base64'));
+
+test('회전과 이동 중 투영 좌표가 교차해도 몸과 이름표는 겹치지 않는다',()=>{
+  let prior=new Map();
+  const view={left:0,top:0,right:400,bottom:400};
+  for(let x=-40;x<=40;x++){
+    const feet=[{id:'a',x:200+x,y:180},{id:'b',x:200-x,y:215}];
+    const {bodies,shifts}=spreadFollowers({x:200,y:200},feet,80,prior);
+    prior=shifts;
+    const obstacles=[...bodies];
+    for(const body of bodies.slice(1)){
+      const label=placeBattleName({x:body.x,y:body.top-22,width:36,height:16},obstacles,view,3);
+      assert.ok(label);
+      obstacles.push(label);
+    }
+    for(const [i,a] of obstacles.entries())for(const b of obstacles.slice(i+1)){
+      assert.ok(a.bottom<=b.top || b.bottom<=a.top || Math.abs(a.x-b.x)+1e-6>=a.halfWidth+b.halfWidth);
+    }
+  }
+});
+
+test('이미 떨어진 동행자는 본래 발 위치로 복귀한다',()=>{
+  const {shifts}=spreadFollowers({x:0,y:0},[{id:'a',x:40,y:20},{id:'b',x:0,y:90}],80,new Map([['a',32]]));
+  assert.deepEqual([...shifts.values()],[0,0]);
 });
