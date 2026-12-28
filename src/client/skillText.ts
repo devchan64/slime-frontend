@@ -25,6 +25,14 @@ export type SkillActionProgression = {
   effect?: SkillEffect;
   minimumRange?: number; maximumRange?: number; drainBasisPoints?: number; requiresFeedingAnatomy?: boolean;
 };
+
+// 흘리기처럼 레벨당 만분율이 소수인 경우 서버와 같이 누적 후 한 번만 내린다.
+export function trainedActionPower(currentActionDefinition: SkillActionProgression, currentSkillLevel: number) {
+  const trainedLevelCount = Math.max(0, currentSkillLevel - currentActionDefinition.requiredLevel);
+  return Math.floor(Math.min(currentActionDefinition.powerCapBasisPoints ?? Infinity,
+    currentActionDefinition.powerBasisPoints + trainedLevelCount * (currentActionDefinition.growthBasisPoints ?? 0)));
+}
+
 const LEGACY_GAP_THRUST = 'longsword_gap_thrust';
 const LEGACY_THRUST_DEFENSE_RATE = 5000;
 const FULL_DEFENSE_BASIS_POINTS = 10000;

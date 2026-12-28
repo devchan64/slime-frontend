@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { build } from 'esbuild';
 const { outputFiles } = await build({entryPoints:['src/client/skillText.ts'],bundle:true,write:false,format:'esm',platform:'node'});
-const { localizedSkill, skillDefenseModifier } = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
+const { localizedSkill, skillDefenseModifier, trainedActionPower } = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
 const base = {id:'new_skill',name:'새 스킬',description:'설명',icon:'◇'};
 test('새 스킬도 서버 번역을 선택하며 이전 정의는 원문을 보존한다', () => {
  const definition = {...base,translations:{ko:{name:'새 스킬',description:'설명'},en:{name:'New skill',description:'Description'}}};
@@ -69,4 +69,10 @@ test('신체활동과 롱소드의 자기 방어 및 반격을 포함해 스킬 
       {...parry, minimumRange:0, maximumRange:0}, {...guard, effect:'physical_damage'}]) {
     assert.throws(() => localizedSkill({...base, actions:[action]}, 'ko'), /스킬 효과 정의/);
   }
+});
+
+test('흘리기 위력은 성장량을 누적하고 만분율 미만을 버린다', () => {
+  const parry = {requiredLevel:6, powerBasisPoints:6750, growthBasisPoints:67.5};
+  assert.deepEqual([5, 6, 7, 8, 16].map(level => trainedActionPower(parry, level)),
+    [6750, 6750, 6817, 6885, 7425]);
 });

@@ -1,4 +1,4 @@
-import {SKILL_EFFECT_TYPE, escortMessages, skillDefenseModifier, type EscortEffect, type SkillActionProgression as SkillActionDefinition} from '../client/skillText';
+import {SKILL_EFFECT_TYPE, escortMessages, skillDefenseModifier, trainedActionPower, type EscortEffect, type SkillActionProgression as SkillActionDefinition} from '../client/skillText';
 import {useTranslation} from '../i18n';
 import {ATTACK_SKILL_ID} from '../client/gameContract';
 export function SkillDefenseNotice({currentSkillAction}: {
@@ -9,12 +9,6 @@ export function SkillDefenseNotice({currentSkillAction}: {
   return currentDefenseModifier
     ? <p>{translateDefenseMessage(currentDefenseModifier.message, {percent: currentDefenseModifier.percent})}</p>
     : null;
-}
-
-function trainedActionPower(currentActionDefinition: SkillActionDefinition, currentSkillLevel: number) {
-  const trainedLevelCount = Math.max(0, currentSkillLevel - currentActionDefinition.requiredLevel);
-  return Math.min(currentActionDefinition.powerCapBasisPoints ?? Infinity,
-    currentActionDefinition.powerBasisPoints + trainedLevelCount * (currentActionDefinition.growthBasisPoints ?? 0));
 }
 
 export function SkillActionProgression({currentSkillActions,currentSkillLevel}:{
