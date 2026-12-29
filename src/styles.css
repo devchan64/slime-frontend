@@ -1004,7 +1004,7 @@ body.battle-preview-shell .preview-hud { display: contents; }
 .battle-help-card .battle-help-content { padding: 0; }
 .battle-help-card .terrain-legend { justify-content: flex-start; padding: 8px 0; background: transparent; }
 .battle-help-card .units { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 6px; }
-.battle-help-card .unit-row { width: 100%; margin: 0; text-align: left; justify-content: space-between; }
+.battle-help-card .unit-row { width: 100%; min-height: var(--touch-size); margin: 0; text-align: left; justify-content: space-between; }
 .battle-help-card .battle-portrait { width: 48px; height: 56px; flex: 0 0 48px; }
 .battle-help-card .battle-log { padding-left: 20px; }
 .battle-help-card .battle-log li { padding: 6px 0; line-height: 1.5; border-bottom: 1px solid #35515a66; }
@@ -1053,6 +1053,7 @@ body.battle-preview-shell .preview-hud { display: contents; }
 .skill-loadout { margin: 12px 0; padding: 12px; border: 1px solid var(--border); border-radius: var(--ui-radius-panel); }
 .skill-loadout h4 { margin: 0; }
 .skill-loadout p, .battle-skill-selection p { font-size: var(--ui-font-label); }
+.skill-loadout p { word-break: keep-all; overflow-wrap: anywhere; text-wrap: pretty; }
 .skill-loadout-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(140px, 100%), 1fr)); gap: 8px; }
 .skill-loadout-options label { display: flex; align-items: center; gap: 8px; min-height: 44px; }
 .skill-loadout-options input { width: auto; margin: 0; }
@@ -2232,3 +2233,16 @@ label > input:is([type="checkbox"], [type="radio"]) { width: auto; min-height: 0
   display: block; width: 100%; margin-top: 8px; border-radius: 8px;
   background: linear-gradient(#07192852, #07192852), center / cover no-repeat url("../../slime-assets/assets/ui/story/starwell-eagle-eye-main.png");
 }
+
+.skill-loadout > header, .skill-loadout > footer { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.skill-loadout > header { height: auto; min-height: 0; padding: 0 0 8px; justify-content: space-between; }
+.skill-loadout > header strong, .skill-loadout .action-defaults { color: var(--brand-primary); }
+.skill-loadout > footer { justify-content: flex-end; margin-top: 12px; }
+.action-slots { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 4px; }
+.action-slots span, .action-number { display: grid; place-items: center; min-height: 30px; border: 1px dashed var(--border); border-radius: 6px; color: var(--ui-text-muted); font-variant-numeric: tabular-nums; }
+.action-slots .filled, .action-choices [aria-pressed="true"] .action-number { background: var(--brand-primary); color: #09252a; border-style: solid; }
+.action-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); gap: 8px; }
+.action-choices button.secondary { margin: 0; display: grid; grid-template-columns: 32px 1fr auto; gap: 10px; align-items: center; text-align: start; padding: 10px; overflow-wrap: anywhere; }
+.action-choices button[aria-pressed="true"] { border-color: var(--brand-primary); background: #193c3b; }
+.action-choices small { display: block; color: var(--ui-text-muted); margin-top: 3px; }
+@media (max-width: 400px) { .action-slots { grid-template-columns: repeat(5, minmax(0, 1fr)); } }

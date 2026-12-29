@@ -109,7 +109,7 @@ apPreview: '소모 {cost} AP · 실행 후 {remaining} AP'
 
 skills: "스킬"
 skillSelection: "스킬 선택"
-noSlottedSkills: "플레이어 설정에서 전투 스킬을 지정하세요."
+noSlottedSkills: "플레이어 설정에서 전투 액션을 장착하세요."
 skillPreviewOnly: "실행 가능한 액션이 없습니다. 해금 레벨·전투 슬롯·장비 조건을 확인하세요."
 
 idleTurnNotice: "5초 동안 입력이 없습니다. 행동을 마쳤다면 턴 종료를 눌러 주세요."
@@ -117,7 +117,7 @@ idleTurnNotice: "5초 동안 입력이 없습니다. 행동을 마쳤다면 턴 
 noLoot: "획득한 전리품이 없습니다."
 
 basicAttackSkillHelp: "신체활동에 포함된 일반 공격입니다. 대상을 선택하고 확인하면 실행합니다."
-selectSkillHelp: "스킬을 선택해 설명과 사용 가능한 행동을 확인하세요."
+selectSkillHelp: "사용할 액션을 선택하세요."
 terrainApPreview: "기본 {base} AP · 예상 {expected} AP · 최대 {max} AP. 남은 AP가 다음 칸의 기본 비용보다 적으면 이동이 멈춥니다."
 terrainMovementStopped: "AP 부족으로 경로 중단"
 

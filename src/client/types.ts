@@ -235,6 +235,8 @@ export type State = {
     skillGrowthBaselines?: Record<string, number>;
     growthQuotes?: {attributes: PlayerGrowthQuote; skills: Record<string, PlayerGrowthQuote>};
     battleSkillLoadout?: string[];
+    battleActionLoadout?: string[];
+    availableBattleActionIds?: string[];
     battleSkillSlotLimit?: number;
     skillDefinitions?: Record<string, SkillDefinition>;
     attributes: Record<"body" | "intellect" | "spirit", number>;

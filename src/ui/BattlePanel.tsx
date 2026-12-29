@@ -130,6 +130,7 @@ export function BattlePanel({ brokenLongsword, me, battle, actor, selected, disa
   const showAttackOptions = availableAttackOptions.some(currentAttackOption => currentAttackOption.actionId !== null);
   const menuSkillIdentifiers = (me.battleSkillLoadout ?? []).filter(currentSkillId => !LONGSWORD_SKILL_IDS.includes(currentSkillId) &&
     (currentSkillId !== PHYSICAL_ACTIVITY_SKILL || currentOwnedUnit?.basicAttackAvailable !== false));
+  const actionSlots = me.battleActionLoadout;
   const [selectedSkill, setSelectedSkill] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
   useEffect(() => { setConfirming(false); setSurrenderDialogOpen(false); }, [battle.id, battle.turnId, battle.version, battle.status]);
@@ -181,10 +182,11 @@ export function BattlePanel({ brokenLongsword, me, battle, actor, selected, disa
   const currentGuardIdentifier = battle.tactics.guardActionId;
   const guardSkillLabel = currentGuardIdentifier === ATTACK_SKILL_ID.longswordGuard
     ? t('battle.swordGuard') : t('battle.bodyGuard');
+  const guardEffect = t('battle.guardSkillPower', {...guardCostValues, percent: (battle.tactics.guardReduction ?? 0) / 100});
   const guardSkillSummary = currentGuardIdentifier
-    ? guardSkillLabel + ' · ' + t('battle.guardSkillPower', {...guardCostValues, percent:(battle.tactics.guardReduction ?? 0)/100})
+    ? guardSkillLabel + ' · ' + guardEffect
     : t('battle.noGuardSkill');
-  const endTurnSummary = battle.tactics.skillDefense ? guardSkillSummary + ' · ' + t('battle.endNoGuard') : currentActionCosts.canGuard
+  const endTurnSummary = battle.tactics.skillDefense ? guardSkillSummary : currentActionCosts.canGuard
     ? t('battle.turnEndChoice', guardCostValues)
     : t('battle.guardEndUnavailable', guardCostValues);
   const own = !currentAutomaticEnabled && battle.tactics.canAct && current?.id === actor;
@@ -278,7 +280,7 @@ export function BattlePanel({ brokenLongsword, me, battle, actor, selected, disa
       {t('battle.nextSwing', {name: unit.name, cells: (unit.dangerCells ?? []).map(cell => `(${cell.column}, ${cell.row})`).join(' · ')})}
     </p>)}
     {player?.healthRecoveryPending && <p class="battle-action-hint" role="status">{t("battle.recoveryPending")}</p>}
-    <p id={!own || apExhausted ? "battle-attack-reason" : undefined} class={`battle-action-hint${apExhausted ? " battle-ap-exhausted" : ""}`} role="status" aria-live="polite">{automaticAllyTurn ? t('battle.automaticAllyTurn', {name: current.name}) : currentAutomaticEnabled ? t('battle.automaticActiveHelp') : apExhausted ? t("battle.apExhausted") : !own ? t('battle.waitFor',{name:current?.name ?? t('battle.participant')}) : skillsOpen ? t('battle.selectSkillHelp') : mode === BATTLE_ACTION_TYPE.move ? t('battle.moveHint') : mode === BATTLE_ACTION_TYPE.attack ? t(showAttackOptions ? 'battle.attackActionHint' : 'battle.attackHint') : t('battle.endHint')}</p>
+    <p id={!own || apExhausted ? "battle-attack-reason" : undefined} class={`battle-action-hint${apExhausted ? " battle-ap-exhausted" : ""}`} role="status" aria-live="polite">{automaticAllyTurn ? t('battle.automaticAllyTurn', {name: current.name}) : currentAutomaticEnabled ? t('battle.automaticActiveHelp') : apExhausted ? t("battle.apExhausted") : !own ? t('battle.waitFor',{name:current?.name ?? t('battle.participant')}) : skillsOpen ? t(menuSkillIdentifiers.length ? 'battle.selectSkillHelp' : 'battle.noSlottedSkills') : mode === BATTLE_ACTION_TYPE.move ? t('battle.moveHint') : mode === BATTLE_ACTION_TYPE.attack ? t(showAttackOptions ? 'battle.attackActionHint' : 'battle.attackHint') : t('battle.endHint')}</p>
     {own && !skillsOpen && mode === BATTLE_ACTION_TYPE.move && move && <div class="battle-move-choice">
       <span role="status">{t(movementStopsEarly ? 'battle.requestedCell' : 'battle.destinationCell',{column:move.position.column,row:move.position.row})}{currentMoveCostLabel}</span>
       <span>{moveTargetSummary}</span>
@@ -314,20 +316,19 @@ export function BattlePanel({ brokenLongsword, me, battle, actor, selected, disa
       <p class="battle-action-hint" role="status">{parry.name} · {t(skillBlockerMessage(parry.unavailableReason))}</p>}
     {own && attackMessage && !apExhausted && <p class="battle-action-hint" id="battle-attack-reason" role="status">{t('battle.attack')} · {attackMessage}</p>}
     {skillsOpen && <section id="battle-skill-selection" class="battle-skill-selection" aria-label={t("battle.skillSelection")}>
-      <div class="skill-loadout-options">{menuSkillIdentifiers.map((id, index) => {
+      {!actionSlots && <div class="skill-loadout-options">{menuSkillIdentifiers.map((id, index) => {
         const definition = me.skillDefinitions?.[id];
         if (!definition) throw new Error(`등록된 스킬 정의가 없습니다: ${id}`);
         const skill = localizedSkill(definition, locale);
         return <button class="secondary" aria-pressed={selectedSkill === id} key={id} disabled={disabled || !own}
           onClick={() => setSelectedSkill(id)}>{index + 1}. {skill.name} · Lv. {me.skills[id]}</button>;
-      })}</div>
-      {!menuSkillIdentifiers.length && <p>{t("battle.noSlottedSkills")}</p>}
+      })}</div>}
       {selectedSkill && menuSkillIdentifiers.includes(selectedSkill) && <p>{localizedSkill(me.skillDefinitions![selectedSkill], locale).description}</p>}
       {slottedSkill === PHYSICAL_ACTIVITY_SKILL ? <>
         <p role="status">{t("battle.basicAttackSkillHelp")}</p>
         <button disabled={disabled || !skillAction} onClick={() => { if (skillAction) chooseMode(skillAction); }}>{t("battle.attack")}</button>
       </> : <BattleSkillActionPanel selectedActionIdentifier={selectedActionIdentifier} setSelectedActionIdentifier={setSelectedActionIdentifier} key={`${battle.id}:${battle.version}:${slottedSkill}`} currentBattleState={battle}
-        selectedSkillIdentifier={slottedSkill} selectedTargetPosition={selected} currentActionsDisabled={disabled || !own}
+        actionSlots={actionSlots} selectedSkillIdentifier={slottedSkill} selectedTargetPosition={selected} currentActionsDisabled={disabled || !own}
         selectTargetPosition={select} executeSkillCommand={execute} /> }
     </section>}
     {!skillsOpen && mode === BATTLE_ACTION_TYPE.attack && <section class="attack-targets" aria-label={t('battle.targetSelection')}>
@@ -461,7 +462,9 @@ export function BattlePanel({ brokenLongsword, me, battle, actor, selected, disa
       : apBattle ? endTurnSummary : battle.acted ? t('battle.endNoGuard') : t('battle.endWithGuard')}
     confirmButtonLabel={apBattle && mode === BATTLE_ACTION_TYPE.endTurn ? t('battle.plainEndTurn') : undefined}
     alternateButtonLabel={currentGuardIdentifier ? guardSkillLabel : t('battle.guardEndTurn', guardCostValues)}
-    alternateActionDetail={currentActionCosts.canGuard ? t('battle.guardEndDetail') : t('battle.guardEndDisabledDetail', guardCostValues)}
+    alternateActionDetail={!currentActionCosts.canGuard ? t('battle.guardEndDisabledDetail', guardCostValues)
+      : currentGuardIdentifier ? guardEffect
+      : t('battle.guardEndDetail')}
     alternateActionDisabled={!currentActionCosts.canGuard}
     alternateConfirmAction={apBattle && mode === BATTLE_ACTION_TYPE.endTurn && (!battle.tactics.skillDefense || currentGuardIdentifier) ? () => {
       setConfirming(false);
@@ -477,7 +480,8 @@ export function BattlePanel({ brokenLongsword, me, battle, actor, selected, disa
   </>;
 }
 
-function BattleSkillActionPanel({selectedActionIdentifier, setSelectedActionIdentifier, currentBattleState, selectedSkillIdentifier, selectedTargetPosition, currentActionsDisabled, selectTargetPosition, executeSkillCommand}: {
+function BattleSkillActionPanel({actionSlots, selectedActionIdentifier, setSelectedActionIdentifier, currentBattleState, selectedSkillIdentifier, selectedTargetPosition, currentActionsDisabled, selectTargetPosition, executeSkillCommand}: {
+  actionSlots?: string[];
   selectedActionIdentifier: string | null; setSelectedActionIdentifier: (id: string) => void;
   currentBattleState: Battle; selectedSkillIdentifier: string | null; selectedTargetPosition: Position | null; currentActionsDisabled: boolean;
   selectTargetPosition: (selectedTargetPosition: Position | null) => void;
@@ -486,7 +490,10 @@ function BattleSkillActionPanel({selectedActionIdentifier, setSelectedActionIden
   const {t} = useTranslation();
 
   const [skillConfirmationVisible, setSkillConfirmationVisible] = useState(false);
-  const currentSkillActions = (currentBattleState.tactics.skillActions ?? []).filter(currentActionEntry => currentActionEntry.skillId === selectedSkillIdentifier);
+  const options = currentBattleState.tactics.skillActions ?? [];
+  const currentSkillActions = actionSlots
+    ? actionSlots.flatMap(id => options.filter(action => action.actionId === id && !LONGSWORD_SKILL_IDS.includes(action.skillId)))
+    : options.filter(action => action.skillId === selectedSkillIdentifier);
   const skillPreview = (entry: typeof currentSkillActions[number]['targets'][number]) => {
     const recipient = currentBattleState.units.find(unit => unit.id === entry.actualTargetId);
     return (recipient ? t('battle.interceptedBy',{name:recipient.name}) + ' · ' : '') + formatSkillEffectPreview(entry,t);
@@ -496,7 +503,7 @@ function BattleSkillActionPanel({selectedActionIdentifier, setSelectedActionIden
   const selectedTargetPreview = selectedActionEntry?.targets.find(currentTargetEntry => currentTargetEntry.targetId === selectedTargetUnit?.id);
   const currentActingUnit = currentBattleState.units.find(currentUnitEntry => currentUnitEntry.id === currentBattleState.order[currentBattleState.index]);
   return <>
-    {!currentSkillActions.length && <p role="status">{t(selectedSkillIdentifier ? 'battle.skillPreviewOnly' : 'battle.selectSkillHelp')}</p>}
+    {selectedSkillIdentifier && !currentSkillActions.length && <p role="status">{t('battle.skillPreviewOnly')}</p>}
     <div class="skill-loadout-options">{currentSkillActions.map(currentActionEntry => <button class="secondary" key={currentActionEntry.actionId}
       disabled={currentActionsDisabled || !currentActionEntry.targets.length} aria-pressed={selectedActionIdentifier === currentActionEntry.actionId}
       title={!currentActionEntry.targets.length ? t(skillBlockerMessage(currentActionEntry.unavailableReason)) : undefined}

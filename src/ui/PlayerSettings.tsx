@@ -1,3 +1,4 @@
+import {BattleActionLoadout} from './BattleActionLoadout';
 import {ATTRIBUTE_GROWTH_CATEGORY, SKILL_GROWTH_CATEGORY} from './growthCost';
 import {canUseCostumes} from '../client/costumeAccess';
 import {protagonistName} from '../client/protagonist';
@@ -106,18 +107,9 @@ export function PlayerSettings({ me, disabled, command, expanded = false, initia
       </div> : category === PLAYER_EQUIPMENT_TAB && gameSessionClient ? <EquipmentPanel key={`${me.id}:${gameSessionClient.tokens?.user_id}:${gameSessionClient.state?.generation}:${gameSessionClient.state?.epoch}`} gameSessionClient={gameSessionClient}
         actionsAreDisabled={disabled || !!me.battleId || !['LOBBY','FIELD','AWAY'].includes(me.mode)} playerStateVersion={me.version} /> : <>
       <p class="growth-help">{category === SKILL_GROWTH_CATEGORY && t("player.skillList")}</p>
-      {category === SKILL_GROWTH_CATEGORY && me.battleSkillSlotLimit !== undefined && <section class="skill-loadout" aria-label={t("player.battleSlots")}>
-        <h4>{t("player.battleSlots")} · {(me.battleSkillLoadout ?? []).length}/{me.battleSkillSlotLimit}</h4>
-        <p>{t("player.battleSlotsHelp")}</p>
-        <div class="skill-loadout-options">{entries.map(({id, name}) => {
-          const loadout = me.battleSkillLoadout ?? [];
-          const index = loadout.indexOf(id);
-          return <label key={id}><input type="checkbox" checked={index >= 0}
-            disabled={disabled || locked || (index < 0 && loadout.length >= me.battleSkillSlotLimit!)}
-            onChange={() => command("/v2/players/me/skill-loadout", {skills: index >= 0 ? loadout.filter(key => key !== id) : [...loadout, id]})} />
-            <span>{index >= 0 ? `${index + 1}. ` : ""}{name} · Lv. {me.skills[id]}</span></label>;
-        })}</div>
-      </section>}
+      {category === SKILL_GROWTH_CATEGORY && me.battleSkillSlotLimit !== undefined &&
+        <BattleActionLoadout key={JSON.stringify([me.id, me.battleActionLoadout, me.battleSkillLoadout])}
+          me={me} disabled={disabled || locked} command={command} limit={me.battleSkillSlotLimit} />}
       {category === ATTRIBUTE_GROWTH_CATEGORY && <p class="growth-help">{t("player.nextCost", { category: t("player.attributes"), count: attributeGrowth.count, cost: attributeGrowth.label, currency })}</p>}
       <div class="attribute-list">{entries.map(({ id, name, icon, description }) => {
         const level = levels[id];

@@ -1,3 +1,4 @@
+import {battleLoadout} from '../client/battleLoadout';
 import {PLAYER_RECORD_PATHS} from '../client/player-record-paths.mjs';
 import {useLayoutEffect, useRef, useState} from 'preact/hooks';
 import {useTranslation} from '../i18n';
@@ -32,9 +33,7 @@ export function AutomaticBattlePatternPanel({currentPlayerState, currentActionsD
     (conditionSelect ?? addRuleButton.current)?.focus();
     pendingRuleFocus.current = null;
   }, [currentPatternRules]);
-  const currentAvailableActions = (currentPlayerState.battleSkillLoadout ?? []).flatMap(currentSkillIdentifier =>
-    (currentPlayerState.skillDefinitions?.[currentSkillIdentifier]?.actions ?? []).filter(currentActionRecord =>
-      (currentPlayerState.skills[currentSkillIdentifier] ?? 0) >= currentActionRecord.requiredLevel));
+  const {equipped: currentAvailableActions} = battleLoadout(currentPlayerState);
   const currentInvalidRules = currentPatternRules.some(currentRuleRecord =>
     (currentRuleRecord.condition !== UNCONDITIONAL_PATTERN_RULE && (!Number.isInteger(currentRuleRecord.hpPercent) || currentRuleRecord.hpPercent! < 1 || currentRuleRecord.hpPercent! > 100)) ||
     (currentRuleRecord.action === BATTLE_ACTION_TYPE.skill && !currentAvailableActions.some(currentActionRecord => currentActionRecord.actionId === currentRuleRecord.actionId)));

@@ -44,8 +44,16 @@ intellectDescription: "The foundation for understanding and judgment"
 spiritName: "Spirit"
 spiritDescription: "The foundation for spiritual activity"
 
-battleSlots: "Battle skill slots"
-battleSlotsHelp: "Choose skills for the battle list. Selection order is saved. Level 0 has no effect."
+battleSlots: "Battle actions"
+battleSlotsHelp: "Choose actions in order, then save your loadout."
+freeActions: "Basic attack and physical guard use no slots."
+noActions: "No actions available yet. Check the skill requirements below."
+removeUnavailableActions: "Remove unavailable actions"
+reduceActions: "Your previous actions exceed the limit. Remove actions to fit the available slots."
+slotAction: "Equip"
+unslotAction: "Remove"
+undoActions: "Cancel changes"
+saveActions: "Save loadout"
 
 
 actionUnlockLevel: "Unlocks at level {level}"
