@@ -141,9 +141,10 @@ export function CharacterStoryStepPanel({onReadLine, commandPending=false, count
   const showInspectionSummary = inspecting && inspectionIsComplete;
   const remaining = Object.keys(frame.options ?? {}).length;
   const showInspectionProgress = inspecting && !inspectionIsComplete && remaining > 0;
-  const question = showInspectionProgress
-    ? t('journal.inspectionProgress', {completed:orderedFindingIds.length, remaining})
-    : undefined;
+  const question = commandPending && remaining > 0 ? t('app.commandBusy')
+    : showInspectionProgress
+      ? t('journal.inspectionProgress', {completed:orderedFindingIds.length, remaining})
+      : undefined;
   const singleFindingLabel = showInspectionSummary && orderedFindingIds.length === 1
     ? step.targets?.find(target => target.id === orderedFindingIds[0])?.label : undefined;
   const findingsPanel = orderedFindingIds.length > 0 && <section class="story-inspection">

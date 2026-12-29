@@ -705,6 +705,10 @@ test('공개 가람편의 현재 화면은 대사, 인물, 장면 삽화와 선�
   assert.equal(findStoryNode(summary,node=>node.type==='dd').props.children,'일행 합류');
   assert.match(JSON.stringify(summary),/journal.garamContinueHint/);
   assert.equal(JSON.stringify(completeScenePanel.props.children).match(/일행 합류/g).length,1);
+  const choice={status:'WAIT_CHOICE',op:'choice',options:[{id:'first',label:'먼저 받을 몫'},{id:'last',label:'남겨 둘 몫'}]};
+  const pendingChoice=render(choice,false,{disabled:true,commandPending:true});
+  assert.equal(pendingChoice.props.currentStoryScreen.question,'app.commandBusy');
+  assert.notEqual(render(choice,false,{disabled:true}).props.currentStoryScreen.question,'app.commandBusy');
   const closingStep={status:'WAIT_EVENT',op:'complete',action:'CONFIRM'};
   const pendingSummary=render(closingStep,false,{disabled:true,commandPending:true});
   assert.ok(findStoryNode(pendingSummary,node=>node.props?.role==='status' && node.props.children==='app.commandBusy'));

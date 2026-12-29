@@ -278,7 +278,7 @@ export function StoryScreenPlayer({
         onClick={() => onStoryAction('SKIP_DIALOGUE')}>{translateStoryText('journal.skipDialogue')}</button>}
     </div>
     {orderedChoiceKeys.length > 0 && <>
-      <h4 ref={storyQuestionHeading} tabIndex={-1} autoFocus>{currentStoryScreen.question ?? translateStoryText('journal.chooseAction')}</h4>
+      <h4 ref={storyQuestionHeading} tabIndex={-1} autoFocus aria-live="polite">{currentStoryScreen.question ?? translateStoryText('journal.chooseAction')}</h4>
       <div class="story-screen-choices">{orderedChoiceKeys.map(storyChoiceKey =>
         <button key={storyChoiceKey} disabled={actionsAreDisabled}
           onClick={() => onStoryAction(storyChoiceKey)}>{currentScreenChoices[storyChoiceKey]}</button>)}</div>
