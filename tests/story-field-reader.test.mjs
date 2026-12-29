@@ -39,3 +39,36 @@ test('가람과 필드 대본은 같은 화면 구조와 재생기를 사용한�
   assert.match(field,/return <StoryScreenPlayer/);
   assert.doesNotMatch(panel+field,/field-script|field-reader/);
 });
+
+test('조사 기술명은 질문 앞에 표시하고 보기와 명령 ID는 보존한다',()=>{
+  const inquiryStoryScreen=fieldStoryScreen({
+    inquirySkill:'관측',traceQuestion:'무엇이 보이나요?',
+    options:[{id:'answer:0',label:'별'}],
+  });
+  assert.equal(inquiryStoryScreen.question,'관측 · 무엇이 보이나요?');
+  assert.deepEqual(inquiryStoryScreen.options,{'answer:0':'별'});
+  assert.equal(fieldStoryScreen({inquirySkill:'관측'}).question,undefined);
+});
+
+test('현재 편의 전용 초상화와 배우 대기 첫 셀을 구분하고 다른 편에는 노출하지 않는다',async()=>{
+  const fieldPortraitBundle=await build({entryPoints:['src/ui/fieldSpeakerPortrait.tsx'],bundle:true,
+    write:false,format:'esm',jsx:'automatic',jsxImportSource:'preact',define:{'import.meta.url':JSON.stringify(import.meta.url)}});
+  const {fieldSpeakerPortrait}=await import('data:text/javascript;base64,'+
+    Buffer.from(fieldPortraitBundle.outputFiles[0].contents).toString('base64'));
+  for(const [actorDisplayName,actorAssetId] of Object.entries({새녘:'saenyeok',키란:'kiran',여울:'yeoul',마엘:'mael'})){
+    const portraitViewNode=fieldSpeakerPortrait('saenyeok',actorDisplayName);
+    const [left,top,width,height]=portraitViewNode.props.viewBox.split(' ').map(Number);
+    assert.equal(width,height);
+    assert.ok(left>=0 && top===0 && height>0 && left+width<=(actorAssetId==='mael'?94:256));
+    assert.ok(portraitViewNode.props.children.props.href.includes('/'+actorAssetId+'/animations/idle/'));
+  }
+  for (const [name,id] of Object.entries({귀접이:'gwijeopi',달무리:'dalmuri',세온:'seon'})) {
+    const portrait = fieldSpeakerPortrait('saenyeok', name);
+    assert.equal(portrait.type, 'img');
+    assert.ok(portrait.props.src.endsWith('/portraits/saenyeok-'+id+'-face-main.webp'));
+    assert.equal(fieldSpeakerPortrait('other', name), null);
+  }
+  assert.equal(fieldSpeakerPortrait('other','키란'),null);
+  assert.equal(fieldSpeakerPortrait('saenyeok','이름 없는 사람'),null);
+  assert.equal(fieldSpeakerPortrait(undefined,'여울'),null);
+});

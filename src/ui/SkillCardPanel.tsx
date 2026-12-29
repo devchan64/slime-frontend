@@ -11,6 +11,7 @@ import {
 import {noticeText,type Notice} from '../client/notice';
 import {useTranslation} from '../i18n';
 
+const DISSECTION_SKILL = 'monster_dissection';
 const CARD_REFRESH_FAILED = 'cards.refreshFailed';
 type PendingSkillCardCommand=PreparedSkillCardCommand & {epoch:number;payload:SkillCardRequestPayload};
 
@@ -21,6 +22,12 @@ export function SkillCardPanel({gameSessionClient,currentFacilityIdentifier,acti
  const [currentRequestPending,setCurrentRequestPending]=useState(false);
  const [currentUncertainRequest,setCurrentUncertainRequest]=useState(false);
  const [currentSelectedCard,setCurrentSelectedCard]=useState<StoredSkillCardEntry|null>(null);
+ const cancelButton=useRef<HTMLButtonElement|null>(null);
+ const useTrigger=useRef<HTMLButtonElement|null>(null);
+ function cancelCardUse(){
+  setCurrentSelectedCard(null);
+  requestAnimationFrame(()=>useTrigger.current?.focus());
+ }
  const currentActiveReference=useRef(false);
  const currentPendingReference=useRef(false);
  const currentCommandReference=useRef<PendingSkillCardCommand|null>(null);
@@ -101,38 +108,86 @@ export function SkillCardPanel({gameSessionClient,currentFacilityIdentifier,acti
   if(confirmedCardChange.current)await loadCurrentCardInventory();
  }
  useEffect(()=>{currentActiveReference.current=true;void loadCurrentCardInventory();return()=>{currentActiveReference.current=false;};},[]);
+ useEffect(()=>{if(currentSelectedCard)cancelButton.current?.focus();},[currentSelectedCard]);
  const currentPlayerState=gameSessionClient.state;
+ const availableCoins = currentPlayerState?.me.coins ?? 0;
+ const literacy = currentPlayerState?.me.skills?.literacy ?? 0;
  const currentCardActionBlocked=currentPlayerState?.me.mode!==FIELD_MODE||!!currentPlayerState.me.battleId||!!currentPlayerState.battle||!!currentPlayerState.reservation;
  const currentActionsDisabled=!allowsCardMutationRequest()||currentRequestPending||currentUncertainRequest;
  return <section class="bag-panel" aria-label={translateCardText(currentFacilityIdentifier?'cards.shop':'cards.storage')}>
   {currentFacilityIdentifier && <><h3>{translateCardText('cards.shop')}</h3><p>{translateCardText('cards.policy')}</p></>}
   {currentCardActionBlocked&&<p>{translateCardText('cards.fieldRequired')}</p>}
-  {!currentCardActionBlocked&&actionsAreDisabled&&<p>{translateCardText('cards.waitForConnection')}</p>}
+  {!currentCardActionBlocked&&!currentRequestPending&&!!currentCardInventory&&actionsAreDisabled&&<p>{translateCardText('cards.waitForConnection')}</p>}
   <div class="card-inventory-tools">
    {!currentFacilityIdentifier && <strong>{currentCardInventory
      ? translateCardText('cards.count',{count:currentCardInventory.cards.length})
      : translateCardText('cards.storage')}</strong>}
    <button class="secondary compact" disabled={currentRequestPending||currentUncertainRequest} onClick={()=>void loadCurrentCardInventory()}>{translateCardText('cards.refresh')}</button>
   </div>
-  {!currentFacilityIdentifier && !!currentCardInventory?.cards.length && <p class="storage-terms">{translateCardText('cards.policy')}</p>}
-  {currentCardInventory&&<ul class="bag-items">{currentFacilityIdentifier?currentCardInventory.catalog?.map(currentCardEntry=><li key={currentCardEntry.cardId}>
-   <strong>{currentCardEntry.nameTranslations[currentCardLocale]}</strong><p>{translateCardText('cards.literacy',{level:currentCardEntry.literacyRequired})}</p>
-   {!currentCardEntry.learned&&!currentCardEntry.owned&&(gameSessionClient.state?.me.coins??0)<currentCardEntry.priceP&&<p>{translateCardText('cards.insufficientFunds')}</p>}
-   {currentCardEntry.learned?<span>{translateCardText('cards.learned')}</span>:currentCardEntry.owned?<span>{translateCardText('cards.owned')}</span>:
-    <button disabled={currentActionsDisabled||(gameSessionClient.state?.me.coins??0)<currentCardEntry.priceP} onClick={()=>void executeCurrentCardRequest(prepareSkillCardPurchase(currentFacilityIdentifier, currentCardEntry))}>{translateCardText('cards.buy',{price:currentCardEntry.priceP})}</button>}
-  </li>):currentCardInventory.cards.map(currentCardEntry=><li key={currentCardEntry.cardId}>
-   <strong>{currentCardEntry.nameTranslations[currentCardLocale]}</strong><p>{translateCardText('cards.requirement',{required:currentCardEntry.literacyRequired,current:currentCardEntry.currentLiteracy})}</p>
-   <p>{translateCardText('cards.indefinite')}</p>
-   {currentCardEntry.learned?<span>{translateCardText('cards.learned')}</span>:<button disabled={currentActionsDisabled||currentCardEntry.currentLiteracy<currentCardEntry.literacyRequired} onClick={()=>setCurrentSelectedCard(currentCardEntry)}>{translateCardText('cards.use')}</button>}
-  </li>)}</ul>}
+  {currentCardInventory&&<ul class="bag-items">{currentFacilityIdentifier?currentCardInventory.catalog?.map(card=>{
+   const balance = availableCoins - card.priceP;
+   const missing = card.literacyRequired - literacy;
+   return <li key={card.cardId} class="shop-skill">
+    <strong>{card.nameTranslations[currentCardLocale]}</strong>
+    {card.learned ? <p>{translateCardText('cards.learned')}</p> : <>
+     <p>{translateCardText('cards.requirement',{required:card.literacyRequired,current:literacy})}</p>
+     <b class={missing>0?'shop-warning':'shop-ready'}>
+      {missing>0 ? translateCardText('cards.storeOnly',{count:missing}) : translateCardText('cards.ready')}
+     </b>
+     {card.owned ? <p>{translateCardText('cards.owned')}</p> : <>
+      <p>{balance<0 ? translateCardText('cards.shortfall',{coins:availableCoins,count:-balance})
+       : translateCardText('cards.balance',{coins:availableCoins,balance})}</p>
+      <button disabled={currentActionsDisabled||balance<0}
+       onClick={()=>void executeCurrentCardRequest(prepareSkillCardPurchase(currentFacilityIdentifier,card))}>
+       {translateCardText('cards.buy',{price:card.priceP})}
+      </button>
+     </>}
+    </>}
+   </li>;
+  }):currentCardInventory.cards.map(card=>{
+   const missingLiteracy = card.literacyRequired - card.currentLiteracy;
+   const level = prepareSkillCardUse(card).learnedLevel;
+   const player = currentPlayerState?.me.nickname || currentPlayerState?.me.name || translateCardText('cards.recipient');
+   const selected = currentSelectedCard === card;
+   return <li key={card.cardId} class="stored-skill">
+    <section class="skill-folio">
+     <svg width="48" height="60" viewBox="0 0 48 60" fill="none" stroke="currentColor" stroke-linejoin="round" aria-hidden="true">
+      <rect x="3" y="2" width="42" height="56" rx="6" fill="#103033"/>
+      <path d="M8 13l6-6h20l6 6v34l-6 6H14l-6-6Z" opacity=".55"/>
+      <path d="M24 24Q19 20 12 21V37Q19 36 24 40Q29 36 36 37V21Q29 20 24 24V40" stroke-width="2"/>
+      <path d="M24 10l2 5 4 1-4 1-2 5-2-5-4-1 4-1Z" fill="currentColor"/>
+     </svg>
+     <section>
+      <strong>{card.nameTranslations[currentCardLocale]}</strong>
+      <p>{translateCardText('cards.indefinite')}</p>
+     </section>
+    </section>
+    {card.grantsSkill===DISSECTION_SKILL && <p>{translateCardText('cards.recovery')}</p>}
+    {card.learned ? <strong>{translateCardText('cards.learned')}</strong> : <>
+     <div class="skill-check">
+      <b class={missingLiteracy>0?'missing':''}>{missingLiteracy>0?translateCardText('cards.missing',{count:missingLiteracy}):translateCardText('cards.ready')}</b>
+      {translateCardText('cards.requirement',{required:card.literacyRequired,current:card.currentLiteracy})}
+     </div>
+     <p>{translateCardText('cards.preview',{player,level:level??0})}</p>
+     <button aria-expanded={selected} disabled={currentActionsDisabled||missingLiteracy>0}
+      onClick={event=>{useTrigger.current=event.currentTarget;setCurrentSelectedCard(card);}}>{translateCardText('cards.use')}</button>
+     {selected && <div class="skill-confirm" role="group" aria-label={translateCardText('cards.confirmTitle')}
+      onKeyDown={event=>{
+       if(event.key==='Escape'&&!currentRequestPending&&!currentUncertainRequest){
+        event.stopPropagation();
+        cancelCardUse();
+       }
+      }}>
+      <p>{translateCardText(level===1?'cards.traceConfirm':'cards.confirm',{name:card.nameTranslations[currentCardLocale]})}</p>
+      <button ref={cancelButton} class="secondary" disabled={currentRequestPending||currentUncertainRequest} onClick={cancelCardUse}>{translateCardText('cards.cancel')}</button>
+      <button disabled={currentActionsDisabled} onClick={()=>void executeCurrentCardRequest(prepareSkillCardUse(card))}>{translateCardText('cards.confirmUse')}</button>
+     </div>}
+    </>}
+   </li>;
+  })}</ul>}
   {currentCardInventory&&!currentFacilityIdentifier&&!currentCardInventory.cards.length&&<div class="storage-empty">
    <strong>{translateCardText('cards.empty')}</strong>
    <p>{translateCardText('cards.find')}</p>
-  </div>}
-  {currentSelectedCard&&currentCardInventory&&<div role="group" aria-label={translateCardText('cards.confirmTitle')}>
-   <p>{translateCardText(currentSelectedCard.literacyRequired===0?'cards.traceConfirm':'cards.confirm',{name:currentSelectedCard.nameTranslations[currentCardLocale]})}</p>
-   <button disabled={currentActionsDisabled} onClick={()=>void executeCurrentCardRequest(prepareSkillCardUse(currentSelectedCard))}>{translateCardText('cards.confirmUse')}</button>
-   <button class="secondary" disabled={currentRequestPending||currentUncertainRequest} onClick={()=>setCurrentSelectedCard(null)}>{translateCardText('cards.cancel')}</button>
   </div>}
   {currentUncertainRequest&&<><p>{translateCardText('cards.uncertain')}</p><button disabled={currentRequestPending||!allowsCardMutationRequest()} onClick={()=>void executeCurrentCardRequest()}>{translateCardText('cards.retry')}</button></>}
   {currentRequestPending&&<p role="status">{translateCardText('cards.pending')}</p>}

@@ -45,3 +45,10 @@ test('동명 NPC와 플레이어의 전투·관전·행동 기록은 공개 인�
  assert.equal(localizedSpectatorBattle(en,'ko').currentActor,name);
  assert.equal(view.units[1].name,name);
 });
+
+test('필드 명패는 기본 슬라임과 이름이 없는 다른 종류를 구별한다', () => {
+  const monsters = [{}, {appearance:'beast'}, {monsterTypeId:'unknown'}, {nameTranslations:{ko:'갈대등벌레',en:'Reed beetle'}}];
+  const scene = localizedMonsters({monsters}, 'en', key => key);
+  assert.deepEqual(scene.monsters.map(m => m.name), ['field.legacyslime','field.legacybeast','field.monster','Reed beetle']);
+  assert.deepEqual(monsters[0], {});
+});

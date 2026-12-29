@@ -3,6 +3,12 @@ export type {StoryReadingBookmark} from './characterStoryStep';
 
 export type GaramStep = CharacterStep;
 
+const GARAM_SCENE_NUMBER = /^CS-GARAM-SC(\d{4})$/;
+export function garamSceneNumber(sceneId?: string) {
+  const digits = sceneId?.match(GARAM_SCENE_NUMBER)?.[1];
+  return digits && `1-${Number(digits).toString().padStart(2, '0')}`;
+}
+
 // 기존 PLAY 화면은 그대로 두고 서버가 확정한 단일 명령만 변환한다.
 export function garamStep(value:unknown):GaramStep | undefined {
   if (!value || typeof value !== 'object' || !('status' in value) || ('stage' in value && !('characterStory' in value))) return;

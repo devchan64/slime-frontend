@@ -11,7 +11,7 @@ export async function approachMonster(monsterId: string, controls: {
   state: () => State | null; stopped: () => boolean;
   sync?: () => Promise<State | null>;
   move: (position: Position) => Promise<unknown>; reserve: (monsterId: string) => Promise<unknown>;
-  progress: (completed: number, total: number) => void; pause: (currentCompletedSteps: number, currentHasNextStep: boolean) => Promise<void>;
+  progress: (completed: number, total: number, remainingRoute: Position[]) => void; pause: (currentCompletedSteps: number, currentHasNextStep: boolean) => Promise<void>;
 }) {
   const initial = controls.state();
   if (!initial || initial.me.mode !== FIELD_MODE) throw new LocalizedError('field.approachFieldRequired');
@@ -37,7 +37,7 @@ export async function approachMonster(monsterId: string, controls: {
     if (!route?.length) throw new LocalizedError('field.noApproach');
     if (!canAffordFieldStep(latest.map, latest.me.fp, route[0])) throw new LocalizedError('field.insufficientFp');
     if (completed === maxSteps) throw new LocalizedError('field.approachTooLong');
-    controls.progress(completed, completed + route.length);
+    controls.progress(completed, completed + route.length, route);
     const moved = await controls.move(route[0]);
     if (moved === null) return;
     if (moved === false) continue;

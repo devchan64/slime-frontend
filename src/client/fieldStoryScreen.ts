@@ -16,7 +16,9 @@ export function fieldStoryScreen(step:CharacterStep):StoryPlaybackScreen {
     readingTurns:read ? turns.slice(0,-1) : turns,
     ...(read ? turns.at(-1) : {}),
     propImage:step.illustration && {...step.illustration,kind:'scene'},
-    question:step.traceQuestion,
+    question:step.inquirySkill && step.traceQuestion
+      ? `${step.inquirySkill} · ${step.traceQuestion}`
+      : step.traceQuestion,
     options:Object.fromEntries(choices.map(option=>[option.id,option.label])),
     optionOrder:choices.map(option=>option.id),
   };

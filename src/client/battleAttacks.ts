@@ -55,11 +55,12 @@ export function shouldCheckLongsword(battle: Battle, actorId: string) {
       && action.unavailableReason === SKILL_REQUIREMENTS && !action.targets.length);
 }
 
+export const NO_TARGET_HINT = 'battle.noTarget';
 const attackMessages = {
   NOT_YOUR_TURN: 'battle.attackWait',
   ALREADY_ACTED: 'battle.attackUsed',
   [BASIC_ATTACK_LOW_AP]: 'battle.attackLowAp',
-  NO_TARGET: 'battle.noTarget',
+  NO_TARGET: NO_TARGET_HINT,
   [BROKEN_WEAPON]: 'battle.attackBroken',
   SKILL_UNLEARNED: 'battle.attackUnlearned',
   SLOT_MISSING: 'battle.attackSlotMissing',

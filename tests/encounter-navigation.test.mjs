@@ -159,3 +159,12 @@ test('여러 칸을 연속 요청할 때 응답 지연을 빼고 긴 지연 뒤�
  }
  assert.equal(calculateMovementDelay(12000,true),250);
 });
+
+test('몬스터가 멀어지면 이동 전에 남은 비용을 계산할 최신 경로를 전달한다',async()=>{
+  const {state,controls}=setup();
+  const previews=[];
+  controls.progress=(completed,total,route)=>previews.push([completed,total,route.length,route[0]]);
+  controls.pause=async()=>{state.monsters[0].position={column:5,row:1};};
+  await approachMonster('slime',controls);
+  assert.deepEqual(previews.slice(0,2),[[0,3,3,{column:1,row:1}],[1,4,3,{column:2,row:1}]]);
+});

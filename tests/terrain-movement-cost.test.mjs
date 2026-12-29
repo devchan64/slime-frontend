@@ -201,3 +201,16 @@ test('차단된 현재 칸은 벗어날 수 있지만 다시 진입하거나 지
     assert.equal(fieldRoute({column: -1, row: 0}, adjacentRoadCell, selectedFieldMap), null);
   }
 });
+
+test('스토리 고정 비용은 한 번만 표시하고 우회 경로에는 실제 이동 칸 수를 쓴다',()=>{
+ const map=createWeightedTestMap();
+ const translate=(key,values)=>({key,values});
+ const route=fieldRoute(map.startPoint,{column:5,row:1},map);
+ assert.deepEqual(storyRouteSummary(translate,map,map.startPoint,route),{
+  key:'journal.storyRouteWithCosts',values:{x:5,y:1,steps:7,fp:7.05,max:8}});
+ const road=[{column:0,row:0}];
+ assert.deepEqual(storyRouteSummary(translate,map,map.startPoint,road),{
+  key:'journal.storyRouteFixed',values:{x:0,y:0,steps:1,fp:1}});
+ assert.deepEqual(storyRouteSummary(translate,{...map,safeTown:true},map.startPoint,road),{
+  key:'journal.storyRouteFixed',values:{x:0,y:0,steps:1,fp:0}});
+});

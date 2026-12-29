@@ -70,3 +70,31 @@ test('복귀 후 필요 체력과 남은 HP를 휴식 상태에 맞춰 표시한
     assert.equal(notice.props.children,expected+JSON.stringify({requiredHp:15,remainingHp:10}));
   }
 });
+
+test('FP 회복 시각이 지나도 잔액을 예측하지 않고 서버 확인 중으로 표시한다',()=>{
+  for (const [now,nextChargeAt,expected] of [
+    [159.1,160,'field.next{"seconds":1}'],
+    [160,160,'field.chargePending'],
+    [171,160,'field.chargePending'],
+    [180,null,undefined],
+  ]) {
+    const display=FieldPoints({hp:69,maxHp:70,fp:979,max:1000,nextChargeAt,now});
+    const timer=display.props.children.find(child=>child?.props?.class==='field-fp-progress');
+    assert.equal(timer?.props.children.at(-1),expected);
+    const balance=display.props.children[0].props.children[1];
+    assert.ok(balance.props['aria-label'].startsWith('FP 979 / 1000 · '));
+  }
+});
+
+test('회복 시각 이후에는 서버 HP를 기다리고 최대 HP에서는 다음 회복을 예고하지 않는다', () => {
+  function progress(hp, active, now) {
+    const fieldRest = {active,automatic:!active,nextRecoveryAt:160,recoveryPerMinute:13};
+    const display = FieldPoints({fieldRest,hp,maxHp:70,now});
+    return display.props.children.find(entry => entry?.props?.class === 'field-rest-progress')?.props.children;
+  }
+  assert.equal(progress(64,true,159),'field.restCompactProgress{"amount":13,"seconds":1}');
+  assert.equal(progress(64,true,160),'field.restSync');
+  assert.equal(progress(64,false,161),'field.restSync');
+  assert.equal(progress(70,true,150),'field.restFull');
+  assert.equal(progress(70,false,150),undefined);
+});

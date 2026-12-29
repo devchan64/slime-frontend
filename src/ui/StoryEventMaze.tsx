@@ -1,6 +1,6 @@
 import {playMazeStage, sampleMazeStage, type MazeActor} from '@slime/engine/maze';
 import {mazeActorAction} from '../game/story-actors';
-import {useEffect, useRef, useState} from 'preact/hooks';
+import {useEffect, useLayoutEffect, useRef, useState} from 'preact/hooks';
 import {projectSurfaceVertex} from '../../packages/field-surface/field-surface.mjs';
 import {CellAnimation} from '../game/animation/cellAnimation';
 import {selectedSheetMetadata, selectedSheetUrl} from '../game/animation/player-idle-catalog';
@@ -84,21 +84,30 @@ const sprites = {
   guard: {animation:new CellAnimation(guard.meta), url:registeredFieldUrls[guard.urlIndex]},
 };
 
+const HERO_IDLE = 'hero';
+const HERO_WALK = 'walking';
+const HERO_POSES = [HERO_IDLE, HERO_WALK] as const;
+const DEPOT_STEP_MS = 260;
+
+// 대기와 걷기의 시트 크기가 다르므로 각 그림과 잘라내기 영역을 한 쌍으로 유지한다.
 function FieldActor({kind, flip=false}: {kind:keyof typeof sprites; flip?:boolean}) {
-  const {animation,url} = sprites[kind];
+  const poses = kind === HERO_IDLE || kind === HERO_WALK ? HERO_POSES : [kind];
   const [time,setTime] = useState(0);
   useEffect(()=>{
     const timer = window.setInterval(()=>setTime(t=>t+100),100);
     return ()=>window.clearInterval(timer);
   },[]);
-  const {rect,anchor} = animation.sample(animation.data.clips[0].clipId,time).frame;
-  const scale = 64 / rect.height;
-  return <g transform={`scale(${flip?-scale:scale} ${scale})`} pointer-events="none">
-    <svg x={-anchor.x} y={-anchor.y} width={rect.width} height={rect.height}
-      viewBox={`${rect.x} ${rect.y} ${rect.width} ${rect.height}`} overflow="hidden">
-      <image href={url()} width={animation.data.sheet.width} height={animation.data.sheet.height}/>
-    </svg>
-  </g>;
+  return <g pointer-events="none">{poses.map(pose=>{
+    const {animation,url} = sprites[pose];
+    const {rect,anchor} = animation.sample(animation.data.clips[0].clipId,time).frame;
+    const scale = 64 / rect.height;
+    return <g key={pose} visibility={pose===kind?'visible':'hidden'} transform={`scale(${flip?-scale:scale} ${scale})`}>
+      <svg x={-anchor.x} y={-anchor.y} width={rect.width} height={rect.height}
+        viewBox={`${rect.x} ${rect.y} ${rect.width} ${rect.height}`} overflow="hidden">
+        <image href={url()} width={animation.data.sheet.width} height={animation.data.sheet.height}/>
+      </svg>
+    </g>;
+  })}</g>;
 }
 
 // 고정 차단 칸 중 적치 공간은 벽 대신 바닥과 소품을 그린다. 이동 판정은 서버가 담당한다.
@@ -223,20 +232,29 @@ export function DepotField({maze,disabled,move,onComplete}:{
     return playMazeStage(stage,setFrame,()=>complete.current?.());
   },[stage,disabled]);
   const {t} = useTranslation();
-  const previousRevision = useRef(maze.revision);
+  const previousCell = useRef({x:maze.x,y:maze.y});
   const [walking,setWalking] = useState(false);
-  useEffect(()=>{
-    if (previousRevision.current === maze.revision) return;
-    previousRevision.current = maze.revision;
+  // 카메라가 움직이는 첫 화면부터 걷는다. 물건 획득 등 제자리 갱신은 제외한다.
+  useLayoutEffect(()=>{
+    const previous = previousCell.current;
+    previousCell.current = {x:maze.x,y:maze.y};
+    const distance = Math.abs(previous.x-maze.x) + Math.abs(previous.y-maze.y);
+    if (distance !== 1 || stage || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setWalking(false);
+      return;
+    }
     setWalking(true);
-    const timer = window.setTimeout(()=>setWalking(false),260);
+    const timer = window.setTimeout(()=>setWalking(false),DEPOT_STEP_MS);
     return ()=>window.clearTimeout(timer);
-  },[maze.revision]);
+  },[maze.x,maze.y,stage]);
+  const navigating = !stage && !maze.pickupAction;
+  const mapDescription = stage ? t('journal.fieldDirection')
+    : maze.pickupAction ? t('journal.depotHammer') : t('journal.depotKey');
   const step = (dir:string) => {
-    if (!disabled && maze.moves[dir]) void move?.(maze.moves[dir]);
+    if (navigating && !disabled && maze.moves[dir]) void move?.(maze.moves[dir]);
   };
   useEffect(()=>{
-    if (stage) return;
+    if (!navigating) return;
     function handleKey(event:KeyboardEvent) {
       if (event.altKey || event.ctrlKey || event.metaKey || event.isComposing) return;
       const dir = keys[event.key];
@@ -248,7 +266,7 @@ export function DepotField({maze,disabled,move,onComplete}:{
     }
     window.addEventListener('keydown',handleKey,true);
     return ()=>window.removeEventListener('keydown',handleKey,true);
-  },[maze,disabled,move]);
+  },[maze,disabled,move,navigating]);
 
   // 칸은 창고 좌표에 고정한다. 새로 밝혀지는 칸도 이동 중인 카메라의 위치에서 나타난다.
   const player = projectSurfaceVertex({column:maze.x,row:maze.y},projection);
@@ -283,7 +301,7 @@ export function DepotField({maze,disabled,move,onComplete}:{
       {bearing && <span>◆ {t('journal.depotBearing')} {arrows[bearing]}
         {!maze.moves[bearing] && <> · {t('journal.depotDetour')}</>}</span>}
     </header>}
-    <svg viewBox={stage?"-210 -125 420 220":"-288 -176 576 320"} role="img" aria-label={t('journal.depotKey')}>
+    <svg viewBox={stage?"-210 -125 420 220":"-288 -176 576 320"} role="img" aria-label={mapDescription}>
       <defs>
         <radialGradient id="depot-light" cy="43%" r="62%">
           <stop stop-color="#473632"/>
@@ -300,7 +318,7 @@ export function DepotField({maze,disabled,move,onComplete}:{
           const foreground = point.y>0 && point.y<=72 && Math.abs(point.x)<=96;
           const hero = x===maze.x && y===maze.y;
           const target = !stage && tile===maze.target;
-          const canMove = dir && maze.moves[dir] && !disabled;
+          const canMove = navigating && dir && maze.moves[dir] && !disabled;
           return <g key={x+'-'+y} class="depot-reveal" style={{transform, cursor:canMove?'pointer':'default'}} onClick={()=>dir && step(dir)}>
             <path d="M-48 0L0 -24L48 0L0 24Z" stroke="#302421"
               fill={target?'#c58a39':hero?'#317770':canMove?'#467c71':(x+y)%2?'url(#depot-timber)':'#85583b'}/>
@@ -343,10 +361,10 @@ export function DepotField({maze,disabled,move,onComplete}:{
       <g transform={`translate(${player.x-center.x} ${player.y-center.y})`}>
       <path d="M-38 0L0 -19L38 0L0 19Z" stroke="#afffe9" fill="none" stroke-width="2" pointer-events="none"/>
       <ellipse rx="19" ry="8" fill="#0007" pointer-events="none"/>
-      <FieldActor kind={walking?'walking':'hero'} flip={maze.facing===direction.west||maze.facing===direction.south}/>
+      <FieldActor kind={walking?HERO_WALK:HERO_IDLE} flip={maze.facing===direction.west||maze.facing===direction.south}/>
       {maze.target===exitTile && <g transform="translate(-26 6)"><FieldActor kind="prisoner"/></g>}
       </g>
-      {cells.map(({dir,point})=>dir && maze.moves[dir] &&
+      {navigating && cells.map(({dir,point})=>dir && maze.moves[dir] &&
         <g key={dir} transform={arrowPosition(dir,point)}
           style={{cursor:disabled?'default':'pointer'}} onClick={()=>step(dir)}>
           <circle r="23" fill="transparent"/>

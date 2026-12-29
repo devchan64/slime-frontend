@@ -29,3 +29,11 @@ traceConfirm: "{name} 1개를 사용해 문해 조건 없이 해당 기술을 1�
 tab: "스킬카드"
 count: "보유 카드 {count}장"
 find: "서점에서 구매하거나 의뢰 보상으로 받은 카드를 여기서 사용할 수 있어요."
+ready: 지금 습득 가능
+missing: "문해 {count}레벨 부족"
+preview: "{player} · 습득 Lv. {level} · 카드 1장 소모"
+recipient: 현재 캐릭터
+recovery: "사냥 후 온전한 재료를 회수하는 기술입니다. 숙련도가 낮으면 회수에 실패할 수 있어요."
+storeOnly: "문해 {count}레벨 부족 · 보관 후 문해를 올려 사용하세요."
+balance: "보유 {coins} P → 구매 후 {balance} P"
+shortfall: "보유 {coins} P · {count} P 부족"

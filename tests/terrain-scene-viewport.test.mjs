@@ -18,11 +18,16 @@ afterEach(() => {
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 import {readFile, readdir} from 'node:fs/promises';
-const guardDirectory = 'assets/buildings/';
-const guardFiles = (await readdir('../slime-assets/' + guardDirectory)).filter(file => /^guard-center-.*-(main|v1)\.png$/.test(file));
-const guardImages = Object.fromEntries(guardFiles.map(file => ['../../../../slime-assets/' + guardDirectory + file, file]));
+const buildingDirectory = 'assets/buildings/';
+const buildingFiles = await readdir('../slime-assets/' + buildingDirectory);
+function buildingImages(pattern) {
+  return Object.fromEntries(buildingFiles.filter(file => pattern.test(file))
+    .map(file => ['../../../../slime-assets/' + buildingDirectory + file, file]));
+}
+const guardImages = buildingImages(/^guard-center-.*-(main|v1)\.png$/);
+const towerImages = buildingImages(/^ward-tower-.*-main\.png$/);
 import {buildMaterialFrameModule} from '../scripts/asset-list-module.mjs';
-const {outputFiles}=await build({stdin:{contents:"export * from './src/game/terrain/guardCenters.ts'; export {MainScene} from './src/game/scenes/MainScene.ts'; export {ACTOR_IDLE_TEXTURES} from './src/game/animation/idleActors.ts'; export {DEFAULT_HUMAN_WALK_ASSET} from './src/game/animation/walkingActors.ts';",resolveDir:process.cwd()},bundle:true,write:false,platform:'node',format:'esm',banner:{js:"import {createRequire} from 'node:module';const require=createRequire(process.cwd()+'/package.json');const testAssetGlob=patterns=>String(patterns).includes('guard-center-') ? "+JSON.stringify(guardImages)+" : {};"},
+const {outputFiles}=await build({stdin:{contents:"export * from './src/game/terrain/guardCenters.ts'; export {MainScene} from './src/game/scenes/MainScene.ts'; export {ACTOR_IDLE_TEXTURES} from './src/game/animation/idleActors.ts'; export {DEFAULT_HUMAN_WALK_ASSET} from './src/game/animation/walkingActors.ts';",resolveDir:process.cwd()},bundle:true,write:false,platform:'node',format:'esm',banner:{js:"import {createRequire} from 'node:module';const require=createRequire(process.cwd()+'/package.json');const testAssetGlob=patterns=>String(patterns).includes('guard-center-') ? "+JSON.stringify(guardImages)+" : String(patterns).includes('ward-tower-') ? "+JSON.stringify(towerImages)+" : {};"},
  loader:{'.yaml':'text','.webp':'empty','.png':'empty'},define:{'import.meta.glob':'testAssetGlob','import.meta.url':'"file:///test/scene.js"'},plugins:[{name:'phaser-double',setup(build){
   build.onLoad({filter:/field-material-frames\.yaml$/},async ({path})=>({contents:buildMaterialFrameModule(await readFile(path,'utf8')),loader:'js'}));
   build.onResolve({filter:/i18n$/},()=>({path:'i18n',namespace:'locale-double'}));
@@ -358,13 +363,13 @@ test('도시별 경비센터 외형을 발급 접점 옆에 표시하고 미등�
   const currentImageRecord={width:1200,x:currentScreenX,y:currentScreenY,key:currentTextureKey,setOrigin(){return this},setScale(currentScaleValue){this.scale=currentScaleValue;return this}};
   currentCreatedImages.push(currentImageRecord);return currentImageRecord;
  }}};
- for(const [currentCityName,currentStyleName] of Object.entries({iseulon:'teal',reedhaven:'wood',stonewarm:'red-tile',grainstead:'wood',saltford:'wood'})){
+ for(const currentCityName of ['iseulon','reedhaven','stonewarm','grainstead','saltford','waterknot','potpass']){
   const currentGuardImage=drawGuardCenterSprite(currentSceneDouble,currentCityName,{x:100,y:200});
-  assert.equal(currentGuardImage.key,`guard-center-${currentStyleName}`);
+  assert.equal(currentGuardImage.key,`guard-center-${currentCityName}`);
   assert.equal(currentGuardImage.x,100);
   assert.ok(currentGuardImage.scale>0);
  }
- assert.equal(currentCreatedImages.length,5);
+ assert.equal(currentCreatedImages.length,7);
  const terrainCodes={R:'road',G:'grass'};
  for(const [gate,terrainRows,center] of [
   [{column:1,row:0},['RRR','GGG','GGG'],{column:0.5,row:1.5}],

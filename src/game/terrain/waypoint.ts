@@ -1,6 +1,6 @@
 import {FIELD_TARGET_PREFIX} from '../../client/fieldTarget';
 import { FIELD_OCCLUSION_ALPHA } from '@slime/engine/field';
-import {type ExitObstacle, placeExitLabel, waypointLabelBottom} from '../../../packages/field-renderer/town-display';
+import {buildingLabelY, type ExitObstacle, placeExitLabel, waypointLabelBottom} from '../../../packages/field-renderer/town-display';
 import {sheets} from '../animation/ledger.generated';
 const currentWaypointMetadata=sheets['assets/sprites/effects/waypoint/waypoint-guide-v1.animation.json'];
 import Phaser from 'phaser';
@@ -15,6 +15,7 @@ const WAYPOINT_RING_CENTER = {x:0.5,y:0.62};
 const WAYPOINT_GUIDE_SOURCE = currentWaypointSource;
 const WAYPOINT_GUIDE_TEXTURE = 'waypoint-guide-v1';
 const WAYPOINT_GUIDE_ANIMATION = 'waypoint-guide-loop-v1';
+const BUILDING_LABEL = 'buildingLabel';
 const GUARD_OBSTACLE = 'guardObstacle';
 const WAYPOINT_GUIDE_STYLE = {size:90,lift:0,labelY:waypointLabelBottom,depth:100,frameRate:6};
 const WAYPOINT_DESTINATION_NAMES: Record<string,string> = {meadow:'이슬 초원',grove:'푸른 숲','mist-lake':'안개 호수','wind-hills':'바람 구릉'};
@@ -62,7 +63,7 @@ export function drawWaypointMarker(currentGameScene:Phaser.Scene,currentDestinat
     .setData('exitLabel', currentGuideLabel).setData('exitRing', currentGuideSprite).setDepth(WAYPOINT_GUIDE_STYLE.depth);
  }
  const currentWaypointMarker=currentGameScene.add.container(currentScreenColumn,currentScreenRow,[currentGuideSprite,currentGuideLabel]).setData('fieldOcclusionBaseAlpha',1).setData('fieldOcclusionChildren',[currentGuideSprite]).setDepth(WAYPOINT_GUIDE_STYLE.depth);
- return currentWaypointMarker;
+ return currentWaypointMarker.setData(BUILDING_LABEL,currentGuideLabel);
 }
 
 /** 실제 이동 연출의 발 위치를 사용하므로 서버가 다음 칸을 미리 전송해도 명패가 앞서 움직이지 않는다. */
@@ -83,8 +84,14 @@ export function updateWaypointLabels(scene: Phaser.Scene, markers: readonly Phas
  const top = camera.scrollY + (camera.height - height) / 2;
  const view = {left, top, right: left + width, bottom: top + height};
  for (const marker of markers) {
+  const buildingLabel = marker.data?.get(BUILDING_LABEL) as Phaser.GameObjects.Container | undefined;
   const label = marker.data?.get('exitLabel') as Phaser.GameObjects.Container | undefined;
-  if (!label || !(marker instanceof Phaser.GameObjects.Container) || !marker.visible) continue;
+  if ((!buildingLabel && !label) || !(marker instanceof Phaser.GameObjects.Container) || !marker.visible) continue;
+  if (buildingLabel) {
+   buildingLabel.setY(buildingLabelY(marker, buildingLabel, player));
+   continue;
+  }
+  if (!label) continue;
   const gate = marker;
   const ring = gate.getData('exitRing') as Phaser.GameObjects.Sprite;
   const onRing = player && Math.hypot(player.x - gate.x, player.y - gate.y) < ring.displayWidth / 2;

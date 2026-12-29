@@ -2,6 +2,7 @@ import {openReading, type ReadingPlayback} from '@slime/engine/story';
 import {useState} from 'preact/hooks';
 import type {CharacterStep, StoryReadingBookmark} from '../client/characterStoryStep';
 import {fieldStoryScreen} from '../client/fieldStoryScreen';
+import {fieldSpeakerPortrait} from './fieldSpeakerPortrait';
 import {StoryScreenPlayer} from './StoryScreenPlayer';
 import {STORY_PLAYBACK_STATUS} from '../client/story-playback.mjs';
 import {useTranslation} from '../i18n';
@@ -25,6 +26,7 @@ export function FieldStoryReader({step,hero,mapId,mapName,disabled,submit,bookma
   const screen=fieldStoryScreen({...step,options});
   const art=fieldArt[mapId];
   return <StoryScreenPlayer currentStoryScreen={screen} heroName={hero} actionsAreDisabled={disabled}
+      renderSpeakerPortrait={storySpeakerName => fieldSpeakerPortrait(step.characterStory, storySpeakerName)}
       imageBaseUrl={screen.propImage ? import.meta.env.VITE_API_BASE_URL || "" : ""}
       initialReadingPage={page} onReadingPageChange={reading.save} onPlaybackChange={reading.save}
       readingPlayback={playback} allowAutomaticPlayback={!!step.requestId}

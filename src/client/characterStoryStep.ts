@@ -14,8 +14,9 @@ export type CharacterStep = CharacterStoryStep & {
   traceReview?: boolean;
   traceReplayTravel?: boolean;
   traceReplayAction?: string;
-  traceJourney?: {completed:number;total:number;captures:number;endingReached:boolean;choices:string[]};
+  traceJourney?: {completed:number;total:number;captures:number;defeats?:number;endingReached:boolean;choices:string[]};
   traceQuestion?: string;
+  inquirySkill?: string;
   traceLines?: Array<{actor?:string; text:string}>;
   tracePlace?: string;
   traceTravel?: boolean;
@@ -53,4 +54,15 @@ export function storyScreen(step:CharacterStep, frame:StoryFrame, away:boolean) 
     options:frame.options,
     optionOrder:frame.optionOrder,
   };
+}
+
+// 전투 목표 앞부분에 행동명이 그대로 붙은 경우에만 뒤의 안내를 별도 줄로 표시한다.
+// 원본 문구와 실제 제출할 행동은 변경하지 않는다.
+export function storyObjectiveLines(objective: string | undefined, action: string | undefined, battle: boolean) {
+  const title = action?.trim();
+  if (!title || title === objective?.trim()) return {objective, detail: undefined};
+  if (battle && objective?.startsWith(title) && /^\s/.test(objective.slice(title.length))) {
+    return {objective: title, detail: objective.slice(title.length).trim()};
+  }
+  return {objective, detail: action};
 }

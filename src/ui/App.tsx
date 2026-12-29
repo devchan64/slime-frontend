@@ -13,7 +13,8 @@ import {recoveryGuide} from './recoveryGuide';
 import {rendererFailureNotice} from '../game/rendererFailure';
 import {garamObjective, outsideStoryRegion, garamStep, type StoryReadingBookmark} from '../client/garamStep';
 import {PLAYER_PAGE_HASH, resolveBattlePreparation, resolvePlayerScreen, resolvePlayerStateTransition} from './playerStateTransition';
-import {depotBattleName} from './depotLocation';
+import {BATTLE_STEP, depotBattleName} from './depotLocation';
+import {storyObjectiveLines} from '../client/characterStoryStep';
 import {protagonistName} from '../client/protagonist';
 import {SpectatorBattleChat, SpectatorBattleView} from './SpectatorBattle';
 import {EquipmentPanel} from './EquipmentPanel';
@@ -45,7 +46,7 @@ import { noticeText, LocalizedError, type Notice } from '../client/notice';
 import { FieldInterruptionNotice } from './FieldInterruptionNotice';
 import { fieldTravel, followFieldRoute } from './fieldTravel';
 import {isHealthDepleted} from '../client/health-state.mjs';
-import { localizedMonsters } from '../client/monsterText';
+import { fieldMonsterName, localizedMonster, localizedMonsters } from '../client/monsterText';
 import { BattleReport } from "./BattleReport";
 import { ChatGate } from "./ChatGate";
 import { LanguageSelect } from './LanguageSelect';
@@ -340,6 +341,8 @@ export function App() {
   const achievementsBlockedByRest = state?.me.mode === FIELD_MODE && state.me.fieldRest?.active === true;
   const storyTravelLabel = storyObjective ?? activeGaramStep?.region?.label ?? activeGaramStep?.label
     ?? state?.me.storyPrologue?.objectiveLabel ?? t('journal.storyShowArrival');
+  const arrivalLines = storyObjectiveLines(storyTravelLabel, activeGaramStep?.label || activeGaramStep?.region?.label,
+    activeGaramStep?.op === BATTLE_STEP);
   const selectedStoryDestination = !hasMonsterSelection(trackedMonsterId, chosenFieldTarget)
     && storyTravelDestination && selected && same(selected, storyTravelDestination)
     && state?.map.id === storyTravelDestination.mapId ? storyTravelDestination : null;
@@ -378,11 +381,15 @@ export function App() {
   currentOutcomeScene.current = outcomeScene;
 
   // 장면이 늦게 생성된 경우에도 일반 상태 갱신과 같은 언어·스토리 복귀 규칙을 사용한다.
+  function displayMonsterName(monster: State["monsters"][number]) {
+    return fieldMonsterName(localizedMonster(monster, getLocale()), t);
+  }
+
   function applyWorldSceneSnapshot(currentSceneSnapshot: State, currentSceneLocale: ReturnType<typeof getLocale>) {
     if (!renderer.current) return;
     const localizedSceneMap = localizedFieldMap(currentSceneSnapshot.map, currentSceneLocale);
     renderer.current.scene.setState(
-      localizedMonsters({...currentSceneSnapshot, map: localizedSceneMap}, currentSceneLocale),
+      localizedMonsters({...currentSceneSnapshot, map: localizedSceneMap}, currentSceneLocale, t),
       observedStoryReturn(pendingStoryReturn.current, currentSceneSnapshot),
     );
     pendingStoryReturn.current = null;
@@ -418,7 +425,7 @@ export function App() {
       onSelect(selectedFieldPosition, pickedFieldTargets) {
         const pickedGameState = stateRef.current;
         const selectedFieldTargets = pickedGameState && pickedFieldTargets && pickedFieldTargets.length > 1
-          ? readFieldPickTargets(pickedGameState, '').filter(currentFieldTarget => pickedFieldTargets.includes(currentFieldTarget.id))
+          ? readFieldPickTargets(pickedGameState, displayMonsterName).filter(currentFieldTarget => pickedFieldTargets.includes(currentFieldTarget.id))
           : [];
         setTrackedMonsterId(undefined);
         setPickedFieldPositions(new Map(selectedFieldTargets.map(currentFieldTarget =>
@@ -628,7 +635,7 @@ export function App() {
           try { await client.command(GAME_API_PATH.reserveEncounter, {monsterId:id}); }
           finally { setTransferPending(false); }
         },
-        progress: (completed,total) => setWalking({completed,total,stopping:false}),
+        progress: (completed,total,approachRoute) => setWalking({completed,total,approachRoute,stopping:false}),
         pause: createFieldMovementPause(),
       });
     } finally { setWalking(null); }
@@ -687,7 +694,7 @@ export function App() {
     if (inWorld && battle && container.current) return observeBattleMapLayout(container.current);
   }, [inWorld, battle?.id, loading, interruption?.battleId, interruption?.reason]);
 
-  const currentFieldCandidates = state && pickedFieldPositions.size ? readFieldPickTargets(state, t('field.monster')).filter(target => {
+  const currentFieldCandidates = state && pickedFieldPositions.size ? readFieldPickTargets(state, displayMonsterName).filter(target => {
     const pickedTargetPosition = pickedFieldPositions.get(target.id);
     return pickedTargetPosition && same(target.position, pickedTargetPosition);
   }) : [];
@@ -1129,7 +1136,9 @@ export function App() {
               {!storyTravelDestination && state.me.storyPrologue?.markerRegion?.trigger===STORY_REGION_TRIGGER.exit &&
                 <strong role="status">{state.me.storyPrologue.currentRequirement?.label}</strong>}
               {activeStoryDestination && state.me.storyPrologue && <div class="story-arrival-objective">
-                <strong>{t('journal.storyArrivalObjective', {objective:storyTravelLabel})}</strong>
+                <strong>{t('journal.storyArrivalObjective', {objective:arrivalLines.objective ?? storyTravelLabel})}
+                  {arrivalLines.objective !== storyTravelLabel && <small style={{display:'block'}}>{arrivalLines.detail}</small>}
+                </strong>
                 {state.me.storyPrologue.arrivalReward && <p>{state.me.storyPrologue.arrivalReward.alreadyClaimed
                   ? t('journal.storyArrivalRewardClaimed') : t(state.me.storyPrologue.arrivalReward.status === PENDING_ARRIVAL_REWARD ? 'journal.storyArrivalRewardAlreadyPending' : 'journal.storyArrivalReward', {amount:state.me.storyPrologue.arrivalReward.moneyP})}</p>}
                 <button class="secondary compact" disabled={disabled || !!walking} onClick={() => {
@@ -1218,7 +1227,7 @@ export function App() {
             {!battleReport && battle?.status === ACTIVE_BATTLE_STATUS && <SpectatorBattleChat heroName={protagonistName(state.me, locale, t('common.heroName'))} key={battle.id} gameSessionClient={client}
               currentBattleIdentifier={battle.id} latestMessageIdentifier={state.spectatorChatRevision}/>}
             {!battle && <>
-            <FieldMapHelp currentFieldState={state} />
+            <FieldMapHelp currentFieldState={state} walking={walking} />
             </>}
             {state.me.requiresStartSpawn && <p class="result">{t('app.settlementHelp')}</p>}
           </section>
@@ -1261,7 +1270,7 @@ export function App() {
                 <PartyFormationPanel key={activeGaramStep.requestId} showPartyCount={false} gameSessionClient={client}
                   actionsAreDisabled={disabled || !!walking || !!fieldPlayback || state.me.mode !== FIELD_MODE}/>
               </>}
-              <StoryProloguePanel brokenLongsword={brokenLongsword} openEscortCards={() => {
+              <StoryProloguePanel serverNow={(clock + serverOffset.current) / 1000} brokenLongsword={brokenLongsword} openEscortCards={() => {
                   escortStorage.current = activeGaramStep?.requestId;
                   openAccountStorageCategory();
                 }} openBattleGrowth={() => setDrawer(WORLD_DRAWER_ID.storyGrowth)}

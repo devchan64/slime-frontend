@@ -2,6 +2,7 @@ points: 필드포인트
 connecting: 연결 중
 maximum: 최대 1,000 · 분당 +1
 next: 다음 +1 · {seconds}초
+chargePending: 회복 확인 중
 grass: 풀밭
 dew: 이슬 지면
 flowers: 꽃밭
@@ -11,7 +12,7 @@ guidance: 인접 칸의 높이 차가 1 이하면 이동 가능 · 장애물은 
 debt: FP가 음수입니다 · 필드 행동은 충전 후 가능합니다
 destinationHeading: '{name} 연결 지점'
 travelTo: '{name} 이동'
-destinationArrival: 연결 지점에 도착했습니다. 다음 맵으로 이동할 수 있어요.
+destinationArrival: 연결 지점에 도착했습니다.
 connectedMaps: '다른 맵으로 가는 길 · {count}'
 currentPosition: 현재 위치
 gridDistance: '격자 거리 {count}칸'
@@ -31,7 +32,7 @@ stopRequested: "중지 요청됨"
 stop: "이동 중지"
 resumeAfterConnection: 연결이 복구되면 현재 위치를 확인하고 남은 경로를 이어갑니다.
 stopAfterTile: "진행 중인 한 칸을 마치면 멈춥니다."
-stopAnytime: "언제든 이동을 중지할 수 있어요."
+stopAnytime: "중지를 누르면 이동 중인 칸에서 멈춰요."
 progressLabel: "이동 진행률"
 tileCommands: "타일 명령"
 explore: "주변 둘러보기"
@@ -198,3 +199,9 @@ offlineRecoveryGoal: "필요 HP {requiredHp}까지 HP {remainingHp} 남았습니
 openGuardCenter: 경비센터에서 발급받기
 closeGuardCenter: 닫기
 guardRoute: '도시 입구까지 {count}칸 · 도착하면 입장 서류를 확인합니다.'
+
+restFull: "휴식 중 · HP 회복 완료"
+restSync: "HP 회복 결과 확인 중…"
+approachEstimate: "경로 {count}칸 · {cost}"
+trackingHeading: "몬스터를 따라가는 중"
+trackingCost: "남은 {cost}"

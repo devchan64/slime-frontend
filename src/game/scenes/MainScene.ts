@@ -8,7 +8,7 @@ import {type BattleOverlayMode, BATTLE_ACTION_TYPE, PLAYER_GAME_MODE} from '../.
 import {FIELD_MODE, isStoryReturnAction} from '../../client/travelContract';
 import {GAME_EFFECT_KEYS,GAME_TOWER_TEXTURE} from '../../../packages/field-renderer/surface-policy.mjs';
 import {RENDER_DATA} from '@slime/engine/core';
-import {placeBattleName, placeMonsterName, type Obstacle} from '../battle/namePlacement';
+import {placeBattleName, placeFieldName, type Obstacle} from '../battle/namePlacement';
 import {drawActiveTurnRing,loadTacticalAtlas,prepareTacticalAtlas,paintTacticalEffects} from '../battle/tacticalEffects';
 import {DEPOT_ROOM_KIND, depotRoom} from '../battle/battleBackgroundSelection.mjs';
 import {preloadDepot,depotBackdrop,depotTerrain} from '../battle/depot';
@@ -176,7 +176,7 @@ const meadowSeedFlightFrames = [
   { progress: 0.5, lift: 6 }, { progress: 0.73, lift: 5 },
   { progress: 0.91, lift: 2 }, { progress: 1, lift: 0 }
 ] as const;
-const ACTOR_DEPTH = { labelOffset: 0.01 };
+const ACTOR_DEPTH = { labelOffset: 0.01, selectedNameOffset: 0.02 };
 const ACTOR_PICK_ALPHA_MINIMUM = 1;
 const TERRAIN_FIREFLY_SHEET_SOURCE=new URL('../../../../slime-assets/assets/sprites/effects/terrain/firefly-swarm-sheet-v1.png',import.meta.url).href;
 const TERRAIN_FOG_SHEET_SOURCE=new URL('../../../../slime-assets/assets/sprites/effects/terrain/lake-fog-loop-sheet-v1.png',import.meta.url).href;
@@ -288,7 +288,7 @@ export class MainScene extends Phaser.Scene {
 
   private spaceFieldParty(now:number) {
     const state = this.state;
-    // 혼자 이동하는 경우에도 선택한 몬스터의 이름표가 플레이어 몸을 가리지 않도록 한다.
+    // 일행의 몸과 명패 영역은 출구 표시의 가림 판정에 사용한다.
     if (!state?.me.position || state.battle || (!this.followers.length && !this.selected)) {
       this.followerShifts.clear();
       return [];
@@ -415,7 +415,7 @@ export class MainScene extends Phaser.Scene {
       this.queueSceneActor(monsterMotionKey, {
         position: currentFieldMonster.position,
         color: currentFieldMonster.disposition === AGGRESSIVE_MONSTER_DISPOSITION ? COLORS.enemy : COLORS.passive,
-        label: currentFieldMonster.name || "슬라임",
+        label: currentFieldMonster.name ?? "",
         active: false,
         appearance: currentFieldMonster,
         motionKey: monsterMotionKey,
@@ -830,18 +830,18 @@ export class MainScene extends Phaser.Scene {
       });
       for (const label of labels) {
         const fieldLabel = !this.state?.battle;
-        const anchorY = fieldLabel ? label.y-label.displayHeight-6*pixel : label.y;
         const centerPlate = label.getData(MONSTER_NAME_PLATE);
         const bounds = {x:label.x,y:label.y,width:label.displayWidth,height:label.displayHeight};
-        const box = centerPlate ? placeMonsterName(bounds, obstacles, view, pixel)
-          : placeBattleName({...bounds,y:anchorY}, obstacles, view, 3*pixel);
+        const box = fieldLabel
+          ? placeFieldName(bounds, view, pixel)
+          : placeBattleName(bounds, obstacles, view, 3*pixel);
         label.setVisible(!!box);
         if (box) {
           // 몬스터 명패는 중앙, 동료 이름은 아래쪽을 기준으로 배치한다.
           const fieldY = centerPlate ? box.bottom - label.displayHeight / 2 : box.bottom;
           label.setPosition(box.x, fieldLabel ? fieldY : box.top);
-          obstacles.push(box);
           if (fieldLabel) fieldBodies.push(box);
+          else obstacles.push(box);
         }
       }
     }
@@ -2321,7 +2321,7 @@ export class MainScene extends Phaser.Scene {
     } else if (label && appearance && rank === undefined && !currentFieldCombatIndicator && this.selected?.column === pos.column && this.selected.row === pos.row) {
       drawMonsterName(this, label, color === COLORS.enemy)
         .setPosition(p.x, p.y - height)
-        .setDepth(this.annotationDepth() + ACTOR_DEPTH.labelOffset);
+        .setDepth(this.annotationDepth() + ACTOR_DEPTH.selectedNameOffset);
     }
     if(motionKey)for(const child of this.children.list.slice(firstChild)){
       const object=child as Phaser.GameObjects.Image;

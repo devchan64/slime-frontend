@@ -375,3 +375,68 @@ test('이야기 목적지에서 주변 목록이나 지도에서 고른 몬스�
   assert.equal(hasMonsterSelection(undefined, ''), false);
   assert.equal(hasMonsterSelection(undefined, 'connection:gate'), false);
 });
+
+test('출구에 도착해도 서버 연결 대기·휴식·파티 제한 중에는 이동 가능 안내를 숨긴다',()=>{
+  const state=createSelectionFixture([]);
+  const gate={id:'exit',column:0,row:0,target:'forest',targetName:'숲'};
+  state.map.connections=[gate];
+  for(const [disabled,active,partyId,available] of [
+    [true,false,null,false],[false,true,null,false],[false,false,'party',false],[false,false,null,true],
+  ]){
+    Object.assign(state.me,{partyId,fieldRest:{active}});
+    const panel=FieldSelection({state,selected:gate,disabled,disabledReason:'연결 대기',now:0,walking:null,
+      select(){},command(){},walk(){},stop(){}});
+    const travel=collectActionButtons(panel).find(button=>String(button.props.children).includes('↗'));
+    assert.equal(travel.props.disabled,!available);
+    assert.equal(JSON.stringify(panel).includes(fieldMessageCatalog.arrivalCompact),available);
+  }
+  assert.equal(fieldMessageCatalog.destinationArrival,'연결 지점에 도착했습니다.');
+});
+
+test('전투 바로가기는 행동명을 우선하고 행동명이 없으면 전체 목표를 유지한다',()=>{
+  const state=createSelectionFixture([]);
+  state.map.id='quarry';
+  const position={mapId:'quarry',column:1,row:0};
+  for(const label of ['경계조를 제압한다',undefined]){
+    const objective='경계조를 제압한다. 남은 보관함은 불길 밖에 있다.';
+    state.me.storyPrologue={status:'WAIT_BATTLE',op:'battle',requestId:'guard',region:{position},objective,label};
+    const [shortcut]=collectActionButtons(FieldEventShortcuts({state,selected:null,select(){}}));
+    assert.equal(shortcut.props['aria-label'],(label??objective)+' · 격자 거리 1칸');
+  }
+});
+
+test('이동 중지 전에도 진행 중인 칸까지 이동함을 알리고 요청 후 중복 입력을 막는다', () => {
+  for (const stopping of [false, true]) {
+    const panel = FieldSelection({
+      state: createSelectionFixture(), selected: { column: 3, row: 0 }, disabled: false, now: 0,
+      select() {}, command() {}, walking: { completed: 1, total: 3, stopping }, walk() {}, stop() {},
+    });
+    const status = panel.props.children.find(child => child?.props?.role === 'status');
+    assert.equal(status.props.children.join(''), stopping
+      ? '1 / 3칸 이동 · 진행 중인 한 칸을 마치면 멈춥니다.'
+      : '1 / 3칸 이동 · 중지를 누르면 이동 중인 칸에서 멈춰요.');
+    const [stopButton] = collectActionButtons(panel);
+    assert.equal(stopButton.props.disabled, stopping);
+  }
+});
+
+test('같은 이름과 거리의 몬스터는 좌표로 구별하고 단독 이름은 간결하게 유지한다', () => {
+  const slime = {id:'a',name:'슬라임',state:'AVAILABLE',position:{column:2,row:0}};
+  const state = createSelectionFixture([slime,{...slime,id:'b',position:{column:0,row:2}}]);
+  const labels = () => collectActionButtons(FieldEventShortcuts({state,selected:null,select(){}}))
+    .map(button => button.props['aria-label']);
+  assert.deepEqual(labels(), ['슬라임 · 격자 거리 2칸 · (2, 0)', '슬라임 · 격자 거리 2칸 · (0, 2)']);
+  state.monsters.pop();
+  assert.deepEqual(labels(), ['슬라임 · 격자 거리 2칸']);
+});
+
+test('추적 중에는 최신 경로 비용을 표시하고 중지 요청 후에는 숨긴다',()=>{
+  const approachRoute=[{column:1,row:0},{column:2,row:0}];
+  function estimate(stopping) {
+    const panel=FieldSelection({state:createSelectionFixture(),selected:null,disabled:false,now:0,
+      walking:{completed:1,total:3,stopping,approachRoute},stop(){}});
+    return panel.props.children.find(child=>child?.type==='small')?.props.children;
+  }
+  assert.equal(estimate(false),'남은 경로 2칸 · 예상 2.2 FP · 최대 4');
+  assert.equal(estimate(true),undefined);
+});

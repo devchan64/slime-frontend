@@ -3,7 +3,7 @@ import {openReading, outsideStoryRegion, scheduleStoryAdvance, type ReadingPlayb
 import {BATTLE_STEP} from './depotLocation';
 import {DepotField} from './StoryEventMaze';
 import {useEffect, useRef, useState} from 'preact/hooks';
-import {storyScreen, type CharacterStep, type StoryReadingBookmark} from '../client/characterStoryStep';
+import {storyObjectiveLines, storyScreen, type CharacterStep, type StoryReadingBookmark} from '../client/characterStoryStep';
 import {STORY_TRAVEL_ACTION} from '../client/travelContract';
 import type {Position} from '../client/types';
 import {useTranslation} from '../i18n';
@@ -118,7 +118,18 @@ export function CharacterStoryStepPanel({counter, previousOpening, config, broke
   const reward = step.completionReward;
   const {summary: closingStoryScene, final: finalStoryScene, orderedFindingIds} = frame;
   const currentActionLabel = inspectionIsComplete ? step.finishLabel : step.label || region?.label;
+  const objectiveLines = storyObjectiveLines(objective, currentActionLabel, step.op === BATTLE_STEP);
   const currentInspectionFindings = step.findings ?? {};
+  const inspecting = !away && step.op === STORY_STEP_OPERATION.inspect;
+  const showInspectionSummary = inspecting && inspectionIsComplete;
+  const remaining = Object.keys(frame.options ?? {}).length;
+  const question = inspecting && remaining > 0
+    ? t('journal.inspectionProgress', {completed:orderedFindingIds.length, remaining})
+    : undefined;
+  const findingsPanel = orderedFindingIds.length > 0 && <section class="story-inspection">
+    <h4 ref={inspectionHeadingRef} tabIndex={-1}>{t('journal.storyInspectionRecords')}</h4>
+    <ul>{orderedFindingIds.map(id=><li key={id}>{currentInspectionFindings[id]}</li>)}</ul>
+  </section>;
   const label = closingStoryScene ? t(finalStoryScene ? 'journal.garamFinishStory' : 'journal.garamNextScene')
     : frame.opening ? t(config.openingAction)
     : returnToRest ? t('journal.returnToRest')
@@ -126,7 +137,7 @@ export function CharacterStoryStepPanel({counter, previousOpening, config, broke
     : currentActionLabel || (step.op === STORY_STEP_OPERATION.arrive ? t('journal.garamArrive') : step.objective || t('journal.nextLine'));
   return <>
     {stage}
-    <StoryScreenPlayer currentStoryScreen={storyScreen(step,frame,away)} heroName={hero} imageBaseUrl={base}
+    <StoryScreenPlayer currentStoryScreen={{...storyScreen(step,frame,away),question}} heroName={hero} imageBaseUrl={base}
       readingPlayback={readingPlayback}
       initialReadingPage={page}
       onPlaybackChange={readingPlayback ? reading.save : undefined}
@@ -138,7 +149,7 @@ export function CharacterStoryStepPanel({counter, previousOpening, config, broke
       allowAutomaticPlayback={!failed && step.op===STORY_STEP_OPERATION.say && !away}
       beforePrimaryAction={step.fieldPractice && !away ? <>{preparationControls}
         <button disabled={disabled} onClick={resume}>{t("journal.escortPractice")}</button>
-      </> : preparationControls} showControlsWhileReading
+      </> : showInspectionSummary ? <>{findingsPanel}{preparationControls}</> : preparationControls} showControlsWhileReading
       primaryStoryAction={away ? {id:STORY_TRAVEL_ACTION.returnToObjective,label:t('journal.storyShowArrival')}
         : step.action && step.op!==STORY_STEP_OPERATION.say ? {id:step.action,label,disabled:battleBlocked} : undefined}>
       {closingStoryScene ? <section class="garam-summary">
@@ -158,14 +169,14 @@ export function CharacterStoryStepPanel({counter, previousOpening, config, broke
           </div>}
           <p>{t(finalStoryScene ? 'journal.garamFinishHint' : 'journal.garamContinueHint')}</p>
         </div>
-      </section> : objective && <p class="garam-objective"><strong>{t('journal.garamObjective')} · </strong>{objective}</p>}
+      </section> : objective && <p class="garam-objective"><strong>{t('journal.garamObjective')} · </strong>{objectiveLines.objective}</p>}
       {!away && !!step.comparisonRecords?.length && <dl class="garam-comparison">
         {step.comparisonRecords.map(record=><div key={record.title}>
           <dt>{record.title}</dt>
           <dd>{record.text}</dd>
         </div>)}
       </dl>}
-      {(away || step.op===BATTLE_STEP) && currentActionLabel && currentActionLabel !== objective && <p>{currentActionLabel}</p>}
+      {(away || step.op===BATTLE_STEP) && objectiveLines.detail && <p>{objectiveLines.detail}</p>}
       {region && destination && !stage && <p>
         <strong>{t('journal.garamDestination')} · </strong>
         {indoorName ? t(indoorName) : <>
@@ -174,7 +185,6 @@ export function CharacterStoryStepPanel({counter, previousOpening, config, broke
           {multipleEntries && <> · {t(entryCell ? (away ? 'journal.garamRouteEntry' : 'journal.garamReachedEntry') : 'journal.garamMultipleEntries')}</>}
         </>}
       </p>}
-      {returnToRest && !needsRecovery && <p role="status" class="is-warning">{t('journal.stopRestBeforeBattle')}</p>}
       {renderStoryCompanions(step, t, locale)}
       {step.recommendedPower != null && <div class="story-power">
         <strong>{step.playerPower == null
@@ -185,10 +195,7 @@ export function CharacterStoryStepPanel({counter, previousOpening, config, broke
       </div>}
       {brokenLongsword && step.op === BATTLE_STEP &&
         <p role="status" class="is-warning">{t('journal.storyBrokenLongsword')}</p>}
-      {orderedFindingIds.length > 0 && <section class="story-inspection">
-        <h4 ref={inspectionHeadingRef} tabIndex={-1}>{t('journal.storyInspectionRecords')}</h4>
-        <ul>{orderedFindingIds.map(id=><li key={id}>{currentInspectionFindings[id]}</li>)}</ul>
-      </section>}
+      {!showInspectionSummary && findingsPanel}
     </StoryScreenPlayer>
   </>;
 }

@@ -1,6 +1,6 @@
 import {spectatorTurnIndex} from '../game/battle/unitAppearance';
 import type { Battle, State, Appearance } from './types';
-import {GUILD_NOVICE_ROLE} from './actorContract';
+import {ACTOR_APPEARANCE_ID, GUILD_NOVICE_ROLE} from './actorContract';
 
 
 /** 이전 v1 원문은 보존하고, 새 번역 계약은 두 언어를 모두 검증한다. */
@@ -14,6 +14,18 @@ function localizedActorName<T extends Appearance & {name?: string}>(monster: T, 
 }
 
 export const localizedMonster = localizedActorName;
+
+const UNKNOWN_MONSTER_NAME = 'field.monster';
+const LEGACY_FIELD_NAME = {
+  slime: 'field.legacyslime', beast: 'field.legacybeast', giant: 'field.legacygiant', human: UNKNOWN_MONSTER_NAME,
+} as const;
+
+// 구형 필드에서 종류와 외형을 모두 생략하면 렌더러가 기본 슬라임을 그린다.
+export function fieldMonsterName(monster: Appearance & {name?: string}, translate: (key: string) => string) {
+  if (monster.name?.trim()) return monster.name;
+  if (monster.monsterTypeId && monster.monsterTypeId !== ACTOR_APPEARANCE_ID.slime) return translate(UNKNOWN_MONSTER_NAME);
+  return translate(LEGACY_FIELD_NAME[monster.appearance ?? ACTOR_APPEARANCE_ID.slime]);
+}
 
 export function localizedBattle(battle: Battle, locale: 'ko' | 'en'): Battle {
   return {...battle, units: battle.units.map(unit =>
@@ -33,10 +45,15 @@ export function localizedSpectatorBattle(view:State['spectating'], locale:'ko'|'
   return {...view,units,currentActorIndex,currentActor,actions};
 }
 
-export function localizedMonsters(state: State, locale: 'ko' | 'en'): State {
-  return {...state, monsters: state.monsters.map(currentMonsterRecord => ({...localizedMonster(currentMonsterRecord, locale),
-    ...(currentMonsterRecord.combatIndicator ? {combatIndicator: {...currentMonsterRecord.combatIndicator,
-      label: currentMonsterRecord.combatIndicator.labelTranslations[locale]}} : {}),
-  })),
-    battle: state.battle ? localizedBattle(state.battle, locale) : state.battle};
+export function localizedMonsters(state: State, locale: 'ko' | 'en', translate?: (key: string) => string): State {
+  const monsters = state.monsters.map(monster => {
+    const localized = localizedMonster(monster, locale);
+    const indicator = monster.combatIndicator;
+    return {
+      ...localized,
+      ...(translate ? {name: fieldMonsterName(localized, translate)} : {}),
+      ...(indicator ? {combatIndicator: {...indicator, label: indicator.labelTranslations[locale]}} : {}),
+    };
+  });
+  return {...state, monsters, battle: state.battle ? localizedBattle(state.battle, locale) : state.battle};
 }

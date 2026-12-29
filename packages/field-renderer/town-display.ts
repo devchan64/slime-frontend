@@ -71,6 +71,17 @@ export function exitLabelLift(dx: number, dy: number, width: number, height: num
 type Point = { x: number; y: number };
 type View = { left: number; top: number; right: number; bottom: number };
 
+/** 입구 고리는 움직이지 않는다. 매 프레임 원래 라벨 위치에서 계산해 이동 후 들뜸을 남기지 않는다. */
+export function buildingLabelY(entrance:Point, label:{width:number;height:number}, player?:Point) {
+  const bottom = waypointLabelBottom.building;
+  const base = bottom - label.height / 2;
+  if (!player) return base;
+  const dy = player.y - entrance.y;
+  const dx = Math.abs(player.x - entrance.x);
+  if (dy >= 0 || dy <= bottom - label.height || dx >= label.width / 2 + HUMAN_BODY_HEIGHT / 3) return base;
+  return base + dy;
+}
+
 /** 발판이 보일 때만 화면 안으로 보정한다. 머리 위 여백이 부족하면 더 넓은 쪽에 배치한다. */
 function defaultExitLabel(gate: Point, player: Point | undefined, label: {width: number; height: number}, view: View, screenZoom = 1) {
   const lift = player ? exitLabelLift(player.x - gate.x, player.y - gate.y, label.width, label.height) : 0;

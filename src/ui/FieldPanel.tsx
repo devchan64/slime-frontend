@@ -14,11 +14,12 @@ import {findFieldGuardCenter} from '../client/travelerIssuance';
 import type {Client} from '../client/api';
 import { canAffordFieldStep, fieldMovementEstimate } from "./terrainMovementCost";
 import { findCityBuilding } from "../game/terrain/cityBuildings";
-import { localizedMonster } from '../client/monsterText';
+import { fieldMonsterName, localizedMonster } from '../client/monsterText';
 import { heightAt } from "../game/terrain/elevation";
 import { t, useTranslation } from '../i18n';
 import { localizedFieldMap } from '../client/mapText';
 import type { Position, State } from "../client/types";
+import {BATTLE_STEP} from './depotLocation';
 import {garamObjective, outsideStoryRegion, garamStep} from '../client/garamStep';
 import { storyFieldDestination, encounterRoute, fieldDistance, fieldRoute, sameCell, storyDestinationRegion, storyDestinationRoute } from "./fieldNavigation";
 import {RESIDENTIAL_FACILITY_KIND, WARD_TOWER_KIND} from '../game/terrain/terrainContract';
@@ -29,9 +30,9 @@ type Props = {
   selectedMonsterId?: string;
   command: (path: string, body?: Record<string, unknown>, currentResultHandler?: FieldCommandHandler) => unknown;
 };
-export type Walking = { completed: number; total: number; stopping: boolean };
+export type Walking = { completed: number; total: number; stopping: boolean; approachRoute?: Position[] };
 const NEARBY_LIMIT = 4;
-const monsterName = (m: State["monsters"][number]) => m.name ?? t(m.appearance ? `field.legacy${m.appearance}` : 'field.monster');
+const monsterName = (m: State["monsters"][number]) => fieldMonsterName(m, t);
 
 const STORY_RETURN_SHORTCUT_ID = 'story:return';
 const EVENT_SHORTCUT_LIMIT = 3;
@@ -45,7 +46,7 @@ function formatEncounterApproachCost(fieldMap: State["map"], approachRoute: Posi
   if (!approachRoute) return t('field.noApproach');
   if (!approachRoute.length) return t('field.adjacentCompact');
   return fieldMap.movementCosts
-    ? formatCompactMovementEstimate(fieldMap, approachRoute)
+    ? t('field.approachEstimate', {count:approachRoute.length, cost:formatCompactMovementEstimate(fieldMap, approachRoute)})
     : t('field.approachCost', {count: approachRoute.length});
 }
 
@@ -89,6 +90,9 @@ export function FieldEventShortcuts({ state, selected, select, disabled, selecte
   const shortcutObjective = activeGaramStep
     ? garamObjective(activeGaramStep, outsideStoryRegion(activeGaramStep,map.id,state.me.position), t)
     : undefined;
+  const battleShortcut = activeGaramStep?.op === BATTLE_STEP ? activeGaramStep.label?.trim() : undefined;
+  const shortcutName = battleShortcut || activeGaramStep?.region?.label || shortcutObjective ||
+    activeGaramStep?.label || currentStoryProgress?.objectiveLabel || t('journal.storyRequirementReturnAction');
   const storyShortcutPosition = activeGaramStep ? storyFieldDestination(currentStoryProgress)
     : isStoryReturnAction(currentStoryProgress?.objectiveAction ?? '')
       ? currentStoryProgress?.destination : undefined;
@@ -99,7 +103,7 @@ export function FieldEventShortcuts({ state, selected, select, disabled, selecte
   const currentStoryDistancePosition = currentStoryRoute?.at(-1) ?? (currentStoryRoute ? state.me.position : currentReturnDestination);
   const events = [
     ...(currentReturnDestination ? [{
-      id: STORY_RETURN_SHORTCUT_ID, position: currentReturnDestination, name: activeGaramStep?.region?.label ?? shortcutObjective ?? activeGaramStep?.label ?? currentStoryProgress?.objectiveLabel ?? t('journal.storyRequirementReturnAction'),
+      id: STORY_RETURN_SHORTCUT_ID, position: currentReturnDestination, name: shortcutName,
       targetSafeTown: undefined as boolean | undefined, kind: '', nameClass: '',
     }] : []),
     ...state.monsters.filter(monster => monster.state === MONSTER_AVAILABLE_STATE).map(monster => ({
@@ -114,13 +118,24 @@ export function FieldEventShortcuts({ state, selected, select, disabled, selecte
     .sort((a, b) => Number(b.id === STORY_RETURN_SHORTCUT_ID) - Number(a.id === STORY_RETURN_SHORTCUT_ID) || a.distance - b.distance || a.id.localeCompare(b.id))
     .slice(0, EVENT_SHORTCUT_LIMIT);
   return <nav class="field-event-shortcuts" aria-label={t('field.nearbyEvents')}>
-    {events.map(event => <button key={event.id} class="secondary" disabled={disabled}
-      aria-pressed={selectedMonsterId ? event.id === FIELD_TARGET_PREFIX.monster + selectedMonsterId : !!selected && sameCell(event.position, selected)}
-      title={`${event.kind ? `${event.kind} · ` : ""}${event.name} · ${t('field.gridDistance',{count:event.distance})}`}
-      aria-label={`${event.kind ? `${event.kind} · ` : ""}${event.name} · ${t('field.gridDistance',{count:event.distance})}`}
-      onClick={() => select(event.position, event.id.startsWith(FIELD_TARGET_PREFIX.monster) ? event.id.slice(FIELD_TARGET_PREFIX.monster.length) : undefined)}>
-      {event.kind && <MapKindIcon targetMapSafeTown={event.targetSafeTown}/>}<strong class={event.nameClass}>{event.name}</strong><small>{t('field.shortcutDistance',{count:event.distance})}</small>
-    </button>)}
+    {events.map(event => {
+      const isMonster = event.id.startsWith(FIELD_TARGET_PREFIX.monster);
+      const sharedName = isMonster && events.some(other => other.id !== event.id &&
+        other.id.startsWith(FIELD_TARGET_PREFIX.monster) && other.name === event.name);
+      const coordinates = sharedName ? `(${event.position.column}, ${event.position.row})` : '';
+      const label = [event.kind, event.name, t('field.gridDistance', {count:event.distance}), coordinates]
+        .filter(Boolean).join(' · ');
+      return <button key={event.id} class="secondary" disabled={disabled}
+        aria-pressed={selectedMonsterId ? event.id === FIELD_TARGET_PREFIX.monster + selectedMonsterId : !!selected && sameCell(event.position, selected)}
+        title={label} aria-label={label}
+        onClick={() => select(event.position, isMonster ? event.id.slice(FIELD_TARGET_PREFIX.monster.length) : undefined)}>
+        {event.kind && <MapKindIcon targetMapSafeTown={event.targetSafeTown}/>}
+        <strong class={event.nameClass}>{event.name}</strong>
+        <small>{t('field.shortcutDistance',{count:event.distance})}
+          {coordinates && <span class="field-shortcut-position">{coordinates}</span>}
+        </small>
+      </button>;
+    })}
     {!events.length && <p>{t('field.noEvents')}</p>}
   </nav>;
 }
@@ -147,8 +162,11 @@ export function FieldSelection({ chosenTargetName, chosenFieldTarget, state, sel
   if (debt) disabledReason = t('field.debtHelp');
   if (walking) return <section class="field-selection field-walking" aria-label={t('field.walkingProgress')}>
     <div class="field-selection-heading"><div><span class="field-kicker">{t('field.walking')}</span>
-      <h3>{walking.stopping ? t('field.stopping') : t('field.walkingHeading')}</h3></div>
+      <h3>{walking.stopping ? t('field.stopping') : t(walking.approachRoute ? 'field.trackingHeading' : 'field.walkingHeading')}</h3></div>
       <button class="secondary compact" disabled={walking.stopping} onClick={stop}>{walking.stopping ? t('field.stopRequested') : t('field.stop')}</button></div>
+    {walking.approachRoute && !walking.stopping && <small>{state.map.movementCosts ? t('field.trackingCost', {
+      cost:formatEncounterApproachCost(state.map, walking.approachRoute),
+    }) : formatEncounterApproachCost(state.map, walking.approachRoute)}</small>}
     <p role="status">{t('field.walked',{completed:walking.completed,total:walking.total})} · {walking.stopping ? t('field.stopAfterTile') : t('field.stopAnytime')}</p>
     <progress value={walking.completed} max={walking.total} aria-label={t('field.progressLabel')} />
   </section>;
@@ -225,7 +243,7 @@ export function FieldSelection({ chosenTargetName, chosenFieldTarget, state, sel
           <strong>{blocked ? t(isWardTower(state.map, selected) ? 'field.wardTower' : 'field.blockedTerrain') : gate ? t('field.destinationHeading', {name:gate.targetName ?? gate.target}) : here ? t('field.currentPosition') : safe ? t('field.safeArea') : t('field.explorationPoint')}</strong>
           {path?.length && state.map.movementCosts ? <small>{formatCompactMovementEstimate(state.map, path)}</small>
             : here && needsPermit ? <small class="is-warning" role="status">{t('field.permitRequired')}</small>
-            : here && gate ? <small>{t('field.arrivalCompact')}</small>
+            : here && gate && !travelBlocked ? <small>{t('field.arrivalCompact')}</small>
             : !blocked && !here && !path ? <small class="is-warning">{t('field.noApproach')}</small> : null}
         </div>
         <button class="secondary compact" aria-label={t('field.clearSelection')} onClick={() => select(null)}>{t('field.clear')}</button>

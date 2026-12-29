@@ -5,6 +5,7 @@ import {canStep, fieldBlockedEdges, inBounds} from '../game/terrain/elevation';
 const MOVEMENT_NEIGHBOR_OFFSETS = [[0,-1],[-1,0],[1,0],[0,1]] as const;
 const BRIDGE_TERRAIN = 'road';
 const STORY_ROUTE = 'journal.storyRoute';
+const FIXED_COST_STORY_ROUTE = 'journal.storyRouteFixed';
 const STORY_ROUTE_WITH_COSTS = 'journal.storyRouteWithCosts';
 const LEGACY_STEP_BASE_FP = 1;
 const PROBABILITY_UNIT_SCALE = 10000;
@@ -44,8 +45,9 @@ export function fieldMovementEstimate(fieldMapDefinition:State['map'], selectedR
 export function storyRouteSummary(translate:(key:string, values:Record<string, number>)=>string,
     map:State['map'], start:Position, route:Position[]) {
   const destination = route.at(-1) ?? start;
-  const {expected,max} = fieldMovementEstimate(map,route);
+  const {base,expected,max} = fieldMovementEstimate(map,route);
   const values = {x:destination.column,y:destination.row,steps:route.length,fp:expected};
+  if (map.movementCosts && base === max) return translate(FIXED_COST_STORY_ROUTE, values);
   return map.movementCosts
     ? translate(STORY_ROUTE_WITH_COSTS,{...values,max})
     : translate(STORY_ROUTE,values);

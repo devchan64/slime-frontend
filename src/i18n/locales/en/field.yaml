@@ -2,6 +2,7 @@ points: Field activity points
 connecting: Connecting
 maximum: Max 1,000 · +1/min
 next: Next +1 · {seconds}s
+chargePending: Checking recovery
 grass: Grass
 dew: Dewy ground
 flowers: Flowers
@@ -11,7 +12,7 @@ guidance: Move between adjacent tiles up to one elevation level apart · Obstacl
 debt: Negative FP · Field actions are locked until recovery
 destinationHeading: 'Waypoint to {name}'
 travelTo: 'Travel to {name}'
-destinationArrival: You have reached the waypoint. You can travel to the next map.
+destinationArrival: You have reached the waypoint.
 connectedMaps: 'Connected maps · {count}'
 currentPosition: Current location
 gridDistance: 'Grid distance: {count} tiles'
@@ -31,7 +32,7 @@ stopRequested: "Stop requested"
 stop: "Stop moving"
 resumeAfterConnection: Once reconnected, we’ll check your position and continue along the route.
 stopAfterTile: "Movement will stop after the current tile."
-stopAnytime: "You can stop moving at any time."
+stopAnytime: "Press Stop to finish the current step and halt."
 progressLabel: "Movement completion"
 tileCommands: "Tile commands"
 explore: "Look around"
@@ -198,3 +199,9 @@ offlineRecoveryGoal: "You need {remainingHp} more HP to reach {requiredHp} HP. Y
 openGuardCenter: Visit guard center
 closeGuardCenter: Close
 guardRoute: '{count} tiles to the city gate · Entry documents are checked on arrival.'
+
+restFull: "Resting · HP full"
+restSync: "Checking HP recovery…"
+approachEstimate: "{count} tiles · {cost}"
+trackingHeading: "Following the monster"
+trackingCost: "Remaining: {cost}"

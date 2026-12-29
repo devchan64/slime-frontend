@@ -46,3 +46,12 @@ export function calculateTurnApRecovery(currentBattleRecord: Battle,currentMaxim
   }
   return Math.floor((currentMaximumPoints+(currentRecoveryPolicy===1?1:0))/2);
 }
+
+// 상한에 가려진 초과 회복량은 응답에 없다. 방어 비용이 다음 턴에 미칠 수 있는 범위만 표시한다.
+export function turnEndForecast(actor: Unit, cost: number, carryRemainingPoints: boolean) {
+  const {nextTurnAp, maxAp} = actor;
+  if (nextTurnAp === undefined || maxAp === undefined) return undefined;
+  if (!carryRemainingPoints || cost === 0) return String(nextTurnAp);
+  const minimum = nextTurnAp - cost;
+  return nextTurnAp === maxAp ? `${minimum}–${maxAp}` : String(minimum);
+}

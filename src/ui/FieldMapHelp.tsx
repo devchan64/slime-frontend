@@ -1,7 +1,7 @@
 import type { Position, State } from '../client/types';
 import { heightAt } from '../game/terrain/elevation';
 import { useTranslation } from '../i18n';
-import { FieldLocationHelp } from './FieldPanel';
+import { FieldLocationHelp, type Walking } from './FieldPanel';
 import { sameCell } from './fieldNavigation';
 import { TerrainLegend } from './TerrainLegend';
 import {PLAYER_GAME_MODE} from '../client/gameContract';
@@ -25,8 +25,14 @@ export function FieldSelectionHelp({ currentFieldState, selectedFieldPosition }:
     </div>;
 }
 
-export function FieldMapHelp({ currentFieldState }: { currentFieldState: State }) {
+export function FieldMapHelp({ currentFieldState, walking }: { currentFieldState: State; walking: Walking | null }) {
   const { t: translateHelpMessage } = useTranslation();
+  function positionStatus() {
+    if (currentFieldState.me.mode === PLAYER_GAME_MODE.reserved) return translateHelpMessage('app.reserved');
+    if (walking?.stopping) return translateHelpMessage('field.stopRequested');
+    if (walking) return translateHelpMessage('field.walked', { completed: walking.completed, total: walking.total });
+    return translateHelpMessage('app.exploring');
+  }
   return <section class="card field-help-card" aria-label={translateHelpMessage('app.fieldHelp')}>
     <details><summary>{translateHelpMessage('app.fieldHelp')}</summary>
     <ul class="field-help-controls" aria-label={translateHelpMessage('app.cameraControls')}>
@@ -42,7 +48,7 @@ export function FieldMapHelp({ currentFieldState }: { currentFieldState: State }
     </details>
     <p class="field-help-position">{translateHelpMessage('app.position', {
       column: currentFieldState.me.position.column, row: currentFieldState.me.position.row,
-      status: translateHelpMessage(currentFieldState.me.mode === PLAYER_GAME_MODE.reserved ? 'app.reserved' : 'app.exploring'),
+      status: positionStatus(),
     })}</p>
   </section>;
 }

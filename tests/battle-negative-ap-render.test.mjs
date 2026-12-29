@@ -9,7 +9,7 @@ const bundledPanelOutput = await build({entryPoints:['src/ui/BattlePanel.tsx'],b
  bundleBuildContext.onResolve({filter:/^preact\/hooks$|^\.\.\/i18n$/},importPathRecord=>({path:importPathRecord.path,namespace:'render-test'}));
  bundleBuildContext.onLoad({filter:/.*/,namespace:'render-test'},importPathRecord=>({contents:importPathRecord.path==='preact/hooks'?
   'export const useState=(value)=>[typeof value==="function"?value():value,()=>{}];export const useRef=(value)=>({current:value});export const useEffect=()=>{};':
-  'export const useTranslation=()=>({locale:"ko",t:(key,values)=>key==="battle.unitStats"?[values.speed,values.move].join("/"):key==="battle.limitedMoveRoute"?key+":"+values.path:key==="battle.moveStopsEarly"||key==="battle.nextTurnAp"||key==="battle.apRecovery"?key+":"+values.count:key==="battle.terrainApPreview"?key+":"+[values.base,values.expected,values.max].join(","):key});',loader:'js'}));
+  'export const useTranslation=()=>({locale:"ko",t:(key,values)=>key==="battle.selectedAttackHint"?[values.target,values.action].join("/"):key==="battle.unitStats"?[values.speed,values.move].join("/"):key==="battle.limitedMoveRoute"||key==="battle.logMove"?key+":"+values.path:key==="battle.moveStopsEarly"||key==="battle.nextTurnAp"||key==="battle.apRecovery"?key+":"+values.count:key==="battle.terrainApPreview"?key+":"+[values.base,values.expected,values.max].join(","):key});',loader:'js'}));
 }}]});
 const { BattlePanel, BattleTurnOrder } = await import(`data:text/javascript;base64,${Buffer.from(bundledPanelOutput.outputFiles[0].text).toString('base64')}`);
 function collectRenderedNodes(currentRenderNode) {
@@ -154,8 +154,16 @@ test('공격 메뉴에 일반 공격과 롱소드 검술만 표시하고 대상 
  currentBattleState.units[0].basicAttackAvailable=false;
  currentBattleState.tactics.attacks=[];
  currentBattleState.tactics.skillActions.splice(1,1);
- const longswordPanelNodes=collectRenderedNodes(BattlePanel({me:{skills:{},battleSkillLoadout:['longsword_technique']},
+ const cutTarget = currentBattleState.tactics.skillActions[0].targets[0];
+ cutTarget.actualTargetId = cutTarget.targetId;
+ const renderCut = () => collectRenderedNodes(BattlePanel({me:{skills:{},battleSkillLoadout:['longsword_technique']},
   battle:currentBattleState,actor:'me',selected:currentEnemyPosition,disabled:false,select:()=>{},execute:()=>{}}));
+ const longswordPanelNodes = renderCut();
+ assert.ok(longswordPanelNodes.includes('경계조/베기'), '선택한 대상과 실제 실행 버튼 이름을 안내한다');
+ assert.ok(!longswordPanelNodes.includes(' · battle.interceptedBy'));
+ currentBattleState.units.push({...currentBattleState.units[1],id:'guard',position:{column:3,row:1}});
+ cutTarget.actualTargetId = 'guard';
+ assert.ok(renderCut().includes(' · battle.interceptedBy'), '동명이더라도 대신 맞은 호위자는 표시한다');
  assert.equal(longswordPanelNodes.includes('battle.basicAttack'),false);
  assert.ok(longswordPanelNodes.some(currentRenderNode=>currentRenderNode?.type==='button' &&
    currentRenderNode.props.children[0]==='베기' && currentRenderNode.props['aria-pressed']));
@@ -222,4 +230,41 @@ test('회복 후 예상 잔액이 있으면 이전 응답의 정액 회복 안�
   }));
   assert.ok(renderedPanelNodes.includes('battle.nextTurnAp:-1'));
   assert.ok(!renderedPanelNodes.includes('battle.apRecovery:3'));
+});
+
+test('단독 이동은 경로를 한 번만 표시하고 공격의 이동 경로와 AP는 보존한다',()=>{
+ const path=[{column:2,row:1},{column:3,row:1}];
+ const battle={id:'battle',rulesVersion:'1.4.0',status:'ACTIVE',round:1,turnId:1,version:1,index:0,order:['me'],
+  field:{columns:5,rows:5,cells:[],blocked:[]},tactics:{canAct:true,moves:[],attacks:[]},
+  units:[{id:'me',name:'가람',side:'ally',hp:25,maxHp:25,ap:5,maxAp:5,position:{column:1,row:1}}],
+  log:['MOVE','ATTACK','MOVE'].map((action,index)=>({action,turnId:1,unitId:'me',path:index===2?[]:path,apCost:2,apAfter:3}))};
+ const nodes=collectRenderedNodes(BattlePanel({me:{skills:{},battleSkillLoadout:[]},battle,actor:'me',selected:null,disabled:false,select:()=>{},execute:()=>{}}));
+ const list=nodes.find(node=>node?.props?.class==='battle-log');
+ const rows=list.props.children.map(row=>collectRenderedNodes(row).filter(value=>typeof value==='string').join(''));
+ assert.match(rows[0],/가람 · battle.logMove:\(2, 1\) → \(3, 1\) · battle.apPreview/);
+ assert.match(rows[1],/battle.attack · battle.logMove/);
+ assert.match(rows[2],/battle.move · battle.apPreview/);
+});
+
+test('검술만 장착한 수동 이동 턴에는 공격 메뉴로 안내한다',()=>{
+ const battle={id:'battle',rulesVersion:'1.4.0',status:'ACTIVE',round:1,turnId:1,version:1,index:0,order:['me'],log:[],
+  field:{columns:5,rows:5,cells:[],blocked:[]},tactics:{canAct:true,moves:[{column:2,row:1}],attacks:[]},
+  units:[{id:'me',name:'가람',side:'ally',hp:25,maxHp:25,ap:5,maxAp:5,position:{column:1,row:1}}]};
+ const render=loadout=>collectRenderedNodes(BattlePanel({me:{skills:{},battleSkillLoadout:loadout},battle,actor:'me',selected:null,disabled:false,select:()=>{},execute:()=>{}}));
+ const distant=render(['longsword_technique']);
+ assert.ok(distant.some(node=>node?.props?.id==='battle-attack-reason' && node.props.children.includes('battle.swordApproach')));
+ assert.ok(!distant.includes('battle.swordAttackMenu'));
+ battle.tactics.moves=[];
+ assert.ok(!render(['longsword_technique']).some(node=>node?.props?.id==='battle-attack-reason' && node.props.children.includes('battle.swordApproach')));
+ battle.tactics.moves=[{column:1,row:2}];
+ battle.units.push({id:'enemy',name:'슬라임',side:'enemy',hp:10,maxHp:10,position:{column:2,row:1}});
+ battle.tactics.attacks=[{targetId:'enemy',damage:3}];
+ const sword=render(['longsword_technique']);
+ const button=sword.find(node=>node?.type==='button'&&node.props.children==='battle.skills');
+ assert.equal(button.props.disabled,true);
+ assert.equal(button.props['aria-describedby'],'battle-sword-hint');
+ assert.ok(sword.includes('battle.swordAttackMenu'));
+ assert.ok(!render(['longsword_technique','healing_magic']).includes('battle.swordAttackMenu'));
+ battle.units[0].automaticPlay=true;
+ assert.ok(!render(['longsword_technique']).includes('battle.swordAttackMenu'));
 });

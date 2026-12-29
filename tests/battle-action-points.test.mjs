@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 const {outputFiles}=await build({entryPoints:['src/ui/battleActionPoints.ts'],bundle:true,write:false,format:'esm',platform:'node'});
-const {battleActionCosts,actionPoints,actionPointSubject,calculateTurnApRecovery}=await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
+const {battleActionCosts,actionPoints,actionPointSubject,calculateTurnApRecovery,turnEndForecast}=await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
 const unit=(id,side,column,ap)=>({id,side,position:{column,row:0},ap,maxAp:6});
 const battle={units:[unit('me','ally',0,4),unit('friend','ally',1,0),unit('monster','enemy',2,5)],order:['me','monster'],index:0};
 test('선택한 아군의 AP를 우선하며 0도 유효한 잔고다',()=>{
@@ -71,4 +71,13 @@ test('신규 전투는 AP와 방어 스킬이 모두 필요하며 기존 전투�
   assert.equal(battleActionCosts({...currentGuardTactics,guardActionId:'physical_guard'},1).canGuard,true);
   assert.equal(battleActionCosts({...currentGuardTactics,guardActionId:'longsword_guard'},0).canGuard,false);
   assert.equal(battleActionCosts({},1).canGuard,true);
+});
+
+test('턴 종료 예측은 이월 정책과 회복 상한을 반영하고 예측이 없으면 숨긴다',()=>{
+ const actor={ap:5,maxAp:16,nextTurnAp:13};
+ assert.equal(turnEndForecast(actor,0,true),'13');
+ assert.equal(turnEndForecast(actor,1,true),'12');
+ assert.equal(turnEndForecast(actor,1,false),'13');
+ assert.equal(turnEndForecast({...actor,nextTurnAp:16},1,true),'15–16');
+ assert.equal(turnEndForecast({ap:5,maxAp:16},1,true),undefined);
 });

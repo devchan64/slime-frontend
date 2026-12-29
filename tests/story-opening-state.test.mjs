@@ -1,3 +1,4 @@
+import {formatMessage} from '../src/i18n/catalog.mjs';
 import {readFileSync} from 'node:fs';
 import {parse} from 'yaml';
 import {test} from 'node:test';
@@ -14,7 +15,8 @@ const currentModuleBuild=await build({stdin:{contents:"export * from './OpeningI
     export const useId=()=>String(++nextId);
     export const useRef=value=>playbackHooks.ref?.(value)??({current:value});
     export const useEffect=(effect,deps)=>playbackHooks.effect?.(effect,deps);
-  `:`export const useTranslation=()=>({t:(key,values)=>values?.requiredHp ? [key,values.requiredHp,values.remainingHp].join('/') : key,locale:'ko'});`}));
+    export const useLayoutEffect=useEffect;
+  `:`export const useTranslation=()=>({t:(key,values)=>values?.requiredHp ? [key,values.requiredHp,values.remainingHp].join('/') : key==='journal.inspectionProgress' ? [key,values.completed,values.remaining].join('/') : key,locale:'ko'});`}));
 }}]});
 const {openingCounter,OpeningImage,useStoryPresentation,StoryProloguePanel,requiresStoryAction,lockStoryDrawer,storyDefeatId,WorldDrawer,renderJournalRecords,renderStoryRecords,StoryScreenPlayer,storySpeakerLabel,playbackHooks}=await import(`data:text/javascript;base64,${Buffer.from(currentModuleBuild.outputFiles[0].text).toString('base64')}`);
 function findStoryNode(currentTreeNode,currentPredicate){
@@ -434,7 +436,14 @@ test('창고는 탐색한 칸과 가람을 표시하고 허용된 칸의 이동 
   const field = component.type(component.props);
   const map = field.type(field.props);
   const hero = findStoryNode(map,node=>node.props?.kind==='hero');
-  assert.ok(findStoryNode(hero.type(hero.props),node=>node.type==='image'));
+  const layers = kind=>hero.type({...hero.props,kind}).props.children.map(layer=>{
+    const image=findStoryNode(layer,node=>node.type==='image');
+    return [layer.key,layer.props.visibility,image.props.href,image.props.width,image.props.height];
+  });
+  const idle=layers('hero'), walking=layers('walking');
+  assert.deepEqual(idle.map(layer=>layer.slice(0,2)),[['hero','visible'],['walking','hidden']]);
+  assert.deepEqual(walking.map(layer=>layer.slice(0,2)),[['hero','hidden'],['walking','visible']]);
+  assert.deepEqual(idle.map(layer=>layer.slice(2)),walking.map(layer=>layer.slice(2)));
   assert.ok(findStoryNode(map,node=>node.props?.kind==='guard'));
   assert.equal(findStoryNode(map,node=>node.props?.style?.transform==='translate(144px, 72px)'),null);
   assert.equal(findStoryNode(map,node=>node.props?.['aria-label']==='journal.mazeWest').props.disabled,true);
@@ -474,6 +483,11 @@ test('창고 목표 쪽이 막힌 경우에만 우회를 안내하고 닫힌 감
     const field=component.type(component.props);
     const map=field.type(field.props);
     const header=findStoryNode(map,node=>node.type==='header');
+    assert.equal(findStoryNode(map,node=>node.type==='svg').props['aria-label'],'journal.depotKey');
+    const stage={camera:[0,0],history:[],current:null};
+    const scene=field.type({...field.props,maze:{...eventMaze,moves:{},stage}});
+    assert.equal(findStoryNode(scene,node=>node.type==='svg').props['aria-label'],'journal.fieldDirection');
+    assert.equal(findStoryNode(scene,node=>node.type==='button'),null);
     assert.equal(JSON.stringify(header.props.children).includes('journal.depotDetour'),!open);
     assert.equal(Boolean(findStoryNode(map,node=>node.props?.kind==='prisoner')),open);
   }
@@ -559,6 +573,7 @@ test('수리대 도착 시 이동 버튼 대신 큰 망치 획득 명령을 표�
   const component=findStoryNode(panel,node=>node.props?.maze===eventMaze);
   const field=component.type(component.props);
   const map=field.type(field.props);
+  assert.equal(findStoryNode(map,node=>node.type==='svg').props['aria-label'],'journal.depotHammer');
   const pickup=findStoryNode(map,node=>node.type==='button' && node.props.children==='journal.depotTakeHammer');
   assert.equal(findStoryNode(map,node=>node.props?.class==='depot-directions'),null);
   pickup.props.onClick();
@@ -884,12 +899,15 @@ test('1-30 전투불능 상태의 도입 대사에서도 휴식·성장·다음�
 });
 
 test('확인 기록은 장면 제목과 단서 본문을 구분하고 빈 목록은 숨긴다',()=>{
-  assert.equal(renderStoryRecords(undefined,'확인 기록'),null);
-  assert.equal(renderStoryRecords([],'확인 기록'),null);
+  assert.equal(renderStoryRecords(undefined,'확인 기록','장면 당시'),null);
+  assert.equal(renderStoryRecords([],'확인 기록','장면 당시'),null);
   const scene={sceneId:'CS-GARAM-SC0033',title:'새 요청이 도착한 자리',
     records:[{id:'step-03-1',title:'확인됨',text:'구조 요청 접수'}]};
-  const panel=renderStoryRecords([scene],'확인 기록');
-  assert.equal(findStoryNode(panel,node=>node.type==='summary').props.children.join(''),'새 요청이 도착한 자리 (1)');
+  const panel=renderStoryRecords([scene],'확인 기록','장면 당시');
+  assert.equal(findStoryNode(panel,node=>node.type==='summary').props.children.join(''),'1-33 · 새 요청이 도착한 자리 (1)');
+  assert.equal(findStoryNode(panel,node=>node.type==='p').props.children,'장면 당시');
+  const other=renderStoryRecords([{...scene,sceneId:'other'}],'확인 기록','장면 당시');
+  assert.equal(findStoryNode(other,node=>node.type==='summary').props.children.join(''),'새 요청이 도착한 자리 (1)');
   assert.equal(findStoryNode(panel,node=>node.type==='dt').props.children,'확인됨');
   assert.equal(findStoryNode(panel,node=>node.type==='dd').props.children,'구조 요청 접수');
 });
@@ -910,10 +928,14 @@ test('두 조사 결과를 원장 순서로 비교한 뒤 서버가 허용한 �
   }
   const findActionButton=(page,label)=>findStoryNode(page,node=>node.type==='button' && node.props.children===label);
   const partialInspectionPage=renderInspectionPage({findings:{tracks:'바퀴 자국'}});
+  assert.ok(findStoryNode(renderInspectionPage({}),node=>node.props?.children==='journal.inspectionProgress/0/2'));
+  assert.ok(findStoryNode(partialInspectionPage,node=>node.props?.children==='journal.inspectionProgress/1/1'));
   assert.ok(findActionButton(partialInspectionPage,'종이 조사'));
   assert.equal(findActionButton(partialInspectionPage,'두 단서 비교'),null);
   const collectedInspectionFindings={tracks:'바퀴 자국',paper:'마른 종이'};
   const comparisonStoryPage=renderInspectionPage({findings:collectedInspectionFindings,action:'FINISH_INSPECTION'});
+  const summaryActions=findStoryNode(comparisonStoryPage,node=>node.props?.class==='story-main-actions');
+  assert.ok(findStoryNode(summaryActions,node=>node.props?.class==='story-inspection'));
   const currentFindingList=findStoryNode(comparisonStoryPage,node=>node.type==='ul');
   assert.deepEqual(currentFindingList.props.children.map(item=>item.props.children),['마른 종이','바퀴 자국']);
   assert.equal(findActionButton(comparisonStoryPage,'자국 조사'),null);
@@ -1102,6 +1124,13 @@ test('가람 지급 대기를 한 번만 재시도하고 수령 후 버튼을 �
   storyPrologue:{...step,lastArrivalReward:{...reward,status:'PENDING'}}
  },async action=>calls.push(action));
  assert.ok(findStoryNode(waiting,node=>node.props?.children==='journal.storyArrivalRewardPending'));
+ // 접힌 상세를 펼쳐도 같은 재확인 버튼이 본문에 한 번 더 나오지 않는다.
+ let retryCount=0;
+ findStoryNode(waiting,node=>{
+  if(retry(node))retryCount++;
+  return false;
+ });
+ assert.equal(retryCount,1);
  const button=findStoryNode(waiting,retry);
  assert.ok(!button.props.disabled);
  button.props.onClick();
@@ -1136,9 +1165,9 @@ test('첫 진입 번호는 삽화 경로로 찾고 일치하지 않는 컷에는
 
 test('이동 전 휴식 옵션은 출발지에서만 작동하고 휴식 중 이동을 잠근다', async()=>{
   const calls=[];
-  function render({active=false, enabled=true, column=1, hp=18}={}) {
-    const panel=StoryProloguePanel({
-      currentPlayerData:{id:'player',mode:'FIELD',hp,maxHp:20,fieldRest:{active},position:{column,row:1},
+  function render({active=false, enabled=true, column=1, hp=18, serverNow=100}={}) {
+    const panel=StoryProloguePanel({serverNow,
+      currentPlayerData:{id:'player',mode:'FIELD',hp,maxHp:20,fieldRest:{active,nextRecoveryAt:120},position:{column,row:1},
         storyPrologue:{sceneId:'sample',stepId:'travel',requestId:'r',op:'arrive',status:'WAIT_EVENT',
           restBeforeTravel:enabled,action:'ARRIVE',region:{position:{mapId:'field',column:2,row:1}}}},
       currentFieldMap:{id:'field'},actionsAreDisabled:false,
@@ -1151,13 +1180,16 @@ test('이동 전 휴식 옵션은 출발지에서만 작동하고 휴식 중 이
     const rest=findStoryNode(actions,node=>node.props?.submitRestCommand);
     const travel=findStoryNode(actions,node=>node.props?.children==='journal.storyShowArrival');
     assert.equal(findStoryNode(actions,node=>node.props?.children==='journal.storyGrow'),null);
-    return {rest,travel};
+    return {rest,travel,actions};
   }
   assert.equal(render({enabled:false}).rest,null);
   assert.equal(render({column:2}).rest,null);
   const start=render();
   await start.rest.type(start.rest.props).props.onToggle();
+  assert.match(JSON.stringify(render({active:true}).actions),/journal.travelRestCountdown/);
+  assert.match(JSON.stringify(render({active:true,serverNow:120}).actions),/journal.travelRestPending/);
   const recovered=render({active:true,hp:20});
+  assert.match(JSON.stringify(recovered.actions),/journal.travelRestComplete/);
   assert.equal(recovered.travel.props.disabled,true);
   const stop=recovered.rest.type(recovered.rest.props);
   assert.equal(stop.props.disabled,false);
@@ -1166,4 +1198,62 @@ test('이동 전 휴식 옵션은 출발지에서만 작동하고 휴식 중 이
   assert.equal(!!ready.travel.props.disabled,false);
   ready.travel.props.onClick();
   assert.deepEqual(calls,['/v1/game/rest/start','/v1/game/rest/stop','travel']);
+});
+
+test('보류 보상 재확인은 응답 후에만 완료를 표시하며 오류 때 대기 안내로 돌아간다',async()=>{
+ const state={storyPendingRewards:[{storyId:'CS-GARAM',sceneId:'CS-GARAM-SC0018',beatIndex:0,moneyP:1}]};
+ let notice='journal.storyRewardsPending';
+ playbackHooks.state=initial=>initial==='journal.storyRewardsPending'?[notice,next=>{notice=next;}]:[initial,()=>{}];
+ try {
+  for(const failed of [false,true]){
+   const panel=renderOpeningPanel(state,async()=>{if(failed)throw new Error('offline');});
+   findStoryNode(panel,node=>node.props?.children==='journal.storyRewardsRetry').props.onClick();
+   assert.equal(notice,'journal.storyRewardsChecking');
+   await new Promise(resolve=>setImmediate(resolve));
+   assert.equal(notice,failed?'journal.storyRewardsPending':'journal.storyRewardsChecked');
+   assert.ok(findStoryNode(renderOpeningPanel(state),node=>node.props?.children===notice));
+  }
+ } finally {delete playbackHooks.state;}
+});
+
+test('보상 확인 중에도 실제 한영 번역에 건수와 금액을 함께 전달할 수 있다',()=>{
+ for(const locale of ['ko','en']){
+  const messages=parse(readFileSync(`src/i18n/locales/${locale}/journal.yaml`,'utf8'));
+  for(const key of ['storyRewardsPending','storyRewardsChecking','storyRewardsChecked']){
+   const text=formatMessage(messages[key],{count:2,amount:7});
+   assert.match(text,/2/);
+   assert.match(text,/7P/);
+  }
+ }
+});
+
+test('전투 휴식 중 회복 시간과 완료 문구는 삽화 위 준비 조작부에서 바뀐다',()=>{
+ for(const [hp,role,label] of [[69,'timer','journal.battleRestCountdown'],[70,'status','journal.battleRestComplete']]){
+  const panel=StoryProloguePanel({serverNow:100,currentFieldMap:{id:'meadow'},actionsAreDisabled:false,
+   currentPlayerData:{mode:'FIELD',hp,maxHp:70,fieldRest:{active:true,nextRecoveryAt:115},position:{column:1,row:1},
+    storyPrologue:{status:'WAIT_BATTLE',op:'battle',sceneId:'scene',requestId:'rest',action:'BATTLE'}},
+   changeBattleRest:async()=>{},advanceStoryScene:async()=>{},openQuestJournal:()=>{}});
+  const step=findStoryNode(panel,node=>node.props?.step?.requestId==='rest');
+  assert.ok(findStoryNode(step.props.preparationControls,node=>node.props?.role===role&&node.props.children===label));
+ }
+});
+
+test('증언 확인 명령 실패 시 조작부 앞에서 오류를 한 번 알리고 자동 진행을 중지한다',()=>{
+ const error='플레이어 상태가 바뀌었습니다.';
+ playbackHooks.state=initial=>[initial===''?error:initial,()=>{}];
+ try {
+  const panel=renderOpeningPanel({storyPrologue:{sceneId:'scene',requestId:'compare',status:'WAIT_INPUT',op:'say',action:'CONTINUE'}});
+  const order=[];
+  findStoryNode(panel,node=>{
+   if(node.props?.role==='alert')order.push(node.props.children);
+   if(node.props?.step?.requestId==='compare'){
+    order.push(node.props.step.requestId);
+    assert.equal(node.props.failed,true);
+    const player=findStoryNode(node.type(node.props),child=>child.type===StoryScreenPlayer);
+    assert.equal(player.props.allowAutomaticPlayback,false);
+   }
+   return false;
+  });
+  assert.deepEqual(order,[error,'compare']);
+ } finally {delete playbackHooks.state;}
 });

@@ -127,11 +127,12 @@ function StoryImageButton({imageSourceUrl, imageDescriptionText, imageDisplayCla
 }
 
 export function StoryScreenPlayer({
-  heroName, currentStoryScreen: screen, actionsAreDisabled, onStoryAction: submitAction, imageBaseUrl = '',
+  heroName, renderSpeakerPortrait, currentStoryScreen: screen, actionsAreDisabled, onStoryAction: submitAction, imageBaseUrl = '',
   primaryStoryAction, beforePrimaryAction, showControlsWhileReading=false, children, allowAutomaticPlayback, fallbackIllustration,
   readingPlayback, onPlaybackChange, initialReadingPage = 0, onReadingPageChange,
 }: {
   heroName?: string;
+  renderSpeakerPortrait?: (storySpeakerName:string) => ComponentChildren;
   currentStoryScreen: StoryPlaybackScreen;
   readingPlayback?: ReadingPlayback;
   onPlaybackChange?: (page: number) => void;
@@ -287,10 +288,11 @@ export function StoryScreenPlayer({
         {currentStoryScreen.speaker && currentStoryScreen.speaker !== NARRATOR &&
           (currentStoryScreen.speakerPortrait || currentStoryScreen.speaker !== PROTAGONIST) &&
           <span class="story-speaker-portrait" aria-hidden="true">
+            {(!currentStoryScreen.speakerPortrait && renderSpeakerPortrait?.(currentStoryScreen.speaker)) ||
             <img key={currentStoryScreen.speakerPortrait}
               src={currentStoryScreen.speakerPortrait ? imageBaseUrl + currentStoryScreen.speakerPortrait : ANONYMOUS_PORTRAIT} alt="" width="80" height="80"
               onLoad={currentStoryScreen.speakerPortrait ? event => displaySpeakerPortrait(event.currentTarget) : undefined}
-              onError={portraitLoadEvent => { portraitLoadEvent.currentTarget.hidden = true; }} />
+              onError={portraitLoadEvent => { portraitLoadEvent.currentTarget.hidden = true; }} />}
             {currentStoryScreen.speakerPortrait && <canvas key={currentStoryScreen.speakerPortrait + "-background"} hidden />}
           </span>}
         <div>{storySpeakerLabel(currentStoryScreen.speaker, heroName ?? translateStoryText('common.heroName'))}

@@ -69,7 +69,7 @@ export function MainEventJournal({playerStateVersion,gameSessionClient,actionsAr
     {!!currentJournalPage?.entries.length && <p><small>{translateJournalText('journal.help')}</small></p>}
     {currentJournalNotice && <p role="alert">{noticeText(currentJournalNotice,currentJournalLocale,translateJournalText)}</p>}
     {journalRequestPending && <p role="status">{translateJournalText('journal.loading')}</p>}
-    {renderStoryRecords(currentJournalPage?.storyScenes, translateJournalText('journal.storyRecords'))}
+    {renderStoryRecords(currentJournalPage?.storyScenes, translateJournalText('journal.storyRecords'), translateJournalText('journal.storyRecordTime'))}
     {currentJournalPage && !currentJournalPage.storyScenes?.length && !currentJournalPage.entries.length && <p class="quest-empty-state">{translateJournalText('journal.empty')}</p>}
     {currentJournalPage && renderJournalRecords(currentJournalPage.entries,translateJournalText('journal.pastRecords'),currentJournalEntry=><li key={currentJournalEntry.eventId}>
       <strong>{currentJournalEntry.title}</strong>

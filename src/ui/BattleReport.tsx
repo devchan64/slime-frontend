@@ -22,6 +22,7 @@ export function BattleReport({ result, definitions, units, onReturn }: {
   // 장착 목록으로 추정하지 않고 서버의 마지막 타격 기록만 표시한다.
   const hit = result.finalAction;
   const attacker = units?.find(unit => unit.id === hit?.unitId);
+  const recipient = units?.find(unit => unit.id === hit?.targetId);
   const actionName = hit?.actionId
     ? Object.values(definitions ?? {}).flatMap(skill => skill.actions ?? []).find(action => action.actionId === hit.actionId)?.name
     : hit?.action === BATTLE_ACTION_TYPE.attack ? t('battle.basicAttack') : undefined;
@@ -64,9 +65,14 @@ export function BattleReport({ result, definitions, units, onReturn }: {
       <p class="battle-report-result">{RESULT_LABELS[result.result] ? t(RESULT_LABELS[result.result]) : result.result}</p>
     </div>
     <div class="battle-report-body">
-      {hit?.damage != null && actionName && attacker && <p class="report-hit">
-        {t('battle.reportHit', {actor:attacker.name, action:actionName, damage:hit.damage})}
-      </p>}
+      {hit?.damage != null && actionName && attacker && <section class="report-hit" aria-label={t('battle.reportFinalAction')}>
+        <div>
+          <span class="report-hit-label">{t('battle.reportFinalAction')}</span>
+          <strong>{actionName}</strong>
+          <p>{attacker.name}{recipient && <> → {recipient.name}</>}</p>
+        </div>
+        <strong class="report-hit-damage">{t('battle.reportDamage', {damage:hit.damage})}</strong>
+      </section>}
       <dl class="battle-report-loot">{result.coins > 0 && <div><dt><span class="report-coin" aria-hidden="true">P</span>{t('battle.earnedCurrency')}</dt><dd>+{result.coins}P</dd></div>}
         {!result.rewardDistribution && (result.materials ?? []).map(material => <div key={material.materialId}><dt><BagItemIcon kind="material" itemId={material.materialId}/>{battleMaterialName(material, locale)}</dt>
           <dd>×{material.quantity}</dd></div>)}

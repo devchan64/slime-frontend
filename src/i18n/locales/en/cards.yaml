@@ -29,3 +29,11 @@ traceConfirm: "Use one {name} to learn the skill at level 1. No literacy require
 tab: "Skill cards"
 count: "Cards in storage · {count}"
 find: "Use cards bought at a bookshop or earned from quests here."
+ready: Ready to learn
+missing: "Need {count} more Literacy"
+preview: "{player} · Learn at Lv. {level} · Costs 1 card"
+recipient: Current character
+recovery: "Recover intact materials after a hunt. Recovery can fail at low proficiency."
+storeOnly: "Need {count} more Literacy. Store the card and raise Literacy before use."
+balance: "Balance {coins} P → {balance} P after purchase"
+shortfall: "Balance {coins} P · Short by {count} P"

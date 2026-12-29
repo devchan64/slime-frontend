@@ -58,7 +58,7 @@ test('현장 이탈은 서점 목록만 무효화하고 보관함 목록에는 �
   }
 });
 
-async function mountCardShopPanel(t) {
+async function mountCardShopPanel(t, storedCards) {
   const previous = globalThis.skillCardPanelHarness;
   t.after(() => { globalThis.skillCardPanelHarness = previous; });
   const slots = [], requests = [];
@@ -79,14 +79,14 @@ async function mountCardShopPanel(t) {
     state:{generation:1, epoch:1, location:{id:'channel'}, map:{id:'iseulon'},
       me:{id:'owner', version:242, mode:'FIELD', coins:153, position:{column:23,row:15}}},
     async request(path, body) {
-      if (!body) return {playerVersion:242, cards:[], catalog:[card]};
+      if (!body) return {playerVersion:242, cards:storedCards ?? [], catalog:[card]};
       requests.push(structuredClone(body));
       throw new TypeError('응답 유실');
     },
   };
   function render() {
     cursor = 0;
-    return SkillCardPanel({gameSessionClient:client, currentFacilityIdentifier:'iseulon-bookshop', actionsAreDisabled:false});
+    return SkillCardPanel({gameSessionClient:client, currentFacilityIdentifier:storedCards ? undefined : 'iseulon-bookshop', actionsAreDisabled:false});
   }
   render();
   mount();
@@ -149,4 +149,34 @@ test('구매 확정 뒤 목록 유실과 오래된 응답에는 조회만 재시
   assert.equal(panelStatusMessage(render()), 'cards.purchased');
   assert.equal(requests.length, 1);
   assert.equal(inventoryReadCount, 3);
+});
+
+test('보관함에서 문해가 부족하면 차단하고 습득 확인 전까지 카드를 보존한다', async t => {
+  const card = {cardId:'monster-dissection-card', grantsSkill:'monster_dissection', definitionVersion:1,
+    nameTranslations:{ko:'해부', en:'Dissection'}, literacyRequired:1, learned:false, source:'event',
+    acquiredAt:10, storage:'ACCOUNT', expiresAt:null};
+  const locked = await mountCardShopPanel(t, [{...card,currentLiteracy:0}]);
+  assert.equal(findPanelButton(locked.render(),'cards.use').props.disabled,true);
+  const ready = await mountCardShopPanel(t, [{...card,currentLiteracy:1}]);
+  const use = findPanelButton(ready.render(),'cards.use');
+  assert.equal(use.props.disabled,false);
+  use.props.onClick({currentTarget:null});
+  assert.ok(findPanelButton(ready.render(),'cards.confirmUse'));
+  assert.equal(ready.requests.length,0);
+});
+
+test('서점은 문해 부족 시 보관 구매를 허용하고 잔액 부족 시에만 결제를 막는다', async t => {
+  const {client,render,requests} = await mountCardShopPanel(t);
+  client.state.me.skills = {literacy:1};
+  const labels = tree => [tree?.props?.children].flat(Infinity)
+    .flatMap(child => typeof child === 'string' ? [child] : child?.props ? labels(child) : []);
+  assert.ok(labels(render()).includes('cards.storeOnly'));
+  assert.ok(labels(render()).includes('cards.balance'));
+  assert.equal(findPanelButton(render(),'cards.buy').props.disabled,false);
+  client.state.me.skills.literacy = 3;
+  client.state.me.coins = 99;
+  assert.ok(labels(render()).includes('cards.ready'));
+  assert.ok(labels(render()).includes('cards.shortfall'));
+  assert.equal(findPanelButton(render(),'cards.buy').props.disabled,true);
+  assert.equal(requests.length,0);
 });

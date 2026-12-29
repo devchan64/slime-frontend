@@ -10,7 +10,7 @@ const bundle = await build({
   plugins: [{name: 'report-fixture', setup(ctx) {
     ctx.onResolve({filter: /^(\.\.\/i18n|preact\/hooks)$/}, args => ({path: args.path, namespace: 'fixture'}));
     ctx.onLoad({filter: /.*/, namespace: 'fixture'}, () => ({contents: `
-      export const useTranslation = () => ({locale: 'ko', t: (key,values) => key === 'battle.reportHit' ? JSON.stringify(values) : key});
+      export const useTranslation = () => ({locale: 'ko', t: (key,values) => key === 'battle.reportDamage' ? String(values.damage) : key});
       export const useEffect = () => {};
       export const useRef = current => ({current});
       export const useState = value => [value];
@@ -66,10 +66,12 @@ test('리포트에 가방과 같은 젤리 아이콘과 자동 복귀 정지 조
 test('결정타는 서버 기록의 행동 ID로만 표시하고 일반 공격을 베기로 바꾸지 않는다',()=>{
   const render = hit => text(BattleReport({
     result:{result:'WIN',coins:0,finalAction:{unitId:'player',damage:10,...hit}},
-    units:[{id:'player',name:'검수'}],definitions:{sword:{actions:[{actionId:'longsword_cut',name:'베기'}]}},
+    units:[{id:'player',name:'검수'},{id:'enemy',name:'출구 경비'}],definitions:{sword:{actions:[{actionId:'longsword_cut',name:'베기'}]}},
     onReturn() {},
   }));
-  assert.match(render({action:'SKILL',actionId:'longsword_cut'}),/검수.*베기.*10/);
+  assert.match(render({action:'SKILL',actionId:'longsword_cut'}),/베기검수10/);
+  assert.match(render({action:'SKILL',actionId:'longsword_cut',targetId:'enemy'}),/베기검수 → 출구 경비10/);
+  assert.doesNotMatch(render({action:'ATTACK',targetId:'missing'}),/→|missing/);
   assert.match(render({action:'ATTACK'}),/battle.basicAttack/);
   assert.doesNotMatch(render({action:'SKILL',actionId:'unknown'}),/베기/);
 });

@@ -7,7 +7,7 @@ const result = await build({
   entryPoints: ['packages/field-renderer/town-display.ts'],
   bundle: true, write: false, platform: 'node', format: 'esm',
 });
-const { placeExitLabel, exitLabelLift, waypointLabelBottom, sharpenBuildingPixels } = await import(
+const { buildingLabelY, placeExitLabel, exitLabelLift, waypointLabelBottom, sharpenBuildingPixels } = await import(
   'data:text/javascript;base64,' + Buffer.from(result.outputFiles[0].text).toString('base64')
 );
 
@@ -129,4 +129,20 @@ test('초원 북문 기본 시점에서 지붕 여백만 좁으면 이슬온 명
   const p=placeExitLabel({x:270,y:205},undefined,{width:66,height:24},{left:0,top:0,right:540,bottom:405},1,[],roof);
   assert.equal(p.y+205,16);
   assert.equal(p.x+270,190);
+});
+
+test('길드 접근 중에는 머리 위로 이름만 올리고 입구 도착과 통과 시 기준 높이로 복원한다',()=>{
+  const gate={x:200,y:200};
+  const label={width:130,height:24};
+  const base=waypointLabelBottom.building-label.height/2;
+  assert.equal(buildingLabelY(gate,label),base);
+  for (const dy of [-48,-24,-12.5,0]) {
+    const player={x:gate.x+48,y:gate.y+dy};
+    const y=buildingLabelY(gate,label,player);
+    assert.equal(y,base+dy);
+    assert.ok(gate.y+y+label.height/2 < player.y-HUMAN_BODY_HEIGHT);
+  }
+  for(const player of [{x:200,y:240},{x:200,y:50},{x:320,y:176}]) {
+    assert.equal(buildingLabelY(gate,label,player),base);
+  }
 });

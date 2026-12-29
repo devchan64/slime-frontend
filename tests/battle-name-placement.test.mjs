@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 
 const {outputFiles}=await build({entryPoints:['src/game/battle/namePlacement.ts'],bundle:true,write:false,format:'esm'});
-const {placeBattleName,placeMonsterName}=await import('data:text/javascript;base64,'+Buffer.from(outputFiles[0].text).toString('base64'));
+const {placeBattleName,placeFieldName}=await import('data:text/javascript;base64,'+Buffer.from(outputFiles[0].text).toString('base64'));
 const view={left:0,right:520,top:0,bottom:390};
 const raon={x:260,y:150,width:34,height:20};
 
@@ -38,9 +38,18 @@ test('몬스터 명패는 확대와 축소 중에도 화면 안에서 카메라 
   for(const pixel of [0.5,1,2]){
     const view={left:0,top:0,right:320*pixel,bottom:240*pixel};
     for(const x of [1,160,319]) for(const y of [2,205,230]){
-      const label=placeMonsterName({x:x*pixel,y:y*pixel,width:94*pixel,height:24*pixel},[],view,pixel);
+      const label=placeFieldName({x:x*pixel,y:y*pixel,width:94*pixel,height:24*pixel},view,pixel);
       assert.ok(label.top>=0 && label.bottom<=188*pixel);
       assert.ok(label.x>=label.halfWidth && label.x+label.halfWidth<=view.right);
     }
   }
+});
+
+test('밀짚허수아비와 동료의 이름표는 겹쳐도 각자 머리 중앙에 남는다',()=>{
+  const monster = placeFieldName({x:270,y:182,width:106,height:24},view,1);
+  const companion = placeFieldName({x:281,y:180,width:34,height:20},view,1);
+  assert.equal(monster.x,270);
+  assert.equal(monster.bottom,179);
+  assert.equal(companion.x,281);
+  assert.equal(companion.bottom,177);
 });
