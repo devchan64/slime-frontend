@@ -71,7 +71,7 @@ export function PlayerSettings({ me, disabled, command, expanded = false, initia
       <h2>{protagonistName(me, locale, t('common.heroName'))}</h2>
         <p>{t('common.accountNickname')} · {me.name}</p>
       {currentGuildMembership && <p>{t("player.guildMembership")} · {t("player.guildCertificateIssued")}</p>}
-      <div class="portrait-stage"><PlayerIdlePortrait playIdleAnimation /></div>
+      <div class="portrait-stage"><PlayerIdlePortrait currentPlayerState={me} playIdleAnimation /></div>
       {canUseCostumes(me) && (gameSessionClient?<CostumeDescription key={`${gameSessionClient.tokens?.user_id}:${gameSessionClient.state?.generation}:${me.id}`} gameSessionClient={gameSessionClient}/>:<details class="costume-description">
         <summary><span class="costume-label">{t("player.costume")}</span><span>{t("player.costumeDetails")}</span></summary>
         <p>{t("player.costumeDescription")}</p>

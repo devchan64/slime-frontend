@@ -196,6 +196,11 @@ export function App() {
   const [storyEntryGeneration, setStoryEntryGeneration] = useState<number | null>(null);
   const [worldGeneration, setWorldGeneration] = useState<number | null>(null);
   const [playerRoute, setPlayerRoute] = useState(location.hash);
+  // 설정에서 선택 카드로 돌아가는 한 번의 이동에만 적용한다.
+  const returningPlayerGeneration = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    if (playerRoute !== PLAYER_PAGE_HASH.settings) returningPlayerGeneration.current = null;
+  }, [playerRoute]);
   function navigatePlayerPage(route: string) {
     history.pushState(null, "", route);
     setPlayerRoute(route);
@@ -988,6 +993,7 @@ export function App() {
             <button class="secondary" aria-haspopup="dialog" onClick={() => openAccountStorageCategory()}>{t("rewards.title")}</button>
             <button class="secondary" disabled={busy} onClick={() => {
               setPlayerPage(PLAYER_SELECTION_PAGE);
+              returningPlayerGeneration.current = state.generation;
               navigatePlayerPage(worldGeneration === state.generation && state.me.mode !== PLAYER_GAME_MODE.lobby ? PLAYER_PAGE_HASH.menu : PLAYER_PAGE_HASH.players);
             }}>{worldGeneration === state.generation && state.me.mode !== PLAYER_GAME_MODE.lobby ? t('app.back') : t('app.playerSelectLink')}</button>
             </nav>
@@ -995,7 +1001,7 @@ export function App() {
           </section>
         </main>
       ) : !inWorld ? (
-        <StartMenu client={client} me={state.me} disabled={disabled} settings={<>
+        <StartMenu resumePlayerSelection={returningPlayerGeneration.current === state.generation} client={client} me={state.me} disabled={disabled} settings={<>
           <MapMusicSettingsControl currentMusicController={currentMusicController}/>
           <BattleActionSettings/>
         </>}>

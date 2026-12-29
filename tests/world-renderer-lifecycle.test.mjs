@@ -217,7 +217,7 @@ test('월드 재접속과 뒤늦은 로그아웃은 입력을 유지하고 확�
     history: {pushState() {}},
   };
   for (const currentRefName of ['pendingFieldFocus', 'pendingStoryReturn', 'storyReadingBookmark', 'automaticPatternDraft',
-    'escortStorage', 'stateRef', 'battleReportSceneSnapshot']) currentSessionContext[currentRefName] = {current: 'prior'};
+    'journalStoryRequest', 'escortStorage', 'stateRef', 'battleReportSceneSnapshot']) currentSessionContext[currentRefName] = {current: 'prior'};
   for (const currentSetterName of ['setChat', 'setNickname', 'setPlayerPage', 'setSelectedBagEquipment', 'setSelectedWorldDestination',
     'setAcknowledgedDefeat', 'setPendingArrival', 'setStoryEntryGeneration', 'setVerifiedDeveloperSession', 'setDrawer',
     'setJournalDestinationOpen', 'setSelected', 'setTrackedMonsterId', 'setPickedFieldPositions', 'setChosenFieldTarget',
@@ -240,5 +240,6 @@ test('월드 재접속과 뒤늦은 로그아웃은 입력을 유지하고 확�
     assert.equal(sessionStateChanges.get('setVerifiedDeveloperSession'), null);
     assert.equal(sessionStateChanges.get('setState'), null);
     assert.equal(currentSessionContext.pendingStoryReturn.current, null);
+    assert.equal(currentSessionContext.journalStoryRequest.current, undefined);
   }
 });

@@ -28,6 +28,7 @@ function StoryPortrait({story}: {story: keyof typeof PORTRAITS}) {
 }
 
 type Props = {
+  resumePlayerSelection?: boolean;
   client: Client;
   me: State['me'];
   disabled: boolean;
@@ -41,9 +42,9 @@ function isGaram(me: State['me']) {
     (me.achievementSeasonId === undefined || me.achievementSeasonId === INITIAL_STORY_SEASON);
 }
 
-export function StartMenu({client, me, disabled, settings, children}: Props) {
+export function StartMenu({client, me, disabled, settings, children, resumePlayerSelection}: Props) {
   const {t} = useTranslation();
-  const [page, setPage] = useState<typeof PAGE[keyof typeof PAGE]>(PAGE.home);
+  const [page, setPage] = useState<typeof PAGE[keyof typeof PAGE]>(resumePlayerSelection ? PAGE.player : PAGE.home);
   const [switching, setSwitching] = useState(false);
   const [failed, setFailed] = useState(false);
 

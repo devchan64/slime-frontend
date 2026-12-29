@@ -2,7 +2,7 @@ import {drawMonsterName, MONSTER_NAME_PLATE} from '../terrain/mapLabelStyle';
 import {followParty, spreadFollowers, type Formation} from '../terrain/storyFollowers';
 import {canStep} from '../terrain/elevation';
 import {getLocale} from '../../i18n';
-import {TRACE_SEASON, SAENYEOK_SEASON} from '../../client/worldSeriesContract';
+import {storyPlayerIds} from '../../client/worldSeriesContract';
 import {FIELD_TARGET_PREFIX, MONSTER_COOLDOWN_STATE, AGGRESSIVE_MONSTER_DISPOSITION} from '../../client/fieldTarget';
 import {type BattleOverlayMode, BATTLE_ACTION_TYPE, PLAYER_GAME_MODE} from '../../client/gameContract';
 import {FIELD_MODE, isStoryReturnAction} from '../../client/travelContract';
@@ -2330,5 +2330,3 @@ export class MainScene extends Phaser.Scene {
     return this.children.list.slice(firstChild);
   }
 }
-
-const storyPlayerIds = new Set<string>([TRACE_SEASON, SAENYEOK_SEASON]);

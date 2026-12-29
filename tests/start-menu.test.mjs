@@ -21,7 +21,7 @@ function buttons(node) {
   return node.type === 'button' ? [node.props] : buttons(node.props.children);
 }
 
-function setup(me = {}, client = {}) {
+function setup(me = {}, client = {}, resumePlayerSelection = false) {
   const state = [];
   let cursor;
   globalThis.menuState = initial => {
@@ -30,7 +30,7 @@ function setup(me = {}, client = {}) {
   };
   return () => {
     cursor = 0;
-    return StartMenu({me, client, disabled: false, settings: 'controls', children: 'player'});
+    return StartMenu({me, client, resumePlayerSelection, disabled: false, settings: 'controls', children: 'player'});
   };
 }
 
@@ -155,4 +155,11 @@ test('전용 필드가 있는 캐릭터는 공통 월드 입장 화면을 연다
   assert.equal(render().props.children[1], 'player');
   buttons(render())[0].onClick();
   assert.equal(buttons(render()).length, 7);
+});
+
+test('새녘 설정에서 복귀하면 스토리를 재선택하지 않고 현재 플레이어 카드가 열린다', () => {
+  const renderPlayerSelection = setup({achievementSeasonId:'saenyeok',storyPrologue:{}}, {}, true);
+  assert.equal(renderPlayerSelection().props.children[1], 'player');
+  buttons(renderPlayerSelection())[0].onClick();
+  assert.match(JSON.stringify(renderPlayerSelection()), /app.saenyeok/);
 });

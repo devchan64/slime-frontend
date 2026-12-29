@@ -18,7 +18,7 @@ export function PlayerSelectionCard({
   const { t: translatePlayerMessage, locale } = useTranslation();
   return <article class="player-selection-card" aria-label={translatePlayerMessage("app.myPlayer")}>
     <div class="player-selection-identity">
-      <PlayerIdlePortrait />
+      <PlayerIdlePortrait currentPlayerState={currentPlayerState} />
       <div class="player-selection-summary">
         <span class="player-selection-status">{translatePlayerMessage("app.currentPlayer")}</span>
         <h2>{protagonistName(currentPlayerState, locale, translatePlayerMessage('common.heroName'))}</h2>
