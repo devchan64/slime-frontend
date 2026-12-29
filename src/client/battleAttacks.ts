@@ -43,7 +43,7 @@ export function skillBlockerMessage(reason?: keyof typeof skillBlockerMessages) 
 }
 
 const BROKEN_WEAPON = 'WEAPON_BROKEN';
-const SKILL_REQUIREMENTS = 'requirements';
+export const SKILL_REQUIREMENTS = 'requirements';
 
 // 정상 롱소드도 기본 공격이 비활성화된다. 파손 여부는 장착 슬롯에서 별도로 확인한다.
 export function shouldCheckLongsword(battle: Battle, actorId: string) {

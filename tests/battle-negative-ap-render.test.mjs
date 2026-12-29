@@ -253,6 +253,11 @@ test('검술만 장착한 수동 이동 턴에는 공격 메뉴로 안내한다'
   field:{columns:5,rows:5,cells:[],blocked:[]},tactics:{canAct:true,moves:[{column:2,row:1}],attacks:[]},
   units:[{id:'me',name:'가람',side:'ally',hp:25,maxHp:25,ap:5,maxAp:5,position:{column:1,row:1}}]};
  const render=loadout=>collectRenderedNodes(BattlePanel({me:{skills:{},battleSkillLoadout:loadout},battle,actor:'me',selected:null,disabled:false,select:()=>{},execute:()=>{}}));
+ battle.tactics.skillActions=[{actionId:'longsword_cut',skillId:'longsword_technique',unavailableReason:'requirements',targets:[]}];
+ const unarmed=render(['longsword_technique']);
+ assert.ok(!unarmed.some(node=>node?.props?.id==='battle-attack-reason' && node.props.children.includes('battle.swordApproach')));
+ assert.ok(!unarmed.includes('battle.swordAttackMenu'));
+ delete battle.tactics.skillActions;
  const distant=render(['longsword_technique']);
  assert.ok(distant.some(node=>node?.props?.id==='battle-attack-reason' && node.props.children.includes('battle.swordApproach')));
  assert.ok(!distant.includes('battle.swordAttackMenu'));

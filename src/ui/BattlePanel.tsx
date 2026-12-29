@@ -1,7 +1,7 @@
 import {battleSporeNotices} from "../client/battleSporeNotice";
 import {type BattleOverlayMode, ACTIVE_BATTLE_STATUS, PREPARING_BATTLE_STATUS, PHYSICAL_ACTIVITY_SKILL, BATTLE_ACTION_TYPE, ATTACK_SKILL_ID} from '../client/gameContract';
 import {reachableBattlePath} from '../client/battleMovement';
-import {AP_BATTLE_VERSION, NO_TARGET_HINT, attackHint, battleAttackOptions, LONGSWORD_SKILL_IDS, selectBattleAttack, skillBlockerMessage} from '../client/battleAttacks';
+import {AP_BATTLE_VERSION, NO_TARGET_HINT, SKILL_REQUIREMENTS, attackHint, battleAttackOptions, LONGSWORD_SKILL_IDS, selectBattleAttack, skillBlockerMessage} from '../client/battleAttacks';
 import {SkillDefenseNotice} from './SkillActionProgression';
 import {GameOptionSwitch} from './GameOptionSwitch';
 import { turnPlaque, PLAQUE_HEIGHT } from "@slime/engine/battle/turnPlaque";
@@ -222,7 +222,10 @@ export function BattlePanel({ brokenLongsword, me, battle, actor, selected, disa
   const swordActionsOnly = !!me.battleSkillLoadout?.length &&
     me.battleSkillLoadout.every(id => LONGSWORD_SKILL_IDS.includes(id));
   const canMove = (apBattle || !battle.moved) && battle.tactics.moves.length > 0;
-  const explainSword = swordActionsOnly && own && !disabled && !apExhausted && mode === BATTLE_ACTION_TYPE.move;
+  // 검술 편성은 장착 무기를 보장하지 않는다. 서버가 기본 검술의 요건 미충족을 알리면 일반 안내를 유지한다.
+  const swordUnavailable = battle.tactics.skillActions?.some(action =>
+    action.actionId === ATTACK_SKILL_ID.longswordCut && action.unavailableReason === SKILL_REQUIREMENTS);
+  const explainSword = swordActionsOnly && !swordUnavailable && !brokenLongsword && own && !disabled && !apExhausted && mode === BATTLE_ACTION_TYPE.move;
   const showSwordHint = explainSword && attackHintKey === null;
   const suggestApproach = explainSword && canMove && attackHintKey === NO_TARGET_HINT;
   const attackMessage = currentAutomaticEnabled ? t('battle.automaticActiveHelp')
