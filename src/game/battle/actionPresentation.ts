@@ -268,7 +268,14 @@ export class BattleActionPresentation {
       if(showShield)this.currentRenderScene.game.canvas.dataset.battleEffect='guard';
       else if(currentEffectVisible && currentHitOutcome!==BATTLE_HIT_OUTCOME.guarded)this.currentRenderScene.game.canvas.dataset.battleEffect=currentPresentationMotion===BATTLE_PRESENTATION_MOTION.support?'healing':'impact';
       else delete this.currentRenderScene.game.canvas.dataset.battleEffect;
-      if(currentRenderTimestamp >= this.resultVisibleUntil && hasPresentationPlaybackCompleted(currentElapsedTime,currentExecution.totalDuration,currentReactionElapsed,ACTION_RECOVERY_DURATION,currentExecution.effectDuration,currentExecution.hurtDuration)){this.finishActionPresentation();return;}
+      if(currentRenderTimestamp >= this.resultVisibleUntil && hasPresentationPlaybackCompleted(currentElapsedTime,currentExecution.totalDuration,currentReactionElapsed,ACTION_RECOVERY_DURATION,currentExecution.effectDuration,currentExecution.hurtDuration)){
+        this.finishActionPresentation();
+        // 새 액션은 경과 시간 0에서 시작한다. 같은 프레임에 그려 필드 노출을 막되 이동 중이면 기다린다.
+        if (this.currentActionTimeline.pendingActionEntries.length > 0) {
+          this.updateActionPresentation(currentRenderTimestamp, battlePlaybackBlocked, settling);
+        }
+        return;
+      }
       this.currentRenderScene.game.canvas.dataset.battleAction=currentExecution.actionEntry.executionIdentifier;
       this.currentRenderScene.game.canvas.dataset.battleHitPoint=`${currentHitPosition.x.toFixed(2)},${currentHitPosition.y.toFixed(2)}`;
     }catch(currentPresentationError){this.failActionPresentation(currentPresentationError);}

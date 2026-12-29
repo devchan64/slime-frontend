@@ -504,3 +504,18 @@ test('재개하면 생략한 로그를 반복하지 않고 새 행동부터 재�
   renderer.destroyActionPresentation();
  }
 });
+
+test('연속 공격 사이에 필드가 한 프레임 드러나지 않는다',()=>{
+ const fixture=createRendererFixture();
+ const {currentRendererInstance:renderer,currentActionBattle:battle,currentSceneRecord:scene}=fixture;
+ const first=scene.game.canvas.dataset.battleAction;
+ renderer.synchronizePresentationState({...battle,log:[...battle.log,{...battle.log[0]}]},'local-test');
+ renderer.updateActionPresentation(240);
+ renderer.updateActionPresentation(1550);
+ assert.equal(fixture.currentOriginalObject.visible,false);
+ assert.ok(scene.game.canvas.dataset.battleAction);
+ assert.notEqual(scene.game.canvas.dataset.battleAction,first);
+ renderer.updateActionPresentation(1790);
+ renderer.updateActionPresentation(3100);
+ assertRendererRestored(fixture);
+});
