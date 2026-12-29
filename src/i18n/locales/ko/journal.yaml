@@ -234,3 +234,8 @@ travelRestCountdown: "다음 HP 회복까지 {seconds}초 · 출발하려면 휴
 travelRestPending: "HP 회복 확인 중 · 출발하려면 휴식을 끄세요."
 travelRestComplete: "HP가 모두 회복됐습니다. 휴식을 끄고 이야기를 이어가세요."
 inspectionProgress: "단서 조사 · 확인 {completed}개 · 남은 단서 {remaining}개"
+signalGuide: "표지 설명"
+signalDaily: "일상 표지"
+signalDailyMeaning: "평소에 걸어 두는 깃발입니다."
+signalStop: "멈춤 표지"
+signalStopMeaning: "멈추라는 뜻만 전합니다. 이유는 사람이 직접 가서 알려야 합니다."

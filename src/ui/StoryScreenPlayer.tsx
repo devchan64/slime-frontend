@@ -128,7 +128,7 @@ function StoryImageButton({imageSourceUrl, imageDescriptionText, imageDisplayCla
 
 export function StoryScreenPlayer({
   heroName, renderSpeakerPortrait, currentStoryScreen: screen, actionsAreDisabled, onStoryAction: submitAction, imageBaseUrl = '',
-  primaryStoryAction, beforePrimaryAction, afterChoices, showControlsWhileReading=false, children, allowAutomaticPlayback, fallbackIllustration,
+  primaryStoryAction, beforePrimaryAction, afterChoices, showControlsWhileReading=false, children, pauseAutomaticPlayback=false, allowAutomaticPlayback, fallbackIllustration,
   readingPlayback, onPlaybackChange, initialReadingPage = 0, onReadingPageChange,
 }: {
   heroName?: string;
@@ -138,6 +138,7 @@ export function StoryScreenPlayer({
   onPlaybackChange?: (page: number) => void;
   initialReadingPage?: number;
   onReadingPageChange?: (nextReadingPage: number) => void;
+  pauseAutomaticPlayback?: boolean;
   allowAutomaticPlayback?: boolean;
   fallbackIllustration?: StoryPlaybackScreen['propImage'];
   actionsAreDisabled: boolean;
@@ -209,14 +210,14 @@ export function StoryScreenPlayer({
     !orderedChoiceKeys.length && imageViewMode === STORY_IMAGE_MODE.normal;
   useEffect(() => {
     if (!automaticTurnAllowed) setAutomaticPlayback(false);
-    if (!automaticTurnAllowed || !automaticPlaybackEnabled || actionsAreDisabled || lastAutomaticTurn.current === currentTurnKey) return;
+    if (pauseAutomaticPlayback || !automaticTurnAllowed || !automaticPlaybackEnabled || actionsAreDisabled || lastAutomaticTurn.current === currentTurnKey) return;
     const readingTimer = window.setTimeout(() => {
       if (document.hidden) { setAutomaticPlayback(false); return; }
       lastAutomaticTurn.current = currentTurnKey;
       onStoryAction(CONTINUE_READING);
     }, readingDelayMs(currentStoryScreen.line ?? '', readingSpeedMultiplier));
     return () => window.clearTimeout(readingTimer);
-  }, [currentTurnKey, automaticTurnAllowed, automaticPlaybackEnabled, actionsAreDisabled, readingSpeedMultiplier]);
+  }, [currentTurnKey, pauseAutomaticPlayback, automaticTurnAllowed, automaticPlaybackEnabled, actionsAreDisabled, readingSpeedMultiplier]);
   useEffect(() => {
     const currentViewer = imageViewerReference.current;
     if (imageViewMode !== STORY_IMAGE_MODE.normal && currentViewer && !currentViewer.open) currentViewer.showModal();

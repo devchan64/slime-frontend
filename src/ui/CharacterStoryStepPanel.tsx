@@ -47,6 +47,9 @@ export interface StoryPanelConfig {
   destination?: (step:CharacterStep, away:boolean)=>string | null;
 }
 
+const SIGNAL_SCENE = 'CS-GARAM-SC0168';
+const BEFORE_SIGNAL_GUIDE = new Set(['post', 's02', 's03', 's04']);
+
 export function CharacterStoryStepPanel({counter, previousOpening, config, brokenLongsword, entryCell, readingPlayback, preparationControls, needsRecovery=false, resting, step, hero, disabled, failed, submit, position, mapId, resume, storyReadingBookmark, currentPlayerId}:{
   counter?: {number:number; total:number};
   previousOpening?: {current:string};
@@ -61,6 +64,9 @@ export function CharacterStoryStepPanel({counter, previousOpening, config, broke
   position:Position; mapId:string; resume:()=>void;
 }) {
   const {t, locale}=useTranslation();
+  const [guideOpen,setGuideOpen] = useState(false);
+  const showGuide = step.sceneId === SIGNAL_SCENE && !!step.stepId &&
+    !BEFORE_SIGNAL_GUIDE.has(step.stepId) && step.op !== STORY_STEP_OPERATION.complete;
   const [loaded,setLoaded]=useState(false);
   const [broken,setBroken]=useState(false);
   const region=step.region;
@@ -141,8 +147,15 @@ export function CharacterStoryStepPanel({counter, previousOpening, config, broke
   const objectiveLines = storyObjectiveLines(objective, singleAction ? label : currentActionLabel, step.op === BATTLE_STEP);
   const showObjective = objective && (!singleAction || objectiveLines.detail !== undefined);
   return <>
+    {showGuide && <details onToggle={event=>setGuideOpen(event.currentTarget.open)}>
+      <summary>{t('journal.signalGuide')}</summary>
+      <dl>
+        <dt>{t('journal.signalDaily')}</dt><dd>{t('journal.signalDailyMeaning')}</dd>
+        <dt>{t('journal.signalStop')}</dt><dd>{t('journal.signalStopMeaning')}</dd>
+      </dl>
+    </details>}
     {stage}
-    <StoryScreenPlayer currentStoryScreen={{...storyScreen(step,frame,away),question}} heroName={hero} imageBaseUrl={base}
+    <StoryScreenPlayer pauseAutomaticPlayback={showGuide && guideOpen} currentStoryScreen={{...storyScreen(step,frame,away),question}} heroName={hero} imageBaseUrl={base}
       readingPlayback={readingPlayback}
       initialReadingPage={page}
       onPlaybackChange={readingPlayback ? reading.save : undefined}

@@ -236,7 +236,7 @@ test('자동 재생은 대사당 한 번 예약하고 정지 조건과 닫기에
   playbackHooks.effect=effect=>{const cleanup=effect();if(cleanup)cleanups.push(cleanup);};
   const props={currentStoryScreen:{sceneId:'sample',line:'문이 열렸다.'},allowAutomaticPlayback:true,
    actionsAreDisabled:false,onStoryAction:action=>commands.push(action)};
-  for(const stop of [{allowAutomaticPlayback:false},{actionsAreDisabled:true},{primaryStoryAction:{id:'ARRIVE'}},
+  for(const stop of [{pauseAutomaticPlayback:true},{allowAutomaticPlayback:false},{actionsAreDisabled:true},{primaryStoryAction:{id:'ARRIVE'}},
    {currentStoryScreen:{...props.currentStoryScreen,options:{A:'선택'}}}]){
    StoryScreenPlayer({...props,...stop});
    assert.equal(timers.size,0);
@@ -599,6 +599,18 @@ test('같은 맵의 필드 연출은 비어 있는 다음 버튼 대신 진행 �
   for(const props of [{failed:true},{step:{...step,readingTurns:[{speaker:'가람',line:'대사'}]}}]){
     const fallback=component.type({...component.props,...props});
     assert.ok(findStoryNode(fallback,node=>node.type===StoryScreenPlayer));
+  }
+});
+
+test('신호대 담당 설명 뒤 두 조사 순서와 이동 후 기록에서만 표지 설명을 제공한다',()=>{
+  for(const stepId of ['post','s04','look','s06','s07','walk','s09','note','end']){
+    const panel=renderOpeningPanel({achievementSeasonId:'initial',storyProloguePending:true,
+      storyPrologue:{sceneId:'CS-GARAM-SC0168',stepId,requestId:'signal',status:'WAIT_INPUT',
+        op:stepId==='end'?'complete':'say',text:'신호',action:'CONTINUE'}});
+    const projected=findStoryNode(panel,node=>node.props?.step?.requestId==='signal');
+    const content=projected.type(projected.props);
+    const guide=findStoryNode(content,node=>node.type==='summary' && node.props.children==='journal.signalGuide');
+    assert.equal(!!guide,!['post','s04','end'].includes(stepId),stepId);
   }
 });
 
