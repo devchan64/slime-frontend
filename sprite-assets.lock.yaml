@@ -2698,3 +2698,21 @@ files:
 - path: assets/characters/yeoul/animations/idle/idle-main.animation.json
   source_path: assets/characters/yeoul/animations/idle/idle-main.animation.json
   sha256: 68c4a2310ca57482f3587d636d6dd431185571bd46c9d6a3bd0d7a86cb3da78c
+- path: assets/characters/tesa/animations/ready/ready-main.png
+  source_path: assets/characters/tesa/animations/ready/ready-main.png
+  sha256: 33f5fa0e04cbcb1b5c33b9de8ee68bf8b4d25bf768956a54ecbee1192625f584
+- path: assets/characters/tesa/animations/ready/ready-main.animation.json
+  source_path: assets/characters/tesa/animations/ready/ready-main.animation.json
+  sha256: 27ea8f3b318d75dbc1859c3e84beae992118f3d6fbf3ec49bcb0e3a13cc904a4
+- path: assets/characters/tesa/animations/attack/attack-main.png
+  source_path: assets/characters/tesa/animations/attack/attack-main.png
+  sha256: 7f2e02d796ed4c9773e84e5cd69546d2625e08ea9c19cbdfca2764b997fc9bef
+- path: assets/characters/tesa/animations/attack/attack-main.animation.json
+  source_path: assets/characters/tesa/animations/attack/attack-main.animation.json
+  sha256: c1e387a054f67d59ead46263af9ca36ffb73fd6f9e31dff1b359e39e88f14601
+- path: assets/characters/tesa/animations/hurt/hurt-main.png
+  source_path: assets/characters/tesa/animations/hurt/hurt-main.png
+  sha256: 07d96a3cbdffd9cf57380caf4cca4e227a6819aa0c6349633a4bbf9e90043935
+- path: assets/characters/tesa/animations/hurt/hurt-main.animation.json
+  source_path: assets/characters/tesa/animations/hurt/hurt-main.animation.json
+  sha256: 26bf36cd02a647e8b233a8f2996029993d6d3dd513802f511caf20624ca67c49

@@ -21,4 +21,9 @@ export const companionBattleCatalog = [
     hurt:{meta:sheets["assets/characters/raon/animations/hurt/hurt-main.animation.json"],clipId:"hurt.down_right",source:{"bodyReference":{"frameId":"hurt.0","headY":8},"referenceBodyHeight":244},url:new URL("../../../../slime-assets/assets/characters/raon/animations/hurt/hurt-main.png",import.meta.url).href},
     ready:{meta:sheets["assets/characters/raon/animations/ready/ready-v1.animation.json"],clipId:"ready.down_right",source:{"referenceBodyHeight":250},url:new URL("../../../../slime-assets/assets/characters/raon/animations/ready/ready-v1.png",import.meta.url).href},
   },
+  {actorId:"tesa",direction:"down_right" as const,
+    attack:{meta:sheets["assets/characters/tesa/animations/attack/attack-main.animation.json"],clipId:"attack.down_right",source:{"referenceBodyHeight":178},url:new URL("../../../../slime-assets/assets/characters/tesa/animations/attack/attack-main.png",import.meta.url).href},
+    hurt:{meta:sheets["assets/characters/tesa/animations/hurt/hurt-main.animation.json"],clipId:"hurt.down_right",source:{"referenceBodyHeight":178},url:new URL("../../../../slime-assets/assets/characters/tesa/animations/hurt/hurt-main.png",import.meta.url).href},
+    ready:{meta:sheets["assets/characters/tesa/animations/ready/ready-main.animation.json"],clipId:"ready.down_right",source:{"referenceBodyHeight":178},url:new URL("../../../../slime-assets/assets/characters/tesa/animations/ready/ready-main.png",import.meta.url).href},
+  },
 ];

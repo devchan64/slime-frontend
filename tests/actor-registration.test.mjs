@@ -100,6 +100,17 @@ test('신규 동료와 몬스터의 시트를 등록하면 개체별 코드 없�
   assert.equal(companionActorImage.originX,0.75);
   assert.equal(companionActorImage.scaleX,6);
   const mire=actorRuntimeModule.companionBattleSheets('mire');
+  const tesa=actorRuntimeModule.companionBattleSheets('tessa');
+  assert.equal(tesa,actorRuntimeModule.companionBattleSheets('테사'));
+  assert.equal(tesa,actorRuntimeModule.companionBattleSheets('tesa'));
+  for(const [action,marker] of [['ready',null],['attack','hit'],['hurt','hurtStart']]){
+    const {clip,animation,bodyHeight}=tesa[action];
+    assert.equal(animation.data.animationId,'character.tesa.'+action);
+    assert.equal(clip.frames.length,1);
+    assert.equal(clip.loop,action==='ready');
+    assert.equal(bodyHeight,178);
+    if(marker)assert.deepEqual(animation.data.markers,[{clipId:action+'.down_right',frameIndex:0,type:marker}]);
+  }
   const raon=actorRuntimeModule.companionBattleSheets('raon');
   for(const [id,{attack}] of [['raon',raon],['doyun',actorRuntimeModule.companionBattleSheets('doyun')]]){
     assert.equal(attack.animation.data.animationId,'character.'+id+'.attack');
