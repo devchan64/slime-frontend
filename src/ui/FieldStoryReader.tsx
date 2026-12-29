@@ -2,6 +2,7 @@ import {openReading, type ReadingPlayback} from '@slime/engine/story';
 import {useState} from 'preact/hooks';
 import type {CharacterStep, StoryReadingBookmark} from '../client/characterStoryStep';
 import {fieldStoryScreen} from '../client/fieldStoryScreen';
+import {TRACE_SEASON} from '../client/worldSeriesContract';
 import {fieldSpeakerPortrait} from './fieldSpeakerPortrait';
 import {StoryScreenPlayer} from './StoryScreenPlayer';
 import {STORY_PLAYBACK_STATUS} from '../client/story-playback.mjs';
@@ -25,8 +26,10 @@ export function FieldStoryReader({step,hero,mapId,mapName,disabled,submit,bookma
     : step.options;
   const screen=fieldStoryScreen({...step,options});
   const art=fieldArt[mapId];
+  // 트레이스의 기존 진행 응답에는 characterStory가 없고, 다른 필드 대본은 편 ID를 보낸다.
+  const storyId = step.characterStory ?? TRACE_SEASON;
   return <StoryScreenPlayer currentStoryScreen={screen} heroName={hero} actionsAreDisabled={disabled}
-      renderSpeakerPortrait={storySpeakerName => fieldSpeakerPortrait(step.characterStory, storySpeakerName)}
+      renderSpeakerPortrait={storySpeakerName => fieldSpeakerPortrait(storyId, storySpeakerName)}
       imageBaseUrl={screen.propImage ? import.meta.env.VITE_API_BASE_URL || "" : ""}
       initialReadingPage={page} onReadingPageChange={reading.save} onPlaybackChange={reading.save}
       readingPlayback={playback} allowAutomaticPlayback={!!step.requestId}

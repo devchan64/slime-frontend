@@ -1,5 +1,5 @@
 import {sampleActorSpriteFrame} from '@slime/engine/actor/actorSpriteEngine';
-import {SAENYEOK_SEASON} from '../client/worldSeriesContract';
+import {SAENYEOK_SEASON, TRACE_SEASON} from '../client/worldSeriesContract';
 import {actors} from '../game/story-actor-catalog';
 import {companionBattleSheets} from '../game/animation/companionBattle';
 
@@ -8,6 +8,9 @@ const fieldStoryCastIds = new Map<string,readonly string[]>([
   [SAENYEOK_SEASON,[SAENYEOK_SEASON,'yeoul','kiran','mael']],
 ]);
 const dedicatedPortraits = new Map<string,ReadonlyMap<string,string>>([
+  [TRACE_SEASON, new Map([
+    ['트레이스', new URL('../../../slime-assets/assets/story/portraits/trace-face-main.webp', import.meta.url).href],
+  ])],
   [SAENYEOK_SEASON, new Map([
     ['귀접이', new URL('../../../slime-assets/assets/story/portraits/saenyeok-gwijeopi-face-main.webp', import.meta.url).href],
     ['달무리', new URL('../../../slime-assets/assets/story/portraits/saenyeok-dalmuri-face-main.webp', import.meta.url).href],

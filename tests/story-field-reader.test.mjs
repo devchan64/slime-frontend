@@ -68,6 +68,11 @@ test('현재 편의 전용 초상화와 배우 대기 첫 셀을 구분하고 �
     assert.ok(portrait.props.src.endsWith('/portraits/saenyeok-'+id+'-face-main.webp'));
     assert.equal(fieldSpeakerPortrait('other', name), null);
   }
+  const trace = fieldSpeakerPortrait('trace','트레이스');
+  assert.equal(trace.type,'img');
+  assert.ok(trace.props.src.endsWith('/portraits/trace-face-main.webp'));
+  assert.equal(fieldSpeakerPortrait('trace','그물코'),null);
+  assert.equal(fieldSpeakerPortrait('saenyeok','트레이스'),null);
   assert.equal(fieldSpeakerPortrait('other','키란'),null);
   assert.equal(fieldSpeakerPortrait('saenyeok','이름 없는 사람'),null);
   assert.equal(fieldSpeakerPortrait(undefined,'여울'),null);
