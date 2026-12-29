@@ -155,7 +155,7 @@ test('필드 오프닝과 미완료 캐릭터 스토리는 명시적인 행동�
  assert.equal(requiresStoryAction({mode:'BATTLE',storyPrologue:{stage:'PLAY'}}),false);
 });
 
-test('가람편 연속 대사는 요청이 바뀌어도 같은 장면의 재생 설정만 이어받는다', context=>{
+test('가람편 연속 대사는 요청이 바뀌어도 수동으로 연 다음 장면까지 재생 설정을 이어받는다', context=>{
   const refs=[];
   context.after(()=>{delete playbackHooks.ref;});
   function render(requestId, op='say', sceneId='CS-GARAM-SC0123', id='hero'){
@@ -175,7 +175,10 @@ test('가람편 연속 대사는 요청이 바뀌어도 같은 장면의 재생 
   const next=render('two');
   assert.equal(next.speed,2);
   assert.equal(next.automatic,true);
-  assert.equal(render('three','say','CS-GARAM-SC0124').automatic,false);
+  assert.equal(render('end','complete'),undefined);
+  const continued=render('three','say','CS-GARAM-SC0124');
+  assert.equal(continued.automatic,true);
+  assert.equal(continued.speed,2);
   render('four').setAutomatic(true);
   assert.equal(render('five','say','CS-GARAM-SC0123','other').automatic,false);
   for(const op of ['choice','battle','arrive']){

@@ -275,10 +275,11 @@ export function StoryProloguePanel({serverNow, brokenLongsword, openEscortCards,
     ? JSON.stringify([currentPlayerData.id,step.characterStory,step.sceneId])
     : step?.eventMaze?.stage && !showingOpening
     ? JSON.stringify([currentPlayerData.id, step.sceneId, step.eventMaze.instance]) : undefined;
-  // 일반 가람편은 대사마다 요청 ID와 하위 패널이 바뀐다. 연속 대사 동안만 상위 패널에서 설정을 유지한다.
+  // 장면 완료에서는 설정만 보존한다. 다음 장면은 사용자가 직접 연다.
   if (!showingOpening && step?.sceneId && !step.characterStory && !step.eventMaze &&
-      !step.traceJourney && !step.traceTravel && step.op === STORY_STEP_OPERATION.say) {
-    playbackScope = JSON.stringify([currentPlayerData.id, step.sceneId]);
+      !step.traceJourney && !step.traceTravel &&
+      (step.op === STORY_STEP_OPERATION.say || step.op === STORY_STEP_OPERATION.complete)) {
+    playbackScope = JSON.stringify([currentPlayerData.id]);
   }
   const scenePlayback = useRef<ReadingPlayback | undefined>(undefined);
   scenePlayback.current = ReadingPlayback.forScope(scenePlayback.current, playbackScope);
@@ -479,7 +480,7 @@ export function StoryProloguePanel({serverNow, brokenLongsword, openEscortCards,
     )}</p>}
     {currentStoryError && <p role="alert">{noticeText(currentStoryError,locale,t)}</p>}
     {!showHeader && pendingRewardSection}
-    <CharacterStoryStepPanel counter={openingCounter(presentation, step.url)} previousOpening={previousOpening} config={garamStoryPanel} brokenLongsword={brokenLongsword} entryCell={entryCell} readingPlayback={scenePlayback.current} preparationControls={preparationControls} resting={battleRestActive} key={step.requestId ?? step.status} step={step}
+    <CharacterStoryStepPanel counter={openingCounter(presentation, step.url)} previousOpening={previousOpening} config={garamStoryPanel} brokenLongsword={brokenLongsword} entryCell={entryCell} readingPlayback={step.op === STORY_STEP_OPERATION.complete ? undefined : scenePlayback.current} preparationControls={preparationControls} resting={battleRestActive} key={step.requestId ?? step.status} step={step}
       storyReadingBookmark={storyReadingBookmark} currentPlayerId={currentPlayerData.id} hero={protagonistName(currentPlayerData,locale,t('common.heroName'))}
       disabled={sceneActionsDisabled} needsRecovery={preparingBattle && needsRecovery} failed={!!currentStoryError} submit={submitSceneAction}
       position={currentPlayerData.position} mapId={currentFieldMap.id} resume={resumeFieldMovement}/>
