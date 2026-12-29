@@ -188,3 +188,14 @@ test('현재 필드에서 목적지로 가는 출구가 하나일 때만 바로 
   map.connections.push({...exit,id:'south',column:2});
   assert.equal(directStoryExit(map,'town'),undefined);
 });
+
+test('선택한 월드맵 경로에서 현재 지역 다음의 유일한 출구만 안내한다',()=>{
+  const exit={id:'east',target:'forest'};
+  const map={id:'hill',connections:[exit]};
+  const route=['field','hill','forest','town'];
+  assert.equal(directStoryExit(map,'town',route),exit);
+  assert.equal(directStoryExit(map,'city',route),undefined);
+  assert.equal(directStoryExit({...map,id:'lake'},'town',route),undefined);
+  assert.equal(directStoryExit({...map,connections:[]},'town',route),undefined);
+  assert.equal(directStoryExit({...map,connections:[exit,{...exit,id:'west'}]},'town',route),undefined);
+});

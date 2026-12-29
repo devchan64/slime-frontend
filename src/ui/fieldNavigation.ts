@@ -18,10 +18,18 @@ export function fieldRoute(start: Position, end: Position, map: State["map"]): P
   return routeToAny(start, [end], map);
 }
 
-// 경유지가 필요하거나 출구가 여러 곳이면 월드맵에서 경로를 확인한다.
-export function directStoryExit(map: State['map'], destinationMapId?: string) {
+// 직접 선택했던 경로가 현재 목적지로 이어질 때만 경유지를 안내한다.
+// 출구가 없거나 여럿이면 월드맵에서 다시 선택한다.
+export function directStoryExit(map: State['map'], destinationMapId?: string, routeIds: readonly string[] = []) {
   if (!destinationMapId || destinationMapId === map.id) return;
-  const exits = map.connections.filter(exit => exit.target === destinationMapId);
+  const direct = map.connections.filter(exit => exit.target === destinationMapId);
+  if (direct.length) return direct.length === 1 ? direct[0] : undefined;
+
+  if (routeIds.at(-1) !== destinationMapId) return;
+  const index = routeIds.indexOf(map.id);
+  if (index < 0) return;
+  const nextStop = routeIds[index + 1];
+  const exits = map.connections.filter(exit => exit.target === nextStop);
   return exits.length === 1 ? exits[0] : undefined;
 }
 

@@ -22,7 +22,7 @@ const WORLD_MAP_ZOOM_MAXIMUM=1.8;
 const WORLD_MAP_ZOOM_STEP=0.2;
 const WORLD_MAP_WHEEL_ZOOM_FACTOR=0.001;
 type WorldMapDragState={pointerId:number;startClientX:number;startClientY:number;startScrollLeft:number;startScrollTop:number;dragged:boolean};
-export function WorldMapPanel({gameSessionClient,currentMapIdentifier,initialSelectedMapIdentifier=currentMapIdentifier,focusInitialExit=false,fieldConnections=[],onSelectExit}:{gameSessionClient:Client;currentMapIdentifier:string;initialSelectedMapIdentifier?:string;focusInitialExit?:boolean;fieldConnections?:State['map']['connections'];onSelectExit?:(exit:State['map']['connections'][number])=>void}) {
+export function WorldMapPanel({gameSessionClient,currentMapIdentifier,initialSelectedMapIdentifier=currentMapIdentifier,focusInitialExit=false,fieldConnections=[],onSelectExit}:{gameSessionClient:Client;currentMapIdentifier:string;initialSelectedMapIdentifier?:string;focusInitialExit?:boolean;fieldConnections?:State['map']['connections'];onSelectExit?:(exit:State['map']['connections'][number], routeIds:string[])=>void}) {
   const {t:translateWorldText,locale:currentWorldLocale}=useTranslation();
   const worldScrollContainer=useRef<HTMLDivElement>(null);
   const worldMapDragState=useRef<WorldMapDragState|null>(null);
@@ -55,7 +55,7 @@ export function WorldMapPanel({gameSessionClient,currentMapIdentifier,initialSel
   const nextExit = nextStop && fieldConnections.find(exit => exit.target === nextStop.id);
   const exitButton=useRef<HTMLButtonElement>(null);
   const showExitButton = nextExit && onSelectExit && <button ref={exitButton} class="secondary compact"
-    onClick={() => onSelectExit(nextExit)}>
+    onClick={() => onSelectExit(nextExit, route.map(node => node.id))}>
     {translateWorldText('app.worldMapSelectExit', {place:nextStop.nameTranslations[currentWorldLocale]})}
   </button>;
   const pendingExitFocus=useRef(focusInitialExit);

@@ -246,6 +246,7 @@ export function App() {
   }
   const [journalDestinationOpen,setJournalDestinationOpen]=useState(false);
   const [focusStoryExit,setFocusStoryExit]=useState(false);
+  const [storyRouteIds, setStoryRouteIds] = useState<string[]>([]);
   const [selectedWorldDestination,setSelectedWorldDestination]=useState<string|undefined>(undefined);
   useEffect(() => { setDrawer(null);setJournalDestinationOpen(false); }, [state?.location.id, state?.battle?.id]);
   useEffect(() => { if (state?.reservation) setDrawer(WORLD_DRAWER_ID.nearby); }, [state?.reservation?.id]);
@@ -357,7 +358,7 @@ export function App() {
   const [trackedMonsterId, setTrackedMonsterId] = useState<string>();
   const trackedFieldMonster = state && trackedMonsterId ? resolveTrackedFieldMonster(state.monsters, trackedMonsterId) : undefined;
   const activeStoryDestination = storyFieldDestination(state?.me.storyPrologue);
-  const directExit = state && directStoryExit(state.map, activeStoryDestination?.mapId);
+  const directExit = state && directStoryExit(state.map, activeStoryDestination?.mapId, storyRouteIds);
   const selectedDirectExit = directExit && selected && same(directExit, selected)
     && !hasMonsterSelection(trackedMonsterId, chosenFieldTarget);
   const activeGaramStep = garamStep(state?.me.storyPrologue);
@@ -826,6 +827,7 @@ export function App() {
   }
 
   function clearPlayerInputs() {
+    setStoryRouteIds([]);
     walkingTarget.current = null;
     interruptedTarget.current = null;
     setChat("");
@@ -1478,7 +1480,10 @@ export function App() {
               currentGameState={state} actionsAreDisabled={disabled || !!walking} onChannelTransferChange={setTransferPending} />}
             {drawer === WORLD_DRAWER_ID.worldMap && journalDestinationOpen && <button class="secondary" onClick={()=>{setDrawer(WORLD_DRAWER_ID.journal);setJournalDestinationOpen(false);}}>{t('journal.returnToJournal')}</button>}
             {drawer === WORLD_DRAWER_ID.worldMap && <WorldMapPanel key={`${state.me.id}:${state.generation}`} gameSessionClient={client} currentMapIdentifier={state.map.id} initialSelectedMapIdentifier={selectedWorldDestination} focusInitialExit={focusStoryExit}
-              fieldConnections={state.map.connections} onSelectExit={previewFieldExit} />}
+              fieldConnections={state.map.connections} onSelectExit={(exit, routeIds) => {
+                if (routeIds.at(-1) === activeStoryDestination?.mapId) setStoryRouteIds(routeIds);
+                previewFieldExit(exit);
+              }} />}
             {drawer === WORLD_DRAWER_ID.equipment && selectedBagEquipment && <EquipmentPanel key={`${state.generation}:${state.epoch}:${state.me.id}`} gameSessionClient={client}
               actionsAreDisabled={disabled || !!walking || !!state.me.battleId || !allowedEquipmentModes.includes(state.me.mode)}
               playerStateVersion={state.me.version} initialBagSelection={selectedBagEquipment} returnToBagSelection={() => setDrawer(WORLD_DRAWER_ID.bag)}/>}
