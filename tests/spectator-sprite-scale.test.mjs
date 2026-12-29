@@ -16,18 +16,23 @@ const {SpectatorPlayback,publicHitResults,sceneReadiness,prepareBattlePlayback,s
 const spectatorScaleDefaults={referenceHeight:160,frameHeight:256,standingFrameHeight:256,
   version:'v1',humanIdleHeight:320,humanAttackHeight:400};
 
-for(const kind of ['guard','pursuer','captain']){
+for(const kind of ['guard','pursuer','captain','dren-enemy','barden-enemy','orsen-enemy','sabel-enemy','heavy-escort','musketeer']){
   test(kind+' 관전판과 관전 액션이 같은 기준 높이에서 일반 전투 배율을 따른다',()=>{
     const actor=actorDocument('monster-'+kind);
     const profile=actor.sprite_profiles;
     const percent=profile.rows[0][profile.columns.indexOf('height_percent')];
     assert.ok(percent>0);
-    const animation=action=>lockedAnimation('assets/sprites/monsters/registered/'+kind+'/'+action+'-v1/sheet.animation.json');
-    const idle=animation('idle'),ready=animation('ready'),attack=animation('attack');
+    const selectedSheet=action=>{
+      const binding=actor.sprite_action_bindings.rows.find(([id,context,name])=>
+        id===kind && context==='battle' && name===action);
+      return actor.sprite_sheet_versions.rows.find(([id,version])=>id===binding[3] && version===binding[4]);
+    };
+    const animation=action=>lockedAnimation(selectedSheet(action)[4]);
+    const ready=animation('ready'),attack=animation('attack');
     for(const referenceHeight of [80,160]){
       const bodyHeight=referenceHeight*percent/100;
       const options={...spectatorScaleDefaults,kind,profileId:kind,referenceHeight};
-      const idleFrameHeight=idle.frames[0].rect.height;
+      const idleFrameHeight=options.standingFrameHeight;
       assert.equal(spectatorSpriteScale({...options,action:'board',standingFrameHeight:idleFrameHeight}),
         calculateMonsterIdleScale(bodyHeight,idleFrameHeight,kind));
       const standingFrameHeight=ready.frames[0].rect.height;
@@ -35,18 +40,16 @@ for(const kind of ['guard','pursuer','captain']){
       for(const [action,sheet] of [['idle',ready],['attack',attack],['hurt',animation('hurt')]]){
         const version=sheet.version;
         const expected=calculateBattleActorSheetScale({actorKind:kind,action,version,bodyHeight,baseScale,playerAttackBodyHeight:400});
-        if(action==='attack'){
-          // 동일한 v1 경로에 여러 편집본이 있으므로 채택된 공격 시트의 기준 프레임을 사용한다.
-          const binding=actor.sprite_action_bindings.rows.find(([id,context,action])=>
-            id===kind && context==='battle' && action==='attack');
-          const selected=actor.sprite_sheet_versions.rows.find(([id,version])=>id===binding[3] && version===binding[4]);
-          const {headY,frameId}=selected[5].bodyReference;
-          const guideHeight=sheet.frames.find(frame=>frame.frameId===frameId).anchor.y-headY;
-          assert.ok(guideHeight>0);
-          assert.equal(expected,bodyHeight/guideHeight);
-          assert.equal(spectatorSpriteScale({...options,action,version:version+'.edit-test',standingFrameHeight}),expected);
-        }else assert.equal(expected,baseScale);
-        assert.equal(spectatorSpriteScale({...options,action,version,standingFrameHeight}),expected);
+        const selected=selectedSheet(action==='idle'?'ready':action);
+        const {headY,frameId}=selected[5].bodyReference;
+        const guideHeight=sheet.frames.find(frame=>frame.frameId===frameId).anchor.y-headY;
+        assert.ok(guideHeight>0);
+        assert.equal(expected,bodyHeight/guideHeight);
+        if(kind==='dren-enemy')assert.equal(guideHeight,243);
+        for(const revision of [version,version+'.edit-test']){
+          assert.equal(spectatorSpriteScale({...options,sheetId:kind,readyVersion:ready.version,
+            action,version:revision,standingFrameHeight}),expected);
+        }
       }
     }
   });
