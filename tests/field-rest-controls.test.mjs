@@ -81,6 +81,10 @@ test('복귀 후 필요 체력과 남은 HP를 휴식 상태에 맞춰 표시한
 
 test('FP 회복 시각이 지나도 잔액을 예측하지 않고 서버 확인 중으로 표시한다',()=>{
   for (const [now,nextChargeAt,expected] of [
+    [0,180,'field.nextMinutes{"minutes":3,"seconds":0}'],
+    [10,180,'field.nextMinutes{"minutes":2,"seconds":50}'],
+    [120,180,'field.nextMinutes{"minutes":1,"seconds":0}'],
+    [121,180,'field.next{"seconds":59}'],
     [159.1,160,'field.next{"seconds":1}'],
     [160,160,'field.chargePending'],
     [171,160,'field.chargePending'],

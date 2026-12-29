@@ -1,12 +1,16 @@
 import {recoveryGuide, secondsUntilHpRecovery} from './recoveryGuide';
 import type { State } from '../client/types';
 import { useTranslation } from '../i18n';
+const SECONDS_PER_MINUTE = 60;
+
 export function FieldPoints({fp,max,hp,maxHp,healthRecoveryPending,nextChargeAt,now,fieldRest}:{fieldRest?:State['me']['fieldRest'];fp?:number;max?:number;hp?:number;maxHp?:number;healthRecoveryPending?:boolean;nextChargeAt?:number|null;now:number}) {
   const { t } = useTranslation();
   const seconds = nextChargeAt == null ? null : Math.ceil(nextChargeAt - now);
   // 이동 중에는 잔액 조회가 미뤄질 수 있어 서버 응답 전에는 회복량을 잔액에 더하지 않는다.
   const recovery = seconds == null ? t('field.maximum')
-    : seconds > 0 ? t('field.next', { seconds }) : t('field.chargePending');
+    : seconds <= 0 ? t('field.chargePending')
+    : seconds < SECONDS_PER_MINUTE ? t('field.next', {seconds})
+    : t('field.nextMinutes', {minutes:Math.floor(seconds / SECONDS_PER_MINUTE), seconds:seconds % SECONDS_PER_MINUTE});
   function restProgress() {
     if (!fieldRest?.active && !fieldRest?.automatic) return null;
     if (hp != null && hp === maxHp) {

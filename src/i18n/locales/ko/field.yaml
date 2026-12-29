@@ -1,6 +1,7 @@
 points: 필드포인트
 connecting: 연결 중
-maximum: 최대 1,000 · 분당 +1
+maximum: 최대 1,000 · 3분마다 +1
+nextMinutes: 다음 +1 · {minutes}분 {seconds}초
 next: 다음 +1 · {seconds}초
 chargePending: 회복 확인 중
 grass: 풀밭
