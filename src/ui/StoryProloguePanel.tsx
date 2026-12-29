@@ -1,3 +1,4 @@
+import {FieldStoryReader} from './FieldStoryReader';
 import {ConfirmationButton} from './ConfirmationButton';
 import {OpeningImage} from './OpeningImage';
 import {GAME_API_PATH} from '../client/gameContract';
@@ -235,7 +236,9 @@ export function StoryProloguePanel({brokenLongsword, openEscortCards, openBattle
     : null;
   const entryCell=entryRoute ? entryRoute.at(-1) ?? currentPlayerData.position : undefined;
   // 대사 사이의 배우 연출도 같은 구간에 속한다. 이동 화면이나 오프닝으로 나가면 설정을 해제한다.
-  const playbackScope = step?.eventMaze?.stage && !showingOpening
+  const playbackScope = step?.characterStory && !step.traceTravel
+    ? JSON.stringify([currentPlayerData.id,step.characterStory,step.sceneId])
+    : step?.eventMaze?.stage && !showingOpening
     ? JSON.stringify([currentPlayerData.id, step.sceneId, step.eventMaze.instance]) : undefined;
   const scenePlayback = useRef<ReadingPlayback | undefined>(undefined);
   scenePlayback.current = ReadingPlayback.forScope(scenePlayback.current, playbackScope);
@@ -288,53 +291,76 @@ export function StoryProloguePanel({brokenLongsword, openEscortCards, openBattle
   </>;
   const traceMapChange = step?.traceTravel && step.region && step.region.position.mapId !== currentFieldMap.id;
   const traceDestination = step?.tracePlace?.split(' (')[0] ?? '';
-  if (step?.traceLines) return <section key={step.sceneId} class="story-scene" aria-live="polite">
-    <div class="story-scene-heading">
-      <small>{step.characterStory ? currentPlayerData.protagonistNames?.[locale] : t('app.trace')} · {step.traceChapter}</small>
-      <h3>{step.sceneId} · {currentSceneProgress?.title}</h3>
-    </div>
-    {step.traceReview && <p role="status">{t('journal.traceReview')}</p>}
-    {step.traceJourney && <section class="trace-record">
-      <strong>{step.traceJourney.endingReached ? t('journal.completed') : t('journal.traceRecord')}</strong>
-      <progress max={step.traceJourney.total} value={step.traceJourney.completed} />
-      <span>{t(step.characterStory ? 'journal.fieldStoryCount' : 'journal.traceCount', {done:step.traceJourney.completed, total:step.traceJourney.total,
-        catches:step.traceJourney.captures})}</span>
-      {step.traceJourney.choices.length>0 && <details open={step.traceJourney.endingReached}>
-        <summary>{t('journal.traceChoices')}</summary>
-        <ol>{step.traceJourney.choices.map(choice=><li key={choice}>{choice}</li>)}</ol>
+  if (step?.traceLines) {
+    const record = <>
+      {step.traceJourney && <section class="trace-record">
+        <strong>{step.traceJourney.endingReached ? t('journal.completed') : t('journal.traceRecord')}</strong>
+        <progress max={step.traceJourney.total} value={step.traceJourney.completed} />
+        <span>{t(step.characterStory ? 'journal.fieldStoryCount' : 'journal.traceCount', {done:step.traceJourney.completed, total:step.traceJourney.total,
+          catches:step.traceJourney.captures})}</span>
+        {step.traceJourney.choices.length>0 && <details open={step.traceJourney.endingReached}>
+          <summary>{t('journal.traceChoices')}</summary>
+          <ol>{step.traceJourney.choices.map(choice=><li key={choice}>{choice}</li>)}</ol>
+        </details>}
+      </section>}
+      {step.traceCards?.length && openEscortCards ? <button class="secondary" disabled={sceneActionsDisabled}
+        onClick={openEscortCards}>{t('journal.traceCards')} · {step.traceCards.join(' / ')}</button> : null}
+      {step.tracePlace && <p><strong>{step.tracePlace}</strong> {step.traceAction}</p>}
+      {renderStoryCompanions(step, t, locale)}
+      {!!step.traceSamples?.length && <details>
+        <summary>{step.characterStory ? t('app.storyNotebook') : t('journal.traceSamples')} · {step.traceSamples.length}</summary>
+        <ul>{step.traceSamples.map(sample=><li key={sample}>{sample}</li>)}</ul>
       </details>}
-    </section>}
-    {step.traceCards?.length && openEscortCards ? <button class="secondary" disabled={sceneActionsDisabled}
-      onClick={openEscortCards}>{t('journal.traceCards')} · {step.traceCards.join(' / ')}</button> : null}
-    {step.tracePlace && <p><strong>{step.tracePlace}</strong> {step.traceAction}</p>}
-    {renderStoryCompanions(step, t, locale)}
-    {step.traceTrap && <p role="status">{step.traceTrap}</p>}
-    {!!step.traceSamples?.length && <details>
-      <summary>{step.characterStory ? t('app.storyNotebook') : t('journal.traceSamples')} · {step.traceSamples.length}</summary>
-      <ul>{step.traceSamples.map(sample=><li key={sample}>{sample}</li>)}</ul>
-    </details>}
-    {traceMapChange && <p role="status">
-      <strong>{currentFieldMap.nameTranslations?.[locale] ?? currentFieldMap.name} → {traceDestination}</strong>
-      <br/>{t('journal.traceExitGuide')}
-    </p>}
-    {step.traceTravel && <button disabled={sceneActionsDisabled} onClick={resumeFieldMovement}>
-      {traceMapChange ? t('journal.traceDirections', {place:traceDestination}) : <>{t('journal.storyShowArrival')} · {step.tracePlace}</>}
-    </button>}
-    {!step.traceTravel && step.traceLines.map((line,index)=><p key={index} style={{lineHeight:1.7}}>
-      {line.actor && <strong>{line.actor}　</strong>}{line.text}</p>)}
-    {recoveryPanel}
-    {!step.traceTravel && step.traceQuestion && <p><strong>{step.traceQuestion}</strong></p>}
-    {!step.traceTravel && step.options?.map(option=><button key={option.id} disabled={sceneActionsDisabled}
-      onClick={()=>void submitSceneAction(option.id)}>{option.label}</button>)}
-    {!step.traceTravel && step.action && <button disabled={sceneActionsDisabled}
-      onClick={()=>void submitSceneAction(step.action!)}>{step.traceAction ?? t('journal.traceAdvance')}</button>}
-    {step.status===STORY_PLAYBACK_STATUS.completed && <p>{t('journal.completed')}</p>}
-    {step.traceReplayTravel && <p>{t('journal.traceReplayTravel')}</p>}
-    {step.traceReplayAction && <ConfirmationButton disabled={sceneActionsDisabled}
-      label={t('journal.traceReplayStart')} description={t('journal.traceReplayConfirm')}
-      onConfirm={() => void submitSceneAction(step.traceReplayAction!)}/>}
-    {currentStoryError && <p role="alert">{noticeText(currentStoryError,locale,t)}</p>}
-  </section>;
+    </>;
+    if (step.characterStory && !step.traceTravel) {
+      const hero=protagonistName(currentPlayerData,locale,t('common.heroName'));
+      const readingKey=JSON.stringify([currentPlayerData.id,step.characterStory,step.sceneId,step.requestId,step.status]);
+      return <section class="field-reader" key={readingKey}>
+        <div class="field-script-heading">
+          <small>{hero} · {step.traceChapter}</small>
+          <h3>{step.sceneId} · {currentSceneProgress?.title}</h3>
+          <details><summary>{t('journal.traceRecord')} · {step.tracePlace}</summary>{record}</details>
+        </div>
+        {step.traceTrap && <p role="status">{step.traceTrap}</p>}
+        {recoveryPanel}
+        <FieldStoryReader key={readingKey} readingKey={readingKey} step={step} hero={hero}
+          mapId={currentFieldMap.id} mapName={currentFieldMap.name ?? step.tracePlace ?? hero}
+          disabled={sceneActionsDisabled} submit={submitSceneAction}
+          playback={scenePlayback.current} bookmark={storyReadingBookmark}/>
+        {currentStoryError && <p role="alert">{noticeText(currentStoryError,locale,t)}</p>}
+      </section>;
+    }
+    return <section key={step.sceneId} class="story-scene" aria-live="polite">
+      <div class="story-scene-heading">
+        <small>{step.characterStory ? currentPlayerData.protagonistNames?.[locale] : t('app.trace')} · {step.traceChapter}</small>
+        <h3>{step.sceneId} · {currentSceneProgress?.title}</h3>
+      </div>
+      {step.traceReview && <p role="status">{t('journal.traceReview')}</p>}
+      {record}
+      {step.traceTrap && <p role="status">{step.traceTrap}</p>}
+      {traceMapChange && <p role="status">
+        <strong>{currentFieldMap.nameTranslations?.[locale] ?? currentFieldMap.name} → {traceDestination}</strong>
+        <br/>{t('journal.traceExitGuide')}
+      </p>}
+      {step.traceTravel && <button disabled={sceneActionsDisabled} onClick={resumeFieldMovement}>
+        {traceMapChange ? t('journal.traceDirections', {place:traceDestination}) : <>{t('journal.storyShowArrival')} · {step.tracePlace}</>}
+      </button>}
+      {!step.traceTravel && step.traceLines.map((line,index)=><p key={index} style={{lineHeight:1.7}}>
+        {line.actor && <strong>{line.actor}　</strong>}{line.text}</p>)}
+      {recoveryPanel}
+      {!step.traceTravel && step.traceQuestion && <p><strong>{step.traceQuestion}</strong></p>}
+      {!step.traceTravel && step.options?.map(option=><button key={option.id} disabled={sceneActionsDisabled}
+        onClick={()=>void submitSceneAction(option.id)}>{option.label}</button>)}
+      {!step.traceTravel && step.action && <button disabled={sceneActionsDisabled}
+        onClick={()=>void submitSceneAction(step.action!)}>{step.traceAction ?? t('journal.traceAdvance')}</button>}
+      {step.status===STORY_PLAYBACK_STATUS.completed && <p>{t('journal.completed')}</p>}
+      {step.traceReplayTravel && <p>{t('journal.traceReplayTravel')}</p>}
+      {step.traceReplayAction && <ConfirmationButton disabled={sceneActionsDisabled}
+        label={t('journal.traceReplayStart')} description={t('journal.traceReplayConfirm')}
+        onConfirm={() => void submitSceneAction(step.traceReplayAction!)}/>}
+      {currentStoryError && <p role="alert">{noticeText(currentStoryError,locale,t)}</p>}
+    </section>;
+  }
   const currentSceneNumber = step?.sceneId?.match(/^CS-GARAM-SC(\d{4})$/)?.[1].replace(/^0{1,2}(?=\d{2})/, '');
   const battleRestActive = currentPlayerData.fieldRest?.active === true;
   const preparationControls = step?.escortLearning ? <div class="field-menu-actions">

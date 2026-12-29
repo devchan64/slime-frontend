@@ -1,0 +1,35 @@
+import {openReading, type ReadingPlayback} from '@slime/engine/story';
+import {useState} from 'preact/hooks';
+import type {CharacterStep, StoryReadingBookmark} from '../client/characterStoryStep';
+import {fieldStoryScreen} from '../client/fieldStoryScreen';
+import {StoryScreenPlayer} from './StoryScreenPlayer';
+import {STORY_PLAYBACK_STATUS} from '../client/story-playback.mjs';
+import {useTranslation} from '../i18n';
+
+// 장면 원화가 아직 없는 필드에만 등록된 이글아이뷰를 사용한다.
+const fieldArt:Record<string,string> = {
+  'starwell-terrace':new URL('../../../slime-assets/assets/ui/story/starwell-terrace-eagle-eye-main.png',import.meta.url).href,
+  'dry-ridge':new URL('../../../slime-assets/assets/ui/story/dry-ridge-eagle-eye-main.png',import.meta.url).href,
+};
+
+export function FieldStoryReader({step,hero,mapId,mapName,disabled,submit,bookmark,playback,readingKey}:{
+  step:CharacterStep; hero:string; mapId:string; mapName:string; disabled:boolean;
+  submit:(action:string)=>void; bookmark?:StoryReadingBookmark; playback?:ReadingPlayback; readingKey:string;
+}) {
+  const {t}=useTranslation();
+  const reading=openReading(readingKey,{memory:bookmark,playback});
+  const [page]=useState(()=>reading.restore());
+  const screen=fieldStoryScreen(step);
+  const art=fieldArt[mapId];
+  return <div class="field-script">
+    <StoryScreenPlayer currentStoryScreen={screen} heroName={hero} actionsAreDisabled={disabled}
+      initialReadingPage={page} onReadingPageChange={reading.save} onPlaybackChange={reading.save}
+      readingPlayback={playback} allowAutomaticPlayback={!!step.requestId}
+      fallbackIllustration={art ? {url:art,alt:mapName,kind:'scene'} : undefined}
+      onStoryAction={action=>{
+        if (step.options?.some(option=>option.id===action)) submit(action);
+      }}>
+      {step.status===STORY_PLAYBACK_STATUS.completed && <strong>{t('journal.completed')}</strong>}
+    </StoryScreenPlayer>
+  </div>;
+}
