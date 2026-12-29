@@ -1,3 +1,4 @@
+import {CONTACT_SHADOW_STOPS} from '@slime/engine/core';
 import {placeBattleName, type Obstacle} from './namePlacement';
 import type {State} from '../../client/types';
 import {battleActionSheets,planActionSheets} from './actionSheets';
@@ -138,11 +139,16 @@ export function createSpectatorRenderer(context:CanvasRenderingContext2D,mapId:s
         const shadow=resolveBattleSpriteShadow(image.src);
         bodyHeight=person.bodyHeight*layout.scale;
         context.save();
-        context.fillStyle='rgba(0,0,0,'+shadow.opacity+')';
-        context.beginPath();
-        context.ellipse(x,ground,bodyHeight*shadow.width/2,bodyHeight*shadow.height/2,0,0,Math.PI*2);
-        context.fill();
         context.translate(x,ground);
+        context.save();
+        context.scale(bodyHeight*shadow.width/2,bodyHeight*shadow.height/2);
+        const gradient=context.createRadialGradient(0,0,0,0,0,1);
+        for(const stop of CONTACT_SHADOW_STOPS) {
+          gradient.addColorStop(stop.radius,`rgba(0,0,0,${shadow.opacity*stop.opacity})`);
+        }
+        context.fillStyle=gradient;
+        context.fillRect(-1,-1,2,2);
+        context.restore();
         context.scale(person.mirror?-scale:scale,scale);
         context.drawImage(image,rect.x,rect.y,rect.width,rect.height,-anchor.x,-anchor.y,rect.width,rect.height);
         context.restore();

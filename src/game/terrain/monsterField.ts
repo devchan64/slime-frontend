@@ -1,6 +1,6 @@
 import {registeredMonsterSources} from '../animation/monster-source-catalog';
 import type Phaser from "phaser";
-import {resolveMonsterFieldShadow, type MonsterFieldShadow} from "../../../packages/field-renderer/field-renderer.mjs";
+import {drawMonsterFieldShadow,resolveMonsterFieldShadow, type MonsterFieldShadow} from "../../../packages/field-renderer/field-renderer.mjs";
 
 // 등록본과 기존 시트는 animationId가 같을 수 있어 실제 선택된 PNG URL로 출처를 연결한다.
 const images = import.meta.glob<string>([
@@ -29,8 +29,6 @@ export function attachMonsterShadow(graphics:Phaser.GameObjects.Graphics, image:
   const source=profiles.get(url);
   if (!source) return false;
   image.setScale(height/source.referenceBodyHeight);
-  const shadow=resolveMonsterFieldShadow(source.fieldShadow,height);
-  for (const layer of [shadow.outer,shadow.core])
-    graphics.fillStyle(shadow.color,layer.alpha).fillEllipse(x,y,layer.width,layer.height);
+  drawMonsterFieldShadow(graphics,{x,y},source.fieldShadow,height);
   return true;
 }

@@ -33,14 +33,24 @@ test('접지 그림자 기본값은 중형 사람의 0.4×0.32 타일 비율을 
  assert.ok(FIELD_ACTOR_CONTACT_SHADOW_PROFILES.broad.width>currentBaselineProfile.width);
 });
 
-test('접지 그림자는 게임과 검수에서 같은 두 겹 타원 계약을 사용한다',()=>{
+test('접지 그림자는 게임과 검수에서 같은 타원 그라데이션을 사용한다',()=>{
  const currentDrawingCalls=[];
  const currentMockGraphics={fillStyle:(...currentArguments)=>currentDrawingCalls.push(['style',...currentArguments]),fillEllipse:(...currentArguments)=>currentDrawingCalls.push(['ellipse',...currentArguments])};
   const currentShadowSize=drawFieldActorContactShadow(currentMockGraphics,{x:100,y:200});
  assert.equal(currentShadowSize.color,0x18392e);
  assert.deepEqual(Object.fromEntries(Object.entries(currentShadowSize.outer).map(([currentKey,currentValue])=>[currentKey,Number(currentValue.toFixed(4))])),{width:20.8,height:8.32,alpha:.54});
  assert.deepEqual(Object.fromEntries(Object.entries(currentShadowSize.core).map(([currentKey,currentValue])=>[currentKey,Number(currentValue.toFixed(4))])),{width:13.52,height:5.408,alpha:.45});
- assert.deepEqual(currentDrawingCalls.map(currentDrawingCall=>[currentDrawingCall[0],currentDrawingCall[1],...currentDrawingCall.slice(2).map(currentValue=>typeof currentValue==='number'?Number(currentValue.toFixed(4)):currentValue)]),[['style',0x18392e,.54],['ellipse',100,200,20.8,8.32],['style',0x18392e,.45],['ellipse',100,200,13.52,5.408]]);
+ assert.ok(currentDrawingCalls.length>4);
+ let opacity=0;
+ for(let i=0;i<currentDrawingCalls.length;i+=2){
+   const [,color,alpha]=currentDrawingCalls[i];
+   const [,x,y,width,height]=currentDrawingCalls[i+1];
+   assert.deepEqual([color,x,y],[0x18392e,100,200]);
+   assert.ok(Math.abs(height/width-.4)<1e-6);
+   if(i) assert.ok(width<currentDrawingCalls[i-1][3]);
+   opacity+=(1-opacity)*alpha;
+ }
+ assert.ok(Math.abs(opacity-(1-(1-.54)*(1-.45)))<1e-6);
  assert.throws(()=>drawFieldActorContactShadow(currentMockGraphics,{x:0,y:0},'missing'));
 });
 

@@ -113,7 +113,14 @@ test('관전은 느린 경비대장 시트를 기다린 뒤 양쪽 준비 자세
     return images.get(src);
   }
   const anchors=[];
+  const gradients=[];
   const context={canvas:{width:600,height:340},fillRect(){},rect(){},clip(){},save(){},restore(){},translate(x,y){anchors.push({x,y});},scale(){},beginPath(){},ellipse(){},fill(){},
+    createRadialGradient(...args){
+      assert.deepEqual(args,[0,0,0,0,0,1]);
+      const stops=[];
+      gradients.push(stops);
+      return {addColorStop(radius,color){stops.push([radius,color]);}};
+    },
     drawImage(image){drawn.push(image.src);},measureText(name){return {width:name.length*17};},
     fillText(name,x,y,width){labels.push({name,x,y,width});}};
   const prepare=createSpectatorRenderer(context,'meadow',load);
@@ -125,6 +132,12 @@ test('관전은 느린 경비대장 시트를 기다린 뒤 양쪽 준비 자세
   assert.equal(drawn.length,0);
   for(const image of images.values())image.complete=true;
   assert.equal(draw(now+500),'playing');
+  assert.equal(gradients.length,2);
+  for(const stops of gradients){
+    assert.equal(stops[0][0],0);
+    assert.notEqual(stops[0][1],'rgba(0,0,0,0)');
+    assert.deepEqual(stops.at(-1),[1,'rgba(0,0,0,0)']);
+  }
   assert.equal(drawn[0],'meadow');
   assert.deepEqual(anchors.slice(0,2).map(point=>point.y),[238,238]);
   assert.match(drawn[1],/captain\/ready-/);

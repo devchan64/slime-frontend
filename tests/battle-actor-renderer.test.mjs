@@ -110,7 +110,13 @@ for (const currentActorOpacity of [1,0.5,0]) test('피격 프레임과 이름표
  const shadows={fillStyle(color,alpha){draw.push([color,alpha]);return this;},fillEllipse(...args){draw.push(args);return this;}};
  const sheet={key:'candidate',animation};
  const result=renderBattleActor({image,label,shadows,sheets:{idle:sheet,hurt:sheet},playback:{attackActive:false,hurtActive:true,idleTime:0,attackTime:0,hurtTime:50},x:120,y:200,bodyHeight:80,mirror:false,style:()=>({scale:1,shadow:{width:0.5,height:0.1,opacity:0.4}})});
- assert.equal(result.action,'hurt');assert.equal(label.x,120);assert.deepEqual([image.x,image.y],[120,200]);assert.equal(label.alpha,currentActorOpacity);assert.deepEqual(draw,[[0,0.4*currentActorOpacity],[120,200,40,8]]);
+ assert.equal(result.action,'hurt');assert.equal(label.x,120);assert.deepEqual([image.x,image.y],[120,200]);assert.equal(label.alpha,currentActorOpacity);
+ if(!currentActorOpacity) assert.deepEqual(draw,[]);
+ else {
+   assert.deepEqual(draw[1].slice(0,4),[120,200,40,8]);
+   const opacity=draw.filter((_,i)=>i%2===0).reduce((sum,[,alpha])=>sum+(1-sum)*alpha,0);
+   assert.ok(Math.abs(opacity-.4*currentActorOpacity)<1e-6);
+ }
 });
 
 test('공통 장면은 선택한 피격 프레임을 그린 뒤 그 위치에 효과를 표시한다',()=>{
