@@ -121,15 +121,27 @@ files:
 - path: assets/monsters/standing-v1/crystal-bat-idle-v1.animation.json
   source_path: assets/sprites/monsters/standing-v1/down-left-v1/crystal-bat-idle-v1.animation.json
   sha256: 3812c6e7f23ba2aa5264cf21356423f8efac21e9ebed78e94fd902ac427d7642
-- path: assets/structures/guard-center-wood-v1.png
-  source_path: assets/buildings/guard-center-wood-v1.png
-  sha256: 7939334c25a963b7ae355fd35c0e3a5138a89647735283ffe7f5bad8ad9362b0
-- path: assets/structures/guard-center-red-tile-v1.png
-  source_path: assets/buildings/guard-center-red-tile-v1.png
-  sha256: f4e4a2de4d82348772fbf81a3c369f01c74d926178a4f603fbaaeaea88663490
-- path: assets/structures/guard-center-teal-v1.png
-  source_path: assets/buildings/guard-center-teal-v1.png
-  sha256: 85ed8eb8b442f8c74601de7ccf4ac496e6903ee03124b374e4a77cc0069297fe
+- path: assets/structures/guard-center-iseulon-main.png
+  source_path: assets/buildings/guard-center-iseulon-main.png
+  sha256: 7566c6533d893441d2472d6f3ce80a9078472d9676a61e11c3ba201ce0cf8fa0
+- path: assets/structures/guard-center-reedhaven-main.png
+  source_path: assets/buildings/guard-center-reedhaven-main.png
+  sha256: a3bbbbf9d29861ba34a530661a60fe5637af9e89aec56254ca0c4fe7a536ca51
+- path: assets/structures/guard-center-stonewarm-main.png
+  source_path: assets/buildings/guard-center-stonewarm-main.png
+  sha256: b27966506d31fe3ec5a1737539cc7299f0f2f512c48bcb56d6b94f222ebf6b83
+- path: assets/structures/guard-center-grainstead-main.png
+  source_path: assets/buildings/guard-center-grainstead-main.png
+  sha256: 85b66267abf6a172860bee9083d7ebec6196fc011e57fa5b8f7733c413c6e40c
+- path: assets/structures/guard-center-saltford-main.png
+  source_path: assets/buildings/guard-center-saltford-main.png
+  sha256: 027a73da6a3c5ba5cebe8e8c04b81da3150855e68040229a325f6ad865f12511
+- path: assets/structures/guard-center-waterknot-main.png
+  source_path: assets/buildings/guard-center-waterknot-main.png
+  sha256: 6aaf6279fdedc518581035285c178db497df8bde747714c2a46dac782a668790
+- path: assets/structures/guard-center-potpass-main.png
+  source_path: assets/buildings/guard-center-potpass-main.png
+  sha256: e652f2d1cfe0e72d1b56374f455e09404514949e7a36bda12cdd70e5d0d85ee5
 - path: assets/structures/orchard-apple-tree-v1.png
   source_path: assets/billboards/orchard-apple-tree-v1.png
   sha256: 067562caf938e8d66e7f946ebe4e1d4b32f24f53effcf58866e3ce74ff2bb93b

@@ -15,7 +15,7 @@ files:
   sha256: 74e468ca68a81ee84f68d31bb5e25dc6c30ae00b13894bcd8dbc37b5b5aeccb4
 - path: assets/ui/guard-centers.yaml
   source_path: assets/ui/guard-centers.yaml
-  sha256: d2d2c393988c4215d91418b63d876944d8bcc62d34e286bb82d654647073122c
+  sha256: 40f779aa49b0b54a205a19d0e5a5213456812814de3a85dd077dec3bd85a2d68
 - path: assets/ui/world-map/thumbnails.yaml
   source_path: assets/ui/world-map/thumbnails.yaml
   sha256: d4a024cb9d221ad6b2a13699a207efd0bca55421ec4fb1c697af2397a001c085
