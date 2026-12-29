@@ -70,13 +70,19 @@ export function updateExitLabels(scene: Phaser.Scene, playerId: string, party: r
  const actorId = FIELD_TARGET_PREFIX.member + playerId;
  const player = scene.children.list.find(child => child instanceof Phaser.GameObjects.Image && child.visible &&
    child.data?.get('actorSelectionIdentifier') === actorId) as Phaser.GameObjects.Image | undefined;
+ updateWaypointLabels(scene, scene.children.list, player, party);
+}
+
+/** 검수 화면은 플레이어가 없어도 같은 카메라 범위와 경비센터 경계를 적용한다. */
+export function updateWaypointLabels(scene: Phaser.Scene, markers: readonly Phaser.GameObjects.GameObject[],
+ player?: Phaser.GameObjects.Image, party: readonly ExitObstacle[] = []) {
  const camera = scene.cameras.main;
  const width = camera.width / camera.zoom;
  const height = camera.height / camera.zoom;
  const left = camera.scrollX + (camera.width - width) / 2;
  const top = camera.scrollY + (camera.height - height) / 2;
  const view = {left, top, right: left + width, bottom: top + height};
- for (const marker of scene.children.list) {
+ for (const marker of markers) {
   const label = marker.data?.get('exitLabel') as Phaser.GameObjects.Container | undefined;
   if (!label || !(marker instanceof Phaser.GameObjects.Container) || !marker.visible) continue;
   const gate = marker;

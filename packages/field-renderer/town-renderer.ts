@@ -15,7 +15,7 @@ export {BUILDING_RENDER_BLOCK_HEIGHT,buildRenderedBlockFaces} from '@slime/engin
 
 export {resolveCityTileTextures,resolveFieldTileTextures,resolveFieldTerrainFrame} from '../../src/game/terrain/fieldTileRendering';
 
-export {drawWaypoint} from '../../src/game/terrain/waypoint';
+export {drawWaypoint,updateWaypointLabels} from '../../src/game/terrain/waypoint';
 
 export {resolveTownGroundFrame} from "../../src/game/terrain/textures";
 
