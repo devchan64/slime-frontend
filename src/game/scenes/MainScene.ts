@@ -1641,8 +1641,10 @@ export class MainScene extends Phaser.Scene {
       if (currentGameState.map.safeTown) continue;
       const currentGuardPlacement = resolveGuardDisplayPlacement(currentGuardRecord.position,currentGameState.map);
       const center = projectGuardDisplayCenter(currentGuardPlacement, this.project);
+      // 회전 후 화면에서 가장 앞에 있는 점유 칸까지 기단이 지면 위에 보이게 한다.
+      const guardDepth = Math.max(...currentGuardPlacement.cells.map(cell => this.depth(cell)));
       const guard = drawGuardCenterSprite(this, currentGuardRecord.cityId, center)
-        .setDepth(this.depth(currentGuardPlacement.position) + TERRAIN_DEPTH.overlay);
+        .setDepth(guardDepth + TERRAIN_DEPTH.overlay);
       applyTerrainAmbientTint(guard, currentGameState.map);
       guardBounds.set(currentGuardRecord.connectionId, guard.getBounds());
     }
