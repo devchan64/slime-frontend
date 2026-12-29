@@ -71,9 +71,10 @@ for (const [enemyId, actorId] of ENEMY_FIELD_ACTORS) {
 
 // 야외 원본이 오른쪽 사선일 때만 기본 적 방향에 맞춰 한 번 반전한다.
 export function boardActorMirror(kind: string, facing: WorldFacing | undefined,
-  rotation: Parameters<typeof resolveActorSpriteMirror>[1], companionDirection?: BoardDirection) {
+  rotation: Parameters<typeof resolveActorSpriteMirror>[1], companionDirection?: BoardDirection, moving = false) {
   const fieldDirection = BOARD_IDLE_ASSETS[kind]?.sourceDirection;
-  if (facing === undefined && fieldDirection) return fieldDirection === FIELD_ACTOR_DIRECTION.right;
+  // 야외 시트를 공유하는 적은 이동이 끝나면 마지막 이동 방향과 무관하게 왼쪽을 본다.
+  if (fieldDirection && (facing === undefined || (!moving && ENEMY_FIELD_ACTORS.has(kind)))) return fieldDirection === FIELD_ACTOR_DIRECTION.right;
   const direction = companionDirection ?? fieldDirection ?? resolveActorArtworkDirection(kind);
   return resolveActorSpriteMirror(facing, rotation, direction, usesHumanRestSheet(kind));
 }

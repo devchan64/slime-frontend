@@ -765,7 +765,7 @@ export class MainScene extends Phaser.Scene {
         const companionIdle = item.object.getData('companionIdle');
         const companionDirection = companionIdle && this.textures.exists(companionIdle.key)
           ? companionIdle.direction : undefined;
-        item.object.setFlipX(boardActorMirror(currentActorKind, selectedWorldFacing, this.rotation, companionDirection));
+        item.object.setFlipX(boardActorMirror(currentActorKind, selectedWorldFacing, this.rotation, companionDirection, actorMovementElapsed !== undefined));
         const currentWalkContact = isHumanActor && actorMovementElapsed !== undefined
           ? item.key.startsWith(BATTLE_MOTION_PREFIX)
             ? this.battleMotion.walkingContact(item.key.slice(BATTLE_MOTION_PREFIX.length), now)

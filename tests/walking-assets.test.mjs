@@ -265,15 +265,16 @@ for (const actor of ['dren','barden','sabel','orsen']) test(`${actor} 적은 전
     createActorIdleImage(image.scene,id,{x:0,y:0},80,'down_left',id);
     assert.equal(image.textureKey,standing.key);
     assert.equal(image.scaleX,80/idle.bodyHeight);
-    image.flipX=boardActorMirror(id,facing,0);
-    assert.equal(image.flipX,flip);
+    assert.equal(boardActorMirror(id,facing,0),true);
     for(const [movement,asset,profile] of [[0,walking,walk],[240,walking,walk],[undefined,standing,idle]]){
+      image.flipX=boardActorMirror(id,facing,0,undefined,movement!==undefined);
+      assert.equal(image.flipX,movement===undefined?true:flip);
       updateBoardActorSprite(image,'down_left',{rest:null,movement});
       assert.equal(image.textureKey,asset.key);
       assert.equal(image.scaleX,80/profile.bodyHeight);
       const frame=asset.animation.data.frames.find(item=>image.frame.name.endsWith(':'+item.frameId));
       const x=frame.anchor.x/frame.rect.width;
-      assert.equal(image.originX,flip?1-x:x);
+      assert.equal(image.originX,image.flipX?1-x:x);
       assert.equal(image.originY,frame.anchor.y/frame.rect.height);
     }
   }
