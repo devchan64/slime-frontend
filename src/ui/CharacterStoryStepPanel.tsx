@@ -164,6 +164,9 @@ export function CharacterStoryStepPanel({onReadLine, commandPending=false, count
   // 길 안내를 마친 뒤에는 기존 목표를 본문에 남기고 서버의 동일한 행동을 확인한다.
   const reachedRoute = !away && !!region && step.op === STORY_STEP_OPERATION.interact &&
     !!step.action && ROUTE_ACTIONS.has(step.action) && !!objective;
+  const destinationLabel = reachedRoute && !multipleEntries ? 'journal.garamReachedEntry'
+    : away && !indoorName && region?.position.mapId === mapId ? 'journal.garamLocalDestination'
+    : 'journal.garamDestination';
   const label = closingStoryScene ? t(finalStoryScene ? 'journal.garamFinishStory' : 'journal.garamNextScene')
     : frame.opening ? t(config.openingAction)
     : returnToRest ? t('journal.returnToRest')
@@ -260,7 +263,7 @@ export function CharacterStoryStepPanel({onReadLine, commandPending=false, count
       </dl>}
       {(away || step.op===BATTLE_STEP) && objectiveLines.detail && <p>{objectiveLines.detail}</p>}
       {region && destination && !stage && <p>
-        <strong>{t(reachedRoute && !multipleEntries ? 'journal.garamReachedEntry' : 'journal.garamDestination')} · </strong>
+        <strong>{t(destinationLabel)} · </strong>
         {indoorName ? t(indoorName) : <>
           {region.mapNameTranslations?.[locale] ?? region.mapNameTranslations?.ko ?? region.position.mapId}
           {(!multipleEntries || entryCell) && <> ({destination.column}, {destination.row})</>}
