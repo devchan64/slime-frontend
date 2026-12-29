@@ -299,6 +299,11 @@ export function StoryProloguePanel({serverNow, brokenLongsword, openEscortCards,
     <p role="status">{recoveryGuide(currentPlayerData,t)}</p>
     {restControl}
   </div> : resting && !travelRestAvailable && <div class="story-battle-preparation">
+    {currentPlayerData.hp != null && currentPlayerData.maxHp != null &&
+      <strong>HP {currentPlayerData.hp} / {currentPlayerData.maxHp}</strong>}
+    {fullyRecovered ? <span role="status">{t('field.restFull')}</span>
+      : remainingSeconds != null && <span role="timer">{remainingSeconds > 0
+        ? t('journal.storyRestCountdown', {seconds:remainingSeconds}) : t('field.restSync')}</span>}
     <p role="status">{t('journal.stopRestForStory')}</p>
     {changeBattleRest && <button disabled={commandsDisabled}
       onClick={() => void runStoryCommand(() => changeBattleRest(STOP_FIELD_REST))}>{t('field.restStop')}</button>}

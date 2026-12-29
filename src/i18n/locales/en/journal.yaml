@@ -204,6 +204,7 @@ depotCourtyardExit: "Warehouse · Courtyard exit"
 escortPractice: "Continue in the field"
 lessonReward: 'Reward: {amount} P and one Monster Dissection skill card. If you already have the card or know the skill, you receive only the money.'
 lessonPaid: 'Paid: {amount} P. Only players who had neither the Monster Dissection card nor the skill at completion received the card.'
+storyRestCountdown: "Next HP recovery in {seconds}s"
 stopRestForStory: Stop resting to continue the story.
 
 garamCompletionReward: "First completion reward"

@@ -621,6 +621,13 @@ test('공개 가람편의 현재 화면은 대사, 인물, 장면 삽화와 선�
   assert.equal(dialogue.props.currentStoryScreen.speakerPortrait,'/portrait');
   assert.deepEqual(dialogue.props.currentStoryScreen.propImage,{...image,kind:'scene'});
   assert.deepEqual(dialogue.props.currentStoryScreen.readingTurns,readingTurns);
+  const interaction={status:'WAIT_EVENT',op:'interact',action:'CONFIRM',objective:'고정점을 분리한다'};
+  const single=render(interaction);
+  assert.equal(single.props.primaryStoryAction.label,interaction.objective);
+  assert.doesNotMatch(JSON.stringify(single.props.children),/고정점을 분리한다/);
+  for(const extra of [{label:'고정점을 분리한다',readingTurns},{label:'장치 확인'}]){
+    assert.match(JSON.stringify(render({...interaction,...extra}).props.children),/고정점을 분리한다/);
+  }
   const completeScenePanel=render({status:'WAIT_EVENT',op:'complete',action:'CONFIRM',objective:'일행 합류'});
   assert.equal(completeScenePanel.props.primaryStoryAction.label,'journal.garamNextScene');
   const summary=findStoryNode(completeScenePanel,node=>node.props?.class==='garam-summary');
@@ -965,7 +972,14 @@ test('복수 진입 좌표는 이동 전 추천 칸, 도착 후 실제 칸, 다�
      actionsAreDisabled:false,advanceStoryScene:async()=>{},openQuestJournal:()=>{}});
    const node=findStoryNode(panel,n=>n.props?.step?.requestId==='multi');
    const player=findStoryNode(node.type(node.props),n=>n.type===StoryScreenPlayer);
-   assert.equal(!!player.props.primaryStoryAction.autoFocus,id==='quarry' && row===17);
+   assert.equal(player.props.primaryStoryAction.autoFocus,true);
+   if (id!=='quarry' || row!==17) {
+     assert.equal(player.props.primaryStoryAction.label,'journal.storyShowArrival');
+     for(const blocked of [{resting:true},{needsRecovery:true},{disabled:true},{preparationControls:"HP"}]){
+       const blockedPlayer=findStoryNode(node.type({...node.props,...blocked}),n=>n.type===StoryScreenPlayer);
+       assert.equal(blockedPlayer.props.primaryStoryAction.autoFocus,false);
+     }
+   }
    return [node.props.entryCell,JSON.stringify(player.props.children)];
  };
  const [entry,travel]=screen('quarry',19);
@@ -1190,9 +1204,15 @@ test('이동 전 휴식 옵션은 출발지에서만 작동하고 휴식 중 이
     const rest=findStoryNode(actions,node=>node.props?.submitRestCommand);
     const travel=findStoryNode(actions,node=>node.props?.children==='journal.storyShowArrival');
     assert.equal(findStoryNode(actions,node=>node.props?.children==='journal.storyGrow'),null);
-    return {rest,travel,actions};
+    return {rest,travel,actions,panel};
   }
   assert.equal(render({enabled:false}).rest,null);
+  const resume = changes => render({enabled:false,active:true,...changes}).panel;
+  assert.match(JSON.stringify(resume({})),/journal.storyRestCountdown/);
+  assert.match(JSON.stringify(resume({serverNow:120})),/field.restSync/);
+  const full = JSON.stringify(resume({hp:20}));
+  assert.match(full,/field.restFull/);
+  assert.doesNotMatch(full,/journal.storyRestCountdown/);
   assert.equal(render({column:2}).rest,null);
   const start=render();
   await start.rest.type(start.rest.props).props.onToggle();

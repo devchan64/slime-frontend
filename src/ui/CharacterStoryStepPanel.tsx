@@ -118,7 +118,6 @@ export function CharacterStoryStepPanel({counter, previousOpening, config, broke
   const reward = step.completionReward;
   const {summary: closingStoryScene, final: finalStoryScene, orderedFindingIds} = frame;
   const currentActionLabel = inspectionIsComplete ? step.finishLabel : step.label || region?.label;
-  const objectiveLines = storyObjectiveLines(objective, currentActionLabel, step.op === BATTLE_STEP);
   const currentInspectionFindings = step.findings ?? {};
   const inspecting = !away && step.op === STORY_STEP_OPERATION.inspect;
   const showInspectionSummary = inspecting && inspectionIsComplete;
@@ -136,6 +135,11 @@ export function CharacterStoryStepPanel({counter, previousOpening, config, broke
     : returnToRest ? t('journal.returnToRest')
     : step.op === BATTLE_STEP ? t('journal.garamBattle')
     : currentActionLabel || (step.op === STORY_STEP_OPERATION.arrive ? t('journal.garamArrive') : step.objective || t('journal.nextLine'));
+  // 표시 중인 단일 행동이 목표 전체를 담으면 삽화 아래에서 같은 문장을 반복하지 않는다.
+  const singleAction = !away && step.action && !step.readingTurns?.length && !remaining &&
+    !closingStoryScene && !inspecting && !frame.opening && step.op !== BATTLE_STEP && step.op !== STORY_STEP_OPERATION.say;
+  const objectiveLines = storyObjectiveLines(objective, singleAction ? label : currentActionLabel, step.op === BATTLE_STEP);
+  const showObjective = objective && (!singleAction || objectiveLines.detail !== undefined);
   return <>
     {stage}
     <StoryScreenPlayer currentStoryScreen={{...storyScreen(step,frame,away),question}} heroName={hero} imageBaseUrl={base}
@@ -152,7 +156,11 @@ export function CharacterStoryStepPanel({counter, previousOpening, config, broke
         <button disabled={disabled} onClick={resume}>{t("journal.escortPractice")}</button>
       </> : showInspectionSummary ? <>{findingsPanel}{preparationControls}</> : preparationControls} showControlsWhileReading
       afterChoices={showInspectionProgress && findingsPanel}
-      primaryStoryAction={away ? {id:STORY_TRAVEL_ACTION.returnToObjective,label:t('journal.storyShowArrival')}
+      primaryStoryAction={away ? {
+          id:STORY_TRAVEL_ACTION.returnToObjective,
+          label:t('journal.storyShowArrival'),
+          autoFocus:!preparationControls && !resting && !needsRecovery && !disabled,
+        }
         : step.action && step.op!==STORY_STEP_OPERATION.say ? {
           id:step.action,label,disabled:battleBlocked,
           autoFocus:!!region && !step.fieldPractice && !closingStoryScene && !inspecting &&
@@ -175,7 +183,7 @@ export function CharacterStoryStepPanel({counter, previousOpening, config, broke
           </div>}
           <p>{t(finalStoryScene ? 'journal.garamFinishHint' : 'journal.garamContinueHint')}</p>
         </div>
-      </section> : objective && <p class="garam-objective"><strong>{t('journal.garamObjective')} · </strong>{objectiveLines.objective}</p>}
+      </section> : showObjective && <p class="garam-objective"><strong>{t('journal.garamObjective')} · </strong>{objectiveLines.objective}</p>}
       {!away && !!step.comparisonRecords?.length && <dl class="garam-comparison">
         {step.comparisonRecords.map(record=><div key={record.title}>
           <dt>{record.title}</dt>

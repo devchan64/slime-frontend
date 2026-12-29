@@ -17,8 +17,11 @@ export function FieldPoints({fp,max,hp,maxHp,healthRecoveryPending,nextChargeAt,
     }
     if (fieldRest.recoveryPerMinute == null || fieldRest.nextRecoveryAt == null) return null;
     const values = {amount:fieldRest.recoveryPerMinute, seconds:Math.ceil(fieldRest.nextRecoveryAt - now)};
+    // 상세 설명에는 분당 회복률을 유지하고 다음 회복 예고만 남은 체력만큼 제한한다.
+    const nextAmount = hp != null && maxHp != null && hp < maxHp
+      ? Math.min(values.amount, maxHp - hp) : values.amount;
     return <small class="field-rest-progress" title={t(fieldRest.automatic ? 'field.townRecoveryProgress' : 'field.restProgress', values)}>
-      {t(fieldRest.automatic ? 'field.townRecoveryCompact' : 'field.restCompactProgress', values)}
+      {t(fieldRest.automatic ? 'field.townRecoveryCompact' : 'field.restCompactProgress', {...values, amount:nextAmount})}
     </small>;
   }
   return <div class="field-points" aria-label={t('field.resources')}>

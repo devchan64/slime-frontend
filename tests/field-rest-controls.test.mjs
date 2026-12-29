@@ -92,7 +92,13 @@ test('회복 시각 이후에는 서버 HP를 기다리고 최대 HP에서는 �
     const display = FieldPoints({fieldRest,hp,maxHp:70,now});
     return display.props.children.find(entry => entry?.props?.class === 'field-rest-progress')?.props.children;
   }
-  assert.equal(progress(64,true,159),'field.restCompactProgress{"amount":13,"seconds":1}');
+  assert.equal(progress(64,true,159),'field.restCompactProgress{"amount":6,"seconds":1}');
+  assert.equal(progress(64,false,159),'field.townRecoveryCompact{"amount":6,"seconds":1}');
+  const fieldRest = {active:true,nextRecoveryAt:160,recoveryPerMinute:13};
+  const display = FieldPoints({fieldRest,hp:60,maxHp:70,now:150});
+  const hint = display.props.children.find(entry => entry?.props?.class === 'field-rest-progress');
+  assert.equal(hint.props.title,'field.restProgress{"amount":13,"seconds":10}');
+  assert.equal(hint.props.children,'field.restCompactProgress{"amount":10,"seconds":10}');
   assert.equal(progress(64,true,160),'field.restSync');
   assert.equal(progress(64,false,161),'field.restSync');
   assert.equal(progress(70,true,150),'field.restFull');

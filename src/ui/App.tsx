@@ -270,6 +270,9 @@ export function App() {
   const currentBattleAttackId = useRef<string | null>(null);
   const currentBattleOverlayMode = useRef<BattleOverlayMode | null>(null);
   const [pendingArrival,setPendingArrival]=useState<{generation:number;scene:string;beat:number}|null>(null);
+  const focusStoryRouteOnClose = useRef(false);
+  const storyMoveButton = useRef<HTMLButtonElement>(null);
+  const storyRouteDetails = useRef<HTMLDivElement>(null);
   const selectedFieldCommands = useRef<HTMLDivElement>(null);
   const serverOffset = useRef(0);
   const stateRef = useRef(state);
@@ -501,6 +504,14 @@ export function App() {
     }, BATTLE_OUTCOME_READING_MS);
     return () => window.clearTimeout(reportOpeningTimer);
   }, [battleReport, battleReportOpened, revealOutcome]);
+  // 스토리 창에서 목적지를 확인한 직후에만 초점을 옮긴다. 지도 클릭이나 상태 갱신은 제외한다.
+  useEffect(() => {
+    if (drawer || !focusStoryRouteOnClose.current) return;
+    focusStoryRouteOnClose.current = false;
+    const button = storyMoveButton.current;
+    const target = button?.disabled ? storyRouteDetails.current : button;
+    target?.focus({preventScroll:true});
+  }, [drawer]);
   useEffect(() => {
     if (inWorld && selected && state && !state.battle && !renderer.current?.scene.isPlayingFieldDirection && renderedLocation === state.location.id) {
       selectedFieldCommands.current?.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" });
@@ -1169,7 +1180,7 @@ export function App() {
               </div>}
               <div ref={selectedFieldCommands} class="field-selected-commands">
               {selectedStoryDestination && storyTravelRoute && !walking && <div class="story-route-summary">
-                <div>
+                <div id="story-route-details" ref={storyRouteDetails} tabIndex={-1}>
                 {!activeStoryDestination && !isStoryReturnAction(state.me.storyPrologue?.objectiveAction ?? '') &&
                   <strong>{storyTravelLabel}</strong>}
                 {state.me.storyPrologue?.observations?.map(finding => <p key={finding}>{finding}</p>)}
@@ -1183,7 +1194,7 @@ export function App() {
                 {state.me.fieldRest?.active && storyTravelRoute.length > 0 && <p role="status">{t('field.stopRestToMove')}</p>}
                 {storyNeedsFp && <p role="status">{t('field.insufficientFp')}</p>}
                 </div>
-                <button disabled={disabled || storyNeedsFp || storyMovementLocked(state.me, storyTravelRoute.length)} onClick={() => void run(async () => {
+                <button ref={storyMoveButton} aria-describedby="story-route-details" disabled={disabled || storyNeedsFp || storyMovementLocked(state.me, storyTravelRoute.length)} onClick={() => void run(async () => {
                   const currentRouteDestination = storyTravelRoute.at(-1) ?? state.me.position;
                   const reached = await walk(currentRouteDestination, storyTravelRoute);
                   if (reached && client.state?.me.mode === FIELD_MODE && same(client.state.me.position, currentRouteDestination)) {
@@ -1310,6 +1321,7 @@ export function App() {
                     setDrawer(WORLD_DRAWER_ID.worldMap);
                     return;
                   }
+                  focusStoryRouteOnClose.current = inWorld;
                   if (!inWorld) pendingFieldFocus.current = activeStoryDestination;
                   selectField(activeStoryDestination);
                 }
