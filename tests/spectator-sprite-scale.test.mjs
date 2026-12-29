@@ -191,3 +191,17 @@ test('관전 대치는 미등록 체급을 준비 자세에 한 번만 적용한
     assert.ok(Math.abs(spectatorSpriteScale({...options,defaultSizeRatio:ratio,frameHeight:384})-medium*ratio)<1e-10);
   }
 });
+
+test('야생 짐승 v1은 준비·공격·피격의 대표 실루엣 면적을 유지한다',()=>{
+  const area={idle:31355,attack:37381,hurt:30162.5};
+  for(const version of ['v1','v1.edit-test']){
+    for(const [action,pixels] of Object.entries(area)){
+      const scale=calculateBattleActorSheetScale({actorKind:'beast',action,version,bodyHeight:160,baseScale:0.5});
+      assert.ok(Math.abs(pixels*scale**2-area.idle*0.5**2)<0.01);
+      const watch=spectatorSpriteScale({...spectatorScaleDefaults,kind:'beast',sheetId:'beast',version,action});
+      const ready=spectatorSpriteScale({...spectatorScaleDefaults,kind:'beast',sheetId:'beast',version,action:'idle'});
+      assert.ok(Math.abs(watch/ready-scale/0.5)<0.00001);
+    }
+  }
+  assert.equal(calculateBattleActorSheetScale({actorKind:'beast',action:'hurt',version:'v2',bodyHeight:160,baseScale:0.5}),0.5);
+});

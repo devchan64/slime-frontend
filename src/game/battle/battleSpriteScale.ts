@@ -6,8 +6,20 @@ import {battleMonsterKind} from '../animation/monsterProfiles';
 import {ACTOR_APPEARANCE_ID} from '../../client/actorContract';
 import {ACTOR_CLIP_ACTION} from '../animation/clipContract';
 
+// v1 각 8프레임에서 알파 128 초과 픽셀 수의 중앙값. 자세에 따라 배율이 흔들리지 않도록
+// 동작별로 한 번만 면적비를 길이비로 환산한다. 발 앵커와 프레임별 자세는 그대로 둔다.
+const BEAST_SHEET_VERSION = 'v1';
+const BEAST_SILHOUETTE_AREA = {
+  ready: 31355,
+  attack: 37381,
+  hurt: 30162.5,
+} as const;
+
 export function battleSpriteScale(kind:string,action:'ready'|'attack'|'hurt',version:string):number {
   const baseVersion=version.split('.edit-')[0];
+  if (battleMonsterKind(kind) === ACTOR_APPEARANCE_ID.beast && baseVersion === BEAST_SHEET_VERSION) {
+    return Math.sqrt(BEAST_SILHOUETTE_AREA.ready / BEAST_SILHOUETTE_AREA[action]);
+  }
   return battleSheetScales[`${battleMonsterKind(kind)}/${action}-${baseVersion}`] ?? 1;
 }
 
