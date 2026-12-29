@@ -312,3 +312,20 @@ for (const actor of ['musketeer','heavy-escort']) test(`${actor}의 야외 대�
     assert.notEqual(sheet.key,MONSTER_READY_ASSETS[actor].key);
   }
 });
+
+test('잿빛여우는 이동을 시작하고 멈춰도 대기 루프를 같은 시점에서 이어 간다',()=>{
+  const fox=createCharacterTestImage('ash-fox');
+  const idle=BOARD_IDLE_ASSETS['ash-fox'];
+  const frames=idle.animation.data.clips.find(clip=>clip.action==='idle').frames;
+  assert.ok(frames.length>1);
+  let now=0;
+  for(const frame of [...frames,frames[0]]){
+    fox.scene.time.now=now;
+    for(const movement of [undefined,0,180,undefined]){
+      assert.equal(updateBoardActorSprite(fox,'down_left',{rest:null,movement}),'idle');
+      assert.equal(fox.textureKey,idle.key);
+      assert.ok(fox.frame.name.endsWith(':'+frame.frameId));
+    }
+    now+=frame.durationMs;
+  }
+});

@@ -34,14 +34,22 @@ type BoardSpriteAsset = {
   bodyHeight?: number;
   sourceDirection?: BoardDirection;
 };
+// 몬스터 원장에 함께 등록된 인간형 적만 전용 걷기를 사용한다.
+// 일반 몬스터는 이동 중에도 현재 대기 클립의 재생 시점과 발 기준점을 유지한다.
+const HUMAN_ENEMY_WALK_IDS = new Set([
+  'guard', 'captain', 'pursuer', 'serk', 'musketeer', 'heavy-escort',
+]);
+
 export function registeredBoardAssets(selectedActionName:'idle'|'walk'):Record<string,BoardSpriteAsset>{
-  return Object.fromEntries(registeredMonsterSheets.filter(currentSheetRecord=>currentSheetRecord.action===selectedActionName)
+  return Object.fromEntries(registeredMonsterSheets
+    .filter(sheet => sheet.action === selectedActionName)
+    .filter(sheet => selectedActionName !== ACTOR_CLIP_ACTION.walk || HUMAN_ENEMY_WALK_IDS.has(sheet.id))
     .map(currentSheetRecord=>[currentSheetRecord.id,{
       key:selectedActionName+'-'+currentSheetRecord.id,url:registeredFieldUrls[currentSheetRecord.urlIndex](),animation:createBoardActorAnimation(currentSheetRecord.meta),
     }]));
 }
 export const ACTOR_IDLE_ASSETS:Record<string,BoardSpriteAsset> = {
-  ...registeredBoardAssets('idle'),
+  ...registeredBoardAssets(ACTOR_CLIP_ACTION.idle),
   "human-rest": { key: "resting-human", url: restSheetUrl, animation: createBoardActorAnimation(restingActorMetadata) },
   "human": DEFAULT_IDLE_DIRECTION_ASSETS.down_right,
 } as const;

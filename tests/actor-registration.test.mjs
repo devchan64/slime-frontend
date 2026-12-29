@@ -151,11 +151,16 @@ test('신규 동료와 몬스터의 시트를 등록하면 개체별 코드 없�
   const monsterActorImage=currentActorScene.add.image().setData('actorIdleKind','test-bird').setData('idlePhaseOffset',0).setData('actorDisplayHeight',24);
   assert.equal(actorRuntimeModule.resolveActorArtworkDirection('test-bird'),'down_right');
   loadActorTexture(actorRuntimeModule.ACTOR_IDLE_ASSETS['test-bird'].key);
-  loadActorTexture(actorRuntimeModule.actorWalkingProfiles['test-bird'].sheet.key);
-  actorRuntimeModule.updateBoardActorSprite(monsterActorImage,'down_left',{rest:null,movement:0});
-  assert.equal(monsterActorImage.texture.key,'walk-test-bird');
-  actorRuntimeModule.updateBoardActorSprite(monsterActorImage,'down_left',{rest:null});
-  assert.equal(monsterActorImage.texture.key,'idle-test-bird');
+  // 걷기 원본이 등록돼 있어도 필드와 전투판에서는 대기 시트 한 장만으로 이동한다.
+  assert.equal(actorRuntimeModule.actorWalkingProfiles['test-bird'],undefined);
+  const idleAnimation=actorRuntimeModule.ACTOR_IDLE_ASSETS['test-bird'].animation;
+  const secondFrameTime=idleAnimation.data.clips[0].frames[0].durationMs;
+  for (const [now,movement,frame] of [[0,undefined,0],[secondFrameTime,0,1],[secondFrameTime+1,1,1],[secondFrameTime+2,undefined,1]]) {
+    currentActorScene.time.now=now;
+    assert.equal(actorRuntimeModule.updateBoardActorSprite(monsterActorImage,'down_left',{rest:null,movement}),'idle');
+    assert.equal(monsterActorImage.texture.key,'idle-test-bird');
+    assert.ok(monsterActorImage.frame.name.endsWith(':idle.'+frame));
+  }
   actorRuntimeModule.queueBattleActionAssets(currentActorScene,{units:[{side:'ally',monsterTypeId:'test-bird'},{side:'enemy',appearance:'human'}]});
   assert.equal(actorRuntimeModule.updateMonsterAttackFrame(monsterActorImage,'test-bird',500),true);
   assert.match(monsterActorImage.frame.name,/:attack\.1$/);
