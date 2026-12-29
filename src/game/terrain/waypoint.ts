@@ -1,6 +1,6 @@
 import {FIELD_TARGET_PREFIX} from '../../client/fieldTarget';
 import { FIELD_OCCLUSION_ALPHA } from '@slime/engine/field';
-import {placeExitLabel, waypointLabelBottom} from '../../../packages/field-renderer/town-display';
+import {type ExitObstacle, placeExitLabel, waypointLabelBottom} from '../../../packages/field-renderer/town-display';
 import {sheets} from '../animation/ledger.generated';
 const currentWaypointMetadata=sheets['assets/sprites/effects/waypoint/waypoint-guide-v1.animation.json'];
 import Phaser from 'phaser';
@@ -59,7 +59,7 @@ export function drawWaypointMarker(currentGameScene:Phaser.Scene,currentDestinat
 }
 
 /** 실제 이동 연출의 발 위치를 사용하므로 서버가 다음 칸을 미리 전송해도 명패가 앞서 움직이지 않는다. */
-export function updateExitLabels(scene: Phaser.Scene, playerId: string) {
+export function updateExitLabels(scene: Phaser.Scene, playerId: string, party: readonly ExitObstacle[] = []) {
  const actorId = FIELD_TARGET_PREFIX.member + playerId;
  const player = scene.children.list.find(child => child instanceof Phaser.GameObjects.Image && child.visible &&
    child.data?.get('actorSelectionIdentifier') === actorId) as Phaser.GameObjects.Image | undefined;
@@ -76,7 +76,7 @@ export function updateExitLabels(scene: Phaser.Scene, playerId: string) {
   const ring = gate.getData('exitRing') as Phaser.GameObjects.Sprite;
   const onRing = player && Math.hypot(player.x - gate.x, player.y - gate.y) < ring.displayWidth / 2;
   ring.setAlpha(onRing ? FIELD_OCCLUSION_ALPHA : 1);
-  const position = placeExitLabel(gate, player, label, view, camera.zoom / scene.scale.displayScale.x);
+  const position = placeExitLabel(gate, player, label, view, camera.zoom / scene.scale.displayScale.x, party);
   label.setPosition(position.x, position.y).setScale(position.scale);
  }
 }

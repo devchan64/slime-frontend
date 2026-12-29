@@ -844,9 +844,11 @@ export class MainScene extends Phaser.Scene {
         if (box) {
           label.setPosition(box.x,fieldLabel ? box.bottom : box.top);
           obstacles.push(box);
+          if (fieldLabel) fieldBodies.push(box);
         }
       }
     }
+    return fieldBodies;
   }
   private selected: Position | null = null;
   private battleBackgrounds = { action: BATTLE_BACKGROUND_TEXTURE_KEY, terrain: BATTLE_BACKGROUND_TEXTURE_KEY };
@@ -1336,7 +1338,7 @@ export class MainScene extends Phaser.Scene {
     this.updateStoryCamera();
     this.syncTerrainViewport();
     this.syncActorViewport();
-    this.animateFieldActors();
+    const partyBounds = this.animateFieldActors();
     if(this.tacticalLayer?.anchor.scene){
       const now=performance.now();
       for(const animate of this.tacticalLayer.animations)animate(now,this.bufferScale/this.cameras.main.zoom);
@@ -1347,7 +1349,7 @@ export class MainScene extends Phaser.Scene {
       if (Number(this.selectionRipple.frame.name) !== currentRippleFrame) this.selectionRipple.setFrame(currentRippleFrame);
     }
     this.updateMeadowWindFrames();
-    if (this.state && !this.state.battle) updateExitLabels(this, this.state.me.id);
+    if (this.state && !this.state.battle) updateExitLabels(this, this.state.me.id, partyBounds);
     updateFieldActorOcclusion(this);
     const actionTime = performance.now();
     this.battleActionPresentation?.updateActionPresentation(actionTime, this.battlePlaybackBlocked,

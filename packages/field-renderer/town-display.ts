@@ -72,7 +72,7 @@ type Point = { x: number; y: number };
 type View = { left: number; top: number; right: number; bottom: number };
 
 /** 발판이 보일 때만 화면 안으로 보정한다. 머리 위 여백이 부족하면 더 넓은 쪽에 배치한다. */
-export function placeExitLabel(gate: Point, player: Point | undefined, label: {width: number; height: number}, view: View, screenZoom = 1) {
+function defaultExitLabel(gate: Point, player: Point | undefined, label: {width: number; height: number}, view: View, screenZoom = 1) {
   const lift = player ? exitLabelLift(player.x - gate.x, player.y - gate.y, label.width, label.height) : 0;
   const preferredY = waypointLabelBottom.exit - label.height / 2 - lift;
   if (gate.x < view.left || gate.x > view.right || gate.y < view.top || gate.y > view.bottom) {
@@ -106,4 +106,38 @@ export function placeExitLabel(gate: Point, player: Point | undefined, label: {w
   const preferredX = player.x + direction * (clearance + sideHalfWidth);
   const sideX = Math.max(left + sideHalfWidth, Math.min(right - sideHalfWidth, preferredX));
   return { x: sideX - gate.x, y: y - gate.y, scale: sideScale };
+}
+
+export type ExitObstacle = {x:number; halfWidth:number; top:number; bottom:number};
+
+/** 이동 보간과 이름표 배치가 끝난 뒤 같은 좌표계에서 표지판만 옮긴다. */
+export function placeExitLabel(gate:Point, player:Point|undefined, label:{width:number;height:number},
+  view:View, screenZoom=1, obstacles:readonly ExitObstacle[]=[]) {
+  const base = defaultExitLabel(gate,player,label,view,screenZoom);
+  if (!obstacles.length) return base;
+  const gap = 6 / screenZoom;
+  const w = label.width * base.scale / 2;
+  const h = label.height * base.scale / 2;
+  const x = gate.x + base.x;
+  const y = gate.y + base.y;
+  const clear = (cx:number,cy:number) => obstacles.every(box =>
+    Math.abs(box.x-cx) >= w+box.halfWidth+gap || cy+h+gap <= box.top || cy-h-gap >= box.bottom);
+  if (clear(x,y)) return base;
+
+  // 출구 바로 위를 우선한다. 위쪽 공간이 부족하면 좌우와 아래쪽의 가까운 빈 곳을 찾는다.
+  const rows = [y,...obstacles.flatMap(box=>[box.top-gap-h,box.bottom+gap+h])];
+  const columns = [x,...obstacles.flatMap(box=>[box.x-box.halfWidth-gap-w,box.x+box.halfWidth+gap+w])];
+  let best = base;
+  let distance = Infinity;
+  for (const cy of rows) {
+    if (cy-h < view.top+gap || cy+h > view.bottom-gap) continue;
+    for (const cx of columns) {
+      if (cx-w < view.left+gap || cx+w > view.right-gap) continue;
+      const cost = Math.abs(cx-x)*1.5 + Math.abs(cy-y);
+      if (cost >= distance || !clear(cx,cy)) continue;
+      distance = cost;
+      best = {x:cx-gate.x,y:cy-gate.y,scale:base.scale};
+    }
+  }
+  return best;
 }

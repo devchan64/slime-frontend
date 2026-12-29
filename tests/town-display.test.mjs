@@ -71,3 +71,19 @@ test('최대 확대에서 머리 위와 발 아래 공간이 없어도 연결점
     assert.ok((placed.y - 12 * placed.scale) * zoom >= -144.01);
   }
 });
+
+test('출구에 접근하고 되돌아갈 때 동행자와 이름표를 함께 피한다',()=>{
+  const gate={x:150,y:200};
+  const sign={width:84,height:24};
+  for(const zoom of [0.8,1,1.5,2])for(const top of [0,67])for(let dx=-80;dx<=80;dx++){
+    const view={left:0,top,right:300,bottom:330};
+    const boxes=[{x:150,halfWidth:16,top:120,bottom:200},
+      {x:150+dx,halfWidth:16,top:80,bottom:160},
+      {x:150+dx,halfWidth:22,top:60,bottom:78}];
+    const p=placeExitLabel(gate,gate,sign,view,zoom,boxes);
+    const x=gate.x+p.x,y=gate.y+p.y,w=42*p.scale,h=12*p.scale;
+    assert.ok(x-w>=0 && x+w<=300 && y-h>=top && y+h<=330);
+    for(const box of boxes) assert.ok(Math.abs(box.x-x)>=box.halfWidth+w ||
+      y+h<=box.top || y-h>=box.bottom);
+  }
+});
