@@ -16,7 +16,7 @@ test('대기·휴식과 전투 전용 시트는 텍스처 키와 애니메이션
  const registeredIdleAssets=Object.values(ACTOR_IDLE_ASSETS);
  const registeredSpriteLock=parse(readFileSync('sprite-assets.lock.yaml','utf8'));
  const lockedMonsterSheets=registeredSpriteLock.files.map(currentAssetRecord=>currentAssetRecord.source_path)
-   .filter(currentSheetPath=>/^assets\/sprites\/monsters\/registered\/[^/]+\/idle(?:-battle)?-v\d+\/sheet[.]animation[.]json$/.test(currentSheetPath));
+   .filter(currentSheetPath=>/^assets\/sprites\/monsters\/registered\/[^/]+\/idle(?:-battle)?-(?:main|v\d+)\/sheet[.]animation[.]json$/.test(currentSheetPath));
  assert.equal(registeredIdleAssets.length,lockedMonsterSheets.length+2);
  assert.equal(new Set(registeredIdleAssets.map(idleAssetRecord=>idleAssetRecord.key)).size,registeredIdleAssets.length);
  const fieldFox=ACTOR_IDLE_ASSETS['ash-fox'].animation.data;
@@ -63,7 +63,7 @@ test('첫 프레임이 이미 선택되어 있어도 발 기준점을 적용한�
 
 test('전투 복귀 직후 액션 로딩 전에도 머스킷병과 모든 전장 배우의 첫 프레임을 그릴 수 있다',()=>{
  const textures=createIdleTextureManager();
- assert.ok(textures.exists('ready-musketeer'));
+ assert.ok(textures.exists('idle-musketeer'));
  for(const [kind,asset] of Object.entries(BOARD_IDLE_ASSETS)){
   assert.ok(textures.exists(asset.key),kind);
  }

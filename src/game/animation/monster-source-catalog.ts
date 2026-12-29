@@ -218,6 +218,22 @@ export const registeredMonsterSources = {
       "width": 0.48
     }
   },
+  "assets/sprites/monsters/registered/heavy-escort/idle-main/sheet.png": {
+    "referenceBodyHeight": 192,
+    "fieldShadow": {
+      "height": 0.24,
+      "kind": "ground",
+      "width": 0.48
+    }
+  },
+  "assets/sprites/monsters/registered/heavy-escort/walk-main/sheet.png": {
+    "referenceBodyHeight": 192,
+    "fieldShadow": {
+      "height": 0.24,
+      "kind": "ground",
+      "width": 0.48
+    }
+  },
   "assets/sprites/monsters/registered/lantern-moth/attack-v1/sheet.png": {
     "referenceBodyHeight": 122.19166666666666,
     "gameBodyHeight": 40,
@@ -268,6 +284,22 @@ export const registeredMonsterSources = {
       "height": 0.625,
       "kind": "ground",
       "width": 1.25
+    }
+  },
+  "assets/sprites/monsters/registered/musketeer/idle-main/sheet.png": {
+    "referenceBodyHeight": 192,
+    "fieldShadow": {
+      "height": 0.24,
+      "kind": "ground",
+      "width": 0.48
+    }
+  },
+  "assets/sprites/monsters/registered/musketeer/walk-main/sheet.png": {
+    "referenceBodyHeight": 192,
+    "fieldShadow": {
+      "height": 0.24,
+      "kind": "ground",
+      "width": 0.48
     }
   },
   "assets/sprites/monsters/registered/orchard-moss-turtle/idle-v1/sheet.png": {

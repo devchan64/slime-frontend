@@ -296,3 +296,18 @@ test('드렌 전투판 대기와 걷기는 승인된 6fps 야외 루프와 발 �
     }
   }
 });
+
+for (const actor of ['musketeer','heavy-escort']) test(`${actor}의 야외 대기와 걷기는 같은 접지점에서 왼쪽을 보며 액션 카드를 대체하지 않는다`,()=>{
+  const idle = BOARD_IDLE_ASSETS[actor];
+  const walk = actorWalkingProfiles[actor].sheet;
+  assert.equal(boardActorMirror(actor,undefined,0),false);
+  for (const [action,sheet] of [['idle',idle],['walk',walk]]) {
+    const {clips,frames,animationId} = sheet.animation.data;
+    assert.equal(animationId,`monster.${actor}.${action}`);
+    assert.equal(clips[0].direction,'down_left');
+    assert.equal(frames.length,1);
+    assert.equal(frames[0].anchor.y,254);
+    assert.equal(frames[0].anchor.x,frames[0].rect.width/2);
+    assert.notEqual(sheet.key,MONSTER_READY_ASSETS[actor].key);
+  }
+});
