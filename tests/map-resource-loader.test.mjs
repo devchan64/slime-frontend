@@ -50,6 +50,12 @@ test('야외·마을·전장은 실제 사용 지형과 해당 오브젝트만 �
  const {collectMapResourceKeys,addGroundTextureSourceAliases}=await import('data:text/javascript;base64,'+Buffer.from(outputFiles[0].text).toString('base64'));
  const currentFieldRecord={id:'old-orchard',terrainRows:['gg'],terrainCodes:{g:'grass',w:'water'},objects:[{kind:'billboard',textureKey:'orchard-tree'}]};
  const currentFieldKeys=collectMapResourceKeys(currentFieldRecord,'field');assert.ok(currentFieldKeys.includes('orchard-tree'));assert.ok(!currentFieldKeys.includes('terrain-source-water'));assert.ok(!currentFieldKeys.includes('waypoint-guide-v1'));
+ const cloverKeys=collectMapResourceKeys({
+  id:'clover-bank',terrainRows:['gfE'],terrainCodes:{g:'grass',f:'flowers',E:'tilled-furrows'},objects:[],
+  groundOverrides:[{position:{column:0,row:0},textureKey:'meadow-dew-grass-main'}],
+ },'field');
+ assert.ok(cloverKeys.includes('meadow-dew-grass-main'));
+ assert.ok(cloverKeys.includes('terrain-source-tilled-furrows-v1'));
  const currentGrasslessFieldKeys=collectMapResourceKeys({id:'lantern-wood',terrainRows:['a'],terrainCodes:{a:'upland-grass-earth'}},'field');assert.ok(currentGrasslessFieldKeys.includes('terrain-source-grass'));
  const currentBridgeKeys=collectMapResourceKeys({...currentFieldRecord,bridges:[{material:'timber'},{material:'stone'}]},'field');
  assert.deepEqual(currentBridgeKeys.filter(key=>key.startsWith('bridge-timber-components-')),['bridge-timber-components-v1']);
