@@ -18,7 +18,7 @@ files:
   sha256: 40f779aa49b0b54a205a19d0e5a5213456812814de3a85dd077dec3bd85a2d68
 - path: assets/ui/ward-towers.yaml
   source_path: assets/ui/ward-towers.yaml
-  sha256: 9f0f455b95e4fc2c6503f70712edaf50816fcc568f2c9d94d0280c6d0260b88e
+  sha256: d3e4a040bf406225fe74b477ce46554c1e029674d32ef3b44eec2fc096374aa3
 - path: assets/ui/world-map/thumbnails.yaml
   source_path: assets/ui/world-map/thumbnails.yaml
   sha256: d4a024cb9d221ad6b2a13699a207efd0bca55421ec4fb1c697af2397a001c085
