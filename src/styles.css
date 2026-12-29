@@ -1489,6 +1489,11 @@ label > input:is([type="checkbox"], [type="radio"]) { width: auto; min-height: 0
 }
 .story-speaker-portrait canvas { background: #fff; }
 .story-speaker-portrait :is(img, canvas) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+/* 미레의 256px 초상화 아래쪽 배경과 압축 경계 5px만 프레임 밖으로 보낸다. */
+.story-speaker-portrait img[src*="/mire-face-"] + canvas {
+  transform-origin: top center;
+  transform: scale(1.02);
+}
 .story-speaker-portrait:has(img[hidden]) { display: none; }
 .story-speaker-line > div { min-width: 0; overflow-wrap: anywhere; }
 .story-speaker-line p { margin-block: .25rem .75rem; }
