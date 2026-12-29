@@ -163,7 +163,7 @@ const STORY_MISSING_TRANSLATION = {
 
 
 
-export type SceneDialogueHistory = {scope:string; lines:Map<string,[string,string]>};
+export type SceneDialogueHistory = {scope:string; travelPlayback?:{stepId:string; playback:ReadingPlayback}; lines:Map<string,[string,string]>};
 
 export function StoryProloguePanel({sessionDialogue, serverNow, brokenLongsword, openEscortCards, openBattleGrowth, changeBattleRest, currentPlayerData, currentFieldMap, actionsAreDisabled, advanceStoryScene, openQuestJournal, resumeFieldMovement, storyReadingBookmark}: {
   openEscortCards?: () => void;
@@ -297,7 +297,21 @@ export function StoryProloguePanel({sessionDialogue, serverNow, brokenLongsword,
   const historyLines = recordedLines?.length ? recordedLines
     : step?.op === STORY_STEP_OPERATION.say ? [] : [...sceneLines.values()];
   const scenePlayback = useRef<ReadingPlayback | undefined>(undefined);
-  scenePlayback.current = ReadingPlayback.forScope(scenePlayback.current, playbackScope);
+  // 목적지 안내 시 패널이 닫힌다. 같은 플레이어·장면·언어의 해당 대사로 복귀할 때만 이어 읽는다.
+  const travelingDialogue = step?.op === STORY_STEP_OPERATION.say && !step.characterStory &&
+    !step.eventMaze && !step.traceJourney && !step.traceTravel && !showingOpening &&
+    outsideStoryRegion(step, currentFieldMap.id, currentPlayerData.position);
+  const savedTravel = history.current.travelPlayback;
+  const returningPlayback = savedTravel && savedTravel.stepId === step?.stepId ? savedTravel.playback : undefined;
+  scenePlayback.current = ReadingPlayback.forScope(scenePlayback.current ?? returningPlayback, playbackScope);
+  if (!travelingDialogue) delete history.current.travelPlayback;
+
+  function resumeStoryRoute() {
+    if (travelingDialogue && step?.stepId && scenePlayback.current && history.current?.scope === historyScope) {
+      history.current.travelPlayback = {stepId:step.stepId, playback:scenePlayback.current};
+    }
+    resumeFieldMovement();
+  }
   const restControl = changeBattleRest && <FieldRestControls currentPlayerState={currentPlayerData}
     actionsAreDisabled={commandsDisabled} submitRestCommand={path=>runStoryCommand(()=>changeBattleRest(path))}/>;
   // 출발 전 휴식은 장면 옵션으로만 연다. 완전히 회복해도 직접 끌 때까지 스위치를 유지한다.
@@ -502,10 +516,10 @@ export function StoryProloguePanel({sessionDialogue, serverNow, brokenLongsword,
     {!showHeader && pendingRewardSection}
     <CharacterStoryStepPanel onReadLine={(page,speaker,line)=>{
         if (step.requestId && !recordedLines?.length) sceneLines.set(JSON.stringify([step.requestId,page]),[speaker,line]);
-      }} commandPending={storyCommandPending} counter={openingCounter(presentation, step.url)} previousOpening={previousOpening} config={garamStoryPanel} brokenLongsword={brokenLongsword} entryCell={entryCell} readingPlayback={step.op === STORY_STEP_OPERATION.complete ? undefined : scenePlayback.current} preparationControls={preparationControls} resting={battleRestActive} key={step.requestId ?? step.status} step={step}
+      }} commandPending={storyCommandPending} counter={openingCounter(presentation, step.url)} previousOpening={previousOpening} config={garamStoryPanel} brokenLongsword={brokenLongsword} entryCell={entryCell} readingPlayback={travelingDialogue || step.op === STORY_STEP_OPERATION.complete ? undefined : scenePlayback.current} preparationControls={preparationControls} resting={battleRestActive} key={step.requestId ?? step.status} step={step}
       storyReadingBookmark={storyReadingBookmark} currentPlayerId={currentPlayerData.id} hero={protagonistName(currentPlayerData,locale,t('common.heroName'))}
       disabled={sceneActionsDisabled} needsRecovery={preparingBattle && needsRecovery} failed={!!currentStoryError} submit={submitSceneAction}
-      position={currentPlayerData.position} mapId={currentFieldMap.id} resume={resumeFieldMovement}/>
+      position={currentPlayerData.position} mapId={currentFieldMap.id} resume={resumeStoryRoute}/>
     </> : <>
     {recoveryPanel}
     {currentSceneProgress?.stage !== STORY_PROGRESS_STAGE.play && currentSceneProgress?.illustration && <img key={currentSceneProgress.illustration} src={(import.meta.env.VITE_API_BASE_URL || '') + currentSceneProgress.illustration}

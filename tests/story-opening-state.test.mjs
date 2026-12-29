@@ -188,6 +188,32 @@ test('가람편 연속 대사는 요청이 바뀌어도 수동으로 연 다음 
   }
 });
 
+test('목적지 안내 중 자동 넘김을 막고 도착 후 새 패널에서 같은 대사의 재생 설정만 복원한다',context=>{
+  let refs=[];
+  context.after(()=>{delete playbackHooks.ref;});
+  const sessionDialogue={current:null};
+  function render(sceneId,stepId,column){
+    let index=0;
+    playbackHooks.ref=value=>refs[index++]??={current:value};
+    const panel=StoryProloguePanel({sessionDialogue,currentFieldMap:{id:'meadow'},resumeFieldMovement:()=>{},
+      currentPlayerData:{id:'hero',mode:'FIELD',position:{column,row:1},storyScriptVersion:2,
+        storyPrologue:{sceneId,stepId,requestId:stepId,status:'WAIT_INPUT',op:'say',text:'회합',action:'CONTINUE',
+          region:{position:{mapId:'meadow',column:2,row:1}}}},actionsAreDisabled:false});
+    return findStoryNode(panel,node=>node.props?.step?.requestId===stepId).props;
+  }
+  const previous=render('CS-GARAM-SC0172','s22',2).readingPlayback;
+  previous.cycleSpeed();previous.cycleSpeed();previous.setAutomatic(true);
+  const away=render('CS-GARAM-SC0173','s01',1);
+  assert.equal(away.readingPlayback,undefined);
+  away.resume();
+  refs=[];
+  const arrived=render('CS-GARAM-SC0173','s01',2).readingPlayback;
+  assert.equal(arrived.speed,2);
+  assert.equal(arrived.automatic,true);
+  refs=[];
+  assert.equal(render('CS-GARAM-SC0173','s01',2).readingPlayback.automatic,false);
+});
+
 test('자동 재생은 순수 대사에서만 제공한다',()=>{
  const dialogue={line:'여기예요.',currentRequirement:{kind:'dialogue'}};
  const autoButton=node=>node.props?.children==='journal.autoPlay';
