@@ -39,7 +39,7 @@ test('배너 줄바꿈·해제와 창 크기 변경에 반응하고 전투 종�
     if (originalObserver === undefined) delete globalThis.ResizeObserver;
     else globalThis.ResizeObserver = originalObserver;
   });
-  let top = 241, bottom = 857;
+  let top = 241, bottom = 857, footerHeight = 43;
   const listeners = new Map(), watched = new Set();
   globalThis.window = {
     innerHeight: 900, scrollY: 0,
@@ -52,7 +52,7 @@ test('배너 줄바꿈·해제와 창 크기 변경에 반응하고 전투 종�
     observe(element) { watched.add(element); }
     disconnect() { watched.clear(); }
   };
-  const footer = {getBoundingClientRect: () => ({top:bottom})};
+  const footer = {getBoundingClientRect: () => ({top:bottom,height:footerHeight})};
   const shell = {
     querySelector: () => footer,
     querySelectorAll: selector => selector.split(',').map(part => part.trim()),
@@ -67,6 +67,15 @@ test('배너 줄바꿈·해제와 창 크기 변경에 반응하고 전투 종�
   assert.ok(watched.has(':scope > .result'));
   assert.ok(watched.has(':scope > footer'));
   const original = card.style.maxWidth;
+  // 결정타 직후 조작 패널이 빠지고 결과 카드가 들어오기 전 상태바만 위로 이동한다.
+  bottom = 475;
+  notify();
+  assert.equal(card.style.maxWidth,original);
+  bottom = 857;
+  footerHeight += 10;
+  notify();
+  assert.equal(card.style.maxWidth,battleMapMaxWidth(top,847)+'px');
+  footerHeight -= 10;
   top += 24;
   notify();
   assert.ok(parseFloat(card.style.maxWidth) < parseFloat(original));

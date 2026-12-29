@@ -8,13 +8,15 @@ export function observeBattleMapLayout(canvas: HTMLElement) {
   const card = canvas.closest<HTMLElement>('.battle-map-card');
   const world = card?.closest<HTMLElement>('.world.is-battle');
   const shell = world?.closest('.world-shell');
-  const footer = shell?.querySelector('footer');
+  const footer = shell?.querySelector(':scope > footer');
   if (!card || !world || !shell || !footer) return;
 
   const measure = () => {
     // 전투 기록을 스크롤해도 최초 표시 위치를 기준으로 크기를 유지한다.
     const top = card.getBoundingClientRect().top + window.scrollY + world.scrollTop;
-    const bottom = Math.min(window.innerHeight, footer.getBoundingClientRect().top);
+    // 결정타와 결과 카드 사이에는 패널이 사라져 상태바 위치가 움직일 수 있다.
+    // 상태바 이동으로 전장이 축소되지 않도록 화면 높이에서 상태바 높이만 뺀다.
+    const bottom = window.innerHeight - footer.getBoundingClientRect().height;
     const width = battleMapMaxWidth(top, bottom) + 'px';
     if (card.style.maxWidth !== width) card.style.maxWidth = width;
   };

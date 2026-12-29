@@ -519,3 +519,14 @@ test('연속 공격 사이에 필드가 한 프레임 드러나지 않는다',()
  renderer.updateActionPresentation(3100);
  assertRendererRestored(fixture);
 });
+
+test('결정타 마지막 프레임부터 결과 공개까지 연출 또는 전장이 매 갱신마다 보인다',()=>{
+ const fixture=createRendererFixture({resultOverrides:{targetHealthDepleted:true}});
+ const {currentRendererInstance:renderer,currentSceneRecord:scene,currentOriginalObject:field}=fixture;
+ for(let time=0; time<=2500; time+=16){
+   renderer.updateActionPresentation(time);
+   const stage=scene.children.list.some(item=>item.visible && item.texture==='forest-background');
+   assert.ok(field.visible || stage, `${time}ms: 전장과 연출이 모두 숨겨짐`);
+ }
+ assertRendererRestored(fixture);
+});
