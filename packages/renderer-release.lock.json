@@ -1,25 +1,25 @@
 {
   "bundles": {
     "battle": {
-      "manifest_sha256": "35e700401cf0855bb1d55e7f9203ca44dab2e862babf8a43cf3079b3d0b5f7d6",
-      "version": "1.1.35"
+      "manifest_sha256": "0363c2447e46676809ea93873fdb8661befee762e8a76a0b707d3163539499ec",
+      "version": "1.1.36"
     },
     "field": {
-      "manifest_sha256": "edec140d2a839b69dd7a3e8fd91bd0790e84f71ac19976fc3f1a253529366b57",
-      "version": "1.1.35"
+      "manifest_sha256": "65fdd8c17be69751a351bf064553a1706ad2ba9fd15d202ea793c6ceab63ae6d",
+      "version": "1.1.36"
     }
   },
   "inputs": {
-    "adapters_sha256": "985a30d49da1234f1bcc26fdaffe75f1830560739ffa49f89535096bd30c4cf9",
+    "adapters_sha256": "38c1b5f151389bf6f510837c92da380d2bcc9da5b806285ba300c8b91cb3a4bb",
     "assets": {
       "actor-ledger.lock.yaml": "b53db1b923a3b393f86a04b1ebbc2dd7b4768970f01af15ceeb3e4b7709730af",
       "map-assets.lock.yaml": "1be2c833b52dbad38c2ab867553e88ce906307bc8b29344518f439c6d5c5b49e",
       "sprite-assets.lock.yaml": "c60e392e8f0598e4155a90a53c2c81c3342c7ad117b7b5e8fa40d1b790a61bc8"
     },
-    "engine_sha256": "283393cbc933202b85ff2b2778fcbb5826a9b6ecb2eb84834203367cdd9c952a",
-    "engine_version": "1.1.35",
+    "engine_sha256": "a68c6cf3fc1cf3a7d4d8c3c59b6b305b428575601aead2db5353f34da1d7b901",
+    "engine_version": "1.1.36",
     "phaser": "3.90.0",
-    "surface_version": "1.1.35"
+    "surface_version": "1.1.36"
   },
-  "version": "1.1.35"
+  "version": "1.1.36"
 }
