@@ -1367,7 +1367,7 @@ export class MainScene extends Phaser.Scene {
     }
     this.updateMeadowWindFrames();
     if (this.state && !this.state.battle) updateExitLabels(this, this.state.me.id, partyBounds);
-    updateFieldActorOcclusion(this);
+    updateFieldActorOcclusion(this, {limitStackedAlpha: Boolean(this.state?.battle)});
     const actionTime = performance.now();
     this.battleActionPresentation?.updateActionPresentation(actionTime, this.battlePlaybackBlocked,
       id => this.battleMotion.isSettling(id, actionTime));
@@ -1502,7 +1502,7 @@ export class MainScene extends Phaser.Scene {
       this.syncActorViewport();
       this.animateFieldActors();
       this.renderFieldBattleEffects();
-      updateFieldActorOcclusion(this);
+      updateFieldActorOcclusion(this, {limitStackedAlpha: Boolean(this.state?.battle)});
     }
   }
   private renderFieldBattleEffects() {
@@ -1633,7 +1633,7 @@ export class MainScene extends Phaser.Scene {
         selectedMove?.position ?? chosenTargetUnit?.position ?? null, chosenTargetUnit);
     }
     this.renderFieldBattleEffects();
-    updateFieldActorOcclusion(this);
+    updateFieldActorOcclusion(this, {limitStackedAlpha: Boolean(this.state?.battle)});
     this.scheduleLocationReady(s.location.id);
     const mapKey = s.battle?.id || s.map.id;
     if (this.previousMap !== mapKey) {
