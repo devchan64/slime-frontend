@@ -118,6 +118,10 @@ export function FieldEventShortcuts({ state, selected, select, disabled, selecte
     event.id === STORY_RETURN_SHORTCUT_ID && currentStoryDistancePosition ? currentStoryDistancePosition : event.position) }))
     .sort((a, b) => Number(b.id === STORY_RETURN_SHORTCUT_ID) - Number(a.id === STORY_RETURN_SHORTCUT_ID) || a.distance - b.distance || a.id.localeCompare(b.id))
     .slice(0, EVENT_SHORTCUT_LIMIT);
+  // 같은 칸에서는 직접 추적한 몬스터를 우선하고, 좌표만 선택하면 맨 앞의 스토리 목표를 우선한다.
+  const selectedEventId = selectedMonsterId
+    ? FIELD_TARGET_PREFIX.monster + selectedMonsterId
+    : selected && events.find(event => sameCell(event.position, selected))?.id;
   return <nav class="field-event-shortcuts" aria-label={t('field.nearbyEvents')}>
     {events.map(event => {
       const isMonster = event.id.startsWith(FIELD_TARGET_PREFIX.monster);
@@ -128,7 +132,7 @@ export function FieldEventShortcuts({ state, selected, select, disabled, selecte
       const label = [event.kind, event.name, t('field.gridDistance', {count:event.distance}), coordinates]
         .filter(Boolean).join(' · ');
       return <button key={event.id} class="secondary" data-objective={storyTarget || undefined} disabled={disabled}
-        aria-pressed={selectedMonsterId ? event.id === FIELD_TARGET_PREFIX.monster + selectedMonsterId : !!selected && sameCell(event.position, selected)}
+        aria-pressed={event.id === selectedEventId}
         title={label} aria-label={label}
         onClick={() => select(event.position, isMonster ? event.id.slice(FIELD_TARGET_PREFIX.monster.length) : undefined)}>
         {event.kind && <MapKindIcon targetMapSafeTown={event.targetSafeTown}/>}

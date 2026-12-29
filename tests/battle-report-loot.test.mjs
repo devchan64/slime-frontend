@@ -75,3 +75,23 @@ test('결정타는 서버 기록의 행동 ID로만 표시하고 일반 공격�
   assert.match(render({action:'ATTACK'}),/battle.basicAttack/);
   assert.doesNotMatch(render({action:'SKILL',actionId:'unknown'}),/베기/);
 });
+
+test('직접 연 리포트는 복귀를 재개할 수 있고 자동으로 열린 리포트는 남은 시간을 표시한다', () => {
+  const props = {result: {result: 'WIN', coins: 0}, onReturn() {}};
+  const manual = text(BattleReport({...props, initiallyPaused: true}));
+  assert.match(manual, /battle.returnPaused/);
+  assert.match(manual, /battle.resumeReturn/);
+  assert.doesNotMatch(manual, /battle.returnCountdown/);
+  assert.match(text(BattleReport(props)), /battle.returnCountdown/);
+});
+
+test('스토리로 복귀할 때만 버튼과 남은 시간에 이야기를 안내한다', () => {
+  const props = {result: {result:'WIN',coins:0,storySceneId:'scene'},onReturn() {}};
+  const story = text(BattleReport({...props,returnsToStory:true}));
+  assert.match(story,/journal.garamResumeHere/);
+  assert.match(story,/battle.storyReturnCountdown/);
+  assert.doesNotMatch(story,/app.backToMap/);
+  const field = text(BattleReport(props));
+  assert.match(field,/app.backToMap/);
+  assert.match(field,/battle.returnCountdown/);
+});

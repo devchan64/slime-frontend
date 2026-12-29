@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 const {outputFiles}=await build({entryPoints:['src/ui/fieldNavigation.ts'],bundle:true,write:false,platform:'node',format:'esm'});
-const {enteredGaramDestination,reachedGaramDestination,storyFieldDestination,storyMovementLocked,arrivalAfterDirection,activatedStoryMarker,fieldRoute,encounterRoute,storyDestinationRoute,storyDestinationRegion,shouldConfirmStoryArrival}=await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
+const {canResumeStoryHere,enteredGaramDestination,reachedGaramDestination,storyFieldDestination,storyMovementLocked,arrivalAfterDirection,activatedStoryMarker,fieldRoute,encounterRoute,storyDestinationRoute,storyDestinationRegion,shouldConfirmStoryArrival}=await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
 test('복수 장면 진입 셀 중 가까운 곳과 차단되지 않은 곳을 안내한다',()=>{
  const currentMap={id:'broken-quarry',columns:25,rows:25,blocked:[]};
  const currentStart={column:19,row:17},currentDestination={mapId:currentMap.id,column:20,row:16};
@@ -155,6 +155,10 @@ test('가람편 복수 칸은 접근 가능한 칸으로 안내하고 전투 시
  assert.deepEqual(storyDestinationRoute({column:1,row:2},storyFieldDestination(currentBattleStep),currentFieldMap,currentEntryRegion),[currentEntryCell]);
  assert.deepEqual(storyDestinationRoute(currentEntryCell,storyFieldDestination(currentBattleStep),currentFieldMap,currentEntryRegion),[]);
  assert.ok(reachedGaramDestination(currentBattleStep,'quarry',currentEntryCell));
+ assert.ok(canResumeStoryHere(currentBattleStep,'quarry',currentEntryCell));
+ assert.equal(canResumeStoryHere(currentBattleStep,'other',currentEntryCell),false);
+ assert.equal(canResumeStoryHere(currentBattleStep,'quarry',{column:1,row:2}),false);
+ assert.equal(canResumeStoryHere({...currentBattleStep,objectiveAction:'ARRIVE'},'quarry',currentEntryCell),false);
  assert.equal(shouldConfirmStoryArrival(currentBattleStep,'quarry',currentEntryCell,0),false);
 });
 

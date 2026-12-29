@@ -123,7 +123,8 @@ export function CharacterStoryStepPanel({counter, previousOpening, config, broke
   const inspecting = !away && step.op === STORY_STEP_OPERATION.inspect;
   const showInspectionSummary = inspecting && inspectionIsComplete;
   const remaining = Object.keys(frame.options ?? {}).length;
-  const question = inspecting && remaining > 0
+  const showInspectionProgress = inspecting && !inspectionIsComplete && remaining > 0;
+  const question = showInspectionProgress
     ? t('journal.inspectionProgress', {completed:orderedFindingIds.length, remaining})
     : undefined;
   const findingsPanel = orderedFindingIds.length > 0 && <section class="story-inspection">
@@ -150,8 +151,13 @@ export function CharacterStoryStepPanel({counter, previousOpening, config, broke
       beforePrimaryAction={step.fieldPractice && !away ? <>{preparationControls}
         <button disabled={disabled} onClick={resume}>{t("journal.escortPractice")}</button>
       </> : showInspectionSummary ? <>{findingsPanel}{preparationControls}</> : preparationControls} showControlsWhileReading
+      afterChoices={showInspectionProgress && findingsPanel}
       primaryStoryAction={away ? {id:STORY_TRAVEL_ACTION.returnToObjective,label:t('journal.storyShowArrival')}
-        : step.action && step.op!==STORY_STEP_OPERATION.say ? {id:step.action,label,disabled:battleBlocked} : undefined}>
+        : step.action && step.op!==STORY_STEP_OPERATION.say ? {
+          id:step.action,label,disabled:battleBlocked,
+          autoFocus:!!region && !step.fieldPractice && !closingStoryScene && !inspecting &&
+            step.op !== BATTLE_STEP && !remaining && !preparationControls,
+        } : undefined}>
       {closingStoryScene ? <section class="garam-summary">
         {frame.endingImage && <img class="story-ending-art" src={frame.endingImage} alt="" width="960" height="540"/>}
         <div class="garam-summary-body">
@@ -195,7 +201,7 @@ export function CharacterStoryStepPanel({counter, previousOpening, config, broke
       </div>}
       {brokenLongsword && step.op === BATTLE_STEP &&
         <p role="status" class="is-warning">{t('journal.storyBrokenLongsword')}</p>}
-      {!showInspectionSummary && findingsPanel}
+      {!showInspectionSummary && !showInspectionProgress && findingsPanel}
     </StoryScreenPlayer>
   </>;
 }

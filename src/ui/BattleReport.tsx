@@ -12,7 +12,9 @@ const RESULT_LABELS: Record<string, string> = {
   [BATTLE_PREPARATION_FAILED]: "battle.resultPreparationFailed",
 };
 
-export function BattleReport({ result, definitions, units, onReturn }: {
+export function BattleReport({ result, definitions, units, returnsToStory = false, initiallyPaused = false, onReturn }: {
+  returnsToStory?: boolean;
+  initiallyPaused?: boolean;
   definitions?: State['me']['skillDefinitions'];
   units?: Battle['units'];
   result: NonNullable<State["me"]["lastResult"]>;
@@ -31,7 +33,7 @@ export function BattleReport({ result, definitions, units, onReturn }: {
   const onReturnRef = useRef(onReturn);
   onReturnRef.current = onReturn;
   const [seconds, setSeconds] = useState(BATTLE_REPORT_SECONDS);
-  const [paused, setPaused] = useState(false);
+  const [paused, setPaused] = useState(initiallyPaused);
   const finish = () => {
     if (returned.current) return;
     returned.current = true;
@@ -90,12 +92,12 @@ export function BattleReport({ result, definitions, units, onReturn }: {
     <div class="report-time" aria-hidden="true"><div style={{width: (seconds / BATTLE_REPORT_SECONDS * 100) + '%'}} /></div>
     <div class="battle-report-footer">
       <div class="report-countdown">
-        <span role="timer">{paused ? t('battle.returnPaused') : t('battle.returnCountdown',{seconds})}</span>
+        <span role="timer">{paused ? t('battle.returnPaused') : t(returnsToStory ? 'battle.storyReturnCountdown' : 'battle.returnCountdown',{seconds})}</span>
         <button class="secondary compact" onClick={() => setPaused(!paused)}>
           {paused ? t('battle.resumeReturn') : t('battle.pauseReturn')}
         </button>
       </div>
-      <button autoFocus onClick={finish}>{t('app.backToMap')}</button>
+      <button autoFocus onClick={finish}>{t(returnsToStory ? 'journal.garamResumeHere' : 'app.backToMap')}</button>
     </div>
   </dialog>;
 }

@@ -929,7 +929,16 @@ test('두 조사 결과를 원장 순서로 비교한 뒤 서버가 허용한 �
   const findActionButton=(page,label)=>findStoryNode(page,node=>node.type==='button' && node.props.children===label);
   const partialInspectionPage=renderInspectionPage({findings:{tracks:'바퀴 자국'}});
   assert.ok(findStoryNode(renderInspectionPage({}),node=>node.props?.children==='journal.inspectionProgress/0/2'));
-  assert.ok(findStoryNode(partialInspectionPage,node=>node.props?.children==='journal.inspectionProgress/1/1'));
+  const progressHeading=findStoryNode(partialInspectionPage,node=>node.props?.children==='journal.inspectionProgress/1/1');
+  assert.equal(progressHeading.props.autoFocus,true);
+  const inspectionOrder=[];
+  findStoryNode(partialInspectionPage,node=>{
+    if(node.props?.class==='story-screen-choices' || node.props?.class==='story-inspection') inspectionOrder.push(node.props.class);
+    if(node.props?.children==='journal.garamObjective') inspectionOrder.push('objective');
+    return false;
+  });
+  assert.deepEqual(inspectionOrder.slice(0,2),['story-screen-choices','story-inspection']);
+  assert.equal(inspectionOrder.filter(item=>item==='story-inspection').length,1);
   assert.ok(findActionButton(partialInspectionPage,'종이 조사'));
   assert.equal(findActionButton(partialInspectionPage,'두 단서 비교'),null);
   const collectedInspectionFindings={tracks:'바퀴 자국',paper:'마른 종이'};
@@ -956,6 +965,7 @@ test('복수 진입 좌표는 이동 전 추천 칸, 도착 후 실제 칸, 다�
      actionsAreDisabled:false,advanceStoryScene:async()=>{},openQuestJournal:()=>{}});
    const node=findStoryNode(panel,n=>n.props?.step?.requestId==='multi');
    const player=findStoryNode(node.type(node.props),n=>n.type===StoryScreenPlayer);
+   assert.equal(!!player.props.primaryStoryAction.autoFocus,id==='quarry' && row===17);
    return [node.props.entryCell,JSON.stringify(player.props.children)];
  };
  const [entry,travel]=screen('quarry',19);
@@ -1228,10 +1238,15 @@ test('보상 확인 중에도 실제 한영 번역에 건수와 금액을 함께
 });
 
 test('전투 휴식 중 회복 시간과 완료 문구는 삽화 위 준비 조작부에서 바뀐다',()=>{
- for(const [hp,role,label] of [[69,'timer','journal.battleRestCountdown'],[70,'status','journal.battleRestComplete']]){
+ for(const [hp,role,label,column] of [
+  [69,'timer','journal.battleRestCountdown',1],
+  [70,'status','journal.battleRestComplete',1],
+  [69,'timer','journal.travelRestCountdown',5],
+  [70,'status','journal.travelRestComplete',5],
+ ]){
   const panel=StoryProloguePanel({serverNow:100,currentFieldMap:{id:'meadow'},actionsAreDisabled:false,
    currentPlayerData:{mode:'FIELD',hp,maxHp:70,fieldRest:{active:true,nextRecoveryAt:115},position:{column:1,row:1},
-    storyPrologue:{status:'WAIT_BATTLE',op:'battle',sceneId:'scene',requestId:'rest',action:'BATTLE'}},
+    storyPrologue:{status:'WAIT_BATTLE',op:'battle',sceneId:'scene',requestId:'rest',action:'BATTLE',region:{position:{mapId:'meadow',column,row:1}}}},
    changeBattleRest:async()=>{},advanceStoryScene:async()=>{},openQuestJournal:()=>{}});
   const step=findStoryNode(panel,node=>node.props?.step?.requestId==='rest');
   assert.ok(findStoryNode(step.props.preparationControls,node=>node.props?.role===role&&node.props.children===label));

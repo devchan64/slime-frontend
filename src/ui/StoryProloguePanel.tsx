@@ -392,8 +392,9 @@ export function StoryProloguePanel({serverNow, brokenLongsword, openEscortCards,
     });
   }
   const battleRestActive = currentPlayerData.fieldRest?.active === true;
-  const showBattleRestHint = preparingBattle && battleRestActive && !needsRecovery && step &&
-    !outsideStoryRegion(step, currentFieldMap.id, currentPlayerData.position);
+  const restingBeforeBattle = preparingBattle && battleRestActive && !needsRecovery;
+  const travelingToBattle = restingBeforeBattle && step && outsideStoryRegion(step, currentFieldMap.id, currentPlayerData.position);
+  const showBattleRestHint = restingBeforeBattle && !travelingToBattle;
   const battleRestCountdown = !fullyRecovered && remainingSeconds != null && remainingSeconds > 0;
   const preparationControls = step?.escortLearning ? <div class="field-menu-actions">
     {openEscortCards && <button class="secondary compact" disabled={sceneActionsDisabled}
@@ -411,7 +412,7 @@ export function StoryProloguePanel({serverNow, brokenLongsword, openEscortCards,
           ? t('journal.battleRestCountdown', {seconds:remainingSeconds})
           : remainingSeconds != null ? t('field.restSync') : t('journal.stopRestBeforeBattle')}
       </p>}
-      {travelRestAvailable && resting && <p role={fullyRecovered ? "status" : "timer"}>{travelRestHint}</p>}
+      {(travelingToBattle || (travelRestAvailable && resting)) && <p role={fullyRecovered ? "status" : "timer"}>{travelRestHint}</p>}
       {needsRecovery && <p role="status">{recoveryGuide(currentPlayerData,t)}</p>}
   </div>;
   const showHeader = step?.op !== SHOW_FRAME_OPERATION;

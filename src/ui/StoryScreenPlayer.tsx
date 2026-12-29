@@ -128,7 +128,7 @@ function StoryImageButton({imageSourceUrl, imageDescriptionText, imageDisplayCla
 
 export function StoryScreenPlayer({
   heroName, renderSpeakerPortrait, currentStoryScreen: screen, actionsAreDisabled, onStoryAction: submitAction, imageBaseUrl = '',
-  primaryStoryAction, beforePrimaryAction, showControlsWhileReading=false, children, allowAutomaticPlayback, fallbackIllustration,
+  primaryStoryAction, beforePrimaryAction, afterChoices, showControlsWhileReading=false, children, allowAutomaticPlayback, fallbackIllustration,
   readingPlayback, onPlaybackChange, initialReadingPage = 0, onReadingPageChange,
 }: {
   heroName?: string;
@@ -143,9 +143,10 @@ export function StoryScreenPlayer({
   actionsAreDisabled: boolean;
   onStoryAction: (storyActionId: string) => void;
   imageBaseUrl?: string;
-  primaryStoryAction?: {id: string; label: string; disabled?: boolean};
+  primaryStoryAction?: {id: string; label: string; disabled?: boolean; autoFocus?: boolean};
   showControlsWhileReading?: boolean;
   beforePrimaryAction?: ComponentChildren;
+  afterChoices?: ComponentChildren;
   children?: ComponentChildren;
 }) {
   const {t: translateStoryText} = useTranslation();
@@ -254,17 +255,18 @@ export function StoryScreenPlayer({
       </div>}
       {currentStoryScreen.line && <button autoFocus disabled={actionsAreDisabled} onClick={() => {setAutomaticPlayback(false); onStoryAction(CONTINUE_READING);}}>{translateStoryText('journal.nextLine')}</button>}
       {(!turn || showControlsWhileReading) && beforePrimaryAction}
-      {!turn && primaryStoryAction && <button disabled={actionsAreDisabled || primaryStoryAction.disabled}
+      {!turn && primaryStoryAction && <button autoFocus={primaryStoryAction.autoFocus} disabled={actionsAreDisabled || primaryStoryAction.disabled}
         onClick={() => onStoryAction(primaryStoryAction.id)}>{primaryStoryAction.label}</button>}
       {currentStoryScreen.canSkip && <button class="secondary compact" disabled={actionsAreDisabled}
         onClick={() => onStoryAction('SKIP_DIALOGUE')}>{translateStoryText('journal.skipDialogue')}</button>}
     </div>
     {orderedChoiceKeys.length > 0 && <>
-      <h4 ref={storyQuestionHeading} tabIndex={-1}>{currentStoryScreen.question ?? translateStoryText('journal.chooseAction')}</h4>
+      <h4 ref={storyQuestionHeading} tabIndex={-1} autoFocus>{currentStoryScreen.question ?? translateStoryText('journal.chooseAction')}</h4>
       <div class="story-screen-choices">{orderedChoiceKeys.map(storyChoiceKey =>
         <button key={storyChoiceKey} disabled={actionsAreDisabled}
           onClick={() => onStoryAction(storyChoiceKey)}>{currentScreenChoices[storyChoiceKey]}</button>)}</div>
     </>}
+    {afterChoices}
     {currentScreenImage && <StoryImageButton key={imageBaseUrl + currentScreenImage.url}
       imageSourceUrl={imageBaseUrl + currentScreenImage.url} imageDescriptionText={currentScreenImage.alt}
       currentSceneIdentifier={screen.sceneId} pauseAutomaticPlayback={() => setAutomaticPlayback(false)}

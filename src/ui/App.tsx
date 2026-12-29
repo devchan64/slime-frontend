@@ -62,7 +62,7 @@ import { useMinimumLoading } from "./useMinimumLoading";
 import { FieldPanel, FieldSelection, FieldEventShortcuts, hasMonsterSelection, resolveTrackedFieldMonster, type Walking } from "./FieldPanel";
 import { FieldDockIcon } from './FieldDockIcon';
 import { canAffordFieldStep, fieldMovementEstimate } from "./terrainMovementCost";
-import { enteredGaramDestination, storyFieldDestination, storyMovementLocked, arrivalAfterDirection, fieldRoute, storyDestinationRoute, storyDestinationRegion, shouldConfirmStoryArrival, sameCell as same } from "./fieldNavigation";
+import { canResumeStoryHere, enteredGaramDestination, storyFieldDestination, storyMovementLocked, arrivalAfterDirection, fieldRoute, storyDestinationRoute, storyDestinationRegion, shouldConfirmStoryArrival, sameCell as same } from "./fieldNavigation";
 import { FieldMapHelp, FieldSelectionHelp } from "./FieldMapHelp";
 import { PlayerSettings } from "./PlayerSettings";
 import { PlayerSelectionCard } from "./PlayerSelectionCard";
@@ -174,7 +174,7 @@ export function App() {
 
   const battleReportSceneSnapshot = useRef<State | null>(null);
   const [synchronizedOutcome, setSynchronizedOutcome] = useState<string>();
-  const [battleReportOpened, setBattleReportOpened] = useState(false);
+  const [battleReportOpened, setBattleReportOpened] = useState<{pauseReturn: boolean} | null>(null);
   const [battleReport, setBattleReport] = useState<NonNullable<State["me"]["lastResult"]> | null>(null);
   const [chatReadyKey, setChatReadyKey] = useState<string | null>(null);
   const [chatMessages, setChatMessages] = useState<State['messages']>([]);
@@ -222,7 +222,10 @@ export function App() {
       window.removeEventListener("hashchange", sync);
     };
   }, []);
-  const battleReportIsReady = !!battleReport && battleReportOpened;
+  const storyReturnGeneration = battleReport?.storySceneId && state &&
+    (state.me.storyPrologue?.stage === STORY_PROGRESS_STAGE.play || garamStep(state.me.storyPrologue))
+    ? state.generation : null;
+  const battleReportIsReady = !!battleReport && !!battleReportOpened;
   const {inWorld, menuPage, automaticPatternPage, costumesAvailable, costumeInventoryPage,
     userTermsPage, gameSettingsPage, settingsPage} = resolvePlayerScreen({
       state, loginPending: loginProgress.pending, playerRoute, worldGeneration, hasBattleReport: !!battleReport, battleReportIsReady, requiresSessionLogin,
@@ -292,7 +295,7 @@ export function App() {
         battleReportSceneSnapshot.current = pendingBattleReport.finalSceneSnapshot;
         setDrawer(null);
         setSynchronizedOutcome(undefined);
-        setBattleReportOpened(!pendingBattleReport.finalSceneSnapshot);
+        setBattleReportOpened(pendingBattleReport.finalSceneSnapshot ? null : {pauseReturn: false});
         setBattleReport(pendingBattleReport.latestBattleResult);
       }
       stateRef.current = receivedGameState;
@@ -345,6 +348,7 @@ export function App() {
     ?? state?.me.storyPrologue?.objectiveLabel ?? t('journal.storyShowArrival');
   const arrivalLines = storyObjectiveLines(storyTravelLabel, activeGaramStep?.label || activeGaramStep?.region?.label,
     activeGaramStep?.op === BATTLE_STEP);
+  const resumeStoryHere = state && !defeatId && canResumeStoryHere(state.me.storyPrologue, state.map.id, state.me.position);
   const selectedStoryDestination = !hasMonsterSelection(trackedMonsterId, chosenFieldTarget)
     && storyTravelDestination && selected && same(selected, storyTravelDestination)
     && state?.map.id === storyTravelDestination.mapId ? storyTravelDestination : null;
@@ -493,7 +497,7 @@ export function App() {
   useEffect(() => {
     if (!revealOutcome || battleReportOpened) return;
     const reportOpeningTimer = window.setTimeout(() => {
-      if (!readBattleActionSettings().busy) setBattleReportOpened(true);
+      if (!readBattleActionSettings().busy) setBattleReportOpened(previous => previous ?? {pauseReturn: false});
     }, BATTLE_OUTCOME_READING_MS);
     return () => window.clearTimeout(reportOpeningTimer);
   }, [battleReport, battleReportOpened, revealOutcome]);
@@ -751,7 +755,7 @@ export function App() {
     stateRef.current = null;
     battleReportSceneSnapshot.current = null;
     setBattleReport(null);
-    setBattleReportOpened(false);
+    setBattleReportOpened(null);
     setSynchronizedOutcome(undefined);
     setWorldGeneration(null);
     setState(null);
@@ -1156,9 +1160,12 @@ export function App() {
                 {state.me.storyPrologue.arrivalReward && <p>{state.me.storyPrologue.arrivalReward.alreadyClaimed
                   ? t('journal.storyArrivalRewardClaimed') : t(state.me.storyPrologue.arrivalReward.status === PENDING_ARRIVAL_REWARD ? 'journal.storyArrivalRewardAlreadyPending' : 'journal.storyArrivalReward', {amount:state.me.storyPrologue.arrivalReward.moneyP})}</p>}
                 <button class="secondary compact" disabled={disabled || !!walking} onClick={() => {
-                  if (state.map.id === activeStoryDestination.mapId) selectField(activeStoryDestination);
+                  if (resumeStoryHere) {
+                    selectField(null);
+                    setStoryEntryGeneration(state.generation);
+                  } else if (state.map.id === activeStoryDestination.mapId) selectField(activeStoryDestination);
                   else { setSelectedWorldDestination(activeStoryDestination.mapId); setJournalDestinationOpen(false); setDrawer(WORLD_DRAWER_ID.worldMap); }
-                }}>{t('journal.storyShowArrival')}</button>
+                }}>{resumeStoryHere ? t('journal.garamResumeHere') : t('journal.storyShowArrival')}</button>
               </div>}
               <div ref={selectedFieldCommands} class="field-selected-commands">
               {selectedStoryDestination && storyTravelRoute && !walking && <div class="story-route-summary">
@@ -1235,7 +1242,7 @@ export function App() {
                 target: battle.units.find(unit => unit.id === battleReport.finalAction?.targetId)?.name ?? '',
                 damage: battleReport.finalAction.damage,
               })}</span>}
-              <button onClick={() => { if (!readBattleActionSettings().busy) setBattleReportOpened(true); }}>{t('battle.openBattleReport')}</button>
+              <button onClick={() => { if (!readBattleActionSettings().busy) setBattleReportOpened({pauseReturn: true}); }}>{t('battle.openBattleReport')}</button>
             </section>}
             {battle && !battleReport && <BattlePanel brokenLongsword={brokenLongsword} me={state.me} battle={panelBattle ?? battle} actor={state.me.id} monsterLoreLevel={state.me.skills.monster_lore ?? 0} selected={selected}
               disabled={disabled || currentBattleActionSettings.busy || state.me.requiresStartSpawn} onMode={(mode, selectedAttackId) => {
@@ -1430,13 +1437,13 @@ export function App() {
               </p>
             )}
           </WorldDrawer>}
-      {battleReportIsReady && battleReport && <BattleReport key={battleReport.battleId} result={battleReport} definitions={state?.me.skillDefinitions} units={battle?.units} onReturn={() => {
+      {battleReportIsReady && battleReport && <BattleReport returnsToStory={storyReturnGeneration !== null} initiallyPaused={battleReportOpened.pauseReturn} key={battleReport.battleId} result={battleReport} definitions={state?.me.skillDefinitions} units={battle?.units} onReturn={() => {
         pendingStoryReturn.current=battleReportSceneSnapshot.current;
         battleReportSceneSnapshot.current = null;
         setRenderedLocation("");
         setChatReadyKey(null);
         setBattleReport(null);
-        if (battleReport.storySceneId && state && (state.me.storyPrologue?.stage === STORY_PROGRESS_STAGE.play || garamStep(state.me.storyPrologue))) setStoryEntryGeneration(state.generation);
+        if (storyReturnGeneration !== null) setStoryEntryGeneration(storyReturnGeneration);
         navigatePlayerPage(PLAYER_PAGE_HASH.world);
       }} />}
       <footer role="status">

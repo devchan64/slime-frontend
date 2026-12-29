@@ -54,6 +54,8 @@ for (const currentAutomaticEnabled of [false, true]) for (const currentOwnTurn o
   const currentManualButton = currentRenderedNodes.find(currentRenderNode => currentRenderNode?.type === 'button' && currentRenderNode.props.children === currentButtonLabel);
   assert.equal(currentManualButton.props.disabled, currentAutomaticEnabled || !currentOwnTurn);
  }
+ assert.equal(currentRenderedNodes.includes('battle.terrainHelp'),currentOwnTurn && !currentAutomaticEnabled);
+ assert.equal(currentRenderedNodes.includes('battle.cameraHelp'),!currentOwnTurn || currentAutomaticEnabled);
  assert.ok(currentRenderedNodes.includes(currentAutomaticEnabled?'battle.automaticActiveHelp':'battle.automaticManualHelp'));
 });
 

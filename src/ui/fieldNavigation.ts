@@ -57,6 +57,12 @@ export function reachedGaramDestination(progress: State['me']['storyPrologue'], 
     && currentGaramRegion.cells.some(cell => sameCell(cell, position));
 }
 
+/** 이미 도착했고 서버 도착 명령도 필요 없을 때만 경로 확인을 생략한다. */
+export function canResumeStoryHere(progress: State['me']['storyPrologue'], mapId: string, position: Position) {
+  return reachedGaramDestination(progress, mapId, position)
+    && !shouldConfirmStoryArrival(progress, mapId, position, 0);
+}
+
 export function enteredGaramDestination(before: State['me']['storyPrologue'], after: State['me']['storyPrologue'],
   originMapId: string, origin: Position, destinationMapId: string, destination: Position) {
   return garamStep(before)?.requestId === garamStep(after)?.requestId

@@ -440,3 +440,18 @@ test('추적 중에는 최신 경로 비용을 표시하고 중지 요청 후에
   assert.equal(estimate(false),'남은 경로 2칸 · 예상 2.2 FP · 최대 4');
   assert.equal(estimate(true),undefined);
 });
+
+test('목표와 슬라임이 같은 칸이면 선택한 바로가기만 강조한다', () => {
+  const position = {column:2,row:2};
+  const state = createSelectionFixture([{id:'slime',name:'슬라임',state:'AVAILABLE',position}]);
+  state.map.id = 'quarry';
+  state.me.storyPrologue = {status:'WAIT_EVENT',op:'arrive',requestId:'entry',
+    region:{position:{...position,mapId:state.map.id},label:'배수 통로'}};
+  const pressed = (selected,selectedMonsterId) => collectActionButtons(
+    FieldEventShortcuts({state,selected,selectedMonsterId,select(){}})
+  ).map(button=>button.props['aria-pressed']);
+  assert.deepEqual(pressed(null),[false,false]);
+  assert.deepEqual(pressed(position),[true,false]);
+  assert.deepEqual(pressed(position,'slime'),[false,true]);
+  assert.deepEqual(pressed(position,'gone'),[false,false]);
+});
