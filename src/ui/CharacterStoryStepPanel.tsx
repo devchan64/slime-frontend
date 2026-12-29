@@ -13,7 +13,7 @@ import {STORY_STEP_OPERATION, STORY_PLAYBACK_STATUS} from '../client/story-playb
 
 const COMPLETED = STORY_PLAYBACK_STATUS.completed;
 
-const ROUTE_ACTION = 'route';
+const ROUTE_ACTIONS = new Set(['route', 'walk']);
 const FRAME_SHOWN = 'SHOWN';
 const FINISH_STORY_INSPECTION = 'FINISH_INSPECTION';
 
@@ -162,7 +162,7 @@ export function CharacterStoryStepPanel({onReadLine, commandPending=false, count
   </section>;
   // 길 안내를 마친 뒤에는 기존 목표를 본문에 남기고 서버의 동일한 행동을 확인한다.
   const reachedRoute = !away && !!region && step.op === STORY_STEP_OPERATION.interact &&
-    step.action === ROUTE_ACTION && !!objective;
+    !!step.action && ROUTE_ACTIONS.has(step.action) && !!objective;
   const label = closingStoryScene ? t(finalStoryScene ? 'journal.garamFinishStory' : 'journal.garamNextScene')
     : frame.opening ? t(config.openingAction)
     : returnToRest ? t('journal.returnToRest')

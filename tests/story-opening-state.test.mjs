@@ -1077,6 +1077,11 @@ test('경로 도착 후 이동 목표는 본문에 남고 확인 버튼은 기�
     const node=findStoryNode(panel,n=>n.props?.step?.requestId==='test-route');
     return findStoryNode(node.type(node.props),n=>n.type===StoryScreenPlayer).props;
   };
+  const walked=screen(1,'walk');
+  assert.equal(walked.primaryStoryAction.label,'journal.confirmRouteArrival');
+  assert.equal(walked.primaryStoryAction.id,'walk');
+  assert.match(JSON.stringify(walked.children),/관측 지점까지 이동한다/);
+  assert.equal(screen(2,'walk').primaryStoryAction.label,'journal.storyShowArrival');
   const arrived=screen(1,'route');
   assert.equal(arrived.primaryStoryAction.label,'journal.confirmRouteArrival');
   assert.equal(arrived.primaryStoryAction.id,'route');
