@@ -59,7 +59,7 @@ extendedReedBedSource: assets/tiles/terrain/non-road/wet-soil-ground-v1.png
 extendedStoneSource: assets/tiles/terrain/non-road/rock-ground-v1.png
 cliffWallPatternSource: assets/tiles/terrain/blocked/cliff-rock-face-v1.png
 grassTileImageSource: assets/tiles/terrain/non-road/orchard-grass-v1.png
-dew: assets/tiles/terrain/non-road/orchard-grass-v1.png
+dew: assets/tiles/terrain/non-road/meadow-dew-grass-main.png
 road: assets/tiles/terrain/road/limestone-road-v1.png
 flowers: assets/tiles/terrain/non-road/orchard-grass-v1.png
 fallenOrchardFruitSource: assets/tiles/terrain/non-road/orchard-soil-v1.png

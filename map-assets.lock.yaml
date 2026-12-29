@@ -5,8 +5,8 @@ files:
   source_path: assets/tiles/terrain/blocked/cliff-rock-face-v1.png
   sha256: 3d3ec95162c9eba8341bab748784256cc41f57511341ddc2163aae82a2cb7a1a
 - path: assets/terrain/dew-v1.webp
-  source_path: assets/tiles/terrain/non-road/orchard-grass-v1.png
-  sha256: 35d1c4decda530d9c19cb28fa96c12a30d77004f83ff0c0b7bf30652c1923be1
+  source_path: assets/tiles/terrain/non-road/meadow-dew-grass-main.png
+  sha256: 9d8c99b980b8b5a693449d5c7cdec4fe7763aaa47856eff35f7386edb77e07dc
 - path: assets/terrain/extension-v1/ash-128.webp
   source_path: assets/tiles/terrain/non-road/rock-ground-v1.png
   sha256: 09f354a88d5f22476d0ef339d52c4f13c790c528294dc11b61567f95541cdbe1
