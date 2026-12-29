@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 import {pathToFileURL} from 'node:url';
 import {resolve} from 'node:path';
-const walkingBundleResult = await build({stdin:{contents:'export {companionBattleSheets} from "./src/game/animation/companionBattle"; export {calculateMonsterIdleScale} from "./src/game/animation/actorScale"; export {companionMotion} from "./src/game/story-actors"; export {selectedSourceMetadata} from "./src/game/animation/player-walk-catalog"; export * from "./src/game/animation/walkingActors"; export * from "./src/game/animation/idleActors";',resolveDir:process.cwd()},bundle:true,write:false,format:'esm',platform:'browser',loader:{'.yaml':'text'},define:{'import.meta.url':JSON.stringify(pathToFileURL(resolve('src/game/animation/walkingActors.ts')).href)}});
-const {companionBattleSheets,calculateMonsterIdleScale,companionMotion,selectedSourceMetadata,DEFAULT_HUMAN_WALK_ASSET,updateBoardActorSprite,ACTOR_IDLE_TEXTURES,actorWalkingProfiles} = await import(`data:text/javascript;base64,${Buffer.from(walkingBundleResult.outputFiles[0].text).toString('base64')}`);
+const walkingBundleResult = await build({stdin:{contents:'export {MONSTER_READY_ASSETS} from "./src/game/animation/monsterBattleAssets"; export {companionBattleSheets} from "./src/game/animation/companionBattle"; export {calculateMonsterIdleScale} from "./src/game/animation/actorScale"; export {companionMotion} from "./src/game/story-actors"; export {selectedSourceMetadata} from "./src/game/animation/player-walk-catalog"; export * from "./src/game/animation/walkingActors"; export * from "./src/game/animation/idleActors";',resolveDir:process.cwd()},bundle:true,write:false,format:'esm',platform:'browser',loader:{'.yaml':'text'},define:{'import.meta.url':JSON.stringify(pathToFileURL(resolve('src/game/animation/walkingActors.ts')).href)}});
+const {MONSTER_READY_ASSETS,BOARD_IDLE_ASSETS,boardActorMirror,createActorIdleImage,companionBattleSheets,calculateMonsterIdleScale,companionMotion,selectedSourceMetadata,DEFAULT_HUMAN_WALK_ASSET,updateBoardActorSprite,ACTOR_IDLE_TEXTURES,actorWalkingProfiles} = await import(`data:text/javascript;base64,${Buffer.from(walkingBundleResult.outputFiles[0].text).toString('base64')}`);
 function createCharacterTestImage(actorIdleKindValue = 'human') {
   const characterDataValues = new Map(Object.entries({actorIdleKind:actorIdleKindValue,idlePhaseOffset:0,actorDisplayHeight:80}));
   const registeredSpriteTextures = new Map([...ACTOR_IDLE_TEXTURES,...Object.values(actorWalkingProfiles).map(profile=>profile.sheet)].map(currentSpriteAsset=>[currentSpriteAsset.key,{
@@ -242,5 +242,57 @@ test('가람은 회전 경계에서 좌우로 반전해도 몸통 중심이 같�
     updateBoardActorSprite(currentActorImage,'down_right',{rest:null,movement:667,contact});
     const torsoCenterRatio=(57-3.1)/116;
     assert.ok(Math.abs(currentActorImage.originX-(flipX?1-torsoCenterRatio:torsoCenterRatio))<1e-10);
+  }
+});
+
+test('적 드렌은 재진입과 이동 후에도 본인 야외 시트로 접지하고 카드 준비는 별도로 유지한다',()=>{
+  const id='dren-enemy';
+  const {idle,walk}=companionMotion('dren');
+  const standing=BOARD_IDLE_ASSETS[id];
+  const walking=actorWalkingProfiles[id].sheet;
+  assert.equal(standing.key,idle.sheet.key);
+  assert.equal(walking.key,walk.sheet.key);
+  assert.match(standing.url,/characters\/dren\/animations\/idle\/idle-v1.png$/);
+  assert.match(walking.url,/characters\/dren\/animations\/walk\/walk-v1.png$/);
+  assert.equal(MONSTER_READY_ASSETS[id].key,'ready-dren-enemy');
+  assert.notEqual(standing.key,MONSTER_READY_ASSETS[id].key);
+  assert.ok(ACTOR_IDLE_TEXTURES.includes(standing));
+  assert.equal(boardActorMirror(id,undefined,0),true);
+  for(const [facing,flip] of [['column_positive',false],['row_positive',true]]){
+    const image=createCharacterTestImage(id);
+    image.setFlipX=value=>{image.flipX=value;return image;};
+    image.scene.add={image:()=>image};
+    createActorIdleImage(image.scene,id,{x:0,y:0},80,'down_left',id);
+    assert.equal(image.textureKey,standing.key);
+    assert.equal(image.scaleX,80/idle.bodyHeight);
+    image.flipX=boardActorMirror(id,facing,0);
+    assert.equal(image.flipX,flip);
+    for(const [movement,asset,profile] of [[0,walking,walk],[240,walking,walk],[undefined,standing,idle]]){
+      updateBoardActorSprite(image,'down_left',{rest:null,movement});
+      assert.equal(image.textureKey,asset.key);
+      assert.equal(image.scaleX,80/profile.bodyHeight);
+      const frame=asset.animation.data.frames.find(item=>image.frame.name.endsWith(':'+item.frameId));
+      const x=frame.anchor.x/frame.rect.width;
+      assert.equal(image.originX,flip?1-x:x);
+      assert.equal(image.originY,frame.anchor.y/frame.rect.height);
+    }
+  }
+});
+
+test('드렌 전투판 대기와 걷기는 승인된 6fps 야외 루프와 발 기준점을 유지한다',()=>{
+  const enemy = 'dren-enemy';
+  const sheets = [
+    [BOARD_IDLE_ASSETS[enemy],16,2667,46],
+    [actorWalkingProfiles[enemy].sheet,12,2000,62],
+  ];
+  for (const [sheet,count,duration,mirroredX] of sheets) {
+    const {clips,frames} = sheet.animation.data;
+    assert.equal(clips[0].frames.length,count);
+    assert.equal(clips[0].frames.reduce((sum,step)=>sum+step.durationMs,0),duration);
+    assert.equal(clips[0].loop,true);
+    for (const frame of frames) {
+      assert.equal(frame.rect.width-frame.anchor.x,mirroredX);
+      assert.equal(frame.anchor.y,254);
+    }
   }
 });

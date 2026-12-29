@@ -9,7 +9,7 @@ import type Phaser from "phaser";
 import { type Direction } from "./cellAnimation";
 import { playActorSpriteFrame, selectActorSpriteAction, type ActorSpriteSheet } from "@slime/engine/actor/actorSpriteEngine";
 import type { RestPlaybackSample } from "./fieldRestAnimation";
-import { BOARD_IDLE_ASSETS, registeredBoardAssets, updateActorIdleFrame, updateActorRestPlayback, type IdleActorKind } from "./idleActors";
+import { BOARD_IDLE_ASSETS, BOARD_WALK_ASSETS, updateActorIdleFrame, updateActorRestPlayback, type IdleActorKind } from "./idleActors";
 import {usesHumanRestSheet} from '../../client/actorContract';
 import {ACTOR_CLIP_ACTION} from './clipContract';
 
@@ -27,8 +27,8 @@ const sampleGaramWalk = createGaramWalkSampler(DEFAULT_HUMAN_WALK_ASSET.animatio
 export const actorWalkingProfiles: Partial<Record<IdleActorKind, {
   sheet: ActorSpriteSheet & {url:string}; direction: Direction; height: number;
 }>> = {
-  ...Object.fromEntries(Object.entries(registeredBoardAssets('walk')).map(([currentActorId,currentActorSheet])=>[
-    currentActorId,{sheet:currentActorSheet,direction:currentActorSheet.animation.data.clips[0].direction,height:monsterReferenceHeight(currentActorId,'walk',currentActorSheet.animation.data.frames[0].rect.height)},
+  ...Object.fromEntries(Object.entries(BOARD_WALK_ASSETS).map(([currentActorId,currentActorSheet])=>[
+    currentActorId,{sheet:currentActorSheet,direction:currentActorSheet.animation.data.clips[0].direction,height:currentActorSheet.bodyHeight ?? monsterReferenceHeight(currentActorId,'walk',currentActorSheet.animation.data.frames[0].rect.height)},
   ])),
   human: {sheet: DEFAULT_HUMAN_WALK_ASSET, direction: DEFAULT_HUMAN_WALK_ASSET.animation.data.clips[0].direction, height: WALKING_REFERENCE_BODY_HEIGHT},
 };

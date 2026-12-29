@@ -1,3 +1,5 @@
+import {companionMotion} from '../story-actors';
+import {resolveActorArtworkDirection, resolveActorSpriteMirror, type WorldFacing} from './facing';
 import {selectedSheetMetadata as restingActorMetadata, selectedSourceMetadata as actorRestSourceMetadata, selectedSheetUrl as restSheetUrl} from './player-rest-catalog';
 import {selectedSheetMetadata as standingActorMetadata, selectedSourceMetadata as actorIdleSourceMetadata, selectedSheetUrl as idleSheetUrl} from './player-idle-catalog';
 import {registeredMonsterSheets,registeredFieldUrls} from './monster-field-catalog';
@@ -24,7 +26,14 @@ export const DEFAULT_IDLE_DIRECTION_ASSETS = {
   down_right: DEFAULT_HUMAN_IDLE_ASSET,
 } as const;
 
-type BoardSpriteAsset = {key:string;url:string;animation:ReturnType<typeof createBoardActorAnimation>};
+type BoardDirection = typeof FIELD_ACTOR_DIRECTION.left | typeof FIELD_ACTOR_DIRECTION.right;
+type BoardSpriteAsset = {
+  key: string;
+  url: string;
+  animation: ReturnType<typeof createBoardActorAnimation>;
+  bodyHeight?: number;
+  sourceDirection?: BoardDirection;
+};
 export function registeredBoardAssets(selectedActionName:'idle'|'walk'):Record<string,BoardSpriteAsset>{
   return Object.fromEntries(registeredMonsterSheets.filter(currentSheetRecord=>currentSheetRecord.action===selectedActionName)
     .map(currentSheetRecord=>[currentSheetRecord.id,{
@@ -36,8 +45,35 @@ export const ACTOR_IDLE_ASSETS:Record<string,BoardSpriteAsset> = {
   "human-rest": { key: "resting-human", url: restSheetUrl, animation: createBoardActorAnimation(restingActorMetadata) },
   "human": DEFAULT_IDLE_DIRECTION_ASSETS.down_right,
 } as const;
-// 전투 전용 액터는 전용 대기가 생길 때까지 준비 시트의 원래 재생 시간을 유지한다.
+// 판 위에서만 동일 인물의 야외 시트를 공유한다. 액션 카드와 전투 판정은 적 ID를 유지한다.
+const ENEMY_FIELD_ACTORS = new Map([['dren-enemy', 'dren']]);
+
 export const BOARD_IDLE_ASSETS = {...ACTOR_IDLE_ASSETS};
+export const BOARD_WALK_ASSETS = registeredBoardAssets(ACTOR_CLIP_ACTION.walk);
+
+for (const [enemyId, actorId] of ENEMY_FIELD_ACTORS) {
+  if (!Object.hasOwn(MONSTER_READY_ASSETS, enemyId) || Object.hasOwn(BOARD_IDLE_ASSETS, enemyId)) continue;
+  const actions = companionMotion(actorId);
+  if (!actions?.walk) continue;
+  const direction = actions.idle.clip.direction;
+  if (direction !== actions.walk.clip.direction ||
+      (direction !== FIELD_ACTOR_DIRECTION.left && direction !== FIELD_ACTOR_DIRECTION.right)) continue;
+  for (const [target, action] of [[BOARD_IDLE_ASSETS, actions.idle], [BOARD_WALK_ASSETS, actions.walk]] as const) {
+    const {key, animation, url} = action.sheet;
+    target[enemyId] = {key, animation, url: url(), bodyHeight: action.bodyHeight, sourceDirection: direction};
+  }
+}
+
+// 야외 원본이 오른쪽 사선일 때만 기본 적 방향에 맞춰 한 번 반전한다.
+export function boardActorMirror(kind: string, facing: WorldFacing | undefined,
+  rotation: Parameters<typeof resolveActorSpriteMirror>[1], companionDirection?: BoardDirection) {
+  const fieldDirection = BOARD_IDLE_ASSETS[kind]?.sourceDirection;
+  if (facing === undefined && fieldDirection) return fieldDirection === FIELD_ACTOR_DIRECTION.right;
+  const direction = companionDirection ?? fieldDirection ?? resolveActorArtworkDirection(kind);
+  return resolveActorSpriteMirror(facing, rotation, direction, usesHumanRestSheet(kind));
+}
+
+// 야외 원본이 없는 나머지 전투 전용 배우는 첫 화면 로딩을 유지한다.
 for (const [id, ready] of Object.entries(MONSTER_READY_ASSETS)) {
   if (Object.hasOwn(BOARD_IDLE_ASSETS, id)) continue;
   const data = ready.animation.data;
@@ -81,7 +117,9 @@ export function createActorIdleImage(actorRenderScene: Phaser.Scene, actorIdleKi
     ? actorDisplayHeight / DEFAULT_IDLE_BODY_HEIGHT
     : actorIdleKind === ACTOR_APPEARANCE_ID.restingHuman
       ? actorDisplayHeight / REST_REFERENCE_BODY_HEIGHT
-      : calculateMonsterIdleScale(actorDisplayHeight, initialIdleFrame.rect.height, actorIdleKind);
+      : actorIdleAsset.bodyHeight !== undefined
+        ? actorDisplayHeight / actorIdleAsset.bodyHeight
+        : calculateMonsterIdleScale(actorDisplayHeight, initialIdleFrame.rect.height, actorIdleKind);
   const actorRenderImage = createBattleActorImage(
     actorRenderScene, actorWorldPosition.x, actorWorldPosition.y, actorIdleAsset.key, {scale: idleDisplayScale},
   )
