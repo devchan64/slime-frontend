@@ -110,14 +110,14 @@ files:
   source_path: assets/tiles/terrain/non-road/sand-ground-v1.png
   sha256: 3ffe6179ec7eec62c58ee141c9db54c8662763165e1bf0218716f7170025b59d
 - path: assets/terrain/golden-grain-field-v1.png
-  source_path: assets/tiles/terrain/non-road/orchard-grass-v1.png
-  sha256: 35d1c4decda530d9c19cb28fa96c12a30d77004f83ff0c0b7bf30652c1923be1
+  source_path: assets/tiles/terrain/non-road/golden-grain-field-main.png
+  sha256: e80edece3ecda5319ff2f77a8055afa13624c74f401501f62bb7ff6064bcf6f9
 - path: assets/terrain/tilled-furrows-v1.png
-  source_path: assets/tiles/terrain/non-road/orchard-soil-v1.png
-  sha256: dd2ab7b120d9abfea5c74fb3536b0591cd1cf03caf6bd4675220870e43b75c74
+  source_path: assets/tiles/terrain/non-road/tilled-furrows-main.png
+  sha256: 76eaa692588da85e226f26cfe0d8605b6e342ea6ba8a8fb77eb9607da3d2c7cb
 - path: assets/terrain/farm-embankment-v1.png
-  source_path: assets/tiles/terrain/non-road/orchard-soil-v1.png
-  sha256: dd2ab7b120d9abfea5c74fb3536b0591cd1cf03caf6bd4675220870e43b75c74
+  source_path: assets/tiles/terrain/non-road/field-flower-grass-main.png
+  sha256: d8f1a6f5c6d137a6831eb70f3ca9b66733e41284011c022a60857ce621149ca6
 - path: assets/terrain/fallen-orchard-fruit-v1.png
   source_path: assets/tiles/terrain/non-road/orchard-soil-v1.png
   sha256: dd2ab7b120d9abfea5c74fb3536b0591cd1cf03caf6bd4675220870e43b75c74

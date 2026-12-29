@@ -24,9 +24,9 @@ fracturedBedrockTileSource: assets/tiles/terrain/non-road/rock-ground-v1.png
 uplandRockGrassSource: assets/tiles/terrain/non-road/orchard-grass-soil-v1.png
 uplandGrassEarthSource: assets/tiles/terrain/non-road/orchard-grass-soil-v1.png
 windSweptGrassSource: assets/tiles/terrain/non-road/orchard-grass-v1.png
-farmEmbankmentTileSource: assets/tiles/terrain/non-road/orchard-soil-v1.png
-tilledFurrowTileSource: assets/tiles/terrain/non-road/orchard-soil-v1.png
-grainFieldTileSource: assets/tiles/terrain/non-road/orchard-grass-v1.png
+farmEmbankmentTileSource: assets/tiles/terrain/non-road/field-flower-grass-main.png
+tilledFurrowTileSource: assets/tiles/terrain/non-road/tilled-furrows-main.png
+grainFieldTileSource: assets/tiles/terrain/non-road/golden-grain-field-main.png
 stonewarmPebbleGroundSource: assets/tiles/terrain/non-road/sand-ground-v1.png
 stonewarmExposedGroundSource: assets/tiles/terrain/non-road/rock-ground-v1.png
 stonewarmGranitePavingSource: assets/tiles/terrain/road/granite-slab-road-v1.png
