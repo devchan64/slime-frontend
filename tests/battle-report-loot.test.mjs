@@ -135,3 +135,10 @@ test('최근 전투의 공격자가 현재 캐릭터와 일치할 때만 이름�
   assert.doesNotMatch(render('companion'),/가람검수일|companion/);
   assert.doesNotMatch(render(undefined),/가람검수일/);
 });
+
+test('최근 전투는 승패를 유지하고 재화의 실제 변동만 표시한다',()=>{
+  const summary=coins=>text(RecentBattleResult({result:{result:'WIN',coins}}).props.children[0]);
+  assert.match(summary(0),/battle.resultWin/);
+  assert.doesNotMatch(summary(0),/0P|app.resultSummary/);
+  assert.match(summary(3),/\+3P/);
+});

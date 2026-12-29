@@ -114,9 +114,12 @@ export function RecentBattleResult({result, definitions, player}: {result: Store
     : (result.materials ?? []).reduce((sum, item) => sum + item.quantity, 0);
   const lost = (result.lostMaterials ?? []).reduce((sum, item) => sum + item.quantity, 0);
   return <details class="recent-battle-result">
-    <summary>{t('app.recentBattle')} · {t('app.resultSummary', {result:outcome, coins:result.coins})}
-      {received > 0 && <span> · {t('battle.recentLoot', {count:received})}</span>}
-      {lost > 0 && <span class="is-warning"> · {t('battle.recentLost', {count:lost})}</span>}
+    <summary>
+      <strong>{t('app.recentBattle')}</strong>
+      <span class="recent-outcome" data-win={result.result === BATTLE_WIN}>{outcome}</span>
+      {!!result.coins && <span class="recent-coins">{result.coins > 0 ? '+' : ''}{result.coins}P</span>}
+      {received > 0 && <span>{t('battle.recentLoot', {count:received})}</span>}
+      {lost > 0 && <span class="is-warning">{t('battle.recentLost', {count:lost})}</span>}
     </summary>
     <div class="battle-report-body">
       <FinalHit hit={result.finalAction} definitions={definitions} player={player}/>
