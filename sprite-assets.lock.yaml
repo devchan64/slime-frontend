@@ -2010,10 +2010,10 @@ files:
   sha256: ee80f17ee3e14020da25de9f4caa860e04e4c37dccfbb6b63de2ac2f248ebed0
 - path: assets/characters/dren/animations/idle/idle-v1.png
   source_path: assets/characters/dren/animations/idle/idle-v1.png
-  sha256: cef7826348dc59836c41839630ab3e5deb237df70acd45b1fbaa1b4b32e926ec
+  sha256: d6f4f7b90e89bc0de504f999c53246ca7962f66cb3a3c65013c325a00bb59570
 - path: assets/characters/dren/animations/idle/idle-v1.animation.json
   source_path: assets/characters/dren/animations/idle/idle-v1.animation.json
-  sha256: d2a06998a4fcfb48ab774d3e4b2de5060c41100c0742088ac520c02f1009f56f
+  sha256: 66cc296c31415c036316f39ec089e21de5a1b41d5c0264732421a5baf2653988
 - path: assets/characters/dren/animations/walk/walk-v1.png
   source_path: assets/characters/dren/animations/walk/walk-v1.png
   sha256: 16bfe944d29196fec82721aebc3188348ae03f3a71745106803e53e845cfd44a
