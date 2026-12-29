@@ -1,6 +1,6 @@
 import {registeredMonsterSources} from '../animation/monster-source-catalog';
 import type Phaser from "phaser";
-import {drawMonsterFieldShadow,resolveMonsterFieldShadow, type MonsterFieldShadow} from "../../../packages/field-renderer/field-renderer.mjs";
+import {drawMonsterFieldShadow,resolveAirShadowSettings,resolveMonsterFieldShadow, type MonsterFieldShadow} from "../../../packages/field-renderer/field-renderer.mjs";
 
 // 등록본과 기존 시트는 animationId가 같을 수 있어 실제 선택된 PNG URL로 출처를 연결한다.
 const images = import.meta.glob<string>([
@@ -24,11 +24,16 @@ for (const [path,source] of Object.entries(currentFieldSources)) {
   profiles.set(new URL(image,import.meta.url).href,source);
 }
 
+// 동작별 전투 시트에 별도 설정이 없을 때 같은 종의 대기 시트를 기준으로 삼는다.
+export function airShadowForIdleSheet(url:string) {
+  return resolveAirShadowSettings(profiles.get(url)?.fieldShadow);
+}
+
 export function attachMonsterShadow(graphics:Phaser.GameObjects.Graphics, image:Phaser.GameObjects.Image,
-  url:string, x:number, y:number, height:number) {
+  url:string, x:number, y:number, height:number, outdoor:boolean) {
   const source=profiles.get(url);
-  if (!source) return false;
-  image.setScale(height/source.referenceBodyHeight);
+  if (!source || (!outdoor && !airShadowForIdleSheet(url))) return false;
+  if (outdoor) image.setScale(height/source.referenceBodyHeight);
   drawMonsterFieldShadow(graphics,{x,y},source.fieldShadow,height);
   return true;
 }

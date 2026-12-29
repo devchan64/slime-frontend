@@ -240,7 +240,8 @@ export class BattleActionPresentation {
           const scale=selection.sheet.key===HUMAN_READY_ASSET.key?battleSheetScale(currentActorObject.displayHeight,HUMAN_READY_BODY_HEIGHT):calculateBattleActorSheetScale({actorKind:currentActorObject.sheetId,action:selection.action,version:selection.sheet.animation.data.version,bodyHeight:currentActorObject.displayHeight,baseScale:currentActorImage.getData('battleBaseScale'),playerAttackBodyHeight:humanAttackHeight(selection.sheet.key)});
           const currentShadowActorKind=currentActorObject.sheetId;
           const url=selection.sheet.key===HUMAN_READY_ASSET.key?HUMAN_READY_ASSET.url:selection.action===ACTOR_CLIP_ACTION.attack&&currentActorObject.actorKind!==ACTOR_APPEARANCE_ID.human?MONSTER_ATTACK_ASSETS[currentShadowActorKind]?.url():selection.action===ACTOR_CLIP_ACTION.hurt?MONSTER_HURT_ASSETS[currentShadowActorKind]?.url():MONSTER_READY_ASSETS[currentShadowActorKind]?.url() ?? BOARD_IDLE_ASSETS[currentActorObject.actorKind].url;
-          return {scale,shadow:resolveBattleSpriteShadow(url ?? BOARD_IDLE_ASSETS[currentActorObject.actorKind].url)};
+          const idleUrl=BOARD_IDLE_ASSETS[currentActorObject.actorKind].url;
+          return {scale,shadow:resolveBattleSpriteShadow(url ?? idleUrl,idleUrl)};
         }});
       }
       const currentTargetActor=currentExecution.actorObjects[currentExecution.actorObjects.length-1];

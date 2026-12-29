@@ -40,7 +40,7 @@ export function drawActor(g: Phaser.GameObjects.Graphics, x: number, y: number,
   if (!actorStableIdentifier) throw new Error("개체 대기 ID가 누락되었습니다.");
   const image = createActorIdleImage(g.scene, selectedIdleKind, {x, y}, height, actorScreenDirection, actorStableIdentifier)
     .setDepth(g.depth + SPRITE_DEPTH_OFFSET);
-  if (kind !== ACTOR_APPEARANCE_ID.human && !(outdoor && attachMonsterShadow(g,image,BOARD_IDLE_ASSETS[selectedIdleKind].url,x,y,height)))
+  if (kind !== ACTOR_APPEARANCE_ID.human && !attachMonsterShadow(g,image,BOARD_IDLE_ASSETS[selectedIdleKind].url,x,y,height,outdoor))
     drawFieldActorContactShadow(g,{x,y},ACTOR_CONTACT_SHADOW_CONTRACT.profile);
   return { height, image };
 }

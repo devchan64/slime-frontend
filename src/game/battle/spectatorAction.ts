@@ -136,7 +136,7 @@ export function createSpectatorRenderer(context:CanvasRenderingContext2D,mapId:s
         const {rect,anchor,frameId}=sampleActorSpriteFrame(sheet,time+offset);
         const scale=person.scale(action,data.version,rect.height)*layout.scale;
         const image=imageFor(person.sheets[action]!);
-        const shadow=resolveBattleSpriteShadow(image.src);
+        const shadow=resolveBattleSpriteShadow(image.src,BOARD_IDLE_ASSETS[person.actorKind].url);
         bodyHeight=person.bodyHeight*layout.scale;
         context.save();
         context.translate(x,ground);
