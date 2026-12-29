@@ -13,7 +13,7 @@ import {STORY_STEP_OPERATION, STORY_PLAYBACK_STATUS} from '../client/story-playb
 
 const COMPLETED = STORY_PLAYBACK_STATUS.completed;
 
-const ROUTE_ACTIONS = new Set(['route', 'walk']);
+const ROUTE_ACTIONS = new Set(['route', 'walk', 'arrival']);
 const FRAME_SHOWN = 'SHOWN';
 const FINISH_STORY_INSPECTION = 'FINISH_INSPECTION';
 
