@@ -15,6 +15,7 @@ const WAYPOINT_RING_CENTER = {x:0.5,y:0.62};
 const WAYPOINT_GUIDE_SOURCE = currentWaypointSource;
 const WAYPOINT_GUIDE_TEXTURE = 'waypoint-guide-v1';
 const WAYPOINT_GUIDE_ANIMATION = 'waypoint-guide-loop-v1';
+const GUARD_OBSTACLE = 'guardObstacle';
 const WAYPOINT_GUIDE_STYLE = {size:90,lift:0,labelY:waypointLabelBottom,depth:100,frameRate:6};
 const WAYPOINT_DESTINATION_NAMES: Record<string,string> = {meadow:'이슬 초원',grove:'푸른 숲','mist-lake':'안개 호수','wind-hills':'바람 구릉'};
 
@@ -37,10 +38,16 @@ export function prepareWaypointGuideAnimation(currentGameScene:Phaser.Scene){
  if(!currentGameScene.anims.exists(WAYPOINT_GUIDE_ANIMATION))currentGameScene.anims.create({key:WAYPOINT_GUIDE_ANIMATION,frames:currentWaypointMetadata.frames.map((_,currentFrameIndex)=>({key:WAYPOINT_GUIDE_TEXTURE,frame:'guide-'+currentFrameIndex})),frameRate:WAYPOINT_GUIDE_STYLE.frameRate,repeat:-1});
 }
 
-export function drawWaypoint(currentGameScene:Phaser.Scene,currentWaypointRecord:Waypoint,currentScreenColumn:number,currentScreenRow:number){
+export function drawWaypoint(currentGameScene:Phaser.Scene,currentWaypointRecord:Waypoint,currentScreenColumn:number,currentScreenRow:number,
+ guardBounds?:Phaser.Geom.Rectangle){
  const currentDestinationName=currentWaypointRecord.targetName??WAYPOINT_DESTINATION_NAMES[currentWaypointRecord.target];
  if(!currentDestinationName)throw Error('웨이포인트 목적지 이름이 없습니다: '+currentWaypointRecord.target);
- return drawWaypointMarker(currentGameScene,currentDestinationName,currentScreenColumn,currentScreenRow,'exit');
+ const marker = drawWaypointMarker(currentGameScene,currentDestinationName,currentScreenColumn,currentScreenRow,EXIT_LABEL_KIND);
+ // 지도 회전 시 표지와 함께 다시 만드는 월드 좌표다. 바닥 고리의 위치는 유지한다.
+ if (guardBounds) marker.setData(GUARD_OBSTACLE, {
+  x:guardBounds.centerX, halfWidth:guardBounds.width/2, top:guardBounds.top, bottom:guardBounds.bottom,
+ } satisfies ExitObstacle);
+ return marker;
 }
 
 /** 입구와 맵 이동 지점에서 동일한 애니메이션과 라벨을 사용한다. */
@@ -76,7 +83,9 @@ export function updateExitLabels(scene: Phaser.Scene, playerId: string, party: r
   const ring = gate.getData('exitRing') as Phaser.GameObjects.Sprite;
   const onRing = player && Math.hypot(player.x - gate.x, player.y - gate.y) < ring.displayWidth / 2;
   ring.setAlpha(onRing ? FIELD_OCCLUSION_ALPHA : 1);
-  const position = placeExitLabel(gate, player, label, view, camera.zoom / scene.scale.displayScale.x, party);
+  const guard = gate.getData(GUARD_OBSTACLE) as ExitObstacle | undefined;
+  const position = placeExitLabel(gate, player, label, view, camera.zoom / scene.scale.displayScale.x,
+   guard ? [...party, guard] : party);
   label.setPosition(position.x, position.y).setScale(position.scale);
  }
 }

@@ -72,6 +72,24 @@ test('최대 확대에서 머리 위와 발 아래 공간이 없어도 연결점
   }
 });
 
+test('도시 출구 명패는 경비센터 지붕과 동행자를 함께 피하고 진입 고리는 옮기지 않는다',()=>{
+  const gate={x:320,y:360};
+  const view={left:0,top:0,right:640,bottom:480};
+  const sign={width:92,height:24};
+  const party={x:320,halfWidth:22,top:280,bottom:360};
+  for(const zoom of [0.62,0.83,1,1.5])for(const offset of [-80,0,80]){
+    const guard={x:gate.x+offset,halfWidth:80,top:170,bottom:324};
+    const boxes=[party,guard];
+    const p=placeExitLabel(gate,gate,sign,view,zoom,boxes);
+    const x=gate.x+p.x,y=gate.y+p.y,w=sign.width*p.scale/2,h=sign.height*p.scale/2;
+    assert.ok(x-w>=view.left && x+w<=view.right && y-h>=view.top && y+h<=view.bottom);
+    for(const box of boxes){
+      assert.ok(Math.abs(x-box.x)>=w+box.halfWidth || y+h<=box.top || y-h>=box.bottom);
+    }
+    assert.deepEqual(gate,{x:320,y:360});
+  }
+});
+
 test('출구에 접근하고 되돌아갈 때 동행자와 이름표를 함께 피한다',()=>{
   const gate={x:150,y:200};
   const sign={width:84,height:24};

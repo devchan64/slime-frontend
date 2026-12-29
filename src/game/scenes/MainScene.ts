@@ -1636,16 +1636,19 @@ export class MainScene extends Phaser.Scene {
       this.hideForStory(currentMarkerGraphic);
       this.personalMarkerGraphics.push({graphic:currentMarkerGraphic,expiresAt:currentMarkerRecord.expiresAt});
     }
+    const guardBounds = new Map<string, Phaser.Geom.Rectangle>();
     for (const currentGuardRecord of currentGameState.map.guardCenters ?? []) {
       if (currentGameState.map.safeTown) continue;
       const currentGuardPlacement = resolveGuardDisplayPlacement(currentGuardRecord.position,currentGameState.map);
-      const currentGuardPosition = currentGuardPlacement.position;
-      if (!currentGameState.map.safeTown) applyTerrainAmbientTint(drawGuardCenterSprite(this,currentGuardRecord.cityId,projectGuardDisplayCenter(currentGuardPlacement,this.project))
-        .setDepth(this.depth(currentGuardPosition) + TERRAIN_DEPTH.overlay),currentGameState.map);
+      const center = projectGuardDisplayCenter(currentGuardPlacement, this.project);
+      const guard = drawGuardCenterSprite(this, currentGuardRecord.cityId, center)
+        .setDepth(this.depth(currentGuardPlacement.position) + TERRAIN_DEPTH.overlay);
+      applyTerrainAmbientTint(guard, currentGameState.map);
+      guardBounds.set(currentGuardRecord.connectionId, guard.getBounds());
     }
     for (const gate of currentGameState.map.connections) {
       const p = this.project(gate);
-      this.hideForStory(drawWaypoint(this, gate, p.x, p.y).setDepth(this.annotationDepth()));
+      this.hideForStory(drawWaypoint(this, gate, p.x, p.y, guardBounds.get(gate.id)).setDepth(this.annotationDepth()));
     }
   }
 
