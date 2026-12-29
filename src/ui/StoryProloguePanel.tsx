@@ -1,3 +1,4 @@
+import type {ComponentChildren} from 'preact';
 import {FieldStoryReader} from './FieldStoryReader';
 import {ConfirmationButton} from './ConfirmationButton';
 import {OpeningImage} from './OpeningImage';
@@ -24,6 +25,24 @@ import {useTranslation} from '../i18n';
 import {storyDestinationRoute, storyDestinationRegion} from './fieldNavigation';
 import {storyRouteSummary} from './terrainMovementCost';
 import {CONTINUE_STORY_ACTION, BEGIN_ENCOUNTER_ACTION, PENDING_ARRIVAL_REWARD, STORY_STEP_OPERATION, STORY_PLAYBACK_STATUS, STORY_PROGRESS_STAGE, STORY_REQUIREMENT_KIND, STORY_REGION_TRIGGER, STORY_BATTLE_RESULT} from '../client/story-playback.mjs';
+// 대본 종류에 따라 내용만 전달하고 조작·삽화·대사의 배치는 공용 재생기에 맡긴다.
+function renderStoryReader({chapter,number,title,resources,content,readingKey,showHeader=true}:{
+  chapter:ComponentChildren; number:ComponentChildren; title:ComponentChildren;
+  resources:ComponentChildren; content:ComponentChildren; readingKey?:string;
+  showHeader?:boolean;
+}) {
+  return <section class="story-scene garam-reader" aria-live="polite">
+    {showHeader && <div class="story-scene-header">
+      <div class="story-scene-heading">
+        <small>{chapter}</small>
+        <h3>{number && <span class="garam-number">{number} </span>}{title}</h3>
+      </div>
+      <div class="story-resources">{resources}</div>
+    </div>}
+    <div class="garam-content" key={readingKey}>{content}</div>
+  </section>;
+}
+
 const FIRST_GARAM_SCENE = 'CS-GARAM-SC0001';
 const CARGO_IMAGE_LABEL = 'cargoImage';
 const FIXED_COMPANION_RAON = 'raon';
@@ -317,54 +336,35 @@ export function StoryProloguePanel({brokenLongsword, openEscortCards, openBattle
         <ul>{step.traceSamples.map(sample=><li key={sample}>{sample}</li>)}</ul>
       </details>}
     </>;
-    if (step.characterStory && !step.traceTravel) {
-      const hero=protagonistName(currentPlayerData,locale,t('common.heroName'));
-      const readingKey=JSON.stringify([currentPlayerData.id,step.characterStory,step.sceneId,step.requestId,step.status]);
-      return <section class="field-reader" key={readingKey}>
-        <div class="field-script-heading">
-          <small>{hero} · {step.traceChapter}</small>
-          <h3>{step.sceneId} · {currentSceneProgress?.title}</h3>
-          <details><summary>{t('journal.traceRecord')} · {step.tracePlace}</summary>{record}</details>
-        </div>
+    const hero=step.characterStory ? protagonistName(currentPlayerData,locale,t('common.heroName')) : t('app.trace');
+    const readingKey=JSON.stringify([currentPlayerData.id,step.characterStory,step.sceneId,step.requestId,step.status]);
+    return renderStoryReader({
+      readingKey, chapter:<>{hero} · {step.traceChapter}</>, number:step.sceneId, title:currentSceneProgress?.title,
+      resources:<details><summary>{t('journal.traceRecord')}{step.tracePlace && <> · {step.tracePlace}</>}</summary>{record}</details>,
+      content:<>
+        {step.traceReview && <p role="status">{t('journal.traceReview')}</p>}
         {step.traceTrap && <p role="status">{step.traceTrap}</p>}
         {recoveryPanel}
-        <FieldStoryReader key={readingKey} readingKey={readingKey} step={step} hero={hero}
+        {step.traceTravel ? <>
+          {traceMapChange && <p role="status">
+            <strong>{currentFieldMap.nameTranslations?.[locale] ?? currentFieldMap.name} → {traceDestination}</strong>
+            <br/>{t('journal.traceExitGuide')}
+          </p>}
+          <button disabled={sceneActionsDisabled} onClick={resumeFieldMovement}>
+            {traceMapChange ? t('journal.traceDirections', {place:traceDestination}) : <>{t('journal.storyShowArrival')} · {step.tracePlace}</>}
+          </button>
+          {step.status===STORY_PLAYBACK_STATUS.completed && <p>{t('journal.completed')}</p>}
+        </> : <FieldStoryReader readingKey={readingKey} step={step} hero={hero}
           mapId={currentFieldMap.id} mapName={currentFieldMap.name ?? step.tracePlace ?? hero}
           disabled={sceneActionsDisabled} submit={submitSceneAction}
-          playback={scenePlayback.current} bookmark={storyReadingBookmark}/>
+          playback={scenePlayback.current} bookmark={storyReadingBookmark}/>}
+        {step.traceReplayTravel && <p>{t('journal.traceReplayTravel')}</p>}
+        {step.traceReplayAction && <ConfirmationButton disabled={sceneActionsDisabled}
+          label={t('journal.traceReplayStart')} description={t('journal.traceReplayConfirm')}
+          onConfirm={() => void submitSceneAction(step.traceReplayAction!)}/>}
         {currentStoryError && <p role="alert">{noticeText(currentStoryError,locale,t)}</p>}
-      </section>;
-    }
-    return <section key={step.sceneId} class="story-scene" aria-live="polite">
-      <div class="story-scene-heading">
-        <small>{step.characterStory ? currentPlayerData.protagonistNames?.[locale] : t('app.trace')} · {step.traceChapter}</small>
-        <h3>{step.sceneId} · {currentSceneProgress?.title}</h3>
-      </div>
-      {step.traceReview && <p role="status">{t('journal.traceReview')}</p>}
-      {record}
-      {step.traceTrap && <p role="status">{step.traceTrap}</p>}
-      {traceMapChange && <p role="status">
-        <strong>{currentFieldMap.nameTranslations?.[locale] ?? currentFieldMap.name} → {traceDestination}</strong>
-        <br/>{t('journal.traceExitGuide')}
-      </p>}
-      {step.traceTravel && <button disabled={sceneActionsDisabled} onClick={resumeFieldMovement}>
-        {traceMapChange ? t('journal.traceDirections', {place:traceDestination}) : <>{t('journal.storyShowArrival')} · {step.tracePlace}</>}
-      </button>}
-      {!step.traceTravel && step.traceLines.map((line,index)=><p key={index} style={{lineHeight:1.7}}>
-        {line.actor && <strong>{line.actor}　</strong>}{line.text}</p>)}
-      {recoveryPanel}
-      {!step.traceTravel && step.traceQuestion && <p><strong>{step.traceQuestion}</strong></p>}
-      {!step.traceTravel && step.options?.map(option=><button key={option.id} disabled={sceneActionsDisabled}
-        onClick={()=>void submitSceneAction(option.id)}>{option.label}</button>)}
-      {!step.traceTravel && step.action && <button disabled={sceneActionsDisabled}
-        onClick={()=>void submitSceneAction(step.action!)}>{step.traceAction ?? t('journal.traceAdvance')}</button>}
-      {step.status===STORY_PLAYBACK_STATUS.completed && <p>{t('journal.completed')}</p>}
-      {step.traceReplayTravel && <p>{t('journal.traceReplayTravel')}</p>}
-      {step.traceReplayAction && <ConfirmationButton disabled={sceneActionsDisabled}
-        label={t('journal.traceReplayStart')} description={t('journal.traceReplayConfirm')}
-        onConfirm={() => void submitSceneAction(step.traceReplayAction!)}/>}
-      {currentStoryError && <p role="alert">{noticeText(currentStoryError,locale,t)}</p>}
-    </section>;
+      </>,
+    });
   }
   const currentSceneNumber = step?.sceneId?.match(/^CS-GARAM-SC(\d{4})$/)?.[1].replace(/^0{1,2}(?=\d{2})/, '');
   const battleRestActive = currentPlayerData.fieldRest?.active === true;
@@ -382,13 +382,12 @@ export function StoryProloguePanel({brokenLongsword, openEscortCards, openBattle
         onClick={openBattleGrowth}>{t('journal.storyGrow')}</button>}
       {needsRecovery && <p role="status">{recoveryGuide(currentPlayerData,t)}</p>}
   </div>;
-  return <section class={step ? 'story-scene garam-reader' : 'story-scene'} aria-live="polite">
-    {step?.op !== SHOW_FRAME_OPERATION && <div class="story-scene-header">
-      <div class="story-scene-heading">
-        <small>{currentPlayerData.worldSeries?.progress && currentPlayerData.worldSeries.progress.number > 1 ? t('player.storyNumber', {number:currentPlayerData.worldSeries.progress.number}) : t('journal.storyChapter')}</small>
-        <h3>{currentSceneNumber && <span class="garam-number">1-{currentSceneNumber} </span>}{currentSceneProgress?.title ?? (!step || step.sceneId === FIRST_GARAM_SCENE ? t('journal.sceneTitle') : step.region?.label)}</h3>
-      </div>
-      <div class="story-resources">
+  return renderStoryReader({
+    readingKey:step?.requestId ?? step?.status, showHeader:step?.op !== SHOW_FRAME_OPERATION,
+    chapter:currentPlayerData.worldSeries?.progress && currentPlayerData.worldSeries.progress.number > 1 ? t('player.storyNumber', {number:currentPlayerData.worldSeries.progress.number}) : t('journal.storyChapter'),
+    number:currentSceneNumber && `1-${currentSceneNumber}`,
+    title:currentSceneProgress?.title ?? (!step || step.sceneId === FIRST_GARAM_SCENE ? t('journal.sceneTitle') : step.region?.label),
+    resources:<>
         {pendingRewardSection && <details>
           <summary>{t('journal.pendingRewardCount',{count:currentPendingRewards.length})}</summary>
           {pendingRewardSection}
@@ -427,9 +426,8 @@ export function StoryProloguePanel({brokenLongsword, openEscortCards, openBattle
           {currentSceneProgress.readLines.map(([speaker,line], index) => <p key={index}>{storySpeakerLabel(speaker, protagonistName(currentPlayerData, locale, t('common.heroName')))} {line}</p>)}
         </details>}
         <button class="secondary compact" disabled={storyCommandPending} onClick={openQuestJournal}>{t('journal.title')}</button>
-      </div>
-    </div>}
-    {step ? <div class="garam-content" key={step.requestId ?? step.status}>
+    </>,
+    content:step ? <>
     {recoveryPanel}
     {currentSceneProgress?.arrivalReward && <p role="status">{currentSceneProgress.arrivalReward.alreadyClaimed
       ? t('journal.storyArrivalRewardClaimed')
@@ -446,7 +444,7 @@ export function StoryProloguePanel({brokenLongsword, openEscortCards, openBattle
       disabled={sceneActionsDisabled} needsRecovery={preparingBattle && needsRecovery} failed={!!currentStoryError} submit={submitSceneAction}
       position={currentPlayerData.position} mapId={currentFieldMap.id} resume={resumeFieldMovement}/>
     {currentStoryError && <p role="alert">{noticeText(currentStoryError,locale,t)}</p>}
-    </div> : <>
+    </> : <>
     {recoveryPanel}
     {currentSceneProgress?.stage !== STORY_PROGRESS_STAGE.play && currentSceneProgress?.illustration && <img key={currentSceneProgress.illustration} src={(import.meta.env.VITE_API_BASE_URL || '') + currentSceneProgress.illustration}
       alt={t(currentSceneProgress.presentation?.illustrationLabel === CARGO_IMAGE_LABEL ? 'journal.cargoImage' : 'journal.forkImage')}
@@ -568,6 +566,6 @@ export function StoryProloguePanel({brokenLongsword, openEscortCards, openBattle
           !currentSceneProgress.objectiveAction && !Object.keys(currentSceneProgress.options ?? {}).length)) &&
         <button disabled={sceneActionsDisabled} onClick={resumeFieldMovement}>{t('journal.resumeFieldMovement')}</button>}
     </>}
-    </>}
-  </section>;
+    </>,
+  });
 }

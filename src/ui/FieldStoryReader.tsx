@@ -19,18 +19,19 @@ export function FieldStoryReader({step,hero,mapId,mapName,disabled,submit,bookma
   const {t}=useTranslation();
   const reading=openReading(readingKey,{memory:bookmark,playback});
   const [page]=useState(()=>reading.restore());
-  const screen=fieldStoryScreen(step);
+  const options=step.action
+    ? [...(step.options ?? []),{id:step.action,label:step.traceAction ?? t('journal.traceAdvance')}]
+    : step.options;
+  const screen=fieldStoryScreen({...step,options});
   const art=fieldArt[mapId];
-  return <div class="field-script">
-    <StoryScreenPlayer currentStoryScreen={screen} heroName={hero} actionsAreDisabled={disabled}
+  return <StoryScreenPlayer currentStoryScreen={screen} heroName={hero} actionsAreDisabled={disabled}
       imageBaseUrl={screen.propImage ? import.meta.env.VITE_API_BASE_URL || "" : ""}
       initialReadingPage={page} onReadingPageChange={reading.save} onPlaybackChange={reading.save}
       readingPlayback={playback} allowAutomaticPlayback={!!step.requestId}
       fallbackIllustration={art ? {url:art,alt:mapName,kind:'scene'} : undefined}
       onStoryAction={action=>{
-        if (step.options?.some(option=>option.id===action)) submit(action);
+        if (options?.some(option=>option.id===action)) submit(action);
       }}>
       {step.status===STORY_PLAYBACK_STATUS.completed && <strong>{t('journal.completed')}</strong>}
-    </StoryScreenPlayer>
-  </div>;
+    </StoryScreenPlayer>;
 }

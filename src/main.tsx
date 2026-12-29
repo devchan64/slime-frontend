@@ -1,7 +1,6 @@
 import {AUTH_CALLBACK} from './client/authRoute';
 import { render } from "preact";
 import "./styles.css";
-import "./ui/fieldStoryReader.css";
 import {COMMUNITY_BUILD_MODE} from './client/buildMode';
 
 
