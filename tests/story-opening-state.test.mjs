@@ -10,6 +10,8 @@ const currentModuleBuild=await build({stdin:{contents:"export * from './OpeningI
   currentBuildContext.onLoad({filter:/.*/,namespace:'story-opening-test'},currentImportValue=>({loader:'js',contents:currentImportValue.path==='preact/hooks'?`
     export const playbackHooks={};
     export const useState=value=>playbackHooks.state?.(value)??[value,()=>{}];
+    let nextId=0;
+    export const useId=()=>String(++nextId);
     export const useRef=value=>({current:value});
     export const useEffect=(effect,deps)=>playbackHooks.effect?.(effect,deps);
   `:`export const useTranslation=()=>({t:(key,values)=>values?.requiredHp ? [key,values.requiredHp,values.remainingHp].join('/') : key,locale:'ko'});`}));
