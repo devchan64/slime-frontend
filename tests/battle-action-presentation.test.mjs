@@ -534,3 +534,14 @@ test('정산 타격은 이전 전투를 변경하지 않고 한 번만 재생하
   timeline.synchronizeActionResults(after,'reconnect',true);
   assert.equal(timeline.pendingActionEntries.length,0);
 });
+
+test('라온의 전투판 고리는 앞뒤 타격 카드의 순서와 개수를 바꾸지 않는다',()=>{
+  const timeline = new BattleActionTimeline();
+  const base = {id:'escort',units:[{id:'hero',hp:10},{id:'enemy',hp:10},{id:'support',storyCompanion:'raon',hp:2}],log:[]};
+  const attack = {action:'ATTACK',unitId:'hero',targetId:'enemy',damage:1};
+  const rally = {action:'SKILL',unitId:'support',targetId:'hero',escortEffect:'rally_guard'};
+  timeline.synchronizeActionResults(base,'session',true);
+  timeline.synchronizeActionResults({...base,log:[attack,rally,attack]},'session',true);
+  assert.deepEqual(timeline.pendingActionEntries.map(entry=>entry.executionIdentifier),
+    ['session:escort:0','session:escort:2']);
+});

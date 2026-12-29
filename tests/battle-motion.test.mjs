@@ -286,3 +286,59 @@ test('몬스터 이탈은 마지막 위치에서 한 번만 보이며 재접속�
  sync(fallen,4200);
  assert.deepEqual(motion.sampleBattleExits(4300),[]);
 });
+
+const escortEvent = {unitId:'support', action:'SKILL', targetId:'hero', escortEffect:'protect', executionId:'battle:1'};
+function escortBattle(log, companion='raon', hp=10) {
+  return {log, units:[
+    {id:'support', storyCompanion:companion, side:'ally', hp:2, position:corner},
+    {id:'hero', side:'ally', hp, position:end},
+  ]};
+}
+
+test('라온 보호·방어 지휘는 전투판이 드러난 때부터 한 번만 표시한다',()=>{
+  for (const escortEffect of ['protect','rally_guard']) {
+    const motion = new BattleMotion();
+    const event = {...escortEvent,escortEffect};
+    motion.sync('a',escortBattle([]),point,0);
+    motion.sync('a',escortBattle([event]),point,1);
+    assert.deepEqual(motion.sampleEscortPulses(3000),[{position:end,progress:0}]);
+    motion.sync('a',escortBattle([event]),point,3100);
+    assert.equal(motion.sampleEscortPulses(3270)[0].progress,0.5);
+    assert.deepEqual(motion.sampleEscortPulses(3540),[]);
+    motion.sync('a',escortBattle([event,event]),point,3600);
+    assert.deepEqual(motion.sampleEscortPulses(3600),[]);
+  }
+});
+
+test('접속 이력과 수신 공백, 자리 교환, 일반 방어, 다른 동료와 이탈 대상은 제외한다',()=>{
+  const motion = new BattleMotion();
+  motion.sync('a',escortBattle([escortEvent]),point,0);
+  motion.sync('a',escortBattle([escortEvent,escortEvent]),point,1);
+  assert.deepEqual(motion.sampleEscortPulses(1),[]);
+  motion.sync('a',{...escortBattle([escortEvent]),logOffset:10},point,2);
+  assert.deepEqual(motion.sampleEscortPulses(2),[]);
+  for (const battle of [
+    escortBattle([{...escortEvent,escortEffect:'swap_positions'}]),
+    escortBattle([{...escortEvent,action:'GUARD'}]),
+    escortBattle([escortEvent],'tesa'),
+    escortBattle([escortEvent],'raon',0),
+  ]) {
+    motion.clear();
+    motion.sync('b',escortBattle([]),point,3);
+    motion.sync('b',battle,point,4);
+    assert.deepEqual(motion.sampleEscortPulses(4),[]);
+  }
+});
+
+test('호위 대상의 이동이 끝나면 도착한 칸에 표시하고 재접속 시 지운다',()=>{
+  const motion = new BattleMotion();
+  const initial = escortBattle([]);
+  initial.units[1].position = start;
+  motion.sync('a',initial,point,0);
+  const result = escortBattle([move,escortEvent]);
+  motion.sync('a',result,point,1);
+  assert.deepEqual(motion.sampleEscortPulses(2),[]);
+  assert.deepEqual(motion.sampleEscortPulses(3000),[{position:end,progress:0}]);
+  motion.sync('reconnected',result,point,3001);
+  assert.deepEqual(motion.sampleEscortPulses(3001),[]);
+});

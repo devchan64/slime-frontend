@@ -8,6 +8,10 @@ import type {Battle, Position} from '../../client/types';
 import {BATTLE_UNIT_SIDE} from '../../client/actorContract';
 import {BATTLE_ACTION_TYPE} from '../../client/gameContract';
 
+const RAON_COMPANION = 'raon';
+const RAON_PULSE_EFFECTS = new Set<NonNullable<Battle['log'][number]['escortEffect']>>(['protect','rally_guard']);
+const RAON_PULSE_DURATION_MS = 540;
+
 type Point = {x:number;y:number;depth:number};
 const BATTLE_WALK_FRAMES_PER_TILE = BATTLE_TILE_MOVEMENT_DURATION_MS * BOARD_ANIMATION_FRAME_RATE / 1000;
 type Track = {startsAtTurn:boolean;stops:boolean[];points:Point[];started:number;animationStartedAt:number;segmentWorldFacings:(WorldFacing|undefined)[]};
@@ -18,8 +22,19 @@ export class BattleMotion {
   private positions=new Map<string,Position>();
   private livingUnitIds = new Set<string>();
   private battleExitEffects = new Map<string,{position:Position;started?:number}>();
+  private escortPulses = new Map<string, {started?:number}>();
+  private seenEscortExecutions = new Set<string>();
   private tracks=new Map<string,Track>();
-  clear(){this.space='';this.logCount=0;this.positions.clear();this.tracks.clear();this.livingUnitIds.clear();this.battleExitEffects.clear();}
+  clear(){
+    this.space='';
+    this.logCount=0;
+    this.positions.clear();
+    this.tracks.clear();
+    this.livingUnitIds.clear();
+    this.battleExitEffects.clear();
+    this.escortPulses.clear();
+    this.seenEscortExecutions.clear();
+  }
   sync(space:string,battle:Battle|null,project:(p:Position, battleUnitIdentifier?: string)=>Point,now:number){
     if(!battle){this.clear();return;}
     const offset=battle.logOffset ?? 0;
@@ -27,8 +42,12 @@ export class BattleMotion {
     // 수신 공백으로 경로가 끊겼다면 현재 위치를 새 기준점으로 삼는다.
     if(space!==this.space || total<this.logCount || offset>this.logCount){
       this.clear();this.space=space;this.logCount=total;
+      for (const event of battle.log) {
+        if (event.escortEffect && event.executionId) this.seenEscortExecutions.add(event.executionId);
+      }
     }
     for(const event of battle.log.slice(this.logCount-offset)){
+      if (event.escortEffect) this.queueEscortPulse(battle, event);
       if(event.action!==BATTLE_ACTION_TYPE.move || !event.path?.length)continue;
       if (event.pathFacings !== undefined) {
         if (event.pathFacings.length !== event.path.length) throw new Error('이동 경로와 구간별 방향 개수가 다릅니다.');
@@ -58,6 +77,11 @@ export class BattleMotion {
       this.positions.set(event.unitId,event.path[event.path.length-1]);
     }
     this.logCount=total;
+    for (const id of this.escortPulses.keys()) {
+      if (!battle.units.some(unit => unit.id === id && unit.side === BATTLE_UNIT_SIDE.ally && !isHealthDepleted(unit))) {
+        this.escortPulses.delete(id);
+      }
+    }
     // 초회 접속과 중복 수신은 제외하고 생존 → 전투불능 전환만 기록한다.
     for (const currentBattleUnit of battle.units) {
       this.positions.set(currentBattleUnit.id, {...currentBattleUnit.position});
@@ -78,6 +102,36 @@ export class BattleMotion {
     }
     for(const id of this.tracks.keys())if(!battle.units.some(u=>u.id===id && !isHealthDepleted(u)))this.tracks.delete(id);
   }
+  private queueEscortPulse(battle:Battle, event:Battle['log'][number]) {
+    if (event.action !== BATTLE_ACTION_TYPE.skill || !event.targetId ||
+        !event.escortEffect || !RAON_PULSE_EFFECTS.has(event.escortEffect)) return;
+    const actor = battle.units.find(unit => unit.id === event.unitId);
+    if (actor?.storyCompanion !== RAON_COMPANION || actor.side !== BATTLE_UNIT_SIDE.ally) return;
+    if (event.executionId) {
+      if (this.seenEscortExecutions.has(event.executionId)) return;
+      this.seenEscortExecutions.add(event.executionId);
+    }
+    this.escortPulses.set(event.targetId, {});
+  }
+
+  // 전투판이 보이고 대상이 멈춘 뒤에만 시작한다. 이탈한 아군의 자리에 효과를 남기지 않는다.
+  sampleEscortPulses(now:number) {
+    const visible:{position:Position;progress:number}[] = [];
+    for (const [id,pulse] of this.escortPulses) {
+      const position = this.positions.get(id);
+      if (!position || !this.livingUnitIds.has(id)) {
+        this.escortPulses.delete(id);
+        continue;
+      }
+      if (this.isSettling(id,now)) continue;
+      pulse.started ??= now;
+      const progress = (now - pulse.started) / RAON_PULSE_DURATION_MS;
+      if (progress >= 1) this.escortPulses.delete(id);
+      else visible.push({position,progress});
+    }
+    return visible;
+  }
+
   // 별도 피격 화면이 끝나고 전장이 보이는 첫 프레임부터 재생한다.
   sampleBattleExits(currentRenderTime:number) {
     const visibleBattleExits:{position:Position;progress:number}[]=[];

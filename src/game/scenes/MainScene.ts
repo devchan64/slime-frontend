@@ -342,7 +342,7 @@ export class MainScene extends Phaser.Scene {
   private fieldMotion = new FieldMotion();
   private cameraFollowPending = false;
   private battleFollow?: {id:string; x:number; y:number; started:number};
-  private battleExitGraphics?: Phaser.GameObjects.Graphics;
+  private battleEffectGraphics?: Phaser.GameObjects.Graphics;
   private battleMotion = new BattleMotion();
   battlePlaybackBlocked = false;
   private battleActionPresentation:BattleActionPresentation|null=null;
@@ -1371,24 +1371,33 @@ export class MainScene extends Phaser.Scene {
       this.syncFieldMotion();
       this.draw();
     }
-    this.renderBattleExits();
+    this.renderBattleBoardEffects();
   }
-  private renderBattleExits() {
-    if (this.battleExitGraphics?.active) this.battleExitGraphics.clear();
+  private renderBattleBoardEffects() {
+    if (this.battleEffectGraphics?.active) this.battleEffectGraphics.clear();
     if (!this.state?.battle || this.battleActionPresentation?.isPresentationActive()) return;
-    const visibleBattleExits = this.battleMotion.sampleBattleExits(performance.now());
-    if (!visibleBattleExits.length) return;
-    if (!this.battleExitGraphics?.active) this.battleExitGraphics = this.add.graphics();
-    const exitEffectLayer = this.battleExitGraphics.setDepth(this.annotationDepth());
+    const now = performance.now();
+    const visibleBattleExits = this.battleMotion.sampleBattleExits(now);
+    const pulses = this.battleMotion.sampleEscortPulses(now);
+    if (!visibleBattleExits.length && !pulses.length) return;
+    if (!this.battleEffectGraphics?.active) this.battleEffectGraphics = this.add.graphics();
+    const boardEffectLayer = this.battleEffectGraphics.setDepth(this.annotationDepth());
     const tilePixelWidth = this.currentTileDimensions.width;
+    for (const {position,progress} of pulses) {
+      const foot = this.project(position);
+      const width = tilePixelWidth * (this.reducedMotionPreference.matches ? 0.60 : 0.40 + 0.34 * progress);
+      const opacity = (1 - progress) ** 1.3;
+      boardEffectLayer.lineStyle(5,0x18bfae,0.32 * opacity).strokeEllipse(foot.x,foot.y,width,width / 2);
+      boardEffectLayer.lineStyle(1.8,0x83ffea,opacity).strokeEllipse(foot.x,foot.y,width,width / 2);
+    }
     for (const {position:exitTilePosition,progress:exitTimeRatio} of visibleBattleExits) {
       const exitTileCenter = this.project(exitTilePosition);
       const exitRingWidth = tilePixelWidth * (this.reducedMotionPreference.matches ? 0.52 : 0.28 + (1 - (1-exitTimeRatio)**3) * 0.5);
       const exitEffectOpacity = (1 - exitTimeRatio) ** 1.4;
       const exitRingHeight = exitRingWidth / 2;
-      exitEffectLayer.fillStyle(0xffba42,0.24*exitEffectOpacity).fillEllipse(exitTileCenter.x,exitTileCenter.y,exitRingWidth,exitRingHeight);
-      exitEffectLayer.lineStyle(6,0xffa22a,0.3*exitEffectOpacity).strokeEllipse(exitTileCenter.x,exitTileCenter.y,exitRingWidth,exitRingHeight);
-      exitEffectLayer.lineStyle(1.5,0xfff3bf,exitEffectOpacity).strokeEllipse(exitTileCenter.x,exitTileCenter.y,exitRingWidth,exitRingHeight);
+      boardEffectLayer.fillStyle(0xffba42,0.24*exitEffectOpacity).fillEllipse(exitTileCenter.x,exitTileCenter.y,exitRingWidth,exitRingHeight);
+      boardEffectLayer.lineStyle(6,0xffa22a,0.3*exitEffectOpacity).strokeEllipse(exitTileCenter.x,exitTileCenter.y,exitRingWidth,exitRingHeight);
+      boardEffectLayer.lineStyle(1.5,0xfff3bf,exitEffectOpacity).strokeEllipse(exitTileCenter.x,exitTileCenter.y,exitRingWidth,exitRingHeight);
       if (this.reducedMotionPreference.matches) continue;
       // 고정된 위상차로 입자를 시간차 발광시켜 프레임마다 위치가 튀지 않게 한다.
       for (let exitSparkIndex=0;exitSparkIndex<24;exitSparkIndex++) {
@@ -1401,10 +1410,10 @@ export class MainScene extends Phaser.Scene {
         const exitSparkY = exitTileCenter.y + Math.sin(exitSparkAngle)*exitSparkRadius/2 - exitSparkHeight;
         const exitSparkOpacity = Math.sin(Math.PI*sparkLifeRatio);
         const exitSparkSize = tilePixelWidth * (exitSparkIndex%4===0 ? 0.031 : 0.014) * exitSparkOpacity;
-        exitEffectLayer.fillStyle(0xffae26,0.23*exitSparkOpacity).fillCircle(exitSparkX,exitSparkY,exitSparkSize*2);
-        exitEffectLayer.fillStyle(0xffdd78,exitSparkOpacity).fillTriangle(
+        boardEffectLayer.fillStyle(0xffae26,0.23*exitSparkOpacity).fillCircle(exitSparkX,exitSparkY,exitSparkSize*2);
+        boardEffectLayer.fillStyle(0xffdd78,exitSparkOpacity).fillTriangle(
           exitSparkX-exitSparkSize,exitSparkY,exitSparkX+exitSparkSize,exitSparkY,exitSparkX,exitSparkY+exitSparkSize*3);
-        exitEffectLayer.fillStyle(0xfff9dc,exitSparkOpacity).fillTriangle(
+        boardEffectLayer.fillStyle(0xfff9dc,exitSparkOpacity).fillTriangle(
           exitSparkX-exitSparkSize,exitSparkY,exitSparkX+exitSparkSize,exitSparkY,exitSparkX,exitSparkY-exitSparkSize*1.6);
       }
     }
