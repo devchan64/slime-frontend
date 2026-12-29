@@ -19,6 +19,7 @@ export const STORY_STEP_OPERATION: {
   readonly moveActor: 'moveActor';
   readonly arrive: 'arrive';
   readonly interact: 'interact';
+  readonly choice: 'choice';
   readonly inspect: 'inspect';
   readonly complete: 'complete';
 };

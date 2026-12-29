@@ -19,6 +19,7 @@ export const STORY_STEP_OPERATION = Object.freeze({
   moveActor: 'moveActor',
   arrive: 'arrive',
   interact: 'interact',
+  choice: 'choice',
   inspect: 'inspect',
   complete: 'complete',
 });

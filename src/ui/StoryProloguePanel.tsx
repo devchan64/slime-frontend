@@ -281,10 +281,13 @@ export function StoryProloguePanel({sessionDialogue, serverNow, brokenLongsword,
     ? JSON.stringify([currentPlayerData.id,step.characterStory,step.sceneId])
     : step?.eventMaze?.stage && !showingOpening
     ? JSON.stringify([currentPlayerData.id, step.sceneId, step.eventMaze.instance]) : undefined;
-  // 장면 완료에서는 설정만 보존한다. 다음 장면은 사용자가 직접 연다.
+  // 수동 단계에는 재생기를 전달하지 않고 다음 대사를 위해 설정만 보존한다.
+  const manualStep = step?.op === STORY_STEP_OPERATION.complete ||
+    step?.op === STORY_STEP_OPERATION.choice || step?.op === STORY_STEP_OPERATION.interact ||
+    step?.op === STORY_STEP_OPERATION.inspect;
   if (!showingOpening && step?.sceneId && !step.characterStory && !step.eventMaze &&
       !step.traceJourney && !step.traceTravel &&
-      (step.op === STORY_STEP_OPERATION.say || step.op === STORY_STEP_OPERATION.complete)) {
+      (step.op === STORY_STEP_OPERATION.say || manualStep)) {
     playbackScope = JSON.stringify([currentPlayerData.id]);
   }
   // 서버 기록이 없는 장면은 같은 세션에서 넘긴 대사만 이동·전투 후에도 보관한다. 재시도는 같은 페이지를 덮어쓴다.
@@ -300,7 +303,7 @@ export function StoryProloguePanel({sessionDialogue, serverNow, brokenLongsword,
     : step?.op === STORY_STEP_OPERATION.say ? [] : [...sceneLines.values()];
   const scenePlayback = useRef<ReadingPlayback | undefined>(undefined);
   // 목적지 안내 시 패널이 닫힌다. 같은 플레이어·장면·언어의 해당 대사로 복귀할 때만 이어 읽는다.
-  const travelingDialogue = step?.op === STORY_STEP_OPERATION.say && !step.characterStory &&
+  const travelingDialogue = step && (step.op === STORY_STEP_OPERATION.say || manualStep) && !step.characterStory &&
     !step.eventMaze && !step.traceJourney && !step.traceTravel && !showingOpening &&
     outsideStoryRegion(step, currentFieldMap.id, currentPlayerData.position);
   const savedTravel = history.current.travelPlayback;
@@ -528,7 +531,7 @@ export function StoryProloguePanel({sessionDialogue, serverNow, brokenLongsword,
     {!showHeader && pendingRewardSection}
     <CharacterStoryStepPanel onReadLine={(page,speaker,line)=>{
         if (step.requestId && !recordedLines?.length) sceneLines.set(JSON.stringify([step.requestId,page]),[speaker,line]);
-      }} commandPending={storyCommandPending} counter={openingCounter(presentation, step.url)} previousOpening={previousOpening} config={garamStoryPanel} brokenLongsword={brokenLongsword} entryCell={entryCell} readingPlayback={travelingDialogue || step.op === STORY_STEP_OPERATION.complete ? undefined : scenePlayback.current} preparationControls={preparationControls} resting={battleRestActive} key={step.requestId ?? step.status} step={step}
+      }} commandPending={storyCommandPending} counter={openingCounter(presentation, step.url)} previousOpening={previousOpening} config={garamStoryPanel} brokenLongsword={brokenLongsword} entryCell={entryCell} readingPlayback={travelingDialogue || manualStep ? undefined : scenePlayback.current} preparationControls={preparationControls} resting={battleRestActive} key={step.requestId ?? step.status} step={step}
       storyReadingBookmark={storyReadingBookmark} currentPlayerId={currentPlayerData.id} hero={protagonistName(currentPlayerData,locale,t('common.heroName'))}
       disabled={sceneActionsDisabled} needsRecovery={preparingBattle && needsRecovery} failed={!!currentStoryError} submit={submitSceneAction}
       position={currentPlayerData.position} mapId={currentFieldMap.id} resume={resumeStoryRoute}/>

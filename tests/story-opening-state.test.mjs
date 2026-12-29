@@ -181,7 +181,15 @@ test('가람편 연속 대사는 요청이 바뀌어도 수동으로 연 다음 
   assert.equal(continued.speed,2);
   render('four').setAutomatic(true);
   assert.equal(render('five','say','CS-GARAM-SC0123','other').automatic,false);
-  for(const op of ['choice','battle','arrive']){
+  const reading=render('reading');
+  reading.cycleSpeed();reading.cycleSpeed();reading.setAutomatic(true);
+  for(const op of ['interact','choice','inspect']){
+    assert.equal(render('pause',op),undefined);
+    const restored=render('continue');
+    assert.equal(restored.automatic,true);
+    assert.equal(restored.speed,2);
+  }
+  for(const op of ['battle','arrive']){
     render('before').setAutomatic(true);
     render('stop',op);
     assert.equal(render('after').automatic,false);
