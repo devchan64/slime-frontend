@@ -245,16 +245,16 @@ test('가람은 회전 경계에서 좌우로 반전해도 몸통 중심이 같�
   }
 });
 
-test('적 드렌은 재진입과 이동 후에도 본인 야외 시트로 접지하고 카드 준비는 별도로 유지한다',()=>{
-  const id='dren-enemy';
-  const {idle,walk}=companionMotion('dren');
+for (const actor of ['dren','barden','sabel','orsen']) test(`${actor} 적은 전투판에 야외 시트를 쓰고 카드 준비는 별도로 유지한다`,()=>{
+  const id=actor+'-enemy';
+  const {idle,walk}=companionMotion(actor);
   const standing=BOARD_IDLE_ASSETS[id];
   const walking=actorWalkingProfiles[id].sheet;
   assert.equal(standing.key,idle.sheet.key);
   assert.equal(walking.key,walk.sheet.key);
-  assert.match(standing.url,/characters\/dren\/animations\/idle\/idle-v1.png$/);
-  assert.match(walking.url,/characters\/dren\/animations\/walk\/walk-v1.png$/);
-  assert.equal(MONSTER_READY_ASSETS[id].key,'ready-dren-enemy');
+  assert.ok(standing.url.endsWith(`characters/${actor}/animations/idle/idle-v1.png`));
+  assert.ok(walking.url.endsWith(`characters/${actor}/animations/walk/walk-v1.png`));
+  assert.equal(MONSTER_READY_ASSETS[id].key,'ready-'+id);
   assert.notEqual(standing.key,MONSTER_READY_ASSETS[id].key);
   assert.ok(ACTOR_IDLE_TEXTURES.includes(standing));
   assert.equal(boardActorMirror(id,undefined,0),true);

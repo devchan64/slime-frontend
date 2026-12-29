@@ -46,7 +46,12 @@ export const ACTOR_IDLE_ASSETS:Record<string,BoardSpriteAsset> = {
   "human": DEFAULT_IDLE_DIRECTION_ASSETS.down_right,
 } as const;
 // 판 위에서만 동일 인물의 야외 시트를 공유한다. 액션 카드와 전투 판정은 적 ID를 유지한다.
-const ENEMY_FIELD_ACTORS = new Map([['dren-enemy', 'dren']]);
+const ENEMY_FIELD_ACTORS = new Map([
+  ['dren-enemy', 'dren'],
+  ['barden-enemy', 'barden'],
+  ['sabel-enemy', 'sabel'],
+  ['orsen-enemy', 'orsen'],
+]);
 
 export const BOARD_IDLE_ASSETS = {...ACTOR_IDLE_ASSETS};
 export const BOARD_WALK_ASSETS = registeredBoardAssets(ACTOR_CLIP_ACTION.walk);
