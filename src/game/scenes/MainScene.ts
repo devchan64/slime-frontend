@@ -1,3 +1,4 @@
+import {drawMonsterName, MONSTER_NAME_PLATE} from '../terrain/mapLabelStyle';
 import {followParty, spreadFollowers, type Formation} from '../terrain/storyFollowers';
 import {canStep} from '../terrain/elevation';
 import {getLocale} from '../../i18n';
@@ -7,7 +8,7 @@ import {type BattleOverlayMode, BATTLE_ACTION_TYPE, PLAYER_GAME_MODE} from '../.
 import {FIELD_MODE, isStoryReturnAction} from '../../client/travelContract';
 import {GAME_EFFECT_KEYS,GAME_TOWER_TEXTURE} from '../../../packages/field-renderer/surface-policy.mjs';
 import {RENDER_DATA} from '@slime/engine/core';
-import {placeBattleName, type Obstacle} from '../battle/namePlacement';
+import {placeBattleName, placeMonsterName, type Obstacle} from '../battle/namePlacement';
 import {drawActiveTurnRing,loadTacticalAtlas,prepareTacticalAtlas,paintTacticalEffects} from '../battle/tacticalEffects';
 import {DEPOT_ROOM_KIND, depotRoom} from '../battle/battleBackgroundSelection.mjs';
 import {preloadDepot,depotBackdrop,depotTerrain} from '../battle/depot';
@@ -123,13 +124,6 @@ const SPAWN_REGION_OPACITY=0.35;
 const SPAWN_REGION_LINE_WIDTH=2;
 // 소금·모래 지면에서도 진영색이 묻히지 않도록 검수용 스폰 선 양쪽에 어두운 테두리를 남긴다.
 const SPAWN_REGION_OUTLINE={width:SPAWN_REGION_LINE_WIDTH+2,color:0x10222d,alpha:0.85};
-const TEXT = {
-  fontFamily: "sans-serif",
-  fontSize: "17px",
-  color: "#eaf7fa",
-  backgroundColor: "#10222dcc",
-  padding: { x: 7, y: 4 },
-};
 const PLAYER_NAME_STYLE = {
   fontFamily: '"Pretendard Variable", system-ui, sans-serif',
   fontSize: "13px", fontStyle: "bold", color: "#e8fff7",
@@ -137,7 +131,6 @@ const PLAYER_NAME_STYLE = {
   shadow: { offsetX: 0, offsetY: 1, color: "#10231f", blur: 2, fill: true },
 };
 const CENTER = 0.5,
-  LABEL_OFFSET = 33,
   ARRIVAL_COLOR = 0xffbb66;
 const BLOCKED_WATER_EDGE = { color: 0x193f4a, alpha: 0.9, width: 2 };
 const BLOCKED_MARK_POSITIONS = [
@@ -295,7 +288,8 @@ export class MainScene extends Phaser.Scene {
 
   private spaceFieldParty(now:number) {
     const state = this.state;
-    if (!state || state.battle || !this.followers.length) {
+    // 혼자 이동하는 경우에도 선택한 몬스터의 이름표가 플레이어 몸을 가리지 않도록 한다.
+    if (!state?.me.position || state.battle || (!this.followers.length && !this.selected)) {
       this.followerShifts.clear();
       return [];
     }
@@ -789,6 +783,10 @@ export class MainScene extends Phaser.Scene {
       if (item.object.getData("fieldCombatIndicator")) animateFieldCombatIndicator(item.object, now);
       item.object.setPosition(item.x + offset.x + (this.followerShifts.get(item.key) ?? 0), item.y + offset.y);
       if (item.object.getData("activeTurnRing")) item.object.setAlpha(0.89+0.05*Math.cos(now*Math.PI/1450));
+      if (item.object.getData(MONSTER_NAME_PLATE)) {
+        item.object.setScale(pixel);
+        labels.push(item.object);
+      }
       if (item.object.getData("playerNameLabel")) {
         item.object.setScale(pixel);
         if (this.state?.battle || this.followerShifts.has(item.key)) labels.push(item.object);
@@ -833,11 +831,15 @@ export class MainScene extends Phaser.Scene {
       for (const label of labels) {
         const fieldLabel = !this.state?.battle;
         const anchorY = fieldLabel ? label.y-label.displayHeight-6*pixel : label.y;
-        const box=placeBattleName({x:label.x,y:anchorY,width:label.displayWidth,height:label.displayHeight},
-          obstacles,view,3*pixel);
+        const centerPlate = label.getData(MONSTER_NAME_PLATE);
+        const bounds = {x:label.x,y:label.y,width:label.displayWidth,height:label.displayHeight};
+        const box = centerPlate ? placeMonsterName(bounds, obstacles, view, pixel)
+          : placeBattleName({...bounds,y:anchorY}, obstacles, view, 3*pixel);
         label.setVisible(!!box);
         if (box) {
-          label.setPosition(box.x,fieldLabel ? box.bottom : box.top);
+          // 몬스터 명패는 중앙, 동료 이름은 아래쪽을 기준으로 배치한다.
+          const fieldY = centerPlate ? box.bottom - label.displayHeight / 2 : box.bottom;
+          label.setPosition(box.x, fieldLabel ? fieldY : box.top);
           obstacles.push(box);
           if (fieldLabel) fieldBodies.push(box);
         }
@@ -2315,7 +2317,9 @@ export class MainScene extends Phaser.Scene {
         .setOrigin(CENTER, playerNameBelow ? 0 : 1).setData("playerNameLabel", true)
         .setDepth(this.annotationDepth() + ACTOR_DEPTH.labelOffset);
     } else if (label && appearance && rank === undefined && !currentFieldCombatIndicator && this.selected?.column === pos.column && this.selected.row === pos.row) {
-      this.add.text(p.x, p.y - height - LABEL_OFFSET / 2, label, { ...TEXT, color: `#${color.toString(16).padStart(6, "0")}` }).setOrigin(CENTER, 1).setDepth(this.annotationDepth() + ACTOR_DEPTH.labelOffset);
+      drawMonsterName(this, label, color === COLORS.enemy)
+        .setPosition(p.x, p.y - height)
+        .setDepth(this.annotationDepth() + ACTOR_DEPTH.labelOffset);
     }
     if(motionKey)for(const child of this.children.list.slice(firstChild)){
       const object=child as Phaser.GameObjects.Image;

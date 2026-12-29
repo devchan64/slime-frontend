@@ -26,3 +26,13 @@ export function placeBattleName(label:Label, obstacles:readonly Obstacle[], view
   // 좁은 화면에서 몸이나 순번 위에 덮는 대신 다음 프레임에 다시 배치한다.
   return null;
 }
+
+// 필드 하단 카메라 버튼 높이와 바깥 여백을 CSS 픽셀로 확보한다.
+const CAMERA_CONTROL_INSET = 44 + 8;
+export function placeMonsterName(label:Label, obstacles:readonly Obstacle[], view:View, pixel:number) {
+  const gap = 3 * pixel;
+  const bottom = view.bottom - CAMERA_CONTROL_INSET * pixel;
+  if (label.y < view.top || label.y > view.bottom || bottom-view.top < label.height+2*gap) return null;
+  const y = Math.max(view.top, Math.min(label.y-label.height-2*gap, bottom-label.height-2*gap));
+  return placeBattleName({...label,y},obstacles,{...view,bottom},gap);
+}
