@@ -602,6 +602,19 @@ test('같은 맵의 필드 연출은 비어 있는 다음 버튼 대신 진행 �
   }
 });
 
+test('두 길드 회합의 두 조사 순서 모두 선택부터 제출까지 기록을 표시한다',()=>{
+  for(const stepId of ['s03','proof','s05','s06','s16','submit','s18']){
+    const panel=renderOpeningPanel({achievementSeasonId:'initial',storyProloguePending:true,
+      storyPrologue:{sceneId:'CS-GARAM-SC0173',stepId,requestId:'meeting',status:'WAIT_INPUT',
+        op:stepId==='proof'?'choice':stepId==='submit'?'interact':'say',action:'CONTINUE',text:'회합'}});
+    const projected=findStoryNode(panel,node=>node.props?.step?.requestId==='meeting');
+    const content=projected.type(projected.props);
+    for(const label of ['meetingDate','meetingObservation','meetingMessenger']){
+      assert.equal(!!findStoryNode(content,node=>node.props?.children==='journal.'+label),!['s03','s18'].includes(stepId));
+    }
+  }
+});
+
 test('잭의 대화가 끝난 뒤에만 순서표가 나타나며 재진입해도 기존 조사 행동을 유지한다',()=>{
   for(const stepId of ['s17','signal','signal','end']){
     const panel=renderOpeningPanel({achievementSeasonId:'initial',storyProloguePending:true,

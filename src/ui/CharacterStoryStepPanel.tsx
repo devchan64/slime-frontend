@@ -51,6 +51,11 @@ export interface StoryPanelConfig {
 
 const WITHDRAWAL_SCENE = 'CS-GARAM-SC0171';
 const SIGNAL_INVESTIGATION_STEP = 'signal';
+const MEETING_SCENE = 'CS-GARAM-SC0173';
+const MEETING_RECORD_STEPS = new Set([
+  'proof', 's05', 's06', 's07', 's08', 's09', 's10', 's11', 's12',
+  's13', 's14', 's15', 's16', 'submit',
+]);
 const SIGNAL_SCENE = 'CS-GARAM-SC0168';
 const BEFORE_SIGNAL_GUIDE = new Set(['post', 's02', 's03', 's04']);
 
@@ -174,6 +179,13 @@ export function CharacterStoryStepPanel({onReadLine, commandPending=false, count
   const choicePromptVisible = step.op === CHOICE_STEP && !away && remaining > 0 && !step.objective?.trim();
   const showObjective = !choicePromptVisible && objective && (!visibleAction || objectiveLines.detail !== undefined);
   return <>
+    {!away && step.sceneId === MEETING_SCENE && step.stepId && MEETING_RECORD_STEPS.has(step.stepId) &&
+      <section aria-label={t('journal.meetingRecord')}>
+        <strong>{t('journal.meetingRecord')}</strong>
+        <div>{t('journal.meetingDate')}</div>
+        <div>{t('journal.meetingObservation')}</div>
+        <div>{t('journal.meetingMessenger')}</div>
+      </section>}
     {showGuide && <details onToggle={event=>setGuideOpen(event.currentTarget.open)}>
       <summary>{t('journal.signalGuide')}</summary>
       <dl>
