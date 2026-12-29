@@ -94,6 +94,24 @@ files:
 - path: assets/structures/ward-tower-iseulon-main.png
   source_path: assets/buildings/ward-tower-iseulon-main.png
   sha256: ec1adade784f4e102000c72a327b891607dedf68639a48e967c47b4b49b23566
+- path: assets/structures/ward-tower-grainstead-main.png
+  source_path: assets/buildings/ward-tower-grainstead-main.png
+  sha256: 1ed48225e9c3fa2701399eabda217b63ca91671b8767f578a054101e493155e2
+- path: assets/structures/ward-tower-potpass-main.png
+  source_path: assets/buildings/ward-tower-potpass-main.png
+  sha256: 5149b5838c35e42b73f348b5588e4d3c8f8c1c06ef6dc873181286f488a2f3b7
+- path: assets/structures/ward-tower-reedhaven-main.png
+  source_path: assets/buildings/ward-tower-reedhaven-main.png
+  sha256: 9983acd62b3f9bb2df7d7ac30ee7c57ba80ff2290ec2fb019ca32f3065f1e85a
+- path: assets/structures/ward-tower-saltford-main.png
+  source_path: assets/buildings/ward-tower-saltford-main.png
+  sha256: 2b0ea41040cbe3f4e9d1350e081700a33401d72ae5566e36a7326181a1042ecd
+- path: assets/structures/ward-tower-stonewarm-main.png
+  source_path: assets/buildings/ward-tower-stonewarm-main.png
+  sha256: 5decbac0d6a3769e878c6201518cb4bdbb0a8810d28de0136e55e40dfd22afe3
+- path: assets/structures/ward-tower-waterknot-main.png
+  source_path: assets/buildings/ward-tower-waterknot-main.png
+  sha256: 2001ac03022e96680b21627eee85f758b549e7a2c085d6596cac47be31e96d7c
 - path: assets/monsters/standing-v1/moss-turtle-idle-v1.png
   source_path: assets/sprites/monsters/standing-v1/down-left-v1/moss-turtle-idle-v1.png
   sha256: 8cfd43954bb54499d56fb8b41383d57d4c3b4301bf45654e73d41b813f757011
