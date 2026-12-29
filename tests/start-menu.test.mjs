@@ -163,3 +163,27 @@ test('새녘 설정에서 복귀하면 스토리를 재선택하지 않고 현�
   buttons(renderPlayerSelection())[0].onClick();
   assert.match(JSON.stringify(renderPlayerSelection()), /app.saenyeok/);
 });
+
+test('페인편은 해금과 대본 준비가 확인된 경우에만 별도 캐릭터를 만든다', async () => {
+  const me = {achievementSeasonId: 'initial', garamClearedForStories: false, feinnAvailable: false};
+  const calls = [];
+  const render = setup(me, {
+    state: {me},
+    async request() { return {characters: []}; },
+    async switchStoryCharacter(...args) { calls.push(args); me.achievementSeasonId = args[0]; },
+  });
+  buttons(render())[0].onClick();
+  assert.match(JSON.stringify(buttons(render())[4]), /app.requiresGaram/);
+  me.garamClearedForStories = true;
+  assert.match(JSON.stringify(buttons(render())[4]), /app.storyPreparing/);
+  assert.equal(buttons(render())[4].onClick, undefined);
+  me.feinnAvailable = true;
+  await buttons(render())[4].onClick();
+  const form = render().props.children;
+  assert.match(JSON.stringify(form), /app.feinnStart/);
+  form.props.children[2].props.children[1].props.onInput({currentTarget: {value: ' Spear '}});
+  render().props.children.props.onSubmit({preventDefault() {}});
+  await Promise.resolve();
+  assert.deepEqual(calls, [['feinn', 'SEASON', 'Spear']]);
+  assert.equal(render().props.children[1], 'player');
+});

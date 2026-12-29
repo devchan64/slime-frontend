@@ -3,12 +3,16 @@ import {useState} from 'preact/hooks';
 import type {Client} from '../client/api';
 import type {State} from '../client/types';
 import {GAME_API_PATH} from '../client/gameContract';
-import {SAENYEOK_SEASON, TRACE_SEASON, INITIAL_STORY_SEASON, STORY_MODE, WORLD_STORY_MODE} from '../client/worldSeriesContract';
+import {FEINN_SEASON, SAENYEOK_SEASON, TRACE_SEASON, INITIAL_STORY_SEASON, STORY_MODE, WORLD_STORY_MODE} from '../client/worldSeriesContract';
 import {SaenyeokStory} from './SaenyeokStory';
 import {useTranslation} from '../i18n';
 
 const PAGE = {create:'create', home: 'home', stories: 'stories', settings: 'settings', player: 'player'} as const;
-const LOCKED_STORIES = ['app.meari', 'app.feinn', 'app.signa'] as const;
+const CREATION_COPY = {
+  [TRACE_SEASON]: ['app.trace', 'player.traceStart'],
+  [SAENYEOK_SEASON]: ['app.saenyeok', 'app.saenyeokStart'],
+  [FEINN_SEASON]: ['app.feinn', 'app.feinnStart'],
+} as const;
 
 // 2160×1080 원화의 얼굴 중심을 기준으로 180px 정사각형만 노출한다.
 const PORTRAITS = {
@@ -49,7 +53,7 @@ export function StartMenu({client, me, disabled, settings, children, resumePlaye
   const [failed, setFailed] = useState(false);
 
   const [nickname,setNickname]=useState('');
-  type Season = typeof TRACE_SEASON | typeof SAENYEOK_SEASON;
+  type Season = keyof typeof CREATION_COPY;
   const [creating, setCreating] = useState<Season>(TRACE_SEASON);
 
   async function chooseStory(season: Season, create = false) {
@@ -103,8 +107,8 @@ export function StartMenu({client, me, disabled, settings, children, resumePlaye
   const enter = <span aria-hidden="true" class="story-enter">→</span>;
   if (page===PAGE.create) return <main class="lobby start-menu">
     <form class="card" onSubmit={event=>{event.preventDefault(); if(nickname.trim()) void chooseStory(creating, true);}}>
-      <h1>{creating === SAENYEOK_SEASON ? t('app.saenyeok') : t('app.trace')}</h1>
-      <p>{creating === SAENYEOK_SEASON ? t('app.saenyeokStart') : t('player.traceStart')}</p>
+      <h1>{t(CREATION_COPY[creating][0])}</h1>
+      <p>{t(CREATION_COPY[creating][1])}</p>
       <label>{t('auth.firstNickname')}<input required maxLength={20} value={nickname}
         onInput={event=>setNickname(event.currentTarget.value)} disabled={switching}/></label>
       <button disabled={disabled||switching||!nickname.trim()}>{t('app.playerCreate')}</button>
@@ -123,7 +127,7 @@ export function StartMenu({client, me, disabled, settings, children, resumePlaye
       <button autoFocus class="secondary" onClick={() => setPage(PAGE.stories)}>← {t('app.startStories')}</button>
     </section>
   </main>;
-  if (page === PAGE.player && (isGaram(me)||me.achievementSeasonId===TRACE_SEASON||me.achievementSeasonId===SAENYEOK_SEASON)) return <>
+  if (page === PAGE.player && (isGaram(me) || Object.hasOwn(CREATION_COPY, me.achievementSeasonId ?? ''))) return <>
     <div class="start-return"><button class="secondary" disabled={disabled}
       onClick={() => setPage(PAGE.stories)}>← {t('app.startStories')}</button></div>
     {children}
@@ -154,9 +158,17 @@ export function StartMenu({client, me, disabled, settings, children, resumePlaye
               <StoryPortrait story="app.saenyeok" />{t('app.saenyeok')}
               {me.saenyeokAvailable ? enter : lock(t('app.requiresGaram'))}
             </button>
-            {LOCKED_STORIES.map(label => <button key={label} class="secondary" disabled>
-              <StoryPortrait story={label} />{t(label)}{lock(t('app.storyPreparing'))}
-            </button>)}
+            <button class="secondary" disabled>
+              <StoryPortrait story="app.meari" />{t('app.meari')}{lock(t('app.storyPreparing'))}
+            </button>
+            <button disabled={disabled || switching || !me.feinnAvailable}
+              onClick={me.feinnAvailable ? () => chooseStory(FEINN_SEASON) : undefined}>
+              <StoryPortrait story="app.feinn" />{t('app.feinn')}
+              {me.feinnAvailable ? enter : lock(t(me.garamClearedForStories === false ? 'app.requiresGaram' : 'app.storyPreparing'))}
+            </button>
+            <button class="secondary" disabled>
+              <StoryPortrait story="app.signa" />{t('app.signa')}{lock(t('app.storyPreparing'))}
+            </button>
           </div>
           {failed && <p role="alert">{t('player.storyError')}</p>}
         </>}
