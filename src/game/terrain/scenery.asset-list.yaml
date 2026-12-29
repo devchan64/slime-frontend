@@ -4,6 +4,7 @@ wildflower_clump_v1: assets/billboards/wildflower-clump-v1.png
 dry_branches_v1: assets/billboards/dry-branches-v1.png
 orchard_soil_v1: assets/tiles/terrain/non-road/orchard-soil-v1.png
 meadow_dew_grass_main: assets/tiles/terrain/non-road/meadow-dew-grass-main.png
+golden_grain_field_main: assets/tiles/terrain/non-road/golden-grain-field-main.png
 orchard_grass_v1: assets/tiles/terrain/non-road/orchard-grass-v1.png
 orchard_grass_soil_v1: assets/tiles/terrain/non-road/orchard-grass-soil-v1.png
 fern_clump_v1: assets/billboards/fern-clump-v1.png

@@ -56,6 +56,13 @@ test('야외·마을·전장은 실제 사용 지형과 해당 오브젝트만 �
  },'field');
  assert.ok(cloverKeys.includes('meadow-dew-grass-main'));
  assert.ok(cloverKeys.includes('terrain-source-tilled-furrows-v1'));
+ const windrowKeys=collectMapResourceKeys({
+  id:'windrow-road',terrainRows:['gHg'],terrainCodes:{g:'grass',H:'dirt-road'},objects:[],
+  groundOverrides:[{position:{column:0,row:0},textureKey:'meadow-dew-grass-main'},
+                   {position:{column:2,row:0},textureKey:'golden-grain-field-main'}],
+ },'field');
+ assert.ok(windrowKeys.includes('meadow-dew-grass-main'));
+ assert.ok(windrowKeys.includes('golden-grain-field-main'));
  const currentGrasslessFieldKeys=collectMapResourceKeys({id:'lantern-wood',terrainRows:['a'],terrainCodes:{a:'upland-grass-earth'}},'field');assert.ok(currentGrasslessFieldKeys.includes('terrain-source-grass'));
  const currentBridgeKeys=collectMapResourceKeys({...currentFieldRecord,bridges:[{material:'timber'},{material:'stone'}]},'field');
  assert.deepEqual(currentBridgeKeys.filter(key=>key.startsWith('bridge-timber-components-')),['bridge-timber-components-v1']);
