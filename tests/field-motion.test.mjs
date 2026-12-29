@@ -167,3 +167,20 @@ test('솔로 필드 본체는 이동 좌표를 따르고 파티·전투에 중�
     assert.equal(withFieldPlayerActor(originalSceneState),originalSceneState);
   }
 });
+
+test('직선 연속 이동 중 걷기 셀이 바뀌어도 카메라와 그림자의 속도는 일정하다',()=>{
+  const motion = new FieldMotion();
+  motion.sync('field',[actor(1,0)],0);
+  motion.sync('field',[actor(2,64)],0);
+  motion.sync('field',[actor(3,128)],movementTileDuration/2);
+  for (let frame=20; frame<=64; frame++) {
+    const now = frame*movementTileDuration/40;
+    const offset = motion.offset('slime',now);
+    assert.ok(Math.abs(offset.x+128-64*frame/40)<1e-7);
+    assert.ok(Math.abs(offset.y+64-32*frame/40)<1e-7);
+    const contact = motion.walkingContact('slime',now);
+    assert.ok(contact && Math.hypot(contact.shiftX,contact.shiftY)<1.5);
+  }
+  motion.clear();
+  assert.equal(motion.walkingContact('slime',movementTileDuration),undefined);
+});

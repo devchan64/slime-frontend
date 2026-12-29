@@ -17,9 +17,12 @@ afterEach(() => {
 });
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
-import {readFile} from 'node:fs/promises';
+import {readFile, readdir} from 'node:fs/promises';
+const guardDirectory = 'assets/buildings/';
+const guardFiles = (await readdir('../slime-assets/' + guardDirectory)).filter(file => /^guard-center-.*-(main|v1)\.png$/.test(file));
+const guardImages = Object.fromEntries(guardFiles.map(file => ['../../../../slime-assets/' + guardDirectory + file, file]));
 import {buildMaterialFrameModule} from '../scripts/asset-list-module.mjs';
-const {outputFiles}=await build({stdin:{contents:"export * from './src/game/terrain/guardCenters.ts'; export {MainScene} from './src/game/scenes/MainScene.ts'; export {ACTOR_IDLE_TEXTURES} from './src/game/animation/idleActors.ts'; export {DEFAULT_HUMAN_WALK_ASSET} from './src/game/animation/walkingActors.ts';",resolveDir:process.cwd()},bundle:true,write:false,platform:'node',format:'esm',banner:{js:"import {createRequire} from 'node:module';const require=createRequire(process.cwd()+'/package.json');const testAssetGlob=()=>({});"},
+const {outputFiles}=await build({stdin:{contents:"export * from './src/game/terrain/guardCenters.ts'; export {MainScene} from './src/game/scenes/MainScene.ts'; export {ACTOR_IDLE_TEXTURES} from './src/game/animation/idleActors.ts'; export {DEFAULT_HUMAN_WALK_ASSET} from './src/game/animation/walkingActors.ts';",resolveDir:process.cwd()},bundle:true,write:false,platform:'node',format:'esm',banner:{js:"import {createRequire} from 'node:module';const require=createRequire(process.cwd()+'/package.json');const testAssetGlob=patterns=>String(patterns).includes('guard-center-') ? "+JSON.stringify(guardImages)+" : {};"},
  loader:{'.yaml':'text','.webp':'empty','.png':'empty'},define:{'import.meta.glob':'testAssetGlob','import.meta.url':'"file:///test/scene.js"'},plugins:[{name:'phaser-double',setup(build){
   build.onLoad({filter:/field-material-frames\.yaml$/},async ({path})=>({contents:buildMaterialFrameModule(await readFile(path,'utf8')),loader:'js'}));
   build.onResolve({filter:/i18n$/},()=>({path:'i18n',namespace:'locale-double'}));

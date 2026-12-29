@@ -14,14 +14,36 @@ export function withFieldPlayerActor(currentFieldState: FieldSceneState): FieldS
   }]};
 }
 
-import {FieldMotion as EngineFieldMotion} from '@slime/engine/actor/fieldMotion';
+import {FieldMotion as EngineFieldMotion, type FieldActor} from '@slime/engine/actor/fieldMotion';
 import {FIELD_TILE_MOVEMENT_DURATION_MS} from './movementTransition';
 import {FIELD_MODE} from '../../client/travelContract';
 
 export type {FieldActor} from '@slime/engine/actor/fieldMotion';
 
+// 접지 오프셋을 전부 적용하면 카메라 중심의 몸통까지 걸음마다 앞뒤로 흔들린다.
+const FIELD_CONTACT_WEIGHT = 0.25;
+
 export class FieldMotion extends EngineFieldMotion {
+  // 경로와 그림자는 정속으로 이동하고 6fps 접지 계산은 걷기 자세에만 사용한다.
+  private readonly poses = new EngineFieldMotion(FIELD_TILE_MOVEMENT_DURATION_MS, {walkingFps: BOARD_ANIMATION_FRAME_RATE});
+
   constructor() {
-    super(FIELD_TILE_MOVEMENT_DURATION_MS, {walkingFps:BOARD_ANIMATION_FRAME_RATE});
+    super(FIELD_TILE_MOVEMENT_DURATION_MS);
+  }
+
+  override clear() {
+    super.clear();
+    this.poses.clear();
+  }
+
+  override sync(space: string, actors: FieldActor[], now: number) {
+    super.sync(space, actors, now);
+    this.poses.sync(space, actors, now);
+  }
+
+  override walkingContact(id: string, now: number) {
+    const contact = this.poses.walkingContact(id, now);
+    if (!contact) return;
+    return {...contact, shiftX: contact.shiftX * FIELD_CONTACT_WEIGHT, shiftY: contact.shiftY * FIELD_CONTACT_WEIGHT};
   }
 }

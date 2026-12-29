@@ -734,10 +734,9 @@ export class MainScene extends Phaser.Scene {
   private readonly battleSporePlayback = new BattleSporePlayback(MONSTER_HIDE_ASSETS, MONSTER_RELEASE_ASSETS);
   private fieldRestAnimation = new FieldRestAnimation();
   private fieldIdleAction = new FieldIdleAction();
-  private animateFieldActors() {
+  private animateFieldActors(now = performance.now()) {
     const placed: { x: number; y: number; halfWidth: number }[] = [];
     const pixel = this.bufferScale / this.cameras.main.zoom;
-    const now=performance.now();
     if (this.targetGlow?.scene) this.targetGlow.setAlpha(0.65 + 0.35 * Math.sin(now / 220));
     // 턴 순번도 캐릭터를 피해 옮겨진 실제 X 위치를 기준으로 배치한다.
     const fieldBodies = this.spaceFieldParty(now);
@@ -1329,12 +1328,14 @@ export class MainScene extends Phaser.Scene {
       return false;
     });
     if (this.backdropLayer?.visible) constrainBackdropCamera(this.backdropLayer, this.cameras.main, this.playerFocusPoint);
-    this.followMovingPlayer();
+    // 한 프레임에서는 카메라와 캐릭터가 같은 이동 시각을 사용한다.
+    const movementTime = performance.now();
+    this.followMovingPlayer(movementTime);
     this.updateFieldPlayback();
     this.updateStoryCamera();
     this.syncTerrainViewport();
     this.syncActorViewport();
-    const partyBounds = this.animateFieldActors();
+    const partyBounds = this.animateFieldActors(movementTime);
     if(this.tacticalLayer?.anchor.scene){
       const now=performance.now();
       for(const animate of this.tacticalLayer.animations)animate(now,this.bufferScale/this.cameras.main.zoom);
