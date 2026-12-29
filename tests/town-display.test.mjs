@@ -105,3 +105,28 @@ test('출구에 접근하고 되돌아갈 때 동행자와 이름표를 함께 �
       y+h<=box.top || y-h>=box.bottom);
   }
 });
+
+test('초소 출구 명패는 이동칸 대신 지붕 중앙에 놓고 좁은 화면에서 안쪽으로 맞춘다',()=>{
+  const gate={x:160,y:250}, roof={x:230,halfWidth:60,top:100,bottom:260};
+  for(const right of [260,400]) for(const zoom of [1,2]){
+    const p=placeExitLabel(gate,undefined,{width:80,height:24},{left:0,top:0,right,bottom:340},zoom,[],roof);
+    assert.equal(gate.x+p.x,Math.min(230,right-46/zoom));
+    assert.equal(gate.y+p.y,100-18/zoom);
+  }
+});
+
+test('화면 밖 초소는 숨기고 지붕만 잘리면 초소 바로 아래에 표시한다',()=>{
+  const gate={x:430,y:250}, label={width:80,height:24}, view={left:0,top:0,right:320,bottom:300};
+  const guard={x:380,halfWidth:50,top:100,bottom:250};
+  const player={x:160,halfWidth:20,top:100,bottom:180};
+  assert.equal(placeExitLabel(gate,undefined,label,view,1,[player],guard),null);
+  assert.equal(placeExitLabel(gate,undefined,label,view,1,[],{...guard,x:210,top:10}).y,18);
+  assert.equal(placeExitLabel(gate,undefined,label,view,1,[],{...guard,x:210}).x,-220);
+});
+
+test('초원 북문 기본 시점에서 지붕 여백만 좁으면 이슬온 명패를 유지한다',()=>{
+  const roof={x:190,halfWidth:80,top:32,bottom:190};
+  const p=placeExitLabel({x:270,y:205},undefined,{width:66,height:24},{left:0,top:0,right:540,bottom:405},1,[],roof);
+  assert.equal(p.y+205,16);
+  assert.equal(p.x+270,190);
+});

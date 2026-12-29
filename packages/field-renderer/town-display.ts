@@ -112,14 +112,30 @@ export type ExitObstacle = {x:number; halfWidth:number; top:number; bottom:numbe
 
 /** 이동 보간과 이름표 배치가 끝난 뒤 같은 좌표계에서 표지판만 옮긴다. */
 export function placeExitLabel(gate:Point, player:Point|undefined, label:{width:number;height:number},
-  view:View, screenZoom=1, obstacles:readonly ExitObstacle[]=[]) {
+  view:View, screenZoom=1, obstacles:readonly ExitObstacle[]=[], guard?:ExitObstacle) {
   const base = defaultExitLabel(gate,player,label,view,screenZoom);
-  if (!obstacles.length) return base;
+  if (!obstacles.length && !guard) return base;
   const gap = 6 / screenZoom;
   const w = label.width * base.scale / 2;
   const h = label.height * base.scale / 2;
   const x = gate.x + base.x;
   const y = gate.y + base.y;
+  // 초소는 이동 타일과 중심이 다르다. 화면 밖 초소의 표지를 빈 지형으로 옮기지 않는다.
+  if (guard) {
+    const roofX = Math.max(view.left+gap+w, Math.min(guard.x, view.right-gap-w));
+    // 지붕과 화면 위쪽 사이에 명패 높이가 남으면 양쪽 여백만 균등하게 줄인다.
+    const roofGap = Math.min(gap, (guard.top-view.top-2*h)/2);
+    if (guard.bottom <= view.top || guard.top >= view.bottom || Math.abs(roofX-guard.x) > guard.halfWidth) return null;
+    // 세로가 좁아서 지붕이 잘리면 건물 바로 아래에만 대체 배치한다.
+    const centerY = roofGap >= 1/screenZoom ? guard.top-roofGap-h : guard.bottom+gap+h;
+    const playerBlocks = player && Math.abs(player.x-roofX) < HUMAN_BODY_HEIGHT/3+w+gap &&
+      centerY+h+gap > player.y-HUMAN_BODY_HEIGHT && centerY-h-gap < player.y;
+    if (centerY+h <= view.bottom-gap && !playerBlocks && obstacles.every(box =>
+          Math.abs(box.x-roofX) >= w+box.halfWidth+gap || centerY+h+gap <= box.top || centerY-h-gap >= box.bottom)) {
+      return {x:roofX-gate.x, y:centerY-gate.y, scale:base.scale};
+    }
+    return null;
+  }
   const clear = (cx:number,cy:number) => obstacles.every(box =>
     Math.abs(box.x-cx) >= w+box.halfWidth+gap || cy+h+gap <= box.top || cy-h-gap >= box.bottom);
   if (clear(x,y)) return base;

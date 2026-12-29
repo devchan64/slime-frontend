@@ -85,7 +85,8 @@ export function updateExitLabels(scene: Phaser.Scene, playerId: string, party: r
   ring.setAlpha(onRing ? FIELD_OCCLUSION_ALPHA : 1);
   const guard = gate.getData(GUARD_OBSTACLE) as ExitObstacle | undefined;
   const position = placeExitLabel(gate, player, label, view, camera.zoom / scene.scale.displayScale.x,
-   guard ? [...party, guard] : party);
-  label.setPosition(position.x, position.y).setScale(position.scale);
+   party, guard);
+  label.setVisible(position !== null);
+  if (position) label.setPosition(position.x, position.y).setScale(position.scale);
  }
 }
