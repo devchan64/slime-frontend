@@ -9,7 +9,7 @@ files:
   sha256: 74def0bd295ee9bfb39faafada6b27ace99ec5c311c511198b76d202cd30f869
 - path: assets/ui/animation-labels.yaml
   source_path: assets/ui/animation-labels.yaml
-  sha256: 30d0f50bccf5b0e344697a89f40b05dd45386126ef20738f58aa30195f0c0264
+  sha256: 3ef24a41c8f2b18e2eed45f13f8c92c672436c56845e8993cb81081ee4595a02
 - path: assets/ui/login/slime-welcome-v1.png
   source_path: assets/ui/login/slime-welcome-v1.png
   sha256: 74e468ca68a81ee84f68d31bb5e25dc6c30ae00b13894bcd8dbc37b5b5aeccb4
