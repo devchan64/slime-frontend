@@ -15,16 +15,14 @@ test('게임 지형 아틀라스 초기화는 대형 지면 원본을 단일 타
   currentBuildContext.onLoad({filter:/\.asset-list\.yaml$/},async currentModuleArguments=>({contents:buildAssetListModule(await readFile(currentModuleArguments.path,'utf8'),resolve('../slime-assets')),loader:'js'}));
  }}]});
  const {createTerrainAtlas}=await import('data:text/javascript;base64,'+Buffer.from(outputFiles[0].text).toString('base64'));
- const currentGradient={addColorStop(){}};
- const currentContext=new Proxy({}, {get(_target,currentName){if(currentName==='createRadialGradient')return ()=>currentGradient;return ()=>{};},set(){return true;}});
- const currentOriginalDocument=globalThis.document;
- globalThis.document={createElement(){return {getContext(){return currentContext;}};}};
+ const currentContext=new Proxy({}, {get(){return ()=>{};},set(){return true;}});
  const currentReadKeys=[];let currentInvalidKey='';
  const currentScene={textures:{exists(currentTextureKey){return currentTextureKey!=='meadow-terrain';},get(currentTextureKey){currentReadKeys.push(currentTextureKey);const currentFrameName=currentTextureKey.replace(/^terrain-source-/,'');const currentSize=currentTextureKey===currentInvalidKey?1254:currentRawGroundSizes.get(currentFrameName)??256;return {getSourceImage(){return {width:currentSize,height:currentSize};}};},createCanvas(){return {getContext(){return currentContext;},add(){},refresh(){}};}}};
- try{
-  assert.doesNotThrow(()=>createTerrainAtlas(currentScene));
-  for(const currentFrameName of currentRawGroundSizes.keys())assert.ok(!currentReadKeys.includes('terrain-source-'+currentFrameName));
-  currentInvalidKey='terrain-source-grass';
-  assert.throws(()=>createTerrainAtlas(currentScene),/타일 원본 크기 오류: terrain-source-grass/);
- }finally{globalThis.document=currentOriginalDocument;}
+ // 꽃밭도 공통 아틀라스에서 한 번만 읽는다. 별도 DOM 마스크가 필요하면 이 검사가 실패한다.
+ assert.doesNotThrow(()=>createTerrainAtlas(currentScene));
+ assert.equal(currentReadKeys.filter(currentTextureKey=>currentTextureKey==='terrain-source-flowers').length,1);
+ for(const currentFrameName of currentRawGroundSizes.keys())assert.ok(!currentReadKeys.includes('terrain-source-'+currentFrameName));
+ currentInvalidKey='terrain-source-grass';
+ assert.throws(()=>createTerrainAtlas(currentScene),/타일 원본 크기 오류: terrain-source-grass/);
+
 });

@@ -74,8 +74,8 @@ files:
   source_path: assets/tiles/terrain/blocked/transparent-deep-water-v1.png
   sha256: 3982b3fac2ddf0145b2bac111b37b7b7a029344f05834c0c23ac59612e9091b3
 - path: assets/terrain/wildflowers-v1.png
-  source_path: assets/tiles/terrain/non-road/orchard-grass-v1.png
-  sha256: 35d1c4decda530d9c19cb28fa96c12a30d77004f83ff0c0b7bf30652c1923be1
+  source_path: assets/tiles/terrain/non-road/field-flower-grass-main.png
+  sha256: d8f1a6f5c6d137a6831eb70f3ca9b66733e41284011c022a60857ce621149ca6
 - path: assets/terrain/dry-soil-branches-v1.png
   source_path: assets/tiles/terrain/non-road/orchard-grass-soil-v1.png
   sha256: f896d071283929c1c599b029c335fb9bdcb263e741a9f639839976d86256b331

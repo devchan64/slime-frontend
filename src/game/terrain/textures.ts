@@ -162,7 +162,6 @@ const FRAME_COUNT = SOURCE_KINDS.length + SPECIAL_TERRAIN_SOURCES.length + ROAD_
 const framePosition = (index: number) => ({ x: (index % ATLAS_COLUMNS) * FRAME_STRIDE + FRAME_PADDING,
   y: Math.floor(index / ATLAS_COLUMNS) * (FRAME_H + FRAME_PADDING * 2) + FRAME_PADDING });
 const ROAD_SHAPE = { inset: TEXTURE_SIZE * .08, radius: TEXTURE_SIZE * .2, half: TEXTURE_SIZE / 2 };
-const FLOWER_BLEND = { center: TEXTURE_SIZE / 2, radius: TEXTURE_SIZE * .64, innerStop: .8 };
 
 function readValidatedTileSource(currentPhaserScene: Phaser.Scene, currentSourceKey: string) {
   const currentSourceImage = currentPhaserScene.textures.get(currentSourceKey).getSourceImage() as HTMLImageElement;
@@ -226,19 +225,6 @@ export function createTerrainAtlas(scene: Phaser.Scene, currentSelectedKeys?:Rea
   const ctx = atlas.getContext();
   const grassSource = readValidatedTileSource(scene, "terrain-source-grass");
   if(shouldCreateTexture(CLIFF_WALL_TEXTURE))readValidatedTileSource(scene, CLIFF_WALL_TEXTURE);
-  const flowerPatch = document.createElement("canvas");
-  flowerPatch.width = flowerPatch.height = TEXTURE_SIZE;
-  const flowerContext = flowerPatch.getContext("2d");
-  if (!flowerContext) throw new Error("꽃밭 경계 합성 캔버스를 만들 수 없습니다.");
-  if(shouldCreateTexture("terrain-source-flowers"))flowerContext.drawImage(scene.textures.get("terrain-source-flowers").getSourceImage() as HTMLImageElement,
-    0, 0, TEXTURE_SIZE, TEXTURE_SIZE);
-  flowerContext.globalCompositeOperation = "destination-in";
-  const { center, radius, innerStop } = FLOWER_BLEND;
-  const fade = flowerContext.createRadialGradient(center, center, 0, center, center, radius);
-  fade.addColorStop(innerStop, "#fff");
-  fade.addColorStop(1, "#ffffff00");
-  flowerContext.fillStyle = fade;
-  flowerContext.fillRect(0, 0, TEXTURE_SIZE, TEXTURE_SIZE);
   SOURCE_KINDS.forEach((kind, index) => {
     const sourceKey = `terrain-source-${kind}`;
     if(!shouldCreateTexture(sourceKey))return;
@@ -249,13 +235,8 @@ export function createTerrainAtlas(scene: Phaser.Scene, currentSelectedKeys?:Rea
     ctx.translate(x + FRAME_W / 2, y);
     ctx.transform(FRAME_W / (2 * TEXTURE_SIZE), FRAME_H / (2 * TEXTURE_SIZE),
       -FRAME_W / (2 * TEXTURE_SIZE), FRAME_H / (2 * TEXTURE_SIZE), 0, 0);
-    if (kind === FIELD_TERRAIN_KIND.flowers) {
-      ctx.drawImage(grassSource, 0, 0, TEXTURE_SIZE, TEXTURE_SIZE);
-      ctx.drawImage(flowerPatch, 0, 0);
-    } else {
-      if (TRANSPARENT_TERRAIN_KINDS.has(kind)) ctx.drawImage(grassSource, 0, 0, TEXTURE_SIZE, TEXTURE_SIZE);
-      ctx.drawImage(source, 0, 0, TEXTURE_SIZE, TEXTURE_SIZE);
-    }
+    if (TRANSPARENT_TERRAIN_KINDS.has(kind)) ctx.drawImage(grassSource, 0, 0, TEXTURE_SIZE, TEXTURE_SIZE);
+    ctx.drawImage(source, 0, 0, TEXTURE_SIZE, TEXTURE_SIZE);
     ctx.restore();
     atlas.add(kind, 0, x, y, FRAME_W, FRAME_H);
   });
