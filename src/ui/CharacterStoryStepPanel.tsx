@@ -186,11 +186,13 @@ export function CharacterStoryStepPanel({onReadLine, commandPending=false, count
   const showObjective = !choicePromptVisible && objective && (!visibleAction || objectiveLines.detail !== undefined);
   return <>
     {!away && step.sceneId === MEETING_SCENE && step.stepId && MEETING_RECORD_STEPS.has(step.stepId) &&
-      <section aria-label={t('journal.meetingRecord')}>
+      <section class="story-meeting" aria-label={t('journal.meetingRecord')}>
         <strong>{t('journal.meetingRecord')}</strong>
-        <div>{t('journal.meetingDate')}</div>
-        <div>{t('journal.meetingObservation')}</div>
-        <div>{t('journal.meetingMessenger')}</div>
+        <dl>
+          <dt>{t('journal.meetingDateLabel')}</dt><dd>{t('journal.meetingDate')}</dd>
+          <dt>{t('journal.meetingObservationLabel')}</dt><dd>{t('journal.meetingObservation')}</dd>
+          <dt>{t('journal.meetingMessengerLabel')}</dt><dd>{t('journal.meetingMessenger')}</dd>
+        </dl>
       </section>}
     {showGuide && <details onToggle={event=>setGuideOpen(event.currentTarget.open)}>
       <summary>{t('journal.signalGuide')}</summary>

@@ -1939,6 +1939,24 @@ label > input:is([type="checkbox"], [type="radio"]) { width: auto; min-height: 0
   background: #18383e;
 }
 /* 목표와 마무리 안내를 함께 두고, 남은 높이는 카드 바깥에서만 나눈다. */
+.story-meeting {
+  padding: 10px 12px;
+  border: 1px solid #355957;
+  border-radius: 10px;
+  background: #0a2023;
+}
+.story-meeting dl {
+  display: grid;
+  grid-template-columns: fit-content(30%) minmax(0, 1fr);
+  word-break: keep-all;
+  text-wrap: pretty;
+  gap: 6px 10px;
+  margin: 6px 0 0;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.story-meeting dt { color: var(--brand-primary); font-weight: 700; }
+.story-meeting dd { margin: 0; }
 .garam-comparison {
   display: flex;
   flex-wrap: wrap;
