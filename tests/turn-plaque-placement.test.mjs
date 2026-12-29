@@ -19,3 +19,12 @@ test('차단 표시가 커지면 새로 겹치는 순번을 피한다',()=>{
   assert.equal(currentPlaquePosition(3),100);
   assert.ok(currentPlaquePosition(7)<100);
 });
+
+test('머리 위 순번은 옆으로 밀릴 때만 더 가까운 위쪽 자리를 쓴다',async()=>{
+  const bundle=await build({entryPoints:['src/game/battle/turnBadge.ts'],bundle:true,write:false,format:'esm'});
+  const {placeTurnBadge}=await import('data:text/javascript;base64,'+Buffer.from(bundle.outputFiles[0].text).toString('base64'));
+  const place=resolve=>placeTurnBadge(100,80,8,18,resolve);
+  assert.deepEqual(place(y=>y===80?124:100),{x:100,y:62});
+  assert.deepEqual(place(y=>y===80?105:100),{x:105,y:80});
+  assert.deepEqual(place(y=>y===80?124:140),{x:124,y:80});
+});

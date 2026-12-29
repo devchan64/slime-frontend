@@ -18,6 +18,7 @@ import {loadStoryActors,storyActorHeight} from '../story-actors';
 import {followShotCenter, storyActorDepth, resolveStoryCast, confirmedDirection, playStoryEffect, type FieldDirection} from '../storyDirector.mjs';
 import {drawActorContactShadow} from '@slime/engine/actor/actorContactShadow';
 import { turnPlaque, PLAQUE_HEIGHT, PLAQUE_RESOLUTION } from "@slime/engine/battle/turnPlaque";
+import { placeTurnBadge } from "../battle/turnBadge";
 import { resolveTurnPlaquePosition, type TurnPlaqueBody } from "@slime/engine/battle/turnPlaquePlacement";
 import { drawBoardContact, isBoardEdge } from '@slime/engine/battle/boardContact';
 import { movementOutlineEdges } from '@slime/engine/battle/movementOutline';
@@ -203,7 +204,6 @@ const MAP_CANVAS_SELECTOR = '.canvas-wrap';
 const OPEN_DIALOG_SELECTOR = 'dialog[open]';
 const EXPLICIT_OBSTACLE_LAYOUT = 'explicit';
 const TARGET_MARKER_TEXTURE = 'battle-target-marker';
-const PLAQUE_LEADER = 'turnPlaqueLeader';
 const PLAQUE_POSITION = 'battlePosition';
 const PLAQUE_MARKER = 'targetMarker';
 const ACTOR_SELECTION_KEY = 'actorSelectionIdentifier';
@@ -376,11 +376,10 @@ export class MainScene extends Phaser.Scene {
     const highlighted = this.selected?.column === pos.column && this.selected?.row === pos.row;
     const plaque = turnPlaque(rank, highlighted);
     if (!this.textures.exists(plaque.key)) this.textures.addCanvas(plaque.key, plaque.canvas);
-    const leader = this.add.graphics().setDepth(this.annotationDepth());
     const targetMarker = highlighted && this.battleReview ? this.add.image(x, y, TARGET_MARKER_TEXTURE)
       .setOrigin(CENTER, 1).setVisible(false).setDepth(this.annotationDepth() + ACTOR_DEPTH.labelOffset * 2) : undefined;
     return this.add.image(x, y, plaque.key).setData(PLAQUE_MARKER, targetMarker).setOrigin(CENTER, 1)
-      .setAlpha(completed && !highlighted ? 0.82 : 1).setData(PLAQUE_LEADER, leader).setData(PLAQUE_POSITION, pos)
+      .setAlpha(completed && !highlighted ? 0.82 : 1).setData(PLAQUE_POSITION, pos)
       .setDepth(this.annotationDepth() + ACTOR_DEPTH.labelOffset);
   }
 
@@ -795,28 +794,25 @@ export class MainScene extends Phaser.Scene {
         item.object.setScale(pixel);
         if (this.state?.battle || this.followerShifts.has(item.key)) labels.push(item.object);
       }
-      const leader = item.object.getData(PLAQUE_LEADER) as Phaser.GameObjects.Graphics | undefined;
-      if (leader) {
+      const position = item.object.getData(PLAQUE_POSITION) as Position | undefined;
+      if (position) {
         const badge = item.object;
         badge.setScale(pixel / PLAQUE_RESOLUTION);
         const anchor = badge.x;
-        const bottom = badge.y - 2 * pixel;
         const halfWidth = badge.displayWidth / 2;
         const markHalfWidth = this.currentTileDimensions.width * BLOCKED_OVERLAY.markScale + pixel;
         const markHalfHeight = this.currentTileDimensions.height * BLOCKED_OVERLAY.markScale + pixel;
-        const x = resolveTurnPlaquePosition(anchor,bottom,halfWidth,PLAQUE_HEIGHT*pixel,pixel,placed,blockedMarks,markHalfWidth,markHalfHeight,plaqueBodies,item.key);
+        const {x, y:bottom} = placeTurnBadge(anchor, badge.y - 2 * pixel, halfWidth, (PLAQUE_HEIGHT + 2) * pixel,
+          y => resolveTurnPlaquePosition(anchor, y, halfWidth, PLAQUE_HEIGHT * pixel, pixel,
+            placed, blockedMarks, markHalfWidth, markHalfHeight, plaqueBodies, item.key));
         badge.setPosition(x, bottom);
         placed.push({ x, y: bottom, halfWidth });
-        leader.clear();
-        const position = badge.getData(PLAQUE_POSITION) as Position;
         const marker = badge.getData(PLAQUE_MARKER) as Phaser.GameObjects.Image | undefined;
         if (marker) {
           const tip = bottom - (PLAQUE_HEIGHT + 4 + 2 * Math.sin(now / 220)) * pixel;
           marker.setVisible(this.targetCells.has(`${position.column},${position.row}`))
             .setPosition(x, tip).setScale(22 * pixel / marker.width);
         }
-        if (Math.abs(x - anchor) > halfWidth)
-          leader.lineStyle(pixel, 0xe4d2a6, 0.95).lineBetween(x, bottom - pixel, anchor, bottom + 2 * pixel);
       }
       const currentActorDepth = item.depth+(item.depth<this.annotationDepth() ? offset.depth : 0);
       if (item.object.depth !== currentActorDepth) item.object.setDepth(currentActorDepth);
