@@ -45,7 +45,11 @@ permitHeading: "{city} 여행자증명서 발급"
 permitTerms: "발급 후 7일간 재입장할 수 있습니다. 시민권 전용 시설은 이용할 수 없습니다."
 paymentMethod: "납부 방법"
 cashOnly: "현금 납부"
-barterEnable: "재료 납부 (현금 선택)"
+permitFee: '발급료 {price}P'
+permitCashHeld: '보유 현금 {coins}P'
+permitMaterialsHeld: '재료 가치 {value}P'
+permitCashAfter: '납부 후 현금 {coins}P'
+barterEnable: '재료 납부 · 현금 병용 가능'
 barterCash: "현금 (P)"
 barterCashValue: "현금 {cash}P"
 cashGap: "현금이 {amount}P 부족하지만 보유 재료로 납부할 수 있습니다."

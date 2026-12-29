@@ -45,7 +45,11 @@ permitHeading: "Traveler certificate for {city}"
 permitTerms: "Re-enter for 7 days after issue. Citizens-only facilities are excluded."
 paymentMethod: "Payment method"
 cashOnly: "Coins only"
-barterEnable: "Materials with optional coins"
+permitFee: 'Fee {price}P'
+permitCashHeld: 'Cash held {coins}P'
+permitMaterialsHeld: 'Materials worth {value}P'
+permitCashAfter: 'Cash after payment {coins}P'
+barterEnable: 'Materials + optional cash'
 barterCash: "Coins (P)"
 barterCashValue: "Coins {cash}P"
 cashGap: "You are {amount}P short in coins. Your materials can cover the difference."

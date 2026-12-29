@@ -1,3 +1,4 @@
+import {PermitSeal} from './PermitSeal';
 import {validateFacilityTradeResponse} from '../client/facility-trade-validation.mjs';
 import {travelerPermitPaths} from '../client/facility-trade-paths.mjs';
 import {captureFacilitySessionContext,matchesFacilitySessionContext} from '../client/facilitySessionContext';
@@ -147,6 +148,7 @@ export function TravelerPermitPanel({cityName,onCancel,onIssued,gameSessionClien
   const stale = currentPriceQuote && player.version !== currentPriceQuote.playerVersion;
   const needsQuote = !currentPriceQuote || stale || currentRemainingSeconds<=0;
   const payment = currentPriceQuote?.payment ?? budget.payment;
+  const cashDue = payment?.cashP ?? Math.min(price,player.coins);
   const excess = budget.selected === null ? 0 : budget.selected-price;
 
   function selectMethod(mixed:boolean) {
@@ -161,24 +163,26 @@ export function TravelerPermitPanel({cityName,onCancel,onIssued,gameSessionClien
   }
 
   return <section class="permit-panel" aria-busy={currentRequestPending || currentPurchaseUncertain} aria-label={currentGuardDefinition.name}>
-    <div>
-      <small>{currentGuardDefinition.name}</small>
-      <h3>{t('citizenship.permitHeading',{city:cityName || currentGuardDefinition.cityId})}</h3>
-      <p>{t('citizenship.permitTerms')}</p>
+    <div class="permit-heading">
+      <PermitSeal/>
+      <div><small>{currentGuardDefinition.name}</small>
+        <h3>{t('citizenship.permitHeading',{city:cityName || currentGuardDefinition.cityId})}</h3>
+      </div>
+      <strong>{t('citizenship.permitFee',{price})}</strong>
     </div>
-    <div>
-      <strong>{t('citizenship.permitBalance',{price,coins:player.coins})}</strong>
-      {budget.heldValue !== null && <p>{t('citizenship.heldValue',{value:budget.heldValue,total:player.coins+budget.heldValue})}</p>}
-    </div>
+    <p class="permit-terms">{t('citizenship.permitTerms')}</p>
     <fieldset disabled={locked}>
       <legend>{t('citizenship.paymentMethod')}</legend>
       <div class="permit-methods">
         <label><input type="radio" name={METHOD_GROUP} value={PAYMENT_METHOD.cash}
-          checked={!currentBarterEnabled} onChange={()=>selectMethod(false)}/>{t('citizenship.cashOnly')}</label>
+          checked={!currentBarterEnabled} onChange={()=>selectMethod(false)}/><span>{t('citizenship.cashOnly')}
+            <small>{t('citizenship.permitCashHeld',{coins:player.coins})}</small></span></label>
         <label><input type="radio" name={METHOD_GROUP} value={PAYMENT_METHOD.materials}
-          checked={currentBarterEnabled} onChange={()=>selectMethod(true)}/>{t('citizenship.barterEnable')}</label>
+          checked={currentBarterEnabled} onChange={()=>selectMethod(true)}/><span>{t('citizenship.barterEnable')}
+            {budget.heldValue !== null && <small>{t('citizenship.permitMaterialsHeld',{value:budget.heldValue})}</small>}</span></label>
       </div>
       {currentBarterEnabled && <>
+        {budget.heldValue !== null && <small>{t('citizenship.heldValue',{value:budget.heldValue,total:player.coins+budget.heldValue})}</small>}
         <PermitQuantity label={t('citizenship.barterCash')} value={currentCashSelection} limit={player.coins}
           onChange={value=>{setCurrentCashSelection(value);invalidateTravelerSelection();}}/>
         {currentMaterialEntries.length===0 && <p>{t('citizenship.barterEmpty')}</p>}
@@ -199,10 +203,12 @@ export function TravelerPermitPanel({cityName,onCancel,onIssued,gameSessionClien
         : budget.cashExceeded ? <p>{t('citizenship.cashShort')}</p>
         : budget.missingMaterial ? <p>{t('citizenship.chooseMaterial')}</p>
         : <>
-          <p>{t('citizenship.barterCashValue',{cash:payment?.cashP ?? Math.min(price,player.coins)})}</p>
+          <p>{t('citizenship.barterCashValue',{cash:cashDue})}</p>
           {Object.entries(payment?.materials ?? {}).map(([id,quantity])=>
             <p key={id}>{t('citizenship.barterMaterialQuantity',{name:currentMaterialEntries.find(item=>item.id===id)?.nameTranslations[currentTravelerLocale]??id,quantity})}</p>)}
           {budget.selected!==null && <strong>{t('citizenship.selectedValue',{amount:budget.selected,price})}</strong>}
+          {budget.canPay && !stale && !currentPurchaseUncertain &&
+            <small>{t('citizenship.permitCashAfter',{coins:player.coins-cashDue})}</small>}
           {budget.shortage && (currentBarterEnabled || !suggestion) ?
             <p>{t('citizenship.permitShortage',{amount:budget.shortage})}</p> : null}
         </>}

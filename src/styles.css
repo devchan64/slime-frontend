@@ -2102,6 +2102,36 @@ label > input:is([type="checkbox"], [type="radio"]) { width: auto; min-height: 0
 .permit-actions { justify-content: flex-end; }
 .permit-panel .permit-actions button:not(.secondary) { color: #082723; background: #88e3c8; font-weight: bold; }
 .permit-panel button:disabled { opacity: .55; }
+.permit-heading { display:flex; gap:10px; align-items:center; }
+.permit-heading svg { width:36px; flex:none; color:#f1c679; }
+.permit-heading h3 { line-height:1.35; word-break:keep-all; }
+.permit-heading > strong {
+  margin-inline-start:auto; padding:6px 10px; border:1px solid #806444;
+  border-radius:9px; background:#332f24; color:#ffdb91; white-space:nowrap;
+}
+.permit-panel .permit-terms { color:#bdd4d3; font-size:var(--ui-font-label); line-height:1.55; word-break:keep-all; }
+.permit-panel .permit-methods { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin-block:8px 0; }
+.permit-panel .permit-methods label {
+  cursor:pointer; gap:9px; padding:10px; border:1px solid #436367; border-radius:10px;
+  background:#142f35; font-size:var(--ui-font-label); line-height:1.4; word-break:keep-all;
+}
+.permit-methods input[type=radio] { flex:none; }
+.permit-panel .permit-methods label:has(:checked) { background:#19483f; color:#95f4dc; border-color:#60d8b8; }
+.permit-panel .permit-methods label:focus-within { outline:2px solid #ffdc99; outline-offset:2px; }
+.permit-panel .permit-methods small { font-weight:400; margin-top:3px; }
+.permit-panel .permit-methods + small { margin-top:8px; }
+.permit-panel .permit-summary { grid-template-columns:1fr auto; padding:12px; align-items:center; gap:6px; font-variant-numeric:tabular-nums; }
+.permit-summary > * { grid-column:1/-1; }
+.permit-summary > strong:first-child { grid-column:1; }
+.permit-summary > strong:nth-of-type(2) { grid-column:2; grid-row:1; color:#82e5ce; text-align:end; }
+.permit-summary > p { font-size:var(--ui-font-label); }
+.permit-summary > small { padding-top:6px; border-top:1px solid #284349; }
+.permit-actions button:not(.secondary) { flex:1; }
+@media (max-width:420px) {
+  .permit-panel .permit-methods { grid-template-columns:1fr; }
+  .permit-heading svg { display:none; }
+  .permit-panel .permit-methods label span { display:flex; flex:1; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:4px; }
+}
 
 .guard-center-dialog {
   width: min(30rem, calc(100vw - 24px));
