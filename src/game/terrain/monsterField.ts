@@ -32,7 +32,8 @@ export function airShadowForIdleSheet(url:string) {
 export function attachMonsterShadow(graphics:Phaser.GameObjects.Graphics, image:Phaser.GameObjects.Image,
   url:string, x:number, y:number, height:number, outdoor:boolean) {
   const source=profiles.get(url);
-  if (!source || (!outdoor && !airShadowForIdleSheet(url))) return false;
+  // 전투판도 등록된 지상·비행 그림자를 사용한다. 야외 전용 배율은 전투 이미지에 적용하지 않는다.
+  if (!source) return false;
   if (outdoor) image.setScale(height/source.referenceBodyHeight);
   drawMonsterFieldShadow(graphics,{x,y},source.fieldShadow,height);
   return true;
