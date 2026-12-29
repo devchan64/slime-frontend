@@ -23,7 +23,7 @@ const {outputFiles}=await build({stdin:{contents:"export * from './src/game/terr
  loader:{'.yaml':'text','.webp':'empty','.png':'empty'},define:{'import.meta.glob':'testAssetGlob','import.meta.url':'"file:///test/scene.js"'},plugins:[{name:'phaser-double',setup(build){
   build.onLoad({filter:/field-material-frames\.yaml$/},async ({path})=>({contents:buildMaterialFrameModule(await readFile(path,'utf8')),loader:'js'}));
   build.onResolve({filter:/i18n$/},()=>({path:'i18n',namespace:'locale-double'}));
-  build.onLoad({filter:/.*/,namespace:'locale-double'},()=>({contents:'export const t = currentMessageKey => currentMessageKey;'}));
+  build.onLoad({filter:/.*/,namespace:'locale-double'},()=>({contents:'export const getLocale = () => "ko"; export const t = currentMessageKey => currentMessageKey;'}));
   build.onResolve({filter:/^phaser$/},()=>({path:'phaser',namespace:'double'}));
   build.onLoad({filter:/.*/,namespace:'double'},()=>({contents:'export default {Scenes:{Events:{SHUTDOWN:"shutdown",DESTROY:"destroy"}},Core:{Events:{POST_RENDER:"postrender"}},Loader:{Events:{FILE_LOAD_ERROR:"loaderror",COMPLETE:"complete"}},Math:{Clamp:(currentZoomValue,minimumZoomValue,maximumZoomValue)=>Math.min(maximumZoomValue,Math.max(minimumZoomValue,currentZoomValue))},Scene:class {time={now:0};},GameObjects:{Image:class {static [Symbol.hasInstance](renderedObjectValue){return renderedObjectValue.type==="Image";}}},Geom:{Point:class {constructor(x,y){this.x=x;this.y=y;}}}};'}));
  }}]});
