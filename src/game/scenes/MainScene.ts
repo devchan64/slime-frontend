@@ -1,3 +1,4 @@
+import {battleDisplayHealth} from '../battle/displayHealth';
 import {drawMonsterName, MONSTER_NAME_PLATE} from '../terrain/mapLabelStyle';
 import {followParty, spreadFollowers, type Formation} from '../terrain/storyFollowers';
 import {canStep} from '../terrain/elevation';
@@ -284,6 +285,7 @@ export class MainScene extends Phaser.Scene {
   private personalMarkerGraphics: {graphic: Phaser.GameObjects.Graphics; expiresAt: number}[] = [];
   private receivedStateTimestamp = 0;
   private state: State | null = null;
+  private confirmedBattle: State['battle'] = null;
   private followerShifts = new Map<string,number>();
 
   private spaceFieldParty(now:number) {
@@ -1282,6 +1284,15 @@ export class MainScene extends Phaser.Scene {
     }, () => this.state?.me.id);
     this.battleSporePlayback.synchronizeBattleUnits(s.battle);
     this.battleActionPresentation.synchronizePresentationState(s.battle,`${s.generation}:${s.epoch}:${s.location.id}`);
+    this.confirmedBattle = null;
+    if (s.battle) {
+      const visible = battleDisplayHealth(s.battle, this.state?.battle ?? null,
+        this.battleActionPresentation.isPresentationActive());
+      if (visible !== s.battle) {
+        this.confirmedBattle = s.battle;
+        s = {...s, battle: visible};
+      }
+    }
     const sameField=this.state&&!this.state.battle&&!s.battle&&this.state.location.id===s.location.id
       &&this.state.epoch===s.epoch&&this.state.generation===s.generation;
     const storyTime=performance.now();
@@ -1353,6 +1364,13 @@ export class MainScene extends Phaser.Scene {
     const actionTime = performance.now();
     this.battleActionPresentation?.updateActionPresentation(actionTime, this.battlePlaybackBlocked,
       id => this.battleMotion.isSettling(id, actionTime));
+    // 건너뛰기와 재생 실패도 같은 프레임에서 실제 체력과 이탈 효과로 복귀한다.
+    if (this.confirmedBattle && this.state && !this.battleActionPresentation?.isPresentationActive()) {
+      this.state = {...this.state, battle: this.confirmedBattle};
+      this.confirmedBattle = null;
+      this.syncFieldMotion();
+      this.draw();
+    }
     this.renderAllyExits();
   }
   private renderAllyExits() {

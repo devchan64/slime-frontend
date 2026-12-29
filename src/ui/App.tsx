@@ -1,3 +1,4 @@
+import {battleDisplayHealth} from '../game/battle/displayHealth';
 import {useBrokenLongsword} from './useBrokenLongsword';
 import {shouldCheckLongsword} from '../client/battleAttacks';
 import {useLoginProgress} from './useLoginProgress';
@@ -484,7 +485,7 @@ export function App() {
       },
     });
   }, [inWorld]);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const currentSceneSnapshot = outcomeScene ?? state;
     if (currentSceneSnapshot) applyWorldSceneSnapshot(currentSceneSnapshot, locale);
     if (battleReport) setSynchronizedOutcome(battleReport.battleId);
@@ -680,6 +681,16 @@ export function App() {
     });
   },[pendingArrival,state,disabled,fieldPlayback,inWorld]);
   const battle = (battleReport ? battleReportSceneSnapshot.current : state)?.battle;
+  // 장면에 새 로그를 전달하기 전 첫 렌더에서도 패널이 사망을 먼저 표시하지 않는다.
+  const lastVisibleBattle = useRef<State['battle']>(null);
+  const [syncedBattle, setSyncedBattle] = useState<State['battle']>(null);
+  const holdHealth = currentBattleActionSettings.enabled && currentBattleActionSettings.skippedBattleId !== battle?.id
+    && (currentBattleActionSettings.busy || syncedBattle !== battle);
+  const panelBattle = battle && battleDisplayHealth(battle, lastVisibleBattle.current, holdHealth);
+  useLayoutEffect(() => {
+    lastVisibleBattle.current = panelBattle ?? null;
+    setSyncedBattle(battle ?? null);
+  }, [battle, panelBattle]);
   const checkStoryWeapon = state && drawer === WORLD_DRAWER_ID.story && !state.me.regionReviewActive
     && !activeGaramStep?.traceChapter && isStoryBattlePreparation(state.me);
   const checkBattleWeapon = state && battle && !battleReport && shouldCheckLongsword(battle, state.me.id);
@@ -1105,7 +1116,7 @@ export function App() {
               </div>}
               <div class="canvas-wrap" ref={container} tabIndex={0} role="region" aria-label={t('app.mapExplore')} />
 </div>
-            {battle?.status === ACTIVE_BATTLE_STATUS && !battleReport && <BattleTurnOrder battle={battle} selected={selected}
+            {battle?.status === ACTIVE_BATTLE_STATUS && !battleReport && <BattleTurnOrder battle={panelBattle ?? battle} selected={selected}
               disabled={disabled || currentBattleActionSettings.busy}
               select={position => { renderer.current?.scene.selectCell(position, true); setSelected(position); }} />}
             <MapViewportReturn currentMapReference={container}/>
@@ -1226,7 +1237,7 @@ export function App() {
               })}</span>}
               <button onClick={() => { if (!readBattleActionSettings().busy) setBattleReportOpened(true); }}>{t('battle.openBattleReport')}</button>
             </section>}
-            {battle && !battleReport && <BattlePanel brokenLongsword={brokenLongsword} me={state.me} battle={battle} actor={state.me.id} monsterLoreLevel={state.me.skills.monster_lore ?? 0} selected={selected}
+            {battle && !battleReport && <BattlePanel brokenLongsword={brokenLongsword} me={state.me} battle={panelBattle ?? battle} actor={state.me.id} monsterLoreLevel={state.me.skills.monster_lore ?? 0} selected={selected}
               disabled={disabled || currentBattleActionSettings.busy || state.me.requiresStartSpawn} onMode={(mode, selectedAttackId) => {
                 currentBattleOverlayMode.current=mode;
                 currentBattleAttackId.current=selectedAttackId;
