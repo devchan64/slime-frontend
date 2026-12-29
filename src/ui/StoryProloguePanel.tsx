@@ -163,14 +163,15 @@ const STORY_MISSING_TRANSLATION = {
 
 
 
-export type SceneDialogueHistory = {scope:string; travelPlayback?:{stepId:string; playback:ReadingPlayback}; lines:Map<string,[string,string]>};
+export type SceneDialogueHistory = {scope:string; lines:Map<string,[string,string]>};
 
-export function StoryProloguePanel({sessionDialogue, serverNow, brokenLongsword, openEscortCards, openBattleGrowth, changeBattleRest, currentPlayerData, currentFieldMap, actionsAreDisabled, advanceStoryScene, openQuestJournal, resumeFieldMovement, storyReadingBookmark}: {
+export function StoryProloguePanel({sessionPlayback, sessionDialogue, serverNow, brokenLongsword, openEscortCards, openBattleGrowth, changeBattleRest, currentPlayerData, currentFieldMap, actionsAreDisabled, advanceStoryScene, openQuestJournal, resumeFieldMovement, storyReadingBookmark}: {
   openEscortCards?: () => void;
   openBattleGrowth?: () => void;
   serverNow?: number;
   changeBattleRest?: (path:string) => Promise<unknown>;
   storyReadingBookmark?: StoryReadingBookmark;
+  sessionPlayback?: {current:ReadingPlayback | undefined};
   sessionDialogue?: {current:SceneDialogueHistory | null};
   brokenLongsword?: boolean;
   currentPlayerData: State['me']; currentFieldMap: State['map']; actionsAreDisabled: boolean;
@@ -276,20 +277,13 @@ export function StoryProloguePanel({sessionDialogue, serverNow, brokenLongsword,
     ? storyDestinationRoute(currentPlayerData.position,region.position,currentFieldMap,storyDestinationRegion(currentSceneProgress))
     : null;
   const entryCell=entryRoute ? entryRoute.at(-1) ?? currentPlayerData.position : undefined;
-  // 대사 사이의 배우 연출도 같은 구간에 속한다. 이동 화면이나 오프닝으로 나가면 설정을 해제한다.
-  let playbackScope = step?.characterStory && !step.traceTravel
+  // 장면·요청·이동으로 패널이 교체돼도 같은 플레이어의 가람편 설정만 이어 간다.
+  const garamDialogue = step?.sceneId && !showingOpening && !step.characterStory &&
+    !step.eventMaze && !step.traceJourney && !step.traceTravel && step.op === STORY_STEP_OPERATION.say;
+  const playbackScope = step?.characterStory && !step.traceTravel
     ? JSON.stringify([currentPlayerData.id,step.characterStory,step.sceneId])
     : step?.eventMaze?.stage && !showingOpening
     ? JSON.stringify([currentPlayerData.id, step.sceneId, step.eventMaze.instance]) : undefined;
-  // 수동 단계에는 재생기를 전달하지 않고 다음 대사를 위해 설정만 보존한다.
-  const manualStep = step?.op === STORY_STEP_OPERATION.complete ||
-    step?.op === STORY_STEP_OPERATION.choice || step?.op === STORY_STEP_OPERATION.interact ||
-    step?.op === STORY_STEP_OPERATION.inspect;
-  if (!showingOpening && step?.sceneId && !step.characterStory && !step.eventMaze &&
-      !step.traceJourney && !step.traceTravel &&
-      (step.op === STORY_STEP_OPERATION.say || manualStep)) {
-    playbackScope = JSON.stringify([currentPlayerData.id]);
-  }
   // 서버 기록이 없는 장면은 같은 세션에서 넘긴 대사만 이동·전투 후에도 보관한다. 재시도는 같은 페이지를 덮어쓴다.
   const historyScope = JSON.stringify([currentPlayerData.id,step?.sceneId,locale,showingOpening]);
   const dialogueLog = useRef<HTMLDivElement>(null);
@@ -302,20 +296,15 @@ export function StoryProloguePanel({sessionDialogue, serverNow, brokenLongsword,
   const historyLines = recordedLines?.length ? recordedLines
     : step?.op === STORY_STEP_OPERATION.say ? [] : [...sceneLines.values()];
   const scenePlayback = useRef<ReadingPlayback | undefined>(undefined);
-  // 목적지 안내 시 패널이 닫힌다. 같은 플레이어·장면·언어의 해당 대사로 복귀할 때만 이어 읽는다.
-  const travelingDialogue = step && (step.op === STORY_STEP_OPERATION.say || manualStep) && !step.characterStory &&
-    !step.eventMaze && !step.traceJourney && !step.traceTravel && !showingOpening &&
-    outsideStoryRegion(step, currentFieldMap.id, currentPlayerData.position);
-  const savedTravel = history.current.travelPlayback;
-  const returningPlayback = savedTravel && savedTravel.stepId === step?.stepId ? savedTravel.playback : undefined;
-  scenePlayback.current = ReadingPlayback.forScope(scenePlayback.current ?? returningPlayback, playbackScope);
-  if (!travelingDialogue) delete history.current.travelPlayback;
-
-  function resumeStoryRoute() {
-    if (travelingDialogue && step?.stepId && scenePlayback.current && history.current?.scope === historyScope) {
-      history.current.travelPlayback = {stepId:step.stepId, playback:scenePlayback.current};
-    }
-    resumeFieldMovement();
+  scenePlayback.current = ReadingPlayback.forScope(scenePlayback.current, playbackScope);
+  const localPlayback = useRef<ReadingPlayback | undefined>(undefined);
+  const playerPlayback = sessionPlayback ?? localPlayback;
+  // 선택·전투·이동 중에는 설정만 보관한다. 대사 화면에 진입해야 재생을 시작한다.
+  let readingPlayback = scenePlayback.current;
+  if (garamDialogue) {
+    playerPlayback.current = ReadingPlayback.forScope(playerPlayback.current, JSON.stringify([currentPlayerData.id]));
+    readingPlayback = outsideStoryRegion(step, currentFieldMap.id, currentPlayerData.position)
+      ? undefined : playerPlayback.current;
   }
   const restControl = changeBattleRest && <FieldRestControls currentPlayerState={currentPlayerData}
     actionsAreDisabled={commandsDisabled} submitRestCommand={path=>runStoryCommand(()=>changeBattleRest(path))}/>;
@@ -531,10 +520,10 @@ export function StoryProloguePanel({sessionDialogue, serverNow, brokenLongsword,
     {!showHeader && pendingRewardSection}
     <CharacterStoryStepPanel onReadLine={(page,speaker,line)=>{
         if (step.requestId && !recordedLines?.length) sceneLines.set(JSON.stringify([step.requestId,page]),[speaker,line]);
-      }} commandPending={storyCommandPending} counter={openingCounter(presentation, step.url)} previousOpening={previousOpening} config={garamStoryPanel} brokenLongsword={brokenLongsword} entryCell={entryCell} readingPlayback={travelingDialogue || manualStep ? undefined : scenePlayback.current} preparationControls={preparationControls} resting={battleRestActive} key={step.requestId ?? step.status} step={step}
+      }} commandPending={storyCommandPending} counter={openingCounter(presentation, step.url)} previousOpening={previousOpening} config={garamStoryPanel} brokenLongsword={brokenLongsword} entryCell={entryCell} readingPlayback={readingPlayback} preparationControls={preparationControls} resting={battleRestActive} key={step.requestId ?? step.status} step={step}
       storyReadingBookmark={storyReadingBookmark} currentPlayerId={currentPlayerData.id} hero={protagonistName(currentPlayerData,locale,t('common.heroName'))}
       disabled={sceneActionsDisabled} needsRecovery={preparingBattle && needsRecovery} failed={!!currentStoryError} submit={submitSceneAction}
-      position={currentPlayerData.position} mapId={currentFieldMap.id} resume={resumeStoryRoute}/>
+      position={currentPlayerData.position} mapId={currentFieldMap.id} resume={resumeFieldMovement}/>
     </> : <>
     {recoveryPanel}
     {currentSceneProgress?.stage !== STORY_PROGRESS_STAGE.play && currentSceneProgress?.illustration && <img key={currentSceneProgress.illustration} src={(import.meta.env.VITE_API_BASE_URL || '') + currentSceneProgress.illustration}

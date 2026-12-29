@@ -183,27 +183,23 @@ test('가람편 연속 대사는 요청이 바뀌어도 수동으로 연 다음 
   assert.equal(render('five','say','CS-GARAM-SC0123','other').automatic,false);
   const reading=render('reading');
   reading.cycleSpeed();reading.cycleSpeed();reading.setAutomatic(true);
-  for(const op of ['interact','choice','inspect']){
+  for(const op of ['interact','choice','inspect','battle','arrive']){
     assert.equal(render('pause',op),undefined);
     const restored=render('continue');
     assert.equal(restored.automatic,true);
     assert.equal(restored.speed,2);
   }
-  for(const op of ['battle','arrive']){
-    render('before').setAutomatic(true);
-    render('stop',op);
-    assert.equal(render('after').automatic,false);
-  }
 });
 
-test('목적지 안내 중 자동 넘김을 막고 도착 후 새 패널에서 같은 대사의 재생 설정만 복원한다',context=>{
+test('새 패널에서 장면과 요청이 바뀌어도 설정을 이어받고 세션 종료 시 초기화한다',context=>{
   let refs=[];
   context.after(()=>{delete playbackHooks.ref;});
+  const sessionPlayback={current:undefined};
   const sessionDialogue={current:null};
   function render(sceneId,stepId,column){
     let index=0;
     playbackHooks.ref=value=>refs[index++]??={current:value};
-    const panel=StoryProloguePanel({sessionDialogue,currentFieldMap:{id:'meadow'},resumeFieldMovement:()=>{},
+    const panel=StoryProloguePanel({sessionPlayback,sessionDialogue,currentFieldMap:{id:'meadow'},resumeFieldMovement:()=>{},
       currentPlayerData:{id:'hero',mode:'FIELD',position:{column,row:1},storyScriptVersion:2,
         storyPrologue:{sceneId,stepId,requestId:stepId,status:'WAIT_INPUT',op:'say',text:'회합',action:'CONTINUE',
           region:{position:{mapId:'meadow',column:2,row:1}}}},actionsAreDisabled:false});
@@ -219,7 +215,12 @@ test('목적지 안내 중 자동 넘김을 막고 도착 후 새 패널에서 �
   assert.equal(arrived.speed,2);
   assert.equal(arrived.automatic,true);
   refs=[];
-  assert.equal(render('CS-GARAM-SC0173','s01',2).readingPlayback.automatic,false);
+  const next=render('CS-GARAM-SC0174','s02',2).readingPlayback;
+  assert.equal(next.automatic,true);
+  assert.equal(next.speed,2);
+  refs=[];
+  sessionPlayback.current=undefined;
+  assert.equal(render('CS-GARAM-SC0174','s02',2).readingPlayback.automatic,false);
 });
 
 test('자동 재생은 순수 대사에서만 제공한다',()=>{

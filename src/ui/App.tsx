@@ -69,6 +69,7 @@ import { PlayerSettings } from "./PlayerSettings";
 import { PlayerSelectionCard } from "./PlayerSelectionCard";
 import { StartMenu } from "./StartMenu";
 import {observedStoryReturn} from "../game/storyDirector.mjs";
+import type {ReadingPlayback} from "@slime/engine/story";
 import { type SceneDialogueHistory, StoryProloguePanel, isStoryBattlePreparation, requiresStoryAction, lockStoryDrawer, storyDefeatId, prepareStoryRetry } from "./StoryProloguePanel";
 import { WorldDrawer } from "./WorldDrawer";
 import { BattlePanel, BattleTurnOrder } from "./BattlePanel";
@@ -196,6 +197,7 @@ export function App() {
   const [acknowledgedDefeat,setAcknowledgedDefeat]=useState<string>();
   const defeatId=state && storyDefeatId(state.me);
   const showDefeatGuide=!!defeatId && defeatId!==acknowledgedDefeat;
+  const sessionPlayback = useRef<ReadingPlayback | undefined>(undefined);
   const sessionDialogue = useRef<SceneDialogueHistory | null>(null);
   const storyReadingBookmark: StoryReadingBookmark = useRef(null);
   const [storyEntryGeneration, setStoryEntryGeneration] = useState<number | null>(null);
@@ -846,6 +848,7 @@ export function App() {
     clearFieldCandidates();
     pendingFieldFocus.current = null;
     pendingStoryReturn.current = null;
+    sessionPlayback.current = undefined;
     sessionDialogue.current = null;
     storyReadingBookmark.current = null;
     automaticPatternDraft.current = null;
@@ -1410,7 +1413,7 @@ export function App() {
                   escortStorage.current = activeGaramStep?.requestId;
                   openAccountStorageCategory();
                 }} openBattleGrowth={() => setDrawer(WORLD_DRAWER_ID.storyGrowth)}
-                changeBattleRest={path => client.command(path)} sessionDialogue={sessionDialogue} storyReadingBookmark={storyReadingBookmark} resumeFieldMovement={() => {
+                changeBattleRest={path => client.command(path)} sessionDialogue={sessionDialogue} sessionPlayback={sessionPlayback} storyReadingBookmark={storyReadingBookmark} resumeFieldMovement={() => {
                 if (activeGaramStep && directExit) {
                   previewFieldExit(directExit);
                   return;
