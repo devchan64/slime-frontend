@@ -342,3 +342,26 @@ test('호위 대상의 이동이 끝나면 도착한 칸에 표시하고 재접�
   motion.sync('reconnected',result,point,3001);
   assert.deepEqual(motion.sampleEscortPulses(3001),[]);
 });
+
+test('동료가 교대로 움직이면 기록 순서대로 출발하고 중복 수신은 대기 시간을 늘리지 않는다',()=>{
+ const motion=new BattleMotion();
+ const party=(a,b)=>['raon','mire'].map((id,row)=>({id,hp:10,side:'ally',position:{column:row?b:a,row}}));
+ const steps=party(1,1).map(unit=>({unitId:unit.id,action:'MOVE',path:[unit.position]}));
+ const duration=movementTileDuration;
+ motion.sync('battle',{units:party(0,0),log:[]},point,0);
+ const pair={units:party(1,1),log:steps};
+ motion.sync('battle',pair,point,0);
+ motion.sync('battle',pair,point,duration/4);
+ const third={...steps[0],path:[{column:2,row:0}]};
+ motion.sync('battle',{units:party(2,1),log:[...steps,third]},point,duration/3);
+ assert.equal(motion.offset('raon',duration/2).x,-15);
+ assert.equal(motion.offset('mire',duration/2).x,-10);
+ assert.equal(motion.movementElapsedMilliseconds('mire',duration/2),undefined);
+ assert.equal(motion.movementElapsedMilliseconds('mire',duration),0);
+ assert.equal(motion.offset('raon',duration*1.5).x,-10);
+ assert.equal(motion.isMovementActive('raon',duration*1.5),false);
+ assert.ok(Math.abs(motion.offset('mire',duration*1.5).x + 5) < 1e-8);
+ assert.ok(Math.abs(motion.offset('raon',duration*2.5).x + 5) < 1e-8);
+ motion.sync('battle',null,point,duration*2.5);
+ assert.equal(motion.offset('raon',duration*2.5).x,0);
+});

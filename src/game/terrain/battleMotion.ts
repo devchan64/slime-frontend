@@ -15,6 +15,10 @@ const RAON_PULSE_DURATION_MS = 540;
 type Point = {x:number;y:number;depth:number};
 const BATTLE_WALK_FRAMES_PER_TILE = BATTLE_TILE_MOVEMENT_DURATION_MS * BOARD_ANIMATION_FRAME_RATE / 1000;
 type Track = {startsAtTurn:boolean;stops:boolean[];points:Point[];started:number;animationStartedAt:number;segmentWorldFacings:(WorldFacing|undefined)[]};
+function movementEnd(track:Track):number {
+  return track.started + (track.points.length - 1) * BATTLE_TILE_MOVEMENT_DURATION_MS;
+}
+
 /** 새로 수신한 확정 이동 로그만 재생하며 초기 접속의 과거 기록은 재생하지 않는다. */
 export class BattleMotion {
   private space='';
@@ -24,7 +28,23 @@ export class BattleMotion {
   private battleExitEffects = new Map<string,{position:Position;started?:number}>();
   private escortPulses = new Map<string, {started?:number}>();
   private seenEscortExecutions = new Set<string>();
-  private tracks=new Map<string,Track>();
+  private tracks=new Map<string,Track[]>();
+
+  // 교대로 이동하는 유닛은 앞 경로가 끝날 때까지 그 경로의 위치를 표시한다.
+  private displayedTrack(id:string, now:number) {
+    const queue=this.tracks.get(id);
+    return queue?.find(track=>now < movementEnd(track)) ?? queue?.at(-1);
+  }
+
+  private lastMovementEnd(now:number) {
+    let end=now;
+    for (const queue of this.tracks.values()) {
+      const last=queue.at(-1);
+      if (last) end=Math.max(end,movementEnd(last));
+    }
+    return end;
+  }
+
   clear(){
     this.space='';
     this.logCount=0;
@@ -55,25 +75,32 @@ export class BattleMotion {
       }
       const old=this.positions.get(event.unitId);
       if(!old)continue;
-      const previousMotionTrack=this.tracks.get(event.unitId);
-      const currentMotionTrack=previousMotionTrack && this.isMovementActive(event.unitId,now) ? previousMotionTrack : undefined;
+      const queue=this.tracks.get(event.unitId) ?? [];
+      const previousMotionTrack=queue.at(-1);
+      const availableAt=this.lastMovementEnd(now);
+      // 다른 유닛의 이동이 사이에 끼면 새 경로를 뒤에 예약한다.
+      const currentMotionTrack=previousMotionTrack && availableAt > now &&
+        movementEnd(previousMotionTrack) === availableAt ? previousMotionTrack : undefined;
       const completedSegmentCount=currentMotionTrack ? Math.floor(Math.max(0,now-currentMotionTrack.started)/BATTLE_TILE_MOVEMENT_DURATION_MS) : 0;
       // 새 로그가 도착해도 진행 중인 칸의 시작 시각과 보간 곡선을 유지한다.
-      const currentMovementStart=currentMotionTrack ? currentMotionTrack.started+completedSegmentCount*BATTLE_TILE_MOVEMENT_DURATION_MS : now;
+      const currentMovementStart=currentMotionTrack ? currentMotionTrack.started+completedSegmentCount*BATTLE_TILE_MOVEMENT_DURATION_MS : availableAt;
       const points=currentMotionTrack ? currentMotionTrack.points.slice(completedSegmentCount) : [project(old,event.unitId)];
       const segmentWorldFacings=currentMotionTrack ? currentMotionTrack.segmentWorldFacings.slice(completedSegmentCount) : [];
       segmentWorldFacings.push(...event.path.map((_, pathSegmentIndex) => event.pathFacings?.[pathSegmentIndex]));
       points.push(...event.path.map(battlePathPosition => project(battlePathPosition, event.unitId)));
       const movementStopFlags = walkingStops(points, currentMotionTrack?.stops.slice(completedSegmentCount) ?? [],
-        (now - currentMovementStart) / BATTLE_TILE_MOVEMENT_DURATION_MS, BATTLE_WALK_FRAMES_PER_TILE);
+        Math.max(0, now - currentMovementStart) / BATTLE_TILE_MOVEMENT_DURATION_MS, BATTLE_WALK_FRAMES_PER_TILE);
       // 완료 구간을 잘라낸 뒤에도 회전 직후의 첫 자세를 유지한다.
       const startsAtTurn = currentMotionTrack !== undefined &&
         (completedSegmentCount > 0 ? currentMotionTrack.stops[completedSegmentCount] : currentMotionTrack.startsAtTurn);
       const animationStartedAt = currentMotionTrack?.animationStartedAt ?? (previousMotionTrack
-        ? resumeWalkingPhase(now, previousMotionTrack.started, previousMotionTrack.animationStartedAt,
+        ? resumeWalkingPhase(currentMovementStart, previousMotionTrack.started, previousMotionTrack.animationStartedAt,
           previousMotionTrack.points.length - 1, BATTLE_TILE_MOVEMENT_DURATION_MS)
-        : now);
-      this.tracks.set(event.unitId, {points, startsAtTurn, stops:movementStopFlags, started:currentMovementStart, animationStartedAt, segmentWorldFacings});
+        : currentMovementStart);
+      if (currentMotionTrack) queue.pop();
+      const pending=queue.filter(track=>movementEnd(track)>now);
+      pending.push({points, startsAtTurn, stops:movementStopFlags, started:currentMovementStart, animationStartedAt, segmentWorldFacings});
+      this.tracks.set(event.unitId,pending);
       this.positions.set(event.unitId,event.path[event.path.length-1]);
     }
     this.logCount=total;
@@ -144,37 +171,39 @@ export class BattleMotion {
     return visibleBattleExits;
   }
   currentWorldFacing(battleUnitIdentifier:string,currentRenderTime:number):WorldFacing|undefined {
-    const currentMotionTrack=this.tracks.get(battleUnitIdentifier);
-    if(!currentMotionTrack)return undefined;
+    const currentMotionTrack=this.displayedTrack(battleUnitIdentifier,currentRenderTime);
+    if(!currentMotionTrack || currentRenderTime < currentMotionTrack.started)return undefined;
     const currentSegmentIndex=Math.floor(Math.max(0,currentRenderTime-currentMotionTrack.started)/BATTLE_TILE_MOVEMENT_DURATION_MS);
     return currentMotionTrack.segmentWorldFacings[currentSegmentIndex];
   }
   walkingContact(actorStableIdentifier: string, currentRenderTime: number) {
-    const currentMotionTrack = this.tracks.get(actorStableIdentifier);
-    if (!currentMotionTrack) return;
+    const currentMotionTrack = this.displayedTrack(actorStableIdentifier,currentRenderTime);
+    if (!currentMotionTrack || currentRenderTime < currentMotionTrack.started) return;
     return sampleWalkingContact(currentMotionTrack.points, currentMotionTrack.stops,
       (currentRenderTime - currentMotionTrack.started) / BATTLE_TILE_MOVEMENT_DURATION_MS,
       BATTLE_WALK_FRAMES_PER_TILE, currentMotionTrack.startsAtTurn);
   }
   movementElapsedMilliseconds(actorStableIdentifier:string,currentRenderTime:number):number|undefined {
     if(!this.isMovementActive(actorStableIdentifier,currentRenderTime))return undefined;
-    return Math.max(0,currentRenderTime-this.tracks.get(actorStableIdentifier)!.animationStartedAt);
+    return Math.max(0,currentRenderTime-this.displayedTrack(actorStableIdentifier,currentRenderTime)!.animationStartedAt);
   }
   isSettling(id:string, now:number):boolean {
-    const track = this.tracks.get(id);
+    const track = this.tracks.get(id)?.at(-1);
     // 마지막 이동 칸과 카메라가 정착한 뒤 공격 화면으로 전환한다.
-    return !!track && now < track.started + (track.points.length - 1) * BATTLE_TILE_MOVEMENT_DURATION_MS + 90;
+    return !!track && now < movementEnd(track) + 90;
   }
   isMovementActive(actorStableIdentifier:string,currentRenderTime:number):boolean {
-    const currentMotionTrack=this.tracks.get(actorStableIdentifier);
+    const currentMotionTrack=this.displayedTrack(actorStableIdentifier,currentRenderTime);
     if(!currentMotionTrack)return false;
-    return currentRenderTime < currentMotionTrack.started + (currentMotionTrack.points.length - 1) * BATTLE_TILE_MOVEMENT_DURATION_MS;
+    return currentRenderTime >= currentMotionTrack.started && currentRenderTime < movementEnd(currentMotionTrack);
   }
   offset(id:string,now:number):Point{
-    const track=this.tracks.get(id);
-    const movementOffset=track ? (()=>{const at=this.sample(track,now),end=track.points[track.points.length-1];
-      return {x:at.x-end.x,y:at.y-end.y,depth:at.depth-end.depth};})() : {x:0,y:0,depth:0};
-    return movementOffset;
+    const track=this.displayedTrack(id,now);
+    // 판의 기준 좌표는 이미 마지막 이동 목적지다. 대기 중에도 그 지점을 기준으로 보정한다.
+    const destination=this.tracks.get(id)?.at(-1)?.points.at(-1);
+    if (!track || !destination) return {x:0,y:0,depth:0};
+    const position=this.sample(track,now);
+    return {x:position.x-destination.x,y:position.y-destination.y,depth:position.depth-destination.depth};
   }
   private sample(track:Track,now:number):Point{
     const progress=Math.max(0,now-track.started)/BATTLE_TILE_MOVEMENT_DURATION_MS;
