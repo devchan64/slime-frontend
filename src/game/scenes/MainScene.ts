@@ -2304,7 +2304,7 @@ export class MainScene extends Phaser.Scene {
       size.scale, size.tiles, screenFacing(actorWorldFacing ?? "row_positive", this.rotation, !appearance ? HUMAN_SCREEN_DIRECTION : "down_left"), sheetId, motionKey, actorRestIsActive, this.state?.location.kind===FIELD_MODE && !this.state.battle, storyCompanion);
     const companionIdle = storyCompanion && !appearance ? companionBattleSheets(storyCompanion)?.idle : undefined;
     if (companionIdle) {
-      image.setData('companionBattleReady', this.state?.battle ? companionBattleSheets(storyCompanion)?.ready : undefined).setData('companionIdle', companionIdle).setData('storyCompanion',storyCompanion);
+      image.setData('companionIdle', companionIdle).setData('storyCompanion',storyCompanion);
       updateBoardActorSprite(image, image.getData('actorRestingFacing'), {rest:null});
     }
     for (const createdActorImage of this.children.list.slice(firstChild)) {
