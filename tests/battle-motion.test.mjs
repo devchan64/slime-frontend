@@ -199,13 +199,13 @@ test('아군 이탈은 전장이 다시 보일 때 한 번 재생하고 다른 �
  const fallenAllyState={units:[{...livingAllyState.units[0],hp:0}],log:[attack]};
  allyBattleMotion.sync('first',livingAllyState,point,0);
  allyBattleMotion.sync('first',fallenAllyState,point,10);
- assert.deepEqual(allyBattleMotion.sampleAllyExits(3000),[{position:start,progress:0}]);
+ assert.deepEqual(allyBattleMotion.sampleBattleExits(3000),[{position:start,progress:0}]);
  allyBattleMotion.sync('first',fallenAllyState,point,3100);
- assert.ok(allyBattleMotion.sampleAllyExits(3200)[0].progress>0);
+ assert.ok(allyBattleMotion.sampleBattleExits(3200)[0].progress>0);
  allyBattleMotion.sync('first',{...fallenAllyState,units:[...fallenAllyState.units,{id:'enemy',hp:5,position:start}]},point,3300);
- assert.deepEqual(allyBattleMotion.sampleAllyExits(3300),[]);
+ assert.deepEqual(allyBattleMotion.sampleBattleExits(3300),[]);
  allyBattleMotion.sync('second',fallenAllyState,point,3400);
- assert.deepEqual(allyBattleMotion.sampleAllyExits(3400),[]);
+ assert.deepEqual(allyBattleMotion.sampleBattleExits(3400),[]);
 });
 
 test('공격 전환은 마지막 칸 도착 후 90ms까지 기다리며 다른 유닛에는 영향을 주지 않는다',()=>{
@@ -265,4 +265,24 @@ test('방향 전환과 반전은 꼭짓점에서 감속한 뒤 다음 칸 방향
   assert.equal(currentMotionTracker.currentWorldFacing('hero',movementTileDuration-1),'column_positive');
   assert.equal(currentMotionTracker.currentWorldFacing('hero',movementTileDuration),nextMovementRecord.pathFacings[1]);
  }
+});
+
+test('몬스터 이탈은 마지막 위치에서 한 번만 보이며 재접속·중복 수신은 제외한다',()=>{
+ const motion = new BattleMotion();
+ const position = {column:3,row:7};
+ const monster = {id:'target',side:'enemy',monsterTypeId:'sample',hp:8,position};
+ const sync = (unit,time) => motion.sync('sample',{units:[unit],log:[]},point,time);
+ const fallen = {...monster,hp:0,healthDepleted:true};
+ sync({...monster,position:{column:2,row:7}},0);
+ sync(fallen,10);
+ sync(fallen,20);
+ assert.deepEqual(motion.sampleBattleExits(3000),[{position,progress:0}]);
+ sync(fallen,3100);
+ assert.equal(motion.sampleBattleExits(3450)[0].progress,0.5);
+ assert.deepEqual(motion.sampleBattleExits(3900),[]);
+ sync(fallen,4000);
+ assert.deepEqual(motion.sampleBattleExits(4100),[]);
+ motion.clear();
+ sync(fallen,4200);
+ assert.deepEqual(motion.sampleBattleExits(4300),[]);
 });

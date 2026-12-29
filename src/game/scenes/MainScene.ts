@@ -342,7 +342,7 @@ export class MainScene extends Phaser.Scene {
   private fieldMotion = new FieldMotion();
   private cameraFollowPending = false;
   private battleFollow?: {id:string; x:number; y:number; started:number};
-  private allyExitGraphics?: Phaser.GameObjects.Graphics;
+  private battleExitGraphics?: Phaser.GameObjects.Graphics;
   private battleMotion = new BattleMotion();
   battlePlaybackBlocked = false;
   private battleActionPresentation:BattleActionPresentation|null=null;
@@ -1371,17 +1371,17 @@ export class MainScene extends Phaser.Scene {
       this.syncFieldMotion();
       this.draw();
     }
-    this.renderAllyExits();
+    this.renderBattleExits();
   }
-  private renderAllyExits() {
-    if (this.allyExitGraphics?.active) this.allyExitGraphics.clear();
+  private renderBattleExits() {
+    if (this.battleExitGraphics?.active) this.battleExitGraphics.clear();
     if (!this.state?.battle || this.battleActionPresentation?.isPresentationActive()) return;
-    const visibleAllyExits = this.battleMotion.sampleAllyExits(performance.now());
-    if (!visibleAllyExits.length) return;
-    if (!this.allyExitGraphics?.active) this.allyExitGraphics = this.add.graphics();
-    const exitEffectLayer = this.allyExitGraphics.setDepth(this.annotationDepth());
+    const visibleBattleExits = this.battleMotion.sampleBattleExits(performance.now());
+    if (!visibleBattleExits.length) return;
+    if (!this.battleExitGraphics?.active) this.battleExitGraphics = this.add.graphics();
+    const exitEffectLayer = this.battleExitGraphics.setDepth(this.annotationDepth());
     const tilePixelWidth = this.currentTileDimensions.width;
-    for (const {position:exitTilePosition,progress:exitTimeRatio} of visibleAllyExits) {
+    for (const {position:exitTilePosition,progress:exitTimeRatio} of visibleBattleExits) {
       const exitTileCenter = this.project(exitTilePosition);
       const exitRingWidth = tilePixelWidth * (this.reducedMotionPreference.matches ? 0.52 : 0.28 + (1 - (1-exitTimeRatio)**3) * 0.5);
       const exitEffectOpacity = (1 - exitTimeRatio) ** 1.4;
