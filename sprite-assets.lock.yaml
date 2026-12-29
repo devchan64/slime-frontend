@@ -3,7 +3,7 @@ repository: slime-assets
 files:
 - path: assets/maps/sprite-display-properties.yaml
   source_path: assets/maps/sprite-display-properties.yaml
-  sha256: fe03c78383de9452242efdda486060e2b7751287692f3328612027478145461d
+  sha256: 7c9fa1bc41696f2d999356ac1a9b557eb37d0e83051719ab83184ca05da120f3
 - path: assets/effects/safe-barrier/safe-barrier-aura-v1-source.png
   source_path: assets/sprites/effects/safe-barrier/safe-barrier-aura-v1-source.png
   sha256: a1094133b25aacc8768fee1d77bae736b87c027f3d144782d2620dcfc2043d35
@@ -2758,3 +2758,30 @@ files:
 - path: assets/monsters/registered/heavy-escort/walk-main/sheet.animation.json
   source_path: assets/sprites/monsters/registered/heavy-escort/walk-main/sheet.animation.json
   sha256: a57028fa3e07c908150b27f5ba9f1e7c43b72b377113feb1c0751a6c3bbcf4d9
+- path: assets/structures/field-basket-road-basket-rack-v1.png
+  source_path: assets/billboards/field-basket-road-basket-rack-v1.png
+  sha256: 4befb8d39eb75b87699d93694fa164eacdb34f5fa857339131c18080dd26a656
+- path: assets/structures/field-first-hearth-cold-pot-v1.png
+  source_path: assets/billboards/field-first-hearth-cold-pot-v1.png
+  sha256: 2904d6436978a36971ae80eea64582baad807644c72a0c07aea44bb37abf2a68
+- path: assets/structures/field-first-hearth-hemp-net-v1.png
+  source_path: assets/billboards/field-first-hearth-hemp-net-v1.png
+  sha256: 5550b4a048dc6354d8533e0e79bff063c3e883d8d146f7770b381da6cabfc762
+- path: assets/structures/field-rope-bank-rope-posts-v1.png
+  source_path: assets/billboards/field-rope-bank-rope-posts-v1.png
+  sha256: adafe4071d2abfb2512ec43b1e4a3ef2f668e586586d69ff65f4347be3dbcb36
+- path: assets/structures/field-dry-wall-v1.png
+  source_path: assets/billboards/field-dry-wall-v1.png
+  sha256: 36acdaf210651750aa9e409135b6ab667ed4080d478ddfcf923557107750a625
+- path: assets/structures/field-sluice-v1.png
+  source_path: assets/billboards/field-sluice-v1.png
+  sha256: 464d40cfcfd4a3a504634c123a1857829bddadc3812f4ee41f3afbbb7f266a32
+- path: assets/structures/field-valley-net-v1.png
+  source_path: assets/billboards/field-valley-net-v1.png
+  sha256: d30f2ded3511ed05636d200e996f95b4f77b9d4c112479a9019e59e2cc3233bf
+- path: assets/structures/field-basket-road-chestnut-v1.png
+  source_path: assets/billboards/field-basket-road-chestnut-v1.png
+  sha256: 40d22d3e21d2710ec545b72eae8da53f7e6af8dab4e795ed3fd3de5c86090047
+- path: assets/structures/field-basket-road-silver-grass-v1.png
+  source_path: assets/billboards/field-basket-road-silver-grass-v1.png
+  sha256: 0d87a20a7f899dc66b48b97776e1236b9aa09f7d2166cc4085dd4c258aad105b
