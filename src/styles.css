@@ -1532,6 +1532,8 @@ label > input:is([type="checkbox"], [type="radio"]) { width: auto; min-height: 0
 .opening-playback-controls button:last-child { margin-inline-start: auto; }
 .story-reader .field-menu-actions { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
 .story-resources { display: flex; flex-wrap: wrap; align-items: start; gap: 4px 8px; }
+.dialogue-jumps:not([hidden]) { display:flex; gap:6px; margin-bottom:6px; }
+.dialogue-jumps button { flex:1; min-height:44px; }
 .story-dialogue-history > div {
   scrollbar-color: #69b7a9 transparent;
   scrollbar-width: thin;

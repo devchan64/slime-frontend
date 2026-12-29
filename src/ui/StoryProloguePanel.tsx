@@ -289,6 +289,8 @@ export function StoryProloguePanel({sessionDialogue, serverNow, brokenLongsword,
   }
   // 서버 기록이 없는 장면은 같은 세션에서 넘긴 대사만 이동·전투 후에도 보관한다. 재시도는 같은 페이지를 덮어쓴다.
   const historyScope = JSON.stringify([currentPlayerData.id,step?.sceneId,locale,showingOpening]);
+  const dialogueLog = useRef<HTMLDivElement>(null);
+  const dialogueJumps = useRef<HTMLElement>(null);
   const localHistory = useRef<SceneDialogueHistory | null>(null);
   const history = sessionDialogue ?? localHistory;
   if (history.current?.scope !== historyScope) history.current = {scope:historyScope, lines:new Map()};
@@ -493,12 +495,22 @@ export function StoryProloguePanel({sessionDialogue, serverNow, brokenLongsword,
         <button class="secondary compact" disabled={storyCommandPending} onClick={openQuestJournal}>{t('journal.title')}</button>
         {!!historyLines.length && <details class="story-dialogue-history" key={historyScope}
           onToggle={event=>{
-            const details = event.currentTarget;
-            const log = details.lastElementChild;
-            if (details.open && log) log.scrollTop = log.scrollHeight;
+            const log = dialogueLog.current;
+            if (!event.currentTarget.open || !log || !dialogueJumps.current) return;
+            dialogueJumps.current.hidden = log.scrollHeight <= log.clientHeight;
+            log.scrollTop = log.scrollHeight;
           }}>
           <summary>{t('journal.readDialogue')}</summary>
-          <div tabIndex={0}>{historyLines.map(([speaker,line], index) => <p key={index}>{storySpeakerLabel(speaker, protagonistName(currentPlayerData, locale, t('common.heroName')))} {line}</p>)}</div>
+          <nav ref={dialogueJumps} class="dialogue-jumps" hidden aria-label={t('journal.readDialogue')}>
+            <button class="secondary compact" onClick={()=>{
+              if (dialogueLog.current) dialogueLog.current.scrollTop = 0;
+            }}>{t('journal.dialogueFirst')}</button>
+            <button class="secondary compact" onClick={()=>{
+              const log = dialogueLog.current;
+              if (log) log.scrollTop = log.scrollHeight;
+            }}>{t('journal.dialogueLatest')}</button>
+          </nav>
+          <div ref={dialogueLog} tabIndex={0}>{historyLines.map(([speaker,line], index) => <p key={index}>{storySpeakerLabel(speaker, protagonistName(currentPlayerData, locale, t('common.heroName')))} {line}</p>)}</div>
         </details>}
     </>,
     content:step ? <>

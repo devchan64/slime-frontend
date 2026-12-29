@@ -1503,6 +1503,27 @@ test('선택 직전에 넘긴 대사만 보여주고 중복 요청과 장면 변
 });
 
 
+test('읽은 대화가 넘칠 때만 처음과 최신 대화로 이동할 수 있다',()=>{
+  const panel=renderOpeningPanel({storyPrologue:{sceneId:'sample',stepId:'step',requestId:'req',
+    op:'choice',status:'WAIT_INPUT',readLines:[['주민','기록']]}});
+  const history=findStoryNode(panel,node=>node.props?.class==='story-dialogue-history');
+  const jumps=findStoryNode(history,node=>node.props?.class==='dialogue-jumps');
+  const log=findStoryNode(history,node=>node.type==='div');
+  const box=log.ref.current={clientHeight:100,scrollHeight:100,scrollTop:0};
+  jumps.ref.current={hidden:true};
+  const open=()=>history.props.onToggle({currentTarget:{open:true}});
+  open();
+  assert.equal(jumps.ref.current.hidden,true);
+  box.scrollHeight=500;
+  open();
+  assert.equal(jumps.ref.current.hidden,false);
+  assert.equal(box.scrollTop,500);
+  findStoryNode(jumps,node=>node.props?.children==='journal.dialogueFirst').props.onClick();
+  assert.equal(box.scrollTop,0);
+  findStoryNode(jumps,node=>node.props?.children==='journal.dialogueLatest').props.onClick();
+  assert.equal(box.scrollTop,500);
+});
+
 test('필드 이동 후 같은 캐릭터의 같은 장면에서만 읽은 대화를 복원한다',()=>{
   const sessionDialogue={current:null};
   function open(id, sceneId) {
