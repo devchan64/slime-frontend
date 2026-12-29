@@ -165,7 +165,7 @@ test('라이트아머 걷기 각 셀에서 정지하거나 휴식해도 양방�
   }
 });
 
-for(const companionActorId of ['raon','mire','다미']) test(companionActorId+' 시트 로딩 중에는 플레이어가 보이지 않고 로드 후 동료가 나타난다',()=>{
+for(const companionActorId of ['raon','mire','다미','tesa','doyun']) test(companionActorId+' 전투판은 준비 시트가 있어도 야외 대기→보행→대기로 전환한다',()=>{
   const companionTestImage=createCharacterTestImage();
   const companionFieldActions=companionMotion(companionActorId);
   const companionIdleSheet=companionFieldActions.idle.sheet;

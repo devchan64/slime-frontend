@@ -12,7 +12,6 @@ import type { RestPlaybackSample } from "./fieldRestAnimation";
 import { BOARD_IDLE_ASSETS, registeredBoardAssets, updateActorIdleFrame, updateActorRestPlayback, type IdleActorKind } from "./idleActors";
 import {usesHumanRestSheet} from '../../client/actorContract';
 import {ACTOR_CLIP_ACTION} from './clipContract';
-const BATTLE_READY_COMPANION = {raon: 'raon', mire: 'mire'} as const;
 
 
 const WALKING_REFERENCE_BODY_HEIGHT = resolveActorBodyHeight(walkingActorSource, walkingActorMetadata);
@@ -50,14 +49,7 @@ export function updateBoardActorSprite(actorRenderImage: Phaser.GameObjects.Imag
     const elapsed=actorRenderImage.scene.time.now+actorRenderImage.getData('idlePhaseOffset');
     const movement=actions.walk && actorRenderImage.scene.textures.exists(actions.walk.sheet.key)
       ? actorPlaybackState.movement : undefined;
-    // 라온과 미레의 준비 자세는 전투 액션 연출에서만 사용한다.
-    const companionBattleReady=companionId===BATTLE_READY_COMPANION.raon||companionId===BATTLE_READY_COMPANION.mire
-      ? undefined : actorRenderImage.getData('companionBattleReady');
-    if(actorPlaybackState.movement===undefined && companionBattleReady && actorRenderImage.scene.textures.exists(companionBattleReady.key)){
-      playActorSpriteFrame(actorRenderImage,companionBattleReady,elapsed,actorRenderImage.flipX,companionBattleReady.clipId);
-      actorRenderImage.setScale(actorRenderImage.getData('actorDisplayHeight')/companionBattleReady.bodyHeight);
-      return 'idle';
-    }
+    // 야외와 전투판은 같은 걷기·대기 시트를 쓰고 준비 자세는 액션 카드에서만 재생한다.
     return renderCompanionMotion(actorRenderImage,actions,actorRenderImage.getData('actorDisplayHeight'),elapsed,movement);
   }
   const currentActorKind = actorRenderImage.getData("actorIdleKind") as IdleActorKind;
