@@ -338,11 +338,19 @@ export function FieldPanel({ state, selected, disabled, now, select, command, se
   state = {...state, map: localizedFieldMap(state.map, locale)};
   const monsters = state.monsters.filter(m => m.state !== MONSTER_COOLDOWN_STATE).sort((a, b) => fieldDistance(state.me.position, a.position) - fieldDistance(state.me.position, b.position) || a.id.localeCompare(b.id));
   const renderMonster = (m: State["monsters"][number]) => <button key={m.id}
-    class={`field-monster secondary ${(selectedMonsterId ? selectedMonsterId === m.id : selected && sameCell(selected, m.position)) ? "is-selected" : ""}`}
+    class={`field-monster nearby-target secondary ${(selectedMonsterId ? selectedMonsterId === m.id : selected && sameCell(selected, m.position)) ? "is-selected" : ""}`}
     aria-pressed={selectedMonsterId ? selectedMonsterId === m.id : !!selected && sameCell(selected, m.position)} onClick={() => select(m.position, m.id)}>
-    <span><strong class={`monster-name ${m.disposition === AGGRESSIVE_MONSTER_DISPOSITION ? "is-aggressive" : "is-passive"}`}>{monsterName(localizedMonster(m, locale))}</strong><small>{m.state === MONSTER_AVAILABLE_STATE ? t('field.available') : m.spectatableBattleId ? t('battle.spectatorTitle') : t('field.unavailable')}</small></span>
-    <span>{t('field.gridDistance',{count:fieldDistance(state.me.position, m.position)})} <span aria-hidden="true">›</span>
-      {m.state === MONSTER_AVAILABLE_STATE && <small>{formatEncounterApproachCost(state.map, encounterRoute(state.me.position, m.position, state.map))}</small>}</span>
+    <FieldDockIcon name="paw"/>
+    <span class="nearby-identity">
+      <strong class={`monster-name ${m.disposition === AGGRESSIVE_MONSTER_DISPOSITION ? "is-aggressive" : "is-passive"}`}>{monsterName(localizedMonster(m, locale))}</strong>
+      <span class="nearby-position">{`(${m.position.column}, ${m.position.row})`}</span>
+      <small>{m.state === MONSTER_AVAILABLE_STATE ? t('field.available') : m.spectatableBattleId ? t('battle.spectatorTitle') : t('field.unavailable')}</small>
+    </span>
+    <span class="nearby-route">
+      {t('field.gridDistance',{count:fieldDistance(state.me.position, m.position)})}
+      {m.state === MONSTER_AVAILABLE_STATE && <small>{formatEncounterApproachCost(state.map, encounterRoute(state.me.position, m.position, state.map))}</small>}
+    </span>
+    <span class="nearby-chevron" aria-hidden="true">›</span>
   </button>;
   const currentWaypointBuildings = state.map.buildings?.filter(currentCityBuilding => currentCityBuilding.facilityKind !== RESIDENTIAL_FACILITY_KIND) ?? [];
   const reservation = state.reservation;
@@ -351,7 +359,10 @@ export function FieldPanel({ state, selected, disabled, now, select, command, se
       <h3>{t('field.preparation')}</h3><p role="status">{t('field.readyProgress',{ready:reservation.ready.length,total:reservation.members.length,seconds:Math.max(0,Math.ceil(reservation.deadline-now))})}</p>
       <div class="actions"><button disabled={disabled || isHealthDepleted(state.me) || (state.me.fp !== undefined && state.me.fp < 0) || reservation.ready.includes(state.me.id)} onClick={() => command(GAME_API_PATH.readyEncounter, { reservationId: reservation.id })}>{reservation.ready.includes(state.me.id) ? t('field.waitingParty') : t('field.ready')}</button>
       <button class="secondary" disabled={disabled} onClick={() => command(GAME_API_PATH.cancelEncounter, { reservationId: reservation.id })}>{t('field.cancelReservation')}</button></div>
-    </div> : !state.map.safeTown ? <><h3>{t('field.nearby')}</h3><p class="field-subtitle">{t('field.nearbyHelp')}</p></> : <p>{t('city.safeTown')}</p>}
+    </div> : !state.map.safeTown ? <div class="nearby-heading">
+      <h3>{t('field.nearby')} <span>{monsters.length}</span></h3>
+      <p class="field-subtitle">{t('field.nearbyHelp')}</p>
+    </div> : <p>{t('city.safeTown')}</p>}
     {currentWaypointBuildings.length ? <><h3>{t('city.facilities')}</h3>{currentWaypointBuildings.map(currentCityBuilding=><button
       key={currentCityBuilding.id} class="field-monster secondary" onClick={()=>select(currentCityBuilding.entrance)}>
       <span><strong>{t(`city.${currentCityBuilding.facilityKind}`)}</strong>

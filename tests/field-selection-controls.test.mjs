@@ -32,7 +32,7 @@ const { outputFiles: fieldBundleOutputs } = await build({
     },
   }],
 });
-const { routeFpWarning, FieldLocationHelp, FieldSelection, useFieldShortcutButtons, hasMonsterSelection, resolveTrackedFieldMonster } = await import(`data:text/javascript;base64,${Buffer.from(fieldBundleOutputs[0].text).toString('base64')}`);
+const { FieldPanel, routeFpWarning, FieldLocationHelp, FieldSelection, useFieldShortcutButtons, hasMonsterSelection, resolveTrackedFieldMonster } = await import(`data:text/javascript;base64,${Buffer.from(fieldBundleOutputs[0].text).toString('base64')}`);
 
 function collectActionButtons(currentRenderedNode) {
   if (!currentRenderedNode || typeof currentRenderedNode !== 'object') return [];
@@ -558,4 +558,17 @@ test('경로 기본 비용보다 적은 FP로 출발할 때 보유량과 중도 
   assert.equal(routeFpWarning(20,20),null);
   assert.equal(routeFpWarning(0,0),null);
   assert.equal(routeFpWarning(20,undefined),null);
+});
+
+test('주변 탐색에서 동명 몬스터를 좌표로 구분하고 선택한 개체를 지도에 표시한다',()=>{
+  const state=createSelectionFixture([3,1].map(column=>({
+    id:String(column),name:'슬라임',position:{column,row:0},state:'AVAILABLE',disposition:'PASSIVE',
+  })));
+  let picked;
+  const buttons=collectActionButtons(FieldPanel({state,selectedMonsterId:'3',select:(...args)=>{picked=args;}}));
+  assert.match(JSON.stringify(buttons[0].props.children),/\(1, 0\)/);
+  assert.match(JSON.stringify(buttons[1].props.children),/\(3, 0\)/);
+  assert.equal(buttons[1].props['aria-pressed'],true);
+  buttons[0].props.onClick();
+  assert.deepEqual(picked,[{column:1,row:0},'1']);
 });
