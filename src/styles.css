@@ -2246,3 +2246,40 @@ label > input:is([type="checkbox"], [type="radio"]) { width: auto; min-height: 0
 .action-choices button[aria-pressed="true"] { border-color: var(--brand-primary); background: #193c3b; }
 .action-choices small { display: block; color: var(--ui-text-muted); margin-top: 3px; }
 @media (max-width: 400px) { .action-slots { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+
+/* 전투 결과는 즉시 표시와 상세 리포트에서 같은 승패 색을 쓴다. */
+.battle-outcome, .battle-report-heading { --outcome: #ecd5a2; }
+:is(.battle-outcome, .battle-report-heading)[data-outcome="WIN"] { --outcome: #89efd0; }
+:is(.battle-outcome, .battle-report-heading)[data-outcome="LOSE"] { --outcome: #ffab9d; }
+.battle-outcome { border-inline-start: 4px solid var(--outcome); }
+.battle-outcome > strong { color: var(--outcome); font-size: 1.4rem; }
+.battle-report { background: #0d2228; border: 1px solid #46605c; box-shadow: 0 18px 65px #0009; }
+.battle-report .battle-report-heading {
+  display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 14px;
+  padding: 18px 20px; color: var(--outcome); border: 0;
+  background: linear-gradient(110deg, color-mix(in srgb, var(--outcome) 15%, transparent), transparent);
+}
+.report-crest { grid-row: span 2; width: 58px; color: var(--outcome); }
+.battle-report-heading h2 { margin: 0; letter-spacing: .06em; }
+.battle-report-result { font-size: 1.65rem; }
+.battle-report-body { min-height: 0; padding: 16px; }
+.battle-report-loot > div { background: #19353b; border: 1px solid #335059; border-radius: 10px; padding: 8px 12px; align-items: center; }
+.battle-report-loot > div + div { margin-top: 6px; }
+.battle-report-loot dt, .battle-lost-loot li, .party-reward-report h4 { display: flex; gap: 10px; align-items: center; font-weight: 600; }
+.battle-report .bag-item-icon, .report-coin { flex: none; width: 42px; height: 42px; border-radius: 9px; background: #0a2024; }
+.report-coin { display: grid; place-items: center; background: radial-gradient(circle at 35% 28%, #ffe8a6, #d48d33); border: 3px double #ffe096; border-radius: 50%; color: #5d3817; font-weight: 900; }
+.battle-report-loot dd { color: #ffe0a0; font-size: 1.2rem; }
+.battle-lost-loot ul { padding: 0; }
+.battle-lost-loot li { color: #ffbfae; }
+.report-time { flex: none; height: 3px; background: #254044; }
+.report-time div { height: 100%; background: var(--brand-primary); }
+.battle-report-footer { padding: 14px 16px; }
+@media (max-width: 460px) {
+  .battle-report-footer { flex-direction: column; }
+  .battle-report-footer > button { width: 100%; }
+}
+
+.report-countdown { display: flex; align-items: center; gap: 8px; justify-content: space-between; width: 100%; }
+.report-countdown span { word-break: keep-all; }
+.report-countdown button { flex-shrink: 0; }
+.battle-report-footer > button { width: 100%; }

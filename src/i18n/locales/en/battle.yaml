@@ -91,6 +91,7 @@ logDamage: " → {name} ({damage} damage)"
 confirmAction: "Confirm {action}"
 
 apExhausted: All AP has been spent. Select End turn to continue to the next turn.
+reportHit: "Final hit · {actor} · {action} · {damage} damage"
 reportTitle: "Battle report"
 resultWin: "Victory"
 resultLose: "Defeat"
@@ -98,6 +99,9 @@ resultTimeout: "Time expired"
 resultSurrender: "Fled"
 resultPreparationFailed: "Battle preparation failed"
 earnedCurrency: "Currency earned"
+returnPaused: "Auto-return paused"
+pauseReturn: "Keep open"
+resumeReturn: "Resume timer"
 returnCountdown: "Returning to the map in {seconds}s."
 acknowledge: OK
 movementRules: "Movement costs depend on terrain."

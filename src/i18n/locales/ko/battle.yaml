@@ -91,6 +91,7 @@ logDamage: " → {name} ({damage} 피해)"
 confirmAction: "{action} 확인"
 
 apExhausted: AP를 모두 사용했습니다. 턴 종료를 눌러 다음 차례로 넘기세요.
+reportHit: "결정타 · {actor} · {action} · 피해 {damage}"
 reportTitle: "전투 리포트"
 resultWin: "승리"
 resultLose: "패배"
@@ -98,6 +99,9 @@ resultTimeout: "시간 초과"
 resultSurrender: "도주"
 resultPreparationFailed: "전투 준비 실패"
 earnedCurrency: "획득 재화"
+returnPaused: "자동 복귀 멈춤"
+pauseReturn: "계속 보기"
+resumeReturn: "자동 복귀 재개"
 returnCountdown: "{seconds}초 후 맵 복귀를 시작합니다."
 acknowledge: 확인
 movementRules: "이동 비용은 지형에 따라 달라집니다."

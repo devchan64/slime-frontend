@@ -1193,7 +1193,7 @@ export function App() {
 </section>}
             {!battle && <SpectatorBattleView currentGameState={state} gameSessionClient={client}
               leaveSpectatorBattle={battleId => command(GAME_API_PATH.leaveSpectator, {battleId})}/>}
-            {battle && battleReport && revealOutcome && <section class="card battle-outcome" aria-label={t('app.reportRegion')}>
+            {battle && battleReport && revealOutcome && <section class="card battle-outcome" data-outcome={battleReport.result} aria-label={t('app.reportRegion')}>
               <strong role="status">{t(RESULT_NAMES[battleReport.result] ?? battleReport.result)}</strong>
               {battleReport.finalAction?.damage != null && <span>{t('battle.finalHitSummary', {
                 actor: battle.units.find(unit => unit.id === battleReport.finalAction?.unitId)?.name ?? '',
@@ -1395,7 +1395,7 @@ export function App() {
               </p>
             )}
           </WorldDrawer>}
-      {battleReportIsReady && battleReport && <BattleReport key={battleReport.battleId} result={battleReport} onReturn={() => {
+      {battleReportIsReady && battleReport && <BattleReport key={battleReport.battleId} result={battleReport} definitions={state?.me.skillDefinitions} units={battle?.units} onReturn={() => {
         pendingStoryReturn.current=battleReportSceneSnapshot.current;
         battleReportSceneSnapshot.current = null;
         setRenderedLocation("");

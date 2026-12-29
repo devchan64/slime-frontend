@@ -4,12 +4,13 @@ import {build} from 'esbuild';
 
 // 브라우저 없이 실제 리포트와 자식 컴포넌트를 실행하고 표시 문자열을 검사한다.
 const bundle = await build({
+  define: {'import.meta.url': JSON.stringify(new URL('../src/ui/BagItemIcon.tsx', import.meta.url).href)},
   entryPoints: ['src/ui/BattleReport.tsx'], bundle: true, write: false, format: 'esm',
   jsx: 'automatic', jsxImportSource: 'preact',
   plugins: [{name: 'report-fixture', setup(ctx) {
     ctx.onResolve({filter: /^(\.\.\/i18n|preact\/hooks)$/}, args => ({path: args.path, namespace: 'fixture'}));
     ctx.onLoad({filter: /.*/, namespace: 'fixture'}, () => ({contents: `
-      export const useTranslation = () => ({locale: 'ko', t: key => key});
+      export const useTranslation = () => ({locale: 'ko', t: (key,values) => key === 'battle.reportHit' ? JSON.stringify(values) : key});
       export const useEffect = () => {};
       export const useRef = current => ({current});
       export const useState = value => [value];
@@ -46,4 +47,29 @@ test('원장 번역을 우선하고 전리품이 없으면 빈 상태를 표시�
 test('파티 분배의 이전 응답에도 이름 대체 규칙을 적용한다', () => {
   const item = {materialId:'unknown', quantity:1, mineQuantity:1, recipients:[], allocations:[]};
   assert.match(report({rewardDistribution:{materials:[item]}}), /unknown/);
+});
+
+test('리포트에 가방과 같은 젤리 아이콘과 자동 복귀 정지 조작을 제공한다', () => {
+  const reportView = BattleReport({result:{result:'WIN',coins:0,materials:[{materialId:'protein-jelly',quantity:1}]},onReturn() {}});
+  const sources = [];
+  function collectImages(node) {
+    if (Array.isArray(node)) return node.forEach(collectImages);
+    if (!node || typeof node !== 'object') return;
+    if (node.type === 'img') sources.push(node.props.src);
+    collectImages(typeof node.type === 'function' ? node.type(node.props) : node.props.children);
+  }
+  collectImages(reportView);
+  assert.match(sources[0], /protein-jelly-v1.png$/);
+  assert.match(text(reportView), /battle.pauseReturn/);
+});
+
+test('결정타는 서버 기록의 행동 ID로만 표시하고 일반 공격을 베기로 바꾸지 않는다',()=>{
+  const render = hit => text(BattleReport({
+    result:{result:'WIN',coins:0,finalAction:{unitId:'player',damage:10,...hit}},
+    units:[{id:'player',name:'검수'}],definitions:{sword:{actions:[{actionId:'longsword_cut',name:'베기'}]}},
+    onReturn() {},
+  }));
+  assert.match(render({action:'SKILL',actionId:'longsword_cut'}),/검수.*베기.*10/);
+  assert.match(render({action:'ATTACK'}),/battle.basicAttack/);
+  assert.doesNotMatch(render({action:'SKILL',actionId:'unknown'}),/베기/);
 });
