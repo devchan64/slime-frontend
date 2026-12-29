@@ -2366,3 +2366,54 @@ label > input:is([type="checkbox"], [type="radio"]) { width: auto; min-height: 0
 .bag-panel .shop-skill .shop-ready { color: #85efd4; }
 .bag-panel .shop-skill > b { font-size: .9rem; line-height: 1.5; }
 .bag-panel .bag-items > li.shop-skill > button:enabled { color: var(--brand-ink); }
+
+/* 필드 바로가기, 경로 선택과 상시 메뉴를 각기 다른 조작 영역으로 구분한다. */
+.field-control-card { container-type: inline-size; background: linear-gradient(165deg,#112f36,#0c222c); }
+.field-control-card .field-event-shortcuts { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }
+.field-control-card .field-event-shortcuts button {
+  width:100%; min-height:46px; gap:6px; padding:4px 9px; border-radius:10px; background:#183741;
+}
+.field-control-card .field-event-shortcuts button[aria-pressed="true"] { background:#204943; border-color:#68d9c1; }
+.field-control-card .field-event-shortcuts small { margin-inline-start:auto; color:#b4ccce; font-variant-numeric:tabular-nums; }
+.field-dock-icon { flex:none; color:#8cceca; }
+.field-event-shortcuts .field-dock-icon { color:#efc180; }
+.field-event-shortcuts [data-objective] .field-dock-icon { color:#70dec7; }
+.field-control-card .story-arrival-objective { gap:6px; margin:6px 0; }
+.field-control-card .story-arrival-objective > strong { line-height:1.45; font-size:var(--ui-font-body); text-wrap:pretty; }
+.field-control-card .story-arrival-objective > button { color:#90e3d1; border-color:transparent; background:transparent; }
+.field-control-card .story-route-summary {
+  padding:10px 12px; gap:8px; border:1px solid #35615d; border-radius:12px; background:#123734;
+}
+.field-control-card .story-route-summary > div { flex:1 1 190px; }
+.field-route-facts { display:flex; align-items:center; flex-wrap:wrap; gap:4px 10px; font-variant-numeric:tabular-nums; }
+.field-route-facts span { color:#92e6d4; font-size:var(--ui-font-label); }
+.field-route-facts small { flex-basis:100%; color:#f0d8aa; line-height:1.4; font-size:var(--ui-font-label); }
+.field-control-card .story-route-summary > button.secondary { margin:0; background:transparent; }
+.field-control-card .field-travel-actions { align-items:center; }
+.field-control-card :is(.field-travel-actions,.field-player-actions) > button {
+  display:inline-flex; align-items:center; justify-content:center; gap:6px; min-height:44px; border-radius:9px;
+}
+.field-control-card .field-player-actions {
+  display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:3px; padding-top:6px;
+}
+.field-control-card .field-player-actions > button.secondary {
+  width:100%; flex-direction:column; gap:4px; padding:5px 2px; background:transparent; border-color:transparent;
+  font-size:var(--ui-font-label); white-space:normal; overflow-wrap:anywhere;
+}
+.field-control-card :is(.field-player-actions,.story-arrival-objective) > button.secondary:is(:hover,:focus-visible) {
+  background:#204442; border-color:#5cbcab;
+}
+@container (max-width:460px) {
+  .field-control-card .field-event-shortcuts button { padding-inline:6px; gap:4px; }
+  .field-event-shortcuts .field-dock-icon { display:none; }
+  .field-event-shortcuts [data-objective] { flex-direction:column; justify-content:center; }
+  .field-control-card .field-event-shortcuts [data-objective] small { margin-inline-start:0; }
+  .field-control-card .story-route-summary > div { flex-basis:100%; }
+  .field-control-card .story-route-summary > button:first-of-type { flex:1; }
+}
+@container (max-width:365px) {
+  .field-control-card .field-event-shortcuts button { flex-direction:column; justify-content:center; }
+  .field-control-card .field-event-shortcuts small { margin-inline-start:0; }
+  .field-shortcut-position { display:inline; margin-left:3px; }
+  .field-control-card .field-player-actions { grid-template-columns:repeat(3,minmax(0,1fr)); }
+}

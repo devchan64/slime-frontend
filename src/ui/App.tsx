@@ -59,7 +59,8 @@ import { ChatPanel } from "./ChatPanel";
 import { useMemo, useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { useMinimumLoading } from "./useMinimumLoading";
 import { FieldPanel, FieldSelection, FieldEventShortcuts, hasMonsterSelection, resolveTrackedFieldMonster, type Walking } from "./FieldPanel";
-import { canAffordFieldStep, storyRouteSummary } from "./terrainMovementCost";
+import { FieldDockIcon } from './FieldDockIcon';
+import { canAffordFieldStep, fieldMovementEstimate } from "./terrainMovementCost";
 import { enteredGaramDestination, storyFieldDestination, storyMovementLocked, arrivalAfterDirection, fieldRoute, storyDestinationRoute, storyDestinationRegion, shouldConfirmStoryArrival, sameCell as same } from "./fieldNavigation";
 import { FieldMapHelp, FieldSelectionHelp } from "./FieldMapHelp";
 import { PlayerSettings } from "./PlayerSettings";
@@ -640,6 +641,8 @@ export function App() {
       });
     } finally { setWalking(null); }
   }
+  const routeCost = selectedStoryDestination && storyTravelRoute && state
+    ? fieldMovementEstimate(state.map, storyTravelRoute) : null;
   const storyNeedsFp = !!state && !!storyTravelRoute?.length && !canAffordFieldStep(state.map, state.me.fp, storyTravelRoute[0]);
   const selectField = (position: Position | null, selectedMonsterId?: string) => {
     clearFieldCandidates();
@@ -1152,7 +1155,13 @@ export function App() {
                 {!activeStoryDestination && !isStoryReturnAction(state.me.storyPrologue?.objectiveAction ?? '') &&
                   <strong>{storyTravelLabel}</strong>}
                 {state.me.storyPrologue?.observations?.map(finding => <p key={finding}>{finding}</p>)}
-                <p>{storyRouteSummary(t, state.map, state.me.position, storyTravelRoute)}</p>
+                {routeCost && <div class="field-route-facts">
+                  <strong>{t('field.routeDestination', storyTravelRoute.at(-1) ?? state.me.position)}</strong>
+                  <span>{t('field.routeLength', {count:storyTravelRoute.length})}</span>
+                  <small>{routeCost.base === routeCost.max
+                    ? t('field.fixedRouteCost', {cost:routeCost.expected})
+                    : t('field.terrainFpCompact', {expected:routeCost.expected, max:routeCost.max})}</small>
+                </div>}
                 {state.me.fieldRest?.active && storyTravelRoute.length > 0 && <p role="status">{t('field.stopRestToMove')}</p>}
                 {storyNeedsFp && <p role="status">{t('field.insufficientFp')}</p>}
                 </div>
@@ -1190,17 +1199,17 @@ export function App() {
               </>}
               </div>
               <div class="field-travel-actions">
-                <button class="secondary" aria-haspopup="dialog" onClick={() => setDrawer(WORLD_DRAWER_ID.nearby)}>{state.reservation ? t('common.encounter') : t('common.nearby')}</button>
-                <button class="secondary" aria-haspopup="dialog" onClick={() => {setSelectedWorldDestination(activeStoryDestination?.mapId);setJournalDestinationOpen(false);setDrawer(WORLD_DRAWER_ID.worldMap);}}>{t('app.worldMap')}</button>
+                <button class="secondary" aria-haspopup="dialog" onClick={() => setDrawer(WORLD_DRAWER_ID.nearby)}><FieldDockIcon name="nearby"/>{state.reservation ? t('common.encounter') : t('common.nearby')}</button>
+                <button class="secondary" aria-haspopup="dialog" onClick={() => {setSelectedWorldDestination(activeStoryDestination?.mapId);setJournalDestinationOpen(false);setDrawer(WORLD_DRAWER_ID.worldMap);}}><FieldDockIcon name="map"/>{t('app.worldMap')}</button>
                 {!showDefeatGuide && <FieldRestControls currentPlayerState={state.me}
                   actionsAreDisabled={disabled || !!walking} submitRestCommand={commandPathValue => command(commandPathValue)} />}
               </div>
               <nav class="field-player-actions" aria-label={t('app.gameMenu')}>
-                <button class="secondary" aria-haspopup="dialog" onClick={() => setDrawer(WORLD_DRAWER_ID.player)}>{t("player.identity")}</button>
-                <button class="secondary" aria-haspopup="dialog" onClick={() => {setSelectedBagEquipment(null);setDrawer(WORLD_DRAWER_ID.bag);}}>{t("app.bag")}</button>
-                <button class="secondary" aria-haspopup="dialog" onClick={() => setDrawer(WORLD_DRAWER_ID.chat)}>{t('common.channelChat')}</button>
-                <button class="secondary" aria-haspopup="dialog" onClick={() => setDrawer(WORLD_DRAWER_ID.channels)}>{t('channels.open')}</button>
-                <button class="secondary" disabled={loading} onClick={() => navigatePlayerPage(PLAYER_PAGE_HASH.menu)}>{t('app.menu')}</button>
+                <button class="secondary" aria-haspopup="dialog" onClick={() => setDrawer(WORLD_DRAWER_ID.player)}><FieldDockIcon name="player"/>{t("player.identity")}</button>
+                <button class="secondary" aria-haspopup="dialog" onClick={() => {setSelectedBagEquipment(null);setDrawer(WORLD_DRAWER_ID.bag);}}><FieldDockIcon name="bag"/>{t("app.bag")}</button>
+                <button class="secondary" aria-haspopup="dialog" onClick={() => setDrawer(WORLD_DRAWER_ID.chat)}><FieldDockIcon name="chat"/>{t('common.channelChat')}</button>
+                <button class="secondary" aria-haspopup="dialog" onClick={() => setDrawer(WORLD_DRAWER_ID.channels)}><FieldDockIcon name="channel"/>{t('channels.open')}</button>
+                <button class="secondary" disabled={loading} onClick={() => navigatePlayerPage(PLAYER_PAGE_HASH.menu)}><FieldDockIcon name="menu"/>{t('app.menu')}</button>
               </nav>
               <div class="field-support-actions"><FieldFirstAid currentGameState={state} actionsAreDisabled={disabled || !!walking}
                 submitFirstAidCommand={(currentBatchIdentifier) => command(GAME_API_PATH.firstAid,currentBatchIdentifier?{batchId:currentBatchIdentifier}:{})} /></div>

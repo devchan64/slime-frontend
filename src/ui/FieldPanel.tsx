@@ -1,3 +1,4 @@
+import { FieldDockIcon } from './FieldDockIcon';
 import {FIELD_TARGET_PREFIX, MONSTER_COOLDOWN_STATE, MONSTER_AVAILABLE_STATE, AGGRESSIVE_MONSTER_DISPOSITION} from '../client/fieldTarget';
 import {FIELD_MODE, isStoryReturnAction} from '../client/travelContract';
 import {type FieldCommandHandler, GAME_API_PATH} from '../client/gameContract';
@@ -120,18 +121,21 @@ export function FieldEventShortcuts({ state, selected, select, disabled, selecte
   return <nav class="field-event-shortcuts" aria-label={t('field.nearbyEvents')}>
     {events.map(event => {
       const isMonster = event.id.startsWith(FIELD_TARGET_PREFIX.monster);
+      const storyTarget = event.id === STORY_RETURN_SHORTCUT_ID && !!activeGaramStep;
       const sharedName = isMonster && events.some(other => other.id !== event.id &&
         other.id.startsWith(FIELD_TARGET_PREFIX.monster) && other.name === event.name);
       const coordinates = sharedName ? `(${event.position.column}, ${event.position.row})` : '';
       const label = [event.kind, event.name, t('field.gridDistance', {count:event.distance}), coordinates]
         .filter(Boolean).join(' · ');
-      return <button key={event.id} class="secondary" disabled={disabled}
+      return <button key={event.id} class="secondary" data-objective={storyTarget || undefined} disabled={disabled}
         aria-pressed={selectedMonsterId ? event.id === FIELD_TARGET_PREFIX.monster + selectedMonsterId : !!selected && sameCell(event.position, selected)}
         title={label} aria-label={label}
         onClick={() => select(event.position, isMonster ? event.id.slice(FIELD_TARGET_PREFIX.monster.length) : undefined)}>
         {event.kind && <MapKindIcon targetMapSafeTown={event.targetSafeTown}/>}
-        <strong class={event.nameClass}>{event.name}</strong>
-        <small>{t('field.shortcutDistance',{count:event.distance})}
+        {storyTarget && <FieldDockIcon name="flag"/>}
+        {isMonster && <FieldDockIcon name="paw"/>}
+        <strong class={event.nameClass}>{storyTarget ? t('journal.garamObjective') : event.name}</strong>
+        <small>{t(storyTarget ? 'field.gridDistance' : 'field.shortcutDistance',{count:event.distance})}
           {coordinates && <span class="field-shortcut-position">{coordinates}</span>}
         </small>
       </button>;
