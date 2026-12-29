@@ -7,7 +7,7 @@ const result = await build({
   entryPoints: ['packages/field-renderer/town-display.ts'],
   bundle: true, write: false, platform: 'node', format: 'esm',
 });
-const { buildingLabelY, placeExitLabel, exitLabelLift, waypointLabelBottom, sharpenBuildingPixels } = await import(
+const { placeBuildingLabel, buildingLabelY, placeExitLabel, exitLabelLift, waypointLabelBottom, sharpenBuildingPixels } = await import(
   'data:text/javascript;base64,' + Buffer.from(result.outputFiles[0].text).toString('base64')
 );
 
@@ -145,4 +145,17 @@ test('길드 접근 중에는 머리 위로 이름만 올리고 입구 도착과
   for(const player of [{x:200,y:240},{x:200,y:50},{x:320,y:176}]) {
     assert.equal(buildingLabelY(gate,label,player),base);
   }
+});
+
+test('시장 명패는 확대율에 관계없이 카메라 버튼 위에 남고 화면 밖에서는 숨는다', () => {
+  const label = {width:60, height:24};
+  const view = {left:0, top:0, right:530, bottom:400};
+  const entrance = {x:150, y:370-buildingLabelY({x:150,y:0},label)};
+  for (const zoom of [0.5,1,2]) {
+    const position = placeBuildingLabel(entrance,label,undefined,view,zoom);
+    assert.equal(position.x,0);
+    assert.equal((view.bottom-entrance.y-position.y-label.height/2)*zoom,56);
+  }
+  assert.equal(placeBuildingLabel({...entrance,y:entrance.y+40},label,undefined,view,1),null);
+  assert.equal(placeBuildingLabel({...entrance,x:5},label,undefined,view,1).x,25);
 });

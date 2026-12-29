@@ -49,6 +49,14 @@ test('마을에서 서 있을 때 앉기 스위치는 꺼져 있고 HP 회복까
  assert.equal(recoveryProgressLabel.props.children,'field.townRecoveryCompact{"amount":6,"seconds":10}');
 });
 
+test('마을 회복 설명은 분당 회복량과 최대 체력까지 실제로 채울 양을 구분한다', () => {
+  const fieldRest = {automatic:true, nextRecoveryAt:160, recoveryPerMinute:26};
+  const display = FieldPoints({fieldRest, hp:66, maxHp:70, now:155});
+  const hint = display.props.children.find(entry => entry?.props?.class === 'field-rest-progress');
+  assert.equal(hint.props.title,'field.townRecoveryProgress{"amount":26,"seconds":5,"nextAmount":4}');
+  assert.equal(hint.props.children,'field.townRecoveryCompact{"amount":4,"seconds":5}');
+});
+
 test('야외 휴식은 소수 회복량을 유지하고 구버전 응답에 없는 양은 표시하지 않는다', () => {
  for (const recoveryPerMinute of [3.25, undefined]) {
   const fieldRest = {active:true, nextRecoveryAt:160, recoveryPerMinute};
@@ -92,12 +100,13 @@ test('회복 시각 이후에는 서버 HP를 기다리고 최대 HP에서는 �
     const display = FieldPoints({fieldRest,hp,maxHp:70,now});
     return display.props.children.find(entry => entry?.props?.class === 'field-rest-progress')?.props.children;
   }
+  assert.equal(progress(64,true,99.9),'field.restCompactProgress{"amount":6,"seconds":60}');
   assert.equal(progress(64,true,159),'field.restCompactProgress{"amount":6,"seconds":1}');
   assert.equal(progress(64,false,159),'field.townRecoveryCompact{"amount":6,"seconds":1}');
   const fieldRest = {active:true,nextRecoveryAt:160,recoveryPerMinute:13};
   const display = FieldPoints({fieldRest,hp:60,maxHp:70,now:150});
   const hint = display.props.children.find(entry => entry?.props?.class === 'field-rest-progress');
-  assert.equal(hint.props.title,'field.restProgress{"amount":13,"seconds":10}');
+  assert.equal(hint.props.title,'field.restProgress{"amount":13,"seconds":10,"nextAmount":10}');
   assert.equal(hint.props.children,'field.restCompactProgress{"amount":10,"seconds":10}');
   assert.equal(progress(64,true,160),'field.restSync');
   assert.equal(progress(64,false,161),'field.restSync');

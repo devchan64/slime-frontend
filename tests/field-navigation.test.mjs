@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 const {outputFiles}=await build({entryPoints:['src/ui/fieldNavigation.ts'],bundle:true,write:false,platform:'node',format:'esm'});
-const {canResumeStoryHere,enteredGaramDestination,reachedGaramDestination,storyFieldDestination,storyMovementLocked,arrivalAfterDirection,activatedStoryMarker,fieldRoute,encounterRoute,storyDestinationRoute,storyDestinationRegion,shouldConfirmStoryArrival}=await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
+const {directStoryExit,canResumeStoryHere,enteredGaramDestination,reachedGaramDestination,storyFieldDestination,storyMovementLocked,arrivalAfterDirection,activatedStoryMarker,fieldRoute,encounterRoute,storyDestinationRoute,storyDestinationRegion,shouldConfirmStoryArrival}=await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
 test('복수 장면 진입 셀 중 가까운 곳과 차단되지 않은 곳을 안내한다',()=>{
  const currentMap={id:'broken-quarry',columns:25,rows:25,blocked:[]};
  const currentStart={column:19,row:17},currentDestination={mapId:currentMap.id,column:20,row:16};
@@ -176,4 +176,15 @@ test('첫 호위 남문 도착은 같은 짐 인계 요청에서만 열리고 �
  assert.equal(enteredGaramDestination(delivery,delivery,'meadow',{column:16,row:0},'iseulon',gate), true);
  assert.equal(enteredGaramDestination(practice,delivery,'meadow',{column:16,row:0},'iseulon',gate), false);
  assert.equal(storyFieldDestination(practice), undefined);
+});
+
+test('현재 필드에서 목적지로 가는 출구가 하나일 때만 바로 안내한다',()=>{
+  const exit={id:'west',target:'town',column:0,row:5};
+  const map={id:'field',connections:[exit,{id:'north',target:'forest'}]};
+  assert.equal(directStoryExit(map,'town'),exit);
+  assert.equal(directStoryExit(map,'field'),undefined);
+  assert.equal(directStoryExit(map),undefined);
+  assert.equal(directStoryExit(map,'hill'),undefined);
+  map.connections.push({...exit,id:'south',column:2});
+  assert.equal(directStoryExit(map,'town'),undefined);
 });

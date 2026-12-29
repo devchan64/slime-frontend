@@ -1,3 +1,4 @@
+import {useRef} from 'preact/hooks';
 import { FieldDockIcon } from './FieldDockIcon';
 import {FIELD_TARGET_PREFIX, MONSTER_COOLDOWN_STATE, MONSTER_AVAILABLE_STATE, AGGRESSIVE_MONSTER_DISPOSITION} from '../client/fieldTarget';
 import {FIELD_MODE, isStoryReturnAction} from '../client/travelContract';
@@ -31,16 +32,27 @@ type Props = {
   selectedMonsterId?: string;
   command: (path: string, body?: Record<string, unknown>, currentResultHandler?: FieldCommandHandler) => unknown;
 };
-export type Walking = { completed: number; total: number; stopping: boolean; approachRoute?: Position[] };
+export type Walking = { completed: number; total: number; stopping: boolean; route?: Position[]; approachRoute?: Position[] };
 const NEARBY_LIMIT = 4;
 const monsterName = (m: State["monsters"][number]) => fieldMonsterName(m, t);
 
 const STORY_RETURN_SHORTCUT_ID = 'story:return';
 const EVENT_SHORTCUT_LIMIT = 3;
+const FIELD_EXIT_DETAILS_ID = "field-exit-details";
 
-function formatCompactMovementEstimate(fieldMapDefinition: State["map"], selectedRouteCells: Position[]) {
-  const { expected: expectedMovementCost, max: maximumMovementCost } = fieldMovementEstimate(fieldMapDefinition, selectedRouteCells);
-  return t("field.terrainFpCompact", { expected: expectedMovementCost, max: maximumMovementCost });
+export function formatFieldRouteCost({ base, expected, max }: ReturnType<typeof fieldMovementEstimate>) {
+  return base === max
+    ? t("field.fixedRouteCost", { cost: expected })
+    : t("field.terrainFpCompact", { base, expected, max });
+}
+
+export function routeFpWarning(base: number, available?: number) {
+  return available !== undefined && available < base
+    ? t('field.routeFpWarning', {available, missing: base - available}) : null;
+}
+
+function formatCompactMovementEstimate(fieldMap: State["map"], route: Position[]) {
+  return formatFieldRouteCost(fieldMovementEstimate(fieldMap, route));
 }
 
 function formatEncounterApproachCost(fieldMap: State["map"], approachRoute: Position[] | null) {
@@ -83,7 +95,33 @@ export function resolveTrackedFieldMonster(currentMonsterEntries: State["monster
   return currentMonsterEntries.find(monster => monster.id === selectedMonsterId && monster.state !== MONSTER_COOLDOWN_STATE);
 }
 
-export function FieldEventShortcuts({ state, selected, select, disabled, selectedMonsterId }: Pick<Props, "state" | "selected" | "select" | "disabled" | "selectedMonsterId">) {
+type ShortcutProps = Pick<Props, "state" | "selected" | "select" | "disabled" | "selectedMonsterId">;
+type ShortcutSlots = {mapId?:string; ids:string[]};
+
+export function FieldEventShortcuts(props:ShortcutProps) {
+  const slots = useRef<ShortcutSlots>({ids:[]});
+  return useFieldShortcutButtons(props, slots.current);
+}
+
+// 거리로 후보를 먼저 고른 뒤 남은 대상은 원래 칸에 두고 빈 칸만 새 후보로 채운다.
+function retainShortcutSlots<T extends {id:string}>(nearest:T[], mapId:string, slots:ShortcutSlots) {
+  const fixedGoal = nearest[0]?.id === STORY_RETURN_SHORTCUT_ID;
+  const remaining = new Map(nearest.map(event => [event.id, event]));
+  const ordered = nearest.map((event, index) => {
+    const previousId = slots.ids[index];
+    const retained = fixedGoal && index === 0 ? event
+      : slots.mapId === mapId ? remaining.get(previousId) : undefined;
+    if (retained) remaining.delete(retained.id);
+    return retained;
+  });
+  const newcomers = Array.from(remaining.values());
+  const result = ordered.map(event => event ?? newcomers.shift()!);
+  slots.mapId = mapId;
+  slots.ids = result.map(event => event.id);
+  return result;
+}
+
+export function useFieldShortcutButtons({ state, selected, select, disabled, selectedMonsterId }: ShortcutProps, slots:ShortcutSlots = {ids:[]}) {
   const { t, locale } = useTranslation();
   const map = localizedFieldMap(state.map, locale);
   const currentStoryProgress = state.me.storyPrologue;
@@ -102,7 +140,7 @@ export function FieldEventShortcuts({ state, selected, select, disabled, selecte
   const currentStoryRoute = currentReturnDestination && currentStoryRegion
     ? storyDestinationRoute(state.me.position, currentReturnDestination, map, currentStoryRegion) : null;
   const currentStoryDistancePosition = currentStoryRoute?.at(-1) ?? (currentStoryRoute ? state.me.position : currentReturnDestination);
-  const events = [
+  const candidates = [
     ...(currentReturnDestination ? [{
       id: STORY_RETURN_SHORTCUT_ID, position: currentReturnDestination, name: shortcutName,
       targetSafeTown: undefined as boolean | undefined, kind: '', nameClass: '',
@@ -116,12 +154,14 @@ export function FieldEventShortcuts({ state, selected, select, disabled, selecte
     })),
   ].map(event => ({ ...event, distance: fieldDistance(state.me.position,
     event.id === STORY_RETURN_SHORTCUT_ID && currentStoryDistancePosition ? currentStoryDistancePosition : event.position) }))
-    .sort((a, b) => Number(b.id === STORY_RETURN_SHORTCUT_ID) - Number(a.id === STORY_RETURN_SHORTCUT_ID) || a.distance - b.distance || a.id.localeCompare(b.id))
-    .slice(0, EVENT_SHORTCUT_LIMIT);
-  // 같은 칸에서는 직접 추적한 몬스터를 우선하고, 좌표만 선택하면 맨 앞의 스토리 목표를 우선한다.
-  const selectedEventId = selectedMonsterId
-    ? FIELD_TARGET_PREFIX.monster + selectedMonsterId
-    : selected && events.find(event => sameCell(event.position, selected))?.id;
+    .sort((a, b) => Number(b.id === STORY_RETURN_SHORTCUT_ID) - Number(a.id === STORY_RETURN_SHORTCUT_ID) || a.distance - b.distance || a.id.localeCompare(b.id));
+  // 직접 고른 대상이 거리 순위에서 밀려도 스토리 목표와 함께 바로가기에 남긴다.
+  const selectedEvent = selectedMonsterId
+    ? candidates.find(event => event.id === FIELD_TARGET_PREFIX.monster + selectedMonsterId)
+    : selected && candidates.find(event => sameCell(event.position, selected));
+  const nearest = candidates.slice(0, EVENT_SHORTCUT_LIMIT);
+  if (selectedEvent && !nearest.includes(selectedEvent)) nearest[nearest.length - 1] = selectedEvent;
+  const events = retainShortcutSlots(nearest, map.id, slots);
   return <nav class="field-event-shortcuts" aria-label={t('field.nearbyEvents')}>
     {events.map(event => {
       const isMonster = event.id.startsWith(FIELD_TARGET_PREFIX.monster);
@@ -132,14 +172,14 @@ export function FieldEventShortcuts({ state, selected, select, disabled, selecte
       const label = [event.kind, event.name, t('field.gridDistance', {count:event.distance}), coordinates]
         .filter(Boolean).join(' · ');
       return <button key={event.id} class="secondary" data-objective={storyTarget || undefined} disabled={disabled}
-        aria-pressed={event.id === selectedEventId}
+        aria-pressed={event === selectedEvent}
         title={label} aria-label={label}
         onClick={() => select(event.position, isMonster ? event.id.slice(FIELD_TARGET_PREFIX.monster.length) : undefined)}>
         {event.kind && <MapKindIcon targetMapSafeTown={event.targetSafeTown}/>}
         {storyTarget && <FieldDockIcon name="flag"/>}
         {isMonster && <FieldDockIcon name="paw"/>}
         <strong class={event.nameClass}>{storyTarget ? t('journal.garamObjective') : event.name}</strong>
-        <small>{t(storyTarget ? 'field.gridDistance' : 'field.shortcutDistance',{count:event.distance})}
+        <small>{t(storyTarget || event.kind ? 'field.gridDistance' : 'field.shortcutDistance',{count:event.distance})}
           {coordinates && <span class="field-shortcut-position">{coordinates}</span>}
         </small>
       </button>;
@@ -152,7 +192,10 @@ function isWardTower(map: State["map"], position: Position) {
   return map.objects?.some(object => object.kind === WARD_TOWER_KIND && sameCell(object.position, position));
 }
 
-export function FieldSelection({ chosenTargetName, chosenFieldTarget, state, selected, disabled, select, command, walking, walk, stop, encounter, disabledReason, gameSessionClient, now }: Props & {
+export function FieldSelection({ stopButton, exitButton, exitDetails, chosenTargetName, chosenFieldTarget, state, selected, disabled, select, command, walking, walk, stop, encounter, disabledReason, gameSessionClient, now }: Props & {
+  stopButton?: import('preact').RefObject<HTMLButtonElement>;
+  exitButton?: import('preact').RefObject<HTMLButtonElement>;
+  exitDetails?: import('preact').Ref<HTMLDivElement>;
   chosenFieldTarget?: string; chosenTargetName?: string;
   gameSessionClient?: Client;
   walking: Walking | null; walk: (requestedWalkingDestination?: Position) => void; stop: () => void; encounter?: (monsterId: string) => void; disabledReason?: string;
@@ -168,10 +211,19 @@ export function FieldSelection({ chosenTargetName, chosenFieldTarget, state, sel
   const spectatorControlDisabled = disabled;
   disabled = disabled || debt;
   if (debt) disabledReason = t('field.debtHelp');
+  // 실제 출발 경로에서 서버가 이동을 확인한 칸만 제외한다. 몬스터 추적은 별도 경로를 쓴다.
+  const routeEnd = walking?.route?.at(-1);
+  const walkingExit = routeEnd && state.map.connections.find(exit => sameCell(exit, routeEnd));
+  const remainingSteps = walking?.route?.slice(walking.completed);
+  const remainingEstimate = remainingSteps?.length && state.map.movementCosts && !walking?.stopping
+    ? t('field.remainingWalkCost', {cost:formatCompactMovementEstimate(state.map, remainingSteps)})
+    : null;
   if (walking) return <section class="field-selection field-walking" aria-label={t('field.walkingProgress')}>
-    <div class="field-selection-heading"><div><span class="field-kicker">{t('field.walking')}</span>
-      <h3>{walking.stopping ? t('field.stopping') : t(walking.approachRoute ? 'field.trackingHeading' : 'field.walkingHeading')}</h3></div>
-      <button class="secondary compact" disabled={walking.stopping} onClick={stop}>{walking.stopping ? t('field.stopRequested') : t('field.stop')}</button></div>
+    <div class="field-selection-heading"><div><span class="field-kicker">{walkingExit
+      ? t('field.walkingToExit', {name:walkingExit.targetName ?? walkingExit.target})
+      : t('field.walking')}</span>
+      <h3>{walking.stopping ? t('field.stopping') : remainingEstimate ?? t(walking.approachRoute ? 'field.trackingHeading' : 'field.walkingHeading')}</h3></div>
+      <button ref={stopButton} class="secondary compact" disabled={walking.stopping} onClick={stop}>{walking.stopping ? t('field.stopRequested') : t('field.stop')}</button></div>
     {walking.approachRoute && !walking.stopping && <small>{state.map.movementCosts ? t('field.trackingCost', {
       cost:formatEncounterApproachCost(state.map, walking.approachRoute),
     }) : formatEncounterApproachCost(state.map, walking.approachRoute)}</small>}
@@ -188,6 +240,9 @@ export function FieldSelection({ chosenTargetName, chosenFieldTarget, state, sel
   const atBuildingEntrance = currentBuildingEntrance ? sameCell(state.me.position,currentBuildingEntrance) : false;
   const blocked = state.map.blocked.some(p => sameCell(p, selected));
   const path = fieldRoute(state.me.position, selected, state.map);
+
+  const pathCost = path?.length && state.map.movementCosts ? fieldMovementEstimate(state.map, path) : null;
+  const pathWarning = pathCost && canStartFieldRoute(path) ? routeFpWarning(pathCost.base, state.me.fp) : null;
   const here = sameCell(state.me.position, selected);
   const monsters = state.monsters.filter(m => m.state !== MONSTER_COOLDOWN_STATE && sameCell(m.position, selected) && (!chosenFieldTarget || chosenFieldTarget === FIELD_TARGET_PREFIX.monster + m.id));
   const gate = state.map.connections.find(g => sameCell(g, selected));
@@ -247,21 +302,22 @@ export function FieldSelection({ chosenTargetName, chosenFieldTarget, state, sel
         actionsAreDisabled={disabled} facilityInteractionAvailable={facilityInteractionAvailable} currentPlayerVersion={state.me.version}/>}
       {selectedGuardCenter && field && (entryNotice || !here) && <p class="field-target-summary" role="status">{entryNotice ?? t('field.guardCenterHelp')}</p>}
       {!monsters.length && !selectedCityBuilding && <div class="field-target">
-        <div class="field-target-summary">
+        <div class="field-target-summary" ref={gate ? exitDetails : undefined} tabIndex={gate ? -1 : undefined} id={gate ? FIELD_EXIT_DETAILS_ID : undefined}>
           <strong>{blocked ? t(isWardTower(state.map, selected) ? 'field.wardTower' : 'field.blockedTerrain') : gate ? t('field.destinationHeading', {name:gate.targetName ?? gate.target}) : here ? t('field.currentPosition') : safe ? t('field.safeArea') : t('field.explorationPoint')}</strong>
-          {path?.length && state.map.movementCosts ? <small>{formatCompactMovementEstimate(state.map, path)}</small>
+          {pathCost ? <small>{formatFieldRouteCost(pathCost)}</small>
             : here && needsPermit ? <small class="is-warning" role="status">{t('field.permitRequired')}</small>
             : here && gate && !travelBlocked ? <small>{t('field.arrivalCompact')}</small>
             : !blocked && !here && !path ? <small class="is-warning">{t('field.noApproach')}</small> : null}
+          {pathWarning && <small class="is-warning" role="status">{pathWarning}</small>}
         </div>
         <button class="secondary compact" aria-label={t('field.clearSelection')} onClick={() => select(null)}>{t('field.clear')}</button>
-        {!(gate && here) && <button disabled={disabled || blocked || here || !field || !canStartFieldRoute(path)} onClick={()=>walk()}>{gate ? t('field.moveToGate') : chosenTargetName ? t('field.namedAction',{name:chosenTargetName,action:t('field.moveHere')}) : t('field.moveHere')}{path && !state.map.safeTown ? state.map.movementCosts ? t('field.terrainFpButton',{count:path.length}) : t('field.moveCost',{count:path.length}) : ""}</button>}
-        {guardAvailable ? <GuardCenterDialog
+        {!(gate && here) && <button ref={gate ? exitButton : undefined} aria-describedby={gate ? FIELD_EXIT_DETAILS_ID : undefined} disabled={disabled || blocked || here || !field || !canStartFieldRoute(path)} onClick={()=>walk()}>{gate ? t('field.moveToGate') : chosenTargetName ? t('field.namedAction',{name:chosenTargetName,action:t('field.moveHere')}) : t('field.moveHere')}{path && !state.map.safeTown ? state.map.movementCosts ? t('field.terrainFpButton',{count:path.length}) : t('field.moveCost',{count:path.length}) : ""}</button>}
+        {guardAvailable ? <GuardCenterDialog exitButton={exitButton} exitDetailsId={FIELD_EXIT_DETAILS_ID}
           key={`permit:${state.generation}:${state.epoch}:${state.map.id}:${state.me.id}:${state.location.id}:${selectedGuardCenter.id}`}
           cityName={gate?.targetName} currentGuardDefinition={selectedGuardCenter} gameSessionClient={gameSessionClient}
           admitted={!!entryDocument} actionsAreDisabled={disabled} travelBlocked={travelBlocked}
           travelReason={travelReason} travel={travel}/>
-          : gate && here && !needsPermit && <button disabled={travelBlocked} title={travelReason} onClick={travel}>{t('field.travelTo',{name:gate.targetName ?? gate.target})} ↗</button>}
+          : gate && here && !needsPermit && <button ref={exitButton} aria-describedby={FIELD_EXIT_DETAILS_ID} disabled={travelBlocked} title={travelReason} onClick={travel}>{t('field.travelTo',{name:gate.targetName ?? gate.target})} ↗</button>}
       </div>}
       {gate && here && state.me.partyId && <p class="field-unavailable" role="status">{t('field.partyTravelBlocked')}</p>}
       {gameSessionClient && !state.map.safeTown && !blocked && !safe && <FieldExploration
@@ -329,6 +385,8 @@ export function FieldLocationHelp({ state: currentFieldState, selected: selected
     <p>{translateFieldMessage('field.compactCoordinates', {column: selectedFieldPosition.column, row: selectedFieldPosition.row, height: heightAt(selectedFieldPosition, currentLocalizedMap)})}</p>
     {!selectedCityBuilding && !(guard && selectedPositionCurrent) && <p>{selectedPositionBlocked ? translateFieldMessage(isWardTower(currentLocalizedMap, selectedFieldPosition) ? 'field.wardTowerHelp' : 'field.blockedHelp') : selectedPositionCurrent
       ? translateFieldMessage(selectedMapConnection ? 'field.destinationArrival' : 'field.currentHelp')
+      : selectedWalkingRoute && selectedMapConnection && !currentLocalizedMap.safeTown
+        ? translateFieldMessage(guard ? 'field.guardNextStep' : 'field.destinationNextStep')
       : selectedWalkingRoute ? translateFieldMessage(guard ? 'field.guardRoute' : selectedMapConnection ? 'field.destinationRoute' : 'field.walkRoute', {count: selectedWalkingRoute.length})
       : translateFieldMessage('field.noRoute')}</p>}
   </div>;

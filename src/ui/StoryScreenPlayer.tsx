@@ -129,12 +129,13 @@ function StoryImageButton({imageSourceUrl, imageDescriptionText, imageDisplayCla
 export function StoryScreenPlayer({
   heroName, renderSpeakerPortrait, currentStoryScreen: screen, actionsAreDisabled, onStoryAction: submitAction, imageBaseUrl = '',
   primaryStoryAction, beforePrimaryAction, afterChoices, showControlsWhileReading=false, children, pauseAutomaticPlayback=false, allowAutomaticPlayback, fallbackIllustration,
-  readingPlayback, onPlaybackChange, initialReadingPage = 0, onReadingPageChange,
+  readingPlayback, onPlaybackChange, onReadLine, initialReadingPage = 0, onReadingPageChange,
 }: {
   heroName?: string;
   renderSpeakerPortrait?: (storySpeakerName:string) => ComponentChildren;
   currentStoryScreen: StoryPlaybackScreen;
   readingPlayback?: ReadingPlayback;
+  onReadLine?: (page:number, speaker:string, line:string) => void;
   onPlaybackChange?: (page: number) => void;
   initialReadingPage?: number;
   onReadingPageChange?: (nextReadingPage: number) => void;
@@ -162,6 +163,9 @@ export function StoryScreenPlayer({
     ? {sceneId: screen.sceneId, beatIndex: screen.beatIndex, propImage: screen.propImage, ...turn}
     : screen;
   const onStoryAction = (action: string) => {
+    if (!actionsAreDisabled && action === CONTINUE_READING && currentStoryScreen.line) {
+      onReadLine?.(page, currentStoryScreen.speaker ?? NARRATOR, currentStoryScreen.line);
+    }
     if (nextPage !== null) {
       if (action === CONTINUE_READING && !actionsAreDisabled) {
         setCursor({slot, page: nextPage});
@@ -171,6 +175,18 @@ export function StoryScreenPlayer({
     }
     submitAction(action);
   };
+  const primaryButton = useRef<HTMLButtonElement>(null);
+  const nextButton = useRef<HTMLButtonElement>(null);
+  const hasLine = !!currentStoryScreen.line;
+  const primaryReady = !!primaryStoryAction?.autoFocus && !primaryStoryAction.disabled;
+  useEffect(() => {
+    if (actionsAreDisabled) return;
+    const button = hasLine ? nextButton.current : primaryReady ? primaryButton.current : null;
+    // 조사나 휴식 종료 뒤 기존 버튼이 사라졌을 때만 복원하고 사용자가 옮긴 초점은 유지한다.
+    if (button && button.ownerDocument.activeElement === button.ownerDocument.body) {
+      button.focus();
+    }
+  }, [slot, page, actionsAreDisabled, hasLine, primaryReady]);
   const storyQuestionHeading = useRef<HTMLHeadingElement>(null);
   const currentScreenImage = currentStoryScreen.propImage ?? fallbackIllustration;
   const currentScreenChoices = currentStoryScreen.options ?? {};
@@ -254,9 +270,9 @@ export function StoryScreenPlayer({
         <button class="secondary compact" aria-label={translateStoryText('journal.playbackRate',{rate:readingSpeedMultiplier})}
           onClick={cycleReadingSpeed}>{readingSpeedMultiplier}×</button>
       </div>}
-      {currentStoryScreen.line && <button autoFocus disabled={actionsAreDisabled} onClick={() => {setAutomaticPlayback(false); onStoryAction(CONTINUE_READING);}}>{translateStoryText('journal.nextLine')}</button>}
+      {currentStoryScreen.line && <button ref={nextButton} autoFocus disabled={actionsAreDisabled} onClick={() => {setAutomaticPlayback(false); onStoryAction(CONTINUE_READING);}}>{translateStoryText('journal.nextLine')}</button>}
       {(!turn || showControlsWhileReading) && beforePrimaryAction}
-      {!turn && primaryStoryAction && <button autoFocus={primaryStoryAction.autoFocus} disabled={actionsAreDisabled || primaryStoryAction.disabled}
+      {!turn && primaryStoryAction && <button ref={primaryButton} autoFocus={primaryStoryAction.autoFocus} disabled={actionsAreDisabled || primaryStoryAction.disabled}
         onClick={() => onStoryAction(primaryStoryAction.id)}>{primaryStoryAction.label}</button>}
       {currentStoryScreen.canSkip && <button class="secondary compact" disabled={actionsAreDisabled}
         onClick={() => onStoryAction('SKIP_DIALOGUE')}>{translateStoryText('journal.skipDialogue')}</button>}

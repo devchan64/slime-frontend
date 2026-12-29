@@ -14,3 +14,6 @@ export function isStoryReturnAction(currentObjectiveAction?: string | null) {
   return currentObjectiveAction === STORY_TRAVEL_ACTION.returnToEncounter ||
     currentObjectiveAction === STORY_TRAVEL_ACTION.returnToObjective;
 }
+
+export const START_FIELD_REST = '/v1/game/rest/start';
+export const STOP_FIELD_REST = '/v1/game/rest/stop';

@@ -62,7 +62,10 @@ test('현재 편의 전용 초상화와 배우 대기 첫 셀을 구분하고 �
     assert.ok(left>=0 && top===0 && height>0 && left+width<=(actorAssetId==='mael'?94:256));
     assert.ok(portraitViewNode.props.children.props.href.includes('/'+actorAssetId+'/animations/idle/'));
   }
-  for (const [name,id] of Object.entries({귀접이:'gwijeopi',달무리:'dalmuri',세온:'seon'})) {
+  const dedicatedFaces = {
+    귀접이:'gwijeopi', 달무리:'dalmuri', 세온:'seon', 끝:'kkeut', 숨:'sum', 또각이:'ttogagi', 올:'ol',
+  };
+  for (const [name,id] of Object.entries(dedicatedFaces)) {
     const portrait = fieldSpeakerPortrait('saenyeok', name);
     assert.equal(portrait.type, 'img');
     assert.ok(portrait.props.src.endsWith('/portraits/saenyeok-'+id+'-face-main.webp'));

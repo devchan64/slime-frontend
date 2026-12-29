@@ -8,7 +8,7 @@ import {FIELD_TARGET_PREFIX, readFieldPickTargets} from '../client/fieldTarget';
 import {mountWorldRenderer} from './worldRendererLifecycle';
 import {chatSessionKey} from '../client/chatSession';
 import {buildBattleCommand} from '../client/battleCommand';
-import {type BattleOverlayMode, type FieldCommandHandler, GAME_API_PATH, ACTIVE_BATTLE_STATUS, PREPARING_BATTLE_STATUS, BATTLE_ACTION_TYPE, PLAYER_GAME_MODE} from '../client/gameContract';
+import {type BattleOverlayMode, type FieldCommandHandler, GAME_API_PATH, ACTIVE_BATTLE_STATUS, PREPARING_BATTLE_STATUS, BATTLE_WIN, BATTLE_ACTION_TYPE, PLAYER_GAME_MODE} from '../client/gameContract';
 import {isStoryReturnAction, ENTER_WORLD_PATH, FIELD_MODE, STORY_TRAVEL_ACTION, STORY_COMMAND_PATH} from '../client/travelContract';
 import {recoveryGuide} from './recoveryGuide';
 import {rendererFailureNotice} from '../game/rendererFailure';
@@ -43,12 +43,13 @@ import { FieldFirstAid } from './FieldFirstAid';
 import { BorrowedLoansPanel } from './BorrowedLoansPanel';
 import { AccountRewardsPanel, type AccountStorageCategory } from "./AccountRewardsPanel";
 import { BagPanel } from "./BagPanel";
+import { ApiError } from '../client/response';
 import { noticeText, LocalizedError, type Notice } from '../client/notice';
 import { FieldInterruptionNotice } from './FieldInterruptionNotice';
-import { fieldTravel, followFieldRoute } from './fieldTravel';
+import { fieldTravel, followFieldRoute, destinationAfterEncounter, type FieldWalkTarget } from './fieldTravel';
 import {isHealthDepleted} from '../client/health-state.mjs';
 import { fieldMonsterName, localizedMonster, localizedMonsters } from '../client/monsterText';
-import { BattleReport } from "./BattleReport";
+import { BattleReport, RecentBattleResult } from "./BattleReport";
 import { ChatGate } from "./ChatGate";
 import { LanguageSelect } from './LanguageSelect';
 import { useTranslation, getLocale } from '../i18n';
@@ -59,16 +60,16 @@ import { approachMonster } from "./encounterNavigation";
 import { ChatPanel } from "./ChatPanel";
 import { useMemo, useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { useMinimumLoading } from "./useMinimumLoading";
-import { FieldPanel, FieldSelection, FieldEventShortcuts, hasMonsterSelection, resolveTrackedFieldMonster, type Walking } from "./FieldPanel";
+import { FieldPanel, FieldSelection, FieldEventShortcuts, formatFieldRouteCost, routeFpWarning, hasMonsterSelection, resolveTrackedFieldMonster, type Walking } from "./FieldPanel";
 import { FieldDockIcon } from './FieldDockIcon';
 import { canAffordFieldStep, fieldMovementEstimate } from "./terrainMovementCost";
-import { canResumeStoryHere, enteredGaramDestination, storyFieldDestination, storyMovementLocked, arrivalAfterDirection, fieldRoute, storyDestinationRoute, storyDestinationRegion, shouldConfirmStoryArrival, sameCell as same } from "./fieldNavigation";
+import { directStoryExit, canResumeStoryHere, enteredGaramDestination, storyFieldDestination, storyMovementLocked, arrivalAfterDirection, fieldRoute, storyDestinationRoute, storyDestinationRegion, shouldConfirmStoryArrival, sameCell as same } from "./fieldNavigation";
 import { FieldMapHelp, FieldSelectionHelp } from "./FieldMapHelp";
 import { PlayerSettings } from "./PlayerSettings";
 import { PlayerSelectionCard } from "./PlayerSelectionCard";
 import { StartMenu } from "./StartMenu";
 import {observedStoryReturn} from "../game/storyDirector.mjs";
-import { StoryProloguePanel, isStoryBattlePreparation, requiresStoryAction, lockStoryDrawer, storyDefeatId, prepareStoryRetry } from "./StoryProloguePanel";
+import { type SceneDialogueHistory, StoryProloguePanel, isStoryBattlePreparation, requiresStoryAction, lockStoryDrawer, storyDefeatId, prepareStoryRetry } from "./StoryProloguePanel";
 import { WorldDrawer } from "./WorldDrawer";
 import { BattlePanel, BattleTurnOrder } from "./BattlePanel";
 import { consumeCognitoCallback, finishCognitoLogout, InvalidAuthorizationRequestError, startCognitoLogin } from "../client/cognitoLogin";
@@ -81,7 +82,7 @@ const FINAL_GUILD_SCENE = 'CS-GARAM-SC0375';
 const FINAL_GUILD_STEP = 'guild';
 const loginIllustration = new URL("../../../slime-assets/assets/ui/login/slime-welcome-v1.png", import.meta.url).href;
 const RESULT_NAMES: Record<string, string> = {
-  WIN: "battle.resultWin",
+  [BATTLE_WIN]: "battle.resultWin",
   LOSE: "battle.resultLose",
   TIMEOUT: "battle.resultTimeout",
   SURRENDER: "battle.resultSurrender",
@@ -195,6 +196,7 @@ export function App() {
   const [acknowledgedDefeat,setAcknowledgedDefeat]=useState<string>();
   const defeatId=state && storyDefeatId(state.me);
   const showDefeatGuide=!!defeatId && defeatId!==acknowledgedDefeat;
+  const sessionDialogue = useRef<SceneDialogueHistory | null>(null);
   const storyReadingBookmark: StoryReadingBookmark = useRef(null);
   const [storyEntryGeneration, setStoryEntryGeneration] = useState<number | null>(null);
   const [worldGeneration, setWorldGeneration] = useState<number | null>(null);
@@ -243,6 +245,7 @@ export function App() {
     setDrawer(WORLD_DRAWER_ID.rewards);
   }
   const [journalDestinationOpen,setJournalDestinationOpen]=useState(false);
+  const [focusStoryExit,setFocusStoryExit]=useState(false);
   const [selectedWorldDestination,setSelectedWorldDestination]=useState<string|undefined>(undefined);
   useEffect(() => { setDrawer(null);setJournalDestinationOpen(false); }, [state?.location.id, state?.battle?.id]);
   useEffect(() => { if (state?.reservation) setDrawer(WORLD_DRAWER_ID.nearby); }, [state?.reservation?.id]);
@@ -257,8 +260,11 @@ export function App() {
   const pendingStoryReturn=useRef<State|null>(null);
   const [walking, setWalking] = useState<Walking | null>(null);
   const stopWalking = useRef(false);
+  const stopButton = useRef<HTMLButtonElement>(null);
+  const stoppedDestination = useRef<Position | null>(null);
   const travelConnection = useRef({revision:0, online:false, ready:false});
   function cancelWalking() {
+    stoppedDestination.current = walking?.route ? selected : null;
     stopWalking.current = true;
     setWalking(w => w && { ...w, stopping: true });
   }
@@ -271,6 +277,11 @@ export function App() {
   const currentBattleOverlayMode = useRef<BattleOverlayMode | null>(null);
   const [pendingArrival,setPendingArrival]=useState<{generation:number;scene:string;beat:number}|null>(null);
   const focusStoryRouteOnClose = useRef(false);
+  const walkingTarget = useRef<FieldWalkTarget | null>(null);
+  const interruptedTarget = useRef<(FieldWalkTarget & {battleId:string;position:Position}) | null>(null);
+  const focusExitOnClose = useRef(false);
+  const exitButton = useRef<HTMLButtonElement>(null);
+  const exitDetails = useRef<HTMLDivElement>(null);
   const storyMoveButton = useRef<HTMLButtonElement>(null);
   const storyRouteDetails = useRef<HTMLDivElement>(null);
   const selectedFieldCommands = useRef<HTMLDivElement>(null);
@@ -283,7 +294,12 @@ export function App() {
       const {hasChangedPlayer, shouldStopWalking, shouldRestoreBattle, pendingBattleReport} =
         resolvePlayerStateTransition(stateRef.current, receivedGameState);
       if (hasChangedPlayer) clearPlayerInputs();
-      if (shouldStopWalking) {
+      // 이동 응답에 별도 중단 기록 없이 전투 상태가 바로 올 수 있다.
+      if (walkingTarget.current && !stopWalking.current && shouldRestoreBattle && receivedGameState.battle) {
+        interruptedTarget.current = {...walkingTarget.current, battleId:receivedGameState.battle.id,
+          position:receivedGameState.me.position};
+      }
+      if (shouldStopWalking || (walkingTarget.current && shouldRestoreBattle)) {
         stopWalking.current = true;
         setWalking(null);
       }
@@ -341,6 +357,9 @@ export function App() {
   const [trackedMonsterId, setTrackedMonsterId] = useState<string>();
   const trackedFieldMonster = state && trackedMonsterId ? resolveTrackedFieldMonster(state.monsters, trackedMonsterId) : undefined;
   const activeStoryDestination = storyFieldDestination(state?.me.storyPrologue);
+  const directExit = state && directStoryExit(state.map, activeStoryDestination?.mapId);
+  const selectedDirectExit = directExit && selected && same(directExit, selected)
+    && !hasMonsterSelection(trackedMonsterId, chosenFieldTarget);
   const activeGaramStep = garamStep(state?.me.storyPrologue);
   const storyTravelDestination = activeStoryDestination ?? state?.me.storyPrologue?.destination;
   const storyObjective = activeGaramStep && state
@@ -349,12 +368,18 @@ export function App() {
   const achievementsBlockedByRest = state?.me.mode === FIELD_MODE && state.me.fieldRest?.active === true;
   const storyTravelLabel = storyObjective ?? activeGaramStep?.region?.label ?? activeGaramStep?.label
     ?? state?.me.storyPrologue?.objectiveLabel ?? t('journal.storyShowArrival');
+  const usingRegionLabel = storyObjective == null && !!activeGaramStep?.region?.label;
   const arrivalLines = storyObjectiveLines(storyTravelLabel, activeGaramStep?.label || activeGaramStep?.region?.label,
     activeGaramStep?.op === BATTLE_STEP);
   const resumeStoryHere = state && !defeatId && canResumeStoryHere(state.me.storyPrologue, state.map.id, state.me.position);
   const selectedStoryDestination = !hasMonsterSelection(trackedMonsterId, chosenFieldTarget)
     && storyTravelDestination && selected && same(selected, storyTravelDestination)
     && state?.map.id === storyTravelDestination.mapId ? storyTravelDestination : null;
+  const [storyMoveFailure,setStoryMoveFailure] = useState<Notice>("");
+  useEffect(() => {
+    setStoryMoveFailure("");
+  }, [state?.generation, state?.me.id, state?.map.id, activeGaramStep?.requestId,
+    selectedStoryDestination?.column, selectedStoryDestination?.row]);
   const storyTravelRoute = useMemo(() => state && selectedStoryDestination ?
     storyDestinationRoute(state.me.position, selectedStoryDestination, state.map, storyDestinationRegion(state.me.storyPrologue)) : null,
     [state?.me.position, state?.map, selectedStoryDestination, state?.me.storyPrologue]);
@@ -504,14 +529,17 @@ export function App() {
     }, BATTLE_OUTCOME_READING_MS);
     return () => window.clearTimeout(reportOpeningTimer);
   }, [battleReport, battleReportOpened, revealOutcome]);
-  // 스토리 창에서 목적지를 확인한 직후에만 초점을 옮긴다. 지도 클릭이나 상태 갱신은 제외한다.
+  // 목적지나 출구를 직접 선택한 뒤 이동 버튼에 초점을 옮긴다.
   useEffect(() => {
-    if (drawer || !focusStoryRouteOnClose.current) return;
+    if (drawer || (!focusStoryRouteOnClose.current && !focusExitOnClose.current)) return;
+    const exit = focusExitOnClose.current;
+    focusExitOnClose.current = false;
     focusStoryRouteOnClose.current = false;
-    const button = storyMoveButton.current;
-    const target = button?.disabled ? storyRouteDetails.current : button;
+    const button = exit ? exitButton.current : storyMoveButton.current;
+    const details = exit ? exitDetails.current : storyRouteDetails.current;
+    const target = !button || button.disabled ? details : button;
     target?.focus({preventScroll:true});
-  }, [drawer]);
+  }, [drawer, selected]);
   useEffect(() => {
     if (inWorld && selected && state && !state.battle && !renderer.current?.scene.isPlayingFieldDirection && renderedLocation === state.location.id) {
       selectedFieldCommands.current?.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" });
@@ -618,17 +646,27 @@ export function App() {
   async function walk(requestedWalkingDestination: Position | null = selected, requestedWalkingRoute?: Position[]) {
     if (!state || !requestedWalkingDestination) return;
     clearFieldCandidates();
-    setSelected(requestedWalkingDestination);
+    setStoryMoveFailure("");
+    // 복수 진입 영역은 실제 도착 칸이 바뀌어도 사용자가 선택한 대표 목적지를 유지한다.
+    setSelected(requestedWalkingRoute && selectedStoryDestination ? selectedStoryDestination : requestedWalkingDestination);
     renderer.current?.scene.selectCell(requestedWalkingDestination);
     const steps = requestedWalkingRoute ?? fieldRoute(state.me.position, requestedWalkingDestination, state.map);
     if (!steps) throw new LocalizedError(FIELD_ROUTE_UNAVAILABLE);
     const travel = fieldTravel(state, client, travelConnection.current, () => stopWalking.current);
     stopWalking.current = false;
-    setWalking({ completed: 0, total: steps.length, stopping: false });
+    const exit = state.map.connections.find(connection => same(connection, requestedWalkingDestination));
+    const origin = {playerId:state.me.id, generation:state.generation, mapId:state.map.id};
+    if (requestedWalkingRoute && selectedStoryDestination && activeGaramStep?.requestId) {
+      walkingTarget.current = {...origin, story: {requestId:activeGaramStep.requestId,
+        sceneId:activeGaramStep.sceneId, destination:selectedStoryDestination}};
+    } else {
+      walkingTarget.current = exit ? {...origin, exit} : null;
+    }
+    setWalking({ completed: 0, total: steps.length, stopping: false, route: steps });
     try {
       const routeCompletionResult = await followFieldRoute(steps, travel, {
         reportCompletedSteps(completedStepCount) {
-          setWalking({ completed: completedStepCount, total: steps.length, stopping: stopWalking.current });
+          setWalking({ completed: completedStepCount, total: steps.length, stopping: stopWalking.current, route: steps });
         },
         pauseBetweenSteps: createFieldMovementPause(),
       });
@@ -637,7 +675,14 @@ export function App() {
         setStoryEntryGeneration(routeCompletionResult.storyEntryGeneration);
       }
       return routeCompletionResult.reachedRouteEnd;
-    } finally { setWalking(null); }
+    } catch (error) {
+      // 연결 상태 알림이 갱신돼도 남은 경로 옆에서 거절 사유를 읽을 수 있게 한다.
+      if (requestedWalkingRoute && !stopWalking.current &&
+          (error instanceof ApiError || error instanceof LocalizedError)) {
+        setStoryMoveFailure(error);
+      }
+      throw error;
+    } finally { walkingTarget.current = null; setWalking(null); }
   }
   async function approachEncounter(monsterId: string) {
     if (!state) return;
@@ -660,6 +705,8 @@ export function App() {
   const routeCost = selectedStoryDestination && storyTravelRoute && state
     ? fieldMovementEstimate(state.map, storyTravelRoute) : null;
   const storyNeedsFp = !!state && !!storyTravelRoute?.length && !canAffordFieldStep(state.map, state.me.fp, storyTravelRoute[0]);
+  const storyFpWarning = state && routeCost && !storyNeedsFp && !state.me.fieldRest?.active
+    ? routeFpWarning(routeCost.base, state.me.fp) : null;
   const selectField = (position: Position | null, selectedMonsterId?: string) => {
     clearFieldCandidates();
     setTrackedMonsterId(selectedMonsterId);
@@ -668,6 +715,29 @@ export function App() {
   };
 
   const disabled = !!battleReport || busy || !connected || renderFailed || loading;
+  const pendingExitArrival = useRef<Position | null>(null);
+  useLayoutEffect(() => {
+    if (walking) {
+      if (!pendingExitArrival.current && walking.route?.length && !walking.stopping &&
+          !drawer && !loading && document.activeElement === document.body) {
+        stopButton.current?.focus({preventScroll:true});
+      }
+      pendingExitArrival.current = walking.route?.at(-1) ?? null;
+      return;
+    }
+    if (busy) return;
+    const destination = pendingExitArrival.current;
+    const stopped = stoppedDestination.current;
+    pendingExitArrival.current = null;
+    stoppedDestination.current = null;
+    // 사용자가 직접 멈춘 경로만 재출발 버튼으로 복귀한다. 다른 조작에 옮겨간 초점은 유지한다.
+    if (!destination || !state || drawer || disabled || !selected || state.me.mode !== FIELD_MODE ||
+        document.activeElement !== document.body) return;
+    const arrived = same(destination, selected) && same(destination, state.me.position);
+    if (!arrived && !(stopped && same(stopped, selected))) return;
+    const button = exitButton.current ?? (stopped ? storyMoveButton.current : null);
+    if (button && !button.disabled) button.focus();
+  }, [walking, busy, drawer, disabled, loading, selected, state?.me.position, state?.me.mode]);
   const fpReading = useRef(false);
   const nextFpAttempt = useRef(0);
   useEffect(() => {
@@ -706,7 +776,7 @@ export function App() {
     lastVisibleBattle.current = panelBattle ?? null;
     setSyncedBattle(battle ?? null);
   }, [battle, panelBattle]);
-  const checkStoryWeapon = state && drawer === WORLD_DRAWER_ID.story && !state.me.regionReviewActive
+  const checkStoryWeapon = state && (drawer === WORLD_DRAWER_ID.story || showDefeatGuide) && !state.me.regionReviewActive
     && !activeGaramStep?.traceChapter && isStoryBattlePreparation(state.me);
   const checkBattleWeapon = state && battle && !battleReport && shouldCheckLongsword(battle, state.me.id);
   const weaponScreen = state && (checkStoryWeapon || checkBattleWeapon)
@@ -738,12 +808,31 @@ export function App() {
         container.current?.scrollIntoView({block:"nearest", inline:"nearest", behavior:"instant"});
       }
     });
+  // 출구 선택은 경로 미리보기까지만 진행한다. 이동은 비용 확인 후 직접 시작한다.
+  function previewFieldExit(exit: State['map']['connections'][number]) {
+    focusExitOnClose.current = inWorld;
+    if (!inWorld) pendingFieldFocus.current = exit;
+    if (!inWorld) navigatePlayerPage(PLAYER_PAGE_HASH.world);
+    setDrawer(null);
+    selectField(exit);
+  }
+
   // 같은 세션의 일시적인 재연결은 작성 중인 메시지와 화면 선택을 유지한다.
+  function openStoryRouteMap(mapId:string) {
+    setFocusStoryExit(true);
+    setSelectedWorldDestination(mapId);
+    setJournalDestinationOpen(false);
+    setDrawer(WORLD_DRAWER_ID.worldMap);
+  }
+
   function clearPlayerInputs() {
+    walkingTarget.current = null;
+    interruptedTarget.current = null;
     setChat("");
     setNickname("");
     setPlayerPage(PLAYER_SELECTION_PAGE);
     setSelectedBagEquipment(null);
+    setFocusStoryExit(false);
     setSelectedWorldDestination(undefined);
     setAcknowledgedDefeat(undefined);
     setPendingArrival(null);
@@ -755,6 +844,7 @@ export function App() {
     clearFieldCandidates();
     pendingFieldFocus.current = null;
     pendingStoryReturn.current = null;
+    sessionDialogue.current = null;
     storyReadingBookmark.current = null;
     automaticPatternDraft.current = null;
     journalStoryRequest.current = undefined;
@@ -1069,9 +1159,7 @@ export function App() {
               <PlayerSettings me={state.me} disabled={disabled} command={command} gameSessionClient={client} expanded />
             </>}
             {state.me.lastResult && (
-              <p class="result">
-                {t('app.resultSummary',{result:RESULT_NAMES[state.me.lastResult.result] ? t(RESULT_NAMES[state.me.lastResult.result]) : state.me.lastResult.result,coins:state.me.lastResult.coins})}
-              </p>
+              <RecentBattleResult player={state.me} definitions={state.me.skillDefinitions} key={state.me.lastResult.battleId} result={state.me.lastResult}/>
             )}
           </section>
         <DeveloperToolsPanel key={`developer-selection:${state.generation}:${state.epoch}:${state.me.id}`} gameSessionClient={client} onStoryRestarted={openRestartedStory} onAccessVerified={() => setVerifiedDeveloperSession(currentDeveloperSession)} actionsAreDisabled={disabled}><RenderPerformanceSettings {...currentPerformanceSettings}/></DeveloperToolsPanel>
@@ -1141,6 +1229,7 @@ export function App() {
               {showDefeatGuide && <div class="story-defeat-guide">
                 <div role="status">
                   <strong>{t('journal.storyDefeat')}</strong>
+                  {brokenLongsword && <p class="story-weapon-warning">{t('journal.storyBrokenLongsword')}</p>}
                   {(isHealthDepleted(state.me) || state.me.healthRecoveryPending) && <p>{recoveryGuide(state.me,t)}</p>}
                   <p>{t(isHealthDepleted(state.me) || state.me.healthRecoveryPending
                     ? 'journal.storyDefeatRest' : 'journal.storyDefeatReady')}</p>
@@ -1165,18 +1254,21 @@ export function App() {
               {!storyTravelDestination && state.me.storyPrologue?.markerRegion?.trigger===STORY_REGION_TRIGGER.exit &&
                 <strong role="status">{state.me.storyPrologue.currentRequirement?.label}</strong>}
               {activeStoryDestination && state.me.storyPrologue && <div class="story-arrival-objective">
-                <strong>{t('journal.storyArrivalObjective', {objective:arrivalLines.objective ?? storyTravelLabel})}
+                <strong>{usingRegionLabel ? storyTravelLabel : t('journal.storyArrivalObjective', {objective:arrivalLines.objective ?? storyTravelLabel})}
                   {arrivalLines.objective !== storyTravelLabel && <small style={{display:'block'}}>{arrivalLines.detail}</small>}
                 </strong>
                 {state.me.storyPrologue.arrivalReward && <p>{state.me.storyPrologue.arrivalReward.alreadyClaimed
                   ? t('journal.storyArrivalRewardClaimed') : t(state.me.storyPrologue.arrivalReward.status === PENDING_ARRIVAL_REWARD ? 'journal.storyArrivalRewardAlreadyPending' : 'journal.storyArrivalReward', {amount:state.me.storyPrologue.arrivalReward.moneyP})}</p>}
-                <button class="secondary compact" disabled={disabled || !!walking} onClick={() => {
+                {!(selectedStoryDestination && storyTravelRoute && !walking) && (!selectedDirectExit || resumeStoryHere) && <button class="secondary compact" disabled={disabled || !!walking} onClick={() => {
                   if (resumeStoryHere) {
                     selectField(null);
                     setStoryEntryGeneration(state.generation);
                   } else if (state.map.id === activeStoryDestination.mapId) selectField(activeStoryDestination);
-                  else { setSelectedWorldDestination(activeStoryDestination.mapId); setJournalDestinationOpen(false); setDrawer(WORLD_DRAWER_ID.worldMap); }
-                }}>{resumeStoryHere ? t('journal.garamResumeHere') : t('journal.storyShowArrival')}</button>
+                  else if (directExit) previewFieldExit(directExit);
+                  else openStoryRouteMap(activeStoryDestination.mapId);
+                }}>{resumeStoryHere ? t('journal.garamResumeHere') : directExit
+                  ? t('app.worldMapSelectExit', {place:localizedMapName(directExit.targetName ?? directExit.target, directExit.targetNameTranslations, locale)})
+                  : t('journal.storyShowArrival')}</button>}
               </div>}
               <div ref={selectedFieldCommands} class="field-selected-commands">
               {selectedStoryDestination && storyTravelRoute && !walking && <div class="story-route-summary">
@@ -1187,11 +1279,13 @@ export function App() {
                 {routeCost && <div class="field-route-facts">
                   <strong>{t('field.routeDestination', storyTravelRoute.at(-1) ?? state.me.position)}</strong>
                   <span>{t('field.routeLength', {count:storyTravelRoute.length})}</span>
-                  <small>{routeCost.base === routeCost.max
-                    ? t('field.fixedRouteCost', {cost:routeCost.expected})
-                    : t('field.terrainFpCompact', {expected:routeCost.expected, max:routeCost.max})}</small>
+                  <small>{formatFieldRouteCost(routeCost)}</small>
                 </div>}
                 {state.me.fieldRest?.active && storyTravelRoute.length > 0 && <p role="status">{t('field.stopRestToMove')}</p>}
+                {storyMoveFailure && !storyNeedsFp && !state.me.fieldRest?.active && <p role="alert">
+                  {t('field.storyMoveStopped')} {noticeText(storyMoveFailure,locale,t)}
+                </p>}
+                {storyFpWarning && <p class="field-unavailable" role="status">{storyFpWarning}</p>}
                 {storyNeedsFp && <p role="status">{t('field.insufficientFp')}</p>}
                 </div>
                 <button ref={storyMoveButton} aria-describedby="story-route-details" disabled={disabled || storyNeedsFp || storyMovementLocked(state.me, storyTravelRoute.length)} onClick={() => void run(async () => {
@@ -1207,12 +1301,12 @@ export function App() {
                     setStoryEntryGeneration(client.state.generation);
                   }
                 })}>{activeGaramStep && !storyTravelRoute.length ? t('journal.garamResumeHere') : t('journal.confirmRoute')}</button>
-                {activeGaramStep && <button class="secondary compact" onClick={() => selectField(null)}>{t('field.clear')}</button>}
+                {activeGaramStep && <button class="secondary compact" aria-label={t('field.clearSelection')} onClick={() => selectField(null)}>{t('field.clear')}</button>}
               </div>}
               {selectedStoryDestination && !storyTravelRoute && !walking && <div role="status">
                 {!activeStoryDestination && <strong>{storyTravelLabel}</strong>}
                 <p>{t('field.noApproach')}</p>
-                <button class="secondary compact" onClick={() => selectField(null)}>{t('field.clear')}</button>
+                <button class="secondary compact" aria-label={t('field.clearSelection')} onClick={() => selectField(null)}>{t('field.clear')}</button>
               </div>}
               {!walking && currentFieldCandidates.length > 0 && <nav class="field-control-actions" aria-label={t('field.pickTarget')}>
                 {currentFieldCandidates.map(target => <button key={target.id} class="secondary compact" aria-pressed={chosenFieldTarget === target.id}
@@ -1220,8 +1314,10 @@ export function App() {
               </nav>}
               {fieldSelectionExpired && <p role="status">{t('field.targetChanged')}</p>}
               {(!selectedStoryDestination || walking) && <>
-              <FieldSelectionHelp currentFieldState={state} selectedFieldPosition={fieldSelectionExpired ? null : activeFieldPosition} />
-              <FieldSelection chosenFieldTarget={trackedMonsterId ? FIELD_TARGET_PREFIX.monster + trackedMonsterId : selectedPickCandidate?.id} chosenTargetName={selectedPickCandidate?.name} state={state} selected={fieldSelectionExpired ? null : activeFieldPosition} disabled={disabled} gameSessionClient={client} now={(clock + serverOffset.current) / 1000}
+              {(!resumeStoryHere || !activeStoryDestination || (activeFieldPosition && !fieldSelectionExpired)) && (
+                <FieldSelectionHelp currentFieldState={state} selectedFieldPosition={fieldSelectionExpired ? null : activeFieldPosition} />
+              )}
+              <FieldSelection stopButton={stopButton} exitButton={exitButton} exitDetails={exitDetails} chosenFieldTarget={trackedMonsterId ? FIELD_TARGET_PREFIX.monster + trackedMonsterId : selectedPickCandidate?.id} chosenTargetName={selectedPickCandidate?.name} state={state} selected={fieldSelectionExpired ? null : activeFieldPosition} disabled={disabled} gameSessionClient={client} now={(clock + serverOffset.current) / 1000}
                 disabledReason={renderFailed ? t('app.reconnectHelp') : !connected ? t('app.connectingHelp') : loading ? t('app.preparingMap') : t('app.processing')}
                 select={selectField} command={command} walking={walking} walk={requestedWalkingDestination => void run(()=>walk(requestedWalkingDestination))} encounter={id => void run(() => approachEncounter(id))}
                 stop={cancelWalking} />
@@ -1229,7 +1325,7 @@ export function App() {
               </div>
               <div class="field-travel-actions">
                 <button class="secondary" aria-haspopup="dialog" onClick={() => setDrawer(WORLD_DRAWER_ID.nearby)}><FieldDockIcon name="nearby"/>{state.reservation ? t('common.encounter') : t('common.nearby')}</button>
-                <button class="secondary" aria-haspopup="dialog" onClick={() => {setSelectedWorldDestination(activeStoryDestination?.mapId);setJournalDestinationOpen(false);setDrawer(WORLD_DRAWER_ID.worldMap);}}><FieldDockIcon name="map"/>{t('app.worldMap')}</button>
+                <button class="secondary" aria-haspopup="dialog" onClick={() => {setFocusStoryExit(false); setSelectedWorldDestination(activeStoryDestination?.mapId);setJournalDestinationOpen(false);setDrawer(WORLD_DRAWER_ID.worldMap);}}><FieldDockIcon name="map"/>{t('app.worldMap')}</button>
                 {!showDefeatGuide && <FieldRestControls currentPlayerState={state.me}
                   actionsAreDisabled={disabled || !!walking} submitRestCommand={commandPathValue => command(commandPathValue)} />}
               </div>
@@ -1312,13 +1408,15 @@ export function App() {
                   escortStorage.current = activeGaramStep?.requestId;
                   openAccountStorageCategory();
                 }} openBattleGrowth={() => setDrawer(WORLD_DRAWER_ID.storyGrowth)}
-                changeBattleRest={path => client.command(path)} storyReadingBookmark={storyReadingBookmark} resumeFieldMovement={() => {
+                changeBattleRest={path => client.command(path)} sessionDialogue={sessionDialogue} storyReadingBookmark={storyReadingBookmark} resumeFieldMovement={() => {
+                if (activeGaramStep && directExit) {
+                  previewFieldExit(directExit);
+                  return;
+                }
                 navigatePlayerPage(PLAYER_PAGE_HASH.world);
                 if (activeGaramStep && activeStoryDestination) {
                   if (state.map.id !== activeStoryDestination.mapId) {
-                    setSelectedWorldDestination(activeStoryDestination.mapId);
-                    setJournalDestinationOpen(false);
-                    setDrawer(WORLD_DRAWER_ID.worldMap);
+                    openStoryRouteMap(activeStoryDestination.mapId);
                     return;
                   }
                   focusStoryRouteOnClose.current = inWorld;
@@ -1334,9 +1432,7 @@ export function App() {
                   if ((action === STORY_TRAVEL_ACTION.arrive || isStoryReturnAction(action)) && state.me.storyPrologue?.destination) {
                     const target = state.me.storyPrologue.destination;
                     if (state.map.id !== target.mapId) {
-                      setSelectedWorldDestination(target.mapId);
-                      setJournalDestinationOpen(false);
-                      setDrawer(WORLD_DRAWER_ID.worldMap);
+                      openStoryRouteMap(target.mapId);
                       return;
                     }
                     if (!inWorld) pendingFieldFocus.current = target;
@@ -1381,19 +1477,14 @@ export function App() {
             {drawer === WORLD_DRAWER_ID.channels && <ChannelPanel key={channelListingContext(state) ?? undefined} gameSessionClient={client}
               currentGameState={state} actionsAreDisabled={disabled || !!walking} onChannelTransferChange={setTransferPending} />}
             {drawer === WORLD_DRAWER_ID.worldMap && journalDestinationOpen && <button class="secondary" onClick={()=>{setDrawer(WORLD_DRAWER_ID.journal);setJournalDestinationOpen(false);}}>{t('journal.returnToJournal')}</button>}
-            {drawer === WORLD_DRAWER_ID.worldMap && <WorldMapPanel key={`${state.me.id}:${state.generation}`} gameSessionClient={client} currentMapIdentifier={state.map.id} initialSelectedMapIdentifier={selectedWorldDestination}
-              fieldConnections={state.map.connections} onSelectExit={exit => {
-                if (!inWorld) pendingFieldFocus.current = exit;
-                navigatePlayerPage(PLAYER_PAGE_HASH.world);
-                setDrawer(null);
-                selectField(exit);
-              }} />}
+            {drawer === WORLD_DRAWER_ID.worldMap && <WorldMapPanel key={`${state.me.id}:${state.generation}`} gameSessionClient={client} currentMapIdentifier={state.map.id} initialSelectedMapIdentifier={selectedWorldDestination} focusInitialExit={focusStoryExit}
+              fieldConnections={state.map.connections} onSelectExit={previewFieldExit} />}
             {drawer === WORLD_DRAWER_ID.equipment && selectedBagEquipment && <EquipmentPanel key={`${state.generation}:${state.epoch}:${state.me.id}`} gameSessionClient={client}
               actionsAreDisabled={disabled || !!walking || !!state.me.battleId || !allowedEquipmentModes.includes(state.me.mode)}
               playerStateVersion={state.me.version} initialBagSelection={selectedBagEquipment} returnToBagSelection={() => setDrawer(WORLD_DRAWER_ID.bag)}/>}
             {drawer === WORLD_DRAWER_ID.bag && <BagPanel initialBagSelection={selectedBagEquipment} openEquipmentLoadout={currentBagSelection => {setSelectedBagEquipment(currentBagSelection);setDrawer(WORLD_DRAWER_ID.equipment);}} key={`${state.me.id}:${state.generation}`} me={state.me} gameSessionClient={client}
               actionsAreDisabled={disabled || !!walking} submitConsumableUse={currentItemIdentifier => command(GAME_API_PATH.useConsumable,{itemId:currentItemIdentifier})} />}
-            {(drawer === WORLD_DRAWER_ID.journal || drawer === WORLD_DRAWER_ID.worldMap && journalDestinationOpen) && <div hidden={drawer !== "journal"} key={`${client.tokens?.user_id}:${state.generation}:${state.epoch}:${state.me.id}`}><MainEventJournal playerStateVersion={state.me.version} gameSessionClient={client} actionsAreDisabled={busy || !connected} onShowDestinationCity={currentCityIdentifier=>{setSelectedWorldDestination(currentCityIdentifier);setJournalDestinationOpen(true);setDrawer(WORLD_DRAWER_ID.worldMap);}} /></div>}
+            {(drawer === WORLD_DRAWER_ID.journal || drawer === WORLD_DRAWER_ID.worldMap && journalDestinationOpen) && <div hidden={drawer !== "journal"} key={`${client.tokens?.user_id}:${state.generation}:${state.epoch}:${state.me.id}`}><MainEventJournal playerStateVersion={state.me.version} gameSessionClient={client} actionsAreDisabled={busy || !connected} onShowDestinationCity={currentCityIdentifier=>{setFocusStoryExit(false); setSelectedWorldDestination(currentCityIdentifier);setJournalDestinationOpen(true);setDrawer(WORLD_DRAWER_ID.worldMap);}} /></div>}
             {drawer === WORLD_DRAWER_ID.loans && <BorrowedLoansPanel key={JSON.stringify([client.tokens?.user_id,state.me.id,state.generation])} gameSessionClient={client} actionsAreDisabled={busy || !connected} />}
             {drawer === WORLD_DRAWER_ID.rewards && <AccountRewardsPanel initialStorageCategory={initialStorageCategory} key={JSON.stringify([client.tokens?.user_id,state.me.id,state.generation])} gameSessionClient={client} actionsAreDisabled={busy || !connected} />}
             {drawer === WORLD_DRAWER_ID.nearby && !battle && <FieldPanel state={state} selectedMonsterId={trackedMonsterId} selected={activeFieldPosition} disabled={disabled} now={(clock + serverOffset.current) / 1000}
@@ -1444,12 +1535,19 @@ export function App() {
               })} />}
 
             {drawer === WORLD_DRAWER_ID.nearby && !battle && state.me.lastResult && (
-              <p class="result">
-                {t('app.recentBattle')} {t('app.resultSummary',{result:RESULT_NAMES[state.me.lastResult.result] ? t(RESULT_NAMES[state.me.lastResult.result]) : state.me.lastResult.result,coins:state.me.lastResult.coins})}
-              </p>
+              <RecentBattleResult player={state.me} definitions={state.me.skillDefinitions} key={state.me.lastResult.battleId} result={state.me.lastResult}/>
             )}
           </WorldDrawer>}
       {battleReportIsReady && battleReport && <BattleReport returnsToStory={storyReturnGeneration !== null} initiallyPaused={battleReportOpened.pauseReturn} key={battleReport.battleId} result={battleReport} definitions={state?.me.skillDefinitions} units={battle?.units} onReturn={() => {
+        const interrupted = interruptedTarget.current;
+        interruptedTarget.current = null;
+        if (state && interrupted) {
+          const destination = destinationAfterEncounter(interrupted, state, battleReport.battleId);
+          if (destination) {
+            pendingFieldFocus.current = destination;
+            setSelected(destination);
+          }
+        }
         pendingStoryReturn.current=battleReportSceneSnapshot.current;
         battleReportSceneSnapshot.current = null;
         setRenderedLocation("");

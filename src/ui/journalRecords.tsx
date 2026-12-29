@@ -1,6 +1,6 @@
 import {garamSceneNumber} from '../client/garamStep';
 import type {MainJournalPage} from '../client/mainEventJournal';
-import type {ComponentChild} from 'preact';
+import type {ComponentChild, RefObject} from 'preact';
 import {QUEST_STATUS} from '../client/quest-status.mjs';
 import {REFINING_MISSION_STATUS} from '../client/refining-mission-validation.mjs';
 
@@ -21,15 +21,27 @@ export function renderJournalRecords<Entry extends {status:string}>(
 }
 
 // 스토리 단서는 수령 의뢰와 별개이며 서버가 확인한 장면 순서대로 표시한다.
-export function renderStoryRecords(scenes: MainJournalPage['storyScenes'], heading:string, historyHint:string) {
+export function renderStoryRecords(scenes: MainJournalPage['storyScenes'], heading:string, historyHint:string,
+  search?: {input:RefObject<HTMLInputElement>; resetLabel:string; query:string; label:string; update:(query:string)=>void; resultCount:(count:number)=>string}) {
   if (!scenes?.length) return null;
-  return <section class="story-records">
+  const query = search?.query.trim().toLowerCase();
+  const matches = scenes.filter(scene => !query ||
+    [garamSceneNumber(scene.sceneId), scene.title, ...scene.records.flatMap(record => [record.title, record.text])]
+      .some(value => value?.toLowerCase().includes(query)));
+  return <section class="story-records" data-long-list={scenes.length >= 10 || undefined}>
     <h3>{heading}</h3>
     <p class="story-record-hint">{historyHint}</p>
-    {scenes.map(scene=>{
+    {search && <input ref={search.input} type="search" aria-label={search.label} placeholder={search.label}
+      value={search.query} onInput={event=>search.update(event.currentTarget.value)}/>}
+    {search && <small role="status">{query && search.resultCount(matches.length)}</small>}
+    {search && query && !matches.length && <button type="button" class="secondary" onClick={() => {
+      search.update('');
+      search.input.current?.focus();
+    }}>{search.resetLabel}</button>}
+    {matches.map(scene=>{
       const number = garamSceneNumber(scene.sceneId);
       const title = number ? `${number} · ${scene.title}` : scene.title;
-      return <details key={scene.sceneId}>
+      return <details key={scene.sceneId} open={!!query}>
         <summary>{title} ({scene.records.length})</summary>
         <dl>{scene.records.map(record=><div key={record.id}>
           <dt>{record.title}</dt><dd>{record.text}</dd>

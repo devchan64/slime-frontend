@@ -4,7 +4,7 @@ import {build} from 'esbuild';
 const {outputFiles} = await build({stdin:{contents:
   "export * from './src/ui/fieldTravel'; export * from './src/client/response';",
   resolveDir:process.cwd()},bundle:true,write:false,format:'esm',platform:'node'});
-const {fieldTravel,followFieldRoute,ApiError} = await import('data:text/javascript;base64,'+Buffer.from(outputFiles[0].text).toString('base64'));
+const {fieldTravel,followFieldRoute,destinationAfterEncounter,ApiError} = await import('data:text/javascript;base64,'+Buffer.from(outputFiles[0].text).toString('base64'));
 const tile = column => ({column,row:1});
 function setup() {
   const connection = {revision:0,online:true,ready:true};
@@ -173,4 +173,53 @@ test('마지막 칸의 표식은 선택을 유지하고 후속 도착 명령을 
   });
   assert.deepEqual(events, [1, {completedStepCount:1}]);
   assert.deepEqual(routeCompletionResult, {reachedRouteEnd:false, storyEntryGeneration:3, clearFieldSelection:false});
+});
+
+
+test('이동 중 조우 승리 후에는 현재 맵의 동일한 출구만 다시 선택한다', () => {
+  const exit = {...tile(9),id:'gate',target:'forest'};
+  const walk = {playerId:'hero',generation:3,mapId:'map',exit,battleId:'fight',position:tile(0)};
+  const {client:{state}} = setup();
+  state.map.connections = [{...exit}];
+  state.me.lastResult = {battleId:'fight',result:'WIN'};
+  const restored = () => destinationAfterEncounter(walk,state,'fight');
+  assert.equal(restored(),state.map.connections[0]);
+  assert.equal(destinationAfterEncounter(null,state,'fight'),null);
+  assert.equal(destinationAfterEncounter(walk,state,'other'),null);
+  for (const change of [{playerId:'other'},{generation:4},{mapId:'other'}]) {
+    assert.equal(destinationAfterEncounter({...walk,...change},state,'fight'),null);
+  }
+  state.me.lastResult.result='LOSE';
+  assert.equal(restored(),null);
+  state.me.lastResult.result='WIN';
+  state.me.position=tile(2);
+  assert.equal(restored(),null);
+  state.me.position=tile(0);
+  state.map.connections[0].target='other';
+  assert.equal(restored(),null);
+});
+
+test('조우 승리 후에는 같은 이야기 요청의 대표 목적지만 복원한다', () => {
+  const {client:{state}} = setup();
+  const destination = {...tile(2),mapId:'map'};
+  const story = {requestId:'task',sceneId:'scene',destination};
+  const walk = {playerId:'hero',generation:3,mapId:'map',story,battleId:'fight',position:tile(0)};
+  state.me.lastResult = {battleId:'fight',result:'WIN'};
+  const step = {requestId:'task',sceneId:'scene',status:'WAIT_EVENT',region:{position:destination,cells:[tile(1),tile(2)]}};
+  state.me.storyPrologue = step;
+  const restored = () => destinationAfterEncounter(walk,state,'fight');
+  assert.equal(restored(),destination);
+  for (const position of step.region.cells) {
+    state.me.position=position;
+    assert.equal(destinationAfterEncounter({...walk,position},state,'fight'),null);
+  }
+  state.me.position=tile(0);
+  for (const change of [{requestId:'new'},{sceneId:'next'},{region:{position:{...destination,column:4}}},
+    {region:{position:{...destination,mapId:'other'}}},{region:undefined}]) {
+    state.me.storyPrologue = {...step,...change};
+    assert.equal(restored(),null);
+  }
+  state.me.storyPrologue = step;
+  state.me.lastResult.storySceneId = 'scene';
+  assert.equal(restored(),null);
 });

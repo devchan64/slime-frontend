@@ -2,7 +2,7 @@ protocol: 지원하지 않는 프로토콜입니다.
 stateRequired: 상태를 먼저 불러와야 합니다.
 connected: 실시간 연결됨
 invalidMessage: 서버 메시지를 읽을 수 없습니다.
-serverRestarting: 게임 서버 재시작 중 · 진행 상태를 확인한 뒤 조작을 자동으로 재개합니다. 같은 명령을 다시 누르지 마세요.
+serverRestarting: 게임 서버 재시작 중입니다. 같은 명령을 다시 누르지 마세요. 연결이 복구되면 진행 상황을 확인한 뒤 조작하세요.
 reconnecting: 연결 복구 중 · 입력 잠금
 transitioning: 세션 전환 확인 중 · 잠시 기다려 주세요.
 transitionDelayed: 세션 전환이 지연되고 있습니다. 다시 로그인해 상태를 확인하세요.

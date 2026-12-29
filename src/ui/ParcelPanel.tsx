@@ -122,7 +122,7 @@ export function ParcelPanel({gameSessionClient,actionsAreDisabled}:{gameSessionC
      ? <p>{translateParcelText('parcels.costumeWorldOnly')}</p>
      : <button class="compact" disabled={actionsAreDisabled||currentRequestPending||!!currentUncertainParcel||currentParcelEntry.expiresAt<=currentDisplayTime} onClick={()=>void claimParcelEntry(currentParcelEntry.parcelId)}>{translateParcelText('parcels.claim')}</button>}
   </article>)}
-  {currentParcelListing&&<nav class="record-page-navigation" aria-label={translateParcelText('parcels.pagination')}>
+  {currentParcelListing && (parcelPageCursorHistory.length > 1 || currentParcelListing.nextCursor) && <nav class="record-page-navigation" aria-label={translateParcelText('parcels.pagination')}>
    <button class="secondary compact" disabled={actionsAreDisabled||currentRequestPending||!!currentUncertainParcel||parcelPageCursorHistory.length<=1} onClick={()=>void loadParcelListing(parcelPageCursorHistory.slice(0,-1))}>{translateParcelText('parcels.previous')}</button>
    <span role="status">{translateParcelText('parcels.page',{page:parcelPageCursorHistory.length})}</span>
    <button class="secondary compact" disabled={actionsAreDisabled||currentRequestPending||!!currentUncertainParcel||!currentParcelListing.nextCursor} onClick={()=>void loadNextParcelPage()}>{translateParcelText('parcels.next')}</button>

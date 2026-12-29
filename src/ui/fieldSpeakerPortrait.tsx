@@ -15,6 +15,10 @@ const dedicatedPortraits = new Map<string,ReadonlyMap<string,string>>([
     ['귀접이', new URL('../../../slime-assets/assets/story/portraits/saenyeok-gwijeopi-face-main.webp', import.meta.url).href],
     ['달무리', new URL('../../../slime-assets/assets/story/portraits/saenyeok-dalmuri-face-main.webp', import.meta.url).href],
     ['세온', new URL('../../../slime-assets/assets/story/portraits/saenyeok-seon-face-main.webp', import.meta.url).href],
+    ['끝', new URL('../../../slime-assets/assets/story/portraits/saenyeok-kkeut-face-main.webp', import.meta.url).href],
+    ['숨', new URL('../../../slime-assets/assets/story/portraits/saenyeok-sum-face-main.webp', import.meta.url).href],
+    ['또각이', new URL('../../../slime-assets/assets/story/portraits/saenyeok-ttogagi-face-main.webp', import.meta.url).href],
+    ['올', new URL('../../../slime-assets/assets/story/portraits/saenyeok-ol-face-main.webp', import.meta.url).href],
   ])],
 ]);
 const portraitHeightRatio = 0.30;

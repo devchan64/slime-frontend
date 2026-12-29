@@ -17,3 +17,10 @@ export function recoveryGuide(player:RecoveryState, translate:typeof t) {
   if (!fieldRest || (fp != null && fp < 0)) return translate('field.offlineRecoveryGoal',values);
   return translate('journal.startBattleRecovery',values);
 }
+
+const HP_RECOVERY_INTERVAL_SECONDS = 60;
+
+// 휴식 응답이 화면 시계보다 먼저 갱신돼도 서버의 한 회복 주기를 넘겨 표시하지 않는다.
+export function secondsUntilHpRecovery(nextRecoveryAt:number, now:number) {
+  return Math.min(HP_RECOVERY_INTERVAL_SECONDS, Math.ceil(nextRecoveryAt - now));
+}

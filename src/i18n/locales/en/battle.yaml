@@ -121,6 +121,8 @@ skillPreviewOnly: "No executable actions. Check unlock levels, battle slots, and
 
 idleTurnNotice: "No input for 5 seconds. End your turn when you have finished acting."
 
+recentLoot: "Items gained: {count}"
+recentLost: "Items lost: {count}"
 noLoot: "No loot acquired."
 
 basicAttackSkillHelp: "Basic attack is part of Physical Activity. Select a target and confirm to attack."
@@ -215,7 +217,11 @@ patternReload: "Reload saved rules"
 patternDelete: "Delete saved pattern"
 patternSaved: "Changes saved."
 
-patternNotRegistered: "There is no saved pattern to delete. Edit the rules and save a pattern first."
+patternNotRegistered: "Default auto-battle · No saved pattern"
+patternDefaultHelp: "Default tactics approach and attack enemies. The rules below apply only after you save them."
+patternRegistered: "Custom pattern saved"
+patternEndOnly: "Saving these rules will end every turn without acting. Add an attack rule first to fight."
+patternResetDraft: "Reset draft"
 
 resultGuarded: "Guarded"
 resultMiss: "Miss"
@@ -284,6 +290,7 @@ releaseFinished: Protection ended with battle
 depotFloorHelp: "The grid on the wooden floor marks the battle area. Select Move to highlight reachable tiles in teal."
 
 wardActive: 'Destroy the ward to reduce the enemy leader’s defense.'
+wardTargets: 'Destroy {ward} to reduce {leader}’s defense.'
 swarmLinks: 'Destroy every link. When a link hits a target on a red tile, the link recovers half the HP the target loses.'
 nextSwing: '{name} will strike one red tile on the next turn. {cells}'
 sporeWarning: "The caps on {name} are swelling. After the attacker acts again, spores will be released. Stay at least two tiles away."

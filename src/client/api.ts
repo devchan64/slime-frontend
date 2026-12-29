@@ -4,7 +4,7 @@ import {ConnectionRecoveryTrace, CONNECTION_RECOVERY_STAGE} from './connectionRe
 import {chatSessionKey} from './chatSession';
 import {GAME_API_PATH, GAME_ERROR_CODE, PLAYER_GAME_MODE} from './gameContract';
 import {PARCEL_NOTICE_PATH} from './parcel-notice.mjs';
-import {ENTER_WORLD_PATH, FIELD_MODE, GAME_STATE_PATH, STALE_STATE, STORY_COMMAND_PATH, VERSION_CONFLICT} from './travelContract';
+import {ENTER_WORLD_PATH, FIELD_MODE, GAME_STATE_PATH, STALE_STATE, START_FIELD_REST, STOP_FIELD_REST, STORY_COMMAND_PATH, VERSION_CONFLICT} from './travelContract';
 import {STORY_CHARACTER_TARGET_KEY} from './storyCharacterContract';
 import {currentProviderDomain, currentClientIdentifier, usesLocalCognito} from "./cognitoLogin";
 import {requestCognitoTokens, RetryableTokenError} from "./cognito-tokens.mjs";
@@ -516,10 +516,13 @@ export class Client {
       if (e instanceof ApiError) {
         if (!this.stopped && requiresCommandRecovery(path, e)) this.recoverConnection();
         const staleSelection = isRejectedTravelSelection(path, e);
-        if (!callerHandlesConflict && (e.code === VERSION_CONFLICT || staleSelection)) {
+        // 휴식은 최신 상태만 반영하고 시작·종료를 자동 재전송하지 않는다.
+        const staleRest = e.code === STALE_STATE && e.status === 409 &&
+          (path === START_FIELD_REST || path === STOP_FIELD_REST);
+        if (!callerHandlesConflict && (e.code === VERSION_CONFLICT || staleSelection || staleRest)) {
           const state=await this.request(GAME_STATE_PATH);
           assertCurrent();
-          if (staleSelection && state.me.id !== before.me.id) throw new LocalizedError('network.sessionChanged');
+          if ((staleSelection || staleRest) && state.me.id !== before.me.id) throw new LocalizedError('network.sessionChanged');
           this.accept(state);
           if (staleSelection && commandConnectionUnchanged() && this.state === state && canRepeatSelection(path, body, before, state)) {
             assertCurrent();
@@ -529,7 +532,7 @@ export class Client {
             this.accept(retried.state);
             return retried;
           }
-          if (staleSelection) throw selectionError(e);
+          if (staleSelection || staleRest) throw selectionError(e);
         }
         throw e;
       }

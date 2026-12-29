@@ -37,11 +37,13 @@ function showDestinationCity(currentCityIdentifier:string){render(<WorldMapPanel
  let selectedExit:Position | undefined;
  render(null,document.getElementById('root')!);
  render(<WorldMapPanel gameSessionClient={currentFixtureClient as unknown as Client} currentMapIdentifier="iseulon"
-   initialSelectedMapIdentifier="reedhaven" fieldConnections={[fieldExit]} onSelectExit={exit => {selectedExit=exit;}}/>,document.getElementById('root')!);
+   focusInitialExit initialSelectedMapIdentifier="reedhaven" fieldConnections={[fieldExit]} onSelectExit={exit => {selectedExit=exit;}}/>,document.getElementById('root')!);
  await waitRenderCycle();await waitRenderCycle();
  const exitLabel=t('app.worldMapSelectExit',{place:location.hash==='#en'?'Reedhaven':'갈대나루'});
  const showExit=[...document.querySelectorAll('button')].find(button=>button.textContent===exitLabel);
  verifyDestinationCondition(showExit && !selectedExit,'출구 표시는 플레이어 입력을 기다림');
+ verifyDestinationCondition(document.activeElement===showExit,'스토리에서 경로를 열면 출구 표시 버튼에 초점');
+ verifyDestinationCondition(showExit!.closest('.world-map-detail-heading') && !document.querySelector('.world-map-route-label'),'직행은 목적지 옆에 출구를 표시하고 경유지 배지를 생략');
  showExit!.click();
  verifyDestinationCondition(selectedExit===fieldExit,'첫 경유지의 실제 필드 출구 전달');
  const selectedFacilityEntrances:Position[]=[];

@@ -6,6 +6,7 @@ import { pathToFileURL } from 'node:url';
 import { build } from 'esbuild';
 import { parsePack } from '../src/i18n/catalog.mjs';
 
+const appMessageCatalog = parsePack(await readFile('src/i18n/locales/ko/app.yaml', 'utf8'), 'app.yaml');
 const fieldMessageCatalog = parsePack(await readFile('src/i18n/locales/ko/field.yaml', 'utf8'), 'field.yaml');
 const journalMessageCatalog = parsePack(await readFile('src/i18n/locales/ko/journal.yaml', 'utf8'), 'journal.yaml');
 const cityMessageCatalog = parsePack(await readFile('src/i18n/locales/ko/city.yaml', 'utf8'), 'city.yaml');
@@ -20,9 +21,10 @@ const { outputFiles: fieldBundleOutputs } = await build({
       pluginBuildContext.onLoad({ filter: /.*/, namespace: 'field-test' }, () => ({
         contents: `import {formatMessage} from ${JSON.stringify(pathToFileURL(resolve('src/i18n/catalog.mjs')).href)};
           const journalMessageCatalog = ${JSON.stringify(journalMessageCatalog)};
+          const appMessageCatalog = ${JSON.stringify(appMessageCatalog)};
           const fieldMessageCatalog = ${JSON.stringify(fieldMessageCatalog)};
           const cityMessageCatalog = ${JSON.stringify(cityMessageCatalog)};
-          export const t = (messageKey, messageValues) => formatMessage(messageKey.startsWith('journal.')?journalMessageCatalog[messageKey.slice(8)]:messageKey.startsWith('city.')?cityMessageCatalog[messageKey.slice(5)]:fieldMessageCatalog[messageKey.replace('field.', '')], messageValues);
+          export const t = (messageKey, messageValues) => formatMessage(messageKey.startsWith('app.')?appMessageCatalog[messageKey.slice(4)]:messageKey.startsWith('journal.')?journalMessageCatalog[messageKey.slice(8)]:messageKey.startsWith('city.')?cityMessageCatalog[messageKey.slice(5)]:fieldMessageCatalog[messageKey.replace('field.', '')], messageValues);
           export const getLocale = () => 'ko';
           export const useTranslation = () => ({t, locale:getLocale()});`,
         loader: 'js', resolveDir: process.cwd(),
@@ -30,7 +32,7 @@ const { outputFiles: fieldBundleOutputs } = await build({
     },
   }],
 });
-const { FieldLocationHelp, FieldSelection, FieldEventShortcuts, hasMonsterSelection, resolveTrackedFieldMonster } = await import(`data:text/javascript;base64,${Buffer.from(fieldBundleOutputs[0].text).toString('base64')}`);
+const { routeFpWarning, FieldLocationHelp, FieldSelection, useFieldShortcutButtons, hasMonsterSelection, resolveTrackedFieldMonster } = await import(`data:text/javascript;base64,${Buffer.from(fieldBundleOutputs[0].text).toString('base64')}`);
 
 function collectActionButtons(currentRenderedNode) {
   if (!currentRenderedNode || typeof currentRenderedNode !== 'object') return [];
@@ -141,7 +143,7 @@ test('같은 이름의 몬스터를 선택한 뒤 위치가 바뀌어도 같은 
   const otherMonsterEntry = {...selectedMonsterEntry,id:'other',position:{column:3,row:0}};
   const currentSelectionState = createSelectionFixture([selectedMonsterEntry,otherMonsterEntry]);
   let selectedMonsterId;
-  const shortcutButtonList = collectActionButtons(FieldEventShortcuts({
+  const shortcutButtonList = collectActionButtons(useFieldShortcutButtons({
     state:currentSelectionState,selected:null,select(position, monsterId) {selectedMonsterId=monsterId;},
   }));
   shortcutButtonList[0].props.onClick();
@@ -171,7 +173,7 @@ test('현재 맵의 스토리 복귀 목표를 주변 몬스터보다 먼저 선
   currentGameState.me.storyPrologue = {objectiveAction:'RETURN_TO_ENCOUNTER', objectiveLabel:'조우 현장까지 경로 확인',
     destination:{mapId:'meadow', column:3, row:3}};
   let selectedStoryPosition;
-  const renderCurrentShortcuts = () => collectActionButtons(FieldEventShortcuts({state:currentGameState, selected:null,
+  const renderCurrentShortcuts = () => collectActionButtons(useFieldShortcutButtons({state:currentGameState, selected:null,
     select(position) {selectedStoryPosition=position;}}));
   const currentShortcuts = renderCurrentShortcuts();
   assert.match(currentShortcuts[0].props['aria-label'], /조우 현장까지 경로 확인/);
@@ -190,7 +192,7 @@ test('복수 장면 진입 칸 바로가기는 실제 경로 목적지의 격자
   currentGameState.me.position = {column:0,row:1};
   currentGameState.me.storyPrologue = {objectiveAction:'RETURN_TO_OBJECTIVE', objectiveLabel:'장면 현장',
     destination:{mapId:'broken-quarry',column:3,row:0}, requiredPositionCells:[{column:3,row:0},{column:3,row:1}]};
-  const currentShortcut = collectActionButtons(FieldEventShortcuts({state:currentGameState,selected:null,select() {}}))[0];
+  const currentShortcut = collectActionButtons(useFieldShortcutButtons({state:currentGameState,selected:null,select() {}}))[0];
   assert.match(currentShortcut.props['aria-label'], /격자 거리 3칸/);
 });
 
@@ -278,7 +280,7 @@ test('가람편 현장 바로가기는 현재 맵에서만 첫 번째로 표시�
   currentGameState.me.storyPrologue={status:'WAIT_EVENT',op:'arrive',requestId:'req',
     region:{position:currentTargetPosition,label:'결계탑 휴식처로 간다'}};
   let chosenStoryPosition;
-  const renderStoryShortcuts=()=>collectActionButtons(FieldEventShortcuts({state:currentGameState,selected:null,
+  const renderStoryShortcuts=()=>collectActionButtons(useFieldShortcutButtons({state:currentGameState,selected:null,
     select(position){chosenStoryPosition=position;}}));
   const currentStoryButton=renderStoryShortcuts()[0];
   assert.match(currentStoryButton.props['aria-label'],/결계탑 휴식처/);
@@ -288,15 +290,38 @@ test('가람편 현장 바로가기는 현재 맵에서만 첫 번째로 표시�
   assert.equal(renderStoryShortcuts().length,0);
 });
 
+test('출구 거리 안내는 야외에서는 이동 버튼에, 마을에서는 도움말에 표시한다', () => {
+  const state = createSelectionFixture();
+  const gate = {id:'north',column:2,row:0,target:'city',targetName:'도시'};
+  state.map.connections = [gate];
+  const help = () => JSON.stringify(FieldLocationHelp({state, selected:gate}));
+  assert.match(help(), /도착 후 맵 이동을 선택하세요/);
+  assert.doesNotMatch(help(), /2칸/);
+  const panel = FieldSelection({state,selected:gate,disabled:false,now:0,walking:null});
+  assert.match(JSON.stringify(panel), /2칸/);
+  state.map.safeTown = true;
+  assert.match(help(), /연결 지점까지 2칸/);
+  state.map.safeTown = false;
+  state.map.id = "field";
+  gate.targetSafeTown = true;
+  state.map.guardCenters = [{id:'guard', cityId:gate.target, connectionId:gate.id,
+    mapId:state.map.id, name:'경비센터', position:gate}];
+  assert.match(help(), /입장 서류/);
+  assert.doesNotMatch(help(), /2칸/);
+});
+
 test('수동 휴식 중 연결 지점 이동을 막고 자동 회복 중에는 허용한다', () => {
   const state = createSelectionFixture();
   const gate = {id:'north',column:2,row:0,target:'city',targetName:'도시',targetSafeTown:true};
   state.map.connections = [gate];
   for (const active of [true,false]) {
     state.me.fieldRest = {active, automatic:!active};
-    const panel = FieldSelection({state,selected:gate,disabled:false,now:0,walking:null,
+    const exitButton={current:null};
+    const panel = FieldSelection({state,selected:gate,exitButton,disabled:false,now:0,walking:null,
       select(){},command(){},walk(){},stop(){}});
     const move = collectActionButtons(panel).find(button => !button.props['aria-label']);
+    assert.equal(move.ref,exitButton);
+    assert.equal(move.props['aria-describedby'],'field-exit-details');
     assert.equal(move.props.disabled,active);
     assert.equal(JSON.stringify(panel).includes('휴식 스위치'),active);
     assert.ok(JSON.stringify(panel).includes('연결 지점으로 이동'));
@@ -331,7 +356,7 @@ test('1-23 보호 지점의 선택 단계에서 도착한 플레이어에게 복
   const region={position:{mapId:'town',column:12,row:12}};
   const step={status:'WAIT_CHOICE',op:'choice',requestId:'choice-23',region};
   state.me.storyPrologue=step;
-  const label=()=>collectActionButtons(FieldEventShortcuts({state,selected:null,select(){}}))[0].props['aria-label'];
+  const label=()=>collectActionButtons(useFieldShortcutButtons({state,selected:null,select(){}}))[0].props['aria-label'];
   assert.match(label(),/다음 행동을 선택하세요.*0칸/);
   assert.doesNotMatch(label(),/돌아간|목적지 확인|이동해/);
   state.me.position={column:11,row:12};
@@ -400,7 +425,7 @@ test('전투 바로가기는 행동명을 우선하고 행동명이 없으면 �
   for(const label of ['경계조를 제압한다',undefined]){
     const objective='경계조를 제압한다. 남은 보관함은 불길 밖에 있다.';
     state.me.storyPrologue={status:'WAIT_BATTLE',op:'battle',requestId:'guard',region:{position},objective,label};
-    const [shortcut]=collectActionButtons(FieldEventShortcuts({state,selected:null,select(){}}));
+    const [shortcut]=collectActionButtons(useFieldShortcutButtons({state,selected:null,select(){}}));
     assert.equal(shortcut.props['aria-label'],(label??objective)+' · 격자 거리 1칸');
   }
 });
@@ -423,7 +448,7 @@ test('이동 중지 전에도 진행 중인 칸까지 이동함을 알리고 요
 test('같은 이름과 거리의 몬스터는 좌표로 구별하고 단독 이름은 간결하게 유지한다', () => {
   const slime = {id:'a',name:'슬라임',state:'AVAILABLE',position:{column:2,row:0}};
   const state = createSelectionFixture([slime,{...slime,id:'b',position:{column:0,row:2}}]);
-  const labels = () => collectActionButtons(FieldEventShortcuts({state,selected:null,select(){}}))
+  const labels = () => collectActionButtons(useFieldShortcutButtons({state,selected:null,select(){}}))
     .map(button => button.props['aria-label']);
   assert.deepEqual(labels(), ['슬라임 · 격자 거리 2칸 · (2, 0)', '슬라임 · 격자 거리 2칸 · (0, 2)']);
   state.monsters.pop();
@@ -432,13 +457,16 @@ test('같은 이름과 거리의 몬스터는 좌표로 구별하고 단독 이�
 
 test('추적 중에는 최신 경로 비용을 표시하고 중지 요청 후에는 숨긴다',()=>{
   const approachRoute=[{column:1,row:0},{column:2,row:0}];
-  function estimate(stopping) {
-    const panel=FieldSelection({state:createSelectionFixture(),selected:null,disabled:false,now:0,
+  function estimate(stopping, state = createSelectionFixture()) {
+    const panel=FieldSelection({state,selected:null,disabled:false,now:0,
       walking:{completed:1,total:3,stopping,approachRoute},stop(){}});
     return panel.props.children.find(child=>child?.type==='small')?.props.children;
   }
-  assert.equal(estimate(false),'남은 경로 2칸 · 예상 2.2 FP · 최대 4');
+  assert.equal(estimate(false),'남은 경로 2칸 · 2~4 FP · 평균 2.2');
   assert.equal(estimate(true),undefined);
+  const fixed = createSelectionFixture();
+  fixed.map.movementCosts.rows[0].fp.extraCost = 0;
+  assert.equal(estimate(false, fixed), '남은 경로 2칸 · 소모 2 FP');
 });
 
 test('목표와 슬라임이 같은 칸이면 선택한 바로가기만 강조한다', () => {
@@ -448,10 +476,86 @@ test('목표와 슬라임이 같은 칸이면 선택한 바로가기만 강조�
   state.me.storyPrologue = {status:'WAIT_EVENT',op:'arrive',requestId:'entry',
     region:{position:{...position,mapId:state.map.id},label:'배수 통로'}};
   const pressed = (selected,selectedMonsterId) => collectActionButtons(
-    FieldEventShortcuts({state,selected,selectedMonsterId,select(){}})
+    useFieldShortcutButtons({state,selected,selectedMonsterId,select(){}})
   ).map(button=>button.props['aria-pressed']);
   assert.deepEqual(pressed(null),[false,false]);
   assert.deepEqual(pressed(position),[true,false]);
   assert.deepEqual(pressed(position,'slime'),[false,true]);
   assert.deepEqual(pressed(position,'gone'),[false,false]);
+});
+
+test('슬라임의 거리 순위가 바뀌어도 누른 칸은 유지하고 사라진 대상만 교체한다', () => {
+  const slime = {id:'a',name:'슬라임',state:'AVAILABLE',position:{column:2,row:0}};
+  const state = createSelectionFixture([slime,{...slime,id:'b',position:{column:0,row:3}}]);
+  const slots = {ids:[]};
+  const buttons = () => collectActionButtons(useFieldShortcutButtons({state,selected:null,selectedMonsterId:'a',select(){}},slots));
+  assert.equal(buttons()[0].props['aria-pressed'],true);
+  state.monsters[1].position.row = 1;
+  const moved = buttons();
+  assert.equal(moved[0].props['aria-pressed'],true);
+  assert.match(moved[1].props['aria-label'],/1칸/);
+  state.monsters[0].id = 'c';
+  assert.equal(buttons()[0].props['aria-pressed'],false);
+  assert.match(buttons()[1].props['aria-label'],/1칸/);
+});
+
+test('경로 이동 중에는 중지 버튼이 초점을 받고 중지 요청 중에는 재입력을 막는다', () => {
+  const stopButton = {current:null};
+  for (const stopping of [false,true]) {
+    const panel = FieldSelection({state:createSelectionFixture(),selected:null,disabled:true,now:0,
+      walking:{completed:0,total:1,stopping,route:[{column:1,row:0}]},stopButton,stop(){}});
+    const stop = collectActionButtons(panel).find(button=>button.ref===stopButton);
+    assert.equal(stop.props.disabled,stopping);
+  }
+});
+
+test('일반 이동은 완료된 칸을 빼고 남은 FP를 표시하며 중지 후에는 비용을 숨긴다',()=>{
+  const route=[{column:1,row:0},{column:2,row:0}];
+  function heading(completed,stopping=false) {
+    const panel=FieldSelection({state:createSelectionFixture(),selected:null,disabled:false,now:0,
+      walking:{completed,total:route.length,stopping,route},stop(){}});
+    return panel.props.children[0].props.children[0].props.children[1].props.children;
+  }
+  assert.equal(heading(0),'남은 경로 · 2~4 FP · 평균 2.2');
+  assert.equal(heading(1),'남은 경로 · 1~2 FP · 평균 1.1');
+  assert.doesNotMatch(heading(1,true),/FP/);
+  assert.doesNotMatch(heading(2),/FP/);
+});
+
+test('출구 이동 중에는 선택 변경과 관계없이 실제 경로 끝의 지역명을 유지한다', () => {
+  const state = createSelectionFixture();
+  const exit = {id:'east',target:'orchard',targetName:'과수원',column:2,row:0};
+  state.map.connections = [exit];
+  const first = {column:1,row:0};
+  function caption(route, selected) {
+    const panel = FieldSelection({state,selected,disabled:true,now:0,
+      walking:{completed:1,total:route.length,route,stopping:false},stop(){}});
+    return panel.props.children[0].props.children[0].props.children[0].props.children;
+  }
+  assert.equal(caption([first,exit],first),'과수원 연결 지점으로 이동 중');
+  assert.equal(caption([first],exit),'이동 중');
+});
+
+test('가까운 몬스터가 세 마리여도 선택한 먼 출구를 표시하고 해제하면 복원한다', () => {
+  const state = createSelectionFixture([1,2,3].map(column => ({
+    id:String(column), name:'슬라임', state:'AVAILABLE', position:{column,row:0},
+  })));
+  const gate = {id:'city-gate', column:0, row:15, target:'city', targetName:'곡온벌', targetSafeTown:true};
+  state.map.connections = [gate];
+  const slots = {ids:[]};
+  const buttons = selected => collectActionButtons(useFieldShortcutButtons({state, selected, select(){}}, slots));
+  assert.equal(buttons(null).length, 3);
+  const selected = buttons(gate);
+  assert.equal(selected.length, 3);
+  assert.match(selected[2].props['aria-label'], /곡온벌.*15칸/);
+  assert.equal(selected[2].props['aria-pressed'], true);
+  assert.match(JSON.stringify(selected[2].props.children), /격자 거리 15칸/);
+  assert.ok(buttons(null).every(button => button.props['aria-label'].includes('슬라임')));
+});
+
+test('경로 기본 비용보다 적은 FP로 출발할 때 보유량과 중도 정지를 알린다', () => {
+  assert.match(routeFpWarning(20,11), /보유 11 FP.*최소 9 FP 부족.*멈출 수 있습니다/);
+  assert.equal(routeFpWarning(20,20),null);
+  assert.equal(routeFpWarning(0,0),null);
+  assert.equal(routeFpWarning(20,undefined),null);
 });

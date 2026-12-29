@@ -25,6 +25,14 @@ test('같은 도시의 개별 증서를 합치지 않고 유효·만료와 기�
   }))};
   const currentTreeNodes = collectPermitTreeNodes(TravelerPermitList({currentPermitSummary,currentNickname:'검수자'}));
   assert.equal(currentTreeNodes.filter(currentTreeNode=>currentTreeNode?.type==='li').length,2);
+  const summaries = currentTreeNodes.filter(node=>node?.type==='summary').map(collectPermitTreeNodes);
+  assert.equal(summaries.length,2);
+  for (const summary of summaries) {
+    assert.ok(summary.includes('이슬온') && summary.includes('citizenship.expires'));
+    assert.ok(!summary.includes('검수자'));
+  }
+  assert.ok(summaries[0].includes('citizenship.valid'));
+  assert.ok(summaries[1].includes('citizenship.expired'));
   for (const currentExpectedMessage of ['citizenship.valid','citizenship.expired','citizenship.permitIssued','citizenship.expires','검수자']) assert.ok(currentTreeNodes.includes(currentExpectedMessage));
   assert.equal(currentTreeNodes.filter(currentTreeNode=>currentTreeNode?.type==='button').length,0);
 });

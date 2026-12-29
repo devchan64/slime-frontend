@@ -17,6 +17,7 @@ connectedMaps: 'Connected maps · {count}'
 currentPosition: Current location
 gridDistance: 'Grid distance: {count} tiles'
 noConnections: No connected maps.
+destinationNextStep: 'Choose travel after arrival.'
 destinationRoute: '{count} tiles to the waypoint · Choose travel after arrival.'
 aggressiveMonster: "Aggressive monster"
 passiveMonster: "Passive monster"
@@ -25,9 +26,11 @@ nearbyEvents: "Nearby events"
 noEvents: "No selectable events nearby."
 debtHelp: "Your FP is negative. Wait for recovery before taking field actions."
 walkingProgress: "Movement progress"
+walkingToExit: "Moving to the waypoint for {name}"
 walking: "Moving"
 stopping: "Stopping movement"
 walkingHeading: "Moving to your destination"
+remainingWalkCost: 'Remaining route · {cost}'
 stopRequested: "Stop requested"
 stop: "Stop moving"
 resumeAfterConnection: Once reconnected, we’ll check your position and continue along the route.
@@ -63,7 +66,8 @@ startEncounter: "Start encounter"
 blockedHelp: "Rocks, bushes and water block movement. Select another tile."
 currentHelp: "You are standing here. Select another tile."
 noRoute: "No route from your location. Select another destination."
-insufficientFp: "You need more FP to enter the next tile."
+insufficientFp: "Not enough FP for the next tile. You recover 1 FP per minute even without resting."
+routeFpWarning: "{available} FP available · At least {missing} FP short. You may stop partway."
 tileDetails: "Coordinates"
 moveToGate: "Move to waypoint"
 moveHere: "Move"
@@ -109,13 +113,13 @@ healthDepleted: Your HP is depleted. Rest or log out to recover before starting 
 
 restStart: Rest
 restStop: Stop resting
-restProgress: Resting · HP +{amount}/min · next recovery in {seconds}s
-townRecoveryProgress: Town recovery · HP +{amount}/min · next recovery in {seconds}s
+restProgress: Resting · +{nextAmount} HP in {seconds}s · +{amount} HP/min
+townRecoveryProgress: Town recovery · +{nextAmount} HP in {seconds}s · +{amount} HP/min
 townRecoveryCompact: Auto · +{amount} HP · {seconds}s
 restHint: Turn off rest before moving. Partial minutes do not count toward recovery.
 stopRestToMove: Turn off the Rest switch below to move.
 restCompactProgress: Resting · +{amount} HP · {seconds}s
-terrainFpCompact: "Est. {expected} FP · max {max}"
+terrainFpCompact: "{base}–{max} FP · avg. {expected}"
 terrainFpHelp: "Movement stops if terrain costs reduce FP to zero or below."
 
 recoveryPending: After incapacitation, recover at least 50% of maximum HP before moving. Rest or log out to recover.
@@ -163,6 +167,7 @@ partyMemberInsideSafeZone: "{name} is inside the safe zone. Gather outside the s
 exploreOptions: Mineral and treasure search
 citizenEntry: "Entry with citizenship · Expires {expires}"
 permitEntry: "Entry with traveler permit · Expires {expires}"
+storyMoveStopped: "Movement stopped ·"
 moveConflict: "Movement stopped because your state changed. Select your destination again from your current position."
 travelTimeout: "Movement stopped while waiting for the connection. Select your destination again after reconnecting."
 travelPositionChanged: "Your position is outside the route. Select your destination again."
@@ -198,6 +203,7 @@ automaticRecoveryGoal: "Recovering automatically in town. You need {remainingHp}
 offlineRecoveryGoal: "You need {remainingHp} more HP to reach {requiredHp} HP. You can recover while logged out."
 openGuardCenter: Visit guard center
 closeGuardCenter: Close
+guardNextStep: 'Entry documents are checked at the city gate.'
 guardRoute: '{count} tiles to the city gate · Entry documents are checked on arrival.'
 
 restFull: "Resting · HP full"

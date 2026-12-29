@@ -18,6 +18,7 @@ export const STORY_STEP_OPERATION: {
   readonly music: 'music';
   readonly moveActor: 'moveActor';
   readonly arrive: 'arrive';
+  readonly interact: 'interact';
   readonly inspect: 'inspect';
   readonly complete: 'complete';
 };

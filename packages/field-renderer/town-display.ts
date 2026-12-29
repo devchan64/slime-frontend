@@ -82,6 +82,23 @@ export function buildingLabelY(entrance:Point, label:{width:number;height:number
   return base + dy;
 }
 
+// 카메라 버튼 높이 44px, 하단 여백 8px, 명패와의 간격 4px.
+const CAMERA_ROW_INSET = 44 + 8 + 4;
+
+/** 화면 밖 건물의 명패가 가장자리에 남지 않도록 원래 중심이 보이는 경우만 보정한다. */
+export function placeBuildingLabel(entrance: Point, label: {width:number; height:number},
+  player: Point | undefined, view: View, screenZoom: number) {
+  const centerY = entrance.y + buildingLabelY(entrance, label, player);
+  if (centerY < view.top || centerY > view.bottom || entrance.x < view.left || entrance.x > view.right) return null;
+  const halfWidth = label.width / 2;
+  const halfHeight = label.height / 2;
+  const bottom = view.bottom - CAMERA_ROW_INSET / screenZoom;
+  if (view.right - view.left < label.width || bottom - view.top < label.height) return null;
+  const x = Math.max(view.left + halfWidth, Math.min(entrance.x, view.right - halfWidth));
+  const y = Math.max(view.top + halfHeight, Math.min(centerY, bottom - halfHeight));
+  return {x: x - entrance.x, y: y - entrance.y};
+}
+
 /** 발판이 보일 때만 화면 안으로 보정한다. 머리 위 여백이 부족하면 더 넓은 쪽에 배치한다. */
 function defaultExitLabel(gate: Point, player: Point | undefined, label: {width: number; height: number}, view: View, screenZoom = 1) {
   const lift = player ? exitLabelLift(player.x - gate.x, player.y - gate.y, label.width, label.height) : 0;

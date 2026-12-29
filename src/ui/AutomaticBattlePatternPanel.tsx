@@ -50,6 +50,10 @@ export function AutomaticBattlePatternPanel({currentPlayerState, currentActionsD
   };
   return <section class={`card automatic-pattern-panel ${showPanelHeading?'':'panel-content-only'}`} aria-label={t('battle.patternTitle')}>
     {showPanelHeading&&<h2>{t('battle.patternTitle')}</h2>}
+    <div class="pattern-mode">
+      <strong>{t(currentPlayerState.automaticPattern ? 'battle.patternRegistered' : 'battle.patternNotRegistered')}</strong>
+      {!currentPlayerState.automaticPattern && <p>{t('battle.patternDefaultHelp')}</p>}
+    </div>
     <p>{t('battle.patternHelp')}</p>
     <fieldset ref={ruleEditorFieldset} disabled={currentActionsDisabled}>
       {currentPatternRules.map((currentRuleRecord, currentRuleIndex) => <fieldset key={currentRuleIndex}>
@@ -82,15 +86,16 @@ export function AutomaticBattlePatternPanel({currentPlayerState, currentActionsD
       <button ref={addRuleButton} class="secondary" disabled={currentPatternRules.length>=AUTOMATIC_PATTERN_RULE_LIMIT} onClick={() => updatePatternRules([...currentPatternRules.slice(0,-1),{condition:UNCONDITIONAL_PATTERN_RULE,action:BATTLE_ACTION_TYPE.attack},AUTOMATIC_PATTERN_END_RULE])}>{t('battle.patternAddRule')}</button>
       {currentPatternRules.length>=AUTOMATIC_PATTERN_RULE_LIMIT && <p>{t('battle.patternRuleLimit')}</p>}
       {currentInvalidRules && <p role="alert">{t('battle.patternInvalidRules')}</p>}
+      {currentPatternRules.every(rule => rule.action === BATTLE_ACTION_TYPE.endTurn) &&
+        <p class="pattern-end-warning" role="status">{t('battle.patternEndOnly')}</p>}
       <div class="field-menu-actions ui-button-row pattern-save-actions">
         <button disabled={currentInvalidRules} onClick={() => submitPatternCommand(PLAYER_RECORD_PATHS.automaticPattern,{pattern:{version:1,rules:currentPatternRules}},() => {setCurrentSaveComplete(true);onDraftRulesChange?.(null);})}>{t('battle.patternSave')}</button>
-        <button class="secondary" onClick={() => updatePatternRules(structuredClone(currentPlayerState.automaticPattern?.rules ?? [AUTOMATIC_PATTERN_END_RULE]))}>{t('battle.patternReload')}</button>
+        <button class="secondary" onClick={() => updatePatternRules(structuredClone(currentPlayerState.automaticPattern?.rules ?? [AUTOMATIC_PATTERN_END_RULE]))}>{t(currentPlayerState.automaticPattern ? 'battle.patternReload' : 'battle.patternResetDraft')}</button>
         <button class="secondary" disabled={!currentPlayerState.automaticPattern} onClick={() => submitPatternCommand(PLAYER_RECORD_PATHS.automaticPattern,{pattern:null},() => {
           setCurrentPatternRules([AUTOMATIC_PATTERN_END_RULE]);onDraftRulesChange?.(null); setCurrentSaveComplete(true);
         })}>{t('battle.patternDelete')}</button>
       </div>
     </fieldset>
-    {!currentPlayerState.automaticPattern && <p>{t('battle.patternNotRegistered')}</p>}
     {currentSaveComplete && <p role="status">{t('battle.patternSaved')}</p>}
   </section>;
 }

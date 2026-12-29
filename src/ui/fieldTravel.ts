@@ -1,4 +1,4 @@
-import {GAME_ERROR_CODE} from '../client/gameContract';
+import {BATTLE_WIN, GAME_ERROR_CODE} from '../client/gameContract';
 import {REQUEST_TIMEOUT_NOTICE} from '../client/player-session-contract.mjs';
 import {FIELD_MODE, GAME_STATE_PATH, MOVE_PATH, VERSION_CONFLICT, STALE_STATE} from '../client/travelContract';
 import type {Client} from '../client/api';
@@ -7,7 +7,8 @@ import {LocalizedError} from '../client/notice';
 import type {Position, State} from '../client/types';
 import {canContinueFieldAction, fieldActionContext} from './fieldActionContext';
 import {assertFieldStepAllowed} from './fieldStep';
-import {activatedStoryMarker, enteredGaramDestination, sameCell} from './fieldNavigation';
+import {garamStep} from '../client/garamStep';
+import {activatedStoryMarker, canResumeStoryHere, enteredGaramDestination, sameCell, storyFieldDestination} from './fieldNavigation';
 
 const POSITION_CHANGED_NOTICE = 'field.travelPositionChanged';
 const MOVE_CONFLICT_NOTICE = 'field.moveConflict';
@@ -134,4 +135,33 @@ export async function followFieldRoute(
     if (completedStepCount < requestedRouteSteps.length) await fieldRouteProgress.pauseBetweenSteps(completedStepCount);
   }
   return { reachedRouteEnd: completedStepCount === requestedRouteSteps.length, storyEntryGeneration: null, clearFieldSelection: false };
+}
+
+
+export type FieldWalkTarget = {
+  playerId: string;
+  generation: number;
+  mapId: string;
+} & ({exit: State['map']['connections'][number]} |
+  {story: {requestId:string; sceneId:string; destination:Position}});
+
+// 조우가 끝나도 이전 이동 명령은 재개하지 않는다. 현재 맵에서 비용을 다시 계산할 목적지만 돌려준다.
+export function destinationAfterEncounter(walk: (FieldWalkTarget & {battleId:string;position:Position}) | null, state: State, battleId?: string) {
+  const result = state.me.lastResult;
+  if (!walk || !battleId || walk.battleId !== battleId || result?.battleId !== battleId ||
+      result.result !== BATTLE_WIN || result.storySceneId || state.me.mode !== FIELD_MODE ||
+      state.me.id !== walk.playerId || state.generation !== walk.generation ||
+      state.map.id !== walk.mapId ||
+      !sameCell(state.me.position, walk.position)) return null;
+  if ('story' in walk) {
+    const progress = state.me.storyPrologue;
+    if (canResumeStoryHere(progress, state.map.id, state.me.position)) return null;
+    const step = garamStep(progress);
+    const destination = storyFieldDestination(progress);
+    if (step?.requestId !== walk.story.requestId || step.sceneId !== walk.story.sceneId ||
+        !destination || destination.mapId !== walk.mapId || !sameCell(destination, walk.story.destination)) return null;
+    return destination;
+  }
+  return state.map.connections.find(exit => exit.id === walk.exit.id &&
+    exit.target === walk.exit.target && sameCell(exit, walk.exit)) ?? null;
 }

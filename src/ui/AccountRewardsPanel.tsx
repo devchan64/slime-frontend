@@ -135,6 +135,7 @@ export function AccountRewardsPanel({gameSessionClient, actionsAreDisabled, init
       if (panelSessionMatches()) setClaimedRewardIdentifier(null);
     }
   }
+  const hasOtherPages = rewardPageCursorHistory.length > 1 || !!storedRewardPage?.nextCursor;
   const rewardActionPending = isRewardLoading || claimedRewardIdentifier !== null;
   return <section class="account-storage" aria-label={translateRewardText('rewards.title')}>
     <div class="account-storage-categories" role="group" aria-label={translateRewardText('rewards.title')}>
@@ -152,9 +153,9 @@ export function AccountRewardsPanel({gameSessionClient, actionsAreDisabled, init
     <p class="storage-terms">{translateRewardText('rewards.help')}</p>
     <div class="ui-button-row">
       <button class="secondary" disabled={actionsAreDisabled || rewardActionPending} onClick={() => void loadRewardPage()}>{translateRewardText('rewards.refresh')}</button>
-      <button disabled={actionsAreDisabled || rewardActionPending || !(rewardPageCursorHistory.length > 1 || storedRewardPage?.nextCursor || storedRewardPage?.entries.some(storedRewardEntry => rewardRemainingSeconds(storedRewardEntry.expiresAt, storedRewardPage.serverTime, rewardClockValue - rewardClockAnchor.current) > 0))} onClick={() => void claimStoredRewards(BULK_REWARD_SELECTION)}>{translateRewardText(claimedRewardIdentifier === BULK_REWARD_SELECTION ? 'rewards.claiming' : 'rewards.claimAll')}</button>
+      <button disabled={actionsAreDisabled || rewardActionPending || !(hasOtherPages || storedRewardPage?.entries.some(storedRewardEntry => rewardRemainingSeconds(storedRewardEntry.expiresAt, storedRewardPage.serverTime, rewardClockValue - rewardClockAnchor.current) > 0))} onClick={() => void claimStoredRewards(BULK_REWARD_SELECTION)}>{translateRewardText(claimedRewardIdentifier === BULK_REWARD_SELECTION ? 'rewards.claiming' : 'rewards.claimAll')}</button>
     </div>
-    <p>{translateRewardText('rewards.claimAllHelp')}</p>
+    {hasOtherPages && <p>{translateRewardText('rewards.claimAllHelp')}</p>}
     {latestClaimSummary && <p role="status">{latestClaimSummary.claimedCount === 0
       ? translateRewardText('rewards.nothingClaimed')
       : translateRewardText('rewards.claimSummary', {count: latestClaimSummary.claimedCount, quantity: latestClaimSummary.materialQuantity})}</p>}
@@ -174,7 +175,7 @@ export function AccountRewardsPanel({gameSessionClient, actionsAreDisabled, init
     {requestedPageNumber !== null && currentRewardNotice && <p role="alert">
       {noticeText(currentRewardNotice, currentLocaleCode, translateRewardText)} {translateRewardText('rewards.retryPage', {page: requestedPageNumber})}
     </p>}
-    {storedRewardPage && <nav class="record-page-navigation ui-button-row" aria-label={translateRewardText('rewards.pagination')}>
+    {storedRewardPage && hasOtherPages && <nav class="record-page-navigation ui-button-row" aria-label={translateRewardText('rewards.pagination')}>
       <button class="secondary" disabled={actionsAreDisabled || rewardActionPending || rewardPageCursorHistory.length <= 1} onClick={() => navigateRewardPage(rewardPageCursorHistory.slice(0, -1))}>{translateRewardText('rewards.previous')}</button>
       <span ref={rewardPageStatus} role="status" tabIndex={-1} aria-atomic="true">{translateRewardText('rewards.page', {page: rewardPageCursorHistory.length})}</span>
       <button class="secondary" disabled={actionsAreDisabled || rewardActionPending || !storedRewardPage.nextCursor} onClick={() => navigateRewardPage([...rewardPageCursorHistory, storedRewardPage.nextCursor!])}>{translateRewardText('rewards.next')}</button>

@@ -1,6 +1,6 @@
 import {FIELD_TARGET_PREFIX} from '../../client/fieldTarget';
 import { FIELD_OCCLUSION_ALPHA } from '@slime/engine/field';
-import {buildingLabelY, type ExitObstacle, placeExitLabel, waypointLabelBottom} from '../../../packages/field-renderer/town-display';
+import {placeBuildingLabel, type ExitObstacle, placeExitLabel, waypointLabelBottom} from '../../../packages/field-renderer/town-display';
 import {sheets} from '../animation/ledger.generated';
 const currentWaypointMetadata=sheets['assets/sprites/effects/waypoint/waypoint-guide-v1.animation.json'];
 import Phaser from 'phaser';
@@ -88,7 +88,9 @@ export function updateWaypointLabels(scene: Phaser.Scene, markers: readonly Phas
   const label = marker.data?.get('exitLabel') as Phaser.GameObjects.Container | undefined;
   if ((!buildingLabel && !label) || !(marker instanceof Phaser.GameObjects.Container) || !marker.visible) continue;
   if (buildingLabel) {
-   buildingLabel.setY(buildingLabelY(marker, buildingLabel, player));
+   const position = placeBuildingLabel(marker, buildingLabel, player, view, camera.zoom / scene.scale.displayScale.x);
+   buildingLabel.setVisible(position !== null);
+   if (position) buildingLabel.setPosition(position.x, position.y);
    continue;
   }
   if (!label) continue;

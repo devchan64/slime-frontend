@@ -13,6 +13,8 @@ import {QUEST_STATUS, QUEST_JOURNAL_CATEGORY} from '../client/quest-status.mjs';
 
 export function MainEventJournal({playerStateVersion,gameSessionClient,actionsAreDisabled,onShowDestinationCity}:{playerStateVersion?:number;gameSessionClient:Client;actionsAreDisabled:boolean;onShowDestinationCity?:(currentCityIdentifier:string)=>void}) {
   const {t:translateJournalText,locale:currentJournalLocale}=useTranslation();
+  const recordInput = useRef<HTMLInputElement>(null);
+  const [recordQuery,setRecordQuery]=useState('');
   const timedAvailable=canUseTimedEvents(gameSessionClient.state?.me);
   const [selectedCategory,setCurrentJournalCategory]=useState<'main'|'timed'|'refining'>('main');
   const currentJournalCategory=selectedCategory===QUEST_JOURNAL_CATEGORY.timed&&!timedAvailable?'main':selectedCategory;
@@ -69,7 +71,12 @@ export function MainEventJournal({playerStateVersion,gameSessionClient,actionsAr
     {!!currentJournalPage?.entries.length && <p><small>{translateJournalText('journal.help')}</small></p>}
     {currentJournalNotice && <p role="alert">{noticeText(currentJournalNotice,currentJournalLocale,translateJournalText)}</p>}
     {journalRequestPending && <p role="status">{translateJournalText('journal.loading')}</p>}
-    {renderStoryRecords(currentJournalPage?.storyScenes, translateJournalText('journal.storyRecords'), translateJournalText('journal.storyRecordTime'))}
+    {renderStoryRecords(currentJournalPage?.storyScenes, translateJournalText('journal.storyRecords'), translateJournalText('journal.storyRecordTime'), {
+      input:recordInput, resetLabel:translateJournalText('journal.showAllRecords'),
+      query:recordQuery, update:setRecordQuery, label:translateJournalText('journal.searchRecords'),
+      resultCount:count=>count ? translateJournalText('journal.matchingScenes',{count})
+        : translateJournalText('journal.noMatchingRecords'),
+    })}
     {currentJournalPage && !currentJournalPage.storyScenes?.length && !currentJournalPage.entries.length && <p class="quest-empty-state">{translateJournalText('journal.empty')}</p>}
     {currentJournalPage && renderJournalRecords(currentJournalPage.entries,translateJournalText('journal.pastRecords'),currentJournalEntry=><li key={currentJournalEntry.eventId}>
       <strong>{currentJournalEntry.title}</strong>

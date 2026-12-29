@@ -1,10 +1,9 @@
 import {GameOptionSwitch} from './GameOptionSwitch';
 import type { State } from '../client/types';
 import { useTranslation } from '../i18n';
-import {FIELD_MODE} from '../client/travelContract';
+import {FIELD_MODE, START_FIELD_REST, STOP_FIELD_REST} from '../client/travelContract';
 
-const START_FIELD_REST = '/v1/game/rest/start';
-export const STOP_FIELD_REST = '/v1/game/rest/stop';
+export {STOP_FIELD_REST} from '../client/travelContract';
 
 type FieldRestControlProps = {
   currentPlayerState: State['me']; actionsAreDisabled: boolean;

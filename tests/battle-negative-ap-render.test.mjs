@@ -9,7 +9,7 @@ const bundledPanelOutput = await build({entryPoints:['src/ui/BattlePanel.tsx'],b
  bundleBuildContext.onResolve({filter:/^preact\/hooks$|^\.\.\/i18n$/},importPathRecord=>({path:importPathRecord.path,namespace:'render-test'}));
  bundleBuildContext.onLoad({filter:/.*/,namespace:'render-test'},importPathRecord=>({contents:importPathRecord.path==='preact/hooks'?
   'export const useState=(value)=>[typeof value==="function"?value():value,()=>{}];export const useRef=(value)=>({current:value});export const useEffect=()=>{};':
-  'export const useTranslation=()=>({locale:"ko",t:(key,values)=>key==="battle.selectedAttackHint"?[values.target,values.action].join("/"):key==="battle.unitStats"?[values.speed,values.move].join("/"):key==="battle.limitedMoveRoute"||key==="battle.logMove"?key+":"+values.path:key==="battle.moveStopsEarly"||key==="battle.nextTurnAp"||key==="battle.apRecovery"?key+":"+values.count:key==="battle.terrainApPreview"?key+":"+[values.base,values.expected,values.max].join(","):key});',loader:'js'}));
+  'export const useTranslation=()=>({locale:"ko",t:(key,values)=>key==="battle.wardTargets"?[values.ward,values.leader].join("/"):key==="battle.selectedAttackHint"?[values.target,values.action].join("/"):key==="battle.unitStats"?[values.speed,values.move].join("/"):key==="battle.limitedMoveRoute"||key==="battle.logMove"?key+":"+values.path:key==="battle.moveStopsEarly"||key==="battle.nextTurnAp"||key==="battle.apRecovery"?key+":"+values.count:key==="battle.terrainApPreview"?key+":"+[values.base,values.expected,values.max].join(","):key});',loader:'js'}));
 }}]});
 const { BattlePanel, BattleTurnOrder } = await import(`data:text/javascript;base64,${Buffer.from(bundledPanelOutput.outputFiles[0].text).toString('base64')}`);
 function collectRenderedNodes(currentRenderNode) {
@@ -30,6 +30,13 @@ for(const currentMaximumPoints of [0,5])for(const currentPolicyVersion of [undef
  assert.ok(renderedPanelNodes.includes('battle.apRecovery:'+(currentMaximumPoints===0?0:currentPolicyVersion===2?2:3)));
  const endTurnButtonNode=renderedPanelNodes.find(renderedPanelNode=>renderedPanelNode?.type==='button'&&renderedPanelNode.props.children==='battle.endTurn');
  assert.equal(endTurnButtonNode.props.disabled,false);
+ assert.equal(endTurnButtonNode.props['aria-haspopup'],'dialog');
+ const selectedCells = [];
+ const previewNodes = collectRenderedNodes(BattlePanel({me:{skills:{},battleSkillLoadout:[]},
+   battle:{...battleStateRecord,blocked:[]},actor:'me',selected:{column:2,row:1},disabled:false,
+   select:cell=>selectedCells.push(cell),execute:()=>assert.fail('확인 전 행동 실행')}));
+ previewNodes.find(node=>node?.type==='button' && node.props.children==='battle.endTurn').props.onClick();
+ assert.deepEqual(selectedCells, [], '턴 종료 창을 열 때 기존 대상 선택을 지우지 않는다');
 
  battleStateRecord.units[0].basicAttackAvailable = false;
  const disabledAttackNodes = collectRenderedNodes(BattlePanel({me:{skills:{},battleSkillLoadout:[]},
@@ -274,4 +281,21 @@ test('검술만 장착한 수동 이동 턴에는 공격 메뉴로 안내한다'
  assert.ok(!render(['longsword_technique','healing_magic']).includes('battle.swordAttackMenu'));
  battle.units[0].automaticPlay=true;
  assert.ok(!render(['longsword_technique']).includes('battle.swordAttackMenu'));
+});
+
+test('고정구와 방어 대상이 하나씩일 때만 이름을 안내하고 군집과 파괴 상태를 구분한다',()=>{
+ const leader={id:'leader',name:'지휘관',side:'enemy',hp:5,maxHp:5,position:{column:3,row:3}};
+ const ward={...leader,id:'ward',name:'고정구',ward:true,position:{column:2,row:3}};
+ const battle={id:'battle',status:'ACTIVE',round:1,turnId:1,version:1,index:0,order:['me','leader','ward'],log:[],
+   field:{columns:5,rows:5,cells:[],blocked:[]},tactics:{canAct:true,moves:[],attacks:[]},
+   units:[{id:'me',name:'모험가',side:'ally',hp:25,maxHp:25,ap:5,maxAp:5,position:{column:1,row:1}},leader,ward]};
+ const render=()=>collectRenderedNodes(BattlePanel({me:{skills:{},battleSkillLoadout:[]},battle,actor:'me',selected:null,disabled:false,select(){},execute(){}}));
+ assert.ok(render().includes('고정구/지휘관'));
+ battle.units.push({...leader,id:'other'});
+ assert.ok(render().includes('battle.wardActive'));
+ battle.units.pop();
+ ward.swarm=true;
+ assert.ok(render().includes('battle.swarmLinks'));
+ ward.hp=0;
+ assert.ok(!render().includes('battle.swarmLinks'));
 });

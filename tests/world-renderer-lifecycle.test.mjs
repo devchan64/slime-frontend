@@ -216,9 +216,9 @@ test('월드 재접속과 뒤늦은 로그아웃은 입력을 유지하고 확�
     PLAYER_PAGE_HASH: {players: '#/players'}, PLAYER_SELECTION_PAGE: 'select',
     history: {pushState() {}},
   };
-  for (const currentRefName of ['pendingFieldFocus', 'pendingStoryReturn', 'storyReadingBookmark', 'automaticPatternDraft',
+  for (const currentRefName of ['walkingTarget', 'interruptedTarget', 'pendingFieldFocus', 'pendingStoryReturn', 'sessionDialogue', 'storyReadingBookmark', 'automaticPatternDraft',
     'journalStoryRequest', 'escortStorage', 'stateRef', 'battleReportSceneSnapshot']) currentSessionContext[currentRefName] = {current: 'prior'};
-  for (const currentSetterName of ['setChat', 'setNickname', 'setPlayerPage', 'setSelectedBagEquipment', 'setSelectedWorldDestination',
+  for (const currentSetterName of ['setChat', 'setNickname', 'setPlayerPage', 'setSelectedBagEquipment', 'setSelectedWorldDestination', 'setFocusStoryExit',
     'setAcknowledgedDefeat', 'setPendingArrival', 'setStoryEntryGeneration', 'setVerifiedDeveloperSession', 'setDrawer',
     'setJournalDestinationOpen', 'setSelected', 'setTrackedMonsterId', 'setPickedFieldPositions', 'setChosenFieldTarget',
     'setBattleReport', 'setBattleReportOpened', 'setSynchronizedOutcome', 'setWorldGeneration', 'setState', 'setConnected',
@@ -235,11 +235,41 @@ test('월드 재접속과 뒤늦은 로그아웃은 입력을 유지하고 확�
     sessionStateChanges.clear();
     currentSessionContext.requiresSessionLogin = true;
     await currentSessionContext[currentExitHandler]();
+    assert.equal(sessionStateChanges.get('setFocusStoryExit'), false);
     assert.equal(sessionStateChanges.get('setChat'), '');
     assert.equal(sessionStateChanges.get('setSelectedBagEquipment'), null);
     assert.equal(sessionStateChanges.get('setVerifiedDeveloperSession'), null);
     assert.equal(sessionStateChanges.get('setState'), null);
     assert.equal(currentSessionContext.pendingStoryReturn.current, null);
+    assert.equal(currentSessionContext.sessionDialogue.current, null);
     assert.equal(currentSessionContext.journalStoryRequest.current, undefined);
   }
+});
+
+test('스토리 이동이 거절되면 대표 목적지에 오류를 남기고 재출발 시 지운다',async()=>{
+  const app=currentAppSource.statements.find(node=>ts.isFunctionDeclaration(node)&&node.name?.text==='App');
+  const walk=app.body.statements.find(node=>ts.isFunctionDeclaration(node)&&node.name?.text==='walk');
+  const code=ts.transpileModule(walk.getText(currentAppSource),{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;
+  class ApiError extends Error {}
+  const rejected=new ApiError('이동 거절');
+  const destination={column:2,row:3};
+  const entry={column:2,row:4};
+  let selection, notice, walking;
+  const context={
+    state:{me:{id:'hero'},generation:1,map:{id:'map',connections:[]}},
+    selectedStoryDestination:destination,activeGaramStep:{requestId:'request',sceneId:'scene'},
+    renderer:{current:null},walkingTarget:{current:null},stopWalking:{current:false},
+    travelConnection:{current:{}},client:{},ApiError,LocalizedError:Error,
+    clearFieldCandidates(){},setSelected(value){selection=value;},setStoryMoveFailure(value){notice=value;},
+    setWalking(value){walking=value;},fieldTravel(){},createFieldMovementPause(){},
+    async followFieldRoute(){throw rejected;},
+  };
+  vm.runInNewContext(code,context);
+  await assert.rejects(context.walk(entry,[entry]),error=>error===rejected);
+  assert.equal(selection,destination);
+  assert.equal(notice,rejected);
+  assert.equal(walking,null);
+  context.followFieldRoute=async()=>({storyEntryGeneration:null,reachedRouteEnd:true});
+  assert.equal(await context.walk(entry,[entry]),true);
+  assert.equal(notice,'');
 });

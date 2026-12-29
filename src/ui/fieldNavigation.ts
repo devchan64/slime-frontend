@@ -18,6 +18,13 @@ export function fieldRoute(start: Position, end: Position, map: State["map"]): P
   return routeToAny(start, [end], map);
 }
 
+// 경유지가 필요하거나 출구가 여러 곳이면 월드맵에서 경로를 확인한다.
+export function directStoryExit(map: State['map'], destinationMapId?: string) {
+  if (!destinationMapId || destinationMapId === map.id) return;
+  const exits = map.connections.filter(exit => exit.target === destinationMapId);
+  return exits.length === 1 ? exits[0] : undefined;
+}
+
 // 조우 복귀에는 도착 마커가 없어도 서버가 지정한 지역을 계속 안내한다.
 export function storyFieldDestination(progress: State['me']['storyPrologue']) {
   const activeGaramStep = garamStep(progress);

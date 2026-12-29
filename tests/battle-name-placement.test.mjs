@@ -53,3 +53,23 @@ test('밀짚허수아비와 동료의 이름표는 겹쳐도 각자 머리 중�
   assert.equal(companion.x,281);
   assert.equal(companion.bottom,177);
 });
+
+test('밀집 대형에서 이름이 옆 동료까지 밀리면 더 가까운 발밑 다음 줄을 쓴다',()=>{
+  const front={x:155,halfWidth:18,top:213,bottom:310};
+  const ally={x:155,y:290,width:28,height:18};
+  const label=placeBattleName(ally,[front],view,3);
+  assert.equal(label.x,ally.x);
+  assert.ok(label.top>=front.bottom+3);
+  const blocked=placeBattleName(ally,[front,label],view,3);
+  assert.ok(Math.abs(blocked.x-ally.x)>=front.halfWidth+ally.width/2+3);
+});
+
+test('발밑을 가린 앞 유닛 대신 본인 순번 위에 표시하고 화면 밖이면 기존 위치를 사용한다',()=>{
+  const front={x:260,halfWidth:18,top:113,bottom:191};
+  const badge={x:253,halfWidth:9,top:62,bottom:80};
+  const label=placeBattleName(raon,[front,badge],view,3,badge);
+  assert.equal(label.x,badge.x);
+  assert.equal(label.bottom,badge.top-3);
+  assert.equal(placeBattleName(raon,[front,badge],{...view,top:55},3,badge).top,153);
+  assert.equal(placeBattleName(raon,[badge],view,3,badge).top,153);
+});

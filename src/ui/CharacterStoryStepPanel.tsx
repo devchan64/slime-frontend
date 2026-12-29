@@ -1,3 +1,4 @@
+import {CHOICE_STEP} from '../client/garamStep';
 import {OpeningImage} from './OpeningImage';
 import {openReading, outsideStoryRegion, scheduleStoryAdvance, type ReadingPlayback, type createCharacterStory} from '@slime/engine/story';
 import {BATTLE_STEP} from './depotLocation';
@@ -12,6 +13,7 @@ import {STORY_STEP_OPERATION, STORY_PLAYBACK_STATUS} from '../client/story-playb
 
 const COMPLETED = STORY_PLAYBACK_STATUS.completed;
 
+const ROUTE_ACTION = 'route';
 const FRAME_SHOWN = 'SHOWN';
 const FINISH_STORY_INSPECTION = 'FINISH_INSPECTION';
 
@@ -52,7 +54,9 @@ const SIGNAL_INVESTIGATION_STEP = 'signal';
 const SIGNAL_SCENE = 'CS-GARAM-SC0168';
 const BEFORE_SIGNAL_GUIDE = new Set(['post', 's02', 's03', 's04']);
 
-export function CharacterStoryStepPanel({counter, previousOpening, config, brokenLongsword, entryCell, readingPlayback, preparationControls, needsRecovery=false, resting, step, hero, disabled, failed, submit, position, mapId, resume, storyReadingBookmark, currentPlayerId}:{
+export function CharacterStoryStepPanel({onReadLine, commandPending=false, counter, previousOpening, config, brokenLongsword, entryCell, readingPlayback, preparationControls, needsRecovery=false, resting, step, hero, disabled, failed, submit, position, mapId, resume, storyReadingBookmark, currentPlayerId}:{
+  onReadLine?: (page:number, speaker:string, line:string) => void;
+  commandPending?:boolean;
   counter?: {number:number; total:number};
   previousOpening?: {current:string};
   config:StoryPanelConfig;
@@ -135,20 +139,40 @@ export function CharacterStoryStepPanel({counter, previousOpening, config, broke
   const question = showInspectionProgress
     ? t('journal.inspectionProgress', {completed:orderedFindingIds.length, remaining})
     : undefined;
+  const singleFindingLabel = showInspectionSummary && orderedFindingIds.length === 1
+    ? step.targets?.find(target => target.id === orderedFindingIds[0])?.label : undefined;
   const findingsPanel = orderedFindingIds.length > 0 && <section class="story-inspection">
-    <h4 ref={inspectionHeadingRef} tabIndex={-1}>{t('journal.storyInspectionRecords')}</h4>
-    <ul>{orderedFindingIds.map(id=><li key={id}>{currentInspectionFindings[id]}</li>)}</ul>
+    <h4 ref={inspectionHeadingRef} tabIndex={-1} autoFocus={showInspectionSummary}>{t('journal.storyInspectionRecords')}</h4>
+    <ul role="list">{orderedFindingIds.map(id => {
+      const label = step.targets?.find(target => target.id === id)?.label;
+      // 완료 버튼과 똑같은 부가 문구만 생략하고 실제 조사 결과는 원문을 유지한다.
+      const result = currentInspectionFindings[id];
+      const finding = inspecting && label && step.finishLabel && result === `${label} · ${step.finishLabel}`
+        ? label : result;
+      const includesLabel = label && (finding === label || finding.startsWith(label + ' '));
+      return <li key={id}>{label && !includesLabel
+        ? <><strong class="story-finding-label">{label}</strong> {finding}</>
+        : finding}</li>;
+    })}</ul>
   </section>;
+  // 길 안내를 마친 뒤에는 기존 목표를 본문에 남기고 서버의 동일한 행동을 확인한다.
+  const reachedRoute = !away && !!region && step.op === STORY_STEP_OPERATION.interact &&
+    step.action === ROUTE_ACTION && !!objective;
   const label = closingStoryScene ? t(finalStoryScene ? 'journal.garamFinishStory' : 'journal.garamNextScene')
     : frame.opening ? t(config.openingAction)
     : returnToRest ? t('journal.returnToRest')
     : step.op === BATTLE_STEP ? t('journal.garamBattle')
+    : reachedRoute ? t('journal.confirmRouteArrival')
     : currentActionLabel || (step.op === STORY_STEP_OPERATION.arrive ? t('journal.garamArrive') : step.objective || t('journal.nextLine'));
   // 표시 중인 단일 행동이 목표 전체를 담으면 삽화 아래에서 같은 문장을 반복하지 않는다.
   const singleAction = !away && step.action && !step.readingTurns?.length && !remaining &&
     !closingStoryScene && !inspecting && !frame.opening && step.op !== BATTLE_STEP && step.op !== STORY_STEP_OPERATION.say;
-  const objectiveLines = storyObjectiveLines(objective, singleAction ? label : currentActionLabel, step.op === BATTLE_STEP);
-  const showObjective = objective && (!singleAction || objectiveLines.detail !== undefined);
+  const onlyInspection = showInspectionProgress && remaining === 1 && !step.readingTurns?.length
+    ? Object.values(frame.options ?? {})[0] : undefined;
+  const visibleAction = singleAction ? label : onlyInspection ?? singleFindingLabel;
+  const objectiveLines = storyObjectiveLines(objective, visibleAction || currentActionLabel, step.op === BATTLE_STEP);
+  const choicePromptVisible = step.op === CHOICE_STEP && !away && remaining > 0 && !step.objective?.trim();
+  const showObjective = !choicePromptVisible && objective && (!visibleAction || objectiveLines.detail !== undefined);
   return <>
     {showGuide && <details onToggle={event=>setGuideOpen(event.currentTarget.open)}>
       <summary>{t('journal.signalGuide')}</summary>
@@ -159,7 +183,7 @@ export function CharacterStoryStepPanel({counter, previousOpening, config, broke
     </details>}
     {stage}
     <StoryScreenPlayer pauseAutomaticPlayback={showGuide && guideOpen} currentStoryScreen={{...storyScreen(step,frame,away),question}} heroName={hero} imageBaseUrl={base}
-      readingPlayback={readingPlayback}
+      onReadLine={onReadLine} readingPlayback={readingPlayback}
       initialReadingPage={page}
       onPlaybackChange={readingPlayback ? reading.save : undefined}
       onReadingPageChange={reading.save}
@@ -168,7 +192,10 @@ export function CharacterStoryStepPanel({counter, previousOpening, config, broke
         else if (!battleBlocked) submit(action);
       }}
       allowAutomaticPlayback={!failed && step.op===STORY_STEP_OPERATION.say && !away}
-      beforePrimaryAction={step.fieldPractice && !away ? <>{preparationControls}
+      beforePrimaryAction={brokenLongsword && step.op === BATTLE_STEP ? <>
+        <p role="status" class="story-weapon-warning">{t('journal.storyBrokenLongsword')}</p>
+        {preparationControls}
+      </> : step.fieldPractice && !away ? <>{preparationControls}
         <button disabled={disabled} onClick={resume}>{t("journal.escortPractice")}</button>
       </> : showInspectionSummary ? <>{findingsPanel}{preparationControls}</> : showTimeline ? <>
         {preparationControls}
@@ -208,7 +235,8 @@ export function CharacterStoryStepPanel({counter, previousOpening, config, broke
               .filter(Boolean).join(' · ')}</p>
             {!!reward.fp && <p>{t('journal.garamTravelSupport')}</p>}
           </div>}
-          <p>{t(finalStoryScene ? 'journal.garamFinishHint' : 'journal.garamContinueHint')}</p>
+          <p role="status">{commandPending ? t('app.commandBusy')
+            : t(finalStoryScene ? 'journal.garamFinishHint' : 'journal.garamContinueHint')}</p>
         </div>
       </section> : showObjective && <p class="garam-objective"><strong>{t('journal.garamObjective')} · </strong>{objectiveLines.objective}</p>}
       {!away && !!step.comparisonRecords?.length && <dl class="garam-comparison">
@@ -219,7 +247,7 @@ export function CharacterStoryStepPanel({counter, previousOpening, config, broke
       </dl>}
       {(away || step.op===BATTLE_STEP) && objectiveLines.detail && <p>{objectiveLines.detail}</p>}
       {region && destination && !stage && <p>
-        <strong>{t('journal.garamDestination')} · </strong>
+        <strong>{t(reachedRoute && !multipleEntries ? 'journal.garamReachedEntry' : 'journal.garamDestination')} · </strong>
         {indoorName ? t(indoorName) : <>
           {region.mapNameTranslations?.[locale] ?? region.mapNameTranslations?.ko ?? region.position.mapId}
           {(!multipleEntries || entryCell) && <> ({destination.column}, {destination.row})</>}
@@ -234,8 +262,6 @@ export function CharacterStoryStepPanel({counter, previousOpening, config, broke
         {step.playerPower != null && step.playerPower < step.recommendedPower &&
           <p>{t('journal.storyPowerHint', {gap:step.recommendedPower - step.playerPower})}</p>}
       </div>}
-      {brokenLongsword && step.op === BATTLE_STEP &&
-        <p role="status" class="is-warning">{t('journal.storyBrokenLongsword')}</p>}
       {!showInspectionSummary && !showInspectionProgress && findingsPanel}
     </StoryScreenPlayer>
   </>;

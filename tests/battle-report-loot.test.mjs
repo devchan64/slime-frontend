@@ -10,14 +10,14 @@ const bundle = await build({
   plugins: [{name: 'report-fixture', setup(ctx) {
     ctx.onResolve({filter: /^(\.\.\/i18n|preact\/hooks)$/}, args => ({path: args.path, namespace: 'fixture'}));
     ctx.onLoad({filter: /.*/, namespace: 'fixture'}, () => ({contents: `
-      export const useTranslation = () => ({locale: 'ko', t: (key,values) => key === 'battle.reportDamage' ? String(values.damage) : key});
+      export const useTranslation = () => ({locale: 'ko', t: (key,values) => key === 'battle.reportDamage' ? String(values.damage) : values?.count != null ? key + '/' + values.count : key});
       export const useEffect = () => {};
       export const useRef = current => ({current});
       export const useState = value => [value];
     `}));
   }}],
 });
-const {BattleReport} = await import('data:text/javascript;base64,' + Buffer.from(bundle.outputFiles[0].text).toString('base64'));
+const {BattleReport, RecentBattleResult} = await import('data:text/javascript;base64,' + Buffer.from(bundle.outputFiles[0].text).toString('base64'));
 
 function text(node) {
   if (node == null || typeof node === 'boolean') return '';
@@ -94,4 +94,44 @@ test('스토리로 복귀할 때만 버튼과 남은 시간에 이야기를 안�
   const field = text(BattleReport(props));
   assert.match(field,/app.backToMap/);
   assert.match(field,/battle.returnCountdown/);
+});
+
+test('최근 전투를 펼치면 전리품과 분실품을 복귀 타이머 없이 다시 확인한다', () => {
+  const result = {result:'WIN',coins:3,materials:[{materialId:'timber',quantity:2}],
+    lostMaterials:[{materialId:'ore',quantity:1}]};
+  const view = RecentBattleResult({result});
+  assert.equal(view.type,'details');
+  assert.equal(view.props.children[0].type,'summary');
+  assert.match(text(view),/timber×2/);
+  assert.match(text(view),/ore ×1/);
+  assert.doesNotMatch(text(view),/battle.returnCountdown|app.backToMap/);
+  assert.match(text(RecentBattleResult({result:{result:'WIN',coins:0}})),/battle.noLoot/);
+});
+
+test('최근 전투 요약은 개인 획득 수량과 분실 수량을 구분하고 파티 전체를 중복 합산하지 않는다', () => {
+  const summary = result => text(RecentBattleResult({result}).props.children[0]);
+  const solo = {result:'WIN',coins:0,materials:[{quantity:2},{quantity:3}],lostMaterials:[{quantity:1}]};
+  assert.match(summary(solo),/recentLoot\/5.*recentLost\/1/);
+  const party = {...solo,rewardDistribution:{materials:[{quantity:7,mineQuantity:2}]}};
+  assert.match(summary(party),/recentLoot\/2/);
+  assert.doesNotMatch(summary({...party,rewardDistribution:{materials:[]}}),/recentLoot/);
+});
+
+test('최근 전투는 결정타의 행동과 피해만 복원하고 유닛 ID를 노출하지 않는다',()=>{
+  const definitions={sword:{actions:[{actionId:'longsword_cut',name:'베기'}]}};
+  const render=actionId=>text(RecentBattleResult({definitions,result:{result:'WIN',coins:0,
+    finalAction:{action:'SKILL',actionId,damage:12,unitId:'private-unit',targetId:'private-target'}}}));
+  assert.match(render('longsword_cut'),/베기12/);
+  assert.doesNotMatch(render('longsword_cut'),/private-/);
+  assert.doesNotMatch(render('unknown'),/battle.reportFinalAction/);
+});
+
+test('최근 전투의 공격자가 현재 캐릭터와 일치할 때만 이름을 복원한다',()=>{
+  const player={id:'player',name:'가람검수일'};
+  const definitions={sword:{actions:[{actionId:'longsword_cut',name:'베기'}]}};
+  const render=unitId=>text(RecentBattleResult({player,definitions,result:{result:'WIN',coins:0,
+    finalAction:{action:'SKILL',actionId:'longsword_cut',damage:27,unitId}}}));
+  assert.match(render('player'),/베기가람검수일27/);
+  assert.doesNotMatch(render('companion'),/가람검수일|companion/);
+  assert.doesNotMatch(render(undefined),/가람검수일/);
 });

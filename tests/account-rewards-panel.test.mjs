@@ -74,6 +74,25 @@ test('수령 요청 중 화면을 닫으면 늦은 응답으로 현재 세션을
   assert.equal(observedRequestPaths.includes('/v1/game/state'),false);
 });
 
+test('빈 대여 보상 목록은 페이지 이동 없이 새로고침을 제공한다', async () => {
+  const panel = createPanelHarness({
+    tokens:{user_id:'owner'}, state:{generation:1,epoch:1,me:{id:'hero'}},
+    request:async () => ({...sampleRewardPage(), entries:[], nextCursor:null}),
+  });
+  try {
+    panel.renderAccountPanel();
+    await finishPendingPromises();
+    const view = panel.renderAccountPanel();
+    const labels = findPanelButtons(view).map(button => button.props.children);
+    assert.ok(labels.includes('rewards.refresh'));
+    assert.ok(!labels.includes('rewards.next'));
+    assert.ok(!labels.includes('rewards.previous'));
+    assert.match(JSON.stringify(view), /rewards\.empty/);
+  } finally {
+    panel.closeAccountPanel();
+  }
+});
+
 test('모두 수령은 추가 페이지를 펼치지 않고 전체 수령 API를 한 번 호출한다',async()=>{
   const observedRequestPaths=[];let finishClaimRequest;const receivedPlayerStates=[];
   const currentSessionClient={tokens:{user_id:'owner'},state:{generation:1,epoch:1,me:{id:'hero'}},request:async requestPathValue=>{

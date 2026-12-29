@@ -14,13 +14,19 @@ export function TravelerPermitList({currentPermitSummary, currentNickname}: {cur
     {currentPermitSummary === undefined ? <p>{translatePermitText('citizenship.permitUnavailable')}</p> : <>
       {!currentPermitSummary.records.length && <p>{translatePermitText('citizenship.permitEmpty')}</p>}
       {!!currentPermitSummary.records.length && <p>{translatePermitText('citizenship.checked')}</p>}
-      <ul class="bag-items">{currentPermitSummary.records.map(currentPermitRecord => <li key={currentPermitRecord.instanceId}>
-        <div><strong>{currentPermitRecord.nameTranslations[currentDisplayLocale]} · {currentPermitRecord.cityName}</strong>
-          <span>{translatePermitText(TRAVELER_PERMIT_STATUS_KEYS[currentPermitRecord.status])}</span></div>
-        <p>{translatePermitText('citizenship.permitOwner')}: {currentNickname}</p>
-        <p>{translatePermitText('citizenship.permitIssuer')}: {currentPermitRecord.issuerName ?? currentPermitRecord.cityName}</p>
-        <p>{translatePermitText('citizenship.permitIssued')}: {formatPermitTimestamp(currentPermitRecord.issuedAt)}</p>
-        <p>{translatePermitText('citizenship.expires')}: {formatPermitTimestamp(currentPermitRecord.expiresAt)}</p>
+      <ul class="bag-items bag-permits">{currentPermitSummary.records.map(currentPermitRecord => <li key={currentPermitRecord.instanceId}>
+        <details>
+          <summary>
+            <strong>{currentPermitRecord.cityName}</strong>
+            <span>{translatePermitText(TRAVELER_PERMIT_STATUS_KEYS[currentPermitRecord.status])}</span>
+            <time dateTime={new Date(currentPermitRecord.expiresAt * 1000).toISOString()}>
+              {translatePermitText('citizenship.expires')}: {formatPermitTimestamp(currentPermitRecord.expiresAt)}
+            </time>
+          </summary>
+          <p>{currentPermitRecord.nameTranslations[currentDisplayLocale]} · {translatePermitText('citizenship.permitOwner')}: {currentNickname}</p>
+          <p>{translatePermitText('citizenship.permitIssuer')}: {currentPermitRecord.issuerName ?? currentPermitRecord.cityName}</p>
+          <p>{translatePermitText('citizenship.permitIssued')}: {formatPermitTimestamp(currentPermitRecord.issuedAt)}</p>
+        </details>
       </li>)}</ul>
     </>}
   </section>;

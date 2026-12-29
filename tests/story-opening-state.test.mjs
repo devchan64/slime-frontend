@@ -633,7 +633,7 @@ test('신호대 담당 설명 뒤 두 조사 순서와 이동 후 기록에서�
 
 test('공개 가람편의 현재 화면은 대사, 인물, 장면 삽화와 선택 순서를 유지한다', async () => {
   const actions=[];
-  const render = (step, brokenLongsword=false) => {
+  const render = (step, brokenLongsword=false, overrides={}) => {
     const panel=renderOpeningPanel({achievementSeasonId:'initial', storyProloguePending:true,
       storyPrologue:{sceneId:'CS-GARAM-SC0001',stepId:'step',requestId:'scene:1',...step}},
       async action=>actions.push(action),brokenLongsword);
@@ -641,7 +641,7 @@ test('공개 가람편의 현재 화면은 대사, 인물, 장면 삽화와 선�
     assert.ok(findStoryNode(panel,node=>node.props?.class==='story-scene-heading'));
     assert.ok(findStoryNode(panel,node=>node.props?.class==='story-resources'));
     const projected=findStoryNode(panel,node=>node.props?.step?.requestId==='scene:1');
-    const content=projected.type(projected.props);
+    const content=projected.type({...projected.props,...overrides});
     return findStoryNode(content,node=>node.type===StoryScreenPlayer);
   };
   const image={url:'/v1/game/story/illustrations/sample',alt:'상자'};
@@ -666,6 +666,11 @@ test('공개 가람편의 현재 화면은 대사, 인물, 장면 삽화와 선�
   assert.equal(findStoryNode(summary,node=>node.type==='dd').props.children,'일행 합류');
   assert.match(JSON.stringify(summary),/journal.garamContinueHint/);
   assert.equal(JSON.stringify(completeScenePanel.props.children).match(/일행 합류/g).length,1);
+  const closingStep={status:'WAIT_EVENT',op:'complete',action:'CONFIRM'};
+  const pendingSummary=render(closingStep,false,{disabled:true,commandPending:true});
+  assert.ok(findStoryNode(pendingSummary,node=>node.props?.role==='status' && node.props.children==='app.commandBusy'));
+  assert.doesNotMatch(JSON.stringify(pendingSummary.props.children),/garamContinueHint/);
+  assert.match(JSON.stringify(render(closingStep,false,{disabled:true}).props.children),/garamContinueHint/);
   const finalScenePanel=render({status:'WAIT_EVENT',op:'complete',action:'CONFIRM',releaseEnd:true});
   assert.equal(finalScenePanel.props.primaryStoryAction.label,'journal.garamFinishStory');
   const endingImage = node=>node.props?.class==='story-ending-art';
@@ -691,9 +696,9 @@ test('공개 가람편의 현재 화면은 대사, 인물, 장면 삽화와 선�
   assert.match(JSON.stringify(battleScenePanel.props.children),/수레 통과/);
   const duel = {status:'WAIT_BATTLE',op:'battle',action:'BATTLE',recommendedPower:239,playerPower:259};
   const broken = render(duel,true);
-  assert.match(JSON.stringify(broken.props.children),/journal.storyBrokenLongsword/);
+  assert.match(JSON.stringify(broken.props.beforePrimaryAction),/journal.storyBrokenLongsword/);
   assert.equal(broken.props.primaryStoryAction.label,battleScenePanel.props.primaryStoryAction.label);
-  assert.doesNotMatch(JSON.stringify(render(duel).props.children),/journal.storyBrokenLongsword/);
+  assert.doesNotMatch(JSON.stringify(render(duel).props.beforePrimaryAction ?? null),/journal.storyBrokenLongsword/);
   for (const playerPower of [71,85,90]) {
     const panel=render({status:'WAIT_BATTLE',op:'battle',action:'BATTLE',recommendedPower:85,playerPower});
     const content=JSON.stringify(panel.props.children);
@@ -701,7 +706,8 @@ test('공개 가람편의 현재 화면은 대사, 인물, 장면 삽화와 선�
     assert.equal(content.includes('journal.storyPowerHint'),playerPower<85);
   }
   const choices=render({status:'WAIT_CHOICE',op:'choice',options:[{id:'B',label:'잡기'},{id:'A',label:'묶기'}]});
-  assert.match(JSON.stringify(choices.props.children),/journal.garamChoiceHere/);
+  assert.doesNotMatch(JSON.stringify(choices.props.children),/journal.garamChoiceHere/);
+  assert.ok(findStoryNode(StoryScreenPlayer(choices.props),node=>node.props?.children==='journal.chooseAction'));
   const choiceStep={status:'WAIT_CHOICE',op:'choice',options:[{id:'A',label:'이동'}]};
   for (const [stepId, column, key] of [
     ['s04',14,'journal.garamHighRock'], ['s06',11,'journal.garamSplitRock'],
@@ -966,6 +972,28 @@ test('두 조사 결과를 원장 순서로 비교한 뒤 서버가 허용한 �
     return StoryScreenPlayer(currentScreenNode.props);
   }
   const findActionButton=(page,label)=>findStoryNode(page,node=>node.type==='button' && node.props.children===label);
+  const oneTarget={objective:'종이 조사', targets:[currentInspectionStep.targets[0]]};
+  const singleInspection=renderInspectionPage(oneTarget);
+  const goalLine=page=>findStoryNode(page,node=>node.props?.class==='garam-objective');
+  assert.ok(findActionButton(singleInspection,'종이 조사'));
+  assert.equal(goalLine(singleInspection),null);
+  assert.ok(goalLine(renderInspectionPage({...oneTarget,objective:'필체를 확인한다'})));
+  assert.ok(goalLine(renderInspectionPage({objective:'종이 조사'})));
+  const singleSummary=renderInspectionPage({...oneTarget,findings:{paper:'종이 조사 · 확인 완료'},action:'FINISH_INSPECTION'});
+  assert.equal(goalLine(singleSummary),null);
+  assert.equal(findStoryNode(singleSummary,node=>node.type==='li').props.children,'종이 조사 · 확인 완료');
+  assert.ok(findActionButton(singleSummary,'두 단서 비교'));
+  const firstPath=renderInspectionPage({findings:{paper:'종이 조사 · 확인 완료'},finishLabel:'확인 완료'});
+  assert.equal(findStoryNode(firstPath,node=>node.type==='li').props.children,'종이 조사');
+  assert.ok(findActionButton(firstPath,'자국 조사'));
+  assert.equal(findActionButton(firstPath,'확인 완료'),null);
+  const completedPaths=renderInspectionPage({
+    findings:{paper:'종이 조사 · 확인 완료',tracks:'자국 조사 · 수레가 지나갔다'},
+    action:'FINISH_INSPECTION',finishLabel:'확인 완료',
+  });
+  const completedRows=findStoryNode(completedPaths,node=>node.type==='ul').props.children;
+  assert.deepEqual(completedRows.map(row=>row.props.children),['종이 조사','자국 조사 · 수레가 지나갔다']);
+  assert.ok(findActionButton(completedPaths,'확인 완료'));
   const partialInspectionPage=renderInspectionPage({findings:{tracks:'바퀴 자국'}});
   assert.ok(findStoryNode(renderInspectionPage({}),node=>node.props?.children==='journal.inspectionProgress/0/2'));
   const progressHeading=findStoryNode(partialInspectionPage,node=>node.props?.children==='journal.inspectionProgress/1/1');
@@ -984,8 +1012,13 @@ test('두 조사 결과를 원장 순서로 비교한 뒤 서버가 허용한 �
   const comparisonStoryPage=renderInspectionPage({findings:collectedInspectionFindings,action:'FINISH_INSPECTION'});
   const summaryActions=findStoryNode(comparisonStoryPage,node=>node.props?.class==='story-main-actions');
   assert.ok(findStoryNode(summaryActions,node=>node.props?.class==='story-inspection'));
+  assert.equal(findStoryNode(comparisonStoryPage,node=>node.props?.children==='journal.storyInspectionRecords').props.autoFocus,true);
   const currentFindingList=findStoryNode(comparisonStoryPage,node=>node.type==='ul');
-  assert.deepEqual(currentFindingList.props.children.map(item=>item.props.children),['마른 종이','바퀴 자국']);
+  const rows=currentFindingList.props.children.map(item=>item.props.children.props.children);
+  assert.deepEqual(rows.map(([name,,finding])=>[name.props.children,finding]),[
+    ['종이 조사','마른 종이'],['자국 조사','바퀴 자국'],
+  ]);
+  assert.ok(findStoryNode(partialInspectionPage,node=>node.props?.class==='story-finding-label' && node.props.children==='자국 조사'));
   assert.equal(findActionButton(comparisonStoryPage,'자국 조사'),null);
   findActionButton(comparisonStoryPage,'두 단서 비교').props.onClick();
   assert.deepEqual(submittedStoryActions,['FINISH_INSPECTION']);
@@ -993,6 +1026,25 @@ test('두 조사 결과를 원장 순서로 비교한 뒤 서버가 허용한 �
     action:'REPORT',label:'위치 보고',finishLabel:undefined});
   assert.ok(findStoryNode(reportStoryPage,node=>node.type==='li' && node.props.children==='바퀴 자국'));
   assert.ok(findActionButton(reportStoryPage,'위치 보고'));
+});
+
+test('경로 도착 후 이동 목표는 본문에 남고 확인 버튼은 기존 행동을 전송한다',()=>{
+  const region={position:{mapId:'meadow',column:1,row:1}};
+  const label='관측 지점까지 이동한다';
+  const screen=(column,action)=>{
+    const panel=renderOpeningPanel({position:{column,row:1},storyPrologue:{
+      sceneId:'sample',stepId:'route',requestId:'test-route',status:'WAIT_EVENT',
+      op:'interact',action,region,objective:label,label}});
+    const node=findStoryNode(panel,n=>n.props?.step?.requestId==='test-route');
+    return findStoryNode(node.type(node.props),n=>n.type===StoryScreenPlayer).props;
+  };
+  const arrived=screen(1,'route');
+  assert.equal(arrived.primaryStoryAction.label,'journal.confirmRouteArrival');
+  assert.equal(arrived.primaryStoryAction.id,'route');
+  assert.match(JSON.stringify(arrived.children),/관측 지점까지 이동한다/);
+  assert.match(JSON.stringify(arrived.children),/garamReachedEntry/);
+  assert.equal(screen(2,'route').primaryStoryAction.label,'journal.storyShowArrival');
+  assert.equal(screen(1,'report').primaryStoryAction.label,label);
 });
 
 test('복수 진입 좌표는 이동 전 추천 칸, 도착 후 실제 칸, 다른 맵에서는 영역으로 안내한다',()=>{
@@ -1137,6 +1189,7 @@ test('패배 뒤 전투 준비가 아닌 조사 단계에서도 회복을 시작
   const ready=render({hp:15,healthRecoveryPending:false,fieldRest:{active:true}});
   const stop=findStoryNode(ready,node=>node.type==='button'&&node.props.children==='field.restStop');
   assert.ok(stop);
+  assert.equal(stop.props.autoFocus,true);
   stop.props.onClick();
   const resumed=screen(render({hp:15,healthRecoveryPending:false,fieldRest:{active:false}}));
   assert.equal(resumed.props.actionsAreDisabled,false);
@@ -1262,6 +1315,16 @@ test('이동 전 휴식 옵션은 출발지에서만 작동하고 휴식 중 이
   assert.deepEqual(calls,['/v1/game/rest/start','/v1/game/rest/stop','travel']);
 });
 
+test('보상 재확인이 불가능할 때 초점을 유지하고 요청을 막는다',()=>{
+ const calls=[];
+ const panel=renderOpeningPanel({mode:'BATTLE',storyPendingRewards:[{moneyP:1}]},action=>calls.push(action));
+ const retry=findStoryNode(panel,node=>node.props?.children==='journal.storyRewardsRetry');
+ assert.equal(retry.props['aria-disabled'],true);
+ assert.ok(!retry.props.disabled);
+ retry.props.onClick();
+ assert.deepEqual(calls,[]);
+});
+
 test('보류 보상 재확인은 응답 후에만 완료를 표시하며 오류 때 대기 안내로 돌아간다',async()=>{
  const state={storyPendingRewards:[{storyId:'CS-GARAM',sceneId:'CS-GARAM-SC0018',beatIndex:0,moneyP:1}]};
  let notice='journal.storyRewardsPending';
@@ -1323,4 +1386,90 @@ test('증언 확인 명령 실패 시 조작부 앞에서 오류를 한 번 알�
   });
   assert.deepEqual(order,[error,'compare']);
  } finally {delete playbackHooks.state;}
+});
+
+test('휴식 종료와 조사 뒤 문서로 빠진 초점만 목적지 또는 다음 버튼으로 돌린다', context=>{
+  context.after(()=>{delete playbackHooks.ref;delete playbackHooks.effect;});
+  for(const dialogue of [false,true]) for(const moved of [false,true]){
+    const refs=[];
+    const body={};
+    let focused=0;
+    for(const ready of [false,true]){
+      let index=0;
+      const effects=[];
+      playbackHooks.ref=value=>refs[index++]??={current:value};
+      playbackHooks.effect=effect=>effects.push(effect);
+      const view=StoryScreenPlayer({currentStoryScreen:{sceneId:'sample',beatIndex:1,line:dialogue?'조사 결과':undefined},actionsAreDisabled:!ready,
+        primaryStoryAction:dialogue?undefined:{id:'route',label:'목적지 확인',autoFocus:ready},onStoryAction(){}});
+      const button=findStoryNode(view,node=>node.type==='button'&&node.props.children===(dialogue?'journal.nextLine':'목적지 확인'));
+      button.ref.current={ownerDocument:{body,activeElement:moved?{}:body},focus(){focused++;}};
+      effects.forEach(effect=>effect());
+    }
+    assert.equal(focused,moved?0:1);
+  }
+});
+
+test('장면 번호와 제목, 단서 내용으로 검색하고 일치하는 장면만 펼친다',()=>{
+  const scenes=[{sceneId:'CS-GARAM-SC0033',title:'새 요청',records:[{id:'one',title:'증언',text:'구조 요청 접수'}]},
+    {sceneId:'CS-GARAM-SC0034',title:'다음',records:[{id:'two',title:'이동',text:'출발'}]}];
+  let updated, focused = false;
+  const input = {current:{focus(){focused=true;}}};
+  const render=query=>renderStoryRecords(scenes,'기록','안내',{
+    query,label:'검색',input,resetLabel:'전체 기록 보기',update(value){updated=value;},resultCount:String,
+  });
+  const reset = findStoryNode(render('1-96'),node=>node.type==='button');
+  assert.equal(reset.props.children,'전체 기록 보기');
+  reset.props.onClick();
+  assert.equal(updated,'');
+  assert.equal(focused,true);
+  for(const term of ['1-33','새 요청','증언',' 구조 요청 ']){
+    const result=render(term);
+    assert.equal(findStoryNode(result,node=>node.type==='details').props.open,true);
+    assert.equal(findStoryNode(result,node=>node.type==='dd').props.children,'구조 요청 접수');
+    assert.equal(findStoryNode(result,node=>node.props?.role==='status').props.children,'1');
+  }
+  assert.equal(findStoryNode(render('없음'),node=>node.props?.role==='status').props.children,'0');
+  assert.equal(findStoryNode(render(''),node=>node.type==='details').props.open,false);
+});
+
+test('선택 직전에 넘긴 대사만 보여주고 중복 요청과 장면 변경을 구분한다', context=>{
+  const refs=[];
+  context.after(()=>{delete playbackHooks.ref;});
+  function render(op,sceneId='CS-GARAM-SC0085',readLines){
+    let index=0;
+    playbackHooks.ref=value=>refs[index++]??={current:value};
+    const panel=renderOpeningPanel({id:'hero',achievementSeasonId:'initial',
+      storyPrologue:{sceneId,stepId:'step',requestId:'req',op,readLines,status:'WAIT_INPUT',actor:'주민',text:'남겠습니다.',action:'CONTINUE'}});
+    delete playbackHooks.ref;
+    return panel;
+  }
+  const history=panel=>findStoryNode(panel,node=>node.props?.class==='story-dialogue-history');
+  const panel=render('say');
+  const step=findStoryNode(panel,node=>node.props?.step?.requestId==='req');
+  const player=findStoryNode(step.type(step.props),node=>node.type===StoryScreenPlayer);
+  const next=findStoryNode(StoryScreenPlayer(player.props),node=>node.props?.children==='journal.nextLine');
+  assert.equal(history(panel),null);
+  next.props.onClick();
+  next.props.onClick();
+  assert.equal(JSON.stringify(history(render('choice'))).match(/남겠습니다/g)?.length,1);
+  const server=JSON.stringify(history(render('choice','CS-GARAM-SC0085',[['나린','서버 기록']])));
+  assert.match(server,/서버 기록/);
+  assert.doesNotMatch(server,/남겠습니다/);
+  assert.equal(history(render('choice','CS-GARAM-SC0086')),null);
+});
+
+
+test('필드 이동 후 같은 캐릭터의 같은 장면에서만 읽은 대화를 복원한다',()=>{
+  const sessionDialogue={current:null};
+  function open(id, sceneId) {
+    return StoryProloguePanel({sessionDialogue,currentPlayerData:{id,mode:'FIELD',position:{column:1,row:1},
+      storyScriptVersion:2,achievementSeasonId:'initial',storyPrologue:{sceneId,stepId:'step',requestId:'req',
+      op:'choice',status:'WAIT_CHOICE'}},currentFieldMap:{id:'meadow'},actionsAreDisabled:false});
+  }
+  const panel=open('hero','scene');
+  findStoryNode(panel,node=>node.props?.step?.requestId==='req').props.onReadLine(0,'나린','길을 살펴요.');
+  const recorded=(id,scene)=>findStoryNode(open(id,scene),node=>node.props?.class==='story-dialogue-history');
+  assert.ok(recorded('hero','scene'));
+  assert.equal(recorded('other','scene'),null);
+  assert.equal(recorded('hero','scene'),null);
 });

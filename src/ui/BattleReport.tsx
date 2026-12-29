@@ -4,11 +4,11 @@ import { useTranslation } from '../i18n';
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { Battle, State } from "../client/types";
 import { PartyRewardReport } from './PartyRewardReport';
-import {BATTLE_ACTION_TYPE, BATTLE_PREPARATION_FAILED} from '../client/gameContract';
+import {BATTLE_WIN, BATTLE_ACTION_TYPE, BATTLE_PREPARATION_FAILED} from '../client/gameContract';
 
 export const BATTLE_REPORT_SECONDS = 5;
 const RESULT_LABELS: Record<string, string> = {
-  WIN: "battle.resultWin", LOSE: "battle.resultLose", TIMEOUT: "battle.resultTimeout", SURRENDER: "battle.resultSurrender",
+  [BATTLE_WIN]: "battle.resultWin", LOSE: "battle.resultLose", TIMEOUT: "battle.resultTimeout", SURRENDER: "battle.resultSurrender",
   [BATTLE_PREPARATION_FAILED]: "battle.resultPreparationFailed",
 };
 
@@ -20,14 +20,7 @@ export function BattleReport({ result, definitions, units, returnsToStory = fals
   result: NonNullable<State["me"]["lastResult"]>;
   onReturn: () => void;
 }) {
-  const { t, locale } = useTranslation();
-  // 장착 목록으로 추정하지 않고 서버의 마지막 타격 기록만 표시한다.
-  const hit = result.finalAction;
-  const attacker = units?.find(unit => unit.id === hit?.unitId);
-  const recipient = units?.find(unit => unit.id === hit?.targetId);
-  const actionName = hit?.actionId
-    ? Object.values(definitions ?? {}).flatMap(skill => skill.actions ?? []).find(action => action.actionId === hit.actionId)?.name
-    : hit?.action === BATTLE_ACTION_TYPE.attack ? t('battle.basicAttack') : undefined;
+  const { t } = useTranslation();
   const dialog = useRef<HTMLDialogElement>(null);
   const returned = useRef(false);
   const onReturnRef = useRef(onReturn);
@@ -67,14 +60,74 @@ export function BattleReport({ result, definitions, units, returnsToStory = fals
       <p class="battle-report-result">{RESULT_LABELS[result.result] ? t(RESULT_LABELS[result.result]) : result.result}</p>
     </div>
     <div class="battle-report-body">
-      {hit?.damage != null && actionName && attacker && <section class="report-hit" aria-label={t('battle.reportFinalAction')}>
-        <div>
-          <span class="report-hit-label">{t('battle.reportFinalAction')}</span>
-          <strong>{actionName}</strong>
-          <p>{attacker.name}{recipient && <> → {recipient.name}</>}</p>
-        </div>
-        <strong class="report-hit-damage">{t('battle.reportDamage', {damage:hit.damage})}</strong>
-      </section>}
+      <FinalHit hit={result.finalAction} definitions={definitions} units={units}/>
+      <BattleLoot result={result}/>
+    </div>
+    <div class="report-time" aria-hidden="true"><div style={{width: (seconds / BATTLE_REPORT_SECONDS * 100) + '%'}} /></div>
+    <div class="battle-report-footer">
+      <div class="report-countdown">
+        <span role="timer">{paused ? t('battle.returnPaused') : t(returnsToStory ? 'battle.storyReturnCountdown' : 'battle.returnCountdown',{seconds})}</span>
+        <button class="secondary compact" onClick={() => setPaused(!paused)}>
+          {paused ? t('battle.resumeReturn') : t('battle.pauseReturn')}
+        </button>
+      </div>
+      <button autoFocus onClick={finish}>{t(returnsToStory ? 'journal.garamResumeHere' : 'app.backToMap')}</button>
+    </div>
+  </dialog>;
+}
+
+type StoredResult = NonNullable<State["me"]["lastResult"]>;
+
+type ResultPlayer = Pick<State['me'], 'id' | 'name'>;
+
+function FinalHit({hit, definitions, units, player}: {
+  player?: ResultPlayer;
+  hit: StoredResult['finalAction'];
+  definitions?: State['me']['skillDefinitions'];
+  units?: Battle['units'];
+}) {
+  const {t} = useTranslation();
+  // 장착 목록으로 추정하지 않고 서버의 마지막 타격 기록만 표시한다.
+  const attacker = units?.find(unit => unit.id === hit?.unitId);
+  const recipient = units?.find(unit => unit.id === hit?.targetId);
+  const actionName = hit?.actionId
+    ? Object.values(definitions ?? {}).flatMap(skill => skill.actions ?? []).find(action => action.actionId === hit.actionId)?.name
+    : hit?.action === BATTLE_ACTION_TYPE.attack ? t('battle.basicAttack') : undefined;
+  if (hit?.damage == null || !actionName) return null;
+  // 필드 복귀 후에는 기록의 유닛 ID와 일치하는 현재 캐릭터만 식별할 수 있다.
+  const attackerName = attacker?.name ?? (player?.id && player.id === hit.unitId ? player.name : undefined);
+  return <section class="report-hit" aria-label={t('battle.reportFinalAction')}>
+    <div>
+      <span class="report-hit-label">{t('battle.reportFinalAction')}</span>
+      <strong>{actionName}</strong>
+      {attackerName && <p>{attackerName}{recipient && <> → {recipient.name}</>}</p>}
+    </div>
+    <strong class="report-hit-damage">{t('battle.reportDamage', {damage:hit.damage})}</strong>
+  </section>;
+}
+
+export function RecentBattleResult({result, definitions, player}: {result: StoredResult; player?: ResultPlayer; definitions?: State['me']['skillDefinitions']}) {
+  const {t} = useTranslation();
+  const outcome = RESULT_LABELS[result.result] ? t(RESULT_LABELS[result.result]) : result.result;
+  const received = result.rewardDistribution
+    ? result.rewardDistribution.materials.reduce((sum, item) => sum + item.mineQuantity, 0)
+    : (result.materials ?? []).reduce((sum, item) => sum + item.quantity, 0);
+  const lost = (result.lostMaterials ?? []).reduce((sum, item) => sum + item.quantity, 0);
+  return <details class="recent-battle-result">
+    <summary>{t('app.recentBattle')} · {t('app.resultSummary', {result:outcome, coins:result.coins})}
+      {received > 0 && <span> · {t('battle.recentLoot', {count:received})}</span>}
+      {lost > 0 && <span class="is-warning"> · {t('battle.recentLost', {count:lost})}</span>}
+    </summary>
+    <div class="battle-report-body">
+      <FinalHit hit={result.finalAction} definitions={definitions} player={player}/>
+      <BattleLoot result={result}/>
+    </div>
+  </details>;
+}
+
+function BattleLoot({result}: {result: StoredResult}) {
+  const {t, locale} = useTranslation();
+  return <>
       <dl class="battle-report-loot">{result.coins > 0 && <div><dt><span class="report-coin" aria-hidden="true">P</span>{t('battle.earnedCurrency')}</dt><dd>+{result.coins}P</dd></div>}
         {!result.rewardDistribution && (result.materials ?? []).map(material => <div key={material.materialId}><dt><BagItemIcon kind="material" itemId={material.materialId}/>{battleMaterialName(material, locale)}</dt>
           <dd>×{material.quantity}</dd></div>)}
@@ -88,16 +141,5 @@ export function BattleReport({ result, definitions, units, returnsToStory = fals
           <BagItemIcon kind="material" itemId={lostMaterialEntry.materialId}/>{battleMaterialName(lostMaterialEntry, locale)} ×{lostMaterialEntry.quantity}
         </li>)}</ul>
       </section>}
-    </div>
-    <div class="report-time" aria-hidden="true"><div style={{width: (seconds / BATTLE_REPORT_SECONDS * 100) + '%'}} /></div>
-    <div class="battle-report-footer">
-      <div class="report-countdown">
-        <span role="timer">{paused ? t('battle.returnPaused') : t(returnsToStory ? 'battle.storyReturnCountdown' : 'battle.returnCountdown',{seconds})}</span>
-        <button class="secondary compact" onClick={() => setPaused(!paused)}>
-          {paused ? t('battle.resumeReturn') : t('battle.pauseReturn')}
-        </button>
-      </div>
-      <button autoFocus onClick={finish}>{t(returnsToStory ? 'journal.garamResumeHere' : 'app.backToMap')}</button>
-    </div>
-  </dialog>;
+  </>;
 }

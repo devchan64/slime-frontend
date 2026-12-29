@@ -17,6 +17,7 @@ connectedMaps: '다른 맵으로 가는 길 · {count}'
 currentPosition: 현재 위치
 gridDistance: '격자 거리 {count}칸'
 noConnections: 연결된 맵이 없습니다.
+destinationNextStep: '도착 후 맵 이동을 선택하세요.'
 destinationRoute: '연결 지점까지 {count}칸 · 도착 후 맵 이동을 선택하세요.'
 aggressiveMonster: "선공 몬스터"
 passiveMonster: "비선공 몬스터"
@@ -25,9 +26,11 @@ nearbyEvents: "가까운 이벤트 지점"
 noEvents: "주변에 선택할 이벤트 지점이 없습니다."
 debtHelp: "FP가 음수여서 필드 행동을 할 수 없습니다. 충전을 기다려 주세요."
 walkingProgress: "이동 진행"
+walkingToExit: "{name} 연결 지점으로 이동 중"
 walking: "이동 중"
 stopping: "이동을 멈추는 중"
 walkingHeading: "목적지로 이동하고 있어요"
+remainingWalkCost: '남은 경로 · {cost}'
 stopRequested: "중지 요청됨"
 stop: "이동 중지"
 resumeAfterConnection: 연결이 복구되면 현재 위치를 확인하고 남은 경로를 이어갑니다.
@@ -63,7 +66,8 @@ startEncounter: "조우 시작"
 blockedHelp: "바위·수풀·물은 통과할 수 없습니다. 다른 타일을 선택하세요."
 currentHelp: "현재 서 있는 위치입니다. 다른 타일을 선택하세요."
 noRoute: "현재 위치에서 갈 수 있는 경로가 없습니다. 다른 지점을 선택하세요."
-insufficientFp: "다음 칸으로 이동할 FP가 부족합니다."
+insufficientFp: "다음 칸으로 이동할 FP가 부족합니다. 휴식 없이도 분당 1 FP가 회복됩니다."
+routeFpWarning: "보유 {available} FP · 최소 {missing} FP 부족으로 도중에 멈출 수 있습니다."
 tileDetails: "좌표"
 moveToGate: "연결 지점으로 이동"
 moveHere: "이동"
@@ -109,15 +113,15 @@ healthDepleted: 체력이 없어 조우할 수 없습니다. 휴식하거나 로
 
 restStart: 휴식
 restStop: 휴식 종료
-restProgress: 휴식 중 · 1분당 HP +{amount} · 다음 회복 {seconds}초
-townRecoveryProgress: 마을 자동 회복 · 1분당 HP +{amount} · 다음 회복 {seconds}초
+restProgress: 휴식 중 · {seconds}초 후 HP +{nextAmount} · 분당 HP +{amount}
+townRecoveryProgress: 마을 자동 회복 · {seconds}초 후 HP +{nextAmount} · 분당 HP +{amount}
 townRecoveryCompact: 자동 회복 · HP +{amount} · {seconds}초
 restHint: 휴식을 끄면 이동할 수 있습니다. 1분 미만의 휴식 시간은 회복에 반영되지 않습니다.
 stopRestToMove: 이동하려면 아래 휴식 스위치를 꺼 주세요.
 firstAidButton: "응급처치 · 붕대 {count}"
 firstAidHint: "안전지대 밖에서 붕대 {count}개로 HP {amount} 회복 · 문해 {literacy} 이상 필요"
 restCompactProgress: 휴식 중 · HP +{amount} · {seconds}초
-terrainFpCompact: "예상 {expected} FP · 최대 {max}"
+terrainFpCompact: "{base}~{max} FP · 평균 {expected}"
 terrainFpHelp: "이동 중 지형 추가 소모로 FP가 0 이하가 되면 멈춥니다."
 
 recoveryPending: 전투불능 후 최대 HP의 50% 이상을 회복해야 이동할 수 있습니다. 휴식하거나 로그아웃 후 회복하세요.
@@ -163,6 +167,7 @@ partyMemberInsideSafeZone: "{name} 님이 안전구간 안에 있습니다. 안�
 exploreOptions: 광물·보물 탐색
 citizenEntry: "시민권으로 입장 가능 · 만료 {expires}"
 permitEntry: "여행자증명서로 입장 가능 · 만료 {expires}"
+storyMoveStopped: "이동 중단 ·"
 moveConflict: "이동 중 플레이어 상태가 달라져 멈췄습니다. 현재 위치에서 목적지를 다시 선택하세요."
 travelTimeout: "연결 복구가 지연되어 이동을 멈췄습니다. 재접속 후 목적지를 다시 선택하세요."
 travelPositionChanged: "현재 위치가 이동 경로에서 벗어났습니다. 목적지를 다시 선택하세요."
@@ -198,6 +203,7 @@ automaticRecoveryGoal: "마을에서 자동 회복 중입니다. 필요 HP {requ
 offlineRecoveryGoal: "필요 HP {requiredHp}까지 HP {remainingHp} 남았습니다. 로그아웃 후 회복할 수 있습니다."
 openGuardCenter: 경비센터에서 발급받기
 closeGuardCenter: 닫기
+guardNextStep: '도시 입구에서 입장 서류를 확인합니다.'
 guardRoute: '도시 입구까지 {count}칸 · 도착하면 입장 서류를 확인합니다.'
 
 restFull: "휴식 중 · HP 회복 완료"

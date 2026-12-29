@@ -4,7 +4,7 @@ import {ConfirmationButton} from './ConfirmationButton';
 import {OpeningImage} from './OpeningImage';
 import {GAME_API_PATH} from '../client/gameContract';
 import {FIELD_MODE} from '../client/travelContract';
-import {recoveryGuide} from './recoveryGuide';
+import {recoveryGuide, secondsUntilHpRecovery} from './recoveryGuide';
 import {outsideStoryRegion, ReadingPlayback} from '@slime/engine/story';
 import type {Client} from '../client/api';
 import {isHealthDepleted} from '../client/health-state.mjs';
@@ -163,12 +163,15 @@ const STORY_MISSING_TRANSLATION = {
 
 
 
-export function StoryProloguePanel({serverNow, brokenLongsword, openEscortCards, openBattleGrowth, changeBattleRest, currentPlayerData, currentFieldMap, actionsAreDisabled, advanceStoryScene, openQuestJournal, resumeFieldMovement, storyReadingBookmark}: {
+export type SceneDialogueHistory = {scope:string; lines:Map<string,[string,string]>};
+
+export function StoryProloguePanel({sessionDialogue, serverNow, brokenLongsword, openEscortCards, openBattleGrowth, changeBattleRest, currentPlayerData, currentFieldMap, actionsAreDisabled, advanceStoryScene, openQuestJournal, resumeFieldMovement, storyReadingBookmark}: {
   openEscortCards?: () => void;
   openBattleGrowth?: () => void;
   serverNow?: number;
   changeBattleRest?: (path:string) => Promise<unknown>;
   storyReadingBookmark?: StoryReadingBookmark;
+  sessionDialogue?: {current:SceneDialogueHistory | null};
   brokenLongsword?: boolean;
   currentPlayerData: State['me']; currentFieldMap: State['map']; actionsAreDisabled: boolean;
   resumeFieldMovement: () => void;
@@ -258,7 +261,10 @@ export function StoryProloguePanel({serverNow, brokenLongsword, openEscortCards,
   const currentPendingRewards = currentPlayerData.storyPendingRewards ?? [];
   const pendingRewardSection = currentPendingRewards.length > 0 && <section class="story-reward-notice" aria-live="polite">
     <p>{t(rewardNotice, {count:currentPendingRewards.length, amount:currentPendingRewards.reduce((sum, reward) => sum + reward.moneyP, 0)})}</p>
-    <button class="secondary compact" disabled={sceneActionsDisabled} onClick={() => void submitSceneAction(RETRY_STORY_REWARDS)}>{t('journal.storyRewardsRetry')}</button>
+    {/* 확인 중에도 초점이 기본 진행 버튼으로 넘어가지 않도록 요청만 차단한다. */}
+    <button class="secondary compact" aria-disabled={sceneActionsDisabled} onClick={() => {
+      if (!sceneActionsDisabled) void submitSceneAction(RETRY_STORY_REWARDS);
+    }}>{t('journal.storyRewardsRetry')}</button>
   </section>;
   const step=garamStep(currentSceneProgress);
   // 복수 진입 지점은 필드 경로와 같은 비용 기준으로 고르고 도착 후에는 실제 칸을 표시한다.
@@ -281,6 +287,15 @@ export function StoryProloguePanel({serverNow, brokenLongsword, openEscortCards,
       (step.op === STORY_STEP_OPERATION.say || step.op === STORY_STEP_OPERATION.complete)) {
     playbackScope = JSON.stringify([currentPlayerData.id]);
   }
+  // 서버 기록이 없는 장면은 같은 세션에서 넘긴 대사만 이동·전투 후에도 보관한다. 재시도는 같은 페이지를 덮어쓴다.
+  const historyScope = JSON.stringify([currentPlayerData.id,step?.sceneId,locale,showingOpening]);
+  const localHistory = useRef<SceneDialogueHistory | null>(null);
+  const history = sessionDialogue ?? localHistory;
+  if (history.current?.scope !== historyScope) history.current = {scope:historyScope, lines:new Map()};
+  const sceneLines = history.current.lines;
+  const recordedLines = currentSceneProgress?.readLines;
+  const historyLines = recordedLines?.length ? recordedLines
+    : step?.op === STORY_STEP_OPERATION.say ? [] : [...sceneLines.values()];
   const scenePlayback = useRef<ReadingPlayback | undefined>(undefined);
   scenePlayback.current = ReadingPlayback.forScope(scenePlayback.current, playbackScope);
   const restControl = changeBattleRest && <FieldRestControls currentPlayerState={currentPlayerData}
@@ -290,7 +305,7 @@ export function StoryProloguePanel({serverNow, brokenLongsword, openEscortCards,
     && !recoveryBlocksStory && !!restControl && !!currentPlayerData.fieldRest
     && outsideStoryRegion(step, currentFieldMap.id, currentPlayerData.position);
   const nextRecovery = currentPlayerData.fieldRest?.nextRecoveryAt;
-  const remainingSeconds = nextRecovery != null && serverNow != null ? Math.ceil(nextRecovery - serverNow) : null;
+  const remainingSeconds = nextRecovery != null && serverNow != null ? secondsUntilHpRecovery(nextRecovery, serverNow) : null;
   const fullyRecovered = currentPlayerData.hp != null && currentPlayerData.hp === currentPlayerData.maxHp;
   const travelRestHint = fullyRecovered ? t('journal.travelRestComplete')
     : remainingSeconds != null && remainingSeconds > 0
@@ -306,7 +321,7 @@ export function StoryProloguePanel({serverNow, brokenLongsword, openEscortCards,
       : remainingSeconds != null && <span role="timer">{remainingSeconds > 0
         ? t('journal.storyRestCountdown', {seconds:remainingSeconds}) : t('field.restSync')}</span>}
     <p role="status">{t('journal.stopRestForStory')}</p>
-    {changeBattleRest && <button disabled={commandsDisabled}
+    {changeBattleRest && <button autoFocus disabled={commandsDisabled}
       onClick={() => void runStoryCommand(() => changeBattleRest(STOP_FIELD_REST))}>{t('field.restStop')}</button>}
   </div>;
   if (openingIsPending || replayingOpening) return <section class="story-opening">
@@ -461,11 +476,16 @@ export function StoryProloguePanel({serverNow, brokenLongsword, openEscortCards,
           return findings.length > 0 && <details><summary>{t('journal.storyInspectionRecords')}</summary>
             <ul>{findings.map((finding, index) => <li key={index}>{finding}</li>)}</ul></details>;
         })()}
-        {!!currentSceneProgress?.readLines?.length && <details key={currentSceneProgress.sceneId}>
-          <summary>{t('journal.readDialogue')}</summary>
-          {currentSceneProgress.readLines.map(([speaker,line], index) => <p key={index}>{storySpeakerLabel(speaker, protagonistName(currentPlayerData, locale, t('common.heroName')))} {line}</p>)}
-        </details>}
         <button class="secondary compact" disabled={storyCommandPending} onClick={openQuestJournal}>{t('journal.title')}</button>
+        {!!historyLines.length && <details class="story-dialogue-history" key={historyScope}
+          onToggle={event=>{
+            const details = event.currentTarget;
+            const log = details.lastElementChild;
+            if (details.open && log) log.scrollTop = log.scrollHeight;
+          }}>
+          <summary>{t('journal.readDialogue')}</summary>
+          <div tabIndex={0}>{historyLines.map(([speaker,line], index) => <p key={index}>{storySpeakerLabel(speaker, protagonistName(currentPlayerData, locale, t('common.heroName')))} {line}</p>)}</div>
+        </details>}
     </>,
     content:step ? <>
     {recoveryPanel}
@@ -480,7 +500,9 @@ export function StoryProloguePanel({serverNow, brokenLongsword, openEscortCards,
     )}</p>}
     {currentStoryError && <p role="alert">{noticeText(currentStoryError,locale,t)}</p>}
     {!showHeader && pendingRewardSection}
-    <CharacterStoryStepPanel counter={openingCounter(presentation, step.url)} previousOpening={previousOpening} config={garamStoryPanel} brokenLongsword={brokenLongsword} entryCell={entryCell} readingPlayback={step.op === STORY_STEP_OPERATION.complete ? undefined : scenePlayback.current} preparationControls={preparationControls} resting={battleRestActive} key={step.requestId ?? step.status} step={step}
+    <CharacterStoryStepPanel onReadLine={(page,speaker,line)=>{
+        if (step.requestId && !recordedLines?.length) sceneLines.set(JSON.stringify([step.requestId,page]),[speaker,line]);
+      }} commandPending={storyCommandPending} counter={openingCounter(presentation, step.url)} previousOpening={previousOpening} config={garamStoryPanel} brokenLongsword={brokenLongsword} entryCell={entryCell} readingPlayback={step.op === STORY_STEP_OPERATION.complete ? undefined : scenePlayback.current} preparationControls={preparationControls} resting={battleRestActive} key={step.requestId ?? step.status} step={step}
       storyReadingBookmark={storyReadingBookmark} currentPlayerId={currentPlayerData.id} hero={protagonistName(currentPlayerData,locale,t('common.heroName'))}
       disabled={sceneActionsDisabled} needsRecovery={preparingBattle && needsRecovery} failed={!!currentStoryError} submit={submitSceneAction}
       position={currentPlayerData.position} mapId={currentFieldMap.id} resume={resumeFieldMovement}/>

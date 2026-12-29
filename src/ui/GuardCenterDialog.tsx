@@ -1,11 +1,13 @@
 import {useEffect,useRef,useState} from 'preact/hooks';
-import type {ComponentProps} from 'preact';
+import type {ComponentProps,RefObject} from 'preact';
 import {useTranslation} from '../i18n';
 import {TravelerPermitPanel,type PermitReceipt} from './TravelerPermitPanel';
 
 const BUSY_PANEL = '[aria-busy="true"]';
 
 type GuardCenterProps = Omit<ComponentProps<typeof TravelerPermitPanel>,'onCancel'|'onIssued'> & {
+  exitButton?: RefObject<HTMLButtonElement>;
+  exitDetailsId?: string;
   admitted:boolean;
   travelBlocked:boolean;
   travelReason?:string;
@@ -13,12 +15,13 @@ type GuardCenterProps = Omit<ComponentProps<typeof TravelerPermitPanel>,'onCance
 };
 
 // 입장 자격이 갱신되어도 같은 관문에서는 영수증을 닫을 때까지 유지한다.
-export function GuardCenterDialog({admitted,travelBlocked,travelReason,travel,...panel}:GuardCenterProps) {
+export function GuardCenterDialog({admitted,travelBlocked,travelReason,travel,exitButton,exitDetailsId,...panel}:GuardCenterProps) {
   const {t,locale} = useTranslation();
   const [open,setOpen] = useState(!admitted);
   const [receipt,setReceipt] = useState<PermitReceipt|null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
-  const trigger = useRef<HTMLButtonElement>(null);
+  const localTrigger = useRef<HTMLButtonElement>(null);
+  const trigger = exitButton ?? localTrigger;
   const heading = useRef<HTMLHeadingElement>(null);
   const city = panel.cityName || panel.currentGuardDefinition.cityId;
   useEffect(()=>{
@@ -39,7 +42,7 @@ export function GuardCenterDialog({admitted,travelBlocked,travelReason,travel,..
   }
 
   return <>
-    <button ref={trigger} disabled={admitted ? travelBlocked : panel.actionsAreDisabled}
+    <button ref={trigger} aria-describedby={exitDetailsId} disabled={admitted ? travelBlocked : panel.actionsAreDisabled}
       aria-haspopup={admitted ? undefined : 'dialog'}
       onClick={admitted ? travel : ()=>setOpen(true)}>
       {admitted ? t('field.travelTo',{name:city}) : t('field.openGuardCenter')}

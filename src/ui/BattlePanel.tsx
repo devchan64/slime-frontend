@@ -144,7 +144,7 @@ export function BattlePanel({ brokenLongsword, me, battle, actor, selected, disa
     const display = healthDisplay(unit, monsterLoreLevel);
     return t(display.labelKey, display.values);
   };
-  const [mode, setMode] = useState<Mode | null>(() => defaultBattleMode(battle, actor));
+  const [selectedMode, setMode] = useState<Mode | null>(() => defaultBattleMode(battle, actor));
   const [idleNotice, setIdleNotice] = useState(false);
   const [surrenderDialogOpen, setSurrenderDialogOpen] = useState(false);
   const [skillsOpen, setSkillsOpen] = useState(false);
@@ -157,11 +157,13 @@ export function BattlePanel({ brokenLongsword, me, battle, actor, selected, disa
     (currentSkillId !== PHYSICAL_ACTIVITY_SKILL || currentOwnedUnit?.basicAttackAvailable !== false));
   const actionSlots = me.battleActionLoadout;
   const [selectedSkill, setSelectedSkill] = useState<string | null>(null);
-  const [confirming, setConfirming] = useState(false);
-  useEffect(() => { setConfirming(false); setSurrenderDialogOpen(false); }, [battle.id, battle.turnId, battle.version, battle.status]);
+  // 턴 종료 확인 중에도 이전 행동과 대상은 유지해 취소 시 그대로 복귀한다.
+  const [pendingMode, setPendingMode] = useState<Mode | null>(null);
+  const mode = pendingMode ?? selectedMode;
+  useEffect(() => { setPendingMode(null); setSurrenderDialogOpen(false); }, [battle.id, battle.turnId, battle.version, battle.status]);
   const selectAttackTarget = (selectedTargetPosition: Position) => {
     select(selectedTargetPosition);
-    setConfirming(false);
+    setPendingMode(null);
   };
   const canActNow = !currentAutomaticEnabled && battle.tactics.canAct && battle.order[battle.index] === actor;
   const [selectedActionIdentifier, setSelectedActionIdentifier] = useState<string | null>(null);
@@ -188,7 +190,7 @@ export function BattlePanel({ brokenLongsword, me, battle, actor, selected, disa
     const automaticTarget = next === BATTLE_ACTION_TYPE.attack ? singleAttackTarget(battle) : null;
     select(automaticTarget);
     setMode(next);
-    setConfirming(next === BATTLE_ACTION_TYPE.endTurn);
+    setPendingMode(null);
   };
   if (battle.status === PREPARING_BATTLE_STATUS) return <section class="card">
     <BorrowedExclusionNotice currentExcludedEntries={battle.excludedBorrowedParticipants ?? []}/>
@@ -196,6 +198,10 @@ export function BattlePanel({ brokenLongsword, me, battle, actor, selected, disa
   </section>;
   const player = battle.units.find(u => u.id === actor && u.side === BATTLE_UNIT_SIDE.ally);
   const wards = battle.units.filter(unit => unit.ward && !isHealthDepleted(unit));
+  // 방어 대상이 하나로 특정될 때만 행동 순서와 같은 유닛 이름을 안내한다.
+  const wardTargets = wards.length === 1 && !wards[0].swarm
+    ? battle.units.filter(unit => unit.side === BATTLE_UNIT_SIDE.enemy && !unit.ward && !isHealthDepleted(unit))
+    : [];
   const threats = battle.units.filter(unit => unit.dangerCells?.length && !isHealthDepleted(unit));
   const current = battle.units.find(u => u.id === battle.order[battle.index]);
   const currentActionCosts = battleActionCosts(battle.tactics, current?.ap);
@@ -273,7 +279,7 @@ export function BattlePanel({ brokenLongsword, me, battle, actor, selected, disa
     return t(showAttackOptions ? 'battle.attackActionHint' : 'battle.attackHint');
   }
   const automaticAllyTurn = battle.status === ACTIVE_BATTLE_STATUS && current?.side === BATTLE_UNIT_SIDE.ally && current.id !== actor && current.automaticPlay === true;
-  const actionConfirmationVisible = !surrenderDialogOpen && confirming && valid && mode !== null;
+  const actionConfirmationVisible = !surrenderDialogOpen && pendingMode !== null && valid;
   const slottedSkill = selectedSkill && menuSkillIdentifiers.includes(selectedSkill) ? selectedSkill : null;
   const skillAction = availableSkillAction(battle, actor, slottedSkill, slottedSkill ? me.skills[slottedSkill] : 0);
   const longswordActionNames = new Map([...LONGSWORD_SKILL_IDS, PHYSICAL_ACTIVITY_SKILL].flatMap(currentSkillId =>
@@ -325,7 +331,10 @@ export function BattlePanel({ brokenLongsword, me, battle, actor, selected, disa
       {' · '}{t(escortMessages[latestEscortAction.escortEffect])}
     </p>}
     {wards.length > 0 && <p class="battle-action-hint">
-      {wards.some(unit => unit.swarm) ? t('battle.swarmLinks') : t('battle.wardActive')}
+      {wards.some(unit => unit.swarm) ? t('battle.swarmLinks')
+        : wardTargets.length === 1 && wards[0].name && wardTargets[0].name
+          ? t('battle.wardTargets', {ward:wards[0].name, leader:wardTargets[0].name})
+          : t('battle.wardActive')}
     </p>}
     {battle.status === ACTIVE_BATTLE_STATUS && battleSporeNotices(battle.units).map(currentSporeNotice => (
       <p key={currentSporeNotice.id} class="battle-action-hint battle-danger" role="status">
@@ -340,8 +349,8 @@ export function BattlePanel({ brokenLongsword, me, battle, actor, selected, disa
     {own && !skillsOpen && mode === BATTLE_ACTION_TYPE.move && move && <div class="battle-move-choice">
       <span role="status">{t(movementStopsEarly ? 'battle.requestedCell' : 'battle.destinationCell',{column:move.position.column,row:move.position.row})}{currentMoveCostLabel}</span>
       <span>{moveTargetSummary}</span>
-      <button class="secondary compact" onClick={()=>{setConfirming(false);select(null);}}>{t('battle.clearSelection')}</button>
-      <button class="compact" disabled={disabled} onClick={()=>setConfirming(true)}>{t('battle.confirmAction',{action:t('battle.move')})}</button>
+      <button class="secondary compact" onClick={()=>{setPendingMode(null);select(null);}}>{t('battle.clearSelection')}</button>
+      <button class="compact" disabled={disabled} onClick={()=>setPendingMode(mode)}>{t('battle.confirmAction',{action:t('battle.move')})}</button>
     </div>}
     <div class="battle-button-toolbar">
     <div class="battle-mode-buttons" role="group" aria-label={t('battle.actions')}>
@@ -353,13 +362,13 @@ export function BattlePanel({ brokenLongsword, me, battle, actor, selected, disa
         onClick={() => chooseMode(value)}>{t(LABELS[value])}</button>)}
     <div class="battle-skill-column"><button class="secondary" disabled={disabled || !own || (!menuSkillIdentifiers.length && !!me.battleSkillLoadout?.length)}
       aria-describedby={showSwordHint ? "battle-sword-hint" : suggestApproach ? "battle-attack-reason" : undefined}
-      aria-expanded={skillsOpen} aria-controls="battle-skill-selection" onClick={() => { setSkillsOpen(!skillsOpen); setConfirming(false); }}>{t("battle.skills")}</button></div>
+      aria-expanded={skillsOpen} aria-controls="battle-skill-selection" onClick={() => { setSkillsOpen(!skillsOpen); setPendingMode(null); }}>{t("battle.skills")}</button></div>
     </div>
     <div class="battle-end-column"><button class={`${mode === BATTLE_ACTION_TYPE.endTurn ? "" : "secondary"}${apExhausted ? " battle-end-suggested" : ""}`}
-      aria-pressed={mode === BATTLE_ACTION_TYPE.endTurn} disabled={disabled || !own} onClick={() => chooseMode(BATTLE_ACTION_TYPE.endTurn)}>{t('battle.endTurn')}</button></div>
+      aria-pressed={mode === BATTLE_ACTION_TYPE.endTurn} disabled={disabled || !own} aria-haspopup="dialog" onClick={() => setPendingMode(BATTLE_ACTION_TYPE.endTurn)}>{t('battle.endTurn')}</button></div>
     <div class="battle-submit-row">
       <button class="secondary battle-surrender" disabled={disabled} aria-haspopup="dialog"
-        onClick={() => { setConfirming(false); setSurrenderDialogOpen(true); }}>{t('battle.surrender')}</button>
+        onClick={() => { setPendingMode(null); setSurrenderDialogOpen(true); }}>{t('battle.surrender')}</button>
     </div>
     </div>
     </div>
@@ -367,7 +376,7 @@ export function BattlePanel({ brokenLongsword, me, battle, actor, selected, disa
     {own && !!battle.tactics.pointCells?.length && <div class="skill-loadout-options">
       <span>{t('battle.pointHint')} · {battle.tactics.pointApCost} AP</span>
       {battle.tactics.pointCells.map(currentPointCell => <button class="secondary compact" disabled={disabled}
-        onClick={() => {setConfirming(false); setReservedSwordCell(currentPointCell);}}>
+        onClick={() => {setPendingMode(null); setReservedSwordCell(currentPointCell);}}>
         {t('battle.pointCell', currentPointCell)}</button>)}
     </div>}
     {own && parry?.unavailableReason && !parry.targets.length &&
@@ -395,7 +404,7 @@ export function BattlePanel({ brokenLongsword, me, battle, actor, selected, disa
           aria-pressed={activeAttackOption.actionId === currentAttackOption.actionId}
           disabled={disabled || !own || !currentAttackOption.targets.length}
           onClick={() => {
-            setConfirming(false);
+            setPendingMode(null);
             setSelectedAttackId(currentAttackOption.actionId);
             if (!currentAttackOption.targets.some(currentTargetEntry => currentTargetEntry.targetId === target?.id))
               select(singleAttackTarget(battle,currentAttackOption.actionId));
@@ -416,9 +425,9 @@ export function BattlePanel({ brokenLongsword, me, battle, actor, selected, disa
       </div>}
       <div class="battle-target-heading"><h4>{t('battle.targetCount',{count:currentAttackTargets.length})}</h4>
         {attack && target && <div class="battle-target-actions">
-          <button class="secondary compact" onClick={() => { setConfirming(false); select(null); }}>{t('battle.clearSelection')}</button>
+          <button class="secondary compact" onClick={() => { setPendingMode(null); select(null); }}>{t('battle.clearSelection')}</button>
           <button class={`compact${actionConfirmationVisible && mode === BATTLE_ACTION_TYPE.attack ? "" : " secondary"}`} aria-haspopup="dialog" disabled={disabled || !own || !valid || (!apBattle && battle.acted)}
-            onClick={() => setConfirming(true)}>{attackButtonLabel}</button>
+            onClick={() => setPendingMode(mode)}>{attackButtonLabel}</button>
         </div>}
       </div>
       {currentAttackTargets.length === 0 && <p>{t('battle.noAttackTargets')}</p>}
@@ -473,7 +482,7 @@ export function BattlePanel({ brokenLongsword, me, battle, actor, selected, disa
     <div class="battle-secondary">
     <section class="battle-roster-details"><h4>{t('battle.unitCount',{count:visibleRosterUnits.length})}</h4>
     <div class="units" aria-label={t('battle.units')}>
-      {visibleRosterUnits.map(u => <button class="secondary unit-row" disabled={isHealthDepleted(u)} onClick={() => { setConfirming(false); select(u.position); }}>
+      {visibleRosterUnits.map(u => <button class="secondary unit-row" disabled={isHealthDepleted(u)} onClick={() => { setPendingMode(null); select(u.position); }}>
         <span>{u.side === BATTLE_UNIT_SIDE.ally ? t('battle.ally') : t('battle.enemy')} · {u.name}</span>
         {u.protectingId && <span>{t('battle.protecting',{name:name(u.protectingId)})}</span>}
         {u.protectedById && <span>{t('battle.protectedBy',{name:name(u.protectedById)})}</span>}
@@ -525,15 +534,15 @@ export function BattlePanel({ brokenLongsword, me, battle, actor, selected, disa
       : t('battle.guardEndDetail')}
     alternateActionDisabled={!currentActionCosts.canGuard}
     alternateConfirmAction={apBattle && mode === BATTLE_ACTION_TYPE.endTurn && (!battle.tactics.skillDefense || currentGuardIdentifier) ? () => {
-      setConfirming(false);
+      setPendingMode(null);
       if (currentGuardIdentifier) execute(BATTLE_ACTION_TYPE.skill, undefined, currentGuardIdentifier);
       else execute(BATTLE_ACTION_TYPE.guard);
     } : undefined}
-    disabled={disabled || !valid} close={() => setConfirming(false)}
+    disabled={disabled || !valid} close={() => setPendingMode(null)}
     confirm={() => {
       if (disabled || !confirmedBattleAction) return;
-      setConfirming(false);
-      execute(confirmedBattleAction.type, confirmedBattleAction.targetId, confirmedBattleAction.actionId, undefined, secondAttackTarget?.position);
+      setPendingMode(null);
+      execute(confirmedBattleAction.type, confirmedBattleAction.targetId, confirmedBattleAction.actionId, undefined, mode === BATTLE_ACTION_TYPE.attack ? secondAttackTarget?.position : undefined);
     }} />}
   </>;
 }

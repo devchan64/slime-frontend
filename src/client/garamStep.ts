@@ -24,7 +24,7 @@ const lookoutObjectives = new Map([
   ['s09', 'journal.garamHighRock'],
 ]);
 
-const CHOICE_STEP = 'choice';
+export const CHOICE_STEP = 'choice';
 
 export {outsideStoryRegion} from '@slime/engine/story';
 

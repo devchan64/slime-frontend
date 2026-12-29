@@ -1226,3 +1226,19 @@ test('이동·전투 응답을 잃고 소켓이 교체되면 이전 명령을 �
   assert.equal(submittedCommandCount,1);
  }
 });
+
+test('휴식 상태 충돌 시 최신 상태를 한 번만 조회하고 명령은 다시 보내지 않는다',async()=>{
+ for(const path of ['/v1/game/rest/start','/v1/game/rest/stop']){
+  const {client}=travelClient();
+  const requests=[];
+  const latest={...client.state,cursor:16,me:{...client.state.me,version:6,fieldRest:{active:true}}};
+  client.request=async url=>{
+   requests.push(url);
+   if(url==='/v1/game/state')return latest;
+   throw new ApiError('STALE_STATE','HTTP 409',409);
+  };
+  await assert.rejects(client.command(path),error=>error.messages?.ko.includes('다시 선택'));
+  assert.deepEqual(requests,[path,'/v1/game/state']);
+  assert.equal(client.state.me.version,6);
+ }
+});

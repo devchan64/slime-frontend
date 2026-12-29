@@ -121,6 +121,8 @@ skillPreviewOnly: "실행 가능한 액션이 없습니다. 해금 레벨·전�
 
 idleTurnNotice: "5초 동안 입력이 없습니다. 행동을 마쳤다면 턴 종료를 눌러 주세요."
 
+recentLoot: "전리품 {count}개"
+recentLost: "분실 {count}개"
 noLoot: "획득한 전리품이 없습니다."
 
 basicAttackSkillHelp: "신체활동에 포함된 일반 공격입니다. 대상을 선택하고 확인하면 실행합니다."
@@ -215,7 +217,11 @@ patternReload: "저장된 규칙 다시 읽기"
 patternDelete: "등록 패턴 삭제"
 patternSaved: "변경이 저장되었습니다."
 
-patternNotRegistered: "등록된 패턴이 없어 삭제할 수 없습니다. 규칙을 편집하고 패턴 저장을 눌러 먼저 등록하세요."
+patternNotRegistered: "기본 자동전투 · 패턴 미등록"
+patternDefaultHelp: "기본 전술로 적에게 접근하고 공격합니다. 아래 규칙은 저장한 뒤부터 적용됩니다."
+patternRegistered: "사용자 패턴 등록됨"
+patternEndOnly: "지금 저장하면 매 턴 행동 없이 종료합니다. 공격하려면 먼저 규칙을 추가하세요."
+patternResetDraft: "초안 초기화"
 
 resultGuarded: "방어"
 resultMiss: "빗나감"
@@ -284,6 +290,7 @@ releaseFinished: 전투 종료로 보호 해제
 depotFloorHelp: "나무 바닥의 격자가 전투 구역입니다. 이동을 선택하면 이번 턴에 갈 수 있는 칸이 청록색으로 표시됩니다."
 
 wardActive: '방어 장치를 파괴하면 적 지휘관의 방어력이 낮아집니다.'
+wardTargets: '{ward} 파괴 시 {leader}의 방어력이 낮아집니다.'
 swarmLinks: '연결을 모두 파괴하세요. 연결이 붉은 칸을 공격하면 대상이 잃은 HP의 절반만큼 해당 연결의 HP가 회복됩니다.'
 nextSwing: '{name} · 다음 차례에 붉은 칸 한 곳을 공격합니다. {cells}'
 sporeWarning: '{name}의 갓이 부풉니다. 공격자가 한 번 더 행동하면 포자를 뿜습니다. 두 칸 이상 떨어지세요.'
