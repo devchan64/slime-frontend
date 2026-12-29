@@ -72,6 +72,11 @@ function partyEncounterBlockReasons(state: State, target: Position) {
 
 const VALID_DOCUMENT = "VALID";
 
+// 이야기 목적지에 겹쳐도 직접 고른 몬스터의 조우 조작을 유지한다.
+export function hasMonsterSelection(trackedMonsterId: string | undefined, chosenFieldTarget: string) {
+  return !!trackedMonsterId || chosenFieldTarget.startsWith(FIELD_TARGET_PREFIX.monster);
+}
+
 export function resolveTrackedFieldMonster(currentMonsterEntries: State["monsters"], selectedMonsterId?: string) {
   return currentMonsterEntries.find(monster => monster.id === selectedMonsterId && monster.state !== MONSTER_COOLDOWN_STATE);
 }

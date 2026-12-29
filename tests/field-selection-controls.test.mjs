@@ -30,7 +30,7 @@ const { outputFiles: fieldBundleOutputs } = await build({
     },
   }],
 });
-const { FieldLocationHelp, FieldSelection, FieldEventShortcuts, resolveTrackedFieldMonster } = await import(`data:text/javascript;base64,${Buffer.from(fieldBundleOutputs[0].text).toString('base64')}`);
+const { FieldLocationHelp, FieldSelection, FieldEventShortcuts, hasMonsterSelection, resolveTrackedFieldMonster } = await import(`data:text/javascript;base64,${Buffer.from(fieldBundleOutputs[0].text).toString('base64')}`);
 
 function collectActionButtons(currentRenderedNode) {
   if (!currentRenderedNode || typeof currentRenderedNode !== 'object') return [];
@@ -367,4 +367,11 @@ test('입구가 겹쳐도 명시적으로 고른 건물만 열고 사라진 대�
   assert.deepEqual(selectedBuildingIdentifiers('building:second:branch'), ['second:branch']);
   assert.deepEqual(selectedBuildingIdentifiers('building:missing'), []);
   assert.deepEqual(selectedBuildingIdentifiers('monster:first'), []);
+});
+
+test('이야기 목적지에서 주변 목록이나 지도에서 고른 몬스터가 조우 대상으로 우선한다', () => {
+  assert.equal(hasMonsterSelection('slime', ''), true);
+  assert.equal(hasMonsterSelection(undefined, 'monster:slime'), true);
+  assert.equal(hasMonsterSelection(undefined, ''), false);
+  assert.equal(hasMonsterSelection(undefined, 'connection:gate'), false);
 });

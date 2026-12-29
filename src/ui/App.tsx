@@ -57,7 +57,7 @@ import { approachMonster } from "./encounterNavigation";
 import { ChatPanel } from "./ChatPanel";
 import { useMemo, useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { useMinimumLoading } from "./useMinimumLoading";
-import { FieldPanel, FieldSelection, FieldEventShortcuts, resolveTrackedFieldMonster, type Walking } from "./FieldPanel";
+import { FieldPanel, FieldSelection, FieldEventShortcuts, hasMonsterSelection, resolveTrackedFieldMonster, type Walking } from "./FieldPanel";
 import { canAffordFieldStep, storyRouteSummary } from "./terrainMovementCost";
 import { enteredGaramDestination, storyFieldDestination, storyMovementLocked, arrivalAfterDirection, fieldRoute, storyDestinationRoute, storyDestinationRegion, shouldConfirmStoryArrival, sameCell as same } from "./fieldNavigation";
 import { FieldMapHelp, FieldSelectionHelp } from "./FieldMapHelp";
@@ -334,7 +334,8 @@ export function App() {
   const achievementsBlockedByRest = state?.me.mode === FIELD_MODE && state.me.fieldRest?.active === true;
   const storyTravelLabel = storyObjective ?? activeGaramStep?.region?.label ?? activeGaramStep?.label
     ?? state?.me.storyPrologue?.objectiveLabel ?? t('journal.storyShowArrival');
-  const selectedStoryDestination = storyTravelDestination && selected && same(selected, storyTravelDestination)
+  const selectedStoryDestination = !hasMonsterSelection(trackedMonsterId, chosenFieldTarget)
+    && storyTravelDestination && selected && same(selected, storyTravelDestination)
     && state?.map.id === storyTravelDestination.mapId ? storyTravelDestination : null;
   const storyTravelRoute = useMemo(() => state && selectedStoryDestination ?
     storyDestinationRoute(state.me.position, selectedStoryDestination, state.map, storyDestinationRegion(state.me.storyPrologue)) : null,
@@ -1128,7 +1129,7 @@ export function App() {
               <div ref={selectedFieldCommands} class="field-selected-commands">
               {selectedStoryDestination && storyTravelRoute && !walking && <div class="story-route-summary">
                 <div>
-                {!isStoryReturnAction(state.me.storyPrologue?.objectiveAction ?? '') &&
+                {!activeStoryDestination && !isStoryReturnAction(state.me.storyPrologue?.objectiveAction ?? '') &&
                   <strong>{storyTravelLabel}</strong>}
                 {state.me.storyPrologue?.observations?.map(finding => <p key={finding}>{finding}</p>)}
                 <p>{storyRouteSummary(t, state.map, state.me.position, storyTravelRoute)}</p>
@@ -1151,7 +1152,7 @@ export function App() {
                 {activeGaramStep && <button class="secondary compact" onClick={() => selectField(null)}>{t('field.clear')}</button>}
               </div>}
               {selectedStoryDestination && !storyTravelRoute && !walking && <div role="status">
-                <strong>{storyTravelLabel}</strong>
+                {!activeStoryDestination && <strong>{storyTravelLabel}</strong>}
                 <p>{t('field.noApproach')}</p>
                 <button class="secondary compact" onClick={() => selectField(null)}>{t('field.clear')}</button>
               </div>}
