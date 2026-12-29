@@ -602,6 +602,23 @@ test('같은 맵의 필드 연출은 비어 있는 다음 버튼 대신 진행 �
   }
 });
 
+test('잭의 대화가 끝난 뒤에만 순서표가 나타나며 재진입해도 기존 조사 행동을 유지한다',()=>{
+  for(const stepId of ['s17','signal','signal','end']){
+    const panel=renderOpeningPanel({achievementSeasonId:'initial',storyProloguePending:true,
+      storyPrologue:{sceneId:'CS-GARAM-SC0171',stepId,requestId:'record',status:'WAIT_INPUT',
+        op:stepId==='signal'?'interact':stepId==='end'?'complete':'say',action:'signal',objective:'조사'}});
+    const projected=findStoryNode(panel,node=>node.props?.step?.requestId==='record');
+    const screen=findStoryNode(projected.type(projected.props),node=>node.type===StoryScreenPlayer);
+    const timeline=findStoryNode(screen.props.beforePrimaryAction,node=>node.type==='ol');
+    assert.equal(!!timeline,stepId==='signal');
+    if(timeline){
+      assert.deepEqual(timeline.props.children.map(row=>row.props.children),
+        ['journal.signalShutdown','journal.signalWithdrawal','journal.signalObservation']);
+      assert.equal(screen.props.primaryStoryAction.id,'signal');
+    }
+  }
+});
+
 test('신호대 담당 설명 뒤 두 조사 순서와 이동 후 기록에서만 표지 설명을 제공한다',()=>{
   for(const stepId of ['post','s04','look','s06','s07','walk','s09','note','end']){
     const panel=renderOpeningPanel({achievementSeasonId:'initial',storyProloguePending:true,

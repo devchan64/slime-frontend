@@ -47,6 +47,8 @@ export interface StoryPanelConfig {
   destination?: (step:CharacterStep, away:boolean)=>string | null;
 }
 
+const WITHDRAWAL_SCENE = 'CS-GARAM-SC0171';
+const SIGNAL_INVESTIGATION_STEP = 'signal';
 const SIGNAL_SCENE = 'CS-GARAM-SC0168';
 const BEFORE_SIGNAL_GUIDE = new Set(['post', 's02', 's03', 's04']);
 
@@ -126,6 +128,7 @@ export function CharacterStoryStepPanel({counter, previousOpening, config, broke
   const currentActionLabel = inspectionIsComplete ? step.finishLabel : step.label || region?.label;
   const currentInspectionFindings = step.findings ?? {};
   const inspecting = !away && step.op === STORY_STEP_OPERATION.inspect;
+  const showTimeline = !away && step.sceneId === WITHDRAWAL_SCENE && step.stepId === SIGNAL_INVESTIGATION_STEP;
   const showInspectionSummary = inspecting && inspectionIsComplete;
   const remaining = Object.keys(frame.options ?? {}).length;
   const showInspectionProgress = inspecting && !inspectionIsComplete && remaining > 0;
@@ -167,7 +170,18 @@ export function CharacterStoryStepPanel({counter, previousOpening, config, broke
       allowAutomaticPlayback={!failed && step.op===STORY_STEP_OPERATION.say && !away}
       beforePrimaryAction={step.fieldPractice && !away ? <>{preparationControls}
         <button disabled={disabled} onClick={resume}>{t("journal.escortPractice")}</button>
-      </> : showInspectionSummary ? <>{findingsPanel}{preparationControls}</> : preparationControls} showControlsWhileReading
+      </> : showInspectionSummary ? <>{findingsPanel}{preparationControls}</> : showTimeline ? <>
+        {preparationControls}
+        <section style={{width:'100%'}}>
+          <strong>{t('journal.signalTimeline')}</strong>
+          <ol>
+            <li>{t('journal.signalShutdown')}</li>
+            <li>{t('journal.signalWithdrawal')}</li>
+            <li>{t('journal.signalObservation')}</li>
+          </ol>
+          <p>{t('journal.signalSuspicion')}</p>
+        </section>
+      </> : preparationControls} showControlsWhileReading
       afterChoices={showInspectionProgress && findingsPanel}
       primaryStoryAction={away ? {
           id:STORY_TRAVEL_ACTION.returnToObjective,
