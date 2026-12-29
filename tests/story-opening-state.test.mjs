@@ -717,6 +717,9 @@ test('공개 가람편의 현재 화면은 대사, 인물, 장면 삽화와 선�
   const choice={status:'WAIT_CHOICE',op:'choice',options:[{id:'first',label:'먼저 받을 몫'},{id:'last',label:'남겨 둘 몫'}]};
   const pendingChoice=render(choice,false,{disabled:true,commandPending:true});
   assert.equal(pendingChoice.props.currentStoryScreen.question,'app.commandBusy');
+  assert.equal(pendingChoice.props.showCommandProgress,false);
+  assert.equal(render(interaction,false,{disabled:true,commandPending:true}).props.showCommandProgress,true);
+  assert.equal(render(interaction,false,{disabled:true}).props.showCommandProgress,false);
   assert.notEqual(render(choice,false,{disabled:true}).props.currentStoryScreen.question,'app.commandBusy');
   const closingStep={status:'WAIT_EVENT',op:'complete',action:'CONFIRM'};
   const pendingSummary=render(closingStep,false,{disabled:true,commandPending:true});

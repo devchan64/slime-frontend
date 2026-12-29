@@ -126,9 +126,22 @@ function StoryImageButton({imageSourceUrl, imageDescriptionText, imageDisplayCla
   </button>;
 }
 
+const STORY_PROGRESS_DELAY_MS = 500;
+
+// 짧은 대화 전환에서는 안내가 깜빡이지 않도록 요청이 끝나면 타이머도 함께 해제한다.
+function StoryCommandProgress() {
+  const {t} = useTranslation();
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setVisible(true), STORY_PROGRESS_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, []);
+  return visible ? <small role="status">{t('app.commandBusy')}</small> : null;
+}
+
 export function StoryScreenPlayer({
   heroName, renderSpeakerPortrait, currentStoryScreen: screen, actionsAreDisabled, onStoryAction: submitAction, imageBaseUrl = '',
-  primaryStoryAction, beforePrimaryAction, afterChoices, showControlsWhileReading=false, children, pauseAutomaticPlayback=false, allowAutomaticPlayback, fallbackIllustration,
+  showCommandProgress, primaryStoryAction, beforePrimaryAction, afterChoices, showControlsWhileReading=false, children, pauseAutomaticPlayback=false, allowAutomaticPlayback, fallbackIllustration,
   readingPlayback, onPlaybackChange, onReadLine, initialReadingPage = 0, onReadingPageChange,
 }: {
   heroName?: string;
@@ -145,6 +158,7 @@ export function StoryScreenPlayer({
   actionsAreDisabled: boolean;
   onStoryAction: (storyActionId: string) => void;
   imageBaseUrl?: string;
+  showCommandProgress?: boolean;
   primaryStoryAction?: {id: string; label: string; disabled?: boolean; autoFocus?: boolean};
   showControlsWhileReading?: boolean;
   beforePrimaryAction?: ComponentChildren;
@@ -277,6 +291,7 @@ export function StoryScreenPlayer({
       {currentStoryScreen.canSkip && <button class="secondary compact" disabled={actionsAreDisabled}
         onClick={() => onStoryAction('SKIP_DIALOGUE')}>{translateStoryText('journal.skipDialogue')}</button>}
     </div>
+    {showCommandProgress && <StoryCommandProgress/>}
     {orderedChoiceKeys.length > 0 && <>
       <h4 ref={storyQuestionHeading} tabIndex={-1} autoFocus aria-live="polite">{currentStoryScreen.question ?? translateStoryText('journal.chooseAction')}</h4>
       <div class="story-screen-choices">{orderedChoiceKeys.map(storyChoiceKey =>

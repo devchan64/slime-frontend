@@ -205,6 +205,7 @@ export function CharacterStoryStepPanel({onReadLine, commandPending=false, count
       initialReadingPage={page}
       onPlaybackChange={readingPlayback ? reading.save : undefined}
       onReadingPageChange={reading.save}
+      showCommandProgress={commandPending && !remaining && !closingStoryScene}
       actionsAreDisabled={disabled} onStoryAction={action=>{
         if (away || returnToRest) resume();
         else if (!battleBlocked) submit(action);
