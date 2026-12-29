@@ -23,6 +23,7 @@ export function FieldStoryReader({step,hero,mapId,mapName,disabled,submit,bookma
   const art=fieldArt[mapId];
   return <div class="field-script">
     <StoryScreenPlayer currentStoryScreen={screen} heroName={hero} actionsAreDisabled={disabled}
+      imageBaseUrl={screen.propImage ? import.meta.env.VITE_API_BASE_URL || "" : ""}
       initialReadingPage={page} onReadingPageChange={reading.save} onPlaybackChange={reading.save}
       readingPlayback={playback} allowAutomaticPlayback={!!step.requestId}
       fallbackIllustration={art ? {url:art,alt:mapName,kind:'scene'} : undefined}
