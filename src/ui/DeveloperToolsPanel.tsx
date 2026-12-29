@@ -188,6 +188,16 @@ export function DeveloperToolsPanel({gameSessionClient,actionsAreDisabled,childr
  },[]);
  const currentQuantityValue=Number(currentQuantityInput);
  const currentQuantityValid=/^[1-9][0-9]*$/.test(currentQuantityInput)&&Number.isSafeInteger(currentQuantityValue)&&currentQuantityValue<=1000000000;
+ const searchTerm = currentItemSearch.trim().toLowerCase();
+ const matchingItems = currentItemMode ? currentCatalogEntries.filter(entry =>
+   entry.supportedOperations.length > 0 &&
+   [entry.itemId, entry.nameTranslations[currentDisplayLocale], entry.category].join(' ').toLowerCase().includes(searchTerm)
+ ) : [];
+ function searchItems(query: string) {
+   setCurrentItemSearch(query);
+   setCurrentSelectedItem('');
+   setCurrentSelectedInstance('');
+ }
  const currentSelectedDefinition=currentCatalogEntries.find(currentItemEntry=>currentItemEntry.category+':'+currentItemEntry.itemId===currentSelectedItem);
  const currentBatchMode=currentItemMode&&currentSelectedDefinition?.category===DEVELOPER_ITEM_CATEGORY.batch;
  const currentOwnedBatches=currentInventoryRecord?.items.filter(currentItemEntry=>currentItemEntry.category===DEVELOPER_ITEM_CATEGORY.batch&&currentItemEntry.itemId===currentSelectedDefinition?.itemId)??[];
@@ -401,11 +411,12 @@ export function DeveloperToolsPanel({gameSessionClient,actionsAreDisabled,childr
     <fieldset aria-label={translateDeveloperText('app.developerBalance')} class="developer-adjustment" disabled={currentResetPending||currentRequestBusy||currentRequestUncertain||currentMutationBlocked}>
       <div class="developer-form-grid">
     <label class="developer-item-mode"><input type="checkbox" checked={currentItemMode} onChange={currentInputEvent=>setCurrentItemMode(currentInputEvent.currentTarget.checked)}/>{translateDeveloperText('app.developerItems')}</label>
-    {currentItemMode?<><label>{translateDeveloperText('app.developerSearch')}<input value={currentItemSearch} onInput={currentInputEvent=>setCurrentItemSearch(currentInputEvent.currentTarget.value)}/></label>
+    {currentItemMode?<><label>{translateDeveloperText('app.developerSearch')}<input value={currentItemSearch} onInput={currentInputEvent=>searchItems(currentInputEvent.currentTarget.value)}/></label>
      <label>{translateDeveloperText('app.developerAsset')}<select value={currentSelectedItem} onChange={currentInputEvent=>setCurrentSelectedItem(currentInputEvent.currentTarget.value)}>
       <option value="">{translateDeveloperText('app.developerSelectItem')}</option>
-      {currentCatalogEntries.filter(currentItemEntry=>currentItemEntry.supportedOperations.length>0&&(currentItemEntry.category+':'+currentItemEntry.itemId===currentSelectedItem||(currentItemEntry.itemId+' '+currentItemEntry.nameTranslations[currentDisplayLocale]+' '+currentItemEntry.category).toLowerCase().includes(currentItemSearch.toLowerCase()))).map(currentItemEntry=><option value={currentItemEntry.category+':'+currentItemEntry.itemId}>{currentItemEntry.nameTranslations[currentDisplayLocale]} · {currentItemEntry.category} · {currentItemEntry.itemId}</option>)}
-     </select></label></>:
+      {matchingItems.map(currentItemEntry=><option value={currentItemEntry.category+':'+currentItemEntry.itemId}>{currentItemEntry.nameTranslations[currentDisplayLocale]} · {currentItemEntry.category} · {currentItemEntry.itemId}</option>)}
+     </select></label>
+     {searchTerm && !matchingItems.length && <p role="status">{translateDeveloperText('app.developerNoItems')}</p>}</>:
     <label>{translateDeveloperText('app.developerAsset')}<select value={currentSelectedAsset} onChange={currentInputEvent=>setCurrentSelectedAsset(currentInputEvent.currentTarget.value as DeveloperAssetName)}>{DEVELOPER_ASSET_NAMES.map(currentAssetName=><option value={currentAssetName}>{currentAssetName}</option>)}</select></label>}
     <label>{translateDeveloperText('app.developerOperation')}<select value={currentOperationKind} onChange={currentInputEvent=>setCurrentOperationKind(currentInputEvent.currentTarget.value as 'ADD'|'REMOVE')}><option value="ADD">{translateDeveloperText('app.developerAdd')}</option><option value="REMOVE">{translateDeveloperText('app.developerRemove')}</option></select></label>
     {currentBatchMode&&(currentOperationKind===DEVELOPER_ADJUSTMENT_OPERATION.add?<label>{translateDeveloperText('app.developerBatchLevel')}<select value={currentSelectedLevel} onChange={currentInputEvent=>setCurrentSelectedLevel(Number(currentInputEvent.currentTarget.value))}>{currentSelectedDefinition?.itemLevels?.map(currentLevelValue=><option value={currentLevelValue}>Lv.{currentLevelValue}</option>)}</select></label>:<label>{translateDeveloperText('app.developerBatchInstance')}<select value={currentSelectedInstance} onChange={currentInputEvent=>setCurrentSelectedInstance(currentInputEvent.currentTarget.value)}><option value="">{translateDeveloperText('app.developerSelectItem')}</option>{currentOwnedBatches.map(currentBatchEntry=><option value={currentBatchEntry.batchId}>Lv.{currentBatchEntry.itemLevel} · {currentBatchEntry.quantity} · {currentBatchEntry.batchId}</option>)}</select></label>)}
@@ -417,7 +428,7 @@ export function DeveloperToolsPanel({gameSessionClient,actionsAreDisabled,childr
     {currentItemMode&&currentSelectedDefinition?.category===SKILL_CARD_CATEGORY&&<p>{translateDeveloperText('app.developerCardQuantity')}</p>}
     <label>{translateDeveloperText('app.developerQuantity')}<input type="number" min="1" max="1000000000" step="1" value={currentQuantityInput} onInput={currentInputEvent=>setCurrentQuantityInput(currentInputEvent.currentTarget.value)}/></label>
     </div>
-    {currentInventoryRecord&&<p class="developer-balance-preview">{currentSelectedLabel}: {currentBalanceValue} → {currentAdjustmentIssue?'—':currentProjectedBalance}</p>}
+    {currentInventoryRecord && (!currentItemMode || currentSelectedDefinition) && <p class="developer-balance-preview">{currentSelectedLabel}: {currentBalanceValue} → {currentAdjustmentIssue?'—':currentProjectedBalance}</p>}
     {currentAdjustmentIssue&&<p role="status" id="developer-adjustment-issue">{translateDeveloperText(currentAdjustmentIssue)}</p>}
     <button ref={currentApplyButton} aria-describedby={currentAdjustmentIssue?"developer-adjustment-issue":undefined} disabled={!!currentAdjustmentIssue} onClick={()=>setCurrentConfirmationOpen(true)}>{translateDeveloperText('app.developerApply')}</button>
    </fieldset>

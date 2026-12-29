@@ -149,6 +149,7 @@ developerHistory: "Adjustment history"
 developerNext: "Next page"
 
 developerItems: "Adjust items"
+developerNoItems: "No matching items. Try another item name or ID."
 developerSearch: "Search items"
 developerSelectItem: "Select an item"
 developerCardQuantity: "Adjust one skill card at a time. Granting does not teach the skill; use it from account storage after meeting its literacy requirement."
