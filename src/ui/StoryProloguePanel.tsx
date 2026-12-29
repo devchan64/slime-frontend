@@ -236,10 +236,15 @@ export function StoryProloguePanel({brokenLongsword, openEscortCards, openBattle
     : null;
   const entryCell=entryRoute ? entryRoute.at(-1) ?? currentPlayerData.position : undefined;
   // 대사 사이의 배우 연출도 같은 구간에 속한다. 이동 화면이나 오프닝으로 나가면 설정을 해제한다.
-  const playbackScope = step?.characterStory && !step.traceTravel
+  let playbackScope = step?.characterStory && !step.traceTravel
     ? JSON.stringify([currentPlayerData.id,step.characterStory,step.sceneId])
     : step?.eventMaze?.stage && !showingOpening
     ? JSON.stringify([currentPlayerData.id, step.sceneId, step.eventMaze.instance]) : undefined;
+  // 일반 가람편은 대사마다 요청 ID와 하위 패널이 바뀐다. 연속 대사 동안만 상위 패널에서 설정을 유지한다.
+  if (!showingOpening && step?.sceneId && !step.characterStory && !step.eventMaze &&
+      !step.traceJourney && !step.traceTravel && step.op === STORY_STEP_OPERATION.say) {
+    playbackScope = JSON.stringify([currentPlayerData.id, step.sceneId]);
+  }
   const scenePlayback = useRef<ReadingPlayback | undefined>(undefined);
   scenePlayback.current = ReadingPlayback.forScope(scenePlayback.current, playbackScope);
   const restControl = changeBattleRest && <FieldRestControls currentPlayerState={currentPlayerData}

@@ -12,7 +12,7 @@ const currentModuleBuild=await build({stdin:{contents:"export * from './OpeningI
     export const useState=value=>playbackHooks.state?.(value)??[value,()=>{}];
     let nextId=0;
     export const useId=()=>String(++nextId);
-    export const useRef=value=>({current:value});
+    export const useRef=value=>playbackHooks.ref?.(value)??({current:value});
     export const useEffect=(effect,deps)=>playbackHooks.effect?.(effect,deps);
   `:`export const useTranslation=()=>({t:(key,values)=>values?.requiredHp ? [key,values.requiredHp,values.remainingHp].join('/') : key,locale:'ko'});`}));
 }}]});
@@ -153,6 +153,36 @@ test('필드 오프닝과 미완료 캐릭터 스토리는 명시적인 행동�
  assert.equal(requiresStoryAction({mode:'BATTLE',storyPrologue:{stage:'PLAY'}}),false);
 });
 
+test('가람편 연속 대사는 요청이 바뀌어도 같은 장면의 재생 설정만 이어받는다', context=>{
+  const refs=[];
+  context.after(()=>{delete playbackHooks.ref;});
+  function render(requestId, op='say', sceneId='CS-GARAM-SC0123', id='hero'){
+    let index=0;
+    playbackHooks.ref=value=>refs[index++]??={current:value};
+    const panel=renderOpeningPanel({id,achievementSeasonId:'initial',
+      storyPrologue:{sceneId,stepId:requestId,requestId,status:'WAIT_INPUT',op,text:'식량',action:'CONTINUE'}});
+    delete playbackHooks.ref;
+    const step=findStoryNode(panel,node=>node.props?.step?.requestId===requestId);
+    return step.props.readingPlayback;
+  }
+  const first=render('one');
+  assert.ok(first);
+  first.cycleSpeed();
+  first.cycleSpeed();
+  first.setAutomatic(true);
+  const next=render('two');
+  assert.equal(next.speed,2);
+  assert.equal(next.automatic,true);
+  assert.equal(render('three','say','CS-GARAM-SC0124').automatic,false);
+  render('four').setAutomatic(true);
+  assert.equal(render('five','say','CS-GARAM-SC0123','other').automatic,false);
+  for(const op of ['choice','battle','arrive']){
+    render('before').setAutomatic(true);
+    render('stop',op);
+    assert.equal(render('after').automatic,false);
+  }
+});
+
 test('자동 재생은 순수 대사에서만 제공한다',()=>{
  const dialogue={line:'여기예요.',currentRequirement:{kind:'dialogue'}};
  const autoButton=node=>node.props?.children==='journal.autoPlay';
@@ -210,6 +240,11 @@ test('자동 재생은 대사당 한 번 예약하고 정지 조건과 닫기에
   assert.equal(timers.size,1);
   cleanups.splice(0).forEach(cleanup=>cleanup());
   assert.equal(timers.size,0);
+  StoryScreenPlayer(props);
+  for(const callback of timers.values()) callback();
+  assert.deepEqual(commands,['CONTINUE']);
+  cleanups.splice(0).forEach(cleanup=>cleanup());
+  globalThis.document.hidden=true;
   StoryScreenPlayer(props);
   for(const callback of timers.values()) callback();
   assert.deepEqual(commands,['CONTINUE']);
