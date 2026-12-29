@@ -150,6 +150,7 @@ export type State = {
     xp: number;
     coins: number;
     regionReviewActive?: boolean;
+    feinnAvailable?: boolean;
     saenyeokAvailable?: boolean;
     saenyeokStory?: import('../ui/SaenyeokStory').SaenyeokStep | null;
     garamClearedForStories?: boolean;
