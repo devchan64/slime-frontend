@@ -16,7 +16,7 @@ vm.runInNewContext(currentSignatureJavascript,currentSignatureModule);
 test('이동 갱신은 소품·이펙트를 재사용하고 설정과 맵 변경은 다시 만든다',()=>{
  let currentMountCount=0,currentDestroyCount=0;
  const currentDrawnIdentifiers=[];
- const currentContext={depotRoom,GAME_TOWER_TEXTURE:'tower',GAME_EFFECT_KEYS:{},createRenderContentSignature:currentSignatureModule.exports.createRenderContentSignature,registeredEffectProfiles:{},resolveFieldSceneryPlacement:()=>({screen:{x:1,y:2}}),resolveFieldSceneryDepth:()=>1,resolveMapRenderOptions:()=>({}),drawFieldSceneryObject(currentScene,currentObject){currentDrawnIdentifiers.push(currentObject.id);currentScene.children.list.push({destroy(){currentDestroyCount++;}});},mountTerrainEffectLayer(currentScene,currentMap){if(currentMap.terrainEffects?.length){currentMountCount++;currentScene.children.list.push({destroy(){currentDestroyCount++;}});}}};
+ const currentContext={depotRoom,WARD_TOWER_KIND:'ward-tower',GAME_TOWER_TEXTURE:'tower',GAME_EFFECT_KEYS:{},createRenderContentSignature:currentSignatureModule.exports.createRenderContentSignature,registeredEffectProfiles:{},resolveFieldSceneryPlacement:()=>({screen:{x:1,y:2}}),resolveFieldSceneryDepth:()=>1,resolveMapRenderOptions:()=>({}),drawFieldSceneryObject(currentScene,currentObject){currentDrawnIdentifiers.push(currentObject.id);currentScene.children.list.push({destroy(){currentDestroyCount++;}});},mountTerrainEffectLayer(currentScene,currentMap){if(currentMap.terrainEffects?.length){currentMountCount++;currentScene.children.list.push({destroy(){currentDestroyCount++;}});}}};
  vm.runInNewContext(currentJavascript,currentContext);const currentScene=new currentContext.CacheTest();
  Object.assign(currentScene,{terrainSignature:'map-a',sceneryLayerSignature:'',sceneryLayerObjects:new Set(),sceneryGroups:[],children:{list:[]},terrainPlan:{source:{}},viewPosition:p=>p,viewSurface:{},currentTileDimensions:{width:80,height:40},rotation:0,project:()=>({x:0,y:0})});
  const currentState={map:{objects:[{id:'a',position:{column:1,row:1}}],terrainEffects:[{id:'effect'}],effectProfiles:{a:1}},battle:null};
@@ -34,7 +34,7 @@ test('이동 갱신은 소품·이펙트를 재사용하고 설정과 맵 변경
 test('소품 그림자는 연출 중 본체와 함께 숨기되 독립적인 가림 판정에서 제외한다',()=>{
  const shadow={},back={},front={};
  const context={
-  depotRoom,GAME_TOWER_TEXTURE:'tower',GAME_EFFECT_KEYS:{},createRenderContentSignature:currentSignatureModule.exports.createRenderContentSignature,
+  depotRoom,WARD_TOWER_KIND:'ward-tower',GAME_TOWER_TEXTURE:'tower',GAME_EFFECT_KEYS:{},createRenderContentSignature:currentSignatureModule.exports.createRenderContentSignature,
   registeredEffectProfiles:{},resolveFieldSceneryPlacement:()=>({screen:{x:0,y:0}}),
   resolveFieldSceneryDepth:()=>1,resolveMapRenderOptions:()=>({}),mountTerrainEffectLayer(){},
   drawFieldSceneryObject(scene){
@@ -51,4 +51,28 @@ test('소품 그림자는 연출 중 본체와 함께 숨기되 독립적인 가
  const [group]=scene.sceneryGroups;
  assert.deepEqual(group.sprites,[back,front]);
  assert.deepEqual(group.objects,[back,front,shadow]);
+});
+
+test('맵 전환 시 관리 도시 탑을 교체하고 배치 원본을 유지한다',()=>{
+ const drawnTowerRecords=[];
+ const towerTestContext={
+  depotRoom, WARD_TOWER_KIND:'ward-tower',GAME_TOWER_TEXTURE:'legacy',GAME_EFFECT_KEYS:{},
+  createRenderContentSignature:currentSignatureModule.exports.createRenderContentSignature,
+  registeredEffectProfiles:{},resolveFieldSceneryPlacement:()=>({screen:{x:0,y:0}}),
+  resolveFieldSceneryDepth:()=>1,resolveMapRenderOptions:()=>({}),mountTerrainEffectLayer(){},
+  resolveManagedTower:currentMapId=>currentMapId==='meadow'?{key:'iseulon',properties:{anchorY:0.8984375}}:undefined,
+  drawFieldSceneryObject(currentGameScene,currentTowerRecord,currentScreenPosition,currentTowerDepth,currentTextureKey){
+   drawnTowerRecords.push([currentTextureKey,currentTowerRecord.anchorY]);
+  }
+ };
+ vm.runInNewContext(currentJavascript,towerTestContext);
+ const currentGameScene=Object.assign(new towerTestContext.CacheTest(),{
+  terrainSignature:'same',sceneryLayerObjects:new Set(),sceneryGroups:[],children:{list:[]},
+  terrainPlan:{source:{}},viewPosition:p=>p,currentTileDimensions:{width:80,height:40},rotation:0,project:p=>p
+ });
+ const originalTowerRecord=Object.freeze({kind:'ward-tower',anchorY:0.8,position:{column:16,row:16}});
+ for(const currentMapId of ['meadow','unknown','meadow']){
+  currentGameScene.syncSceneryRenderLayer({map:{id:currentMapId,objects:[originalTowerRecord]}});
+ }
+ assert.deepEqual(drawnTowerRecords,[['iseulon',0.8984375],['legacy',0.8],['iseulon',0.8984375]]);
 });

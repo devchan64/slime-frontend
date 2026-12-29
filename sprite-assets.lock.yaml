@@ -91,6 +91,9 @@ files:
 - path: assets/structures/ward-tower-v1.png
   source_path: assets/buildings/ward-tower-v1.png
   sha256: deef1809ee1c41ef1c0d77c9d017e8baa85c2b542e88f1e217ff62b7fe701fdf
+- path: assets/structures/ward-tower-iseulon-main.png
+  source_path: assets/buildings/ward-tower-iseulon-main.png
+  sha256: ec1adade784f4e102000c72a327b891607dedf68639a48e967c47b4b49b23566
 - path: assets/monsters/standing-v1/moss-turtle-idle-v1.png
   source_path: assets/sprites/monsters/standing-v1/down-left-v1/moss-turtle-idle-v1.png
   sha256: 8cfd43954bb54499d56fb8b41383d57d4c3b4301bf45654e73d41b813f757011

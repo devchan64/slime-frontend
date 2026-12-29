@@ -82,7 +82,7 @@ import targetMarkerSource from "../../../../slime-assets/assets/ui/battle/target
 import footprintSource from "../../../../slime-assets/assets/sprites/effects/field-route/footprint-v1.webp";
 import meadowWindSheetSource from "../../../../slime-assets/assets/sprites/effects/field-route/dandelion-drift-v1.webp";
 import { preloadFieldScenery } from "../terrain/scenery";
-import { preloadSafeTower } from "../terrain/safeTower";
+import { preloadSafeTower, resolveManagedTower } from "../terrain/safeTower";
 import { drawSafeBoundaryAura } from "../terrain/safeBarrier";
 import { preloadSafeBarrierAuraSprite } from "../animation/safeBarrierAuraSprite";
 import { BACKDROP_KEY, constrainBackdropCamera, createBackdrop, fitBackdrop, preloadBackdrop } from "../terrain/backdrop";
@@ -979,7 +979,7 @@ export class MainScene extends Phaser.Scene {
     preloadBattleActionEffects(this);
     if (this.state) this.battleBackgrounds = queueBattleBackgrounds(this, this.state.map.id);
     if(!this.currentMapResourceKeys)preloadSafeBarrierAuraSprite(this);
-    if(!this.currentMapResourceKeys)preloadSafeTower(this);
+    preloadSafeTower(this,!this.currentMapResourceKeys);
     if(!this.currentMapResourceKeys)preloadFieldScenery(this);
     if(!this.currentMapResourceKeys)preloadWaypointGuide(this);
     if(!this.currentMapResourceKeys)preloadGuardCenterSprites(this);
@@ -2191,7 +2191,7 @@ export class MainScene extends Phaser.Scene {
     const currentMapRecord = currentSceneState.battle?.field ?? currentSceneState.map;
     const room=depotRoom(currentSceneState.battle?.storySceneId);
     const currentSceneryRecords = room ? [] : currentMapRecord.objects ?? [];
-    const currentLayerSignature = createRenderContentSignature([this.terrainSignature, currentSceneryRecords, currentMapRecord.terrainEffects ?? [], (currentMapRecord as {effectProfiles?:unknown}).effectProfiles ?? null]);
+    const currentLayerSignature = createRenderContentSignature([currentSceneState.map.id, this.terrainSignature, currentSceneryRecords, currentMapRecord.terrainEffects ?? [], (currentMapRecord as {effectProfiles?:unknown}).effectProfiles ?? null]);
     if(currentLayerSignature === this.sceneryLayerSignature)return;
     for(const currentSceneryObject of this.sceneryLayerObjects)currentSceneryObject.destroy();
     this.sceneryLayerObjects.clear();
@@ -2204,7 +2204,9 @@ export class MainScene extends Phaser.Scene {
     for(const currentObjectRecord of currentSceneryRecords){
       const first=this.children.list.length;
       const currentObjectPlacement=resolveFieldSceneryPlacement(currentObjectRecord,this.project(currentObjectRecord.position),{tileWidth:this.currentTileDimensions.width,tileHeight:this.currentTileDimensions.height,rotation:this.rotation});
-      const sprite=drawFieldSceneryObject(this,currentObjectRecord,currentObjectPlacement.screen,resolveFieldSceneryDepth(currentObjectRecord,currentSceneryDepthSurface,options),GAME_TOWER_TEXTURE,options);
+      const managedTowerVisual=currentObjectRecord.kind===WARD_TOWER_KIND ? resolveManagedTower(currentSceneState.map.id) : undefined;
+      const currentVisualRecord=managedTowerVisual ? {...currentObjectRecord,...managedTowerVisual.properties} : currentObjectRecord;
+      const sprite=drawFieldSceneryObject(this,currentVisualRecord,currentObjectPlacement.screen,resolveFieldSceneryDepth(currentObjectRecord,currentSceneryDepthSurface,options),managedTowerVisual?.key ?? GAME_TOWER_TEXTURE,options);
       if(currentObjectRecord.kind!==WARD_TOWER_KIND){
         this.sceneryGroups.push({sprites:Array.isArray(sprite)?sprite:[sprite],objects:this.children.list.slice(first)});
       }

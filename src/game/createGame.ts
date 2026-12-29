@@ -7,14 +7,14 @@ import type {Notice} from '../client/notice';
 import Phaser from "phaser";
 import { MainScene } from "./scenes/MainScene";
 import type { Position } from "../client/types";
-const WARD_TOWER_TEXTURE_KEY = 'structure-ward-tower-v1';
+import {isWardTowerTexture} from './terrain/safeTower';
 
 class SpriteAlignmentPipeline extends Phaser.Renderer.WebGL.Pipelines.MultiPipeline {
   override batchQuad(...currentQuadArguments: Parameters<Phaser.Renderer.WebGL.WebGLPipeline['batchQuad']>) {
     const currentRenderObject = currentQuadArguments[0];
     if (currentRenderObject instanceof Phaser.GameObjects.Image && currentRenderObject.rotation === 0) {
       if (currentRenderObject.data?.get('storyActorSprite') || currentRenderObject.data?.get('actorIdleKind') ||
-          currentRenderObject.texture.key === WARD_TOWER_TEXTURE_KEY) {
+          isWardTowerTexture(currentRenderObject.texture.key)) {
         alignSpriteVertices(currentQuadArguments);
       }
     }
