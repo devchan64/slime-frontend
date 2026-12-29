@@ -1,9 +1,21 @@
+import {hasLocalCitizenship} from './citizenship-summary-validation.mjs';
 import {workshopFacilityPath} from './workshop-paths.mjs';
 import type {Client} from './api';
 import type {State} from './types';
 import {GAME_STATE_PATH} from './travelContract';
 import {matchesWorkshopMaterials,matchesWorkshopBatches} from './workshop-validation.mjs';
 import {ApiError, isCommandOutcomeUncertain} from './response';
+
+/** 자격 정보가 없으면 서버 판정에 맡긴다. 미확정 요청은 기존 접수 결과부터 조회한다. */
+export function workshopCitizenshipNotice(state: State | null | undefined, uncertain: boolean) {
+  if (uncertain) return undefined;
+  if (!state?.me.citizenshipSummary || !state.map?.id || !Number.isFinite(state.serverTime))
+    return {blocked: false, message: 'citizenship.unavailable'} as const;
+  if (!hasLocalCitizenship(state.me.citizenshipSummary, state.map.id, state.serverTime))
+    return {blocked: true, message: 'npc.citizenshiprequired'} as const;
+  return undefined;
+}
+
 export type WorkshopBatchInput={batchId:string;quantity:number};
 export type WorkshopBatchSlot={materialId:string;requiredQuantity:number;nameTranslations:{ko:string;en:string};choices:{batchId:string;ownedQuantity:number;itemLevel:number}[]};
 export type WorkshopMaterialInput={materialId:string;quantity:number};

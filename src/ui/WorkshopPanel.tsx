@@ -4,7 +4,7 @@ import {RefiningContractsPanel} from './RefiningContractsPanel';
 import {useEffect,useRef,useState} from 'preact/hooks';
 import type {Client} from '../client/api';
 import {loadRepairCandidates} from '../client/equipment';
-import {hasWorkshopUnitTime, submitWorkshopCreation, workshopFacilityPath, workshopContractPath,parseWorkshopCatalog,parseWorkshopContracts,parseWorkshopQuote,type WorkshopMaterialSelection,type WorkshopBatchSlot,type WorkshopContractKind,type WorkshopContractPage,type WorkshopQuoteResponse} from '../client/workshop';
+import {workshopCitizenshipNotice, hasWorkshopUnitTime, submitWorkshopCreation, workshopFacilityPath, workshopContractPath,parseWorkshopCatalog,parseWorkshopContracts,parseWorkshopQuote,type WorkshopMaterialSelection,type WorkshopBatchSlot,type WorkshopContractKind,type WorkshopContractPage,type WorkshopQuoteResponse} from '../client/workshop';
 import {noticeText,type Notice} from '../client/notice';
 import {useTranslation} from '../i18n';
 import './workshop.css';
@@ -101,7 +101,7 @@ export function WorkshopPanel({gameSessionClient,currentFacilityIdentifier,actio
         nextPlayerState = currentClaimResponse.state;
       } else {
         const currentOriginalRequest = quotedRequestReference.current;
-        if (!currentOriginalRequest) return;
+        if (!currentOriginalRequest || workshopCitizenshipNotice(gameSessionClient.state, workshopCreationUncertain)?.blocked) return;
         nextPlayerState = await submitWorkshopCreation({
           currentRequestClient: gameSessionClient, currentOriginalRequest, currentFacilityIdentifier,
           workshopCreationUncertain, workshopSessionMatches, onReceiptConfirmed: clearWorkshopQuote,
@@ -150,6 +150,7 @@ export function WorkshopPanel({gameSessionClient,currentFacilityIdentifier,actio
     &&currentBatchSlot.choices.every(currentBatchChoice=>{const currentBatchQuantity=currentBatchQuantities[currentBatchChoice.batchId]??0;return Number.isSafeInteger(currentBatchQuantity)&&currentBatchQuantity>=0&&currentBatchQuantity<=currentBatchChoice.ownedQuantity;}));
   const currentMaterialSelectionValid=currentMaterialSlots.every(currentMaterialSlot=>validateWorkshopMaterialSlot(currentMaterialSlot,currentMaterialQuantities,currentQuantityMultiplier));
   const currentControlsDisabled=actionsAreDisabled||workshopRequestPending||workshopCreationUncertain;
+  const citizenshipNotice = workshopCitizenshipNotice(gameSessionClient.state, workshopCreationUncertain);
   const currentQuoteBalanceInsufficient=currentQuoteResponse?.ownedCoins!==undefined
     &&currentQuoteResponse.ownedCoins<currentQuoteResponse.quote.costP;
   return <section class="workshop-panel">
@@ -212,7 +213,9 @@ export function WorkshopPanel({gameSessionClient,currentFacilityIdentifier,actio
           after:currentQuoteResponse.quote.after.currentDurability,afterMax:currentQuoteResponse.quote.after.maxDurability})}</p>}
         {currentQuoteResponse.quote.requestedBatches?.map(currentBatchInput=><p>{translateWorkshopText('workshop.batchSelection')} · {currentBatchInput.batchId} × {currentBatchInput.quantity}</p>)}
         <p>{translateWorkshopText('workshop.noCancel')}</p>
-        <button class="compact" disabled={actionsAreDisabled||workshopRequestPending||(!workshopCreationUncertain&&currentQuoteBalanceInsufficient)} onClick={()=>void submitWorkshopContract()}>{translateWorkshopText('workshop.confirm')}</button>
+        {citizenshipNotice && <p role="status">{translateWorkshopText(citizenshipNotice.message)}</p>}
+        <button class="compact" disabled={actionsAreDisabled || workshopRequestPending || citizenshipNotice?.blocked
+          || (!workshopCreationUncertain && currentQuoteBalanceInsufficient)} onClick={()=>void submitWorkshopContract()}>{translateWorkshopText('workshop.confirm')}</button>
     </div>}
       </div>
       <div hidden={currentWorkshopView!==WORKSHOP_PANEL_VIEW.contracts}>

@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 const currentCompiledBundle=await build({entryPoints:['src/client/workshop.ts'],bundle:true,write:false,platform:'node',format:'esm'});
-const {hasWorkshopUnitTime,parseWorkshopQuote,parseWorkshopContracts,parseWorkshopCatalog}=await import(`data:text/javascript;base64,${Buffer.from(currentCompiledBundle.outputFiles[0].text).toString('base64')}`);
+const {workshopCitizenshipNotice,hasWorkshopUnitTime,parseWorkshopQuote,parseWorkshopContracts,parseWorkshopCatalog}=await import(`data:text/javascript;base64,${Buffer.from(currentCompiledBundle.outputFiles[0].text).toString('base64')}`);
 const currentQuoteFixture={playerVersion:2,quoteToken:'a'.repeat(64),quote:{costP:23,durationSeconds:600,definitionSnapshot:{name:'철 롱소드',englishName:'Iron Longsword'}},materials:[{quantity:4,nameTranslations:{ko:'철광석',en:'Iron ore'}}]};
 const currentContractFixture={playerVersion:2,serverTime:30,nextCursor:null,entries:[{contractId:'11111111-1111-4111-8111-111111111111',kind:'craft',quote:currentQuoteFixture.quote,startedAt:1,readyAt:20,claimedAt:null,status:'READY'}]};
 test('제작·수리 견적과 계약 완료 상태를 검증한다',()=>{
@@ -314,4 +314,17 @@ test('수리 견적은 수량만 있을 때 개당 시간을 생략하고 총 �
   assert.equal(hasWorkshopUnitTime(repair), false);
   assert.equal(hasWorkshopUnitTime({...repair, unitDurationSeconds: 60}), true);
   assert.equal(hasWorkshopUnitTime({unitDurationSeconds: 60}), false);
+});
+
+test('현지 시민권 미보유·만료만 신규 계약을 막고 정보 누락과 기존 접수 조회는 허용한다',()=>{
+ const valid = {cityId:'town',status:'VALID',startsAt:10,expiresAt:20};
+ const state = {map:{id:'town'},serverTime:10,me:{citizenshipSummary:{records:[valid]}}};
+ assert.equal(workshopCitizenshipNotice(state,false),undefined);
+ const missing = {blocked:true,message:'npc.citizenshiprequired'};
+ assert.deepEqual(workshopCitizenshipNotice({...state,serverTime:20},false),missing);
+ assert.deepEqual(workshopCitizenshipNotice({...state,map:{id:'other'}},false),missing);
+ const empty = {...state,me:{citizenshipSummary:{records:[]}}};
+ assert.deepEqual(workshopCitizenshipNotice(empty,false),missing);
+ assert.equal(workshopCitizenshipNotice(empty,true),undefined);
+ assert.deepEqual(workshopCitizenshipNotice({...state,me:{}},false),{blocked:false,message:'citizenship.unavailable'});
 });
