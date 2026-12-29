@@ -203,25 +203,27 @@ test('같은 지형 코드는 모든 필드에서 같은 재질을 선택한다'
  assert.equal(buildFieldMaterialEdges({column:1,row:1},currentFlatSurface,currentDifferentTextures.resolveGroundMaterial).length,1);
  assert.equal(buildFieldElevationEdges({column:1,row:1},{columns:3,rows:3,elevations:[[0,0,0],[0,2,0],[0,0,0]]}).length,4);
  const currentBrineOverrides=[{position:{column:0,row:1},textureKey:'brine-bank-saline-gravel-v1'},{position:{column:1,row:1},textureKey:'brine-bank-saline-gravel-variant-v1'},{position:{column:1,row:0},textureKey:'brine-bank-saline-gravel-v1'}];
- const currentBrineTextures=resolveFieldTileTextures(currentSourceScene,'stone',{column:1,row:1},'brine-bank',0,currentAliasReader,currentBrineOverrides);
- assert.equal(buildFieldMaterialEdges({column:1,row:1},currentFlatSurface,currentBrineTextures.resolveGroundMaterial).length,0);
+ // 같은 코드에 서로 다른 지면을 지정해도 도시명이나 필드 ID와 무관하게 혼합한다.
+ const overridden={columns:2,rows:2,terrainRows:['ss','ss'],terrainCodes:{s:'stone'}};
+ const overrideAt=id=>resolveFieldTileTextures(currentSourceScene,'stone',{column:1,row:1},id,0,currentAliasReader,currentBrineOverrides,[],undefined,[],overridden);
+ const brine=overrideAt('brine-bank');
+ assert.equal(brine.ground,overrideAt('new-field').ground);
+ assert.ok(brine.blends(-1,0) && brine.blends(0,-1));
+ assert.equal(brine.resolveGroundMaterial,undefined);
  currentBrineOverrides[1].textureKey='salt-flat-calm-brine-v1';
- assert.equal(buildFieldMaterialEdges({column:1,row:1},currentFlatSurface,currentBrineTextures.resolveGroundMaterial).length,2);
  currentBrineOverrides[0].textureKey='brine-bank-shallow-water-v1';
- assert.equal(currentBrineTextures.resolveGroundMaterial({column:0,row:1}),currentBrineTextures.resolveGroundMaterial({column:1,row:1}));
- assert.notEqual(currentBrineTextures.resolveGroundMaterial({column:1,row:0}),currentBrineTextures.resolveGroundMaterial({column:1,row:1}));
- // 초원 흙길은 합성한 변에서만 재질선을 생략한다. 회전해도 월드 방향은 같다.
+ assert.ok(overrideAt('new-field').blends(-1,0));
  const meadow={columns:3,rows:2,terrainRows:['fff','dHd'],terrainCodes:{d:'dew',H:'dirt-road',f:'stone'}};
  const roadAt=(surface,rotation=0,id='meadow',overrides=[])=>resolveFieldTileTextures(currentSourceScene,'dirt-road',{column:1,row:1},id,0,()=> 'dirt-road',overrides,[],undefined,[],surface,rotation);
  const road=roadAt(meadow);
  assert.match(road.ground,/^field-transition:/);
- assert.ok(road.blends(-1,0) && road.blends(1,0) && !road.blends(0,-1));
- assert.equal(buildFieldMaterialEdges({column:1,row:1},meadow,p=>meadow.terrainRows[p.row][p.column],FIELD_RENDER_METRICS,road.blends).length,1);
+ assert.ok(road.blends(-1,0) && road.blends(1,0) && road.blends(0,-1));
+ assert.equal(buildFieldMaterialEdges({column:1,row:1},meadow,p=>meadow.terrainRows[p.row][p.column],FIELD_RENDER_METRICS,road.blends).length,0);
  assert.ok(roadAt(meadow,1).blends(0,-1));
- assert.ok(!roadAt(meadow,1).blends(-1,0));
- assert.equal(roadAt({...meadow,elevations:[[0,0,0],[1,0,1]]}).ground,'terrain-source-dirt-road');
+ assert.ok(roadAt(meadow,1).blends(1,0));
+ assert.equal(roadAt({...meadow,elevations:[[1,1,1],[1,0,1]]}).ground,'terrain-source-dirt-road');
  assert.equal(roadAt(meadow,0,'other').ground,road.ground);
- assert.ok(!roadAt(meadow,0,'meadow',[{position:{column:0,row:1},textureKey:'stone'}]).blends(-1,0));
+ assert.ok(roadAt(meadow,0,'meadow',[{position:{column:0,row:1},textureKey:'stone'}]).blends(-1,0));
  const verge=resolveFieldTileTextures(currentSourceScene,'dew',{column:2,row:1},'meadow',0,()=> 'dew',[],[],undefined,[],meadow);
  assert.ok(verge.blends(-1,0));
  // 캐시 적중만 검사하면 마스크가 캔버스 밖에 그려지는 회귀를 놓친다.
@@ -238,9 +240,9 @@ test('같은 지형 코드는 모든 필드에서 같은 재질을 선택한다'
  const corner={...meadow,rows:3,terrainRows:['ddd','dHH','dHH']};
  const paint=rotation=>resolveFieldTileTextures(uncached,'dirt-road',{column:1,row:1},'meadow',0,()=> 'dirt-road',[],[],undefined,[],corner,rotation);
  paint(0);
- assert.deepEqual(layers,[['source-in','terrain-source-dirt-road',0,0,128,128],['destination-over','terrain-source-dew',0,0,128,128]]);
- assert.equal(alpha[0],0);
- assert.equal(alpha.at(-1),255);
+ assert.deepEqual(layers,[['source-in','terrain-source-dew',0,0,128,128],['destination-over','terrain-source-dirt-road',0,0,128,128]]);
+ assert.equal(alpha[0],255);
+ assert.equal(alpha.at(-1),0);
  assert.ok(alpha.some(value=>value>0 && value<255));
  const original=alpha;
  paint(1);
@@ -250,10 +252,10 @@ test('같은 지형 코드는 모든 필드에서 같은 재질을 선택한다'
  const shoreAt=(map,p,scene=currentSourceScene)=>resolveFieldTileTextures(scene,map.terrainCodes[map.terrainRows[p.row][p.column]],p,'forest',0,()=> 'dew',[],[],undefined,[],map);
  layers.length=0;
  const water=shoreAt(pond,{column:1,row:1},uncached);
- assert.equal(layers[0][1],'terrain-source-shallow-water');
- assert.equal(layers[1][1],'terrain-source-dew');
- assert.equal(alpha[0],0);
- assert.equal(alpha.at(-1),255);
+ assert.equal(layers[0][1],'terrain-source-dew');
+ assert.equal(layers[1][1],'terrain-source-shallow-water');
+ assert.equal(alpha[0],255);
+ assert.equal(alpha.at(-1),0);
  assert.ok(water.blends(-1,0) && shoreAt(pond,{column:0,row:1}).blends(1,0));
  const bank={...pond,terrainRows:['ddd','drh','dhh'],terrainCodes:{...pond.terrainCodes,r:'reed-bed'}};
  const reed=shoreAt(bank,{column:1,row:1});
@@ -275,6 +277,13 @@ test('같은 지형 코드는 모든 필드에서 같은 재질을 선택한다'
  assert.ok(lake.blends(1,0) && alpha[0]>210);
  const shelf={...channel,elevations:[[0,0,0],[0,1,0],[0,0,0]]};
  assert.equal(shoreAt(shelf,center).ground,'terrain-source-deep-water');
+ const frames=await readFile("src/game/terrain/field-material-frames.yaml","utf8");
+ for(const [,kind] of frames.matchAll(/^([\w-]+):/gm)){
+  const neighbor=kind==="grass"?"stone":"grass";
+  const pair={columns:2,rows:1,terrainRows:["ab"],terrainCodes:{a:kind,b:neighbor}};
+  assert.ok(shoreAt(pair,{column:0,row:0}).blends(1,0),kind);
+  assert.ok(shoreAt(pair,{column:1,row:0}).blends(-1,0),kind);
+ }
  const currentMaterialReader=()=> 'grass';
  for(const currentMapIdentifier of ['meadow','broken-quarry','ash-edge','wind-hills','old-orchard','granary-flats']){
   for(const [currentTerrainName,currentExpectedFrame] of [['battle-rock-a','battle-rock-a'],['battle-rock-b','battle-rock-b'],['battle-rock-c','battle-rock-c'],['battle-thicket','battle-thicket'],['road','road'],['dirt-road','dirt-road'],['stone-road','stone-road'],['flowers','flowers'],['wind-swept-grass','wind-swept-grass-v1'],['golden-grain-field','golden-grain-field-v1'],['fallen-orchard-fruit','fallen-orchard-fruit-v1']]){

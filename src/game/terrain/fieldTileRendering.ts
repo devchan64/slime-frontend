@@ -1,4 +1,4 @@
-import {fieldTransition,isWaterMaterial} from './fieldTransitions';
+import {fieldTransition} from './fieldTransitions';
 import type {SurfaceRecord} from '../../../packages/field-surface/field-surface.mjs';
 import {composeGroundDecalTexture,type GroundDecalRecord} from './groundDecals';
 import fieldMaterialFrames from './field-material-frames.yaml';
@@ -7,16 +7,9 @@ import type Phaser from 'phaser';
 import type {Position} from '../../client/types';
 import {resolveFieldGroundMaterial} from '../../../packages/field-renderer/field-renderer.mjs';
 import {resolveCityCliffTexture,resolveMapGroundFrame,CLIFF_WALL_TEXTURE,RAMP_TREAD_TEXTURE} from './textures';
-import {TERRAIN_MAP_ID} from './terrainContract';
-
-
-
-// 모래 위 자갈 변형은 같은 지면이므로 재질 경계선을 만들지 않는다.
-const SAND_GROUND_TEXTURE_KEYS=new Set(['pebble-natural-rounded-v1','pebble-coarse-0-v1','pebble-coarse-1-v1','pebble-coarse-2-v1','pebble-sand-base-v1','terrain-source-gravel','pebble-sand-sparse-v1','pebble-sand-medium-v1','pebble-sand-scattered-v1']);
-
-// 짠물둔덕의 자갈 원본과 변형은 같은 지면 재질이다.
-const BRINE_GRAVEL_MATERIAL_KEYS=new Set(['brine-bank-gravel-wide-sheet-v1','brine-bank-gravel-sparse-sheet-v1','brine-bank-saline-gravel-v1','brine-bank-saline-gravel-variant-v1','brine-bank-gravel-sheet-a-v1','brine-bank-gravel-sheet-b-v1']);
-const BRINE_WATER_MATERIAL_KEYS=new Set(['salt-flat-calm-brine-v1','brine-bank-shallow-water-v1']);
+const TERRAIN_SOURCE_PREFIX = 'terrain-source-';
+const BOULDER_TERRAIN = 'boulder';
+const GRASS_UNDERLAY = 'terrain-source-grass';
 const BRINE_GRAVEL_SHEET_KEYS=new Set(['brine-bank-gravel-wide-sheet-v1','brine-bank-gravel-sparse-sheet-v1','brine-bank-gravel-sheet-a-v1','brine-bank-gravel-sheet-b-v1','brine-bank-road-sheet-v1']);
 const BRINE_GRAVEL_WIDE_SHEET_KEY='brine-bank-gravel-wide-sheet-v1';
 const BRINE_GRAVEL_WIDE_GRID_SIZE=8;
@@ -82,29 +75,33 @@ export function resolveFieldTerrainFrame(currentTerrainName:string,currentMapIde
 export function resolveFieldTileTextures(currentGameScene:Phaser.Scene,currentTerrainName:string,currentCellPosition:Position,currentMapIdentifier:string,currentConnectionMask:number,resolveGroundMaterial:(currentCellPosition:Position)=>string,currentGroundOverrides:readonly {position:Position;textureKey:string}[]=[],currentGroundDecals:readonly GroundDecalRecord[]=[],currentCliffTextureKey:string=CLIFF_WALL_TEXTURE,currentCliffOverrides:readonly {position:Position;textureKey:string}[]=[],surface?:SurfaceRecord,rotation=0){
  currentCliffTextureKey=currentCliffOverrides.find(currentWallRecord=>currentWallRecord.position.column===currentCellPosition.column&&currentWallRecord.position.row===currentCellPosition.row)?.textureKey??currentCliffTextureKey;
  if(!currentGameScene.textures.exists(currentCliffTextureKey))throw new Error("등록 벽면 텍스처 누락: "+currentCliffTextureKey);
- const resolveDisplayedGroundMaterial=(currentNeighborPosition:Position):string=>{
-  const currentSourceTexture=resolveFieldGroundMaterial(currentNeighborPosition,currentGroundOverrides,currentTerrainPosition=>'terrain-source-'+resolveFieldTerrainFrame(resolveGroundMaterial(currentTerrainPosition),currentMapIdentifier));
-  if(!currentGameScene.textures.exists(currentSourceTexture))throw new Error('경계 판정용 지면 텍스처 누락: '+currentSourceTexture);
-  const currentSourceImage=currentGameScene.textures.get(currentSourceTexture).getSourceImage() as HTMLImageElement;
-  if(!currentSourceImage.src)throw new Error('경계 판정용 지면 원본 경로 누락: '+currentSourceTexture);
-  if(BRINE_GRAVEL_MATERIAL_KEYS.has(currentSourceTexture))return 'brine-gravel-ground-material';
-  if(currentMapIdentifier===TERRAIN_MAP_ID.brineBank && BRINE_WATER_MATERIAL_KEYS.has(currentSourceTexture))return 'brine-water-ground-material';
-  return SAND_GROUND_TEXTURE_KEYS.has(currentSourceTexture)?'sand-ground-material':currentSourceImage.src;
+ // 시트 셀과 회전까지 적용한 뒤 중앙 칸과 이웃 칸에 같은 원본을 사용한다.
+ const textureAt=(position:Position,kind:string):string=>{
+  const source=resolveFieldGroundMaterial(position,currentGroundOverrides,
+   ()=>TERRAIN_SOURCE_PREFIX+resolveFieldTerrainFrame(kind,currentMapIdentifier));
+  if(!currentGameScene.textures.exists(source))throw new Error('등록 지면 텍스처 누락: '+source);
+  const frame=resolveBrineGravelSheetTexture(currentGameScene,source,position);
+  return resolvePebbleGroundVariant(currentGameScene,frame,position);
  };
- const currentOverrideRecord=currentGroundOverrides.find(currentGroundRecord=>currentGroundRecord.position.column===currentCellPosition.column&&currentGroundRecord.position.row===currentCellPosition.row);
- const transition=surface && (!currentOverrideRecord || isWaterMaterial(currentTerrainName))
-  ? fieldTransition(currentGameScene,surface,currentCellPosition,rotation,kind=>resolveFieldTerrainFrame(kind,currentMapIdentifier),p=>currentGroundOverrides.find(({position})=>position.column===p.column && position.row===p.row)?.textureKey)
-  : undefined;
- if(currentOverrideRecord && !transition){
-  if(!currentGameScene.textures.exists(currentOverrideRecord.textureKey))throw new Error('등록 지면 텍스처 누락: '+currentOverrideRecord.textureKey);
-  return {ground:composeGroundDecalTexture(currentGameScene,resolvePebbleGroundVariant(currentGameScene,resolveBrineGravelSheetTexture(currentGameScene,currentOverrideRecord.textureKey,currentCellPosition),currentCellPosition),currentCellPosition,currentGroundDecals),resolveGroundMaterial:resolveDisplayedGroundMaterial,cliff:currentCliffTextureKey,tread:RAMP_TREAD_TEXTURE};
- }
- const currentGroundKey=transition?.ground??('terrain-source-'+resolveFieldTerrainFrame(currentTerrainName,currentMapIdentifier));
- return {blends:transition?.blends,ground:composeGroundDecalTexture(currentGameScene,currentGroundKey,currentCellPosition,currentGroundDecals),resolveGroundMaterial:resolveDisplayedGroundMaterial,cliff:currentCliffTextureKey,tread:RAMP_TREAD_TEXTURE,underlay:['boulder'].includes(currentTerrainName)?'terrain-source-grass':undefined};
+ const transition=surface && fieldTransition(currentGameScene,surface,currentCellPosition,rotation,textureAt);
+ const ground=transition?.ground??textureAt(currentCellPosition,currentTerrainName);
+ return {
+  blends:transition?.blends,
+  ground:composeGroundDecalTexture(currentGameScene,ground,currentCellPosition,currentGroundDecals),
+  // 야외 지면은 혼합 자체가 경계다. 전투 격자에서는 같은 원본의 별칭을 하나로 본다.
+  resolveGroundMaterial:surface ? undefined : (p:Position)=>{
+   const key=textureAt(p,resolveGroundMaterial(p));
+   const image=currentGameScene.textures.get(key).getSourceImage() as HTMLImageElement;
+   return image.src || key;
+  },
+  cliff:currentCliffTextureKey,
+  tread:RAMP_TREAD_TEXTURE,
+  underlay:currentTerrainName===BOULDER_TERRAIN?GRASS_UNDERLAY:undefined,
+ };
 }
 
 export function resolveCityTileTextures(currentGameScene:Phaser.Scene,currentTerrainName:string,currentMapIdentifier:string,currentConnectionMask:number){
  const currentTerrainFrame = resolveMapGroundFrame(currentTerrainName, currentMapIdentifier);
- const currentGroundKey='terrain-source-'+currentTerrainFrame;
+ const currentGroundKey=TERRAIN_SOURCE_PREFIX+currentTerrainFrame;
  return {ground:currentGroundKey,cliff:resolveCityCliffTexture(currentMapIdentifier),tread:RAMP_TREAD_TEXTURE};
 }
