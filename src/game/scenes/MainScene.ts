@@ -53,12 +53,12 @@ import {MAP_DEFAULT_ZOOM, WORLD_UNIT_MIGRATION, resolveMapTileSize} from "@slime
 import { FieldIdleAction } from "../animation/fieldIdleAction";
 import { FieldRestAnimation } from "../animation/fieldRestAnimation";
 import { updateBoardActorSprite } from "../animation/walkingActors";
-import { calculateRestExitDuration, calculateFieldIdleDuration } from "../animation/idleActors";
+import { boardActorMirror, calculateRestExitDuration, calculateFieldIdleDuration } from "../animation/idleActors";
 import type {Notice} from '../../client/notice';
 import {createRenderContentSignature} from '../terrain/renderContentSignature';
 import {garamStep} from '../../client/garamStep';
 import {selectedFieldRoute, storyDestinationRegion} from '../../ui/fieldNavigation';
-import { screenFacing, resolveActorSpriteMirror, resolveActorArtworkDirection, HUMAN_SCREEN_DIRECTION, type WorldFacing } from "../animation/facing";
+import { screenFacing, HUMAN_SCREEN_DIRECTION, type WorldFacing } from "../animation/facing";
 import { pickBattleTarget, pickActorPosition, type ActorPickRegion } from '@slime/engine/actor/actorPicking';
 import {BattleMotion} from '../terrain/battleMotion';
 import {FieldMotion} from '../terrain/fieldMotion';
@@ -763,9 +763,9 @@ export class MainScene extends Phaser.Scene {
         const selectedWorldFacing = currentMovementFacing ?? settledFieldFacing ?? item.object.getData("actorWorldFacing");
         const isHumanActor = ["human", "human-rest"].includes(currentActorKind);
         const companionIdle = item.object.getData('companionIdle');
-        const currentArtworkDirection = companionIdle && this.textures.exists(companionIdle.key)
-          ? companionIdle.direction : resolveActorArtworkDirection(currentActorKind);
-        item.object.setFlipX(resolveActorSpriteMirror(selectedWorldFacing, this.rotation, currentArtworkDirection, isHumanActor));
+        const companionDirection = companionIdle && this.textures.exists(companionIdle.key)
+          ? companionIdle.direction : undefined;
+        item.object.setFlipX(boardActorMirror(currentActorKind, selectedWorldFacing, this.rotation, companionDirection));
         const currentWalkContact = isHumanActor && actorMovementElapsed !== undefined
           ? item.key.startsWith(BATTLE_MOTION_PREFIX)
             ? this.battleMotion.walkingContact(item.key.slice(BATTLE_MOTION_PREFIX.length), now)
@@ -2311,10 +2311,9 @@ export class MainScene extends Phaser.Scene {
       if (createdActorImage instanceof Phaser.GameObjects.Image) applyTerrainAmbientTint(createdActorImage,this.surface());
       if (createdActorImage instanceof Phaser.GameObjects.Image && createdActorImage.getData("actorIdleKind")) {
         createdActorImage.setData("actorWorldFacing", actorWorldFacing);
-        const currentSpriteBaseDirection = companionIdle && this.textures.exists(companionIdle.key)
-          ? companionIdle.direction : resolveActorArtworkDirection(createdActorImage.getData("actorIdleKind"));
-        const isHumanActor = ["human", "human-rest"].includes(createdActorImage.getData("actorIdleKind"));
-        createdActorImage.setFlipX(resolveActorSpriteMirror(actorWorldFacing, this.rotation, currentSpriteBaseDirection, isHumanActor));
+        const companionDirection = companionIdle && this.textures.exists(companionIdle.key)
+          ? companionIdle.direction : undefined;
+        createdActorImage.setFlipX(boardActorMirror(createdActorImage.getData("actorIdleKind"), actorWorldFacing, this.rotation, companionDirection));
         if (createdActorImage.flipX) createdActorImage.setOrigin(1 - createdActorImage.originX, createdActorImage.originY);
       }
     }
