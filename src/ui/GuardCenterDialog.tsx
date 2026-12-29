@@ -1,3 +1,4 @@
+import {PermitSeal} from './PermitSeal';
 import {useEffect,useRef,useState} from 'preact/hooks';
 import type {ComponentProps,RefObject} from 'preact';
 import {useTranslation} from '../i18n';
@@ -56,15 +57,31 @@ export function GuardCenterDialog({admitted,travelBlocked,travelReason,travel,ex
       {!receipt && !admitted ?
         <TravelerPermitPanel {...panel} onCancel={close} onIssued={setReceipt}/> :
         <section class="permit-panel">
-          <h3 tabIndex={-1} ref={heading}>{t('citizenship.permitHeading',{city})}</h3>
-          {receipt ? <>
-            <strong role="status">{t('citizenship.permitPurchased')}</strong>
-            <div class="permit-summary">
-              <strong>{t('citizenship.paymentSummary')}</strong>
-              <p>{t('citizenship.barterCashValue',{cash:receipt.cash})}</p>
-              {receipt.materials.map(item=><p key={item.name}>{t('citizenship.barterMaterialQuantity',item)}</p>)}
+          <div class="permit-heading">
+            <PermitSeal/>
+            <div>
+              <small>{panel.currentGuardDefinition.name}</small>
+              <h3 tabIndex={-1} ref={heading}>{t('citizenship.permitDocument',{city})}</h3>
             </div>
-            <p>{t('field.permitEntry',{expires:new Date(receipt.expiresAt*1000).toLocaleString(locale,{dateStyle:'medium',timeStyle:'short'})})}</p>
+            {receipt && <strong class="permit-issued" role="status">{t('citizenship.permitComplete')}</strong>}
+          </div>
+          {receipt ? <>
+            <div class="permit-receipt">
+              <div class="permit-validity">
+                <strong>{t('citizenship.permitAccessUntil')}</strong>
+                <time dateTime={new Date(receipt.expiresAt*1000).toISOString()}>
+                  {new Date(receipt.expiresAt*1000).toLocaleString(locale,{dateStyle:'medium',timeStyle:'short'})}
+                </time>
+              </div>
+              <div class="permit-paid">
+                <strong>{t('citizenship.paymentSummary')}</strong>
+                <div>
+                  <p>{t('citizenship.barterCashValue',{cash:receipt.cash})}</p>
+                  {receipt.materials.map(item=><p key={item.name}>{t('citizenship.barterMaterialQuantity',item)}</p>)}
+                </div>
+              </div>
+            </div>
+            <small>{t('citizenship.permitPurchased')}</small>
           </> : <p>{t('citizenship.alreadyAdmitted')}</p>}
           {travelReason && <p>{travelReason}</p>}
           <div class="permit-actions">

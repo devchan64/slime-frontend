@@ -41,6 +41,9 @@ stockChanged: 'Not enough materials. Check your inventory and select again.'
 paymentShort: 'The combined value is below the fee. Add more cash or materials.'
 guardRequired: 'Reach the guard center at the city entrance and try again.'
 alreadyAdmitted: 'You already have access. Select the city to enter.'
+permitDocument: 'Traveler certificate for {city}'
+permitComplete: 'Issued'
+permitAccessUntil: 'Entry valid until'
 permitHeading: "Traveler certificate for {city}"
 permitTerms: "Re-enter for 7 days after issue. Citizens-only facilities are excluded."
 paymentMethod: "Payment method"

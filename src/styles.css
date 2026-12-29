@@ -2105,6 +2105,26 @@ label > input:is([type="checkbox"], [type="radio"]) { width: auto; min-height: 0
 .permit-heading { display:flex; gap:10px; align-items:center; }
 .permit-heading svg { width:36px; flex:none; color:#f1c679; }
 .permit-heading h3 { line-height:1.35; word-break:keep-all; }
+.permit-heading h3[tabindex]:focus { border-radius:4px; outline:2px solid #83deca; outline-offset:3px; }
+.permit-heading:has(h3[tabindex]) small { margin-bottom:5px; }
+.permit-heading > .permit-issued {
+  display:inline-flex; align-items:center; gap:6px; color:#95efd3; background:#16483d; border-color:#418a74;
+  font-size:var(--ui-font-label); border-radius:20px;
+}
+.permit-issued::before {
+  content:""; width:10px; height:6px; border:solid currentColor; border-width:0 0 2px 2px;
+  transform:translateY(-1px) rotate(-45deg);
+}
+.permit-receipt {
+  background:linear-gradient(115deg,#173c3b,#0c242a); border:1px solid #355b5b;
+  border-radius:10px; padding-inline:14px; font-variant-numeric:tabular-nums;
+}
+.permit-receipt > div { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:baseline; gap:4px 12px; padding-block:12px; }
+.permit-receipt strong { color:#bcd6d3; font-size:var(--ui-font-label); }
+.permit-receipt time { color:#ffda91; font-weight:700; }
+.permit-paid { border-top:1px dashed #50706c; }
+.permit-paid > div { margin-inline-start:auto; text-align:end; }
+.permit-receipt + small { font-size:var(--ui-font-label); }
 .permit-heading > strong {
   margin-inline-start:auto; padding:6px 10px; border:1px solid #806444;
   border-radius:9px; background:#332f24; color:#ffdb91; white-space:nowrap;

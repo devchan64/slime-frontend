@@ -20,7 +20,7 @@ permitOwner: 소유자
 permitIssuer: 발급 경비센터
 permitIssued: 발급일
 
-permitPurchased: 여행자증명서를 발급했습니다. 가방에서 확인할 수 있습니다.
+permitPurchased: 발급한 증명서는 가방에서 확인하세요.
 permitQuote: '발급 요금 {price}P · 견적 남은 시간 {seconds}초'
 permitExpired: 견적이 만료되었습니다. 요금을 다시 확인하세요.
 permitPurchaseHelp: '{price}P를 지불하면 지금부터 7일간 유효한 여행자증명서를 발급합니다.'
@@ -41,6 +41,9 @@ stockChanged: '납부할 재료가 부족합니다. 보유 수량을 확인하�
 paymentShort: '현금과 재료의 합산 가치가 발급료보다 적습니다. 납부액을 늘려 주세요.'
 guardRequired: '도시 입구의 경비센터에 도착한 뒤 다시 시도하세요.'
 alreadyAdmitted: '이미 입장할 수 있습니다. 도시 이동을 선택하세요.'
+permitDocument: '{city} 여행자증명서'
+permitComplete: '발급 완료'
+permitAccessUntil: '입장 가능 기한'
 permitHeading: "{city} 여행자증명서 발급"
 permitTerms: "발급 후 7일간 재입장할 수 있습니다. 시민권 전용 시설은 이용할 수 없습니다."
 paymentMethod: "납부 방법"

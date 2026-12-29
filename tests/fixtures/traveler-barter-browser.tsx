@@ -80,6 +80,8 @@ async function clickBarterButton(currentTranslationKey:string){const currentButt
  assertBarterBrowser(document.body.textContent!.includes(t('citizenship.permitPurchased')),'혼합 납부 영수증 검증 후 완료 표시');
  assertBarterBrowser(currentPurchaseAttempts===2,'만료가 자동 결제나 재시도를 만들지 않음');
  const dialog=document.querySelector('dialog')!;
+ assertBarterBrowser(dialog.querySelector('[role="status"]')?.textContent===t("citizenship.permitComplete"),"발급 완료 상태 표시");
+ assertBarterBrowser(dialog.querySelector("time")?.dateTime===new Date(604900000).toISOString(),"영수증 입장 기한은 서버 만료 시각과 일치");
  assertBarterBrowser(dialog.open && dialog.innerText.includes(t('citizenship.barterCashValue',{cash:2})) && dialog.innerText.includes('× 4'),'입장 자격 갱신 후 영수증 유지');
  assertBarterBrowser(dialog.scrollWidth<=dialog.clientWidth,'영수증 가로 넘침 없음');
  dialog.querySelectorAll('button')[1].click();await currentWaitRender();
