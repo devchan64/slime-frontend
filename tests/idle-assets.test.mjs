@@ -10,7 +10,7 @@ import {build} from 'esbuild';
 import {parse} from 'yaml';
 const idleModulePath = pathToFileURL(resolve('src/game/animation/idleActors.ts')).href;
 const idleBundleOutput = await build({entryPoints:['src/game/animation/idleActors.ts'],bundle:true,write:false,format:'esm',platform:'node',define:{'import.meta.url':JSON.stringify(idleModulePath)}});
-const {ACTOR_IDLE_ASSETS,ACTOR_IDLE_TEXTURES,DEFAULT_IDLE_DIRECTION_ASSETS,resolveActorIdleAsset,updateActorIdleFrame,updateActorRestPlayback,calculateRestExitDuration} = await import(`data:text/javascript;base64,${Buffer.from(idleBundleOutput.outputFiles[0].text).toString('base64')}`);
+const {ACTOR_IDLE_ASSETS,BOARD_IDLE_ASSETS,ACTOR_IDLE_TEXTURES,DEFAULT_IDLE_DIRECTION_ASSETS,resolveActorIdleAsset,updateActorIdleFrame,updateActorRestPlayback,calculateRestExitDuration} = await import(`data:text/javascript;base64,${Buffer.from(idleBundleOutput.outputFiles[0].text).toString('base64')}`);
 
 test('대기·휴식과 전투 전용 시트는 텍스처 키와 애니메이션 ID·버전·이력 조합이 고유하다',()=>{
  const registeredIdleAssets=Object.values(ACTOR_IDLE_ASSETS);
@@ -61,9 +61,17 @@ test('첫 프레임이 이미 선택되어 있어도 발 기준점을 적용한�
  assert.equal(renderedCharacterImage.originY,initialIdleFrame.anchor.y/initialIdleFrame.rect.height);
 });
 
-test('정면왼쪽 대기 시트는 한 번 로드하고 6fps로 재생한다',()=>{
- assert.equal(ACTOR_IDLE_TEXTURES.length,Object.keys(ACTOR_IDLE_ASSETS).length);
+test('전투 복귀 직후 액션 로딩 전에도 머스킷병과 모든 전장 배우의 첫 프레임을 그릴 수 있다',()=>{
+ const textures=createIdleTextureManager();
+ assert.ok(textures.exists('ready-musketeer'));
+ for(const [kind,asset] of Object.entries(BOARD_IDLE_ASSETS)){
+  assert.ok(textures.exists(asset.key),kind);
+ }
+ assert.equal(ACTOR_IDLE_TEXTURES.length,Object.keys(BOARD_IDLE_ASSETS).length);
  assert.equal(new Set(ACTOR_IDLE_TEXTURES.map(currentAssetRecord=>currentAssetRecord.key)).size,ACTOR_IDLE_TEXTURES.length);
+});
+
+test('정면왼쪽 대기 시트는 한 번 로드하고 6fps로 재생한다',()=>{
  const renderedCharacterImage={scene:{time:{now:0},textures:createIdleTextureManager()},texture:{key:"idle-human"},frame:{name:''},originX:0,originY:0,
   getData(currentDataName){return currentDataName==='actorIdleKind'?'human':0;},
   setTexture(currentTextureKey,currentFrameName){this.textureKey=currentTextureKey;this.frame.name=currentFrameName;return this;},

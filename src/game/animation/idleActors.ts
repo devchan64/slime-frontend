@@ -48,7 +48,8 @@ export type IdleActorKind = keyof typeof ACTOR_IDLE_ASSETS;
 const REST_REFERENCE_BODY_HEIGHT = resolveActorBodyHeight(actorRestSourceMetadata, restingActorMetadata);
 export const DEFAULT_IDLE_BODY_HEIGHT = resolveActorBodyHeight(actorIdleSourceMetadata, standingActorMetadata);
 if (!Number.isFinite(DEFAULT_IDLE_BODY_HEIGHT) || DEFAULT_IDLE_BODY_HEIGHT <= 0) throw new Error("가람 기준 높이가 올바르지 않습니다.");
-export const ACTOR_IDLE_TEXTURES = Object.values(ACTOR_IDLE_ASSETS);
+// 전투 복귀 시 액션 이미지 로딩보다 첫 화면 그리기가 앞설 수 있어 준비 시트도 대기 목록에 포함한다.
+export const ACTOR_IDLE_TEXTURES = Object.values(BOARD_IDLE_ASSETS);
 export function resolveActorIdleAsset(actorIdleKind: IdleActorKind, actorScreenDirection: Direction) {
   const supportsRightFacing = actorScreenDirection === FIELD_ACTOR_DIRECTION.right && usesHumanRestSheet(actorIdleKind);
   if (actorScreenDirection !== FIELD_ACTOR_DIRECTION.left && !supportsRightFacing) {
