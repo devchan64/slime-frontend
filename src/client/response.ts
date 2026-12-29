@@ -6,6 +6,11 @@ export const API_RESPONSE_KIND = {message: 'message', state: 'state'} as const;
 type ApiResponseKind = typeof API_RESPONSE_KIND[keyof typeof API_RESPONSE_KIND];
 
 export const REQUEST_FAILED = "REQUEST_FAILED";
+const WORLD_UNAVAILABLE = "WORLD_UNAVAILABLE";
+const worldUnavailableMessages = {
+  ko: "월드 정보를 불러올 수 없습니다. 잠시 후 다시 시도하세요. 계속되면 운영자에게 알려 주세요.",
+  en: "World data is unavailable. Try again shortly. If this continues, contact the operator.",
+};
 const STORY_ANSWER_MISMATCH = "STORY_ANSWER_MISMATCH";
 const storyAnswerMessages = {
   ko: "현장 기록과 맞지 않습니다. 단서를 다시 살펴보고 선택하세요.",
@@ -83,6 +88,9 @@ export async function readApiResponse(response: Response, locale: ApiLocale = AP
   catch { throw invalidResponse(); }
   if (!response.ok) {
     const error = data as Record<string, unknown>;
+    if (error.code === WORLD_UNAVAILABLE && !message) {
+      throw new ApiError(WORLD_UNAVAILABLE, worldUnavailableMessages[locale], response.status, worldUnavailableMessages);
+    }
     if (error.code === STORY_ANSWER_MISMATCH && !error.messages) {
       throw new ApiError(STORY_ANSWER_MISMATCH, storyAnswerMessages[locale], response.status, storyAnswerMessages);
     }

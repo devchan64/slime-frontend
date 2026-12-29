@@ -74,3 +74,13 @@ test('도시 입장 서류가 없을 때만 경비센터 발급 방법을 안내
   }
   await assert.rejects(readApiResponse(json('{"code":"OTHER"}', 403)), /HTTP 403/);
 });
+
+test('월드 정보 오류는 HTTP 번호 대신 복구 방법을 안내하고 서버 메시지를 보존한다', async () => {
+  for (const locale of ['ko', 'en']) {
+    await assert.rejects(readApiResponse(json('{"code":"WORLD_UNAVAILABLE"}', 409), locale), error =>
+      error.code === 'WORLD_UNAVAILABLE' && error.status === 409 &&
+      error.message.includes(locale === 'ko' ? '다시 시도' : 'Try again'));
+  }
+  await assert.rejects(readApiResponse(json('{"code":"WORLD_UNAVAILABLE","message":"점검 중"}', 409)),
+    error => error.message === '점검 중');
+});
