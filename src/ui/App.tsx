@@ -224,6 +224,7 @@ export function App() {
   if(automaticPatternDraft.current?.identity!==currentDraftIdentity)automaticPatternDraft.current=null;
   const [selectedBagEquipment,setSelectedBagEquipment] = useState<BagEquipmentSelection | null>(null);
   const [drawer, setDrawer] = useState<WorldDrawerId | null>(null);
+  const journalStoryRequest = useRef<string | undefined>(undefined);
   const escortStorage = useRef<string | undefined>(undefined);
   const [initialStorageCategory, setInitialStorageCategory] = useState<AccountStorageCategory>('cards');
   function openAccountStorageCategory(selectedStorageCategory: AccountStorageCategory = 'cards') {
@@ -715,6 +716,7 @@ export function App() {
     pendingStoryReturn.current = null;
     storyReadingBookmark.current = null;
     automaticPatternDraft.current = null;
+    journalStoryRequest.current = undefined;
     escortStorage.current = undefined;
   }
 
@@ -908,7 +910,10 @@ export function App() {
           <section class="card">
             <h2>{t('app.adventureMenu')}</h2>
             <nav class="field-menu-actions" aria-label={t('app.adventureMenu')}>
-              <button class="secondary" aria-haspopup="dialog" onClick={() => setDrawer(WORLD_DRAWER_ID.journal)}>{t("journal.title")}</button>
+              <button class="secondary" aria-haspopup="dialog" onClick={() => {
+                journalStoryRequest.current = undefined;
+                setDrawer(WORLD_DRAWER_ID.journal);
+              }}>{t("journal.title")}</button>
               <button class="secondary" aria-haspopup="dialog" onClick={() => {
                 // 대사를 넘기기 전에 필드 렌더러가 이전 장면을 관찰할 수 있어야 한다.
                 if(state.me.mode===FIELD_MODE && !state.battle){
@@ -1217,7 +1222,7 @@ export function App() {
             && !(drawer === WORLD_DRAWER_ID.nearby && (state.spectating || state.me.spectatorResult))
             && !(drawer === WORLD_DRAWER_ID.story && (fieldPlayback || loading))
             && (inWorld || menuPage || drawer === WORLD_DRAWER_ID.rewards) && <WorldDrawer
-            key={drawer === WORLD_DRAWER_ID.storyGrowth ? WORLD_DRAWER_ID.storyGrowth : undefined}
+            key={drawer === WORLD_DRAWER_ID.storyGrowth || drawer === WORLD_DRAWER_ID.story ? drawer : undefined}
             preventDismissal={drawer === WORLD_DRAWER_ID.story && !defeatId && lockStoryDrawer(state.me)}
             title={t(worldDrawerTitleKey(drawer,
               activeGaramStep?.sceneId === OPENING_SCENE_ID ||
@@ -1226,8 +1231,11 @@ export function App() {
             onClose={() => {
               const returnFromGrowth = drawer === WORLD_DRAWER_ID.storyGrowth && (isStoryBattlePreparation(state.me) || activeGaramStep?.fieldPractice);
               const returnFromCards = drawer === WORLD_DRAWER_ID.rewards && escortStorage.current && escortStorage.current === activeGaramStep?.requestId;
+              const returnFromJournal = drawer === WORLD_DRAWER_ID.journal && journalStoryRequest.current !== undefined
+                && journalStoryRequest.current === activeGaramStep?.requestId;
+              journalStoryRequest.current = undefined;
               escortStorage.current = undefined;
-              setDrawer(returnFromGrowth || returnFromCards ? WORLD_DRAWER_ID.story : null);
+              setDrawer(returnFromGrowth || returnFromCards || returnFromJournal ? WORLD_DRAWER_ID.story : null);
               setJournalDestinationOpen(false);
             }}>
             {drawer === WORLD_DRAWER_ID.snapshots && <PlayerSaveSlots key={JSON.stringify([state.me.id,state.generation,state.me.achievementSeasonId])} client={client} seasonId={state.me.achievementSeasonId}/>}
@@ -1264,7 +1272,10 @@ export function App() {
                   selectField(activeStoryDestination);
                 }
                 setDrawer(null);
-              }} openQuestJournal={() => setDrawer(WORLD_DRAWER_ID.journal)} currentPlayerData={state.me} currentFieldMap={state.map} actionsAreDisabled={disabled || !!walking || !!fieldPlayback}
+              }} openQuestJournal={() => {
+                journalStoryRequest.current = activeGaramStep?.requestId;
+                setDrawer(WORLD_DRAWER_ID.journal);
+              }} currentPlayerData={state.me} currentFieldMap={state.map} actionsAreDisabled={disabled || !!walking || !!fieldPlayback}
                 advanceStoryScene={async action => {
                   if ((action === STORY_TRAVEL_ACTION.arrive || isStoryReturnAction(action)) && state.me.storyPrologue?.destination) {
                     const target = state.me.storyPrologue.destination;
