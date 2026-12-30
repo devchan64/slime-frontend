@@ -1,3 +1,4 @@
+import {rememberFieldMonster, recallFieldMonster} from '../client/recentMonster';
 import {battleDisplayHealth} from '../game/battle/displayHealth';
 import {useBrokenLongsword} from './useBrokenLongsword';
 import {shouldCheckLongsword} from '../client/battleAttacks';
@@ -351,6 +352,9 @@ export function App() {
         recentHitNames.current = null;
         clearPlayerInputs();
       }
+      if (!stateRef.current || hasChangedPlayer) {
+        recentHitNames.current = recallFieldMonster(receivedGameState.me.id, receivedGameState.me.lastResult);
+      }
       // 이동 응답에 별도 중단 기록 없이 전투 상태가 바로 올 수 있다.
       if (walkingTarget.current && !stopWalking.current && shouldRestoreBattle && receivedGameState.battle) {
         interruptedTarget.current = {...walkingTarget.current, battleId:receivedGameState.battle.id,
@@ -370,6 +374,7 @@ export function App() {
       if (pendingBattleReport) {
         battleReportSceneSnapshot.current = pendingBattleReport.finalSceneSnapshot;
         const battle = pendingBattleReport.finalSceneSnapshot?.battle;
+        rememberFieldMonster(receivedGameState.me.id, battle, pendingBattleReport.latestBattleResult);
         const hit = pendingBattleReport.latestBattleResult.finalAction;
         recentHitNames.current = battle && hit ? {
           playerId: receivedGameState.me.id,
