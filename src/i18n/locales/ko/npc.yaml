@@ -11,6 +11,7 @@ completed: 완료
 accept: 의뢰 수령
 complete: 전달 내용 확인
 giverEntrance: "의뢰 수령은 {name}에게 · 출입구 ({column}, {row})"
+showGiver: "{name} 위치를 지도에서 보기"
 giverrequired: 수령 담당 NPC를 방문하세요.
 receiverrequired: 전달 담당 NPC를 방문하세요.
 prerequisiterequired: 선행 의뢰를 먼저 완료하세요.

@@ -33,7 +33,7 @@ export function BuildingFacilityNavigation({currentBuildingDefinition,gameSessio
   const sharedFacilityProperties={gameSessionClient,onShowGuild,currentFacilityIdentifier:currentFacilityIdentifier!,actionsAreDisabled,embeddedPanelEnabled:true};
   const currentServiceEntries:BuildingServiceEntry[]=(currentBuildingDefinition.npcs??[]).map(currentBuildingNpc=>({
     serviceIdentifier:`npc:${currentBuildingNpc.id}`,serviceLabel:translateBuildingText('npc.talk',{name:currentBuildingNpc.name}),serviceAvailable:true,
-    serviceContent:<NpcDialogue onShowGuild={currentBuildingDefinition.facilityKind === GUILD_FACILITY_KIND ? undefined : onShowGuild} gameSessionClient={gameSessionClient} currentNpcIdentifier={currentBuildingNpc.id} currentNpcName={currentBuildingNpc.name}
+    serviceContent:<NpcDialogue onShowGiver={onShowGuild} onShowGuild={currentBuildingDefinition.facilityKind === GUILD_FACILITY_KIND ? undefined : onShowGuild} gameSessionClient={gameSessionClient} currentNpcIdentifier={currentBuildingNpc.id} currentNpcName={currentBuildingNpc.name}
       actionsAreDisabled={actionsAreDisabled} currentPlayerVersion={currentPlayerVersion} embeddedPanelEnabled/>,
   }));
   const [reportPending,setReportPending] = useState(false);

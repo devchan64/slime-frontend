@@ -6,6 +6,7 @@ import {createPositionIdentity} from '../client/positionIdentity';
 import {useEffect,useRef,useState} from 'preact/hooks';
 import {canUseTimedEvents} from '../client/timedEvents';
 import type {Client} from '../client/api';
+import type {Position, State} from '../client/types';
 import {parseNpcDialogue,type NpcDialoguePage,type NpcQuestEntry} from '../client/npcDialogue';
 import {noticeText,type Notice} from '../client/notice';
 import {getLocale,useTranslation} from '../i18n';
@@ -36,8 +37,17 @@ export function questGiverEntrance(buildings: import('../client/types').CityBuil
   return {name, column: building.entrance.column, row: building.entrance.row};
 }
 
-export function NpcDialogue({gameSessionClient,currentNpcIdentifier,currentNpcName,actionsAreDisabled,currentPlayerVersion,currentQuestCategory='main',onShowGuild,embeddedPanelEnabled=false}:{
+// 현재 입구와 이미 표시된 시민권 발급처는 중복 선택하지 않는다.
+export function canPreviewGiver(entrance: Position, map: State['map'] | undefined, here?: Position, guild?: Position) {
+  return !!map?.safeTown && Number.isSafeInteger(entrance.column) && Number.isSafeInteger(entrance.row) &&
+    entrance.column >= 0 && entrance.column < map.columns && entrance.row >= 0 && entrance.row < map.rows &&
+    createPositionIdentity(entrance) !== createPositionIdentity(here) &&
+    createPositionIdentity(entrance) !== createPositionIdentity(guild);
+}
+
+export function NpcDialogue({gameSessionClient,currentNpcIdentifier,currentNpcName,actionsAreDisabled,currentPlayerVersion,currentQuestCategory='main',onShowGuild,onShowGiver,embeddedPanelEnabled=false}:{
   gameSessionClient:Client;currentNpcIdentifier:string;currentNpcName:string;actionsAreDisabled:boolean;currentPlayerVersion:number;currentQuestCategory?:'main'|'timed';embeddedPanelEnabled?:boolean;
+  onShowGiver?: (entrance: Position) => void;
   onShowGuild?: (entrance: import('../client/types').Position) => void;
 }){
   const {t:translateDialogueText,locale:currentDialogueLocale}=useTranslation();
@@ -181,6 +191,17 @@ export function NpcDialogue({gameSessionClient,currentNpcIdentifier,currentNpcNa
           return <p class="is-warning" key={reason}>{giver
             ? translateDialogueText('npc.giverEntrance', giver)
             : translateDialogueText(`npc.${reason.toLowerCase().replaceAll('_','')}`)}
+            {giver && onShowGiver && canPreviewGiver(giver, gameSessionClient.state?.map, gameSessionClient.state?.me.position,
+              onShowGuild && currentQuestEntry.blockedReasons.includes(CITIZENSHIP_REQUIRED)
+                ? localGuildEntrance(gameSessionClient.state?.map?.buildings) : undefined) &&
+              <button class="secondary compact"
+                disabled={actionsAreDisabled || dialogueRequestPending || currentDialoguePage?.playerVersion !== currentPlayerVersion}
+                onClick={() => {
+                  if (dialogueSessionMatches() && currentDialoguePage?.playerVersion === gameSessionClient.state?.me.version)
+                    onShowGiver({column:giver.column, row:giver.row});
+                }}>
+                {translateDialogueText('npc.showGiver', {name:giver.name})}
+              </button>}
             {guild && guildGuide.showCoordinates && <strong> {translateDialogueText('city.guideEntrance',{
               name:translateDialogueText('city.guild'),column:guild.column,row:guild.row,
             })}</strong>}
@@ -208,7 +229,7 @@ export function NpcDialogue({gameSessionClient,currentNpcIdentifier,currentNpcNa
         <button disabled={actionsAreDisabled||dialogueRequestPending} onClick={()=>void executeNpcQuest(pendingDeliveryEntry)}>{translateDialogueText('npc.deliveryConfirm')}</button>
         <button class="secondary" disabled={dialogueRequestPending} onClick={clearDeliveryConfirmation}>{translateDialogueText('npc.deliveryCancel')}</button>
       </section>}
-      {!selectedQuestEntry&&currentQuestCategory===QUEST_JOURNAL_CATEGORY.main&&canUseTimedEvents(gameSessionClient.state?.me)&&<NpcDialogue gameSessionClient={gameSessionClient} currentNpcIdentifier={currentNpcIdentifier} currentNpcName={currentNpcName} actionsAreDisabled={actionsAreDisabled||dialogueRequestPending} currentPlayerVersion={currentPlayerVersion} currentQuestCategory="timed" onShowGuild={onShowGuild}/>}
+      {!selectedQuestEntry&&currentQuestCategory===QUEST_JOURNAL_CATEGORY.main&&canUseTimedEvents(gameSessionClient.state?.me)&&<NpcDialogue gameSessionClient={gameSessionClient} currentNpcIdentifier={currentNpcIdentifier} currentNpcName={currentNpcName} actionsAreDisabled={actionsAreDisabled||dialogueRequestPending} currentPlayerVersion={currentPlayerVersion} currentQuestCategory="timed" onShowGiver={onShowGiver} onShowGuild={onShowGuild}/>}
     </div>}
   </section>;
 }

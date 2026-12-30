@@ -11,6 +11,7 @@ completed: Completed
 accept: Accept quest
 complete: Review delivery
 giverEntrance: "Accept from {name} at the entrance ({column}, {row})"
+showGiver: "Show {name} on the map"
 giverrequired: Visit the NPC who offers this quest.
 receiverrequired: Visit the delivery NPC.
 prerequisiterequired: Complete the prerequisite quest first.

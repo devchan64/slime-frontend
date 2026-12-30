@@ -5,7 +5,7 @@ const currentBuildResult=await build({entryPoints:['src/ui/NpcDialogue.tsx'],bun
  currentBuildContext.onResolve({filter:/^preact\/hooks$|^\.\.\/i18n$/},currentImportValue=>({path:currentImportValue.path,namespace:'npc-test'}));
  currentBuildContext.onLoad({filter:/.*/,namespace:'npc-test'},currentImportValue=>({loader:'js',contents:currentImportValue.path==='preact/hooks'?`export const useState=value=>globalThis.npcDeliveryHarness.useState(value);export const useRef=value=>globalThis.npcDeliveryHarness.useRef(value);export const useEffect=callback=>globalThis.npcDeliveryHarness.effects.push(callback);`:`export const getLocale=()=>'ko';export const useTranslation=()=>({locale:'ko',t:(key,values)=>values?key+JSON.stringify(values):key});`}));
 }}]});
-const {NpcDialogue,questGiverEntrance,citizenshipGuildGuidance}=await import(`data:text/javascript;base64,${Buffer.from(currentBuildResult.outputFiles[0].text).toString('base64')}`);
+const {NpcDialogue,canPreviewGiver,questGiverEntrance,citizenshipGuildGuidance}=await import(`data:text/javascript;base64,${Buffer.from(currentBuildResult.outputFiles[0].text).toString('base64')}`);
 function findDeliveryButton(currentNodeValue,currentButtonText){
  if(!currentNodeValue||typeof currentNodeValue!=='object')return null;
  if(currentNodeValue.type==='button'&&(currentNodeValue.props['aria-label']===currentButtonText||String(currentNodeValue.props.children).startsWith(currentButtonText)))return currentNodeValue;
@@ -68,4 +68,17 @@ test('표시된 납품 장소가 같은 길드일 때만 시민권 좌표를 생
  for(const other of [undefined,{...shown,kind:'market'},{...shown,row:13},{...shown,column:13}]){
    assert.deepEqual(citizenshipGuildGuidance([guild],other),{entrance:guild.entrance,showCoordinates:true});
  }
+});
+
+test('수령처는 현재 도시의 다른 입구만 선택하며 길드 안내와 같은 좌표는 반복하지 않는다',()=>{
+ const town={safeTown:true,columns:32,rows:32};
+ const shop={column:17,row:12};
+ const guild={column:12,row:12};
+ assert.equal(canPreviewGiver(shop,town,guild),true);
+ assert.equal(canPreviewGiver(shop,town,{...shop}),false);
+ assert.equal(canPreviewGiver(guild,town,shop,{...guild}),false);
+ assert.equal(canPreviewGiver(shop,{...town,safeTown:false},guild),false);
+ assert.equal(canPreviewGiver({...shop,column:32},town,guild),false);
+ assert.equal(canPreviewGiver({...shop,row:-1},town,guild),false);
+ assert.equal(canPreviewGiver(shop,undefined,guild),false);
 });
