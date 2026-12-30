@@ -5,7 +5,7 @@ const currentBuildResult=await build({entryPoints:['src/ui/NpcDialogue.tsx'],bun
  currentBuildContext.onResolve({filter:/^preact\/hooks$|^\.\.\/i18n$/},currentImportValue=>({path:currentImportValue.path,namespace:'npc-test'}));
  currentBuildContext.onLoad({filter:/.*/,namespace:'npc-test'},currentImportValue=>({loader:'js',contents:currentImportValue.path==='preact/hooks'?`export const useState=value=>globalThis.npcDeliveryHarness.useState(value);export const useRef=value=>globalThis.npcDeliveryHarness.useRef(value);export const useEffect=callback=>globalThis.npcDeliveryHarness.effects.push(callback);`:`export const getLocale=()=>'ko';export const useTranslation=()=>({locale:'ko',t:(key,values)=>values?key+JSON.stringify(values):key});`}));
 }}]});
-const {NpcDialogue}=await import(`data:text/javascript;base64,${Buffer.from(currentBuildResult.outputFiles[0].text).toString('base64')}`);
+const {NpcDialogue,questGiverEntrance}=await import(`data:text/javascript;base64,${Buffer.from(currentBuildResult.outputFiles[0].text).toString('base64')}`);
 function findDeliveryButton(currentNodeValue,currentButtonText){
  if(!currentNodeValue||typeof currentNodeValue!=='object')return null;
  if(currentNodeValue.type==='button'&&(currentNodeValue.props['aria-label']===currentButtonText||String(currentNodeValue.props.children).startsWith(currentButtonText)))return currentNodeValue;
@@ -40,4 +40,13 @@ for(const currentChangeKind of ['none','version','epoch','location'])test('전�
   assert.equal(currentPostedRequests.length,currentChangeKind==='none'?1:0);assert.equal(currentAcceptedCount,currentChangeKind==='none'?2:1);
   if(currentChangeKind==='none')assert.deepEqual(currentPostedRequests[0],{currentRequestPath:'/v1/game/main-events/first/complete',currentRequestBody:{npcId:'npc',expectedVersion:2}});
  }finally{globalThis.npcDeliveryHarness=previousTestHarness;}
+});
+
+test('수령 담당자가 현재 지도 한 장소에만 있을 때 전달처와 구별해 안내한다',()=>{
+ const guild={facilityId:'guild',npcs:[{id:'giver',name:'리네'}],entrance:{column:2,row:3}};
+ const market={facilityId:'market',npcs:[{id:'receiver',name:'모라'}],entrance:{column:4,row:5}};
+ assert.deepEqual(questGiverEntrance([market,guild],'giver'),{name:'리네',column:2,row:3});
+ assert.equal(questGiverEntrance([market],'giver'),undefined);
+ assert.equal(questGiverEntrance([guild,guild],'giver'),undefined);
+ assert.equal(questGiverEntrance(undefined,'giver'),undefined);
 });

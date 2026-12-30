@@ -12,6 +12,16 @@ import {QUEST_STATUS, QUEST_ACTION, QUEST_JOURNAL_CATEGORY} from '../client/ques
 import {FIELD_MODE} from '../client/travelContract';
 
 const NPC_QUEST_PAGE_SIZE=5;
+const GIVER_REQUIRED = 'GIVER_REQUIRED';
+
+export function questGiverEntrance(buildings: import('../client/types').CityBuilding[] | undefined, giverId: string) {
+  const matches = buildings?.filter(building => building.facilityId && building.npcs?.some(npc => npc.id === giverId));
+  if (matches?.length !== 1) return undefined;
+  const building = matches[0];
+  const name = building.npcs?.find(npc => npc.id === giverId)?.name;
+  if (!name) return undefined;
+  return {name, column: building.entrance.column, row: building.entrance.row};
+}
 
 export function NpcDialogue({gameSessionClient,currentNpcIdentifier,currentNpcName,actionsAreDisabled,currentPlayerVersion,currentQuestCategory='main',embeddedPanelEnabled=false}:{
   gameSessionClient:Client;currentNpcIdentifier:string;currentNpcName:string;actionsAreDisabled:boolean;currentPlayerVersion:number;currentQuestCategory?:'main'|'timed';embeddedPanelEnabled?:boolean}){
@@ -125,7 +135,14 @@ export function NpcDialogue({gameSessionClient,currentNpcIdentifier,currentNpcNa
         {currentQuestEntry.items.map(currentMaterialItem=><p key={currentMaterialItem.itemId}>{translateDialogueText('journal.material',{
           name:currentMaterialItem.nameTranslations[currentDialogueLocale],owned:currentMaterialItem.owned,required:currentMaterialItem.required})}</p>)}
         {currentQuestEntry.status!==QUEST_STATUS.expired&&<p>{translateDialogueText(questRewardKey(currentQuestEntry),{amount:currentQuestEntry.moneyP})}</p>}
-        {currentQuestEntry.blockedReasons.map(currentReasonCode=><p class="is-warning" key={currentReasonCode}>{translateDialogueText(`npc.${currentReasonCode.toLowerCase().replaceAll('_','')}`)}</p>)}
+        {currentQuestEntry.blockedReasons.map(reason => {
+          const giver = reason === GIVER_REQUIRED && 'giverNpcId' in currentQuestEntry
+            ? questGiverEntrance(gameSessionClient.state?.map?.buildings, currentQuestEntry.giverNpcId)
+            : undefined;
+          return <p class="is-warning" key={reason}>{giver
+            ? translateDialogueText('npc.giverEntrance', giver)
+            : translateDialogueText(`npc.${reason.toLowerCase().replaceAll('_','')}`)}</p>;
+        })}
         {currentQuestEntry.action&&<button class="compact" disabled={actionsAreDisabled||dialogueRequestPending||!currentQuestEntry.canExecute||currentDialoguePage?.playerVersion!==currentPlayerVersion}
           onClick={()=>currentQuestEntry.action===QUEST_ACTION.complete?selectDeliveryEntry(currentQuestEntry):void executeNpcQuest(currentQuestEntry)}>{translateDialogueText(`npc.${currentQuestEntry.action}`)}</button>}
       </div>)}
