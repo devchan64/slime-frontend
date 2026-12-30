@@ -216,3 +216,18 @@ trackingCost: "Remaining: {cost}"
 routeDestination: "Destination ({column}, {row})"
 routeLength: "{count} tiles"
 fixedRouteCost: "Cost: {cost} FP"
+tracks: Nearby traces
+tornGrass: Torn grass
+footprint: Footprint
+slimeTrace: Slime trail
+trackExpiry: Traces may expire early when replaced or when the creature disappears.
+trackTime: "{seconds}s left"
+trackQuick: "Quick track · {cost} FP"
+trackPrecise: "Detailed track · {cost} FP"
+habitatDirection: Habitat direction
+moveDirection: Travel direction
+trackAge: "Created {seconds}s ago"
+trackGroup: "Same species at the time · {count}"
+trackFresh: Fresh
+trackClear: Clear
+trackFaint: Faint

@@ -216,3 +216,18 @@ trackingCost: "남은 {cost}"
 routeDestination: "목적지 ({column}, {row})"
 routeLength: "경로 {count}칸"
 fixedRouteCost: "소모 {cost} FP"
+tracks: 주변 흔적
+tornGrass: 뜯긴 풀
+footprint: 발자국
+slimeTrace: 점액
+trackExpiry: 새 흔적이 생기거나 개체가 사라지면 일찍 만료될 수 있습니다.
+trackTime: "{seconds}초 남음"
+trackQuick: "빠른 추적 · {cost} FP"
+trackPrecise: "정밀 추적 · {cost} FP"
+habitatDirection: 서식 방향
+moveDirection: 이동 방향
+trackAge: "{seconds}초 전 생성"
+trackGroup: "당시 동종 {count}마리"
+trackFresh: 신선함
+trackClear: 선명함
+trackFaint: 희미함

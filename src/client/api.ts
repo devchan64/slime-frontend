@@ -613,6 +613,14 @@ export class Client {
       result = await this.request(path, payload);
     }
     assertCurrent();
+    // 추적 영수증은 재전송 때도 이전 위치를 포함하지 않는다. 현재 캐릭터의 상태만 다시 읽는다.
+    if (path === GAME_API_PATH.track) {
+      const latest: State = await this.request(GAME_STATE_PATH);
+      assertCurrent();
+      if (latest.me.id !== before.me.id || latest.generation !== before.generation)
+        throw new LocalizedError('network.sessionChanged');
+      result.state = latest;
+    }
     this.accept(result.state);
     return result;
   }

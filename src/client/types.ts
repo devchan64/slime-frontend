@@ -220,6 +220,8 @@ export type State = {
     cpSeasonal: number;
     achievementSeasonId?: string;
     openWorldOnly?: boolean;
+    nearbyTracks?: Array<{trackId:string; position:Position; traceKind:"slime"|"grass"|"footprint";
+      fixed:boolean; expiresAt:number; freshUntil:number; clearUntil:number; quickCost:number; preciseCost:number}>;
     worldSeason?: {
       startsAt:number; endsAt:number; policyVersion:number;
       battleHold?: {battleId:string; reason:string; since:number; checkedAt:number; retryAt:number;

@@ -1,3 +1,4 @@
+import {WorldTracks} from './WorldTracks';
 import {useRef} from 'preact/hooks';
 import { FieldDockIcon } from './FieldDockIcon';
 import {FIELD_TARGET_PREFIX, MONSTER_COOLDOWN_STATE, MONSTER_AVAILABLE_STATE, AGGRESSIVE_MONSTER_DISPOSITION} from '../client/fieldTarget';
@@ -356,6 +357,7 @@ export function FieldPanel({ state, selected, disabled, now, select, command, se
   const currentWaypointBuildings = state.map.buildings?.filter(currentCityBuilding => currentCityBuilding.facilityKind !== RESIDENTIAL_FACILITY_KIND) ?? [];
   const reservation = state.reservation;
   return <section class="card field-panel">
+    {state.me.openWorldOnly && !reservation && <WorldTracks key={state.me.id} state={state} now={now} disabled={disabled} command={command}/> }
     {reservation ? <div class="field-reservation" aria-label={t('field.preparation')}>
       <h3>{t('field.preparation')}</h3><p role="status">{t('field.readyProgress',{ready:reservation.ready.length,total:reservation.members.length,seconds:Math.max(0,Math.ceil(reservation.deadline-now))})}</p>
       <div class="actions"><button disabled={disabled || isHealthDepleted(state.me) || (state.me.fp !== undefined && state.me.fp < 0) || reservation.ready.includes(state.me.id)} onClick={() => command(GAME_API_PATH.readyEncounter, { reservationId: reservation.id })}>{reservation.ready.includes(state.me.id) ? t('field.waitingParty') : t('field.ready')}</button>
