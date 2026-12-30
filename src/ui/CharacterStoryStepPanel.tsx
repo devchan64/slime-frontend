@@ -165,6 +165,7 @@ const INSPECTION_SUMMARIES = [
   {scene:'CS-GARAM-SC0378', step:'test', target:'test', message:'journal.frameWidthFinding', resumeStory:true},
   {scene:'CS-GARAM-SC0378', step:'mark', target:'mark', message:'journal.frameDropoffFinding', resumeStory:true},
   {scene:'CS-GARAM-SC0379', step:'record', target:'record', message:'journal.highObservationRecord', resumeStory:true},
+  {scene:'CS-GARAM-SC0380', step:'width', target:'width', message:'journal.handoffFrameClearance', resumeStory:true},
   {scene:'CS-GARAM-SC0349', step:'check', target:'check', message:'journal.workRosterFinding', resumeStory:true},
   {scene:'CS-GARAM-SC0350', step:'floor', target:'floor', message:'journal.sharedStairFinding', resumeStory:true},
   {scene:'CS-GARAM-SC0348', step:'compare', target:'compare', message:'journal.attendanceConsentFinding', resumeStory:true},
