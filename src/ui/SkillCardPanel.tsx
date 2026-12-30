@@ -18,9 +18,10 @@ const DISSECTION_SKILL = 'monster_dissection';
 const CARD_REFRESH_FAILED = 'cards.refreshFailed';
 type PendingSkillCardCommand=PreparedSkillCardCommand & {epoch:number;payload:SkillCardRequestPayload};
 
-export function SkillCardPanel({gameSessionClient,currentFacilityIdentifier,actionsAreDisabled,onShowGuild}:{
+export function SkillCardPanel({gameSessionClient,currentFacilityIdentifier,actionsAreDisabled,onShowGuild,embeddedPanelEnabled}:{
  gameSessionClient:Client; currentFacilityIdentifier?:string; actionsAreDisabled:boolean;
  onShowGuild?: (entrance:Position) => void;
+ embeddedPanelEnabled?:boolean;
 }){
  const {t:translateCardText,locale:currentCardLocale}=useTranslation();
  const [currentCardInventory,setCurrentCardInventory]=useState<SkillCardInventoryResponse|null>(null);
@@ -133,8 +134,9 @@ export function SkillCardPanel({gameSessionClient,currentFacilityIdentifier,acti
  const literacy = currentPlayerState?.me.skills?.literacy ?? 0;
  const currentCardActionBlocked=currentPlayerState?.me.mode!==FIELD_MODE||!!currentPlayerState.me.battleId||!!currentPlayerState.battle||!!currentPlayerState.reservation;
  const currentActionsDisabled=!allowsCardMutationRequest()||currentRequestPending||currentUncertainRequest;
- return <section class="bag-panel" aria-label={translateCardText(currentFacilityIdentifier?'cards.shop':'cards.storage')}>
-  {currentFacilityIdentifier && <><h3>{translateCardText('cards.shop')}</h3><p>{translateCardText('cards.policy')}</p></>}
+ return <section class="bag-panel" aria-label={embeddedPanelEnabled ? undefined : translateCardText(currentFacilityIdentifier?'cards.shop':'cards.storage')}>
+  {currentFacilityIdentifier && <h3>{translateCardText('cards.shop')}</h3>}
+  {currentFacilityIdentifier && currentCardInventory?.catalog && <p>{translateCardText('cards.policy')}</p>}
   {currentCardActionBlocked&&<p>{translateCardText('cards.fieldRequired')}</p>}
   {!currentCardActionBlocked&&!currentRequestPending&&!!currentCardInventory&&actionsAreDisabled&&<p>{translateCardText('cards.waitForConnection')}</p>}
   <div class="card-inventory-tools">

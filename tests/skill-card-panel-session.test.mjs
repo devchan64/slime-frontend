@@ -86,7 +86,7 @@ async function mountCardShopPanel(t, storedCards) {
   };
   function render(onShowGuild) {
     cursor = 0;
-    return SkillCardPanel({gameSessionClient:client,onShowGuild, currentFacilityIdentifier:storedCards ? undefined : 'iseulon-bookshop', actionsAreDisabled:false});
+    return SkillCardPanel({gameSessionClient:client,onShowGuild, embeddedPanelEnabled:!storedCards, currentFacilityIdentifier:storedCards ? undefined : 'iseulon-bookshop', actionsAreDisabled:false});
   }
   render();
   mount();
@@ -202,6 +202,8 @@ test('서점 시민권 거절 시 이전 구매 목록을 지우고 현재 길�
  client.state.map.buildings=[guild];
  const selected=[];
  const view=()=>render(point=>selected.push(point));
+ assert.equal(view().props['aria-label'],undefined);
+ assert.match(JSON.stringify(view()),/cards\.policy/);
  assert.ok(findPanelButton(view(),'cards.buy'));
  const refresh=async code=>{
    client.request=async()=>{throw new ApiError(code,'notice',409);};
@@ -211,6 +213,8 @@ test('서점 시민권 거절 시 이전 구매 목록을 지우고 현재 길�
  await refresh('TRANSACTION_UNAVAILABLE');
  assert.equal(findPanelButton(view(),'city.showFacilityEntrance'),null);
  await refresh('BOOKSHOP_ACCESS_REQUIRED');
+ assert.doesNotMatch(JSON.stringify(view()),/cards\.policy/);
+ assert.match(JSON.stringify(view()),/cards\.shop/);
  assert.equal(findPanelButton(view(),'cards.buy'),null);
  const button=findPanelButton(view(),'city.showFacilityEntrance');
  assert.equal(button.props.disabled,false);
