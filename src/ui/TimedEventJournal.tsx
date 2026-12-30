@@ -1,3 +1,4 @@
+import {questMaterialKey} from './questReward';
 import {renderJournalRecords} from './journalRecords';
 import {useEffect,useRef,useState} from 'preact/hooks';
 import type {Client} from '../client/api';
@@ -42,7 +43,7 @@ export function TimedEventJournal({gameSessionClient,actionsAreDisabled,onShowDe
     <p>{translateTimedText('npc.destination',{city:currentQuestEntry.destination.cityNameTranslations[currentDisplayLocale],name:currentQuestEntry.destination.name})}</p>
     {currentQuestEntry.status===QUEST_STATUS.accepted&&onShowDestinationCity&&<button class="secondary compact" disabled={actionsAreDisabled||currentRequestBusy} onClick={()=>onShowDestinationCity(currentQuestEntry.destination.cityId)}>{translateTimedText('journal.showDestination')}</button>}
     <p>{translateTimedText('timedquests.deliverBefore',{time:new Date(currentQuestEntry.deliveryDeadline*1000).toLocaleString(currentDisplayLocale)})}</p>
-    {currentQuestEntry.items.map(currentItemEntry=><p key={currentItemEntry.itemId}>{currentQuestEntry.status===QUEST_STATUS.accepted && <strong>{translateTimedText(currentItemEntry.owned>=currentItemEntry.required?'journal.enoughItems':'journal.missingItems')} · </strong>}{translateTimedText('journal.material',{name:currentItemEntry.nameTranslations[currentDisplayLocale],owned:currentItemEntry.owned,required:currentItemEntry.required})}</p>)}
+    {currentQuestEntry.items.map(currentItemEntry=><p key={currentItemEntry.itemId}>{currentQuestEntry.status===QUEST_STATUS.accepted && <strong>{translateTimedText(currentItemEntry.owned>=currentItemEntry.required?'journal.enoughItems':'journal.missingItems')} · </strong>}{translateTimedText(questMaterialKey(currentQuestEntry.status),{name:currentItemEntry.nameTranslations[currentDisplayLocale],owned:currentItemEntry.owned,required:currentItemEntry.required})}</p>)}
     {currentQuestEntry.status!==QUEST_STATUS.expired&&<p>{translateTimedText(currentQuestEntry.status===QUEST_STATUS.completed?'journal.paid':'journal.reward',{amount:currentQuestEntry.moneyP})}</p>}
    </li>)}
    {currentJournalPage&&(currentJournalPage.nextOffset!=null||journalPageOffsetHistory.length>1)&&<nav class="record-page-navigation" aria-label={translateTimedText('timedquests.pagination')}>

@@ -1,5 +1,5 @@
 import {matchesPreference} from "../client/guildPreferences";
-import {questRewardKey} from './questReward';
+import {questMaterialKey,questRewardKey} from './questReward';
 import {parseTimedEventPage,validateTimedEventAction,type TimedEventPage,type TimedEventEntry, RANDOM_QUEST_TYPE} from '../client/timed-event-validation.mjs';
 import {createPositionIdentity} from '../client/positionIdentity';
 import {useEffect,useRef,useState} from 'preact/hooks';
@@ -132,7 +132,7 @@ export function NpcDialogue({gameSessionClient,currentNpcIdentifier,currentNpcNa
         {'deliveryDeadline' in currentQuestEntry&&<><p>{translateDialogueText(currentQuestEntry.acceptedAt===null?'timedquests.acceptBefore':'timedquests.deliverBefore',{time:new Date((currentQuestEntry.acceptedAt===null?currentQuestEntry.acceptanceEndsAt:currentQuestEntry.deliveryDeadline)*1000).toLocaleString(currentDialogueLocale)})}</p>{currentQuestEntry.acceptedAt===null&&<p>{currentQuestEntry.type===RANDOM_QUEST_TYPE?translateDialogueText('timedquests.randomDeadline'):translateDialogueText('timedquests.seasonDeadline',{time:new Date(currentQuestEntry.deliveryDeadline*1000).toLocaleString(currentDialogueLocale)})}</p>}</>}
         {currentQuestEntry.destination&&'cityNameTranslations' in currentQuestEntry.destination&&<p>{translateDialogueText('npc.destination',{city:currentQuestEntry.destination.cityNameTranslations[currentDialogueLocale],name:currentQuestEntry.destination.name})}</p>}
         {currentQuestEntry.destination&&'cityNameTranslations' in currentQuestEntry.destination&&currentQuestEntry.status!==QUEST_STATUS.completed&&currentQuestEntry.status!==QUEST_STATUS.expired&&<p>{translateDialogueText('npc.destinationCitizenship',{city:currentQuestEntry.destination.cityNameTranslations[currentDialogueLocale]})}</p>}
-        {currentQuestEntry.items.map(currentMaterialItem=><p key={currentMaterialItem.itemId}>{translateDialogueText('journal.material',{
+        {currentQuestEntry.items.map(currentMaterialItem=><p key={currentMaterialItem.itemId}>{translateDialogueText(questMaterialKey(currentQuestEntry.status),{
           name:currentMaterialItem.nameTranslations[currentDialogueLocale],owned:currentMaterialItem.owned,required:currentMaterialItem.required})}</p>)}
         {currentQuestEntry.status!==QUEST_STATUS.expired&&<p>{translateDialogueText(questRewardKey(currentQuestEntry),{amount:currentQuestEntry.moneyP})}</p>}
         {currentQuestEntry.blockedReasons.map(reason => {

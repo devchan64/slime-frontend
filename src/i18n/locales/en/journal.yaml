@@ -9,6 +9,7 @@ empty: No main quests have been accepted yet. Talk to a quest giver.
 accepted: In progress
 completed: Completed
 receiver: 'Deliver to: {name}'
+deliveredMaterial: '{name} · Delivered {required} · Currently held {owned}'
 material: '{name} · Owned {owned} / Required {required}'
 reward: 'Completion reward: {amount}P'
 paid: 'Reward received: {amount}P'

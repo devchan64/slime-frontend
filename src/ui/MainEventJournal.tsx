@@ -1,5 +1,5 @@
 import {detailedJournalPath} from '../client/player-record-paths.mjs';
-import {questRewardKey} from './questReward';
+import {questMaterialKey,questRewardKey} from './questReward';
 import {renderJournalRecords, renderStoryRecords} from './journalRecords';
 import {RefiningMissionPanel} from './RefiningMissionPanel';
 import {TimedEventJournal} from './TimedEventJournal';
@@ -84,7 +84,7 @@ export function MainEventJournal({playerStateVersion,gameSessionClient,actionsAr
       <p>{translateJournalText('journal.receiver',{name:currentJournalEntry.receiver.name})}</p>
       {currentJournalEntry.status===QUEST_STATUS.accepted&&onShowDestinationCity&&<button class="secondary compact" disabled={actionsAreDisabled} onClick={()=>onShowDestinationCity(currentJournalEntry.receiver.cityId)}>{translateJournalText('journal.showDestination')}</button>}
       {currentJournalEntry.items.map(currentMaterialItem=><p key={currentMaterialItem.itemId}>
-        {currentJournalEntry.status===QUEST_STATUS.accepted && <strong>{translateJournalText(currentMaterialItem.owned>=currentMaterialItem.required?'journal.enoughItems':'journal.missingItems')} · </strong>}{translateJournalText('journal.material',{name:currentMaterialItem.nameTranslations[currentJournalLocale],owned:currentMaterialItem.owned,required:currentMaterialItem.required})}
+        {currentJournalEntry.status===QUEST_STATUS.accepted && <strong>{translateJournalText(currentMaterialItem.owned>=currentMaterialItem.required?'journal.enoughItems':'journal.missingItems')} · </strong>}{translateJournalText(questMaterialKey(currentJournalEntry.status),{name:currentMaterialItem.nameTranslations[currentJournalLocale],owned:currentMaterialItem.owned,required:currentMaterialItem.required})}
       </p>)}
       <p>{translateJournalText(questRewardKey(currentJournalEntry),{amount:currentJournalEntry.moneyP})}</p>
       <small>{translateJournalText(currentJournalEntry.status===QUEST_STATUS.completed?'journal.finishedAt':'journal.startedAt',

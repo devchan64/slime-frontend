@@ -9,3 +9,7 @@ export function questRewardKey(entry: {status: string; eventId?: string; offerId
   }
   return entry.status === QUEST_STATUS.completed ? 'journal.paid' : 'journal.reward';
 }
+
+export function questMaterialKey(status: string) {
+  return status === QUEST_STATUS.completed ? 'journal.deliveredMaterial' : 'journal.material';
+}
