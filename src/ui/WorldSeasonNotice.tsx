@@ -5,7 +5,7 @@ const DAY = 86400;
 const SEOUL = 'Asia/Seoul';
 const formatters = new Map<Locale, Intl.DateTimeFormat>();
 
-function dateInSeoul(timestamp:number, locale:Locale) {
+export function dateInSeoul(timestamp:number, locale:Locale) {
   let formatter = formatters.get(locale);
   if (!formatter) {
     formatter = new Intl.DateTimeFormat(locale, {

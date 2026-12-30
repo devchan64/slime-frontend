@@ -99,3 +99,20 @@ test('시즌 일정과 종료 안내는 한국 시간 및 서버의 24시간 경
   assert.match(notice(-599),/자동 재시도.*BATTLE_RECORD_MISMATCH/);
   assert.match(notice(-600),/운영 확인.*BATTLE_RECORD_MISMATCH/);
 });
+
+test('길드 활동에서 정식 등급, 달성일, 주간 마감과 지급 여부를 구분한다', async () => {
+  const bundle = await build({entryPoints:['src/ui/WorldGuild.tsx'],bundle:true,write:false,
+    format:'esm',platform:'node',jsx:'automatic',jsxImportSource:'preact'});
+  const {WorldGuild} = await import('data:text/javascript;base64,' + Buffer.from(bundle.outputFiles[0].text).toString('base64'));
+  const path = 'src/i18n/locales/ko/guild.yaml';
+  const messages = parsePack(readFileSync(path,'utf8'),path);
+  const t = (key,values={})=>formatMessage(messages[key.slice('guild.'.length)],values);
+  const guild = {rankAt:30,points:30,nextAt:70,surveyDays:['2026-12-28','2026-12-29'],
+    remainingDays:0,weekEndsAt:1798988400,awards:[]};
+  const render = () => text(WorldGuild({guild,locale:'ko',t}));
+  assert.match(render(), /정식 · 누적 공적 30점.*40점.*2026-12-29.*1점 지급 완료.*주간 마감/);
+  guild.remainingDays = 1;
+  assert.match(render(), /조사가 필요한 날 · 1일/);
+  guild.weekEndsAt = null;
+  assert.doesNotMatch(render(), /주간 마감|조사가 필요한 날/);
+});

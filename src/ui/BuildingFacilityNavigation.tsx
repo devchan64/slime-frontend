@@ -9,6 +9,7 @@ import {NpcDialogue} from './NpcDialogue';
 import {PartyFormationPanel} from './PartyFormationPanel';
 import {GuildRecruitmentPanel} from './GuildRecruitmentPanel';
 import {CitizenshipPricePanel} from './CitizenshipPricePanel';
+import {WorldGuild} from './WorldGuild';
 import {GuildTradePanel} from './GuildTradePanel';
 import {FIRST_LESSON_SERVICE, FirstLesson, offersFirstLesson} from './FirstLesson';
 import {SkillCardPanel} from './SkillCardPanel';
@@ -16,12 +17,14 @@ import {WorkshopPanel} from './WorkshopPanel';
 import './buildingFacilityNavigation.css';
 import {RESIDENTIAL_FACILITY_KIND} from '../game/terrain/terrainContract';
 
+const GUILD_FACILITY = 'guild';
+const GUILD_ACTIVITY = 'guildActivity';
 const FORMATION_SERVICE = "formation";
 type BuildingServiceEntry={serviceIdentifier:string;serviceLabel:string;serviceContent:ComponentChildren;serviceAvailable:boolean};
 export function BuildingFacilityNavigation({currentBuildingDefinition,gameSessionClient,actionsAreDisabled,facilityInteractionAvailable,currentPlayerVersion}:{
   currentBuildingDefinition:CityBuilding;gameSessionClient:Client;actionsAreDisabled:boolean;facilityInteractionAvailable:boolean;currentPlayerVersion:number;
 }){
-  const {t:translateBuildingText}=useTranslation();
+  const {t:translateBuildingText,locale}=useTranslation();
   const [selectedServiceIdentifier,setSelectedServiceIdentifier]=useState('');
   const [visitedServiceIdentifiers,setVisitedServiceIdentifiers]=useState<string[]>([]);
   const currentFacilityIdentifier=currentBuildingDefinition.facilityId;
@@ -31,6 +34,13 @@ export function BuildingFacilityNavigation({currentBuildingDefinition,gameSessio
     serviceContent:<NpcDialogue gameSessionClient={gameSessionClient} currentNpcIdentifier={currentBuildingNpc.id} currentNpcName={currentBuildingNpc.name}
       actionsAreDisabled={actionsAreDisabled} currentPlayerVersion={currentPlayerVersion} embeddedPanelEnabled/>,
   }));
+  const guild = gameSessionClient.state?.me.worldGuild;
+  if (currentBuildingDefinition.facilityKind === GUILD_FACILITY && guild) {
+    currentServiceEntries.push({
+      serviceIdentifier:GUILD_ACTIVITY, serviceLabel:translateBuildingText('guild.activity'),
+      serviceAvailable:true, serviceContent:<WorldGuild guild={guild} locale={locale} t={translateBuildingText}/>,
+    });
+  }
   if (offersFirstLesson(gameSessionClient,currentFacilityIdentifier)) {
     currentServiceEntries.unshift({
       serviceIdentifier:FIRST_LESSON_SERVICE,

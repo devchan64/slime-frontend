@@ -31,3 +31,18 @@ register: 내 플레이어 후보 등록
 unregister: 내 플레이어 후보 해제
 registrationRefreshFailed: 등록 변경이 확정되었습니다. 상태 확인 버튼으로 최신 목록을 조회하세요.
 registrationUncertain: 변경 결과를 확인하지 못했습니다. 상태 확인 버튼으로 현재 파티 모집 등록 여부를 먼저 확인하세요.
+activity: 길드 활동
+progress: "{rank} · 누적 공적 {points}점"
+rankRegistered: 등록
+apprentice: 견습
+regular: 정식
+skilled: 숙련
+veteran: 베테랑
+toNext: "다음 등급까지 {points}점"
+weeklySurvey: 주간 조사
+surveyRule: 서로 다른 이틀에 정밀 추적을 하면 공적 1점을 받습니다. 이미 확인한 결과는 제외됩니다.
+days: "조사일 · {days}"
+remaining: "조사가 필요한 날 · {count}일"
+earned: 이번 주 공적 1점 지급 완료
+deadline: "주간 마감 · {time} (한국 시간)"
+history: 공적 내역
