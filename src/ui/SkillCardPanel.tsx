@@ -2,7 +2,9 @@ import { localizedSkill, ownedSkillDefinition } from "../client/skillText";
 import {ACCOUNT_CARDS_PATH, bookshopCardPaths} from '../client/account-inventory-paths.mjs';
 import {useEffect,useRef,useState} from 'preact/hooks';
 import type {Client} from '../client/api';
-import {isCommandOutcomeUncertain} from '../client/response';
+import {ApiError, BOOKSHOP_ACCESS_REQUIRED, isCommandOutcomeUncertain} from '../client/response';
+import {localGuildEntrance} from './cityFacilityServices';
+import type {Position} from '../client/types';
 import {captureFacilitySessionContext,matchesFacilitySessionContext} from '../client/facilitySessionContext';
 import {FIELD_MODE} from '../client/travelContract';
 import {
@@ -16,7 +18,10 @@ const DISSECTION_SKILL = 'monster_dissection';
 const CARD_REFRESH_FAILED = 'cards.refreshFailed';
 type PendingSkillCardCommand=PreparedSkillCardCommand & {epoch:number;payload:SkillCardRequestPayload};
 
-export function SkillCardPanel({gameSessionClient,currentFacilityIdentifier,actionsAreDisabled}:{gameSessionClient:Client;currentFacilityIdentifier?:string;actionsAreDisabled:boolean}){
+export function SkillCardPanel({gameSessionClient,currentFacilityIdentifier,actionsAreDisabled,onShowGuild}:{
+ gameSessionClient:Client; currentFacilityIdentifier?:string; actionsAreDisabled:boolean;
+ onShowGuild?: (entrance:Position) => void;
+}){
  const {t:translateCardText,locale:currentCardLocale}=useTranslation();
  const [currentCardInventory,setCurrentCardInventory]=useState<SkillCardInventoryResponse|null>(null);
  const [currentCardNotice,setCurrentCardNotice]=useState<Notice>('');
@@ -63,6 +68,9 @@ export function SkillCardPanel({gameSessionClient,currentFacilityIdentifier,acti
    }
   }catch(currentRequestError){
    if(matchesCardSessionContext()){
+    // 시민권이 만료된 경우 지난 조회의 구매 버튼을 남기지 않는다.
+    if (currentFacilityIdentifier && currentRequestError instanceof ApiError && currentRequestError.code === BOOKSHOP_ACCESS_REQUIRED)
+      setCurrentCardInventory(null);
     setCurrentCardNotice(confirmedCardChange.current ? {key:CARD_REFRESH_FAILED} : currentRequestError as Error);
    }
   }
@@ -111,6 +119,9 @@ export function SkillCardPanel({gameSessionClient,currentFacilityIdentifier,acti
  useEffect(()=>{currentActiveReference.current=true;void loadCurrentCardInventory();return()=>{currentActiveReference.current=false;};},[]);
  useEffect(()=>{if(currentSelectedCard)cancelButton.current?.focus();},[currentSelectedCard]);
  const currentPlayerState=gameSessionClient.state;
+ const guildEntrance = currentFacilityIdentifier && currentCardNotice instanceof ApiError &&
+   currentCardNotice.code === BOOKSHOP_ACCESS_REQUIRED && !currentUncertainRequest
+   ? localGuildEntrance(currentPlayerState?.map?.buildings) : undefined;
  const owner = currentPlayerState?.me;
  const learnedSkills = !currentFacilityIdentifier && currentCardInventory && owner
   ? Object.entries(owner.skills ?? {}).flatMap(([id, level]) => {
@@ -209,5 +220,11 @@ export function SkillCardPanel({gameSessionClient,currentFacilityIdentifier,acti
   {currentUncertainRequest&&<><p>{translateCardText('cards.uncertain')}</p><button disabled={currentRequestPending||!allowsCardMutationRequest()} onClick={()=>void executeCurrentCardRequest()}>{translateCardText('cards.retry')}</button></>}
   {currentRequestPending&&<p role="status">{translateCardText('cards.pending')}</p>}
   {currentCardNotice&&<p role="status">{noticeText(currentCardNotice,currentCardLocale,translateCardText)}</p>}
+  {guildEntrance && onShowGuild && <button type="button" class="secondary compact" disabled={currentActionsDisabled}
+   onClick={() => {
+    if (!currentPendingReference.current && allowsCardMutationRequest()) onShowGuild(guildEntrance);
+   }}>
+   {translateCardText('city.showFacilityEntrance',{name:translateCardText('city.guild')})}
+  </button>}
  </section>;
 }

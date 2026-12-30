@@ -21,7 +21,7 @@ const cityPriceMessages = {
   ko: "이 도시의 물가지수를 확인할 수 없어 거래가 중단됐습니다. 다음 집계(한국 시간 오전 4시) 이후 새로고침하세요. 문제가 계속되면 운영자에게 알려 주세요.",
   en: "Trading is paused because this city's price index is unavailable. Refresh after the next daily update at 04:00 KST. If the problem persists, contact the operator.",
 };
-const BOOKSHOP_ACCESS_REQUIRED = "BOOKSHOP_ACCESS_REQUIRED";
+export const BOOKSHOP_ACCESS_REQUIRED = "BOOKSHOP_ACCESS_REQUIRED";
 const bookshopAccessMessages = {
   ko: "스킬카드 목록을 보려면 이 도시의 시민권이 필요합니다. 현지 모험가 길드에서 발급받으세요.",
   en: "You need local citizenship to view skill cards. Visit this city's adventurers' guild to obtain it.",

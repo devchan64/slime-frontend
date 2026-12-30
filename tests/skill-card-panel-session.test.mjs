@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
-const currentModuleBuild=await build({entryPoints:['src/ui/SkillCardPanel.tsx'],bundle:true,write:false,format:'esm',platform:'node',jsx:'automatic',jsxImportSource:'preact',plugins:[{name:'skill-card-panel-hooks',setup(currentBuildContext){
+const currentModuleBuild=await build({stdin:{contents:"export {SkillCardPanel} from './src/ui/SkillCardPanel';export {ApiError} from './src/client/response';",resolveDir:process.cwd()},bundle:true,write:false,format:'esm',platform:'node',jsx:'automatic',jsxImportSource:'preact',plugins:[{name:'skill-card-panel-hooks',setup(currentBuildContext){
   currentBuildContext.onResolve({filter:/^preact\/hooks$|^\.\.\/i18n$/},currentImportValue=>({path:currentImportValue.path,namespace:'skill-card-panel-test'}));
   currentBuildContext.onLoad({filter:/.*/,namespace:'skill-card-panel-test'},currentImportValue=>({loader:'js',contents:currentImportValue.path==='preact/hooks'?`
     export const useState=value=>globalThis.skillCardPanelHarness.useState(value);
@@ -9,7 +9,7 @@ const currentModuleBuild=await build({entryPoints:['src/ui/SkillCardPanel.tsx'],
     export const useEffect=callback=>globalThis.skillCardPanelHarness.useEffect(callback);
   `:`export const useTranslation=()=>({t:key=>key,locale:'ko'});`}));
 }}]});
-const {SkillCardPanel}=await import(`data:text/javascript;base64,${Buffer.from(currentModuleBuild.outputFiles[0].text).toString('base64')}`);
+const {SkillCardPanel,ApiError}=await import(`data:text/javascript;base64,${Buffer.from(currentModuleBuild.outputFiles[0].text).toString('base64')}`);
 function findPanelButton(currentTreeNode,currentButtonLabel){
   if(!currentTreeNode||typeof currentTreeNode!=='object')return null;
   if(currentTreeNode.type==='button'&&currentTreeNode.props.children===currentButtonLabel)return currentTreeNode;
@@ -84,9 +84,9 @@ async function mountCardShopPanel(t, storedCards) {
       throw new TypeError('응답 유실');
     },
   };
-  function render() {
+  function render(onShowGuild) {
     cursor = 0;
-    return SkillCardPanel({gameSessionClient:client, currentFacilityIdentifier:storedCards ? undefined : 'iseulon-bookshop', actionsAreDisabled:false});
+    return SkillCardPanel({gameSessionClient:client,onShowGuild, currentFacilityIdentifier:storedCards ? undefined : 'iseulon-bookshop', actionsAreDisabled:false});
   }
   render();
   mount();
@@ -193,4 +193,34 @@ test('서점은 문해 부족 시 보관 구매를 허용하고 잔액 부족 �
   assert.ok(labels(render()).includes('cards.shortfall'));
   assert.equal(findPanelButton(render(),'cards.buy').props.disabled,true);
   assert.equal(requests.length,0);
+});
+
+test('서점 시민권 거절 시 이전 구매 목록을 지우고 현재 길드 입구만 선택한다',async t=>{
+ const {client,render,requests}=await mountCardShopPanel(t);
+ const entrance={column:12,row:12};
+ const guild={facilityKind:'guild',facilityId:'local',entrance};
+ client.state.map.buildings=[guild];
+ const selected=[];
+ const view=()=>render(point=>selected.push(point));
+ assert.ok(findPanelButton(view(),'cards.buy'));
+ const refresh=async code=>{
+   client.request=async()=>{throw new ApiError(code,'notice',409);};
+   findPanelButton(view(),'cards.refresh').props.onClick();
+   await new Promise(resolve=>setImmediate(resolve));
+ };
+ await refresh('TRANSACTION_UNAVAILABLE');
+ assert.equal(findPanelButton(view(),'city.showFacilityEntrance'),null);
+ await refresh('BOOKSHOP_ACCESS_REQUIRED');
+ assert.equal(findPanelButton(view(),'cards.buy'),null);
+ const button=findPanelButton(view(),'city.showFacilityEntrance');
+ assert.equal(button.props.disabled,false);
+ assert.deepEqual(selected,[]);
+ button.props.onClick();
+ assert.deepEqual(selected,[entrance]);
+ client.state.map.buildings=[guild,guild];
+ assert.equal(findPanelButton(view(),'city.showFacilityEntrance'),null);
+ client.state.epoch++;
+ button.props.onClick();
+ assert.equal(selected.length,1);
+ assert.deepEqual(requests,[]);
 });
