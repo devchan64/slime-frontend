@@ -30,7 +30,11 @@ function interceptorId({targetId, actualTargetId}: {targetId: string; actualTarg
   return actualTargetId !== targetId ? actualTargetId : undefined;
 }
 
+const STANCE_LABELS: Record<string, string> = {
+  neutral: 'battle.stanceNeutral', offense: 'battle.stanceOffense', defense: 'battle.stanceDefense',
+};
 const LABELS: Record<string, string> = {
+  STANCE: 'battle.stance',
   SKILL: "battle.skills", MOVE: "battle.move", ATTACK: "battle.attack", GUARD: "battle.guard", END_TURN: "battle.endTurn", WAIT: "battle.wait", SURRENDER: "battle.surrenderVote",
 };
 const same = (a: Position, b: Position | null) => !!b && a.column === b.column && a.row === b.row;
@@ -306,6 +310,8 @@ export function BattlePanel({ brokenLongsword, me, battle, actor, selected, disa
 
     let label = LABELS[event.action] ? t(LABELS[event.action]) : event.action;
     if (event.escortEffect) label = t(escortActionLabels[event.escortEffect]);
+    else if (event.action === BATTLE_ACTION_TYPE.stance && event.actionId && Object.hasOwn(STANCE_LABELS, event.actionId))
+      label = t(STANCE_LABELS[event.actionId]);
     else if (event.action === BATTLE_ACTION_TYPE.autoPlay) label = t(event.enabled ? 'battle.automaticEnabledLog' : 'battle.automaticDisabledLog');
     else if (event.action === BATTLE_ACTION_TYPE.attack && event.actionId === PRESERVE_STRIKE) label = t('battle.preserveStrike');
     else if (event.action === BATTLE_ACTION_TYPE.skill && event.actionId) label = longswordActionNames.get(event.actionId) ?? label;
@@ -392,6 +398,22 @@ export function BattlePanel({ brokenLongsword, me, battle, actor, selected, disa
     </div>
     </div>
     </div>
+    {own && battle.tactics.stance && battle.tactics.stanceCost !== undefined && <details class="battle-stance">
+      <summary>{t('battle.stance')} · {t(STANCE_LABELS[battle.tactics.stance])} · {t('battle.stanceCost', {cost:battle.tactics.stanceCost})}</summary>
+      {!battle.tactics.stanceOptions?.length && <p>{t('battle.stanceFirst')}</p>}
+      {battle.tactics.stanceOptions?.map(option => <div key={option.actionId} class="battle-stance-option">
+        <button class="secondary compact" disabled={disabled} onClick={() => {
+          setPendingMode(null);
+          setSelectedAttackId(null);
+          execute(BATTLE_ACTION_TYPE.stance, undefined, option.actionId);
+        }}>{t(STANCE_LABELS[option.actionId])} · {t('battle.stanceAfter', {ap:option.apAfter})}</button>
+        <span>{t('battle.stanceRates', {outgoing:option.outgoing, incoming:option.incoming})}</span>
+        {[{label:t('battle.basicAttack'), targets:option.attacks},
+          {label:t('battle.preserveStrike'), targets:option.preserveAttacks}].map(({label, targets}) =>
+          <span key={label}>{label} · {targets.length ? targets.map(entry =>
+            name(entry.actualTargetId ?? entry.targetId) + ' ' + formatDamageRange(entry)).join(', ') : t('battle.stanceUnavailable')}</span>)}
+      </div>)}
+    </details>}
     {showSwordHint && <p id="battle-sword-hint" class="battle-action-hint">{t('battle.swordAttackMenu')}</p>}
     {own && !!battle.tactics.pointCells?.length && <div class="skill-loadout-options">
       <span>{t('battle.pointHint')} · {battle.tactics.pointApCost} AP</span>
@@ -512,7 +534,7 @@ export function BattlePanel({ brokenLongsword, me, battle, actor, selected, disa
         <span>{u.side === BATTLE_UNIT_SIDE.ally ? t('battle.ally') : t('battle.enemy')} · {u.name}</span>
         {u.protectingId && <span>{t('battle.protecting',{name:name(u.protectingId)})}</span>}
         {u.protectedById && <span>{t('battle.protectedBy',{name:name(u.protectedById)})}</span>}
-        <span>{healthLabel(u)}{u.guard ? ` · ${t('battle.guard')}` : ""}</span>
+        <span>{healthLabel(u)}{u.stance && ` · ${t(STANCE_LABELS[u.stance])}`}{u.guard ? ` · ${t('battle.guard')}` : ""}</span>
       </button>)}
     </div>
     </section>

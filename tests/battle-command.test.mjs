@@ -31,3 +31,9 @@ test('검술의 두 번째 대상과 겨누기 칸만 좌표를 보내며 반응
     assert.equal(submittedSkillAction.endTurn, selectedActionId === 'longsword_turn_cut' ? false : undefined);
   }
 });
+
+test('태세 변경은 선택한 지도 좌표를 보내지 않고 턴을 유지한다', () => {
+  const battle = {id:'one', turnId:3, rulesVersion:'1.4.0'};
+  assert.deepEqual(buildBattleCommand(battle, {type:'STANCE', actionId:'defense', position:{column:1,row:0}}).action,
+    {battleId:'one', turnId:3, type:'STANCE', actionId:'defense', endTurn:false});
+});

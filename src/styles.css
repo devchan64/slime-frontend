@@ -2721,3 +2721,8 @@ label > input:is([type="checkbox"], [type="radio"]) { width: auto; min-height: 0
 .raw-protection section { border-top: 1px solid var(--border); padding: 10px 0; }
 .raw-protection .actions { flex-wrap: wrap; align-items: end; gap: 8px; }
 .raw-protection input { max-width: 8em; display: block; }
+
+.battle-stance { font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
+.battle-stance summary { cursor: pointer; padding: 6px 0; }
+.battle-stance-option { display: grid; gap: 3px; padding: 8px 0; border-top: 1px solid #57717b; }
+.battle-stance-option span { color: #c8dce1; }

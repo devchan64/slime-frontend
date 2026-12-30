@@ -24,7 +24,9 @@ export type CityBuilding = {sprite:{shadowGradientStart?:number;shadowLength?:nu
 export type Position = { column: number; row: number };
 export type SizeClass = "small" | "medium" | "large" | "huge";
 export type Appearance = { nameTranslations?: Record<"ko" | "en", string>; monsterTypeId?: string; monsterInstanceId?: string; sizeClass?: SizeClass; appearance?: "human" | "slime" | "beast" | "giant"; heightRatio?: number };
+export type BattleStance = 'neutral' | 'offense' | 'defense';
 export type Unit = Appearance & {
+  stance?: BattleStance;
   basicAttackAvailable?: boolean;
   npcRole?: 'guildNovice';
   storyOpponent?: boolean;
@@ -85,6 +87,12 @@ export type Battle = {
   chatRoomId?: string;
   field: Battlefield;
   tactics: {
+    stance?: BattleStance;
+    stanceCost?: number;
+    stanceOptions?: {
+      actionId: BattleStance; outgoing: number; incoming: number; apAfter: number;
+      attacks: Battle['tactics']['attacks']; preserveAttacks: Battle['tactics']['attacks'];
+    }[];
     preserveStrike?: {
       actionId: string; apCost: number; learned: boolean; usable: boolean; level: number;
       maximumTooLow: boolean; insufficientAp: boolean; preservation: 'normal' | 'intact';

@@ -22,7 +22,7 @@ export function buildBattleCommand(currentBattleState: Battle | null | undefined
     (actionId === ATTACK_SKILL_ID.longswordPoint || actionId === ATTACK_SKILL_ID.longswordDouble);
   const skillEndsTurn = type === BATTLE_ACTION_TYPE.skill && actionId && TURN_ENDING_SKILLS.includes(actionId);
   const keepCurrentTurn = !skillEndsTurn && currentBattleState?.rulesVersion === AP_BATTLE_VERSION &&
-    continuousBattleActions.some(actionTypeValue => actionTypeValue === type);
+    (type === BATTLE_ACTION_TYPE.stance || continuousBattleActions.some(actionTypeValue => actionTypeValue === type));
   return {action: {
     type,
     battleId: currentBattleState?.id,
