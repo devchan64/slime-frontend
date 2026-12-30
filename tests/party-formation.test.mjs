@@ -10,6 +10,10 @@ test('후보 응답의 도시·중복·정원을 검증한다',()=>{
  const currentPageFixture={cityId:'iseulon',playerVersion:1,serverTime:10,nextCursor:null,entries:[{playerId:'hero',name:'모험가',source:'USER',status:'AVAILABLE',cpEligible:true,remainingBorrowerSlots:3}]};
  assert.equal(parsePartyCandidatePage(currentPageFixture,'iseulon').entries.length,1);
  assert.equal(parsePartyCandidatePage({...currentPageFixture,nextCursor:'hero'},'iseulon').nextCursor,'hero');
+ const playerId='7e398740-4719-42af-b883-5a04aec26dec';
+ const worldPage={...currentPageFixture,nextCursor:playerId,entries:[{...currentPageFixture.entries[0],playerId}]};
+ assert.equal(parsePartyCandidatePage(worldPage,'iseulon').nextCursor,playerId);
+ assert.throws(()=>parsePartyCandidatePage({...worldPage,entries:[{...worldPage.entries[0],playerId:'hero-2'}],nextCursor:null},'iseulon'));
  for(const invalidCandidateCursor of ['','guild:novice','other','hero/2']){
    assert.throws(()=>parsePartyCandidatePage({...currentPageFixture,nextCursor:invalidCandidateCursor},'iseulon'));
  }

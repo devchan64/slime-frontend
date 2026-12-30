@@ -1,4 +1,4 @@
-const PARTY_PLAYER_PATTERN = /^[a-z0-9]{1,40}$/;
+const PARTY_PLAYER_PATTERN = /^(?:[a-z0-9]{1,40}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/;
 const PARTY_NOVICE_IDENTIFIER = 'guild:novice';
 export const PARTY_CANDIDATE_SOURCE = {guild:'GUILD', user:'USER'};
 export const PARTY_CANDIDATE_STATUS = {
