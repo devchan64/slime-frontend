@@ -89,6 +89,9 @@ const EXIT_ROUTE_INSPECTION = {
 } as const;
 const INSPECTION_SUMMARIES = [
   EXIT_ROUTE_INSPECTION,
+  {scene: 'CS-GARAM-SC0301', step: 'check', target: 'check', message: 'journal.repairHandoverFinding'},
+  {scene: 'CS-GARAM-SC0302', step: 'compare', target: 'compare', message: 'journal.ridgeMarkerFinding'},
+  {scene: 'CS-GARAM-SC0303', step: 'check', target: 'check', message: 'journal.custodyDeskFinding'},
   {scene: SAMPLE_CART_SCENE, step: 'ledge', target: 'ledge', message: 'journal.cartFootingFinding'},
   {scene: 'CS-GARAM-SC0224', step: 'handle', target: 'handle', message: 'journal.loadingDoorInspected'},
   {scene: 'CS-GARAM-SC0225', step: 'compare', target: 'compare', message: 'journal.handleComparisonFinding'},
