@@ -181,6 +181,7 @@ storyRetry: "재도전 경로 보기"
 storyLater: "나중에"
 depotKey: "밝은 화살표 칸을 누르거나 방향키로 이동 · ◆ 목적지 · 울타리·점선 칸 통행 불가"
 
+meetingNoteSummary: "다음 회합에 전할 두 가지를 적었습니다. 아직 동료를 기다리는 사람들이 있고, 여기서 멈추면 동료를 돌려보내겠다는 말을 들었습니다."
 garamWrapUp: "장면 마무리"
 garamNextScene: "다음 장면으로"
 garamFinishStory: "이야기 마치기"

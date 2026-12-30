@@ -99,6 +99,7 @@ const WRAP_UP_OBJECTIVES = new Map<string,string>([
   [SLOPE_SCENE, 'journal.agreeReturnPoint'],
   [CLEAR_CART_ROUTE.scene, CLEAR_CART_ROUTE.message],
 ]);
+const MEETING_NOTE_SCENE = 'CS-GARAM-SC0363';
 const FOREST_WATCH_SCENE = 'CS-GARAM-SC0312';
 const HIGH_LOOKOUT_SCENE = 'CS-GARAM-SC0314';
 const MULTI_INSPECTION_NOTES = [
@@ -538,6 +539,7 @@ export function CharacterStoryStepPanel({onReadLine, commandPending=false, count
         {frame.endingImage && <img class="story-ending-art" src={frame.endingImage} alt="" width="960" height="540"/>}
         <div class="garam-summary-body">
           <h4>{t('journal.garamWrapUp')}</h4>
+          {!step.objective && step.sceneId === MEETING_NOTE_SCENE && <p>{t('journal.meetingNoteSummary')}</p>}
           {step.objective && <dl>
             <dt>{t('journal.garamObjective')}</dt>
             <dd>{wrapUpObjective ? t(wrapUpObjective) : step.objective}</dd>

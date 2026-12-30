@@ -181,6 +181,7 @@ storyRetry: "Review retry route"
 storyLater: "Later"
 depotKey: "Tap a lit arrow or use arrow keys · ◆ Goal · Fences and dashed tiles block movement"
 
+meetingNoteSummary: "You noted two points for the next meeting. People are still waiting for their companions. They were told that stopping here would bring their companions back."
 garamWrapUp: "Scene wrap-up"
 garamNextScene: "Next scene"
 garamFinishStory: "Finish story"

@@ -789,6 +789,12 @@ test('공개 가람편의 현재 화면은 대사, 인물, 장면 삽화와 선�
     const closing=render({...interaction,sceneId,op:'complete'});
     assert.equal(findStoryNode(closing,node=>node.type==='dd').props.children,key);
   }
+  const meetingStep={status:'WAIT_EVENT',op:'complete',action:'CONFIRM',sceneId:'CS-GARAM-SC0363'};
+  const meetingSummary=render(meetingStep);
+  assert.match(JSON.stringify(meetingSummary),/journal.meetingNoteSummary/);
+  assert.equal(findStoryNode(meetingSummary,node=>node.type==='dd'),null);
+  assert.doesNotMatch(JSON.stringify(render({...meetingStep,objective:'새 목표'})),/journal.meetingNoteSummary/);
+  assert.doesNotMatch(JSON.stringify(render({...meetingStep,sceneId:'CS-GARAM-SC0364'})),/journal.meetingNoteSummary/);
   const completeScenePanel=render({status:'WAIT_EVENT',op:'complete',action:'CONFIRM',objective:'일행 합류'});
   assert.equal(completeScenePanel.props.primaryStoryAction.label,'journal.garamNextScene');
   const summary=findStoryNode(completeScenePanel,node=>node.props?.class==='garam-summary');
