@@ -121,7 +121,7 @@ restProgress: Resting · +{nextAmount} HP in {seconds}s · +{amount} HP/min
 townRecoveryProgress: Town recovery · +{nextAmount} HP in {seconds}s · +{amount} HP/min
 townRecoveryCompact: Auto · +{amount} HP · {seconds}s
 restHint: Turn off rest before moving. Partial minutes do not count toward recovery.
-stopRestToMove: Turn off the Rest switch below to move.
+stopRestToMove: Turn off Rest below to move. Outdoors, you recover HP for each full minute of rest.
 restCompactProgress: Resting · +{amount} HP · {seconds}s
 terrainFpCompact: "{base}–{max} FP · avg. {expected}"
 terrainFpHelp: "Movement stops if terrain costs reduce FP to zero or below."
