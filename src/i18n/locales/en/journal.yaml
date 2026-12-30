@@ -461,6 +461,7 @@ openFlankPath: "A structure blocks the way ahead, but the side path is open. The
 visibleLightLimit: "The light can be traced to a visible point. What lies beyond it is unknown."
 returnTeamStopSignal: "Check the people and their positions even if the password matches. Stop on Raon’s signal if no one is there to receive the returning group."
 evacuationClothRaised: "The agreed signal cloth is up at the lower entrance. The evacuation team is ready."
+convoyEscortPassword: "The guards exchanged the right password. Only the cart markings are visible from here. Check who is inside in person."
 workRosterFinding: "Jeff will check again this evening. The work roster lists only the tasks each person agreed to take on."
 sharedStairFinding: "Workers carrying goods up and those returning after delivery share the same stairs. Both edges of the third step are worn down."
 attendanceConsentFinding: "The signatures confirm attendance today. Each worker still needs to be asked whether they want to return tomorrow."
