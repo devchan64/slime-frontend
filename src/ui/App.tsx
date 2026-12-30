@@ -68,6 +68,8 @@ import { FieldMapHelp, FieldSelectionHelp } from "./FieldMapHelp";
 import { PlayerSettings } from "./PlayerSettings";
 import { PlayerSelectionCard } from "./PlayerSelectionCard";
 import { StartMenu } from "./StartMenu";
+import {CommunityWindow, COMMUNITY_PATH, COMMUNITY_ROUTE} from "./CommunityWindow";
+import {EXTERNAL_PROVIDERS, usesLocalCognito, type LoginAction} from "../client/cognitoLogin";
 import {observedStoryReturn} from "../game/storyDirector.mjs";
 import { type SceneDialogueHistory, StoryProloguePanel, isStoryBattlePreparation, requiresStoryAction, lockStoryDrawer, storyDefeatId, prepareStoryRetry } from "./StoryProloguePanel";
 import { WorldDrawer } from "./WorldDrawer";
@@ -201,6 +203,34 @@ export function App() {
   const [storyEntryGeneration, setStoryEntryGeneration] = useState<number | null>(null);
   const [worldGeneration, setWorldGeneration] = useState<number | null>(null);
   const [playerRoute, setPlayerRoute] = useState(location.hash);
+  const [communityOpen, setCommunityOpen] = useState(false);
+  const [showLoginHelp, setShowLoginHelp] = useState(false);
+  const welcomeExpiresAt = client.welcomeExpiresAt;
+  const signedInAtWelcome = !state && !!welcomeExpiresAt;
+  const startButton = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!signedInAtWelcome || busy) return;
+    const timer = setTimeout(() => {
+      if (client.welcomeExpiresAt !== welcomeExpiresAt || client.state) return;
+      client.disconnect();
+      setCommunityOpen(false);
+      setNeedsDevelopmentPlayer(false);
+      setStatus({key: "auth.requestExpired"});
+    }, Math.max(0, welcomeExpiresAt - Date.now()));
+    return () => clearTimeout(timer);
+  }, [signedInAtWelcome, welcomeExpiresAt, busy]);
+  useEffect(() => {
+    if (signedInAtWelcome && !loginProgress.pending) startButton.current?.focus();
+  }, [signedInAtWelcome, loginProgress.pending]);
+  useEffect(() => {
+    if (state?.battle || state?.me.battleId || battleReport || requiresSessionLogin || (!state && !signedInAtWelcome))
+      setCommunityOpen(false);
+  }, [state?.battle?.id, state?.me.battleId, battleReport, requiresSessionLogin, state?.generation, signedInAtWelcome]);
+  useEffect(() => {
+    if (playerRoute !== COMMUNITY_ROUTE || state || location.pathname === AUTH_CALLBACK) return;
+    if (signedInAtWelcome) setCommunityOpen(true);
+    else location.replace(COMMUNITY_PATH);
+  }, [playerRoute, state, signedInAtWelcome]);
   // 설정에서 선택 카드로 돌아가는 한 번의 이동에만 적용한다.
   const returningPlayerGeneration = useRef<number | null>(null);
   useLayoutEffect(() => {
@@ -348,8 +378,8 @@ export function App() {
     if (!usesDevelopmentAccounts && location.pathname === AUTH_CALLBACK) {
       void run(() => loginProgress.prepareSession(async () => {
         const currentAuthorizationRequest = consumeCognitoCallback();
-        navigatePlayerPage(PLAYER_PAGE_HASH.players);
-        setNeedsDevelopmentPlayer(await client.loginWithCognito(currentAuthorizationRequest) === LOGIN_REQUIRES_CREATION);
+        setPlayerRoute(location.hash);
+        await client.authenticateWithCognito(currentAuthorizationRequest);
       }));
     }
   }, []);
@@ -855,6 +885,8 @@ export function App() {
 
   function clearSessionView() {
     clearPlayerInputs();
+    setShowLoginHelp(false);
+    setCommunityOpen(false);
     stateRef.current = null;
     battleReportSceneSnapshot.current = null;
     setBattleReport(null);
@@ -879,7 +911,21 @@ export function App() {
     setStatus({key: "app.loggedOut"});
   }
 
-  function openAccountPage(action: typeof COGNITO_LOGIN_PROMPT | typeof COGNITO_SIGNUP_PROMPT) {
+  function startGame() {
+    if (!signedInAtWelcome) {
+      setShowLoginHelp(true);
+      setStatus("");
+      return;
+    }
+    void run(() => loginProgress.prepareSession(async () => {
+      setStatus("");
+      const result = await client.startAuthenticatedGame();
+      if (result === LOGIN_REQUIRES_CREATION) setNeedsDevelopmentPlayer(true);
+      else if (result) navigatePlayerPage(PLAYER_PAGE_HASH.players);
+    }));
+  }
+
+  function openAccountPage(action: LoginAction) {
     void run(() => loginProgress.redirect(() => startCognitoLogin(action, locale)));
   }
 
@@ -893,7 +939,7 @@ export function App() {
     client.state = null;
     clearSessionView();
     setStatus({key: "app.sessionRelogin"});
-    if (!usesDevelopmentAccounts) openAccountPage(COGNITO_LOGIN_PROMPT);
+    if (usesLocalCognito) openAccountPage(COGNITO_LOGIN_PROMPT);
   }
 
   const sessionRecoveryButton = <button class="subtle" disabled={busy} onClick={recoverPlayerSession}>
@@ -902,7 +948,7 @@ export function App() {
   if (loginProgress.pending) return (
     <main class="location-loading">
       <section class="loading-card login-progress" role="status" aria-live="polite">
-        <h1>{t(loginProgress.redirecting ? 'auth.openingAccount' : 'auth.preparingGame')}</h1>
+        <h1>{t(loginProgress.redirecting ? 'auth.openingAccount' : signedInAtWelcome || state ? 'auth.preparingGame' : 'auth.signingIn')}</h1>
         <p>{t('auth.busy')}</p>
         <progress aria-label={t('auth.busy')} />
       </section>
@@ -918,6 +964,9 @@ export function App() {
       </div>;
   return (
     <div class={`app-shell ${!state ? "login-shell" : inWorld ? "world-shell" : ""}`}>
+      {communityOpen && (state || signedInAtWelcome) && !battle && !battleReport && !state?.me.battleId &&
+        <CommunityWindow key={state?.generation} close={()=>setCommunityOpen(false)}
+          token={client.communityAccessToken}/>}
       {loading && !battleReport && <div class="location-loading" role="dialog" aria-modal="true" aria-label={t('app.loadingRegion')}>
         <section class="loading-card" aria-live="polite">
           <h2>{renderFailed ? t('app.loadingFailed') : t('app.loading')}</h2>
@@ -956,7 +1005,7 @@ export function App() {
           {state ? (connected ? t('common.connected') : t('common.connecting')) : t('common.start')}
         </div>
         {state && !connected && !loading && sessionRecoveryButton}
-        {state && (
+        {(state || signedInAtWelcome) && (
           <button
             class="subtle"
             disabled={busy}
@@ -977,47 +1026,71 @@ export function App() {
             </div>
           </section>
           <section class="card auth" aria-labelledby="login-title">
-            <h2 id="login-title">{t('auth.welcome')}</h2>
-            {usesDevelopmentAccounts || needsDevelopmentPlayer ? <form class="welcome-actions" aria-busy={busy} onSubmit={currentLoginEvent => {
-              currentLoginEvent.preventDefault();
-              const currentLoginForm = currentLoginEvent.currentTarget;
-              if (busy) return;
-              const currentLoginFields = new FormData(currentLoginForm);
-              currentLoginForm.reset();
-              void run(() => loginProgress.prepareSession(async () => {
-                setStatus("");
-                const currentLoginResult = needsDevelopmentPlayer
-                  ? await client.createDevelopmentPlayer(String(currentLoginFields.get("nickname")).trim())
-                  : await client.loginDevelopmentAccount(String(currentLoginFields.get("username")).trim(),
-                      String(currentLoginFields.get("password")));
-                if (currentLoginResult === LOGIN_REQUIRES_CREATION) setNeedsDevelopmentPlayer(true);
-                else if (currentLoginResult) {
-                  setNeedsDevelopmentPlayer(false);
-                  if (needsDevelopmentPlayer && client.state) openRestartedStory(client.state.generation);
-                  else navigatePlayerPage(PLAYER_PAGE_HASH.players);
-                }
-              }));
-            }}>
-              {needsDevelopmentPlayer ? <>
-                <h3>{t("player.garamStory")}</h3>
-                <label>{t("auth.firstNickname")}<input name="nickname" autoComplete="nickname" required pattern={String.raw`.*\S.*`} maxLength={20} disabled={busy} /></label>
-                <button disabled={busy}>{t("app.playerCreate")}</button>
-                <button type="button" class="secondary" disabled={busy} onClick={() => {
-                  client.disconnect(); setNeedsDevelopmentPlayer(false); setStatus("");
-                }}>{t("auth.backToLogin")}</button>
-              </> : <>
-                <p class="welcome-subtitle">{t("auth.localAccount")}</p>
-                <label>{t("auth.username")}<input name="username" autoComplete="username" required maxLength={80} disabled={busy} /></label>
-                <label>{t("auth.password")}<input name="password" type="password" autoComplete="current-password" required maxLength={256} disabled={busy} /></label>
-                <button disabled={busy}>{t("auth.login")}</button>
-              </>}
-            </form> : <>
-            <p class="welcome-subtitle">{t('auth.subtitle')}</p>
-            <div class="welcome-actions" aria-busy={busy}>
-              <button disabled={busy} onClick={() => openAccountPage(COGNITO_LOGIN_PROMPT)}>{t('auth.login')}</button>
-              <button class="secondary" disabled={busy} onClick={() => openAccountPage(COGNITO_SIGNUP_PROMPT)}>{t('auth.register')}</button>
-            </div>
+            <h2 id="login-title">{t(signedInAtWelcome ? "auth.signedIn" : "auth.welcome")}</h2>
+            {!needsDevelopmentPlayer && <>
+              <p class="welcome-subtitle">{t(signedInAtWelcome ? "auth.chooseActivity" : "auth.communityHint")}</p>
+              <div class="welcome-actions">
+                <button type="button" ref={startButton} disabled={busy} onClick={startGame}>
+                  {t("auth.startGame")}
+                </button>
+                <button type="button" class="secondary" disabled={busy}
+                  aria-haspopup={signedInAtWelcome ? "dialog" : undefined}
+                  onClick={() => signedInAtWelcome ? setCommunityOpen(true) : location.assign(COMMUNITY_PATH)}>
+                  {t("auth.community")}
+                </button>
+              </div>
             </>}
+            {!signedInAtWelcome && showLoginHelp &&
+              <p class="welcome-guidance" role="status">{t("auth.loginFirst")}</p>}
+            {(needsDevelopmentPlayer || (!signedInAtWelcome && usesDevelopmentAccounts)) ? (
+              <form class="welcome-actions" aria-busy={busy} onSubmit={event => {
+                event.preventDefault();
+                if (busy) return;
+                const fields = new FormData(event.currentTarget);
+                event.currentTarget.reset();
+                void run(() => loginProgress.prepareSession(async () => {
+                  setStatus("");
+                  if (!needsDevelopmentPlayer) {
+                    await client.authenticateDevelopmentAccount(String(fields.get("username")).trim(), String(fields.get("password")));
+                    return;
+                  }
+                  const created = await client.createDevelopmentPlayer(String(fields.get("nickname")).trim());
+                  if (created && client.state) {
+                    setNeedsDevelopmentPlayer(false);
+                    openRestartedStory(client.state.generation);
+                  }
+                }));
+              }}>
+                {needsDevelopmentPlayer ? <>
+                  <h3>{t("player.garamStory")}</h3>
+                  <label>{t("auth.firstNickname")}<input name="nickname" autoComplete="nickname" required pattern={String.raw`.*\S.*`} maxLength={20} disabled={busy} /></label>
+                  <button disabled={busy}>{t("app.playerCreate")}</button>
+                  <button type="button" class="secondary" disabled={busy} onClick={() => setNeedsDevelopmentPlayer(false)}>
+                    {t("auth.backToStart")}
+                  </button>
+                </> : <>
+                  <p class="welcome-subtitle">{t("auth.localAccount")}</p>
+                  <label>{t("auth.username")}<input name="username" autoComplete="username" required maxLength={80} disabled={busy} /></label>
+                  <label>{t("auth.password")}<input name="password" type="password" autoComplete="current-password" required maxLength={256} disabled={busy} /></label>
+                  <button disabled={busy}>{t("auth.login")}</button>
+                </>}
+              </form>
+            ) : !signedInAtWelcome && (
+              <div class="welcome-actions" aria-busy={busy}>
+                {usesLocalCognito ? <>
+                  <button class="secondary" disabled={busy} onClick={() => openAccountPage(COGNITO_LOGIN_PROMPT)}>{t("auth.login")}</button>
+                  <button class="subtle" disabled={busy} onClick={() => openAccountPage(COGNITO_SIGNUP_PROMPT)}>{t("auth.register")}</button>
+                </> : <>
+                  <button class="secondary" disabled={busy} aria-expanded={showLoginHelp}
+                    onClick={() => setShowLoginHelp(!showLoginHelp)}>{t("auth.login")}</button>
+                  {showLoginHelp && <>
+                    <p class="welcome-subtitle">{t("auth.externalHint")}</p>
+                    {EXTERNAL_PROVIDERS.map(provider =>
+                      <button key={provider} disabled={busy} onClick={() => openAccountPage(provider)}>{t(`auth.provider${provider}`)}</button>)}
+                  </>}
+                </>}
+              </div>
+            )}
             <p class="welcome-status" role="status" aria-live="polite">{busy ? t('auth.busy') : status}</p>
           </section>
         </main>
@@ -1032,6 +1105,7 @@ export function App() {
             {state.me.lastPartyDisband?.reason === PARTY_LEADER_OFFLINE && <p role="status">{t("terms.partyDisbandNotice")}</p>}
             {achievementsBlockedByRest && <p role="status">{t('achievements.stopRestToOpen')}</p>}
             <nav class="field-menu-actions" aria-label={t('app.gameMenu')}>
+              <button class="secondary" aria-haspopup="dialog" onClick={()=>setCommunityOpen(true)}>{t("auth.community")}</button>
               <button class="secondary" aria-haspopup="dialog" onClick={() => setDrawer(WORLD_DRAWER_ID.player)}>{t("player.identity")}</button>
               <button class="secondary" aria-haspopup="dialog" onClick={() => {setSelectedBagEquipment(null);setDrawer(WORLD_DRAWER_ID.bag);}}>{t("app.bag")}</button>
               <button class="secondary" aria-haspopup="dialog" onClick={() => openAccountStorageCategory()}>{t("rewards.title")}</button>
@@ -1129,7 +1203,7 @@ export function App() {
           </section>
         </main>
       ) : !inWorld ? (
-        <StartMenu resumePlayerSelection={returningPlayerGeneration.current === state.generation} client={client} me={state.me} disabled={disabled} settings={<>
+        <StartMenu openCommunity={()=>setCommunityOpen(true)} resumePlayerSelection={returningPlayerGeneration.current === state.generation} client={client} me={state.me} disabled={disabled} settings={<>
           <MapMusicSettingsControl currentMusicController={currentMusicController}/>
           <BattleActionSettings/>
         </>}>

@@ -32,6 +32,7 @@ function StoryPortrait({story}: {story: keyof typeof PORTRAITS}) {
 }
 
 type Props = {
+  openCommunity: () => void;
   resumePlayerSelection?: boolean;
   client: Client;
   me: State['me'];
@@ -46,7 +47,7 @@ function isGaram(me: State['me']) {
     (me.achievementSeasonId === undefined || me.achievementSeasonId === INITIAL_STORY_SEASON);
 }
 
-export function StartMenu({client, me, disabled, settings, children, resumePlayerSelection}: Props) {
+export function StartMenu({client, me, disabled, settings, children, resumePlayerSelection, openCommunity}: Props) {
   const {t} = useTranslation();
   const [page, setPage] = useState<typeof PAGE[keyof typeof PAGE]>(resumePlayerSelection ? PAGE.player : PAGE.home);
   const [switching, setSwitching] = useState(false);
@@ -140,6 +141,7 @@ export function StartMenu({client, me, disabled, settings, children, resumePlaye
         <button autoFocus onClick={() => setPage(PAGE.stories)}>{t('app.startStories')}</button>
         <button class="secondary" disabled>{t('app.startWorld')} {lock()}</button>
         <button class="secondary" onClick={() => setPage(PAGE.settings)}>{t('app.startSettings')}</button>
+        <button class="secondary" aria-haspopup="dialog" onClick={openCommunity}>{t("auth.community")}</button>
       </> : <>
         {page === PAGE.settings ? <>
           <h1>{t('app.gameSettings')}</h1>

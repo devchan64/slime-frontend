@@ -109,6 +109,8 @@ const RECONNECT_MAX_MS = 5000;
 const STREAM_PROGRESS_WAIT_MS = 5000;
 const ACK_BATCH_MS = 250;
 const REQUEST_TIMEOUT_MS = 30000;
+type CognitoExchange = {code: string; code_verifier: string};
+type AccountGrant = Omit<Tokens, "user_id"> & {user_id?: string};
 type StreamMark = Pick<State, "generation" | "epoch" | "cursor">;
 
 
@@ -245,13 +247,39 @@ export class Client {
   // 최초 캐릭터가 없는 동안에는 소켓이나 게임 요청에 토큰을 노출하지 않는다.
   private pendingDevelopmentLogin: Tokens | null = null;
 
-  async loginDevelopmentAccount(loginAccountName: string, loginAccountPassword: string) {
+  // 로그인 완료 후에는 메모리에만 유지한다. 게임 시작 전에는 소켓·복구·게임 상태 조회에 쓰지 않는다.
+  private welcomeAccount: {grant: AccountGrant; expiresAt: number} | null = null;
+
+  get welcomeExpiresAt() {
+    return this.welcomeAccount?.expiresAt ?? 0;
+  }
+
+  get communityAccessToken() {
+    if (usesDevelopmentAccounts || usesLocalCognito) return undefined;
+    return this.tokens?.access_token ?? this.welcomeAccount?.grant.access_token;
+  }
+
+  private rememberAccount(grant: AccountGrant, revision: number) {
+    if (revision !== this.sessionRevision) return false;
+    if (!grant.access_token || !Number.isFinite(grant.expires_in) || grant.expires_in <= 0)
+      throw new LocalizedError("auth.invalidAccountSession");
+    this.welcomeAccount = {grant, expiresAt: Date.now() + grant.expires_in * 1000};
+    return true;
+  }
+
+  async authenticateDevelopmentAccount(loginAccountName: string, loginAccountPassword: string) {
     requireLocalAccountOrigin();
     if (!usesDevelopmentAccounts) throw new LocalizedError("auth.localOriginRequired");
     const currentLoginRevision = this.beginLoginAttempt();
     const currentLoginGrant = await this.request(GAME_API_PATH.communityLogin,
       {login_name: loginAccountName, password: loginAccountPassword}, "POST");
-    return this.acceptDevelopmentGrant(currentLoginGrant, currentLoginRevision);
+    if (!currentLoginGrant.user_id) throw new LocalizedError("auth.invalidAccountSession");
+    return this.rememberAccount({...currentLoginGrant, refresh_token: ""}, currentLoginRevision);
+  }
+
+  async loginDevelopmentAccount(loginAccountName: string, loginAccountPassword: string) {
+    if (!await this.authenticateDevelopmentAccount(loginAccountName, loginAccountPassword)) return false;
+    return this.startAuthenticatedGame();
   }
 
   private beginLoginAttempt(): number {
@@ -264,6 +292,7 @@ export class Client {
   // 호출자가 응답 세대와 플레이어를 확인한 뒤에만 상태를 공개하고 실시간 연결을 시작한다.
   private async activatePlayerSession(verifiedPlayerTokens: Tokens, verifiedGameState: State) {
     this.acceptServerTimestamp(verifiedGameState);
+    this.welcomeAccount = null;
     this.tokens = verifiedPlayerTokens;
     this.state = verifiedGameState;
     this.onState(verifiedGameState);
@@ -317,16 +346,41 @@ export class Client {
     return currentLoginRevision === this.sessionRevision;
   }
 
-  async loginWithCognito(currentCodeExchange: {code: string, code_verifier: string}): Promise<boolean | "create"> {
+  async authenticateWithCognito(exchange: CognitoExchange) {
     const revision = this.beginLoginAttempt();
     try {
       if (usesLocalCognito) requireLocalAccountOrigin();
-      const tokens=await requestCognitoTokens(currentProviderDomain, currentClientIdentifier,
-        {grant_type:"authorization_code",redirect_uri:location.origin+AUTH_CALLBACK,...currentCodeExchange});
-      if (revision!==this.sessionRevision) return false;
-      if (usesLocalCognito) {
-        const currentLoginGrant = await this.request(LOCAL_SESSION_PATH, {}, "POST", tokens.access_token);
-        return this.acceptDevelopmentGrant(currentLoginGrant, revision, tokens.refresh_token);
+      const grant = await requestCognitoTokens(currentProviderDomain, currentClientIdentifier,
+        {grant_type:"authorization_code", redirect_uri:location.origin + AUTH_CALLBACK, ...exchange});
+      return this.rememberAccount(grant, revision);
+    } catch (error) {
+      if (revision !== this.sessionRevision) return false;
+      throw error;
+    }
+  }
+
+  // 게임 진입까지 요청한 기존 클라이언트 호출을 유지한다. 시작 화면은 두 단계를 따로 호출한다.
+  async loginWithCognito(exchange: CognitoExchange): Promise<boolean | "create"> {
+    if (!await this.authenticateWithCognito(exchange)) return false;
+    return this.startAuthenticatedGame();
+  }
+
+  async startAuthenticatedGame(): Promise<boolean | "create"> {
+    const account = this.welcomeAccount;
+    const revision = this.sessionRevision;
+    const remaining = Math.floor((this.welcomeExpiresAt - Date.now()) / 1000);
+    if (!account || remaining <= 0) throw new LocalizedError("auth.requestExpired");
+    const tokens = {...account.grant, expires_in: remaining};
+    try {
+      if (usesLocalCognito || usesDevelopmentAccounts) {
+        requireLocalAccountOrigin();
+        // 로컬 인증권은 한 번만 교환한다. 프로필 조회만 실패하면 교환한 세션으로 재시도한다.
+        if (!tokens.user_id) {
+          const session = await this.request(LOCAL_SESSION_PATH, {}, "POST", tokens.access_token);
+          if (!this.rememberAccount({...session, refresh_token: tokens.refresh_token}, revision)) return false;
+          return await this.acceptDevelopmentGrant(session, revision, tokens.refresh_token);
+        }
+        return await this.acceptDevelopmentGrant({...tokens, user_id: tokens.user_id}, revision, tokens.refresh_token);
       }
       const session=await this.request(GAME_API_PATH.session,{}, "POST", tokens.access_token);
       if (revision!==this.sessionRevision) return false;
@@ -868,6 +922,7 @@ export class Client {
     this.connectionRecoveryTrace = new ConnectionRecoveryTrace();
     this.serverRestartPending = false;
     this.pendingDevelopmentLogin = null;
+    this.welcomeAccount = null;
     this.connectionAttempt++;this.sessionRevision++;
     this.refreshPending=false;this.ticketRefreshUsed=false;
     this.refreshRequest=null;this.resumeRequest=null;
@@ -923,11 +978,16 @@ export class Client {
     if (failure) throw failure;
   }
   async logout(): Promise<boolean> {
+    const welcome = this.welcomeAccount;
+    if (welcome && !welcome.grant.user_id) {
+      this.disconnect();
+      return true;
+    }
     // 이 로그아웃이 발생시킨 소켓 만료가 HTTP 전환 완료를 무효화하지 않게 한다.
     this.disconnect();
     const revision=this.sessionRevision;
     try {
-      await this.request(GAME_API_PATH.logout, {});
+      await this.request(GAME_API_PATH.logout, {}, "POST", welcome?.grant.access_token ?? this.tokens?.access_token);
     } catch (error) {
       if (revision!==this.sessionRevision) return false;
       // 재기동 중 응답을 잃은 뒤 이미 종료된 세션의 로그아웃을 재시도할 수 있다.

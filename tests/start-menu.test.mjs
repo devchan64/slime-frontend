@@ -21,7 +21,7 @@ function buttons(node) {
   return node.type === 'button' ? [node.props] : buttons(node.props.children);
 }
 
-function setup(me = {}, client = {}, resumePlayerSelection = false) {
+function setup(me = {}, client = {}, resumePlayerSelection = false, openCommunity) {
   const state = [];
   let cursor;
   globalThis.menuState = initial => {
@@ -30,20 +30,24 @@ function setup(me = {}, client = {}, resumePlayerSelection = false) {
   };
   return () => {
     cursor = 0;
-    return StartMenu({me, client, resumePlayerSelection, disabled: false, settings: 'controls', children: 'player'});
+    return StartMenu({me, client, resumePlayerSelection, openCommunity, disabled: false, settings: 'controls', children: 'player'});
   };
 }
 
 test('시작 메뉴에서 오픈월드는 잠기고 설정에서 돌아올 수 있다', () => {
-  const render = setup();
+  let opened = 0;
+  const render = setup({}, {}, false, () => opened++);
   const home = buttons(render());
-  assert.equal(home.length, 3);
+  assert.equal(home.length, 4);
+  assert.equal(home[3].children, 'auth.community');
+  home[3].onClick();
+  assert.equal(opened, 1);
   assert.equal(home[1].disabled, true);
   assert.equal(home[1].onClick, undefined);
   home[2].onClick();
   assert.match(JSON.stringify(render()), /controls/);
   buttons(render())[0].onClick();
-  assert.equal(buttons(render()).length, 3);
+  assert.equal(buttons(render()).length, 4);
 });
 
 test('여섯 명 중 가람만 기존 플레이어 화면을 열고 돌아온다', async () => {

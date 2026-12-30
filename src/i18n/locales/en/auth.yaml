@@ -6,10 +6,21 @@ steps: ◇ Unhurried steps
 together: ◎ Time together
 daily: ◌ Your own adventure
 welcome: Welcome.
+community: Community
+communityHint: Browse guides and announcements without signing in.
+externalHint: New here? Sign up after verification. Returning players can use a linked account.
+providerKakao: Continue with Kakao
+providerGoogle: Continue with Google
+providerNaver: Continue with Naver
 subtitle: Sign in or create an account to begin.
 username: Username
 password: Password
-login: Start game · Sign in
+login: Sign in
+startGame: Start game
+loginFirst: Sign in first, then select Start game again.
+signedIn: Signed in
+chooseActivity: Start the game or visit the community.
+backToStart: Back to start
 signupHint: New here? Create an account to get started.
 register: Create account
 busy: Please wait a moment…
