@@ -1373,6 +1373,20 @@ test('호송 시작은 출발지에서 이동 명령을 유지하고 이미 귀�
   assert.match(JSON.stringify(arrival.children),/garamReachedEntry/);
 });
 
+test('장면 지명과 필드가 다르면 실제 목적지 뒤에 장면 안내를 구분한다',()=>{
+ const region={position:{mapId:'ridge',column:18,row:16},mapNameTranslations:{ko:'능선'},label:'이동 · 마을 · 면담 자리'};
+ const panel=StoryProloguePanel({currentFieldMap:{id:'ridge',columns:32,rows:32,blocked:[]},
+   currentPlayerData:{mode:'FIELD',position:{column:16,row:14},storyScriptVersion:2,
+     storyPrologue:{sceneId:'sample',stepId:'entry',requestId:'guide',status:'WAIT_EVENT',op:'say',region,action:'CONFIRM'}},
+   actionsAreDisabled:false,advanceStoryScene:async()=>{},openQuestJournal:()=>{}});
+ const node=findStoryNode(panel,n=>n.props?.step?.requestId==='guide');
+ const player=findStoryNode(node.type(node.props),n=>n.type===StoryScreenPlayer);
+ const body=JSON.stringify(player.props.children);
+ assert.match(body,/garamLocalDestination.*능선.*storySceneGuide.*면담 자리/);
+ assert.equal(body.split(region.label).length,2);
+ assert.equal(player.props.primaryStoryAction.label,'journal.storyShowArrival');
+});
+
 test('복수 진입 좌표는 이동 전 추천 칸, 도착 후 실제 칸, 다른 맵에서는 영역으로 안내한다',()=>{
  const region={position:{mapId:'quarry',column:20,row:16},cells:[{column:20,row:16},{column:20,row:17}]};
  const screen=(id,row)=>{

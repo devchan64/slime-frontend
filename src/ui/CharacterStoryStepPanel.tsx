@@ -324,6 +324,9 @@ export function CharacterStoryStepPanel({onReadLine, commandPending=false, count
     ? Object.values(frame.options ?? {})[0] : undefined;
   const visibleAction = singleAction ? label : onlyInspection ?? singleFindingLabel;
   const objectiveLines = storyObjectiveLines(objective, visibleAction || currentActionLabel, step.op === BATTLE_STEP);
+  // 장면에 적힌 지명과 실제 필드가 다를 수 있어 이동 좌표를 먼저 안내한다.
+  const showSceneGuide = away && region && destination && !stage &&
+    (step.op === STORY_STEP_OPERATION.arrive || (!step.label && region.label && step.op === STORY_STEP_OPERATION.say));
   const showCorrection = step.sceneId === CORRECTION_SCENE && step.stepId === RECORD_NOTE_STEP;
   const showCartRecord = step.sceneId === LOST_CART_SCENE && step.stepId === RECORD_NOTE_STEP;
   const showMeetingRecord = step.sceneId === MEETING_SCENE && step.stepId && MEETING_RECORD_STEPS.has(step.stepId);
@@ -430,7 +433,7 @@ export function CharacterStoryStepPanel({onReadLine, commandPending=false, count
           <dd>{record.text}</dd>
         </div>)}
       </dl>}
-      {(away || step.op===BATTLE_STEP) && objectiveLines.detail && <p>{objectiveLines.detail}</p>}
+      {!showSceneGuide && (away || step.op===BATTLE_STEP) && objectiveLines.detail && <p>{objectiveLines.detail}</p>}
       {region && destination && !stage && <p>
         <strong>{t(destinationLabel)} · </strong>
         {indoorName ? t(indoorName) : <>
@@ -438,6 +441,9 @@ export function CharacterStoryStepPanel({onReadLine, commandPending=false, count
           {(!multipleEntries || entryCell) && <> ({destination.column}, {destination.row})</>}
           {multipleEntries && <> · {t(entryCell ? (away ? 'journal.garamRouteEntry' : 'journal.garamReachedEntry') : 'journal.garamMultipleEntries')}</>}
         </>}
+      </p>}
+      {showSceneGuide && objectiveLines.detail && <p>
+        <strong>{t('journal.storySceneGuide')} · </strong>{objectiveLines.detail}
       </p>}
       {renderStoryCompanions(step, t, locale)}
       {needsRepair && step.op === BATTLE_STEP &&
