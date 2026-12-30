@@ -54,6 +54,18 @@ function createSelectionFixture(currentMonsterEntries = []) {
     monsters: currentMonsterEntries,
   };
 }
+test('스토리 연결점은 다음 맵을 제외하고 FP 0에서도 부족량을 표시한다', () => {
+  const state = createSelectionFixture();
+  state.me.fp = 0;
+  const selected = {column:2,row:0};
+  state.map.connections = [{...selected,id:'east',target:'next',targetName:'다음 지역'}];
+  const render = () => JSON.stringify(FieldSelection({state,selected,disabled:false,now:0,walking:null}));
+  assert.match(render(), /현재 맵 연결점까지만/);
+  assert.match(render(), /최소 2 FP 부족/);
+  state.me.openWorldOnly = true;
+  assert.doesNotMatch(render(), /현재 맵 연결점까지만/);
+});
+
 test('실제 번역 검증과 지형 비용을 사용해 이동 버튼을 렌더링하고 실행한다', () => {
   let movementCommandCount = 0;
   const renderedSelectionTree = FieldSelection({

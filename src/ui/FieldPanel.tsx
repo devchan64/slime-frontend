@@ -259,7 +259,7 @@ export function FieldSelection({ stopButton, exitButton, exitDetails, chosenTarg
   const path = fieldRoute(state.me.position, selected, state.map);
 
   const pathCost = path?.length && state.map.movementCosts ? fieldMovementEstimate(state.map, path) : null;
-  const pathWarning = pathCost && !healthMovementLocked && canAffordFirstStep(path) ? routeFpWarning(pathCost, state.me.fp) : null;
+  const pathWarning = pathCost && !healthMovementLocked && (!state.me.openWorldOnly || canAffordFirstStep(path)) ? routeFpWarning(pathCost, state.me.fp) : null;
   const here = sameCell(state.me.position, selected);
   const monsters = state.monsters.filter(m => m.state !== MONSTER_COOLDOWN_STATE && sameCell(m.position, selected) && (!chosenFieldTarget || chosenFieldTarget === FIELD_TARGET_PREFIX.monster + m.id));
   const gate = state.map.connections.find(g => sameCell(g, selected));
@@ -324,6 +324,7 @@ export function FieldSelection({ stopButton, exitButton, exitDetails, chosenTarg
             : here && needsPermit ? <small class="is-warning" role="status">{t('field.permitRequired')}</small>
             : here && gate && !travelBlocked ? <small>{t('field.arrivalCompact')}</small>
             : !blocked && !here && !path ? <small class="is-warning">{t('field.noApproach')}</small> : null}
+          {gate && pathCost && !state.me.openWorldOnly && <small>{t('field.storyExitScope')}</small>}
           {pathWarning && <small class="is-warning" role="status">{pathWarning}</small>}
         </div>
         <button class="secondary compact" aria-label={t('field.clearSelection')} onClick={() => select(null)}>{t('field.clear')}</button>
