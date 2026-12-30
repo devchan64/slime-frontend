@@ -125,6 +125,7 @@ export const GARAM_ARRIVAL_ACTIONS = [
   {scene:'CS-GARAM-SC0381', step:'hearLast', message:'journal.callBackForHelp'},
   {scene:'CS-GARAM-SC0381', step:'hearFirst', message:'journal.callBackForHelp'},
   {scene:'CS-GARAM-SC0381', step:'quietLast', message:'journal.checkCallBoundary'},
+  {scene:'CS-GARAM-SC0383', step:'go', message:'journal.checkClothSightline'},
   {scene:'CS-GARAM-SC0348', step:'road', message:'journal.speakToShelteredWorkers'},
   CUT_SUPPLY_LINE,
   {scene:VOICE_DEVICE_SCENE, step:'reach', message:'journal.approachVoiceDevice'},
