@@ -5,7 +5,7 @@ const CANDIDATE = 'candidate';
 export type Preview = {settlementPending:true;choiceSuspended?:boolean} | {
   settlementPending:false;frozenAt:number|null;
   maxWeightG:number;maxItems:number;selectedWeightG:number;excessWeightG:number;excessItems:number;
-  usageUnderReview:boolean;choiceExpired?:boolean;choiceEndsAt?:number;recovery?:boolean;
+  usageUnderReview:boolean;usageRecoveredAt?:number;choiceExpired?:boolean;choiceEndsAt?:number;recovery?:boolean;
   sourceSeasonId?:string;targetSeasonId?:string;fitsBag?:boolean;maxAp?:number|null;
   candidates:Array<{
     instanceId:string;nameTranslations:Record<'ko'|'en',string>;completedAt:number;status:string;
@@ -23,6 +23,7 @@ export function EquipmentComparison({preview,selected,locked,compare,locale,t,co
   return <>
     <p>{preview.frozenAt == null ? t('player.carryEstimate')
       : t('player.carryFrozen',{time:dateInSeoul(preview.frozenAt,locale)})}</p>
+    {preview.usageRecoveredAt!=null && <p role="status">{t('player.carryRecovered',{time:dateInSeoul(preview.usageRecoveredAt,locale)})}</p>}
     {preview.choiceExpired && <p role="status">{t('player.carryExpired')}</p>}
     {!preview.choiceExpired && preview.choiceEndsAt!=null && <p role="status">
       {t(preview.recovery?'player.carryRecovery':'player.carryDeadline',{time:dateInSeoul(preview.choiceEndsAt,locale)})}

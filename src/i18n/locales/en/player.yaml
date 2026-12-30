@@ -174,3 +174,4 @@ carryExpired: The previous equipment carryover window has closed. Confirm below 
 carryKeep: Receive in bag
 carryForfeit: Forfeit
 carrySuspended: Equipment selection is temporarily unavailable due to a service interruption. You will have at least 7 days to choose after service resumes.
+carryRecovered: "Carryover candidates were restored from completed battle records at {time} (Korea time)."

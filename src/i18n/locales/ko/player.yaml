@@ -174,3 +174,4 @@ carryExpired: 이전 시즌 장비의 승계 기회가 만료됐습니다. 승�
 carryKeep: 가방으로 수령
 carryForfeit: 포기
 carrySuspended: 운영 장애로 승계 선택이 잠시 중단됐습니다. 복구 후 최소 7일 동안 선택할 수 있습니다.
+carryRecovered: "완료 전투 기록을 대조해 한국 시간 {time}에 승계 후보를 복구했습니다."

@@ -167,6 +167,7 @@ test('장비 승계 정산 대기와 사용 기록 보류를 빈 후보로 표�
     completedAt:1798988300,status:'candidate',currentDurability:10,maxDurability:20,weightG:90}));
   const confirmation = text(EquipmentComparison({preview:{...saved,candidates},selected:['1'],confirming:true,locale:'ko',t}));
   assert.match(confirmation,/포기.*방패.*가방으로 수령.*장갑/);
+  assert.match(render({...saved,usageRecoveredAt:1798988310}),/완료 전투 기록.*승계 후보를 복구/);
   const recovery = render({...saved,recovery:true,choiceEndsAt:1798988300});
   assert.match(recovery,/복구.*한국 시간/);
   const expired = render({...saved,choiceExpired:true,recovery:true,choiceEndsAt:1798988300});
