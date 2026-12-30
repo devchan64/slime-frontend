@@ -19,6 +19,7 @@ function BatchRow({batch, index, materialId, name, disabled, submit}: Props & {b
   const source = [t(RAW_SOURCE_LABEL[batch.source]), t(preservationLabel(batch))].join(' · ');
   return <section>
     <strong>{t('app.rawLot', {index, source, count: batch.quantity})}</strong>
+    {batch.direct !== undefined && <small>{t(batch.direct ? 'app.rawDirect' : 'app.rawIndirect')}</small>}
     <p>{t('app.rawCounts', {available: batch.availableQuantity, reserved: batch.reservedQuantity,
       protected: batch.protected ? batch.quantity : 0})}</p>
     {max > 0 ? <div class="actions">

@@ -1,8 +1,10 @@
 import {BAG_ITEM_KIND} from './production-bag-validation.mjs';
 
+const BATTLE_SOURCE = 'battle';
+
 export const RAW_SOURCE_LABEL = {
   legacy: 'app.rawLegacy',
-  battle: 'app.rawBattle',
+  [BATTLE_SOURCE]: 'app.rawBattle',
   parcel: 'app.rawParcel',
   substituteHunt: 'app.rawSubstitute',
   supportReward: 'app.rawSupport',
@@ -20,6 +22,7 @@ export function preservationLabel(batch: RawBatch) {
 }
 
 export type RawBatch = {
+  direct?: boolean;
   preservation?: keyof typeof PRESERVATION_LABEL;
   batchId: string;
   version: number;
@@ -50,6 +53,8 @@ export function validateRawBatches(item: {
   for (const row of item.rawBatches) {
     if (!row || typeof row.batchId !== 'string' || !row.batchId || seen.has(row.batchId)
         || typeof row.source !== 'string' || !Object.prototype.hasOwnProperty.call(RAW_SOURCE_LABEL, row.source)
+        || (row.direct !== undefined && typeof row.direct !== 'boolean')
+        || (row.direct && row.source !== BATTLE_SOURCE)
         || (row.preservation !== undefined && (typeof row.preservation !== 'string'
           || !Object.prototype.hasOwnProperty.call(PRESERVATION_LABEL, row.preservation)))
         || !Number.isSafeInteger(row.version) || row.version < 1 || typeof row.protected !== 'boolean'
