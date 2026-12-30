@@ -114,10 +114,14 @@ const MULTI_INSPECTION_NOTES = [
     ['above', 'journal.upperLanding'],
   ])},
 ];
+const FOREST_ROUTE_SCENE = 'CS-GARAM-SC0321';
 const FOREST_DEVICE_SCENE = 'CS-GARAM-SC0319';
 const FOREST_COVER_SCENE = 'CS-GARAM-SC0318';
 const BEAST_LEDGE_SCENE = 'CS-GARAM-SC0316';
 const INSPECTION_SUMMARIES = [
+  {scene:FOREST_ROUTE_SCENE, step:'far', target:'far', message:'journal.distantRockView', resumeStory:true},
+  {scene:FOREST_ROUTE_SCENE, step:'width', target:'width', message:'journal.corridorClearance', resumeStory:true},
+  {scene:FOREST_ROUTE_SCENE, step:'match', target:'match', message:'journal.evacuationCandidate', resumeStory:true},
   {scene:FOREST_DEVICE_SCENE, step:'compare', target:'compare', message:'journal.deviceDirectionFinding', resumeStory:true},
   {scene:FOREST_COVER_SCENE, step:'tool', target:'tool', message:'journal.platformShavings', resumeStory:true},
   {scene:FOREST_COVER_SCENE, step:'cover', target:'cover', message:'journal.coveredDevice', resumeStory:true},

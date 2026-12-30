@@ -376,4 +376,7 @@ whiteStoneEdge: "The white stone connected to the ledge is steady. Soil is still
 whiteStoneCrossing: "Step only on the white stone when crossing. Wait on this rock until your turn."
 platformShavings: "Shavings from the platform are still caught in the groove."
 coveredDevice: "As leaves swept past the platform, someone threw a cloth over the device. The metal stayed out of sight after the leaves passed."
+distantRockView: "The path is visible up to the nearby rock. Beyond it, only a distant rock is in sight."
+corridorClearance: "The walls slope inward, leaving no room to turn the load. The uneven floor changes the clearance as you lift it."
+evacuationCandidate: "You matched your route to the exit marker. Whether you can carry someone through is still unconfirmed."
 deviceDirectionFinding: "The records here show which way to turn the device. The copy from Jaeul lacks that marking."
