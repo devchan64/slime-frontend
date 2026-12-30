@@ -1330,6 +1330,8 @@ test('두 조사 결과를 원장 순서로 비교한 뒤 서버가 허용한 �
     ['CS-GARAM-SC0393','mark','journal.crossingSingleTeam',true],
     ['CS-GARAM-SC0394','cover','journal.openFlankPath',true],
     ['CS-GARAM-SC0394','compare','journal.visibleLightLimit',true],
+    ['CS-GARAM-SC0395','change','journal.returnTeamStopSignal',true],
+    ['CS-GARAM-SC0395','ready','journal.evacuationClothRaised',true],
     ['CS-GARAM-SC0349','check','journal.workRosterFinding',true],
     ['CS-GARAM-SC0350','floor','journal.sharedStairFinding',true],
     ['CS-GARAM-SC0348','compare','journal.attendanceConsentFinding',true],
