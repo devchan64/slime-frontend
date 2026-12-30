@@ -46,3 +46,11 @@ test('확인 기록은 장면별로 구분하고 의뢰 한도와 독립적으�
     assert.throws(()=>parseMainEventJournal({...page,storyScenes}));
   }
 });
+
+test('메인 의뢰는 진행 순서를 보존하고 종료 기록을 최신순으로 정렬한다', async () => {
+  const bundle = await build({entryPoints:['src/ui/journalRecords.tsx'], bundle:true, write:false,
+    platform:'node', format:'esm', jsx:'automatic', jsxImportSource:'preact'});
+  const {orderMainJournalEntries} = await import('data:text/javascript;base64,' + Buffer.from(bundle.outputFiles[0].text).toString('base64'));
+  const entries = Object.freeze([12,null,18,null,18,0].map((completedAt,id)=>({completedAt,id})));
+  assert.deepEqual(orderMainJournalEntries(entries).map(entry=>entry.id),[1,3,2,4,0,5]);
+});

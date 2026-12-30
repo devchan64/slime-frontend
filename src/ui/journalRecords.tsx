@@ -4,7 +4,16 @@ import type {ComponentChild, RefObject} from 'preact';
 import {QUEST_STATUS} from '../client/quest-status.mjs';
 import {REFINING_MISSION_STATUS} from '../client/refining-mission-validation.mjs';
 
-// 페이지 안에서 서버 정렬 순서를 유지하고 종료 기록만 접는다.
+// 진행 중인 메인 의뢰는 서버 순서를 유지하고, 완료 시각이 같은 기록도 원래 순서를 따른다.
+export function orderMainJournalEntries(entries: MainJournalPage['entries']) {
+  return [...entries].sort((a, b) => {
+    if (a.completedAt === null) return b.completedAt === null ? 0 : -1;
+    if (b.completedAt === null) return 1;
+    return b.completedAt - a.completedAt;
+  });
+}
+
+// 전달받은 순서를 유지하고 종료 기록만 접는다.
 export function renderJournalRecords<Entry extends {status:string}>(
   entries: readonly Entry[], historyLabel:string, renderEntry:(entry:Entry)=>ComponentChild,
 ) {

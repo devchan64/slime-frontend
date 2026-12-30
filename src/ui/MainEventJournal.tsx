@@ -1,6 +1,6 @@
 import {detailedJournalPath} from '../client/player-record-paths.mjs';
 import {questMaterialKey,questRewardKey} from './questReward';
-import {renderJournalRecords, renderStoryRecords} from './journalRecords';
+import {orderMainJournalEntries, renderJournalRecords, renderStoryRecords} from './journalRecords';
 import {RefiningMissionPanel} from './RefiningMissionPanel';
 import {TimedEventJournal} from './TimedEventJournal';
 import {useEffect,useRef,useState} from 'preact/hooks';
@@ -71,14 +71,8 @@ export function MainEventJournal({playerStateVersion,gameSessionClient,actionsAr
     {!!currentJournalPage?.entries.length && <p><small>{translateJournalText('journal.help')}</small></p>}
     {currentJournalNotice && <p role="alert">{noticeText(currentJournalNotice,currentJournalLocale,translateJournalText)}</p>}
     {journalRequestPending && <p role="status">{translateJournalText('journal.loading')}</p>}
-    {renderStoryRecords(currentJournalPage?.storyScenes, translateJournalText('journal.storyRecords'), translateJournalText('journal.storyRecordTime'), {
-      input:recordInput, resetLabel:translateJournalText('journal.showAllRecords'),
-      query:recordQuery, update:setRecordQuery, label:translateJournalText('journal.searchRecords'),
-      resultCount:count=>count ? translateJournalText('journal.matchingScenes',{count})
-        : translateJournalText('journal.noMatchingRecords'),
-    })}
     {currentJournalPage && !currentJournalPage.storyScenes?.length && !currentJournalPage.entries.length && <p class="quest-empty-state">{translateJournalText('journal.empty')}</p>}
-    {currentJournalPage && renderJournalRecords(currentJournalPage.entries,translateJournalText('journal.pastRecords'),currentJournalEntry=><li key={currentJournalEntry.eventId}>
+    {currentJournalPage && renderJournalRecords(orderMainJournalEntries(currentJournalPage.entries),translateJournalText('journal.pastRecords'),currentJournalEntry=><li key={currentJournalEntry.eventId}>
       <strong>{currentJournalEntry.title}</strong>
       <p>{translateJournalText(currentJournalEntry.status===QUEST_STATUS.completed?'journal.completed':'journal.accepted')}</p>
       <p>{translateJournalText('journal.receiver',{name:currentJournalEntry.receiver.name})}</p>
@@ -91,6 +85,12 @@ export function MainEventJournal({playerStateVersion,gameSessionClient,actionsAr
         {time:new Date((currentJournalEntry.completedAt??currentJournalEntry.acceptedAt)*1000).toLocaleString(currentJournalLocale)})}</small>
       {currentJournalEntry.materialsSufficient && <p>{translateJournalText('journal.materialsReady')}</p>}
     </li>)}
+    {renderStoryRecords(currentJournalPage?.storyScenes, translateJournalText('journal.storyRecords'), translateJournalText('journal.storyRecordTime'), {
+      input:recordInput, resetLabel:translateJournalText('journal.showAllRecords'),
+      query:recordQuery, update:setRecordQuery, label:translateJournalText('journal.searchRecords'),
+      resultCount:count=>count ? translateJournalText('journal.matchingScenes',{count})
+        : translateJournalText('journal.noMatchingRecords'),
+    })}
     </div>
     {timedAvailable && openedJournalCategories.timed && <div hidden={currentJournalCategory!==QUEST_JOURNAL_CATEGORY.timed}>
       <TimedEventJournal gameSessionClient={gameSessionClient} actionsAreDisabled={actionsAreDisabled} onShowDestinationCity={onShowDestinationCity}/>
