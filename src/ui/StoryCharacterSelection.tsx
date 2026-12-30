@@ -105,7 +105,7 @@ export function StoryCharacterSelection({client,disabled,onWorld}:{client:Client
   }
   return <section aria-busy={busy}>
     <SeasonPoints key={JSON.stringify([client.state?.generation,client.state?.me.id,client.state?.me.worldSeason?.startsAt])} client={client} disabled={disabled||busy}/>
-    {client.state?.me.openWorldOnly && <EquipmentPreview key={client.state.me.id} client={client} disabled={disabled||busy}/>}
+    {client.state?.me.openWorldOnly && <EquipmentPreview key={JSON.stringify([client.state.generation,client.state.me.id,client.state.me.worldSeason?.startsAt])} client={client} disabled={disabled||busy}/>}
     <button disabled={disabled || busy} onClick={()=>select()}>{t('player.storyChoose')}</button>
     {deleteNotice && <p role="status">{t(deleteNotice)}</p>}
     {failed && <p role="alert">{t('player.storyError')}</p>}

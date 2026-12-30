@@ -138,6 +138,7 @@ goalVictories: Direct battle victories
 goalGuild: Earn 30 guild merit
 carryPreview: Preview equipment carryover
 carryEstimate: Compare equipment you own and used in battle or a detailed survey. Selections are temporary and eligibility may change at season close.
+carryRefresh: Reload inheritance result
 carryRetry: Reopen the preview to check your equipment.
 carryReview: Equipment or usage records under review
 carryEmpty: No confirmed equipment used in battle or a detailed survey.

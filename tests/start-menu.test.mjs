@@ -4,6 +4,7 @@ import {build} from 'esbuild';
 
 const bundle = await build({
   stdin:{contents:`export {StartMenu} from './src/ui/StartMenu';
+    export {EquipmentPreview} from './src/ui/EquipmentPreview';
     export {SeasonPoints} from './src/ui/SeasonPoints';
     export {ApiError} from './src/client/response';`, resolveDir:process.cwd()}, bundle: true, write: false, format: 'esm',
   jsx: 'automatic', jsxImportSource: 'preact',
@@ -16,7 +17,7 @@ const bundle = await build({
     `}));
   }}],
 });
-const {StartMenu, ApiError, SeasonPoints} = await import('data:text/javascript;base64,' + Buffer.from(bundle.outputFiles[0].contents).toString('base64'));
+const {StartMenu, ApiError, SeasonPoints, EquipmentPreview} = await import('data:text/javascript;base64,' + Buffer.from(bundle.outputFiles[0].contents).toString('base64'));
 
 function buttons(node) {
   if (Array.isArray(node)) return node.flatMap(buttons);
@@ -359,5 +360,59 @@ test('시즌 상점은 거절·응답 유실·구매 후 조회 실패를 구분
       await waitForResponse();
       assert.equal(currentOfferPanel().props.selected,undefined);
     }
+  }
+});
+
+test('승계 경합과 상태 조회 실패는 조회만 재시도하고 응답 유실은 같은 요청으로 복구한다', async () => {
+  for (const initialRequestFailure of [new ApiError('STATE_CHANGED','changed',409),new Error('응답 유실'),null]) {
+    const previewHookValues = [];
+    let previewHookCursor = 0;
+    globalThis.menuState = initialHookValue => {
+      const currentHookIndex = previewHookCursor++;
+      return [previewHookValues[currentHookIndex] ?? initialHookValue,
+        nextHookValue => {previewHookValues[currentHookIndex] = nextHookValue;}];
+    };
+    const submittedInheritanceOrders = [];
+    let stateRequestCount = 0;
+    const gameSessionClient = {
+      state:{generation:1,me:{id:'world',version:7,worldInheritance:{sourceSeasonId:'first'}}},
+      accept(nextGameState) {this.state=nextGameState;},
+      async request(requestedGamePath,submittedRequestBody) {
+        if (requestedGamePath==='/v1/world/equipment-preview') {
+          return {settlementPending:false,sourceSeasonId:'first',targetSeasonId:'second',fitsBag:true};
+        }
+        if (requestedGamePath==='/v1/world/inheritance') {
+          submittedInheritanceOrders.push(submittedRequestBody);
+          if (initialRequestFailure && submittedInheritanceOrders.length===1) throw initialRequestFailure;
+          return {instanceIds:[]};
+        }
+        assert.equal(requestedGamePath,'/v1/game/state');
+        if (++stateRequestCount===1) throw new Error('상태 응답 유실');
+        return {generation:1,me:{id:'world',version:8}};
+      },
+    };
+    const renderEquipmentPreview = () => {
+      previewHookCursor=0;
+      return EquipmentPreview({client:gameSessionClient,disabled:false});
+    };
+    const clickPreviewButton = async buttonTranslationKey => {
+      buttons(renderEquipmentPreview()).find(currentButtonProps=>currentButtonProps.children===buttonTranslationKey).onClick();
+      await new Promise(resolvePreviewRequest=>setImmediate(resolvePreviewRequest));
+    };
+    await clickPreviewButton('player.carryPreview');
+    await clickPreviewButton('player.carrySkip');
+    await clickPreviewButton('player.carryConfirm');
+    if (initialRequestFailure && !(initialRequestFailure instanceof ApiError)) {
+      assert.equal(stateRequestCount,0);
+      await clickPreviewButton('player.carryConfirm');
+      assert.deepEqual(submittedInheritanceOrders[1],submittedInheritanceOrders[0]);
+    }
+    assert.equal(stateRequestCount,1);
+    assert.equal(buttons(renderEquipmentPreview()).length,1);
+    await clickPreviewButton('player.carryRefresh');
+    assert.equal(stateRequestCount,2);
+    assert.equal(submittedInheritanceOrders.length,initialRequestFailure?.constructor===Error ? 2 : 1);
+    assert.equal(gameSessionClient.state.me.worldInheritance,undefined);
+    assert.equal(buttons(renderEquipmentPreview()).length,1);
   }
 });
