@@ -1,4 +1,5 @@
 import {battleMutation} from '../client/monsterText';
+import {battleSwingNotice} from "../client/battleSwingNotice";
 import {battleSporeNotices} from "../client/battleSporeNotice";
 import {type BattleOverlayMode, ACTIVE_BATTLE_STATUS, PREPARING_BATTLE_STATUS, PHYSICAL_ACTIVITY_SKILL, BATTLE_ACTION_TYPE, ATTACK_SKILL_ID} from '../client/gameContract';
 import {reachableBattlePath} from '../client/battleMovement';
@@ -220,7 +221,7 @@ export function BattlePanel({ brokenLongsword, me, battle, actor, selected, disa
   const wardTargets = wards.length === 1 && !wards[0].swarm
     ? battle.units.filter(unit => unit.side === BATTLE_UNIT_SIDE.enemy && !unit.ward && !isHealthDepleted(unit))
     : [];
-  const threats = battle.units.filter(unit => unit.dangerCells?.length && !isHealthDepleted(unit));
+  const swing = battleSwingNotice(battle.units, player?.position);
   const current = battle.units.find(u => u.id === battle.order[battle.index]);
   const currentActionCosts = battleActionCosts(battle.tactics, current?.ap);
   const carryRemainingPoints = battle.apRecoveryPolicyVersion === 2;
@@ -371,9 +372,14 @@ export function BattlePanel({ brokenLongsword, me, battle, actor, selected, disa
         {t(currentSporeNotice.key, currentSporeNotice.noticeParameters)}
       </p>
     ))}
-    {threats.map(unit => <p key={unit.id} class="battle-action-hint battle-danger" role="status">
-      {t('battle.nextSwing', {name: unit.name, cells: (unit.dangerCells ?? []).map(cell => `(${cell.column}, ${cell.row})`).join(' · ')})}
-    </p>)}
+    {battle.status === ACTIVE_BATTLE_STATUS && swing.groups.size > 0 && <div role="status">
+      {player && !isHealthDepleted(player) && <p class={swing.count ? "battle-action-hint battle-danger" : "battle-action-hint"}>
+        {swing.count ? t('battle.swingHere', {count: swing.count}) : t('battle.swingOutside')}
+      </p>}
+      {Array.from(swing.groups, ([cells, names]) => <p key={cells} class="battle-action-hint battle-danger">
+        {t('battle.nextSwing', {name: names.join(' · '), cells})}
+      </p>)}
+    </div>}
     {player?.healthRecoveryPending && <p class="battle-action-hint" role="status">{t("battle.recoveryPending")}</p>}
     <p id={!own || apExhausted ? "battle-attack-reason" : undefined} class={`battle-action-hint${apExhausted ? " battle-ap-exhausted" : ""}`} role="status" aria-live="polite">{automaticAllyTurn ? t('battle.automaticAllyTurn', {name: current.name}) : currentAutomaticEnabled ? t('battle.automaticActiveHelp') : apExhausted ? t("battle.apExhausted") : !own ? t('battle.waitFor',{name:current?.name ?? t('battle.participant')}) : skillsOpen ? t(menuSkillIdentifiers.length ? 'battle.selectSkillHelp' : 'battle.noSlottedSkills') : mode === BATTLE_ACTION_TYPE.move ? t('battle.moveHint') : mode === BATTLE_ACTION_TYPE.attack ? attackInstructions() : t('battle.endHint')}</p>
     {own && !skillsOpen && mode === BATTLE_ACTION_TYPE.move && move && <div class="battle-move-choice">
