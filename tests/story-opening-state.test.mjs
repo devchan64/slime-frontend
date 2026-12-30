@@ -1277,6 +1277,8 @@ test('두 조사 결과를 원장 순서로 비교한 뒤 서버가 허용한 �
     ['CS-GARAM-SC0337','listedFirst','journal.listedCells',true],
     ['CS-GARAM-SC0337','listedLast','journal.listedCells',true],
     ['CS-GARAM-SC0337','extra','journal.unlistedCaptive',true],
+    ['CS-GARAM-SC0345','compare','journal.cargoRecipientFinding',true],
+    ['CS-GARAM-SC0345','route','journal.unreportedRouteFinding',true],
     ['CS-GARAM-SC0344','plan','journal.returnEscortFinding',true],
     ['CS-GARAM-SC0342','compare','journal.basinReceiptFinding',true],
     ['CS-GARAM-SC0342','last','journal.finalShipmentFinding',true],
