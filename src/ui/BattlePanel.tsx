@@ -131,8 +131,11 @@ export function BattleTurnOrder({ battle, selected, disabled, select }: {
       return <button key={id} class="secondary" aria-current={current ? 'step' : undefined}
         aria-pressed={isSelectedBattleUnit} disabled={disabled || isHealthDepleted(unit)}
         onClick={() => select(unit.position)}>
-        {(current || index === upcoming) && <small>{t(current ? 'battle.orderCurrent' : 'battle.orderNext')}</small>}
-        <img src={plaque.url} width={plaque.width} height={PLAQUE_HEIGHT} alt={String(index + 1)} /> {unit.name}
+        <span class="turn-rank">
+          {(current || index === upcoming) && <small>{t(current ? 'battle.orderCurrent' : 'battle.orderNext')}</small>}
+          <img src={plaque.url} width={plaque.width} height={PLAQUE_HEIGHT} alt={String(index + 1)} />
+        </span>
+        {unit.name}
       </button>;
     })}
   </nav>;

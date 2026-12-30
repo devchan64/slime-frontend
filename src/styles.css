@@ -1642,20 +1642,26 @@ label > input:is([type="checkbox"], [type="radio"]) { width: auto; min-height: 0
 .battle-map-order button { flex: none; min-height: 44px; padding: 4px 8px; font-size: var(--ui-font-label); white-space: nowrap; }
 .battle-map-order small { margin-inline-end: 4px; }
 .battle-map-order img { vertical-align: middle; margin-inline-end: 3px; }
-/* 여섯 명 이상일 때 현재·다음 표지를 이름 위로 올려 순번과 이름을 함께 보여 준다. */
-@media (max-width: 700px) {
+/* 순번과 차례를 한 줄로 묶어 좁은 전장에서도 이름이 끝까지 보이게 한다. */
+.battle-map-order { container-type: inline-size; }
+@container (max-width: 700px) {
   .battle-map-order:has(> button:nth-child(6)) > button {
-    display: grid;
-    grid-template-columns: auto auto;
-    place-content: center;
+    display: flex;
+    flex: 1 0 auto;
+    flex-direction: column;
+    justify-content: center;
     align-items: center;
-    min-width: 44px;
-    padding: 2px 5px;
-    column-gap: 4px;
+    min-width: var(--touch-size);
+    padding: 2px 4px;
+    gap: 1px;
     line-height: 1.2;
   }
-  .battle-map-order:has(> button:nth-child(6)) small { grid-column: 1 / -1; margin: 0; }
-  .battle-map-order:has(> button:nth-child(6)) img { margin: 0; }
+  .battle-map-order:has(> button:nth-child(6)) .turn-rank {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+  }
+  .battle-map-order:has(> button:nth-child(6)) :is(small,img) { margin: 0; }
 }
 .battle-map-order [aria-current="step"] { border-color: var(--brand-primary); }
 /* 행동 선택과 유닛 선택은 같은 하단선으로, 키보드 초점은 전체 윤곽으로 표시한다. */
