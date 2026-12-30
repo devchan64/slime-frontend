@@ -36,9 +36,10 @@ const BAG_REFINING_GRADE_KEYS = {low:'app.refiningGradeLow',medium:'app.refining
 
 const BAG_INVENTORY_PATH = GAME_API_PATH.equipment + '?includeRefining=true&includeTravelerPermits=true';
 
-export function BagPanel({me, gameSessionClient, actionsAreDisabled = true, submitConsumableUse, submitProtection, openEquipmentLoadout, initialBagSelection}: {
+export function BagPanel({me, gameSessionClient, actionsAreDisabled = true, submitConsumableUse, submitProtection, openQuestJournal, openEquipmentLoadout, initialBagSelection}: {
   submitProtection?: (change: ProtectionChange, onSuccess: () => void) => void;
   initialBagSelection?: BagEquipmentSelection | null;
+  openQuestJournal?: () => void;
   openEquipmentLoadout?: (selectedBagEquipment: BagEquipmentSelection) => void;
   me: State['me']; gameSessionClient: Client; actionsAreDisabled?: boolean; submitConsumableUse?: (currentItemIdentifier: string) => unknown;
 }) {
@@ -185,7 +186,11 @@ export function BagPanel({me, gameSessionClient, actionsAreDisabled = true, subm
       {showingSupplies && !!query && !!activeSupplies.length && !currentSupplyEntries.length &&
         <p class="bag-empty" role="status">{translateBagText('app.bagNoMatch')}</p>}
       {showingSupplies && !!currentSupplyEntries.length && <>
-      <p class="bag-supply-total" role="status">{supplySummary}</p>
+      <div class="bag-supply-summary">
+        <p class="bag-supply-total" role="status">{supplySummary}</p>
+        {currentBagCategory === BAG_ITEM_CATEGORY.materials && openQuestJournal &&
+          <button class="secondary compact" aria-haspopup="dialog" onClick={openQuestJournal}>{translateBagText('journal.title')}</button>}
+      </div>
       {currentSuppliesPageCount>1&&<nav class="record-page-navigation" aria-label={translateBagText('app.bagSuppliesPagination')}>
         <button class="secondary" disabled={currentRequestPending||displayedSuppliesPageIndex===0} onClick={()=>setCurrentSuppliesPage(displayedSuppliesPageIndex-1)}>{translateBagText('app.bagPreviousPage')}</button>
         <span role="status">{translateBagText('app.bagPageNumber',{page:displayedSuppliesPageIndex+1,total:currentSuppliesPageCount})}</span>

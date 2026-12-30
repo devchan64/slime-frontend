@@ -114,7 +114,7 @@ test('동일 배치 속성만 합산하고 한 번에 소비할 수 있는 실�
   assert.equal(entries[0].quantity,1);
 });
 
-function inspectBag(page, inspect, me = {}) {
+function inspectBag(page, inspect, me = {}, openQuestJournal) {
   const previousHarness = globalThis.bagSessionHarness;
   const state = new Map();
   let index;
@@ -135,7 +135,7 @@ function inspectBag(page, inspect, me = {}) {
       nodes.push(node);
       for (const child of [node.props.children].flat(Infinity)) visit(child);
     }
-    visit(BagPanel({me:{id:'player',skills:{},...me}, gameSessionClient:{}, openEquipmentLoadout() {}}));
+    visit(BagPanel({me:{id:'player',skills:{},...me}, gameSessionClient:{}, openQuestJournal, openEquipmentLoadout() {}}));
     return nodes;
   }
   try { inspect(render); }
@@ -189,4 +189,18 @@ test('재료가 여러 묶음이면 수량을 반영해 분류 전체 무게를 
   inspectBag({items:[],bag:{items,knownWeightG:2220,capacityG:30000}},render=>{
     assert.ok(render().some(node=>node.props.children==='app.bagSupplyTotal{"stacks":2,"quantity":"13"} · 1,200g'));
   });
+});
+
+test('재료에서만 의뢰 기록을 직접 열고 가방을 보는 동안은 요청하지 않는다',()=>{
+  const items=[{id:'jelly',kind:'material',quantity:12,weightG:100,nameTranslations:{ko:'젤리'}}];
+  let opened=0;
+  inspectBag({items:[],bag:{items,knownWeightG:1200,capacityG:30000}},render=>{
+    const journal=()=>render().find(node=>node.props.children==='journal.title');
+    assert.equal(journal().props['aria-haspopup'],'dialog');
+    assert.equal(opened,0);
+    journal().props.onClick();
+    assert.equal(opened,1);
+    render().find(node=>node.key==='equipment').props.onClick();
+    assert.equal(journal(),undefined);
+  },{},()=>opened++);
 });

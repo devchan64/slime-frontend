@@ -2513,10 +2513,12 @@ label > input:is([type="checkbox"], [type="radio"]) { width: auto; min-height: 0
 }
 .bag-panel .bag-items p { color: #bdd6d9; font-size: .9rem; line-height: 1.55; }
 .bag-panel .bag-items small { display: block; margin-top: 8px; color: var(--bag-gold); }
+.bag-panel .bag-supply-summary { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 8px; }
+.bag-panel .bag-supply-summary button { min-height: 44px; }
 .bag-panel .bag-supply-total {
   color: var(--bag-accent);
   font-size: var(--ui-font-label);
-  margin: 0 0 8px;
+  margin: 0;
 }
 .bag-panel .bag-supplies > li { padding-block: 10px; }
 .bag-panel .bag-supplies > li > p,

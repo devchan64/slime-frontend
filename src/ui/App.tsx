@@ -1638,7 +1638,10 @@ export function App() {
             {drawer === WORLD_DRAWER_ID.equipment && selectedBagEquipment && <EquipmentPanel key={`${state.generation}:${state.epoch}:${state.me.id}`} gameSessionClient={client}
               actionsAreDisabled={disabled || !!walking || !!state.me.battleId || !allowedEquipmentModes.includes(state.me.mode)}
               playerStateVersion={state.me.version} initialBagSelection={selectedBagEquipment} returnToBagSelection={() => setDrawer(WORLD_DRAWER_ID.bag)}/>}
-            {drawer === WORLD_DRAWER_ID.bag && <BagPanel initialBagSelection={selectedBagEquipment} openEquipmentLoadout={currentBagSelection => {setSelectedBagEquipment(currentBagSelection);setDrawer(WORLD_DRAWER_ID.equipment);}} key={`${state.me.id}:${state.generation}`} me={state.me} gameSessionClient={client}
+            {drawer === WORLD_DRAWER_ID.bag && <BagPanel openQuestJournal={() => {
+              journalStoryRequest.current = undefined;
+              setDrawer(WORLD_DRAWER_ID.journal);
+            }} initialBagSelection={selectedBagEquipment} openEquipmentLoadout={currentBagSelection => {setSelectedBagEquipment(currentBagSelection);setDrawer(WORLD_DRAWER_ID.equipment);}} key={`${state.me.id}:${state.generation}`} me={state.me} gameSessionClient={client}
               actionsAreDisabled={disabled || !!walking} submitProtection={(change, onSuccess) => command(GAME_API_PATH.protectMaterial, change, onSuccess)}
               submitConsumableUse={currentItemIdentifier => command(GAME_API_PATH.useConsumable,{itemId:currentItemIdentifier})} />}
             {(drawer === WORLD_DRAWER_ID.journal || drawer === WORLD_DRAWER_ID.worldMap && journalDestinationOpen) && <div hidden={drawer !== "journal"} key={`${client.tokens?.user_id}:${state.generation}:${state.epoch}:${state.me.id}`}><MainEventJournal playerStateVersion={state.me.version} gameSessionClient={client} actionsAreDisabled={busy || !connected} onShowDestinationCity={currentCityIdentifier=>{setFocusStoryExit(false); setSelectedWorldDestination(currentCityIdentifier);setJournalDestinationOpen(true);setDrawer(WORLD_DRAWER_ID.worldMap);}} /></div>}
