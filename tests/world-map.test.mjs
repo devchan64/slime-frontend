@@ -50,6 +50,7 @@ test('흰마루·바람매듭과 진입로는 지정된 공유 썸네일 또는 
   const pairs = [
     ['whiteridge', 'stonewarm'], ['windknot', 'reedhaven'],
     ['whiteridge-pass', 'wind-hills'], ['windknot-road', 'windrow-road'],
+    ['jaeul-road', 'broken-quarry'], ['jaeul', 'stonewarm'],
   ];
   for (const [id, owner] of pairs) {
     const world = createThumbnailWorldFixture();
