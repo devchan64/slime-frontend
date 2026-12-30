@@ -64,18 +64,26 @@ const GUILD_REQUEST_LABELS = new Map<string, 'journal.requestReedRecords' | 'jou
 ] as const);
 const LOST_CART_SCENE = 'CS-GARAM-SC0198';
 const RECORD_NOTE_STEP = 'note';
+const CORRIDOR_SCENE = 'CS-GARAM-SC0267';
+const CORRIDOR_STEP = 'route';
 const ROUTE_COMPARISON_STEPS = new Map([
   ['CS-GARAM-SC0178', 'route'],
   ['CS-GARAM-SC0228', 'stop'],
+  [CORRIDOR_SCENE, CORRIDOR_STEP],
 ]);
 const SIGNAL_SCENE = 'CS-GARAM-SC0168';
 const SIGNAL_POST_STEP = 'post';
 // 다른 장면에서 같은 단계 ID가 물품 반환이나 조사에 쓰이므로 이동 전용 단계만 지정한다.
 const OLD_ROUTE_SCENE = 'CS-GARAM-SC0204';
 const SAMPLE_CART_SCENE = 'CS-GARAM-SC0212';
-// 조사 결과에 행동명만 돌아온 경우에 한해 완료 문구를 표시한다.
 const SLUICE_SCENE = 'CS-GARAM-SC0261';
-const SLUICE_ORDER_STEP = 'order';
+const REFLECTOR_SCENE = 'CS-GARAM-SC0266';
+const CHOICE_QUESTIONS = [
+  {scene: SLUICE_SCENE, step: 'order', message: 'journal.chooseSluiceOrder'},
+  {scene: REFLECTOR_SCENE, step: 'first', message: 'journal.chooseReflectorOrder'},
+  {scene: CORRIDOR_SCENE, step: CORRIDOR_STEP, message: 'journal.chooseCargoRoute'},
+] as const;
+// 조사 결과에 행동명만 돌아온 경우에 한해 완료 문구를 표시한다.
 const INSPECTION_SUMMARIES = [
   {scene: SAMPLE_CART_SCENE, step: 'ledge', target: 'ledge', message: 'journal.cartFootingFinding'},
   {scene: 'CS-GARAM-SC0224', step: 'handle', target: 'handle', message: 'journal.loadingDoorInspected'},
@@ -95,7 +103,7 @@ const INSPECTION_SUMMARIES = [
   {scene: 'CS-GARAM-SC0264', step: 'direction', target: 'direction', message: 'journal.landingStairsFinding'},
   {scene: 'CS-GARAM-SC0264', step: 'back', target: 'back', message: 'journal.returnRockFinding'},
   {scene: 'CS-GARAM-SC0265', step: 'feet', target: 'feet', message: 'journal.ledgeEndFinding'},
-  {scene: 'CS-GARAM-SC0266', step: 'frame', target: 'frame', message: 'journal.reflectorBeamFinding'},
+  {scene: REFLECTOR_SCENE, step: 'frame', target: 'frame', message: 'journal.reflectorBeamFinding'},
 ] as const;
 const ROAD_STEP = 'road';
 const ROAD_DESTINATIONS = new Map<string, string>([
@@ -227,11 +235,12 @@ export function CharacterStoryStepPanel({onReadLine, commandPending=false, count
   const showInspectionSummary = inspecting && inspectionIsComplete;
   const remaining = Object.keys(frame.options ?? {}).length;
   const showInspectionProgress = inspecting && !inspectionIsComplete && remaining > 0;
-  const choosingSluiceOrder = !away && step.op === CHOICE_STEP && step.sceneId === SLUICE_SCENE &&
-    step.stepId === SLUICE_ORDER_STEP && !step.objective?.trim() && remaining === 2;
+  const choiceQuestion = !away && step.op === CHOICE_STEP && !step.objective?.trim() && remaining === 2
+    ? CHOICE_QUESTIONS.find(entry => entry.scene === step.sceneId && entry.step === step.stepId)
+    : undefined;
   const question = commandPending && remaining > 0 ? t('app.commandBusy')
     : showInspectionProgress ? t('journal.inspectionProgress', {completed:orderedFindingIds.length, remaining})
-    : choosingSluiceOrder ? t('journal.chooseSluiceOrder')
+    : choiceQuestion ? t(choiceQuestion.message)
     : undefined;
   const summary = INSPECTION_SUMMARIES.find(entry => entry.scene === step.sceneId && entry.step === step.stepId);
   const findingRows = orderedFindingIds.map(id => {

@@ -836,6 +836,14 @@ test('공개 가람편의 현재 화면은 대사, 인물, 장면 삽화와 선�
   for (const other of [{sceneId:'sample'},{stepId:'other'},{objective:'별도 목표'},{options:order.options.slice(0,1)}]) {
     assert.equal(render({...order,...other}).props.currentStoryScreen.question,undefined);
   }
+  for (const [sceneId,stepId,key] of [
+    ['CS-GARAM-SC0266','first','journal.chooseReflectorOrder'],
+    ['CS-GARAM-SC0267','route','journal.chooseCargoRoute'],
+  ]) {
+    const panel=render({...order,sceneId,stepId});
+    assert.ok(findStoryNode(StoryScreenPlayer(panel.props),node=>node.props?.children===key));
+    assert.equal(render({...order,sceneId,stepId,objective:'별도 목표'}).props.currentStoryScreen.question,undefined);
+  }
   const choiceStep={status:'WAIT_CHOICE',op:'choice',options:[{id:'A',label:'이동'}]};
   for (const [stepId, column, key] of [
     ['s04',14,'journal.garamHighRock'], ['s06',11,'journal.garamSplitRock'],
@@ -848,6 +856,7 @@ test('공개 가람편의 현재 화면은 대사, 인물, 장면 삽화와 선�
   }
   for (const [sceneId,stepId,expected] of [
     ['CS-GARAM-SC0178','route',true], ['CS-GARAM-SC0228','stop',true],
+    ['CS-GARAM-SC0267','route',true], ['CS-GARAM-SC0266','first',false],
     ['CS-GARAM-SC0228','route',false], ['CS-GARAM-SC0178','stop',false],
   ]) {
     assert.equal(render({...choiceStep,sceneId,stepId}).props.currentStoryScreen.compareRoutes,expected);
