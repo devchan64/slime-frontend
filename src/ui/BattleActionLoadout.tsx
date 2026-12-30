@@ -1,4 +1,4 @@
-import {battleLoadout} from '../client/battleLoadout';
+import {battleLoadout, hasLongswordAction} from '../client/battleLoadout';
 import {useState} from 'preact/hooks';
 import type {State} from '../client/types';
 import {localizedSkill} from '../client/skillText';
@@ -37,6 +37,7 @@ export function BattleActionLoadout({me, disabled, limit, command}: Props) {
       {Array.from({length: limit}, (_, i) => <span class={selected[i] ? 'filled' : ''}>{i + 1}</span>)}
     </div>
     <p class="action-defaults">{t('player.freeActions')}</p>
+    {hasLongswordAction(selected, byId) && <p role="status">{t('player.slottedSwordRequirement')}</p>}
     {!choices.length && <p role="status">{t('player.noActions')}</p>}
     {unavailable.length > 0 && <button class="secondary" disabled={disabled}
       onClick={() => setDraft(selected.filter(id => byId.has(id)))}>{t('player.removeUnavailableActions')}</button>}

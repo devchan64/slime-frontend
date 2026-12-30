@@ -1,3 +1,4 @@
+import {LONGSWORD_SKILL_IDS} from './battleAttacks';
 import type {State} from './types';
 
 type PlayerLoadout = Pick<State['me'], 'skills' | 'skillDefinitions' | 'battleSkillLoadout' | 'battleActionLoadout' | 'availableBattleActionIds'>;
@@ -17,4 +18,12 @@ export function battleLoadout(player: PlayerLoadout) {
     return action ? [action] : [];
   });
   return {choices, selected, equipped, byId};
+}
+
+// 편집 중인 슬롯을 기준으로 표시한다. 무기 교체 시에도 저장된 액션은 유지된다.
+export function hasLongswordAction(selected: string[], byId: ReadonlyMap<string, {skillId: string}>) {
+  return selected.some(id => {
+    const action = byId.get(id);
+    return action && LONGSWORD_SKILL_IDS.includes(action.skillId);
+  });
 }
