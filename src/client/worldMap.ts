@@ -11,13 +11,19 @@ const SHARED_THUMBNAILS = new Map<string, string>([
   ['whiteridge-pass', 'wind-hills'], ['whiteridge', 'stonewarm'],
   ['windknot-road', 'windrow-road'], ['windknot', 'reedhaven'],
   ['jaeul-road', 'broken-quarry'], ['jaeul', 'stonewarm'],
-  ['jaeul-sluice', 'crystal-cut'],
+  ['jaeul-sluice', 'crystal-cut'], ['starwell', 'stonewarm'],
 ]);
 
 function matchesWorldThumbnail(id: string, thumbnailId: unknown): boolean {
   const shared = SHARED_THUMBNAILS.get(id);
   return typeof id === 'string' && (thumbnailId === WORLD_THUMBNAIL_PREFIX + id ||
     (shared !== undefined && thumbnailId === WORLD_THUMBNAIL_PREFIX + shared));
+}
+
+/** 같은 번역명을 쓰는 도시와 야외 지역은 목적지를 저장하기 전에도 구별한다. */
+export function needsMapKind(nodes: WorldMapNode[], target: WorldMapNode, locale: keyof WorldMapNode['nameTranslations']) {
+  return nodes.some(node => node.safeTown !== target.safeTown &&
+    node.nameTranslations[locale] === target.nameTranslations[locale]);
 }
 
 export function parseWorldMapCatalog(receivedWorldCatalog:unknown):WorldMapNode[] {

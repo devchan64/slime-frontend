@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 const {outputFiles:compiledWorldOutputs}=await build({entryPoints:['src/client/worldMap.ts'],bundle:true,write:false,format:'esm',platform:'node'});
-const {findWorldMapRoute,parseWorldMapCatalog}=await import(`data:text/javascript;base64,${Buffer.from(compiledWorldOutputs[0].text).toString('base64')}`);
+const {needsMapKind,findWorldMapRoute,parseWorldMapCatalog}=await import(`data:text/javascript;base64,${Buffer.from(compiledWorldOutputs[0].text).toString('base64')}`);
 function createWorldMapFixture(){return {version:1,maps:[{id:'field',name:'필드',nameTranslations:{ko:'필드',en:'Field'},safeTown:false,column:0,row:0,connections:[{target:'town',direction:'north'}]},{id:'town',name:'마을',nameTranslations:{ko:'마을',en:'Town'},safeTown:true,column:0,row:-1,connections:[{target:'field',direction:'south'}]}]};}
 test('전체 맵 배치와 마을 유형을 보존한다',()=>{const currentWorldFixture=createWorldMapFixture();assert.deepEqual(parseWorldMapCatalog(currentWorldFixture),currentWorldFixture.maps);});
 test('누락 대상, 중복 위치, 충돌 방향, 알 수 없는 필드를 거부한다',()=>{
@@ -48,12 +48,12 @@ test('달돌밭의 공유 썸네일은 발행된 마른 개울 참조만 허용�
   assert.throws(() => parseWorldMapCatalog(world), /썸네일/);
 });
 
-test('흰마루·바람매듭과 진입로는 지정된 공유 썸네일 또는 전용 원본만 사용한다', () => {
+test('별우물·흰마루·바람매듭과 진입로는 지정된 공유 썸네일 또는 전용 원본만 사용한다', () => {
   const pairs = [
     ['whiteridge', 'stonewarm'], ['windknot', 'reedhaven'],
     ['whiteridge-pass', 'wind-hills'], ['windknot-road', 'windrow-road'],
     ['jaeul-road', 'broken-quarry'], ['jaeul', 'stonewarm'],
-    ['jaeul-sluice', 'crystal-cut'],
+    ['jaeul-sluice', 'crystal-cut'], ['starwell', 'stonewarm'],
   ];
   for (const [id, owner] of pairs) {
     const world = createThumbnailWorldFixture();
@@ -67,4 +67,14 @@ test('흰마루·바람매듭과 진입로는 지정된 공유 썸네일 또는 
     field.thumbnailId = 'image.ui.world-map.grove';
     assert.throws(() => parseWorldMapCatalog(world), /썸네일/);
   }
+});
+
+test('도시와 야외의 지명이 겹치는 언어에서만 목적지 유형을 표시한다', () => {
+  const {maps} = createWorldMapFixture();
+  const [field, town] = maps;
+  field.nameTranslations.ko = town.nameTranslations.ko;
+  assert.equal(needsMapKind(maps, town, 'ko'), true);
+  assert.equal(needsMapKind(maps, field, 'ko'), true);
+  assert.equal(needsMapKind(maps, town, 'en'), false);
+  assert.equal(needsMapKind([town], town, 'ko'), false);
 });
