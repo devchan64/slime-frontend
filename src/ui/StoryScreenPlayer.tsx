@@ -213,7 +213,7 @@ export function StoryScreenPlayer({
     }
   }, [slot, page, actionsAreDisabled, hasLine, primaryReady]);
   const storyQuestionHeading = useRef<HTMLHeadingElement>(null);
-  const {image: currentScreenImage, textOnly} = storyIllustration(screen, turn, fallbackIllustration);
+  const {image: currentScreenImage} = storyIllustration(screen, turn, fallbackIllustration);
   const currentScreenChoices = currentStoryScreen.options ?? {};
   const orderedChoiceKeys = currentStoryScreen.optionOrder ?? Object.keys(currentScreenChoices);
   const currentChoiceIdentity = JSON.stringify(orderedChoiceKeys);
@@ -332,7 +332,7 @@ export function StoryScreenPlayer({
     {!screen.readingTurns?.length && screen.narration && <p class="story-narration">{screen.narration}</p>}
     {currentStoryScreen.line && <div class="story-dialogue-turn" ref={dialogueTurnReference}>
       <div class="story-speaker-line">
-        {!textOnly && currentStoryScreen.speaker && currentStoryScreen.speaker !== NARRATOR &&
+        {currentStoryScreen.speaker && currentStoryScreen.speaker !== NARRATOR &&
           (currentStoryScreen.speakerPortrait || currentStoryScreen.speaker !== PROTAGONIST) &&
           <span class="story-speaker-portrait" aria-hidden="true">
             {(!currentStoryScreen.speakerPortrait && renderSpeakerPortrait?.(currentStoryScreen.speaker)) ||
