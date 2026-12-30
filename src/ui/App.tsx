@@ -1505,7 +1505,7 @@ export function App() {
               </div>
               <div class="field-travel-actions">
                 <button class="secondary" aria-haspopup="dialog" disabled={loading} onClick={() => setDrawer(WORLD_DRAWER_ID.nearby)}><FieldDockIcon name="nearby"/>{state.reservation ? t('common.encounter') : t('common.nearby')}</button>
-                <button class="secondary" aria-haspopup="dialog" onClick={() => {setFocusStoryExit(false); setSelectedWorldDestination(state.me.worldDestination?.mapId ?? activeStoryDestination?.mapId ?? previewDestination);setJournalDestinationOpen(false);setDrawer(WORLD_DRAWER_ID.worldMap);}}><FieldDockIcon name="map"/>{t('app.worldMap')}</button>
+                <button class="secondary" aria-haspopup="dialog" disabled={loading} onClick={() => {setFocusStoryExit(false); setSelectedWorldDestination(state.me.worldDestination?.mapId ?? activeStoryDestination?.mapId ?? previewDestination);setJournalDestinationOpen(false);setDrawer(WORLD_DRAWER_ID.worldMap);}}><FieldDockIcon name="map"/>{t('app.worldMap')}</button>
                 {!showDefeatGuide && <FieldRestControls currentPlayerState={state.me}
                   actionsAreDisabled={disabled || !!walking} submitRestCommand={commandPathValue => command(commandPathValue)} />}
               </div>
