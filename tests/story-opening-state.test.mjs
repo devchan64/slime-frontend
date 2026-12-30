@@ -1107,6 +1107,19 @@ test('두 조사 결과를 원장 순서로 비교한 뒤 서버가 허용한 �
   assert.ok(findActionButton(reportStoryPage,'위치 보고'));
 });
 
+test('길드 원본 요청은 대상과 순서를 구분하고 실제 요청과 다음 기록 행동을 유지한다',()=>{
+  for(const [stepId,key] of [['reed','journal.requestReedRecords'],['wheel','journal.requestWheelRecords'],['record','기록']]){
+    const panel=renderOpeningPanel({storyPrologue:{sceneId:'CS-GARAM-SC0203',stepId,requestId:'guild',
+      status:'WAIT_INPUT',op:'interact',action:stepId,label:'기록'}});
+    const step=findStoryNode(panel,node=>node.props?.step?.requestId==='guild');
+    const content=step.type(step.props);
+    const action=findStoryNode(content,node=>node.type===StoryScreenPlayer).props.primaryStoryAction;
+    assert.equal(action.id,stepId);
+    assert.equal(action.label,key);
+    assert.equal(!!findStoryNode(content,node=>node.props?.children==='journal.guildRecordFields'),stepId!=='record');
+  }
+});
+
 test('경로 도착 후 이동 목표는 본문에 남고 확인 버튼은 기존 행동을 전송한다',()=>{
   const region={position:{mapId:'meadow',column:1,row:1}};
   const label='관측 지점까지 이동한다';

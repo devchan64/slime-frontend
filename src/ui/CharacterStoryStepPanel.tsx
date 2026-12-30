@@ -57,6 +57,11 @@ const MEETING_RECORD_STEPS = new Set([
   's13', 's14', 's15', 's16', 'submit',
 ]);
 const CORRECTION_SCENE = 'CS-GARAM-SC0188';
+const GUILD_RECORD_SCENE = 'CS-GARAM-SC0203';
+const GUILD_REQUEST_LABELS = new Map<string, 'journal.requestReedRecords' | 'journal.requestWheelRecords'>([
+  ['reed', 'journal.requestReedRecords'],
+  ['wheel', 'journal.requestWheelRecords'],
+] as const);
 const LOST_CART_SCENE = 'CS-GARAM-SC0198';
 const RECORD_NOTE_STEP = 'note';
 const ROUTE_COMPARISON_SCENE = 'CS-GARAM-SC0178';
@@ -184,10 +189,13 @@ export function CharacterStoryStepPanel({onReadLine, commandPending=false, count
   const destinationLabel = (reachedRoute || atDestination) && !multipleEntries ? 'journal.garamReachedEntry'
     : away && !indoorName && region?.position.mapId === mapId ? 'journal.garamLocalDestination'
     : 'journal.garamDestination';
+  const guildRequest = !away && step.sceneId === GUILD_RECORD_SCENE && step.stepId &&
+    step.op === STORY_STEP_OPERATION.interact && GUILD_REQUEST_LABELS.get(step.stepId);
   const label = closingStoryScene ? t(finalStoryScene ? 'journal.garamFinishStory' : 'journal.garamNextScene')
     : frame.opening ? t(config.openingAction)
     : returnToRest ? t('journal.returnToRest')
     : step.op === BATTLE_STEP ? t('journal.garamBattle')
+    : guildRequest ? t(guildRequest)
     : reachedRoute ? t('journal.confirmRouteArrival')
     : currentActionLabel || (step.op === STORY_STEP_OPERATION.arrive ? t('journal.garamArrive') : step.objective || t('journal.nextLine'));
   // 표시 중인 단일 행동이 목표 전체를 담으면 삽화 아래에서 같은 문장을 반복하지 않는다.
@@ -202,8 +210,9 @@ export function CharacterStoryStepPanel({onReadLine, commandPending=false, count
   const showMeetingRecord = step.sceneId === MEETING_SCENE && step.stepId && MEETING_RECORD_STEPS.has(step.stepId);
   const compareRoutes = step.sceneId === ROUTE_COMPARISON_SCENE && step.stepId === ROUTE_COMPARISON_STEP;
   const choicePromptVisible = step.op === CHOICE_STEP && !away && remaining > 0 && !step.objective?.trim();
-  const showObjective = !choicePromptVisible && objective && (!visibleAction || objectiveLines.detail !== undefined);
+  const showObjective = !guildRequest && !choicePromptVisible && objective && (!visibleAction || objectiveLines.detail !== undefined);
   return <>
+    {guildRequest && <p class="garam-objective">{t('journal.guildRecordFields')}</p>}
     {!away && showCartRecord &&
       <section class="story-meeting" aria-label={t('journal.cartRecord')}>
         <strong>{t('journal.cartRecord')}</strong>
