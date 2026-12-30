@@ -30,8 +30,16 @@ export type StoryPlaybackScreen = {
   question?: string | null;
   options?: Record<string, string>;
   optionOrder?: readonly string[];
+  compareRoutes?: boolean;
   canSkip?: boolean;
 };
+
+// 경로명과 설명의 구분만 바꾼다. 구분자가 없는 번역은 원문을 그대로 표시한다.
+function routeChoiceLabel(label: string) {
+  const parts = label.match(/^([^:：]+)[:：]\s*(.+)$/u);
+  if (!parts) return label;
+  return <><strong>{parts[1]}</strong> <span>{parts[2]}</span></>;
+}
 
 export function storySpeakerLabel(currentSpeakerName: string | undefined, playerDisplayName: string) {
   if (!currentSpeakerName || currentSpeakerName === NARRATOR) return null;
@@ -294,9 +302,11 @@ export function StoryScreenPlayer({
     {showCommandProgress && <StoryCommandProgress/>}
     {orderedChoiceKeys.length > 0 && <>
       <h4 ref={storyQuestionHeading} tabIndex={-1} autoFocus aria-live="polite">{currentStoryScreen.question ?? translateStoryText('journal.chooseAction')}</h4>
-      <div class="story-screen-choices">{orderedChoiceKeys.map(storyChoiceKey =>
+      <div class="story-screen-choices" data-compare-routes={currentStoryScreen.compareRoutes || undefined}>{orderedChoiceKeys.map(storyChoiceKey =>
         <button key={storyChoiceKey} disabled={actionsAreDisabled}
-          onClick={() => onStoryAction(storyChoiceKey)}>{currentScreenChoices[storyChoiceKey]}</button>)}</div>
+          onClick={() => onStoryAction(storyChoiceKey)}>
+          {currentStoryScreen.compareRoutes ? routeChoiceLabel(currentScreenChoices[storyChoiceKey]) : currentScreenChoices[storyChoiceKey]}
+        </button>)}</div>
     </>}
     {afterChoices}
     {currentScreenImage && <StoryImageButton key={imageBaseUrl + currentScreenImage.url}

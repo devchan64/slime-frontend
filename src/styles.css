@@ -1715,6 +1715,30 @@ label > input:is([type="checkbox"], [type="radio"]) { width: auto; min-height: 0
   margin: 0 auto; border-radius: .55rem; max-height: min(36dvh, 320px); object-fit: contain;
 }
 .story-screen-choices { display: flex; flex-wrap: wrap; gap: 8px; }
+.story-screen-choices[data-compare-routes] {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+}
+.story-reader .story-screen-choices[data-compare-routes] button {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  width: 100%;
+  min-width: 0;
+  padding: 12px;
+  background: #173639;
+  color: #e4f1ed;
+  border: 1px solid #477774;
+  line-height: 1.45;
+  word-break: keep-all;
+  text-wrap: pretty;
+}
+.story-screen-choices[data-compare-routes] strong { color: var(--brand-primary); font-size: 1rem; }
+.story-screen-choices[data-compare-routes] span { font-weight: 400; }
+.story-reader .story-screen-choices[data-compare-routes] button:enabled:is(:hover, :focus-visible, :active) {
+  border-color: var(--brand-primary);
+  background: #20494a;
+}
 .story-reader .story-screen-choices button { width: fit-content; text-align: start; overflow-wrap: anywhere; }
 .story-reader .story-main-actions > button[autofocus] { min-width: 4.5rem; margin-inline-start: auto; }
 .story-reward-notice { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: var(--ui-font-label); }

@@ -56,6 +56,8 @@ const MEETING_RECORD_STEPS = new Set([
   'proof', 's05', 's06', 's07', 's08', 's09', 's10', 's11', 's12',
   's13', 's14', 's15', 's16', 'submit',
 ]);
+const ROUTE_COMPARISON_SCENE = 'CS-GARAM-SC0178';
+const ROUTE_COMPARISON_STEP = 'route';
 const SIGNAL_SCENE = 'CS-GARAM-SC0168';
 const SIGNAL_POST_STEP = 'post';
 // 다른 장면에서 같은 단계 ID가 물품 반환이나 조사에 쓰이므로 이동 전용 단계만 지정한다.
@@ -187,6 +189,7 @@ export function CharacterStoryStepPanel({onReadLine, commandPending=false, count
     ? Object.values(frame.options ?? {})[0] : undefined;
   const visibleAction = singleAction ? label : onlyInspection ?? singleFindingLabel;
   const objectiveLines = storyObjectiveLines(objective, visibleAction || currentActionLabel, step.op === BATTLE_STEP);
+  const compareRoutes = step.sceneId === ROUTE_COMPARISON_SCENE && step.stepId === ROUTE_COMPARISON_STEP;
   const choicePromptVisible = step.op === CHOICE_STEP && !away && remaining > 0 && !step.objective?.trim();
   const showObjective = !choicePromptVisible && objective && (!visibleAction || objectiveLines.detail !== undefined);
   return <>
@@ -207,7 +210,7 @@ export function CharacterStoryStepPanel({onReadLine, commandPending=false, count
       </dl>
     </details>}
     {stage}
-    <StoryScreenPlayer pauseAutomaticPlayback={showGuide && guideOpen} currentStoryScreen={{...storyScreen(step,frame,away),question}} heroName={hero} imageBaseUrl={base}
+    <StoryScreenPlayer pauseAutomaticPlayback={showGuide && guideOpen} currentStoryScreen={{...storyScreen(step,frame,away),question,compareRoutes}} heroName={hero} imageBaseUrl={base}
       onReadLine={onReadLine} readingPlayback={readingPlayback}
       initialReadingPage={page}
       onPlaybackChange={readingPlayback ? reading.save : undefined}
