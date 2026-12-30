@@ -786,6 +786,7 @@ test('공개 가람편의 현재 화면은 대사, 인물, 장면 삽화와 선�
     ['CS-GARAM-SC0335','journal.cutFlashingLine'],
     ['CS-GARAM-SC0340','journal.regroupAfterRaon'],
     ['CS-GARAM-SC0375','journal.surveyExpeditionValley'],
+    ['CS-GARAM-SC0379','journal.partyDescendsAlone'],
   ]){
     const closing=render({...interaction,sceneId,op:'complete'});
     assert.equal(findStoryNode(closing,node=>node.type==='dd').props.children,key);
@@ -1535,6 +1536,7 @@ test('경로 도착 후 이동 목표는 본문에 남고 확인 버튼은 기�
     ['CS-GARAM-SC0375','go','journal.surveyExpeditionValley'],
     ['CS-GARAM-SC0377','go','journal.meetPassageOfficer'],
     ['CS-GARAM-SC0378','road','journal.prepareRockAscent'],
+    ['CS-GARAM-SC0379','down','journal.partyDescendsAlone'],
     ['CS-GARAM-SC0348','road','journal.speakToShelteredWorkers'],
     ['CS-GARAM-SC0331','reach','journal.approachVoiceDevice'],
     ['CS-GARAM-SC0331','cut','journal.disconnectVoiceDevice'],
