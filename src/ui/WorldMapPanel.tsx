@@ -1,5 +1,5 @@
 import type {State,Position} from '../client/types';
-import {WorldRouteComparison} from './WorldRouteComparison';
+import {WorldRouteComparison,routeLines,useWorldRoutes} from './WorldRouteComparison';
 import {useEffect,useRef,useState} from 'preact/hooks';
 import type {Client} from '../client/api';
 import {useTranslation} from '../i18n';
@@ -54,7 +54,13 @@ export function WorldMapPanel({gameSessionClient,currentMapIdentifier,initialSel
   const worldCanvasHeight=(Math.max(...worldMapNodes.map(currentWorldNode=>currentWorldNode.row))-minimumMapRow+1)*WORLD_MAP_CELL_HEIGHT;
   const savedNode=worldMapNodes.find(node=>node.id===destination?.mapId);
   const selectedWorldNode=worldMapNodes.find(currentWorldNode=>currentWorldNode.id===selectedMapIdentifier);
-  const route=findWorldMapRoute(worldMapNodes,currentMapIdentifier,selectedMapIdentifier);
+  const routes=useWorldRoutes(gameSessionClient,currentMapIdentifier,
+    destination && selectedWorldNode ? selectedMapIdentifier : '');
+  const lines=destination
+    ? routeLines(worldMapNodes,fieldConnections,currentMapIdentifier,selectedMapIdentifier,routes.quote)
+    : [findWorldMapRoute(worldMapNodes,currentMapIdentifier,selectedMapIdentifier)];
+  const route=lines[0] ?? [];
+  const nextStops=new Set(lines.filter(line=>line.length>1).map(line=>line[0].id));
   const routeCityNames=route.filter(currentWorldNode=>currentWorldNode.safeTown)
     .map(currentWorldNode=>currentWorldNode.nameTranslations[currentWorldLocale]);
   const nextStop = route[0];
@@ -76,8 +82,8 @@ export function WorldMapPanel({gameSessionClient,currentMapIdentifier,initialSel
   },[worldMapNodes,selectedMapIdentifier,initialSelectedMapIdentifier,currentMapIdentifier]);
 
   const worldNodeCenter=(currentWorldNode:WorldMapNode)=>({x:(currentWorldNode.column-minimumMapColumn+0.5)*WORLD_MAP_CELL_WIDTH,y:(currentWorldNode.row-minimumMapRow+0.5)*WORLD_MAP_CELL_HEIGHT});
-  const routeNodes=[worldMapNodes.find(node=>node.id===currentMapIdentifier), ...route];
-  const routePoints=routeNodes.flatMap(node=>{
+  const originNode=worldMapNodes.find(node=>node.id===currentMapIdentifier);
+  const routePoints=(line:WorldMapNode[])=>[originNode,...line].flatMap(node=>{
     if(!node)return [];
     const {x,y}=worldNodeCenter(node);
     return [`${x},${y}`];
@@ -177,11 +183,11 @@ export function WorldMapPanel({gameSessionClient,currentMapIdentifier,initialSel
             const sourceNodeCenter=worldNodeCenter(currentWorldNode),targetNodeCenter=worldNodeCenter(worldMapNodes.find(targetWorldNode=>targetWorldNode.id===currentMapLink.target)!);
             return <line x1={sourceNodeCenter.x} y1={sourceNodeCenter.y} x2={targetNodeCenter.x} y2={targetNodeCenter.y}/>;
           }))}
-            {nextStop && <polyline class="world-map-route-line" points={routePoints}/>}
+            {lines.map(line=>line.length>0 && <polyline key={line[0].id} class="world-map-route-line" points={routePoints(line)}/>)}
           </svg>
           {worldMapNodes.map(currentWorldNode=>{const currentNodeCenter=worldNodeCenter(currentWorldNode);return <button key={currentWorldNode.id} class={`world-map-node ${currentWorldNode.id===currentMapIdentifier?'is-current':''}`} aria-pressed={currentWorldNode.id===selectedMapIdentifier} onClick={currentClickEvent=>{if(dragSelectionSuppressed.current){currentClickEvent.preventDefault();return;}selectWorldMapRegion(currentWorldNode.id);}} style={{left:currentNodeCenter.x-WORLD_MAP_NODE_WIDTH/2,top:currentNodeCenter.y-WORLD_MAP_NODE_HEIGHT/2,width:WORLD_MAP_NODE_WIDTH,height:WORLD_MAP_NODE_HEIGHT}}>
             <img class="world-map-thumbnail" src={registeredThumbnailUrls[currentWorldNode.thumbnailId!]} alt="" width="128" height="128" draggable={false}/><span><MapKindIcon targetMapSafeTown={currentWorldNode.safeTown}/>{currentWorldNode.nameTranslations[currentWorldLocale]}</span>
-            {hasIntermediateStop && currentWorldNode.id===nextStop?.id && <small class="world-map-route-label">{translateWorldText('app.worldMapNext')}</small>}
+            {nextStops.has(currentWorldNode.id) && <small class="world-map-route-label">{translateWorldText('app.worldMapNext')}</small>}
             {(destination ? currentWorldNode.id===destination.mapId : nextStop && currentWorldNode.id===selectedMapIdentifier) && <small class="world-map-destination-label">{translateWorldText('app.worldMapDestination')}</small>}
             {currentWorldNode.id===currentMapIdentifier && <small>{translateWorldText('app.worldMapCurrent')}</small>}
           </button>;})}
@@ -190,8 +196,7 @@ export function WorldMapPanel({gameSessionClient,currentMapIdentifier,initialSel
       </div>
       {worldMapNodes.length>0&&!selectedWorldNode&&<p role="status">{translateWorldText('journal.destinationUnavailable')}</p>}
       {destination && selectedWorldNode && selectedMapIdentifier!==currentMapIdentifier && onWalkRoute &&
-        <WorldRouteComparison key={selectedMapIdentifier} client={gameSessionClient} origin={currentMapIdentifier}
-          target={selectedMapIdentifier} nodes={worldMapNodes} exits={fieldConnections}
+        <WorldRouteComparison routes={routes.quote && !lines.length ? {...routes,failed:true} : routes} nodes={worldMapNodes} exits={fieldConnections}
           disabled={destinationDisabled} start={onWalkRoute}/>}
       {selectedWorldNode && <div class="world-map-detail" aria-live="polite">
         <div class="world-map-detail-heading">

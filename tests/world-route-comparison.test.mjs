@@ -10,13 +10,13 @@ const {outputFiles}=await build({
   plugins:[{name:'route',setup(builder){
     builder.onResolve({filter:/^(preact\/hooks|\.\.\/i18n)$/},({path})=>({path,namespace:'route'}));
     builder.onLoad({filter:/.*/,namespace:'route'},()=>({contents:`
-      export const useEffect=()=>{};
-      export const useState=value=>[value===undefined?globalThis.routeQuote:value,()=>{}];
+      export const useEffect=fn=>{globalThis.routeEffect=fn};
+      export const useState=value=>value===undefined?[globalThis.routeReply,reply=>{globalThis.routeReply=reply}]:[value,()=>{}];
       export const useTranslation=()=>({locale:'ko',t:globalThis.routeTranslation});
     `}));
   }}],
 });
-const {WorldRouteComparison}=await import('data:text/javascript;base64,'+Buffer.from(outputFiles[0].contents).toString('base64'));
+const {WorldRouteComparison,useWorldRoutes,routeLines}=await import('data:text/javascript;base64,'+Buffer.from(outputFiles[0].contents).toString('base64'));
 const messages=parsePack(readFileSync('src/i18n/locales/ko/app.yaml','utf8'),'app.yaml');
 globalThis.routeTranslation=(key,values)=>formatMessage(messages[key.slice(4)],values);
 
@@ -26,19 +26,73 @@ function buttons(node){
   return node.type==='button'?[node.props]:buttons(node.props.children);
 }
 
-test('지도 열람은 이동하지 않고 선택한 경로의 첫 구간만 넘긴다',()=>{
+test('지도 열람은 이동하지 않고 선택한 경로의 첫 구간만 넘긴다',async()=>{
   const position={column:0,row:0};
   const safe={firstWalk:[{column:0,row:1}],firstExit:'gate',steps:72,expectedFp:72.8,maximumFp:74,exposedMaps:[]};
   const economy={...safe,firstWalk:[{column:1,row:0}],steps:70,expectedFp:71.2,maximumFp:80,exposedMaps:['field']};
-  globalThis.routeQuote={position,origin:'field',destination:'town',options:[{maps:['town'],protected:safe,economy}]};
+  const quote={position,origin:'field',destination:'town',options:[{maps:['town'],protected:safe,economy}]};
   const calls=[];
   const exit={id:'gate',target:'town'};
-  const props={client:{state:{me:{position}}},origin:'field',target:'town',nodes:[],exits:[exit],start:(...args)=>calls.push(args)};
+  const client={state:{generation:1,epoch:1,map:{id:'field'},me:{id:'hero',position}},request:async()=>quote};
+  useWorldRoutes(client,'field','town');
+  globalThis.routeEffect();
+  await Promise.resolve();
+  const props={routes:useWorldRoutes(client,'field','town'), nodes:[],exits:[exit],start:(...args)=>calls.push(args)};
   const panel=WorldRouteComparison(props);
   assert.equal(calls.length,0);
   assert.match(JSON.stringify(panel),/최대 74 FP.*최대 80 FP.*보호 밖/);
   buttons(panel)[1].onClick();
   assert.deepEqual(calls,[[exit,economy.firstWalk]]);
-  props.client.state.me.position={column:2,row:0};
+  client.state.me.position={column:2,row:0};
+  buttons(panel)[0].onClick();
+  assert.equal(calls.length,1);
   assert.equal(buttons(WorldRouteComparison(props)).length,0);
+});
+
+test('보호 경로가 지름길과 다르면 서버가 제시한 두 우회로만 그린다',()=>{
+  const node=(id,...targets)=>({id,connections:targets.map(target=>({target}))});
+  const nodes=[node('a','d','b','c'),node('b','d'),node('c','d'),node('d')];
+  const exits=[{id:'west',target:'b'},{id:'east',target:'c'}];
+  const quote={origin:'a',destination:'d',options:exits.map(exit=>({
+    maps:[exit.target,'d'],economy:{firstExit:exit.id},protected:{firstExit:exit.id},
+  }))};
+  const ids=routeLines(nodes,exits,'a','d',quote).map(line=>line.map(node=>node.id));
+  assert.deepEqual(ids,[['b','d'],['c','d']]);
+  assert.deepEqual(routeLines(nodes,exits,'b','d',quote),[]);
+  assert.deepEqual(routeLines(nodes,exits.slice(1),'a','d',quote),[]);
+  assert.deepEqual(routeLines(nodes,exits,'a','d'),[]);
+  assert.deepEqual(routeLines(nodes,exits,'a','d',{...quote,options:[{maps:['missing','d']}]}),[]);
+});
+
+test('전투와 세대·목적지 변경 뒤 늦은 경로 응답을 폐기하고 재조회한다',async()=>{
+  for(const change of [
+    state=>{state.battle={}},
+    state=>{state.epoch++},
+    state=>{state.generation++},
+    state=>{state.me.worldDestination.revision++},
+    state=>{state.me.id='other'},
+  ]){
+    const position={column:1,row:2};
+    const reply={position,origin:'field',destination:'town',options:[]};
+    const state={map:{id:'field'},me:{id:'hero',worldDestination:{revision:1},position},generation:1,epoch:1};
+    let calls=0;
+    const client={state,request:async()=>{calls++;return reply}};
+    const query=()=>useWorldRoutes(client,'field','town');
+    query();
+    globalThis.routeEffect();
+    change(state);
+    await Promise.resolve();
+    assert.equal(globalThis.routeReply,undefined);
+    if(state.battle){
+      query();
+      globalThis.routeEffect();
+      assert.equal(calls,1);
+      delete state.battle;
+    }
+    query();
+    globalThis.routeEffect();
+    await Promise.resolve();
+    assert.equal(query().quote,reply);
+    assert.equal(calls,2);
+  }
 });
