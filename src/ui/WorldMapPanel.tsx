@@ -1,4 +1,5 @@
-import type {State} from '../client/types';
+import type {State,Position} from '../client/types';
+import {WorldRouteComparison} from './WorldRouteComparison';
 import {useEffect,useRef,useState} from 'preact/hooks';
 import type {Client} from '../client/api';
 import {useTranslation} from '../i18n';
@@ -22,7 +23,8 @@ const WORLD_MAP_ZOOM_MAXIMUM=1.8;
 const WORLD_MAP_ZOOM_STEP=0.2;
 const WORLD_MAP_WHEEL_ZOOM_FACTOR=0.001;
 type WorldMapDragState={pointerId:number;startClientX:number;startClientY:number;startScrollLeft:number;startScrollTop:number;dragged:boolean};
-export function WorldMapPanel({gameSessionClient,currentMapIdentifier,initialSelectedMapIdentifier=currentMapIdentifier,focusInitialExit=false,fieldConnections=[],onSelectExit,destination,destinationDisabled,onDestinationChange}:{
+export function WorldMapPanel({gameSessionClient,currentMapIdentifier,initialSelectedMapIdentifier=currentMapIdentifier,focusInitialExit=false,fieldConnections=[],onSelectExit,destination,destinationDisabled,onDestinationChange,onWalkRoute}:{
+  onWalkRoute?:(exit:State['map']['connections'][number],steps:Position[])=>void;
   destination?:State['me']['worldDestination'];
   destinationDisabled?:boolean;
   onDestinationChange?:(mapId:string|null,expectedRevision:number)=>void;
@@ -59,7 +61,7 @@ export function WorldMapPanel({gameSessionClient,currentMapIdentifier,initialSel
   const hasIntermediateStop = route.length > 1;
   const nextExit = nextStop && fieldConnections.find(exit => exit.target === nextStop.id);
   const exitButton=useRef<HTMLButtonElement>(null);
-  const showExitButton = nextExit && onSelectExit && <button ref={exitButton} class="secondary compact"
+  const showExitButton = !destination && nextExit && onSelectExit && <button ref={exitButton} class="secondary compact"
     onClick={() => onSelectExit(nextExit, route.map(node => node.id))}>
     {translateWorldText('app.worldMapSelectExit', {place:nextStop.nameTranslations[currentWorldLocale]})}
   </button>;
@@ -187,17 +189,21 @@ export function WorldMapPanel({gameSessionClient,currentMapIdentifier,initialSel
         </div>
       </div>
       {worldMapNodes.length>0&&!selectedWorldNode&&<p role="status">{translateWorldText('journal.destinationUnavailable')}</p>}
+      {destination && selectedWorldNode && selectedMapIdentifier!==currentMapIdentifier && onWalkRoute &&
+        <WorldRouteComparison key={selectedMapIdentifier} client={gameSessionClient} origin={currentMapIdentifier}
+          target={selectedMapIdentifier} nodes={worldMapNodes} exits={fieldConnections}
+          disabled={destinationDisabled} start={onWalkRoute}/>}
       {selectedWorldNode && <div class="world-map-detail" aria-live="polite">
         <div class="world-map-detail-heading">
           <img class="world-map-detail-thumbnail" src={registeredThumbnailUrls[selectedWorldNode.thumbnailId!]} alt="" width="48" height="48"/>
           <div><h3>{(destination ? destination.mapId===selectedMapIdentifier : nextStop) && translateWorldText('app.worldMapDestination')+' · '}{selectedWorldNode.nameTranslations[currentWorldLocale]}</h3><small>{translateWorldText('app.worldMapTravelHint')}</small></div>
           {!hasIntermediateStop && showExitButton}
         </div>
-        {hasIntermediateStop && <div class="world-map-next-action">
+        {!destination && hasIntermediateStop && <div class="world-map-next-action">
           <strong>{translateWorldText('app.worldMapNext')} · {nextStop.nameTranslations[currentWorldLocale]}</strong>
           {showExitButton}
         </div>}
-      {hasIntermediateStop && <p aria-live="polite"><strong>{translateWorldText('app.worldMapRoute')}</strong>{' '}
+      {!destination && hasIntermediateStop && <p aria-live="polite"><strong>{translateWorldText('app.worldMapRoute')}</strong>{' '}
         {route.map(node=>node.nameTranslations[currentWorldLocale]).join(' → ')}</p>}
       {!destination&&routeCityNames.length>0&&<p>{translateWorldText('app.worldMapCityEntryRequirement', {cities:routeCityNames.join(', ')})}</p>}
 

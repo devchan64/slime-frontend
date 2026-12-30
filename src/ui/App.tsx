@@ -1567,6 +1567,10 @@ export function App() {
             {drawer === WORLD_DRAWER_ID.worldMap && journalDestinationOpen && <button class="secondary" onClick={()=>{setDrawer(WORLD_DRAWER_ID.journal);setJournalDestinationOpen(false);}}>{t('journal.returnToJournal')}</button>}
             {drawer === WORLD_DRAWER_ID.worldMap && <WorldMapPanel key={`${state.me.id}:${state.generation}`} gameSessionClient={client} currentMapIdentifier={state.map.id} initialSelectedMapIdentifier={selectedWorldDestination} focusInitialExit={focusStoryExit}
               destination={state.me.worldDestination} destinationDisabled={disabled || !!walking || !!state.me.battleId}
+              onWalkRoute={(exit,steps)=>{
+                previewFieldExit(exit);
+                if (steps.length) void run(()=>walk(exit,steps));
+              }}
               onDestinationChange={(mapId,expectedRevision)=>command(GAME_API_PATH.worldDestination,{mapId,expectedRevision})}
               fieldConnections={state.map.connections} onSelectExit={(exit, routeIds) => {
                 if (routeIds.at(-1) === activeStoryDestination?.mapId) setStoryRouteIds(routeIds);

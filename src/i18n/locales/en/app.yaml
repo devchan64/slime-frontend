@@ -321,3 +321,12 @@ developerFpFilled: "Last FP recovery {before} → {after}"
 developerGaramClear: Register Garam clear
 developerGaramClearConfirm: Unlock Trace and Saenyeok for this review account without changing Garam’s progress or rewards. Register the clear?
 developerGaramCleared: Garam cleared · Trace and Saenyeok unlocked
+routeProtected: Protected roads first
+routeEconomy: Lower expected FP
+routeEstimate: "{steps} steps · Expected {expected} FP · Maximum {maximum} FP"
+routeExposure: "Unprotected stretches in {maps}"
+routeNoProtection: No fully protected route is available.
+routePartial: Estimate covers only the current exit.
+routeCalculating: Comparing routes by exit…
+routeRetry: Search again
+routeWalk: "Walk to the exit toward {place}"

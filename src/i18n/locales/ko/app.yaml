@@ -321,3 +321,12 @@ developerFpFilled: "최근 FP 회복 {before} → {after}"
 developerGaramClear: 가람편 클리어 등록
 developerGaramClearConfirm: 이 검수 계정에서 트레이스편과 새녘편을 엽니다. 가람편 진행 기록과 보상은 바뀌지 않습니다. 클리어를 등록할까요?
 developerGaramCleared: 가람편 클리어 · 트레이스편과 새녘편 선택 가능
+routeProtected: 보호 도로 우선
+routeEconomy: 예상 FP 절약
+routeEstimate: "{steps}칸 · 예상 {expected} FP · 최대 {maximum} FP"
+routeExposure: "보호 밖을 지나는 지역 · {maps}"
+routeNoProtection: 전 구간이 보호되는 경로가 없습니다.
+routePartial: 현재 출구까지만 계산했습니다.
+routeCalculating: 출구별 경로를 계산하고 있습니다.
+routeRetry: 다시 탐색
+routeWalk: "{place} 방면 출구까지 걷기"
