@@ -20,8 +20,9 @@ test('덧씌운 길과 실제 지형을 화면 회전에 맞춰 연결하고 원
   assert.deepEqual(field,original);
 });
 
-test('비교군과 고도·장식·제3 재질이 있는 면은 원본을 사용한다',()=>{
-  for (const patch of [{id:'mist-lake-field-5'},{id:'dry-creek-field-3'},{elevations:[[1]]},
+test('모든 평지에서 도로를 잇고 고도·장식·제3 재질이 있으면 일반 혼합에 맡긴다',()=>{
+  assert.equal(battleRoadEdges({...field,id:'new-field'},identity)(1,1).mask,18);
+  for (const patch of [{elevations:[[1]]},
     {ramps:[{}]}, {elevationTiles:[{}]}, {groundDecals:[{}]},
     {groundOverrides:[{position:{column:1,row:0},textureKey:'boulder'}]}]) {
     assert.equal(battleRoadEdges({...field,...patch},identity),undefined);

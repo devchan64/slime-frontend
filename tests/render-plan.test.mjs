@@ -84,7 +84,7 @@ test('HTTP와 실시간 메시지의 중첩 키 순서만 달라도 고정 지�
  assert.notEqual(prepareTerrain(currentReorderedState,0,currentInitialPlan),currentInitialPlan,'실제 지형 내용 변경은 무효화한다');
 });
 
-test('회전한 소금여울 도로는 원본 포장 지형을 읽고 다른 마을로 바뀌면 보정을 해제한다',async()=>{
+test('회전과 맵 변경 후에도 같은 지면 보정과 절벽 그림자 설정을 유지한다',async()=>{
  const {readRoadSurfaceVertexHeight}=await import('@slime/engine/surface');
  const state=field();
  Object.assign(state.map,{id:'saltford',columns:2,rows:1,terrainRows:['pp'],terrainCodes:{p:'paving'},elevations:[[1,0]]});
@@ -92,7 +92,9 @@ test('회전한 소금여울 도로는 원본 포장 지형을 읽고 다른 마
  assert.equal(readRoadSurfaceVertexHeight({column:0,row:0},.5,.5,plan.surface),.5);
  state.map.id='iseulon';
  const next=prepareTerrain(state,1,plan);
- assert.equal(next.source.smoothPavedRoads,false);
+ assert.equal(next.source.terrainRelief,plan.source.terrainRelief);
+ assert.equal(next.surface.terrainRelief.cliffShadow,.32);
+ assert.equal(readRoadSurfaceVertexHeight({column:0,row:0},.5,.5,next.surface),.5);
 });
 
 test('통행 경계만 갱신해도 도로 연결을 다시 그린다', () => {
@@ -101,4 +103,15 @@ test('통행 경계만 갱신해도 도로 연결을 다시 그린다', () => {
   const previousTerrainSignature = terrainRenderSignature(currentFieldState, 0);
   currentFieldState.map.blockedEdges.push({start: {column: 0, row: 0}, end: {column: 1, row: 0}});
   assert.notEqual(terrainRenderSignature(currentFieldState, 0), previousTerrainSignature);
+});
+
+test('새 전장도 야외와 같은 경사·그림자 정책과 좌표별 재질을 사용한다',()=>{
+ const state=field();
+ const outdoor=prepareTerrain(state,0,null);
+ state.battle={field:{id:'new-battle',columns:2,rows:1,elevations:[[1,0]],cells:[
+  {column:1,row:0,terrain:'water'},{column:0,row:0,terrain:'grass'}
+ ]},blocked:[]};
+ const battle=prepareTerrain(state,1,outdoor);
+ assert.equal(battle.surface.terrainRelief,outdoor.surface.terrainRelief);
+ assert.deepEqual([...battle.source.terrainRows[0]].map(code=>battle.source.terrainCodes[code]),['grass','water']);
 });

@@ -3,11 +3,10 @@ import type {Battlefield, Position} from '../../client/types';
 import {FIELD_TERRAIN_KIND} from './terrainContract';
 
 
-// 평지 두 재질만 사용하는 시범 필드. 다른 지형이나 단차가 추가되면 원래 면을 유지한다.
-const pilotFields = new Set(['mist-lake-field-11', 'dry-creek-field-4']);
+// 평지의 두 재질은 전용 도로 마스크로 연결하고 복합 지형은 공통 지면 혼합을 사용한다.
 
 export function battleRoadEdges(field: Battlefield, toView: (cell: Position) => Position) {
-  if (!pilotFields.has(field.id) || !field.cells || field.cells.length !== field.columns * field.rows ||
+  if (!field.cells || field.cells.length !== field.columns * field.rows ||
       field.groundDecals?.length || field.ramps?.length || field.elevationTiles?.length ||
       field.elevations?.some(row => row.some(height => height !== 0))) return;
 

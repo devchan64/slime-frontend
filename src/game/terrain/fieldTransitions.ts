@@ -1,5 +1,5 @@
 import type Phaser from 'phaser';
-import {findSurfaceStair, readSurfaceHeight, rotateSurfacePosition, type SurfacePosition, type SurfaceRecord} from '../../../packages/field-surface/field-surface.mjs';
+import {findSurfaceStair, readRoadSurfaceVertexHeight, readSurfaceHeight, rotateSurfacePosition, type SurfacePosition, type SurfaceRecord} from '../../../packages/field-surface/field-surface.mjs';
 import {roadCoverage} from './battleRoadEdges';
 
 const SIZE = 128;
@@ -104,7 +104,17 @@ function compose(scene:Phaser.Scene, layers:Layer[], valid:number, phase:number,
   return key;
 }
 
-/** 같은 높이의 지면은 실제 표시 텍스처로 혼합한다. 계단은 별도 디딤면을 사용한다. */
+/** 양쪽 지면이 실제로 만나는 모서리에서만 재질을 섞는다. 대각선 이웃은 접점 하나를 공유한다. */
+function connectedSlope(surface:SurfaceRecord,cell:SurfacePosition,neighbor:SurfacePosition,dx:number,dy:number) {
+  if(!surface.terrainRelief?.smoothSteps)return false;
+  for(const sign of [-1,1]){
+    const x=(dx||sign)/2, y=(dy||sign)/2;
+    if(readRoadSurfaceVertexHeight(cell,x,y,surface)!==readRoadSurfaceVertexHeight(neighbor,x-dx,y-dy,surface))return false;
+  }
+  return true;
+}
+
+/** 평지와 이어진 경사면은 실제 표시 텍스처로 혼합한다. */
 export function fieldTransition(
   scene:Phaser.Scene, surface:SurfaceRecord, cell:SurfacePosition, rotation:number,
   textureAt:(position:SurfacePosition,kind:string)=>string,
@@ -117,7 +127,9 @@ export function fieldTransition(
   for(let y=-1;y<=1;y++) for(let x=-1;x<=1;x++) {
     const p={column:cell.column+x,row:cell.row+y};
     if (p.column<0 || p.row<0 || p.column>=surface.columns || p.row>=surface.rows) continue;
-    if (findSurfaceStair(p,surface) || readSurfaceHeight(p,surface)!==height) continue;
+    if (findSurfaceStair(p,surface)) continue;
+    const difference=Math.abs(readSurfaceHeight(p,surface)-height);
+    if (difference>1 || (difference===1 && !connectedSlope(surface,cell,p,x,y))) continue;
     const code=surface.terrainRows?.[p.row]?.[p.column];
     const kind=code && surface.terrainCodes?.[code];
     if(!kind)continue;

@@ -33,6 +33,20 @@ export function overlayCells(state: State, textured: boolean, selected: Position
   return [...cells.values()];
 }
 
+/** 전투 셀을 필드와 같은 재질 조회 형식으로 변환한다. 좌표별 바위 프레임은 재질 선택 단계에서 결정한다. */
+function battleTerrainRows(field: NonNullable<State['battle']>['field']) {
+  if (!field?.cells?.length) return {};
+  const rows = Array.from({length:field.rows},()=>Array<string>(field.columns).fill(' '));
+  const codes = new Map<string,string>();
+  for (const {terrain,column,row} of field.cells) {
+    const code = codes.get(terrain) ?? String.fromCharCode(65+codes.size);
+    codes.set(terrain,code);
+    rows[row][column]=code;
+  }
+  return {terrainRows:rows.map(row=>row.join('')),terrainCodes:Object.fromEntries(
+    [...codes].map(([terrain,code])=>[code,terrain]))};
+}
+
 export type TerrainPlan = {signature: string; rotation: MapRotation; source: Surface;
   surface: Surface; heights: {min:number;max:number}};
 
@@ -47,9 +61,9 @@ export function prepareTerrain(state: State, rotation: MapRotation, previous: Te
     validateBridgeSurfaces({...map,elevations:map.elevations});
   }
   const source = unchanged ? previous.source : {
-    ...(!state.battle && {
-      ...gameSurfacePolicy(state.map), terrainRows:state.map.terrainRows, terrainCodes:state.map.terrainCodes,
-    }),
+    ...gameSurfacePolicy(map),
+    ...(state.battle ? battleTerrainRows(state.battle.field) :
+      {terrainRows:state.map.terrainRows, terrainCodes:state.map.terrainCodes}),
     renderKind:(state.battle?'battle':state.map.safeTown?'town':'field') as 'field'|'town'|'battle', terrainMovementVersion:map.terrainMovementVersion, columns: map.columns, rows: map.rows, safeTown: !state.battle && Boolean(state.map.safeTown),
     ambientTint:map.ambientTint, bridges:structuredClone(map.bridges), elevations: map.elevations?.map(row => row.slice()),
     ramps: structuredClone(map.ramps), elevationTiles: structuredClone(map.elevationTiles),

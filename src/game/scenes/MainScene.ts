@@ -47,7 +47,7 @@ import {projectGuardDisplayCenter} from '@slime/engine/field/guard-placement';
 import {drawTownMaterialEdges} from '../../../packages/field-renderer/field-renderer.mjs';
 import {drawGardenTile,drawCourtyardBend} from '../terrain/cityDecorations';
 import {drawReefWash,coastalScenery,reefCenters,gardenHouseDisplay,gardenDecorationDisplay,drawCityDetails} from '../terrain/cityDetails';
-import {createTownWaterBlend,resolveCityTileTextures,resolveFieldTileTextures} from '../terrain/fieldTileRendering';
+import {createTownTerrainBlend,resolveCityTileTextures,resolveFieldTileTextures} from '../terrain/fieldTileRendering';
 import {isHealthDepleted} from '../../client/health-state.mjs';
 import {bindMapGestureCancellation} from '@slime/engine/camera/mapGestureCancellation';
 import {updateMapPointerGesture,type MapPointerGesture} from '@slime/engine/camera/mapPointerGesture';
@@ -2146,7 +2146,7 @@ export class MainScene extends Phaser.Scene {
     const groundOptions={...resolveMapRenderOptions(groundSurface),rotation:this.rotation,depthOrigin:this.viewPosition({column:0,row:0})};
     const flatTown = !field && s.map.safeTown && !s.map.elevations?.some(row=>row.some(height=>height>0));
     const reefs=field ? [] : reefCenters(s.map,currentBillboardRecords);
-    const blendTownWater = !field && s.map.safeTown ? createTownWaterBlend(this, s.map, this.rotation) : undefined;
+    const blendTownTerrain = !field && s.map.safeTown ? createTownTerrainBlend(this, s.map, this.rotation) : undefined;
     const roadEdges = field && battleRoadEdges(field, cell => this.viewPosition(cell));
     this.terrainCache=new TerrainWindowCache((viewColumn,viewRow)=>{
       const objects:Phaser.GameObjects.GameObject[]=[];
@@ -2212,7 +2212,7 @@ export class MainScene extends Phaser.Scene {
           return objects;
         }
       }
-      const blend = blendTownWater?.(cell, kind);
+      const blend = blendTownTerrain?.(cell, kind);
       if(!field && s.map.safeTown){
         const detail=drawCityDetails(this,s.map,cell,kind,p,this.currentTileDimensions,
           this.rotation,resolveCityGroundDepth(depth,s.map)+TERRAIN_DEPTH.surface,reefs);
@@ -2220,7 +2220,7 @@ export class MainScene extends Phaser.Scene {
       }
       if(!flatTown || blend){
         const currentConnectionMask=currentCellIsWater?rotateConnections(waterConnections(cell,definition,waterCells),this.rotation):isFieldRoadTerrain(kind)?rotateConnections(roadConnections(cell,definition,road),this.rotation):0;
-        const currentTileTextures=field?resolveFieldTileTextures(this,kind,cell,field.id,currentConnectionMask,currentNeighborPosition=>resolveBattleTerrainResourceFrame(resolveGroundMaterial(currentNeighborPosition),currentNeighborPosition.column,currentNeighborPosition.row),field.groundOverrides,field.groundDecals,field.cliffTextureKey,field.cliffOverrides):s.map.safeTown?resolveCityTileTextures(this,kind,s.map.id,currentConnectionMask):resolveFieldTileTextures(this,kind,cell,s.map.id,currentConnectionMask,resolveGroundMaterial,s.map.groundOverrides,s.map.groundDecals,s.map.cliffTextureKey,s.map.cliffOverrides,s.map,this.rotation);
+        const currentTileTextures=field?resolveFieldTileTextures(this,kind,cell,field.id,currentConnectionMask,currentNeighborPosition=>resolveBattleTerrainResourceFrame(resolveGroundMaterial(currentNeighborPosition),currentNeighborPosition.column,currentNeighborPosition.row),field.groundOverrides,field.groundDecals,field.cliffTextureKey,field.cliffOverrides,groundSurface,this.rotation,resolveBattleTerrainResourceFrame):s.map.safeTown?resolveCityTileTextures(this,kind,s.map.id,currentConnectionMask):resolveFieldTileTextures(this,kind,cell,s.map.id,currentConnectionMask,resolveGroundMaterial,s.map.groundOverrides,s.map.groundDecals,s.map.cliffTextureKey,s.map.cliffOverrides,groundSurface,this.rotation);
         const edge = roadEdges?.(viewColumn, viewRow);
         if (edge) currentTileTextures.ground = composeBattleRoad(this, edge);
         if(blend)currentTileTextures.ground=blend.ground;

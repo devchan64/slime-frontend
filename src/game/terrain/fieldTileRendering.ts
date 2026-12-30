@@ -1,5 +1,5 @@
-import {waterSurface,SALTFORD_BLEND_WIDTH} from './cityDetails';
-import {isWaterTerrainKind,TERRAIN_MAP_ID} from './terrainContract';
+import {waterSurface,WATER_BLEND_WIDTH} from './cityDetails';
+import {isWaterTerrainKind,FIELD_TERRAIN_KIND} from './terrainContract';
 import {fieldTransition} from './fieldTransitions';
 import type {SurfaceRecord} from '../../../packages/field-surface/field-surface.mjs';
 import {composeGroundDecalTexture,type GroundDecalRecord} from './groundDecals';
@@ -74,13 +74,13 @@ export function resolveFieldTerrainFrame(currentTerrainName:string,currentMapIde
  return currentMaterialFrame;
 }
 
-export function resolveFieldTileTextures(currentGameScene:Phaser.Scene,currentTerrainName:string,currentCellPosition:Position,currentMapIdentifier:string,currentConnectionMask:number,resolveGroundMaterial:(currentCellPosition:Position)=>string,currentGroundOverrides:readonly {position:Position;textureKey:string}[]=[],currentGroundDecals:readonly GroundDecalRecord[]=[],currentCliffTextureKey:string=CLIFF_WALL_TEXTURE,currentCliffOverrides:readonly {position:Position;textureKey:string}[]=[],surface?:SurfaceRecord,rotation=0){
+export function resolveFieldTileTextures(currentGameScene:Phaser.Scene,currentTerrainName:string,currentCellPosition:Position,currentMapIdentifier:string,currentConnectionMask:number,resolveGroundMaterial:(currentCellPosition:Position)=>string,currentGroundOverrides:readonly {position:Position;textureKey:string}[]=[],currentGroundDecals:readonly GroundDecalRecord[]=[],currentCliffTextureKey:string=CLIFF_WALL_TEXTURE,currentCliffOverrides:readonly {position:Position;textureKey:string}[]=[],surface?:SurfaceRecord,rotation=0,frameAt?:(kind:string,column:number,row:number)=>string){
  currentCliffTextureKey=currentCliffOverrides.find(currentWallRecord=>currentWallRecord.position.column===currentCellPosition.column&&currentWallRecord.position.row===currentCellPosition.row)?.textureKey??currentCliffTextureKey;
  if(!currentGameScene.textures.exists(currentCliffTextureKey))throw new Error("등록 벽면 텍스처 누락: "+currentCliffTextureKey);
  // 시트 셀과 회전까지 적용한 뒤 중앙 칸과 이웃 칸에 같은 원본을 사용한다.
  const textureAt=(position:Position,kind:string):string=>{
   const source=resolveFieldGroundMaterial(position,currentGroundOverrides,
-   ()=>TERRAIN_SOURCE_PREFIX+resolveFieldTerrainFrame(kind,currentMapIdentifier));
+   ()=>TERRAIN_SOURCE_PREFIX+resolveFieldTerrainFrame(frameAt?.(kind,position.column,position.row)??kind,currentMapIdentifier));
   if(!currentGameScene.textures.exists(source))throw new Error('등록 지면 텍스처 누락: '+source);
   const frame=resolveBrineGravelSheetTexture(currentGameScene,source,position);
   return resolvePebbleGroundVariant(currentGameScene,frame,position);
@@ -107,11 +107,27 @@ export function createTownWaterBlend(scene: Phaser.Scene, map: SurfaceRecord, ro
   const surface = waterSurface(map);
   const mapId = map.id;
   if (!surface || !mapId) return;
-  const width = map.id === TERRAIN_MAP_ID.saltford ? SALTFORD_BLEND_WIDTH : undefined;
+
   return (cell: Position, kind: string) => {
     if (!isWaterTerrainKind(kind)) return;
     return fieldTransition(scene, surface, cell, rotation,
-      (_, material) => TERRAIN_SOURCE_PREFIX + resolveMapGroundFrame(material, mapId), width);
+      (_, material) => TERRAIN_SOURCE_PREFIX + resolveMapGroundFrame(material, mapId), WATER_BLEND_WIDTH);
+  };
+}
+
+/** 연결 아틀라스 도로와 텃밭의 전용 그림을 보존하고, 물과 육지를 각각 이웃 재질과 혼합한다. */
+export function createTownTerrainBlend(scene:Phaser.Scene,map:SurfaceRecord,rotation:number) {
+  const water = createTownWaterBlend(scene,map,rotation);
+  const mapId = map.id;
+  if(!mapId)return;
+  const codes=Object.entries(map.terrainCodes??{}).filter(([,kind])=>
+    !isWaterTerrainKind(kind) && kind!==FIELD_TERRAIN_KIND.road && kind!==FIELD_TERRAIN_KIND.furrows);
+  const land={...map,terrainCodes:Object.fromEntries(codes)};
+  return (cell:Position,kind:string)=>{
+    if(isWaterTerrainKind(kind))return water?.(cell,kind);
+    if(codes.length<2 || kind===FIELD_TERRAIN_KIND.road || kind===FIELD_TERRAIN_KIND.furrows)return;
+    return fieldTransition(scene,land,cell,rotation,
+      (_,material)=>TERRAIN_SOURCE_PREFIX+resolveMapGroundFrame(material,mapId));
   };
 }
 

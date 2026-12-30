@@ -228,7 +228,7 @@ test('고저차가 있는 소금여울에서 인접한 수심 재질을 섞고 �
   const map={...port,id:'saltford',columns:3,rows:3,terrainRows:['ggg','hww','wqq'],elevations:[[1,1,1],[0,0,0],[0,0,0]]};
   const scene={textures:{exists:()=>true}};
   const blend=width=>fieldTransition(scene,details.waterSurface(map),cell(1,1),0,(_,kind)=>kind,width);
-  const sea=blend(details.SALTFORD_BLEND_WIDTH);
+  const sea=blend(details.WATER_BLEND_WIDTH);
   assert.equal(sea.blends(0,-1),false);
   assert.equal(sea.blends(0,1),true);
   assert.equal(sea.blends(-1,0),true);

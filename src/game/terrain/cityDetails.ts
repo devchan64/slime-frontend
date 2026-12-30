@@ -10,7 +10,7 @@ const beds = [
   {left:4,right:5,top:24,bottom:25},
   {left:7,right:8,top:24,bottom:25},
 ];
-export const SALTFORD_BLEND_WIDTH = .72;
+export const WATER_BLEND_WIDTH = .72;
 const DETAIL_DEPTH_OFFSET = 1;
 const innerWestReef='saltford-reef-7-29';
 const reefDrawOffset={column:.15,row:.55};
@@ -21,8 +21,8 @@ export const courtyardWall = 'field-dry-wall-v1';
 
 /** 물속 재질끼리만 혼합한다. 육지와의 경계는 통행 판정을 따라 선명하게 남긴다. */
 export function waterSurface(map:SurfaceRecord) {
-  if(map.id!==town.waterknot && map.id!==town.saltford)return;
   const codes=Object.entries(map.terrainCodes??{}).filter(([,kind])=>isWaterTerrainKind(kind));
+  if (codes.length<2) return;
   return {...map,terrainCodes:Object.fromEntries(codes)};
 }
 
@@ -89,8 +89,7 @@ export function gardenDecorationDisplay<T extends Decoration & {displayHeight:nu
 
 /** 남북 양쪽이 한 단씩 이어지는 포장면만 계단으로 표시한다. 부호는 오르는 방향이다. */
 export function stairDirection(map:SurfaceRecord,{column,row}:SurfacePosition,kind:string) {
-  const pavedTown=map.id===town.potpass || map.id===town.stonewarm || map.id===town.saltford;
-  if(!pavedTown || (kind!==terrain.paving && !(map.id===town.potpass && kind===terrain.stone)))return 0;
+  if(kind!==terrain.paving && !(map.id===town.potpass && kind===terrain.stone))return 0;
   const heights=map.elevations;
   if(!heights || row<=0 || row>=heights.length-1)return 0;
   const rise=heights[row+1][column]-heights[row][column];

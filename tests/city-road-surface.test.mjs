@@ -13,10 +13,14 @@ test('소금여울 3칸 운송로의 단차를 균열 없는 경사면으로 연
  assert.equal(buildSurfaceCliffs({column:1,row:1},currentRoadSurface,FIELD_RENDER_METRICS).length,0);
  assert.deepEqual(currentRoadSurface.elevations,[[3,3,3],[2,2,2],[1,1,1],[0,0,0]]);
 });
-test('다른 도시와 비도로는 평탄 타일과 절벽을 유지한다',()=>{
- assert.equal(readRoadSurfaceVertexHeight({column:1,row:1},.5,.5,{...currentRoadSurface,...gameSurfacePolicy({id:'iseulon'})}),2);
- assert.equal(readRoadSurfaceVertexHeight({column:1,row:1},.5,.5,{...currentRoadSurface,terrainCodes:{p:'stone'}}),2);
- assert.equal(buildSurfaceCliffs({column:1,row:1},{...currentRoadSurface,...gameSurfacePolicy({id:'iseulon'})},FIELD_RENDER_METRICS).length,1);
+test('지도 ID와 무관하게 도시와 일반 지면 모두 한 단을 잇고 절벽은 보존한다',()=>{
+ for(const id of ['iseulon','new-field']){
+  const surface={...currentRoadSurface,...gameSurfacePolicy({id}),terrainCodes:{p:'stone'}};
+  assert.equal(readRoadSurfaceVertexHeight({column:1,row:1},.5,.5,surface),1.5);
+  assert.equal(buildSurfaceCliffs({column:1,row:1},surface,FIELD_RENDER_METRICS).length,0);
+  surface.elevations=[[3,3,3],[2,2,2],[0,0,0],[0,0,0]];
+  assert.equal(buildSurfaceCliffs({column:1,row:1},surface,FIELD_RENDER_METRICS).length,1);
+ }
 });
 test('회전된 경사 지형도 유한한 메시와 기저 벽면을 만든다',()=>{
  for(let currentRotationIndex=0;currentRotationIndex<4;currentRotationIndex++){
