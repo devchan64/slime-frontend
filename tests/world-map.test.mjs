@@ -45,3 +45,22 @@ test('달돌밭의 공유 썸네일은 발행된 마른 개울 참조만 허용�
   field.thumbnailId = 'image.ui.world-map.stonewarm';
   assert.throws(() => parseWorldMapCatalog(world), /썸네일/);
 });
+
+test('흰마루·바람매듭과 진입로는 지정된 공유 썸네일 또는 전용 원본만 사용한다', () => {
+  const pairs = [
+    ['whiteridge', 'stonewarm'], ['windknot', 'reedhaven'],
+    ['whiteridge-pass', 'wind-hills'], ['windknot-road', 'windrow-road'],
+  ];
+  for (const [id, owner] of pairs) {
+    const world = createThumbnailWorldFixture();
+    const [field, town] = world.maps;
+    field.id = id;
+    town.connections[0].target = id;
+    for (const source of [id, owner]) {
+      field.thumbnailId = 'image.ui.world-map.' + source;
+      assert.equal(parseWorldMapCatalog(world)[0].thumbnailId, field.thumbnailId);
+    }
+    field.thumbnailId = 'image.ui.world-map.grove';
+    assert.throws(() => parseWorldMapCatalog(world), /썸네일/);
+  }
+});

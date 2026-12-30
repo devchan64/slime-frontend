@@ -8,6 +8,8 @@ const SHARED_THUMBNAILS = new Map<string, string>([
   ['reed-knee', 'reed-crossing'], ['white-ledge', 'wind-hills'],
   ['upper-valley', 'grove'], ['stone-slope', 'broken-quarry'],
   ['first-hearth', 'cinder-path'], ['basket-road', 'mill-ridge'],
+  ['whiteridge-pass', 'wind-hills'], ['whiteridge', 'stonewarm'],
+  ['windknot-road', 'windrow-road'], ['windknot', 'reedhaven'],
 ]);
 
 function matchesWorldThumbnail(id: string, thumbnailId: unknown): boolean {
