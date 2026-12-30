@@ -379,6 +379,8 @@ coveredDevice: "나뭇잎이 발판 앞을 스칠 때 누군가 장치에 천을
 confirmLastArrival: "두 번째 담당자에게 마지막 사람이 도착했는지 묻는다"
 compareTwoVoices: "두 사람이 들은 말과 그 시점을 비교한다"
 twoVoicesFinding: "먼저 온 사람은 자기 이름을 부르는 소리를 들었습니다. 옆 사람은 들은 말이 달랐다고 합니다. 두 사람이 같은 순간을 기억하는지 확인해야 합니다."
+approachVoiceDevice: "장치의 연결부에 다가간다"
+disconnectVoiceDevice: "장치의 연결부를 푼다"
 listenForSilence: "한 걸음 옮겨 소리가 멎는지 확인한다"
 listenForWords: "목소리가 남은 쪽에 귀를 기울인다"
 compareVoiceSpots: "목소리가 들린 곳과 끊긴 곳을 비교한다"

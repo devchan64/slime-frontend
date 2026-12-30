@@ -78,7 +78,13 @@ export const SLOPE_SCENE = 'CS-GARAM-SC0307';
 export const TEST_SITE_APPROACH = {
   scene:'CS-GARAM-SC0327', step:'go', message:'journal.keepPartyInSight',
 } as const;
+const VOICE_DEVICE_SCENE = 'CS-GARAM-SC0331';
+export const DISCONNECT_VOICE_DEVICE = {
+  scene:VOICE_DEVICE_SCENE, step:'cut', message:'journal.disconnectVoiceDevice',
+} as const;
 export const GARAM_ARRIVAL_ACTIONS = [
+  {scene:VOICE_DEVICE_SCENE, step:'reach', message:'journal.approachVoiceDevice'},
+  DISCONNECT_VOICE_DEVICE,
   TEST_SITE_APPROACH,
   {scene:VOICE_BOUNDARY_SCENE, step:'silentFirst', message:'journal.listenForSilence'},
   {scene:VOICE_BOUNDARY_SCENE, step:'silentLast', message:'journal.listenForSilence'},
