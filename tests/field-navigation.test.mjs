@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 const {outputFiles}=await build({entryPoints:['src/ui/fieldNavigation.ts'],bundle:true,write:false,platform:'node',format:'esm'});
-const {directStoryExit,battleRetryHereLabel,canResumeStoryHere,enteredGaramDestination,reachedGaramDestination,storyFieldDestination,storyMovementLocked,arrivalAfterDirection,activatedStoryMarker,fieldRoute,encounterRoute,storyDestinationRoute,storyDestinationRegion,shouldConfirmStoryArrival}=await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
+const {directStoryExit,battleRetryHereLabel,canResumeStoryHere,enteredGaramDestination,reachedGaramDestination,storyFieldDestination,storyMovementLocked,arrivalAfterDirection,activatedStoryMarker,storyDetourDistance,fieldRoute,encounterRoute,storyDestinationRoute,storyDestinationRegion,shouldConfirmStoryArrival}=await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
 test('복수 장면 진입 셀 중 가까운 곳과 차단되지 않은 곳을 안내한다',()=>{
  const currentMap={id:'broken-quarry',columns:25,rows:25,blocked:[]};
  const currentStart={column:19,row:17},currentDestination={mapId:currentMap.id,column:20,row:16};
@@ -206,4 +206,17 @@ test('선택한 월드맵 경로에서 현재 지역 다음의 유일한 출구�
   assert.equal(directStoryExit({...map,id:'lake'},'town',route),undefined);
   assert.equal(directStoryExit({...map,connections:[]},'town',route),undefined);
   assert.equal(directStoryExit({...map,connections:[exit,{...exit,id:'west'}]},'town',route),undefined);
+});
+
+test('긴 우회만 실제 도착 칸까지의 격자 거리와 비교한다',()=>{
+ const start={column:14,row:16};
+ const route=(length,offset)=>Array(length).fill({column:14+offset,row:16});
+ assert.equal(storyDetourDistance(start,[]),null);
+ assert.equal(storyDetourDistance(start,route(6,6)),null);
+ assert.equal(storyDetourDistance(start,route(6,2)),null);
+ assert.equal(storyDetourDistance(start,route(16,10)),null);
+ assert.equal(storyDetourDistance(start,route(12,6)),6);
+ const overlook=route(52,4);
+ overlook[51]={column:18,row:18};
+ assert.equal(storyDetourDistance(start,overlook),6);
 });

@@ -14,6 +14,17 @@ const key = (p: Position) => `${p.column},${p.row}`;
 export const sameCell = (a: Position, b: Position) => a.column === b.column && a.row === b.row;
 export const fieldDistance = (a: Position, b: Position) => Math.abs(a.column - b.column) + Math.abs(a.row - b.row);
 
+// 작은 굴곡은 생략하고, 복수 진입점이 있는 경우 실제 선택한 도착 칸과 비교한다.
+const MIN_EXTRA_STEPS = 6;
+const DETOUR_RATIO = 2;
+export function storyDetourDistance(start: Position, route: readonly Position[]): number | null {
+  const end = route.at(-1);
+  if (!end) return null;
+  const distance = fieldDistance(start, end);
+  if (route.length - distance < MIN_EXTRA_STEPS || route.length < distance * DETOUR_RATIO) return null;
+  return distance;
+}
+
 export function fieldRoute(start: Position, end: Position, map: State["map"]): Position[] | null {
   return routeToAny(start, [end], map);
 }

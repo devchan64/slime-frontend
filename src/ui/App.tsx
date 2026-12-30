@@ -66,7 +66,7 @@ import { useMinimumLoading } from "./useMinimumLoading";
 import { FieldPanel, FieldSelection, FieldEventShortcuts, formatFieldRouteCost, routeFpWarning, storyFpWait, hasMonsterSelection, resolveTrackedFieldMonster, type Walking } from "./FieldPanel";
 import { FieldDockIcon } from './FieldDockIcon';
 import { canAffordFieldStep, fieldMovementEstimate } from "./terrainMovementCost";
-import { directStoryExit, battleRetryHereLabel, canResumeStoryHere, enteredGaramDestination, storyFieldDestination, storyMovementLocked, arrivalAfterDirection, fieldRoute, storyDestinationRoute, storyDestinationRegion, shouldConfirmStoryArrival, sameCell as same } from "./fieldNavigation";
+import { directStoryExit, battleRetryHereLabel, canResumeStoryHere, enteredGaramDestination, storyFieldDestination, storyMovementLocked, arrivalAfterDirection, fieldRoute, storyDetourDistance, storyDestinationRoute, storyDestinationRegion, shouldConfirmStoryArrival, sameCell as same } from "./fieldNavigation";
 import { FieldMapHelp, FieldSelectionHelp } from "./FieldMapHelp";
 import { PlayerSettings } from "./PlayerSettings";
 import { PlayerSelectionCard } from "./PlayerSelectionCard";
@@ -753,6 +753,7 @@ export function App() {
       });
     } finally { setWalking(null); }
   }
+  const detourDistance = state && storyTravelRoute ? storyDetourDistance(state.me.position, storyTravelRoute) : null;
   const routeCost = selectedStoryDestination && storyTravelRoute && state
     ? fieldMovementEstimate(state.map, storyTravelRoute) : null;
   const storyWait = connected && state && routeCost
@@ -1398,7 +1399,9 @@ export function App() {
                 {state.me.storyPrologue?.observations?.map(finding => <p key={finding}>{finding}</p>)}
                 {routeCost && <div class="field-route-facts">
                   <strong>{t('field.routeDestination', storyTravelRoute.at(-1) ?? state.me.position)}</strong>
-                  <span>{t('field.routeLength', {count:storyTravelRoute.length})}</span>
+                  <span>{detourDistance == null
+                    ? t('field.routeLength', {count:storyTravelRoute.length})
+                    : t('field.detourLength', {distance:detourDistance, count:storyTravelRoute.length})}</span>
                   <small>{formatFieldRouteCost(routeCost)}</small>
                 </div>}
                 {state.me.fieldRest?.active && storyTravelRoute.length > 0 && <p role="status">{t('field.stopRestToMove')}</p>}

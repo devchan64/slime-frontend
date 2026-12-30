@@ -217,6 +217,7 @@ approachEstimate: "경로 {count}칸 · {cost}"
 trackingHeading: "몬스터를 따라가는 중"
 trackingCost: "남은 {cost}"
 routeDestination: "목적지 ({column}, {row})"
+detourLength: "격자 거리 {distance}칸 · 우회 경로 {count}칸"
 routeLength: "경로 {count}칸"
 fixedRouteCost: "소모 {cost} FP"
 tracks: 주변 흔적

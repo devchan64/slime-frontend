@@ -217,6 +217,7 @@ approachEstimate: "{count} tiles · {cost}"
 trackingHeading: "Following the monster"
 trackingCost: "Remaining: {cost}"
 routeDestination: "Destination ({column}, {row})"
+detourLength: "Grid distance {distance} tiles · Detour {count} tiles"
 routeLength: "{count} tiles"
 fixedRouteCost: "Cost: {cost} FP"
 tracks: Nearby traces
