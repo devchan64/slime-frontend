@@ -17,7 +17,7 @@ const bundle = await build({
     `}));
   }}],
 });
-const {BattleReport, RecentBattleResult} = await import('data:text/javascript;base64,' + Buffer.from(bundle.outputFiles[0].text).toString('base64'));
+const {BattleReport, RecentBattleResult, startReportCountdown} = await import('data:text/javascript;base64,' + Buffer.from(bundle.outputFiles[0].text).toString('base64'));
 
 function text(node) {
   if (node == null || typeof node === 'boolean') return '';
@@ -141,4 +141,37 @@ test('최근 전투는 승패를 유지하고 재화의 실제 변동만 표시�
   assert.match(summary(0),/battle.resultWin/);
   assert.doesNotMatch(summary(0),/0P|app.resultSummary/);
   assert.match(summary(3),/\+3P/);
+});
+
+test('리포트 자동 복귀는 탭이 보이는 시간만 세고 수동 정지 후 재시작하지 않는다', context => {
+  context.mock.timers.enable({apis: ['Date', 'setInterval']});
+  const page = new EventTarget();
+  const show = visible => {
+    page.hidden = !visible;
+    page.dispatchEvent(new Event('visibilitychange'));
+  };
+  let returns = 0;
+  let seconds = 5;
+  const start = () => startReportCountdown(page, seconds, value => seconds = value, () => returns++);
+  show(false);
+  start();
+  const tick = ms => context.mock.timers.tick(ms);
+  tick(8000);
+  show(true);
+  tick(2000);
+  assert.equal(seconds, 3);
+  show(false);
+  tick(7000);
+  show(true);
+  tick(2900);
+  assert.equal(returns, 0);
+  tick(100);
+  assert.equal(returns, 1);
+  seconds = 5;
+  const stop = start();
+  show(false);
+  stop();
+  show(true);
+  tick(6000);
+  assert.equal(returns, 1);
 });

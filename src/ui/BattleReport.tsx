@@ -12,6 +12,42 @@ const RESULT_LABELS: Record<string, string> = {
   [BATTLE_PREPARATION_FAILED]: "battle.resultPreparationFailed",
 };
 
+// 탭을 떠난 시간은 읽기 시간에서 제외한다. 수동 정지와 닫기 시에는 감시도 해제한다.
+export function startReportCountdown(page: Document, seconds: number, update: (seconds: number) => void, finish: () => void) {
+  let remainingMs = seconds * 1000;
+  let visibleSince = Date.now();
+  let timer: ReturnType<typeof setInterval> | undefined;
+  function stopCounting() {
+    if (timer === undefined) return;
+    clearInterval(timer);
+    timer = undefined;
+    remainingMs -= Date.now() - visibleSince;
+  }
+  function syncVisibility() {
+    if (page.hidden) {
+      stopCounting();
+      return;
+    }
+    if (timer !== undefined) return;
+    visibleSince = Date.now();
+    timer = setInterval(() => {
+      const remaining = Math.max(0, Math.ceil((remainingMs - (Date.now() - visibleSince)) / 1000));
+      update(remaining);
+      if (remaining === 0) {
+        dispose();
+        finish();
+      }
+    }, 100);
+  }
+  function dispose() {
+    stopCounting();
+    page.removeEventListener('visibilitychange', syncVisibility);
+  }
+  page.addEventListener('visibilitychange', syncVisibility);
+  syncVisibility();
+  return dispose;
+}
+
 export function BattleReport({ result, definitions, units, returnsToStory = false, initiallyPaused = false, onReturn }: {
   returnsToStory?: boolean;
   initiallyPaused?: boolean;
@@ -39,14 +75,7 @@ export function BattleReport({ result, definitions, units, returnsToStory = fals
   }, []);
   useEffect(() => {
     if (paused) return;
-    // 재개할 때 화면에 남아 있던 초부터 다시 센다.
-    const deadline = Date.now() + seconds * 1000;
-    const timer = setInterval(() => {
-      const remaining = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
-      setSeconds(remaining);
-      if (remaining === 0) finish();
-    }, 100);
-    return () => clearInterval(timer);
+    return startReportCountdown(document, seconds, setSeconds, finish);
   }, [paused]);
   return <dialog ref={dialog} class="battle-report" aria-labelledby="battle-report-title"
     onCancel={event => { event.preventDefault(); finish(); }}>
