@@ -4,7 +4,10 @@ import {rotateSurfacePosition} from '@slime/engine/surface';
 const WALL_BEND='potpass-courtyard-bend';
 const SIZE=448;
 const SCALE=2;
-const tops=['#d5cebc','#c8c3ae','#dfd7c6','#cec9b6'];
+// 원본을 384 정사각 기준으로 환산한 돌 윗면과 측면의 내부 표본.
+const sampleSize=384;
+const caps=[[178,145,90,32],[105,114,61,29],[211,163,74,27],[55,93,47,21]];
+const faces=[[119,223,55,17],[71,171,32,24],[203,250,42,20],[265,284,29,19]];
 type Point={x:number;y:number};
 
 /** 직선 담 끝에서 안쪽으로 90도 돌고 중앙 출입구를 비운다. */
@@ -17,7 +20,7 @@ export function wallPoint(direction:number,rotation:number,t:number,radius:numbe
   return {x:(v.column-v.row)*40,y:(v.column+v.row)*20};
 }
 
-function stoneFace(ctx:CanvasRenderingContext2D,points:Point[],color:string){
+function stoneFace(ctx:CanvasRenderingContext2D,points:Point[],source:HTMLImageElement,index:number,isTop:boolean,shade=0){
   const last=points[points.length-1];
   ctx.beginPath();
   ctx.moveTo((last.x+points[0].x)/2,(last.y+points[0].y)/2);
@@ -28,34 +31,46 @@ function stoneFace(ctx:CanvasRenderingContext2D,points:Point[],color:string){
     ctx.quadraticCurveTo(p.x,p.y,.78*p.x+.22*next.x,.78*p.y+.22*next.y);
   });
   ctx.closePath();
-  const gradient=ctx.createLinearGradient(last.x,last.y,last.x+6,last.y+17);
-  gradient.addColorStop(0,color);
-  gradient.addColorStop(1,tops.includes(color)?'#bdb699':'#766d58');
-  ctx.fillStyle=gradient;
-  ctx.fill();
-  ctx.strokeStyle='#635741';
-  ctx.lineWidth=1.5;
-  ctx.stroke();
+  const x=Math.min(...points.map(p=>p.x)),y=Math.min(...points.map(p=>p.y));
+  const width=Math.max(...points.map(p=>p.x))-x,height=Math.max(...points.map(p=>p.y))-y;
+  const samples=isTop?caps:faces;
+  const [sx,sy,w,h]=samples[index%samples.length];
+  const scale=source.width/sampleSize;
   ctx.save();
   ctx.clip();
-  ctx.translate(0,1.6);
-  ctx.strokeStyle='#fffce285';
-  ctx.stroke();
-  ctx.fillStyle='#80833477';
-  for(let i=0;i<72;i++){
-    ctx.fillRect(last.x+Math.sin(i*17)*12,last.y+Math.cos(i*35)*7,2+i%3,1+i%2);
+  ctx.fillStyle=isTop?'#ccc5b2':'#968b73';
+  ctx.fill();
+  ctx.drawImage(source,sx*scale,sy*scale,w*scale,h*scale,x,y,width,height);
+  const gradient=ctx.createLinearGradient(x,y,x,y+height);
+  gradient.addColorStop(0,isTop?'#fffce62a':'#45392540');
+  gradient.addColorStop(.35,'#fff9df16');
+  gradient.addColorStop(1,isTop?'#66583926':'#46392466');
+  ctx.fillStyle=gradient;
+  ctx.fill();
+  if(shade){
+    ctx.globalAlpha=shade;
+    ctx.fillStyle='#433929';
+    ctx.fill();
+    ctx.globalAlpha=1;
   }
+  ctx.translate(0,1.3);
+  ctx.lineWidth=3;
+  ctx.strokeStyle=isTop?'#fffbe483':'#fff9e52c';
+  ctx.stroke();
   ctx.restore();
+  ctx.strokeStyle='#5a4c39db';
+  ctx.lineWidth=1.4;
+  ctx.stroke();
 }
 
 /** 상하단의 줄눈을 엇갈리게 쌓고 회전 후 화면 앞쪽 돌을 마지막에 그린다. */
-export function paintWall(ctx:CanvasRenderingContext2D,direction:number,rotation:number){
+export function paintWall(ctx:CanvasRenderingContext2D,direction:number,rotation:number,source:HTMLImageElement){
   ctx.save();
   ctx.translate(SIZE/2,SIZE/2);
   ctx.scale(SCALE,SCALE);
   ctx.lineJoin='round';
   for(const course of [0,1]){
-    const count=4-course;
+    const count=5-course;
     const blocks=Array.from({length:count},(_,i)=>{
       const point=(t:number,r:number)=>wallPoint(direction,rotation,t,r);
       const a=i/count,b=(i+1)/count;
@@ -70,21 +85,22 @@ export function paintWall(ctx:CanvasRenderingContext2D,direction:number,rotation
         const dx=top[k].x-top[j].x;
         if(dx*direction>=0)continue;
         const lit=(top[k].y-top[j].y)*direction<0;
-        stoneFace(ctx,[base[j],base[k],top[k],top[j]],lit?'#aba38f':'#8e856e');
+        stoneFace(ctx,[base[j],base[k],top[k],top[j]],source,i+j+course,false,lit?0:.16);
       }
-      stoneFace(ctx,top,tops[i]);
+      stoneFace(ctx,top,source,i+course,true);
     }
   }
   ctx.restore();
 }
 
-export function drawWallBend(scene:Phaser.Scene,direction:number,rotation:number,center:Point,size:{width:number;height:number}){
-  const key=[WALL_BEND,direction,rotation].join(':');
+export function drawWallBend(scene:Phaser.Scene,direction:number,rotation:number,sourceKey:string,center:Point,size:{width:number;height:number}){
+  const key=[WALL_BEND,sourceKey,direction,rotation].join(':');
   if(!scene.textures.exists(key)){
     const texture=scene.textures.createCanvas(key,SIZE,SIZE);
     if(!texture)throw new Error('곡선 돌담 생성 실패');
     try{
-      paintWall(texture.context,direction,rotation);
+      const source=scene.textures.get(sourceKey).getSourceImage() as HTMLImageElement;
+      paintWall(texture.context,direction,rotation,source);
       texture.refresh();
     }catch(error){
       scene.textures.remove(key);

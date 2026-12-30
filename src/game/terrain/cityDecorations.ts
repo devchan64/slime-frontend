@@ -24,5 +24,5 @@ export function drawCourtyardBend(scene: Phaser.Scene, map: SurfaceRecord, objec
   objects: readonly Decoration[], center: Center, size: Size, rotation: number, depth: number) {
   if (object.textureKey !== courtyardWall) return;
   const direction = wallReturn(map, object.position, objects);
-  if (direction) return drawWallBend(scene, direction, rotation, center, size).setDepth(depth);
+  if (direction) return drawWallBend(scene, direction, rotation, courtyardWall, center, size).setDepth(depth);
 }

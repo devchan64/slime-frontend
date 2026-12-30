@@ -48,6 +48,16 @@ export function paintGarden(ctx:CanvasRenderingContext2D,soil:CanvasImageSource,
   ctx.translate(-WIDTH/2,-WIDTH/2);
   ctx.drawImage(soil,0,0,WIDTH,WIDTH);
   for(let ridge=0;ridge<3;ridge++){
+    const pitch=WIDTH/3;
+    const start=ridge*pitch;
+    const light=ctx.createLinearGradient(start,0,start+pitch,0);
+    light.addColorStop(0,'#31180998');
+    light.addColorStop(.26,'#a65b2100');
+    light.addColorStop(.48,'#ffcc7448');
+    light.addColorStop(.78,'#a65b2100');
+    light.addColorStop(1,'#31180998');
+    ctx.fillStyle=light;
+    ctx.fillRect(start,0,pitch,WIDTH);
     for(let row=0;row<2;row++){
       const phase=(variant+ridge+row*2)%4;
       drawSeedling(ctx,(ridge+.5)*WIDTH/3,(row+.5)*WIDTH/2+6*(phase-1.5),phase);

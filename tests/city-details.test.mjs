@@ -42,6 +42,7 @@ test('물매듭 16칸의 흙과 새싹 96포기를 한 지면에 합성하고 �
   let plants=0, tiles=0;
   const context=new Proxy({
     drawImage(image){assert.equal(image,soil);tiles++;},
+    createLinearGradient:()=>({addColorStop(){}}),
     ellipse(x,y,rx){if(rx===17)plants++;},
   },{get:(target,key)=>target[key]??(()=>{})});
   const scene={textures:{
@@ -74,7 +75,8 @@ test('합성 실패 시 불완전한 텍스처를 폐기한다',()=>{
 });
 
 const wallBundle=await build({entryPoints:['src/game/terrain/courtyardWall.ts'],bundle:true,write:false,platform:'node',format:'esm'});
-const {wallPoint}=await import('data:text/javascript;base64,'+Buffer.from(wallBundle.outputFiles[0].text).toString('base64'));
+const wall=await import('data:text/javascript;base64,'+Buffer.from(wallBundle.outputFiles[0].text).toString('base64'));
+const {wallPoint}=wall;
 test('곡선 담은 직선 담에서 안으로 돌아 출입구를 비우고 회전 시 캔버스 안에 남는다',()=>{
   for(const d of [1,-1]){
     const row=p=>p.y/40-p.x/80;
@@ -104,5 +106,43 @@ test('솥고개 계단은 지면 바로 위에 세 단을 그리고 일반 지�
     assert.equal(draw(x,rotation).depth,51);
     assert.equal(strips.length,1+3*4);
     assert.ok(strips.flat().every(p=>Math.abs(p.x)<=40 && Math.abs(p.y)<=20));
+  }
+});
+
+test('물매듭의 두 줄 장식만 양쪽 가장자리로 옮기고 원래 좌표와 통로를 보존한다',()=>{
+  const terrainRows=Array(26).fill('ggggddgddgg');
+  const map={...port,terrainRows,terrainCodes:{d:'dry-soil-branches'}};
+  const accent=(x,y,r=0,textureKey='town-herb-planter-v1')=>{
+    const position=Object.freeze(cell(x,y));
+    return details.gardenAccent(map,{position,textureKey},r,{width:80,height:40});
+  };
+  for(let r=0;r<4;r++){
+    const a=accent(4,24,r),b=accent(5,25,r);
+    assert.equal(a.x,-b.x);
+    assert.equal(a.y,-b.y);
+    assert.ok(a.scale<1 && a.scale>0 && a.x!==0);
+  }
+  assert.equal(accent(6,24),undefined);
+  assert.equal(accent(4,24,0,'town-low-fence-v1'),undefined);
+  assert.equal(accent(4,20),undefined);
+  map.id='potpass';
+  assert.equal(accent(4,24),undefined);
+});
+
+test('곡선 담은 각 회전에서 원래 돌담의 윗면과 측면을 캔버스에 합성한다',()=>{
+  const source={width:384};
+  const ctx=new Proxy({
+    createLinearGradient:()=>({addColorStop(){}}),
+    drawImage(image,x,y,w,h){
+      assert.equal(image,source);
+      assert.ok(x>=0 && y>=0 && x+w<=384 && y+h<=384);
+      samples.add(y);
+    },
+  },{get:(o,k)=>o[k]??(()=>{})});
+  const samples=new Set();
+  for(const d of [1,-1])for(let r=0;r<4;r++){
+    samples.clear();
+    wall.paintWall(ctx,d,r,source);
+    assert.ok(Math.min(...samples)<160 && Math.max(...samples)>200);
   }
 });

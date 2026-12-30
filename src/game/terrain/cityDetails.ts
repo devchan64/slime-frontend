@@ -25,6 +25,28 @@ export function gardenBed(map:SurfaceRecord,cell:SurfacePosition,kind:string) {
   return beds.find(b=>cell.column>=b.left && cell.column<=b.right && cell.row>=b.top && cell.row<=b.bottom);
 }
 
+const planter='town-herb-planter-v1';
+const gardenFoliage=new Set([
+  'town-iseulon-lemon-herb-clump-v1','town-grainstead-field-clover-cushion-v1',
+  'town-reedhaven-water-mint-bush-v1',
+]);
+
+/** 밭 중앙에 겹친 장식만 가까운 두둑 끝으로 옮긴다. 충돌 좌표는 그대로 둔다. */
+export function gardenAccent(map:SurfaceRecord,object:Decoration,rotation:number,size:Size){
+  const {position,textureKey}=object;
+  if(!textureKey || (textureKey!==planter && !gardenFoliage.has(textureKey)))return;
+  const code=map.terrainRows?.[position.row]?.[position.column];
+  if(!code || map.terrainCodes?.[code]!==terrain.drySoilBranches)return;
+  const bed=gardenBed(map,position,terrain.drySoilBranches);
+  if(!bed)return;
+  const offset=rotateSurfacePosition({column:0,row:position.row===bed.top?-.38:.38},rotation);
+  return {
+    x:(offset.column-offset.row)*size.width/2,
+    y:(offset.column+offset.row)*size.height/2,
+    scale:textureKey===planter ? .66 : .56,
+  };
+}
+
 /** 남북 양쪽이 한 단씩 이어지는 포장면만 계단으로 표시한다. 부호는 오르는 방향이다. */
 export function stairDirection(map:SurfaceRecord,{column,row}:SurfacePosition,kind:string) {
   if(map.id!==town.potpass || (kind!==terrain.paving && kind!==terrain.stone))return 0;
