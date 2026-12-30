@@ -233,3 +233,4 @@ trackClear: Clear
 trackFaint: Faint
 trackLens: "Detailed survey with lens · Accessory slot {slot} · {cost} FP"
 trackLensUsed: Survey lens use recorded
+worldPositionRecovered: "You could not move from your saved location, so you were moved to a safe spot on the same map."

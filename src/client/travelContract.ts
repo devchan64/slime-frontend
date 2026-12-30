@@ -17,3 +17,15 @@ export function isStoryReturnAction(currentObjectiveAction?: string | null) {
 
 export const START_FIELD_REST = '/v1/game/rest/start';
 export const STOP_FIELD_REST = '/v1/game/rest/stop';
+
+type WorldEntryLocation = {
+  generation: number;
+  epoch: number;
+  me: {id: string; openWorldOnly?: boolean};
+  map: {id: string};
+};
+
+/** 이전 캐릭터나 맵의 입장 응답이 늦게 도착해도 현재 필드에 안내를 남기지 않는다. */
+export function worldRecoveryKey(state: WorldEntryLocation) {
+  return state.me.openWorldOnly ? JSON.stringify([state.me.id, state.generation, state.epoch, state.map.id]) : null;
+}

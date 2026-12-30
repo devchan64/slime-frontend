@@ -9,7 +9,7 @@ import {mountWorldRenderer} from './worldRendererLifecycle';
 import {chatSessionKey} from '../client/chatSession';
 import {buildBattleCommand} from '../client/battleCommand';
 import {type BattleOverlayMode, type FieldCommandHandler, GAME_API_PATH, ACTIVE_BATTLE_STATUS, PREPARING_BATTLE_STATUS, BATTLE_WIN, BATTLE_ACTION_TYPE, PLAYER_GAME_MODE} from '../client/gameContract';
-import {isStoryReturnAction, ENTER_WORLD_PATH, FIELD_MODE, STORY_TRAVEL_ACTION, STORY_COMMAND_PATH} from '../client/travelContract';
+import {isStoryReturnAction, worldRecoveryKey, ENTER_WORLD_PATH, FIELD_MODE, STORY_TRAVEL_ACTION, STORY_COMMAND_PATH} from '../client/travelContract';
 import {recoveryGuide} from './recoveryGuide';
 import {rendererFailureNotice} from '../game/rendererFailure';
 import {garamObjective, outsideStoryRegion, garamStep, type StoryReadingBookmark} from '../client/garamStep';
@@ -205,6 +205,7 @@ export function App() {
   const sessionDialogue = useRef<SceneDialogueHistory | null>(null);
   const storyReadingBookmark: StoryReadingBookmark = useRef(null);
   const [storyEntryGeneration, setStoryEntryGeneration] = useState<number | null>(null);
+  const [recoveredEntry, setRecoveredEntry] = useState<string | null>(null);
   const [worldGeneration, setWorldGeneration] = useState<number | null>(null);
   const [playerRoute, setPlayerRoute] = useState(location.hash);
   const [communityOpen, setCommunityOpen] = useState(false);
@@ -677,6 +678,7 @@ export function App() {
           openRestartedStory(entry.state.generation);
         }
         if (path === ENTER_WORLD_PATH) {
+          setRecoveredEntry(result.worldPositionRecovered === true ? worldRecoveryKey(result.state) : null);
           setWorldGeneration(result.state.generation);
           setStoryEntryGeneration(result.state.generation);
           navigatePlayerPage(PLAYER_PAGE_HASH.world);
@@ -1353,6 +1355,10 @@ export function App() {
                     setDrawer(WORLD_DRAWER_ID.story);
                   })}>{t(state.me.fieldRest?.active ? 'journal.storyRetryAfterRest' : 'journal.storyRetry')}</button>
                 <button class="secondary" onClick={()=>setAcknowledgedDefeat(defeatId)}>{t('journal.storyLater')}</button>
+              </div>}
+              {recoveredEntry && recoveredEntry === worldRecoveryKey(state) && <div role="status">
+                <p>{t('field.worldPositionRecovered')}</p>
+                <button class="secondary compact" onClick={() => setRecoveredEntry(null)}>{t('common.close')}</button>
               </div>}
               <FieldEventShortcuts state={state} selectedMonsterId={trackedMonsterId} selected={activeFieldPosition} select={selectField} disabled={loading || !!walking} />
               {activeGaramStep?.firstEscort && !activeStoryDestination && <div class="story-arrival-objective">

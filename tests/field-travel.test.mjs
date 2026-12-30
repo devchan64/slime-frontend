@@ -2,9 +2,9 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 const {outputFiles} = await build({stdin:{contents:
-  "export * from './src/ui/fieldTravel'; export * from './src/client/response';",
+  "export {worldRecoveryKey} from './src/client/travelContract'; export * from './src/ui/fieldTravel'; export * from './src/client/response';",
   resolveDir:process.cwd()},bundle:true,write:false,format:'esm',platform:'node'});
-const {fieldTravel,followFieldRoute,destinationAfterEncounter,ApiError} = await import('data:text/javascript;base64,'+Buffer.from(outputFiles[0].text).toString('base64'));
+const {worldRecoveryKey,fieldTravel,followFieldRoute,destinationAfterEncounter,ApiError} = await import('data:text/javascript;base64,'+Buffer.from(outputFiles[0].text).toString('base64'));
 const tile = column => ({column,row:1});
 function setup() {
   const connection = {revision:0,online:true,ready:true};
@@ -222,4 +222,15 @@ test('조우 승리 후에는 같은 이야기 요청의 대표 목적지만 복
   state.me.storyPrologue = step;
   state.me.lastResult.storySceneId = 'scene';
   assert.equal(restored(),null);
+});
+
+test('오픈월드 위치 복구 안내를 같은 캐릭터와 필드에만 표시한다',()=>{
+  const {client:{state}} = setup();
+  assert.equal(worldRecoveryKey(state),null);
+  state.me.openWorldOnly = true;
+  const key = worldRecoveryKey(state);
+  assert.ok(key);
+  assert.equal(worldRecoveryKey({...state, me:{...state.me,version:6}}),key);
+  for (const patch of [{generation:4},{epoch:2},{me:{...state.me,id:'other'}},{map:{id:'town'}}])
+    assert.notEqual(worldRecoveryKey({...state,...patch}),key);
 });
