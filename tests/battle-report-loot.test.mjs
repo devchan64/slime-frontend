@@ -177,6 +177,29 @@ test('최근 전투는 승패를 유지하고 재화의 실제 변동만 표시�
   assert.match(summary(3),/\+3P/);
 });
 
+test('리포트 정지와 재개를 반복해도 화면에 올림 표시한 초가 읽기 시간에 더해지지 않는다', context => {
+  context.mock.timers.enable({apis:['Date','setInterval']});
+  const page = new EventTarget();
+  let returns = 0;
+  let displayed = 5;
+  let remaining = 5;
+  const resume = () => startReportCountdown(page, remaining, value => displayed = value, () => returns++);
+  for (const elapsed of [800, 700, 900]) {
+    const pause = resume();
+    context.mock.timers.tick(elapsed);
+    remaining = pause();
+    context.mock.timers.tick(7000);
+    assert.equal(returns, 0);
+  }
+  assert.equal(displayed, 3);
+  assert.equal(remaining, 2.6);
+  resume();
+  context.mock.timers.tick(2500);
+  assert.equal(returns, 0);
+  context.mock.timers.tick(100);
+  assert.equal(returns, 1);
+});
+
 test('리포트 자동 복귀는 탭이 보이는 시간만 세고 수동 정지 후 재시작하지 않는다', context => {
   context.mock.timers.enable({apis: ['Date', 'setInterval']});
   const page = new EventTarget();

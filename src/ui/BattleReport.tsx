@@ -14,7 +14,7 @@ const RESULT_LABELS: Record<string, string> = {
 
 // 탭을 떠난 시간은 읽기 시간에서 제외한다. 수동 정지와 닫기 시에는 감시도 해제한다.
 export function startReportCountdown(page: Document, seconds: number, update: (seconds: number) => void, finish: () => void) {
-  let remainingMs = seconds * 1000;
+  let remainingMs = Math.round(seconds * 1000);
   let visibleSince = Date.now();
   let timer: ReturnType<typeof setInterval> | undefined;
   function stopCounting() {
@@ -42,6 +42,8 @@ export function startReportCountdown(page: Document, seconds: number, update: (s
   function dispose() {
     stopCounting();
     page.removeEventListener('visibilitychange', syncVisibility);
+    // 화면의 정수 초와 별도로 실제 남은 시간을 재개할 때 사용한다.
+    return Math.max(0, remainingMs) / 1000;
   }
   page.addEventListener('visibilitychange', syncVisibility);
   syncVisibility();
@@ -65,6 +67,8 @@ export function BattleReport({ result, definitions, units, defeatGuideBattleId, 
   const onReturnRef = useRef(onReturn);
   onReturnRef.current = onReturn;
   const [seconds, setSeconds] = useState(BATTLE_REPORT_SECONDS);
+  const remainingSeconds = useRef(BATTLE_REPORT_SECONDS);
+  const stopCountdown = useRef<(() => number) | null>(null);
   const [paused, setPaused] = useState(initiallyPaused);
   const finish = () => {
     if (returned.current) return;
@@ -78,8 +82,21 @@ export function BattleReport({ result, definitions, units, defeatGuideBattleId, 
   }, []);
   useEffect(() => {
     if (paused) return;
-    return startReportCountdown(document, seconds, setSeconds, finish);
+    const stop = startReportCountdown(document, remainingSeconds.current, setSeconds, finish);
+    stopCountdown.current = stop;
+    return () => {
+      stop();
+      stopCountdown.current = null;
+    };
   }, [paused]);
+  function toggleCountdown() {
+    // 다음 프레임에 실행되는 effect 정리 전에 만료 콜백이 들어오지 않도록 즉시 멈춘다.
+    if (!paused && stopCountdown.current) {
+      remainingSeconds.current = stopCountdown.current();
+      setSeconds(Math.ceil(remainingSeconds.current));
+    }
+    setPaused(!paused);
+  }
   return <dialog ref={dialog} class="battle-report" aria-labelledby="battle-report-title"
     onCancel={event => { event.preventDefault(); finish(); }}>
     <div class="battle-report-heading" data-outcome={result.result}>
@@ -99,7 +116,7 @@ export function BattleReport({ result, definitions, units, defeatGuideBattleId, 
     <div class="battle-report-footer">
       <div class="report-countdown">
         <span role="timer">{paused ? t('battle.returnPaused') : t(returnsToStory ? 'battle.storyReturnCountdown' : 'battle.returnCountdown',{seconds})}</span>
-        <button class="secondary compact" onClick={() => setPaused(!paused)}>
+        <button class="secondary compact" onClick={toggleCountdown}>
           {paused ? t('battle.resumeReturn') : t('battle.pauseReturn')}
         </button>
       </div>
