@@ -85,6 +85,11 @@ const CHOICE_QUESTIONS = [
 ] as const;
 // 조사 결과에 행동명만 돌아온 경우에 한해 완료 문구를 표시한다.
 const EXIT_ROUTE_INSPECTION = {scene: 'CS-GARAM-SC0298', step: 'split', target: 'split', message: 'journal.exitRouteFinding', prompt: 'journal.inspectExitRoute'} as const;
+// 마지막 목표가 고정된 장면만 조작 화면과 같은 문구로 마무리한다.
+const WRAP_UP_OBJECTIVES = new Map<string,string>([
+  [EXIT_ROUTE_INSPECTION.scene, EXIT_ROUTE_INSPECTION.prompt],
+  [SLOPE_SCENE, 'journal.agreeReturnPoint'],
+]);
 const INSPECTION_SUMMARIES = [
   EXIT_ROUTE_INSPECTION,
   {scene: VALLEY_SCENE, step: 'map', target: 'map', message: 'journal.kiranRockFinding'},
@@ -275,6 +280,7 @@ export function CharacterStoryStepPanel({onReadLine, commandPending=false, count
   const returnToRest = resting && !away && step.op === BATTLE_STEP;
   const battleBlocked = needsRecovery && !away && !returnToRest && step.op === BATTLE_STEP;
   const reward = step.completionReward;
+  const wrapUpObjective = step.sceneId && WRAP_UP_OBJECTIVES.get(step.sceneId);
   const {summary: closingStoryScene, final: finalStoryScene, orderedFindingIds} = frame;
   const currentActionLabel = inspectionIsComplete ? step.finishLabel : step.label || region?.label;
   const currentInspectionFindings = step.findings ?? {};
@@ -441,7 +447,7 @@ export function CharacterStoryStepPanel({onReadLine, commandPending=false, count
           <h4>{t('journal.garamWrapUp')}</h4>
           {step.objective && <dl>
             <dt>{t('journal.garamObjective')}</dt>
-            <dd>{step.sceneId === EXIT_ROUTE_INSPECTION.scene ? t('journal.inspectExitRoute') : step.objective}</dd>
+            <dd>{wrapUpObjective ? t(wrapUpObjective) : step.objective}</dd>
           </dl>}
           {reward && <div>
             <strong>{t('journal.garamCompletionReward')}</strong>

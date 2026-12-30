@@ -771,6 +771,10 @@ test('공개 가람편의 현재 화면은 대사, 인물, 장면 삽화와 선�
   for(const extra of [{label:'고정점을 분리한다',readingTurns},{label:'장치 확인'}]){
     assert.match(JSON.stringify(render({...interaction,...extra}).props.children),/고정점을 분리한다/);
   }
+  for(const [sceneId,key] of [['CS-GARAM-SC0298','journal.inspectExitRoute'],['CS-GARAM-SC0307','journal.agreeReturnPoint']]){
+    const closing=render({...interaction,sceneId,op:'complete'});
+    assert.equal(findStoryNode(closing,node=>node.type==='dd').props.children,key);
+  }
   const completeScenePanel=render({status:'WAIT_EVENT',op:'complete',action:'CONFIRM',objective:'일행 합류'});
   assert.equal(completeScenePanel.props.primaryStoryAction.label,'journal.garamNextScene');
   const summary=findStoryNode(completeScenePanel,node=>node.props?.class==='garam-summary');
