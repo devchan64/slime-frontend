@@ -305,6 +305,7 @@ metalEdgeFinding: "옛 설비의 모서리는 둥글게 닳았고, 덧댄 쇠붙
 guardRouteFinding: "경비들이 돌아설 때마다 기록을 들고 내려갈 길을 살핍니다."
 fittingSiteFinding: "새 부품을 붙인 위치가 교단 감시 기록의 그림과 일치합니다."
 blankLineFinding: "먹이 번져 읽을 수 없는 줄은 주민 열람본과 원정용 사본 모두 비워 뒀습니다."
+observationSourceFinding: "직접 본 것과 전해 들은 이야기는 서로 다른 칸에, 세온의 해석은 귀퉁이에 적혀 있습니다."
 loadingDoorInspected: "적재문 옆의 수동 개방부를 확인했습니다."
 cartFootingFinding: "수레 뒤에서 짐을 받칠 사람이 발을 디딜 공간이 부족하다."
 sampleCartLedge: "표본 수레 · 단차 앞"

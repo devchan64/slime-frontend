@@ -305,6 +305,7 @@ metalEdgeFinding: "The old edges are worn round. The added metal has a straight 
 guardRouteFinding: "Each time the guards turn, they check the path for carrying the records down."
 fittingSiteFinding: "The position of the new fitting matches the drawing in the surveillance records."
 blankLineFinding: "Both the residents’ copy and the expedition copy leave the ink-damaged line blank."
+observationSourceFinding: "Direct observations and secondhand accounts are in separate columns. Seon’s interpretation is in the margin."
 loadingDoorInspected: "You inspected the manual release beside the loading door."
 cartFootingFinding: "There is too little footing for the person supporting the load behind the cart."
 sampleCartLedge: "Sample cart · Ledge"
