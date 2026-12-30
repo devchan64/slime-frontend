@@ -254,3 +254,32 @@ test('정산 보류 응답 뒤에는 삭제 확인을 닫고 명단과 보류 �
   assert.match(view,/sample/);
   assert.doesNotMatch(view,/player.worldDeleteConfirm|player.worldDeleted/);
 });
+
+test('장비 미등록과 시즌 종료는 신규 생성만 막고 명단 갱신 시 이전 양식을 닫는다', async ()=>{
+  const worldSeries = {qualified:true,unlocked:true,serviceStatus:'OPEN',worldStartingPoints:{cp:3,sp:3}};
+  const me = {id:'owner',worldSeries};
+  const roster = {playerId:me.id,generation:1,characters:[{seasonId:'initial',name:'hero',worldSeries}],
+    worldCreation:{seasonActive:true,equipmentReady:false}};
+  const render = setup(me,{state:{me,generation:1},request:async()=>roster});
+  buttons(render())[1].onClick();
+  const selection = () => {
+    const node = render().props.children.props.children.find(item=>item?.props?.onWorld);
+    return node.type(node.props);
+  };
+  const refresh = ()=>buttons(selection())[0].onClick();
+  await refresh();
+  assert.match(JSON.stringify(selection()),/player.worldEquipmentPending.*player.worldPoints/);
+  assert.equal(buttons(selection())[1].disabled,true);
+  roster.worldCreation = {seasonActive:true,equipmentReady:true};
+  await refresh();
+  buttons(selection())[1].onClick();
+  assert.match(JSON.stringify(selection()),/player.worldCreate/);
+  roster.worldCreation = {seasonActive:false,equipmentReady:false};
+  await refresh();
+  assert.match(JSON.stringify(selection()),/player.worldCreationClosed/);
+  assert.doesNotMatch(JSON.stringify(selection()),/player.worldCreate|player.worldEquipmentPending/);
+  roster.characters.push({dedicated:true,worldBound:true,worldSeries,name:'existing'});
+  await refresh();
+  assert.equal(buttons(selection()).find(button=>button.children==='player.worldEnter').disabled,false);
+  assert.doesNotMatch(JSON.stringify(selection()),/player.worldCreationClosed/);
+});

@@ -179,3 +179,5 @@ carrySuspended: 운영 장애로 승계 선택이 잠시 중단됐습니다. 복
 carryRecovered: "완료 전투 기록을 대조해 한국 시간 {time}에 승계 후보를 복구했습니다."
 carrySurvey: "정밀 추적 완료 · {time}"
 worldPoints: "시작 {cp} CP · {sp} SP"
+worldCreationClosed: 현재 시즌에는 새 캐릭터를 만들 수 없습니다. 시즌 일정을 확인하세요.
+worldEquipmentPending: 시작 장비를 준비 중입니다. 준비가 끝나면 캐릭터 목록을 다시 불러오세요.

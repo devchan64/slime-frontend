@@ -27,11 +27,14 @@ export function StoryCharacterSelection({client,disabled,onWorld}:{client:Client
   const [deleteNotice,setDeleteNotice]=useState<'player.worldDeleted'|'player.worldDeleteError'|'player.worldWorkshopPending'|'player.worldSettlementPending'>();
   const [nickname,setNickname]=useState('');
   const [creating,setCreating]=useState<Choice>();
+  const [creation,setCreation]=useState<{seasonActive:boolean;equipmentReady:boolean}|null>(null);
+  const creationNotice = !creation ? undefined : !creation.seasonActive ? 'player.worldCreationClosed'
+    : !creation.equipmentReady ? 'player.worldEquipmentPending' : undefined;
   const bound=choices.find(choice=>choice.dedicated && choice.worldBound);
   const available=choices.filter(choice=>!choice.dedicated && choice.worldSeries?.qualified);
   useEffect(()=>{if(onWorld) void select();},[]);
   async function enterWorld(choice:Choice) {
-    if (busy || disabled || !choice.worldSeries?.unlocked) return;
+    if (busy || disabled || !choice.worldSeries?.unlocked || (!choice.dedicated && creationNotice)) return;
     setBusy(true);
     setFailed(false);
     try {
@@ -88,6 +91,9 @@ export function StoryCharacterSelection({client,disabled,onWorld}:{client:Client
         const roster=await client.request(GAME_API_PATH.switchStoryCharacter);
         if (roster.playerId!==client.state?.me.id || roster.generation!==client.state?.generation ||
             !Array.isArray(roster.characters)) throw new Error();
+        setCreation(roster.worldCreation ?? null);
+        setCreating(undefined);
+        setNickname('');
         setChoices(onWorld ? [...roster.characters, ...(roster.unplayedWorldCharacters ?? [])] : roster.characters);
       }
     } catch {
@@ -105,12 +111,13 @@ export function StoryCharacterSelection({client,disabled,onWorld}:{client:Client
     {failed && <p role="alert">{t('player.storyError')}</p>}
     {onWorld && !bound && choices.length>0 && <>
       <p>{t('player.worldHelp')}</p>
+      {creationNotice && <p role="status">{t(creationNotice)}</p>}
       {!available.length && <p>{t('player.seriesIncomplete')}</p>}
-      {available.map(choice=><button key={choice.seasonId} disabled={disabled||busy||!!client.state?.me.worldInheritance||!choice.worldSeries?.unlocked}
+      {available.map(choice=><button key={choice.seasonId} disabled={disabled||busy||!!creationNotice||!!client.state?.me.worldInheritance||!choice.worldSeries?.unlocked}
         onClick={()=>{setCreating(choice);setNickname('')}}>{t(WORLD_LABELS[choice.seasonId as keyof typeof WORLD_LABELS])}
         {choice.name && ` · ${choice.name}`}
         {choice.worldSeries?.worldStartingPoints && ` · ${t('player.worldPoints',choice.worldSeries.worldStartingPoints)}`}</button>)}
-      {creating && <form onSubmit={event=>{event.preventDefault();if(nickname.trim()) void enterWorld(creating)}}>
+      {creating && !creationNotice && <form onSubmit={event=>{event.preventDefault();if(nickname.trim()) void enterWorld(creating)}}>
         <label>{t('player.worldName')}<input required maxLength={20} value={nickname} disabled={disabled||busy}
           onInput={event=>setNickname(event.currentTarget.value)}/></label>
         {nickname.trim() && <p>{t('player.worldConfirm',{name:nickname.trim()})}</p>}

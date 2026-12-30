@@ -179,3 +179,5 @@ carrySuspended: Equipment selection is temporarily unavailable due to a service 
 carryRecovered: "Carryover candidates were restored from completed battle records at {time} (Korea time)."
 carrySurvey: "Detailed survey completed · {time}"
 worldPoints: "Start with {cp} CP · {sp} SP"
+worldCreationClosed: Character creation is closed. Check the season schedule.
+worldEquipmentPending: Starting equipment is being prepared. Reload the character list when it is ready.
