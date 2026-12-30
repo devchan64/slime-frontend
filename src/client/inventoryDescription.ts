@@ -1,3 +1,4 @@
+import {WORLD_TRAINING_STAFF} from './worldSeriesContract';
 import {BAG_ITEM_KIND} from './production-bag-validation.mjs';
 import type {EquipmentInstanceEntry} from './equipment';
 import type {BagInventoryPage} from './bag';
@@ -34,6 +35,11 @@ const englishDescriptions = new Map(Object.entries({
 }));
 
 export function inventoryDescription(item: Supply | EquipmentInstanceEntry, locale: 'ko' | 'en'): string {
+  if (item.definitionId === WORLD_TRAINING_STAFF) {
+    return locale === SUPPORTED_INTERFACE_LOCALE.korean
+      ? '오픈월드 기본 지급품입니다. 판매·분해·양도하거나 다음 시즌으로 승계할 수 없습니다.'
+      : 'Open World starter gear. Cannot be sold, dismantled, transferred or carried into the next season.';
+  }
   if (locale === SUPPORTED_INTERFACE_LOCALE.korean) return item.description;
   const id = item.definitionId ?? ('id' in item ? item.id : undefined);
   const translated = id && englishDescriptions.get(id);

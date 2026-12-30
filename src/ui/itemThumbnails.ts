@@ -1,3 +1,5 @@
+import {WORLD_TRAINING_STAFF} from '../client/worldSeriesContract';
+
 // 작은 슬롯에서도 재질과 외곽선이 구분되도록 같은 광원과 테두리를 쓴다.
 function thumbnail(light: string, mid: string, dark: string, shape: string) {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
@@ -11,6 +13,17 @@ function thumbnail(light: string, mid: string, dark: string, shape: string) {
 }
 
 export const itemThumbnails = new Map([
+  [WORLD_TRAINING_STAFF, thumbnail('#ffdc8d','#bd763b','#673420',`
+    <g transform="rotate(42 32 32)">
+      <path d="M29 63L28 14Q20 3 29 0Q40 -4 39 9L36 15L35 63Q32 67 29 63Z"/>
+      <path d="M30 58L30 18M27 8Q26 3 32 3" stroke="#ffdf9b" fill="none"/>
+      <path d="M27 13L37 12L37 18L27 19Z" fill="#429c94"/>
+      <path d="M28 15L35 14" stroke="#99ead4"/>
+      <path d="M36 16Q46 15 49 24L44 22L42 26Q42 20 36 18Z" fill="#47b8ac"/>
+      <path d="M27 35L37 34L36 48L28 49Z" fill="#663d2f"/>
+      <path d="M29 37L35 39M29 41L35 43M29 45L34 47" stroke="#da9f5e"/>
+      <path d="M28 59L36 58L36 63Q32 67 28 63Z" fill="#b47b46"/>
+    </g>`)],
   ['snail-mucus', thumbnail('#e6ffdc','#66dbb3','#166364',`
     <path d="M8 43Q10 37 19 36C26 31 24 17 38 8C34 23 50 24 49 36C67 40 59 53 43 54C34 60 2 56 8 43Z"/>
     <path d="M13 44Q19 39 22 40M26 32Q27 24 32 21M28 51Q38 54 44 49" stroke="#eaffda" stroke-width="3" fill="none"/>

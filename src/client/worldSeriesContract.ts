@@ -1,6 +1,7 @@
 import type {State} from './types';
 
 export const STORY_MODE = 'SEASON';
+export const WORLD_TRAINING_STAFF = 'training-staff';
 export const WORLD_STORY_MODE = 'WORLD_STORY';
 export const SAENYEOK_SEASON = 'saenyeok';
 export const FEINN_SEASON = 'feinn';

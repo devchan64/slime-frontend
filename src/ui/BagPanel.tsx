@@ -1,3 +1,4 @@
+import {WORLD_TRAINING_STAFF} from '../client/worldSeriesContract';
 import {BAG_USE_ACTION} from '../client/bag-use-validation.mjs';
 import {BAG_ITEM_KIND} from '../client/production-bag-validation.mjs';
 import {FIELD_MODE} from '../client/travelContract';
@@ -235,6 +236,8 @@ export function BagPanel({me, gameSessionClient, actionsAreDisabled = true, subm
             value={currentEquipmentEntry.currentDurability} max={currentEquipmentEntry.maxDurability || 1}/>
           {currentEquipmentEntry.currentDurability === 0 && <small class="bag-broken">{translateBagText('equipment.broken')}</small>}
           <details ref={currentEquipmentEntry.instanceId === initialBagSelection?.instanceId ? restoredEquipmentDetails : undefined}><summary>{translateBagText('equipment.compareDetails')}</summary>
+            {currentEquipmentEntry.definitionId === WORLD_TRAINING_STAFF &&
+              <p>{inventoryDescription(currentEquipmentEntry, currentLocaleCode)}</p>}
             <p>{translateBagText('equipment.comparison', compareEquipment(currentEquipmentEntry, currentLoadoutSlot && currentInventoryPage.slots[currentLoadoutSlot]))}</p>
             {currentEquipmentEntry.weaponSkill && <p>{translateBagText('equipment.weaponSkillLevel', {
               name:currentEquipmentEntry.weaponSkill.nameTranslations[currentLocaleCode],
