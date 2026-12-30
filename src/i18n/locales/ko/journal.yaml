@@ -441,6 +441,7 @@ repeatedRescueCall: "선을 넘자 소리가 끊겼다. 질문을 해도 같은 
 workerAcrossRoad: "길 건너 작업자도 이쪽을 보고 있다. 손을 들어 서로 신호를 확인할 수 있다."
 checkClothSightline: "이 자리에서 천이 보이는지 살핀다"
 upperGuardRoute: "아래쪽 경비는 제자리에 있다. 위쪽 경비가 물러나면 건너편 지휘조와 합류할 수 있다."
+cartClearToMove: "짐칸은 비었고 수레 밑에도 사람이 없다. 이제 수레를 옮겨도 된다."
 workRosterFinding: "오늘 저녁에 다시 점검할 사람은 제프입니다. 작업표에는 각자 맡기로 한 일만 기록합니다."
 sharedStairFinding: "짐을 들고 올라가는 길과 짐을 내려놓고 돌아오는 길이 같은 계단에서 겹칩니다. 셋째 칸은 양쪽 모서리가 모두 닳았습니다."
 attendanceConsentFinding: "출근표의 서명은 오늘 일하러 왔다는 기록입니다. 내일도 일할 의사가 있는지는 각자에게 물어봐야 합니다."
