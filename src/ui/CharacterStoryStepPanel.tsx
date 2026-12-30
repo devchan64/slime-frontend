@@ -74,6 +74,8 @@ const SIGNAL_POST_STEP = 'post';
 const OLD_ROUTE_SCENE = 'CS-GARAM-SC0204';
 const SAMPLE_CART_SCENE = 'CS-GARAM-SC0212';
 // 조사 결과에 행동명만 돌아온 경우에 한해 완료 문구를 표시한다.
+const SLUICE_SCENE = 'CS-GARAM-SC0261';
+const SLUICE_ORDER_STEP = 'order';
 const INSPECTION_SUMMARIES = [
   {scene: SAMPLE_CART_SCENE, step: 'ledge', target: 'ledge', message: 'journal.cartFootingFinding'},
   {scene: 'CS-GARAM-SC0224', step: 'handle', target: 'handle', message: 'journal.loadingDoorInspected'},
@@ -88,7 +90,7 @@ const INSPECTION_SUMMARIES = [
   {scene: 'CS-GARAM-SC0258', step: 'gate', target: 'gate', message: 'journal.lowerWorkshopFinding'},
   {scene: 'CS-GARAM-SC0259', step: 'maps', target: 'maps', message: 'journal.warningForkFinding'},
   {scene: 'CS-GARAM-SC0260', step: 'people', target: 'people', message: 'journal.returningWorkersFinding'},
-  {scene: 'CS-GARAM-SC0261', step: 'handle', target: 'handle', message: 'journal.sluiceHandleFinding'},
+  {scene: SLUICE_SCENE, step: 'handle', target: 'handle', message: 'journal.sluiceHandleFinding'},
 ] as const;
 const ROAD_STEP = 'road';
 const ROAD_DESTINATIONS = new Map<string, string>([
@@ -130,7 +132,7 @@ const ARRIVAL_STEPS = new Map([
   ['CS-GARAM-SC0255', new Set(['arrive'])],
   ['CS-GARAM-SC0257', new Set(['reach'])],
   ['CS-GARAM-SC0258', new Set(['back'])],
-  ['CS-GARAM-SC0261', new Set([ROAD_STEP, 'toHigh', 'toLow', 'return'])],
+  [SLUICE_SCENE, new Set([ROAD_STEP, 'toHigh', 'toLow', 'return'])],
   ['CS-GARAM-SC0263', new Set(['bridge'])],
   ['CS-GARAM-SC0268', new Set(['long', 'short'])],
   ['CS-GARAM-SC0269', new Set(['outer', 'inner'])],
@@ -220,10 +222,12 @@ export function CharacterStoryStepPanel({onReadLine, commandPending=false, count
   const showInspectionSummary = inspecting && inspectionIsComplete;
   const remaining = Object.keys(frame.options ?? {}).length;
   const showInspectionProgress = inspecting && !inspectionIsComplete && remaining > 0;
+  const choosingSluiceOrder = !away && step.op === CHOICE_STEP && step.sceneId === SLUICE_SCENE &&
+    step.stepId === SLUICE_ORDER_STEP && !step.objective?.trim() && remaining === 2;
   const question = commandPending && remaining > 0 ? t('app.commandBusy')
-    : showInspectionProgress
-      ? t('journal.inspectionProgress', {completed:orderedFindingIds.length, remaining})
-      : undefined;
+    : showInspectionProgress ? t('journal.inspectionProgress', {completed:orderedFindingIds.length, remaining})
+    : choosingSluiceOrder ? t('journal.chooseSluiceOrder')
+    : undefined;
   const summary = INSPECTION_SUMMARIES.find(entry => entry.scene === step.sceneId && entry.step === step.stepId);
   const findingRows = orderedFindingIds.map(id => {
     const label = step.targets?.find(target => target.id === id)?.label;

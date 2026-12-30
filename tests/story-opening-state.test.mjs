@@ -829,6 +829,13 @@ test('공개 가람편의 현재 화면은 대사, 인물, 장면 삽화와 선�
   const choices=render({status:'WAIT_CHOICE',op:'choice',options:[{id:'B',label:'잡기'},{id:'A',label:'묶기'}]});
   assert.doesNotMatch(JSON.stringify(choices.props.children),/journal.garamChoiceHere/);
   assert.ok(findStoryNode(StoryScreenPlayer(choices.props),node=>node.props?.children==='journal.chooseAction'));
+  const order={sceneId:'CS-GARAM-SC0261',stepId:'order',status:'WAIT_CHOICE',op:'choice',
+    options:[{id:'low',label:'낮은 구획'},{id:'high',label:'높은 발판'}]};
+  const orderPanel=render(order);
+  assert.ok(findStoryNode(StoryScreenPlayer(orderPanel.props),node=>node.props?.children==='journal.chooseSluiceOrder'));
+  for (const other of [{sceneId:'sample'},{stepId:'other'},{objective:'별도 목표'},{options:order.options.slice(0,1)}]) {
+    assert.equal(render({...order,...other}).props.currentStoryScreen.question,undefined);
+  }
   const choiceStep={status:'WAIT_CHOICE',op:'choice',options:[{id:'A',label:'이동'}]};
   for (const [stepId, column, key] of [
     ['s04',14,'journal.garamHighRock'], ['s06',11,'journal.garamSplitRock'],
