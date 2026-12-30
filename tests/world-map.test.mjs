@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 const {outputFiles:compiledWorldOutputs}=await build({entryPoints:['src/client/worldMap.ts'],bundle:true,write:false,format:'esm',platform:'node'});
-const {deliveryRequirementKey,needsMapKind,findWorldMapRoute,parseWorldMapCatalog}=await import(`data:text/javascript;base64,${Buffer.from(compiledWorldOutputs[0].text).toString('base64')}`);
+const {advanceDeliveryRoute,deliveryRequirementKey,needsMapKind,findWorldMapRoute,parseWorldMapCatalog}=await import(`data:text/javascript;base64,${Buffer.from(compiledWorldOutputs[0].text).toString('base64')}`);
 function createWorldMapFixture(){return {version:1,maps:[{id:'field',name:'필드',nameTranslations:{ko:'필드',en:'Field'},safeTown:false,column:0,row:0,connections:[{target:'town',direction:'north'}]},{id:'town',name:'마을',nameTranslations:{ko:'마을',en:'Town'},safeTown:true,column:0,row:-1,connections:[{target:'field',direction:'south'}]}]};}
 test('전체 맵 배치와 마을 유형을 보존한다',()=>{const currentWorldFixture=createWorldMapFixture();assert.deepEqual(parseWorldMapCatalog(currentWorldFixture),currentWorldFixture.maps);});
 test('누락 대상, 중복 위치, 충돌 방향, 알 수 없는 필드를 거부한다',()=>{
@@ -87,4 +87,15 @@ test('의뢰장에서 지정한 전달 도시에서만 납품 시민권을 안�
   assert.equal(deliveryRequirementKey(town,undefined,world),null);
   assert.equal(deliveryRequirementKey(town,'other',undefined),null);
   assert.equal(deliveryRequirementKey(field,field.id,world),null);
+});
+
+test('전달 경로는 다음 경유지에서만 이어지고 도착하거나 이탈하면 종료한다',()=>{
+  const route = Object.freeze(['market','meadow','lake','town']);
+  assert.equal(advanceDeliveryRoute(route,'market'),route);
+  const next = advanceDeliveryRoute(route,'meadow');
+  assert.deepEqual(next,['meadow','lake','town']);
+  assert.deepEqual(advanceDeliveryRoute(next,'market'),[]);
+  assert.deepEqual(advanceDeliveryRoute(next,'forest'),[]);
+  assert.deepEqual(advanceDeliveryRoute(advanceDeliveryRoute(next,'lake'),'town'),[]);
+  assert.deepEqual(advanceDeliveryRoute(route,undefined),[]);
 });

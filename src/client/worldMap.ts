@@ -88,3 +88,9 @@ export function deliveryRequirementKey(selected: WorldMapNode, deliveryCityId: s
   if (!selected.safeTown || selected.id !== deliveryCityId) return null;
   return destination ? 'app.worldMapOpenDeliveryRequirement' : 'app.worldMapDeliveryRequirement';
 }
+
+// 첫 항목은 현재 맵이다. 명시적으로 고른 출구를 따라가는 동안만 월드맵 미리보기를 유지한다.
+export function advanceDeliveryRoute(route: readonly string[], mapId?: string): readonly string[] {
+  if (!route.length || route[0] === mapId) return route;
+  return route.length > 2 && route[1] === mapId ? route.slice(1) : [];
+}
