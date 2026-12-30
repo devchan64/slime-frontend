@@ -884,3 +884,26 @@ test('출구에서 HP가 가득 차도 직접 휴식을 해제할 때까지 이�
     assert.ok(JSON.stringify(view).includes(reason));
   }
 });
+
+test('추적 중인 몬스터가 이동하면 탐색 펼침은 유지하고 요청과 결과는 새 칸에 묶는다',()=>{
+  function explorationKeysForTarget(column,id,epoch=1) {
+    const selected={column,row:1};
+    const state=createSelectionFixture(id ? [{id,name:'슬라임',state:'AVAILABLE',position:selected}] : []);
+    Object.assign(state,{epoch,location:{id:'field'}});
+    state.me.exploration={};
+    const selection=FieldSelection({state,selected,chosenFieldTarget:id && 'monster:'+id,
+      gameSessionClient:{state},disabled:false,walking:null});
+    const disclosure=selection.props.children.props.children.flat(Infinity)
+      .find(node=>node?.props?.class==='field-exploration-options');
+    const controls=disclosure.props.children.find(node=>node.props.currentTargetPosition);
+    assert.deepEqual(controls.props.currentTargetPosition,selected);
+    return {menu:disclosure.key,controls:controls.key};
+  }
+  const before=explorationKeysForTarget(1,'first');
+  const after=explorationKeysForTarget(2,'first');
+  assert.equal(before.menu,after.menu);
+  assert.notEqual(before.controls,after.controls);
+  assert.notEqual(after.menu,explorationKeysForTarget(2,'second').menu);
+  assert.notEqual(after.menu,explorationKeysForTarget(2,'first',2).menu);
+  assert.notEqual(explorationKeysForTarget(1).menu,explorationKeysForTarget(2).menu);
+});

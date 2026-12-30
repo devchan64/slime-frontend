@@ -47,7 +47,7 @@ export function FieldExploration({cardPathAlreadyVisible,currentGameState,curren
  const currentSafePosition=currentGameState.map.safeTown||fieldDistance(currentGameState.me.position,currentGameState.map.startPoint)<=currentGameState.map.safeRadius;
  const literacy = currentGameState.me.skills?.literacy ?? 0;
  const needsLiteracy = literacy < currentPolicyRecord.literacyRequired;
- return <details class="field-exploration-options"><summary>{translateExplorationText('field.exploreOptions')}</summary><div class="field-exploration"><p>{translateExplorationText('field.exploreHelp',{cost:currentPolicyRecord.fpCost})}</p>
+ return <div class="field-exploration"><p>{translateExplorationText('field.exploreHelp',{cost:currentPolicyRecord.fpCost})}</p>
  {([MINERAL_RESOURCE_KIND,'treasure'] as const).map(currentResourceKind=>{
   const currentOptionRecord=currentPolicyRecord.options[currentResourceKind];
   const skillName = translateExplorationText('field.explore'+(currentResourceKind===MINERAL_RESOURCE_KIND?'Mineral':'Treasure'));
@@ -90,5 +90,5 @@ export function FieldExploration({cardPathAlreadyVisible,currentGameState,curren
    <p>{translateExplorationText('field.exploreLiteracy', {required: currentPolicyRecord.literacyRequired, current: literacy})}</p>}
  {currentSafePosition&&<p>{translateExplorationText('field.exploreSafe')}</p>}
  {currentResultMessage&&<p role="status">{currentResultMessage}</p>}
- </div></details>;
+ </div>;
 }

@@ -411,11 +411,18 @@ export function FieldSelection({ stopButton, encounterButton, exitButton, pendin
           client={gameSessionClient} state={state} gate={gate} disabled={travelBlocked}
           travel={destinationChannelId=>command(GAME_API_PATH.transitions,{connectionId:gate.id,destinationChannelId})}/>}
       {gate && here && state.me.partyId && <p class="field-unavailable" role="status">{t('field.partyTravelBlocked')}</p>}
-      {gameSessionClient && !state.map.safeTown && !blocked && !safe && <FieldExploration
-        key={`${state.generation}:${state.epoch}:${state.me.id}:${state.location.id}:${selected.column}:${selected.row}`}
-        cardPathAlreadyVisible={showScoutingCardPath}
-        currentGameState={state} currentTargetPosition={selected} currentGameClient={gameSessionClient}
-        currentActionsDisabled={disabled || healthMovementLocked} submitExplorationCommand={command} />}
+      {/* 추적 대상이 움직여도 펼침과 초점은 유지하고, 이전 칸의 요청과 결과만 분리한다. */}
+      {gameSessionClient && state.me.exploration && !state.map.safeTown && !blocked && !safe &&
+        <details class="field-exploration-options" key={JSON.stringify([
+          state.generation, state.epoch, state.me.id, state.location.id,
+          chosenFieldTarget?.startsWith(FIELD_TARGET_PREFIX.monster) ? chosenFieldTarget : [selected.column, selected.row],
+        ])}>
+          <summary>{t('field.exploreOptions')}</summary>
+          <FieldExploration key={JSON.stringify([selected.column, selected.row])}
+            cardPathAlreadyVisible={showScoutingCardPath}
+            currentGameState={state} currentTargetPosition={selected} currentGameClient={gameSessionClient}
+            currentActionsDisabled={disabled || healthMovementLocked} submitExplorationCommand={command} />
+        </details>}
       {resting && !healthMovementLocked && (!here || gate) && <p class="field-unavailable" role="status">{t(restMovementKey)}</p>}
       {!!path?.length && !canAffordFirstStep(path) && !healthMovementLocked && !debt && !here && <p class="field-unavailable" role="status">{t('field.insufficientFp')}</p>}
       {healthMovementLocked && <p class="field-unavailable" role="status">{recoveryGuide(state.me,t)}</p>}
