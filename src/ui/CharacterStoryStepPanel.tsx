@@ -1,4 +1,4 @@
-import {CHOICE_STEP, FOREST_LOOKOUT, GARAM_ARRIVAL_ACTIONS, SLOPE_SCENE, VALLEY_SCENE} from '../client/garamStep';
+import {CHOICE_STEP, FOREST_LOOKOUT, GARAM_ARRIVAL_ACTIONS, ROOT_CORRIDOR_SCENE, SLOPE_SCENE, VALLEY_SCENE} from '../client/garamStep';
 import {OpeningImage} from './OpeningImage';
 import {openReading, outsideStoryRegion, scheduleStoryAdvance, type ReadingPlayback, type createCharacterStory} from '@slime/engine/story';
 import {BATTLE_STEP} from './depotLocation';
@@ -92,6 +92,8 @@ const WRAP_UP_OBJECTIVES = new Map<string,string>([
 ]);
 const INSPECTION_SUMMARIES = [
   EXIT_ROUTE_INSPECTION,
+  {scene: ROOT_CORRIDOR_SCENE, step: 'ground', target: 'ground', message: 'journal.rootGroundFinding'},
+  {scene: ROOT_CORRIDOR_SCENE, step: 'compare', target: 'compare', message: 'journal.rootCarvingFinding'},
   {scene: VALLEY_SCENE, step: 'map', target: 'map', message: 'journal.kiranRockFinding'},
   {scene: SLOPE_SCENE, step: 'mark', target: 'mark', message: 'journal.slopeBearingFinding'},
   {scene: VALLEY_SCENE, step: 'eastLast', target: 'eastLast', message: 'journal.trunkOffsetFinding'},
@@ -346,6 +348,7 @@ export function CharacterStoryStepPanel({onReadLine, commandPending=false, count
     : frame.opening ? t(config.openingAction)
     : returnToRest ? t('journal.returnToRest')
     : step.op === BATTLE_STEP ? t('journal.garamBattle')
+    : singleFinding?.useSummary && step.sceneId === ROOT_CORRIDOR_SCENE ? t('journal.garamResumeHere')
     : destinationActionLabel ? t(destinationActionLabel)
     : guildRequest ? t(guildRequest)
     : reachedRoute ? t('journal.confirmRouteArrival')

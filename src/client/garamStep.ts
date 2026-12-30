@@ -29,9 +29,11 @@ export const CHOICE_STEP = 'choice';
 export {outsideStoryRegion} from '@slime/engine/story';
 
 export const VALLEY_SCENE = 'CS-GARAM-SC0306';
+export const ROOT_CORRIDOR_SCENE = 'CS-GARAM-SC0308';
 export const SLOPE_SCENE = 'CS-GARAM-SC0307';
 // 필드 목표와 이야기 버튼은 도착한 뒤 같은 행동을 안내한다.
 export const GARAM_ARRIVAL_ACTIONS = [
+  {scene:ROOT_CORRIDOR_SCENE, step:'road', message:'journal.crossLastRoot'},
   {scene:SLOPE_SCENE, step:'side', message:'journal.checkBeastSlope'},
   {scene:SLOPE_SCENE, step:'stop', message:'journal.agreeReturnPoint'},
   {scene:VALLEY_SCENE, step:'leftFirst', message:'journal.locateLeftRock'},

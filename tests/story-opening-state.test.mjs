@@ -1205,6 +1205,8 @@ test('두 조사 결과를 원장 순서로 비교한 뒤 서버가 허용한 �
     ['CS-GARAM-SC0306','eastFirst','journal.trunkOffsetFinding'],
     ['CS-GARAM-SC0306','eastLast','journal.trunkOffsetFinding'],
     ['CS-GARAM-SC0306','map','journal.kiranRockFinding'],
+    ['CS-GARAM-SC0308','ground','journal.rootGroundFinding'],
+    ['CS-GARAM-SC0308','compare','journal.rootCarvingFinding'],
     ['CS-GARAM-SC0307','mark','journal.slopeBearingFinding'],
     ['CS-GARAM-SC0305','compare','journal.forestPathFinding'],
     ['CS-GARAM-SC0303','check','journal.custodyDeskFinding'],
@@ -1212,6 +1214,9 @@ test('두 조사 결과를 원장 순서로 비교한 뒤 서버가 허용한 �
     const inspection={...comparison,sceneId,stepId,targets:[{id:stepId,label:'조사'}],objective:'조사'};
     for (const [result,expected] of [['조사 · 확인 완료',message],['조사 원문','조사 원문']]) {
       const page=renderInspectionPage({...inspection,findings:{[stepId]:result}});
+      if (sceneId==='CS-GARAM-SC0308') {
+        assert.ok(findActionButton(page,expected===message?'journal.garamResumeHere':'확인 완료'));
+      }
       assert.equal(findStoryNode(page,node=>node.type==='li').props.children,expected);
     }
   }
@@ -1332,6 +1337,7 @@ test('경로 도착 후 이동 목표는 본문에 남고 확인 버튼은 기�
     ['CS-GARAM-SC0306','leftLast','journal.locateLeftRock'],
     ['CS-GARAM-SC0306','rightFirst','journal.locateRightRock'],
     ['CS-GARAM-SC0306','rightLast','journal.locateRightRock'],
+    ['CS-GARAM-SC0308','road','journal.crossLastRoot'],
     ['CS-GARAM-SC0307','side','journal.checkBeastSlope'],
     ['CS-GARAM-SC0307','stop','journal.agreeReturnPoint'],
     ['CS-GARAM-SC0305','high','journal.forestLookout'],
