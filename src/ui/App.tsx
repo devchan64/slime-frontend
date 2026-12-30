@@ -47,6 +47,7 @@ import { BagPanel } from "./BagPanel";
 import { ApiError } from '../client/response';
 import { noticeText, LocalizedError, type Notice } from '../client/notice';
 import { FieldInterruptionNotice } from './FieldInterruptionNotice';
+import { isFieldStepFpError } from './fieldStep';
 import { fieldTravel, followFieldRoute, destinationAfterEncounter, type FieldWalkTarget } from './fieldTravel';
 import {isHealthDepleted} from '../client/health-state.mjs';
 import { fieldMonsterName, localizedMonster, localizedMonsters } from '../client/monsterText';
@@ -727,7 +728,7 @@ export function App() {
       return routeCompletionResult.reachedRouteEnd;
     } catch (error) {
       // 연결 상태 알림이 갱신돼도 남은 경로 옆에서 거절 사유를 읽을 수 있게 한다.
-      if (requestedWalkingRoute && !stopWalking.current &&
+      if (requestedWalkingRoute && !stopWalking.current && !isFieldStepFpError(error) &&
           (error instanceof ApiError || error instanceof LocalizedError)) {
         setStoryMoveFailure(error);
       }

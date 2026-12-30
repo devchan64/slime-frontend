@@ -2,9 +2,9 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 const {outputFiles} = await build({stdin:{contents:
-  "export {worldRecoveryKey} from './src/client/travelContract'; export * from './src/ui/fieldTravel'; export * from './src/client/response';",
+  "export {worldRecoveryKey} from './src/client/travelContract'; export * from './src/ui/fieldTravel'; export {isFieldStepFpError} from './src/ui/fieldStep'; export * from './src/client/response';",
   resolveDir:process.cwd()},bundle:true,write:false,format:'esm',platform:'node'});
-const {worldRecoveryKey,fieldTravel,followFieldRoute,destinationAfterEncounter,ApiError} = await import('data:text/javascript;base64,'+Buffer.from(outputFiles[0].text).toString('base64'));
+const {worldRecoveryKey,isFieldStepFpError,fieldTravel,followFieldRoute,destinationAfterEncounter,ApiError} = await import('data:text/javascript;base64,'+Buffer.from(outputFiles[0].text).toString('base64'));
 const tile = column => ({column,row:1});
 function setup() {
   const connection = {revision:0,online:true,ready:true};
@@ -144,6 +144,21 @@ test('재접속 대기 만료는 수동 정지와 구별해 사유를 알린다'
   let now=0;
   t.mock.method(Date,'now',()=>{now+=120000;return now;});
   await assert.rejects(travel.sync(),{key:'field.travelTimeout'});
+});
+
+test('스토리 이동 중 FP 부족은 현재 잔량으로 안내하고 다른 중단 원인은 보존한다', async () => {
+  const {client,travel}=setup();
+  client.state.me.fp=0;
+  await assert.rejects(travelCheck(),isFieldStepFpError);
+  client.state.me.fp=1;
+  client.state.me.fieldRest={active:true};
+  await assert.rejects(travelCheck(),error=>error.key==='field.stopRestToMove' && !isFieldStepFpError(error));
+  client.state.me.fieldRest.active=false;
+  await travelCheck();
+
+  function travelCheck() {
+    return followFieldRoute([tile(1)],travel,{reportCompletedSteps(){},pauseBetweenSteps(){}});
+  }
 });
 
 test('같은 칸 재시도 전에 FP를 재검사하고 미확정 이동은 진행률에 넣지 않는다', async () => {
