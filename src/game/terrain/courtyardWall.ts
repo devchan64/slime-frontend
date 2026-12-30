@@ -20,7 +20,7 @@ export function wallPoint(direction:number,rotation:number,t:number,radius:numbe
   return {x:(v.column-v.row)*40,y:(v.column+v.row)*20};
 }
 
-function stoneFace(ctx:CanvasRenderingContext2D,points:Point[],source:HTMLImageElement,index:number,isTop:boolean,shade=0){
+function stoneFace(ctx:CanvasRenderingContext2D,points:Point[],source:HTMLImageElement,index:number,isTop:boolean,northEnd:boolean,shade=0){
   const last=points[points.length-1];
   ctx.beginPath();
   ctx.moveTo((last.x+points[0].x)/2,(last.y+points[0].y)/2);
@@ -53,13 +53,27 @@ function stoneFace(ctx:CanvasRenderingContext2D,points:Point[],source:HTMLImageE
     ctx.fill();
     ctx.globalAlpha=1;
   }
+  if(northEnd){
+    // 직선 담의 이끼 낀 돌 가장자리를 잘라 윗면과 하단에 서로 다른 방향으로 입힌다.
+    const patch=isTop ? [242,156,48,25] : [15,146,29,42];
+    const [left,upper,pw,ph]=patch;
+    ctx.globalAlpha=isTop ? .9 : .76;
+    ctx.drawImage(source,left*scale,upper*scale,pw*scale,ph*scale,x,y,width,height);
+    ctx.globalAlpha=1;
+    const relief=ctx.createLinearGradient(x,y,x+width*.3,y+height);
+    relief.addColorStop(0,isTop?'#fffae121':'#40332552');
+    relief.addColorStop(.45,'#f6edce08');
+    relief.addColorStop(1,isTop?'#6b5b4038':'#473e3275');
+    ctx.fillStyle=relief;
+    ctx.fill();
+  }
   ctx.translate(0,1.3);
   ctx.lineWidth=3;
   ctx.strokeStyle=isTop?'#fffbe483':'#fff9e52c';
   ctx.stroke();
   ctx.restore();
   ctx.strokeStyle='#5a4c39db';
-  ctx.lineWidth=1.4;
+  ctx.lineWidth=northEnd ? 1 : 1.4;
   ctx.stroke();
 }
 
@@ -78,6 +92,7 @@ export function paintWall(ctx:CanvasRenderingContext2D,direction:number,rotation
       return {corners,i,y:point((a+b)/2,1.4).y};
     });
     for(const {corners,i} of blocks.sort((a,b)=>a.y-b.y)){
+      const northEnd=direction===1 && i===count-1;
       const base=corners.map(p=>({...p,y:p.y-course*13}));
       const top=base.map(p=>({...p,y:p.y-14}));
       for(let j=0;j<4;j++){
@@ -85,9 +100,9 @@ export function paintWall(ctx:CanvasRenderingContext2D,direction:number,rotation
         const dx=top[k].x-top[j].x;
         if(dx*direction>=0)continue;
         const lit=(top[k].y-top[j].y)*direction<0;
-        stoneFace(ctx,[base[j],base[k],top[k],top[j]],source,i+j+course,false,lit?0:.16);
+        stoneFace(ctx,[base[j],base[k],top[k],top[j]],source,i+j+course,false,northEnd,lit?0:.16);
       }
-      stoneFace(ctx,top,source,i+course,true);
+      stoneFace(ctx,top,source,i+course,true,northEnd);
     }
   }
   ctx.restore();

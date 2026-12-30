@@ -146,3 +146,18 @@ test('곡선 담은 각 회전에서 원래 돌담의 윗면과 측면을 캔버
     assert.ok(Math.min(...samples)<160 && Math.max(...samples)>200);
   }
 });
+
+test('솥고개 북쪽 끝돌에만 두 단의 이끼 표본과 명암을 덧입힌다',()=>{
+  for(const direction of [1,-1])for(let rotation=0;rotation<4;rotation++){
+    const patches=[];
+    const ctx=new Proxy({
+      createLinearGradient:()=>({addColorStop(){}}),
+      drawImage(_,x,y){if(x===242 || x===15)patches.push(y);},
+    },{get:(o,k)=>o[k]??(()=>{})});
+    wall.paintWall(ctx,direction,rotation,{width:384});
+    if(direction===1){
+      assert.equal(patches.filter(y=>y===156).length,2);
+      assert.ok(patches.includes(146));
+    }else assert.deepEqual(patches,[]);
+  }
+});
