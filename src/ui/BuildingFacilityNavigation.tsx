@@ -10,6 +10,7 @@ import {PartyFormationPanel} from './PartyFormationPanel';
 import {GuildRecruitmentPanel} from './GuildRecruitmentPanel';
 import {CitizenshipPricePanel} from './CitizenshipPricePanel';
 import {GuildTradePanel} from './GuildTradePanel';
+import {FIRST_LESSON_SERVICE, FirstLesson, offersFirstLesson} from './FirstLesson';
 import {SkillCardPanel} from './SkillCardPanel';
 import {WorkshopPanel} from './WorkshopPanel';
 import './buildingFacilityNavigation.css';
@@ -30,6 +31,14 @@ export function BuildingFacilityNavigation({currentBuildingDefinition,gameSessio
     serviceContent:<NpcDialogue gameSessionClient={gameSessionClient} currentNpcIdentifier={currentBuildingNpc.id} currentNpcName={currentBuildingNpc.name}
       actionsAreDisabled={actionsAreDisabled} currentPlayerVersion={currentPlayerVersion} embeddedPanelEnabled/>,
   }));
+  if (offersFirstLesson(gameSessionClient,currentFacilityIdentifier)) {
+    currentServiceEntries.unshift({
+      serviceIdentifier:FIRST_LESSON_SERVICE,
+      serviceLabel:translateBuildingText('cards.firstLesson'),
+      serviceAvailable:facilityInteractionAvailable,
+      serviceContent:<FirstLesson client={gameSessionClient} disabled={actionsAreDisabled||!facilityInteractionAvailable}/>,
+    });
+  }
   const facilityServicePanels = {
     [FORMATION_SERVICE]: PartyFormationPanel, recruitment: GuildRecruitmentPanel,
     citizenship: CitizenshipPricePanel, trade: GuildTradePanel,

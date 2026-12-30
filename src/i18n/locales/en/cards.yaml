@@ -37,3 +37,8 @@ recovery: "Recover intact materials after a hunt. Recovery can fail at low profi
 storeOnly: "Need {count} more Literacy. Store the card and raise Literacy before use."
 balance: "Balance {coins} P → {balance} P after purchase"
 shortfall: "Balance {coins} P · Short by {count} P"
+firstLesson: First literacy lesson
+lessonKnown: "You know Literacy at level {level}. Spend SP in skill growth to raise it."
+lessonDescription: Learn Literacy at level 0 without citizenship or a card. This costs no coins or FP.
+learnFree: Learn for free
+lessonFailed: Could not confirm the lesson. Check again at the bookshop entrance.

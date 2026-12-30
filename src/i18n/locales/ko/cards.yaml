@@ -37,3 +37,8 @@ recovery: "사냥 후 온전한 재료를 회수하는 기술입니다. 숙련�
 storeOnly: "문해 {count}레벨 부족 · 보관 후 문해를 올려 사용하세요."
 balance: "보유 {coins} P → 구매 후 {balance} P"
 shortfall: "보유 {coins} P · {count} P 부족"
+firstLesson: 문해 첫 수업
+lessonKnown: "문해 {level}레벨을 배웠습니다. 기술 성장에서 SP를 사용해 레벨을 올릴 수 있습니다."
+lessonDescription: 시민권이나 카드 없이 문해 0레벨을 배웁니다. 재화와 FP는 들지 않습니다.
+learnFree: 무료로 배우기
+lessonFailed: 수업 결과를 확인하지 못했습니다. 서점 입구에서 다시 확인하세요.
