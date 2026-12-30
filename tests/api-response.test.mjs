@@ -6,7 +6,7 @@ const responseModuleBuild = await build({
   entryPoints: ['src/client/response.ts'], bundle: true, write: false, format: 'esm', platform: 'node',
 });
 const responseModuleCode = responseModuleBuild.outputFiles[0].contents;
-const { readApiResponse, readApiMessage, ApiError } = await import(`data:text/javascript;base64,${Buffer.from(responseModuleCode).toString('base64')}`);
+const { readApiResponse, readApiMessage, ApiError, WorldUnavailableError } = await import(`data:text/javascript;base64,${Buffer.from(responseModuleCode).toString('base64')}`);
 const json = (body, status = 200) => new Response(body, { status, headers: { 'Content-Type': 'application/json' } });
 
 test('빈 프록시 오류를 API 서버 안내로 표시한다', async () => {
@@ -78,9 +78,9 @@ test('도시 입장 서류가 없을 때만 경비센터 발급 방법을 안내
 test('월드 정보 오류는 HTTP 번호 대신 복구 방법을 안내하고 서버 메시지를 보존한다', async () => {
   for (const locale of ['ko', 'en']) {
     await assert.rejects(readApiResponse(json('{"code":"WORLD_UNAVAILABLE"}', 409), locale), error =>
-      error.code === 'WORLD_UNAVAILABLE' && error.status === 409 &&
+      error instanceof WorldUnavailableError && error.code === 'WORLD_UNAVAILABLE' && error.status === 409 &&
       error.message.includes(locale === 'ko' ? '다시 시도' : 'Try again'));
   }
   await assert.rejects(readApiResponse(json('{"code":"WORLD_UNAVAILABLE","message":"점검 중"}', 409)),
-    error => error.message === '점검 중');
+    error => !(error instanceof WorldUnavailableError) && error.message === '점검 중');
 });

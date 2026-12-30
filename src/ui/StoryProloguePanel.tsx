@@ -20,6 +20,7 @@ import {StoryScreenPlayer, storySpeakerLabel} from './StoryScreenPlayer';
 import {useStoryPresentation, type StoryPresentation} from './storyPresentation';
 import {GameOptionSwitch} from './GameOptionSwitch';
 import {useEffect, useRef, useState} from 'preact/hooks';
+import {WorldUnavailableError} from '../client/response';
 import {noticeText, type Notice} from '../client/notice';
 import type {State} from '../client/types';
 import {useTranslation} from '../i18n';
@@ -188,7 +189,10 @@ export function StoryProloguePanel({sessionPlayback, sessionDialogue, serverNow,
   const [rewardNotice, setRewardNotice] = useState<RewardNotice>(REWARD_NOTICE.pending);
   function submitSceneAction(currentStoryAction: StorySceneAction) {
     if (storyBlocked) return Promise.resolve();
-    if (currentStoryAction !== RETRY_STORY_REWARDS) return runStoryCommand(() => advanceStoryScene(currentStoryAction));
+    if (currentStoryAction !== RETRY_STORY_REWARDS) {
+      const startingBattle = preparingBattle && currentStoryAction === step?.action;
+      return runStoryCommand(() => advanceStoryScene(currentStoryAction), startingBattle);
+    }
     return runStoryCommand(async () => {
       setRewardNotice(REWARD_NOTICE.checking);
       await advanceStoryScene(currentStoryAction);
@@ -196,7 +200,7 @@ export function StoryProloguePanel({sessionPlayback, sessionDialogue, serverNow,
     });
   }
   // 휴식 변경과 스토리 진행을 직렬화해 휴식 응답 전에 전투가 접수되지 않게 한다.
-  async function runStoryCommand(send:()=>Promise<unknown>) {
+  async function runStoryCommand(send:()=>Promise<unknown>, startingBattle = false) {
     if (pendingActionReference.current || actionsAreDisabled || currentPlayerData.mode !== FIELD_MODE) return;
     pendingActionReference.current = true;
     setCurrentStoryError('');
@@ -206,7 +210,9 @@ export function StoryProloguePanel({sessionPlayback, sessionDialogue, serverNow,
       await send();
     } catch (currentActionError) {
       setRewardNotice(REWARD_NOTICE.pending);
-      setCurrentStoryError(currentActionError as Error);
+      setCurrentStoryError(startingBattle && currentActionError instanceof WorldUnavailableError
+        ? {key: 'journal.battleStartUnavailable'}
+        : currentActionError as Error);
     } finally {
       pendingActionReference.current = false;
       setStoryCommandPending(false);

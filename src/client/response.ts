@@ -34,6 +34,13 @@ export class ApiError extends Error {
   }
 }
 
+/** 서버가 구체적인 사유를 보내지 않은 경우에만 화면별 복구 안내로 대체한다. */
+export class WorldUnavailableError extends ApiError {
+  constructor(status: number, locale: ApiLocale) {
+    super(WORLD_UNAVAILABLE, worldUnavailableMessages[locale], status, worldUnavailableMessages);
+  }
+}
+
 // 응답이 손상되면 HTTP 성공이라도 서버 반영 여부를 알 수 없다. 기존 요청 ID를 보존한다.
 export function isCommandOutcomeUncertain(currentRequestError: unknown): boolean {
   return !(currentRequestError instanceof ApiError)
@@ -89,7 +96,7 @@ export async function readApiResponse(response: Response, locale: ApiLocale = AP
   if (!response.ok) {
     const error = data as Record<string, unknown>;
     if (error.code === WORLD_UNAVAILABLE && !message) {
-      throw new ApiError(WORLD_UNAVAILABLE, worldUnavailableMessages[locale], response.status, worldUnavailableMessages);
+      throw new WorldUnavailableError(response.status, locale);
     }
     if (error.code === STORY_ANSWER_MISMATCH && !error.messages) {
       throw new ApiError(STORY_ANSWER_MISMATCH, storyAnswerMessages[locale], response.status, storyAnswerMessages);
