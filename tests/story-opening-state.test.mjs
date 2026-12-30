@@ -1847,9 +1847,9 @@ test('첫 진입 번호는 삽화 경로로 찾고 일치하지 않는 컷에는
 
 test('이동 전 휴식 옵션은 출발지에서만 작동하고 휴식 중 이동을 잠근다', async()=>{
   const calls=[];
-  function render({active=false, enabled=true, column=1, hp=18, serverNow=100}={}) {
+  function render({active=false, enabled=true, column=1, hp=18, serverNow=100, recoveryPerMinute}={}) {
     const panel=StoryProloguePanel({serverNow,
-      currentPlayerData:{id:'player',mode:'FIELD',hp,maxHp:20,fieldRest:{active,nextRecoveryAt:120},position:{column,row:1},
+      currentPlayerData:{id:'player',mode:'FIELD',hp,maxHp:20,fieldRest:{active,nextRecoveryAt:120,recoveryPerMinute},position:{column,row:1},
         storyPrologue:{sceneId:'sample',stepId:'travel',requestId:'r',op:'arrive',status:'WAIT_EVENT',
           restBeforeTravel:enabled,action:'ARRIVE',region:{position:{mapId:'field',column:2,row:1}}}},
       currentFieldMap:{id:'field'},actionsAreDisabled:false,
@@ -1867,6 +1867,8 @@ test('이동 전 휴식 옵션은 출발지에서만 작동하고 휴식 중 이
   assert.equal(render({enabled:false}).rest,null);
   const resume = changes => render({enabled:false,active:true,...changes}).panel;
   assert.match(JSON.stringify(resume({})),/journal.storyRestCountdown/);
+  assert.match(JSON.stringify(resume({recoveryPerMinute:13})),/field.restCompactProgress/);
+  assert.doesNotMatch(JSON.stringify(resume({hp:20,recoveryPerMinute:13})),/field.restCompactProgress/);
   assert.match(JSON.stringify(resume({serverNow:120})),/field.restSync/);
   const full = JSON.stringify(resume({hp:20}));
   assert.match(full,/field.restFull/);

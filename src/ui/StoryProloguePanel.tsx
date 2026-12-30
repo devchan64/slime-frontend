@@ -365,7 +365,9 @@ export function StoryProloguePanel({sessionPlayback, sessionDialogue, serverNow,
       <strong>HP {currentPlayerData.hp} / {currentPlayerData.maxHp}</strong>}
     {fullyRecovered ? <span role="status">{t('field.restFull')}</span>
       : remainingSeconds != null && <span role="timer">{remainingSeconds > 0
-        ? t('journal.storyRestCountdown', {seconds:remainingSeconds}) : t('field.restSync')}</span>}
+        ? t(nextGain == null ? 'journal.storyRestCountdown' : 'field.restCompactProgress',
+            {seconds:remainingSeconds, amount:nextGain ?? 0})
+        : t('field.restSync')}</span>}
     <p role="status">{t('journal.stopRestForStory')}</p>
     {changeBattleRest && <button autoFocus disabled={commandsDisabled}
       onClick={() => void runStoryCommand(() => changeBattleRest(STOP_FIELD_REST))}>{t('field.restStop')}</button>}
