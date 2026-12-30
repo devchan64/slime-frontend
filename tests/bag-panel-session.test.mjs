@@ -114,7 +114,7 @@ test('동일 배치 속성만 합산하고 한 번에 소비할 수 있는 실�
   assert.equal(entries[0].quantity,1);
 });
 
-function inspectBag(page, inspect, me = {}, openQuestJournal) {
+function inspectBag(page, inspect, me = {}, openQuestJournal, initialMaterialView) {
   const previousHarness = globalThis.bagSessionHarness;
   const state = new Map();
   let index;
@@ -135,7 +135,7 @@ function inspectBag(page, inspect, me = {}, openQuestJournal) {
       nodes.push(node);
       for (const child of [node.props.children].flat(Infinity)) visit(child);
     }
-    visit(BagPanel({me:{id:'player',skills:{},...me}, gameSessionClient:{}, openQuestJournal, openEquipmentLoadout() {}}));
+    visit(BagPanel({me:{id:'player',skills:{},...me}, gameSessionClient:{}, initialMaterialView, openQuestJournal, openEquipmentLoadout() {}}));
     return nodes;
   }
   try { inspect(render); }
@@ -203,4 +203,22 @@ test('재료에서만 의뢰 기록을 직접 열고 가방을 보는 동안은 
     render().find(node=>node.key==='equipment').props.onClick();
     assert.equal(journal(),undefined);
   },{},()=>opened++);
+});
+
+test('의뢰 기록에서 돌아오면 재료 검색과 페이지를 복원하고 줄어든 목록에 맞춘다',()=>{
+  const items=Array.from({length:12},(_,i)=>({id:String(i),kind:'material',quantity:1,weightG:5,nameTranslations:{ko:'재료'+i}}));
+  const page={items:[],bag:{items,knownWeightG:60,capacityG:30000}};
+  let saved;
+  inspectBag(page,render=>{
+    render().find(node=>node.type==='input').props.onInput({currentTarget:{value:'재료'}});
+    render().find(node=>node.props.children==='app.bagNextPage').props.onClick();
+    render().find(node=>node.props.children==='journal.title').props.onClick();
+  },{},view=>{saved=view;});
+  assert.deepEqual(saved,{search:'재료',page:1});
+  for(const count of [12,6]){
+    inspectBag({...page,bag:{...page.bag,items:items.slice(0,count)}},render=>{
+      assert.equal(render().find(node=>node.type==='input').props.value,'재료');
+      assert.equal(render().filter(node=>node.type==='li').length,count===12?2:6);
+    },{},undefined,saved);
+  }
 });

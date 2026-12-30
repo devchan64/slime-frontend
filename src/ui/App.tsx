@@ -45,7 +45,7 @@ import { FieldRestControls } from './FieldRestControls';
 import { FieldFirstAid } from './FieldFirstAid';
 import { BorrowedLoansPanel } from './BorrowedLoansPanel';
 import { AccountRewardsPanel, type AccountStorageCategory } from "./AccountRewardsPanel";
-import { BagPanel } from "./BagPanel";
+import { BagPanel, type BagMaterialView } from "./BagPanel";
 import { ApiError } from '../client/response';
 import { noticeText, LocalizedError, type Notice } from '../client/notice';
 import { FieldInterruptionNotice } from './FieldInterruptionNotice';
@@ -287,6 +287,7 @@ export function App() {
   if(automaticPatternDraft.current?.identity!==currentDraftIdentity)automaticPatternDraft.current=null;
   const [selectedBagEquipment,setSelectedBagEquipment] = useState<BagEquipmentSelection | null>(null);
   const [drawer, setDrawer] = useState<WorldDrawerId | null>(null);
+  const journalBagView = useRef<BagMaterialView | undefined>(undefined);
   const journalStoryRequest = useRef<string | undefined>(undefined);
   const escortStorage = useRef<string | undefined>(undefined);
   const [initialStorageCategory, setInitialStorageCategory] = useState<AccountStorageCategory>('cards');
@@ -949,6 +950,7 @@ export function App() {
     sessionDialogue.current = null;
     storyReadingBookmark.current = null;
     automaticPatternDraft.current = null;
+    journalBagView.current = undefined;
     journalStoryRequest.current = undefined;
     escortStorage.current = undefined;
   }
@@ -1192,7 +1194,7 @@ export function App() {
             <nav class="field-menu-actions" aria-label={t('app.gameMenu')}>
               <button class="secondary" aria-haspopup="dialog" onClick={()=>setCommunityOpen(true)}>{t("auth.community")}</button>
               <button class="secondary" aria-haspopup="dialog" onClick={() => setDrawer(WORLD_DRAWER_ID.player)}>{t("player.identity")}</button>
-              <button class="secondary" aria-haspopup="dialog" onClick={() => {setSelectedBagEquipment(null);setDrawer(WORLD_DRAWER_ID.bag);}}>{t("app.bag")}</button>
+              <button class="secondary" aria-haspopup="dialog" onClick={() => {journalBagView.current = undefined;setSelectedBagEquipment(null);setDrawer(WORLD_DRAWER_ID.bag);}}>{t("app.bag")}</button>
               <button class="secondary" aria-haspopup="dialog" onClick={() => openAccountStorageCategory()}>{t("rewards.title")}</button>
               <button class="secondary" onClick={()=>navigatePlayerPage(PLAYER_PAGE_HASH.automaticPattern)}>{t('battle.patternTitle')}</button>
               {costumesAvailable && <button class="secondary" onClick={()=>navigatePlayerPage(PLAYER_PAGE_HASH.costumes)}>{t('wardrobe.title')}</button>}
@@ -1203,6 +1205,7 @@ export function App() {
             <h2>{t('app.adventureMenu')}</h2>
             <nav class="field-menu-actions" aria-label={t('app.adventureMenu')}>
               <button class="secondary" aria-haspopup="dialog" onClick={() => {
+                journalBagView.current = undefined;
                 journalStoryRequest.current = undefined;
                 setDrawer(WORLD_DRAWER_ID.journal);
               }}>{t("journal.title")}</button>
@@ -1501,7 +1504,7 @@ export function App() {
               </div>
               <nav class="field-player-actions" aria-label={t('app.gameMenu')}>
                 <button class="secondary" aria-haspopup="dialog" onClick={() => setDrawer(WORLD_DRAWER_ID.player)}><FieldDockIcon name="player"/>{t("player.identity")}</button>
-                <button class="secondary" aria-haspopup="dialog" onClick={() => {setSelectedBagEquipment(null);setDrawer(WORLD_DRAWER_ID.bag);}}><FieldDockIcon name="bag"/>{t("app.bag")}</button>
+                <button class="secondary" aria-haspopup="dialog" onClick={() => {journalBagView.current = undefined;setSelectedBagEquipment(null);setDrawer(WORLD_DRAWER_ID.bag);}}><FieldDockIcon name="bag"/>{t("app.bag")}</button>
                 <button class="secondary" aria-haspopup="dialog" onClick={() => setDrawer(WORLD_DRAWER_ID.chat)}><FieldDockIcon name="chat"/>{t('common.channelChat')}</button>
                 <button class="secondary" aria-haspopup="dialog" onClick={() => setDrawer(WORLD_DRAWER_ID.channels)}><FieldDockIcon name="channel"/>{t('channels.open')}</button>
                 <button class="secondary" disabled={loading} onClick={() => navigatePlayerPage(PLAYER_PAGE_HASH.menu)}><FieldDockIcon name="menu"/>{t('app.menu')}</button>
@@ -1549,6 +1552,7 @@ export function App() {
               const returnFromCards = drawer === WORLD_DRAWER_ID.rewards && escortStorage.current && escortStorage.current === activeGaramStep?.requestId;
               const returnFromJournal = drawer === WORLD_DRAWER_ID.journal && journalStoryRequest.current !== undefined
                 && journalStoryRequest.current === activeGaramStep?.requestId;
+              journalBagView.current = undefined;
               journalStoryRequest.current = undefined;
               escortStorage.current = undefined;
               setDrawer(returnFromGrowth || returnFromCards || returnFromJournal ? WORLD_DRAWER_ID.story : null);
@@ -1586,6 +1590,7 @@ export function App() {
                 }
                 setDrawer(null);
               }} openQuestJournal={() => {
+                journalBagView.current = undefined;
                 journalStoryRequest.current = activeGaramStep?.requestId;
                 setDrawer(WORLD_DRAWER_ID.journal);
               }} currentPlayerData={state.me} currentFieldMap={state.map} actionsAreDisabled={disabled || !!walking || !!fieldPlayback}
@@ -1657,10 +1662,14 @@ export function App() {
             {drawer === WORLD_DRAWER_ID.equipment && selectedBagEquipment && <EquipmentPanel key={`${state.generation}:${state.epoch}:${state.me.id}`} gameSessionClient={client}
               actionsAreDisabled={disabled || !!walking || !!state.me.battleId || !allowedEquipmentModes.includes(state.me.mode)}
               playerStateVersion={state.me.version} initialBagSelection={selectedBagEquipment} returnToBagSelection={() => setDrawer(WORLD_DRAWER_ID.bag)}/>}
-            {drawer === WORLD_DRAWER_ID.bag && <BagPanel openQuestJournal={() => {
+            {drawer === WORLD_DRAWER_ID.journal && journalBagView.current &&
+              <button class="secondary" onClick={() => setDrawer(WORLD_DRAWER_ID.bag)}>{t('equipment.returnToBag')}</button>}
+            {drawer === WORLD_DRAWER_ID.bag && <BagPanel initialMaterialView={journalBagView.current} openQuestJournal={view => {
+              setSelectedBagEquipment(null);
+              journalBagView.current = view;
               journalStoryRequest.current = undefined;
               setDrawer(WORLD_DRAWER_ID.journal);
-            }} initialBagSelection={selectedBagEquipment} openEquipmentLoadout={currentBagSelection => {setSelectedBagEquipment(currentBagSelection);setDrawer(WORLD_DRAWER_ID.equipment);}} key={`${state.me.id}:${state.generation}`} me={state.me} gameSessionClient={client}
+            }} initialBagSelection={selectedBagEquipment} openEquipmentLoadout={currentBagSelection => {journalBagView.current = undefined;setSelectedBagEquipment(currentBagSelection);setDrawer(WORLD_DRAWER_ID.equipment);}} key={`${state.me.id}:${state.generation}`} me={state.me} gameSessionClient={client}
               actionsAreDisabled={disabled || !!walking} submitProtection={(change, onSuccess) => command(GAME_API_PATH.protectMaterial, change, onSuccess)}
               submitConsumableUse={currentItemIdentifier => command(GAME_API_PATH.useConsumable,{itemId:currentItemIdentifier})} />}
             {(drawer === WORLD_DRAWER_ID.journal || drawer === WORLD_DRAWER_ID.worldMap && journalDestinationOpen) && <div hidden={drawer !== "journal"} key={`${client.tokens?.user_id}:${state.generation}:${state.epoch}:${state.me.id}`}><MainEventJournal

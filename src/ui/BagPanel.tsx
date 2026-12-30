@@ -36,10 +36,13 @@ const BAG_REFINING_GRADE_KEYS = {low:'app.refiningGradeLow',medium:'app.refining
 
 const BAG_INVENTORY_PATH = GAME_API_PATH.equipment + '?includeRefining=true&includeTravelerPermits=true';
 
-export function BagPanel({me, gameSessionClient, actionsAreDisabled = true, submitConsumableUse, submitProtection, openQuestJournal, openEquipmentLoadout, initialBagSelection}: {
+export type BagMaterialView = {search: string; page: number};
+
+export function BagPanel({initialMaterialView, me, gameSessionClient, actionsAreDisabled = true, submitConsumableUse, submitProtection, openQuestJournal, openEquipmentLoadout, initialBagSelection}: {
   submitProtection?: (change: ProtectionChange, onSuccess: () => void) => void;
   initialBagSelection?: BagEquipmentSelection | null;
-  openQuestJournal?: () => void;
+  initialMaterialView?: BagMaterialView;
+  openQuestJournal?: (view: BagMaterialView) => void;
   openEquipmentLoadout?: (selectedBagEquipment: BagEquipmentSelection) => void;
   me: State['me']; gameSessionClient: Client; actionsAreDisabled?: boolean; submitConsumableUse?: (currentItemIdentifier: string) => unknown;
 }) {
@@ -48,9 +51,9 @@ export function BagPanel({me, gameSessionClient, actionsAreDisabled = true, subm
   const [currentInventoryPage,setCurrentInventoryPage] = useState<BagInventoryPage | null>(null);
   const [currentRequestNotice,setCurrentRequestNotice] = useState<Notice>('');
   const [currentRequestPending,setCurrentRequestPending] = useState(false);
-  const [selectedCategory,setSelectedCategory] = useState<BagCategory | null>(initialBagSelection ? BAG_ITEM_CATEGORY.equipment : null);
-  const [search,setSearch] = useState('');
-  const [currentSuppliesPage,setCurrentSuppliesPage] = useState(0);
+  const [selectedCategory,setSelectedCategory] = useState<BagCategory | null>(initialBagSelection ? BAG_ITEM_CATEGORY.equipment : initialMaterialView ? BAG_ITEM_CATEGORY.materials : null);
+  const [search,setSearch] = useState(initialMaterialView?.search ?? '');
+  const [currentSuppliesPage,setCurrentSuppliesPage] = useState(initialMaterialView?.page ?? 0);
   const [equipmentPageCursorHistory,setEquipmentPageCursorHistory] = useState<string[]>(initialBagSelection?.pageCursors ?? ['']);
   const [protectionResult, setProtectionResult] = useState<{name:string; count:number; protected:boolean} | null>(null);
   const restoredEquipmentDetails = useRef<HTMLDetailsElement>(null);
@@ -189,7 +192,7 @@ export function BagPanel({me, gameSessionClient, actionsAreDisabled = true, subm
       <div class="bag-supply-summary">
         <p class="bag-supply-total" role="status">{supplySummary}</p>
         {currentBagCategory === BAG_ITEM_CATEGORY.materials && openQuestJournal &&
-          <button class="secondary compact" aria-haspopup="dialog" onClick={openQuestJournal}>{translateBagText('journal.title')}</button>}
+          <button class="secondary compact" aria-haspopup="dialog" onClick={() => openQuestJournal({search, page: displayedSuppliesPageIndex})}>{translateBagText('journal.title')}</button>}
       </div>
       {currentSuppliesPageCount>1&&<nav class="record-page-navigation" aria-label={translateBagText('app.bagSuppliesPagination')}>
         <button class="secondary" disabled={currentRequestPending||displayedSuppliesPageIndex===0} onClick={()=>setCurrentSuppliesPage(displayedSuppliesPageIndex-1)}>{translateBagText('app.bagPreviousPage')}</button>
