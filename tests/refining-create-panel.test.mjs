@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 const currentBuildResult=await build({entryPoints:['src/ui/RefiningCreatePanel.tsx'],bundle:true,write:false,format:'esm',platform:'node',jsx:'automatic',jsxImportSource:'preact',plugins:[{name:'refining-hooks',setup(currentBuildContext){
  currentBuildContext.onResolve({filter:/^preact\/hooks$|^\.\.\/i18n$/},currentImport=>({path:currentImport.path,namespace:'refining-test'}));
- currentBuildContext.onLoad({filter:/.*/,namespace:'refining-test'},currentImport=>({loader:'js',contents:currentImport.path==='preact/hooks'?`export const useState=(value)=>globalThis.refiningCreateHarness.useState(value);export const useRef=(value)=>globalThis.refiningCreateHarness.useRef(value);export const useEffect=(callback)=>globalThis.refiningCreateHarness.effects.push(callback);`:`export const useTranslation=()=>({locale:'ko',t:key=>key});`}));
+ currentBuildContext.onLoad({filter:/.*/,namespace:'refining-test'},currentImport=>({loader:'js',contents:currentImport.path==='preact/hooks'?`export const useState=(value)=>globalThis.refiningCreateHarness.useState(value);export const useRef=(value)=>globalThis.refiningCreateHarness.useRef(value);export const useEffect=(callback)=>globalThis.refiningCreateHarness.effects.push(callback);`:`export const useTranslation=()=>({locale:'ko',t:(key,params)=>params?.count!==undefined?key+params.count:key});`}));
 }}]});
 const {RefiningCreatePanel}=await import(`data:text/javascript;base64,${Buffer.from(currentBuildResult.outputFiles[0].text).toString('base64')}`);
 
@@ -44,6 +44,8 @@ for(const currentFirstSubmissionFails of [false,true])test('가공 의뢰 완료
   findRefiningButton(currentPanelTree,'workshop.refiningBrowse').props.onClick();await new Promise(resolvePendingWork=>setImmediate(resolvePendingWork));
   currentPanelTree=renderRefiningPanel();findRefiningButton(currentPanelTree,'workshop.refiningQuote').props.onClick();await new Promise(resolvePendingWork=>setImmediate(resolvePendingWork));
   currentPanelTree=renderRefiningPanel();const currentSubmitButton=findRefiningButton(currentPanelTree,'workshop.refiningSubmit');assert.ok(currentSubmitButton);
+  assert.match(JSON.stringify(currentPanelTree),/workshop.refiningRemaining0/);
+  assert.match(JSON.stringify(currentPanelTree),/workshop.balanceAfter/);
   if(currentFirstSubmissionFails){
    assert.match(JSON.stringify(currentPanelTree),/workshop.seasonSettlement/);
    currentServerTime=100;

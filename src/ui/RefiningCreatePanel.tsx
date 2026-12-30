@@ -1,5 +1,5 @@
 import {workshopSeasonTiming, workshopSeasonMessage} from './workshopSeasonTiming';
-import {workshopCitizenshipNotice} from '../client/workshop';
+import {workshopCitizenshipNotice, workshopQuoteBalance} from '../client/workshop';
 import {validateRefiningCreation} from '../client/refining-validation.mjs';
 import {refiningFacilityPaths} from '../client/workshop-paths.mjs';
 import {captureFacilitySessionContext, matchesFacilitySessionContext} from '../client/facilitySessionContext';
@@ -96,6 +96,8 @@ export function RefiningCreatePanel({gameSessionClient,currentFacilityIdentifier
    onRefiningCreated?.();
  }
  useEffect(()=>{activePanelReference.current=true;return()=>{activePanelReference.current=false;};},[]);
+ const balance = currentQuoteData && workshopQuoteBalance(currentQuoteData.ownedCoins, currentQuoteData.quote.costP);
+ const remaining = currentQuoteData ? currentQuoteData.quote.ownedQuantity - currentQuoteData.quote.inputQuantity : 0;
  const seasonTiming = workshopSeasonTiming(gameSessionClient, currentQuoteData?.quote.durationSeconds, currentCommandReference.current?.submitted === true);
  const citizenshipNotice = workshopCitizenshipNotice(gameSessionClient.state,currentCommandReference.current?.submitted === true);
  const currentControlsDisabled=actionsAreDisabled||currentRequestPending;
@@ -115,6 +117,10 @@ export function RefiningCreatePanel({gameSessionClient,currentFacilityIdentifier
   {currentQuoteData&&<div>
    <ProcessingDetails currentProcessingQuote={currentQuoteData.quote}/>
    <p>{translateRefiningText('workshop.refiningSummary',{input:currentQuoteData.quote.inputQuantity,owned:currentQuoteData.quote.ownedQuantity,cost:currentQuoteData.quote.costP,seconds:currentQuoteData.quote.durationSeconds})}</p>
+   <p role="status">{remaining < 0
+     ? translateRefiningText('workshop.refiningShortfall',{count:-remaining})
+     : translateRefiningText('workshop.refiningRemaining',{count:remaining})}</p>
+   {balance && <p>{translateRefiningText(balance.message, balance.values)}</p>}
    {seasonTiming && <p>{workshopSeasonMessage(seasonTiming,currentRefiningLocale,translateRefiningText)}</p>}
    {citizenshipNotice && <p role="status">{translateRefiningText(citizenshipNotice.message)}</p>}
    <button class="compact" disabled={currentControlsDisabled||seasonTiming?.blocked||citizenshipNotice?.blocked||currentQuoteData.ownedCoins<currentQuoteData.quote.costP||currentQuoteData.quote.ownedQuantity<currentQuoteData.quote.inputQuantity} onClick={()=>void runRefiningRequest(createRefiningContract)}>{translateRefiningText('workshop.refiningSubmit')}</button>

@@ -43,7 +43,9 @@ refiningUnavailable: 이 도시의 가공 서비스는 아직 준비 중입니�
 refiningRecipe: 제작할 재료·등급
 refiningQuantity: 제작 수량
 refiningQuote: 견적 확인
-refiningSummary: '수집품 {input}개 필요 (보유 {owned}개) · {cost} P · {seconds}초'
+refiningSummary: '수집품 {input}개 필요 (사용 가능 {owned}개) · {cost} P · {seconds}초'
+refiningRemaining: '가공 후 사용 가능한 수집품 {count}개 · 납품할 수량을 남겨 두세요.'
+refiningShortfall: '사용 가능한 수집품이 {count}개 부족합니다.'
 refiningSubmit: 비용을 지불하고 가공 의뢰
 refiningCreated: 가공 의뢰가 접수되었습니다. 계약 목록을 새로고침하여 완료 후 수령하세요.
 

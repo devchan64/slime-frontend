@@ -43,7 +43,9 @@ refiningUnavailable: Processing is not available in this city yet.
 refiningRecipe: Output material and grade
 refiningQuantity: Output quantity
 refiningQuote: Get quote
-refiningSummary: 'Requires {input} collectibles ({owned} owned) · {cost} P · {seconds} seconds'
+refiningSummary: 'Requires {input} collectibles ({owned} available) · {cost} P · {seconds} seconds'
+refiningRemaining: 'Available after processing: {count}. Set aside enough for deliveries.'
+refiningShortfall: 'You need {count} more available collectibles.'
 refiningSubmit: Pay and request processing
 refiningCreated: Processing requested. Refresh the contract list and collect when ready.
 
