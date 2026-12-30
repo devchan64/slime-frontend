@@ -28,6 +28,9 @@ const terrainSceneBanner = `
   }
 `;
 const phaserSceneDouble = `
+  // 브라우저 없이도 이동 표식과 장면 외곽선을 실제 Phaser와 같은 좌표로 계산한다.
+  import Point from 'phaser/src/geom/point/Point.js';
+  import Ellipse from 'phaser/src/geom/ellipse/Ellipse.js';
   export default {
     Scenes:{Events:{SHUTDOWN:'shutdown',DESTROY:'destroy'}},
     Core:{Events:{POST_RENDER:'postrender'}},
@@ -35,7 +38,7 @@ const phaserSceneDouble = `
     Math:{Clamp:(currentZoomValue,minimumZoomValue,maximumZoomValue)=>Math.min(maximumZoomValue,Math.max(minimumZoomValue,currentZoomValue))},
     Scene:class {time={now:0};},
     GameObjects:{Image:class {static [Symbol.hasInstance](renderedObjectValue){return renderedObjectValue.type==='Image';}}},
-    Geom:{Point:class {constructor(x,y){this.x=x;this.y=y;}}}
+    Geom:{Point,Ellipse}
   };
 `;
 
@@ -50,7 +53,7 @@ const terrainSceneDependencies = {
       contents:'export const getLocale = () => "ko"; export const t = currentMessageKey => currentMessageKey;',
     }));
     currentBuildContext.onResolve({filter:/^phaser$/},()=>({path:'phaser',namespace:'phaser-double'}));
-    currentBuildContext.onLoad({filter:/.*/,namespace:'phaser-double'},()=>({contents:phaserSceneDouble}));
+    currentBuildContext.onLoad({filter:/.*/,namespace:'phaser-double'},()=>({contents:phaserSceneDouble,resolveDir:process.cwd()}));
   },
 };
 
