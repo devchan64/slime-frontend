@@ -31,7 +31,8 @@ walkingToExit: "Moving to the waypoint for {name}"
 walking: "Moving"
 stopping: "Stopping movement"
 walkingHeading: "Moving to your destination"
-remainingWalkCost: 'Remaining route · {cost}'
+remainingWalkCost: '{count} tiles left · {cost}'
+remainingWalkCostOne: '{count} tile left · {cost}'
 stopRequested: "Stop requested"
 stop: "Stop moving"
 resumeAfterConnection: Once reconnected, we’ll check your position and continue along the route.

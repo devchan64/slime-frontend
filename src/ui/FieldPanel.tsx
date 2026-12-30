@@ -265,8 +265,11 @@ export function FieldSelection({ stopButton, encounterButton, exitButton, pendin
     : t('field.walking');
   const walkingExit = routeEnd && state.map.connections.find(exit => sameCell(exit, routeEnd));
   const remainingSteps = walking?.route?.slice(walking.completed);
+  const walkCostKey = remainingSteps?.length === 1 ? 'field.remainingWalkCostOne' : 'field.remainingWalkCost';
   const remainingEstimate = remainingSteps?.length && state.map.movementCosts && !walking?.stopping
-    ? t('field.remainingWalkCost', {cost:formatCompactMovementEstimate(state.map, remainingSteps)})
+    ? t(walkCostKey, {
+      count: remainingSteps.length, cost: formatCompactMovementEstimate(state.map, remainingSteps),
+    })
     : null;
   if (walking) return <section class="field-selection field-walking" aria-label={t('field.walkingProgress')}>
     <div class="field-selection-heading"><div><span class="field-kicker">{walkingExit

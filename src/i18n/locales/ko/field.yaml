@@ -31,7 +31,8 @@ walkingToExit: "{name} 연결 지점으로 이동 중"
 walking: "이동 중"
 stopping: "이동을 멈추는 중"
 walkingHeading: "목적지로 이동하고 있어요"
-remainingWalkCost: '남은 경로 · {cost}'
+remainingWalkCost: '남은 경로 {count}칸 · {cost}'
+remainingWalkCostOne: '남은 경로 {count}칸 · {cost}'
 stopRequested: "중지 요청됨"
 stop: "이동 중지"
 resumeAfterConnection: 연결이 복구되면 현재 위치를 확인하고 남은 경로를 이어갑니다.

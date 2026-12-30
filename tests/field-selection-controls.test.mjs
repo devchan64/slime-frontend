@@ -580,8 +580,8 @@ test('일반 이동은 완료된 칸을 빼고 남은 FP를 표시하며 중지 
       walking:{completed,total:route.length,stopping,route},stop(){}});
     return panel.props.children[0].props.children[0].props.children[1].props.children;
   }
-  assert.equal(heading(0),'남은 경로 · 2~4 FP · 평균 2.2');
-  assert.equal(heading(1),'남은 경로 · 1~2 FP · 평균 1.1');
+  assert.equal(heading(0),'남은 경로 2칸 · 2~4 FP · 평균 2.2');
+  assert.equal(heading(1),'남은 경로 1칸 · 1~2 FP · 평균 1.1');
   assert.doesNotMatch(heading(1,true),/FP/);
   assert.doesNotMatch(heading(2),/FP/);
 });
