@@ -1,3 +1,18 @@
-export type GuildMaterialCatalog={playerVersion:number;policyVersion:number;maximumQuantity:number;items:{materialId:string;quantity:number;unitPriceP:number;nameTranslations:{ko:string;en:string}}[]};
+import {validateRawBatches, type RawBatch} from './rawBatches';
+import {BAG_ITEM_KIND} from './production-bag-validation.mjs';
+import {parseGuildMaterialCatalog as parseCatalog} from './guild-trade-validation.mjs';
+
+export type GuildMaterialCatalog={playerVersion:number;policyVersion:number;maximumQuantity:number;items:{rawBatches?:RawBatch[];totalQuantity?:number;materialId:string;quantity:number;unitPriceP:number;nameTranslations:{ko:string;en:string}}[]};
 export type GuildMaterialQuote={playerVersion:number;policyVersion:number;materialId:string;quantity:number;unitPriceP:number;totalPriceP:number;maximumQuantity:number};
-export {parseGuildMaterialCatalog,parseGuildMaterialQuote,validateGuildSaleReceipt,parseCitizenshipPriceQuote,canUseCitizenshipQuote,validateCitizenshipPurchaseReceipt} from './guild-trade-validation.mjs';
+export {parseGuildMaterialQuote,validateGuildSaleReceipt,parseCitizenshipPriceQuote,canUseCitizenshipQuote,validateCitizenshipPurchaseReceipt} from './guild-trade-validation.mjs';
+
+export function parseGuildMaterialCatalog(value: unknown) {
+  const catalog = parseCatalog(value);
+  for (const item of catalog.items) {
+    if (item.rawBatches === undefined && item.totalQuantity === undefined) continue;
+    if (!Number.isSafeInteger(item.totalQuantity) || !item.totalQuantity) throw new Error('원물 보유량을 확인하세요.');
+    validateRawBatches({kind:BAG_ITEM_KIND.material, quantity:item.totalQuantity,
+      availableQuantity:item.quantity, rawBatches:item.rawBatches});
+  }
+  return catalog;
+}

@@ -1,3 +1,4 @@
+import {RAW_SOURCE_LABEL, type RawBatch} from '../client/rawBatches';
 import {GAME_STATE_PATH} from '../client/travelContract';
 import {validateFacilityTradeResponse} from '../client/facility-trade-validation.mjs';
 import {guildFacilityPaths, guildSaleResultPath} from '../client/facility-trade-paths.mjs';
@@ -17,6 +18,7 @@ const GUILD_TRADE_NOTICE = {
   reload:'guild.saleRefreshFailed',
 };
 type GuildSaleRequest = {
+  rawBatch?: Pick<RawBatch, 'batchId'|'version'|'source'>;
   requestId:string; expectedVersion:number; materialId:string; quantity:number; policyVersion:number; unitPriceP:number;
 };
 type ConfirmedSaleRefresh = {minimumVersion:number; needsSnapshot:boolean};
@@ -26,6 +28,7 @@ export function GuildTradePanel({gameSessionClient,currentFacilityIdentifier,act
   const [guildPanelOpened,setGuildPanelOpened]=useState(embeddedPanelEnabled);
   const [currentMaterialCatalog,setCurrentMaterialCatalog]=useState<GuildMaterialCatalog|null>(null);
   const [currentMaterialIdentifier,setCurrentMaterialIdentifier]=useState('');
+  const [batchId,setBatchId]=useState('');
   const [currentSaleQuantity,setCurrentSaleQuantity]=useState(1);
   const [currentSaleQuote,setCurrentSaleQuote]=useState<GuildMaterialQuote|null>(null);
   const [currentGuildNotice,setCurrentGuildNotice]=useState<Notice>('');
@@ -74,6 +77,7 @@ export function GuildTradePanel({gameSessionClient,currentFacilityIdentifier,act
       if (receivedMaterialCatalog.playerVersion < minimumPlayerVersion) throw new LocalizedError(GUILD_TRADE_NOTICE.changed);
       setCurrentMaterialCatalog(receivedMaterialCatalog);
       setCurrentMaterialIdentifier('');
+      setBatchId('');
       setCurrentSaleQuantity(1);
       clearSaleQuote();
       if (pendingSaleRefresh) setCurrentGuildNotice({key:GUILD_TRADE_NOTICE.sold});
@@ -87,6 +91,7 @@ export function GuildTradePanel({gameSessionClient,currentFacilityIdentifier,act
   function requestGuildQuote() {
     return runGuildRequest(async () => {
       if (!currentMaterialCatalog || guildSaleUncertain || confirmedSaleRefresh.current) return;
+      if (batchId && !batch) throw new LocalizedError(GUILD_TRADE_NOTICE.changed);
       clearSaleQuote();
       const selectedQuotePath = currentGuildPaths.materialQuote(currentMaterialIdentifier, currentSaleQuantity);
       const receivedSaleQuote = parseGuildMaterialQuote(
@@ -99,6 +104,7 @@ export function GuildTradePanel({gameSessionClient,currentFacilityIdentifier,act
       }
       setCurrentSaleQuote(receivedSaleQuote);
       originalSaleReference.current = {
+        ...(batch ? {rawBatch:{batchId:batch.batchId,version:batch.version,source:batch.source}} : {}),
         requestId:crypto.randomUUID(), expectedVersion:receivedSaleQuote.playerVersion,
         materialId:receivedSaleQuote.materialId, quantity:receivedSaleQuote.quantity,
         policyVersion:receivedSaleQuote.policyVersion, unitPriceP:receivedSaleQuote.unitPriceP,
@@ -170,7 +176,10 @@ export function GuildTradePanel({gameSessionClient,currentFacilityIdentifier,act
     initialEmbeddedRequest.current=true;void runGuildRequest(loadGuildMaterials);
   },[embeddedPanelEnabled,actionsAreDisabled]);
   const currentSelectedMaterial=currentMaterialCatalog?.items.find(currentMaterialEntry=>currentMaterialEntry.materialId===currentMaterialIdentifier);
-  const currentMaximumQuantity=Math.min(currentSelectedMaterial?.quantity??0,currentMaterialCatalog?.maximumQuantity??0);
+  const batches=currentSelectedMaterial?.rawBatches;
+  const batch=batches?.find(row=>row.batchId===batchId);
+  const saleLimit=batchId ? batch?.availableQuantity : currentSelectedMaterial?.quantity;
+  const currentMaximumQuantity=Math.min(saleLimit??0,currentMaterialCatalog?.maximumQuantity??0);
   const currentControlsDisabled=actionsAreDisabled||guildRequestPending||guildSaleUncertain;
   return <section class="guild-trade-panel">
     {!embeddedPanelEnabled && <button class="secondary compact" aria-expanded={guildPanelOpened} disabled={currentControlsDisabled} onClick={()=>{
@@ -182,10 +191,21 @@ export function GuildTradePanel({gameSessionClient,currentFacilityIdentifier,act
       {currentMaterialCatalog&&!currentMaterialCatalog.items.length&&<p>{translateGuildText('guild.empty')}</p>}
       {!!currentMaterialCatalog?.items.length&&<>
         <label>{translateGuildText('guild.material')}<select value={currentMaterialIdentifier} disabled={currentControlsDisabled} onChange={currentInputEvent=>{
-          setCurrentMaterialIdentifier(currentInputEvent.currentTarget.value);setCurrentSaleQuantity(1);clearSaleQuote();
+          setCurrentMaterialIdentifier(currentInputEvent.currentTarget.value);setBatchId('');setCurrentSaleQuantity(1);clearSaleQuote();
         }}><option value="">{translateGuildText('guild.choose')}</option>{currentMaterialCatalog.items.map(currentMaterialEntry=><option key={currentMaterialEntry.materialId} value={currentMaterialEntry.materialId}>
           {translateGuildText('guild.option',{name:currentMaterialEntry.nameTranslations[currentGuildLocale],count:currentMaterialEntry.quantity,price:currentMaterialEntry.unitPriceP})}
         </option>)}</select></label>
+        {batches && <label>{translateGuildText('guild.rawBatch')}
+          <select value={batchId} disabled={currentControlsDisabled} onChange={event=>{
+            setBatchId(event.currentTarget.value);setCurrentSaleQuantity(1);clearSaleQuote();
+          }}>
+            <option value="">{translateGuildText('guild.rawAuto')}</option>
+            {batches.map((row,index)=><option key={row.batchId} value={row.batchId} disabled={!row.availableQuantity}>
+              {translateGuildText('guild.rawOption',{index:index+1,source:translateGuildText(RAW_SOURCE_LABEL[row.source]),
+                count:row.availableQuantity,total:row.quantity})}
+            </option>)}
+          </select>
+        </label>}
         {currentSelectedMaterial&&<label>{translateGuildText('guild.quantity',{max:currentMaximumQuantity})}<input type="number" min={1} max={currentMaximumQuantity} step={1}
           value={currentSaleQuantity} disabled={currentControlsDisabled} onInput={currentInputEvent=>{setCurrentSaleQuantity(Number(currentInputEvent.currentTarget.value));clearSaleQuote();}}/></label>}
         <button class="secondary compact" disabled={currentControlsDisabled||!currentSelectedMaterial||!Number.isSafeInteger(currentSaleQuantity)||currentSaleQuantity<1||currentSaleQuantity>currentMaximumQuantity}

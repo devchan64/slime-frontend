@@ -35,3 +35,19 @@ test('견적을 조회한 플레이어 버전과 실제 확인 시각을 기준�
   assert.equal(canUseCitizenshipQuote(selectedPriceQuote,6,100),false);
   assert.equal(canUseCitizenshipQuote(selectedPriceQuote,5,101),false);
 });
+
+test('배치별 판매 가능량과 지정 배치 영수증을 검증한다',()=>{
+ const catalog=structuredClone(currentMaterialFixture);
+ const rawBatch={batchId:'gift',source:'parcel',version:2};
+ const item=catalog.items[0];
+ item.totalQuantity=5;
+ item.rawBatches=[{...rawBatch,quantity:5,reservedQuantity:2,protected:false,availableQuantity:3}];
+ assert.equal(parseGuildMaterialCatalog(catalog).items[0].quantity,3);
+ item.quantity=5;
+ assert.throws(()=>parseGuildMaterialCatalog(catalog));
+ const request={requestId:'22222222-2222-4222-8222-222222222222',materialId:'herb',quantity:2,unitPriceP:2,policyVersion:1,rawBatch};
+ const receipt={...request,saleId:'11111111-1111-4111-8111-111111111111',facilityId:'iseulon-guild',completedAt:10,totalPriceP:4};
+ validateGuildSaleReceipt(receipt,request,'iseulon-guild');
+ for(const wrong of [undefined,{...rawBatch,source:'battle'},{...rawBatch,version:3},{...rawBatch,batchId:'other'}])
+   assert.throws(()=>validateGuildSaleReceipt({...receipt,rawBatch:wrong},request,'iseulon-guild'));
+});

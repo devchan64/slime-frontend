@@ -33,6 +33,11 @@ export function validateGuildSaleReceipt(currentReceiptValue, currentOriginalReq
     requireGuildResponseCondition(currentReceiptValue && typeof currentReceiptValue.saleId === 'string' && GUILD_SALE_IDENTIFIER.test(currentReceiptValue.saleId)
         && currentReceiptValue.facilityId === currentFacilityIdentifier && Number.isFinite(currentReceiptValue.completedAt) && currentReceiptValue.completedAt >= 0
         && currentReceiptValue.totalPriceP === Number(currentOriginalRequest.quantity) * Number(currentOriginalRequest.unitPriceP));
+    if (currentReceiptValue.rawBatch !== undefined || currentOriginalRequest.rawBatch !== undefined) {
+        for (const field of ['batchId', 'version', 'source'])
+            requireGuildResponseCondition(currentOriginalRequest.rawBatch?.[field] !== undefined
+                && currentReceiptValue.rawBatch?.[field] === currentOriginalRequest.rawBatch[field]);
+    }
     for (const currentFieldName of ['requestId', 'materialId', 'quantity', 'policyVersion', 'unitPriceP'])
         requireGuildResponseCondition(currentReceiptValue[currentFieldName] === currentOriginalRequest[currentFieldName]);
 }

@@ -3,7 +3,7 @@ help: Sell your materials to the guild. No citizenship or FP is required.
 empty: You have no materials to sell.
 material: Material to sell
 choose: Select a material
-option: '{name} · Owned {count} · {price} P each'
+option: '{name} · Available {count} · {price} P each'
 quantity: 'Quantity (up to {max})'
 quote: Review payment
 total: 'Sell {count} · Receive {price} P'
@@ -48,3 +48,6 @@ deadline: "Weekly deadline · {time} (KST)"
 history: Merit history
 standardQuest: Regular guild quest
 seasonQuest: Seasonal guild quest
+rawBatch: "Material batch to sell"
+rawAuto: "Automatic · Skip protected and reserved stock"
+rawOption: "Batch {index} · {source} · {count} of {total} available"
