@@ -61,6 +61,7 @@ test('동일 세션의 성공과 오류는 정상적으로 화면 상태를 갱�
 test('사냥 기록 페이지는 실패 시 유지되고 재시도·이전·새로고침에서 올바른 커서를 요청한다',async()=>{
   const savedHookValues=[];
   const requestedLedgerUrls=[];
+  const effects=[];
   const previousTestHarness=globalThis.huntSessionHarness;
   let currentHookIndex=0;
   let currentRequestResolver;
@@ -68,7 +69,7 @@ test('사냥 기록 페이지는 실패 시 유지되고 재시도·이전·새�
   globalThis.huntSessionHarness={
     useState(initialHookValue){const currentHookSlot=currentHookIndex++;if(!(currentHookSlot in savedHookValues))savedHookValues[currentHookSlot]=initialHookValue;return [savedHookValues[currentHookSlot],updatedHookValue=>{savedHookValues[currentHookSlot]=updatedHookValue;}];},
     useRef(initialHookValue){const currentHookSlot=currentHookIndex++;return savedHookValues[currentHookSlot]??(savedHookValues[currentHookSlot]={current:initialHookValue});},
-    useEffect(){}
+    useEffect(callback){effects.push(callback); }
   };
   const currentSessionClient={tokens:{user_id:'owner-one'},state:{generation:1,me:{id:'player-one'}},request(currentRequestUrl){
     requestedLedgerUrls.push(currentRequestUrl);
@@ -79,7 +80,8 @@ test('사냥 기록 페이지는 실패 시 유지되고 재시도·이전·새�
     if(!currentRenderedValue||typeof currentRenderedValue!=='object')return [];
     return [currentRenderedValue,...collectRenderedNodes(currentRenderedValue.props?.children)];
   }
-  function renderLedgerNodes(){currentHookIndex=0;return collectRenderedNodes(HuntLedgerPanel({gameSessionClient:currentSessionClient}));}
+  const bookmark = {cursors:[0]};
+  function renderLedgerNodes(){currentHookIndex=0;return collectRenderedNodes(HuntLedgerPanel({gameSessionClient:currentSessionClient,bookmark}));}
   function findLedgerButton(currentButtonLabel){return renderLedgerNodes().find(currentRenderedNode=>currentRenderedNode.type==='button'&&currentRenderedNode.props.children===currentButtonLabel);}
   function createLedgerResponse(currentEntryIdentifier,currentNextCursor){return {
     entries:[{id:currentEntryIdentifier,monsterInstanceId:'monster-'+currentEntryIdentifier,monsterTypeId:'slime',battleId:'battle-one',spawnId:'spawn-one',mapId:'forest',quantity:1,result:'WIN',createdAt:1}],
@@ -101,6 +103,14 @@ test('사냥 기록 페이지는 실패 시 유지되고 재시도·이전·새�
     findLedgerButton('hunts.next').props.onClick();
     await completeLedgerRequest(createLedgerResponse(11,null));
     assert.deepEqual(currentEntryIdentifiers(),[11]);
+    assert.deepEqual(bookmark.cursors,[0,10]);
+    savedHookValues.length=0;
+    effects.length=0;
+    renderLedgerNodes();
+    for (const effect of effects) effect();
+    assert.deepEqual(currentEntryIdentifiers(),[]);
+    await completeLedgerRequest(createLedgerResponse(12,null));
+    assert.deepEqual(currentEntryIdentifiers(),[12]);
     assert.equal(findLedgerButton('hunts.next').props.disabled,true);
     findLedgerButton('hunts.previous').props.onClick();
     await completeLedgerRequest(createLedgerResponse(10,10));
@@ -110,6 +120,7 @@ test('사냥 기록 페이지는 실패 시 유지되고 재시도·이전·새�
     findLedgerButton('hunts.refresh').props.onClick();
     await completeLedgerRequest(createLedgerResponse(10,10));
     assert.equal(findLedgerButton('hunts.previous').props.disabled,true);
-    assert.deepEqual(requestedLedgerUrls,[0,10,10,0,10,0].map(currentLedgerCursor=>'/v2/players/me/hunts?after='+currentLedgerCursor+'&limit=10'));
+    assert.deepEqual(bookmark.cursors,[0]);
+    assert.deepEqual(requestedLedgerUrls,[0,10,10,10,0,10,0].map(currentLedgerCursor=>'/v2/players/me/hunts?after='+currentLedgerCursor+'&limit=10'));
   }finally{globalThis.huntSessionHarness=previousTestHarness;}
 });

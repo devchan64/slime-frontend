@@ -8,10 +8,14 @@ import {useTranslation} from '../i18n';
 const HUNT_LEDGER_PAGE_SIZE=10;
 const HUNT_RESULT_LABEL_KEYS:Record<string,string>={WIN:'battle.resultWin',LOSE:'battle.resultLose',TIMEOUT:'battle.resultTimeout',SURRENDER:'battle.resultSurrender'};
 
-export function HuntLedgerPanel({gameSessionClient,isLedgerPanelActive=true}:{gameSessionClient:Client;isLedgerPanelActive?:boolean}){
+export function HuntLedgerPanel({gameSessionClient, isLedgerPanelActive=true, bookmark}: {
+  gameSessionClient: Client;
+  isLedgerPanelActive?: boolean;
+  bookmark?: {cursors: number[]};
+}) {
   const {t:translateLedgerText,locale:currentLocaleCode}=useTranslation();
   const [currentLedgerPage,setCurrentLedgerPage]=useState<HuntLedgerPage|null>(null);
-  const [ledgerPageCursorHistory,setLedgerPageCursorHistory]=useState<number[]>([0]);
+  const [ledgerPageCursorHistory,setLedgerPageCursorHistory]=useState<number[]>(bookmark?.cursors ?? [0]);
   const [currentLedgerNotice,setCurrentLedgerNotice]=useState<Notice>('');
   const [currentRequestPending,setCurrentRequestPending]=useState(false);
   const activeRequestSequence=useRef(0);
@@ -29,7 +33,11 @@ export function HuntLedgerPanel({gameSessionClient,isLedgerPanelActive=true}:{ga
     setCurrentRequestPending(true);setCurrentLedgerNotice('');
     try{
       const receivedLedgerPage=parseHuntLedgerPage(await gameSessionClient.request(huntLedgerPagePath(requestedLedgerCursor,HUNT_LEDGER_PAGE_SIZE)),requestedLedgerCursor);
-      if(matchesCurrentSession()){setCurrentLedgerPage(receivedLedgerPage);setLedgerPageCursorHistory(requestedLedgerCursors);}
+      if (matchesCurrentSession()) {
+        setCurrentLedgerPage(receivedLedgerPage);
+        setLedgerPageCursorHistory(requestedLedgerCursors);
+        if (bookmark) bookmark.cursors = requestedLedgerCursors;
+      }
     }catch(currentRequestError){if(matchesCurrentSession())setCurrentLedgerNotice(currentRequestError as Error);}
     finally{if(matchesCurrentSession()){pendingRequestReference.current=false;setCurrentRequestPending(false);}}
   }

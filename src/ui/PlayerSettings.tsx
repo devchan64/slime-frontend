@@ -13,7 +13,7 @@ import {PlayerCitizenships} from "./PlayerCitizenships";
 import { useTranslation } from "../i18n";
 import { localizedSkill, ownedSkillDefinition } from "../client/skillText";
 import { growthShortfall, readPlayerGrowthCost } from "./growthCost";
-import { useState } from "preact/hooks";
+import { useMemo, useState } from "preact/hooks";
 import type { State } from "../client/types";
 import { PlayerIdlePortrait } from "./PlayerIdlePortrait";
 import { EquipmentPanel } from './EquipmentPanel';
@@ -43,6 +43,10 @@ type Props = {
 
 export function PlayerSettings({ me, disabled, command, expanded = false, initialPlayerCategory = "attributes", gameSessionClient }: Props) {
   const { t, locale } = useTranslation();
+  // 탭을 옮겨도 같은 플레이어 창에서만 마지막으로 조회한 페이지를 기억한다.
+  const huntBookmark = useMemo(() => ({cursors: [0]}), [
+    me.id, gameSessionClient?.tokens?.user_id, gameSessionClient?.state?.generation,
+  ]);
   const [selectedHuntCategory,setSelectedHuntCategory]=useState<"history"|"substitute">(PLAYER_HUNT_TAB.history);
   const [category, setCategory] = useState<"attributes" | "skills" | "equipment" | "hunts">(initialPlayerCategory);
   const entries = category === ATTRIBUTE_GROWTH_CATEGORY ? ATTRIBUTES.map(entry => ({ ...entry, name: t(`player.${entry.id}Name`), description: t(`player.${entry.id}Description`) })) : Object.keys(me.skills).map(id => {
@@ -97,7 +101,7 @@ export function PlayerSettings({ me, disabled, command, expanded = false, initia
         <button class="secondary" aria-pressed={showSubstituteHunts} onClick={()=>setSelectedHuntCategory(PLAYER_HUNT_TAB.substitute)}>{t('hunts.substituteTitle')}</button>
       </div>
       <div hidden={!showSubstituteHunts}><SubstituteHuntPanel gameSessionClient={gameSessionClient} actionsAreDisabled={disabled} isHuntPanelActive={showSubstituteHunts} /></div>
-      <div hidden={!showHuntHistory}><HuntLedgerPanel gameSessionClient={gameSessionClient} isLedgerPanelActive={showHuntHistory} /></div>
+      <div hidden={!showHuntHistory}><HuntLedgerPanel bookmark={huntBookmark} gameSessionClient={gameSessionClient} isLedgerPanelActive={showHuntHistory} /></div>
       </div> : category === PLAYER_EQUIPMENT_TAB && gameSessionClient ? <EquipmentPanel key={`${me.id}:${gameSessionClient.tokens?.user_id}:${gameSessionClient.state?.generation}:${gameSessionClient.state?.epoch}`} gameSessionClient={gameSessionClient}
         actionsAreDisabled={disabled || !!me.battleId || !['LOBBY','FIELD','AWAY'].includes(me.mode)} playerStateVersion={me.version} /> : <>
       <p class="growth-help">{category === SKILL_GROWTH_CATEGORY && t("player.skillList")}</p>
