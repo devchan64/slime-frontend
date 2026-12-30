@@ -131,6 +131,11 @@ terrainFpHelp: "이동 중 지형 추가 소모로 FP가 0 이하가 되면 멈�
 recoveryPending: 전투불능 후 최대 HP의 50% 이상을 회복해야 이동할 수 있습니다. 휴식하거나 로그아웃 후 회복하세요.
 
 scoutButton: '정찰 · {cost} FP'
+scoutSkillNeeded: '정찰 Lv. {level} 필요 · 현재 Lv. {current}'
+scoutLiteracyNeeded: '문해 Lv. {level} 필요 · 현재 Lv. {current}'
+scoutOutsideSafeZone: '안전지대 밖에서 정찰하세요.'
+scoutCloser: '정찰 범위 {range}칸 · 현재 {distance}칸'
+scoutFpShort: '{missing} FP 부족'
 scoutHelp: '현재 거리 제한 {range}칸 · 시도당 {cost} FP'
 scoutFailed: '관측 실패 · 개체 수 미확인'
 scoutCountExact: '관측: {count}마리'

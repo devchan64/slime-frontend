@@ -3,7 +3,7 @@ import {type FieldCommandHandler, GAME_API_PATH} from '../client/gameContract';
 import {useEffect,useRef,useState} from 'preact/hooks';
 import type {State} from '../client/types';
 import type {Client} from '../client/api';
-import {readScoutingRange,parseScoutingObservation,SCOUTING_RISK_LABELS,type ScoutingObservation} from '../client/scouting';
+import {scoutingBlockReason,readScoutingRange,parseScoutingObservation,SCOUTING_RISK_LABELS,type ScoutingObservation} from '../client/scouting';
 import {fieldActionContext,canContinueFieldAction} from './fieldActionContext';
 import {fieldDistance} from './fieldNavigation';
 import {useTranslation} from '../i18n';
@@ -26,10 +26,13 @@ export function FieldScouting({currentGameState,currentTargetMonster,currentServ
   const currentAllowedDistance=readScoutingRange(currentScoutingPolicy, currentScoutingLevel);
   const currentTargetDistance=fieldDistance(currentGameState.me.position,currentTargetMonster.position);
   const currentSafePosition=currentGameState.map.safeTown || fieldDistance(currentGameState.me.position,currentGameState.map.startPoint)<=currentGameState.map.safeRadius;
+  const fp = currentGameState.me.fp ?? 0;
+  const available = currentTargetMonster.state === MONSTER_AVAILABLE_STATE;
+  const reason = available && scoutingBlockReason(currentScoutingPolicy, {
+    skill:currentScoutingLevel, literacy:currentLiteracyLevel, safe:currentSafePosition, distance:currentTargetDistance, fp,
+  });
   const currentScoutingDisabled=currentActionsDisabled || currentGameState.me.mode!==FIELD_MODE || !!currentGameState.me.battleId
-    || currentTargetMonster.state!==MONSTER_AVAILABLE_STATE || !!currentSafePosition || currentScoutingLevel<currentScoutingPolicy.minimumUseLevel
-    || currentLiteracyLevel<currentScoutingPolicy.literacyRequired || currentTargetDistance>currentAllowedDistance
-    || (currentGameState.me.fp??0)<currentScoutingPolicy.fpCost;
+    || !available || !!reason;
   const currentVisibleResult=currentObservationResult && currentObservationResult.expiresAt>currentServerTime && currentGameState.me.mode===FIELD_MODE
     && currentTargetMonster.state===MONSTER_AVAILABLE_STATE ? currentObservationResult:null;
   return <div class="field-scouting-controls"><button class="secondary compact" disabled={currentScoutingDisabled}
@@ -46,6 +49,7 @@ export function FieldScouting({currentGameState,currentTargetMonster,currentServ
       });
       void Promise.resolve(currentCommandPromise).finally(()=>{currentPendingReference.current=false;});
     }}>{t('field.scoutButton',{cost:currentScoutingPolicy.fpCost})}</button>
+    {reason && <small>{t(reason.key, reason.values)}</small>}
     {currentVisibleResult && <p role="status" aria-live="polite">{!currentVisibleResult.succeeded?t('field.scoutFailed'):
       currentVisibleResult.countBand!.maximumCount===null?t('field.scoutCountAtLeast',{minimum:currentVisibleResult.countBand!.minimumCount}):
       currentVisibleResult.countBand!.minimumCount===currentVisibleResult.countBand!.maximumCount?t('field.scoutCountExact',{count:currentVisibleResult.countBand!.minimumCount}):

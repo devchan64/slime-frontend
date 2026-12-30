@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 const currentBundleResult=await build({entryPoints:['src/client/scouting.ts'],bundle:true,write:false,format:'esm',platform:'node'});
-const {parseScoutingObservation,readScoutingRange}=await import(`data:text/javascript;base64,${Buffer.from(currentBundleResult.outputFiles[0].text).toString('base64')}`);
+const {parseScoutingObservation,readScoutingRange,scoutingBlockReason}=await import(`data:text/javascript;base64,${Buffer.from(currentBundleResult.outputFiles[0].text).toString('base64')}`);
 const currentValidObservation=()=>({monsterId:'slime',mapId:'meadow',succeeded:true,observedAt:100,expiresAt:160,fpCost:1,countBand:{minimumCount:2,maximumCount:3}});
 test('정찰은 개인 인원 구간과 최초 만료 시각을 보존하고 원본을 공유하지 않는다',()=>{
  const currentOriginalResult=currentValidObservation();const currentParsedResult=parseScoutingObservation(currentOriginalResult);
@@ -28,4 +28,16 @@ test('정찰 거리는 서버 값을 우선하며 이전 구간표는 순서와 
   assert.equal(readScoutingRange(currentScoutingPolicy, 2), 2);
   assert.equal(readScoutingRange({...currentScoutingPolicy, range: 0}, 3), 0);
   assert.throws(() => readScoutingRange({...currentScoutingPolicy, range: -1}, 3));
+});
+
+test('정찰의 고정 조건부터 안내하고 거리와 FP가 경계값이면 허용한다',()=>{
+  const policy={minimumUseLevel:1,literacyRequired:2,fpCost:1,range:4};
+  const reason=overrides=>scoutingBlockReason(policy,{skill:1,literacy:2,safe:false,distance:4,fp:1,...overrides});
+  assert.equal(reason({skill:0,safe:true,distance:10})?.key,'field.scoutSkillNeeded');
+  assert.equal(reason({literacy:1})?.key,'field.scoutLiteracyNeeded');
+  assert.equal(reason({safe:true})?.key,'field.scoutOutsideSafeZone');
+  assert.equal(reason({distance:5})?.key,'field.scoutCloser');
+  assert.equal(reason({fp:0})?.key,'field.scoutFpShort');
+  assert.equal(reason({}),null);
+  assert.deepEqual(reason({distance:8}).values,{range:4,distance:8});
 });

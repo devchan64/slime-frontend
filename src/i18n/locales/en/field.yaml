@@ -131,6 +131,11 @@ firstAidButton: "First aid · {count} bandages"
 firstAidHint: "Outside safe zones, use {count} bandages to restore {amount} HP. Requires literacy {literacy}."
 
 scoutButton: 'Scout · {cost} FP'
+scoutSkillNeeded: 'Scouting Lv. {level} required · Current Lv. {current}'
+scoutLiteracyNeeded: 'Literacy Lv. {level} required · Current Lv. {current}'
+scoutOutsideSafeZone: 'Leave the safe zone to scout.'
+scoutCloser: 'Scouting range: {range} tiles · Distance: {distance}'
+scoutFpShort: 'Short by {missing} FP'
 scoutHelp: 'Current range: {range} tiles · {cost} FP per attempt'
 scoutFailed: 'Observation failed · Count unknown'
 scoutCountExact: 'Observed: {count}'

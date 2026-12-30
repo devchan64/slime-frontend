@@ -44,3 +44,20 @@ export function parseScoutingObservation(currentResponseValue: unknown): Scoutin
   }
   return structuredClone(currentResponseRecord) as ScoutingObservation;
 }
+
+// 이동만으로 해결되지 않는 습득 조건을 거리보다 먼저 알린다.
+export function scoutingBlockReason(policy: FieldScoutingPolicy, player: {
+  skill: number; literacy: number; safe: boolean; distance: number; fp: number;
+}): {key: string; values: Record<string, number>} | null {
+  if (player.skill < policy.minimumUseLevel) {
+    return {key:'field.scoutSkillNeeded', values:{level:policy.minimumUseLevel, current:player.skill}};
+  }
+  if (player.literacy < policy.literacyRequired) {
+    return {key:'field.scoutLiteracyNeeded', values:{level:policy.literacyRequired, current:player.literacy}};
+  }
+  if (player.safe) return {key:'field.scoutOutsideSafeZone', values:{}};
+  const range = readScoutingRange(policy, player.skill);
+  if (player.distance > range) return {key:'field.scoutCloser', values:{range, distance:player.distance}};
+  if (player.fp < policy.fpCost) return {key:'field.scoutFpShort', values:{missing:policy.fpCost - player.fp}};
+  return null;
+}
