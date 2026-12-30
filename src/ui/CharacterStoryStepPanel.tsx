@@ -71,8 +71,11 @@ const SIGNAL_POST_STEP = 'post';
 // 다른 장면에서 같은 단계 ID가 물품 반환이나 조사에 쓰이므로 이동 전용 단계만 지정한다.
 const OLD_ROUTE_SCENE = 'CS-GARAM-SC0204';
 const SAMPLE_CART_SCENE = 'CS-GARAM-SC0212';
-const CART_LEDGE_STEP = 'ledge';
-const CART_LEDGE_TARGET = 'ledge';
+// 조사 결과에 행동명만 돌아온 경우에 한해 완료 문구를 표시한다.
+const INSPECTION_SUMMARIES = new Map([
+  [SAMPLE_CART_SCENE, {step: 'ledge', target: 'ledge', message: 'journal.cartFootingFinding'}],
+  ['CS-GARAM-SC0224', {step: 'handle', target: 'handle', message: 'journal.loadingDoorInspected'}],
+]);
 const ROAD_STEP = 'road';
 const ROAD_DESTINATIONS = new Map<string, string>([
   [OLD_ROUTE_SCENE, 'journal.oldRouteObservation'],
@@ -194,10 +197,9 @@ export function CharacterStoryStepPanel({onReadLine, commandPending=false, count
       const result = currentInspectionFindings[id];
       const finding = inspecting && label && step.finishLabel && result === `${label} · ${step.finishLabel}`
         ? label : result;
-      // 짐틀 조사에 별도 관찰문이 없을 때만 운송인이 앞서 설명한 제약을 보여 준다.
-      if (showInspectionSummary && step.sceneId === SAMPLE_CART_SCENE &&
-          step.stepId === CART_LEDGE_STEP && id === CART_LEDGE_TARGET && finding === label)
-        return <li key={id}>{t('journal.cartFootingFinding')}</li>;
+      const summary = step.sceneId ? INSPECTION_SUMMARIES.get(step.sceneId) : undefined;
+      if (showInspectionSummary && summary && step.stepId === summary.step && id === summary.target && finding === label)
+        return <li key={id}>{t(summary.message)}</li>;
       const includesLabel = label && (finding === label || finding.startsWith(label + ' '));
       return <li key={id}>{label && !includesLabel
         ? <><strong class="story-finding-label">{label}</strong> {finding}</>
