@@ -315,7 +315,7 @@ export function CharacterStoryStepPanel({onReadLine, commandPending=false, count
       {counter && <span aria-live="polite">{counter.number} / {counter.total}</span>}
       <button disabled={disabled} onClick={()=>submit(FRAME_SHOWN)}>{t('journal.nextFrame')}</button>
     </div>
-    {!broken && <OpeningImage source={base + step.url} description={t('journal.openingTitle')}
+    {!broken && <OpeningImage source={base + step.url} description={step.illustration?.alt || t(counter ? 'journal.openingTitle' : 'journal.storyTitle')}
       previous={previousOpening ?? {current:''}} ready={loaded}
       onLoad={()=>setLoaded(true)} onError={()=>setBroken(true)} />}
     {broken && <button onClick={()=>setBroken(false)}>{t('journal.retryImage')}</button>}

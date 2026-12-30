@@ -480,7 +480,9 @@ export function StoryProloguePanel({sessionPlayback, sessionDialogue, serverNow,
       {(travelingToBattle || (travelRestAvailable && resting)) && <p role={fullyRecovered ? "status" : "timer"}>{travelRestHint}</p>}
       {needsRecovery && <p role="status">{recoveryGuide(currentPlayerData,t)}</p>}
   </div>;
-  const showHeader = step?.op !== SHOW_FRAME_OPERATION;
+  // 본편 회상 컷에서도 장면 제목과 접힌 보상 안내를 대화와 같은 위치에 유지한다.
+  const frameCounter = openingCounter(presentation, step?.url);
+  const showHeader = step?.op !== SHOW_FRAME_OPERATION || !frameCounter;
   return renderStoryReader({
     readingKey:step?.requestId ?? step?.status, showHeader,
     chapter:currentPlayerData.worldSeries?.progress && currentPlayerData.worldSeries.progress.number > 1 ? t('player.storyNumber', {number:currentPlayerData.worldSeries.progress.number}) : t('journal.storyChapter'),
@@ -552,7 +554,7 @@ export function StoryProloguePanel({sessionPlayback, sessionDialogue, serverNow,
     <DialogueContext.Provider value={recentLines}>
     <CharacterStoryStepPanel onReadLine={(page,speaker,line)=>{
         if (step.requestId && !recordedLines?.length) sceneLines.set(JSON.stringify([step.requestId,page]),[speaker,line]);
-      }} commandPending={storyCommandPending} counter={openingCounter(presentation, step.url)} previousOpening={previousOpening} config={garamStoryPanel} needsRepair={needsRepair} brokenLongsword={brokenLongsword} entryCell={entryCell} readingPlayback={readingPlayback} preparationControls={preparationControls} resting={battleRestActive} key={step.requestId ?? step.status} step={step}
+      }} commandPending={storyCommandPending} counter={frameCounter} previousOpening={previousOpening} config={garamStoryPanel} needsRepair={needsRepair} brokenLongsword={brokenLongsword} entryCell={entryCell} readingPlayback={readingPlayback} preparationControls={preparationControls} resting={battleRestActive} key={step.requestId ?? step.status} step={step}
       storyReadingBookmark={storyReadingBookmark} currentPlayerId={currentPlayerData.id} hero={protagonistName(currentPlayerData,locale,t('common.heroName'))}
       disabled={sceneActionsDisabled} needsRecovery={preparingBattle && needsRecovery} failed={!!currentStoryError} submit={submitSceneAction}
       position={currentPlayerData.position} mapId={currentFieldMap.id} resume={resumeFieldMovement}/>

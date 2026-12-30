@@ -1114,6 +1114,17 @@ test('확인 기록은 장면 제목과 단서 본문을 구분하고 빈 목록
   assert.equal(findStoryNode(panel,node=>node.type==='dd').props.children,'구조 요청 접수');
 });
 
+test('본편 회상 컷은 오프닝 제목 대신 해당 삽화 설명을 읽는다',()=>{
+ const url='/v1/game/story/illustrations/compass';
+ const panel=renderOpeningPanel({storyPrologue:{sceneId:'CS-GARAM-SC0332',stepId:'s16',
+  requestId:'flashback',status:'WAIT_EVENT',op:'show',url,illustration:{url,alt:'나침반 뚜껑이 열려 있다.'}}});
+ assert.ok(findStoryNode(panel,node=>node.props?.class==='story-scene-header'));
+ const step=findStoryNode(panel,node=>node.props?.step?.requestId==='flashback');
+ const frame=findStoryNode(step.type(step.props),node=>node.type===OpeningImage);
+ assert.equal(frame.props.description,'나침반 뚜껑이 열려 있다.');
+ assert.equal(step.props.counter,undefined);
+});
+
 test('두 조사 결과를 원장 순서로 비교한 뒤 서버가 허용한 완료 명령만 보낸다',()=>{
   const submittedStoryActions=[];
   const currentInspectionStep={
