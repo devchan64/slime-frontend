@@ -233,7 +233,7 @@ export function App() {
     if (state?.battle || state?.me.battleId || battleReport || requiresSessionLogin || (!state && !signedInAtWelcome))
       setCommunityOpen(false);
   }, [state?.battle?.id, state?.me.battleId, battleReport, requiresSessionLogin, state?.generation, signedInAtWelcome]);
-  // 로그인 성공 시 복귀 요청을 한 번만 소비한다. 커뮤니티 경로 뒤의 해시만 전달한다.
+  // 인증 뒤 복귀 요청은 한 번만 소비한다. 주소가 /로 바뀌어도 열린 창은 개발용 새로고침에서 보호한다.
   useEffect(() => {
     if (!returningToCommunity || !signedInAtWelcome || location.pathname === AUTH_CALLBACK) return;
     setCommunityHash("#" + playerRoute.slice(COMMUNITY_LOGIN.length));
@@ -984,7 +984,8 @@ export function App() {
         </section>
       </div>;
   return (
-    <div class={`app-shell ${!state ? "login-shell" : inWorld ? "world-shell" : ""}`}>
+    <div class={`app-shell ${!state ? "login-shell" : inWorld ? "world-shell" : ""}`}
+      data-preserve-session={import.meta.env.DEV && (signedInAtWelcome || communityOpen || !!state) ? "" : undefined}>
       {communityOpen && (state || signedInAtWelcome) && !battle && !battleReport && !state?.me.battleId &&
         <CommunityWindow returnHash={communityHash} key={state?.generation} close={()=>setCommunityOpen(false)}
           requestToken={()=>client.requestCommunityAccessToken()}/>}

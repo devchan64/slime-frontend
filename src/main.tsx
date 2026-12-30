@@ -7,6 +7,7 @@ import {COMMUNITY_BUILD_MODE} from './client/buildMode';
 const VITE_DISCONNECTED = "vite:ws:disconnect";
 const VITE_RELOAD = "vite:beforeFullReload";
 const GAME_ROUTE_PREFIX = "#/";
+const SESSION_MARKER = "[data-preserve-session]";
 
 const root = document.getElementById("app") as HTMLElement;
 if (import.meta.env.MODE === COMMUNITY_BUILD_MODE) {
@@ -19,25 +20,27 @@ if (import.meta.env.MODE === COMMUNITY_BUILD_MODE) {
   void Promise.all([import("./ui/App"), import("./ui/design-system/official-fonts.css")]).then(([{ App }]) => render(<App />, root));
 }
 
-// 로컬 플레이 중에는 모듈 변경으로 메모리의 로그인 세션과 전장을 버리지 않는다.
+// 시작 화면에서 로그인하거나 커뮤니티를 열면 URL이 /여도 메모리에만 있는 세션이 있다.
+// 갱신 요청마다 현재 화면을 읽어 로그아웃한 뒤에는 다시 자동 갱신을 허용한다.
 if (import.meta.hot && import.meta.env.MODE !== COMMUNITY_BUILD_MODE) {
-  const playing = () => location.pathname === AUTH_CALLBACK || location.hash.startsWith(GAME_ROUTE_PREFIX);
-  // Vite 6은 리스너가 끝난 뒤 페이지를 다시 연다. 플레이 중에는 개발용 갱신 큐만
-  // 보류하고 게임 소켓과 메모리 세션은 유지한다. 직접 새로고침하면 새 코드를 받는다.
-  function deferReloadDuringPlay() {
-    if (!playing()) return;
-    console.info("[SLIME] 플레이를 유지합니다. 개발 코드 변경은 새로고침 후 적용됩니다.");
+  const preserveSession = () => location.pathname === AUTH_CALLBACK ||
+    location.hash.startsWith(GAME_ROUTE_PREFIX) || root.querySelector(SESSION_MARKER) !== null;
+
+  // Vite 6은 이벤트 리스너가 끝나면 문서를 다시 연다. 수동 새로고침은 그대로 허용한다.
+  function deferReloadDuringSession() {
+    if (!preserveSession()) return;
+    console.info("[SLIME] 현재 세션을 유지합니다. 개발 코드 변경은 새로고침 후 적용됩니다.");
     return new Promise<void>(resolve => {
       window.addEventListener("pagehide", () => resolve(), { once: true });
     });
   }
-  import.meta.hot.on(VITE_DISCONNECTED, deferReloadDuringPlay);
-  import.meta.hot.on(VITE_RELOAD, deferReloadDuringPlay);
+  import.meta.hot.on(VITE_DISCONNECTED, deferReloadDuringSession);
+  import.meta.hot.on(VITE_RELOAD, deferReloadDuringSession);
   import.meta.hot.accept("./ui/App", () => {
-    if (!playing()) {
+    if (!preserveSession()) {
       location.reload();
       return;
     }
-    console.info("[SLIME] 플레이 중 변경된 게임 코드는 새로고침 후 적용됩니다.");
+    console.info("[SLIME] 현재 세션을 유지합니다. 개발 코드 변경은 새로고침 후 적용됩니다.");
   });
 }
