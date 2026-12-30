@@ -391,6 +391,7 @@ supplySignalFinding: "Only one supply line behind Sabel flashed twice in quick s
 cellReply: "When Mire called out a name, someone behind this door answered too."
 listedCells: "Everyone on the list answered. Mire marked those who need help walking."
 unlistedCaptive: "One person was found in an unlisted room. They can stand but need help walking."
+returnEscortFinding: "The notes list drop-off points for supplies. Who will escort people home and where they can rest along the way are still unknown."
 basinReceiptFinding: "The records show when Resonance Basin received the shipments sent before the test site shut down."
 finalShipmentFinding: "The last entry lists only a destination. Without a receipt date or confirmation mark, it is unclear whether the shipment arrived."
 simultaneousSignalFinding: "Seon raised a hand across the way just as the nearby contact rang. Both contacts reacted at the same time."
