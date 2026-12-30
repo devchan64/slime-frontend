@@ -20,12 +20,14 @@ export type TravelConnection = {revision: number; online: boolean; ready: boolea
 
 // 한 이동 지시의 수명만 유지한다. 새 로그인이나 다른 맵으로 경로를 넘기지 않는다.
 export function fieldTravel(initial: State, client: Pick<Client,'state'|'request'|'acceptTravelSnapshot'|'command'>,
-    connection: TravelConnection, stopped: () => boolean) {
+    connection: TravelConnection, stopped: () => boolean, routeDestinationRevision?: number) {
   const context = fieldActionContext(initial);
   let retries = 0;
   let revision = connection.revision;
   let position = initial.me.position;
   const valid = (s: State | null): s is State => !stopped() && canContinueFieldAction(context, s)
+    // 길 안내를 따라 걷던 중 목적지가 바뀌거나 해제되면 이전 경로의 다음 칸을 보내지 않는다.
+    && (routeDestinationRevision === undefined || s.me.worldDestination?.revision === routeDestinationRevision)
     && s.map.id === initial.map.id && !s.battle && !s.me.battleId
     && s.me.lastResult?.battleId === initial.me.lastResult?.battleId;
 
@@ -142,6 +144,7 @@ export type FieldWalkTarget = {
   playerId: string;
   generation: number;
   mapId: string;
+  routeDestinationRevision?: number;
 } & ({exit: State['map']['connections'][number]} |
   {story: {requestId:string; sceneId:string; destination:Position}});
 
@@ -152,6 +155,7 @@ export function destinationAfterEncounter(walk: (FieldWalkTarget & {battleId:str
       result.result !== BATTLE_WIN || result.storySceneId || state.me.mode !== FIELD_MODE ||
       state.me.id !== walk.playerId || state.generation !== walk.generation ||
       state.map.id !== walk.mapId ||
+      (walk.routeDestinationRevision !== undefined && state.me.worldDestination?.revision !== walk.routeDestinationRevision) ||
       !sameCell(state.me.position, walk.position)) return null;
   if ('story' in walk) {
     const progress = state.me.storyPrologue;

@@ -703,7 +703,8 @@ export function App() {
     renderer.current?.scene.selectCell(requestedWalkingDestination);
     const steps = requestedWalkingRoute ?? fieldRoute(state.me.position, requestedWalkingDestination, state.map);
     if (!steps) throw new LocalizedError(FIELD_ROUTE_UNAVAILABLE);
-    const travel = fieldTravel(state, client, travelConnection.current, () => stopWalking.current);
+    const routeDestinationRevision = requestedWalkingRoute ? state.me.worldDestination?.revision : undefined;
+    const travel = fieldTravel(state, client, travelConnection.current, () => stopWalking.current, routeDestinationRevision);
     stopWalking.current = false;
     const exit = state.map.connections.find(connection => same(connection, requestedWalkingDestination));
     const origin = {playerId:state.me.id, generation:state.generation, mapId:state.map.id};
@@ -711,7 +712,7 @@ export function App() {
       walkingTarget.current = {...origin, story: {requestId:activeGaramStep.requestId,
         sceneId:activeGaramStep.sceneId, destination:selectedStoryDestination}};
     } else {
-      walkingTarget.current = exit ? {...origin, exit} : null;
+      walkingTarget.current = exit ? {...origin, exit, routeDestinationRevision} : null;
     }
     setWalking({ completed: 0, total: steps.length, stopping: false, route: steps });
     try {

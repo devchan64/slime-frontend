@@ -249,3 +249,32 @@ test('오픈월드 위치 복구 안내를 같은 캐릭터와 필드에만 표�
   for (const patch of [{generation:4},{epoch:2},{me:{...state.me,id:'other'}},{map:{id:'town'}}])
     assert.notEqual(worldRecoveryKey({...state,...patch}),key);
 });
+
+test('길 안내 중 재접속하면 변경·해제된 목적지로 이전 보행을 이어 가지 않는다',async()=>{
+  for (const mapId of ['new',null,'town']) {
+    const {client,connection,events}=setup();
+    client.state.me.worldDestination={mapId:'town',revision:0};
+    const travel=fieldTravel(client.state,client,connection,()=>false,0);
+    await travel.move(tile(1));
+    connection.revision++;
+    client.snapshot={...client.state,me:{...client.state.me,worldDestination:{mapId,revision:2}}};
+    assert.equal(await travel.sync(),null);
+    assert.equal(await travel.move(tile(2)),null);
+    assert.deepEqual(events,[1,'/v1/game/state']);
+    assert.equal(client.state.me.fp,1);
+    assert.deepEqual(client.state.me.worldDestination,{mapId,revision:2});
+  }
+});
+
+test('조우 결과가 늦게 도착하면 새 목적지에 이전 안내 출구를 다시 선택하지 않는다',()=>{
+  const {client:{state}}=setup();
+  const exit={...tile(2),id:'gate',target:'town'};
+  state.map.connections=[exit];
+  state.me.lastResult={battleId:'fight',result:'WIN'};
+  state.me.worldDestination={mapId:'town',revision:1};
+  const walk={playerId:'hero',generation:3,mapId:'map',battleId:'fight',position:tile(0),exit,routeDestinationRevision:1};
+  assert.equal(destinationAfterEncounter(walk,state,'fight'),exit);
+  state.me.worldDestination={mapId:'other',revision:2};
+  assert.equal(destinationAfterEncounter(walk,state,'fight'),null);
+  assert.equal(destinationAfterEncounter({...walk,routeDestinationRevision:undefined},state,'fight'),exit);
+});
