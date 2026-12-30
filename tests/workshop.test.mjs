@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 const currentCompiledBundle=await build({entryPoints:['src/client/workshop.ts'],bundle:true,write:false,platform:'node',format:'esm'});
-const {workshopDurabilityChange,workshopQuoteBalance,workshopEmptyNotice,workshopCitizenshipNotice,hasWorkshopUnitTime,parseWorkshopQuote,parseWorkshopContracts,parseWorkshopCatalog}=await import(`data:text/javascript;base64,${Buffer.from(currentCompiledBundle.outputFiles[0].text).toString('base64')}`);
+const {workshopQuantityAdjustments,workshopDurabilityChange,workshopQuoteBalance,workshopEmptyNotice,workshopCitizenshipNotice,hasWorkshopUnitTime,parseWorkshopQuote,parseWorkshopContracts,parseWorkshopCatalog}=await import(`data:text/javascript;base64,${Buffer.from(currentCompiledBundle.outputFiles[0].text).toString('base64')}`);
 const currentQuoteFixture={playerVersion:2,quoteToken:'a'.repeat(64),quote:{costP:23,durationSeconds:600,definitionSnapshot:{name:'철 롱소드',englishName:'Iron Longsword'}},materials:[{quantity:4,nameTranslations:{ko:'철광석',en:'Iron ore'}}]};
 const currentContractFixture={playerVersion:2,serverTime:30,nextCursor:null,entries:[{contractId:'11111111-1111-4111-8111-111111111111',kind:'craft',quote:currentQuoteFixture.quote,startedAt:1,readyAt:20,claimedAt:null,status:'READY'}]};
 test('제작·수리 견적과 계약 완료 상태를 검증한다',()=>{
@@ -356,4 +356,19 @@ test('수리 견적의 최대 내구도 감소량은 현재 내구도 회복량�
   assert.equal(workshopDurabilityChange({before,after:{currentDurability:22,maxDurability:22}}).loss,8);
   assert.equal(workshopDurabilityChange({before,after:before}).loss,0);
   assert.equal(workshopDurabilityChange(currentQuoteFixture.quote),null);
+});
+
+test('제작 수량 변경 시 다른 재료를 유지하고 한 등급만 조정한다',()=>{
+  const choices=[{materialId:'rabbit',ownedQuantity:2},{materialId:'reed',ownedQuantity:6}];
+  const slot={choices,requiredQuantity:2};
+  const amounts={rabbit:2,reed:0};
+  const adjust=(multiplier,inputs=amounts)=>workshopQuantityAdjustments(slot,inputs,multiplier).map(({choice,quantity})=>[choice.materialId,quantity]);
+  assert.deepEqual(adjust(4),[['rabbit',8],['reed',6]]);
+  assert.deepEqual(adjust(1,{rabbit:8,reed:0}),[['rabbit',2]]);
+  assert.deepEqual(adjust(1),[]);
+  for(const count of [0,1.5,1001]) assert.deepEqual(adjust(count),[]);
+  slot.source='inventory_material';
+  assert.deepEqual(adjust(4),[['reed',6]]);
+  assert.deepEqual(adjust(5),[]);
+  assert.deepEqual(amounts,{rabbit:2,reed:0});
 });

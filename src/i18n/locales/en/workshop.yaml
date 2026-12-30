@@ -66,3 +66,5 @@ ownedMaterialInvalid: Select the required quantity within your stock. Reduce the
 seasonTimes: "Estimated completion if ordered now: {ready} · Season ends: {end} (Korea time)"
 seasonSettlement: "This job will finish at or after the season ends. It will be settled in this season and will not automatically carry over to next season’s inventory or proficiency."
 seasonReceipt: "This order has already been sent. Check the result using the same order ID."
+
+adjustMaterial: 'Set {name} quantity to {quantity}'

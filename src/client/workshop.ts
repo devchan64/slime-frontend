@@ -1,4 +1,4 @@
-import {WORKSHOP_CONTRACT_KIND} from './workshop-kinds.mjs';
+import {INVENTORY_MATERIAL_SOURCE, WORKSHOP_CONTRACT_KIND} from './workshop-kinds.mjs';
 import {hasLocalCitizenship} from './citizenship-summary-validation.mjs';
 import {workshopFacilityPath} from './workshop-paths.mjs';
 import type {Client} from './api';
@@ -141,4 +141,22 @@ export function workshopDurabilityChange({before, after}: WorkshopPriceQuote) {
     },
     loss: Math.max(0, before.maxDurability - after.maxDurability),
   };
+}
+
+/** 다른 등급의 입력을 유지한 채 한 재료만 바꿔 필요량을 채울 수 있는 선택지를 구한다. */
+export function workshopQuantityAdjustments(slot: WorkshopMaterialSelection, amounts: Record<string,number>, multiplier: number) {
+  if (!Number.isSafeInteger(multiplier) || multiplier < 1 || multiplier > 1000) return [];
+  const inventoryOnly = slot.source === INVENTORY_MATERIAL_SOURCE;
+  let difference = slot.requiredQuantity * multiplier;
+  for (const choice of slot.choices) {
+    const amount = amounts[choice.materialId] ?? 0;
+    if (!Number.isSafeInteger(amount) || amount < 0 || (inventoryOnly && amount > choice.ownedQuantity)) return [];
+    difference -= amount;
+  }
+  if (!difference) return [];
+  return slot.choices.flatMap(choice => {
+    const quantity = (amounts[choice.materialId] ?? 0) + difference;
+    if (quantity < 0 || (inventoryOnly && quantity > choice.ownedQuantity)) return [];
+    return [{choice, quantity}];
+  });
 }

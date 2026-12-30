@@ -6,7 +6,7 @@ import {RefiningContractsPanel} from './RefiningContractsPanel';
 import {useEffect,useRef,useState} from 'preact/hooks';
 import type {Client} from '../client/api';
 import {loadRepairCandidates} from '../client/equipment';
-import {workshopDurabilityChange, workshopQuoteBalance, workshopEmptyNotice, workshopCitizenshipNotice, hasWorkshopUnitTime, submitWorkshopCreation, workshopFacilityPath, workshopContractPath,parseWorkshopCatalog,parseWorkshopContracts,parseWorkshopQuote,type WorkshopMaterialSelection,type WorkshopBatchSlot,type WorkshopContractKind,type WorkshopContractPage,type WorkshopQuoteResponse} from '../client/workshop';
+import {workshopQuantityAdjustments, workshopDurabilityChange, workshopQuoteBalance, workshopEmptyNotice, workshopCitizenshipNotice, hasWorkshopUnitTime, submitWorkshopCreation, workshopFacilityPath, workshopContractPath,parseWorkshopCatalog,parseWorkshopContracts,parseWorkshopQuote,type WorkshopMaterialSelection,type WorkshopBatchSlot,type WorkshopContractKind,type WorkshopContractPage,type WorkshopQuoteResponse} from '../client/workshop';
 import {noticeText,type Notice} from '../client/notice';
 import {useTranslation} from '../i18n';
 import './workshop.css';
@@ -151,6 +151,11 @@ export function WorkshopPanel({gameSessionClient,currentFacilityIdentifier,actio
   const currentBatchSlots=['craft','consumable'].includes(currentContractKind)?(currentSelectedOption?.batchSlots??[]):[];
   const currentBatchSelectionValid=currentBatchSlots.every(currentBatchSlot=>currentBatchSlot.choices.reduce((currentTotalQuantity,currentBatchChoice)=>currentTotalQuantity+(currentBatchQuantities[currentBatchChoice.batchId]??0),0)===currentBatchSlot.requiredQuantity*currentQuantityMultiplier
     &&currentBatchSlot.choices.every(currentBatchChoice=>{const currentBatchQuantity=currentBatchQuantities[currentBatchChoice.batchId]??0;return Number.isSafeInteger(currentBatchQuantity)&&currentBatchQuantity>=0&&currentBatchQuantity<=currentBatchChoice.ownedQuantity;}));
+  function changeMaterialAmount(materialId:string, quantity:number) {
+    setCurrentMaterialQuantities({...currentMaterialQuantities, [materialId]:quantity});
+    setCurrentQuoteResponse(null);
+    quotedRequestReference.current=null;
+  }
   const currentMaterialSelectionValid=currentMaterialSlots.every(currentMaterialSlot=>validateWorkshopMaterialSlot(currentMaterialSlot,currentMaterialQuantities,currentQuantityMultiplier));
   const currentControlsDisabled=actionsAreDisabled||workshopRequestPending||workshopCreationUncertain;
   const seasonTiming = workshopSeasonTiming(gameSessionClient, currentQuoteResponse?.quote.durationSeconds, workshopCreationUncertain);
@@ -194,10 +199,19 @@ export function WorkshopPanel({gameSessionClient,currentFacilityIdentifier,actio
         {currentMaterialSelection.source===INVENTORY_MATERIAL_SOURCE&&<p>{translateWorkshopText('workshop.ownedMaterialRequired')}</p>}
         {currentMaterialSelection.choices.map(currentMaterialChoice=><label key={currentMaterialChoice.materialId}>{currentMaterialChoice.nameTranslations[currentWorkshopLocale]} · {translateWorkshopText('workshop.materialOwned',{quantity:currentMaterialChoice.ownedQuantity})}
           <input type="number" min="0" max={currentMaterialSelection.source===INVENTORY_MATERIAL_SOURCE?Math.min(currentMaterialSelection.requiredQuantity*currentQuantityMultiplier,currentMaterialChoice.ownedQuantity):currentMaterialSelection.requiredQuantity*currentQuantityMultiplier} step="1" value={currentMaterialQuantities[currentMaterialChoice.materialId]??0}
-            onInput={currentInputEvent=>{setCurrentMaterialQuantities({...currentMaterialQuantities,[currentMaterialChoice.materialId]:Number(currentInputEvent.currentTarget.value)});setCurrentQuoteResponse(null);quotedRequestReference.current=null;}}/>
+            onInput={event=>changeMaterialAmount(currentMaterialChoice.materialId,Number(event.currentTarget.value))}/>
         </label>)}
         <p>{translateWorkshopText('workshop.materialTotal',{selected:currentMaterialSelection.choices.reduce((currentTotalValue,currentChoice)=>currentTotalValue+(currentMaterialQuantities[currentChoice.materialId]??0),0),required:currentMaterialSelection.requiredQuantity*currentQuantityMultiplier})}</p>
         {!validateWorkshopMaterialSlot(currentMaterialSelection,currentMaterialQuantities,currentQuantityMultiplier)&&<p>{translateWorkshopText(currentMaterialSelection.source===INVENTORY_MATERIAL_SOURCE?'workshop.ownedMaterialInvalid':'workshop.materialTotalInvalid')}</p>}
+        <div class="workshop-controls">
+          {workshopQuantityAdjustments(currentMaterialSelection,currentMaterialQuantities,currentQuantityMultiplier).map(({choice,quantity})=>
+            <button type="button" key={choice.materialId} class="secondary compact" onClick={event=>{
+              const group = event.currentTarget.closest('fieldset');
+              const index = currentMaterialSelection.choices.indexOf(choice);
+              group?.querySelectorAll('input')[index]?.focus({preventScroll:true});
+              changeMaterialAmount(choice.materialId,quantity);
+            }}>{translateWorkshopText('workshop.adjustMaterial',{name:choice.nameTranslations[currentWorkshopLocale],quantity})}</button>)}
+        </div>
       </fieldset>)}
       {currentBatchSlots.map(currentBatchSlot=><fieldset key={currentBatchSlot.materialId} disabled={currentControlsDisabled}>
         <legend>{currentBatchSlot.nameTranslations[currentWorkshopLocale]} · {translateWorkshopText('workshop.batchSelection')}</legend>
