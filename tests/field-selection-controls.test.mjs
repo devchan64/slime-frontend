@@ -663,3 +663,14 @@ test('마을 건물은 우회한 출입구 경로와 무료 이동을 표시하�
   assert.match(render(), /출입구에 도착했습니다/);
   assert.doesNotMatch(render(), /경로 4칸/);
 });
+
+test('건물 이동 안내는 선택한 입구가 실제 경로 끝과 일치할 때만 표시한다',()=>{
+  const state = createSelectionFixture();
+  const entrance = {column:1,row:0};
+  state.map.buildings = [{id:'guild',name:'길드 회관',facilityKind:'guild',facilityId:'guild',
+    origin:{column:1,row:1},width:1,height:1,entrance}];
+  const render = end => JSON.stringify(FieldSelection({state,selected:entrance,disabled:false,
+    walking:{completed:0,total:1,stopping:false,route:[end]}}));
+  assert.match(render(entrance), /길드 회관 · 이동 중/);
+  assert.doesNotMatch(render({column:0,row:1}), /길드 회관/);
+});

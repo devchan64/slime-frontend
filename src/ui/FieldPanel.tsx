@@ -248,7 +248,17 @@ export function FieldSelection({ stopButton, exitButton, exitDetails, chosenTarg
   const trackedMonster = walking?.approachMonsterId
     ? state.monsters.find(monster => monster.id === walking.approachMonsterId)
     : undefined;
+  const selectedBuildingId = chosenFieldTarget?.startsWith(FIELD_TARGET_PREFIX.building)
+    ? chosenFieldTarget.slice(FIELD_TARGET_PREFIX.building.length) : undefined;
+  const selectedCityBuilding = !chosenFieldTarget || selectedBuildingId
+    ? findCityBuilding(state.map.buildings, selected, selectedBuildingId) : undefined;
+  const currentBuildingEntrance = selectedCityBuilding?.entrance;
   const routeEnd = walking?.route?.at(-1);
+  const walkingBuilding = routeEnd && selectedCityBuilding && sameCell(routeEnd, selectedCityBuilding.entrance)
+    ? selectedCityBuilding : undefined;
+  const walkingLabel = walkingBuilding
+    ? (walkingBuilding.name || t(`city.${walkingBuilding.facilityKind}`)) + ' · ' + t('field.walking')
+    : t('field.walking');
   const walkingExit = routeEnd && state.map.connections.find(exit => sameCell(exit, routeEnd));
   const remainingSteps = walking?.route?.slice(walking.completed);
   const remainingEstimate = remainingSteps?.length && state.map.movementCosts && !walking?.stopping
@@ -257,7 +267,7 @@ export function FieldSelection({ stopButton, exitButton, exitDetails, chosenTarg
   if (walking) return <section class="field-selection field-walking" aria-label={t('field.walkingProgress')}>
     <div class="field-selection-heading"><div><span class="field-kicker">{walkingExit
       ? t('field.walkingToExit', {name:walkingExit.targetName ?? walkingExit.target})
-      : trackedMonster ? monsterName(localizedMonster(trackedMonster, locale)) : t('field.walking')}</span>
+      : trackedMonster ? monsterName(localizedMonster(trackedMonster, locale)) : walkingLabel}</span>
       <h3>{walking.stopping ? t('field.stopping') : remainingEstimate ?? t(walking.approachRoute ? 'field.trackingHeading' : 'field.walkingHeading')}</h3></div>
       <button ref={stopButton} class="secondary compact" disabled={walking.stopping} onClick={stop}>{walking.stopping ? t('field.stopRequested') : t('field.stop')}</button></div>
     {walking.approachRoute && !walking.stopping && <small>{state.map.movementCosts ? t('field.trackingCost', {
@@ -267,11 +277,6 @@ export function FieldSelection({ stopButton, exitButton, exitDetails, chosenTarg
     <progress value={walking.completed} max={walking.total} aria-label={t('field.progressLabel')} />
   </section>;
   if (!selected) return null;
-  const selectedBuildingId = chosenFieldTarget?.startsWith(FIELD_TARGET_PREFIX.building)
-    ? chosenFieldTarget.slice(FIELD_TARGET_PREFIX.building.length) : undefined;
-  const selectedCityBuilding = !chosenFieldTarget || selectedBuildingId
-    ? findCityBuilding(state.map.buildings, selected, selectedBuildingId) : undefined;
-  const currentBuildingEntrance = selectedCityBuilding?.entrance;
   const currentEntranceRoute = currentBuildingEntrance ? fieldRoute(state.me.position,currentBuildingEntrance,state.map) : null;
   const atBuildingEntrance = currentBuildingEntrance ? sameCell(state.me.position,currentBuildingEntrance) : false;
   const blocked = state.map.blocked.some(p => sameCell(p, selected));
