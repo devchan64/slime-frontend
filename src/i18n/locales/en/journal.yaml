@@ -157,6 +157,8 @@ enlargeImage: Enlarge illustration
 hideControls: Hide controls
 showControls: Show controls
 pastRecords: Past records
+deliverySurplus: '{count} extra for this quest'
+deliveryShortfall: 'Short by {count}'
 enoughItems: Ready
 missingItems: Missing
 resumeFieldMovement: Move on the field

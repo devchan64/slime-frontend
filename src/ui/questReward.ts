@@ -13,3 +13,12 @@ export function questRewardKey(entry: {status: string; eventId?: string; offerId
 export function questMaterialKey(status: string) {
   return status === QUEST_STATUS.completed ? 'journal.deliveredMaterial' : 'journal.material';
 }
+
+// owned는 보호·예약분을 제외한 납품 가능량이다. 다른 의뢰의 필요량은 차감하지 않는다.
+export function questMaterialBalance(item: {owned:number; required:number}, translate: typeof import('../i18n').t) {
+  const difference = item.owned - item.required;
+  if (difference === 0) return translate('journal.enoughItems');
+  return translate(difference > 0 ? 'journal.deliverySurplus' : 'journal.deliveryShortfall', {
+    count: Math.abs(difference),
+  });
+}

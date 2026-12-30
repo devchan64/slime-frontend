@@ -157,6 +157,8 @@ enlargeImage: 삽화 확대
 hideControls: 조작 숨기기
 showControls: 조작 표시
 pastRecords: 종료 기록
+deliverySurplus: '이 의뢰 기준 {count}개 여유'
+deliveryShortfall: '{count}개 부족'
 enoughItems: 충족
 missingItems: 부족
 resumeFieldMovement: 필드에서 직접 이동

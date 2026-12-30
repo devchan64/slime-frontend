@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 
 const bundle = await build({entryPoints:['src/ui/questReward.ts'], bundle:true, write:false, format:'esm'});
-const {questRewardKey,questMaterialKey} = await import('data:text/javascript;base64,' + Buffer.from(bundle.outputFiles[0].text).toString('base64'));
+const {questMaterialBalance,questRewardKey,questMaterialKey} = await import('data:text/javascript;base64,' + Buffer.from(bundle.outputFiles[0].text).toString('base64'));
 
 test('리네의 수업만 카드 지급 조건을 안내하고 완료 기록은 지급 여부를 단정하지 않는다', () => {
   const lesson = {eventId:'main-guild-dissection-practice', status:'AVAILABLE'};
@@ -34,5 +34,16 @@ test('보호 3개와 예약 1개가 남아도 의뢰 수량은 납품 가능한 
     });
     assert.equal(render('ACCEPTED',2),active);
     assert.equal(render('COMPLETED',0),completed);
+  }
+});
+
+test('한 의뢰에 필요한 양을 기준으로 여유와 부족을 구분한다', async () => {
+  for (const [locale, expected] of [
+    ['ko', ['2개 부족', '충족', '이 의뢰 기준 20개 여유']],
+    ['en', ['Short by 2', 'Ready', '20 extra for this quest']],
+  ]) {
+    const messages = parsePack(await readFile(`src/i18n/locales/${locale}/journal.yaml`,'utf8'),'journal.yaml');
+    const translate = (key, values) => formatMessage(messages[key.split('.')[1]], values);
+    assert.deepEqual([0,2,22].map(owned => questMaterialBalance({owned, required:2}, translate)), expected);
   }
 });

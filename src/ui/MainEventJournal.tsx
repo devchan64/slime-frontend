@@ -1,7 +1,7 @@
 import {journalReceiverName} from './journalReceiver';
 import {JournalEntranceButton, type EntrancePreview} from './JournalEntranceButton';
 import {detailedJournalPath} from '../client/player-record-paths.mjs';
-import {questMaterialKey,questRewardKey} from './questReward';
+import {questMaterialBalance,questMaterialKey,questRewardKey} from './questReward';
 import {orderMainJournalEntries, renderJournalRecords, renderStoryRecords} from './journalRecords';
 import {RefiningMissionPanel} from './RefiningMissionPanel';
 import {TimedEventJournal} from './TimedEventJournal';
@@ -82,7 +82,7 @@ export function MainEventJournal({playerStateVersion,gameSessionClient,actionsAr
         receiver={currentJournalEntry.receiver} disabled={actionsAreDisabled||journalRequestPending} preview={previewEntrance}/>}
       {currentJournalEntry.status===QUEST_STATUS.accepted&&onShowDestinationCity&&<button class="secondary compact" disabled={actionsAreDisabled} onClick={()=>onShowDestinationCity(currentJournalEntry.receiver.cityId)}>{translateJournalText('journal.showDestination')}</button>}
       {currentJournalEntry.items.map(currentMaterialItem=><p key={currentMaterialItem.itemId}>
-        {currentJournalEntry.status===QUEST_STATUS.accepted && <strong>{translateJournalText(currentMaterialItem.owned>=currentMaterialItem.required?'journal.enoughItems':'journal.missingItems')} · </strong>}{translateJournalText(questMaterialKey(currentJournalEntry.status),{name:currentMaterialItem.nameTranslations[currentJournalLocale],owned:currentMaterialItem.owned,required:currentMaterialItem.required})}
+        {currentJournalEntry.status===QUEST_STATUS.accepted && <strong>{questMaterialBalance(currentMaterialItem,translateJournalText)} · </strong>}{translateJournalText(questMaterialKey(currentJournalEntry.status),{name:currentMaterialItem.nameTranslations[currentJournalLocale],owned:currentMaterialItem.owned,required:currentMaterialItem.required})}
       </p>)}
       <p>{translateJournalText(questRewardKey(currentJournalEntry),{amount:currentJournalEntry.moneyP})}</p>
       <small>{translateJournalText(currentJournalEntry.status===QUEST_STATUS.completed?'journal.finishedAt':'journal.startedAt',
