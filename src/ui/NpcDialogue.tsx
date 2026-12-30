@@ -16,9 +16,16 @@ const NPC_QUEST_PAGE_SIZE=5;
 const GIVER_REQUIRED = 'GIVER_REQUIRED';
 const CITIZENSHIP_REQUIRED = 'CITIZENSHIP_REQUIRED';
 
-export function citizenshipGuildEntrance(buildings: import('../client/types').CityBuilding[] | undefined) {
+export function citizenshipGuildEntrance(
+  buildings: import('../client/types').CityBuilding[] | undefined,
+  displayedDelivery?: {kind: string; column: number; row: number},
+) {
   const guilds = buildings?.filter(building => building.facilityKind === GUILD_FACILITY_KIND && building.facilityId);
-  return guilds?.length === 1 ? guilds[0].entrance : undefined;
+  if (guilds?.length !== 1) return undefined;
+  const entrance = guilds[0].entrance;
+  if (displayedDelivery?.kind === GUILD_FACILITY_KIND && displayedDelivery.column === entrance.column &&
+      displayedDelivery.row === entrance.row) return undefined;
+  return entrance;
 }
 
 export function questGiverEntrance(buildings: import('../client/types').CityBuilding[] | undefined, giverId: string) {

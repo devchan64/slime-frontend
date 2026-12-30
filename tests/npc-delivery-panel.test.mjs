@@ -60,3 +60,12 @@ test('시민권 차단 안내는 현지 길드가 하나일 때만 출입구를 
  assert.equal(citizenshipGuildEntrance([guild,guild]),undefined);
  assert.equal(citizenshipGuildEntrance(undefined),undefined);
 });
+
+test('표시된 납품 장소가 같은 길드일 때만 시민권 좌표를 생략한다',()=>{
+ const guild={facilityKind:'guild',facilityId:'local',entrance:{column:12,row:12}};
+ const shown={kind:'guild',column:12,row:12};
+ assert.equal(citizenshipGuildEntrance([guild],shown),undefined);
+ for(const other of [undefined,{...shown,kind:'market'},{...shown,row:13},{...shown,column:13}]){
+   assert.deepEqual(citizenshipGuildEntrance([guild],other),guild.entrance);
+ }
+});
