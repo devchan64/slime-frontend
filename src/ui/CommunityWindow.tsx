@@ -7,7 +7,7 @@ export const COMMUNITY_ROUTE = "#/community";
 const FRAME = {ready:"slime.community.ready", grant:"slime.community.grant", leave:"slime.community.leave"};
 
 // 같은 출처의 커뮤니티 창이 요청할 때만 인증한다. 실패해도 공개 글은 읽을 수 있다.
-export function CommunityWindow({requestToken, close}: {requestToken:()=>Promise<string|undefined>; close:()=>void}) {
+export function CommunityWindow({requestToken, close, returnHash}: {returnHash:string; requestToken:()=>Promise<string|undefined>; close:()=>void}) {
   const {t} = useTranslation();
   const modal = useRef<HTMLDialogElement>(null);
   const frame = useRef<HTMLIFrameElement>(null);
@@ -26,7 +26,7 @@ export function CommunityWindow({requestToken, close}: {requestToken:()=>Promise
     };
     window.addEventListener("message",receive);
     dialog.showModal();
-    frame.current!.src = COMMUNITY_PATH;
+    frame.current!.src = COMMUNITY_PATH + returnHash;
     return ()=>{
       active = false;
       window.removeEventListener("message",receive);

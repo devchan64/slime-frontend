@@ -69,6 +69,7 @@ import { FieldMapHelp, FieldSelectionHelp } from "./FieldMapHelp";
 import { PlayerSettings } from "./PlayerSettings";
 import { PlayerSelectionCard } from "./PlayerSelectionCard";
 import { StartMenu } from "./StartMenu";
+import {COMMUNITY_LOGIN} from "../client/authRoute";
 import {CommunityWindow, COMMUNITY_PATH, COMMUNITY_ROUTE} from "./CommunityWindow";
 import {EXTERNAL_PROVIDERS, usesLocalCognito, type LoginAction} from "../client/cognitoLogin";
 import {observedStoryReturn} from "../game/storyDirector.mjs";
@@ -207,6 +208,8 @@ export function App() {
   const [worldGeneration, setWorldGeneration] = useState<number | null>(null);
   const [playerRoute, setPlayerRoute] = useState(location.hash);
   const [communityOpen, setCommunityOpen] = useState(false);
+  const [communityHash, setCommunityHash] = useState("");
+  const returningToCommunity = playerRoute.startsWith(COMMUNITY_LOGIN);
   const [showLoginHelp, setShowLoginHelp] = useState(false);
   const welcomeExpiresAt = client.welcomeExpiresAt;
   const signedInAtWelcome = !state && !!welcomeExpiresAt;
@@ -229,6 +232,17 @@ export function App() {
     if (state?.battle || state?.me.battleId || battleReport || requiresSessionLogin || (!state && !signedInAtWelcome))
       setCommunityOpen(false);
   }, [state?.battle?.id, state?.me.battleId, battleReport, requiresSessionLogin, state?.generation, signedInAtWelcome]);
+  // 로그인 성공 시 복귀 요청을 한 번만 소비한다. 커뮤니티 경로 뒤의 해시만 전달한다.
+  useEffect(() => {
+    if (!returningToCommunity || !signedInAtWelcome || location.pathname === AUTH_CALLBACK) return;
+    setCommunityHash("#" + playerRoute.slice(COMMUNITY_LOGIN.length));
+    history.replaceState(history.state, "", location.pathname + location.search);
+    setPlayerRoute("");
+    setCommunityOpen(true);
+  }, [returningToCommunity, playerRoute, signedInAtWelcome]);
+  useEffect(() => {
+    if (!communityOpen) setCommunityHash("");
+  }, [communityOpen]);
   useEffect(() => {
     if (playerRoute !== COMMUNITY_ROUTE || state || location.pathname === AUTH_CALLBACK) return;
     if (signedInAtWelcome) setCommunityOpen(true);
@@ -970,7 +984,7 @@ export function App() {
   return (
     <div class={`app-shell ${!state ? "login-shell" : inWorld ? "world-shell" : ""}`}>
       {communityOpen && (state || signedInAtWelcome) && !battle && !battleReport && !state?.me.battleId &&
-        <CommunityWindow key={state?.generation} close={()=>setCommunityOpen(false)}
+        <CommunityWindow returnHash={communityHash} key={state?.generation} close={()=>setCommunityOpen(false)}
           requestToken={()=>client.requestCommunityAccessToken()}/>}
       {loading && !battleReport && <div class="location-loading" role="dialog" aria-modal="true" aria-label={t('app.loadingRegion')}>
         <section class="loading-card" aria-live="polite">
@@ -1105,7 +1119,7 @@ export function App() {
                   onClick={() => signedInAtWelcome ? setCommunityOpen(true) : location.assign(COMMUNITY_PATH)}>
                   {t("auth.community")}
                 </button>
-                {!signedInAtWelcome && <p class="welcome-subtitle">{t("auth.communityHint")}</p>}
+                {!signedInAtWelcome && <p class="welcome-subtitle">{t(returningToCommunity ? "auth.communityReturn" : "auth.communityHint")}</p>}
               </div>
             )}
             <p class="welcome-status" role="status" aria-live="polite">{busy ? t('auth.busy') : status}</p>

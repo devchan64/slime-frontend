@@ -1,4 +1,4 @@
-import {AUTH_CALLBACK} from './authRoute';
+import {AUTH_CALLBACK, COMMUNITY_LOGIN} from './authRoute';
 import {LocalizedError} from './notice';
 import {LOCAL_COGNITO_DOMAIN, LOCAL_COGNITO_CLIENT_ID, LOCAL_COGNITO_MODE, readCognitoProviderOrigin} from './cognito-tokens.mjs';
 export const usesLocalCognito = import.meta.env?.DEV && import.meta.env?.MODE === LOCAL_COGNITO_MODE;
@@ -78,7 +78,8 @@ export async function startCognitoLogin(currentAuthenticationAction: LoginAction
     if (!provider) throw new InvalidAuthorizationRequestError("외부 로그인 방법을 선택하세요.");
     currentAuthorizeUrl.searchParams.set("identity_provider", provider);
   }
-  sessionStorage.setItem(pendingAuthorizationKey, JSON.stringify({currentRequestState, currentCodeVerifier, createdAt: Date.now()}));
+  const communityRoute = location.hash?.startsWith(COMMUNITY_LOGIN) ? location.hash : undefined;
+  sessionStorage.setItem(pendingAuthorizationKey, JSON.stringify({communityRoute, currentRequestState, currentCodeVerifier, createdAt: Date.now()}));
   location.assign(currentAuthorizeUrl.href);
 }
 
@@ -92,6 +93,10 @@ export function consumeCognitoCallback() {
   if (!currentAuthorizationCode || !currentSavedRequest || currentCallbackParams.get("state") !== currentSavedRequest.currentRequestState ||
       Date.now() - currentSavedRequest.createdAt > 600000)
     throw new InvalidAuthorizationRequestError("인증 요청이 만료되었거나 취소되었습니다. 다시 로그인하세요.");
+  // 인증 요청 검증이 끝난 뒤 같은 탭의 커뮤니티 복귀 경로만 복원한다.
+  const route = currentSavedRequest.communityRoute;
+  if (typeof route === "string" && route.startsWith(COMMUNITY_LOGIN))
+    history.replaceState(null, "", "/" + route);
   return {code: currentAuthorizationCode, code_verifier: currentSavedRequest.currentCodeVerifier as string};
 }
 
