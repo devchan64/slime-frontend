@@ -1283,6 +1283,10 @@ test('경로 도착 후 이동 목표는 본문에 남고 확인 버튼은 기�
     ['CS-GARAM-SC0222','exit','journal.inspectWorkerExit'],
     ['CS-GARAM-SC0222','entry','journal.inspectConvoyEntrance'],
     ['CS-GARAM-SC0257','dry','journal.inspectCatchmentExit'],
+    ['CS-GARAM-SC0268','divide','journal.prepareCargoSpace'],
+    ['CS-GARAM-SC0268','width','journal.checkCargoClearance'],
+    ['CS-GARAM-SC0268','compare','journal.compareCrateHeight'],
+    ['CS-GARAM-SC0269','check','journal.checkReturnMarker'],
   ]) {
     const arrived=screen(1,step,scene,step);
     assert.equal(arrived.primaryStoryAction.label,key);

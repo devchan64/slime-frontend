@@ -113,10 +113,14 @@ const ROAD_DESTINATIONS = new Map<string, string>([
   ['CS-GARAM-SC0213', 'journal.sampleCartEntrance'],
 ] as const);
 const CUSTODIAN_MEETINGS = new Set(['goReed', 'goWheel']);
-const DESTINATION_OBSERVATIONS = [
+const DESTINATION_ACTION_LABELS = [
   {scene: 'CS-GARAM-SC0222', step: 'exit', message: 'journal.inspectWorkerExit'},
   {scene: 'CS-GARAM-SC0222', step: 'entry', message: 'journal.inspectConvoyEntrance'},
   {scene: 'CS-GARAM-SC0257', step: 'dry', message: 'journal.inspectCatchmentExit'},
+  {scene: 'CS-GARAM-SC0268', step: 'divide', message: 'journal.prepareCargoSpace'},
+  {scene: 'CS-GARAM-SC0268', step: 'width', message: 'journal.checkCargoClearance'},
+  {scene: 'CS-GARAM-SC0268', step: 'compare', message: 'journal.compareCrateHeight'},
+  {scene: 'CS-GARAM-SC0269', step: 'check', message: 'journal.checkReturnMarker'},
 ] as const;
 const ESCORT_RETURN = {scene: 'CS-GARAM-SC0251', step: 'return', origin: 'crystal-cut'} as const;
 const ARRIVAL_STEPS = new Map([
@@ -282,15 +286,15 @@ export function CharacterStoryStepPanel({onReadLine, commandPending=false, count
     : (reachedRoute || atDestination) && !multipleEntries ? 'journal.garamReachedEntry'
     : away && !indoorName && region?.position.mapId === mapId ? 'journal.garamLocalDestination'
     : 'journal.garamDestination';
-  const observation = atDestination && step.op === STORY_STEP_OPERATION.interact &&
-    DESTINATION_OBSERVATIONS.find(entry => entry.scene === step.sceneId && entry.step === step.stepId)?.message;
+  const destinationActionLabel = atDestination && step.op === STORY_STEP_OPERATION.interact &&
+    DESTINATION_ACTION_LABELS.find(entry => entry.scene === step.sceneId && entry.step === step.stepId)?.message;
   const guildRequest = !away && step.sceneId === GUILD_RECORD_SCENE && step.stepId &&
     step.op === STORY_STEP_OPERATION.interact && GUILD_REQUEST_LABELS.get(step.stepId);
   const label = closingStoryScene ? t(finalStoryScene ? 'journal.garamFinishStory' : 'journal.garamNextScene')
     : frame.opening ? t(config.openingAction)
     : returnToRest ? t('journal.returnToRest')
     : step.op === BATTLE_STEP ? t('journal.garamBattle')
-    : observation ? t(observation)
+    : destinationActionLabel ? t(destinationActionLabel)
     : guildRequest ? t(guildRequest)
     : reachedRoute ? t('journal.confirmRouteArrival')
     : currentActionLabel || (step.op === STORY_STEP_OPERATION.arrive ? t('journal.garamArrive') : step.objective || t('journal.nextLine'));
@@ -311,7 +315,7 @@ export function CharacterStoryStepPanel({onReadLine, commandPending=false, count
   const meetingCustodian = arrivedOnOldRoute && step.stepId && CUSTODIAN_MEETINGS.has(step.stepId);
   const objectiveText = atDestination && singleAction && roadDestination
     ? t(roadDestination) : objectiveLines.objective;
-  const showObjective = !observation && !meetingCustodian && !guildRequest && !choicePromptVisible && objective && (!visibleAction || objectiveLines.detail !== undefined);
+  const showObjective = !destinationActionLabel && !meetingCustodian && !guildRequest && !choicePromptVisible && objective && (!visibleAction || objectiveLines.detail !== undefined);
   return <>
     {guildRequest && <p class="garam-objective">{t('journal.guildRecordFields')}</p>}
     {!away && showCartRecord &&
