@@ -95,6 +95,8 @@ test('경비센터는 조우 중 닫히고 종료 후 재생성되며 epoch 변�
   function renderCurrentFacility(){return collectFacilityPanels(FieldSelection({state:currentGameState,selected:{column:0,row:0},disabled:false,now:0,
     select(){},command(){},walking:null,walk(){},stop(){},gameSessionClient:{state:currentGameState}}));}
   const currentInitialPanels=renderCurrentFacility();assert.equal(currentInitialPanels.length,1);
+  currentGameState.me.openWorldOnly=true;assert.equal(renderCurrentFacility().length,0);
+  currentGameState.me.openWorldOnly=false;
   currentGameState.reservation={id:'reservation'};assert.equal(renderCurrentFacility().length,0);
   currentGameState.reservation=null;assert.equal(renderCurrentFacility().length,1);
   currentGameState.epoch++;assert.notEqual(renderCurrentFacility()[0].key,currentInitialPanels[0].key);
