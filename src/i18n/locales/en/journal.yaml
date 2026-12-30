@@ -415,6 +415,7 @@ narrowApproachFinding: "Guarding the wide road would leave no one to meet those 
 returnedCargoFinding: "Everything promised for return has arrived. Supplies bound for the center were never on the return list."
 checkLookoutRetreat: "Check the agreed retreat route before heading to the lookout"
 divergingSupplyRoutes: "The returning cart turned toward you, but the reinforcements are still heading toward the center."
+reviewLookoutReport: "Review the observations with Mire on the retreat route"
 workRosterFinding: "Jeff will check again this evening. The work roster lists only the tasks each person agreed to take on."
 sharedStairFinding: "Workers carrying goods up and those returning after delivery share the same stairs. Both edges of the third step are worn down."
 attendanceConsentFinding: "The signatures confirm attendance today. Each worker still needs to be asked whether they want to return tomorrow."
