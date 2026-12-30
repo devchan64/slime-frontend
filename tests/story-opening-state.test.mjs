@@ -797,6 +797,20 @@ test('공개 가람편의 현재 화면은 대사, 인물, 장면 삽화와 선�
     assert.ok(JSON.stringify(render(lookout).props.children).includes(key));
     assert.ok(!JSON.stringify(render({...lookout,objective:'원장 목표'}).props.children).includes(key));
   }
+  for (const [sceneId,stepId,expected] of [
+    ['CS-GARAM-SC0178','route',true], ['CS-GARAM-SC0228','stop',true],
+    ['CS-GARAM-SC0228','route',false], ['CS-GARAM-SC0178','stop',false],
+  ]) {
+    assert.equal(render({...choiceStep,sceneId,stepId}).props.currentStoryScreen.compareRoutes,expected);
+  }
+  const stopPanel=render({...choiceStep,sceneId:'CS-GARAM-SC0228',stepId:'stop',options:[
+    {id:'upper',label:'상부 연결을 분리한다 — 큰 조립 면 일시 폐쇄'},
+    {id:'lower',label:'Keep the lower route open'},
+  ]});
+  const cards=findStoryNode(StoryScreenPlayer(stopPanel.props),node=>node.props?.['data-compare-routes']);
+  assert.equal(findStoryNode(cards,node=>node.type==='strong').props.children,'상부 연결을 분리한다');
+  assert.equal(findStoryNode(cards,node=>node.type==='span').props.children,'큰 조립 면 일시 폐쇄');
+  assert.equal(cards.props.children[1].props.children,'Keep the lower route open');
   const awayChoice=render({...choiceStep,region:{position:{mapId:'other-town',column:12,row:12}}});
   assert.match(JSON.stringify(awayChoice.props.children),/journal.garamChoiceTravel/);
   assert.deepEqual(awayChoice.props.currentStoryScreen.options,{});

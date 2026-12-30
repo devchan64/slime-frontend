@@ -36,9 +36,9 @@ export type StoryPlaybackScreen = {
   canSkip?: boolean;
 };
 
-// 경로명과 설명의 구분만 바꾼다. 구분자가 없는 번역은 원문을 그대로 표시한다.
+// 행동과 결과의 구분만 바꾼다. 구분자가 없는 번역은 원문을 그대로 표시한다.
 function routeChoiceLabel(label: string) {
-  const parts = label.match(/^([^:：]+)[:：]\s*(.+)$/u);
+  const parts = label.match(/^(.+?)(?:[:：]|\s+—)\s*(.+)$/u);
   if (!parts) return label;
   return <><strong>{parts[1]}</strong> <span>{parts[2]}</span></>;
 }

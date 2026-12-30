@@ -64,8 +64,10 @@ const GUILD_REQUEST_LABELS = new Map<string, 'journal.requestReedRecords' | 'jou
 ] as const);
 const LOST_CART_SCENE = 'CS-GARAM-SC0198';
 const RECORD_NOTE_STEP = 'note';
-const ROUTE_COMPARISON_SCENE = 'CS-GARAM-SC0178';
-const ROUTE_COMPARISON_STEP = 'route';
+const ROUTE_COMPARISON_STEPS = new Map([
+  ['CS-GARAM-SC0178', 'route'],
+  ['CS-GARAM-SC0228', 'stop'],
+]);
 const SIGNAL_SCENE = 'CS-GARAM-SC0168';
 const SIGNAL_POST_STEP = 'post';
 // 다른 장면에서 같은 단계 ID가 물품 반환이나 조사에 쓰이므로 이동 전용 단계만 지정한다.
@@ -247,7 +249,7 @@ export function CharacterStoryStepPanel({onReadLine, commandPending=false, count
   const showCorrection = step.sceneId === CORRECTION_SCENE && step.stepId === RECORD_NOTE_STEP;
   const showCartRecord = step.sceneId === LOST_CART_SCENE && step.stepId === RECORD_NOTE_STEP;
   const showMeetingRecord = step.sceneId === MEETING_SCENE && step.stepId && MEETING_RECORD_STEPS.has(step.stepId);
-  const compareRoutes = step.sceneId === ROUTE_COMPARISON_SCENE && step.stepId === ROUTE_COMPARISON_STEP;
+  const compareRoutes = !!step.sceneId && !!step.stepId && ROUTE_COMPARISON_STEPS.get(step.sceneId) === step.stepId;
   const choicePromptVisible = step.op === CHOICE_STEP && !away && remaining > 0 && !step.objective?.trim();
   // 접점에서는 만남 버튼으로 다음 행동을 안내하고, 관측 지점에는 장소만 남긴다.
   const arrivedOnOldRoute = step.sceneId === OLD_ROUTE_SCENE && atDestination && singleAction;
