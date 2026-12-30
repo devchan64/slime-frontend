@@ -85,6 +85,7 @@ test('빈 대여 보상 목록은 페이지 이동 없이 새로고침을 제공
     const view = panel.renderAccountPanel();
     const labels = findPanelButtons(view).map(button => button.props.children);
     assert.ok(labels.includes('rewards.refresh'));
+    assert.ok(!labels.includes('rewards.claimAll'));
     assert.ok(!labels.includes('rewards.next'));
     assert.ok(!labels.includes('rewards.previous'));
     assert.match(JSON.stringify(view), /rewards\.empty/);

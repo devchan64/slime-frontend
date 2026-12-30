@@ -116,10 +116,16 @@ export function ParcelPanel({gameSessionClient,actionsAreDisabled}:{gameSessionC
  },[currentParcelListing]);
  useEffect(()=>{currentActiveReference.current=true;return()=>{currentActiveReference.current=false;};},[]);
  useEffect(()=>{if(!currentParcelListing)void loadParcelListing();},[actionsAreDisabled]);
+ const emptyParcelStorage = currentParcelListing?.entries.length === 0;
  return <section class="guild-trade-panel" aria-label={translateParcelText('parcels.title')}>
-  <h3>{translateParcelText('parcels.title')}</h3><p>{translateParcelText('parcels.help')}</p>
-  <button class="secondary compact" disabled={actionsAreDisabled||currentRequestPending||!!currentUncertainParcel} onClick={()=>void loadParcelListing()}>{translateParcelText('parcels.refresh')}</button>
-  {currentParcelListing?.entries.length===0&&<p>{translateParcelText('parcels.empty')}</p>}
+  <div class="card-inventory-tools">
+   <strong>{translateParcelText('parcels.title')}</strong>
+   <button class="secondary compact" disabled={actionsAreDisabled||currentRequestPending||!!currentUncertainParcel} onClick={()=>void loadParcelListing()}>{translateParcelText('parcels.refresh')}</button>
+  </div>
+  {emptyParcelStorage ? <div class="storage-empty">
+   <strong>{translateParcelText('parcels.empty')}</strong>
+   <p>{translateParcelText('parcels.help')}</p>
+  </div> : <p class="storage-terms">{translateParcelText('parcels.help')}</p>}
   {currentParcelListing?.entries.map(currentParcelEntry=><article key={currentParcelEntry.parcelId}>
    <ul>{currentParcelEntry.attachments.map((currentAttachmentRecord,currentAttachmentIndex)=><li key={currentAttachmentIndex}>{formatParcelAttachment(currentAttachmentRecord,currentParcelEntry.attachmentNames![currentAttachmentIndex])}
       {currentParcelEntry.attachmentStates && <small> · {translateParcelText(PARCEL_STATES[currentParcelEntry.attachmentStates[currentAttachmentIndex]])}</small>}

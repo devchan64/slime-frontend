@@ -136,6 +136,7 @@ export function AccountRewardsPanel({gameSessionClient, actionsAreDisabled, init
     }
   }
   const hasOtherPages = rewardPageCursorHistory.length > 1 || !!storedRewardPage?.nextCursor;
+  const emptyRewardStorage = !hasOtherPages && storedRewardPage?.entries.length === 0;
   const rewardActionPending = isRewardLoading || claimedRewardIdentifier !== null;
   return <section class="account-storage" aria-label={translateRewardText('rewards.title')}>
     <div class="account-storage-categories" role="group" aria-label={translateRewardText('rewards.title')}>
@@ -150,18 +151,24 @@ export function AccountRewardsPanel({gameSessionClient, actionsAreDisabled, init
     <ParcelPanel gameSessionClient={gameSessionClient} actionsAreDisabled={actionsAreDisabled || isRewardLoading || claimedRewardIdentifier!==null}/>
     </div>
     <div id="account-storage-rewards" hidden={selectedStorageCategory !== ACCOUNT_STORAGE_CATEGORY.rewards}>
-    <p class="storage-terms">{translateRewardText('rewards.help')}</p>
-    <div class="ui-button-row">
+    <div class="card-inventory-tools">
+      <strong>{translateRewardText('rewards.loanRewards')}</strong>
       <button class="secondary" disabled={actionsAreDisabled || rewardActionPending} onClick={() => void loadRewardPage()}>{translateRewardText('rewards.refresh')}</button>
-      <button disabled={actionsAreDisabled || rewardActionPending || !(hasOtherPages || storedRewardPage?.entries.some(storedRewardEntry => rewardRemainingSeconds(storedRewardEntry.expiresAt, storedRewardPage.serverTime, rewardClockValue - rewardClockAnchor.current) > 0))} onClick={() => void claimStoredRewards(BULK_REWARD_SELECTION)}>{translateRewardText(claimedRewardIdentifier === BULK_REWARD_SELECTION ? 'rewards.claiming' : 'rewards.claimAll')}</button>
     </div>
+    {!emptyRewardStorage && <>
+      <p class="storage-terms">{translateRewardText('rewards.help')}</p>
+      <button disabled={actionsAreDisabled || rewardActionPending || !(hasOtherPages || storedRewardPage?.entries.some(storedRewardEntry => rewardRemainingSeconds(storedRewardEntry.expiresAt, storedRewardPage.serverTime, rewardClockValue - rewardClockAnchor.current) > 0))} onClick={() => void claimStoredRewards(BULK_REWARD_SELECTION)}>{translateRewardText(claimedRewardIdentifier === BULK_REWARD_SELECTION ? 'rewards.claiming' : 'rewards.claimAll')}</button>
+    </>}
     {hasOtherPages && <p>{translateRewardText('rewards.claimAllHelp')}</p>}
     {latestClaimSummary && <p role="status">{latestClaimSummary.claimedCount === 0
       ? translateRewardText('rewards.nothingClaimed')
       : translateRewardText('rewards.claimSummary', {count: latestClaimSummary.claimedCount, quantity: latestClaimSummary.materialQuantity})}</p>}
     {requestedPageNumber === null && currentRewardNotice && <p role={currentRewardNotice instanceof Error ? 'alert' : 'status'}>{noticeText(currentRewardNotice, currentLocaleCode, translateRewardText)}</p>}
     {requestedPageNumber === null && isRewardLoading && <p role="status">{translateRewardText('rewards.loading')}</p>}
-    {storedRewardPage && !storedRewardPage.entries.length && <p>{translateRewardText('rewards.empty')}</p>}
+    {storedRewardPage && !storedRewardPage.entries.length && <div class="storage-empty">
+      <strong>{translateRewardText('rewards.empty')}</strong>
+      {emptyRewardStorage && <p>{translateRewardText('rewards.help')}</p>}
+    </div>}
     <ul class="bag-items">{storedRewardPage?.entries.map(storedRewardEntry => {
       const remainingRewardSeconds = rewardRemainingSeconds(storedRewardEntry.expiresAt, storedRewardPage.serverTime, rewardClockValue - rewardClockAnchor.current);
       return <li key={storedRewardEntry.id}>
