@@ -330,6 +330,16 @@ test('출구 거리 안내는 야외에서는 이동 버튼에, 마을에서는 
   assert.match(JSON.stringify(panel), /2칸/);
   state.map.safeTown = true;
   assert.match(help(), /연결 지점까지 2칸/);
+  const walking = {completed:0, total:2, stopping:false, route:[{column:1,row:0},gate]};
+  const movingHelp = () => JSON.stringify(FieldLocationHelp({state, selected:gate, walking}));
+  assert.match(movingHelp(), /도착 후 맵 이동을 선택하세요/);
+  assert.doesNotMatch(movingHelp(), /2칸/);
+  assert.match(JSON.stringify(FieldSelection({state,selected:gate,disabled:false,now:0,walking})), /남은 경로 2칸/);
+  walking.stopping = true;
+  assert.match(movingHelp(), /연결 지점까지 2칸/);
+  walking.stopping = false;
+  walking.route = [{column:1,row:0}];
+  assert.match(movingHelp(), /연결 지점까지 2칸/);
   state.map.safeTown = false;
   state.map.id = "field";
   gate.targetSafeTown = true;

@@ -7,7 +7,8 @@ import { TerrainLegend } from './TerrainLegend';
 import {PLAYER_GAME_MODE} from '../client/gameContract';
 import {MONSTER_COOLDOWN_STATE} from '../client/fieldTarget';
 
-export function FieldSelectionHelp({ currentFieldState, selectedFieldPosition }: {
+export function FieldSelectionHelp({ walking, currentFieldState, selectedFieldPosition }: {
+  walking?: Walking | null;
   currentFieldState: State; selectedFieldPosition: Position | null;
 }) {
   const { t: translateHelpMessage } = useTranslation();
@@ -21,7 +22,7 @@ export function FieldSelectionHelp({ currentFieldState, selectedFieldPosition }:
             column: selectedFieldPosition.column, row: selectedFieldPosition.row,
             height: heightAt(selectedFieldPosition, currentFieldState.map),
           })}</p>
-        </> : <FieldLocationHelp state={currentFieldState} selected={selectedFieldPosition} />}
+        </> : <FieldLocationHelp walking={walking} state={currentFieldState} selected={selectedFieldPosition} />}
     </div>;
 }
 

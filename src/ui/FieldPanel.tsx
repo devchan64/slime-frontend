@@ -491,7 +491,7 @@ export function FieldPanel({ state, selected, disabled, now, select, command, se
   </section>;
 }
 
-export function FieldLocationHelp({ state: currentFieldState, selected: selectedFieldPosition }: Pick<Props, "state" | "selected">) {
+export function FieldLocationHelp({ walking, state: currentFieldState, selected: selectedFieldPosition }: Pick<Props, "state" | "selected"> & { walking?: Walking | null }) {
   const { t: translateFieldMessage, locale: currentDisplayLocale } = useTranslation();
   if (!selectedFieldPosition) return null;
   const currentLocalizedMap = localizedFieldMap(currentFieldState.map, currentDisplayLocale);
@@ -500,12 +500,16 @@ export function FieldLocationHelp({ state: currentFieldState, selected: selected
   const selectedMapConnection = currentLocalizedMap.connections.find(currentMapConnection => sameCell(currentMapConnection, selectedFieldPosition));
   const selectedPositionBlocked = currentLocalizedMap.blocked.some(currentBlockedPosition => sameCell(currentBlockedPosition, selectedFieldPosition));
   const selectedPositionCurrent = sameCell(currentFieldState.me.position, selectedFieldPosition);
+  // 진행 카드가 같은 출구까지의 남은 거리와 비용을 보여 줄 때만 도움말의 거리를 생략한다.
+  const routeEnd = walking?.route?.at(-1);
+  const showsExitDistance = routeEnd && walking?.route && !walking.stopping &&
+    walking.completed < walking.route.length && currentLocalizedMap.movementCosts && sameCell(routeEnd, selectedFieldPosition);
   const guard = selectedMapConnection && entryGuard(currentFieldState,selectedMapConnection.id);
   return <div class="field-location-help">
     <p>{translateFieldMessage('field.compactCoordinates', {column: selectedFieldPosition.column, row: selectedFieldPosition.row, height: heightAt(selectedFieldPosition, currentLocalizedMap)})}</p>
     {!selectedCityBuilding && !(guard && selectedPositionCurrent) && <p>{selectedPositionBlocked ? translateFieldMessage(isWardTower(currentLocalizedMap, selectedFieldPosition) ? 'field.wardTowerHelp' : 'field.blockedHelp') : selectedPositionCurrent
       ? translateFieldMessage(selectedMapConnection ? 'field.destinationArrival' : 'field.currentHelp')
-      : selectedWalkingRoute && selectedMapConnection && !currentLocalizedMap.safeTown
+      : selectedWalkingRoute && selectedMapConnection && (!currentLocalizedMap.safeTown || showsExitDistance)
         ? translateFieldMessage(guard ? 'field.guardNextStep' : 'field.destinationNextStep')
       : selectedWalkingRoute ? translateFieldMessage(guard ? 'field.guardRoute' : selectedMapConnection ? 'field.destinationRoute' : 'field.walkRoute', {count: selectedWalkingRoute.length})
       : translateFieldMessage('field.noRoute')}</p>}
