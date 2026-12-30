@@ -449,6 +449,8 @@ turningWheelTracks: "The original observation log shows wheel tracks missing fro
 civilianExitClear: "Guards change shifts in the narrow passage and gather in the open area. Keep the workers’ exit clear."
 convoyLoadingGap: "One space was left empty as ordered. The last convoy is due to join at the fork after setting out from another location."
 confirmLowerRoadReception: "Check with the lower road attendant that the team is ready to receive arrivals"
+centralResponseUncertainty: "The central reaction is visible here. It is unclear whether cutting the link will weaken it as it did at the test site."
+coveredRetreatPath: "Crouching here keeps the group out of sight. Take the side path on the way back."
 workRosterFinding: "Jeff will check again this evening. The work roster lists only the tasks each person agreed to take on."
 sharedStairFinding: "Workers carrying goods up and those returning after delivery share the same stairs. Both edges of the third step are worn down."
 attendanceConsentFinding: "The signatures confirm attendance today. Each worker still needs to be asked whether they want to return tomorrow."
