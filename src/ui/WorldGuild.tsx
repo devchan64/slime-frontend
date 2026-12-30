@@ -1,3 +1,4 @@
+import {guildPreferences,preferenceLabels,type GuildPreference} from '../client/guildPreferences';
 import type {State} from '../client/types';
 import type {Locale, t} from '../i18n';
 import {dateInSeoul} from './WorldSeasonNotice';
@@ -23,7 +24,8 @@ const actionLabels:Record<string,string> = {
 const mutationLabels:Record<string,string> = {
   harden:'guild.harden', elastic:'guild.elastic', absorb:'guild.absorb',
 };
-type Props = {reportRegion?:(mapId:string)=>void; report?:(species:string)=>void; disabled?:boolean; guild:NonNullable<State['me']['worldGuild']>; locale:Locale; t:typeof t};
+type Props = {configure?:(preferences:GuildPreference[],showTitle:boolean)=>void;
+  reportRegion?:(mapId:string)=>void; report?:(species:string)=>void; disabled?:boolean; guild:NonNullable<State['me']['worldGuild']>; locale:Locale; t:typeof t};
 
 export function researchNotebook({guild,locale,t,report,disabled}:Props) {
   return <details>
@@ -49,9 +51,38 @@ export function researchNotebook({guild,locale,t,report,disabled}:Props) {
   </details>;
 }
 
-export function WorldGuild({guild,locale,t,report,reportRegion,disabled}:Props) {
+function guildBenefits({guild,locale,t,configure,disabled}:Props) {
+  const benefits = guild.benefits;
+  if (!benefits || !benefits.limit) return null;
+  const {preferences,limit,showTitle,canShowTitle,regions} = benefits;
+  return <section>
+    <h4>{t('guild.preferences',{count:preferences.length,limit})}</h4>
+    <p>{t('guild.preferenceHelp')}</p>
+    {guildPreferences.map(option=>{
+      const selected = preferences.includes(option);
+      const next:GuildPreference[] = selected ? preferences.filter(key=>key!==option) : [...preferences,option];
+      return <button key={option} class="secondary" aria-pressed={selected}
+        disabled={disabled || !configure || next.length>limit}
+        onClick={()=>configure?.(next,showTitle)}>{selected && '✓ '}{t(preferenceLabels[option])}</button>;
+    })}
+    {regions && <details>
+      <summary>{t('guild.regionalTotals')}</summary>
+      {!regions.length && <p>{t('guild.noCompleted')}</p>}
+      <ul>{regions.map(row=><li key={row.mapId ?? ''}>{t('guild.regionalRow',{
+        city:row.mapNames?.[locale] ?? row.mapId ?? t('guild.unknownCity'),count:row.completed,points:row.points,
+      })}</li>)}</ul>
+    </details>}
+    {canShowTitle && <button class="secondary" disabled={disabled || !configure} aria-pressed={showTitle}
+      onClick={()=>configure?.(preferences,!showTitle)}>
+      {t(showTitle ? 'guild.hideTitle' : 'guild.showTitle')}
+    </button>}
+  </section>;
+}
+
+export function WorldGuild({guild,locale,t,report,reportRegion,configure,disabled}:Props) {
   return <section>
     <h3>{t('guild.progress',{rank:t(ranks[guild.rankAt]),points:guild.points})}</h3>
+    {guildBenefits({guild,locale,t,configure,disabled})}
     {researchNotebook({guild,locale,t,report,disabled})}
     {guild.regions && <details>
       <summary>{t('guild.regionReport')} · {guild.regions.length}</summary>

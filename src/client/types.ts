@@ -1,3 +1,4 @@
+import type {GuildPreference} from './guildPreferences';
 export type SpectatorAction = {turnId:number; actor:string; actorIndex?:number; action:string; presentation?:{sequence:number;actorIndex:number;targetIndex:number;motion:string;hitTimes:number[];outcomes:string[]}};
 export type FieldCombatIndicator = {effect: 'BATTLE_ACTIVE'; labelTranslations: Record<'ko' | 'en', string>; label?: string};
 export type MapChatBattleEvent = {
@@ -241,7 +242,8 @@ export type State = {
     worldInheritance?: {sourceSeasonId:string;preparedAt:number};
     nearbyTracks?: Array<{trackId:string; position:Position; traceKind:"slime"|"grass"|"footprint";
       fixed:boolean; expiresAt:number; freshUntil:number; clearUntil:number; quickCost:number; preciseCost:number;surveyLenses?:Array<{instanceId:string;slotNumber:number}>}>;
-    worldGuild?: {regions?:Array<{mapId:string; mapNames?:Record<'ko'|'en',string>|null; reportedAt:number|null}>; delivery?: {
+    worldGuild?: {benefits?: {limit:number; preferences:GuildPreference[]; canShowTitle:boolean; showTitle:boolean;
+      regions:Array<{mapId:string|null; mapNames?:Record<'ko'|'en',string>|null; completed:number; points:number}>|null}; regions?:Array<{mapId:string; mapNames?:Record<'ko'|'en',string>|null; reportedAt:number|null}>; delivery?: {
       worldId:string; worldSeasonId:string; day:string; active:boolean; opened:boolean; delivered:boolean;
       completedDays:number; weeklyGoal:number; costs:Record<'intact'|'normal',number>;
       choices:Array<{materialId:string; nameTranslations:Record<'ko'|'en',string>; available:Record<'intact'|'normal',number>}>;

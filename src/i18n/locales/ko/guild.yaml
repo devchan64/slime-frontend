@@ -88,3 +88,18 @@ deliveryConfirm: "{name} 원물({quality}) {cost}개를 소모합니다. 금전 
 regionReport: 신규 지역 조사 보고
 regionRule: 이번 시즌에 정밀 추적한 지역을 보고하세요. 캐릭터마다 지역별로 한 번만 공적 1점을 받습니다.
 submitRegion: 조사 제출
+preferences: "선호 의뢰 조건 · {count}/{limit}"
+preferenceHelp: 선택한 조건 중 하나라도 맞는 의뢰는 NPC 목록에 선호 표시가 붙습니다. 다시 누르면 해제됩니다.
+preferReady: 지금 수락·완료 가능
+preferLocal: 현재 도시로 납품
+preferMain: 일반 의뢰
+preferRandom: 무작위 의뢰
+preferSeason: 시즌 의뢰
+preferred: 선호
+regionalTotals: 발급 도시별 길드 의뢰 실적
+regionalRow: "{city} · 완료 {count}건 · 공적 {points}점"
+unknownCity: 발급 도시 미기록
+noCompleted: 이번 시즌에 완료한 길드 의뢰가 없습니다.
+veteranTitle: 길드 베테랑
+showTitle: 캐릭터 정보에 길드 베테랑 칭호 표시
+hideTitle: 캐릭터 정보에서 길드 베테랑 칭호 숨기기

@@ -60,6 +60,7 @@ export function BuildingFacilityNavigation({currentBuildingDefinition,gameSessio
       serviceAvailable:true, serviceContent:<>
         <WorldGuild guild={guild} locale={locale} t={translateBuildingText} report={speciesId=>guildCommand(GAME_API_PATH.researchReport,{speciesId})}
           reportRegion={mapId=>guildCommand(GAME_API_PATH.regionReport,{mapId})}
+          configure={(preferences,showTitle)=>guildCommand(GAME_API_PATH.guildSettings,{preferences,showTitle})}
           disabled={locked}/>
         {guild.delivery && <WorldDelivery board={guild.delivery} disabled={locked} command={guildCommand}/>}
         {!citizen && <p>{translateBuildingText('npc.citizenshiprequired')}</p>}

@@ -139,6 +139,23 @@ test('길드 활동에서 정식 등급, 달성일, 주간 마감과 지급 여�
   guild.regions[0].reportedAt = 1798988300;
   assert.match(regional(), /호수.*보고 완료/);
   assert.doesNotMatch(regional(), /조사 제출/);
+  guild.benefits = {preferences:["local"],limit:3,showTitle:true,canShowTitle:true,regions:[{mapId:"lake",mapNames:{ko:"호수"},completed:2,points:7}]};
+  assert.match(render(), /선호 의뢰 조건.*1\/3.*✓\s+현재 도시.*호수.*완료 2건.*공적 7점.*칭호 숨기기/);
+  const commands = [];
+  const panel = WorldGuild({guild,locale:'ko',t,configure:(...args)=>commands.push(args)});
+  function buttons(node){
+    if (Array.isArray(node)) return node.flatMap(buttons);
+    if (!node?.props) return [];
+    return node.type === 'button' ? [node] : buttons(node.props.children);
+  }
+  const find = label=>buttons(panel).find(button=>text(button).includes(label));
+  find('현재 도시').props.onClick();
+  find('시즌 의뢰').props.onClick();
+  find('칭호 숨기기').props.onClick();
+  assert.deepEqual(commands,[[[],true],[['local','season'],true],[['local'],false]]);
+  guild.benefits.limit = 1;
+  const apprentice = WorldGuild({guild,locale:'ko',t,configure:()=>{}});
+  assert.ok(buttons(apprentice).find(button=>text(button).includes('시즌 의뢰')).props.disabled);
   guild.remainingDays = 1;
   assert.match(render(), /조사가 필요한 날 · 1일/);
   guild.weekEndsAt = null;
@@ -215,4 +232,18 @@ test('시즌 상점은 귀속과 초기화, 구매 후 잔액, 구매 제한 사
   for (const item of [{...coin,used:2},{...outfit,available:false}]) {
     assert.doesNotMatch(render(100,item),/구매 확정/);
   }
+});
+
+test('선호 조건은 수락·완료 대상에만 적용하고 같은 도시와 의뢰 종류를 구분한다', async ()=>{
+  const bundle = await build({entryPoints:['src/client/guildPreferences.ts'],bundle:true,write:false,format:'esm',platform:'node'});
+  const {matchesPreference} = await import('data:text/javascript;base64,'+Buffer.from(bundle.outputFiles[0].text).toString('base64'));
+  const main = {action:'accept',canExecute:false,destination:{cityId:'lake'}};
+  const seasonal = {...main,offerId:'one',type:'season'};
+  assert.equal(matchesPreference(main,'hill',['ready','local']),false);
+  assert.equal(matchesPreference(main,'lake',['local']),true);
+  assert.equal(matchesPreference(main,'hill',['main']),true);
+  assert.equal(matchesPreference(seasonal,'hill',['main','random']),false);
+  assert.equal(matchesPreference(seasonal,'hill',['season']),true);
+  assert.equal(matchesPreference({...main,canExecute:true},'hill',['ready']),true);
+  assert.equal(matchesPreference({...main,action:null},'lake',['local','main']),false);
 });

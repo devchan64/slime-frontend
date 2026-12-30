@@ -1,3 +1,4 @@
+import {matchesPreference} from "../client/guildPreferences";
 import {questRewardKey} from './questReward';
 import {parseTimedEventPage,validateTimedEventAction,type TimedEventPage,type TimedEventEntry, RANDOM_QUEST_TYPE} from '../client/timed-event-validation.mjs';
 import {createPositionIdentity} from '../client/positionIdentity';
@@ -103,6 +104,7 @@ export function NpcDialogue({gameSessionClient,currentNpcIdentifier,currentNpcNa
         <ul class="npc-quest-summary-list">{currentQuestEntries.slice(resolvedQuestPageIndex*NPC_QUEST_PAGE_SIZE,(resolvedQuestPageIndex+1)*NPC_QUEST_PAGE_SIZE).map(currentQuestEntry=>{
           const currentQuestIdentifier='offerId' in currentQuestEntry?currentQuestEntry.offerId:currentQuestEntry.eventId;
           return <li key={currentQuestIdentifier}><button class="secondary" aria-label={currentQuestEntry.title} disabled={dialogueRequestPending} onClick={()=>{clearDeliveryConfirmation();setSelectedQuestIdentifier(currentQuestIdentifier);}}>
+            {matchesPreference(currentQuestEntry,gameSessionClient.state?.map?.id,gameSessionClient.state?.me.worldGuild?.benefits?.preferences) && <span>{translateDialogueText("guild.preferred")}</span>}
             <strong>{currentQuestEntry.title}</strong><span>{translateDialogueText(currentQuestEntry.status===QUEST_STATUS.expired?'timedquests.expired':`npc.${currentQuestEntry.status.toLowerCase()}`)}</span>
           </button></li>;
         })}</ul>

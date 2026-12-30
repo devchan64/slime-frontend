@@ -88,3 +88,18 @@ deliveryConfirm: "Consume {cost} × {name} ({quality}) for merit with no money r
 regionReport: New region surveys
 regionRule: Report regions tracked in detail this season. Each character earns 1 merit per region, once across all seasons.
 submitRegion: Submit survey
+preferences: "Quest preferences · {count}/{limit}"
+preferenceHelp: NPC lists mark quests that match any selected condition. Select again to clear.
+preferReady: Ready to accept or complete
+preferLocal: Deliver in this city
+preferMain: Main quests
+preferRandom: Random quests
+preferSeason: Seasonal quests
+preferred: Preferred
+regionalTotals: Guild quests by issuing city
+regionalRow: "{city} · {count} completed · {points} merit"
+unknownCity: Issuing city not recorded
+noCompleted: No guild quests completed this season.
+veteranTitle: Guild Veteran
+showTitle: Show Guild Veteran on character sheet
+hideTitle: Hide Guild Veteran on character sheet
