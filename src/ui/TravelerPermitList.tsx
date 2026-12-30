@@ -2,23 +2,36 @@ import {BagItemIcon} from './BagItemIcon';
 import {useTranslation} from '../i18n';
 import type {TravelerPermitSummary} from '../client/travelerPermits';
 
-const TRAVELER_PERMIT_STATUS_KEYS = {VALID:'citizenship.valid',EXPIRED:'citizenship.expired',PENDING:'citizenship.pending'} as const;
+const PERMIT_STATUS_DISPLAY = {
+  VALID: {label:'citizenship.valid', order:0, usable:true},
+  PENDING: {label:'citizenship.pending', order:1, usable:false},
+  EXPIRED: {label:'citizenship.expired', order:2, usable:false},
+} as const;
+
 export function TravelerPermitList({currentPermitSummary, currentNickname}: {currentPermitSummary?: TravelerPermitSummary; currentNickname: string}) {
   const {t: translatePermitText, locale: currentDisplayLocale} = useTranslation();
+  // 서버가 판정한 상태를 따르고, 같은 상태의 증서는 받은 순서를 유지한다.
+  const records = [...(currentPermitSummary?.records ?? [])].sort((left,right) =>
+    PERMIT_STATUS_DISPLAY[left.status].order - PERMIT_STATUS_DISPLAY[right.status].order);
+  const validCount = records.filter(record => PERMIT_STATUS_DISPLAY[record.status].usable).length;
   function formatPermitTimestamp(currentTimestampValue: number) {
     return new Date(currentTimestampValue * 1000).toLocaleString(currentDisplayLocale,
       {year:'numeric',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',timeZoneName:'short'});
   }
   return <section aria-label={translatePermitText('citizenship.permitTitle')}>
-    <h3 class="bag-document-heading"><BagItemIcon itemId="traveler-permit" kind="permit"/>{translatePermitText('citizenship.permitTitle')}</h3>
+    <h3 class="bag-document-heading"><BagItemIcon itemId="traveler-permit" kind="permit"/>{translatePermitText('citizenship.permitTitle')}
+      {records.length > 0 && <> · {translatePermitText('citizenship.validCount',{count:validCount})}</>}
+    </h3>
     {currentPermitSummary === undefined ? <p>{translatePermitText('citizenship.permitUnavailable')}</p> : <>
-      {!currentPermitSummary.records.length && <p>{translatePermitText('citizenship.permitEmpty')}</p>}
-      {!!currentPermitSummary.records.length && <p>{translatePermitText('citizenship.checked')}</p>}
-      <ul class="bag-items bag-permits">{currentPermitSummary.records.map(currentPermitRecord => <li key={currentPermitRecord.instanceId}>
+      {!records.length && <p>{translatePermitText('citizenship.permitEmpty')}</p>}
+      {!!records.length && <p>{translatePermitText('citizenship.checked')}</p>}
+      <ul class="bag-items bag-permits">{records.map(currentPermitRecord => <li key={currentPermitRecord.instanceId}>
         <details>
           <summary>
             <strong>{currentPermitRecord.cityName}</strong>
-            <span>{translatePermitText(TRAVELER_PERMIT_STATUS_KEYS[currentPermitRecord.status])}</span>
+            <span class={`citizenship-status is-${currentPermitRecord.status.toLowerCase()}`}>
+              {translatePermitText(PERMIT_STATUS_DISPLAY[currentPermitRecord.status].label)}
+            </span>
             <time dateTime={new Date(currentPermitRecord.expiresAt * 1000).toISOString()}>
               {translatePermitText('citizenship.expires')}: {formatPermitTimestamp(currentPermitRecord.expiresAt)}
             </time>

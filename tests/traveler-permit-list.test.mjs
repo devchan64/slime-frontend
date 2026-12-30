@@ -4,7 +4,7 @@ import {build} from 'esbuild';
 const currentModuleBuild = await build({entryPoints:['src/ui/TravelerPermitList.tsx'],bundle:true,write:false,format:'esm',platform:'node',jsx:'automatic',jsxImportSource:'preact',plugins:[{
   name:'permit-translations',setup(currentBuildContext) {
     currentBuildContext.onResolve({filter:/^\.\.\/i18n$/},()=>({path:'translations',namespace:'permit-test'}));
-    currentBuildContext.onLoad({filter:/.*/,namespace:'permit-test'},()=>({loader:'js',contents:"export const useTranslation=()=>({t:key=>key,locale:'ko'});"}));
+    currentBuildContext.onLoad({filter:/.*/,namespace:'permit-test'},()=>({loader:'js',contents:"export const useTranslation=()=>({t:(key,values)=>values?.count != null ? key+'/'+values.count : key,locale:'ko'});"}));
   }
 }]});
 const {TravelerPermitList} = await import(`data:text/javascript;base64,${Buffer.from(currentModuleBuild.outputFiles[0].text).toString('base64')}`);
@@ -16,6 +16,7 @@ test('정보 미제공과 증서 없음은 서로 다른 안내를 표시한다'
   for (const [currentPermitSummary,currentExpectedMessage] of [[undefined,'citizenship.permitUnavailable'],[{records:[]},'citizenship.permitEmpty']]) {
     const currentTreeNodes = collectPermitTreeNodes(TravelerPermitList({currentPermitSummary,currentNickname:'검수자'}));
     assert.ok(currentTreeNodes.includes(currentExpectedMessage));
+    assert.ok(!currentTreeNodes.some(node=>String(node).startsWith('citizenship.validCount/')));
   }
 });
 test('같은 도시의 개별 증서를 합치지 않고 유효·만료와 기간을 표시하며 사용 버튼을 만들지 않는다',()=>{
@@ -56,4 +57,18 @@ test('기존 증명서와 발급처 이름 추가 응답을 허용하고 비정�
   assert.equal(validate({}).records.length,1);
   assert.equal(validate({issuerName:'동문 경비센터'}).records[0].issuerName,'동문 경비센터');
   for (const extra of [{issuerName:' '},{issuerName:4},{issuerName:null},{unknown:1}]) assert.throws(()=>validate(extra));
+});
+
+test('증서의 서버 판정과 원본 순서를 보존하고 유효한 증서를 먼저 보여준다',()=>{
+  const records=['EXPIRED','VALID','PENDING','VALID'].map((status,index)=>({
+    instanceId:String(index),cityName:'도시'+index,status,issuedAt:100,expiresAt:604900,
+    nameTranslations:{ko:'증명서'},
+  }));
+  const nodes=collectPermitTreeNodes(TravelerPermitList({currentPermitSummary:{records},currentNickname:'검수자'}));
+  assert.ok(nodes.includes('citizenship.validCount/2'));
+  assert.deepEqual(nodes.filter(node=>node?.type==='li').map(node=>node.key),['1','3','2','0']);
+  assert.deepEqual(records.map(record=>record.instanceId),['0','1','2','3']);
+  assert.deepEqual(nodes.filter(node=>node?.type==='span').map(node=>node.props.class),[
+    'citizenship-status is-valid','citizenship-status is-valid','citizenship-status is-pending','citizenship-status is-expired',
+  ]);
 });

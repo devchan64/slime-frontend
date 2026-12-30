@@ -2500,7 +2500,8 @@ label > input:is([type="checkbox"], [type="radio"]) { width: auto; min-height: 0
 .bag-panel .bag-permits > li { padding: 0; }
 .bag-permits summary { cursor: pointer; min-height: 44px; padding: 9px 12px; overflow-wrap: anywhere; }
 .bag-permits summary::marker { color: var(--brand-primary); }
-.bag-permits summary span { float: right; color: var(--bag-gold); font-size: .85rem; }
+.bag-permits summary .citizenship-status { float: right; font-size: .85rem; }
+.bag-permits .citizenship-status.is-pending { color: var(--bag-gold); }
 .bag-permits time { display: block; color: #bdd6d9; font-size: .85rem; margin-top: 3px; }
 .bag-permits details[open] summary { border-bottom: 1px solid var(--border); }
 .bag-permits details p { margin-inline: 12px; overflow-wrap: anywhere; }
