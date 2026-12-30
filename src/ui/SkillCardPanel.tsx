@@ -132,10 +132,11 @@ export function SkillCardPanel({gameSessionClient,currentFacilityIdentifier,acti
     {card.learned ? <p>{translateCardText('cards.learned')}</p> : <>
      <p>{translateCardText('cards.requirement',{required:card.literacyRequired,current:literacy})}</p>
      <b class={missing>0?'shop-warning':'shop-ready'}>
-      {missing>0 ? translateCardText('cards.storeOnly',{count:missing}) : translateCardText('cards.ready')}
+      {missing>0 ? translateCardText('cards.storeOnly',{count:missing})
+       : translateCardText(card.owned ? 'cards.ready' : 'cards.literacyMet')}
      </b>
      {card.owned ? <p>{translateCardText('cards.owned')}</p> : <>
-      <p>{balance<0 ? translateCardText('cards.shortfall',{coins:availableCoins,count:-balance})
+      <p class={balance<0 ? 'shop-warning' : undefined}>{balance<0 ? translateCardText('cards.shortfall',{coins:availableCoins,count:-balance})
        : translateCardText('cards.balance',{coins:availableCoins,balance})}</p>
       <button disabled={currentActionsDisabled||balance<0}
        onClick={()=>void executeCurrentCardRequest(prepareSkillCardPurchase(currentFacilityIdentifier,card))}>

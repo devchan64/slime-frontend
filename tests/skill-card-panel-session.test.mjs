@@ -175,7 +175,8 @@ test('서점은 문해 부족 시 보관 구매를 허용하고 잔액 부족 �
   assert.equal(findPanelButton(render(),'cards.buy').props.disabled,false);
   client.state.me.skills.literacy = 3;
   client.state.me.coins = 99;
-  assert.ok(labels(render()).includes('cards.ready'));
+  assert.ok(labels(render()).includes('cards.literacyMet'));
+  assert.ok(!labels(render()).includes('cards.ready'));
   assert.ok(labels(render()).includes('cards.shortfall'));
   assert.equal(findPanelButton(render(),'cards.buy').props.disabled,true);
   assert.equal(requests.length,0);

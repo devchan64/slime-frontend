@@ -2674,6 +2674,20 @@ label > input:is([type="checkbox"], [type="radio"]) { width: auto; min-height: 0
 .account-storage .skill-confirm button { margin: 0; min-height: 44px; }
 .account-storage .stored-skill button[aria-expanded="true"] { display: none; }
 
+.bag-panel .card-inventory-tools + .bag-items:has(.shop-skill) { margin-top: 10px; }
+.bag-panel .bag-items > li.shop-skill {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px 12px; align-items: center;
+}
+.bag-panel .shop-skill > strong { grid-column: 1 / -1; }
+.bag-panel .shop-skill > p { margin: 0; overflow-wrap: anywhere; }
+.bag-panel .shop-skill > b { text-align: end; max-width: 14em; }
+.bag-panel .shop-skill > p:last-child { grid-column: 1 / -1; color: var(--muted); }
+.bag-panel .bag-items > li.shop-skill > button { min-height: 44px; margin: 0; }
+@media (max-width: 440px) {
+  .bag-panel .bag-items > li.shop-skill { grid-template-columns: minmax(0, 1fr); }
+  .bag-panel .shop-skill > b { text-align: start; max-width: none; }
+}
 .bag-panel .shop-skill .shop-warning { color: #ffcf91; }
 .bag-panel .shop-skill .shop-ready { color: #85efd4; }
 .bag-panel .shop-skill > b { font-size: .9rem; line-height: 1.5; }

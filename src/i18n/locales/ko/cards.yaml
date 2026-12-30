@@ -29,6 +29,7 @@ traceConfirm: "{name} 1개를 사용해 문해 조건 없이 해당 기술을 1�
 tab: "스킬카드"
 count: "보유 카드 {count}장"
 find: "서점에서 구매하거나 의뢰 보상으로 받은 카드를 여기서 사용할 수 있어요."
+literacyMet: 문해 조건 충족
 ready: 지금 습득 가능
 missing: "문해 {count}레벨 부족"
 preview: "{player} · 습득 Lv. {level} · 카드 1장 소모"
