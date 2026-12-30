@@ -471,6 +471,7 @@ residualReaction: "Nothing more is coming through the blocked passage. It is unc
 rescuePathPebbles: "The guards are blocking the way, but this person is asking for help. The path lies where the pebbles stay on the ground."
 centralLinkGap: "There is a gap between the lines that seemed to touch. Start by following the line at your feet."
 stablePathToCenter: "The floor continues toward the center beyond the severed links."
+confirmSideStep: "Check your footing after crossing to the side"
 workRosterFinding: "Jeff will check again this evening. The work roster lists only the tasks each person agreed to take on."
 sharedStairFinding: "Workers carrying goods up and those returning after delivery share the same stairs. Both edges of the third step are worn down."
 attendanceConsentFinding: "The signatures confirm attendance today. Each worker still needs to be asked whether they want to return tomorrow."
