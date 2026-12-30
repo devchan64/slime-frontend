@@ -1,3 +1,4 @@
+import {hasLocalCitizenship} from '../client/citizenship-summary-validation.mjs';
 import {validateFacilityTradeResponse} from '../client/facility-trade-validation.mjs';
 import {guildFacilityPaths} from '../client/facility-trade-paths.mjs';
 import {captureFacilitySessionContext,matchesFacilitySessionContext} from '../client/facilitySessionContext';
@@ -77,16 +78,21 @@ export function CitizenshipPricePanel({gameSessionClient,currentFacilityIdentifi
     }finally{pendingRequestReference.current=false;if(citizenshipSessionMatches())setCurrentRequestPending(false);}
   }
   useEffect(()=>{activePanelReference.current=true;return()=>{activePanelReference.current=false;};},[]);
+  const state = gameSessionClient.state;
+  // 발급 응답이 유실된 경우에는 기존 요청 ID로 결과를 먼저 확인한다.
+  const alreadyIssued = !currentPurchaseUncertain && !currentRequestPending && state &&
+    hasLocalCitizenship(state.me.citizenshipSummary, state.map.id, state.serverTime);
   const initialEmbeddedRequest=useRef(false);
   useEffect(()=>{
-    if(!embeddedPanelEnabled||actionsAreDisabled||initialEmbeddedRequest.current)return;
+    if(alreadyIssued||!embeddedPanelEnabled||actionsAreDisabled||initialEmbeddedRequest.current)return;
     initialEmbeddedRequest.current=true;void requestCitizenshipPrice();
-  },[embeddedPanelEnabled,actionsAreDisabled]);
+  },[embeddedPanelEnabled,actionsAreDisabled,alreadyIssued]);
   useEffect(()=>{
     if(!currentPriceQuote)return;
     const currentRefreshTimer=window.setInterval(()=>setCurrentRemainingSeconds(Math.max(0,Math.ceil((currentPriceQuote.deadline-performance.now())/1000))),CITIZENSHIP_PRICE_TICK_MS);
     return()=>window.clearInterval(currentRefreshTimer);
   },[currentPriceQuote]);
+  if (alreadyIssued) return <p role="status">{translateCitizenshipText('guild.citizenshipActive')}</p>;
   const quoteVersionChanged = currentPriceQuote && !currentPurchaseUncertain
     && currentPriceQuote.playerVersion !== gameSessionClient.state?.me.version;
   return <section class="guild-trade-panel">

@@ -14,6 +14,7 @@ pending: 거래 정보를 확인하고 있습니다.
 inventoryChanged: 보유 재료가 변경되었습니다. 재료 목록을 다시 조회하세요.
 saleRefreshFailed: 판매가 확정되었습니다. 재료 목록을 다시 열거나 새로고침하여 잔고와 수량을 확인하세요.
 sold: 판매가 완료되었습니다.
+citizenshipActive: 이 도시의 시민권이 유효합니다. 추가 발급은 필요하지 않습니다.
 citizenshipPrice: 시민권 가격 조회
 citizenshipQuote: '현재 시민권 가격 {price} P · 견적 유효 {seconds}초'
 citizenshipQuoteChanged: 플레이어 상태가 바뀌었거나 견적이 만료되었습니다. 가격을 다시 조회하세요.

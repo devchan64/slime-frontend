@@ -105,18 +105,21 @@ export function routeLines(nodes:WorldMapNode[], exits:Exit[], origin:string, ta
 }
 
 type Props = {
-  routes:ReturnType<typeof useWorldRoutes>; nodes:WorldMapNode[]; exits:Exit[];
+  routes:ReturnType<typeof useWorldRoutes>; nodes:WorldMapNode[]; regionLabel:(node:WorldMapNode)=>string; exits:Exit[];
   disabled?:boolean; start:(exit:Exit,steps:Position[])=>void;
 };
 
-export function WorldRouteComparison({routes,nodes,exits,disabled,start}:Props) {
-  const {t,locale}=useTranslation();
+export function WorldRouteComparison({routes,nodes,regionLabel,exits,disabled,start}:Props) {
+  const {t}=useTranslation();
   const {quote,failed,retry,current}=routes;
   if(failed || quote?.options.length===0) return <p role="status">
     {t('journal.destinationUnavailable')} <button class="secondary" onClick={retry}>{t('app.routeRetry')}</button>
   </p>;
   if(!quote || !current()) return <p role="status">{t('app.routeCalculating')}</p>;
-  const name=(id:string)=>nodes.find(node=>node.id===id)?.nameTranslations[locale]??id;
+  const name = (id:string) => {
+    const node = nodes.find(candidate => candidate.id === id);
+    return node ? regionLabel(node) : id;
+  };
   const describe=(route:Route, safe:boolean)=>{
     const exit=exits.find(gate=>gate.id===route.firstExit);
     return <div>

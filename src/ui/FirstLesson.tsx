@@ -7,7 +7,7 @@ export const FIRST_LESSON_SERVICE = 'firstLesson';
 const LESSON_FACILITY = 'iseulon-bookshop';
 const LESSON_PATH = `/v1/game/bookshops/${LESSON_FACILITY}/first-lesson`;
 
-export function offersFirstLesson(client:Client, facility:string|null) {
+export function offersFirstLesson(client:Pick<Client, 'state'>, facility:string|null) {
   const me = client.state?.me;
   return facility===LESSON_FACILITY && me?.openWorldOnly===true && hasOpenWorldService(me);
 }

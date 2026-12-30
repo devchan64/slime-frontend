@@ -12,6 +12,26 @@ for(const currentPanelName of ['CitizenshipPricePanel','GuildRecruitmentPanel','
   currentBuildContext.onLoad({filter:/.*/,namespace:'facility-context-test'},currentImportValue=>({loader:'js',contents:currentImportValue.path==='preact/hooks'?`export const useState=value=>[value,()=>{}];export const useRef=value=>({current:value});export const useEffect=callback=>globalThis.facilityContextEffects.push(callback);`:`export const useTranslation=()=>({t:key=>key,locale:'ko'});`}));
  }}]});
  const currentPanelModule=await import(`data:text/javascript;base64,${Buffer.from(currentBuildResult.outputFiles[0].text).toString('base64')}`);
+ if (currentPanelName === 'CitizenshipPricePanel') {
+  test('유효한 현지 시민권이 있으면 가격 요청과 중복 발급 버튼을 제공하지 않는다', () => {
+   const previous = globalThis.facilityContextEffects;
+   globalThis.facilityContextEffects = [];
+   try {
+    const record = {cityId:'city', startsAt:10, expiresAt:20, status:'VALID'};
+    const state = {serverTime:15, generation:1, epoch:1, location:{id:'one'}, map:{id:'city'},
+      me:{id:'hero', mode:'FIELD', position:{column:1,row:2}, citizenshipSummary:{records:[record]}}};
+    let calls = 0;
+    const client = {state, request:async()=>{calls++;}};
+    const panel = currentPanelModule.CitizenshipPricePanel({gameSessionClient:client,
+      currentFacilityIdentifier:'city-guild', embeddedPanelEnabled:true});
+    const cleanup = globalThis.facilityContextEffects.map(effect=>effect());
+    assert.equal(panel.props.children, 'guild.citizenshipActive');
+    assert.equal(findFacilityButton(panel), null);
+    assert.equal(calls, 0);
+    cleanup.forEach(dispose=>dispose?.());
+   } finally { globalThis.facilityContextEffects = previous; }
+  });
+ }
  test(currentPanelName+'는 같은 맵·좌표의 다른 채널에서 이전 화면 요청을 차단한다',async()=>{
   const currentMutationKinds=['unchanged','epoch','location'];
   currentMutationKinds.push('encounter');

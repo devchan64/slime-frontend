@@ -7,7 +7,7 @@ import baseThumbnailUrls from '../../../slime-assets/assets/ui/world-map/thumbna
 import {MapKindIcon} from './MapKindIcon';
 import {fieldOverview} from './fieldStoryArt';
 import {noticeText,type Notice} from '../client/notice';
-import {findWorldMapRoute,parseWorldMapCatalog,type WorldMapNode} from '../client/worldMap';
+import {needsMapKind,findWorldMapRoute,parseWorldMapCatalog,type WorldMapNode} from '../client/worldMap';
 
 const registeredThumbnailUrls: Record<string,string> = {
   ...baseThumbnailUrls,
@@ -49,6 +49,13 @@ export function WorldMapPanel({gameSessionClient,currentMapIdentifier,initialSel
     }).catch(currentRequestError=>{if(worldRequestActive)setWorldRequestNotice(currentRequestError as Error);});
     return ()=>{worldRequestActive=false;};
   },[gameSessionClient,worldRequestAttempt]);
+  function regionLabel(node: WorldMapNode) {
+    const name = node.nameTranslations[currentWorldLocale];
+    if (!needsMapKind(worldMapNodes, node, currentWorldLocale)) return name;
+    const kind = node.safeTown ? translateWorldText('app.mapTown') : translateWorldText('app.mapField');
+    return `${name} (${kind})`;
+  }
+
   const minimumMapColumn=Math.min(...worldMapNodes.map(currentWorldNode=>currentWorldNode.column));
   const minimumMapRow=Math.min(...worldMapNodes.map(currentWorldNode=>currentWorldNode.row));
   const worldCanvasWidth=(Math.max(...worldMapNodes.map(currentWorldNode=>currentWorldNode.column))-minimumMapColumn+1)*WORLD_MAP_CELL_WIDTH;
@@ -63,14 +70,14 @@ export function WorldMapPanel({gameSessionClient,currentMapIdentifier,initialSel
   const route=lines[0] ?? [];
   const nextStops=new Set(lines.filter(line=>line.length>1).map(line=>line[0].id));
   const routeCityNames=route.filter(currentWorldNode=>currentWorldNode.safeTown)
-    .map(currentWorldNode=>currentWorldNode.nameTranslations[currentWorldLocale]);
+    .map(regionLabel);
   const nextStop = route[0];
   const hasIntermediateStop = route.length > 1;
   const nextExit = nextStop && fieldConnections.find(exit => exit.target === nextStop.id);
   const exitButton=useRef<HTMLButtonElement>(null);
   const showExitButton = !destination && nextExit && onSelectExit && <button ref={exitButton} class="secondary compact"
     onClick={() => onSelectExit(nextExit, route.map(node => node.id))}>
-    {translateWorldText('app.worldMapSelectExit', {place:nextStop.nameTranslations[currentWorldLocale]})}
+    {translateWorldText('app.worldMapSelectExit', {place:regionLabel(nextStop)})}
   </button>;
   const pendingExitFocus=useRef(focusInitialExit);
   // 최초 경로를 불러온 뒤 한 번만 이동한다. 직접 지도를 탐색하면 초점을 유지한다.
@@ -163,7 +170,7 @@ export function WorldMapPanel({gameSessionClient,currentMapIdentifier,initialSel
     {destination && onDestinationChange && <div class="world-map-next-action">
       {destination.mapId && <>
         <button class="secondary" disabled={!savedNode} onClick={()=>selectWorldMapRegion(destination.mapId!)}>
-          {translateWorldText('app.worldMapDestination')} · {savedNode?.nameTranslations[currentWorldLocale] ?? translateWorldText('journal.destinationUnavailable')}
+          {translateWorldText('app.worldMapDestination')} · {savedNode ? regionLabel(savedNode) : translateWorldText('journal.destinationUnavailable')}
         </button>
         <button class="secondary" disabled={destinationDisabled} onClick={()=>onDestinationChange(null,destination.revision)}>
           {translateWorldText('app.clearDestination')}
@@ -171,7 +178,7 @@ export function WorldMapPanel({gameSessionClient,currentMapIdentifier,initialSel
       </>}
       {selectedWorldNode && selectedMapIdentifier!==currentMapIdentifier && selectedMapIdentifier!==destination.mapId &&
         <button disabled={destinationDisabled||!nextStop} onClick={()=>onDestinationChange(selectedMapIdentifier,destination.revision)}>
-          {translateWorldText(destination.mapId?'app.replaceDestination':'app.setDestination')} · {selectedWorldNode.nameTranslations[currentWorldLocale]}
+          {translateWorldText(destination.mapId?'app.replaceDestination':'app.setDestination')} · {regionLabel(selectedWorldNode)}
         </button>}
     </div>}
     <div class="world-map-legend"><span><MapKindIcon targetMapSafeTown={true}/>{translateWorldText('app.mapTown')}</span><span><MapKindIcon targetMapSafeTown={false}/>{translateWorldText('app.mapField')}</span></div>
@@ -197,23 +204,23 @@ export function WorldMapPanel({gameSessionClient,currentMapIdentifier,initialSel
       </div>
       {worldMapNodes.length>0&&!selectedWorldNode&&<p role="status">{translateWorldText('journal.destinationUnavailable')}</p>}
       {destination && selectedWorldNode && selectedMapIdentifier!==currentMapIdentifier && onWalkRoute &&
-        <WorldRouteComparison routes={routes.quote && !lines.length ? {...routes,failed:true} : routes} nodes={worldMapNodes} exits={fieldConnections}
+        <WorldRouteComparison regionLabel={regionLabel} routes={routes.quote && !lines.length ? {...routes,failed:true} : routes} nodes={worldMapNodes} exits={fieldConnections}
           disabled={destinationDisabled} start={onWalkRoute}/>}
       {selectedWorldNode && <div class="world-map-detail" aria-live="polite">
         <div class="world-map-detail-heading">
           <img class="world-map-detail-thumbnail" src={registeredThumbnailUrls[selectedWorldNode.thumbnailId!]} alt="" width="48" height="48"/>
-          <div><h3>{(destination ? destination.mapId===selectedMapIdentifier : nextStop) && translateWorldText('app.worldMapDestination')+' · '}{selectedWorldNode.nameTranslations[currentWorldLocale]}</h3><small>{translateWorldText('app.worldMapTravelHint')}</small></div>
+          <div><h3>{(destination ? destination.mapId===selectedMapIdentifier : nextStop) && translateWorldText('app.worldMapDestination')+' · '}{regionLabel(selectedWorldNode)}</h3><small>{translateWorldText('app.worldMapTravelHint')}</small></div>
           {!hasIntermediateStop && showExitButton}
         </div>
         {!destination && hasIntermediateStop && <div class="world-map-next-action">
-          <strong>{translateWorldText('app.worldMapNext')} · {nextStop.nameTranslations[currentWorldLocale]}</strong>
+          <strong>{translateWorldText('app.worldMapNext')} · {regionLabel(nextStop)}</strong>
           {showExitButton}
         </div>}
       {!destination && hasIntermediateStop && <p aria-live="polite"><strong>{translateWorldText('app.worldMapRoute', {count: route.length})}</strong>{' '}
-        {route.map(node=>node.nameTranslations[currentWorldLocale]).join(' → ')}</p>}
+        {route.map(node=>regionLabel(node)).join(' → ')}</p>}
       {!destination&&routeCityNames.length>0&&<p>{translateWorldText('app.worldMapCityEntryRequirement', {cities:routeCityNames.join(', ')})}</p>}
 
-        <p>{translateWorldText('app.worldMapConnections')}</p><div class="world-map-connections">{selectedWorldNode.connections.map(currentMapLink=>{const targetWorldNode=worldMapNodes.find(currentWorldNode=>currentWorldNode.id===currentMapLink.target)!;return <button class="secondary" key={currentMapLink.target} onClick={()=>selectWorldMapRegion(currentMapLink.target)}><MapKindIcon targetMapSafeTown={targetWorldNode.safeTown}/>{targetWorldNode.nameTranslations[currentWorldLocale]}</button>;})}</div></div>}
+        <p>{translateWorldText('app.worldMapConnections')}</p><div class="world-map-connections">{selectedWorldNode.connections.map(currentMapLink=>{const targetWorldNode=worldMapNodes.find(currentWorldNode=>currentWorldNode.id===currentMapLink.target)!;return <button class="secondary" key={currentMapLink.target} onClick={()=>selectWorldMapRegion(currentMapLink.target)}><MapKindIcon targetMapSafeTown={targetWorldNode.safeTown}/>{regionLabel(targetWorldNode)}</button>;})}</div></div>}
     </>}
   </section>;
 }

@@ -37,9 +37,10 @@ test('지도 열람은 이동하지 않고 선택한 경로의 첫 구간만 넘
   useWorldRoutes(client,'field','town');
   globalThis.routeEffect();
   await Promise.resolve();
-  const props={routes:useWorldRoutes(client,'field','town'), nodes:[],exits:[exit],start:(...args)=>calls.push(args)};
+  const props={routes:useWorldRoutes(client,'field','town'), nodes:[{id:'town'}],regionLabel:()=> '별우물 (마을필드)',exits:[exit],start:(...args)=>calls.push(args)};
   const panel=WorldRouteComparison(props);
   assert.equal(calls.length,0);
+  assert.ok(JSON.stringify(panel).includes('별우물 (마을필드)'));
   assert.match(JSON.stringify(panel),/최대 74 FP.*최대 80 FP.*보호 밖/);
   buttons(panel)[1].onClick();
   assert.deepEqual(calls,[[exit,economy.firstWalk]]);

@@ -1,0 +1,26 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {build} from 'esbuild';
+
+const result = await build({
+  entryPoints: ['src/ui/CityFacilityGuide.tsx'], bundle: true, write: false,
+  platform: 'node', format: 'esm', jsx: 'automatic', jsxImportSource: 'preact',
+  plugins: [{name: 'translations', setup(builder) {
+    builder.onResolve({filter: /^\.\.\/i18n$/}, () => ({path: 'i18n', namespace: 'stub'}));
+    builder.onLoad({filter: /.*/, namespace: 'stub'}, () => ({
+      contents: 'export const useTranslation=()=>({locale:"ko",t:key=>key});',
+    }));
+  }}],
+});
+const {guideActivities} = await import('data:text/javascript;base64,' + Buffer.from(result.outputFiles[0].contents).toString('base64'));
+
+test('도시 시설 안내는 실제 출입구에서 제공하는 문해 수업과 길드 활동만 표시한다', () => {
+  const state = {me: {openWorldOnly:true, playMode:'WORLD_STORY', worldSeries:{serviceStatus:'OPEN'}, worldGuild:{}}};
+  const shop = {facilityKind:'bookshop', facilityId:'iseulon-bookshop'};
+  const guild = {facilityKind:'guild', facilityId:'iseulon-guild'};
+  assert.deepEqual(guideActivities(state, shop), ['cards.firstLesson']);
+  assert.deepEqual(guideActivities(state, {...shop, facilityId:'other'}), []);
+  assert.deepEqual(guideActivities(state, guild), ['guild.activity']);
+  assert.deepEqual(guideActivities({me:{}}, guild), []);
+  assert.deepEqual(guideActivities({me:{}}, shop), []);
+});
