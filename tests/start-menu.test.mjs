@@ -323,18 +323,24 @@ test('시즌 상점은 거절·응답 유실·구매 후 조회 실패를 구분
         nextHookValue => {shopHookValues[currentHookIndex] = nextHookValue;}];
     };
     const submittedRequestIds = [];
-    const selectedCoinOffer = {costumeId:null,price:20,version:1};
+    const selectedCoinOffer = {costumeId:null,price:20,quantity:10,version:1};
     const gameSessionClient = {
       state:{generation:1,me:{id:'world',openWorldOnly:true}},
       async request(requestedGamePath,submittedShopOrder) {
         if (submittedShopOrder) {
           submittedRequestIds.push(submittedShopOrder.requestId);
           if (expectedShopNotice==='player.shopRejected') throw new ApiError('STATE_CHANGED','changed',409);
-          if (expectedShopNotice==='player.shopError') throw new Error('응답 유실');
-          return {balance:80};
+          const receipt = {...submittedShopOrder,...selectedCoinOffer,balance:80};
+          if (expectedShopNotice==='player.shopError') {
+            if (submittedRequestIds.length===1) throw new Error('응답 유실');
+            if (submittedRequestIds.length===2) return {...receipt,requestId:'other'};
+            if (submittedRequestIds.length===3) return {...receipt,balance:60};
+          }
+          return receipt;
         }
         if (requestedGamePath==='/v1/game/state') throw new Error('상태 조회 실패');
-        return {characterId:'world',balance:100,offers:[selectedCoinOffer]};
+        if (requestedGamePath==='/v1/world/season-points') return {balance:100,awards:[]};
+        return {worldId:'sample',seasonId:'first',characterId:'world',balance:100,offers:[selectedCoinOffer]};
       },
     };
     const renderSeasonShop = () => {
@@ -345,15 +351,27 @@ test('시즌 상점은 거절·응답 유실·구매 후 조회 실패를 구분
     const waitForResponse = () => new Promise(resolveShopRequest=>setImmediate(resolveShopRequest));
     buttons(renderSeasonShop())[1].onClick();
     await waitForResponse();
+    buttons(renderSeasonShop())[0].onClick();
+    await waitForResponse();
+    assert.equal(buttons(renderSeasonShop())[0]['aria-expanded'],true);
     currentOfferPanel().props.choose(selectedCoinOffer);
     currentOfferPanel().props.buy();
     await waitForResponse();
     assert.ok(JSON.stringify(renderSeasonShop()).includes(expectedShopNotice));
     assert.equal(submittedRequestIds.length,1);
+    assert.equal(buttons(renderSeasonShop())[0]['aria-expanded'],false);
     if (expectedShopNotice==='player.shopError') {
       currentOfferPanel().props.buy();
       await waitForResponse();
-      assert.deepEqual(submittedRequestIds,[submittedRequestIds[0],submittedRequestIds[0]]);
+      assert.ok(JSON.stringify(renderSeasonShop()).includes('player.shopError'));
+      currentOfferPanel().props.buy();
+      await waitForResponse();
+      assert.ok(JSON.stringify(renderSeasonShop()).includes('player.shopError'));
+      currentOfferPanel().props.buy();
+      await waitForResponse();
+      assert.deepEqual(submittedRequestIds,Array(4).fill(submittedRequestIds[0]));
+      assert.ok(JSON.stringify(renderSeasonShop()).includes('player.shopPurchased'));
+      assert.equal(currentOfferPanel(),undefined);
     } else {
       assert.equal(currentOfferPanel(),undefined);
       buttons(renderSeasonShop())[1].onClick();

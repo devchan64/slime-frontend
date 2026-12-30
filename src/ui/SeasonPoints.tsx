@@ -14,13 +14,26 @@ const SHOP_REQUEST_NOTICE = {
   purchased:'player.shopPurchased',
 } as const;
 
+type SeasonShopChoice = {offer:Offer;requestId:string};
+
+function matchesSeasonShopReceipt(receipt:unknown, shop:Shop, choice:SeasonShopChoice) {
+  if (!receipt || typeof receipt !== 'object') return false;
+  const result = receipt as Record<string,unknown>;
+  const {offer,requestId} = choice;
+  return result.requestId===requestId && result.characterId===shop.characterId &&
+    result.worldId===shop.worldId && result.seasonId===shop.seasonId &&
+    result.costumeId===offer.costumeId && result.version===offer.version &&
+    result.quantity===offer.quantity && result.price===offer.price &&
+    result.balance===shop.balance-offer.price;
+}
+
 export function SeasonPoints({client,disabled}:{client:Client;disabled:boolean}) {
   const {locale,t} = useTranslation();
   const [history,setHistory] = useState<History>();
   const [pending,setPending] = useState(false);
   const [failed,setFailed] = useState(false);
   const [shop,setShop] = useState<Shop>();
-  const [choice,setChoice] = useState<{offer:Offer;requestId:string}>();
+  const [choice,setChoice] = useState<SeasonShopChoice>();
   const [shopRequestNotice,setShopRequestNotice] = useState<typeof SHOP_REQUEST_NOTICE[keyof typeof SHOP_REQUEST_NOTICE]>();
   const state = client.state;
   const eligible = state?.me.openWorldOnly && !state.me.worldInheritance;
@@ -42,14 +55,19 @@ export function SeasonPoints({client,disabled}:{client:Client;disabled:boolean})
       if (purchase && shop && choice) {
         const {worldId,seasonId,characterId,expectedVersion,balance} = shop;
         const {costumeId,price,version} = choice.offer;
-        await client.request(GAME_API_PATH.seasonShop,{worldId,seasonId,characterId,expectedVersion,balance,
+        // 응답이 유실돼도 결제가 반영될 수 있어 이전 명세서는 다시 사용하지 않는다.
+        setHistory(undefined);
+        const receipt:unknown = await client.request(GAME_API_PATH.seasonShop,{worldId,seasonId,characterId,expectedVersion,balance,
           costumeId,price,productVersion:version,requestId:choice.requestId});
         if (!current()) return;
+        if (!matchesSeasonShopReceipt(receipt,shop,choice)) {
+          setShopRequestNotice(SHOP_REQUEST_NOTICE.uncertain);
+          return;
+        }
         // 영수증을 받으면 이후 상태 조회가 실패해도 같은 상품의 결제를 다시 안내하지 않는다.
         purchaseReceiptReceived=true;
         setChoice(undefined);
         setShop(undefined);
-        setHistory(undefined);
         const latest = await client.request(GAME_STATE_PATH);
         if (!current() || latest.me.id!==characterId || latest.generation!==state.generation) return;
         client.accept(latest);
@@ -65,7 +83,6 @@ export function SeasonPoints({client,disabled}:{client:Client;disabled:boolean})
       } else if (purchase && !isCommandOutcomeUncertain(shopRequestError)) {
         setChoice(undefined);
         setShop(undefined);
-        setHistory(undefined);
         setShopRequestNotice(SHOP_REQUEST_NOTICE.rejected);
       } else {
         setShopRequestNotice(purchase ? SHOP_REQUEST_NOTICE.uncertain : SHOP_REQUEST_NOTICE.unavailable);
