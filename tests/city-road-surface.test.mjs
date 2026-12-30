@@ -38,7 +38,9 @@ test('도시·야외·전장과 신규 맵은 엔진의 단차·모서리·그�
  for(const [parameter,expected] of Object.entries(DEFAULT_TERRAIN_RELIEF)){
   assert.equal(sharedRelief[parameter],expected,parameter);
  }
- assert.equal(sharedRelief.edgeMaterials.moss,TERRAIN_EDGE_PROFILES.grass);
+ for(const material of ['moss','dew','reed-bed','upland-rock-grass']){
+  assert.equal(sharedRelief.edgeMaterials[material],TERRAIN_EDGE_PROFILES.grass,material);
+ }
  assert.equal(sharedRelief.edgeMaterials.paving,TERRAIN_EDGE_PROFILES.stone);
  assert.equal(sharedRelief.defaultEdge,TERRAIN_EDGE_PROFILES.earth);
 });

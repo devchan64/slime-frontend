@@ -14,7 +14,8 @@ const {grass:grassEdge, stone:stoneEdge} = TERRAIN_EDGE_PROFILES;
 export const GAME_TERRAIN_RELIEF = Object.freeze({
   ...DEFAULT_TERRAIN_RELIEF,
   edgeMaterials: Object.freeze({
-    grass:grassEdge, flowers:grassEdge, moss:grassEdge, 'wind-swept-grass':grassEdge,
+    grass:grassEdge, dew:grassEdge, flowers:grassEdge, moss:grassEdge, 'reed-bed':grassEdge,
+    'wind-swept-grass':grassEdge, 'upland-rock-grass':grassEdge,
     'upland-grass-earth':grassEdge, 'leaf-litter':grassEdge, 'golden-grain-field':grassEdge,
     stone:stoneEdge, paving:stoneEdge, wall:stoneEdge, boulder:stoneEdge,
     'stone-road':stoneEdge, 'fractured-bedrock':stoneEdge, 'angular-quarry-scree':stoneEdge,
