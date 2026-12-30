@@ -3,7 +3,7 @@ import {AUTH_CALLBACK} from './authRoute';
 import {REQUEST_TIMEOUT_NOTICE, isValidPlayerSession, matchesSelectedPlayerSession, requiresSessionLoginForCode} from './player-session-contract.mjs';
 import {ConnectionRecoveryTrace, CONNECTION_RECOVERY_STAGE} from './connectionRecovery';
 import {chatSessionKey} from './chatSession';
-import {GAME_API_PATH, GAME_ERROR_CODE, PLAYER_GAME_MODE} from './gameContract';
+import {ACTIVE_BATTLE_STATUS, BATTLE_ACTION_TYPE, GAME_API_PATH, GAME_ERROR_CODE, PLAYER_GAME_MODE} from './gameContract';
 import {PARCEL_NOTICE_PATH} from './parcel-notice.mjs';
 import {ENTER_WORLD_PATH, FIELD_MODE, GAME_STATE_PATH, STALE_STATE, START_FIELD_REST, STOP_FIELD_REST, STORY_COMMAND_PATH, VERSION_CONFLICT} from './travelContract';
 import {STORY_CHARACTER_TARGET_KEY} from './storyCharacterContract';
@@ -28,6 +28,24 @@ const selectionChanged = {
   ko: '플레이어 상태가 바뀌었습니다. 현재 화면을 확인하고 다시 선택하세요.',
   en: 'Your player state changed. Check the current screen and select again.',
 };
+
+function rejectedAutoStop(path: string, body: Record<string, unknown>, error: ApiError) {
+  const action = body.action as {type?: string; enabled?: boolean} | undefined;
+  return path === GAME_API_PATH.battleCommands && action?.type === BATTLE_ACTION_TYPE.autoPlay &&
+    action.enabled === false && error.status === 409 && error.code === STALE_STATE;
+}
+
+function autoStopNotice(error: ApiError, state: State, battleId: unknown) {
+  const battle = state.battle;
+  const hero = battle?.units.find(unit => unit.id === state.me.id);
+  const messages = !battle || battle.id !== battleId || battle.status !== ACTIVE_BATTLE_STATUS
+    ? {ko:'이전 전투가 끝나거나 바뀌었습니다. 현재 화면을 확인하세요.', en:'The battle ended or changed. Check the current screen.'}
+    : !hero ? selectionChanged
+    : hero.automaticPlay
+      ? {ko:'조회 시 자동 전투가 켜져 있었습니다. 같은 전투에서 여전히 켜져 있으면 다시 꺼 주세요.', en:'Auto battle was on at refresh. If it is still on in the same battle, turn it off again.'}
+      : {ko:'자동 전투가 이미 꺼져 있습니다.', en:'Auto battle is already off.'};
+  return new ApiError(error.code, messages[getLocale()], error.status, messages);
+}
 
 const BATTLE_PATH_SEGMENT = '/battle/';
 const STORY_COMPLETION = {op:'complete', status:'WAIT_EVENT', action:'CONFIRM'} as const;
@@ -178,7 +196,7 @@ export class Client {
   onChatStatus: (ready: boolean) => void = () => {};
   onState: (state: State) => void = () => {};
   onStatus: (ready: boolean, message: Notice, requiresSessionLogin?: boolean) => void = () => {};
-  async request(path: string, body?: unknown, currentRequestMethod?: "GET" | "POST" | "PUT", accessToken=this.tokens?.access_token): Promise<any> {
+  async request(path: string, body?: unknown, currentRequestMethod?: "GET" | "POST" | "PUT", accessToken=this.tokens?.access_token, {retryProxy = true} = {}): Promise<any> {
     const sessionRevision=this.sessionRevision;
     const controller = new AbortController();
     // UI 정리보다 로그아웃이 먼저 시작될 수 있다. 이전 세션의 알림만 취소하고 명령은 유지한다.
@@ -221,7 +239,7 @@ export class Client {
           break;
         } catch (error) {
           if (!localProxy || controller.signal.aborted) throw error;
-          const retry = canRetryProxyRequest(path, options.method, error);
+          const retry = retryProxy && canRetryProxyRequest(path, options.method, error);
           if (retry && sessionRevision !== this.sessionRevision) throw new LocalizedError("network.sessionChanged");
           if (!retry || attempt >= 8) {
             if (!(error instanceof TypeError)) throw error;
@@ -600,6 +618,27 @@ export class Client {
       assertCurrent();
       if (e instanceof ApiError) {
         if (!this.stopped && requiresCommandRecovery(path, e)) this.recoverConnection();
+        // 자동 행동이 먼저 반영되면 현재 전투를 다시 보여 주되 다른 턴에 해제 명령을 보내지 않는다.
+        if (!callerHandlesConflict && rejectedAutoStop(path, body, e)) {
+          let latest: State;
+          try {
+            latest = await this.request(GAME_STATE_PATH, undefined, undefined, undefined, {retryProxy: false});
+          } catch (failure) {
+            assertCurrent();
+            if (failure instanceof ApiError && requiresSessionLoginForCode(failure.code)) throw failure;
+            const messages = {
+              ko:'자동 전투 상태를 확인하지 못했습니다. 다시 연결한 뒤 자동 설정을 확인하세요.',
+              en:'Could not check auto battle. Reconnect and check the setting.',
+            };
+            throw new ApiError(e.code, messages[getLocale()], e.status, messages);
+          }
+          assertCurrent();
+          if (!this.state || [latest, this.state].some(snapshot =>
+              snapshot.me.id !== before.me.id || snapshot.generation !== before.generation))
+            throw new LocalizedError('network.sessionChanged');
+          this.accept(latest);
+          throw autoStopNotice(e, this.state, (body.action as {battleId?: string}).battleId);
+        }
         const staleSelection = isRejectedTravelSelection(path, e);
         // 휴식은 최신 상태만 반영하고 시작·종료를 자동 재전송하지 않는다.
         const staleRest = e.code === STALE_STATE && e.status === 409 &&
