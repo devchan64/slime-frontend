@@ -168,6 +168,9 @@ shopAfter: "구매 후 잔액 {points}점"
 shopCancel: 취소
 shopConfirm: "시즌 포인트 {points}점으로 구매 확정"
 shopChoose: 구매 검토
+shopRejected: 주문이 거절됐습니다. 상점을 다시 열어 상품과 잔액을 확인한 뒤 구매해 주세요.
+shopPurchased: 구매가 완료됐습니다. 최신 정보를 불러오지 못했습니다. 상점을 다시 열어 잔액을 확인하세요.
+shopUnavailable: 상품과 잔액을 불러오지 못했습니다. 상점을 다시 열어 주세요.
 shopError: 주문과 잔액을 확인하지 못했습니다. 같은 주문을 재시도하거나 상점을 다시 열어 구매 내역을 확인하세요.
 shopHistory: "시즌 포인트 −{points}점 · {time}"
 carryRecovery: "선택 기한이 연장됐습니다. 복구 후 선택 마감은 한국 시간 {time}입니다."

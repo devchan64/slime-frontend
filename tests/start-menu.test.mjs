@@ -4,6 +4,7 @@ import {build} from 'esbuild';
 
 const bundle = await build({
   stdin:{contents:`export {StartMenu} from './src/ui/StartMenu';
+    export {SeasonPoints} from './src/ui/SeasonPoints';
     export {ApiError} from './src/client/response';`, resolveDir:process.cwd()}, bundle: true, write: false, format: 'esm',
   jsx: 'automatic', jsxImportSource: 'preact',
   plugins: [{name: 'menu-fixtures', setup(builder) {
@@ -15,7 +16,7 @@ const bundle = await build({
     `}));
   }}],
 });
-const {StartMenu, ApiError} = await import('data:text/javascript;base64,' + Buffer.from(bundle.outputFiles[0].contents).toString('base64'));
+const {StartMenu, ApiError, SeasonPoints} = await import('data:text/javascript;base64,' + Buffer.from(bundle.outputFiles[0].contents).toString('base64'));
 
 function buttons(node) {
   if (Array.isArray(node)) return node.flatMap(buttons);
@@ -309,4 +310,54 @@ test('시즌 전환 대기 중에는 장비 보류를 구분하고 갱신 후 �
   await refresh();
   assert.equal(enter().disabled,false);
   assert.doesNotMatch(JSON.stringify(selection()),/player.seasonTransitionPending|player.seasonEquipmentPending/);
+});
+
+test('시즌 상점은 거절·응답 유실·구매 후 조회 실패를 구분한다', async () => {
+  for (const expectedShopNotice of ['player.shopRejected','player.shopError','player.shopPurchased']) {
+    const shopHookValues = [];
+    let shopHookCursor = 0;
+    globalThis.menuState = initialHookValue => {
+      const currentHookIndex = shopHookCursor++;
+      return [shopHookValues[currentHookIndex] ?? initialHookValue,
+        nextHookValue => {shopHookValues[currentHookIndex] = nextHookValue;}];
+    };
+    const submittedRequestIds = [];
+    const selectedCoinOffer = {costumeId:null,price:20,version:1};
+    const gameSessionClient = {
+      state:{generation:1,me:{id:'world',openWorldOnly:true}},
+      async request(requestedGamePath,submittedShopOrder) {
+        if (submittedShopOrder) {
+          submittedRequestIds.push(submittedShopOrder.requestId);
+          if (expectedShopNotice==='player.shopRejected') throw new ApiError('STATE_CHANGED','changed',409);
+          if (expectedShopNotice==='player.shopError') throw new Error('응답 유실');
+          return {balance:80};
+        }
+        if (requestedGamePath==='/v1/game/state') throw new Error('상태 조회 실패');
+        return {characterId:'world',balance:100,offers:[selectedCoinOffer]};
+      },
+    };
+    const renderSeasonShop = () => {
+      shopHookCursor = 0;
+      return SeasonPoints({client:gameSessionClient,disabled:false});
+    };
+    const currentOfferPanel = () => renderSeasonShop().props.children.find(currentChildNode=>currentChildNode?.props?.shop);
+    const waitForResponse = () => new Promise(resolveShopRequest=>setImmediate(resolveShopRequest));
+    buttons(renderSeasonShop())[1].onClick();
+    await waitForResponse();
+    currentOfferPanel().props.choose(selectedCoinOffer);
+    currentOfferPanel().props.buy();
+    await waitForResponse();
+    assert.ok(JSON.stringify(renderSeasonShop()).includes(expectedShopNotice));
+    assert.equal(submittedRequestIds.length,1);
+    if (expectedShopNotice==='player.shopError') {
+      currentOfferPanel().props.buy();
+      await waitForResponse();
+      assert.deepEqual(submittedRequestIds,[submittedRequestIds[0],submittedRequestIds[0]]);
+    } else {
+      assert.equal(currentOfferPanel(),undefined);
+      buttons(renderSeasonShop())[1].onClick();
+      await waitForResponse();
+      assert.equal(currentOfferPanel().props.selected,undefined);
+    }
+  }
 });

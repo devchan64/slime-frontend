@@ -1,10 +1,18 @@
 import {SeasonOffers,type Offer,type Shop} from './SeasonOffers';
+import {isCommandOutcomeUncertain} from '../client/response';
 import {GAME_STATE_PATH} from '../client/travelContract';
 import {useState} from 'preact/hooks';
 import {useTranslation} from '../i18n';
 import {GAME_API_PATH} from '../client/gameContract';
 import type {Client} from '../client/api';
 import {PointStatement, type History} from './PointStatement';
+
+const SHOP_REQUEST_NOTICE = {
+  unavailable:'player.shopUnavailable',
+  uncertain:'player.shopError',
+  rejected:'player.shopRejected',
+  purchased:'player.shopPurchased',
+} as const;
 
 export function SeasonPoints({client,disabled}:{client:Client;disabled:boolean}) {
   const {locale,t} = useTranslation();
@@ -13,7 +21,7 @@ export function SeasonPoints({client,disabled}:{client:Client;disabled:boolean})
   const [failed,setFailed] = useState(false);
   const [shop,setShop] = useState<Shop>();
   const [choice,setChoice] = useState<{offer:Offer;requestId:string}>();
-  const [shopError,setShopError] = useState(false);
+  const [shopRequestNotice,setShopRequestNotice] = useState<typeof SHOP_REQUEST_NOTICE[keyof typeof SHOP_REQUEST_NOTICE]>();
   const state = client.state;
   const eligible = state?.me.openWorldOnly && !state.me.worldInheritance;
   async function loadShop(purchase=false) {
@@ -21,12 +29,15 @@ export function SeasonPoints({client,disabled}:{client:Client;disabled:boolean})
     if (!purchase && shop) {
       setShop(undefined);
       setChoice(undefined);
-      setShopError(false);
+      setShopRequestNotice(undefined);
       return;
     }
-    const current = ()=>state.generation===client.state?.generation && state.me.id===client.state?.me.id;
+    const currentSeasonStart = state.me.worldSeason?.startsAt;
+    const current = ()=>state.generation===client.state?.generation && state.me.id===client.state?.me.id &&
+      currentSeasonStart===client.state?.me.worldSeason?.startsAt;
+    let purchaseReceiptReceived=false;
     setPending(true);
-    setShopError(false);
+    setShopRequestNotice(undefined);
     try {
       if (purchase && shop && choice) {
         const {worldId,seasonId,characterId,expectedVersion,balance} = shop;
@@ -34,6 +45,10 @@ export function SeasonPoints({client,disabled}:{client:Client;disabled:boolean})
         await client.request(GAME_API_PATH.seasonShop,{worldId,seasonId,characterId,expectedVersion,balance,
           costumeId,price,productVersion:version,requestId:choice.requestId});
         if (!current()) return;
+        // 영수증을 받으면 이후 상태 조회가 실패해도 같은 상품의 결제를 다시 안내하지 않는다.
+        purchaseReceiptReceived=true;
+        setChoice(undefined);
+        setShop(undefined);
         setHistory(undefined);
         const latest = await client.request(GAME_STATE_PATH);
         if (!current() || latest.me.id!==characterId || latest.generation!==state.generation) return;
@@ -43,8 +58,18 @@ export function SeasonPoints({client,disabled}:{client:Client;disabled:boolean})
       if (!current() || next.characterId!==state.me.id) return;
       setShop(next);
       setChoice(undefined);
-    } catch {
-      setShopError(true);
+    } catch (shopRequestError) {
+      if (!current()) return;
+      if (purchaseReceiptReceived) {
+        setShopRequestNotice(SHOP_REQUEST_NOTICE.purchased);
+      } else if (purchase && !isCommandOutcomeUncertain(shopRequestError)) {
+        setChoice(undefined);
+        setShop(undefined);
+        setHistory(undefined);
+        setShopRequestNotice(SHOP_REQUEST_NOTICE.rejected);
+      } else {
+        setShopRequestNotice(purchase ? SHOP_REQUEST_NOTICE.uncertain : SHOP_REQUEST_NOTICE.unavailable);
+      }
     } finally {
       setPending(false);
     }
@@ -68,7 +93,7 @@ export function SeasonPoints({client,disabled}:{client:Client;disabled:boolean})
       onClick={()=>void toggle()}>{t('player.seasonStatement')}</button>
     {eligible && <button disabled={disabled||pending} aria-expanded={!!shop}
       onClick={()=>void loadShop()}>{t('player.shopOpen')}</button>}
-    {eligible && shopError && <p role="alert">{t('player.shopError')}</p>}
+    {eligible && shopRequestNotice && <p role="alert">{t(shopRequestNotice)}</p>}
     {eligible && shop && <SeasonOffers shop={shop} locale={locale} t={t} locked={disabled||pending}
       selected={choice?.offer} choose={offer=>setChoice(offer?{offer,requestId:crypto.randomUUID()}:undefined)}
       buy={()=>void loadShop(true)}/>}

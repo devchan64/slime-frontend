@@ -168,6 +168,9 @@ shopAfter: "Balance after purchase: {points} points"
 shopCancel: Cancel
 shopConfirm: "Confirm purchase for {points} season points"
 shopChoose: Review purchase
+shopRejected: Order declined. Reopen the shop and check the offer and balance before confirming again.
+shopPurchased: Purchase complete. The latest details could not be loaded. Reopen the shop to check your balance.
+shopUnavailable: Could not load the offers and balance. Reopen the shop to try again.
 shopError: Could not verify your order and balance. Retry the same order or reopen the shop to check your purchases.
 shopHistory: "−{points} season points · {time}"
 carryRecovery: "Your choice window was extended. Choose before {time} (Korea time)."
