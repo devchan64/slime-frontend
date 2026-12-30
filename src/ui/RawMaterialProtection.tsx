@@ -22,6 +22,7 @@ function BatchRow({batch, index, materialId, name, disabled, submit}: Props & {b
     {batch.direct !== undefined && <small>{t(batch.direct ? 'app.rawDirect' : 'app.rawIndirect')}</small>}
     <p>{t('app.rawCounts', {available: batch.availableQuantity, reserved: batch.reservedQuantity,
       protected: batch.protected ? batch.quantity : 0})}</p>
+    {batch.deliveryQuantity !== undefined && <p>{t('guild.eligibleQuantity',{count:batch.deliveryQuantity})}</p>}
     {max > 0 ? <div class="actions">
       <label>{t('app.rawAmount', {max})}
         <input type="number" min={1} max={max} step={1} value={input} disabled={disabled}

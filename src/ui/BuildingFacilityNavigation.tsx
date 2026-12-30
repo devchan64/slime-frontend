@@ -1,3 +1,4 @@
+import {WorldDelivery} from './WorldDelivery';
 import {GAME_API_PATH} from '../client/gameContract';
 import {hasLocalCitizenship} from '../client/citizenship-summary-validation.mjs';
 import {canOpenFacilityService, CITY_FACILITY_SERVICES} from './cityFacilityServices';
@@ -41,23 +42,25 @@ export function BuildingFacilityNavigation({currentBuildingDefinition,gameSessio
   if (currentBuildingDefinition.facilityKind === GUILD_FACILITY && guild) {
     const state = gameSessionClient.state;
     const citizen = state && hasLocalCitizenship(state.me.citizenshipSummary, state.map.id, state.serverTime);
-    async function report(speciesId:string) {
+    async function guildCommand(path:string, body:Record<string,unknown>) {
       if (!currentFacilityIdentifier || reportPending) return;
       setReportPending(true);
       setReportFailed(false);
       try {
-        await gameSessionClient.command(GAME_API_PATH.researchReport,{facilityId:currentFacilityIdentifier,speciesId});
+        await gameSessionClient.command(path,{...body,facilityId:currentFacilityIdentifier});
       } catch {
         setReportFailed(true);
       } finally {
         setReportPending(false);
       }
     }
+    const locked = actionsAreDisabled || !facilityInteractionAvailable || !citizen || reportPending;
     currentServiceEntries.push({
       serviceIdentifier:GUILD_ACTIVITY, serviceLabel:translateBuildingText('guild.activity'),
       serviceAvailable:true, serviceContent:<>
-        <WorldGuild guild={guild} locale={locale} t={translateBuildingText} report={report}
-          disabled={actionsAreDisabled || !facilityInteractionAvailable || !citizen || reportPending}/>
+        <WorldGuild guild={guild} locale={locale} t={translateBuildingText} report={speciesId=>guildCommand(GAME_API_PATH.researchReport,{speciesId})}
+          disabled={locked}/>
+        {guild.delivery && <WorldDelivery board={guild.delivery} disabled={locked} command={guildCommand}/>}
         {!citizen && <p>{translateBuildingText('npc.citizenshiprequired')}</p>}
         {reportFailed && <p role="alert">{translateBuildingText('guild.reportFailed')}</p>}
       </>,

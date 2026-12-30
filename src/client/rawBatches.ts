@@ -22,6 +22,7 @@ export function preservationLabel(batch: RawBatch) {
 }
 
 export type RawBatch = {
+  deliveryQuantity?: number;
   direct?: boolean;
   preservation?: keyof typeof PRESERVATION_LABEL;
   batchId: string;
@@ -55,6 +56,9 @@ export function validateRawBatches(item: {
         || typeof row.source !== 'string' || !Object.prototype.hasOwnProperty.call(RAW_SOURCE_LABEL, row.source)
         || (row.direct !== undefined && typeof row.direct !== 'boolean')
         || (row.direct && row.source !== BATTLE_SOURCE)
+        || (row.deliveryQuantity !== undefined && (!Number.isSafeInteger(row.deliveryQuantity)
+          || row.deliveryQuantity < 0 || row.deliveryQuantity > row.availableQuantity
+          || (row.deliveryQuantity > 0 && !row.direct)))
         || (row.preservation !== undefined && (typeof row.preservation !== 'string'
           || !Object.prototype.hasOwnProperty.call(PRESERVATION_LABEL, row.preservation)))
         || !Number.isSafeInteger(row.version) || row.version < 1 || typeof row.protected !== 'boolean'

@@ -69,8 +69,19 @@ researchComplete: Research complete
 researchReport: Research report
 submitResearch: First report · +1 merit
 reported: "Reported · {date}"
-reportFailed: Check your location and research report status.
+reportFailed: Check your location and guild activity status.
 observedActions: "Observed actions · {actions}"
 seenAttack: Basic attack
 seenSkill: Skill use
 seenMove: Movement
+eligibleQuantity: "Eligible for delivery this season · {count}"
+delivery: Designated materials
+deliveryMission: Weekly special mission
+deliveryRule: "Deliver one type per day (KST). Turn in one intact or two normal materials for 1 merit and no money."
+deliveryProgress: "Delivery days since Monday · {count}/{goal} for 3 extra merit"
+deliveryDone: Delivered today
+deliveryOpen: View today's list
+deliveryRefresh: Refresh today's list
+deliveryClosed: Fewer than two materials qualify, so deliveries are closed.
+deliveryAmount: "Deliver {cost} ({quality}) · {count} available"
+deliveryConfirm: "Consume {cost} × {name} ({quality}) for merit with no money reward?"

@@ -5,6 +5,8 @@ import {dateInSeoul} from './WorldSeasonNotice';
 const ranks = {0:'guild.rankRegistered',10:'guild.apprentice',30:'guild.regular',
   70:'guild.skilled',150:'guild.veteran'} as const;
 const activities:Record<string,string> = {
+  designatedDelivery:'guild.delivery',
+  deliveryMission:'guild.deliveryMission',
   weeklySurvey:'guild.weeklySurvey',
   researchReport:'guild.researchReport',
   guildQuest:'guild.standardQuest',
