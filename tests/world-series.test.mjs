@@ -178,11 +178,17 @@ test('시즌 명세서는 계정 사용 가능 잔액과 원천 시즌별 지급
   const history = {balance:0,awards:[]};
   const render = () => text(PointStatement({history,locale:'ko',t}));
   assert.match(render(), /확정된 시즌 지급 내역이 없습니다/);
+  history.pendingSeasons = [{worldId:'main',seasonId:'s2',startYear:2026,annualNumber:2}];
+  assert.match(render(), /시즌 포인트 정산 중.*2026년 시즌 2/);
+  assert.doesNotMatch(render(), /지급액 0점|확정된 시즌 지급 내역이 없습니다/);
   history.balance = 70;
   const goals = {cities:{count:3,required:3,points:20},surveys:{count:0,required:3,points:0},
     victories:{count:10,required:10,points:30},guild:{count:0,required:1,points:0}};
   history.awards.push({worldId:'main',seasonId:'s1',startYear:2026,annualNumber:1,
     awardedAt:1798988300,total:50,goals,evidence:[{goal:'cities',source_id:'iseulon',confirmed_at:1798988100}]});
+  assert.match(render(), /2026년 시즌 2.*2026년 시즌 1/);
+  history.pendingSeasons = [];
+  assert.doesNotMatch(render(), /정산 중/);
   assert.match(render(), /사용 가능한 시즌 포인트 · 70점.*2026년 시즌 1.*지급액 50점.*도시 탐방.*iseulon.*직접 전투 승리/);
 });
 

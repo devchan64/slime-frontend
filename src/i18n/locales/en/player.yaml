@@ -183,3 +183,5 @@ worldCreationClosed: Character creation is closed. Check the season schedule.
 worldEquipmentPending: Starting equipment is being prepared. Reload the character list when it is ready.
 seasonTransitionPending: Your character is moving to the new season. Reload the character list once the transition finishes.
 seasonEquipmentPending: Starting equipment for the new season is being prepared. Keep your existing character and reload the list later.
+pointsPending: Season points pending
+pointsPendingHelp: Pending seasons are excluded from the balance. Reopen this statement later to check for updates.

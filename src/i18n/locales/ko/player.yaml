@@ -183,3 +183,5 @@ worldCreationClosed: 현재 시즌에는 새 캐릭터를 만들 수 없습니�
 worldEquipmentPending: 시작 장비를 준비 중입니다. 준비가 끝나면 캐릭터 목록을 다시 불러오세요.
 seasonTransitionPending: 새 시즌으로 전환 중입니다. 전환이 끝나면 캐릭터 목록을 다시 불러오세요.
 seasonEquipmentPending: 새 시즌 시작 장비를 준비 중입니다. 기존 캐릭터를 삭제할 필요가 없습니다. 잠시 후 목록을 다시 불러오세요.
+pointsPending: 시즌 포인트 정산 중
+pointsPendingHelp: 정산 중인 시즌은 잔액에 포함되지 않습니다. 잠시 후 명세서를 다시 열어 확인하세요.
