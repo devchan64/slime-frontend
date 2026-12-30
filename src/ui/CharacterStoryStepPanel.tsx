@@ -395,7 +395,8 @@ export function CharacterStoryStepPanel({onReadLine, commandPending=false, count
     if (readingPlayback && step.requestId) reading.save(page);
   },[readingPlayback, step.requestId]);
   if (step.status === COMPLETED) {
-    return <p>{t(frame.ending ? config.completedMessage : 'journal.storyNextScenePending')}</p>;
+    if (!frame.ending) return <p>{t('journal.storyNextScenePending')}</p>;
+    return <p class="story-ending-banner" role="status">{t(config.completedMessage)}</p>;
   }
   if (!step.requestId) return <p role="alert">{t('journal.storyPending')}</p>;
   const base=import.meta.env.VITE_API_BASE_URL || '';

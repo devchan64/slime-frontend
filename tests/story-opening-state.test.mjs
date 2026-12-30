@@ -1751,7 +1751,10 @@ test('가람편 세 자리 장면 번호와 에필로그 완료 안내를 표시
     const badge = findStoryNode(panel, node => node.props?.class === 'garam-number');
     assert.equal(badge.props.children.join('').trim(), '1-' + number);
     const step = findStoryNode(panel, node => node.props?.step?.sceneId === sceneId);
-    assert.equal(step.type(step.props).props.children,
+    const result = step.type(step.props);
+    assert.equal(result.props.class, number === '413' ? 'story-ending-banner' : undefined);
+    assert.equal(result.props.role, number === '413' ? 'status' : undefined);
+    assert.equal(result.props.children,
       number === '413' ? 'journal.garamComplete' : 'journal.storyNextScenePending');
   }
 });
