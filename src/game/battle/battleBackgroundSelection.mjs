@@ -25,7 +25,12 @@ export function resolveBattleBackgroundId(mapId, availableIds) {
   return id === GROVE_FIELD_MAP || !availableIds.has(id) ? DEFAULT_BATTLE_BACKGROUND : id;
 }
 
-export function depotRoom(sceneId) {
+const WAREHOUSE_SCENE = 'CS-GARAM-SC0246';
+const WAREHOUSE_GUARD_FIELD = 'dry-creek-field-3';
+
+export function depotRoom(sceneId, fieldId) {
+  // 보관실 밖 측면 전투는 같은 장면에서 다른 전장을 사용한다.
+  if (sceneId === WAREHOUSE_SCENE && fieldId === WAREHOUSE_GUARD_FIELD) return DEPOT_ROOM_KIND.passage;
   if (sceneId === DEPOT_PASSAGE_SCENE) return DEPOT_ROOM_KIND.passage;
   if (sceneId === DEPOT_CORRIDOR_SCENE) return DEPOT_ROOM_KIND.corridor;
   return null;

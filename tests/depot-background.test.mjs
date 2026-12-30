@@ -42,3 +42,13 @@ test('창고 전술판은 근접 삽화와 별도이며 회전한 직사각형 �
   }
   assert.equal(textures.size,4);
 });
+
+test('창고 경비전만 실내 통로와 공격 배경을 공유한다', () => {
+  const scene = 'CS-GARAM-SC0246';
+  const field = 'dry-creek-field-3';
+  assert.equal(depotRoom(scene, field), 'passage');
+  assert.equal(depotRoom(scene, 'dry-creek-field-1'), null);
+  assert.equal(depotRoom(scene, 'dry-creek-field-4'), null);
+  assert.equal(depotRoom(undefined, field), null);
+  assert.equal(depotRoom('CS-GARAM-SC0245', field), null);
+});

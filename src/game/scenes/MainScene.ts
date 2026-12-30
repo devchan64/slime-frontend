@@ -1294,7 +1294,7 @@ export class MainScene extends Phaser.Scene {
       const battle = this.state?.battle;
       const key = storyActionBackground(battle?.storySceneId, battle?.field.id);
       if (key && this.textures.exists(key)) return key;
-      const room = depotRoom(battle?.storySceneId);
+      const room = depotRoom(battle?.storySceneId, battle?.field?.id);
       return room ? depotBackdrop(room) :
         this.textures.exists(this.battleBackgrounds.action) ? this.battleBackgrounds.action : BATTLE_BACKGROUND_TEXTURE_KEY;
     }, () => this.state?.me.id);
@@ -2078,7 +2078,7 @@ export class MainScene extends Phaser.Scene {
     const theme = field?.environment?.themeId ?? s.map.id;
     const blocked = s.battle?.blocked ?? s.map.blocked;
     if (!this.backdropLayer) this.backdropLayer = createBackdrop(this);
-    const room=depotRoom(s.battle?.storySceneId);
+    const room=depotRoom(s.battle?.storySceneId, s.battle?.field?.id);
     const currentBackdropTextureKey=room ? depotTerrain(this,room,this.viewSurface!.columns,this.viewSurface!.rows) : field && this.textures.exists(this.battleBackgrounds.terrain)
       ? this.battleBackgrounds.terrain : BACKDROP_KEY;
     if(this.backdropLayer.texture.key!==currentBackdropTextureKey)this.backdropLayer.setTexture(currentBackdropTextureKey);
@@ -2240,7 +2240,7 @@ export class MainScene extends Phaser.Scene {
   /** 고정 소품과 이펙트는 맵·투영·에셋이 변할 때만 다시 만든다. */
   private syncSceneryRenderLayer(currentSceneState: State) {
     const currentMapRecord = currentSceneState.battle?.field ?? currentSceneState.map;
-    const room=depotRoom(currentSceneState.battle?.storySceneId);
+    const room=depotRoom(currentSceneState.battle?.storySceneId, currentSceneState.battle?.field?.id);
     const currentSceneryRecords = room ? [] : currentMapRecord.objects ?? [];
     const currentLayerSignature = createRenderContentSignature([currentSceneState.map.id, this.terrainSignature, currentSceneryRecords, currentMapRecord.terrainEffects ?? [], (currentMapRecord as {effectProfiles?:unknown}).effectProfiles ?? null]);
     if(currentLayerSignature === this.sceneryLayerSignature)return;
