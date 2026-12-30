@@ -719,3 +719,19 @@ test('도시 출구는 도보 거리 우선, 같은 길이는 기존 격자 거�
   assert.deepEqual(order(),['exit5','exit0','exit2','exit3','exit4','exit1']);
   assert.equal(state.map.connections[0].id,'exit0');
 });
+
+test('주변 몬스터의 선공 경고와 비선공 표시는 조우 불가 상태와 구분한다',()=>{
+  const monster={id:'one',name:'슬라임',position:{column:1,row:0},state:'AVAILABLE',disposition:'AGGRESSIVE'};
+  const state=createSelectionFixture([monster]);
+  const label=()=>JSON.stringify(collectActionButtons(FieldPanel({state,select(){}}))[0].props.children);
+  assert.match(label(),/선공 · 접근 주의/);
+  assert.equal(label().match(/선공/g).length,1);
+  monster.disposition='PASSIVE';
+  assert.match(label(),/비선공/);
+  monster.disposition='UNKNOWN';
+  assert.doesNotMatch(label(),/비선공/);
+  monster.state='ENGAGED';
+  monster.disposition='AGGRESSIVE';
+  assert.match(label(),/슬라임 · 선공/);
+  assert.match(label(),/조우 불가/);
+});

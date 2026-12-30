@@ -3,7 +3,7 @@ import {researchNotebook} from './WorldGuild';
 import {WorldTracks} from './WorldTracks';
 import {useRef} from 'preact/hooks';
 import { FieldDockIcon } from './FieldDockIcon';
-import {FIELD_TARGET_PREFIX, MONSTER_COOLDOWN_STATE, MONSTER_AVAILABLE_STATE, AGGRESSIVE_MONSTER_DISPOSITION} from '../client/fieldTarget';
+import {FIELD_TARGET_PREFIX, MONSTER_COOLDOWN_STATE, MONSTER_AVAILABLE_STATE, PASSIVE_MONSTER_DISPOSITION, AGGRESSIVE_MONSTER_DISPOSITION} from '../client/fieldTarget';
 import {FIELD_MODE, isStoryReturnAction} from '../client/travelContract';
 import {type FieldCommandHandler, GAME_API_PATH} from '../client/gameContract';
 import {recoveryGuide} from './recoveryGuide';
@@ -407,14 +407,24 @@ export function FieldPanel({ state, selected, disabled, now, select, command, se
     const distance = state.map.safeTown ? (route?.length ?? Infinity) : gridDistance;
     return {gate, here, route, distance, gridDistance};
   }).sort((a, b) => a.distance === b.distance ? a.gridDistance - b.gridDistance : a.distance - b.distance);
+  function nearbyMonsterStatus(monster: State['monsters'][number]) {
+    if (monster.spectatableBattleId) return t('battle.spectatorTitle');
+    if (monster.state !== MONSTER_AVAILABLE_STATE) return t('field.unavailable');
+    if (monster.disposition === AGGRESSIVE_MONSTER_DISPOSITION) return t('field.aggressiveWarning');
+    if (monster.disposition === PASSIVE_MONSTER_DISPOSITION) return t('field.passive');
+    return t('field.available');
+  }
   const renderMonster = (m: State["monsters"][number]) => <button key={m.id}
     class={`field-monster nearby-target secondary ${(selectedMonsterId ? selectedMonsterId === m.id : selected && sameCell(selected, m.position)) ? "is-selected" : ""}`}
     aria-pressed={selectedMonsterId ? selectedMonsterId === m.id : !!selected && sameCell(selected, m.position)} onClick={() => select(m.position, m.id)}>
     <FieldDockIcon name="paw"/>
     <span class="nearby-identity">
-      <strong class={`monster-name ${m.disposition === AGGRESSIVE_MONSTER_DISPOSITION ? "is-aggressive" : "is-passive"}`}>{monsterName(localizedMonster(m, locale))}</strong>
+      <strong class={`monster-name ${m.disposition === AGGRESSIVE_MONSTER_DISPOSITION ? "is-aggressive" : "is-passive"}`}>
+        {m.state === MONSTER_AVAILABLE_STATE && !m.spectatableBattleId
+          ? fieldMonsterName(localizedMonster(m, locale), t) : monsterName(localizedMonster(m, locale))}
+      </strong>
       <span class="nearby-position">{`(${m.position.column}, ${m.position.row})`}</span>
-      <small>{m.state === MONSTER_AVAILABLE_STATE ? t('field.available') : m.spectatableBattleId ? t('battle.spectatorTitle') : t('field.unavailable')}</small>
+      <small>{nearbyMonsterStatus(m)}</small>
     </span>
     <span class="nearby-route">
       {t('field.gridDistance',{count:fieldDistance(state.me.position, m.position)})}
