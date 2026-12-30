@@ -438,6 +438,7 @@ handoffFrameClearance: "Supplies stacked beside the door leave little room for t
 checkCallBoundary: "Check where the sound cuts out"
 callBackForHelp: "Call out to the person asking for help"
 repeatedRescueCall: "The sound stopped across the line. Only the same cry for help repeated in response to the question."
+workerAcrossRoad: "The worker across the road is looking this way too. A raised hand can confirm that each side sees the other."
 workRosterFinding: "Jeff will check again this evening. The work roster lists only the tasks each person agreed to take on."
 sharedStairFinding: "Workers carrying goods up and those returning after delivery share the same stairs. Both edges of the third step are worn down."
 attendanceConsentFinding: "The signatures confirm attendance today. Each worker still needs to be asked whether they want to return tomorrow."
