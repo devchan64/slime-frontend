@@ -20,6 +20,10 @@ export { ApiError } from "./response";
 const retryableServiceErrors = new Set<string>([
   GAME_ERROR_CODE.proxyRefused, GAME_ERROR_CODE.workerUnavailable, GAME_ERROR_CODE.invalidResponse,
 ]);
+const mapTransitionChanged = {
+  ko: '상태가 바뀌어 맵 이동이 거절됐습니다. 현재 위치를 확인하고 아직 출구에 있다면 다시 이동하세요.',
+  en: 'Your state changed and the map transfer was rejected. Check your location. If you are still at the exit, try again.',
+};
 const selectionChanged = {
   ko: '플레이어 상태가 바뀌었습니다. 현재 화면을 확인하고 다시 선택하세요.',
   en: 'Your player state changed. Check the current screen and select again.',
@@ -600,12 +604,15 @@ export class Client {
         // 휴식은 최신 상태만 반영하고 시작·종료를 자동 재전송하지 않는다.
         const staleRest = e.code === STALE_STATE && e.status === 409 &&
           (path === START_FIELD_REST || path === STOP_FIELD_REST);
+        const staleTransfer = path === GAME_API_PATH.transitions && e.code === STALE_STATE && e.status === 409;
         const staleTrack = path === GAME_API_PATH.track && e.code === STALE_STATE && e.status === 409;
-        if (!callerHandlesConflict && (e.code === VERSION_CONFLICT || staleSelection || staleRest || staleTrack)) {
+        if (!callerHandlesConflict && (e.code === VERSION_CONFLICT || staleSelection || staleRest || staleTrack || staleTransfer)) {
           const state=await this.request(GAME_STATE_PATH);
           assertCurrent();
-          if ((staleSelection || staleRest || staleTrack) && state.me.id !== before.me.id) throw new LocalizedError('network.sessionChanged');
+          if ((staleSelection || staleRest || staleTrack || staleTransfer) && state.me.id !== before.me.id) throw new LocalizedError('network.sessionChanged');
           this.accept(state);
+          // 출구나 도착 채널이 달라질 수 있어 맵 이동은 최신 위치 확인 후 직접 다시 선택한다.
+          if (staleTransfer) throw new ApiError(e.code, mapTransitionChanged[getLocale()], e.status, mapTransitionChanged);
           // 같은 개체의 후속 흔적이라도 새로운 FP 사용은 직접 선택해야 한다.
           if (staleTrack) throw e;
           if (staleSelection && commandConnectionUnchanged() && this.state === state && canRepeatSelection(path, body, before, state)) {

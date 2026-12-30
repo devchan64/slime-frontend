@@ -1002,6 +1002,25 @@ function travelClient() {
  return {client,connection,travel:fieldTravel(client.state,client,connection,()=>false)};
 }
 
+test('맵 이동 거절 시 상태 충돌만 다시 조회하며 출구 선택을 자동 반복하지 않는다',async()=>{
+ for(const code of ['STALE_STATE','INVALID_CONNECTION']){
+  const {client}=travelClient();
+  const calls=[];
+  const latest={...client.state,cursor:16,me:{...client.state.me,version:6}};
+  const rejection=new ApiError(code,'거절',409);
+  client.request=async path=>{
+   calls.push(path);
+   if(path==='/v1/game/state')return latest;
+   throw rejection;
+  };
+  await assert.rejects(client.command('/v1/maps/transitions',{connectionId:'exit'}),error=>
+   code==='STALE_STATE' ? error.code===code && error.messages.ko.includes('현재 위치') &&
+    error.messages.en.includes('try again') : error===rejection);
+  assert.deepEqual(calls,code==='STALE_STATE'?['/v1/maps/transitions','/v1/game/state']:['/v1/maps/transitions']);
+  assert.equal(client.state.me.version,code==='STALE_STATE'?6:5);
+ }
+});
+
 test('이동 충돌은 실제 Client에서 한 번만 조회하고 새 버전으로 미완료 칸만 이동한다',async()=>{
  for(const code of ['VERSION_CONFLICT','STALE_STATE']){
   const {client,travel}=travelClient();
