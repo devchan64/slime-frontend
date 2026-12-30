@@ -46,6 +46,11 @@ async function openDeliveryQuestDetail(currentQuestTitle:string, statusLabel:str
  verifyDeliveryCondition(currentQuestButton&&!currentQuestButton.disabled,'의뢰 목록에서 선택: '+currentQuestTitle);
  currentQuestButton!.click();
  await waitRenderCycle();
+ verifyDeliveryCondition(document.activeElement===findNamedButton(t('npc.backToList')),'상세 진입 시 목록 복귀 버튼 초점');
+ await clickDeliveryButton('npc.backToList');
+ verifyDeliveryCondition(document.activeElement?.getAttribute('aria-label')===currentQuestTitle+' · '+statusLabel,'원래 의뢰로 초점 복귀');
+ (document.activeElement as HTMLButtonElement).click();
+ await waitRenderCycle();
 }
 async function clickDeliveryButton(currentTranslationKey:string){const currentButtonElement=findNamedButton(t(currentTranslationKey));verifyDeliveryCondition(currentButtonElement&&!currentButtonElement.disabled,'조작 가능: '+currentTranslationKey);currentButtonElement!.click();await waitRenderCycle();}
 (async()=>{try{

@@ -49,6 +49,13 @@ export function NpcDialogue({gameSessionClient,currentNpcIdentifier,currentNpcNa
   const [selectedQuestIdentifier,setSelectedQuestIdentifier]=useState<string|null>(null);
   const [currentQuestPageIndex,setCurrentQuestPageIndex]=useState(0);
   const confirmedDeliveryReference=useRef<NpcQuestEntry|TimedEventEntry|null>(null);
+  // 직접 목록과 상세를 오갈 때만 새로 생성된 버튼에 한 번 초점을 돌려준다.
+  const pendingQuestFocus = useRef<{listId:string|null} | null>(null);
+  function focusQuestButton(button:HTMLButtonElement|null, listId:string|null) {
+    if (!button || pendingQuestFocus.current?.listId !== listId) return;
+    pendingQuestFocus.current = null;
+    button.focus();
+  }
   const activeDialogueReference=useRef(false);
   const pendingDialogueReference=useRef(false);
   const initialSessionReference=useRef({owner:gameSessionClient.tokens?.user_id,generation:gameSessionClient.state?.generation,epoch:gameSessionClient.state?.epoch,
@@ -129,7 +136,13 @@ export function NpcDialogue({gameSessionClient,currentNpcIdentifier,currentNpcNa
         <ul class="npc-quest-summary-list">{currentQuestEntries.slice(resolvedQuestPageIndex*NPC_QUEST_PAGE_SIZE,(resolvedQuestPageIndex+1)*NPC_QUEST_PAGE_SIZE).map(currentQuestEntry=>{
           const currentQuestIdentifier='offerId' in currentQuestEntry?currentQuestEntry.offerId:currentQuestEntry.eventId;
           const statusLabel = translateDialogueText(currentQuestEntry.status===QUEST_STATUS.expired?'timedquests.expired':`npc.${currentQuestEntry.status.toLowerCase()}`);
-          return <li key={currentQuestIdentifier}><button class="secondary" aria-label={`${currentQuestEntry.title} · ${statusLabel}`} disabled={dialogueRequestPending} onClick={()=>{clearDeliveryConfirmation();setSelectedQuestIdentifier(currentQuestIdentifier);}}>
+          return <li key={currentQuestIdentifier}><button class="secondary" aria-label={`${currentQuestEntry.title} · ${statusLabel}`}
+            ref={button=>focusQuestButton(button,currentQuestIdentifier)}
+            disabled={dialogueRequestPending} onClick={()=>{
+              clearDeliveryConfirmation();
+              pendingQuestFocus.current = {listId:null};
+              setSelectedQuestIdentifier(currentQuestIdentifier);
+            }}>
             {matchesPreference(currentQuestEntry,gameSessionClient.state?.map?.id,gameSessionClient.state?.me.worldGuild?.benefits?.preferences) && <span>{translateDialogueText("guild.preferred")}</span>}
             <strong>{currentQuestEntry.title}</strong><span>{statusLabel}</span>
           </button></li>;
@@ -141,7 +154,11 @@ export function NpcDialogue({gameSessionClient,currentNpcIdentifier,currentNpcNa
         </nav>}
       </>}
       {selectedQuestEntry&&<section class="npc-quest-detail" aria-label={translateDialogueText('npc.questDetail')}>
-        <button class="secondary" disabled={dialogueRequestPending} onClick={()=>{clearDeliveryConfirmation();setSelectedQuestIdentifier(null);}}>{translateDialogueText('npc.backToList')}</button>
+        <button class="secondary" ref={button=>focusQuestButton(button,null)} disabled={dialogueRequestPending} onClick={()=>{
+          clearDeliveryConfirmation();
+          pendingQuestFocus.current = {listId:selectedQuestIdentifier};
+          setSelectedQuestIdentifier(null);
+        }}>{translateDialogueText('npc.backToList')}</button>
         {[selectedQuestEntry].map(currentQuestEntry=><div key={'offerId' in currentQuestEntry?currentQuestEntry.offerId:currentQuestEntry.eventId}>
         <h4>{currentQuestEntry.title}</h4><small>{translateDialogueText(currentQuestEntry.status===QUEST_STATUS.expired?'timedquests.expired':`npc.${currentQuestEntry.status.toLowerCase()}`)}</small>
         <p>{currentQuestEntry.dialogue}</p>
