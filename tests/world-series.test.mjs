@@ -271,3 +271,28 @@ test('선호 조건은 수락·완료 대상에만 적용하고 같은 도시와
   assert.equal(matchesPreference({...main,canExecute:true},'hill',['ready']),true);
   assert.equal(matchesPreference({...main,action:null},'lake',['local','main']),false);
 });
+
+test('공방 완료 예정과 마감이 같으면 이전 시즌 정산을 안내하고 기존 주문 재확인은 허용한다',async()=>{
+  const {outputFiles}=await build({entryPoints:['src/ui/workshopSeasonTiming.ts'],bundle:true,write:false,
+    format:'esm',platform:'node',jsx:'automatic',jsxImportSource:'preact'});
+  const {workshopSeasonTiming,workshopSeasonMessage}=await import('data:text/javascript;base64,'+Buffer.from(outputFiles[0].text).toString('base64'));
+  const endsAt=Date.parse('2026-04-26T15:00:00Z')/1000;
+  let now=endsAt-60;
+  const me={openWorldOnly:true,worldSeason:{endsAt}};
+  const client={state:{me},readServerTimestamp:()=>now};
+  const timing=(seconds,submitted=false)=>workshopSeasonTiming(client,seconds,submitted);
+  const path='src/i18n/locales/ko/workshop.yaml';
+  const pack=parsePack(readFileSync(path,'utf8'),path);
+  const translate=(key,values={})=>formatMessage(pack[key.slice('workshop.'.length)],values);
+  const message=seconds=>workshopSeasonMessage(timing(seconds),'ko',translate);
+  assert.match(message(59),/23:59.*00:00.*한국 시간/);
+  assert.doesNotMatch(message(59),/이번 시즌에 정산/);
+  for(const seconds of [60,61]) assert.match(message(seconds),/이번 시즌에 정산/);
+  assert.equal(timing(60).blocked,false);
+  now=endsAt;
+  assert.equal(timing(60).blocked,true);
+  assert.equal(timing(60,true).blocked,false);
+  assert.equal(timing(60,true).estimatedReadyAt,undefined);
+  me.openWorldOnly=false;
+  assert.equal(timing(60),undefined);
+});

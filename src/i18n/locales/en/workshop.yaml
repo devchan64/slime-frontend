@@ -59,3 +59,6 @@ batchSelection: Material batches
 batchRequired: Select the required quantity from owned batches. Missing batches cannot be purchased.
 ownedMaterialRequired: Only owned materials can be used. Obtain any missing materials before crafting.
 ownedMaterialInvalid: Select the required quantity within your stock. Reduce the order quantity or obtain more materials if needed.
+seasonTimes: "Estimated completion if ordered now: {ready} · Season ends: {end} (Korea time)"
+seasonSettlement: "This job will finish at or after the season ends. It will be settled in this season and will not automatically carry over to next season’s inventory or proficiency."
+seasonReceipt: "This order has already been sent. Check the result using the same order ID."

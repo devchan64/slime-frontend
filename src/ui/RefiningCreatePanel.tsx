@@ -1,3 +1,4 @@
+import {workshopSeasonTiming, workshopSeasonMessage} from './workshopSeasonTiming';
 import {workshopCitizenshipNotice} from '../client/workshop';
 import {validateRefiningCreation} from '../client/refining-validation.mjs';
 import {refiningFacilityPaths} from '../client/workshop-paths.mjs';
@@ -78,6 +79,7 @@ export function RefiningCreatePanel({gameSessionClient,currentFacilityIdentifier
    const originalPlayerState = gameSessionClient.state;
    if (!currentSavedCommand || !originalPlayerState) return;
    if (workshopCitizenshipNotice(originalPlayerState,currentSavedCommand.submitted)?.blocked) return;
+   if (workshopSeasonTiming(gameSessionClient, currentSavedCommand.quote.quote.durationSeconds, currentSavedCommand.submitted)?.blocked) return;
    currentSavedCommand.submitted = true;
    const currentSavedQuote = currentSavedCommand.quote;
    const currentResponseData = await gameSessionClient.request(currentRefiningPaths.contracts, {
@@ -94,6 +96,7 @@ export function RefiningCreatePanel({gameSessionClient,currentFacilityIdentifier
    onRefiningCreated?.();
  }
  useEffect(()=>{activePanelReference.current=true;return()=>{activePanelReference.current=false;};},[]);
+ const seasonTiming = workshopSeasonTiming(gameSessionClient, currentQuoteData?.quote.durationSeconds, currentCommandReference.current?.submitted === true);
  const citizenshipNotice = workshopCitizenshipNotice(gameSessionClient.state,currentCommandReference.current?.submitted === true);
  const currentControlsDisabled=actionsAreDisabled||currentRequestPending;
  function clearRefiningQuote(){setCurrentQuoteData(null);currentCommandReference.current=null;}
@@ -112,8 +115,9 @@ export function RefiningCreatePanel({gameSessionClient,currentFacilityIdentifier
   {currentQuoteData&&<div>
    <ProcessingDetails currentProcessingQuote={currentQuoteData.quote}/>
    <p>{translateRefiningText('workshop.refiningSummary',{input:currentQuoteData.quote.inputQuantity,owned:currentQuoteData.quote.ownedQuantity,cost:currentQuoteData.quote.costP,seconds:currentQuoteData.quote.durationSeconds})}</p>
+   {seasonTiming && <p>{workshopSeasonMessage(seasonTiming,currentRefiningLocale,translateRefiningText)}</p>}
    {citizenshipNotice && <p role="status">{translateRefiningText(citizenshipNotice.message)}</p>}
-   <button class="compact" disabled={currentControlsDisabled||citizenshipNotice?.blocked||currentQuoteData.ownedCoins<currentQuoteData.quote.costP||currentQuoteData.quote.ownedQuantity<currentQuoteData.quote.inputQuantity} onClick={()=>void runRefiningRequest(createRefiningContract)}>{translateRefiningText('workshop.refiningSubmit')}</button>
+   <button class="compact" disabled={currentControlsDisabled||seasonTiming?.blocked||citizenshipNotice?.blocked||currentQuoteData.ownedCoins<currentQuoteData.quote.costP||currentQuoteData.quote.ownedQuantity<currentQuoteData.quote.inputQuantity} onClick={()=>void runRefiningRequest(createRefiningContract)}>{translateRefiningText('workshop.refiningSubmit')}</button>
   </div>}
   {currentRequestPending&&<p role="status">{translateRefiningText('workshop.pending')}</p>}
   {currentRequestNotice&&<p role="status">{noticeText(currentRequestNotice,currentRefiningLocale,translateRefiningText)}</p>}
