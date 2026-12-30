@@ -67,9 +67,14 @@ function createLicenseNoticePlugin(): Plugin {
     },
   };
 }
-function localApiProxy(ws = false): ProxyOptions {
+const GAME_API_ORIGIN = "http://127.0.0.1:18080";
+const LOGIN_API_ORIGIN = "http://127.0.0.1:18766";
+const LOGIN_ENDPOINTS = "^/v1/auth/(?:local/|session(?:[?]|$)|logout(?:[?]|$)|community/login(?:[?]|$))";
+const LOCAL_LOGIN_MODE = "game-cognito";
+
+function localApiProxy(ws = false, target = GAME_API_ORIGIN): ProxyOptions {
   return {
-    target: "http://127.0.0.1:18080", ws,
+    target, ws,
     configure(proxy) {
       // Vite의 기본 오류 처리기가 빈 500을 쓰기 전에 연결 실패를 구분한다.
       proxy.on("error", (error, _request, response) => {
@@ -98,7 +103,7 @@ function localApiProxy(ws = false): ProxyOptions {
 const LOCAL_WATCH_POLL_INTERVAL = 500;
 const LOCAL_WATCH_BINARY_INTERVAL = 1000;
 const LOCAL_WATCH_IGNORED_PATHS = ["**/.local/**", "**/.tmp/**", "**/report/**"];
-export default defineConfig(() => ({
+export default defineConfig(({mode}) => ({
   publicDir: fileURLToPath(new URL("../slime-assets/assets/ui/web-public/", import.meta.url)),
   plugins: [engineCachePlugin(), reviewRestartPlugin(), createLicenseNoticePlugin(), createBattlefieldPreviewPlugin(), createAssetListPlugin(), createMapMusicPlugin(), createContentImagePlugin(fileURLToPath(new URL('../slime-assets',import.meta.url)))],
   server: {
@@ -115,6 +120,8 @@ export default defineConfig(() => ({
     proxy: {
       "/community/": COMMUNITY_ORIGIN,
       "/v1/community/": COMMUNITY_ORIGIN,
+      // 프로필 조회(/v1/auth/me)와 월드 소켓은 게임 API에 남긴다.
+      ...(mode === LOCAL_LOGIN_MODE ? {[LOGIN_ENDPOINTS]: localApiProxy(false, LOGIN_API_ORIGIN)} : {}),
       "^/v[12]/": localApiProxy(true),
       "/healthz": localApiProxy(),
       "/readyz": localApiProxy(),
