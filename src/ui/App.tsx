@@ -755,7 +755,7 @@ export function App() {
   const routeCost = selectedStoryDestination && storyTravelRoute && state
     ? fieldMovementEstimate(state.map, storyTravelRoute) : null;
   const storyNeedsFp = !!state && !!storyTravelRoute?.length && !canAffordFieldStep(state.map, state.me.fp, storyTravelRoute[0]);
-  const storyFpWarning = state && routeCost && !storyNeedsFp && !state.me.fieldRest?.active
+  const storyFpWarning = state && routeCost && !storyNeedsFp
     ? routeFpWarning(routeCost, state.me.fp) : null;
   const selectField = (position: Position | null, selectedMonsterId?: string) => {
     clearFieldCandidates();

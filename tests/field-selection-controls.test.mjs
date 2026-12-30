@@ -316,6 +316,7 @@ test('수동 휴식 중 연결 지점 이동을 막고 자동 회복 중에는 �
   const state = createSelectionFixture();
   const gate = {id:'north',column:2,row:0,target:'city',targetName:'도시',targetSafeTown:true};
   state.map.connections = [gate];
+  state.me.fp = 1;
   for (const active of [true,false]) {
     state.me.fieldRest = {active, automatic:!active};
     const exitButton={current:null};
@@ -326,6 +327,7 @@ test('수동 휴식 중 연결 지점 이동을 막고 자동 회복 중에는 �
     assert.equal(move.props['aria-describedby'],'field-exit-details');
     assert.equal(move.props.disabled,active);
     assert.equal(JSON.stringify(panel).includes('휴식 스위치'),active);
+    assert.match(JSON.stringify(panel), /최소 1 FP 부족/);
     assert.ok(JSON.stringify(panel).includes('연결 지점으로 이동'));
   }
 });

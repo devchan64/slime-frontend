@@ -209,9 +209,11 @@ export function FieldSelection({ stopButton, exitButton, exitDetails, chosenTarg
   const debt = state.me.fp !== undefined && state.me.fp < 0;
   const healthMovementLocked = state.me.healthRecoveryPending === true;
   const resting = state.me.fieldRest?.active === true;
-  const canStartFieldRoute = (currentFieldRoute: Position[] | null) =>
-    !resting && !healthMovementLocked && !!currentFieldRoute?.length &&
+  const canAffordFirstStep = (currentFieldRoute: Position[] | null) =>
+    !!currentFieldRoute?.length &&
     canAffordFieldStep(state.map, state.me.fp, currentFieldRoute[0]);
+  const canStartFieldRoute = (route: Position[] | null) =>
+    !resting && !healthMovementLocked && canAffordFirstStep(route);
   const spectatorControlDisabled = disabled;
   disabled = disabled || debt;
   if (debt) disabledReason = t('field.debtHelp');
@@ -246,7 +248,7 @@ export function FieldSelection({ stopButton, exitButton, exitDetails, chosenTarg
   const path = fieldRoute(state.me.position, selected, state.map);
 
   const pathCost = path?.length && state.map.movementCosts ? fieldMovementEstimate(state.map, path) : null;
-  const pathWarning = pathCost && canStartFieldRoute(path) ? routeFpWarning(pathCost, state.me.fp) : null;
+  const pathWarning = pathCost && !healthMovementLocked && canAffordFirstStep(path) ? routeFpWarning(pathCost, state.me.fp) : null;
   const here = sameCell(state.me.position, selected);
   const monsters = state.monsters.filter(m => m.state !== MONSTER_COOLDOWN_STATE && sameCell(m.position, selected) && (!chosenFieldTarget || chosenFieldTarget === FIELD_TARGET_PREFIX.monster + m.id));
   const gate = state.map.connections.find(g => sameCell(g, selected));
@@ -333,7 +335,7 @@ export function FieldSelection({ stopButton, exitButton, exitDetails, chosenTarg
         currentGameState={state} currentTargetPosition={selected} currentGameClient={gameSessionClient}
         currentActionsDisabled={disabled || healthMovementLocked} submitExplorationCommand={command} />}
       {resting && !healthMovementLocked && (!here || gate) && <p class="field-unavailable" role="status">{t('field.stopRestToMove')}</p>}
-      {!!path?.length && !canStartFieldRoute(path) && !resting && !healthMovementLocked && !debt && !here && <p class="field-unavailable" role="status">{t('field.insufficientFp')}</p>}
+      {!!path?.length && !canAffordFirstStep(path) && !healthMovementLocked && !debt && !here && <p class="field-unavailable" role="status">{t('field.insufficientFp')}</p>}
       {healthMovementLocked && <p class="field-unavailable" role="status">{recoveryGuide(state.me,t)}</p>}
       {monsters.length > 0 && isHealthDepleted(state.me) && <p class="field-unavailable" role="status">{t('field.healthDepleted')}</p>}
       {unavailable && <p class="field-unavailable" role="status">{unavailable}</p>}
