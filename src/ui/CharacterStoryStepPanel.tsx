@@ -179,6 +179,7 @@ const ROAD_DESTINATIONS = new Map<string, string>([
 ] as const);
 const CUSTODIAN_MEETINGS = new Set(['goReed', 'goWheel']);
 const DESTINATION_ACTION_LABELS = [
+  {scene: FOREST_WATCH_SCENE, step: 'receive', message: 'journal.receiveWitnessTimes'},
   {scene: 'CS-GARAM-SC0222', step: 'exit', message: 'journal.inspectWorkerExit'},
   {scene: 'CS-GARAM-SC0222', step: 'entry', message: 'journal.inspectConvoyEntrance'},
   {scene: 'CS-GARAM-SC0257', step: 'dry', message: 'journal.inspectCatchmentExit'},

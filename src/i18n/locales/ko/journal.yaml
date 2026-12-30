@@ -361,6 +361,7 @@ checkCartRoute: "사냥조가 바리케이드를 길 밖으로 옮겼는지 확�
 deepFootprint: "땅에 자국이 깊게 찍혀 있습니다."
 displacedStone: "돌이 자국 옆으로 밀려났습니다."
 remainingStream: "건너편에서 끊겨 보이던 물이 돌 밑으로 흐릅니다."
+receiveWitnessTimes: "키란에게 주민들의 목격 시점을 듣는다"
 sunlightReports: "한 주민은 바위에 아침 햇살이 처음 닿을 때, 다른 주민은 그늘이 다 걷혔을 때 봤습니다."
 blockedLowerSteps: "쌓아 둔 짐이 아래쪽 계단을 가리고 있습니다."
 upperLanding: "계단 위로 평평한 관측 자리가 보입니다."

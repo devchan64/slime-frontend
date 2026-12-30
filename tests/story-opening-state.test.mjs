@@ -1384,6 +1384,7 @@ test('경로 도착 후 이동 목표는 본문에 남고 확인 버튼은 기�
     ['CS-GARAM-SC0306','rightFirst','journal.locateRightRock'],
     ['CS-GARAM-SC0306','rightLast','journal.locateRightRock'],
     ['CS-GARAM-SC0311','move','journal.checkCartRoute'],
+    ['CS-GARAM-SC0312','receive','journal.receiveWitnessTimes'],
     ['CS-GARAM-SC0308','road','journal.crossLastRoot'],
     ['CS-GARAM-SC0307','side','journal.checkBeastSlope'],
     ['CS-GARAM-SC0307','stop','journal.agreeReturnPoint'],
