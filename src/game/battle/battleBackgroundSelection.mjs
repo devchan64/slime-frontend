@@ -36,7 +36,7 @@ export function depotRoom(sceneId, fieldId) {
   return null;
 }
 
-const SLOPE_SCENE = 'CS-GARAM-SC0245';
+const SLOPE_SCENES = new Set(['CS-GARAM-SC0245', 'CS-GARAM-SC0248']);
 const SLOPE_FIELD = 'dry-creek-field-5';
 const SLOPE_TEXTURE = 'dry-creek-slope-main';
 const LOWER_CORRIDOR_SCENE = 'CS-GARAM-SC0229';
@@ -45,7 +45,7 @@ const LOWER_CORRIDOR_TEXTURE = 'quarry-maintenance-corridor-main';
 
 // 같은 장면의 상부 분기와 기존 저장 전투는 지역 배경을 유지한다.
 export function storyActionBackground(sceneId, fieldId) {
-  if (sceneId === SLOPE_SCENE && fieldId === SLOPE_FIELD) return SLOPE_TEXTURE;
+  if (SLOPE_SCENES.has(sceneId) && fieldId === SLOPE_FIELD) return SLOPE_TEXTURE;
   if (sceneId === LOWER_CORRIDOR_SCENE && fieldId === LOWER_CORRIDOR_FIELD) {
     return LOWER_CORRIDOR_TEXTURE;
   }
