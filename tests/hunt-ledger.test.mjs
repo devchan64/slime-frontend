@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 const currentModuleBuild=await build({entryPoints:['src/client/huntLedger.ts'],bundle:true,write:false,format:'esm',platform:'node'});
-const {groupPageHunts,parseHuntLedgerPage,localizedHuntName}=await import(`data:text/javascript;base64,${Buffer.from(currentModuleBuild.outputFiles[0].text).toString('base64')}`);
+const {lastHuntPageInBatch,groupPageHunts,parseHuntLedgerPage,localizedHuntName}=await import(`data:text/javascript;base64,${Buffer.from(currentModuleBuild.outputFiles[0].text).toString('base64')}`);
 function createHuntLedgerPage(){return {entries:[{id:7,monsterInstanceId:'b:e',monsterTypeId:'slime',battleId:'battle',spawnId:'spawn',mapId:'meadow',quantity:1,result:'WIN',createdAt:100}],totals:[{monsterTypeId:'slime',quantity:10}],nextCursor:7};}
 test('사냥 페이지는 서버 기록·총계·커서를 보존한다',()=>{
  const currentLedgerPage=createHuntLedgerPage();assert.equal(parseHuntLedgerPage(currentLedgerPage),currentLedgerPage);
@@ -38,4 +38,21 @@ test('같은 전투·종의 처치만 합산하며 원본과 첫 등장 순서�
  assert.deepEqual(groupPageHunts(entries).map(row=>[row.id,row.quantity]),[[7,3],[8,1],[10,1],[11,1],[12,1]]);
  assert.equal(first.quantity,1);
  assert.equal(groupPageHunts(entries.slice(2))[0].quantity,2);
+});
+
+test('빠른 이동은 마지막 부분 페이지와 중간 페이지의 실제 커서를 보존한다',()=>{
+ const batch=createHuntLedgerPage();
+ const [first]=batch.entries;
+ const cursors=[0,5];
+ assert.throws(()=>lastHuntPageInBatch(batch,cursors,0),RangeError);
+ for(const length of [1,10,11,67,100]){
+   batch.entries=Array.from({length},(_,i)=>({...first,id:7+i*3}));
+   batch.nextCursor=length===100 ? batch.entries.at(-1).id : null;
+   const {page,history}=lastHuntPageInBatch(batch,cursors,10);
+   const start=Math.floor((length-1)/10)*10;
+   assert.deepEqual(page.entries,batch.entries.slice(start));
+   assert.deepEqual(history,[0,5,...batch.entries.slice(0,start).filter((_,i)=>i%10===9).map(row=>row.id)]);
+   assert.equal(page.nextCursor,batch.nextCursor);
+   assert.deepEqual(cursors,[0,5]);
+ }
 });

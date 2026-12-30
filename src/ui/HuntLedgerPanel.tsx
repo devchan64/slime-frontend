@@ -1,11 +1,12 @@
 import {huntLedgerPagePath} from '../client/player-record-paths.mjs';
 import {useEffect,useRef,useState} from 'preact/hooks';
 import type {Client} from '../client/api';
-import {groupPageHunts,parseHuntLedgerPage,localizedHuntName,type HuntLedgerPage} from '../client/huntLedger';
+import {lastHuntPageInBatch,groupPageHunts,parseHuntLedgerPage,localizedHuntName,type HuntLedgerPage} from '../client/huntLedger';
 import {noticeText,type Notice} from '../client/notice';
 import {useTranslation} from '../i18n';
 
 const HUNT_LEDGER_PAGE_SIZE=10;
+const HUNT_SKIP_PAGES=10;
 const HUNT_RESULT_LABEL_KEYS:Record<string,string>={WIN:'battle.resultWin',LOSE:'battle.resultLose',TIMEOUT:'battle.resultTimeout',SURRENDER:'battle.resultSurrender'};
 
 export function HuntLedgerPanel({gameSessionClient, isLedgerPanelActive=true, bookmark}: {
@@ -20,7 +21,7 @@ export function HuntLedgerPanel({gameSessionClient, isLedgerPanelActive=true, bo
   const [currentRequestPending,setCurrentRequestPending]=useState(false);
   const activeRequestSequence=useRef(0);
   const pendingRequestReference=useRef(false);
-  async function loadHuntLedger(requestedLedgerCursors:number[]=[0]){
+  async function loadHuntLedger(requestedLedgerCursors:number[]=[0], pageCount=1){
     const requestedLedgerCursor=requestedLedgerCursors[requestedLedgerCursors.length-1];
     if(pendingRequestReference.current)return;
     pendingRequestReference.current=true;
@@ -32,11 +33,12 @@ export function HuntLedgerPanel({gameSessionClient, isLedgerPanelActive=true, bo
       &&currentSessionIdentity.playerId===gameSessionClient.state?.me.id;
     setCurrentRequestPending(true);setCurrentLedgerNotice('');
     try{
-      const receivedLedgerPage=parseHuntLedgerPage(await gameSessionClient.request(huntLedgerPagePath(requestedLedgerCursor,HUNT_LEDGER_PAGE_SIZE)),requestedLedgerCursor);
+      const receivedLedgerPage=parseHuntLedgerPage(await gameSessionClient.request(huntLedgerPagePath(requestedLedgerCursor,HUNT_LEDGER_PAGE_SIZE * pageCount)),requestedLedgerCursor);
       if (matchesCurrentSession()) {
-        setCurrentLedgerPage(receivedLedgerPage);
-        setLedgerPageCursorHistory(requestedLedgerCursors);
-        if (bookmark) bookmark.cursors = requestedLedgerCursors;
+        const {page, history} = lastHuntPageInBatch(receivedLedgerPage, requestedLedgerCursors, HUNT_LEDGER_PAGE_SIZE);
+        setCurrentLedgerPage(page);
+        setLedgerPageCursorHistory(history);
+        if (bookmark) bookmark.cursors = history;
       }
     }catch(currentRequestError){if(matchesCurrentSession())setCurrentLedgerNotice(currentRequestError as Error);}
     finally{if(matchesCurrentSession()){pendingRequestReference.current=false;setCurrentRequestPending(false);}}
@@ -59,6 +61,11 @@ export function HuntLedgerPanel({gameSessionClient, isLedgerPanelActive=true, bo
         <span role="status">{translateLedgerText('hunts.pageNumber',{page:ledgerPageCursorHistory.length})}</span>
         <button class="secondary" disabled={currentRequestPending||currentLedgerPage.nextCursor===null} onClick={()=>void loadHuntLedger([...ledgerPageCursorHistory,currentLedgerPage.nextCursor!])}>{translateLedgerText('hunts.next')}</button>
       </nav>}
+      {currentLedgerPage.nextCursor !== null &&
+        <button class="secondary compact" disabled={currentRequestPending}
+          onClick={() => void loadHuntLedger([...ledgerPageCursorHistory, currentLedgerPage.nextCursor!], HUNT_SKIP_PAGES)}>
+          {translateLedgerText('hunts.skipForward', {pages:HUNT_SKIP_PAGES})}
+        </button>}
       {!currentLedgerPage.entries.length?<p>{translateLedgerText('hunts.emptyPage')}</p>:<ul class="bag-items">{groupPageHunts(currentLedgerPage.entries).map(currentLedgerEntry=>
         <li key={currentLedgerEntry.id} style={{overflowWrap:'anywhere'}}>
           <strong>{localizedHuntName(currentLedgerPage.monsterNames,currentLedgerEntry.monsterTypeId,currentLocaleCode)} × {currentLedgerEntry.quantity.toLocaleString(currentLocaleCode)}</strong>

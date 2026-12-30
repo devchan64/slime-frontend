@@ -67,3 +67,15 @@ export function groupPageHunts(entries: readonly HuntLedgerEntry[]): HuntLedgerE
   }
   return [...groups.values()];
 }
+
+// 다른 플레이어의 기록으로 ID가 건너뛸 수 있어 실제 페이지 끝 ID만 이전 경로에 추가한다.
+export function lastHuntPageInBatch(batch: HuntLedgerPage, cursors: number[], pageSize: number) {
+  if (!Number.isSafeInteger(pageSize) || pageSize < 1) throw new RangeError("페이지 크기는 양의 정수여야 합니다.");
+  const history = [...cursors];
+  let start = 0;
+  while (start + pageSize < batch.entries.length) {
+    start += pageSize;
+    history.push(batch.entries[start - 1].id);
+  }
+  return {page: {...batch, entries: batch.entries.slice(start)}, history};
+}
