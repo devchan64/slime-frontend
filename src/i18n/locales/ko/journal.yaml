@@ -391,6 +391,8 @@ supplySignalFinding: "사벨 뒤에서 증언처럼 짧게 두 번 빛난 공양
 cellReply: "미레가 이름을 부르자 이 문 너머에서도 대답이 들렸습니다."
 listedCells: "명단에 있는 사람은 모두 응답했습니다. 미레가 부축이 필요한 사람을 표시했습니다."
 unlistedCaptive: "명단에 없는 방에서 한 사람을 찾았습니다. 일어설 수 있지만 걸을 때는 부축이 필요합니다."
+supportLineFinding: "반응이 이어지는 선은 가공 흔적을 따라 무게를 받는 지지대에서 옆으로 비껴납니다."
+arrayPathFinding: "빛이 닿는 범위가 줄어든 구간에서 배열로 이어지는 길을 찾았습니다."
 residualLightFinding: "차단한 공양선의 빛은 멎었지만 구획 안쪽에는 여전히 빛이 남아 있습니다."
 cutFlashingLine: "짧게 두 번 빛난 공양선을 차단한다"
 matchTrialRoute: "지나온 길의 기록과 시험장 입구를 대조한다"

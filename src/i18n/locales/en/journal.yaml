@@ -391,6 +391,8 @@ supplySignalFinding: "Only one supply line behind Sabel flashed twice in quick s
 cellReply: "When Mire called out a name, someone behind this door answered too."
 listedCells: "Everyone on the list answered. Mire marked those who need help walking."
 unlistedCaptive: "One person was found in an unlisted room. They can stand but need help walking."
+supportLineFinding: "The line carrying the reaction follows the tool marks away from the load-bearing support."
+arrayPathFinding: "A path to the array runs through the section where the light no longer reaches as far."
 residualLightFinding: "The severed supply line has gone dark, but a light still glows deeper inside the section."
 cutFlashingLine: "Cut the supply line that flashed twice."
 matchTrialRoute: "Compare your route notes with the test site entrance."
