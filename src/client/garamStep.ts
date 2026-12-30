@@ -29,7 +29,11 @@ export const CHOICE_STEP = 'choice';
 export {outsideStoryRegion} from '@slime/engine/story';
 
 export const VALLEY_SCENE = 'CS-GARAM-SC0306';
-export const VALLEY_ARRIVALS = [
+export const SLOPE_SCENE = 'CS-GARAM-SC0307';
+// 필드 목표와 이야기 버튼은 도착한 뒤 같은 행동을 안내한다.
+export const GARAM_ARRIVAL_ACTIONS = [
+  {scene:SLOPE_SCENE, step:'side', message:'journal.checkBeastSlope'},
+  {scene:SLOPE_SCENE, step:'stop', message:'journal.agreeReturnPoint'},
   {scene:VALLEY_SCENE, step:'leftFirst', message:'journal.locateLeftRock'},
   {scene:VALLEY_SCENE, step:'leftLast', message:'journal.locateLeftRock'},
   {scene:VALLEY_SCENE, step:'rightFirst', message:'journal.locateRightRock'},
@@ -46,8 +50,8 @@ export function garamObjective(step:GaramStep, away:boolean, t:(key:string)=>str
   if (step.sceneId === FOREST_LOOKOUT.scene && step.stepId === FOREST_LOOKOUT.step) {
     return t(FOREST_LOOKOUT.message);
   }
-  if (!away && step.sceneId === VALLEY_SCENE) {
-    const arrival = VALLEY_ARRIVALS.find(entry=>entry.step === step.stepId);
+  if (!away) {
+    const arrival = GARAM_ARRIVAL_ACTIONS.find(entry=>entry.scene === step.sceneId && entry.step === step.stepId);
     if (arrival) return t(arrival.message);
   }
   if (step.objective?.trim()) return step.objective;
