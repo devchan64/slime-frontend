@@ -106,3 +106,18 @@ test('페인 이동 배경은 해당 필드의 48장면에만 연결하고 도�
   assert.equal(travelBackground({...travel, sceneId: '01.01', characterStory: 'saenyeok'}), undefined);
   assert.equal(travelBackground({...travel, sceneId: '01.01', region: undefined}), undefined);
 });
+
+test('대본 전용 지문이 끝나면 다음 대사에서 단계 그림을 다시 표시한다', async () => {
+  const bundle = await build({entryPoints:['src/client/storyIllustration.ts'],bundle:true,write:false,format:'esm'});
+  const {storyIllustration} = await import('data:text/javascript;base64,'+Buffer.from(bundle.outputFiles[0].contents).toString('base64'));
+  const screen = {propImage:'room'};
+  const text = {textOnly:true};
+  for (const turn of [text, text]) {
+    assert.deepEqual(storyIllustration(screen, turn, 'fallback'), {textOnly:true,image:undefined});
+  }
+  assert.equal(storyIllustration(screen, {}).image, 'room');
+  assert.equal(storyIllustration(text, {}, 'fallback').image, undefined);
+  assert.deepEqual(storyIllustration(text, {propImage:'clue'}), {textOnly:false,image:'clue'});
+  assert.equal(storyIllustration({}, undefined, 'fallback').image, 'fallback');
+  assert.equal(fieldStoryScreen({textOnly:true,traceLines}).textOnly, true);
+});

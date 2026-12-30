@@ -34,6 +34,7 @@ export type CharacterStep = CharacterStoryStep & {
   readingTurns?:StoryPlaybackScreen['readingTurns']; speakerPortrait?:string;
   status:string; op?:string;
   text?:string; actor?:string; url?:string; label?:string; objective?:string;
+  textOnly?:boolean;
   illustration?:{url:string; alt:string};
   completionReward?: {cp:number; sp:number; fp:number; heal:number};
   comparisonRecords?: {title:string; text:string}[];
@@ -50,6 +51,7 @@ export function storyScreen(step:CharacterStep, frame:StoryFrame, away:boolean) 
     speakerPortrait:step.speakerPortrait,
     readingTurns:step.readingTurns,
     line:!away && step.op===STORY_STEP_OPERATION.say?step.text:undefined,
+    textOnly:step.textOnly,
     propImage:step.illustration && {...step.illustration,kind:'scene' as const},
     options:frame.options,
     optionOrder:frame.optionOrder,

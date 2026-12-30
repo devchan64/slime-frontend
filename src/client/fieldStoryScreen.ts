@@ -15,6 +15,7 @@ export function fieldStoryScreen(step:CharacterStep):StoryPlaybackScreen {
     sceneId:step.sceneId,
     readingTurns:read ? turns.slice(0,-1) : turns,
     ...(read ? turns.at(-1) : {}),
+    textOnly:step.textOnly,
     propImage:step.illustration && {...step.illustration,kind:'scene'},
     question:step.inquirySkill && step.traceQuestion
       ? `${step.inquirySkill} · ${step.traceQuestion}`

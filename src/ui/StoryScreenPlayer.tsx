@@ -1,3 +1,4 @@
+import {storyIllustration} from '../client/storyIllustration';
 import {ReadingPlayback, readingDelayMs, readingFrame} from '@slime/engine/story';
 import {displaySpeakerPortrait} from './speakerPortrait';
 import type {ComponentChildren} from 'preact';
@@ -21,12 +22,13 @@ const CONTINUE_READING = 'CONTINUE';
 export type StoryPlaybackScreen = {
   sceneId: string;
   beatIndex?: number;
+  textOnly?: boolean;
   propImage?: {url: string; alt: string; kind?: 'scene'};
   speaker?: string;
   speakerPortrait?: string;
   line?: string;
   narration?: string;
-  readingTurns?: readonly {speaker: string; line: string; speakerPortrait?: string; propImage?: StoryPlaybackScreen['propImage']}[];
+  readingTurns?: readonly {speaker: string; line: string; speakerPortrait?: string; textOnly?: boolean; propImage?: StoryPlaybackScreen['propImage']}[];
   question?: string | null;
   options?: Record<string, string>;
   optionOrder?: readonly string[];
@@ -210,7 +212,7 @@ export function StoryScreenPlayer({
     }
   }, [slot, page, actionsAreDisabled, hasLine, primaryReady]);
   const storyQuestionHeading = useRef<HTMLHeadingElement>(null);
-  const currentScreenImage = currentStoryScreen.propImage ?? fallbackIllustration;
+  const {image: currentScreenImage, textOnly} = storyIllustration(screen, turn, fallbackIllustration);
   const currentScreenChoices = currentStoryScreen.options ?? {};
   const orderedChoiceKeys = currentStoryScreen.optionOrder ?? Object.keys(currentScreenChoices);
   const currentChoiceIdentity = JSON.stringify(orderedChoiceKeys);
@@ -329,7 +331,7 @@ export function StoryScreenPlayer({
     {!screen.readingTurns?.length && screen.narration && <p class="story-narration">{screen.narration}</p>}
     {currentStoryScreen.line && <div class="story-dialogue-turn" ref={dialogueTurnReference}>
       <div class="story-speaker-line">
-        {currentStoryScreen.speaker && currentStoryScreen.speaker !== NARRATOR &&
+        {!textOnly && currentStoryScreen.speaker && currentStoryScreen.speaker !== NARRATOR &&
           (currentStoryScreen.speakerPortrait || currentStoryScreen.speaker !== PROTAGONIST) &&
           <span class="story-speaker-portrait" aria-hidden="true">
             {(!currentStoryScreen.speakerPortrait && renderSpeakerPortrait?.(currentStoryScreen.speaker)) ||
