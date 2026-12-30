@@ -4,6 +4,8 @@ import {FIELD_MODE} from '../client/travelContract';
 import {inventoryDescription} from '../client/inventoryDescription';
 import {GAME_API_PATH} from '../client/gameContract';
 import {groupBagSupplies} from '../client/bagStacks';
+import {RawMaterialProtection} from './RawMaterialProtection';
+import type {ProtectionChange} from '../client/rawBatches';
 import {BagItemIcon} from './BagItemIcon';
 import {preferredEquipmentSlot, type BagEquipmentSelection, compareEquipment, formatEquipmentItemName} from '../client/equipment';
 import {isHealthFull} from '../client/health-state.mjs';
@@ -33,7 +35,8 @@ const BAG_REFINING_GRADE_KEYS = {low:'app.refiningGradeLow',medium:'app.refining
 
 const BAG_INVENTORY_PATH = GAME_API_PATH.equipment + '?includeRefining=true&includeTravelerPermits=true';
 
-export function BagPanel({me, gameSessionClient, actionsAreDisabled = true, submitConsumableUse, openEquipmentLoadout, initialBagSelection}: {
+export function BagPanel({me, gameSessionClient, actionsAreDisabled = true, submitConsumableUse, submitProtection, openEquipmentLoadout, initialBagSelection}: {
+  submitProtection?: (change: ProtectionChange, onSuccess: () => void) => void;
   initialBagSelection?: BagEquipmentSelection | null;
   openEquipmentLoadout?: (selectedBagEquipment: BagEquipmentSelection) => void;
   me: State['me']; gameSessionClient: Client; actionsAreDisabled?: boolean; submitConsumableUse?: (currentItemIdentifier: string) => unknown;
@@ -47,6 +50,7 @@ export function BagPanel({me, gameSessionClient, actionsAreDisabled = true, subm
   const [search,setSearch] = useState('');
   const [currentSuppliesPage,setCurrentSuppliesPage] = useState(0);
   const [equipmentPageCursorHistory,setEquipmentPageCursorHistory] = useState<string[]>(initialBagSelection?.pageCursors ?? ['']);
+  const [protectionResult, setProtectionResult] = useState<{name:string; count:number; protected:boolean} | null>(null);
   const restoredEquipmentDetails = useRef<HTMLDetailsElement>(null);
   const pendingEquipmentFocus = useRef(!!initialBagSelection);
   const activeRequestSequence = useRef(0);
@@ -142,6 +146,9 @@ export function BagPanel({me, gameSessionClient, actionsAreDisabled = true, subm
       <button class="secondary compact" disabled={currentRequestPending} onClick={() => void loadBagInventory()}>{translateBagText('equipment.refresh')}</button>
     </header>
     {currentRequestPending && <p role="status">{translateBagText('app.bagLoading')}</p>}
+    {protectionResult && <p role="status">{translateBagText(
+      protectionResult.protected ? 'app.rawLocked' : 'app.rawUnlocked',
+      {name: protectionResult.name, count: protectionResult.count})}</p>}
     {currentRequestNotice && <p role="alert">{noticeText(currentRequestNotice,currentLocaleCode,translateBagText)}</p>}
     {currentBagSummary && currentInventoryPage && <>
       {currentBagSummary.unknownWeightQuantity > 0 && <p>{translateBagText('app.bagUnknownWeight',{count:currentBagSummary.unknownWeightQuantity})}</p>}
@@ -184,6 +191,24 @@ export function BagPanel({me, gameSessionClient, actionsAreDisabled = true, subm
                 total:(currentMaterialEntry.weightG * quantity).toLocaleString(currentLocaleCode),
               })
             : translateBagText('app.itemWeight',{weight:currentMaterialEntry.weightG.toLocaleString(currentLocaleCode)})}</p>}
+          {me.openWorldOnly && currentMaterialEntry.rawBatches && submitProtection && <>
+            {(me.mode !== FIELD_MODE || me.battleId) && <small>{translateBagText('app.rawField')}</small>}
+            {currentInventoryPage.playerVersion !== me.version && <small>{translateBagText('app.bagChanged')}</small>}
+            <RawMaterialProtection batches={currentMaterialEntry.rawBatches} materialId={currentMaterialEntry.id}
+              name={currentMaterialEntry.nameTranslations[currentLocaleCode]}
+              disabled={actionsAreDisabled || currentRequestPending || me.mode !== FIELD_MODE || !!me.battleId
+                || currentInventoryPage.playerVersion !== me.version}
+              submit={change => {
+                if (matchesBagSession() && gameSessionClient.state?.me.version === currentInventoryPage.playerVersion) {
+                  setSelectedCategory(currentBagCategory);
+                  setProtectionResult(null);
+                  submitProtection(change, () => {
+                    if (matchesBagSession()) setProtectionResult({name: currentMaterialEntry.nameTranslations[currentLocaleCode],
+                      count: change.quantity, protected: change.protected});
+                  });
+                }
+              }}/>
+          </>}
           {currentMaterialEntry.useAction && submitConsumableUse && <button class="secondary compact"
             disabled={actionsAreDisabled || currentRequestPending || me.mode !== FIELD_MODE || !!me.battleId || (me.fp ?? 0) < 0
               || (currentMaterialEntry.useAction.type === BAG_USE_ACTION.restoreHp && (me.hp === undefined || me.maxHp === undefined || isHealthFull(me)))

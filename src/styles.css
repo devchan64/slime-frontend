@@ -2716,3 +2716,8 @@ label > input:is([type="checkbox"], [type="radio"]) { width: auto; min-height: 0
 }
 .recent-battle-result .report-hit-damage { font-size:var(--ui-font-section); }
 .recent-battle-result .battle-report-body > p:last-child { font-size:var(--ui-font-label); color:#b2cdca; margin-block:6px 0; }
+
+.raw-protection summary { cursor: pointer; color: var(--brand-ink); padding: 8px 0; }
+.raw-protection section { border-top: 1px solid var(--border); padding: 10px 0; }
+.raw-protection .actions { flex-wrap: wrap; align-items: end; gap: 8px; }
+.raw-protection input { max-width: 8em; display: block; }

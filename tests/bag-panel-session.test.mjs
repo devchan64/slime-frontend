@@ -5,6 +5,7 @@ const currentModuleBuild = await build({entryPoints:['src/ui/BagPanel.tsx'],bund
   name:'bag-session-hooks',setup(currentBuildContext){
     currentBuildContext.onResolve({filter:/^preact\/hooks$|^\.\.\/i18n$/},currentImportPath=>({path:currentImportPath.path,namespace:'bag-session-test'}));
     currentBuildContext.onLoad({filter:/.*/,namespace:'bag-session-test'},currentImportPath=>({loader:'js',contents:currentImportPath.path==='preact/hooks' ? `
+      export const useId=()=>'bag-test';
       export const useState=(value)=>globalThis.bagSessionHarness.useState(value);
       export const useRef=(value)=>globalThis.bagSessionHarness.useRef(value);
       export const useEffect=(callback)=>globalThis.bagSessionHarness.useEffect(callback);

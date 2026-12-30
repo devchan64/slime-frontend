@@ -219,3 +219,29 @@ test('가방은 현재 경로의 순환 커서를 거부하고 뒤로 이동한 
   assert.throws(() => assertBagPageContinuity(previousInventoryPage, receivedInventoryPage, activeCursorHistory),
     {key:'app.bagChanged'});
 });
+
+test('보호·예약 수량은 소지 무게에 포함하고 실제 가용량만 검증한다',()=>{
+  const response = createBagResponse();
+  const item = response.bag.items[1];
+  const batch = {batchId:'a',version:2,quantity:2,source:'battle',protected:false,reservedQuantity:1,availableQuantity:1};
+  item.rawBatches = [batch,{...batch,batchId:'b',source:'legacy',quantity:1,protected:true,reservedQuantity:0,availableQuantity:0}];
+  item.availableQuantity = 1;
+  assert.equal(parseBagInventory(response).bag.items[1].quantity,3);
+  for (const patch of [{batchId:'b'},{version:0},{source:'unknown'},{quantity:0},{protected:true},
+      {reservedQuantity:-1},{reservedQuantity:3},{availableQuantity:2}]) {
+    const invalid = structuredClone(response);
+    Object.assign(invalid.bag.items[1].rawBatches[0],patch);
+    assert.throws(()=>parseBagInventory(invalid),/원물/);
+  }
+  item.availableQuantity = 3;
+  assert.throws(()=>parseBagInventory(response),/원물/);
+});
+
+test('원물 보호 변경은 지정 배치의 버전과 미예약 정수 수량만 전송한다',async()=>{
+  const built = await build({entryPoints:['src/client/rawBatches.ts'],bundle:true,write:false,format:'esm',platform:'node'});
+  const {protectionChange} = await import(`data:text/javascript;base64,${Buffer.from(built.outputFiles[0].text).toString('base64')}`);
+  const batch = {batchId:'lot',version:4,quantity:6,protected:true,reservedQuantity:2,availableQuantity:0};
+  for (const quantity of [0,-1,5,1.1,NaN]) assert.equal(protectionChange('hide',batch,quantity),null);
+  assert.deepEqual(protectionChange('hide',batch,4),{materialId:'hide',batchId:'lot',batchVersion:4,quantity:4,protected:false});
+  assert.equal(protectionChange('hide',{...batch,protected:false},1).protected,true);
+});

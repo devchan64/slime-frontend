@@ -1,3 +1,4 @@
+import {validateRawBatches} from './rawBatches';
 import {hasValidBagAction} from './bag-use-validation.mjs';
 import {hasValidBagGrade, isBagItemKind, validateProductionBagItem} from './production-bag-validation.mjs';
 import {validateTravelerPermitSummary, type TravelerPermitSummary} from './travelerPermits';
@@ -42,6 +43,7 @@ export function parseBagInventory(currentResponseValue: unknown, currentPlayerId
     }
     if (!hasValidBagGrade(currentMaterialEntry)) throw new Error('정제 재료 등급이 올바르지 않습니다.');
     validateProductionBagItem(currentMaterialEntry);
+    validateRawBatches(currentMaterialEntry);
     currentMaterialIdentifiers.add(currentMaterialEntry.id);
     if (!hasValidBagAction(currentMaterialEntry)) throw new Error('소모품 사용 응답이 올바르지 않습니다.');
     if (currentMaterialEntry.weightG === null) calculatedUnknownQuantity += currentMaterialEntry.quantity;

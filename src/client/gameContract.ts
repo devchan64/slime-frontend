@@ -30,6 +30,7 @@ export const GAME_API_PATH = {
   away: '/v1/world/away',
   firstAid: '/v1/game/skills/first-aid',
   leaveSpectator: '/v1/game/spectating/leave',
+  protectMaterial: '/v1/game/materials/protection',
   useConsumable: '/v1/game/consumables/use',
   partyCommands: '/v1/game/party/commands',
   messages: '/v1/game/messages',
