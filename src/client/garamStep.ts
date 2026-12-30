@@ -51,6 +51,10 @@ const ROUTE_ACTIONS = [
   CLEAR_CART_ROUTE,
   {scene:REAR_FLAG_SCENE, step:'visitDesk', message:'journal.confirmLastArrival'},
 ] as const;
+const SUPPLY_SCENE = 'CS-GARAM-SC0335';
+export const CUT_SUPPLY_LINE = {
+  scene:SUPPLY_SCENE, step:'cut', message:'journal.cutFlashingLine',
+} as const;
 const VOICE_BOUNDARY_SCENE = 'CS-GARAM-SC0330';
 const APPROACH_MAP_SCENE = 'CS-GARAM-SC0326';
 export const DOOR_ROUTE_INSPECTION = {scene:APPROACH_MAP_SCENE, step:'door', target:'door',
@@ -62,6 +66,8 @@ export const VOICE_COMPARISON = {
 } as const;
 export const FIELD_INSPECTIONS = [
   VOICE_COMPARISON,
+  {scene:SUPPLY_SCENE, step:'compare', target:'compare',
+    prompt:'journal.compareSupplySignal', message:'journal.supplySignalFinding', resumeStory:true},
   ROCK_PATH_INSPECTION,
   CART_TRACKS,
   {scene:'CS-GARAM-SC0329', step:'compare', target:'compare',
@@ -87,6 +93,7 @@ export const WALK_WITH_RAON = {
 } as const;
 export const GARAM_ARRIVAL_ACTIONS = [
   WALK_WITH_RAON,
+  CUT_SUPPLY_LINE,
   {scene:VOICE_DEVICE_SCENE, step:'reach', message:'journal.approachVoiceDevice'},
   DISCONNECT_VOICE_DEVICE,
   TEST_SITE_APPROACH,

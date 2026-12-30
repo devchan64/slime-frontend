@@ -1,4 +1,4 @@
-import {CHOICE_STEP, CLEAR_CART_ROUTE, DISCONNECT_VOICE_DEVICE, DOOR_ROUTE_INSPECTION, ESCORT_TO_ROCK, FIELD_INSPECTIONS, FOREST_LOOKOUT, GARAM_ARRIVAL_ACTIONS, REAR_FLAG_SCENE, ROOT_CORRIDOR_SCENE, SLOPE_SCENE, TEST_SITE_APPROACH, VALLEY_SCENE, VOICE_COMPARISON, WALK_WITH_RAON} from '../client/garamStep';
+import {CHOICE_STEP, CLEAR_CART_ROUTE, CUT_SUPPLY_LINE, DISCONNECT_VOICE_DEVICE, DOOR_ROUTE_INSPECTION, ESCORT_TO_ROCK, FIELD_INSPECTIONS, FOREST_LOOKOUT, GARAM_ARRIVAL_ACTIONS, REAR_FLAG_SCENE, ROOT_CORRIDOR_SCENE, SLOPE_SCENE, TEST_SITE_APPROACH, VALLEY_SCENE, VOICE_COMPARISON, WALK_WITH_RAON} from '../client/garamStep';
 import {OpeningImage} from './OpeningImage';
 import {openReading, outsideStoryRegion, scheduleStoryAdvance, type ReadingPlayback, type createCharacterStory} from '@slime/engine/story';
 import {BATTLE_STEP} from './depotLocation';
@@ -87,6 +87,7 @@ const CHOICE_QUESTIONS = [
 const EXIT_ROUTE_INSPECTION = {scene: 'CS-GARAM-SC0298', step: 'split', target: 'split', message: 'journal.exitRouteFinding', prompt: 'journal.inspectExitRoute'} as const;
 // 마지막 목표가 고정된 장면만 조작 화면과 같은 문구로 마무리한다.
 const WRAP_UP_OBJECTIVES = new Map<string,string>([
+  [CUT_SUPPLY_LINE.scene, CUT_SUPPLY_LINE.message],
   [ESCORT_TO_ROCK.scene, ESCORT_TO_ROCK.message],
   [DISCONNECT_VOICE_DEVICE.scene, DISCONNECT_VOICE_DEVICE.message],
   [WALK_WITH_RAON.scene, WALK_WITH_RAON.message],
