@@ -1276,6 +1276,7 @@ test('두 조사 결과를 원장 순서로 비교한 뒤 서버가 허용한 �
     ['CS-GARAM-SC0337','listedFirst','journal.listedCells',true],
     ['CS-GARAM-SC0337','listedLast','journal.listedCells',true],
     ['CS-GARAM-SC0337','extra','journal.unlistedCaptive',true],
+    ['CS-GARAM-SC0340','compare','journal.simultaneousSignalFinding',true],
     ['CS-GARAM-SC0339','compare','journal.supportLineFinding',true],
     ['CS-GARAM-SC0339','path','journal.arrayPathFinding',true],
     ['CS-GARAM-SC0336','compare','journal.residualLightFinding',true],
