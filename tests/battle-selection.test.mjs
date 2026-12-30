@@ -162,3 +162,15 @@ test('이동 미리보기는 사라진 공격 대상만 건너뛰고 도달 가�
   assert.deepEqual(currentOverlaySelection.selectedBattlePath, [{column: 2, row: 2}]);
   assert.deepEqual(currentOverlaySelection.selectedMove.position, {column: 3, row: 2});
 });
+
+test('보존 타격은 서버의 대상과 동작 ID를 기본 공격 명령으로 보낸다', () => {
+  const battle = makeBattle();
+  const actionId = 'preserve_strike';
+  battle.tactics.preserveStrike = {actionId, apCost:4, targets:[{targetId:'slime', damage:2}]};
+  battle.tactics.attacks = [];
+  assert.deepEqual(singleAttackTarget(battle, actionId), {column:2,row:1});
+  assert.deepEqual(resolveConfirmedAction({mode:'ATTACK',canAct:true,targetId:'slime',actionId}),
+    {type:'ATTACK',targetId:'slime',actionId});
+  battle.tactics.preserveStrike.targets = [];
+  assert.equal(singleAttackTarget(battle, actionId), null);
+});

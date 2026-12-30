@@ -1,5 +1,5 @@
 import {ACTIVE_BATTLE_STATUS, BATTLE_ACTION_TYPE, PHYSICAL_ACTIVITY_SKILL} from '../client/gameContract';
-import {AP_BATTLE_VERSION, attackHint, resolveBattleAttack} from '../client/battleAttacks';
+import {PRESERVE_STRIKE, AP_BATTLE_VERSION, attackHint, resolveBattleAttack} from '../client/battleAttacks';
 import {isHealthDepleted} from '../client/health-state.mjs';
 import type {Battle, Position} from '../client/types';
 export type BattleMode = typeof BATTLE_ACTION_TYPE.move | typeof BATTLE_ACTION_TYPE.attack | typeof BATTLE_ACTION_TYPE.endTurn;
@@ -18,6 +18,7 @@ export function resolveConfirmedAction({mode, canAct, hasMove, targetId, actionI
   if (mode === BATTLE_ACTION_TYPE.move && !hasMove) return null;
   if (mode !== BATTLE_ACTION_TYPE.attack) return {type: mode};
   if (!targetId) return null;
+  if (actionId === PRESERVE_STRIKE) return {type: mode, targetId, actionId};
   return actionId ? {type: BATTLE_ACTION_TYPE.skill, targetId, actionId} : {type: mode, targetId};
 }
 

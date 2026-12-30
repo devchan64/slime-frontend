@@ -1616,7 +1616,7 @@ export class MainScene extends Phaser.Scene {
         : isSupportAction ? TACTICAL_DISPLAY_MODE.support
         : currentSkillAction?.effect === MAGIC_DAMAGE_EFFECT ? TACTICAL_DISPLAY_MODE.magic
         : this.battleMode === BATTLE_ACTION_TYPE.attack ? TACTICAL_DISPLAY_MODE.attack : TACTICAL_DISPLAY_MODE.physical;
-      const currentAttackRange = isMovementPreview ? [] : currentActionId == null && this.battleMode === BATTLE_ACTION_TYPE.attack
+      const currentAttackRange = isMovementPreview ? [] : (currentActionId == null || currentActionId === battle.tactics.preserveStrike?.actionId) && this.battleMode === BATTLE_ACTION_TYPE.attack
         ? battle.tactics.attackRange : currentSkillAction?.attackRange;
       const previewMovementPaths = new Map<string, Position[]>();
       if (isMovementPreview) for (const currentMoveOption of battle.tactics.moves) {

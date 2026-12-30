@@ -2,12 +2,13 @@ import {ATTACK_SKILL_ID} from './gameContract';
 import type {Battle} from './types';
 
 // 서버가 보낸 동작 ID는 그대로 돌려보내고, 구형 응답도 동일한 공격 메뉴로 분류한다.
+export const PRESERVE_STRIKE = 'preserve_strike';
 export const AP_BATTLE_VERSION = '1.4.0';
 const BASIC_ATTACK_LOW_AP = 'INSUFFICIENT_AP';
 export const LONGSWORD_SKILL_IDS = ['longsword_technique', 'two_handed_swordsmanship'];
 
 // 서버의 무기·레벨·AP 검증을 통과한 후보만 사용한다. 기본 공격과 롱소드 검술의 사거리는 다를 수 있다.
-export function battleAttackOptions(currentBattleState: Battle) {
+export function battleAttackOptions(currentBattleState: Battle, preserveName: string | null = null) {
   const currentBattleTactics = currentBattleState.tactics;
   const basicAttackOption = {actionId:null, name:null,
     apCost:currentBattleTactics.basicAttackApCost ?? currentBattleTactics.attacks[0]?.apCost,
@@ -18,7 +19,10 @@ export function battleAttackOptions(currentBattleState: Battle) {
       ({...currentTargetEntry, apCost:currentSkillAction.apCost}))}));
   const activeBattleUnit = currentBattleState.units.find(currentBattleUnit =>
     currentBattleUnit.id === currentBattleState.order[currentBattleState.index]);
-  return activeBattleUnit?.basicAttackAvailable === false ? longswordAttackOptions : [basicAttackOption, ...longswordAttackOptions];
+  if (activeBattleUnit?.basicAttackAvailable === false) return longswordAttackOptions;
+  const preserve = currentBattleTactics.preserveStrike;
+  const special = preserve?.actionId === PRESERVE_STRIKE ? [{...preserve, name: preserveName}] : [];
+  return [basicAttackOption, ...special, ...longswordAttackOptions];
 }
 
 export function resolveBattleAttack(currentBattleState: Battle, selectedAttackId: string | null) {

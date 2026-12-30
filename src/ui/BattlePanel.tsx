@@ -1,7 +1,7 @@
 import {battleSporeNotices} from "../client/battleSporeNotice";
 import {type BattleOverlayMode, ACTIVE_BATTLE_STATUS, PREPARING_BATTLE_STATUS, PHYSICAL_ACTIVITY_SKILL, BATTLE_ACTION_TYPE, ATTACK_SKILL_ID} from '../client/gameContract';
 import {reachableBattlePath} from '../client/battleMovement';
-import {AP_BATTLE_VERSION, NO_TARGET_HINT, SKILL_REQUIREMENTS, attackHint, battleAttackOptions, LONGSWORD_SKILL_IDS, selectBattleAttack, skillBlockerMessage} from '../client/battleAttacks';
+import {PRESERVE_STRIKE, AP_BATTLE_VERSION, NO_TARGET_HINT, SKILL_REQUIREMENTS, attackHint, battleAttackOptions, LONGSWORD_SKILL_IDS, selectBattleAttack, skillBlockerMessage} from '../client/battleAttacks';
 import {SkillDefenseNotice} from './SkillActionProgression';
 import {GameOptionSwitch} from './GameOptionSwitch';
 import { turnPlaque, PLAQUE_HEIGHT } from "@slime/engine/battle/turnPlaque";
@@ -158,7 +158,8 @@ export function BattlePanel({ brokenLongsword, me, battle, actor, selected, disa
   const [surrenderDialogOpen, setSurrenderDialogOpen] = useState(false);
   const [skillsOpen, setSkillsOpen] = useState(false);
   const [selectedAttackId, setSelectedAttackId] = useState<string | null>(null);
-  const availableAttackOptions = battleAttackOptions(battle);
+  const preserve = battle.tactics.preserveStrike;
+  const availableAttackOptions = battleAttackOptions(battle, t('battle.preserveStrike'));
   const activeAttackOption = selectBattleAttack(availableAttackOptions, selectedAttackId);
   const currentAttackTargets = activeAttackOption.targets;
   const showAttackOptions = availableAttackOptions.some(currentAttackOption => currentAttackOption.actionId !== null);
@@ -306,6 +307,7 @@ export function BattlePanel({ brokenLongsword, me, battle, actor, selected, disa
     let label = LABELS[event.action] ? t(LABELS[event.action]) : event.action;
     if (event.escortEffect) label = t(escortActionLabels[event.escortEffect]);
     else if (event.action === BATTLE_ACTION_TYPE.autoPlay) label = t(event.enabled ? 'battle.automaticEnabledLog' : 'battle.automaticDisabledLog');
+    else if (event.action === BATTLE_ACTION_TYPE.attack && event.actionId === PRESERVE_STRIKE) label = t('battle.preserveStrike');
     else if (event.action === BATTLE_ACTION_TYPE.skill && event.actionId) label = longswordActionNames.get(event.actionId) ?? label;
     return movement ? `${label} · ${movement}` : label;
   }
@@ -430,6 +432,12 @@ export function BattlePanel({ brokenLongsword, me, battle, actor, selected, disa
           {'unavailableReason' in currentAttackOption && currentAttackOption.unavailableReason &&
             ' · ' + t(skillBlockerMessage(currentAttackOption.unavailableReason))}</button>)}
       </div>}
+      {preserve && showAttackOptions && <p>
+        {t('battle.preserveStrike')} · {t(preserve.preservation === 'intact' ? 'battle.preserveIntact' : 'battle.preserveNormal')}
+        {' · '}{preserve.usable ? t('battle.preserveLevel', {level:preserve.level})
+          : t(preserve.learned ? 'battle.preserveLocked' : 'battle.preserveUnlearned')}
+        {preserve.insufficientAp && ' · ' + t(preserve.maximumTooLow ? 'battle.preserveMaximum' : 'battle.preserveBalance')}
+      </p>}
       <SkillDefenseNotice currentSkillAction={battle.tactics.skillActions?.find(
         currentActionEntry => currentActionEntry.actionId === activeAttackOption.actionId,
       )} />

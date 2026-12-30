@@ -85,6 +85,11 @@ export type Battle = {
   chatRoomId?: string;
   field: Battlefield;
   tactics: {
+    preserveStrike?: {
+      actionId: string; apCost: number; learned: boolean; usable: boolean; level: number;
+      maximumTooLow: boolean; insufficientAp: boolean; preservation: 'normal' | 'intact';
+      targets: Battle['tactics']['attacks'];
+    };
     canAct: boolean;
     guardApCost?: number;
     skillDefense?: boolean;
