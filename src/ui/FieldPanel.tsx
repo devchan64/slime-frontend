@@ -416,6 +416,12 @@ export function FieldPanel({ state, selected, disabled, now, select, command, se
     </span>
     <span class="nearby-chevron" aria-hidden="true">›</span>
   </button>;
+  function townRouteLabel(entrance: Position) {
+    if (sameCell(state.me.position, entrance)) return t('field.currentPosition');
+    const route = fieldRoute(state.me.position, entrance, state.map);
+    if (!route?.length) return t('field.noApproach');
+    return t('field.approachEstimate', {count: route.length, cost: formatCompactMovementEstimate(state.map, route)});
+  }
   const currentWaypointBuildings = state.map.buildings?.filter(currentCityBuilding => currentCityBuilding.facilityKind !== RESIDENTIAL_FACILITY_KIND) ?? [];
   const reservation = state.reservation;
   return <section class="card field-panel">
@@ -430,9 +436,12 @@ export function FieldPanel({ state, selected, disabled, now, select, command, se
       <p class="field-subtitle">{t('field.nearbyHelp')}</p>
     </div> : <p>{t('city.safeTown')}</p>}
     {currentWaypointBuildings.length ? <><h3>{t('city.facilities')}</h3>{currentWaypointBuildings.map(currentCityBuilding=><button
-      key={currentCityBuilding.id} class="field-monster secondary" onClick={()=>select(currentCityBuilding.entrance)}>
+      key={currentCityBuilding.id} class="field-monster secondary town-waypoint"
+      aria-current={sameCell(state.me.position, currentCityBuilding.entrance) ? 'location' : undefined} onClick={()=>select(currentCityBuilding.entrance)}>
       <span><FacilitySummary building={currentCityBuilding}/>
-        {!hasFacilityServices(currentCityBuilding) && <small>{t('city.noServices')}</small>}</span></button>)}</>:null}
+        {!hasFacilityServices(currentCityBuilding) && <small>{t('city.noServices')}</small>}</span>
+      {state.map.safeTown && <span class="town-route">{townRouteLabel(currentCityBuilding.entrance)}</span>}
+    </button>)}</>:null}
     {state.me.mode === FIELD_MODE && !reservation && state.storyBattles?.map(({battleId,monsterId,name}) =>
       <button key={battleId} class="field-monster secondary" disabled={disabled}
         onClick={() => command(GAME_API_PATH.joinSpectator, {battleId,monsterId})}>
@@ -444,9 +453,10 @@ export function FieldPanel({ state, selected, disabled, now, select, command, se
     <details class="field-details"><summary>{t('field.connectedMaps',{count:state.map.connections.length})}</summary>
       {nearbyExits.map(gate => {
         const here = sameCell(gate, state.me.position);
-        return <button class="field-monster secondary" key={gate.id} onClick={() => select(gate)}>
+        return <button class="field-monster secondary town-waypoint" aria-current={here ? 'location' : undefined} key={gate.id} onClick={() => select(gate)}>
           <span><MapKindIcon targetMapSafeTown={gate.targetSafeTown}/>{gate.targetName ?? gate.target}</span>
           {here ? <strong>{t('field.currentPosition')} ↗</strong>
+            : state.map.safeTown ? <span class="town-route">{townRouteLabel(gate)} ↗</span>
             : <small>{t('field.gridDistance',{count:fieldDistance(gate,state.me.position)})} ↗</small>}
         </button>;
       })}

@@ -674,3 +674,22 @@ test('건물 이동 안내는 선택한 입구가 실제 경로 끝과 일치할
   assert.match(render(entrance), /길드 회관 · 이동 중/);
   assert.doesNotMatch(render({column:0,row:1}), /길드 회관/);
 });
+
+test('도시 주변 목록은 출입구와 출구까지 우회한 경로를 표시하고 현재 위치는 구분한다',()=>{
+  const state=createSelectionFixture();
+  const entrance={column:2,row:0};
+  Object.assign(state.map,{safeTown:true,blocked:[{column:1,row:0}],
+    buildings:[{id:'guild',facilityKind:'guild',facilityId:'guild',name:'길드',entrance,
+      origin:{column:2,row:2},width:1,height:1}],
+    connections:[{id:'exit',column:3,row:0,target:'field',targetName:'초원'}]});
+  const list=()=>collectActionButtons(FieldPanel({state,select(){}}));
+  const label=key=>JSON.stringify(list().find(button=>button.key===key).props.children);
+  assert.match(label('guild'),/경로 4칸 · 소모 0 FP/);
+  assert.match(label('exit'),/경로 5칸 · 소모 0 FP/);
+  state.me.position=entrance;
+  assert.match(label('guild'),/현재 위치/);
+  assert.equal(list().find(button=>button.key==='guild').props['aria-current'],'location');
+  state.me.position={column:0,row:0};
+  state.map.blocked.push({column:0,row:1});
+  assert.match(label('guild'),/접근 가능한 경로가 없습니다/);
+});
