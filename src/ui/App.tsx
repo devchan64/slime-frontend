@@ -749,7 +749,7 @@ export function App() {
           try { await client.command(GAME_API_PATH.reserveEncounter, {monsterId:id}); }
           finally { setTransferPending(false); }
         },
-        progress: (completed,total,approachRoute) => setWalking({completed,total,approachRoute,stopping:false}),
+        progress: (completed,total,approachRoute) => setWalking({completed,total,approachRoute,approachMonsterId:monsterId,stopping:false}),
         pause: createFieldMovementPause(),
       });
     } finally { setWalking(null); }

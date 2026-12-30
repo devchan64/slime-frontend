@@ -35,7 +35,7 @@ type Props = {
   selectedMonsterId?: string;
   command: (path: string, body?: Record<string, unknown>, currentResultHandler?: FieldCommandHandler) => unknown;
 };
-export type Walking = { completed: number; total: number; stopping: boolean; route?: Position[]; approachRoute?: Position[] };
+export type Walking = { completed: number; total: number; stopping: boolean; route?: Position[]; approachRoute?: Position[]; approachMonsterId?: string };
 const NEARBY_LIMIT = 4;
 function monsterName(monster: State["monsters"][number]) {
   const name = fieldMonsterName(monster, t);
@@ -245,6 +245,9 @@ export function FieldSelection({ stopButton, exitButton, exitDetails, chosenTarg
   disabled = disabled || debt;
   if (debt) disabledReason = t('field.debtHelp');
   // 실제 출발 경로에서 서버가 이동을 확인한 칸만 제외한다. 몬스터 추적은 별도 경로를 쓴다.
+  const trackedMonster = walking?.approachMonsterId
+    ? state.monsters.find(monster => monster.id === walking.approachMonsterId)
+    : undefined;
   const routeEnd = walking?.route?.at(-1);
   const walkingExit = routeEnd && state.map.connections.find(exit => sameCell(exit, routeEnd));
   const remainingSteps = walking?.route?.slice(walking.completed);
@@ -254,7 +257,7 @@ export function FieldSelection({ stopButton, exitButton, exitDetails, chosenTarg
   if (walking) return <section class="field-selection field-walking" aria-label={t('field.walkingProgress')}>
     <div class="field-selection-heading"><div><span class="field-kicker">{walkingExit
       ? t('field.walkingToExit', {name:walkingExit.targetName ?? walkingExit.target})
-      : t('field.walking')}</span>
+      : trackedMonster ? monsterName(localizedMonster(trackedMonster, locale)) : t('field.walking')}</span>
       <h3>{walking.stopping ? t('field.stopping') : remainingEstimate ?? t(walking.approachRoute ? 'field.trackingHeading' : 'field.walkingHeading')}</h3></div>
       <button ref={stopButton} class="secondary compact" disabled={walking.stopping} onClick={stop}>{walking.stopping ? t('field.stopRequested') : t('field.stop')}</button></div>
     {walking.approachRoute && !walking.stopping && <small>{state.map.movementCosts ? t('field.trackingCost', {

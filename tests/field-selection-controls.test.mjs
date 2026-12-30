@@ -505,6 +505,16 @@ test('같은 이름과 거리의 몬스터는 좌표로 구별하고 단독 이�
   assert.deepEqual(labels(), ['슬라임 · 선공 · 격자 거리 2칸']);
 });
 
+test('추적 카드에는 실제 접근 대상만 표시하고 대상이 사라지면 이름을 지운다', () => {
+  const monster = {id:'tracked',name:'갈대등벌레',state:'AVAILABLE',disposition:'AGGRESSIVE',position:{column:2,row:0}};
+  const state = createSelectionFixture([{...monster,id:'other',name:'슬라임'}, monster]);
+  const walking = {completed:0,total:1,stopping:false,approachRoute:[{column:1,row:0}],approachMonsterId:monster.id};
+  const render = () => JSON.stringify(FieldSelection({state,selected:null,disabled:false,now:0,walking,stop(){}}));
+  assert.match(render(), /갈대등벌레 · 선공/);
+  state.monsters.pop();
+  assert.doesNotMatch(render(), /갈대등벌레|슬라임/);
+});
+
 test('추적 중에는 최신 경로 비용을 표시하고 중지 요청 후에는 숨긴다',()=>{
   const approachRoute=[{column:1,row:0},{column:2,row:0}];
   function estimate(stopping, state = createSelectionFixture()) {
