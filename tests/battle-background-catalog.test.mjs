@@ -10,6 +10,7 @@ import {parse} from 'yaml';
 import {resolveBattleBackgroundId} from '../src/game/battle/battleBackgroundSelection.mjs';
 
 const shared = new Map([
+  ['whiteridge-pass', 'wind-hills'], ['windknot-road', 'wind-hills'],
   ['jaeul-road', 'wind-hills'], ['jaeul-sluice', 'crystal-cut'],
   ['moonstone-flat', 'dry-creek'], ['rope-bank', 'clover-bank'],
   ['reed-knee', 'reed-crossing'], ['white-ledge', 'wind-hills'],

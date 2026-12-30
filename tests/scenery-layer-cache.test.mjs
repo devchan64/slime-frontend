@@ -3,7 +3,18 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import vm from 'node:vm';
+import {build} from 'esbuild';
+import {parse} from 'yaml';
 import ts from 'typescript';
+// 캐시 검사에 쓰는 일반 소품도 도시 장식의 실제 분기와 배치 보정을 통과한다.
+const decorations = await build({
+ stdin:{contents:`export {drawCourtyardBend} from './src/game/terrain/cityDecorations';
+  export {gardenDecorationDisplay} from './src/game/terrain/cityDetails';`,resolveDir:process.cwd()},
+ plugins:[{name:'terrain-yaml',setup(builder){
+  builder.onLoad({filter:/\.yaml$/},async ({path})=>({contents:JSON.stringify(parse(await readFile(path,'utf8'))),loader:'json'}));
+ }}],bundle:true,write:false,platform:'node',format:'esm',
+});
+const cityDecorations = await import('data:text/javascript;base64,'+Buffer.from(decorations.outputFiles[0].contents).toString('base64'));
 const currentSource=ts.createSourceFile('MainScene.ts',await readFile('src/game/scenes/MainScene.ts','utf8'),ts.ScriptTarget.Latest,true,ts.ScriptKind.TS);
 const currentClass=currentSource.statements.find(currentNode=>ts.isClassDeclaration(currentNode)&&currentNode.name?.text==='MainScene');
 const currentMethod=currentClass.members.find(currentNode=>ts.isMethodDeclaration(currentNode)&&currentNode.name.getText(currentSource)==='syncSceneryRenderLayer');
@@ -16,7 +27,7 @@ vm.runInNewContext(currentSignatureJavascript,currentSignatureModule);
 test('이동 갱신은 소품·이펙트를 재사용하고 설정과 맵 변경은 다시 만든다',()=>{
  let currentMountCount=0,currentDestroyCount=0;
  const currentDrawnIdentifiers=[];
- const currentContext={depotRoom,WARD_TOWER_KIND:'ward-tower',GAME_TOWER_TEXTURE:'tower',GAME_EFFECT_KEYS:{},createRenderContentSignature:currentSignatureModule.exports.createRenderContentSignature,registeredEffectProfiles:{},resolveFieldSceneryPlacement:()=>({screen:{x:1,y:2}}),resolveFieldSceneryDepth:()=>1,resolveMapRenderOptions:()=>({}),drawFieldSceneryObject(currentScene,currentObject){currentDrawnIdentifiers.push(currentObject.id);currentScene.children.list.push({destroy(){currentDestroyCount++;}});},mountTerrainEffectLayer(currentScene,currentMap){if(currentMap.terrainEffects?.length){currentMountCount++;currentScene.children.list.push({destroy(){currentDestroyCount++;}});}}};
+ const currentContext={...cityDecorations,depotRoom,WARD_TOWER_KIND:'ward-tower',GAME_TOWER_TEXTURE:'tower',GAME_EFFECT_KEYS:{},createRenderContentSignature:currentSignatureModule.exports.createRenderContentSignature,registeredEffectProfiles:{},resolveFieldSceneryPlacement:()=>({screen:{x:1,y:2}}),resolveFieldSceneryDepth:()=>1,resolveMapRenderOptions:()=>({}),drawFieldSceneryObject(currentScene,currentObject){currentDrawnIdentifiers.push(currentObject.id);currentScene.children.list.push({destroy(){currentDestroyCount++;}});},mountTerrainEffectLayer(currentScene,currentMap){if(currentMap.terrainEffects?.length){currentMountCount++;currentScene.children.list.push({destroy(){currentDestroyCount++;}});}}};
  vm.runInNewContext(currentJavascript,currentContext);const currentScene=new currentContext.CacheTest();
  Object.assign(currentScene,{terrainSignature:'map-a',sceneryLayerSignature:'',sceneryLayerObjects:new Set(),sceneryGroups:[],children:{list:[]},terrainPlan:{source:{}},viewPosition:p=>p,viewSurface:{},currentTileDimensions:{width:80,height:40},rotation:0,project:()=>({x:0,y:0})});
  const currentState={map:{objects:[{id:'a',position:{column:1,row:1}}],terrainEffects:[{id:'effect'}],effectProfiles:{a:1}},battle:null};
@@ -34,7 +45,7 @@ test('이동 갱신은 소품·이펙트를 재사용하고 설정과 맵 변경
 test('소품 그림자는 연출 중 본체와 함께 숨기되 독립적인 가림 판정에서 제외한다',()=>{
  const shadow={},back={},front={};
  const context={
-  depotRoom,WARD_TOWER_KIND:'ward-tower',GAME_TOWER_TEXTURE:'tower',GAME_EFFECT_KEYS:{},createRenderContentSignature:currentSignatureModule.exports.createRenderContentSignature,
+  ...cityDecorations,depotRoom,WARD_TOWER_KIND:'ward-tower',GAME_TOWER_TEXTURE:'tower',GAME_EFFECT_KEYS:{},createRenderContentSignature:currentSignatureModule.exports.createRenderContentSignature,
   registeredEffectProfiles:{},resolveFieldSceneryPlacement:()=>({screen:{x:0,y:0}}),
   resolveFieldSceneryDepth:()=>1,resolveMapRenderOptions:()=>({}),mountTerrainEffectLayer(){},
   drawFieldSceneryObject(scene){
