@@ -258,6 +258,7 @@ signalSuspicion: "누군가 신호대를 무단으로 사용했는지는 아직 
 requestReedRecords: "갈대에 원본 요청 · 1/2"
 requestWheelRecords: "철륜에 원본 요청 · 2/2"
 guildRecordFields: "대조 항목 · 날짜, 물량, 인계 위치"
+oldRouteObservation: "옛 노선 관측 지점"
 cartRecord: "유실 수레 대조"
 cartIdentityLabel: "수레 확인"
 cartIdentity: "수레 표기와 고정 홈 간격이 인계 기록과 일치한다."

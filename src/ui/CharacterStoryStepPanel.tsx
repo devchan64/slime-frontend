@@ -69,7 +69,11 @@ const ROUTE_COMPARISON_STEP = 'route';
 const SIGNAL_SCENE = 'CS-GARAM-SC0168';
 const SIGNAL_POST_STEP = 'post';
 // 다른 장면에서 같은 단계 ID가 물품 반환이나 조사에 쓰이므로 이동 전용 단계만 지정한다.
+const OLD_ROUTE_SCENE = 'CS-GARAM-SC0204';
+const OLD_ROUTE_OBSERVATION = 'road';
+const CUSTODIAN_MEETINGS = new Set(['goReed', 'goWheel']);
 const ARRIVAL_STEPS = new Map([
+  [OLD_ROUTE_SCENE, new Set([OLD_ROUTE_OBSERVATION])],
   [SIGNAL_SCENE, new Set([SIGNAL_POST_STEP])],
   ['CS-GARAM-SC0177', new Set(['return'])],
   ['CS-GARAM-SC0179', new Set(['near', 'next', 'far'])],
@@ -210,7 +214,12 @@ export function CharacterStoryStepPanel({onReadLine, commandPending=false, count
   const showMeetingRecord = step.sceneId === MEETING_SCENE && step.stepId && MEETING_RECORD_STEPS.has(step.stepId);
   const compareRoutes = step.sceneId === ROUTE_COMPARISON_SCENE && step.stepId === ROUTE_COMPARISON_STEP;
   const choicePromptVisible = step.op === CHOICE_STEP && !away && remaining > 0 && !step.objective?.trim();
-  const showObjective = !guildRequest && !choicePromptVisible && objective && (!visibleAction || objectiveLines.detail !== undefined);
+  // 접점에서는 만남 버튼으로 다음 행동을 안내하고, 관측 지점에는 장소만 남긴다.
+  const arrivedOnOldRoute = step.sceneId === OLD_ROUTE_SCENE && atDestination && singleAction;
+  const meetingCustodian = arrivedOnOldRoute && step.stepId && CUSTODIAN_MEETINGS.has(step.stepId);
+  const objectiveText = arrivedOnOldRoute && step.stepId === OLD_ROUTE_OBSERVATION
+    ? t('journal.oldRouteObservation') : objectiveLines.objective;
+  const showObjective = !meetingCustodian && !guildRequest && !choicePromptVisible && objective && (!visibleAction || objectiveLines.detail !== undefined);
   return <>
     {guildRequest && <p class="garam-objective">{t('journal.guildRecordFields')}</p>}
     {!away && showCartRecord &&
@@ -299,7 +308,7 @@ export function CharacterStoryStepPanel({onReadLine, commandPending=false, count
           <p role="status">{commandPending ? t('app.commandBusy')
             : t(finalStoryScene ? 'journal.garamFinishHint' : 'journal.garamContinueHint')}</p>
         </div>
-      </section> : showObjective && <p class="garam-objective"><strong>{t('journal.garamObjective')} · </strong>{objectiveLines.objective}</p>}
+      </section> : showObjective && <p class="garam-objective"><strong>{t('journal.garamObjective')} · </strong>{objectiveText}</p>}
       {!away && !!step.comparisonRecords?.length && <dl class="garam-comparison">
         {step.comparisonRecords.map(record=><div key={record.title}>
           <dt>{record.title}</dt>

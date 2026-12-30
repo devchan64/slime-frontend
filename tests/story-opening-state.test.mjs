@@ -1123,10 +1123,10 @@ test('길드 원본 요청은 대상과 순서를 구분하고 실제 요청과 
 test('경로 도착 후 이동 목표는 본문에 남고 확인 버튼은 기존 행동을 전송한다',()=>{
   const region={position:{mapId:'meadow',column:1,row:1}};
   const label='관측 지점까지 이동한다';
-  const screen=(column,action,sceneId='sample',stepId='route')=>{
+  const screen=(column,action,sceneId='sample',stepId='route',actionLabel=label)=>{
     const panel=renderOpeningPanel({position:{column,row:1},storyPrologue:{
       sceneId,stepId,requestId:'test-route',status:'WAIT_EVENT',
-      op:'interact',action,region,objective:label,label}});
+      op:'interact',action,region,objective:label,label:actionLabel}});
     const node=findStoryNode(panel,n=>n.props?.step?.requestId==='test-route');
     return findStoryNode(node.type(node.props),n=>n.type===StoryScreenPlayer).props;
   };
@@ -1135,6 +1135,7 @@ test('경로 도착 후 이동 목표는 본문에 남고 확인 버튼은 기�
     ['CS-GARAM-SC0179','near'],['CS-GARAM-SC0179','next'],['CS-GARAM-SC0179','far'],
     ['CS-GARAM-SC0194','reed'],['CS-GARAM-SC0194','wheel'],
     ['CS-GARAM-SC0200','travel'],
+    ['CS-GARAM-SC0204','road'],
   ]){
     const result=screen(1,step,scene,step);
     assert.equal(result.primaryStoryAction.label,'journal.confirmRouteArrival');
@@ -1144,6 +1145,15 @@ test('경로 도착 후 이동 목표는 본문에 남고 확인 버튼은 기�
   }
   assert.equal(screen(1,'far','CS-GARAM-SC0180','far').primaryStoryAction.label,label);
   assert.equal(screen(1,'meetLow','CS-GARAM-SC0179','meetLow').primaryStoryAction.label,label);
+  const oldRoute = (column,step) => screen(column,step,'CS-GARAM-SC0204',step);
+  assert.match(JSON.stringify(oldRoute(1,'road').children),/journal.oldRouteObservation/);
+  for (const step of ['goReed','goWheel']) {
+    const meeting = screen(1,step,'CS-GARAM-SC0204',step,'담당과 만난다');
+    assert.equal(meeting.primaryStoryAction.id,step);
+    assert.equal(meeting.primaryStoryAction.label,'담당과 만난다');
+    assert.doesNotMatch(JSON.stringify(meeting.children),/관측 지점까지 이동한다/);
+    assert.match(JSON.stringify(oldRoute(2,step).children),/관측 지점까지 이동한다/);
+  }
   for (const step of ['terms', 'clear']) {
     assert.equal(screen(1,step,'CS-GARAM-SC0200',step).primaryStoryAction.label,label);
   }
