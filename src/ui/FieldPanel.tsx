@@ -310,6 +310,8 @@ export function FieldSelection({ stopButton, encounterButton, exitButton, pendin
   const here = sameCell(state.me.position, selected);
   const monsters = state.monsters.filter(m => m.state !== MONSTER_COOLDOWN_STATE && sameCell(m.position, selected) && (!chosenFieldTarget || chosenFieldTarget === FIELD_TARGET_PREFIX.monster + m.id));
   const gate = state.map.connections.find(g => sameCell(g, selected));
+  const exitGridDistance = gate && !state.map.safeTown && !blocked && !here
+    ? fieldDistance(state.me.position, selected) : null;
   const selectedGuardCenter = gate && entryGuard(state,gate.id);
   const {citizenshipSummary, travelerPermitSummary} = state.me;
   const validHere = (record: {cityId:string; status:string; expiresAt:number}) =>
@@ -381,6 +383,8 @@ export function FieldSelection({ stopButton, encounterButton, exitButton, pendin
       {!monsters.length && !selectedCityBuilding && <div class="field-target">
         <div class="field-target-summary" ref={gate ? exitDetails : undefined} tabIndex={gate ? -1 : undefined} id={gate ? FIELD_EXIT_DETAILS_ID : undefined}>
           <strong>{blocked ? t(isWardTower(state.map, selected) ? 'field.wardTower' : 'field.blockedTerrain') : gate ? t('field.destinationHeading', {name:gate.targetName ?? gate.target}) : here ? t('field.currentPosition') : safe ? t('field.safeArea') : t('field.explorationPoint')}</strong>
+          {exitGridDistance !== null && path && path.length > exitGridDistance &&
+            <small>{t('field.detourLength', {distance:exitGridDistance, count:path.length})}</small>}
           {pathCost ? <small>{formatFieldRouteCost(pathCost)}</small>
             : here && needsPermit ? <small class="is-warning" role="status">{t('field.permitRequired')}</small>
             : here && gate && !travelBlocked ? <small>{t('field.arrivalCompact')}</small>

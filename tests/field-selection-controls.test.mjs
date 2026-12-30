@@ -788,6 +788,21 @@ test('도시 주변 목록은 출입구와 출구까지 우회한 경로를 표�
   assert.match(label('guild'),/접근 가능한 경로가 없습니다/);
 });
 
+test('출구를 선택한 뒤에도 격자 거리보다 긴 우회 경로를 구분한다',()=>{
+  const state=createSelectionFixture();
+  const selected={column:2,row:0};
+  state.map.connections=[{...selected,id:'exit',target:'town',targetName:'마을'}];
+  const panel=()=>JSON.stringify(FieldSelection({state,selected,disabled:false,now:0,walking:null}));
+  state.map.blocked=[{column:1,row:0}];
+  assert.match(panel(),/격자 거리 2칸 · 우회 경로 4칸/);
+  state.me.openWorldOnly=true;
+  assert.match(panel(),/격자 거리 2칸 · 우회 경로 4칸/);
+  state.map.blocked=[];
+  assert.doesNotMatch(panel(),/우회 경로/);
+  state.me.position=selected;
+  assert.doesNotMatch(panel(),/우회 경로/);
+});
+
 test('야외 출구는 격자 거리와 실제 우회 경로의 지형 FP를 구분한다',()=>{
   const state=createSelectionFixture();
   state.map.blocked=[{column:1,row:0}];
