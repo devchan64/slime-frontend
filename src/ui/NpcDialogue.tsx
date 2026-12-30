@@ -128,9 +128,10 @@ export function NpcDialogue({gameSessionClient,currentNpcIdentifier,currentNpcNa
       {!selectedQuestEntry&&<>
         <ul class="npc-quest-summary-list">{currentQuestEntries.slice(resolvedQuestPageIndex*NPC_QUEST_PAGE_SIZE,(resolvedQuestPageIndex+1)*NPC_QUEST_PAGE_SIZE).map(currentQuestEntry=>{
           const currentQuestIdentifier='offerId' in currentQuestEntry?currentQuestEntry.offerId:currentQuestEntry.eventId;
-          return <li key={currentQuestIdentifier}><button class="secondary" aria-label={currentQuestEntry.title} disabled={dialogueRequestPending} onClick={()=>{clearDeliveryConfirmation();setSelectedQuestIdentifier(currentQuestIdentifier);}}>
+          const statusLabel = translateDialogueText(currentQuestEntry.status===QUEST_STATUS.expired?'timedquests.expired':`npc.${currentQuestEntry.status.toLowerCase()}`);
+          return <li key={currentQuestIdentifier}><button class="secondary" aria-label={`${currentQuestEntry.title} · ${statusLabel}`} disabled={dialogueRequestPending} onClick={()=>{clearDeliveryConfirmation();setSelectedQuestIdentifier(currentQuestIdentifier);}}>
             {matchesPreference(currentQuestEntry,gameSessionClient.state?.map?.id,gameSessionClient.state?.me.worldGuild?.benefits?.preferences) && <span>{translateDialogueText("guild.preferred")}</span>}
-            <strong>{currentQuestEntry.title}</strong><span>{translateDialogueText(currentQuestEntry.status===QUEST_STATUS.expired?'timedquests.expired':`npc.${currentQuestEntry.status.toLowerCase()}`)}</span>
+            <strong>{currentQuestEntry.title}</strong><span>{statusLabel}</span>
           </button></li>;
         })}</ul>
         {currentQuestPageCount>1&&<nav class="npc-quest-pages" aria-label={translateDialogueText('npc.questPages')}>

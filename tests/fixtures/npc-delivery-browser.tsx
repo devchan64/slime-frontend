@@ -41,8 +41,8 @@ function renderDeliveryPanel(){render(<NpcDialogue gameSessionClient={currentFix
 function verifyDeliveryCondition(currentConditionValue:unknown,currentAssertionLabel:string){if(!currentConditionValue)throw new Error(currentAssertionLabel);currentAssertionLabels.push(currentAssertionLabel);}
 const waitRenderCycle=()=>new Promise(currentWaitResolver=>setTimeout(currentWaitResolver,120));
 const findNamedButton=(currentButtonText:string)=>[...document.querySelectorAll('button')].find(currentButtonElement=>currentButtonElement.textContent===currentButtonText);
-async function openDeliveryQuestDetail(currentQuestTitle:string){
- const currentQuestButton=document.querySelector<HTMLButtonElement>(`.npc-quest-summary-list button[aria-label="${currentQuestTitle}"]`);
+async function openDeliveryQuestDetail(currentQuestTitle:string, statusLabel:string){
+ const currentQuestButton=document.querySelector<HTMLButtonElement>(`.npc-quest-summary-list button[aria-label="${currentQuestTitle} · ${statusLabel}"]`);
  verifyDeliveryCondition(currentQuestButton&&!currentQuestButton.disabled,'의뢰 목록에서 선택: '+currentQuestTitle);
  currentQuestButton!.click();
  await waitRenderCycle();
@@ -51,7 +51,7 @@ async function clickDeliveryButton(currentTranslationKey:string){const currentBu
 (async()=>{try{
  setLocale(location.hash==='#en'?'en':'ko');renderDeliveryPanel();await waitRenderCycle();await waitRenderCycle();
  findNamedButton(t('npc.talk',{name:'모라'}))!.click();await waitRenderCycle();await waitRenderCycle();
- await openDeliveryQuestDetail('첫 납품');
+ await openDeliveryQuestDetail('첫 납품',t('npc.accepted'));
  verifyDeliveryCondition(document.body.textContent?.includes(t('npc.destination',{city:getLocale()==='ko'?'이슬온':'Iseulon',name:'모라'})),'전달 도시와 NPC 표시');
  verifyDeliveryCondition(document.body.textContent?.includes(t('npc.destinationCitizenship',{city:getLocale()==='ko'?'이슬온':'Iseulon'})),'완료 도시 시민권과 길드 발급·재료 판매 안내');
  await clickDeliveryButton('npc.complete');
@@ -81,7 +81,7 @@ async function clickDeliveryButton(currentTranslationKey:string){const currentBu
  currentTimedMode=true;currentQuestCompleted=false;currentDeliveryFailure='';currentMaterialsMissing=false;
  renderDeliveryPanel();await waitRenderCycle();
  findNamedButton(t('timedquests.talk',{name:'모라'}))!.click();await waitRenderCycle();await waitRenderCycle();
- await openDeliveryQuestDetail('기간 납품');
+ await openDeliveryQuestDetail('기간 납품',t('npc.available'));
  for(let currentRenderAttempt=0;currentRenderAttempt<10&&!document.body.textContent?.includes(t('timedquests.randomDeadline'));currentRenderAttempt++)await waitRenderCycle();
  verifyDeliveryCondition(document.body.textContent?.includes(t('timedquests.randomDeadline')),'랜덤 수령 전 24시간 기한 안내');
  const currentBeforeTimedRequests=currentMutationRequests.length;

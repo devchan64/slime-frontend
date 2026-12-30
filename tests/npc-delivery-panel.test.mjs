@@ -25,7 +25,7 @@ for(const currentChangeKind of ['none','version','epoch','location'])test('전�
   let currentPanelTree=renderDeliveryPanel();currentEffectCallbacks[0]();findDeliveryButton(currentPanelTree,'npc.talk').props.onClick();
   currentPanelTree=renderDeliveryPanel();findDeliveryButton(currentPanelTree,'journal.refresh').props.onClick();await settleDeliveryWork();
   currentPanelTree=renderDeliveryPanel();assert.equal(findDeliveryButton(currentPanelTree,'npc.complete'),null);
-  findDeliveryButton(currentPanelTree,'첫 납품').props.onClick();
+  findDeliveryButton(currentPanelTree,'첫 납품 · npc.accepted').props.onClick();
   currentPanelTree=renderDeliveryPanel();findDeliveryButton(currentPanelTree,'npc.complete').props.onClick();
   currentPanelTree=renderDeliveryPanel();assert.match(JSON.stringify(currentPanelTree),/여행자/);assert.match(JSON.stringify(currentPanelTree),/단백질젤리/);assert.match(JSON.stringify(currentPanelTree),/quantity\\?":2/);
   assert.match(JSON.stringify(currentPanelTree),/remaining\\?":1/);
