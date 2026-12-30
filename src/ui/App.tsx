@@ -1396,7 +1396,7 @@ export function App() {
             <MapViewportReturn currentMapReference={container}/>
       {inWorld&&currentPerformanceSettings.currentDisplayEnabled&&<RenderPerformanceOverlay currentLoadingActive={loading} currentMovementRequested={!!walking}/>}
 
-            {!battle && <section class="card field-command-dock field-control-card" aria-label={t('app.fieldControls')}>
+            {!battle && <section class="card field-command-dock field-control-card" aria-label={t(state.map.safeTown ? 'app.townControls' : 'app.fieldControls')}>
               {showDefeatGuide && <div class="story-defeat-guide">
                 <div role="status">
                   <strong>{t('journal.storyDefeat')}</strong>

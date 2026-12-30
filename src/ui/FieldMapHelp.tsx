@@ -35,18 +35,20 @@ export function FieldMapHelp({ currentFieldState, walking }: { currentFieldState
     if (currentFieldState.me.fieldRest?.active) return translateHelpMessage('field.resting');
     return translateHelpMessage('app.exploring');
   }
-  return <section class="card field-help-card" aria-label={translateHelpMessage('app.fieldHelp')}>
-    <details><summary>{translateHelpMessage('app.fieldHelp')}</summary>
+  const isTownMap = currentFieldState.map.safeTown;
+  const currentHelpTitle = translateHelpMessage(isTownMap ? 'app.townHelp' : 'app.fieldHelp');
+  return <section class="card field-help-card" aria-label={currentHelpTitle}>
+    <details><summary>{currentHelpTitle}</summary>
     <ul class="field-help-controls" aria-label={translateHelpMessage('app.cameraControls')}>
-      <li>{translateHelpMessage('app.fieldHelpSelection')}</li>
-      <li>{translateHelpMessage('app.fieldHelpSelect')}</li>
-      <li>{translateHelpMessage('app.fieldHelpCamera')}</li>
+      <li>{translateHelpMessage(isTownMap ? 'app.townFindFacility' : 'app.fieldHelpSelection')}</li>
+      <li>{translateHelpMessage(isTownMap ? 'app.townExitHelp' : 'app.fieldHelpSelect')}</li>
+      <li>{translateHelpMessage(isTownMap ? 'app.townCameraHelp' : 'app.fieldHelpCamera')}</li>
       <li>{translateHelpMessage('app.fieldHelpReset')}</li>
-      <li>{translateHelpMessage('app.fieldHelpEncounter')}</li>
+      <li>{translateHelpMessage(isTownMap ? 'app.townFacilityAccess' : 'app.fieldHelpEncounter')}</li>
       <li>{translateHelpMessage('field.restHint')}</li>
-      <li>{translateHelpMessage('field.terrainFpHelp')}</li>
+      {!isTownMap && <li>{translateHelpMessage('field.terrainFpHelp')}</li>}
     </ul>
-    <TerrainLegend />
+    {!isTownMap && <TerrainLegend />}
     </details>
     <p class="field-help-position">{translateHelpMessage('app.position', {
       column: currentFieldState.me.position.column, row: currentFieldState.me.position.row,

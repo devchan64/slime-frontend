@@ -132,6 +132,12 @@ partyListedMembers: "{count} listed players"
 
 onlinePartyUnavailable: Online parties are not available. Use adventurer loans and formation at the guild.
 
+townControls: "Town controls"
+townHelp: "Town help"
+townExitHelp: "To leave town, reach a map exit and select the destination button."
+townFindFacility: "Choose a destination under Nearby → City facilities and move to its entrance. Moving within town costs no FP."
+townFacilityAccess: "Some services require local citizenship. A traveler permit alone does not grant access to them."
+townCameraHelp: "Pan · drag / Zoom · wheel or ±"
 townMap: "Town field card"
 
 developerTitle: "Admin menu"
