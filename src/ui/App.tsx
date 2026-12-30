@@ -1039,16 +1039,11 @@ export function App() {
           </section>
           <section class="card auth" aria-labelledby="login-title">
             <h2 id="login-title">{t(signedInAtWelcome ? "auth.signedIn" : "auth.welcome")}</h2>
-            {!needsDevelopmentPlayer && <>
-              <p class="welcome-subtitle">{t(signedInAtWelcome ? "auth.chooseActivity" : "auth.communityHint")}</p>
+            {signedInAtWelcome && !needsDevelopmentPlayer && <>
+              <p class="welcome-subtitle">{t("auth.chooseActivity")}</p>
               <div class="welcome-actions">
-                {signedInAtWelcome && <button type="button" ref={startButton} disabled={busy} onClick={startGame}>
+                <button type="button" ref={startButton} disabled={busy} onClick={startGame}>
                   {t("auth.startGame")}
-                </button>}
-                <button type="button" class="secondary" disabled={busy}
-                  aria-haspopup={signedInAtWelcome ? "dialog" : undefined}
-                  onClick={() => signedInAtWelcome ? setCommunityOpen(true) : location.assign(COMMUNITY_PATH)}>
-                  {t("auth.community")}
                 </button>
               </div>
             </>}
@@ -1090,10 +1085,10 @@ export function App() {
             ) : !signedInAtWelcome && (
               <div class="welcome-actions" aria-busy={busy}>
                 {usesLocalCognito ? <>
-                  <button class="secondary" disabled={busy} onClick={() => openAccountPage(COGNITO_LOGIN_PROMPT)}>{t("auth.login")}</button>
+                  <button disabled={busy} onClick={() => openAccountPage(COGNITO_LOGIN_PROMPT)}>{t("auth.login")}</button>
                   <button class="subtle" disabled={busy} onClick={() => openAccountPage(COGNITO_SIGNUP_PROMPT)}>{t("auth.register")}</button>
                 </> : <>
-                  <button class="secondary" disabled={busy} aria-expanded={showLoginHelp}
+                  <button disabled={busy} aria-expanded={showLoginHelp}
                     onClick={() => setShowLoginHelp(!showLoginHelp)}>{t("auth.login")}</button>
                   {showLoginHelp && <>
                     <p class="welcome-subtitle">{t("auth.externalHint")}</p>
@@ -1101,6 +1096,16 @@ export function App() {
                       <button key={provider} disabled={busy} onClick={() => openAccountPage(provider)}>{t(`auth.provider${provider}`)}</button>)}
                   </>}
                 </>}
+              </div>
+            )}
+            {!needsDevelopmentPlayer && (
+              <div class="welcome-actions welcome-community">
+                <button type="button" class="secondary" disabled={busy}
+                  aria-haspopup={signedInAtWelcome ? "dialog" : undefined}
+                  onClick={() => signedInAtWelcome ? setCommunityOpen(true) : location.assign(COMMUNITY_PATH)}>
+                  {t("auth.community")}
+                </button>
+                {!signedInAtWelcome && <p class="welcome-subtitle">{t("auth.communityHint")}</p>}
               </div>
             )}
             <p class="welcome-status" role="status" aria-live="polite">{busy ? t('auth.busy') : status}</p>

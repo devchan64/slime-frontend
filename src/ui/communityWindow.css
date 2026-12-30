@@ -22,3 +22,59 @@
   color: var(--ui-text-body);
   word-break: keep-all;
 }
+
+.login-shell .welcome .auth {
+  background: linear-gradient(155deg, #113732f7, #081e24fa);
+  border-color: #a5dfc882;
+  box-shadow: 0 16px 44px #02161366;
+}
+.login-shell .welcome .auth h2 {
+  margin-bottom: 20px;
+  font-size: 1.45rem;
+  letter-spacing: -.03em;
+}
+.login-shell .welcome-actions > button:not(.secondary):not(.subtle) {
+  background: #8ce5be;
+  color: #07332c;
+  border: 1px solid #b4ffda;
+  font-weight: 750;
+}
+.login-shell .welcome-actions > button:not(.secondary):not(.subtle):enabled:hover {
+  background: #b4ffda;
+}
+.login-shell .welcome-community {
+  padding-top: 18px;
+  border-top: 1px solid #a5dfc83d;
+}
+.login-shell .welcome-community .welcome-subtitle {
+  text-align: center;
+  margin: 0;
+  line-height: 1.5;
+}
+.login-shell .welcome .intro h1 {
+  font-size: clamp(1.65rem, 4vw, 3.5rem);
+  letter-spacing: -.045em;
+}
+@media (min-width: 1025px) {
+  .login-shell .welcome .intro {
+    min-height: clamp(520px, 80dvh, 720px);
+  }
+  .login-shell .welcome .intro::after {
+    background: linear-gradient(30deg, #021e21f5, transparent 54%),
+                linear-gradient(270deg, #021e2199, transparent 42%);
+  }
+  .login-shell .welcome .intro-copy {
+    background: none;
+    border: 0;
+    padding: 0;
+    max-width: 40%;
+    box-shadow: none;
+    text-shadow: 0 2px 10px #021719;
+  }
+}
+@media (max-width: 1024px) {
+  .login-shell .welcome .login-illustration { object-position: center 59%; }
+  .login-shell .welcome .auth { padding: 20px; }
+  .login-shell .welcome .intro-copy { padding: 12px 20px; }
+  .login-shell .welcome .auth h2 { margin-bottom: 12px; }
+}

@@ -17,7 +17,7 @@ username: 아이디
 password: 비밀번호
 login: 로그인
 startGame: 게임 시작
-loginFirst: 먼저 로그인한 뒤 게임 시작을 다시 눌러 주세요.
+loginFirst: 로그인하면 게임 시작 버튼이 표시됩니다.
 signedIn: 로그인했습니다.
 chooseActivity: 게임을 시작하거나 커뮤니티를 둘러보세요.
 backToStart: 시작 화면으로

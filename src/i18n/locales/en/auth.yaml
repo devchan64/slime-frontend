@@ -17,7 +17,7 @@ username: Username
 password: Password
 login: Sign in
 startGame: Start game
-loginFirst: Sign in first, then select Start game again.
+loginFirst: Sign in to see the Start game button.
 signedIn: Signed in
 chooseActivity: Start the game or visit the community.
 backToStart: Back to start
