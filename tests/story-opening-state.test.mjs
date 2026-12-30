@@ -1128,7 +1128,10 @@ test('경로 도착 후 이동 목표는 본문에 남고 확인 버튼은 기�
   assert.match(JSON.stringify(arrived.children),/관측 지점까지 이동한다/);
   assert.match(JSON.stringify(arrived.children),/garamReachedEntry/);
   assert.equal(screen(2,'route').primaryStoryAction.label,'journal.storyShowArrival');
-  assert.equal(screen(1,'report').primaryStoryAction.label,label);
+  const report = screen(1,'report');
+  assert.equal(report.primaryStoryAction.label,label);
+  assert.match(JSON.stringify(report.children),/garamReachedEntry/);
+  assert.match(JSON.stringify(screen(2,'report').children),/garamLocalDestination/);
 });
 
 test('복수 진입 좌표는 이동 전 추천 칸, 도착 후 실제 칸, 다른 맵에서는 영역으로 안내한다',()=>{

@@ -176,7 +176,9 @@ export function CharacterStoryStepPanel({onReadLine, commandPending=false, count
   const arrivalStep = step.sceneId && step.stepId && ARRIVAL_STEPS.get(step.sceneId)?.has(step.stepId);
   const reachedRoute = !away && !!region && step.op === STORY_STEP_OPERATION.interact &&
     !!step.action && (arrivalStep || ROUTE_ACTIONS.has(step.action)) && !!objective;
-  const destinationLabel = reachedRoute && !multipleEntries ? 'journal.garamReachedEntry'
+  const atDestination = !away && !indoorName && region?.position.mapId === mapId &&
+    destination?.column === position.column && destination.row === position.row;
+  const destinationLabel = (reachedRoute || atDestination) && !multipleEntries ? 'journal.garamReachedEntry'
     : away && !indoorName && region?.position.mapId === mapId ? 'journal.garamLocalDestination'
     : 'journal.garamDestination';
   const label = closingStoryScene ? t(finalStoryScene ? 'journal.garamFinishStory' : 'journal.garamNextScene')
