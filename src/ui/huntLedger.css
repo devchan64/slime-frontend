@@ -1,0 +1,20 @@
+.hunt-ledger-panel .hunt-totals {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: 6px;
+  padding: 0;
+  list-style: none;
+}
+.hunt-totals li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #18383e;
+  overflow-wrap: anywhere;
+}
+.hunt-totals strong { color: var(--accent, #a0e7c9); font-variant-numeric: tabular-nums; }
+.hunt-ledger-panel summary { cursor: pointer; padding: 10px 0; }
+.hunt-ledger-panel code { white-space: normal; overflow-wrap: anywhere; }

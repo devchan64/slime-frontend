@@ -1,7 +1,7 @@
 import {huntLedgerPagePath} from '../client/player-record-paths.mjs';
 import {useEffect,useRef,useState} from 'preact/hooks';
 import type {Client} from '../client/api';
-import {parseHuntLedgerPage,localizedHuntName,type HuntLedgerPage} from '../client/huntLedger';
+import {groupPageHunts,parseHuntLedgerPage,localizedHuntName,type HuntLedgerPage} from '../client/huntLedger';
 import {noticeText,type Notice} from '../client/notice';
 import {useTranslation} from '../i18n';
 
@@ -43,20 +43,20 @@ export function HuntLedgerPanel({gameSessionClient,isLedgerPanelActive=true}:{ga
     {currentLedgerNotice&&<p role="alert">{noticeText(currentLedgerNotice,currentLocaleCode,translateLedgerText)}</p>}
     {currentLedgerPage&&<>
       <h4>{translateLedgerText('hunts.totals')}</h4>
-      {!currentLedgerPage.totals.length?<p>{translateLedgerText('hunts.empty')}</p>:<ul>{currentLedgerPage.totals.map(currentSpeciesTotal=>
-        <li key={currentSpeciesTotal.monsterTypeId}>{localizedHuntName(currentLedgerPage.monsterNames,currentSpeciesTotal.monsterTypeId,currentLocaleCode)} · {currentSpeciesTotal.quantity.toLocaleString(currentLocaleCode)}</li>)}</ul>}
+      {!currentLedgerPage.totals.length?<p>{translateLedgerText('hunts.empty')}</p>:<ul class="hunt-totals">{[...currentLedgerPage.totals].sort((a,b)=>b.quantity-a.quantity).map(currentSpeciesTotal=>
+        <li key={currentSpeciesTotal.monsterTypeId}><span>{localizedHuntName(currentLedgerPage.monsterNames,currentSpeciesTotal.monsterTypeId,currentLocaleCode)}</span><strong>{currentSpeciesTotal.quantity.toLocaleString(currentLocaleCode)}</strong></li>)}</ul>}
       <h4>{translateLedgerText('hunts.page')}</h4>
       {(ledgerPageCursorHistory.length>1||currentLedgerPage.nextCursor!==null)&&<nav class="record-page-navigation" aria-label={translateLedgerText('hunts.pagination')}>
         <button class="secondary" disabled={currentRequestPending||ledgerPageCursorHistory.length===1} onClick={()=>void loadHuntLedger(ledgerPageCursorHistory.slice(0,-1))}>{translateLedgerText('hunts.previous')}</button>
         <span role="status">{translateLedgerText('hunts.pageNumber',{page:ledgerPageCursorHistory.length})}</span>
         <button class="secondary" disabled={currentRequestPending||currentLedgerPage.nextCursor===null} onClick={()=>void loadHuntLedger([...ledgerPageCursorHistory,currentLedgerPage.nextCursor!])}>{translateLedgerText('hunts.next')}</button>
       </nav>}
-      {!currentLedgerPage.entries.length?<p>{translateLedgerText('hunts.emptyPage')}</p>:<ul class="bag-items">{currentLedgerPage.entries.map(currentLedgerEntry=>
+      {!currentLedgerPage.entries.length?<p>{translateLedgerText('hunts.emptyPage')}</p>:<ul class="bag-items">{groupPageHunts(currentLedgerPage.entries).map(currentLedgerEntry=>
         <li key={currentLedgerEntry.id} style={{overflowWrap:'anywhere'}}>
           <strong>{localizedHuntName(currentLedgerPage.monsterNames,currentLedgerEntry.monsterTypeId,currentLocaleCode)} × {currentLedgerEntry.quantity.toLocaleString(currentLocaleCode)}</strong>
           <p>{translateLedgerText('hunts.map')} · {localizedHuntName(currentLedgerPage.mapNames,currentLedgerEntry.mapId,currentLocaleCode)} | {translateLedgerText('hunts.result')} · {HUNT_RESULT_LABEL_KEYS[currentLedgerEntry.result]?translateLedgerText(HUNT_RESULT_LABEL_KEYS[currentLedgerEntry.result]):currentLedgerEntry.result}</p>
-          <p>{translateLedgerText('hunts.battle')} · {currentLedgerEntry.battleId}</p>
           <time dateTime={new Date(currentLedgerEntry.createdAt*1000).toISOString()}>{new Date(currentLedgerEntry.createdAt*1000).toLocaleString(currentLocaleCode)}</time>
+          <details><summary>{translateLedgerText('hunts.battle')} ID</summary><code>{currentLedgerEntry.battleId}</code></details>
         </li>)}</ul>}
     </>}
   </section>;

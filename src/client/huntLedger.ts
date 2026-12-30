@@ -50,3 +50,20 @@ export function localizedHuntName(receivedNameTranslations:HuntNameTranslations|
   if(receivedNameTranslations===undefined)return currentNameIdentifier;
   return receivedNameTranslations[currentNameIdentifier][currentLocaleCode];
 }
+
+// 페이지 경계와 원장 순서를 유지하고 같은 전투에서 처치한 같은 종만 합산한다.
+export function groupPageHunts(entries: readonly HuntLedgerEntry[]): HuntLedgerEntry[] {
+  const groups = new Map<string, HuntLedgerEntry>();
+  for (const entry of entries) {
+    const key = JSON.stringify([entry.battleId, entry.monsterTypeId, entry.mapId, entry.result, entry.createdAt]);
+    const previous = groups.get(key);
+    if (!previous) {
+      groups.set(key, {...entry});
+      continue;
+    }
+    const quantity = previous.quantity + entry.quantity;
+    if (!Number.isSafeInteger(quantity)) return [...entries];
+    previous.quantity = quantity;
+  }
+  return [...groups.values()];
+}
