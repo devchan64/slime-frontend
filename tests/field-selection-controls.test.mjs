@@ -636,3 +636,16 @@ test('주변 탐색에서 동명 몬스터를 좌표로 구분하고 선택한 �
   buttons[0].props.onClick();
   assert.deepEqual(picked,[{column:1,row:0},'1']);
 });
+
+test('주변 출구는 현재 칸부터 가까운 순으로 보여 주고 동거리 순서와 원본을 유지한다',()=>{
+  const state = createSelectionFixture();
+  state.map.connections = [[3,3],[1,0],[0,1],[0,0]].map(([column,row],i)=>({
+    column,row,id:'gate'+i,target:'map'+i,targetName:'지역'+i,
+  }));
+  let picked;
+  const buttons = collectActionButtons(FieldPanel({state,select:gate=>{picked=gate;}}));
+  assert.deepEqual(buttons.map(button=>button.key),['gate3','gate1','gate2','gate0']);
+  buttons[0].props.onClick();
+  assert.equal(picked.id,'gate3');
+  assert.equal(state.map.connections[0].id,'gate0');
+});

@@ -380,6 +380,8 @@ export function FieldPanel({ state, selected, disabled, now, select, command, se
   const { t, locale } = useTranslation();
   state = {...state, map: localizedFieldMap(state.map, locale)};
   const monsters = state.monsters.filter(m => m.state !== MONSTER_COOLDOWN_STATE).sort((a, b) => fieldDistance(state.me.position, a.position) - fieldDistance(state.me.position, b.position) || a.id.localeCompare(b.id));
+  const nearbyExits = [...state.map.connections].sort((a, b) =>
+    fieldDistance(state.me.position, a) - fieldDistance(state.me.position, b));
   const renderMonster = (m: State["monsters"][number]) => <button key={m.id}
     class={`field-monster nearby-target secondary ${(selectedMonsterId ? selectedMonsterId === m.id : selected && sameCell(selected, m.position)) ? "is-selected" : ""}`}
     aria-pressed={selectedMonsterId ? selectedMonsterId === m.id : !!selected && sameCell(selected, m.position)} onClick={() => select(m.position, m.id)}>
@@ -421,7 +423,14 @@ export function FieldPanel({ state, selected, disabled, now, select, command, se
     {monsters.length > NEARBY_LIMIT && <details class="field-details"><summary>{t('field.remainingMonsters',{count:monsters.length-NEARBY_LIMIT})}</summary>{monsters.slice(NEARBY_LIMIT).map(renderMonster)}</details>}
     {!monsters.length && !state.map.safeTown && <p class="field-subtitle">{t('field.noMonsters')}</p>}
     <details class="field-details"><summary>{t('field.connectedMaps',{count:state.map.connections.length})}</summary>
-      {state.map.connections.map(g => <button class="field-monster secondary" key={g.id} onClick={() => select(g)}><span><MapKindIcon targetMapSafeTown={g.targetSafeTown}/>{g.targetName ?? g.target}</span><small>{sameCell(g, state.me.position) ? t('field.currentPosition') : t('field.gridDistance',{count:fieldDistance(g,state.me.position)})} ↗</small></button>)}
+      {nearbyExits.map(gate => {
+        const here = sameCell(gate, state.me.position);
+        return <button class="field-monster secondary" key={gate.id} onClick={() => select(gate)}>
+          <span><MapKindIcon targetMapSafeTown={gate.targetSafeTown}/>{gate.targetName ?? gate.target}</span>
+          {here ? <strong>{t('field.currentPosition')} ↗</strong>
+            : <small>{t('field.gridDistance',{count:fieldDistance(gate,state.me.position)})} ↗</small>}
+        </button>;
+      })}
       {!state.map.connections.length && <p>{t('field.noConnections')}</p>}
     </details>
   </section>;
