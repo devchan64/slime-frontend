@@ -1431,6 +1431,19 @@ header .message-notice-button:hover, header .message-notice-button.has-notices {
 .render-performance-panel details[open] { pointer-events: auto; max-height: 24dvh; overflow-y: auto; }
 
 .map-viewport-notice{position:sticky;top:64px;z-index:4;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;border:1px solid var(--border);border-radius: var(--ui-radius-panel);background:var(--bg,#081f23)}
+@media (max-width:1024px) {
+  .world-shell .world-layout--immersive:has(> .map-viewport-notice) {
+    flex-direction: column;
+    gap: 0;
+  }
+  .world-shell .world-layout--immersive > .map-viewport-notice {
+    position: static;
+    flex: none;
+    padding: 4px var(--field-card-padding);
+    border-width: 1px 0 0;
+    border-radius: 0;
+  }
+}
 .map-viewport-notice p{margin:0;font-size: var(--ui-font-label)}
 .map-viewport-return{width:auto;min-height:44px;margin:0;flex-shrink:0}
 .map-stage[data-viewport-rendering=suspended] canvas,.map-stage[data-viewport-rendering=suspended] .map-camera-controls{visibility:hidden}

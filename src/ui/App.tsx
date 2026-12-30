@@ -27,7 +27,7 @@ import {PartyFormationPanel} from './PartyFormationPanel';
 import {resumeBattleActions,canRevealBattleOutcome,readBattleActionSettings,skipPendingBattleActions} from '../game/battle/actionSettings';
 import {BattleActionSettings,useBattleActionSettings} from './BattleActionSettings';
 import {observeBattleMapLayout} from './battleMapLayout';
-import {MapViewportReturn} from './MapViewportReturn';
+import {MapViewportReturn, useCompactWorldLayout} from './MapViewportReturn';
 import {useRenderPerformanceSettings,RenderPerformanceSettings,RenderPerformanceOverlay} from './RenderPerformance';
 import {playbackMusicKey, useMapBackgroundMusic, MapMusicSettingsControl} from './MapBackgroundMusic';
 import {DeveloperToolsPanel} from './DeveloperToolsPanel';
@@ -287,6 +287,7 @@ export function App() {
   const currentDraftIdentity=`${client.tokens?.user_id}:${state?.generation}:${state?.epoch}:${state?.me.id}`;
   if(automaticPatternDraft.current?.identity!==currentDraftIdentity)automaticPatternDraft.current=null;
   const [selectedBagEquipment,setSelectedBagEquipment] = useState<BagEquipmentSelection | null>(null);
+  const compactWorldLayout = useCompactWorldLayout();
   const [drawer, setDrawer] = useState<WorldDrawerId | null>(null);
   const journalBagView = useRef<BagMaterialView | undefined>(undefined);
   const journalStoryRequest = useRef<string | undefined>(undefined);
@@ -1395,7 +1396,7 @@ export function App() {
             {battle?.status === ACTIVE_BATTLE_STATUS && !battleReport && <BattleTurnOrder battle={panelBattle ?? battle} selected={selected}
               disabled={disabled || currentBattleActionSettings.busy}
               select={position => { renderer.current?.scene.selectCell(position, true); setSelected(position); }} />}
-            <MapViewportReturn currentMapReference={container}/>
+            {(battle || !compactWorldLayout) && <MapViewportReturn currentMapReference={container}/>}
       {inWorld&&currentPerformanceSettings.currentDisplayEnabled&&<RenderPerformanceOverlay currentLoadingActive={loading} currentMovementRequested={!!walking}/>}
 
             {!battle && <section class="card field-command-dock field-control-card" aria-label={t(state.map.safeTown ? 'app.townControls' : 'app.fieldControls')}>
@@ -1541,6 +1542,7 @@ export function App() {
             </>}
             {state.me.requiresStartSpawn && <p class="result">{t('app.settlementHelp')}</p>}
           </section>
+          {!battle && compactWorldLayout && <MapViewportReturn currentMapReference={container}/>}
         </main>
       )}
           {state && drawer
