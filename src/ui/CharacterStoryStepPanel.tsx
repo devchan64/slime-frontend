@@ -137,6 +137,8 @@ const INSPECTION_SUMMARIES = [
   {scene:'CS-GARAM-SC0337', step:'listedFirst', target:'listedFirst', message:'journal.listedCells', resumeStory:true},
   {scene:'CS-GARAM-SC0337', step:'listedLast', target:'listedLast', message:'journal.listedCells', resumeStory:true},
   {scene:'CS-GARAM-SC0337', step:'extra', target:'extra', message:'journal.unlistedCaptive', resumeStory:true},
+  {scene:'CS-GARAM-SC0352', step:'match', target:'match', message:'journal.supplyMarkFinding', resumeStory:true},
+  {scene:'CS-GARAM-SC0354', step:'check', target:'check', message:'journal.missingReceiptFinding', resumeStory:true},
   {scene:'CS-GARAM-SC0349', step:'check', target:'check', message:'journal.workRosterFinding', resumeStory:true},
   {scene:'CS-GARAM-SC0350', step:'floor', target:'floor', message:'journal.sharedStairFinding', resumeStory:true},
   {scene:'CS-GARAM-SC0348', step:'compare', target:'compare', message:'journal.attendanceConsentFinding', resumeStory:true},
