@@ -1459,6 +1459,7 @@ export function App() {
             && !(drawer === WORLD_DRAWER_ID.story && (fieldPlayback || loading))
             && (inWorld || menuPage || drawer === WORLD_DRAWER_ID.rewards) && <WorldDrawer
             key={drawer === WORLD_DRAWER_ID.storyGrowth || drawer === WORLD_DRAWER_ID.story ? drawer : undefined}
+            suspended={drawer === WORLD_DRAWER_ID.nearby && loading && !battleReport}
             preventDismissal={drawer === WORLD_DRAWER_ID.story && !defeatId && lockStoryDrawer(state.me)}
             title={t(worldDrawerTitleKey(drawer,
               activeGaramStep?.sceneId === OPENING_SCENE_ID ||

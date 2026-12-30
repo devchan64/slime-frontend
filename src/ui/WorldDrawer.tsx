@@ -1,14 +1,17 @@
 import { useTranslation } from "../i18n";
 import type { ComponentChildren } from "preact";
-import { useEffect, useRef } from "preact/hooks";
+import { useLayoutEffect, useRef } from "preact/hooks";
 
 // 보조 메뉴는 맵의 카메라와 선택 상태를 유지한 채 열고 닫는다.
-export function WorldDrawer({ title, onClose, children, preventDismissal = false }: {
+export function WorldDrawer({ title, onClose, children, suspended = false, preventDismissal = false }: {
+  suspended?: boolean;
   preventDismissal?: boolean; title: string; onClose: () => void; children: ComponentChildren;
 }) {
   const { t } = useTranslation();
   const dialog = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
+  // 연결 안내가 모달 뒤에 가려지지 않도록 조사 목록과 펼친 기록은 그대로 두고 닫는다.
+  useLayoutEffect(() => {
+    if (suspended) return;
     const previous = document.activeElement;
     const element = dialog.current!;
     element.showModal();
@@ -16,7 +19,7 @@ export function WorldDrawer({ title, onClose, children, preventDismissal = false
       element.close();
       if (previous instanceof HTMLElement && previous.isConnected) previous.focus();
     };
-  }, []);
+  }, [suspended]);
   return <dialog ref={dialog} class="world-drawer" aria-labelledby="world-drawer-title"
     onCancel={event => { event.preventDefault(); if (!preventDismissal) onClose(); }}>
     <div class="drawer-heading"><h2 id="world-drawer-title">{title}</h2>
