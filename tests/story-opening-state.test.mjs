@@ -1271,6 +1271,7 @@ test('두 조사 결과를 원장 순서로 비교한 뒤 서버가 허용한 �
     ['CS-GARAM-SC0328','match','journal.trialRouteFinding',true],
     ['CS-GARAM-SC0329','compare','journal.twoVoicesFinding',true],
     ['CS-GARAM-SC0335','compare','journal.supplySignalFinding',true],
+    ['CS-GARAM-SC0336','compare','journal.residualLightFinding',true],
     ['CS-GARAM-SC0330','compare','journal.voiceBoundaryFinding',true],
     ['CS-GARAM-SC0324','test','journal.stretcherTurn',true],
     ['CS-GARAM-SC0319','compare','journal.deviceDirectionFinding',true],
