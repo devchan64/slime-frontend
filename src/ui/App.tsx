@@ -50,7 +50,7 @@ import { FieldInterruptionNotice } from './FieldInterruptionNotice';
 import { fieldTravel, followFieldRoute, destinationAfterEncounter, type FieldWalkTarget } from './fieldTravel';
 import {isHealthDepleted} from '../client/health-state.mjs';
 import { fieldMonsterName, localizedMonster, localizedMonsters } from '../client/monsterText';
-import { BattleReport, RecentBattleResult } from "./BattleReport";
+import { BattleReport, FinalHitSummary, RecentBattleResult } from "./BattleReport";
 import { ChatGate } from "./ChatGate";
 import { LanguageSelect } from './LanguageSelect';
 import { useTranslation, getLocale } from '../i18n';
@@ -1460,11 +1460,7 @@ export function App() {
               leaveSpectatorBattle={battleId => command(GAME_API_PATH.leaveSpectator, {battleId})}/>}
             {battle && battleReport && revealOutcome && <section class="card battle-outcome" data-outcome={battleReport.result} aria-label={t('app.reportRegion')}>
               <strong role="status">{t(RESULT_NAMES[battleReport.result] ?? battleReport.result)}</strong>
-              {battleReport.finalAction?.damage != null && <span>{t('battle.finalHitSummary', {
-                actor: battle.units.find(unit => unit.id === battleReport.finalAction?.unitId)?.name ?? '',
-                target: battle.units.find(unit => unit.id === battleReport.finalAction?.targetId)?.name ?? '',
-                damage: battleReport.finalAction.damage,
-              })}</span>}
+              <FinalHitSummary hit={battleReport.finalAction} definitions={state.me.skillDefinitions} units={battle.units}/>
               <button onClick={() => { if (!readBattleActionSettings().busy) setBattleReportOpened({pauseReturn: true}); }}>{t('battle.openBattleReport')}</button>
             </section>}
             {battle && !battleReport && <BattlePanel brokenLongsword={brokenLongsword} me={state.me} battle={panelBattle ?? battle} actor={state.me.id} monsterLoreLevel={state.me.skills.monster_lore ?? 0} selected={selected}

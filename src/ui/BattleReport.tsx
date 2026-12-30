@@ -109,6 +109,27 @@ type StoredResult = NonNullable<State["me"]["lastResult"]>;
 
 type ResultPlayer = Pick<State['me'], 'id' | 'name'>;
 
+function finalActionName(hit: StoredResult['finalAction'], definitions: State['me']['skillDefinitions'] | undefined, basicAttack: string) {
+  return hit?.actionId
+    ? Object.values(definitions ?? {}).flatMap(skill => skill.actions ?? []).find(action => action.actionId === hit.actionId)?.name
+    : hit?.action === BATTLE_ACTION_TYPE.attack ? basicAttack : undefined;
+}
+
+export function FinalHitSummary({hit, definitions, units}: {
+  hit: StoredResult['finalAction'];
+  definitions?: State['me']['skillDefinitions'];
+  units: Battle['units'];
+}) {
+  const {t} = useTranslation();
+  if (hit?.damage == null) return null;
+  const name = finalActionName(hit, definitions, t('battle.basicAttack'));
+  const actor = units.find(unit => unit.id === hit.unitId)?.name;
+  const target = units.find(unit => unit.id === hit.targetId)?.name;
+  return <span>{name && <b>{name} · </b>}{actor && target
+    ? t('battle.finalHitSummary', {actor, target, damage: hit.damage})
+    : t('battle.reportDamage', {damage: hit.damage})}</span>;
+}
+
 function FinalHit({hit, definitions, units, player}: {
   player?: ResultPlayer;
   hit: StoredResult['finalAction'];
@@ -119,9 +140,7 @@ function FinalHit({hit, definitions, units, player}: {
   // 장착 목록으로 추정하지 않고 서버의 마지막 타격 기록만 표시한다.
   const attacker = units?.find(unit => unit.id === hit?.unitId);
   const recipient = units?.find(unit => unit.id === hit?.targetId);
-  const actionName = hit?.actionId
-    ? Object.values(definitions ?? {}).flatMap(skill => skill.actions ?? []).find(action => action.actionId === hit.actionId)?.name
-    : hit?.action === BATTLE_ACTION_TYPE.attack ? t('battle.basicAttack') : undefined;
+  const actionName = finalActionName(hit, definitions, t('battle.basicAttack'));
   if (hit?.damage == null || !actionName) return null;
   // 필드 복귀 후에는 기록의 유닛 ID와 일치하는 현재 캐릭터만 식별할 수 있다.
   const attackerName = attacker?.name ?? (player?.id && player.id === hit.unitId ? player.name : undefined);

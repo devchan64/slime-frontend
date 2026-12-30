@@ -17,7 +17,7 @@ const bundle = await build({
     `}));
   }}],
 });
-const {BattleReport, RecentBattleResult, startReportCountdown} = await import('data:text/javascript;base64,' + Buffer.from(bundle.outputFiles[0].text).toString('base64'));
+const {BattleReport, FinalHitSummary, RecentBattleResult, startReportCountdown} = await import('data:text/javascript;base64,' + Buffer.from(bundle.outputFiles[0].text).toString('base64'));
 
 function text(node) {
   if (node == null || typeof node === 'boolean') return '';
@@ -174,4 +174,14 @@ test('리포트 자동 복귀는 탭이 보이는 시간만 세고 수동 정지
   show(true);
   tick(6000);
   assert.equal(returns, 1);
+});
+
+test('전장 요약은 기록된 결정타를 표시하고 이름이 없는 경우에도 피해를 유지한다', () => {
+  const definitions = {sword: {actions: [{actionId: 'longsword_cut', name: '베기'}]}};
+  const hit = {action: 'SKILL', actionId: 'longsword_cut', damage: 27, unitId: 'hero', targetId: 'guard'};
+  const units = [{id: 'hero', name: '가람'}, {id: 'guard', name: '경비'}];
+  assert.equal(text(FinalHitSummary({hit, definitions, units})), '베기 · battle.finalHitSummary');
+  assert.equal(text(FinalHitSummary({hit, definitions, units: []})), '베기 · 27');
+  assert.equal(text(FinalHitSummary({hit, units})), 'battle.finalHitSummary');
+  assert.equal(text(FinalHitSummary({units})), '');
 });
