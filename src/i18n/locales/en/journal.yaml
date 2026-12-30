@@ -340,3 +340,5 @@ custodyDeskFinding: "You verified who holds Irek in custody and checked the list
 alignTelescope: "Center the first marker in the telescope"
 firstMarkerFinding: "The first marker is centered in the telescope. Use it again to spot changes in the forest path."
 sightRangeFinding: "Seon observes, Mire takes notes, and Raon watches the way back. Seon can see Garam’s face but cannot make out the expression."
+forestLookout: "Follow Raon onto the lookout rock"
+forestPathFinding: "The first marker is still visible, but branches hide the path you took below it."

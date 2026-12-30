@@ -340,3 +340,5 @@ custodyDeskFinding: "이레크의 구금 담당과 압수 자료 보관 목록�
 alignTelescope: "망원경 시야 한가운데에 첫 표식을 맞춘다"
 firstMarkerFinding: "망원경 중앙에 첫 표식이 보입니다. 다음 관측 때도 이 표식을 기준으로 숲길을 비교할 수 있습니다."
 sightRangeFinding: "세온은 관측을, 미레는 기록을, 라온은 퇴로 확인을 맡았습니다. 세온에게 가람의 얼굴은 보이지만 표정은 흐릿합니다."
+forestLookout: "라온을 따라 관측 바위에 오른다"
+forestPathFinding: "첫 표식은 보이지만 그 아래 지나온 길은 나뭇가지에 가렸습니다."

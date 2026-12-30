@@ -28,8 +28,16 @@ export const CHOICE_STEP = 'choice';
 
 export {outsideStoryRegion} from '@slime/engine/story';
 
+export const FOREST_LOOKOUT = {
+  scene:'CS-GARAM-SC0305', step:'high', message:'journal.forestLookout',
+} as const;
+
 // 선택지 자체는 공개하지 않고, 원장에 목표가 없을 때만 현재 위치에 맞는 안내를 사용한다.
 export function garamObjective(step:GaramStep, away:boolean, t:(key:string)=>string) {
+  // 관측 바위에 도착한 뒤에는 필드 경로를 다시 선택하지 않는다.
+  if (step.sceneId === FOREST_LOOKOUT.scene && step.stepId === FOREST_LOOKOUT.step) {
+    return t(FOREST_LOOKOUT.message);
+  }
   if (step.objective?.trim()) return step.objective;
   if (away && step.sceneId === QUARRY_LOOKOUT_SCENE && step.stepId && !step.region?.label) {
     const objectiveKey = lookoutObjectives.get(step.stepId);
