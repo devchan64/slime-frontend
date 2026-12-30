@@ -75,6 +75,7 @@ const SAMPLE_CART_SCENE = 'CS-GARAM-SC0212';
 const INSPECTION_SUMMARIES = new Map([
   [SAMPLE_CART_SCENE, {step: 'ledge', target: 'ledge', message: 'journal.cartFootingFinding'}],
   ['CS-GARAM-SC0224', {step: 'handle', target: 'handle', message: 'journal.loadingDoorInspected'}],
+  ['CS-GARAM-SC0225', {step: 'compare', target: 'compare', message: 'journal.handleComparisonFinding'}],
 ]);
 const ROAD_STEP = 'road';
 const ROAD_DESTINATIONS = new Map<string, string>([
