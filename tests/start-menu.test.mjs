@@ -283,3 +283,30 @@ test('장비 미등록과 시즌 종료는 신규 생성만 막고 명단 갱신
   assert.equal(buttons(selection()).find(button=>button.children==='player.worldEnter').disabled,false);
   assert.doesNotMatch(JSON.stringify(selection()),/player.worldCreationClosed/);
 });
+
+test('시즌 전환 대기 중에는 장비 보류를 구분하고 갱신 후 같은 캐릭터에 입장한다',async()=>{
+  const worldSeries = {qualified:true,unlocked:true,serviceStatus:'OPEN'};
+  const me = {id:'owner',worldSeries};
+  const access = {...worldSeries,unlocked:false,transitionPending:true,equipmentPending:true};
+  const client = {state:{me,generation:1},request:async()=>({playerId:me.id,generation:1,
+    characters:[{dedicated:true,worldBound:true,worldSeries:{...access},name:'traveler'}]})};
+  const render = setup(me,client);
+  buttons(render())[1].onClick();
+  const selection = () => {
+    const node = render().props.children.props.children.find(item=>item?.props?.onWorld);
+    return node.type(node.props);
+  };
+  const refresh = ()=>buttons(selection())[0].onClick();
+  const enter = ()=>buttons(selection()).find(button=>button.children==='player.worldEnter');
+  await refresh();
+  assert.equal(enter().disabled,true);
+  assert.match(JSON.stringify(selection()),/traveler.*player.seasonEquipmentPending/);
+  access.equipmentPending=false;
+  await refresh();
+  assert.equal(enter().disabled,true);
+  assert.match(JSON.stringify(selection()),/player.seasonTransitionPending/);
+  Object.assign(access,{transitionPending:false,unlocked:true});
+  await refresh();
+  assert.equal(enter().disabled,false);
+  assert.doesNotMatch(JSON.stringify(selection()),/player.seasonTransitionPending|player.seasonEquipmentPending/);
+});

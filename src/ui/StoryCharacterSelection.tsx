@@ -15,7 +15,7 @@ const WORLD_LABELS = {
   [INITIAL_STORY_SEASON]: 'player.garamStory',
 } as const;
 
-type Choice = {seasonId:string; number?:number;worldSeries?:{worldStartingPoints?:{cp:number;sp:number};qualified:boolean;unlocked:boolean;progress?:{number:number}}; name:string|null; selected:boolean; created:boolean; worldStory:boolean; worldBound:boolean; dedicated?:boolean; [STORY_CHARACTER_TARGET_KEY]?:string};
+type Choice = {seasonId:string; number?:number;worldSeries?:{transitionPending?:boolean;equipmentPending?:boolean;worldStartingPoints?:{cp:number;sp:number};qualified:boolean;unlocked:boolean;progress?:{number:number}}; name:string|null; selected:boolean; created:boolean; worldStory:boolean; worldBound:boolean; dedicated?:boolean; [STORY_CHARACTER_TARGET_KEY]?:string};
 
 export function StoryCharacterSelection({client,disabled,onWorld}:{client:Client;disabled:boolean;onWorld?:()=>void}) {
   const {t}=useTranslation();
@@ -127,6 +127,9 @@ export function StoryCharacterSelection({client,disabled,onWorld}:{client:Client
     {choices.filter(choice=>!onWorld||choice.dedicated).map(choice=>choice.dedicated ? <div key="dedicated">
       <h3>{t('player.seriesTitle')}</h3>
       <p>{choice.name}</p>
+      {onWorld && choice.worldSeries?.transitionPending && <p role="status">
+        {t(choice.worldSeries.equipmentPending ? 'player.seasonEquipmentPending' : 'player.seasonTransitionPending')}
+      </p>}
       {onWorld && <button disabled={disabled||busy||!!client.state?.me.worldInheritance||!choice.worldSeries?.unlocked} onClick={()=>void enterWorld(choice)}>{t('player.worldEnter')}</button>}
       {choice.created && choice.worldBound && choice[STORY_CHARACTER_TARGET_KEY] && (deleteId===choice[STORY_CHARACTER_TARGET_KEY] ?
         <fieldset disabled={busy||disabled}>
