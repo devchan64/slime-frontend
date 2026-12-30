@@ -173,3 +173,14 @@ export function workshopMissingMaterials(slots: WorkshopMaterialSelection[], amo
   }
   return missing;
 }
+
+// 등급 선택이나 보유분 배분이 필요 없는 재료만 제작 수량에 맞춘다.
+export function resizeWorkshopMaterials(slots: WorkshopMaterialSelection[], amounts: Record<string, number>, quantity: number) {
+  if (!Number.isSafeInteger(quantity) || quantity < 1 || quantity > 1000) return amounts;
+  const resized = {...amounts};
+  for (const slot of slots) {
+    if (slot.source === INVENTORY_MATERIAL_SOURCE || slot.choices.length !== 1) continue;
+    resized[slot.choices[0].materialId] = slot.requiredQuantity * quantity;
+  }
+  return resized;
+}
