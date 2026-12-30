@@ -3,7 +3,7 @@ repository: slime-assets
 files:
 - path: assets/maps/sprite-display-properties.yaml
   source_path: assets/maps/sprite-display-properties.yaml
-  sha256: 222f6276ab3c3f3869bacdd5ccbe5c0bfd3c8cebf434bbbb6690ba0d57071bc8
+  sha256: b6d904f5a407c1d5621051d46b6073ad62e07f20b720ff20598c46d25e68251d
 - path: assets/effects/safe-barrier/safe-barrier-aura-v1-source.png
   source_path: assets/sprites/effects/safe-barrier/safe-barrier-aura-v1-source.png
   sha256: a1094133b25aacc8768fee1d77bae736b87c027f3d144782d2620dcfc2043d35
@@ -991,6 +991,9 @@ files:
 - path: assets/structures/town-saltford-workshop-guide-v1.png
   source_path: assets/buildings/town-saltford-workshop-guide-v1.png
   sha256: bbb5f38f2b28491d87aa25d6da03464e5583af9bbff2b95534e0a97a208879aa
+- path: assets/structures/town-starwell-guild-v1.png
+  source_path: assets/buildings/town-starwell-guild-v1.png
+  sha256: 51ed475c344a66f66ad3f6f7e5469963ecfc18146e1a80520d962956c6943927
 - path: assets/structures/town-stonewarm-bookshop-guide-v1.png
   source_path: assets/buildings/town-stonewarm-bookshop-guide-v1.png
   sha256: 5ed530a16242a827e5cd6ba28c8205d08290119118fbf9079f58a9798d6793fe
