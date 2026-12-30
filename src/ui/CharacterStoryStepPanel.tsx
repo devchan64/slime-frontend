@@ -84,7 +84,11 @@ const CHOICE_QUESTIONS = [
   {scene: CORRIDOR_SCENE, step: CORRIDOR_STEP, message: 'journal.chooseCargoRoute'},
 ] as const;
 // 조사 결과에 행동명만 돌아온 경우에 한해 완료 문구를 표시한다.
+const EXIT_ROUTE_INSPECTION = {
+  scene: 'CS-GARAM-SC0298', step: 'split', target: 'split', message: 'journal.exitRouteFinding',
+} as const;
 const INSPECTION_SUMMARIES = [
+  EXIT_ROUTE_INSPECTION,
   {scene: SAMPLE_CART_SCENE, step: 'ledge', target: 'ledge', message: 'journal.cartFootingFinding'},
   {scene: 'CS-GARAM-SC0224', step: 'handle', target: 'handle', message: 'journal.loadingDoorInspected'},
   {scene: 'CS-GARAM-SC0225', step: 'compare', target: 'compare', message: 'journal.handleComparisonFinding'},
@@ -206,8 +210,16 @@ export function CharacterStoryStepPanel({onReadLine, commandPending=false, count
     if (inspectionIsComplete) inspectionHeadingRef.current?.focus();
   },[inspectionIsComplete,step.requestId]);
   const away=outsideStoryRegion(step,mapId,position);
-  const frame = config.story.present(step, currentPlayerId, step.op === STORY_STEP_OPERATION.complete, away);
-  const objective = config.objective(step,away,t);
+  // 조사 결과와 서버 행동 ID는 원본으로 대조하고 조작 화면에만 구체적인 장소를 표시한다.
+  const exitRoute = step.sceneId === EXIT_ROUTE_INSPECTION.scene &&
+    step.stepId === EXIT_ROUTE_INSPECTION.step && step.op === STORY_STEP_OPERATION.inspect;
+  const displayStep = exitRoute ? {
+    ...step, objective:t('journal.inspectExitRoute'),
+    targets:step.targets?.map(target=>target.id === EXIT_ROUTE_INSPECTION.target
+      ? {...target,label:t('journal.inspectExitRoute')} : target),
+  } : step;
+  const frame = config.story.present(displayStep, currentPlayerId, step.op === STORY_STEP_OPERATION.complete, away);
+  const objective = config.objective(displayStep,away,t);
   const indoorName = config.destination?.(step, away);
   const opening=step.op===STORY_STEP_OPERATION.show;
   const animate=step.status===STORY_PLAYBACK_STATUS.waitAnimation && !step.readingTurns?.length;
@@ -417,7 +429,7 @@ export function CharacterStoryStepPanel({onReadLine, commandPending=false, count
           <h4>{t('journal.garamWrapUp')}</h4>
           {step.objective && <dl>
             <dt>{t('journal.garamObjective')}</dt>
-            <dd>{step.objective}</dd>
+            <dd>{step.sceneId === EXIT_ROUTE_INSPECTION.scene ? t('journal.inspectExitRoute') : step.objective}</dd>
           </dl>}
           {reward && <div>
             <strong>{t('journal.garamCompletionReward')}</strong>

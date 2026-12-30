@@ -1124,6 +1124,9 @@ test('두 조사 결과를 원장 순서로 비교한 뒤 서버가 허용한 �
   }
   const findActionButton=(page,label)=>findStoryNode(page,node=>node.type==='button' && node.props.children===label);
   const oneTarget={objective:'종이 조사', targets:[currentInspectionStep.targets[0]]};
+  const exitRoute = renderInspectionPage({sceneId:'CS-GARAM-SC0298',stepId:'split',
+    objective:'구역 구분',targets:[{id:'split',label:'구역 구분'}]});
+  assert.ok(findActionButton(exitRoute,'journal.inspectExitRoute'));
   const singleInspection=renderInspectionPage(oneTarget);
   const goalLine=page=>findStoryNode(page,node=>node.props?.class==='garam-objective');
   assert.ok(findActionButton(singleInspection,'종이 조사'));
@@ -1185,6 +1188,7 @@ test('두 조사 결과를 원장 순서로 비교한 뒤 서버가 허용한 �
     ['CS-GARAM-SC0281','match','journal.fittingSiteFinding'],
     ['CS-GARAM-SC0283','compare','journal.blankLineFinding'],
     ['CS-GARAM-SC0284','compare','journal.observationSourceFinding'],
+    ['CS-GARAM-SC0298','split','journal.exitRouteFinding'],
   ]) {
     const inspection={...comparison,sceneId,stepId,targets:[{id:stepId,label:'조사'}],objective:'조사'};
     for (const [result,expected] of [['조사 · 확인 완료',message],['조사 원문','조사 원문']]) {
