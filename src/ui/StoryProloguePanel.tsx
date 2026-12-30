@@ -289,6 +289,26 @@ export function StoryProloguePanel({sessionPlayback, sessionDialogue, serverNow,
   const historyScope = JSON.stringify([currentPlayerData.id,step?.sceneId,locale,showingOpening]);
   const dialogueLog = useRef<HTMLDivElement>(null);
   const dialogueJumps = useRef<HTMLElement>(null);
+  const firstDialogue = useRef<HTMLButtonElement>(null);
+  const latestDialogue = useRef<HTMLButtonElement>(null);
+
+  function updateDialogueJumps() {
+    const log = dialogueLog.current;
+    if (!log || !dialogueJumps.current) return;
+    const limit = log.scrollHeight - log.clientHeight;
+    dialogueJumps.current.hidden = limit <= 0;
+    // 브라우저 확대 시 scrollTop만 소수점이 남을 수 있다.
+    if (firstDialogue.current) firstDialogue.current.disabled = log.scrollTop < 1;
+    if (latestDialogue.current) latestDialogue.current.disabled = limit - log.scrollTop < 1;
+  }
+
+  function jumpToDialogue(latest:boolean) {
+    const log = dialogueLog.current;
+    if (!log) return;
+    log.focus({preventScroll:true});
+    log.scrollTop = latest ? log.scrollHeight : 0;
+    updateDialogueJumps();
+  }
   const localHistory = useRef<SceneDialogueHistory | null>(null);
   const history = sessionDialogue ?? localHistory;
   if (history.current?.scope !== historyScope) history.current = {scope:historyScope, lines:new Map()};
@@ -493,21 +513,16 @@ export function StoryProloguePanel({sessionPlayback, sessionDialogue, serverNow,
         {!!historyLines.length && <details class="story-dialogue-history" key={historyScope}
           onToggle={event=>{
             const log = dialogueLog.current;
-            if (!event.currentTarget.open || !log || !dialogueJumps.current) return;
-            dialogueJumps.current.hidden = log.scrollHeight <= log.clientHeight;
+            if (!event.currentTarget.open || !log) return;
             log.scrollTop = log.scrollHeight;
+            updateDialogueJumps();
           }}>
           <summary>{t('journal.readDialogue')}</summary>
           <nav ref={dialogueJumps} class="dialogue-jumps" hidden aria-label={t('journal.readDialogue')}>
-            <button class="secondary compact" onClick={()=>{
-              if (dialogueLog.current) dialogueLog.current.scrollTop = 0;
-            }}>{t('journal.dialogueFirst')}</button>
-            <button class="secondary compact" onClick={()=>{
-              const log = dialogueLog.current;
-              if (log) log.scrollTop = log.scrollHeight;
-            }}>{t('journal.dialogueLatest')}</button>
+            <button ref={firstDialogue} class="secondary compact" onClick={()=>jumpToDialogue(false)}>{t('journal.dialogueFirst')}</button>
+            <button ref={latestDialogue} class="secondary compact" onClick={()=>jumpToDialogue(true)}>{t('journal.dialogueLatest')}</button>
           </nav>
-          <div ref={dialogueLog} tabIndex={0}>{historyLines.map(([speaker,line], index) => <p key={index}>{storySpeakerLabel(speaker, protagonistName(currentPlayerData, locale, t('common.heroName')))} {line}</p>)}</div>
+          <div ref={dialogueLog} tabIndex={0} onScroll={updateDialogueJumps}>{historyLines.map(([speaker,line], index) => <p key={index}>{storySpeakerLabel(speaker, protagonistName(currentPlayerData, locale, t('common.heroName')))} {line}</p>)}</div>
         </details>}
     </>,
     content:step ? <>

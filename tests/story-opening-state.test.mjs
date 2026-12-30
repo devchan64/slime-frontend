@@ -1597,7 +1597,12 @@ test('읽은 대화가 넘칠 때만 처음과 최신 대화로 이동할 수 �
   const history=findStoryNode(panel,node=>node.props?.class==='story-dialogue-history');
   const jumps=findStoryNode(history,node=>node.props?.class==='dialogue-jumps');
   const log=findStoryNode(history,node=>node.type==='div');
-  const box=log.ref.current={clientHeight:100,scrollHeight:100,scrollTop:0};
+  const first=findStoryNode(jumps,node=>node.props?.children==='journal.dialogueFirst');
+  const latest=findStoryNode(jumps,node=>node.props?.children==='journal.dialogueLatest');
+  first.ref.current={};
+  latest.ref.current={};
+  let focused=false;
+  const box=log.ref.current={clientHeight:100,scrollHeight:100,scrollTop:0,focus(){focused=true;}};
   jumps.ref.current={hidden:true};
   const open=()=>history.props.onToggle({currentTarget:{open:true}});
   open();
@@ -1606,9 +1611,21 @@ test('읽은 대화가 넘칠 때만 처음과 최신 대화로 이동할 수 �
   open();
   assert.equal(jumps.ref.current.hidden,false);
   assert.equal(box.scrollTop,500);
-  findStoryNode(jumps,node=>node.props?.children==='journal.dialogueFirst').props.onClick();
+  assert.equal(latest.ref.current.disabled,true);
+  first.props.onClick();
+  assert.equal(focused,true);
   assert.equal(box.scrollTop,0);
-  findStoryNode(jumps,node=>node.props?.children==='journal.dialogueLatest').props.onClick();
+  assert.equal(first.ref.current.disabled,true);
+  assert.equal(latest.ref.current.disabled,false);
+  box.scrollTop=150;
+  log.props.onScroll();
+  assert.equal(first.ref.current.disabled,false);
+  assert.equal(latest.ref.current.disabled,false);
+  box.scrollTop=399.6;
+  log.props.onScroll();
+  assert.equal(latest.ref.current.disabled,true);
+  first.props.onClick();
+  latest.props.onClick();
   assert.equal(box.scrollTop,500);
 });
 
