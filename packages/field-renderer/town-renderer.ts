@@ -35,3 +35,5 @@ export function collectMapTextureSources():Record<string,string>{
  preloadWaypointGuide(currentSourceCollector);
  return currentTextureSources;
 }
+
+export {BACKDROP_KEY, MAP_BACKGROUND_COLOR, createBackdrop, fitMapBackdrop} from '../../src/game/terrain/backdrop';

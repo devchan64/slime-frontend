@@ -1,7 +1,9 @@
-import Phaser from "phaser";
+import type Phaser from "phaser";
 import {FEINN_COURT} from "../../client/worldSeriesContract";
 import background from "../../../../slime-assets/assets/backgrounds/meadow-backdrop-v1.webp";
 
+export const MAP_BACKGROUND_COLOR = "#0d1d28";
+export const MAP_BACKDROP_ALPHA = 0.5;
 export const BACKDROP_KEY = "meadow-backdrop";
 const BACKDROP_DEPTH = -3;
 const THEMES: Record<string, number> = {
@@ -46,4 +48,17 @@ export function fitBackdrop(image: Phaser.GameObjects.Image, camera: Phaser.Came
   const tint = THEMES[mapId];
   if (tint === undefined) throw new Error(`지원하지 않는 맵 배경입니다: ${mapId}`);
   fitEngineBackdrop(image, camera, center, width, height, tint, playerFocusPoint);
+}
+
+type MapSize = { columns: number; rows: number };
+type Point = { x: number; y: number };
+
+// 게임과 검수에서 같은 월드 중심과 투영 폭으로 배경을 고정한다.
+export function fitMapBackdrop(image: Phaser.GameObjects.Image, camera: Phaser.Cameras.Scene2D.Camera,
+  map: MapSize, tile: { width: number; height: number },
+  project: (cell: { column: number; row: number }) => Point, theme: string, focus?: Point) {
+  const center = project({ column: (map.columns - 1) / 2, row: (map.rows - 1) / 2 });
+  const span = (map.columns + map.rows) / 2;
+  fitBackdrop(image, camera, center, span * tile.width, span * tile.height, theme, focus);
+  image.setAlpha(MAP_BACKDROP_ALPHA);
 }

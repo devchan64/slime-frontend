@@ -88,7 +88,7 @@ import { preloadFieldScenery } from "../terrain/scenery";
 import { preloadSafeTower, resolveManagedTower } from "../terrain/safeTower";
 import { drawSafeBoundaryAura } from "../terrain/safeBarrier";
 import { preloadSafeBarrierAuraSprite } from "../animation/safeBarrierAuraSprite";
-import { BACKDROP_KEY, constrainBackdropCamera, createBackdrop, fitBackdrop, preloadBackdrop } from "../terrain/backdrop";
+import { BACKDROP_KEY, constrainBackdropCamera, createBackdrop, fitMapBackdrop, preloadBackdrop } from "../terrain/backdrop";
 import { drawActor, preloadActors, HUMAN_HEIGHT, HUMAN_REST_HEIGHT_RATIO } from "../terrain/actors";
 import { createFieldRestEffectSprite, preloadFieldRestEffectSprite } from "../animation/restEffectSprite";
 import type { Appearance } from "../../client/types";
@@ -2087,11 +2087,10 @@ export class MainScene extends Phaser.Scene {
       this.backdropLayer.setPosition(center.x,center.y)
         .setScale(this.currentTileDimensions.width/96,this.currentTileDimensions.height/48);
       constrainBackdropCamera(this.backdropLayer,this.cameras.main,this.playerFocusPoint);
-    }else fitBackdrop(this.backdropLayer, this.cameras.main,
-      this.project({column:(definition.columns-1)/2,row:(definition.rows-1)/2}),
-      (definition.columns+definition.rows)*this.currentTileDimensions.width/2,(definition.columns+definition.rows)*this.currentTileDimensions.height/2,theme,this.playerFocusPoint);
+      this.backdropLayer.setAlpha(1);
+    }else fitMapBackdrop(this.backdropLayer, this.cameras.main, definition,
+      this.currentTileDimensions, this.project, theme, this.playerFocusPoint);
     if(currentBackdropTextureKey!==BACKDROP_KEY)this.backdropLayer.clearTint();
-    this.backdropLayer.setAlpha(room ? 1 : .5);
     const signature=`${room ?? "field"}:${this.rotation}:${this.terrainPlan!.signature}`;
     if(signature===this.terrainSignature && this.terrainCache) { this.syncTerrainViewport(); return; }
     this.terrainCache?.clear();

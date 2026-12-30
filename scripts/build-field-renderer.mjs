@@ -34,7 +34,7 @@ function createSharedRuntimePlugin(){
    if(!currentSourceText.includes(currentGlobExpression))throw Error('번역 카탈로그 빌드 계약이 변경되었습니다.');
    return {contents:currentSourceText.replace(currentGlobExpression,JSON.stringify(currentLocaleSources)),loader:'ts',resolveDir:path.dirname(currentSourceArguments.path)};
   });
-  currentBuildContext.onLoad({filter:/\.png$/},currentSourceArguments=>{
+  currentBuildContext.onLoad({filter:/\.(?:png|webp)$/},currentSourceArguments=>{
    const currentAssetSuffix=currentSourceArguments.path.split('/slime-assets/assets/')[1];
    if(!currentAssetSuffix)throw Error('등록 에셋 저장소 밖의 이미지입니다: '+currentSourceArguments.path);
    return {contents:'export default '+JSON.stringify('assets/'+currentAssetSuffix),loader:'js'};

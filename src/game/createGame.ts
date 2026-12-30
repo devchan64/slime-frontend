@@ -1,3 +1,4 @@
+import {MAP_BACKGROUND_COLOR} from './terrain/backdrop';
 import {InvalidMapViewportError} from './rendererFailure';
 import {alignSpriteVertices} from './animation/spritePixelAlignment';
 import {observeMapViewportRendering} from './mapViewportRendering';
@@ -36,7 +37,7 @@ export function createGame(
   const game = new currentGameConstructor({
     type: Phaser.WEBGL,
     parent,
-    backgroundColor: "#0d1d28",
+    backgroundColor: MAP_BACKGROUND_COLOR,
     ...resolveMapBufferSize(parent.clientWidth, parent.clientHeight, window.devicePixelRatio),
     scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
     scene: [scene],
