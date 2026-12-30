@@ -52,12 +52,19 @@ test('지도 열람은 이동하지 않고 선택한 경로의 첫 구간만 넘
 test('보호 경로가 지름길과 다르면 서버가 제시한 두 우회로만 그린다',()=>{
   const node=(id,...targets)=>({id,connections:targets.map(target=>({target}))});
   const nodes=[node('a','d','b','c'),node('b','d'),node('c','d'),node('d')];
-  const exits=[{id:'west',target:'b'},{id:'east',target:'c'}];
-  const quote={origin:'a',destination:'d',options:exits.map(exit=>({
-    maps:[exit.target,'d'],economy:{firstExit:exit.id},protected:{firstExit:exit.id},
+  const exits=[{id:'west',target:'b',column:0,row:2},{id:'east',target:'c',column:2,row:2}];
+  const quote={origin:'a',destination:'d',position:{column:1,row:2},options:exits.map(exit=>({
+    maps:[exit.target,'d'],economy:{firstExit:exit.id,firstWalk:[exit]},protected:{firstExit:exit.id,firstWalk:[exit]},
   }))};
   const ids=routeLines(nodes,exits,'a','d',quote).map(line=>line.map(node=>node.id));
   assert.deepEqual(ids,[['b','d'],['c','d']]);
+  const movedFieldExits=[{...exits[0],row:3},exits[1]];
+  assert.deepEqual(routeLines(nodes,movedFieldExits,'a','d',quote),[]);
+  const alreadyAtExit=structuredClone(quote);
+  alreadyAtExit.options[0].protected.firstWalk=[];
+  assert.deepEqual(routeLines(nodes,exits,'a','d',alreadyAtExit),[]);
+  alreadyAtExit.position=exits[0];
+  assert.equal(routeLines(nodes,exits,'a','d',alreadyAtExit).length,2);
   assert.deepEqual(routeLines(nodes,exits,'b','d',quote),[]);
   assert.deepEqual(routeLines(nodes,exits.slice(1),'a','d',quote),[]);
   assert.deepEqual(routeLines(nodes,exits,'a','d'),[]);
@@ -68,6 +75,11 @@ test('전투와 세대·목적지 변경 뒤 늦은 경로 응답을 폐기하�
   for(const change of [
     state=>{state.battle={}},
     state=>{state.epoch++},
+    currentGameState=>{currentGameState.channel={id:'next'}},
+    currentGameState=>{currentGameState.map.contentGeneration=2},
+    currentGameState=>{currentGameState.map.connections=[{id:'west',target:'town',row:1,column:0}]},
+    currentGameState=>{currentGameState.map.movementCosts={version:2}},
+    currentGameState=>{currentGameState.me.worldSeason={startsAt:100,policyVersion:1}},
     state=>{state.generation++},
     state=>{state.me.worldDestination.revision++},
     state=>{state.me.id='other'},
@@ -95,4 +107,17 @@ test('전투와 세대·목적지 변경 뒤 늦은 경로 응답을 폐기하�
     assert.equal(query().quote,reply);
     assert.equal(calls,2);
   }
+});
+
+test('같은 좌표에서 채널을 바꾸면 이전 경로의 보행과 늦은 오류를 모두 무시한다',async()=>{
+  const currentGameState={channel:{id:'first'},map:{id:'field'},generation:1,epoch:1,
+    me:{id:'hero',position:{column:1,row:2}}};
+  const gameSessionClient={state:currentGameState,request:async()=>{throw new Error('이전 채널')}};
+  const previousRouteQuery=useWorldRoutes(gameSessionClient,'field','town');
+  globalThis.routeEffect();
+  assert.equal(previousRouteQuery.current(),true);
+  currentGameState.channel.id='second';
+  assert.equal(previousRouteQuery.current(),false);
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(globalThis.routeReply,undefined);
 });
