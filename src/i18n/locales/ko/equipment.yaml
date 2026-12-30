@@ -61,3 +61,6 @@ wornWeight: 장착 무게
 maxAp: 최대 AP
 apDetails: 무게와 AP 상세
 emptyChoices: 이 페이지에 교체할 장비가 없습니다.
+baseShort: "기본 최대 AP를 {amount} 이상 올려야 합니다."
+reduceWeight: "장비 무게를 {grams} g 이상 줄이세요."
+apEnough: "첫 행동에 필요한 AP 충족"

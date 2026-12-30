@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 const equipmentModuleBuild = await build({entryPoints:['src/client/equipment.ts'],bundle:true,write:false,format:'esm',platform:'node'});
-const {LOADOUT_SLOT_NAMES,ACCESSORY_SLOTS,preferredEquipmentSlot,fitsEquipmentSlot,compareEquipment,loadRepairCandidates,refreshEquipmentSnapshot,parseEquipmentInventory,mergeEquipmentInventoryPages,formatEquipmentItemName} = await import(`data:text/javascript;base64,${Buffer.from(equipmentModuleBuild.outputFiles[0].text).toString('base64')}`);
+const {equipmentMaximum,LOADOUT_SLOT_NAMES,ACCESSORY_SLOTS,preferredEquipmentSlot,fitsEquipmentSlot,compareEquipment,loadRepairCandidates,refreshEquipmentSnapshot,parseEquipmentInventory,mergeEquipmentInventoryPages,formatEquipmentItemName} = await import(`data:text/javascript;base64,${Buffer.from(equipmentModuleBuild.outputFiles[0].text).toString('base64')}`);
 function createEquipmentResponse() {
   return {serverTime:100,playerVersion:2,knownEquipmentWeightG:1400,nextCursor:null,slots:{},items:[{
     instanceId:'00000000-0000-0000-0000-000000000001',definitionId:'iron-longsword',definitionVersion:1,stateVersion:1,
@@ -203,4 +203,24 @@ test('장비 페이지 병합 후에도 네 칸의 교체 AP를 보존하고 누
   assert.deepEqual(merged.accessoryActionPoints,first.accessoryActionPoints);
   delete first.accessoryActionPoints[id].accessory_4;
   assert.throws(()=>parseEquipmentInventory(first));
+});
+
+test('월드 장비는 소수 AP와 필요 감량을 보존하고 감량으로 해결되지 않는 경우를 구분한다', () => {
+  const page = createEquipmentResponse();
+  const basic = {cost:3, missingBaseHundredths:0, maximumWeightG:19999, reduceWeightG:0};
+  const preserve = {cost:4, missingBaseHundredths:0, maximumWeightG:9999, reduceWeightG:5000};
+  const budget = {gramsPerAp:10000, baseHundredths:450, effectiveHundredths:350, basic, preserve};
+  page.actionPoints = {policyVersion:1,totalWeightG:14999,baseMaxAp:4,penaltyAp:1,effectiveMaxAp:3,worldAttackBudget:budget};
+  page.equipActionPoints = {};
+  page.unequipActionPoints = {};
+  assert.equal(equipmentMaximum(parseEquipmentInventory(page).actionPoints), 3.5);
+  preserve.reduceWeightG = 4999;
+  assert.throws(() => parseEquipmentInventory(page), /AP/);
+  Object.assign(page.actionPoints, {baseMaxAp:3,effectiveMaxAp:2});
+  Object.assign(budget, {baseHundredths:399,effectiveHundredths:299,
+    basic:{cost:3,missingBaseHundredths:0,maximumWeightG:9999,reduceWeightG:5000},
+    preserve:{cost:4,missingBaseHundredths:1}});
+  assert.equal(equipmentMaximum(parseEquipmentInventory(page).actionPoints), 2.99);
+  budget.preserve.maximumWeightG = 0;
+  assert.throws(() => parseEquipmentInventory(page), /AP/);
 });

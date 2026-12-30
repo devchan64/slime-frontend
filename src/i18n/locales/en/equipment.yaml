@@ -61,3 +61,6 @@ wornWeight: Equipped weight
 maxAp: Max AP
 apDetails: Weight and AP details
 emptyChoices: No alternative equipment on this page.
+baseShort: "Raise base maximum AP by at least {amount}."
+reduceWeight: "Reduce equipped weight by at least {grams} g."
+apEnough: "Enough AP for the first action"

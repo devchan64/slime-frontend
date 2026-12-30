@@ -103,10 +103,31 @@ export function parseEquipmentInventory(rawEquipmentResponse) {
 }
 
 
+function validateWorldBudget(summary, minimum) {
+  const budget = summary.worldAttackBudget;
+  if (budget === undefined) return;
+  if (!budget || !isNonnegativeInteger(budget.baseHundredths) || !isNonnegativeInteger(budget.effectiveHundredths)
+      || !isNonnegativeInteger(budget.gramsPerAp) || !budget.gramsPerAp
+      || Math.floor(summary.totalWeightG / budget.gramsPerAp) !== summary.penaltyAp
+      || Math.floor(budget.baseHundredths / 100) !== summary.baseMaxAp
+      || budget.effectiveHundredths !== Math.max(minimum * 100, budget.baseHundredths - summary.penaltyAp * 100))
+    throw new Error('월드 장비 AP 계산을 확인하세요.');
+  for (const limit of [budget.basic, budget.preserve]) {
+    if (!isNonnegativeInteger(limit?.cost) || limit.cost === 0) throw new Error('공격 AP 비용을 확인하세요.');
+    const remaining = budget.baseHundredths - limit.cost * 100;
+    const maximum = (Math.floor(remaining / 100) + 1) * budget.gramsPerAp - 1;
+    if (limit.missingBaseHundredths !== Math.max(0, -remaining)
+        || limit.maximumWeightG !== (remaining < 0 ? undefined : maximum)
+        || limit.reduceWeightG !== (remaining < 0 ? undefined : Math.max(0, summary.totalWeightG - maximum)))
+      throw new Error('공격 AP와 감량 조건을 확인하세요.');
+  }
+}
+
 function validateEquipmentActionPoints(currentApSummary){
   const minimum = currentApSummary?.minimumEffectiveAp ?? 0;
   if(!isNonnegativeInteger(minimum)||!currentApSummary||currentApSummary.policyVersion!==1||!['totalWeightG','baseMaxAp','penaltyAp','effectiveMaxAp'].every(currentFieldName=>isNonnegativeInteger(currentApSummary[currentFieldName]))
     ||currentApSummary.effectiveMaxAp!==Math.max(minimum,currentApSummary.baseMaxAp-currentApSummary.penaltyAp))throw new Error('장비 AP 계산 응답이 올바르지 않습니다.');
+  validateWorldBudget(currentApSummary, minimum);
 }
 
 export function formatEquipmentItemName(currentItemEntry,currentLanguageCode){return currentItemEntry.nameTranslations[currentLanguageCode]+(currentItemEntry.itemLevel===undefined?'':' · Lv.'+currentItemEntry.itemLevel);}

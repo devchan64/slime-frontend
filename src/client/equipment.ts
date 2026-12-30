@@ -19,7 +19,17 @@ export type EquipmentInstanceEntry = {
   currentDurability: number; maxDurability: number; weightG: number;
   statBonus: {attackFlat: number; defenseFlat: number};
 };
-export type EquipmentActionPointSummary = {policyVersion:1;minimumEffectiveAp?:number;totalWeightG:number;baseMaxAp:number;penaltyAp:number;effectiveMaxAp:number};
+export type AttackWeightLimit = {
+  cost: number; missingBaseHundredths: number; maximumWeightG?: number; reduceWeightG?: number;
+};
+type WorldAttackBudget = {
+  baseHundredths: number; effectiveHundredths: number; gramsPerAp: number;
+  basic: AttackWeightLimit; preserve: AttackWeightLimit;
+};
+export function equipmentMaximum(summary: EquipmentActionPointSummary) {
+  return summary.worldAttackBudget ? summary.worldAttackBudget.effectiveHundredths / 100 : summary.effectiveMaxAp;
+}
+export type EquipmentActionPointSummary = {worldAttackBudget?:WorldAttackBudget;policyVersion:1;minimumEffectiveAp?:number;totalWeightG:number;baseMaxAp:number;penaltyAp:number;effectiveMaxAp:number};
 export type EquipmentInventoryPage = {
   actionPoints?:EquipmentActionPointSummary;
   accessoryActionPoints?:Record<string,Partial<Record<EquipmentSlotName,EquipmentActionPointSummary>>>;

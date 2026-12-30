@@ -8,6 +8,7 @@ import type { Client } from '../client/api';
 import {isCommandOutcomeUncertain} from '../client/response';
 import { LocalizedError, noticeText, type Notice } from '../client/notice';
 import {
+  equipmentMaximum, type EquipmentActionPointSummary, type AttackWeightLimit,
   canAcceptEquipmentPage, EQUIPMENT_INVENTORY_CHANGED, refreshEquipmentSnapshot, compareEquipment,
   formatEquipmentItemName, LOADOUT_SLOT_NAMES, ACCESSORY_SLOTS, fitsEquipmentSlot, parseEquipmentInventory, type EquipmentInventoryPage,
   type EquipmentInstanceEntry, type EquipmentSlotName, type EquipmentLoadoutCommand, type BagEquipmentSelection,
@@ -47,6 +48,21 @@ function EquipmentDetails({item}: {item: EquipmentInstanceEntry}) {
       <span>{item.currentDurability}/{item.maxDurability}</span>
     </div>
   </>;
+}
+
+function AttackBudget({summary}: {summary: EquipmentActionPointSummary}) {
+  const {t} = useTranslation();
+  const budget = summary.worldAttackBudget;
+  if (!budget) return null;
+  function requirement(limit: AttackWeightLimit) {
+    if (limit.missingBaseHundredths) return t('equipment.baseShort', {amount: limit.missingBaseHundredths / 100});
+    if (limit.reduceWeightG) return t('equipment.reduceWeight', {grams:limit.reduceWeightG});
+    return t('equipment.apEnough');
+  }
+  return <div class="gear-hint">
+    <div>{t('battle.basicAttack')} · {budget.basic.cost} AP · {requirement(budget.basic)}</div>
+    <div>{t('battle.preserveStrike')} · {budget.preserve.cost} AP · {requirement(budget.preserve)}</div>
+  </div>;
 }
 
 export function EquipmentPanel({gameSessionClient, actionsAreDisabled, playerStateVersion, initialBagSelection, returnToBagSelection}: {
@@ -164,20 +180,23 @@ export function EquipmentPanel({gameSessionClient, actionsAreDisabled, playerSta
     {currentInventoryPage && <>
       {actionPoints ? <div class="gear-overview">
         <div><span>{translateEquipmentText('equipment.wornWeight')}</span><strong>{actionPoints.totalWeightG} g</strong></div>
-        <div><span>{translateEquipmentText('equipment.maxAp')}</span><strong>{actionPoints.effectiveMaxAp}</strong></div>
+        <div><span>{translateEquipmentText('equipment.maxAp')}</span><strong>{equipmentMaximum(actionPoints)}</strong></div>
         <details><summary>{translateEquipmentText('equipment.apDetails')}</summary>
           <p>{translateEquipmentText('equipment.weight', {weight:currentInventoryPage.knownEquipmentWeightG})}</p>
-          <p>{translateEquipmentText('equipment.actionPoints',{base:actionPoints.baseMaxAp,weight:actionPoints.totalWeightG,
-            penalty:actionPoints.penaltyAp,maximum:actionPoints.effectiveMaxAp})}</p>
+          <p>{translateEquipmentText('equipment.actionPoints',{base:actionPoints.worldAttackBudget ? actionPoints.worldAttackBudget.baseHundredths / 100 : actionPoints.baseMaxAp,weight:actionPoints.totalWeightG,
+            penalty:actionPoints.penaltyAp,maximum:equipmentMaximum(actionPoints)})}</p>
         </details>
       </div> : <p>{translateEquipmentText('equipment.weight', {weight:currentInventoryPage.knownEquipmentWeightG})}</p>}
-      {actionPoints?.effectiveMaxAp===0 && <p role="alert">{translateEquipmentText('equipment.zeroActionPoints')}</p>}
+      {actionPoints && <AttackBudget summary={actionPoints}/>}
+      {actionPoints && equipmentMaximum(actionPoints)===0 && <p role="alert">{translateEquipmentText('equipment.zeroActionPoints')}</p>}
       <div class="equipment-slots" role="group" aria-label={translateEquipmentText('equipment.slots')}>
         {LOADOUT_SLOT_NAMES.map(slot => {
           const item = currentInventoryPage.slots[slot];
           return <button key={slot} class="secondary" aria-pressed={selectedEquipmentSlot === slot}
             onClick={() => setSelectedEquipmentSlot(slot)}>
             <strong>{slotLabel(slot)}</strong>
+            {actionPoints?.worldAttackBudget && item && currentInventoryPage.unequipActionPoints?.[slot] &&
+              <span>{translateEquipmentText('equipment.unequipAp', {maximum:equipmentMaximum(currentInventoryPage.unequipActionPoints[slot])})}</span>}
             {item ? <BagItemIcon itemId={item.definitionId} kind="equipment"/> : <EmptySlotIcon slot={slot}/>}
             <span>{item ? formatEquipmentItemName(item,currentLocaleCode) : translateEquipmentText('equipment.emptySlot')}</span>
           </button>;
@@ -188,7 +207,8 @@ export function EquipmentPanel({gameSessionClient, actionsAreDisabled, playerSta
       {selectedSlotEquipment && <section class="equipment-current">
         <div class="gear-kicker">{slotLabel(selectedEquipmentSlot)} · {translateEquipmentText('equipment.equipped')}</div>
         <EquipmentDetails item={selectedSlotEquipment}/>
-        {unequipPreview && <p class="gear-preview">{translateEquipmentText('equipment.unequipAp',{maximum:unequipPreview.effectiveMaxAp})}</p>}
+        {unequipPreview && <p class="gear-preview">{translateEquipmentText('equipment.unequipAp',{maximum:equipmentMaximum(unequipPreview)})}</p>}
+        {unequipPreview && <AttackBudget summary={unequipPreview}/>}
         <div class="equipment-item-actions">
           <button class="secondary" onClick={() => setHistoryInstanceIdentifier(selectedSlotEquipment.instanceId)}>{translateEquipmentText('equipment.history')}</button>
           <button class="secondary" disabled={equipmentActionsLocked} onClick={() => selectEquipmentInstance(null)}>{translateEquipmentText('equipment.unequip')}</button>
@@ -210,9 +230,10 @@ export function EquipmentPanel({gameSessionClient, actionsAreDisabled, playerSta
           <EquipmentDetails item={item}/>
           <div class="gear-comparison">
             <p>{translateEquipmentText('equipment.comparison', compareEquipment(item, selectedSlotEquipment))}</p>
-            {preview && <p class="gear-preview" data-zero={preview.effectiveMaxAp === 0}>
-              {translateEquipmentText('equipment.equipAp',{maximum:preview.effectiveMaxAp})}
+            {preview && <p class="gear-preview" data-zero={equipmentMaximum(preview) === 0}>
+              {translateEquipmentText('equipment.equipAp',{maximum:equipmentMaximum(preview)})}
             </p>}
+            {preview && <AttackBudget summary={preview}/>}
           </div>
           <div class="equipment-item-actions">
             <button class="secondary" onClick={() => setHistoryInstanceIdentifier(item.instanceId)}>{translateEquipmentText('equipment.history')}</button>
