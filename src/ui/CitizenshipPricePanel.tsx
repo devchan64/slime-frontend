@@ -6,7 +6,7 @@ import {useEffect,useRef,useState} from 'preact/hooks';
 import type {Client} from '../client/api';
 import {isCommandOutcomeUncertain} from '../client/response';
 import {noticeText,type Notice} from '../client/notice';
-import {canUseCitizenshipQuote,parseCitizenshipPriceQuote,validateCitizenshipPurchaseReceipt} from '../client/guildTrade';
+import {guildBalancePreview,canUseCitizenshipQuote,parseCitizenshipPriceQuote,validateCitizenshipPurchaseReceipt} from '../client/guildTrade';
 import {useTranslation} from '../i18n';
 
 const CITIZENSHIP_QUOTE_CHANGED = 'guild.citizenshipQuoteChanged';
@@ -93,6 +93,9 @@ export function CitizenshipPricePanel({gameSessionClient,currentFacilityIdentifi
     return()=>window.clearInterval(currentRefreshTimer);
   },[currentPriceQuote]);
   if (alreadyIssued) return <p role="status">{translateCitizenshipText('guild.citizenshipActive')}</p>;
+  const balance = currentPriceQuote && !currentPurchaseUncertain && !currentRequestPending &&
+      currentRemainingSeconds > 0 && citizenshipSessionMatches()
+    ? guildBalancePreview(gameSessionClient.state?.me, currentPriceQuote.playerVersion, -currentPriceQuote.price) : null;
   const quoteVersionChanged = currentPriceQuote && !currentPurchaseUncertain
     && currentPriceQuote.playerVersion !== gameSessionClient.state?.me.version;
   return <section class="guild-trade-panel">
@@ -100,7 +103,11 @@ export function CitizenshipPricePanel({gameSessionClient,currentFacilityIdentifi
     {quoteVersionChanged && <p role="status">{translateCitizenshipText(CITIZENSHIP_QUOTE_CHANGED)}</p>}
     {currentPriceQuote&&!quoteVersionChanged&&<div>{currentRemainingSeconds>0?<p>{translateCitizenshipText('guild.citizenshipQuote',{price:currentPriceQuote.price,seconds:currentRemainingSeconds})}</p>
       :<p role="status">{translateCitizenshipText('guild.citizenshipExpired')}</p>}
-      {(currentRemainingSeconds>0||currentPurchaseUncertain)&&<><small>{translateCitizenshipText('guild.citizenshipPurchaseHelp',{price:currentPriceQuote.price})}</small>
+      {(currentRemainingSeconds>0||currentPurchaseUncertain)&&<>
+        {balance ? <strong>{balance.after < 0
+          ? translateCitizenshipText('guild.citizenshipCash', {before:balance.before})
+          : translateCitizenshipText('guild.citizenshipBalance', balance)}</strong>
+          : <small>{translateCitizenshipText('guild.citizenshipPurchaseHelp',{price:currentPriceQuote.price})}</small>}
         <button class="compact" disabled={actionsAreDisabled||currentRequestPending} onClick={()=>void confirmCitizenshipPurchase()}>{translateCitizenshipText(currentPurchaseUncertain?'guild.citizenshipRetry':'guild.citizenshipPurchase')}</button></>}</div>}
     {currentPurchaseUncertain&&<p role="status">{translateCitizenshipText('guild.citizenshipUncertain')}</p>}
     {currentRequestPending&&<p role="status">{translateCitizenshipText('guild.pending')}</p>}

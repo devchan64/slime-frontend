@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 const currentCompiledBundle=await build({entryPoints:['src/client/guildTrade.ts'],bundle:true,write:false,platform:'node',format:'esm'});
-const {guildStockValue,countGuildRawMaterials,parseGuildMaterialCatalog,parseGuildMaterialQuote,validateGuildSaleReceipt}=await import(`data:text/javascript;base64,${Buffer.from(currentCompiledBundle.outputFiles[0].text).toString('base64')}`);
+const {guildBalancePreview,guildStockValue,countGuildRawMaterials,parseGuildMaterialCatalog,parseGuildMaterialQuote,validateGuildSaleReceipt}=await import(`data:text/javascript;base64,${Buffer.from(currentCompiledBundle.outputFiles[0].text).toString('base64')}`);
 const currentMaterialFixture={playerVersion:1,policyVersion:1,maximumQuantity:100,items:[{materialId:'herb',quantity:3,unitPriceP:2,nameTranslations:{ko:'약초',en:'Herb'}}]};
 const currentQuoteFixture={playerVersion:1,policyVersion:1,maximumQuantity:100,materialId:'herb',quantity:2,unitPriceP:2,totalPriceP:4};
 test('보유 수량·가격과 요청 대상이 일치하는 견적만 허용한다',()=>{
@@ -69,4 +69,13 @@ test('길드 총가치는 거래별 한도와 보호분을 더하지 않고 가�
   assert.equal(guildStockValue([]),0);
   assert.equal(guildStockValue([{quantity:Number.MAX_SAFE_INTEGER,unitPriceP:2}]),null);
   assert.equal(guildStockValue([{quantity:Number.MAX_SAFE_INTEGER,unitPriceP:1},{quantity:1,unitPriceP:1}]),null);
+});
+
+test('길드 견적은 같은 버전의 현금에만 재료 가치나 발급 비용을 반영한다',()=>{
+  const player = {coins:30,version:3};
+  assert.deepEqual(guildBalancePreview(player,3,31),{before:30,after:61});
+  assert.deepEqual(guildBalancePreview({...player,coins:200},3,-200),{before:200,after:0});
+  assert.equal(guildBalancePreview(player,4,31),null);
+  assert.equal(guildBalancePreview(undefined,3,31),null);
+  assert.equal(guildBalancePreview(player,3,Number.MAX_SAFE_INTEGER),null);
 });

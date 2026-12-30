@@ -7,7 +7,7 @@ import {useEffect,useRef,useState} from 'preact/hooks';
 import type {Client} from '../client/api';
 import {ApiError, isCommandOutcomeUncertain} from '../client/response';
 import {LocalizedError,noticeText,type Notice} from '../client/notice';
-import {guildStockValue,countGuildRawMaterials,parseGuildMaterialCatalog,parseGuildMaterialQuote,validateGuildSaleReceipt,type GuildMaterialCatalog,type GuildMaterialQuote} from '../client/guildTrade';
+import {guildBalancePreview,guildStockValue,countGuildRawMaterials,parseGuildMaterialCatalog,parseGuildMaterialQuote,validateGuildSaleReceipt,type GuildMaterialCatalog,type GuildMaterialQuote} from '../client/guildTrade';
 import {useTranslation} from '../i18n';
 import './guildTrade.css';
 
@@ -189,9 +189,10 @@ export function GuildTradePanel({gameSessionClient,currentFacilityIdentifier,act
     ? currentSelectedMaterial.unitPriceP * currentSaleQuantity : null;
   // 견적 뒤 잔액이 바뀌었거나 판매 응답을 기다리는 중에는 수령액을 더해 표시하지 않는다.
   const player = gameSessionClient.state?.me;
-  const saleBalance = currentSaleQuote && player && !guildSaleUncertain && !guildRequestPending &&
-    guildSessionMatches() && player.version === currentSaleQuote.playerVersion && Number.isSafeInteger(player.coins)
-    ? {before:player.coins, after:player.coins + currentSaleQuote.totalPriceP} : null;
+  const saleBalance = currentSaleQuote && !guildSaleUncertain && !guildRequestPending && guildSessionMatches()
+    ? guildBalancePreview(player, currentSaleQuote.playerVersion, currentSaleQuote.totalPriceP) : null;
+  const stockBalance = stockValue !== null && currentMaterialCatalog && !currentSaleQuote && guildSessionMatches()
+    ? guildBalancePreview(player, currentMaterialCatalog.playerVersion, stockValue) : null;
   const currentControlsDisabled=actionsAreDisabled||guildRequestPending||guildSaleUncertain;
   return <section class="guild-trade-panel">
     {!embeddedPanelEnabled && <button class="secondary compact" aria-expanded={guildPanelOpened} disabled={currentControlsDisabled} onClick={()=>{
@@ -207,6 +208,7 @@ export function GuildTradePanel({gameSessionClient,currentFacilityIdentifier,act
         {stockValue !== null && <strong>{translateGuildText('guild.stockValue', {
           value: stockValue.toLocaleString(currentGuildLocale),
         })}</strong>}
+        {stockBalance && <small>{translateGuildText('guild.stockBalance', stockBalance)}</small>}
         <label>{translateGuildText('guild.material')}<select value={currentMaterialIdentifier} disabled={currentControlsDisabled} onChange={currentInputEvent=>{
           setCurrentMaterialIdentifier(currentInputEvent.currentTarget.value);setBatchId('');setCurrentSaleQuantity(1);clearSaleQuote();
         }}><option value="">{translateGuildText('guild.choose')}</option>{currentMaterialCatalog.items.map(currentMaterialEntry=><option key={currentMaterialEntry.materialId} value={currentMaterialEntry.materialId}>
@@ -243,7 +245,7 @@ export function GuildTradePanel({gameSessionClient,currentFacilityIdentifier,act
           {currentSelectedMaterial?.materialId === currentSaleQuote.materialId &&
             <span>{currentSelectedMaterial.nameTranslations[currentGuildLocale]}</span>}
           {translateGuildText('guild.total',{count:currentSaleQuote.quantity,price:currentSaleQuote.totalPriceP})}</strong>
-        {saleBalance && Number.isSafeInteger(saleBalance.after) &&
+        {saleBalance &&
           <p>{translateGuildText('guild.saleBalance', saleBalance)}</p>}
         {!guildSaleUncertain && <button class="secondary compact" disabled={guildRequestPending} onClick={()=>{
           clearSaleQuote();

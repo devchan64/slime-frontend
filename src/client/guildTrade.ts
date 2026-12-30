@@ -25,6 +25,13 @@ export function guildStockValue(items: GuildMaterialCatalog['items']): number | 
   return value;
 }
 
+// 견적과 잔액의 플레이어 버전이 다르면 서로 다른 시점의 금액을 합산하지 않는다.
+export function guildBalancePreview(player: {coins:number; version:number} | undefined, version:number, change:number) {
+  if (!player || player.version !== version || !Number.isSafeInteger(player.coins) || !Number.isSafeInteger(change)) return null;
+  const after = player.coins + change;
+  return Number.isSafeInteger(after) ? {before:player.coins, after} : null;
+}
+
 export function countGuildRawMaterials(rows: RawBatch[]) {
   const counts = {available:0, protected:0, reserved:0};
   for (const row of rows) {

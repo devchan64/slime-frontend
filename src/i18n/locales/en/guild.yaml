@@ -6,6 +6,9 @@ choose: Select a material
 option: '{name} · Available {count} · {price} P each'
 quantity: 'Quantity (up to {max})'
 stockValue: 'Total value of sellable materials · {value} P'
+stockBalance: 'Cash {before} P · Including sellable materials {after} P'
+citizenshipCash: 'Cash {before} P · Citizenship valid for one year'
+citizenshipBalance: 'Cash {before} P · After issue {after} P · Valid for one year'
 saleEstimate: 'Estimated payout {value} P'
 afterSale: 'Available to sell afterward · {count} of this material'
 quote: Review payment
