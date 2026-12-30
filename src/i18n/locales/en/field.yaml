@@ -168,6 +168,7 @@ exploreFailure: Nothing found. Search this spot again after 30 seconds.
 exploreReward: "Received: {reward}"
 exploreBusy: Finish your current action and return to the field to explore.
 exploreSafe: Move outside the safe zone before exploring.
+exploreLearnCard: 'For unlearned exploration skills, buy the matching card at a bookshop in a city where you hold citizenship. Use it in Account storage → Skill cards.'
 exploreSkill: "{name} Lv. 1 required"
 exploreLiteracy: "Literacy Lv. {required} required · Current Lv. {current}"
 exploreRange: "Move within {range} tiles of the selected spot."

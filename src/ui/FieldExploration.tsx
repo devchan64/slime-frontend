@@ -4,7 +4,7 @@ import type {Client} from '../client/api';
 import {useTranslation} from '../i18n';
 import {fieldDistance} from './fieldNavigation';
 import {fieldActionContext,canContinueFieldAction} from './fieldActionContext';
-import {hasExplorationSkill,validateExplorationResult,describeExplorationReward, MINERAL_RESOURCE_KIND} from '../client/exploration-result.mjs';
+import {needsExplorationCardHint,hasExplorationSkill,validateExplorationResult,describeExplorationReward, MINERAL_RESOURCE_KIND} from '../client/exploration-result.mjs';
 import {FIELD_MODE} from '../client/travelContract';
 const EXPLORATION_COMMAND_PATH = '/v1/game/skills/explore';
 const EXPLORATION_BLOCK_REASON = {
@@ -81,6 +81,10 @@ export function FieldExploration({currentGameState,currentTargetPosition,current
    void Promise.resolve(currentCommandPromise).finally(()=>{currentPendingReference.current=false;});
   }}>{skillName}</button>{reason && <p>{reason}</p>}</div>;
  })}
+ {!currentSafePosition && !currentActionsDisabled && !currentGameState.reservation && !currentGameState.battle &&
+   currentGameState.me.mode === FIELD_MODE && currentGameState.me.skills &&
+   needsExplorationCardHint(currentPolicyRecord.options, currentGameState.me.skills) &&
+   <p>{translateExplorationText('field.exploreLearnCard')}</p>}
  {!currentSafePosition && !currentActionsDisabled && needsLiteracy &&
    <p>{translateExplorationText('field.exploreLiteracy', {required: currentPolicyRecord.literacyRequired, current: literacy})}</p>}
  {currentSafePosition&&<p>{translateExplorationText('field.exploreSafe')}</p>}

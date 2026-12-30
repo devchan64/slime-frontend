@@ -34,3 +34,10 @@ export function describeExplorationReward(currentResultRecord,currentBagItems,cu
  if(typeof currentMaterialName!=='string'||!currentMaterialName.trim())throw new Error('탐색 보상 재료의 표시 이름이 없습니다.');
  return `${currentMaterialName} × ${currentRewardRecord.quantity}`;
 }
+
+/** 보유한 0레벨 스킬이나 식별 정보가 없는 이전 응답에는 구매 경로를 안내하지 않는다. */
+export function needsExplorationCardHint(currentExplorationOptions, currentPlayerSkills) {
+  return Object.values(currentExplorationOptions).some(currentSkillOption =>
+    currentSkillOption.skillAvailable === false && !!currentSkillOption.skillId &&
+    !Object.hasOwn(currentPlayerSkills, currentSkillOption.skillId));
+}
