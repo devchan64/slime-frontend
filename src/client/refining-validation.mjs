@@ -19,7 +19,8 @@ function validateProcessingMetadata(currentRecipeValue) {
     const currentMaterialKeys = Object.keys(currentOutputMaterial);
     const currentHasMetadata = Object.hasOwn(currentOutputMaterial, 'materialKind') || Object.hasOwn(currentOutputMaterial, 'essenceAttribute');
     const currentAllowedKeys = currentHasMetadata ? ['materialId', 'name', 'englishName', 'materialKind', 'essenceAttribute'] : ['materialId', 'name', 'englishName'];
-    if (currentHasMetadata && Object.hasOwn(currentOutputMaterial, 'weightG')) {
+    // 일반 가공재도 분류 정보 없이 중량만 포함할 수 있다.
+    if (Object.hasOwn(currentOutputMaterial, 'weightG')) {
         const currentWeight = currentOutputMaterial.weightG;
         if (currentWeight !== null && (!Number.isSafeInteger(currentWeight) || currentWeight < 1))
             throw new Error('가공재 중량이 올바르지 않습니다.');

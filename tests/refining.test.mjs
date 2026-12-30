@@ -62,7 +62,7 @@ test('잘못된 가공 방식과 모순·누락·미등록 메타데이터를 �
   {materialKind:'missing',essenceAttribute:null}, {materialKind:'material',essenceAttribute:'water'},
   {materialKind:'essence',essenceAttribute:null}, {materialKind:'essence',essenceAttribute:true},
   {materialKind:'essence',essenceAttribute:'bad value',name:'물의 정수'},
-  {materialKind:'essence',essenceAttribute:'water'}, {materialKind:'material'}, {essenceAttribute:null}, {extra:true},
+  {materialKind:'essence',essenceAttribute:'water'}, {materialKind:'material'}, {essenceAttribute:null}, {extra:true}, {weightG:100,extra:true}, {weightG:100,materialKind:'material'},
  ]) {
   const currentRecipeValue=createRefiningPage().entries[0].quote;
   Object.assign(currentRecipeValue.outputMaterial,currentInvalidFields);
@@ -78,7 +78,9 @@ test('잘못된 가공 방식과 모순·누락·미등록 메타데이터를 �
 test('가공재 중량은 미정 또는 양의 정수만 허용한다',()=>{
  for(const weightG of [null,1,500,true,0,-1,1.5,'1']){
   const currentRecipeValue=createRefiningPage().entries[0].quote;
-  Object.assign(currentRecipeValue.outputMaterial,{materialKind:'material',essenceAttribute:null,weightG});
+  currentRecipeValue.outputMaterial.weightG = weightG;
+  validateProcessingResponses(currentRecipeValue,![null,1,500].includes(weightG));
+  Object.assign(currentRecipeValue.outputMaterial,{materialKind:'material',essenceAttribute:null});
   validateProcessingResponses(currentRecipeValue,![null,1,500].includes(weightG));
  }
 });
