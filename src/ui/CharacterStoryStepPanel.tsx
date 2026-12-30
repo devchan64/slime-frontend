@@ -92,6 +92,7 @@ const STORAGE_OBSERVATIONS = new Map<string, string>([
   ['exit', 'journal.inspectWorkerExit'],
   ['entry', 'journal.inspectConvoyEntrance'],
 ]);
+const ESCORT_RETURN = {scene: 'CS-GARAM-SC0251', step: 'return', origin: 'crystal-cut'} as const;
 const ARRIVAL_STEPS = new Map([
   [SIGNAL_SCENE, new Set([SIGNAL_POST_STEP])],
   ['CS-GARAM-SC0177', new Set(['return'])],
@@ -112,7 +113,7 @@ const ARRIVAL_STEPS = new Map([
   ['CS-GARAM-SC0247', new Set(['rear'])],
   ['CS-GARAM-SC0248', new Set(['fork'])],
   ['CS-GARAM-SC0249', new Set(['arrive'])],
-  ['CS-GARAM-SC0251', new Set(['return'])],
+  [ESCORT_RETURN.scene, new Set<string>([ESCORT_RETURN.step])],
   ['CS-GARAM-SC0253', new Set(['meet'])],
   ['CS-GARAM-SC0254', new Set([ROAD_STEP, 'hall'])],
   ['CS-GARAM-SC0255', new Set(['arrive'])],
@@ -242,11 +243,15 @@ export function CharacterStoryStepPanel({onReadLine, commandPending=false, count
   const roadDestination = step.stepId === ROAD_STEP && step.sceneId
     ? ROAD_DESTINATIONS.get(step.sceneId) : undefined;
   const arrivalStep = step.sceneId && step.stepId && ARRIVAL_STEPS.get(step.sceneId)?.has(step.stepId);
-  const reachedRoute = !away && !!region && step.op === STORY_STEP_OPERATION.interact &&
+  // 호송 시작 전에는 서버가 출발지를, 구판 귀환 저장에는 인수 지점을 내려준다.
+  const escortDeparture = step.sceneId === ESCORT_RETURN.scene && step.stepId === ESCORT_RETURN.step &&
+    region?.position.mapId === ESCORT_RETURN.origin;
+  const reachedRoute = !escortDeparture && !away && !!region && step.op === STORY_STEP_OPERATION.interact &&
     !!step.action && (roadDestination || arrivalStep || ROUTE_ACTIONS.has(step.action)) && !!objective;
   const atDestination = !away && !indoorName && region?.position.mapId === mapId &&
     destination?.column === position.column && destination.row === position.row;
-  const destinationLabel = (reachedRoute || atDestination) && !multipleEntries ? 'journal.garamReachedEntry'
+  const destinationLabel = escortDeparture && atDestination ? 'journal.escortDeparture'
+    : (reachedRoute || atDestination) && !multipleEntries ? 'journal.garamReachedEntry'
     : away && !indoorName && region?.position.mapId === mapId ? 'journal.garamLocalDestination'
     : 'journal.garamDestination';
   const observation = atDestination && step.sceneId === STORAGE_YARD_SCENE && step.stepId &&

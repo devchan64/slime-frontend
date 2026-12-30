@@ -1226,7 +1226,6 @@ test('경로 도착 후 이동 목표는 본문에 남고 확인 버튼은 기�
     ['CS-GARAM-SC0248','fork'],['CS-GARAM-SC0254','road'],
     ['CS-GARAM-SC0254','hall'],['CS-GARAM-SC0257','reach'],
     ['CS-GARAM-SC0249','arrive'],
-    ['CS-GARAM-SC0251','return'],
     ['CS-GARAM-SC0253','meet'],
     ['CS-GARAM-SC0255','arrive'],
     ['CS-GARAM-SC0258','back'],
@@ -1285,6 +1284,26 @@ test('경로 도착 후 이동 목표는 본문에 남고 확인 버튼은 기�
   assert.equal(report.primaryStoryAction.label,label);
   assert.match(JSON.stringify(report.children),/garamReachedEntry/);
   assert.match(JSON.stringify(screen(2,'report').children),/garamLocalDestination/);
+});
+
+test('호송 시작은 출발지에서 이동 명령을 유지하고 이미 귀환한 저장만 도착을 확인한다',()=>{
+  const screen=(mapId,column,row)=>{
+    const position={column,row};
+    const panel=StoryProloguePanel({currentFieldMap:{id:mapId},actionsAreDisabled:false,
+      currentPlayerData:{mode:'FIELD',position,storyScriptVersion:2,storyPrologue:{
+        sceneId:'CS-GARAM-SC0251',stepId:'return',requestId:'escort',status:'WAIT_EVENT',
+        op:'interact',action:'return',label:'호송대와 이동',objective:'호송 목표',
+        region:{position:{mapId,...position}}}}});
+    const node=findStoryNode(panel,n=>n.props?.step?.requestId==='escort');
+    return findStoryNode(node.type(node.props),n=>n.type===StoryScreenPlayer).props;
+  };
+  const departure=screen('crystal-cut',15,16);
+  assert.equal(departure.primaryStoryAction.id,'return');
+  assert.equal(departure.primaryStoryAction.label,'호송대와 이동');
+  assert.match(JSON.stringify(departure.children),/escortDeparture/);
+  const arrival=screen('windknot',18,10);
+  assert.equal(arrival.primaryStoryAction.label,'journal.confirmRouteArrival');
+  assert.match(JSON.stringify(arrival.children),/garamReachedEntry/);
 });
 
 test('복수 진입 좌표는 이동 전 추천 칸, 도착 후 실제 칸, 다른 맵에서는 영역으로 안내한다',()=>{
