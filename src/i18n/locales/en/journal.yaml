@@ -50,6 +50,7 @@ noMatchingRecords: "No matching notes. Try a scene number or another keyword."
 showAllRecords: "Show all notes"
 storyRecords: "Confirmed story records"
 storyBrokenLongsword: "Your broken longsword blocks Basic Attack and Slash. Repair it, or unequip it under Improve character → Equipment to fight unarmed."
+storyRepairRoute: "Broken longsword · Repair the unequipped sword at a smithy in a city where you hold citizenship. Collect and equip it. Choose Show destination in the field, then Continue story on arrival."
 storyPowerHint: "You are {gap} below the recommendation. Earn CP and SP from achievements to improve Body and Physical Activity, or upgrade your gear."
 startEncounter: Start encounter
 optionalCompanions: "Travelling with you: {names}"

@@ -833,7 +833,7 @@ export function App() {
   const weaponScreen = state && (checkStoryWeapon || checkBattleWeapon)
     ? JSON.stringify([state.generation, state.epoch, state.me.id, state.me.version, battle?.id, activeGaramStep?.requestId])
     : null;
-  const brokenLongsword = useBrokenLongsword(client, weaponScreen, state?.me.version ?? 0);
+  const {equippedBroken:brokenLongsword, needsRepair} = useBrokenLongsword(client, weaponScreen, state?.me.version ?? 0);
   useEffect(() => {
     const battleId = battle?.id;
     if (battleId) return () => resumeBattleActions(battleId);
@@ -1517,7 +1517,7 @@ export function App() {
                 <PartyFormationPanel key={activeGaramStep.requestId} showPartyCount={false} gameSessionClient={client}
                   actionsAreDisabled={disabled || !!walking || !!fieldPlayback || state.me.mode !== FIELD_MODE}/>
               </>}
-              <StoryProloguePanel serverNow={(clock + serverOffset.current) / 1000} brokenLongsword={brokenLongsword} openEscortCards={() => {
+              <StoryProloguePanel serverNow={(clock + serverOffset.current) / 1000} brokenLongsword={brokenLongsword} needsRepair={needsRepair} openEscortCards={() => {
                   escortStorage.current = activeGaramStep?.requestId;
                   openAccountStorageCategory();
                 }} openBattleGrowth={() => setDrawer(WORLD_DRAWER_ID.storyGrowth)}

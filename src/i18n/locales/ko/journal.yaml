@@ -50,6 +50,7 @@ noMatchingRecords: "일치하는 기록이 없습니다. 장면 번호나 다른
 showAllRecords: "전체 기록 보기"
 storyRecords: "스토리 확인 기록"
 storyBrokenLongsword: "롱소드 내구도 소진 · 기본 공격과 베기를 쓸 수 없습니다. 검을 수리하세요. 맨손으로 싸우려면 내 플레이어 성장 → 장비에서 검을 해제하세요."
+storyRepairRoute: "롱소드 내구도 소진 · 현지 시민권이 있는 도시의 대장간·공방에서 미장착 검을 수리하고 수령한 뒤 다시 장착하세요. 필드에서 목적지 확인 → 도착 후 이야기 계속하기로 복귀하세요."
 storyPowerHint: "권장치보다 {gap} 낮습니다. 업적으로 CP와 SP를 모아 신체와 신체활동을 키우거나 장비를 정비하세요."
 startEncounter: 조우 시작
 optionalCompanions: "동행: {names}"

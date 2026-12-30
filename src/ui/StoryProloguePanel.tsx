@@ -168,7 +168,7 @@ const STORY_MISSING_TRANSLATION = {
 
 export type SceneDialogueHistory = {scope:string; lines:Map<string,[string,string]>};
 
-export function StoryProloguePanel({sessionPlayback, sessionDialogue, serverNow, brokenLongsword, openEscortCards, openBattleGrowth, changeBattleRest, currentPlayerData, currentFieldMap, actionsAreDisabled, advanceStoryScene, openQuestJournal, resumeFieldMovement, storyReadingBookmark}: {
+export function StoryProloguePanel({sessionPlayback, sessionDialogue, serverNow, needsRepair, brokenLongsword, openEscortCards, openBattleGrowth, changeBattleRest, currentPlayerData, currentFieldMap, actionsAreDisabled, advanceStoryScene, openQuestJournal, resumeFieldMovement, storyReadingBookmark}: {
   openEscortCards?: () => void;
   openBattleGrowth?: () => void;
   serverNow?: number;
@@ -176,6 +176,7 @@ export function StoryProloguePanel({sessionPlayback, sessionDialogue, serverNow,
   storyReadingBookmark?: StoryReadingBookmark;
   sessionPlayback?: {current:ReadingPlayback | undefined};
   sessionDialogue?: {current:SceneDialogueHistory | null};
+  needsRepair?: boolean;
   brokenLongsword?: boolean;
   currentPlayerData: State['me']; currentFieldMap: State['map']; actionsAreDisabled: boolean;
   resumeFieldMovement: () => void;
@@ -547,7 +548,7 @@ export function StoryProloguePanel({sessionPlayback, sessionDialogue, serverNow,
     {!showHeader && pendingRewardSection}
     <CharacterStoryStepPanel onReadLine={(page,speaker,line)=>{
         if (step.requestId && !recordedLines?.length) sceneLines.set(JSON.stringify([step.requestId,page]),[speaker,line]);
-      }} commandPending={storyCommandPending} counter={openingCounter(presentation, step.url)} previousOpening={previousOpening} config={garamStoryPanel} brokenLongsword={brokenLongsword} entryCell={entryCell} readingPlayback={readingPlayback} preparationControls={preparationControls} resting={battleRestActive} key={step.requestId ?? step.status} step={step}
+      }} commandPending={storyCommandPending} counter={openingCounter(presentation, step.url)} previousOpening={previousOpening} config={garamStoryPanel} needsRepair={needsRepair} brokenLongsword={brokenLongsword} entryCell={entryCell} readingPlayback={readingPlayback} preparationControls={preparationControls} resting={battleRestActive} key={step.requestId ?? step.status} step={step}
       storyReadingBookmark={storyReadingBookmark} currentPlayerId={currentPlayerData.id} hero={protagonistName(currentPlayerData,locale,t('common.heroName'))}
       disabled={sceneActionsDisabled} needsRecovery={preparingBattle && needsRecovery} failed={!!currentStoryError} submit={submitSceneAction}
       position={currentPlayerData.position} mapId={currentFieldMap.id} resume={resumeFieldMovement}/>

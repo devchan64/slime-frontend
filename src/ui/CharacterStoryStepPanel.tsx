@@ -111,12 +111,13 @@ const ARRIVAL_STEPS = new Map([
 ]);
 const BEFORE_SIGNAL_GUIDE = new Set([SIGNAL_POST_STEP, 's02', 's03', 's04']);
 
-export function CharacterStoryStepPanel({onReadLine, commandPending=false, counter, previousOpening, config, brokenLongsword, entryCell, readingPlayback, preparationControls, needsRecovery=false, resting, step, hero, disabled, failed, submit, position, mapId, resume, storyReadingBookmark, currentPlayerId}:{
+export function CharacterStoryStepPanel({onReadLine, commandPending=false, counter, previousOpening, config, needsRepair, brokenLongsword, entryCell, readingPlayback, preparationControls, needsRecovery=false, resting, step, hero, disabled, failed, submit, position, mapId, resume, storyReadingBookmark, currentPlayerId}:{
   onReadLine?: (page:number, speaker:string, line:string) => void;
   commandPending?:boolean;
   counter?: {number:number; total:number};
   previousOpening?: {current:string};
   config:StoryPanelConfig;
+  needsRepair?:boolean;
   brokenLongsword?:boolean;
   entryCell?:Position;
   readingPlayback?:ReadingPlayback;
@@ -369,6 +370,8 @@ export function CharacterStoryStepPanel({onReadLine, commandPending=false, count
         </>}
       </p>}
       {renderStoryCompanions(step, t, locale)}
+      {needsRepair && step.op === BATTLE_STEP &&
+        <p class="story-weapon-warning">{t('journal.storyRepairRoute')}</p>}
       {step.recommendedPower != null && <div class="story-power">
         <strong>{step.playerPower == null
           ? t('journal.storyRecommendedPower', {recommended:step.recommendedPower})
