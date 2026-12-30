@@ -555,11 +555,15 @@ test('가까운 몬스터가 세 마리여도 선택한 먼 출구를 표시하�
   assert.ok(buttons(null).every(button => button.props['aria-label'].includes('슬라임')));
 });
 
-test('경로 기본 비용보다 적은 FP로 출발할 때 보유량과 중도 정지를 알린다', () => {
-  assert.match(routeFpWarning(20,11), /보유 11 FP.*최소 9 FP 부족.*멈출 수 있습니다/);
-  assert.equal(routeFpWarning(20,20),null);
-  assert.equal(routeFpWarning(0,0),null);
-  assert.equal(routeFpWarning(20,undefined),null);
+test('경로 기본 비용 부족과 추가 소모 위험을 구분하고 최대 비용을 충족하면 경고하지 않는다', () => {
+  const route = {base:15, max:25};
+  assert.match(routeFpWarning(route,15), /추가 소모/);
+  assert.match(routeFpWarning(route,16), /보유 16 FP.*추가 소모.*멈출 수 있습니다/);
+  assert.equal(routeFpWarning(route,25),null);
+  assert.match(routeFpWarning({base:20,max:25},11), /보유 11 FP.*최소 9 FP 부족.*멈출 수 있습니다/);
+  assert.equal(routeFpWarning({base:20,max:20},20),null);
+  assert.equal(routeFpWarning({base:0,max:0},0),null);
+  assert.equal(routeFpWarning(route,undefined),null);
 });
 
 test('주변 탐색에서 동명 몬스터를 좌표로 구분하고 선택한 개체를 지도에 표시한다',()=>{

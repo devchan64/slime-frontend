@@ -46,9 +46,10 @@ export function formatFieldRouteCost({ base, expected, max }: ReturnType<typeof 
     : t("field.terrainFpCompact", { base, expected, max });
 }
 
-export function routeFpWarning(base: number, available?: number) {
-  return available !== undefined && available < base
-    ? t('field.routeFpWarning', {available, missing: base - available}) : null;
+export function routeFpWarning({base, max}: Pick<ReturnType<typeof fieldMovementEstimate>, 'base' | 'max'>, available?: number) {
+  if (available === undefined || available >= max) return null;
+  if (available < base) return t('field.routeFpWarning', {available, missing: base - available});
+  return t('field.routeFpRisk', {available});
 }
 
 function formatCompactMovementEstimate(fieldMap: State["map"], route: Position[]) {
@@ -242,7 +243,7 @@ export function FieldSelection({ stopButton, exitButton, exitDetails, chosenTarg
   const path = fieldRoute(state.me.position, selected, state.map);
 
   const pathCost = path?.length && state.map.movementCosts ? fieldMovementEstimate(state.map, path) : null;
-  const pathWarning = pathCost && canStartFieldRoute(path) ? routeFpWarning(pathCost.base, state.me.fp) : null;
+  const pathWarning = pathCost && canStartFieldRoute(path) ? routeFpWarning(pathCost, state.me.fp) : null;
   const here = sameCell(state.me.position, selected);
   const monsters = state.monsters.filter(m => m.state !== MONSTER_COOLDOWN_STATE && sameCell(m.position, selected) && (!chosenFieldTarget || chosenFieldTarget === FIELD_TARGET_PREFIX.monster + m.id));
   const gate = state.map.connections.find(g => sameCell(g, selected));

@@ -740,7 +740,7 @@ export function App() {
     ? fieldMovementEstimate(state.map, storyTravelRoute) : null;
   const storyNeedsFp = !!state && !!storyTravelRoute?.length && !canAffordFieldStep(state.map, state.me.fp, storyTravelRoute[0]);
   const storyFpWarning = state && routeCost && !storyNeedsFp && !state.me.fieldRest?.active
-    ? routeFpWarning(routeCost.base, state.me.fp) : null;
+    ? routeFpWarning(routeCost, state.me.fp) : null;
   const selectField = (position: Position | null, selectedMonsterId?: string) => {
     clearFieldCandidates();
     setTrackedMonsterId(selectedMonsterId);
@@ -1042,9 +1042,9 @@ export function App() {
             {!needsDevelopmentPlayer && <>
               <p class="welcome-subtitle">{t(signedInAtWelcome ? "auth.chooseActivity" : "auth.communityHint")}</p>
               <div class="welcome-actions">
-                <button type="button" ref={startButton} disabled={busy} onClick={startGame}>
+                {signedInAtWelcome && <button type="button" ref={startButton} disabled={busy} onClick={startGame}>
                   {t("auth.startGame")}
-                </button>
+                </button>}
                 <button type="button" class="secondary" disabled={busy}
                   aria-haspopup={signedInAtWelcome ? "dialog" : undefined}
                   onClick={() => signedInAtWelcome ? setCommunityOpen(true) : location.assign(COMMUNITY_PATH)}>
