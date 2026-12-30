@@ -5,7 +5,7 @@ const currentBuildResult=await build({entryPoints:['src/ui/NpcDialogue.tsx'],bun
  currentBuildContext.onResolve({filter:/^preact\/hooks$|^\.\.\/i18n$/},currentImportValue=>({path:currentImportValue.path,namespace:'npc-test'}));
  currentBuildContext.onLoad({filter:/.*/,namespace:'npc-test'},currentImportValue=>({loader:'js',contents:currentImportValue.path==='preact/hooks'?`export const useState=value=>globalThis.npcDeliveryHarness.useState(value);export const useRef=value=>globalThis.npcDeliveryHarness.useRef(value);export const useEffect=callback=>globalThis.npcDeliveryHarness.effects.push(callback);`:`export const getLocale=()=>'ko';export const useTranslation=()=>({locale:'ko',t:(key,values)=>values?key+JSON.stringify(values):key});`}));
 }}]});
-const {NpcDialogue,questGiverEntrance,citizenshipGuildEntrance}=await import(`data:text/javascript;base64,${Buffer.from(currentBuildResult.outputFiles[0].text).toString('base64')}`);
+const {NpcDialogue,questGiverEntrance,citizenshipGuildGuidance}=await import(`data:text/javascript;base64,${Buffer.from(currentBuildResult.outputFiles[0].text).toString('base64')}`);
 function findDeliveryButton(currentNodeValue,currentButtonText){
  if(!currentNodeValue||typeof currentNodeValue!=='object')return null;
  if(currentNodeValue.type==='button'&&(currentNodeValue.props['aria-label']===currentButtonText||String(currentNodeValue.props.children).startsWith(currentButtonText)))return currentNodeValue;
@@ -55,17 +55,17 @@ test('수령 담당자가 현재 지도 한 장소에만 있을 때 전달처와
 test('시민권 차단 안내는 현지 길드가 하나일 때만 출입구를 표시한다',()=>{
  const guild={facilityKind:'guild',facilityId:'city-guild',entrance:{column:12,row:12}};
  const shop={facilityKind:'bookshop',facilityId:'shop',entrance:{column:17,row:12}};
- assert.deepEqual(citizenshipGuildEntrance([shop,guild]),guild.entrance);
- assert.equal(citizenshipGuildEntrance([shop]),undefined);
- assert.equal(citizenshipGuildEntrance([guild,guild]),undefined);
- assert.equal(citizenshipGuildEntrance(undefined),undefined);
+ assert.deepEqual(citizenshipGuildGuidance([shop,guild]),{entrance:guild.entrance,showCoordinates:true});
+ assert.equal(citizenshipGuildGuidance([shop]),undefined);
+ assert.equal(citizenshipGuildGuidance([guild,guild]),undefined);
+ assert.equal(citizenshipGuildGuidance(undefined),undefined);
 });
 
 test('표시된 납품 장소가 같은 길드일 때만 시민권 좌표를 생략한다',()=>{
  const guild={facilityKind:'guild',facilityId:'local',entrance:{column:12,row:12}};
  const shown={kind:'guild',column:12,row:12};
- assert.equal(citizenshipGuildEntrance([guild],shown),undefined);
+ assert.deepEqual(citizenshipGuildGuidance([guild],shown),{entrance:guild.entrance,showCoordinates:false});
  for(const other of [undefined,{...shown,kind:'market'},{...shown,row:13},{...shown,column:13}]){
-   assert.deepEqual(citizenshipGuildEntrance([guild],other),guild.entrance);
+   assert.deepEqual(citizenshipGuildGuidance([guild],other),{entrance:guild.entrance,showCoordinates:true});
  }
 });

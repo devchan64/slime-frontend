@@ -16,16 +16,16 @@ const NPC_QUEST_PAGE_SIZE=5;
 const GIVER_REQUIRED = 'GIVER_REQUIRED';
 const CITIZENSHIP_REQUIRED = 'CITIZENSHIP_REQUIRED';
 
-export function citizenshipGuildEntrance(
+export function citizenshipGuildGuidance(
   buildings: import('../client/types').CityBuilding[] | undefined,
   displayedDelivery?: {kind: string; column: number; row: number},
 ) {
   const guilds = buildings?.filter(building => building.facilityKind === GUILD_FACILITY_KIND && building.facilityId);
   if (guilds?.length !== 1) return undefined;
   const entrance = guilds[0].entrance;
-  if (displayedDelivery?.kind === GUILD_FACILITY_KIND && displayedDelivery.column === entrance.column &&
-      displayedDelivery.row === entrance.row) return undefined;
-  return entrance;
+  const alreadyShown = displayedDelivery?.kind === GUILD_FACILITY_KIND && displayedDelivery.column === entrance.column &&
+      displayedDelivery.row === entrance.row;
+  return {entrance, showCoordinates: !alreadyShown};
 }
 
 export function questGiverEntrance(buildings: import('../client/types').CityBuilding[] | undefined, giverId: string) {
@@ -155,15 +155,16 @@ export function NpcDialogue({gameSessionClient,currentNpcIdentifier,currentNpcNa
           name:currentMaterialItem.nameTranslations[currentDialogueLocale],owned:currentMaterialItem.owned,required:currentMaterialItem.required})}</p>)}
         {currentQuestEntry.status!==QUEST_STATUS.expired&&<p>{translateDialogueText(questRewardKey(currentQuestEntry),{amount:currentQuestEntry.moneyP})}</p>}
         {currentQuestEntry.blockedReasons.map(reason => {
-          const guild = reason === CITIZENSHIP_REQUIRED
-            ? citizenshipGuildEntrance(gameSessionClient.state?.map?.buildings) : undefined;
+          const guildGuide = reason === CITIZENSHIP_REQUIRED
+            ? citizenshipGuildGuidance(gameSessionClient.state?.map?.buildings) : undefined;
+          const guild = guildGuide?.entrance;
           const giver = reason === GIVER_REQUIRED && 'giverNpcId' in currentQuestEntry
             ? questGiverEntrance(gameSessionClient.state?.map?.buildings, currentQuestEntry.giverNpcId)
             : undefined;
           return <p class="is-warning" key={reason}>{giver
             ? translateDialogueText('npc.giverEntrance', giver)
             : translateDialogueText(`npc.${reason.toLowerCase().replaceAll('_','')}`)}
-            {guild && <strong> {translateDialogueText('city.guideEntrance',{
+            {guild && guildGuide.showCoordinates && <strong> {translateDialogueText('city.guideEntrance',{
               name:translateDialogueText('city.guild'),column:guild.column,row:guild.row,
             })}</strong>}
             {guild && onShowGuild && <button class="secondary compact"
