@@ -693,3 +693,15 @@ test('도시 주변 목록은 출입구와 출구까지 우회한 경로를 표�
   state.map.blocked.push({column:0,row:1});
   assert.match(label('guild'),/접근 가능한 경로가 없습니다/);
 });
+
+test('야외 출구는 격자 거리와 실제 우회 경로의 지형 FP를 구분한다',()=>{
+  const state=createSelectionFixture();
+  state.map.blocked=[{column:1,row:0}];
+  state.map.connections=[{id:'exit',column:2,row:0,target:'town',targetName:'마을'}];
+  const label=()=>JSON.stringify(collectActionButtons(FieldPanel({state,select(){}}))[0].props.children);
+  assert.match(label(),/격자 거리 2칸/);
+  assert.match(label(),/경로 4칸 · 4~8 FP · 평균 4.4/);
+  state.me.position={column:2,row:0};
+  assert.match(label(),/현재 위치/);
+  assert.doesNotMatch(label(),/FP/);
+});
