@@ -101,7 +101,19 @@ test('시즌 일정과 종료 안내는 한국 시간 및 서버의 24시간 경
   season.battleHold={reason:'BATTLE_RECORD_MISMATCH',operatorReviewAt:season.endsAt+600,nextReviewAt:season.endsAt+day};
   assert.match(notice(-599),/2026년 시즌 1/);
   assert.match(notice(-599),/자동 재시도.*BATTLE_RECORD_MISMATCH/);
-  assert.match(notice(-600),/운영 확인.*BATTLE_RECORD_MISMATCH/);
+  assert.match(notice(-600),/운영 확인.*전투 기록이 누락되었거나 일치하지 않습니다.*BATTLE_RECORD_MISMATCH/);
+  const firstReviewMessage=notice(-600);
+  season.battleHold.nextReviewAt=season.endsAt+2*day;
+  assert.notEqual(notice(-day),firstReviewMessage);
+  const englishPlayerPath='src/i18n/locales/en/player.yaml';
+  const englishPlayerMessages=parsePack(readFileSync(englishPlayerPath,'utf8'),englishPlayerPath);
+  const translatePlayerMessage=(playerMessageKey,playerMessageValues={})=>
+    formatMessage(englishPlayerMessages[playerMessageKey.slice('player.'.length)],playerMessageValues);
+  assert.match(text(WorldSeasonNotice({season,now:season.endsAt+day,locale:'en',t:translatePlayerMessage})),
+    /Battle records are missing or inconsistent.*BATTLE_RECORD_MISMATCH/);
+  season.battleHold.reason='UNKNOWN_REASON';
+  assert.match(notice(-day),/UNKNOWN_REASON/);
+  assert.doesNotMatch(notice(-day),/누락되었거나/);
 });
 
 test('길드 활동에서 정식 등급, 달성일, 주간 마감과 지급 여부를 구분한다', async () => {

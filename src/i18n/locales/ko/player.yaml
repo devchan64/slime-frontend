@@ -125,6 +125,7 @@ seasonLastDay: "랜덤 의뢰 수령이 마감됐습니다. 시즌 종료 시 �
 seasonClosed: "시즌이 종료되어 새 행동을 접수하지 않습니다."
 seasonReview: "전투 정산 보류 · 운영 확인 대상"
 seasonRetry: "전투 정산 보류 · 자동 재시도 중"
+seasonBattleMismatch: "전투 기록이 누락되었거나 일치하지 않습니다 ({code})"
 seasonBattleHold: "전투 기록을 확인할 때까지 정산을 보류합니다. 사유 {reason} · 다음 확인 {time} (한국 시간)"
 annualSeason: "{year}년 시즌 {number}"
 seasonStatement: 시즌 포인트 명세서

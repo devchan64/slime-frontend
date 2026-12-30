@@ -1,6 +1,7 @@
 import type {State} from '../client/types';
 import type {Locale, t} from '../i18n';
 
+const BATTLE_RECORD_MISMATCH = 'BATTLE_RECORD_MISMATCH';
 const DAY = 86400;
 const SEOUL = 'Asia/Seoul';
 const formatters = new Map<Locale, Intl.DateTimeFormat>();
@@ -30,9 +31,11 @@ export function WorldSeasonNotice({season, now, locale, t}:Props) {
   const hold = season.battleHold;
   if (hold) {
     const review = now >= hold.operatorReviewAt;
+    const battleHoldReason = hold.reason===BATTLE_RECORD_MISMATCH
+      ? t('player.seasonBattleMismatch',{code:hold.reason}) : hold.reason;
     return <small role="status">
       {label}<strong>{t(review ? 'player.seasonReview' : 'player.seasonRetry')}</strong>
-      {' '}{t('player.seasonBattleHold', {reason:hold.reason,
+      {' '}{t('player.seasonBattleHold', {reason:battleHoldReason,
         time:dateInSeoul(review ? hold.nextReviewAt : hold.operatorReviewAt,locale)})}
     </small>;
   }
