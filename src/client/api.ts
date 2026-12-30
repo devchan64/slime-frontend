@@ -591,11 +591,14 @@ export class Client {
         // 휴식은 최신 상태만 반영하고 시작·종료를 자동 재전송하지 않는다.
         const staleRest = e.code === STALE_STATE && e.status === 409 &&
           (path === START_FIELD_REST || path === STOP_FIELD_REST);
-        if (!callerHandlesConflict && (e.code === VERSION_CONFLICT || staleSelection || staleRest)) {
+        const staleTrack = path === GAME_API_PATH.track && e.code === STALE_STATE && e.status === 409;
+        if (!callerHandlesConflict && (e.code === VERSION_CONFLICT || staleSelection || staleRest || staleTrack)) {
           const state=await this.request(GAME_STATE_PATH);
           assertCurrent();
-          if ((staleSelection || staleRest) && state.me.id !== before.me.id) throw new LocalizedError('network.sessionChanged');
+          if ((staleSelection || staleRest || staleTrack) && state.me.id !== before.me.id) throw new LocalizedError('network.sessionChanged');
           this.accept(state);
+          // 같은 개체의 후속 흔적이라도 새로운 FP 사용은 직접 선택해야 한다.
+          if (staleTrack) throw e;
           if (staleSelection && commandConnectionUnchanged() && this.state === state && canRepeatSelection(path, body, before, state)) {
             assertCurrent();
             const retried = await this.request(path, {...payload, expectedVersion: state.me.version})

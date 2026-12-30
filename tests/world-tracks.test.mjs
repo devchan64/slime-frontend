@@ -42,3 +42,39 @@ test('정밀 추적에서 직접 고른 렌즈만 전송하고 일반 추적 요
   assert.deepEqual(calls,[['/v1/world/tracks',{trackId:'abc',precise:true}],
     ['/v1/world/tracks',{trackId:'abc',precise:true,toolInstanceId:'two'}]]);
 });
+
+test('지도는 한 칸의 같은 종류를 하나로 묶고 만료와 밝기 경계를 지킨다',async()=>{
+  const result=await build({entryPoints:['src/game/terrain/trackMarkers.ts'],bundle:true,write:false,format:'esm'});
+  const {trackMarkers,trackOpacity}=await import('data:text/javascript;base64,'+Buffer.from(result.outputFiles[0].contents).toString('base64'));
+  const newest={position:{column:1,row:2},traceKind:'grass',freshUntil:130,clearUntil:190,expiresAt:280};
+  const older={...newest,freshUntil:120,expiresAt:270};
+  const other={...older,traceKind:'slime'};
+  const all=[newest,older,other];
+  assert.deepEqual(trackMarkers(all,130),[newest,other]);
+  assert.deepEqual(trackMarkers(all,270),[newest]);
+  assert.deepEqual(trackMarkers(all,280),[]);
+  assert.deepEqual([129,130,190].map(now=>trackOpacity(newest,now)),[1,0.8,0.55]);
+});
+
+test('교체된 흔적은 최신 상태만 조회하고 후속 흔적 추적을 자동 요청하지 않는다',async()=>{
+  const result=await build({entryPoints:['src/client/api.ts'],bundle:true,write:false,format:'esm',platform:'node',
+    define:{'import.meta.env':'{}'},plugins:[{name:'locale',setup(api){
+      api.onResolve({filter:/^\.\.\/i18n$/},()=>({path:'locale',namespace:'fixture'}));
+      api.onLoad({filter:/.*/,namespace:'fixture'},()=>({contents:'export const getLocale=()=>"ko";'}));
+    }}]});
+  const {Client,ApiError}=await import('data:text/javascript;base64,'+Buffer.from(result.outputFiles[0].contents).toString('base64'));
+  const client=new Client();
+  client.state={me:{id:'player',version:1}};
+  const next={me:{id:'player',version:1,nearbyTracks:[{trackId:'new'}]}};
+  const stale=new ApiError('STALE_STATE','replaced',409,{ko:'교체',en:'replaced'});
+  const paths=[];
+  client.request=async path=>{
+    paths.push(path);
+    if(paths.length===1) throw stale;
+    return next;
+  };
+  client.accept=state=>{client.state=state;};
+  await assert.rejects(client.command('/v1/world/tracks',{trackId:'old',precise:true}),error=>error===stale);
+  assert.deepEqual(paths,['/v1/world/tracks','/v1/game/state']);
+  assert.equal(client.state,next);
+});

@@ -78,6 +78,7 @@ import type { State, Position } from "../../client/types";
 import { buildMeadowRoad, fieldTerrainAt } from "../terrain/meadow";
 import { createTerrainAtlas, preloadTerrain, resolveMapGroundFrame, TERRAIN_ATLAS } from "../terrain/textures";
 import { drawWaypoint, preloadWaypointGuide, updateExitLabels } from "../terrain/waypoint";
+import {drawTrackMarker,trackMarkers,trackOpacity} from '../terrain/trackMarkers';
 import { drawPersonalMarker } from '../terrain/personalMarkers';
 import {drawGuardCenterSprite, preloadGuardCenterSprites} from "../terrain/guardCenters";
 import { fieldRouteFootprints } from "../terrain/fieldRouteFootprints";
@@ -285,6 +286,7 @@ export class MainScene extends Phaser.Scene {
     this.battleSpawnRegionsVisible=currentRegionsVisible;
     if(this.sys.isActive())this.draw();
   }
+  private trackGraphics: {graphic:Phaser.GameObjects.Graphics; offer:ReturnType<typeof trackMarkers>[number]}[] = [];
   private personalMarkerGraphics: {graphic: Phaser.GameObjects.Graphics; expiresAt: number}[] = [];
   private receivedStateTimestamp = 0;
   private state: State | null = null;
@@ -1339,6 +1341,14 @@ export class MainScene extends Phaser.Scene {
     if (this.requestedBuffer) this.resizeMapBuffer();
     if (this.pendingBufferScale) this.updateBufferScale();
     const currentEstimatedServerTime = (this.state?.serverTime ?? 0) + (performance.now()-this.receivedStateTimestamp)/1000;
+    if (this.trackGraphics.length) this.trackGraphics = this.trackGraphics.filter(({graphic,offer})=>{
+      if (currentEstimatedServerTime >= offer.expiresAt) {
+        graphic.destroy();
+        return false;
+      }
+      graphic.setAlpha(trackOpacity(offer,currentEstimatedServerTime));
+      return true;
+    });
     this.personalMarkerGraphics = this.personalMarkerGraphics.filter(currentMarkerGraphic => {
       if (currentEstimatedServerTime < currentMarkerGraphic.expiresAt) return true;
       currentMarkerGraphic.graphic.destroy();
@@ -1579,6 +1589,7 @@ export class MainScene extends Phaser.Scene {
     for (const child of [...this.children.list])
       if (!this.battleActionPresentation?.ownsPresentationObject(child) && !this.actorRenderObjects.has(child) && !this.terrainObjects.has(child) && !this.buildingLayerObjects.has(child) && !this.sceneryLayerObjects.has(child) && child !== this.backdropLayer) child.destroy();
     this.blockedMarks.length = 0;
+    this.trackGraphics = [];
     this.personalMarkerGraphics = [];
     this.safeBarrierSprites = [];
     const meadow = !s.battle;
@@ -1659,6 +1670,14 @@ export class MainScene extends Phaser.Scene {
       }
     }
     const currentEstimatedServerTime = currentGameState.serverTime + (performance.now()-this.receivedStateTimestamp)/1000;
+    if (currentGameState.me.openWorldOnly) {
+      for (const offer of trackMarkers(currentGameState.me.nearbyTracks,currentEstimatedServerTime)) {
+        const graphic = drawTrackMarker(this,offer,this.project(offer.position))
+          .setDepth(this.annotationDepth()).setAlpha(trackOpacity(offer,currentEstimatedServerTime));
+        this.hideForStory(graphic);
+        this.trackGraphics.push({graphic,offer});
+      }
+    }
     for (const currentMarkerRecord of currentGameState.me.personalMarkers ?? []) {
       if (currentMarkerRecord.mapId !== currentGameState.map.id || currentMarkerRecord.expiresAt <= currentEstimatedServerTime) continue;
       const currentMarkerGraphic = drawPersonalMarker(this,currentMarkerRecord,this.project(currentMarkerRecord.position))
