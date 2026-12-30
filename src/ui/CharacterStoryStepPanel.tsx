@@ -96,11 +96,11 @@ const ROAD_DESTINATIONS = new Map<string, string>([
   ['CS-GARAM-SC0213', 'journal.sampleCartEntrance'],
 ] as const);
 const CUSTODIAN_MEETINGS = new Set(['goReed', 'goWheel']);
-const STORAGE_YARD_SCENE = 'CS-GARAM-SC0222';
-const STORAGE_OBSERVATIONS = new Map<string, string>([
-  ['exit', 'journal.inspectWorkerExit'],
-  ['entry', 'journal.inspectConvoyEntrance'],
-]);
+const DESTINATION_OBSERVATIONS = [
+  {scene: 'CS-GARAM-SC0222', step: 'exit', message: 'journal.inspectWorkerExit'},
+  {scene: 'CS-GARAM-SC0222', step: 'entry', message: 'journal.inspectConvoyEntrance'},
+  {scene: 'CS-GARAM-SC0257', step: 'dry', message: 'journal.inspectCatchmentExit'},
+] as const;
 const ESCORT_RETURN = {scene: 'CS-GARAM-SC0251', step: 'return', origin: 'crystal-cut'} as const;
 const ARRIVAL_STEPS = new Map([
   [SIGNAL_SCENE, new Set([SIGNAL_POST_STEP])],
@@ -262,8 +262,8 @@ export function CharacterStoryStepPanel({onReadLine, commandPending=false, count
     : (reachedRoute || atDestination) && !multipleEntries ? 'journal.garamReachedEntry'
     : away && !indoorName && region?.position.mapId === mapId ? 'journal.garamLocalDestination'
     : 'journal.garamDestination';
-  const observation = atDestination && step.sceneId === STORAGE_YARD_SCENE && step.stepId &&
-    step.op === STORY_STEP_OPERATION.interact && STORAGE_OBSERVATIONS.get(step.stepId);
+  const observation = atDestination && step.op === STORY_STEP_OPERATION.interact &&
+    DESTINATION_OBSERVATIONS.find(entry => entry.scene === step.sceneId && entry.step === step.stepId)?.message;
   const guildRequest = !away && step.sceneId === GUILD_RECORD_SCENE && step.stepId &&
     step.op === STORY_STEP_OPERATION.interact && GUILD_REQUEST_LABELS.get(step.stepId);
   const label = closingStoryScene ? t(finalStoryScene ? 'journal.garamFinishStory' : 'journal.garamNextScene')

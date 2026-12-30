@@ -1256,8 +1256,11 @@ test('경로 도착 후 이동 목표는 본문에 남고 확인 버튼은 기�
     assert.equal(screen(2,step,scene,step).primaryStoryAction.label,'journal.storyShowArrival');
     assert.equal(screen(1,step,'sample',step).primaryStoryAction.label,label);
   }
-  for (const [step,key] of [['exit','journal.inspectWorkerExit'],['entry','journal.inspectConvoyEntrance']]) {
-    const scene='CS-GARAM-SC0222';
+  for (const [scene,step,key] of [
+    ['CS-GARAM-SC0222','exit','journal.inspectWorkerExit'],
+    ['CS-GARAM-SC0222','entry','journal.inspectConvoyEntrance'],
+    ['CS-GARAM-SC0257','dry','journal.inspectCatchmentExit'],
+  ]) {
     const arrived=screen(1,step,scene,step);
     assert.equal(arrived.primaryStoryAction.label,key);
     assert.equal(arrived.primaryStoryAction.id,step);
