@@ -4,9 +4,8 @@ import {useTranslation} from '../i18n';
 
 import {offersFirstLesson} from './FirstLesson';
 import {sameCell} from './fieldNavigation';
-import {canOpenFacilityService, canUseFacilityServices, CITY_FACILITY_SERVICES} from './cityFacilityServices';
+import {canOpenFacilityService, canUseFacilityServices, CITY_FACILITY_SERVICES, GUILD_FACILITY_KIND} from './cityFacilityServices';
 import {FIELD_MODE} from '../client/travelContract';
-const GUILD_FACILITY_KIND = 'guild';
 
 export function guideActivities(state: State, building: CityBuilding) {
   if (offersFirstLesson({state}, building.facilityId)) return ['cards.firstLesson'] as const;

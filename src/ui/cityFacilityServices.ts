@@ -6,8 +6,9 @@ const PARTY_FACILITY_SERVICE = {
   recruitment: 'recruitment',
 } as const;
 
+export const GUILD_FACILITY_KIND = 'guild';
 export const CITY_FACILITY_SERVICES = {
-  guild: [
+  [GUILD_FACILITY_KIND]: [
     [PARTY_FACILITY_SERVICE.formation, 'city.formation'], [PARTY_FACILITY_SERVICE.recruitment, 'city.recruitment'],
     ['citizenship', 'city.citizenship'], ['trade', 'city.materialSale'],
   ],

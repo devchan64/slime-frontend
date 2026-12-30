@@ -1,7 +1,7 @@
 import {WorldDelivery} from './WorldDelivery';
 import {GAME_API_PATH} from '../client/gameContract';
 import {hasLocalCitizenship} from '../client/citizenship-summary-validation.mjs';
-import {canOpenFacilityService, CITY_FACILITY_SERVICES} from './cityFacilityServices';
+import {canOpenFacilityService, CITY_FACILITY_SERVICES, GUILD_FACILITY_KIND} from './cityFacilityServices';
 import type {ComponentChildren} from 'preact';
 import {useState} from 'preact/hooks';
 import type {Client} from '../client/api';
@@ -19,7 +19,6 @@ import {WorkshopPanel} from './WorkshopPanel';
 import './buildingFacilityNavigation.css';
 import {RESIDENTIAL_FACILITY_KIND} from '../game/terrain/terrainContract';
 
-const GUILD_FACILITY = 'guild';
 const GUILD_ACTIVITY = 'guildActivity';
 const FORMATION_SERVICE = "formation";
 type BuildingServiceEntry={serviceIdentifier:string;serviceLabel:string;serviceContent:ComponentChildren;serviceAvailable:boolean};
@@ -39,7 +38,7 @@ export function BuildingFacilityNavigation({currentBuildingDefinition,gameSessio
   const [reportPending,setReportPending] = useState(false);
   const [reportFailed,setReportFailed] = useState(false);
   const guild = gameSessionClient.state?.me.worldGuild;
-  if (currentBuildingDefinition.facilityKind === GUILD_FACILITY && guild) {
+  if (currentBuildingDefinition.facilityKind === GUILD_FACILITY_KIND && guild) {
     const state = gameSessionClient.state;
     const citizen = state && hasLocalCitizenship(state.me.citizenshipSummary, state.map.id, state.serverTime);
     async function guildCommand(path:string, body:Record<string,unknown>) {

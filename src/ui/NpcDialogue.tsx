@@ -1,3 +1,4 @@
+import {GUILD_FACILITY_KIND} from './cityFacilityServices';
 import {matchesPreference} from "../client/guildPreferences";
 import {questMaterialKey,questRewardKey} from './questReward';
 import {parseTimedEventPage,validateTimedEventAction,type TimedEventPage,type TimedEventEntry, RANDOM_QUEST_TYPE} from '../client/timed-event-validation.mjs';
@@ -13,6 +14,12 @@ import {FIELD_MODE} from '../client/travelContract';
 
 const NPC_QUEST_PAGE_SIZE=5;
 const GIVER_REQUIRED = 'GIVER_REQUIRED';
+const CITIZENSHIP_REQUIRED = 'CITIZENSHIP_REQUIRED';
+
+export function citizenshipGuildEntrance(buildings: import('../client/types').CityBuilding[] | undefined) {
+  const guilds = buildings?.filter(building => building.facilityKind === GUILD_FACILITY_KIND && building.facilityId);
+  return guilds?.length === 1 ? guilds[0].entrance : undefined;
+}
 
 export function questGiverEntrance(buildings: import('../client/types').CityBuilding[] | undefined, giverId: string) {
   const matches = buildings?.filter(building => building.facilityId && building.npcs?.some(npc => npc.id === giverId));
@@ -131,17 +138,26 @@ export function NpcDialogue({gameSessionClient,currentNpcIdentifier,currentNpcNa
         <p>{currentQuestEntry.dialogue}</p>
         {'deliveryDeadline' in currentQuestEntry&&<><p>{translateDialogueText(currentQuestEntry.acceptedAt===null?'timedquests.acceptBefore':'timedquests.deliverBefore',{time:new Date((currentQuestEntry.acceptedAt===null?currentQuestEntry.acceptanceEndsAt:currentQuestEntry.deliveryDeadline)*1000).toLocaleString(currentDialogueLocale)})}</p>{currentQuestEntry.acceptedAt===null&&<p>{currentQuestEntry.type===RANDOM_QUEST_TYPE?translateDialogueText('timedquests.randomDeadline'):translateDialogueText('timedquests.seasonDeadline',{time:new Date(currentQuestEntry.deliveryDeadline*1000).toLocaleString(currentDialogueLocale)})}</p>}</>}
         {currentQuestEntry.destination&&'cityNameTranslations' in currentQuestEntry.destination&&<p>{translateDialogueText('npc.destination',{city:currentQuestEntry.destination.cityNameTranslations[currentDialogueLocale],name:currentQuestEntry.destination.name})}</p>}
-        {currentQuestEntry.destination&&'cityNameTranslations' in currentQuestEntry.destination&&currentQuestEntry.status!==QUEST_STATUS.completed&&currentQuestEntry.status!==QUEST_STATUS.expired&&<p>{translateDialogueText('npc.destinationCitizenship',{city:currentQuestEntry.destination.cityNameTranslations[currentDialogueLocale]})}</p>}
+        {currentQuestEntry.destination&&'cityNameTranslations' in currentQuestEntry.destination&&currentQuestEntry.status!==QUEST_STATUS.completed&&currentQuestEntry.status!==QUEST_STATUS.expired&&
+          !(currentQuestEntry.destination.cityId === gameSessionClient.state?.map?.id &&
+            currentQuestEntry.blockedReasons.includes(CITIZENSHIP_REQUIRED)) &&
+          <p>{translateDialogueText('npc.destinationCitizenship',{city:currentQuestEntry.destination.cityNameTranslations[currentDialogueLocale]})}</p>}
         {currentQuestEntry.items.map(currentMaterialItem=><p key={currentMaterialItem.itemId}>{translateDialogueText(questMaterialKey(currentQuestEntry.status),{
           name:currentMaterialItem.nameTranslations[currentDialogueLocale],owned:currentMaterialItem.owned,required:currentMaterialItem.required})}</p>)}
         {currentQuestEntry.status!==QUEST_STATUS.expired&&<p>{translateDialogueText(questRewardKey(currentQuestEntry),{amount:currentQuestEntry.moneyP})}</p>}
         {currentQuestEntry.blockedReasons.map(reason => {
+          const guild = reason === CITIZENSHIP_REQUIRED
+            ? citizenshipGuildEntrance(gameSessionClient.state?.map?.buildings) : undefined;
           const giver = reason === GIVER_REQUIRED && 'giverNpcId' in currentQuestEntry
             ? questGiverEntrance(gameSessionClient.state?.map?.buildings, currentQuestEntry.giverNpcId)
             : undefined;
           return <p class="is-warning" key={reason}>{giver
             ? translateDialogueText('npc.giverEntrance', giver)
-            : translateDialogueText(`npc.${reason.toLowerCase().replaceAll('_','')}`)}</p>;
+            : translateDialogueText(`npc.${reason.toLowerCase().replaceAll('_','')}`)}
+            {guild && <strong> {translateDialogueText('city.guideEntrance',{
+              name:translateDialogueText('city.guild'),column:guild.column,row:guild.row,
+            })}</strong>}
+          </p>;
         })}
         {currentQuestEntry.action&&<button class="compact" disabled={actionsAreDisabled||dialogueRequestPending||!currentQuestEntry.canExecute||currentDialoguePage?.playerVersion!==currentPlayerVersion}
           onClick={()=>currentQuestEntry.action===QUEST_ACTION.complete?selectDeliveryEntry(currentQuestEntry):void executeNpcQuest(currentQuestEntry)}>{translateDialogueText(`npc.${currentQuestEntry.action}`)}</button>}
