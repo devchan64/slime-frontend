@@ -13,6 +13,29 @@ export type Preview = {settlementPending:true;choiceSuspended?:boolean} | {
   }>;
 };
 
+// 선택 목록과 서버의 합계가 일치해야 초과량을 표시하거나 승계 확정으로 넘어갈 수 있다.
+export function matchesInheritanceSelection(preview:Preview, selected:string[]) {
+  if (preview.settlementPending === true) return true;
+  if (preview.settlementPending !== false || !Array.isArray(preview.candidates) ||
+      !Number.isSafeInteger(preview.maxItems) || preview.maxItems < 1 ||
+      !Number.isSafeInteger(preview.maxWeightG) || preview.maxWeightG < 1 ||
+      typeof preview.usageUnderReview !== 'boolean') return false;
+  const selectedInstanceIds = new Set(selected);
+  if (selectedInstanceIds.size !== selected.length) return false;
+  let selectedWeightGrams = 0;
+  for (const candidate of preview.candidates) {
+    if (!selectedInstanceIds.has(candidate.instanceId)) continue;
+    if (candidate.status !== CANDIDATE || candidate.weightG === null ||
+        !Number.isSafeInteger(candidate.weightG) || candidate.weightG <= 0) return false;
+    selectedWeightGrams += candidate.weightG;
+    selectedInstanceIds.delete(candidate.instanceId);
+  }
+  return selectedInstanceIds.size === 0 && Number.isSafeInteger(selectedWeightGrams) &&
+    selectedWeightGrams === preview.selectedWeightG &&
+    preview.excessWeightG === Math.max(0, selectedWeightGrams - preview.maxWeightG) &&
+    preview.excessItems === Math.max(0, selected.length - preview.maxItems);
+}
+
 type Props = {
   preview:Preview;selected:string[];locked:boolean;compare:(ids:string[])=>void;
   locale:Locale;t:typeof t;confirming?:boolean;

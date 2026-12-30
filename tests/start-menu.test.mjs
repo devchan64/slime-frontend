@@ -379,7 +379,8 @@ test('승계 경합과 상태 조회 실패는 조회만 재시도하고 응답 
       accept(nextGameState) {this.state=nextGameState;},
       async request(requestedGamePath,submittedRequestBody) {
         if (requestedGamePath==='/v1/world/equipment-preview') {
-          return {settlementPending:false,sourceSeasonId:'first',targetSeasonId:'second',fitsBag:true};
+          return {settlementPending:false,sourceSeasonId:'first',targetSeasonId:'second',fitsBag:true,
+            maxWeightG:3000,maxItems:3,candidates:[],selectedWeightG:0,excessWeightG:0,excessItems:0,usageUnderReview:false};
         }
         if (requestedGamePath==='/v1/world/inheritance') {
           submittedInheritanceOrders.push(submittedRequestBody);
@@ -498,5 +499,44 @@ test('삭제 응답 유실 뒤 대상 ID와 선택 명단을 대조하고 삭제
     assert.equal(view.includes('player.worldDeleteError'),!deleted,outcome);
     assert.equal(view.includes('sample'),outcome==='busy',outcome);
     assert.doesNotMatch(view,/player.worldDeleteConfirm/);
+  }
+});
+
+test('승계 미리보기는 무게와 개수를 따로 검사하고 조회만으로 장비를 받지 않는다', async () => {
+  for (const [weights,grams,items,valid] of [
+    [[1400,1200,400],0,0,true], [[1400,1200,401],1,0,true],
+    [[900,900,900,200],0,1,true], [[800,800,800,800],200,1,true],
+    [[800,800,800,800],0,0,false], [[1200],undefined,0,false],
+  ]) {
+    const values = [];
+    let cursor = 0;
+    globalThis.menuState = initial => {
+      const index = cursor++;
+      return [values[index] ?? initial, next => {values[index]=next;}];
+    };
+    const paths = [];
+    const candidates = weights.map((weightG,index)=>({instanceId:String(index),weightG,status:'candidate'}));
+    const client = {
+      state:{generation:1,me:{id:'world',version:7,worldInheritance:{sourceSeasonId:'first'}}},
+      async request(path,{instanceIds}) {
+        paths.push(path);
+        return {settlementPending:false,sourceSeasonId:'first',targetSeasonId:'second',fitsBag:true,
+          maxItems:3,maxWeightG:3000,candidates,usageUnderReview:false,
+          selectedWeightG:instanceIds.reduce((sum,id)=>sum+weights[id],0),
+          excessWeightG:instanceIds.length?grams:0,excessItems:instanceIds.length?items:0};
+      },
+    };
+    const render = () => {
+      cursor=0;
+      return EquipmentPreview({client,disabled:false});
+    };
+    buttons(render())[0].onClick();
+    await new Promise(resolve=>setImmediate(resolve));
+    const comparison = () => render().props.children.find(child=>child?.props?.compare);
+    await comparison().props.compare(candidates.map(item=>item.instanceId));
+    assert.deepEqual(paths,['/v1/world/equipment-preview','/v1/world/equipment-preview']);
+    assert.equal(!!comparison(),valid);
+    assert.equal(buttons(render()).some(button=>button.children==='player.carryChoose'),valid&&!grams&&!items);
+    assert.equal(JSON.stringify(render()).includes('player.carryRetry'),!valid);
   }
 });

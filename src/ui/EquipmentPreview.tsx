@@ -4,7 +4,7 @@ import {isCommandOutcomeUncertain} from '../client/response';
 import {GAME_STATE_PATH} from '../client/travelContract';
 import {GAME_API_PATH} from '../client/gameContract';
 import type {Client} from '../client/api';
-import {EquipmentComparison, type Preview} from './EquipmentComparison';
+import {EquipmentComparison, matchesInheritanceSelection, type Preview} from './EquipmentComparison';
 
 export function EquipmentPreview({client,disabled}:{client:Client;disabled:boolean}) {
   const {locale,t} = useTranslation();
@@ -62,12 +62,17 @@ export function EquipmentPreview({client,disabled}:{client:Client;disabled:boole
     await refreshInheritanceState();
   }
   async function compare(instanceIds:string[]) {
-    const generation = client.state?.generation;
+    if (!stillViewingCharacter() || pending || choice || disabled) return;
     setPending(true);
     setFailed(false);
     try {
       const result = await client.request(GAME_API_PATH.equipmentPreview,{instanceIds});
-      if (generation !== client.state?.generation) return;
+      if (!stillViewingCharacter()) return;
+      if (!matchesInheritanceSelection(result, instanceIds)) {
+        setPreview(undefined);
+        setFailed(true);
+        return;
+      }
       setPreview(result);
       setSelected(instanceIds);
     } catch {
@@ -92,7 +97,7 @@ export function EquipmentPreview({client,disabled}:{client:Client;disabled:boole
       compare={compare} locale={locale} t={t}/>}
     {state && inheritance && preview && !preview.settlementPending && preview.targetSeasonId &&
       preview.sourceSeasonId===inheritance.sourceSeasonId && !preview.usageUnderReview &&
-      preview.fitsBag && !preview.excessItems && !preview.excessWeightG && <>
+      preview.fitsBag === true && preview.excessItems === 0 && preview.excessWeightG === 0 && <>
         <button disabled={locked||!!choice} onClick={()=>setChoice({requestId:crypto.randomUUID(),expectedVersion:state.me.version})}>
           {t(selected.length?'player.carryChoose':'player.carrySkip')}
         </button>
