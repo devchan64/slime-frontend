@@ -63,3 +63,13 @@ export const CAMERA_CONTROL_INSET = 44 + 8;
 export function placeFieldName(label:Label, view:View, pixel:number) {
   return placeActorNameplate(label, view, 3 * pixel, CAMERA_CONTROL_INSET * pixel);
 }
+
+/** 명패가 플레이어 머리와 겹치는 동안만 위로 올린다. 이동 경계에서는 보정량을 연속적으로 줄인다. */
+export function monsterNameAnchorY(label:Label, player?:Obstacle) {
+  if (!player || label.y <= player.top || player.halfWidth <= 0) return label.y;
+  const sideGap = Math.abs(label.x - player.x) - label.width / 2 - player.halfWidth;
+  const belowHead = label.y - label.height - player.top - 2 * player.halfWidth;
+  const gap = Math.max(0, sideGap, belowHead);
+  const overlap = Math.max(0, 1 - gap / player.halfWidth);
+  return label.y - (label.y - player.top) * overlap;
+}

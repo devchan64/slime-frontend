@@ -9,7 +9,7 @@ import {type BattleOverlayMode, BATTLE_ACTION_TYPE, PLAYER_GAME_MODE} from '../.
 import {FIELD_MODE, isStoryReturnAction} from '../../client/travelContract';
 import {GAME_EFFECT_KEYS,GAME_TOWER_TEXTURE} from '../../../packages/field-renderer/surface-policy.mjs';
 import {RENDER_DATA} from '@slime/engine/core';
-import {placeBattleName, placeFieldName, type Obstacle} from '../battle/namePlacement';
+import {monsterNameAnchorY, placeBattleName, placeFieldName, type Obstacle} from '../battle/namePlacement';
 import {drawActiveTurnRing,loadTacticalAtlas,prepareTacticalAtlas,paintTacticalEffects} from '../battle/tacticalEffects';
 import {DEPOT_ROOM_KIND, depotRoom, storyActionBackground} from '../battle/battleBackgroundSelection.mjs';
 import {preloadDepot,depotBackdrop,depotTerrain} from '../battle/depot';
@@ -744,6 +744,7 @@ export class MainScene extends Phaser.Scene {
     const view = {left, top, right:left + width, bottom:top + height};
     if (this.targetGlow?.scene) this.targetGlow.setAlpha(0.65 + 0.35 * Math.sin(now / 220));
     const fieldBodies = this.spaceFieldParty(now);
+    const playerBody = fieldBodies[0];
     const bodies = this.battleBodies(now);
     const blockedMarks = this.placeBlockedMarks(bodies);
     const plaqueBodies = bodies.map(body => ({...body, halfWidth:body.halfWidth*1.6}));
@@ -832,11 +833,14 @@ export class MainScene extends Phaser.Scene {
         const fieldLabel = !this.state?.battle;
         const centerPlate = label.getData(MONSTER_NAME_PLATE);
         // 화면 가장자리에서 이름표가 보정되기 전의 머리 위치로 몸통을 보호한다.
+        const bounds = {x:label.x,y:label.y,width:label.displayWidth,height:label.displayHeight};
         if (fieldLabel && centerPlate) {
           const body = label.getData(SELECTED_MONSTER_BODY) as {height:number; halfWidth:number} | undefined;
-          if (body) fieldBodies.push({x:label.x, halfWidth:body.halfWidth, top:label.y, bottom:label.y + body.height});
+          if (body) {
+            bounds.y = monsterNameAnchorY(bounds, playerBody);
+            fieldBodies.push({x:label.x, halfWidth:body.halfWidth, top:label.y, bottom:label.y + body.height});
+          }
         }
-        const bounds = {x:label.x,y:label.y,width:label.displayWidth,height:label.displayHeight};
         const badge = placed.find(entry => entry.key === key);
         if (badge) bounds.y = badge.y - PLAQUE_HEIGHT * pixel;
         const box = fieldLabel

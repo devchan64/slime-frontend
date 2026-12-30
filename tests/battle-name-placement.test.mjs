@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 
 const {outputFiles}=await build({entryPoints:['src/game/battle/namePlacement.ts'],bundle:true,write:false,format:'esm'});
-const {placeBattleName,placeFieldName,placeSpectatorName}=await import('data:text/javascript;base64,'+Buffer.from(outputFiles[0].text).toString('base64'));
+const {monsterNameAnchorY,placeBattleName,placeFieldName,placeSpectatorName}=await import('data:text/javascript;base64,'+Buffer.from(outputFiles[0].text).toString('base64'));
 const view={left:0,right:520,top:0,bottom:390};
 const raon={x:260,y:150,width:34,height:20};
 
@@ -54,4 +54,18 @@ test('미레 이름과 앞줄 순번이 겹칠 때 높이를 유지하고 순번
   assert.equal(name.bottom,143);
   assert.equal(Math.abs(name.x-badge.x),25);
   assert.equal(placeBattleName(mire,view,3,[{...badge,halfWidth:40}]).x,160);
+});
+
+test('같은 위치의 작은 몬스터 명패는 플레이어 위에 두고 발이 멀어지면 부드럽게 복원한다',()=>{
+  const player={x:260,top:130,bottom:210,halfWidth:16};
+  const label={x:260,y:160,width:106,height:24};
+  const y=monsterNameAnchorY(label,player);
+  assert.equal(y,130);
+  assert.ok(placeFieldName({...label,y},view,1).bottom < player.top);
+  assert.equal(monsterNameAnchorY({...label,x:220},player),130);
+  assert.equal(monsterNameAnchorY({...label,x:337},player),145);
+  assert.equal(monsterNameAnchorY({...label,x:345},player),160);
+  assert.equal(monsterNameAnchorY({...label,y:210},player),210);
+  assert.equal(monsterNameAnchorY({...label,y:80},player),80);
+  assert.equal(monsterNameAnchorY(label),160);
 });
