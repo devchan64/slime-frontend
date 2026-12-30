@@ -37,7 +37,10 @@ type Props = {
 };
 export type Walking = { completed: number; total: number; stopping: boolean; route?: Position[]; approachRoute?: Position[] };
 const NEARBY_LIMIT = 4;
-const monsterName = (m: State["monsters"][number]) => fieldMonsterName(m, t);
+function monsterName(monster: State["monsters"][number]) {
+  const name = fieldMonsterName(monster, t);
+  return monster.disposition === AGGRESSIVE_MONSTER_DISPOSITION ? name + ' · ' + t('field.aggressive') : name;
+}
 
 const STORY_RETURN_SHORTCUT_ID = 'story:return';
 const EVENT_SHORTCUT_LIMIT = 3;

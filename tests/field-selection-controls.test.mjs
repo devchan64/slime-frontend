@@ -501,6 +501,8 @@ test('같은 이름과 거리의 몬스터는 좌표로 구별하고 단독 이�
   assert.deepEqual(labels(), ['슬라임 · 격자 거리 2칸 · (2, 0)', '슬라임 · 격자 거리 2칸 · (0, 2)']);
   state.monsters.pop();
   assert.deepEqual(labels(), ['슬라임 · 격자 거리 2칸']);
+  state.monsters[0].disposition = 'AGGRESSIVE';
+  assert.deepEqual(labels(), ['슬라임 · 선공 · 격자 거리 2칸']);
 });
 
 test('추적 중에는 최신 경로 비용을 표시하고 중지 요청 후에는 숨긴다',()=>{
