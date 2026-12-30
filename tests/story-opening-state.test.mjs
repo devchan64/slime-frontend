@@ -1196,6 +1196,10 @@ test('두 조사 결과를 원장 순서로 비교한 뒤 서버가 허용한 �
     ['CS-GARAM-SC0302','compare','journal.ridgeMarkerFinding'],
     ['CS-GARAM-SC0304','base','journal.firstMarkerFinding'],
     ['CS-GARAM-SC0304','range','journal.sightRangeFinding'],
+    ['CS-GARAM-SC0306','westFirst','journal.branchOffsetFinding'],
+    ['CS-GARAM-SC0306','westLast','journal.branchOffsetFinding'],
+    ['CS-GARAM-SC0306','eastFirst','journal.trunkOffsetFinding'],
+    ['CS-GARAM-SC0306','eastLast','journal.trunkOffsetFinding'],
     ['CS-GARAM-SC0305','compare','journal.forestPathFinding'],
     ['CS-GARAM-SC0303','check','journal.custodyDeskFinding'],
   ]) {
@@ -1318,6 +1322,10 @@ test('경로 도착 후 이동 목표는 본문에 남고 확인 버튼은 기�
     ['CS-GARAM-SC0283','home','journal.enterArchiveWithOriginal'],
     ['CS-GARAM-SC0284','enter','journal.enterStarwellArchive'],
     ['CS-GARAM-SC0296','ridge','journal.prepareRidgeTravel'],
+    ['CS-GARAM-SC0306','leftFirst','journal.locateLeftRock'],
+    ['CS-GARAM-SC0306','leftLast','journal.locateLeftRock'],
+    ['CS-GARAM-SC0306','rightFirst','journal.locateRightRock'],
+    ['CS-GARAM-SC0306','rightLast','journal.locateRightRock'],
     ['CS-GARAM-SC0305','high','journal.forestLookout'],
   ]) {
     const arrived=screen(1,step,scene,step);

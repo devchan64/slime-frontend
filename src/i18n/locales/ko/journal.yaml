@@ -342,3 +342,7 @@ firstMarkerFinding: "망원경 중앙에 첫 표식이 보입니다. 다음 관�
 sightRangeFinding: "세온은 관측을, 미레는 기록을, 라온은 퇴로 확인을 맡았습니다. 세온에게 가람의 얼굴은 보이지만 표정은 흐릿합니다."
 forestLookout: "라온을 따라 관측 바위에 오른다"
 forestPathFinding: "첫 표식은 보이지만 그 아래 지나온 길은 나뭇가지에 가렸습니다."
+locateLeftRock: "왼쪽 암반 조사 위치를 확인한다"
+locateRightRock: "오른쪽 암반 조사 위치를 확인한다"
+branchOffsetFinding: "왼쪽 바위 끝은 그림과 맞지만 가지는 그려 둔 선에서 벗어났습니다."
+trunkOffsetFinding: "오른쪽 암반에 그림을 맞추니 나무줄기가 옆으로 밀려 있습니다."

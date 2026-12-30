@@ -1,4 +1,4 @@
-import {CHOICE_STEP, FOREST_LOOKOUT} from '../client/garamStep';
+import {CHOICE_STEP, FOREST_LOOKOUT, VALLEY_ARRIVALS, VALLEY_SCENE} from '../client/garamStep';
 import {OpeningImage} from './OpeningImage';
 import {openReading, outsideStoryRegion, scheduleStoryAdvance, type ReadingPlayback, type createCharacterStory} from '@slime/engine/story';
 import {BATTLE_STEP} from './depotLocation';
@@ -87,6 +87,10 @@ const CHOICE_QUESTIONS = [
 const EXIT_ROUTE_INSPECTION = {scene: 'CS-GARAM-SC0298', step: 'split', target: 'split', message: 'journal.exitRouteFinding', prompt: 'journal.inspectExitRoute'} as const;
 const INSPECTION_SUMMARIES = [
   EXIT_ROUTE_INSPECTION,
+  {scene: VALLEY_SCENE, step: 'eastLast', target: 'eastLast', message: 'journal.trunkOffsetFinding'},
+  {scene: VALLEY_SCENE, step: 'eastFirst', target: 'eastFirst', message: 'journal.trunkOffsetFinding'},
+  {scene: VALLEY_SCENE, step: 'westLast', target: 'westLast', message: 'journal.branchOffsetFinding'},
+  {scene: VALLEY_SCENE, step: 'westFirst', target: 'westFirst', message: 'journal.branchOffsetFinding'},
   {scene: FOREST_LOOKOUT.scene, step: 'compare', target: 'compare', message: 'journal.forestPathFinding'},
   {scene: 'CS-GARAM-SC0304', step: 'base', target: 'base', message: 'journal.firstMarkerFinding', prompt: 'journal.alignTelescope'},
   {scene: 'CS-GARAM-SC0304', step: 'range', target: 'range', message: 'journal.sightRangeFinding'},
@@ -146,6 +150,7 @@ const DESTINATION_ACTION_LABELS = [
   {scene: 'CS-GARAM-SC0283', step: 'home', message: 'journal.enterArchiveWithOriginal'},
   {scene: 'CS-GARAM-SC0284', step: 'enter', message: 'journal.enterStarwellArchive'},
   FOREST_LOOKOUT,
+  ...VALLEY_ARRIVALS,
   {scene: 'CS-GARAM-SC0296', step: 'ridge', message: 'journal.prepareRidgeTravel', hint: 'journal.ridgeTravelHint'},
 ] as const;
 const ESCORT_RETURN = {scene: 'CS-GARAM-SC0251', step: 'return', origin: 'crystal-cut'} as const;

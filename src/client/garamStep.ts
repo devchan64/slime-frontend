@@ -28,6 +28,14 @@ export const CHOICE_STEP = 'choice';
 
 export {outsideStoryRegion} from '@slime/engine/story';
 
+export const VALLEY_SCENE = 'CS-GARAM-SC0306';
+export const VALLEY_ARRIVALS = [
+  {scene:VALLEY_SCENE, step:'leftFirst', message:'journal.locateLeftRock'},
+  {scene:VALLEY_SCENE, step:'leftLast', message:'journal.locateLeftRock'},
+  {scene:VALLEY_SCENE, step:'rightFirst', message:'journal.locateRightRock'},
+  {scene:VALLEY_SCENE, step:'rightLast', message:'journal.locateRightRock'},
+] as const;
+
 export const FOREST_LOOKOUT = {
   scene:'CS-GARAM-SC0305', step:'high', message:'journal.forestLookout',
 } as const;
@@ -37,6 +45,10 @@ export function garamObjective(step:GaramStep, away:boolean, t:(key:string)=>str
   // 관측 바위에 도착한 뒤에는 필드 경로를 다시 선택하지 않는다.
   if (step.sceneId === FOREST_LOOKOUT.scene && step.stepId === FOREST_LOOKOUT.step) {
     return t(FOREST_LOOKOUT.message);
+  }
+  if (!away && step.sceneId === VALLEY_SCENE) {
+    const arrival = VALLEY_ARRIVALS.find(entry=>entry.step === step.stepId);
+    if (arrival) return t(arrival.message);
   }
   if (step.objective?.trim()) return step.objective;
   if (away && step.sceneId === QUARRY_LOOKOUT_SCENE && step.stepId && !step.region?.label) {
