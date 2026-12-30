@@ -135,6 +135,7 @@ const DESTINATION_ACTION_LABELS = [
   {scene: 'CS-GARAM-SC0270', step: 'ground', message: 'journal.handOverLocalMap'},
   {scene: 'CS-GARAM-SC0270', step: 'size', message: 'journal.planTrialLoad'},
   {scene: 'CS-GARAM-SC0283', step: 'home', message: 'journal.enterArchiveWithOriginal'},
+  {scene: 'CS-GARAM-SC0284', step: 'enter', message: 'journal.enterStarwellArchive'},
 ] as const;
 const ESCORT_RETURN = {scene: 'CS-GARAM-SC0251', step: 'return', origin: 'crystal-cut'} as const;
 const ARRIVAL_STEPS = new Map([
@@ -301,6 +302,7 @@ export function CharacterStoryStepPanel({onReadLine, commandPending=false, count
   const destinationLabel = escortDeparture && atDestination ? 'journal.escortDeparture'
     : (reachedRoute || atDestination) && !multipleEntries ? 'journal.garamReachedEntry'
     : away && !indoorName && region?.position.mapId === mapId ? 'journal.garamLocalDestination'
+    : away && !indoorName && region ? 'journal.garamTravelMap'
     : 'journal.garamDestination';
   const destinationActionLabel = atDestination && step.op === STORY_STEP_OPERATION.interact &&
     DESTINATION_ACTION_LABELS.find(entry => entry.scene === step.sceneId && entry.step === step.stepId)?.message;

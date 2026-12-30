@@ -1302,6 +1302,7 @@ test('경로 도착 후 이동 목표는 본문에 남고 확인 버튼은 기�
     ['CS-GARAM-SC0270','ground','journal.handOverLocalMap'],
     ['CS-GARAM-SC0270','size','journal.planTrialLoad'],
     ['CS-GARAM-SC0283','home','journal.enterArchiveWithOriginal'],
+    ['CS-GARAM-SC0284','enter','journal.enterStarwellArchive'],
   ]) {
     const arrived=screen(1,step,scene,step);
     assert.equal(arrived.primaryStoryAction.label,key);
@@ -1345,6 +1346,10 @@ test('경로 도착 후 이동 목표는 본문에 남고 확인 버튼은 기�
   assert.equal(report.primaryStoryAction.label,label);
   assert.match(JSON.stringify(report.children),/garamReachedEntry/);
   assert.match(JSON.stringify(screen(2,'report').children),/garamLocalDestination/);
+  region.position.mapId='broken-quarry';
+  const travel=screen(1,'enter','CS-GARAM-SC0284','enter');
+  assert.equal(travel.primaryStoryAction.label,'journal.storyShowArrival');
+  assert.match(JSON.stringify(travel.children),/garamTravelMap/);
 });
 
 test('호송 시작은 출발지에서 이동 명령을 유지하고 이미 귀환한 저장만 도착을 확인한다',()=>{
