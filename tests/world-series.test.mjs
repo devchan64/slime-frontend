@@ -95,4 +95,7 @@ test('시즌 일정과 종료 안내는 한국 시간 및 서버의 24시간 경
   assert.match(notice(day),/24시간/);
   assert.match(notice(day-1),/랜덤 의뢰 수령이 마감/);
   assert.match(notice(0),/시즌이 종료/);
+  season.battleHold={reason:'BATTLE_RECORD_MISMATCH',operatorReviewAt:season.endsAt+600,nextReviewAt:season.endsAt+day};
+  assert.match(notice(-599),/자동 재시도.*BATTLE_RECORD_MISMATCH/);
+  assert.match(notice(-600),/운영 확인.*BATTLE_RECORD_MISMATCH/);
 });

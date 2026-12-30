@@ -22,6 +22,15 @@ type Props = {season:State['me']['worldSeason']; now:number; locale:Locale; t:ty
 export function WorldSeasonNotice({season, now, locale, t}:Props) {
   if (!season || !Number.isFinite(now) || !Number.isSafeInteger(season.startsAt)
     || !Number.isSafeInteger(season.endsAt) || season.endsAt <= season.startsAt) return null;
+  const hold = season.battleHold;
+  if (hold) {
+    const review = now >= hold.operatorReviewAt;
+    return <small role="status">
+      <strong>{t(review ? 'player.seasonReview' : 'player.seasonRetry')}</strong>
+      {' '}{t('player.seasonBattleHold', {reason:hold.reason,
+        time:dateInSeoul(review ? hold.nextReviewAt : hold.operatorReviewAt,locale)})}
+    </small>;
+  }
   const remaining = season.endsAt - now;
   const notice = remaining <= 0 ? t('player.seasonClosed')
     : remaining < DAY ? t('player.seasonLastDay')
