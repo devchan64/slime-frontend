@@ -1,5 +1,5 @@
 import type {State,Position} from '../client/types';
-import {WorldRouteComparison,routeLines,useWorldRoutes} from './WorldRouteComparison';
+import {WorldRouteComparison,routeLines,useWorldRoutes,type RouteConnectionState} from './WorldRouteComparison';
 import {useEffect,useRef,useState} from 'preact/hooks';
 import type {Client} from '../client/api';
 import {useTranslation} from '../i18n';
@@ -23,7 +23,8 @@ const WORLD_MAP_ZOOM_MAXIMUM=1.8;
 const WORLD_MAP_ZOOM_STEP=0.2;
 const WORLD_MAP_WHEEL_ZOOM_FACTOR=0.001;
 type WorldMapDragState={pointerId:number;startClientX:number;startClientY:number;startScrollLeft:number;startScrollTop:number;dragged:boolean};
-export function WorldMapPanel({gameSessionClient,currentMapIdentifier,initialSelectedMapIdentifier=currentMapIdentifier,focusInitialExit=false,fieldConnections=[],onSelectExit,destination,destinationDisabled,onDestinationChange,onWalkRoute}:{
+export function WorldMapPanel({gameSessionClient,currentMapIdentifier,initialSelectedMapIdentifier=currentMapIdentifier,focusInitialExit=false,fieldConnections=[],onSelectExit,destination,destinationDisabled,onDestinationChange,onWalkRoute,routeConnectionState}:{
+  routeConnectionState?:RouteConnectionState;
   onWalkRoute?:(exit:State['map']['connections'][number],steps:Position[])=>void;
   destination?:State['me']['worldDestination'];
   destinationDisabled?:boolean;
@@ -55,7 +56,7 @@ export function WorldMapPanel({gameSessionClient,currentMapIdentifier,initialSel
   const savedNode=worldMapNodes.find(node=>node.id===destination?.mapId);
   const selectedWorldNode=worldMapNodes.find(currentWorldNode=>currentWorldNode.id===selectedMapIdentifier);
   const routes=useWorldRoutes(gameSessionClient,currentMapIdentifier,
-    destination && selectedWorldNode ? selectedMapIdentifier : '');
+    destination && selectedWorldNode ? selectedMapIdentifier : '',routeConnectionState);
   const lines=destination
     ? routeLines(worldMapNodes,fieldConnections,currentMapIdentifier,selectedMapIdentifier,routes.quote)
     : [findWorldMapRoute(worldMapNodes,currentMapIdentifier,selectedMapIdentifier)];

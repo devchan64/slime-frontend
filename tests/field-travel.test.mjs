@@ -278,3 +278,27 @@ test('조우 결과가 늦게 도착하면 새 목적지에 이전 안내 출구
   assert.equal(destinationAfterEncounter(walk,state,'fight'),null);
   assert.equal(destinationAfterEncounter({...walk,routeDestinationRevision:undefined},state,'fight'),exit);
 });
+
+test('같은 월드 목적지로 재접속해도 확정 위치와 FP만 복구하고 다음 칸은 새 지시를 기다린다',async()=>{
+  const {client,connection,events}=setup();
+  client.state.me.openWorldOnly=true;
+  client.state.me.worldDestination={mapId:'town',revision:1};
+  const travel=fieldTravel(client.state,client,connection,()=>false,1);
+  const command=client.command;
+  client.command=async(path,body)=>{
+    await command.call(client,path,body);
+    client.snapshot=client.state;
+    connection.revision++;
+    throw new TypeError('응답 유실 후 재접속');
+  };
+  assert.equal(await travel.move(tile(1)),null);
+  assert.equal(await travel.sync(),null);
+  assert.equal(await travel.move(tile(2)),null);
+  assert.deepEqual(events,[1,'/v1/game/state']);
+  assert.equal(client.state.me.fp,1);
+  assert.deepEqual(client.state.me.position,tile(1));
+  assert.equal(client.state.me.worldDestination.mapId,'town');
+  client.command=command;
+  const next=fieldTravel(client.state,client,connection,()=>false,1);
+  assert.equal((await next.move(tile(2))).me.fp,0);
+});

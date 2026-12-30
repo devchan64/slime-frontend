@@ -9,17 +9,18 @@ type Route = {firstExit:string;firstWalk:Position[];expectedFp:number;maximumFp:
 type Option = {protected:Route|null;economy:Route;partial:boolean;maps:string[]};
 type Quote = {origin:string;position:Position;destination:string;options:Option[]};
 type Exit = State['map']['connections'][number];
+export type RouteConnectionState = {online:boolean;revision:number};
 type RouteReply = {key:string; quote?:Quote};
 
 /** 같은 칸에 머물러도 채널·시즌·지도 판본이 바뀌면 출구와 예상 비용을 다시 조회한다. */
-function createRouteRequestKey(gameSessionClient:Client, originMapIdentifier:string, targetMapIdentifier:string) {
+function createRouteRequestKey(gameSessionClient:Client, originMapIdentifier:string, targetMapIdentifier:string, connection?:RouteConnectionState) {
   const currentGameState=gameSessionClient.state;
-  if (!targetMapIdentifier || originMapIdentifier===targetMapIdentifier || !currentGameState ||
+  if (connection?.online===false || !targetMapIdentifier || originMapIdentifier===targetMapIdentifier || !currentGameState ||
       currentGameState.battle || currentGameState.me.battleId || currentGameState.map.id!==originMapIdentifier) return null;
   const currentPlayerState=currentGameState.me;
   const currentFieldMap=currentGameState.map;
   return JSON.stringify([
-    currentPlayerState.id,currentGameState.generation,currentGameState.epoch,currentGameState.channel?.id,
+    connection?.revision,currentPlayerState.id,currentGameState.generation,currentGameState.epoch,currentGameState.channel?.id,
     currentPlayerState.worldSeason?.startsAt,currentPlayerState.worldSeason?.policyVersion,
     originMapIdentifier,currentFieldMap.contentGeneration,currentFieldMap.movementCosts?.version,
     currentPlayerState.position.column,currentPlayerState.position.row,
@@ -31,8 +32,8 @@ function createRouteRequestKey(gameSessionClient:Client, originMapIdentifier:str
 }
 
 /** 지도 선과 보행 버튼은 같은 조회 결과를 사용한다. 재접속·전투·목적지 변경 전 응답은 폐기한다. */
-export function useWorldRoutes(client:Client,origin:string,target:string) {
-  const key=createRouteRequestKey(client,origin,target);
+export function useWorldRoutes(client:Client,origin:string,target:string,connection?:RouteConnectionState) {
+  const key=createRouteRequestKey(client,origin,target,connection);
   const [reply,setReply]=useState<RouteReply>();
   const [attempt,setAttempt]=useState(0);
   useEffect(()=>{
@@ -40,14 +41,14 @@ export function useWorldRoutes(client:Client,origin:string,target:string) {
     setReply(undefined);
     if (!key) return;
     void client.request(ROUTE_QUERY+encodeURIComponent(target)).then((quote:Quote)=>{
-      if (!active || createRouteRequestKey(client,origin,target)!==key) return;
+      if (!active || createRouteRequestKey(client,origin,target,connection)!==key) return;
       const position=client.state!.me.position;
       const valid=quote.origin===origin && quote.destination===target &&
         quote.position?.column===position.column && quote.position?.row===position.row &&
         Array.isArray(quote.options);
       setReply(valid ? {key,quote} : {key});
     }).catch(()=>{
-      if (active && createRouteRequestKey(client,origin,target)===key) setReply({key});
+      if (active && createRouteRequestKey(client,origin,target,connection)===key) setReply({key});
     });
     return ()=>{active=false};
   },[client,key,attempt]);
@@ -55,7 +56,7 @@ export function useWorldRoutes(client:Client,origin:string,target:string) {
     quote:reply?.key===key ? reply?.quote : undefined,
     failed:reply?.key===key && !reply?.quote,
     retry:()=>{setReply(undefined);setAttempt(attempt+1)},
-    current:()=>!!key && key===createRouteRequestKey(client,origin,target),
+    current:()=>!!key && key===createRouteRequestKey(client,origin,target,connection),
   };
 }
 

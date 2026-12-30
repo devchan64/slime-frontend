@@ -143,3 +143,28 @@ test('출구가 맞아도 중간 칸이 끊기거나 FP 계산이 모순되면 �
     {steps:2}, {expectedFp:5}, {expectedFp:null}, {maximumFp:-1}, {exposedMaps:null},
   ]) assert.deepEqual(lines(change),[]);
 });
+
+test('같은 칸에서 재접속해도 이전 안내를 폐기하고 온라인 복귀 후에만 다시 조회한다',async()=>{
+  const position={column:1,row:2};
+  const reply={origin:'field',destination:'town',position,options:[]};
+  const connection={online:true,revision:0};
+  let calls=0;
+  const client={state:{map:{id:'field'},me:{id:'hero',position}},request:async()=>{calls++;return reply}};
+  const query=()=>useWorldRoutes(client,'field','town',connection);
+  const old=query();
+  globalThis.routeEffect();
+  connection.revision++;
+  connection.online=false;
+  await Promise.resolve();
+  assert.equal(old.current(),false);
+  assert.equal(query().quote,undefined);
+  globalThis.routeEffect();
+  assert.equal(calls,1);
+  connection.online=true;
+  assert.equal(old.current(),false);
+  query();
+  globalThis.routeEffect();
+  await Promise.resolve();
+  assert.equal(query().quote,reply);
+  assert.equal(calls,2);
+});

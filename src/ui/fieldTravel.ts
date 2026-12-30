@@ -23,7 +23,10 @@ export function fieldTravel(initial: State, client: Pick<Client,'state'|'request
     connection: TravelConnection, stopped: () => boolean, routeDestinationRevision?: number) {
   const context = fieldActionContext(initial);
   let retries = 0;
-  let revision = connection.revision;
+  const startingConnectionRevision = connection.revision;
+  let revision = startingConnectionRevision;
+  // 응답 유실에 따른 상태 조회와 실제 재접속을 구분한다. 월드에서는 재접속 후 새 이동 지시가 필요하다.
+  const worldConnectionChanged = () => initial.me.openWorldOnly && connection.revision !== startingConnectionRevision;
   let position = initial.me.position;
   const valid = (s: State | null): s is State => !stopped() && canContinueFieldAction(context, s)
     // 길 안내를 따라 걷던 중 목적지가 바뀌거나 해제되면 이전 경로의 다음 칸을 보내지 않는다.
@@ -59,7 +62,7 @@ export function fieldTravel(initial: State, client: Pick<Client,'state'|'request
       revision = observed;
     }
     const current = client.state;
-    if (!valid(current)) return null;
+    if (!valid(current) || worldConnectionChanged()) return null;
     if (!sameCell(current.me.position, position) && !(pending && sameCell(current.me.position, pending))) {
       throw new LocalizedError(POSITION_CHANGED_NOTICE);
     }
@@ -69,6 +72,7 @@ export function fieldTravel(initial: State, client: Pick<Client,'state'|'request
   async function move(target: Position) {
     if (!valid(client.state)) return null;
     if (revision !== connection.revision || !connection.online) return false;
+    if (worldConnectionChanged()) return null;
     let uncertain = false;
     const sentVersion = client.state.me.version;
     let stale = false;
