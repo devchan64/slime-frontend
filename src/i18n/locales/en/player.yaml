@@ -142,3 +142,5 @@ carryEmpty: No confirmed equipment used in battle.
 carryDurability: "Durability {current}/{max}"
 carryBattle: "Battle completed · {time}"
 carryOver: "Over limit · {count} items, {grams} g"
+carryPending: Season settlement is in progress. Candidates will appear after equipment checks finish.
+carryFrozen: "Season snapshot recorded at {time}. Preview selections are not saved."

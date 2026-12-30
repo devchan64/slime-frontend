@@ -142,3 +142,5 @@ carryEmpty: 확인된 전투 사용 장비가 없습니다.
 carryDurability: "내구도 {current}/{max}"
 carryBattle: "전투 완료 · {time}"
 carryOver: "한도 초과 · {count}개, {grams}g"
+carryPending: 시즌 마감 정산 중입니다. 장비 확인이 끝나면 후보를 볼 수 있습니다.
+carryFrozen: "{time}에 확정한 마감 기록입니다. 여기에서 비교한 조합은 저장되지 않습니다."

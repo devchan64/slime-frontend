@@ -143,3 +143,23 @@ test('시즌 명세서는 계정 사용 가능 잔액과 원천 시즌별 지급
     awardedAt:1798988300,total:50,goals,evidence:[{goal:'cities',source_id:'iseulon',confirmed_at:1798988100}]});
   assert.match(render(), /사용 가능한 시즌 포인트 · 70점.*2026년 시즌 1.*지급액 50점.*도시 탐방.*iseulon.*직접 전투 승리/);
 });
+
+test('장비 승계 정산 대기와 사용 기록 보류를 빈 후보로 표시하지 않는다', async () => {
+  const bundle = await build({entryPoints:['src/ui/EquipmentComparison.tsx'],bundle:true,write:false,
+    format:'esm',platform:'node',jsx:'automatic',jsxImportSource:'preact'});
+  const {EquipmentComparison} = await import('data:text/javascript;base64,' + Buffer.from(bundle.outputFiles[0].text).toString('base64'));
+  const path = 'src/i18n/locales/ko/player.yaml';
+  const messages = parsePack(readFileSync(path,'utf8'),path);
+  const t = (key,values={})=>formatMessage(messages[key.slice('player.'.length)],values);
+  const render = preview => text(EquipmentComparison({preview,selected:[],locale:'ko',t}));
+  const pending = render({settlementPending:true});
+  assert.match(pending,/정산 중/);
+  assert.doesNotMatch(pending,/없습니다/);
+  const saved = {frozenAt:1798988300,settlementPending:false,candidates:[],maxWeightG:3000,maxItems:3,
+    selectedWeightG:0,excessWeightG:0,excessItems:0};
+  assert.match(render(saved),/확정한 마감 기록.*없습니다/);
+  const held = render({...saved,usageUnderReview:true});
+  assert.match(held,/확인 중/);
+  assert.doesNotMatch(held,/없습니다/);
+  assert.match(render({...saved,frozenAt:null}),/달라질 수 있습니다/);
+});
