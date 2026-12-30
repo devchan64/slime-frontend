@@ -12,7 +12,8 @@ for (const currentBrowserOrigin of ['http://localhost:8080','http://127.0.0.1:80
   globalThis.sessionStorage = {getItem:key=>saved.get(key),setItem:(key,value)=>saved.set(key,value),removeItem:key=>saved.delete(key)};
   globalThis.location = {origin:currentBrowserOrigin,assign:url=>{destination=new URL(url);}};
   globalThis.history = {replaceState(){}};
-  await login.startCognitoLogin();
+  await login.startCognitoLogin('Kakao');
+  assert.equal(destination.searchParams.get('identity_provider'),'Kakao');
   assert.equal(destination.pathname,'/oauth2/authorize');
   assert.equal(destination.searchParams.get('redirect_uri'),currentBrowserOrigin+'/auth/callback');
   const challenge = destination.searchParams.get('code_challenge');
@@ -21,8 +22,13 @@ for (const currentBrowserOrigin of ['http://localhost:8080','http://127.0.0.1:80
   assert.equal(result.code,'example');
   assert.equal(createHash('sha256').update(result.code_verifier).digest('base64url'),challenge);
   assert.throws(()=>login.consumeCognitoCallback(),login.InvalidAuthorizationRequestError);
-  await login.startCognitoLogin('signup');
-  assert.equal(destination.pathname,'/signup');
+  await assert.rejects(login.startCognitoLogin('signup'),login.InvalidAuthorizationRequestError);
+  await assert.rejects(login.startCognitoLogin('login'),login.InvalidAuthorizationRequestError);
+  for (const provider of ['Google','Naver']) {
+    await login.startCognitoLogin(provider);
+    assert.equal(destination.searchParams.get('identity_provider'),provider);
+    assert.equal(destination.pathname,'/oauth2/authorize');
+  }
   assert.equal(destination.searchParams.get('redirect_uri'),currentBrowserOrigin+'/auth/callback');
   assert.equal(destination.searchParams.get('code_challenge_method'),'S256');
   globalThis.location.search='?code=example&state=wrong';

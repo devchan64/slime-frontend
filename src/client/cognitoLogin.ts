@@ -5,6 +5,8 @@ export const usesLocalCognito = import.meta.env?.DEV && import.meta.env?.MODE ==
 export const currentProviderDomain = usesLocalCognito ? LOCAL_COGNITO_DOMAIN : import.meta.env?.VITE_COGNITO_DOMAIN;
 export const currentClientIdentifier = usesLocalCognito ? LOCAL_COGNITO_CLIENT_ID : import.meta.env?.VITE_COGNITO_CLIENT_ID;
 const COGNITO_SIGNUP_ACTION = 'signup';
+export const EXTERNAL_PROVIDERS = ['Kakao', 'Google', 'Naver'] as const;
+export type LoginAction = typeof EXTERNAL_PROVIDERS[number] | 'login' | 'signup';
 const COGNITO_AUTHORIZATION_PATH = {signup: '/signup', login: '/oauth2/authorize'} as const;
 const pendingAuthorizationKey = "slime.cognito.authorization";
 
@@ -33,8 +35,9 @@ async function checkLocalLoginReadiness() {
   throw new LocalizedError("auth.localUnavailable");
 }
 
-export async function startCognitoLogin(currentAuthenticationAction: "login" | "signup" = "login", currentInterfaceLanguage: "ko" | "en" = "ko") {
-  const currentAuthorizeUrl = createProviderUrl(currentAuthenticationAction === COGNITO_SIGNUP_ACTION ? COGNITO_AUTHORIZATION_PATH.signup : COGNITO_AUTHORIZATION_PATH.login);
+export async function startCognitoLogin(currentAuthenticationAction: LoginAction = "login", currentInterfaceLanguage: "ko" | "en" = "ko") {
+  const localSignup = usesLocalCognito && currentAuthenticationAction === COGNITO_SIGNUP_ACTION;
+  const currentAuthorizeUrl = createProviderUrl(localSignup ? COGNITO_AUTHORIZATION_PATH.signup : COGNITO_AUTHORIZATION_PATH.login);
   if (usesLocalCognito) await checkLocalLoginReadiness();
   const currentRequestState = encodeAuthorizationBytes(crypto.getRandomValues(new Uint8Array(32)));
   const currentCodeVerifier = encodeAuthorizationBytes(crypto.getRandomValues(new Uint8Array(32)));
@@ -43,6 +46,11 @@ export async function startCognitoLogin(currentAuthenticationAction: "login" | "
     redirect_uri: location.origin + AUTH_CALLBACK, state: currentRequestState,
     code_challenge_method: "S256", code_challenge: encodeAuthorizationBytes(new Uint8Array(currentChallengeDigest))}).toString();
   if (currentAuthorizeUrl.origin === LOCAL_COGNITO_DOMAIN) currentAuthorizeUrl.searchParams.set("lang", currentInterfaceLanguage);
+  if (!usesLocalCognito) {
+    const provider = EXTERNAL_PROVIDERS.find(name => name === currentAuthenticationAction);
+    if (!provider) throw new InvalidAuthorizationRequestError("외부 로그인 방법을 선택하세요.");
+    currentAuthorizeUrl.searchParams.set("identity_provider", provider);
+  }
   sessionStorage.setItem(pendingAuthorizationKey, JSON.stringify({currentRequestState, currentCodeVerifier, createdAt: Date.now()}));
   location.assign(currentAuthorizeUrl.href);
 }

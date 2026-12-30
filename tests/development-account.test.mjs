@@ -58,7 +58,10 @@ test('자체 계정은 로컬 game-dev에서만 인증하고 첫 로그인에 �
   }
   assert.equal(receivedApiRequests.length,0);
   const currentGameClient = await loadAccountClient({DEV:true,MODE:'game-dev'});
-  assert.equal(await currentGameClient.loginDevelopmentAccount('visitor','test-input'),'create');
+  assert.equal(await currentGameClient.authenticateDevelopmentAccount('visitor','test-input'),true);
+  assert.deepEqual(receivedApiRequests,['/v1/auth/community/login']);
+  assert.equal(currentGameClient.communityAccessToken,undefined);
+  assert.equal(await currentGameClient.startAuthenticatedGame(),'create');
   assert.equal(currentGameClient.tokens,null);
   assert.equal(hasCreatedPlayer,false);
   assert.equal(await currentGameClient.createDevelopmentPlayer(' 초행자 '),true);
@@ -110,7 +113,14 @@ test('game-cognito는 로컬 PKCE 토큰을 1회 교환하고 게임 API에는 �
     assert.fail(currentRequestPath);
   });
   await assert.rejects(currentGameClient.loginDevelopmentAccount('visitor','test-input'), /localOriginRequired/);
-  assert.equal(await currentGameClient.loginWithCognito({code:'test-code',code_verifier:'test-verifier'}),true);
+  assert.equal(await currentGameClient.authenticateWithCognito({code:'test-code',code_verifier:'test-verifier'}),true);
+  await currentGameClient.resumeSession();
+  assert.deepEqual(receivedApiPaths,['http://127.0.0.1:18765/oauth2/token']);
+  assert.equal(currentGameClient.tokens,null);
+  assert.equal(currentGameClient.state,null);
+  assert.equal(currentGameClient.communityAccessToken,undefined);
+  assert.equal(await currentGameClient.startAuthenticatedGame(),true);
+  assert.equal(currentGameClient.welcomeExpiresAt,0);
   currentTestContext.after(()=>currentGameClient.disconnect());
   assert.ok(currentGameClient.refreshTimer);
   await Promise.all([currentGameClient.resumeSession(),currentGameClient.resumeSession()]);
@@ -263,4 +273,30 @@ test('방이 바뀐 뒤 도착한 채팅 티켓은 소켓을 열지 않는다', 
   releaseDelayedTicket({ticket: 'old'});
   await assert.rejects(previousChatApproval, /채팅 연결 중/);
   currentGameClient.disconnect();
+});
+
+test('공식 로그인 후 게임 시작 전까지 커뮤니티만 인증하고 로그아웃·만료 시 게임 연결을 막는다', async t => {
+  globalThis.location = new URL('https://game.example');
+  t.after(() => {delete globalThis.location;});
+  const client = await loadAccountClient({DEV:false, VITE_COGNITO_DOMAIN:'https://auth.example',VITE_COGNITO_CLIENT_ID:'test'});
+  const requests = [];
+  t.mock.method(globalThis, 'fetch', async url => {
+    requests.push(url);
+    assert.equal(url, 'https://auth.example/oauth2/token');
+    return Response.json({access_token:'visitor-access',refresh_token:'visitor-refresh',expires_in:900});
+  });
+  const exchange = {code:'sample-code',code_verifier:'test-verifier'};
+  assert.equal(await client.authenticateWithCognito(exchange),true);
+  await client.resumeSession();
+  assert.equal(client.communityAccessToken,'visitor-access');
+  assert.equal(client.tokens,null);
+  assert.equal(client.state,null);
+  assert.equal(await client.logout(),true);
+  assert.equal(client.communityAccessToken,undefined);
+  await assert.rejects(client.startAuthenticatedGame(),/requestExpired/);
+  await client.authenticateWithCognito(exchange);
+  const expired = client.welcomeExpiresAt+100;
+  t.mock.method(Date,'now',()=>expired);
+  await assert.rejects(client.startAuthenticatedGame(),/requestExpired/);
+  assert.equal(requests.length,2);
 });

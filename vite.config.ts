@@ -12,6 +12,7 @@ import {COMMUNITY_BUILD_MODE} from './src/client/buildMode';
 
 const SHARED_ASSET_ROOT = fileURLToPath(new URL("../slime-assets/assets", import.meta.url));
 const FRONTEND_PROJECT_ROOT = fileURLToPath(new URL(".", import.meta.url));
+const COMMUNITY_ORIGIN = "http://127.0.0.1:18082";
 // 관리 게이트웨이는 재기동 ID만 기록한다. Vite가 자신의 연결을 직접 정리한다.
 function reviewRestartPlugin(): Plugin {
   return {
@@ -112,6 +113,8 @@ export default defineConfig(() => ({
       ignored: LOCAL_WATCH_IGNORED_PATHS,
     },
     proxy: {
+      "/community/": COMMUNITY_ORIGIN,
+      "/v1/community/": COMMUNITY_ORIGIN,
       "^/v[12]/": localApiProxy(true),
       "/healthz": localApiProxy(),
       "/readyz": localApiProxy(),
