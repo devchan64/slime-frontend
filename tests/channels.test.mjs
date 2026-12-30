@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 const currentModuleBuild=await build({entryPoints:['src/client/channels.ts'],bundle:true,write:false,format:'esm',platform:'node'});
-const {normalizeChannelAddress,parseChannelListing,compareChannelAddresses,channelMovementRestriction,channelTargetRestriction}=await import(`data:text/javascript;base64,${Buffer.from(currentModuleBuild.outputFiles[0].text).toString('base64')}`);
+const {gateChannels,channelSeatRestriction,normalizeChannelAddress,parseChannelListing,compareChannelAddresses,channelMovementRestriction,channelTargetRestriction}=await import(`data:text/javascript;base64,${Buffer.from(currentModuleBuild.outputFiles[0].text).toString('base64')}`);
 const currentChannelRecord={id:'channel-one',address:'a1',mapDefinitionId:'meadow',status:'OPEN',onlineUsers:2,reservedSeats:3,capacity:30};
 const currentGameState={channel:{id:'meadow',address:'a2',mapDefinitionId:'meadow'},map:{id:'meadow'},me:{mode:'FIELD',battleId:null,partyId:null,hp:10,fp:1},battle:null,reservation:null};
 
@@ -39,4 +39,75 @@ test('소수 HP 생존 상태는 채널 이동을 허용하되 회복 대기 잠
  assert.equal(channelMovementRestriction(currentFractionalState),null);
  assert.equal(channelMovementRestriction({...currentFractionalState,me:{...currentFractionalState.me,healthRecoveryPending:true}}),'channels.recoveryRequired');
  assert.equal(channelMovementRestriction({...currentFractionalState,me:{...currentFractionalState.me,healthDepleted:true}}),'channels.recoveryRequired');
+});
+
+test('오픈월드 채널 범위는 채널 ID에만 허용한다',()=>{
+  const channel={...currentChannelRecord,id:'ow:sample:first:meadow-2'};
+  assert.deepEqual(parseChannelListing([channel]),[channel]);
+  for(const id of ['ow:sample::meadow','ow:one:--:meadow','ow:first:field','ow:sample:first:meadow:other','ow:sample:first:../field']){
+    assert.throws(()=>parseChannelListing([{...channel,id}]));
+  }
+  assert.throws(()=>parseChannelListing([{...channel,mapDefinitionId:channel.id}]));
+});
+
+test('목적 맵의 같은 시즌 채널만 표시하고 만석과 폐쇄를 구분한다',()=>{
+  const state={...currentGameState,me:{...currentGameState.me,openWorldOnly:true},
+    channel:{...currentGameState.channel,id:'ow:sample:first:town'}};
+  const listing=['ow:sample:first:meadow','ow:sample:first:alternate','ow:other:first:meadow',
+    'ow:sample:second:meadow','meadow','ow:sample:first:ridge','ow:sample:first:third']
+    .map((id,index)=>({...currentChannelRecord,id,address:'b'+(index+1)}));
+  listing[0].reservedSeats=30;
+  listing[1].status='DRAINING';
+  listing[5].mapDefinitionId='ridge';
+  const choices=gateChannels(state,'meadow',listing);
+  assert.deepEqual(choices.map(row=>row.address),['b1','b2','b7']);
+  assert.deepEqual(choices.map(channelSeatRestriction),['channels.full','channels.closed',null]);
+  assert.deepEqual(gateChannels(currentGameState,'meadow',listing),[]);
+});
+
+test('출구에서 채널을 조회해도 이동하지 않으며 이동 전에 캐릭터와 위치를 다시 확인한다', async()=>{
+  const {outputFiles}=await build({
+    entryPoints:['src/ui/GateChannels.tsx'],bundle:true,write:false,format:'esm',platform:'node',
+    jsx:'automatic',jsxImportSource:'preact',
+    plugins:[{name:'gate',setup(builder){
+      builder.onResolve({filter:/^(preact\/hooks|\.\.\/i18n)$/},({path})=>({path,namespace:'gate'}));
+      builder.onLoad({filter:/.*/,namespace:'gate'},()=>({contents:`
+        export const useState=value=>globalThis.gateState(value);
+        export const useTranslation=()=>({t:key=>key});
+      `}));
+    }}],
+  });
+  const {GateChannels}=await import('data:text/javascript;base64,'+Buffer.from(outputFiles[0].contents).toString('base64'));
+  const values=[], moves=[];
+  let index;
+  globalThis.gateState=initial=>{
+    const i=index++;
+    return [values[i]??initial,value=>{values[i]=value}];
+  };
+  const position={column:3,row:4};
+  const state={...currentGameState,channel:{id:'ow:sample:first:town'},generation:1,epoch:2,
+    me:{id:'hero',openWorldOnly:true,position}};
+  const entry={...currentChannelRecord,id:'ow:sample:first:meadow'};
+  const client={state,request:async()=>[entry]};
+  const render=()=>{
+    index=0;
+    return GateChannels({client,state,gate:{...position,target:'meadow'},travel:id=>moves.push(id)});
+  };
+  function buttons(node){
+    if (Array.isArray(node)) return node.flatMap(buttons);
+    if (!node?.props) return [];
+    return node.type==='button' ? [node.props] : buttons(node.props.children);
+  }
+  await buttons(render())[0].onClick();
+  assert.deepEqual(moves,[]);
+  const enter=buttons(render()).at(-1);
+  assert.equal(enter.children,'channels.gateEnter');
+  client.state={...state,generation:2};
+  enter.onClick();
+  client.state={...state,me:{...state.me,position:{column:3,row:5}}};
+  enter.onClick();
+  assert.deepEqual(moves,[]);
+  client.state=state;
+  enter.onClick();
+  assert.deepEqual(moves,[entry.id]);
 });

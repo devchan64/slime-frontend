@@ -10,3 +10,4 @@ export function channelListingContext(currentGameState: State | null | undefined
 export function normalizeChannelAddressInput(currentAddressInput: string): string;
 export function validateChannelIdentifierInput(currentIdentifierInput: string): string;
 export function validateChannelListing(currentListingResponse: unknown): ChannelListingEntry[];
+export function worldChannelPrefix(id?:string): string | null;

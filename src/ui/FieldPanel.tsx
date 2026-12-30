@@ -1,3 +1,4 @@
+import {GateChannels} from './GateChannels';
 import {WorldTracks} from './WorldTracks';
 import {useRef} from 'preact/hooks';
 import { FieldDockIcon } from './FieldDockIcon';
@@ -321,6 +322,10 @@ export function FieldSelection({ stopButton, exitButton, exitDetails, chosenTarg
           travelReason={travelReason} travel={travel}/>
           : gate && here && !needsPermit && <button ref={exitButton} aria-describedby={FIELD_EXIT_DETAILS_ID} disabled={travelBlocked} title={travelReason} onClick={travel}>{t('field.travelTo',{name:gate.targetName ?? gate.target})} ↗</button>}
       </div>}
+      {gate && here && state.me.openWorldOnly && gameSessionClient &&
+        <GateChannels key={JSON.stringify([state.me.id,state.generation,state.epoch,gate.id])}
+          client={gameSessionClient} state={state} gate={gate} disabled={travelBlocked}
+          travel={destinationChannelId=>command(GAME_API_PATH.transitions,{connectionId:gate.id,destinationChannelId})}/>}
       {gate && here && state.me.partyId && <p class="field-unavailable" role="status">{t('field.partyTravelBlocked')}</p>}
       {gameSessionClient && !state.map.safeTown && !blocked && !safe && <FieldExploration
         key={`${state.generation}:${state.epoch}:${state.me.id}:${state.location.id}:${selected.column}:${selected.row}`}

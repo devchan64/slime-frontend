@@ -3,6 +3,17 @@ export const CHANNEL_JOIN_PATH = '/v1/channels/joins';
 export const CHANNEL_LIST_STATUS = {open: 'OPEN', draining: 'DRAINING', closed: 'CLOSED'};
 export const CHANNEL_ADDRESS_INPUT_PATTERN = /^([A-Za-z]+)([0-9]+)$/;
 const CHANNEL_IDENTIFIER_INPUT_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_-]*$/;
+const WORLD_SCOPE_PART = /^[\p{L}\p{N}-]+$/u;
+const WORLD_CHANNEL_TAG = 'ow';
+
+export function worldChannelPrefix(id) {
+  if (typeof id!=='string' || id.length>CHANNEL_TEXT_MAX_LENGTH) return null;
+  const [tag,world,season,channel,...extra]=id.split(':');
+  if (tag!==WORLD_CHANNEL_TAG || extra.length || !channel || !CHANNEL_IDENTIFIER_INPUT_PATTERN.test(channel)) return null;
+  if (![world,season].every(part=>WORLD_SCOPE_PART.test(part) && part.replaceAll('-',''))) return null;
+  return [tag,world,season,''].join(':');
+}
+
 export const CHANNEL_TEXT_MAX_LENGTH = 100;
 const CHANNEL_LIST_REQUIRED_FIELDS = ['id','address','mapDefinitionId','status'];
 const CHANNEL_POPULATION_FIELD_NAMES = ['onlineUsers','reservedSeats','capacity'];
@@ -18,7 +29,8 @@ export function normalizeChannelAddressInput(currentAddressInput) {
 
 export function validateChannelIdentifierInput(currentIdentifierInput) {
   if(typeof currentIdentifierInput!=='string' || !currentIdentifierInput || currentIdentifierInput.length>CHANNEL_TEXT_MAX_LENGTH
-    || CHANNEL_IDENTIFIER_INPUT_PATTERN.exec(currentIdentifierInput)?.[0]!==currentIdentifierInput)
+    || (CHANNEL_IDENTIFIER_INPUT_PATTERN.exec(currentIdentifierInput)?.[0]!==currentIdentifierInput
+      && !worldChannelPrefix(currentIdentifierInput)))
     throw new Error('채널 ID 형식이 올바르지 않습니다.');
   return currentIdentifierInput;
 }
@@ -55,6 +67,8 @@ export function validateChannelListing(currentListingResponse) {
     }
     validateChannelIdentifierInput(currentChannelEntry.id);
     validateChannelIdentifierInput(currentChannelEntry.mapDefinitionId);
+    if (!CHANNEL_IDENTIFIER_INPUT_PATTERN.test(currentChannelEntry.mapDefinitionId))
+      throw new Error('지도 식별자에 채널 범위를 사용할 수 없습니다.');
     if (normalizeChannelAddressInput(currentChannelEntry.address) !== currentChannelEntry.address
       || !Object.values(CHANNEL_LIST_STATUS).includes(currentChannelEntry.status)
       || receivedChannelIdentifiers.has(currentChannelEntry.id) || receivedChannelAddresses.has(currentChannelEntry.address)) {

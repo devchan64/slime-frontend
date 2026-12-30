@@ -34,3 +34,7 @@ pageNumber: 'Page {page} of {total}'
 empty: No channels on this map are available to display. Refresh the list to check again.
 chatLocation: '{map} · {address} channel chat'
 onlyCurrent: '{address} is the only open channel on this map.'
+gateChoose: Choose destination channel
+gateFailed: Could not load destination channels. Try again.
+gateEmpty: No channels are available at this exit. Refresh the list or choose another route on the map.
+gateEnter: "Travel to channel {address}"
