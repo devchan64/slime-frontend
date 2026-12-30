@@ -9,6 +9,7 @@ const bundle = await build({
     builder.onResolve({filter: /^(preact\/hooks|\.\.\/i18n)$/}, ({path}) => ({path, namespace: 'fixture'}));
     builder.onLoad({filter: /.*/, namespace: 'fixture'}, () => ({contents: `
       export const useTranslation = () => ({t: key => key});
+      export const useEffect = () => {};
       export const useState = value => globalThis.menuState(value);
     `}));
   }}],
@@ -190,4 +191,15 @@ test('페인편은 해금과 대본 준비가 확인된 경우에만 별도 캐�
   await Promise.resolve();
   assert.deepEqual(calls, [['feinn', 'SEASON', 'Spear']]);
   assert.equal(render().props.children[1], 'player');
+});
+
+test('준비 중에는 자격을 조회해도 전용 캐릭터를 자동 생성하지 않는다', () => {
+  const render = setup({worldSeries:{qualified:true, unlocked:false, serviceStatus:'PREPARING'}});
+  const world = buttons(render())[1];
+  assert.equal(world.disabled,false);
+  world.onClick();
+  const view = JSON.stringify(render());
+  assert.match(view,/player.seriesPreparing/);
+  assert.match(view,/player.seriesQualified/);
+  assert.doesNotMatch(view,/player.worldCreate/);
 });

@@ -1,15 +1,15 @@
 import {GAME_API_PATH} from '../client/gameContract';
 import {STORY_CHARACTER_TARGET_KEY} from '../client/storyCharacterContract';
 import {characterStoryTitle} from '../client/protagonist';
-import {useState} from 'preact/hooks';
+import {useEffect,useState} from 'preact/hooks';
 import type {Client} from '../client/api';
 import {useTranslation} from '../i18n';
 
-import {INITIAL_STORY_SEASON, STORY_MODE} from '../client/worldSeriesContract';
+import {INITIAL_STORY_SEASON, STORY_MODE, WORLD_STORY_MODE} from '../client/worldSeriesContract';
 
-type Choice = {seasonId:string; number:number; name:string|null; selected:boolean; created:boolean; worldStory:boolean; worldBound:boolean; dedicated?:boolean; [STORY_CHARACTER_TARGET_KEY]?:string};
+type Choice = {seasonId:string; number?:number;worldSeries?:{qualified:boolean;unlocked:boolean;progress?:{number:number}}; name:string|null; selected:boolean; created:boolean; worldStory:boolean; worldBound:boolean; dedicated?:boolean; [STORY_CHARACTER_TARGET_KEY]?:string};
 
-export function StoryCharacterSelection({client,disabled}:{client:Client;disabled:boolean}) {
+export function StoryCharacterSelection({client,disabled,onWorld}:{client:Client;disabled:boolean;onWorld?:()=>void}) {
   const {t}=useTranslation();
   const [choices,setChoices]=useState<Choice[]>([]);
   const [busy,setBusy]=useState(false);
@@ -17,6 +17,27 @@ export function StoryCharacterSelection({client,disabled}:{client:Client;disable
   const [deleteId,setDeleteId]=useState('');
   const [confirmation,setConfirmation]=useState('');
   const [deleteNotice,setDeleteNotice]=useState<'player.worldDeleted'|'player.worldDeleteError'>();
+  const [nickname,setNickname]=useState('');
+  const [creating,setCreating]=useState<Choice>();
+  const bound=choices.find(choice=>choice.dedicated && choice.worldBound);
+  const available=choices.filter(choice=>!choice.dedicated && choice.worldSeries?.qualified);
+  useEffect(()=>{if(onWorld) void select();},[]);
+  async function enterWorld(choice:Choice) {
+    if (busy || disabled || !choice.worldSeries?.unlocked) return;
+    setBusy(true);
+    setFailed(false);
+    try {
+      if (!choice.selected || !choice.dedicated) {
+        await client.switchStoryCharacter(choice.seasonId,WORLD_STORY_MODE,choice.dedicated?undefined:nickname.trim());
+      }
+      if(client.state?.me.openWorldOnly) onWorld?.();
+      else setFailed(true);
+    } catch {
+      setFailed(true);
+    } finally {
+      setBusy(false);
+    }
+  }
   function resetDelete(){
     setDeleteId('');
     setConfirmation('');
@@ -64,10 +85,22 @@ export function StoryCharacterSelection({client,disabled}:{client:Client;disable
     <button disabled={disabled || busy} onClick={()=>select()}>{t('player.storyChoose')}</button>
     {deleteNotice && <p role="status">{t(deleteNotice)}</p>}
     {failed && <p role="alert">{t('player.storyError')}</p>}
-    {!!choices.length && <p>{t('player.storyHelp')}</p>}
-    {choices.map(choice=>choice.dedicated ? <div key="dedicated">
+    {onWorld && !bound && choices.length>0 && <>
+      <p>{t('player.worldHelp')}</p>
+      {!available.length && <p>{t('player.seriesIncomplete')}</p>}
+      {available.map(choice=><button key={choice.seasonId} disabled={disabled||busy||!choice.worldSeries?.unlocked}
+        onClick={()=>{setCreating(choice);setNickname('')}}>{characterStoryTitle(choice.worldSeries?.progress?.number??1,t)} · {choice.name}</button>)}
+      {creating && <form onSubmit={event=>{event.preventDefault();if(nickname.trim()) void enterWorld(creating)}}>
+        <label>{t('player.worldName')}<input required maxLength={20} value={nickname} disabled={disabled||busy}
+          onInput={event=>setNickname(event.currentTarget.value)}/></label>
+        {nickname.trim() && <p>{t('player.worldConfirm',{name:nickname.trim()})}</p>}
+        <button disabled={disabled||busy||!nickname.trim()}>{t('player.worldCreate')}</button>
+      </form>}
+    </>}
+    {choices.filter(choice=>!onWorld||choice.dedicated).map(choice=>choice.dedicated ? <div key="dedicated">
       <h3>{t('player.seriesTitle')}</h3>
-      <p>{t('app.startLocked')}{choice.created && <> · {choice.name}</>}</p>
+      <p>{choice.name}</p>
+      {onWorld && <button disabled={disabled||busy||!choice.worldSeries?.unlocked} onClick={()=>void enterWorld(choice)}>{t('player.worldEnter')}</button>}
       {choice.created && choice.worldBound && choice[STORY_CHARACTER_TARGET_KEY] && (deleteId===choice[STORY_CHARACTER_TARGET_KEY] ?
         <fieldset disabled={busy||disabled}>
           <legend>{t('player.worldDelete')}</legend>
@@ -85,7 +118,7 @@ export function StoryCharacterSelection({client,disabled}:{client:Client;disable
         </button>)}
     </div> : <div key={choice.seasonId}>
       <button disabled={choice.seasonId !== INITIAL_STORY_SEASON || disabled || busy} onClick={()=>select(choice)}>
-        {characterStoryTitle(choice.number, t)} · {choice.seasonId === INITIAL_STORY_SEASON ? choice.name || t('player.storyNew') : t('app.startLocked')}
+        {characterStoryTitle(choice.number??choice.worldSeries?.progress?.number??1, t)} · {choice.seasonId === INITIAL_STORY_SEASON ? choice.name || t('player.storyNew') : t('app.startLocked')}
       </button>
     </div>)}
   </section>;

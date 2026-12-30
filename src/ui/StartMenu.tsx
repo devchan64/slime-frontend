@@ -3,11 +3,12 @@ import {useState} from 'preact/hooks';
 import type {Client} from '../client/api';
 import type {State} from '../client/types';
 import {GAME_API_PATH} from '../client/gameContract';
-import {FEINN_SEASON, SAENYEOK_SEASON, TRACE_SEASON, INITIAL_STORY_SEASON, STORY_MODE, WORLD_STORY_MODE} from '../client/worldSeriesContract';
+import {FEINN_SEASON, SAENYEOK_SEASON, TRACE_SEASON, INITIAL_STORY_SEASON, STORY_MODE, WORLD_STORY_MODE, WORLD_SERVICE_STATUS} from '../client/worldSeriesContract';
+import {StoryCharacterSelection} from './StoryCharacterSelection';
 import {SaenyeokStory} from './SaenyeokStory';
 import {useTranslation} from '../i18n';
 
-const PAGE = {create:'create', home: 'home', stories: 'stories', settings: 'settings', player: 'player'} as const;
+const PAGE = {world:'world',create:'create', home: 'home', stories: 'stories', settings: 'settings', player: 'player'} as const;
 const CREATION_COPY = {
   [TRACE_SEASON]: ['app.trace', 'player.traceStart'],
   [SAENYEOK_SEASON]: ['app.saenyeok', 'app.saenyeokStart'],
@@ -106,6 +107,15 @@ export function StartMenu({client, me, disabled, settings, children, resumePlaye
     <rect x="3" y="7" width="10" height="8" rx="2" /><path d="M5 7 V5 a3 3 0 0 1 6 0 V7 M8 10 V12" />
   </svg> {reason}</small>;
   const enter = <span aria-hidden="true" class="story-enter">→</span>;
+  if (page===PAGE.world) return <main class="lobby start-menu">
+    <section class="card">
+      <h1>{t('app.startWorld')}</h1>
+      {me.worldSeries?.serviceStatus===WORLD_SERVICE_STATUS.preparing && <p>{t('player.seriesPreparing')}</p>}
+      {me.worldSeries?.qualified && !me.openWorldOnly && <p>{t('player.seriesQualified')}</p>}
+      <StoryCharacterSelection client={client} disabled={disabled} onWorld={()=>setPage(PAGE.player)}/>
+      <button class="secondary" onClick={()=>setPage(PAGE.home)}>{t('app.back')}</button>
+    </section>
+  </main>;
   if (page===PAGE.create) return <main class="lobby start-menu">
     <form class="card" onSubmit={event=>{event.preventDefault(); if(nickname.trim()) void chooseStory(creating, true);}}>
       <h1>{t(CREATION_COPY[creating][0])}</h1>
@@ -128,7 +138,7 @@ export function StartMenu({client, me, disabled, settings, children, resumePlaye
       <button autoFocus class="secondary" onClick={() => setPage(PAGE.stories)}>← {t('app.startStories')}</button>
     </section>
   </main>;
-  if (page === PAGE.player && (isGaram(me) || Object.hasOwn(CREATION_COPY, me.achievementSeasonId ?? ''))) return <>
+  if (page === PAGE.player && (me.openWorldOnly || isGaram(me) || Object.hasOwn(CREATION_COPY, me.achievementSeasonId ?? ''))) return <>
     <div class="start-return"><button class="secondary" disabled={disabled}
       onClick={() => setPage(PAGE.stories)}>← {t('app.startStories')}</button></div>
     {children}
@@ -139,7 +149,9 @@ export function StartMenu({client, me, disabled, settings, children, resumePlaye
       {page === PAGE.home ? <>
         <h1>SLIME</h1>
         <button autoFocus onClick={() => setPage(PAGE.stories)}>{t('app.startStories')}</button>
-        <button class="secondary" disabled>{t('app.startWorld')} {lock()}</button>
+        <button class="secondary" disabled={disabled||!me.worldSeries} onClick={me.worldSeries?()=>setPage(PAGE.world):undefined}>
+          {t('app.startWorld')} {me.worldSeries?.serviceStatus===WORLD_SERVICE_STATUS.open ? enter : lock(t('player.seriesPreparing'))}
+        </button>
         <button class="secondary" onClick={() => setPage(PAGE.settings)}>{t('app.startSettings')}</button>
         <button class="secondary" aria-haspopup="dialog" onClick={openCommunity}>{t("auth.community")}</button>
       </> : <>
