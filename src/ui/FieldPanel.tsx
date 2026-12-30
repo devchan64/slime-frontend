@@ -56,7 +56,7 @@ const SECONDS_PER_MINUTE = 60;
 const FP_CHARGE_INTERVAL_SECONDS = 3 * SECONDS_PER_MINUTE;
 
 // 서버가 잔액을 갱신하기 전에는 지난 충전 시각을 기준으로 대기를 추정하지 않는다.
-export function storyFpWait({base}: Pick<ReturnType<typeof fieldMovementEstimate>, 'base'>,
+export function storyFpWait({base, max}: {base: number; max?: number},
     {fp, fpNextChargeAt, fpMax}: Pick<State['me'], 'fp' | 'fpNextChargeAt' | 'fpMax'>, now: number, firstStepBase?: number) {
   if (fp == null || fp >= base || fpNextChargeAt == null || fpNextChargeAt <= now) return null;
   // 출발이 막혀 있을 때는 전체 경로를 충전할 때까지 기다려야 한다고 오해하지 않도록 한다.
@@ -65,8 +65,11 @@ export function storyFpWait({base}: Pick<ReturnType<typeof fieldMovementEstimate
   if (fpMax != null && target > fpMax) return null;
   const remainingCharges = Math.ceil(target - fp) - 1;
   const seconds = Math.ceil(fpNextChargeAt - now) + remainingCharges * FP_CHARGE_INTERVAL_SECONDS;
-  const duration = {minutes: Math.floor(seconds / SECONDS_PER_MINUTE), seconds: seconds % SECONDS_PER_MINUTE};
-  return needsFirstStep ? t('field.storyStepWait', {...duration, base: target}) : t('field.storyFpWait', duration);
+  const duration = seconds < SECONDS_PER_MINUTE
+    ? t('field.fpWaitSeconds', {seconds})
+    : t('field.fpWaitMinutes', {minutes: Math.floor(seconds / SECONDS_PER_MINUTE), seconds: seconds % SECONDS_PER_MINUTE});
+  if (needsFirstStep) return t('field.storyStepWait', {duration, base: target});
+  return t(max === base ? 'field.fixedRouteWait' : 'field.storyFpWait', {duration});
 }
 
 export function routeFpWarning({base, max}: Pick<ReturnType<typeof fieldMovementEstimate>, 'base' | 'max'>, available?: number) {

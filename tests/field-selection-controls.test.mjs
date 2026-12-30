@@ -71,7 +71,7 @@ test('이야기 이동의 첫 칸이 막히면 재출발 대기를, 걸을 수 �
   const selected = {column:3,row:0};
   const view = () => JSON.stringify(FieldSelection({state,selected,disabled:false,now:100,walking:null}));
   Object.assign(state.me, {fp:0, fpNextChargeAt:145});
-  assert.match(view(), /다음 한 칸에 필요한 1 FP까지 약 0분 45초/);
+  assert.match(view(), /다음 한 칸에 필요한 1 FP까지 약 45초/);
   assert.doesNotMatch(view(), /경로 전체의 최소 FP까지/);
   state.me.fp = 1;
   assert.match(view(), /남은 경로 전체의 최소 FP까지 약 3분 45초/);
@@ -86,7 +86,10 @@ test('스토리 FP 대기는 첫 충전까지 남은 시간과 뒤이은 충전 
   const me = {fp:4,fpNextChargeAt:255};
   assert.match(storyFpWait({base:18},me,100), /41분 35초/);
   assert.match(storyFpWait({base:15},{fp:0,fpNextChargeAt:248},100), /44분 28초/);
-  assert.match(storyFpWait({base:5},me,254.5), /0분 1초/);
+  assert.match(storyFpWait({base:5},me,254.5), /약 1초/);
+  assert.equal(storyFpWait({base:5,max:5},me,196), '남은 경로 전체에 필요한 FP까지 약 59초');
+  assert.equal(storyFpWait({base:5,max:5},me,195), '남은 경로 전체에 필요한 FP까지 약 1분 0초');
+  assert.match(storyFpWait({base:5,max:6},me,196), /약 59초 · 추가 소모/);
   assert.equal(storyFpWait({base:5},me,255),null);
   assert.equal(storyFpWait({base:4},me,100),null);
   assert.equal(storyFpWait({base:5},{fp:0},100),null);
