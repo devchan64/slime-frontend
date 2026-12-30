@@ -36,8 +36,9 @@ const LABELS: Record<string, string> = {
 const same = (a: Position, b: Position | null) => !!b && a.column === b.column && a.row === b.row;
 type TurnEndPreview = {actor: Unit; cost: number; carry: boolean};
 
-function BattleConfirmation({ turnEnd, title, summary, disabled, close, confirm, confirmButtonLabel, alternateButtonLabel, alternateConfirmAction, alternateActionDisabled, alternateActionDetail }: {
+export function BattleConfirmation({ movement, turnEnd, title, summary, disabled, close, confirm, confirmButtonLabel, alternateButtonLabel, alternateConfirmAction, alternateActionDisabled, alternateActionDetail }: {
   title: string; summary: string; disabled: boolean; close: () => void; confirm: () => void;
+  movement?: {route:string; count:number; ap?:number; targetSummary:string};
   turnEnd?: TurnEndPreview;
   confirmButtonLabel?: string; alternateButtonLabel?: string; alternateConfirmAction?: () => void; alternateActionDisabled?: boolean; alternateActionDetail?: string;
 }) {
@@ -68,9 +69,17 @@ function BattleConfirmation({ turnEnd, title, summary, disabled, close, confirm,
   return <dialog ref={dialog} class="battle-confirm-dialog" aria-labelledby="battle-confirm-title" aria-describedby="battle-confirm-description"
     onCancel={event => { event.preventDefault(); close(); }}>
     <h2 id="battle-confirm-title">{title}
+      {movement?.ap !== undefined && <span class="battle-end-balance">{t('battle.remainingAp')} {movement.ap}</span>}
       {turnEnd && <span class="battle-end-balance">{t('battle.remainingAp')} {turnEnd.actor.ap}</span>}
     </h2>
     <p id="battle-confirm-description">{alternateConfirmAction ? t('battle.turnEndPrompt') : summary}</p>
+    {movement && <>
+      <p class="battle-move-targets">{movement.targetSummary}</p>
+      <details class="battle-move-route">
+        <summary>{t('battle.routeDetails',{count:movement.count})}</summary>
+        <p>{movement.route}</p>
+      </details>
+    </>}
     {alternateConfirmAction ? <>
       <div class="battle-end-options">
         <button class="secondary battle-end-option" disabled={disabled} onClick={() => {
@@ -255,6 +264,8 @@ export function BattlePanel({ brokenLongsword, me, battle, actor, selected, disa
     return ' · ' + t('battle.apPreview', {cost:move.apCost, remaining:move.apAfter});
   }
   const currentMoveCostLabel = formatMoveCostLabel();
+  const moveDestination = move ? t(movementStopsEarly ? 'battle.requestedCell' : 'battle.destinationCell',
+    {column:move.position.column,row:move.position.row}) : '';
   const target = findLivingBattleUnitAt(battle, selected);
   const attack = currentAttackTargets.find(a => a.targetId === target?.id);
   const [secondSwordTarget, setSecondSwordTarget] = useState<string | null>(null);
@@ -352,7 +363,7 @@ export function BattlePanel({ brokenLongsword, me, battle, actor, selected, disa
     {player?.healthRecoveryPending && <p class="battle-action-hint" role="status">{t("battle.recoveryPending")}</p>}
     <p id={!own || apExhausted ? "battle-attack-reason" : undefined} class={`battle-action-hint${apExhausted ? " battle-ap-exhausted" : ""}`} role="status" aria-live="polite">{automaticAllyTurn ? t('battle.automaticAllyTurn', {name: current.name}) : currentAutomaticEnabled ? t('battle.automaticActiveHelp') : apExhausted ? t("battle.apExhausted") : !own ? t('battle.waitFor',{name:current?.name ?? t('battle.participant')}) : skillsOpen ? t(menuSkillIdentifiers.length ? 'battle.selectSkillHelp' : 'battle.noSlottedSkills') : mode === BATTLE_ACTION_TYPE.move ? t('battle.moveHint') : mode === BATTLE_ACTION_TYPE.attack ? attackInstructions() : t('battle.endHint')}</p>
     {own && !skillsOpen && mode === BATTLE_ACTION_TYPE.move && move && <div class="battle-move-choice">
-      <span role="status">{t(movementStopsEarly ? 'battle.requestedCell' : 'battle.destinationCell',{column:move.position.column,row:move.position.row})}{currentMoveCostLabel}</span>
+      <span role="status">{moveDestination}{currentMoveCostLabel}</span>
       <span>{moveTargetSummary}</span>
       <button class="secondary compact" onClick={()=>{setPendingMode(null);select(null);}}>{t('battle.clearSelection')}</button>
       <button class="compact" disabled={disabled} onClick={()=>setPendingMode(mode)}>{t('battle.confirmAction',{action:t('battle.move')})}</button>
@@ -522,7 +533,10 @@ export function BattlePanel({ brokenLongsword, me, battle, actor, selected, disa
     confirm={() => { setSurrenderDialogOpen(false); execute(BATTLE_ACTION_TYPE.surrender); }} />}
   {actionConfirmationVisible && mode && <BattleConfirmation
     title={t('battle.confirmAction',{action:mode === BATTLE_ACTION_TYPE.attack && activeAttackOption.name ? activeAttackOption.name : t(LABELS[mode])})}
-    summary={mode === BATTLE_ACTION_TYPE.move && move ? currentRouteSummary + currentMoveCostLabel + " " + moveTargetSummary
+    movement={mode === BATTLE_ACTION_TYPE.move && currentRouteSummary ? {
+      route:currentRouteSummary, count:currentReachablePath.length, ap:current?.ap, targetSummary:moveTargetSummary,
+    } : undefined}
+    summary={mode === BATTLE_ACTION_TYPE.move && move ? moveDestination + currentMoveCostLabel
       : mode === BATTLE_ACTION_TYPE.attack && target && attack ?
         (activeAttackOption.actionId === ATTACK_SKILL_ID.longswordParry ? parryHint + ' ' : '')
         + target.name + intercepted(attack) + ' · ' + t('battle.expectedDamage',{damage:formatDamageRange(attack)})

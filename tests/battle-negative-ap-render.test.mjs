@@ -11,7 +11,7 @@ const bundledPanelOutput = await build({entryPoints:['src/ui/BattlePanel.tsx'],b
   'export const useState=(value)=>[typeof value==="function"?value():value,()=>{}];export const useRef=(value)=>({current:value});export const useEffect=()=>{};':
   'export const useTranslation=()=>({locale:"ko",t:(key,values)=>key==="battle.wardTargets"?[values.ward,values.leader].join("/"):key==="battle.selectedAttackHint"?[values.target,values.action].join("/"):key==="battle.unitStats"?[values.speed,values.move].join("/"):key==="battle.limitedMoveRoute"||key==="battle.logMove"?key+":"+values.path:key==="battle.moveStopsEarly"||key==="battle.nextTurnAp"||key==="battle.apRecovery"?key+":"+values.count:key==="battle.terrainApPreview"?key+":"+[values.base,values.expected,values.max].join(","):key});',loader:'js'}));
 }}]});
-const { BattlePanel, BattleTurnOrder } = await import(`data:text/javascript;base64,${Buffer.from(bundledPanelOutput.outputFiles[0].text).toString('base64')}`);
+const { BattlePanel, BattleTurnOrder, BattleConfirmation } = await import(`data:text/javascript;base64,${Buffer.from(bundledPanelOutput.outputFiles[0].text).toString('base64')}`);
 function collectRenderedNodes(currentRenderNode) {
  if (currentRenderNode == null || typeof currentRenderNode === 'boolean') return [];
  if (Array.isArray(currentRenderNode)) return currentRenderNode.flatMap(collectRenderedNodes);
@@ -314,4 +314,15 @@ test('전투 FP는 서버 잔액과 진행자 부담을 표시하고 음수에�
  assert.ok(leader.some(node => node?.type === 'button' && node.props.children === 'battle.endTurn' && !node.props.disabled));
  const member = render(42, ['leader', 'me']);
  assert.ok(member.includes(42) && member.includes('battle.fpMember') && !member.includes('battle.fpDebt'));
+});
+
+test('긴 이동 경로는 도착 비용과 공격 가능 안내 뒤에서 펼치며 AP 0도 표시한다',()=>{
+ const nodes=collectRenderedNodes(BattleConfirmation({title:'이동',summary:'도착 비용',
+  movement:{route:'전체 좌표',count:13,ap:0,targetSummary:'공격 안내'}}));
+ const details=nodes.find(node=>node.type==='details');
+ assert.ok(details && !details.props.open);
+ assert.ok(collectRenderedNodes(details).includes('전체 좌표'));
+ assert.ok(nodes.includes('battle.remainingAp') && nodes.includes(0));
+ assert.ok(nodes.includes('도착 비용') && nodes.indexOf('도착 비용')<nodes.indexOf('공격 안내'));
+ assert.ok(nodes.indexOf('공격 안내')<nodes.indexOf(details));
 });

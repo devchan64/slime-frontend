@@ -963,6 +963,9 @@ body.battle-preview-shell .preview-hud { display: contents; }
 .battle-control-card .attack-targets h4 { margin: 0 0 8px; font-size: var(--ui-font-body); }
 .battle-control-card .attack-candidates { max-height: none; overflow: visible; flex-wrap: wrap; }
 .battle-confirm-dialog { width: min(420px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow: auto; padding: 20px; border: 1px solid var(--border); border-radius: var(--ui-radius-dialog); background: #102a2a; color: var(--text); }
+.battle-move-targets { padding: .65rem .8rem; border-radius: .5rem; background: #081e21; }
+.battle-move-route summary { cursor: pointer; color: var(--brand-primary); min-height: 44px; align-content: center; }
+.battle-move-route p { max-height: 24dvh; overflow-y: auto; margin: 0 0 .6rem; color: #bad4d6; }
 .battle-confirm-dialog::backdrop { background: #031414b3; }
 .battle-confirm-dialog h2 { margin: 0 0 12px; font-size: var(--ui-font-section); }
 .battle-confirm-dialog p { line-height: 1.6; overflow-wrap: anywhere; }
