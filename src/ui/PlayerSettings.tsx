@@ -12,7 +12,7 @@ import {WorldSeriesStatus} from "./WorldSeriesStatus";
 import {PlayerCitizenships} from "./PlayerCitizenships";
 import { useTranslation } from "../i18n";
 import { localizedSkill } from "../client/skillText";
-import { readPlayerGrowthCost } from "./growthCost";
+import { growthShortfall, readPlayerGrowthCost } from "./growthCost";
 import { useState } from "preact/hooks";
 import type { State } from "../client/types";
 import { PlayerIdlePortrait } from "./PlayerIdlePortrait";
@@ -114,15 +114,20 @@ export function PlayerSettings({ me, disabled, command, expanded = false, initia
       <div class="attribute-list">{entries.map(({ id, name, icon, description }) => {
         const level = levels[id];
         const growth = category === SKILL_GROWTH_CATEGORY ? readPlayerGrowthCost(me, id) : attributeGrowth;
-        const cost = growth.cost;
-        const insufficient = balance === undefined || balance < cost;
+        const missing = growthShortfall(growth.label, balance);
+        const costLabel = missing === undefined ? t("player.connectionRequired")
+          : missing > 0n ? t("player.insufficient", { currency, cost: growth.label, missing: missing.toString() })
+          : t("player.spend", { cost: growth.label, currency });
+        const raiseLabel = t("player.raiseLabel", { name, level, next: level + 1, cost: growth.label, currency });
+        const unavailableReason = missing === undefined ? costLabel
+          : missing > 0n ? t("player.shortfall", { currency, missing: missing.toString() }) : "";
         return <div class={`attribute-card attribute-${id}${category === SKILL_GROWTH_CATEGORY && me.skillDefinitions?.[id]?.actions?.length ? ' has-skill-actions' : ''}`} key={id}>
           <span class="attribute-icon" aria-hidden="true">{icon}</span>
           <div class="attribute-info"><div><strong>{name}</strong><span>Lv. {level}{category === SKILL_GROWTH_CATEGORY && level === 0 ? t("player.noEffect") : ""}</span></div><p>{description}</p></div>
-          <button disabled={disabled || locked || insufficient}
+          <button disabled={disabled || locked || missing !== 0n}
             onClick={() => command(`/v2/players/me/${category}`, category === SKILL_GROWTH_CATEGORY ? { skill: id } : { attribute: id })}
-            aria-label={t("player.raiseLabel", { name, level, next: level + 1, cost: growth.label, currency })}>
-            <strong>{t("player.raise")}</strong><span>{insufficient ? t("player.insufficient", { currency, cost: growth.label }) : t("player.spend", { cost: growth.label, currency })}</span>
+            aria-label={unavailableReason ? `${raiseLabel} · ${unavailableReason}` : raiseLabel}>
+            <strong>{t("player.raise")}</strong><span>{costLabel}</span>
           </button>
           {category === SKILL_GROWTH_CATEGORY && <SkillActionProgression currentSkillActions={me.skillDefinitions?.[id]?.actions} currentSkillLevel={level} />}
         </div>;

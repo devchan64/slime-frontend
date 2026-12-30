@@ -47,3 +47,10 @@ export function growthCost(category: "attributes" | "skills", attributes: Record
   const exactCost = quadratic > step ? quadratic : step;
   return { count, cost: Number(exactCost), label: String(exactCost) };
 }
+
+/** 서버의 정수 비용 문자열을 그대로 계산한다. 잔액이 불확실하면 성장 요청을 보류한다. */
+export function growthShortfall(cost: string, balance: number | undefined): bigint | undefined {
+  if (balance === undefined || !Number.isSafeInteger(balance)) return undefined;
+  const missing = BigInt(cost) - BigInt(balance);
+  return missing > 0n ? missing : 0n;
+}

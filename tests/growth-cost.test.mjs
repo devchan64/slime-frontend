@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 const {outputFiles}=await build({entryPoints:['src/ui/growthCost.ts'],bundle:true,write:false,format:'esm',platform:'node'});
-const {growthCost, readPlayerGrowthCost}=await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
+const {growthCost, readPlayerGrowthCost, growthShortfall}=await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
 test('능력치와 스킬 비용은 각 분류의 상승 횟수만 반영한다',()=>{
  const attributes={body:3,intellect:2};
  const skills={literacy:1,speaking:0};
@@ -48,4 +48,13 @@ test('서버가 제공한 성장 비용의 표시 정밀도를 유지하고 불�
   assert.throws(() => readPlayerGrowthCost(currentPlayerState, 'missing'));
   currentPlayerState.growthQuotes.attributes.cost = '0';
   assert.throws(() => readPlayerGrowthCost(currentPlayerState));
+});
+
+test('성장에 더 필요한 포인트와 조회 불가를 구분하고 큰 비용의 정밀도를 유지한다', () => {
+  assert.equal(growthShortfall('42', 24), 18n);
+  assert.equal(growthShortfall('4', 0), 4n);
+  assert.equal(growthShortfall('42', 42), 0n);
+  assert.equal(growthShortfall('42', 50), 0n);
+  assert.equal(growthShortfall('42', undefined), undefined);
+  assert.equal(growthShortfall('9007199254740993', 1), 9007199254740992n);
 });
