@@ -1175,6 +1175,7 @@ test('경로 도착 후 이동 목표는 본문에 남고 확인 버튼은 기�
     ['CS-GARAM-SC0204','road'],['CS-GARAM-SC0209','road'],
     ['CS-GARAM-SC0212','road'],['CS-GARAM-SC0213','road'],
     ['CS-GARAM-SC0218','return'],['CS-GARAM-SC0220','road'],['CS-GARAM-SC0221','return'],
+    ['CS-GARAM-SC0229','walkHigh'],['CS-GARAM-SC0229','walkLow'],
   ]){
     const result=screen(1,step,scene,step);
     assert.equal(result.primaryStoryAction.label,'journal.confirmRouteArrival');
