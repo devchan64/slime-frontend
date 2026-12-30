@@ -1,3 +1,4 @@
+import {workshopCitizenshipNotice} from '../client/workshop';
 import {validateRefiningCreation} from '../client/refining-validation.mjs';
 import {refiningFacilityPaths} from '../client/workshop-paths.mjs';
 import {captureFacilitySessionContext, matchesFacilitySessionContext} from '../client/facilitySessionContext';
@@ -20,7 +21,7 @@ export function RefiningCreatePanel({gameSessionClient,currentFacilityIdentifier
  const [currentRequestNotice,setCurrentRequestNotice]=useState<Notice>('');
  const [currentRequestPending,setCurrentRequestPending]=useState(false);
  const activePanelReference=useRef(false),pendingRequestReference=useRef(false);
- const currentCommandReference=useRef<{requestId:string;quote:RefiningQuoteData}|null>(null);
+ const currentCommandReference=useRef<{requestId:string;quote:RefiningQuoteData;submitted:boolean}|null>(null);
  const currentRefiningPaths = refiningFacilityPaths(currentFacilityIdentifier);
  const initialSessionReference = useRef(captureFacilitySessionContext(gameSessionClient));
  function matchesRefiningSession() {
@@ -68,7 +69,7 @@ export function RefiningCreatePanel({gameSessionClient,currentFacilityIdentifier
      throw new Error('현재 상태 또는 요청한 재료·등급·수량과 가공 견적이 일치하지 않습니다.');
    }
    setCurrentQuoteData(receivedQuoteData);
-   currentCommandReference.current = {requestId: crypto.randomUUID(), quote: receivedQuoteData};
+   currentCommandReference.current = {requestId: crypto.randomUUID(), quote: receivedQuoteData, submitted:false};
  }
 
  // 응답이 불명확하면 같은 요청 ID와 견적을 보존한다. 확정 뒤에는 목록만 다시 조회한다.
@@ -76,6 +77,8 @@ export function RefiningCreatePanel({gameSessionClient,currentFacilityIdentifier
    const currentSavedCommand = currentCommandReference.current;
    const originalPlayerState = gameSessionClient.state;
    if (!currentSavedCommand || !originalPlayerState) return;
+   if (workshopCitizenshipNotice(originalPlayerState,currentSavedCommand.submitted)?.blocked) return;
+   currentSavedCommand.submitted = true;
    const currentSavedQuote = currentSavedCommand.quote;
    const currentResponseData = await gameSessionClient.request(currentRefiningPaths.contracts, {
      requestId: currentSavedCommand.requestId, expectedVersion: currentSavedQuote.playerVersion,
@@ -91,6 +94,7 @@ export function RefiningCreatePanel({gameSessionClient,currentFacilityIdentifier
    onRefiningCreated?.();
  }
  useEffect(()=>{activePanelReference.current=true;return()=>{activePanelReference.current=false;};},[]);
+ const citizenshipNotice = workshopCitizenshipNotice(gameSessionClient.state,currentCommandReference.current?.submitted === true);
  const currentControlsDisabled=actionsAreDisabled||currentRequestPending;
  function clearRefiningQuote(){setCurrentQuoteData(null);currentCommandReference.current=null;}
  return <section class="workshop-panel">
@@ -108,7 +112,8 @@ export function RefiningCreatePanel({gameSessionClient,currentFacilityIdentifier
   {currentQuoteData&&<div>
    <ProcessingDetails currentProcessingQuote={currentQuoteData.quote}/>
    <p>{translateRefiningText('workshop.refiningSummary',{input:currentQuoteData.quote.inputQuantity,owned:currentQuoteData.quote.ownedQuantity,cost:currentQuoteData.quote.costP,seconds:currentQuoteData.quote.durationSeconds})}</p>
-   <button class="compact" disabled={currentControlsDisabled||currentQuoteData.ownedCoins<currentQuoteData.quote.costP||currentQuoteData.quote.ownedQuantity<currentQuoteData.quote.inputQuantity} onClick={()=>void runRefiningRequest(createRefiningContract)}>{translateRefiningText('workshop.refiningSubmit')}</button>
+   {citizenshipNotice && <p role="status">{translateRefiningText(citizenshipNotice.message)}</p>}
+   <button class="compact" disabled={currentControlsDisabled||citizenshipNotice?.blocked||currentQuoteData.ownedCoins<currentQuoteData.quote.costP||currentQuoteData.quote.ownedQuantity<currentQuoteData.quote.inputQuantity} onClick={()=>void runRefiningRequest(createRefiningContract)}>{translateRefiningText('workshop.refiningSubmit')}</button>
   </div>}
   {currentRequestPending&&<p role="status">{translateRefiningText('workshop.pending')}</p>}
   {currentRequestNotice&&<p role="status">{noticeText(currentRequestNotice,currentRefiningLocale,translateRefiningText)}</p>}

@@ -316,7 +316,7 @@ test('수리 견적은 수량만 있을 때 개당 시간을 생략하고 총 �
   assert.equal(hasWorkshopUnitTime({unitDurationSeconds: 60}), false);
 });
 
-test('현지 시민권 미보유·만료만 신규 계약을 막고 정보 누락과 기존 접수 조회는 허용한다',()=>{
+test('현지 시민권 미보유·만료만 신규 계약을 막고 기존 접수 조회는 허용한다',()=>{
  const valid = {cityId:'town',status:'VALID',startsAt:10,expiresAt:20};
  const state = {map:{id:'town'},serverTime:10,me:{citizenshipSummary:{records:[valid]}}};
  assert.equal(workshopCitizenshipNotice(state,false),undefined);
@@ -326,5 +326,8 @@ test('현지 시민권 미보유·만료만 신규 계약을 막고 정보 누�
  const empty = {...state,me:{citizenshipSummary:{records:[]}}};
  assert.deepEqual(workshopCitizenshipNotice(empty,false),missing);
  assert.equal(workshopCitizenshipNotice(empty,true),undefined);
+ const unknownWorld = {...state,me:{openWorldOnly:true}};
+ assert.deepEqual(workshopCitizenshipNotice(unknownWorld,false),{blocked:true,message:'citizenship.unavailable'});
+ assert.equal(workshopCitizenshipNotice(unknownWorld,true),undefined);
  assert.deepEqual(workshopCitizenshipNotice({...state,me:{}},false),{blocked:false,message:'citizenship.unavailable'});
 });

@@ -9,8 +9,8 @@ import {ApiError, isCommandOutcomeUncertain} from './response';
 /** 자격 정보가 없으면 서버 판정에 맡긴다. 미확정 요청은 기존 접수 결과부터 조회한다. */
 export function workshopCitizenshipNotice(state: State | null | undefined, uncertain: boolean) {
   if (uncertain) return undefined;
-  if (!state?.me.citizenshipSummary || !state.map?.id || !Number.isFinite(state.serverTime))
-    return {blocked: false, message: 'citizenship.unavailable'} as const;
+  if (!state?.me?.citizenshipSummary || !state.map?.id || !Number.isFinite(state.serverTime))
+    return {blocked: state?.me?.openWorldOnly === true, message: 'citizenship.unavailable'} as const;
   if (!hasLocalCitizenship(state.me.citizenshipSummary, state.map.id, state.serverTime))
     return {blocked: true, message: 'npc.citizenshiprequired'} as const;
   return undefined;
