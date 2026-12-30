@@ -52,3 +52,12 @@ test('창고 경비전만 실내 통로와 공격 배경을 공유한다', () =>
   assert.equal(depotRoom(undefined, field), null);
   assert.equal(depotRoom('CS-GARAM-SC0245', field), null);
 });
+
+test('재울 수문 옆 적재실에만 창고 회랑 전술판과 액션 배경을 적용한다', () => {
+  const scene = 'CS-GARAM-SC0261';
+  const field = 'crystal-cut-field-4';
+  assert.equal(depotRoom(scene, field), 'corridor');
+  assert.equal(depotRoom('CS-GARAM-SC0262', field), null);
+  assert.equal(depotRoom(scene, 'crystal-cut-field-1'), null);
+  assert.equal(depotRoom(undefined, field), null);
+});
