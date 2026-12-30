@@ -1671,7 +1671,7 @@ export function App() {
               <RecentBattleResult player={state.me} definitions={state.me.skillDefinitions} key={state.me.lastResult.battleId} result={state.me.lastResult}/>
             )}
           </WorldDrawer>}
-      {battleReportIsReady && battleReport && <BattleReport returnsToStory={storyReturnGeneration !== null} initiallyPaused={battleReportOpened.pauseReturn} key={battleReport.battleId} result={battleReport} definitions={state?.me.skillDefinitions} units={battle?.units} onReturn={() => {
+      {battleReportIsReady && battleReport && <BattleReport defeatGuideBattleId={showDefeatGuide ? defeatId : undefined} returnsToStory={storyReturnGeneration !== null} initiallyPaused={battleReportOpened.pauseReturn} key={battleReport.battleId} result={battleReport} definitions={state?.me.skillDefinitions} units={battle?.units} onReturn={() => {
         const interrupted = interruptedTarget.current;
         interruptedTarget.current = null;
         if (state && interrupted) {

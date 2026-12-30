@@ -48,8 +48,9 @@ export function startReportCountdown(page: Document, seconds: number, update: (s
   return dispose;
 }
 
-export function BattleReport({ result, definitions, units, returnsToStory = false, initiallyPaused = false, onReturn }: {
+export function BattleReport({ result, definitions, units, defeatGuideBattleId, returnsToStory: storyPending = false, initiallyPaused = false, onReturn }: {
   returnsToStory?: boolean;
+  defeatGuideBattleId?: string;
   initiallyPaused?: boolean;
   definitions?: State['me']['skillDefinitions'];
   units?: Battle['units'];
@@ -57,6 +58,8 @@ export function BattleReport({ result, definitions, units, returnsToStory = fals
   onReturn: () => void;
 }) {
   const { t } = useTranslation();
+  // 패배 안내가 먼저 표시되는 동안에는 스토리 창이 열리지 않는다.
+  const returnsToStory = storyPending && (!defeatGuideBattleId || defeatGuideBattleId !== result.battleId);
   const dialog = useRef<HTMLDialogElement>(null);
   const returned = useRef(false);
   const onReturnRef = useRef(onReturn);

@@ -85,6 +85,17 @@ test('직접 연 리포트는 복귀를 재개할 수 있고 자동으로 열린
   assert.match(text(BattleReport(props)), /battle.returnCountdown/);
 });
 
+test('현재 전투의 패배 안내가 열리면 맵 복귀를 안내하고 다른 전투에는 적용하지 않는다', () => {
+  const props = {result:{battleId:'current',result:'LOSE',coins:0,storySceneId:'scene'}, returnsToStory:true, onReturn() {}};
+  const guide = text(BattleReport({...props, defeatGuideBattleId:'current'}));
+  assert.match(guide,/app.backToMap/);
+  assert.match(guide,/battle.returnCountdown/);
+  assert.doesNotMatch(guide,/journal.garamResumeHere|battle.storyReturnCountdown/);
+  const other = text(BattleReport({...props, defeatGuideBattleId:'previous'}));
+  assert.match(other,/journal.garamResumeHere/);
+  assert.match(other,/battle.storyReturnCountdown/);
+});
+
 test('스토리로 복귀할 때만 버튼과 남은 시간에 이야기를 안내한다', () => {
   const props = {result: {result:'WIN',coins:0,storySceneId:'scene'},onReturn() {}};
   const story = text(BattleReport({...props,returnsToStory:true}));
