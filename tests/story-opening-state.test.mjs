@@ -1093,13 +1093,18 @@ test('경로 도착 후 이동 목표는 본문에 남고 확인 버튼은 기�
     const node=findStoryNode(panel,n=>n.props?.step?.requestId==='test-route');
     return findStoryNode(node.type(node.props),n=>n.type===StoryScreenPlayer).props;
   };
-  for(const [scene,step] of [['CS-GARAM-SC0177','return'],['CS-GARAM-SC0168','post']]){
+  for(const [scene,step] of [
+    ['CS-GARAM-SC0177','return'],['CS-GARAM-SC0168','post'],
+    ['CS-GARAM-SC0179','near'],['CS-GARAM-SC0179','next'],['CS-GARAM-SC0179','far'],
+  ]){
     const result=screen(1,step,scene,step);
     assert.equal(result.primaryStoryAction.label,'journal.confirmRouteArrival');
     assert.equal(result.primaryStoryAction.id,step);
     assert.equal(screen(2,step,scene,step).primaryStoryAction.label,'journal.storyShowArrival');
     assert.equal(screen(1,step,'sample',step).primaryStoryAction.label,label);
   }
+  assert.equal(screen(1,'far','CS-GARAM-SC0180','far').primaryStoryAction.label,label);
+  assert.equal(screen(1,'meetLow','CS-GARAM-SC0179','meetLow').primaryStoryAction.label,label);
   const walked=screen(1,'walk');
   assert.equal(walked.primaryStoryAction.label,'journal.confirmRouteArrival');
   assert.equal(walked.primaryStoryAction.id,'walk');

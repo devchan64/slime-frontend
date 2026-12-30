@@ -62,8 +62,9 @@ const SIGNAL_SCENE = 'CS-GARAM-SC0168';
 const SIGNAL_POST_STEP = 'post';
 // 다른 장면에서 같은 단계 ID가 물품 반환이나 조사에 쓰이므로 이동 전용 단계만 지정한다.
 const ARRIVAL_STEPS = new Map([
-  [SIGNAL_SCENE, SIGNAL_POST_STEP],
-  ['CS-GARAM-SC0177', 'return'],
+  [SIGNAL_SCENE, new Set([SIGNAL_POST_STEP])],
+  ['CS-GARAM-SC0177', new Set(['return'])],
+  ['CS-GARAM-SC0179', new Set(['near', 'next', 'far'])],
 ]);
 const BEFORE_SIGNAL_GUIDE = new Set([SIGNAL_POST_STEP, 's02', 's03', 's04']);
 
@@ -170,7 +171,7 @@ export function CharacterStoryStepPanel({onReadLine, commandPending=false, count
     })}</ul>
   </section>;
   // 길 안내를 마친 뒤에는 기존 목표를 본문에 남기고 서버의 동일한 행동을 확인한다.
-  const arrivalStep = step.sceneId && step.stepId && ARRIVAL_STEPS.get(step.sceneId) === step.stepId;
+  const arrivalStep = step.sceneId && step.stepId && ARRIVAL_STEPS.get(step.sceneId)?.has(step.stepId);
   const reachedRoute = !away && !!region && step.op === STORY_STEP_OPERATION.interact &&
     !!step.action && (arrivalStep || ROUTE_ACTIONS.has(step.action)) && !!objective;
   const destinationLabel = reachedRoute && !multipleEntries ? 'journal.garamReachedEntry'
