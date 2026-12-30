@@ -2015,6 +2015,7 @@ test('보상 확인 중에도 실제 한영 번역에 건수와 금액을 함께
   const messages=parse(readFileSync(`src/i18n/locales/${locale}/journal.yaml`,'utf8'));
   for(const key of ['storyRewardsPending','storyRewardsChecking','storyRewardsChecked']){
    const text=formatMessage(messages[key],{count:2,amount:7});
+   assert.doesNotMatch(text,/계속할 수|continue the story/i);
    assert.match(text,/2/);
    assert.match(text,/7P/);
   }
