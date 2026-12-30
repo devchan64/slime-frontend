@@ -33,6 +33,7 @@ export type Unit = Appearance & {
   dangerCells?: Position[];
   sporePhase?: import("./battleSporeNotice").BattleSporePhase;
   sporePoisonActions?: number;
+  worldSourceStory?: string;
   storyCompanion?: string;
   storyCombatRole?: 'defender' | 'attacker' | 'guardOnly' | 'combatant';
   automaticPlay?: boolean;
@@ -123,7 +124,7 @@ export type State = {
   storyBattles?: {battleId:string; monsterId:string; name:string}[];
   spectating?: {id:string; round:number; currentActor:string|null; currentActorIndex?:number|null;
     actionCount?:number; field?:Pick<Battlefield,'columns'|'rows'|'cells'|'elevations'>;
-    units:{name:string; sizeClass?:SizeClass; nameTranslations?:Appearance['nameTranslations']; storyCompanion?:string; npcRole?:'guildNovice'; monsterTypeId?:string; appearance?:Appearance['appearance']; side:'ally'|'enemy'; position:Position; healthBand?:'LOW'|'HIGH'|'DEFEATED'}[];
+    units:{worldSourceStory?:string; name:string; sizeClass?:SizeClass; nameTranslations?:Appearance['nameTranslations']; storyCompanion?:string; npcRole?:'guildNovice'; monsterTypeId?:string; appearance?:Appearance['appearance']; side:'ally'|'enemy'; position:Position; healthBand?:'LOW'|'HIGH'|'DEFEATED'}[];
     actions:SpectatorAction[]} | null;
   channel?: import("./channels").ChannelIdentity;
   location: { id: string; kind: "FIELD" | "BATTLE"; mapId: string; chatRoomId: string; roomReady: boolean };
@@ -218,6 +219,7 @@ export type State = {
     sp?: number;
     cpGeneral: number;
     cpSeasonal: number;
+    worldSourceStory?: string;
     achievementSeasonId?: string;
     openWorldOnly?: boolean;
     worldInheritance?: {sourceSeasonId:string;preparedAt:number};
@@ -303,7 +305,7 @@ export type State = {
     movement?: { mode: "STATIONARY" | "ROAM"; interval: number };
     state: string;
   })[];
-  members: { costumeAppearance?: CostumeAppearanceReference; id: string; name: string; position: Position; facing?: WorldFacing; mode: string; fieldRestActive?: boolean; partyCpEligible?: boolean }[];
+  members: { worldSourceStory?: string; costumeAppearance?: CostumeAppearanceReference; id: string; name: string; position: Position; facing?: WorldFacing; mode: string; fieldRestActive?: boolean; partyCpEligible?: boolean }[];
   party: { id: string; leader: string; members: string[] } | null;
   invitations: { id: string; from: string; partyCpEligible?: boolean }[];
   reservation: {

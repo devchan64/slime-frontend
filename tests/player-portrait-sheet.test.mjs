@@ -23,3 +23,23 @@ test('기본 플레이어와 동행자 ID에는 가람의 기존 대기 애니�
   assert.equal(resolvePlayerPortraitSheet(),defaultIdleSheet);
   assert.equal(resolvePlayerPortraitSheet('kiran'),defaultIdleSheet);
 });
+
+test('오픈월드의 초상화와 전투 외형은 선택한 캐릭터를 따르고 동행자 ID를 신뢰하지 않는다', async () => {
+  const result = await build({
+    stdin:{contents:`export {playerActorId} from './src/client/worldSeriesContract';
+      export {battleCompanionId} from './src/game/battle/unitAppearance';`,resolveDir:process.cwd()},
+    bundle:true, write:false, format:'esm', platform:'node'
+  });
+  const {playerActorId,battleCompanionId} = await import('data:text/javascript;base64,'+
+    Buffer.from(result.outputFiles[0].contents).toString('base64'));
+  for (const id of ['trace','saenyeok']) {
+    const me = {achievementSeasonId:'initial',worldSourceStory:id};
+    assert.equal(playerActorId(me),id);
+    assert.equal(resolvePlayerPortraitSheet(playerActorId(me)),resolvePlayerPortraitSheet(id));
+    assert.equal(battleCompanionId({worldSourceStory:id}),id);
+    assert.equal(playerActorId({achievementSeasonId:id}),id);
+  }
+  assert.equal(playerActorId({worldSourceStory:'initial',achievementSeasonId:'trace'}),undefined);
+  assert.equal(battleCompanionId({worldSourceStory:'kiran'}),undefined);
+  assert.equal(battleCompanionId({storyCompanion:'kiran'}),'kiran');
+});

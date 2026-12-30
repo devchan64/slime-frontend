@@ -3,7 +3,7 @@ import {drawMonsterName, MONSTER_NAME_PLATE} from '../terrain/mapLabelStyle';
 import {followParty, spreadFollowers, type Formation} from '../terrain/storyFollowers';
 import {canStep} from '../terrain/elevation';
 import {getLocale} from '../../i18n';
-import {storyPlayerIds} from '../../client/worldSeriesContract';
+import {playerActorId, storyPlayerIds} from '../../client/worldSeriesContract';
 import {FIELD_TARGET_PREFIX, MONSTER_COOLDOWN_STATE, AGGRESSIVE_MONSTER_DISPOSITION} from '../../client/fieldTarget';
 import {type BattleOverlayMode, BATTLE_ACTION_TYPE, PLAYER_GAME_MODE} from '../../client/gameContract';
 import {FIELD_MODE, isStoryReturnAction} from '../../client/travelContract';
@@ -442,8 +442,7 @@ export class MainScene extends Phaser.Scene {
         label: isLocalPlayer ? undefined : currentFieldMember.name,
         active: isLocalPlayer,
         motionKey: memberMotionKey,
-        storyCompanion: isLocalPlayer && storyPlayerIds.has(currentPlayerState.achievementSeasonId ?? '')
-          ? currentPlayerState.achievementSeasonId : undefined,
+        storyCompanion: playerActorId(isLocalPlayer ? currentPlayerState : currentFieldMember),
         actorWorldFacing: currentFieldMember.facing ?? (isLocalPlayer ? currentPlayerState.fieldFacing : undefined),
         actorRestIsActive: currentFieldMember.mode === FIELD_MODE && (isLocalPlayer ? !!currentPlayerState.fieldRest?.active : !!currentFieldMember.fieldRestActive),
       });
@@ -1253,9 +1252,10 @@ export class MainScene extends Phaser.Scene {
       this.load.start();
     }
     // 연출용 복사본에만 배우를 지정해 전투판과 공격·피격 장면이 같은 시트를 참조한다.
-    if (s.battle && storyPlayerIds.has(s.me.achievementSeasonId ?? '')) {
+    const localActor = playerActorId(s.me);
+    if (s.battle && localActor) {
       const units = s.battle.units.map(unit => unit.id === s.me.id
-        ? {...unit, storyCompanion: s.me.achievementSeasonId} : unit);
+        ? {...unit, storyCompanion: localActor} : unit);
       s = {...s, battle: {...s.battle, units}};
     }
     validateSceneCostumeReferences(s);

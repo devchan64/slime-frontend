@@ -2,6 +2,7 @@ import { useEffect, useState } from "preact/hooks";
 import { useTranslation } from "../i18n";
 import {sampleActorSpriteFrame} from "@slime/engine/actor/actorSpriteEngine";
 import {resolvePlayerPortraitSheet} from '../game/animation/playerPortraitSheet';
+import {playerActorId} from '../client/worldSeriesContract';
 import {protagonistName} from '../client/protagonist';
 import type {State} from '../client/types';
 
@@ -10,7 +11,7 @@ type PlayerIdlePortraitProps = { currentPlayerState: State["me"]; playIdleAnimat
 // 설정 화면에서는 대기를 반복하고 다른 초상화는 첫 프레임을 표시한다.
 export function PlayerIdlePortrait({ currentPlayerState, playIdleAnimation = false }: PlayerIdlePortraitProps) {
   const { t: translatePortraitLabel, locale } = useTranslation();
-  const selectedPortraitSheet = resolvePlayerPortraitSheet(currentPlayerState.achievementSeasonId);
+  const selectedPortraitSheet = resolvePlayerPortraitSheet(playerActorId(currentPlayerState));
   const selectedPortraitLabel = protagonistName(currentPlayerState,locale,translatePortraitLabel("player.portrait"));
   return <PortraitSheetView key={selectedPortraitSheet.key} selectedPortraitSheet={selectedPortraitSheet}
     selectedPortraitLabel={selectedPortraitLabel} playIdleAnimation={playIdleAnimation} />;

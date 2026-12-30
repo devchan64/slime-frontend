@@ -1,3 +1,4 @@
+import {playerActorId} from '../../client/worldSeriesContract';
 import type {Unit} from '../../client/types';
 import {ATTACK_SKILL_ID, BATTLE_ACTION_TYPE} from '../../client/gameContract';
 import {ACTOR_APPEARANCE_ID, GUILD_NOVICE_ROLE, BATTLE_UNIT_SIDE} from '../../client/actorContract';
@@ -34,8 +35,8 @@ export function battleAttackMotion(kind:string,result:{action:string;actionId?:s
 }
 
 // 외형이 없는 이전 관전 응답에서만 기존 기본 시트를 사용한다.
-export function battleCompanionId(unit:Pick<Unit,'storyCompanion'|'npcRole'>){
-  return unit.npcRole===GUILD_NOVICE_ROLE?'guild-novice':unit.storyCompanion;
+export function battleCompanionId(unit:Pick<Unit,'storyCompanion'|'npcRole'|'worldSourceStory'>){
+  return unit.npcRole===GUILD_NOVICE_ROLE?'guild-novice':unit.storyCompanion ?? playerActorId(unit);
 }
 
 export function spectatorActorKind(unit:Pick<Unit,'monsterTypeId'|'appearance'|'side'|'storyCompanion'|'npcRole'>){

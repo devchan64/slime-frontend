@@ -11,6 +11,12 @@ export const INITIAL_STORY_SEASON = 'initial';
 export const WORLD_SERVICE_STATUS = {open: 'OPEN', preparing: 'PREPARING'} as const;
 export const WORLD_ACCESS_REASON = {incomplete: 'INCOMPLETE', catalogUnavailable: 'CATALOG_UNAVAILABLE'} as const;
 
+/** 업적 시즌과 외형을 분리하고 등록된 플레이어 시트만 선택한다. */
+export function playerActorId(player: {worldSourceStory?: string; achievementSeasonId?: string}) {
+  const story = player.worldSourceStory ?? player.achievementSeasonId;
+  return story && storyPlayerIds.has(story) ? story : undefined;
+}
+
 export function hasOpenWorldService(currentPlayerState?: State['me']) {
   return currentPlayerState?.playMode === WORLD_STORY_MODE
     && currentPlayerState.worldSeries?.serviceStatus === WORLD_SERVICE_STATUS.open;
