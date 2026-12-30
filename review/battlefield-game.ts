@@ -1,9 +1,17 @@
 import Phaser from 'phaser';
 
+const REVIEW_IMAGE_LOAD_TYPE = 'HTMLImageElement';
+
 /** 같은 문서에서 반복 연결하는 검수용 게임 수명. Phaser 3.90 start 계약을 유지한다. */
 export class BattlefieldReviewGame extends Phaser.Game {
  // Phaser의 protected start가 갱신하는 내부 상태를 이 하위 클래스에서만 쓰기 가능하게 선언한다.
  declare isRunning:boolean;
+
+ // 전장마다 같은 대형 이미지를 XHR Blob으로 다시 만들지 않고 브라우저의 이미지 캐시를 공유한다.
+ constructor(config: Phaser.Types.Core.GameConfig = {}) {
+  super({...config, loader: {...config.loader, imageLoadType: REVIEW_IMAGE_LOAD_TYPE}});
+ }
+
  protected start(){
   this.isRunning=true;
   this.config.postBoot(this);
