@@ -1,4 +1,4 @@
-import {garamPlayback} from './garamPlayback';
+import {storyPlayback} from './storyPlayback';
 import type {ComponentChildren} from 'preact';
 import {FieldStoryReader} from './FieldStoryReader';
 import {travelBackground} from './fieldStoryArt';
@@ -286,12 +286,10 @@ export function StoryProloguePanel({sessionPlayback, sessionDialogue, serverNow,
     ? storyDestinationRoute(currentPlayerData.position,region.position,currentFieldMap,storyDestinationRegion(currentSceneProgress))
     : null;
   const entryCell=entryRoute ? entryRoute.at(-1) ?? currentPlayerData.position : undefined;
-  // 장면·요청·이동으로 패널이 교체돼도 같은 플레이어의 가람편 설정만 이어 간다.
+  // 장면·요청·이동으로 패널이 교체돼도 같은 플레이어와 작품의 설정만 이어 간다.
   const garamDialogue = step?.sceneId && !showingOpening && !step.characterStory &&
     !step.eventMaze && !step.traceJourney && !step.traceTravel && step.op === STORY_STEP_OPERATION.say;
-  const playbackScope = step?.characterStory && !step.traceTravel
-    ? JSON.stringify([currentPlayerData.id,step.characterStory,step.sceneId])
-    : step?.eventMaze?.stage && !showingOpening
+  const playbackScope = step?.eventMaze?.stage && !showingOpening
     ? JSON.stringify([currentPlayerData.id, step.sceneId, step.eventMaze.instance]) : undefined;
   // 서버 기록이 없는 장면은 같은 세션에서 넘긴 대사만 이동·전투 후에도 보관한다. 재시도는 같은 페이지를 덮어쓴다.
   const historyScope = JSON.stringify([currentPlayerData.id,step?.sceneId,locale,showingOpening]);
@@ -330,8 +328,11 @@ export function StoryProloguePanel({sessionPlayback, sessionDialogue, serverNow,
   const playerPlayback = sessionPlayback ?? localPlayback;
   // 선택·전투·이동 중에는 설정만 보관한다. 대사 화면에 진입해야 재생을 시작한다.
   let readingPlayback = scenePlayback.current;
-  if (garamDialogue) {
-    playerPlayback.current = garamPlayback(playerPlayback.current, currentPlayerData.id);
+  if (step?.characterStory && !step.traceTravel) {
+    playerPlayback.current = storyPlayback(playerPlayback.current, currentPlayerData.id, step.characterStory);
+    readingPlayback = playerPlayback.current;
+  } else if (garamDialogue) {
+    playerPlayback.current = storyPlayback(playerPlayback.current, currentPlayerData.id);
     readingPlayback = outsideStoryRegion(step, currentFieldMap.id, currentPlayerData.position)
       ? undefined : playerPlayback.current;
   }
@@ -444,7 +445,7 @@ export function StoryProloguePanel({sessionPlayback, sessionDialogue, serverNow,
         </> : <FieldStoryReader readingKey={readingKey} step={step} hero={hero}
           mapId={currentFieldMap.id} mapName={currentFieldMap.name ?? step.tracePlace ?? hero}
           disabled={sceneActionsDisabled} submit={submitSceneAction}
-          playback={scenePlayback.current} bookmark={storyReadingBookmark}/>}
+          playback={readingPlayback} bookmark={storyReadingBookmark}/>}
         {step.traceReplayTravel && <p>{t('journal.traceReplayTravel')}</p>}
         {step.traceReplayAction && <ConfirmationButton disabled={sceneActionsDisabled}
           label={t('journal.traceReplayStart')} description={t('journal.traceReplayConfirm')}

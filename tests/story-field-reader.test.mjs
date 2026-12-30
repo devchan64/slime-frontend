@@ -134,3 +134,26 @@ test('첫 대사와 마지막 대사의 글 전용 지시를 각각 적용한다
     assert.equal(pages[1-hidden].image.url,illustration.url);
   }
 });
+
+test('연속 장면의 재생 설정을 작품과 플레이어별로 분리하고 기존 가람 설정을 읽는다',async context=>{
+  const result=await build({entryPoints:['src/ui/storyPlayback.ts'],bundle:true,write:false,format:'esm'});
+  const {storyPlayback}=await import('data:text/javascript;base64,'+Buffer.from(result.outputFiles[0].contents).toString('base64'));
+  const settings=new Map();
+  globalThis.localStorage={getItem:key=>settings.get(key),setItem:(key,value)=>settings.set(key,value)};
+  context.after(()=>{delete globalThis.localStorage;});
+  const first=storyPlayback(undefined,'hero','book');
+  first.cycleSpeed();
+  first.cycleSpeed();
+  first.setAutomatic(true);
+  assert.equal(storyPlayback(first,'hero','book'),first);
+  for(const other of [storyPlayback(first,'hero','other'),storyPlayback(first,'other','book'),storyPlayback(first,'hero')]){
+    assert.equal(other.automatic,false);
+    assert.equal(other.speed,1);
+  }
+  const restored=storyPlayback(undefined,'hero','book');
+  assert.equal(restored.automatic,true);
+  assert.equal(restored.speed,2);
+  const scope=JSON.stringify(['hero']);
+  settings.set('slime.garam.reading.v1:'+scope,JSON.stringify({scope,automatic:true,speed:2}));
+  assert.equal(storyPlayback(restored,'hero').speed,2);
+});

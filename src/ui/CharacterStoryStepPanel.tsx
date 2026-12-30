@@ -92,13 +92,20 @@ const WRAP_UP_OBJECTIVES = new Map<string,string>([
   [CLEAR_CART_ROUTE.scene, CLEAR_CART_ROUTE.message],
 ]);
 const FOREST_WATCH_SCENE = 'CS-GARAM-SC0312';
-const FOREST_WATCH_STEP = 'depth';
-const FOREST_WATCH_FINDINGS = new Map<string,string>([
-  ['depth', 'journal.deepFootprint'],
-  ['stone', 'journal.displacedStone'],
-  ['water', 'journal.remainingStream'],
-]);
+const HIGH_LOOKOUT_SCENE = 'CS-GARAM-SC0314';
+const MULTI_INSPECTION_NOTES = [
+  {scene:FOREST_WATCH_SCENE, step:'depth', notes:new Map([
+    ['depth', 'journal.deepFootprint'],
+    ['stone', 'journal.displacedStone'],
+    ['water', 'journal.remainingStream'],
+  ])},
+  {scene:HIGH_LOOKOUT_SCENE, step:'below', notes:new Map([
+    ['below', 'journal.blockedLowerSteps'],
+    ['above', 'journal.upperLanding'],
+  ])},
+];
 const INSPECTION_SUMMARIES = [
+  {scene: HIGH_LOOKOUT_SCENE, step:'base', target:'base', message:'journal.lookoutReferenceRock'},
   {scene: FOREST_WATCH_SCENE, step:'compare', target:'compare', message:'journal.sunlightReports'},
   EXIT_ROUTE_INSPECTION,
   ROCK_PATH_INSPECTION,
@@ -309,7 +316,9 @@ export function CharacterStoryStepPanel({onReadLine, commandPending=false, count
     : showInspectionProgress ? t('journal.inspectionProgress', {completed:orderedFindingIds.length, remaining})
     : choiceQuestion ? t(choiceQuestion.message)
     : undefined;
-  const watchingForest = inspecting && step.sceneId === FOREST_WATCH_SCENE && step.stepId === FOREST_WATCH_STEP;
+  const observationNotes = inspecting ? MULTI_INSPECTION_NOTES.find(
+    entry => entry.scene === step.sceneId && entry.step === step.stepId,
+  )?.notes : undefined;
   const findingRows = orderedFindingIds.map(id => {
     const label = step.targets?.find(target => target.id === id)?.label;
     const result = currentInspectionFindings[id];
@@ -318,7 +327,7 @@ export function CharacterStoryStepPanel({onReadLine, commandPending=false, count
       (inspecting && !!step.finishLabel && result === `${label} · ${step.finishLabel}`));
     const useSummary = labelOnly && showInspectionSummary && summary && id === summary.target;
     // 선택 순서와 무관하게 서버가 확인한 단서에만 관찰 내용을 붙인다.
-    const observation = watchingForest && labelOnly ? FOREST_WATCH_FINDINGS.get(id) : undefined;
+    const observation = labelOnly ? observationNotes?.get(id) : undefined;
     const finding = observation ? t(observation) : useSummary ? t(summary.message) : labelOnly ? label : result;
     return {id, label, finding, labelOnly: labelOnly && !useSummary, useSummary};
   });
@@ -328,7 +337,7 @@ export function CharacterStoryStepPanel({onReadLine, commandPending=false, count
     <h4 ref={inspectionHeadingRef} tabIndex={-1} autoFocus={showInspectionSummary}>
       {t(singleFinding?.labelOnly ? 'journal.completedInspection' : 'journal.storyInspectionRecords')}
     </h4>
-    <ul role="list" class={watchingForest ? "story-observations" : undefined}>{findingRows.map(({id, label, finding, useSummary}) => {
+    <ul role="list" class={observationNotes ? "story-observations" : undefined}>{findingRows.map(({id, label, finding, useSummary}) => {
       if (useSummary) return <li key={id}>{finding}</li>;
       const includesLabel = label && (finding === label || finding.startsWith(label + ' '));
       return <li key={id}>{label && !includesLabel
@@ -387,7 +396,7 @@ export function CharacterStoryStepPanel({onReadLine, commandPending=false, count
   const meetingCustodian = arrivedOnOldRoute && step.stepId && CUSTODIAN_MEETINGS.has(step.stepId);
   const objectiveText = atDestination && singleAction && roadDestination
     ? t(roadDestination) : objectiveLines.objective;
-  const showObjective = !watchingForest && !destinationActionLabel && !meetingCustodian && !guildRequest && !choicePromptVisible && objective && (!visibleAction || objectiveLines.detail !== undefined);
+  const showObjective = !observationNotes && !destinationActionLabel && !meetingCustodian && !guildRequest && !choicePromptVisible && objective && (!visibleAction || objectiveLines.detail !== undefined);
   return <>
     {guildRequest && <p class="garam-objective">{t('journal.guildRecordFields')}</p>}
     {!away && showCartRecord &&

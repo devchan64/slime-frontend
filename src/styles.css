@@ -2760,3 +2760,8 @@ label > input:is([type="checkbox"], [type="radio"]) { width: auto; min-height: 0
 .battle-stance summary { cursor: pointer; padding: 6px 0; }
 .battle-stance-option { display: grid; gap: 3px; padding: 8px 0; border-top: 1px solid #57717b; }
 .battle-stance-option span { color: #c8dce1; }
+
+.story-recent-lines { min-width: 0; color: #b4cece; font-size: .9rem; line-height: 1.5; overflow-wrap: anywhere; word-break: keep-all; }
+.story-recent-lines p { margin: 0; padding: .4rem .75rem; }
+.story-recent-lines strong { margin-inline-end: .35rem; font-weight: 500; }
+.story-recent-lines:not(:has(p:not([hidden]))) { display: none; }

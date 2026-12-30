@@ -2,7 +2,8 @@ import {storyIllustration} from '../client/storyIllustration';
 import {ReadingPlayback, readingDelayMs, readingFrame} from '@slime/engine/story';
 import {displaySpeakerPortrait} from './speakerPortrait';
 import type {ComponentChildren} from 'preact';
-import {useEffect, useRef, useState} from 'preact/hooks';
+import {recentStoryLines, type ReadLine} from "../client/recentStoryLines";
+import {useLayoutEffect, useEffect, useRef, useState} from 'preact/hooks';
 import {useTranslation} from '../i18n';
 const STORY_IMAGE_MODE = {
   normal: 'normal',
@@ -240,6 +241,39 @@ export function StoryScreenPlayer({
   const lastAutomaticTurn = useRef('');
   const currentTurnKey = JSON.stringify([currentStoryScreen.sceneId,currentStoryScreen.beatIndex,
     page,!!turn,currentStoryScreen.speaker,currentStoryScreen.line]);
+  const history = useRef<ReadLine[]>([]);
+  const previousLines = useRef<HTMLDivElement>(null);
+  const visibleLines = recentStoryLines(history.current, currentStoryScreen.line && !orderedChoiceKeys.length
+    ? {sceneId: screen.sceneId, key: currentTurnKey, speaker: currentStoryScreen.speaker, line: currentStoryScreen.line}
+    : undefined);
+  useLayoutEffect(() => {
+    history.current = visibleLines;
+  });
+  useLayoutEffect(() => {
+    const list = previousLines.current;
+    const drawer = list?.closest('dialog');
+    if (!list || !drawer) return;
+    // 현재 줄과 상단 조작을 모두 표시할 수 있을 때만 과거 발화를 한 줄씩 추가한다.
+    const rows = Array.from(list.children) as HTMLElement[];
+    const fit = () => {
+      for (const row of rows) row.hidden = true;
+      for (const row of [...rows].reverse()) {
+        row.hidden = false;
+        if (drawer.scrollHeight > drawer.clientHeight || drawer.getBoundingClientRect().bottom > window.innerHeight) {
+          row.hidden = true;
+          break;
+        }
+      }
+    };
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(drawer);
+    window.addEventListener('resize', fit);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', fit);
+    };
+  }, [currentTurnKey, currentScreenImage?.url, orderedChoiceKeys.length]);
   const currentImageKey = JSON.stringify([currentTurnKey, imageBaseUrl, currentScreenImage?.url]);
   const imageViewMode = expandedStoryImage?.key === currentImageKey ? expandedStoryImage.mode : STORY_IMAGE_MODE.normal;
   const setImageViewMode = (mode:'normal'|'large'|'hidden') =>
@@ -331,6 +365,10 @@ export function StoryScreenPlayer({
     </dialog>}
     {!screen.readingTurns?.length && screen.narration && <p class="story-narration">{screen.narration}</p>}
     {currentStoryScreen.line && <div class="story-dialogue-turn" ref={dialogueTurnReference}>
+      {visibleLines.length > 1 && <div ref={previousLines} class="story-recent-lines">
+        {visibleLines.slice(0, -1).map((previous, index) =>
+          <p key={index}>{storySpeakerLabel(previous.speaker, heroName ?? translateStoryText('common.heroName'))} {previous.line}</p>)}
+      </div>}
       <div class="story-speaker-line">
         {currentStoryScreen.speaker && currentStoryScreen.speaker !== NARRATOR &&
           (currentStoryScreen.speakerPortrait || currentStoryScreen.speaker !== PROTAGONIST) &&
