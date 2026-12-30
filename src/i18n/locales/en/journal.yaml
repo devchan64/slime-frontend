@@ -295,6 +295,8 @@ handoffMarkFinding: "The mark on the cord matches the one on the handoff slip. T
 floodedPassageFinding: "The sign points to the archive, but the passage is still flooded."
 trialLoadFinding: "The load matches the agreed size. The carrier will lead, with Russell lifting one side."
 mapCopyFinding: "The route used to carry supplies ends at the same point on both the original map and the copy."
+cartReturnFinding: "The path is passable on foot, but a loaded cart cannot return this way."
+shelterRouteFinding: "The route matches the handover record up to the shelter. Whether it reaches the ruins is still unknown."
 loadingDoorInspected: "You inspected the manual release beside the loading door."
 cartFootingFinding: "There is too little footing for the person supporting the load behind the cart."
 sampleCartLedge: "Sample cart · Ledge"

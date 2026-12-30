@@ -108,6 +108,8 @@ const INSPECTION_SUMMARIES = [
   {scene: 'CS-GARAM-SC0272', step: 'sign', target: 'sign', message: 'journal.floodedPassageFinding'},
   {scene: 'CS-GARAM-SC0273', step: 'terms', target: 'terms', message: 'journal.trialLoadFinding'},
   {scene: 'CS-GARAM-SC0275', step: 'compare', target: 'compare', message: 'journal.mapCopyFinding'},
+  {scene: 'CS-GARAM-SC0278', step: 'path', target: 'path', message: 'journal.cartReturnFinding'},
+  {scene: 'CS-GARAM-SC0278', step: 'match', target: 'match', message: 'journal.shelterRouteFinding'},
 ] as const;
 const ROAD_STEP = 'road';
 const ROAD_DESTINATIONS = new Map<string, string>([
