@@ -391,6 +391,7 @@ supplySignalFinding: "Only one supply line behind Sabel flashed twice in quick s
 cellReply: "When Mire called out a name, someone behind this door answered too."
 listedCells: "Everyone on the list answered. Mire marked those who need help walking."
 unlistedCaptive: "One person was found in an unlisted room. They can stand but need help walking."
+loadingSiteArrival: "Approach the workers at the first loading site"
 cargoRecipientFinding: "The order’s supplies and the household goods came from the same place, but the tags name different recipients."
 unreportedRouteFinding: "You marked the new work route on the map. No one traveling that way has reported arriving, and the cart carrying tools has yet to arrive."
 returnEscortFinding: "The notes list drop-off points for supplies. Who will escort people home and where they can rest along the way are still unknown."

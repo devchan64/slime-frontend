@@ -1471,6 +1471,7 @@ test('경로 도착 후 이동 목표는 본문에 남고 확인 버튼은 기�
     ['CS-GARAM-SC0335','cut','journal.cutFlashingLine'],
     ['CS-GARAM-SC0340','move','journal.regroupAfterRaon'],
     ['CS-GARAM-SC0345','arrive','journal.receiveMissingShipmentReport'],
+    ['CS-GARAM-SC0346','road','journal.loadingSiteArrival'],
     ['CS-GARAM-SC0331','reach','journal.approachVoiceDevice'],
     ['CS-GARAM-SC0331','cut','journal.disconnectVoiceDevice'],
     ['CS-GARAM-SC0330','silentFirst','journal.listenForSilence'],
