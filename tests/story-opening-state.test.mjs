@@ -1591,6 +1591,7 @@ test('경로 도착 후 이동 목표는 본문에 남고 확인 버튼은 기�
     ['CS-GARAM-SC0402','move','journal.confirmSideStep'],
     ['CS-GARAM-SC0403','side','journal.checkSideFoothold'],
     ['CS-GARAM-SC0404','side','journal.checkSwarmFlank'],
+    ['CS-GARAM-SC0406','return','journal.enterRecordDesk'],
     ['CS-GARAM-SC0405','walk','journal.meetHandoverTeam'],
     ['CS-GARAM-SC0348','road','journal.speakToShelteredWorkers'],
     ['CS-GARAM-SC0331','reach','journal.approachVoiceDevice'],
@@ -1621,6 +1622,7 @@ test('경로 도착 후 이동 목표는 본문에 남고 확인 버튼은 기�
   assert.equal(screen(1,'clear','CS-GARAM-SC0209','clear').primaryStoryAction.label,label);
   assert.match(JSON.stringify(screen(1,'road','CS-GARAM-SC0209','road').children),/journal.sharedRouteCheckpoint/);
   assert.doesNotMatch(JSON.stringify(screen(2,'road','CS-GARAM-SC0209','road').children),/journal.sharedRouteCheckpoint/);
+  assert.match(JSON.stringify(screen(2,'return','CS-GARAM-SC0406','return').children),/journal.findRecordDesk/);
   const oldRoute = (column,step) => screen(column,step,'CS-GARAM-SC0204',step);
   assert.match(JSON.stringify(oldRoute(1,'road').children),/journal.oldRouteObservation/);
   for (const step of ['goReed','goWheel']) {

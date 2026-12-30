@@ -115,7 +115,9 @@ export const EXPEDITION_VALLEY_SURVEY = {
 export const EXPEDITION_FORMATION_ACTION = {
   scene:'CS-GARAM-SC0375', step:'guild', message:'journal.confirmExpeditionParty',
 } as const;
+const ARCHIVE_RETURN = {scene:'CS-GARAM-SC0406', step:'return', message:'journal.enterRecordDesk'} as const;
 export const GARAM_ARRIVAL_ACTIONS = [
+  ARCHIVE_RETURN,
   EXPEDITION_FORMATION_ACTION,
   WALK_WITH_RAON,
   REGROUP_AFTER_RAON,
@@ -182,6 +184,10 @@ export function garamObjective(step:GaramStep, away:boolean, t:(key:string)=>str
   // 관측 바위에 도착한 뒤에는 필드 경로를 다시 선택하지 않는다.
   if (step.sceneId === FOREST_LOOKOUT.scene && step.stepId === FOREST_LOOKOUT.step) {
     return t(FOREST_LOOKOUT.message);
+  }
+  // 이야기 속 지명과 현재 맵 이름이 달라 길 안내는 실제 목적지에 맞춘다.
+  if (away && step.sceneId === ARCHIVE_RETURN.scene && step.stepId === ARCHIVE_RETURN.step) {
+    return t('journal.findRecordDesk');
   }
   if (!away) {
     const arrival = GARAM_ARRIVAL_ACTIONS.find(entry=>entry.scene === step.sceneId && entry.step === step.stepId);

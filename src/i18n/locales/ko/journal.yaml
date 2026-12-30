@@ -477,6 +477,8 @@ brightStoneRetreat: "구획 안에 포로는 없다. 밝은 돌까지 돌아갈 
 sharedReturnRoute: "세 사람이 매개로 들어갈 방향을 짚었다. 돌아올 길도 비어 있다."
 checkSwarmFlank: "옆길에서 군집의 연결을 살핀다"
 swarmPassageClosed: "군집 반응이 멎고 머리 위의 틈이 닫혔다."
+findRecordDesk: "현재 맵의 기록 보관 자리로 이동한다"
+enterRecordDesk: "기록 보관 자리에서 대조할 자료를 준비한다"
 meetHandoverTeam: "외곽 인수 자리에서 일행을 기다린다"
 archiveConsentChecked: "기록의 출처와 관찰·해석을 대조했다. 공개 동의가 없는 대목은 열람을 제한했다."
 workRosterFinding: "오늘 저녁에 다시 점검할 사람은 제프입니다. 작업표에는 각자 맡기로 한 일만 기록합니다."
