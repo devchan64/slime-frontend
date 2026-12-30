@@ -219,6 +219,7 @@ guardRoute: '{count} tiles to the city gate · Entry documents are checked on ar
 resting: "Resting"
 restFull: "Resting · HP full"
 restSync: "Checking HP recovery…"
+approachDetour: "Detour {count} tiles · {cost}"
 approachEstimate: "{count} tiles · {cost}"
 trackingHeading: "Following the monster"
 trackingCost: "Remaining: {cost}"

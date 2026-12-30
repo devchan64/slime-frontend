@@ -75,11 +75,13 @@ function formatCompactMovementEstimate(fieldMap: State["map"], route: Position[]
   return formatFieldRouteCost(fieldMovementEstimate(fieldMap, route));
 }
 
-function formatEncounterApproachCost(fieldMap: State["map"], approachRoute: Position[] | null) {
+function formatEncounterApproachCost(fieldMap: State["map"], approachRoute: Position[] | null, gridDistance?: number) {
   if (!approachRoute) return t('field.noApproach');
   if (!approachRoute.length) return t('field.adjacentCompact');
+  // 조우는 대상의 인접 칸에서 시작하므로 직행 거리는 격자 거리보다 한 칸 짧다.
+  const detour = gridDistance !== undefined && approachRoute.length > gridDistance - 1;
   return fieldMap.movementCosts
-    ? t('field.approachEstimate', {count:approachRoute.length, cost:formatCompactMovementEstimate(fieldMap, approachRoute)})
+    ? t(detour ? 'field.approachDetour' : 'field.approachEstimate', {count:approachRoute.length, cost:formatCompactMovementEstimate(fieldMap, approachRoute)})
     : t('field.approachCost', {count: approachRoute.length});
 }
 
@@ -322,7 +324,7 @@ export function FieldSelection({ stopButton, encounterButton, exitButton, pendin
         return <div class="field-target" key={m.id}><div>
           <strong class={`monster-name ${m.disposition === AGGRESSIVE_MONSTER_DISPOSITION ? "is-aggressive" : "is-passive"}`}>{monsterName(localizedMonster(m, locale))}</strong>
           <small>{canSpectateBattle ? t('field.spectateFromHere') : m.state === MONSTER_AVAILABLE_STATE
-            ? formatEncounterApproachCost(state.map, route) : t('field.encounterBusy')}</small>
+            ? formatEncounterApproachCost(state.map, route, distance) : t('field.encounterBusy')}</small>
           {partyBlockReasons.length > 0 && <div role="status">{partyBlockReasons.map(reason => <small>{reason}</small>)}</div>}</div>
           <button class="secondary compact" aria-label={t('field.clearSelection')} onClick={() => select(null)}>{t('field.clear')}</button>
           {canSpectateBattle ? <button class="compact" disabled={spectatorControlDisabled}
@@ -430,7 +432,7 @@ export function FieldPanel({ state, selected, disabled, now, select, command, se
     </span>
     <span class="nearby-route">
       {t('field.gridDistance',{count:fieldDistance(state.me.position, m.position)})}
-      {m.state === MONSTER_AVAILABLE_STATE && <small>{formatEncounterApproachCost(state.map, encounterRoute(state.me.position, m.position, state.map))}</small>}
+      {m.state === MONSTER_AVAILABLE_STATE && <small>{formatEncounterApproachCost(state.map, encounterRoute(state.me.position, m.position, state.map), fieldDistance(state.me.position, m.position))}</small>}
     </span>
     <span class="nearby-chevron" aria-hidden="true">›</span>
   </button>;

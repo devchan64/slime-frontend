@@ -219,6 +219,7 @@ guardRoute: '도시 입구까지 {count}칸 · 도착하면 입장 서류를 확
 resting: "휴식 중"
 restFull: "휴식 중 · HP 회복 완료"
 restSync: "HP 회복 결과 확인 중…"
+approachDetour: "우회 경로 {count}칸 · {cost}"
 approachEstimate: "경로 {count}칸 · {cost}"
 trackingHeading: "몬스터를 따라가는 중"
 trackingCost: "남은 {cost}"

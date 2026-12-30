@@ -748,3 +748,13 @@ test('추적 중지 초점은 겹친 몬스터 중 선택된 개체의 조우 �
   state.monsters[1].state='COOLDOWN';
   assert.deepEqual(focused('monster:two'),[]);
 });
+
+test('몬스터 인접 칸까지 직행할 수 없을 때만 주변 목록과 선택 카드에 우회를 표시한다',()=>{
+  const selected={column:3,row:0};
+  const state=createSelectionFixture([{id:'one',name:'슬라임',position:selected,state:'AVAILABLE',disposition:'PASSIVE'}]);
+  const labels=()=>[JSON.stringify(FieldPanel({state,select(){}})),
+    JSON.stringify(FieldSelection({state,selected,disabled:false,walking:null,encounter(){}}))];
+  for(const label of labels()) assert.doesNotMatch(label,/우회 경로/);
+  state.map.blocked=[{column:1,row:0}];
+  for(const label of labels()) assert.match(label,/우회 경로 4칸 · 4~8 FP/);
+});
