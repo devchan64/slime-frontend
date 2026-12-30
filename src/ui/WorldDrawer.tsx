@@ -20,10 +20,17 @@ export function WorldDrawer({ title, onClose, children, suspended = false, preve
       if (previous instanceof HTMLElement && previous.isConnected) previous.focus();
     };
   }, [suspended]);
+  const closeButton = useRef<HTMLButtonElement>(null);
+  // 같은 dialog 안에서 메뉴가 교체되면 이전 버튼이 사라져 초점이 본문으로 빠질 수 있다.
+  useLayoutEffect(() => {
+    if (dialog.current?.open && document.activeElement === document.body) {
+      closeButton.current?.focus();
+    }
+  }, [title]);
   return <dialog ref={dialog} class="world-drawer" aria-labelledby="world-drawer-title"
     onCancel={event => { event.preventDefault(); if (!preventDismissal) onClose(); }}>
     <div class="drawer-heading"><h2 id="world-drawer-title">{title}</h2>
-      {!preventDismissal && <button class="secondary compact" autoFocus onClick={onClose}>{t("common.close")}</button>}</div>
+      {!preventDismissal && <button ref={closeButton} class="secondary compact" autoFocus onClick={onClose}>{t("common.close")}</button>}</div>
     {children}
   </dialog>;
 }
