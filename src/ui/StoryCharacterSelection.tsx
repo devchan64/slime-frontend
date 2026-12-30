@@ -24,7 +24,7 @@ export function StoryCharacterSelection({client,disabled,onWorld}:{client:Client
   const [failed,setFailed]=useState(false);
   const [deleteId,setDeleteId]=useState('');
   const [confirmation,setConfirmation]=useState('');
-  const [deleteNotice,setDeleteNotice]=useState<'player.worldDeleted'|'player.worldDeleteError'|'player.worldWorkshopPending'>();
+  const [deleteNotice,setDeleteNotice]=useState<'player.worldDeleted'|'player.worldDeleteError'|'player.worldWorkshopPending'|'player.worldSettlementPending'>();
   const [nickname,setNickname]=useState('');
   const [creating,setCreating]=useState<Choice>();
   const bound=choices.find(choice=>choice.dedicated && choice.worldBound);
@@ -61,6 +61,8 @@ export function StoryCharacterSelection({client,disabled,onWorld}:{client:Client
     } catch (error) {
       if (error instanceof ApiError && error.code === GAME_ERROR_CODE.worldWorkshopPending) {
         setDeleteNotice('player.worldWorkshopPending');
+      } else if (error instanceof ApiError && error.code === GAME_ERROR_CODE.worldSettlementPending) {
+        setDeleteNotice('player.worldSettlementPending');
       } else {
         setDeleteNotice('player.worldDeleteError');
         setChoices([]);

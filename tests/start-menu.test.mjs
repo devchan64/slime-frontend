@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 
 const bundle = await build({
-  entryPoints: ['src/ui/StartMenu.tsx'], bundle: true, write: false, format: 'esm',
+  stdin:{contents:`export {StartMenu} from './src/ui/StartMenu';
+    export {ApiError} from './src/client/response';`, resolveDir:process.cwd()}, bundle: true, write: false, format: 'esm',
   jsx: 'automatic', jsxImportSource: 'preact',
   plugins: [{name: 'menu-fixtures', setup(builder) {
     builder.onResolve({filter: /^(preact\/hooks|\.\.\/i18n)$/}, ({path}) => ({path, namespace: 'fixture'}));
@@ -14,7 +15,7 @@ const bundle = await build({
     `}));
   }}],
 });
-const {StartMenu} = await import('data:text/javascript;base64,' + Buffer.from(bundle.outputFiles[0].contents).toString('base64'));
+const {StartMenu, ApiError} = await import('data:text/javascript;base64,' + Buffer.from(bundle.outputFiles[0].contents).toString('base64'));
 
 function buttons(node) {
   if (Array.isArray(node)) return node.flatMap(buttons);
@@ -225,4 +226,31 @@ test('스토리 미생성 캐릭터도 오픈월드 선택 목록에 표시한�
     assert.equal(choice.disabled,false);
     assert.match(JSON.stringify(choice.children), /player.worldPoints/);
   }
+});
+
+test('정산 보류 응답 뒤에는 삭제 확인을 닫고 명단과 보류 안내를 유지한다', async () => {
+  const worldSeries = {qualified:true, unlocked:true, serviceStatus:'OPEN'};
+  const me = {id:'owner', worldSeries};
+  const client = {state:{me,generation:1}, request:async () => ({
+    playerId:me.id, generation:1, characters:[{characterId:'world', dedicated:true, created:true,
+      worldBound:true, name:'sample', worldSeries}]
+  }), deleteWorldCharacter:async () => {throw new ApiError('WORLD_SETTLEMENT_PENDING','pending',409);}};
+  const render = setup(me,client);
+  buttons(render())[1].onClick();
+  const selection = () => {
+    const node = render().props.children.props.children.find(item => item?.props?.onWorld);
+    return node.type(node.props);
+  };
+  await buttons(selection())[0].onClick();
+  buttons(selection()).find(b=>b.children==='player.worldDelete').onClick();
+  const fieldset = selection().props.children.flat().find(item=>item?.type==='div').props.children
+    .find(item=>item?.type==='fieldset');
+  fieldset.props.children.find(item=>item?.type==='label').props.children[1].props
+    .onInput({currentTarget:{value:'sample'}});
+  buttons(selection()).find(b=>b.children==='player.worldDeleteConfirm').onClick();
+  await Promise.resolve();
+  const view = JSON.stringify(selection());
+  assert.match(view,/player.worldSettlementPending/);
+  assert.match(view,/sample/);
+  assert.doesNotMatch(view,/player.worldDeleteConfirm|player.worldDeleted/);
 });
