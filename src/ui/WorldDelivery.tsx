@@ -31,10 +31,13 @@ export function WorldDelivery({board,disabled,command}:Props) {
           const cost = board.costs[quality];
           const count = item.available[quality];
           const label = t('guild.deliveryAmount',{quality:t(qualities[quality]),cost,count});
-          return <ConfirmationButton key={quality} class="secondary" disabled={disabled || count < cost}
+          // 열어 둔 확인창이 다음 날이나 변경된 재고의 납품으로 이어지지 않도록 한다.
+          const pendingDeliveryOrder = deliveryOrder(board,item.materialId,quality);
+          const deliveryConfirmationKey = JSON.stringify([pendingDeliveryOrder,cost,count]);
+          return <ConfirmationButton key={deliveryConfirmationKey} class="secondary" disabled={disabled || count < cost}
             label={label} description={t('guild.deliveryConfirm',{name:item.nameTranslations[locale],
               quality:t(qualities[quality]),cost})}
-            onConfirm={()=>command(GAME_API_PATH.deliverySubmit,deliveryOrder(board,item.materialId,quality))}/>;
+            onConfirm={()=>command(GAME_API_PATH.deliverySubmit,pendingDeliveryOrder)}/>;
         })}
       </section>)}
     {board.opened && <button disabled={disabled} onClick={()=>command(GAME_API_PATH.deliveryOpen,{})}>{t('guild.deliveryRefresh')}</button>}
