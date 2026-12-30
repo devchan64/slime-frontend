@@ -60,7 +60,7 @@ test('자체 계정은 로컬 game-dev에서만 인증하고 첫 로그인에 �
   const currentGameClient = await loadAccountClient({DEV:true,MODE:'game-dev'});
   assert.equal(await currentGameClient.authenticateDevelopmentAccount('visitor','test-input'),true);
   assert.deepEqual(receivedApiRequests,['/v1/auth/community/login']);
-  assert.equal(currentGameClient.communityAccessToken,undefined);
+  assert.equal(await currentGameClient.requestCommunityAccessToken(),'test-token');
   assert.equal(await currentGameClient.startAuthenticatedGame(),'create');
   assert.equal(currentGameClient.tokens,null);
   assert.equal(hasCreatedPlayer,false);
@@ -119,6 +119,8 @@ test('game-cognito는 로컬 PKCE 토큰을 1회 교환하고 게임 API에는 �
   assert.equal(currentGameClient.tokens,null);
   assert.equal(currentGameClient.state,null);
   assert.equal(currentGameClient.communityAccessToken,undefined);
+  assert.equal(await currentGameClient.requestCommunityAccessToken(),'renewal-proof');
+  assert.ok(!receivedApiPaths.includes('/v1/auth/local/session'));
   assert.equal(await currentGameClient.startAuthenticatedGame(),true);
   assert.equal(currentGameClient.welcomeExpiresAt,0);
   currentTestContext.after(()=>currentGameClient.disconnect());
@@ -126,10 +128,12 @@ test('game-cognito는 로컬 PKCE 토큰을 1회 교환하고 게임 API에는 �
   await Promise.all([currentGameClient.resumeSession(),currentGameClient.resumeSession()]);
   assert.equal(currentGameClient.tokens.refresh_token,'local-refresh');
   assert.equal(currentGameClient.tokens.access_token,'game-session');
+  assert.equal(await currentGameClient.requestCommunityAccessToken(),'renewal-proof');
   assert.equal(currentGameClient.tokens.user_id,'player');
   assert.equal(receivedApiPaths.filter(path=>path.endsWith('/renew')).length,1);
   assert.equal(await currentGameClient.logout(),true);
-  assert.equal(receivedApiPaths.length,7);
+  assert.equal(await currentGameClient.requestCommunityAccessToken(),undefined);
+  assert.equal(receivedApiPaths.length,9);
 });
 
 test('로컬 세션 48분 갱신은 일시 장애 후 재시도하고 만료 시 로그인만 요구한다', async t => {
@@ -289,6 +293,7 @@ test('공식 로그인 후 게임 시작 전까지 커뮤니티만 인증하고 
   assert.equal(await client.authenticateWithCognito(exchange),true);
   await client.resumeSession();
   assert.equal(client.communityAccessToken,'visitor-access');
+  assert.equal(await client.requestCommunityAccessToken(),'visitor-access');
   assert.equal(client.tokens,null);
   assert.equal(client.state,null);
   assert.equal(await client.logout(),true);
