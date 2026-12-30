@@ -433,6 +433,7 @@ singleFileFinding: "한 줄로 걸으면 모퉁이를 돌 수 있습니다. 짐�
 frameWidthFinding: "좁은 발판에 빈 짐틀의 양쪽이 걸립니다. 아래 길이 보이는 곳에서 짐틀을 돌려야 합니다."
 frameDropoffFinding: "좁은 구간은 걸어서만 건널 수 있습니다. 짐틀을 내려놓을 자리를 보행로와 따로 표시했습니다."
 highObservationRecord: "중심 반응의 위치를 기록했다. 외곽 장치의 역할은 여기서 알 수 없다."
+confirmPartyRally: "공략조의 집결을 확인한다"
 partyDescendsAlone: "공략조만 낮은 통로로 내려간다"
 handoffFrameClearance: "문 옆에 자재가 쌓여 있어 짐틀을 돌리면 받을 사람이 설 자리가 좁아진다."
 checkCallBoundary: "소리가 끊기는 경계를 확인한다"
