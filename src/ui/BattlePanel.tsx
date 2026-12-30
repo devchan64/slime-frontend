@@ -129,11 +129,14 @@ export function BattleTurnOrder({ battle, selected, disabled, select }: {
       const current = index === battle.index;
       const isSelectedBattleUnit = !isHealthDepleted(unit) && same(unit.position, selected);
       const plaque = turnPlaque(index + 1, isSelectedBattleUnit);
+      const turnStatus = current ? t('battle.orderCurrent') : index === upcoming ? t('battle.orderNext') : undefined;
+      const side = unit.side === BATTLE_UNIT_SIDE.ally ? t('battle.ally') : t('battle.enemy');
+      const turnLabel = [turnStatus, index + 1, side, unit.name].filter(Boolean).join(' · ');
       return <button key={id} class="secondary" aria-current={current ? 'step' : undefined}
-        aria-pressed={isSelectedBattleUnit} disabled={disabled || isHealthDepleted(unit)}
+        aria-label={turnLabel} aria-pressed={isSelectedBattleUnit} disabled={disabled || isHealthDepleted(unit)}
         onClick={() => select(unit.position)}>
         <span class="turn-rank">
-          {(current || index === upcoming) && <small>{t(current ? 'battle.orderCurrent' : 'battle.orderNext')}</small>}
+          {turnStatus && <small>{turnStatus}</small>}
           <img src={plaque.url} width={plaque.width} height={PLAQUE_HEIGHT} alt={String(index + 1)} />
         </span>
         {unit.name}

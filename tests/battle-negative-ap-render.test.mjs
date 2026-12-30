@@ -217,6 +217,11 @@ test('동행자가 적 뒤에 저장돼도 차례와 명단은 가람, 라온, �
  const turns = collectRenderedNodes(BattleTurnOrder(props)).filter(node=>node.type==='button');
  assert.deepEqual(turns.map(node=>node.props.children.at(-1)),['가람','라온','돌껍질게']);
  assert.ok(collectRenderedNodes(turns[1]).includes('battle.orderNext'));
+ assert.deepEqual(turns.map(node=>node.props['aria-label']),[
+  'battle.orderCurrent · 1 · battle.ally · 가람',
+  'battle.orderNext · 2 · battle.ally · 라온',
+  '3 · battle.enemy · 돌껍질게',
+ ]);
  const panel = collectRenderedNodes(BattlePanel({...props,me:{skills:{},battleSkillLoadout:[]},actor:'me',execute:()=>{}}));
  const rows = panel.filter(node=>node.props?.class==='secondary unit-row');
  assert.deepEqual(rows.map(row=>collectRenderedNodes(row).find(value=>['가람','라온','돌껍질게'].includes(value))),
