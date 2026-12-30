@@ -81,3 +81,10 @@ export function findWorldMapRoute(nodes:WorldMapNode[],origin:string,destination
   }
   return [];
 }
+
+// 서버는 오픈월드 캐릭터에만 목적지 상태를 보낸다. 목적지를 지정하지 않아도 객체는 유지된다.
+export function deliveryRequirementKey(selected: WorldMapNode, deliveryCityId: string | undefined,
+  destination: import('./types').State['me']['worldDestination']) {
+  if (!selected.safeTown || selected.id !== deliveryCityId) return null;
+  return destination ? 'app.worldMapOpenDeliveryRequirement' : 'app.worldMapDeliveryRequirement';
+}

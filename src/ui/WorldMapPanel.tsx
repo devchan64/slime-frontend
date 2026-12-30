@@ -7,7 +7,7 @@ import baseThumbnailUrls from '../../../slime-assets/assets/ui/world-map/thumbna
 import {MapKindIcon} from './MapKindIcon';
 import {fieldOverview} from './fieldStoryArt';
 import {noticeText,type Notice} from '../client/notice';
-import {needsMapKind,findWorldMapRoute,parseWorldMapCatalog,type WorldMapNode} from '../client/worldMap';
+import {deliveryRequirementKey,needsMapKind,findWorldMapRoute,parseWorldMapCatalog,type WorldMapNode} from '../client/worldMap';
 
 const registeredThumbnailUrls: Record<string,string> = {
   ...baseThumbnailUrls,
@@ -23,7 +23,8 @@ const WORLD_MAP_ZOOM_MAXIMUM=1.8;
 const WORLD_MAP_ZOOM_STEP=0.2;
 const WORLD_MAP_WHEEL_ZOOM_FACTOR=0.001;
 type WorldMapDragState={pointerId:number;startClientX:number;startClientY:number;startScrollLeft:number;startScrollTop:number;dragged:boolean};
-export function WorldMapPanel({gameSessionClient,currentMapIdentifier,initialSelectedMapIdentifier=currentMapIdentifier,focusInitialExit=false,fieldConnections=[],onSelectExit,destination,destinationDisabled,onDestinationChange,onWalkRoute,routeConnectionState}:{
+export function WorldMapPanel({deliveryCityId,gameSessionClient,currentMapIdentifier,initialSelectedMapIdentifier=currentMapIdentifier,focusInitialExit=false,fieldConnections=[],onSelectExit,destination,destinationDisabled,onDestinationChange,onWalkRoute,routeConnectionState}:{
+  deliveryCityId?:string;
   routeConnectionState?:RouteConnectionState;
   onWalkRoute?:(exit:State['map']['connections'][number],steps:Position[])=>void;
   destination?:State['me']['worldDestination'];
@@ -69,6 +70,7 @@ export function WorldMapPanel({gameSessionClient,currentMapIdentifier,initialSel
     : [findWorldMapRoute(worldMapNodes,currentMapIdentifier,selectedMapIdentifier)];
   const route=lines[0] ?? [];
   const nextStops=new Set(lines.filter(line=>line.length>1).map(line=>line[0].id));
+  const deliveryRequirement = selectedWorldNode && deliveryRequirementKey(selectedWorldNode, deliveryCityId, destination);
   const routeCityNames=route.filter(currentWorldNode=>currentWorldNode.safeTown)
     .map(regionLabel);
   const nextStop = route[0];
@@ -219,6 +221,8 @@ export function WorldMapPanel({gameSessionClient,currentMapIdentifier,initialSel
       {!destination && hasIntermediateStop && <p aria-live="polite"><strong>{translateWorldText('app.worldMapRoute', {count: route.length})}</strong>{' '}
         {route.map(node=>regionLabel(node)).join(' → ')}</p>}
       {!destination&&routeCityNames.length>0&&<p>{translateWorldText('app.worldMapCityEntryRequirement', {cities:routeCityNames.join(', ')})}</p>}
+      {deliveryRequirement &&
+        <p class="is-warning">{translateWorldText(deliveryRequirement, {city:regionLabel(selectedWorldNode)})}</p>}
 
         <p>{translateWorldText('app.worldMapConnections')}</p><div class="world-map-connections">{selectedWorldNode.connections.map(currentMapLink=>{const targetWorldNode=worldMapNodes.find(currentWorldNode=>currentWorldNode.id===currentMapLink.target)!;return <button class="secondary" key={currentMapLink.target} onClick={()=>selectWorldMapRegion(currentMapLink.target)}><MapKindIcon targetMapSafeTown={targetWorldNode.safeTown}/>{regionLabel(targetWorldNode)}</button>;})}</div></div>}
     </>}

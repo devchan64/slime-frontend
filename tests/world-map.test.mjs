@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 const {outputFiles:compiledWorldOutputs}=await build({entryPoints:['src/client/worldMap.ts'],bundle:true,write:false,format:'esm',platform:'node'});
-const {needsMapKind,findWorldMapRoute,parseWorldMapCatalog}=await import(`data:text/javascript;base64,${Buffer.from(compiledWorldOutputs[0].text).toString('base64')}`);
+const {deliveryRequirementKey,needsMapKind,findWorldMapRoute,parseWorldMapCatalog}=await import(`data:text/javascript;base64,${Buffer.from(compiledWorldOutputs[0].text).toString('base64')}`);
 function createWorldMapFixture(){return {version:1,maps:[{id:'field',name:'필드',nameTranslations:{ko:'필드',en:'Field'},safeTown:false,column:0,row:0,connections:[{target:'town',direction:'north'}]},{id:'town',name:'마을',nameTranslations:{ko:'마을',en:'Town'},safeTown:true,column:0,row:-1,connections:[{target:'field',direction:'south'}]}]};}
 test('전체 맵 배치와 마을 유형을 보존한다',()=>{const currentWorldFixture=createWorldMapFixture();assert.deepEqual(parseWorldMapCatalog(currentWorldFixture),currentWorldFixture.maps);});
 test('누락 대상, 중복 위치, 충돌 방향, 알 수 없는 필드를 거부한다',()=>{
@@ -77,4 +77,14 @@ test('도시와 야외의 지명이 겹치는 언어에서만 목적지 유형�
   assert.equal(needsMapKind(maps, field, 'ko'), true);
   assert.equal(needsMapKind(maps, town, 'en'), false);
   assert.equal(needsMapKind([town], town, 'ko'), false);
+});
+
+test('의뢰장에서 지정한 전달 도시에서만 납품 시민권을 안내한다',()=>{
+  const [field,town]=createWorldMapFixture().maps;
+  const world = {mapId:null,revision:0};
+  assert.equal(deliveryRequirementKey(town,town.id,undefined),'app.worldMapDeliveryRequirement');
+  assert.equal(deliveryRequirementKey(town,town.id,world),'app.worldMapOpenDeliveryRequirement');
+  assert.equal(deliveryRequirementKey(town,undefined,world),null);
+  assert.equal(deliveryRequirementKey(town,'other',undefined),null);
+  assert.equal(deliveryRequirementKey(field,field.id,world),null);
 });
