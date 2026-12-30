@@ -5,6 +5,7 @@ import {t} from '../../i18n';
 import {drawWaypointMarker} from './waypoint';
 import {drawCityBuildingSprite as drawBuilding, type CityBuildingRegion} from '@slime/engine/town';
 import {RESIDENTIAL_FACILITY_KIND} from './terrainContract';
+import {cityBuildingProjection} from './cityBuildingPlacement';
 
 export {resolveCityBuildingFrontDepth, type CityBuildingRegion} from '@slime/engine/town';
 
@@ -16,7 +17,8 @@ export function drawCityBuildingSprite(currentMapScene:Phaser.Scene,currentCityB
  const sprite = currentCityBuilding.sprite;
  const textureKey = buildingDisplayTexture(currentMapScene.textures, sprite.textureKey);
  const displayBuilding = {...currentCityBuilding, sprite: {...sprite, textureKey}};
- const region = drawBuilding(Phaser, currentMapScene, displayBuilding, projectTerrainPosition,
+ const projectBuildingPosition = cityBuildingProjection(currentCityBuilding, currentMapRotation, projectTerrainPosition);
+ const region = drawBuilding(Phaser, currentMapScene, displayBuilding, projectBuildingPosition,
    calculateTerrainDepth, currentAmbientSurface, currentMapRotation,
    facility === RESIDENTIAL_FACILITY_KIND ? undefined : point =>
      drawWaypointMarker(currentMapScene, t(`city.${facility}`), point.x, point.y, 'building').setDepth(currentAnnotationDepth));
