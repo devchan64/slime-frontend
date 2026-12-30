@@ -35,6 +35,7 @@ import {ParcelArrivalNotice} from './ParcelArrivalNotice';
 import {CostumeInventoryPanel} from './CostumeInventoryPanel';
 import {channelListingContext} from '../client/channel-contract.mjs';
 import {ChannelPanel} from './ChannelPanel';
+import {WorldSeasonNotice} from './WorldSeasonNotice';
 import {WorldMapPanel} from './WorldMapPanel';
 import {MainEventJournal} from './MainEventJournal';
 import {PlayerSaveSlots} from './PlayerSaveSlots';
@@ -1265,6 +1266,8 @@ export function App() {
                     ? t('app.battleHeading',{name:indoorBattleName ? t(indoorBattleName) : battle.field.name || t('app.battlefield'),round:battle.round})
                     : localizedMapName(state.map.name, state.map.nameTranslations, locale)}
                 </h2>
+                {state.me.openWorldOnly && <WorldSeasonNotice season={state.me.worldSeason}
+                  now={(clock + serverOffset.current) / 1000} locale={locale} t={t}/>}
                 {!battle && state.channel && <small class="current-channel-address">{t('channels.current',{address:state.channel.address})}</small>}
               </div>
             {!battle && fieldPlayback ? <nav class="story-playback-controls" aria-label={t('journal.fieldDirection')}>

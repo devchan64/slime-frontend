@@ -77,3 +77,22 @@ test('기간 의뢰는 개방된 오픈월드에 입장한 캐릭터에게만 �
   assert.equal(canUseTimedEvents({playMode:'WORLD_STORY', worldSeries:{serviceStatus:'PREPARING'}}), false);
   assert.equal(canUseTimedEvents({playMode:'WORLD_STORY', worldSeries}), true);
 });
+
+test('시즌 일정과 종료 안내는 한국 시간 및 서버의 24시간 경계를 따른다',async()=>{
+  const {outputFiles}=await build({entryPoints:['src/ui/WorldSeasonNotice.tsx'],bundle:true,write:false,
+    format:'esm',platform:'node',jsx:'automatic',jsxImportSource:'preact'});
+  const {WorldSeasonNotice}=await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
+  const day=86400;
+  const season={startsAt:Date.parse('2026-01-04T15:00:00Z')/1000,policyVersion:1};
+  season.endsAt=season.startsAt+112*day;
+  const path='src/i18n/locales/ko/player.yaml';
+  const messages=parsePack(readFileSync(path,'utf8'),path);
+  const t=(key,values={})=>formatMessage(messages[key.slice('player.'.length)],values);
+  const notice=left=>text(WorldSeasonNotice({season,now:season.endsAt-left,locale:'ko',t}));
+  assert.match(notice(15*day),/한국 시간/);
+  assert.match(notice(14*day),/2주/);
+  assert.match(notice(7*day),/1주/);
+  assert.match(notice(day),/24시간/);
+  assert.match(notice(day-1),/랜덤 의뢰 수령이 마감/);
+  assert.match(notice(0),/시즌이 종료/);
+});

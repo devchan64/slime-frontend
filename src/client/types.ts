@@ -220,6 +220,7 @@ export type State = {
     cpSeasonal: number;
     achievementSeasonId?: string;
     openWorldOnly?: boolean;
+    worldSeason?: {startsAt:number; endsAt:number; policyVersion:number};
     worldDestination?: {mapId:string|null; revision:number};
     playMode?: 'SEASON' | 'WORLD_STORY';
     worldSeries?: {

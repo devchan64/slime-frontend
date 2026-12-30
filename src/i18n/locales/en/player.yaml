@@ -115,3 +115,9 @@ storyError: Character selection failed. Leave your party and finish combat befor
 
 traceStart: "Start in Waterknot with Physical Activity Lv. 1. Your nickname and progress are separate from Garam’s story."
 actionToolRequirement: "Equip a usable {name} in any accessory slot."
+seasonPeriod: "Season {start} – {end} (KST)"
+seasonFortnight: "The season ends within two weeks."
+seasonWeek: "The season ends within one week."
+seasonDayBoundary: "The season ends in 24 hours. Battles still in progress will finish automatically."
+seasonLastDay: "Random quests are closed to new sign-ups. Battles still in progress at season end will finish automatically."
+seasonClosed: "The season has ended. New actions are closed."
