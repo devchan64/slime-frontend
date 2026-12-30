@@ -258,7 +258,7 @@ spectatorHealthDEFEATED: "전투불능"
 spectatorResultTIMEOUT: "시간 종료"
 spectatorRendering: 실시간 전투필드 보기
 spectatorActionEffects: 전투 액션 연출
-openBattleReport: "전투 리포트 보기"
+openBattleReport: "자동 복귀 멈추고 리포트 보기"
 finalHitSummary: "{actor} → {target} · 피해 {damage}"
 
 requestedCell: "요청 위치 ({column}, {row})"

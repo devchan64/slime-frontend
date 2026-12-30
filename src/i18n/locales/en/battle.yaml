@@ -258,7 +258,7 @@ spectatorHealthDEFEATED: "Defeated"
 spectatorResultTIMEOUT: "Time expired"
 spectatorRendering: Show live battlefield
 spectatorActionEffects: Battle action effects
-openBattleReport: "View battle report"
+openBattleReport: "Pause auto-return and view report"
 finalHitSummary: "{actor} → {target} · {damage} damage"
 
 requestedCell: "Requested tile ({column}, {row})"
