@@ -1062,6 +1062,12 @@ test('두 조사 결과를 원장 순서로 비교한 뒤 서버가 허용한 �
   assert.equal(goalLine(singleSummary),null);
   assert.equal(findStoryNode(singleSummary,node=>node.type==='li').props.children,'종이 조사 · 확인 완료');
   assert.ok(findActionButton(singleSummary,'두 단서 비교'));
+  const ledge={sceneId:'CS-GARAM-SC0212',stepId:'ledge',targets:[{id:'ledge',label:'인수 공간 조사'}],
+    objective:'인수 공간 조사',finishLabel:'확인 완료',action:'FINISH_INSPECTION'};
+  const ledgeSummary=renderInspectionPage({...ledge,findings:{ledge:'인수 공간 조사 · 확인 완료'}});
+  assert.equal(findStoryNode(ledgeSummary,node=>node.type==='li').props.children,'journal.cartFootingFinding');
+  const reported=renderInspectionPage({...ledge,findings:{ledge:'인수 공간 조사 결과 원문'}});
+  assert.equal(findStoryNode(reported,node=>node.type==='li').props.children,'인수 공간 조사 결과 원문');
   const firstPath=renderInspectionPage({findings:{paper:'종이 조사 · 확인 완료'},finishLabel:'확인 완료'});
   assert.equal(findStoryNode(firstPath,node=>node.type==='li').props.children,'종이 조사');
   assert.ok(findActionButton(firstPath,'자국 조사'));

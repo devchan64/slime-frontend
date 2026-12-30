@@ -70,11 +70,14 @@ const SIGNAL_SCENE = 'CS-GARAM-SC0168';
 const SIGNAL_POST_STEP = 'post';
 // 다른 장면에서 같은 단계 ID가 물품 반환이나 조사에 쓰이므로 이동 전용 단계만 지정한다.
 const OLD_ROUTE_SCENE = 'CS-GARAM-SC0204';
+const SAMPLE_CART_SCENE = 'CS-GARAM-SC0212';
+const CART_LEDGE_STEP = 'ledge';
+const CART_LEDGE_TARGET = 'ledge';
 const ROAD_STEP = 'road';
 const ROAD_DESTINATIONS = new Map<string, string>([
   [OLD_ROUTE_SCENE, 'journal.oldRouteObservation'],
   ['CS-GARAM-SC0209', 'journal.sharedRouteCheckpoint'],
-  ['CS-GARAM-SC0212', 'journal.sampleCartLedge'],
+  [SAMPLE_CART_SCENE, 'journal.sampleCartLedge'],
   ['CS-GARAM-SC0213', 'journal.sampleCartEntrance'],
 ] as const);
 const CUSTODIAN_MEETINGS = new Set(['goReed', 'goWheel']);
@@ -183,6 +186,10 @@ export function CharacterStoryStepPanel({onReadLine, commandPending=false, count
       const result = currentInspectionFindings[id];
       const finding = inspecting && label && step.finishLabel && result === `${label} · ${step.finishLabel}`
         ? label : result;
+      // 짐틀 조사에 별도 관찰문이 없을 때만 운송인이 앞서 설명한 제약을 보여 준다.
+      if (showInspectionSummary && step.sceneId === SAMPLE_CART_SCENE &&
+          step.stepId === CART_LEDGE_STEP && id === CART_LEDGE_TARGET && finding === label)
+        return <li key={id}>{t('journal.cartFootingFinding')}</li>;
       const includesLabel = label && (finding === label || finding.startsWith(label + ' '));
       return <li key={id}>{label && !includesLabel
         ? <><strong class="story-finding-label">{label}</strong> {finding}</>
