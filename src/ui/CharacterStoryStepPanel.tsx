@@ -194,6 +194,8 @@ const INSPECTION_SUMMARIES = [
   {scene:'CS-GARAM-SC0401', step:'watch', target:'watch', message:'journal.rescuePathPebbles', resumeStory:true},
   {scene:'CS-GARAM-SC0402', step:'look', target:'look', message:'journal.centralLinkGap', resumeStory:true},
   {scene:'CS-GARAM-SC0402', step:'center', target:'center', message:'journal.stablePathToCenter', resumeStory:true},
+  {scene:'CS-GARAM-SC0403', step:'back', target:'back', message:'journal.brightStoneRetreat', resumeStory:true},
+  {scene:'CS-GARAM-SC0403', step:'check', target:'check', message:'journal.sharedReturnRoute', resumeStory:true},
   {scene:'CS-GARAM-SC0349', step:'check', target:'check', message:'journal.workRosterFinding', resumeStory:true},
   {scene:'CS-GARAM-SC0350', step:'floor', target:'floor', message:'journal.sharedStairFinding', resumeStory:true},
   {scene:'CS-GARAM-SC0348', step:'compare', target:'compare', message:'journal.attendanceConsentFinding', resumeStory:true},
