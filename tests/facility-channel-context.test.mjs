@@ -9,9 +9,32 @@ function findFacilityButton(currentTreeNode){
 for(const currentPanelName of ['CitizenshipPricePanel','GuildRecruitmentPanel','PartyFormationPanel']){
  const currentBuildResult=await build({entryPoints:['src/ui/'+currentPanelName+'.tsx'],bundle:true,write:false,format:'esm',platform:'node',jsx:'automatic',jsxImportSource:'preact',plugins:[{name:'facility-context-hooks',setup(currentBuildContext){
   currentBuildContext.onResolve({filter:/^preact\/hooks$|^\.\.\/i18n$/},currentImportValue=>({path:currentImportValue.path,namespace:'facility-context-test'}));
-  currentBuildContext.onLoad({filter:/.*/,namespace:'facility-context-test'},currentImportValue=>({loader:'js',contents:currentImportValue.path==='preact/hooks'?`export const useState=value=>[value,()=>{}];export const useRef=value=>({current:value});export const useEffect=callback=>globalThis.facilityContextEffects.push(callback);`:`export const useTranslation=()=>({t:key=>key,locale:'ko'});`}));
+  currentBuildContext.onLoad({filter:/.*/,namespace:'facility-context-test'},currentImportValue=>({loader:'js',contents:currentImportValue.path==='preact/hooks'?`export const useState=value=>[value===null && globalThis.recruitmentPage ? globalThis.recruitmentPage : value,()=>{}];export const useRef=value=>({current:value});export const useEffect=callback=>globalThis.facilityContextEffects.push(callback);`:`export const useTranslation=()=>({t:key=>key,locale:'ko'});`}));
  }}]});
  const currentPanelModule=await import(`data:text/javascript;base64,${Buffer.from(currentBuildResult.outputFiles[0].text).toString('base64')}`);
+ if (currentPanelName === 'GuildRecruitmentPanel') {
+  test('현지 시민권 만료 시 후보 등록만 제한하고 기존 등록 해제는 허용한다', () => {
+   const previous = globalThis.facilityContextEffects;
+   globalThis.facilityContextEffects = [];
+   try {
+    for (const [cityId,serverTime,registered,blocked] of [
+     ['city',19,false,false], ['other',19,false,true], ['city',20,false,true], ['city',20,true,false],
+    ]) {
+     const record = {cityId, startsAt:10, expiresAt:20, status:'VALID'};
+     const state = {serverTime, map:{id:'city'}, me:{id:'hero',mode:'FIELD',
+       position:{column:1,row:2}, citizenshipSummary:{records:[record]}}};
+     globalThis.recruitmentPage = {entries:registered ? [{cityId:'city'}] : []};
+     const panel = currentPanelModule.GuildRecruitmentPanel({gameSessionClient:{state},actionsAreDisabled:false});
+     const content = panel.props.children[1];
+     assert.equal(findFacilityButton(content).props.disabled, blocked);
+     assert.equal(JSON.stringify(content).includes('guild.registrationCitizenship'), blocked);
+    }
+   } finally {
+    delete globalThis.recruitmentPage;
+    globalThis.facilityContextEffects = previous;
+   }
+  });
+ }
  if (currentPanelName === 'CitizenshipPricePanel') {
   test('유효한 현지 시민권이 있으면 가격 요청과 중복 발급 버튼을 제공하지 않는다', () => {
    const previous = globalThis.facilityContextEffects;

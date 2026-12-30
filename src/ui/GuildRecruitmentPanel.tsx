@@ -1,3 +1,4 @@
+import {hasLocalCitizenship} from '../client/citizenship-summary-validation.mjs';
 import {GUILD_RECRUITMENT_PATH, guildRegistrationPath} from '../client/guild-recruitment-validation.mjs';
 import {captureFacilitySessionContext, matchesFacilitySessionContext} from '../client/facilitySessionContext';
 import {useEffect,useRef,useState} from 'preact/hooks';
@@ -47,6 +48,11 @@ export function GuildRecruitmentPanel({gameSessionClient,currentFacilityIdentifi
     return runRecruitmentRequest(refreshRecruitmentPage);
   }
 
+  function canRegisterHere() {
+    const state = gameSessionClient.state;
+    return state && hasLocalCitizenship(state.me.citizenshipSummary, state.map.id, state.serverTime);
+  }
+
   function changeRecruitmentStatus() {
     return runRecruitmentRequest(async () => {
       const currentCityIdentifier = initialSessionReference.current.map;
@@ -54,6 +60,8 @@ export function GuildRecruitmentPanel({gameSessionClient,currentFacilityIdentifi
       const requestedRegistrationState = !currentRegistrationPage.entries.some(
         currentRegistrationEntry => currentRegistrationEntry.cityId === currentCityIdentifier,
       );
+      // 시민권 만료 후에도 기존 모집 후보는 철회할 수 있다.
+      if (requestedRegistrationState && !canRegisterHere()) return;
       try {
         const currentChangeResponse = await gameSessionClient.request(guildRegistrationPath(currentFacilityIdentifier), {
           registered: requestedRegistrationState, expectedVersion: currentRegistrationPage.playerVersion,
@@ -80,12 +88,15 @@ export function GuildRecruitmentPanel({gameSessionClient,currentFacilityIdentifi
     initialEmbeddedRequest.current=true;void loadRecruitmentStatus();
   },[embeddedPanelEnabled,actionsAreDisabled]);
   const currentRegistrationEnabled=currentRegistrationPage?.entries.some(currentRegistrationEntry=>currentRegistrationEntry.cityId===initialSessionReference.current.map)??false;
+  const needsCitizenship = !currentRegistrationEnabled && !canRegisterHere();
   return <section class="guild-trade-panel">
     <button class="secondary compact" disabled={actionsAreDisabled||currentRequestPending} onClick={()=>void loadRecruitmentStatus()}>{translateRecruitmentText(embeddedPanelEnabled?'journal.refresh':('guild.registrationStatus'))}</button>
     {currentRegistrationPage&&<div>
       <p>{translateRecruitmentText(currentRegistrationEnabled?'guild.registered':'guild.unregistered')}</p>
-      <p>{translateRecruitmentText('guild.registrationHelp')}</p>
-      <button class="compact" disabled={actionsAreDisabled||currentRequestPending||currentResultUncertain} onClick={()=>void changeRecruitmentStatus()}>{translateRecruitmentText(currentRegistrationEnabled?'guild.unregister':'guild.register')}</button>
+      {needsCitizenship
+        ? <p role="status">{translateRecruitmentText('guild.registrationCitizenship')}</p>
+        : <p>{translateRecruitmentText('guild.registrationHelp')}</p>}
+      <button class="compact" disabled={needsCitizenship||actionsAreDisabled||currentRequestPending||currentResultUncertain} onClick={()=>void changeRecruitmentStatus()}>{translateRecruitmentText(currentRegistrationEnabled?'guild.unregister':'guild.register')}</button>
     </div>}
     {currentResultUncertain&&<p role="status">{translateRecruitmentText('guild.registrationUncertain')}</p>}
     {currentRequestPending&&<p role="status">{translateRecruitmentText('guild.pending')}</p>}
