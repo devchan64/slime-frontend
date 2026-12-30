@@ -16,10 +16,10 @@ import {garamStoryPanel} from './GaramStepPanel';
 import {CharacterStoryStepPanel, renderStoryCompanions} from './CharacterStoryStepPanel';
 import {StoryEventMaze} from './StoryEventMaze';
 import {protagonistName} from '../client/protagonist';
-import {StoryScreenPlayer, storySpeakerLabel} from './StoryScreenPlayer';
+import {DialogueContext, StoryScreenPlayer, storySpeakerLabel} from './StoryScreenPlayer';
 import {useStoryPresentation, type StoryPresentation} from './storyPresentation';
 import {GameOptionSwitch} from './GameOptionSwitch';
-import {useEffect, useRef, useState} from 'preact/hooks';
+import {useEffect, useMemo, useRef, useState} from 'preact/hooks';
 import {WorldUnavailableError} from '../client/response';
 import {noticeText, type Notice} from '../client/notice';
 import type {State} from '../client/types';
@@ -293,6 +293,8 @@ export function StoryProloguePanel({sessionPlayback, sessionDialogue, serverNow,
     ? JSON.stringify([currentPlayerData.id, step.sceneId, step.eventMaze.instance]) : undefined;
   // 서버 기록이 없는 장면은 같은 세션에서 넘긴 대사만 이동·전투 후에도 보관한다. 재시도는 같은 페이지를 덮어쓴다.
   const historyScope = JSON.stringify([currentPlayerData.id,step?.sceneId,locale,showingOpening]);
+  const continuousSpeech = !!(garamDialogue || step?.readingTurns?.length || step?.traceLines?.length);
+  const recentLines = useMemo(() => ({current: []}), [historyScope, continuousSpeech, step?.characterStory]);
   const dialogueLog = useRef<HTMLDivElement>(null);
   const dialogueJumps = useRef<HTMLElement>(null);
   const firstDialogue = useRef<HTMLButtonElement>(null);
@@ -442,10 +444,10 @@ export function StoryProloguePanel({sessionPlayback, sessionDialogue, serverNow,
             {traceMapChange ? t('journal.traceDirections', {place:traceDestination}) : <>{t('journal.storyShowArrival')} · {step.tracePlace}</>}
           </button>
           {step.status===STORY_PLAYBACK_STATUS.completed && <p>{t('journal.completed')}</p>}
-        </> : <FieldStoryReader readingKey={readingKey} step={step} hero={hero}
+        </> : <DialogueContext.Provider value={recentLines}><FieldStoryReader readingKey={readingKey} step={step} hero={hero}
           mapId={currentFieldMap.id} mapName={currentFieldMap.name ?? step.tracePlace ?? hero}
           disabled={sceneActionsDisabled} submit={submitSceneAction}
-          playback={readingPlayback} bookmark={storyReadingBookmark}/>}
+          playback={readingPlayback} bookmark={storyReadingBookmark}/></DialogueContext.Provider>}
         {step.traceReplayTravel && <p>{t('journal.traceReplayTravel')}</p>}
         {step.traceReplayAction && <ConfirmationButton disabled={sceneActionsDisabled}
           label={t('journal.traceReplayStart')} description={t('journal.traceReplayConfirm')}
@@ -547,12 +549,14 @@ export function StoryProloguePanel({sessionPlayback, sessionDialogue, serverNow,
     )}</p>}
     {currentStoryError && <p role="alert">{noticeText(currentStoryError,locale,t)}</p>}
     {!showHeader && pendingRewardSection}
+    <DialogueContext.Provider value={recentLines}>
     <CharacterStoryStepPanel onReadLine={(page,speaker,line)=>{
         if (step.requestId && !recordedLines?.length) sceneLines.set(JSON.stringify([step.requestId,page]),[speaker,line]);
       }} commandPending={storyCommandPending} counter={openingCounter(presentation, step.url)} previousOpening={previousOpening} config={garamStoryPanel} needsRepair={needsRepair} brokenLongsword={brokenLongsword} entryCell={entryCell} readingPlayback={readingPlayback} preparationControls={preparationControls} resting={battleRestActive} key={step.requestId ?? step.status} step={step}
       storyReadingBookmark={storyReadingBookmark} currentPlayerId={currentPlayerData.id} hero={protagonistName(currentPlayerData,locale,t('common.heroName'))}
       disabled={sceneActionsDisabled} needsRecovery={preparingBattle && needsRecovery} failed={!!currentStoryError} submit={submitSceneAction}
       position={currentPlayerData.position} mapId={currentFieldMap.id} resume={resumeFieldMovement}/>
+    </DialogueContext.Provider>
     </> : <>
     {recoveryPanel}
     {currentSceneProgress?.stage !== STORY_PROGRESS_STAGE.play && currentSceneProgress?.illustration && <img key={currentSceneProgress.illustration} src={(import.meta.env.VITE_API_BASE_URL || '') + currentSceneProgress.illustration}

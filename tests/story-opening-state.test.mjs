@@ -16,6 +16,8 @@ const currentModuleBuild=await build({stdin:{contents:"export * from './OpeningI
     export const useRef=value=>playbackHooks.ref?.(value)??({current:value});
     export const useEffect=(effect,deps)=>playbackHooks.effect?.(effect,deps);
     export const useLayoutEffect=useEffect;
+    export const useContext=()=>null;
+    export const useMemo=make=>make();
   `:`export const useTranslation=()=>({t:(key,values)=>values?.requiredHp ? [key,values.requiredHp,values.remainingHp].join('/') : key==='journal.inspectionProgress' ? [key,values.completed,values.remaining].join('/') : key,locale:'ko'});`}));
 }}]});
 const {openingCounter,OpeningImage,useStoryPresentation,StoryProloguePanel,requiresStoryAction,lockStoryDrawer,storyDefeatId,WorldDrawer,renderJournalRecords,renderStoryRecords,StoryScreenPlayer,storySpeakerLabel,playbackHooks}=await import(`data:text/javascript;base64,${Buffer.from(currentModuleBuild.outputFiles[0].text).toString('base64')}`);

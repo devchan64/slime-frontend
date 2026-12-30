@@ -3,8 +3,11 @@ import {ReadingPlayback, readingDelayMs, readingFrame} from '@slime/engine/story
 import {displaySpeakerPortrait} from './speakerPortrait';
 import type {ComponentChildren} from 'preact';
 import {recentStoryLines, type ReadLine} from "../client/recentStoryLines";
-import {useLayoutEffect, useEffect, useRef, useState} from 'preact/hooks';
+import {createContext} from "preact";
+import {useContext, useLayoutEffect, useEffect, useRef, useState} from 'preact/hooks';
 import {useTranslation} from '../i18n';
+// 요청마다 교체되는 대사 패널은 같은 대화 구간의 마지막 발화만 공유한다.
+export const DialogueContext = createContext<{current: ReadLine[]} | null>(null);
 const STORY_IMAGE_MODE = {
   normal: 'normal',
   hidden: 'hidden',
@@ -241,7 +244,8 @@ export function StoryScreenPlayer({
   const lastAutomaticTurn = useRef('');
   const currentTurnKey = JSON.stringify([currentStoryScreen.sceneId,currentStoryScreen.beatIndex,
     page,!!turn,currentStoryScreen.speaker,currentStoryScreen.line]);
-  const history = useRef<ReadLine[]>([]);
+  const localLines = useRef<ReadLine[]>([]);
+  const history = useContext(DialogueContext) ?? localLines;
   const previousLines = useRef<HTMLDivElement>(null);
   const visibleLines = recentStoryLines(history.current, currentStoryScreen.line && !orderedChoiceKeys.length
     ? {sceneId: screen.sceneId, key: currentTurnKey, speaker: currentStoryScreen.speaker, line: currentStoryScreen.line}

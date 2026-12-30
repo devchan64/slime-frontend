@@ -35,7 +35,7 @@ test('가람과 필드 대본은 같은 화면 구조와 재생기를 사용한�
   assert.equal(panel.split('class="story-scene garam-reader"').length-1,1);
   assert.equal(panel.split('class="garam-content"').length-1,1);
   assert.doesNotMatch(panel,/scripted\?|class="story-scene"/);
-  assert.match(panel,/step\.traceTravel \? <>[\s\S]*?resumeFieldMovement[\s\S]*?<\/> : <FieldStoryReader/);
+  assert.match(panel,/step\.traceTravel \? <>[\s\S]*?resumeFieldMovement[\s\S]*?<\/> : <DialogueContext\.Provider[^>]*><FieldStoryReader/);
   assert.match(field,/return <StoryScreenPlayer/);
   assert.doesNotMatch(panel+field,/field-script|field-reader/);
 });
