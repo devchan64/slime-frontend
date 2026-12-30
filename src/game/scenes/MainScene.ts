@@ -46,9 +46,8 @@ import {guardApproach} from '../terrain/guardApproach';
 import {projectGuardDisplayCenter} from '@slime/engine/field/guard-placement';
 import {drawTownMaterialEdges} from '../../../packages/field-renderer/field-renderer.mjs';
 import {drawGardenTile,drawCourtyardBend} from '../terrain/cityDecorations';
-import {drawReefWash,coastalScenery,reefCenters,SALTFORD_BLEND_WIDTH,gardenHouseDisplay,gardenDecorationDisplay,drawCityDetails,waterSurface} from '../terrain/cityDetails';
-import {fieldTransition} from '../terrain/fieldTransitions';
-import {TERRAIN_SOURCE_PREFIX,resolveCityTileTextures,resolveFieldTileTextures} from '../terrain/fieldTileRendering';
+import {drawReefWash,coastalScenery,reefCenters,gardenHouseDisplay,gardenDecorationDisplay,drawCityDetails} from '../terrain/cityDetails';
+import {createTownWaterBlend,resolveCityTileTextures,resolveFieldTileTextures} from '../terrain/fieldTileRendering';
 import {isHealthDepleted} from '../../client/health-state.mjs';
 import {bindMapGestureCancellation} from '@slime/engine/camera/mapGestureCancellation';
 import {updateMapPointerGesture,type MapPointerGesture} from '@slime/engine/camera/mapPointerGesture';
@@ -2147,7 +2146,7 @@ export class MainScene extends Phaser.Scene {
     const groundOptions={...resolveMapRenderOptions(groundSurface),rotation:this.rotation,depthOrigin:this.viewPosition({column:0,row:0})};
     const flatTown = !field && s.map.safeTown && !s.map.elevations?.some(row=>row.some(height=>height>0));
     const reefs=field ? [] : reefCenters(s.map,currentBillboardRecords);
-    const waterMap = !field && s.map.safeTown && waterSurface(s.map);
+    const blendTownWater = !field && s.map.safeTown ? createTownWaterBlend(this, s.map, this.rotation) : undefined;
     const roadEdges = field && battleRoadEdges(field, cell => this.viewPosition(cell));
     this.terrainCache=new TerrainWindowCache((viewColumn,viewRow)=>{
       const objects:Phaser.GameObjects.GameObject[]=[];
@@ -2213,9 +2212,7 @@ export class MainScene extends Phaser.Scene {
           return objects;
         }
       }
-      const blend=waterMap && isWaterTerrainKind(kind) && fieldTransition(this,waterMap,cell,this.rotation,
-        (_,material)=>TERRAIN_SOURCE_PREFIX+resolveMapGroundFrame(material,s.map.id),
-        s.map.id===TERRAIN_MAP_ID.saltford ? SALTFORD_BLEND_WIDTH : undefined);
+      const blend = blendTownWater?.(cell, kind);
       if(!field && s.map.safeTown){
         const detail=drawCityDetails(this,s.map,cell,kind,p,this.currentTileDimensions,
           this.rotation,resolveCityGroundDepth(depth,s.map)+TERRAIN_DEPTH.surface,reefs);

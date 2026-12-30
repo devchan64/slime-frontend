@@ -1,3 +1,5 @@
+import {waterSurface,SALTFORD_BLEND_WIDTH} from './cityDetails';
+import {isWaterTerrainKind,TERRAIN_MAP_ID} from './terrainContract';
 import {fieldTransition} from './fieldTransitions';
 import type {SurfaceRecord} from '../../../packages/field-surface/field-surface.mjs';
 import {composeGroundDecalTexture,type GroundDecalRecord} from './groundDecals';
@@ -98,6 +100,19 @@ export function resolveFieldTileTextures(currentGameScene:Phaser.Scene,currentTe
   tread:RAMP_TREAD_TEXTURE,
   underlay:currentTerrainName===BOULDER_TERRAIN?GRASS_UNDERLAY:undefined,
  };
+}
+
+/** 지도별 물 재질을 한 번 준비하고, 수심 경계가 없는 칸은 기존 타일을 유지한다. */
+export function createTownWaterBlend(scene: Phaser.Scene, map: SurfaceRecord, rotation: number) {
+  const surface = waterSurface(map);
+  const mapId = map.id;
+  if (!surface || !mapId) return;
+  const width = map.id === TERRAIN_MAP_ID.saltford ? SALTFORD_BLEND_WIDTH : undefined;
+  return (cell: Position, kind: string) => {
+    if (!isWaterTerrainKind(kind)) return;
+    return fieldTransition(scene, surface, cell, rotation,
+      (_, material) => TERRAIN_SOURCE_PREFIX + resolveMapGroundFrame(material, mapId), width);
+  };
 }
 
 export function resolveCityTileTextures(currentGameScene:Phaser.Scene,currentTerrainName:string,currentMapIdentifier:string,currentConnectionMask:number){

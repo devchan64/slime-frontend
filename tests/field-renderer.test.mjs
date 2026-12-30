@@ -193,7 +193,7 @@ test('같은 지형 코드는 모든 필드에서 같은 재질을 선택한다'
  currentBuildContext.onLoad({filter:/field-material-frames\.yaml$/},async currentModuleArguments=>({contents:buildMaterialFrameModule(await readFile(currentModuleArguments.path,'utf8')),loader:'js'}));
  currentBuildContext.onLoad({filter:/\.asset-list\.yaml$/},async currentModuleArguments=>({contents:buildAssetListModule(await readFile(currentModuleArguments.path,'utf8'),resolve('../slime-assets')),loader:'js'}));
  }}]});
- const {resolveFieldTileTextures,resolveBrineGravelSheetTexture}=await import('data:text/javascript;base64,'+Buffer.from(outputFiles[0].text).toString('base64'));
+ const {createTownWaterBlend,resolveFieldTileTextures,resolveBrineGravelSheetTexture}=await import('data:text/javascript;base64,'+Buffer.from(outputFiles[0].text).toString('base64'));
  const currentSheetDrawCalls=[],currentSheetCache=new Map();
  const currentSheetScene={textures:{exists:key=>currentSheetCache.has(key),get:()=>({getSourceImage:()=>({width:512,height:512})}),createCanvas:(key,width,height)=>{assert.equal(width,128);assert.equal(height,128);const texture={context:{drawImage:(...args)=>currentSheetDrawCalls.push(args)},refresh:()=>{}};currentSheetCache.set(key,texture);return texture;}}};
  for(let row=0;row<4;row++)for(let column=0;column<4;column++){const key=resolveBrineGravelSheetTexture(currentSheetScene,'brine-bank-gravel-sheet-a-v1',{column,row});assert.equal(key,`brine-bank-gravel-sheet-a-v1-cell-${column}-${row}`);assert.deepEqual(currentSheetDrawCalls.at(-1).slice(1,5),[column*128,row*128,128,128]);}
@@ -280,6 +280,14 @@ test('같은 지형 코드는 모든 필드에서 같은 재질을 선택한다'
  assert.ok(alpha[0]>210 && alpha.at(-1)>210);
  assert.ok(alpha[127]<128 && alpha[127*128]<128);
  assert.ok(alpha.every((value,index)=>index%129!==0 || value>245));
+ for (const id of ['saltford','waterknot']) {
+  const blend = createTownWaterBlend(uncached,{...channel,id},0);
+  assert.equal(blend(center,'grass'),undefined);
+  layers.length=0;
+  assert.ok(blend(center,'deep-water').ground);
+  assert.deepEqual(layers.map(layer=>layer[1]),['terrain-source-deep-water',id==='saltford'?'terrain-source-salt-flat-calm-brine-v1':'terrain-source-water']);
+ }
+ assert.equal(createTownWaterBlend(uncached,{...channel,id:'potpass'},0),undefined);
  const lakeOverrides=channel.terrainRows.flatMap((line,row)=>[...line].map((code,column)=>({position:{column,row},textureKey:code==='q'?'lake-deep':'lake-calm'})));
  layers.length=0;
  const lake=resolveFieldTileTextures(uncached,'deep-water',center,'lake',0,()=> 'water',lakeOverrides,[],undefined,[],channel);
