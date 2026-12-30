@@ -42,7 +42,12 @@ export const CLEAR_CART_ROUTE = {
   scene:CART_TRACKS.scene, step:'move', message:'journal.checkCartRoute',
 } as const;
 export const REAR_FLAG_SCENE = 'CS-GARAM-SC0323';
+const DETENTION_SCENE = 'CS-GARAM-SC0328';
+export const ESCORT_TO_ROCK = {
+  scene:DETENTION_SCENE, step:'open', message:'journal.escortToRock',
+} as const;
 const ROUTE_ACTIONS = [
+  ESCORT_TO_ROCK,
   CLEAR_CART_ROUTE,
   {scene:REAR_FLAG_SCENE, step:'visitDesk', message:'journal.confirmLastArrival'},
 ] as const;
@@ -56,6 +61,8 @@ export const FIELD_INSPECTIONS = [
   {scene:APPROACH_MAP_SCENE, step:'compare', target:'compare',
     prompt:'journal.compareApproachRecords', message:'journal.approachRecordFinding', resumeStory:true},
   DOOR_ROUTE_INSPECTION,
+  {scene:DETENTION_SCENE, step:'match', target:'match',
+    prompt:'journal.matchTrialRoute', message:'journal.trialRouteFinding', resumeStory:true},
 ] as const;
 export const ROOT_CORRIDOR_SCENE = 'CS-GARAM-SC0308';
 export const SLOPE_SCENE = 'CS-GARAM-SC0307';

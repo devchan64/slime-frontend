@@ -773,7 +773,7 @@ test('공개 가람편의 현재 화면은 대사, 인물, 장면 삽화와 선�
   for(const extra of [{label:'고정점을 분리한다',readingTurns},{label:'장치 확인'}]){
     assert.match(JSON.stringify(render({...interaction,...extra}).props.children),/고정점을 분리한다/);
   }
-  for(const [sceneId,key] of [['CS-GARAM-SC0298','journal.inspectExitRoute'],['CS-GARAM-SC0307','journal.agreeReturnPoint'],['CS-GARAM-SC0311','journal.checkCartRoute'],['CS-GARAM-SC0326','journal.checkDoorRoute'],['CS-GARAM-SC0327','journal.keepPartyInSight']]){
+  for(const [sceneId,key] of [['CS-GARAM-SC0298','journal.inspectExitRoute'],['CS-GARAM-SC0307','journal.agreeReturnPoint'],['CS-GARAM-SC0311','journal.checkCartRoute'],['CS-GARAM-SC0326','journal.checkDoorRoute'],['CS-GARAM-SC0327','journal.keepPartyInSight'],['CS-GARAM-SC0328','journal.escortToRock']]){
     const closing=render({...interaction,sceneId,op:'complete'});
     assert.equal(findStoryNode(closing,node=>node.type==='dd').props.children,key);
   }
@@ -1137,6 +1137,8 @@ test('두 조사 결과를 원장 순서로 비교한 뒤 서버가 허용한 �
     const page=renderInspectionPage({sceneId:'CS-GARAM-SC0326',stepId,targets:[{id:stepId,label:'조사'}]});
     assert.ok(findActionButton(page,prompt));
   }
+  const trialRoute=renderInspectionPage({sceneId:'CS-GARAM-SC0328',stepId:'match',targets:[{id:'match',label:'조사'}]});
+  assert.ok(findActionButton(trialRoute,'journal.matchTrialRoute'));
   const footholds = renderInspectionPage({sceneId:'CS-GARAM-SC0309',stepId:'rock',
     objective:'암반 조사',targets:[{id:'rock',label:'암반 조사'}]});
   assert.ok(findActionButton(footholds,'journal.inspectRockFootholds'));
@@ -1224,6 +1226,7 @@ test('두 조사 결과를 원장 순서로 비교한 뒤 서버가 허용한 �
     ['CS-GARAM-SC0323','check','journal.rearFlagSignal',true],
     ['CS-GARAM-SC0326','compare','journal.approachRecordFinding',true],
     ['CS-GARAM-SC0326','door','journal.doorRouteFinding',true],
+    ['CS-GARAM-SC0328','match','journal.trialRouteFinding',true],
     ['CS-GARAM-SC0324','test','journal.stretcherTurn',true],
     ['CS-GARAM-SC0319','compare','journal.deviceDirectionFinding',true],
     ['CS-GARAM-SC0314','base','journal.lookoutReferenceRock'],
@@ -1403,6 +1406,7 @@ test('경로 도착 후 이동 목표는 본문에 남고 확인 버튼은 기�
     ['CS-GARAM-SC0306','rightFirst','journal.locateRightRock'],
     ['CS-GARAM-SC0306','rightLast','journal.locateRightRock'],
     ['CS-GARAM-SC0311','move','journal.checkCartRoute'],
+    ['CS-GARAM-SC0328','open','journal.escortToRock'],
     ['CS-GARAM-SC0327','go','journal.keepPartyInSight'],
     ['CS-GARAM-SC0323','visitDesk','journal.confirmLastArrival'],
     ['CS-GARAM-SC0312','receive','journal.receiveWitnessTimes'],
