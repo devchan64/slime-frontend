@@ -1141,6 +1141,18 @@ test('두 조사 결과를 원장 순서로 비교한 뒤 서버가 허용한 �
     const summary=renderInspectionPage({...comparison,findings:{compare:result}});
     assert.equal(findStoryNode(summary,node=>node.type==='li').props.children,expected);
   }
+  for (const [sceneId,stepId,message] of [
+    ['CS-GARAM-SC0253','work','journal.repairQueueFinding'],
+    ['CS-GARAM-SC0254','trace','journal.grassTracksFinding'],
+    ['CS-GARAM-SC0254','water','journal.blockedDrainFinding'],
+    ['CS-GARAM-SC0255','level','journal.deepToeFinding'],
+  ]) {
+    const inspection={...comparison,sceneId,stepId,targets:[{id:stepId,label:'조사'}],objective:'조사'};
+    for (const [result,expected] of [['조사 · 확인 완료',message],['조사 원문','조사 원문']]) {
+      const page=renderInspectionPage({...inspection,findings:{[stepId]:result}});
+      assert.equal(findStoryNode(page,node=>node.type==='li').props.children,expected);
+    }
+  }
   const firstPath=renderInspectionPage({findings:{paper:'종이 조사 · 확인 완료'},finishLabel:'확인 완료'});
   assert.equal(findStoryNode(firstPath,node=>node.type==='li').props.children,'종이 조사');
   assert.ok(findActionButton(firstPath,'자국 조사'));

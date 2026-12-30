@@ -74,11 +74,16 @@ const SIGNAL_POST_STEP = 'post';
 const OLD_ROUTE_SCENE = 'CS-GARAM-SC0204';
 const SAMPLE_CART_SCENE = 'CS-GARAM-SC0212';
 // 조사 결과에 행동명만 돌아온 경우에 한해 완료 문구를 표시한다.
-const INSPECTION_SUMMARIES = new Map([
-  [SAMPLE_CART_SCENE, {step: 'ledge', target: 'ledge', message: 'journal.cartFootingFinding'}],
-  ['CS-GARAM-SC0224', {step: 'handle', target: 'handle', message: 'journal.loadingDoorInspected'}],
-  ['CS-GARAM-SC0225', {step: 'compare', target: 'compare', message: 'journal.handleComparisonFinding'}],
-]);
+const INSPECTION_SUMMARIES = [
+  {scene: SAMPLE_CART_SCENE, step: 'ledge', target: 'ledge', message: 'journal.cartFootingFinding'},
+  {scene: 'CS-GARAM-SC0224', step: 'handle', target: 'handle', message: 'journal.loadingDoorInspected'},
+  {scene: 'CS-GARAM-SC0225', step: 'compare', target: 'compare', message: 'journal.handleComparisonFinding'},
+
+  {scene: 'CS-GARAM-SC0253', step: 'work', target: 'work', message: 'journal.repairQueueFinding'},
+  {scene: 'CS-GARAM-SC0254', step: 'trace', target: 'trace', message: 'journal.grassTracksFinding'},
+  {scene: 'CS-GARAM-SC0254', step: 'water', target: 'water', message: 'journal.blockedDrainFinding'},
+  {scene: 'CS-GARAM-SC0255', step: 'level', target: 'level', message: 'journal.deepToeFinding'},
+] as const;
 const ROAD_STEP = 'road';
 const ROAD_DESTINATIONS = new Map<string, string>([
   [OLD_ROUTE_SCENE, 'journal.oldRouteObservation'],
@@ -213,15 +218,14 @@ export function CharacterStoryStepPanel({onReadLine, commandPending=false, count
     : showInspectionProgress
       ? t('journal.inspectionProgress', {completed:orderedFindingIds.length, remaining})
       : undefined;
-  const summary = step.sceneId ? INSPECTION_SUMMARIES.get(step.sceneId) : undefined;
+  const summary = INSPECTION_SUMMARIES.find(entry => entry.scene === step.sceneId && entry.step === step.stepId);
   const findingRows = orderedFindingIds.map(id => {
     const label = step.targets?.find(target => target.id === id)?.label;
     const result = currentInspectionFindings[id];
     // 일부 장면은 관찰문 대신 행동명과 완료 버튼 문구만 돌려준다.
     const labelOnly = !!label && (result === label ||
       (inspecting && !!step.finishLabel && result === `${label} · ${step.finishLabel}`));
-    const useSummary = labelOnly && showInspectionSummary && summary &&
-      step.stepId === summary.step && id === summary.target;
+    const useSummary = labelOnly && showInspectionSummary && summary && id === summary.target;
     const finding = useSummary ? t(summary.message) : labelOnly ? label : result;
     return {id, label, finding, labelOnly: labelOnly && !useSummary, useSummary};
   });
