@@ -11,6 +11,7 @@ export const GAME_EFFECT_KEYS = Object.freeze({
 // 야외·마을·전투 및 검수 화면이 같은 지면 설정을 사용한다.
 export const GAME_TERRAIN_RELIEF = Object.freeze({
   smoothSteps: true,
+  stepRiseRatio: .375,
   cliffShadow: .32,
   levelMaterials: Object.freeze(['water','shallow-water','deep-water']),
 });
