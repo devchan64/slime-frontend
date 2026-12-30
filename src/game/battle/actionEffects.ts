@@ -1,5 +1,5 @@
 import type Phaser from 'phaser';
-import {DEFAULT_BATTLE_BACKGROUND, landscapeId, resolveBattleBackgroundId} from './battleBackgroundSelection.mjs';
+import {storyActionBackground, DEFAULT_BATTLE_BACKGROUND, landscapeId, resolveBattleBackgroundId} from './battleBackgroundSelection.mjs';
 
 
 export const BATTLE_BACKGROUND_TEXTURE_KEY='battle-forest-clearing-v1';
@@ -14,6 +14,20 @@ const ACTION_BACKGROUND_SOURCES = import.meta.glob<string>(
   { eager: true, query: '?url', import: 'default' },
 );
 const ACTION_BACKGROUND_IDS=new Set(Object.keys(ACTION_BACKGROUND_SOURCES).map(path=>path.slice(BATTLE_BACKGROUND_DIRECTORY.length,-'-v1.png'.length)));
+
+const STORY_BACKGROUND_SOURCES = import.meta.glob<string>(
+  '../../../../slime-assets/assets/backgrounds/battle/*-main.png',
+  { eager: true, query: '?url', import: 'default' },
+);
+const PNG_EXTENSION = '.png';
+
+// 전용 에셋이 없는 공개 샘플에서는 기존 지역 배경을 사용한다.
+export function queueStoryBackground(scene: Phaser.Scene, sceneId: string | undefined, fieldId: string) {
+  const key = storyActionBackground(sceneId, fieldId);
+  if (!key || scene.textures.exists(key)) return;
+  const url = STORY_BACKGROUND_SOURCES[BATTLE_BACKGROUND_DIRECTORY + key + PNG_EXTENSION];
+  if (url) scene.load.image(key, url);
+}
 
 const TERRAIN_BACKGROUNDS = import.meta.glob<string>(
   '../../../../slime-assets/assets/backgrounds/battlefield/*-v1.png',

@@ -30,3 +30,15 @@ export function depotRoom(sceneId) {
   if (sceneId === DEPOT_CORRIDOR_SCENE) return DEPOT_ROOM_KIND.corridor;
   return null;
 }
+
+const LOWER_CORRIDOR_SCENE = 'CS-GARAM-SC0229';
+const LOWER_CORRIDOR_FIELD = 'broken-quarry-field-7';
+const LOWER_CORRIDOR_TEXTURE = 'quarry-maintenance-corridor-main';
+
+// 같은 장면의 상부 분기와 기존 저장 전투는 지역 배경을 유지한다.
+export function storyActionBackground(sceneId, fieldId) {
+  if (sceneId === LOWER_CORRIDOR_SCENE && fieldId === LOWER_CORRIDOR_FIELD) {
+    return LOWER_CORRIDOR_TEXTURE;
+  }
+  return null;
+}

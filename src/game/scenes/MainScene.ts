@@ -11,7 +11,7 @@ import {GAME_EFFECT_KEYS,GAME_TOWER_TEXTURE} from '../../../packages/field-rende
 import {RENDER_DATA} from '@slime/engine/core';
 import {CAMERA_CONTROL_INSET, placeBattleName, placeFieldName, type Obstacle} from '../battle/namePlacement';
 import {drawActiveTurnRing,loadTacticalAtlas,prepareTacticalAtlas,paintTacticalEffects} from '../battle/tacticalEffects';
-import {DEPOT_ROOM_KIND, depotRoom} from '../battle/battleBackgroundSelection.mjs';
+import {DEPOT_ROOM_KIND, depotRoom, storyActionBackground} from '../battle/battleBackgroundSelection.mjs';
 import {preloadDepot,depotBackdrop,depotTerrain} from '../battle/depot';
 import {reachableBattlePath} from '../../client/battleMovement';
 import {battleCellKey, resolveBattleOverlay} from '../battle/overlaySelection';
@@ -29,7 +29,7 @@ import {BattleSporePlayback} from '../animation/sporePlayback';
 import {MONSTER_HIDE_ASSETS, MONSTER_RELEASE_ASSETS} from '../animation/monsterBattleAssets';
 import {queueBattleActionAssets, updateMonsterActionFrame} from '../animation/monsterAttack';
 import registeredEffectProfiles from '../../../../slime-assets/assets/sprites/effects/catalog.yaml';
-import {BATTLE_BACKGROUND_TEXTURE_KEY, preloadBattleActionEffects, queueBattleBackgrounds} from '../battle/actionEffects';
+import {BATTLE_BACKGROUND_TEXTURE_KEY, preloadBattleActionEffects, queueBattleBackgrounds, queueStoryBackground} from '../battle/actionEffects';
 import {BattleActionPresentation} from '../battle/actionPresentation';
 import {BOARD_ANIMATION_FRAME_RATE} from '../animation/boardAnimation';
 import {findNearestWalkableTile} from '../terrain/nearestWalkableTile';
@@ -1009,7 +1009,10 @@ export class MainScene extends Phaser.Scene {
     this.observeFieldActivity();
     this.observeSceneViewport();
     if (this.state) {
-      if (this.state.battle) queueBattleActionAssets(this, this.state.battle);
+      if (this.state.battle) {
+        queueBattleActionAssets(this, this.state.battle);
+        queueStoryBackground(this, this.state.battle.storySceneId, this.state.battle.field.id);
+      }
       this.battleBackgrounds = queueBattleBackgrounds(this, this.state.map.id);
       this.load.start();
     }
@@ -1278,6 +1281,7 @@ export class MainScene extends Phaser.Scene {
     this.fieldBattleTimeline.synchronizeBattleEvents(s, performance.now());
     if (this.sys.isActive() && s.battle && this.state?.battle?.id !== s.battle.id) {
       queueBattleActionAssets(this, s.battle);
+      queueStoryBackground(this, s.battle.storySceneId, s.battle.field.id);
       this.load.start();
     }
     if (this.sys.isActive() && this.state?.map.id !== s.map.id) {
@@ -1285,7 +1289,10 @@ export class MainScene extends Phaser.Scene {
       this.load.start();
     }
     if(!this.battleActionPresentation)this.battleActionPresentation=new BattleActionPresentation(this, () => {
-      const room = depotRoom(this.state?.battle?.storySceneId);
+      const battle = this.state?.battle;
+      const key = storyActionBackground(battle?.storySceneId, battle?.field.id);
+      if (key && this.textures.exists(key)) return key;
+      const room = depotRoom(battle?.storySceneId);
       return room ? depotBackdrop(room) :
         this.textures.exists(this.battleBackgrounds.action) ? this.battleBackgrounds.action : BATTLE_BACKGROUND_TEXTURE_KEY;
     }, () => this.state?.me.id);
