@@ -54,6 +54,7 @@ processingKindEssence: Elemental essence
 
 materialSelection: Materials by grade
 materialOwned: 'Owned {quantity}'
+missingPreview: 'Missing materials ×{count}. You will pay for the shortfall in P when you sign. Check the quote for the extra cost.'
 materialTotal: 'Selected {selected} / required {required}'
 materialTotalInvalid: Select grade quantities that add up to the required total.
 

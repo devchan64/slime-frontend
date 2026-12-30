@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 const currentCompiledBundle=await build({entryPoints:['src/client/workshop.ts'],bundle:true,write:false,platform:'node',format:'esm'});
-const {workshopQuantityAdjustments,workshopDurabilityChange,workshopQuoteBalance,workshopEmptyNotice,workshopCitizenshipNotice,hasWorkshopUnitTime,parseWorkshopQuote,parseWorkshopContracts,parseWorkshopCatalog}=await import(`data:text/javascript;base64,${Buffer.from(currentCompiledBundle.outputFiles[0].text).toString('base64')}`);
+const {workshopMissingMaterials,workshopQuantityAdjustments,workshopDurabilityChange,workshopQuoteBalance,workshopEmptyNotice,workshopCitizenshipNotice,hasWorkshopUnitTime,parseWorkshopQuote,parseWorkshopContracts,parseWorkshopCatalog}=await import(`data:text/javascript;base64,${Buffer.from(currentCompiledBundle.outputFiles[0].text).toString('base64')}`);
 const currentQuoteFixture={playerVersion:2,quoteToken:'a'.repeat(64),quote:{costP:23,durationSeconds:600,definitionSnapshot:{name:'철 롱소드',englishName:'Iron Longsword'}},materials:[{quantity:4,nameTranslations:{ko:'철광석',en:'Iron ore'}}]};
 const currentContractFixture={playerVersion:2,serverTime:30,nextCursor:null,entries:[{contractId:'11111111-1111-4111-8111-111111111111',kind:'craft',quote:currentQuoteFixture.quote,startedAt:1,readyAt:20,claimedAt:null,status:'READY'}]};
 test('제작·수리 견적과 계약 완료 상태를 검증한다',()=>{
@@ -371,4 +371,14 @@ test('제작 수량 변경 시 다른 재료를 유지하고 한 등급만 조�
   assert.deepEqual(adjust(4),[['reed',6]]);
   assert.deepEqual(adjust(5),[]);
   assert.deepEqual(amounts,{rabbit:2,reed:0});
+});
+
+test('견적 전 부족량은 다른 등급의 잉여분과 상계하지 않고 보유 전용 재료를 제외한다', () => {
+  const wood = {choices:[{materialId:'low',ownedQuantity:0},{materialId:'high',ownedQuantity:4}]};
+  const ore = {choices:[{materialId:'iron',ownedQuantity:1}]};
+  const locked = {source:'inventory_material',choices:[{materialId:'cloth',ownedQuantity:0}]};
+  assert.equal(workshopMissingMaterials([wood],{low:3}),3);
+  assert.equal(workshopMissingMaterials([wood],{high:3}),0);
+  assert.equal(workshopMissingMaterials([wood,ore,locked],{low:2,high:1,iron:3,cloth:1}),4);
+  assert.equal(workshopMissingMaterials([],{}),0);
 });

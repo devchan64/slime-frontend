@@ -6,7 +6,7 @@ import {RefiningContractsPanel} from './RefiningContractsPanel';
 import {useEffect,useRef,useState} from 'preact/hooks';
 import type {Client} from '../client/api';
 import {formatEquipmentItemName, loadRepairCandidates, type EquipmentInstanceEntry} from '../client/equipment';
-import {workshopQuantityAdjustments, workshopDurabilityChange, workshopQuoteBalance, workshopEmptyNotice, workshopCitizenshipNotice, hasWorkshopUnitTime, submitWorkshopCreation, workshopFacilityPath, workshopContractPath,parseWorkshopCatalog,parseWorkshopContracts,parseWorkshopQuote,type WorkshopMaterialSelection,type WorkshopBatchSlot,type WorkshopContractKind,type WorkshopContractPage,type WorkshopQuoteResponse} from '../client/workshop';
+import {workshopMissingMaterials, workshopQuantityAdjustments, workshopDurabilityChange, workshopQuoteBalance, workshopEmptyNotice, workshopCitizenshipNotice, hasWorkshopUnitTime, submitWorkshopCreation, workshopFacilityPath, workshopContractPath,parseWorkshopCatalog,parseWorkshopContracts,parseWorkshopQuote,type WorkshopMaterialSelection,type WorkshopBatchSlot,type WorkshopContractKind,type WorkshopContractPage,type WorkshopQuoteResponse} from '../client/workshop';
 import {noticeText,type Notice} from '../client/notice';
 import {useTranslation} from '../i18n';
 import './workshop.css';
@@ -157,6 +157,8 @@ export function WorkshopPanel({gameSessionClient,currentFacilityIdentifier,actio
     quotedRequestReference.current=null;
   }
   const currentMaterialSelectionValid=currentMaterialSlots.every(currentMaterialSlot=>validateWorkshopMaterialSlot(currentMaterialSlot,currentMaterialQuantities,currentQuantityMultiplier));
+  const missingMaterials = currentMaterialSelectionValid && !currentQuoteResponse
+    ? workshopMissingMaterials(currentMaterialSlots, currentMaterialQuantities) : 0;
   const currentControlsDisabled=actionsAreDisabled||workshopRequestPending||workshopCreationUncertain;
   const seasonTiming = workshopSeasonTiming(gameSessionClient, currentQuoteResponse?.quote.durationSeconds, workshopCreationUncertain);
   const citizenshipNotice = workshopCitizenshipNotice(gameSessionClient.state, workshopCreationUncertain);
@@ -227,6 +229,9 @@ export function WorkshopPanel({gameSessionClient,currentFacilityIdentifier,actio
         </label>)}
         <p>{translateWorkshopText('workshop.materialTotal',{selected:currentBatchSlot.choices.reduce((currentTotalQuantity,currentBatchChoice)=>currentTotalQuantity+(currentBatchQuantities[currentBatchChoice.batchId]??0),0),required:currentBatchSlot.requiredQuantity*currentQuantityMultiplier})}</p>
       </fieldset>)}
+      {missingMaterials > 0 && <p class="is-warning" role="status">
+        {translateWorkshopText('workshop.missingPreview', {count:missingMaterials})}
+      </p>}
       {selectionNotice && <p>{translateWorkshopText(selectionNotice)}</p>}
       <button class="secondary compact" disabled={currentControlsDisabled||!currentBatchSelectionValid||!currentMaterialSelectionValid||!currentTargetIdentifier||(requiresWorkshopQuantity(currentContractKind)&&(!Number.isSafeInteger(currentRequestedQuantity)||currentRequestedQuantity<1||currentRequestedQuantity>1000))} onClick={()=>void requestWorkshopQuote()}>{translateWorkshopText('workshop.quote')}</button>
       {currentQuoteResponse&&<div class="workshop-quote">

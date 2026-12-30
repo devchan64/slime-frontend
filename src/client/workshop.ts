@@ -160,3 +160,16 @@ export function workshopQuantityAdjustments(slot: WorkshopMaterialSelection, amo
     return [{choice, quantity}];
   });
 }
+
+// 유효한 조합에서 등급별 부족분만 더한다. 실제 추가 금액은 서버 견적에서 확인한다.
+export function workshopMissingMaterials(slots: WorkshopMaterialSelection[], amounts: Record<string, number>) {
+  let missing = 0;
+  for (const slot of slots) {
+    if (slot.source === INVENTORY_MATERIAL_SOURCE) continue;
+    for (const choice of slot.choices) {
+      const selected = amounts[choice.materialId] ?? 0;
+      missing += Math.max(0, selected - choice.ownedQuantity);
+    }
+  }
+  return missing;
+}
