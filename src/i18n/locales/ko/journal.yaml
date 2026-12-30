@@ -477,6 +477,7 @@ brightStoneRetreat: "구획 안에 포로는 없다. 밝은 돌까지 돌아갈 
 sharedReturnRoute: "세 사람이 매개로 들어갈 방향을 짚었다. 돌아올 길도 비어 있다."
 checkSwarmFlank: "옆길에서 군집의 연결을 살핀다"
 swarmPassageClosed: "군집 반응이 멎고 머리 위의 틈이 닫혔다."
+findReturnMeeting: "회합과 귀환대 인계 장소로 이동한다"
 findHandoverPoint: "인수 자리로 이동한다"
 findRecordDesk: "현재 맵의 기록 보관 자리로 이동한다"
 enterRecordDesk: "기록 보관 자리에서 대조할 자료를 준비한다"

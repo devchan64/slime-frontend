@@ -1694,16 +1694,20 @@ test('장면 지명과 필드가 다르면 실제 목적지 뒤에 장면 안내
  assert.equal(player.props.primaryStoryAction.label,'journal.storyShowArrival');
 });
 
-test('인수 자리 이동은 지문 속 지명을 길 안내에 반복하지 않는다',()=>{
+for (const [sceneId, guide] of [
+ ['CS-GARAM-SC0407','journal.findHandoverPoint'],
+ ['CS-GARAM-SC0409','journal.findReturnMeeting'],
+]) test(`${sceneId} 이동 안내는 지문 속 지명을 반복하지 않는다`,()=>{
  const region={position:{mapId:'ridge',column:18,row:16},mapNameTranslations:{ko:'능선'},label:'이동 · 마을 · 면담 자리'};
  const panel=StoryProloguePanel({currentFieldMap:{id:'ridge',columns:32,rows:32,blocked:[]},
    currentPlayerData:{mode:'FIELD',position:{column:16,row:14},storyScriptVersion:2,
-     storyPrologue:{sceneId:'CS-GARAM-SC0407',stepId:'s01',requestId:'guide',status:'WAIT_EVENT',op:'say',region,action:'CONFIRM'}},
+     storyPrologue:{sceneId,stepId:'s01',requestId:'guide',status:'WAIT_EVENT',op:'say',region,action:'CONFIRM'}},
    actionsAreDisabled:false,advanceStoryScene:async()=>{},openQuestJournal:()=>{}});
  const node=findStoryNode(panel,n=>n.props?.step?.requestId==='guide');
  const player=findStoryNode(node.type(node.props),n=>n.type===StoryScreenPlayer);
  const body=JSON.stringify(player.props.children);
- assert.match(body,/garamLocalDestination.*능선.*storySceneGuide.*findHandoverPoint/);
+ assert.match(body,/garamLocalDestination.*능선.*storySceneGuide/);
+ assert.ok(body.includes(guide));
  assert.equal(body.split(region.label).length,1);
  assert.equal(player.props.primaryStoryAction.label,'journal.storyShowArrival');
 });

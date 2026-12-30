@@ -477,6 +477,7 @@ brightStoneRetreat: "No captives remain in this area. The way back to the bright
 sharedReturnRoute: "All three traced the way toward the conduit. The return path is clear too."
 checkSwarmFlank: "Inspect the swarm links from the side path"
 swarmPassageClosed: "The swarm fell silent and the rift overhead closed."
+findReturnMeeting: "Go to the meeting point for the returning party handover."
 findHandoverPoint: "Go to the handover point."
 findRecordDesk: "Go to the records desk on this map."
 enterRecordDesk: "Prepare the documents for comparison at the records desk."
