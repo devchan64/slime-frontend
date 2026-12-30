@@ -10,10 +10,11 @@ type Props = {
   me: State['me'];
   disabled: boolean;
   limit: number;
+  openEquipment?: () => void;
   command: (path: string, body: Record<string, unknown>) => unknown;
 };
 
-export function BattleActionLoadout({me, disabled, limit, command}: Props) {
+export function BattleActionLoadout({me, disabled, limit, command, openEquipment}: Props) {
   const {t, locale} = useTranslation();
   const {choices, selected: saved, byId} = battleLoadout(me);
   const [draft, setDraft] = useState<string[] | null>(null);
@@ -37,7 +38,13 @@ export function BattleActionLoadout({me, disabled, limit, command}: Props) {
       {Array.from({length: limit}, (_, i) => <span class={selected[i] ? 'filled' : ''}>{i + 1}</span>)}
     </div>
     <p class="action-defaults">{t('player.freeActions')}</p>
-    {hasLongswordAction(selected, byId) && <p role="status">{t('player.slottedSwordRequirement')}</p>}
+    {hasLongswordAction(selected, byId) && <div class="ui-button-row">
+      <p role="status">{t('player.slottedSwordRequirement')}</p>
+      {/* 장비 탭으로 전환하면 편집 중인 슬롯이 초기화된다. */}
+      {openEquipment && !changed && <button class="secondary compact" onClick={openEquipment}>
+        {t('equipment.manageLoadout')}
+      </button>}
+    </div>}
     {!choices.length && <p role="status">{t('player.noActions')}</p>}
     {unavailable.length > 0 && <button class="secondary" disabled={disabled}
       onClick={() => setDraft(selected.filter(id => byId.has(id)))}>{t('player.removeUnavailableActions')}</button>}

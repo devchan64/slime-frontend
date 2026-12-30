@@ -103,6 +103,7 @@ export function PlayerSettings({ me, disabled, command, expanded = false, initia
       <p class="growth-help">{category === SKILL_GROWTH_CATEGORY && t("player.skillList")}</p>
       {category === SKILL_GROWTH_CATEGORY && me.battleSkillSlotLimit !== undefined &&
         <BattleActionLoadout key={JSON.stringify([me.id, me.battleActionLoadout, me.battleSkillLoadout])}
+          openEquipment={gameSessionClient ? () => setCategory(PLAYER_EQUIPMENT_TAB) : undefined}
           me={me} disabled={disabled || locked} command={command} limit={me.battleSkillSlotLimit} />}
       {category === ATTRIBUTE_GROWTH_CATEGORY && <p class="growth-help">{t("player.nextCost", { category: t("player.attributes"), count: attributeGrowth.count, cost: attributeGrowth.label, currency })}</p>}
       <div class="attribute-list">{entries.map(({ id, name, icon, description }) => {
