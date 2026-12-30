@@ -99,6 +99,7 @@ export const GARAM_ARRIVAL_ACTIONS = [
   REGROUP_AFTER_RAON,
   {scene:'CS-GARAM-SC0345', step:'arrive', message:'journal.receiveMissingShipmentReport'},
   {scene:'CS-GARAM-SC0346', step:'road', message:'journal.loadingSiteArrival'},
+  {scene:'CS-GARAM-SC0348', step:'road', message:'journal.speakToShelteredWorkers'},
   CUT_SUPPLY_LINE,
   {scene:VOICE_DEVICE_SCENE, step:'reach', message:'journal.approachVoiceDevice'},
   DISCONNECT_VOICE_DEVICE,
