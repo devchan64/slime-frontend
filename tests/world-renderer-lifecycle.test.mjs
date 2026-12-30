@@ -254,6 +254,15 @@ test('스토리 이동이 거절되면 대표 목적지에 오류를 남기고 �
   const app=currentAppSource.statements.find(node=>ts.isFunctionDeclaration(node)&&node.name?.text==='App');
   const walk=app.body.statements.find(node=>ts.isFunctionDeclaration(node)&&node.name?.text==='walk');
   const code=ts.transpileModule(walk.getText(currentAppSource),{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;
+  const movementModuleBundle = await build({
+    stdin: {
+      contents: "export {isFieldStepFpError} from './src/ui/fieldStep'; export {LocalizedError} from './src/client/notice';",
+      resolveDir: process.cwd(),
+    },
+    bundle:true, write:false, format:'esm',
+  });
+  const {isFieldStepFpError,LocalizedError}=await import('data:text/javascript;base64,'+
+    Buffer.from(movementModuleBundle.outputFiles[0].contents).toString('base64'));
   class ApiError extends Error {}
   const rejected=new ApiError('이동 거절');
   const destination={column:2,row:3};
@@ -263,7 +272,7 @@ test('스토리 이동이 거절되면 대표 목적지에 오류를 남기고 �
     state:{me:{id:'hero'},generation:1,map:{id:'map',connections:[]}},
     selectedStoryDestination:destination,activeGaramStep:{requestId:'request',sceneId:'scene'},
     renderer:{current:null},walkingTarget:{current:null},stopWalking:{current:false},
-    travelConnection:{current:{}},client:{},ApiError,LocalizedError:Error,
+    travelConnection:{current:{}},client:{},ApiError,LocalizedError,isFieldStepFpError,
     clearFieldCandidates(){},setSelected(value){selection=value;},setStoryMoveFailure(value){notice=value;},
     setWalking(value){walking=value;},fieldTravel(){},createFieldMovementPause(){},
     async followFieldRoute(){throw rejected;},
@@ -272,6 +281,12 @@ test('스토리 이동이 거절되면 대표 목적지에 오류를 남기고 �
   await assert.rejects(context.walk(entry,[entry]),error=>error===rejected);
   assert.equal(selection,destination);
   assert.equal(notice,rejected);
+  assert.equal(walking,null);
+  // FP 부족은 회복 후 경로 패널에서 다시 판단하므로 이전 거절 문구를 남기지 않는다.
+  const insufficientFieldPoints=new LocalizedError('app.movementFpError');
+  context.followFieldRoute=async()=>{throw insufficientFieldPoints;};
+  await assert.rejects(context.walk(entry,[entry]),error=>error===insufficientFieldPoints);
+  assert.equal(notice,'');
   assert.equal(walking,null);
   context.followFieldRoute=async()=>({storyEntryGeneration:null,reachedRouteEnd:true});
   assert.equal(await context.walk(entry,[entry]),true);
