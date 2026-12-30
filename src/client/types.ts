@@ -226,6 +226,7 @@ export type State = {
       surveyDays:string[];remainingDays:number|null;weekEndsAt:number|null;
       awards:Array<{activity:string;points:number;earnedAt:number;sourceId:string}>};
     worldSeason?: {
+      startYear?:number; annualNumber?:number;
       startsAt:number; endsAt:number; policyVersion:number;
       battleHold?: {battleId:string; reason:string; since:number; checkedAt:number; retryAt:number;
         operatorReviewAt:number; nextReviewAt:number};

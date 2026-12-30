@@ -46,3 +46,5 @@ remaining: "조사가 필요한 날 · {count}일"
 earned: 이번 주 공적 1점 지급 완료
 deadline: "주간 마감 · {time} (한국 시간)"
 history: 공적 내역
+standardQuest: 길드 일반 의뢰
+seasonQuest: 길드 시즌 의뢰

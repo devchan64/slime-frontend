@@ -22,11 +22,16 @@ type Props = {season:State['me']['worldSeason']; now:number; locale:Locale; t:ty
 export function WorldSeasonNotice({season, now, locale, t}:Props) {
   if (!season || !Number.isFinite(now) || !Number.isSafeInteger(season.startsAt)
     || !Number.isSafeInteger(season.endsAt) || season.endsAt <= season.startsAt) return null;
+  const {startYear,annualNumber} = season;
+  const label = startYear && annualNumber && Number.isSafeInteger(startYear)
+    && Number.isSafeInteger(annualNumber) && annualNumber > 0
+    ? <strong>{t('player.annualSeason',{year:String(startYear),number:annualNumber})} · </strong>
+    : null;
   const hold = season.battleHold;
   if (hold) {
     const review = now >= hold.operatorReviewAt;
     return <small role="status">
-      <strong>{t(review ? 'player.seasonReview' : 'player.seasonRetry')}</strong>
+      {label}<strong>{t(review ? 'player.seasonReview' : 'player.seasonRetry')}</strong>
       {' '}{t('player.seasonBattleHold', {reason:hold.reason,
         time:dateInSeoul(review ? hold.nextReviewAt : hold.operatorReviewAt,locale)})}
     </small>;
@@ -38,7 +43,7 @@ export function WorldSeasonNotice({season, now, locale, t}:Props) {
     : remaining <= 7 * DAY ? t('player.seasonWeek')
     : remaining <= 14 * DAY ? t('player.seasonFortnight') : null;
   return <small role="status">
-    {t('player.seasonPeriod',{start:dateInSeoul(season.startsAt,locale),end:dateInSeoul(season.endsAt,locale)})}
+    {label}{t('player.seasonPeriod',{start:dateInSeoul(season.startsAt,locale),end:dateInSeoul(season.endsAt,locale)})}
     {notice && <strong> · {notice}</strong>}
   </small>;
 }

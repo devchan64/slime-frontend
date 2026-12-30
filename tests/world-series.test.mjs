@@ -90,12 +90,16 @@ test('시즌 일정과 종료 안내는 한국 시간 및 서버의 24시간 경
   const t=(key,values={})=>formatMessage(messages[key.slice('player.'.length)],values);
   const notice=left=>text(WorldSeasonNotice({season,now:season.endsAt-left,locale:'ko',t}));
   assert.match(notice(15*day),/한국 시간/);
+  assert.doesNotMatch(notice(15*day), /년 시즌/);
+  Object.assign(season,{startYear:2026,annualNumber:1});
+  assert.match(notice(15*day), /2026년 시즌 1/);
   assert.match(notice(14*day),/2주/);
   assert.match(notice(7*day),/1주/);
   assert.match(notice(day),/24시간/);
   assert.match(notice(day-1),/랜덤 의뢰 수령이 마감/);
   assert.match(notice(0),/시즌이 종료/);
   season.battleHold={reason:'BATTLE_RECORD_MISMATCH',operatorReviewAt:season.endsAt+600,nextReviewAt:season.endsAt+day};
+  assert.match(notice(-599),/2026년 시즌 1/);
   assert.match(notice(-599),/자동 재시도.*BATTLE_RECORD_MISMATCH/);
   assert.match(notice(-600),/운영 확인.*BATTLE_RECORD_MISMATCH/);
 });
@@ -111,6 +115,11 @@ test('길드 활동에서 정식 등급, 달성일, 주간 마감과 지급 여�
     remainingDays:0,weekEndsAt:1798988400,awards:[]};
   const render = () => text(WorldGuild({guild,locale:'ko',t}));
   assert.match(render(), /정식 · 누적 공적 30점.*40점.*2026-12-29.*1점 지급 완료.*주간 마감/);
+  guild.awards = [
+    {activity:'guildQuest',earnedAt:1798988300,points:2,sourceId:'a'},
+    {activity:'seasonGuildQuest',earnedAt:1798988200,points:5,sourceId:'b'},
+  ];
+  assert.match(render(), /길드 일반 의뢰.*2.*길드 시즌 의뢰.*5/);
   guild.remainingDays = 1;
   assert.match(render(), /조사가 필요한 날 · 1일/);
   guild.weekEndsAt = null;

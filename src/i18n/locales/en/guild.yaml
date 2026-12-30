@@ -46,3 +46,5 @@ remaining: "Survey days needed · {count}"
 earned: This week’s 1 merit awarded
 deadline: "Weekly deadline · {time} (KST)"
 history: Merit history
+standardQuest: Regular guild quest
+seasonQuest: Seasonal guild quest
