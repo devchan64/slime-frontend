@@ -81,6 +81,11 @@ const ROAD_DESTINATIONS = new Map<string, string>([
   ['CS-GARAM-SC0213', 'journal.sampleCartEntrance'],
 ] as const);
 const CUSTODIAN_MEETINGS = new Set(['goReed', 'goWheel']);
+const STORAGE_YARD_SCENE = 'CS-GARAM-SC0222';
+const STORAGE_OBSERVATIONS = new Map<string, string>([
+  ['exit', 'journal.inspectWorkerExit'],
+  ['entry', 'journal.inspectConvoyEntrance'],
+]);
 const ARRIVAL_STEPS = new Map([
   [SIGNAL_SCENE, new Set([SIGNAL_POST_STEP])],
   ['CS-GARAM-SC0177', new Set(['return'])],
@@ -210,12 +215,15 @@ export function CharacterStoryStepPanel({onReadLine, commandPending=false, count
   const destinationLabel = (reachedRoute || atDestination) && !multipleEntries ? 'journal.garamReachedEntry'
     : away && !indoorName && region?.position.mapId === mapId ? 'journal.garamLocalDestination'
     : 'journal.garamDestination';
+  const observation = atDestination && step.sceneId === STORAGE_YARD_SCENE && step.stepId &&
+    step.op === STORY_STEP_OPERATION.interact && STORAGE_OBSERVATIONS.get(step.stepId);
   const guildRequest = !away && step.sceneId === GUILD_RECORD_SCENE && step.stepId &&
     step.op === STORY_STEP_OPERATION.interact && GUILD_REQUEST_LABELS.get(step.stepId);
   const label = closingStoryScene ? t(finalStoryScene ? 'journal.garamFinishStory' : 'journal.garamNextScene')
     : frame.opening ? t(config.openingAction)
     : returnToRest ? t('journal.returnToRest')
     : step.op === BATTLE_STEP ? t('journal.garamBattle')
+    : observation ? t(observation)
     : guildRequest ? t(guildRequest)
     : reachedRoute ? t('journal.confirmRouteArrival')
     : currentActionLabel || (step.op === STORY_STEP_OPERATION.arrive ? t('journal.garamArrive') : step.objective || t('journal.nextLine'));
@@ -236,7 +244,7 @@ export function CharacterStoryStepPanel({onReadLine, commandPending=false, count
   const meetingCustodian = arrivedOnOldRoute && step.stepId && CUSTODIAN_MEETINGS.has(step.stepId);
   const objectiveText = atDestination && singleAction && roadDestination
     ? t(roadDestination) : objectiveLines.objective;
-  const showObjective = !meetingCustodian && !guildRequest && !choicePromptVisible && objective && (!visibleAction || objectiveLines.detail !== undefined);
+  const showObjective = !observation && !meetingCustodian && !guildRequest && !choicePromptVisible && objective && (!visibleAction || objectiveLines.detail !== undefined);
   return <>
     {guildRequest && <p class="garam-objective">{t('journal.guildRecordFields')}</p>}
     {!away && showCartRecord &&
