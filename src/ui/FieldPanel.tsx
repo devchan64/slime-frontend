@@ -246,7 +246,7 @@ export function FieldSelection({ stopButton, exitButton, exitDetails, chosenTarg
   const here = sameCell(state.me.position, selected);
   const monsters = state.monsters.filter(m => m.state !== MONSTER_COOLDOWN_STATE && sameCell(m.position, selected) && (!chosenFieldTarget || chosenFieldTarget === FIELD_TARGET_PREFIX.monster + m.id));
   const gate = state.map.connections.find(g => sameCell(g, selected));
-  const selectedGuardCenter = gate ? findFieldGuardCenter(state.map,gate.id) : undefined;
+  const selectedGuardCenter = gate && !state.me.openWorldOnly ? findFieldGuardCenter(state.map,gate.id) : undefined;
   const {citizenshipSummary, travelerPermitSummary} = state.me;
   const validHere = (record: {cityId:string; status:string; expiresAt:number}) =>
     record.cityId === selectedGuardCenter?.cityId && record.status === VALID_DOCUMENT && now < record.expiresAt;
