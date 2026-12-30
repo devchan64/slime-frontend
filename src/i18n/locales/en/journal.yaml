@@ -427,6 +427,8 @@ surveyExpeditionValley: "Check the routes into and out of the valley from the de
 bridgeTrafficFinding: "The end of the bridge is hidden from view in the shade below. The party and the evacuees would meet head-on if they used the same route."
 cliffPassageFinding: "A recess beside the bridge matches the height in the drawing. It may have been a passage."
 lowerExitTracksFinding: "The tracks show where the cart turned, but its route beyond the lower exit is unclear."
+meetPassageOfficer: "Meet the field coordinator"
+prepareRockAscent: "Prepare to climb around the rock"
 workRosterFinding: "Jeff will check again this evening. The work roster lists only the tasks each person agreed to take on."
 sharedStairFinding: "Workers carrying goods up and those returning after delivery share the same stairs. Both edges of the third step are worn down."
 attendanceConsentFinding: "The signatures confirm attendance today. Each worker still needs to be asked whether they want to return tomorrow."
