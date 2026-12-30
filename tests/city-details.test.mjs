@@ -268,3 +268,42 @@ test('암초 앞의 포말은 빈 해안보다 넓고 네 방향 모두 물 타�
     for(const p of points)assert.ok(Math.abs(p.x)/80+Math.abs(p.y)/40<=1.000001);
   }
 });
+
+test('소금여울 서쪽 안쪽 암초의 표시와 포말 중심만 같은 방향으로 옮긴다',()=>{
+  const map={...port,id:'saltford',terrainRows:Array(31).fill('g'.repeat(32)).concat('h'.repeat(32))};
+  const reefs=[3,7,22,27].map(x=>({id:'saltford-reef-'+x+'-29',textureKey:'town-saltford-reef-main',
+    position:cell(x,29),displayHeight:296}));
+  const centers=details.reefCenters(map,reefs);
+  const expected=[[-16,14],[-28,-8],[16,-14],[28,8]];
+  for(const [i,reef] of reefs.entries()){
+    const inner=i===1;
+    assert.deepEqual(centers[i],inner ? cell(7.65,31.05) : cell(reef.position.column+.5,30.5));
+    for(let r=0;r<4;r++){
+      const {visual,anchor}=details.gardenDecorationDisplay(map,reef,r,{width:80,height:40},{x:0,y:0});
+      assert.equal(visual,reef);
+      const [x,y]=inner ? expected[r] : [0,0];
+      assert.ok(Math.hypot(anchor.x-x,anchor.y-y)<1e-6);
+    }
+    assert.equal(reef.position.row,29);
+  }
+});
+
+test('앞돌에 맞춘 곡선형 포말은 수면 쪽에서만 보이고 다른 소품에 생기지 않는다',()=>{
+  const map={id:'saltford'};
+  const reef={textureKey:'town-saltford-reef-main',position:cell(7,30)};
+  const points=[];
+  const foam={setDepth(){return this},fillStyle(){return this},fillPoints(ps){points.push(...ps)}};
+  const draw=(r,object=reef)=>details.drawReefWash({add:{graphics:()=>foam}},map,object,r,{x:256,y:512},512,40);
+  assert.equal(draw(0,{...reef,textureKey:'town-saltford-pans-main'}),undefined);
+  assert.equal(draw(1),undefined);
+  assert.equal(draw(2),undefined);
+  for(const r of [0,3]){
+    points.length=0;
+    assert.equal(draw(r),foam);
+    const mid=points.filter(p=>Math.abs(p.x-242)<5);
+    const sides=points.filter(p=>Math.abs(p.x-242)>55);
+    assert.ok(mid.length && sides.length);
+    assert.ok(Math.max(...mid.map(p=>p.y))>Math.max(...sides.map(p=>p.y))+10);
+    assert.ok(points.every(p=>p.x>150 && p.x<334 && p.y>360 && p.y<430));
+  }
+});

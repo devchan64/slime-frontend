@@ -45,7 +45,7 @@ import {resolveMapRenderOptions,updateFieldActorOcclusion,drawFieldSceneryObject
 import {resolveGuardDisplayPlacement,projectGuardDisplayCenter} from '@slime/engine/field/guard-placement';
 import {drawTownMaterialEdges} from '../../../packages/field-renderer/field-renderer.mjs';
 import {drawGardenTile,drawCourtyardBend} from '../terrain/cityDecorations';
-import {coastalScenery,reefCenters,SALTFORD_BLEND_WIDTH,gardenHouseDisplay,gardenDecorationDisplay,drawCityDetails,waterSurface} from '../terrain/cityDetails';
+import {drawReefWash,coastalScenery,reefCenters,SALTFORD_BLEND_WIDTH,gardenHouseDisplay,gardenDecorationDisplay,drawCityDetails,waterSurface} from '../terrain/cityDetails';
 import {fieldTransition} from '../terrain/fieldTransitions';
 import {TERRAIN_SOURCE_PREFIX,resolveCityTileTextures,resolveFieldTileTextures} from '../terrain/fieldTileRendering';
 import {isHealthDepleted} from '../../client/health-state.mjs';
@@ -2286,6 +2286,9 @@ export class MainScene extends Phaser.Scene {
         : {visual:currentVisualRecord,anchor:currentObjectPlacement.screen};
       const sprite=bend ?? drawFieldSceneryObject(this,visual,anchor,
         depth,managedTowerVisual?.key ?? GAME_TOWER_TEXTURE,options);
+      if(!currentSceneState.battle && sprite && !Array.isArray(sprite)){
+        drawReefWash(this,currentSceneState.map,currentObjectRecord,this.rotation,anchor,sprite.displayHeight,depth);
+      }
       if(currentObjectRecord.kind!==WARD_TOWER_KIND){
         this.sceneryGroups.push({sprites:Array.isArray(sprite)?sprite:[sprite],objects:this.children.list.slice(first)});
       }

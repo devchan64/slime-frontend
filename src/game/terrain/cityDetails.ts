@@ -12,6 +12,8 @@ const beds = [
 ];
 export const SALTFORD_BLEND_WIDTH = .72;
 const DETAIL_DEPTH_OFFSET = 1;
+const innerWestReef='saltford-reef-7-29';
+const reefDrawOffset={column:.15,row:.55};
 const reefTexture='town-saltford-reef-main';
 const shoreNormals = [[1,0],[0,1],[-1,0],[0,-1]] as const;
 const stoneSteps = [0x584b41,0xafa08c,0xd8c7ab,0x897c70];
@@ -70,6 +72,13 @@ export function gardenAccent(map:SurfaceRecord,object:Decoration,rotation:number
 export function gardenDecorationDisplay<T extends Decoration & {displayHeight:number}>(
   map:SurfaceRecord,object:T,rotation:number,size:Size,screen:Point,
 ){
+  if(map.id===town.saltford && object.textureKey===reefTexture && object.id===innerWestReef){
+    const offset=rotateSurfacePosition(reefDrawOffset,rotation);
+    return {visual:object,anchor:{
+      x:screen.x+(offset.column-offset.row)*size.width/2,
+      y:screen.y+(offset.column+offset.row)*size.height/2,
+    }};
+  }
   const accent=gardenAccent(map,object,rotation,size);
   if(!accent)return {visual:object,anchor:screen};
   return {
@@ -88,7 +97,7 @@ export function stairDirection(map:SurfaceRecord,{column,row}:SurfacePosition,ki
   return Math.abs(rise)===1 && rise===heights[row][column]-heights[row-1][column] ? rise : 0;
 }
 
-type Decoration = {position:SurfacePosition; textureKey?:string};
+type Decoration = {id?:string; position:SurfacePosition; textureKey?:string};
 /** 마당 앞뒤 담의 꺾이는 곳에만 안쪽을 향하는 곡선 담을 놓는다. */
 export function wallReturn(map:SurfaceRecord,cell:SurfacePosition,objects:readonly Decoration[]) {
   if(map.id!==town.potpass || cell.column!==23 || (cell.row!==11 && cell.row!==14))return 0;
@@ -157,7 +166,46 @@ export function coastalScenery<T extends Decoration>(map:SurfaceRecord,objects:r
 export function reefCenters(map:SurfaceRecord,objects:readonly Decoration[]){
   if(map.id!==town.saltford)return [];
   return coastalScenery(map,objects).filter(o=>o.textureKey===reefTexture)
-    .map(({position})=>({column:position.column+.5,row:position.row+.5}));
+    .map(({position,id})=>{
+      const offset=id===innerWestReef ? reefDrawOffset : {column:0,row:0};
+      return {column:position.column+.5+offset.column,row:position.row+.5+offset.row};
+    });
+}
+
+// 512px 원본에서 앞돌의 하단은 y=399, 좌우 어깨는 y=372 부근이다.
+const frontRock={center:242/512,bottom:399/512,radius:63/512,rise:29/512};
+
+/** 바다가 보이는 쪽에서만 앞돌에 물거품을 얹는다. 반대 시점의 파도는 지면 포말로 남긴다. */
+export function drawReefWash(scene:Phaser.Scene,map:SurfaceRecord,object:Decoration,
+  rotation:number,anchor:Point,height:number,depth:number){
+  if(map.id!==town.saltford || object.textureKey!==reefTexture)return;
+  const sea=rotateSurfacePosition({column:0,row:1},rotation);
+  if(sea.column+sea.row<0)return;
+  const side=sea.column-sea.row;
+  const foam=scene.add.graphics().setDepth(depth+.005);
+  const phase=object.position.column*.81;
+  function point(t:number,spread:number){
+    const angle=(t-.5)*2.65;
+    const ripple=.004*Math.sin(phase+t*32)+.002*Math.sin(t*73);
+    return {
+      x:anchor.x+height*(frontRock.center-.5+side*(frontRock.radius+spread)*Math.sin(angle)),
+      y:anchor.y+height*(frontRock.bottom-1-frontRock.rise+(frontRock.rise+spread)*Math.cos(angle)+ripple),
+    };
+  }
+  const steps=28;
+  for(let i=0;i<steps;i++){
+    const a=i/steps,b=(i+1)/steps;
+    const strength=Math.sin(Math.PI*a)*(.72+.28*Math.sin(phase+i*1.3));
+    function band(inner:number,outer:number,color:number,alpha:number){
+      foam.fillStyle(color,alpha).fillPoints([
+        point(a,inner),point(b,inner),point(b,outer),point(a,outer),
+      ],true);
+    }
+    band(-.006,.045,0x87ebdf,.43*strength);
+    band(-.004,.008+.014*strength,0xf5fffc,strength);
+    if(Math.sin(i*.81+phase)>.12)band(.031,.042,0xe2fffe,.84*strength);
+  }
+  return foam;
 }
 
 /** 실제 육지와 맞닿은 변만 고른다. 맵 바깥과 수심 변화에는 파도가 부서지지 않는다. */

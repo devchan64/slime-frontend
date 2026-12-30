@@ -9,7 +9,7 @@ import ts from 'typescript';
 // 캐시 검사에 쓰는 일반 소품도 도시 장식의 실제 분기와 배치 보정을 통과한다.
 const decorations = await build({
  stdin:{contents:`export {drawCourtyardBend} from './src/game/terrain/cityDecorations';
-  export {coastalScenery,gardenDecorationDisplay} from './src/game/terrain/cityDetails';`,resolveDir:process.cwd()},
+  export {drawReefWash,coastalScenery,gardenDecorationDisplay} from './src/game/terrain/cityDetails';`,resolveDir:process.cwd()},
  plugins:[{name:'terrain-yaml',setup(builder){
   builder.onLoad({filter:/\.yaml$/},async ({path})=>({contents:JSON.stringify(parse(await readFile(path,'utf8'))),loader:'json'}));
  }}],bundle:true,write:false,platform:'node',format:'esm',
