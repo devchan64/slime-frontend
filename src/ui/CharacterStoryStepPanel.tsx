@@ -70,10 +70,15 @@ const SIGNAL_SCENE = 'CS-GARAM-SC0168';
 const SIGNAL_POST_STEP = 'post';
 // 다른 장면에서 같은 단계 ID가 물품 반환이나 조사에 쓰이므로 이동 전용 단계만 지정한다.
 const OLD_ROUTE_SCENE = 'CS-GARAM-SC0204';
-const OLD_ROUTE_OBSERVATION = 'road';
+const ROAD_STEP = 'road';
+const ROAD_DESTINATIONS = new Map<string, string>([
+  [OLD_ROUTE_SCENE, 'journal.oldRouteObservation'],
+  ['CS-GARAM-SC0209', 'journal.sharedRouteCheckpoint'],
+  ['CS-GARAM-SC0212', 'journal.sampleCartLedge'],
+  ['CS-GARAM-SC0213', 'journal.sampleCartEntrance'],
+] as const);
 const CUSTODIAN_MEETINGS = new Set(['goReed', 'goWheel']);
 const ARRIVAL_STEPS = new Map([
-  [OLD_ROUTE_SCENE, new Set([OLD_ROUTE_OBSERVATION])],
   [SIGNAL_SCENE, new Set([SIGNAL_POST_STEP])],
   ['CS-GARAM-SC0177', new Set(['return'])],
   ['CS-GARAM-SC0179', new Set(['near', 'next', 'far'])],
@@ -185,9 +190,11 @@ export function CharacterStoryStepPanel({onReadLine, commandPending=false, count
     })}</ul>
   </section>;
   // 길 안내를 마친 뒤에는 기존 목표를 본문에 남기고 서버의 동일한 행동을 확인한다.
+  const roadDestination = step.stepId === ROAD_STEP && step.sceneId
+    ? ROAD_DESTINATIONS.get(step.sceneId) : undefined;
   const arrivalStep = step.sceneId && step.stepId && ARRIVAL_STEPS.get(step.sceneId)?.has(step.stepId);
   const reachedRoute = !away && !!region && step.op === STORY_STEP_OPERATION.interact &&
-    !!step.action && (arrivalStep || ROUTE_ACTIONS.has(step.action)) && !!objective;
+    !!step.action && (roadDestination || arrivalStep || ROUTE_ACTIONS.has(step.action)) && !!objective;
   const atDestination = !away && !indoorName && region?.position.mapId === mapId &&
     destination?.column === position.column && destination.row === position.row;
   const destinationLabel = (reachedRoute || atDestination) && !multipleEntries ? 'journal.garamReachedEntry'
@@ -217,8 +224,8 @@ export function CharacterStoryStepPanel({onReadLine, commandPending=false, count
   // 접점에서는 만남 버튼으로 다음 행동을 안내하고, 관측 지점에는 장소만 남긴다.
   const arrivedOnOldRoute = step.sceneId === OLD_ROUTE_SCENE && atDestination && singleAction;
   const meetingCustodian = arrivedOnOldRoute && step.stepId && CUSTODIAN_MEETINGS.has(step.stepId);
-  const objectiveText = arrivedOnOldRoute && step.stepId === OLD_ROUTE_OBSERVATION
-    ? t('journal.oldRouteObservation') : objectiveLines.objective;
+  const objectiveText = atDestination && singleAction && roadDestination
+    ? t(roadDestination) : objectiveLines.objective;
   const showObjective = !meetingCustodian && !guildRequest && !choicePromptVisible && objective && (!visibleAction || objectiveLines.detail !== undefined);
   return <>
     {guildRequest && <p class="garam-objective">{t('journal.guildRecordFields')}</p>}

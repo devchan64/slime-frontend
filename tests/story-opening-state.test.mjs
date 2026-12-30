@@ -1135,7 +1135,8 @@ test('경로 도착 후 이동 목표는 본문에 남고 확인 버튼은 기�
     ['CS-GARAM-SC0179','near'],['CS-GARAM-SC0179','next'],['CS-GARAM-SC0179','far'],
     ['CS-GARAM-SC0194','reed'],['CS-GARAM-SC0194','wheel'],
     ['CS-GARAM-SC0200','travel'],
-    ['CS-GARAM-SC0204','road'],
+    ['CS-GARAM-SC0204','road'],['CS-GARAM-SC0209','road'],
+    ['CS-GARAM-SC0212','road'],['CS-GARAM-SC0213','road'],
   ]){
     const result=screen(1,step,scene,step);
     assert.equal(result.primaryStoryAction.label,'journal.confirmRouteArrival');
@@ -1145,6 +1146,10 @@ test('경로 도착 후 이동 목표는 본문에 남고 확인 버튼은 기�
   }
   assert.equal(screen(1,'far','CS-GARAM-SC0180','far').primaryStoryAction.label,label);
   assert.equal(screen(1,'meetLow','CS-GARAM-SC0179','meetLow').primaryStoryAction.label,label);
+  assert.equal(screen(1,'road','CS-GARAM-SC0071','road').primaryStoryAction.label,label);
+  assert.equal(screen(1,'clear','CS-GARAM-SC0209','clear').primaryStoryAction.label,label);
+  assert.match(JSON.stringify(screen(1,'road','CS-GARAM-SC0209','road').children),/journal.sharedRouteCheckpoint/);
+  assert.doesNotMatch(JSON.stringify(screen(2,'road','CS-GARAM-SC0209','road').children),/journal.sharedRouteCheckpoint/);
   const oldRoute = (column,step) => screen(column,step,'CS-GARAM-SC0204',step);
   assert.match(JSON.stringify(oldRoute(1,'road').children),/journal.oldRouteObservation/);
   for (const step of ['goReed','goWheel']) {
