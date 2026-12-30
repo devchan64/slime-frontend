@@ -75,6 +75,7 @@ const refresh_review_panel=()=>render(<CurrentReviewPanel/>,document.getElementB
  render(null,document.getElementById('root'));renderPatternEditor();await wait_render_cycle();
  await click_matching_button(t('battle.patternAddRule'));
  const currentConditionSelect = document.querySelector('select');
+ verify_current_condition(document.activeElement===currentConditionSelect,'추가한 규칙의 조건에 초점');
  currentConditionSelect.value='SELF_HP';currentConditionSelect.dispatchEvent(new Event('change',{bubbles:true}));await wait_render_cycle();
  const currentThresholdInput = document.querySelector('input[type="number"]');
  currentThresholdInput.value='0';currentThresholdInput.dispatchEvent(new Event('input',{bubbles:true}));await wait_render_cycle();
@@ -84,7 +85,10 @@ const refresh_review_panel=()=>render(<CurrentReviewPanel/>,document.getElementB
  currentActionSelect.value='SKILL';currentActionSelect.dispatchEvent(new Event('change',{bubbles:true}));await wait_render_cycle();
  verify_current_condition(document.querySelectorAll('select')[2].value==='healing_mend','습득·슬롯 스킬 액션 선택');
  await click_matching_button(t('battle.patternAddRule'));
+ const ruleConditions = () => document.querySelectorAll('[data-rule-condition]');
+ verify_current_condition(document.activeElement===ruleConditions()[1],'두 번째 규칙 추가 후 초점 이동');
  await click_matching_button(t('battle.patternMoveDown'));
+ verify_current_condition(document.activeElement===ruleConditions()[1]&&ruleConditions()[1].value==='SELF_HP','이동한 규칙의 조건에 초점');
  await click_matching_button(t('battle.patternSave'));
  verify_current_condition(currentPatternCommands[0].path==='/v2/players/me/automatic-pattern','패턴 저장 API');
  verify_current_condition(currentPatternCommands[0].body.pattern.rules[1].condition==='SELF_HP'&&currentPatternCommands[0].body.pattern.rules[1].hpPercent===50,'HP 조건과 순서 저장');

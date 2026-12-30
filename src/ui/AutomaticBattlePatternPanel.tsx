@@ -5,6 +5,7 @@ import {useTranslation} from '../i18n';
 import type {State, AutomaticBattleRule} from '../client/types';
 import {BATTLE_ACTION_TYPE} from '../client/gameContract';
 const APPROACH_ACTION = 'APPROACH';
+const CONDITION_SELECTOR = '[data-rule-condition]';
 const UNCONDITIONAL_PATTERN_RULE = 'ALWAYS';
 
 const AUTOMATIC_PATTERN_RULE_LIMIT = 10;
@@ -45,7 +46,7 @@ export function AutomaticBattlePatternPanel({currentPlayerState, currentActionsD
   useLayoutEffect(() => {
     if (pendingRuleFocus.current === null) return;
     const targetIndex = Math.min(pendingRuleFocus.current, currentPatternRules.length - 2);
-    const conditionSelect = ruleEditorFieldset.current?.querySelectorAll<HTMLSelectElement>('[data-rule-condition]')[targetIndex];
+    const conditionSelect = ruleEditorFieldset.current?.querySelectorAll<HTMLSelectElement>(CONDITION_SELECTOR)[targetIndex];
     (conditionSelect ?? addRuleButton.current)?.focus();
     pendingRuleFocus.current = null;
   }, [currentPatternRules]);
@@ -60,10 +61,20 @@ export function AutomaticBattlePatternPanel({currentPlayerState, currentActionsD
   };
   const replacePatternRule = (currentRuleIndex: number, requestedRuleRecord: AutomaticBattleRule) =>
     updatePatternRules(currentPatternRules.map((currentRuleRecord, currentEntryIndex) => currentEntryIndex === currentRuleIndex ? requestedRuleRecord : currentRuleRecord));
+  const addPatternRule = () => {
+    // 마지막 고정 종료 앞에 삽입한 규칙이 화면 밖으로 밀려도 바로 편집할 수 있게 한다.
+    pendingRuleFocus.current = currentPatternRules.length - 1;
+    updatePatternRules([
+      ...currentPatternRules.slice(0, -1),
+      {condition: UNCONDITIONAL_PATTERN_RULE, action: BATTLE_ACTION_TYPE.attack},
+      AUTOMATIC_PATTERN_END_RULE,
+    ]);
+  };
   const movePatternRule = (currentRuleIndex: number, requestedIndexOffset: number) => {
     const requestedPatternRules = [...currentPatternRules];
     const requestedTargetIndex = currentRuleIndex + requestedIndexOffset;
     [requestedPatternRules[currentRuleIndex],requestedPatternRules[requestedTargetIndex]] = [requestedPatternRules[requestedTargetIndex],requestedPatternRules[currentRuleIndex]];
+    pendingRuleFocus.current = requestedTargetIndex;
     updatePatternRules(requestedPatternRules);
   };
   return <section class={`card automatic-pattern-panel ${showPanelHeading?'':'panel-content-only'}`} aria-label={t('battle.patternTitle')}>
@@ -104,7 +115,7 @@ export function AutomaticBattlePatternPanel({currentPlayerState, currentActionsD
           </div>
         </>}
       </fieldset>)}
-      <button ref={addRuleButton} class="secondary" disabled={currentPatternRules.length>=AUTOMATIC_PATTERN_RULE_LIMIT} onClick={() => updatePatternRules([...currentPatternRules.slice(0,-1),{condition:UNCONDITIONAL_PATTERN_RULE,action:BATTLE_ACTION_TYPE.attack},AUTOMATIC_PATTERN_END_RULE])}>{t('battle.patternAddRule')}</button>
+      <button ref={addRuleButton} class="secondary" disabled={currentPatternRules.length>=AUTOMATIC_PATTERN_RULE_LIMIT} onClick={addPatternRule}>{t('battle.patternAddRule')}</button>
       {currentPatternRules.length>=AUTOMATIC_PATTERN_RULE_LIMIT && <p>{t('battle.patternRuleLimit')}</p>}
       {currentInvalidRules && <p role="alert">{t('battle.patternInvalidRules')}</p>}
       {orderNotice && <p class="pattern-end-warning" role="status">
