@@ -255,8 +255,26 @@ export class Client {
   }
 
   get communityAccessToken() {
-    if (usesDevelopmentAccounts || usesLocalCognito) return undefined;
-    return this.tokens?.access_token ?? this.welcomeAccount?.grant.access_token;
+    if (usesLocalCognito) return undefined;
+    if (usesDevelopmentAccounts) requireLocalAccountOrigin();
+    if (this.welcomeAccount)
+      return this.welcomeExpiresAt > Date.now() ? this.welcomeAccount.grant.access_token : undefined;
+    return this.stopped ? undefined : this.tokens?.access_token;
+  }
+
+  // 로컬 발급자에서 커뮤니티용 증명을 따로 받는다. 게임 입장용 인증권과 갱신 토큰은 넘기지 않는다.
+  async requestCommunityAccessToken(): Promise<string | undefined> {
+    if (!usesLocalCognito) return this.communityAccessToken;
+    requireLocalAccountOrigin();
+    const revision = this.sessionRevision;
+    const account = this.welcomeAccount;
+    if (account && account.expiresAt <= Date.now()) return undefined;
+    const refresh = account ? account.grant.refresh_token : !this.stopped && this.tokens?.refresh_token;
+    if (!refresh) return undefined;
+    const proof = await requestCognitoTokens(currentProviderDomain, currentClientIdentifier,
+      {grant_type:REFRESH_GRANT, refresh_token:refresh});
+    if (revision !== this.sessionRevision || (account && account.expiresAt <= Date.now())) return undefined;
+    return proof.access_token;
   }
 
   private rememberAccount(grant: AccountGrant, revision: number) {

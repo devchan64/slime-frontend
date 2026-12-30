@@ -970,7 +970,7 @@ export function App() {
     <div class={`app-shell ${!state ? "login-shell" : inWorld ? "world-shell" : ""}`}>
       {communityOpen && (state || signedInAtWelcome) && !battle && !battleReport && !state?.me.battleId &&
         <CommunityWindow key={state?.generation} close={()=>setCommunityOpen(false)}
-          token={client.communityAccessToken}/>}
+          requestToken={()=>client.requestCommunityAccessToken()}/>}
       {loading && !battleReport && <div class="location-loading" role="dialog" aria-modal="true" aria-label={t('app.loadingRegion')}>
         <section class="loading-card" aria-live="polite">
           <h2>{renderFailed ? t('app.loadingFailed') : !connected ? t('common.connecting') : t('app.loading')}</h2>
