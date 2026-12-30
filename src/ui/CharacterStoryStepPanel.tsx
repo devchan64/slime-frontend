@@ -1,4 +1,4 @@
-import {CART_TRACKS, CHOICE_STEP, CLEAR_CART_ROUTE, FOREST_LOOKOUT, GARAM_ARRIVAL_ACTIONS, ROCK_PATH_INSPECTION, ROOT_CORRIDOR_SCENE, SLOPE_SCENE, VALLEY_SCENE} from '../client/garamStep';
+import {CART_TRACKS, CHOICE_STEP, CLEAR_CART_ROUTE, FOREST_LOOKOUT, GARAM_ARRIVAL_ACTIONS, REAR_FLAG_SCENE, ROCK_PATH_INSPECTION, ROOT_CORRIDOR_SCENE, SLOPE_SCENE, VALLEY_SCENE} from '../client/garamStep';
 import {OpeningImage} from './OpeningImage';
 import {openReading, outsideStoryRegion, scheduleStoryAdvance, type ReadingPlayback, type createCharacterStory} from '@slime/engine/story';
 import {BATTLE_STEP} from './depotLocation';
@@ -119,6 +119,7 @@ const FOREST_DEVICE_SCENE = 'CS-GARAM-SC0319';
 const FOREST_COVER_SCENE = 'CS-GARAM-SC0318';
 const BEAST_LEDGE_SCENE = 'CS-GARAM-SC0316';
 const INSPECTION_SUMMARIES = [
+  {scene:REAR_FLAG_SCENE, step:'check', target:'check', message:'journal.rearFlagSignal', resumeStory:true},
   {scene:FOREST_ROUTE_SCENE, step:'far', target:'far', message:'journal.distantRockView', resumeStory:true},
   {scene:FOREST_ROUTE_SCENE, step:'width', target:'width', message:'journal.corridorClearance', resumeStory:true},
   {scene:FOREST_ROUTE_SCENE, step:'match', target:'match', message:'journal.evacuationCandidate', resumeStory:true},
