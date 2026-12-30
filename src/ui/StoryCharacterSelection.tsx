@@ -1,4 +1,5 @@
-import {GAME_API_PATH} from '../client/gameContract';
+import {ApiError} from '../client/response';
+import {GAME_API_PATH,GAME_ERROR_CODE} from '../client/gameContract';
 import {STORY_CHARACTER_TARGET_KEY} from '../client/storyCharacterContract';
 import {characterStoryTitle} from '../client/protagonist';
 import {useEffect,useState} from 'preact/hooks';
@@ -16,7 +17,7 @@ export function StoryCharacterSelection({client,disabled,onWorld}:{client:Client
   const [failed,setFailed]=useState(false);
   const [deleteId,setDeleteId]=useState('');
   const [confirmation,setConfirmation]=useState('');
-  const [deleteNotice,setDeleteNotice]=useState<'player.worldDeleted'|'player.worldDeleteError'>();
+  const [deleteNotice,setDeleteNotice]=useState<'player.worldDeleted'|'player.worldDeleteError'|'player.worldWorkshopPending'>();
   const [nickname,setNickname]=useState('');
   const [creating,setCreating]=useState<Choice>();
   const bound=choices.find(choice=>choice.dedicated && choice.worldBound);
@@ -48,11 +49,16 @@ export function StoryCharacterSelection({client,disabled,onWorld}:{client:Client
     try {
       await client.deleteWorldCharacter(choice[STORY_CHARACTER_TARGET_KEY],confirmation);
       setDeleteNotice('player.worldDeleted');
-    } catch {
-      setDeleteNotice('player.worldDeleteError');
+      setChoices([]);
+    } catch (error) {
+      if (error instanceof ApiError && error.code === GAME_ERROR_CODE.worldWorkshopPending) {
+        setDeleteNotice('player.worldWorkshopPending');
+      } else {
+        setDeleteNotice('player.worldDeleteError');
+        setChoices([]);
+      }
     } finally {
       resetDelete();
-      setChoices([]);
       setBusy(false);
     }
   }

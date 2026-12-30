@@ -37,6 +37,7 @@ export const GAME_ERROR_CODE = {
   proxyRefused: 'DEV_API_REFUSED',
   proxyInterrupted: PROXY_CONNECTION_INTERRUPTED,
   workerUnavailable: 'WORKER_UNAVAILABLE',
+  worldWorkshopPending: 'WORLD_WORKSHOP_PENDING',
   invalidResponse: 'INVALID_API_RESPONSE',
   ...SESSION_END_CODES,
 } as const;
