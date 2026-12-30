@@ -1341,6 +1341,8 @@ test('두 조사 결과를 원장 순서로 비교한 뒤 서버가 허용한 �
     ['CS-GARAM-SC0395','ready','journal.evacuationClothRaised',true],
     ['CS-GARAM-SC0396','compare','journal.convoyEscortPassword',true],
     ['CS-GARAM-SC0397','exit','journal.openReturnExit',true],
+    ['CS-GARAM-SC0400','record','journal.rescueLedgerEnd',true],
+    ['CS-GARAM-SC0400','compare','journal.residualReaction',true],
     ['CS-GARAM-SC0349','check','journal.workRosterFinding',true],
     ['CS-GARAM-SC0350','floor','journal.sharedStairFinding',true],
     ['CS-GARAM-SC0348','compare','journal.attendanceConsentFinding',true],
