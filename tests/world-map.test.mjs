@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 const {outputFiles:compiledWorldOutputs}=await build({entryPoints:['src/client/worldMap.ts'],bundle:true,write:false,format:'esm',platform:'node'});
-const {routeEntryDocument,advanceDeliveryRoute,deliveryRequirementKey,needsMapKind,findWorldMapRoute,parseWorldMapCatalog}=await import(`data:text/javascript;base64,${Buffer.from(compiledWorldOutputs[0].text).toString('base64')}`);
+const {previewExitRoute,routeEntryDocument,advanceDeliveryRoute,deliveryRequirementKey,needsMapKind,findWorldMapRoute,parseWorldMapCatalog}=await import(`data:text/javascript;base64,${Buffer.from(compiledWorldOutputs[0].text).toString('base64')}`);
 function createWorldMapFixture(){return {version:1,maps:[{id:'field',name:'필드',nameTranslations:{ko:'필드',en:'Field'},safeTown:false,column:0,row:0,connections:[{target:'town',direction:'north'}]},{id:'town',name:'마을',nameTranslations:{ko:'마을',en:'Town'},safeTown:true,column:0,row:-1,connections:[{target:'field',direction:'south'}]}]};}
 test('전체 맵 배치와 마을 유형을 보존한다',()=>{const currentWorldFixture=createWorldMapFixture();assert.deepEqual(parseWorldMapCatalog(currentWorldFixture),currentWorldFixture.maps);});
 test('누락 대상, 중복 위치, 충돌 방향, 알 수 없는 필드를 거부한다',()=>{
@@ -113,4 +113,17 @@ test('경유 도시별로 시민권 우선, 만료 시 여행자증명서, 미�
   assert.equal(routeEntryDocument(undefined,'town'),undefined);
   permit.status = 'PENDING';
   assert.equal(entry(21),undefined);
+});
+
+test('직접 고른 여행 경로는 경유지에서 이어지고 납품 안내와 분리된다', () => {
+  const stops = ['shore','marsh','forest','town'];
+  const trip = previewExitRoute('hill',stops);
+  assert.equal(trip.delivery,false);
+  const next = advanceDeliveryRoute(trip.route,'shore');
+  assert.equal(next.at(-1),'town');
+  assert.deepEqual(advanceDeliveryRoute(next,'creek'),[]);
+  assert.deepEqual(advanceDeliveryRoute(['forest','town'],'town'),[]);
+  assert.equal(previewExitRoute('hill',stops,'town').delivery,true);
+  assert.equal(previewExitRoute('hill',stops,'other').delivery,false);
+  assert.deepEqual(previewExitRoute('hill',[]).route,[]);
 });

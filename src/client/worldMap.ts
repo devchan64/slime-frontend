@@ -112,3 +112,11 @@ export function routeEntryDocument(state: State | null | undefined, cityId: stri
     record.issuedAt <= serverTime && serverTime < record.expiresAt);
   if (permit) return {label: ENTRY_LABEL.permit, expiresAt: permit.expiresAt};
 }
+
+// 출구 표시를 요청한 경로만 기억한다. 일반 여행에는 납품용 시민권 안내를 붙이지 않는다.
+export function previewExitRoute(currentMap: string, stops: readonly string[], deliveryTarget?: string) {
+  return {
+    route: stops.length > 0 ? [currentMap, ...stops] : [],
+    delivery: !!deliveryTarget && deliveryTarget === stops.at(-1),
+  };
+}

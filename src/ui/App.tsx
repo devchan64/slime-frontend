@@ -38,7 +38,7 @@ import {CostumeInventoryPanel} from './CostumeInventoryPanel';
 import {channelListingContext} from '../client/channel-contract.mjs';
 import {ChannelPanel} from './ChannelPanel';
 import {WorldSeasonNotice} from './WorldSeasonNotice';
-import {advanceDeliveryRoute} from '../client/worldMap';
+import {advanceDeliveryRoute, previewExitRoute} from '../client/worldMap';
 import {WorldMapPanel} from './WorldMapPanel';
 import {MainEventJournal} from './MainEventJournal';
 import {PlayerSaveSlots} from './PlayerSaveSlots';
@@ -299,7 +299,9 @@ export function App() {
   const [journalDestinationOpen,setJournalDestinationOpen]=useState(false);
   const [focusStoryExit,setFocusStoryExit]=useState(false);
   const [deliveryRoute, setDeliveryRoute] = useState<readonly string[]>([]);
-  const deliveryCityId = deliveryRoute.at(-1);
+  const [isDeliveryPreview, setIsDeliveryPreview] = useState(false);
+  const previewDestination = deliveryRoute.at(-1);
+  const deliveryCityId = isDeliveryPreview ? previewDestination : undefined;
   const [storyRouteIds, setStoryRouteIds] = useState<string[]>([]);
   const [selectedWorldDestination,setSelectedWorldDestination]=useState<string|undefined>(undefined);
   useEffect(() => { setDrawer(null);setJournalDestinationOpen(false); }, [state?.location.id, state?.battle?.id]);
@@ -1503,7 +1505,7 @@ export function App() {
               </div>
               <div class="field-travel-actions">
                 <button class="secondary" aria-haspopup="dialog" disabled={loading} onClick={() => setDrawer(WORLD_DRAWER_ID.nearby)}><FieldDockIcon name="nearby"/>{state.reservation ? t('common.encounter') : t('common.nearby')}</button>
-                <button class="secondary" aria-haspopup="dialog" onClick={() => {setFocusStoryExit(false); setSelectedWorldDestination(state.me.worldDestination?.mapId ?? activeStoryDestination?.mapId ?? deliveryCityId);setJournalDestinationOpen(false);setDrawer(WORLD_DRAWER_ID.worldMap);}}><FieldDockIcon name="map"/>{t('app.worldMap')}</button>
+                <button class="secondary" aria-haspopup="dialog" onClick={() => {setFocusStoryExit(false); setSelectedWorldDestination(state.me.worldDestination?.mapId ?? activeStoryDestination?.mapId ?? previewDestination);setJournalDestinationOpen(false);setDrawer(WORLD_DRAWER_ID.worldMap);}}><FieldDockIcon name="map"/>{t('app.worldMap')}</button>
                 {!showDefeatGuide && <FieldRestControls currentPlayerState={state.me}
                   actionsAreDisabled={disabled || !!walking} submitRestCommand={commandPathValue => command(commandPathValue)} />}
               </div>
@@ -1660,7 +1662,9 @@ export function App() {
               onDestinationChange={(mapId,expectedRevision)=>command(GAME_API_PATH.worldDestination,{mapId,expectedRevision})}
               fieldConnections={state.map.connections} onSelectExit={(exit, routeIds) => {
                 const deliveryTarget = journalDestinationOpen ? selectedWorldDestination : deliveryCityId;
-                setDeliveryRoute(deliveryTarget && deliveryTarget === routeIds.at(-1) ? [state.map.id, ...routeIds] : []);
+                const preview = previewExitRoute(state.map.id, routeIds, deliveryTarget);
+                setIsDeliveryPreview(preview.delivery);
+                setDeliveryRoute(preview.route);
                 if (routeIds.at(-1) === activeStoryDestination?.mapId) setStoryRouteIds(routeIds);
                 previewFieldExit(exit);
               }} />}
