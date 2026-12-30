@@ -109,7 +109,7 @@ shortcutDistance: "{count}칸"
 permitRequired: "입장 서류 필요 · 경비센터에서 여행자증명서를 발급받으세요."
 arrivalCompact: "도착 · 맵 이동 가능"
 adjacentCompact: "인접"
-compactCoordinates: "좌표 {column},{row} · 높이 {height}"
+compactCoordinates: "선택한 칸 {column},{row} · 높이 {height}"
 terrainFpPreview: "기본 {base} FP · 예상 {expected} FP · 최대 {max} FP. 추가 소모로 FP가 0 이하가 되면 중단합니다."
 terrainFpButton: " · {count}칸"
 

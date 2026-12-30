@@ -320,6 +320,10 @@ test('출구 거리 안내는 야외에서는 이동 버튼에, 마을에서는 
   const gate = {id:'north',column:2,row:0,target:'city',targetName:'도시'};
   state.map.connections = [gate];
   const help = () => JSON.stringify(FieldLocationHelp({state, selected:gate}));
+  assert.match(help(), /선택한 칸 2,0/);
+  state.me.position = {column:1,row:0};
+  assert.match(help(), /선택한 칸 2,0/);
+  state.me.position = {column:0,row:0};
   assert.match(help(), /도착 후 맵 이동을 선택하세요/);
   assert.doesNotMatch(help(), /2칸/);
   const panel = FieldSelection({state,selected:gate,disabled:false,now:0,walking:null});

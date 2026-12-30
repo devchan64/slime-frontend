@@ -109,7 +109,7 @@ shortcutDistance: "{count} tiles"
 permitRequired: "Entry document required · Get a traveler permit at the guard center."
 arrivalCompact: "Arrived · travel available"
 adjacentCompact: "Adjacent"
-compactCoordinates: "{column},{row} · Height {height}"
+compactCoordinates: "Selected tile {column},{row} · Height {height}"
 terrainFpPreview: "Base {base} FP · expected {expected} FP · maximum {max} FP. Movement stops if extra costs reduce FP to zero or below."
 terrainFpButton: " · {count} cells"
 
