@@ -80,3 +80,15 @@ test('접근 경고는 규칙을 자동으로 추가하거나 저장을 차단�
     body: {pattern: {version: 1, rules}},
   }]);
 });
+
+test('접근만 하는 패턴과 스킬 실패 시 일반 공격이 없는 패턴을 구분한다', () => {
+  const approach = {condition:'ALWAYS', action:'APPROACH'};
+  const attack = {condition:'ALWAYS', action:'ATTACK'};
+  const slash = {condition:'ALWAYS', action:'SKILL', actionId:'cut'};
+  assert.match(patternView('APPROACH', null, []), /battle\.patternMoveOnly/);
+  assert.match(patternView('APPROACH', null, ['cut'], [slash]), /battle\.patternSkillFallback/);
+  assert.doesNotMatch(patternView('APPROACH', null, ['cut'], [slash, attack]), /battle\.pattern(SkillFallback|MoveOnly)/);
+  const stopped = patternView('SKILL', 'cut', ['cut'], [approach, {condition:'ALWAYS',action:'END_TURN'}]);
+  assert.match(stopped, /battle\.patternEarlyEnd/);
+  assert.doesNotMatch(stopped, /battle\.patternSkillFallback/);
+});

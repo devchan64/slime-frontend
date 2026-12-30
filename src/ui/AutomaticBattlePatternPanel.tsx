@@ -28,6 +28,11 @@ function patternOrderNotice(rules: AutomaticBattleRule[]) {
   if (!rules.some(rule => rule.action === APPROACH_ACTION)) {
     return {message: 'battle.patternStationary'} as const;
   }
+  // 사용자 패턴은 스킬 실행에 실패해도 일반 공격을 자동 보충하지 않는다.
+  if (!rules.some(rule => rule.action === BATTLE_ACTION_TYPE.attack)) {
+    const hasSkill = rules.some(rule => rule.action === BATTLE_ACTION_TYPE.skill);
+    return {message: hasSkill ? 'battle.patternSkillFallback' : 'battle.patternMoveOnly'} as const;
+  }
 }
 
 export function AutomaticBattlePatternPanel({currentPlayerState, currentActionsDisabled, submitPatternCommand,initialDraftRules,onDraftRulesChange,showPanelHeading=true}: {

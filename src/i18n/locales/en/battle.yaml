@@ -230,6 +230,8 @@ patternDefaultHelp: "Default tactics approach and attack enemies. The rules belo
 patternRegistered: "Custom pattern saved"
 patternEarlyEnd: "Rule {number} always ends the turn. Later rules never run. Move it down or change its condition."
 patternStationary: "Without an approach rule, you will not move toward enemies. To close the distance, add an approach rule before ending the turn."
+patternSkillFallback: "To attack when skills are unavailable, add “Always → Basic attack” below your skills."
+patternMoveOnly: "Approach only moves you. Add a basic attack or offensive skill before End turn to attack."
 patternEndOnly: "Saving these rules will end every turn without acting. Add an attack rule first to fight."
 patternResetDraft: "Reset draft"
 
