@@ -15,7 +15,7 @@ files:
   sha256: 74e468ca68a81ee84f68d31bb5e25dc6c30ae00b13894bcd8dbc37b5b5aeccb4
 - path: assets/ui/guard-centers.yaml
   source_path: assets/ui/guard-centers.yaml
-  sha256: 40f779aa49b0b54a205a19d0e5a5213456812814de3a85dd077dec3bd85a2d68
+  sha256: 35e5081d39ad511aab5b33738c97e105167b56fffad5e3328bb46fe5075f6614
 - path: assets/ui/ward-towers.yaml
   source_path: assets/ui/ward-towers.yaml
   sha256: 9b46da5a6fbbf8a132175e8dbbb2ffbfec44cfa8a10157045c26b9f4977ee060
