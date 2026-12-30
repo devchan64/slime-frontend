@@ -7,6 +7,7 @@ const ranks = {0:'guild.rankRegistered',10:'guild.apprentice',30:'guild.regular'
 const activities:Record<string,string> = {
   designatedDelivery:'guild.delivery',
   deliveryMission:'guild.deliveryMission',
+  regionReport:'guild.regionReport',
   weeklySurvey:'guild.weeklySurvey',
   researchReport:'guild.researchReport',
   guildQuest:'guild.standardQuest',
@@ -22,7 +23,7 @@ const actionLabels:Record<string,string> = {
 const mutationLabels:Record<string,string> = {
   harden:'guild.harden', elastic:'guild.elastic', absorb:'guild.absorb',
 };
-type Props = {report?:(species:string)=>void; disabled?:boolean; guild:NonNullable<State['me']['worldGuild']>; locale:Locale; t:typeof t};
+type Props = {reportRegion?:(mapId:string)=>void; report?:(species:string)=>void; disabled?:boolean; guild:NonNullable<State['me']['worldGuild']>; locale:Locale; t:typeof t};
 
 export function researchNotebook({guild,locale,t,report,disabled}:Props) {
   return <details>
@@ -48,10 +49,20 @@ export function researchNotebook({guild,locale,t,report,disabled}:Props) {
   </details>;
 }
 
-export function WorldGuild({guild,locale,t,report,disabled}:Props) {
+export function WorldGuild({guild,locale,t,report,reportRegion,disabled}:Props) {
   return <section>
     <h3>{t('guild.progress',{rank:t(ranks[guild.rankAt]),points:guild.points})}</h3>
     {researchNotebook({guild,locale,t,report,disabled})}
+    {guild.regions && <details>
+      <summary>{t('guild.regionReport')} · {guild.regions.length}</summary>
+      <p>{t('guild.regionRule')}</p>
+      <ul>{guild.regions.map(region=><li key={region.mapId}>
+        {region.mapNames?.[locale] ?? region.mapId} · {region.reportedAt !== null
+          ? t('guild.reported',{date:dateInSeoul(region.reportedAt,locale)})
+          : reportRegion && guild.weekEndsAt !== null && <button disabled={disabled}
+            onClick={()=>reportRegion(region.mapId)}>{t('guild.submitRegion')}</button>}
+      </li>)}</ul>
+    </details>}
     {guild.nextAt !== null && <p>{t('guild.toNext',{points:guild.nextAt-guild.points})}</p>}
     {guild.weekEndsAt !== null && guild.remainingDays !== null && <>
       <h4>{t('guild.weeklySurvey')}</h4>

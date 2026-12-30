@@ -14,6 +14,7 @@ export const GAME_API_PATH = {
   track: '/v1/world/tracks',
   deliveryOpen: '/v1/world/deliveries/open',
   deliverySubmit: '/v1/world/deliveries/submit',
+  regionReport: '/v1/world/region-reports',
   researchReport: '/v1/world/research-reports',
   scout: '/v1/game/skills/scout',
   joinSpectator: '/v1/game/spectating/join',

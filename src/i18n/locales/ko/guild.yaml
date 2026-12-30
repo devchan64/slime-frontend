@@ -85,3 +85,6 @@ deliveryRefresh: 오늘 목록 새로 확인
 deliveryClosed: 지정 가능한 원물이 두 종류 미만이라 납품을 받지 않습니다.
 deliveryAmount: "{quality} {cost}개 납품 · 가능 {count}개"
 deliveryConfirm: "{name} 원물({quality}) {cost}개를 소모합니다. 금전 보상 없이 납품할까요?"
+regionReport: 신규 지역 조사 보고
+regionRule: 이번 시즌에 정밀 추적한 지역을 보고하세요. 캐릭터마다 지역별로 한 번만 공적 1점을 받습니다.
+submitRegion: 조사 제출

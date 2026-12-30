@@ -133,6 +133,12 @@ test('길드 활동에서 정식 등급, 달성일, 주간 마감과 지급 여�
   guild.research[0].reportedAt = 1798988300;
   assert.match(reportPanel(), /보고 완료/);
   assert.doesNotMatch(reportPanel(), /최초 보고/);
+  guild.regions = [{mapId:'lake',mapNames:{ko:'호수'},reportedAt:null}];
+  const regional = () => text(WorldGuild({guild,locale:'ko',t,reportRegion:()=>{}}));
+  assert.match(regional(), /호수.*조사 제출/);
+  guild.regions[0].reportedAt = 1798988300;
+  assert.match(regional(), /호수.*보고 완료/);
+  assert.doesNotMatch(regional(), /조사 제출/);
   guild.remainingDays = 1;
   assert.match(render(), /조사가 필요한 날 · 1일/);
   guild.weekEndsAt = null;
