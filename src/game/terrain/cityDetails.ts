@@ -9,6 +9,7 @@ const beds = [
   {left:4,right:5,top:24,bottom:25},
   {left:7,right:8,top:24,bottom:25},
 ];
+const STAIR_DEPTH_OFFSET = 1;
 const stoneSteps = [0x584b41,0xafa08c,0xd8c7ab,0x897c70];
 export const courtyardWall = 'field-dry-wall-v1';
 
@@ -46,7 +47,7 @@ export function drawCityDetails(scene:Phaser.Scene,map:SurfaceRecord,cell:Surfac
   center:Point,size:Size,rotation:number,groundDepth:number) {
   const rise=stairDirection(map,cell,kind);
   if(!rise)return;
-  const graphic=scene.add.graphics().setDepth(groundDepth);
+  const graphic=scene.add.graphics().setDepth(groundDepth + STAIR_DEPTH_OFFSET);
   const project=(column:number,row:number,height=0)=>{
     const v=rotateSurfacePosition({column,row},rotation);
     return {x:center.x+(v.column-v.row)*size.width/2,y:center.y+(v.column+v.row-height)*size.height/2};

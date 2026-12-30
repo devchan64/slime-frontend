@@ -86,3 +86,23 @@ test('곡선 담은 직선 담에서 안으로 돌아 출입구를 비우고 회
     }
   }
 });
+
+test('솥고개 계단은 지면 바로 위에 세 단을 그리고 일반 지면은 건드리지 않는다',()=>{
+  const strips=[];
+  const graphic={
+    setDepth(value){this.depth=value;return this;},
+    fillStyle(){return this;},
+    fillPoints(points){strips.push(points);},
+  };
+  const scene={add:{graphics:()=>graphic}};
+  const draw=(x,rotation)=>details.drawCityDetails(scene,pass,cell(x,1),'stone',
+    {x:0,y:0},{width:80,height:40},rotation,50);
+  assert.equal(draw(2,0),undefined);
+  assert.equal(strips.length,0);
+  for(const x of [0,1])for(let rotation=0;rotation<4;rotation++){
+    strips.length=0;
+    assert.equal(draw(x,rotation).depth,51);
+    assert.equal(strips.length,1+3*4);
+    assert.ok(strips.flat().every(p=>Math.abs(p.x)<=40 && Math.abs(p.y)<=20));
+  }
+});

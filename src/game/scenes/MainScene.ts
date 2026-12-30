@@ -2208,7 +2208,7 @@ export class MainScene extends Phaser.Scene {
         (_,material)=>TERRAIN_SOURCE_PREFIX+material);
       if(!field && s.map.safeTown){
         const detail=drawCityDetails(this,s.map,cell,kind,p,this.currentTileDimensions,
-          this.rotation,resolveCityGroundDepth(depth,s.map)+TERRAIN_DEPTH.surface+1);
+          this.rotation,resolveCityGroundDepth(depth,s.map)+TERRAIN_DEPTH.surface);
         if(detail)remember(detail);
       }
       if(!flatTown || blend){
