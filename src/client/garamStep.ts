@@ -115,7 +115,7 @@ export const EXPEDITION_VALLEY_SURVEY = {
 export const EXPEDITION_FORMATION_ACTION = {
   scene:'CS-GARAM-SC0375', step:'guild', message:'journal.confirmExpeditionParty',
 } as const;
-const ARCHIVE_RETURN = {scene:'CS-GARAM-SC0406', step:'return', message:'journal.enterRecordDesk'} as const;
+export const ARCHIVE_RETURN = {scene:'CS-GARAM-SC0406', step:'return', message:'journal.enterRecordDesk'} as const;
 export const GARAM_ARRIVAL_ACTIONS = [
   ARCHIVE_RETURN,
   EXPEDITION_FORMATION_ACTION,

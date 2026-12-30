@@ -1,4 +1,4 @@
-import {CHOICE_STEP, CLEAR_CART_ROUTE, DEPART_FOR_FORK, CONFIRM_HIGH_ROAD_ARRIVAL, CONFIRM_CENTER_ARRIVAL, CONFIRM_PARTY_RALLY, PARTY_DESCENT, EXPEDITION_VALLEY_SURVEY, CUT_SUPPLY_LINE, DISCONNECT_VOICE_DEVICE, DOOR_ROUTE_INSPECTION, ESCORT_TO_ROCK, FIELD_INSPECTIONS, FOREST_LOOKOUT, GARAM_ARRIVAL_ACTIONS, REAR_FLAG_SCENE, REGROUP_AFTER_RAON, ROOT_CORRIDOR_SCENE, SLOPE_SCENE, TEST_SITE_APPROACH, VALLEY_SCENE, VOICE_COMPARISON, WALK_WITH_RAON} from '../client/garamStep';
+import {ARCHIVE_RETURN, CHOICE_STEP, CLEAR_CART_ROUTE, DEPART_FOR_FORK, CONFIRM_HIGH_ROAD_ARRIVAL, CONFIRM_CENTER_ARRIVAL, CONFIRM_PARTY_RALLY, PARTY_DESCENT, EXPEDITION_VALLEY_SURVEY, CUT_SUPPLY_LINE, DISCONNECT_VOICE_DEVICE, DOOR_ROUTE_INSPECTION, ESCORT_TO_ROCK, FIELD_INSPECTIONS, FOREST_LOOKOUT, GARAM_ARRIVAL_ACTIONS, REAR_FLAG_SCENE, REGROUP_AFTER_RAON, ROOT_CORRIDOR_SCENE, SLOPE_SCENE, TEST_SITE_APPROACH, VALLEY_SCENE, VOICE_COMPARISON, WALK_WITH_RAON} from '../client/garamStep';
 import {OpeningImage} from './OpeningImage';
 import {openReading, outsideStoryRegion, scheduleStoryAdvance, type ReadingPlayback, type createCharacterStory} from '@slime/engine/story';
 import {BATTLE_STEP} from './depotLocation';
@@ -499,7 +499,9 @@ export function CharacterStoryStepPanel({onReadLine, commandPending=false, count
   const onlyInspection = showInspectionProgress && remaining === 1 && !step.readingTurns?.length
     ? Object.values(frame.options ?? {})[0] : undefined;
   const visibleAction = singleAction ? label : onlyInspection ?? singleFindingLabel;
-  const objectiveLines = storyObjectiveLines(objective, visibleAction || currentActionLabel, step.op === BATTLE_STEP);
+  const archiveApproach = away && step.sceneId === ARCHIVE_RETURN.scene && step.stepId === ARCHIVE_RETURN.step;
+  const actionDetail = archiveApproach ? objective : visibleAction || currentActionLabel;
+  const objectiveLines = storyObjectiveLines(objective, actionDetail, step.op === BATTLE_STEP);
   // 장면에 적힌 지명과 실제 필드가 다를 수 있어 이동 좌표를 먼저 안내한다.
   const showSceneGuide = away && region && destination && !stage &&
     (step.op === STORY_STEP_OPERATION.arrive || (!step.label && region.label && step.op === STORY_STEP_OPERATION.say));

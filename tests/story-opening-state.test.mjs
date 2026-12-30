@@ -1623,6 +1623,7 @@ test('경로 도착 후 이동 목표는 본문에 남고 확인 버튼은 기�
   assert.match(JSON.stringify(screen(1,'road','CS-GARAM-SC0209','road').children),/journal.sharedRouteCheckpoint/);
   assert.doesNotMatch(JSON.stringify(screen(2,'road','CS-GARAM-SC0209','road').children),/journal.sharedRouteCheckpoint/);
   assert.match(JSON.stringify(screen(2,'return','CS-GARAM-SC0406','return').children),/journal.findRecordDesk/);
+  assert.doesNotMatch(JSON.stringify(screen(2,'return','CS-GARAM-SC0406','return').children),/관측 지점까지 이동한다/);
   const oldRoute = (column,step) => screen(column,step,'CS-GARAM-SC0204',step);
   assert.match(JSON.stringify(oldRoute(1,'road').children),/journal.oldRouteObservation/);
   for (const step of ['goReed','goWheel']) {
