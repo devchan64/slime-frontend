@@ -108,7 +108,7 @@ export function StartMenu({client, serverNow, me, disabled, settings, children, 
     <rect x="3" y="7" width="10" height="8" rx="2" /><path d="M5 7 V5 a3 3 0 0 1 6 0 V7 M8 10 V12" />
   </svg> {reason}</small>;
   const enter = <span aria-hidden="true" class="story-enter">→</span>;
-  if (page===PAGE.world) return <main class="lobby start-menu">
+  if (page===PAGE.world) return <main class="lobby start-menu world-start-menu">
     <section class="card">
       <h1>{t('app.startWorld')}</h1>
       {me.worldSeries?.serviceStatus===WORLD_SERVICE_STATUS.preparing && <p>{t('player.seriesPreparing')}</p>}
@@ -141,7 +141,9 @@ export function StartMenu({client, serverNow, me, disabled, settings, children, 
   </main>;
   if (page === PAGE.player && (me.openWorldOnly || isGaram(me) || Object.hasOwn(CREATION_COPY, me.achievementSeasonId ?? ''))) return <>
     <div class="start-return"><button class="secondary" disabled={disabled}
-      onClick={() => setPage(PAGE.stories)}>← {t('app.startStories')}</button></div>
+      onClick={() => setPage(me.openWorldOnly ? PAGE.world : PAGE.stories)}>
+      ← {t(me.openWorldOnly ? 'app.startWorld' : 'app.startStories')}
+    </button></div>
     {children}
   </>;
 

@@ -108,9 +108,10 @@ worldBound: "Open World character"
 worldConfirm: "Create {name}? You can have one Open World character per account. To replace it, you must delete it first."
 worldHelp: "Start with 3 CP and 3 SP. Finish the first part of the selected story for +1 CP, the middle for +1 SP, and the ending for another +1 CP and +1 SP. FP is shared across your account."
 worldName: "Character name"
-worldCreate: "Create and enter"
-worldEnter: "Enter Open World"
+worldCreate: "Create Open World character"
+worldEnter: "Select Open World character"
 storyChoose: Choose a character and mode
+refreshWorldRoster: Refresh character list
 storyHelp: Only Garam’s story is available. Switching saves your current character.
 storyNew: Start a new story
 storyError: Character selection failed. Leave your party and finish combat before retrying.

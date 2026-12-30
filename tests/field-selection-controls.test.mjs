@@ -310,6 +310,11 @@ test('출구 거리 안내는 야외에서는 이동 버튼에, 마을에서는 
     mapId:state.map.id, name:'경비센터', position:gate}];
   assert.match(help(), /입장 서류/);
   assert.doesNotMatch(help(), /2칸/);
+  state.me.openWorldOnly = true;
+  assert.doesNotMatch(help(), /입장 서류/);
+  assert.match(help(), /도착 후 맵 이동을 선택하세요/);
+  state.me.position = {column:gate.column,row:gate.row};
+  assert.match(help(), /연결 지점에 도착했습니다/);
 });
 
 test('수동 휴식 중 연결 지점 이동을 막고 자동 회복 중에는 허용한다', () => {

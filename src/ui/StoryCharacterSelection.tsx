@@ -150,7 +150,7 @@ export function StoryCharacterSelection({client,disabled,onWorld,serverNow}:{cli
       <WorldSeasonNotice season={rosterWorldSeason} now={serverNow} locale={locale} t={t}/>}
     <SeasonPoints key={JSON.stringify([client.state?.generation,client.state?.me.id,client.state?.me.worldSeason?.startsAt])} client={client} disabled={disabled||busy}/>
     {client.state?.me.openWorldOnly && <EquipmentPreview key={JSON.stringify([client.state.generation,client.state.me.id,client.state.me.worldSeason?.startsAt])} client={client} disabled={disabled||busy}/>}
-    <button disabled={disabled || busy} onClick={()=>select()}>{t('player.storyChoose')}</button>
+    <button disabled={disabled || busy} onClick={()=>select()}>{t(onWorld ? 'player.refreshWorldRoster' : 'player.storyChoose')}</button>
     {deleteNotice && <p role="status">{t(deleteNotice)}</p>}
     {failed && <p role="alert">{t('player.storyError')}</p>}
     {onWorld && !bound && choices.length>0 && <>

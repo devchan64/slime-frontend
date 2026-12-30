@@ -22,3 +22,8 @@ export function hasOpenWorldService(currentPlayerState?: State['me']) {
   return currentPlayerState?.playMode === WORLD_STORY_MODE
     && currentPlayerState.worldSeries?.serviceStatus === WORLD_SERVICE_STATUS.open;
 }
+
+/** 전용 캐릭터가 가람편과 업적 시즌을 공유해도 스토리 진행 화면은 열지 않는다. */
+export function canOpenCharacterStory(player: Pick<State['me'], 'openWorldOnly' | 'playMode'>) {
+  return !player.openWorldOnly && player.playMode !== WORLD_STORY_MODE;
+}

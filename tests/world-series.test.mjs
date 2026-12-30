@@ -296,3 +296,13 @@ test('공방 완료 예정과 마감이 같으면 이전 시즌 정산을 안내
   me.openWorldOnly=false;
   assert.equal(timing(60),undefined);
 });
+
+test('전용 캐릭터는 가람과 업적 시즌을 공유해도 프롤로그를 열지 않는다', async () => {
+  const bundle = await build({entryPoints:['src/client/worldSeriesContract.ts'],bundle:true,write:false,
+    format:'esm',platform:'node'});
+  const {canOpenCharacterStory} = await import('data:text/javascript;base64,' + Buffer.from(bundle.outputFiles[0].text).toString('base64'));
+  assert.equal(canOpenCharacterStory({}), true);
+  assert.equal(canOpenCharacterStory({achievementSeasonId:'initial', playMode:'STORY'}), true);
+  assert.equal(canOpenCharacterStory({achievementSeasonId:'initial', openWorldOnly:true}), false);
+  assert.equal(canOpenCharacterStory({playMode:'WORLD_STORY'}), false);
+});
