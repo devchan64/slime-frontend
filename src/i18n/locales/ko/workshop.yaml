@@ -44,7 +44,11 @@ refiningRecipe: 제작할 재료·등급
 refiningQuantity: 제작 수량
 refiningQuote: 견적 확인
 refiningSummary: '수집품 {input}개 필요 (사용 가능 {owned}개) · {cost} P · {seconds}초'
-refiningRemaining: '가공 후 사용 가능한 수집품 {count}개 · 납품할 수량을 남겨 두세요.'
+refiningRemaining: '가공 후 사용 가능한 수집품 {count}개'
+deliveryUnknown: '납품 필요량을 확인하지 못했습니다. 가공 전에 의뢰장을 확인하세요.'
+deliveryRisk: '진행 중인 의뢰에 총 {required}개가 필요합니다. 이대로 가공하면 납품 수량이 부족합니다.'
+deliveryEnough: '진행 중인 의뢰의 납품 수량 {required}개를 남길 수 있습니다.'
+keepDelivery: '납품분 남기고 제작 수량을 {count}개로 변경'
 refiningShortfall: '사용 가능한 수집품이 {count}개 부족합니다.'
 refiningSubmit: 비용을 지불하고 가공 의뢰
 refiningCreated: 가공 의뢰가 접수되었습니다. 계약 목록을 새로고침하여 완료 후 수령하세요.

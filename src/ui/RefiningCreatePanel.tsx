@@ -1,3 +1,6 @@
+import {PLAYER_RECORD_PATHS} from '../client/player-record-paths.mjs';
+import {parseMainEventJournal} from '../client/mainEventJournal';
+import {guildDeliveryNeed} from '../client/guildTrade';
 import {workshopSeasonTiming, workshopSeasonMessage} from './workshopSeasonTiming';
 import {workshopCitizenshipNotice, workshopQuoteBalance} from '../client/workshop';
 import {validateRefiningCreation} from '../client/refining-validation.mjs';
@@ -21,6 +24,7 @@ export function RefiningCreatePanel({gameSessionClient,currentFacilityIdentifier
  const [currentQuoteData,setCurrentQuoteData]=useState<RefiningQuoteData|null>(null);
  const [currentRequestNotice,setCurrentRequestNotice]=useState<Notice>('');
  const [currentRequestPending,setCurrentRequestPending]=useState(false);
+ const [deliveryNeed,setDeliveryNeed] = useState<number | null | undefined>(undefined);
  const activePanelReference=useRef(false),pendingRequestReference=useRef(false);
  const currentCommandReference=useRef<{requestId:string;quote:RefiningQuoteData;submitted:boolean}|null>(null);
  const currentRefiningPaths = refiningFacilityPaths(currentFacilityIdentifier);
@@ -53,6 +57,20 @@ export function RefiningCreatePanel({gameSessionClient,currentFacilityIdentifier
    setSelectedRecipeIndex(0);
  }
 
+ // 의뢰 조회가 늦어져도 새 견적이나 다른 플레이어의 안내를 덮어쓰지 않는다.
+ async function checkDeliveryNeed(data: RefiningQuoteData) {
+   let required: number | null = null;
+   try {
+     const journal = parseMainEventJournal(await gameSessionClient.request(PLAYER_RECORD_PATHS.journal));
+     required = guildDeliveryNeed(journal, {
+       expectedVersion: data.playerVersion, materialId: data.quote.collectionId,
+     }, data.quote.ownedQuantity);
+   } catch {
+     // 의뢰장을 읽지 못해도 견적은 그대로 사용할 수 있다.
+   }
+   if (matchesRefiningSession() && currentCommandReference.current?.quote === data) setDeliveryNeed(required);
+ }
+
  async function requestRefiningQuote() {
    const currentRecipeEntry = currentCatalogData?.entries[selectedRecipeIndex];
    if (!currentRecipeEntry || !Number.isSafeInteger(requestedOutputQuantity)
@@ -71,6 +89,9 @@ export function RefiningCreatePanel({gameSessionClient,currentFacilityIdentifier
    }
    setCurrentQuoteData(receivedQuoteData);
    currentCommandReference.current = {requestId: crypto.randomUUID(), quote: receivedQuoteData, submitted:false};
+   if (receivedQuoteData.quote.ownedQuantity >= receivedQuoteData.quote.inputQuantity) {
+     void checkDeliveryNeed(receivedQuoteData);
+   }
  }
 
  // 응답이 불명확하면 같은 요청 ID와 견적을 보존한다. 확정 뒤에는 목록만 다시 조회한다.
@@ -98,10 +119,14 @@ export function RefiningCreatePanel({gameSessionClient,currentFacilityIdentifier
  useEffect(()=>{activePanelReference.current=true;return()=>{activePanelReference.current=false;};},[]);
  const balance = currentQuoteData && workshopQuoteBalance(currentQuoteData.ownedCoins, currentQuoteData.quote.costP);
  const remaining = currentQuoteData ? currentQuoteData.quote.ownedQuantity - currentQuoteData.quote.inputQuantity : 0;
+ const required = currentQuoteData?.playerVersion === gameSessionClient.state?.me.version ? deliveryNeed : null;
+ const unitInput = currentCatalogData?.entries[selectedRecipeIndex]?.inputQuantity;
+ const safeQuantity = currentQuoteData && required && required > remaining && unitInput
+   ? Math.floor((currentQuoteData.quote.ownedQuantity - required) / unitInput) : 0;
  const seasonTiming = workshopSeasonTiming(gameSessionClient, currentQuoteData?.quote.durationSeconds, currentCommandReference.current?.submitted === true);
  const citizenshipNotice = workshopCitizenshipNotice(gameSessionClient.state,currentCommandReference.current?.submitted === true);
  const currentControlsDisabled=actionsAreDisabled||currentRequestPending;
- function clearRefiningQuote(){setCurrentQuoteData(null);currentCommandReference.current=null;}
+ function clearRefiningQuote(){setDeliveryNeed(undefined);setCurrentQuoteData(null);currentCommandReference.current=null;}
  return <section class="workshop-panel">
   <h3>{translateRefiningText('workshop.refiningCreate')}</h3>
   <button class="secondary compact" disabled={currentControlsDisabled} onClick={()=>void runRefiningRequest(loadRefiningCatalog)}>{translateRefiningText('workshop.refiningBrowse')}</button>
@@ -120,6 +145,16 @@ export function RefiningCreatePanel({gameSessionClient,currentFacilityIdentifier
    <p role="status">{remaining < 0
      ? translateRefiningText('workshop.refiningShortfall',{count:-remaining})
      : translateRefiningText('workshop.refiningRemaining',{count:remaining})}</p>
+   {remaining >= 0 && required !== 0 && <p role="status" class={required && required > remaining ? 'is-warning' : undefined}>
+     {required === undefined ? translateRefiningText('guild.checkingDelivery')
+       : required === null ? translateRefiningText('workshop.deliveryUnknown')
+       : translateRefiningText(required > remaining ? 'workshop.deliveryRisk' : 'workshop.deliveryEnough', {required})}
+   </p>}
+   {safeQuantity > 0 && safeQuantity < requestedOutputQuantity && <button class="secondary compact"
+     disabled={currentControlsDisabled || currentCommandReference.current?.submitted}
+     onClick={() => {setRequestedOutputQuantity(safeQuantity); clearRefiningQuote();}}>
+     {translateRefiningText('workshop.keepDelivery',{count:safeQuantity})}
+   </button>}
    {balance && <p>{translateRefiningText(balance.message, balance.values)}</p>}
    {seasonTiming && <p>{workshopSeasonMessage(seasonTiming,currentRefiningLocale,translateRefiningText)}</p>}
    {citizenshipNotice && <p role="status">{translateRefiningText(citizenshipNotice.message)}</p>}

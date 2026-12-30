@@ -44,7 +44,11 @@ refiningRecipe: Output material and grade
 refiningQuantity: Output quantity
 refiningQuote: Get quote
 refiningSummary: 'Requires {input} collectibles ({owned} available) · {cost} P · {seconds} seconds'
-refiningRemaining: 'Available after processing: {count}. Set aside enough for deliveries.'
+refiningRemaining: 'Available after processing: {count}.'
+deliveryUnknown: 'Could not verify delivery quantities. Check your journal before processing.'
+deliveryRisk: 'Active deliveries require {required} in total. Processing this amount would leave too few.'
+deliveryEnough: 'Enough will remain for active deliveries ({required} required).'
+keepDelivery: 'Set output to {count} to keep enough for deliveries'
 refiningShortfall: 'You need {count} more available collectibles.'
 refiningSubmit: Pay and request processing
 refiningCreated: Processing requested. Refresh the contract list and collect when ready.

@@ -25,6 +25,13 @@ for(const currentFirstSubmissionFails of [false,true])test('가공 의뢰 완료
  }
  let currentAcceptedCount=0,currentCreatedNotifications=0;
  const currentClientMock={readServerTimestamp:()=>currentServerTime,tokens:{user_id:'owner'},state:currentClientState,accept:()=>{currentAcceptedCount++;},request:async(currentPath,currentBody)=>{
+  if (currentPath === '/v1/game/main-events') {
+   if (currentFirstSubmissionFails) throw new Error('offline');
+   const npc = {id:'npc',name:'NPC',cityId:'town',facilityId:'town-bookshop'};
+   return {serverTime:4,playerVersion:1,entries:[{eventId:'test',title:'Delivery',acceptedAt:1,
+    completedAt:null,moneyP:5,status:'ACCEPTED',materialsSufficient:true,giver:{...npc,id:'giver'},receiver:npc,
+    items:[{itemId:'hide',required:2,owned:2,nameTranslations:{ko:'가죽',en:'Hide'}}]}]};
+  }
   currentRequestCalls.push({currentPath,currentBody});
   if(currentBody){
    if(currentFirstSubmissionFails&&currentRequestCalls.filter(currentRequestCall=>currentRequestCall.currentBody).length===1)throw new TypeError('network');
@@ -46,6 +53,8 @@ for(const currentFirstSubmissionFails of [false,true])test('가공 의뢰 완료
   currentPanelTree=renderRefiningPanel();const currentSubmitButton=findRefiningButton(currentPanelTree,'workshop.refiningSubmit');assert.ok(currentSubmitButton);
   assert.match(JSON.stringify(currentPanelTree),/workshop.refiningRemaining0/);
   assert.match(JSON.stringify(currentPanelTree),/workshop.balanceAfter/);
+  assert.match(JSON.stringify(currentPanelTree),currentFirstSubmissionFails ? /workshop.deliveryUnknown/ : /workshop.deliveryRisk/);
+  assert.doesNotMatch(JSON.stringify(currentPanelTree),/workshop.keepDelivery/);
   if(currentFirstSubmissionFails){
    assert.match(JSON.stringify(currentPanelTree),/workshop.seasonSettlement/);
    currentServerTime=100;
