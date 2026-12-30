@@ -1300,7 +1300,7 @@ export function App() {
                 {!battle && <button class="secondary compact" aria-haspopup="dialog" onClick={() => setDrawer(WORLD_DRAWER_ID.player)}>{state.me.name} · {t("player.identity")}</button>}
                 <span class="world-resources">{battle && `${state.me.name} · `}CP {state.me.cp} · ◈ {state.me.coins}P</span>
               </nav>}
-              {!battle && <FieldPoints fieldRest={state.me.fieldRest} fp={state.me.fp} max={state.me.fpMax} hp={state.me.hp} maxHp={state.me.maxHp} healthRecoveryPending={!showDefeatGuide && state.me.healthRecoveryPending} nextChargeAt={state.me.fpNextChargeAt} now={(clock + serverOffset.current) / 1000} />}
+              {!battle && <FieldPoints connected={connected} fieldRest={state.me.fieldRest} fp={state.me.fp} max={state.me.fpMax} hp={state.me.hp} maxHp={state.me.maxHp} healthRecoveryPending={!showDefeatGuide && state.me.healthRecoveryPending} nextChargeAt={state.me.fpNextChargeAt} now={(clock + serverOffset.current) / 1000} />}
             </div>
             <div class={`map-stage card ${battle ? "battle-map-card" : "field-map-card"}`} role="region" aria-label={battle ? t('app.battleMap') : state.map.safeTown ? t('app.townMap') : t('app.fieldMap')}>
               {!battle && fieldPlayback && (storyCaption||storyPictures.length>0)&&<div role="status" class="story-field-caption">

@@ -117,3 +117,13 @@ test('회복 시각 이후에는 서버 HP를 기다리고 최대 HP에서는 �
   assert.equal(progress(70,true,150),'field.restFull');
   assert.equal(progress(70,false,150),undefined);
 });
+
+test('서버 연결 중단 동안 이전 휴식과 마을 회복 예고를 숨기고 연결 후 다시 표시한다', () => {
+  for (const active of [true, false]) {
+    const fieldRest = {active, automatic:!active, nextRecoveryAt:160, recoveryPerMinute:13};
+    const display = connected => FieldPoints({connected, fieldRest, hp:33, maxHp:70, now:148});
+    const hasProgress = connected => display(connected).props.children.some(child => child?.props?.class === 'field-rest-progress');
+    assert.equal(hasProgress(false), false);
+    assert.equal(hasProgress(true), true);
+  }
+});

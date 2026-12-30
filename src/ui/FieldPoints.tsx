@@ -3,7 +3,7 @@ import type { State } from '../client/types';
 import { useTranslation } from '../i18n';
 const SECONDS_PER_MINUTE = 60;
 
-export function FieldPoints({fp,max,hp,maxHp,healthRecoveryPending,nextChargeAt,now,fieldRest}:{fieldRest?:State['me']['fieldRest'];fp?:number;max?:number;hp?:number;maxHp?:number;healthRecoveryPending?:boolean;nextChargeAt?:number|null;now:number}) {
+export function FieldPoints({fp,max,hp,maxHp,healthRecoveryPending,nextChargeAt,now,fieldRest,connected=true}:{connected?:boolean;fieldRest?:State['me']['fieldRest'];fp?:number;max?:number;hp?:number;maxHp?:number;healthRecoveryPending?:boolean;nextChargeAt?:number|null;now:number}) {
   const { t } = useTranslation();
   const seconds = nextChargeAt == null ? null : Math.ceil(nextChargeAt - now);
   // 이동 중에는 잔액 조회가 미뤄질 수 있어 서버 응답 전에는 회복량을 잔액에 더하지 않는다.
@@ -12,7 +12,8 @@ export function FieldPoints({fp,max,hp,maxHp,healthRecoveryPending,nextChargeAt,
     : seconds < SECONDS_PER_MINUTE ? t('field.next', {seconds})
     : t('field.nextMinutes', {minutes:Math.floor(seconds / SECONDS_PER_MINUTE), seconds:seconds % SECONDS_PER_MINUTE});
   function restProgress() {
-    if (!fieldRest?.active && !fieldRest?.automatic) return null;
+    // 연결이 끊기면 휴식이 해제될 수 있어 이전 회복 시각을 안내하지 않는다.
+    if (!connected || (!fieldRest?.active && !fieldRest?.automatic)) return null;
     if (hp != null && hp === maxHp) {
       return fieldRest.active ? <small class="field-rest-progress">{t('field.restFull')}</small> : null;
     }
