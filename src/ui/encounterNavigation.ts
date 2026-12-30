@@ -41,6 +41,12 @@ export async function approachMonster(monsterId: string, controls: {
     const moved = await controls.move(route[0]);
     if (moved === null) return;
     if (moved === false) continue;
-    await controls.pause(++completed, route.length > 1);
+    // 이동 응답에서 이미 차감된 칸은 애니메이션 중 남은 FP에 다시 포함하지 않는다.
+    completed++;
+    if (!controls.stopped()) {
+      const remaining = route.slice(1);
+      controls.progress(completed, completed + remaining.length, remaining);
+    }
+    await controls.pause(completed, route.length > 1);
   }
 }

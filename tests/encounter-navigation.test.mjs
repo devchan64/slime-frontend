@@ -166,5 +166,22 @@ test('몬스터가 멀어지면 이동 전에 남은 비용을 계산할 최신 
   controls.progress=(completed,total,route)=>previews.push([completed,total,route.length,route[0]]);
   controls.pause=async()=>{state.monsters[0].position={column:5,row:1};};
   await approachMonster('slime',controls);
-  assert.deepEqual(previews.slice(0,2),[[0,3,3,{column:1,row:1}],[1,4,3,{column:2,row:1}]]);
+  assert.deepEqual(previews.slice(0,3),[
+    [0,3,3,{column:1,row:1}],
+    [1,3,2,{column:2,row:1}],
+    [1,4,3,{column:2,row:1}],
+  ]);
+  assert.deepEqual(previews.at(-1),[4,4,0,undefined]);
+});
+
+test('추적 이동이 확정된 직후부터 대기 중인 칸만 남은 FP에 포함한다',async()=>{
+  const {state,controls}=setup();
+  let preview;
+  controls.progress=(completed,total,route)=>{preview={completed,total,route};};
+  controls.pause=async completed=>{
+    assert.equal(preview.completed,completed);
+    assert.equal(preview.route.length,preview.total-completed);
+    assert.ok(preview.route.every(step=>step.column>state.me.position.column));
+  };
+  await approachMonster('slime',controls);
 });

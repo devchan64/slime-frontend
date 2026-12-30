@@ -270,7 +270,7 @@ export function FieldSelection({ stopButton, exitButton, exitDetails, chosenTarg
       : trackedMonster ? monsterName(localizedMonster(trackedMonster, locale)) : walkingLabel}</span>
       <h3>{walking.stopping ? t('field.stopping') : remainingEstimate ?? t(walking.approachRoute ? 'field.trackingHeading' : 'field.walkingHeading')}</h3></div>
       <button ref={stopButton} class="secondary compact" disabled={walking.stopping} onClick={stop}>{walking.stopping ? t('field.stopRequested') : t('field.stop')}</button></div>
-    {walking.approachRoute && !walking.stopping && <small>{state.map.movementCosts ? t('field.trackingCost', {
+    {!!walking.approachRoute?.length && !walking.stopping && <small>{state.map.movementCosts ? t('field.trackingCost', {
       cost:formatEncounterApproachCost(state.map, walking.approachRoute),
     }) : formatEncounterApproachCost(state.map, walking.approachRoute)}</small>}
     <p role="status">{t('field.walked',{completed:walking.completed,total:walking.total})} · {walking.stopping ? t('field.stopAfterTile') : t('field.stopAnytime')}</p>
