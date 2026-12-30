@@ -130,3 +130,15 @@ export async function recoverWorkshopCreationResult(currentRequestClient:Pick<Cl
     &&isWorkshopWholeNumber(currentReceiptResponse.costP));
   return true;
 }
+
+/** 수리 전후 견적을 비교한다. 감소량은 장비별로 달라질 수 있다. */
+export function workshopDurabilityChange({before, after}: WorkshopPriceQuote) {
+  if (!before || !after) return null;
+  return {
+    values: {
+      before: before.currentDurability, beforeMax: before.maxDurability,
+      after: after.currentDurability, afterMax: after.maxDurability,
+    },
+    loss: Math.max(0, before.maxDurability - after.maxDurability),
+  };
+}

@@ -11,6 +11,11 @@
 .workshop-quote .workshop-price { margin-top: 0; color: #94edd7; font-size: 1rem; font-weight: 700; }
 .workshop-balance[data-insufficient="true"] { color: #ffb6a3; font-weight: 700; }
 .workshop-quote .workshop-durability {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  font-variant-numeric: tabular-nums;
   margin-block: 6px;
   padding: 6px 10px;
   color: #ffe1a6;

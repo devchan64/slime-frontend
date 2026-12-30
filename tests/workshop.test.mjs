@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 const currentCompiledBundle=await build({entryPoints:['src/client/workshop.ts'],bundle:true,write:false,platform:'node',format:'esm'});
-const {workshopQuoteBalance,workshopEmptyNotice,workshopCitizenshipNotice,hasWorkshopUnitTime,parseWorkshopQuote,parseWorkshopContracts,parseWorkshopCatalog}=await import(`data:text/javascript;base64,${Buffer.from(currentCompiledBundle.outputFiles[0].text).toString('base64')}`);
+const {workshopDurabilityChange,workshopQuoteBalance,workshopEmptyNotice,workshopCitizenshipNotice,hasWorkshopUnitTime,parseWorkshopQuote,parseWorkshopContracts,parseWorkshopCatalog}=await import(`data:text/javascript;base64,${Buffer.from(currentCompiledBundle.outputFiles[0].text).toString('base64')}`);
 const currentQuoteFixture={playerVersion:2,quoteToken:'a'.repeat(64),quote:{costP:23,durationSeconds:600,definitionSnapshot:{name:'철 롱소드',englishName:'Iron Longsword'}},materials:[{quantity:4,nameTranslations:{ko:'철광석',en:'Iron ore'}}]};
 const currentContractFixture={playerVersion:2,serverTime:30,nextCursor:null,entries:[{contractId:'11111111-1111-4111-8111-111111111111',kind:'craft',quote:currentQuoteFixture.quote,startedAt:1,readyAt:20,claimedAt:null,status:'READY'}]};
 test('제작·수리 견적과 계약 완료 상태를 검증한다',()=>{
@@ -345,4 +345,15 @@ test('견적 잔액은 결제 가능하면 잔액, 부족하면 부족액만 안
  assert.equal(workshopQuoteBalance(6,6).values.remaining,0);
  assert.deepEqual(workshopQuoteBalance(0,6),{insufficient:true,message:'workshop.balance',values:{owned:0,missing:6}});
  assert.equal(workshopQuoteBalance(undefined,6),undefined);
+});
+
+test('수리 견적의 최대 내구도 감소량은 현재 내구도 회복량과 구분한다',()=>{
+  const before={currentDurability:0,maxDurability:30};
+  const after={currentDurability:29,maxDurability:29};
+  assert.deepEqual(workshopDurabilityChange({before,after}),{
+    values:{before:0,beforeMax:30,after:29,afterMax:29},loss:1,
+  });
+  assert.equal(workshopDurabilityChange({before,after:{currentDurability:22,maxDurability:22}}).loss,8);
+  assert.equal(workshopDurabilityChange({before,after:before}).loss,0);
+  assert.equal(workshopDurabilityChange(currentQuoteFixture.quote),null);
 });

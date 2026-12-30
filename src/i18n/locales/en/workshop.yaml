@@ -9,7 +9,8 @@ noItems: No eligible items.
 noRepairItems: No equipment available for repair. Unequip damaged gear first. Reserved gear and items with maximum durability of 1 or less cannot be repaired.
 quote: Review quote
 price: 'Cost {cost} P · Duration {seconds} seconds'
-durability: 'Durability {before}/{beforeMax} → {after}/{afterMax} (maximum durability decreases)'
+durability: 'Durability {before}/{beforeMax} → {after}/{afterMax}'
+durabilityLoss: 'Maximum durability decreases by {loss}'
 noCancel: 'Contracts cannot be cancelled.'
 collectionHelp: 'Payment and materials are deducted immediately. Work continues offline. Collect the result here when ready.'
 balanceAfter: 'Balance at quote: {owned} P · Estimated balance after payment: {remaining} P'
