@@ -7,7 +7,7 @@ import type Phaser from 'phaser';
 import type {Position} from '../../client/types';
 import {resolveFieldGroundMaterial} from '../../../packages/field-renderer/field-renderer.mjs';
 import {resolveCityCliffTexture,resolveMapGroundFrame,CLIFF_WALL_TEXTURE,RAMP_TREAD_TEXTURE} from './textures';
-const TERRAIN_SOURCE_PREFIX = 'terrain-source-';
+export const TERRAIN_SOURCE_PREFIX = 'terrain-source-';
 const BOULDER_TERRAIN = 'boulder';
 const GRASS_UNDERLAY = 'terrain-source-grass';
 const BRINE_GRAVEL_SHEET_KEYS=new Set(['brine-bank-gravel-wide-sheet-v1','brine-bank-gravel-sparse-sheet-v1','brine-bank-gravel-sheet-a-v1','brine-bank-gravel-sheet-b-v1','brine-bank-road-sheet-v1']);

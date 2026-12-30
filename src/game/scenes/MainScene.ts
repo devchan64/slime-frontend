@@ -44,7 +44,9 @@ import {isFieldRoadTerrain} from '@slime/engine/field/road-materials';
 import {resolveMapRenderOptions,updateFieldActorOcclusion,drawFieldSceneryObject,resolveFieldSceneryPlacement,resolveFieldSceneryDepth,resolveFieldSurfaceDepth} from '../../../packages/field-renderer/field-renderer.mjs';
 import {resolveGuardDisplayPlacement,projectGuardDisplayCenter} from '@slime/engine/field/guard-placement';
 import {drawTownMaterialEdges} from '../../../packages/field-renderer/field-renderer.mjs';
-import {resolveCityTileTextures,resolveFieldTileTextures} from '../terrain/fieldTileRendering';
+import {drawCityDetails,waterSurface} from '../terrain/cityDetails';
+import {fieldTransition} from '../terrain/fieldTransitions';
+import {TERRAIN_SOURCE_PREFIX,resolveCityTileTextures,resolveFieldTileTextures} from '../terrain/fieldTileRendering';
 import {isHealthDepleted} from '../../client/health-state.mjs';
 import {bindMapGestureCancellation} from '@slime/engine/camera/mapGestureCancellation';
 import {updateMapPointerGesture,type MapPointerGesture} from '@slime/engine/camera/mapPointerGesture';
@@ -2136,6 +2138,7 @@ export class MainScene extends Phaser.Scene {
     const groundSurface={...this.terrainPlan!.source,objects:currentBillboardRecords.filter(record=>record.kind===WARD_TOWER_KIND)};
     const groundOptions={...resolveMapRenderOptions(groundSurface),rotation:this.rotation,depthOrigin:this.viewPosition({column:0,row:0})};
     const flatTown = !field && s.map.safeTown && !s.map.elevations?.some(row=>row.some(height=>height>0));
+    const waterMap = flatTown && waterSurface(s.map);
     const roadEdges = field && battleRoadEdges(field, cell => this.viewPosition(cell));
     this.terrainCache=new TerrainWindowCache((viewColumn,viewRow)=>{
       const objects:Phaser.GameObjects.GameObject[]=[];
@@ -2193,12 +2196,20 @@ export class MainScene extends Phaser.Scene {
           }
         }
       }
-      if(!flatTown){
+      const blend=waterMap && isWaterTerrainKind(kind) && fieldTransition(this,waterMap,cell,this.rotation,
+        (_,material)=>TERRAIN_SOURCE_PREFIX+material);
+      if(!field && s.map.safeTown){
+        const detail=drawCityDetails(this,s.map,cell,kind,currentBillboardRecords,p,this.currentTileDimensions,
+          this.rotation,resolveCityGroundDepth(depth,s.map)+TERRAIN_DEPTH.surface+1);
+        if(detail)remember(detail);
+      }
+      if(!flatTown || blend){
         const currentConnectionMask=currentCellIsWater?rotateConnections(waterConnections(cell,definition,waterCells),this.rotation):isFieldRoadTerrain(kind)?rotateConnections(roadConnections(cell,definition,road),this.rotation):0;
         const currentTileTextures=field?resolveFieldTileTextures(this,kind,cell,field.id,currentConnectionMask,currentNeighborPosition=>resolveBattleTerrainResourceFrame(resolveGroundMaterial(currentNeighborPosition),currentNeighborPosition.column,currentNeighborPosition.row),field.groundOverrides,field.groundDecals,field.cliffTextureKey,field.cliffOverrides):s.map.safeTown?resolveCityTileTextures(this,kind,s.map.id,currentConnectionMask):resolveFieldTileTextures(this,kind,cell,s.map.id,currentConnectionMask,resolveGroundMaterial,s.map.groundOverrides,s.map.groundDecals,s.map.cliffTextureKey,s.map.cliffOverrides,s.map,this.rotation);
         const edge = roadEdges?.(viewColumn, viewRow);
         if (edge) currentTileTextures.ground = composeBattleRoad(this, edge);
-        const groundDepth=resolveBillboardGroundDepth(cell,groundSurface,groundOptions,depth,currentBillboardRecords);
+        if(blend)currentTileTextures.ground=blend.ground;
+        const groundDepth=blend ? resolveCityGroundDepth(depth,s.map)+TERRAIN_DEPTH.surface : resolveBillboardGroundDepth(cell,groundSurface,groundOptions,depth,currentBillboardRecords);
         const currentRenderOptions={groundDepth,...resolveMapRenderOptions(this.viewSurface!),tileWidth:this.currentTileDimensions.width,tileHeight:this.currentTileDimensions.height,originX:MAP_ORIGIN.x,originY:MAP_ORIGIN.y};
         for(const currentRenderObject of drawFieldCellObjects(this,this.viewPosition(cell),this.viewSurface!,currentRenderOptions,currentTileTextures,depth,false,currentBillboardRecords))remember(currentRenderObject);
       }else{

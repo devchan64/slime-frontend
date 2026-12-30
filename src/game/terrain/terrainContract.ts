@@ -1,6 +1,6 @@
 // 지형 종류는 원본 셀의 값이다. 지도가 선택한 텍스처 이름은 textures에서 결정한다.
 export const FIELD_TERRAIN_KIND = {
-  grass: 'grass', paving: 'paving', reedBed: 'reed-bed', flowers: 'flowers',
+  stone: 'stone', grass: 'grass', paving: 'paving', reedBed: 'reed-bed', flowers: 'flowers',
   water: 'water', shallowWater: 'shallow-water', deepWater: 'deep-water',
   road: 'road', dirtRoad: 'dirt-road', stoneRoad: 'stone-road',
   drySoilBranches: 'dry-soil-branches', rock: 'rock', thicket: 'thicket', treeBase: 'tree-base',
@@ -8,6 +8,7 @@ export const FIELD_TERRAIN_KIND = {
 
 export const TERRAIN_MAP_ID = {
   meadow: 'meadow', brineBank: 'brine-bank', iseulon: 'iseulon', saltford: 'saltford',
+  waterknot: 'waterknot', potpass: 'potpass',
   stonewarm: 'stonewarm', reedhaven: 'reedhaven', grainstead: 'grainstead',
 } as const;
 
