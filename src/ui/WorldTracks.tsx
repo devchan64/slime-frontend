@@ -23,7 +23,8 @@ export function WorldTracks({state, now, disabled, command}:Props) {
     <small>{t('field.trackExpiry')}</small>
     {offers.map(item=>{
       const receipt = last?.trackId === item.trackId ? last : undefined;
-      const inspect = (precise:boolean) => command(GAME_API_PATH.track,{trackId:item.trackId,precise},
+      const inspect = (precise:boolean,toolInstanceId?:string) => command(GAME_API_PATH.track,
+        {trackId:item.trackId,precise,...(toolInstanceId?{toolInstanceId}:{})},
         result=>setLast(result.tracking));
       const unavailable = (cost:number) => disabled || (state.me.fp ?? 0)<cost;
       return <div key={item.trackId}>
@@ -36,8 +37,13 @@ export function WorldTracks({state, now, disabled, command}:Props) {
           <button disabled={unavailable(item.preciseCost)} onClick={()=>inspect(true)}>
             {t('field.trackPrecise',{cost:item.preciseCost})}
           </button>
+          {item.surveyLenses?.map(lens=><button key={lens.instanceId} class="secondary"
+            disabled={unavailable(item.preciseCost)} onClick={()=>inspect(true,lens.instanceId)}>
+            {t('field.trackLens',{slot:lens.slotNumber,cost:item.preciseCost})}
+          </button>)}
         </div>
         {receipt && <p role="status">
+          {receipt.toolInstanceId && <strong>{t('field.trackLensUsed')} · </strong>}
           {t(receipt.fixed?'field.habitatDirection':'field.moveDirection')} {directions[receipt.direction]}
           {' · '}{t('field.trackAge',{seconds:Math.max(0,Math.floor(now-receipt.createdAt))})}
           {receipt.groupMinimum && <> · {receipt.nameTranslations?.[locale] ?? receipt.speciesId}

@@ -8,7 +8,7 @@ export type Preview = {settlementPending:true;choiceSuspended?:boolean} | {
   usageUnderReview:boolean;usageRecoveredAt?:number;choiceExpired?:boolean;choiceEndsAt?:number;recovery?:boolean;
   sourceSeasonId?:string;targetSeasonId?:string;fitsBag?:boolean;maxAp?:number|null;
   candidates:Array<{
-    instanceId:string;nameTranslations:Record<'ko'|'en',string>;completedAt:number;status:string;
+    instanceId:string;nameTranslations:Record<'ko'|'en',string>;completedAt:number;status:string;surveyId?:string;
     weightG:number|null;currentDurability:number;maxDurability:number;
   }>;
 };
@@ -39,7 +39,7 @@ export function EquipmentComparison({preview,selected,locked,compare,locale,t,co
         {confirming && <strong>{t(checked?'player.carryKeep':'player.carryForfeit')} · </strong>}
         {item.nameTranslations[locale]} · {item.weightG ?? '?'} g · {t('player.carryDurability',
           {current:item.currentDurability,max:item.maxDurability})}
-        <small>{t('player.carryBattle',{time:dateInSeoul(item.completedAt,locale)})}</small>
+        <small>{t(item.surveyId?'player.carrySurvey':'player.carryBattle',{time:dateInSeoul(item.completedAt,locale)})}</small>
         {!allowed && <small>{t('player.carryReview')}</small>}
       </label></div>;
     })}

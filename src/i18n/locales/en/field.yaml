@@ -231,3 +231,5 @@ trackGroup: "Same species at the time · {count}"
 trackFresh: Fresh
 trackClear: Clear
 trackFaint: Faint
+trackLens: "Detailed survey with lens · Accessory slot {slot} · {cost} FP"
+trackLensUsed: Survey lens use recorded

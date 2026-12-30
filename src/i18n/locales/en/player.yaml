@@ -135,10 +135,10 @@ goalSurveys: Field surveys
 goalVictories: Direct battle victories
 goalGuild: Earn 30 guild merit
 carryPreview: Preview equipment carryover
-carryEstimate: Compare equipment you own and used in battle. Selections are temporary and eligibility may change at season close.
+carryEstimate: Compare equipment you own and used in battle or a detailed survey. Selections are temporary and eligibility may change at season close.
 carryRetry: Reopen the preview to check your equipment.
 carryReview: Equipment or usage records under review
-carryEmpty: No confirmed equipment used in battle.
+carryEmpty: No confirmed equipment used in battle or a detailed survey.
 carryDurability: "Durability {current}/{max}"
 carryBattle: "Battle completed · {time}"
 carryOver: "Over limit · {count} items, {grams} g"
@@ -175,3 +175,4 @@ carryKeep: Receive in bag
 carryForfeit: Forfeit
 carrySuspended: Equipment selection is temporarily unavailable due to a service interruption. You will have at least 7 days to choose after service resumes.
 carryRecovered: "Carryover candidates were restored from completed battle records at {time} (Korea time)."
+carrySurvey: "Detailed survey completed · {time}"

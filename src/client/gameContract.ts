@@ -76,7 +76,7 @@ export type BattleOverlayMode = typeof continuousBattleActions[number];
 
 // 개별 명령의 추가 응답은 해당 화면의 파서가 확인한다.
 export type FieldCommandResult = {scouting?: unknown; tracking?: TrackReceipt};
-export type TrackReceipt = {trackId:string; fpCost:number; createdAt:number; fixed:boolean;
+export type TrackReceipt = {trackId:string; toolInstanceId?:string; fpCost:number; createdAt:number; fixed:boolean;
   direction:"column_positive"|"column_negative"|"row_positive"|"row_negative";
   speciesId?:string; nameTranslations?:Record<"ko"|"en",string>; groupMinimum?:1|2|4};
 export type FieldCommandHandler = (currentCommandResult: FieldCommandResult) => void;

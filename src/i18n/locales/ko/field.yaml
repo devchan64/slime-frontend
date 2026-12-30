@@ -231,3 +231,5 @@ trackGroup: "당시 동종 {count}마리"
 trackFresh: 신선함
 trackClear: 선명함
 trackFaint: 희미함
+trackLens: "관찰 렌즈로 정밀 추적 · 장신구 {slot}번 · {cost} FP"
+trackLensUsed: 관찰 렌즈 사용 기록 완료

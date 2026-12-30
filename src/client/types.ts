@@ -222,7 +222,7 @@ export type State = {
     openWorldOnly?: boolean;
     worldInheritance?: {sourceSeasonId:string;preparedAt:number};
     nearbyTracks?: Array<{trackId:string; position:Position; traceKind:"slime"|"grass"|"footprint";
-      fixed:boolean; expiresAt:number; freshUntil:number; clearUntil:number; quickCost:number; preciseCost:number}>;
+      fixed:boolean; expiresAt:number; freshUntil:number; clearUntil:number; quickCost:number; preciseCost:number;surveyLenses?:Array<{instanceId:string;slotNumber:number}>}>;
     worldGuild?: {points:number;rankAt:0|10|30|70|150;nextAt:number|null;
       surveyDays:string[];remainingDays:number|null;weekEndsAt:number|null;
       awards:Array<{activity:string;points:number;earnedAt:number;sourceId:string}>};
