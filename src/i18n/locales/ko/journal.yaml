@@ -297,6 +297,7 @@ trialLoadFinding: "짐은 미리 정한 크기입니다. 운송인이 앞장서�
 mapCopyFinding: "원본과 사본 모두 짐을 나른 길이 같은 지점에서 끝납니다."
 cartReturnFinding: "걸어서 지나갈 수 있지만 짐수레는 이 길로 돌아올 수 없습니다."
 shelterRouteFinding: "쉼터까지는 인계표와 일치합니다. 폐허까지 길이 이어지는지는 아직 모릅니다."
+hoistSupportFinding: "길목에 튀어나온 나뭇조각 옆에 짐을 끌어 올린 듯 둥글게 닳은 받침이 있습니다."
 loadingDoorInspected: "적재문 옆의 수동 개방부를 확인했습니다."
 cartFootingFinding: "수레 뒤에서 짐을 받칠 사람이 발을 디딜 공간이 부족하다."
 sampleCartLedge: "표본 수레 · 단차 앞"
