@@ -444,6 +444,7 @@ upperGuardRoute: "The lower guard is staying put. The upper guard could fall bac
 cartClearToMove: "The cart is empty and no one is underneath. It is safe to move it now."
 lookoutStaffShortage: "The evacuation team must stay at its post, and some people have yet to arrive. There are too few people to guard the high lookout too."
 guardEssentialPassage: "Prepare to guard the passage with the strike team"
+evacuationPassage: "The evacuation team is waiting in the lower passage. Keep supplies against the wall so the door stays in sight."
 workRosterFinding: "Jeff will check again this evening. The work roster lists only the tasks each person agreed to take on."
 sharedStairFinding: "Workers carrying goods up and those returning after delivery share the same stairs. Both edges of the third step are worn down."
 attendanceConsentFinding: "The signatures confirm attendance today. Each worker still needs to be asked whether they want to return tomorrow."

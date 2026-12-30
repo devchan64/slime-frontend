@@ -1319,6 +1319,7 @@ test('두 조사 결과를 원장 순서로 비교한 뒤 서버가 허용한 �
     ['CS-GARAM-SC0383','watch','journal.upperGuardRoute',true],
     ['CS-GARAM-SC0383','empty','journal.cartClearToMove',true],
     ['CS-GARAM-SC0385','match','journal.lookoutStaffShortage',true],
+    ['CS-GARAM-SC0386','check','journal.evacuationPassage',true],
     ['CS-GARAM-SC0349','check','journal.workRosterFinding',true],
     ['CS-GARAM-SC0350','floor','journal.sharedStairFinding',true],
     ['CS-GARAM-SC0348','compare','journal.attendanceConsentFinding',true],
