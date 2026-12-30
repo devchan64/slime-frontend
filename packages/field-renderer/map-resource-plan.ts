@@ -1,8 +1,8 @@
 import {GAME_BRIDGE_KEYS} from './surface-policy.mjs';
 import {resolveBridgeTextureKeys} from '@slime/engine/field/bridge-geometry';
-import {resolveFieldTerrainFrame} from '../../src/game/terrain/fieldTileRendering';
+import {TERRAIN_SOURCE_PREFIX,resolveFieldTerrainFrame} from '../../src/game/terrain/fieldTileRendering';
 import {resolveCityCliffTexture,resolveMapGroundFrame,CLIFF_WALL_TEXTURE,RAMP_TREAD_TEXTURE} from '../../src/game/terrain/textures';
-import {FIELD_TERRAIN_KIND, RESIDENTIAL_FACILITY_KIND} from '../../src/game/terrain/terrainContract';
+import {TERRAIN_MAP_ID, FIELD_TERRAIN_KIND, RESIDENTIAL_FACILITY_KIND} from '../../src/game/terrain/terrainContract';
 const RESOURCE_MAP_KIND = {battle: 'battle', field: 'field', town: 'town'} as const;
 
 export {loadMapResourceImages} from './map-resource-loader.mjs';
@@ -32,6 +32,9 @@ export function collectMapResourceKeys(currentMapRecord:MapResourceSurface,curre
  for(const currentBridgeRecord of currentMapRecord.bridges??[])for(const currentTextureKey of resolveBridgeTextureKeys(currentBridgeRecord.material,GAME_BRIDGE_KEYS))currentTextureKeys.add(currentTextureKey);
  // 지형 아틀라스가 모든 맵에서 풀 타일을 기본 합성 원본으로 사용한다.
  currentTextureKeys.add('terrain-source-grass');
+ if(currentMapKind===RESOURCE_MAP_KIND.town && currentMapRecord.id===TERRAIN_MAP_ID.waterknot){
+  currentTextureKeys.add(TERRAIN_SOURCE_PREFIX+resolveFieldTerrainFrame(FIELD_TERRAIN_KIND.furrows,currentMapRecord.id));
+ }
  for(const currentTerrainName of currentTerrainNames){
   const currentTerrainFrame = currentMapKind === RESOURCE_MAP_KIND.field || currentMapKind === RESOURCE_MAP_KIND.battle
     ? resolveFieldTerrainFrame(currentTerrainName, currentMapRecord.id)

@@ -48,6 +48,9 @@ test('야외·마을·전장은 실제 사용 지형과 해당 오브젝트만 �
  currentBuildContext.onLoad({filter:/\.asset-list\.yaml$/},async currentModuleArguments=>({contents:buildAssetListModule(await readFile(currentModuleArguments.path,'utf8'),resolve('../slime-assets')),loader:'js'}));
  }}]});
  const {collectMapResourceKeys,addGroundTextureSourceAliases}=await import('data:text/javascript;base64,'+Buffer.from(outputFiles[0].text).toString('base64'));
+ const garden={id:'waterknot',terrainRows:['d'],terrainCodes:{d:'dry-soil-branches'},objects:[]};
+ assert.ok(collectMapResourceKeys(garden,'town').includes('terrain-source-tilled-furrows-v1'));
+ assert.ok(!collectMapResourceKeys({...garden,id:'potpass'},'town').includes('terrain-source-tilled-furrows-v1'));
  const currentFieldRecord={id:'old-orchard',terrainRows:['gg'],terrainCodes:{g:'grass',w:'water'},objects:[{kind:'billboard',textureKey:'orchard-tree'}]};
  const currentFieldKeys=collectMapResourceKeys(currentFieldRecord,'field');assert.ok(currentFieldKeys.includes('orchard-tree'));assert.ok(!currentFieldKeys.includes('terrain-source-water'));assert.ok(!currentFieldKeys.includes('waypoint-guide-v1'));
  const cloverKeys=collectMapResourceKeys({
