@@ -28,6 +28,7 @@ for(const currentChangeKind of ['none','version','epoch','location'])test('전�
   findDeliveryButton(currentPanelTree,'첫 납품').props.onClick();
   currentPanelTree=renderDeliveryPanel();findDeliveryButton(currentPanelTree,'npc.complete').props.onClick();
   currentPanelTree=renderDeliveryPanel();assert.match(JSON.stringify(currentPanelTree),/여행자/);assert.match(JSON.stringify(currentPanelTree),/단백질젤리/);assert.match(JSON.stringify(currentPanelTree),/quantity\\?":2/);
+  assert.match(JSON.stringify(currentPanelTree),/remaining\\?":1/);
   assert.equal(currentRequestCalls.filter(currentRequestCall=>currentRequestCall.currentRequestBody).length,0);
   findDeliveryButton(currentPanelTree,'npc.deliveryCancel').props.onClick();assert.equal(findDeliveryButton(renderDeliveryPanel(),'npc.deliveryConfirm'),null);
   findDeliveryButton(renderDeliveryPanel(),'npc.complete').props.onClick();

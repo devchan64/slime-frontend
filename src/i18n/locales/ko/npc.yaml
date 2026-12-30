@@ -19,6 +19,7 @@ materialsrequired: 전달할 재료가 부족합니다.
 citizenshiprequired: 이 도시의 유효한 시민권이 필요합니다. 현지 모험가 길드에서 발급받으세요. 시민권이 없어도 길드에 재료를 팔아 발급 비용을 마련할 수 있습니다.
 deliveryReview: 전달 내용 확인
 deliveryPlayer: '계정 닉네임: {name}'
+deliveryRemaining: '전달 후 납품 가능 {remaining}개'
 deliveryMaterial: '{name} {quantity}개 차감'
 deliveryConfirm: 전달하기
 deliveryCancel: 돌아가기

@@ -152,7 +152,10 @@ export function NpcDialogue({gameSessionClient,currentNpcIdentifier,currentNpcNa
         <h4>{translateDialogueText('npc.deliveryReview')}: {pendingDeliveryEntry.title}</h4>
         <p>{translateDialogueText('npc.deliveryPlayer',{name:gameSessionClient.state?.me.name??''})}</p>
         {pendingDeliveryEntry.items.map(currentMaterialItem=><p key={currentMaterialItem.itemId}>{translateDialogueText('npc.deliveryMaterial',{
-          name:currentMaterialItem.nameTranslations[currentDialogueLocale],quantity:currentMaterialItem.required})}</p>)}
+          name:currentMaterialItem.nameTranslations[currentDialogueLocale],quantity:currentMaterialItem.required})}
+          {currentMaterialItem.owned >= currentMaterialItem.required && <> · {translateDialogueText('npc.deliveryRemaining',{
+            remaining:currentMaterialItem.owned - currentMaterialItem.required})}</>}
+        </p>)}
         <p>{translateDialogueText(questRewardKey(pendingDeliveryEntry),{amount:pendingDeliveryEntry.moneyP})}</p>
         <button disabled={actionsAreDisabled||dialogueRequestPending} onClick={()=>void executeNpcQuest(pendingDeliveryEntry)}>{translateDialogueText('npc.deliveryConfirm')}</button>
         <button class="secondary" disabled={dialogueRequestPending} onClick={clearDeliveryConfirmation}>{translateDialogueText('npc.deliveryCancel')}</button>
