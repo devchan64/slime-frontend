@@ -3,7 +3,7 @@ repository: slime-assets
 files:
 - path: assets/maps/sprite-display-properties.yaml
   source_path: assets/maps/sprite-display-properties.yaml
-  sha256: b6d904f5a407c1d5621051d46b6073ad62e07f20b720ff20598c46d25e68251d
+  sha256: 032adc7d4b4cd2fed1b0bf40c7fbc985009c1f6ddb1c0e51d491b2eb2534b4b5
 - path: assets/effects/safe-barrier/safe-barrier-aura-v1-source.png
   source_path: assets/sprites/effects/safe-barrier/safe-barrier-aura-v1-source.png
   sha256: a1094133b25aacc8768fee1d77bae736b87c027f3d144782d2620dcfc2043d35
@@ -991,6 +991,15 @@ files:
 - path: assets/structures/town-saltford-workshop-guide-v1.png
   source_path: assets/buildings/town-saltford-workshop-guide-v1.png
   sha256: bbb5f38f2b28491d87aa25d6da03464e5583af9bbff2b95534e0a97a208879aa
+- path: assets/structures/town-jaeul-guild-v1.png
+  source_path: assets/buildings/town-jaeul-guild-v1.png
+  sha256: 11b6d274e854f4a08e2e7a870ce236d64f16ce85727ed5b220d9c8be1984812f
+- path: assets/structures/town-whiteridge-workshop-v1.png
+  source_path: assets/buildings/town-whiteridge-workshop-v1.png
+  sha256: d3f06a142fc7067625c6e12fbc226fcf9d7e15eecb3011bacc596f6370e8f2ff
+- path: assets/structures/town-windknot-workshop-v1.png
+  source_path: assets/buildings/town-windknot-workshop-v1.png
+  sha256: 3d0b01e4ab0cf0e083c5e84776786bdeceaf1751e4b583fc5b22d6697971bdb2
 - path: assets/structures/town-starwell-guild-v1.png
   source_path: assets/buildings/town-starwell-guild-v1.png
   sha256: 51ed475c344a66f66ad3f6f7e5469963ecfc18146e1a80520d962956c6943927
