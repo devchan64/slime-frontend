@@ -451,6 +451,7 @@ convoyLoadingGap: "지시서대로 한 칸이 비어 있다. 다른 곳에서 �
 confirmLowerRoadReception: "낮은 길 담당에게 인수 준비를 확인한다"
 centralResponseUncertainty: "중심 반응이 보이는 위치를 확인했다. 연결을 끊으면 시험장처럼 반응이 줄어들지는 아직 모른다."
 coveredRetreatPath: "이곳에서 몸을 낮추면 시야를 피할 수 있다. 돌아갈 때는 옆길을 이용한다."
+missingCargoReceiver: "명단에 이곳에서 짐을 받을 담당이 없다. 다른 자리의 인수 순서를 확인해야 한다."
 workRosterFinding: "오늘 저녁에 다시 점검할 사람은 제프입니다. 작업표에는 각자 맡기로 한 일만 기록합니다."
 sharedStairFinding: "짐을 들고 올라가는 길과 짐을 내려놓고 돌아오는 길이 같은 계단에서 겹칩니다. 셋째 칸은 양쪽 모서리가 모두 닳았습니다."
 attendanceConsentFinding: "출근표의 서명은 오늘 일하러 왔다는 기록입니다. 내일도 일할 의사가 있는지는 각자에게 물어봐야 합니다."
