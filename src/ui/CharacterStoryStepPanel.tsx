@@ -126,6 +126,11 @@ const FOREST_DEVICE_SCENE = 'CS-GARAM-SC0319';
 const FOREST_COVER_SCENE = 'CS-GARAM-SC0318';
 const BEAST_LEDGE_SCENE = 'CS-GARAM-SC0316';
 const INSPECTION_SUMMARIES = [
+  {scene:'CS-GARAM-SC0337', step:'otherFirst', target:'otherFirst', message:'journal.cellReply', resumeStory:true},
+  {scene:'CS-GARAM-SC0337', step:'otherLast', target:'otherLast', message:'journal.cellReply', resumeStory:true},
+  {scene:'CS-GARAM-SC0337', step:'listedFirst', target:'listedFirst', message:'journal.listedCells', resumeStory:true},
+  {scene:'CS-GARAM-SC0337', step:'listedLast', target:'listedLast', message:'journal.listedCells', resumeStory:true},
+  {scene:'CS-GARAM-SC0337', step:'extra', target:'extra', message:'journal.unlistedCaptive', resumeStory:true},
   {scene:'CS-GARAM-SC0336', step:'compare', target:'compare', message:'journal.residualLightFinding', resumeStory:true},
   {scene:'CS-GARAM-SC0324', step:'test', target:'test', message:'journal.stretcherTurn', resumeStory:true},
   {scene:REAR_FLAG_SCENE, step:'check', target:'check', message:'journal.rearFlagSignal', resumeStory:true},
