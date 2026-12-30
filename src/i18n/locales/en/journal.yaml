@@ -413,6 +413,7 @@ cartWidthFinding: "The road is barely wide enough for one cart. Guards are visib
 waitingLineFinding: "People are lined up beside cargo piled by a cart. They are too far away to recognize."
 narrowApproachFinding: "Guarding the wide road would leave no one to meet those returning. The rear team stays in place while the others scout the narrow path."
 returnedCargoFinding: "Everything promised for return has arrived. Supplies bound for the center were never on the return list."
+checkLookoutRetreat: "Check the agreed retreat route before heading to the lookout"
 workRosterFinding: "Jeff will check again this evening. The work roster lists only the tasks each person agreed to take on."
 sharedStairFinding: "Workers carrying goods up and those returning after delivery share the same stairs. Both edges of the third step are worn down."
 attendanceConsentFinding: "The signatures confirm attendance today. Each worker still needs to be asked whether they want to return tomorrow."
