@@ -94,6 +94,12 @@ const WRAP_UP_OBJECTIVES = new Map<string,string>([
 const FOREST_WATCH_SCENE = 'CS-GARAM-SC0312';
 const HIGH_LOOKOUT_SCENE = 'CS-GARAM-SC0314';
 const MULTI_INSPECTION_NOTES = [
+  {scene:'CS-GARAM-SC0315', step:'rock', notes:new Map([
+    ['rock', 'journal.glintRock'],
+    ['ridge', 'journal.glintRidge'],
+    ['gap', 'journal.glintGap'],
+    ['light', 'journal.glintLight'],
+  ])},
   {scene:FOREST_WATCH_SCENE, step:'depth', notes:new Map([
     ['depth', 'journal.deepFootprint'],
     ['stone', 'journal.displacedStone'],

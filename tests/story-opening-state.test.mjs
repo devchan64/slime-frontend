@@ -1248,6 +1248,17 @@ test('두 조사 결과를 원장 순서로 비교한 뒤 서버가 허용한 �
   assert.match(JSON.stringify(bothStairs),/journal.blockedLowerSteps/);
   assert.match(JSON.stringify(bothStairs),/별도 관찰문/);
   assert.doesNotMatch(JSON.stringify(bothStairs),/journal.upperLanding/);
+  const glint={sceneId:'CS-GARAM-SC0315',stepId:'rock',finishLabel:'확인 완료',
+    targets:[{id:'rock',label:'암반'},{id:'ridge',label:'능선'},{id:'gap',label:'골짜기 틈'},{id:'light',label:'반사광'}]};
+  const glintFirst=renderInspectionPage({...glint,findings:{light:'반사광 · 확인 완료',gap:'골짜기 틈'}});
+  assert.match(JSON.stringify(glintFirst),/journal.glintLight/);
+  assert.match(JSON.stringify(glintFirst),/journal.glintGap/);
+  assert.doesNotMatch(JSON.stringify(glintFirst),/journal.glintRock|journal.glintRidge/);
+  const glintDone=renderInspectionPage({...glint,action:'FINISH_INSPECTION',
+    findings:{light:'반사광',gap:'골짜기 틈',rock:'암반',ridge:'능선'}});
+  assert.match(JSON.stringify(glintDone),/journal.glintRock/);
+  assert.match(JSON.stringify(glintDone),/journal.glintRidge/);
+  assert.ok(findActionButton(glintDone,'확인 완료'));
   const firstPath=renderInspectionPage({findings:{paper:'종이 조사 · 확인 완료'},finishLabel:'확인 완료'});
   assert.equal(findStoryNode(firstPath,node=>node.type==='li').props.children,'종이 조사');
   assert.ok(findActionButton(firstPath,'자국 조사'));

@@ -365,3 +365,7 @@ sunlightReports: "One resident saw it when morning sunlight first touched the ro
 blockedLowerSteps: "Stacked cargo blocks the lower steps."
 upperLanding: "A level observation point is visible above the stairs."
 lookoutReferenceRock: "The reference rock is visible from here too. You can observe in the same direction as before."
+glintRock: "Use the edge of the outcrop as a reference point."
+glintRidge: "You found where the ridge dips."
+glintGap: "There is a clear view between the valley and the dip in the ridge."
+glintLight: "You see a glint, but its source is still unknown."
