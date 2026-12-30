@@ -66,7 +66,7 @@ import { useMinimumLoading } from "./useMinimumLoading";
 import { FieldPanel, FieldSelection, FieldEventShortcuts, formatFieldRouteCost, routeFpWarning, storyFpWait, hasMonsterSelection, resolveTrackedFieldMonster, type Walking } from "./FieldPanel";
 import { FieldDockIcon } from './FieldDockIcon';
 import { canAffordFieldStep, fieldMovementEstimate } from "./terrainMovementCost";
-import { directStoryExit, canResumeStoryHere, enteredGaramDestination, storyFieldDestination, storyMovementLocked, arrivalAfterDirection, fieldRoute, storyDestinationRoute, storyDestinationRegion, shouldConfirmStoryArrival, sameCell as same } from "./fieldNavigation";
+import { directStoryExit, battleRetryHereLabel, canResumeStoryHere, enteredGaramDestination, storyFieldDestination, storyMovementLocked, arrivalAfterDirection, fieldRoute, storyDestinationRoute, storyDestinationRegion, shouldConfirmStoryArrival, sameCell as same } from "./fieldNavigation";
 import { FieldMapHelp, FieldSelectionHelp } from "./FieldMapHelp";
 import { PlayerSettings } from "./PlayerSettings";
 import { PlayerSelectionCard } from "./PlayerSelectionCard";
@@ -1360,7 +1360,7 @@ export function App() {
                     if (!defeatId || !await prepareStoryRetry(client,defeatId)) return;
                     setAcknowledgedDefeat(defeatId);
                     setDrawer(WORLD_DRAWER_ID.story);
-                  })}>{t(state.me.fieldRest?.active ? 'journal.storyRetryAfterRest' : 'journal.storyRetry')}</button>
+                  })}>{t(battleRetryHereLabel(state.me, state.map.id) ?? (state.me.fieldRest?.active ? 'journal.storyRetryAfterRest' : 'journal.storyRetry'))}</button>
                 <button class="secondary" onClick={()=>setAcknowledgedDefeat(defeatId)}>{t('journal.storyLater')}</button>
               </div>}
               {recoveredEntry && recoveredEntry === worldRecoveryKey(state) && <div role="status">

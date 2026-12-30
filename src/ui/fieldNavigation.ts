@@ -78,6 +78,14 @@ export function canResumeStoryHere(progress: State['me']['storyPrologue'], mapId
     && !shouldConfirmStoryArrival(progress, mapId, position, 0);
 }
 
+// 도착 승인이 남았거나 다른 칸에 있으면 기존 경로 안내를 유지한다.
+export function battleRetryHereLabel(player: State['me'], mapId: string) {
+  const progress = player.storyPrologue;
+  if (garamStep(progress)?.status !== STORY_PLAYBACK_STATUS.waitBattle ||
+      !canResumeStoryHere(progress, mapId, player.position)) return;
+  return player.fieldRest?.active ? 'battle.retryHereAfterRest' : 'battle.retryHere';
+}
+
 export function enteredGaramDestination(before: State['me']['storyPrologue'], after: State['me']['storyPrologue'],
   originMapId: string, origin: Position, destinationMapId: string, destination: Position) {
   return garamStep(before)?.requestId === garamStep(after)?.requestId

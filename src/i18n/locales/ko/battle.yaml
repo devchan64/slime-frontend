@@ -109,6 +109,8 @@ earnedCurrency: "획득 재화"
 returnPaused: "자동 복귀 멈춤"
 pauseReturn: "자동 복귀 멈추기"
 resumeReturn: "자동 복귀 재개"
+retryHere: "이곳에서 재도전 준비"
+retryHereAfterRest: "휴식 종료 후 이곳에서 재도전 준비"
 storyReturnCountdown: "{seconds}초 후 이야기로 돌아갑니다."
 returnCountdown: "{seconds}초 후 맵 복귀를 시작합니다."
 acknowledge: 확인

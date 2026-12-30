@@ -109,6 +109,8 @@ earnedCurrency: "Currency earned"
 returnPaused: "Auto-return paused"
 pauseReturn: "Pause timer"
 resumeReturn: "Resume timer"
+retryHere: "Prepare to retry here"
+retryHereAfterRest: "Stop resting and prepare to retry here"
 storyReturnCountdown: "Returning to the story in {seconds}s."
 returnCountdown: "Returning to the map in {seconds}s."
 acknowledge: OK
