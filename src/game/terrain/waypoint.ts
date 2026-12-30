@@ -74,6 +74,8 @@ export function updateExitLabels(scene: Phaser.Scene, playerId: string, party: r
  updateWaypointLabels(scene, scene.children.list, player, party);
 }
 
+const CAMERA_BUTTONS = '.map-camera-controls button';
+
 /** 검수 화면은 플레이어가 없어도 같은 카메라 범위와 경비센터 경계를 적용한다. */
 export function updateWaypointLabels(scene: Phaser.Scene, markers: readonly Phaser.GameObjects.GameObject[],
  player?: Phaser.GameObjects.Image, party: readonly ExitObstacle[] = []) {
@@ -83,6 +85,25 @@ export function updateWaypointLabels(scene: Phaser.Scene, markers: readonly Phas
  const left = camera.scrollX + (camera.width - width) / 2;
  const top = camera.scrollY + (camera.height - height) / 2;
  const view = {left, top, right: left + width, bottom: top + height};
+ const zoom = camera.zoom / scene.scale.displayScale.x;
+ // 하단에 명패가 있는 프레임만 실제 버튼 영역을 한 번 측정한다.
+ let dock: ExitObstacle | undefined;
+ const controls = () => {
+  if (dock) return dock;
+  const canvas = scene.game?.canvas;
+  const buttons = canvas?.parentElement?.parentElement?.querySelectorAll(CAMERA_BUTTONS);
+  if (!buttons?.length) return;
+  const bounds = canvas.getBoundingClientRect();
+  const boxes = Array.from(buttons, button => button.getBoundingClientRect()).filter(box => box.width);
+  if (!boxes.length) return;
+  const start = Math.min(...boxes.map(box => box.left));
+  const end = Math.max(...boxes.map(box => box.right));
+  dock = {
+   x:left + ((start+end)/2-bounds.left)/zoom, halfWidth:(end-start)/2/zoom,
+   top:top + (Math.min(...boxes.map(box => box.top))-bounds.top)/zoom, bottom:view.bottom,
+  };
+  return dock;
+ };
  for (const marker of markers) {
   const buildingLabel = marker.data?.get(BUILDING_LABEL) as Phaser.GameObjects.Container | undefined;
   const label = marker.data?.get('exitLabel') as Phaser.GameObjects.Container | undefined;
@@ -100,7 +121,7 @@ export function updateWaypointLabels(scene: Phaser.Scene, markers: readonly Phas
   ring.setAlpha(onRing ? FIELD_OCCLUSION_ALPHA : 1);
   const guard = gate.getData(GUARD_OBSTACLE) as ExitObstacle | undefined;
   const position = placeExitLabel(gate, player, label, view, camera.zoom / scene.scale.displayScale.x,
-   party, guard);
+   party, guard, controls);
   label.setVisible(position !== null);
   if (position) label.setPosition(position.x, position.y).setScale(position.scale);
  }

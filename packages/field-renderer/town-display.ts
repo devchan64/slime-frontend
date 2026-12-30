@@ -140,8 +140,15 @@ export type ExitObstacle = {x:number; halfWidth:number; top:number; bottom:numbe
 
 /** 이동 보간과 이름표 배치가 끝난 뒤 같은 좌표계에서 표지판만 옮긴다. */
 export function placeExitLabel(gate:Point, player:Point|undefined, label:{width:number;height:number},
-  view:View, screenZoom=1, obstacles:readonly ExitObstacle[]=[], guard?:ExitObstacle) {
+  view:View, screenZoom=1, obstacles:readonly ExitObstacle[]=[], guard?:ExitObstacle, controls?:()=>ExitObstacle | undefined) {
   const base = defaultExitLabel(gate,player,label,view,screenZoom);
+  // 화면 아래로 사라진 출구를 조작부 위로 다시 끌어올리지 않는다.
+  const center = gate.y + base.y;
+  const radius = label.height * base.scale / 2;
+  if (controls && !guard && center-radius < view.bottom && center+radius > view.bottom-120/screenZoom) {
+    const dock = controls();
+    if (dock) obstacles = [...obstacles, dock];
+  }
   if (!obstacles.length && !guard) return base;
   const gap = 6 / screenZoom;
   const w = label.width * base.scale / 2;

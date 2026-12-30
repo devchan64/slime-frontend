@@ -173,3 +173,14 @@ test('안개 호수 (29,14)에서 출구 명패가 선택한 돌껍질게의 이
       y+sign.height*p.scale/2<=box.top || y-sign.height*p.scale/2>=box.bottom);
   }
 });
+
+test('하단 조작부와 겹치는 출구만 버튼 위로 옮기고 화면 밖 명패는 그대로 둔다', () => {
+  const view = {left:0, top:0, right:560, bottom:420};
+  const dock = () => ({x:280, halfWidth:130, top:376, bottom:420});
+  const sign = {width:72, height:24};
+  const place = (x,y,controls) => placeExitLabel({x,y},undefined,sign,view,1,[],undefined,controls);
+  const y = 390-place(240,500).y;
+  assert.equal(y+place(240,y,dock).y+12,370);
+  assert.deepEqual(place(70,y,dock),place(70,y));
+  assert.deepEqual(place(240,y+60,dock),place(240,y+60));
+});
