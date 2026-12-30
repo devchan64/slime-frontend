@@ -10,6 +10,7 @@ saleEstimate: '예상 수령 {value} P'
 afterSale: '판매 후 이 재료의 판매 가능 수량 · {count}개'
 quote: 수령액 확인
 total: '{count}개 판매 · {price} P 수령'
+saleBalance: '보유 {before} P · 판매 후 예상 잔액 {after} P'
 closeQuote: 견적 닫기
 confirm: 판매 확정
 retry: 거래 결과 확인·재시도

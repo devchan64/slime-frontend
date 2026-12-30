@@ -10,6 +10,7 @@ saleEstimate: 'Estimated payout {value} P'
 afterSale: 'Available to sell afterward · {count} of this material'
 quote: Review payment
 total: 'Sell {count} · Receive {price} P'
+saleBalance: 'Current balance {before} P · Estimated balance after sale {after} P'
 closeQuote: Close quote
 confirm: Confirm sale
 retry: Check result and retry

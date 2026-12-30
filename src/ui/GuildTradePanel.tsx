@@ -187,6 +187,11 @@ export function GuildTradePanel({gameSessionClient,currentFacilityIdentifier,act
     ? guildStockValue(currentMaterialCatalog.items) : null;
   const estimatedPayout = currentSelectedMaterial && validSaleQuantity && !currentSaleQuote
     ? currentSelectedMaterial.unitPriceP * currentSaleQuantity : null;
+  // 견적 뒤 잔액이 바뀌었거나 판매 응답을 기다리는 중에는 수령액을 더해 표시하지 않는다.
+  const player = gameSessionClient.state?.me;
+  const saleBalance = currentSaleQuote && player && !guildSaleUncertain && !guildRequestPending &&
+    guildSessionMatches() && player.version === currentSaleQuote.playerVersion && Number.isSafeInteger(player.coins)
+    ? {before:player.coins, after:player.coins + currentSaleQuote.totalPriceP} : null;
   const currentControlsDisabled=actionsAreDisabled||guildRequestPending||guildSaleUncertain;
   return <section class="guild-trade-panel">
     {!embeddedPanelEnabled && <button class="secondary compact" aria-expanded={guildPanelOpened} disabled={currentControlsDisabled} onClick={()=>{
@@ -238,6 +243,8 @@ export function GuildTradePanel({gameSessionClient,currentFacilityIdentifier,act
           {currentSelectedMaterial?.materialId === currentSaleQuote.materialId &&
             <span>{currentSelectedMaterial.nameTranslations[currentGuildLocale]}</span>}
           {translateGuildText('guild.total',{count:currentSaleQuote.quantity,price:currentSaleQuote.totalPriceP})}</strong>
+        {saleBalance && Number.isSafeInteger(saleBalance.after) &&
+          <p>{translateGuildText('guild.saleBalance', saleBalance)}</p>}
         {!guildSaleUncertain && <button class="secondary compact" disabled={guildRequestPending} onClick={()=>{
           clearSaleQuote();
           quoteButton.current?.focus();

@@ -9,7 +9,7 @@ const currentModuleBuild=await build({entryPoints:['src/ui/GuildTradePanel.tsx']
     export const useState=value=>globalThis.guildPanelHarness.useState(value);
     export const useRef=value=>globalThis.guildPanelHarness.useRef(value);
     export const useEffect=callback=>globalThis.guildPanelHarness.useEffect(callback);
-  `:`export const useTranslation=()=>({t:(key,values)=>key==='guild.afterSale'?key+values.count:key,locale:'ko'});`}));
+  `:`export const useTranslation=()=>({t:(key,values)=>key==='guild.saleBalance'?key+values.before+'-'+values.after:key==='guild.afterSale'?key+values.count:key,locale:'ko'});`}));
 }}]});
 const {GuildTradePanel}=await import(`data:text/javascript;base64,${Buffer.from(currentModuleBuild.outputFiles[0].text).toString('base64')}`);
 function findPanelButton(currentTreeNode,currentButtonLabel){
@@ -65,7 +65,7 @@ test('판매 영수증이 확인되면 이전 재료를 숨기고 새로고침�
   let originalSaleRequest;
   let snapshotRequestCount = 0;
   const currentSessionClient = {
-    tokens:{user_id:'owner'},state:{generation:1,epoch:1,map:{id:'iseulon'},me:{id:'hero',version:3,mode:'FIELD',position:{column:1,row:1}}},
+    tokens:{user_id:'owner'},state:{generation:1,epoch:1,map:{id:'iseulon'},me:{id:'hero',version:3,coins:30,mode:'FIELD',position:{column:1,row:1}}},
     async request(currentRequestPath, currentRequestBody) {
       currentRequestPaths.push(currentRequestPath);
       if (currentRequestPath === materialCatalogPath) return {playerVersion:this.state.me.version,policyVersion:1,maximumQuantity:5,
@@ -124,6 +124,10 @@ test('판매 영수증이 확인되면 이전 재료를 숨기고 새로고침�
     await clickTradeButton('guild.quote');
     assert.match(JSON.stringify(renderTradePanel()), /약초|Herb/);
     assert.match(JSON.stringify(renderTradePanel()), /guild.afterSale2/);
+    assert.match(JSON.stringify(renderTradePanel()), /guild.saleBalance30-32/);
+    currentSessionClient.state.me.version++;
+    assert.doesNotMatch(JSON.stringify(renderTradePanel()), /guild.saleBalance/);
+    currentSessionClient.state.me.version--;
     await clickTradeButton('guild.closeQuote');
     assert.ok(!findPanelButton(renderTradePanel(),'guild.confirm'));
     assert.equal(currentRequestPaths.includes(materialSalesPath),false);
@@ -131,6 +135,7 @@ test('판매 영수증이 확인되면 이전 재료를 숨기고 새로고침�
     await clickTradeButton('guild.confirm');
     assert.ok(!findPanelButton(renderTradePanel(),'guild.closeQuote'));
     assert.doesNotMatch(JSON.stringify(renderTradePanel()), /guild.afterSale/);
+    assert.doesNotMatch(JSON.stringify(renderTradePanel()), /guild.saleBalance/);
     await clickTradeButton('guild.retry');
     assert.equal(findTradeSelection(renderTradePanel()), undefined);
     await clickTradeButton('journal.refresh');
