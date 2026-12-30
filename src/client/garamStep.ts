@@ -94,7 +94,11 @@ export const WALK_WITH_RAON = {
 export const REGROUP_AFTER_RAON = {
   scene:'CS-GARAM-SC0340', step:'move', message:'journal.regroupAfterRaon',
 } as const;
+export const EXPEDITION_FORMATION_ACTION = {
+  scene:'CS-GARAM-SC0375', step:'guild', message:'journal.confirmExpeditionParty',
+} as const;
 export const GARAM_ARRIVAL_ACTIONS = [
+  EXPEDITION_FORMATION_ACTION,
   WALK_WITH_RAON,
   REGROUP_AFTER_RAON,
   {scene:'CS-GARAM-SC0345', step:'arrive', message:'journal.receiveMissingShipmentReport'},

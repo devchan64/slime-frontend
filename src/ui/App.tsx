@@ -12,7 +12,7 @@ import {type BattleOverlayMode, type FieldCommandHandler, GAME_API_PATH, ACTIVE_
 import {isStoryReturnAction, worldRecoveryKey, ENTER_WORLD_PATH, FIELD_MODE, STORY_TRAVEL_ACTION, STORY_COMMAND_PATH} from '../client/travelContract';
 import {recoveryGuide} from './recoveryGuide';
 import {rendererFailureNotice} from '../game/rendererFailure';
-import {garamObjective, outsideStoryRegion, garamStep, type StoryReadingBookmark} from '../client/garamStep';
+import {EXPEDITION_FORMATION_ACTION, garamObjective, outsideStoryRegion, garamStep, type StoryReadingBookmark} from '../client/garamStep';
 import {PLAYER_PAGE_HASH, resolveBattlePreparation, resolvePlayerScreen, resolvePlayerStateTransition, storyTransferGeneration} from './playerStateTransition';
 import {BATTLE_STEP, depotBattleName} from './depotLocation';
 import {canOpenCharacterStory} from '../client/worldSeriesContract';
@@ -85,8 +85,6 @@ import { watchBrowserResume } from "../client/browserResume";
 import type { Position, State } from "../client/types";
 import type { createGame } from "../game/createGame";
 import { createFieldMovementPause } from '../game/terrain/movementTransition';
-const FINAL_GUILD_SCENE = 'CS-GARAM-SC0375';
-const FINAL_GUILD_STEP = 'guild';
 const loginIllustration = new URL("../../../slime-assets/assets/ui/login/slime-welcome-v1.png", import.meta.url).href;
 const RESULT_NAMES: Record<string, string> = {
   [BATTLE_WIN]: "battle.resultWin",
@@ -1519,7 +1517,7 @@ export function App() {
             {drawer === WORLD_DRAWER_ID.story && state.me.regionReviewActive &&
               <p role="status">{t('journal.regionReviewPaused')}</p>}
             {drawer === WORLD_DRAWER_ID.story && !state.me.regionReviewActive && <section class="story-reader">{!state.me.storyProloguePending && !state.me.storyPrologue && <p>{t('journal.storyPremise')}</p>}
-              {activeGaramStep?.sceneId === FINAL_GUILD_SCENE && activeGaramStep.stepId === FINAL_GUILD_STEP && !battle && <>
+              {activeGaramStep?.sceneId === EXPEDITION_FORMATION_ACTION.scene && activeGaramStep.stepId === EXPEDITION_FORMATION_ACTION.step && !battle && <>
                 <p>{t('journal.expeditionFormation')}</p>
                 <PartyFormationPanel key={activeGaramStep.requestId} showPartyCount={false} gameSessionClient={client}
                   actionsAreDisabled={disabled || !!walking || !!fieldPlayback || state.me.mode !== FIELD_MODE}/>
