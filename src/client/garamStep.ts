@@ -102,6 +102,8 @@ export const GARAM_ARRIVAL_ACTIONS = [
   {scene:'CS-GARAM-SC0351', step:'up', message:'journal.upperGalleryLook'},
   {scene:'CS-GARAM-SC0352', step:'go', message:'journal.cuttingExitLook'},
   {scene:'CS-GARAM-SC0357', step:'road', message:'journal.prepareLookoutRoute'},
+  {scene:'CS-GARAM-SC0358', step:'rear', message:'journal.prepareRearHandover'},
+  {scene:'CS-GARAM-SC0361', step:'road', message:'journal.prepareOuterLookout'},
   {scene:'CS-GARAM-SC0348', step:'road', message:'journal.speakToShelteredWorkers'},
   CUT_SUPPLY_LINE,
   {scene:VOICE_DEVICE_SCENE, step:'reach', message:'journal.approachVoiceDevice'},

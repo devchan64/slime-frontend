@@ -401,6 +401,8 @@ missingReceiptFinding: "꾸러미 하나에 출고 기록만 있고 인수 확�
 supplyDetourFinding: "회색고개를 막기 전에 내린 지시입니다. 물자가 부족하면 다른 길로 보내라고 적혀 있습니다."
 prepareLookoutRoute: "높은 관측점으로 이동할 준비를 한다"
 guardedCartFinding: "굽이를 돌아 나온 수레 뒤로 경비가 따라갑니다. 여기서는 수레 안이 보이지 않습니다."
+prepareRearHandover: "후방 인수 지점으로 이동할 준비를 한다"
+prepareOuterLookout: "외부 관측지로 이동할 준비를 한다"
 workRosterFinding: "오늘 저녁에 다시 점검할 사람은 제프입니다. 작업표에는 각자 맡기로 한 일만 기록합니다."
 sharedStairFinding: "짐을 들고 올라가는 길과 짐을 내려놓고 돌아오는 길이 같은 계단에서 겹칩니다. 셋째 칸은 양쪽 모서리가 모두 닳았습니다."
 attendanceConsentFinding: "출근표의 서명은 오늘 일하러 왔다는 기록입니다. 내일도 일할 의사가 있는지는 각자에게 물어봐야 합니다."
