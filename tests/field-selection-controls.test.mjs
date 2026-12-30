@@ -315,6 +315,21 @@ test('가람편 현장 바로가기는 현재 맵에서만 첫 번째로 표시�
   assert.equal(renderStoryShortcuts().length,0);
 });
 
+test('이동 도움말은 선택한 목적지까지 실제로 걷는 우회 경로의 남은 칸을 표시한다', () => {
+  const state = createSelectionFixture();
+  const selected = {column:2,row:0};
+  const route = [{column:0,row:1},{column:1,row:1},{column:2,row:1},selected];
+  const walking = {route,completed:0,total:4,stopping:false};
+  const help = () => JSON.stringify(FieldLocationHelp({state,selected,walking}));
+  assert.match(help(), /걸어서 4칸/);
+  walking.completed = 1;
+  state.me.position = route[0];
+  assert.match(help(), /걸어서 3칸/);
+  state.me.position = {column:0,row:0};
+  walking.stopping = true;
+  assert.match(help(), /걸어서 2칸/);
+});
+
 test('출구 거리 안내는 야외에서는 이동 버튼에, 마을에서는 도움말에 표시한다', () => {
   const state = createSelectionFixture();
   const gate = {id:'north',column:2,row:0,target:'city',targetName:'도시'};

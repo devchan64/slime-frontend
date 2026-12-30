@@ -496,14 +496,18 @@ export function FieldLocationHelp({ walking, state: currentFieldState, selected:
   if (!selectedFieldPosition) return null;
   const currentLocalizedMap = localizedFieldMap(currentFieldState.map, currentDisplayLocale);
   const selectedCityBuilding = findCityBuilding(currentLocalizedMap.buildings, selectedFieldPosition);
-  const selectedWalkingRoute = selectedCityBuilding ? null : fieldRoute(currentFieldState.me.position, selectedFieldPosition, currentLocalizedMap);
+  // 이동 중에는 확정한 우회 경로를 따른다. 매 화면 갱신마다 새 최단 경로를 찾지 않는다.
+  const routeEnd = walking?.route?.at(-1);
+  const remainingRoute = routeEnd && walking?.route && !walking.stopping &&
+    walking.completed < walking.route.length && sameCell(routeEnd, selectedFieldPosition)
+    ? walking.route.slice(walking.completed) : undefined;
+  const selectedWalkingRoute = selectedCityBuilding ? null :
+    remainingRoute ?? fieldRoute(currentFieldState.me.position, selectedFieldPosition, currentLocalizedMap);
   const selectedMapConnection = currentLocalizedMap.connections.find(currentMapConnection => sameCell(currentMapConnection, selectedFieldPosition));
   const selectedPositionBlocked = currentLocalizedMap.blocked.some(currentBlockedPosition => sameCell(currentBlockedPosition, selectedFieldPosition));
   const selectedPositionCurrent = sameCell(currentFieldState.me.position, selectedFieldPosition);
   // 진행 카드가 같은 출구까지의 남은 거리와 비용을 보여 줄 때만 도움말의 거리를 생략한다.
-  const routeEnd = walking?.route?.at(-1);
-  const showsExitDistance = routeEnd && walking?.route && !walking.stopping &&
-    walking.completed < walking.route.length && currentLocalizedMap.movementCosts && sameCell(routeEnd, selectedFieldPosition);
+  const showsExitDistance = remainingRoute && currentLocalizedMap.movementCosts;
   const guard = selectedMapConnection && entryGuard(currentFieldState,selectedMapConnection.id);
   return <div class="field-location-help">
     <p>{translateFieldMessage('field.compactCoordinates', {column: selectedFieldPosition.column, row: selectedFieldPosition.row, height: heightAt(selectedFieldPosition, currentLocalizedMap)})}</p>
