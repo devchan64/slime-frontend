@@ -10,7 +10,9 @@ noRepairItems: 수리할 장비가 없습니다. 손상된 장비는 장착을 �
 quote: 견적 확인
 price: '비용 {cost} P · 소요 시간 {seconds}초'
 durability: '내구도 {before}/{beforeMax} → {after}/{afterMax} (최대 내구도 감소)'
-noCancel: 계약하면 비용·재료가 차감되며 취소할 수 없습니다. 오프라인에도 진행되고 완료 후 이 공방에서 직접 수령합니다.
+noCancel: '계약 후에는 취소할 수 없습니다.'
+collectionHelp: '비용·재료는 즉시 차감됩니다. 접속을 종료해도 작업은 계속됩니다. 완료 후 이 공방에서 수령하세요.'
+balanceAfter: '견적 시점 보유 {owned} P · 계약 후 예상 잔액 {remaining} P'
 confirm: 비용 확인 후 계약
 contracts: 계약 목록
 empty: 계약 내역이 없습니다.

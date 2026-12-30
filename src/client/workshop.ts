@@ -39,6 +39,17 @@ export function hasWorkshopUnitTime(quote: WorkshopPriceQuote): quote is Worksho
   return typeof quote.quantity === 'number' && typeof quote.unitDurationSeconds === 'number';
 }
 
+// 견적에 잔액이 없는 구형 응답은 금액을 추정하지 않고 계약 시 서버 판정을 유지한다.
+export function workshopQuoteBalance(owned: number | undefined, cost: number):
+  {insufficient: boolean; message: string; values: Record<string, number>} | undefined {
+  if (owned === undefined) return;
+  const difference = owned - cost;
+  if (difference < 0) {
+    return {insufficient: true, message: 'workshop.balance', values: {owned, missing: -difference}} as const;
+  }
+  return {insufficient: false, message: 'workshop.balanceAfter', values: {owned, remaining: difference}} as const;
+}
+
 export type WorkshopQuoteResponse={playerVersion:number;ownedCoins?:number;quoteToken:string;quote:WorkshopPriceQuote;materials:{quantity:number;ownedQuantity?:number;materialId?:string;consumedQuantity?:number;missingQuantity?:number;nameTranslations:{ko:string;en:string}}[]};
 export type WorkshopContractPage<CurrentWorkshopKind extends WorkshopReadKind=WorkshopContractKind>={playerVersion:number;serverTime:number;nextCursor:string|null;entries:{contractId:string;kind:CurrentWorkshopKind;
   quote:WorkshopPriceQuote;startedAt:number;readyAt:number;claimedAt:number|null;status:'CLAIMED'|'READY'|'IN_PROGRESS'}[]};

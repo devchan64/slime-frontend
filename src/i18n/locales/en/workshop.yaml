@@ -10,7 +10,9 @@ noRepairItems: No equipment available for repair. Unequip damaged gear first. Re
 quote: Review quote
 price: 'Cost {cost} P · Duration {seconds} seconds'
 durability: 'Durability {before}/{beforeMax} → {after}/{afterMax} (maximum durability decreases)'
-noCancel: Confirming deducts the cost and materials and cannot be cancelled. Work continues offline. Collect the result here when ready.
+noCancel: 'Contracts cannot be cancelled.'
+collectionHelp: 'Payment and materials are deducted immediately. Work continues offline. Collect the result here when ready.'
+balanceAfter: 'Balance at quote: {owned} P · Estimated balance after payment: {remaining} P'
 confirm: Accept cost and create contract
 contracts: Contracts
 empty: No contracts.

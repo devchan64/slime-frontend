@@ -5,7 +5,7 @@ import {RefiningContractsPanel} from './RefiningContractsPanel';
 import {useEffect,useRef,useState} from 'preact/hooks';
 import type {Client} from '../client/api';
 import {loadRepairCandidates} from '../client/equipment';
-import {workshopEmptyNotice, workshopCitizenshipNotice, hasWorkshopUnitTime, submitWorkshopCreation, workshopFacilityPath, workshopContractPath,parseWorkshopCatalog,parseWorkshopContracts,parseWorkshopQuote,type WorkshopMaterialSelection,type WorkshopBatchSlot,type WorkshopContractKind,type WorkshopContractPage,type WorkshopQuoteResponse} from '../client/workshop';
+import {workshopQuoteBalance, workshopEmptyNotice, workshopCitizenshipNotice, hasWorkshopUnitTime, submitWorkshopCreation, workshopFacilityPath, workshopContractPath,parseWorkshopCatalog,parseWorkshopContracts,parseWorkshopQuote,type WorkshopMaterialSelection,type WorkshopBatchSlot,type WorkshopContractKind,type WorkshopContractPage,type WorkshopQuoteResponse} from '../client/workshop';
 import {noticeText,type Notice} from '../client/notice';
 import {useTranslation} from '../i18n';
 import './workshop.css';
@@ -154,8 +154,7 @@ export function WorkshopPanel({gameSessionClient,currentFacilityIdentifier,actio
   const currentControlsDisabled=actionsAreDisabled||workshopRequestPending||workshopCreationUncertain;
   const seasonTiming = workshopSeasonTiming(gameSessionClient, currentQuoteResponse?.quote.durationSeconds, workshopCreationUncertain);
   const citizenshipNotice = workshopCitizenshipNotice(gameSessionClient.state, workshopCreationUncertain);
-  const currentQuoteBalanceInsufficient=currentQuoteResponse?.ownedCoins!==undefined
-    &&currentQuoteResponse.ownedCoins<currentQuoteResponse.quote.costP;
+  const balance = currentQuoteResponse && workshopQuoteBalance(currentQuoteResponse.ownedCoins, currentQuoteResponse.quote.costP);
   const selectionNotice = workshopEmptyNotice(currentContractKind, currentSelectionOptions.length,
     !!currentContractPage && !workshopRequestPending && !currentWorkshopNotice);
   return <section class="workshop-panel">
@@ -206,22 +205,24 @@ export function WorkshopPanel({gameSessionClient,currentFacilityIdentifier,actio
       {currentQuoteResponse&&<div class="workshop-quote">
         {currentQuoteResponse.quote.productionResult&&<p>Lv.{currentQuoteResponse.quote.productionResult.itemLevel}</p>}
         {hasWorkshopUnitTime(currentQuoteResponse.quote)&&<p>{translateWorkshopText('workshop.quantityTime',{quantity:currentQuoteResponse.quote.quantity,seconds:currentQuoteResponse.quote.unitDurationSeconds})}</p>}
-        <p>{translateWorkshopText('workshop.price',{cost:currentQuoteResponse.quote.costP,seconds:currentQuoteResponse.quote.durationSeconds})}</p>
+        <p class="workshop-price">{translateWorkshopText('workshop.price',{cost:currentQuoteResponse.quote.costP,seconds:currentQuoteResponse.quote.durationSeconds})}</p>
         {currentQuoteResponse.quote.baseCostP!==undefined&&<>
           <p>{translateWorkshopText('workshop.costBreakdown',{base:currentQuoteResponse.quote.baseCostP,missing:currentQuoteResponse.quote.missingMaterialCostP!})}</p>
           <small>{translateWorkshopText('workshop.substitutionRule')}</small>
         </>}
-        {currentQuoteResponse.ownedCoins!==undefined&&<p>{translateWorkshopText('workshop.balance',{owned:currentQuoteResponse.ownedCoins,missing:Math.max(0,currentQuoteResponse.quote.costP-currentQuoteResponse.ownedCoins)})}</p>}
+        {balance && <p class="workshop-balance" data-insufficient={balance.insufficient}>
+          {translateWorkshopText(balance.message, balance.values)}
+        </p>}
         {currentQuoteResponse.materials.map(currentMaterialRecord=><p>{currentMaterialRecord.nameTranslations[currentWorkshopLocale]} × {currentMaterialRecord.quantity}{currentMaterialRecord.ownedQuantity!==undefined&&<> · {currentMaterialRecord.missingQuantity!==undefined ? translateWorkshopText('workshop.materialAllocation',{owned:currentMaterialRecord.ownedQuantity,used:currentMaterialRecord.consumedQuantity!,missing:currentMaterialRecord.missingQuantity}) : translateWorkshopText('workshop.materialBalance',{owned:currentMaterialRecord.ownedQuantity,missing:Math.max(0,currentMaterialRecord.quantity-currentMaterialRecord.ownedQuantity)})}</>}</p>)}
-        {currentQuoteResponse.quote.before&&currentQuoteResponse.quote.after&&<p>{translateWorkshopText('workshop.durability',{
+        {currentQuoteResponse.quote.before&&currentQuoteResponse.quote.after&&<p class="workshop-durability">{translateWorkshopText('workshop.durability',{
           before:currentQuoteResponse.quote.before.currentDurability,beforeMax:currentQuoteResponse.quote.before.maxDurability,
           after:currentQuoteResponse.quote.after.currentDurability,afterMax:currentQuoteResponse.quote.after.maxDurability})}</p>}
         {currentQuoteResponse.quote.requestedBatches?.map(currentBatchInput=><p>{translateWorkshopText('workshop.batchSelection')} · {currentBatchInput.batchId} × {currentBatchInput.quantity}</p>)}
-        <p>{translateWorkshopText('workshop.noCancel')}</p>
+        <p class="workshop-terms"><strong>{translateWorkshopText('workshop.noCancel')}</strong> {translateWorkshopText('workshop.collectionHelp')}</p>
         {seasonTiming && <p>{workshopSeasonMessage(seasonTiming,currentWorkshopLocale,translateWorkshopText)}</p>}
         {citizenshipNotice && <p role="status">{translateWorkshopText(citizenshipNotice.message)}</p>}
         <button class="compact" disabled={actionsAreDisabled || workshopRequestPending || seasonTiming?.blocked || citizenshipNotice?.blocked
-          || (!workshopCreationUncertain && currentQuoteBalanceInsufficient)} onClick={()=>void submitWorkshopContract()}>{translateWorkshopText('workshop.confirm')}</button>
+          || (!workshopCreationUncertain && balance?.insufficient)} onClick={()=>void submitWorkshopContract()}>{translateWorkshopText('workshop.confirm')}</button>
     </div>}
       </div>
       <div hidden={currentWorkshopView!==WORKSHOP_PANEL_VIEW.contracts}>
