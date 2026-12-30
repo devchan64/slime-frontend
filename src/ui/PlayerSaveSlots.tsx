@@ -26,6 +26,7 @@ export function PlayerSaveSlots({client,seasonId}:{client:Client;seasonId?:strin
   const slotActionTrigger = useRef<HTMLButtonElement>(null);
   const initialSlotSession = useRef({
     owner:client.tokens?.user_id, generation:client.state?.generation, playerId:client.state?.me.id,
+    startsAt:client.state?.me.worldSeason?.startsAt, policyVersion:client.state?.me.worldSeason?.policyVersion,
   });
   const activeSlotPanel = useRef(false);
   const pendingSlotRequest = useRef(false);
@@ -36,6 +37,8 @@ export function PlayerSaveSlots({client,seasonId}:{client:Client;seasonId?:strin
       && originalSlotSession.owner === client.tokens.user_id
       && originalSlotSession.playerId === client.state.me.id
       && originalSlotSession.generation === client.state.generation
+      && originalSlotSession.startsAt === client.state.me.worldSeason?.startsAt
+      && originalSlotSession.policyVersion === client.state.me.worldSeason?.policyVersion
       && matchesSaveSeason(seasonId, client.state.me.achievementSeasonId);
   }
 

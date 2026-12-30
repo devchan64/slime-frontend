@@ -227,8 +227,8 @@ test('수령 확정 후 상태 동기화 실패는 새로고침에서 조회만 
 
 const saveSlotsPath = '/v2/players/me/save-slots';
 
-async function openSaveSlots(requestSlotData) {
-  const currentSessionClient = {tokens:{user_id:'owner'}, state:{generation:1, me:{id:'hero'}}, request:requestSlotData};
+async function openSaveSlots(requestSlotData, worldSeason) {
+  const currentSessionClient = {tokens:{user_id:'owner'}, state:{generation:1, me:{id:'hero',worldSeason}}, request:requestSlotData};
   const currentPanelHarness = createPanelHarness(currentSessionClient, () => PlayerSaveSlots({client:currentSessionClient}));
   currentPanelHarness.renderAccountPanel();
   await finishPendingPromises();
@@ -237,6 +237,22 @@ async function openSaveSlots(requestSlotData) {
   }
   return {...currentPanelHarness, currentSessionClient, findSlotButton};
 }
+
+test('같은 캐릭터로 다음 시즌에 들어가면 이전 시즌의 저장 확인을 무시한다', async () => {
+  const requests = [];
+  const panel = await openSaveSlots(async path => {
+    requests.push(path);
+    return {slots:[], requests:[]};
+  }, {startsAt:100,policyVersion:1});
+  try {
+    panel.findSlotButton('app.snapshotSave').props.onClick({currentTarget:{}});
+    const confirm = panel.findSlotButton('battle.acknowledge');
+    panel.currentSessionClient.state.me.worldSeason.startsAt = 200;
+    confirm.props.onClick();
+    await finishPendingPromises();
+    assert.deepEqual(requests, [saveSlotsPath]);
+  } finally { panel.closeAccountPanel(); }
+});
 
 test('수동저장 확인을 연속 입력해도 한 번만 쓰고 계정 전환 후에는 목록을 요청하지 않는다', async () => {
   const observedSlotRequests = [];

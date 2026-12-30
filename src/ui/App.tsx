@@ -1502,7 +1502,7 @@ export function App() {
               setDrawer(returnFromGrowth || returnFromCards || returnFromJournal ? WORLD_DRAWER_ID.story : null);
               setJournalDestinationOpen(false);
             }}>
-            {drawer === WORLD_DRAWER_ID.snapshots && <PlayerSaveSlots key={JSON.stringify([state.me.id,state.generation,state.me.achievementSeasonId])} client={client} seasonId={state.me.achievementSeasonId}/>}
+            {drawer === WORLD_DRAWER_ID.snapshots && <PlayerSaveSlots key={JSON.stringify([state.me.id,state.generation,state.me.achievementSeasonId,state.me.worldSeason?.startsAt,state.me.worldSeason?.policyVersion])} client={client} seasonId={state.me.achievementSeasonId}/>}
             {drawer === WORLD_DRAWER_ID.facilities && <CityFacilityGuide currentGameState={state}
               onSelectFacilityEntrance={state.me.mode === FIELD_MODE && !battle ? currentEntrancePosition => {
                 setDrawer(null);
