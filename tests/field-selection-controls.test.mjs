@@ -705,3 +705,17 @@ test('야외 출구는 격자 거리와 실제 우회 경로의 지형 FP를 구
   assert.match(label(),/현재 위치/);
   assert.doesNotMatch(label(),/FP/);
 });
+
+test('도시 출구는 도보 거리 우선, 같은 길이는 기존 격자 거리 순이며 야외 정렬은 유지한다',()=>{
+  const state=createSelectionFixture();
+  state.map.blocked=[{column:1,row:0}];
+  state.map.connections=[[1,0],[2,2],[2,0],[0,3],[1,2],[0,0]].map(([column,row],i)=>({
+    column,row,id:'exit'+i,target:'field'+i,targetName:'야외'+i,
+  }));
+  const order=()=>collectActionButtons(FieldPanel({state,select(){}})).map(button=>button.key);
+  state.map.safeTown=true;
+  assert.deepEqual(order(),['exit5','exit3','exit4','exit2','exit1','exit0']);
+  state.map.safeTown=false;
+  assert.deepEqual(order(),['exit5','exit0','exit2','exit3','exit4','exit1']);
+  assert.equal(state.map.connections[0].id,'exit0');
+});

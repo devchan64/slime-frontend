@@ -399,8 +399,14 @@ export function FieldPanel({ state, selected, disabled, now, select, command, se
   const { t, locale } = useTranslation();
   state = {...state, map: localizedFieldMap(state.map, locale)};
   const monsters = state.monsters.filter(m => m.state !== MONSTER_COOLDOWN_STATE).sort((a, b) => fieldDistance(state.me.position, a.position) - fieldDistance(state.me.position, b.position) || a.id.localeCompare(b.id));
-  const nearbyExits = [...state.map.connections].sort((a, b) =>
-    fieldDistance(state.me.position, a) - fieldDistance(state.me.position, b));
+  // 도시에서는 표시할 도보 경로를 한 번만 구해 정렬에도 쓴다. 야외와 동률은 기존 격자 거리 순이다.
+  const nearbyExits = state.map.connections.map(gate => {
+    const gridDistance = fieldDistance(state.me.position, gate);
+    const here = sameCell(gate, state.me.position);
+    const route = here ? [] : fieldRoute(state.me.position, gate, state.map);
+    const distance = state.map.safeTown ? (route?.length ?? Infinity) : gridDistance;
+    return {gate, here, route, distance, gridDistance};
+  }).sort((a, b) => a.distance === b.distance ? a.gridDistance - b.gridDistance : a.distance - b.distance);
   const renderMonster = (m: State["monsters"][number]) => <button key={m.id}
     class={`field-monster nearby-target secondary ${(selectedMonsterId ? selectedMonsterId === m.id : selected && sameCell(selected, m.position)) ? "is-selected" : ""}`}
     aria-pressed={selectedMonsterId ? selectedMonsterId === m.id : !!selected && sameCell(selected, m.position)} onClick={() => select(m.position, m.id)}>
@@ -416,9 +422,8 @@ export function FieldPanel({ state, selected, disabled, now, select, command, se
     </span>
     <span class="nearby-chevron" aria-hidden="true">›</span>
   </button>;
-  function waypointRouteLabel(entrance: Position) {
+  function waypointRouteLabel(entrance: Position, route = fieldRoute(state.me.position, entrance, state.map)) {
     if (sameCell(state.me.position, entrance)) return t('field.currentPosition');
-    const route = fieldRoute(state.me.position, entrance, state.map);
     if (!route?.length) return t('field.noApproach');
     return t('field.approachEstimate', {count: route.length, cost: formatCompactMovementEstimate(state.map, route)});
   }
@@ -451,14 +456,13 @@ export function FieldPanel({ state, selected, disabled, now, select, command, se
     {monsters.length > NEARBY_LIMIT && <details class="field-details"><summary>{t('field.remainingMonsters',{count:monsters.length-NEARBY_LIMIT})}</summary>{monsters.slice(NEARBY_LIMIT).map(renderMonster)}</details>}
     {!monsters.length && !state.map.safeTown && <p class="field-subtitle">{t('field.noMonsters')}</p>}
     <details class="field-details"><summary>{t('field.connectedMaps',{count:state.map.connections.length})}</summary>
-      {nearbyExits.map(gate => {
-        const here = sameCell(gate, state.me.position);
+      {nearbyExits.map(({gate, here, route, gridDistance}) => {
         return <button class="field-monster secondary field-waypoint" aria-current={here ? 'location' : undefined} key={gate.id} onClick={() => select(gate)}>
           <span><MapKindIcon targetMapSafeTown={gate.targetSafeTown}/>{gate.targetName ?? gate.target}</span>
           {here ? <strong>{t('field.currentPosition')} ↗</strong>
-            : state.map.safeTown ? <span class="waypoint-route">{waypointRouteLabel(gate)} ↗</span>
-            : <span class="waypoint-route">{t('field.gridDistance',{count:fieldDistance(gate,state.me.position)})} ↗
-              <small>{waypointRouteLabel(gate)}</small>
+            : state.map.safeTown ? <span class="waypoint-route">{waypointRouteLabel(gate, route)} ↗</span>
+            : <span class="waypoint-route">{t('field.gridDistance',{count:gridDistance})} ↗
+              <small>{waypointRouteLabel(gate, route)}</small>
             </span>}
         </button>;
       })}
