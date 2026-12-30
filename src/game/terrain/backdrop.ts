@@ -11,6 +11,8 @@ const THEMES: Record<string, number> = {
   grainstead: 0xe0d3a1, saltford: 0xc3d7d7,
   "windrow-road": 0xe0d3a1, "granary-flats": 0xd3d5ad, "mill-ridge": 0xc9b79b,
   "brine-bank": 0xb5caca, "salt-flat": 0xd4dfd5,
+  whiteridge: 0xd4dfd5, "whiteridge-pass": 0xd4dfd5,
+  windknot: 0xb5caca, "windknot-road": 0xb5caca,
   "ash-edge": 0xa99d97, "cinder-path": 0xa99d97,
   "boar-ridge": 0xe0cba1, "dawn-overlook": 0xe0cba1,
   "old-boundary-gate": 0xc9b79b, "broken-quarry": 0xc9b79b, "crystal-cut": 0xc9b79b, "dry-creek": 0xc9b79b,
