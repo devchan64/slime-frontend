@@ -464,6 +464,7 @@ visibleLightLimit: "빛이 이어지는 지점까지는 보인다. 그 너머에
 returnTeamStopSignal: "암호가 맞아도 사람과 위치를 먼저 확인한다. 돌아오는 사람을 맞을 담당이 없으면 라온의 지시에 따라 멈춘다."
 evacuationClothRaised: "낮은 길 입구에 약속한 천이 올라왔다. 후송 준비가 끝났다는 신호다."
 convoyEscortPassword: "호위들이 주고받은 암호는 맞다. 여기서는 수레 표식만 보여 안에 누가 있는지는 직접 확인해야 한다."
+openReturnExit: "돌아갈 길이 열려 있다. 출구 쪽에서 바람이 불어온다."
 workRosterFinding: "오늘 저녁에 다시 점검할 사람은 제프입니다. 작업표에는 각자 맡기로 한 일만 기록합니다."
 sharedStairFinding: "짐을 들고 올라가는 길과 짐을 내려놓고 돌아오는 길이 같은 계단에서 겹칩니다. 셋째 칸은 양쪽 모서리가 모두 닳았습니다."
 attendanceConsentFinding: "출근표의 서명은 오늘 일하러 왔다는 기록입니다. 내일도 일할 의사가 있는지는 각자에게 물어봐야 합니다."
