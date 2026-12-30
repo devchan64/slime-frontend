@@ -1521,7 +1521,7 @@ export class MainScene extends Phaser.Scene {
   private prepareCurrentMapImages(currentSceneState: State): boolean {
     const currentImageManifest=currentSceneState.map.imageManifest ?? {};
     const currentRequiredImages=Object.entries(currentImageManifest).filter(([currentTextureKey,currentImageRecord])=>
-      this.currentImageVersionRecords.get(currentTextureKey)!==currentImageRecord.sha256);
+      this.currentImageVersionRecords.get(currentTextureKey)!==currentImageRecord.sha256 || !this.textures.exists(currentTextureKey));
     const currentRequestSignature=JSON.stringify(currentRequiredImages);
     if(!currentRequiredImages.length){
       this.currentImageLoadController?.abort();
@@ -1608,7 +1608,7 @@ export class MainScene extends Phaser.Scene {
     const {selectedMove, targetUnits} = currentOverlaySelection;
     this.drawOverlayCells(s, currentOverlaySelection, !!integrated);
     this.drawSelectedRoute(s, currentOverlaySelection, !!integrated);
-    this.syncSceneryRenderLayer(s);
+    if (!this.prepareSceneryLayer(s)) return;
     if (s.battle) {
       this.queueBattleActors(s.battle, s.me.id);
     } else {
@@ -2257,6 +2257,18 @@ export class MainScene extends Phaser.Scene {
   }
 
   /** 고정 소품과 이펙트는 맵·투영·에셋이 변할 때만 다시 만든다. */
+  // 기존 탭에서 새 맵의 소품을 그릴 수 없으면 입장 완료 대신 로딩 화면의 재접속을 제공한다.
+  private prepareSceneryLayer(state: State): boolean {
+    try {
+      this.syncSceneryRenderLayer(state);
+      return true;
+    } catch (error) {
+      this.loadFailed = true;
+      this.onFailure({key: "app.mapAssetsFailed"}, {stage: "asset-load", error});
+      return false;
+    }
+  }
+
   private syncSceneryRenderLayer(currentSceneState: State) {
     const currentMapRecord = currentSceneState.battle?.field ?? currentSceneState.map;
     const room=depotRoom(currentSceneState.battle?.storySceneId, currentSceneState.battle?.field?.id);

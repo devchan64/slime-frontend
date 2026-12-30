@@ -1,3 +1,4 @@
+import {drawFieldSceneryObject} from '@slime/engine/field';
 import {EventEmitter} from 'node:events';
 import {resolveGuardDisplayPlacement,projectGuardDisplayCenter} from '@slime/engine/field/guard-placement';
 import {test, beforeEach, afterEach} from 'node:test';
@@ -562,4 +563,22 @@ test('장면에 플레이어가 없으면 전투 이동 경로의 발자국을 �
   const currentGameState = {me: {id: 'player'}, battle: {units: []}};
   const currentOverlaySelection = {selectedBattlePath: [{column: 1, row: 2}], playerBattlePosition: undefined};
   assert.doesNotThrow(() => currentWorldScene.drawSelectedRoute(currentGameState, currentOverlaySelection, false));
+});
+
+test('기존 탭의 돌온재 선반 누락은 재접속을 제공하고 정상 진입은 유지한다', () => {
+  const failures = [];
+  const scene = new MainScene(()=>{},()=>{},(...args)=>failures.push(args));
+  const state = {map:{id:'stonewarm'}};
+  const shelf = {kind:'decoration', textureKey:'town-stonewarm-shelf-main'};
+  scene.syncSceneryRenderLayer = received => assert.equal(received,state);
+  assert.equal(scene.prepareSceneryLayer(state),true);
+  assert.equal(failures.length,0);
+  scene.textures = {exists:()=>false};
+  scene.syncSceneryRenderLayer = () => drawFieldSceneryObject(scene,shelf,{x:0,y:0},0);
+  assert.equal(scene.prepareSceneryLayer(state),false);
+  assert.equal(scene.loadFailed,true);
+  assert.equal(failures.length,1);
+  assert.equal(failures[0][0].key,'app.mapAssetsFailed');
+  assert.equal(failures[0][1].stage,'asset-load');
+  assert.match(failures[0][1].error.message,/지형지물 텍스처 누락: town-stonewarm-shelf-main/);
 });
