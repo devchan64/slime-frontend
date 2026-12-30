@@ -185,7 +185,11 @@ export function StoryProloguePanel({sessionPlayback, sessionDialogue, serverNow,
 }) {
   const {t, locale} = useTranslation();
   const pendingActionReference = useRef(false);
-  const [currentStoryError, setCurrentStoryError] = useState<Notice>('');
+  const [currentStoryError, setCurrentStoryError] = useState<Notice | {key:string; sceneNumber?:string}>('');
+  const errorScene = typeof currentStoryError === 'object' && 'sceneNumber' in currentStoryError
+    ? currentStoryError.sceneNumber : undefined;
+  const errorMessage = noticeText(currentStoryError,locale,t);
+  const storyErrorText = errorScene ? `${errorScene} · ${errorMessage}` : errorMessage;
   const [storyCommandPending, setStoryCommandPending] = useState(false);
   const [rewardNotice, setRewardNotice] = useState<RewardNotice>(REWARD_NOTICE.pending);
   function submitSceneAction(currentStoryAction: StorySceneAction) {
@@ -212,7 +216,7 @@ export function StoryProloguePanel({sessionPlayback, sessionDialogue, serverNow,
     } catch (currentActionError) {
       setRewardNotice(REWARD_NOTICE.pending);
       setCurrentStoryError(startingBattle && currentActionError instanceof WorldUnavailableError
-        ? {key: 'journal.battleStartUnavailable'}
+        ? {key: 'journal.battleStartUnavailable', sceneNumber:garamSceneNumber(step?.sceneId)}
         : currentActionError as Error);
     } finally {
       pendingActionReference.current = false;
@@ -390,14 +394,14 @@ export function StoryProloguePanel({sessionPlayback, sessionDialogue, serverNow,
       description={t(`journal.openingFrame${openingFrameIndex + 1}`)}
       onLoad={playback.onLoad} onError={playback.onError} />}
     {playback.failed && <button class="secondary compact" onClick={playback.retry}>{t('journal.retryImage')}</button>}
-    {currentStoryError && <p role="alert">{noticeText(currentStoryError, locale, t)}</p>}
+    {currentStoryError && <p role="alert">{storyErrorText}</p>}
   </section>;
-  if (currentSceneProgress === undefined) return <>{pendingRewardSection}{currentStoryError && <p role="alert">{noticeText(currentStoryError, locale, t)}</p>}<p>{t('journal.storyPending')}</p></>;
+  if (currentSceneProgress === undefined) return <>{pendingRewardSection}{currentStoryError && <p role="alert">{storyErrorText}</p>}<p>{t('journal.storyPending')}</p></>;
   const maze = currentSceneProgress?.eventMaze;
   if (maze && (maze.pickupAction || Object.keys(maze.moves).length)) return <>
     {recoveryPanel}
     <StoryEventMaze maze={maze} disabled={sceneActionsDisabled} move={submitSceneAction}/>
-    {currentStoryError && <p role="alert">{noticeText(currentStoryError, locale, t)}</p>}
+    {currentStoryError && <p role="alert">{storyErrorText}</p>}
   </>;
   const traceMapChange = step?.traceTravel && step.region && step.region.position.mapId !== currentFieldMap.id;
   const traceDestination = step?.tracePlace?.split(' (')[0] ?? '';
@@ -452,7 +456,7 @@ export function StoryProloguePanel({sessionPlayback, sessionDialogue, serverNow,
         {step.traceReplayAction && <ConfirmationButton disabled={sceneActionsDisabled}
           label={t('journal.traceReplayStart')} description={t('journal.traceReplayConfirm')}
           onConfirm={() => void submitSceneAction(step.traceReplayAction!)}/>}
-        {currentStoryError && <p role="alert">{noticeText(currentStoryError,locale,t)}</p>}
+        {currentStoryError && <p role="alert">{storyErrorText}</p>}
       </>,
     });
   }
@@ -549,7 +553,7 @@ export function StoryProloguePanel({sessionPlayback, sessionDialogue, serverNow,
         ? 'journal.storyArrivalRewardPending' : 'journal.storyArrivalRewardReceived',
       {objective: currentSceneProgress.lastArrivalReward.objectiveLabel, amount: currentSceneProgress.lastArrivalReward.moneyP}
     )}</p>}
-    {currentStoryError && <p role="alert">{noticeText(currentStoryError,locale,t)}</p>}
+    {currentStoryError && <p role="alert">{storyErrorText}</p>}
     {!showHeader && pendingRewardSection}
     <DialogueContext.Provider value={recentLines}>
     <CharacterStoryStepPanel onReadLine={(page,speaker,line)=>{
@@ -573,7 +577,7 @@ export function StoryProloguePanel({sessionPlayback, sessionDialogue, serverNow,
         ...optionalCompanions.map(companion => companion.sourceKind===GUILD_COMPANION_SOURCE?t('formation.noviceName'):companion.name),
       ].join(', ')})}</span>}
     </div>
-    {currentStoryError && <p role="alert">{noticeText(currentStoryError, locale, t)}</p>}
+    {currentStoryError && <p role="alert">{storyErrorText}</p>}
     {currentPlayerData.mode !== FIELD_MODE && <p>{t('journal.fieldRequired')}</p>}
     {!currentSceneProgress && <><p>{t('journal.departureParty')}</p>
       <button disabled={sceneActionsDisabled} onClick={() => void submitSceneAction(currentPlayerData.storyScriptVersion === 2 ? 'START_SCRIPT' : 'START')}>{t('journal.startScene')}</button></>}

@@ -5,7 +5,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 
-const currentModuleBuild=await build({stdin:{contents:"export * from './OpeningImage'; export * from './StoryProloguePanel'; export {useStoryPresentation} from './storyPresentation'; export * from './WorldDrawer'; export * from './journalRecords'; export * from './StoryScreenPlayer'; export {playbackHooks} from 'preact/hooks';",resolveDir:process.cwd()+'/src/ui'},bundle:true,write:false,format:'esm',platform:'node',jsx:'automatic',jsxImportSource:'preact',define:{'import.meta.url':JSON.stringify(import.meta.url),'import.meta.env':'{}'},plugins:[{name:'story-opening-dependencies',setup(currentBuildContext){
+const currentModuleBuild=await build({stdin:{contents:"export {WorldUnavailableError} from '../client/response'; export * from './OpeningImage'; export * from './StoryProloguePanel'; export {useStoryPresentation} from './storyPresentation'; export * from './WorldDrawer'; export * from './journalRecords'; export * from './StoryScreenPlayer'; export {playbackHooks} from 'preact/hooks';",resolveDir:process.cwd()+'/src/ui'},bundle:true,write:false,format:'esm',platform:'node',jsx:'automatic',jsxImportSource:'preact',define:{'import.meta.url':JSON.stringify(import.meta.url),'import.meta.env':'{}'},plugins:[{name:'story-opening-dependencies',setup(currentBuildContext){
   currentBuildContext.onLoad({filter:/scenery[.]asset-list[.]yaml$/}, ({path}) => ({loader:"json", contents:JSON.stringify(parse(readFileSync(path,"utf8")))}));
   currentBuildContext.onResolve({filter:/^preact\/hooks$|^\.\.\/i18n$/},currentImportValue=>({path:currentImportValue.path,namespace:'story-opening-test'}));
   currentBuildContext.onLoad({filter:/.*/,namespace:'story-opening-test'},currentImportValue=>({loader:'js',contents:currentImportValue.path==='preact/hooks'?`
@@ -20,7 +20,7 @@ const currentModuleBuild=await build({stdin:{contents:"export * from './OpeningI
     export const useMemo=make=>make();
   `:`export const useTranslation=()=>({t:(key,values)=>values?.requiredHp ? [key,values.requiredHp,values.remainingHp].join('/') : key==='journal.inspectionProgress' ? [key,values.completed,values.remaining].join('/') : key,locale:'ko'});`}));
 }}]});
-const {openingCounter,OpeningImage,useStoryPresentation,StoryProloguePanel,requiresStoryAction,lockStoryDrawer,storyDefeatId,WorldDrawer,renderJournalRecords,renderStoryRecords,StoryScreenPlayer,storySpeakerLabel,playbackHooks}=await import(`data:text/javascript;base64,${Buffer.from(currentModuleBuild.outputFiles[0].text).toString('base64')}`);
+const {WorldUnavailableError,openingCounter,OpeningImage,useStoryPresentation,StoryProloguePanel,requiresStoryAction,lockStoryDrawer,storyDefeatId,WorldDrawer,renderJournalRecords,renderStoryRecords,StoryScreenPlayer,storySpeakerLabel,playbackHooks}=await import(`data:text/javascript;base64,${Buffer.from(currentModuleBuild.outputFiles[0].text).toString('base64')}`);
 function findStoryNode(currentTreeNode,currentPredicate){
  if(!currentTreeNode||typeof currentTreeNode!=='object')return null;
  if(currentPredicate(currentTreeNode))return currentTreeNode;
@@ -1081,6 +1081,19 @@ test('전투불능 회복 중에는 남은 HP를 안내하고 회복 후에만 �
     }
     assert.deepEqual(currentStatusMessages,[expectedRecoveryHint]);
   }
+});
+
+test('전장 로딩 거절 안내는 실패한 장면 번호를 함께 표시한다',async context=>{
+ let error='';
+ playbackHooks.state=initial=>initial===''?[error,next=>{error=next;}]:[initial,()=>{}];
+ context.after(()=>{delete playbackHooks.state;});
+ const player={hp:26,maxHp:70,storyPrologue:{status:'WAIT_BATTLE',op:'battle',
+  sceneId:'CS-GARAM-SC0334',requestId:'guard',action:'BATTLE'}};
+ const panel=renderOpeningPanel(player,async()=>{throw new WorldUnavailableError(409,'ko');});
+ const step=findStoryNode(panel,node=>node.props?.step?.requestId==='guard');
+ await step.props.submit('BATTLE');
+ const alert=findStoryNode(renderOpeningPanel(player),node=>node.props?.role==='alert');
+ assert.equal(alert.props.children,'1-334 · journal.battleStartUnavailable');
 });
 
 test('1-30 전투불능 상태의 도입 대사에서도 휴식·성장·다음은 열리고 전투 시작은 숨긴다',()=>{
