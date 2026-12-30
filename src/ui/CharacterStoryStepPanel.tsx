@@ -67,6 +67,7 @@ const ARRIVAL_STEPS = new Map([
   [SIGNAL_SCENE, new Set([SIGNAL_POST_STEP])],
   ['CS-GARAM-SC0177', new Set(['return'])],
   ['CS-GARAM-SC0179', new Set(['near', 'next', 'far'])],
+  ['CS-GARAM-SC0194', new Set(['reed', 'wheel'])],
 ]);
 const BEFORE_SIGNAL_GUIDE = new Set([SIGNAL_POST_STEP, 's02', 's03', 's04']);
 

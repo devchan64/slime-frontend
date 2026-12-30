@@ -1108,6 +1108,7 @@ test('경로 도착 후 이동 목표는 본문에 남고 확인 버튼은 기�
   for(const [scene,step] of [
     ['CS-GARAM-SC0177','return'],['CS-GARAM-SC0168','post'],
     ['CS-GARAM-SC0179','near'],['CS-GARAM-SC0179','next'],['CS-GARAM-SC0179','far'],
+    ['CS-GARAM-SC0194','reed'],['CS-GARAM-SC0194','wheel'],
   ]){
     const result=screen(1,step,scene,step);
     assert.equal(result.primaryStoryAction.label,'journal.confirmRouteArrival');
@@ -1117,6 +1118,9 @@ test('경로 도착 후 이동 목표는 본문에 남고 확인 버튼은 기�
   }
   assert.equal(screen(1,'far','CS-GARAM-SC0180','far').primaryStoryAction.label,label);
   assert.equal(screen(1,'meetLow','CS-GARAM-SC0179','meetLow').primaryStoryAction.label,label);
+  for (const step of ['reedNote', 'wheelNote', 'scope']) {
+    assert.equal(screen(1,step,'CS-GARAM-SC0194',step).primaryStoryAction.label,label);
+  }
   const walked=screen(1,'walk');
   assert.equal(walked.primaryStoryAction.label,'journal.confirmRouteArrival');
   assert.equal(walked.primaryStoryAction.id,'walk');
