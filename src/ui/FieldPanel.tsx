@@ -173,7 +173,12 @@ export function useFieldShortcutButtons({ state, selected, select, disabled, sel
       const sharedName = isMonster && events.some(other => other.id !== event.id &&
         other.id.startsWith(FIELD_TARGET_PREFIX.monster) && other.name === event.name);
       const coordinates = sharedName ? `(${event.position.column}, ${event.position.row})` : '';
-      const label = [event.kind, event.name, t('field.gridDistance', {count:event.distance}), coordinates]
+      // 우회로와 복수 진입 칸을 반영한 경로가 있으면 이동 안내와 같은 거리를 읽어 준다.
+      const routeLabel = storyTarget && currentStoryRoute
+        ? currentStoryRoute.length ? t('field.routeLength', {count:currentStoryRoute.length}) : t('field.currentPosition')
+        : undefined;
+      const distanceLabel = routeLabel ?? t('field.gridDistance', {count:event.distance});
+      const label = [event.kind, event.name, distanceLabel, coordinates]
         .filter(Boolean).join(' · ');
       return <button key={event.id} class="secondary" data-objective={storyTarget || undefined} disabled={disabled}
         aria-pressed={event === selectedEvent}
@@ -183,7 +188,7 @@ export function useFieldShortcutButtons({ state, selected, select, disabled, sel
         {storyTarget && <FieldDockIcon name="flag"/>}
         {isMonster && <FieldDockIcon name="paw"/>}
         <strong class={event.nameClass}>{storyTarget ? t('journal.garamObjective') : event.name}</strong>
-        <small>{t(storyTarget || event.kind ? 'field.gridDistance' : 'field.shortcutDistance',{count:event.distance})}
+        <small>{storyTarget || event.kind ? distanceLabel : t('field.shortcutDistance',{count:event.distance})}
           {coordinates && <span class="field-shortcut-position">{coordinates}</span>}
         </small>
       </button>;

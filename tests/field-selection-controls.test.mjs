@@ -422,6 +422,22 @@ test('출구에 도착해도 서버 연결 대기·휴식·파티 제한 중에�
   assert.equal(fieldMessageCatalog.destinationArrival,'연결 지점에 도착했습니다.');
 });
 
+test('가람편 목표는 우회 경로 길이를 표시하고 진입 칸에 서면 현재 위치로 안내한다',()=>{
+  const state=createSelectionFixture();
+  state.map.id='quarry';
+  state.map.blocked=[{column:1,row:0}];
+  const position={mapId:'quarry',column:2,row:0};
+  state.me.storyPrologue={status:'WAIT_EVENT',op:'arrive',requestId:'bridge',region:{position,label:'다리'}};
+  const shortcut=()=>collectActionButtons(useFieldShortcutButtons({state,selected:position,select(){}}))[0];
+  assert.equal(shortcut().props['aria-label'],'다리 · 경로 4칸');
+  assert.match(JSON.stringify(shortcut().props.children),/경로 4칸/);
+  state.me.position=position;
+  assert.equal(shortcut().props['aria-label'],'다리 · 현재 위치');
+  state.me.position={column:0,row:0};
+  state.map.blocked.push({column:0,row:1});
+  assert.equal(shortcut().props['aria-label'],'다리 · 격자 거리 2칸');
+});
+
 test('전투 바로가기는 행동명을 우선하고 행동명이 없으면 전체 목표를 유지한다',()=>{
   const state=createSelectionFixture([]);
   state.map.id='quarry';
@@ -430,7 +446,7 @@ test('전투 바로가기는 행동명을 우선하고 행동명이 없으면 �
     const objective='경계조를 제압한다. 남은 보관함은 불길 밖에 있다.';
     state.me.storyPrologue={status:'WAIT_BATTLE',op:'battle',requestId:'guard',region:{position},objective,label};
     const [shortcut]=collectActionButtons(useFieldShortcutButtons({state,selected:null,select(){}}));
-    assert.equal(shortcut.props['aria-label'],(label??objective)+' · 격자 거리 1칸');
+    assert.equal(shortcut.props['aria-label'],(label??objective)+' · 경로 1칸');
   }
 });
 
