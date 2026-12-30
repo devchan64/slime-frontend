@@ -842,7 +842,12 @@ test('공개 가람편의 현재 화면은 대사, 인물, 장면 삽화와 선�
   assert.match(JSON.stringify(battleScenePanel.props.children),/수레 통과/);
   const duel = {status:'WAIT_BATTLE',op:'battle',action:'BATTLE',recommendedPower:239,playerPower:259};
   const stored = render(duel,false,{needsRepair:true});
-  assert.match(JSON.stringify(stored.props.children),/journal.storyRepairRoute/);
+  const repairDetails = findStoryNode(stored, node => node.type === 'details' &&
+    node.props.children?.[0]?.props?.children === 'journal.storyRepairSummary');
+  assert.ok(repairDetails);
+  assert.ok(!repairDetails.props.open);
+  assert.equal(repairDetails.props.children[0].type, 'summary');
+  assert.match(JSON.stringify(repairDetails.props.children),/journal.storyRepairRoute/);
   assert.doesNotMatch(JSON.stringify(render(duel).props.children),/journal.storyRepairRoute/);
   const broken = render(duel,true);
   assert.match(JSON.stringify(broken.props.beforePrimaryAction),/journal.storyBrokenLongsword/);

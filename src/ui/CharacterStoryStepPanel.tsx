@@ -614,7 +614,10 @@ export function CharacterStoryStepPanel({onReadLine, commandPending=false, count
       </p>}
       {renderStoryCompanions(step, t, locale)}
       {needsRepair && step.op === BATTLE_STEP &&
-        <p class="story-weapon-warning">{t('journal.storyRepairRoute')}</p>}
+        <details class="story-weapon-warning">
+          <summary>{t('journal.storyRepairSummary')}</summary>
+          <p>{t('journal.storyRepairRoute')}</p>
+        </details>}
       {step.recommendedPower != null && <div class="story-power">
         <strong>{step.playerPower == null
           ? t('journal.storyRecommendedPower', {recommended:step.recommendedPower})

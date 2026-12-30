@@ -1903,6 +1903,14 @@ label > input:is([type="checkbox"], [type="radio"]) { width: auto; min-height: 0
 }
 
 .story-defeat-guide { display:flex; flex-wrap:wrap; gap:6px; padding:10px 12px; border-left:3px solid #dca465; background:#322724; color:#ffedd8; }
+.story-weapon-warning > summary {
+  cursor: pointer;
+  padding-block: 10px;
+}
+.story-weapon-warning > p {
+  margin: 0 0 8px;
+  font-weight: 400;
+}
 .story-weapon-warning {
   flex-basis: 100%;
   color: #ffcd89;
