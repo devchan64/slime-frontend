@@ -154,3 +154,17 @@ carryWarning: 한 번만 무료로 확정할 수 있습니다. 선택한 장비�
 carryConfirm: 최종 확정
 carryBack: 다시 선택
 carryError: 확정 결과를 확인하지 못했습니다. 같은 선택으로 재시도하거나 새로고침하세요.
+shopOpen: 시즌 포인트 상점
+shopOwned: 이미 보유한 의상입니다.
+shopLimit: 이번 시즌 구매 한도에 도달했습니다.
+shopShort: "시즌 포인트가 {points}점 부족합니다."
+shopCoins: "일반 재화 {amount} P"
+shopAccount: 계정에 영구 귀속됩니다.
+shopCharacter: 현재 전용 캐릭터가 받으며 시즌 종료 시 초기화됩니다.
+shopPrice: "시즌 포인트 {price}점 · 이번 시즌 {used}/{limit}회 구매"
+shopAfter: "구매 후 잔액 {points}점"
+shopCancel: 취소
+shopConfirm: "시즌 포인트 {points}점으로 구매 확정"
+shopChoose: 구매 검토
+shopError: 주문과 잔액을 확인하지 못했습니다. 같은 주문을 재시도하거나 상점을 다시 열어 구매 내역을 확인하세요.
+shopHistory: "시즌 포인트 −{points}점 · {time}"

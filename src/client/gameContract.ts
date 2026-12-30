@@ -8,6 +8,7 @@ export const GAME_API_PATH = {
   deleteWorldCharacter: '/v2/players/me/story-characters/open-world/delete',
   createPlayer: '/v2/players/me',
   seasonPoints: '/v1/world/season-points',
+  seasonShop: "/v1/world/season-shop",
   equipmentPreview: '/v1/world/equipment-preview',
   inheritance: "/v1/world/inheritance",
   track: '/v1/world/tracks',

@@ -154,3 +154,17 @@ carryWarning: This free choice is final. Selected items go into your bag. All ot
 carryConfirm: Confirm final choice
 carryBack: Change selection
 carryError: Confirmation could not be verified. Retry the same choice or refresh.
+shopOpen: Season points shop
+shopOwned: You already own this outfit.
+shopLimit: Seasonal purchase limit reached.
+shopShort: "You need {points} more season points."
+shopCoins: "{amount} P"
+shopAccount: Permanently added to your account.
+shopCharacter: Your current open-world character receives this currency. It resets at season end.
+shopPrice: "{price} season points · {used}/{limit} purchases this season"
+shopAfter: "Balance after purchase: {points} points"
+shopCancel: Cancel
+shopConfirm: "Confirm purchase for {points} season points"
+shopChoose: Review purchase
+shopError: Could not verify your order and balance. Retry the same order or reopen the shop to check your purchases.
+shopHistory: "−{points} season points · {time}"

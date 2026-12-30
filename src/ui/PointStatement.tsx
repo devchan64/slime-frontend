@@ -11,13 +11,17 @@ type Award = {
   goals:Record<Goal,{count:number; required:number; points:number}>;
   evidence:Array<{goal:Goal; source_id:string; confirmed_at:number}>;
 };
-export type History = {balance:number; awards:Award[]};
+export type History = {balance:number; awards:Award[];purchases?:Array<{requestId:string;price:number;purchasedAt:number;quantity:number;nameTranslations?:Record<Locale,string>}>};
 
 type Props = {history:History;locale:Locale;t:typeof t};
 
 export function PointStatement({history,locale,t}:Props) {
   return <section>
     <h3>{t('player.availablePoints',{points:history.balance})}</h3>
+    {history.purchases?.map(order=><p key={order.requestId}>
+      {order.nameTranslations?.[locale]??t('player.shopCoins',{amount:order.quantity})}
+      {' · '}{t('player.shopHistory',{points:order.price,time:dateInSeoul(order.purchasedAt,locale)})}
+    </p>)}
     {!history.awards.length && <p>{t('player.noAwards')}</p>}
     {history.awards.map(award=><details key={award.worldId+':'+award.seasonId}>
       <summary>{award.worldId} · {t('player.annualSeason',{year:String(award.startYear),number:award.annualNumber})}

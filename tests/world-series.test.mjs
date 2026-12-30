@@ -165,3 +165,20 @@ test('장비 승계 정산 대기와 사용 기록 보류를 빈 후보로 표�
   assert.doesNotMatch(held,/없습니다/);
   assert.match(render({...saved,frozenAt:null}),/달라질 수 있습니다/);
 });
+
+test('시즌 상점은 귀속과 초기화, 구매 후 잔액, 구매 제한 사유를 구분한다', async()=>{
+  const bundle = await build({entryPoints:['src/ui/SeasonOffers.tsx'],bundle:true,write:false,
+    format:'esm',platform:'node',jsx:'automatic',jsxImportSource:'preact'});
+  const {SeasonOffers} = await import('data:text/javascript;base64,' + Buffer.from(bundle.outputFiles[0].text).toString('base64'));
+  const path = 'src/i18n/locales/ko/player.yaml';
+  const messages = parsePack(readFileSync(path,'utf8'),path);
+  const t = (key,values={})=>formatMessage(messages[key.slice('player.'.length)],values);
+  const coin = {price:20,quantity:10,used:0,limit:2,available:true,costumeId:null};
+  const outfit = {...coin,costumeId:'trial',price:50,limit:1,nameTranslations:{ko:'여행복'}};
+  const render = (balance,offer)=>text(SeasonOffers({shop:{balance,offers:[offer]},locale:'ko',t,selected:offer}));
+  assert.match(render(50,coin),/10 P.*시즌 종료 시 초기화.*잔액 30점.*구매 확정/);
+  assert.match(render(30,outfit),/여행복.*계정에 영구.*20점 부족/);
+  for (const item of [{...coin,used:2},{...outfit,available:false}]) {
+    assert.doesNotMatch(render(100,item),/구매 확정/);
+  }
+});
