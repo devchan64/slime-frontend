@@ -84,11 +84,11 @@ const CHOICE_QUESTIONS = [
   {scene: CORRIDOR_SCENE, step: CORRIDOR_STEP, message: 'journal.chooseCargoRoute'},
 ] as const;
 // 조사 결과에 행동명만 돌아온 경우에 한해 완료 문구를 표시한다.
-const EXIT_ROUTE_INSPECTION = {
-  scene: 'CS-GARAM-SC0298', step: 'split', target: 'split', message: 'journal.exitRouteFinding',
-} as const;
+const EXIT_ROUTE_INSPECTION = {scene: 'CS-GARAM-SC0298', step: 'split', target: 'split', message: 'journal.exitRouteFinding', prompt: 'journal.inspectExitRoute'} as const;
 const INSPECTION_SUMMARIES = [
   EXIT_ROUTE_INSPECTION,
+  {scene: 'CS-GARAM-SC0304', step: 'base', target: 'base', message: 'journal.firstMarkerFinding', prompt: 'journal.alignTelescope'},
+  {scene: 'CS-GARAM-SC0304', step: 'range', target: 'range', message: 'journal.sightRangeFinding'},
   {scene: 'CS-GARAM-SC0301', step: 'check', target: 'check', message: 'journal.repairHandoverFinding'},
   {scene: 'CS-GARAM-SC0302', step: 'compare', target: 'compare', message: 'journal.ridgeMarkerFinding'},
   {scene: 'CS-GARAM-SC0303', step: 'check', target: 'check', message: 'journal.custodyDeskFinding'},
@@ -213,13 +213,14 @@ export function CharacterStoryStepPanel({onReadLine, commandPending=false, count
     if (inspectionIsComplete) inspectionHeadingRef.current?.focus();
   },[inspectionIsComplete,step.requestId]);
   const away=outsideStoryRegion(step,mapId,position);
-  // 조사 결과와 서버 행동 ID는 원본으로 대조하고 조작 화면에만 구체적인 장소를 표시한다.
-  const exitRoute = step.sceneId === EXIT_ROUTE_INSPECTION.scene &&
-    step.stepId === EXIT_ROUTE_INSPECTION.step && step.op === STORY_STEP_OPERATION.inspect;
-  const displayStep = exitRoute ? {
-    ...step, objective:t('journal.inspectExitRoute'),
-    targets:step.targets?.map(target=>target.id === EXIT_ROUTE_INSPECTION.target
-      ? {...target,label:t('journal.inspectExitRoute')} : target),
+  const summary = INSPECTION_SUMMARIES.find(entry => entry.scene === step.sceneId && entry.step === step.stepId);
+  // 결과 대조와 서버 전송에는 원본을 쓰고 화면에만 구체적인 조사 방법을 표시한다.
+  const prompt = step.op === STORY_STEP_OPERATION.inspect && summary && 'prompt' in summary
+    ? t(summary.prompt) : undefined;
+  const displayStep = prompt ? {
+    ...step, objective:prompt,
+    targets:step.targets?.map(target=>target.id === summary?.target
+      ? {...target,label:prompt} : target),
   } : step;
   const frame = config.story.present(displayStep, currentPlayerId, step.op === STORY_STEP_OPERATION.complete, away);
   const objective = config.objective(displayStep,away,t);
@@ -280,7 +281,6 @@ export function CharacterStoryStepPanel({onReadLine, commandPending=false, count
     : showInspectionProgress ? t('journal.inspectionProgress', {completed:orderedFindingIds.length, remaining})
     : choiceQuestion ? t(choiceQuestion.message)
     : undefined;
-  const summary = INSPECTION_SUMMARIES.find(entry => entry.scene === step.sceneId && entry.step === step.stepId);
   const findingRows = orderedFindingIds.map(id => {
     const label = step.targets?.find(target => target.id === id)?.label;
     const result = currentInspectionFindings[id];

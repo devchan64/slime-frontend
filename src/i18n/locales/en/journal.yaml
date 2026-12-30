@@ -337,3 +337,6 @@ meetingMessenger: "Haje reported an attack to Dale. The attack remains unconfirm
 repairHandoverFinding: "The repair tools are back in the bag. The custodian has the original delivery records."
 ridgeMarkerFinding: "Seon saw the marker from the ridge. Only the records from Jaeul show the side path."
 custodyDeskFinding: "You verified who holds Irek in custody and checked the list of seized materials in storage. Victim support has a separate desk."
+alignTelescope: "Center the first marker in the telescope"
+firstMarkerFinding: "The first marker is centered in the telescope. Use it again to spot changes in the forest path."
+sightRangeFinding: "Seon observes, Mire takes notes, and Raon watches the way back. Seon can see Garam’s face but cannot make out the expression."
