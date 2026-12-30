@@ -294,6 +294,7 @@ reflectorBeamFinding: "A slight tilt of the reflector moves the beam a long way 
 handoffMarkFinding: "The mark on the cord matches the one on the handoff slip. The carving on the wall is much older."
 floodedPassageFinding: "The sign points to the archive, but the passage is still flooded."
 trialLoadFinding: "The load matches the agreed size. The carrier will lead, with Russell lifting one side."
+mapCopyFinding: "The route used to carry supplies ends at the same point on both the original map and the copy."
 loadingDoorInspected: "You inspected the manual release beside the loading door."
 cartFootingFinding: "There is too little footing for the person supporting the load behind the cart."
 sampleCartLedge: "Sample cart · Ledge"
