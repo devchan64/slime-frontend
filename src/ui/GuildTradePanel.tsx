@@ -54,7 +54,7 @@ export function GuildTradePanel({gameSessionClient,currentFacilityIdentifier,act
   }
 
   // 복구 영수증에는 상태가 없다. 확정 뒤에는 상태와 재료 목록 중 실패한 조회만 다시 시도한다.
-  async function loadGuildMaterials() {
+  async function loadGuildMaterials(keepSaleInput = false) {
     if (guildSaleUncertain && originalSaleReference.current) return;
     const pendingSaleRefresh = confirmedSaleRefresh.current;
     try {
@@ -76,10 +76,19 @@ export function GuildTradePanel({gameSessionClient,currentFacilityIdentifier,act
       if (!guildSessionMatches()) return;
       const minimumPlayerVersion = Math.max(gameSessionClient.state!.me.version, pendingSaleRefresh?.minimumVersion ?? 0);
       if (receivedMaterialCatalog.playerVersion < minimumPlayerVersion) throw new LocalizedError(GUILD_TRADE_NOTICE.changed);
+      // 수동 갱신에서 같은 일반 재료만 유지한다. 묶음·보호 상태와 판매 후 잔량은 다시 선택한다.
+      const refreshedSaleItem = receivedMaterialCatalog.items.find(item => item.materialId === currentMaterialIdentifier);
+      const canKeepSaleInput = keepSaleInput && !pendingSaleRefresh && !batchId &&
+        currentSelectedMaterial && !currentSelectedMaterial.rawBatches && refreshedSaleItem && !refreshedSaleItem.rawBatches &&
+        refreshedSaleItem.quantity === currentSelectedMaterial.quantity &&
+        refreshedSaleItem.unitPriceP === currentSelectedMaterial.unitPriceP &&
+        validSaleQuantity && currentSaleQuantity <= receivedMaterialCatalog.maximumQuantity;
       setCurrentMaterialCatalog(receivedMaterialCatalog);
-      setCurrentMaterialIdentifier('');
-      setBatchId('');
-      setCurrentSaleQuantity(1);
+      if (!canKeepSaleInput) {
+        setCurrentMaterialIdentifier('');
+        setBatchId('');
+        setCurrentSaleQuantity(1);
+      }
       clearSaleQuote();
       if (pendingSaleRefresh) setCurrentGuildNotice({key:GUILD_TRADE_NOTICE.sold});
       confirmedSaleRefresh.current = null;
@@ -198,7 +207,7 @@ export function GuildTradePanel({gameSessionClient,currentFacilityIdentifier,act
     {!embeddedPanelEnabled && <button class="secondary compact" aria-expanded={guildPanelOpened} disabled={currentControlsDisabled} onClick={()=>{
       setGuildPanelOpened(!guildPanelOpened);if(!guildPanelOpened)void runGuildRequest(loadGuildMaterials);
     }}>{translateGuildText('guild.title')}</button>}
-    {embeddedPanelEnabled&&<button class="secondary compact" disabled={currentControlsDisabled} onClick={()=>void runGuildRequest(loadGuildMaterials)}>{translateGuildText('journal.refresh')}</button>}
+    {embeddedPanelEnabled&&<button class="secondary compact" disabled={currentControlsDisabled} onClick={()=>void runGuildRequest(()=>loadGuildMaterials(true))}>{translateGuildText('journal.refresh')}</button>}
     {guildPanelOpened&&<div>
       <p>{translateGuildText('guild.help')}</p>
       {currentMaterialCatalog&&!currentMaterialCatalog.items.length&&!currentMaterialCatalog.unavailableMaterials?.length&&<p>{translateGuildText('guild.empty')}</p>}

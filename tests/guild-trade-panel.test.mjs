@@ -125,6 +125,11 @@ test('판매 영수증이 확인되면 이전 재료를 숨기고 새로고침�
     assert.match(JSON.stringify(renderTradePanel()), /약초|Herb/);
     assert.match(JSON.stringify(renderTradePanel()), /guild.afterSale2/);
     assert.match(JSON.stringify(renderTradePanel()), /guild.saleBalance30-32/);
+    await clickTradeButton('journal.refresh');
+    assert.equal(findTradeSelection(renderTradePanel()).props.value,'herb');
+    assert.ok(!findPanelButton(renderTradePanel(),'guild.confirm'));
+    assert.equal(currentRequestPaths.includes(materialSalesPath),false);
+    await clickTradeButton('guild.quote');
     currentSessionClient.state.me.version++;
     assert.doesNotMatch(JSON.stringify(renderTradePanel()), /guild.saleBalance/);
     currentSessionClient.state.me.version--;
@@ -144,6 +149,6 @@ test('판매 영수증이 확인되면 이전 재료를 숨기고 새로고침�
     assert.deepEqual(appliedPlayerStates, [4]);
     assert.equal(currentRequestPaths.filter(currentRequestPath=>currentRequestPath===materialSalesPath).length,1);
     assert.deepEqual(currentRequestPaths.slice(-4),[playerSnapshotPath,playerSnapshotPath,playerSnapshotPath,materialCatalogPath]);
-    assert.ok(findTradeSelection(renderTradePanel()));
+    assert.equal(findTradeSelection(renderTradePanel()).props.value,'');
   } finally {globalThis.guildPanelHarness=previousPanelHarness;}
 });
