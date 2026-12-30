@@ -9,8 +9,8 @@ empty: 아직 수령한 메인 의뢰가 없습니다. 의뢰를 주는 NPC와 �
 accepted: 진행 중
 completed: 완료
 receiver: '전달 NPC: {name}'
-deliveredMaterial: '{name} · {required}개 전달 완료 · 현재 {owned}개'
-material: '{name} · 현재 {owned} / 필요 {required}'
+deliveredMaterial: '{name} · {required}개 전달 완료 · 납품 가능 {owned}개'
+material: '{name} · 납품 가능 {owned} / 필요 {required}'
 reward: '완료 보상: {amount}P'
 paid: '지급된 보상: {amount}P'
 startedAt: '수령: {time}'
