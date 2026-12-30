@@ -81,7 +81,7 @@ test('현재 편의 전용 초상화와 배우 대기 첫 셀을 구분하고 �
   assert.equal(fieldSpeakerPortrait(undefined,'여울'),null);
 });
 
-test('페인 이동 배경은 해당 필드의 24장면에만 연결하고 도착 시 해제한다', async () => {
+test('페인 이동 배경은 해당 필드의 48장면에만 연결하고 도착 시 해제한다', async () => {
   const entry = 'src/ui/fieldStoryArt.ts';
   const bundle = await build({
     entryPoints: [entry], bundle: true, write: false, format: 'esm',
@@ -90,18 +90,19 @@ test('페인 이동 배경은 해당 필드의 24장면에만 연결하고 도�
   const {fieldOverview, travelBackground} = await import('data:text/javascript;base64,' +
     Buffer.from(bundle.outputFiles[0].contents).toString('base64'));
   const travel = {characterStory: 'feinn', region: {position: {mapId: 'feinn-court'}}, traceTravel: true};
-  for (const chapter of ['01', '02']) {
+  for (const chapter of ['01', '02', '03', '04']) {
     for (let i = 1; i <= 12; i++) {
       const sceneId = chapter + '.' + String(i).padStart(2, '0');
       const src = travelBackground({...travel, sceneId});
-      if (['01.08', '01.09', '02.11'].includes(sceneId)) assert.equal(src, fieldOverview['feinn-court']);
+      if (['01.08', '01.09', '02.11', '03.03', '03.04', '03.08', '03.10', '03.11', '03.12',
+           '04.01', '04.02', '04.03', '04.12'].includes(sceneId)) assert.equal(src, fieldOverview['feinn-court']);
       else if (chapter === '01' && i <= 7) assert.match(src, /dojang-main\.png$/);
       else assert.match(src, /maroo-main\.png$/);
       assert.equal(travelBackground({...travel, sceneId, traceTravel: false}), undefined);
     }
   }
   assert.match(fieldOverview['feinn-court'], /feinn-court-eagle-eye-main\.png$/);
-  assert.equal(travelBackground({...travel, sceneId: '03.01'}), undefined);
+  assert.equal(travelBackground({...travel, sceneId: '05.01'}), undefined);
   assert.equal(travelBackground({...travel, sceneId: '01.01', characterStory: 'saenyeok'}), undefined);
   assert.equal(travelBackground({...travel, sceneId: '01.01', region: undefined}), undefined);
 });
