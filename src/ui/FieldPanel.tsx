@@ -7,7 +7,7 @@ import {FIELD_TARGET_PREFIX, MONSTER_COOLDOWN_STATE, MONSTER_AVAILABLE_STATE, AG
 import {FIELD_MODE, isStoryReturnAction} from '../client/travelContract';
 import {type FieldCommandHandler, GAME_API_PATH} from '../client/gameContract';
 import {recoveryGuide} from './recoveryGuide';
-import {canUseFacilityServices} from './cityFacilityServices';
+import {canUseFacilityServices, hasFacilityServices} from './cityFacilityServices';
 import {BuildingFacilityNavigation} from './BuildingFacilityNavigation';
 import {FieldExploration} from './FieldExploration';
 import {isHealthDepleted} from '../client/health-state.mjs';
@@ -23,7 +23,7 @@ import { fieldMonsterName, localizedMonster } from '../client/monsterText';
 import { heightAt } from "../game/terrain/elevation";
 import { t, useTranslation } from '../i18n';
 import { localizedFieldMap } from '../client/mapText';
-import type { Position, State } from "../client/types";
+import type { CityBuilding, Position, State } from "../client/types";
 import {BATTLE_STEP} from './depotLocation';
 import {garamObjective, outsideStoryRegion, garamStep} from '../client/garamStep';
 import { storyFieldDestination, encounterRoute, fieldDistance, fieldRoute, sameCell, storyDestinationRegion, storyDestinationRoute } from "./fieldNavigation";
@@ -307,9 +307,8 @@ export function FieldSelection({ stopButton, exitButton, exitDetails, chosenTarg
             currentActionsDisabled={disabled} currentGameClient={gameSessionClient} submitScoutCommand={command} />}</div>;
       })}
       {selectedCityBuilding && <div class="field-target"><div class="field-target-summary">
-        <strong>{t(`city.${selectedCityBuilding.facilityKind}`)}</strong>
-        {!!selectedCityBuilding.npcs?.length && <small>{t('city.staff',{names:selectedCityBuilding.npcs.map(currentFacilityNpc=>currentFacilityNpc.name).join(', ')})}</small>}
-        <small>{atBuildingEntrance ? t('city.arrived') : currentEntranceRoute?.length ? t('city.entranceHelp') : t('field.noRoute')}</small></div>
+        <FacilitySummary building={selectedCityBuilding}/>
+        <small>{atBuildingEntrance ? t('city.arrived') : !currentEntranceRoute?.length ? t('field.noRoute') : t(hasFacilityServices(selectedCityBuilding) ? 'city.entranceHelp' : 'city.noServices')}</small></div>
         <button class="secondary compact" onClick={()=>select(null)}>{t('field.clear')}</button>
         {!atBuildingEntrance && <button disabled={disabled || !field || !canStartFieldRoute(currentEntranceRoute)}
           onClick={()=>walk(selectedCityBuilding.entrance)}>{chosenTargetName ? t('field.namedEntrance',{name:chosenTargetName}) : t('city.approach')}</button>}</div>}
@@ -388,8 +387,8 @@ export function FieldPanel({ state, selected, disabled, now, select, command, se
     </div> : <p>{t('city.safeTown')}</p>}
     {currentWaypointBuildings.length ? <><h3>{t('city.facilities')}</h3>{currentWaypointBuildings.map(currentCityBuilding=><button
       key={currentCityBuilding.id} class="field-monster secondary" onClick={()=>select(currentCityBuilding.entrance)}>
-      <span><strong>{t(`city.${currentCityBuilding.facilityKind}`)}</strong>
-        {!!currentCityBuilding.npcs?.length && <small>{t('city.staff',{names:currentCityBuilding.npcs.map(currentFacilityNpc=>currentFacilityNpc.name).join(', ')})}</small>}</span></button>)}</>:null}
+      <span><FacilitySummary building={currentCityBuilding}/>
+        {!hasFacilityServices(currentCityBuilding) && <small>{t('city.noServices')}</small>}</span></button>)}</>:null}
     {state.me.mode === FIELD_MODE && !reservation && state.storyBattles?.map(({battleId,monsterId,name}) =>
       <button key={battleId} class="field-monster secondary" disabled={disabled}
         onClick={() => command(GAME_API_PATH.joinSpectator, {battleId,monsterId})}>
@@ -424,4 +423,14 @@ export function FieldLocationHelp({ state: currentFieldState, selected: selected
       : selectedWalkingRoute ? translateFieldMessage(guard ? 'field.guardRoute' : selectedMapConnection ? 'field.destinationRoute' : 'field.walkRoute', {count: selectedWalkingRoute.length})
       : translateFieldMessage('field.noRoute')}</p>}
   </div>;
+}
+
+function FacilitySummary({building}: {building: CityBuilding}) {
+  const {t} = useTranslation();
+  const category = t(`city.${building.facilityKind}`);
+  return <>
+    <strong>{category}</strong>
+    {building.name !== category && <small>{building.name}</small>}
+    {!!building.npcs?.length && <small>{t('city.staff', {names: building.npcs.map(npc => npc.name).join(', ')})}</small>}
+  </>;
 }

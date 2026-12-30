@@ -24,3 +24,13 @@ test('도시 시설 안내는 실제 출입구에서 제공하는 문해 수업�
   assert.deepEqual(guideActivities({me:{}}, guild), []);
   assert.deepEqual(guideActivities({me:{}}, shop), []);
 });
+
+test('이동 전 안내는 NPC와 시설별 기능을 모두 확인한다', async () => {
+  const bundle = await build({entryPoints:['src/ui/cityFacilityServices.ts'], bundle:true, write:false, platform:'node', format:'esm'});
+  const {hasFacilityServices} = await import('data:text/javascript;base64,' + Buffer.from(bundle.outputFiles[0].contents).toString('base64'));
+  for (const facilityKind of ['market','inn','residence']) {
+    assert.equal(hasFacilityServices({facilityKind}), false);
+    assert.equal(hasFacilityServices({facilityKind, npcs:[{id:'staff'}]}), true);
+  }
+  for (const facilityKind of ['bookshop','workshop','guild']) assert.equal(hasFacilityServices({facilityKind}), true);
+});

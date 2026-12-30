@@ -16,6 +16,16 @@ const storyAnswerMessages = {
   ko: "현장 기록과 맞지 않습니다. 단서를 다시 살펴보고 선택하세요.",
   en: "That does not match your field notes. Check the clues and choose again.",
 };
+const TRANSACTION_UNAVAILABLE = "TRANSACTION_UNAVAILABLE";
+const cityPriceMessages = {
+  ko: "이 도시의 물가지수를 확인할 수 없어 거래가 중단됐습니다. 다음 집계(한국 시간 오전 4시) 이후 새로고침하세요. 문제가 계속되면 운영자에게 알려 주세요.",
+  en: "Trading is paused because this city's price index is unavailable. Refresh after the next daily update at 04:00 KST. If the problem persists, contact the operator.",
+};
+const BOOKSHOP_ACCESS_REQUIRED = "BOOKSHOP_ACCESS_REQUIRED";
+const bookshopAccessMessages = {
+  ko: "스킬카드 목록을 보려면 이 도시의 시민권이 필요합니다. 현지 모험가 길드에서 발급받으세요.",
+  en: "You need local citizenship to view skill cards. Visit this city's adventurers' guild to obtain it.",
+};
 const CITY_ENTRY_PERMIT_REQUIRED = "CITY_ENTRY_PERMIT_REQUIRED";
 const cityEntryMessages = {
   ko: "이 도시에 유효한 시민권 또는 여행자증명서가 필요합니다. 입구 경비센터에서 요금을 확인하고 여행자증명서를 발급받으세요.",
@@ -100,6 +110,12 @@ export async function readApiResponse(response: Response, locale: ApiLocale = AP
     }
     if (error.code === STORY_ANSWER_MISMATCH && !error.messages) {
       throw new ApiError(STORY_ANSWER_MISMATCH, storyAnswerMessages[locale], response.status, storyAnswerMessages);
+    }
+    if (error.code === TRANSACTION_UNAVAILABLE && !error.messages) {
+      throw new ApiError(TRANSACTION_UNAVAILABLE, cityPriceMessages[locale], response.status, cityPriceMessages);
+    }
+    if (error.code === BOOKSHOP_ACCESS_REQUIRED && !error.messages) {
+      throw new ApiError(BOOKSHOP_ACCESS_REQUIRED, bookshopAccessMessages[locale], response.status, bookshopAccessMessages);
     }
     if (error.code === CITY_ENTRY_PERMIT_REQUIRED && !error.messages) {
       throw new ApiError(CITY_ENTRY_PERMIT_REQUIRED, cityEntryMessages[locale], response.status, cityEntryMessages);

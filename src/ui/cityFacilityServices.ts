@@ -1,4 +1,5 @@
 import type {CityBuilding, State} from '../client/types';
+import {RESIDENTIAL_FACILITY_KIND} from '../game/terrain/terrainContract';
 import {FIELD_MODE} from '../client/travelContract';
 const PARTY_FACILITY_SERVICE = {
   formation: 'formation',
@@ -22,4 +23,10 @@ export function canUseFacilityServices(currentGameState: State) {
 
 export function canOpenFacilityService(currentServiceIdentifier: string, facilityInteractionAvailable: boolean) {
   return facilityInteractionAvailable || currentServiceIdentifier === PARTY_FACILITY_SERVICE.formation || currentServiceIdentifier === PARTY_FACILITY_SERVICE.recruitment;
+}
+
+export function hasFacilityServices(building: CityBuilding) {
+  if (building.npcs?.length) return true;
+  return building.facilityKind !== RESIDENTIAL_FACILITY_KIND
+    && CITY_FACILITY_SERVICES[building.facilityKind].length > 0;
 }

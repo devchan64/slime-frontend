@@ -84,3 +84,24 @@ test('월드 정보 오류는 HTTP 번호 대신 복구 방법을 안내하고 �
   await assert.rejects(readApiResponse(json('{"code":"WORLD_UNAVAILABLE","message":"점검 중"}', 409)),
     error => !(error instanceof WorldUnavailableError) && error.message === '점검 중');
 });
+
+test('서점 자격 오류는 현지 길드를 안내하고 서버 번역이 있으면 보존한다', async () => {
+  const denied = {code:'BOOKSHOP_ACCESS_REQUIRED', detail:'현지 시민권을 확인하세요.'};
+  for (const locale of ['ko', 'en']) {
+    await assert.rejects(readApiResponse(json(JSON.stringify(denied), 409), locale), error =>
+      error.code === denied.code && error.status === 409 && error.message.includes(locale === 'ko' ? '길드' : 'guild'));
+  }
+  const messages = {ko:'별도 안내', en:'Specific guidance'};
+  await assert.rejects(readApiResponse(json(JSON.stringify({...denied, messages}), 409), 'ko'),
+    error => error.message === messages.ko);
+});
+
+test('도시 가격 집계 오류만 다음 집계 시각을 안내한다', async () => {
+  for (const locale of ['ko', 'en']) {
+    const retry = locale === 'ko' ? '오전 4시' : '04:00 KST';
+    for (const code of ['TRANSACTION_UNAVAILABLE', 'OTHER_FAILURE']) {
+      await assert.rejects(readApiResponse(json(JSON.stringify({code}), 503), locale), error =>
+        error.status === 503 && error.code === code && error.message.includes(retry) === (code === 'TRANSACTION_UNAVAILABLE'));
+    }
+  }
+});
