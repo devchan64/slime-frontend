@@ -191,7 +191,7 @@ automaticSwitchLabel: Auto-battle
 automaticAllyTurn: "It is {name}’s turn. Your ally acts automatically."
 automaticActiveHelp: Automatic battle is active. Disable it before choosing a manual action.
 
-automaticManualHelp: Applies to this battle only. Disconnecting returns you to manual control.
+automaticManualHelp: Applies to this battle only. Turn auto-battle back on after a disconnect.
 
 automaticEnabledLog: Automatic battle enabled
 
