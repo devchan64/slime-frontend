@@ -175,12 +175,16 @@ export function BagPanel({me, gameSessionClient, actionsAreDisabled = true, subm
       {showingSupplies && !!query && !!activeSupplies.length && !currentSupplyEntries.length &&
         <p class="bag-empty" role="status">{translateBagText('app.bagNoMatch')}</p>}
       {showingSupplies && !!currentSupplyEntries.length && <>
+      <p class="bag-supply-total" role="status">{translateBagText(query ? 'app.bagMatchedTotal' : 'app.bagSupplyTotal', {
+        stacks: currentSupplyEntries.length,
+        quantity: currentSupplyEntries.reduce((sum, entry) => sum + entry.quantity, 0).toLocaleString(currentLocaleCode),
+      })}</p>
       {currentSuppliesPageCount>1&&<nav class="record-page-navigation" aria-label={translateBagText('app.bagSuppliesPagination')}>
         <button class="secondary" disabled={currentRequestPending||displayedSuppliesPageIndex===0} onClick={()=>setCurrentSuppliesPage(displayedSuppliesPageIndex-1)}>{translateBagText('app.bagPreviousPage')}</button>
         <span role="status">{translateBagText('app.bagPageNumber',{page:displayedSuppliesPageIndex+1,total:currentSuppliesPageCount})}</span>
         <button class="secondary" disabled={currentRequestPending||displayedSuppliesPageIndex+1>=currentSuppliesPageCount} onClick={()=>setCurrentSuppliesPage(displayedSuppliesPageIndex+1)}>{translateBagText('app.bagNextPage')}</button>
       </nav>}
-      <ul class="bag-items">
+      <ul class="bag-items bag-supplies">
         {currentSupplyEntries.slice(displayedSuppliesPageIndex*BAG_SUPPLIES_PAGE_SIZE,(displayedSuppliesPageIndex+1)*BAG_SUPPLIES_PAGE_SIZE).map(({item:currentMaterialEntry,quantity,usableItemId}) => <li key={currentMaterialEntry.id}>
           <div><BagItemIcon itemId={currentMaterialEntry.definitionId ?? currentMaterialEntry.id} kind={currentMaterialEntry.kind}/><strong>{currentMaterialEntry.nameTranslations[currentLocaleCode]}{currentMaterialEntry.itemLevel !== undefined ? ` · Lv.${currentMaterialEntry.itemLevel}` : ''}</strong><span>×{quantity}</span></div>
           {currentMaterialEntry.kind === BAG_ITEM_KIND.collection && <small>{translateBagText('app.bagCollection')}</small>}

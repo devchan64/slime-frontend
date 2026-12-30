@@ -2501,6 +2501,14 @@ label > input:is([type="checkbox"], [type="radio"]) { width: auto; min-height: 0
 }
 .bag-panel .bag-items p { color: #bdd6d9; font-size: .9rem; line-height: 1.55; }
 .bag-panel .bag-items small { display: block; margin-top: 8px; color: var(--bag-gold); }
+.bag-panel .bag-supply-total {
+  color: var(--bag-accent);
+  font-size: var(--ui-font-label);
+  margin: 0 0 8px;
+}
+.bag-panel .bag-supplies > li { padding-block: 10px; }
+.bag-panel .bag-supplies > li > p,
+.bag-panel .bag-supplies > li > small { margin: 4px 0 0; word-break: keep-all; overflow-wrap: anywhere; }
 .bag-panel .bag-items .bag-broken { color: #ffb6a3; }
 .bag-panel .bag-items > li > button { width: 100%; color: var(--bag-accent); }
 .bag-panel .bag-gear summary { padding-block: 12px; cursor: pointer; color: #bbe9df; }

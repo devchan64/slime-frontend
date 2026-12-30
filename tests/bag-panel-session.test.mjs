@@ -9,7 +9,7 @@ const currentModuleBuild = await build({entryPoints:['src/ui/BagPanel.tsx'],bund
       export const useState=(value)=>globalThis.bagSessionHarness.useState(value);
       export const useRef=(value)=>globalThis.bagSessionHarness.useRef(value);
       export const useEffect=(callback)=>globalThis.bagSessionHarness.useEffect(callback);
-    ` : `export const useTranslation=()=>({t:(key,values)=>key==='app.stackWeight'?key+JSON.stringify(values):key,locale:'ko'});`}));
+    ` : `export const useTranslation=()=>({t:(key,values)=>['app.stackWeight','app.bagSupplyTotal','app.bagMatchedTotal'].includes(key)?key+JSON.stringify(values):key,locale:'ko'});`}));
   }
 }]});
 const {BagPanel} = await import(`data:text/javascript;base64,${Buffer.from(currentModuleBuild.outputFiles[0].text).toString('base64')}`);
@@ -159,7 +159,9 @@ test('재료 설명 검색은 묶음 전체에 적용하고 분류를 전환하�
     description:i===11?'바느질용':'목재',nameTranslations:{ko:'재료'+i}}));
   inspectBag({items:[],bag:{items,knownWeightG:60,capacityG:30000}},render=>{
     const search=()=>render().find(node=>node.type==='input');
+    assert.ok(render().some(node=>node.props.children==='app.bagSupplyTotal{"stacks":12,"quantity":"12"}'));
     search().props.onInput({currentTarget:{value:'바느질'}});
+    assert.ok(render().some(node=>node.props.children==='app.bagMatchedTotal{"stacks":1,"quantity":"1"}'));
     assert.equal(render().filter(node=>node.type==='li').length,1);
     search().props.onInput({currentTarget:{value:'없는물건'}});
     assert.ok(render().some(node=>node.props.children==='app.bagNoMatch'));
@@ -175,6 +177,7 @@ test('무게가 같은 재료는 합산 수량으로 총 무게를 표시하고 
   const items=[{...material,id:'a',definitionId:'same'},{...material,id:'b',definitionId:'same'},
     {...material,id:'single'},{...material,id:'unknown',weightG:null,quantity:2}];
   inspectBag({items:[],bag:{items,knownWeightG:1500,capacityG:30000}},render=>{
+    assert.ok(render().some(node=>node.props.children==='app.bagSupplyTotal{"stacks":3,"quantity":"5"}'));
     const weights=render().map(node=>node.props.children).filter(text=>typeof text==='string'&&/^app[.](stack|item)Weight/.test(text));
     assert.deepEqual(weights.sort(),['app.itemWeight','app.stackWeight{"weight":"500","total":"1,000"}']);
   });
