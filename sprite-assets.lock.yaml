@@ -3,7 +3,7 @@ repository: slime-assets
 files:
 - path: assets/maps/sprite-display-properties.yaml
   source_path: assets/maps/sprite-display-properties.yaml
-  sha256: 677002eca2a64f3be0e690da930b712bba0eead4b701d333690bbd17cf1e58f3
+  sha256: 396537559c16d7cb321ffbf27bdf848212111a82fe5711a695a7dbd1c450c109
 - path: assets/effects/safe-barrier/safe-barrier-aura-v1-source.png
   source_path: assets/sprites/effects/safe-barrier/safe-barrier-aura-v1-source.png
   sha256: a1094133b25aacc8768fee1d77bae736b87c027f3d144782d2620dcfc2043d35
@@ -2785,3 +2785,21 @@ files:
 - path: assets/structures/field-basket-road-silver-grass-v1.png
   source_path: assets/billboards/field-basket-road-silver-grass-v1.png
   sha256: 0d87a20a7f899dc66b48b97776e1236b9aa09f7d2166cc4085dd4c258aad105b
+- path: assets/structures/field-feinn-court-dye-stand-main.png
+  source_path: assets/billboards/versions/314f3e2d7b44d2a6cfbbf3f3d87bdf5a45f9177ad1a1688834726b3d44721d8f.png
+  sha256: 314f3e2d7b44d2a6cfbbf3f3d87bdf5a45f9177ad1a1688834726b3d44721d8f
+- path: assets/structures/field-feinn-court-knot-stand-main.png
+  source_path: assets/billboards/versions/e1fd197bc2d2c24f9cf2f12bb52698193b729e04b8b15674d2dad58f0abc598f.png
+  sha256: e1fd197bc2d2c24f9cf2f12bb52698193b729e04b8b15674d2dad58f0abc598f
+- path: assets/structures/field-feinn-court-oil-lamp-main.png
+  source_path: assets/billboards/versions/ce54e61d578e81f717141091bc545840caa2116557c57cfc2bcd919519ec89e9.png
+  sha256: ce54e61d578e81f717141091bc545840caa2116557c57cfc2bcd919519ec89e9
+- path: assets/structures/field-feinn-court-record-desk-main.png
+  source_path: assets/billboards/versions/b91a4a9b179ca6d1e405e560e3ce86f8f0de98ad3a3981c0a317f4b50bfa07f3.png
+  sha256: b91a4a9b179ca6d1e405e560e3ce86f8f0de98ad3a3981c0a317f4b50bfa07f3
+- path: assets/structures/field-feinn-court-shoe-shelf-main.png
+  source_path: assets/billboards/versions/9f347cd42e81139adde47a3b475f0695b2fdb0bd0fe88f242524184bc04d2858.png
+  sha256: 9f347cd42e81139adde47a3b475f0695b2fdb0bd0fe88f242524184bc04d2858
+- path: assets/structures/field-feinn-court-spear-rack-main.png
+  source_path: assets/billboards/versions/8d0921ff1db7d327ff31e4d895b130e522a42355409541775a45aed3d7f1743b.png
+  sha256: 8d0921ff1db7d327ff31e4d895b130e522a42355409541775a45aed3d7f1743b
