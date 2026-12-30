@@ -1,3 +1,4 @@
+import {battleMutation} from '../client/monsterText';
 import {battleSporeNotices} from "../client/battleSporeNotice";
 import {type BattleOverlayMode, ACTIVE_BATTLE_STATUS, PREPARING_BATTLE_STATUS, PHYSICAL_ACTIVITY_SKILL, BATTLE_ACTION_TYPE, ATTACK_SKILL_ID} from '../client/gameContract';
 import {reachableBattlePath} from '../client/battleMovement';
@@ -485,7 +486,7 @@ export function BattlePanel({ brokenLongsword, me, battle, actor, selected, disa
           return <button key={unit.id} class="secondary compact" aria-pressed={target?.id === unit.id}
             disabled={disabled || !own || (!apBattle && battle.acted)}
             onClick={() => selectAttackTarget(unit.position)}>
-              <span class="battle-target-name"><strong>{unit.name}</strong>{target?.id === unit.id && <small>{t('battle.selected')}</small>}</span>
+              <span class="battle-target-name"><strong>{unit.name}</strong>{unit.worldMutation && <small>{battleMutation(unit,t)}</small>}{target?.id === unit.id && <small>{t('battle.selected')}</small>}</span>
               <span class="battle-target-info">{healthLabel(unit)}{intercepted(candidate)} · {t('battle.expectedDamage',{damage:formatDamageRange(candidate)})}{candidate.apCost !== undefined && current?.ap !== undefined && <> · {t('battle.apPreview',{cost:candidate.apCost,remaining:current.ap-candidate.apCost})}</>}</span>
             </button>;
         })}
@@ -534,7 +535,7 @@ export function BattlePanel({ brokenLongsword, me, battle, actor, selected, disa
         <span>{u.side === BATTLE_UNIT_SIDE.ally ? t('battle.ally') : t('battle.enemy')} · {u.name}</span>
         {u.protectingId && <span>{t('battle.protecting',{name:name(u.protectingId)})}</span>}
         {u.protectedById && <span>{t('battle.protectedBy',{name:name(u.protectedById)})}</span>}
-        <span>{healthLabel(u)}{u.stance && ` · ${t(STANCE_LABELS[u.stance])}`}{u.guard ? ` · ${t('battle.guard')}` : ""}</span>
+        <span>{healthLabel(u)}{u.worldMutation && ` · ${battleMutation(u,t)}`}{u.stance && ` · ${t(STANCE_LABELS[u.stance])}`}{u.guard ? ` · ${t('battle.guard')}` : ""}</span>
       </button>)}
     </div>
     </section>

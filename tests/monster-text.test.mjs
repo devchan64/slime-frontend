@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { build } from 'esbuild';
 const { outputFiles } = await build({entryPoints:['src/client/monsterText.ts'],bundle:true,write:false,format:'esm',platform:'node'});
-const { localizedMonsters, localizedMonster, localizedSpectatorBattle } = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
+const { fieldMonsterName, battleMutation, localizedMonsters, localizedMonster, localizedSpectatorBattle } = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
 test('필드·전투 이름 전환은 원본과 아군 이름 및 전투 수치를 보존한다', () => {
   const monster = {id:'slime',name:'슬라임',nameTranslations:{ko:'슬라임',en:'Slime'},position:{column:1,row:2}};
   const ally = {side:'ally',owner:'hero',name:'내 이름',nameTranslations:{ko:'무시',en:'Ignored'}};
@@ -51,4 +51,17 @@ test('필드 명패는 기본 슬라임과 이름이 없는 다른 종류를 구
   const scene = localizedMonsters({monsters}, 'en', key => key);
   assert.deepEqual(scene.monsters.map(m => m.name), ['field.legacyslime','field.legacybeast','field.monster','Reed beetle']);
   assert.deepEqual(monsters[0], {});
+});
+
+test('필드에서는 변이 단서만, 전투에서는 특성과 경화 소모 상태를 표시한다', () => {
+  const t = key => key;
+  for (const worldMutation of ['harden', 'elastic', 'absorb']) {
+    const unit = {name:'슬라임', worldMutation};
+    const name = fieldMonsterName(unit, t);
+    assert.equal(name, '슬라임 · field.' + worldMutation + 'Clue');
+    assert.equal(fieldMonsterName({...unit,name},t), name);
+    assert.equal(battleMutation(unit,t), 'battle.' + worldMutation);
+  }
+  assert.equal(battleMutation({worldMutation:'harden',hardeningSpent:true},t), 'battle.hardenSpent');
+  assert.equal(fieldMonsterName({name:'슬라임'},t), '슬라임');
 });

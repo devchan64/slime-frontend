@@ -21,10 +21,30 @@ const LEGACY_FIELD_NAME = {
 } as const;
 
 // 구형 필드에서 종류와 외형을 모두 생략하면 렌더러가 기본 슬라임을 그린다.
-export function fieldMonsterName(monster: Appearance & {name?: string}, translate: (key: string) => string) {
+function baseFieldName(monster: Appearance & {name?: string}, translate: (key: string) => string) {
   if (monster.name?.trim()) return monster.name;
   if (monster.monsterTypeId && monster.monsterTypeId !== ACTOR_APPEARANCE_ID.slime) return translate(UNKNOWN_MONSTER_NAME);
   return translate(LEGACY_FIELD_NAME[monster.appearance ?? ACTOR_APPEARANCE_ID.slime]);
+}
+
+const MUTATION_KEYS = {
+  harden: ['field.hardenClue', 'battle.harden'],
+  elastic: ['field.elasticClue', 'battle.elastic'],
+  absorb: ['field.absorbClue', 'battle.absorb'],
+} as const;
+
+export function fieldMonsterName(monster: Appearance & {name?: string}, translate: (key: string) => string) {
+  const name = baseFieldName(monster, translate);
+  const trait = monster.worldMutation;
+  if (!trait || !Object.hasOwn(MUTATION_KEYS, trait)) return name;
+  const clue = translate(MUTATION_KEYS[trait][0]);
+  return name.endsWith(clue) ? name : name + ' · ' + clue;
+}
+
+export function battleMutation(unit: Appearance & {hardeningSpent?:boolean}, translate: (key:string)=>string) {
+  const trait = unit.worldMutation;
+  if (!trait || !Object.hasOwn(MUTATION_KEYS, trait)) return '';
+  return translate(unit.hardeningSpent ? 'battle.hardenSpent' : MUTATION_KEYS[trait][1]);
 }
 
 export function localizedBattle(battle: Battle, locale: 'ko' | 'en'): Battle {

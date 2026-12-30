@@ -234,3 +234,6 @@ trackFaint: 희미함
 trackLens: "관찰 렌즈로 정밀 추적 · 장신구 {slot}번 · {cost} FP"
 trackLensUsed: 관찰 렌즈 사용 기록 완료
 worldPositionRecovered: "저장된 위치에서 이동할 수 없어 같은 맵의 안전한 위치로 옮겼습니다."
+hardenClue: "🛡 껍질 무늬"
+elasticClue: "〰 겹친 윤곽"
+absorbClue: "💧 맥동 무늬"
