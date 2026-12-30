@@ -4,38 +4,43 @@ export type Obstacle = {x:number; halfWidth:number; top:number; bottom:number};
 type View = {left:number; right:number; top:number; bottom:number};
 type Label = {x:number; y:number; width:number; height:number};
 
-/** 발밑과 같은 줄의 가장 가까운 빈칸을 우선한다. 화면 밖 유닛의 이름을 가장자리에 붙이지 않는다. */
-export function placeBattleName(label:Label, obstacles:readonly Obstacle[], view:View, gap:number, badge?:Pick<Obstacle, "x" | "top">) {
+function nearestFreeX(label:Obstacle, obstacles:readonly Obstacle[], view:View, gap:number, maxShift:number) {
+    const {x, halfWidth, top, bottom} = label;
+    const left=view.left+halfWidth, right=view.right-halfWidth;
+    const row=obstacles.filter(box=>box.bottom+gap>top && box.top-gap<bottom).map(box=>{
+      const distance=box.halfWidth+halfWidth+gap;
+      return {start:box.x-distance,end:box.x+distance};
+    });
+    const candidates=[x];
+    for (const interval of row) candidates.push(interval.start,interval.end);
+    return candidates.sort((a,b)=>Math.abs(a-x)-Math.abs(b-x)).find(candidate=>
+      candidate>=left && candidate<=right && Math.abs(candidate-x)<=maxShift &&
+      row.every(interval=>candidate<=interval.start || candidate>=interval.end));
+}
+
+/** 순번 위에 이름을 고정한다. 화면 위로 벗어날 때는 순번이나 몸 위로 밀지 않는다. */
+export function placeBattleName(label:Label, view:View, gap:number, badges:readonly Obstacle[] = []) {
+  if (label.y - gap - label.height < view.top) return null;
+  const box = placeActorNameplate(label, view, gap, 0);
+  if (!box) return null;
+  // 순번을 피할 자리가 멀면 원래 중심을 유지한다. 이름끼리는 겹침을 허용한다.
+  const x = nearestFreeX(box, badges, view, gap, label.width);
+  return {...box, x:x ?? box.x};
+}
+
+/** 관전 연출은 별도 캔버스의 하단 자막 영역 안에서만 이름을 정렬한다. */
+export function placeSpectatorName(label:Label, obstacles:readonly Obstacle[], view:View, gap:number) {
   const {x,y,width,height}=label;
   const halfWidth=width/2;
   const left=view.left+halfWidth, right=view.right-halfWidth;
   if (x<view.left || x>view.right || y<view.top || y>view.bottom || left>right) return null;
   const center=Math.max(left,Math.min(right,x));
-  // 앞 유닛이 발밑을 가리면 같은 캐릭터의 순번 위에 이름을 붙인다.
-  if (badge && obstacles.some(box => box.bottom > y && box.top < y+height+2*gap &&
-      Math.abs(box.x-x) < box.halfWidth+gap)) {
-    const bottom = badge.top-gap;
-    const top = bottom-height;
-    if (badge.x >= left && badge.x <= right && top >= view.top && bottom <= view.bottom &&
-        obstacles.every(box => box.bottom+gap <= top || box.top >= bottom+gap ||
-          Math.abs(box.x-badge.x) >= box.halfWidth+halfWidth+gap)) {
-      return {x:badge.x,halfWidth,top,bottom};
-    }
-  }
   // 이름이 발밑을 완전히 벗어나면 옆 유닛의 이름처럼 보인다. 한 줄 아래가 가까우면 그쪽을 쓴다.
   let side: Obstacle | undefined;
-  for (const top of [y+gap,y+height+2*gap,y-height-gap]) {
+  for (const top of [y+gap,y+height+2*gap]) {
     const bottom=top+height;
     if (top<view.top || bottom>view.bottom) continue;
-    const row=obstacles.filter(box=>box.bottom+gap>top && box.top-gap<bottom).map(box=>{
-      const distance=box.halfWidth+halfWidth+gap;
-      return {start:box.x-distance,end:box.x+distance};
-    });
-    const candidates=[center];
-    for (const interval of row) candidates.push(interval.start,interval.end);
-    const position=candidates.sort((a,b)=>Math.abs(a-x)-Math.abs(b-x)).find(candidate=>
-      candidate>=left && candidate<=right && Math.abs(candidate-x)<=width+height &&
-      row.every(interval=>candidate<=interval.start || candidate>=interval.end));
+    const position = nearestFreeX({x:center,halfWidth,top,bottom}, obstacles, view, gap, width+height);
     if (position === undefined) continue;
     const box = {x:position,halfWidth,top,bottom};
     if (side) {
@@ -49,7 +54,7 @@ export function placeBattleName(label:Label, obstacles:readonly Obstacle[], view
     return box;
   }
   if (side) return side;
-  // 좁은 화면에서 몸이나 순번 위에 덮는 대신 다음 프레임에 다시 배치한다.
+  // 좁은 자막 영역을 벗어나지 않도록 다음 프레임에 다시 배치한다.
   return null;
 }
 

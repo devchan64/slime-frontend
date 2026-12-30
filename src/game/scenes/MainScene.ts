@@ -9,7 +9,7 @@ import {type BattleOverlayMode, BATTLE_ACTION_TYPE, PLAYER_GAME_MODE} from '../.
 import {FIELD_MODE, isStoryReturnAction} from '../../client/travelContract';
 import {GAME_EFFECT_KEYS,GAME_TOWER_TEXTURE} from '../../../packages/field-renderer/surface-policy.mjs';
 import {RENDER_DATA} from '@slime/engine/core';
-import {CAMERA_CONTROL_INSET, placeBattleName, placeFieldName, type Obstacle} from '../battle/namePlacement';
+import {placeBattleName, placeFieldName, type Obstacle} from '../battle/namePlacement';
 import {drawActiveTurnRing,loadTacticalAtlas,prepareTacticalAtlas,paintTacticalEffects} from '../battle/tacticalEffects';
 import {DEPOT_ROOM_KIND, depotRoom, storyActionBackground} from '../battle/battleBackgroundSelection.mjs';
 import {preloadDepot,depotBackdrop,depotTerrain} from '../battle/depot';
@@ -734,14 +734,13 @@ export class MainScene extends Phaser.Scene {
   private fieldRestAnimation = new FieldRestAnimation();
   private fieldIdleAction = new FieldIdleAction();
   private animateFieldActors(now = performance.now()) {
-    const placed: { key: string; x: number; y: number; halfWidth: number }[] = [];
+    const placed: { key: string; x: number; y: number; halfWidth: number; marker?: Phaser.GameObjects.Image }[] = [];
     const camera = this.cameras.main;
     const pixel = this.bufferScale / camera.zoom;
     const width = camera.width / camera.zoom, height = camera.height / camera.zoom;
     const left = camera.scrollX + (camera.width - width) / 2, top = camera.scrollY + (camera.height - height) / 2;
     const view = {left, top, right:left + width, bottom:top + height};
     if (this.targetGlow?.scene) this.targetGlow.setAlpha(0.65 + 0.35 * Math.sin(now / 220));
-    // 턴 순번도 캐릭터를 피해 옮겨진 실제 X 위치를 기준으로 배치한다.
     const fieldBodies = this.spaceFieldParty(now);
     const bodies = this.battleBodies(now);
     const blockedMarks = this.placeBlockedMarks(bodies);
@@ -808,15 +807,12 @@ export class MainScene extends Phaser.Scene {
         const halfWidth = badge.displayWidth / 2;
         const markHalfWidth = this.currentTileDimensions.width * BLOCKED_OVERLAY.markScale + pixel;
         const markHalfHeight = this.currentTileDimensions.height * BLOCKED_OVERLAY.markScale + pixel;
-        const owner = bodies.find(body => body.key === item.key);
-        const footBottom = owner && owner.bottom + (PLAQUE_HEIGHT + 3) * pixel;
-        const cameraControlsTop = view.bottom - CAMERA_CONTROL_INSET * pixel;
-        const {x, y:bottom} = placeTurnBadge(anchor, badge.y - 2 * pixel, halfWidth, (PLAQUE_HEIGHT + 2) * pixel,
-          y => resolveTurnPlaquePosition(anchor, y, halfWidth, PLAQUE_HEIGHT * pixel, pixel,
-            placed, blockedMarks, markHalfWidth, markHalfHeight, plaqueBodies, item.key), footBottom !== undefined && footBottom < cameraControlsTop && !this.battleReview ? footBottom : undefined);
+        const {x, y:bottom} = placeTurnBadge(anchor, badge.y - 2 * pixel, halfWidth,
+          (y, badgesOnly) => resolveTurnPlaquePosition(anchor, y, halfWidth, PLAQUE_HEIGHT * pixel, pixel,
+            placed, badgesOnly ? [] : blockedMarks, markHalfWidth, markHalfHeight, badgesOnly ? [] : plaqueBodies, item.key));
         badge.setPosition(x, bottom);
-        placed.push({ key:item.key, x, y: bottom, halfWidth });
         const marker = badge.getData(PLAQUE_MARKER) as Phaser.GameObjects.Image | undefined;
+        placed.push({ key:item.key, x, y: bottom, halfWidth, marker });
         if (marker) {
           const tip = bottom - (PLAQUE_HEIGHT + 4 + 2 * Math.sin(now / 220)) * pixel;
           marker.setVisible(this.targetCells.has(`${position.column},${position.row}`))
@@ -827,33 +823,24 @@ export class MainScene extends Phaser.Scene {
       if (item.object.depth !== currentActorDepth) item.object.setDepth(currentActorDepth);
     }
     if (labels.length) {
-      const obstacles:Obstacle[]=placed.map(badge=>({
-        x:badge.x,halfWidth:badge.halfWidth,top:badge.y-PLAQUE_HEIGHT*pixel,bottom:badge.y,
+      const badges = placed.map(({x, y, halfWidth}) => ({
+        x, halfWidth, top:y - PLAQUE_HEIGHT * pixel, bottom:y,
       }));
-      obstacles.push(...plaqueBodies,...fieldBodies);
-      for (const mark of blockedMarks) obstacles.push({
-        x:mark.x,halfWidth:this.currentTileDimensions.width*BLOCKED_OVERLAY.markScale,
-        top:mark.y-this.currentTileDimensions.height*BLOCKED_OVERLAY.markScale,
-        bottom:mark.y+this.currentTileDimensions.height*BLOCKED_OVERLAY.markScale,
-      });
       for (const {key, object:label} of labels) {
         const fieldLabel = !this.state?.battle;
         const centerPlate = label.getData(MONSTER_NAME_PLATE);
         const bounds = {x:label.x,y:label.y,width:label.displayWidth,height:label.displayHeight};
         const badge = placed.find(entry => entry.key === key);
-        // 발밑으로 내린 번호와 이름은 같은 중심선에 이어 붙인다.
-        const belowBadge = badge && badge.y - PLAQUE_HEIGHT * pixel >= bounds.y;
-        if (belowBadge) bounds.y = badge.y;
+        if (badge) bounds.y = badge.y - PLAQUE_HEIGHT * pixel;
         const box = fieldLabel
           ? placeFieldName(bounds, view, pixel)
-          : placeBattleName(bounds, obstacles, view, 3*pixel, badge && !belowBadge ? {x:badge.x, top:badge.y-PLAQUE_HEIGHT*pixel} : undefined);
+          : placeBattleName(bounds, view, 3*pixel, badges);
         label.setVisible(!!box);
         if (box) {
           // 몬스터 명패는 중앙, 동료 이름은 아래쪽을 기준으로 배치한다.
-          const fieldY = centerPlate ? box.bottom - label.displayHeight / 2 : box.bottom;
-          label.setPosition(box.x, fieldLabel ? fieldY : box.top);
+          label.setPosition(box.x, centerPlate ? box.bottom - label.displayHeight / 2 : box.bottom);
           if (fieldLabel) fieldBodies.push(box);
-          else obstacles.push(box);
+          if (badge?.marker) badge.marker.y -= label.displayHeight + 3 * pixel;
         }
       }
     }
@@ -2383,10 +2370,8 @@ export class MainScene extends Phaser.Scene {
       this.drawTurnPlaque(pos, rank, p.x, turnNumberY(image), completed);
     }
     if (label && !appearance) {
-      // 전투에서는 머리 위 순번과 겹치지 않도록 발밑에 이름을 둔다.
-      const playerNameBelow = rank !== undefined;
-      this.add.text(p.x, playerNameBelow ? p.y : turnNumberY(image), label, PLAYER_NAME_STYLE)
-        .setOrigin(CENTER, playerNameBelow ? 0 : 1).setData("playerNameLabel", true)
+      this.add.text(p.x, turnNumberY(image), label, PLAYER_NAME_STYLE)
+        .setOrigin(CENTER, 1).setData("playerNameLabel", true)
         .setDepth(this.annotationDepth() + ACTOR_DEPTH.labelOffset);
     } else if (label && appearance && rank === undefined && !currentFieldCombatIndicator && this.selected?.column === pos.column && this.selected.row === pos.row) {
       drawMonsterName(this, label, color === COLORS.enemy)

@@ -1,5 +1,5 @@
 import {CONTACT_SHADOW_STOPS} from '@slime/engine/core';
-import {placeBattleName, type Obstacle} from './namePlacement';
+import {placeSpectatorName, type Obstacle} from './namePlacement';
 import type {State} from '../../client/types';
 import {battleActionSheets,planActionSheets} from './actionSheets';
 import {actionBackground,BATTLE_HEALING_SOURCE_URL,BATTLE_IMPACT_SOURCE_URL} from './actionEffects';
@@ -177,7 +177,7 @@ export function createSpectatorRenderer(context:CanvasRenderingContext2D,mapId:s
       context.fillStyle='#fff';
       for(const {name,x} of names){
         const textWidth=Math.min(context.measureText(name).width,width/2-8);
-        const box=placeBattleName({x,y:ground+4,width:textWidth,height:20},occupied,
+        const box=placeSpectatorName({x,y:ground+4,width:textWidth,height:20},occupied,
           {left:0,right:width,top:ground,bottom:height},4);
         if(!box)continue;
         context.fillText(name,box.x,box.top,textWidth);
