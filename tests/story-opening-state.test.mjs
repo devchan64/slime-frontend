@@ -662,6 +662,18 @@ test('공개 정정 회합에서 발언이 끝나고 기록할 때만 관측과 
   }
 });
 
+test('수레 조사 순서와 관계없이 기록할 때만 식별 근거와 날짜를 보여 준다',()=>{
+  for(const stepId of ['s06','s07','s19','note','s21']){
+    const panel=renderOpeningPanel({storyPrologue:{sceneId:'CS-GARAM-SC0198',stepId,requestId:'cart',
+      status:'WAIT_INPUT',op:stepId==='note'?'interact':'say',action:stepId,text:'수레'}});
+    const step=findStoryNode(panel,node=>node.props?.step?.requestId==='cart');
+    const content=step.type(step.props);
+    for(const key of ['cartIdentity','cartDate']){
+      assert.equal(!!findStoryNode(content,node=>node.props?.children==='journal.'+key),stepId==='note');
+    }
+  }
+});
+
 test('잭의 대화가 끝난 뒤에만 순서표가 나타나며 재진입해도 기존 조사 행동을 유지한다',()=>{
   for(const stepId of ['s17','signal','signal','end']){
     const panel=renderOpeningPanel({achievementSeasonId:'initial',storyProloguePending:true,

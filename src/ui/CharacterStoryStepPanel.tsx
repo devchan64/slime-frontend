@@ -57,7 +57,8 @@ const MEETING_RECORD_STEPS = new Set([
   's13', 's14', 's15', 's16', 'submit',
 ]);
 const CORRECTION_SCENE = 'CS-GARAM-SC0188';
-const CORRECTION_STEP = 'note';
+const LOST_CART_SCENE = 'CS-GARAM-SC0198';
+const RECORD_NOTE_STEP = 'note';
 const ROUTE_COMPARISON_SCENE = 'CS-GARAM-SC0178';
 const ROUTE_COMPARISON_STEP = 'route';
 const SIGNAL_SCENE = 'CS-GARAM-SC0168';
@@ -195,12 +196,21 @@ export function CharacterStoryStepPanel({onReadLine, commandPending=false, count
     ? Object.values(frame.options ?? {})[0] : undefined;
   const visibleAction = singleAction ? label : onlyInspection ?? singleFindingLabel;
   const objectiveLines = storyObjectiveLines(objective, visibleAction || currentActionLabel, step.op === BATTLE_STEP);
-  const showCorrection = step.sceneId === CORRECTION_SCENE && step.stepId === CORRECTION_STEP;
+  const showCorrection = step.sceneId === CORRECTION_SCENE && step.stepId === RECORD_NOTE_STEP;
+  const showCartRecord = step.sceneId === LOST_CART_SCENE && step.stepId === RECORD_NOTE_STEP;
   const showMeetingRecord = step.sceneId === MEETING_SCENE && step.stepId && MEETING_RECORD_STEPS.has(step.stepId);
   const compareRoutes = step.sceneId === ROUTE_COMPARISON_SCENE && step.stepId === ROUTE_COMPARISON_STEP;
   const choicePromptVisible = step.op === CHOICE_STEP && !away && remaining > 0 && !step.objective?.trim();
   const showObjective = !choicePromptVisible && objective && (!visibleAction || objectiveLines.detail !== undefined);
   return <>
+    {!away && showCartRecord &&
+      <section class="story-meeting" aria-label={t('journal.cartRecord')}>
+        <strong>{t('journal.cartRecord')}</strong>
+        <dl>
+          <dt>{t('journal.cartIdentityLabel')}</dt><dd>{t('journal.cartIdentity')}</dd>
+          <dt>{t('journal.cartDateLabel')}</dt><dd>{t('journal.cartDate')}</dd>
+        </dl>
+      </section>}
     {!away && (showMeetingRecord || showCorrection) &&
       <section class="story-meeting" aria-label={t('journal.meetingRecord')}>
         <strong>{t('journal.meetingRecord')}</strong>
