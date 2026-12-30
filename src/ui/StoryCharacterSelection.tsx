@@ -87,14 +87,14 @@ export function StoryCharacterSelection({client,disabled,onWorld,serverNow}:{cli
     setConfirmation('');
   }
   // 스토리에서 삭제하면 세대가 그대로이므로 현재 명단에서 대상 ID가 사라졌는지 확인한다.
-  async function recoverDeletionResult(deletedCharacterId:string) {
+  async function recoverDeletionResult(deletedPlayerId:string) {
     setChoices([]);
     try {
       const currentCharacterChoices = await refreshCharacterRoster();
       const selectedCharacterExists = currentCharacterChoices.some(row =>
         row.selected && row[STORY_CHARACTER_TARGET_KEY] === client.state?.me.id);
       const deletedCharacterAbsent = currentCharacterChoices.every(row =>
-        row[STORY_CHARACTER_TARGET_KEY] && row[STORY_CHARACTER_TARGET_KEY] !== deletedCharacterId);
+        row[STORY_CHARACTER_TARGET_KEY] && row[STORY_CHARACTER_TARGET_KEY] !== deletedPlayerId);
       return selectedCharacterExists && deletedCharacterAbsent;
     } catch {
       return false;

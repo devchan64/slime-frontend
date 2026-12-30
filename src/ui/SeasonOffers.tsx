@@ -1,3 +1,4 @@
+import {STORY_CHARACTER_TARGET_KEY} from '../client/storyCharacterContract';
 import type {Locale,t} from '../i18n';
 
 export type Offer = {
@@ -5,7 +6,7 @@ export type Offer = {
   limit:number;used:number;available:boolean;version:number;
 };
 export type Shop = {
-  worldId:string;seasonId:string;characterId:string;expectedVersion:number;balance:number;offers:Offer[];
+  worldId:string;seasonId:string;[STORY_CHARACTER_TARGET_KEY]:string;expectedVersion:number;balance:number;offers:Offer[];
 };
 type Props = {
   shop:Shop;locale:Locale;t:typeof t;locked:boolean;selected?:Offer;

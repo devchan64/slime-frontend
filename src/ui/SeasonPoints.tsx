@@ -1,3 +1,4 @@
+import {STORY_CHARACTER_TARGET_KEY} from '../client/storyCharacterContract';
 import {SeasonOffers,type Offer,type Shop} from './SeasonOffers';
 import {isCommandOutcomeUncertain} from '../client/response';
 import {GAME_STATE_PATH} from '../client/travelContract';
@@ -20,7 +21,7 @@ function matchesSeasonShopReceipt(receipt:unknown, shop:Shop, choice:SeasonShopC
   if (!receipt || typeof receipt !== 'object') return false;
   const result = receipt as Record<string,unknown>;
   const {offer,requestId} = choice;
-  return result.requestId===requestId && result.characterId===shop.characterId &&
+  return result.requestId===requestId && result[STORY_CHARACTER_TARGET_KEY]===shop[STORY_CHARACTER_TARGET_KEY] &&
     result.worldId===shop.worldId && result.seasonId===shop.seasonId &&
     result.costumeId===offer.costumeId && result.version===offer.version &&
     result.quantity===offer.quantity && result.price===offer.price &&
@@ -53,11 +54,11 @@ export function SeasonPoints({client,disabled}:{client:Client;disabled:boolean})
     setShopRequestNotice(undefined);
     try {
       if (purchase && shop && choice) {
-        const {worldId,seasonId,characterId,expectedVersion,balance} = shop;
+        const {worldId,seasonId, [STORY_CHARACTER_TARGET_KEY]:playerId,expectedVersion,balance} = shop;
         const {costumeId,price,version} = choice.offer;
         // 응답이 유실돼도 결제가 반영될 수 있어 이전 명세서는 다시 사용하지 않는다.
         setHistory(undefined);
-        const receipt:unknown = await client.request(GAME_API_PATH.seasonShop,{worldId,seasonId,characterId,expectedVersion,balance,
+        const receipt:unknown = await client.request(GAME_API_PATH.seasonShop,{worldId,seasonId, [STORY_CHARACTER_TARGET_KEY]:playerId,expectedVersion,balance,
           costumeId,price,productVersion:version,requestId:choice.requestId});
         if (!current()) return;
         if (!matchesSeasonShopReceipt(receipt,shop,choice)) {
@@ -69,11 +70,11 @@ export function SeasonPoints({client,disabled}:{client:Client;disabled:boolean})
         setChoice(undefined);
         setShop(undefined);
         const latest = await client.request(GAME_STATE_PATH);
-        if (!current() || latest.me.id!==characterId || latest.generation!==state.generation) return;
+        if (!current() || latest.me.id!==playerId || latest.generation!==state.generation) return;
         client.accept(latest);
       }
       const next:Shop = await client.request(GAME_API_PATH.seasonShop);
-      if (!current() || next.characterId!==state.me.id) return;
+      if (!current() || next[STORY_CHARACTER_TARGET_KEY]!==state.me.id) return;
       setShop(next);
       setChoice(undefined);
     } catch (shopRequestError) {

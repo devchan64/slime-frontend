@@ -1,3 +1,4 @@
+import {STORY_CHARACTER_TARGET_KEY} from '../client/storyCharacterContract';
 import {useState} from 'preact/hooks';
 import {useTranslation} from '../i18n';
 import {isCommandOutcomeUncertain} from '../client/response';
@@ -49,7 +50,7 @@ export function EquipmentPreview({client,disabled}:{client:Client;disabled:boole
     setPending(true);
     setFailed(false);
     try {
-      await client.request(GAME_API_PATH.inheritance,{...choice,characterId:state.me.id,
+      await client.request(GAME_API_PATH.inheritance,{...choice,[STORY_CHARACTER_TARGET_KEY]:state.me.id,
         sourceSeasonId:preview.sourceSeasonId,targetSeasonId:preview.targetSeasonId,
         instanceIds:selected,skip:selected.length===0});
     } catch (inheritanceRequestError) {
