@@ -1,4 +1,4 @@
-import {battleLoadout} from '../client/battleLoadout';
+import {battleLoadout, hasLongswordAction} from '../client/battleLoadout';
 import {PLAYER_RECORD_PATHS} from '../client/player-record-paths.mjs';
 import {useLayoutEffect, useRef, useState} from 'preact/hooks';
 import {useTranslation} from '../i18n';
@@ -34,9 +34,10 @@ export function AutomaticBattlePatternPanel({currentPlayerState, currentActionsD
     pendingRuleFocus.current = null;
   }, [currentPatternRules]);
   const {equipped: currentAvailableActions} = battleLoadout(currentPlayerState);
+  const equippedById = new Map(currentAvailableActions.map(action => [action.actionId, action]));
   const currentInvalidRules = currentPatternRules.some(currentRuleRecord =>
     (currentRuleRecord.condition !== UNCONDITIONAL_PATTERN_RULE && (!Number.isInteger(currentRuleRecord.hpPercent) || currentRuleRecord.hpPercent! < 1 || currentRuleRecord.hpPercent! > 100)) ||
-    (currentRuleRecord.action === BATTLE_ACTION_TYPE.skill && !currentAvailableActions.some(currentActionRecord => currentActionRecord.actionId === currentRuleRecord.actionId)));
+    (currentRuleRecord.action === BATTLE_ACTION_TYPE.skill && !equippedById.has(currentRuleRecord.actionId ?? '')));
   const updatePatternRules = (requestedPatternRules: AutomaticBattleRule[]) => {
     setCurrentPatternRules(requestedPatternRules);onDraftRulesChange?.(requestedPatternRules); setCurrentSaveComplete(false);
   };
@@ -70,9 +71,12 @@ export function AutomaticBattlePatternPanel({currentPlayerState, currentActionsD
             replacePatternRule(currentRuleIndex,{...currentRuleRecord,action:requestedActionValue,actionId:requestedActionValue === BATTLE_ACTION_TYPE.skill ? currentAvailableActions[0]?.actionId ?? null : null});
           }}>{AUTOMATIC_PATTERN_ACTIONS.map(currentActionValue => <option value={currentActionValue} disabled={currentActionValue === BATTLE_ACTION_TYPE.skill && currentAvailableActions.length === 0}>{t(`battle.${AUTOMATIC_PATTERN_ACTION_LABELS[currentActionValue]}`)}</option>)}</select></label>
           {currentRuleRecord.action === BATTLE_ACTION_TYPE.skill && <label>{t('battle.patternSkillAction')}<select value={currentRuleRecord.actionId ?? ''} onChange={currentInputEvent => replacePatternRule(currentRuleIndex,{...currentRuleRecord,actionId:currentInputEvent.currentTarget.value})}>
-            {!currentAvailableActions.some(currentActionRecord => currentActionRecord.actionId === currentRuleRecord.actionId) && <option value={currentRuleRecord.actionId ?? ''}>{t('battle.patternMissingSkill')}</option>}
+            {!equippedById.has(currentRuleRecord.actionId ?? '') && <option value={currentRuleRecord.actionId ?? ''}>{t('battle.patternMissingSkill')}</option>}
             {currentAvailableActions.map(currentActionRecord => <option value={currentActionRecord.actionId}>{currentActionRecord.name}</option>)}
           </select></label>}
+          {currentRuleRecord.action === BATTLE_ACTION_TYPE.skill && currentRuleRecord.actionId &&
+            hasLongswordAction([currentRuleRecord.actionId], equippedById) &&
+            <p class="pattern-end-warning" role="status">{t('player.slottedSwordRequirement')}</p>}
           <div class="field-menu-actions ui-button-row">
             <button class="secondary" disabled={currentRuleIndex===0} onClick={() => movePatternRule(currentRuleIndex,-1)}>{t('battle.patternMoveUp')}</button>
             <button class="secondary" disabled={currentRuleIndex>=currentPatternRules.length-2} onClick={() => movePatternRule(currentRuleIndex,1)}>{t('battle.patternMoveDown')}</button>
