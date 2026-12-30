@@ -205,6 +205,7 @@ developerRestoreHealth: Restore full HP
 developerRepairEquipment: Repair all equipment
 developerRepairScope: In the field, restore equipped and stored gear to its current maximum durability for free. Excludes gear at the workshop.
 developerRepairDone: Equipment repaired.
+developerRepairCount: "Equipment repaired: {count}"
 developerNoRepair: No equipment needs repair.
 developerReviewStory: Story to review
 developerRestoreMap: End map review and return

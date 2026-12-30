@@ -64,6 +64,7 @@ function isValidMapCatalog(receivedMapEntries: unknown): receivedMapEntries is D
 export function DeveloperToolsPanel({gameSessionClient,actionsAreDisabled,children,onAccessVerified,onStoryRestarted}:{onStoryRestarted?:(generation:number)=>void;onAccessVerified?:()=>void;children?:ComponentChildren;gameSessionClient:Client;actionsAreDisabled:boolean}){
  const {t:translateDeveloperText,locale:currentDisplayLocale}=useTranslation();
  const [canFillFieldPoints,setCanFillFieldPoints]=useState(false);
+ const [repairCount,setRepairCount]=useState<number|null>(null);
  const [lastFpFill,setLastFpFill]=useState<{before:number;after:number}|null>(null);
  const [requestedHp,setRequestedHp]=useState('');
  const [requestedNickname,setRequestedNickname]=useState('');
@@ -171,6 +172,7 @@ export function DeveloperToolsPanel({gameSessionClient,actionsAreDisabled,childr
  async function runDeveloperPanelAction(currentPanelAction:()=>Promise<void>){
   if(currentBusyReference.current||!matchesCurrentDeveloperSession())return;
   currentBusyReference.current=true;setCurrentRequestBusy(true);setCurrentNoticeMessage('');
+  setRepairCount(null);
   try{await currentPanelAction();}catch(currentActionError){if(matchesCurrentDeveloperSession())setCurrentNoticeMessage(currentActionError as Error);}
   finally{currentBusyReference.current=false;if(matchesCurrentDeveloperSession())setCurrentRequestBusy(false);}
  }
@@ -361,9 +363,13 @@ export function DeveloperToolsPanel({gameSessionClient,actionsAreDisabled,childr
      onClick={()=>void runDeveloperPanelAction(async()=>{
       const result=await gameSessionClient.command(DEVELOPER_API_PATH.repairEquipment);
       if(!matchesCurrentDeveloperSession())return;
-      setCurrentNoticeMessage({key:result.repairedCount===0?'app.developerNoRepair':'app.developerRepairDone'});
+      if(Number.isSafeInteger(result.repairedCount)&&result.repairedCount>=0)setRepairCount(result.repairedCount);
+      else setCurrentNoticeMessage({key:'app.developerRepairDone'});
      })}>{translateDeveloperText('app.developerRepairEquipment')}</button>
     <small>{translateDeveloperText('app.developerRepairScope')}</small>
+    {repairCount!==null&&<div role="status">{repairCount===0
+     ?translateDeveloperText('app.developerNoRepair')
+     :translateDeveloperText('app.developerRepairCount',{count:repairCount})}</div>}
    </div>
    {gameSessionClient.state&&<details class="developer-disclosure">
     <summary>{translateDeveloperText('app.developerRename')} · {translateDeveloperText('app.developerSetHealth')}</summary>

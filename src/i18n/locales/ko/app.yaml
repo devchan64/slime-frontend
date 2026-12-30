@@ -205,6 +205,7 @@ developerRestoreHealth: 체력 모두 회복
 developerRepairEquipment: 장비 모두 수리
 developerRepairScope: 필드에서 장착·보관 장비를 현재 최대 내구도까지 무료로 수리합니다. 공방에 맡긴 장비는 제외합니다.
 developerRepairDone: 장비 수리를 마쳤습니다.
+developerRepairCount: "장비 {count}개를 수리했습니다."
 developerNoRepair: 수리할 장비가 없습니다.
 developerReviewStory: 검수할 스토리
 developerRestoreMap: 지역 검수 종료 및 원위치 복귀

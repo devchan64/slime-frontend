@@ -1590,6 +1590,7 @@ label > input:is([type="checkbox"], [type="radio"]) { width: auto; min-height: 0
 .developer-resource progress::-webkit-progress-value { background: var(--resource-color); }
 .developer-resource progress::-moz-progress-bar { background: var(--resource-color); }
 .developer-repair { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; padding-block: 4px; }
+.developer-repair [role="status"] { flex-basis: 100%; color: var(--brand-primary); }
 .developer-repair small { flex: 1 1 200px; color: var(--ui-text-secondary); }
 .developer-health { padding-block: 6px; }
 .developer-health label { display: grid; gap: 4px; flex: 1 1 160px; min-width: 0; }
