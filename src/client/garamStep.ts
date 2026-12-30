@@ -103,6 +103,9 @@ export const CONFIRM_HIGH_ROAD_ARRIVAL = {
 export const CONFIRM_CENTER_ARRIVAL = {
   scene:'CS-GARAM-SC0401', step:'center', message:'journal.confirmCenterArrival',
 } as const;
+export const READ_RETURN_TO_ISEULON = {
+  scene:'CS-GARAM-SC0410', step:'home', message:'journal.readReturnToIseulon',
+} as const;
 export const CONFIRM_PARTY_RALLY = {
   scene:'CS-GARAM-SC0394', step:'move', message:'journal.confirmPartyRally',
 } as const;
@@ -148,6 +151,7 @@ export const GARAM_ARRIVAL_ACTIONS = [
   DEPART_FOR_FORK,
   CONFIRM_HIGH_ROAD_ARRIVAL,
   CONFIRM_CENTER_ARRIVAL,
+  READ_RETURN_TO_ISEULON,
   CONFIRM_PARTY_RALLY,
   PARTY_DESCENT,
   {scene:'CS-GARAM-SC0381', step:'quietFirst', message:'journal.checkCallBoundary'},

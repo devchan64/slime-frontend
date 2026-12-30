@@ -437,6 +437,7 @@ highObservationRecord: "중심 반응의 위치를 기록했다. 외곽 장치�
 departForFork: "구조팀과 함께 갈림길로 출발한다"
 confirmHighRoadArrival: "중심 진입팀의 높은 길 도착을 확인한다"
 confirmCenterArrival: "중심 공략 지점 도착을 확인한다"
+readReturnToIseulon: "이슬온 귀환 이야기 보기 · 실제 이동은 다음 장면에서"
 confirmPartyRally: "공략조의 집결을 확인한다"
 partyDescendsAlone: "공략조만 낮은 통로로 내려간다"
 handoffFrameClearance: "문 옆에 자재가 쌓여 있어 짐틀을 돌리면 받을 사람이 설 자리가 좁아진다."

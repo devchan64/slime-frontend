@@ -437,6 +437,7 @@ highObservationRecord: "The central reaction’s location is recorded. The outer
 departForFork: "Set out for the fork with the rescue team"
 confirmHighRoadArrival: "Confirm arrival on the high road with the entry team"
 confirmCenterArrival: "Confirm arrival at the central assault point"
+readReturnToIseulon: "Read about the return to Iseulon · Travel starts in the next scene"
 confirmPartyRally: "Confirm the strike team has assembled"
 partyDescendsAlone: "Descend to the lower passage with the strike team only."
 handoffFrameClearance: "Supplies stacked beside the door leave little room for the receiver when the frame turns."
