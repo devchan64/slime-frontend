@@ -3,15 +3,17 @@ count: '현재 편성 {count} / 4명 (본인 포함)'
 help: 길드 NPC 또는 이 길드에 등록된 플레이어를 선택합니다. 새 대여는 7일간 유지되며, 파티에서 해제해도 대여는 종료되지 않습니다.
 available: 모집 가능
 borrowed: 대여 중 · 기존 복사본으로 편성
-cpBlocked: CP 편성 범위 초과
+cpBlocked: "후보의 누적 CP가 내 누적 CP의 80~120% 범위를 벗어나 편성할 수 없습니다."
+cancelSelection: 후보 선택 취소
+noviceBlockedTerms: "무료 7일 계약 · 당첨 재료는 길드 귀속"
 full: 대여 정원 마감
 selected: 이미 파티에 편성됨
 empty: 이 길드에 등록된 다른 후보가 없습니다.
 refreshCandidates: 플레이어 상태가 변경되었습니다. 후보 목록을 새로고침하세요.
 choose: 후보 선택
 confirmName: '파티에 {name} 추가'
-add: 파티 모집 등록
-remove: 파티 모집 해제
+add: 파티에 추가
+remove: 파티에서 제외
 next: 다음 후보
 recover: 편성 결과 확인·재시도
 pending: 파티 정보를 확인하고 있습니다.

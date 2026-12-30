@@ -133,11 +133,22 @@ export function PartyFormationPanel({gameSessionClient,currentFacilityIdentifier
       {!currentCandidatePage.entries.length&&<p>{translateFormationText('formation.empty')}</p>}
       <ul class="bag-items">{currentCandidatePage.entries.map(currentCandidateEntry=>{
         const currentAlreadySelected=currentSelectedMembers.some(currentLoanEntry=>!currentLoanEntry.expired&&currentLoanEntry.sourceId===currentCandidateEntry.candidateId);
-        return <li key={currentCandidateEntry.candidateId}><strong>{displayFormationMemberName(currentCandidateEntry.source,currentCandidateEntry.name)}</strong>{currentCandidateEntry.source===PARTY_CANDIDATE_SOURCE.guild&&<p>{translateFormationText('formation.noviceTerms')}</p>}<p>{translateFormationText(currentAlreadySelected?'formation.selected':PARTY_CANDIDATE_LABELS[currentCandidateEntry.status])}</p>
+        const cpBlocked = currentCandidateEntry.status === PARTY_CANDIDATE_STATUS.cpBlocked;
+        const selected = currentSelectedCandidate?.candidateId === currentCandidateEntry.candidateId;
+        return <li key={currentCandidateEntry.candidateId}>
+          <strong>{displayFormationMemberName(currentCandidateEntry.source,currentCandidateEntry.name)}</strong>
+          {currentCandidateEntry.source === PARTY_CANDIDATE_SOURCE.guild &&
+            <p>{translateFormationText(cpBlocked ? 'formation.noviceBlockedTerms' : 'formation.noviceTerms')}</p>}
+          <p class={cpBlocked ? 'is-warning' : undefined}>
+            {translateFormationText(currentAlreadySelected?'formation.selected':PARTY_CANDIDATE_LABELS[currentCandidateEntry.status])}
+          </p>
           <button class="secondary compact" disabled={currentControlsDisabled||currentAlreadySelected||!SELECTABLE_CANDIDATE_STATUSES.has(currentCandidateEntry.status)||currentSelectedMembers.filter(currentLoanEntry=>!currentLoanEntry.expired).length>=3}
-            onClick={()=>setCurrentSelectedCandidate(currentCandidateEntry)}>{translateFormationText('formation.choose')}</button></li>;
+            aria-pressed={selected} onClick={()=>setCurrentSelectedCandidate(selected ? null : currentCandidateEntry)}>{translateFormationText('formation.choose')}</button></li>;
       })}</ul>
       {currentSelectedCandidate&&<div class="guild-sale-quote"><strong>{translateFormationText('formation.confirmName',{name:displayFormationMemberName(currentSelectedCandidate.source,currentSelectedCandidate.name)})}</strong>
+        <button class="secondary compact" disabled={currentControlsDisabled} onClick={() => setCurrentSelectedCandidate(null)}>
+          {translateFormationText('formation.cancelSelection')}
+        </button>
         <button class="compact" disabled={currentControlsDisabled} onClick={()=>void submitFormationChange({action:PARTY_FORMATION_ACTION.add,path:partyMemberPath(currentFacilityIdentifier!),
           body:{requestId:crypto.randomUUID(),expectedVersion:currentCandidatePage.playerVersion,playerId:currentSelectedCandidate.candidateId}})}>{translateFormationText('formation.add')}</button></div>}
       {currentCandidatePage.nextCursor&&<button class="secondary compact" disabled={currentControlsDisabled} onClick={()=>void runFormationRequest(()=>loadFormationContents(currentCandidatePage.nextCursor!))}>{translateFormationText('formation.next')}</button>}

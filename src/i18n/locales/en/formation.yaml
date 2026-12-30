@@ -3,7 +3,9 @@ count: 'Party {count} / 4 members (including you)'
 help: Select a guild NPC or a player registered at this guild. New loans last seven days. Removing a party member does not end the loan.
 available: Available to recruit
 borrowed: Already borrowed · Use existing copy
-cpBlocked: Outside the CP range
+cpBlocked: "This candidate’s earned CP falls outside the allowed range of 80–120% of yours."
+cancelSelection: Cancel selection
+noviceBlockedTerms: "Free 7-day contract · Allocated materials go to the guild"
 full: Loan capacity full
 selected: Already in your party
 empty: No other candidates are registered at this guild.
