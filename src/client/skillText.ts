@@ -127,3 +127,12 @@ const SKILL_DEFINITIONS = [
 export function ownedSkillDefinition(id: string, definitions?: Record<string, SkillDefinition>): SkillDefinition | undefined {
   return definitions?.[id] ?? SKILL_DEFINITIONS.find(skill => skill.id === id);
 }
+
+export function formatSkillRangeText(minimumRange:number, maximumRange:number,
+  translateSkillRange:(key:string,values?:Record<string,number>)=>string) {
+  if (minimumRange !== maximumRange) {
+    return translateSkillRange('player.actionRange', {minimum:minimumRange, maximum:maximumRange});
+  }
+  return minimumRange === 1 ? translateSkillRange('player.actionRangeOne')
+    : translateSkillRange('player.actionRangeFixed', {minimum:minimumRange});
+}

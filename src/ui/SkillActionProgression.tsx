@@ -1,4 +1,4 @@
-import {SKILL_EFFECT_TYPE, escortMessages, skillDefenseModifier, trainedActionPower, type EscortEffect, type SkillActionProgression as SkillActionDefinition} from '../client/skillText';
+import {formatSkillRangeText, SKILL_EFFECT_TYPE, escortMessages, skillDefenseModifier, trainedActionPower, type EscortEffect, type SkillActionProgression as SkillActionDefinition} from '../client/skillText';
 import {useTranslation} from '../i18n';
 import {ATTACK_SKILL_ID} from '../client/gameContract';
 export function SkillDefenseNotice({currentSkillAction}: {
@@ -33,7 +33,9 @@ export function SkillActionProgression({currentSkillActions,currentSkillLevel}:{
       {currentActionDefinition.requiredToolNames && <p>{translateActionProgression('player.actionToolRequirement', {
         name: currentActionDefinition.requiredToolNames[locale],
       })}</p>}
-      {currentActionDefinition.minimumRange!==undefined&&currentActionDefinition.effect!==SKILL_EFFECT_TYPE.skillGuard&&<p>{translateActionProgression('player.actionRange',{minimum:currentActionDefinition.minimumRange,maximum:currentActionDefinition.maximumRange!})}</p>}
+      {currentActionDefinition.minimumRange !== undefined && currentActionDefinition.maximumRange !== undefined &&
+        currentActionDefinition.effect !== SKILL_EFFECT_TYPE.skillGuard &&
+        <p>{formatSkillRangeText(currentActionDefinition.minimumRange, currentActionDefinition.maximumRange, translateActionProgression)}</p>}
       {currentActionDefinition.actionId===ATTACK_SKILL_ID.longswordPushKick&&<p>{translateActionProgression('player.actionPushKick')}</p>}
       {currentActionDefinition.actionId===ATTACK_SKILL_ID.longswordHarassingCut&&<p>{translateActionProgression('player.actionHarassingCut')}</p>}
       {currentActionDefinition.actionId===ATTACK_SKILL_ID.longswordParry && <p>{translateActionProgression('battle.parryHint')} {translateActionProgression('battle.parryRest')}</p>}

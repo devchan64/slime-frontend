@@ -1,8 +1,10 @@
+import {readFileSync} from 'node:fs';
+import {parsePack,formatMessage} from '../src/i18n/catalog.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { build } from 'esbuild';
 const { outputFiles } = await build({entryPoints:['src/client/skillText.ts'],bundle:true,write:false,format:'esm',platform:'node'});
-const { localizedSkill, skillDefenseModifier, trainedActionPower } = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
+const { formatSkillRangeText, localizedSkill, skillDefenseModifier, trainedActionPower } = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
 const base = {id:'new_skill',name:'새 스킬',description:'설명',icon:'◇'};
 test('새 스킬도 서버 번역을 선택하며 이전 정의는 원문을 보존한다', () => {
  const definition = {...base,translations:{ko:{name:'새 스킬',description:'설명'},en:{name:'New skill',description:'Description'}}};
@@ -76,3 +78,11 @@ test('흘리기 위력은 성장량을 누적하고 만분율 미만을 버린�
   assert.deepEqual([5, 6, 7, 8, 16].map(level => trainedActionPower(parry, level)),
     [6750, 6750, 6817, 6885, 7425]);
 });
+
+for (const [locale,expected] of [['ko',['사거리 1칸','사거리 2칸','사거리 1~3칸']],['en',['Range 1 cell','Range 2 cells','Range 1–3 cells']]]) {
+  test('고정 사거리 단수·복수와 범위 번역 '+locale, () => {
+    const playerLanguagePack = parsePack(readFileSync('src/i18n/locales/'+locale+'/player.yaml','utf8'),locale);
+    const translateSkillRange = (key,values) => formatMessage(playerLanguagePack[key.split('.')[1]],values);
+    assert.deepEqual([[1,1],[2,2],[1,3]].map(([min,max])=>formatSkillRangeText(min,max,translateSkillRange)),expected);
+  });
+}
