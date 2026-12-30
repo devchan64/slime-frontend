@@ -211,7 +211,7 @@ test('월드 재접속과 뒤늦은 로그아웃은 입력을 유지하고 확�
   const sessionStateChanges = new Map();
   const currentSessionContext = {
     client: {logout: async () => false, connect() {}, disconnect() {}},
-    usesDevelopmentAccounts: true, requiresSessionLogin: false,
+    usesDevelopmentAccounts: true, usesLocalCognito: false, requiresSessionLogin: false,
     run: currentSessionTask => currentSessionTask(),
     PLAYER_PAGE_HASH: {players: '#/players'}, PLAYER_SELECTION_PAGE: 'select',
     history: {pushState() {}},
@@ -223,7 +223,7 @@ test('월드 재접속과 뒤늦은 로그아웃은 입력을 유지하고 확�
     'setJournalDestinationOpen', 'setSelected', 'setTrackedMonsterId', 'setPickedFieldPositions', 'setChosenFieldTarget',
     'setBattleReport', 'setBattleReportOpened', 'setSynchronizedOutcome', 'setWorldGeneration', 'setState', 'setConnected',
     'setRequiresSessionLogin', 'setChatReadyKey', 'setChatMessages', 'setPreparationError', 'setNeedsDevelopmentPlayer',
-    'setPlayerRoute', 'setStatus']) {
+    'setPlayerRoute', 'setStatus', 'setShowLoginHelp', 'setCommunityOpen']) {
     currentSessionContext[currentSetterName] = currentSetterValue => sessionStateChanges.set(currentSetterName, currentSetterValue);
   }
   vm.runInNewContext(sessionHandlerCode, currentSessionContext);
@@ -235,6 +235,8 @@ test('월드 재접속과 뒤늦은 로그아웃은 입력을 유지하고 확�
     sessionStateChanges.clear();
     currentSessionContext.requiresSessionLogin = true;
     await currentSessionContext[currentExitHandler]();
+    assert.equal(sessionStateChanges.get('setShowLoginHelp'), false);
+    assert.equal(sessionStateChanges.get('setCommunityOpen'), false);
     assert.equal(sessionStateChanges.get('setFocusStoryExit'), false);
     assert.equal(sessionStateChanges.get('setChat'), '');
     assert.equal(sessionStateChanges.get('setSelectedBagEquipment'), null);
