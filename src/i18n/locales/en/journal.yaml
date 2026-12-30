@@ -478,6 +478,7 @@ sharedReturnRoute: "All three traced the way toward the conduit. The return path
 checkSwarmFlank: "Inspect the swarm links from the side path"
 swarmPassageClosed: "The swarm fell silent and the rift overhead closed."
 meetHandoverTeam: "Wait for the others at the outer handover point"
+archiveConsentChecked: "Checked the sources, observations and interpretations. Access to passages without consent for publication was restricted."
 workRosterFinding: "Jeff will check again this evening. The work roster lists only the tasks each person agreed to take on."
 sharedStairFinding: "Workers carrying goods up and those returning after delivery share the same stairs. Both edges of the third step are worn down."
 attendanceConsentFinding: "The signatures confirm attendance today. Each worker still needs to be asked whether they want to return tomorrow."
