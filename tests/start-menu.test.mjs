@@ -69,6 +69,16 @@ test('여섯 명 중 가람만 기존 플레이어 화면을 열고 돌아온다
   assert.equal(buttons(render()).length, 7);
 });
 
+test('전용 캐릭터 선택에서 돌아가면 오픈월드 명단을 다시 연다', () => {
+  const me = {openWorldOnly:true, playMode:'WORLD_STORY', worldSeries:{serviceStatus:'OPEN'}};
+  const render = setup(me, {}, true);
+  const back = buttons(render())[0];
+  assert.match(JSON.stringify(back.children), /app.startWorld/);
+  back.onClick();
+  assert.ok(render().props.children.props.children.some(item=>item?.props?.onWorld));
+  assert.doesNotMatch(JSON.stringify(render()), /app.startStories/);
+});
+
 test('월드 세션에서 가람 전환에 실패하면 플레이어 화면을 열지 않는다', async () => {
   const calls = [];
   const render = setup({playMode: 'WORLD_STORY'}, {
@@ -269,6 +279,7 @@ test('장비 미등록과 시즌 종료는 신규 생성만 막고 명단 갱신
     return node.type(node.props);
   };
   const refresh = ()=>buttons(selection())[0].onClick();
+  assert.equal(buttons(selection())[0].children, "player.refreshWorldRoster");
   await refresh();
   assert.match(JSON.stringify(selection()),/player.worldEquipmentPending.*player.worldPoints/);
   assert.equal(buttons(selection())[1].disabled,true);
@@ -299,6 +310,7 @@ test('시즌 전환 대기 중에는 장비 보류를 구분하고 갱신 후 �
     return node.type(node.props);
   };
   const refresh = ()=>buttons(selection())[0].onClick();
+  assert.equal(buttons(selection())[0].children, "player.refreshWorldRoster");
   const enter = ()=>buttons(selection()).find(button=>button.children==='player.worldEnter');
   await refresh();
   assert.equal(enter().disabled,true);

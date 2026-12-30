@@ -201,6 +201,12 @@ function isWardTower(map: State["map"], position: Position) {
   return map.objects?.some(object => object.kind === WARD_TOWER_KIND && sameCell(object.position, position));
 }
 
+/** 경로 도움말과 이동 버튼에서 같은 통행 서류 기준을 사용한다. */
+function entryGuard(state:State, connectionId:string) {
+  if (state.me.openWorldOnly) return undefined;
+  return findFieldGuardCenter(state.map,connectionId);
+}
+
 export function FieldSelection({ stopButton, exitButton, exitDetails, chosenTargetName, chosenFieldTarget, state, selected, disabled, select, command, walking, walk, stop, encounter, disabledReason, gameSessionClient, now }: Props & {
   stopButton?: import('preact').RefObject<HTMLButtonElement>;
   exitButton?: import('preact').RefObject<HTMLButtonElement>;
@@ -257,7 +263,7 @@ export function FieldSelection({ stopButton, exitButton, exitDetails, chosenTarg
   const here = sameCell(state.me.position, selected);
   const monsters = state.monsters.filter(m => m.state !== MONSTER_COOLDOWN_STATE && sameCell(m.position, selected) && (!chosenFieldTarget || chosenFieldTarget === FIELD_TARGET_PREFIX.monster + m.id));
   const gate = state.map.connections.find(g => sameCell(g, selected));
-  const selectedGuardCenter = gate && !state.me.openWorldOnly ? findFieldGuardCenter(state.map,gate.id) : undefined;
+  const selectedGuardCenter = gate && entryGuard(state,gate.id);
   const {citizenshipSummary, travelerPermitSummary} = state.me;
   const validHere = (record: {cityId:string; status:string; expiresAt:number}) =>
     record.cityId === selectedGuardCenter?.cityId && record.status === VALID_DOCUMENT && now < record.expiresAt;
@@ -408,7 +414,7 @@ export function FieldLocationHelp({ state: currentFieldState, selected: selected
   const selectedMapConnection = currentLocalizedMap.connections.find(currentMapConnection => sameCell(currentMapConnection, selectedFieldPosition));
   const selectedPositionBlocked = currentLocalizedMap.blocked.some(currentBlockedPosition => sameCell(currentBlockedPosition, selectedFieldPosition));
   const selectedPositionCurrent = sameCell(currentFieldState.me.position, selectedFieldPosition);
-  const guard = selectedMapConnection && findFieldGuardCenter(currentLocalizedMap,selectedMapConnection.id);
+  const guard = selectedMapConnection && entryGuard(currentFieldState,selectedMapConnection.id);
   return <div class="field-location-help">
     <p>{translateFieldMessage('field.compactCoordinates', {column: selectedFieldPosition.column, row: selectedFieldPosition.row, height: heightAt(selectedFieldPosition, currentLocalizedMap)})}</p>
     {!selectedCityBuilding && !(guard && selectedPositionCurrent) && <p>{selectedPositionBlocked ? translateFieldMessage(isWardTower(currentLocalizedMap, selectedFieldPosition) ? 'field.wardTowerHelp' : 'field.blockedHelp') : selectedPositionCurrent

@@ -15,6 +15,7 @@ import {rendererFailureNotice} from '../game/rendererFailure';
 import {garamObjective, outsideStoryRegion, garamStep, type StoryReadingBookmark} from '../client/garamStep';
 import {PLAYER_PAGE_HASH, resolveBattlePreparation, resolvePlayerScreen, resolvePlayerStateTransition, storyTransferGeneration} from './playerStateTransition';
 import {BATTLE_STEP, depotBattleName} from './depotLocation';
+import {canOpenCharacterStory} from '../client/worldSeriesContract';
 import {storyObjectiveLines} from '../client/characterStoryStep';
 import {protagonistName} from '../client/protagonist';
 import {SpectatorBattleChat, SpectatorBattleView} from './SpectatorBattle';
@@ -1157,14 +1158,14 @@ export function App() {
                 journalStoryRequest.current = undefined;
                 setDrawer(WORLD_DRAWER_ID.journal);
               }}>{t("journal.title")}</button>
-              <button class="secondary" aria-haspopup="dialog" onClick={() => {
+              {canOpenCharacterStory(state.me) && <button class="secondary" aria-haspopup="dialog" onClick={() => {
                 // 대사를 넘기기 전에 필드 렌더러가 이전 장면을 관찰할 수 있어야 한다.
                 if(state.me.mode===FIELD_MODE && !state.battle){
                   setRenderedLocation("");
                   navigatePlayerPage(PLAYER_PAGE_HASH.world);
                 }
                 setDrawer(WORLD_DRAWER_ID.story);
-              }}>{t("journal.storyTitle")}</button>
+              }}>{t("journal.storyTitle")}</button>}
               <button class="secondary" aria-haspopup="dialog" onClick={() => setDrawer(WORLD_DRAWER_ID.party)}>{t("app.partyHeading")}</button>
               <button class="secondary" aria-haspopup="dialog" onClick={() => setDrawer(WORLD_DRAWER_ID.loans)}>{t("loans.title")}</button>
               <button class="secondary" aria-haspopup="dialog" onClick={() => setDrawer(WORLD_DRAWER_ID.facilities)}>{t("city.guideTitle")}</button>
@@ -1252,7 +1253,7 @@ export function App() {
                   openPlayerSettings={() => navigatePlayerPage(PLAYER_PAGE_HASH.settings)}
                   openAccountRewards={() => openAccountStorageCategory()}
                   enterCurrentWorld={() => command(ENTER_WORLD_PATH)} />
-                <p class="growth-help">{t('app.playerLimit')}</p>
+                {canOpenCharacterStory(state.me) && <p class="growth-help">{t('app.playerLimit')}</p>}
               </> : <div class="player-select-empty">
                 <p>{t('app.noPlayer')}</p>
                 <button disabled={disabled} onClick={() => { setNickname(state.me.nickname ?? ""); setPlayerPage(PLAYER_CREATION_PAGE); }}>{t('app.playerCreate')}</button>
@@ -1483,7 +1484,7 @@ export function App() {
       )}
           {state && drawer
             && !(drawer === WORLD_DRAWER_ID.nearby && (state.spectating || state.me.spectatorResult))
-            && !(drawer === WORLD_DRAWER_ID.story && (fieldPlayback || loading))
+            && !(drawer === WORLD_DRAWER_ID.story && (!canOpenCharacterStory(state.me) || fieldPlayback || loading))
             && (inWorld || menuPage || drawer === WORLD_DRAWER_ID.rewards) && <WorldDrawer
             key={drawer === WORLD_DRAWER_ID.storyGrowth || drawer === WORLD_DRAWER_ID.story ? drawer : undefined}
             suspended={drawer === WORLD_DRAWER_ID.nearby && loading && !battleReport}

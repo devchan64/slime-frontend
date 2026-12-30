@@ -108,9 +108,10 @@ worldBound: "오픈월드 전용 캐릭터"
 worldConfirm: "{name} 캐릭터를 새로 만들까요? 계정당 한 명만 만들 수 있으며 삭제해야 교체할 수 있습니다."
 worldHelp: "기본 3 CP · 3 SP로 시작합니다. 선택한 캐릭터의 스토리를 초반까지 완료하면 CP +1, 중반까지 SP +1, 종반까지 CP +1과 SP +1을 추가로 받습니다. FP는 계정에서 공유합니다."
 worldName: "캐릭터 이름"
-worldCreate: "생성하고 입장"
-worldEnter: "오픈월드 입장"
+worldCreate: "전용 캐릭터 생성"
+worldEnter: "전용 캐릭터 선택"
 storyChoose: 캐릭터와 모드 선택
+refreshWorldRoster: 캐릭터 목록 새로고침
 storyHelp: 현재는 가람편만 플레이할 수 있습니다. 전환하면 현재 캐릭터가 저장됩니다.
 storyNew: 새 이야기 시작
 storyError: 캐릭터를 선택할 수 없습니다. 파티와 전투를 종료하고 다시 시도하세요.
