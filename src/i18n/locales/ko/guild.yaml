@@ -5,6 +5,8 @@ material: 판매할 재료
 choose: 재료를 선택하세요
 option: '{name} · 판매 가능 {count}개 · 개당 {price} P'
 quantity: '판매 수량 (최대 {max}개)'
+stockValue: '판매 가능 재료 총가치 · {value} P'
+saleEstimate: '예상 수령 {value} P'
 afterSale: '판매 후 이 재료의 판매 가능 수량 · {count}개'
 quote: 수령액 확인
 total: '{count}개 판매 · {price} P 수령'

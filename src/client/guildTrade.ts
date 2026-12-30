@@ -15,6 +15,16 @@ export type GuildMaterialCatalog = {
   unavailableMaterials?:(GuildMaterialStock & {quantity:0;rawBatches:RawBatch[];totalQuantity:number})[];
 };
 
+// 판매 한도는 한 번의 거래에만 적용된다. 목록의 가용 수량에는 보호·예약분이 이미 제외돼 있다.
+export function guildStockValue(items: GuildMaterialCatalog['items']): number | null {
+  let value = 0;
+  for (const item of items) {
+    value += item.quantity * item.unitPriceP;
+    if (!Number.isSafeInteger(value)) return null;
+  }
+  return value;
+}
+
 export function countGuildRawMaterials(rows: RawBatch[]) {
   const counts = {available:0, protected:0, reserved:0};
   for (const row of rows) {

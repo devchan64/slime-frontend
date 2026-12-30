@@ -5,6 +5,8 @@ material: Material to sell
 choose: Select a material
 option: '{name} · Available {count} · {price} P each'
 quantity: 'Quantity (up to {max})'
+stockValue: 'Total value of sellable materials · {value} P'
+saleEstimate: 'Estimated payout {value} P'
 afterSale: 'Available to sell afterward · {count} of this material'
 quote: Review payment
 total: 'Sell {count} · Receive {price} P'

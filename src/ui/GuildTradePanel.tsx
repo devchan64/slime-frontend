@@ -7,7 +7,7 @@ import {useEffect,useRef,useState} from 'preact/hooks';
 import type {Client} from '../client/api';
 import {ApiError, isCommandOutcomeUncertain} from '../client/response';
 import {LocalizedError,noticeText,type Notice} from '../client/notice';
-import {countGuildRawMaterials,parseGuildMaterialCatalog,parseGuildMaterialQuote,validateGuildSaleReceipt,type GuildMaterialCatalog,type GuildMaterialQuote} from '../client/guildTrade';
+import {guildStockValue,countGuildRawMaterials,parseGuildMaterialCatalog,parseGuildMaterialQuote,validateGuildSaleReceipt,type GuildMaterialCatalog,type GuildMaterialQuote} from '../client/guildTrade';
 import {useTranslation} from '../i18n';
 import './guildTrade.css';
 
@@ -183,6 +183,10 @@ export function GuildTradePanel({gameSessionClient,currentFacilityIdentifier,act
   const currentMaximumQuantity=Math.min(saleLimit??0,currentMaterialCatalog?.maximumQuantity??0);
   const validSaleQuantity = Number.isSafeInteger(currentSaleQuantity) &&
     currentSaleQuantity >= 1 && currentSaleQuantity <= currentMaximumQuantity;
+  const stockValue = currentMaterialCatalog && !guildSaleUncertain && !guildRequestPending
+    ? guildStockValue(currentMaterialCatalog.items) : null;
+  const estimatedPayout = currentSelectedMaterial && validSaleQuantity && !currentSaleQuote
+    ? currentSelectedMaterial.unitPriceP * currentSaleQuantity : null;
   const currentControlsDisabled=actionsAreDisabled||guildRequestPending||guildSaleUncertain;
   return <section class="guild-trade-panel">
     {!embeddedPanelEnabled && <button class="secondary compact" aria-expanded={guildPanelOpened} disabled={currentControlsDisabled} onClick={()=>{
@@ -195,6 +199,9 @@ export function GuildTradePanel({gameSessionClient,currentFacilityIdentifier,act
       {currentMaterialCatalog?.unavailableMaterials?.map(item=>
         <p key={item.materialId}>{item.nameTranslations[currentGuildLocale]} · {translateGuildText('app.rawCounts',countGuildRawMaterials(item.rawBatches))}</p>)}
       {!!currentMaterialCatalog?.items.length&&<>
+        {stockValue !== null && <strong>{translateGuildText('guild.stockValue', {
+          value: stockValue.toLocaleString(currentGuildLocale),
+        })}</strong>}
         <label>{translateGuildText('guild.material')}<select value={currentMaterialIdentifier} disabled={currentControlsDisabled} onChange={currentInputEvent=>{
           setCurrentMaterialIdentifier(currentInputEvent.currentTarget.value);setBatchId('');setCurrentSaleQuantity(1);clearSaleQuote();
         }}><option value="">{translateGuildText('guild.choose')}</option>{currentMaterialCatalog.items.map(currentMaterialEntry=><option key={currentMaterialEntry.materialId} value={currentMaterialEntry.materialId}>
@@ -216,9 +223,13 @@ export function GuildTradePanel({gameSessionClient,currentFacilityIdentifier,act
         {currentSelectedMaterial&&<label>{translateGuildText('guild.quantity',{max:currentMaximumQuantity})}<input type="number" min={1} max={currentMaximumQuantity} step={1}
           value={currentSaleQuantity} disabled={currentControlsDisabled} onInput={currentInputEvent=>{setCurrentSaleQuantity(Number(currentInputEvent.currentTarget.value));clearSaleQuote();}}/></label>}
         {currentSelectedMaterial && validSaleQuantity && !guildSaleUncertain && !guildRequestPending &&
-          <small role="status">{translateGuildText('guild.afterSale', {
-            count: currentSelectedMaterial.quantity - currentSaleQuantity,
-          })}</small>}
+          <small role="status">
+            {estimatedPayout !== null && Number.isSafeInteger(estimatedPayout) &&
+              <>{translateGuildText('guild.saleEstimate', {value: estimatedPayout.toLocaleString(currentGuildLocale)})} · </>}
+            {translateGuildText('guild.afterSale', {
+              count: currentSelectedMaterial.quantity - currentSaleQuantity,
+            })}
+          </small>}
         <button ref={quoteButton} class="secondary compact" disabled={currentControlsDisabled||!currentSelectedMaterial||!validSaleQuantity}
           onClick={()=>void requestGuildQuote()}>{translateGuildText('guild.quote')}</button>
       </>}
