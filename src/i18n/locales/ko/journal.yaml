@@ -448,6 +448,7 @@ evacuationPassage: "후송 담당이 낮은 통로에서 기다린다. 문까지
 turningWheelTracks: "관측 원본에는 세온의 사본에 없던 바퀴 자국이 있다. 자국이 꺾이는 지점을 옆문에서 다시 살펴봐야 한다."
 civilianExitClear: "경비는 좁은 곳에서 교대하고 넓은 곳에 모인다. 인부들이 나가는 문은 비워 둬야 한다."
 convoyLoadingGap: "지시서대로 한 칸이 비어 있다. 다른 곳에서 출발한 마지막 수송대가 갈림길에서 합류할 예정이다."
+confirmLowerRoadReception: "낮은 길 담당에게 인수 준비를 확인한다"
 workRosterFinding: "오늘 저녁에 다시 점검할 사람은 제프입니다. 작업표에는 각자 맡기로 한 일만 기록합니다."
 sharedStairFinding: "짐을 들고 올라가는 길과 짐을 내려놓고 돌아오는 길이 같은 계단에서 겹칩니다. 셋째 칸은 양쪽 모서리가 모두 닳았습니다."
 attendanceConsentFinding: "출근표의 서명은 오늘 일하러 왔다는 기록입니다. 내일도 일할 의사가 있는지는 각자에게 물어봐야 합니다."
