@@ -418,6 +418,8 @@ divergingSupplyRoutes: "The returning cart turned toward you, but the reinforcem
 reviewLookoutReport: "Review the observations with Mire on the retreat route"
 checkHandoverRoles: "Check the handover team, safe area and roles"
 handoverLookoutFinding: "The team below welcomes those returning while the lookouts above watch the road. Those meeting their companions wait at the agreed spot."
+valleyCartDirectionFinding: "The direction of the carts matches the memories shared with permission. It is still unclear whether the carts gather in the valley."
+bridgeEvacuationFinding: "The approach and evacuation routes overlap at the old bridge. People below disappear from view when they enter the bridge’s shadow."
 workRosterFinding: "Jeff will check again this evening. The work roster lists only the tasks each person agreed to take on."
 sharedStairFinding: "Workers carrying goods up and those returning after delivery share the same stairs. Both edges of the third step are worn down."
 attendanceConsentFinding: "The signatures confirm attendance today. Each worker still needs to be asked whether they want to return tomorrow."
