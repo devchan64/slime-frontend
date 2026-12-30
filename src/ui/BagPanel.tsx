@@ -90,10 +90,13 @@ export function BagPanel({initialMaterialView, me, gameSessionClient, actionsAre
         + (afterInstanceIdentifier ? `&after=${encodeURIComponent(afterInstanceIdentifier)}` : '')), currentPlayerIdentifier);
       if (!matchesCurrentRequest()) return;
       assertBagPageContinuity(currentInventoryPage, receivedInventoryPage, requestedEquipmentCursors, preserveInventoryVersion);
+      setHistoryInstanceIdentifier(previous =>
+        previous && receivedInventoryPage.items.some(item => item.instanceId === previous) ? previous : null);
       setCurrentInventoryPage(receivedInventoryPage);
       setEquipmentPageCursorHistory(requestedEquipmentCursors);
     } catch (currentRequestError) {
       if (matchesCurrentRequest()) {
+        setHistoryInstanceIdentifier(null);
         setCurrentInventoryPage(null); setCurrentRequestNotice(currentRequestError as Error);
       }
     } finally {
@@ -171,6 +174,7 @@ export function BagPanel({initialMaterialView, me, gameSessionClient, actionsAre
         {BAG_TABS.map(tab => <button class="secondary" key={tab.id} aria-pressed={currentBagCategory===tab.id}
           onClick={() => {
             if (tab.id === currentBagCategory) return;
+            setHistoryInstanceIdentifier(null);
             setSelectedCategory(tab.id);
             setSearch('');
             setCurrentSuppliesPage(0);

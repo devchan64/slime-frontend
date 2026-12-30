@@ -142,6 +142,22 @@ function inspectBag(page, inspect, me = {}, openQuestJournal, initialMaterialVie
   finally { globalThis.bagSessionHarness = previousHarness; }
 }
 
+test('장비 이력은 같은 탭에서 유지하고 다른 분류를 거치면 다시 열지 않는다',()=>{
+  const sword = {instanceId:'sword',definitionId:'training-longsword',slot:'main_hand',nameTranslations:{ko:'연습용 롱소드'},
+    currentDurability:0,maxDurability:30,weightG:900,statBonus:{attackFlat:1,defenseFlat:0}};
+  inspectBag({items:[sword],slots:{},bag:{items:[],knownWeightG:900,capacityG:30000}},render=>{
+    const tab = key => render().find(node=>node.key===key).props.onClick();
+    const history = () => render().find(node=>node.props.equipmentInstanceIdentifier==='sword');
+    render().find(node=>node.props.children==='equipment.history').props.onClick();
+    tab('equipment');
+    assert.ok(history());
+    tab('materials');
+    assert.equal(history(),undefined);
+    tab('equipment');
+    assert.equal(history(),undefined);
+  });
+});
+
 test('장비만 있는 900g 가방은 장비와 장착 관리를 먼저 보여준다',()=>{
   const sword = {instanceId:'sword',definitionId:'training-longsword',slot:'main_hand',nameTranslations:{ko:'연습용 롱소드'},
     currentDurability:12,maxDurability:24,weightG:900,statBonus:{attackFlat:1,defenseFlat:0}};
