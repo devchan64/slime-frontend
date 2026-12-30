@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 const equipmentModuleBuild = await build({entryPoints:['src/client/equipment.ts'],bundle:true,write:false,format:'esm',platform:'node'});
-const {equipmentMaximum,LOADOUT_SLOT_NAMES,ACCESSORY_SLOTS,preferredEquipmentSlot,fitsEquipmentSlot,compareEquipment,loadRepairCandidates,refreshEquipmentSnapshot,parseEquipmentInventory,mergeEquipmentInventoryPages,formatEquipmentItemName} = await import(`data:text/javascript;base64,${Buffer.from(equipmentModuleBuild.outputFiles[0].text).toString('base64')}`);
+const {brokenEquipmentHint,equipmentMaximum,LOADOUT_SLOT_NAMES,ACCESSORY_SLOTS,preferredEquipmentSlot,fitsEquipmentSlot,compareEquipment,loadRepairCandidates,refreshEquipmentSnapshot,parseEquipmentInventory,mergeEquipmentInventoryPages,formatEquipmentItemName} = await import(`data:text/javascript;base64,${Buffer.from(equipmentModuleBuild.outputFiles[0].text).toString('base64')}`);
 function createEquipmentResponse() {
   return {serverTime:100,playerVersion:2,knownEquipmentWeightG:1400,nextCursor:null,slots:{},items:[{
     instanceId:'00000000-0000-0000-0000-000000000001',definitionId:'iron-longsword',definitionVersion:1,stateVersion:1,
@@ -223,4 +223,14 @@ test('월드 장비는 소수 AP와 필요 감량을 보존하고 감량으로 �
   assert.equal(equipmentMaximum(parseEquipmentInventory(page).actionPoints), 2.99);
   budget.preserve.maximumWeightG = 0;
   assert.throws(() => parseEquipmentInventory(page), /AP/);
+});
+
+test('소진 장비는 공방 수리 가능 여부에 따라 해제와 교체를 구분한다', () => {
+  const sword = {...createEquipmentResponse().items[0], currentDurability: 0};
+  assert.equal(brokenEquipmentHint(sword), 'equipment.repairWorkshop');
+  assert.equal(brokenEquipmentHint({...sword, equippedSlot:'main_hand'}), 'equipment.repairUnequip');
+  assert.equal(brokenEquipmentHint({...sword, equippedSlot:'main_hand', maxDurability:1}), 'equipment.repairWornOut');
+  assert.equal(brokenEquipmentHint({...sword, maxDurability:1}), 'equipment.repairWornOut');
+  assert.equal(brokenEquipmentHint({...sword, reserved:true}), undefined);
+  assert.equal(brokenEquipmentHint({...sword, currentDurability:1}), undefined);
 });

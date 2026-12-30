@@ -17,6 +17,9 @@ equip: 장착
 unequip: 해제
 equipped: 장착 중
 reserved: 예약 중
+repairWorkshop: "시민권이 있는 도시의 대장간·공방에서 수리한 뒤 수령하고 다시 장착하세요."
+repairUnequip: "먼저 장비를 해제한 뒤 시민권이 있는 도시의 대장간·공방에서 수리하세요."
+repairWornOut: "최대 내구도가 너무 낮아 수리할 수 없습니다. 다른 장비로 교체하세요."
 broken: 내구도 소진
 noItems: 이 페이지에 해당 슬롯의 장비가 없습니다.
 more: 더 보기

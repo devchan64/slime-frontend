@@ -8,7 +8,7 @@ import type { Client } from '../client/api';
 import {isCommandOutcomeUncertain} from '../client/response';
 import { LocalizedError, noticeText, type Notice } from '../client/notice';
 import {
-  equipmentMaximum, type EquipmentActionPointSummary, type AttackWeightLimit,
+  brokenEquipmentHint, equipmentMaximum, type EquipmentActionPointSummary, type AttackWeightLimit,
   canAcceptEquipmentPage, EQUIPMENT_INVENTORY_CHANGED, refreshEquipmentSnapshot, compareEquipment,
   formatEquipmentItemName, LOADOUT_SLOT_NAMES, ACCESSORY_SLOTS, fitsEquipmentSlot, parseEquipmentInventory, type EquipmentInventoryPage,
   type EquipmentInstanceEntry, type EquipmentSlotName, type EquipmentLoadoutCommand, type BagEquipmentSelection,
@@ -32,6 +32,7 @@ function EmptySlotIcon({slot}: {slot: EquipmentSlotName}) {
 function EquipmentDetails({item}: {item: EquipmentInstanceEntry}) {
   const {t, locale} = useTranslation();
   const broken = item.currentDurability === 0;
+  const repairHint = brokenEquipmentHint(item);
   return <>
     <div class="gear-heading">
       <BagItemIcon itemId={item.definitionId} kind="equipment"/>
@@ -47,6 +48,7 @@ function EquipmentDetails({item}: {item: EquipmentInstanceEntry}) {
       <progress aria-label={t('equipment.durability')} value={item.currentDurability} max={item.maxDurability || 1}/>
       <span>{item.currentDurability}/{item.maxDurability}</span>
     </div>
+    {repairHint && <p class="gear-hint">{t(repairHint)}</p>}
   </>;
 }
 

@@ -8,7 +8,7 @@ import {groupBagSupplies} from '../client/bagStacks';
 import {RawMaterialProtection} from './RawMaterialProtection';
 import type {ProtectionChange} from '../client/rawBatches';
 import {BagItemIcon} from './BagItemIcon';
-import {preferredEquipmentSlot, type BagEquipmentSelection, compareEquipment, formatEquipmentItemName} from '../client/equipment';
+import {brokenEquipmentHint, preferredEquipmentSlot, type BagEquipmentSelection, compareEquipment, formatEquipmentItemName} from '../client/equipment';
 import {isHealthFull} from '../client/health-state.mjs';
 import {PlayerCitizenships} from './PlayerCitizenships';
 import {TravelerPermitList} from './TravelerPermitList';
@@ -228,6 +228,7 @@ export function BagPanel({me, gameSessionClient, actionsAreDisabled = true, subm
       </nav>}
       {currentBagCategory===BAG_ITEM_CATEGORY.equipment && !!currentInventoryPage.items.length && <><ul class="bag-items bag-gear">
         {currentInventoryPage.items.map(currentEquipmentEntry => {
+          const repairHint = brokenEquipmentHint(currentEquipmentEntry);
           const currentLoadoutSlot = preferredEquipmentSlot(currentEquipmentEntry, currentInventoryPage.slots);
           return <li key={currentEquipmentEntry.instanceId}>
           <div><BagItemIcon itemId={currentEquipmentEntry.definitionId} kind="equipment"/><strong>{formatEquipmentItemName(currentEquipmentEntry,currentLocaleCode)}</strong><span>{translateBagText(currentEquipmentEntry.reserved ? 'equipment.reserved' : currentEquipmentEntry.equippedSlot ? 'equipment.equipped' : 'equipment.emptySlot')}</span></div>
@@ -235,6 +236,7 @@ export function BagPanel({me, gameSessionClient, actionsAreDisabled = true, subm
           <progress class="bag-condition" aria-label={translateBagText('equipment.durability')}
             value={currentEquipmentEntry.currentDurability} max={currentEquipmentEntry.maxDurability || 1}/>
           {currentEquipmentEntry.currentDurability === 0 && <small class="bag-broken">{translateBagText('equipment.broken')}</small>}
+          {repairHint && <p>{translateBagText(repairHint)}</p>}
           <details ref={currentEquipmentEntry.instanceId === initialBagSelection?.instanceId ? restoredEquipmentDetails : undefined}><summary>{translateBagText('equipment.compareDetails')}</summary>
             {currentEquipmentEntry.definitionId === WORLD_TRAINING_STAFF &&
               <p>{inventoryDescription(currentEquipmentEntry, currentLocaleCode)}</p>}

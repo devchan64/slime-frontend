@@ -7,6 +7,20 @@ import {EQUIPMENT_SLOT_NAMES,LOADOUT_SLOT_NAMES,isRepairCandidate,parseEquipment
 export {ACCESSORY_SLOTS, fitsEquipmentSlot, preferredEquipmentSlot, EQUIPMENT_SLOT_NAMES,LOADOUT_SLOT_NAMES,parseEquipmentInventory,formatEquipmentItemName} from './equipment-validation.mjs';
 export const EQUIPMENT_INVENTORY_CHANGED = 'equipment.inventoryChanged';
 const EQUIPMENT_SYNC_FAILED = 'equipment.syncFailed';
+const REPAIR_HINT = {
+  workshop: 'equipment.repairWorkshop',
+  unequip: 'equipment.repairUnequip',
+  wornOut: 'equipment.repairWornOut',
+} as const;
+
+// 장착을 풀었을 때 공방 목록에 들어가는 장비만 해제를 안내한다.
+export function brokenEquipmentHint(item: EquipmentInstanceEntry) {
+  if (item.currentDurability !== 0 || item.reserved) return;
+  if (isRepairCandidate(item)) return REPAIR_HINT.workshop;
+  if (item.equippedSlot && isRepairCandidate({...item, equippedSlot: null})) return REPAIR_HINT.unequip;
+  return REPAIR_HINT.wornOut;
+}
+
 export type EquipmentSlotName = typeof LOADOUT_SLOT_NAMES[number];
 type StoredEquipmentSlot = typeof EQUIPMENT_SLOT_NAMES[number];
 export type EquipmentInstanceEntry = {

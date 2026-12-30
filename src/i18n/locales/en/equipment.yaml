@@ -17,6 +17,9 @@ equip: Equip
 unequip: Unequip
 equipped: Equipped
 reserved: Reserved
+repairWorkshop: "Repair this item at a forge or workshop in a city where you hold citizenship. Collect it and equip it again."
+repairUnequip: "Unequip this item first, then repair it at a forge or workshop in a city where you hold citizenship."
+repairWornOut: "Maximum durability is too low for repairs. Replace this item."
 broken: Broken
 noItems: No equipment for this slot on this page.
 more: Load more
