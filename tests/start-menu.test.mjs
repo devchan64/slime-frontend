@@ -203,3 +203,26 @@ test('준비 중에는 자격을 조회해도 전용 캐릭터를 자동 생성�
   assert.match(view,/player.seriesQualified/);
   assert.doesNotMatch(view,/player.worldCreate/);
 });
+
+test('스토리 미생성 캐릭터도 오픈월드 선택 목록에 표시한다', async () => {
+  const worldSeries = {qualified:true, unlocked:true, serviceStatus:'OPEN', worldStartingPoints:{cp:3, sp:3}};
+  const me = {id:'owner', worldSeries};
+  const client = {state:{me,generation:1}, request:async () => ({
+    playerId:me.id, generation:1, characters:[{seasonId:'initial', name:'sample', worldSeries}],
+    unplayedWorldCharacters:['trace','saenyeok','feinn'].map(seasonId => ({seasonId, worldSeries}))
+  })};
+  const render = setup(me,client);
+  buttons(render())[1].onClick();
+  const selection = () => {
+    const node = render().props.children.props.children.find(item => item?.props?.onWorld);
+    return node.type(node.props);
+  };
+  await buttons(selection())[0].onClick();
+  const choices = buttons(selection()).slice(1);
+  assert.deepEqual(choices.map(button => button.children[0]),
+    ['player.garamStory','app.trace','app.saenyeok','app.feinn']);
+  for (const choice of choices) {
+    assert.equal(choice.disabled,false);
+    assert.match(JSON.stringify(choice.children), /player.worldPoints/);
+  }
+});

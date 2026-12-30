@@ -82,8 +82,8 @@ costumeUnsupported: This design does not match the current preview.
 guildMembership: "Adventurers Guild member"
 guildCertificateIssued: "Adventurers Guild certificate issued"
 seriesTitle: Open World
-seriesQualified: You completed every episode in this story and qualified for Open World.
-seriesIncomplete: "Locked · Complete every episode in this story."
+seriesQualified: "Open World does not require story progress. We recommend playing your character’s story first."
+seriesIncomplete: "Play the character story first to earn starting bonuses."
 seriesRemaining: "Episodes remaining: {count}"
 seriesUnavailable: "Locked · This story’s episode list is unavailable."
 seriesUnverified: "Locked · We could not verify this character’s story progress."
@@ -104,7 +104,7 @@ worldWorkshopPending: "Your character was not deleted. Collect all outstanding c
 worldDeleteError: "Check the character list. Finish combat, leave your party and end any loans before deleting."
 worldBound: "Open World character"
 worldConfirm: "Create {name}? You can have one Open World character per account. To replace it, you must delete it first."
-worldHelp: "Start with separate equipment and base stats. FP is shared with your story character."
+worldHelp: "Start with 3 CP and 3 SP. Finish the first part of the selected story for +1 CP, the middle for +1 SP, and the ending for another +1 CP and +1 SP. FP is shared across your account."
 worldName: "Character name"
 worldCreate: "Create and enter"
 worldEnter: "Enter Open World"
@@ -176,3 +176,4 @@ carryForfeit: Forfeit
 carrySuspended: Equipment selection is temporarily unavailable due to a service interruption. You will have at least 7 days to choose after service resumes.
 carryRecovered: "Carryover candidates were restored from completed battle records at {time} (Korea time)."
 carrySurvey: "Detailed survey completed · {time}"
+worldPoints: "Start with {cp} CP · {sp} SP"

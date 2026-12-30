@@ -8,9 +8,14 @@ import {useEffect,useState} from 'preact/hooks';
 import type {Client} from '../client/api';
 import {useTranslation} from '../i18n';
 
-import {INITIAL_STORY_SEASON, STORY_MODE, WORLD_STORY_MODE} from '../client/worldSeriesContract';
+import {TRACE_SEASON, SAENYEOK_SEASON, FEINN_SEASON, INITIAL_STORY_SEASON, STORY_MODE, WORLD_STORY_MODE} from '../client/worldSeriesContract';
 
-type Choice = {seasonId:string; number?:number;worldSeries?:{qualified:boolean;unlocked:boolean;progress?:{number:number}}; name:string|null; selected:boolean; created:boolean; worldStory:boolean; worldBound:boolean; dedicated?:boolean; [STORY_CHARACTER_TARGET_KEY]?:string};
+const WORLD_LABELS = {
+  [TRACE_SEASON]: 'app.trace', [SAENYEOK_SEASON]: 'app.saenyeok', [FEINN_SEASON]: 'app.feinn',
+  [INITIAL_STORY_SEASON]: 'player.garamStory',
+} as const;
+
+type Choice = {seasonId:string; number?:number;worldSeries?:{worldStartingPoints?:{cp:number;sp:number};qualified:boolean;unlocked:boolean;progress?:{number:number}}; name:string|null; selected:boolean; created:boolean; worldStory:boolean; worldBound:boolean; dedicated?:boolean; [STORY_CHARACTER_TARGET_KEY]?:string};
 
 export function StoryCharacterSelection({client,disabled,onWorld}:{client:Client;disabled:boolean;onWorld?:()=>void}) {
   const {t}=useTranslation();
@@ -81,7 +86,7 @@ export function StoryCharacterSelection({client,disabled,onWorld}:{client:Client
         const roster=await client.request(GAME_API_PATH.switchStoryCharacter);
         if (roster.playerId!==client.state?.me.id || roster.generation!==client.state?.generation ||
             !Array.isArray(roster.characters)) throw new Error();
-        setChoices(roster.characters);
+        setChoices(onWorld ? [...roster.characters, ...(roster.unplayedWorldCharacters ?? [])] : roster.characters);
       }
     } catch {
       setChoices([]);
@@ -100,7 +105,9 @@ export function StoryCharacterSelection({client,disabled,onWorld}:{client:Client
       <p>{t('player.worldHelp')}</p>
       {!available.length && <p>{t('player.seriesIncomplete')}</p>}
       {available.map(choice=><button key={choice.seasonId} disabled={disabled||busy||!!client.state?.me.worldInheritance||!choice.worldSeries?.unlocked}
-        onClick={()=>{setCreating(choice);setNickname('')}}>{characterStoryTitle(choice.worldSeries?.progress?.number??1,t)} · {choice.name}</button>)}
+        onClick={()=>{setCreating(choice);setNickname('')}}>{t(WORLD_LABELS[choice.seasonId as keyof typeof WORLD_LABELS])}
+        {choice.name && ` · ${choice.name}`}
+        {choice.worldSeries?.worldStartingPoints && ` · ${t('player.worldPoints',choice.worldSeries.worldStartingPoints)}`}</button>)}
       {creating && <form onSubmit={event=>{event.preventDefault();if(nickname.trim()) void enterWorld(creating)}}>
         <label>{t('player.worldName')}<input required maxLength={20} value={nickname} disabled={disabled||busy}
           onInput={event=>setNickname(event.currentTarget.value)}/></label>
