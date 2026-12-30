@@ -1311,6 +1311,7 @@ test('두 조사 결과를 원장 순서로 비교한 뒤 서버가 허용한 �
     ['CS-GARAM-SC0378','look','journal.singleFileFinding',true],
     ['CS-GARAM-SC0378','test','journal.frameWidthFinding',true],
     ['CS-GARAM-SC0378','mark','journal.frameDropoffFinding',true],
+    ['CS-GARAM-SC0379','record','journal.highObservationRecord',true],
     ['CS-GARAM-SC0349','check','journal.workRosterFinding',true],
     ['CS-GARAM-SC0350','floor','journal.sharedStairFinding',true],
     ['CS-GARAM-SC0348','compare','journal.attendanceConsentFinding',true],
