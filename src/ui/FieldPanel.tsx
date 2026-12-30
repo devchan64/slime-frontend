@@ -267,10 +267,14 @@ export function FieldSelection({ stopButton, encounterButton, exitButton, pendin
     : t('field.walking');
   const walkingExit = routeEnd && state.map.connections.find(exit => sameCell(exit, routeEnd));
   const remainingSteps = walking?.route?.slice(walking.completed);
+  const remainingCost = remainingSteps?.length && state.map.movementCosts && !walking?.stopping
+    ? fieldMovementEstimate(state.map, remainingSteps) : null;
+  const remainingWarning = remainingCost && remainingCost.max > 0
+    ? routeFpWarning(remainingCost, state.me.fp) : null;
   const walkCostKey = remainingSteps?.length === 1 ? 'field.remainingWalkCostOne' : 'field.remainingWalkCost';
-  const remainingEstimate = remainingSteps?.length && state.map.movementCosts && !walking?.stopping
+  const remainingEstimate = remainingSteps && remainingCost
     ? t(walkCostKey, {
-      count: remainingSteps.length, cost: formatCompactMovementEstimate(state.map, remainingSteps),
+      count: remainingSteps.length, cost: formatFieldRouteCost(remainingCost),
     })
     : null;
   if (walking) return <section class="field-selection field-walking" aria-label={t('field.walkingProgress')}>
@@ -279,6 +283,7 @@ export function FieldSelection({ stopButton, encounterButton, exitButton, pendin
       : trackedMonster ? monsterName(localizedMonster(trackedMonster, locale)) : walkingLabel}</span>
       <h3>{walking.stopping ? t('field.stopping') : remainingEstimate ?? t(walking.approachRoute ? 'field.trackingHeading' : 'field.walkingHeading')}</h3></div>
       <button ref={stopButton} class="secondary compact" disabled={walking.stopping} onClick={stop}>{walking.stopping ? t('field.stopRequested') : t('field.stop')}</button></div>
+    {remainingWarning && <p class="field-unavailable" role="status">{remainingWarning}</p>}
     {!!walking.approachRoute?.length && !walking.stopping && <small>{state.map.movementCosts ? t('field.trackingCost', {
       cost:formatEncounterApproachCost(state.map, walking.approachRoute),
     }) : formatEncounterApproachCost(state.map, walking.approachRoute)}</small>}

@@ -315,6 +315,30 @@ test('가람편 현장 바로가기는 현재 맵에서만 첫 번째로 표시�
   assert.equal(renderStoryShortcuts().length,0);
 });
 
+test('걷는 동안 남은 경로의 FP 위험을 갱신하고 중지·도착·무료 이동에서는 숨긴다', () => {
+  const state = createSelectionFixture();
+  const route = [{column:1,row:0},{column:2,row:0}];
+  const walking = {route,completed:0,total:2,stopping:false};
+  const view = () => JSON.stringify(FieldSelection({state,selected:route[1],disabled:false,now:0,walking}));
+  state.me.fp = 1;
+  assert.match(view(), /최소 1 FP 부족/);
+  state.me.fp = 2;
+  assert.match(view(), /추가 소모 시/);
+  walking.completed = 1;
+  assert.doesNotMatch(view(), /도중에 멈출 수/);
+  state.me.fp = 0;
+  assert.match(view(), /최소 1 FP 부족/);
+  walking.stopping = true;
+  assert.doesNotMatch(view(), /도중에 멈출 수/);
+  walking.stopping = false;
+  walking.completed = 2;
+  assert.doesNotMatch(view(), /도중에 멈출 수/);
+  walking.completed = 0;
+  state.map.safeTown = true;
+  state.me.fp = -1;
+  assert.doesNotMatch(view(), /도중에 멈출 수/);
+});
+
 test('이동 도움말은 선택한 목적지까지 실제로 걷는 우회 경로의 남은 칸을 표시한다', () => {
   const state = createSelectionFixture();
   const selected = {column:2,row:0};
