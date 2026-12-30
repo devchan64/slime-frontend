@@ -8,8 +8,8 @@
 .building-facility-content .bag-panel{padding:0;border:0}
 @media(max-width:600px){
  .building-facility-layout{grid-template-columns:minmax(0,1fr);gap:8px}
- .building-facility-navigation{flex-direction:row;overflow-x:auto;padding-bottom:4px}
- .building-facility-navigation button{width:auto;flex:0 0 auto}
+ .building-facility-navigation{flex-flow:row wrap;gap:6px}
+ .building-facility-navigation button{width:auto;flex:1 1 84px;min-width:0;min-height:44px;text-align:center;justify-content:center;word-break:keep-all;overflow-wrap:anywhere}
  .building-facility-content{border-left:0;border-top:1px solid var(--border);padding:8px 0 0}
 }
 .building-facility-layout.has-single-service{grid-template-columns:minmax(0,1fr)}
