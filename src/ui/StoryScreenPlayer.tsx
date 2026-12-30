@@ -23,6 +23,7 @@ export type StoryPlaybackScreen = {
   sceneId: string;
   beatIndex?: number;
   textOnly?: boolean;
+  finalTextOnly?: boolean;
   propImage?: {url: string; alt: string; kind?: 'scene'};
   speaker?: string;
   speakerPortrait?: string;

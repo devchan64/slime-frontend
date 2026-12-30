@@ -6,7 +6,7 @@ import {CONTINUE_STORY_ACTION} from './story-playback.mjs';
 // 분기나 전투가 있는 장면은 대사를 모두 읽은 뒤 별도 선택 화면에서 입력을 기다린다.
 export function fieldStoryScreen(step:CharacterStep):StoryPlaybackScreen {
   const turns = (step.traceLines ?? []).filter(line=>line.text.trim()).map(line=>({
-    speaker:line.actor ?? '', line:line.text,
+    speaker:line.actor ?? '', line:line.text, ...(line.textOnly ? {textOnly:true} : {}),
   }));
   const options = step.options ?? [];
   const read = options.length === 1 && options[0].id === CONTINUE_STORY_ACTION && turns.length > 0;
@@ -14,7 +14,7 @@ export function fieldStoryScreen(step:CharacterStep):StoryPlaybackScreen {
   return {
     sceneId:step.sceneId,
     readingTurns:read ? turns.slice(0,-1) : turns,
-    ...(read ? turns.at(-1) : {}),
+    ...(read ? {speaker:turns.at(-1)?.speaker, line:turns.at(-1)?.line, finalTextOnly:turns.at(-1)?.textOnly} : {}),
     textOnly:step.textOnly,
     propImage:step.illustration && {...step.illustration,kind:'scene'},
     question:step.inquirySkill && step.traceQuestion

@@ -121,3 +121,16 @@ test('대본 전용 지문이 끝나면 다음 대사에서 단계 그림을 다
   assert.equal(storyIllustration({}, undefined, 'fallback').image, 'fallback');
   assert.equal(fieldStoryScreen({textOnly:true,traceLines}).textOnly, true);
 });
+
+test('첫 대사와 마지막 대사의 글 전용 지시를 각각 적용한다', async()=>{
+  const result=await build({entryPoints:['src/client/storyIllustration.ts'],bundle:true,write:false,format:'esm'});
+  const {storyIllustration}=await import('data:text/javascript;base64,'+Buffer.from(result.outputFiles[0].contents).toString('base64'));
+  const illustration={url:'scene.png',alt:'장면'};
+  for (const hidden of [0,1]) {
+    const traceLines=['앞','뒤'].map((text,index)=>({text,textOnly:index===hidden}));
+    const screen=fieldStoryScreen({traceLines,illustration,options:[{id:'CONTINUE'}]});
+    const pages=[storyIllustration(screen,screen.readingTurns[0]),storyIllustration(screen)];
+    assert.deepEqual(pages[hidden],{textOnly:true,image:undefined});
+    assert.equal(pages[1-hidden].image.url,illustration.url);
+  }
+});
