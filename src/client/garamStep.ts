@@ -51,11 +51,17 @@ const ROUTE_ACTIONS = [
   CLEAR_CART_ROUTE,
   {scene:REAR_FLAG_SCENE, step:'visitDesk', message:'journal.confirmLastArrival'},
 ] as const;
+const VOICE_BOUNDARY_SCENE = 'CS-GARAM-SC0330';
 const APPROACH_MAP_SCENE = 'CS-GARAM-SC0326';
 export const DOOR_ROUTE_INSPECTION = {scene:APPROACH_MAP_SCENE, step:'door', target:'door',
     prompt:'journal.checkDoorRoute', message:'journal.doorRouteFinding', resumeStory:true} as const;
 // 필드 목표와 조사 버튼에서 같은 문구를 쓰되, 결과는 해당 단서를 확인한 뒤에만 표시한다.
+export const VOICE_COMPARISON = {
+  scene:VOICE_BOUNDARY_SCENE, step:'compare', target:'compare',
+  prompt:'journal.compareVoiceSpots', message:'journal.voiceBoundaryFinding', resumeStory:true,
+} as const;
 export const FIELD_INSPECTIONS = [
+  VOICE_COMPARISON,
   ROCK_PATH_INSPECTION,
   CART_TRACKS,
   {scene:'CS-GARAM-SC0329', step:'compare', target:'compare',
@@ -74,6 +80,10 @@ export const TEST_SITE_APPROACH = {
 } as const;
 export const GARAM_ARRIVAL_ACTIONS = [
   TEST_SITE_APPROACH,
+  {scene:VOICE_BOUNDARY_SCENE, step:'silentFirst', message:'journal.listenForSilence'},
+  {scene:VOICE_BOUNDARY_SCENE, step:'silentLast', message:'journal.listenForSilence'},
+  {scene:VOICE_BOUNDARY_SCENE, step:'voiceFirst', message:'journal.listenForWords'},
+  {scene:VOICE_BOUNDARY_SCENE, step:'voiceLast', message:'journal.listenForWords'},
   ...ROUTE_ACTIONS,
   {scene:ROOT_CORRIDOR_SCENE, step:'road', message:'journal.crossLastRoot'},
   {scene:SLOPE_SCENE, step:'side', message:'journal.checkBeastSlope'},
