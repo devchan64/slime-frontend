@@ -206,3 +206,24 @@ test('다른 캐릭터가 이미 받은 계정 소포는 한 번만 확인하고
  await currentTextClient.command('/next');
  assert.equal(currentRequestEntries.length,2);
 });
+
+test('시즌 소포는 수령 가능 순번 전체를 확인하고 요청과 순번이 다른 영수증을 거절한다', async()=>{
+ const {parcelNumbers,validateParcelListing,validateParcelClaimResult}=await import('../src/client/parcel-validation.mjs');
+ const receipt=createParcelReceipt();
+ const entry={parcelId:receipt.parcelId,sentAt:1,expiresAt:150,attachments:[...receipt.attachments,...receipt.attachments],
+   attachmentStates:['ended','ready']};
+ const listing={serverTime:100,playerVersion:4,nextCursor:null,entries:[entry]};
+ assert.deepEqual(parcelNumbers(validateParcelListing(listing).entries[0]),[2]);
+ assert.match(formatParcelListing(listing),/시즌 지급 종료.*수령 가능/);
+ for(const states of [['ready'],['ready','unknown']]){
+   assert.throws(()=>validateParcelListing({...listing,entries:[{...entry,attachmentStates:states}]}));
+ }
+ const requestId='22222222-2222-4222-8222-222222222222';
+ const context={playerId:'player',generation:1,parcelId:entry.parcelId,expectedVersion:4,
+   requestId,attachmentNumbers:[2],attachments:receipt.attachments};
+ const verify=changes=>validateParcelClaimResult({state:createParcelState(),
+   receipt:{...receipt,requestId,attachmentNumbers:[2],...changes}},context);
+ verify({});
+ assert.throws(()=>verify({attachmentNumbers:[1]}));
+ assert.throws(()=>verify({requestId:entry.parcelId}));
+});

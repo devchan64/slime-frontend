@@ -4,7 +4,7 @@ import {useEffect,useRef,useState} from 'preact/hooks';
 import type {Client} from '../client/api';
 import {isCommandOutcomeUncertain} from '../client/response';
 import {noticeText,type Notice} from '../client/notice';
-import {ParcelAlreadyClaimedError,PARCEL_ATTACHMENT_KIND,validateNamedParcelListing,validateParcelClaimResult,type ParcelListing,type ParcelPageBoundary,type ParcelAttachment} from '../client/parcel-validation.mjs';
+import {parcelNumbers,PARCEL_STATES,PARCEL_READY,ParcelAlreadyClaimedError,PARCEL_ATTACHMENT_KIND,validateNamedParcelListing,validateParcelClaimResult,type ParcelListing,type ParcelPageBoundary,type ParcelAttachment} from '../client/parcel-validation.mjs';
 import {useTranslation} from '../i18n';
 
 const PARCEL_CLAIM_NOTICE = {alreadyClaimed:'parcels.alreadyClaimed',expired:'parcels.expired', received:'parcels.received'};
@@ -22,7 +22,7 @@ export function ParcelPanel({gameSessionClient,actionsAreDisabled}:{gameSessionC
  function readParcelServerTime(){return currentListingClock.current?currentListingClock.current.serverTime+(performance.now()-currentListingClock.current.receivedAt)/1000:0;}
  const currentActiveReference=useRef(false);
  const currentPendingReference=useRef(false);
- const currentOriginalRequest=useRef<{parcelId:string;expectedVersion:number;attachments:ParcelAttachment[]}|null>(null);
+ const currentOriginalRequest=useRef<{requestId?:string;attachmentNumbers?:number[];parcelId:string;expectedVersion:number;attachments:ParcelAttachment[]}|null>(null);
  const currentInitialContext=useRef({owner:gameSessionClient.tokens?.user_id,playerId:gameSessionClient.state?.me.id,generation:gameSessionClient.state?.generation});
  function parcelContextMatches(){return currentActiveReference.current&&!!gameSessionClient.state&&gameSessionClient.tokens?.user_id===currentInitialContext.current.owner&&gameSessionClient.state.me.id===currentInitialContext.current.playerId&&gameSessionClient.state.generation===currentInitialContext.current.generation;}
  async function loadParcelListing(requestedCursorHistory:(ParcelPageBoundary|null)[]=[null]){
@@ -49,9 +49,12 @@ export function ParcelPanel({gameSessionClient,actionsAreDisabled}:{gameSessionC
    }
    if (!canUseCostumes(gameSessionClient.state?.me)
        && selectedParcelEntry.attachments.some(currentAttachmentEntry => currentAttachmentEntry.kind === PARCEL_ATTACHMENT_KIND.costume)) return null;
+   const attachmentNumbers = parcelNumbers(selectedParcelEntry);
+   if (attachmentNumbers?.length===0) return null;
    return {
+     ...(attachmentNumbers ? {attachmentNumbers,requestId:crypto.randomUUID()} : {}),
      parcelId:selectedParcelIdentifier, expectedVersion:currentParcelListing.playerVersion,
-     attachments:structuredClone(selectedParcelEntry.attachments),
+     attachments:structuredClone(attachmentNumbers?.map(n=>selectedParcelEntry.attachments[n-1])??selectedParcelEntry.attachments),
    };
  }
 
@@ -66,7 +69,10 @@ export function ParcelPanel({gameSessionClient,actionsAreDisabled}:{gameSessionC
    setCurrentParcelNotice('');
    try {
      const receivedClaimResult = await gameSessionClient.request(parcelClaimPath(originalClaimRequest.parcelId),
-       {expectedVersion:originalClaimRequest.expectedVersion});
+       {expectedVersion:originalClaimRequest.expectedVersion,...(originalClaimRequest.requestId ? {
+         requestId:originalClaimRequest.requestId,attachmentNumbers:originalClaimRequest.attachmentNumbers,
+         playerId:originalPlayerState.me.id,
+       } : {})});
      if (!parcelContextMatches()) return;
      validateParcelClaimResult(receivedClaimResult, {
        ...originalClaimRequest, playerId:originalPlayerState.me.id, generation:originalPlayerState.generation,
@@ -115,12 +121,14 @@ export function ParcelPanel({gameSessionClient,actionsAreDisabled}:{gameSessionC
   <button class="secondary compact" disabled={actionsAreDisabled||currentRequestPending||!!currentUncertainParcel} onClick={()=>void loadParcelListing()}>{translateParcelText('parcels.refresh')}</button>
   {currentParcelListing?.entries.length===0&&<p>{translateParcelText('parcels.empty')}</p>}
   {currentParcelListing?.entries.map(currentParcelEntry=><article key={currentParcelEntry.parcelId}>
-   <ul>{currentParcelEntry.attachments.map((currentAttachmentRecord,currentAttachmentIndex)=><li key={currentAttachmentIndex}>{formatParcelAttachment(currentAttachmentRecord,currentParcelEntry.attachmentNames![currentAttachmentIndex])}</li>)}</ul>
+   <ul>{currentParcelEntry.attachments.map((currentAttachmentRecord,currentAttachmentIndex)=><li key={currentAttachmentIndex}>{formatParcelAttachment(currentAttachmentRecord,currentParcelEntry.attachmentNames![currentAttachmentIndex])}
+      {currentParcelEntry.attachmentStates && <small> · {translateParcelText(PARCEL_STATES[currentParcelEntry.attachmentStates[currentAttachmentIndex]])}</small>}
+    </li>)}</ul>
    <p>{translateParcelText('parcels.expires',{time:new Date(currentParcelEntry.expiresAt*1000).toLocaleString(currentParcelLocale)})}</p>
    {currentParcelEntry.expiresAt<=currentDisplayTime&&<p>{translateParcelText('parcels.expired')}</p>}
    {!canUseCostumes(gameSessionClient.state?.me) && currentParcelEntry.attachments.some(item=>item.kind===PARCEL_ATTACHMENT_KIND.costume)
      ? <p>{translateParcelText('parcels.costumeWorldOnly')}</p>
-     : <button class="compact" disabled={actionsAreDisabled||currentRequestPending||!!currentUncertainParcel||currentParcelEntry.expiresAt<=currentDisplayTime} onClick={()=>void claimParcelEntry(currentParcelEntry.parcelId)}>{translateParcelText('parcels.claim')}</button>}
+     : <button class="compact" disabled={actionsAreDisabled||currentRequestPending||!!currentUncertainParcel||(currentParcelEntry.attachmentStates && !currentParcelEntry.attachmentStates.includes(PARCEL_READY))||currentParcelEntry.expiresAt<=currentDisplayTime} onClick={()=>void claimParcelEntry(currentParcelEntry.parcelId)}>{translateParcelText('parcels.claim')}</button>}
   </article>)}
   {currentParcelListing && (parcelPageCursorHistory.length > 1 || currentParcelListing.nextCursor) && <nav class="record-page-navigation" aria-label={translateParcelText('parcels.pagination')}>
    <button class="secondary compact" disabled={actionsAreDisabled||currentRequestPending||!!currentUncertainParcel||parcelPageCursorHistory.length<=1} onClick={()=>void loadParcelListing(parcelPageCursorHistory.slice(0,-1))}>{translateParcelText('parcels.previous')}</button>

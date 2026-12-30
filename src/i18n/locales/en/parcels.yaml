@@ -21,3 +21,9 @@ previous: Previous page
 page: "Page {page}"
 costumeWorldOnly: Only Open World characters can claim parcels containing costumes.
 alreadyClaimed: Another character already claimed this parcel.
+ready: Ready to claim
+paid: Claimed
+ended: Season ended
+waiting: Available in a future season
+review: Eligibility under review
+restricted: Unavailable for this character

@@ -1,4 +1,16 @@
-// 소포는 계정 보관함에서 조회하며 소포 ID 자체를 수령 재시도 키로 사용한다.
+// 시즌 소포는 확인한 지급 가능 순번 전체를 요청 ID에 묶는다.
+export const PARCEL_READY = 'ready';
+export const PARCEL_STATES = {
+  [PARCEL_READY]:'parcels.ready',paid:'parcels.paid',ended:'parcels.ended',
+  waiting:'parcels.waiting',review:'parcels.review',restricted:'parcels.restricted',
+};
+
+const PARCEL_STATE_LABELS = {ready:'수령 가능',paid:'수령 완료',ended:'시즌 지급 종료',
+  waiting:'대상 시즌 시작 전',review:'지급 근거 확인 중',restricted:'현재 캐릭터로 수령 불가'};
+
+export function parcelNumbers(entry) {
+  return entry.attachmentStates?.flatMap((state,index)=>state===PARCEL_READY?[index+1]:[]);
+}
 const PARCEL_IDENTIFIER_PATTERN=/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
 const ACCOUNT_PARCEL_STORAGE = 'ACCOUNT';
 const ACCOUNT_PARCEL_FACILITY = 'account-storage';
@@ -77,6 +89,11 @@ export function validateParcelListing(currentListingRecord, previousParcelEntry 
     lastParcelBoundary = currentParcelRecord;
     currentSeenIdentifiers.add(currentParcelRecord.parcelId);
     validateAttachmentEntries(currentParcelRecord.attachments);
+    if (Object.hasOwn(currentParcelRecord,'attachmentStates')) {
+      const states = currentParcelRecord.attachmentStates;
+      requireParcelCondition(Array.isArray(states) && states.length===currentParcelRecord.attachments.length
+        && states.every(value=>typeof value==='string' && Object.hasOwn(PARCEL_STATES,value)));
+    }
   }
   requireParcelCondition(currentListingRecord.nextCursor === null
     || (currentListingRecord.entries.length === PARCEL_PAGE_SIZE
@@ -115,7 +132,8 @@ export function formatParcelListing(currentListingRecord, currentNameLocale = nu
   const currentOutputLines = currentListingRecord.entries.map(currentParcelRecord => {
     const currentAttachmentLabels = currentParcelRecord.attachments.map((currentAttachmentRecord, currentAttachmentIndex) =>
       formatParcelAttachment(currentAttachmentRecord, currentNameLocale === null ? null
-        : currentParcelRecord.attachmentNames[currentAttachmentIndex]?.[currentNameLocale]));
+        : currentParcelRecord.attachmentNames[currentAttachmentIndex]?.[currentNameLocale])
+        + (currentParcelRecord.attachmentStates ? ' · '+PARCEL_STATE_LABELS[currentParcelRecord.attachmentStates[currentAttachmentIndex]] : ''));
     const currentExpiryDate = new Date(currentParcelRecord.expiresAt * 1000);
     return currentParcelRecord.parcelId + ' · ' + currentAttachmentLabels.join(', ') + ' · 만료 ' + currentExpiryDate.toISOString();
   });
@@ -168,6 +186,13 @@ export function validateParcelClaimResult(receivedClaimResult, originalClaimCont
       && [receivedPlayerState.epoch, receivedPlayerState.cursor].every(stateSequence => Number.isSafeInteger(stateSequence) && stateSequence >= 0));
     validateParcelReceipt(originalReceipt, originalClaimContext.parcelId, previousPlayerId, originalClaimContext.attachments);
     throw new ParcelAlreadyClaimedError('다른 캐릭터가 이미 수령한 소포입니다.');
+  }
+  if (originalClaimContext.requestId || receivedClaimResult.receipt?.requestId) {
+    requireParcelCondition(isParcelIdentifier(originalClaimContext.requestId)
+      && originalClaimContext.requestId===receivedClaimResult.receipt?.requestId
+      && Array.isArray(originalClaimContext.attachmentNumbers)
+      && originalClaimContext.attachmentNumbers.length===receivedClaimResult.receipt.attachments?.length
+      && JSON.stringify(originalClaimContext.attachmentNumbers)===JSON.stringify(receivedClaimResult.receipt.attachmentNumbers));
   }
   validateParcelReceipt(receivedClaimResult.receipt, originalClaimContext.parcelId, originalClaimContext.playerId, originalClaimContext.attachments);
 }

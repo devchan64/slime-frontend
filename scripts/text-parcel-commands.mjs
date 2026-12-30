@@ -1,6 +1,6 @@
 import {parcelListingPath, parcelClaimPath} from '../src/client/account-inventory-paths.mjs';
 import {PARCEL_NOTICE_PATH, validateParcelArrivalNotice} from '../src/client/parcel-notice.mjs';
-import {isParcelIdentifier,formatParcelListing,validateParcelAttachments,validateParcelClaimResult} from '../src/client/parcel-validation.mjs';
+import {parcelNumbers,isParcelIdentifier,formatParcelListing,validateParcelAttachments,validateParcelClaimResult} from '../src/client/parcel-validation.mjs';
 export {formatParcelListing} from '../src/client/parcel-validation.mjs';
 const PARCEL_COMMAND_ACTION = {notice:'notice',list:'list',claim:'claim'};
 const PARCEL_DISPLAY_LOCALE = 'ko';
@@ -67,17 +67,21 @@ export async function executeParcelCommand(currentTextClient, currentCommandArgu
 
   const originalPlayerGeneration = currentTextClient.state.generation;
   const verifiedParcelListing = currentTextClient.parcelListingReceiptContext;
-  const currentExpectedAttachments = verifiedParcelListing?.context === currentListingContext
-    ? verifiedParcelListing.entries.find(currentParcelEntry => currentParcelEntry.parcelId === currentParcelIdentifier)?.attachments
+  const entry = verifiedParcelListing?.context === currentListingContext
+    ? verifiedParcelListing.entries.find(currentParcelEntry => currentParcelEntry.parcelId === currentParcelIdentifier)
     : undefined;
+  const attachmentNumbers = entry && parcelNumbers(entry);
+  if (attachmentNumbers?.length===0) throw new Error('지금 수령할 첨부가 없습니다.');
+  const body = attachmentNumbers ? {attachmentNumbers,playerId:currentPlayerIdentifier} : {};
+  const currentExpectedAttachments = attachmentNumbers?.map(n=>entry.attachments[n-1])??entry?.attachments;
   currentTextClient.latestParcelRequest = null;
-  return currentTextClient.command(parcelClaimPath(currentParcelIdentifier), {}, currentCommandResult =>
+  return currentTextClient.command(parcelClaimPath(currentParcelIdentifier), body, currentCommandResult =>
     '소포 수령 완료: ' + currentCommandResult.receipt.parcelId + ' · ' + validateParcelAttachments(currentCommandResult.receipt.attachments).join(', '), {
-    includeRequestIdentifier:false,
+    includeRequestIdentifier:!!attachmentNumbers,
     validateCommandResponse(currentCommandResult, originalClaimRequest) {
       validateParcelClaimResult(currentCommandResult, {
         playerId:currentPlayerIdentifier, generation:originalPlayerGeneration, parcelId:currentParcelIdentifier,
-        expectedVersion:originalClaimRequest.expectedVersion, attachments:currentExpectedAttachments,
+        attachmentNumbers,requestId:originalClaimRequest.requestId,expectedVersion:originalClaimRequest.expectedVersion, attachments:currentExpectedAttachments,
       });
     },
   });

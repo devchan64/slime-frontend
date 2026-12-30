@@ -21,3 +21,9 @@ previous: 이전 페이지
 page: "{page}페이지"
 costumeWorldOnly: 코스튬이 포함된 소포는 오픈월드 전용 캐릭터만 받을 수 있습니다.
 alreadyClaimed: 다른 캐릭터가 이미 수령한 소포입니다.
+ready: 수령 가능
+paid: 수령 완료
+ended: 시즌 지급 종료
+waiting: 대상 시즌 시작 전
+review: 지급 근거 확인 중
+restricted: 현재 캐릭터로 수령 불가

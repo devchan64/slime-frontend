@@ -1,7 +1,11 @@
 export const PARCEL_ATTACHMENT_KIND:{readonly money:'money';readonly item:'item';readonly costume:'costume'};
 export function isParcelIdentifier(currentParcelIdentifier:unknown):boolean;
 export type ParcelAttachment={kind:'money';amountP:number}|{kind:'costume';costumeId:string}|{kind:'item';category:string;itemId:string;quantity:number};
-export type ParcelEntry={parcelId:string;sentAt:number;expiresAt:number;attachments:ParcelAttachment[];attachmentNames?:({ko:string;en:string}|null)[]};
+type ParcelState='ready'|'paid'|'ended'|'waiting'|'review'|'restricted';
+export const PARCEL_STATES:Record<ParcelState,`parcels.${ParcelState}`>;
+export const PARCEL_READY:'ready';
+export function parcelNumbers(entry:ParcelEntry):number[]|undefined;
+export type ParcelEntry={attachmentStates?:ParcelState[];parcelId:string;sentAt:number;expiresAt:number;attachments:ParcelAttachment[];attachmentNames?:({ko:string;en:string}|null)[]};
 export type ParcelPageBoundary = Pick<ParcelEntry,'parcelId'|'sentAt'>;
 export type ParcelListing={serverTime:number;playerVersion:number;nextCursor:string|null;entries:ParcelEntry[]};
 export function validateParcelListing(currentListingRecord:unknown,previousParcelEntry?:ParcelPageBoundary|null):ParcelListing;
@@ -11,6 +15,6 @@ export function validateParcelReceipt(currentReceiptRecord:unknown,currentParcel
 
 export function validateNamedParcelListing(currentListingRecord:unknown,previousParcelEntry?:ParcelPageBoundary|null):ParcelListing;
 export function validateParcelClaimResult(receivedClaimResult:unknown,originalClaimContext:{
-  playerId:string;generation:number;parcelId:string;expectedVersion:number;attachments?:ParcelAttachment[];
+  requestId?:string;attachmentNumbers?:number[];playerId:string;generation:number;parcelId:string;expectedVersion:number;attachments?:ParcelAttachment[];
 }):void;
 export class ParcelAlreadyClaimedError extends Error {}
