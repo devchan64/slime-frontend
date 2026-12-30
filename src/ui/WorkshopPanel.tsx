@@ -5,7 +5,7 @@ import {RefiningContractsPanel} from './RefiningContractsPanel';
 import {useEffect,useRef,useState} from 'preact/hooks';
 import type {Client} from '../client/api';
 import {loadRepairCandidates} from '../client/equipment';
-import {workshopCitizenshipNotice, hasWorkshopUnitTime, submitWorkshopCreation, workshopFacilityPath, workshopContractPath,parseWorkshopCatalog,parseWorkshopContracts,parseWorkshopQuote,type WorkshopMaterialSelection,type WorkshopBatchSlot,type WorkshopContractKind,type WorkshopContractPage,type WorkshopQuoteResponse} from '../client/workshop';
+import {workshopEmptyNotice, workshopCitizenshipNotice, hasWorkshopUnitTime, submitWorkshopCreation, workshopFacilityPath, workshopContractPath,parseWorkshopCatalog,parseWorkshopContracts,parseWorkshopQuote,type WorkshopMaterialSelection,type WorkshopBatchSlot,type WorkshopContractKind,type WorkshopContractPage,type WorkshopQuoteResponse} from '../client/workshop';
 import {noticeText,type Notice} from '../client/notice';
 import {useTranslation} from '../i18n';
 import './workshop.css';
@@ -156,6 +156,8 @@ export function WorkshopPanel({gameSessionClient,currentFacilityIdentifier,actio
   const citizenshipNotice = workshopCitizenshipNotice(gameSessionClient.state, workshopCreationUncertain);
   const currentQuoteBalanceInsufficient=currentQuoteResponse?.ownedCoins!==undefined
     &&currentQuoteResponse.ownedCoins<currentQuoteResponse.quote.costP;
+  const selectionNotice = workshopEmptyNotice(currentContractKind, currentSelectionOptions.length,
+    !!currentContractPage && !workshopRequestPending && !currentWorkshopNotice);
   return <section class="workshop-panel">
     {!embeddedPanelEnabled && <button class="secondary compact" aria-expanded={workshopPanelOpened} disabled={currentControlsDisabled}
       onClick={()=>{setWorkshopPanelOpened(!workshopPanelOpened);if(!workshopPanelOpened)void loadWorkshopContents(currentContractKind);}}>{translateWorkshopText('workshop.title')}</button>}
@@ -199,7 +201,7 @@ export function WorkshopPanel({gameSessionClient,currentFacilityIdentifier,actio
         </label>)}
         <p>{translateWorkshopText('workshop.materialTotal',{selected:currentBatchSlot.choices.reduce((currentTotalQuantity,currentBatchChoice)=>currentTotalQuantity+(currentBatchQuantities[currentBatchChoice.batchId]??0),0),required:currentBatchSlot.requiredQuantity*currentQuantityMultiplier})}</p>
       </fieldset>)}
-      {!currentSelectionOptions.length&&<p>{translateWorkshopText('workshop.noItems')}</p>}
+      {selectionNotice && <p>{translateWorkshopText(selectionNotice)}</p>}
       <button class="secondary compact" disabled={currentControlsDisabled||!currentBatchSelectionValid||!currentMaterialSelectionValid||!currentTargetIdentifier||(requiresWorkshopQuantity(currentContractKind)&&(!Number.isSafeInteger(currentRequestedQuantity)||currentRequestedQuantity<1||currentRequestedQuantity>1000))} onClick={()=>void requestWorkshopQuote()}>{translateWorkshopText('workshop.quote')}</button>
       {currentQuoteResponse&&<div class="workshop-quote">
         {currentQuoteResponse.quote.productionResult&&<p>Lv.{currentQuoteResponse.quote.productionResult.itemLevel}</p>}

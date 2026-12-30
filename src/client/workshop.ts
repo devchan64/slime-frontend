@@ -1,3 +1,4 @@
+import {WORKSHOP_CONTRACT_KIND} from './workshop-kinds.mjs';
 import {hasLocalCitizenship} from './citizenship-summary-validation.mjs';
 import {workshopFacilityPath} from './workshop-paths.mjs';
 import type {Client} from './api';
@@ -21,6 +22,12 @@ export type WorkshopBatchSlot={materialId:string;requiredQuantity:number;nameTra
 export type WorkshopMaterialInput={materialId:string;quantity:number};
 export type WorkshopMaterialSelection={source?:'inventory_material';requiredQuantity:number;defaultMaterialId:string;choices:{materialId:string;grade:'low'|'medium'|'high'|null;ownedQuantity:number;nameTranslations:{ko:string;en:string}}[]};
 export type WorkshopContractKind='craft'|'repair'|'consumable'|'material';
+// 첫 조회와 탭 전환 중에는 이전 목록의 빈 상태를 새 탭의 결과로 표시하지 않는다.
+export function workshopEmptyNotice(kind: WorkshopContractKind, optionsCount: number, loaded: boolean) {
+  if (!loaded || optionsCount > 0) return;
+  return kind === WORKSHOP_CONTRACT_KIND.repair ? 'workshop.noRepairItems' : 'workshop.noItems';
+}
+
 export type WorkshopReadKind=WorkshopContractKind;
 export type WorkshopPriceQuote={requestedBatches?:WorkshopBatchInput[];productionResult?:{itemLevel:number;performanceVersion:number};baseCostP?:number;missingMaterialValueP?:number;missingMaterialCostP?:number;quantity?:number;unitDurationSeconds?:number;unitCostP?:number;costP:number;durationSeconds:number;definitionSnapshot?:{name:string;englishName:string};instanceVersion?:number;
   before?:{currentDurability:number;maxDurability:number};after?:{currentDurability:number;maxDurability:number}};

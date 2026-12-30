@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 const currentCompiledBundle=await build({entryPoints:['src/client/workshop.ts'],bundle:true,write:false,platform:'node',format:'esm'});
-const {workshopCitizenshipNotice,hasWorkshopUnitTime,parseWorkshopQuote,parseWorkshopContracts,parseWorkshopCatalog}=await import(`data:text/javascript;base64,${Buffer.from(currentCompiledBundle.outputFiles[0].text).toString('base64')}`);
+const {workshopEmptyNotice,workshopCitizenshipNotice,hasWorkshopUnitTime,parseWorkshopQuote,parseWorkshopContracts,parseWorkshopCatalog}=await import(`data:text/javascript;base64,${Buffer.from(currentCompiledBundle.outputFiles[0].text).toString('base64')}`);
 const currentQuoteFixture={playerVersion:2,quoteToken:'a'.repeat(64),quote:{costP:23,durationSeconds:600,definitionSnapshot:{name:'철 롱소드',englishName:'Iron Longsword'}},materials:[{quantity:4,nameTranslations:{ko:'철광석',en:'Iron ore'}}]};
 const currentContractFixture={playerVersion:2,serverTime:30,nextCursor:null,entries:[{contractId:'11111111-1111-4111-8111-111111111111',kind:'craft',quote:currentQuoteFixture.quote,startedAt:1,readyAt:20,claimedAt:null,status:'READY'}]};
 test('제작·수리 견적과 계약 완료 상태를 검증한다',()=>{
@@ -330,4 +330,12 @@ test('현지 시민권 미보유·만료만 신규 계약을 막고 기존 접�
  assert.deepEqual(workshopCitizenshipNotice(unknownWorld,false),{blocked:true,message:'citizenship.unavailable'});
  assert.equal(workshopCitizenshipNotice(unknownWorld,true),undefined);
  assert.deepEqual(workshopCitizenshipNotice({...state,me:{}},false),{blocked:false,message:'citizenship.unavailable'});
+});
+
+test('공방 조회 중에는 빈 목록을 알리지 않고 수리 조건은 수리 탭에만 표시한다',()=>{
+ for(const kind of ['craft','repair','consumable','material']){
+  assert.equal(workshopEmptyNotice(kind,0,false),undefined);
+  assert.equal(workshopEmptyNotice(kind,1,true),undefined);
+  assert.equal(workshopEmptyNotice(kind,0,true),kind==='repair'?'workshop.noRepairItems':'workshop.noItems');
+ }
 });
