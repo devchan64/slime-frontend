@@ -8,8 +8,9 @@ const [{output}] = await build({
 });
 const {fitBackdrop, fitMapBackdrop} = await import('data:text/javascript;base64,' + Buffer.from(output[0].code).toString('base64'));
 
-test('흰소금벌 북쪽과 동쪽의 도시와 연결 필드에 배경색을 전달한다', () => {
+test('별우물 도시·스토리 필드와 흰소금벌 인근 지역에 배경색을 전달한다', () => {
   for (const [map, tint] of Object.entries({
+    starwell: 0xbac4de, 'starwell-terrace': 0xbac4de,
     whiteridge: 0xd4dfd5, 'whiteridge-pass': 0xd4dfd5,
     windknot: 0xb5caca, 'windknot-road': 0xb5caca,
     jaeul: 0xc9b79b, 'jaeul-road': 0xc9b79b,
