@@ -320,7 +320,7 @@ test('현지 시민권 미보유·만료만 신규 계약을 막고 기존 접�
  const valid = {cityId:'town',status:'VALID',startsAt:10,expiresAt:20};
  const state = {map:{id:'town'},serverTime:10,me:{citizenshipSummary:{records:[valid]}}};
  assert.equal(workshopCitizenshipNotice(state,false),undefined);
- const missing = {blocked:true,message:'npc.citizenshiprequired'};
+ const missing = {blocked:true,showGuild:true,message:'npc.citizenshiprequired'};
  assert.deepEqual(workshopCitizenshipNotice({...state,serverTime:20},false),missing);
  assert.deepEqual(workshopCitizenshipNotice({...state,map:{id:'other'}},false),missing);
  const empty = {...state,me:{citizenshipSummary:{records:[]}}};

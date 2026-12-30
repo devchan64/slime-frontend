@@ -13,7 +13,7 @@ export function workshopCitizenshipNotice(state: State | null | undefined, uncer
   if (!state?.me?.citizenshipSummary || !state.map?.id || !Number.isFinite(state.serverTime))
     return {blocked: state?.me?.openWorldOnly === true, message: 'citizenship.unavailable'} as const;
   if (!hasLocalCitizenship(state.me.citizenshipSummary, state.map.id, state.serverTime))
-    return {blocked: true, message: 'npc.citizenshiprequired'} as const;
+    return {blocked: true, showGuild: true, message: 'npc.citizenshiprequired'} as const;
   return undefined;
 }
 

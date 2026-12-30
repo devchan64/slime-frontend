@@ -30,7 +30,7 @@ export function BuildingFacilityNavigation({currentBuildingDefinition,gameSessio
   const [selectedServiceIdentifier,setSelectedServiceIdentifier]=useState('');
   const [visitedServiceIdentifiers,setVisitedServiceIdentifiers]=useState<string[]>([]);
   const currentFacilityIdentifier=currentBuildingDefinition.facilityId;
-  const sharedFacilityProperties={gameSessionClient,currentFacilityIdentifier:currentFacilityIdentifier!,actionsAreDisabled,embeddedPanelEnabled:true};
+  const sharedFacilityProperties={gameSessionClient,onShowGuild,currentFacilityIdentifier:currentFacilityIdentifier!,actionsAreDisabled,embeddedPanelEnabled:true};
   const currentServiceEntries:BuildingServiceEntry[]=(currentBuildingDefinition.npcs??[]).map(currentBuildingNpc=>({
     serviceIdentifier:`npc:${currentBuildingNpc.id}`,serviceLabel:translateBuildingText('npc.talk',{name:currentBuildingNpc.name}),serviceAvailable:true,
     serviceContent:<NpcDialogue onShowGuild={currentBuildingDefinition.facilityKind === GUILD_FACILITY_KIND ? undefined : onShowGuild} gameSessionClient={gameSessionClient} currentNpcIdentifier={currentBuildingNpc.id} currentNpcName={currentBuildingNpc.name}

@@ -1,5 +1,6 @@
 import {workshopSeasonTiming, workshopSeasonMessage} from './workshopSeasonTiming';
-import type {State} from '../client/types';
+import type {State,Position} from '../client/types';
+import {localGuildEntrance} from './cityFacilityServices';
 import {captureFacilitySessionContext,matchesFacilitySessionContext} from '../client/facilitySessionContext';
 import {RefiningContractsPanel} from './RefiningContractsPanel';
 import {useEffect,useRef,useState} from 'preact/hooks';
@@ -27,7 +28,7 @@ function validateWorkshopMaterialSlot(currentMaterialSlot:WorkshopMaterialSelect
     return currentMaterialSlot.choices.reduce((currentTotalValue,currentChoice)=>currentTotalValue+(currentMaterialQuantities[currentChoice.materialId]??0),0)===currentRequiredQuantity
       &&currentMaterialSlot.choices.every(currentChoice=>{const currentSelectedQuantity=currentMaterialQuantities[currentChoice.materialId]??0;return Number.isSafeInteger(currentSelectedQuantity)&&currentSelectedQuantity>=0&&currentSelectedQuantity<=currentRequiredQuantity&&(currentMaterialSlot.source!==INVENTORY_MATERIAL_SOURCE||currentSelectedQuantity<=currentChoice.ownedQuantity);});
 }
-export function WorkshopPanel({gameSessionClient,currentFacilityIdentifier,actionsAreDisabled,embeddedPanelEnabled=false}:{gameSessionClient:Client;currentFacilityIdentifier:string;actionsAreDisabled:boolean;embeddedPanelEnabled?:boolean}){
+export function WorkshopPanel({gameSessionClient,currentFacilityIdentifier,actionsAreDisabled,onShowGuild,embeddedPanelEnabled=false}:{onShowGuild?:(entrance:Position)=>void;gameSessionClient:Client;currentFacilityIdentifier:string;actionsAreDisabled:boolean;embeddedPanelEnabled?:boolean}){
   const {t:translateWorkshopText,locale:currentWorkshopLocale}=useTranslation();
   const [workshopPanelOpened,setWorkshopPanelOpened]=useState(embeddedPanelEnabled);
   const [currentWorkshopView,setCurrentWorkshopView]=useState<'request'|'contracts'>('request');
@@ -154,6 +155,8 @@ export function WorkshopPanel({gameSessionClient,currentFacilityIdentifier,actio
   const currentControlsDisabled=actionsAreDisabled||workshopRequestPending||workshopCreationUncertain;
   const seasonTiming = workshopSeasonTiming(gameSessionClient, currentQuoteResponse?.quote.durationSeconds, workshopCreationUncertain);
   const citizenshipNotice = workshopCitizenshipNotice(gameSessionClient.state, workshopCreationUncertain);
+  const guildEntrance = currentWorkshopView === WORKSHOP_PANEL_VIEW.request && citizenshipNotice?.showGuild
+    ? localGuildEntrance(gameSessionClient.state?.map.buildings) : undefined;
   const balance = currentQuoteResponse && workshopQuoteBalance(currentQuoteResponse.ownedCoins, currentQuoteResponse.quote.costP);
   const selectionNotice = workshopEmptyNotice(currentContractKind, currentSelectionOptions.length,
     !!currentContractPage && !workshopRequestPending && !currentWorkshopNotice);
@@ -166,6 +169,10 @@ export function WorkshopPanel({gameSessionClient,currentFacilityIdentifier,actio
         <button class="secondary compact" aria-pressed={currentWorkshopView===WORKSHOP_PANEL_VIEW.contracts} onClick={()=>setCurrentWorkshopView('contracts')}>{translateWorkshopText('city.workshopContracts')}</button>
       </nav>
       <p>{translateWorkshopText('workshop.citizenship')}</p>
+      {guildEntrance && onShowGuild && <button class="secondary compact" disabled={currentControlsDisabled}
+        onClick={() => onShowGuild(guildEntrance)}>
+        {translateWorkshopText('city.showFacilityEntrance', {name: translateWorkshopText('city.guild')})}
+      </button>}
       <div class="workshop-controls">{(['craft','consumable','material',REPAIR_CONTRACT_KIND] as const).map(currentKindOption=><button class="secondary compact" aria-pressed={currentContractKind===currentKindOption}
         disabled={currentControlsDisabled} onClick={()=>void loadWorkshopContents(currentKindOption)}>{translateWorkshopText(`workshop.${currentKindOption}`)}</button>)}
         <button class="secondary compact" disabled={currentControlsDisabled} onClick={()=>void loadWorkshopContents(currentContractKind)}>{translateWorkshopText('journal.refresh')}</button></div>

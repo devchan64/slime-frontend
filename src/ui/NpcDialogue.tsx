@@ -1,4 +1,4 @@
-import {GUILD_FACILITY_KIND} from './cityFacilityServices';
+import {GUILD_FACILITY_KIND,localGuildEntrance} from './cityFacilityServices';
 import {matchesPreference} from "../client/guildPreferences";
 import {questMaterialKey,questRewardKey} from './questReward';
 import {parseTimedEventPage,validateTimedEventAction,type TimedEventPage,type TimedEventEntry, RANDOM_QUEST_TYPE} from '../client/timed-event-validation.mjs';
@@ -20,9 +20,8 @@ export function citizenshipGuildGuidance(
   buildings: import('../client/types').CityBuilding[] | undefined,
   displayedDelivery?: {kind: string; column: number; row: number},
 ) {
-  const guilds = buildings?.filter(building => building.facilityKind === GUILD_FACILITY_KIND && building.facilityId);
-  if (guilds?.length !== 1) return undefined;
-  const entrance = guilds[0].entrance;
+  const entrance = localGuildEntrance(buildings);
+  if (!entrance) return undefined;
   const alreadyShown = displayedDelivery?.kind === GUILD_FACILITY_KIND && displayedDelivery.column === entrance.column &&
       displayedDelivery.row === entrance.row;
   return {entrance, showCoordinates: !alreadyShown};

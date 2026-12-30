@@ -7,6 +7,12 @@ const PARTY_FACILITY_SERVICE = {
 } as const;
 
 export const GUILD_FACILITY_KIND = 'guild';
+// 현재 지도에서 실제로 이용할 길드가 하나로 정해질 때만 입구를 안내한다.
+export function localGuildEntrance(buildings: CityBuilding[] | undefined) {
+  const guilds = buildings?.filter(building => building.facilityKind === GUILD_FACILITY_KIND && building.facilityId);
+  return guilds?.length === 1 ? guilds[0].entrance : undefined;
+}
+
 export const CITY_FACILITY_SERVICES = {
   [GUILD_FACILITY_KIND]: [
     [PARTY_FACILITY_SERVICE.formation, 'city.formation'], [PARTY_FACILITY_SERVICE.recruitment, 'city.recruitment'],
