@@ -12,7 +12,7 @@ import {type BattleOverlayMode, type FieldCommandHandler, GAME_API_PATH, ACTIVE_
 import {isStoryReturnAction, worldRecoveryKey, ENTER_WORLD_PATH, FIELD_MODE, STORY_TRAVEL_ACTION, STORY_COMMAND_PATH} from '../client/travelContract';
 import {recoveryGuide} from './recoveryGuide';
 import {rendererFailureNotice} from '../game/rendererFailure';
-import {EXPEDITION_FORMATION_ACTION, garamObjective, outsideStoryRegion, garamStep, type StoryReadingBookmark} from '../client/garamStep';
+import {EXPEDITION_FORMATION_ACTION, garamTravelLabel, garamObjective, outsideStoryRegion, garamStep, type StoryReadingBookmark} from '../client/garamStep';
 import {PLAYER_PAGE_HASH, resolveBattlePreparation, resolvePlayerScreen, resolvePlayerStateTransition, storyTransferGeneration} from './playerStateTransition';
 import {BATTLE_STEP, depotBattleName} from './depotLocation';
 import {canOpenCharacterStory} from '../client/worldSeriesContract';
@@ -415,10 +415,11 @@ export function App() {
     ? garamObjective(activeGaramStep, outsideStoryRegion(activeGaramStep,state.map.id,state.me.position), t)
     : undefined;
   const achievementsBlockedByRest = state?.me.mode === FIELD_MODE && state.me.fieldRest?.active === true;
-  const storyTravelLabel = storyObjective ?? activeGaramStep?.region?.label ?? activeGaramStep?.label
+  const travelRegionLabel = activeGaramStep && garamTravelLabel(activeGaramStep, t);
+  const storyTravelLabel = storyObjective ?? travelRegionLabel ?? activeGaramStep?.label
     ?? state?.me.storyPrologue?.objectiveLabel ?? t('journal.storyShowArrival');
-  const usingRegionLabel = storyObjective == null && !!activeGaramStep?.region?.label;
-  const arrivalLines = storyObjectiveLines(storyTravelLabel, activeGaramStep?.label || activeGaramStep?.region?.label,
+  const usingRegionLabel = storyObjective == null && !!travelRegionLabel;
+  const arrivalLines = storyObjectiveLines(storyTravelLabel, activeGaramStep?.label || travelRegionLabel,
     activeGaramStep?.op === BATTLE_STEP);
   const resumeStoryHere = state && !defeatId && canResumeStoryHere(state.me.storyPrologue, state.map.id, state.me.position);
   const selectedStoryDestination = !hasMonsterSelection(trackedMonsterId, chosenFieldTarget)
