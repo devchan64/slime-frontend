@@ -5,7 +5,6 @@ import {paintTacticalEffects as paintPreview} from '../src/game/battle/tacticalE
 const LARGE_UNIT_SIZE = 'large';
 const HUGE_UNIT_SIZE = 'huge';
 const PACKED_REVIEW_LAYOUT = 'packed';
-const CLASSIC_REVIEW_DESIGN = 'classic';
 const PREVIEW_PLAYER_ID = 'player';
 
 
@@ -54,14 +53,14 @@ export function createEffectController(scene:MainScene,state:State,onTarget:(id:
     const previous=options;
     options={...options,...patch};
     if(options.mode!==BATTLEFIELD_PREVIEW_MODE.support)options.min=Math.max(1,options.min);
-    if(options.design===CLASSIC_REVIEW_DESIGN && !previous.placing && selected && !b.units.some(u=>key(u.position)===key(selected!)) && options.mode===BATTLEFIELD_PREVIEW_MODE.area)selected=null;
     if(reset || options.layout!==previous.layout || options.size!==previous.size)arrange();
     const actor=options.actor===PREVIEW_PLAYER_ID?b.units[0]:b.units.find(u=>u.id===options.actor)??b.units[0];
     b.index=b.units.indexOf(actor);
     plan=previewPlan(b,options);
     if(reset || ['mode','actor','layout','min','max','steps','size','placing'].some(k=>k in patch))selected=null;
     if(reset || "layout" in patch || "size" in patch || "actor" in patch || "placing" in patch)scene.setState(state);
-    scene.setBattleMode(options.design===CLASSIC_REVIEW_DESIGN && !options.placing?(options.mode===BATTLEFIELD_PREVIEW_MODE.move?'MOVE':'ATTACK'):null);
+    // 검수용 전술 레이어와 게임의 기본 대상 표시가 겹치지 않게 한다.
+    scene.setBattleMode(null);
     scene.selectCell(selected);
     update();
   }
@@ -85,7 +84,7 @@ export function createEffectController(scene:MainScene,state:State,onTarget:(id:
     update();
   }
   function tick(_now:number,delta:number){
-    if(!plan || options.design===CLASSIC_REVIEW_DESIGN)return;
+    if(!plan)return;
     time+=Math.min(delta,100)*options.speed;
     if(dirty || !overlay?.anchor.scene){
       const unit=b.units.find(u=>selected && key(u.position)===key(selected));

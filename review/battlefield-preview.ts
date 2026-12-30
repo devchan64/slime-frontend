@@ -5,7 +5,7 @@ export const BATTLEFIELD_PREVIEW_MODE = {move:'move', support:'support', area:'a
 
 
 export const defaults = {
-  design:'spectral', mode:'attack', actor:'player', layout:'spread', size:'large',
+  mode:'attack', actor:'player', layout:'spread', size:'large',
   min:1, max:10, steps:5, speed:1, range:true, rings:true, marker:true, glow:true, placing:'',
 };
 export type PreviewSettings = typeof defaults;

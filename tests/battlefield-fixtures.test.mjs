@@ -63,6 +63,8 @@ test('체급 비교는 세 표적을 한 전장에 겹치지 않게 배치하고
 test('전투 이펙트 검수는 진영과 최소·최대 사거리를 구분하고 차단 칸을 우회한다',async()=>{
  const result=await build({entryPoints:['review/battlefield-preview.ts'],bundle:true,write:false,format:'esm',platform:'node'});
  const {defaults,previewPlan,freeSpace}=await import('data:text/javascript;base64,'+Buffer.from(result.outputFiles[0].text).toString('base64'));
+ assert.equal('design' in defaults,false);
+ assert.deepEqual([defaults.range,defaults.rings,defaults.marker,defaults.glow,defaults.speed],[true,true,true,true,1]);
  const b=structuredClone(currentDefaultFixtures[0].battle);
  const [player,enemy]=b.units;
  b.units.push({...player,id:'ally',position:{column:1,row:2}});
