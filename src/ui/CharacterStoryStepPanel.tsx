@@ -114,6 +114,7 @@ const INSPECTION_SUMMARIES = [
   {scene: 'CS-GARAM-SC0281', step: 'wear', target: 'wear', message: 'journal.metalEdgeFinding'},
   {scene: 'CS-GARAM-SC0281', step: 'watch', target: 'watch', message: 'journal.guardRouteFinding'},
   {scene: 'CS-GARAM-SC0281', step: 'match', target: 'match', message: 'journal.fittingSiteFinding'},
+  {scene: 'CS-GARAM-SC0283', step: 'compare', target: 'compare', message: 'journal.blankLineFinding'},
 ] as const;
 const ROAD_STEP = 'road';
 const ROAD_DESTINATIONS = new Map<string, string>([
@@ -133,6 +134,7 @@ const DESTINATION_ACTION_LABELS = [
   {scene: 'CS-GARAM-SC0269', step: 'check', message: 'journal.checkReturnMarker'},
   {scene: 'CS-GARAM-SC0270', step: 'ground', message: 'journal.handOverLocalMap'},
   {scene: 'CS-GARAM-SC0270', step: 'size', message: 'journal.planTrialLoad'},
+  {scene: 'CS-GARAM-SC0283', step: 'home', message: 'journal.enterArchiveWithOriginal'},
 ] as const;
 const ESCORT_RETURN = {scene: 'CS-GARAM-SC0251', step: 'return', origin: 'crystal-cut'} as const;
 const ARRIVAL_STEPS = new Map([
