@@ -379,6 +379,7 @@ coveredDevice: "As leaves swept past the platform, someone threw a cloth over th
 confirmLastArrival: "Ask the second lookout if the last person has arrived."
 compareTwoVoices: "Compare what each person heard and when."
 twoVoicesFinding: "One person heard their name being called. The other heard different words. Check whether they remember the same moment."
+walkWithRaon: "Match your pace with Raon."
 approachVoiceDevice: "Approach the connector on the device."
 disconnectVoiceDevice: "Release the connector on the device."
 listenForSilence: "Take one step and check whether the voice stops."

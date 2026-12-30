@@ -82,7 +82,11 @@ const VOICE_DEVICE_SCENE = 'CS-GARAM-SC0331';
 export const DISCONNECT_VOICE_DEVICE = {
   scene:VOICE_DEVICE_SCENE, step:'cut', message:'journal.disconnectVoiceDevice',
 } as const;
+export const WALK_WITH_RAON = {
+  scene:'CS-GARAM-SC0332', step:'move', message:'journal.walkWithRaon',
+} as const;
 export const GARAM_ARRIVAL_ACTIONS = [
+  WALK_WITH_RAON,
   {scene:VOICE_DEVICE_SCENE, step:'reach', message:'journal.approachVoiceDevice'},
   DISCONNECT_VOICE_DEVICE,
   TEST_SITE_APPROACH,
