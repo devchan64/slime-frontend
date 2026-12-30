@@ -423,6 +423,7 @@ valleyCartDirectionFinding: "The direction of the carts matches the memories sha
 bridgeEvacuationFinding: "The approach and evacuation routes overlap at the old bridge. People below disappear from view when they enter the bridge’s shadow."
 prepareMapHandover: "Prepare to hand over the map with the rendezvous coordinator"
 expeditionHandoverFinding: "The approach and return routes overlap in places. Find where they can split. Tessa will meet those returning at the agreed spot."
+surveyExpeditionValley: "Check the routes into and out of the valley from the departure point"
 bridgeTrafficFinding: "The end of the bridge is hidden from view in the shade below. The party and the evacuees would meet head-on if they used the same route."
 cliffPassageFinding: "A recess beside the bridge matches the height in the drawing. It may have been a passage."
 lowerExitTracksFinding: "The tracks show where the cart turned, but its route beyond the lower exit is unclear."
