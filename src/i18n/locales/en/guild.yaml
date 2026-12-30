@@ -7,6 +7,7 @@ option: '{name} · Available {count} · {price} P each'
 quantity: 'Quantity (up to {max})'
 quote: Review payment
 total: 'Sell {count} · Receive {price} P'
+closeQuote: Close quote
 confirm: Confirm sale
 retry: Check result and retry
 uncertain: The result is unconfirmed. Check this transaction first and retry only if it has not been recorded.

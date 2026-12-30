@@ -36,6 +36,7 @@ export function GuildTradePanel({gameSessionClient,currentFacilityIdentifier,act
   const [guildSaleUncertain,setGuildSaleUncertain]=useState(false);
   const activeGuildReference=useRef(false);
   const pendingGuildReference=useRef(false);
+  const quoteButton = useRef<HTMLButtonElement>(null);
   const originalSaleReference = useRef<GuildSaleRequest|null>(null);
   const confirmedSaleRefresh = useRef<ConfirmedSaleRefresh|null>(null);
   const originalSessionReference=useRef(captureFacilitySessionContext(gameSessionClient));
@@ -212,10 +213,18 @@ export function GuildTradePanel({gameSessionClient,currentFacilityIdentifier,act
         </label>}
         {currentSelectedMaterial&&<label>{translateGuildText('guild.quantity',{max:currentMaximumQuantity})}<input type="number" min={1} max={currentMaximumQuantity} step={1}
           value={currentSaleQuantity} disabled={currentControlsDisabled} onInput={currentInputEvent=>{setCurrentSaleQuantity(Number(currentInputEvent.currentTarget.value));clearSaleQuote();}}/></label>}
-        <button class="secondary compact" disabled={currentControlsDisabled||!currentSelectedMaterial||!Number.isSafeInteger(currentSaleQuantity)||currentSaleQuantity<1||currentSaleQuantity>currentMaximumQuantity}
+        <button ref={quoteButton} class="secondary compact" disabled={currentControlsDisabled||!currentSelectedMaterial||!Number.isSafeInteger(currentSaleQuantity)||currentSaleQuantity<1||currentSaleQuantity>currentMaximumQuantity}
           onClick={()=>void requestGuildQuote()}>{translateGuildText('guild.quote')}</button>
       </>}
-      {currentSaleQuote&&<div class="guild-sale-quote"><strong>{translateGuildText('guild.total',{count:currentSaleQuote.quantity,price:currentSaleQuote.totalPriceP})}</strong>
+      {currentSaleQuote&&<div class="guild-sale-quote">
+        <strong role="status">
+          {currentSelectedMaterial?.materialId === currentSaleQuote.materialId &&
+            <span>{currentSelectedMaterial.nameTranslations[currentGuildLocale]}</span>}
+          {translateGuildText('guild.total',{count:currentSaleQuote.quantity,price:currentSaleQuote.totalPriceP})}</strong>
+        {!guildSaleUncertain && <button class="secondary compact" disabled={guildRequestPending} onClick={()=>{
+          clearSaleQuote();
+          quoteButton.current?.focus();
+        }}>{translateGuildText('guild.closeQuote')}</button>}
         <button class="compact" disabled={actionsAreDisabled||guildRequestPending} onClick={()=>void confirmGuildSale()}>{translateGuildText(guildSaleUncertain?'guild.retry':'guild.confirm')}</button></div>}
       {guildSaleUncertain&&<p role="status">{translateGuildText('guild.uncertain')}</p>}
       {guildRequestPending&&<p role="status">{translateGuildText('guild.pending')}</p>}

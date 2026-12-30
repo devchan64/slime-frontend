@@ -122,7 +122,13 @@ test('판매 영수증이 확인되면 이전 재료를 숨기고 새로고침�
     await finishPendingRequests();
     findTradeSelection(renderTradePanel()).props.onChange({currentTarget:{value:'herb'}});
     await clickTradeButton('guild.quote');
+    assert.match(JSON.stringify(renderTradePanel()), /약초|Herb/);
+    await clickTradeButton('guild.closeQuote');
+    assert.ok(!findPanelButton(renderTradePanel(),'guild.confirm'));
+    assert.equal(currentRequestPaths.includes(materialSalesPath),false);
+    await clickTradeButton('guild.quote');
     await clickTradeButton('guild.confirm');
+    assert.ok(!findPanelButton(renderTradePanel(),'guild.closeQuote'));
     await clickTradeButton('guild.retry');
     assert.equal(findTradeSelection(renderTradePanel()), undefined);
     await clickTradeButton('journal.refresh');
