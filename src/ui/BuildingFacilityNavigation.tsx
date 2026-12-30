@@ -1,3 +1,4 @@
+import {GAME_API_PATH} from '../client/gameContract';
 import {hasLocalCitizenship} from '../client/citizenship-summary-validation.mjs';
 import {canOpenFacilityService, CITY_FACILITY_SERVICES} from './cityFacilityServices';
 import type {ComponentChildren} from 'preact';
@@ -34,11 +35,32 @@ export function BuildingFacilityNavigation({currentBuildingDefinition,gameSessio
     serviceContent:<NpcDialogue gameSessionClient={gameSessionClient} currentNpcIdentifier={currentBuildingNpc.id} currentNpcName={currentBuildingNpc.name}
       actionsAreDisabled={actionsAreDisabled} currentPlayerVersion={currentPlayerVersion} embeddedPanelEnabled/>,
   }));
+  const [reportPending,setReportPending] = useState(false);
+  const [reportFailed,setReportFailed] = useState(false);
   const guild = gameSessionClient.state?.me.worldGuild;
   if (currentBuildingDefinition.facilityKind === GUILD_FACILITY && guild) {
+    const state = gameSessionClient.state;
+    const citizen = state && hasLocalCitizenship(state.me.citizenshipSummary, state.map.id, state.serverTime);
+    async function report(speciesId:string) {
+      if (!currentFacilityIdentifier || reportPending) return;
+      setReportPending(true);
+      setReportFailed(false);
+      try {
+        await gameSessionClient.command(GAME_API_PATH.researchReport,{facilityId:currentFacilityIdentifier,speciesId});
+      } catch {
+        setReportFailed(true);
+      } finally {
+        setReportPending(false);
+      }
+    }
     currentServiceEntries.push({
       serviceIdentifier:GUILD_ACTIVITY, serviceLabel:translateBuildingText('guild.activity'),
-      serviceAvailable:true, serviceContent:<WorldGuild guild={guild} locale={locale} t={translateBuildingText}/>,
+      serviceAvailable:true, serviceContent:<>
+        <WorldGuild guild={guild} locale={locale} t={translateBuildingText} report={report}
+          disabled={actionsAreDisabled || !facilityInteractionAvailable || !citizen || reportPending}/>
+        {!citizen && <p>{translateBuildingText('npc.citizenshiprequired')}</p>}
+        {reportFailed && <p role="alert">{translateBuildingText('guild.reportFailed')}</p>}
+      </>,
     });
   }
   if (offersFirstLesson(gameSessionClient,currentFacilityIdentifier)) {

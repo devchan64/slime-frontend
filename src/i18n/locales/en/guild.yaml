@@ -51,3 +51,26 @@ seasonQuest: Seasonal guild quest
 rawBatch: "Material batch to sell"
 rawAuto: "Automatic · Skip protected and reserved stock"
 rawOption: "Batch {index} · {source} · {count} of {total} available"
+notebook: Monster field notes
+researchHelp: Inspect tracks in detail or scout successfully to observe a species. Recording a normal or intact sample from your own battle rewards does not consume it.
+observation: Observation
+engagement: Engagement
+kill: Defeat
+sample: Sample
+undamaged: Intact sample recorded
+received: "Materials received · {items}"
+foundAt: "Found in · {map}"
+harden: Hardening
+elastic: Elasticity
+absorb: Absorption
+traitSeen: Trait observed
+effectSeen: Effect witnessed
+researchComplete: Research complete
+researchReport: Research report
+submitResearch: First report · +1 merit
+reported: "Reported · {date}"
+reportFailed: Check your location and research report status.
+observedActions: "Observed actions · {actions}"
+seenAttack: Basic attack
+seenSkill: Skill use
+seenMove: Movement

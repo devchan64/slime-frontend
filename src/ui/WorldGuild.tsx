@@ -6,15 +6,50 @@ const ranks = {0:'guild.rankRegistered',10:'guild.apprentice',30:'guild.regular'
   70:'guild.skilled',150:'guild.veteran'} as const;
 const activities:Record<string,string> = {
   weeklySurvey:'guild.weeklySurvey',
+  researchReport:'guild.researchReport',
   guildQuest:'guild.standardQuest',
   seasonGuildQuest:'guild.seasonQuest',
 };
 
-type Props = {guild:NonNullable<State['me']['worldGuild']>; locale:Locale; t:typeof t};
+const evidenceLabels:Record<string,string> = {
+  observation:'guild.observation', engagement:'guild.engagement', kill:'guild.kill', sample:'guild.sample',
+};
+const actionLabels:Record<string,string> = {
+  ATTACK:'guild.seenAttack', SKILL:'guild.seenSkill', MOVE:'guild.seenMove',
+};
+const mutationLabels:Record<string,string> = {
+  harden:'guild.harden', elastic:'guild.elastic', absorb:'guild.absorb',
+};
+type Props = {report?:(species:string)=>void; disabled?:boolean; guild:NonNullable<State['me']['worldGuild']>; locale:Locale; t:typeof t};
 
-export function WorldGuild({guild,locale,t}:Props) {
+export function researchNotebook({guild,locale,t,report,disabled}:Props) {
+  return <details>
+    <summary>{t('guild.notebook')} · {guild.research?.length ?? 0}</summary>
+    <p>{t('guild.researchHelp')}</p>
+    {guild.research?.map(entry=><section key={entry.speciesId}>
+      <h4>{entry.nameTranslations?.[locale] ?? entry.speciesId} · {entry.confirmed.length}/{entry.required.length}</h4>
+      {entry.mapId && <p>{t('guild.foundAt',{map:entry.mapNames?.[locale] ?? entry.mapId})}</p>}
+      <ul>{entry.required.map(key=><li key={key}>
+        {entry.confirmed.includes(key) ? '✓' : '○'} {t(evidenceLabels[key])}
+      </li>)}</ul>
+      {!!entry.observedActions?.length && <p>{t('guild.observedActions',{
+        actions:entry.observedActions.map(action=>t(actionLabels[action])).join(', '),
+      })}</p>}
+      {entry.undamaged && <p>{t('guild.undamaged')}</p>}
+      {!!entry.materials.length && <p>{t('guild.received',{items:entry.materials.map(id=>entry.materialNames?.[id]?.[locale] ?? id).join(', ')})}</p>}
+      {entry.mutations.map(key=><p key={key}>{t(mutationLabels[key])} · {t(entry.effects.includes(key)
+        ? 'guild.effectSeen' : 'guild.traitSeen')}</p>)}
+      {entry.reportedAt !== null ? <p>{t('guild.reported',{date:dateInSeoul(entry.reportedAt,locale)})}</p>
+        : entry.complete && <strong>{t('guild.researchComplete')} {report &&
+          <button disabled={disabled} onClick={()=>report(entry.speciesId)}>{t('guild.submitResearch')}</button>}</strong>}
+    </section>)}
+  </details>;
+}
+
+export function WorldGuild({guild,locale,t,report,disabled}:Props) {
   return <section>
     <h3>{t('guild.progress',{rank:t(ranks[guild.rankAt]),points:guild.points})}</h3>
+    {researchNotebook({guild,locale,t,report,disabled})}
     {guild.nextAt !== null && <p>{t('guild.toNext',{points:guild.nextAt-guild.points})}</p>}
     {guild.weekEndsAt !== null && guild.remainingDays !== null && <>
       <h4>{t('guild.weeklySurvey')}</h4>

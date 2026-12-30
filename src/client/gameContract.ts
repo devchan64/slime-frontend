@@ -12,6 +12,7 @@ export const GAME_API_PATH = {
   equipmentPreview: '/v1/world/equipment-preview',
   inheritance: "/v1/world/inheritance",
   track: '/v1/world/tracks',
+  researchReport: '/v1/world/research-reports',
   scout: '/v1/game/skills/scout',
   joinSpectator: '/v1/game/spectating/join',
   communityLogin: '/v1/auth/community/login',

@@ -241,7 +241,13 @@ export type State = {
     worldInheritance?: {sourceSeasonId:string;preparedAt:number};
     nearbyTracks?: Array<{trackId:string; position:Position; traceKind:"slime"|"grass"|"footprint";
       fixed:boolean; expiresAt:number; freshUntil:number; clearUntil:number; quickCost:number; preciseCost:number;surveyLenses?:Array<{instanceId:string;slotNumber:number}>}>;
-    worldGuild?: {points:number;rankAt:0|10|30|70|150;nextAt:number|null;
+    worldGuild?: {research?:Array<{
+      speciesId:string; nameTranslations:Record<'ko'|'en',string>|null; mapId:string|null;
+      required:string[]; confirmed:string[]; complete:boolean; reportedAt:number|null;
+      undamaged:boolean; materials:string[]; mutations:string[]; effects:string[];
+      mapNames?:Record<'ko'|'en',string>|null; materialNames?:Record<string,Record<'ko'|'en',string>>;
+      observedActions?:string[];
+    }>;points:number;rankAt:0|10|30|70|150;nextAt:number|null;
       surveyDays:string[];remainingDays:number|null;weekEndsAt:number|null;
       awards:Array<{activity:string;points:number;earnedAt:number;sourceId:string}>};
     worldSeason?: {

@@ -1,4 +1,5 @@
 import {GateChannels} from './GateChannels';
+import {researchNotebook} from './WorldGuild';
 import {WorldTracks} from './WorldTracks';
 import {useRef} from 'preact/hooks';
 import { FieldDockIcon } from './FieldDockIcon';
@@ -362,6 +363,7 @@ export function FieldPanel({ state, selected, disabled, now, select, command, se
   const currentWaypointBuildings = state.map.buildings?.filter(currentCityBuilding => currentCityBuilding.facilityKind !== RESIDENTIAL_FACILITY_KIND) ?? [];
   const reservation = state.reservation;
   return <section class="card field-panel">
+    {state.me.openWorldOnly && !reservation && state.me.worldGuild && researchNotebook({guild:state.me.worldGuild,locale,t})}
     {state.me.openWorldOnly && !reservation && <WorldTracks key={state.me.id} state={state} now={now} disabled={disabled} command={command}/> }
     {reservation ? <div class="field-reservation" aria-label={t('field.preparation')}>
       <h3>{t('field.preparation')}</h3><p role="status">{t('field.readyProgress',{ready:reservation.ready.length,total:reservation.members.length,seconds:Math.max(0,Math.ceil(reservation.deadline-now))})}</p>
