@@ -2,7 +2,7 @@ import type {Locale, t} from '../i18n';
 import {dateInSeoul} from './WorldSeasonNotice';
 
 const CANDIDATE = 'candidate';
-export type Preview = {settlementPending:true} | {
+export type Preview = {settlementPending:true;choiceSuspended?:boolean} | {
   settlementPending:false;frozenAt:number|null;
   maxWeightG:number;maxItems:number;selectedWeightG:number;excessWeightG:number;excessItems:number;
   usageUnderReview:boolean;choiceExpired?:boolean;choiceEndsAt?:number;recovery?:boolean;
@@ -19,7 +19,7 @@ type Props = {
 };
 
 export function EquipmentComparison({preview,selected,locked,compare,locale,t,confirming}:Props) {
-  if (preview.settlementPending) return <p role="status">{t('player.carryPending')}</p>;
+  if (preview.settlementPending) return <p role="status">{t(preview.choiceSuspended?'player.carrySuspended':'player.carryPending')}</p>;
   return <>
     <p>{preview.frozenAt == null ? t('player.carryEstimate')
       : t('player.carryFrozen',{time:dateInSeoul(preview.frozenAt,locale)})}</p>

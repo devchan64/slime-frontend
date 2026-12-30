@@ -154,6 +154,9 @@ test('장비 승계 정산 대기와 사용 기록 보류를 빈 후보로 표�
   const render = preview => text(EquipmentComparison({preview,selected:[],locale:'ko',t}));
   const pending = render({settlementPending:true});
   assert.match(pending,/정산 중/);
+  const suspended = render({settlementPending:true,choiceSuspended:true});
+  assert.match(suspended,/장애.*복구 후.*7일/);
+  assert.doesNotMatch(suspended,/정산 중|없습니다/);
   assert.doesNotMatch(pending,/없습니다/);
   const saved = {frozenAt:1798988300,settlementPending:false,candidates:[],maxWeightG:3000,maxItems:3,
     selectedWeightG:0,excessWeightG:0,excessItems:0};
