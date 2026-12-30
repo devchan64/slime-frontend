@@ -159,9 +159,9 @@ test('재료 설명 검색은 묶음 전체에 적용하고 분류를 전환하�
     description:i===11?'바느질용':'목재',nameTranslations:{ko:'재료'+i}}));
   inspectBag({items:[],bag:{items,knownWeightG:60,capacityG:30000}},render=>{
     const search=()=>render().find(node=>node.type==='input');
-    assert.ok(render().some(node=>node.props.children==='app.bagSupplyTotal{"stacks":12,"quantity":"12"}'));
+    assert.ok(render().some(node=>node.props.children==='app.bagSupplyTotal{"stacks":12,"quantity":"12"} · 60g'));
     search().props.onInput({currentTarget:{value:'바느질'}});
-    assert.ok(render().some(node=>node.props.children==='app.bagMatchedTotal{"stacks":1,"quantity":"1"}'));
+    assert.ok(render().some(node=>node.props.children==='app.bagMatchedTotal{"stacks":1,"quantity":"1"} · 5g'));
     assert.equal(render().filter(node=>node.type==='li').length,1);
     search().props.onInput({currentTarget:{value:'없는물건'}});
     assert.ok(render().some(node=>node.props.children==='app.bagNoMatch'));
@@ -180,5 +180,13 @@ test('무게가 같은 재료는 합산 수량으로 총 무게를 표시하고 
     assert.ok(render().some(node=>node.props.children==='app.bagSupplyTotal{"stacks":3,"quantity":"5"}'));
     const weights=render().map(node=>node.props.children).filter(text=>typeof text==='string'&&/^app[.](stack|item)Weight/.test(text));
     assert.deepEqual(weights.sort(),['app.itemWeight','app.stackWeight{"weight":"500","total":"1,000"}']);
+  });
+});
+
+test('재료가 여러 묶음이면 수량을 반영해 분류 전체 무게를 표시한다',()=>{
+  const material={kind:'material',nameTranslations:{ko:'재료'},description:'재료'};
+  const items=[{...material,id:'a',quantity:11,weightG:100},{...material,id:'b',quantity:2,weightG:50}];
+  inspectBag({items:[],bag:{items,knownWeightG:2220,capacityG:30000}},render=>{
+    assert.ok(render().some(node=>node.props.children==='app.bagSupplyTotal{"stacks":2,"quantity":"13"} · 1,200g'));
   });
 });

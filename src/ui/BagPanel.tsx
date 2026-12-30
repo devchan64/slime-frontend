@@ -129,6 +129,16 @@ export function BagPanel({me, gameSessionClient, actionsAreDisabled = true, subm
   const currentSupplyEntries = activeSupplies.filter(({item}) =>
     !query || item.nameTranslations[currentLocaleCode].toLocaleLowerCase(currentLocaleCode).includes(query)
     || inventoryDescription(item,currentLocaleCode).toLocaleLowerCase(currentLocaleCode).includes(query));
+  const supplyQuantity = currentSupplyEntries.reduce((sum, entry) => sum + entry.quantity, 0);
+  // 검색된 모든 페이지의 무게가 확정된 경우에만 합계를 표시한다.
+  const supplyWeight = currentSupplyEntries.reduce<number | null>((sum, {item, quantity}) =>
+    sum === null || item.weightG == null ? null : sum + item.weightG * quantity, 0);
+  const supplyCount = translateBagText(query ? 'app.bagMatchedTotal' : 'app.bagSupplyTotal', {
+    stacks: currentSupplyEntries.length,
+    quantity: supplyQuantity.toLocaleString(currentLocaleCode),
+  });
+  const supplySummary = supplyWeight === null ? supplyCount
+    : supplyCount + ' · ' + supplyWeight.toLocaleString(currentLocaleCode, {style:'unit', unit:'gram'});
   const emptyBag = !supplies.length && !equipment.length && !hasMoreEquipment
     && me.citizenshipSummary?.records.length === 0 && currentInventoryPage?.travelerPermitSummary?.records.length === 0;
   const weight = currentBagSummary?.knownWeightG ?? 0;
@@ -175,10 +185,7 @@ export function BagPanel({me, gameSessionClient, actionsAreDisabled = true, subm
       {showingSupplies && !!query && !!activeSupplies.length && !currentSupplyEntries.length &&
         <p class="bag-empty" role="status">{translateBagText('app.bagNoMatch')}</p>}
       {showingSupplies && !!currentSupplyEntries.length && <>
-      <p class="bag-supply-total" role="status">{translateBagText(query ? 'app.bagMatchedTotal' : 'app.bagSupplyTotal', {
-        stacks: currentSupplyEntries.length,
-        quantity: currentSupplyEntries.reduce((sum, entry) => sum + entry.quantity, 0).toLocaleString(currentLocaleCode),
-      })}</p>
+      <p class="bag-supply-total" role="status">{supplySummary}</p>
       {currentSuppliesPageCount>1&&<nav class="record-page-navigation" aria-label={translateBagText('app.bagSuppliesPagination')}>
         <button class="secondary" disabled={currentRequestPending||displayedSuppliesPageIndex===0} onClick={()=>setCurrentSuppliesPage(displayedSuppliesPageIndex-1)}>{translateBagText('app.bagPreviousPage')}</button>
         <span role="status">{translateBagText('app.bagPageNumber',{page:displayedSuppliesPageIndex+1,total:currentSuppliesPageCount})}</span>
