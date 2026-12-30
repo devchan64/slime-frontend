@@ -1255,6 +1255,14 @@ test('두 조사 결과를 원장 순서로 비교한 뒤 서버가 허용한 �
   assert.match(JSON.stringify(bothStairs),/journal.blockedLowerSteps/);
   assert.match(JSON.stringify(bothStairs),/별도 관찰문/);
   assert.doesNotMatch(JSON.stringify(bothStairs),/journal.upperLanding/);
+  const gates={sceneId:'CS-GARAM-SC0320',stepId:'highGate',finishLabel:'확인 완료',
+    targets:[{id:'highGate',label:'높은 입구'},{id:'lowGate',label:'낮은 입구'}]};
+  const lowFirst=renderInspectionPage({...gates,findings:{lowGate:'낮은 입구 · 확인 완료'}});
+  assert.match(JSON.stringify(lowFirst),/journal.lowGateView/);
+  assert.doesNotMatch(JSON.stringify(lowFirst),/journal.highGateView/);
+  const bothGates=renderInspectionPage({...gates,action:'FINISH_INSPECTION',findings:{lowGate:'낮은 입구',highGate:'높은 입구'}});
+  assert.match(JSON.stringify(bothGates),/journal.highGateView/);
+  assert.match(JSON.stringify(bothGates),/journal.lowGateView/);
   const glint={sceneId:'CS-GARAM-SC0315',stepId:'rock',finishLabel:'확인 완료',
     targets:[{id:'rock',label:'암반'},{id:'ridge',label:'능선'},{id:'gap',label:'골짜기 틈'},{id:'light',label:'반사광'}]};
   const glintFirst=renderInspectionPage({...glint,findings:{light:'반사광 · 확인 완료',gap:'골짜기 틈'}});

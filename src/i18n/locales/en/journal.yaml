@@ -366,6 +366,8 @@ sunlightReports: "One resident saw it when morning sunlight first touched the ro
 blockedLowerSteps: "Stacked cargo blocks the lower steps."
 upperLanding: "A level observation point is visible above the stairs."
 lookoutReferenceRock: "The reference rock is visible from here too. You can observe in the same direction as before."
+highGateView: "You can see far ahead, but the guard can see you too."
+lowGateView: "The passage is narrow. Check that the cargo fits. You cannot see how many others are behind the enemy at the entrance."
 glintRock: "Use the edge of the outcrop as a reference point."
 glintRidge: "You found where the ridge dips."
 glintGap: "There is a clear view between the valley and the dip in the ridge."
