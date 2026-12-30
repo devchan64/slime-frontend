@@ -5,7 +5,7 @@ import {build} from 'esbuild';
 const {outputFiles}=await build({entryPoints:['@slime/engine/battle/battleActorRenderer'],bundle:true,write:false,platform:'node',format:'esm'});
 const {selectBattleActorSheet,renderBattleActorFrame,renderBattleActor,renderBattleSceneFrame,renderBattleHitEffect,calculateBattleActorBounds,calculateBattleComposition,placeBattleActors}=await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
 const {outputFiles:scaleBundle}=await build({entryPoints:['src/game/battle/battleSpriteScale.ts'],bundle:true,write:false,platform:'node',format:'esm'});
-const {calculateBattleActorSheetScale}=await import(`data:text/javascript;base64,${Buffer.from(scaleBundle[0].text).toString('base64')}`);
+const {battleNameScale,calculateBattleActorSheetScale}=await import(`data:text/javascript;base64,${Buffer.from(scaleBundle[0].text).toString('base64')}`);
 const {outputFiles:timelineBundle}=await build({entryPoints:['src/game/battle/actionTimeline.ts'],bundle:true,write:false,platform:'node',format:'esm'});
 const {calculateBattleApproach}=await import(`data:text/javascript;base64,${Buffer.from(timelineBundle[0].text).toString('base64')}`);
 
@@ -144,4 +144,12 @@ test('준비 시트의 수동 전면선과 반전된 자동 경계를 기준으�
  assert.equal(layout.approachDistance,134);
  actors[0].frontDistance=0;
  assert.deepEqual(calculateBattleComposition({...options,actors:[...actors].reverse()}).positions,[462,288]);
+});
+
+test('전투 연출에서 확대율과 구도 축소가 겹쳐도 이름은 14px 이상이며 큰 이름은 유지한다',()=>{
+  for (const zoom of [0.5, 1, 2]) {
+    const fontSize = 10 / zoom;
+    assert.equal(battleNameScale(0.8, fontSize, zoom) * fontSize * zoom, 14);
+    assert.equal(battleNameScale(1, 18 / zoom, zoom), 1);
+  }
 });

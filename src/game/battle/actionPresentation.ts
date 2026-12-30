@@ -10,7 +10,7 @@ import {battleActionSheets,planActionSheets} from './actionSheets';
 import {updateMonsterActionFrame,MONSTER_ATTACK_ASSETS,MONSTER_HURT_ASSETS,MONSTER_READY_ASSETS} from '../animation/monsterAttack';
 import {battleMonsterKind} from '../animation/monsterBattleAssets';
 import {calculateMonsterReadyScale,resolveActorDisplayHeight} from '../animation/actorScale';
-import {calculateBattleActorSheetScale} from './battleSpriteScale';
+import {battleNameScale,calculateBattleActorSheetScale} from './battleSpriteScale';
 import {humanAttackHeight,HUMAN_HURT_ASSET} from '../animation/humanSlash';
 import {HUMAN_READY_ASSET,HUMAN_READY_BODY_HEIGHT} from '../animation/humanReady';
 import {guardDuration,guardFrame,renderBattleActor,renderBattleActorFrame,renderBattleSceneFrame,placeBattleActors,createBattleActorLabel} from '@slime/engine/battle/battleActorRenderer';
@@ -159,6 +159,11 @@ export class BattleActionPresentation {
       for(const [index,actor] of currentActorObjects.entries()){
         actor.basePositionX=currentActorLayout.actors[index].x;
         actor.displayHeight=currentActorLayout.actors[index].height;
+        const label = actor.actorNameLabel;
+        if (label) {
+          const fontSize = Number.parseFloat(String(label.style.fontSize));
+          label.setScale(battleNameScale(label.scaleX, fontSize, currentMainCamera.zoom));
+        }
       }
       const {hitMarkers:currentHitMarkers,hitTimes:currentHitTimes,attackStart,clipDuration:currentClipDuration,
         totalDuration:currentTotalDuration,effectDuration:currentEffectDuration,hurtDuration:currentTargetHurtDuration}

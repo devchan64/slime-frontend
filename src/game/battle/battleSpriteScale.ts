@@ -6,6 +6,13 @@ import {battleMonsterKind} from '../animation/monsterProfiles';
 import {ACTOR_APPEARANCE_ID} from '../../client/actorContract';
 import {ACTOR_CLIP_ACTION} from '../animation/clipContract';
 
+const MIN_BATTLE_NAME_PX = 14;
+
+/** 전투 구도가 배우를 축소해도 이름은 화면에서 읽을 수 있는 크기로 유지한다. */
+export function battleNameScale(layoutScale:number, fontSize:number, cameraZoom:number):number {
+  return Math.max(layoutScale, MIN_BATTLE_NAME_PX / (fontSize * cameraZoom));
+}
+
 // v1 각 8프레임에서 알파 128 초과 픽셀 수의 중앙값. 자세에 따라 배율이 흔들리지 않도록
 // 동작별로 한 번만 면적비를 길이비로 환산한다. 발 앵커와 프레임별 자세는 그대로 둔다.
 const BEAST_SHEET_VERSION = 'v1';
