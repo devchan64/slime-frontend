@@ -1,3 +1,4 @@
+import {DEFAULT_TERRAIN_RELIEF, TERRAIN_EDGE_PROFILES} from '@slime/engine/surface';
 import {gameSurfacePolicy} from '../packages/field-renderer/surface-policy.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
@@ -28,4 +29,16 @@ test('회전된 경사 지형도 유한한 메시와 기저 벽면을 만든다'
   assert.ok(currentCellFaces.every(currentFaceRecord=>currentFaceRecord.points.every(currentPointValue=>Number.isFinite(currentPointValue.x)&&Number.isFinite(currentPointValue.y))));
  }
  assert.ok(buildSurfaceCliffs({column:2,row:3},currentRoadSurface,FIELD_RENDER_METRICS).length>0);
+});
+test('도시·야외·전장과 신규 맵은 엔진의 단차·모서리·그림자·재질 설정을 공유한다',()=>{
+ const sharedRelief=currentRoadSurface.terrainRelief;
+ for(const map of [{id:'iseulon'},{id:'root-trail'},{id:'root-trail-field-1'},{}]){
+  assert.equal(gameSurfacePolicy(map).terrainRelief,sharedRelief);
+ }
+ for(const [parameter,expected] of Object.entries(DEFAULT_TERRAIN_RELIEF)){
+  assert.equal(sharedRelief[parameter],expected,parameter);
+ }
+ assert.equal(sharedRelief.edgeMaterials.moss,TERRAIN_EDGE_PROFILES.grass);
+ assert.equal(sharedRelief.edgeMaterials.paving,TERRAIN_EDGE_PROFILES.stone);
+ assert.equal(sharedRelief.defaultEdge,TERRAIN_EDGE_PROFILES.earth);
 });
