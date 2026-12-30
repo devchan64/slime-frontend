@@ -210,6 +210,7 @@ closeGuardCenter: Close
 guardNextStep: 'Entry documents are checked at the city gate.'
 guardRoute: '{count} tiles to the city gate · Entry documents are checked on arrival.'
 
+resting: "Resting"
 restFull: "Resting · HP full"
 restSync: "Checking HP recovery…"
 approachEstimate: "{count} tiles · {cost}"

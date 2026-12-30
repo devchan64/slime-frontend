@@ -31,6 +31,7 @@ export function FieldMapHelp({ currentFieldState, walking }: { currentFieldState
     if (currentFieldState.me.mode === PLAYER_GAME_MODE.reserved) return translateHelpMessage('app.reserved');
     if (walking?.stopping) return translateHelpMessage('field.stopRequested');
     if (walking) return translateHelpMessage('field.walked', { completed: walking.completed, total: walking.total });
+    if (currentFieldState.me.fieldRest?.active) return translateHelpMessage('field.resting');
     return translateHelpMessage('app.exploring');
   }
   return <section class="card field-help-card" aria-label={translateHelpMessage('app.fieldHelp')}>

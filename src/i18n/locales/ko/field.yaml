@@ -210,6 +210,7 @@ closeGuardCenter: 닫기
 guardNextStep: '도시 입구에서 입장 서류를 확인합니다.'
 guardRoute: '도시 입구까지 {count}칸 · 도착하면 입장 서류를 확인합니다.'
 
+resting: "휴식 중"
 restFull: "휴식 중 · HP 회복 완료"
 restSync: "HP 회복 결과 확인 중…"
 approachEstimate: "경로 {count}칸 · {cost}"

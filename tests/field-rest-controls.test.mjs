@@ -1,13 +1,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { build } from 'esbuild';
-const { outputFiles: restControlOutputs } = await build({stdin:{contents:"export * from './src/ui/FieldRestControls'; export * from './src/ui/FieldPoints';",resolveDir:process.cwd()},bundle:true,write:false,format:'esm',platform:'node',jsx:'automatic',jsxImportSource:'preact',plugins:[{
+const { outputFiles: restControlOutputs } = await build({stdin:{contents:"export * from './src/ui/FieldRestControls'; export * from './src/ui/FieldPoints'; export {FieldMapHelp} from './src/ui/FieldMapHelp';",resolveDir:process.cwd()},bundle:true,write:false,format:'esm',platform:'node',jsx:'automatic',jsxImportSource:'preact',plugins:[{
  name:'rest-control-translations', setup(pluginBuildContext) {
+  pluginBuildContext.onResolve({filter:/^\.\/FieldPanel$/}, () => ({path:'panel',namespace:'rest-panel-test'}));
+  pluginBuildContext.onLoad({filter:/.*/,namespace:'rest-panel-test'}, () => ({contents:'export const FieldLocationHelp=()=>null;',loader:'js'}));
   pluginBuildContext.onResolve({filter:/^\.\.\/i18n$/}, () => ({path:'translations',namespace:'rest-control-test'}));
   pluginBuildContext.onLoad({filter:/.*/,namespace:'rest-control-test'}, () => ({contents:'export const useTranslation=()=>({t:(messageKey,values)=>values ? messageKey+JSON.stringify(values) : messageKey});',loader:'js'}));
  },
 }]});
-const { FieldRestControls, FieldPoints } = await import(`data:text/javascript;base64,${Buffer.from(restControlOutputs[0].text).toString('base64')}`);
+const { FieldRestControls, FieldPoints, FieldMapHelp } = await import(`data:text/javascript;base64,${Buffer.from(restControlOutputs[0].text).toString('base64')}`);
 function createRestControls(currentPlayerState, actionsAreDisabled=false) {
  const submittedCommandPaths = [];
  const currentRestSwitch = FieldRestControls({currentPlayerState,actionsAreDisabled,submitRestCommand: commandPathValue => submittedCommandPaths.push(commandPathValue)});
@@ -126,4 +128,17 @@ test('서버 연결 중단 동안 이전 휴식과 마을 회복 예고를 숨�
     assert.equal(hasProgress(false), false);
     assert.equal(hasProgress(true), true);
   }
+});
+
+test('필드 위치는 수동 휴식과 자동 회복을 구분하고 이동 상태를 우선한다', () => {
+ const positionLabel = (fieldRest, walking=null) => {
+  const currentFieldState = {me:{...initialRestState, fieldRest, position:{column:15,row:15}}};
+  const help = FieldMapHelp({currentFieldState, walking});
+  return help.props.children.at(-1).props.children;
+ };
+ assert.match(positionLabel({active:true}), /field\.resting/);
+ assert.match(positionLabel({active:false,automatic:true}), /app\.exploring/);
+ assert.match(positionLabel(undefined), /app\.exploring/);
+ assert.match(positionLabel({active:true},{completed:1,total:2}), /field\.walked/);
+ assert.match(positionLabel({active:true},{stopping:true}), /field\.stopRequested/);
 });
