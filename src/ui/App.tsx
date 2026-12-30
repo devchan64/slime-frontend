@@ -1239,7 +1239,7 @@ export function App() {
           </section>
         </main>
       ) : !inWorld ? (
-        <StartMenu openCommunity={()=>setCommunityOpen(true)} resumePlayerSelection={returningPlayerGeneration.current === state.generation} client={client} me={state.me} disabled={disabled} settings={<>
+        <StartMenu serverNow={(clock + serverOffset.current) / 1000} openCommunity={()=>setCommunityOpen(true)} resumePlayerSelection={returningPlayerGeneration.current === state.generation} client={client} me={state.me} disabled={disabled} settings={<>
           <MapMusicSettingsControl currentMusicController={currentMusicController}/>
           <BattleActionSettings/>
         </>}>

@@ -1,3 +1,5 @@
+import type {State} from '../client/types';
+import {WorldSeasonNotice} from './WorldSeasonNotice';
 import {EquipmentPreview} from './EquipmentPreview';
 import {SeasonPoints} from './SeasonPoints';
 import {ApiError} from '../client/response';
@@ -17,8 +19,8 @@ const WORLD_LABELS = {
 
 type Choice = {seasonId:string; number?:number;worldSeries?:{transitionPending?:boolean;equipmentPending?:boolean;worldStartingPoints?:{cp:number;sp:number};qualified:boolean;unlocked:boolean;progress?:{number:number}}; name:string|null; selected:boolean; created:boolean; worldStory:boolean; worldBound:boolean; dedicated?:boolean; [STORY_CHARACTER_TARGET_KEY]?:string};
 
-export function StoryCharacterSelection({client,disabled,onWorld}:{client:Client;disabled:boolean;onWorld?:()=>void}) {
-  const {t}=useTranslation();
+export function StoryCharacterSelection({client,disabled,onWorld,serverNow}:{client:Client;serverNow?:number;disabled:boolean;onWorld?:()=>void}) {
+  const {t,locale}=useTranslation();
   const [choices,setChoices]=useState<Choice[]>([]);
   const [busy,setBusy]=useState(false);
   const [failed,setFailed]=useState(false);
@@ -28,8 +30,12 @@ export function StoryCharacterSelection({client,disabled,onWorld}:{client:Client
   const [nickname,setNickname]=useState('');
   const [creating,setCreating]=useState<Choice>();
   const [creation,setCreation]=useState<{seasonActive:boolean;equipmentReady:boolean}|null>(null);
-  const creationNotice = !creation ? undefined : !creation.seasonActive ? 'player.worldCreationClosed'
-    : !creation.equipmentReady ? 'player.worldEquipmentPending' : undefined;
+  const [rosterWorldSeason,setRosterWorldSeason]=useState<State['me']['worldSeason']>();
+  const outsideSeasonWindow = rosterWorldSeason && serverNow !== undefined &&
+    (serverNow < rosterWorldSeason.startsAt || serverNow >= rosterWorldSeason.endsAt);
+  const creationNotice = outsideSeasonWindow || creation?.seasonActive === false
+    ? 'player.worldCreationClosed'
+    : creation?.equipmentReady === false ? 'player.worldEquipmentPending' : undefined;
   const bound=choices.find(choice=>choice.dedicated && choice.worldBound);
   const available=choices.filter(choice=>!choice.dedicated && choice.worldSeries?.qualified);
   useEffect(()=>{if(onWorld) void select();},[]);
@@ -38,6 +44,7 @@ export function StoryCharacterSelection({client,disabled,onWorld}:{client:Client
     if (roster.playerId!==client.state?.me.id || roster.generation!==client.state?.generation ||
         !Array.isArray(roster.characters)) throw new Error();
     const registeredCharacterChoices:Choice[] = roster.characters;
+    setRosterWorldSeason(roster.worldSeason ?? undefined);
     setCreation(roster.worldCreation ?? null);
     setCreating(undefined);
     setNickname('');
@@ -139,6 +146,8 @@ export function StoryCharacterSelection({client,disabled,onWorld}:{client:Client
     }
   }
   return <section aria-busy={busy}>
+    {onWorld && rosterWorldSeason && serverNow !== undefined &&
+      <WorldSeasonNotice season={rosterWorldSeason} now={serverNow} locale={locale} t={t}/>}
     <SeasonPoints key={JSON.stringify([client.state?.generation,client.state?.me.id,client.state?.me.worldSeason?.startsAt])} client={client} disabled={disabled||busy}/>
     {client.state?.me.openWorldOnly && <EquipmentPreview key={JSON.stringify([client.state.generation,client.state.me.id,client.state.me.worldSeason?.startsAt])} client={client} disabled={disabled||busy}/>}
     <button disabled={disabled || busy} onClick={()=>select()}>{t('player.storyChoose')}</button>

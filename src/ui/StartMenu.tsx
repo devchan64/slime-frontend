@@ -33,6 +33,7 @@ function StoryPortrait({story}: {story: keyof typeof PORTRAITS}) {
 }
 
 type Props = {
+  serverNow: number;
   openCommunity: () => void;
   resumePlayerSelection?: boolean;
   client: Client;
@@ -48,7 +49,7 @@ function isGaram(me: State['me']) {
     (me.achievementSeasonId === undefined || me.achievementSeasonId === INITIAL_STORY_SEASON);
 }
 
-export function StartMenu({client, me, disabled, settings, children, resumePlayerSelection, openCommunity}: Props) {
+export function StartMenu({client, serverNow, me, disabled, settings, children, resumePlayerSelection, openCommunity}: Props) {
   const {t} = useTranslation();
   const [page, setPage] = useState<typeof PAGE[keyof typeof PAGE]>(resumePlayerSelection ? PAGE.player : PAGE.home);
   const [switching, setSwitching] = useState(false);
@@ -112,7 +113,7 @@ export function StartMenu({client, me, disabled, settings, children, resumePlaye
       <h1>{t('app.startWorld')}</h1>
       {me.worldSeries?.serviceStatus===WORLD_SERVICE_STATUS.preparing && <p>{t('player.seriesPreparing')}</p>}
       {me.worldSeries?.qualified && !me.openWorldOnly && <p>{t('player.seriesQualified')}</p>}
-      <StoryCharacterSelection client={client} disabled={disabled} onWorld={()=>setPage(PAGE.player)}/>
+      <StoryCharacterSelection serverNow={serverNow} client={client} disabled={disabled} onWorld={()=>setPage(PAGE.player)}/>
       <button class="secondary" onClick={()=>setPage(PAGE.home)}>{t('app.back')}</button>
     </section>
   </main>;

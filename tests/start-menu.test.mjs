@@ -34,7 +34,7 @@ function setup(me = {}, client = {}, resumePlayerSelection = false, openCommunit
   };
   return () => {
     cursor = 0;
-    return StartMenu({me, client, resumePlayerSelection, openCommunity, disabled: false, settings: 'controls', children: 'player'});
+    return StartMenu({me, client, serverNow:client.state?.serverTime, resumePlayerSelection, openCommunity, disabled: false, settings: 'controls', children: 'player'});
   };
 }
 
@@ -557,4 +557,31 @@ test('승계 미리보기는 무게와 개수를 따로 검사하고 조회만�
     assert.equal(buttons(render()).some(button=>button.children==='player.carryChoose'),valid&&!grams&&!items);
     assert.equal(JSON.stringify(render()).includes('player.carryRetry'),!valid);
   }
+});
+
+test('월드 명단은 생성 전에 시즌 일정을 표시하고 마감 정각에 열린 생성 양식을 닫는다', async () => {
+  const worldSeries = {qualified:true,unlocked:true,serviceStatus:'OPEN'};
+  const me = {id:'owner',worldSeries};
+  const worldSeason = {startsAt:100,endsAt:100+112*86400,policyVersion:1,startYear:2026,annualNumber:2};
+  const client = {state:{me,generation:1,serverTime:worldSeason.endsAt-1},request:async()=>({
+    playerId:me.id,generation:1,worldSeason,worldCreation:{seasonActive:true,equipmentReady:true},
+    characters:[{seasonId:'initial',name:'sample',worldSeries}],
+  })};
+  const render = setup(me,client);
+  buttons(render())[1].onClick();
+  const selection = () => {
+    const node = render().props.children.props.children.find(item=>item?.props?.onWorld);
+    return node.type(node.props);
+  };
+  await buttons(selection())[0].onClick();
+  const notice = () => selection().props.children.find(item=>item?.props?.season);
+  assert.deepEqual(notice().props.season,worldSeason);
+  assert.equal(notice().props.now,worldSeason.endsAt-1);
+  buttons(selection())[1].onClick();
+  assert.match(JSON.stringify(selection()),/player.worldCreate/);
+  client.state.serverTime=worldSeason.endsAt;
+  assert.equal(notice().props.now,worldSeason.endsAt);
+  assert.equal(buttons(selection())[1].disabled,true);
+  assert.match(JSON.stringify(selection()),/player.worldCreationClosed/);
+  assert.doesNotMatch(JSON.stringify(selection()),/player.worldCreate"/);
 });
