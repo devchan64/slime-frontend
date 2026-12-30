@@ -134,3 +134,11 @@ goalCities: City visits
 goalSurveys: Field surveys
 goalVictories: Direct battle victories
 goalGuild: Earn 30 guild merit
+carryPreview: Preview equipment carryover
+carryEstimate: Compare equipment you own and used in battle. Selections are temporary and eligibility may change at season close.
+carryRetry: Reopen the preview to check your equipment.
+carryReview: Equipment or usage records under review
+carryEmpty: No confirmed equipment used in battle.
+carryDurability: "Durability {current}/{max}"
+carryBattle: "Battle completed · {time}"
+carryOver: "Over limit · {count} items, {grams} g"
