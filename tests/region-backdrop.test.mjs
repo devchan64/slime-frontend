@@ -13,6 +13,7 @@ test('흰소금벌 북쪽과 동쪽의 도시와 연결 필드에 배경색을 �
     whiteridge: 0xd4dfd5, 'whiteridge-pass': 0xd4dfd5,
     windknot: 0xb5caca, 'windknot-road': 0xb5caca,
     jaeul: 0xc9b79b, 'jaeul-road': 0xc9b79b,
+    'jaeul-sluice': 0x839ca7,
   })) {
     const image = {
       width: 1280, height: 960, x: 0, y: 0, displayWidth: 1280, displayHeight: 960,

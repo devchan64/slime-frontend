@@ -6,6 +6,8 @@ export const DEPOT_ROOM_KIND = Object.freeze({passage: 'passage', corridor: 'cor
 
 // 전장 후보가 바뀌어도 조우 지역의 풍경은 유지한다. 전용 이미지가 생기면 먼저 사용한다.
 const SHARED_LANDSCAPES = new Map([
+  ['jaeul-road', 'wind-hills'],
+  ['jaeul-sluice', 'crystal-cut'],
   ['basket-road', 'mill-ridge'],
   ['first-hearth', 'cinder-path'],
   ['moonstone-flat', 'dry-creek'],

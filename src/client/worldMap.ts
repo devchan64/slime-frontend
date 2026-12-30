@@ -11,6 +11,7 @@ const SHARED_THUMBNAILS = new Map<string, string>([
   ['whiteridge-pass', 'wind-hills'], ['whiteridge', 'stonewarm'],
   ['windknot-road', 'windrow-road'], ['windknot', 'reedhaven'],
   ['jaeul-road', 'broken-quarry'], ['jaeul', 'stonewarm'],
+  ['jaeul-sluice', 'crystal-cut'],
 ]);
 
 function matchesWorldThumbnail(id: string, thumbnailId: unknown): boolean {

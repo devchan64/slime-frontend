@@ -16,6 +16,7 @@ const THEMES: Record<string, number> = {
   whiteridge: 0xd4dfd5, "whiteridge-pass": 0xd4dfd5,
   windknot: 0xb5caca, "windknot-road": 0xb5caca,
   jaeul: 0xc9b79b, "jaeul-road": 0xc9b79b,
+  "jaeul-sluice": 0x839ca7,
   "ash-edge": 0xa99d97, "cinder-path": 0xa99d97,
   "boar-ridge": 0xe0cba1, "dawn-overlook": 0xe0cba1,
   "old-boundary-gate": 0xc9b79b, "broken-quarry": 0xc9b79b, "crystal-cut": 0xc9b79b, "dry-creek": 0xc9b79b,
