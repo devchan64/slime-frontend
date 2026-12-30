@@ -212,6 +212,9 @@ test('의뢰 기록에서 돌아오면 재료 검색과 페이지를 복원하�
   inspectBag(page,render=>{
     render().find(node=>node.type==='input').props.onInput({currentTarget:{value:'재료'}});
     render().find(node=>node.props.children==='app.bagNextPage').props.onClick();
+    render().find(node=>node.key==='materials').props.onClick();
+    assert.equal(render().find(node=>node.type==='input').props.value,'재료');
+    assert.equal(render().filter(node=>node.type==='li').length,2);
     render().find(node=>node.props.children==='journal.title').props.onClick();
   },{},view=>{saved=view;});
   assert.deepEqual(saved,{search:'재료',page:1});

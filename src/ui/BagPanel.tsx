@@ -169,7 +169,12 @@ export function BagPanel({initialMaterialView, me, gameSessionClient, actionsAre
       {currentBagSummary.unknownWeightQuantity > 0 && <p>{translateBagText('app.bagUnknownWeight',{count:currentBagSummary.unknownWeightQuantity})}</p>}
       <div class="bag-tabs" role="group" aria-label={translateBagText('app.bagCategory')}>
         {BAG_TABS.map(tab => <button class="secondary" key={tab.id} aria-pressed={currentBagCategory===tab.id}
-          onClick={() => {setSelectedCategory(tab.id); setSearch(''); setCurrentSuppliesPage(0);}}>
+          onClick={() => {
+            if (tab.id === currentBagCategory) return;
+            setSelectedCategory(tab.id);
+            setSearch('');
+            setCurrentSuppliesPage(0);
+          }}>
           <BagItemIcon itemId={tab.icon} kind={tab.kind}/>
           <span>{translateBagText(tab.label)}</span>
           <small>{tab.id === BAG_ITEM_CATEGORY.equipment && hasMoreEquipment
