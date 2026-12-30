@@ -44,11 +44,10 @@ import {isFieldRoadTerrain} from '@slime/engine/field/road-materials';
 import {resolveMapRenderOptions,updateFieldActorOcclusion,drawFieldSceneryObject,resolveFieldSceneryPlacement,resolveFieldSceneryDepth,resolveFieldSurfaceDepth} from '../../../packages/field-renderer/field-renderer.mjs';
 import {resolveGuardDisplayPlacement,projectGuardDisplayCenter} from '@slime/engine/field/guard-placement';
 import {drawTownMaterialEdges} from '../../../packages/field-renderer/field-renderer.mjs';
-import {gardenTexture} from '../terrain/gardenTexture';
-import {drawWallBend} from '../terrain/courtyardWall';
-import {wallReturn,courtyardWall,drawCityDetails,gardenBed,waterSurface} from '../terrain/cityDetails';
+import {drawGardenTile,drawCourtyardBend} from '../terrain/cityDecorations';
+import {drawCityDetails,waterSurface} from '../terrain/cityDetails';
 import {fieldTransition} from '../terrain/fieldTransitions';
-import {TERRAIN_SOURCE_PREFIX,resolveFieldTerrainFrame,resolveCityTileTextures,resolveFieldTileTextures} from '../terrain/fieldTileRendering';
+import {TERRAIN_SOURCE_PREFIX,resolveCityTileTextures,resolveFieldTileTextures} from '../terrain/fieldTileRendering';
 import {isHealthDepleted} from '../../client/health-state.mjs';
 import {bindMapGestureCancellation} from '@slime/engine/camera/mapGestureCancellation';
 import {updateMapPointerGesture,type MapPointerGesture} from '@slime/engine/camera/mapPointerGesture';
@@ -2197,13 +2196,13 @@ export class MainScene extends Phaser.Scene {
           }
         }
       }
-      if(flatTown && gardenBed(s.map,cell,kind)){
-        const soil=TERRAIN_SOURCE_PREFIX+resolveFieldTerrainFrame(FIELD_TERRAIN_KIND.furrows,s.map.id);
-        const planted=gardenTexture(this,soil,cell,this.rotation);
-        remember(this.add.image(p.x,p.y,planted)
-          .setDisplaySize(this.currentTileDimensions.width,this.currentTileDimensions.height)
-          .setDepth(resolveCityGroundDepth(depth,s.map)+TERRAIN_DEPTH.surface));
-        return objects;
+      if(flatTown){
+        const garden=drawGardenTile(this,s.map,cell,kind,p,this.currentTileDimensions,this.rotation,
+          resolveCityGroundDepth(depth,s.map)+TERRAIN_DEPTH.surface);
+        if(garden){
+          remember(garden);
+          return objects;
+        }
       }
       const blend=waterMap && isWaterTerrainKind(kind) && fieldTransition(this,waterMap,cell,this.rotation,
         (_,material)=>TERRAIN_SOURCE_PREFIX+material);
@@ -2267,12 +2266,13 @@ export class MainScene extends Phaser.Scene {
       const currentObjectPlacement=resolveFieldSceneryPlacement(currentObjectRecord,this.project(currentObjectRecord.position),{tileWidth:this.currentTileDimensions.width,tileHeight:this.currentTileDimensions.height,rotation:this.rotation});
       const managedTowerVisual=currentObjectRecord.kind===WARD_TOWER_KIND ? resolveManagedTower(currentSceneState.map.id) : undefined;
       const currentVisualRecord=managedTowerVisual ? {...currentObjectRecord,...managedTowerVisual.properties} : currentObjectRecord;
-      const bend=!currentSceneState.battle && currentObjectRecord.kind!==WARD_TOWER_KIND && currentObjectRecord.textureKey===courtyardWall
-        ? wallReturn(currentSceneState.map,currentObjectRecord.position,currentSceneryRecords) : 0;
       const depth=resolveFieldSceneryDepth(currentObjectRecord,currentSceneryDepthSurface,options);
-      const sprite=bend
-        ? drawWallBend(this,bend,this.rotation,this.project(currentObjectRecord.position),this.currentTileDimensions).setDepth(depth)
-        : drawFieldSceneryObject(this,currentVisualRecord,currentObjectPlacement.screen,depth,managedTowerVisual?.key ?? GAME_TOWER_TEXTURE,options);
+      const bend=!currentSceneState.battle && currentObjectRecord.kind!==WARD_TOWER_KIND
+        ? drawCourtyardBend(this,currentSceneState.map,currentObjectRecord,currentSceneryRecords,
+            this.project(currentObjectRecord.position),this.currentTileDimensions,this.rotation,depth)
+        : undefined;
+      const sprite=bend ?? drawFieldSceneryObject(this,currentVisualRecord,currentObjectPlacement.screen,
+        depth,managedTowerVisual?.key ?? GAME_TOWER_TEXTURE,options);
       if(currentObjectRecord.kind!==WARD_TOWER_KIND){
         this.sceneryGroups.push({sprites:Array.isArray(sprite)?sprite:[sprite],objects:this.children.list.slice(first)});
       }

@@ -37,3 +37,4 @@ export function collectMapTextureSources():Record<string,string>{
 }
 
 export {BACKDROP_KEY, MAP_BACKGROUND_COLOR, createBackdrop, fitMapBackdrop} from '../../src/game/terrain/backdrop';
+export {drawGardenTile, drawCourtyardBend} from '../../src/game/terrain/cityDecorations';
