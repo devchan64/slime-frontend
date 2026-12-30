@@ -329,6 +329,10 @@ export function FieldSelection({ stopButton, exitButton, exitDetails, chosenTarg
       })}
       {selectedCityBuilding && <div class="field-target"><div class="field-target-summary">
         <FacilitySummary building={selectedCityBuilding}/>
+        {!atBuildingEntrance && !!currentEntranceRoute?.length && <small>{t('field.approachEstimate', {
+          count: currentEntranceRoute.length,
+          cost: formatCompactMovementEstimate(state.map, currentEntranceRoute),
+        })}</small>}
         <small>{atBuildingEntrance ? t('city.arrived') : !currentEntranceRoute?.length ? t('field.noRoute') : t(hasFacilityServices(selectedCityBuilding) ? 'city.entranceHelp' : 'city.noServices')}</small></div>
         <button class="secondary compact" onClick={()=>select(null)}>{t('field.clear')}</button>
         {!atBuildingEntrance && <button disabled={disabled || !field || !canStartFieldRoute(currentEntranceRoute)}

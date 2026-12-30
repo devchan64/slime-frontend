@@ -649,3 +649,17 @@ test('주변 출구는 현재 칸부터 가까운 순으로 보여 주고 동거
   assert.equal(picked.id,'gate3');
   assert.equal(state.map.connections[0].id,'gate0');
 });
+
+test('마을 건물은 우회한 출입구 경로와 무료 이동을 표시하고 도착하면 경로를 숨긴다',()=>{
+  const state = createSelectionFixture();
+  const entrance = {column:2,row:0};
+  state.map.safeTown = true;
+  state.map.blocked = [{column:1,row:0}];
+  state.map.buildings = [{id:'guild',facilityKind:'guild',facilityId:'guild',
+    origin:{column:2,row:2},width:1,height:1,entrance}];
+  const render = () => JSON.stringify(FieldSelection({state,selected:entrance,disabled:false,walking:null}));
+  assert.match(render(), /경로 4칸 · 소모 0 FP/);
+  state.me.position = entrance;
+  assert.match(render(), /출입구에 도착했습니다/);
+  assert.doesNotMatch(render(), /경로 4칸/);
+});
