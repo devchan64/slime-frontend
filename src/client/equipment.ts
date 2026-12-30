@@ -128,7 +128,7 @@ export async function refreshEquipmentSnapshot(
 export async function loadRepairCandidates(
   gameSessionClient: Pick<Client, 'request'>, workshopSessionMatches: () => boolean, expectedPlayerVersion: number,
 ) {
-  const availableRepairCandidates: Array<{id: string; nameTranslations: EquipmentInstanceEntry['nameTranslations']}> = [];
+  const availableRepairCandidates: Array<{id: string; nameTranslations: EquipmentInstanceEntry['nameTranslations']; repairItem: EquipmentInstanceEntry}> = [];
   const visitedInventoryCursors = new Set<string>();
   const observedInstanceIdentifiers = new Set<string>();
   let currentInventoryCursor: string | null = null;
@@ -142,7 +142,7 @@ export async function loadRepairCandidates(
       const {instanceId, nameTranslations} = currentEquipmentItem;
       if (observedInstanceIdentifiers.has(instanceId)) throw new LocalizedError(EQUIPMENT_INVENTORY_CHANGED);
       observedInstanceIdentifiers.add(instanceId);
-      if (isRepairCandidate(currentEquipmentItem)) availableRepairCandidates.push({id: instanceId, nameTranslations});
+      if (isRepairCandidate(currentEquipmentItem)) availableRepairCandidates.push({id: instanceId, nameTranslations, repairItem: currentEquipmentItem});
     }
     currentInventoryCursor = receivedInventoryPage.nextCursor;
     if (currentInventoryCursor && visitedInventoryCursors.has(currentInventoryCursor)) throw new LocalizedError(EQUIPMENT_INVENTORY_CHANGED);

@@ -5,7 +5,7 @@ import {captureFacilitySessionContext,matchesFacilitySessionContext} from '../cl
 import {RefiningContractsPanel} from './RefiningContractsPanel';
 import {useEffect,useRef,useState} from 'preact/hooks';
 import type {Client} from '../client/api';
-import {loadRepairCandidates} from '../client/equipment';
+import {formatEquipmentItemName, loadRepairCandidates, type EquipmentInstanceEntry} from '../client/equipment';
 import {workshopQuantityAdjustments, workshopDurabilityChange, workshopQuoteBalance, workshopEmptyNotice, workshopCitizenshipNotice, hasWorkshopUnitTime, submitWorkshopCreation, workshopFacilityPath, workshopContractPath,parseWorkshopCatalog,parseWorkshopContracts,parseWorkshopQuote,type WorkshopMaterialSelection,type WorkshopBatchSlot,type WorkshopContractKind,type WorkshopContractPage,type WorkshopQuoteResponse} from '../client/workshop';
 import {noticeText,type Notice} from '../client/notice';
 import {useTranslation} from '../i18n';
@@ -22,7 +22,7 @@ const WORKSHOP_REFRESH_MAXIMUM_MS=2147483647;
 
 const REPAIR_CONTRACT_KIND = WORKSHOP_CONTRACT_KIND.repair;
 
-type WorkshopSelectionOption={id:string;batchSlots?:WorkshopBatchSlot[];materialSelection?:WorkshopMaterialSelection;materialSlots?:(WorkshopMaterialSelection & {slotId:string})[];nameTranslations:{ko:string;en:string}};
+type WorkshopSelectionOption={id:string;repairItem?:EquipmentInstanceEntry;batchSlots?:WorkshopBatchSlot[];materialSelection?:WorkshopMaterialSelection;materialSlots?:(WorkshopMaterialSelection & {slotId:string})[];nameTranslations:{ko:string;en:string}};
 function validateWorkshopMaterialSlot(currentMaterialSlot:WorkshopMaterialSelection,currentMaterialQuantities:Record<string,number>,currentQuantityMultiplier:number){
     const currentRequiredQuantity=currentMaterialSlot.requiredQuantity*currentQuantityMultiplier;
     return currentMaterialSlot.choices.reduce((currentTotalValue,currentChoice)=>currentTotalValue+(currentMaterialQuantities[currentChoice.materialId]??0),0)===currentRequiredQuantity
@@ -190,7 +190,12 @@ export function WorkshopPanel({gameSessionClient,currentFacilityIdentifier,actio
         setCurrentTargetIdentifier(currentSelectionEvent.currentTarget.value);setCurrentBatchQuantities({});
         const currentSelectedOption=currentSelectionOptions.find(currentSelectionOption=>currentSelectionOption.id===currentSelectionEvent.currentTarget.value);
         setCurrentMaterialQuantities(Object.fromEntries((currentSelectedOption?.materialSlots??(currentSelectedOption?.materialSelection?[currentSelectedOption.materialSelection]:[])).map(currentSlot=>[currentSlot.defaultMaterialId,currentSlot.requiredQuantity*(requiresWorkshopQuantity(currentContractKind)?currentRequestedQuantity:1)])));setCurrentQuoteResponse(null);quotedRequestReference.current=null;}}>
-        <option value="">{translateWorkshopText('workshop.choose')}</option>{currentSelectionOptions.map(currentSelectionOption=><option value={currentSelectionOption.id}>{currentSelectionOption.nameTranslations[currentWorkshopLocale]}</option>)}
+        <option value="">{translateWorkshopText('workshop.choose')}</option>
+        {currentSelectionOptions.map(({id, nameTranslations, repairItem}) => <option key={id} value={id}>
+          {repairItem
+            ? `${formatEquipmentItemName(repairItem, currentWorkshopLocale)} · ${translateWorkshopText('equipment.durability')} ${repairItem.currentDurability}/${repairItem.maxDurability}`
+            : nameTranslations[currentWorkshopLocale]}
+        </option>)}
       </select></label>
       {requiresWorkshopQuantity(currentContractKind)&&<label>{translateWorkshopText('workshop.quantity')}<input type="number" min="1" max="1000" step="1" value={currentRequestedQuantity} disabled={currentControlsDisabled}
         onInput={currentQuantityEvent=>{setCurrentRequestedQuantity(Number(currentQuantityEvent.currentTarget.value));setCurrentQuoteResponse(null);quotedRequestReference.current=null;}}/></label>}

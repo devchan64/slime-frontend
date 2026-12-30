@@ -140,7 +140,13 @@ test('공방 수리 목록은 같은 버전의 서로 다른 개체만 모으고
       if(currentPageCase==='version')return {...secondInventoryPage,playerVersion:3};
       return secondInventoryPage;
     }},()=>currentSessionMatches,2);
-    if(currentPageCase==='valid')assert.deepEqual((await currentRepairRequest).map(currentRepairItem=>currentRepairItem.id),[firstInventoryPage.nextCursor]);
+    if (currentPageCase === 'valid') {
+      const candidates = await currentRepairRequest;
+      assert.deepEqual(candidates.map(item => item.id), [firstInventoryPage.nextCursor]);
+      assert.equal(candidates[0].repairItem.instanceId, candidates[0].id);
+      assert.equal(candidates[0].repairItem.currentDurability, 50);
+      assert.equal(candidates[0].repairItem.maxDurability, firstInventoryPage.items[0].maxDurability);
+    }
     else if(currentPageCase==='moved')assert.deepEqual(await currentRepairRequest,[]);
     else await assert.rejects(currentRepairRequest,/inventoryChanged/);
     assert.deepEqual(currentRequestPaths,currentPageCase==='moved'?['/v1/game/equipment']:
