@@ -1,6 +1,17 @@
+const CAMERA_CONTROLS = '.map-camera-controls';
+
+// 버튼 줄바꿈으로 지도 폭이 계속 줄지 않도록 한 줄만 확보한다.
+function cameraRowHeight(card: HTMLElement) {
+  const controls = card.querySelector<HTMLElement>(CAMERA_CONTROLS);
+  if (!controls?.firstElementChild) return 0;
+  const style = getComputedStyle(controls);
+  return controls.firstElementChild.getBoundingClientRect().height +
+    parseFloat(style.paddingTop) + parseFloat(style.paddingBottom) + parseFloat(style.borderTopWidth);
+}
+
 // 지도 카드의 위아래 테두리 2px과 상태바 앞의 여백 8px을 남긴다.
-export function battleMapMaxWidth(top: number, bottom: number) {
-  const canvasHeight = Math.max(0, bottom - top - 8 - 2);
+export function battleMapMaxWidth(top: number, bottom: number, controlsHeight = 0) {
+  const canvasHeight = Math.max(0, bottom - top - 8 - 2 - controlsHeight);
   return Math.floor(canvasHeight * 4 / 3) + 2;
 }
 
@@ -17,7 +28,7 @@ export function observeBattleMapLayout(canvas: HTMLElement) {
     // 결정타와 결과 카드 사이에는 패널이 사라져 상태바 위치가 움직일 수 있다.
     // 상태바 이동으로 전장이 축소되지 않도록 화면 높이에서 상태바 높이만 뺀다.
     const bottom = window.innerHeight - footer.getBoundingClientRect().height;
-    const width = battleMapMaxWidth(top, bottom) + 'px';
+    const width = battleMapMaxWidth(top, bottom, cameraRowHeight(card)) + 'px';
     if (card.style.maxWidth !== width) card.style.maxWidth = width;
   };
   const observer = new ResizeObserver(measure);

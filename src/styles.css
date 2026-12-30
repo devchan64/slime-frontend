@@ -905,6 +905,21 @@ body.battle-preview-shell .preview-hud { display: contents; }
 .field-preview-canvas canvas,
 .world-shell .world > :is(.field-map-card, .battle-map-card) .canvas-wrap canvas { position: absolute; inset: 0; }
 .world-shell > .result { flex: none; margin-block: 4px; overflow-wrap: anywhere; }
+/* 전장 하단의 유닛과 이동 칸을 가리지 않도록 조작부를 캔버스 아래에 배치한다. */
+.world-shell .world.is-battle > .battle-map-card {
+  display: flex;
+  flex-direction: column;
+}
+.world-shell .world.is-battle > .battle-map-card > .map-camera-controls {
+  position: static;
+  order: 1;
+  align-items: center;
+  padding: 5px;
+  border-top: 1px solid var(--border);
+}
+.world-shell .world.is-battle > .battle-map-card > .canvas-wrap {
+  flex: none;
+}
 .world-shell .world.is-battle .map-camera-controls button {
   min-width: var(--touch-size);
   min-height: var(--touch-size);

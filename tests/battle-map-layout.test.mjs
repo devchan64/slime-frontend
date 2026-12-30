@@ -59,6 +59,7 @@ test('배너 줄바꿈·해제와 창 크기 변경에 반응하고 전투 종�
   };
   const world = {scrollTop:0, closest: () => shell};
   const card = {
+    querySelector: () => null,
     style:{removeProperty() { delete this.maxWidth; }},
     getBoundingClientRect: () => ({top:top-window.scrollY-world.scrollTop}),
     closest: () => world,
@@ -95,4 +96,14 @@ test('배너 줄바꿈·해제와 창 크기 변경에 반응하고 전투 종�
   assert.equal(card.style.maxWidth,undefined);
   assert.equal(watched.size + listeners.size,0);
   assert.equal(observeBattleMapLayout({closest: () => null}),undefined);
+});
+
+test('전장과 하단 조작부가 겹치지 않도록 4:3 지도 아래에 한 줄을 확보한다',()=>{
+  for (const [top,bottom] of [[175,920],[241,857],[173,365]]) {
+    const controls = 55;
+    const width = battleMapMaxWidth(top,bottom,controls);
+    const mapHeight = (width-2)*3/4;
+    assert.ok(mapHeight>0);
+    assert.ok(top+mapHeight+2+controls<=bottom-8);
+  }
 });
