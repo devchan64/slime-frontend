@@ -1,3 +1,4 @@
+import {journalReceiverName} from './journalReceiver';
 import {JournalEntranceButton, type EntrancePreview} from './JournalEntranceButton';
 import {detailedJournalPath} from '../client/player-record-paths.mjs';
 import {questMaterialKey,questRewardKey} from './questReward';
@@ -76,7 +77,7 @@ export function MainEventJournal({playerStateVersion,gameSessionClient,actionsAr
     {currentJournalPage && renderJournalRecords(orderMainJournalEntries(currentJournalPage.entries),translateJournalText('journal.pastRecords'),currentJournalEntry=><li key={currentJournalEntry.eventId}>
       <strong>{currentJournalEntry.title}</strong>
       <p>{translateJournalText(currentJournalEntry.status===QUEST_STATUS.completed?'journal.completed':'journal.accepted')}</p>
-      <p>{translateJournalText('journal.receiver',{name:currentJournalEntry.receiver.name})}</p>
+      <p>{translateJournalText('journal.receiver',{name:journalReceiverName(gameSessionClient.state?.me,currentJournalEntry.receiver)})}</p>
       {currentJournalEntry.status===QUEST_STATUS.accepted && <JournalEntranceButton map={gameSessionClient.state?.map}
         receiver={currentJournalEntry.receiver} disabled={actionsAreDisabled||journalRequestPending} preview={previewEntrance}/>}
       {currentJournalEntry.status===QUEST_STATUS.accepted&&onShowDestinationCity&&<button class="secondary compact" disabled={actionsAreDisabled} onClick={()=>onShowDestinationCity(currentJournalEntry.receiver.cityId)}>{translateJournalText('journal.showDestination')}</button>}
