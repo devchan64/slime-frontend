@@ -32,3 +32,57 @@ test('서로 어긋난 두 담이 모두 존재할 때만 마감돌을 그린다
     assert.equal(details.wallReturn(pass,cell(23,row),walls.slice(1)),0);
   }
 });
+
+const gardenBundle=await build({entryPoints:['src/game/terrain/gardenTexture.ts'],bundle:true,write:false,platform:'node',format:'esm'});
+const {gardenTexture}=await import('data:text/javascript;base64,'+Buffer.from(gardenBundle.outputFiles[0].text).toString('base64'));
+
+test('물매듭 16칸의 흙과 새싹 96포기를 한 지면에 합성하고 네 시점별로 재사용한다',()=>{
+  const cache=new Set();
+  const soil={};
+  let plants=0, tiles=0;
+  const context=new Proxy({
+    drawImage(image){assert.equal(image,soil);tiles++;},
+    ellipse(x,y,rx){if(rx===17)plants++;},
+  },{get:(target,key)=>target[key]??(()=>{})});
+  const scene={textures:{
+    exists:key=>key==='furrows'||cache.has(key),
+    get:()=>({getSourceImage:()=>soil}),
+    createCanvas:key=>({context,refresh:()=>cache.add(key)}),
+  }};
+  for(let rotation=0;rotation<4;rotation++){
+    let planted=0;
+    for(let x=0;x<30;x++)for(let y=0;y<30;y++){
+      if(!details.gardenBed(port,cell(x,y),'dry-soil-branches'))continue;
+      const key=gardenTexture(scene,'furrows',cell(x,y),rotation);
+      assert.ok(cache.has(key));
+      planted++;
+    }
+    assert.equal(planted,16);
+    assert.equal(cache.size,(rotation+1)*4);
+    assert.equal(plants,tiles*6);
+  }
+});
+test('합성 실패 시 불완전한 텍스처를 폐기한다',()=>{
+  let created,removed;
+  const textures={
+    exists:key=>key==='furrows',get:()=>({getSourceImage:()=>({})}),
+    createCanvas(key){created=key;return {context:{save(){throw Error('실패');}}};},
+    remove(key){removed=key;},
+  };
+  assert.throws(()=>gardenTexture({textures},'furrows',cell(7,16),0),/실패/);
+  assert.ok(created && created===removed);
+});
+
+const wallBundle=await build({entryPoints:['src/game/terrain/courtyardWall.ts'],bundle:true,write:false,platform:'node',format:'esm'});
+const {wallPoint}=await import('data:text/javascript;base64,'+Buffer.from(wallBundle.outputFiles[0].text).toString('base64'));
+test('곡선 담은 직선 담에서 안으로 돌아 출입구를 비우고 회전 시 캔버스 안에 남는다',()=>{
+  for(const d of [1,-1]){
+    const row=p=>p.y/40-p.x/80;
+    assert.ok(Math.abs(row(wallPoint(d,0,0,1.4))+.2+d)<1e-6);
+    assert.ok(Math.abs(row(wallPoint(d,0,1,1.4))+.2-.4*d)<1e-6);
+    for(let r=0;r<4;r++)for(const radius of [.94,1.86])for(let i=0;i<=12;i++){
+      const {x,y}=wallPoint(d,r,i/12,radius);
+      assert.ok(Math.abs(x)<111 && y-27> -111 && y<111);
+    }
+  }
+});
