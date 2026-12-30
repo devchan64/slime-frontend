@@ -1,9 +1,11 @@
 import Phaser from "phaser";
+import {FEINN_COURT} from "../../client/worldSeriesContract";
 import background from "../../../../slime-assets/assets/backgrounds/meadow-backdrop-v1.webp";
 
 export const BACKDROP_KEY = "meadow-backdrop";
 const BACKDROP_DEPTH = -3;
 const THEMES: Record<string, number> = {
+  [FEINN_COURT]: 0xf1d6a7,
   "starwell-terrace": 0xbac4de, "dry-ridge": 0x979dc0,
   reedhaven: 0xa6c8cb, stonewarm: 0xc9b79b,
   grainstead: 0xe0d3a1, saltford: 0xc3d7d7,
