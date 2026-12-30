@@ -73,6 +73,8 @@ storyExitScope: "Only the route to this exit is included. Travel on the next map
 storyFpWait: "About {minutes}m {seconds}s to reach minimum FP. Extra costs may extend the wait."
 routeFpWarning: "{available} FP available · At least {missing} FP short. You may stop partway."
 routeFpRisk: "{available} FP available · Extra costs may stop you partway."
+exitFpShort: "At least {missing} FP short"
+exitFpRisk: "Extra costs may exceed your FP"
 tileDetails: "Coordinates"
 moveToGate: "Move to waypoint"
 moveHere: "Move"

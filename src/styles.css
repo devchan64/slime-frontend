@@ -389,6 +389,7 @@ a.brand {
 .field-monster strong { display: block; font-size: 14px; }
 .field-monster small { display: block; color: #a7bdc6; margin-top: 4px; }
 .field-monster.field-waypoint { flex-wrap: wrap; gap: 6px 12px; }
+.field-waypoint .waypoint-fp-warning { display: block; color: var(--field-warning); font-weight: 700; }
 .field-waypoint .waypoint-route { text-align: end; margin-inline-start: auto; color: #bcd4d3; font-variant-numeric: tabular-nums; }
 .field-waypoint[aria-current="location"] .waypoint-route { color: #8de5cd; font-weight: 700; }
 .field-monster.is-selected { border-color: #a0e7c9; background: #24463e; }

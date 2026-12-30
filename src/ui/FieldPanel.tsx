@@ -450,7 +450,14 @@ export function FieldPanel({ state, selected, disabled, now, select, command, se
     if (sameCell(state.me.position, entrance)) return t('field.currentPosition');
     if (!route?.length) return t('field.noApproach');
     const detour = gridDistance !== undefined && route.length > gridDistance;
-    return t(detour ? 'field.approachDetour' : 'field.approachEstimate', {count: route.length, cost: formatCompactMovementEstimate(state.map, route)});
+    const estimate = fieldMovementEstimate(state.map, route);
+    const label = t(detour ? 'field.approachDetour' : 'field.approachEstimate', {count: route.length, cost: formatFieldRouteCost(estimate)});
+    const available = state.me.fp;
+    if (state.map.safeTown || !state.map.movementCosts || available === undefined || available >= estimate.max) return label;
+    const warning = available < estimate.base
+      ? t('field.exitFpShort', {missing: estimate.base - available})
+      : t('field.exitFpRisk');
+    return <>{label}<span class="waypoint-fp-warning">{warning}</span></>;
   }
   const currentWaypointBuildings = state.map.buildings?.filter(currentCityBuilding => currentCityBuilding.facilityKind !== RESIDENTIAL_FACILITY_KIND) ?? [];
   const reservation = state.reservation;

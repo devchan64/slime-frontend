@@ -73,6 +73,8 @@ storyExitScope: "현재 맵 연결점까지만 계산했습니다. 다음 맵의
 storyFpWait: "최소 FP까지 약 {minutes}분 {seconds}초 · 추가 소모 시 더 걸릴 수 있습니다."
 routeFpWarning: "보유 {available} FP · 최소 {missing} FP 부족으로 도중에 멈출 수 있습니다."
 routeFpRisk: "보유 {available} FP · 추가 소모 시 도중에 멈출 수 있습니다."
+exitFpShort: "최소 {missing} FP 부족"
+exitFpRisk: "추가 소모 시 FP 부족 가능"
 tileDetails: "좌표"
 moveToGate: "연결 지점으로 이동"
 moveHere: "이동"

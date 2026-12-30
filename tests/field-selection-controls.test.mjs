@@ -690,6 +690,28 @@ test('주변 탐색에서 동명 몬스터를 좌표로 구분하고 선택한 �
   assert.deepEqual(picked,[{column:1,row:0},'1']);
 });
 
+test('주변 출구에서 최소 부족량과 추가 소모 위험을 구분하고 현재 위치와 무료 경로는 제외한다', () => {
+  const state = createSelectionFixture();
+  state.map.connections = [
+    {id:'here',column:0,row:0,target:'home'},
+    {id:'far',column:2,row:0,target:'lake'},
+  ];
+  const exits = () => collectActionButtons(FieldPanel({state,select:()=>{}})).map(button => JSON.stringify(button));
+  state.me.fp = 1;
+  const [here, far] = exits();
+  assert.doesNotMatch(here, /부족/);
+  assert.match(far, /최소 1 FP 부족/);
+  state.me.fp = 2;
+  assert.match(exits()[1], /추가 소모 시 FP 부족 가능/);
+  state.me.fp = 4;
+  assert.doesNotMatch(exits()[1], /부족/);
+  state.me.fp = undefined;
+  assert.doesNotMatch(exits()[1], /부족/);
+  state.me.fp = -1;
+  state.map.safeTown = true;
+  assert.doesNotMatch(exits()[1], /부족/);
+});
+
 test('주변 출구는 현재 칸부터 가까운 순으로 보여 주고 동거리 순서와 원본을 유지한다',()=>{
   const state = createSelectionFixture();
   state.map.connections = [[3,3],[1,0],[0,1],[0,0]].map(([column,row],i)=>({
