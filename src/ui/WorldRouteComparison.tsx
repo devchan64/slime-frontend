@@ -63,8 +63,21 @@ export function useWorldRoutes(client:Client,origin:string,target:string) {
 function reachesCurrentExit(firstRouteSegment:Route, currentFieldExit:Exit, startingFieldPosition:Position) {
   if (firstRouteSegment.firstExit!==currentFieldExit.id || !Array.isArray(firstRouteSegment.firstWalk)) return false;
   const firstWalkSteps=firstRouteSegment.firstWalk;
-  const finalWalkPosition=firstWalkSteps.length ? firstWalkSteps.at(-1) : startingFieldPosition;
-  return finalWalkPosition?.column===currentFieldExit.column && finalWalkPosition?.row===currentFieldExit.row;
+  if (!Number.isSafeInteger(firstRouteSegment.steps) || firstRouteSegment.steps < firstWalkSteps.length ||
+      !Number.isSafeInteger(firstRouteSegment.maximumFp) || !Number.isFinite(firstRouteSegment.expectedFp) ||
+      firstRouteSegment.expectedFp < 0 || firstRouteSegment.expectedFp > firstRouteSegment.maximumFp ||
+      !Array.isArray(firstRouteSegment.exposedMaps)) return false;
+
+  // 출구가 일치해도 중간 경로가 끊겨 있으면 첫 칸부터 이동을 시작하지 않는다.
+  let previousWalkPosition=startingFieldPosition;
+  for (const nextWalkPosition of firstWalkSteps) {
+    if (!Number.isSafeInteger(nextWalkPosition?.column) || !Number.isSafeInteger(nextWalkPosition?.row)) return false;
+    const distance=Math.abs(nextWalkPosition.column-previousWalkPosition.column) +
+      Math.abs(nextWalkPosition.row-previousWalkPosition.row);
+    if (distance!==1) return false;
+    previousWalkPosition=nextWalkPosition;
+  }
+  return previousWalkPosition.column===currentFieldExit.column && previousWalkPosition.row===currentFieldExit.row;
 }
 
 /** 지도와 현장 출구가 같은 판본일 때만 경로와 보행을 함께 제공한다. */

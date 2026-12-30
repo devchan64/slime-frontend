@@ -53,8 +53,9 @@ test('보호 경로가 지름길과 다르면 서버가 제시한 두 우회로�
   const node=(id,...targets)=>({id,connections:targets.map(target=>({target}))});
   const nodes=[node('a','d','b','c'),node('b','d'),node('c','d'),node('d')];
   const exits=[{id:'west',target:'b',column:0,row:2},{id:'east',target:'c',column:2,row:2}];
+  const estimate={steps:2,expectedFp:1,maximumFp:2,exposedMaps:[]};
   const quote={origin:'a',destination:'d',position:{column:1,row:2},options:exits.map(exit=>({
-    maps:[exit.target,'d'],economy:{firstExit:exit.id,firstWalk:[exit]},protected:{firstExit:exit.id,firstWalk:[exit]},
+    maps:[exit.target,'d'],economy:{...estimate,firstExit:exit.id,firstWalk:[exit]},protected:{...estimate,firstExit:exit.id,firstWalk:[exit]},
   }))};
   const ids=routeLines(nodes,exits,'a','d',quote).map(line=>line.map(node=>node.id));
   assert.deepEqual(ids,[['b','d'],['c','d']]);
@@ -64,6 +65,10 @@ test('보호 경로가 지름길과 다르면 서버가 제시한 두 우회로�
   alreadyAtExit.options[0].protected.firstWalk=[];
   assert.deepEqual(routeLines(nodes,exits,'a','d',alreadyAtExit),[]);
   alreadyAtExit.position=exits[0];
+  alreadyAtExit.options[0].economy.firstWalk=[];
+  for (const route of ['protected','economy']) {
+    alreadyAtExit.options[1][route].firstWalk=[quote.position,exits[1]];
+  }
   assert.equal(routeLines(nodes,exits,'a','d',alreadyAtExit).length,2);
   assert.deepEqual(routeLines(nodes,exits,'b','d',quote),[]);
   assert.deepEqual(routeLines(nodes,exits.slice(1),'a','d',quote),[]);
@@ -120,4 +125,21 @@ test('같은 좌표에서 채널을 바꾸면 이전 경로의 보행과 늦은 
   assert.equal(previousRouteQuery.current(),false);
   await new Promise(resolve=>setImmediate(resolve));
   assert.equal(globalThis.routeReply,undefined);
+});
+
+test('출구가 맞아도 중간 칸이 끊기거나 FP 계산이 모순되면 보행 경로를 제공하지 않는다',()=>{
+  const nodes=[{id:'field',connections:[{target:'town'}]},{id:'town',connections:[]}];
+  const exit={id:'gate',target:'town',column:3,row:0};
+  const position={column:0,row:0};
+  const walk=[{column:1,row:0},{column:2,row:0},exit];
+  const route={firstExit:'gate',firstWalk:walk,steps:3,expectedFp:3.5,maximumFp:4,exposedMaps:[]};
+  const lines=changes=>routeLines(nodes,[exit],'field','town',{
+    origin:'field',destination:'town',position,
+    options:[{maps:['town'],protected:route,economy:{...route,...changes}}],
+  });
+  assert.equal(lines({}).length,1);
+  for (const change of [
+    {firstWalk:[walk[0],exit]}, {firstWalk:[walk[0],null,exit]}, {firstWalk:[position,...walk],steps:4},
+    {steps:2}, {expectedFp:5}, {expectedFp:null}, {maximumFp:-1}, {exposedMaps:null},
+  ]) assert.deepEqual(lines(change),[]);
 });
