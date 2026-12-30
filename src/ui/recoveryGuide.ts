@@ -18,6 +18,11 @@ export function recoveryGuide(player:RecoveryState, translate:typeof t) {
   return translate('journal.startBattleRecovery',values);
 }
 
+// 회복률은 그대로 두고 다음 주기에 실제로 채울 수 있는 HP만 예고한다.
+export function nextHpGain(amount:number, hp?:number, maxHp?:number) {
+  return hp != null && maxHp != null ? Math.max(0, Math.min(amount, maxHp - hp)) : amount;
+}
+
 const HP_RECOVERY_INTERVAL_SECONDS = 60;
 
 // 휴식 응답이 화면 시계보다 먼저 갱신돼도 서버의 한 회복 주기를 넘겨 표시하지 않는다.

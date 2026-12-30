@@ -4,7 +4,7 @@ import {ConfirmationButton} from './ConfirmationButton';
 import {OpeningImage} from './OpeningImage';
 import {GAME_API_PATH} from '../client/gameContract';
 import {FIELD_MODE} from '../client/travelContract';
-import {recoveryGuide, secondsUntilHpRecovery} from './recoveryGuide';
+import {nextHpGain, recoveryGuide, secondsUntilHpRecovery} from './recoveryGuide';
 import {outsideStoryRegion, ReadingPlayback} from '@slime/engine/story';
 import type {Client} from '../client/api';
 import {isHealthDepleted} from '../client/health-state.mjs';
@@ -315,9 +315,11 @@ export function StoryProloguePanel({sessionPlayback, sessionDialogue, serverNow,
   const nextRecovery = currentPlayerData.fieldRest?.nextRecoveryAt;
   const remainingSeconds = nextRecovery != null && serverNow != null ? secondsUntilHpRecovery(nextRecovery, serverNow) : null;
   const fullyRecovered = currentPlayerData.hp != null && currentPlayerData.hp === currentPlayerData.maxHp;
+  const recoveryRate = currentPlayerData.fieldRest?.recoveryPerMinute;
+  const nextGain = recoveryRate == null ? null : nextHpGain(recoveryRate, currentPlayerData.hp, currentPlayerData.maxHp);
   const travelRestHint = fullyRecovered ? t('journal.travelRestComplete')
     : remainingSeconds != null && remainingSeconds > 0
-      ? t('journal.travelRestCountdown', {seconds:remainingSeconds})
+      ? t(nextGain == null ? 'journal.travelRestCountdown' : 'journal.travelRestGain', {seconds:remainingSeconds, amount:nextGain ?? 0})
       : t('journal.travelRestPending');
   const recoveryPanel = recoveryBlocksStory ? <div class="story-battle-preparation">
     <p role="status">{recoveryGuide(currentPlayerData,t)}</p>
@@ -438,7 +440,7 @@ export function StoryProloguePanel({sessionPlayback, sessionDialogue, serverNow,
         onClick={openBattleGrowth}>{t('journal.storyGrow')}</button>}
       {showBattleRestHint && <p role={battleRestCountdown ? "timer" : "status"}>
         {fullyRecovered ? t('journal.battleRestComplete') : battleRestCountdown
-          ? t('journal.battleRestCountdown', {seconds:remainingSeconds})
+          ? t(nextGain == null ? 'journal.battleRestCountdown' : 'journal.battleRestGain', {seconds:remainingSeconds, amount:nextGain ?? 0})
           : remainingSeconds != null ? t('field.restSync') : t('journal.stopRestBeforeBattle')}
       </p>}
       {(travelingToBattle || (travelRestAvailable && resting)) && <p role={fullyRecovered ? "status" : "timer"}>{travelRestHint}</p>}

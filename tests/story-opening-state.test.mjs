@@ -1413,14 +1413,16 @@ test('보상 확인 중에도 실제 한영 번역에 건수와 금액을 함께
 });
 
 test('전투 휴식 중 회복 시간과 완료 문구는 삽화 위 준비 조작부에서 바뀐다',()=>{
- for(const [hp,role,label,column] of [
+ for(const [hp,role,label,column,recoveryPerMinute] of [
+  [69,'timer','journal.battleRestGain',1,3],
+  [68,'timer','journal.travelRestGain',5,3],
   [69,'timer','journal.battleRestCountdown',1],
   [70,'status','journal.battleRestComplete',1],
   [69,'timer','journal.travelRestCountdown',5],
   [70,'status','journal.travelRestComplete',5],
  ]){
   const panel=StoryProloguePanel({serverNow:100,currentFieldMap:{id:'meadow'},actionsAreDisabled:false,
-   currentPlayerData:{mode:'FIELD',hp,maxHp:70,fieldRest:{active:true,nextRecoveryAt:115},position:{column:1,row:1},
+   currentPlayerData:{mode:'FIELD',hp,maxHp:70,fieldRest:{active:true,nextRecoveryAt:115,recoveryPerMinute},position:{column:1,row:1},
     storyPrologue:{status:'WAIT_BATTLE',op:'battle',sceneId:'scene',requestId:'rest',action:'BATTLE',region:{position:{mapId:'meadow',column,row:1}}}},
    changeBattleRest:async()=>{},advanceStoryScene:async()=>{},openQuestJournal:()=>{}});
   const step=findStoryNode(panel,node=>node.props?.step?.requestId==='rest');
