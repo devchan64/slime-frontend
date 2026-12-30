@@ -1131,6 +1131,9 @@ test('두 조사 결과를 원장 순서로 비교한 뒤 서버가 허용한 �
   const exitRoute = renderInspectionPage({sceneId:'CS-GARAM-SC0298',stepId:'split',
     objective:'구역 구분',targets:[{id:'split',label:'구역 구분'}]});
   assert.ok(findActionButton(exitRoute,'journal.inspectExitRoute'));
+  const footholds = renderInspectionPage({sceneId:'CS-GARAM-SC0309',stepId:'rock',
+    objective:'암반 조사',targets:[{id:'rock',label:'암반 조사'}]});
+  assert.ok(findActionButton(footholds,'journal.inspectRockFootholds'));
   const telescope = renderInspectionPage({sceneId:'CS-GARAM-SC0304',stepId:'base',
     objective:'관측',targets:[{id:'base',label:'관측'}]});
   assert.ok(findActionButton(telescope,'journal.alignTelescope'));
@@ -1205,6 +1208,7 @@ test('두 조사 결과를 원장 순서로 비교한 뒤 서버가 허용한 �
     ['CS-GARAM-SC0306','eastFirst','journal.trunkOffsetFinding'],
     ['CS-GARAM-SC0306','eastLast','journal.trunkOffsetFinding'],
     ['CS-GARAM-SC0306','map','journal.kiranRockFinding'],
+    ['CS-GARAM-SC0309','rock','journal.rockFootholdsFinding'],
     ['CS-GARAM-SC0308','ground','journal.rootGroundFinding'],
     ['CS-GARAM-SC0308','compare','journal.rootCarvingFinding'],
     ['CS-GARAM-SC0307','mark','journal.slopeBearingFinding'],

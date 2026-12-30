@@ -353,3 +353,5 @@ slopeBearingFinding: "The compass confirms the bearing of the outcrop. Sunlight 
 rootGroundFinding: "The old road is firm, but feet sink where the soil changes color. Stay on the packed ground."
 rootCarvingFinding: "Soil partly covers the grooves carved into the stone beneath the roots."
 crossLastRoot: "Pass under the last root and climb onto the rock"
+inspectRockFootholds: "Check how far the footholds extend across the rock"
+rockFootholdsFinding: "Only a short stretch of the upper ledge is fully visible. It is unclear whether someone could carry a person across."

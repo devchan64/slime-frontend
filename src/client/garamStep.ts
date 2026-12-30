@@ -29,6 +29,10 @@ export const CHOICE_STEP = 'choice';
 export {outsideStoryRegion} from '@slime/engine/story';
 
 export const VALLEY_SCENE = 'CS-GARAM-SC0306';
+export const ROCK_PATH_INSPECTION = {
+  scene:'CS-GARAM-SC0309', step:'rock', target:'rock',
+  prompt:'journal.inspectRockFootholds', message:'journal.rockFootholdsFinding',
+} as const;
 export const ROOT_CORRIDOR_SCENE = 'CS-GARAM-SC0308';
 export const SLOPE_SCENE = 'CS-GARAM-SC0307';
 // 필드 목표와 이야기 버튼은 도착한 뒤 같은 행동을 안내한다.
@@ -48,6 +52,9 @@ export const FOREST_LOOKOUT = {
 
 // 선택지 자체는 공개하지 않고, 원장에 목표가 없을 때만 현재 위치에 맞는 안내를 사용한다.
 export function garamObjective(step:GaramStep, away:boolean, t:(key:string)=>string) {
+  if (step.sceneId === ROCK_PATH_INSPECTION.scene && step.stepId === ROCK_PATH_INSPECTION.step) {
+    return t(ROCK_PATH_INSPECTION.prompt);
+  }
   // 관측 바위에 도착한 뒤에는 필드 경로를 다시 선택하지 않는다.
   if (step.sceneId === FOREST_LOOKOUT.scene && step.stepId === FOREST_LOOKOUT.step) {
     return t(FOREST_LOOKOUT.message);

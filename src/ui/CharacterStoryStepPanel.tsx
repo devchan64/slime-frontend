@@ -1,4 +1,4 @@
-import {CHOICE_STEP, FOREST_LOOKOUT, GARAM_ARRIVAL_ACTIONS, ROOT_CORRIDOR_SCENE, SLOPE_SCENE, VALLEY_SCENE} from '../client/garamStep';
+import {CHOICE_STEP, FOREST_LOOKOUT, GARAM_ARRIVAL_ACTIONS, ROCK_PATH_INSPECTION, ROOT_CORRIDOR_SCENE, SLOPE_SCENE, VALLEY_SCENE} from '../client/garamStep';
 import {OpeningImage} from './OpeningImage';
 import {openReading, outsideStoryRegion, scheduleStoryAdvance, type ReadingPlayback, type createCharacterStory} from '@slime/engine/story';
 import {BATTLE_STEP} from './depotLocation';
@@ -92,6 +92,7 @@ const WRAP_UP_OBJECTIVES = new Map<string,string>([
 ]);
 const INSPECTION_SUMMARIES = [
   EXIT_ROUTE_INSPECTION,
+  ROCK_PATH_INSPECTION,
   {scene: ROOT_CORRIDOR_SCENE, step: 'ground', target: 'ground', message: 'journal.rootGroundFinding'},
   {scene: ROOT_CORRIDOR_SCENE, step: 'compare', target: 'compare', message: 'journal.rootCarvingFinding'},
   {scene: VALLEY_SCENE, step: 'map', target: 'map', message: 'journal.kiranRockFinding'},

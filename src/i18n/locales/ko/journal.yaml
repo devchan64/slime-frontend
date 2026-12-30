@@ -353,3 +353,5 @@ slopeBearingFinding: "나침반으로 암반 방향을 확인했습니다. 바�
 rootGroundFinding: "옛길은 단단하지만 흙빛이 달라지는 곳은 발이 푹 빠집니다. 굳은 땅을 골라 디뎌야 합니다."
 rootCarvingFinding: "뿌리 아래 돌에 새긴 홈이 흙에 일부 가려져 있습니다."
 crossLastRoot: "마지막 뿌리 아래를 지나 바위 위로 올라선다"
+inspectRockFootholds: "암반 위 발판이 어디까지 이어지는지 살핀다"
+rockFootholdsFinding: "암반 위쪽의 짧은 구간만 끝까지 보입니다. 사람을 업고 건널 수 있는지는 아직 모릅니다."
