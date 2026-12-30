@@ -1159,6 +1159,11 @@ test('두 조사 결과를 원장 순서로 비교한 뒤 서버가 허용한 �
     ['CS-GARAM-SC0259','maps','journal.warningForkFinding'],
     ['CS-GARAM-SC0260','people','journal.returningWorkersFinding'],
     ['CS-GARAM-SC0261','handle','journal.sluiceHandleFinding'],
+    ['CS-GARAM-SC0263','trace','journal.boxDustFinding'],
+    ['CS-GARAM-SC0264','direction','journal.landingStairsFinding'],
+    ['CS-GARAM-SC0264','back','journal.returnRockFinding'],
+    ['CS-GARAM-SC0265','feet','journal.ledgeEndFinding'],
+    ['CS-GARAM-SC0266','frame','journal.reflectorBeamFinding'],
   ]) {
     const inspection={...comparison,sceneId,stepId,targets:[{id:stepId,label:'조사'}],objective:'조사'};
     for (const [result,expected] of [['조사 · 확인 완료',message],['조사 원문','조사 원문']]) {
