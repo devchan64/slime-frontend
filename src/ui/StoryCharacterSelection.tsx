@@ -37,10 +37,12 @@ export function StoryCharacterSelection({client,disabled,onWorld}:{client:Client
     const roster=await client.request(GAME_API_PATH.switchStoryCharacter);
     if (roster.playerId!==client.state?.me.id || roster.generation!==client.state?.generation ||
         !Array.isArray(roster.characters)) throw new Error();
+    const registeredCharacterChoices:Choice[] = roster.characters;
     setCreation(roster.worldCreation ?? null);
     setCreating(undefined);
     setNickname('');
-    setChoices(onWorld ? [...roster.characters, ...(roster.unplayedWorldCharacters ?? [])] : roster.characters);
+    setChoices(onWorld ? [...registeredCharacterChoices, ...(roster.unplayedWorldCharacters ?? [])] : registeredCharacterChoices);
+    return registeredCharacterChoices;
   }
   async function enterWorld(choice:Choice) {
     if (busy || disabled || !choice.worldSeries?.unlocked || (!choice.dedicated && creationNotice)) return;
@@ -77,9 +79,25 @@ export function StoryCharacterSelection({client,disabled,onWorld}:{client:Client
     setDeleteId('');
     setConfirmation('');
   }
+  // 스토리에서 삭제하면 세대가 그대로이므로 현재 명단에서 대상 ID가 사라졌는지 확인한다.
+  async function recoverDeletionResult(deletedCharacterId:string) {
+    setChoices([]);
+    try {
+      const currentCharacterChoices = await refreshCharacterRoster();
+      const selectedCharacterExists = currentCharacterChoices.some(row =>
+        row.selected && row[STORY_CHARACTER_TARGET_KEY] === client.state?.me.id);
+      const deletedCharacterAbsent = currentCharacterChoices.every(row =>
+        row[STORY_CHARACTER_TARGET_KEY] && row[STORY_CHARACTER_TARGET_KEY] !== deletedCharacterId);
+      return selectedCharacterExists && deletedCharacterAbsent;
+    } catch {
+      return false;
+    }
+  }
   async function removeCharacter(choice:Choice) {
     if (busy || disabled || !choice[STORY_CHARACTER_TARGET_KEY] || choice[STORY_CHARACTER_TARGET_KEY]!==deleteId || confirmation!==choice.name) return;
     setBusy(true);
+    setDeleteNotice(undefined);
+    setFailed(false);
     try {
       await client.deleteWorldCharacter(choice[STORY_CHARACTER_TARGET_KEY],confirmation);
       setDeleteNotice('player.worldDeleted');
@@ -90,8 +108,8 @@ export function StoryCharacterSelection({client,disabled,onWorld}:{client:Client
       } else if (error instanceof ApiError && error.code === GAME_ERROR_CODE.worldSettlementPending) {
         setDeleteNotice('player.worldSettlementPending');
       } else {
-        setDeleteNotice('player.worldDeleteError');
-        setChoices([]);
+        const deletionWasConfirmed = await recoverDeletionResult(choice[STORY_CHARACTER_TARGET_KEY]);
+        setDeleteNotice(deletionWasConfirmed ? 'player.worldDeleted' : 'player.worldDeleteError');
       }
     } finally {
       resetDelete();

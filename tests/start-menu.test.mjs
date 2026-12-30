@@ -454,3 +454,49 @@ test('월드 생성 응답 유실 뒤 바뀐 세대의 명단만 표시하고 �
     assert.equal(view.includes('player.storyError'),stale);
   }
 });
+
+test('삭제 응답 유실 뒤 대상 ID와 선택 명단을 대조하고 삭제 요청을 반복하지 않는다', async () => {
+  for (const outcome of ['deleted','returned','busy','stale','missing']) {
+    const worldSeries = {qualified:true,unlocked:true,serviceStatus:'OPEN'};
+    const me = {id:outcome==='returned'?'world':'owner',worldSeries};
+    const owner = {characterId:'owner',selected:true,seasonId:'initial',worldSeries};
+    const world = {characterId:'world',dedicated:true,created:true,worldBound:true,name:'sample',worldSeries};
+    const deletionRequests = [];
+    const client = {
+      state:{me,generation:1},
+      async request() {
+        if (!deletionRequests.length) return {playerId:me.id,generation:1,characters:[world]};
+        if (outcome==='missing') throw new Error('조회 실패');
+        return {playerId:'owner',generation:outcome==='stale'?0:this.state.generation,
+          characters:outcome==='busy'?[owner,world]:[owner]};
+      },
+      async deleteWorldCharacter(id,name) {
+        deletionRequests.push([id,name]);
+        if (outcome==='returned') this.state={me:{id:'owner'},generation:2};
+        if (outcome==='busy') throw new ApiError('INVALID_STATE','busy',409);
+        throw new Error('응답 유실');
+      },
+    };
+    const render = setup(me,client);
+    buttons(render())[1].onClick();
+    const selection = () => {
+      const node = render().props.children.props.children.find(item => item?.props?.onWorld);
+      return node.type(node.props);
+    };
+    await buttons(selection())[0].onClick();
+    buttons(selection()).find(b=>b.children==='player.worldDelete').onClick();
+    const fieldset = selection().props.children.flat().find(item=>item?.type==='div').props.children
+      .find(item=>item?.type==='fieldset');
+    fieldset.props.children.find(item=>item?.type==='label').props.children[1].props
+      .onInput({currentTarget:{value:'sample'}});
+    buttons(selection()).find(b=>b.children==='player.worldDeleteConfirm').onClick();
+    await new Promise(resolve=>setImmediate(resolve));
+    const view = JSON.stringify(selection());
+    const deleted = outcome==='deleted'||outcome==='returned';
+    assert.deepEqual(deletionRequests,[['world','sample']]);
+    assert.equal(view.includes('player.worldDeleted'),deleted,outcome);
+    assert.equal(view.includes('player.worldDeleteError'),!deleted,outcome);
+    assert.equal(view.includes('sample'),outcome==='busy',outcome);
+    assert.doesNotMatch(view,/player.worldDeleteConfirm/);
+  }
+});
