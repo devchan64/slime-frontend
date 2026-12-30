@@ -467,6 +467,7 @@ convoyEscortPassword: "호위들이 주고받은 암호는 맞다. 여기서는 
 openReturnExit: "돌아갈 길이 열려 있다. 출구 쪽에서 바람이 불어온다."
 rescueLedgerEnd: "구조 인수 기록은 여기서 끝난다. 바닥의 금을 따라 검은 물질이 고여 있다."
 residualReaction: "막은 통로에서는 더 들어오지 않는다. 남은 반응이 이전에 쌓인 것인지는 아직 모른다."
+rescuePathPebbles: "길을 막은 경비와 달리 이 사람은 도움을 청하고 있다. 잔돌이 그대로 있는 쪽에 길이 있다."
 workRosterFinding: "오늘 저녁에 다시 점검할 사람은 제프입니다. 작업표에는 각자 맡기로 한 일만 기록합니다."
 sharedStairFinding: "짐을 들고 올라가는 길과 짐을 내려놓고 돌아오는 길이 같은 계단에서 겹칩니다. 셋째 칸은 양쪽 모서리가 모두 닳았습니다."
 attendanceConsentFinding: "출근표의 서명은 오늘 일하러 왔다는 기록입니다. 내일도 일할 의사가 있는지는 각자에게 물어봐야 합니다."

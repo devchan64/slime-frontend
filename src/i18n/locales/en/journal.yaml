@@ -467,6 +467,7 @@ convoyEscortPassword: "The guards exchanged the right password. Only the cart ma
 openReturnExit: "The way back is open. A breeze blows in from the exit."
 rescueLedgerEnd: "The rescue handover record ends here. A dark substance has pooled in the cracks in the floor."
 residualReaction: "Nothing more is coming through the blocked passage. It is unclear whether the remaining reaction comes from an earlier buildup."
+rescuePathPebbles: "The guards are blocking the way, but this person is asking for help. The path lies where the pebbles stay on the ground."
 workRosterFinding: "Jeff will check again this evening. The work roster lists only the tasks each person agreed to take on."
 sharedStairFinding: "Workers carrying goods up and those returning after delivery share the same stairs. Both edges of the third step are worn down."
 attendanceConsentFinding: "The signatures confirm attendance today. Each worker still needs to be asked whether they want to return tomorrow."
