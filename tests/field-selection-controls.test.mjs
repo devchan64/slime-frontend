@@ -765,3 +765,17 @@ test('몬스터 인접 칸까지 직행할 수 없을 때만 주변 목록과 �
   state.map.blocked=[{column:1,row:0}];
   for(const label of labels()) assert.match(label,/우회 경로 4칸 · 4~8 FP/);
 });
+
+test('출구에서 HP가 가득 차도 직접 휴식을 해제할 때까지 이동 버튼과 안내를 유지한다',()=>{
+  const state=createSelectionFixture();
+  state.me.fieldRest={active:true};
+  state.map.connections=[{id:'exit',target:'plain',targetName:'초원',column:0,row:0}];
+  for(const [maxHp,reason] of [[undefined,fieldMessageCatalog.stopRestToMove],
+    [30,fieldMessageCatalog.stopRestToMove],[25,fieldMessageCatalog.stopRestAfterRecovery]]){
+    state.me.maxHp=maxHp;
+    const view=FieldSelection({state,selected:state.me.position,disabled:false,walking:null,now:0});
+    const button=collectActionButtons(view).find(node=>node.props.title===reason);
+    assert.ok(button?.props.disabled);
+    assert.ok(JSON.stringify(view).includes(reason));
+  }
+});

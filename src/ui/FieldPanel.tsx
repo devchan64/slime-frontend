@@ -240,6 +240,8 @@ export function FieldSelection({ stopButton, encounterButton, exitButton, pendin
   const debt = state.me.fp !== undefined && state.me.fp < 0;
   const healthMovementLocked = state.me.healthRecoveryPending === true;
   const resting = state.me.fieldRest?.active === true;
+  const restMovementKey = state.me.hp != null && state.me.hp === state.me.maxHp
+    ? 'field.stopRestAfterRecovery' : 'field.stopRestToMove';
   const canAffordFirstStep = (currentFieldRoute: Position[] | null) =>
     !!currentFieldRoute?.length &&
     canAffordFieldStep(state.map, state.me.fp, currentFieldRoute[0]);
@@ -312,7 +314,7 @@ export function FieldSelection({ stopButton, encounterButton, exitButton, pendin
   const guardAvailable = selectedGuardCenter && here && facilityInteractionAvailable && gameSessionClient;
   const travelBlocked = disabled || !field || resting || healthMovementLocked || !!state.me.partyId;
   const travelReason = state.me.partyId ? t('field.partyTravelBlocked') : healthMovementLocked ? recoveryGuide(state.me,t)
-    : resting ? t('field.stopRestToMove') : disabled ? disabledReason ?? t('field.busy') : undefined;
+    : resting ? t(restMovementKey) : disabled ? disabledReason ?? t('field.busy') : undefined;
   function travel() {
     if (gate && here && !travelBlocked && !needsPermit) command(GAME_API_PATH.transitions,{connectionId:gate.id});
   }
@@ -393,7 +395,7 @@ export function FieldSelection({ stopButton, encounterButton, exitButton, pendin
         key={`${state.generation}:${state.epoch}:${state.me.id}:${state.location.id}:${selected.column}:${selected.row}`}
         currentGameState={state} currentTargetPosition={selected} currentGameClient={gameSessionClient}
         currentActionsDisabled={disabled || healthMovementLocked} submitExplorationCommand={command} />}
-      {resting && !healthMovementLocked && (!here || gate) && <p class="field-unavailable" role="status">{t('field.stopRestToMove')}</p>}
+      {resting && !healthMovementLocked && (!here || gate) && <p class="field-unavailable" role="status">{t(restMovementKey)}</p>}
       {!!path?.length && !canAffordFirstStep(path) && !healthMovementLocked && !debt && !here && <p class="field-unavailable" role="status">{t('field.insufficientFp')}</p>}
       {healthMovementLocked && <p class="field-unavailable" role="status">{recoveryGuide(state.me,t)}</p>}
       {monsters.length > 0 && isHealthDepleted(state.me) && <p class="field-unavailable" role="status">{t('field.healthDepleted')}</p>}
