@@ -4,9 +4,25 @@ const DEPOT_CORRIDOR_SCENE = 'CS-GARAM-SC0011';
 export const DEFAULT_BATTLE_BACKGROUND = 'forest-clearing';
 export const DEPOT_ROOM_KIND = Object.freeze({passage: 'passage', corridor: 'corridor'});
 
-/** 필드 배경이 없거나 푸른 숲이면 공통 기본 숲 배경을 사용한다. */
-export function resolveBattleBackgroundId(mapId,availableIds){
-  return mapId===GROVE_FIELD_MAP||!availableIds.has(mapId)?DEFAULT_BATTLE_BACKGROUND:mapId;
+// 전장 후보가 바뀌어도 조우 지역의 풍경은 유지한다. 전용 이미지가 생기면 먼저 사용한다.
+const SHARED_LANDSCAPES = new Map([
+  ['basket-road', 'mill-ridge'],
+  ['first-hearth', 'cinder-path'],
+  ['moonstone-flat', 'dry-creek'],
+  ['reed-knee', 'reed-crossing'],
+  ['rope-bank', 'clover-bank'],
+  ['stone-slope', 'broken-quarry'],
+  ['upper-valley', GROVE_FIELD_MAP],
+  ['white-ledge', 'wind-hills'],
+]);
+
+export function landscapeId(mapId) {
+  return SHARED_LANDSCAPES.get(mapId) ?? mapId;
+}
+
+export function resolveBattleBackgroundId(mapId, availableIds) {
+  const id = availableIds.has(mapId) ? mapId : landscapeId(mapId);
+  return id === GROVE_FIELD_MAP || !availableIds.has(id) ? DEFAULT_BATTLE_BACKGROUND : id;
 }
 
 export function depotRoom(sceneId) {

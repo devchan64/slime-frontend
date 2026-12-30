@@ -1,5 +1,5 @@
 import type Phaser from 'phaser';
-import {DEFAULT_BATTLE_BACKGROUND, resolveBattleBackgroundId} from './battleBackgroundSelection.mjs';
+import {DEFAULT_BATTLE_BACKGROUND, landscapeId, resolveBattleBackgroundId} from './battleBackgroundSelection.mjs';
 
 
 export const BATTLE_BACKGROUND_TEXTURE_KEY='battle-forest-clearing-v1';
@@ -23,9 +23,11 @@ const TERRAIN_BACKGROUNDS = import.meta.glob<string>(
 export function queueBattleBackgrounds(scene: Phaser.Scene, mapId: string) {
   const action = queueActionBackground(scene, mapId);
   const version = 'v1';
-  const url = TERRAIN_BACKGROUNDS[`../../../../slime-assets/assets/backgrounds/battlefield/${mapId}-${version}.png`];
+  const terrainUrl = (id: string) => TERRAIN_BACKGROUNDS[`../../../../slime-assets/assets/backgrounds/battlefield/${id}-${version}.png`];
+  const terrainId = terrainUrl(mapId) ? mapId : landscapeId(mapId);
+  const url = terrainUrl(terrainId);
   if (!url) return { action, terrain: action };
-  const terrain = `battlefield-${mapId}-${version}`;
+  const terrain = `battlefield-${terrainId}-${version}`;
   if (!scene.textures.exists(terrain)) scene.load.image(terrain, url);
   return { action, terrain };
 }

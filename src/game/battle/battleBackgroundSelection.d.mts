@@ -1,3 +1,4 @@
+export function landscapeId(mapId:string):string;
 export const DEPOT_PASSAGE_SCENE: 'CS-GARAM-SC0009';
 export function resolveBattleBackgroundId(mapId:string,availableIds:ReadonlySet<string>):string;
 export function depotRoom(sceneId?:string):'passage'|'corridor'|null;
