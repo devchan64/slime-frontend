@@ -147,6 +147,23 @@ test('곡선 담은 각 회전에서 원래 돌담의 윗면과 측면을 캔버
   }
 });
 
+test('물매듭 기본 시점에서만 14번 집의 표시 크기를 줄이고 출입구와 점유 영역을 유지한다',()=>{
+  const house={id:'waterknot-house-14',origin:cell(9,25),entrance:cell(10,28),width:3,height:3,
+    sprite:{anchorX:.5,anchorY:.91,displayHeightAdjustment:0}};
+  const display=details.gardenHouseDisplay(port,house,0,80);
+  assert.deepEqual({...display,sprite:house.sprite},house);
+  const original=240*1.04/.92349;
+  const ratio=(original+display.sprite.displayWidthAdjustment)/original;
+  assert.ok(ratio>.75 && ratio<.85);
+  assert.equal(display.sprite.displayHeightAdjustment,display.sprite.displayWidthAdjustment);
+  assert.equal(display.sprite.anchorY,house.sprite.anchorY);
+  assert.equal(house.sprite.displayHeightAdjustment,0);
+  for(const rotation of [1,2,3])assert.equal(details.gardenHouseDisplay(port,house,rotation,80),house);
+  assert.equal(details.gardenHouseDisplay(pass,house,0,80),house);
+  const neighbor={...house,id:'waterknot-house-15'};
+  assert.equal(details.gardenHouseDisplay(port,neighbor,0,80),neighbor);
+});
+
 test('솥고개 북쪽 끝돌에만 두 단의 이끼 표본과 명암을 덧입힌다',()=>{
   for(const direction of [1,-1])for(let rotation=0;rotation<4;rotation++){
     const patches=[];

@@ -45,7 +45,7 @@ import {resolveMapRenderOptions,updateFieldActorOcclusion,drawFieldSceneryObject
 import {resolveGuardDisplayPlacement,projectGuardDisplayCenter} from '@slime/engine/field/guard-placement';
 import {drawTownMaterialEdges} from '../../../packages/field-renderer/field-renderer.mjs';
 import {drawGardenTile,drawCourtyardBend} from '../terrain/cityDecorations';
-import {gardenAccent,drawCityDetails,waterSurface} from '../terrain/cityDetails';
+import {gardenHouseDisplay,gardenAccent,drawCityDetails,waterSurface} from '../terrain/cityDetails';
 import {fieldTransition} from '../terrain/fieldTransitions';
 import {TERRAIN_SOURCE_PREFIX,resolveCityTileTextures,resolveFieldTileTextures} from '../terrain/fieldTileRendering';
 import {isHealthDepleted} from '../../client/health-state.mjs';
@@ -2300,7 +2300,8 @@ export class MainScene extends Phaser.Scene {
     this.cityBuildingRegions = [];
     const previousSceneObjects = new Set(this.children.list);
     for (const currentBuildingRecord of currentBuildingRecords) {
-      const currentBuildingRegion = drawCityBuildingSprite(this, currentBuildingRecord, this.project, this.depth,
+      const displayBuilding = gardenHouseDisplay(currentSceneState.map,currentBuildingRecord,this.rotation,this.currentTileDimensions.width);
+      const currentBuildingRegion = drawCityBuildingSprite(this, displayBuilding, this.project, this.depth,
         this.annotationDepth(), false,this.surface(),this.rotation);
       this.cityBuildingRegions.push(currentBuildingRegion);
     }

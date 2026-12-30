@@ -1,3 +1,4 @@
+import type {CityBuilding} from '../../client/types';
 import type Phaser from 'phaser';
 import {rotateSurfacePosition, type SurfaceRecord, type SurfacePosition} from '@slime/engine/surface';
 import {FIELD_TERRAIN_KIND as terrain, TERRAIN_MAP_ID as town, isWaterTerrainKind} from './terrainContract';
@@ -23,6 +24,21 @@ export function waterSurface(map:SurfaceRecord) {
 export function gardenBed(map:SurfaceRecord,cell:SurfacePosition,kind:string) {
   if(map.id!==town.waterknot || kind!==terrain.drySoilBranches)return;
   return beds.find(b=>cell.column>=b.left && cell.column<=b.right && cell.row>=b.top && cell.row<=b.bottom);
+}
+
+const gardenHouse='waterknot-house-14';
+const gardenHouseInset=.68;
+
+/** 기본 시점에서 오른쪽 밭을 가리는 기와집만 전면 접지점을 유지한 채 줄인다. */
+export function gardenHouseDisplay(map:SurfaceRecord,building:CityBuilding,rotation:number,tileWidth:number){
+  if(map.id!==town.waterknot || building.id!==gardenHouse || rotation!==0)return building;
+  const {sprite}=building;
+  const inset=tileWidth*gardenHouseInset;
+  return {...building,sprite:{
+    ...sprite,
+    displayWidthAdjustment:(sprite.displayWidthAdjustment??0)-inset,
+    displayHeightAdjustment:(sprite.displayHeightAdjustment??0)-inset,
+  }};
 }
 
 const planter='town-herb-planter-v1';
