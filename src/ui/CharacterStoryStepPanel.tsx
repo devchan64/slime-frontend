@@ -91,7 +91,15 @@ const WRAP_UP_OBJECTIVES = new Map<string,string>([
   [SLOPE_SCENE, 'journal.agreeReturnPoint'],
   [CLEAR_CART_ROUTE.scene, CLEAR_CART_ROUTE.message],
 ]);
+const FOREST_WATCH_SCENE = 'CS-GARAM-SC0312';
+const FOREST_WATCH_STEP = 'depth';
+const FOREST_WATCH_FINDINGS = new Map<string,string>([
+  ['depth', 'journal.deepFootprint'],
+  ['stone', 'journal.displacedStone'],
+  ['water', 'journal.remainingStream'],
+]);
 const INSPECTION_SUMMARIES = [
+  {scene: FOREST_WATCH_SCENE, step:'compare', target:'compare', message:'journal.sunlightReports'},
   EXIT_ROUTE_INSPECTION,
   ROCK_PATH_INSPECTION,
   CART_TRACKS,
@@ -301,6 +309,7 @@ export function CharacterStoryStepPanel({onReadLine, commandPending=false, count
     : showInspectionProgress ? t('journal.inspectionProgress', {completed:orderedFindingIds.length, remaining})
     : choiceQuestion ? t(choiceQuestion.message)
     : undefined;
+  const watchingForest = inspecting && step.sceneId === FOREST_WATCH_SCENE && step.stepId === FOREST_WATCH_STEP;
   const findingRows = orderedFindingIds.map(id => {
     const label = step.targets?.find(target => target.id === id)?.label;
     const result = currentInspectionFindings[id];
@@ -308,7 +317,9 @@ export function CharacterStoryStepPanel({onReadLine, commandPending=false, count
     const labelOnly = !!label && (result === label ||
       (inspecting && !!step.finishLabel && result === `${label} · ${step.finishLabel}`));
     const useSummary = labelOnly && showInspectionSummary && summary && id === summary.target;
-    const finding = useSummary ? t(summary.message) : labelOnly ? label : result;
+    // 선택 순서와 무관하게 서버가 확인한 단서에만 관찰 내용을 붙인다.
+    const observation = watchingForest && labelOnly ? FOREST_WATCH_FINDINGS.get(id) : undefined;
+    const finding = observation ? t(observation) : useSummary ? t(summary.message) : labelOnly ? label : result;
     return {id, label, finding, labelOnly: labelOnly && !useSummary, useSummary};
   });
   const singleFinding = showInspectionSummary && findingRows.length === 1 ? findingRows[0] : undefined;
@@ -317,7 +328,7 @@ export function CharacterStoryStepPanel({onReadLine, commandPending=false, count
     <h4 ref={inspectionHeadingRef} tabIndex={-1} autoFocus={showInspectionSummary}>
       {t(singleFinding?.labelOnly ? 'journal.completedInspection' : 'journal.storyInspectionRecords')}
     </h4>
-    <ul role="list">{findingRows.map(({id, label, finding, useSummary}) => {
+    <ul role="list" class={watchingForest ? "story-observations" : undefined}>{findingRows.map(({id, label, finding, useSummary}) => {
       if (useSummary) return <li key={id}>{finding}</li>;
       const includesLabel = label && (finding === label || finding.startsWith(label + ' '));
       return <li key={id}>{label && !includesLabel
@@ -376,7 +387,7 @@ export function CharacterStoryStepPanel({onReadLine, commandPending=false, count
   const meetingCustodian = arrivedOnOldRoute && step.stepId && CUSTODIAN_MEETINGS.has(step.stepId);
   const objectiveText = atDestination && singleAction && roadDestination
     ? t(roadDestination) : objectiveLines.objective;
-  const showObjective = !destinationActionLabel && !meetingCustodian && !guildRequest && !choicePromptVisible && objective && (!visibleAction || objectiveLines.detail !== undefined);
+  const showObjective = !watchingForest && !destinationActionLabel && !meetingCustodian && !guildRequest && !choicePromptVisible && objective && (!visibleAction || objectiveLines.detail !== undefined);
   return <>
     {guildRequest && <p class="garam-objective">{t('journal.guildRecordFields')}</p>}
     {!away && showCartRecord &&

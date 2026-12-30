@@ -1208,6 +1208,7 @@ test('두 조사 결과를 원장 순서로 비교한 뒤 서버가 허용한 �
     ['CS-GARAM-SC0306','eastFirst','journal.trunkOffsetFinding'],
     ['CS-GARAM-SC0306','eastLast','journal.trunkOffsetFinding'],
     ['CS-GARAM-SC0306','map','journal.kiranRockFinding'],
+    ['CS-GARAM-SC0312','compare','journal.sunlightReports'],
     ['CS-GARAM-SC0311','marks','journal.cartTracksFinding'],
     ['CS-GARAM-SC0309','rock','journal.rockFootholdsFinding'],
     ['CS-GARAM-SC0308','ground','journal.rootGroundFinding'],
@@ -1226,6 +1227,17 @@ test('두 조사 결과를 원장 순서로 비교한 뒤 서버가 허용한 �
       assert.equal(findStoryNode(page,node=>node.type==='li').props.children,expected);
     }
   }
+  const watch={sceneId:'CS-GARAM-SC0312',stepId:'depth',finishLabel:'확인 완료',
+    targets:[{id:'depth',label:'깊이'},{id:'stone',label:'돌'},{id:'water',label:'물길'}]};
+  const partialWatch=renderInspectionPage({...watch,findings:{water:'물길 · 확인 완료',stone:'돌'}});
+  assert.match(JSON.stringify(partialWatch),/journal.remainingStream/);
+  assert.match(JSON.stringify(partialWatch),/journal.displacedStone/);
+  assert.doesNotMatch(JSON.stringify(partialWatch),/journal.deepFootprint/);
+  const completeWatch=renderInspectionPage({...watch,action:'FINISH_INSPECTION',
+    findings:{water:'물길 원문',stone:'돌',depth:'깊이'}});
+  assert.match(JSON.stringify(completeWatch),/journal.deepFootprint/);
+  assert.match(JSON.stringify(completeWatch),/물길 원문/);
+  assert.doesNotMatch(JSON.stringify(completeWatch),/journal.remainingStream/);
   const firstPath=renderInspectionPage({findings:{paper:'종이 조사 · 확인 완료'},finishLabel:'확인 완료'});
   assert.equal(findStoryNode(firstPath,node=>node.type==='li').props.children,'종이 조사');
   assert.ok(findActionButton(firstPath,'자국 조사'));

@@ -358,3 +358,7 @@ rockFootholdsFinding: "Only a short stretch of the upper ledge is fully visible.
 inspectCartTracks: "Compare the tracks on both sides of the barricade"
 cartTracksFinding: "The tracks run straight to the sign, turn at the barricade and lead to the cart."
 checkCartRoute: "Check that the hunters moved the barricade off the road"
+deepFootprint: "The ground bears a deep impression."
+displacedStone: "A stone has been pushed to the side of the track."
+remainingStream: "The stream that seemed to stop on the far side flows under the stone."
+sunlightReports: "One resident saw it when morning sunlight first touched the rock. Another saw it when the shade had cleared."
