@@ -394,6 +394,8 @@ supplySignalFinding: "사벨 뒤에서 증언처럼 짧게 두 번 빛난 공양
 cellReply: "미레가 이름을 부르자 이 문 너머에서도 대답이 들렸습니다."
 listedCells: "명단에 있는 사람은 모두 응답했습니다. 미레가 부축이 필요한 사람을 표시했습니다."
 unlistedCaptive: "명단에 없는 방에서 한 사람을 찾았습니다. 일어설 수 있지만 걸을 때는 부축이 필요합니다."
+upperGalleryLook: "난간 너머로 상부 회랑을 살핀다"
+cuttingExitLook: "절개지에서 인부들이 나갈 문을 찾는다"
 workRosterFinding: "오늘 저녁에 다시 점검할 사람은 제프입니다. 작업표에는 각자 맡기로 한 일만 기록합니다."
 sharedStairFinding: "짐을 들고 올라가는 길과 짐을 내려놓고 돌아오는 길이 같은 계단에서 겹칩니다. 셋째 칸은 양쪽 모서리가 모두 닳았습니다."
 attendanceConsentFinding: "출근표의 서명은 오늘 일하러 왔다는 기록입니다. 내일도 일할 의사가 있는지는 각자에게 물어봐야 합니다."

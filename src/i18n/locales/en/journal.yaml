@@ -394,6 +394,8 @@ supplySignalFinding: "Only one supply line behind Sabel flashed twice in quick s
 cellReply: "When Mire called out a name, someone behind this door answered too."
 listedCells: "Everyone on the list answered. Mire marked those who need help walking."
 unlistedCaptive: "One person was found in an unlisted room. They can stand but need help walking."
+upperGalleryLook: "Look past the railing into the upper gallery"
+cuttingExitLook: "Find the workers’ exit at the cut"
 workRosterFinding: "Jeff will check again this evening. The work roster lists only the tasks each person agreed to take on."
 sharedStairFinding: "Workers carrying goods up and those returning after delivery share the same stairs. Both edges of the third step are worn down."
 attendanceConsentFinding: "The signatures confirm attendance today. Each worker still needs to be asked whether they want to return tomorrow."
