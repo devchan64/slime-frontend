@@ -1,3 +1,4 @@
+import {JournalEntranceButton, type EntrancePreview} from './JournalEntranceButton';
 import {questMaterialKey} from './questReward';
 import {renderJournalRecords} from './journalRecords';
 import {useEffect,useRef,useState} from 'preact/hooks';
@@ -7,7 +8,7 @@ import {noticeText} from '../client/notice';
 import {getLocale,useTranslation} from '../i18n';
 import {QUEST_STATUS} from '../client/quest-status.mjs';
 
-export function TimedEventJournal({gameSessionClient,actionsAreDisabled,onShowDestinationCity}:{gameSessionClient:Client;actionsAreDisabled:boolean;onShowDestinationCity?:(currentCityIdentifier:string)=>void}){
+export function TimedEventJournal({gameSessionClient,actionsAreDisabled,onShowDestinationCity,previewEntrance}:{gameSessionClient:Client;actionsAreDisabled:boolean;previewEntrance?:EntrancePreview;onShowDestinationCity?:(currentCityIdentifier:string)=>void}){
  const {t:translateTimedText,locale:currentDisplayLocale}=useTranslation();
  const [journalPageOffsetHistory,setJournalPageOffsetHistory]=useState<number[]>([0]);
  const [currentJournalPage,setCurrentJournalPage]=useState<TimedEventPage|null>(null);
@@ -41,6 +42,8 @@ export function TimedEventJournal({gameSessionClient,actionsAreDisabled,onShowDe
    {currentJournalPage && renderJournalRecords(currentJournalPage.entries,translateTimedText('journal.pastRecords'),currentQuestEntry=><li key={currentQuestEntry.offerId}>
     <strong>{currentQuestEntry.title}</strong><p>{translateTimedText(currentQuestEntry.status===QUEST_STATUS.expired?'timedquests.expired':currentQuestEntry.status===QUEST_STATUS.completed?'journal.completed':'journal.accepted')}</p>
     <p>{translateTimedText('npc.destination',{city:currentQuestEntry.destination.cityNameTranslations[currentDisplayLocale],name:currentQuestEntry.destination.name})}</p>
+    {currentQuestEntry.status===QUEST_STATUS.accepted && <JournalEntranceButton map={gameSessionClient.state?.map}
+      receiver={currentQuestEntry.destination} disabled={actionsAreDisabled||currentRequestBusy} preview={previewEntrance}/>}
     {currentQuestEntry.status===QUEST_STATUS.accepted&&onShowDestinationCity&&<button class="secondary compact" disabled={actionsAreDisabled||currentRequestBusy} onClick={()=>onShowDestinationCity(currentQuestEntry.destination.cityId)}>{translateTimedText('journal.showDestination')}</button>}
     <p>{translateTimedText('timedquests.deliverBefore',{time:new Date(currentQuestEntry.deliveryDeadline*1000).toLocaleString(currentDisplayLocale)})}</p>
     {currentQuestEntry.items.map(currentItemEntry=><p key={currentItemEntry.itemId}>{currentQuestEntry.status===QUEST_STATUS.accepted && <strong>{translateTimedText(currentItemEntry.owned>=currentItemEntry.required?'journal.enoughItems':'journal.missingItems')} · </strong>}{translateTimedText(questMaterialKey(currentQuestEntry.status),{name:currentItemEntry.nameTranslations[currentDisplayLocale],owned:currentItemEntry.owned,required:currentItemEntry.required})}</p>)}

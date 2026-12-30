@@ -1,3 +1,4 @@
+import {JournalEntranceButton, type EntrancePreview} from './JournalEntranceButton';
 import {detailedJournalPath} from '../client/player-record-paths.mjs';
 import {questMaterialKey,questRewardKey} from './questReward';
 import {orderMainJournalEntries, renderJournalRecords, renderStoryRecords} from './journalRecords';
@@ -11,7 +12,7 @@ import {noticeText,type Notice} from '../client/notice';
 import {getLocale,useTranslation} from '../i18n';
 import {QUEST_STATUS, QUEST_JOURNAL_CATEGORY} from '../client/quest-status.mjs';
 
-export function MainEventJournal({playerStateVersion,gameSessionClient,actionsAreDisabled,onShowDestinationCity}:{playerStateVersion?:number;gameSessionClient:Client;actionsAreDisabled:boolean;onShowDestinationCity?:(currentCityIdentifier:string)=>void}) {
+export function MainEventJournal({playerStateVersion,gameSessionClient,actionsAreDisabled,onShowDestinationCity,previewEntrance}:{playerStateVersion?:number;gameSessionClient:Client;actionsAreDisabled:boolean;previewEntrance?:EntrancePreview;onShowDestinationCity?:(currentCityIdentifier:string)=>void}) {
   const {t:translateJournalText,locale:currentJournalLocale}=useTranslation();
   const recordInput = useRef<HTMLInputElement>(null);
   const [recordQuery,setRecordQuery]=useState('');
@@ -76,6 +77,8 @@ export function MainEventJournal({playerStateVersion,gameSessionClient,actionsAr
       <strong>{currentJournalEntry.title}</strong>
       <p>{translateJournalText(currentJournalEntry.status===QUEST_STATUS.completed?'journal.completed':'journal.accepted')}</p>
       <p>{translateJournalText('journal.receiver',{name:currentJournalEntry.receiver.name})}</p>
+      {currentJournalEntry.status===QUEST_STATUS.accepted && <JournalEntranceButton map={gameSessionClient.state?.map}
+        receiver={currentJournalEntry.receiver} disabled={actionsAreDisabled||journalRequestPending} preview={previewEntrance}/>}
       {currentJournalEntry.status===QUEST_STATUS.accepted&&onShowDestinationCity&&<button class="secondary compact" disabled={actionsAreDisabled} onClick={()=>onShowDestinationCity(currentJournalEntry.receiver.cityId)}>{translateJournalText('journal.showDestination')}</button>}
       {currentJournalEntry.items.map(currentMaterialItem=><p key={currentMaterialItem.itemId}>
         {currentJournalEntry.status===QUEST_STATUS.accepted && <strong>{translateJournalText(currentMaterialItem.owned>=currentMaterialItem.required?'journal.enoughItems':'journal.missingItems')} · </strong>}{translateJournalText(questMaterialKey(currentJournalEntry.status),{name:currentMaterialItem.nameTranslations[currentJournalLocale],owned:currentMaterialItem.owned,required:currentMaterialItem.required})}
@@ -93,7 +96,7 @@ export function MainEventJournal({playerStateVersion,gameSessionClient,actionsAr
     })}
     </div>
     {timedAvailable && openedJournalCategories.timed && <div hidden={currentJournalCategory!==QUEST_JOURNAL_CATEGORY.timed}>
-      <TimedEventJournal gameSessionClient={gameSessionClient} actionsAreDisabled={actionsAreDisabled} onShowDestinationCity={onShowDestinationCity}/>
+      <TimedEventJournal previewEntrance={previewEntrance} gameSessionClient={gameSessionClient} actionsAreDisabled={actionsAreDisabled} onShowDestinationCity={onShowDestinationCity}/>
     </div>}
     {openedJournalCategories.refining && <div hidden={currentJournalCategory!==QUEST_JOURNAL_CATEGORY.refining}>
       <RefiningMissionPanel gameSessionClient={gameSessionClient} actionsAreDisabled={actionsAreDisabled}

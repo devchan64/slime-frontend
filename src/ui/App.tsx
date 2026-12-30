@@ -898,6 +898,15 @@ export function App() {
         container.current?.scrollIntoView({block:"nearest", inline:"nearest", behavior:"instant"});
       }
     });
+  function previewFacilityEntrance(entrance: Position) {
+    setDrawer(null);
+    if (!inWorld) {
+      pendingFieldFocus.current = entrance;
+      navigatePlayerPage(PLAYER_PAGE_HASH.world);
+    }
+    selectField(entrance);
+  }
+
   // 출구 선택은 경로 미리보기까지만 진행한다. 이동은 비용 확인 후 직접 시작한다.
   function previewFieldExit(exit: State['map']['connections'][number]) {
     focusExitOnClose.current = inWorld;
@@ -1547,13 +1556,7 @@ export function App() {
             }}>
             {drawer === WORLD_DRAWER_ID.snapshots && <PlayerSaveSlots key={JSON.stringify([state.me.id,state.generation,state.me.achievementSeasonId,state.me.worldSeason?.startsAt,state.me.worldSeason?.policyVersion])} client={client} seasonId={state.me.achievementSeasonId}/>}
             {drawer === WORLD_DRAWER_ID.facilities && <CityFacilityGuide currentGameState={state}
-              onSelectFacilityEntrance={state.me.mode === FIELD_MODE && !battle ? currentEntrancePosition => {
-                setDrawer(null);
-                navigatePlayerPage(PLAYER_PAGE_HASH.world);
-                clearFieldCandidates();
-                pendingFieldFocus.current = currentEntrancePosition;
-                setSelected(currentEntrancePosition);
-              } : undefined}/>}
+              onSelectFacilityEntrance={state.me.mode === FIELD_MODE && !battle ? previewFacilityEntrance : undefined}/>}
             {drawer === WORLD_DRAWER_ID.story && state.me.regionReviewActive &&
               <p role="status">{t('journal.regionReviewPaused')}</p>}
             {drawer === WORLD_DRAWER_ID.story && !state.me.regionReviewActive && <section class="story-reader">{!state.me.storyProloguePending && !state.me.storyPrologue && <p>{t('journal.storyPremise')}</p>}
@@ -1660,7 +1663,9 @@ export function App() {
             }} initialBagSelection={selectedBagEquipment} openEquipmentLoadout={currentBagSelection => {setSelectedBagEquipment(currentBagSelection);setDrawer(WORLD_DRAWER_ID.equipment);}} key={`${state.me.id}:${state.generation}`} me={state.me} gameSessionClient={client}
               actionsAreDisabled={disabled || !!walking} submitProtection={(change, onSuccess) => command(GAME_API_PATH.protectMaterial, change, onSuccess)}
               submitConsumableUse={currentItemIdentifier => command(GAME_API_PATH.useConsumable,{itemId:currentItemIdentifier})} />}
-            {(drawer === WORLD_DRAWER_ID.journal || drawer === WORLD_DRAWER_ID.worldMap && journalDestinationOpen) && <div hidden={drawer !== "journal"} key={`${client.tokens?.user_id}:${state.generation}:${state.epoch}:${state.me.id}`}><MainEventJournal playerStateVersion={state.me.version} gameSessionClient={client} actionsAreDisabled={busy || !connected} onShowDestinationCity={currentCityIdentifier=>{setFocusStoryExit(false); setSelectedWorldDestination(currentCityIdentifier);setJournalDestinationOpen(true);setDrawer(WORLD_DRAWER_ID.worldMap);}} /></div>}
+            {(drawer === WORLD_DRAWER_ID.journal || drawer === WORLD_DRAWER_ID.worldMap && journalDestinationOpen) && <div hidden={drawer !== "journal"} key={`${client.tokens?.user_id}:${state.generation}:${state.epoch}:${state.me.id}`}><MainEventJournal
+              previewEntrance={state.me.mode === FIELD_MODE && !battle && !walking && !state.reservation ? previewFacilityEntrance : undefined}
+              playerStateVersion={state.me.version} gameSessionClient={client} actionsAreDisabled={busy || !connected} onShowDestinationCity={currentCityIdentifier=>{setFocusStoryExit(false); setSelectedWorldDestination(currentCityIdentifier);setJournalDestinationOpen(true);setDrawer(WORLD_DRAWER_ID.worldMap);}} /></div>}
             {drawer === WORLD_DRAWER_ID.loans && <BorrowedLoansPanel key={JSON.stringify([client.tokens?.user_id,state.me.id,state.generation])} gameSessionClient={client} actionsAreDisabled={busy || !connected} />}
             {drawer === WORLD_DRAWER_ID.rewards && <AccountRewardsPanel initialStorageCategory={initialStorageCategory} key={JSON.stringify([client.tokens?.user_id,state.me.id,state.generation])} gameSessionClient={client} actionsAreDisabled={busy || !connected} />}
             {drawer === WORLD_DRAWER_ID.nearby && !battle && <FieldPanel state={state} selectedMonsterId={trackedMonsterId} selected={activeFieldPosition} disabled={disabled} now={(clock + serverOffset.current) / 1000}
