@@ -2,11 +2,11 @@ protocol: Unsupported protocol.
 stateRequired: Load the game state first.
 connected: Live connection established
 invalidMessage: Unable to read the server message.
-serverRestarting: Game server restarting. Controls will unlock after progress syncs. Please do not repeat your last action.
+serverRestarting: Reconnecting automatically after a server restart. Check your progress before repeating your last action.
 reconnecting: Reconnecting · Controls locked
 transitioning: Checking the session transition · Please wait.
 transitionDelayed: The session transition is taking longer than expected. Sign in again to check its status.
 chatVerificationExpired: The chat connection has expired. Please try again.
 sessionChanged: The session changed, so the previous request was stopped.
 requestTimeout: The response timed out. The server outcome is not yet known. Reconnect to check the latest state.
-battleRecovery: Reconnecting to the battle automatically. Please wait without refreshing the page.
+battleRecovery: Please do not refresh. Check whether auto-battle is on when you return to the battle.
