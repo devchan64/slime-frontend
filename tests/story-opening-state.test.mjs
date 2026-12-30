@@ -1174,6 +1174,9 @@ test('두 조사 결과를 원장 순서로 비교한 뒤 서버가 허용한 �
   const oneTarget={objective:'종이 조사', targets:[currentInspectionStep.targets[0]]};
   const exitRoute = renderInspectionPage({sceneId:'CS-GARAM-SC0298',stepId:'split',
     objective:'구역 구분',targets:[{id:'split',label:'구역 구분'}]});
+  const handoverPage=renderInspectionPage({sceneId:'CS-GARAM-SC0369',stepId:'check',
+    objective:'인수 담당 확인',targets:[{id:'check',label:'인수 담당 확인'}]});
+  assert.ok(findActionButton(handoverPage,'journal.checkHandoverRoles'));
   assert.ok(findActionButton(exitRoute,'journal.inspectExitRoute'));
   for(const [stepId,prompt] of [['compare','journal.compareApproachRecords'],['door','journal.checkDoorRoute']]){
     const page=renderInspectionPage({sceneId:'CS-GARAM-SC0326',stepId,targets:[{id:stepId,label:'조사'}]});
@@ -1297,6 +1300,7 @@ test('두 조사 결과를 원장 순서로 비교한 뒤 서버가 허용한 �
     ['CS-GARAM-SC0365','plan','journal.narrowApproachFinding',true],
     ['CS-GARAM-SC0366','goods','journal.returnedCargoFinding',true],
     ['CS-GARAM-SC0367','watch','journal.divergingSupplyRoutes',true],
+    ['CS-GARAM-SC0369','check','journal.handoverLookoutFinding',true],
     ['CS-GARAM-SC0349','check','journal.workRosterFinding',true],
     ['CS-GARAM-SC0350','floor','journal.sharedStairFinding',true],
     ['CS-GARAM-SC0348','compare','journal.attendanceConsentFinding',true],
