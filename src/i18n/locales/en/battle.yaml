@@ -132,7 +132,8 @@ noLoot: "No loot acquired."
 
 basicAttackSkillHelp: "Basic attack is part of Physical Activity. Select a target and confirm to attack."
 selectSkillHelp: "Choose an action to use."
-terrainApPreview: "Base {base} AP · expected {expected} AP · maximum {max} AP. Movement stops if the remaining AP cannot cover the next tile’s base cost."
+terrainApPreview: "Base {base} AP · expected {expected} AP · maximum {max} AP"
+terrainApStopWarning: "Movement stops if the remaining AP cannot cover the next tile’s base cost."
 terrainMovementStopped: "Route stopped due to insufficient AP"
 
 surrenderConfirmation: "Agree to flee? Each item acquired in this battle has a 50% chance of being lost when fleeing. Each participant above 1 HP has a 20% chance of dropping to 1 HP."

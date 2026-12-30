@@ -258,7 +258,9 @@ export function BattlePanel({ brokenLongsword, me, battle, actor, selected, disa
   function formatMoveCostLabel() {
     if (!move || movementStopsEarly) return '';
     if (move.expectedApCost !== undefined) {
-      return ' · ' + t('battle.terrainApPreview', {base:move.apCost!, expected:move.expectedApCost, max:move.maximumApCost!});
+      const preview = t('battle.terrainApPreview', {base:move.apCost!, expected:move.expectedApCost, max:move.maximumApCost!});
+      const coversMaximum = current?.ap !== undefined && move.maximumApCost !== undefined && current.ap >= move.maximumApCost;
+      return ' · ' + preview + (coversMaximum ? '' : ' · ' + t('battle.terrainApStopWarning'));
     }
     if (move.apCost === undefined || move.apAfter === undefined) return '';
     return ' · ' + t('battle.apPreview', {cost:move.apCost, remaining:move.apAfter});

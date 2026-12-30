@@ -119,9 +119,14 @@ test('이동 목적지 선택 단계에서 서버의 지형 비용을 안내한�
   field:{columns:5,rows:5,cells:[]},blocked:[],
   tactics:{canAct:true,moves:[{position:currentDestinationPosition,path:[currentDestinationPosition],cost:1,apCost:1,apAfter:4,expectedApCost:1.2,maximumApCost:2,attacks:[]}],attacks:[]},
   units:[{id:'me',name:'모험가',side:'ally',hp:25,maxHp:25,ap:5,maxAp:5,position:{column:1,row:1}}]};
- const currentRenderedNodes=collectRenderedNodes(BattlePanel({me:{skills:{},battleSkillLoadout:[]},battle:currentBattleState,actor:'me',selected:currentDestinationPosition,disabled:false,select:()=>{},execute:()=>{}}));
- const currentChoiceNode=currentRenderedNodes.find(currentNode=>currentNode?.props?.class==='battle-move-choice');
- assert.ok(collectRenderedNodes(currentChoiceNode).includes(' · battle.terrainApPreview:1,1.2,2'));
+ for (const ap of [5,2,1]) {
+  currentBattleState.units[0].ap=ap;
+  const nodes=collectRenderedNodes(BattlePanel({me:{skills:{},battleSkillLoadout:[]},battle:currentBattleState,actor:'me',selected:currentDestinationPosition,disabled:false,select:()=>{},execute:()=>{}}));
+  const choice=nodes.find(node=>node?.props?.class==='battle-move-choice');
+  const text=collectRenderedNodes(choice).filter(node=>typeof node==='string').join('');
+  assert.match(text,/battle.terrainApPreview:1,1.2,2/);
+  assert.equal(text.includes('battle.terrainApStopWarning'),ap < 2);
+ }
 });
 
 test('이탈한 아군은 턴과 명단에서 빠지고 같은 칸의 적만 상세 정보에 나온다',()=>{

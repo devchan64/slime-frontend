@@ -132,7 +132,8 @@ noLoot: "획득한 전리품이 없습니다."
 
 basicAttackSkillHelp: "신체활동에 포함된 일반 공격입니다. 대상을 선택하고 확인하면 실행합니다."
 selectSkillHelp: "사용할 액션을 선택하세요."
-terrainApPreview: "기본 {base} AP · 예상 {expected} AP · 최대 {max} AP. 남은 AP가 다음 칸의 기본 비용보다 적으면 이동이 멈춥니다."
+terrainApPreview: "기본 {base} AP · 예상 {expected} AP · 최대 {max} AP"
+terrainApStopWarning: "남은 AP가 다음 칸의 기본 비용보다 적으면 이동이 멈춥니다."
 terrainMovementStopped: "AP 부족으로 경로 중단"
 
 surrenderConfirmation: "도주에 동의하시겠습니까? 도주하면 이번 전투에서 획득한 전리품을 개당 50% 확률로 분실합니다. HP가 1보다 높으면 각 참가자는 20% 확률로 HP가 1이 됩니다."
