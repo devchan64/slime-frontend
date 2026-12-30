@@ -66,6 +66,22 @@ test('스토리 연결점은 다음 맵을 제외하고 FP 0에서도 부족량�
   assert.doesNotMatch(render(), /현재 맵 연결점까지만/);
 });
 
+test('이야기 이동의 첫 칸이 막히면 재출발 대기를, 걸을 수 있으면 전체 경로 대기를 안내한다', () => {
+  const state = createSelectionFixture();
+  const selected = {column:3,row:0};
+  const view = () => JSON.stringify(FieldSelection({state,selected,disabled:false,now:100,walking:null}));
+  Object.assign(state.me, {fp:0, fpNextChargeAt:145});
+  assert.match(view(), /다음 한 칸에 필요한 1 FP까지 약 0분 45초/);
+  assert.doesNotMatch(view(), /경로 전체의 최소 FP까지/);
+  state.me.fp = 1;
+  assert.match(view(), /남은 경로 전체의 최소 FP까지 약 3분 45초/);
+  assert.doesNotMatch(view(), /다음 한 칸에 필요한/);
+  state.me.fp = -1;
+  assert.match(view(), /다음 한 칸에 필요한 1 FP까지 약 3분 45초/);
+  state.me.fpNextChargeAt = 100;
+  assert.doesNotMatch(view(), /다음 한 칸에 필요한/);
+});
+
 test('스토리 FP 대기는 첫 충전까지 남은 시간과 뒤이은 충전 주기를 구분한다', () => {
   const me = {fp:4,fpNextChargeAt:255};
   assert.match(storyFpWait({base:18},me,100), /41분 35초/);

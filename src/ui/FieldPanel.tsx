@@ -57,12 +57,16 @@ const FP_CHARGE_INTERVAL_SECONDS = 3 * SECONDS_PER_MINUTE;
 
 // 서버가 잔액을 갱신하기 전에는 지난 충전 시각을 기준으로 대기를 추정하지 않는다.
 export function storyFpWait({base}: Pick<ReturnType<typeof fieldMovementEstimate>, 'base'>,
-    {fp, fpNextChargeAt, fpMax}: Pick<State['me'], 'fp' | 'fpNextChargeAt' | 'fpMax'>, now: number) {
+    {fp, fpNextChargeAt, fpMax}: Pick<State['me'], 'fp' | 'fpNextChargeAt' | 'fpMax'>, now: number, firstStepBase?: number) {
   if (fp == null || fp >= base || fpNextChargeAt == null || fpNextChargeAt <= now) return null;
-  if (fpMax != null && base > fpMax) return null;
-  const remainingCharges = Math.ceil(base - fp) - 1;
+  // 출발이 막혀 있을 때는 전체 경로를 충전할 때까지 기다려야 한다고 오해하지 않도록 한다.
+  const needsFirstStep = firstStepBase !== undefined && fp < firstStepBase;
+  const target = needsFirstStep ? firstStepBase : base;
+  if (fpMax != null && target > fpMax) return null;
+  const remainingCharges = Math.ceil(target - fp) - 1;
   const seconds = Math.ceil(fpNextChargeAt - now) + remainingCharges * FP_CHARGE_INTERVAL_SECONDS;
-  return t('field.storyFpWait', {minutes: Math.floor(seconds / SECONDS_PER_MINUTE), seconds: seconds % SECONDS_PER_MINUTE});
+  const duration = {minutes: Math.floor(seconds / SECONDS_PER_MINUTE), seconds: seconds % SECONDS_PER_MINUTE};
+  return needsFirstStep ? t('field.storyStepWait', {...duration, base: target}) : t('field.storyFpWait', duration);
 }
 
 export function routeFpWarning({base, max}: Pick<ReturnType<typeof fieldMovementEstimate>, 'base' | 'max'>, available?: number) {
@@ -298,7 +302,7 @@ export function FieldSelection({ stopButton, encounterButton, exitButton, pendin
 
   const pathCost = path?.length && state.map.movementCosts ? fieldMovementEstimate(state.map, path) : null;
   const pathWait = pathCost && !state.me.openWorldOnly && !healthMovementLocked
-    ? storyFpWait(pathCost, state.me, now) : null;
+    ? storyFpWait(pathCost, state.me, now, path?.length && !canAffordFirstStep(path) ? fieldMovementEstimate(state.map, [path[0]]).base : undefined) : null;
   const pathWarning = pathCost && !healthMovementLocked && (!state.me.openWorldOnly || canAffordFirstStep(path)) ? routeFpWarning(pathCost, state.me.fp) : null;
   const here = sameCell(state.me.position, selected);
   const monsters = state.monsters.filter(m => m.state !== MONSTER_COOLDOWN_STATE && sameCell(m.position, selected) && (!chosenFieldTarget || chosenFieldTarget === FIELD_TARGET_PREFIX.monster + m.id));

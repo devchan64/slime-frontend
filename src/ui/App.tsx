@@ -775,9 +775,11 @@ export function App() {
   const detourDistance = state && storyTravelRoute ? storyDetourDistance(state.me.position, storyTravelRoute) : null;
   const routeCost = selectedStoryDestination && storyTravelRoute && state
     ? fieldMovementEstimate(state.map, storyTravelRoute) : null;
-  const storyWait = connected && state && routeCost
-    ? storyFpWait(routeCost, state.me, (clock + serverOffset.current) / 1000) : null;
   const storyNeedsFp = !!state && !!storyTravelRoute?.length && !canAffordFieldStep(state.map, state.me.fp, storyTravelRoute[0]);
+  const storyWait = connected && state && routeCost
+    ? storyFpWait(routeCost, state.me, (clock + serverOffset.current) / 1000,
+        storyNeedsFp && storyTravelRoute ? fieldMovementEstimate(state.map, [storyTravelRoute[0]]).base : undefined)
+    : null;
   const storyFpWarning = state && routeCost
     ? routeFpWarning(routeCost, state.me.fp) : null;
   const selectField = (position: Position | null, selectedMonsterId?: string) => {
