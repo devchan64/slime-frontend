@@ -1242,3 +1242,44 @@ test('휴식 상태 충돌 시 최신 상태를 한 번만 조회하고 명령�
   assert.equal(client.state.me.version,6);
  }
 });
+
+test('스토리 인계는 최신 단계에서 한 번만 보내고 충돌 뒤에는 직접 재선택한다', async () => {
+  for (const scenario of ['same','recovered','completed','otherAction','movement','reconnect','conflict','lost']) {
+    const client = new Client();
+    const step = {op:'interact', status:'WAIT_EVENT', sceneId:'CS-GARAM-SC0277', stepId:'terms',
+      action:'terms', requestId:'terms-16'};
+    client.state = {generation:1,epoch:1,location:{id:'stonewarm'},me:{id:'a',mode:'FIELD',version:2,
+      position:{column:17,row:14},storyPrologue:step}};
+    const latest = structuredClone(client.state);
+    if (scenario !== 'same') latest.me.version++;
+    if (scenario === 'completed') latest.me.storyPrologue = {...step,op:'say',requestId:'next'};
+    if (scenario === 'otherAction') latest.me.storyPrologue.action = 'other';
+    if (scenario === 'movement') latest.me.position.row++;
+    const sent = [];
+    client.accept = state => {client.state = state;};
+    client.recoverConnection = () => {};
+    client.request = async (path, body) => {
+      if (path === '/v1/game/state') {
+        if (scenario === 'reconnect') client.connectionAttempt++;
+        return latest;
+      }
+      sent.push(body);
+      if (scenario === 'lost') throw new Error('response lost');
+      if (scenario === 'conflict' && sent.length === 1) throw new ApiError('STALE_STATE','갱신 필요',409);
+      return {state:latest};
+    };
+    const submit = () => client.command('/v1/game/story/prologue',{action:step.action,stepRequestId:step.requestId});
+    if (['same','recovered'].includes(scenario)) await submit();
+    else await assert.rejects(submit(), error => scenario === 'lost' ? error.message === 'response lost' : error.code === 'STALE_STATE');
+    assert.equal(sent.length,['same','recovered','lost','conflict'].includes(scenario) ? 1 : 0,scenario);
+    if (sent.length) assert.equal(sent[0].expectedVersion,latest.me.version);
+    if (scenario === 'conflict') {
+      latest.me.version++;
+      await submit();
+      assert.equal(sent.length,2);
+      assert.notEqual(sent[1].requestId,sent[0].requestId);
+      assert.equal(sent[1].expectedVersion,latest.me.version);
+    }
+    assert.equal(client.state.me.storyPrologue.requestId,latest.me.storyPrologue.requestId);
+  }
+});

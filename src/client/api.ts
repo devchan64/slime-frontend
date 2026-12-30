@@ -1,3 +1,4 @@
+import {STORY_STEP_OPERATION} from './story-playback.mjs';
 import {AUTH_CALLBACK} from './authRoute';
 import {REQUEST_TIMEOUT_NOTICE, isValidPlayerSession, matchesSelectedPlayerSession, requiresSessionLoginForCode} from './player-session-contract.mjs';
 import {ConnectionRecoveryTrace, CONNECTION_RECOVERY_STAGE} from './connectionRecovery';
@@ -68,6 +69,11 @@ function canRepeatSelection(path:string, body:Record<string,unknown>, before:Sta
   if (path !== STORY_COMMAND_PATH || !current?.requestId || current.requestId !== body.stepRequestId ||
       prior?.requestId !== current.requestId || current.sceneId !== prior.sceneId || current.stepId !== prior.stepId)
     return false;
+  // 인계는 최초 전송 전에만 동기화한다. 이미 보낸 명령은 반복하지 않는다.
+  if (prior.op === STORY_STEP_OPERATION.interact || current.op === STORY_STEP_OPERATION.interact) {
+    return !requireNewVersion && prior.op === current.op && prior.status === current.status &&
+      !!current.action && prior.action === current.action && current.action === body.action;
+  }
   // 장면 마무리에는 선택지 목록이 없다. 갱신 전후 모두 같은 종료 확인인 경우에만 재시도한다.
   if (prior.op === STORY_COMPLETION.op || current.op === STORY_COMPLETION.op) {
     return body.action === STORY_COMPLETION.action && [prior, current].every(step =>
@@ -554,22 +560,25 @@ export class Client {
     const assertCurrent=()=>{
       if (revision!==this.sessionRevision) throw new LocalizedError('network.sessionChanged');
     };
+    // 연결 교체 후에는 이전 소켓에서 시작한 명령을 새 연결에 다시 제출하지 않는다.
+    const commandConnectionAttempt = this.connectionAttempt;
+    const commandOriginSocket = this.socket;
+    const commandConnectionUnchanged = () => commandConnectionAttempt === this.connectionAttempt &&
+      commandOriginSocket === this.socket;
+    const selectedStep = path === STORY_COMMAND_PATH ? garamStep(this.state.me.storyPrologue) : undefined;
+    const interaction = selectedStep?.op === STORY_STEP_OPERATION.interact &&
+      !!selectedStep.action && selectedStep.action === body.action;
     // 첫 생존 응답에서 회복 정산이 확인되면 뒤따르는 필드 이벤트보다 먼저 입장하지 않는다.
-    if (path === ENTER_WORLD_PATH && this.isBehindHead()) {
+    if (interaction || (path === ENTER_WORLD_PATH && this.isBehindHead())) {
       const selected = this.state;
       const latest: State = await this.request(GAME_STATE_PATH);
       assertCurrent();
       if (latest.me.id !== selected.me.id || latest.generation !== selected.generation)
         throw new LocalizedError('network.sessionChanged');
       this.accept(latest);
-      if (this.isBehindHead() || !canRepeatSelection(path, body, selected, this.state, {requireNewVersion:false}))
+      if ((interaction && !commandConnectionUnchanged()) || this.isBehindHead() || !canRepeatSelection(path, body, selected, this.state, {requireNewVersion:false}))
         throw new ApiError(STALE_STATE, selectionChanged[getLocale()], 409, selectionChanged);
     }
-    // 연결 교체 후에는 이전 소켓에서 시작한 명령을 새 연결에 다시 제출하지 않는다.
-    const commandConnectionAttempt = this.connectionAttempt;
-    const commandOriginSocket = this.socket;
-    const commandConnectionUnchanged = () => commandConnectionAttempt === this.connectionAttempt &&
-      commandOriginSocket === this.socket;
     const before = this.state;
     const payload = {
       ...body,
@@ -609,6 +618,10 @@ export class Client {
           }
           if (staleSelection || staleRest) throw selectionError(e);
         }
+        throw e;
+      }
+      if (interaction) {
+        if (commandConnectionUnchanged()) this.recoverConnection();
         throw e;
       }
       if (!commandConnectionUnchanged()) throw e;
