@@ -32,7 +32,8 @@ function explorationBlockReason(currentGameState: State, currentExplorationCheck
   return null;
 }
 
-export function FieldExploration({currentGameState,currentTargetPosition,currentGameClient,currentActionsDisabled,submitExplorationCommand}:{
+export function FieldExploration({cardPathAlreadyVisible,currentGameState,currentTargetPosition,currentGameClient,currentActionsDisabled,submitExplorationCommand}:{
+ cardPathAlreadyVisible?:boolean;
  currentGameState:State;currentTargetPosition:Position;currentGameClient:Client;currentActionsDisabled:boolean;
  submitExplorationCommand:(currentPath:string,currentBody:Record<string,unknown>,currentResultHandler:(currentResult:any)=>void)=>unknown;
 }){
@@ -81,10 +82,10 @@ export function FieldExploration({currentGameState,currentTargetPosition,current
    void Promise.resolve(currentCommandPromise).finally(()=>{currentPendingReference.current=false;});
   }}>{skillName}</button>{reason && <p>{reason}</p>}</div>;
  })}
- {!currentSafePosition && !currentActionsDisabled && !currentGameState.reservation && !currentGameState.battle &&
+ {!cardPathAlreadyVisible && !currentSafePosition && !currentActionsDisabled && !currentGameState.reservation && !currentGameState.battle &&
    currentGameState.me.mode === FIELD_MODE && currentGameState.me.skills &&
    needsExplorationCardHint(currentPolicyRecord.options, currentGameState.me.skills) &&
-   <p>{translateExplorationText('field.exploreLearnCard')}</p>}
+   <p>{translateExplorationText('field.skillCardPath')}</p>}
  {!currentSafePosition && !currentActionsDisabled && needsLiteracy &&
    <p>{translateExplorationText('field.exploreLiteracy', {required: currentPolicyRecord.literacyRequired, current: literacy})}</p>}
  {currentSafePosition&&<p>{translateExplorationText('field.exploreSafe')}</p>}

@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 const currentBundleResult=await build({entryPoints:['src/client/scouting.ts'],bundle:true,write:false,format:'esm',platform:'node'});
-const {parseScoutingObservation,readScoutingRange,scoutingBlockReason}=await import(`data:text/javascript;base64,${Buffer.from(currentBundleResult.outputFiles[0].text).toString('base64')}`);
+const {needsScoutingCardHint,parseScoutingObservation,readScoutingRange,scoutingBlockReason}=await import(`data:text/javascript;base64,${Buffer.from(currentBundleResult.outputFiles[0].text).toString('base64')}`);
 const currentValidObservation=()=>({monsterId:'slime',mapId:'meadow',succeeded:true,observedAt:100,expiresAt:160,fpCost:1,countBand:{minimumCount:2,maximumCount:3}});
 test('정찰은 개인 인원 구간과 최초 만료 시각을 보존하고 원본을 공유하지 않는다',()=>{
  const currentOriginalResult=currentValidObservation();const currentParsedResult=parseScoutingObservation(currentOriginalResult);
@@ -41,4 +41,11 @@ test('정찰의 고정 조건부터 안내하고 거리와 FP가 경계값이면
   assert.equal(reason({fp:0})?.key,'field.scoutFpShort');
   assert.equal(reason({}),null);
   assert.deepEqual(reason({distance:8}).values,{range:4,distance:8});
+});
+
+test('정찰 안내로 탐색 카드 경로를 대체하려면 정찰 정책과 미습득 조건이 모두 필요하다',()=>{
+  assert.equal(needsScoutingCardHint(undefined,undefined),false);
+  assert.equal(needsScoutingCardHint({minimumUseLevel:0},undefined),false);
+  assert.equal(needsScoutingCardHint({minimumUseLevel:1},0),false);
+  assert.equal(needsScoutingCardHint({minimumUseLevel:1},undefined),true);
 });

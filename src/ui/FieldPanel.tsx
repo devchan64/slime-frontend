@@ -12,6 +12,7 @@ import {BuildingFacilityNavigation} from './BuildingFacilityNavigation';
 import {FieldExploration} from './FieldExploration';
 import {isHealthDepleted} from '../client/health-state.mjs';
 import {BorrowedParticipationPreview} from './BorrowedParticipation';
+import {needsScoutingCardHint} from '../client/scouting';
 import {FieldScouting} from './FieldScouting';
 import {MapKindIcon} from './MapKindIcon';
 import {GuardCenterDialog} from './GuardCenterDialog';
@@ -332,6 +333,8 @@ export function FieldSelection({ stopButton, encounterButton, exitButton, pendin
   function travel() {
     if (gate && here && !travelBlocked && !needsPermit) command(GAME_API_PATH.transitions,{connectionId:gate.id});
   }
+  const showScoutingCardPath = !!gameSessionClient && needsScoutingCardHint(state.me.scouting, state.me.skills?.scouting) &&
+    monsters.some(monster => monster.state === MONSTER_AVAILABLE_STATE);
   const unavailable = !field ? t('field.finishPreparation') : disabled ? disabledReason ?? t('field.busy') : null;
   return <section class="field-selection" aria-label={t('field.selectedLocation')}>
     <div class="field-command-body">
@@ -356,6 +359,7 @@ export function FieldSelection({ stopButton, encounterButton, exitButton, pendin
           {gameSessionClient && <FieldScouting key={`${state.generation}:${state.me.id}:${state.location.id}:${m.id}`} currentGameState={state} currentTargetMonster={m} currentServerTime={now}
             currentActionsDisabled={disabled} currentGameClient={gameSessionClient} submitScoutCommand={command} />}</div>;
       })}
+      {showScoutingCardPath && <small>{t('field.skillCardPath')}</small>}
       {selectedCityBuilding && <div class="field-target"><div class="field-target-summary">
         <FacilitySummary building={selectedCityBuilding}/>
         {!atBuildingEntrance && !!currentEntranceRoute?.length && <small>{t('field.approachEstimate', {
@@ -409,6 +413,7 @@ export function FieldSelection({ stopButton, encounterButton, exitButton, pendin
       {gate && here && state.me.partyId && <p class="field-unavailable" role="status">{t('field.partyTravelBlocked')}</p>}
       {gameSessionClient && !state.map.safeTown && !blocked && !safe && <FieldExploration
         key={`${state.generation}:${state.epoch}:${state.me.id}:${state.location.id}:${selected.column}:${selected.row}`}
+        cardPathAlreadyVisible={showScoutingCardPath}
         currentGameState={state} currentTargetPosition={selected} currentGameClient={gameSessionClient}
         currentActionsDisabled={disabled || healthMovementLocked} submitExplorationCommand={command} />}
       {resting && !healthMovementLocked && (!here || gate) && <p class="field-unavailable" role="status">{t(restMovementKey)}</p>}

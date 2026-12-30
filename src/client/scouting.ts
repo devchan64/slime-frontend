@@ -45,12 +45,16 @@ export function parseScoutingObservation(currentResponseValue: unknown): Scoutin
   return structuredClone(currentResponseRecord) as ScoutingObservation;
 }
 
+export function needsScoutingCardHint(policy: FieldScoutingPolicy | undefined, currentScoutingLevel: number | undefined) {
+  return currentScoutingLevel === undefined && (policy?.minimumUseLevel ?? 0) > 0;
+}
+
 // 이동만으로 해결되지 않는 습득 조건을 거리보다 먼저 알린다.
 export function scoutingBlockReason(policy: FieldScoutingPolicy, player: {
   skill: number | undefined; literacy: number; safe: boolean; distance: number; fp: number;
 }): {key: string; values: Record<string, number>} | null {
   // 이미 보유한 Lv. 0 스킬은 카드를 다시 사용할 수 없다.
-  if (player.skill === undefined && policy.minimumUseLevel > 0) {
+  if (needsScoutingCardHint(policy, player.skill)) {
     return {key:'field.scoutLearnCard', values:{level:policy.minimumUseLevel}};
   }
   const currentScoutingLevel = player.skill ?? 0;
