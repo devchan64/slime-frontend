@@ -223,7 +223,8 @@ function entryGuard(state:State, connectionId:string) {
   return findFieldGuardCenter(state.map,connectionId);
 }
 
-export function FieldSelection({ stopButton, exitButton, pendingGuildFocus, exitDetails, chosenTargetName, chosenFieldTarget, state, selected, disabled, select, command, walking, walk, stop, encounter, disabledReason, gameSessionClient, now }: Props & {
+export function FieldSelection({ stopButton, encounterButton, exitButton, pendingGuildFocus, exitDetails, chosenTargetName, chosenFieldTarget, state, selected, disabled, select, command, walking, walk, stop, encounter, disabledReason, gameSessionClient, now }: Props & {
+  encounterButton?: import('preact').RefObject<HTMLButtonElement>;
   stopButton?: import('preact').RefObject<HTMLButtonElement>;
   pendingGuildFocus?: {current: Position | null};
   exitButton?: import('preact').RefObject<HTMLButtonElement>;
@@ -326,7 +327,8 @@ export function FieldSelection({ stopButton, exitButton, pendingGuildFocus, exit
           <button class="secondary compact" aria-label={t('field.clearSelection')} onClick={() => select(null)}>{t('field.clear')}</button>
           {canSpectateBattle ? <button class="compact" disabled={spectatorControlDisabled}
             onClick={() => command(GAME_API_PATH.joinSpectator, {monsterId:m.id, battleId:m.spectatableBattleId})}>{t('battle.spectatorTitle')}</button>
-          : m.state === MONSTER_AVAILABLE_STATE && <button class="compact" disabled={disabled || partyBlockReasons.length > 0 || isHealthDepleted(state.me) || !field || (distance > 1 && (!encounter || !canStartFieldRoute(route)))}
+          : m.state === MONSTER_AVAILABLE_STATE && <button class="compact" data-monster-id={m.id}
+            ref={monsters.length === 1 ? encounterButton : undefined} disabled={disabled || partyBlockReasons.length > 0 || isHealthDepleted(state.me) || !field || (distance > 1 && (!encounter || !canStartFieldRoute(route)))}
             onClick={() => distance > 1 ? encounter?.(m.id) : command(GAME_API_PATH.reserveEncounter, { monsterId: m.id })}>{chosenTargetName ? t('field.namedAction',{name:chosenTargetName, action:t(distance > 1 ? 'field.approachEncounter' : 'field.startEncounter')}) : t(distance > 1 ? 'field.approachEncounter' : 'field.startEncounter')}</button>}
           {gameSessionClient && !!state.me.borrowedPartyLoanIds?.length && <BorrowedParticipationPreview
             currentGameClient={gameSessionClient} currentGameState={state} currentActionsDisabled={disabled}/>}

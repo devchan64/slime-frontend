@@ -735,3 +735,16 @@ test('주변 몬스터의 선공 경고와 비선공 표시는 조우 불가 상
   assert.match(label(),/슬라임 · 선공/);
   assert.match(label(),/조우 불가/);
 });
+
+test('추적 중지 초점은 겹친 몬스터 중 선택된 개체의 조우 버튼에만 연결한다',()=>{
+  const selected={column:2,row:0};
+  const state=createSelectionFixture(['one','two'].map(id=>({id,name:'슬라임',state:'AVAILABLE',position:selected})));
+  const encounterButton={current:null};
+  const focused=chosenFieldTarget=>collectActionButtons(FieldSelection({
+    state,selected,chosenFieldTarget,encounterButton,disabled:false,walking:null,encounter(){},
+  })).filter(button=>button.ref===encounterButton).map(button=>button.props['data-monster-id']);
+  assert.deepEqual(focused(undefined),[]);
+  assert.deepEqual(focused('monster:two'),['two']);
+  state.monsters[1].state='COOLDOWN';
+  assert.deepEqual(focused('monster:two'),[]);
+});

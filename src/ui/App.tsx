@@ -789,17 +789,30 @@ export function App() {
 
   const disabled = !!battleReport || busy || !connected || renderFailed || loading;
   const pendingGuildFocus = useRef<Position | null>(null);
+  const encounterButton = useRef<HTMLButtonElement>(null);
+  const pendingApproach = useRef<{id:string; stopped:boolean} | null>(null);
   const pendingExitArrival = useRef<Position | null>(null);
   useLayoutEffect(() => {
     if (walking) {
-      if (!pendingExitArrival.current && walking.route?.length && !walking.stopping &&
+      if (!pendingExitArrival.current && !pendingApproach.current &&
+          (walking.route?.length || walking.approachMonsterId) && !walking.stopping &&
           !drawer && !loading && document.activeElement === document.body) {
         stopButton.current?.focus({preventScroll:true});
       }
+      pendingApproach.current = walking.approachMonsterId
+        ? {id: walking.approachMonsterId, stopped: walking.stopping} : null;
       pendingExitArrival.current = walking.route?.at(-1) ?? null;
       return;
     }
     if (busy) return;
+    const approach = pendingApproach.current;
+    pendingApproach.current = null;
+    // 추적 대상은 중지 중에도 움직인다. 좌표 대신 같은 개체의 활성 버튼에만 복귀한다.
+    if (approach?.stopped && !drawer && !disabled && state?.me.mode === FIELD_MODE &&
+        document.activeElement === document.body && encounterButton.current?.dataset.monsterId === approach.id &&
+        !encounterButton.current.disabled) {
+      encounterButton.current.focus();
+    }
     const destination = pendingExitArrival.current;
     const stopped = stoppedDestination.current;
     pendingExitArrival.current = null;
@@ -1463,7 +1476,7 @@ export function App() {
               {(!resumeStoryHere || !activeStoryDestination || (activeFieldPosition && !fieldSelectionExpired)) && (
                 <FieldSelectionHelp currentFieldState={state} selectedFieldPosition={fieldSelectionExpired ? null : activeFieldPosition} />
               )}
-              <FieldSelection stopButton={stopButton} exitButton={exitButton} pendingGuildFocus={pendingGuildFocus} exitDetails={exitDetails} chosenFieldTarget={trackedMonsterId ? FIELD_TARGET_PREFIX.monster + trackedMonsterId : selectedPickCandidate?.id} chosenTargetName={selectedPickCandidate?.name} state={state} selected={fieldSelectionExpired ? null : activeFieldPosition} disabled={disabled} gameSessionClient={client} now={(clock + serverOffset.current) / 1000}
+              <FieldSelection stopButton={stopButton} encounterButton={encounterButton} exitButton={exitButton} pendingGuildFocus={pendingGuildFocus} exitDetails={exitDetails} chosenFieldTarget={trackedMonsterId ? FIELD_TARGET_PREFIX.monster + trackedMonsterId : selectedPickCandidate?.id} chosenTargetName={selectedPickCandidate?.name} state={state} selected={fieldSelectionExpired ? null : activeFieldPosition} disabled={disabled} gameSessionClient={client} now={(clock + serverOffset.current) / 1000}
                 disabledReason={renderFailed ? t('app.reconnectHelp') : !connected ? t('app.connectingHelp') : loading ? t('app.preparingMap') : t('app.processing')}
                 select={selectField} command={command} walking={walking} walk={requestedWalkingDestination => void run(()=>walk(requestedWalkingDestination))} encounter={id => void run(() => approachEncounter(id))}
                 stop={cancelWalking} />
