@@ -9,6 +9,12 @@ import {resolve} from 'node:path';
 import {parse} from 'yaml';
 import {resolveBattleBackgroundId} from '../src/game/battle/battleBackgroundSelection.mjs';
 
+// 전용 배경이 없는 필드만 기본 숲을 공유한다. 다른 필드의 에셋 누락은 계속 실패로 처리한다.
+const DEFAULT_BACKGROUND_FIELDS = new Set([
+  'moonstone-flat', 'rope-bank', 'reed-knee', 'white-ledge',
+  'upper-valley', 'stone-slope', 'first-hearth', 'basket-road',
+]);
+
 test('편집기 배경 목록은 등록 필드 전체와 게임의 배경 선택 규칙을 따른다',async()=>{
  execFileSync(process.execPath,['scripts/build-battle-renderer.mjs'],{stdio:'pipe'});
  const version=JSON.parse(await readFile('packages/battle-renderer/package.json','utf8')).version;
@@ -47,6 +53,12 @@ test('채택한 전투필드 배경은 액션 원본과 분리하고 나머지 �
   const hashes = new Set();
   for (const id of ids) {
     const {action, terrain} = queueBattleBackgrounds(scene, id);
+    if (DEFAULT_BACKGROUND_FIELDS.has(id)) {
+      assert.equal(action, 'battle-forest-clearing-v1', id);
+      assert.equal(terrain, action, id);
+      assert.ok(images.get(action).endsWith('/battle/forest-clearing-v1.png'), id);
+      continue;
+    }
     if (id === 'grove') assert.equal(action, 'battle-forest-clearing-v1');
     else assert.ok(images.get(action).endsWith('/battle/' + id + '-v1.png'), id);
     const version = 'v1';
@@ -65,7 +77,7 @@ test('채택한 전투필드 배경은 액션 원본과 분리하고 나머지 �
     assert.equal(createHash('sha256').update(png).digest('hex'), entry.sha256, id);
     hashes.add(entry.sha256);
   }
-  assert.equal(hashes.size, ids.length);
+  assert.equal(hashes.size, ids.length - DEFAULT_BACKGROUND_FIELDS.size);
   const fallback = queueBattleBackgrounds(scene, 'unregistered');
   assert.equal(fallback.action, 'battle-forest-clearing-v1');
   assert.equal(fallback.terrain, fallback.action);

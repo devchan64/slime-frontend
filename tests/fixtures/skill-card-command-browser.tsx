@@ -10,7 +10,11 @@ function assertBookCommandResult(currentConditionValue:unknown,currentMessageTex
  currentAssertionsList.push(currentMessageText);
 }
 async function clickBookPanelButton(currentButtonText:string){
- const currentTargetButton=[...document.querySelectorAll('button')].find(currentButtonEntry=>currentButtonEntry.textContent===currentButtonText);
+ const currentTargetButton=[...document.querySelectorAll('button')].find(currentButtonEntry=>{
+  const currentButtonCopy=currentButtonEntry.cloneNode(true) as HTMLButtonElement;
+  currentButtonCopy.querySelectorAll('[aria-hidden="true"]').forEach(currentHiddenElement=>currentHiddenElement.remove());
+  return currentButtonCopy.textContent===currentButtonText;
+ });
  assertBookCommandResult(currentTargetButton&&!currentTargetButton.disabled,'사용 가능한 버튼 '+currentButtonText);
  currentTargetButton!.click();await waitBookPanelRender();
 }

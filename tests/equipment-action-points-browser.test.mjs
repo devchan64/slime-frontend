@@ -5,6 +5,7 @@ import {readFile,writeFile,mkdir,readdir,appendFile} from 'node:fs/promises';
 import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
 import {resolve} from 'node:path';
+const UI_MODULE_URL=new URL('../src/ui/BagItemIcon.tsx',import.meta.url).href;
 const CURRENT_BROWSER_PATH=process.env.CHROME_BIN || '/usr/bin/google-chrome';
 const CURRENT_RUN_TIMESTAMP=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).format(new Date()).replace(' ','_').replaceAll(':','-');
 const CURRENT_OUTPUT_ROOT=resolve('.tmp/test/equipment-action-points-browser',CURRENT_RUN_TIMESTAMP);
@@ -15,7 +16,7 @@ test('Chrome에서 장비 AP 요약·장착 해제 미리보기·과중량 안�
  try {
   const currentLocaleSources={};
   for(const currentLocaleName of ['ko','en'])for(const currentFileName of await readdir(`src/i18n/locales/${currentLocaleName}`))currentLocaleSources[`./locales/${currentLocaleName}/${currentFileName}`]=await readFile(`src/i18n/locales/${currentLocaleName}/${currentFileName}`,'utf8');
-  await build({entryPoints:['tests/fixtures/equipment-action-points-browser.tsx'],bundle:true,platform:'browser',format:'iife',jsx:'automatic',jsxImportSource:'preact',outfile:`${CURRENT_OUTPUT_ROOT}/test.js`,plugins:[{
+  await build({entryPoints:['tests/fixtures/equipment-action-points-browser.tsx'],bundle:true,platform:'browser',format:'iife',define:{'import.meta.url':JSON.stringify(UI_MODULE_URL)},jsx:'automatic',jsxImportSource:'preact',outfile:`${CURRENT_OUTPUT_ROOT}/test.js`,plugins:[{
    name:'real-parcel-locales',setup(currentBuildContext){currentBuildContext.onLoad({filter:/\/i18n\/index\.ts$/},async({path:currentModulePath})=>({contents:(await readFile(currentModulePath,'utf8')).replace("import.meta.glob('./locales/*/*.yaml', { query: '?raw', import: 'default', eager: true })",JSON.stringify(currentLocaleSources)),loader:'ts'}));}
   }]});
   const currentStylesText=(await readFile('src/styles.css','utf8')).replace('@import "./ui/design-system/tokens.css";',await readFile('src/ui/design-system/tokens.css','utf8'));

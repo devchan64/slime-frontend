@@ -216,9 +216,9 @@ test('월드 재접속과 뒤늦은 로그아웃은 입력을 유지하고 확�
     PLAYER_PAGE_HASH: {players: '#/players'}, PLAYER_SELECTION_PAGE: 'select',
     history: {pushState() {}},
   };
-  for (const currentRefName of ['walkingTarget', 'interruptedTarget', 'pendingFieldFocus', 'pendingStoryReturn', 'sessionDialogue', 'storyReadingBookmark', 'automaticPatternDraft',
+  for (const currentRefName of ['walkingTarget', 'interruptedTarget', 'pendingFieldFocus', 'pendingStoryReturn', 'sessionPlayback', 'sessionDialogue', 'storyReadingBookmark', 'automaticPatternDraft',
     'journalStoryRequest', 'escortStorage', 'stateRef', 'battleReportSceneSnapshot']) currentSessionContext[currentRefName] = {current: 'prior'};
-  for (const currentSetterName of ['setChat', 'setNickname', 'setPlayerPage', 'setSelectedBagEquipment', 'setSelectedWorldDestination', 'setFocusStoryExit',
+  for (const currentSetterName of ['setStoryRouteIds', 'setChat', 'setNickname', 'setPlayerPage', 'setSelectedBagEquipment', 'setSelectedWorldDestination', 'setFocusStoryExit',
     'setAcknowledgedDefeat', 'setPendingArrival', 'setStoryEntryGeneration', 'setVerifiedDeveloperSession', 'setDrawer',
     'setJournalDestinationOpen', 'setSelected', 'setTrackedMonsterId', 'setPickedFieldPositions', 'setChosenFieldTarget',
     'setBattleReport', 'setBattleReportOpened', 'setSynchronizedOutcome', 'setWorldGeneration', 'setState', 'setConnected',
@@ -241,6 +241,8 @@ test('월드 재접속과 뒤늦은 로그아웃은 입력을 유지하고 확�
     assert.equal(sessionStateChanges.get('setVerifiedDeveloperSession'), null);
     assert.equal(sessionStateChanges.get('setState'), null);
     assert.equal(currentSessionContext.pendingStoryReturn.current, null);
+    assert.equal(sessionStateChanges.get('setStoryRouteIds').length, 0);
+    assert.equal(currentSessionContext.sessionPlayback.current, undefined);
     assert.equal(currentSessionContext.sessionDialogue.current, null);
     assert.equal(currentSessionContext.journalStoryRequest.current, undefined);
   }

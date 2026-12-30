@@ -9,8 +9,11 @@ import {resolve} from 'node:path';
 import {build} from 'esbuild';
 import {parse} from 'yaml';
 const idleModulePath = pathToFileURL(resolve('src/game/animation/idleActors.ts')).href;
-const idleBundleOutput = await build({entryPoints:['src/game/animation/idleActors.ts'],bundle:true,write:false,format:'esm',platform:'node',define:{'import.meta.url':JSON.stringify(idleModulePath)}});
-const {ACTOR_IDLE_ASSETS,BOARD_IDLE_ASSETS,ACTOR_IDLE_TEXTURES,DEFAULT_IDLE_DIRECTION_ASSETS,resolveActorIdleAsset,updateActorIdleFrame,updateActorRestPlayback,calculateRestExitDuration} = await import(`data:text/javascript;base64,${Buffer.from(idleBundleOutput.outputFiles[0].text).toString('base64')}`);
+const idleBundleOutput = await build({stdin:{resolveDir:process.cwd(),contents:`
+ export * from './src/game/animation/idleActors';
+ export {monsterReferenceHeight} from './src/game/animation/actorScale';
+`},bundle:true,write:false,format:'esm',platform:'node',define:{'import.meta.url':JSON.stringify(idleModulePath)}});
+const {monsterReferenceHeight,ACTOR_IDLE_ASSETS,BOARD_IDLE_ASSETS,ACTOR_IDLE_TEXTURES,DEFAULT_IDLE_DIRECTION_ASSETS,resolveActorIdleAsset,updateActorIdleFrame,updateActorRestPlayback,calculateRestExitDuration} = await import(`data:text/javascript;base64,${Buffer.from(idleBundleOutput.outputFiles[0].text).toString('base64')}`);
 
 test('대기·휴식과 전투 전용 시트는 텍스처 키와 애니메이션 ID·버전·이력 조합이 고유하다',()=>{
  const registeredIdleAssets=Object.values(ACTOR_IDLE_ASSETS);
@@ -167,8 +170,8 @@ test('오른쪽 앞 캐릭터 대기는 기존 왼쪽 앞 시트를 사용한다
  assert.throws(()=>resolveActorIdleAsset('slime','down_right'));
 });
 
-test('야외필드 대기 시트마다 앵커 위 머리 기준과 체급별 그림자를 등록한다',async()=>{
- const {parse}=await import('yaml');
+const MAIN_SHEET_VERSION = 'main';
+test('야외 대기 시트는 개별 신장·그림자 또는 등록된 기본 체급을 적용한다',async()=>{
  const {resolveMonsterFieldShadow}=await import('../packages/field-renderer/field-renderer.mjs');
  for(const [id,asset] of Object.entries(ACTOR_IDLE_ASSETS)){
   if(id==='human'||id==='human-rest')continue;
@@ -179,6 +182,19 @@ test('야외필드 대기 시트마다 앵커 위 머리 기준과 체급별 그
   assert.ok(binding,id);
   const source=currentActorLedger.sprite_sheet_versions.rows.find(row=>row[0]===binding[3]&&row[1]===binding[4])[5];
   assert.ok(matchesSheetVersion(sheet,source,binding[4]),id);
+  // 개별 신장과 그림자를 지정하지 않은 채택본은 바인딩의 신장이 실제 기준 높이와 같아야 한다.
+  if(binding[4]===MAIN_SHEET_VERSION && source.confirmedRevision && source.bodyReference===undefined){
+   assert.equal(source.referenceBodyHeight,undefined,id);
+   assert.equal(source.gameBodyHeight,undefined,id);
+   assert.equal(source.fieldShadow,undefined,id);
+   const registeredBodyHeight=Number(binding[currentActorLedger.sprite_action_bindings.columns.indexOf('body_height')]);
+   assert.ok(registeredBodyHeight>0,id);
+   for(const currentIdleFrame of sheet.frames){
+    assert.equal(monsterReferenceHeight(id,binding[2],currentIdleFrame.rect.height),registeredBodyHeight,id);
+    assert.ok(currentIdleFrame.anchor.y>=registeredBodyHeight && currentIdleFrame.anchor.y<=currentIdleFrame.rect.height,id);
+   }
+   continue;
+  }
   const frame=asset.animation.data.frames.find(row=>row.frameId===source.bodyReference?.frameId);
   assert.ok(frame && source.bodyReference.headY>=0 && source.bodyReference.headY<frame.anchor.y,id);
   assert.ok(Number.isFinite(source.referenceBodyHeight) && source.referenceBodyHeight>0,id);

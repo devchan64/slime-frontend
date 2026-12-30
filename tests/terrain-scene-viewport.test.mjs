@@ -16,27 +16,8 @@ afterEach(() => {
  else delete globalThis.window;
 });
 import assert from 'node:assert/strict';
-import {build} from 'esbuild';
-import {readFile, readdir} from 'node:fs/promises';
-const buildingDirectory = 'assets/buildings/';
-const buildingFiles = await readdir('../slime-assets/' + buildingDirectory);
-function buildingImages(pattern) {
-  return Object.fromEntries(buildingFiles.filter(file => pattern.test(file))
-    .map(file => ['../../../../slime-assets/' + buildingDirectory + file, file]));
-}
-const guardImages = buildingImages(/^guard-center-.*-(main|v1)\.png$/);
-const towerImages = buildingImages(/^ward-tower-.*-main\.png$/);
-import {buildMaterialFrameModule} from '../scripts/asset-list-module.mjs';
-const {outputFiles}=await build({stdin:{contents:"export * from './src/game/terrain/guardCenters.ts'; export {MainScene} from './src/game/scenes/MainScene.ts'; export {ACTOR_IDLE_TEXTURES} from './src/game/animation/idleActors.ts'; export {DEFAULT_HUMAN_WALK_ASSET} from './src/game/animation/walkingActors.ts';",resolveDir:process.cwd()},bundle:true,write:false,platform:'node',format:'esm',banner:{js:"import {createRequire} from 'node:module';const require=createRequire(process.cwd()+'/package.json');const testAssetGlob=patterns=>String(patterns).includes('guard-center-') ? "+JSON.stringify(guardImages)+" : String(patterns).includes('ward-tower-') ? "+JSON.stringify(towerImages)+" : {};"},
- loader:{'.yaml':'text','.webp':'empty','.png':'empty'},define:{'import.meta.glob':'testAssetGlob','import.meta.url':'"file:///test/scene.js"'},plugins:[{name:'phaser-double',setup(build){
-  build.onLoad({filter:/field-material-frames\.yaml$/},async ({path})=>({contents:buildMaterialFrameModule(await readFile(path,'utf8')),loader:'js'}));
-  build.onResolve({filter:/i18n$/},()=>({path:'i18n',namespace:'locale-double'}));
-  build.onLoad({filter:/.*/,namespace:'locale-double'},()=>({contents:'export const getLocale = () => "ko"; export const t = currentMessageKey => currentMessageKey;'}));
-  build.onResolve({filter:/^phaser$/},()=>({path:'phaser',namespace:'double'}));
-  build.onLoad({filter:/.*/,namespace:'double'},()=>({contents:'export default {Scenes:{Events:{SHUTDOWN:"shutdown",DESTROY:"destroy"}},Core:{Events:{POST_RENDER:"postrender"}},Loader:{Events:{FILE_LOAD_ERROR:"loaderror",COMPLETE:"complete"}},Math:{Clamp:(currentZoomValue,minimumZoomValue,maximumZoomValue)=>Math.min(maximumZoomValue,Math.max(minimumZoomValue,currentZoomValue))},Scene:class {time={now:0};},GameObjects:{Image:class {static [Symbol.hasInstance](renderedObjectValue){return renderedObjectValue.type==="Image";}}},Geom:{Point:class {constructor(x,y){this.x=x;this.y=y;}}}};'}));
- }}]});
-const {MainScene,ACTOR_IDLE_TEXTURES,DEFAULT_HUMAN_WALK_ASSET,drawGuardCenterSprite}=await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
-
+import {loadTerrainTestScene} from './fixtures/terrain-test-scene.mjs';
+const {MainScene,ACTOR_IDLE_TEXTURES,DEFAULT_HUMAN_WALK_ASSET,drawGuardCenterSprite}=await loadTerrainTestScene();
 
 function createIdleTextureDouble() {
  const currentTextureRegistry=new Map([...ACTOR_IDLE_TEXTURES,DEFAULT_HUMAN_WALK_ASSET].map(currentIdleAsset=>{
