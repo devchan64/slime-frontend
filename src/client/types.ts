@@ -253,6 +253,9 @@ export type State = {
       undamaged:boolean; materials:string[]; mutations:string[]; effects:string[];
       mapNames?:Record<'ko'|'en',string>|null; materialNames?:Record<string,Record<'ko'|'en',string>>;
       observedActions?:string[];
+      sampleMaterials?:string[];
+      processing?:Array<{materialId:string; inputQuantity:number; outputNames:Record<'ko'|'en',string>;
+        cities:Array<Record<'ko'|'en',string>>}>;
     }>;points:number;rankAt:0|10|30|70|150;nextAt:number|null;
       surveyDays:string[];remainingDays:number|null;weekEndsAt:number|null;
       awards:Array<{activity:string;points:number;earnedAt:number;sourceId:string}>};

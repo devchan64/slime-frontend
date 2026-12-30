@@ -21,6 +21,9 @@ const evidenceLabels:Record<string,string> = {
 const actionLabels:Record<string,string> = {
   ATTACK:'guild.seenAttack', SKILL:'guild.seenSkill', MOVE:'guild.seenMove',
 };
+const counters:Record<string,string> = {
+  harden:'guild.counterHarden', elastic:'guild.counterElastic', absorb:'guild.counterAbsorb',
+};
 const mutationLabels:Record<string,string> = {
   harden:'guild.harden', elastic:'guild.elastic', absorb:'guild.absorb',
 };
@@ -42,8 +45,21 @@ export function researchNotebook({guild,locale,t,report,disabled}:Props) {
       })}</p>}
       {entry.undamaged && <p>{t('guild.undamaged')}</p>}
       {!!entry.materials.length && <p>{t('guild.received',{items:entry.materials.map(id=>entry.materialNames?.[id]?.[locale] ?? id).join(', ')})}</p>}
-      {entry.mutations.map(key=><p key={key}>{t(mutationLabels[key])} · {t(entry.effects.includes(key)
-        ? 'guild.effectSeen' : 'guild.traitSeen')}</p>)}
+      {entry.sampleMaterials?.map(id=>{
+        const uses = entry.processing?.filter(row=>row.materialId===id) ?? [];
+        return <section key={id}>
+          <strong>{t('guild.processing',{name:entry.materialNames?.[id]?.[locale] ?? id})}</strong>
+          {uses.length ? <ul>{uses.map((row,index)=><li key={index}>{t('guild.refiningUse',{
+            count:row.inputQuantity,output:row.outputNames[locale],cities:row.cities.map(city=>city[locale]).join(', '),
+          })}</li>)}</ul> : <p>{t('guild.noRefining')}</p>}
+        </section>;
+      })}
+      {entry.mutations.map(key=>{
+        const triggered = entry.effects.includes(key);
+        return <p key={key}>{t(mutationLabels[key])} · {t(triggered ? 'guild.effectSeen' : 'guild.traitSeen')}
+          {triggered && counters[key] && <><br/>{t(counters[key])}</>}
+        </p>;
+      })}
       {entry.reportedAt !== null ? <p>{t('guild.reported',{date:dateInSeoul(entry.reportedAt,locale)})}</p>
         : entry.complete && <strong>{t('guild.researchComplete')} {report &&
           <button disabled={disabled} onClick={()=>report(entry.speciesId)}>{t('guild.submitResearch')}</button>}</strong>}

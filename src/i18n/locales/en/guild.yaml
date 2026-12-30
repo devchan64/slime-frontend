@@ -103,3 +103,9 @@ noCompleted: No guild quests completed this season.
 veteranTitle: Guild Veteran
 showTitle: Show Guild Veteran on character sheet
 hideTitle: Hide Guild Veteran on character sheet
+processing: "Sample processing · {name}"
+refiningUse: "{count} raw → 1 × {output} · City workshops ({cities})"
+noRefining: No city workshop currently refines this material.
+counterHarden: The first direct hit that deals damage consumes hardening. Land a light hit before using a strong skill.
+counterElastic: Knockback is reduced by one tile. A one-tile push only deals damage, so leave extra space.
+counterAbsorb: Only the first basic attack each turn can heal this creature. Dodge it or reduce its damage to limit healing.

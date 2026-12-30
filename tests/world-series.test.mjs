@@ -126,10 +126,16 @@ test('길드 활동에서 정식 등급, 달성일, 주간 마감과 지급 여�
     mapNames:{ko:'초원',en:'Meadow'},observedActions:['ATTACK'],mutations:['harden'],effects:[]}];
   assert.match(render(), /슬라임.*3.*4.*초원.*관찰.*표본.*기본 공격.*가죽.*경화.*변이 확인/);
   assert.doesNotMatch(render(), /최초 보고/);
+  assert.doesNotMatch(render(), /경화를 소모|표본 가공/);
+  Object.assign(guild.research[0],{sampleMaterials:['hide'],processing:[
+    {materialId:'hide',inputQuantity:2,outputNames:{ko:'표준 가죽'},cities:[{ko:'이슬론'}]},
+  ]});
   guild.research[0].confirmed.push('sample');
   Object.assign(guild.research[0],{complete:true,undamaged:true,effects:['harden']});
   const reportPanel = () => text(WorldGuild({guild,locale:'ko',t,report:()=>{}}));
   assert.match(reportPanel(), /온전한 표본.*효과 발동 확인.*최초 보고/);
+  assert.match(reportPanel(), /표본 가공.*가죽.*2개.*표준 가죽.*이슬론.*경화를 소모/);
+  assert.doesNotMatch(reportPanel(), /밀치는 거리|흡수 기회/);
   guild.research[0].reportedAt = 1798988300;
   assert.match(reportPanel(), /보고 완료/);
   assert.doesNotMatch(reportPanel(), /최초 보고/);

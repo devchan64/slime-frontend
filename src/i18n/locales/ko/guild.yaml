@@ -103,3 +103,9 @@ noCompleted: 이번 시즌에 완료한 길드 의뢰가 없습니다.
 veteranTitle: 길드 베테랑
 showTitle: 캐릭터 정보에 길드 베테랑 칭호 표시
 hideTitle: 캐릭터 정보에서 길드 베테랑 칭호 숨기기
+processing: "표본 가공 · {name}"
+refiningUse: "원물 {count}개 → {output} 1개 · 도시 공방({cities})"
+noRefining: 현재 이 원물을 정제할 수 있는 도시 공방이 없습니다.
+counterHarden: 첫 직접 타격으로 경화를 소모합니다. 약한 공격을 먼저 맞힌 뒤 강한 기술을 쓰세요.
+counterElastic: 밀치는 거리가 1칸 줄어듭니다. 한 칸만 미는 공격은 피해만 주므로 거리를 더 확보하세요.
+counterAbsorb: 매 턴 첫 기본 공격에만 흡수 기회가 있습니다. 첫 공격을 피하거나 피해를 줄여 회복을 억제하세요.
