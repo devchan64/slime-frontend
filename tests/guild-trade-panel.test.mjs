@@ -9,7 +9,7 @@ const currentModuleBuild=await build({entryPoints:['src/ui/GuildTradePanel.tsx']
     export const useState=value=>globalThis.guildPanelHarness.useState(value);
     export const useRef=value=>globalThis.guildPanelHarness.useRef(value);
     export const useEffect=callback=>globalThis.guildPanelHarness.useEffect(callback);
-  `:`export const useTranslation=()=>({t:key=>key,locale:'ko'});`}));
+  `:`export const useTranslation=()=>({t:(key,values)=>key==='guild.afterSale'?key+values.count:key,locale:'ko'});`}));
 }}]});
 const {GuildTradePanel}=await import(`data:text/javascript;base64,${Buffer.from(currentModuleBuild.outputFiles[0].text).toString('base64')}`);
 function findPanelButton(currentTreeNode,currentButtonLabel){
@@ -123,12 +123,14 @@ test('판매 영수증이 확인되면 이전 재료를 숨기고 새로고침�
     findTradeSelection(renderTradePanel()).props.onChange({currentTarget:{value:'herb'}});
     await clickTradeButton('guild.quote');
     assert.match(JSON.stringify(renderTradePanel()), /약초|Herb/);
+    assert.match(JSON.stringify(renderTradePanel()), /guild.afterSale2/);
     await clickTradeButton('guild.closeQuote');
     assert.ok(!findPanelButton(renderTradePanel(),'guild.confirm'));
     assert.equal(currentRequestPaths.includes(materialSalesPath),false);
     await clickTradeButton('guild.quote');
     await clickTradeButton('guild.confirm');
     assert.ok(!findPanelButton(renderTradePanel(),'guild.closeQuote'));
+    assert.doesNotMatch(JSON.stringify(renderTradePanel()), /guild.afterSale/);
     await clickTradeButton('guild.retry');
     assert.equal(findTradeSelection(renderTradePanel()), undefined);
     await clickTradeButton('journal.refresh');

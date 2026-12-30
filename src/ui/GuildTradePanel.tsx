@@ -181,6 +181,8 @@ export function GuildTradePanel({gameSessionClient,currentFacilityIdentifier,act
   const batch=batches?.find(row=>row.batchId===batchId);
   const saleLimit=batchId ? batch?.availableQuantity : currentSelectedMaterial?.quantity;
   const currentMaximumQuantity=Math.min(saleLimit??0,currentMaterialCatalog?.maximumQuantity??0);
+  const validSaleQuantity = Number.isSafeInteger(currentSaleQuantity) &&
+    currentSaleQuantity >= 1 && currentSaleQuantity <= currentMaximumQuantity;
   const currentControlsDisabled=actionsAreDisabled||guildRequestPending||guildSaleUncertain;
   return <section class="guild-trade-panel">
     {!embeddedPanelEnabled && <button class="secondary compact" aria-expanded={guildPanelOpened} disabled={currentControlsDisabled} onClick={()=>{
@@ -213,7 +215,11 @@ export function GuildTradePanel({gameSessionClient,currentFacilityIdentifier,act
         </label>}
         {currentSelectedMaterial&&<label>{translateGuildText('guild.quantity',{max:currentMaximumQuantity})}<input type="number" min={1} max={currentMaximumQuantity} step={1}
           value={currentSaleQuantity} disabled={currentControlsDisabled} onInput={currentInputEvent=>{setCurrentSaleQuantity(Number(currentInputEvent.currentTarget.value));clearSaleQuote();}}/></label>}
-        <button ref={quoteButton} class="secondary compact" disabled={currentControlsDisabled||!currentSelectedMaterial||!Number.isSafeInteger(currentSaleQuantity)||currentSaleQuantity<1||currentSaleQuantity>currentMaximumQuantity}
+        {currentSelectedMaterial && validSaleQuantity && !guildSaleUncertain && !guildRequestPending &&
+          <small role="status">{translateGuildText('guild.afterSale', {
+            count: currentSelectedMaterial.quantity - currentSaleQuantity,
+          })}</small>}
+        <button ref={quoteButton} class="secondary compact" disabled={currentControlsDisabled||!currentSelectedMaterial||!validSaleQuantity}
           onClick={()=>void requestGuildQuote()}>{translateGuildText('guild.quote')}</button>
       </>}
       {currentSaleQuote&&<div class="guild-sale-quote">
