@@ -81,6 +81,7 @@ bagUnavailable: "Bag information is unavailable. Please reconnect."
 
 bagWeight: "Known weight {weight}g / carrying allowance {capacity}g"
 bagUnknownWeight: "Weight is not yet defined for {count} items."
+stackWeight: "{weight}g each · {total}g total"
 itemWeight: "{weight}g each"
 
 fieldPickHint: "Select a target on the map or from the shortcuts."

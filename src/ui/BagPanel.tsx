@@ -178,7 +178,12 @@ export function BagPanel({me, gameSessionClient, actionsAreDisabled = true, subm
           {currentMaterialEntry.kind === BAG_ITEM_KIND.collection && <small>{translateBagText('app.bagCollection')}</small>}
           {currentMaterialEntry.kind === BAG_ITEM_KIND.refined && currentMaterialEntry.grade && <small>{translateBagText('app.bagRefinedMaterial')} · {translateBagText(BAG_REFINING_GRADE_KEYS[currentMaterialEntry.grade])}</small>}
           <p>{inventoryDescription(currentMaterialEntry, currentLocaleCode)}</p>
-          {currentMaterialEntry.weightG !== null && <p>{translateBagText('app.itemWeight',{weight:currentMaterialEntry.weightG})}</p>}
+          {currentMaterialEntry.weightG !== null && <p>{quantity > 1
+            ? translateBagText('app.stackWeight', {
+                weight:currentMaterialEntry.weightG.toLocaleString(currentLocaleCode),
+                total:(currentMaterialEntry.weightG * quantity).toLocaleString(currentLocaleCode),
+              })
+            : translateBagText('app.itemWeight',{weight:currentMaterialEntry.weightG.toLocaleString(currentLocaleCode)})}</p>}
           {currentMaterialEntry.useAction && submitConsumableUse && <button class="secondary compact"
             disabled={actionsAreDisabled || currentRequestPending || me.mode !== FIELD_MODE || !!me.battleId || (me.fp ?? 0) < 0
               || (currentMaterialEntry.useAction.type === BAG_USE_ACTION.restoreHp && (me.hp === undefined || me.maxHp === undefined || isHealthFull(me)))

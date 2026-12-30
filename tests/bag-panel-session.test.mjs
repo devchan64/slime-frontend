@@ -8,7 +8,7 @@ const currentModuleBuild = await build({entryPoints:['src/ui/BagPanel.tsx'],bund
       export const useState=(value)=>globalThis.bagSessionHarness.useState(value);
       export const useRef=(value)=>globalThis.bagSessionHarness.useRef(value);
       export const useEffect=(callback)=>globalThis.bagSessionHarness.useEffect(callback);
-    ` : `export const useTranslation=()=>({t:key=>key,locale:'ko'});`}));
+    ` : `export const useTranslation=()=>({t:(key,values)=>key==='app.stackWeight'?key+JSON.stringify(values):key,locale:'ko'});`}));
   }
 }]});
 const {BagPanel} = await import(`data:text/javascript;base64,${Buffer.from(currentModuleBuild.outputFiles[0].text).toString('base64')}`);
@@ -166,5 +166,15 @@ test('재료 설명 검색은 묶음 전체에 적용하고 분류를 전환하�
     assert.equal(search(),undefined);
     render().find(node=>node.key==='materials').props.onClick();
     assert.equal(search().props.value,'');
+  });
+});
+
+test('무게가 같은 재료는 합산 수량으로 총 무게를 표시하고 단일품과 미정 품목은 제외한다',()=>{
+  const material={kind:'material',quantity:1,weightG:500,nameTranslations:{ko:'재료'},description:'재료'};
+  const items=[{...material,id:'a',definitionId:'same'},{...material,id:'b',definitionId:'same'},
+    {...material,id:'single'},{...material,id:'unknown',weightG:null,quantity:2}];
+  inspectBag({items:[],bag:{items,knownWeightG:1500,capacityG:30000}},render=>{
+    const weights=render().map(node=>node.props.children).filter(text=>typeof text==='string'&&/^app[.](stack|item)Weight/.test(text));
+    assert.deepEqual(weights.sort(),['app.itemWeight','app.stackWeight{"weight":"500","total":"1,000"}']);
   });
 });
