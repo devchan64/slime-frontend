@@ -26,6 +26,8 @@ function showDestinationCity(currentCityIdentifier:string){render(<WorldMapPanel
  await waitRenderCycle();await waitRenderCycle();
  const currentDestinationButton=[...document.querySelectorAll('button')].find(currentButtonElement=>currentButtonElement.textContent===t('journal.showDestination'));
  verifyDestinationCondition(currentDestinationButton&&!currentDestinationButton.disabled,'진행 의뢰 목적지 버튼');currentDestinationButton!.click();await waitRenderCycle();await waitRenderCycle();
+ verifyDestinationCondition(document.querySelectorAll('.world-map-node[aria-current="location"]').length===1,'현재 위치는 한 곳만 표시');
+ verifyDestinationCondition(document.querySelector('.world-map-node.is-current[aria-current="location"]')?.getAttribute('aria-pressed')==='false','현재 위치와 선택한 목적지를 구분');
  const currentSelectedNode=document.querySelector('.world-map-node[aria-pressed="true"]');
  verifyDestinationCondition(currentSelectedNode?.textContent?.includes(location.hash==='#en'?'Reedhaven':'갈대나루'),'전달 도시가 선택됨');
  verifyDestinationCondition(document.querySelector('.world-map-node.is-current')?.textContent?.includes(location.hash==='#en'?'Iseulon':'이슬온'),'실제 현재 도시는 유지');

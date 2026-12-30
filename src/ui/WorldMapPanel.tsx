@@ -195,8 +195,10 @@ export function WorldMapPanel({deliveryCityId,gameSessionClient,currentMapIdenti
           }))}
             {lines.map(line=>line.length>0 && <polyline key={line[0].id} class="world-map-route-line" points={routePoints(line)}/>)}
           </svg>
-          {worldMapNodes.map(currentWorldNode=>{const currentNodeCenter=worldNodeCenter(currentWorldNode);return <button key={currentWorldNode.id} class={`world-map-node ${currentWorldNode.id===currentMapIdentifier?'is-current':''}`} aria-pressed={currentWorldNode.id===selectedMapIdentifier} onClick={currentClickEvent=>{if(dragSelectionSuppressed.current){currentClickEvent.preventDefault();return;}selectWorldMapRegion(currentWorldNode.id);}} style={{left:currentNodeCenter.x-WORLD_MAP_NODE_WIDTH/2,top:currentNodeCenter.y-WORLD_MAP_NODE_HEIGHT/2,width:WORLD_MAP_NODE_WIDTH,height:WORLD_MAP_NODE_HEIGHT}}>
-            <img class="world-map-thumbnail" src={registeredThumbnailUrls[currentWorldNode.thumbnailId!]} alt="" width="128" height="128" draggable={false}/><span><MapKindIcon targetMapSafeTown={currentWorldNode.safeTown}/>{currentWorldNode.nameTranslations[currentWorldLocale]}</span>
+          {worldMapNodes.map(currentWorldNode=>{const currentNodeCenter=worldNodeCenter(currentWorldNode);return <button key={currentWorldNode.id} class={`world-map-node ${currentWorldNode.id===currentMapIdentifier?'is-current':''}`}
+            aria-current={currentWorldNode.id===currentMapIdentifier ? 'location' : undefined}
+            aria-pressed={currentWorldNode.id===selectedMapIdentifier} onClick={currentClickEvent=>{if(dragSelectionSuppressed.current){currentClickEvent.preventDefault();return;}selectWorldMapRegion(currentWorldNode.id);}} style={{left:currentNodeCenter.x-WORLD_MAP_NODE_WIDTH/2,top:currentNodeCenter.y-WORLD_MAP_NODE_HEIGHT/2,width:WORLD_MAP_NODE_WIDTH,height:WORLD_MAP_NODE_HEIGHT}}>
+            <img class="world-map-thumbnail" src={registeredThumbnailUrls[currentWorldNode.thumbnailId!]} alt="" width="128" height="128" draggable={false}/><span><MapKindIcon targetMapSafeTown={currentWorldNode.safeTown}/>{' '}{currentWorldNode.nameTranslations[currentWorldLocale]}</span>
             {nextStops.has(currentWorldNode.id) && <small class="world-map-route-label">{translateWorldText('app.worldMapNext')}</small>}
             {(destination ? currentWorldNode.id===destination.mapId : nextStop && currentWorldNode.id===selectedMapIdentifier) && <small class="world-map-destination-label">{translateWorldText('app.worldMapDestination')}</small>}
             {currentWorldNode.id===currentMapIdentifier && <small>{translateWorldText('app.worldMapCurrent')}</small>}
@@ -224,7 +226,7 @@ export function WorldMapPanel({deliveryCityId,gameSessionClient,currentMapIdenti
       {deliveryRequirement &&
         <p class="is-warning">{translateWorldText(deliveryRequirement, {city:regionLabel(selectedWorldNode)})}</p>}
 
-        <p>{translateWorldText('app.worldMapConnections')}</p><div class="world-map-connections">{selectedWorldNode.connections.map(currentMapLink=>{const targetWorldNode=worldMapNodes.find(currentWorldNode=>currentWorldNode.id===currentMapLink.target)!;return <button class="secondary" key={currentMapLink.target} onClick={()=>selectWorldMapRegion(currentMapLink.target)}><MapKindIcon targetMapSafeTown={targetWorldNode.safeTown}/>{regionLabel(targetWorldNode)}</button>;})}</div></div>}
+        <p>{translateWorldText('app.worldMapConnections')}</p><div class="world-map-connections">{selectedWorldNode.connections.map(currentMapLink=>{const targetWorldNode=worldMapNodes.find(currentWorldNode=>currentWorldNode.id===currentMapLink.target)!;return <button class="secondary" key={currentMapLink.target} onClick={()=>selectWorldMapRegion(currentMapLink.target)}><MapKindIcon targetMapSafeTown={targetWorldNode.safeTown}/>{' '}{regionLabel(targetWorldNode)}</button>;})}</div></div>}
     </>}
   </section>;
 }
