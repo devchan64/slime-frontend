@@ -52,7 +52,7 @@ import { isFieldStepFpError } from './fieldStep';
 import { fieldTravel, followFieldRoute, destinationAfterEncounter, type FieldWalkTarget } from './fieldTravel';
 import {isHealthDepleted} from '../client/health-state.mjs';
 import { fieldMonsterName, localizedMonster, localizedMonsters } from '../client/monsterText';
-import { BattleReport, FinalHitSummary, RecentBattleResult } from "./BattleReport";
+import { BattleReport, FinalHitSummary, RecentBattleResult, type RecentHitNames } from "./BattleReport";
 import { ChatGate } from "./ChatGate";
 import { LanguageSelect } from './LanguageSelect';
 import { useTranslation, getLocale } from '../i18n';
@@ -178,6 +178,7 @@ export function App() {
     return () => {window.removeEventListener("error",handleWindowError);window.removeEventListener("unhandledrejection",handleUnhandledRejection);};
   }, []);
 
+  const recentHitNames = useRef<RecentHitNames | null>(null);
   const battleReportSceneSnapshot = useRef<State | null>(null);
   const [synchronizedOutcome, setSynchronizedOutcome] = useState<string>();
   const [battleReportOpened, setBattleReportOpened] = useState<{pauseReturn: boolean} | null>(null);
@@ -342,7 +343,10 @@ export function App() {
       serverOffset.current = receivedGameState.serverTime * 1000 - Date.now();
       const {hasChangedPlayer, shouldStopWalking, shouldRestoreBattle, pendingBattleReport} =
         resolvePlayerStateTransition(stateRef.current, receivedGameState);
-      if (hasChangedPlayer) clearPlayerInputs();
+      if (hasChangedPlayer) {
+        recentHitNames.current = null;
+        clearPlayerInputs();
+      }
       // 이동 응답에 별도 중단 기록 없이 전투 상태가 바로 올 수 있다.
       if (walkingTarget.current && !stopWalking.current && shouldRestoreBattle && receivedGameState.battle) {
         interruptedTarget.current = {...walkingTarget.current, battleId:receivedGameState.battle.id,
@@ -361,6 +365,14 @@ export function App() {
       }
       if (pendingBattleReport) {
         battleReportSceneSnapshot.current = pendingBattleReport.finalSceneSnapshot;
+        const battle = pendingBattleReport.finalSceneSnapshot?.battle;
+        const hit = pendingBattleReport.latestBattleResult.finalAction;
+        recentHitNames.current = battle && hit ? {
+          playerId: receivedGameState.me.id,
+          battleId: battle.id,
+          units: battle.units.filter(unit => unit.id === hit.unitId || unit.id === hit.targetId)
+            .map(({id, name}) => ({id, name})),
+        } : null;
         setDrawer(null);
         setSynchronizedOutcome(undefined);
         setBattleReportOpened(pendingBattleReport.finalSceneSnapshot ? null : {pauseReturn: false});
@@ -914,6 +926,7 @@ export function App() {
     setShowLoginHelp(false);
     setCommunityOpen(false);
     stateRef.current = null;
+    recentHitNames.current = null;
     battleReportSceneSnapshot.current = null;
     setBattleReport(null);
     setBattleReportOpened(null);
@@ -1275,7 +1288,7 @@ export function App() {
               <PlayerSettings me={state.me} disabled={disabled} command={command} gameSessionClient={client} expanded />
             </>}
             {state.me.lastResult && (
-              <RecentBattleResult player={state.me} definitions={state.me.skillDefinitions} key={state.me.lastResult.battleId} result={state.me.lastResult}/>
+              <RecentBattleResult names={recentHitNames.current} player={state.me} definitions={state.me.skillDefinitions} key={state.me.lastResult.battleId} result={state.me.lastResult}/>
             )}
           </section>
         <DeveloperToolsPanel key={`developer-selection:${state.generation}:${state.epoch}:${state.me.id}`} gameSessionClient={client} onStoryRestarted={openRestartedStory} onAccessVerified={() => setVerifiedDeveloperSession(currentDeveloperSession)} actionsAreDisabled={disabled}><RenderPerformanceSettings {...currentPerformanceSettings}/></DeveloperToolsPanel>
@@ -1670,7 +1683,7 @@ export function App() {
               })} />}
 
             {drawer === WORLD_DRAWER_ID.nearby && !battle && state.me.lastResult && (
-              <RecentBattleResult player={state.me} definitions={state.me.skillDefinitions} key={state.me.lastResult.battleId} result={state.me.lastResult}/>
+              <RecentBattleResult names={recentHitNames.current} player={state.me} definitions={state.me.skillDefinitions} key={state.me.lastResult.battleId} result={state.me.lastResult}/>
             )}
           </WorldDrawer>}
       {battleReportIsReady && battleReport && <BattleReport defeatGuideBattleId={showDefeatGuide ? defeatId : undefined} returnsToStory={storyReturnGeneration !== null} initiallyPaused={battleReportOpened.pauseReturn} key={battleReport.battleId} result={battleReport} definitions={state?.me.skillDefinitions} units={battle?.units} onReturn={() => {

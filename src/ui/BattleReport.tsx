@@ -110,6 +110,11 @@ export function BattleReport({ result, definitions, units, defeatGuideBattleId, 
 
 type StoredResult = NonNullable<State["me"]["lastResult"]>;
 
+export type RecentHitNames = {
+  playerId: string;
+  battleId: string;
+  units: Pick<Battle['units'][number], 'id' | 'name'>[];
+};
 type ResultPlayer = Pick<State['me'], 'id' | 'name'>;
 
 function finalActionName(hit: StoredResult['finalAction'], definitions: State['me']['skillDefinitions'] | undefined, basicAttack: string) {
@@ -137,7 +142,7 @@ function FinalHit({hit, definitions, units, player}: {
   player?: ResultPlayer;
   hit: StoredResult['finalAction'];
   definitions?: State['me']['skillDefinitions'];
-  units?: Battle['units'];
+  units?: RecentHitNames['units'];
 }) {
   const {t} = useTranslation();
   // 장착 목록으로 추정하지 않고 서버의 마지막 타격 기록만 표시한다.
@@ -145,7 +150,7 @@ function FinalHit({hit, definitions, units, player}: {
   const recipient = units?.find(unit => unit.id === hit?.targetId);
   const actionName = finalActionName(hit, definitions, t('battle.basicAttack'));
   if (hit?.damage == null || !actionName) return null;
-  // 필드 복귀 후에는 기록의 유닛 ID와 일치하는 현재 캐릭터만 식별할 수 있다.
+  // 전장을 직접 보지 못한 경우에는 기록의 ID와 일치하는 현재 캐릭터만 식별한다.
   const attackerName = attacker?.name ?? (player?.id && player.id === hit.unitId ? player.name : undefined);
   return <section class="report-hit" aria-label={t('battle.reportFinalAction')}>
     <div>
@@ -157,7 +162,7 @@ function FinalHit({hit, definitions, units, player}: {
   </section>;
 }
 
-export function RecentBattleResult({result, definitions, player}: {result: StoredResult; player?: ResultPlayer; definitions?: State['me']['skillDefinitions']}) {
+export function RecentBattleResult({result, definitions, player, names}: {result: StoredResult; names?: RecentHitNames | null; player?: ResultPlayer; definitions?: State['me']['skillDefinitions']}) {
   const {t} = useTranslation();
   const outcome = RESULT_LABELS[result.result] ? t(RESULT_LABELS[result.result]) : result.result;
   const received = result.rewardDistribution
@@ -173,7 +178,8 @@ export function RecentBattleResult({result, definitions, player}: {result: Store
       {lost > 0 && <span class="is-warning">{t('battle.recentLost', {count:lost})}</span>}
     </summary>
     <div class="battle-report-body">
-      <FinalHit hit={result.finalAction} definitions={definitions} player={player}/>
+      <FinalHit hit={result.finalAction} definitions={definitions} player={player}
+        units={names && names.playerId === player?.id && names.battleId === result.battleId ? names.units : undefined}/>
       <BattleLoot result={result}/>
     </div>
   </details>;

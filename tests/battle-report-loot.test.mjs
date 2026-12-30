@@ -137,6 +137,18 @@ test('최근 전투는 결정타의 행동과 피해만 복원하고 유닛 ID�
   assert.doesNotMatch(render('unknown'),/battle.reportFinalAction/);
 });
 
+test('최근 전투는 같은 전장에서 확인한 결정타의 두 이름만 사용한다',()=>{
+  const names={playerId:'hero',battleId:'last',units:[{id:'a',name:'가람'},{id:'b',name:'갈대등벌레'}]};
+  const render=(battleId,id='hero')=>text(RecentBattleResult({names,player:{id,name:'주인공'},result:{battleId,result:'WIN',coins:0,
+    finalAction:{action:'ATTACK',unitId:'a',targetId:'b',damage:22}}}));
+  assert.match(render('last'),/가람.*→.*갈대등벌레.*22/);
+  assert.doesNotMatch(render('other'),/가람|갈대등벌레/);
+  assert.doesNotMatch(render('last','other-player'),/가람|갈대등벌레/);
+  const loss = {battleId:'last',result:'LOSE',coins:0,finalAction:{action:'ATTACK',unitId:'b',targetId:'a',damage:1}};
+  assert.match(text(RecentBattleResult({names,player:{id:'hero'},result:loss})),/갈대등벌레.*→.*가람.*1/);
+  assert.doesNotMatch(render(undefined),/가람|갈대등벌레/);
+});
+
 test('최근 전투의 공격자가 현재 캐릭터와 일치할 때만 이름을 복원한다',()=>{
   const player={id:'player',name:'가람검수일'};
   const definitions={sword:{actions:[{actionId:'longsword_cut',name:'베기'}]}};
