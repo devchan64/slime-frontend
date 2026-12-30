@@ -115,6 +115,13 @@ export const EXPEDITION_VALLEY_SURVEY = {
 export const EXPEDITION_FORMATION_ACTION = {
   scene:'CS-GARAM-SC0375', step:'guild', message:'journal.confirmExpeditionParty',
 } as const;
+export function garamTravelLabel(step: GaramStep, t:(key:string)=>string) {
+  // 원고 속 지명은 대화에 유지하고 이동 안내에는 현장 역할만 표시한다.
+  return step.sceneId === HANDOVER_ENTRY.scene && step.stepId === HANDOVER_ENTRY.step
+    ? t('journal.findHandoverPoint') : step.region?.label;
+}
+
+const HANDOVER_ENTRY = {scene:'CS-GARAM-SC0407', step:'s01'} as const;
 export const ARCHIVE_RETURN = {scene:'CS-GARAM-SC0406', step:'return', message:'journal.enterRecordDesk'} as const;
 export const GARAM_ARRIVAL_ACTIONS = [
   ARCHIVE_RETURN,

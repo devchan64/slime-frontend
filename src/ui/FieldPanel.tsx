@@ -25,7 +25,7 @@ import { t, useTranslation } from '../i18n';
 import { localizedFieldMap } from '../client/mapText';
 import type { CityBuilding, Position, State } from "../client/types";
 import {BATTLE_STEP} from './depotLocation';
-import {garamObjective, outsideStoryRegion, garamStep} from '../client/garamStep';
+import {garamTravelLabel, garamObjective, outsideStoryRegion, garamStep} from '../client/garamStep';
 import { storyFieldDestination, encounterRoute, fieldDistance, fieldRoute, sameCell, storyDestinationRegion, storyDestinationRoute } from "./fieldNavigation";
 import {RESIDENTIAL_FACILITY_KIND, WARD_TOWER_KIND} from '../game/terrain/terrainContract';
 
@@ -147,7 +147,7 @@ export function useFieldShortcutButtons({ state, selected, select, disabled, sel
     ? garamObjective(activeGaramStep, outsideStoryRegion(activeGaramStep,map.id,state.me.position), t)
     : undefined;
   const battleShortcut = activeGaramStep?.op === BATTLE_STEP ? activeGaramStep.label?.trim() : undefined;
-  const shortcutName = battleShortcut || activeGaramStep?.region?.label || shortcutObjective ||
+  const shortcutName = battleShortcut || (activeGaramStep && garamTravelLabel(activeGaramStep, t)) || shortcutObjective ||
     activeGaramStep?.label || currentStoryProgress?.objectiveLabel || t('journal.storyRequirementReturnAction');
   const storyShortcutPosition = activeGaramStep ? storyFieldDestination(currentStoryProgress)
     : isStoryReturnAction(currentStoryProgress?.objectiveAction ?? '')

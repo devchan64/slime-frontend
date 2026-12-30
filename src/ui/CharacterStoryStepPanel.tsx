@@ -1,4 +1,4 @@
-import {ARCHIVE_RETURN, CHOICE_STEP, CLEAR_CART_ROUTE, DEPART_FOR_FORK, CONFIRM_HIGH_ROAD_ARRIVAL, CONFIRM_CENTER_ARRIVAL, CONFIRM_PARTY_RALLY, PARTY_DESCENT, EXPEDITION_VALLEY_SURVEY, CUT_SUPPLY_LINE, DISCONNECT_VOICE_DEVICE, DOOR_ROUTE_INSPECTION, ESCORT_TO_ROCK, FIELD_INSPECTIONS, FOREST_LOOKOUT, GARAM_ARRIVAL_ACTIONS, REAR_FLAG_SCENE, REGROUP_AFTER_RAON, ROOT_CORRIDOR_SCENE, SLOPE_SCENE, TEST_SITE_APPROACH, VALLEY_SCENE, VOICE_COMPARISON, WALK_WITH_RAON} from '../client/garamStep';
+import {garamTravelLabel, ARCHIVE_RETURN, CHOICE_STEP, CLEAR_CART_ROUTE, DEPART_FOR_FORK, CONFIRM_HIGH_ROAD_ARRIVAL, CONFIRM_CENTER_ARRIVAL, CONFIRM_PARTY_RALLY, PARTY_DESCENT, EXPEDITION_VALLEY_SURVEY, CUT_SUPPLY_LINE, DISCONNECT_VOICE_DEVICE, DOOR_ROUTE_INSPECTION, ESCORT_TO_ROCK, FIELD_INSPECTIONS, FOREST_LOOKOUT, GARAM_ARRIVAL_ACTIONS, REAR_FLAG_SCENE, REGROUP_AFTER_RAON, ROOT_CORRIDOR_SCENE, SLOPE_SCENE, TEST_SITE_APPROACH, VALLEY_SCENE, VOICE_COMPARISON, WALK_WITH_RAON} from '../client/garamStep';
 import {OpeningImage} from './OpeningImage';
 import {openReading, outsideStoryRegion, scheduleStoryAdvance, type ReadingPlayback, type createCharacterStory} from '@slime/engine/story';
 import {BATTLE_STEP} from './depotLocation';
@@ -419,7 +419,7 @@ export function CharacterStoryStepPanel({onReadLine, commandPending=false, count
   const reward = step.completionReward;
   const wrapUpObjective = step.sceneId && WRAP_UP_OBJECTIVES.get(step.sceneId);
   const {summary: closingStoryScene, final: finalStoryScene, orderedFindingIds} = frame;
-  const currentActionLabel = inspectionIsComplete ? step.finishLabel : step.label || region?.label;
+  const currentActionLabel = inspectionIsComplete ? step.finishLabel : step.label || (away ? garamTravelLabel(step, t) : region?.label);
   const currentInspectionFindings = step.findings ?? {};
   const inspecting = !away && step.op === STORY_STEP_OPERATION.inspect;
   const showTimeline = !away && step.sceneId === WITHDRAWAL_SCENE && step.stepId === SIGNAL_INVESTIGATION_STEP;
