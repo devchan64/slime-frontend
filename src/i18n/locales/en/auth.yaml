@@ -47,5 +47,6 @@ invalidAccountSession: Session mismatch. Sign in again.
 invalidLocalCredentials: Check your username and password. Use an account registered on the development server.
 localModeMismatch: The local login API is missing. Check the API mode and setup in the TUI.
 localUnavailable: Local login is unavailable. Check that cognito and api are READY in the TUI and try again.
+checkingLocalLogin: The page will open automatically when local sign-in is ready. This may take up to 40 seconds.
 openingAccount: Opening your account page
 preparingGame: Getting your game ready

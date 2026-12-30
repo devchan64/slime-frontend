@@ -954,7 +954,7 @@ export function App() {
     <main class="location-loading">
       <section class="loading-card login-progress" role="status" aria-live="polite">
         <h1>{t(loginProgress.redirecting ? 'auth.openingAccount' : signedInAtWelcome || state ? 'auth.preparingGame' : 'auth.signingIn')}</h1>
-        <p>{t('auth.busy')}</p>
+        <p>{t(loginProgress.redirecting && usesLocalCognito ? 'auth.checkingLocalLogin' : 'auth.busy')}</p>
         <progress aria-label={t('auth.busy')} />
       </section>
     </main>

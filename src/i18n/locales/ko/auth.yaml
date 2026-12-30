@@ -47,5 +47,6 @@ invalidAccountSession: 로그인 정보가 일치하지 않습니다. 다시 로
 invalidLocalCredentials: 아이디와 비밀번호를 확인하세요. 개발 서버에 등록한 계정만 사용할 수 있습니다.
 localModeMismatch: 개발 인증 API가 없습니다. TUI에서 api의 실행 모드와 Setup을 확인하세요.
 localUnavailable: 개발 로그인을 준비할 수 없습니다. TUI에서 cognito와 api가 READY인지 확인하고 다시 시도하세요.
+checkingLocalLogin: 로그인 서버가 준비되면 자동으로 이동합니다. 최대 40초가 걸릴 수 있어요.
 openingAccount: 계정 페이지로 이동하고 있어요
 preparingGame: 게임을 준비하고 있어요

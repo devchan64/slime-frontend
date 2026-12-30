@@ -21,18 +21,45 @@ function encodeAuthorizationBytes(currentRandomBytes: Uint8Array) {
   return btoa(String.fromCharCode(...currentRandomBytes)).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
 }
 
+const LOCAL_READY_PATH = "/v1/auth/local/ready";
+const LOCAL_READY_WINDOW_MS = 40_000;
+const LOCAL_PROBE_TIMEOUT_MS = 3_000;
+const LOCAL_RETRY_DELAY_MS = 1_000;
+const LOCAL_UNAVAILABLE = "auth.localUnavailable";
+const LOCAL_RETRYABLE_STATUS = new Set([500, 502, 503, 504]);
+
+// 개발 API가 자동 재기동 중이면 연결이 끊기거나 프록시가 5xx를 반환할 수 있다.
+async function localLoginReady(timeoutMs: number): Promise<boolean> {
+  const signal = AbortSignal.timeout(timeoutMs);
+  try {
+    const response = await fetch(LOCAL_READY_PATH, {
+      credentials: "omit", redirect: "error", cache: "no-store", signal,
+    });
+    if (response.status === 404) throw new LocalizedError("auth.localModeMismatch");
+    if (LOCAL_RETRYABLE_STATUS.has(response.status)) return false;
+    if (!response.ok) throw new LocalizedError(LOCAL_UNAVAILABLE);
+    const result = await response.json();
+    if (typeof result?.ready !== "boolean") throw new LocalizedError(LOCAL_UNAVAILABLE);
+    return result.ready;
+  } catch (error) {
+    if (error instanceof LocalizedError) throw error;
+    if (signal.aborted || error instanceof TypeError) return false;
+    throw new LocalizedError(LOCAL_UNAVAILABLE);
+  }
+}
+
+// 준비 상태만 재조회한다. 인증 요청 생성과 페이지 이동은 준비 확인 후 한 번만 수행한다.
 async function checkLocalLoginReadiness() {
   if (import.meta.env.VITE_API_BASE_URL) throw new LocalizedError("auth.localOriginRequired");
-  try {
-    const currentHealthResponse = await fetch("/v1/auth/local/ready", {
-      credentials: "omit", redirect: "error", cache: "no-store", signal: AbortSignal.timeout(3000),
-    });
-    if (currentHealthResponse.status === 404) throw new LocalizedError("auth.localModeMismatch");
-    if (currentHealthResponse.ok && (await currentHealthResponse.json())?.ready === true) return;
-  } catch (currentHealthError) {
-    if (currentHealthError instanceof LocalizedError) throw currentHealthError;
+  const deadline = performance.now() + LOCAL_READY_WINDOW_MS;
+  while (true) {
+    const remaining = Math.ceil(deadline - performance.now());
+    if (remaining <= 0) break;
+    if (await localLoginReady(Math.min(remaining, LOCAL_PROBE_TIMEOUT_MS))) return;
+    if (deadline - performance.now() <= LOCAL_RETRY_DELAY_MS) break;
+    await new Promise(resolve => setTimeout(resolve, LOCAL_RETRY_DELAY_MS));
   }
-  throw new LocalizedError("auth.localUnavailable");
+  throw new LocalizedError(LOCAL_UNAVAILABLE);
 }
 
 export async function startCognitoLogin(currentAuthenticationAction: LoginAction = "login", currentInterfaceLanguage: "ko" | "en" = "ko") {
