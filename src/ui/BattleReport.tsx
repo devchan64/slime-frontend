@@ -164,6 +164,10 @@ function FinalHit({hit, definitions, units, player}: {
 
 export function RecentBattleResult({result, definitions, player, names}: {result: StoredResult; names?: RecentHitNames | null; player?: ResultPlayer; definitions?: State['me']['skillDefinitions']}) {
   const {t} = useTranslation();
+  const units = names && names.playerId === player?.id && names.battleId === result.battleId ? names.units : undefined;
+  const targetId = result.finalAction?.targetId;
+  const defeatedName = result.result === BATTLE_WIN && targetId
+    ? units?.find(unit => unit.id === targetId)?.name : undefined;
   const outcome = RESULT_LABELS[result.result] ? t(RESULT_LABELS[result.result]) : result.result;
   const received = result.rewardDistribution
     ? result.rewardDistribution.materials.reduce((sum, item) => sum + item.mineQuantity, 0)
@@ -173,13 +177,14 @@ export function RecentBattleResult({result, definitions, player, names}: {result
     <summary>
       <strong>{t('app.recentBattle')}</strong>
       <span class="recent-outcome" data-win={result.result === BATTLE_WIN}>{outcome}</span>
+      {defeatedName && <span>{defeatedName}</span>}
       {!!result.coins && <span class="recent-coins">{result.coins > 0 ? '+' : ''}{result.coins}P</span>}
       {received > 0 && <span>{t('battle.recentLoot', {count:received})}</span>}
       {lost > 0 && <span class="is-warning">{t('battle.recentLost', {count:lost})}</span>}
     </summary>
     <div class="battle-report-body">
       <FinalHit hit={result.finalAction} definitions={definitions} player={player}
-        units={names && names.playerId === player?.id && names.battleId === result.battleId ? names.units : undefined}/>
+        units={units}/>
       <BattleLoot result={result}/>
     </div>
   </details>;

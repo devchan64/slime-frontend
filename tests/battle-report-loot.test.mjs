@@ -149,6 +149,17 @@ test('최근 전투는 같은 전장에서 확인한 결정타의 두 이름만 
   assert.doesNotMatch(render(undefined),/가람|갈대등벌레/);
 });
 
+test('접힌 승리 기록은 같은 캐릭터와 전투에서 확인한 결정타 대상만 표시한다',()=>{
+  const names={playerId:'hero',battleId:'last',units:[{id:'b',name:'갈대등벌레'}]};
+  const summary=(id,battleId,result)=>text(RecentBattleResult({names,player:{id},result:{
+    battleId,result,coins:0,finalAction:{action:'ATTACK',targetId:'b',damage:36},
+  }}).props.children[0]);
+  assert.match(summary('hero','last','WIN'),/갈대등벌레/);
+  assert.doesNotMatch(summary('hero','older','WIN'),/갈대등벌레/);
+  assert.doesNotMatch(summary('other','last','WIN'),/갈대등벌레/);
+  assert.doesNotMatch(summary('hero','last','LOSE'),/갈대등벌레/);
+});
+
 test('최근 전투의 공격자가 현재 캐릭터와 일치할 때만 이름을 복원한다',()=>{
   const player={id:'player',name:'가람검수일'};
   const definitions={sword:{actions:[{actionId:'longsword_cut',name:'베기'}]}};
