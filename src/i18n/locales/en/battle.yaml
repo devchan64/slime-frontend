@@ -228,6 +228,8 @@ patternSaved: "Changes saved."
 patternNotRegistered: "Default auto-battle · No saved pattern"
 patternDefaultHelp: "Default tactics approach and attack enemies. The rules below apply only after you save them."
 patternRegistered: "Custom pattern saved"
+patternEarlyEnd: "Rule {number} always ends the turn. Later rules never run. Move it down or change its condition."
+patternStationary: "Without an approach rule, you will not move toward enemies. To close the distance, add an approach rule before ending the turn."
 patternEndOnly: "Saving these rules will end every turn without acting. Add an attack rule first to fight."
 patternResetDraft: "Reset draft"
 

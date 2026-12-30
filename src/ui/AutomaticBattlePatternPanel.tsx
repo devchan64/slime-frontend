@@ -4,14 +4,30 @@ import {useLayoutEffect, useRef, useState} from 'preact/hooks';
 import {useTranslation} from '../i18n';
 import type {State, AutomaticBattleRule} from '../client/types';
 import {BATTLE_ACTION_TYPE} from '../client/gameContract';
+const APPROACH_ACTION = 'APPROACH';
 const UNCONDITIONAL_PATTERN_RULE = 'ALWAYS';
 
 const AUTOMATIC_PATTERN_RULE_LIMIT = 10;
 const AUTOMATIC_PATTERN_CONDITIONS = [UNCONDITIONAL_PATTERN_RULE,'SELF_HP','ALLY_HP'] as const;
-const AUTOMATIC_PATTERN_ACTIONS = [BATTLE_ACTION_TYPE.attack,BATTLE_ACTION_TYPE.skill,'APPROACH',BATTLE_ACTION_TYPE.endTurn] as const;
+const AUTOMATIC_PATTERN_ACTIONS = [BATTLE_ACTION_TYPE.attack,BATTLE_ACTION_TYPE.skill,APPROACH_ACTION,BATTLE_ACTION_TYPE.endTurn] as const;
 const AUTOMATIC_PATTERN_CONDITION_LABELS = {ALWAYS:'patternConditionAlways',SELF_HP:'patternConditionSelfHp',ALLY_HP:'patternConditionAllyHp'} as const;
 const AUTOMATIC_PATTERN_ACTION_LABELS = {ATTACK:'patternActionAttack',SKILL:'patternActionSkill',APPROACH:'patternActionApproach',END_TURN:'patternActionEndTurn'} as const;
 const AUTOMATIC_PATTERN_END_RULE: AutomaticBattleRule = {condition:UNCONDITIONAL_PATTERN_RULE,action:BATTLE_ACTION_TYPE.endTurn};
+
+// 항상 턴을 끝내는 규칙 아래는 서버가 검사하지 않는다. 마지막 고정 종료는 경고 대상에서 제외한다.
+function patternOrderNotice(rules: AutomaticBattleRule[]) {
+  const stopIndex = rules.findIndex(rule =>
+    rule.condition === UNCONDITIONAL_PATTERN_RULE && rule.action === BATTLE_ACTION_TYPE.endTurn);
+  if (stopIndex >= 0 && stopIndex < rules.length - 2) {
+    return {message: 'battle.patternEarlyEnd', number: stopIndex + 1} as const;
+  }
+  if (rules.every(rule => rule.action === BATTLE_ACTION_TYPE.endTurn)) {
+    return {message: 'battle.patternEndOnly'} as const;
+  }
+  if (!rules.some(rule => rule.action === APPROACH_ACTION)) {
+    return {message: 'battle.patternStationary'} as const;
+  }
+}
 
 export function AutomaticBattlePatternPanel({currentPlayerState, currentActionsDisabled, submitPatternCommand,initialDraftRules,onDraftRulesChange,showPanelHeading=true}: {
   showPanelHeading?:boolean;
@@ -35,6 +51,7 @@ export function AutomaticBattlePatternPanel({currentPlayerState, currentActionsD
   }, [currentPatternRules]);
   const {equipped: currentAvailableActions} = battleLoadout(currentPlayerState);
   const equippedById = new Map(currentAvailableActions.map(action => [action.actionId, action]));
+  const orderNotice = patternOrderNotice(currentPatternRules);
   const currentInvalidRules = currentPatternRules.some(currentRuleRecord =>
     (currentRuleRecord.condition !== UNCONDITIONAL_PATTERN_RULE && (!Number.isInteger(currentRuleRecord.hpPercent) || currentRuleRecord.hpPercent! < 1 || currentRuleRecord.hpPercent! > 100)) ||
     (currentRuleRecord.action === BATTLE_ACTION_TYPE.skill && !equippedById.has(currentRuleRecord.actionId ?? '')));
@@ -90,8 +107,9 @@ export function AutomaticBattlePatternPanel({currentPlayerState, currentActionsD
       <button ref={addRuleButton} class="secondary" disabled={currentPatternRules.length>=AUTOMATIC_PATTERN_RULE_LIMIT} onClick={() => updatePatternRules([...currentPatternRules.slice(0,-1),{condition:UNCONDITIONAL_PATTERN_RULE,action:BATTLE_ACTION_TYPE.attack},AUTOMATIC_PATTERN_END_RULE])}>{t('battle.patternAddRule')}</button>
       {currentPatternRules.length>=AUTOMATIC_PATTERN_RULE_LIMIT && <p>{t('battle.patternRuleLimit')}</p>}
       {currentInvalidRules && <p role="alert">{t('battle.patternInvalidRules')}</p>}
-      {currentPatternRules.every(rule => rule.action === BATTLE_ACTION_TYPE.endTurn) &&
-        <p class="pattern-end-warning" role="status">{t('battle.patternEndOnly')}</p>}
+      {orderNotice && <p class="pattern-end-warning" role="status">
+        {t(orderNotice.message, orderNotice.number ? {number:orderNotice.number} : {})}
+      </p>}
       <div class="field-menu-actions ui-button-row pattern-save-actions">
         <button disabled={currentInvalidRules} onClick={() => submitPatternCommand(PLAYER_RECORD_PATHS.automaticPattern,{pattern:{version:1,rules:currentPatternRules}},() => {setCurrentSaveComplete(true);onDraftRulesChange?.(null);})}>{t('battle.patternSave')}</button>
         <button class="secondary" onClick={() => updatePatternRules(structuredClone(currentPlayerState.automaticPattern?.rules ?? [AUTOMATIC_PATTERN_END_RULE]))}>{t(currentPlayerState.automaticPattern ? 'battle.patternReload' : 'battle.patternResetDraft')}</button>
