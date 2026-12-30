@@ -1272,6 +1272,7 @@ test('경로 도착 후 이동 목표는 본문에 남고 확인 버튼은 기�
     ['CS-GARAM-SC0263','bridge'],
     ['CS-GARAM-SC0268','long'],['CS-GARAM-SC0268','short'],
     ['CS-GARAM-SC0269','outer'],['CS-GARAM-SC0269','inner'],
+    ['CS-GARAM-SC0270','return'],['CS-GARAM-SC0273','back'],['CS-GARAM-SC0273','start'],
   ]){
     const result=screen(1,step,scene,step);
     assert.equal(result.primaryStoryAction.label,'journal.confirmRouteArrival');
@@ -1287,6 +1288,8 @@ test('경로 도착 후 이동 목표는 본문에 남고 확인 버튼은 기�
     ['CS-GARAM-SC0268','width','journal.checkCargoClearance'],
     ['CS-GARAM-SC0268','compare','journal.compareCrateHeight'],
     ['CS-GARAM-SC0269','check','journal.checkReturnMarker'],
+    ['CS-GARAM-SC0270','ground','journal.handOverLocalMap'],
+    ['CS-GARAM-SC0270','size','journal.planTrialLoad'],
   ]) {
     const arrived=screen(1,step,scene,step);
     assert.equal(arrived.primaryStoryAction.label,key);

@@ -121,6 +121,8 @@ const DESTINATION_ACTION_LABELS = [
   {scene: 'CS-GARAM-SC0268', step: 'width', message: 'journal.checkCargoClearance'},
   {scene: 'CS-GARAM-SC0268', step: 'compare', message: 'journal.compareCrateHeight'},
   {scene: 'CS-GARAM-SC0269', step: 'check', message: 'journal.checkReturnMarker'},
+  {scene: 'CS-GARAM-SC0270', step: 'ground', message: 'journal.handOverLocalMap'},
+  {scene: 'CS-GARAM-SC0270', step: 'size', message: 'journal.planTrialLoad'},
 ] as const;
 const ESCORT_RETURN = {scene: 'CS-GARAM-SC0251', step: 'return', origin: 'crystal-cut'} as const;
 const ARRIVAL_STEPS = new Map([
@@ -153,6 +155,8 @@ const ARRIVAL_STEPS = new Map([
   ['CS-GARAM-SC0263', new Set(['bridge'])],
   ['CS-GARAM-SC0268', new Set(['long', 'short'])],
   ['CS-GARAM-SC0269', new Set(['outer', 'inner'])],
+  ['CS-GARAM-SC0270', new Set(['return'])],
+  ['CS-GARAM-SC0273', new Set(['back', 'start'])],
 ]);
 const BEFORE_SIGNAL_GUIDE = new Set([SIGNAL_POST_STEP, 's02', 's03', 's04']);
 
