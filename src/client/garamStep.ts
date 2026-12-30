@@ -149,6 +149,7 @@ export const GARAM_ARRIVAL_ACTIONS = [
   {scene:'CS-GARAM-SC0402', step:'move', message:'journal.confirmSideStep'},
   {scene:'CS-GARAM-SC0403', step:'side', message:'journal.checkSideFoothold'},
   {scene:'CS-GARAM-SC0404', step:'side', message:'journal.checkSwarmFlank'},
+  {scene:'CS-GARAM-SC0405', step:'walk', message:'journal.meetHandoverTeam'},
   {scene:'CS-GARAM-SC0348', step:'road', message:'journal.speakToShelteredWorkers'},
   CUT_SUPPLY_LINE,
   {scene:VOICE_DEVICE_SCENE, step:'reach', message:'journal.approachVoiceDevice'},
