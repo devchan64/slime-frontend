@@ -56,6 +56,8 @@ const MEETING_RECORD_STEPS = new Set([
   'proof', 's05', 's06', 's07', 's08', 's09', 's10', 's11', 's12',
   's13', 's14', 's15', 's16', 'submit',
 ]);
+const CORRECTION_SCENE = 'CS-GARAM-SC0188';
+const CORRECTION_STEP = 'note';
 const ROUTE_COMPARISON_SCENE = 'CS-GARAM-SC0178';
 const ROUTE_COMPARISON_STEP = 'route';
 const SIGNAL_SCENE = 'CS-GARAM-SC0168';
@@ -190,18 +192,24 @@ export function CharacterStoryStepPanel({onReadLine, commandPending=false, count
     ? Object.values(frame.options ?? {})[0] : undefined;
   const visibleAction = singleAction ? label : onlyInspection ?? singleFindingLabel;
   const objectiveLines = storyObjectiveLines(objective, visibleAction || currentActionLabel, step.op === BATTLE_STEP);
+  const showCorrection = step.sceneId === CORRECTION_SCENE && step.stepId === CORRECTION_STEP;
+  const showMeetingRecord = step.sceneId === MEETING_SCENE && step.stepId && MEETING_RECORD_STEPS.has(step.stepId);
   const compareRoutes = step.sceneId === ROUTE_COMPARISON_SCENE && step.stepId === ROUTE_COMPARISON_STEP;
   const choicePromptVisible = step.op === CHOICE_STEP && !away && remaining > 0 && !step.objective?.trim();
   const showObjective = !choicePromptVisible && objective && (!visibleAction || objectiveLines.detail !== undefined);
   return <>
-    {!away && step.sceneId === MEETING_SCENE && step.stepId && MEETING_RECORD_STEPS.has(step.stepId) &&
+    {!away && (showMeetingRecord || showCorrection) &&
       <section class="story-meeting" aria-label={t('journal.meetingRecord')}>
         <strong>{t('journal.meetingRecord')}</strong>
-        <dl>
+        {showCorrection ? <dl>
+          <dt>{t('journal.observedSignalLabel')}</dt><dd>{t('journal.observedSignal')}</dd>
+          <dt>{t('journal.correctedReportLabel')}</dt><dd>{t('journal.correctedReport')}</dd>
+          <dt>{t('journal.pendingHandoverLabel')}</dt><dd>{t('journal.pendingHandover')}</dd>
+        </dl> : <dl>
           <dt>{t('journal.meetingDateLabel')}</dt><dd>{t('journal.meetingDate')}</dd>
           <dt>{t('journal.meetingObservationLabel')}</dt><dd>{t('journal.meetingObservation')}</dd>
           <dt>{t('journal.meetingMessengerLabel')}</dt><dd>{t('journal.meetingMessenger')}</dd>
-        </dl>
+        </dl>}
       </section>}
     {showGuide && <details onToggle={event=>setGuideOpen(event.currentTarget.open)}>
       <summary>{t('journal.signalGuide')}</summary>

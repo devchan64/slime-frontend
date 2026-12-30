@@ -650,6 +650,18 @@ test('두 길드 회합의 두 조사 순서 모두 선택부터 제출까지 �
   }
 });
 
+test('공개 정정 회합에서 발언이 끝나고 기록할 때만 관측과 정정, 다음 확인 사항을 보여 준다',()=>{
+  for(const stepId of ['s12','note','s14']){
+    const panel=renderOpeningPanel({storyPrologue:{sceneId:'CS-GARAM-SC0188',stepId,requestId:'correction',
+      status:'WAIT_INPUT',op:stepId==='note'?'interact':'say',action:stepId,text:'회합'}});
+    const step=findStoryNode(panel,node=>node.props?.step?.requestId==='correction');
+    const content=step.type(step.props);
+    for(const key of ['observedSignal','correctedReport','pendingHandover']){
+      assert.equal(!!findStoryNode(content,node=>node.props?.children==='journal.'+key),stepId==='note');
+    }
+  }
+});
+
 test('잭의 대화가 끝난 뒤에만 순서표가 나타나며 재진입해도 기존 조사 행동을 유지한다',()=>{
   for(const stepId of ['s17','signal','signal','end']){
     const panel=renderOpeningPanel({achievementSeasonId:'initial',storyProloguePending:true,
