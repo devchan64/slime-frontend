@@ -191,7 +191,7 @@ test('가람편 연속 대사는 요청이 바뀌어도 수동으로 연 다음 
   }
 });
 
-test('새 패널에서 장면과 요청이 바뀌어도 설정을 이어받고 세션 종료 시 초기화한다',context=>{
+test('저장소가 없으면 가람편 설정은 현재 세션에만 유지한다',context=>{
   let refs=[];
   context.after(()=>{delete playbackHooks.ref;});
   const sessionPlayback={current:undefined};
@@ -221,6 +221,45 @@ test('새 패널에서 장면과 요청이 바뀌어도 설정을 이어받고 �
   refs=[];
   sessionPlayback.current=undefined;
   assert.equal(render('CS-GARAM-SC0174','s02',2).readingPlayback.automatic,false);
+});
+
+test('가람편 재로그인 시 같은 플레이어만 설정을 복원한다',context=>{
+  const values=new Map();
+  const old=Object.getOwnPropertyDescriptor(globalThis,'localStorage');
+  Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{
+    getItem:key=>values.get(key), setItem:(key,value)=>values.set(key,value)
+  }});
+  context.after(()=>{if(old)Object.defineProperty(globalThis,'localStorage',old);else delete globalThis.localStorage;});
+  let refs=[];
+  context.after(()=>{delete playbackHooks.ref;});
+  const sessionPlayback={current:undefined};
+  const sessionDialogue={current:null};
+  function render(sceneId,stepId,column,id='hero'){
+    let index=0;
+    playbackHooks.ref=value=>refs[index++]??={current:value};
+    const panel=StoryProloguePanel({sessionPlayback,sessionDialogue,currentFieldMap:{id:'meadow'},resumeFieldMovement:()=>{},
+      currentPlayerData:{id,mode:'FIELD',position:{column,row:1},storyScriptVersion:2,
+        storyPrologue:{sceneId,stepId,requestId:stepId,status:'WAIT_INPUT',op:'say',text:'회합',action:'CONTINUE',
+          region:{position:{mapId:'meadow',column:2,row:1}}}},actionsAreDisabled:false});
+    return findStoryNode(panel,node=>node.props?.step?.requestId===stepId).props;
+  }
+  function newSession(id) {
+    refs=[];
+    sessionPlayback.current=undefined;
+    return render('CS-GARAM-SC0174','s02',2,id).readingPlayback;
+  }
+  const first=newSession('hero');
+  first.cycleSpeed();
+  first.cycleSpeed();
+  first.setAutomatic(true);
+  const restored=newSession('hero');
+  assert.equal(restored.automatic,true);
+  assert.equal(restored.speed,2);
+  const other=newSession('other');
+  assert.equal(other.automatic,false);
+  assert.equal(other.speed,1);
+  values.set([...values.keys()][0],'{');
+  assert.equal(newSession('hero').automatic,false);
 });
 
 test('자동 재생은 순수 대사에서만 제공한다',()=>{

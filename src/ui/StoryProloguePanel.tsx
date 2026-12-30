@@ -1,3 +1,4 @@
+import {garamPlayback} from './garamPlayback';
 import type {ComponentChildren} from 'preact';
 import {FieldStoryReader} from './FieldStoryReader';
 import {travelBackground} from './fieldStoryArt';
@@ -323,7 +324,7 @@ export function StoryProloguePanel({sessionPlayback, sessionDialogue, serverNow,
   // 선택·전투·이동 중에는 설정만 보관한다. 대사 화면에 진입해야 재생을 시작한다.
   let readingPlayback = scenePlayback.current;
   if (garamDialogue) {
-    playerPlayback.current = ReadingPlayback.forScope(playerPlayback.current, JSON.stringify([currentPlayerData.id]));
+    playerPlayback.current = garamPlayback(playerPlayback.current, currentPlayerData.id);
     readingPlayback = outsideStoryRegion(step, currentFieldMap.id, currentPlayerData.position)
       ? undefined : playerPlayback.current;
   }
