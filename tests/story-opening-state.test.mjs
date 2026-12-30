@@ -1304,6 +1304,7 @@ test('경로 도착 후 이동 목표는 본문에 남고 확인 버튼은 기�
     ['CS-GARAM-SC0270','size','journal.planTrialLoad'],
     ['CS-GARAM-SC0283','home','journal.enterArchiveWithOriginal'],
     ['CS-GARAM-SC0284','enter','journal.enterStarwellArchive'],
+    ['CS-GARAM-SC0296','ridge','journal.prepareRidgeTravel'],
   ]) {
     const arrived=screen(1,step,scene,step);
     assert.equal(arrived.primaryStoryAction.label,key);
@@ -1311,6 +1312,8 @@ test('경로 도착 후 이동 목표는 본문에 남고 확인 버튼은 기�
     assert.equal(screen(2,step,scene,step).primaryStoryAction.label,'journal.storyShowArrival');
     assert.doesNotMatch(JSON.stringify(arrived.children),/관측 지점까지 이동한다/);
   }
+  assert.match(JSON.stringify(screen(1,'ridge','CS-GARAM-SC0296','ridge').children),/journal.ridgeTravelHint/);
+  assert.doesNotMatch(JSON.stringify(screen(2,'ridge','CS-GARAM-SC0296','ridge').children),/journal.ridgeTravelHint/);
   assert.equal(screen(1,'far','CS-GARAM-SC0180','far').primaryStoryAction.label,label);
   assert.equal(screen(1,'meetLow','CS-GARAM-SC0179','meetLow').primaryStoryAction.label,label);
   assert.equal(screen(1,'road','CS-GARAM-SC0071','road').primaryStoryAction.label,label);

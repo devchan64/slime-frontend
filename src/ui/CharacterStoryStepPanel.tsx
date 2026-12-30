@@ -137,6 +137,7 @@ const DESTINATION_ACTION_LABELS = [
   {scene: 'CS-GARAM-SC0270', step: 'size', message: 'journal.planTrialLoad'},
   {scene: 'CS-GARAM-SC0283', step: 'home', message: 'journal.enterArchiveWithOriginal'},
   {scene: 'CS-GARAM-SC0284', step: 'enter', message: 'journal.enterStarwellArchive'},
+  {scene: 'CS-GARAM-SC0296', step: 'ridge', message: 'journal.prepareRidgeTravel', hint: 'journal.ridgeTravelHint'},
 ] as const;
 const ESCORT_RETURN = {scene: 'CS-GARAM-SC0251', step: 'return', origin: 'crystal-cut'} as const;
 const ARRIVAL_STEPS = new Map([
@@ -305,8 +306,10 @@ export function CharacterStoryStepPanel({onReadLine, commandPending=false, count
     : away && !indoorName && region?.position.mapId === mapId ? 'journal.garamLocalDestination'
     : away && !indoorName && region ? 'journal.garamTravelMap'
     : 'journal.garamDestination';
-  const destinationActionLabel = atDestination && step.op === STORY_STEP_OPERATION.interact &&
-    DESTINATION_ACTION_LABELS.find(entry => entry.scene === step.sceneId && entry.step === step.stepId)?.message;
+  const destinationAction = atDestination && step.op === STORY_STEP_OPERATION.interact
+    ? DESTINATION_ACTION_LABELS.find(entry => entry.scene === step.sceneId && entry.step === step.stepId)
+    : undefined;
+  const destinationActionLabel = destinationAction?.message;
   const guildRequest = !away && step.sceneId === GUILD_RECORD_SCENE && step.stepId &&
     step.op === STORY_STEP_OPERATION.interact && GUILD_REQUEST_LABELS.get(step.stepId);
   const label = closingStoryScene ? t(finalStoryScene ? 'journal.garamFinishStory' : 'journal.garamNextScene')
@@ -427,6 +430,8 @@ export function CharacterStoryStepPanel({onReadLine, commandPending=false, count
             : t(finalStoryScene ? 'journal.garamFinishHint' : 'journal.garamContinueHint')}</p>
         </div>
       </section> : showObjective && <p class="garam-objective"><strong>{t('journal.garamObjective')} · </strong>{objectiveText}</p>}
+      {singleAction && destinationAction && 'hint' in destinationAction &&
+        <p class="garam-objective">{t(destinationAction.hint, {button: t('journal.storyShowArrival')})}</p>}
       {!away && !!step.comparisonRecords?.length && <dl class="garam-comparison">
         {step.comparisonRecords.map(record=><div key={record.title}>
           <dt>{record.title}</dt>
