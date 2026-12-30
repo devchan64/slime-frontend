@@ -346,3 +346,12 @@ files:
 - path: assets/ui/battle/tactical-effects-main.png
   source_path: assets/ui/battle/tactical-effects-main.png
   sha256: 28ca2c8eabc20cb0e8b7e2597a8d3c42904f6f7537f7cbd7e92ec945389f44a4
+- path: assets/ui/story/feinn-court-dojang-main.png
+  source_path: assets/ui/story/feinn-court-dojang-main.png
+  sha256: 3f61f890094e92aa65366c73f50970dd300cf5c6ce4943b7d5b64e95018b13fe
+- path: assets/ui/story/feinn-court-eagle-eye-main.png
+  source_path: assets/ui/story/feinn-court-eagle-eye-main.png
+  sha256: 0fa173ff0a2bbd0111d545741e95b23146e065f3c6819e2bd4c5f6d2b24b1566
+- path: assets/ui/story/feinn-court-maroo-main.png
+  source_path: assets/ui/story/feinn-court-maroo-main.png
+  sha256: d4d3013c72f83896346be87d180f1ab6843c2ec57a8f0b92d095221b5bd66054

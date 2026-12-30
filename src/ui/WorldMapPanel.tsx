@@ -4,13 +4,13 @@ import type {Client} from '../client/api';
 import {useTranslation} from '../i18n';
 import baseThumbnailUrls from '../../../slime-assets/assets/ui/world-map/thumbnails.yaml';
 import {MapKindIcon} from './MapKindIcon';
+import {fieldOverview} from './fieldStoryArt';
 import {noticeText,type Notice} from '../client/notice';
 import {findWorldMapRoute,parseWorldMapCatalog,type WorldMapNode} from '../client/worldMap';
 
 const registeredThumbnailUrls: Record<string,string> = {
   ...baseThumbnailUrls,
-  'image.ui.world-map.starwell-terrace': new URL('../../../slime-assets/assets/ui/story/starwell-terrace-eagle-eye-main.png', import.meta.url).href,
-  'image.ui.world-map.dry-ridge': new URL('../../../slime-assets/assets/ui/story/dry-ridge-eagle-eye-main.png', import.meta.url).href,
+  ...Object.fromEntries(Object.entries(fieldOverview).map(([mapId, url]) => [`image.ui.world-map.${mapId}`, url])),
 };
 
 const WORLD_MAP_CELL_WIDTH=190;

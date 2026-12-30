@@ -1,5 +1,6 @@
 import type {ComponentChildren} from 'preact';
 import {FieldStoryReader} from './FieldStoryReader';
+import {travelBackground} from './fieldStoryArt';
 import {ConfirmationButton} from './ConfirmationButton';
 import {OpeningImage} from './OpeningImage';
 import {GAME_API_PATH} from '../client/gameContract';
@@ -393,6 +394,7 @@ export function StoryProloguePanel({sessionPlayback, sessionDialogue, serverNow,
       </details>}
     </>;
     const hero=step.characterStory ? protagonistName(currentPlayerData,locale,t('common.heroName')) : t('app.trace');
+    const travelImage = travelBackground(step);
     const readingKey=JSON.stringify([currentPlayerData.id,step.characterStory,step.sceneId,step.requestId,step.status]);
     return renderStoryReader({
       readingKey, chapter:<>{hero} · {step.traceChapter}</>, number:step.sceneId, title:currentSceneProgress?.title,
@@ -402,6 +404,7 @@ export function StoryProloguePanel({sessionPlayback, sessionDialogue, serverNow,
         {step.traceTrap && <p role="status">{step.traceTrap}</p>}
         {recoveryPanel}
         {step.traceTravel ? <>
+          {travelImage && <img class="story-travel-background" src={travelImage} alt={traceDestination}/>}
           {traceMapChange && <p role="status">
             <strong>{currentFieldMap.nameTranslations?.[locale] ?? currentFieldMap.name} → {traceDestination}</strong>
             <br/>{t('journal.traceExitGuide')}

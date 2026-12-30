@@ -4,6 +4,7 @@ export const STORY_MODE = 'SEASON';
 export const WORLD_STORY_MODE = 'WORLD_STORY';
 export const SAENYEOK_SEASON = 'saenyeok';
 export const FEINN_SEASON = 'feinn';
+export const FEINN_COURT = 'feinn-court';
 export const TRACE_SEASON = 'trace';
 export const storyPlayerIds: ReadonlySet<string> = new Set([TRACE_SEASON, SAENYEOK_SEASON]);
 export const INITIAL_STORY_SEASON = 'initial';
