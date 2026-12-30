@@ -11,3 +11,12 @@ test('하부 회랑만 전용 공격 배경을 사용한다', () => {
   assert.equal(storyActionBackground(undefined, field), null);
   assert.equal(storyActionBackground('CS-GARAM-SC0230', field), null);
 });
+
+test('산길 접근조 배경은 전용 전장에서만 표시한다', () => {
+  const scene = 'CS-GARAM-SC0245';
+  const field = 'dry-creek-field-5';
+  assert.equal(storyActionBackground(scene, field), 'dry-creek-slope-main');
+  assert.equal(storyActionBackground(scene, 'dry-creek-field-1'), null);
+  assert.equal(storyActionBackground(undefined, field), null);
+  assert.equal(storyActionBackground('CS-GARAM-SC0246', field), null);
+});
