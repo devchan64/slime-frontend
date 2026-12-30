@@ -1210,6 +1210,8 @@ test('두 조사 결과를 원장 순서로 비교한 뒤 서버가 허용한 �
     ['CS-GARAM-SC0306','eastFirst','journal.trunkOffsetFinding'],
     ['CS-GARAM-SC0306','eastLast','journal.trunkOffsetFinding'],
     ['CS-GARAM-SC0306','map','journal.kiranRockFinding'],
+    ['CS-GARAM-SC0316','base','journal.whiteStoneEdge'],
+    ['CS-GARAM-SC0316','stay','journal.whiteStoneCrossing'],
     ['CS-GARAM-SC0314','base','journal.lookoutReferenceRock'],
     ['CS-GARAM-SC0312','compare','journal.sunlightReports'],
     ['CS-GARAM-SC0311','marks','journal.cartTracksFinding'],
@@ -1224,7 +1226,7 @@ test('두 조사 결과를 원장 순서로 비교한 뒤 서버가 허용한 �
     for (const [result,expected] of [['조사 · 확인 완료',message],['조사 원문','조사 원문']]) {
       const page=renderInspectionPage({...inspection,findings:{[stepId]:result}});
       if (expected===message && sceneId==='CS-GARAM-SC0311') assert.equal(goalLine(page),null);
-      if (sceneId==='CS-GARAM-SC0308' || sceneId==='CS-GARAM-SC0311') {
+      if (['CS-GARAM-SC0308','CS-GARAM-SC0311','CS-GARAM-SC0316'].includes(sceneId)) {
         assert.ok(findActionButton(page,expected===message?'journal.garamResumeHere':'확인 완료'));
       }
       assert.equal(findStoryNode(page,node=>node.type==='li').props.children,expected);
