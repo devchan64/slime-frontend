@@ -119,6 +119,7 @@ const FOREST_DEVICE_SCENE = 'CS-GARAM-SC0319';
 const FOREST_COVER_SCENE = 'CS-GARAM-SC0318';
 const BEAST_LEDGE_SCENE = 'CS-GARAM-SC0316';
 const INSPECTION_SUMMARIES = [
+  {scene:'CS-GARAM-SC0324', step:'test', target:'test', message:'journal.stretcherTurn', resumeStory:true},
   {scene:REAR_FLAG_SCENE, step:'check', target:'check', message:'journal.rearFlagSignal', resumeStory:true},
   {scene:FOREST_ROUTE_SCENE, step:'far', target:'far', message:'journal.distantRockView', resumeStory:true},
   {scene:FOREST_ROUTE_SCENE, step:'width', target:'width', message:'journal.corridorClearance', resumeStory:true},

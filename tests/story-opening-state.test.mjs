@@ -1172,7 +1172,7 @@ test('두 조사 결과를 원장 순서로 비교한 뒤 서버가 허용한 �
     const summary=renderInspectionPage({...comparison,findings:{compare:result}});
     assert.equal(findStoryNode(summary,node=>node.type==='li').props.children,expected);
   }
-  for (const [sceneId,stepId,message] of [
+  for (const [sceneId,stepId,message,resumeStory] of [
     ['CS-GARAM-SC0253','work','journal.repairQueueFinding'],
     ['CS-GARAM-SC0254','trace','journal.grassTracksFinding'],
     ['CS-GARAM-SC0254','water','journal.blockedDrainFinding'],
@@ -1210,21 +1210,22 @@ test('두 조사 결과를 원장 순서로 비교한 뒤 서버가 허용한 �
     ['CS-GARAM-SC0306','eastFirst','journal.trunkOffsetFinding'],
     ['CS-GARAM-SC0306','eastLast','journal.trunkOffsetFinding'],
     ['CS-GARAM-SC0306','map','journal.kiranRockFinding'],
-    ['CS-GARAM-SC0316','base','journal.whiteStoneEdge'],
-    ['CS-GARAM-SC0316','stay','journal.whiteStoneCrossing'],
-    ['CS-GARAM-SC0318','tool','journal.platformShavings'],
-    ['CS-GARAM-SC0318','cover','journal.coveredDevice'],
-    ['CS-GARAM-SC0321','far','journal.distantRockView'],
-    ['CS-GARAM-SC0321','width','journal.corridorClearance'],
-    ['CS-GARAM-SC0321','match','journal.evacuationCandidate'],
-    ['CS-GARAM-SC0323','check','journal.rearFlagSignal'],
-    ['CS-GARAM-SC0319','compare','journal.deviceDirectionFinding'],
+    ['CS-GARAM-SC0316','base','journal.whiteStoneEdge',true],
+    ['CS-GARAM-SC0316','stay','journal.whiteStoneCrossing',true],
+    ['CS-GARAM-SC0318','tool','journal.platformShavings',true],
+    ['CS-GARAM-SC0318','cover','journal.coveredDevice',true],
+    ['CS-GARAM-SC0321','far','journal.distantRockView',true],
+    ['CS-GARAM-SC0321','width','journal.corridorClearance',true],
+    ['CS-GARAM-SC0321','match','journal.evacuationCandidate',true],
+    ['CS-GARAM-SC0323','check','journal.rearFlagSignal',true],
+    ['CS-GARAM-SC0324','test','journal.stretcherTurn',true],
+    ['CS-GARAM-SC0319','compare','journal.deviceDirectionFinding',true],
     ['CS-GARAM-SC0314','base','journal.lookoutReferenceRock'],
     ['CS-GARAM-SC0312','compare','journal.sunlightReports'],
-    ['CS-GARAM-SC0311','marks','journal.cartTracksFinding'],
+    ['CS-GARAM-SC0311','marks','journal.cartTracksFinding',true],
     ['CS-GARAM-SC0309','rock','journal.rockFootholdsFinding'],
-    ['CS-GARAM-SC0308','ground','journal.rootGroundFinding'],
-    ['CS-GARAM-SC0308','compare','journal.rootCarvingFinding'],
+    ['CS-GARAM-SC0308','ground','journal.rootGroundFinding',true],
+    ['CS-GARAM-SC0308','compare','journal.rootCarvingFinding',true],
     ['CS-GARAM-SC0307','mark','journal.slopeBearingFinding'],
     ['CS-GARAM-SC0305','compare','journal.forestPathFinding'],
     ['CS-GARAM-SC0303','check','journal.custodyDeskFinding'],
@@ -1233,7 +1234,7 @@ test('두 조사 결과를 원장 순서로 비교한 뒤 서버가 허용한 �
     for (const [result,expected] of [['조사 · 확인 완료',message],['조사 원문','조사 원문']]) {
       const page=renderInspectionPage({...inspection,findings:{[stepId]:result}});
       if (expected===message && sceneId==='CS-GARAM-SC0311') assert.equal(goalLine(page),null);
-      if (['CS-GARAM-SC0308','CS-GARAM-SC0311','CS-GARAM-SC0316','CS-GARAM-SC0318','CS-GARAM-SC0319','CS-GARAM-SC0321','CS-GARAM-SC0323'].includes(sceneId)) {
+      if (resumeStory) {
         assert.ok(findActionButton(page,expected===message?'journal.garamResumeHere':'확인 완료'));
       }
       assert.equal(findStoryNode(page,node=>node.type==='li').props.children,expected);
