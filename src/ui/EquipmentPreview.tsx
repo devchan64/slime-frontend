@@ -57,7 +57,7 @@ export function EquipmentPreview({client,disabled}:{client:Client;disabled:boole
     <button class="secondary" disabled={locked||!!choice} aria-expanded={!!preview}
       onClick={()=>preview ? setPreview(undefined) : void compare([])}>{t('player.carryPreview')}</button>
     {failed && <p role="alert">{t(choice?'player.carryError':'player.carryRetry')}</p>}
-    {preview && <EquipmentComparison preview={preview} selected={selected} locked={locked||!!choice}
+    {preview && <EquipmentComparison confirming={!!choice} preview={preview} selected={selected} locked={locked||!!choice}
       compare={compare} locale={locale} t={t}/>}
     {state && inheritance && preview && !preview.settlementPending && preview.targetSeasonId &&
       preview.sourceSeasonId===inheritance.sourceSeasonId && !preview.usageUnderReview &&

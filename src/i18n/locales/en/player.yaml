@@ -168,3 +168,8 @@ shopConfirm: "Confirm purchase for {points} season points"
 shopChoose: Review purchase
 shopError: Could not verify your order and balance. Retry the same order or reopen the shop to check your purchases.
 shopHistory: "−{points} season points · {time}"
+carryRecovery: "Your choice window was extended after a settlement delay. Choose before {time} (Korea time)."
+carryDeadline: "Choose before {time} (Korea time)."
+carryExpired: The previous equipment carryover window has closed. Confirm below to start without gear.
+carryKeep: Receive in bag
+carryForfeit: Forfeit

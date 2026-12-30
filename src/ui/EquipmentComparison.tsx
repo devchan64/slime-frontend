@@ -5,7 +5,7 @@ const CANDIDATE = 'candidate';
 export type Preview = {settlementPending:true} | {
   settlementPending:false;frozenAt:number|null;
   maxWeightG:number;maxItems:number;selectedWeightG:number;excessWeightG:number;excessItems:number;
-  usageUnderReview:boolean;
+  usageUnderReview:boolean;choiceExpired?:boolean;choiceEndsAt?:number;recovery?:boolean;
   sourceSeasonId?:string;targetSeasonId?:string;fitsBag?:boolean;maxAp?:number|null;
   candidates:Array<{
     instanceId:string;nameTranslations:Record<'ko'|'en',string>;completedAt:number;status:string;
@@ -15,22 +15,27 @@ export type Preview = {settlementPending:true} | {
 
 type Props = {
   preview:Preview;selected:string[];locked:boolean;compare:(ids:string[])=>void;
-  locale:Locale;t:typeof t;
+  locale:Locale;t:typeof t;confirming?:boolean;
 };
 
-export function EquipmentComparison({preview,selected,locked,compare,locale,t}:Props) {
+export function EquipmentComparison({preview,selected,locked,compare,locale,t,confirming}:Props) {
   if (preview.settlementPending) return <p role="status">{t('player.carryPending')}</p>;
   return <>
     <p>{preview.frozenAt == null ? t('player.carryEstimate')
       : t('player.carryFrozen',{time:dateInSeoul(preview.frozenAt,locale)})}</p>
+    {preview.choiceExpired && <p role="status">{t('player.carryExpired')}</p>}
+    {!preview.choiceExpired && preview.choiceEndsAt!=null && <p role="status">
+      {t(preview.recovery?'player.carryRecovery':'player.carryDeadline',{time:dateInSeoul(preview.choiceEndsAt,locale)})}
+    </p>}
     {preview.usageUnderReview && <p role="status">{t('player.carryReview')}</p>}
-    {!preview.usageUnderReview && !preview.candidates.length && <p>{t('player.carryEmpty')}</p>}
+    {!preview.choiceExpired && !preview.usageUnderReview && !preview.candidates.length && <p>{t('player.carryEmpty')}</p>}
     {preview.candidates.map(item=>{
       const checked = selected.includes(item.instanceId);
       const allowed = item.status === CANDIDATE;
       return <div key={item.instanceId}><label>
         <input type="checkbox" checked={checked} disabled={locked||!allowed}
           onChange={()=>void compare(checked ? selected.filter(id=>id!==item.instanceId) : [...selected,item.instanceId])}/>
+        {confirming && <strong>{t(checked?'player.carryKeep':'player.carryForfeit')} · </strong>}
         {item.nameTranslations[locale]} · {item.weightG ?? '?'} g · {t('player.carryDurability',
           {current:item.currentDurability,max:item.maxDurability})}
         <small>{t('player.carryBattle',{time:dateInSeoul(item.completedAt,locale)})}</small>

@@ -168,3 +168,8 @@ shopConfirm: "시즌 포인트 {points}점으로 구매 확정"
 shopChoose: 구매 검토
 shopError: 주문과 잔액을 확인하지 못했습니다. 같은 주문을 재시도하거나 상점을 다시 열어 구매 내역을 확인하세요.
 shopHistory: "시즌 포인트 −{points}점 · {time}"
+carryRecovery: "정산 지연으로 선택 기한이 연장됐습니다. 복구 후 선택 마감은 한국 시간 {time}입니다."
+carryDeadline: "선택 마감은 한국 시간 {time}입니다."
+carryExpired: 이전 시즌 장비의 승계 기회가 만료됐습니다. 승계 없이 시작하려면 아래에서 확인하세요.
+carryKeep: 가방으로 수령
+carryForfeit: 포기

@@ -160,6 +160,15 @@ test('장비 승계 정산 대기와 사용 기록 보류를 빈 후보로 표�
   assert.match(render(saved),/확정한 마감 기록.*없습니다/);
   assert.match(render({...saved,targetSeasonId:"two",maxAp:24}),/최대 AP 24/);
   assert.match(render({...saved,targetSeasonId:"two",maxAp:null,fitsBag:false}),/가방 무게.*동시에 착용/);
+  const candidates = ['방패','장갑'].map((ko,index)=>({instanceId:String(index),nameTranslations:{ko},
+    completedAt:1798988300,status:'candidate',currentDurability:10,maxDurability:20,weightG:90}));
+  const confirmation = text(EquipmentComparison({preview:{...saved,candidates},selected:['1'],confirming:true,locale:'ko',t}));
+  assert.match(confirmation,/포기.*방패.*가방으로 수령.*장갑/);
+  const recovery = render({...saved,recovery:true,choiceEndsAt:1798988300});
+  assert.match(recovery,/복구.*한국 시간/);
+  const expired = render({...saved,choiceExpired:true,recovery:true,choiceEndsAt:1798988300});
+  assert.match(expired,/기회가 만료/);
+  assert.doesNotMatch(expired,/없습니다|복구 후/);
   const held = render({...saved,usageUnderReview:true});
   assert.match(held,/확인 중/);
   assert.doesNotMatch(held,/없습니다/);
