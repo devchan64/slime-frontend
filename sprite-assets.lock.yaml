@@ -3,7 +3,7 @@ repository: slime-assets
 files:
 - path: assets/maps/sprite-display-properties.yaml
   source_path: assets/maps/sprite-display-properties.yaml
-  sha256: 7a3d3be42a8450039fba99f64da33d88abf65426e9d062aa2092525f02797f39
+  sha256: 222f6276ab3c3f3869bacdd5ccbe5c0bfd3c8cebf434bbbb6690ba0d57071bc8
 - path: assets/effects/safe-barrier/safe-barrier-aura-v1-source.png
   source_path: assets/sprites/effects/safe-barrier/safe-barrier-aura-v1-source.png
   sha256: a1094133b25aacc8768fee1d77bae736b87c027f3d144782d2620dcfc2043d35
@@ -2836,3 +2836,18 @@ files:
 - path: assets/structures/town-stonewarm-shelf-main.png
   source_path: assets/billboards/town-stonewarm-shelf-main.png
   sha256: 1174bb8e8cce37a60fb2302586d8b964babbef32d7a084109856cc3d68ce0cb0
+- path: assets/structures/town-stonewarm-slope-main.png
+  source_path: assets/billboards/town-stonewarm-slope-main.png
+  sha256: 88656c2b5be60224c9ab06f55125ce5801a28e24284ceb1e3b58bdc3acab9eff
+- path: assets/structures/town-stonewarm-low-stone-pile-main.png
+  source_path: assets/billboards/town-stonewarm-low-stone-pile-main.png
+  sha256: 4e5793f350ad6da663e5e3b0bd1291ff2961adc268dacae5f9c649b17ec375fa
+- path: assets/structures/town-stonewarm-moss-main.png
+  source_path: assets/billboards/town-stonewarm-moss-main.png
+  sha256: a87d88670a15ace44afd6f70e997bedee0ac520a678c1c671a19248b2868b567
+- path: assets/structures/town-stonewarm-red-flower-stone-planter-main.png
+  source_path: assets/billboards/town-stonewarm-red-flower-stone-planter-main.png
+  sha256: 3f44d666b44fcef223b023a7933173944df29846823ce889c2493cf116cb3cb0
+- path: assets/structures/town-stonewarm-ledge-main.png
+  source_path: assets/billboards/town-stonewarm-ledge-main.png
+  sha256: ef02fac61b44eed86ae1c295bf4a14ed09ea737e5834f1065ee1a88d62ee1c5d
