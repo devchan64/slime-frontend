@@ -788,6 +788,7 @@ export function App() {
   };
 
   const disabled = !!battleReport || busy || !connected || renderFailed || loading;
+  const pendingGuildFocus = useRef<Position | null>(null);
   const pendingExitArrival = useRef<Position | null>(null);
   useLayoutEffect(() => {
     if (walking) {
@@ -1462,7 +1463,7 @@ export function App() {
               {(!resumeStoryHere || !activeStoryDestination || (activeFieldPosition && !fieldSelectionExpired)) && (
                 <FieldSelectionHelp currentFieldState={state} selectedFieldPosition={fieldSelectionExpired ? null : activeFieldPosition} />
               )}
-              <FieldSelection stopButton={stopButton} exitButton={exitButton} exitDetails={exitDetails} chosenFieldTarget={trackedMonsterId ? FIELD_TARGET_PREFIX.monster + trackedMonsterId : selectedPickCandidate?.id} chosenTargetName={selectedPickCandidate?.name} state={state} selected={fieldSelectionExpired ? null : activeFieldPosition} disabled={disabled} gameSessionClient={client} now={(clock + serverOffset.current) / 1000}
+              <FieldSelection stopButton={stopButton} exitButton={exitButton} pendingGuildFocus={pendingGuildFocus} exitDetails={exitDetails} chosenFieldTarget={trackedMonsterId ? FIELD_TARGET_PREFIX.monster + trackedMonsterId : selectedPickCandidate?.id} chosenTargetName={selectedPickCandidate?.name} state={state} selected={fieldSelectionExpired ? null : activeFieldPosition} disabled={disabled} gameSessionClient={client} now={(clock + serverOffset.current) / 1000}
                 disabledReason={renderFailed ? t('app.reconnectHelp') : !connected ? t('app.connectingHelp') : loading ? t('app.preparingMap') : t('app.processing')}
                 select={selectField} command={command} walking={walking} walk={requestedWalkingDestination => void run(()=>walk(requestedWalkingDestination))} encounter={id => void run(() => approachEncounter(id))}
                 stop={cancelWalking} />

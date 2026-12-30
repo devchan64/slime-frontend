@@ -5,7 +5,7 @@ import {canOpenFacilityService, CITY_FACILITY_SERVICES, GUILD_FACILITY_KIND} fro
 import type {ComponentChildren} from 'preact';
 import {useState} from 'preact/hooks';
 import type {Client} from '../client/api';
-import type {CityBuilding} from '../client/types';
+import type {CityBuilding,Position} from '../client/types';
 import {useTranslation} from '../i18n';
 import {NpcDialogue} from './NpcDialogue';
 import {PartyFormationPanel} from './PartyFormationPanel';
@@ -22,8 +22,9 @@ import {RESIDENTIAL_FACILITY_KIND} from '../game/terrain/terrainContract';
 const GUILD_ACTIVITY = 'guildActivity';
 const FORMATION_SERVICE = "formation";
 type BuildingServiceEntry={serviceIdentifier:string;serviceLabel:string;serviceContent:ComponentChildren;serviceAvailable:boolean};
-export function BuildingFacilityNavigation({currentBuildingDefinition,gameSessionClient,actionsAreDisabled,facilityInteractionAvailable,currentPlayerVersion}:{
+export function BuildingFacilityNavigation({currentBuildingDefinition,gameSessionClient,actionsAreDisabled,facilityInteractionAvailable,currentPlayerVersion,onShowGuild}:{
   currentBuildingDefinition:CityBuilding;gameSessionClient:Client;actionsAreDisabled:boolean;facilityInteractionAvailable:boolean;currentPlayerVersion:number;
+  onShowGuild?: (entrance: Position) => void;
 }){
   const {t:translateBuildingText,locale}=useTranslation();
   const [selectedServiceIdentifier,setSelectedServiceIdentifier]=useState('');
@@ -32,7 +33,7 @@ export function BuildingFacilityNavigation({currentBuildingDefinition,gameSessio
   const sharedFacilityProperties={gameSessionClient,currentFacilityIdentifier:currentFacilityIdentifier!,actionsAreDisabled,embeddedPanelEnabled:true};
   const currentServiceEntries:BuildingServiceEntry[]=(currentBuildingDefinition.npcs??[]).map(currentBuildingNpc=>({
     serviceIdentifier:`npc:${currentBuildingNpc.id}`,serviceLabel:translateBuildingText('npc.talk',{name:currentBuildingNpc.name}),serviceAvailable:true,
-    serviceContent:<NpcDialogue gameSessionClient={gameSessionClient} currentNpcIdentifier={currentBuildingNpc.id} currentNpcName={currentBuildingNpc.name}
+    serviceContent:<NpcDialogue onShowGuild={currentBuildingDefinition.facilityKind === GUILD_FACILITY_KIND ? undefined : onShowGuild} gameSessionClient={gameSessionClient} currentNpcIdentifier={currentBuildingNpc.id} currentNpcName={currentBuildingNpc.name}
       actionsAreDisabled={actionsAreDisabled} currentPlayerVersion={currentPlayerVersion} embeddedPanelEnabled/>,
   }));
   const [reportPending,setReportPending] = useState(false);

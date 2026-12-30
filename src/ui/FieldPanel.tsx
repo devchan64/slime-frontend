@@ -223,8 +223,9 @@ function entryGuard(state:State, connectionId:string) {
   return findFieldGuardCenter(state.map,connectionId);
 }
 
-export function FieldSelection({ stopButton, exitButton, exitDetails, chosenTargetName, chosenFieldTarget, state, selected, disabled, select, command, walking, walk, stop, encounter, disabledReason, gameSessionClient, now }: Props & {
+export function FieldSelection({ stopButton, exitButton, pendingGuildFocus, exitDetails, chosenTargetName, chosenFieldTarget, state, selected, disabled, select, command, walking, walk, stop, encounter, disabledReason, gameSessionClient, now }: Props & {
   stopButton?: import('preact').RefObject<HTMLButtonElement>;
+  pendingGuildFocus?: {current: Position | null};
   exitButton?: import('preact').RefObject<HTMLButtonElement>;
   exitDetails?: import('preact').Ref<HTMLDivElement>;
   chosenFieldTarget?: string; chosenTargetName?: string;
@@ -340,11 +341,20 @@ export function FieldSelection({ stopButton, exitButton, exitDetails, chosenTarg
         })}</small>}
         <small>{atBuildingEntrance ? t('city.arrived') : !currentEntranceRoute?.length ? t('field.noRoute') : t(hasFacilityServices(selectedCityBuilding) ? 'city.entranceHelp' : 'city.noServices')}</small></div>
         <button class="secondary compact" onClick={()=>select(null)}>{t('field.clear')}</button>
-        {!atBuildingEntrance && <button disabled={disabled || !field || !canStartFieldRoute(currentEntranceRoute)}
+        {!atBuildingEntrance && <button ref={button => {
+          if (!button || !pendingGuildFocus?.current) return;
+          const target = pendingGuildFocus.current;
+          pendingGuildFocus.current = null;
+          if (sameCell(target, selectedCityBuilding.entrance)) button.focus();
+        }} disabled={disabled || !field || !canStartFieldRoute(currentEntranceRoute)}
           onClick={()=>walk(selectedCityBuilding.entrance)}>{chosenTargetName ? t('field.namedEntrance',{name:chosenTargetName}) : t('city.approach')}</button>}</div>}
       {selectedCityBuilding && atBuildingEntrance && field && gameSessionClient && <BuildingFacilityNavigation
         key={`${state.generation}:${state.epoch}:${state.map.id}:${state.me.id}:${state.location.id}:${selectedCityBuilding.id}`}
         currentBuildingDefinition={selectedCityBuilding} gameSessionClient={gameSessionClient}
+        onShowGuild={entrance => {
+          if (pendingGuildFocus) pendingGuildFocus.current = entrance;
+          select(entrance);
+        }}
         actionsAreDisabled={disabled} facilityInteractionAvailable={facilityInteractionAvailable} currentPlayerVersion={state.me.version}/>}
       {selectedGuardCenter && field && (entryNotice || !here) && <p class="field-target-summary" role="status">{entryNotice ?? t('field.guardCenterHelp')}</p>}
       {!monsters.length && !selectedCityBuilding && <div class="field-target">

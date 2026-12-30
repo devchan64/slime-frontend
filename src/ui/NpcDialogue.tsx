@@ -37,8 +37,10 @@ export function questGiverEntrance(buildings: import('../client/types').CityBuil
   return {name, column: building.entrance.column, row: building.entrance.row};
 }
 
-export function NpcDialogue({gameSessionClient,currentNpcIdentifier,currentNpcName,actionsAreDisabled,currentPlayerVersion,currentQuestCategory='main',embeddedPanelEnabled=false}:{
-  gameSessionClient:Client;currentNpcIdentifier:string;currentNpcName:string;actionsAreDisabled:boolean;currentPlayerVersion:number;currentQuestCategory?:'main'|'timed';embeddedPanelEnabled?:boolean}){
+export function NpcDialogue({gameSessionClient,currentNpcIdentifier,currentNpcName,actionsAreDisabled,currentPlayerVersion,currentQuestCategory='main',onShowGuild,embeddedPanelEnabled=false}:{
+  gameSessionClient:Client;currentNpcIdentifier:string;currentNpcName:string;actionsAreDisabled:boolean;currentPlayerVersion:number;currentQuestCategory?:'main'|'timed';embeddedPanelEnabled?:boolean;
+  onShowGuild?: (entrance: import('../client/types').Position) => void;
+}){
   const {t:translateDialogueText,locale:currentDialogueLocale}=useTranslation();
   const [currentDialoguePage,setCurrentDialoguePage]=useState<NpcDialoguePage|TimedEventPage|null>(null);
   const [currentDialogueNotice,setCurrentDialogueNotice]=useState<Notice>('');
@@ -164,6 +166,11 @@ export function NpcDialogue({gameSessionClient,currentNpcIdentifier,currentNpcNa
             {guild && <strong> {translateDialogueText('city.guideEntrance',{
               name:translateDialogueText('city.guild'),column:guild.column,row:guild.row,
             })}</strong>}
+            {guild && onShowGuild && <button class="secondary compact"
+              disabled={actionsAreDisabled || dialogueRequestPending || currentDialoguePage?.playerVersion !== currentPlayerVersion}
+              onClick={() => onShowGuild(guild)}>
+              {translateDialogueText('city.showFacilityEntrance', {name: translateDialogueText('city.guild')})}
+            </button>}
           </p>;
         })}
         {currentQuestEntry.action&&<button class="compact" disabled={actionsAreDisabled||dialogueRequestPending||!currentQuestEntry.canExecute||currentDialoguePage?.playerVersion!==currentPlayerVersion}
@@ -183,7 +190,7 @@ export function NpcDialogue({gameSessionClient,currentNpcIdentifier,currentNpcNa
         <button disabled={actionsAreDisabled||dialogueRequestPending} onClick={()=>void executeNpcQuest(pendingDeliveryEntry)}>{translateDialogueText('npc.deliveryConfirm')}</button>
         <button class="secondary" disabled={dialogueRequestPending} onClick={clearDeliveryConfirmation}>{translateDialogueText('npc.deliveryCancel')}</button>
       </section>}
-      {!selectedQuestEntry&&currentQuestCategory===QUEST_JOURNAL_CATEGORY.main&&canUseTimedEvents(gameSessionClient.state?.me)&&<NpcDialogue gameSessionClient={gameSessionClient} currentNpcIdentifier={currentNpcIdentifier} currentNpcName={currentNpcName} actionsAreDisabled={actionsAreDisabled||dialogueRequestPending} currentPlayerVersion={currentPlayerVersion} currentQuestCategory="timed"/>}
+      {!selectedQuestEntry&&currentQuestCategory===QUEST_JOURNAL_CATEGORY.main&&canUseTimedEvents(gameSessionClient.state?.me)&&<NpcDialogue gameSessionClient={gameSessionClient} currentNpcIdentifier={currentNpcIdentifier} currentNpcName={currentNpcName} actionsAreDisabled={actionsAreDisabled||dialogueRequestPending} currentPlayerVersion={currentPlayerVersion} currentQuestCategory="timed" onShowGuild={onShowGuild}/>}
     </div>}
   </section>;
 }
