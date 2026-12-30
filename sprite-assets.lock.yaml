@@ -3,7 +3,7 @@ repository: slime-assets
 files:
 - path: assets/maps/sprite-display-properties.yaml
   source_path: assets/maps/sprite-display-properties.yaml
-  sha256: 7d16db6b88d449aadc5b196e3f82ebea841885eaaa4f677e42749ff7c57e300b
+  sha256: 7a3d3be42a8450039fba99f64da33d88abf65426e9d062aa2092525f02797f39
 - path: assets/effects/safe-barrier/safe-barrier-aura-v1-source.png
   source_path: assets/sprites/effects/safe-barrier/safe-barrier-aura-v1-source.png
   sha256: a1094133b25aacc8768fee1d77bae736b87c027f3d144782d2620dcfc2043d35
@@ -2833,3 +2833,6 @@ files:
 - path: assets/structures/town-saltford-flowers-main.png
   source_path: assets/billboards/town-saltford-flowers-main.png
   sha256: 5cbbd086226fd1cd9f6a3212164979d9a6f75079f2240797409574785377d382
+- path: assets/structures/town-stonewarm-shelf-main.png
+  source_path: assets/billboards/town-stonewarm-shelf-main.png
+  sha256: 1174bb8e8cce37a60fb2302586d8b964babbef32d7a084109856cc3d68ce0cb0
