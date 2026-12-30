@@ -436,10 +436,11 @@ export function FieldPanel({ state, selected, disabled, now, select, command, se
     </span>
     <span class="nearby-chevron" aria-hidden="true">›</span>
   </button>;
-  function waypointRouteLabel(entrance: Position, route = fieldRoute(state.me.position, entrance, state.map)) {
+  function waypointRouteLabel(entrance: Position, route = fieldRoute(state.me.position, entrance, state.map), gridDistance?: number) {
     if (sameCell(state.me.position, entrance)) return t('field.currentPosition');
     if (!route?.length) return t('field.noApproach');
-    return t('field.approachEstimate', {count: route.length, cost: formatCompactMovementEstimate(state.map, route)});
+    const detour = gridDistance !== undefined && route.length > gridDistance;
+    return t(detour ? 'field.approachDetour' : 'field.approachEstimate', {count: route.length, cost: formatCompactMovementEstimate(state.map, route)});
   }
   const currentWaypointBuildings = state.map.buildings?.filter(currentCityBuilding => currentCityBuilding.facilityKind !== RESIDENTIAL_FACILITY_KIND) ?? [];
   const reservation = state.reservation;
@@ -472,11 +473,11 @@ export function FieldPanel({ state, selected, disabled, now, select, command, se
     <details class="field-details"><summary>{t('field.connectedMaps',{count:state.map.connections.length})}</summary>
       {nearbyExits.map(({gate, here, route, gridDistance}) => {
         return <button class="field-monster secondary field-waypoint" aria-current={here ? 'location' : undefined} key={gate.id} onClick={() => select(gate)}>
-          <span><MapKindIcon targetMapSafeTown={gate.targetSafeTown}/>{gate.targetName ?? gate.target}</span>
+          <span><MapKindIcon targetMapSafeTown={gate.targetSafeTown}/>{' '}{gate.targetName ?? gate.target}</span>
           {here ? <strong>{t('field.currentPosition')} ↗</strong>
             : state.map.safeTown ? <span class="waypoint-route">{waypointRouteLabel(gate, route)} ↗</span>
             : <span class="waypoint-route">{t('field.gridDistance',{count:gridDistance})} ↗
-              <small>{waypointRouteLabel(gate, route)}</small>
+              <small>{waypointRouteLabel(gate, route, gridDistance)}</small>
             </span>}
         </button>;
       })}

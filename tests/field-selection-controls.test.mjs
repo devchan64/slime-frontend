@@ -700,7 +700,10 @@ test('야외 출구는 격자 거리와 실제 우회 경로의 지형 FP를 구
   state.map.connections=[{id:'exit',column:2,row:0,target:'town',targetName:'마을'}];
   const label=()=>JSON.stringify(collectActionButtons(FieldPanel({state,select(){}}))[0].props.children);
   assert.match(label(),/격자 거리 2칸/);
-  assert.match(label(),/경로 4칸 · 4~8 FP · 평균 4.4/);
+  assert.match(label(),/우회 경로 4칸 · 4~8 FP · 평균 4.4/);
+  state.map.blocked=[];
+  assert.match(label(),/경로 2칸/);
+  assert.doesNotMatch(label(),/우회/);
   state.me.position={column:2,row:0};
   assert.match(label(),/현재 위치/);
   assert.doesNotMatch(label(),/FP/);
