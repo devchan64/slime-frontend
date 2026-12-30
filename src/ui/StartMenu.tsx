@@ -157,6 +157,7 @@ export function StartMenu({client, serverNow, me, disabled, settings, children, 
         </button>
         <button class="secondary" onClick={() => setPage(PAGE.settings)}>{t('app.startSettings')}</button>
         <button class="secondary" aria-haspopup="dialog" onClick={openCommunity}>{t("auth.community")}</button>
+        <small class="ai-creation-notice">{t('common.aiCreationNotice')}</small>
       </> : <>
         {page === PAGE.settings ? <>
           <h1>{t('app.gameSettings')}</h1>

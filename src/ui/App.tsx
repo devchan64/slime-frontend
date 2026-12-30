@@ -1055,6 +1055,7 @@ export function App() {
             <div class="intro-copy">
               <h1 id="welcome-title">{t('common.brand')}</h1>
               <p>{t('auth.intro')}</p>
+              <small class="ai-creation-notice">{t('common.aiCreationNotice')}</small>
             </div>
           </section>
           <section class="card auth" aria-labelledby="login-title">

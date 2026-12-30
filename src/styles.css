@@ -1684,6 +1684,15 @@ label > input:is([type="checkbox"], [type="radio"]) { width: auto; min-height: 0
 }
 
 /* 시작화면은 하나의 장면 안에 세계 소개와 입장 행동을 배치한다. */
+.ai-creation-notice {
+  display: block;
+  margin-top: 12px;
+  color: var(--ui-text-body);
+  font-size: var(--ui-font-label);
+  line-height: 1.5;
+  word-break: keep-all;
+}
+.start-menu .ai-creation-notice { text-align: center; }
 .login-shell > footer { display: none; }
 .login-shell .welcome { display: grid; align-items: start; width: min(1240px, calc(100% - 32px)); max-width: 1240px; min-height: 0; margin: 24px auto; padding: 0; gap: 0; overflow: visible; border: 1px solid #527971; border-radius: var(--ui-radius-dialog); background: var(--page-bg); box-shadow: 0 20px 64px #0008; }
 .login-shell .intro { position: relative; isolation: isolate; width: 100%; overflow: hidden; background: #081b24; display: flex; flex-direction: column; align-items: stretch; min-height: 0; border: 0; border-radius: var(--ui-radius-dialog); }
