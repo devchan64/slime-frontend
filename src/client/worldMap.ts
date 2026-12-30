@@ -1,3 +1,4 @@
+import type {State} from './types';
 export type WorldMapNode={id:string;name:string;nameTranslations:Record<'ko'|'en',string>;safeTown:boolean;thumbnailId?:string;column:number;row:number;connections:{target:string;direction:'north'|'south'|'east'|'west';id?:string;targetWaypointId?:string}[]};
 const WORLD_MAP_DIRECTION_OFFSETS={north:[0,-1],south:[0,1],west:[-1,0],east:[1,0]} as const;
 const WORLD_THUMBNAIL_PREFIX = 'image.ui.world-map.';
@@ -93,4 +94,21 @@ export function deliveryRequirementKey(selected: WorldMapNode, deliveryCityId: s
 export function advanceDeliveryRoute(route: readonly string[], mapId?: string): readonly string[] {
   if (!route.length || route[0] === mapId) return route;
   return route.length > 2 && route[1] === mapId ? route.slice(1) : [];
+}
+
+const VALID_DOCUMENT = 'VALID';
+const ENTRY_LABEL = {citizen:'field.citizenEntry', permit:'field.permitEntry'} as const;
+
+// 이야기 경로의 입장 증서만 확인한다. 납품 자격은 별도로 판정한다.
+export function routeEntryDocument(state: State | null | undefined, cityId: string) {
+  if (!state) return;
+  const {me, serverTime} = state;
+  const citizenship = me.citizenshipSummary?.records.find(record =>
+    record.cityId === cityId && record.status === VALID_DOCUMENT &&
+    record.startsAt <= serverTime && serverTime < record.expiresAt);
+  if (citizenship) return {label: ENTRY_LABEL.citizen, expiresAt: citizenship.expiresAt};
+  const permit = me.travelerPermitSummary?.records.find(record =>
+    record.cityId === cityId && record.status === VALID_DOCUMENT &&
+    record.issuedAt <= serverTime && serverTime < record.expiresAt);
+  if (permit) return {label: ENTRY_LABEL.permit, expiresAt: permit.expiresAt};
 }

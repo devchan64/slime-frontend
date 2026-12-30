@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 const {outputFiles:compiledWorldOutputs}=await build({entryPoints:['src/client/worldMap.ts'],bundle:true,write:false,format:'esm',platform:'node'});
-const {advanceDeliveryRoute,deliveryRequirementKey,needsMapKind,findWorldMapRoute,parseWorldMapCatalog}=await import(`data:text/javascript;base64,${Buffer.from(compiledWorldOutputs[0].text).toString('base64')}`);
+const {routeEntryDocument,advanceDeliveryRoute,deliveryRequirementKey,needsMapKind,findWorldMapRoute,parseWorldMapCatalog}=await import(`data:text/javascript;base64,${Buffer.from(compiledWorldOutputs[0].text).toString('base64')}`);
 function createWorldMapFixture(){return {version:1,maps:[{id:'field',name:'필드',nameTranslations:{ko:'필드',en:'Field'},safeTown:false,column:0,row:0,connections:[{target:'town',direction:'north'}]},{id:'town',name:'마을',nameTranslations:{ko:'마을',en:'Town'},safeTown:true,column:0,row:-1,connections:[{target:'field',direction:'south'}]}]};}
 test('전체 맵 배치와 마을 유형을 보존한다',()=>{const currentWorldFixture=createWorldMapFixture();assert.deepEqual(parseWorldMapCatalog(currentWorldFixture),currentWorldFixture.maps);});
 test('누락 대상, 중복 위치, 충돌 방향, 알 수 없는 필드를 거부한다',()=>{
@@ -98,4 +98,19 @@ test('전달 경로는 다음 경유지에서만 이어지고 도착하거나 �
   assert.deepEqual(advanceDeliveryRoute(next,'forest'),[]);
   assert.deepEqual(advanceDeliveryRoute(advanceDeliveryRoute(next,'lake'),'town'),[]);
   assert.deepEqual(advanceDeliveryRoute(route,undefined),[]);
+});
+
+test('경유 도시별로 시민권 우선, 만료 시 여행자증명서, 미확인 시 입장 조건을 유지한다', () => {
+  const citizen = {cityId:'town',status:'VALID',startsAt:10,expiresAt:20};
+  const permit = {cityId:'town',status:'VALID',issuedAt:12,expiresAt:30};
+  const me = {citizenshipSummary:{records:[citizen]}, travelerPermitSummary:{records:[permit]}};
+  const entry = serverTime => routeEntryDocument({me,serverTime},'town');
+  assert.equal(entry(9),undefined);
+  assert.deepEqual(entry(15),{label:'field.citizenEntry',expiresAt:20});
+  assert.deepEqual(entry(20),{label:'field.permitEntry',expiresAt:30});
+  assert.equal(entry(30),undefined);
+  assert.equal(routeEntryDocument({me,serverTime:15},'elsewhere'),undefined);
+  assert.equal(routeEntryDocument(undefined,'town'),undefined);
+  permit.status = 'PENDING';
+  assert.equal(entry(21),undefined);
 });

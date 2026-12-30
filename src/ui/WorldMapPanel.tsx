@@ -7,7 +7,7 @@ import baseThumbnailUrls from '../../../slime-assets/assets/ui/world-map/thumbna
 import {MapKindIcon} from './MapKindIcon';
 import {fieldOverview} from './fieldStoryArt';
 import {noticeText,type Notice} from '../client/notice';
-import {deliveryRequirementKey,needsMapKind,findWorldMapRoute,parseWorldMapCatalog,type WorldMapNode} from '../client/worldMap';
+import {routeEntryDocument,deliveryRequirementKey,needsMapKind,findWorldMapRoute,parseWorldMapCatalog,type WorldMapNode} from '../client/worldMap';
 
 const registeredThumbnailUrls: Record<string,string> = {
   ...baseThumbnailUrls,
@@ -71,8 +71,10 @@ export function WorldMapPanel({deliveryCityId,gameSessionClient,currentMapIdenti
   const route=lines[0] ?? [];
   const nextStops=new Set(lines.filter(line=>line.length>1).map(line=>line[0].id));
   const deliveryRequirement = selectedWorldNode && deliveryRequirementKey(selectedWorldNode, deliveryCityId, destination);
-  const routeCityNames=route.filter(currentWorldNode=>currentWorldNode.safeTown)
-    .map(regionLabel);
+  const routeCities = destination ? [] : route.filter(node => node.safeTown).map(node => ({
+    node, document: routeEntryDocument(gameSessionClient.state, node.id),
+  }));
+  const routeCityNames = routeCities.filter(city => !city.document).map(city => regionLabel(city.node));
   const nextStop = route[0];
   const hasIntermediateStop = route.length > 1;
   const nextExit = nextStop && fieldConnections.find(exit => exit.target === nextStop.id);
@@ -222,6 +224,11 @@ export function WorldMapPanel({deliveryCityId,gameSessionClient,currentMapIdenti
         </div>}
       {!destination && hasIntermediateStop && <p aria-live="polite"><strong>{translateWorldText('app.worldMapRoute', {count: route.length})}</strong>{' '}
         {route.map(node=>regionLabel(node)).join(' → ')}</p>}
+      {routeCities.map(({node, document}) => document && <p key={node.id}>
+        {regionLabel(node)} · {translateWorldText(document.label, {
+          expires: new Date(document.expiresAt * 1000).toLocaleString(currentWorldLocale, {dateStyle:'medium',timeStyle:'short'}),
+        })}
+      </p>)}
       {!destination&&routeCityNames.length>0&&<p>{translateWorldText('app.worldMapCityEntryRequirement', {cities:routeCityNames.join(', ')})}</p>}
       {deliveryRequirement &&
         <p class="is-warning">{translateWorldText(deliveryRequirement, {city:regionLabel(selectedWorldNode)})}</p>}
