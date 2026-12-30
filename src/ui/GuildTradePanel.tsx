@@ -7,7 +7,7 @@ import {useEffect,useRef,useState} from 'preact/hooks';
 import type {Client} from '../client/api';
 import {ApiError, isCommandOutcomeUncertain} from '../client/response';
 import {LocalizedError,noticeText,type Notice} from '../client/notice';
-import {parseGuildMaterialCatalog,parseGuildMaterialQuote,validateGuildSaleReceipt,type GuildMaterialCatalog,type GuildMaterialQuote} from '../client/guildTrade';
+import {countGuildRawMaterials,parseGuildMaterialCatalog,parseGuildMaterialQuote,validateGuildSaleReceipt,type GuildMaterialCatalog,type GuildMaterialQuote} from '../client/guildTrade';
 import {useTranslation} from '../i18n';
 import './guildTrade.css';
 
@@ -188,13 +188,16 @@ export function GuildTradePanel({gameSessionClient,currentFacilityIdentifier,act
     {embeddedPanelEnabled&&<button class="secondary compact" disabled={currentControlsDisabled} onClick={()=>void runGuildRequest(loadGuildMaterials)}>{translateGuildText('journal.refresh')}</button>}
     {guildPanelOpened&&<div>
       <p>{translateGuildText('guild.help')}</p>
-      {currentMaterialCatalog&&!currentMaterialCatalog.items.length&&<p>{translateGuildText('guild.empty')}</p>}
+      {currentMaterialCatalog&&!currentMaterialCatalog.items.length&&!currentMaterialCatalog.unavailableMaterials?.length&&<p>{translateGuildText('guild.empty')}</p>}
+      {currentMaterialCatalog?.unavailableMaterials?.map(item=>
+        <p key={item.materialId}>{item.nameTranslations[currentGuildLocale]} · {translateGuildText('app.rawCounts',countGuildRawMaterials(item.rawBatches))}</p>)}
       {!!currentMaterialCatalog?.items.length&&<>
         <label>{translateGuildText('guild.material')}<select value={currentMaterialIdentifier} disabled={currentControlsDisabled} onChange={currentInputEvent=>{
           setCurrentMaterialIdentifier(currentInputEvent.currentTarget.value);setBatchId('');setCurrentSaleQuantity(1);clearSaleQuote();
         }}><option value="">{translateGuildText('guild.choose')}</option>{currentMaterialCatalog.items.map(currentMaterialEntry=><option key={currentMaterialEntry.materialId} value={currentMaterialEntry.materialId}>
           {translateGuildText('guild.option',{name:currentMaterialEntry.nameTranslations[currentGuildLocale],count:currentMaterialEntry.quantity,price:currentMaterialEntry.unitPriceP})}
         </option>)}</select></label>
+        {batches && <p>{translateGuildText('app.rawCounts',countGuildRawMaterials(batch ? [batch] : batches))}</p>}
         {batches && <label>{translateGuildText('guild.rawBatch')}
           <select value={batchId} disabled={currentControlsDisabled} onChange={event=>{
             setBatchId(event.currentTarget.value);setCurrentSaleQuantity(1);clearSaleQuote();

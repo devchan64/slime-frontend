@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 const currentCompiledBundle=await build({entryPoints:['src/client/guildTrade.ts'],bundle:true,write:false,platform:'node',format:'esm'});
-const {parseGuildMaterialCatalog,parseGuildMaterialQuote,validateGuildSaleReceipt}=await import(`data:text/javascript;base64,${Buffer.from(currentCompiledBundle.outputFiles[0].text).toString('base64')}`);
+const {countGuildRawMaterials,parseGuildMaterialCatalog,parseGuildMaterialQuote,validateGuildSaleReceipt}=await import(`data:text/javascript;base64,${Buffer.from(currentCompiledBundle.outputFiles[0].text).toString('base64')}`);
 const currentMaterialFixture={playerVersion:1,policyVersion:1,maximumQuantity:100,items:[{materialId:'herb',quantity:3,unitPriceP:2,nameTranslations:{ko:'약초',en:'Herb'}}]};
 const currentQuoteFixture={playerVersion:1,policyVersion:1,maximumQuantity:100,materialId:'herb',quantity:2,unitPriceP:2,totalPriceP:4};
 test('보유 수량·가격과 요청 대상이 일치하는 견적만 허용한다',()=>{
@@ -50,4 +50,15 @@ test('배치별 판매 가능량과 지정 배치 영수증을 검증한다',()=
  validateGuildSaleReceipt(receipt,request,'iseulon-guild');
  for(const wrong of [undefined,{...rawBatch,source:'battle'},{...rawBatch,version:3},{...rawBatch,batchId:'other'}])
    assert.throws(()=>validateGuildSaleReceipt({...receipt,rawBatch:wrong},request,'iseulon-guild'));
+});
+
+test('전량 보호·예약 원물은 판매 목록과 분리하고 수량을 중복 집계하지 않는다',()=>{
+  const rawBatches=[{batchId:'gift',source:'parcel',version:1,quantity:3,protected:true,reservedQuantity:1,availableQuantity:0}];
+  const blocked={materialId:'herb',nameTranslations:{ko:'약초',en:'Herb'},quantity:0,totalQuantity:3,rawBatches};
+  const catalog={...currentMaterialFixture,items:[],unavailableMaterials:[blocked]};
+  const [item]=parseGuildMaterialCatalog(catalog).unavailableMaterials;
+  assert.deepEqual(countGuildRawMaterials(item.rawBatches),{available:0,protected:2,reserved:1});
+  assert.throws(()=>parseGuildMaterialCatalog({...catalog,items:currentMaterialFixture.items}));
+  for(const patch of [{quantity:1},{totalQuantity:2},{rawBatches:[]},{unitPriceP:1}])
+    assert.throws(()=>parseGuildMaterialCatalog({...catalog,unavailableMaterials:[{...blocked,...patch}]}));
 });

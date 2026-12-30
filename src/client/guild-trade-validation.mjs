@@ -13,11 +13,21 @@ export function parseGuildMaterialCatalog(currentResponseValue) {
     requireGuildResponseCondition(currentResponseValue && Number.isSafeInteger(currentResponseValue.playerVersion) && currentResponseValue.playerVersion >= 0
         && isGuildPositiveInteger(currentResponseValue.policyVersion) && isGuildPositiveInteger(currentResponseValue.maximumQuantity) && Array.isArray(currentResponseValue.items));
     const currentMaterialIdentifiers = new Set();
-    for (const currentMaterialEntry of currentResponseValue.items) {
+    function validateMaterialIdentity(currentMaterialEntry) {
         requireGuildResponseCondition(currentMaterialEntry && typeof currentMaterialEntry.materialId === 'string' && currentMaterialEntry.materialId.length > 0 && !currentMaterialIdentifiers.has(currentMaterialEntry.materialId)
-            && isGuildPositiveInteger(currentMaterialEntry.quantity) && isGuildPositiveInteger(currentMaterialEntry.unitPriceP)
             && typeof currentMaterialEntry.nameTranslations?.ko === 'string' && typeof currentMaterialEntry.nameTranslations?.en === 'string');
         currentMaterialIdentifiers.add(currentMaterialEntry.materialId);
+    }
+    for (const item of currentResponseValue.items) {
+        validateMaterialIdentity(item);
+        requireGuildResponseCondition(isGuildPositiveInteger(item.quantity) && isGuildPositiveInteger(item.unitPriceP));
+    }
+    const {unavailableMaterials = []} = currentResponseValue;
+    requireGuildResponseCondition(Array.isArray(unavailableMaterials));
+    for (const item of unavailableMaterials) {
+        validateMaterialIdentity(item);
+        requireGuildResponseCondition(item.quantity === 0 && isGuildPositiveInteger(item.totalQuantity)
+            && Array.isArray(item.rawBatches) && item.unitPriceP === undefined);
     }
     return currentResponseValue;
 }
