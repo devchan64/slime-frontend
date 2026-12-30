@@ -9,8 +9,10 @@ import {ACTOR_CLIP_ACTION} from '../animation/clipContract';
 const MIN_BATTLE_NAME_PX = 14;
 
 /** 전투 구도가 배우를 축소해도 이름은 화면에서 읽을 수 있는 크기로 유지한다. */
-export function battleNameScale(layoutScale:number, fontSize:number, cameraZoom:number):number {
-  return Math.max(layoutScale, MIN_BATTLE_NAME_PX / (fontSize * cameraZoom));
+export function battleNameScale(layoutScale:number, fontSize:number, cameraZoom:number, canvas:Pick<HTMLCanvasElement,'width'|'clientWidth'>):number {
+  // 고해상도 캔버스의 내부 픽셀을 CSS 픽셀로 환산한다. 숨겨진 동안은 원래 배율을 사용한다.
+  const displayRatio = canvas.width > 0 && canvas.clientWidth > 0 ? canvas.clientWidth / canvas.width : 1;
+  return Math.max(layoutScale, MIN_BATTLE_NAME_PX / (fontSize * cameraZoom * displayRatio));
 }
 
 // v1 각 8프레임에서 알파 128 초과 픽셀 수의 중앙값. 자세에 따라 배율이 흔들리지 않도록

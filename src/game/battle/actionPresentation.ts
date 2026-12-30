@@ -162,7 +162,8 @@ export class BattleActionPresentation {
         const label = actor.actorNameLabel;
         if (label) {
           const fontSize = Number.parseFloat(String(label.style.fontSize));
-          label.setScale(battleNameScale(label.scaleX, fontSize, currentMainCamera.zoom));
+          const scale = battleNameScale(label.scaleX, fontSize, currentMainCamera.zoom, this.currentRenderScene.game.canvas);
+          label.setResolution(Math.max(1, currentMainCamera.zoom * scale)).setScale(scale);
         }
       }
       const {hitMarkers:currentHitMarkers,hitTimes:currentHitTimes,attackStart,clipDuration:currentClipDuration,

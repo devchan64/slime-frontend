@@ -147,9 +147,12 @@ test('준비 시트의 수동 전면선과 반전된 자동 경계를 기준으�
 });
 
 test('전투 연출에서 확대율과 구도 축소가 겹쳐도 이름은 14px 이상이며 큰 이름은 유지한다',()=>{
+  const canvas = {width:1056, clientWidth:533};
   for (const zoom of [0.5, 1, 2]) {
     const fontSize = 10 / zoom;
-    assert.equal(battleNameScale(0.8, fontSize, zoom) * fontSize * zoom, 14);
-    assert.equal(battleNameScale(1, 18 / zoom, zoom), 1);
+    const scale = battleNameScale(0.8, fontSize, zoom, canvas);
+    assert.ok(Math.abs(scale * fontSize * zoom * canvas.clientWidth / canvas.width - 14) < 1e-6);
+    assert.equal(battleNameScale(0.8, fontSize, zoom, {...canvas, clientWidth:0}) * fontSize * zoom, 14);
+    assert.equal(battleNameScale(1, 36 / zoom, zoom, canvas), 1);
   }
 });
