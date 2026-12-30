@@ -46,7 +46,17 @@ const ROUTE_ACTIONS = [
   CLEAR_CART_ROUTE,
   {scene:REAR_FLAG_SCENE, step:'visitDesk', message:'journal.confirmLastArrival'},
 ] as const;
-const FIELD_INSPECTIONS = [ROCK_PATH_INSPECTION, CART_TRACKS] as const;
+const APPROACH_MAP_SCENE = 'CS-GARAM-SC0326';
+export const DOOR_ROUTE_INSPECTION = {scene:APPROACH_MAP_SCENE, step:'door', target:'door',
+    prompt:'journal.checkDoorRoute', message:'journal.doorRouteFinding', resumeStory:true} as const;
+// 필드 목표와 조사 버튼에서 같은 문구를 쓰되, 결과는 해당 단서를 확인한 뒤에만 표시한다.
+export const FIELD_INSPECTIONS = [
+  ROCK_PATH_INSPECTION,
+  CART_TRACKS,
+  {scene:APPROACH_MAP_SCENE, step:'compare', target:'compare',
+    prompt:'journal.compareApproachRecords', message:'journal.approachRecordFinding', resumeStory:true},
+  DOOR_ROUTE_INSPECTION,
+] as const;
 export const ROOT_CORRIDOR_SCENE = 'CS-GARAM-SC0308';
 export const SLOPE_SCENE = 'CS-GARAM-SC0307';
 // 필드 목표와 이야기 버튼은 도착한 뒤 같은 행동을 안내한다.

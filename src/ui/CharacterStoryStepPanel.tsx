@@ -1,4 +1,4 @@
-import {CART_TRACKS, CHOICE_STEP, CLEAR_CART_ROUTE, FOREST_LOOKOUT, GARAM_ARRIVAL_ACTIONS, REAR_FLAG_SCENE, ROCK_PATH_INSPECTION, ROOT_CORRIDOR_SCENE, SLOPE_SCENE, VALLEY_SCENE} from '../client/garamStep';
+import {CHOICE_STEP, CLEAR_CART_ROUTE, DOOR_ROUTE_INSPECTION, FIELD_INSPECTIONS, FOREST_LOOKOUT, GARAM_ARRIVAL_ACTIONS, REAR_FLAG_SCENE, ROOT_CORRIDOR_SCENE, SLOPE_SCENE, VALLEY_SCENE} from '../client/garamStep';
 import {OpeningImage} from './OpeningImage';
 import {openReading, outsideStoryRegion, scheduleStoryAdvance, type ReadingPlayback, type createCharacterStory} from '@slime/engine/story';
 import {BATTLE_STEP} from './depotLocation';
@@ -87,6 +87,7 @@ const CHOICE_QUESTIONS = [
 const EXIT_ROUTE_INSPECTION = {scene: 'CS-GARAM-SC0298', step: 'split', target: 'split', message: 'journal.exitRouteFinding', prompt: 'journal.inspectExitRoute'} as const;
 // 마지막 목표가 고정된 장면만 조작 화면과 같은 문구로 마무리한다.
 const WRAP_UP_OBJECTIVES = new Map<string,string>([
+  [DOOR_ROUTE_INSPECTION.scene, DOOR_ROUTE_INSPECTION.prompt],
   [EXIT_ROUTE_INSPECTION.scene, EXIT_ROUTE_INSPECTION.prompt],
   [SLOPE_SCENE, 'journal.agreeReturnPoint'],
   [CLEAR_CART_ROUTE.scene, CLEAR_CART_ROUTE.message],
@@ -132,8 +133,7 @@ const INSPECTION_SUMMARIES = [
   {scene: HIGH_LOOKOUT_SCENE, step:'base', target:'base', message:'journal.lookoutReferenceRock'},
   {scene: FOREST_WATCH_SCENE, step:'compare', target:'compare', message:'journal.sunlightReports'},
   EXIT_ROUTE_INSPECTION,
-  ROCK_PATH_INSPECTION,
-  CART_TRACKS,
+  ...FIELD_INSPECTIONS,
   {scene: ROOT_CORRIDOR_SCENE, step: 'ground', target: 'ground', message: 'journal.rootGroundFinding', resumeStory:true},
   {scene: ROOT_CORRIDOR_SCENE, step: 'compare', target: 'compare', message: 'journal.rootCarvingFinding', resumeStory:true},
   {scene: VALLEY_SCENE, step: 'map', target: 'map', message: 'journal.kiranRockFinding'},
