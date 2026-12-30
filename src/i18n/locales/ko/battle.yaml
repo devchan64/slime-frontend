@@ -7,6 +7,10 @@ healthHeavy: 손상 큼 · 몬스터학 · 2구간 판별
 selectedUnit: 선택한 유닛
 activeUnit: 현재 행동 유닛
 unitAp: 유닛 AP
+fpOwnTurn: "내 턴마다 −1"
+fpMember: "파티원 소모 없음"
+fpDebt: "전투 후 필드 행동 제한"
+fpHelp: "진행자 계정에서 자기 턴이 시작될 때마다 1 FP를 씁니다. 음수여도 전투는 계속되며 3분마다 1 FP가 회복됩니다."
 remainingAp: 남은 AP
 apUnknown: AP 확인 불가
 apValue: '남은 AP {value}'

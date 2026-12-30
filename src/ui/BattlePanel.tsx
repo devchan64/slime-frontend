@@ -317,6 +317,11 @@ export function BattlePanel({ brokenLongsword, me, battle, actor, selected, disa
         <strong>{player.name}</strong><span>HP {player.hp} / {player.maxHp}</span>
         <progress value={player.hp} max={player.maxHp} aria-label={t('battle.healthLabel', {name:player.name})} />
       </div>}
+      {player && me.fp != null && battle.status === ACTIVE_BATTLE_STATUS &&
+        <small title={t('battle.fpHelp')}>
+          FP {me.fp} · {battle.participants[0] === actor ? t('battle.fpOwnTurn') : t('battle.fpMember')}
+          {me.fp < 0 && <> · {t('battle.fpDebt')}</>}
+        </small>}
     {apBattle && currentOwnedUnit && battle.status === ACTIVE_BATTLE_STATUS && (
       <GameOptionSwitch label={t('battle.automaticSwitchLabel')} checked={currentAutomaticEnabled}
         title={t('battle.automaticManualHelp')}

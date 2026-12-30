@@ -7,6 +7,10 @@ healthHeavy: Heavy damage · Monster Lore · Two health bands
 selectedUnit: Selected unit
 activeUnit: Active unit
 unitAp: Unit AP
+fpOwnTurn: "−1 per own turn"
+fpMember: "No cost for members"
+fpDebt: "Field actions restricted after battle"
+fpHelp: "The leader spends 1 account FP at the start of each of their turns. Combat continues below zero. You recover 1 FP every 3 minutes."
 remainingAp: Remaining AP
 apUnknown: AP unavailable
 apValue: 'Remaining AP {value}'

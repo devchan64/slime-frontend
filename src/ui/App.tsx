@@ -775,7 +775,8 @@ export function App() {
   const nextFpAttempt = useRef(0);
   useEffect(() => {
     const due = state?.me.fpNextChargeAt;
-    if (!state || !inWorld || disabled || walking || state.me.mode !== FIELD_MODE || due == null ||
+    const showsFieldPoints = state?.me.mode === FIELD_MODE || state?.me.mode === PLAYER_GAME_MODE.inBattle;
+    if (!state || !inWorld || disabled || walking || !showsFieldPoints || due == null ||
         clock + serverOffset.current < due * 1000 || fpReading.current || clock < nextFpAttempt.current) return;
     fpReading.current = true;
     void client.refreshFieldPoints(state).catch(() => {

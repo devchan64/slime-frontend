@@ -299,3 +299,19 @@ test('고정구와 방어 대상이 하나씩일 때만 이름을 안내하고 �
  ward.hp=0;
  assert.ok(!render().includes('battle.swarmLinks'));
 });
+
+test('전투 FP는 서버 잔액과 진행자 부담을 표시하고 음수에서도 턴 종료를 허용한다', () => {
+ const battle = {id:'sample', rulesVersion:'1.4.0', status:'ACTIVE', round:1, turnId:1, version:0,
+  index:0, order:['me'], log:[], field:{columns:3, rows:3, cells:[], blocked:[]},
+  tactics:{canAct:true, moves:[], attacks:[]},
+  units:[{id:'me', name:'모험가', side:'ally', hp:10, maxHp:10, ap:2, maxAp:3, position:{column:1,row:1}}]};
+ const render = (fp, participants) => collectRenderedNodes(BattlePanel({
+  me:{fp, skills:{}, battleSkillLoadout:[]}, battle:{...battle, participants}, actor:'me', selected:null,
+  disabled:false, select:()=>{}, execute:()=>{},
+ }));
+ const leader = render(-7, ['me']);
+ assert.ok(leader.includes(-7) && leader.includes('battle.fpOwnTurn') && leader.includes('battle.fpDebt'));
+ assert.ok(leader.some(node => node?.type === 'button' && node.props.children === 'battle.endTurn' && !node.props.disabled));
+ const member = render(42, ['leader', 'me']);
+ assert.ok(member.includes(42) && member.includes('battle.fpMember') && !member.includes('battle.fpDebt'));
+});
