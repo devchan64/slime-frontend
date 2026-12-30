@@ -275,6 +275,8 @@ ledgeViewFinding: "From the ledge you can see where to set down the load and whe
 herdFlowFinding: "The small animals are heading uphill to avoid the spreading water."
 lowerWorkshopFinding: "The sluice leads to the lower workshop. It is still unclear whether everyone has left."
 warningForkFinding: "The high path taken today branches off before the warning sign marked on the old map."
+returningWorkersFinding: "People will be coming up from below soon. This platform is the only place they can set down their loads."
+sluiceHandleFinding: "One handle is broken and the other is stuck. The handle by the storeroom is needed."
 loadingDoorInspected: "You inspected the manual release beside the loading door."
 cartFootingFinding: "There is too little footing for the person supporting the load behind the cart."
 sampleCartLedge: "Sample cart · Ledge"

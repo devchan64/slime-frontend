@@ -275,6 +275,8 @@ ledgeViewFinding: "이 발판에서 짐을 내려놓을 자리와 다음에 물�
 herdFlowFinding: "작은 짐승들이 물이 번지는 곳을 피해 높은 쪽으로 올라갑니다."
 lowerWorkshopFinding: "수문 아래로 작업장이 이어집니다. 일하던 사람들이 모두 나왔는지는 아직 확인되지 않았습니다."
 warningForkFinding: "오늘 걸은 높은 길은 옛 지도에 표시된 경고판 자리보다 앞에서 갈라집니다."
+returningWorkersFinding: "아래에서 곧 사람들이 올라옵니다. 돌아온 사람들이 짐을 내려놓을 곳은 이 점검대뿐입니다."
+sluiceHandleFinding: "손잡이 하나는 부러졌고 다른 하나는 움직이지 않습니다. 적재실 쪽 손잡이를 써야 합니다."
 loadingDoorInspected: "적재문 옆의 수동 개방부를 확인했습니다."
 cartFootingFinding: "수레 뒤에서 짐을 받칠 사람이 발을 디딜 공간이 부족하다."
 sampleCartLedge: "표본 수레 · 단차 앞"
