@@ -1126,6 +1126,18 @@ button.secondary.battle-end-option:disabled { opacity:1; background:#203536; col
 .battle-idle-notice { padding: 8px 10px; border: 1px solid #c7a764; border-radius: var(--ui-radius-panel); background: #3b3425; color: #ffe2a0; font-size: var(--ui-font-label); }
 .battle-control-card .battle-ap-exhausted { color: #ffe2a0; }
 .battle-control-card .battle-end-suggested { border-color: #e9c373; }
+.equipment-history { scroll-margin-block-start: 5rem; }
+.equipment-events { list-style: none; padding: 0; margin: 8px 0; }
+.equipment-events > li {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center;
+  gap: 5px 12px; padding: 11px 4px; border-bottom: 1px solid var(--border);
+  font-variant-numeric: tabular-nums; overflow-wrap: anywhere;
+}
+.equipment-events span, .equipment-events b { text-align: end; }
+.equipment-events time { color: var(--muted); font-size: .85rem; }
+.equipment-events time:last-child { grid-column: 1 / -1; }
+.equipment-events b { color: #ffbf89; font-size: .85rem; }
+.equipment-events li:has(b) { background: #ffbd7210; }
 .bag-items { list-style: none; padding: 0; display: grid; gap: 8px; }
 .bag-items li { padding: 12px; border: 1px solid var(--border); border-radius: var(--ui-radius-panel); }
 .bag-items li > div { display: flex; justify-content: space-between; gap: 12px; }

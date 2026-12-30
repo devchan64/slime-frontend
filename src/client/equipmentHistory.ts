@@ -5,3 +5,12 @@ export type EquipmentHistoryPage = {instanceId:string; nextBefore:number|null; i
   recordId:string; kind:typeof EQUIPMENT_HISTORY_KINDS[number]; sourceId:string;
   before:EquipmentHistorySnapshot|null; after:EquipmentHistorySnapshot; createdAt:number;
 }>};
+
+export function historyDurability({before, after}: EquipmentHistoryPage['items'][number]) {
+  const current = after.currentDurability + '/' + after.maxDurability;
+  const changed = before && (before.currentDurability !== after.currentDurability || before.maxDurability !== after.maxDurability);
+  return {
+    value: changed ? before.currentDurability + '/' + before.maxDurability + ' → ' + current : current,
+    depleted: !!before && before.currentDurability > 0 && after.currentDurability === 0,
+  };
+}

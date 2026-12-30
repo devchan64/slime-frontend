@@ -1,7 +1,7 @@
 import {equipmentHistoryPath} from '../client/equipment-paths.mjs';
 import {useEffect,useRef,useState} from 'preact/hooks';
 import type {Client} from '../client/api';
-import {parseEquipmentHistory,type EquipmentHistoryPage} from '../client/equipmentHistory';
+import {historyDurability,parseEquipmentHistory,type EquipmentHistoryPage} from '../client/equipmentHistory';
 import {LocalizedError, noticeText,type Notice} from '../client/notice';
 import {useTranslation} from '../i18n';
 
@@ -46,7 +46,7 @@ export function EquipmentHistory({gameSessionClient,equipmentInstanceIdentifier,
   useEffect(()=>{historyTriggerElement.current=document.activeElement instanceof HTMLElement?document.activeElement:null;historyPanelActive.current=true;setCurrentHistoryPage(null);void loadEquipmentHistory();return()=>{historyPanelActive.current=false;activeRequestSequence.current++;};},[equipmentInstanceIdentifier,gameSessionClient]);
   useEffect(()=>{
     if(currentHistoryPage && !initialHistoryRevealed.current) {
-      initialHistoryRevealed.current=true;historySectionElement.current?.scrollIntoView({block:'nearest',behavior:'smooth'});
+      initialHistoryRevealed.current=true;historySectionElement.current?.scrollIntoView({block:'start',behavior:'smooth'});
     }
   },[currentHistoryPage]);
   return <section ref={historySectionElement} class="equipment-history" aria-label={translateHistoryText('equipment.history')}>
@@ -62,11 +62,16 @@ export function EquipmentHistory({gameSessionClient,equipmentInstanceIdentifier,
         <span role="status">{translateHistoryText('equipment.historyPage',{page:historyPageCursorStack.length})}</span>
         <button class="secondary" disabled={currentRequestPending||!currentHistoryPage.nextBefore} onClick={()=>void loadEquipmentHistory([...historyPageCursorStack,currentHistoryPage.nextBefore!])}>{translateHistoryText('equipment.nextPage')}</button>
       </nav>}
-      <ol class="bag-items">{currentHistoryPage.items.map(currentHistoryRecord=><li key={currentHistoryRecord.recordId}>
-        <strong>{translateHistoryText(`equipment.${EQUIPMENT_HISTORY_LABELS[currentHistoryRecord.kind]}`)}</strong>
-        <p>{new Date(currentHistoryRecord.createdAt*1000).toLocaleString(currentLocaleCode)}</p>
-        <p>{translateHistoryText('equipment.durability')}{' '}{currentHistoryRecord.before && `${currentHistoryRecord.before.currentDurability}/${currentHistoryRecord.before.maxDurability} → `}{currentHistoryRecord.after.currentDurability}/{currentHistoryRecord.after.maxDurability}</p>
-      </li>)}</ol>
+      <ol class="equipment-events">{currentHistoryPage.items.map(record => {
+        const durability = historyDurability(record);
+        const date = new Date(record.createdAt * 1000);
+        return <li key={record.recordId}>
+          <strong>{translateHistoryText(`equipment.${EQUIPMENT_HISTORY_LABELS[record.kind]}`)}</strong>
+          <span>{translateHistoryText('equipment.durability')} {durability.value}</span>
+          <time dateTime={date.toJSON() ?? undefined}>{date.toLocaleString(currentLocaleCode)}</time>
+          {durability.depleted && <b>{translateHistoryText('equipment.broken')}</b>}
+        </li>;
+      })}</ol>
 
     </>}
   </section>;
