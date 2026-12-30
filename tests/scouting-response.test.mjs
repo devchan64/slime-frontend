@@ -33,6 +33,7 @@ test('정찰 거리는 서버 값을 우선하며 이전 구간표는 순서와 
 test('정찰의 고정 조건부터 안내하고 거리와 FP가 경계값이면 허용한다',()=>{
   const policy={minimumUseLevel:1,literacyRequired:2,fpCost:1,range:4};
   const reason=overrides=>scoutingBlockReason(policy,{skill:1,literacy:2,safe:false,distance:4,fp:1,...overrides});
+  assert.deepEqual(reason({skill:undefined,safe:true,distance:10}),{key:'field.scoutLearnCard',values:{level:1}});
   assert.equal(reason({skill:0,safe:true,distance:10})?.key,'field.scoutSkillNeeded');
   assert.equal(reason({literacy:1})?.key,'field.scoutLiteracyNeeded');
   assert.equal(reason({safe:true})?.key,'field.scoutOutsideSafeZone');

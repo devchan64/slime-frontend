@@ -139,6 +139,7 @@ firstAidButton: "First aid · {count} bandages"
 firstAidHint: "Outside safe zones, use {count} bandages to restore {amount} HP. Requires literacy {literacy}."
 
 scoutButton: 'Scout · {cost} FP'
+scoutLearnCard: 'Scouting Lv. {level} required · Not learned. Buy a Scouting card at a bookshop where you have citizenship. Use it in Account storage → Skill cards.'
 scoutSkillNeeded: 'Scouting Lv. {level} required · Current Lv. {current}'
 scoutLiteracyNeeded: 'Literacy Lv. {level} required · Current Lv. {current}'
 scoutOutsideSafeZone: 'Leave the safe zone to scout.'

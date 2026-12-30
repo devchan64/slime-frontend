@@ -29,7 +29,7 @@ export function FieldScouting({currentGameState,currentTargetMonster,currentServ
   const fp = currentGameState.me.fp ?? 0;
   const available = currentTargetMonster.state === MONSTER_AVAILABLE_STATE;
   const reason = available && scoutingBlockReason(currentScoutingPolicy, {
-    skill:currentScoutingLevel, literacy:currentLiteracyLevel, safe:currentSafePosition, distance:currentTargetDistance, fp,
+    skill:currentGameState.me.skills.scouting, literacy:currentLiteracyLevel, safe:currentSafePosition, distance:currentTargetDistance, fp,
   });
   const currentScoutingDisabled=currentActionsDisabled || currentGameState.me.mode!==FIELD_MODE || !!currentGameState.me.battleId
     || !available || !!reason;

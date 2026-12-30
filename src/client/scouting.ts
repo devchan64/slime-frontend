@@ -47,16 +47,21 @@ export function parseScoutingObservation(currentResponseValue: unknown): Scoutin
 
 // 이동만으로 해결되지 않는 습득 조건을 거리보다 먼저 알린다.
 export function scoutingBlockReason(policy: FieldScoutingPolicy, player: {
-  skill: number; literacy: number; safe: boolean; distance: number; fp: number;
+  skill: number | undefined; literacy: number; safe: boolean; distance: number; fp: number;
 }): {key: string; values: Record<string, number>} | null {
-  if (player.skill < policy.minimumUseLevel) {
-    return {key:'field.scoutSkillNeeded', values:{level:policy.minimumUseLevel, current:player.skill}};
+  // 이미 보유한 Lv. 0 스킬은 카드를 다시 사용할 수 없다.
+  if (player.skill === undefined && policy.minimumUseLevel > 0) {
+    return {key:'field.scoutLearnCard', values:{level:policy.minimumUseLevel}};
+  }
+  const currentScoutingLevel = player.skill ?? 0;
+  if (currentScoutingLevel < policy.minimumUseLevel) {
+    return {key:'field.scoutSkillNeeded', values:{level:policy.minimumUseLevel, current:currentScoutingLevel}};
   }
   if (player.literacy < policy.literacyRequired) {
     return {key:'field.scoutLiteracyNeeded', values:{level:policy.literacyRequired, current:player.literacy}};
   }
   if (player.safe) return {key:'field.scoutOutsideSafeZone', values:{}};
-  const range = readScoutingRange(policy, player.skill);
+  const range = readScoutingRange(policy, currentScoutingLevel);
   if (player.distance > range) return {key:'field.scoutCloser', values:{range, distance:player.distance}};
   if (player.fp < policy.fpCost) return {key:'field.scoutFpShort', values:{missing:policy.fpCost - player.fp}};
   return null;
