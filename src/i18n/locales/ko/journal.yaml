@@ -414,6 +414,7 @@ waitingLineFinding: "수레 옆에 짐이 쌓여 있고 사람들이 줄을 섰�
 narrowApproachFinding: "넓은 길까지 지키려면 돌아오는 사람을 맞을 자리를 비워야 합니다. 후방 인원은 남겨 두고 좁은 길부터 살핍니다."
 returnedCargoFinding: "돌려주기로 한 물자는 모두 도착했습니다. 중심으로 보낼 물자는 처음부터 반환 목록에 없었습니다."
 checkLookoutRetreat: "관측점으로 출발하기 전에 합의한 퇴로를 확인한다"
+divergingSupplyRoutes: "반환 수레는 이쪽으로 방향을 틀었지만 보충 인원은 계속 중심으로 올라갑니다."
 workRosterFinding: "오늘 저녁에 다시 점검할 사람은 제프입니다. 작업표에는 각자 맡기로 한 일만 기록합니다."
 sharedStairFinding: "짐을 들고 올라가는 길과 짐을 내려놓고 돌아오는 길이 같은 계단에서 겹칩니다. 셋째 칸은 양쪽 모서리가 모두 닳았습니다."
 attendanceConsentFinding: "출근표의 서명은 오늘 일하러 왔다는 기록입니다. 내일도 일할 의사가 있는지는 각자에게 물어봐야 합니다."
