@@ -55,8 +55,8 @@ function diagonalJoins(mask:number, valid:number) {
   return corners;
 }
 
-function compose(scene:Phaser.Scene, layers:Layer[], valid:number, phase:number, rotation:number) {
-  const key = [TRANSITION_CACHE_PREFIX,...layers.map(layer=>layer.key+'/'+layer.mask),phase,rotation].join(':');
+function compose(scene:Phaser.Scene, layers:Layer[], valid:number, phase:number, rotation:number, width:number) {
+  const key = [TRANSITION_CACHE_PREFIX,width,...layers.map(layer=>layer.key+'/'+layer.mask),phase,rotation].join(':');
   if (scene.textures.exists(key)) return key;
   const texture = scene.textures.createCanvas(key,SIZE,SIZE);
   if (!texture) throw Error('필드 재질 경계 합성 실패');
@@ -82,7 +82,7 @@ function compose(scene:Phaser.Scene, layers:Layer[], valid:number, phase:number,
       const weight=remaining===FULL_MASK ? 1 : roadCoverage(remaining,u,v);
       const density=weight ? roadCoverage(mask,u,v)/weight : 0;
       const jitter=noise[y*SIZE+x];
-      let opacity=smooth(.5+(density-BLEND_CENTER+jitter)/BLEND_WIDTH);
+      let opacity=smooth(.5+(density-BLEND_CENTER+jitter)/width);
       for(const corner of joins) {
         const distanceSquared=(u-corner.x)**2+(v-corner.y)**2;
         const bridge=smooth(1-4*distanceSquared);
@@ -108,6 +108,7 @@ function compose(scene:Phaser.Scene, layers:Layer[], valid:number, phase:number,
 export function fieldTransition(
   scene:Phaser.Scene, surface:SurfaceRecord, cell:SurfacePosition, rotation:number,
   textureAt:(position:SurfacePosition,kind:string)=>string,
+  width=BLEND_WIDTH,
 ) {
   if (findSurfaceStair(cell,surface)) return;
   const height=readSurfaceHeight(cell,surface);
@@ -132,7 +133,7 @@ export function fieldTransition(
   const phase=(cell.column&1)+2*(cell.row&1);
   const boundary=valid & ~layers.find(layer=>layer.mask & bit(0,0))!.mask;
   return {
-    ground:compose(scene,layers,valid,phase,(rotation%4+4)%4),
+    ground:compose(scene,layers,valid,phase,(rotation%4+4)%4,width),
     blends(dx:number,dy:number) {
       const offset=rotateSurfacePosition({column:dx,row:dy},-rotation);
       return Boolean(boundary & bit(offset.column,offset.row));

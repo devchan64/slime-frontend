@@ -8,7 +8,7 @@ const port={id:'waterknot',terrainCodes:{h:'shallow-water',w:'water',q:'deep-wat
 const pass={id:'potpass',elevations:[[0,4,0],[1,3,2],[2,2,2]]};
 const cell=(column,row)=>({column,row});
 
-test('수심 혼합은 물매듭의 수면에 한정하고 원래 지형 코드를 보존한다',()=>{
+test('수심 혼합은 수면에 한정하고 원래 지형 코드를 보존한다',()=>{
   assert.deepEqual(details.waterSurface(port).terrainCodes,{h:'shallow-water',w:'water',q:'deep-water'});
   assert.equal(port.terrainCodes.r,'reed-bed');
   assert.equal(details.waterSurface(pass),undefined);
@@ -176,5 +176,95 @@ test('솥고개 북쪽 끝돌에만 두 단의 이끼 표본과 명암을 덧입
       assert.equal(patches.filter(y=>y===156).length,2);
       assert.ok(patches.includes(146));
     }else assert.deepEqual(patches,[]);
+  }
+});
+
+test('돌온재와 소금여울은 경사진 포장길만 계단으로 그린다',()=>{
+  for(const id of ['stonewarm','saltford']){
+    const map={...pass,id};
+    assert.equal(details.stairDirection(map,cell(1,1),'paving'),-1);
+    assert.equal(details.stairDirection(map,cell(1,1),'stone'),0);
+    assert.equal(details.stairDirection(map,cell(2,1),'paving'),0);
+  }
+  assert.deepEqual(details.waterSurface({...port,id:'saltford'}).terrainCodes,{h:'shallow-water',w:'water',q:'deep-water'});
+});
+
+test('돌온재 광장 문양은 네 방향에서 타일 경계를 벗어나지 않는다',()=>{
+  const points=[];
+  const graphics={setDepth(){return this},fillStyle(){return this},fillPoints(ps){points.push(...ps)}};
+  for(let rotation=0;rotation<4;rotation++){
+    for(let x=13;x<=17;x++)for(let y=14;y<=18;y++){
+      details.drawCityDetails({add:{graphics:()=>graphics}},{id:'stonewarm'},cell(x,y),'paving',
+        {x:0,y:0},{width:160,height:80},rotation,0);
+    }
+  }
+  assert.ok(points.length>0);
+  for(const p of points)assert.ok(Math.abs(p.x)/80+Math.abs(p.y)/40<=1.000001);
+});
+
+test('소금여울은 네 방향에서 물과 육지가 만나는 변 안쪽에만 포말을 그린다',()=>{
+  const sea={...port,id:'saltford',terrainRows:['hhh','hwq','www']};
+  const points=[];
+  const graphic={setDepth(){return this},fillStyle(){return this},fillPoints(ps){points.push(...ps)}};
+  const draw=(map,x,y,rotation,kind='water')=>details.drawCityDetails({add:{graphics:()=>graphic}},
+    map,cell(x,y),kind,{x:0,y:0},{width:160,height:80},rotation,0);
+  assert.equal(draw(sea,1,1,0),undefined);
+  assert.equal(draw(sea,0,0,0,'shallow-water'),undefined);
+  const coast={...sea,terrainRows:['hgh','hwq','www']};
+  assert.equal(draw({...coast,id:'waterknot'},1,1,0),undefined);
+  assert.equal(draw(coast,1,0,0,'grass'),undefined);
+  for(let rotation=0;rotation<4;rotation++){
+    points.length=0;
+    assert.equal(draw(coast,1,1,rotation),graphic);
+    assert.ok(points.length>0);
+    for(const p of points)assert.ok(Math.abs(p.x)/80+Math.abs(p.y)/40<=1.000001);
+    if(rotation===0)assert.ok(points.every(p=>p.y/80-p.x/160<0));
+  }
+});
+
+test('고저차가 있는 소금여울에서 인접한 수심 재질을 섞고 혼합 폭별로 캐시를 분리한다',async()=>{
+  const bundle=await build({entryPoints:['src/game/terrain/fieldTransitions.ts'],bundle:true,write:false,platform:'node',format:'esm'});
+  const {fieldTransition}=await import('data:text/javascript;base64,'+Buffer.from(bundle.outputFiles[0].text).toString('base64'));
+  const map={...port,id:'saltford',columns:3,rows:3,terrainRows:['ggg','hww','wqq'],elevations:[[1,1,1],[0,0,0],[0,0,0]]};
+  const scene={textures:{exists:()=>true}};
+  const blend=width=>fieldTransition(scene,details.waterSurface(map),cell(1,1),0,(_,kind)=>kind,width);
+  const sea=blend(details.SALTFORD_BLEND_WIDTH);
+  assert.equal(sea.blends(0,-1),false);
+  assert.equal(sea.blends(0,1),true);
+  assert.equal(sea.blends(-1,0),true);
+  assert.notEqual(sea.ground,blend().ground);
+});
+
+test('소금여울 암초만 얕은 물 쪽으로 옮겨 표시하고 원본 점유 위치를 보존한다',()=>{
+  const reef={textureKey:'town-saltford-reef-main',position:cell(1,0)};
+  const tools={textureKey:'town-saltford-harvest-tools-v1',position:cell(0,0)};
+  const coast={...port,id:'saltford',terrainRows:['gggg','gggg','gghh']};
+  const objects=[reef,tools];
+  const sprites=details.coastalScenery(coast,objects);
+  assert.deepEqual(sprites[0].position,cell(1,1));
+  assert.deepEqual(reef.position,cell(1,0));
+  assert.equal(sprites[1],tools);
+  assert.deepEqual(details.reefCenters(coast,objects),[cell(1.5,1.5)]);
+  assert.equal(details.coastalScenery(port,objects),objects);
+  assert.equal(details.coastalScenery({...coast,terrainRows:['gggg','gggg','gggg']},objects)[0],reef);
+});
+
+test('암초 앞의 포말은 빈 해안보다 넓고 네 방향 모두 물 타일 안에 남는다',()=>{
+  const coast={...port,id:'saltford',terrainRows:['ggg','hhh','www']};
+  function foam(reefs,rotation){
+    const points=[];
+    const graphic={setDepth(){return this},fillStyle(){return this},fillPoints(ps){points.push(...ps)}};
+    details.drawCityDetails({add:{graphics:()=>graphic}},coast,cell(1,1),'shallow-water',
+      {x:0,y:0},{width:160,height:80},rotation,0,reefs);
+    return points;
+  }
+  const plain=foam([],0);
+  assert.deepEqual(foam([cell(10,10)],0),plain);
+  const distance=points=>Math.max(...points.map(p=>p.y/80-p.x/160+.5));
+  assert.ok(distance(foam([cell(1,.5)],0))>distance(plain));
+  for(let rotation=0;rotation<4;rotation++){
+    const points=foam([cell(1,.5)],rotation);
+    assert.ok(points.length>plain.length);
+    for(const p of points)assert.ok(Math.abs(p.x)/80+Math.abs(p.y)/40<=1.000001);
   }
 });

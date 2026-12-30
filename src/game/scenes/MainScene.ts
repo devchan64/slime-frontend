@@ -45,7 +45,7 @@ import {resolveMapRenderOptions,updateFieldActorOcclusion,drawFieldSceneryObject
 import {resolveGuardDisplayPlacement,projectGuardDisplayCenter} from '@slime/engine/field/guard-placement';
 import {drawTownMaterialEdges} from '../../../packages/field-renderer/field-renderer.mjs';
 import {drawGardenTile,drawCourtyardBend} from '../terrain/cityDecorations';
-import {gardenHouseDisplay,gardenDecorationDisplay,drawCityDetails,waterSurface} from '../terrain/cityDetails';
+import {coastalScenery,reefCenters,SALTFORD_BLEND_WIDTH,gardenHouseDisplay,gardenDecorationDisplay,drawCityDetails,waterSurface} from '../terrain/cityDetails';
 import {fieldTransition} from '../terrain/fieldTransitions';
 import {TERRAIN_SOURCE_PREFIX,resolveCityTileTextures,resolveFieldTileTextures} from '../terrain/fieldTileRendering';
 import {isHealthDepleted} from '../../client/health-state.mjs';
@@ -2144,7 +2144,8 @@ export class MainScene extends Phaser.Scene {
     const groundSurface={...this.terrainPlan!.source,objects:currentBillboardRecords.filter(record=>record.kind===WARD_TOWER_KIND)};
     const groundOptions={...resolveMapRenderOptions(groundSurface),rotation:this.rotation,depthOrigin:this.viewPosition({column:0,row:0})};
     const flatTown = !field && s.map.safeTown && !s.map.elevations?.some(row=>row.some(height=>height>0));
-    const waterMap = flatTown && waterSurface(s.map);
+    const reefs=field ? [] : reefCenters(s.map,currentBillboardRecords);
+    const waterMap = !field && s.map.safeTown && waterSurface(s.map);
     const roadEdges = field && battleRoadEdges(field, cell => this.viewPosition(cell));
     this.terrainCache=new TerrainWindowCache((viewColumn,viewRow)=>{
       const objects:Phaser.GameObjects.GameObject[]=[];
@@ -2211,10 +2212,11 @@ export class MainScene extends Phaser.Scene {
         }
       }
       const blend=waterMap && isWaterTerrainKind(kind) && fieldTransition(this,waterMap,cell,this.rotation,
-        (_,material)=>TERRAIN_SOURCE_PREFIX+material);
+        (_,material)=>TERRAIN_SOURCE_PREFIX+resolveMapGroundFrame(material,s.map.id),
+        s.map.id===TERRAIN_MAP_ID.saltford ? SALTFORD_BLEND_WIDTH : undefined);
       if(!field && s.map.safeTown){
         const detail=drawCityDetails(this,s.map,cell,kind,p,this.currentTileDimensions,
-          this.rotation,resolveCityGroundDepth(depth,s.map)+TERRAIN_DEPTH.surface);
+          this.rotation,resolveCityGroundDepth(depth,s.map)+TERRAIN_DEPTH.surface,reefs);
         if(detail)remember(detail);
       }
       if(!flatTown || blend){
@@ -2223,7 +2225,7 @@ export class MainScene extends Phaser.Scene {
         const edge = roadEdges?.(viewColumn, viewRow);
         if (edge) currentTileTextures.ground = composeBattleRoad(this, edge);
         if(blend)currentTileTextures.ground=blend.ground;
-        const groundDepth=blend ? resolveCityGroundDepth(depth,s.map)+TERRAIN_DEPTH.surface : resolveBillboardGroundDepth(cell,groundSurface,groundOptions,depth,currentBillboardRecords);
+        const groundDepth=flatTown && blend ? resolveCityGroundDepth(depth,s.map)+TERRAIN_DEPTH.surface : resolveBillboardGroundDepth(cell,groundSurface,groundOptions,depth,currentBillboardRecords);
         const currentRenderOptions={groundDepth,...resolveMapRenderOptions(this.viewSurface!),tileWidth:this.currentTileDimensions.width,tileHeight:this.currentTileDimensions.height,originX:MAP_ORIGIN.x,originY:MAP_ORIGIN.y};
         for(const currentRenderObject of drawFieldCellObjects(this,this.viewPosition(cell),this.viewSurface!,currentRenderOptions,currentTileTextures,depth,false,currentBillboardRecords))remember(currentRenderObject);
       }else{
@@ -2256,13 +2258,14 @@ export class MainScene extends Phaser.Scene {
   private syncSceneryRenderLayer(currentSceneState: State) {
     const currentMapRecord = currentSceneState.battle?.field ?? currentSceneState.map;
     const room=depotRoom(currentSceneState.battle?.storySceneId, currentSceneState.battle?.field?.id);
-    const currentSceneryRecords = room ? [] : currentMapRecord.objects ?? [];
-    const currentLayerSignature = createRenderContentSignature([currentSceneState.map.id, this.terrainSignature, currentSceneryRecords, currentMapRecord.terrainEffects ?? [], (currentMapRecord as {effectProfiles?:unknown}).effectProfiles ?? null]);
+    const sourceObjects = room ? [] : currentMapRecord.objects ?? [];
+    const currentLayerSignature = createRenderContentSignature([currentSceneState.map.id, this.terrainSignature, sourceObjects, currentMapRecord.terrainEffects ?? [], (currentMapRecord as {effectProfiles?:unknown}).effectProfiles ?? null]);
     if(currentLayerSignature === this.sceneryLayerSignature)return;
     for(const currentSceneryObject of this.sceneryLayerObjects)currentSceneryObject.destroy();
     this.sceneryLayerObjects.clear();
     const previousSceneObjects = new Set(this.children.list);
     // 원본 좌표를 회전한 후 지형과 같은 화면 원점으로 옮긴다.
+    const currentSceneryRecords=currentSceneState.battle ? sourceObjects : coastalScenery(currentSceneState.map,sourceObjects);
     const currentSceneryDepthSurface={...this.terrainPlan!.source,objects:currentSceneryRecords};
     const options={...resolveMapRenderOptions(currentSceneryDepthSurface),rotation:this.rotation,
       depthOrigin:this.viewPosition({column:0,row:0}),shadowSurface:currentSceneryDepthSurface};

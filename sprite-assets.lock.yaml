@@ -3,7 +3,7 @@ repository: slime-assets
 files:
 - path: assets/maps/sprite-display-properties.yaml
   source_path: assets/maps/sprite-display-properties.yaml
-  sha256: 1662b950b6a42b7378305624422a1053fbf7ea46fad8d954f11f21a0f4c0d46d
+  sha256: 7d16db6b88d449aadc5b196e3f82ebea841885eaaa4f677e42749ff7c57e300b
 - path: assets/effects/safe-barrier/safe-barrier-aura-v1-source.png
   source_path: assets/sprites/effects/safe-barrier/safe-barrier-aura-v1-source.png
   sha256: a1094133b25aacc8768fee1d77bae736b87c027f3d144782d2620dcfc2043d35
@@ -2818,3 +2818,18 @@ files:
 - path: assets/structures/town-potpass-bowls-main.png
   source_path: assets/billboards/town-potpass-bowls-main.png
   sha256: 23405c887269ff4dd7df085b40c645f89d7684ed10aa3ff62ebb887882ee8bfd
+- path: assets/structures/town-stonewarm-wall-main.png
+  source_path: assets/billboards/town-stonewarm-wall-main.png
+  sha256: b1dbf01ea520cc90bd5b1165b51c75523bb511d8082df8036b19a03ce196b8aa
+- path: assets/structures/town-stonewarm-crag-main.png
+  source_path: assets/billboards/town-stonewarm-crag-main.png
+  sha256: 36f7f8af94180413c56da3452ae257b3b8d301f6e86dcd0a856b763fa1e4fbfd
+- path: assets/structures/town-saltford-pans-main.png
+  source_path: assets/billboards/town-saltford-pans-main.png
+  sha256: 312e998cd2e5ef50f8043a350141ac92a837f96b639d9cedcf4942b5ef5b1c29
+- path: assets/structures/town-saltford-reef-main.png
+  source_path: assets/billboards/town-saltford-reef-main.png
+  sha256: 582cbab2a5767772d351620a410315667d74daadd994af85b9c4ecae4d5f9132
+- path: assets/structures/town-saltford-flowers-main.png
+  source_path: assets/billboards/town-saltford-flowers-main.png
+  sha256: 5cbbd086226fd1cd9f6a3212164979d9a6f75079f2240797409574785377d382

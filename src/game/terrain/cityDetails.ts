@@ -10,13 +10,16 @@ const beds = [
   {left:4,right:5,top:24,bottom:25},
   {left:7,right:8,top:24,bottom:25},
 ];
-const STAIR_DEPTH_OFFSET = 1;
+export const SALTFORD_BLEND_WIDTH = .72;
+const DETAIL_DEPTH_OFFSET = 1;
+const reefTexture='town-saltford-reef-main';
+const shoreNormals = [[1,0],[0,1],[-1,0],[0,-1]] as const;
 const stoneSteps = [0x584b41,0xafa08c,0xd8c7ab,0x897c70];
 export const courtyardWall = 'field-dry-wall-v1';
 
 /** 물속 재질끼리만 혼합한다. 육지와의 경계는 통행 판정을 따라 선명하게 남긴다. */
 export function waterSurface(map:SurfaceRecord) {
-  if(map.id!==town.waterknot)return;
+  if(map.id!==town.waterknot && map.id!==town.saltford)return;
   const codes=Object.entries(map.terrainCodes??{}).filter(([,kind])=>isWaterTerrainKind(kind));
   return {...map,terrainCodes:Object.fromEntries(codes)};
 }
@@ -77,7 +80,8 @@ export function gardenDecorationDisplay<T extends Decoration & {displayHeight:nu
 
 /** 남북 양쪽이 한 단씩 이어지는 포장면만 계단으로 표시한다. 부호는 오르는 방향이다. */
 export function stairDirection(map:SurfaceRecord,{column,row}:SurfacePosition,kind:string) {
-  if(map.id!==town.potpass || (kind!==terrain.paving && kind!==terrain.stone))return 0;
+  const pavedTown=map.id===town.potpass || map.id===town.stonewarm || map.id===town.saltford;
+  if(!pavedTown || (kind!==terrain.paving && !(map.id===town.potpass && kind===terrain.stone)))return 0;
   const heights=map.elevations;
   if(!heights || row<=0 || row>=heights.length-1)return 0;
   const rise=heights[row+1][column]-heights[row][column];
@@ -93,11 +97,133 @@ export function wallReturn(map:SurfaceRecord,cell:SurfacePosition,objects:readon
   return wallAt(23,cell.row) && wallAt(20,cell.row-direction) ? direction : 0;
 }
 
+const forgePlaza={column:15,row:16,radius:2.04};
+
+/** 각 타일의 깊이를 따르도록 광장 문양을 회전·투영 전에 타일 경계에서 자른다. */
+function clipPaving(points:Point[],axis:keyof Point,sign:number){
+  const clipped:Point[]=[];
+  for(let i=0;i<points.length;i++){
+    const a=points[i], b=points[(i+1)%points.length];
+    const start=a[axis]*sign-.5, end=b[axis]*sign-.5;
+    if(start<=0)clipped.push(a);
+    if((start<0 && end>0)||(start>0 && end<0)){
+      const t=start/(start-end);
+      clipped.push({x:a.x+t*(b.x-a.x),y:a.y+t*(b.y-a.y)});
+    }
+  }
+  return clipped;
+}
+
+function drawForgePlaza(graphic:Phaser.GameObjects.Graphics,cell:SurfacePosition,project:(x:number,y:number)=>Point){
+  function inlay(color:number,points:Point[]){
+    let local=points.map(p=>({x:p.x+forgePlaza.column-cell.column,y:p.y+forgePlaza.row-cell.row}));
+    for(const axis of ['x','y'] as const){
+      local=clipPaving(clipPaving(local,axis,1),axis,-1);
+    }
+    if(local.length>=3)graphic.fillStyle(color,.88).fillPoints(local.map(p=>project(p.x,p.y)),true);
+  }
+  const polar=(r:number,a:number)=>({x:r*Math.cos(a),y:r*Math.sin(a)});
+  const stones=[0xa4886c,0xb29576,0x947961,0xb7a089];
+  const step=Math.PI/12;
+  for(let i=0;i<24;i++){
+    const a=i*step, b=a+step-.014;
+    const outer=forgePlaza.radius;
+    inlay(stones[i%stones.length],[polar(1.57,a),polar(outer,a),polar(outer,b),polar(1.57,b)]);
+    inlay(0x735440,[polar(1.44,a),polar(1.52,a),polar(1.52,a+step),polar(1.44,a+step)]);
+  }
+  for(const sign of [-1,1]){
+    const hammer=(x:number,y:number)=>({x:sign*(x+y)*Math.SQRT1_2,y:(y-x)*Math.SQRT1_2});
+    inlay(0x825631,[hammer(-.09,-.9),hammer(.09,-.9),hammer(.09,1.12),hammer(-.09,1.12)]);
+    inlay(0x574c42,[hammer(-.46,-1.12),hammer(.46,-1.12),hammer(.46,-.74),hammer(-.46,-.74)]);
+  }
+}
+
+/** 남쪽 해안의 2×2 암초는 앞줄이 얕은 물에 걸치도록 표시한다.
+ * 깊이와 접지 그림자에는 같은 표시 좌표를 쓰고 서버의 충돌 칸은 보존한다. */
+export function coastalScenery<T extends Decoration>(map:SurfaceRecord,objects:readonly T[]){
+  if(map.id!==town.saltford)return objects;
+  return objects.map(object=>{
+    if(object.textureKey!==reefTexture)return object;
+    const {column,row}=object.position;
+    const front=map.terrainRows?.[row+2];
+    const touchesWater=[column,column+1].some(x=>{
+      const code=front?.[x];
+      return code && map.terrainCodes?.[code]===terrain.shallowWater;
+    });
+    return touchesWater ? {...object,position:{column,row:row+1}} : object;
+  });
+}
+
+export function reefCenters(map:SurfaceRecord,objects:readonly Decoration[]){
+  if(map.id!==town.saltford)return [];
+  return coastalScenery(map,objects).filter(o=>o.textureKey===reefTexture)
+    .map(({position})=>({column:position.column+.5,row:position.row+.5}));
+}
+
+/** 실제 육지와 맞닿은 변만 고른다. 맵 바깥과 수심 변화에는 파도가 부서지지 않는다. */
+function shoreEdges(map:SurfaceRecord,cell:SurfacePosition,kind:string){
+  if(map.id!==town.saltford || !isWaterTerrainKind(kind))return [];
+  return shoreNormals.filter(([dx,dy])=>{
+    const code=map.terrainRows?.[cell.row+dy]?.[cell.column+dx];
+    const neighbor=code && map.terrainCodes?.[code];
+    return neighbor && !isWaterTerrainKind(neighbor);
+  });
+}
+
+/** 물가의 옅은 띠 위에 잘게 끊긴 포말과 물방울을 겹친다. 회전해도 물결은 지형에 고정된다. */
+function drawFoam(graphic:Phaser.GameObjects.Graphics,cell:SurfacePosition,
+  project:(x:number,y:number)=>Point,dx:number,dy:number,reefs:readonly SurfacePosition[]){
+  const phase=cell.column*2.31+cell.row*4.27+dx-dy;
+  const point=(t:number,inset:number)=>project(dx*(.5-inset)-dy*(t-.5),dy*(.5-inset)+dx*(t-.5));
+  // 암초 가까이에서 물결이 넓게 부서지고 빈 물가에서는 흰 선이 끊기도록 한다.
+  function surf(t:number){
+    const x=cell.column+dx*.5-dy*(t-.5),y=cell.row+dy*.5+dx*(t-.5);
+    let strength=0;
+    for(const reef of reefs){
+      const distance=Math.hypot(x-reef.column,y-reef.row);
+      strength=Math.max(strength,Math.min(1,(2.1-distance)/1.25));
+    }
+    const wave=.5+.3*Math.sin(phase+8*t)+.2*Math.sin(phase*3+23*t);
+    return {strength,crest:(.035+.09*wave)*(1+strength*1.55)};
+  }
+  const count=22;
+  let start=surf(0);
+  for(let i=0;i<count;i++){
+    const a=i/count,b=(i+1)/count,end=surf(b);
+    const {crest:u,strength}=start,v=end.crest;
+    start=end;
+    graphic.fillStyle(0xacf5e5,.22+.24*strength).fillPoints([
+      point(a,0),point(b,0),point(b,v+.08),point(a,u+.08),
+    ],true);
+    const ripple=Math.sin(phase+i*1.7);
+    if(ripple+.65*Math.cos(phase+i*.38)>.1-strength){
+      graphic.fillStyle(0xf5fff6,.65+.14*ripple+.18*strength).fillPoints([
+        point(a,u*.48),point(b,v*.48),point(b,v+.01),point(a,u+.01),
+      ],true);
+    }
+    if(strength>.25 && Math.sin(phase+i*.72)>.1){
+      graphic.fillStyle(0xd8fff9,.76*strength).fillPoints([
+        point(a,u+.09),point(b,v+.09),point(b,v+.125),point(a,u+.125),
+      ],true);
+    }
+    if(ripple>.65-strength){
+      const depth=u+.135+.05*Math.cos(i+phase);
+      const size=.012+.019*strength;
+      graphic.fillStyle(0xe9ffff,.86).fillPoints([
+        point(a,depth),point(a+.02,depth-size),point(a+.04,depth),point(a+.02,depth+size),
+      ],true);
+    }
+  }
+}
+
 export function drawCityDetails(scene:Phaser.Scene,map:SurfaceRecord,cell:SurfacePosition,kind:string,
-  center:Point,size:Size,rotation:number,groundDepth:number) {
+  center:Point,size:Size,rotation:number,groundDepth:number,reefs:readonly SurfacePosition[]=[]) {
   const rise=stairDirection(map,cell,kind);
-  if(!rise)return;
-  const graphic=scene.add.graphics().setDepth(groundDepth + STAIR_DEPTH_OFFSET);
+  const plaza=map.id===town.stonewarm && kind===terrain.paving &&
+    Math.hypot(cell.column-forgePlaza.column,cell.row-forgePlaza.row)<forgePlaza.radius+Math.SQRT1_2;
+  const edges=shoreEdges(map,cell,kind);
+  if(!rise && !plaza && !edges.length)return;
+  const graphic=scene.add.graphics().setDepth(groundDepth + DETAIL_DEPTH_OFFSET);
   const project=(column:number,row:number,height=0)=>{
     const v=rotateSurfacePosition({column,row},rotation);
     return {x:center.x+(v.column-v.row)*size.width/2,y:center.y+(v.column+v.row-height)*size.height/2};
@@ -107,6 +233,8 @@ export function drawCityDetails(scene:Phaser.Scene,map:SurfaceRecord,cell:Surfac
       project(left,start),project(right,start),project(right,end),project(left,end),
     ],true);
   }
+  for(const [dx,dy] of edges)drawFoam(graphic,cell,project,dx,dy,reefs);
+  if(plaza)drawForgePlaza(graphic,cell,project);
   if(rise){
     const [shade,face,lip,side]=stoneSteps;
     strip(-.5,.5,-.5,.5,shade,.83);

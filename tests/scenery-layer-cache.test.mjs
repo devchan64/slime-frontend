@@ -9,7 +9,7 @@ import ts from 'typescript';
 // 캐시 검사에 쓰는 일반 소품도 도시 장식의 실제 분기와 배치 보정을 통과한다.
 const decorations = await build({
  stdin:{contents:`export {drawCourtyardBend} from './src/game/terrain/cityDecorations';
-  export {gardenDecorationDisplay} from './src/game/terrain/cityDetails';`,resolveDir:process.cwd()},
+  export {coastalScenery,gardenDecorationDisplay} from './src/game/terrain/cityDetails';`,resolveDir:process.cwd()},
  plugins:[{name:'terrain-yaml',setup(builder){
   builder.onLoad({filter:/\.yaml$/},async ({path})=>({contents:JSON.stringify(parse(await readFile(path,'utf8'))),loader:'json'}));
  }}],bundle:true,write:false,platform:'node',format:'esm',
@@ -67,6 +67,7 @@ test('소품 그림자는 연출 중 본체와 함께 숨기되 독립적인 가
 test('맵 전환 시 관리 도시 탑을 교체하고 배치 원본을 유지한다',()=>{
  const drawnTowerRecords=[];
  const towerTestContext={
+  ...cityDecorations,
   depotRoom, WARD_TOWER_KIND:'ward-tower',GAME_TOWER_TEXTURE:'legacy',GAME_EFFECT_KEYS:{},
   createRenderContentSignature:currentSignatureModule.exports.createRenderContentSignature,
   registeredEffectProfiles:{},resolveFieldSceneryPlacement:()=>({screen:{x:0,y:0}}),
