@@ -26,6 +26,7 @@ citizenshipActive: Your citizenship in this city is valid. No new application is
 citizenshipPrice: Check citizenship price
 citizenshipQuote: 'Current citizenship price {price} P · Quote valid for {seconds}s'
 citizenshipQuoteChanged: Your state changed or the quote expired. Check the price again.
+citizenshipRequestedPrice: 'Requested citizenship price: {price} P'
 citizenshipExpired: This quote expired. Check the price again.
 citizenshipPurchaseHelp: 'Pay {price} P to issue this city’s citizenship for one year.'
 citizenshipPurchase: Confirm citizenship issue

@@ -101,13 +101,16 @@ export function CitizenshipPricePanel({gameSessionClient,currentFacilityIdentifi
   return <section class="guild-trade-panel">
     <button class="secondary compact" disabled={actionsAreDisabled||currentRequestPending||currentPurchaseUncertain} onClick={()=>void requestCitizenshipPrice()}>{translateCitizenshipText(embeddedPanelEnabled?'journal.refresh':('guild.citizenshipPrice'))}</button>
     {quoteVersionChanged && <p role="status">{translateCitizenshipText(CITIZENSHIP_QUOTE_CHANGED)}</p>}
-    {currentPriceQuote&&!quoteVersionChanged&&<div>{currentRemainingSeconds>0?<p>{translateCitizenshipText('guild.citizenshipQuote',{price:currentPriceQuote.price,seconds:currentRemainingSeconds})}</p>
+    {currentPriceQuote&&!quoteVersionChanged&&<div>
+      {currentPurchaseUncertain
+        ? <p>{translateCitizenshipText('guild.citizenshipRequestedPrice',{price:currentPriceQuote.price})}</p>
+        : currentRemainingSeconds>0?<p>{translateCitizenshipText('guild.citizenshipQuote',{price:currentPriceQuote.price,seconds:currentRemainingSeconds})}</p>
       :<p role="status">{translateCitizenshipText('guild.citizenshipExpired')}</p>}
       {(currentRemainingSeconds>0||currentPurchaseUncertain)&&<>
-        {balance ? <strong>{balance.after < 0
+        {!currentPurchaseUncertain && (balance ? <strong>{balance.after < 0
           ? translateCitizenshipText('guild.citizenshipCash', {before:balance.before})
           : translateCitizenshipText('guild.citizenshipBalance', balance)}</strong>
-          : <small>{translateCitizenshipText('guild.citizenshipPurchaseHelp',{price:currentPriceQuote.price})}</small>}
+          : <small>{translateCitizenshipText('guild.citizenshipPurchaseHelp',{price:currentPriceQuote.price})}</small>)}
         <button class="compact" disabled={actionsAreDisabled||currentRequestPending} onClick={()=>void confirmCitizenshipPurchase()}>{translateCitizenshipText(currentPurchaseUncertain?'guild.citizenshipRetry':'guild.citizenshipPurchase')}</button></>}</div>}
     {currentPurchaseUncertain&&<p role="status">{translateCitizenshipText('guild.citizenshipUncertain')}</p>}
     {currentRequestPending&&<p role="status">{translateCitizenshipText('guild.pending')}</p>}
