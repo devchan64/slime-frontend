@@ -433,6 +433,7 @@ singleFileFinding: "People can round the bend in single file. You still need to 
 frameWidthFinding: "Both sides of the empty frame catch on the narrow platform. Turn it around while the lower path is still visible."
 frameDropoffFinding: "The narrow stretch is only passable on foot. The spot to set down the frame is marked separately from the footpath."
 highObservationRecord: "The central reaction’s location is recorded. The outer device’s purpose is unclear from here."
+departForFork: "Set out for the fork with the rescue team"
 confirmPartyRally: "Confirm the strike team has assembled"
 partyDescendsAlone: "Descend to the lower passage with the strike team only."
 handoffFrameClearance: "Supplies stacked beside the door leave little room for the receiver when the frame turns."

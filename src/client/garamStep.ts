@@ -94,6 +94,9 @@ export const WALK_WITH_RAON = {
 export const REGROUP_AFTER_RAON = {
   scene:'CS-GARAM-SC0340', step:'move', message:'journal.regroupAfterRaon',
 } as const;
+export const DEPART_FOR_FORK = {
+  scene:'CS-GARAM-SC0395', step:'go', message:'journal.departForFork',
+} as const;
 export const CONFIRM_PARTY_RALLY = {
   scene:'CS-GARAM-SC0394', step:'move', message:'journal.confirmPartyRally',
 } as const;
@@ -123,6 +126,7 @@ export const GARAM_ARRIVAL_ACTIONS = [
   EXPEDITION_VALLEY_SURVEY,
   {scene:'CS-GARAM-SC0377', step:'go', message:'journal.meetPassageOfficer'},
   {scene:'CS-GARAM-SC0378', step:'road', message:'journal.prepareRockAscent'},
+  DEPART_FOR_FORK,
   CONFIRM_PARTY_RALLY,
   PARTY_DESCENT,
   {scene:'CS-GARAM-SC0381', step:'quietFirst', message:'journal.checkCallBoundary'},
