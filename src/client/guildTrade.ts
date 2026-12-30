@@ -1,3 +1,5 @@
+import type {MainJournalPage} from './mainEventJournal';
+import {QUEST_STATUS} from './quest-status.mjs';
 import {validateRawBatches, type RawBatch} from './rawBatches';
 import {BAG_ITEM_KIND} from './production-bag-validation.mjs';
 import {parseGuildMaterialCatalog as parseCatalog} from './guild-trade-validation.mjs';
@@ -23,6 +25,25 @@ export function guildStockValue(items: GuildMaterialCatalog['items']): number | 
     if (!Number.isSafeInteger(value)) return null;
   }
   return value;
+}
+
+// 같은 재료를 여러 의뢰에 중복 납품할 수 없다. 견적과 의뢰장의 가용 재고가 다르면 판단을 보류한다.
+export function guildDeliveryNeed(
+  journal: MainJournalPage,
+  sale: {expectedVersion:number; materialId:string},
+  available: number,
+): number | null {
+  if (journal.playerVersion !== sale.expectedVersion) return null;
+  let required = 0;
+  for (const entry of journal.entries) {
+    if (entry.status !== QUEST_STATUS.accepted) continue;
+    for (const item of entry.items) {
+      if (item.itemId !== sale.materialId) continue;
+      if (item.owned !== available) return null;
+      required += item.required;
+    }
+  }
+  return Number.isSafeInteger(required) ? required : null;
 }
 
 // 견적과 잔액의 플레이어 버전이 다르면 서로 다른 시점의 금액을 합산하지 않는다.

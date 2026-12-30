@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 const currentCompiledBundle=await build({entryPoints:['src/client/guildTrade.ts'],bundle:true,write:false,platform:'node',format:'esm'});
-const {guildBalancePreview,guildStockValue,countGuildRawMaterials,parseGuildMaterialCatalog,parseGuildMaterialQuote,validateGuildSaleReceipt}=await import(`data:text/javascript;base64,${Buffer.from(currentCompiledBundle.outputFiles[0].text).toString('base64')}`);
+const {guildDeliveryNeed,guildBalancePreview,guildStockValue,countGuildRawMaterials,parseGuildMaterialCatalog,parseGuildMaterialQuote,validateGuildSaleReceipt}=await import(`data:text/javascript;base64,${Buffer.from(currentCompiledBundle.outputFiles[0].text).toString('base64')}`);
 const currentMaterialFixture={playerVersion:1,policyVersion:1,maximumQuantity:100,items:[{materialId:'herb',quantity:3,unitPriceP:2,nameTranslations:{ko:'약초',en:'Herb'}}]};
 const currentQuoteFixture={playerVersion:1,policyVersion:1,maximumQuantity:100,materialId:'herb',quantity:2,unitPriceP:2,totalPriceP:4};
 test('보유 수량·가격과 요청 대상이 일치하는 견적만 허용한다',()=>{
@@ -78,4 +78,16 @@ test('길드 견적은 같은 버전의 현금에만 재료 가치나 발급 비
   assert.equal(guildBalancePreview(player,4,31),null);
   assert.equal(guildBalancePreview(undefined,3,31),null);
   assert.equal(guildBalancePreview(player,3,Number.MAX_SAFE_INTEGER),null);
+});
+
+test('의뢰별 납품분은 판매 가능한 재고를 기준으로 합산하고 불일치와 초과는 판정을 보류한다',()=>{
+  const sale={expectedVersion:7,materialId:'herb'};
+  const entry=(required,owned=4,itemId='herb',status='ACCEPTED')=>({status,items:[{itemId,required,owned}]});
+  const need=(entries,playerVersion=7)=>guildDeliveryNeed({playerVersion,entries},sale,4);
+  assert.equal(need([]),0);
+  assert.equal(need([entry(1),entry(3),entry(5,0,'ore'),entry(4,0,'herb','COMPLETED')]),4);
+  assert.equal(need([entry(2),entry(3)]),5);
+  assert.equal(need([entry(2),entry(1,7)]),null);
+  assert.equal(need([entry(2)],6),null);
+  assert.equal(need([entry(Number.MAX_SAFE_INTEGER),entry(1)]),null);
 });
