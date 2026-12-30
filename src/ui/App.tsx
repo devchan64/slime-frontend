@@ -946,8 +946,8 @@ export function App() {
     if (usesLocalCognito) openAccountPage(COGNITO_LOGIN_PROMPT);
   }
 
-  const sessionRecoveryButton = <button class="subtle" disabled={busy} onClick={recoverPlayerSession}>
-    {t(requiresSessionLogin ? 'common.relogin' : 'app.reconnect')}
+  const sessionRecoveryButton = <button class="subtle" disabled={busy} aria-busy={busy} onClick={recoverPlayerSession}>
+    {busy ? t('app.processing') : t(requiresSessionLogin ? 'common.relogin' : 'app.reconnect')}
   </button>;
   if (loginProgress.pending) return (
     <main class="location-loading">
