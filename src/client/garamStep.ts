@@ -91,8 +91,12 @@ export const DISCONNECT_VOICE_DEVICE = {
 export const WALK_WITH_RAON = {
   scene:'CS-GARAM-SC0332', step:'move', message:'journal.walkWithRaon',
 } as const;
+export const REGROUP_AFTER_RAON = {
+  scene:'CS-GARAM-SC0340', step:'move', message:'journal.regroupAfterRaon',
+} as const;
 export const GARAM_ARRIVAL_ACTIONS = [
   WALK_WITH_RAON,
+  REGROUP_AFTER_RAON,
   CUT_SUPPLY_LINE,
   {scene:VOICE_DEVICE_SCENE, step:'reach', message:'journal.approachVoiceDevice'},
   DISCONNECT_VOICE_DEVICE,
