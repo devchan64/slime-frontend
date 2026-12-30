@@ -13,7 +13,7 @@ import {isStoryReturnAction, worldRecoveryKey, ENTER_WORLD_PATH, FIELD_MODE, STO
 import {recoveryGuide} from './recoveryGuide';
 import {rendererFailureNotice} from '../game/rendererFailure';
 import {garamObjective, outsideStoryRegion, garamStep, type StoryReadingBookmark} from '../client/garamStep';
-import {PLAYER_PAGE_HASH, resolveBattlePreparation, resolvePlayerScreen, resolvePlayerStateTransition} from './playerStateTransition';
+import {PLAYER_PAGE_HASH, resolveBattlePreparation, resolvePlayerScreen, resolvePlayerStateTransition, storyTransferGeneration} from './playerStateTransition';
 import {BATTLE_STEP, depotBattleName} from './depotLocation';
 import {storyObjectiveLines} from '../client/characterStoryStep';
 import {protagonistName} from '../client/protagonist';
@@ -1558,6 +1558,8 @@ export function App() {
                   const result = await client.command(STORY_COMMAND_PATH, step ? {action, stepRequestId:step.requestId} : {action});
                   if (step) {
                     if (result.state.battle) setDrawer(null);
+                    const transferGeneration = storyTransferGeneration(state, result.state);
+                    if (transferGeneration !== null) setStoryEntryGeneration(transferGeneration);
                     return;
                   }
                   const previousStory = state.me.storyPrologue;

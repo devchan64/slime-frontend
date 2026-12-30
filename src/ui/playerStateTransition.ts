@@ -92,3 +92,10 @@ export function resolvePlayerStateTransition(previousGameState: State | null, re
     pendingBattleReport: resolveBattleReport(previousGameState, receivedGameState),
   };
 }
+
+/** 호송처럼 스토리 명령 자체가 장소를 바꾸면 새 필드 준비 후 다음 대화를 확인한다. */
+export function storyTransferGeneration(previous: State, current: State): number | null {
+  if (current.battle || current.me.mode !== FIELD_MODE || current.me.id !== previous.me.id) return null;
+  if (current.location.id === previous.location.id || !current.me.storyPrologue) return null;
+  return current.generation;
+}

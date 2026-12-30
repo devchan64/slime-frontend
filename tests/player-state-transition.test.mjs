@@ -5,7 +5,7 @@ import {build} from 'esbuild';
 const stateTransitionBuild = await build({
   entryPoints: ['src/ui/playerStateTransition.ts'], bundle: true, write: false, format: 'esm',
 });
-const {resolvePlayerStateTransition, resolvePlayerScreen, resolveBattlePreparation} = await import('data:text/javascript;base64,' +
+const {resolvePlayerStateTransition, resolvePlayerScreen, resolveBattlePreparation, storyTransferGeneration} = await import('data:text/javascript;base64,' +
   Buffer.from(stateTransitionBuild.outputFiles[0].contents).toString('base64'));
 const activeBattleState = {
   generation: 1, me: {id: 'player', mode: 'IN_BATTLE', battleId: 'one'}, battle: {id: 'one'},
@@ -66,4 +66,15 @@ test('전투 복구 상태가 로그인 도중 먼저 도착하면 안내 종료
   };
   assert.equal(resolvePlayerScreen({...screen, loginPending: true}).inWorld, false);
   assert.equal(resolvePlayerScreen({...screen, loginPending: false}).inWorld, true);
+});
+
+test('호송 후 새 장소에서만 같은 캐릭터의 스토리 재개를 예약한다', () => {
+  const origin = {...battleResultState, location: {id: 'origin'}};
+  const arrival = {...origin, generation: 2, location: {id: 'town'},
+    me: {...origin.me, storyPrologue: {sceneId: 'escort'}}};
+  assert.equal(storyTransferGeneration(origin, arrival), 2);
+  assert.equal(storyTransferGeneration(arrival, arrival), null);
+  assert.equal(storyTransferGeneration(origin, {...arrival, battle: activeBattleState.battle}), null);
+  assert.equal(storyTransferGeneration(origin, {...arrival, me: origin.me}), null);
+  assert.equal(storyTransferGeneration(origin, {...arrival, me: {...arrival.me, id: 'other'}}), null);
 });
