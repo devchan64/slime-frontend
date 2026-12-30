@@ -188,19 +188,26 @@ export function CharacterStoryStepPanel({onReadLine, commandPending=false, count
     : showInspectionProgress
       ? t('journal.inspectionProgress', {completed:orderedFindingIds.length, remaining})
       : undefined;
-  const singleFindingLabel = showInspectionSummary && orderedFindingIds.length === 1
-    ? step.targets?.find(target => target.id === orderedFindingIds[0])?.label : undefined;
-  const findingsPanel = orderedFindingIds.length > 0 && <section class="story-inspection">
-    <h4 ref={inspectionHeadingRef} tabIndex={-1} autoFocus={showInspectionSummary}>{t('journal.storyInspectionRecords')}</h4>
-    <ul role="list">{orderedFindingIds.map(id => {
-      const label = step.targets?.find(target => target.id === id)?.label;
-      // 완료 버튼과 똑같은 부가 문구만 생략하고 실제 조사 결과는 원문을 유지한다.
-      const result = currentInspectionFindings[id];
-      const finding = inspecting && label && step.finishLabel && result === `${label} · ${step.finishLabel}`
-        ? label : result;
-      const summary = step.sceneId ? INSPECTION_SUMMARIES.get(step.sceneId) : undefined;
-      if (showInspectionSummary && summary && step.stepId === summary.step && id === summary.target && finding === label)
-        return <li key={id}>{t(summary.message)}</li>;
+  const summary = step.sceneId ? INSPECTION_SUMMARIES.get(step.sceneId) : undefined;
+  const findingRows = orderedFindingIds.map(id => {
+    const label = step.targets?.find(target => target.id === id)?.label;
+    const result = currentInspectionFindings[id];
+    // 일부 장면은 관찰문 대신 행동명과 완료 버튼 문구만 돌려준다.
+    const labelOnly = !!label && (result === label ||
+      (inspecting && !!step.finishLabel && result === `${label} · ${step.finishLabel}`));
+    const useSummary = labelOnly && showInspectionSummary && summary &&
+      step.stepId === summary.step && id === summary.target;
+    const finding = useSummary ? t(summary.message) : labelOnly ? label : result;
+    return {id, label, finding, labelOnly: labelOnly && !useSummary, useSummary};
+  });
+  const singleFinding = showInspectionSummary && findingRows.length === 1 ? findingRows[0] : undefined;
+  const singleFindingLabel = singleFinding?.label;
+  const findingsPanel = findingRows.length > 0 && <section class="story-inspection">
+    <h4 ref={inspectionHeadingRef} tabIndex={-1} autoFocus={showInspectionSummary}>
+      {t(singleFinding?.labelOnly ? 'journal.completedInspection' : 'journal.storyInspectionRecords')}
+    </h4>
+    <ul role="list">{findingRows.map(({id, label, finding, useSummary}) => {
+      if (useSummary) return <li key={id}>{finding}</li>;
       const includesLabel = label && (finding === label || finding.startsWith(label + ' '));
       return <li key={id}>{label && !includesLabel
         ? <><strong class="story-finding-label">{label}</strong> {finding}</>

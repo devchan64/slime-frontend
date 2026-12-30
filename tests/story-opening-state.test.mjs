@@ -1062,6 +1062,11 @@ test('두 조사 결과를 원장 순서로 비교한 뒤 서버가 허용한 �
   assert.equal(goalLine(singleSummary),null);
   assert.equal(findStoryNode(singleSummary,node=>node.type==='li').props.children,'종이 조사 · 확인 완료');
   assert.ok(findActionButton(singleSummary,'두 단서 비교'));
+  for (const paper of ['종이 조사','종이 조사 · 확인 완료','종이 조사 결과 원문']) {
+    const summary=renderInspectionPage({...oneTarget,findings:{paper},finishLabel:'확인 완료',action:'FINISH_INSPECTION'});
+    const heading=findStoryNode(summary,node=>node.type==='h4' && node.props.autoFocus);
+    assert.equal(heading.props.children,paper==='종이 조사 결과 원문' ? 'journal.storyInspectionRecords' : 'journal.completedInspection');
+  }
   const ledge={sceneId:'CS-GARAM-SC0212',stepId:'ledge',targets:[{id:'ledge',label:'인수 공간 조사'}],
     objective:'인수 공간 조사',finishLabel:'확인 완료',action:'FINISH_INSPECTION'};
   const ledgeSummary=renderInspectionPage({...ledge,findings:{ledge:'인수 공간 조사 · 확인 완료'}});
