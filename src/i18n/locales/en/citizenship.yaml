@@ -9,7 +9,7 @@ purchase: Purchased
 starts: Valid from
 expires: Expires
 checked: Based on the latest server update
-help: Quests and facilities require valid citizenship in that town.
+help: You need valid citizenship in the delivery town to complete a delivery quest. You can sell materials to the guild without citizenship.
 validCount: '{count} valid'
 
 bagDocuments: Citizenships & traveler certificates
