@@ -45,7 +45,7 @@ import {resolveMapRenderOptions,updateFieldActorOcclusion,drawFieldSceneryObject
 import {resolveGuardDisplayPlacement,projectGuardDisplayCenter} from '@slime/engine/field/guard-placement';
 import {drawTownMaterialEdges} from '../../../packages/field-renderer/field-renderer.mjs';
 import {drawGardenTile,drawCourtyardBend} from '../terrain/cityDecorations';
-import {gardenHouseDisplay,gardenAccent,drawCityDetails,waterSurface} from '../terrain/cityDetails';
+import {gardenHouseDisplay,gardenDecorationDisplay,drawCityDetails,waterSurface} from '../terrain/cityDetails';
 import {fieldTransition} from '../terrain/fieldTransitions';
 import {TERRAIN_SOURCE_PREFIX,resolveCityTileTextures,resolveFieldTileTextures} from '../terrain/fieldTileRendering';
 import {isHealthDepleted} from '../../client/health-state.mjs';
@@ -2271,12 +2271,10 @@ export class MainScene extends Phaser.Scene {
         ? drawCourtyardBend(this,currentSceneState.map,currentObjectRecord,currentSceneryRecords,
             this.project(currentObjectRecord.position),this.currentTileDimensions,this.rotation,depth)
         : undefined;
-      const accent=!currentSceneState.battle && currentObjectRecord.kind!==WARD_TOWER_KIND
-        ? gardenAccent(currentSceneState.map,currentObjectRecord,this.rotation,this.currentTileDimensions) : undefined;
-      const screen=currentObjectPlacement.screen;
-      const anchor=accent ? {x:screen.x+accent.x,y:screen.y+accent.y} : screen;
-      const visual=accent && currentObjectRecord.kind!==WARD_TOWER_KIND
-        ? {...currentObjectRecord,displayHeight:currentObjectRecord.displayHeight*accent.scale} : currentVisualRecord;
+      const {visual,anchor}=!currentSceneState.battle && currentObjectRecord.kind!==WARD_TOWER_KIND
+        ? gardenDecorationDisplay(currentSceneState.map,currentObjectRecord,this.rotation,
+            this.currentTileDimensions,currentObjectPlacement.screen)
+        : {visual:currentVisualRecord,anchor:currentObjectPlacement.screen};
       const sprite=bend ?? drawFieldSceneryObject(this,visual,anchor,
         depth,managedTowerVisual?.key ?? GAME_TOWER_TEXTURE,options);
       if(currentObjectRecord.kind!==WARD_TOWER_KIND){

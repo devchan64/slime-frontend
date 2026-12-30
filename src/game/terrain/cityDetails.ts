@@ -63,6 +63,18 @@ export function gardenAccent(map:SurfaceRecord,object:Decoration,rotation:number
   };
 }
 
+/** 충돌·깊이 계산에 쓰는 원본을 유지하고 장식의 표시 위치와 크기만 보정한다. */
+export function gardenDecorationDisplay<T extends Decoration & {displayHeight:number}>(
+  map:SurfaceRecord,object:T,rotation:number,size:Size,screen:Point,
+){
+  const accent=gardenAccent(map,object,rotation,size);
+  if(!accent)return {visual:object,anchor:screen};
+  return {
+    visual:{...object,displayHeight:object.displayHeight*accent.scale},
+    anchor:{x:screen.x+accent.x,y:screen.y+accent.y},
+  };
+}
+
 /** 남북 양쪽이 한 단씩 이어지는 포장면만 계단으로 표시한다. 부호는 오르는 방향이다. */
 export function stairDirection(map:SurfaceRecord,{column,row}:SurfacePosition,kind:string) {
   if(map.id!==town.potpass || (kind!==terrain.paving && kind!==terrain.stone))return 0;
