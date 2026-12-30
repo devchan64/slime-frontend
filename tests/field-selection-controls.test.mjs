@@ -362,6 +362,10 @@ test('이동 도움말은 선택한 목적지까지 실제로 걷는 우회 경�
   const state = createSelectionFixture();
   const selected = {column:2,row:0};
   const route = [{column:0,row:1},{column:1,row:1},{column:2,row:1},selected];
+  const blockedState = {...state, map:{...state.map, blocked:[{column:1,row:0}]}};
+  const preview = JSON.stringify(FieldLocationHelp({state:blockedState,selected}));
+  assert.match(preview, /격자 거리 2칸 · 우회 경로 4칸/);
+  assert.doesNotMatch(preview, /계단/);
   const walking = {route,completed:0,total:4,stopping:false};
   const help = () => JSON.stringify(FieldLocationHelp({state,selected,walking}));
   assert.match(help(), /걸어서 4칸/);

@@ -541,6 +541,9 @@ export function FieldLocationHelp({ walking, state: currentFieldState, selected:
   const selectedMapConnection = currentLocalizedMap.connections.find(currentMapConnection => sameCell(currentMapConnection, selectedFieldPosition));
   const selectedPositionBlocked = currentLocalizedMap.blocked.some(currentBlockedPosition => sameCell(currentBlockedPosition, selectedFieldPosition));
   const selectedPositionCurrent = sameCell(currentFieldState.me.position, selectedFieldPosition);
+  // 출발 전 일반 칸은 확정된 경로와 격자 거리를 비교한다. 이동 중에는 남은 칸만 안내한다.
+  const distance = fieldDistance(currentFieldState.me.position, selectedFieldPosition);
+  const showsDetour = !walking && !selectedMapConnection && selectedWalkingRoute && selectedWalkingRoute.length > distance;
   // 진행 카드가 같은 출구까지의 남은 거리와 비용을 보여 줄 때만 도움말의 거리를 생략한다.
   const showsExitDistance = remainingRoute && currentLocalizedMap.movementCosts;
   const guard = selectedMapConnection && entryGuard(currentFieldState,selectedMapConnection.id);
@@ -548,6 +551,8 @@ export function FieldLocationHelp({ walking, state: currentFieldState, selected:
     <p>{translateFieldMessage('field.compactCoordinates', {column: selectedFieldPosition.column, row: selectedFieldPosition.row, height: heightAt(selectedFieldPosition, currentLocalizedMap)})}</p>
     {!selectedCityBuilding && !(guard && selectedPositionCurrent) && <p>{selectedPositionBlocked ? translateFieldMessage(isWardTower(currentLocalizedMap, selectedFieldPosition) ? 'field.wardTowerHelp' : 'field.blockedHelp') : selectedPositionCurrent
       ? translateFieldMessage(selectedMapConnection ? 'field.destinationArrival' : 'field.currentHelp')
+      : showsDetour ? translateFieldMessage(distance === 1 ? 'field.detourLengthOne' : 'field.detourLength',
+          {distance, count: selectedWalkingRoute.length})
       : selectedWalkingRoute && selectedMapConnection && (!currentLocalizedMap.safeTown || showsExitDistance)
         ? translateFieldMessage(guard ? 'field.guardNextStep' : 'field.destinationNextStep')
       : selectedWalkingRoute ? translateFieldMessage(guard ? 'field.guardRoute' : selectedMapConnection ? 'field.destinationRoute' : 'field.walkRoute', {count: selectedWalkingRoute.length})
