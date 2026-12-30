@@ -3,7 +3,7 @@ repository: slime-assets
 files:
 - path: assets/maps/sprite-display-properties.yaml
   source_path: assets/maps/sprite-display-properties.yaml
-  sha256: 396537559c16d7cb321ffbf27bdf848212111a82fe5711a695a7dbd1c450c109
+  sha256: 1662b950b6a42b7378305624422a1053fbf7ea46fad8d954f11f21a0f4c0d46d
 - path: assets/effects/safe-barrier/safe-barrier-aura-v1-source.png
   source_path: assets/sprites/effects/safe-barrier/safe-barrier-aura-v1-source.png
   sha256: a1094133b25aacc8768fee1d77bae736b87c027f3d144782d2620dcfc2043d35
@@ -2803,3 +2803,18 @@ files:
 - path: assets/structures/field-feinn-court-spear-rack-main.png
   source_path: assets/billboards/versions/8d0921ff1db7d327ff31e4d895b130e522a42355409541775a45aed3d7f1743b.png
   sha256: 8d0921ff1db7d327ff31e4d895b130e522a42355409541775a45aed3d7f1743b
+- path: assets/structures/town-waterknot-market-v1.png
+  source_path: assets/buildings/town-waterknot-market-v1.png
+  sha256: dc23f8a904a488132cd0c4d5de14e46d6b117a8d585f9b141ba50941db58d30a
+- path: assets/structures/town-potpass-market-v1.png
+  source_path: assets/buildings/town-potpass-market-v1.png
+  sha256: 567f87278811ba4b9cd42fa9d823c882f1f3ee96708d229cd3f84157674beac5
+- path: assets/structures/town-waterknot-linen-main.png
+  source_path: assets/billboards/town-waterknot-linen-main.png
+  sha256: 1ebda4d46eed1fb76ee766ecb9d04e608a94c3053787f7b460f84a4de3a87a46
+- path: assets/structures/town-potpass-gallery-main.png
+  source_path: assets/billboards/town-potpass-gallery-main.png
+  sha256: 5a699d27cf4fe22f55e971fd462c831ccb0c3b608be191417c0871d23d950522
+- path: assets/structures/town-potpass-bowls-main.png
+  source_path: assets/billboards/town-potpass-bowls-main.png
+  sha256: 23405c887269ff4dd7df085b40c645f89d7684ed10aa3ff62ebb887882ee8bfd

@@ -229,8 +229,6 @@ brine_bank_salt_crust_v1: assets/billboards/brine-bank-salt-crust-v1.png
 brine_bank_carrying_buckets_v1: assets/billboards/brine-bank-carrying-buckets-v1.png
 brine_bank_saltbush_v1: assets/billboards/brine-bank-saltbush-v1.png
 brine_bank_painted_low_bank_v1: assets/billboards/brine-bank-painted-low-bank-v1.png
-
-
 town_grainstead_bookshop_guide_v1: assets/buildings/town-grainstead-bookshop-guide-v1.png
 town_grainstead_communal_granary_v1: assets/buildings/town-grainstead-communal-granary-v1.png
 town_grainstead_cottage_shingle_guide_v1: assets/buildings/town-grainstead-cottage-shingle-guide-v1.png
@@ -301,3 +299,8 @@ field_feinn_court_oil_lamp_main: assets/billboards/versions/ce54e61d578e81f71714
 field_feinn_court_record_desk_main: assets/billboards/versions/b91a4a9b179ca6d1e405e560e3ce86f8f0de98ad3a3981c0a317f4b50bfa07f3.png
 field_feinn_court_shoe_shelf_main: assets/billboards/versions/9f347cd42e81139adde47a3b475f0695b2fdb0bd0fe88f242524184bc04d2858.png
 field_feinn_court_spear_rack_main: assets/billboards/versions/8d0921ff1db7d327ff31e4d895b130e522a42355409541775a45aed3d7f1743b.png
+town_waterknot_market_v1: assets/buildings/town-waterknot-market-v1.png
+town_potpass_market_v1: assets/buildings/town-potpass-market-v1.png
+town_waterknot_linen_main: assets/billboards/town-waterknot-linen-main.png
+town_potpass_gallery_main: assets/billboards/town-potpass-gallery-main.png
+town_potpass_bowls_main: assets/billboards/town-potpass-bowls-main.png
