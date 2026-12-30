@@ -1548,6 +1548,7 @@ test('경로 도착 후 이동 목표는 본문에 남고 확인 버튼은 기�
     ['CS-GARAM-SC0381','hearFirst','journal.callBackForHelp'],
     ['CS-GARAM-SC0381','quietLast','journal.checkCallBoundary'],
     ['CS-GARAM-SC0383','go','journal.checkClothSightline'],
+    ['CS-GARAM-SC0385','go','journal.guardEssentialPassage'],
     ['CS-GARAM-SC0348','road','journal.speakToShelteredWorkers'],
     ['CS-GARAM-SC0331','reach','journal.approachVoiceDevice'],
     ['CS-GARAM-SC0331','cut','journal.disconnectVoiceDevice'],
