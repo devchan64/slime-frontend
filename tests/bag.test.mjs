@@ -227,7 +227,7 @@ test('보호·예약 수량은 소지 무게에 포함하고 실제 가용량만
   item.rawBatches = [batch,{...batch,batchId:'b',source:'legacy',quantity:1,protected:true,reservedQuantity:0,availableQuantity:0}];
   item.availableQuantity = 1;
   assert.equal(parseBagInventory(response).bag.items[1].quantity,3);
-  for (const patch of [{batchId:'b'},{version:0},{source:'unknown'},{quantity:0},{protected:true},
+  for (const patch of [{batchId:'b'},{version:0},{source:'unknown'},{preservation:'invalid'},{quantity:0},{protected:true},
       {reservedQuantity:-1},{reservedQuantity:3},{availableQuantity:2}]) {
     const invalid = structuredClone(response);
     Object.assign(invalid.bag.items[1].rawBatches[0],patch);

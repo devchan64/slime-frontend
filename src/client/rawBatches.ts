@@ -8,7 +8,19 @@ export const RAW_SOURCE_LABEL = {
   supportReward: 'app.rawSupport',
 } as const;
 
+export const PRESERVATION_LABEL = {
+  unrecorded: 'app.rawUnknownQuality',
+  damaged: 'app.rawDamaged',
+  normal: 'app.rawNormal',
+  intact: 'app.rawIntact',
+} as const;
+
+export function preservationLabel(batch: RawBatch) {
+  return PRESERVATION_LABEL[batch.preservation ?? 'unrecorded'];
+}
+
 export type RawBatch = {
+  preservation?: keyof typeof PRESERVATION_LABEL;
   batchId: string;
   version: number;
   source: keyof typeof RAW_SOURCE_LABEL;
@@ -38,6 +50,8 @@ export function validateRawBatches(item: {
   for (const row of item.rawBatches) {
     if (!row || typeof row.batchId !== 'string' || !row.batchId || seen.has(row.batchId)
         || typeof row.source !== 'string' || !Object.prototype.hasOwnProperty.call(RAW_SOURCE_LABEL, row.source)
+        || (row.preservation !== undefined && (typeof row.preservation !== 'string'
+          || !Object.prototype.hasOwnProperty.call(PRESERVATION_LABEL, row.preservation)))
         || !Number.isSafeInteger(row.version) || row.version < 1 || typeof row.protected !== 'boolean'
         || !Number.isSafeInteger(row.quantity) || row.quantity < 1
         || !Number.isSafeInteger(row.reservedQuantity) || row.reservedQuantity < 0 || row.reservedQuantity > row.quantity

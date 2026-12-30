@@ -1,4 +1,4 @@
-import {RAW_SOURCE_LABEL, type RawBatch} from '../client/rawBatches';
+import {preservationLabel, RAW_SOURCE_LABEL, type RawBatch} from '../client/rawBatches';
 import {GAME_STATE_PATH} from '../client/travelContract';
 import {validateFacilityTradeResponse} from '../client/facility-trade-validation.mjs';
 import {guildFacilityPaths, guildSaleResultPath} from '../client/facility-trade-paths.mjs';
@@ -201,7 +201,8 @@ export function GuildTradePanel({gameSessionClient,currentFacilityIdentifier,act
           }}>
             <option value="">{translateGuildText('guild.rawAuto')}</option>
             {batches.map((row,index)=><option key={row.batchId} value={row.batchId} disabled={!row.availableQuantity}>
-              {translateGuildText('guild.rawOption',{index:index+1,source:translateGuildText(RAW_SOURCE_LABEL[row.source]),
+              {translateGuildText('guild.rawOption',{index:index+1,source:[translateGuildText(RAW_SOURCE_LABEL[row.source]),
+                  translateGuildText(preservationLabel(row))].join(' · '),
                 count:row.availableQuantity,total:row.quantity})}
             </option>)}
           </select>

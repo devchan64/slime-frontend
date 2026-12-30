@@ -350,3 +350,7 @@ rawReserved: "예약 중인 원물은 예약이 끝나면 변경할 수 있습�
 rawField: "전투가 끝나고 필드로 돌아오면 보호 상태를 변경할 수 있습니다."
 rawLocked: "{name} {count}개를 보호했습니다."
 rawUnlocked: "{name} {count}개의 보호를 해제했습니다."
+rawUnknownQuality: "보존 상태 미기록"
+rawDamaged: "손상"
+rawNormal: "보통"
+rawIntact: "온전"

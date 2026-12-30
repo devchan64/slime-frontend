@@ -1,5 +1,5 @@
 import {useState} from 'preact/hooks';
-import {protectionChange, RAW_SOURCE_LABEL, type ProtectionChange, type RawBatch} from '../client/rawBatches';
+import {preservationLabel, protectionChange, RAW_SOURCE_LABEL, type ProtectionChange, type RawBatch} from '../client/rawBatches';
 import {useTranslation} from '../i18n';
 import {ConfirmationButton} from './ConfirmationButton';
 
@@ -16,7 +16,7 @@ function BatchRow({batch, index, materialId, name, disabled, submit}: Props & {b
   const max = batch.quantity - batch.reservedQuantity;
   const change = protectionChange(materialId, batch, Number(input));
   const label = t(batch.protected ? 'app.rawUnlock' : 'app.rawLock');
-  const source = t(RAW_SOURCE_LABEL[batch.source]);
+  const source = [t(RAW_SOURCE_LABEL[batch.source]), t(preservationLabel(batch))].join(' · ');
   return <section>
     <strong>{t('app.rawLot', {index, source, count: batch.quantity})}</strong>
     <p>{t('app.rawCounts', {available: batch.availableQuantity, reserved: batch.reservedQuantity,
