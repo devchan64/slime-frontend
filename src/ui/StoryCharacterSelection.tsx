@@ -33,8 +33,18 @@ export function StoryCharacterSelection({client,disabled,onWorld}:{client:Client
   const bound=choices.find(choice=>choice.dedicated && choice.worldBound);
   const available=choices.filter(choice=>!choice.dedicated && choice.worldSeries?.qualified);
   useEffect(()=>{if(onWorld) void select();},[]);
+  async function refreshCharacterRoster() {
+    const roster=await client.request(GAME_API_PATH.switchStoryCharacter);
+    if (roster.playerId!==client.state?.me.id || roster.generation!==client.state?.generation ||
+        !Array.isArray(roster.characters)) throw new Error();
+    setCreation(roster.worldCreation ?? null);
+    setCreating(undefined);
+    setNickname('');
+    setChoices(onWorld ? [...roster.characters, ...(roster.unplayedWorldCharacters ?? [])] : roster.characters);
+  }
   async function enterWorld(choice:Choice) {
     if (busy || disabled || !choice.worldSeries?.unlocked || (!choice.dedicated && creationNotice)) return;
+    const previousPlayerGeneration = client.state?.generation;
     setBusy(true);
     setFailed(false);
     try {
@@ -45,7 +55,20 @@ export function StoryCharacterSelection({client,disabled,onWorld}:{client:Client
       else if(client.state?.me.openWorldOnly) onWorld?.();
       else setFailed(true);
     } catch {
-      setFailed(true);
+      // 응답 유실 뒤 세대가 바뀌면 이전 생성 양식을 폐기하고 실제 선택 명단만 다시 읽는다.
+      if (client.state?.generation !== previousPlayerGeneration) {
+        setChoices([]);
+        setCreating(undefined);
+        setNickname('');
+        try {
+          await refreshCharacterRoster();
+          return;
+        } catch {
+          setFailed(true);
+        }
+      } else {
+        setFailed(true);
+      }
     } finally {
       setBusy(false);
     }
@@ -88,13 +111,7 @@ export function StoryCharacterSelection({client,disabled,onWorld}:{client:Client
         setChoices([]);
         if (client.state?.me.achievementSeasonId===choice.seasonId) window.location.hash="#/players";
       } else {
-        const roster=await client.request(GAME_API_PATH.switchStoryCharacter);
-        if (roster.playerId!==client.state?.me.id || roster.generation!==client.state?.generation ||
-            !Array.isArray(roster.characters)) throw new Error();
-        setCreation(roster.worldCreation ?? null);
-        setCreating(undefined);
-        setNickname('');
-        setChoices(onWorld ? [...roster.characters, ...(roster.unplayedWorldCharacters ?? [])] : roster.characters);
+        await refreshCharacterRoster();
       }
     } catch {
       setChoices([]);

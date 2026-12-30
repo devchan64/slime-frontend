@@ -416,3 +416,41 @@ test('승계 경합과 상태 조회 실패는 조회만 재시도하고 응답 
     assert.equal(buttons(renderEquipmentPreview()).length,1);
   }
 });
+
+test('월드 생성 응답 유실 뒤 바뀐 세대의 명단만 표시하고 생성은 재전송하지 않는다', async () => {
+  for (const stale of [false,true]) {
+    const worldSeries = {qualified:true, unlocked:true, serviceStatus:'OPEN'};
+    const me = {id:'owner', worldSeries};
+    let writes = 0;
+    const client = {
+      state:{me,generation:1},
+      request:async () => client.state.generation === 1
+        ? {playerId:'owner',generation:1,characters:[{seasonId:'initial',worldSeries}]}
+        : {playerId:'world',generation:stale?1:2,characters:[{dedicated:true,worldBound:true,
+            selected:true,name:'wanderer',worldSeries}]},
+      async switchStoryCharacter() {
+        writes++;
+        client.state = {me:{id:'world',openWorldOnly:true},generation:2};
+        throw new Error('응답 유실');
+      },
+    };
+    const render = setup(me,client);
+    buttons(render())[1].onClick();
+    const selection = () => {
+      const node = render().props.children.props.children.find(item => item?.props?.onWorld);
+      return node.type(node.props);
+    };
+    await buttons(selection())[0].onClick();
+    buttons(selection())[1].onClick();
+    const form = () => selection().props.children.find(item=>item?.props?.children?.some?.(
+      child=>child?.type==='form')).props.children.find(child=>child?.type==='form');
+    form().props.children[0].props.children[1].props.onInput({currentTarget:{value:'wanderer'}});
+    form().props.onSubmit({preventDefault(){}});
+    await new Promise(resolve=>setImmediate(resolve));
+    const view = JSON.stringify(selection());
+    assert.equal(writes,1);
+    assert.doesNotMatch(view,/player.worldCreate/);
+    assert.equal(view.includes('player.worldEnter'),!stale);
+    assert.equal(view.includes('player.storyError'),stale);
+  }
+});
