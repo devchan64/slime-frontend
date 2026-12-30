@@ -7,6 +7,7 @@ export const GAME_API_PATH = {
   switchStoryCharacter: '/v2/players/me/story-characters',
   deleteWorldCharacter: '/v2/players/me/story-characters/open-world/delete',
   createPlayer: '/v2/players/me',
+  seasonPoints: '/v1/world/season-points',
   track: '/v1/world/tracks',
   scout: '/v1/game/skills/scout',
   joinSpectator: '/v1/game/spectating/join',

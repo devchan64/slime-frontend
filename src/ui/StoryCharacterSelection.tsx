@@ -1,3 +1,4 @@
+import {SeasonPoints} from './SeasonPoints';
 import {ApiError} from '../client/response';
 import {GAME_API_PATH,GAME_ERROR_CODE} from '../client/gameContract';
 import {STORY_CHARACTER_TARGET_KEY} from '../client/storyCharacterContract';
@@ -88,6 +89,7 @@ export function StoryCharacterSelection({client,disabled,onWorld}:{client:Client
     }
   }
   return <section aria-busy={busy}>
+    <SeasonPoints key={client.state?.generation} client={client} disabled={disabled||busy}/>
     <button disabled={disabled || busy} onClick={()=>select()}>{t('player.storyChoose')}</button>
     {deleteNotice && <p role="status">{t(deleteNotice)}</p>}
     {failed && <p role="alert">{t('player.storyError')}</p>}

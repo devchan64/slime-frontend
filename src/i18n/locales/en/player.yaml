@@ -125,3 +125,12 @@ seasonReview: "Battle settlement pending · Operator review required"
 seasonRetry: "Battle settlement pending · Retrying automatically"
 seasonBattleHold: "Settlement is on hold while battle records are checked. Reason {reason} · Next review {time} (KST)"
 annualSeason: "{year} Season {number}"
+seasonStatement: Season points statement
+statementError: Could not load the statement. Try again.
+availablePoints: "Available season points · {points}"
+creditedPoints: "{points} points awarded"
+noAwards: No confirmed season awards yet.
+goalCities: City visits
+goalSurveys: Field surveys
+goalVictories: Direct battle victories
+goalGuild: Earn 30 guild merit

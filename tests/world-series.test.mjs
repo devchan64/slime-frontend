@@ -125,3 +125,21 @@ test('길드 활동에서 정식 등급, 달성일, 주간 마감과 지급 여�
   guild.weekEndsAt = null;
   assert.doesNotMatch(render(), /주간 마감|조사가 필요한 날/);
 });
+
+test('시즌 명세서는 계정 사용 가능 잔액과 원천 시즌별 지급액을 따로 표시한다', async () => {
+  const bundle = await build({entryPoints:['src/ui/PointStatement.tsx'],bundle:true,write:false,
+    format:'esm',platform:'node',jsx:'automatic',jsxImportSource:'preact'});
+  const {PointStatement} = await import('data:text/javascript;base64,' + Buffer.from(bundle.outputFiles[0].text).toString('base64'));
+  const path = 'src/i18n/locales/ko/player.yaml';
+  const messages = parsePack(readFileSync(path,'utf8'),path);
+  const t = (key,values={})=>formatMessage(messages[key.slice('player.'.length)],values);
+  const history = {balance:0,awards:[]};
+  const render = () => text(PointStatement({history,locale:'ko',t}));
+  assert.match(render(), /확정된 시즌 지급 내역이 없습니다/);
+  history.balance = 70;
+  const goals = {cities:{count:3,required:3,points:20},surveys:{count:0,required:3,points:0},
+    victories:{count:10,required:10,points:30},guild:{count:0,required:1,points:0}};
+  history.awards.push({worldId:'main',seasonId:'s1',startYear:2026,annualNumber:1,
+    awardedAt:1798988300,total:50,goals,evidence:[{goal:'cities',source_id:'iseulon',confirmed_at:1798988100}]});
+  assert.match(render(), /사용 가능한 시즌 포인트 · 70점.*2026년 시즌 1.*지급액 50점.*도시 탐방.*iseulon.*직접 전투 승리/);
+});

@@ -125,3 +125,12 @@ seasonReview: "전투 정산 보류 · 운영 확인 대상"
 seasonRetry: "전투 정산 보류 · 자동 재시도 중"
 seasonBattleHold: "전투 기록을 확인할 때까지 정산을 보류합니다. 사유 {reason} · 다음 확인 {time} (한국 시간)"
 annualSeason: "{year}년 시즌 {number}"
+seasonStatement: 시즌 포인트 명세서
+statementError: 명세서를 불러오지 못했습니다. 다시 시도하세요.
+availablePoints: "사용 가능한 시즌 포인트 · {points}점"
+creditedPoints: "지급액 {points}점"
+noAwards: 확정된 시즌 지급 내역이 없습니다.
+goalCities: 도시 탐방
+goalSurveys: 야외 조사
+goalVictories: 직접 전투 승리
+goalGuild: 길드 공적 30점 달성
