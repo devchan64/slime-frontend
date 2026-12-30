@@ -49,6 +49,19 @@ export function formatFieldRouteCost({ base, expected, max }: ReturnType<typeof 
     : t("field.terrainFpCompact", { base, expected, max });
 }
 
+const SECONDS_PER_MINUTE = 60;
+const FP_CHARGE_INTERVAL_SECONDS = 3 * SECONDS_PER_MINUTE;
+
+// 서버가 잔액을 갱신하기 전에는 지난 충전 시각을 기준으로 대기를 추정하지 않는다.
+export function storyFpWait({base}: Pick<ReturnType<typeof fieldMovementEstimate>, 'base'>,
+    {fp, fpNextChargeAt, fpMax}: Pick<State['me'], 'fp' | 'fpNextChargeAt' | 'fpMax'>, now: number) {
+  if (fp == null || fp >= base || fpNextChargeAt == null || fpNextChargeAt <= now) return null;
+  if (fpMax != null && base > fpMax) return null;
+  const remainingCharges = Math.ceil(base - fp) - 1;
+  const seconds = Math.ceil(fpNextChargeAt - now) + remainingCharges * FP_CHARGE_INTERVAL_SECONDS;
+  return t('field.storyFpWait', {minutes: Math.floor(seconds / SECONDS_PER_MINUTE), seconds: seconds % SECONDS_PER_MINUTE});
+}
+
 export function routeFpWarning({base, max}: Pick<ReturnType<typeof fieldMovementEstimate>, 'base' | 'max'>, available?: number) {
   if (available === undefined || available >= max) return null;
   if (available < base) return t('field.routeFpWarning', {available, missing: base - available});
@@ -259,6 +272,8 @@ export function FieldSelection({ stopButton, exitButton, exitDetails, chosenTarg
   const path = fieldRoute(state.me.position, selected, state.map);
 
   const pathCost = path?.length && state.map.movementCosts ? fieldMovementEstimate(state.map, path) : null;
+  const pathWait = pathCost && !state.me.openWorldOnly && !healthMovementLocked
+    ? storyFpWait(pathCost, state.me, now) : null;
   const pathWarning = pathCost && !healthMovementLocked && (!state.me.openWorldOnly || canAffordFirstStep(path)) ? routeFpWarning(pathCost, state.me.fp) : null;
   const here = sameCell(state.me.position, selected);
   const monsters = state.monsters.filter(m => m.state !== MONSTER_COOLDOWN_STATE && sameCell(m.position, selected) && (!chosenFieldTarget || chosenFieldTarget === FIELD_TARGET_PREFIX.monster + m.id));
@@ -326,6 +341,7 @@ export function FieldSelection({ stopButton, exitButton, exitDetails, chosenTarg
             : !blocked && !here && !path ? <small class="is-warning">{t('field.noApproach')}</small> : null}
           {gate && pathCost && !state.me.openWorldOnly && <small>{t('field.storyExitScope')}</small>}
           {pathWarning && <small class="is-warning" role="status">{pathWarning}</small>}
+          {pathWait && <small>{pathWait}</small>}
         </div>
         <button class="secondary compact" aria-label={t('field.clearSelection')} onClick={() => select(null)}>{t('field.clear')}</button>
         {!(gate && here) && <button ref={gate ? exitButton : undefined} aria-describedby={gate ? FIELD_EXIT_DETAILS_ID : undefined} disabled={disabled || blocked || here || !field || !canStartFieldRoute(path)} onClick={()=>walk()}>{gate ? t('field.moveToGate') : chosenTargetName ? t('field.namedAction',{name:chosenTargetName,action:t('field.moveHere')}) : t('field.moveHere')}{path && !state.map.safeTown ? state.map.movementCosts ? t('field.terrainFpButton',{count:path.length}) : t('field.moveCost',{count:path.length}) : ""}</button>}

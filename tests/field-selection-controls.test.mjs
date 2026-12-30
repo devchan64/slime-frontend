@@ -32,7 +32,7 @@ const { outputFiles: fieldBundleOutputs } = await build({
     },
   }],
 });
-const { FieldPanel, routeFpWarning, FieldLocationHelp, FieldSelection, useFieldShortcutButtons, hasMonsterSelection, resolveTrackedFieldMonster } = await import(`data:text/javascript;base64,${Buffer.from(fieldBundleOutputs[0].text).toString('base64')}`);
+const { FieldPanel, storyFpWait, routeFpWarning, FieldLocationHelp, FieldSelection, useFieldShortcutButtons, hasMonsterSelection, resolveTrackedFieldMonster } = await import(`data:text/javascript;base64,${Buffer.from(fieldBundleOutputs[0].text).toString('base64')}`);
 
 function collectActionButtons(currentRenderedNode) {
   if (!currentRenderedNode || typeof currentRenderedNode !== 'object') return [];
@@ -64,6 +64,17 @@ test('스토리 연결점은 다음 맵을 제외하고 FP 0에서도 부족량�
   assert.match(render(), /최소 2 FP 부족/);
   state.me.openWorldOnly = true;
   assert.doesNotMatch(render(), /현재 맵 연결점까지만/);
+});
+
+test('스토리 FP 대기는 첫 충전까지 남은 시간과 뒤이은 충전 주기를 구분한다', () => {
+  const me = {fp:4,fpNextChargeAt:255};
+  assert.match(storyFpWait({base:18},me,100), /41분 35초/);
+  assert.match(storyFpWait({base:15},{fp:0,fpNextChargeAt:248},100), /44분 28초/);
+  assert.match(storyFpWait({base:5},me,254.5), /0분 1초/);
+  assert.equal(storyFpWait({base:5},me,255),null);
+  assert.equal(storyFpWait({base:4},me,100),null);
+  assert.equal(storyFpWait({base:5},{fp:0},100),null);
+  assert.equal(storyFpWait({base:5},{...me,fpMax:4},100),null);
 });
 
 test('실제 번역 검증과 지형 비용을 사용해 이동 버튼을 렌더링하고 실행한다', () => {

@@ -63,7 +63,7 @@ import { approachMonster } from "./encounterNavigation";
 import { ChatPanel } from "./ChatPanel";
 import { useMemo, useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { useMinimumLoading } from "./useMinimumLoading";
-import { FieldPanel, FieldSelection, FieldEventShortcuts, formatFieldRouteCost, routeFpWarning, hasMonsterSelection, resolveTrackedFieldMonster, type Walking } from "./FieldPanel";
+import { FieldPanel, FieldSelection, FieldEventShortcuts, formatFieldRouteCost, routeFpWarning, storyFpWait, hasMonsterSelection, resolveTrackedFieldMonster, type Walking } from "./FieldPanel";
 import { FieldDockIcon } from './FieldDockIcon';
 import { canAffordFieldStep, fieldMovementEstimate } from "./terrainMovementCost";
 import { directStoryExit, canResumeStoryHere, enteredGaramDestination, storyFieldDestination, storyMovementLocked, arrivalAfterDirection, fieldRoute, storyDestinationRoute, storyDestinationRegion, shouldConfirmStoryArrival, sameCell as same } from "./fieldNavigation";
@@ -757,6 +757,8 @@ export function App() {
   }
   const routeCost = selectedStoryDestination && storyTravelRoute && state
     ? fieldMovementEstimate(state.map, storyTravelRoute) : null;
+  const storyWait = connected && state && routeCost
+    ? storyFpWait(routeCost, state.me, (clock + serverOffset.current) / 1000) : null;
   const storyNeedsFp = !!state && !!storyTravelRoute?.length && !canAffordFieldStep(state.map, state.me.fp, storyTravelRoute[0]);
   const storyFpWarning = state && routeCost
     ? routeFpWarning(routeCost, state.me.fp) : null;
@@ -1406,6 +1408,7 @@ export function App() {
                   {t('field.storyMoveStopped')} {noticeText(storyMoveFailure,locale,t)}
                 </p>}
                 {storyFpWarning && <p class="field-unavailable" role="status">{storyFpWarning}</p>}
+                {storyWait && <small>{storyWait}</small>}
                 {storyNeedsFp && <p role="status">{t('field.insufficientFp')}</p>}
                 </div>
                 <button ref={storyMoveButton} aria-describedby="story-route-details" disabled={disabled || storyNeedsFp || storyMovementLocked(state.me, storyTravelRoute.length)} onClick={() => void run(async () => {
