@@ -144,3 +144,13 @@ carryBattle: "Battle completed · {time}"
 carryOver: "Over limit · {count} items, {grams} g"
 carryPending: Season settlement is in progress. Candidates will appear after equipment checks finish.
 carryFrozen: "Season snapshot recorded at {time}. Preview selections are not saved."
+carryBag: Bag weight limit exceeded.
+carrySlots: These items cannot all be equipped together. You can receive them in your bag.
+carryAp: "Max AP with selected gear equipped: {ap}"
+carryStart: Decide which equipment to carry over before entering the new season.
+carryChoose: Review selected gear
+carrySkip: Start without gear
+carryWarning: This free choice is final. Selected items go into your bag. All other items are forfeited.
+carryConfirm: Confirm final choice
+carryBack: Change selection
+carryError: Confirmation could not be verified. Retry the same choice or refresh.

@@ -220,6 +220,7 @@ export type State = {
     cpSeasonal: number;
     achievementSeasonId?: string;
     openWorldOnly?: boolean;
+    worldInheritance?: {sourceSeasonId:string;preparedAt:number};
     nearbyTracks?: Array<{trackId:string; position:Position; traceKind:"slime"|"grass"|"footprint";
       fixed:boolean; expiresAt:number; freshUntil:number; clearUntil:number; quickCost:number; preciseCost:number}>;
     worldGuild?: {points:number;rankAt:0|10|30|70|150;nextAt:number|null;

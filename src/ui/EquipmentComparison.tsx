@@ -6,6 +6,7 @@ export type Preview = {settlementPending:true} | {
   settlementPending:false;frozenAt:number|null;
   maxWeightG:number;maxItems:number;selectedWeightG:number;excessWeightG:number;excessItems:number;
   usageUnderReview:boolean;
+  sourceSeasonId?:string;targetSeasonId?:string;fitsBag?:boolean;maxAp?:number|null;
   candidates:Array<{
     instanceId:string;nameTranslations:Record<'ko'|'en',string>;completedAt:number;status:string;
     weightG:number|null;currentDurability:number;maxDurability:number;
@@ -37,6 +38,8 @@ export function EquipmentComparison({preview,selected,locked,compare,locale,t}:P
       </label></div>;
     })}
     <p role="status">{selected.length}/{preview.maxItems} · {preview.selectedWeightG}/{preview.maxWeightG} g</p>
+    {preview.fitsBag===false && <strong>{t("player.carryBag")}</strong>}
+    {preview.targetSeasonId && <p>{preview.maxAp==null ? t("player.carrySlots") : t("player.carryAp",{ap:preview.maxAp})}</p>}
     {(preview.excessWeightG>0 || preview.excessItems>0) && <strong>
       {t('player.carryOver',{grams:preview.excessWeightG,count:preview.excessItems})}
     </strong>}

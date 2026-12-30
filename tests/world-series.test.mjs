@@ -158,6 +158,8 @@ test('장비 승계 정산 대기와 사용 기록 보류를 빈 후보로 표�
   const saved = {frozenAt:1798988300,settlementPending:false,candidates:[],maxWeightG:3000,maxItems:3,
     selectedWeightG:0,excessWeightG:0,excessItems:0};
   assert.match(render(saved),/확정한 마감 기록.*없습니다/);
+  assert.match(render({...saved,targetSeasonId:"two",maxAp:24}),/최대 AP 24/);
+  assert.match(render({...saved,targetSeasonId:"two",maxAp:null,fitsBag:false}),/가방 무게.*동시에 착용/);
   const held = render({...saved,usageUnderReview:true});
   assert.match(held,/확인 중/);
   assert.doesNotMatch(held,/없습니다/);

@@ -33,7 +33,8 @@ export function StoryCharacterSelection({client,disabled,onWorld}:{client:Client
       if (!choice.selected || !choice.dedicated) {
         await client.switchStoryCharacter(choice.seasonId,WORLD_STORY_MODE,choice.dedicated?undefined:nickname.trim());
       }
-      if(client.state?.me.openWorldOnly) onWorld?.();
+      if(client.state?.me.worldInheritance) setChoices(rows=>rows.map(row=>({...row,selected:!!row.dedicated})));
+      else if(client.state?.me.openWorldOnly) onWorld?.();
       else setFailed(true);
     } catch {
       setFailed(true);
@@ -98,7 +99,7 @@ export function StoryCharacterSelection({client,disabled,onWorld}:{client:Client
     {onWorld && !bound && choices.length>0 && <>
       <p>{t('player.worldHelp')}</p>
       {!available.length && <p>{t('player.seriesIncomplete')}</p>}
-      {available.map(choice=><button key={choice.seasonId} disabled={disabled||busy||!choice.worldSeries?.unlocked}
+      {available.map(choice=><button key={choice.seasonId} disabled={disabled||busy||!!client.state?.me.worldInheritance||!choice.worldSeries?.unlocked}
         onClick={()=>{setCreating(choice);setNickname('')}}>{characterStoryTitle(choice.worldSeries?.progress?.number??1,t)} · {choice.name}</button>)}
       {creating && <form onSubmit={event=>{event.preventDefault();if(nickname.trim()) void enterWorld(creating)}}>
         <label>{t('player.worldName')}<input required maxLength={20} value={nickname} disabled={disabled||busy}
@@ -110,7 +111,7 @@ export function StoryCharacterSelection({client,disabled,onWorld}:{client:Client
     {choices.filter(choice=>!onWorld||choice.dedicated).map(choice=>choice.dedicated ? <div key="dedicated">
       <h3>{t('player.seriesTitle')}</h3>
       <p>{choice.name}</p>
-      {onWorld && <button disabled={disabled||busy||!choice.worldSeries?.unlocked} onClick={()=>void enterWorld(choice)}>{t('player.worldEnter')}</button>}
+      {onWorld && <button disabled={disabled||busy||!!client.state?.me.worldInheritance||!choice.worldSeries?.unlocked} onClick={()=>void enterWorld(choice)}>{t('player.worldEnter')}</button>}
       {choice.created && choice.worldBound && choice[STORY_CHARACTER_TARGET_KEY] && (deleteId===choice[STORY_CHARACTER_TARGET_KEY] ?
         <fieldset disabled={busy||disabled}>
           <legend>{t('player.worldDelete')}</legend>
