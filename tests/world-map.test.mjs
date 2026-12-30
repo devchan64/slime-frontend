@@ -31,6 +31,8 @@ test('순환 구간에서도 목적지까지 가장 적은 연결을 첫 이동�
   const connections={start:['ridge','lake'],ridge:['start','forest'],forest:['ridge','town'],lake:['start','town'],town:['forest','lake'],island:[]};
   const nodes=Object.entries(connections).map(([id,targets])=>({id,connections:targets.map(target=>({target}))}));
   assert.deepEqual(findWorldMapRoute(nodes,'start','town').map(node=>node.id),['lake','town']);
+  // 남은 맵 이동 횟수는 현재 맵을 제외하고 목적지를 포함한다.
+  assert.deepEqual(['start','lake','town'].map(id=>findWorldMapRoute(nodes,id,'town').length),[2,1,0]);
   assert.deepEqual(findWorldMapRoute(nodes,'start','start'),[]);
   assert.deepEqual(findWorldMapRoute(nodes,'start','island'),[]);
 });

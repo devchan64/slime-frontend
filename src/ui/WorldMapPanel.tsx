@@ -208,7 +208,7 @@ export function WorldMapPanel({gameSessionClient,currentMapIdentifier,initialSel
           <strong>{translateWorldText('app.worldMapNext')} · {nextStop.nameTranslations[currentWorldLocale]}</strong>
           {showExitButton}
         </div>}
-      {!destination && hasIntermediateStop && <p aria-live="polite"><strong>{translateWorldText('app.worldMapRoute')}</strong>{' '}
+      {!destination && hasIntermediateStop && <p aria-live="polite"><strong>{translateWorldText('app.worldMapRoute', {count: route.length})}</strong>{' '}
         {route.map(node=>node.nameTranslations[currentWorldLocale]).join(' → ')}</p>}
       {!destination&&routeCityNames.length>0&&<p>{translateWorldText('app.worldMapCityEntryRequirement', {cities:routeCityNames.join(', ')})}</p>}
 
