@@ -44,17 +44,32 @@ export function FieldExploration({currentGameState,currentTargetPosition,current
  if(!currentPolicyRecord)return null;
  const currentTargetDistance=Math.abs(currentGameState.me.position.column-currentTargetPosition.column)+Math.abs(currentGameState.me.position.row-currentTargetPosition.row);
  const currentSafePosition=currentGameState.map.safeTown||fieldDistance(currentGameState.me.position,currentGameState.map.startPoint)<=currentGameState.map.safeRadius;
+ const literacy = currentGameState.me.skills?.literacy ?? 0;
+ const needsLiteracy = literacy < currentPolicyRecord.literacyRequired;
  return <details class="field-exploration-options"><summary>{translateExplorationText('field.exploreOptions')}</summary><div class="field-exploration"><p>{translateExplorationText('field.exploreHelp',{cost:currentPolicyRecord.fpCost})}</p>
  {([MINERAL_RESOURCE_KIND,'treasure'] as const).map(currentResourceKind=>{
   const currentOptionRecord=currentPolicyRecord.options[currentResourceKind];
-  const currentSkillUnavailable=!hasExplorationSkill(currentOptionRecord) || (currentGameState.me.skills?.literacy??0)<currentPolicyRecord.literacyRequired;
+  const skillName = translateExplorationText('field.explore'+(currentResourceKind===MINERAL_RESOURCE_KIND?'Mineral':'Treasure'));
+  const needsSkill = !hasExplorationSkill(currentOptionRecord);
+  const currentSkillUnavailable = needsSkill || needsLiteracy;
   const currentBlockedReason = explorationBlockReason(currentGameState, {
     currentActionsDisabled, currentSafePosition, currentSkillUnavailable, currentTargetDistance,
     currentSkillRange: currentOptionRecord.range,
     requiredFatiguePoints: currentPolicyRecord.fpCost,
   });
   const currentButtonDisabled=currentBlockedReason!==null;
-  return <div><button disabled={currentButtonDisabled} title={translateExplorationText('field.exploreRequirements',{range:currentOptionRecord.range,chance:currentOptionRecord.successPercent})} onClick={()=>{
+  let reason = '';
+  if (currentBlockedReason === EXPLORATION_BLOCK_REASON.skill) {
+    if (needsSkill) reason = translateExplorationText('field.exploreSkill', {name: skillName});
+  } else if (currentBlockedReason && currentBlockedReason !== EXPLORATION_BLOCK_REASON.safe) {
+    const values: Record<string, number> = currentBlockedReason === EXPLORATION_BLOCK_REASON.range ? {range: currentOptionRecord.range}
+      : currentBlockedReason === EXPLORATION_BLOCK_REASON.fatigue ? {cost: currentPolicyRecord.fpCost} : {};
+    reason = translateExplorationText('field.' + currentBlockedReason, values);
+  }
+  const title = currentButtonDisabled ? reason || undefined : translateExplorationText('field.exploreRequirements', {
+    range: currentOptionRecord.range, chance: currentOptionRecord.successPercent,
+  });
+  return <div><button disabled={currentButtonDisabled} title={title} onClick={()=>{
    if(currentPendingReference.current||currentButtonDisabled)return;
    currentPendingReference.current=true;setCurrentResultMessage('');
    const currentCommandContext=fieldActionContext(currentGameState);
@@ -64,8 +79,10 @@ export function FieldExploration({currentGameState,currentTargetPosition,current
     setCurrentResultMessage((currentExplorationResult.succeeded?translateExplorationText('field.exploreReward',{reward:describeExplorationReward(currentExplorationResult,currentCommandResult.state?.me.bag?.items,currentLocaleCode)})+' ':'')+translateExplorationText(currentExplorationResult.succeeded?'field.exploreSuccess':'field.exploreFailure'));
    });
    void Promise.resolve(currentCommandPromise).finally(()=>{currentPendingReference.current=false;});
-  }}>{translateExplorationText('field.explore'+(currentResourceKind===MINERAL_RESOURCE_KIND?'Mineral':'Treasure'))}</button>{currentBlockedReason&&currentBlockedReason!==EXPLORATION_BLOCK_REASON.safe&&<p>{translateExplorationText('field.'+currentBlockedReason,currentBlockedReason===EXPLORATION_BLOCK_REASON.range?{range:currentOptionRecord.range}:currentBlockedReason===EXPLORATION_BLOCK_REASON.fatigue?{cost:currentPolicyRecord.fpCost}:{})}</p>}</div>;
+  }}>{skillName}</button>{reason && <p>{reason}</p>}</div>;
  })}
+ {!currentSafePosition && !currentActionsDisabled && needsLiteracy &&
+   <p>{translateExplorationText('field.exploreLiteracy', {required: currentPolicyRecord.literacyRequired, current: literacy})}</p>}
  {currentSafePosition&&<p>{translateExplorationText('field.exploreSafe')}</p>}
  {currentResultMessage&&<p role="status">{currentResultMessage}</p>}
  </div></details>;

@@ -151,7 +151,7 @@ scoutRiskUnknown: Risk unknown
 scoutRiskHelp: Compares combat growth with eligible party members. This is not a win probability and does not account for current health, terrain, or tactics.
 guardCenterHelp: A guard center serves this city entrance. Without local citizenship, obtain a traveler permit here to enter. The permit desk opens when you reach the entrance.
 exploreHelp: "Exploration costs {cost} FP. Discoveries are collected automatically."
-exploreRequirements: "Exploration level 1 and Literacy 2 required. Range {range} · Success {chance}%"
+exploreRequirements: "Range {range} · Success {chance}%"
 exploreMineral: Search for minerals
 exploreTreasure: Search for treasure
 exploreSuccess: Discovery collected. Search this spot again after 24 hours.
@@ -159,7 +159,8 @@ exploreFailure: Nothing found. Search this spot again after 30 seconds.
 exploreReward: "Received: {reward}"
 exploreBusy: Finish your current action and return to the field to explore.
 exploreSafe: Move outside the safe zone before exploring.
-exploreSkill: Exploration level 1 and usable Literacy level 2 are required.
+exploreSkill: "{name} Lv. 1 required"
+exploreLiteracy: "Literacy Lv. {required} required · Current Lv. {current}"
 exploreRange: "Move within {range} tiles of the selected spot."
 exploreFp: "Recover to at least {cost} FP before exploring."
 
