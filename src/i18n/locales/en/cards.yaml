@@ -29,6 +29,8 @@ traceConfirm: "Use one {name} to learn the skill at level 1. No literacy require
 tab: "Skill cards"
 count: "Cards in storage · {count}"
 find: "Use cards bought at a bookshop or earned from quests here."
+learnedSummary: "{name} · Learned skills ({count})"
+usedHint: "Used cards leave storage. View learned skills under My Player → Skills."
 literacyMet: Literacy requirement met
 ready: Ready to learn
 missing: "Need {count} more Literacy"

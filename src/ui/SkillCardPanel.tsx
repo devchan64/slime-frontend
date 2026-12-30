@@ -1,3 +1,4 @@
+import { localizedSkill, ownedSkillDefinition } from "../client/skillText";
 import {ACCOUNT_CARDS_PATH, bookshopCardPaths} from '../client/account-inventory-paths.mjs';
 import {useEffect,useRef,useState} from 'preact/hooks';
 import type {Client} from '../client/api';
@@ -110,6 +111,13 @@ export function SkillCardPanel({gameSessionClient,currentFacilityIdentifier,acti
  useEffect(()=>{currentActiveReference.current=true;void loadCurrentCardInventory();return()=>{currentActiveReference.current=false;};},[]);
  useEffect(()=>{if(currentSelectedCard)cancelButton.current?.focus();},[currentSelectedCard]);
  const currentPlayerState=gameSessionClient.state;
+ const owner = currentPlayerState?.me;
+ const learnedSkills = !currentFacilityIdentifier && currentCardInventory && owner
+  ? Object.entries(owner.skills ?? {}).flatMap(([id, level]) => {
+     const definition = ownedSkillDefinition(id, owner.skillDefinitions);
+     return definition ? [{ id, level, name: localizedSkill(definition, currentCardLocale).name }] : [];
+    })
+  : [];
  const availableCoins = currentPlayerState?.me.coins ?? 0;
  const literacy = currentPlayerState?.me.skills?.literacy ?? 0;
  const currentCardActionBlocked=currentPlayerState?.me.mode!==FIELD_MODE||!!currentPlayerState.me.battleId||!!currentPlayerState.battle||!!currentPlayerState.reservation;
@@ -190,6 +198,14 @@ export function SkillCardPanel({gameSessionClient,currentFacilityIdentifier,acti
    <strong>{translateCardText('cards.empty')}</strong>
    <p>{translateCardText('cards.find')}</p>
   </div>}
+  {learnedSkills.length > 0 && <details class="storage-learned-skills">
+   <summary>{translateCardText('cards.learnedSummary', {
+    name: owner?.nickname || owner?.name || translateCardText('cards.recipient'),
+    count: learnedSkills.length,
+   })}</summary>
+   <p>{translateCardText('cards.usedHint')}</p>
+   <ul>{learnedSkills.map(skill => <li key={skill.id}>{skill.name}<strong>Lv. {skill.level}</strong></li>)}</ul>
+  </details>}
   {currentUncertainRequest&&<><p>{translateCardText('cards.uncertain')}</p><button disabled={currentRequestPending||!allowsCardMutationRequest()} onClick={()=>void executeCurrentCardRequest()}>{translateCardText('cards.retry')}</button></>}
   {currentRequestPending&&<p role="status">{translateCardText('cards.pending')}</p>}
   {currentCardNotice&&<p role="status">{noticeText(currentCardNotice,currentCardLocale,translateCardText)}</p>}

@@ -94,6 +94,19 @@ async function mountCardShopPanel(t, storedCards) {
   return {client, render, requests};
 }
 
+test('빈 보관함에서 현재 캐릭터의 0레벨 스킬도 확인하고 서점에는 표시하지 않는다', async t => {
+  for (const stored of [[], undefined]) {
+    const {client, render, requests} = await mountCardShopPanel(t, stored);
+    client.state.me.skills = {literacy: 0};
+    const view = JSON.stringify(render());
+    assert.equal(view.includes('cards.learnedSummary'), !!stored);
+    assert.equal(view.includes('문해'), !!stored);
+    client.state.me.skills = {};
+    assert.ok(!JSON.stringify(render()).includes('cards.learnedSummary'));
+    assert.deepEqual(requests, []);
+  }
+});
+
 test('서점 조회 뒤 자동 회복이 발생하면 첫 구매만 최신 버전을 사용하고 응답 유실 시 원 요청을 보존한다', async t => {
   const {client, render, requests} = await mountCardShopPanel(t);
   const buy = findPanelButton(render(), 'cards.buy');

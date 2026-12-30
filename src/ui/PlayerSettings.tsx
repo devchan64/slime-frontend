@@ -11,7 +11,7 @@ import {StoryCharacterSelection} from './StoryCharacterSelection';
 import {WorldSeriesStatus} from "./WorldSeriesStatus";
 import {PlayerCitizenships} from "./PlayerCitizenships";
 import { useTranslation } from "../i18n";
-import { localizedSkill } from "../client/skillText";
+import { localizedSkill, ownedSkillDefinition } from "../client/skillText";
 import { growthShortfall, readPlayerGrowthCost } from "./growthCost";
 import { useState } from "preact/hooks";
 import type { State } from "../client/types";
@@ -32,12 +32,6 @@ const ATTRIBUTES = [
   { id: "spirit", icon: "✧" },
 ] as const;
 
-const SKILL_DEFINITIONS = [
-  { id: "physical_activity", name: "신체활동", icon: "◇", description: "걷기·달리기·뛰기·주먹질·발차기 · 레벨 1부터 일반 공격 스킬 포함" },
-  { id: "literacy", name: "문해", icon: "▱", description: "읽고 쓰는 능숙함" },
-  { id: "speaking", name: "말하기", icon: "✧", description: "말로 표현하고 전달하는 능숙함" },
-] as const;
-
 type Props = {
   expanded?: boolean;
   initialPlayerCategory?: "attributes" | "skills";
@@ -52,8 +46,7 @@ export function PlayerSettings({ me, disabled, command, expanded = false, initia
   const [selectedHuntCategory,setSelectedHuntCategory]=useState<"history"|"substitute">(PLAYER_HUNT_TAB.history);
   const [category, setCategory] = useState<"attributes" | "skills" | "equipment" | "hunts">(initialPlayerCategory);
   const entries = category === ATTRIBUTE_GROWTH_CATEGORY ? ATTRIBUTES.map(entry => ({ ...entry, name: t(`player.${entry.id}Name`), description: t(`player.${entry.id}Description`) })) : Object.keys(me.skills).map(id => {
-    // 직전 v1 서버는 생성 시 지급 스킬의 메타데이터를 제공하지 않는다.
-    const definition = me.skillDefinitions?.[id] ?? SKILL_DEFINITIONS.find(skill => skill.id === id);
+    const definition = ownedSkillDefinition(id, me.skillDefinitions);
     if (!definition) throw new Error(`보유 스킬 정의가 없습니다: ${id}`);
     return localizedSkill(definition, locale);
   });

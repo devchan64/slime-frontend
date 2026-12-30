@@ -116,3 +116,14 @@ export function localizedSkill(definition: SkillDefinition, locale: "ko" | "en")
   }
   return { ...definition, ...pair[locale] };
 }
+
+const SKILL_DEFINITIONS = [
+  { id: "physical_activity", name: "신체활동", icon: "◇", description: "걷기·달리기·뛰기·주먹질·발차기 · 레벨 1부터 일반 공격 스킬 포함" },
+  { id: "literacy", name: "문해", icon: "▱", description: "읽고 쓰는 능숙함" },
+  { id: "speaking", name: "말하기", icon: "✧", description: "말로 표현하고 전달하는 능숙함" },
+] as const;
+
+/** 이전 v1 서버가 생성 시 지급한 스킬의 정의를 생략할 때만 기본 정의를 사용한다. */
+export function ownedSkillDefinition(id: string, definitions?: Record<string, SkillDefinition>): SkillDefinition | undefined {
+  return definitions?.[id] ?? SKILL_DEFINITIONS.find(skill => skill.id === id);
+}

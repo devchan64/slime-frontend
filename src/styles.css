@@ -1395,6 +1395,11 @@ header .message-notice-button:hover, header .message-notice-button.has-notices {
   text-wrap: balance;
 }
 .storage-empty p { margin-bottom: 0; }
+.storage-learned-skills summary { cursor: pointer; padding-block: .8rem; color: var(--brand); font-weight: 700; }
+.storage-learned-skills p { margin-top: 0; font-size: .9rem; }
+.storage-learned-skills ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: .4rem; padding: 0; }
+.storage-learned-skills li { display: flex; justify-content: space-between; gap: .5rem; padding: .6rem; background: #0002; border-radius: .5rem; }
+.storage-learned-skills strong { white-space: nowrap; color: var(--brand); }
 @container (max-width: 340px) {
   .account-storage-categories button.secondary { font-size: .85rem; }
 }
