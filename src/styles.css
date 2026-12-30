@@ -275,8 +275,15 @@ a.brand {
 .location-loading { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; background: #071821f2; padding: 24px; }
 .loading-card { width: min(680px, 100%); border: 1px solid #35515d; border-radius: var(--ui-radius-dialog); padding: clamp(20px, 4vw, 48px); background: #102731; box-shadow: 0 20px 80px #0006; }
 .loading-card { max-height: calc(100dvh - 48px); overflow-y: auto; }
-.loading-progress progress { width: 100%; }
-.loading-progress ul { padding-left: 20px; line-height: 1.6; }
+.loading-card:has(.loading-progress) > h2 { margin: 0; font-size: 1.15rem; }
+.loading-notice { padding: .75rem; border-left: 3px solid #efc477; background: #081d24; line-height: 1.55; word-break: keep-all; overflow-wrap: anywhere; }
+.loading-progress > p { margin: 1rem 0 .4rem; }
+.loading-progress progress { display: block; width: 100%; accent-color: #53dec4; }
+.loading-progress ul { margin: .75rem 0 0; padding: 0; list-style: none; }
+.loading-progress li { display: flex; justify-content: space-between; align-items: center; gap: .75rem; padding: .42rem 0; border-bottom: 1px solid #315059; }
+.loading-progress li strong { flex: none; font-size: .875rem; color: #ffd18a; }
+.loading-progress li[data-complete="true"] strong { color: #73e3cc; }
+.loading-card:has(.loading-progress) > button { width: 100%; margin-top: .85rem; }
 .loading-card ol { line-height: 2; padding-left: 24px; }
 
 .player-settings summary { cursor: pointer; font-weight: 700; }

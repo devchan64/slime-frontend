@@ -973,7 +973,8 @@ export function App() {
           token={client.communityAccessToken}/>}
       {loading && !battleReport && <div class="location-loading" role="dialog" aria-modal="true" aria-label={t('app.loadingRegion')}>
         <section class="loading-card" aria-live="polite">
-          <h2>{renderFailed ? t('app.loadingFailed') : t('app.loading')}</h2>
+          <h2>{renderFailed ? t('app.loadingFailed') : !connected ? t('common.connecting') : t('app.loading')}</h2>
+          {(renderFailed || !connected) && <p class="loading-notice">{renderError || status}</p>}
           <FieldInterruptionNotice interruption={state?.me.lastFieldInterruption} battleId={battle?.id} />
           {preparationError && <p role="alert">{preparationError}</p>}
           {state && connected && <ChatGate key={chatKey} client={client}
@@ -986,14 +987,20 @@ export function App() {
           <div class="loading-progress" role="status">
             <p>{t('app.loadingStepCount',{completed:currentCompletedSteps,total:currentLoadingSteps.length})}</p>
             <progress max={currentLoadingSteps.length} value={currentCompletedSteps} aria-label={t('app.loadingStepCount',{completed:currentCompletedSteps,total:currentLoadingSteps.length})}/>
-            <ul>{currentLoadingSteps.map(currentLoadingStep=><li key={currentLoadingStep.label}>{t(currentLoadingStep.label)} · {t(currentLoadingStep.complete?'app.loadingStepDone':'app.loadingStepWaiting')}</li>)}</ul>
+            <ul>{currentLoadingSteps.map(({label, complete}) => (
+              <li key={label} data-complete={complete}>
+                <span>{t(label)}</span>
+                <strong>{t(complete ? 'app.loadingStepDone' : 'app.loadingStepWaiting')}</strong>
+              </li>
+            ))}</ul>
             {state?.battle?.status===PREPARING_BATTLE_STATUS&&<p>{t('app.loadingParticipants',{ready:state.battle.ready?.length??0,total:state.battle.participants.length})}</p>}
           </div>
           {!connected && !requiresSessionLogin && !renderFailed && battle && <p>{t('network.battleRecovery')}</p>}
           {walking && !walking.stopping && !connected && !renderFailed && !requiresSessionLogin && <p>{t('field.resumeAfterConnection')}</p>}
           {walking && !renderFailed && !requiresSessionLogin && <button disabled={walking.stopping} onClick={cancelWalking}>
             {t(walking.stopping ? 'field.stopRequested' : 'field.stop')}</button>}
-          {renderFailed || !connected ? <><p>{renderError || status}</p>{renderFailed ? <button onClick={() => location.reload()}>{t('app.reconnect')}</button> : sessionRecoveryButton}</> : null}
+          {renderFailed ? <button onClick={() => location.reload()}>{t('app.reconnect')}</button>
+            : !connected && sessionRecoveryButton}
         </section>
       </div>}
       {connected && state?.me.name && <ParcelArrivalNotice key={`${state.me.id}:${state.generation}`}
