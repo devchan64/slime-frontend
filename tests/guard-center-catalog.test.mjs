@@ -50,3 +50,19 @@ test('실제 카탈로그의 등록 건물마다 이미지 URL을 한 번씩 준
     assert.equal(textures.get('guard-center-'+name),'data:image/png;base64,'+image.toString('base64'));
   }
 });
+
+test('채석장 돌온재 출구만 길 왼쪽 기단과 오른쪽 문을 사용한다', async () => {
+  const {guardApproach} = await bundle('src/game/terrain/guardApproach.ts');
+  const map = {id:'broken-quarry', columns:20, rows:32, terrainCodes:{e:'dry-soil-branches',I:'stone-road',K:'angular-quarry-scree'},
+    blocked:[], terrainRows:Array(29).fill('e'.repeat(20)).concat(['eeeeeeeeeeeeeeIIIKKK','eeeeeeeeeeeeeeIIIKKK','eeeeeeeeeeeeeeKIIIKK'])};
+  const gate={connectionId:'broken-quarry-to-stonewarm',position:{column:16,row:31}};
+  const display=guardApproach(map,gate);
+  assert.equal(display.flipX,true);
+  assert.deepEqual(display.placement.position,{column:12.5,row:30.5});
+  assert.deepEqual(gate.position,{column:16,row:31});
+  const normal=guardApproach(map,{...gate,connectionId:'other'});
+  assert.equal(normal.flipX,false);
+  assert.deepEqual(guardApproach({...map,id:'other'},gate),normal);
+  map.blocked.push({column:12,row:30});
+  assert.deepEqual(guardApproach(map,gate),normal);
+});

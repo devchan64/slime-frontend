@@ -42,7 +42,8 @@ import {resolveBattleTerrainResourceFrame} from '../../../packages/field-rendere
 import {collectMapTextureSources} from '../../../packages/field-renderer/town-renderer';
 import {isFieldRoadTerrain} from '@slime/engine/field/road-materials';
 import {resolveMapRenderOptions,updateFieldActorOcclusion,drawFieldSceneryObject,resolveFieldSceneryPlacement,resolveFieldSceneryDepth,resolveFieldSurfaceDepth} from '../../../packages/field-renderer/field-renderer.mjs';
-import {resolveGuardDisplayPlacement,projectGuardDisplayCenter} from '@slime/engine/field/guard-placement';
+import {guardApproach} from '../terrain/guardApproach';
+import {projectGuardDisplayCenter} from '@slime/engine/field/guard-placement';
 import {drawTownMaterialEdges} from '../../../packages/field-renderer/field-renderer.mjs';
 import {drawGardenTile,drawCourtyardBend} from '../terrain/cityDecorations';
 import {drawReefWash,coastalScenery,reefCenters,SALTFORD_BLEND_WIDTH,gardenHouseDisplay,gardenDecorationDisplay,drawCityDetails,waterSurface} from '../terrain/cityDetails';
@@ -1688,12 +1689,13 @@ export class MainScene extends Phaser.Scene {
     const guardBounds = new Map<string, Phaser.Geom.Rectangle>();
     for (const currentGuardRecord of currentGameState.map.guardCenters ?? []) {
       if (currentGameState.map.safeTown) continue;
-      const currentGuardPlacement = resolveGuardDisplayPlacement(currentGuardRecord.position,currentGameState.map);
+      const {placement: currentGuardPlacement, flipX} = guardApproach(currentGameState.map, currentGuardRecord);
       const center = projectGuardDisplayCenter(currentGuardPlacement, this.project);
       // 회전 후 화면에서 가장 앞에 있는 점유 칸까지 기단이 지면 위에 보이게 한다.
       const guardDepth = Math.max(...currentGuardPlacement.cells.map(cell => this.depth(cell)));
       const guard = drawGuardCenterSprite(this, currentGuardRecord.cityId, center)
         .setDepth(guardDepth + TERRAIN_DEPTH.overlay);
+      if (flipX) guard.setFlipX(true).setOrigin(1 - guard.originX, guard.originY);
       applyTerrainAmbientTint(guard, currentGameState.map);
       guardBounds.set(currentGuardRecord.connectionId, guard.getBounds());
     }
