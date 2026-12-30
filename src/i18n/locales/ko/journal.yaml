@@ -355,3 +355,6 @@ rootCarvingFinding: "뿌리 아래 돌에 새긴 홈이 흙에 일부 가려져 
 crossLastRoot: "마지막 뿌리 아래를 지나 바위 위로 올라선다"
 inspectRockFootholds: "암반 위 발판이 어디까지 이어지는지 살핀다"
 rockFootholdsFinding: "암반 위쪽의 짧은 구간만 끝까지 보입니다. 사람을 업고 건널 수 있는지는 아직 모릅니다."
+inspectCartTracks: "바리케이드 양쪽의 발자국을 비교한다"
+cartTracksFinding: "표지까지 곧게 이어진 발자국이 바리케이드 앞에서 꺾여 수레까지 이어집니다."
+checkCartRoute: "사냥조가 바리케이드를 길 밖으로 옮겼는지 확인한다"

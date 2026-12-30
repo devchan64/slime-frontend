@@ -33,10 +33,20 @@ export const ROCK_PATH_INSPECTION = {
   scene:'CS-GARAM-SC0309', step:'rock', target:'rock',
   prompt:'journal.inspectRockFootholds', message:'journal.rockFootholdsFinding',
 } as const;
+export const CART_TRACKS = {
+  scene:'CS-GARAM-SC0311', step:'marks', target:'marks',
+  prompt:'journal.inspectCartTracks', message:'journal.cartTracksFinding',
+  resumeStory:true,
+} as const;
+export const CLEAR_CART_ROUTE = {
+  scene:CART_TRACKS.scene, step:'move', message:'journal.checkCartRoute',
+} as const;
+const FIELD_INSPECTIONS = [ROCK_PATH_INSPECTION, CART_TRACKS] as const;
 export const ROOT_CORRIDOR_SCENE = 'CS-GARAM-SC0308';
 export const SLOPE_SCENE = 'CS-GARAM-SC0307';
 // 필드 목표와 이야기 버튼은 도착한 뒤 같은 행동을 안내한다.
 export const GARAM_ARRIVAL_ACTIONS = [
+  CLEAR_CART_ROUTE,
   {scene:ROOT_CORRIDOR_SCENE, step:'road', message:'journal.crossLastRoot'},
   {scene:SLOPE_SCENE, step:'side', message:'journal.checkBeastSlope'},
   {scene:SLOPE_SCENE, step:'stop', message:'journal.agreeReturnPoint'},
@@ -52,8 +62,10 @@ export const FOREST_LOOKOUT = {
 
 // 선택지 자체는 공개하지 않고, 원장에 목표가 없을 때만 현재 위치에 맞는 안내를 사용한다.
 export function garamObjective(step:GaramStep, away:boolean, t:(key:string)=>string) {
-  if (step.sceneId === ROCK_PATH_INSPECTION.scene && step.stepId === ROCK_PATH_INSPECTION.step) {
-    return t(ROCK_PATH_INSPECTION.prompt);
+  const inspection = FIELD_INSPECTIONS.find(entry=>entry.scene === step.sceneId && entry.step === step.stepId);
+  if (inspection) return t(inspection.prompt);
+  if (step.sceneId === CLEAR_CART_ROUTE.scene && step.stepId === CLEAR_CART_ROUTE.step) {
+    return t(CLEAR_CART_ROUTE.message);
   }
   // 관측 바위에 도착한 뒤에는 필드 경로를 다시 선택하지 않는다.
   if (step.sceneId === FOREST_LOOKOUT.scene && step.stepId === FOREST_LOOKOUT.step) {

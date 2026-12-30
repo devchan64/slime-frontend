@@ -771,7 +771,7 @@ test('공개 가람편의 현재 화면은 대사, 인물, 장면 삽화와 선�
   for(const extra of [{label:'고정점을 분리한다',readingTurns},{label:'장치 확인'}]){
     assert.match(JSON.stringify(render({...interaction,...extra}).props.children),/고정점을 분리한다/);
   }
-  for(const [sceneId,key] of [['CS-GARAM-SC0298','journal.inspectExitRoute'],['CS-GARAM-SC0307','journal.agreeReturnPoint']]){
+  for(const [sceneId,key] of [['CS-GARAM-SC0298','journal.inspectExitRoute'],['CS-GARAM-SC0307','journal.agreeReturnPoint'],['CS-GARAM-SC0311','journal.checkCartRoute']]){
     const closing=render({...interaction,sceneId,op:'complete'});
     assert.equal(findStoryNode(closing,node=>node.type==='dd').props.children,key);
   }
@@ -1208,6 +1208,7 @@ test('두 조사 결과를 원장 순서로 비교한 뒤 서버가 허용한 �
     ['CS-GARAM-SC0306','eastFirst','journal.trunkOffsetFinding'],
     ['CS-GARAM-SC0306','eastLast','journal.trunkOffsetFinding'],
     ['CS-GARAM-SC0306','map','journal.kiranRockFinding'],
+    ['CS-GARAM-SC0311','marks','journal.cartTracksFinding'],
     ['CS-GARAM-SC0309','rock','journal.rockFootholdsFinding'],
     ['CS-GARAM-SC0308','ground','journal.rootGroundFinding'],
     ['CS-GARAM-SC0308','compare','journal.rootCarvingFinding'],
@@ -1218,7 +1219,8 @@ test('두 조사 결과를 원장 순서로 비교한 뒤 서버가 허용한 �
     const inspection={...comparison,sceneId,stepId,targets:[{id:stepId,label:'조사'}],objective:'조사'};
     for (const [result,expected] of [['조사 · 확인 완료',message],['조사 원문','조사 원문']]) {
       const page=renderInspectionPage({...inspection,findings:{[stepId]:result}});
-      if (sceneId==='CS-GARAM-SC0308') {
+      if (expected===message && sceneId==='CS-GARAM-SC0311') assert.equal(goalLine(page),null);
+      if (sceneId==='CS-GARAM-SC0308' || sceneId==='CS-GARAM-SC0311') {
         assert.ok(findActionButton(page,expected===message?'journal.garamResumeHere':'확인 완료'));
       }
       assert.equal(findStoryNode(page,node=>node.type==='li').props.children,expected);
@@ -1341,6 +1343,7 @@ test('경로 도착 후 이동 목표는 본문에 남고 확인 버튼은 기�
     ['CS-GARAM-SC0306','leftLast','journal.locateLeftRock'],
     ['CS-GARAM-SC0306','rightFirst','journal.locateRightRock'],
     ['CS-GARAM-SC0306','rightLast','journal.locateRightRock'],
+    ['CS-GARAM-SC0311','move','journal.checkCartRoute'],
     ['CS-GARAM-SC0308','road','journal.crossLastRoot'],
     ['CS-GARAM-SC0307','side','journal.checkBeastSlope'],
     ['CS-GARAM-SC0307','stop','journal.agreeReturnPoint'],
