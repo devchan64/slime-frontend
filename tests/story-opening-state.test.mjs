@@ -1137,8 +1137,13 @@ test('두 조사 결과를 원장 순서로 비교한 뒤 서버가 허용한 �
     const page=renderInspectionPage({sceneId:'CS-GARAM-SC0326',stepId,targets:[{id:stepId,label:'조사'}]});
     assert.ok(findActionButton(page,prompt));
   }
-  const trialRoute=renderInspectionPage({sceneId:'CS-GARAM-SC0328',stepId:'match',targets:[{id:'match',label:'조사'}]});
-  assert.ok(findActionButton(trialRoute,'journal.matchTrialRoute'));
+  for(const [sceneId,stepId,prompt] of [
+    ['CS-GARAM-SC0328','match','journal.matchTrialRoute'],
+    ['CS-GARAM-SC0329','compare','journal.compareTwoVoices'],
+  ]){
+    const page=renderInspectionPage({sceneId,stepId,targets:[{id:stepId,label:'조사'}]});
+    assert.ok(findActionButton(page,prompt));
+  }
   const footholds = renderInspectionPage({sceneId:'CS-GARAM-SC0309',stepId:'rock',
     objective:'암반 조사',targets:[{id:'rock',label:'암반 조사'}]});
   assert.ok(findActionButton(footholds,'journal.inspectRockFootholds'));
@@ -1227,6 +1232,7 @@ test('두 조사 결과를 원장 순서로 비교한 뒤 서버가 허용한 �
     ['CS-GARAM-SC0326','compare','journal.approachRecordFinding',true],
     ['CS-GARAM-SC0326','door','journal.doorRouteFinding',true],
     ['CS-GARAM-SC0328','match','journal.trialRouteFinding',true],
+    ['CS-GARAM-SC0329','compare','journal.twoVoicesFinding',true],
     ['CS-GARAM-SC0324','test','journal.stretcherTurn',true],
     ['CS-GARAM-SC0319','compare','journal.deviceDirectionFinding',true],
     ['CS-GARAM-SC0314','base','journal.lookoutReferenceRock'],

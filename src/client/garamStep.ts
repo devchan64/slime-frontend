@@ -58,6 +58,8 @@ export const DOOR_ROUTE_INSPECTION = {scene:APPROACH_MAP_SCENE, step:'door', tar
 export const FIELD_INSPECTIONS = [
   ROCK_PATH_INSPECTION,
   CART_TRACKS,
+  {scene:'CS-GARAM-SC0329', step:'compare', target:'compare',
+    prompt:'journal.compareTwoVoices', message:'journal.twoVoicesFinding', resumeStory:true},
   {scene:APPROACH_MAP_SCENE, step:'compare', target:'compare',
     prompt:'journal.compareApproachRecords', message:'journal.approachRecordFinding', resumeStory:true},
   DOOR_ROUTE_INSPECTION,

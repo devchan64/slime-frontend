@@ -377,6 +377,8 @@ whiteStoneCrossing: "Step only on the white stone when crossing. Wait on this ro
 platformShavings: "Shavings from the platform are still caught in the groove."
 coveredDevice: "As leaves swept past the platform, someone threw a cloth over the device. The metal stayed out of sight after the leaves passed."
 confirmLastArrival: "Ask the second lookout if the last person has arrived."
+compareTwoVoices: "Compare what each person heard and when."
+twoVoicesFinding: "One person heard their name being called. The other heard different words. Check whether they remember the same moment."
 matchTrialRoute: "Compare your route notes with the test site entrance."
 trialRouteFinding: "You traced the way back from the cell door to the rock where the evacuation team is waiting."
 escortToRock: "Open the cell door and guide the captive to the evacuation team at the rock."
