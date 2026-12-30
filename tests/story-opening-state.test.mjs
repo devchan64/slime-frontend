@@ -1180,6 +1180,9 @@ test('두 조사 결과를 원장 순서로 비교한 뒤 서버가 허용한 �
     ['CS-GARAM-SC0278','path','journal.cartReturnFinding'],
     ['CS-GARAM-SC0278','match','journal.shelterRouteFinding'],
     ['CS-GARAM-SC0279','sign','journal.hoistSupportFinding'],
+    ['CS-GARAM-SC0281','wear','journal.metalEdgeFinding'],
+    ['CS-GARAM-SC0281','watch','journal.guardRouteFinding'],
+    ['CS-GARAM-SC0281','match','journal.fittingSiteFinding'],
   ]) {
     const inspection={...comparison,sceneId,stepId,targets:[{id:stepId,label:'조사'}],objective:'조사'};
     for (const [result,expected] of [['조사 · 확인 완료',message],['조사 원문','조사 원문']]) {
