@@ -394,6 +394,7 @@ supplySignalFinding: "Only one supply line behind Sabel flashed twice in quick s
 cellReply: "When Mire called out a name, someone behind this door answered too."
 listedCells: "Everyone on the list answered. Mire marked those who need help walking."
 unlistedCaptive: "One person was found in an unlisted room. They can stand but need help walking."
+attendanceConsentFinding: "The signatures confirm attendance today. Each worker still needs to be asked whether they want to return tomorrow."
 loadingSiteArrival: "Approach the workers at the first loading site"
 loadingSiteFinding: "Only the workers unloading cargo remain. The guards are gone, and monsters are keeping the owners from collecting their goods."
 cargoToolsFinding: "Tools used every day to hand over goods are mixed in with the ritual components."
