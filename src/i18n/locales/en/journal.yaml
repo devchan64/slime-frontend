@@ -435,6 +435,8 @@ frameDropoffFinding: "The narrow stretch is only passable on foot. The spot to s
 highObservationRecord: "The central reaction’s location is recorded. The outer device’s purpose is unclear from here."
 partyDescendsAlone: "Descend to the lower passage with the strike team only."
 handoffFrameClearance: "Supplies stacked beside the door leave little room for the receiver when the frame turns."
+checkCallBoundary: "Check where the sound cuts out"
+callBackForHelp: "Call out to the person asking for help"
 workRosterFinding: "Jeff will check again this evening. The work roster lists only the tasks each person agreed to take on."
 sharedStairFinding: "Workers carrying goods up and those returning after delivery share the same stairs. Both edges of the third step are worn down."
 attendanceConsentFinding: "The signatures confirm attendance today. Each worker still needs to be asked whether they want to return tomorrow."
