@@ -100,6 +100,9 @@ export const DEPART_FOR_FORK = {
 export const CONFIRM_HIGH_ROAD_ARRIVAL = {
   scene:'CS-GARAM-SC0396', step:'high', message:'journal.confirmHighRoadArrival',
 } as const;
+export const CONFIRM_CENTER_ARRIVAL = {
+  scene:'CS-GARAM-SC0401', step:'center', message:'journal.confirmCenterArrival',
+} as const;
 export const CONFIRM_PARTY_RALLY = {
   scene:'CS-GARAM-SC0394', step:'move', message:'journal.confirmPartyRally',
 } as const;
@@ -131,6 +134,7 @@ export const GARAM_ARRIVAL_ACTIONS = [
   {scene:'CS-GARAM-SC0378', step:'road', message:'journal.prepareRockAscent'},
   DEPART_FOR_FORK,
   CONFIRM_HIGH_ROAD_ARRIVAL,
+  CONFIRM_CENTER_ARRIVAL,
   CONFIRM_PARTY_RALLY,
   PARTY_DESCENT,
   {scene:'CS-GARAM-SC0381', step:'quietFirst', message:'journal.checkCallBoundary'},

@@ -788,6 +788,7 @@ test('공개 가람편의 현재 화면은 대사, 인물, 장면 삽화와 선�
     ['CS-GARAM-SC0375','journal.surveyExpeditionValley'],
     ['CS-GARAM-SC0395','journal.departForFork'],
     ['CS-GARAM-SC0396','journal.confirmHighRoadArrival'],
+    ['CS-GARAM-SC0401','journal.confirmCenterArrival'],
     ['CS-GARAM-SC0394','journal.confirmPartyRally'],
     ['CS-GARAM-SC0379','journal.partyDescendsAlone'],
   ]){
@@ -1569,6 +1570,7 @@ test('경로 도착 후 이동 목표는 본문에 남고 확인 버튼은 기�
     ['CS-GARAM-SC0378','road','journal.prepareRockAscent'],
     ['CS-GARAM-SC0395','go','journal.departForFork'],
     ['CS-GARAM-SC0396','high','journal.confirmHighRoadArrival'],
+    ['CS-GARAM-SC0401','center','journal.confirmCenterArrival'],
     ['CS-GARAM-SC0394','move','journal.confirmPartyRally'],
     ['CS-GARAM-SC0379','down','journal.partyDescendsAlone'],
     ['CS-GARAM-SC0381','quietFirst','journal.checkCallBoundary'],
