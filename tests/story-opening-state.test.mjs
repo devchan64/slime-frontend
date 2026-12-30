@@ -1331,6 +1331,17 @@ test('두 조사 결과를 원장 순서로 비교한 뒤 서버가 허용한 �
   assert.match(JSON.stringify(bothStairs),/journal.blockedLowerSteps/);
   assert.match(JSON.stringify(bothStairs),/별도 관찰문/);
   assert.doesNotMatch(JSON.stringify(bothStairs),/journal.upperLanding/);
+  const cargo={sceneId:'CS-GARAM-SC0347',stepId:'lock',finishLabel:'확인 완료',
+    targets:[{id:'lock',label:'공동 잠금'},{id:'check',label:'개별 확인'},{id:'exit',label:'비상 통과 자리'}]};
+  const exitFirst=renderInspectionPage({...cargo,findings:{exit:'비상 통과 자리 · 확인 완료'}});
+  assert.match(JSON.stringify(exitFirst),/journal.emergencyCargoLane/);
+  assert.doesNotMatch(JSON.stringify(exitFirst),/journal.sharedCargoLock|journal.ownerCargoCheck/);
+  const allCargo=renderInspectionPage({...cargo,action:'FINISH_INSPECTION',
+    findings:{exit:'비상 통과 자리',lock:'공동 잠금',check:'개별 확인'}});
+  assert.match(JSON.stringify(allCargo),/journal.sharedCargoLock.*journal.ownerCargoCheck.*journal.emergencyCargoLane/);
+  const authoredCargo=renderInspectionPage({...cargo,findings:{check:'짐표와 대조했습니다.'}});
+  assert.match(JSON.stringify(authoredCargo),/짐표와 대조했습니다/);
+  assert.doesNotMatch(JSON.stringify(authoredCargo),/journal.ownerCargoCheck/);
   const gates={sceneId:'CS-GARAM-SC0320',stepId:'highGate',finishLabel:'확인 완료',
     targets:[{id:'highGate',label:'높은 입구'},{id:'lowGate',label:'낮은 입구'}]};
   const lowFirst=renderInspectionPage({...gates,findings:{lowGate:'낮은 입구 · 확인 완료'}});
