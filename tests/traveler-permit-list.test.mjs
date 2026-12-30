@@ -72,3 +72,15 @@ test('증서의 서버 판정과 원본 순서를 보존하고 유효한 증서�
     'citizenship-status is-valid','citizenship-status is-valid','citizenship-status is-pending','citizenship-status is-expired',
   ]);
 });
+
+test('효력 시작 전에는 발급 시각을 유효 시작으로 먼저 표시하고 만료 시각도 유지한다',()=>{
+  const record={instanceId:'pass',cityName:'시험 도시',issuedAt:100,expiresAt:604900,nameTranslations:{ko:'증명서'}};
+  for(const status of ['PENDING','VALID','EXPIRED']){
+    const nodes=collectPermitTreeNodes(TravelerPermitList({currentPermitSummary:{records:[{...record,status}]},currentNickname:'검수자'}));
+    const summary=collectPermitTreeNodes(nodes.find(node=>node?.type==='summary'));
+    const dates=summary.filter(node=>node?.type==='time').map(node=>node.props.dateTime);
+    assert.equal(summary.includes('citizenship.starts'),status==='PENDING');
+    assert.ok(summary.includes('citizenship.expires'));
+    assert.deepEqual(dates,(status==='PENDING'?[100,604900]:[604900]).map(seconds=>new Date(seconds*1000).toISOString()));
+  }
+});

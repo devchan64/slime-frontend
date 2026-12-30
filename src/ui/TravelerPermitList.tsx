@@ -3,9 +3,9 @@ import {useTranslation} from '../i18n';
 import type {TravelerPermitSummary} from '../client/travelerPermits';
 
 const PERMIT_STATUS_DISPLAY = {
-  VALID: {label:'citizenship.valid', order:0, usable:true},
-  PENDING: {label:'citizenship.pending', order:1, usable:false},
-  EXPIRED: {label:'citizenship.expired', order:2, usable:false},
+  VALID: {label:'citizenship.valid', order:0, usable:true, showStart:false},
+  PENDING: {label:'citizenship.pending', order:1, usable:false, showStart:true},
+  EXPIRED: {label:'citizenship.expired', order:2, usable:false, showStart:false},
 } as const;
 
 export function TravelerPermitList({currentPermitSummary, currentNickname}: {currentPermitSummary?: TravelerPermitSummary; currentNickname: string}) {
@@ -32,6 +32,10 @@ export function TravelerPermitList({currentPermitSummary, currentNickname}: {cur
             <span class={`citizenship-status is-${currentPermitRecord.status.toLowerCase()}`}>
               {translatePermitText(PERMIT_STATUS_DISPLAY[currentPermitRecord.status].label)}
             </span>
+            {PERMIT_STATUS_DISPLAY[currentPermitRecord.status].showStart &&
+              <time dateTime={new Date(currentPermitRecord.issuedAt * 1000).toISOString()}>
+                {translatePermitText('citizenship.starts')}: {formatPermitTimestamp(currentPermitRecord.issuedAt)}
+              </time>}
             <time dateTime={new Date(currentPermitRecord.expiresAt * 1000).toISOString()}>
               {translatePermitText('citizenship.expires')}: {formatPermitTimestamp(currentPermitRecord.expiresAt)}
             </time>
