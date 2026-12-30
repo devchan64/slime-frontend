@@ -1412,7 +1412,7 @@ export function App() {
               </div>
               <div class="field-travel-actions">
                 <button class="secondary" aria-haspopup="dialog" onClick={() => setDrawer(WORLD_DRAWER_ID.nearby)}><FieldDockIcon name="nearby"/>{state.reservation ? t('common.encounter') : t('common.nearby')}</button>
-                <button class="secondary" aria-haspopup="dialog" onClick={() => {setFocusStoryExit(false); setSelectedWorldDestination(activeStoryDestination?.mapId);setJournalDestinationOpen(false);setDrawer(WORLD_DRAWER_ID.worldMap);}}><FieldDockIcon name="map"/>{t('app.worldMap')}</button>
+                <button class="secondary" aria-haspopup="dialog" onClick={() => {setFocusStoryExit(false); setSelectedWorldDestination(state.me.worldDestination?.mapId ?? activeStoryDestination?.mapId);setJournalDestinationOpen(false);setDrawer(WORLD_DRAWER_ID.worldMap);}}><FieldDockIcon name="map"/>{t('app.worldMap')}</button>
                 {!showDefeatGuide && <FieldRestControls currentPlayerState={state.me}
                   actionsAreDisabled={disabled || !!walking} submitRestCommand={commandPathValue => command(commandPathValue)} />}
               </div>
@@ -1565,6 +1565,8 @@ export function App() {
               currentGameState={state} actionsAreDisabled={disabled || !!walking} onChannelTransferChange={setTransferPending} />}
             {drawer === WORLD_DRAWER_ID.worldMap && journalDestinationOpen && <button class="secondary" onClick={()=>{setDrawer(WORLD_DRAWER_ID.journal);setJournalDestinationOpen(false);}}>{t('journal.returnToJournal')}</button>}
             {drawer === WORLD_DRAWER_ID.worldMap && <WorldMapPanel key={`${state.me.id}:${state.generation}`} gameSessionClient={client} currentMapIdentifier={state.map.id} initialSelectedMapIdentifier={selectedWorldDestination} focusInitialExit={focusStoryExit}
+              destination={state.me.worldDestination} destinationDisabled={disabled || !!walking || !!state.me.battleId}
+              onDestinationChange={(mapId,expectedRevision)=>command(GAME_API_PATH.worldDestination,{mapId,expectedRevision})}
               fieldConnections={state.map.connections} onSelectExit={(exit, routeIds) => {
                 if (routeIds.at(-1) === activeStoryDestination?.mapId) setStoryRouteIds(routeIds);
                 previewFieldExit(exit);

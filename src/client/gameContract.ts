@@ -16,6 +16,7 @@ export const GAME_API_PATH = {
   communityAttack: '/v1/community/attack',
   communityExplorations: '/v1/community/explorations',
   battleCommands: '/v1/game/battle/commands',
+  worldDestination: '/v1/maps/destination',
   transitions: '/v1/maps/transitions',
   cancelEncounter: '/v1/game/encounters/cancel',
   reserveEncounter: '/v1/game/encounters/reserve',

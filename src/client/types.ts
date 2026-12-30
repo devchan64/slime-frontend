@@ -220,6 +220,7 @@ export type State = {
     cpSeasonal: number;
     achievementSeasonId?: string;
     openWorldOnly?: boolean;
+    worldDestination?: {mapId:string|null; revision:number};
     playMode?: 'SEASON' | 'WORLD_STORY';
     worldSeries?: {
       progress?: {number:number;storyId:string;completed:number;total:number;percent:number;endingReached:boolean} | null;
