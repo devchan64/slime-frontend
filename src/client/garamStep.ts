@@ -60,7 +60,11 @@ export const FIELD_INSPECTIONS = [
 export const ROOT_CORRIDOR_SCENE = 'CS-GARAM-SC0308';
 export const SLOPE_SCENE = 'CS-GARAM-SC0307';
 // 필드 목표와 이야기 버튼은 도착한 뒤 같은 행동을 안내한다.
+export const TEST_SITE_APPROACH = {
+  scene:'CS-GARAM-SC0327', step:'go', message:'journal.keepPartyInSight',
+} as const;
 export const GARAM_ARRIVAL_ACTIONS = [
+  TEST_SITE_APPROACH,
   ...ROUTE_ACTIONS,
   {scene:ROOT_CORRIDOR_SCENE, step:'road', message:'journal.crossLastRoot'},
   {scene:SLOPE_SCENE, step:'side', message:'journal.checkBeastSlope'},

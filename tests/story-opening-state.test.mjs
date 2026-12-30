@@ -773,7 +773,7 @@ test('공개 가람편의 현재 화면은 대사, 인물, 장면 삽화와 선�
   for(const extra of [{label:'고정점을 분리한다',readingTurns},{label:'장치 확인'}]){
     assert.match(JSON.stringify(render({...interaction,...extra}).props.children),/고정점을 분리한다/);
   }
-  for(const [sceneId,key] of [['CS-GARAM-SC0298','journal.inspectExitRoute'],['CS-GARAM-SC0307','journal.agreeReturnPoint'],['CS-GARAM-SC0311','journal.checkCartRoute'],['CS-GARAM-SC0326','journal.checkDoorRoute']]){
+  for(const [sceneId,key] of [['CS-GARAM-SC0298','journal.inspectExitRoute'],['CS-GARAM-SC0307','journal.agreeReturnPoint'],['CS-GARAM-SC0311','journal.checkCartRoute'],['CS-GARAM-SC0326','journal.checkDoorRoute'],['CS-GARAM-SC0327','journal.keepPartyInSight']]){
     const closing=render({...interaction,sceneId,op:'complete'});
     assert.equal(findStoryNode(closing,node=>node.type==='dd').props.children,key);
   }
@@ -1403,6 +1403,7 @@ test('경로 도착 후 이동 목표는 본문에 남고 확인 버튼은 기�
     ['CS-GARAM-SC0306','rightFirst','journal.locateRightRock'],
     ['CS-GARAM-SC0306','rightLast','journal.locateRightRock'],
     ['CS-GARAM-SC0311','move','journal.checkCartRoute'],
+    ['CS-GARAM-SC0327','go','journal.keepPartyInSight'],
     ['CS-GARAM-SC0323','visitDesk','journal.confirmLastArrival'],
     ['CS-GARAM-SC0312','receive','journal.receiveWitnessTimes'],
     ['CS-GARAM-SC0308','road','journal.crossLastRoot'],
