@@ -1086,13 +1086,20 @@ test('두 조사 결과를 원장 순서로 비교한 뒤 서버가 허용한 �
 test('경로 도착 후 이동 목표는 본문에 남고 확인 버튼은 기존 행동을 전송한다',()=>{
   const region={position:{mapId:'meadow',column:1,row:1}};
   const label='관측 지점까지 이동한다';
-  const screen=(column,action)=>{
+  const screen=(column,action,sceneId='sample',stepId='route')=>{
     const panel=renderOpeningPanel({position:{column,row:1},storyPrologue:{
-      sceneId:'sample',stepId:'route',requestId:'test-route',status:'WAIT_EVENT',
+      sceneId,stepId,requestId:'test-route',status:'WAIT_EVENT',
       op:'interact',action,region,objective:label,label}});
     const node=findStoryNode(panel,n=>n.props?.step?.requestId==='test-route');
     return findStoryNode(node.type(node.props),n=>n.type===StoryScreenPlayer).props;
   };
+  for(const [scene,step] of [['CS-GARAM-SC0177','return'],['CS-GARAM-SC0168','post']]){
+    const result=screen(1,step,scene,step);
+    assert.equal(result.primaryStoryAction.label,'journal.confirmRouteArrival');
+    assert.equal(result.primaryStoryAction.id,step);
+    assert.equal(screen(2,step,scene,step).primaryStoryAction.label,'journal.storyShowArrival');
+    assert.equal(screen(1,step,'sample',step).primaryStoryAction.label,label);
+  }
   const walked=screen(1,'walk');
   assert.equal(walked.primaryStoryAction.label,'journal.confirmRouteArrival');
   assert.equal(walked.primaryStoryAction.id,'walk');
