@@ -159,3 +159,17 @@ test('시장 명패는 확대율에 관계없이 카메라 버튼 위에 남고 
   assert.equal(placeBuildingLabel({...entrance,y:entrance.y+40},label,undefined,view,1),null);
   assert.equal(placeBuildingLabel({...entrance,x:5},label,undefined,view,1).x,25);
 });
+
+test('안개 호수 (29,14)에서 출구 명패가 선택한 돌껍질게의 이름과 몸통을 피한다',()=>{
+  const gate={x:200,y:240};
+  const view={left:0,top:0,right:400,bottom:400};
+  const sign={width:92,height:24};
+  const name={x:200,halfWidth:60,top:92,bottom:120};
+  const crab={x:200,halfWidth:32,top:120,bottom:160};
+  for(const zoom of [0.8,1,1.5,2]){
+    const p=placeExitLabel(gate,undefined,sign,view,zoom,[name,crab]);
+    const x=gate.x+p.x,y=gate.y+p.y;
+    for(const box of [name,crab]) assert.ok(Math.abs(box.x-x)>=box.halfWidth+sign.width*p.scale/2 ||
+      y+sign.height*p.scale/2<=box.top || y-sign.height*p.scale/2>=box.bottom);
+  }
+});

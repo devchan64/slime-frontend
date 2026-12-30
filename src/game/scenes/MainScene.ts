@@ -142,6 +142,7 @@ const BLOCKED_MARK_POSITIONS = [
   [0,0,1], [-0.30,0,0.57], [0.30,0,0.57], [0,-0.27,0.65], [0,0.27,0.65],
 ] as const;
 const BLOCKED_OVERLAY = { fill: 0x662b24, alpha: 0.24, line: 0xffd3a0, lineAlpha: 0.95, lineWidth: 1.5, outline: 0x35251e, outlineAlpha: 0.9, outlineWidth: 3.5, markScale: 0.15 };
+const SELECTED_MONSTER_BODY = 'selectedMonsterBody';
 const MOVE_OVERLAY = {
   fill: 0x328a96, alpha: 0.14, pathFill: 0x9ad6ca, pathAlpha: 0.40,
   arrivalInset: 0.72, arrivalWidth: 0.9,
@@ -830,6 +831,11 @@ export class MainScene extends Phaser.Scene {
       for (const {key, object:label} of labels) {
         const fieldLabel = !this.state?.battle;
         const centerPlate = label.getData(MONSTER_NAME_PLATE);
+        // 화면 가장자리에서 이름표가 보정되기 전의 머리 위치로 몸통을 보호한다.
+        if (fieldLabel && centerPlate) {
+          const body = label.getData(SELECTED_MONSTER_BODY) as {height:number; halfWidth:number} | undefined;
+          if (body) fieldBodies.push({x:label.x, halfWidth:body.halfWidth, top:label.y, bottom:label.y + body.height});
+        }
         const bounds = {x:label.x,y:label.y,width:label.displayWidth,height:label.displayHeight};
         const badge = placed.find(entry => entry.key === key);
         if (badge) bounds.y = badge.y - PLAQUE_HEIGHT * pixel;
@@ -2411,6 +2417,7 @@ export class MainScene extends Phaser.Scene {
         .setDepth(this.annotationDepth() + ACTOR_DEPTH.labelOffset);
     } else if (label && appearance && rank === undefined && !currentFieldCombatIndicator && this.selected?.column === pos.column && this.selected.row === pos.row) {
       drawMonsterName(this, label, color === COLORS.enemy)
+        .setData(SELECTED_MONSTER_BODY, {height, halfWidth: image.displayWidth / 2})
         .setPosition(p.x, p.y - height)
         .setDepth(this.annotationDepth() + ACTOR_DEPTH.selectedNameOffset);
     }
