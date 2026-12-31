@@ -36,6 +36,17 @@ test('원거리 몬스터 인접 위치에 도착한 후 한 번만 조우 요�
  assert.deepEqual(state.me.position,{column:3,row:1});
  assert.deepEqual(events.map(e=>e[0]),['move','move','move','reserve']);
 });
+test('추적 대상이 가까워지면 총거리를 줄이고 이전 경로의 남은 칸은 걷지 않는다',async()=>{
+ const {state,events,controls}=setup();
+ const totals=[];
+ controls.progress=(completed,total)=>totals.push([completed,total]);
+ controls.pause=async()=>{state.monsters[0].position={column:3,row:1};};
+ await approachMonster('slime',controls);
+ assert.deepEqual(totals[0],[0,3]);
+ assert.deepEqual(totals.at(-1),[2,2]);
+ assert.deepEqual(events.map(event=>event[0]),['move','move','reserve']);
+ assert.deepEqual(events.at(-1),['reserve','slime']);
+});
 test('이동 중인 대상은 최신 위치로 접근 경로 갱신',async()=>{
  const {state,events,controls}=setup();controls.pause=async()=>{state.monsters[0].position={column:4,row:2};};
  await approachMonster('slime',controls);
