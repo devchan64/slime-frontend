@@ -1,3 +1,4 @@
+import {StoryCharacterPortrait} from './StoryCharacterPortrait';
 import type {ComponentChildren} from 'preact';
 import {useState} from 'preact/hooks';
 import type {Client} from '../client/api';
@@ -14,23 +15,6 @@ const CREATION_COPY = {
   [SAENYEOK_SEASON]: ['app.saenyeok', 'app.saenyeokStart'],
   [FEINN_SEASON]: ['app.feinn', 'app.feinnStart'],
 } as const;
-
-// 2160×1080 원화의 얼굴 중심을 기준으로 180px 정사각형만 노출한다.
-const PORTRAITS = {
-  'player.garamStory': [570, 326],
-  'app.trace': [230, 337],
-  'app.saenyeok': [1242, 292],
-  'app.meari': [905, 328],
-  'app.feinn': [1920, 263],
-  'app.signa': [1580, 310],
-} as const;
-
-function StoryPortrait({story}: {story: keyof typeof PORTRAITS}) {
-  const [x, y] = PORTRAITS[story];
-  return <span aria-hidden="true" class="story-face" style={{
-    backgroundPosition: ((x - 90) / 1980 * 100) + '% ' + ((y - 90) / 900 * 100) + '%',
-  }} />;
-}
 
 type Props = {
   serverNow: number;
@@ -112,7 +96,7 @@ export function StartMenu({client, serverNow, me, disabled, settings, children, 
     <section class="card">
       <h1>{t('app.startWorld')}</h1>
       {me.worldSeries?.serviceStatus===WORLD_SERVICE_STATUS.preparing && <p>{t('player.seriesPreparing')}</p>}
-      {me.worldSeries?.qualified && !me.openWorldOnly && <p>{t('player.seriesQualified')}</p>}
+      {me.worldSeries?.qualified && !me.openWorldOnly && me.worldSeries.serviceStatus===WORLD_SERVICE_STATUS.preparing && <p>{t('player.seriesQualified')}</p>}
       <StoryCharacterSelection serverNow={serverNow} client={client} disabled={disabled} onWorld={()=>setPage(PAGE.player)}/>
       <button class="secondary" onClick={()=>setPage(PAGE.home)}>{t('app.back')}</button>
     </section>
@@ -135,7 +119,7 @@ export function StartMenu({client, serverNow, me, disabled, settings, children, 
   if (page === PAGE.player && me.achievementSeasonId === SAENYEOK_SEASON &&
       !me.storyPrologue && me.regionReviewActive !== true) return <main class="lobby start-menu">
     <section class="card story-waiting">
-      <StoryPortrait story="app.saenyeok" />
+      <StoryCharacterPortrait story="app.saenyeok" />
       <h1>{t('app.saenyeok')} · {me.name}</h1>
       <p>{t('app.storyPreparing')}</p>
       <button autoFocus class="secondary" onClick={() => setPage(PAGE.stories)}>← {t('app.startStories')}</button>
@@ -168,26 +152,26 @@ export function StartMenu({client, serverNow, me, disabled, settings, children, 
           <h1 class="story-heading">{t('app.startStories')}</h1>
           <div class="start-roster">
             <button autoFocus disabled={disabled || switching} onClick={chooseGaram}>
-              <StoryPortrait story="player.garamStory" />{t('player.garamStory')}{enter}
+              <StoryCharacterPortrait story="player.garamStory" />{t('player.garamStory')}{enter}
             </button>
             <button disabled={disabled||switching||!me.traceAvailable} onClick={me.traceAvailable ? () => chooseStory(TRACE_SEASON) : undefined}>
-              <StoryPortrait story="app.trace" />{t('app.trace')}{me.traceAvailable ? enter : lock(me.garamClearedForStories === false ? t('app.requiresGaram') : t('app.storyPreparing'))}
+              <StoryCharacterPortrait story="app.trace" />{t('app.trace')}{me.traceAvailable ? enter : lock(me.garamClearedForStories === false ? t('app.requiresGaram') : t('app.storyPreparing'))}
             </button>
             <button disabled={disabled || switching || !me.saenyeokAvailable}
               onClick={me.saenyeokAvailable ? () => chooseStory(SAENYEOK_SEASON) : undefined}>
-              <StoryPortrait story="app.saenyeok" />{t('app.saenyeok')}
+              <StoryCharacterPortrait story="app.saenyeok" />{t('app.saenyeok')}
               {me.saenyeokAvailable ? enter : lock(t('app.requiresGaram'))}
             </button>
             <button class="secondary" disabled>
-              <StoryPortrait story="app.meari" />{t('app.meari')}{lock(t('app.storyPreparing'))}
+              <StoryCharacterPortrait story="app.meari" />{t('app.meari')}{lock(t('app.storyPreparing'))}
             </button>
             <button disabled={disabled || switching || !me.feinnAvailable}
               onClick={me.feinnAvailable ? () => chooseStory(FEINN_SEASON) : undefined}>
-              <StoryPortrait story="app.feinn" />{t('app.feinn')}
+              <StoryCharacterPortrait story="app.feinn" />{t('app.feinn')}
               {me.feinnAvailable ? enter : lock(t(me.garamClearedForStories === false ? 'app.requiresGaram' : 'app.storyPreparing'))}
             </button>
             <button class="secondary" disabled>
-              <StoryPortrait story="app.signa" />{t('app.signa')}{lock(t('app.storyPreparing'))}
+              <StoryCharacterPortrait story="app.signa" />{t('app.signa')}{lock(t('app.storyPreparing'))}
             </button>
           </div>
           {failed && <p role="alert">{t('player.storyError')}</p>}

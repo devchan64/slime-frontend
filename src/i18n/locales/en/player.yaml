@@ -108,9 +108,9 @@ worldWorkshopPending: "Your character was not deleted. Collect all outstanding c
 worldSettlementPending: "Your character was not deleted. Try again after the pending battle, equipment or season records are settled."
 worldDeleteError: "Check the character list. Finish combat, leave your party and end any loans before deleting."
 worldBound: "Open World character"
-worldConfirm: "Create {name}? You can have one Open World character per account. To replace it, you must delete it first. Starting CP and SP are set by story progress at creation. Completing the story later won’t grant this character extra starting points."
+worldConfirm: "Create {name}? Later story progress won’t add starting points. To switch characters you must delete this one."
 worldHelp: "Start with 3 CP and 3 SP. Finish the first part of the selected story for +1 CP, the middle for +1 SP, and the ending for another +1 CP and +1 SP. FP is shared across your account."
-worldName: "Character name"
+worldName: "Open World name"
 worldCreate: "Create Open World character"
 worldEnter: "Select Open World character"
 storyChoose: Choose a character and mode
@@ -194,3 +194,7 @@ seasonTransitionPending: Your character is moving to the new season. Reload the 
 seasonEquipmentPending: Starting equipment for the new season is being prepared. Keep your existing character and reload the list later.
 pointsPending: Season points pending
 pointsPendingHelp: Pending seasons are excluded from the balance. Reopen this statement later to check for updates.
+worldBaseGaram: "Garam"
+worldChooseBase: "Create an Open World character"
+worldSeparateCharacter: "You have no Open World character yet. Choose one and give them a new name. Your story progress stays intact."
+worldBonusGuide: "Starting bonuses from story progress"

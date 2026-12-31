@@ -2870,3 +2870,23 @@ label > input:is([type="checkbox"], [type="radio"]) { width: auto; min-height: 0
 .story-recent-lines p { margin: 0; padding: .4rem .75rem; }
 .story-recent-lines strong { margin-inline-end: .35rem; font-weight: 500; }
 .story-recent-lines:not(:has(p:not([hidden]))) { display: none; }
+
+.world-start-menu .world-base-options { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
+.world-start-menu .world-base-options button {
+  position: relative; margin: 0; min-height: 0; gap: 6px; padding: 12px 4px;
+  border-color: #396064; background: #132f34;
+}
+.world-base-options .story-face { width: 64px; }
+.world-base-options button > span:last-child { font-size: .81rem; font-weight: 500; color: #b7dcd7; }
+.world-start-menu .world-base-options button[aria-pressed=true] {
+  background: #164942; border-color: #67ecd1; box-shadow: inset 0 0 0 1px #67ecd1;
+}
+.world-base-options button[aria-pressed=true]::after {
+  content: "✓"; position: absolute; top: 8px; right: 8px; color: #092e29;
+  width: 22px; line-height: 22px; background: #67ecd1; border-radius: 50%;
+}
+.world-start-menu .story-heading { font-size: 1.12rem; margin: 18px 0 6px; }
+.world-choice-hint, .world-choice-details { font-size: .9rem; line-height: 1.5; margin: 8px 0 14px; }
+.world-choice-details summary { color: #89e3d3; cursor: pointer; padding-block: 6px; }
+.world-start-menu .world-current-name { font-size: 1.25rem; font-weight: 700; text-align: center; margin: 12px 0; }
+.world-start-menu .world-roster-tools { margin-top: 18px; padding-top: 6px; border-top: 1px solid #396064; }

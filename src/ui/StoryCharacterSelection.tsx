@@ -1,3 +1,4 @@
+import {StoryCharacterPortrait} from './StoryCharacterPortrait';
 import type {State} from '../client/types';
 import {WorldSeasonNotice} from './WorldSeasonNotice';
 import {EquipmentPreview} from './EquipmentPreview';
@@ -109,6 +110,11 @@ export function StoryCharacterSelection({client,disabled,onWorld,serverNow}:{cli
       await client.deleteWorldCharacter(choice[STORY_CHARACTER_TARGET_KEY],confirmation);
       setDeleteNotice('player.worldDeleted');
       setChoices([]);
+      // 삭제는 확정됐다. 명단 조회 실패 시 삭제를 반복하지 않고 새로고침을 제공한다.
+      if (onWorld) {
+        try { await refreshCharacterRoster(); }
+        catch { setFailed(true); }
+      }
     } catch (error) {
       if (error instanceof ApiError && error.code === GAME_ERROR_CODE.worldWorkshopPending) {
         setDeleteNotice('player.worldWorkshopPending');
@@ -145,32 +151,50 @@ export function StoryCharacterSelection({client,disabled,onWorld,serverNow}:{cli
       setBusy(false);
     }
   }
-  return <section aria-busy={busy}>
-    {onWorld && rosterWorldSeason && serverNow !== undefined &&
-      <WorldSeasonNotice season={rosterWorldSeason} now={serverNow} locale={locale} t={t}/>}
+  const characterManagementControls = <>
     <SeasonPoints key={JSON.stringify([client.state?.generation,client.state?.me.id,client.state?.me.worldSeason?.startsAt])} client={client} disabled={disabled||busy}/>
     {client.state?.me.openWorldOnly && <EquipmentPreview key={JSON.stringify([client.state.generation,client.state.me.id,client.state.me.worldSeason?.startsAt])} client={client} disabled={disabled||busy}/>}
-    <button disabled={disabled || busy} onClick={()=>select()}>{t(onWorld ? 'player.refreshWorldRoster' : 'player.storyChoose')}</button>
+    <button class="secondary compact" disabled={disabled || busy} onClick={()=>select()}>{t(onWorld ? 'player.refreshWorldRoster' : 'player.storyChoose')}</button>
+  </>;
+  return <section aria-busy={busy}>
+    {!onWorld && characterManagementControls}
+    {onWorld && rosterWorldSeason && serverNow !== undefined &&
+      <WorldSeasonNotice season={rosterWorldSeason} now={serverNow} locale={locale} t={t}/>}
     {deleteNotice && <p role="status">{t(deleteNotice)}</p>}
     {failed && <p role="alert">{t('player.storyError')}</p>}
     {onWorld && !bound && choices.length>0 && <>
-      <p>{t('player.worldHelp')}</p>
+      <h2 class="story-heading">{t('player.worldChooseBase')}</h2>
+      <p class="world-choice-hint">{t('player.worldSeparateCharacter')}</p>
       {creationNotice && <p role="status">{t(creationNotice)}</p>}
       {!available.length && <p>{t('player.seriesIncomplete')}</p>}
-      {available.map(choice=><button key={choice.seasonId} disabled={disabled||busy||!!creationNotice||!!client.state?.me.worldInheritance||!choice.worldSeries?.unlocked}
-        onClick={()=>{setCreating(choice);setNickname('')}}>{t(WORLD_LABELS[choice.seasonId as keyof typeof WORLD_LABELS])}
-        {choice.name && ` · ${choice.name}`}
-        {choice.worldSeries?.worldStartingPoints && ` · ${t('player.worldPoints',choice.worldSeries.worldStartingPoints)}`}</button>)}
+      <div class="start-roster world-base-options">
+        {available.map(choice=>{
+          const portraitStoryKey = WORLD_LABELS[choice.seasonId as keyof typeof WORLD_LABELS];
+          const isCurrentChoice = creating?.seasonId === choice.seasonId;
+          return <button key={choice.seasonId} disabled={disabled||busy||!!creationNotice||!!client.state?.me.worldInheritance||!choice.worldSeries?.unlocked}
+            aria-pressed={isCurrentChoice}
+            onClick={()=>{if (!isCurrentChoice) {setCreating(choice);setNickname('')}}}>
+            <StoryCharacterPortrait story={portraitStoryKey}/>
+            <strong>{t(choice.seasonId===INITIAL_STORY_SEASON ? 'player.worldBaseGaram' : portraitStoryKey)}</strong>
+            {choice.worldSeries?.worldStartingPoints && <span>{t('player.worldPoints',choice.worldSeries.worldStartingPoints)}</span>}
+          </button>;
+        })}
+      </div>
+      <details class="world-choice-details"><summary>{t('player.worldBonusGuide')}</summary>
+        <p>{t('player.worldHelp')}</p>
+      </details>
       {creating && !creationNotice && <form onSubmit={event=>{event.preventDefault();if(nickname.trim()) void enterWorld(creating)}}>
         <label>{t('player.worldName')}<input required maxLength={20} value={nickname} disabled={disabled||busy}
           onInput={event=>setNickname(event.currentTarget.value)}/></label>
+        <p role="status">{t(creating.seasonId===INITIAL_STORY_SEASON ? 'player.worldBaseGaram' : WORLD_LABELS[creating.seasonId as keyof typeof WORLD_LABELS])}
+          {creating.worldSeries?.worldStartingPoints && ` · ${t('player.worldPoints',creating.worldSeries.worldStartingPoints)}`}</p>
         {nickname.trim() && <p>{t('player.worldConfirm',{name:nickname.trim()})}</p>}
         <button disabled={disabled||busy||!nickname.trim()}>{t('player.worldCreate')}</button>
       </form>}
     </>}
     {choices.filter(choice=>!onWorld||choice.dedicated).map(choice=>choice.dedicated ? <div key="dedicated">
-      <h3>{t('player.seriesTitle')}</h3>
-      <p>{choice.name}</p>
+      <h3 class="story-heading">{t('player.worldBound')}</h3>
+      <p class="world-current-name">{choice.name}</p>
       {onWorld && choice.worldSeries?.transitionPending && <p role="status">
         {t(choice.worldSeries.equipmentPending ? 'player.seasonEquipmentPending' : 'player.seasonTransitionPending')}
       </p>}
@@ -195,5 +219,6 @@ export function StoryCharacterSelection({client,disabled,onWorld,serverNow}:{cli
         {characterStoryTitle(choice.number??choice.worldSeries?.progress?.number??1, t)} · {choice.seasonId === INITIAL_STORY_SEASON ? choice.name || t('player.storyNew') : t('app.startLocked')}
       </button>
     </div>)}
+    {onWorld && <div class="world-roster-tools">{characterManagementControls}</div>}
   </section>;
 }

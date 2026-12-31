@@ -253,14 +253,28 @@ test('스토리 미생성 캐릭터도 오픈월드 선택 목록에 표시한�
     const node = render().props.children.props.children.find(item => item?.props?.onWorld);
     return node.type(node.props);
   };
-  await buttons(selection())[0].onClick();
-  const choices = buttons(selection()).slice(1);
-  assert.deepEqual(choices.map(button => button.children[0]),
-    ['player.garamStory','app.trace','app.saenyeok','app.feinn']);
+  await buttons(selection()).find(button=>button.children==='player.refreshWorldRoster').onClick();
+  const choices = buttons(selection()).filter(button=>'aria-pressed' in button);
+  assert.doesNotMatch(JSON.stringify(choices),/sample/);
+  assert.deepEqual(choices.map(button => button.children[1].props.children),
+    ['player.worldBaseGaram','app.trace','app.saenyeok','app.feinn']);
   for (const choice of choices) {
     assert.equal(choice.disabled,false);
     assert.match(JSON.stringify(choice.children), /player.worldPoints/);
   }
+  choices[0].onClick();
+  const worldCreationForm = () => selection().props.children.find(item=>item?.props?.children?.some?.(
+    child=>child?.type==='form')).props.children.find(child=>child?.type==='form');
+  const worldNameInput = () => worldCreationForm().props.children[0].props.children[1].props;
+  worldNameInput().onInput({currentTarget:{value:'wanderer'}});
+  const selectedWorldChoice = buttons(selection())[0];
+  assert.equal(selectedWorldChoice['aria-pressed'],true);
+  selectedWorldChoice.onClick();
+  assert.equal(worldNameInput().value,'wanderer');
+  assert.match(JSON.stringify(worldCreationForm()),/player.worldBaseGaram.*player.worldPoints/);
+  buttons(selection())[1].onClick();
+  assert.equal(worldNameInput().value,'');
+  assert.match(JSON.stringify(worldCreationForm()),/app.trace.*player.worldPoints/);
 });
 
 test('정산 보류 응답 뒤에는 삭제 확인을 닫고 명단과 보류 안내를 유지한다', async () => {
@@ -276,7 +290,7 @@ test('정산 보류 응답 뒤에는 삭제 확인을 닫고 명단과 보류 �
     const node = render().props.children.props.children.find(item => item?.props?.onWorld);
     return node.type(node.props);
   };
-  await buttons(selection())[0].onClick();
+  await buttons(selection()).find(button=>button.children==='player.refreshWorldRoster').onClick();
   buttons(selection()).find(b=>b.children==='player.worldDelete').onClick();
   const fieldset = selection().props.children.flat().find(item=>item?.type==='div').props.children
     .find(item=>item?.type==='fieldset');
@@ -301,14 +315,14 @@ test('장비 미등록과 시즌 종료는 신규 생성만 막고 명단 갱신
     const node = render().props.children.props.children.find(item=>item?.props?.onWorld);
     return node.type(node.props);
   };
-  const refresh = ()=>buttons(selection())[0].onClick();
+  const refresh = ()=>buttons(selection()).find(button=>button.children==='player.refreshWorldRoster').onClick();
   assert.equal(buttons(selection())[0].children, "player.refreshWorldRoster");
   await refresh();
   assert.match(JSON.stringify(selection()),/player.worldEquipmentPending.*player.worldPoints/);
-  assert.equal(buttons(selection())[1].disabled,true);
+  assert.equal(buttons(selection())[0].disabled,true);
   roster.worldCreation = {seasonActive:true,equipmentReady:true};
   await refresh();
-  buttons(selection())[1].onClick();
+  buttons(selection())[0].onClick();
   assert.match(JSON.stringify(selection()),/player.worldCreate/);
   roster.worldCreation = {seasonActive:false,equipmentReady:false};
   await refresh();
@@ -332,12 +346,14 @@ test('시즌 전환 대기 중에는 장비 보류를 구분하고 갱신 후 �
     const node = render().props.children.props.children.find(item=>item?.props?.onWorld);
     return node.type(node.props);
   };
-  const refresh = ()=>buttons(selection())[0].onClick();
+  const refresh = ()=>buttons(selection()).find(button=>button.children==='player.refreshWorldRoster').onClick();
   assert.equal(buttons(selection())[0].children, "player.refreshWorldRoster");
   const enter = ()=>buttons(selection()).find(button=>button.children==='player.worldEnter');
   await refresh();
   assert.equal(enter().disabled,true);
-  assert.match(JSON.stringify(selection()),/traveler.*player.seasonEquipmentPending/);
+  assert.match(JSON.stringify(selection()),/player.worldBound.*traveler.*player.seasonEquipmentPending/);
+  assert.equal(buttons(selection())[0].children,'player.worldEnter');
+  assert.doesNotMatch(JSON.stringify(selection()),/player.worldChooseBase|player.worldCreate|player.worldBaseGaram/);
   access.equipmentPending=false;
   await refresh();
   assert.equal(enter().disabled,true);
@@ -494,8 +510,8 @@ test('월드 생성 응답 유실 뒤 바뀐 세대의 명단만 표시하고 �
       const node = render().props.children.props.children.find(item => item?.props?.onWorld);
       return node.type(node.props);
     };
-    await buttons(selection())[0].onClick();
-    buttons(selection())[1].onClick();
+    await buttons(selection()).find(button=>button.children==='player.refreshWorldRoster').onClick();
+    buttons(selection())[0].onClick();
     const form = () => selection().props.children.find(item=>item?.props?.children?.some?.(
       child=>child?.type==='form')).props.children.find(child=>child?.type==='form');
     form().props.children[0].props.children[1].props.onInput({currentTarget:{value:'wanderer'}});
@@ -510,7 +526,7 @@ test('월드 생성 응답 유실 뒤 바뀐 세대의 명단만 표시하고 �
 });
 
 test('삭제 응답 유실 뒤 대상 ID와 선택 명단을 대조하고 삭제 요청을 반복하지 않는다', async () => {
-  for (const outcome of ['deleted','returned','busy','stale','missing']) {
+  for (const outcome of ['deleted','returned','busy','stale','missing','confirmed','refreshFailed']) {
     const worldSeries = {qualified:true,unlocked:true,serviceStatus:'OPEN'};
     const me = {id:outcome==='returned'?'world':'owner',worldSeries};
     const owner = {characterId:'owner',selected:true,seasonId:'initial',worldSeries};
@@ -520,12 +536,13 @@ test('삭제 응답 유실 뒤 대상 ID와 선택 명단을 대조하고 삭제
       state:{me,generation:1},
       async request() {
         if (!deletionRequests.length) return {playerId:me.id,generation:1,characters:[world]};
-        if (outcome==='missing') throw new Error('조회 실패');
+        if (outcome==='missing'||outcome==='refreshFailed') throw new Error('조회 실패');
         return {playerId:'owner',generation:outcome==='stale'?0:this.state.generation,
           characters:outcome==='busy'?[owner,world]:[owner]};
       },
       async deleteWorldCharacter(id,name) {
         deletionRequests.push([id,name]);
+        if (outcome==='confirmed'||outcome==='refreshFailed') return;
         if (outcome==='returned') this.state={me:{id:'owner'},generation:2};
         if (outcome==='busy') throw new ApiError('INVALID_STATE','busy',409);
         throw new Error('응답 유실');
@@ -537,7 +554,7 @@ test('삭제 응답 유실 뒤 대상 ID와 선택 명단을 대조하고 삭제
       const node = render().props.children.props.children.find(item => item?.props?.onWorld);
       return node.type(node.props);
     };
-    await buttons(selection())[0].onClick();
+    await buttons(selection()).find(button=>button.children==='player.refreshWorldRoster').onClick();
     buttons(selection()).find(b=>b.children==='player.worldDelete').onClick();
     const fieldset = selection().props.children.flat().find(item=>item?.type==='div').props.children
       .find(item=>item?.type==='fieldset');
@@ -546,7 +563,9 @@ test('삭제 응답 유실 뒤 대상 ID와 선택 명단을 대조하고 삭제
     buttons(selection()).find(b=>b.children==='player.worldDeleteConfirm').onClick();
     await new Promise(resolve=>setImmediate(resolve));
     const view = JSON.stringify(selection());
-    const deleted = outcome==='deleted'||outcome==='returned';
+    const deleted = ['deleted','returned','confirmed','refreshFailed'].includes(outcome);
+    if (outcome==='confirmed') assert.match(view,/player.worldBaseGaram/);
+    if (outcome==='refreshFailed') assert.match(view,/player.storyError/);
     assert.deepEqual(deletionRequests,[['world','sample']]);
     assert.equal(view.includes('player.worldDeleted'),deleted,outcome);
     assert.equal(view.includes('player.worldDeleteError'),!deleted,outcome);
@@ -608,15 +627,15 @@ test('월드 명단은 생성 전에 시즌 일정을 표시하고 마감 정각
     const node = render().props.children.props.children.find(item=>item?.props?.onWorld);
     return node.type(node.props);
   };
-  await buttons(selection())[0].onClick();
+  await buttons(selection()).find(button=>button.children==='player.refreshWorldRoster').onClick();
   const notice = () => selection().props.children.find(item=>item?.props?.season);
   assert.deepEqual(notice().props.season,worldSeason);
   assert.equal(notice().props.now,worldSeason.endsAt-1);
-  buttons(selection())[1].onClick();
+  buttons(selection())[0].onClick();
   assert.match(JSON.stringify(selection()),/player.worldCreate/);
   client.state.serverTime=worldSeason.endsAt;
   assert.equal(notice().props.now,worldSeason.endsAt);
-  assert.equal(buttons(selection())[1].disabled,true);
+  assert.equal(buttons(selection())[0].disabled,true);
   assert.match(JSON.stringify(selection()),/player.worldCreationClosed/);
   assert.doesNotMatch(JSON.stringify(selection()),/player.worldCreate"/);
 });
