@@ -6,7 +6,7 @@ export const API_RESPONSE_KIND = {message: 'message', state: 'state'} as const;
 type ApiResponseKind = typeof API_RESPONSE_KIND[keyof typeof API_RESPONSE_KIND];
 
 export const REQUEST_FAILED = "REQUEST_FAILED";
-const WORLD_UNAVAILABLE = "WORLD_UNAVAILABLE";
+export const WORLD_UNAVAILABLE = "WORLD_UNAVAILABLE";
 const worldUnavailableMessages = {
   ko: "월드 정보를 불러올 수 없습니다. 잠시 후 다시 시도하세요. 계속되면 운영자에게 알려 주세요.",
   en: "World data is unavailable. Try again shortly. If this continues, contact the operator.",

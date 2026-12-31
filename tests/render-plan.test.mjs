@@ -89,12 +89,16 @@ test('회전과 맵 변경 후에도 같은 지면 보정과 절벽 그림자 �
  const state=field();
  Object.assign(state.map,{id:'saltford',columns:2,rows:1,terrainRows:['pp'],terrainCodes:{p:'paving'},elevations:[[1,0]]});
  const plan=prepareTerrain(state,1,null);
- assert.equal(readRoadSurfaceVertexHeight({column:0,row:0},.5,.5,plan.surface),.5);
  state.map.id='iseulon';
  const next=prepareTerrain(state,1,plan);
  assert.equal(next.source.terrainRelief,plan.source.terrainRelief);
- assert.equal(next.surface.terrainRelief.cliffShadow,.32);
- assert.equal(readRoadSurfaceVertexHeight({column:0,row:0},.5,.5,next.surface),.5);
+ for (const {surface} of [plan,next]) {
+  assert.equal(surface.terrainRelief.cliffShadow,.32);
+  // 회전 후 위아래로 맞닿은 두 칸은 평균 높이 0.5를 기준으로 원래 단차의 37.5%를 남긴다.
+  assert.equal(surface.terrainRelief.stepRiseRatio,.375);
+  assert.equal(readRoadSurfaceVertexHeight({column:0,row:0},.5,.5,surface),.6875);
+  assert.equal(readRoadSurfaceVertexHeight({column:0,row:1},.5,-.5,surface),.3125);
+ }
 });
 
 test('통행 경계만 갱신해도 도로 연결을 다시 그린다', () => {
@@ -114,4 +118,46 @@ test('새 전장도 야외와 같은 경사·그림자 정책과 좌표별 재�
  const battle=prepareTerrain(state,1,outdoor);
  assert.equal(battle.surface.terrainRelief,outdoor.surface.terrainRelief);
  assert.deepEqual([...battle.source.terrainRows[0]].map(code=>battle.source.terrainCodes[code]),['grass','water']);
+});
+
+test('동결된 지형 계획도 다른 키 순서로 받은 동일 필드를 그대로 재사용한다', () => {
+  const state = field();
+  state.map.terrainCodes = {g:'grass', p:'paving'};
+  const plan = Object.freeze(prepareTerrain(state, 0, null));
+  state.map.terrainCodes = {p:'paving', g:'grass'};
+  assert.equal(prepareTerrain(state, 0, plan), plan);
+});
+
+test('세 가지 응답 순서가 교차해도 회전과 전장 복귀 시 실제 고도 변경을 반영한다', () => {
+  const state = field();
+  Object.assign(state.map, {
+    columns: 2, rows: 1, elevations: [[1, 0]], terrainRows: ['gp'],
+    startPoint: {column:0, row:0}, connections: [], terrainCodes: {g:'grass', p:'paving', s:'stone'},
+  });
+  const initial = prepareTerrain(state, 0, null);
+  const eventCodes = {p:'paving', s:'stone', g:'grass'};
+  const thirdCodes = {s:'stone', g:'grass', p:'paving'};
+  for (const codes of [eventCodes, thirdCodes, eventCodes]) {
+    state.map.terrainCodes = codes;
+    assert.equal(prepareTerrain(state, 0, initial), initial);
+  }
+  const rotated = prepareTerrain(state, 1, initial);
+  assert.notEqual(rotated, initial);
+  assert.equal(rotated.source, initial.source);
+  state.map.terrainCodes = thirdCodes;
+  assert.equal(prepareTerrain(state, 1, rotated), rotated);
+  state.map.elevations[0][0] = 2;
+  const raised = prepareTerrain(state, 1, rotated);
+  const origin = {column:0, row:0};
+  assert.notEqual(raised, rotated);
+  assert.equal(heightAt(origin, rotated.surface), 1);
+  assert.equal(heightAt(origin, raised.surface), 2);
+
+  const battle = {field:{columns:2, rows:1, elevations:[[0, 0]], cells:[]}, blocked:[]};
+  const arena = prepareTerrain({...state, battle}, 1, raised);
+  assert.equal(heightAt(origin, arena.surface), 0);
+  const returned = prepareTerrain(state, 1, arena);
+  assert.notEqual(returned, arena);
+  assert.equal(heightAt(origin, returned.surface), 2);
+  assert.equal(prepareTerrain(state, 1, returned), returned);
 });

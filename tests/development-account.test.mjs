@@ -305,3 +305,94 @@ test('공식 로그인 후 게임 시작 전까지 커뮤니티만 인증하고 
   await assert.rejects(client.startAuthenticatedGame(),/requestExpired/);
   assert.equal(requests.length,2);
 });
+
+test('시즌 전환 지연은 같은 캐릭터의 명단으로만 확인하고 수동 게임 시작으로 복귀한다', async currentTestContext => {
+  globalThis.location = new URL('http://localhost:8080');
+  currentTestContext.after(() => { delete globalThis.location; });
+  const currentGameClient = await loadAccountClient({DEV:true, MODE:'game-dev'});
+  const loginRequestPaths = [];
+  const selectedWorldCharacter = {characterId:'world',selected:true,dedicated:true,worldSeries:{transitionPending:true}};
+  const currentCharacterRoster = {playerId:'world',generation:17,characters:[selectedWorldCharacter]};
+  let readCharacterRoster = () => Response.json(currentCharacterRoster);
+  let seasonTransitionFinished = false;
+  const currentLoginSession = {user_id:'world',generation:17};
+  currentTestContext.mock.method(globalThis,'fetch',async (currentRequestPath,currentRequestOptions) => {
+    loginRequestPaths.push(currentRequestPath);
+    if (currentRequestPath === '/v1/auth/community/login')
+      return Response.json({access_token:'token',user_id:'owner',expires_in:3600});
+    assert.equal(currentRequestOptions.headers.Authorization,'Bearer token');
+    if (currentRequestPath === '/v1/auth/me') return Response.json(currentLoginSession);
+    if (currentRequestPath === '/v1/game/state') return seasonTransitionFinished
+      ? Response.json({protocolVersion:2,generation:17,messages:[],serverTime:1,epoch:2,cursor:0,
+          location:{id:'lobby'},me:{id:'world',mode:'LOBBY',version:9,worldInheritance:{sourceSeasonId:'first'}}})
+      : Response.json({code:'WORLD_UNAVAILABLE',detail:'현재 채널과 시즌을 확인하세요.'},{status:403});
+    if (currentRequestPath === '/v2/players/me/story-characters') return readCharacterRoster();
+    if (currentRequestPath === '/v1/auth/logout') return Response.json({ok:true});
+    assert.fail(currentRequestPath);
+  });
+  await currentGameClient.authenticateDevelopmentAccount('visitor','test-input');
+  await assert.rejects(currentGameClient.startAuthenticatedGame(),{key:'auth.seasonTransitionPending'});
+  assert.equal(currentGameClient.state,null);
+  seasonTransitionFinished = true;
+  assert.equal(await currentGameClient.startAuthenticatedGame(),true);
+  assert.equal(currentGameClient.state.me.worldInheritance.sourceSeasonId,'first');
+  assert.deepEqual(loginRequestPaths,['/v1/auth/community/login','/v1/auth/me','/v1/game/state',
+    '/v2/players/me/story-characters','/v1/auth/me','/v1/game/state']);
+  await currentGameClient.logout();
+  seasonTransitionFinished = false;
+  await currentGameClient.authenticateDevelopmentAccount('visitor','test-input');
+  for (const currentRosterResponse of [
+    () => Response.json({...currentCharacterRoster,generation:18}),
+    () => Response.json({...currentCharacterRoster,playerId:'other'}),
+    () => Response.json({...currentCharacterRoster,characters:[{...selectedWorldCharacter,selected:false}]}),
+    () => Response.json({...currentCharacterRoster,characters:[{...selectedWorldCharacter,worldSeries:{}}]}),
+    () => Response.json({code:'UNAVAILABLE'},{status:503})
+  ]) {
+    readCharacterRoster = currentRosterResponse;
+    const previousRequestCount = loginRequestPaths.length;
+    await assert.rejects(currentGameClient.startAuthenticatedGame(),{status:403,code:'WORLD_UNAVAILABLE'});
+    assert.equal(loginRequestPaths.length-previousRequestCount,3);
+  }
+  let releaseRosterResponse;
+  let notifyRosterRequested;
+  const rosterRequestStarted = new Promise(resolve => {notifyRosterRequested=resolve;});
+  readCharacterRoster = () => new Promise(resolve => {releaseRosterResponse=resolve;notifyRosterRequested();});
+  const pendingGameStart = currentGameClient.startAuthenticatedGame();
+  await rosterRequestStarted;
+  await currentGameClient.logout();
+  releaseRosterResponse(Response.json(currentCharacterRoster));
+  assert.equal(await pendingGameStart,false);
+  assert.equal(currentGameClient.state,null);
+});
+
+test('공식 계정은 세션과 선택 프로필의 세대가 같아야 전환 대기를 안내한다', async currentTestContext => {
+  globalThis.location = new URL('https://game.example');
+  currentTestContext.after(() => { delete globalThis.location; });
+  const currentGameClient = await loadAccountClient({DEV:false,VITE_COGNITO_DOMAIN:'https://auth.example',VITE_COGNITO_CLIENT_ID:'test'});
+  currentTestContext.after(() => currentGameClient.disconnect());
+  const loginRequestPaths = [];
+  let selectedProfileGeneration = 18;
+  let seasonTransitionFinished = false;
+  currentTestContext.mock.method(globalThis,'fetch',async currentRequestPath => {
+    loginRequestPaths.push(currentRequestPath);
+    if (currentRequestPath === 'https://auth.example/oauth2/token')
+      return Response.json({access_token:'visitor-access',refresh_token:'visitor-refresh',expires_in:900});
+    if (currentRequestPath === '/v1/auth/session') return Response.json({generation:17,user_id:'owner'});
+    if (currentRequestPath === '/v1/auth/me') return Response.json({generation:selectedProfileGeneration,user_id:'world'});
+    if (currentRequestPath === '/v1/game/state') return seasonTransitionFinished
+      ? Response.json({protocolVersion:2,generation:17,messages:[],serverTime:1,location:{id:'lobby'},me:{id:'world',mode:'LOBBY'}})
+      : Response.json({code:'WORLD_UNAVAILABLE'},{status:403});
+    if (currentRequestPath === '/v2/players/me/story-characters') return Response.json({
+      generation:17,playerId:'world',characters:[{selected:true,dedicated:true,characterId:'world',worldSeries:{transitionPending:true}}]});
+    assert.fail(currentRequestPath);
+  });
+  await currentGameClient.authenticateWithCognito({code:'sample-code',code_verifier:'test-verifier'});
+  await assert.rejects(currentGameClient.startAuthenticatedGame(),{status:403,code:'WORLD_UNAVAILABLE'});
+  selectedProfileGeneration = 17;
+  await assert.rejects(currentGameClient.startAuthenticatedGame(),{key:'auth.seasonTransitionPending'});
+  seasonTransitionFinished = true;
+  assert.equal(await currentGameClient.startAuthenticatedGame(),true);
+  const gameStartRequests = ['/v1/auth/session','/v1/game/state','/v1/auth/me'];
+  assert.deepEqual(loginRequestPaths,['https://auth.example/oauth2/token',...gameStartRequests,
+    ...gameStartRequests,'/v2/players/me/story-characters',...gameStartRequests]);
+});

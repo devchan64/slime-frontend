@@ -1,4 +1,3 @@
-import {hasOpenWorldService} from '../client/worldSeriesContract';
 import { localizedSkill, ownedSkillDefinition } from "../client/skillText";
 import {ACCOUNT_CARDS_PATH, bookshopCardPaths} from '../client/account-inventory-paths.mjs';
 import {useEffect,useRef,useState} from 'preact/hooks';
@@ -7,7 +6,8 @@ import {ApiError, BOOKSHOP_ACCESS_REQUIRED, isCommandOutcomeUncertain} from '../
 import {localGuildEntrance} from './cityFacilityServices';
 import type {Position} from '../client/types';
 import {captureFacilitySessionContext,matchesFacilitySessionContext} from '../client/facilitySessionContext';
-import {FIELD_MODE} from '../client/travelContract';
+import {hasOpenWorldService} from '../client/worldSeriesContract';
+import {FIELD_MODE,GAME_STATE_PATH} from '../client/travelContract';
 import {
  parseSkillCardInventory, prepareSkillCardPurchase, prepareSkillCardUse, SKILL_CARD_COMMAND, validateSkillCardCommandResponse,
  type PreparedSkillCardCommand, type SkillCardInventoryResponse, type SkillCardRequestPayload, type StoredSkillCardEntry,
@@ -51,6 +51,20 @@ export function SkillCardPanel({gameSessionClient,currentFacilityIdentifier,acti
  }
  function allowsCardMutationRequest(){return !actionsAreDisabled&&matchesCardSessionContext()&&gameSessionClient.state?.me.mode===FIELD_MODE
   &&!gameSessionClient.state.me.battleId&&!gameSessionClient.state.battle&&!gameSessionClient.state.reservation;}
+ // 재전송 영수증에는 최초 처리 당시 상태가 담길 수 있다. 목록과 상태가 일치할 때까지 쓰기는 잠근다.
+ async function syncConfirmedCardInventory(listVersion:number,minimumVersion:number):Promise<boolean>{
+  const playerState=gameSessionClient.state;
+  if(!playerState || listVersion<minimumVersion || listVersion<playerState.me.version)return false;
+  if(listVersion===playerState.me.version)return true;
+  const latest=await gameSessionClient.request(GAME_STATE_PATH);
+  const current=gameSessionClient.state;
+  if(!matchesCardSessionContext() || !current || latest?.me?.id!==current.me.id
+    || latest.generation!==current.generation || latest.epoch!==current.epoch
+    || !Number.isSafeInteger(latest.cursor) || latest.cursor<current.cursor
+    || !Number.isSafeInteger(latest.me.version) || latest.me.version<listVersion)return false;
+  if(latest.me.version>current.me.version)gameSessionClient.accept(latest);
+  return gameSessionClient.state?.me.version===listVersion;
+ }
  async function loadCurrentCardInventory(){
   if(currentPendingReference.current||currentCommandReference.current||!matchesCardSessionContext())return;
   currentPendingReference.current=true;setCurrentRequestPending(true);setCurrentCardNotice('');setCurrentSelectedCard(null);
@@ -59,10 +73,11 @@ export function SkillCardPanel({gameSessionClient,currentFacilityIdentifier,acti
    const currentReceivedInventory=parseSkillCardInventory(await gameSessionClient.request(currentCatalogPath), {requireShopCatalog:!!currentFacilityIdentifier});
    if(!matchesCardSessionContext())return;
    const confirmedCommand=confirmedCardChange.current;
-   if(confirmedCommand && currentReceivedInventory.playerVersion < confirmedCommand.minimumVersion){
-    setCurrentCardNotice({key:CARD_REFRESH_FAILED});
+   if(confirmedCommand && !(await syncConfirmedCardInventory(currentReceivedInventory.playerVersion,confirmedCommand.minimumVersion))){
+    if(matchesCardSessionContext())setCurrentCardNotice({key:CARD_REFRESH_FAILED});
     return;
    }
+   if(!matchesCardSessionContext())return;
    setCurrentCardInventory(currentReceivedInventory);
    if(confirmedCommand){
     confirmedCardChange.current=null;
@@ -101,7 +116,9 @@ export function SkillCardPanel({gameSessionClient,currentFacilityIdentifier,acti
    if(!matchesCardSessionContext())return;
    validateSkillCardCommandResponse(currentCommandResponse,{playerId:currentRequestState.me.id,generation:currentRequestState.generation,epoch:currentPendingCommand.epoch,
     expectedVersion:currentPendingCommand.payload.expectedVersion,requestId:currentPendingCommand.payload.requestId,command:currentPendingCommand.identity,learnedLevel:currentPendingCommand.learnedLevel,grantsSkill:currentPendingCommand.grantsSkill});
-   gameSessionClient.accept(currentCommandResponse.state);
+   if(currentCommandResponse.state.me.version >= (gameSessionClient.state?.me.version ?? 0)){
+    gameSessionClient.accept(currentCommandResponse.state);
+   }
    confirmedCardChange.current={
     minimumVersion:currentCommandResponse.state.me.version,
     notice:{key:currentPendingCommand.identity.kind===SKILL_CARD_COMMAND.purchase?'cards.purchased':'cards.used'},
@@ -132,19 +149,34 @@ export function SkillCardPanel({gameSessionClient,currentFacilityIdentifier,acti
     })
   : [];
  const availableCoins = currentPlayerState?.me.coins ?? 0;
- const literacy = currentPlayerState?.me.skills?.literacy ?? 0;
  const player = currentPlayerState?.me;
+ const literacyLevel = player?.skills?.literacy;
+ const literacy = literacyLevel ?? 0;
+ // 미습득과 첫 수업 직후의 0레벨은 다음 행동이 다르다. 보관함은 카드별 사용 판정을 따른다.
+ const needsLiteracy = currentFacilityIdentifier
+   ? currentCardInventory?.catalog?.some(card => !card.learned && card.literacyRequired > literacy)
+   : currentCardInventory?.cards.some(card => !card.learned && card.literacyRequired > card.currentLiteracy);
  const isOpenWorld = player?.openWorldOnly && hasOpenWorldService(player);
+ const showLiteracyGuide = isOpenWorld && needsLiteracy;
  // 서점 목록에는 첫 처치 기록과 길드 매각 가능 수량이 없어 수입 경로는 조건부로만 안내한다.
  const showIncomeGuide = isOpenWorld && currentFacilityIdentifier && currentCardInventory?.catalog?.some(
    card => !card.learned && !card.owned && card.priceP > availableCoins
  );
  const currentCardActionBlocked=currentPlayerState?.me.mode!==FIELD_MODE||!!currentPlayerState.me.battleId||!!currentPlayerState.battle||!!currentPlayerState.reservation;
  const currentActionsDisabled=!allowsCardMutationRequest()||currentRequestPending||currentUncertainRequest;
+ const season = player?.worldSeason;
+ // 카드 목록과 같은 시점의 전용 캐릭터에게만 첫 투자 순서를 안내한다.
+ const showWorldTraining = isOpenWorld && !currentActionsDisabled && !player?.borrowedPartyLoanIds?.length
+  && currentCardInventory?.playerVersion === player?.version && season && currentPlayerState
+  && season.startsAt <= currentPlayerState.serverTime && currentPlayerState.serverTime < season.endsAt;
  return <section class="bag-panel" aria-label={embeddedPanelEnabled ? undefined : translateCardText(currentFacilityIdentifier?'cards.shop':'cards.storage')}>
   {currentFacilityIdentifier && <h3>{translateCardText('cards.shop')}</h3>}
   {currentFacilityIdentifier && currentCardInventory?.catalog && <p>{translateCardText('cards.policy')}</p>}
   {showIncomeGuide && <p>{translateCardText('cards.incomeGuide')}</p>}
+  {showLiteracyGuide && <p class="shop-warning">
+   {literacyLevel == null && <>{translateCardText('cards.literacyStart')} </>}
+   {translateCardText('cards.literacyGrowth')}
+  </p>}
   {currentCardActionBlocked&&<p>{translateCardText('cards.fieldRequired')}</p>}
   {!currentCardActionBlocked&&!currentRequestPending&&!!currentCardInventory&&actionsAreDisabled&&<p>{translateCardText('cards.waitForConnection')}</p>}
   <div class="card-inventory-tools">
@@ -192,7 +224,12 @@ export function SkillCardPanel({gameSessionClient,currentFacilityIdentifier,acti
       <p>{translateCardText('cards.indefinite')}</p>
      </section>
     </section>
-    {card.grantsSkill===DISSECTION_SKILL && <p>{translateCardText('cards.recovery')}</p>}
+    {isOpenWorld && card.grantsSkill===DISSECTION_SKILL && <p>{translateCardText('cards.recovery')}</p>}
+    {showWorldTraining && card.grantsSkill===DISSECTION_SKILL && !card.learned && level===0
+     && currentPlayerState.me.skills?.[DISSECTION_SKILL] == null && card.literacyRequired===1
+     && card.currentLiteracy===literacy && <p>{translateCardText(
+      missingLiteracy>0?'cards.dissectionFirst':'cards.dissectionNext'
+     )} {translateCardText('cards.dissectionSp')}</p>}
     {card.learned ? <strong>{translateCardText('cards.learned')}</strong> : <>
      <div class="skill-check">
       <b class={missingLiteracy>0?'missing':''}>{missingLiteracy>0?translateCardText('cards.missing',{count:missingLiteracy}):translateCardText('cards.ready')}</b>

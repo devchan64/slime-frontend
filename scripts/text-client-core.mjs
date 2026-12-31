@@ -1,3 +1,19 @@
+import {
+  ACTIVE_BATTLE_STATUS,
+  ENCOUNTER_RESERVATION_PATH,
+  BATTLE_COMMAND_PATH,
+  PREPARING_BATTLE_STATUS,
+  BATTLE_READY_ACTION,
+  BATTLE_END_TURN_ACTION,
+  BATTLE_SURRENDER_ACTION,
+  partySurrenderStatus,
+  BATTLE_AUTO_PLAY_ACTION
+} from '../src/client/encounter-contract.mjs';
+import {coversEncounterReceipt} from '../src/client/encounter-receipt.mjs';
+import {checkBattleRoom, closeBattleLink, reserveFieldEncounter, sendBattleReady} from './text-battle-ready.mjs';
+import {SCOUT_COMMAND_PATH,MONSTER_AVAILABLE_STATE,staleScoutSnapshot,needsScoutRefresh,coversScoutReceipt} from '../src/client/scout-receipt.mjs';
+import {deliveryCityNames,requestMissingCities} from '../src/client/remote-delivery.mjs';
+import {deliveryLabel} from '../src/client/delivery-place.mjs';
 import { QUEST_STATUS, JOURNAL_STATUSES } from '../src/client/quest-status.mjs';
 import {PLAYER_RECORD_PATHS,huntLedgerPagePath} from '../src/client/player-record-paths.mjs';
 import {PLAYER_VERSION_CONFLICT, GAME_STATE_PATH, PLAYER_SESSION_PATHS, requiresSessionLoginForCode, isValidPlayerSession, matchesSelectedPlayerSession} from '../src/client/player-session-contract.mjs';
@@ -72,7 +88,6 @@ const ALLY_BATTLE_SIDE = 'ally';
 const CLEAN_BANDAGE_ID = 'clean-bandage';
 
 
-const BATTLE_PATH = '/v1/game/battle/commands';
 const SCOUTING_RISK_NAMES = Object.freeze({ LOW: '낮음', EVEN: '대등', HIGH: '높음', VERY_HIGH: '매우 높음', UNKNOWN: '알 수 없음' });
 const TOKEN_REFRESH_FRACTION = 0.8;
 const MILLISECONDS_PER_SECOND = 1000;
@@ -182,7 +197,7 @@ function validatePlayerStateShape(receivedPlayerState) {
   }
 }
 
-// 브라우저·자산·비공개 서버 모듈에 의존하지 않는 HTTP 클라이언트다.
+// 브라우저·자산·비공개 서버 모듈에 의존하지 않는 클라이언트다. 전투 준비에만 실시간 연결을 연다.
 export class TextClient {
   constructor(baseUrl, { fetcher = fetch, sleep = ms => new Promise(r => setTimeout(r, ms)) } = {}) {
     const url = new URL(baseUrl);
@@ -229,12 +244,14 @@ export class TextClient {
       this.directMessageClient?.disposeDirectMessages();
       this.directMessageClient = null;
     }
+    checkBattleRoom(this, state);
     this.state = state;
   }
   setTokens(tokens) {
     if (typeof tokens?.access_token !== 'string' || typeof tokens.refresh_token !== 'string')
       throw new ApiFailure(INVALID_API_RESPONSE, '로그인 토큰이 누락되었습니다.');
     if (this.tokens !== tokens) clearFacilityQuotes(this);
+    if (this.tokens !== tokens) closeBattleLink(this);
     this.tokens = tokens;
   }
   async login(currentAuthorizationRequest) {
@@ -332,7 +349,9 @@ export class TextClient {
       throw error;
     }
   }
+  closeBattleConnection() { closeBattleLink(this); }
   async logout() {
+    this.closeBattleConnection();
     const currentRequestTokens=this.tokens;
     try {
       await this.request(PLAYER_SESSION_PATHS.logout, {});
@@ -351,9 +370,15 @@ export class TextClient {
   async command(path, body = {}, projectCommandResponse = null, currentCommandOptions = {}) {
     if (!this.state) throw new Error('먼저 로그인하세요.');
     if(this.pendingCommandRequest)throw new Error(PENDING_COMMAND_MESSAGE);
-    const expectedVersion = path === BATTLE_PATH ? this.state.battle?.version : this.state.me.version;
+    const expectedVersion = path === BATTLE_COMMAND_PATH ? this.state.battle?.version : this.state.me.version;
     if (!Number.isSafeInteger(expectedVersion)) throw new Error('명령에 필요한 상태 버전이 없습니다.');
-    this.pendingCommandRequest={path,payload:{...body,...(currentCommandOptions.includeRequestIdentifier===false?{}:{requestId:randomUUID()}),expectedVersion},projectCommandResponse,endsGameSession:currentCommandOptions.endsGameSession===true,validateCommandResponse:currentCommandOptions.validateCommandResponse,fetchStateAfterReceipt:currentCommandOptions.fetchStateAfterReceipt,readReceiptPlayerVersion:currentCommandOptions.readReceiptPlayerVersion,
+    // 첫 동의의 영수증이 다시 올 때에는 다른 참가자가 이미 도주를 확정했을 수 있다.
+    const requiresEncounterRefresh = path === ENCOUNTER_RESERVATION_PATH || (path === BATTLE_COMMAND_PATH &&
+      (body.action?.type === BATTLE_READY_ACTION || body.action?.type === BATTLE_SURRENDER_ACTION));
+    if (requiresEncounterRefresh) currentCommandOptions = {...currentCommandOptions, refreshAfterRetry:true,
+      readReceiptPlayerVersion:encounterResponseReceipt=>encounterResponseReceipt.state?.me?.version};
+    this.pendingCommandRequest={path,requiresEncounterRefresh,payload:{...body,...(currentCommandOptions.includeRequestIdentifier===false?{}:{requestId:randomUUID()}),expectedVersion},projectCommandResponse,endsGameSession:currentCommandOptions.endsGameSession===true,validateCommandResponse:currentCommandOptions.validateCommandResponse,fetchStateAfterReceipt:currentCommandOptions.fetchStateAfterReceipt,readReceiptPlayerVersion:currentCommandOptions.readReceiptPlayerVersion,
+      refreshAfterRetry:currentCommandOptions.refreshAfterRetry, epoch:this.state.epoch,
       playerId:this.state.me.id,generation:this.state.generation,ownerId:this.tokens?.user_id};
     return this.submitPendingCommand();
   }
@@ -389,13 +414,32 @@ export class TextClient {
               ||currentFetchedState.generation!==currentPendingCommand.generation
               ||!Number.isSafeInteger(currentFetchedState.me.version)||currentFetchedState.me.version<currentReceiptVersion)
               throw new Error('명령 이후 상태가 현재 플레이어·세션과 일치하지 않습니다.');
+            if (currentPendingCommand.requiresEncounterRefresh && !coversEncounterReceipt(this.state, currentCommandResult.state, currentFetchedState))
+              throw new Error('전투 상태가 변경되었습니다. retry로 최신 상태를 확인하세요.');
+            if(currentPendingCommand.refreshAfterRetry &&
+              (currentFetchedState.epoch!==currentPendingCommand.epoch || this.state.epoch!==currentPendingCommand.epoch
+               || !Number.isSafeInteger(currentFetchedState.cursor) || currentFetchedState.cursor<this.state.cursor
+               || currentFetchedState.me.version<this.state.me.version))throw new Error('명령 처리 후 최신 상태를 다시 확인하세요.');
             this.accept(currentFetchedState);
           }else if(!currentPendingCommand.endsGameSession){
             const currentResponseState=currentCommandResult.state;
             if(currentResponseState?.me?.id!==currentPendingCommand.playerId
               ||currentResponseState?.generation!==currentPendingCommand.generation)
               throw new ApiFailure(INVALID_API_RESPONSE,'명령 응답의 플레이어·세션이 요청 대상과 일치하지 않습니다.');
-            this.accept(currentResponseState);
+            if(currentPendingCommand.path===SCOUT_COMMAND_PATH){
+              if(needsScoutRefresh(this.state,currentResponseState)){
+                // 조회 실패 시 retry도 영수증을 보존하고 읽기만 반복한다.
+                currentPendingCommand.confirmedCommandResult=currentCommandResult;
+                const latestScoutState=await this.request(GAME_STATE_PATH);
+                this.requirePendingCommandOwnership(currentPendingCommand);
+                if(this.state.epoch!==currentPendingCommand.epoch ||
+                   !coversScoutReceipt(this.state,latestScoutState,currentResponseState))
+                  throw new Error('정찰 이후 최신 상태를 확인하세요.');
+                this.accept(latestScoutState);
+              }else if(!staleScoutSnapshot(this.state,currentResponseState))this.accept(currentResponseState);
+            }else if(!currentPendingCommand.refreshAfterRetry || currentResponseState.me.version>=this.state.me.version){
+              this.accept(currentResponseState);
+            }
           }
         }catch(currentRequestError){
           this.requirePendingCommandOwnership(currentPendingCommand);
@@ -406,10 +450,14 @@ export class TextClient {
           }
           const currentOutcomeUncertain=!!currentPendingCommand.confirmedCommandResult||!(currentRequestError instanceof ApiFailure)||currentRequestError.status>=500||currentRequestError.code===INVALID_API_RESPONSE;
           if(!currentOutcomeUncertain){
+            if (currentPendingCommand.requiresEncounterRefresh && currentPendingCommand.payload.action?.type === BATTLE_READY_ACTION)
+              closeBattleLink(this);
             this.pendingCommandRequest=null;
             if(currentRequestError.code===PLAYER_VERSION_CONFLICT)await this.snapshot();
             throw currentRequestError;
           }
+          // 재전송 응답의 영수증을 검증한 뒤에는 상태 조회만 다시 시도한다.
+          if(currentPendingCommand.refreshAfterRetry)currentPendingCommand.fetchStateAfterReceipt=true;
           if(currentAttemptCount===0)continue;
           throw new Error('명령 결과를 확인하지 못했습니다. retry로 같은 요청을 다시 확인하세요. 요청 ID: '+(currentPendingCommand.payload.requestId??currentPendingCommand.path),{cause:currentRequestError});
         }
@@ -420,14 +468,16 @@ export class TextClient {
       if(this.pendingCommandInFlight===currentPendingCommand)this.pendingCommandInFlight=null;
     }
   }
-  async interact(line) {
-    const input = line.trim();
-    if (!input) return null;
+  async interact(terminalInputLine, terminalAbortSignal) {
+    terminalAbortSignal?.throwIfAborted();
+    const trimmedTerminalInput = terminalInputLine.trim();
+    if (!trimmedTerminalInput) return null;
     // 터미널의 실제 입력 경로 전용이다. 자동 snapshot/heartbeat에서 호출하지 않는다.
     const requireOriginalSession = this.captureAccountSessionGuard();
     await this.request(PLAYER_SESSION_PATHS.activity, {});
     requireOriginalSession();
-    return input === TEXT_CLIENT_COMMAND.help ? null : this.execute(input);
+    terminalAbortSignal?.throwIfAborted();
+    return trimmedTerminalInput === TEXT_CLIENT_COMMAND.help ? null : this.execute(trimmedTerminalInput);
   }
   captureAccountSessionGuard() {
     const originalAccountTokens = this.tokens;
@@ -482,7 +532,7 @@ export class TextClient {
     if (name === NPC_COMMAND_NAME || name === QUEST_COMMAND_NAME) return executeNpcCommand(this, name, args);
     const battle = (type, extra = {}) => {
       if (!this.state?.battle) throw new Error('참가 중인 전투가 없습니다.');
-      return this.command(BATTLE_PATH, { action: { type, battleId: this.state.battle.id, turnId: this.state.battle.turnId, ...extra } });
+      return this.command(BATTLE_COMMAND_PATH, { action: { type, battleId: this.state.battle.id, turnId: this.state.battle.turnId, ...extra } });
     };
     if (name === TEXT_CLIENT_COMMAND.guards) {
       arity(0);
@@ -518,9 +568,10 @@ export class TextClient {
       return this.command('/v1/game/rest/' + requestedRestAction);
     }
     if (name === TEXT_CLIENT_COMMAND.auto) {
+      if (this.state?.battle?.status === PREPARING_BATTLE_STATUS) throw new Error(this.state.battle.ready?.includes(this.state.me.id) ? '준비 완료 · 전투 시작 후 자동전투를 설정하세요.' : '전투 준비 중입니다. ready로 먼저 준비하세요.');
       arity(1);
       if (![AUTO_ENABLE_OPTION,'off'].includes(args[0])) throw new Error('auto on 또는 auto off를 입력하세요.');
-      return battle('AUTO_PLAY', {enabled: args[0] === AUTO_ENABLE_OPTION});
+      return battle(BATTLE_AUTO_PLAY_ACTION, {enabled: args[0] === AUTO_ENABLE_OPTION});
     }
     if (name === TEXT_CLIENT_COMMAND.skills) {
       arity(0);
@@ -565,8 +616,20 @@ export class TextClient {
     if (name === TEXT_CLIENT_COMMAND.scout) {
       arity(1);
       if (this.state?.battle || this.state?.me.mode !== PLAYER_FIELD_MODE) throw new Error('필드에서만 정찰할 수 있습니다.');
-      return this.command('/v1/game/skills/scout', { monsterId: args[0] }, receivedCommandResult =>
-        formatScoutingResult(receivedCommandResult.scouting) + '\n' + formatState(this.state));
+      const selectedScoutEpoch=this.state.epoch;
+      return this.command(SCOUT_COMMAND_PATH, { monsterId: args[0] }, receivedCommandResult => {
+        const formattedScoutReceipt=formatScoutingResult(receivedCommandResult.scouting);
+        // 같은 요청의 이전 영수증을 새 필드 관측으로 붙이지 않는다.
+        const receivedScoutObservation=receivedCommandResult.scouting;
+        const currentScoutTarget=this.state.monsters.find(fieldMonsterRecord=>fieldMonsterRecord.id===receivedScoutObservation.monsterId);
+        const originalScoutTarget=receivedCommandResult.state.monsters.find(fieldMonsterRecord=>fieldMonsterRecord.id===receivedScoutObservation.monsterId);
+        const isOutdatedObservation=this.state.epoch!==selectedScoutEpoch || this.state.me.mode!==PLAYER_FIELD_MODE ||
+          this.state.serverTime>=receivedScoutObservation.expiresAt ||
+          (this.state.map.id && (this.state.map.id!==receivedScoutObservation.mapId ||
+            currentScoutTarget?.state!==MONSTER_AVAILABLE_STATE || originalScoutTarget?.monsterTypeId!==currentScoutTarget?.monsterTypeId));
+        const scoutResultSummary=isOutdatedObservation ? '이전 정찰 요청을 확인했습니다. 현재 상태를 표시합니다.' : '정찰 당시 · '+formattedScoutReceipt;
+        return scoutResultSummary + '\n' + formatState(this.state);
+      });
     }
     if (name === REWARDS_COMMAND_NAME) return this.executeRewardCommand(args);
     if (name === PLAYER_RECORD_COMMAND.achievements) {
@@ -595,7 +658,9 @@ export class TextClient {
       const requireRecordSession = this.captureAccountSessionGuard();
       const receivedJournalPage = await this.request(PLAYER_RECORD_PATHS.journal);
       requireRecordSession();
-      return formatMainEventJournal(receivedJournalPage);
+      const output = formatMainEventJournal(receivedJournalPage,this.state?.map,deliveryCityNames(this));
+      requestMissingCities(this,receivedJournalPage);
+      return output;
     }
     if (name === LOAN_COMMAND_NAME) {
       if([LOAN_COMMAND_ACTION.candidates,LOAN_COMMAND_ACTION.add].includes(args[0]))return executePartyCandidateCommand(this,args);
@@ -620,7 +685,10 @@ export class TextClient {
       if (candidates.length !== 1) throw new Error('현재 위치의 웨이포인트를 확인하세요. state에서 ID와 좌표를 볼 수 있습니다.');
       return this.command('/v1/maps/transitions', { connectionId: candidates[0].id });
     }
-    if (name === TEXT_CLIENT_COMMAND.encounter) { arity(1); return this.command('/v1/game/encounters/reserve', { monsterId: args[0] }); }
+    if (name === TEXT_CLIENT_COMMAND.encounter) {
+      arity(1);
+      return reserveFieldEncounter(this, () => this.command(ENCOUNTER_RESERVATION_PATH, {monsterId:args[0]}));
+    }
     if (name === TEXT_CLIENT_COMMAND.cancel || (name === TEXT_CLIENT_COMMAND.ready && this.state?.reservation)) {
       arity(0);
       if (!this.state?.reservation) throw new Error('조우 예약이 없습니다.');
@@ -660,11 +728,18 @@ export class TextClient {
       return battle(SKILL_COMMAND_TYPE, {actionId: selectedActionId, targetId: firstTargetIdentifier});
     }
     if (name === TEXT_CLIENT_COMMAND.attack) { arity(1); return battle('ATTACK', { targetId: args[0] }); }
-    const actions = { ready: 'READY', end: 'END_TURN', surrender: 'SURRENDER' };
-    if (Object.hasOwn(actions, name)) { arity(0); return battle(actions[name]); }
+    const battleInputActions = { ready: BATTLE_READY_ACTION, end: BATTLE_END_TURN_ACTION, surrender: BATTLE_SURRENDER_ACTION };
+    if (name === TEXT_CLIENT_COMMAND.ready && this.state?.battle?.status === PREPARING_BATTLE_STATUS) {
+      arity(0);
+      return sendBattleReady(this, () => battle(battleInputActions.ready));
+    }
+    if (name === TEXT_CLIENT_COMMAND.ready && this.state?.battle?.status) throw new Error("현재 전투는 준비 단계가 아닙니다.");
+    if (Object.hasOwn(battleInputActions, name)) { arity(0); return battle(battleInputActions[name]); }
     throw new Error('지원하지 않는 명령입니다. help로 사용법을 확인하세요.');
   }
 }
+
+const renderSkillText = receivedSkillText => receivedSkillText.replace(/[\u0000-\u001f\u007f-\u009f]/g, ' ');
 
 export function formatState(state) {
   const lines = [`${state.me.name ?? '(플레이어 미생성)'} | ${state.me.mode} | ${state.map?.name ?? ''}`,
@@ -682,10 +757,26 @@ export function formatState(state) {
   if (state.reservation) lines.push(`조우 예약 ${state.reservation.id}: ready 또는 cancel`);
   if (state.battle) {
     const b = state.battle;
-    lines.push(`전투 ${b.id} | ${b.status} | 턴 ${b.turnId} | 현재 ${b.order[b.index]}`);
+    // 기존 서버는 준비 단계에도 첫 턴 번호와 순서를 보낸다.
+    const awaitingBattleStart = b.status === PREPARING_BATTLE_STATUS;
+    const battleStatusHeader = `전투 ${b.id} | ${b.status}`;
+    lines.push(awaitingBattleStart ? battleStatusHeader :
+      `${battleStatusHeader} | 턴 ${b.turnId} | 현재 ${b.order[b.index]}`);
     for (const u of b.units) lines.push(`${u.id} ${u.name} [${u.side}] (${u.position.column},${u.position.row}) ${u.side === ENEMY_BATTLE_SIDE ? (u.healthVisibility === BANDED_HEALTH_VISIBILITY ? `추정 건강 단계 ${u.hp}/${u.maxHp}` : '체력 정보 없음') : `HP ${u.hp}/${u.maxHp}${Number.isInteger(u.ap) && Number.isInteger(u.maxAp) ? ` | AP ${u.ap}/${u.maxAp}` : ''}`}`);
+    const partySurrenderVote = partySurrenderStatus(b, state.me.id);
+    if (partySurrenderVote) {
+      const agreementStatusText = partySurrenderVote.agreed ? '내 동의 완료' : '내 동의 전';
+      lines.push(`도주 동의 ${partySurrenderVote.count}/${partySurrenderVote.total} · ${agreementStatusText}` +
+        (awaitingBattleStart ? ' · 동의는 전투 시작 후에도 유지됩니다.' : ''));
+      lines.push('surrender · 전원 동의 시 도주합니다. HP가 1보다 높으면 각자 20% 확률로 HP가 1이 됩니다.');
+    }
+    if (awaitingBattleStart) {
+      lines.push(b.ready?.includes(state.me.id) ? '준비 완료 · 전투 시작 대기 중 · state로 상태 확인' :
+        '전투 준비 중 · ready 입력 후 실시간 연결과 최소 1.5초 대기 · 만료 시 state로 복귀 확인');
+      return lines.join('\n');
+    }
     const currentOwnedUnit = b.units.find(currentUnitRecord => currentUnitRecord.id === state.me.id && currentUnitRecord.side === ALLY_BATTLE_SIDE);
-    if (currentOwnedUnit) lines.push(currentOwnedUnit.automaticPlay === true ? '자동전투 켬 · 수동 행동 전 auto off로 해제하세요.' : '자동전투 끔 · auto on으로 시작할 수 있습니다.');
+    if (b.status === ACTIVE_BATTLE_STATUS && currentOwnedUnit) lines.push(currentOwnedUnit.automaticPlay === true ? '자동전투 켬 · 수동 행동 전 auto off로 해제하세요.' : '자동전투 끔 · auto on으로 시작할 수 있습니다.');
     const recoveringBattleUnit = b.units.find(battleUnitEntry => battleUnitEntry.id === state.me.id && battleUnitEntry.healthRecoveryPending);
     if (recoveringBattleUnit) lines.push('전투 이동 불가: 전투불능 회복 대기 · 제자리 행동/턴 종료 가능');
     lines.push(`이동 가능: ${(b.tactics?.moves ?? []).map(m => `${m.position.column},${m.position.row}${Number.isInteger(m.apCost) ? ` (${m.apCost} AP → 잔여 ${m.apAfter})` : ''}`).join(' / ') || '없음'}`);
@@ -721,7 +812,7 @@ export function formatBorrowedLoanPage(receivedLoanPage, requestedLoanCursor) {
 }
 
 
-export function formatMainEventJournal(receivedJournalPage) {
+export function formatMainEventJournal(receivedJournalPage,currentMap,names) {
   const invalidJournalMessage = '메인 의뢰 기록 응답 형식이 올바르지 않습니다.';
   const isJournalInteger = currentJournalNumber => Number.isSafeInteger(currentJournalNumber) && currentJournalNumber >= 0;
   const isJournalText = currentJournalText => typeof currentJournalText === 'string' && currentJournalText.trim().length > 0;
@@ -756,9 +847,15 @@ export function formatMainEventJournal(receivedJournalPage) {
       && currentJournalEntry.items.every(currentMaterialEntry => currentMaterialEntry.owned >= currentMaterialEntry.required);
     if (currentJournalEntry.materialsSufficient !== expectedMaterialSufficiency) throw new Error(invalidJournalMessage);
     renderedJournalLines.push(renderJournalText(currentJournalEntry.title) + ' [' + (currentJournalEntry.status === QUEST_STATUS.completed ? '완료' : '진행 중') + ']');
-    renderedJournalLines.push('수령: ' + renderJournalText(currentJournalEntry.giver.name) + ' → 전달: '
-      + renderJournalText(currentJournalEntry.receiver.name) + ' (' + renderJournalText(currentJournalEntry.receiver.cityId)
-      + ' / ' + renderJournalText(currentJournalEntry.receiver.facilityId) + ')');
+    const place=currentJournalEntry.status===QUEST_STATUS.accepted && deliveryLabel(currentMap,currentJournalEntry.receiver);
+    const receiver = currentJournalEntry.receiver;
+    const npc = renderJournalText(receiver.name);
+    const remote = names && currentJournalEntry.status === QUEST_STATUS.accepted && receiver.cityId !== currentMap?.id;
+    const city = names?.get(receiver.cityId)?.ko;
+    const legacy = npc + ' (' + renderJournalText(receiver.cityId) + ' / ' + renderJournalText(receiver.facilityId) + ')';
+    const destination = remote ? [city,npc].filter(Boolean).join(' · ') : legacy;
+    renderedJournalLines.push('수령: ' + renderJournalText(currentJournalEntry.giver.name) + ' → 전달: ' + (place || destination));
+    if (remote) renderedJournalLines.push('완료하려면 전달 도시의 유효한 시민권이 필요합니다. 도착 후 npc list로 입구를 확인하세요.');
     for (const currentMaterialEntry of currentJournalEntry.items) renderedJournalLines.push('재료: '
       + renderJournalText(currentMaterialEntry.nameTranslations.ko) + ' 현재 ' + currentMaterialEntry.owned + ' / 필요 ' + currentMaterialEntry.required);
     renderedJournalLines.push((currentJournalEntry.status === QUEST_STATUS.completed ? '지급 보상: ' : '완료 보상: ') + currentJournalEntry.moneyP + 'P');
@@ -778,7 +875,6 @@ function formatBattleSkillActions(receivedSkillActions) {
   if (receivedSkillActions === undefined) return [];
   const invalidSkillMessage = '전투 스킬 응답 형식이 올바르지 않습니다.';
   const isSkillText = receivedSkillText => typeof receivedSkillText === 'string' && receivedSkillText.trim().length > 0;
-  const renderSkillText = receivedSkillText => receivedSkillText.replace(/[\u0000-\u001f\u007f-\u009f]/g, ' ');
   if (!Array.isArray(receivedSkillActions)) throw new Error(invalidSkillMessage);
   const seenActionIdentifiers = new Set();
   return receivedSkillActions.map(receivedSkillAction => {
@@ -912,7 +1008,6 @@ export function formatPlayerSkills(receivedPlayerState) {
   const receivedSkillLoadout = receivedPlayerState.battleSkillLoadout;
   const receivedSlotLimit = receivedPlayerState.battleSkillSlotLimit;
   const invalidSkillsMessage = '스킬 응답 형식이 올바르지 않습니다.';
-  const renderSkillText = receivedSkillText => receivedSkillText.replace(/[\u0000-\u001f\u007f-\u009f]/g, ' ');
   if (receivedSkillLevels === undefined && receivedSkillDefinitions === undefined)
     return '현재 서버 응답에 스킬 정보가 없습니다.';
   if (!receivedSkillLevels || typeof receivedSkillLevels !== 'object' || Array.isArray(receivedSkillLevels)

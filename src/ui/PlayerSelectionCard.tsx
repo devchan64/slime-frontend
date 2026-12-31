@@ -1,3 +1,6 @@
+import {garamStep} from '../client/garamStep';
+import {STORY_PLAYBACK_STATUS} from '../client/story-playback.mjs';
+import {canOpenCharacterStory, SAENYEOK_SEASON} from '../client/worldSeriesContract';
 import {protagonistName} from '../client/protagonist';
 import type { State } from "../client/types";
 import { useTranslation } from "../i18n";
@@ -12,6 +15,18 @@ type PlayerSelectionCardProps = {
   enterCurrentWorld: () => unknown;
 };
 
+function canRereadSaenyeokEnding(player: State["me"]) {
+  // 장면 검수 저장본은 본편 자격 확인에서 제외되므로 완결 안내도 표시하지 않는다.
+  if (player.achievementSeasonId !== SAENYEOK_SEASON || !canOpenCharacterStory(player) ||
+      player.regionReviewActive || player.developerStoryReplayActive ||
+      player.worldSeries?.seasonId !== SAENYEOK_SEASON || !player.worldSeries.qualified) return false;
+
+  const step = garamStep(player.storyPrologue);
+  return step?.characterStory === SAENYEOK_SEASON && step.status === STORY_PLAYBACK_STATUS.completed &&
+    step.traceJourney?.endingReached === true && !step.traceReview && !step.traceTravel &&
+    !!step.traceLines?.length;
+}
+
 export function PlayerSelectionCard({
   currentPlayerState, actionsAreDisabled, openPlayerSettings, openAccountRewards, enterCurrentWorld,
 }: PlayerSelectionCardProps) {
@@ -23,7 +38,12 @@ export function PlayerSelectionCard({
         <span class="player-selection-status">{translatePlayerMessage("app.currentPlayer")}</span>
         <h2>{protagonistName(currentPlayerState, locale, translatePlayerMessage('common.heroName'))}</h2>
         <p>{translatePlayerMessage('common.accountNickname')} · {currentPlayerState.name}</p>
-        <p>{translatePlayerMessage("app.continueAdventure")}</p>
+        <p>{canRereadSaenyeokEnding(currentPlayerState)
+          ? translatePlayerMessage("app.saenyeokEndingRead", {
+              menu: translatePlayerMessage("app.adventureMenu"),
+              story: translatePlayerMessage("journal.storyTitle"),
+            })
+          : translatePlayerMessage("app.continueAdventure")}</p>
       </div>
     </div>
     <nav class="player-selection-actions" aria-label={translatePlayerMessage("app.playerNavigation")}>

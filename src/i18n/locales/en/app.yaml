@@ -8,6 +8,7 @@ playerSelectLink: "Player selection"
 playerSelect: "Select player"
 playerCreate: "Create player"
 myPlayer: "My player"
+saenyeokEndingRead: "Saenyeok’s story is complete. After entering, open {menu} → {story} to reread the final dialogue. This keeps your choices and completion record without restarting the story."
 continueAdventure: "Continue your adventure with this player."
 playerSettings: "Player settings"
 playerLimit: Each story has its own character. Switch characters in settings.
@@ -289,11 +290,11 @@ snapshotREJECTED: "Declined"
 
 developerStoryReset: "Restart character story"
 developerStoryReplay: "Change character story progress"
-developerStoryReplayHelp: "Your original progress and position are saved. Review starts at the selected step’s location. Arrival rewards are disabled. Restoring returns you to your original location, but FP spent, items used and battle results persist."
+developerStoryReplayHelp: "The first review saves your story progress and position. You move to the selected step without receiving arrival rewards. Restoring keeps your current HP, FP and latest battle result. Used items are not returned."
 developerStoryReplayScene: "Scene"
 developerStoryReplaySelect: "Select a registered scene"
 developerStoryReplayStart: "Go to selected step"
-developerStoryReplayStartConfirm: "Review from this step? You can restore your original progress."
+developerStoryReplayStartConfirm: "Start the review at this step? You can restore your original progress and position. Your current HP, FP and latest battle result will carry over. Used items will not be returned."
 developerStoryPosition: "Current progress"
 developerReviewCondition: "Field condition · replay only"
 developerReviewDefault: "Use published conditions"
@@ -301,7 +302,7 @@ developerReviewConditionHelp: "Choosing a condition selects the preceding step w
 developerStoryStep: "Story step"
 developerStoryCompleted: "Complete"
 developerStoryReplayRestore: "Restore original story"
-developerStoryReplayRestoreConfirm: "Restore your saved story and position? FP spent, items used and battle results will remain."
+developerStoryReplayRestoreConfirm: "Restore your saved story progress and position? Your current HP, FP and latest battle result will carry over. Used items will not be returned."
 developerStoryResetConfirm: "Clear this character’s story choices, dialogue, findings and progress, and restart from the opening in Dew Meadow? Your level and inventory are kept."
 
 developerResetGroup: "Reset progress"
@@ -337,7 +338,12 @@ routeProtected: Protected roads first
 routeEconomy: Lower expected FP
 routeEstimate: "{steps} steps · Expected {expected} FP · Maximum {maximum} FP"
 routeExposure: "Unprotected stretches in {maps}"
+routeOutsideArrival: "{place} (including the landing tile)"
 routeNoProtection: No fully protected route is available.
+routeStartOutside: Your current position is outside the protected road area.
+routeToEntrance: "Distance and FP estimates cover the route to the entrance of {place}."
+routeTownFacilities: "Walk to facilities separately after arrival. Travel within town costs no FP."
+routeFreeStart: "The first {steps} steps to the town exit are included and cost 0 FP."
 routePartial: Estimate covers only the current exit.
 routeCalculating: Comparing routes by exit…
 routeRetry: Search again

@@ -40,3 +40,41 @@ test('전투 대상은 범위 안 유닛만 순환하며 대상 발밑과 빈 �
  assert.deepEqual(pickBattleTarget(point,actorRegionEntries,front,null,targets),back);
  assert.deepEqual(pickBattleTarget(point,actorRegionEntries,back,null,targets),front);
 });
+
+test('기본 공격은 소형 적 고리 중심의 희미한 가장자리만 보정하고 가림과 순환 선택을 보존한다',async()=>{
+  const bundledBattleOverlay=await build({entryPoints:['src/game/battle/overlaySelection.ts'],bundle:true,write:false,format:'esm'});
+  const {preferVisibleAttackCenter}=await import('data:text/javascript;base64,'+Buffer.from(bundledBattleOverlay.outputFiles[0].text).toString('base64'));
+  const targetCellPosition={column:2,row:2};
+  const currentTargetUnit={id:'target',side:'enemy',sizeClass:'small',position:targetCellPosition,hp:4};
+  const currentActorUnit={id:'hero',side:'ally',position:{column:1,row:2},hp:10};
+  const currentBattleState={status:'ACTIVE',order:['hero'],index:0,units:[currentActorUnit,currentTargetUnit],
+    tactics:{canAct:true,attacks:[{targetId:'target'}]}};
+  const targetFootRing={position:targetCellPosition,x:100,y:80,width:48,height:20};
+  const visibleRing={scene:{},active:true,visible:true,alpha:1};
+  function preferCenter({battle=currentBattleState,actor='hero',mode='ATTACK',alpha=1,count=1,x=100,y=80,action=null,display=visibleRing}={}){
+    return preferVisibleAttackCenter({state:{battle,me:{id:actor}},mode,selectedAttackId:action},targetFootRing,{x,y},alpha,count,display);
+  }
+  assert.ok(preferCenter());
+  assert.ok(preferCenter({display:{...visibleRing,parentContainer:visibleRing}}));
+  assert.equal(preferCenter({display:null}),false);
+  for(const change of [{visible:false},{active:false},{alpha:0},{scene:null}]){
+    const hiddenRing={...visibleRing,...change};
+    assert.equal(preferCenter({display:hiddenRing}),false);
+    assert.equal(preferCenter({display:{...visibleRing,parentContainer:hiddenRing}}),false);
+  }
+  assert.ok(preferCenter({alpha:15,x:106}));
+  for(const change of [{alpha:16},{alpha:255},{alpha:0},{count:2},{x:107},{x:125},{y:83},
+    {mode:'MOVE'},{mode:'SKILL'},{actor:'observer'},{battle:null}]){
+    assert.equal(preferCenter(change),false);
+  }
+  for(const change of [{hp:0},{side:'ally'},{sizeClass:'medium'},{sizeClass:'large'},{sizeClass:'huge'}]){
+    assert.equal(preferCenter({battle:{...currentBattleState,units:[currentActorUnit,{...currentTargetUnit,...change}]}}),false);
+  }
+  for(const change of [{tactics:undefined},{status:'FINISHED'},{tactics:{canAct:false,attacks:[]}},{tactics:{canAct:true,attacks:[]}},
+    {units:[...currentBattleState.units,{...currentTargetUnit,id:'other',sizeClass:'large'}]}]){
+    assert.equal(preferCenter({battle:{...currentBattleState,...change}}),false);
+  }
+  const swordBattleState={...currentBattleState,tactics:{...currentBattleState.tactics,skillActions:[
+    {skillId:'longsword_technique',actionId:'special',targets:[{targetId:'target'}]}]}};
+  assert.equal(preferCenter({battle:swordBattleState,action:'special'}),false);
+});

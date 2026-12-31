@@ -1,15 +1,23 @@
+import {isHealthDepleted} from '../client/health-state.mjs';
 import {useEffect,useState} from 'preact/hooks';
 import type {Client} from '../client/api';
 import type {Position,State} from '../client/types';
 import type {WorldMapNode} from '../client/worldMap';
+import {canAffordFieldStep,fieldMovementEstimate} from './terrainMovementCost';
 import {useTranslation} from '../i18n';
 
 const ROUTE_QUERY='/v1/maps/route?destination=';
 type Route = {firstExit:string;firstWalk:Position[];expectedFp:number;maximumFp:number;steps:number;exposedMaps:string[]};
 type Option = {protected:Route|null;economy:Route;partial:boolean;maps:string[]};
-type Quote = {origin:string;position:Position;destination:string;options:Option[]};
+type Quote = {origin:string;originProtected?:boolean;position:Position;destination:string;options:Option[]};
 type Exit = State['map']['connections'][number];
 export type RouteConnectionState = {online:boolean;revision:number};
+/** 도착·해제 직후에는 이전 경로를 재조회하지 않는다. 이후 직접 선택한 지역은 미리 볼 수 있다. */
+export function worldRoutePreview(origin: string, selected: string, previous: string | null | undefined,
+                                  destination: State['me']['worldDestination']) {
+  return previous && destination?.mapId === null ? origin : selected;
+}
+
 type RouteReply = {key:string; quote?:Quote};
 
 /** 같은 칸에 머물러도 채널·시즌·지도 판본이 바뀌면 출구와 예상 비용을 다시 조회한다. */
@@ -29,6 +37,19 @@ function createRouteRequestKey(gameSessionClient:Client, originMapIdentifier:str
     ]),
     targetMapIdentifier,currentPlayerState.worldDestination?.revision,
   ]);
+}
+
+/** 견적은 재사용하되 잔액은 표시와 클릭 시점에 읽는다. 출구 표시에는 보행 비용이 없다. */
+function firstStepRestriction(state:State|null, route:Route) {
+  const first=route.firstWalk[0];
+  if (!state || !first) return;
+  if (state.me.fieldRest?.active) return {key:'field.stopRestToMove'} as const;
+  if (state.me.healthRecoveryPending) return {key:'field.recoveryPending'} as const;
+  if (isHealthDepleted(state.me)) return {key:'field.healthDepleted'} as const;
+  if (state.map.safeTown && state.me.fp != null && state.me.fp < 0) return {key:'field.debtHelp'} as const;
+  if (state.me.fp == null || canAffordFieldStep(state.map,state.me.fp,first)) return;
+  const {base}=fieldMovementEstimate(state.map,[first]);
+  return base===0 ? {key:'field.debtHelp'} as const : {key:'field.worldStepRequired',base} as const;
 }
 
 /** 지도 선과 보행 버튼은 같은 조회 결과를 사용한다. 재접속·전투·목적지 변경 전 응답은 폐기한다. */
@@ -56,6 +77,7 @@ export function useWorldRoutes(client:Client,origin:string,target:string,connect
     quote:reply?.key===key ? reply?.quote : undefined,
     failed:reply?.key===key && !reply?.quote,
     retry:()=>{setReply(undefined);setAttempt(attempt+1)},
+    firstStepRestriction:(route:Route)=>firstStepRestriction(client.state,route),
     current:()=>!!key && key===createRouteRequestKey(client,origin,target,connection),
   };
 }
@@ -112,31 +134,50 @@ type Props = {
 export function WorldRouteComparison({routes,nodes,regionLabel,exits,disabled,start}:Props) {
   const {t}=useTranslation();
   const {quote,failed,retry,current}=routes;
+  const outsideRoad = quote?.originProtected===false && current()
+    ? <span class="is-warning">{t('app.routeStartOutside')}</span> : null;
   if(failed || quote?.options.length===0) return <p role="status">
-    {t('journal.destinationUnavailable')} <button class="secondary" onClick={retry}>{t('app.routeRetry')}</button>
+    {outsideRoad} {t('journal.destinationUnavailable')} <button class="secondary" onClick={retry}>{t('app.routeRetry')}</button>
   </p>;
   if(!quote || !current()) return <p role="status">{t('app.routeCalculating')}</p>;
   const name = (id:string) => {
     const node = nodes.find(candidate => candidate.id === id);
     return node ? regionLabel(node) : id;
   };
-  const describe=(route:Route, safe:boolean)=>{
+  const destination = nodes.find(node => node.id === quote.destination);
+  const startsInTown = nodes.some(node => node.id === quote.origin && node.safeTown);
+  const describe=(route:Route, safe:boolean, partial:boolean)=>{
     const exit=exits.find(gate=>gate.id===route.firstExit);
+    const restriction=routes.firstStepRestriction?.(route);
+    const exposure = route.exposedMaps.map(id =>
+      exit?.target===id && exit.roadProtection?.arrival===false
+        ? t('app.routeOutsideArrival',{place:name(id)}) : name(id));
     return <div>
       <strong>{t(safe?'app.routeProtected':'app.routeEconomy')}</strong>
       <p>{t('app.routeEstimate',{steps:route.steps,expected:route.expectedFp.toFixed(2),maximum:route.maximumFp})}</p>
-      {route.exposedMaps.length>0 && <p class="is-warning">{t('app.routeExposure',{maps:route.exposedMaps.map(name).join(', ')})}</p>}
-      {exit && <button class="secondary" disabled={disabled} onClick={()=>{if(current()) start(exit,route.firstWalk)}}>
+      {!partial && startsInTown && route.firstWalk.length > 0 && route.firstWalk.length < route.steps &&
+        <p>{t('app.routeFreeStart', {steps: route.firstWalk.length})}</p>}
+      {route.exposedMaps.length>0 && <p class="is-warning">{t('app.routeExposure',{maps:exposure.join(', ')})}</p>}
+      {exit && restriction!==undefined && <p class="is-warning">
+        {t(restriction.key,restriction.base===undefined ? undefined : {base:restriction.base})}
+      </p>}
+      {exit && <button class="secondary" disabled={disabled || restriction!==undefined} onClick={()=>{
+        if (!disabled && current() && routes.firstStepRestriction?.(route)===undefined) start(exit,route.firstWalk);
+      }}>
         {t(route.steps && route.firstWalk.length?'app.routeWalk':'app.worldMapSelectExit',{place:name(exit.target)})}
       </button>}
     </div>;
   };
   return <section aria-live="polite">
+    {outsideRoad}
     {quote.options.map(option=><div key={option.economy.firstExit}>
       <h4>{option.maps.map(name).join(' → ')}</h4>
-      {option.partial && <p>{t('app.routePartial')}</p>}
-      {option.protected ? describe(option.protected,true) : <p>{t('app.routeNoProtection')}</p>}
-      {describe(option.economy,false)}
+      {option.partial ? <p>{t('app.routePartial')}</p> : <>
+        <p>{t('app.routeToEntrance', {place: name(quote.destination)})}</p>
+        {destination?.safeTown && <p>{t('app.routeTownFacilities')}</p>}
+      </>}
+      {option.protected ? describe(option.protected,true,option.partial) : <p>{t('app.routeNoProtection')}</p>}
+      {describe(option.economy,false,option.partial)}
     </div>)}
   </section>;
 }

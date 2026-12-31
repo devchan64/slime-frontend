@@ -1,3 +1,4 @@
+import {firstNightSchedule} from '../client/saenyeokInterviews';
 import {storyPlayback} from './storyPlayback';
 import type {ComponentChildren} from 'preact';
 import {FieldStoryReader} from './FieldStoryReader';
@@ -5,6 +6,7 @@ import {travelBackground} from './fieldStoryArt';
 import {ConfirmationButton} from './ConfirmationButton';
 import {OpeningImage} from './OpeningImage';
 import {GAME_API_PATH} from '../client/gameContract';
+import {SAENYEOK_SEASON} from '../client/worldSeriesContract';
 import {FIELD_MODE} from '../client/travelContract';
 import {nextHpGain, recoveryGuide, secondsUntilHpRecovery} from './recoveryGuide';
 import {outsideStoryRegion, ReadingPlayback} from '@slime/engine/story';
@@ -103,6 +105,38 @@ export function storyDefeatId(player:State['me']) {
   return playing ? result.battleId : undefined;
 }
 
+const FIELD_STORY_BATTLE_OPTION = 'battle';
+
+// 새녘은 일반 전투 대기 상태 대신 현장에서 전투 선택지를 제공한다.
+export function saenyeokBattleReady(player: State['me']) {
+  const step = garamStep(player.storyPrologue);
+  return player.mode === FIELD_MODE && !player.regionReviewActive &&
+    player.achievementSeasonId === SAENYEOK_SEASON && step?.characterStory === SAENYEOK_SEASON &&
+    !step.traceTravel && !step.region && !!step.requestId &&
+    !!step.options?.some(option => option.id === FIELD_STORY_BATTLE_OPTION);
+}
+
+// 패배한 장면에서 이동 없이 전투 시작을 다시 선택할 때만 준비 안내로 바꾼다.
+export function storyRetryGuide(player: State['me']) {
+  const step = garamStep(player.storyPrologue);
+  const resting = player.fieldRest?.active;
+  if (player.achievementSeasonId !== SAENYEOK_SEASON || step?.characterStory !== SAENYEOK_SEASON ||
+      !storyDefeatId(player) || step.traceTravel || step.region || !step.requestId ||
+      !step.options?.some(option => option.id === FIELD_STORY_BATTLE_OPTION)) {
+    return {label: resting ? 'journal.storyRetryAfterRest' : 'journal.storyRetry', warnFp: false} as const;
+  }
+  return {
+    label: resting ? 'journal.storyPrepareRetryAfterRest' : 'journal.storyPrepareRetry',
+    warnFp: !needsFieldRecovery(player) && player.fp != null && player.fp <= 0,
+  } as const;
+}
+
+// 새녘은 회복 후 성장이나 장비 변경 없이 이야기 창에서 전투 시작을 따로 선택한다.
+export function storyRetryAdvice(player: State['me']) {
+  if (saenyeokBattleReady(player)) return 'journal.saenyeokRetryAdvice';
+  return needsFieldRecovery(player) ? 'journal.storyDefeatRest' : 'journal.storyDefeatReady';
+}
+
 // 휴식 종료가 실패하면 패배 안내를 유지한다. 응답 대기 중 장면이 바뀌어도 이전 전투를 열지 않는다.
 export async function prepareStoryRetry(client:Pick<Client,'state'|'command'>, defeatId:string) {
   const canRetry = (me:State['me']) => storyDefeatId(me)===defeatId &&
@@ -168,12 +202,13 @@ const STORY_MISSING_TRANSLATION = {
 
 export type SceneDialogueHistory = {scope:string; lines:Map<string,[string,string]>};
 
-export function StoryProloguePanel({sessionPlayback, sessionDialogue, serverNow, needsRepair, brokenLongsword, openEscortCards, openBattleGrowth, changeBattleRest, currentPlayerData, currentFieldMap, actionsAreDisabled, advanceStoryScene, openQuestJournal, resumeFieldMovement, storyReadingBookmark}: {
+export function StoryProloguePanel({sessionPlayback, sessionDialogue, serverNow, needsRepair, brokenLongsword, openEscortCards, openBattleGrowth, changeBattleRest, currentPlayerData, currentFieldMap, actionsAreDisabled, advanceStoryScene, openQuestJournal, resumeFieldMovement, storyReadingBookmark, reviewReadingBookmarks}: {
   openEscortCards?: () => void;
   openBattleGrowth?: () => void;
   serverNow?: number;
   changeBattleRest?: (path:string) => Promise<unknown>;
   storyReadingBookmark?: StoryReadingBookmark;
+  reviewReadingBookmarks?: Map<string,StoryReadingBookmark>;
   sessionPlayback?: {current:ReadingPlayback | undefined};
   sessionDialogue?: {current:SceneDialogueHistory | null};
   needsRepair?: boolean;
@@ -296,7 +331,10 @@ export function StoryProloguePanel({sessionPlayback, sessionDialogue, serverNow,
   const playbackScope = step?.eventMaze?.stage && !showingOpening
     ? JSON.stringify([currentPlayerData.id, step.sceneId, step.eventMaze.instance]) : undefined;
   // 서버 기록이 없는 장면은 같은 세션에서 넘긴 대사만 이동·전투 후에도 보관한다. 재시도는 같은 페이지를 덮어쓴다.
-  const historyScope = JSON.stringify([currentPlayerData.id,step?.sceneId,locale,showingOpening]);
+  // 같은 요청 번호로 합류하는 검수 분기만 나눈다. 본편 선택 확정은 읽던 위치를 유지한다.
+  const reviewReadingPath = reviewReadingBookmarks && step?.characterStory === SAENYEOK_SEASON
+    ? [JSON.stringify(step.traceJourney?.choices ?? [])] : [];
+  const historyScope = JSON.stringify([currentPlayerData.id,step?.sceneId,locale,showingOpening,...reviewReadingPath]);
   const continuousSpeech = !!(garamDialogue || step?.readingTurns?.length || step?.traceLines?.length);
   const recentLines = useMemo(() => ({current: []}), [historyScope, continuousSpeech, step?.characterStory]);
   const dialogueLog = useRef<HTMLDivElement>(null);
@@ -430,14 +468,34 @@ export function StoryProloguePanel({sessionPlayback, sessionDialogue, serverNow,
         <ul>{step.traceSamples.map(sample=><li key={sample}>{sample}</li>)}</ul>
       </details>}
     </>;
+    const schedule = firstNightSchedule(step, t);
+    const readyForSaenyeokBattle =
+      !sceneActionsDisabled && !currentPlayerData.fieldRest?.active && !needsRecovery &&
+      !reviewReadingBookmarks && !currentPlayerData.developerStoryReplayActive && !step.traceReview &&
+      saenyeokBattleReady(currentPlayerData);
+    const {hp, maxHp, fp} = currentPlayerData;
+    const showBattleHp = readyForSaenyeokBattle && hp != null && maxHp != null && hp > 0 && hp < maxHp;
+    const showBattleFpWarning = storyRetryGuide(currentPlayerData).warnFp ||
+      (readyForSaenyeokBattle && fp != null && fp <= 0);
     const hero=step.characterStory ? protagonistName(currentPlayerData,locale,t('common.heroName')) : t('app.trace');
     const travelImage = travelBackground(step);
-    const readingKey=JSON.stringify([currentPlayerData.id,step.characterStory,step.sceneId,step.requestId,step.status]);
+    const readingKey=JSON.stringify([currentPlayerData.id,step.characterStory,step.sceneId,step.requestId,step.status,...reviewReadingPath]);
+    let currentReadingBookmark = storyReadingBookmark;
+    if (reviewReadingBookmarks && reviewReadingPath.length) {
+      const [currentReviewPath] = reviewReadingPath;
+      currentReadingBookmark = reviewReadingBookmarks.get(currentReviewPath) ?? {current:null};
+      reviewReadingBookmarks.set(currentReviewPath,currentReadingBookmark);
+    }
     return renderStoryReader({
       readingKey, chapter:<>{hero} · {step.traceChapter}</>, number:step.sceneId, title:currentSceneProgress?.title,
       resources:<details><summary>{t('journal.traceRecord')}{step.tracePlace && <> · {step.tracePlace}</>}</summary>{record}</details>,
       content:<>
+        {schedule && <p role="status"><strong>{t('journal.interviewNight')}</strong><br/>{schedule}</p>}
         {step.traceReview && <p role="status">{t('journal.traceReview')}</p>}
+        {brokenLongsword && saenyeokBattleReady(currentPlayerData) &&
+          <p role="status" class="story-weapon-warning">{t('journal.saenyeokBrokenSword')}</p>}
+        {showBattleHp && <p><strong>HP {hp} / {maxHp}</strong></p>}
+        {showBattleFpWarning && <p role="status">{t('journal.storyRetryFp')}</p>}
         {step.traceTrap && <p role="status">{step.traceTrap}</p>}
         {recoveryPanel}
         {step.traceTravel ? <>
@@ -453,7 +511,7 @@ export function StoryProloguePanel({sessionPlayback, sessionDialogue, serverNow,
         </> : <DialogueContext.Provider value={recentLines}><FieldStoryReader readingKey={readingKey} step={step} hero={hero}
           mapId={currentFieldMap.id} mapName={currentFieldMap.name ?? step.tracePlace ?? hero}
           disabled={sceneActionsDisabled} submit={submitSceneAction}
-          playback={readingPlayback} bookmark={storyReadingBookmark}/></DialogueContext.Provider>}
+          playback={readingPlayback} bookmark={currentReadingBookmark}/></DialogueContext.Provider>}
         {step.traceReplayTravel && <p>{t('journal.traceReplayTravel')}</p>}
         {step.traceReplayAction && <ConfirmationButton disabled={sceneActionsDisabled}
           label={t('journal.traceReplayStart')} description={t('journal.traceReplayConfirm')}

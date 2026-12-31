@@ -17,9 +17,11 @@ destinationArrival: 연결 지점에 도착했습니다.
 connectedMaps: '다른 맵으로 가는 길 · {count}'
 currentPosition: 현재 위치
 gridDistance: '격자 거리 {count}칸'
+gridDistanceOne: '격자 거리 {count}칸'
 noConnections: 연결된 맵이 없습니다.
 destinationNextStep: '도착 후 맵 이동을 선택하세요.'
 destinationRoute: '연결 지점까지 {count}칸 · 도착 후 맵 이동을 선택하세요.'
+destinationRouteOne: '연결 지점까지 {count}칸 · 도착 후 맵 이동을 선택하세요.'
 aggressiveMonster: "선공 몬스터"
 passiveMonster: "비선공 몬스터"
 mapConnection: "맵 연결"
@@ -31,6 +33,9 @@ walkingToExit: "{name} 연결 지점으로 이동 중"
 walking: "이동 중"
 stopping: "이동을 멈추는 중"
 walkingHeading: "목적지로 이동하고 있어요"
+exitCost: "현재 출구까지 · {cost}"
+remainingExitCost: "현재 출구까지 {count}칸 남음 · {cost}"
+remainingExitCostOne: "현재 출구까지 {count}칸 남음 · {cost}"
 remainingWalkCost: '남은 경로 {count}칸 · {cost}'
 remainingWalkCostOne: '남은 경로 {count}칸 · {cost}'
 stopRequested: "중지 요청됨"
@@ -69,13 +74,21 @@ blockedHelp: "바위·수풀·물은 통과할 수 없습니다. 다른 타일�
 currentHelp: "현재 서 있는 위치입니다. 다른 타일을 선택하세요."
 noRoute: "현재 위치에서 갈 수 있는 경로가 없습니다. 다른 지점을 선택하세요."
 insufficientFp: "다음 칸으로 이동할 FP가 부족합니다. 휴식 없이도 3분마다 1 FP가 회복됩니다."
+worldEncounterCost: "선공을 받으면 이동 비용과 별도로 내 턴마다 1 FP가 듭니다."
+worldWaitDuration: "{minutes}분 {seconds}초"
+worldDebtWait: "0 FP까지 {zero} · 다음 칸 {base} FP까지 {step}"
+worldStepWait: "다음 칸 {base} FP까지 {step}"
+worldStepRequired: "다음 칸은 {base} FP부터 이동할 수 있습니다."
+resumeExitWalk: "FP가 회복되면 ‘{action}’ 버튼을 눌러 현재 위치에서 출발하세요."
 storyExitScope: "현재 맵 연결점까지만 계산했습니다. 다음 맵의 이동 비용은 제외됩니다."
 fpWaitSeconds: "{seconds}초"
 fpWaitMinutes: "{minutes}분 {seconds}초"
 fixedRouteWait: "남은 경로 전체에 필요한 FP까지 약 {duration}"
 storyFpWait: "남은 경로 전체의 최소 FP까지 약 {duration} · 추가 소모 시 더 걸릴 수 있습니다."
 storyStepWait: "다음 한 칸에 필요한 {base} FP까지 약 {duration}"
+routeFpShortfall: "보유 {available} FP · 남은 경로 전체에 최소 {missing} FP 부족"
 routeFpWarning: "보유 {available} FP · 최소 {missing} FP 부족으로 도중에 멈출 수 있습니다."
+routeFpDebtRisk: "보유 {available} FP · 마지막 칸까지 이동할 수 있지만 추가 소모 시 도착 후 FP가 음수가 될 수 있습니다."
 routeFpRisk: "보유 {available} FP · 추가 소모 시 도중에 멈출 수 있습니다."
 exitFpShort: "최소 {missing} FP 부족"
 exitFpRisk: "추가 소모 시 FP 부족 가능"
@@ -92,10 +105,15 @@ nearby: "주변 탐색"
 nearbyHelp: "격자 거리순입니다. 실제 이동 거리와 FP는 경로를 확인하세요."
 noMonsters: "이 맵에는 표시할 몬스터가 없습니다."
 walked: "{completed} / {total}칸 이동"
+walkedOne: "{completed} / {total}칸 이동"
 approachCost: "인접 위치까지 {count}칸 · {count} FP"
+approachCostOne: "인접 위치까지 {count}칸 · {count} FP"
 walkRoute: "걸어서 {count}칸 · 길과 계단을 따라 이동합니다."
+walkRouteOne: "걸어서 {count}칸 · 길과 계단을 따라 이동합니다."
 coordinates: "좌표 {column}, {row} · 높이 {height}"
 moveCost: " · {count}칸 / {count} FP"
+moveCostOne: " · {count}칸 / {count} FP"
+reservationExpired: "참가 시간이 끝났습니다. 예약을 취소하거나 필드 복귀를 기다리세요."
 readyProgress: "준비 {ready}/{total} · 남은 시간 {seconds}초"
 remainingMonsters: "나머지 몬스터 {count}마리"
 legacyslime: 슬라임
@@ -105,6 +123,11 @@ monster: 몬스터
 approachFieldRequired: 탐색 중에만 조우할 수 있습니다.
 approachFpDebt: FP가 음수여서 필드 행동을 할 수 없습니다. 충전을 기다려 주세요.
 approachTargetBusy: 선택한 몬스터가 다른 조우에 참여하고 있어 접근을 멈췄습니다. 주변 목록에서 다른 몬스터를 선택하세요.
+encounterVersionChanged: "플레이어 상태가 바뀌어 조우하지 못했습니다. 위치와 FP를 확인한 뒤 대상을 다시 선택하세요."
+encounterTargetMissing: "현재 목록에 대상이 없습니다. 주변 목록에서 다시 선택하세요."
+encounterCheckDistance: "현재 대상이 한 칸보다 멉니다. 위치와 FP를 확인한 뒤 다시 접근하세요."
+encounterCheckTarget: "조우하지 못했습니다. 주변 목록에서 대상 상태를 확인하고 다시 선택하세요."
+encounterRefreshFailed: "조우하지 못했고 최신 상태도 확인하지 못했습니다. 연결이 복구되면 위치와 FP를 먼저 확인하세요."
 approachTargetLost: 선택한 몬스터와 더 이상 조우할 수 없습니다.
 approachTooLong: 몬스터 접근 거리가 길어 이동을 멈췄습니다. 다시 선택해 주세요.
 aggroInterruption: 몬스터의 선공으로 필드 행동이 중단되어 전투에 진입했습니다. 이미 이동한 위치는 유지되며 남은 이동·조우 요청은 다시 실행하지 않습니다.
@@ -113,12 +136,15 @@ resources: 체력과 필드포인트
 healthUnknown: 미확인
 
 shortcutDistance: "{count}칸"
+shortcutDistanceOne: "{count}칸"
 permitRequired: "입장 서류 필요 · 경비센터에서 여행자증명서를 발급받으세요."
 arrivalCompact: "도착 · 맵 이동 가능"
+arrivalOutsideRoad: "맵 이동 가능 · 건너편 도착 칸은 도로 보호 밖입니다."
 adjacentCompact: "인접"
 compactCoordinates: "선택한 칸 {column},{row} · 높이 {height}"
 terrainFpPreview: "기본 {base} FP · 예상 {expected} FP · 최대 {max} FP. 추가 소모로 FP가 0 이하가 되면 중단합니다."
 terrainFpButton: " · {count}칸"
+terrainFpButtonOne: " · {count}칸"
 
 healthDepleted: 체력이 없어 조우할 수 없습니다. 휴식하거나 로그아웃 후 회복하세요.
 
@@ -130,8 +156,13 @@ townRecoveryCompact: 자동 회복 · HP +{amount} · {seconds}초
 restHint: 휴식을 끄면 이동할 수 있습니다. 1분 미만의 휴식 시간은 회복에 반영되지 않습니다.
 stopRestToMove: 이동하려면 아래 휴식 스위치를 끄세요. 야외에서는 휴식 1분마다 HP가 회복됩니다.
 stopRestAfterRecovery: "HP가 모두 회복됐습니다. 이동하려면 아래 휴식 스위치를 끄세요."
+stopRestToEncounter: "접근하거나 조우하려면 휴식을 종료하세요."
+stopRestToExplore: "탐색하려면 휴식을 종료하세요."
+scoutUncertain: "정찰 결과를 확인하지 못했습니다. 최신 FP를 확인하세요. 다시 누르면 새 정찰 비용이 들 수 있습니다."
+scoutAtObservation: "정찰 당시"
+stopRestToScout: "정찰하려면 휴식을 종료하세요."
 firstAidButton: "응급처치 · 붕대 {count}"
-firstAidHint: "안전지대 밖에서 붕대 {count}개로 HP {amount} 회복 · 문해 {literacy} 이상 필요"
+firstAidHint: "도시와 안전지대 밖에서 휴식을 끝내고 사용하세요. 응급처치 {level} 이상 · 문해 {literacy} 이상 · 붕대 {count}개 · 기본 회복량 HP {amount}"
 restCompactProgress: 휴식 중 · HP +{amount} · {seconds}초
 terrainFpCompact: "{base}~{max} FP · 평균 {expected}"
 terrainFpHelp: "이동 중 지형 추가 소모로 FP가 0 이하가 되면 멈춥니다."
@@ -225,18 +256,22 @@ openGuardCenter: 경비센터에서 발급받기
 closeGuardCenter: 닫기
 guardNextStep: '도시 입구에서 입장 서류를 확인합니다.'
 guardRoute: '도시 입구까지 {count}칸 · 도착하면 입장 서류를 확인합니다.'
+guardRouteOne: '도시 입구까지 {count}칸 · 도착하면 입장 서류를 확인합니다.'
 
 resting: "휴식 중"
 restFull: "휴식 중 · HP 회복 완료"
 restSync: "HP 회복 결과 확인 중…"
 approachDetour: "우회 경로 {count}칸 · {cost}"
 approachEstimate: "경로 {count}칸 · {cost}"
+approachEstimateOne: "경로 {count}칸 · {cost}"
 cliffEncounter: "높이 차 {gap}단 · 조우 거리는 높이와 무관합니다."
 trackingHeading: "추적 중 · 대상이 움직이면 경로가 바뀝니다."
 trackingCost: "남은 {cost}"
 routeDestination: "목적지 ({column}, {row})"
 detourLength: "격자 거리 {distance}칸 · 우회 경로 {count}칸"
+detourLengthOne: "격자 거리 {distance}칸 · 우회 경로 {count}칸"
 routeLength: "경로 {count}칸"
+routeLengthOne: "경로 {count}칸"
 fixedRouteCost: "소모 {cost} FP"
 tracks: 주변 흔적
 tornGrass: 뜯긴 풀
@@ -255,6 +290,10 @@ trackClear: 선명함
 trackFaint: 희미함
 trackLens: "관찰 렌즈로 정밀 추적 · 장신구 {slot}번 · {cost} FP"
 trackLensUsed: 관찰 렌즈 사용 기록 완료
+townRecoveryTitle: "저장 위치에서 나갈 수 없습니다"
+townRecoveryHelp: "월드에 다시 입장하면 같은 맵의 안전한 위치에서 이어갈 수 있습니다."
+townRecoveryRetry: "위치가 바뀌지 않았습니다. 잠시 후 다시 시도하세요."
+townRecoveryEnter: "안전한 위치에서 이어하기"
 worldPositionRecovered: "저장된 위치에서 이동할 수 없어 같은 맵의 안전한 위치로 옮겼습니다."
 hardenClue: "🛡 껍질 무늬"
 elasticClue: "〰 겹친 윤곽"

@@ -1,3 +1,4 @@
+import {cityWalkLayoutChanged} from './cityWalkLayout';
 import {BATTLE_WIN, GAME_ERROR_CODE} from '../client/gameContract';
 import {REQUEST_TIMEOUT_NOTICE} from '../client/player-session-contract.mjs';
 import {FIELD_MODE, GAME_STATE_PATH, MOVE_PATH, VERSION_CONFLICT, STALE_STATE} from '../client/travelContract';
@@ -19,8 +20,9 @@ const MAX_MOVE_RETRIES = 2;
 export type TravelConnection = {revision: number; online: boolean; ready: boolean};
 
 // 한 이동 지시의 수명만 유지한다. 새 로그인이나 다른 맵으로 경로를 넘기지 않는다.
-export function fieldTravel(initial: State, client: Pick<Client,'state'|'request'|'acceptTravelSnapshot'|'command'>,
-    connection: TravelConnection, stopped: () => boolean, routeDestinationRevision?: number) {
+export function fieldTravel(initial: State, client: Partial<Pick<Client,'tokens'>> & Pick<Client,'state'|'request'|'acceptTravelSnapshot'|'command'>,
+    connection: TravelConnection, stopped: () => boolean, routeDestinationRevision?: number, authorizeStep?: (state:State,step:Position)=>boolean) {
+  const tokens = client.tokens;
   const context = fieldActionContext(initial);
   let retries = 0;
   const startingConnectionRevision = connection.revision;
@@ -31,7 +33,7 @@ export function fieldTravel(initial: State, client: Pick<Client,'state'|'request
   const valid = (s: State | null): s is State => !stopped() && canContinueFieldAction(context, s)
     // 길 안내를 따라 걷던 중 목적지가 바뀌거나 해제되면 이전 경로의 다음 칸을 보내지 않는다.
     && (routeDestinationRevision === undefined || s.me.worldDestination?.revision === routeDestinationRevision)
-    && s.map.id === initial.map.id && !s.battle && !s.me.battleId
+    && !cityWalkLayoutChanged(initial, s) && s.map.id === initial.map.id && !s.battle && !s.me.battleId
     && s.me.lastResult?.battleId === initial.me.lastResult?.battleId;
 
   async function sync(pending?: Position) {
@@ -74,17 +76,31 @@ export function fieldTravel(initial: State, client: Pick<Client,'state'|'request
     if (revision !== connection.revision || !connection.online) return false;
     if (worldConnectionChanged()) return null;
     let uncertain = false;
+    if (authorizeStep && !authorizeStep(client.state,target)) return null;
     const sentVersion = client.state.me.version;
     let stale = false;
     try {
-      await client.command(MOVE_PATH, {position: target}, {callerHandlesConflict:true});
+      await client.command(MOVE_PATH, {position: target}, {callerHandlesConflict:true, retryLostResponse:!authorizeStep});
     } catch (error) {
-      if (stopped()) return null;
+      if (!authorizeStep && stopped()) return null;
       // 서버가 거절한 버전 충돌만 재동기화한다. FP 부족 등 다른 409는 그대로 알린다.
       stale = error instanceof ApiError && error.status === 409
         && (error.code === STALE_STATE || error.code === VERSION_CONFLICT);
       if (!stale && !(error instanceof TypeError) && !(error instanceof ApiError && CONNECTION_ERRORS.has(error.code))
           && !(error instanceof LocalizedError && error.key === REQUEST_TIMEOUT_NOTICE)) throw error;
+      // 정지 직전 전송한 한 칸도 정산될 수 있다. 같은 세션의 위치와 FP만 확인하고 보행은 끝낸다.
+      if (authorizeStep) {
+        const before = client.state;
+        const sameSession = () => connection.online && !worldConnectionChanged() &&
+          client.tokens === tokens && canContinueFieldAction(context,client.state);
+        if (before && sameSession()) {
+          const snapshot:State = await client.request(GAME_STATE_PATH);
+          if (sameSession() && snapshot.me.id === context.playerId &&
+              snapshot.generation === context.generation && snapshot.epoch === context.epoch)
+            client.acceptTravelSnapshot(snapshot,before);
+        }
+        throw error;
+      }
       retries++;
       if (retries > MAX_MOVE_RETRIES && !stale) throw error;
       uncertain = true;

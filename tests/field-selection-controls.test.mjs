@@ -12,7 +12,7 @@ const journalMessageCatalog = parsePack(await readFile('src/i18n/locales/ko/jour
 const cityMessageCatalog = parsePack(await readFile('src/i18n/locales/ko/city.yaml', 'utf8'), 'city.yaml');
 const { outputFiles: fieldBundleOutputs } = await build({
   loader: {'.css':'empty'},
-  entryPoints: ['src/ui/FieldPanel.tsx'], bundle: true, write: false, platform: 'node', format: 'esm',
+  stdin: {contents:"export * from './src/ui/FieldPanel'; export {FieldSelectionHelp} from './src/ui/FieldMapHelp'",resolveDir:process.cwd()}, bundle: true, write: false, platform: 'node', format: 'esm',
   jsx: 'automatic', jsxImportSource: 'preact', external: [pathToFileURL(resolve('src/i18n/catalog.mjs')).href],
   plugins: [{
     name: 'strict-field-translations',
@@ -32,7 +32,7 @@ const { outputFiles: fieldBundleOutputs } = await build({
     },
   }],
 });
-const { FieldPanel, storyFpWait, routeFpWarning, FieldLocationHelp, FieldSelection, useFieldShortcutButtons, hasMonsterSelection, resolveTrackedFieldMonster } = await import(`data:text/javascript;base64,${Buffer.from(fieldBundleOutputs[0].text).toString('base64')}`);
+const { FieldSelectionHelp, FieldPanel, storyFpWait, routeFpWarning, FieldLocationHelp, FieldSelection, useFieldShortcutButtons, hasMonsterSelection, resolveTrackedFieldMonster } = await import(`data:text/javascript;base64,${Buffer.from(fieldBundleOutputs[0].text).toString('base64')}`);
 
 function collectActionButtons(currentRenderedNode) {
   if (!currentRenderedNode || typeof currentRenderedNode !== 'object') return [];
@@ -61,9 +61,39 @@ test('스토리 연결점은 다음 맵을 제외하고 FP 0에서도 부족량�
   state.map.connections = [{...selected,id:'east',target:'next',targetName:'다음 지역'}];
   const render = () => JSON.stringify(FieldSelection({state,selected,disabled:false,now:0,walking:null}));
   assert.match(render(), /현재 맵 연결점까지만/);
-  assert.match(render(), /최소 2 FP 부족/);
+  assert.match(render(), /남은 경로 전체에 최소 2 FP 부족/);
+  assert.doesNotMatch(render(), /도중에 멈출 수/);
+  state.me.fp = 1;
+  assert.match(render(), /최소 1 FP 부족으로 도중에 멈출 수/);
+  state.me.fp = 0;
   state.me.openWorldOnly = true;
   assert.doesNotMatch(render(), /현재 맵 연결점까지만/);
+});
+
+test('스토리 출구 이동은 첫 칸 부족, 도중 소진, 회복 대기와 무료 전환을 구별한다', () => {
+  const state = createSelectionFixture();
+  const selected = {column:2, row:0};
+  state.map.connections = [{...selected, id:'exit', target:'forest', targetName:'숲'}];
+  const render = (fp, column, healthRecoveryPending = false) => {
+    Object.assign(state.me, {fp, fpNextChargeAt:180, position:{column,row:0}, healthRecoveryPending});
+    const panel = FieldSelection({state, selected, disabled:false, now:0, walking:null});
+    const button = collectActionButtons(panel).find(node => !node.props['aria-label']);
+    return {text:JSON.stringify(panel), disabled:button.props.disabled};
+  };
+  for (const fp of [-1, 0, 1]) {
+    const start = render(fp, 0);
+    assert.equal(start.disabled, fp < 1);
+    assert.equal(start.text.includes('도중에 멈출 수'), fp === 1);
+    assert.equal(start.text.includes('FP가 음수'), fp < 0);
+    assert.equal(start.text.includes('남은 경로 전체에'), fp < 1);
+    const gate = render(fp, 2);
+    assert.equal(gate.disabled, fp < 0);
+    assert.doesNotMatch(gate.text, /남은 경로 전체에|도중에 멈출 수/);
+  }
+  const recovery = render(0, 1, true);
+  assert.equal(recovery.disabled, true);
+  assert.doesNotMatch(recovery.text, /남은 경로 전체에|도중에 멈출 수/);
+  assert.equal(render(0, 2, true).disabled, true);
 });
 
 test('이야기 이동의 첫 칸이 막히면 재출발 대기를, 걸을 수 있으면 전체 경로 대기를 안내한다', () => {
@@ -332,6 +362,64 @@ test('가람편 현장 바로가기는 현재 맵에서만 첫 번째로 표시�
   assert.deepEqual(chosenStoryPosition,currentTargetPosition);
   currentGameState.map.id='other';
   assert.equal(renderStoryShortcuts().length,0);
+});
+
+test('도시 출구 선택과 도보 도착은 맵을 전환하지 않고 도착 후 별도 버튼으로만 이동한다',()=>{
+  const currentCityState = createSelectionFixture();
+  const selectedCityExit = {id:'north',column:2,row:0,target:'forest',targetName:'숲'};
+  currentCityState.map.safeTown = true;
+  currentCityState.map.connections = [selectedCityExit];
+  const requestedFieldActions = [];
+  function renderExitAction() {
+    const currentSelectionPanel = FieldSelection({
+      state:currentCityState,selected:{column:2,row:0},disabled:false,now:0,walking:null,
+      walk:()=>requestedFieldActions.push('walk'),
+      command:(currentCommandPath,currentCommandBody)=>requestedFieldActions.push([currentCommandPath,currentCommandBody]),
+    });
+    const currentExitAction = collectActionButtons(currentSelectionPanel).find(currentActionButton =>
+      currentActionButton.props['aria-describedby']);
+    assert.ok(currentExitAction && !currentExitAction.props.disabled);
+    return currentExitAction.props.onClick;
+  }
+  const walkToExit = renderExitAction();
+  assert.deepEqual(requestedFieldActions,[]);
+  walkToExit();
+  currentCityState.me.position = {column:2,row:0};
+  const travelThroughExit = renderExitAction();
+  assert.deepEqual(requestedFieldActions,['walk']);
+  travelThroughExit();
+  assert.deepEqual(requestedFieldActions,['walk',['/v1/maps/transitions',{connectionId:'north'}]]);
+});
+
+test('마지막 칸 기본 비용까지 확보한 경로만 도착 후 음수 가능성을 알린다', () => {
+  const state = createSelectionFixture();
+  const first = {column:1,row:0};
+  const last = {column:2,row:0};
+  const view = (selected, fp, walking = null) => {
+    state.me.fp = fp;
+    return JSON.stringify(FieldSelection({state, selected, disabled:false, now:0, walking}));
+  };
+  assert.match(view(first, 0), /남은 경로 전체에 최소 1 FP 부족/);
+  assert.match(view(first, 1), /도착 후 FP가 음수/);
+  assert.doesNotMatch(view(first, 2), /도착 후 FP가 음수|도중에 멈출/);
+  assert.match(view(last, 2), /도중에 멈출/);
+  assert.match(view(last, 3), /도착 후 FP가 음수/);
+  assert.doesNotMatch(view(last, 4), /도착 후 FP가 음수|도중에 멈출/);
+
+  const walking = {route:[first,last], completed:1, total:2, stopping:false};
+  assert.match(view(last, 1, walking), /도착 후 FP가 음수/);
+  assert.doesNotMatch(view(last, 1, {...walking, stopping:true}), /도착 후 FP가 음수/);
+  state.map.connections = [{...last,id:'east',target:'next',targetName:'다음 지역'}];
+  state.map.terrainRows[0] = 'ggfg';
+  state.map.terrainCodes.f = 'free';
+  state.map.movementCosts.rows.push({
+    tileId:'free', fp:{baseCost:0,extraChanceBasisPoints:0,extraCost:0},
+  });
+  assert.doesNotMatch(view(last, 1), /도착 후 FP가 음수/);
+  state.me.position = last;
+  assert.doesNotMatch(view(last, 0), /도착 후 FP가 음수|도중에 멈출/);
+  state.map.safeTown = true;
+  assert.doesNotMatch(view(first, 0), /도착 후 FP가 음수|도중에 멈출/);
 });
 
 test('걷는 동안 남은 경로의 FP 위험을 갱신하고 중지·도착·무료 이동에서는 숨긴다', () => {
@@ -713,6 +801,147 @@ test('주변 탐색에서 동명 몬스터를 좌표로 구분하고 선택한 �
   assert.deepEqual(picked,[{column:1,row:0},'1']);
 });
 
+test('오픈월드 현장 이동은 다음 지역 유형과 현재 출구까지의 남은 칸과 비용을 표시한다',()=>{
+  for (const [targetSafeTown,kind] of [[true,'마을필드'],[false,'야외필드']]) {
+    const state=createSelectionFixture();
+    state.me.openWorldOnly=true;
+    state.me.worldDestination={mapId:'far',revision:1};
+    const gate={id:'east',target:'next',targetName:'별우물',targetSafeTown,column:2,row:0};
+    state.map.connections=[gate];
+    const label=`별우물 (${kind})`;
+    const render=(selected,walking=null)=>FieldSelection({state,selected,walking,disabled:false,now:0,
+      select(){},command(){},walk(){},stop(){}});
+    const preview=JSON.stringify(render(gate));
+    assert.ok(preview.includes(label+' 방면 출구까지 걷기'));
+    assert.match(preview,/현재 출구까지 · 2~4 FP · 평균 2.2/);
+    assert.doesNotMatch(preview,/104.75|최종 목적지/);
+    const walk={completed:1,total:2,stopping:false,route:[{column:1,row:0},gate]};
+    const moving=JSON.stringify(render(null,walk));
+    assert.ok(moving.includes(label+' 연결 지점으로 이동 중'));
+    assert.match(moving,/현재 출구까지 1칸 남음 · 1~2 FP · 평균 1.1/);
+    const stopped=JSON.stringify(render(null,{...walk,stopping:true}));
+    assert.doesNotMatch(stopped,/별우물|현재 출구까지/);
+    state.me.position={column:2,row:0};
+    const arrival=JSON.stringify(render(gate));
+    assert.ok(arrival.includes(label+' 이동'));
+    assert.doesNotMatch(arrival,/현재 출구까지/);
+    assert.equal(render(null),null);
+    state.me.openWorldOnly=false;
+    assert.ok(JSON.stringify(render(gate)).includes('별우물 이동'));
+  }
+});
+
+test('오픈월드 무료 도시를 지나 유료 출구에서 FP가 부족할 때만 재출발 방법을 안내한다',()=>{
+  const state=createSelectionFixture();
+  Object.assign(state.me,{openWorldOnly:true,fp:0});
+  const gate={id:'east',column:2,row:0,target:'next',targetName:'바람 구릉',targetSafeTown:false};
+  state.map.connections=[gate];
+  for(const [safeTown,fp,blocked] of [[true,0,false],[false,0,true],[false,1,false]]){
+    state.map.safeTown=safeTown;
+    state.me.fp=fp;
+    const panel=FieldSelection({state,selected:gate,disabled:false,now:0,walking:null,
+      select(){},command(){},walk(){},stop(){}});
+    const move=collectActionButtons(panel).find(button=>!button.props['aria-label']);
+    assert.equal(move.props.disabled,blocked);
+    assert.equal(JSON.stringify(panel).includes('현재 위치에서 출발하세요'),blocked);
+    if(blocked) assert.match(JSON.stringify(panel),/3분마다 1 FP.*바람 구릉.*출구까지 걷기/);
+  }
+});
+
+function renderWorldWalk(fp, configure = () => {}) {
+  const state = createSelectionFixture([{id:'m',name:'나방',position:{column:2,row:2},state:'AVAILABLE',disposition:'AGGRESSIVE'}]);
+  Object.assign(state.me,{openWorldOnly:true,fp,fpNextChargeAt:160});
+  const gate = {id:'east',column:2,row:0,target:'next',targetName:'별우물',targetSafeTown:true};
+  state.map.connections=[gate];
+  configure(state);
+  const panel = FieldSelection({state,selected:gate,disabled:false,now:100,walking:null,
+    select(){},command(){},walk(){},stop(){}});
+  const move = collectActionButtons(panel).find(button => !button.props['aria-label']);
+  return {text:JSON.stringify(panel),disabled:move.props.disabled};
+}
+
+test('오픈월드는 0 FP 회복과 다음 유료 한 칸을 구분한다',()=>{
+  for(const fp of [-2,-1,0,1]){
+    const {text,disabled}=renderWorldWalk(fp);
+    assert.equal(disabled,fp<1);
+    assert.equal(text.includes('FP가 음수'),fp<0);
+    assert.equal(text.includes('현재 위치에서 출발하세요'),fp===0);
+    assert.equal(text.includes('0 FP까지'),fp<0);
+    if(fp<0) assert.ok(text.includes(`0 FP까지 ${1+(-fp-1)*3}분 0초`));
+    if(fp<1) assert.ok(text.includes(`다음 칸 1 FP까지 ${1-fp*3}분 0초`));
+    else assert.doesNotMatch(text,/다음 칸 1 FP까지/);
+    const town=renderWorldWalk(fp,s=>{s.map.safeTown=true;});
+    assert.equal(town.disabled,fp<0);
+    assert.doesNotMatch(town.text,/다음 칸 1 FP까지|선공을 받으면/);
+  }
+  const costly=renderWorldWalk(1,s=>{s.map.movementCosts.rows[0].fp.baseCost=2;});
+  assert.match(costly.text,/다음 칸 2 FP까지 1분 0초/);
+  assert.equal(costly.disabled,true);
+  for(const at of [null,90]){
+    const {text}=renderWorldWalk(-1,s=>{s.me.fpNextChargeAt=at;});
+    assert.match(text,/다음 칸은 1 FP부터/);
+    assert.doesNotMatch(text,/0 FP까지/);
+  }
+});
+
+test('현재 경로에 가까운 선공 몬스터가 있을 때만 조건부 턴 비용을 안내한다',()=>{
+  assert.match(renderWorldWalk(1).text,/선공을 받으면 이동 비용과 별도로 내 턴마다 1 FP/);
+  for(const configure of [
+    s=>{s.me.openWorldOnly=false;},s=>{s.me.partyId='party';},s=>{s.map.safeRadius=2;},
+    s=>{s.monsters=[];},s=>{s.monsters[0].position.row=3;},
+    s=>{s.monsters[0].state='COOLDOWN';},s=>{s.monsters[0].disposition='PASSIVE';},
+    s=>{s.map.bridges=[{start:{column:1,row:1},end:{column:3,row:1}}];},
+    ...['road','dirt-road','stone-road'].map(tile=>s=>{
+      s.map.terrainRows[1]='ggrg';
+      s.map.terrainCodes.r=tile;
+      s.map.movementCosts.rows.push({...s.map.movementCosts.rows[0],tileId:tile});
+    }),
+  ]) assert.doesNotMatch(renderWorldWalk(1,configure).text,/선공을 받으면/,String(configure));
+});
+
+test('도착한 출구 경고는 현재 칸에만 붙고 기본 선택 도움말을 유지한다',()=>{
+  const state=createSelectionFixture();
+  state.me.openWorldOnly=true;
+  const gate={id:'exit',target:'plain',column:0,row:0,roadProtection:{here:false,arrival:true}};
+  state.map.connections=[gate];
+  const render=()=>JSON.stringify(FieldSelectionHelp({currentFieldState:state,selectedFieldPosition:null}));
+  assert.ok(render().includes(appMessageCatalog.fieldPickHint));
+  assert.equal(render().split(appMessageCatalog.routeStartOutside).length,2);
+  state.me.position={column:1,row:0};
+  assert.ok(!render().includes(appMessageCatalog.routeStartOutside));
+  state.me.position={column:0,row:0};
+  state.me.openWorldOnly=false;
+  assert.ok(!render().includes(appMessageCatalog.routeStartOutside));
+  state.me.openWorldOnly=true;
+  delete gate.roadProtection;
+  assert.ok(!render().includes(appMessageCatalog.routeStartOutside));
+});
+
+test('건너편 도로 안내가 휴식·파티·동기화 제한 사유를 가리거나 전환을 허용하지 않는다',()=>{
+  const state=createSelectionFixture();
+  state.me.openWorldOnly=true;
+  const gate={id:'exit',target:'plain',column:0,row:0,roadProtection:{here:true,arrival:false}};
+  state.map.connections=[gate];
+  function display(disabled=false){
+    return FieldSelection({state,selected:state.me.position,disabled,disabledReason:'동기화 중',walking:null,now:0});
+  }
+  assert.ok(JSON.stringify(display()).includes(fieldMessageCatalog.arrivalOutsideRoad));
+  for(const [values,disabled,reason] of [
+    [{partyId:'party'},false,fieldMessageCatalog.partyTravelBlocked],
+    [{fieldRest:{active:true}},false,fieldMessageCatalog.stopRestToMove],
+    [{},true,'동기화 중'],
+  ]){
+    Object.assign(state.me,{partyId:null,fieldRest:null},values);
+    const view=display(disabled);
+    const button=collectActionButtons(view).find(node=>node.props['aria-describedby']);
+    assert.ok(button.props.disabled);
+    assert.equal(button.props.title,reason);
+    assert.ok(!JSON.stringify(view).includes(fieldMessageCatalog.arrivalOutsideRoad));
+  }
+  delete gate.roadProtection;
+  assert.ok(JSON.stringify(display()).includes(fieldMessageCatalog.arrivalCompact));
+});
+
 test('주변 출구에서 최소 부족량과 추가 소모 위험을 구분하고 현재 위치와 무료 경로는 제외한다', () => {
   const state = createSelectionFixture();
   state.map.connections = [
@@ -789,6 +1018,41 @@ test('건물 이동 안내는 선택한 입구가 실제 경로 끝과 일치할
     walking:{completed:0,total:1,stopping:false,route:[end]}}));
   assert.match(render(entrance), /길드 회관 · 이동 중/);
   assert.doesNotMatch(render({column:0,row:1}), /길드 회관/);
+});
+
+test('오픈월드 조우는 회복과 휴식 종료를 기다리고 이전 캐릭터의 선택을 재사용하지 않는다', () => {
+  for (const column of [1,3]) {
+    const position={column,row:1};
+    const state=createSelectionFixture([{id:'slime',name:'슬라임',state:'AVAILABLE',position}]);
+    Object.assign(state,{generation:1,epoch:2,location:{id:'meadow'}});
+    Object.assign(state.me,{id:'hero',openWorldOnly:true,position:{column:0,row:1},hp:1,maxHp:25});
+    const client={state};
+    const calls=[];
+    const render=()=>FieldSelection({
+      state:client.state, selected:position, gameSessionClient:client, disabled:false, walking:null,
+      command:(path,body)=>calls.push([path,body.monsterId]), encounter:id=>calls.push(['approach',id]),
+    });
+    const action=()=>collectActionButtons(render()).find(button=>!button.props['aria-label']).props;
+    const before=action();
+    assert.equal(before.disabled,false);
+    for (const [active,healthRecoveryPending] of [[true,true],[false,true],[true,false]]) {
+      client.state={...state,me:{...state.me,fieldRest:{active},healthRecoveryPending}};
+      assert.equal(action().disabled,true);
+      if (healthRecoveryPending) assert.match(JSON.stringify(render()),/13/);
+      else assert.ok(JSON.stringify(render()).includes(fieldMessageCatalog.stopRestToEncounter));
+      before.onClick();
+      action().onClick();
+    }
+    for (const latest of [null,{...state,generation:2},{...state,me:{...state.me,id:'other'}},
+      {...state,me:{...state.me,mode:'RESERVED'}}]) {
+      client.state=latest;
+      before.onClick();
+    }
+    assert.deepEqual(calls,[]);
+    client.state=state;
+    action().onClick();
+    assert.deepEqual(calls,[[column===1?'/v1/game/encounters/reserve':'approach','slime']]);
+  }
 });
 
 test('도시 주변 목록은 출입구와 출구까지 우회한 경로를 표시하고 현재 위치는 구분한다',()=>{
@@ -897,14 +1161,67 @@ test('출구에서 HP가 가득 차도 직접 휴식을 해제할 때까지 이�
   const state=createSelectionFixture();
   state.me.fieldRest={active:true};
   state.map.connections=[{id:'exit',target:'plain',targetName:'초원',column:0,row:0}];
-  for(const [maxHp,reason] of [[undefined,fieldMessageCatalog.stopRestToMove],
-    [30,fieldMessageCatalog.stopRestToMove],[25,fieldMessageCatalog.stopRestAfterRecovery]]){
+  // 표시 HP와 최대 HP가 같아도 서버가 보낸 완전 회복 여부를 우선한다.
+  for(const [maxHp,healthFull,reason] of [
+    [undefined,undefined,fieldMessageCatalog.stopRestToMove],
+    [30,undefined,fieldMessageCatalog.stopRestToMove],
+    [25,undefined,fieldMessageCatalog.stopRestAfterRecovery],
+    [25,false,fieldMessageCatalog.stopRestToMove],
+    [25,true,fieldMessageCatalog.stopRestAfterRecovery],
+  ]){
     state.me.maxHp=maxHp;
+    state.me.healthFull=healthFull;
     const view=FieldSelection({state,selected:state.me.position,disabled:false,walking:null,now:0});
     const button=collectActionButtons(view).find(node=>node.props.title===reason);
     assert.ok(button?.props.disabled);
     assert.ok(JSON.stringify(view).includes(reason));
   }
+});
+
+test('파티 예약은 본인 준비 여부와 서버 마감 시각을 확인하고 취소를 보존한다',()=>{
+  const currentFieldState=createSelectionFixture();
+  Object.assign(currentFieldState.me,{mode:'RESERVED',id:'peer'});
+  currentFieldState.location={id:'field',roomReady:true};
+  currentFieldState.reservation={id:'reservation',ready:['leader'],members:['leader','peer'],deadline:115};
+  const currentSessionClient={state:currentFieldState};
+  const sentReservationCommands=[];
+  function renderReservationActions(now,disabled=false){
+    const panel=FieldPanel({state:currentFieldState,gameSessionClient:currentSessionClient,disabled,now,
+      command:(...args)=>sentReservationCommands.push(args)});
+    return collectActionButtons(panel).slice(0,2).map(button=>button.props);
+  }
+  const [readyBeforeExpiry]=renderReservationActions(100);
+  assert.ok(!readyBeforeExpiry.disabled);
+  for (const changed of [
+    {location:{id:'field',roomReady:false}},
+    {location:{id:'other',roomReady:true}},
+    {me:{...currentFieldState.me,mode:'FIELD'}},
+    {reservation:{...currentFieldState.reservation,members:['leader','other']}},
+  ]) {
+    currentSessionClient.state={...currentFieldState,...changed};
+    readyBeforeExpiry.onClick();
+    renderReservationActions(100)[1].onClick();
+  }
+  assert.equal(sentReservationCommands.length,0);
+  currentSessionClient.state=currentFieldState;
+  readyBeforeExpiry.onClick();
+  currentFieldState.serverTime=115;
+  readyBeforeExpiry.onClick();
+  const [expiredReadyButton,expiredCancelButton]=renderReservationActions(115);
+  assert.ok(expiredReadyButton.disabled);
+  expiredReadyButton.onClick();
+  expiredCancelButton.onClick();
+  assert.ok(renderReservationActions(100,true).every(button=>button.disabled));
+  currentFieldState.me.id='leader';
+  assert.ok(renderReservationActions(100)[0].disabled);
+  currentFieldState.me.id='outsider';
+  assert.ok(renderReservationActions(100).every(button=>button.disabled));
+  currentSessionClient.state={...currentFieldState,reservation:null};
+  expiredCancelButton.onClick();
+  assert.deepEqual(sentReservationCommands,[
+    ['/v1/game/encounters/ready',{reservationId:'reservation'}],
+    ['/v1/game/encounters/cancel',{reservationId:'reservation'}],
+  ]);
 });
 
 test('추적 중인 몬스터가 이동하면 탐색 펼침은 유지하고 요청과 결과는 새 칸에 묶는다',()=>{

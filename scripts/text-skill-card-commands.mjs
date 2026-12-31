@@ -84,6 +84,8 @@ export async function executeSkillCardCommand(currentTextClient, currentCommandA
  return currentTextClient.command(preparedCardCommand.path,preparedCardCommand.payload,()=>sanitizeCardDisplayText(
   `${currentSelectedCard.nameTranslations.ko} · ${currentActionName===SKILL_CARD_ACTION.buy?'구매 완료 · 계정 보관함 지급':'소모 완료 · 스킬 습득'}`),{
   includeRequestIdentifier:true,
+  refreshAfterRetry:true,
+  readReceiptPlayerVersion:result=>result.state.me.version,
   validateCommandResponse:(currentCommandResult,currentRequestBody)=>validateSkillCardCommandResponse(currentCommandResult,{
    playerId:currentGameState.me.id,generation:currentGameState.generation,epoch:originalCommandEpoch,expectedVersion:currentRequestBody.expectedVersion,requestId:currentRequestBody.requestId,
    command:preparedCardCommand.identity,grantsSkill:preparedCardCommand.grantsSkill,

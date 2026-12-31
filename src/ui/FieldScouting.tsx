@@ -14,7 +14,7 @@ export function FieldScouting({currentGameState,currentTargetMonster,currentServ
   submitScoutCommand:(currentCommandPath:string,currentCommandBody:Record<string,unknown>,currentResultHandler:FieldCommandHandler)=>unknown;
 }) {
   const {t}=useTranslation();
-  const [currentObservationResult,setCurrentObservationResult]=useState<ScoutingObservation|null>(null);
+  const [currentObservationResult,setCurrentObservationResult]=useState<(ScoutingObservation & {species?:string})|null>(null);
   const currentMountedReference=useRef(true);
   const currentPendingReference=useRef(false);
   useEffect(()=>()=>{currentMountedReference.current=false;},[]);
@@ -31,26 +31,28 @@ export function FieldScouting({currentGameState,currentTargetMonster,currentServ
   const reason = available && scoutingBlockReason(currentScoutingPolicy, {
     skill:currentGameState.me.skills.scouting, literacy:currentLiteracyLevel, safe:currentSafePosition, distance:currentTargetDistance, fp,
   });
-  const currentScoutingDisabled=currentActionsDisabled || currentGameState.me.mode!==FIELD_MODE || !!currentGameState.me.battleId
+  const resting = currentGameState.me.fieldRest?.active === true;
+  const currentScoutingDisabled=resting || currentActionsDisabled || currentGameState.me.mode!==FIELD_MODE || !!currentGameState.me.battleId
     || !available || !!reason;
-  const currentVisibleResult=currentObservationResult && currentObservationResult.expiresAt>currentServerTime && currentGameState.me.mode===FIELD_MODE
+  const currentVisibleResult=currentObservationResult && currentObservationResult.species===currentTargetMonster.monsterTypeId && currentObservationResult.expiresAt>currentServerTime && currentGameState.me.mode===FIELD_MODE
     && currentTargetMonster.state===MONSTER_AVAILABLE_STATE ? currentObservationResult:null;
   return <div class="field-scouting-controls"><button class="secondary compact" disabled={currentScoutingDisabled}
     title={t('field.scoutHelp',{range:currentAllowedDistance,cost:currentScoutingPolicy.fpCost})}
     onClick={()=>{
-      if(currentPendingReference.current || currentScoutingDisabled)return;
+      if(currentPendingReference.current || currentScoutingDisabled || currentGameClient.state?.me.fieldRest?.active)return;
       currentPendingReference.current=true;
       const currentRequestContext=fieldActionContext(currentGameState);
       const currentCommandPromise=submitScoutCommand(GAME_API_PATH.scout,{monsterId:currentTargetMonster.id},currentCommandResult=>{
         if(!currentMountedReference.current || !canContinueFieldAction(currentRequestContext,currentGameClient.state))return;
         const currentParsedResult=parseScoutingObservation(currentCommandResult.scouting);
         if(currentParsedResult.mapId!==currentGameState.map.id || currentParsedResult.monsterId!==currentTargetMonster.id)throw new Error('정찰 요청과 결과 대상이 다릅니다.');
-        setCurrentObservationResult(currentParsedResult);
+        setCurrentObservationResult({...currentParsedResult,species:currentTargetMonster.monsterTypeId});
       });
       void Promise.resolve(currentCommandPromise).finally(()=>{currentPendingReference.current=false;});
     }}>{t('field.scoutButton',{cost:currentScoutingPolicy.fpCost})}</button>
+    {resting && available && <small>{t("field.stopRestToScout")}</small>}
     {reason && <small>{t(reason.key, reason.values)}</small>}
-    {currentVisibleResult && <p role="status" aria-live="polite">{!currentVisibleResult.succeeded?t('field.scoutFailed'):
+    {currentVisibleResult && <p role="status" aria-live="polite">{t('field.scoutAtObservation')} · {!currentVisibleResult.succeeded?t('field.scoutFailed'):
       currentVisibleResult.countBand!.maximumCount===null?t('field.scoutCountAtLeast',{minimum:currentVisibleResult.countBand!.minimumCount}):
       currentVisibleResult.countBand!.minimumCount===currentVisibleResult.countBand!.maximumCount?t('field.scoutCountExact',{count:currentVisibleResult.countBand!.minimumCount}):
       t('field.scoutCountRange',{minimum:currentVisibleResult.countBand!.minimumCount,maximum:currentVisibleResult.countBand!.maximumCount!})}

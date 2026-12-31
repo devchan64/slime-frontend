@@ -66,13 +66,14 @@ move 열 행             필드 또는 전투 이동 (0부터 시작)
 gate [웨이포인트ID]    현재 위치의 웨이포인트로 맵 전환
 encounter 몬스터ID     조우 예약
 scout 몬스터ID         개인 정찰 (서버 FP 비용 적용)
-ready / cancel         조우·전투 준비 / 조우 예약 취소
+ready / cancel         예약 수락 / 예약 취소 · 전투 준비 화면에서는 ready로 연결 후 최소 1.5초 대기
 attack 유닛ID          일반 공격
 use-skill 액션ID [대상ID [둘째ID] 또는 열 행] 전투 스킬 실행 · 방어는 대상 생략
-auto on / auto off     본인 자동전투 켜기 / 끄기
+auto on / auto off     전투 시작 후 본인 자동전투 켜기 / 끄기
 pattern show / clear   등록 패턴 조회 / 삭제
 pattern set JSON       version·rules 패턴 저장 (마지막 규칙 ALWAYS/END_TURN)
-end / surrender        턴 종료 / 기권
+end / surrender        턴 종료 / 도주 동의 · 다인 전투는 전원 동의 시 도주, 준비 중 동의도 전투 시작 후 유지
+                       도주 시 획득 전리품은 개당 50% 확률로 분실하며 HP가 1보다 높으면 각자 20% 확률로 1이 됩니다.
 rest start / rest stop 휴식 시작 / 중단
 bag                    최신 가방 목록
 first-aid [배치ID]     응급처치 (생략 시 기존 붕대 소비)
@@ -143,7 +144,7 @@ if (args.length !== 1 || args[0] === '--help') {
   // 토큰 갱신·명령·종료를 직렬화해 사용 중인 세션 토큰이 교체되는 경합을 막는다.
   const serialize = task => { const result = queue.then(task); queue = result.catch(() => {}); return result; };
   terminal.on('SIGINT', () => { stopped = true; terminal.close(); });
-  terminal.on('close', () => { stopped = true; inputClosed.abort(); });
+  terminal.on('close', () => { stopped = true; client?.closeBattleConnection(); inputClosed.abort(); });
   try {
     client = new TextClient(args[0]);
     await client.login(await authorizeTextClient(inputClosed.signal));
@@ -177,13 +178,13 @@ if (args.length !== 1 || args[0] === '--help') {
       if (line === QUIT_CLIENT_COMMAND) break;
       if(/^dm\s+(send|read)\b/.test(line)){process.stdout.write('\x1b[2J\x1b[3J\x1b[H');currentPrivateDisplayActive=true;}
       try {
-        const result = await serialize(() => client.interact(line));
+        const terminalCommandResult = await serialize(() => client.interact(line, inputClosed.signal));
         if(client.directMessageDisplayExpiresAt){
           process.stdout.write('\x1b[2J\x1b[3J\x1b[H');currentPrivateDisplayActive=true;
           if(client.directMessageDisplayExpiresAt<=performance.now()){clearPrivateMessageDisplay();continue;}
           expirePrivateMessageDisplay();
         }
-        console.log(typeof result === 'string' ? result : result ? formatState(result) : HELP);
+        console.log(typeof terminalCommandResult === 'string' ? terminalCommandResult : terminalCommandResult ? formatState(terminalCommandResult) : HELP);
       } catch (error) {
         console.error(`명령 실패: ${error.message}`);
         if (requiresSessionLoginForCode(error.code)) {

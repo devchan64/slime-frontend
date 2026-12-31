@@ -1,3 +1,5 @@
+import {rememberDeliveryCities} from '../src/client/remote-delivery.mjs';
+import {deliveryPlace} from '../src/client/delivery-place.mjs';
 import { QUEST_ACTION, QUEST_STATUS } from '../src/client/quest-status.mjs';
 import {RANDOM_QUEST_TYPE, parseTimedEventPage,validateTimedEventAction} from '../src/client/timed-event-validation.mjs';
 import {parseNpcDialogue} from '../src/client/npc-dialogue-validation.mjs';
@@ -26,6 +28,15 @@ function hasValidNpcArguments(commandName, args) {
    && (NPC_IDENTIFIER_PATTERN.test(eventOrOffset) || TIMED_OFFER_IDENTIFIER_PATTERN.test(eventOrOffset));
 }
 
+function deliveryLines(entry,map){
+ const target=entry.destination;
+ const place=!entry.offerId && entry.status!==QUEST_STATUS.completed &&
+   deliveryPlace(map,target ?? {npcId:entry.receiverNpcId});
+ if(place)return ['전달처: '+place.city+' · '+place.name+' 입구 ('+place.column+','+place.row+') · '+place.npc+' ['+sanitizeDialogueText(entry.receiverNpcId)+']'];
+ if(!target?.cityNameTranslations)return [];
+ return ['전달처: '+sanitizeDialogueText(target.cityNameTranslations.ko)+' · '+sanitizeDialogueText(target.name)+' ['+sanitizeDialogueText(target.npcId)+']'];
+}
+
 export async function executeNpcCommand(currentTextClient,currentCommandName,currentCommandArguments){
  if(currentCommandName===NPC_COMMAND_NAME&&currentCommandArguments.length===1&&currentCommandArguments[0]===NPC_LIST_ACTION){
   const currentBuildingEntries=currentTextClient.state?.map?.buildings;
@@ -46,10 +57,11 @@ export async function executeNpcCommand(currentTextClient,currentCommandName,cur
   currentTextClient.npcDialoguePage=null;
   const currentDialoguePage=currentActionName===NPC_TIMED_ACTION?parseTimedEventPage(await currentTextClient.request('/v1/game/npcs/'+encodeURIComponent(currentNpcIdentifier)+'/timed-events?language=ko&offset='+(currentEventIdentifier??'0'))):parseNpcDialogue(await currentTextClient.request('/v1/game/npcs/'+encodeURIComponent(currentNpcIdentifier)+'/main-events?language=ko&includeDestination=true'));
   if(currentDialoguePage.npc?.id!==currentNpcIdentifier||currentDialoguePage.npc.cityId!==currentGameState.map.id||captureDialogueContext(currentTextClient.state)!==currentDialogueContext||currentDialoguePage.playerVersion!==currentGameState.me.version)throw new Error('대화 대상 또는 상태가 변경되었습니다. state 조회 후 다시 대화하세요.');
-  currentTextClient.npcDialoguePage={context:currentDialogueContext,data:currentDialoguePage};
+  if(currentActionName===NPC_TALK_ACTION)rememberDeliveryCities(currentTextClient,currentDialoguePage);
+ currentTextClient.npcDialoguePage={context:currentDialogueContext,data:currentDialoguePage};
   return sanitizeDialogueText(currentDialoguePage.npc.name)+' · 수령 '+currentDialoguePage.acceptedCount+'/'+currentDialoguePage.maximumAcceptedCount+'\n'+currentDialoguePage.entries.map(currentQuestEntry=>[
    sanitizeDialogueText(currentQuestEntry.title)+' ['+sanitizeDialogueText(currentQuestEntry.offerId??currentQuestEntry.eventId)+']',sanitizeDialogueText(currentQuestEntry.dialogue),
-   ...(currentQuestEntry.destination?.cityNameTranslations?['전달처: '+sanitizeDialogueText(currentQuestEntry.destination.cityNameTranslations.ko)+' · '+sanitizeDialogueText(currentQuestEntry.destination.name)+' ['+sanitizeDialogueText(currentQuestEntry.destination.npcId)+']']:[]),
+   ...deliveryLines(currentQuestEntry,currentGameState.map),
    ...(currentQuestEntry.destination?.cityNameTranslations&&currentQuestEntry.status!==QUEST_STATUS.completed&&currentQuestEntry.status!==QUEST_STATUS.expired?['완료하려면 '+sanitizeDialogueText(currentQuestEntry.destination.cityNameTranslations.ko)+'의 유효한 시민권이 필요합니다. 현지 모험가 길드에서 시민권을 발급받을 수 있으며, 시민권이 없어도 재료를 팔아 발급 비용을 마련할 수 있습니다.']:[]),
    ...(currentQuestEntry.offerId?['수령 마감: '+new Date(currentQuestEntry.acceptanceEndsAt*1000).toISOString(),currentQuestEntry.acceptedAt===null&&currentQuestEntry.type===RANDOM_QUEST_TYPE?'수령 후 24시간 내 전달':'전달 마감: '+new Date(currentQuestEntry.deliveryDeadline*1000).toISOString(),...(currentQuestEntry.status===QUEST_STATUS.expired?['기한 만료 · 보상 없음']:[])]:[]),
    ...currentQuestEntry.items.map(currentMaterialEntry=>sanitizeDialogueText(currentMaterialEntry.nameTranslations.ko)+': '+currentMaterialEntry.owned+'/'+currentMaterialEntry.required),

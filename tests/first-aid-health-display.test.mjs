@@ -30,3 +30,22 @@ test('생산 붕대 버튼은 선택 배치만 전송하고 구형 재고 부족
  currentButtons[1][0].props.onClick();assert.deepEqual(currentSentBatches,['a']);
  currentGameState.me.bag.items=[];assert.equal(currentRender().props.disabled,true);
 });
+
+test('도시와 휴식 중에는 안전 반경 밖이어도 일반 붕대와 생산 붕대를 사용할 수 없다',()=>{
+ const state={me:{mode:'FIELD',hp:1,maxHp:10,fp:0,position:{column:4,row:3},
+  skills:{first_aid:1,literacy:2},fieldRest:{active:false},
+  firstAid:{consumableId:'clean-bandage',consumedOnSuccess:1,minimumUseLevel:1,literacyRequired:2,restorationHp:5},
+  bag:{items:[{id:'clean-bandage',kind:'consumable',quantity:1},
+    {id:'production-batch:a',batchId:'a',definitionId:'clean-bandage',kind:'consumable',quantity:1,itemLevel:2}]}},
+  map:{startPoint:{column:0,row:0},safeRadius:1,safeTown:false}};
+ function check(disabled){
+  const tree=FieldFirstAid({currentGameState:state,actionsAreDisabled:false,submitFirstAidCommand(){}});
+  assert.deepEqual(tree.props.children.flat().map(button=>button.props.disabled),[disabled,disabled]);
+ }
+ check(false);
+ state.map.safeTown=true;
+ check(true);
+ state.map.safeTown=false;
+ state.me.fieldRest.active=true;
+ check(true);
+});

@@ -1,3 +1,14 @@
+import {
+  ENCOUNTER_RESERVATION_PATH,
+  BATTLE_COMMAND_PATH,
+  PREPARING_BATTLE_STATUS,
+  ACTIVE_BATTLE_STATUS,
+  BATTLE_READY_ACTION,
+  BATTLE_END_TURN_ACTION,
+  BATTLE_SURRENDER_ACTION,
+  BATTLE_AUTO_PLAY_ACTION
+} from './encounter-contract.mjs';
+import {SCOUT_COMMAND_PATH} from './scout-receipt.mjs';
 import {PLAYER_SESSION_PATHS, SESSION_END_CODES, PROXY_CONNECTION_INTERRUPTED} from './player-session-contract.mjs';
 import {EQUIPMENT_INVENTORY_PATH} from './equipment-paths.mjs';
 
@@ -17,7 +28,7 @@ export const GAME_API_PATH = {
   guildSettings: '/v1/world/guild-settings',
   regionReport: '/v1/world/region-reports',
   researchReport: '/v1/world/research-reports',
-  scout: '/v1/game/skills/scout',
+  scout: SCOUT_COMMAND_PATH,
   joinSpectator: '/v1/game/spectating/join',
   communityLogin: '/v1/auth/community/login',
   ...PLAYER_SESSION_PATHS,
@@ -25,11 +36,11 @@ export const GAME_API_PATH = {
   communityMove: '/v1/community/move',
   communityAttack: '/v1/community/attack',
   communityExplorations: '/v1/community/explorations',
-  battleCommands: '/v1/game/battle/commands',
+  battleCommands: BATTLE_COMMAND_PATH,
   worldDestination: '/v1/maps/destination',
   transitions: '/v1/maps/transitions',
   cancelEncounter: '/v1/game/encounters/cancel',
-  reserveEncounter: '/v1/game/encounters/reserve',
+  reserveEncounter: ENCOUNTER_RESERVATION_PATH,
   readyEncounter: '/v1/game/encounters/ready',
   resume: '/v1/world/resume',
   away: '/v1/world/away',
@@ -54,20 +65,20 @@ export const GAME_ERROR_CODE = {
   ...SESSION_END_CODES,
 } as const;
 
-export const PREPARING_BATTLE_STATUS = 'PREPARING';
-export const ACTIVE_BATTLE_STATUS = 'ACTIVE';
+export {PREPARING_BATTLE_STATUS};
+export {ACTIVE_BATTLE_STATUS};
 export const PHYSICAL_ACTIVITY_SKILL = 'physical_activity';
 
 export const BATTLE_ACTION_TYPE = {
   stance: 'STANCE',
   guard: 'GUARD',
-  endTurn: 'END_TURN',
-  surrender: 'SURRENDER',
-  ready: 'READY',
+  endTurn: BATTLE_END_TURN_ACTION,
+  surrender: BATTLE_SURRENDER_ACTION,
+  ready: BATTLE_READY_ACTION,
   move: 'MOVE',
   attack: 'ATTACK',
   skill: 'SKILL',
-  autoPlay: 'AUTO_PLAY',
+  autoPlay: BATTLE_AUTO_PLAY_ACTION,
 } as const;
 
 export const PLAYER_GAME_MODE = {

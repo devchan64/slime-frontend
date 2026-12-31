@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 const currentBuildResult=await build({entryPoints:['src/ui/NpcDialogue.tsx'],bundle:true,write:false,format:'esm',platform:'node',jsx:'automatic',jsxImportSource:'preact',plugins:[{name:'npc-hooks',setup(currentBuildContext){
  currentBuildContext.onResolve({filter:/^preact\/hooks$|^\.\.\/i18n$/},currentImportValue=>({path:currentImportValue.path,namespace:'npc-test'}));
- currentBuildContext.onLoad({filter:/.*/,namespace:'npc-test'},currentImportValue=>({loader:'js',contents:currentImportValue.path==='preact/hooks'?`export const useState=value=>globalThis.npcDeliveryHarness.useState(value);export const useRef=value=>globalThis.npcDeliveryHarness.useRef(value);export const useEffect=callback=>globalThis.npcDeliveryHarness.effects.push(callback);`:`export const getLocale=()=>'ko';export const useTranslation=()=>({locale:'ko',t:(key,values)=>values?key+JSON.stringify(values):key});`}));
+ currentBuildContext.onLoad({filter:/.*/,namespace:'npc-test'},currentImportValue=>({loader:'js',contents:currentImportValue.path==='preact/hooks'?`export const useId=()=>'panel';export const useState=value=>globalThis.npcDeliveryHarness.useState(value);export const useRef=value=>globalThis.npcDeliveryHarness.useRef(value);export const useEffect=callback=>globalThis.npcDeliveryHarness.effects.push(callback);`:`export const getLocale=()=>globalThis.npcDeliveryHarness.locale??'ko';export const useTranslation=()=>({locale:getLocale(),t:(key,values)=>values?key+JSON.stringify(values):key});`}));
 }}]});
 const {NpcDialogue,canPreviewGiver,questGiverEntrance,citizenshipGuildGuidance}=await import(`data:text/javascript;base64,${Buffer.from(currentBuildResult.outputFiles[0].text).toString('base64')}`);
 function findDeliveryButton(currentNodeValue,currentButtonText){
@@ -41,6 +41,165 @@ for(const currentChangeKind of ['none','version','epoch','location'])test('전�
   assert.equal(currentPostedRequests.length,currentChangeKind==='none'?1:0);assert.equal(currentAcceptedCount,currentChangeKind==='none'?2:1);
   if(currentChangeKind==='none')assert.deepEqual(currentPostedRequests[0],{currentRequestPath:'/v1/game/main-events/first/complete',currentRequestBody:{npcId:'npc',expectedVersion:2}});
  }finally{globalThis.npcDeliveryHarness=previousTestHarness;}
+});
+
+function deliveryRows(node) {
+  if (Array.isArray(node)) return node.flatMap(deliveryRows);
+  if (!node?.props) return [];
+  if (node.type === 'li') return [node];
+  return deliveryRows(node.props.children);
+}
+
+for (const locale of ['ko','en']) test('타 도시 납품 목록은 현재 페이지의 버튼과 납품 가능 수량만 연결한다 '+locale,async t=>{
+  const slots = [], refs = [], effects = [];
+  let cursor = 0, ref = 0, requests = 0;
+  const previous = globalThis.npcDeliveryHarness;
+  t.after(()=>{globalThis.npcDeliveryHarness=previous;});
+  globalThis.npcDeliveryHarness = {
+    locale,effects,
+    useState(initial) {
+      const i=cursor++;
+      if (!(i in slots)) slots[i]=initial;
+      return [slots[i],value=>{slots[i]=value;}];
+    },
+    useRef(initial) {return refs[ref++]??={current:initial};},
+  };
+  const longName='ExtraLongUnbrokenMaterialName'.repeat(5);
+  const destination={npcId:'reader',name:'서기',cityId:'port',facilityId:'shop',cityNameTranslations:{ko:'항구',en:'Port'}};
+  const entry={
+    eventId:'first',title:'첫 의뢰',status:'AVAILABLE',action:'accept',canExecute:true,blockedReasons:[],
+    giverNpcId:'seller',receiverNpcId:'reader',destination,dialogue:'전해주세요.',moneyP:5,
+    items:[
+      {itemId:'cloth',nameTranslations:{ko:'천',en:longName},owned:0,required:2},
+      {itemId:'ink',nameTranslations:{ko:'먹',en:'Ink'},owned:1,required:1},
+    ],
+  };
+  const legacy={...entry,eventId:'legacy',title:'이전 기록'};
+  delete legacy.destination;
+  const page={serverTime:100,playerVersion:2,acceptedCount:1,maximumAcceptedCount:5,
+    npc:{id:'seller',name:'상인',cityId:'home',facilityId:'market'},
+    entries:[entry,legacy,
+      {...entry,eventId:'local',title:'근처',destination:{...destination,cityId:'home'}},
+      {...entry,eventId:'done',title:'완료',status:'COMPLETED',action:null,canExecute:false},
+      {...entry,eventId:'locked',title:'잠김',status:'LOCKED',canExecute:false,blockedReasons:['PREREQUISITE_REQUIRED']},
+      {...entry,eventId:'last',title:'진행',status:'ACCEPTED',action:'complete',canExecute:false,
+        blockedReasons:['RECEIVER_REQUIRED'],items:[{...entry.items[0],owned:2}]}]};
+  const state={generation:1,epoch:1,location:{id:'home'},map:{id:'home'},
+    me:{id:'player',mode:'FIELD',openWorldOnly:true,version:2,position:{column:1,row:1}}};
+  const client={state,request:async()=>{requests++;return page;}};
+  function render() {
+    cursor=ref=0;
+    return NpcDialogue({gameSessionClient:client,currentNpcIdentifier:'seller',currentNpcName:'상인',
+      actionsAreDisabled:false,currentPlayerVersion:state.me.version,embeddedPanelEnabled:true});
+  }
+  render();
+  effects[0]();
+  effects[1]();
+  await new Promise(resolve=>setImmediate(resolve));
+  function checkPage(title,quantity,count) {
+    const rows=deliveryRows(render());
+    const described=rows.filter(row=>row.props.children[0].props['aria-describedby']);
+    assert.equal(described.length,1);
+    const row=described[0];
+    const [button,description]=row.props.children;
+    assert.equal(button.props['aria-label'],title+' · '+button.props.children.at(-1).props.children);
+    assert.equal(button.props['aria-describedby'],description.props.id);
+    assert.equal(button.props.disabled,false);
+    assert.equal(row.props.style.minWidth,0);
+    assert.equal(row.props.style.overflowWrap,'anywhere');
+    const labels=description.props.children[0].map(item=>item.props.children.props.children);
+    assert.equal(labels.length,count);
+    assert.ok(labels[0].includes(locale==='en'?longName:'천'));
+    assert.ok(labels[0].includes('"owned":'+quantity));
+    assert.ok(description.props.children[1].props.children.includes(locale==='en'?'Port':'항구'));
+    return description.props.id;
+  }
+  const first=checkPage('첫 의뢰',0,2);
+  findDeliveryButton(render(),'npc.nextPage').props.onClick();
+  assert.notEqual(checkPage('진행',2,1),first);
+  findDeliveryButton(render(),'npc.previousPage').props.onClick();
+  assert.equal(checkPage('첫 의뢰',0,2),first);
+  state.me.openWorldOnly=false;
+  assert.doesNotMatch(JSON.stringify(render()),/npc.deliveryQuantity/);
+  state.me.openWorldOnly=true;
+  state.me.version++;
+  assert.doesNotMatch(JSON.stringify(render()),/npc.deliveryQuantity/);
+  assert.equal(requests,1);
+});
+
+for (const locale of ['ko','en']) for (const [owned,status,expected] of [
+  [1,'AVAILABLE','materialAlreadyShort'],[2,'AVAILABLE','materialShortAfter'],
+  [1,'ACCEPTED','materialAlreadyShort'],[2,'ACCEPTED','materialShortAfter'],
+  [3,'ACCEPTED',null],[2,'COMPLETED',null],[2,'LOCKED',null],[3,'multiple','materialAlreadyShort'],[4,'multiple','materialShortAfter'],
+]) test('같은 NPC의 전달 확인과 재선택 '+[locale,owned,status].join(' '),async t=>{
+  const slots = [], refs = [], effects = [];
+  let cursor = 0, ref = 0, requests = 0;
+  const previous = globalThis.npcDeliveryHarness;
+  t.after(()=>{globalThis.npcDeliveryHarness=previous;});
+  globalThis.npcDeliveryHarness = {
+    locale,effects,
+    useState(initial) {
+      const i=cursor++;
+      if (!(i in slots)) slots[i]=initial;
+      return [slots[i],value=>{slots[i]=value;}];
+    },
+    useRef(initial) {return refs[ref++]??={current:initial};},
+  };
+  const item={itemId:'sample',nameTranslations:{ko:'표본',en:'Sample'},required:1,owned};
+  const lesson={eventId:'lesson',title:'수업',dialogue:'전달',moneyP:1,items:[item],status:'ACCEPTED',
+    giverNpcId:'seller',receiverNpcId:'seller',action:'complete',canExecute:true,blockedReasons:[]};
+  const active=status==='ACCEPTED'||status==='multiple';
+  const other={...lesson,eventId:'delivery',title:'납품',receiverNpcId:'recipient',
+    items:[{...item,required:2}],status:active?'ACCEPTED':status,canExecute:status==='AVAILABLE',
+    action:active?'complete':status==='COMPLETED'?null:'accept',
+    blockedReasons:active?['RECEIVER_REQUIRED']:status==='LOCKED'?['PREREQUISITE_REQUIRED']:[]};
+  const entries=[lesson,other];
+  if(status==='multiple')entries.push({...other,eventId:'extra',title:'추가'});
+  const page={serverTime:100,playerVersion:2,acceptedCount:active?entries.length:1,maximumAcceptedCount:5,
+    npc:{id:'seller',name:'상인',cityId:'home',facilityId:'market'},entries};
+  const state={generation:1,epoch:1,location:{id:'home'},map:{id:'home'},
+    me:{id:'player',mode:'FIELD',openWorldOnly:true,version:2,position:{column:1,row:1}}};
+  const client={state,request:async()=>{requests++;return page;}};
+  function render() {
+    cursor=ref=0;
+    return NpcDialogue({gameSessionClient:client,currentNpcIdentifier:'seller',currentNpcName:'상인',
+      actionsAreDisabled:false,currentPlayerVersion:state.me.version,embeddedPanelEnabled:true});
+  }
+  render();
+  effects[0]();
+  effects[1]();
+  await new Promise(resolve=>setImmediate(resolve));
+  findDeliveryButton(render(),'수업 · npc.accepted').props.onClick();
+  for(let attempt=0;attempt<2;attempt++){
+    findDeliveryButton(render(),'npc.complete').props.onClick();
+    const tree=render();
+    const text=JSON.stringify(tree);
+    assert.equal(text.includes('npc.materialShortAfter'),expected==='materialShortAfter');
+    assert.equal(text.includes('npc.materialAlreadyShort'),expected==='materialAlreadyShort');
+    if(expected){
+      assert.ok(text.includes(active?'npc.activeMaterial':'npc.optionalMaterial'));
+      assert.ok(text.includes(item.nameTranslations[locale]));
+      assert.ok(text.includes('remaining\\":'+(owned-1)));
+      assert.ok(text.includes('required\\":'+(status==='multiple'?4:2)));
+    }
+    assert.equal(findDeliveryButton(tree,'npc.deliveryConfirm').props.disabled,false);
+    findDeliveryButton(tree,'npc.deliveryCancel').props.onClick();
+    assert.doesNotMatch(JSON.stringify(render()),/npc\.(optionalMaterial|activeMaterial)/);
+  }
+  findDeliveryButton(render(),'npc.complete').props.onClick();
+  state.me.version++;
+  assert.equal(findDeliveryButton(render(),'npc.deliveryConfirm'),null);
+  assert.doesNotMatch(JSON.stringify(render()),/npc\.(optionalMaterial|activeMaterial)/);
+  assert.equal(requests,1);
+  page.playerVersion=state.me.version;
+  for (const entry of entries) entry.items[0].owned=5;
+  effects.at(-1)();
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(requests,2);
+  assert.equal(findDeliveryButton(render(),'npc.deliveryConfirm'),null);
+  findDeliveryButton(render(),'npc.complete').props.onClick();
+  assert.ok(findDeliveryButton(render(),'npc.deliveryConfirm'));
+  assert.doesNotMatch(JSON.stringify(render()),/npc\.(optionalMaterial|activeMaterial)/);
 });
 
 test('수령 담당자가 현재 지도 한 장소에만 있을 때 전달처와 구별해 안내한다',()=>{

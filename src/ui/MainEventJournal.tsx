@@ -1,5 +1,8 @@
 import {journalReceiverName} from './journalReceiver';
 import {JournalEntranceButton, type EntrancePreview} from './JournalEntranceButton';
+import {CITIZENSHIP_STATUS,hasLocalCitizenship,validateCitizenshipSummary} from '../client/citizenship-summary-validation.mjs';
+import {deliveryCityNames,requestMissingCities} from '../client/remote-delivery.mjs';
+import {DeliveryEntrance} from './DeliveryEntrance';
 import {detailedJournalPath} from '../client/player-record-paths.mjs';
 import {questMaterialBalance,questMaterialKey,questRewardKey} from './questReward';
 import {orderMainJournalEntries, renderJournalRecords, renderStoryRecords} from './journalRecords';
@@ -13,8 +16,41 @@ import {noticeText,type Notice} from '../client/notice';
 import {getLocale,useTranslation} from '../i18n';
 import {QUEST_STATUS, QUEST_JOURNAL_CATEGORY} from '../client/quest-status.mjs';
 
-export function MainEventJournal({playerStateVersion,gameSessionClient,actionsAreDisabled,onShowDestinationCity,previewEntrance}:{playerStateVersion?:number;gameSessionClient:Client;actionsAreDisabled:boolean;previewEntrance?:EntrancePreview;onShowDestinationCity?:(currentCityIdentifier:string)=>void}) {
+const DELIVERY_CITIZENSHIP = {
+  unknown: 'journal.remoteDelivery',
+  valid: 'journal.deliveryValid',
+  inactive: 'journal.deliveryInactive',
+  pending: 'journal.deliveryPending',
+} as const;
+
+// 시각 경계를 지난 오래된 기록으로 발급 여부를 추정하지 않는다.
+function deliveryCitizenship(client: Client, cityId: string, page: MainJournalPage, serverNow?: number) {
+  const state = client.state;
+  const unknown = DELIVERY_CITIZENSHIP.unknown;
+  if (!state?.me.citizenshipSummary || state.me.version !== page.playerVersion ||
+      !Number.isFinite(state.serverTime) || serverNow === undefined || !Number.isFinite(serverNow)) return unknown;
+  const now = Math.max(serverNow,state.serverTime,page.serverTime);
+  try {
+    const summary = validateCitizenshipSummary(state.me.citizenshipSummary);
+    if (hasLocalCitizenship(summary,cityId,state.serverTime) && hasLocalCitizenship(summary,cityId,now)) {
+      return DELIVERY_CITIZENSHIP.valid;
+    }
+    const records = summary.records.filter(record=>record.cityId===cityId);
+    if (records.some(record=>record.startsAt<=now && now<record.expiresAt)) return unknown;
+    if (records.some(record=>record.status===CITIZENSHIP_STATUS.pending && now<record.startsAt)) return DELIVERY_CITIZENSHIP.pending;
+    if (records.every(record=>record.status===CITIZENSHIP_STATUS.expired && record.expiresAt<=state.serverTime)) {
+      return DELIVERY_CITIZENSHIP.inactive;
+    }
+  } catch {
+    return unknown;
+  }
+  return unknown;
+}
+
+export function MainEventJournal({serverNow,playerStateVersion,gameSessionClient,actionsAreDisabled,onShowDestinationCity,previewEntrance}:{serverNow?:number;playerStateVersion?:number;gameSessionClient:Client;actionsAreDisabled:boolean;previewEntrance?:EntrancePreview;onShowDestinationCity?:(currentCityIdentifier:string)=>void}) {
   const {t:translateJournalText,locale:currentJournalLocale}=useTranslation();
+  const [,refreshNames]=useState(0);
+  const deliveryNames=deliveryCityNames(gameSessionClient);
   const recordInput = useRef<HTMLInputElement>(null);
   const [recordQuery,setRecordQuery]=useState('');
   const timedAvailable=canUseTimedEvents(gameSessionClient.state?.me);
@@ -37,13 +73,24 @@ export function MainEventJournal({playerStateVersion,gameSessionClient,actionsAr
       && gameSessionClient.state?.generation===initialSessionReference.current.generation
       && gameSessionClient.state?.me.id===initialSessionReference.current.playerId;
   }
+  function deliveryGuidance(cityId: string, page: MainJournalPage) {
+    const key = actionsAreDisabled || journalRequestPending || currentJournalNotice || !journalSessionMatches()
+      ? DELIVERY_CITIZENSHIP.unknown
+      : deliveryCitizenship(gameSessionClient, cityId, page, serverNow);
+    if (key === DELIVERY_CITIZENSHIP.unknown) return translateJournalText(key);
+    return <>{translateJournalText(key)} {translateJournalText('journal.deliveryArrival')}</>;
+  }
   async function loadJournalEntries() {
     if(pendingRequestReference.current||!journalSessionMatches())return;
     const requestedJournalLocale=getLocale();
     pendingRequestReference.current=true;setJournalRequestPending(true);setCurrentJournalNotice('');
     try {
       const receivedJournalPage=parseMainEventJournal(await gameSessionClient.request(detailedJournalPath(requestedJournalLocale)));
-      if(journalSessionMatches()&&requestedJournalLocale===getLocale())setCurrentJournalPage(receivedJournalPage);
+      if (!journalSessionMatches() || requestedJournalLocale!==getLocale()) return;
+      setCurrentJournalPage(receivedJournalPage);
+      requestMissingCities(gameSessionClient,receivedJournalPage,()=>{
+        if(journalSessionMatches())refreshNames(value=>value+1);
+      });
     } catch(currentRequestError) {
       if(journalSessionMatches())setCurrentJournalNotice(currentRequestError as Error);
     } finally {
@@ -78,6 +125,12 @@ export function MainEventJournal({playerStateVersion,gameSessionClient,actionsAr
       <strong>{currentJournalEntry.title}</strong>
       <p>{translateJournalText(currentJournalEntry.status===QUEST_STATUS.completed?'journal.completed':'journal.accepted')}</p>
       <p>{translateJournalText('journal.receiver',{name:journalReceiverName(gameSessionClient.state?.me,currentJournalEntry.receiver)})}</p>
+      {currentJournalEntry.status===QUEST_STATUS.accepted && gameSessionClient.state?.me.openWorldOnly &&
+        currentJournalEntry.receiver.cityId!==gameSessionClient.state.map.id && <>
+          {deliveryNames?.has(currentJournalEntry.receiver.cityId) && <p>{deliveryNames.get(currentJournalEntry.receiver.cityId)?.[currentJournalLocale]}</p>}
+          <p>{deliveryGuidance(currentJournalEntry.receiver.cityId,currentJournalPage)}</p>
+        </>}
+      {currentJournalEntry.status===QUEST_STATUS.accepted&&<DeliveryEntrance map={gameSessionClient.state?.map} receiver={currentJournalEntry.receiver}/>}
       {currentJournalEntry.status===QUEST_STATUS.accepted && <JournalEntranceButton map={gameSessionClient.state?.map}
         receiver={currentJournalEntry.receiver} disabled={actionsAreDisabled||journalRequestPending} preview={previewEntrance}/>}
       {currentJournalEntry.status===QUEST_STATUS.accepted&&onShowDestinationCity&&<button class="secondary compact" disabled={actionsAreDisabled} onClick={()=>onShowDestinationCity(currentJournalEntry.receiver.cityId)}>{translateJournalText('journal.showDestination')}</button>}

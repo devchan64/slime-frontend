@@ -18,9 +18,9 @@ const currentModuleBuild=await build({stdin:{contents:"export {WorldUnavailableE
     export const useLayoutEffect=useEffect;
     export const useContext=()=>null;
     export const useMemo=make=>make();
-  `:`export const useTranslation=()=>({t:(key,values)=>values?.requiredHp ? [key,values.requiredHp,values.remainingHp].join('/') : key==='journal.inspectionProgress' ? [key,values.completed,values.remaining].join('/') : key,locale:'ko'});`}));
+  `:`import {playbackHooks} from 'preact/hooks'; export const useTranslation=()=>({t:(key,values)=>values?.requiredHp ? [key,values.requiredHp,values.remainingHp].join('/') : key==='journal.inspectionProgress' ? [key,values.completed,values.remaining].join('/') : key,locale:playbackHooks.storyLocale ?? 'ko'});`}));
 }}]});
-const {WorldUnavailableError,openingCounter,OpeningImage,useStoryPresentation,StoryProloguePanel,requiresStoryAction,lockStoryDrawer,storyDefeatId,WorldDrawer,renderJournalRecords,renderStoryRecords,StoryScreenPlayer,storySpeakerLabel,playbackHooks}=await import(`data:text/javascript;base64,${Buffer.from(currentModuleBuild.outputFiles[0].text).toString('base64')}`);
+const {WorldUnavailableError,openingCounter,OpeningImage,useStoryPresentation,StoryProloguePanel,requiresStoryAction,lockStoryDrawer,storyDefeatId,storyRetryGuide,WorldDrawer,renderJournalRecords,renderStoryRecords,StoryScreenPlayer,storySpeakerLabel,playbackHooks}=await import(`data:text/javascript;base64,${Buffer.from(currentModuleBuild.outputFiles[0].text).toString('base64')}`);
 function findStoryNode(currentTreeNode,currentPredicate){
  if(!currentTreeNode||typeof currentTreeNode!=='object')return null;
  if(currentPredicate(currentTreeNode))return currentTreeNode;
@@ -113,6 +113,38 @@ function renderCurrentStoryScreen(storyScreenFields, submitStoryCommand) {
  assert.ok(currentPlayerNode);
  return currentPlayerNode.type(currentPlayerNode.props);
 }
+
+test('페인 글 전용 발화만 초상화를 비우고 다음 발화의 초상화를 복원한다',()=>{
+  const actor='아이';
+  const first={actor,text:'첫 줄'};
+  const hidden={actor,text:'글 전용 줄',textOnly:true};
+  const last={actor,text:'마지막 줄'};
+  function read(characterStory,traceLines,page,textOnly=false){
+    const step={sceneId:'01.02',stepId:'watermark',requestId:'read',status:'WAIT_INPUT',
+      characterStory,traceChapter:1,traceLines,textOnly,options:[{id:'CONTINUE'}]};
+    const panel=StoryProloguePanel({currentFieldMap:{id:'meadow'},
+      currentPlayerData:{id:'hero',mode:'FIELD',position:{column:1,row:1},
+        achievementSeasonId:characterStory,storyPrologue:step},
+      actionsAreDisabled:false,advanceStoryScene:async()=>assert.fail(),openQuestJournal:()=>{}});
+    const reader=findStoryNode(panel,node=>node.props?.readingKey);
+    const player=reader.type(reader.props);
+    return player.type({...player.props,initialReadingPage:page});
+  }
+  const portrait=view=>findStoryNode(view,node=>node.props?.class==='story-speaker-portrait');
+  const lines=[first,hidden,last];
+  assert.ok(portrait(read('feinn',lines,0)));
+  const middle=read('feinn',lines,1);
+  assert.equal(portrait(middle),null);
+  assert.ok(findStoryNode(middle,node=>node.props?.children===hidden.text));
+  assert.ok(findStoryNode(middle,node=>node.props?.children==='journal.nextLine'));
+  assert.ok(portrait(read('feinn',lines,2)));
+  assert.equal(portrait(read('feinn',[first,hidden],1)),null);
+  assert.equal(portrait(read('feinn',[first],0,true)),null);
+  for(const story of ['saenyeok','trace']) assert.ok(portrait(read(story,lines,1)));
+  assert.ok(portrait(StoryScreenPlayer({currentStoryScreen:{sceneId:'sample',beatIndex:1,
+    speaker:'미레',line:'글 전용 줄',speakerPortrait:'/face',textOnly:true},
+    actionsAreDisabled:false,onStoryAction:()=>assert.fail()})));
+});
 
 test('익명 화자는 공통 그림자 초상화를 쓰고 지문과 전용 초상화 오류는 제외한다',()=>{
  const anonymousStoryScreen=renderCurrentStoryScreen({speaker:'구출자',line:'여기 있어요.'});
@@ -300,6 +332,189 @@ test('완료·만료 기록을 접고 수령 중인 의뢰와 활성 임무를 �
  const history=findStoryNode(records,node=>node.type==='details');
  assert.ok(!history.props.open);
  assert.deepEqual(findStoryNode(history,node=>node.type==='ul').props.children,['COMPLETED','EXPIRED']);
+});
+
+// 플레이어와 URL로 교체되는 그림 버튼의 상태·효과 수명을 독립적으로 재현한다.
+function storyPlaybackMount() {
+  const savedHookValues = [];
+  const activeHookEffects = [];
+  return {
+    render(renderCurrentComponent) {
+      let currentHookIndex = 0;
+      playbackHooks.state = initialHookValue => {
+        const savedHookIndex = currentHookIndex++;
+        if (!(savedHookIndex in savedHookValues)) savedHookValues[savedHookIndex] = initialHookValue;
+        return [savedHookValues[savedHookIndex], nextHookValue => {
+          savedHookValues[savedHookIndex] = typeof nextHookValue === 'function'
+            ? nextHookValue(savedHookValues[savedHookIndex]) : nextHookValue;
+        }];
+      };
+      playbackHooks.ref = initialHookValue => savedHookValues[currentHookIndex++] ??= {current:initialHookValue};
+      playbackHooks.effect = (runHookEffect, effectInputValues) => {
+        const savedHookIndex = currentHookIndex++;
+        const previousHookEffect = activeHookEffects[savedHookIndex];
+        if (previousHookEffect && effectInputValues?.every((inputValue, inputIndex) =>
+          Object.is(inputValue, previousHookEffect.inputs[inputIndex]))) return;
+        previousHookEffect?.cleanup?.();
+        activeHookEffects[savedHookIndex] = {inputs:effectInputValues, cleanup:runHookEffect()};
+      };
+      try { return renderCurrentComponent(); }
+      finally { delete playbackHooks.state; delete playbackHooks.ref; delete playbackHooks.effect; }
+    },
+    close() { activeHookEffects.forEach(currentHookEffect => currentHookEffect.cleanup?.()); },
+  };
+}
+
+test('새녘은 현재 삽화가 보인 뒤 발화 시간을 보장하고 이전 그림 이벤트를 무시한다', testContext => {
+  const savedBrowserGlobals = {window:globalThis.window, document:globalThis.document};
+  const scheduledReadingTimers = new Map();
+  globalThis.window = {
+    setTimeout(callback, delay) { scheduledReadingTimers.set(callback, delay); return callback; },
+    clearTimeout(callback) { scheduledReadingTimers.delete(callback); },
+  };
+  globalThis.document = Object.assign(new EventTarget(), {hidden:false});
+  testContext.after(() => Object.assign(globalThis, savedBrowserGlobals));
+  for (const currentReadingSpeed of [1,2]) {
+    const playerHookMount = storyPlaybackMount();
+    const submittedStoryActions = [];
+    const currentReadingPlayback = {automatic:true, speed:currentReadingSpeed,
+      setAutomatic(nextAutomaticValue) { this.automatic=nextAutomaticValue; return this.automatic; }};
+    const renderStoryPage = (url, line, overrides={}) => playerHookMount.render(() => StoryScreenPlayer({
+      currentStoryScreen:{sceneId:'63.11',line,propImage:url && {url,alt:'미소'}},
+      readingPlayback:currentReadingPlayback, waitForIllustration:true, allowAutomaticPlayback:true,
+      actionsAreDisabled:false, onStoryAction:action=>submittedStoryActions.push(action), ...overrides,
+    }));
+    function mountStoryImage(currentStoryTree) {
+      const currentImageButton = findStoryNode(currentStoryTree, node=>node.props?.imageSourceUrl);
+      const imageHookMount = storyPlaybackMount();
+      const currentImageTree = imageHookMount.render(()=>currentImageButton.type(currentImageButton.props));
+      return {events:findStoryNode(currentImageTree,node=>node.type==='img').props,close:imageHookMount.close};
+    }
+    // 기존 작품은 그림 로드를 기다리지 않는다.
+    renderStoryPage('기본','기본 발화',{waitForIllustration:undefined});
+    assert.equal(scheduledReadingTimers.size,1);
+    const firstImageMount = mountStoryImage(renderStoryPage('A','첫 줄'));
+    assert.equal(scheduledReadingTimers.size,0);
+    firstImageMount.events.onLoad();
+    renderStoryPage('A','첫 줄');
+    assert.equal(scheduledReadingTimers.size,1);
+    renderStoryPage('A','둘째 줄');
+    assert.equal(scheduledReadingTimers.size,1);
+    firstImageMount.close();
+    const secondImageMount = mountStoryImage(renderStoryPage('B','셋째 줄'));
+    assert.equal(scheduledReadingTimers.size,0);
+    secondImageMount.close();
+    const finalImageMount = mountStoryImage(renderStoryPage('A','미소'));
+    firstImageMount.events.onLoad();
+    secondImageMount.events.onError();
+    renderStoryPage('A','미소');
+    assert.equal(currentReadingPlayback.automatic,true);
+    assert.equal(scheduledReadingTimers.size,0);
+    finalImageMount.events.onLoad();
+    renderStoryPage('A','미소');
+    assert.deepEqual([...scheduledReadingTimers.values()],[(1800+2*85)/currentReadingSpeed]);
+    scheduledReadingTimers.keys().next().value();
+    finalImageMount.events.onLoad();
+    renderStoryPage('A','미소');
+    assert.deepEqual(submittedStoryActions,['CONTINUE']);
+    finalImageMount.close();
+    renderStoryPage(null,'글만');
+    assert.equal(scheduledReadingTimers.size,1);
+    const pendingReadingTimer = [...scheduledReadingTimers.keys()][0];
+    document.hidden = true;
+    document.dispatchEvent(new Event('visibilitychange'));
+    document.hidden = false;
+    document.dispatchEvent(new Event('visibilitychange'));
+    pendingReadingTimer();
+    assert.equal(currentReadingPlayback.automatic,false);
+    assert.deepEqual(submittedStoryActions,['CONTINUE']);
+    const pausedReadingTree = renderStoryPage(null,'글만');
+    findStoryNode(pausedReadingTree,node=>node.props?.children==='journal.autoPlay').props.onClick();
+    renderStoryPage(null,'글만');
+    pendingReadingTimer();
+    assert.equal(scheduledReadingTimers.size,1);
+    assert.deepEqual(submittedStoryActions,['CONTINUE']);
+    const failedImageMount = mountStoryImage(renderStoryPage('실패','로드 실패'));
+    failedImageMount.events.onError();
+    const pausedStoryTree = renderStoryPage('실패','로드 실패');
+    assert.equal(currentReadingPlayback.automatic,false);
+    assert.equal(scheduledReadingTimers.size,0);
+    const findPlaybackToggle = storyTree => findStoryNode(storyTree,node=>node.props?.children==='journal.autoPlay');
+    findPlaybackToggle(pausedStoryTree).props.onClick();
+    failedImageMount.close();
+    const stalledStoryTree = renderStoryPage('지연','응답 없음');
+    assert.equal(scheduledReadingTimers.size,0);
+    findPlaybackToggle(stalledStoryTree).props.onClick();
+    assert.equal(currentReadingPlayback.automatic,false);
+    findStoryNode(stalledStoryTree,node=>node.props?.children==='journal.nextLine').props.onClick();
+    assert.deepEqual(submittedStoryActions.splice(1),['CONTINUE']);
+    findPlaybackToggle(renderStoryPage('지연','응답 없음')).props.onClick();
+    for (const pendingActionId of ['select:0','battle']) {
+      const pendingStoryTree = renderStoryPage(null,null,{currentStoryScreen:{sceneId:'대기',options:{[pendingActionId]:'대기'}}});
+      assert.ok(findStoryNode(pendingStoryTree,node=>node.props?.children==='대기'));
+      assert.equal(scheduledReadingTimers.size,0);
+    }
+    assert.deepEqual(submittedStoryActions,['CONTINUE']);
+    playerHookMount.close();
+  }
+});
+
+test('새녘 확대와 복귀를 반복한 뒤 이전 예약은 새 장면이나 닫힌 창을 진행하지 않는다', testContext => {
+  const savedBrowserGlobals = {window:globalThis.window,document:globalThis.document};
+  const pendingReadingTimers = new Set();
+  const visibilityChangeHandlers = new Set();
+  globalThis.window = {
+    setTimeout(callback) { pendingReadingTimers.add(callback); return callback; },
+    clearTimeout(callback) { pendingReadingTimers.delete(callback); },
+  };
+  globalThis.document = {
+    hidden:false,
+    addEventListener(eventName, handler) { visibilityChangeHandlers.add(handler); },
+    removeEventListener(eventName, handler) { visibilityChangeHandlers.delete(handler); },
+  };
+  testContext.after(()=>Object.assign(globalThis,savedBrowserGlobals));
+  const playerHookMount = storyPlaybackMount();
+  const submittedStoryCommands = [];
+  const currentReadingPlayback = {automatic:true,speed:2,
+    setAutomatic(nextAutomaticValue) { this.automatic=nextAutomaticValue; return this.automatic; }};
+  const renderReadingPage = (currentSceneId='63.11') => playerHookMount.render(()=>StoryScreenPlayer({
+    currentStoryScreen:{sceneId:currentSceneId,line:'마지막 발화',propImage:{url:'미소',alt:'마지막 삽화'}},
+    readingPlayback:currentReadingPlayback, waitForIllustration:true,allowAutomaticPlayback:true,
+    actionsAreDisabled:false,onStoryAction:action=>submittedStoryCommands.push(action),
+  }));
+  const currentImageButton = findStoryNode(renderReadingPage(),node=>node.props?.imageSourceUrl);
+  currentImageButton.props.onIllustrationReady();
+  for (const closeWithEscape of [true,false,true]) {
+    const currentStoryTree = renderReadingPage();
+    assert.equal(visibilityChangeHandlers.size,1);
+    assert.equal(pendingReadingTimers.size,1);
+    const previousReadingTimer = [...pendingReadingTimers][0];
+    findStoryNode(currentStoryTree,node=>node.props?.imageSourceUrl).props.handleImageClick();
+    assert.equal(pendingReadingTimers.size,0);
+    previousReadingTimer();
+    const expandedStoryTree = renderReadingPage();
+    assert.equal(visibilityChangeHandlers.size,0);
+    const expandedStoryDialog = findStoryNode(expandedStoryTree,node=>node.type==='dialog');
+    if (closeWithEscape) expandedStoryDialog.props.onCancel({preventDefault(){},stopPropagation(){}});
+    else findStoryNode(expandedStoryDialog,node=>node.props?.children==='journal.returnStory').props.onClick();
+    const reopenedStoryTree = renderReadingPage();
+    assert.equal(pendingReadingTimers.size,0);
+    findStoryNode(reopenedStoryTree,node=>node.props?.children==='journal.autoPlay').props.onClick();
+    renderReadingPage();
+    previousReadingTimer();
+    assert.equal(pendingReadingTimers.size,1);
+    assert.deepEqual(submittedStoryCommands,[]);
+  }
+  const previousSceneTimer = [...pendingReadingTimers][0];
+  renderReadingPage('다음 장면');
+  previousSceneTimer();
+  assert.equal(pendingReadingTimers.size,1);
+  const closedSceneTimer = [...pendingReadingTimers][0];
+  playerHookMount.close();
+  closedSceneTimer();
+  assert.equal(visibilityChangeHandlers.size,0);
+  assert.equal(pendingReadingTimers.size,0);
+  assert.deepEqual(submittedStoryCommands,[]);
 });
 
 test('자동 재생은 대사당 한 번 예약하고 정지 조건과 닫기에서 예약을 해제한다',()=>{
@@ -2185,4 +2400,158 @@ test('필드 이동 후 같은 캐릭터의 같은 장면에서만 읽은 대화
   assert.ok(recorded('hero','scene'));
   assert.equal(recorded('other','scene'),null);
   assert.equal(recorded('hero','scene'),null);
+});
+
+test('새녘 제자리 재도전은 준비로 안내하고 회복 후 FP가 0 이하일 때만 차감 안내를 보인다',()=>{
+  for(const sceneId of ['11.09','41.06']){
+    const storyPrologue={sceneId,characterStory:'saenyeok',stage:'battle',status:'WAIT_INPUT',
+      requestId:'retry',traceTravel:false,traceLines:[],options:[{id:'battle'}]};
+    const lastResult={result:'LOSE',storySceneId:sceneId,battleId:'failed'};
+    const me={mode:'FIELD',achievementSeasonId:'saenyeok',hp:5,maxHp:10,fp:0,storyPrologue,lastResult};
+    for(const fp of [-1,0,1,undefined]){
+      const player={...me,fp};
+      const warnFp=fp===0 || fp===-1;
+      assert.deepEqual(storyRetryGuide(player),{label:'journal.storyPrepareRetry',warnFp});
+      const panel=renderOpeningPanel(player);
+      assert.equal(!!findStoryNode(panel,node=>node.props?.children==='journal.storyRetryFp'),warnFp);
+      assert.equal(findStoryNode(panel,node=>node.props?.step===storyPrologue).props.disabled,false);
+    }
+    assert.equal(storyRetryGuide({...me,fieldRest:{active:true}}).label,'journal.storyPrepareRetryAfterRest');
+    for(const change of [{hp:0},{healthRecoveryPending:true}]){
+      const panel=renderOpeningPanel({...me,...change});
+      assert.equal(findStoryNode(panel,node=>node.props?.children==='journal.storyRetryFp'),null);
+      assert.equal(findStoryNode(panel,node=>node.props?.step===storyPrologue).props.disabled,true);
+    }
+    for(const change of [
+      {lastResult:{...lastResult,result:'WIN'}},{lastResult:{...lastResult,result:'SURRENDER'}},
+      {storyPrologue:{...storyPrologue,traceTravel:true}},{storyPrologue:{...storyPrologue,region:{position:{}}}},
+      {storyPrologue:{...storyPrologue,options:[{id:'CONTINUE'}]}},
+      {achievementSeasonId:'initial'},{achievementSeasonId:'trace'},{achievementSeasonId:'feinn'},
+    ]){
+      assert.deepEqual(storyRetryGuide({...me,...change}),{label:'journal.storyRetry',warnFp:false});
+    }
+    assert.equal(storyRetryGuide({...me,fieldRest:{active:true},
+      storyPrologue:{...storyPrologue,traceTravel:true}}).label,'journal.storyRetryAfterRest');
+  }
+});
+
+test('새녘 전투 준비와 패배 복귀에서만 장착한 파손 검을 한 번 안내한다',()=>{
+  for(const sceneId of ['11.09','41.06']){
+    const storyPrologue={sceneId,characterStory:'saenyeok',stage:'battle',status:'WAIT_INPUT',
+      traceChapter:sceneId.slice(0,2),requestId:'ready',traceTravel:false,traceLines:[],options:[{id:'battle'}]};
+    const me={mode:'FIELD',achievementSeasonId:'saenyeok',hp:5,maxHp:10,storyPrologue};
+    const count=(player,broken=true)=>JSON.stringify(renderOpeningPanel(player,undefined,broken)).split('journal.saenyeokBrokenSword').length-1;
+    assert.equal(count(me),1);
+    assert.equal(count({...me,lastResult:{result:'LOSE',storySceneId:sceneId,battleId:'failed'}}),1);
+    assert.equal(count(me,false),0);
+    assert.equal(count({...me,regionReviewActive:true}),0);
+    for(const change of [{traceTravel:true},{options:[{id:'read'}]},{characterStory:'trace'},{characterStory:'feinn'}])
+      assert.equal(count({...me,storyPrologue:{...storyPrologue,...change}}),0);
+  }
+});
+
+test('새녘은 같은 요청의 검수 분기마다 별도로 읽고 복귀하면 본편 중간 위치를 유지한다',()=>{
+  const storyReadingBookmark={current:null};
+  const reviewReadingBookmarks=new Map();
+  const currentStoryStep={sceneId:'63.06',stepId:'scene',requestId:'shared',status:'WAIT_INPUT',
+    characterStory:'saenyeok',traceChapter:63,op:'choice',options:[],
+    traceLines:['첫 줄','둘째 줄','마지막 줄'].map(text=>({actor:'화자',text}))};
+  function openCurrentReader(currentChoiceList,reviewIsActive=false,currentStepChanges={},currentMapId='meadow'){
+    const currentStoryPanel=StoryProloguePanel({storyReadingBookmark,
+      reviewReadingBookmarks:reviewIsActive?reviewReadingBookmarks:undefined,
+      currentFieldMap:{id:currentMapId},currentPlayerData:{id:'hero',mode:'FIELD',position:{column:1,row:1},
+        achievementSeasonId:'saenyeok',storyPrologue:{...currentStoryStep,...currentStepChanges,
+          traceJourney:{choices:currentChoiceList}}},actionsAreDisabled:false,
+      advanceStoryScene:async()=>assert.fail(),openQuestJournal:()=>{}});
+    const currentReaderNode=findStoryNode(currentStoryPanel,node=>node.props?.readingKey);
+    return currentReaderNode.type(currentReaderNode.props).props;
+  }
+  playbackHooks.state=initialValue=>[typeof initialValue==='function'?initialValue():initialValue,()=>{}];
+  try {
+    const mainStoryReader=openCurrentReader([]);
+    mainStoryReader.onReadingPageChange(1);
+    assert.equal(openCurrentReader(['A']).initialReadingPage,1);
+    const firstReviewReader=openCurrentReader(['A'],true);
+    assert.equal(firstReviewReader.initialReadingPage,0);
+    firstReviewReader.onReadingPageChange(2);
+    const secondReviewReader=openCurrentReader(['B'],true);
+    assert.equal(secondReviewReader.initialReadingPage,0);
+    secondReviewReader.onReadingPageChange(1);
+    playbackHooks.storyLocale='en';
+    assert.equal(openCurrentReader(['A'],true).initialReadingPage,2);
+    assert.equal(openCurrentReader(['B'],true).initialReadingPage,1);
+    assert.equal(openCurrentReader(['A'],false,{},'next').initialReadingPage,1);
+    assert.equal(openCurrentReader(['A'],false,{requestId:'after-battle'}).initialReadingPage,0);
+    assert.equal(openCurrentReader(['A']).initialReadingPage,1);
+    const otherStoryStep={characterStory:'trace'};
+    openCurrentReader([],false,otherStoryStep).onReadingPageChange(2);
+    assert.equal(openCurrentReader(['B'],true,otherStoryStep).initialReadingPage,2);
+  } finally {
+    delete playbackHooks.state;
+    delete playbackHooks.storyLocale;
+  }
+});
+
+test('새녘 일반 전투에서만 첫 턴 FP 차감을 추가 안내하고 충전 후에는 파손 경고를 유지한다',()=>{
+  for(const sceneId of ['11.09','41.06']){
+    const storyPrologue={sceneId,characterStory:'saenyeok',stage:'battle',status:'WAIT_INPUT',
+      requestId:'start',traceTravel:false,traceLines:[],options:[{id:'battle'}]};
+    const currentPlayerData={mode:'FIELD',achievementSeasonId:'saenyeok',hp:10,maxHp:10,fp:0,storyPrologue};
+    const hasFpWarning=panel=>!!findStoryNode(panel,node=>node.props?.children==='journal.storyRetryFp');
+    for(const fp of [-1,0,1,undefined]){
+      const currentStoryPanel=renderOpeningPanel({...currentPlayerData,fp},undefined,true);
+      assert.equal(hasFpWarning(currentStoryPanel),fp===0 || fp===-1);
+      assert.ok(findStoryNode(currentStoryPanel,node=>node.props?.children==='journal.saenyeokBrokenSword'));
+      assert.equal(findStoryNode(currentStoryPanel,node=>node.props?.step===storyPrologue).props.disabled,false);
+    }
+    for(const change of [{fieldRest:{active:true}},{hp:0},{healthRecoveryPending:true},
+      {regionReviewActive:true},{developerStoryReplayActive:true},{achievementSeasonId:'initial'},
+      {achievementSeasonId:'trace'},{achievementSeasonId:'feinn'}]){
+      assert.equal(hasFpWarning(renderOpeningPanel({...currentPlayerData,...change})),false);
+    }
+    for(const change of [{traceReview:true},{traceTravel:true},{options:[{id:'read'}]},{characterStory:'trace'}]){
+      assert.equal(hasFpWarning(renderOpeningPanel({...currentPlayerData,storyPrologue:{...storyPrologue,...change}})),false);
+    }
+    const lastResult={result:'LOSE',storySceneId:sceneId,battleId:'lost'};
+    assert.ok(hasFpWarning(renderOpeningPanel({...currentPlayerData,lastResult,fieldRest:{active:true}})));
+    assert.equal(hasFpWarning(StoryProloguePanel({currentPlayerData,reviewReadingBookmarks:new Map(),
+      currentFieldMap:{id:'meadow'},actionsAreDisabled:false,advanceStoryScene:async()=>{},openQuestJournal:()=>{}})),false);
+  }
+});
+
+test('새녘 전투 준비에서 감소한 HP를 한영 공통으로 표시하고 FP와 파손 경고를 유지한다', () => {
+  const storyPrologue = {
+    sceneId: '27.04', characterStory: 'saenyeok', stage: 'battle', status: 'WAIT_INPUT',
+    requestId: 'start', traceTravel: false, traceLines: [], options: [{id: 'battle'}],
+  };
+  const player = {achievementSeasonId: 'saenyeok', hp: 2, maxHp: 10, fp: -1, storyPrologue};
+  const healthLine = panel => findStoryNode(panel, node =>
+    node.type === 'strong' && node.props.children?.[0] === 'HP ');
+  try {
+    for (const locale of ['ko', 'en']) {
+      playbackHooks.storyLocale = locale;
+      for (const hp of [1, 5, 6, 9]) {
+        const panel = renderOpeningPanel({...player, hp}, undefined, true);
+        assert.equal(healthLine(panel).props.children.join(''), `HP ${hp} / 10`);
+        assert.ok(findStoryNode(panel, node => node.props?.children === 'journal.storyRetryFp'));
+        assert.ok(findStoryNode(panel, node => node.props?.children === 'journal.saenyeokBrokenSword'));
+      }
+      const resting = renderOpeningPanel({...player, fieldRest: {active: true}});
+      let hpCount = 0;
+      findStoryNode(resting, node => {
+        if (node.type === 'strong' && node.props.children?.[0] === 'HP ') hpCount++;
+        return false;
+      });
+      assert.equal(hpCount, 1, '휴식 패널의 기존 HP만 표시한다');
+      for (const change of [
+        {hp: 10}, {hp: 0}, {healthRecoveryPending: true}, {hp: undefined}, {maxHp: undefined},
+        {regionReviewActive: true}, {developerStoryReplayActive: true}, {achievementSeasonId: 'trace'},
+        {storyPrologue: {...storyPrologue, traceTravel: true}},
+      ]) {
+        assert.equal(healthLine(renderOpeningPanel({...player, ...change})), null, JSON.stringify(change));
+      }
+    }
+  } finally {
+    delete playbackHooks.storyLocale;
+  }
 });

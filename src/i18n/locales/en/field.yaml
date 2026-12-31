@@ -17,9 +17,11 @@ destinationArrival: You have reached the waypoint.
 connectedMaps: 'Connected maps · {count}'
 currentPosition: Current location
 gridDistance: 'Grid distance: {count} tiles'
+gridDistanceOne: 'Grid distance: {count} tile'
 noConnections: No connected maps.
 destinationNextStep: 'Choose travel after arrival.'
 destinationRoute: '{count} tiles to the waypoint · Choose travel after arrival.'
+destinationRouteOne: '{count} tile to the waypoint · Choose travel after arrival.'
 aggressiveMonster: "Aggressive monster"
 passiveMonster: "Passive monster"
 mapConnection: "Map connection"
@@ -31,6 +33,9 @@ walkingToExit: "Moving to the waypoint for {name}"
 walking: "Moving"
 stopping: "Stopping movement"
 walkingHeading: "Moving to your destination"
+exitCost: "To the current exit · {cost}"
+remainingExitCost: "{count} tiles left to the current exit · {cost}"
+remainingExitCostOne: "{count} tile left to the current exit · {cost}"
 remainingWalkCost: '{count} tiles left · {cost}'
 remainingWalkCostOne: '{count} tile left · {cost}'
 stopRequested: "Stop requested"
@@ -69,13 +74,21 @@ blockedHelp: "Rocks, bushes and water block movement. Select another tile."
 currentHelp: "You are standing here. Select another tile."
 noRoute: "No route from your location. Select another destination."
 insufficientFp: "Not enough FP for the next tile. You recover 1 FP every 3 minutes even without resting."
+worldEncounterCost: "If attacked, each of your turns costs 1 FP in addition to movement."
+worldWaitDuration: "{minutes}m {seconds}s"
+worldDebtWait: "0 FP in {zero} · Next step in {step} ({base} FP)"
+worldStepWait: "Next step in {step} ({base} FP)"
+worldStepRequired: "The next step requires at least {base} FP."
+resumeExitWalk: "Once you have enough FP, select “{action}” to walk from your current position."
 storyExitScope: "Only the route to this exit is included. Travel on the next map costs extra where applicable."
 fpWaitSeconds: "{seconds}s"
 fpWaitMinutes: "{minutes}m {seconds}s"
 fixedRouteWait: "About {duration} until you have enough FP for the remaining route"
 storyFpWait: "About {duration} for the minimum FP to walk the remaining route. Extra costs may extend the wait."
 storyStepWait: "About {duration} until you have {base} FP for the next tile"
+routeFpShortfall: "{available} FP available · At least {missing} FP short for the remaining route."
 routeFpWarning: "{available} FP available · At least {missing} FP short. You may stop partway."
+routeFpDebtRisk: "{available} FP available · You can reach the last tile, but extra costs may leave you with negative FP on arrival."
 routeFpRisk: "{available} FP available · Extra costs may stop you partway."
 exitFpShort: "At least {missing} FP short"
 exitFpRisk: "Extra costs may exceed your FP"
@@ -92,10 +105,15 @@ nearby: "Nearby exploration"
 nearbyHelp: "Sorted by grid distance. Check the route for walking distance and FP cost."
 noMonsters: "No monsters to display on this map."
 walked: "Moved {completed} / {total} tiles"
+walkedOne: "Moved {completed} / {total} tile"
 approachCost: "{count} tiles to approach · {count} FP"
+approachCostOne: "{count} tile to approach · {count} FP"
 walkRoute: "Walk {count} tiles along paths and steps."
+walkRouteOne: "Walk {count} tile along paths and steps."
 coordinates: "Coordinates {column}, {row} · Elevation {height}"
 moveCost: " · {count} tiles / {count} FP"
+moveCostOne: " · {count} tile / {count} FP"
+reservationExpired: "The join window has closed. Cancel the reservation or wait to return to the field."
 readyProgress: "Ready {ready}/{total} · {seconds}s remaining"
 remainingMonsters: "More monsters: {count}"
 legacyslime: Slime
@@ -105,6 +123,11 @@ monster: Monster
 approachFieldRequired: You can start an encounter only while exploring.
 approachFpDebt: Your FP is below zero. Wait for it to recharge before acting in the field.
 approachTargetBusy: Approach stopped because the selected monster is in another encounter. Choose another monster from the nearby list.
+encounterVersionChanged: "Your state changed. Check your position and FP, then select a target again."
+encounterTargetMissing: "The target is no longer listed. Select a target from Nearby."
+encounterCheckDistance: "The target is now more than one tile away. Check your position and FP before approaching again."
+encounterCheckTarget: "The encounter did not start. Check the target in Nearby and select it again."
+encounterRefreshFailed: "The encounter did not start and the field could not be refreshed. Check your position and FP after reconnecting."
 approachTargetLost: The selected monster is no longer available for an encounter.
 approachTooLong: The approach took too many steps and was stopped. Select the monster again.
 aggroInterruption: A monster initiated combat and interrupted your field action. Completed movement is preserved; remaining movement and encounter requests will not resume.
@@ -113,12 +136,15 @@ resources: Health and field points
 healthUnknown: Unknown
 
 shortcutDistance: "{count} tiles"
+shortcutDistanceOne: "{count} tile"
 permitRequired: "Entry document required · Get a traveler permit at the guard center."
 arrivalCompact: "Arrived · travel available"
+arrivalOutsideRoad: "Travel available · The landing tile is outside the protected road area."
 adjacentCompact: "Adjacent"
 compactCoordinates: "Selected tile {column},{row} · Height {height}"
 terrainFpPreview: "Base {base} FP · expected {expected} FP · maximum {max} FP. Movement stops if extra costs reduce FP to zero or below."
 terrainFpButton: " · {count} cells"
+terrainFpButtonOne: " · {count} tile"
 
 healthDepleted: Your HP is depleted. Rest or log out to recover before starting an encounter.
 
@@ -130,13 +156,18 @@ townRecoveryCompact: Auto · +{amount} HP · {seconds}s
 restHint: Turn off rest before moving. Partial minutes do not count toward recovery.
 stopRestToMove: Turn off Rest below to move. Outdoors, you recover HP for each full minute of rest.
 stopRestAfterRecovery: "HP is full. Turn off Rest below to move."
+stopRestToEncounter: "Stop resting to approach or engage a monster."
+stopRestToExplore: "Stop resting to explore."
+scoutUncertain: "Scout result unconfirmed. Check your latest FP. Scouting again may cost FP."
+scoutAtObservation: "At the time of scouting"
+stopRestToScout: "Stop resting to scout."
 restCompactProgress: Resting · +{amount} HP · {seconds}s
 terrainFpCompact: "{base}–{max} FP · avg. {expected}"
 terrainFpHelp: "Movement stops if terrain costs reduce FP to zero or below."
 
 recoveryPending: After incapacitation, recover at least 50% of maximum HP before moving. Rest or log out to recover.
 firstAidButton: "First aid · {count} bandages"
-firstAidHint: "Outside safe zones, use {count} bandages to restore {amount} HP. Requires literacy {literacy}."
+firstAidHint: "Stop resting and leave towns and safe zones. Requires First Aid {level}+, Literacy {literacy}+ and {count} bandage(s). Base healing is {amount} HP."
 
 scoutButton: 'Scout · {cost} FP'
 scoutLearnCard: 'Scouting Lv. {level} required · Not learned'
@@ -225,18 +256,22 @@ openGuardCenter: Visit guard center
 closeGuardCenter: Close
 guardNextStep: 'Entry documents are checked at the city gate.'
 guardRoute: '{count} tiles to the city gate · Entry documents are checked on arrival.'
+guardRouteOne: '{count} tile to the city gate · Entry documents are checked on arrival.'
 
 resting: "Resting"
 restFull: "Resting · HP full"
 restSync: "Checking HP recovery…"
 approachDetour: "Detour {count} tiles · {cost}"
 approachEstimate: "{count} tiles · {cost}"
+approachEstimateOne: "{count} tile · {cost}"
 cliffEncounter: "Height difference: {gap} levels · Height does not affect encounter range."
 trackingHeading: "Tracking · The route updates when the target moves."
 trackingCost: "Remaining: {cost}"
 routeDestination: "Destination ({column}, {row})"
 detourLength: "Grid distance {distance} tiles · Detour {count} tiles"
+detourLengthOne: "Grid distance {distance} tile · Detour {count} tiles"
 routeLength: "{count} tiles"
+routeLengthOne: "{count} tile"
 fixedRouteCost: "Cost: {cost} FP"
 tracks: Nearby traces
 tornGrass: Torn grass
@@ -255,6 +290,10 @@ trackClear: Clear
 trackFaint: Faint
 trackLens: "Detailed survey with lens · Accessory slot {slot} · {cost} FP"
 trackLensUsed: Survey lens use recorded
+townRecoveryTitle: "Your saved position has no way out"
+townRecoveryHelp: "Re-enter the world to continue from a safe spot on the same map."
+townRecoveryRetry: "Your position has not changed. Try again shortly."
+townRecoveryEnter: "Continue from a safe spot"
 worldPositionRecovered: "You could not move from your saved location, so you were moved to a safe spot on the same map."
 hardenClue: "🛡 Shell markings"
 elasticClue: "〰 Double outline"

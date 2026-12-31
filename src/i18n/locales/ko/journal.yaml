@@ -50,6 +50,7 @@ storyRecordTime: "별도 기록이 있는 장면만 표시합니다. 내용은 �
 noMatchingRecords: "일치하는 기록이 없습니다. 장면 번호나 다른 단어로 검색해 보세요."
 showAllRecords: "전체 기록 보기"
 storyRecords: "스토리 확인 기록"
+saenyeokBrokenSword: "롱소드 내구도가 0이라 기본 공격과 검술을 쓸 수 없습니다. 전투 전에 내 플레이어 성장 → 장비에서 검을 해제하면 맨손으로 공격할 수 있습니다."
 storyBrokenLongsword: "롱소드 내구도 소진 · 기본 공격과 베기를 쓸 수 없습니다. 검을 수리하세요. 맨손으로 싸우려면 내 플레이어 성장 → 장비에서 검을 해제하세요."
 storyRepairSummary: "롱소드 내구도 소진 · 수리 방법"
 storyRepairRoute: "현지 시민권이 있는 도시의 대장간·공방에서 미장착 검을 수리하고 수령한 뒤 다시 장착하세요. 필드에서 목적지 확인 → 도착 후 이야기 계속하기로 복귀하세요."
@@ -178,8 +179,12 @@ depotHammer: "큰 망치"
 depotTakeHammer: "큰 망치를 챙긴다"
 storyDefeat: "전투에서 패배했습니다"
 storyDefeatRest: "내 플레이어에서 CP로 신체를, SP로 신체활동을 키울 수 있습니다."
+saenyeokRetryAdvice: "성장과 장비 변경은 선택 사항입니다. 재도전을 준비한 뒤 이야기 창에서 전투 시작을 따로 선택하세요."
 storyDefeatReady: "신체와 신체활동을 키우고 장비를 정비한 뒤 다시 도전하세요."
 storyGrow: "내 플레이어 성장"
+storyPrepareRetry: "재도전 준비"
+storyPrepareRetryAfterRest: "휴식 종료 후 재도전 준비"
+storyRetryFp: "FP가 0 이하라도 전투를 시작하면 내 턴마다 1 FP가 차감됩니다. FP가 음수이면 이동과 휴식 시작이 제한됩니다."
 storyRetryAfterRest: "휴식 종료 후 경로 보기"
 storyRetry: "재도전 경로 보기"
 storyLater: "나중에"
@@ -257,6 +262,14 @@ traceReview: "장면 검수 중 · 실제 진행도와 보상에는 반영되지
 traceEnding: "트레이스편 완결"
 traceRecord: "여정 기록"
 traceCount: "{done} / {total}장면 · 포획 {catches}회"
+interviewSpring: "샘터"
+interviewWorkshop: "유리 공방"
+interviewRoof: "관측 옥상"
+interviewQuestion: "사흘 동안 세 곳을 한 번씩 방문합니다. 면담 순서를 고르세요."
+interviewOrder: "{first} → {second} → {third}"
+interviewDays: "첫째 날 {first}, 둘째 날 {second}, 셋째 날 {third}"
+interviewNight: "첫째 밤 · 샘터에서 증언 확인"
+interviewSchedule: "첫째 날 면담 완료 · {first} / 다음 면담 · 둘째 날 {second} / 셋째 날 · {third}"
 traceChoices: "걸어온 길"
 
 fieldStoryCount: "{done} / {total}장면 · 전투 승리 {catches}회"
@@ -520,3 +533,8 @@ distantRockView: "가까운 바위까지는 길이 보입니다. 그 너머로�
 corridorClearance: "벽이 안쪽으로 기울어 짐을 돌릴 공간이 없습니다. 바닥이 고르지 않아 짐을 드는 높이에 따라 여유 폭이 달라집니다."
 evacuationCandidate: "지나온 길과 출구 표식을 대조했습니다. 사람을 들고 지나갈 수 있는지는 아직 확인하지 못했습니다."
 deviceDirectionFinding: "현장 기록에는 장치를 어느 쪽으로 돌릴지 표시되어 있습니다. 재울에서 가져온 사본에는 이 표시가 없습니다."
+remoteDelivery: 완료하려면 전달 도시의 유효한 시민권이 필요합니다. 도착 후 도시 시설에서 전달 NPC와 입구를 확인하세요.
+deliveryArrival: 도착 후 도시 시설에서 전달 NPC와 입구를 확인하세요.
+deliveryValid: 전달 도시의 시민권이 현재 유효합니다. 다시 발급받을 필요가 없습니다. 납품할 때도 유효해야 합니다.
+deliveryInactive: 납품에 필요한 전달 도시의 유효한 시민권이 없습니다. 해당 도시 모험가 길드에서 발급 금액을 확인하세요.
+deliveryPending: 전달 도시의 시민권은 아직 효력이 시작되지 않았습니다. 유효기간이 시작된 뒤 납품하세요.

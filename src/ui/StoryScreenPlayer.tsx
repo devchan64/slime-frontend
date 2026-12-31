@@ -38,6 +38,7 @@ export type StoryPlaybackScreen = {
   question?: string | null;
   options?: Record<string, string>;
   optionOrder?: readonly string[];
+  optionDescriptions?: Record<string, string>;
   compareRoutes?: boolean;
   canSkip?: boolean;
 };
@@ -59,9 +60,9 @@ export function storySpeakerLabel(currentSpeakerName: string | undefined, player
 }
 
 function StoryImageButton({imageSourceUrl, imageDescriptionText, imageDisplayClass, imageActionLabel,
-  currentSceneIdentifier, handleImageClick, pauseAutomaticPlayback}: {
+  currentSceneIdentifier, handleImageClick, pauseAutomaticPlayback, onIllustrationReady}: {
   imageSourceUrl: string; imageDescriptionText: string; imageDisplayClass?: string; imageActionLabel: string;
-  currentSceneIdentifier: string; handleImageClick: () => void; pauseAutomaticPlayback: () => void;
+  currentSceneIdentifier: string; handleImageClick: () => void; pauseAutomaticPlayback: () => void; onIllustrationReady?: () => void;
 }) {
   const {t: translateStoryText} = useTranslation();
   const [imageLoadFailed, setImageLoadFailed] = useState(false);
@@ -70,6 +71,12 @@ function StoryImageButton({imageSourceUrl, imageDescriptionText, imageDisplayCla
   const [imageCopyStatus, setImageCopyStatus] = useState('');
   const [loadedImageSource, setLoadedImageSource] = useState('');
   const imageButtonReference = useRef<HTMLButtonElement>(null);
+  // 같은 주소로 다시 열린 그림도 이전에 닫힌 버튼의 로드 이벤트와 구분한다.
+  const imageButtonMounted = useRef(true);
+  useLayoutEffect(() => {
+    imageButtonMounted.current = true;
+    return () => { imageButtonMounted.current = false; };
+  }, []);
   useEffect(() => {
     if (!imageLoadFailed) {
       if (imageRetryCount) imageButtonReference.current?.focus();
@@ -137,8 +144,16 @@ function StoryImageButton({imageSourceUrl, imageDescriptionText, imageDisplayCla
     aria-busy={loadedImageSource !== imageSourceUrl} onClick={handleImageClick}>
     <img key={imageSourceUrl} class={imageDisplayClass} src={imageSourceUrl} alt={imageDescriptionText}
       style={{visibility: loadedImageSource === imageSourceUrl ? 'visible' : 'hidden'}}
-      onLoad={() => setLoadedImageSource(imageSourceUrl)}
-      onError={() => {pauseAutomaticPlayback(); setImageLoadFailed(true);}} />
+      onLoad={() => {
+        if (!imageButtonMounted.current) return;
+        setLoadedImageSource(imageSourceUrl);
+        onIllustrationReady?.();
+      }}
+      onError={() => {
+        if (!imageButtonMounted.current) return;
+        pauseAutomaticPlayback();
+        setImageLoadFailed(true);
+      }} />
   </button>;
 }
 
@@ -157,11 +172,12 @@ function StoryCommandProgress() {
 
 export function StoryScreenPlayer({
   heroName, renderSpeakerPortrait, currentStoryScreen: screen, actionsAreDisabled, onStoryAction: submitAction, imageBaseUrl = '',
-  showCommandProgress, primaryStoryAction, beforePrimaryAction, afterChoices, showControlsWhileReading=false, children, pauseAutomaticPlayback=false, allowAutomaticPlayback, fallbackIllustration,
-  readingPlayback, onPlaybackChange, onReadLine, initialReadingPage = 0, onReadingPageChange,
+  showCommandProgress, primaryStoryAction, beforePrimaryAction, afterChoices, showControlsWhileReading=false, children, pauseAutomaticPlayback=false, waitForIllustration=false, allowAutomaticPlayback, fallbackIllustration,
+  hidePortraitOnTextOnly = false, readingPlayback, onPlaybackChange, onReadLine, initialReadingPage = 0, onReadingPageChange,
 }: {
   heroName?: string;
   renderSpeakerPortrait?: (storySpeakerName:string) => ComponentChildren;
+  hidePortraitOnTextOnly?: boolean;
   currentStoryScreen: StoryPlaybackScreen;
   readingPlayback?: ReadingPlayback;
   onReadLine?: (page:number, speaker:string, line:string) => void;
@@ -169,6 +185,7 @@ export function StoryScreenPlayer({
   initialReadingPage?: number;
   onReadingPageChange?: (nextReadingPage: number) => void;
   pauseAutomaticPlayback?: boolean;
+  waitForIllustration?: boolean;
   allowAutomaticPlayback?: boolean;
   fallbackIllustration?: StoryPlaybackScreen['propImage'];
   actionsAreDisabled: boolean;
@@ -218,7 +235,7 @@ export function StoryScreenPlayer({
     }
   }, [slot, page, actionsAreDisabled, hasLine, primaryReady]);
   const storyQuestionHeading = useRef<HTMLHeadingElement>(null);
-  const {image: currentScreenImage} = storyIllustration(screen, turn, fallbackIllustration);
+  const {image: currentScreenImage, textOnly} = storyIllustration(screen, turn, fallbackIllustration);
   const currentScreenChoices = currentStoryScreen.options ?? {};
   const orderedChoiceKeys = currentStoryScreen.optionOrder ?? Object.keys(currentScreenChoices);
   const currentChoiceIdentity = JSON.stringify(orderedChoiceKeys);
@@ -230,7 +247,9 @@ export function StoryScreenPlayer({
   const playback = readingPlayback ?? (localPlayback.current ??= new ReadingPlayback(screen.sceneId));
   const [automaticPlaybackEnabled, showAutomaticPlayback] = useState(playback.automatic);
   const [readingSpeedMultiplier, showReadingSpeed] = useState(playback.speed);
+  const cancelPendingReading = useRef<(() => void) | null>(null);
   function setAutomaticPlayback(enabled:boolean) {
+    if (!enabled && waitForIllustration) cancelPendingReading.current?.();
     if (playback.automatic === enabled) return;
     showAutomaticPlayback(playback.setAutomatic(enabled));
     onPlaybackChange?.(page);
@@ -286,18 +305,49 @@ export function StoryScreenPlayer({
   useEffect(() => {
     setExpandedStoryImage(previous => previous?.key === currentImageKey ? previous : null);
   }, [currentImageKey]);
+  // 새 그림이 보인 뒤부터 발화 시간을 잰다. 수동 넘기기는 로딩 중에도 허용한다.
+  const visibleIllustrationUrl = currentScreenImage && imageBaseUrl + currentScreenImage.url;
+  const [readyIllustrationUrl, setReadyIllustrationUrl] = useState<string>();
+  useLayoutEffect(() => {
+    if (waitForIllustration) setReadyIllustrationUrl(undefined);
+  }, [waitForIllustration, visibleIllustrationUrl]);
+  const waitingForIllustration = waitForIllustration && !!visibleIllustrationUrl && readyIllustrationUrl !== visibleIllustrationUrl;
+  // 새녘은 백그라운드 시간을 읽기 시간으로 쓰지 않는다. 복귀 후 직접 다시 켠다.
+  useLayoutEffect(() => {
+    if (!waitForIllustration || !automaticPlaybackEnabled) return;
+    const pauseHiddenPlayback = () => {
+      if (document.hidden) setAutomaticPlayback(false);
+    };
+    pauseHiddenPlayback();
+    document.addEventListener('visibilitychange', pauseHiddenPlayback);
+    return () => {
+      document.removeEventListener('visibilitychange', pauseHiddenPlayback);
+      cancelPendingReading.current?.();
+    };
+  }, [waitForIllustration, automaticPlaybackEnabled, playback, currentTurnKey]);
   const automaticTurnAllowed = allowAutomaticPlayback && currentStoryScreen.line && !primaryStoryAction &&
     !orderedChoiceKeys.length && imageViewMode === STORY_IMAGE_MODE.normal;
   useEffect(() => {
     if (!automaticTurnAllowed) setAutomaticPlayback(false);
-    if (pauseAutomaticPlayback || !automaticTurnAllowed || !automaticPlaybackEnabled || actionsAreDisabled || lastAutomaticTurn.current === currentTurnKey) return;
+    if (waitingForIllustration || pauseAutomaticPlayback || !automaticTurnAllowed || !automaticPlaybackEnabled || actionsAreDisabled || lastAutomaticTurn.current === currentTurnKey) return;
+    if (waitForIllustration && !playback.automatic) return;
+    // 빠르게 다시 켜도 이미 취소된 콜백은 새 예약을 대신 실행할 수 없다.
+    function cancelReadingTimer() {
+      if (cancelPendingReading.current !== cancelReadingTimer) return;
+      cancelPendingReading.current = null;
+      window.clearTimeout(readingTimer);
+    }
     const readingTimer = window.setTimeout(() => {
+      if (waitForIllustration && cancelPendingReading.current !== cancelReadingTimer) return;
+      if (waitForIllustration) cancelReadingTimer();
       if (document.hidden) { setAutomaticPlayback(false); return; }
       lastAutomaticTurn.current = currentTurnKey;
       onStoryAction(CONTINUE_READING);
     }, readingDelayMs(currentStoryScreen.line ?? '', readingSpeedMultiplier));
-    return () => window.clearTimeout(readingTimer);
-  }, [currentTurnKey, pauseAutomaticPlayback, automaticTurnAllowed, automaticPlaybackEnabled, actionsAreDisabled, readingSpeedMultiplier]);
+    if (!waitForIllustration) return () => window.clearTimeout(readingTimer);
+    cancelPendingReading.current = cancelReadingTimer;
+    return cancelReadingTimer;
+  }, [currentTurnKey, waitForIllustration, playback, waitingForIllustration, pauseAutomaticPlayback, automaticTurnAllowed, automaticPlaybackEnabled, actionsAreDisabled, readingSpeedMultiplier]);
   useEffect(() => {
     const currentViewer = imageViewerReference.current;
     if (imageViewMode !== STORY_IMAGE_MODE.normal && currentViewer && !currentViewer.open) currentViewer.showModal();
@@ -346,6 +396,7 @@ export function StoryScreenPlayer({
       <h4 ref={storyQuestionHeading} tabIndex={-1} autoFocus aria-live="polite">{currentStoryScreen.question ?? translateStoryText('journal.chooseAction')}</h4>
       <div class="story-screen-choices" data-compare-routes={currentStoryScreen.compareRoutes || undefined}>{orderedChoiceKeys.map(storyChoiceKey =>
         <button key={storyChoiceKey} disabled={actionsAreDisabled}
+          aria-label={currentStoryScreen.optionDescriptions?.[storyChoiceKey]}
           onClick={() => onStoryAction(storyChoiceKey)}>
           {currentStoryScreen.compareRoutes ? routeChoiceLabel(currentScreenChoices[storyChoiceKey]) : currentScreenChoices[storyChoiceKey]}
         </button>)}</div>
@@ -354,8 +405,12 @@ export function StoryScreenPlayer({
     {currentScreenImage && <StoryImageButton key={imageBaseUrl + currentScreenImage.url}
       imageSourceUrl={imageBaseUrl + currentScreenImage.url} imageDescriptionText={currentScreenImage.alt}
       currentSceneIdentifier={screen.sceneId} pauseAutomaticPlayback={() => setAutomaticPlayback(false)}
+      onIllustrationReady={waitForIllustration ? () => setReadyIllustrationUrl(visibleIllustrationUrl) : undefined}
       imageDisplayClass={currentScreenImage.kind === STORY_SCENE_IMAGE ? 'story-character-scene' : 'story-prop'}
-      imageActionLabel={translateStoryText('journal.enlargeImage')} handleImageClick={() => setImageViewMode(STORY_IMAGE_MODE.large)} />}
+      imageActionLabel={translateStoryText('journal.enlargeImage')} handleImageClick={() => {
+        if (waitForIllustration) setAutomaticPlayback(false);
+        setImageViewMode(STORY_IMAGE_MODE.large);
+      }} />}
     {currentScreenImage && imageViewMode !== STORY_IMAGE_MODE.normal && <dialog class="story-image-viewer" ref={imageViewerReference}
       aria-label={currentScreenImage.alt} onCancel={event => {event.preventDefault(); event.stopPropagation(); setImageViewMode(STORY_IMAGE_MODE.normal);}}>
       <StoryImageButton key={imageBaseUrl + currentScreenImage.url}
@@ -375,7 +430,7 @@ export function StoryScreenPlayer({
           <p key={index}>{storySpeakerLabel(previous.speaker, heroName ?? translateStoryText('common.heroName'))} {previous.line}</p>)}
       </div>}
       <div class="story-speaker-line">
-        {currentStoryScreen.speaker && currentStoryScreen.speaker !== NARRATOR &&
+        {!(hidePortraitOnTextOnly && textOnly) && currentStoryScreen.speaker && currentStoryScreen.speaker !== NARRATOR &&
           (currentStoryScreen.speakerPortrait || currentStoryScreen.speaker !== PROTAGONIST) &&
           <span class="story-speaker-portrait" aria-hidden="true">
             {(!currentStoryScreen.speakerPortrait && renderSpeakerPortrait?.(currentStoryScreen.speaker)) ||

@@ -7,6 +7,12 @@ import {fieldActionContext, canContinueFieldAction} from './fieldActionContext';
 import {FIELD_MODE} from '../client/travelContract';
 import {MONSTER_AVAILABLE_STATE, MONSTER_RESERVED_STATE, MONSTER_ENGAGED_STATE} from '../client/fieldTarget';
 
+export function worldEncounterRestriction(state: State) {
+  if (!state.me.openWorldOnly) return;
+  if (state.me.healthRecoveryPending) return 'field.recoveryPending' as const;
+  if (state.me.fieldRest?.active) return 'field.stopRestToEncounter' as const;
+}
+
 export async function approachMonster(monsterId: string, controls: {
   state: () => State | null; stopped: () => boolean;
   sync?: () => Promise<State | null>;
@@ -21,6 +27,8 @@ export async function approachMonster(monsterId: string, controls: {
     const latest = controls.sync ? await controls.sync() : controls.state();
     if (controls.stopped()) return;
     if (!canContinueFieldAction(context, latest)) return;
+    const restriction = worldEncounterRestriction(latest);
+    if (restriction) throw new LocalizedError(restriction);
     if (isHealthDepleted(latest.me)) throw new LocalizedError('field.healthDepleted');
     if (latest.me.fp !== undefined && latest.me.fp < 0) throw new LocalizedError('field.approachFpDebt');
     const monster = latest.monsters.find(m => m.id === monsterId);

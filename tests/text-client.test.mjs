@@ -1278,3 +1278,14 @@ test('흘리기 대기 턴과 다음 사용 조건을 표시하고 실행 명령
   assert.match(text,/예약 후 다음 자기 턴에는 재사용 불가/);
   assert.doesNotMatch(text,/use-skill longsword_parry/);
 });
+
+for (const [label, tactics, expected] of [
+  ['방어', {guardActionId:'guard\nstance', guardApCost:2, guardReduction:2500}, 'use-skill guard stance'],
+  ['검끝 겨누기', {pointActionId:'point\tstance', pointApCost:1, pointCells:[{column:3,row:4}]}, 'use-skill point stance 3 4'],
+]) {
+  test(`다음 전투의 ${label} 명령을 한 줄로 표시한다`, () => {
+    const battle = {id:'next', status:'ACTIVE', turnId:1, order:['u'], index:0, units:[], tactics};
+    const output = formatState(state({battle}));
+    assert.ok(output.includes(expected));
+  });
+}

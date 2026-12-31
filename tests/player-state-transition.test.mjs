@@ -78,3 +78,33 @@ test('호송 후 새 장소에서만 같은 캐릭터의 스토리 재개를 예
   assert.equal(storyTransferGeneration(origin, {...arrival, me: origin.me}), null);
   assert.equal(storyTransferGeneration(origin, {...arrival, me: {...arrival.me, id: 'other'}}), null);
 });
+
+test('오픈월드 도시의 고립 좌표만 필드 조작 전에 재입장 화면으로 보낸다',()=>{
+  const position={column:2,row:2};
+  const blocked=[position,{column:1,row:2},{column:3,row:2},{column:2,row:1},{column:2,row:3}];
+  const map={id:'town',safeTown:true,columns:5,rows:5,blocked,blockedEdges:[]};
+  const me={id:'hero',mode:'FIELD',openWorldOnly:true,position,fp:0};
+  const state={generation:1,me,map};
+  const screen=(change={},extra={})=>resolvePlayerScreen({state:{...state,...change},worldGeneration:1,playerRoute:'#/world',...extra});
+  assert.equal(screen().townRecoveryRequired,true);
+  assert.equal(screen().inWorld,false);
+  for(const change of [
+    {map:{...map,blocked:blocked.slice(1)}},{map:{...map,blocked:blocked.slice(0,-1)}},
+    {map:{...map,safeTown:false}},{battle:{id:'active'}},{reservation:{id:'reserved'}},{spectating:{}},
+    ...[{openWorldOnly:false},{regionReviewActive:true},{requiresStartSpawn:true},{battleId:'active'},{mode:'IN_BATTLE'}].map(values=>({me:{...me,...values}})),
+  ])assert.equal(screen(change).townRecoveryRequired,false);
+  assert.equal(screen({},{hasBattleReport:true}).townRecoveryRequired,false);
+  assert.equal(screen({},{worldGeneration:null}).townRecoveryRequired,false);
+  assert.deepEqual(me.position,position);
+  assert.equal(me.fp,0);
+});
+
+test('야외 사방 고립은 전투 결과를 닫은 뒤에만 재입장을 안내한다',()=>{
+  const state={...battleResultState,me:{...battleResultState.me,playMode:'WORLD_STORY',openWorldOnly:true,position:{column:1,row:1}},
+    map:{safeTown:false,columns:3,rows:3,connections:[],blocked:[{column:1,row:0},{column:0,row:1},{column:2,row:1},{column:1,row:2}]}};
+  const view=(hasBattleReport,battleReportIsReady)=>resolvePlayerScreen({
+    state,worldGeneration:1,playerRoute:'#/world',hasBattleReport,battleReportIsReady});
+  assert.equal(view(true,false).townRecoveryRequired,false);
+  assert.equal(view(true,true).townRecoveryRequired,false);
+  assert.equal(view(false,false).townRecoveryRequired,true);
+});

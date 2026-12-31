@@ -1,3 +1,4 @@
+import {canSeparateBattleLabels, separateBattleLabels} from './labelSpacing';
 import {resolveStoryActorId} from '../story-actors';
 import {companionPresentationSheets} from '../animation/companionBattle';
 import {battleCompanionId,battleMonsterAppearance} from './unitAppearance';
@@ -254,6 +255,14 @@ export class BattleActionPresentation {
       // 피격 시트는 대기 시트의 픽셀 맵과 다르므로 프레임과 앵커에서 효과 위치를 계산한다.
       const currentEffectVisible=currentReactionElapsed<currentExecution.effectDuration&&currentHitOutcome!==BATTLE_HIT_OUTCOME.miss&&currentHitOutcome!==BATTLE_HIT_OUTCOME.immune;
       const {hit:{geometry:currentFrameGeometry,point:currentHitPosition}}=renderBattleSceneFrame({actors:currentRenderActors,targetGeometry:currentTargetActor.hitGeometry,effect:currentExecution.effectImage,effectState:{visible:currentEffectVisible && currentHitOutcome !== BATTLE_HIT_OUTCOME.guarded,elapsed:currentReactionElapsed,duration:currentExecution.effectDuration,healing:currentPresentationMotion===BATTLE_PRESENTATION_MOTION.support,referenceHeight:currentExecution.effectReferenceHeight}});
+      const [attackingActorObject, receivingActorObject] = currentExecution.actorObjects;
+      if (attackingActorObject.actorNameLabel && receivingActorObject?.actorNameLabel &&
+          canSeparateBattleLabels(currentExecution.actionEntry, currentExecution.hitMarkers.length)) {
+        const currentBattleCamera = this.currentRenderScene.cameras.main;
+        separateBattleLabels(attackingActorObject.actorNameLabel, receivingActorObject.actorNameLabel,
+          currentBattleCamera.getWorldPoint(0, 0).x, currentBattleCamera.width / currentBattleCamera.zoom,
+          this.currentRenderScene.game.canvas.clientWidth);
+      }
       // 방패는 자동전투 배속과 무관하게 실제 표시 시각부터 유지한다.
       if (currentCrossedHits.length) this.shieldStartedAt = currentHitOutcome === BATTLE_HIT_OUTCOME.guarded ? currentRenderTimestamp : -Infinity;
       const shieldProgress = (currentRenderTimestamp - this.shieldStartedAt) / guardDuration;

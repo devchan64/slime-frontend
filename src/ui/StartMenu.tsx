@@ -131,7 +131,9 @@ export function StartMenu({client, serverNow, me, disabled, settings, children, 
   if (page === PAGE.player && me.achievementSeasonId === SAENYEOK_SEASON && me.saenyeokStory) {
     return <SaenyeokStory client={client} step={me.saenyeokStory} disabled={disabled} back={() => setPage(PAGE.stories)} />;
   }
-  if (page === PAGE.player && me.achievementSeasonId === SAENYEOK_SEASON && !me.storyPrologue) return <main class="lobby start-menu">
+  // 지역 검수 중에는 서버가 전용 대본을 보내지 않으므로 공통 입장 카드와 복귀 메뉴를 유지한다.
+  if (page === PAGE.player && me.achievementSeasonId === SAENYEOK_SEASON &&
+      !me.storyPrologue && me.regionReviewActive !== true) return <main class="lobby start-menu">
     <section class="card story-waiting">
       <StoryPortrait story="app.saenyeok" />
       <h1>{t('app.saenyeok')} · {me.name}</h1>

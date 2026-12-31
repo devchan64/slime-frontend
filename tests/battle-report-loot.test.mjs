@@ -10,14 +10,16 @@ const bundle = await build({
   plugins: [{name: 'report-fixture', setup(ctx) {
     ctx.onResolve({filter: /^(\.\.\/i18n|preact\/hooks)$/}, args => ({path: args.path, namespace: 'fixture'}));
     ctx.onLoad({filter: /.*/, namespace: 'fixture'}, () => ({contents: `
-      export const useTranslation = () => ({locale: 'ko', t: (key,values) => key === 'battle.reportDamage' ? String(values.damage) : values?.count != null ? key + '/' + values.count : key});
+      export const useTranslation = () => ({locale: globalThis.battleReportTestLocale ?? 'ko', t: (key,values) =>
+        key === 'battle.finalHitSummary' ? values.actor + ' → ' + values.target :
+        key === 'battle.reportDamage' ? String(values.damage) : values?.count != null ? key + '/' + values.count : key});
       export const useEffect = () => {};
       export const useRef = current => ({current});
       export const useState = value => [value];
     `}));
   }}],
 });
-const {BattleReport, FinalHitSummary, RecentBattleResult, startReportCountdown} = await import('data:text/javascript;base64,' + Buffer.from(bundle.outputFiles[0].text).toString('base64'));
+const {finalHitUnits, BattleReport, hitNameSource, FinalHitSummary, RecentBattleResult, startReportCountdown} = await import('data:text/javascript;base64,' + Buffer.from(bundle.outputFiles[0].text).toString('base64'));
 
 function text(node) {
   if (node == null || typeof node === 'boolean') return '';
@@ -237,8 +239,63 @@ test('전장 요약은 기록된 결정타를 표시하고 이름이 없는 경�
   const definitions = {sword: {actions: [{actionId: 'longsword_cut', name: '베기'}]}};
   const hit = {action: 'SKILL', actionId: 'longsword_cut', damage: 27, unitId: 'hero', targetId: 'guard'};
   const units = [{id: 'hero', name: '가람'}, {id: 'guard', name: '경비'}];
-  assert.equal(text(FinalHitSummary({hit, definitions, units})), '베기 · battle.finalHitSummary');
+  assert.equal(text(FinalHitSummary({hit, definitions, units})), '베기 · 가람 → 경비');
   assert.equal(text(FinalHitSummary({hit, definitions, units: []})), '베기 · 27');
-  assert.equal(text(FinalHitSummary({hit, units})), 'battle.finalHitSummary');
+  assert.equal(text(FinalHitSummary({hit, units})), '가람 → 경비');
   assert.equal(text(FinalHitSummary({units})), '');
+});
+
+test('결정타 요약과 최근 기록은 당시 유닛 ID를 유지하고 다시 열 때의 언어를 따른다', currentTestContext => {
+  currentTestContext.after(() => { delete globalThis.battleReportTestLocale; });
+  const recordedBattleUnits = [
+    {id:'hero', name:'내 이름', owner:'hero', nameTranslations:{ko:'가람', en:'Garam'}},
+    {id:'ally', name:'여울', owner:null, storyCompanion:'yeoul', nameTranslations:{ko:'여울', en:'Yeoul'}},
+    {id:'front', name:'호위조', owner:null, storyOpponent:true, nameTranslations:{ko:'호위조', en:'Escort Vanguard'}},
+    {id:'back', name:'호위조', owner:null, storyOpponent:true, nameTranslations:{ko:'호위조', en:'Escort Rearguard'}},
+  ];
+  const recordedHitNames = {playerId:'hero', battleId:'last', units:recordedBattleUnits.map(hitNameSource)};
+  const recordedFinalHit = {action:'ATTACK', unitId:'ally', targetId:'back', damage:7};
+  const recordedBattleResult = {battleId:'last', result:'WIN', coins:0, finalAction:recordedFinalHit};
+  for (const [displayLanguageCode, expectedHitText] of [
+    ['ko','여울 → 호위조'], ['en','Yeoul → Escort Rearguard'], ['ko','여울 → 호위조'],
+  ]) {
+    globalThis.battleReportTestLocale = displayLanguageCode;
+    assert.equal(text(FinalHitSummary({hit:recordedFinalHit, units:recordedBattleUnits})), 'battle.basicAttack · ' + expectedHitText);
+    assert.ok(text(BattleReport({result:recordedBattleResult, units:recordedBattleUnits, onReturn(){}})).includes(expectedHitText));
+    assert.ok(text(RecentBattleResult({
+      result:recordedBattleResult, player:{id:'hero'}, names:recordedHitNames,
+    })).includes(expectedHitText));
+  }
+  globalThis.battleReportTestLocale = 'en';
+  const defeatFinalHit = {...recordedFinalHit, unitId:'front', targetId:'hero'};
+  assert.equal(text(FinalHitSummary({hit:defeatFinalHit, units:recordedBattleUnits})), 'battle.basicAttack · Escort Vanguard → 내 이름');
+  for (const battleResultCode of ['WIN','LOSE','SURRENDER']) {
+    const restoredBattleResult = {...recordedBattleResult, result:battleResultCode};
+    assert.doesNotMatch(text(RecentBattleResult({result:restoredBattleResult})), /Yeoul|Escort|여울|호위조/);
+  }
+});
+
+test('새녘 승리 요약과 최근 기록은 같은 전장의 동명 적만 순번으로 구별한다', context => {
+  context.after(() => { delete globalThis.battleReportTestLocale; });
+  const enemy = {side:'enemy', storyOpponent:true, name:'벌레', nameTranslations:{ko:'벌레', en:'Bug'}};
+  const battle = {id:'current', storySceneId:'41.06', order:['hero','a','b'],
+    units:[{id:'hero', name:'A', side:'ally'}, {...enemy, id:'b'}, {...enemy, id:'a'}]};
+  const hit = {action:'ATTACK', unitId:'hero', targetId:'b', damage:3,
+    presentationHits:[{targetId:'b', targetHealthDepleted:true}]};
+  const result = {battleId:battle.id, storySceneId:battle.storySceneId, result:'WIN', finalAction:hit};
+  const player = {id:'hero', name:'A'};
+  const units = finalHitUnits(battle, result, 'saenyeok');
+  const names = {battleId:battle.id, playerId:player.id, units:units.map(hitNameSource)};
+  for (const [locale, target] of [['ko','벌레 #3'], ['en','Bug #3']]) {
+    globalThis.battleReportTestLocale = locale;
+    const summary = text(FinalHitSummary({hit, units, showFinalHitLabel:true}));
+    assert.ok(summary.startsWith('battle.reportFinalAction') && summary.endsWith(target));
+    const [title, detail] = RecentBattleResult({result, names, player}).props.children;
+    for (const part of [title, detail]) assert.equal(text(part).split(target).length, 2);
+    assert.ok(!text(RecentBattleResult({result, player})).includes('#'));
+  }
+  assert.equal(battle.units[1].name, '벌레');
+  assert.equal(finalHitUnits(battle, result, 'garam'), battle.units);
+  assert.equal(finalHitUnits({...battle, order:undefined}, result, 'saenyeok'), battle.units);
+  assert.equal(finalHitUnits(battle, {...result, battleId:'old'}, 'saenyeok'), battle.units);
 });

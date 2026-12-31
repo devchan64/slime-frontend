@@ -33,3 +33,9 @@ nextPage: Next
 pageNumber: "{current} / {total}"
 questDetail: Quest details
 backToList: Back to quests
+deliveryQuantity: '{name} · Available for delivery {owned} / Required {required}'
+deliveryCondition: 'Delivery requires valid citizenship in {city}.'
+activeMaterial: 'Active quests ({title}) require {required} in total.'
+optionalMaterial: 'If you also accept “{title}”, you will need {required}.'
+materialShortAfter: 'Delivering now will leave too little {name}. Available now: {owned}. After delivery: {remaining}.'
+materialAlreadyShort: 'You already have too little {name}. Available now: {owned}. After delivery: {remaining}.'

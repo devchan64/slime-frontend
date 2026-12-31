@@ -51,3 +51,4 @@ localUnavailable: 개발 로그인을 준비할 수 없습니다. TUI에서 cogn
 checkingLocalLogin: 로그인 서버가 준비되면 자동으로 이동합니다. 최대 40초가 걸릴 수 있어요.
 openingAccount: 계정 페이지로 이동하고 있어요
 preparingGame: 게임을 준비하고 있어요
+seasonTransitionPending: 선택한 캐릭터가 새 시즌으로 전환 중입니다. 잠시 후 게임 시작을 다시 눌러 주세요.

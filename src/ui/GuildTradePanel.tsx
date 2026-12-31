@@ -1,3 +1,5 @@
+import {PLAYER_RECORD_PATHS} from '../client/player-record-paths.mjs';
+import {parseMainEventJournal} from '../client/mainEventJournal';
 import {preservationLabel, RAW_SOURCE_LABEL, type RawBatch} from '../client/rawBatches';
 import {GAME_STATE_PATH} from '../client/travelContract';
 import {validateFacilityTradeResponse} from '../client/facility-trade-validation.mjs';
@@ -7,10 +9,12 @@ import {useEffect,useRef,useState} from 'preact/hooks';
 import type {Client} from '../client/api';
 import {ApiError, isCommandOutcomeUncertain} from '../client/response';
 import {LocalizedError,noticeText,type Notice} from '../client/notice';
-import {guildBalancePreview,guildStockValue,countGuildRawMaterials,parseGuildMaterialCatalog,parseGuildMaterialQuote,validateGuildSaleReceipt,type GuildMaterialCatalog,type GuildMaterialQuote} from '../client/guildTrade';
+import {guildDeliveryNeed,guildBalancePreview,guildStockValue,countGuildRawMaterials,parseGuildMaterialCatalog,parseGuildMaterialQuote,validateGuildSaleReceipt,type GuildMaterialCatalog,type GuildMaterialQuote} from '../client/guildTrade';
 import {useTranslation} from '../i18n';
 import './guildTrade.css';
 
+const DELIVERY_CHECK = { pending: 'guild.checkingDelivery', failed: 'guild.checkDelivery' } as const;
+type DeliveryCheck = number | typeof DELIVERY_CHECK[keyof typeof DELIVERY_CHECK];
 const MISSING_GUILD_SALE = 'GUILD_SALE_NOT_FOUND';
 const GUILD_TRADE_NOTICE = {
   sold:'guild.sold',
@@ -30,6 +34,7 @@ export function GuildTradePanel({gameSessionClient,currentFacilityIdentifier,act
   const [currentMaterialIdentifier,setCurrentMaterialIdentifier]=useState('');
   const [batchId,setBatchId]=useState('');
   const [currentSaleQuantity,setCurrentSaleQuantity]=useState(1);
+  const [deliveryNeed,setDeliveryNeed]=useState<DeliveryCheck|null>(null);
   const [currentSaleQuote,setCurrentSaleQuote]=useState<GuildMaterialQuote|null>(null);
   const [currentGuildNotice,setCurrentGuildNotice]=useState<Notice>('');
   const [guildRequestPending,setGuildRequestPending]=useState(false);
@@ -51,6 +56,7 @@ export function GuildTradePanel({gameSessionClient,currentFacilityIdentifier,act
   function clearSaleQuote() {
     originalSaleReference.current = null;
     setCurrentSaleQuote(null);
+    setDeliveryNeed(null);
   }
 
   // 복구 영수증에는 상태가 없다. 확정 뒤에는 상태와 재료 목록 중 실패한 조회만 다시 시도한다.
@@ -98,6 +104,23 @@ export function GuildTradePanel({gameSessionClient,currentFacilityIdentifier,act
     }
   }
 
+  // 의뢰 조회는 매각을 지연시키지 않는다. 같은 견적과 가용 수량이 확인된 경우에만 합산한다.
+  async function checkDeliveryNeed(sale: GuildSaleRequest, available: number) {
+    setDeliveryNeed(DELIVERY_CHECK.pending);
+    let result: DeliveryCheck = DELIVERY_CHECK.failed;
+    try {
+      const journal = parseMainEventJournal(await gameSessionClient.request(PLAYER_RECORD_PATHS.journal));
+      result = guildDeliveryNeed(journal, sale, available) ?? DELIVERY_CHECK.failed;
+    } catch {
+      // 확인 실패는 판매 결과와 독립적으로 표시한다.
+    } finally {
+      if (guildSessionMatches() && originalSaleReference.current === sale &&
+          gameSessionClient.state?.me.version === sale.expectedVersion) {
+        setDeliveryNeed(result);
+      }
+    }
+  }
+
   function requestGuildQuote() {
     return runGuildRequest(async () => {
       if (!currentMaterialCatalog || guildSaleUncertain || confirmedSaleRefresh.current) return;
@@ -119,6 +142,9 @@ export function GuildTradePanel({gameSessionClient,currentFacilityIdentifier,act
         materialId:receivedSaleQuote.materialId, quantity:receivedSaleQuote.quantity,
         policyVersion:receivedSaleQuote.policyVersion, unitPriceP:receivedSaleQuote.unitPriceP,
       };
+      if (currentSelectedMaterial) {
+        void checkDeliveryNeed(originalSaleReference.current, currentSelectedMaterial.quantity);
+      }
     });
   }
 
@@ -186,10 +212,18 @@ export function GuildTradePanel({gameSessionClient,currentFacilityIdentifier,act
     initialEmbeddedRequest.current=true;void runGuildRequest(loadGuildMaterials);
   },[embeddedPanelEnabled,actionsAreDisabled]);
   const currentSelectedMaterial=currentMaterialCatalog?.items.find(currentMaterialEntry=>currentMaterialEntry.materialId===currentMaterialIdentifier);
+  const remaining = currentSaleQuote && currentSelectedMaterial
+    ? currentSelectedMaterial.quantity - currentSaleQuote.quantity : null;
+  const showDeliveryCheck = currentSaleQuote && !guildSaleUncertain && !guildRequestPending &&
+    guildSessionMatches() &&
+    currentSaleQuote.playerVersion === gameSessionClient.state?.me.version;
   const batches=currentSelectedMaterial?.rawBatches;
   const batch=batches?.find(row=>row.batchId===batchId);
   const saleLimit=batchId ? batch?.availableQuantity : currentSelectedMaterial?.quantity;
   const currentMaximumQuantity=Math.min(saleLimit??0,currentMaterialCatalog?.maximumQuantity??0);
+  // 납품분을 남길 수 있을 때만 기존 견적보다 작은 수량을 제시한다.
+  const adjustedQuantity = showDeliveryCheck && currentSelectedMaterial && typeof deliveryNeed === 'number'
+    ? Math.min(currentMaximumQuantity, currentSelectedMaterial.quantity - deliveryNeed) : 0;
   const validSaleQuantity = Number.isSafeInteger(currentSaleQuantity) &&
     currentSaleQuantity >= 1 && currentSaleQuantity <= currentMaximumQuantity;
   const stockValue = currentMaterialCatalog && !guildSaleUncertain && !guildRequestPending
@@ -256,6 +290,18 @@ export function GuildTradePanel({gameSessionClient,currentFacilityIdentifier,act
           {translateGuildText('guild.total',{count:currentSaleQuote.quantity,price:currentSaleQuote.totalPriceP})}</strong>
         {saleBalance &&
           <p>{translateGuildText('guild.saleBalance', saleBalance)}</p>}
+        {showDeliveryCheck && remaining !== null && deliveryNeed !== null && (typeof deliveryNeed !== 'number'
+          ? <p role="status">{translateGuildText(deliveryNeed)}</p>
+          : deliveryNeed > 0 && <p role="status">{translateGuildText(
+              remaining < deliveryNeed ? 'guild.deliveryRisk' : 'guild.deliveryEnough',
+              {remaining,required:deliveryNeed},
+            )}</p>)}
+        {adjustedQuantity > 0 && adjustedQuantity < currentSaleQuote.quantity &&
+          <button type="button" class="secondary compact" disabled={currentControlsDisabled} onClick={()=>{
+            setCurrentSaleQuantity(adjustedQuantity);
+            clearSaleQuote();
+            quoteButton.current?.focus();
+          }}>{translateGuildText('guild.keepDelivery',{count:adjustedQuantity})}</button>}
         {!guildSaleUncertain && <button class="secondary compact" disabled={guildRequestPending} onClick={()=>{
           clearSaleQuote();
           quoteButton.current?.focus();

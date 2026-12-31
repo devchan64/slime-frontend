@@ -7,12 +7,16 @@ import { inBounds, type Surface } from './elevation';
 import { rotatedSurface, type MapRotation } from '@slime/engine/camera/rotation';
 
 /** 표시 이름·잔고·턴 변경은 고정 지형을 다시 만들지 않는다. */
-export function terrainRenderSignature(state: State, rotation: number): string {
+function terrainInputs(state: State, rotation: number) {
   const field=state.battle?.field, map=field ?? state.map;
-  return createRenderContentSignature([rotation, map.ambientTint, map.terrainMovementVersion, map.blockedEdges, map.columns, map.rows, map.bridges, map.elevations, map.ramps, map.elevationTiles,
+  return [rotation, map.ambientTint, map.terrainMovementVersion, map.blockedEdges, map.columns, map.rows, map.bridges, map.elevations, map.ramps, map.elevationTiles,
     field?.cells, map.objects, map.groundOverrides,map.groundDecals,map.cliffTextureKey,map.cliffOverrides, field ? null : [state.map.terrainRows, state.map.terrainCodes], state.battle?.blocked ?? state.map.blocked, field?.environment?.themeId ?? state.map.id,
     field ? null : [state.map.startPoint,state.map.safeRadius,state.map.safeTown,state.map.buildings,state.map.objects,state.map.groundOverrides,map.groundDecals,map.cliffTextureKey,map.cliffOverrides,
-      state.map.connections.map(({column,row})=>({column,row}))]]);
+      state.map.connections.map(({column,row})=>({column,row}))]];
+}
+
+export function terrainRenderSignature(state: State, rotation: number): string {
+  return createRenderContentSignature(terrainInputs(state, rotation));
 }
 
 /** 동적 표시는 안전구간·선택·서버 전술 범위에 필요한 셀만 생성한다. */
@@ -47,14 +51,26 @@ function battleTerrainRows(field: NonNullable<State['battle']>['field']) {
     [...codes].map(([terrain,code])=>[code,terrain]))};
 }
 
-export type TerrainPlan = {signature: string; rotation: MapRotation; source: Surface;
+export type TerrainPlan = {serializedField?: string; alternateField?: string; signature: string; rotation: MapRotation; source: Surface;
   surface: Surface; heights: {min:number;max:number}};
 
 /** 이전 계획 하나만 보존해 상태 갱신마다 고도 행렬을 재할당하지 않는다. */
 export function prepareTerrain(state: State, rotation: MapRotation, previous: TerrainPlan | null): TerrainPlan {
-  const signature = terrainRenderSignature(state, 0);
+  const inputs = terrainInputs(state, 0);
+  // 필드의 직전 계획에만 비교용 문자열을 둔다. 키 순서가 다르면 기존 정규화로 판정한다.
+  const serializedField = state.battle ? undefined : JSON.stringify(inputs);
+  const knownField = previous && serializedField !== undefined &&
+    (previous.serializedField === serializedField || previous.alternateField === serializedField);
+  const signature = knownField ? previous.signature : createRenderContentSignature(inputs);
   const unchanged = previous?.signature === signature;
-  if (unchanged && previous.rotation === rotation) return previous;
+  // 동일한 지형으로 확인한 다른 직렬화 순서 하나만 이 계획에 보관한다.
+  if (unchanged && previous.rotation === rotation) {
+    // 동결된 계획은 비교 결과를 추가하지 않아도 재사용할 수 있다.
+    if (!knownField && serializedField !== undefined && Object.isExtensible(previous)) {
+      previous.alternateField = serializedField;
+    }
+    return previous;
+  }
   const map = state.battle?.field ?? state.map;
   if(!unchanged&&map.bridges?.length){
     if(!map.elevations)throw new Error("교량 지면 고도가 없습니다.");
@@ -69,6 +85,6 @@ export function prepareTerrain(state: State, rotation: MapRotation, previous: Te
     ramps: structuredClone(map.ramps), elevationTiles: structuredClone(map.elevationTiles),
   };
   const surface=rotatedSurface(source, rotation);
-  return {signature, rotation, source, surface,
+  return {serializedField, signature, rotation, source, surface,
     heights:unchanged ? previous.heights : elevationRange(source)};
 }

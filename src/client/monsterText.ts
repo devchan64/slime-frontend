@@ -47,10 +47,19 @@ export function battleMutation(unit: Appearance & {hardeningSpent?:boolean}, tra
   return translate(unit.hardeningSpent ? 'battle.hardenSpent' : MUTATION_KEYS[trait][1]);
 }
 
+export type BattleNameSource = Pick<Battle['units'][number],
+  'id' | 'name' | 'owner' | 'nameTranslations' | 'npcRole' | 'storyOpponent' |
+  'storyCompanion' | 'monsterTypeId' | 'appearance'>;
+
+export function localizedBattleUnit<T extends BattleNameSource>(battleUnitRecord: T, displayLanguageCode: 'ko' | 'en'): T {
+  const {npcRole, owner, storyOpponent, storyCompanion, monsterTypeId, appearance} = battleUnitRecord;
+  const hasRegisteredName = npcRole === GUILD_NOVICE_ROLE ||
+    (!owner && (storyOpponent || storyCompanion || monsterTypeId || appearance || owner === null));
+  return hasRegisteredName ? localizedActorName(battleUnitRecord, displayLanguageCode) : battleUnitRecord;
+}
+
 export function localizedBattle(battle: Battle, locale: 'ko' | 'en'): Battle {
-  return {...battle, units: battle.units.map(unit =>
-    unit.npcRole===GUILD_NOVICE_ROLE || (!unit.owner && (unit.storyOpponent || unit.storyCompanion || unit.monsterTypeId || unit.appearance || unit.owner===null))
-      ? localizedActorName(unit, locale) : unit)};
+  return {...battle, units: battle.units.map(battleUnitRecord => localizedBattleUnit(battleUnitRecord, locale))};
 }
 
 export function localizedSpectatorBattle(view:State['spectating'], locale:'ko'|'en'):State['spectating'] {

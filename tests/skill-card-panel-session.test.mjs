@@ -1,7 +1,7 @@
-import {readFileSync} from "node:fs";
-import {parse} from "yaml";
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {parse} from 'yaml';
 import {build} from 'esbuild';
 const currentModuleBuild=await build({stdin:{contents:"export {SkillCardPanel} from './src/ui/SkillCardPanel';export {ApiError} from './src/client/response';",resolveDir:process.cwd()},bundle:true,write:false,format:'esm',platform:'node',jsx:'automatic',jsxImportSource:'preact',plugins:[{name:'skill-card-panel-hooks',setup(currentBuildContext){
   currentBuildContext.onResolve({filter:/^preact\/hooks$|^\.\.\/i18n$/},currentImportValue=>({path:currentImportValue.path,namespace:'skill-card-panel-test'}));
@@ -9,7 +9,7 @@ const currentModuleBuild=await build({stdin:{contents:"export {SkillCardPanel} f
     export const useState=value=>globalThis.skillCardPanelHarness.useState(value);
     export const useRef=value=>globalThis.skillCardPanelHarness.useRef(value);
     export const useEffect=callback=>globalThis.skillCardPanelHarness.useEffect(callback);
-  `:`export const useTranslation=()=>({t:key=>key,locale:'ko'});`}));
+  `:`export const useTranslation=()=>({t:globalThis.skillCardPanelHarness.translate ?? (key=>key),locale:'ko'});`}));
 }}]});
 const {SkillCardPanel,ApiError}=await import(`data:text/javascript;base64,${Buffer.from(currentModuleBuild.outputFiles[0].text).toString('base64')}`);
 function findPanelButton(currentTreeNode,currentButtonLabel){
@@ -60,12 +60,13 @@ test('현장 이탈은 서점 목록만 무효화하고 보관함 목록에는 �
   }
 });
 
-async function mountCardShopPanel(t, storedCards) {
+async function mountCardShopPanel(t, storedCards, {facility='iseulon-bookshop', override={}, translate}={}) {
   const previous = globalThis.skillCardPanelHarness;
   t.after(() => { globalThis.skillCardPanelHarness = previous; });
   const slots = [], requests = [];
   let cursor, mount;
   globalThis.skillCardPanelHarness = {
+    translate,
     useState(initial) {
       const index = cursor++;
       if (!(index in slots)) slots[index] = initial;
@@ -75,20 +76,20 @@ async function mountCardShopPanel(t, storedCards) {
     useEffect(callback) { mount ??= callback; },
   };
   const card = {cardId:'monster-lore-card', grantsSkill:'monster_lore', definitionVersion:2,
-    nameTranslations:{ko:'몬스터학', en:'Monster Lore'}, literacyRequired:3, priceP:100, learned:false, owned:false};
+    nameTranslations:{ko:'몬스터학', en:'Monster Lore'}, literacyRequired:3, priceP:100, learned:false, owned:false, ...override};
   const client = {
     tokens:{user_id:'account'},
     state:{generation:1, epoch:1, location:{id:'channel'}, map:{id:'iseulon'},
       me:{id:'owner', version:242, mode:'FIELD', coins:153, position:{column:23,row:15}}},
     async request(path, body) {
-      if (!body) return {playerVersion:242, cards:storedCards ?? [], catalog:[card]};
+      if (!body) return {playerVersion:242, cards:storedCards ?? [], catalog:storedCards ? undefined : [card]};
       requests.push(structuredClone(body));
       throw new TypeError('응답 유실');
     },
   };
   function render(onShowGuild) {
     cursor = 0;
-    return SkillCardPanel({gameSessionClient:client,onShowGuild, embeddedPanelEnabled:!storedCards, currentFacilityIdentifier:storedCards ? undefined : 'iseulon-bookshop', actionsAreDisabled:false});
+    return SkillCardPanel({gameSessionClient:client,onShowGuild, embeddedPanelEnabled:!storedCards, currentFacilityIdentifier:storedCards ? undefined : facility, actionsAreDisabled:false});
   }
   render();
   mount();
@@ -197,6 +198,177 @@ test('서점은 문해 부족 시 보관 구매를 허용하고 잔액 부족 �
   assert.equal(requests.length,0);
 });
 
+test('오픈월드 첫 수업은 문해 미습득 때만 안내하고 0레벨부터는 SP 경로만 남긴다', async t => {
+  const {client,render} = await mountCardShopPanel(t);
+  const me = client.state.me;
+  assert.doesNotMatch(JSON.stringify(render()), /cards\.literacy(Start|Growth)/);
+  Object.assign(me,{openWorldOnly:true,playMode:'WORLD_STORY',worldSeries:{serviceStatus:'OPEN'},skills:{}});
+  assert.match(JSON.stringify(render()), /cards\.literacyStart/);
+  assert.match(JSON.stringify(render()), /cards\.literacyGrowth/);
+  assert.equal(findPanelButton(render(),'cards.buy').props.disabled,false);
+  for (const level of [0,2,3]) {
+    me.skills.literacy = level;
+    const view = JSON.stringify(render());
+    assert.doesNotMatch(view,/cards\.literacyStart/);
+    assert.equal(view.includes('cards.literacyGrowth'),level < 3);
+    assert.equal(view.includes('cards.literacyMet'),level === 3);
+  }
+});
+
+test('문해가 필요 없는 이야기 카드는 첫 수업이나 SP 안내 없이 사용할 수 있다', async t => {
+  const card = {cardId:'scouting-card',grantsSkill:'scouting',definitionVersion:1,
+    nameTranslations:{ko:'정찰',en:'Scouting'},literacyRequired:0,currentLiteracy:0,learned:false,
+    source:'trace_story',acquiredAt:10,storage:'ACCOUNT',expiresAt:null};
+  const {client,render} = await mountCardShopPanel(t,[card]);
+  Object.assign(client.state.me,{openWorldOnly:true,playMode:'WORLD_STORY',worldSeries:{serviceStatus:'OPEN'},skills:{}});
+  assert.doesNotMatch(JSON.stringify(render()),/cards\.literacy(Start|Growth)|cards\.missing/);
+  assert.equal(findPanelButton(render(),'cards.use').props.disabled,false);
+});
+
+for (const [locale,shortfall,terms] of [
+  ['ko','76 P 부족',['재료 판매','매입가','FP 대체 사냥']],
+  ['en','Short by 76 P',['Sell materials','prices','FP substitute hunt']],
+]) test(`오픈월드 서점 부족액과 조건부 수입 안내 · ${locale}`, async t => {
+  const messages = parse(readFileSync(`src/i18n/locales/${locale}/cards.yaml`, 'utf8'));
+  const translate = (key, values={}) => (messages[key.split('.')[1]] ?? key)
+    .replace(/\{(\w+)\}/g, (_, name) => String(values[name]));
+  for (const term of terms) assert.ok(messages.incomeGuide.includes(term));
+  const hunts = parse(readFileSync(`src/i18n/locales/${locale}/hunts.yaml`, 'utf8'));
+  const conditions = locale === 'ko'
+    ? ['첫 처치', '최소 1 FP', '구버전 0 FP', '나오지 않아도', '귀환']
+    : ['first kill', 'at least 1 FP', 'Older 0 FP', 'nothing drops', 'trip back'];
+  for (const guide of [messages.incomeGuide, hunts.substituteHelp]) {
+    for (const condition of conditions) assert.ok(guide.includes(condition), condition);
+  }
+  for (const facility of ['iseulon-bookshop','starwell-bookshop']) {
+    const {client,render,requests} = await mountCardShopPanel(t,undefined,{facility,translate,override:{priceP:80}});
+    const me = client.state.me;
+    me.coins = 4;
+    const view = () => JSON.stringify(render());
+    assert.ok(!view().includes(messages.incomeGuide));
+    Object.assign(me,{openWorldOnly:true,playMode:'WORLD_STORY',worldSeries:{serviceStatus:'OPEN'}});
+    assert.ok(view().includes(shortfall));
+    assert.ok(view().includes(messages.incomeGuide));
+    for (me.coins of [80,81]) assert.ok(!view().includes(messages.incomeGuide));
+    assert.equal(requests.length,0);
+  }
+});
+
+test('보유하거나 이미 배운 카드에는 수입 안내가 없다', async t => {
+  for (const override of [{owned:true},{learned:true}]) {
+    const {client,render} = await mountCardShopPanel(t,undefined,{override});
+    Object.assign(client.state.me,{coins:0,openWorldOnly:true,playMode:'WORLD_STORY',worldSeries:{serviceStatus:'OPEN'}});
+    assert.doesNotMatch(JSON.stringify(render()),/cards\.(incomeGuide|shortfall)/);
+  }
+});
+
+for (const purchase of [true,false]) test(`카드 ${purchase?'구매':'사용'} 재처리 후에는 상태와 목록만 다시 읽는다`,async t=>{
+  const stored={cardId:'monster-lore-card',grantsSkill:'monster_lore',definitionVersion:2,
+    nameTranslations:{ko:'몬스터학',en:'Monster Lore'},literacyRequired:3,currentLiteracy:3,
+    learned:false,source:'purchase',acquiredAt:10,storage:'ACCOUNT',expiresAt:null};
+  const {client,render,requests}=await mountCardShopPanel(t,purchase?undefined:[stored]);
+  const flush=()=>new Promise(resolve=>setImmediate(resolve));
+  const original=client.state;
+  original.cursor=1;
+  const coins=purchase?53:153;
+  const state=(version,balance)=>({...original,protocolVersion:2,cursor:version-241,
+    me:{...original.me,version,coins:balance,skills:purchase?{}:{monster_lore:version-243}}});
+  let listVersion=244;
+  let reads=0;
+  client.accept=value=>{client.state=value;};
+  client.request=async(path,body)=>{
+    if(body){
+      requests.push(structuredClone(body));
+      if(requests.length===1)throw new TypeError('응답 유실');
+      const cardId=stored.cardId;
+      const command=purchase?{kind:'purchase',facilityId:'iseulon-bookshop',cardId,priceP:100,definitionVersion:2}:{kind:'use',cardId};
+      const result=purchase?{cardId,priceP:100,storage:'ACCOUNT',expiresAt:null}:{cardId,level:0,skillId:'monster_lore'};
+      return {state:state(243,coins),receipt:{requestId:body.requestId,completedAt:10,command,result}};
+    }
+    if(path!=='/v1/game/state')return {playerVersion:listVersion,cards:purchase?[stored]:[],catalog:[]};
+    reads++;
+    if(reads===1)throw new TypeError('상태 유실');
+    if(reads===2)return {...state(244,0),generation:2};
+    if(reads===3){
+      client.accept(state(245,coins+5));
+      return state(244,coins);
+    }
+    return state(246,coins+6);
+  };
+  const start=findPanelButton(render(),purchase?'cards.buy':'cards.use');
+  start.props.onClick({currentTarget:null});
+  if(!purchase)findPanelButton(render(),'cards.confirmUse').props.onClick();
+  await flush();
+  findPanelButton(render(),'cards.retry').props.onClick();
+  await flush();
+  assert.equal(requests.length,2);
+  assert.deepEqual(requests[1],requests[0]);
+  assert.ok(requests[0].requestId);
+  assert.equal(client.state.me.coins,coins);
+  if(purchase)assert.equal(requests[0].priceP,100);
+  for(let retry=0;retry<3;retry++){
+    assert.equal(panelStatusMessage(render()),'cards.refreshFailed');
+    assert.equal(findPanelButton(render(),'cards.retry'),null);
+    findPanelButton(render(),'cards.refresh').props.onClick();
+    await flush();
+    assert.equal(client.state.generation,1);
+    assert.equal(client.state.me.coins,retry===0?coins:coins+5);
+  }
+  assert.equal(reads,3);
+  assert.equal(panelStatusMessage(render()),'cards.refreshFailed');
+  listVersion=246;
+  findPanelButton(render(),'cards.refresh').props.onClick();
+  await flush();
+  assert.equal(panelStatusMessage(render()),purchase?'cards.purchased':'cards.used');
+  assert.equal(client.state.me.coins,coins+6);
+  if(!purchase)assert.equal(client.state.me.skills.monster_lore,3);
+  assert.equal(requests.length,2);
+});
+
+for (const locale of ['ko','en']) test('해부 카드 첫 투자 안내는 견적과 수령 가능 여부를 단정하지 않는다 · '+locale, async t => {
+  const pack = name => parse(readFileSync(`src/i18n/locales/${locale}/${name}.yaml`, 'utf8'));
+  const messages = pack('cards');
+  const achievements = pack('achievements');
+  const translate = key => messages[key.split('.')[1]] ?? key;
+  assert.ok(messages.dissectionSp.includes(achievements.title+' → '+achievements.world));
+  assert.doesNotMatch([messages.dissectionSp,messages.dissectionFirst,messages.dissectionNext].join(' '),/\d\s*SP/i);
+  for (const [literacy, learned] of [[undefined,false],[0,false],[1,false],[1,true]]) {
+    const card = {cardId:'monster-dissection-card',grantsSkill:'monster_dissection',definitionVersion:1,
+      nameTranslations:{ko:'해부',en:'Dissection'},literacyRequired:1,currentLiteracy:literacy??0,
+      learned,source:'event',acquiredAt:10,storage:'ACCOUNT',expiresAt:null};
+    const {client,render,requests} = await mountCardShopPanel(t,[card],{translate});
+    const {state} = client;
+    const {me} = state;
+    state.serverTime=10;
+    Object.assign(me,{openWorldOnly:true,playMode:'WORLD_STORY',worldSeries:{serviceStatus:'OPEN'},
+      worldSeason:{startsAt:10,endsAt:20},skills:{literacy}});
+    for (const sp of [0,1,2]) {
+      me.sp=sp;
+      for (const cost of [undefined,'1','3']) {
+        me.growthQuotes=cost ? {skills:{literacy:{cost,count:0}}} : undefined;
+        const tree=render(), view=JSON.stringify(tree);
+        assert.ok(view.includes(messages.recovery));
+        assert.equal(view.includes(messages.literacyStart),literacy===undefined);
+        assert.equal(view.includes(messages.dissectionFirst),!learned&&!literacy);
+        assert.equal(view.includes(messages.dissectionNext),!learned&&!!literacy);
+        assert.equal(view.includes(messages.dissectionSp),!learned);
+        if (!learned) assert.equal(findPanelButton(tree,messages.use).props.disabled,!literacy);
+        else assert.ok(view.includes(messages.learned));
+      }
+    }
+    for (const change of [{battleId:'battle'},{borrowedPartyLoanIds:['loan']},{version:243},
+      {worldSeason:undefined},{playMode:'SEASON'},{openWorldOnly:false},{worldSeries:{serviceStatus:'PREPARING'}}]) {
+      state.me={...me,...change};
+      if (change.openWorldOnly===false || change.playMode) assert.ok(!JSON.stringify(render()).includes(messages.recovery));
+      assert.ok(!JSON.stringify(render()).includes(messages.dissectionSp));
+    }
+    state.me=me;
+    state.serverTime=20;
+    assert.ok(!JSON.stringify(render()).includes(messages.dissectionSp));
+    assert.equal(requests.length,0);
+  }
+});
+
 test('서점 시민권 거절 시 이전 구매 목록을 지우고 현재 길드 입구만 선택한다',async t=>{
  const {client,render,requests}=await mountCardShopPanel(t);
  const entrance={column:12,row:12};
@@ -229,15 +401,4 @@ test('서점 시민권 거절 시 이전 구매 목록을 지우고 현재 길�
  button.props.onClick();
  assert.equal(selected.length,1);
  assert.deepEqual(requests,[]);
-});
-
-for (const locale of ['ko','en']) test(`대체 사냥 비용과 귀환 안내 · ${locale}`, () => {
-  const messages = parse(readFileSync(`src/i18n/locales/${locale}/cards.yaml`, 'utf8'));
-  const hunts = parse(readFileSync(`src/i18n/locales/${locale}/hunts.yaml`, 'utf8'));
-  const conditions = locale === 'ko'
-    ? ['첫 처치', '최소 1 FP', '구버전 0 FP', '나오지 않아도', '귀환']
-    : ['first kill', 'at least 1 FP', 'Older 0 FP', 'nothing drops', 'trip back'];
-  for (const guide of [messages.incomeGuide, hunts.substituteHelp]) {
-    for (const condition of conditions) assert.ok(guide.includes(condition));
-  }
 });

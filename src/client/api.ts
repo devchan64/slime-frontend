@@ -1,3 +1,14 @@
+import {
+  REALTIME_TICKET_PATH,
+  REALTIME_STREAM_PATH,
+  REALTIME_PROTOCOL_VERSION,
+  REALTIME_SNAPSHOT_MESSAGE,
+  REALTIME_UPDATE_MESSAGE,
+  REALTIME_HEARTBEAT_MESSAGE
+} from './encounter-contract.mjs';
+import {coversEncounterReceipt} from './encounter-receipt.mjs';
+import {staleScoutSnapshot,needsScoutRefresh,coversScoutReceipt} from './scout-receipt.mjs';
+import {needsTownSnapshot} from './townRecovery';
 import {STORY_STEP_OPERATION} from './story-playback.mjs';
 import {AUTH_CALLBACK} from './authRoute';
 import {REQUEST_TIMEOUT_NOTICE, isValidPlayerSession, matchesSelectedPlayerSession, requiresSessionLoginForCode} from './player-session-contract.mjs';
@@ -12,7 +23,7 @@ import {requestCognitoTokens, RetryableTokenError} from "./cognito-tokens.mjs";
 import { watchUserActivity } from "./userActivity";
 import { LocalizedError, type Notice } from './notice';
 import { getLocale } from "../i18n";
-import { ApiError, API_RESPONSE_KIND, REQUEST_FAILED, readApiResponse, readApiMessage } from "./response";
+import { WORLD_UNAVAILABLE, ApiError, API_RESPONSE_KIND, REQUEST_FAILED, readApiResponse, readApiMessage } from "./response";
 import type { State, Tokens } from "./types";
 import {garamStep} from './garamStep';
 export { ApiError } from "./response";
@@ -107,7 +118,7 @@ function canRepeatSelection(path:string, body:Record<string,unknown>, before:Sta
 const API_BASE =
   (import.meta.env.VITE_API_BASE_URL as string | undefined) || "";
 const DEVELOPMENT_ACCOUNT_MODE = 'game-dev';
-const STREAM_MESSAGE_TYPE = {snapshot: 'snapshot', state: 'state', resumed: 'resumed'} as const;
+const STREAM_MESSAGE_TYPE = {snapshot: REALTIME_SNAPSHOT_MESSAGE, state: REALTIME_UPDATE_MESSAGE, resumed: 'resumed'} as const;
 
 export const usesDevelopmentAccounts = import.meta.env?.DEV && import.meta.env?.MODE === DEVELOPMENT_ACCOUNT_MODE;
 
@@ -124,10 +135,9 @@ const REFRESH_GRANT = "refresh_token";
 const CHAT_TICKET_PATH = '/v1/chat/tickets';
 const CHAT_SOCKET_PATH = '/v1/chat/realtime';
 const CHAT_APPROVAL_TIMEOUT_MS = 10000;
-const SOCKET_FRAME_TYPE = {chat: 'chat', error: 'error', heartbeat: 'heartbeat'} as const;
+const SOCKET_FRAME_TYPE = {chat: 'chat', error: 'error', heartbeat: REALTIME_HEARTBEAT_MESSAGE} as const;
 const HEARTBEAT_MS = 10000;
 const SOCKET_APPROVAL_TIMEOUT_MS = 5000;
-const REALTIME_TICKET_PATH = "/v1/realtime/tickets";
 const DEV_TICKET_TIMEOUT_MS = 5000;
 const SERVICE_RESTART_CLOSE_CODE = 1012;
 const RESTART_NOTICE = {key: "network.serverRestarting"};
@@ -379,11 +389,40 @@ export class Client {
     return currentLoginRevision === this.sessionRevision;
   }
 
+  // 상태가 차단된 경우에만 같은 인증권의 선택 캐릭터와 명단을 대조한다. 확인하지 못하면 원래 오류를 유지한다.
+  private async requestLoginGameState(accessToken: string, loginRevision: number,
+      issuedGeneration: number, selectedProfile?: {user_id:string; generation:number}) {
+    try {
+      return await this.request(GAME_STATE_PATH, undefined, "GET", accessToken);
+    } catch (stateRequestError) {
+      if (!(stateRequestError instanceof ApiError) || stateRequestError.status !== 403 ||
+          stateRequestError.code !== WORLD_UNAVAILABLE || loginRevision !== this.sessionRevision ||
+          !Number.isSafeInteger(issuedGeneration)) throw stateRequestError;
+      const currentPlayerProfile = selectedProfile ?? await this.request(
+        GAME_API_PATH.profile, undefined, "GET", accessToken).catch(() => null);
+      if (loginRevision !== this.sessionRevision || !isValidPlayerSession(currentPlayerProfile) ||
+          currentPlayerProfile.generation !== issuedGeneration) throw stateRequestError;
+      const currentCharacterRoster = await this.request(
+        GAME_API_PATH.switchStoryCharacter, undefined, "GET", accessToken).catch(() => null);
+      if (loginRevision !== this.sessionRevision || currentCharacterRoster?.generation !== issuedGeneration ||
+          currentCharacterRoster.playerId !== currentPlayerProfile.user_id ||
+          !Array.isArray(currentCharacterRoster.characters)) throw stateRequestError;
+      for (const currentCharacterChoice of currentCharacterRoster.characters) {
+        if (currentCharacterChoice?.selected === true && currentCharacterChoice.dedicated === true &&
+            currentCharacterChoice[STORY_CHARACTER_TARGET_KEY] === currentPlayerProfile.user_id &&
+            currentCharacterChoice.worldSeries?.transitionPending === true)
+          throw new LocalizedError("auth.seasonTransitionPending");
+      }
+      throw stateRequestError;
+    }
+  }
+
   private async enterDevelopmentSession(currentAccountTokens: Tokens, currentLoginRevision: number) {
     const currentAccessToken = currentAccountTokens.access_token;
     const currentPlayerSession = await this.request(GAME_API_PATH.profile, undefined, "GET", currentAccessToken);
     if (currentLoginRevision !== this.sessionRevision) return false;
-    const currentGameState = await this.request(GAME_STATE_PATH, undefined, "GET", currentAccessToken);
+    const currentGameState = await this.requestLoginGameState(currentAccessToken, currentLoginRevision,
+      currentPlayerSession?.generation, currentPlayerSession);
     if (currentLoginRevision !== this.sessionRevision) return false;
     if (!matchesSelectedPlayerSession(currentPlayerSession, currentGameState))
       throw new LocalizedError("auth.invalidAccountSession");
@@ -430,7 +469,7 @@ export class Client {
       }
       const session=await this.request(GAME_API_PATH.session,{}, "POST", tokens.access_token);
       if (revision!==this.sessionRevision) return false;
-      const state=await this.request(GAME_STATE_PATH,undefined,"GET",tokens.access_token);
+      const state=await this.requestLoginGameState(tokens.access_token, revision, session?.generation);
       if (revision!==this.sessionRevision) return false;
       // 인증 응답은 계정을 가리킨다. 선택 캐릭터가 다르면 같은 토큰의 프로필을 확인한 뒤 연결한다.
       if (!isValidPlayerSession(session))
@@ -576,7 +615,7 @@ export class Client {
     if (!this.isBehindHead()) this.clearProgress();
     this.onState(state);
   }
-  async command(path: string, body: Record<string, unknown> = {}, {callerHandlesConflict = false} = {}) {
+  async command(path: string, body: Record<string, unknown> = {}, {callerHandlesConflict = false, retryLostResponse = true} = {}) {
     if (!this.state) throw new LocalizedError("network.stateRequired");
     const revision=this.sessionRevision;
     const assertCurrent=()=>{
@@ -616,6 +655,31 @@ export class Client {
       // 만료 처리로 연결이 닫혔을 때는 원래 안내를 세대 변경 오류로 덮지 않는다.
       if (this.stopped && e instanceof ApiError && requiresSessionLoginForCode(e.code)) throw e;
       assertCurrent();
+      // 정찰 응답 유실은 읽기로만 확인한다. 같은 버전의 필드 갱신은 정산 근거가 아니다.
+      const isScoutConflict=e instanceof ApiError && e.status===409 &&
+        (e.code===STALE_STATE || e.code===VERSION_CONFLICT);
+      if (path===GAME_API_PATH.scout && (isScoutConflict || !(e instanceof ApiError))) {
+        const unknownScoutResult=()=>new LocalizedError('field.scoutUncertain');
+        const currentScoutState=this.state;
+        if (!currentScoutState || this.stopped || !commandConnectionUnchanged() ||
+            currentScoutState.me.id!==before.me.id || currentScoutState.generation!==before.generation ||
+            currentScoutState.epoch!==before.epoch) throw e;
+        if (currentScoutState.me.version>before.me.version) throw isScoutConflict ? e : unknownScoutResult();
+        const latestScoutState:State=await this.request(GAME_STATE_PATH).catch(stateLookupError=>{
+          assertCurrent();
+          if (isScoutConflict || this.stopped || !commandConnectionUnchanged() ||
+              (stateLookupError instanceof ApiError && requiresSessionLoginForCode(stateLookupError.code))) throw stateLookupError;
+          throw unknownScoutResult();
+        });
+        assertCurrent();
+        if (commandConnectionUnchanged() && latestScoutState.me.id===before.me.id &&
+            latestScoutState.generation===before.generation && latestScoutState.epoch===before.epoch &&
+            this.state?.me.id===before.me.id && this.state.generation===before.generation &&
+            this.state.epoch===before.epoch && latestScoutState.me.version>=this.state.me.version &&
+            !staleScoutSnapshot(this.state,latestScoutState))
+          this.accept(latestScoutState);
+        throw isScoutConflict ? e : unknownScoutResult();
+      }
       if (e instanceof ApiError) {
         if (!this.stopped && requiresCommandRecovery(path, e)) this.recoverConnection();
         // 자동 행동이 먼저 반영되면 현재 전투를 다시 보여 주되 다른 턴에 해제 명령을 보내지 않는다.
@@ -670,9 +734,23 @@ export class Client {
         if (commandConnectionUnchanged()) this.recoverConnection();
         throw e;
       }
-      if (!commandConnectionUnchanged()) throw e;
+      if (!retryLostResponse || !commandConnectionUnchanged()) throw e;
       // 같은 연결에서만 동일 ID와 버전으로 한 번 재확인한다.
       result = await this.request(path, payload);
+      if (path === GAME_API_PATH.reserveEncounter || (path === GAME_API_PATH.battleCommands &&
+          (body.action as {type?: string} | undefined)?.type === BATTLE_ACTION_TYPE.ready)) {
+        // 소켓 복구 뒤 원래 영수증으로 준비 화면을 다시 열지 않는다.
+        const encounterSessionMatches = () => commandConnectionUnchanged() && this.state?.me.id === before.me.id &&
+          this.state.generation === before.generation && this.state.epoch === before.epoch;
+        assertCurrent();
+        if (!encounterSessionMatches()) throw new LocalizedError('network.sessionChanged');
+        const latestEncounterState: State = await this.request(GAME_STATE_PATH);
+        assertCurrent();
+        if (!encounterSessionMatches() || !this.state || !coversEncounterReceipt(this.state, result.state, latestEncounterState))
+          throw new LocalizedError('network.sessionChanged');
+        this.accept(latestEncounterState);
+        return result;
+      }
     }
     assertCurrent();
     // 추적 영수증은 재전송 때도 이전 위치를 포함하지 않는다. 현재 캐릭터의 상태만 다시 읽는다.
@@ -683,7 +761,20 @@ export class Client {
         throw new LocalizedError('network.sessionChanged');
       result.state = latest;
     }
-    this.accept(result.state);
+    if (path===GAME_API_PATH.scout) {
+      const scoutReceiptState:State=result.state;
+      if (!commandConnectionUnchanged() || this.state?.me.id!==before.me.id ||
+          this.state.generation!==before.generation || scoutReceiptState.me.id!==before.me.id ||
+          scoutReceiptState.generation!==before.generation) throw new LocalizedError('network.sessionChanged');
+      if (needsScoutRefresh(this.state,scoutReceiptState)) {
+        const latestScoutState:State=await this.request(GAME_STATE_PATH);
+        assertCurrent();
+        if (!commandConnectionUnchanged() || this.state.me.id!==before.me.id ||
+            this.state.generation!==before.generation || this.state.epoch!==before.epoch ||
+            !coversScoutReceipt(this.state,latestScoutState,scoutReceiptState)) throw new LocalizedError('field.scoutUncertain');
+        this.accept(latestScoutState);
+      } else if (!staleScoutSnapshot(this.state,scoutReceiptState)) this.accept(scoutReceiptState);
+    } else this.accept(result.state);
     return result;
   }
   async connect() {
@@ -703,7 +794,7 @@ export class Client {
       ticketRequestStart = undefined;
       if (this.stopped || attempt!==this.connectionAttempt) return;
       this.releaseRealtimeSocket();
-      const url = new URL(`${API_BASE}/v1/realtime`, location.href);
+      const url = new URL(`${API_BASE}${REALTIME_STREAM_PATH}`, location.href);
       url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
       const ws = new WebSocket(url);
       this.socket = ws;
@@ -734,10 +825,12 @@ export class Client {
         connectionTraceLog.recordConnectionStage(CONNECTION_RECOVERY_STAGE.socket, lastResponseAt);
         if (resumeSupported === true && this.state) {
           resumeState = this.state;
-          const {generation, epoch, cursor} = this.state;
-          resume = {generation, epoch, cursor};
+          if (!needsTownSnapshot(this.state)) {
+            const {generation, epoch, cursor} = this.state;
+            resume = {generation, epoch, cursor};
+          }
         }
-        ws.send(JSON.stringify({ticket, protocolVersion: 2, ...(resume ? {resume} : {})}));
+        ws.send(JSON.stringify({ticket, protocolVersion: REALTIME_PROTOCOL_VERSION, ...(resume ? {resume} : {})}));
       };
       ws.onmessage = (e) => {
         if (this.socket !== ws) return;
@@ -902,7 +995,7 @@ export class Client {
           return;
         }
         try {
-          socket.send(JSON.stringify({ticket, protocolVersion: 2}));
+          socket.send(JSON.stringify({ticket, protocolVersion: REALTIME_PROTOCOL_VERSION}));
         } catch (chatTicketSendError) {
           rejectChatConnection(chatTicketSendError);
         }

@@ -196,3 +196,20 @@ test('추적 이동이 확정된 직후부터 대기 중인 칸만 남은 FP에 
   };
   await approachMonster('slime',controls);
 });
+
+test('오픈월드 접근 중 휴식이나 회복 대기가 시작되면 마지막 인접 예약까지 중단한다',async()=>{
+  for(const steps of [0,1,3]) for(const pending of [false,true]){
+    const {state,events,controls}=setup();
+    Object.assign(state.me,{openWorldOnly:true,hp:1});
+    controls.sync=async()=>{
+      if(events.length===steps) Object.assign(state.me,{fieldRest:{active:true},healthRecoveryPending:pending});
+      return state;
+    };
+    await assert.rejects(approachMonster('slime',controls),{key:pending?'field.recoveryPending':'field.stopRestToEncounter'});
+    assert.deepEqual(events.map(event=>event[0]),Array(steps).fill('move'));
+    state.me.fieldRest.active=false;
+    state.me.healthRecoveryPending=false;
+    await approachMonster('slime',{...controls,sync:undefined});
+    assert.deepEqual(events.at(-1),['reserve','slime']);
+  }
+});

@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 const {outputFiles} = await build({entryPoints:['src/ui/battleSelection.ts'], bundle:true, write:false, format:'esm', platform:'node'});
-const {resolveConfirmedAction, findLivingBattleUnitAt, defaultBattleMode, singleAttackTarget, availableSkillAction} = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
+const {battleRecordName, attackTargetLabel, resolveConfirmedAction, findLivingBattleUnitAt, defaultBattleMode, singleAttackTarget, availableSkillAction} = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
 test('지도 표시 경로는 서버의 최대 걸음까지만 그리며 요청 원본을 유지한다', async () => {
   const bundledMovementModule = await build({entryPoints:['src/client/battleMovement.ts'],bundle:true,write:false,format:'esm'});
   const {reachableBattlePath} = await import('data:text/javascript;base64,'+Buffer.from(bundledMovementModule.outputFiles[0].text).toString('base64'));
@@ -173,4 +173,80 @@ test('보존 타격은 서버의 대상과 동작 ID를 기본 공격 명령으�
     {type:'ATTACK',targetId:'slime',actionId});
   battle.tactics.preserveStrike.targets = [];
   assert.equal(singleAttackTarget(battle, actionId), null);
+});
+
+for (const localizedEnemyName of ['덤불송곳니', 'Bramblefang']) {
+  test('새녘 동명 적의 첫 검격과 두 번째 검격을 현재 칸으로 구별한다 · ' + localizedEnemyName, () => {
+    const firstAttackTarget = {id:'story-0', name:localizedEnemyName, side:'enemy', hp:6, position:{column:7,row:6}};
+    const secondAttackTarget = {...firstAttackTarget, id:'story-1', position:{column:6,row:5}};
+    const sameNameAlly = {...firstAttackTarget, id:'ally', side:'ally'};
+    const currentBattleState = {units:[firstAttackTarget, sameNameAlly]};
+    assert.equal(attackTargetLabel(currentBattleState, firstAttackTarget, 'saenyeok'), localizedEnemyName);
+    currentBattleState.units.push(secondAttackTarget);
+    assert.equal(attackTargetLabel(currentBattleState, firstAttackTarget, 'saenyeok'), localizedEnemyName + ' (7, 6)');
+    assert.equal(attackTargetLabel(currentBattleState, secondAttackTarget, 'saenyeok', true), localizedEnemyName + ' (6, 5)');
+    assert.equal(attackTargetLabel(currentBattleState, sameNameAlly, 'saenyeok'), localizedEnemyName);
+    assert.equal(attackTargetLabel(currentBattleState, firstAttackTarget, 'garam'), localizedEnemyName);
+    assert.equal(attackTargetLabel(currentBattleState, secondAttackTarget, 'garam', true), localizedEnemyName + ' (6, 5)');
+    secondAttackTarget.position = {column:5,row:4};
+    assert.equal(attackTargetLabel(currentBattleState, secondAttackTarget, 'saenyeok'), localizedEnemyName + ' (5, 4)');
+    firstAttackTarget.hp = 0;
+    assert.equal(attackTargetLabel(currentBattleState, secondAttackTarget, 'saenyeok', true), localizedEnemyName);
+  });
+}
+
+test('새녘 동명 적의 기록은 사망과 목록 정렬 후에도 전장 순번을 따르고 불완전한 순번은 생략한다', () => {
+  for (const name of ['갈대등벌레', 'Reed Crawler']) {
+    const battle = {
+      order: ['hero', 'a', 'b'],
+      units: [{id:'b', side:'enemy', name, hp:5}, {id:'a', side:'enemy', name, hp:0}, {id:'hero', side:'ally', name}]
+    };
+    assert.equal(battleRecordName(battle, 'a', 'saenyeok'), name + ' #2');
+    assert.equal(battleRecordName(battle, 'b', 'saenyeok'), name + ' #3');
+    assert.equal(battleRecordName(battle, 'hero', 'saenyeok'), name);
+    assert.equal(battleRecordName(battle, 'b', 'garam'), name);
+    for (const order of [undefined, ['hero', 'b'], ['hero', 'b', 'b']]) {
+      assert.equal(battleRecordName({...battle, order}, 'b', 'saenyeok'), name);
+    }
+  }
+});
+
+test('새녘 참전자 목록은 이동한 칸만 갱신하고 동명 적이 쓰러지면 순번만 유지한다', () => {
+  const first = {id:'a', side:'enemy', name:'적', hp:5, position:{column:6, row:6}};
+  const second = {...first, id:'b', position:{column:5, row:7}};
+  const battle = {order:['a', 'b'], units:[second, first]};
+  const label = (unit, season) =>
+    attackTargetLabel(battle, unit, season);
+  assert.equal(label(first, 'saenyeok'), '적 #1 (6, 6)');
+  first.position.column = 7;
+  assert.equal(label(first, 'saenyeok'), '적 #1 (7, 6)');
+  assert.equal(label(first, 'garam'), '적');
+  second.hp = 0;
+  assert.equal(label(first, 'saenyeok'), '적 #1');
+  assert.equal(label(second, 'saenyeok'), '적 #2');
+});
+
+test('새녘 공격 안내는 번역된 표시명에 기록과 같은 순번을 한 번만 붙인다', () => {
+  const first = {id:'a', side:'enemy', name:'갈대등벌레', hp:5, position:{column:6,row:6}};
+  const second = {...first, id:'b', position:{column:5,row:7}};
+  const battle = {order:['a','b'], units:[second, first]};
+  for (const name of ['갈대등벌레', 'Reed Crawler']) {
+    const label = (unit, followUp = false) => attackTargetLabel(battle, unit, 'saenyeok', followUp, name);
+    assert.equal(label(first), name + ' #1 (6, 6)');
+    assert.equal(label(second, true), name + ' #2 (5, 7)');
+    assert.equal(battleRecordName(battle, second.id, 'saenyeok', name), name + ' #2');
+    first.hp = 0;
+    assert.equal(label(second), name + ' #2');
+    first.hp = 5;
+    assert.equal(attackTargetLabel(battle, second, 'garam', true, name), name + ' (5, 7)');
+    assert.equal(attackTargetLabel(battle, first, 'garam', false, name), name);
+  }
+  assert.equal(attackTargetLabel(battle, first, 'saenyeok', false, ''), '');
+  assert.equal(battleRecordName(battle, first.id, 'saenyeok', ''), '');
+  assert.equal(battleRecordName(battle, 'unknown', 'saenyeok'), '');
+  assert.equal(battleRecordName(battle, 'unknown', 'garam'), 'unknown');
+  assert.equal(attackTargetLabel(battle, first, 'saenyeok', false, '???'), '??? #1 (6, 6)');
+  first.name = '';
+  assert.equal(battleRecordName(battle, first.id, 'saenyeok'), '');
+  assert.equal(attackTargetLabel(battle, first, 'saenyeok'), '');
 });

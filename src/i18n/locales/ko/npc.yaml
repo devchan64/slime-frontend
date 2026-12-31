@@ -33,3 +33,9 @@ nextPage: 다음
 pageNumber: "{current} / {total}"
 questDetail: 의뢰 상세
 backToList: 의뢰 목록으로
+deliveryQuantity: '{name} · 납품 가능 {owned} / 필요 {required}'
+deliveryCondition: '납품 시 {city}의 유효한 시민권이 필요합니다.'
+activeMaterial: '진행 중인 의뢰 «{title}»에 총 {required}개가 필요합니다.'
+optionalMaterial: '«{title}»도 수락한다면 {required}개가 필요합니다.'
+materialShortAfter: '지금 전달하면 납품 가능한 {name} 수량이 {owned}개에서 {remaining}개로 줄어 부족해집니다.'
+materialAlreadyShort: '납품 가능한 {name} 수량은 현재 {owned}개로 이미 부족합니다. 전달 후에는 {remaining}개가 남습니다.'

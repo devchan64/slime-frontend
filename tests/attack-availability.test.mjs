@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 const {outputFiles} = await build({entryPoints:['src/client/battleAttacks.ts'], bundle:true, write:false, format:'esm', platform:'node'});
-const {skillBlockerMessage,shouldCheckLongsword,attackHint,battleAttackOptions,resolveBattleAttack} = await import('data:text/javascript;base64,'+Buffer.from(outputFiles[0].text).toString('base64'));
+const {basicAttackLimit,skillBlockerMessage,shouldCheckLongsword,attackHint,battleAttackOptions,resolveBattleAttack} = await import('data:text/javascript;base64,'+Buffer.from(outputFiles[0].text).toString('base64'));
 
 test('공격 불가 사유와 기존 서버 사거리 안내를 구분한다',()=>{
   const battle={rulesVersion:'1.4.0', tactics:{canAct:true}};
@@ -76,4 +76,45 @@ test('SC0059 베기 조건 실패와 파손 장비가 모두 확인된 경우에
   battle.tactics.attackBlocker='INSUFFICIENT_AP';
   assert.equal(shouldCheckLongsword(battle,'me'),false);
   assert.equal(attackHint(battle,false,true),'battle.attackLowAp');
+});
+
+test('새녘 검술 미편성도 장착 파손이 확인된 본인 턴에만 경고한다',()=>{
+  const battle={order:['me'],index:0,units:[{id:'me',basicAttackAvailable:false}],tactics:{canAct:true,attacks:[]}};
+  assert.equal(shouldCheckLongsword(battle,'me'),false);
+  assert.equal(shouldCheckLongsword(battle,'me',true),true);
+  assert.equal(attackHint(battle,false,true,true),'battle.saenyeokBrokenSword');
+  assert.equal(attackHint(battle,false,false,true),'battle.noTarget');
+  assert.equal(shouldCheckLongsword(battle,'ally',true),false);
+  battle.units[0].basicAttackAvailable=true;
+  assert.equal(shouldCheckLongsword(battle,'me',true),false);
+});
+
+test('새녘 맨손 기본 공격은 거리와 AP를 구별하고 실제 공격과 조건부 공격을 우선한다',()=>{
+  const cell={column:2,row:1};
+  const actor={side:'ally',ap:4};
+  const enemy={side:'enemy',hp:5,position:cell};
+  const tactics={canAct:true,attacks:[],attackRange:[{column:1,row:1}],basicAttackApCost:3};
+  const battle={rulesVersion:"1.4.0",apRecoveryPolicyVersion:2,units:[actor,enemy],tactics};
+  const move={attackRange:[cell],attacks:[],apCost:2};
+  assert.equal(basicAttackLimit(battle,actor),'battle.saenyeokOutOfRange');
+  for(const patch of [{apRecoveryPolicyVersion:1},{rulesVersion:undefined},{apRecoveryPolicyVersion:undefined}])
+    assert.equal(basicAttackLimit({...battle,...patch},actor,move),null);
+  for(const patch of [{apCost:-1},{apCost:5},{apCost:NaN},{apCost:undefined},{apAfter:3},
+    {expectedApCost:4,maximumApCost:3},{maximumApCost:2},{expectedApCost:1,maximumApCost:2}])
+    assert.equal(basicAttackLimit(battle,actor,{...move,...patch}),null);
+  assert.equal(basicAttackLimit(battle,actor,{...move,apAfter:1,maximumApCost:3,expectedApCost:3}),'battle.saenyeokLowAp');
+  assert.equal(basicAttackLimit(battle,actor,move),'battle.saenyeokLowAp');
+  assert.equal(basicAttackLimit(battle,actor,{...move,conditionalAttacks:[{}]}),null);
+  assert.equal(basicAttackLimit(battle,actor,{...move,attacks:[{}]}),null);
+  assert.equal(basicAttackLimit(battle,actor,{...move,attackRange:[]}),null);
+  assert.equal(basicAttackLimit(battle,actor,{...move,attackRange:tactics.attackRange}),'battle.saenyeokRangeAndAp');
+  assert.equal(basicAttackLimit(battle,actor,{...move,maxReachableSteps:1}),null);
+  assert.equal(basicAttackLimit(battle,{...actor,ap:2}),'battle.saenyeokRangeAndAp');
+  assert.equal(basicAttackLimit(battle,{...actor,basicAttackAvailable:false}),null);
+  assert.equal(basicAttackLimit(battle,{...actor,ap:5},move),null);
+  tactics.attackBlocker='WEAPON_BROKEN';
+  assert.equal(basicAttackLimit(battle,actor),null);
+  delete tactics.attackBlocker;
+  tactics.attacks=[{}];
+  assert.equal(basicAttackLimit(battle,actor),null);
 });

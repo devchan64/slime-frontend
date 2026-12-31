@@ -45,6 +45,7 @@ export function FieldExploration({cardPathAlreadyVisible,currentGameState,curren
  if(!currentPolicyRecord)return null;
  const currentTargetDistance=Math.abs(currentGameState.me.position.column-currentTargetPosition.column)+Math.abs(currentGameState.me.position.row-currentTargetPosition.row);
  const currentSafePosition=currentGameState.map.safeTown||fieldDistance(currentGameState.me.position,currentGameState.map.startPoint)<=currentGameState.map.safeRadius;
+ const resting = currentGameState.me.fieldRest?.active === true;
  const literacy = currentGameState.me.skills?.literacy ?? 0;
  const needsLiteracy = literacy < currentPolicyRecord.literacyRequired;
  return <div class="field-exploration"><p>{translateExplorationText('field.exploreHelp',{cost:currentPolicyRecord.fpCost})}</p>
@@ -58,7 +59,7 @@ export function FieldExploration({cardPathAlreadyVisible,currentGameState,curren
     currentSkillRange: currentOptionRecord.range,
     requiredFatiguePoints: currentPolicyRecord.fpCost,
   });
-  const currentButtonDisabled=currentBlockedReason!==null;
+  const currentButtonDisabled=resting || currentBlockedReason!==null;
   let reason = '';
   if (currentBlockedReason === EXPLORATION_BLOCK_REASON.skill) {
     if (needsSkill) reason = translateExplorationText('field.exploreSkill', {name: skillName});
@@ -71,7 +72,7 @@ export function FieldExploration({cardPathAlreadyVisible,currentGameState,curren
     range: currentOptionRecord.range, chance: currentOptionRecord.successPercent,
   });
   return <div><button disabled={currentButtonDisabled} title={title} onClick={()=>{
-   if(currentPendingReference.current||currentButtonDisabled)return;
+   if(currentPendingReference.current||currentButtonDisabled||currentGameClient.state?.me.fieldRest?.active)return;
    currentPendingReference.current=true;setCurrentResultMessage('');
    const currentCommandContext=fieldActionContext(currentGameState);
    const currentCommandPromise=submitExplorationCommand(EXPLORATION_COMMAND_PATH,{position:currentTargetPosition,resourceKind:currentResourceKind},currentCommandResult=>{
@@ -89,6 +90,7 @@ export function FieldExploration({cardPathAlreadyVisible,currentGameState,curren
  {!currentSafePosition && !currentActionsDisabled && needsLiteracy &&
    <p>{translateExplorationText('field.exploreLiteracy', {required: currentPolicyRecord.literacyRequired, current: literacy})}</p>}
  {currentSafePosition&&<p>{translateExplorationText('field.exploreSafe')}</p>}
+ {resting && <p>{translateExplorationText("field.stopRestToExplore")}</p>}
  {currentResultMessage&&<p role="status">{currentResultMessage}</p>}
  </div>;
 }

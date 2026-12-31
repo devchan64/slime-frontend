@@ -1,3 +1,4 @@
+import {isIsolatedWorldPosition} from '../client/townRecovery';
 import {canUseCostumes} from '../client/costumeAccess';
 import {BATTLE_ACTION_TYPE, PLAYER_GAME_MODE, PREPARING_BATTLE_STATUS} from '../client/gameContract';
 import {FIELD_MODE} from '../client/travelContract';
@@ -42,7 +43,8 @@ export function resolvePlayerScreen(currentScreenInput: PlayerScreenInput) {
   // 전투 복구 상태가 먼저 도착해도 로그인 안내가 닫힌 뒤 캔버스를 초기화한다.
   const inWorld = !currentScreenInput.loginPending && !requiresSessionLogin && !battleReportIsReady && !hasMenuScreen && !!state &&
     worldGeneration === state.generation && state.me.mode !== PLAYER_GAME_MODE.lobby && state.me.mode !== PLAYER_GAME_MODE.away;
-  return {inWorld, menuPage, automaticPatternPage, costumesAvailable, costumeInventoryPage, userTermsPage, gameSettingsPage, settingsPage};
+  const townRecoveryRequired = inWorld && !hasBattleReport && isIsolatedWorldPosition(state);
+  return {inWorld: inWorld && !townRecoveryRequired, townRecoveryRequired, menuPage, automaticPatternPage, costumesAvailable, costumeInventoryPage, userTermsPage, gameSettingsPage, settingsPage};
 }
 
 type BattlePreparationInput = {

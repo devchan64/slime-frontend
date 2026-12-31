@@ -1,8 +1,9 @@
+import {interviewScreen} from '../client/saenyeokInterviews';
 import {openReading, type ReadingPlayback} from '@slime/engine/story';
 import {useState} from 'preact/hooks';
 import type {CharacterStep, StoryReadingBookmark} from '../client/characterStoryStep';
 import {fieldStoryScreen} from '../client/fieldStoryScreen';
-import {TRACE_SEASON} from '../client/worldSeriesContract';
+import {FEINN_SEASON, SAENYEOK_SEASON, TRACE_SEASON} from '../client/worldSeriesContract';
 import {fieldSpeakerPortrait} from './fieldSpeakerPortrait';
 import {StoryScreenPlayer} from './StoryScreenPlayer';
 import {STORY_PLAYBACK_STATUS} from '../client/story-playback.mjs';
@@ -15,19 +16,28 @@ export function FieldStoryReader({step,hero,mapId,mapName,disabled,submit,bookma
 }) {
   const {t}=useTranslation();
   const reading=openReading(readingKey,{memory:bookmark,playback});
-  const [page]=useState(()=>reading.restore());
   const options=step.action
     ? [...(step.options ?? []),{id:step.action,label:step.traceAction ?? t('journal.traceAdvance')}]
     : step.options;
-  const screen=fieldStoryScreen({...step,options});
+  const screen=interviewScreen(step, fieldStoryScreen({...step,options}), t);
+  const [page]=useState(()=>{
+    const savedReadingPage = reading.restore();
+    const endingLineCount = screen.readingTurns?.length ?? 0;
+    // 완결 대사를 다 읽고 창을 다시 열 때만 처음으로 돌아간다.
+    if (step.characterStory === SAENYEOK_SEASON && step.status === STORY_PLAYBACK_STATUS.completed &&
+        step.traceJourney?.endingReached && !step.traceReview && !options?.length &&
+        endingLineCount > 0 && savedReadingPage === endingLineCount) return 0;
+    return savedReadingPage;
+  });
   const art=fieldOverview[mapId];
   // 트레이스의 기존 진행 응답에는 characterStory가 없고, 다른 필드 대본은 편 ID를 보낸다.
   const storyId = step.characterStory ?? TRACE_SEASON;
   return <StoryScreenPlayer currentStoryScreen={screen} heroName={hero} actionsAreDisabled={disabled}
+      hidePortraitOnTextOnly={storyId === FEINN_SEASON}
       renderSpeakerPortrait={storySpeakerName => fieldSpeakerPortrait(storyId, storySpeakerName)}
       imageBaseUrl={screen.propImage || screen.finalPropImage || screen.readingTurns?.some(turn => turn.propImage) ? import.meta.env.VITE_API_BASE_URL || "" : ""}
       initialReadingPage={page} onReadingPageChange={reading.save} onPlaybackChange={reading.save}
-      readingPlayback={playback} allowAutomaticPlayback={!!step.requestId}
+      readingPlayback={playback} waitForIllustration={storyId === SAENYEOK_SEASON} allowAutomaticPlayback={!!step.requestId}
       fallbackIllustration={art ? {url:art,alt:mapName,kind:'scene'} : undefined}
       onStoryAction={action=>{
         if (options?.some(option=>option.id===action)) submit(action);

@@ -1,3 +1,6 @@
+import {StoryMarkerPress} from '../terrain/storyMarkerPress';
+import {cameraViewSignature, RenderedExitLabels, releasedOnCanvas} from '../terrain/exitLabelPick';
+import {remainingWorldWalk, type WorldWalkDisplay} from '../../ui/worldWalkDisplay';
 import {battleDisplayHealth} from '../battle/displayHealth';
 import {drawMonsterName, MONSTER_NAME_PLATE} from '../terrain/mapLabelStyle';
 import {followParty, spreadFollowers, type Formation} from '../terrain/storyFollowers';
@@ -14,7 +17,7 @@ import {drawActiveTurnRing,loadTacticalAtlas,prepareTacticalAtlas,paintTacticalE
 import {DEPOT_ROOM_KIND, depotRoom, storyActionBackground} from '../battle/battleBackgroundSelection.mjs';
 import {preloadDepot,depotBackdrop,depotTerrain} from '../battle/depot';
 import {reachableBattlePath} from '../../client/battleMovement';
-import {battleCellKey, resolveBattleOverlay} from '../battle/overlaySelection';
+import {battleCellKey, coveredCenterKey, preferVisibleAttackCenter, resolveBattleOverlay} from '../battle/overlaySelection';
 import {composeCast,frameCast,obstructsCast,fitStoryCastZoom,frameOpeningFormation} from '../storyFraming.mjs';
 import {loadStoryActors,storyActorHeight} from '../story-actors';
 import {followShotCenter, storyActorDepth, resolveStoryCast, confirmedDirection, playStoryEffect, type FieldDirection} from '../storyDirector.mjs';
@@ -32,6 +35,7 @@ import registeredEffectProfiles from '../../../../slime-assets/assets/sprites/ef
 import {BATTLE_BACKGROUND_TEXTURE_KEY, preloadBattleActionEffects, queueBattleBackgrounds, queueStoryBackground} from '../battle/actionEffects';
 import {BattleActionPresentation} from '../battle/actionPresentation';
 import {BOARD_ANIMATION_FRAME_RATE} from '../animation/boardAnimation';
+import {pickCityEntrance, pickVisibleCityExit} from '../terrain/cityEntrancePick';
 import {findNearestWalkableTile} from '../terrain/nearestWalkableTile';
 import {applyTerrainAmbientTint,mountTerrainEffectLayer} from '../../../packages/field-renderer/field-renderer.mjs';
 import {loadMapResourceImages} from '../../../packages/field-renderer/map-resource-loader.mjs';
@@ -499,6 +503,8 @@ export class MainScene extends Phaser.Scene {
       this.restoreStoryZoom();
       this.storyCameraEnabled=false;
       this.fieldPlayback=null;
+      // 스킵은 draw 없이 표식을 복원한다. 화면에 다시 그려지기 전의 도시 누름은 폐기한다.
+      this.awaitingCityFrame = !!this.state?.map.safeTown && !this.state.battle;
       this.restoreStoryObjects();
       if(this.actorCache)this.rebuildActorViewport();
     }else{
@@ -867,6 +873,8 @@ export class MainScene extends Phaser.Scene {
   private panStart: MapPointerGesture & {x:number;y:number;scrollX:number;scrollY:number} | null = null;
   private targetGlow?: Phaser.GameObjects.Graphics;
   private targetRings: {position:Position;x:number;y:number;width:number;height:number}[] = [];
+  private static readonly REPEAT_RADIUS_PX = 2;
+  private previousCoveredCenter?: {key:string;x:number;y:number};
   private targetCells = new Set<string>();
   private selectedAttackId: string | null = null;
   private battleMode: BattleOverlayMode | null = null;
@@ -1103,9 +1111,74 @@ export class MainScene extends Phaser.Scene {
     });
   }
 
+  private readonly cityExitMarkers = new Map<string,Phaser.GameObjects.Container>();
+  private cityExitSignature = '';
+  private cityExitRevision = 0;
+  private awaitingCityFrame = false;
+  private cityPressSnapshot?:string;
+
+  private cityInputSignature() {
+    return createRenderContentSignature([this.cityExitRevision, cameraViewSignature(this.cameras.main,this.rotation)]);
+  }
+
+  // 맵 전환이나 투영 변경 시 기존 동적 레이어 정리 루프가 예전 표식을 폐기한다.
+  private prepareCityExits(currentGameState:State) {
+    const currentExitSignature = !currentGameState.battle && currentGameState.map.safeTown
+      ? createRenderContentSignature([currentGameState.map.id,currentGameState.location.id,currentGameState.generation,
+          currentGameState.epoch,currentGameState.me.id,currentGameState.me.position,this.rotation,getLocale(),
+          this.fieldPlayback,this.terrainPlan?.signature,currentGameState.map.connections])
+      : '';
+    if (this.cityExitSignature === currentExitSignature &&
+        [...this.cityExitMarkers.values()].every(currentExitMarker=>currentExitMarker.active)) return;
+    this.cityExitRevision++;
+    this.cityExitSignature = currentExitSignature;
+    this.cityExitMarkers.clear();
+  }
+
+  private cityPairRevision = 0;
+  private pressedCityRevision = 0;
+
+  private cityPairBlocked = false;
+
+  invalidateCityPairPress(blockCityPair:boolean) {
+    this.cityPairBlocked = blockCityPair;
+    this.cityPairRevision++;
+  }
+
   private bindMapPointerInput() {
+    const renderedWaypointLabels = new RenderedExitLabels();
+    const fieldLabelCamera = this.cameras.main;
+    const captureWaypointLabels = () => {
+      renderedWaypointLabels.capture(fieldLabelCamera,
+        this.state && !this.state.battle ? this.state : null, this.rotation);
+      if (this.awaitingCityFrame) {
+        this.cityExitRevision++;
+        this.awaitingCityFrame = false;
+      }
+    };
+    const pickWaypointLabel = (currentPointerEvent:Phaser.Input.Pointer) => this.state && !this.state.battle
+      ? renderedWaypointLabels.pick(fieldLabelCamera, this.state, this.rotation, currentPointerEvent,
+          {regions:this.cityBuildingRegions,project:this.project}) : undefined;
+    let pressedWaypointLabel: ReturnType<typeof pickWaypointLabel>;
+    const cameraRenderEvent = Phaser.Cameras.Scene2D.Events.POST_RENDER;
+    fieldLabelCamera.on(cameraRenderEvent, captureWaypointLabels);
+    this.registerSceneCleanup(() => {
+      fieldLabelCamera.off(cameraRenderEvent, captureWaypointLabels);
+      renderedWaypointLabels.capture(fieldLabelCamera,null,this.rotation);
+      this.cityExitMarkers.clear();
+      this.cityExitSignature = '';
+      this.cityPressSnapshot = undefined;
+      this.awaitingCityFrame = false;
+      this.panStart = null;
+      pressedWaypointLabel = undefined;
+    });
     this.input.on("pointerdown", (p: Phaser.Input.Pointer) => {
-      if(this.battleActionPresentation?.isPresentationActive()||p.event.target !== this.game.canvas || this.panStart)return;
+      if(this.battleActionPresentation?.isPresentationActive()||p.event?.target !== this.game.canvas || this.panStart)return;
+      const storyHit = this.pickStoryMarker(fieldLabelCamera.getWorldPoint(p.x,p.y));
+      this.storyPress = storyHit ? new StoryMarkerPress(storyHit.identity,p.identifier) : undefined;
+      this.cityPressSnapshot = this.state?.map.safeTown && !this.state.battle ? this.cityInputSignature() : undefined;
+      this.pressedCityRevision = this.cityPairRevision;
+      pressedWaypointLabel = pickWaypointLabel(p);
       this.panStart={x:p.x,y:p.y,scrollX:this.cameras.main.scrollX,scrollY:this.cameras.main.scrollY,
         currentPointerIdentifier:p.id,currentStartPositionX:p.x,currentStartPositionY:p.y,currentDragOccurred:false};
       this.game.canvas.closest<HTMLElement>(MAP_CANVAS_SELECTOR)?.focus({preventScroll:true});
@@ -1120,15 +1193,32 @@ export class MainScene extends Phaser.Scene {
         this.panStart.scrollY-dy/this.cameras.main.zoom);
     });
     this.input.on("pointerup", (p: Phaser.Input.Pointer) => {
+      const lastCenter = this.previousCoveredCenter;
+      this.previousCoveredCenter = undefined;
       if(this.battleActionPresentation?.isPresentationActive()){this.panStart=null;return;}
       const start=this.panStart;
       if (!start || !updateMapPointerGesture(start,p.id,p.x,p.y,6 * this.bufferScale)) return;
+      const pressedStory = this.storyPress;
+      if (pressedStory && pressedStory.identifier !== p.identifier) return;
+      this.storyPress = undefined;
       this.panStart=null;
       if (start.currentDragOccurred) return;
+      if (this.cityPressSnapshot !== undefined &&
+          (this.awaitingCityFrame || this.cityPressSnapshot !== this.cityInputSignature())) return;
+      if (this.state && !this.state.battle &&
+          !releasedOnCanvas(p, this.game.canvas)) return;
+      const releasedWaypointLabel = pickWaypointLabel(p);
+      // 누른 동안 명패가 사라지거나 목적지가 바뀌면 아래 지형과 새 목적지 모두 선택하지 않는다.
+      if (pressedWaypointLabel === null || releasedWaypointLabel === null || pressedWaypointLabel?.id !== releasedWaypointLabel?.id ||
+          pressedWaypointLabel?.mapId !== releasedWaypointLabel?.mapId || pressedWaypointLabel?.generation !== releasedWaypointLabel?.generation ||
+          pressedWaypointLabel?.epoch !== releasedWaypointLabel?.epoch ||
+          pressedWaypointLabel?.target !== releasedWaypointLabel?.target || pressedWaypointLabel?.column !== releasedWaypointLabel?.column ||
+          pressedWaypointLabel?.row !== releasedWaypointLabel?.row) return;
       this.game.canvas.closest<HTMLElement>(MAP_CANVAS_SELECTOR)?.focus({ preventScroll: true });
       const at = this.cameras.main.getWorldPoint(p.x, p.y);
       if (!this.state) return;
       const picked = pickSurface(at.x, at.y, this.viewSurface!, this.terrainPlan!.heights);
+      let matchedPixelAlpha = 0;
       const visibleActorRegions: ActorPickRegion[] = [];
       const fieldTargetIdentifiers = new Set<string>();
       for (const renderedSceneChild of this.children.list) {
@@ -1147,6 +1237,7 @@ export class MainScene extends Phaser.Scene {
         if (actorTextureAlpha === null || actorTextureAlpha < ACTOR_PICK_ALPHA_MINIMUM) continue;
         const actorSelectionIdentifier = renderedSceneChild.getData(ACTOR_SELECTION_KEY);
         if (actorSelectionIdentifier) fieldTargetIdentifiers.add(actorSelectionIdentifier);
+        matchedPixelAlpha = actorTextureAlpha;
         visibleActorRegions.push({position: renderedActorPosition, depth: renderedSceneChild.depth,
           left: renderedImageBounds.left, right: renderedImageBounds.right,
           top: renderedImageBounds.top, bottom: renderedImageBounds.bottom});
@@ -1154,12 +1245,64 @@ export class MainScene extends Phaser.Scene {
       const currentSurfaceCell = picked ? fromView(picked, this.surface(), this.rotation) : null;
       if (this.state.battle && (this.battleMode === BATTLE_ACTION_TYPE.attack || this.battleMode === BATTLE_ACTION_TYPE.skill) && this.targetCells.size) {
         const ring = this.targetRings.find(r => ((at.x-r.x)*2/r.width)**2 + ((at.y-r.y)*2/r.height)**2 <= 1.15);
-        const target = pickBattleTarget(at, visibleActorRegions, this.selected, ring?.position ?? currentSurfaceCell, this.targetCells);
+        const useRingCenter = ring && !this.battleReview && !!this.tacticalLayer?.anchor.scene && preferVisibleAttackCenter(
+          {state:this.state, mode:this.battleMode, selectedAttackId:this.selectedAttackId},
+          ring, at, matchedPixelAlpha, visibleActorRegions.length,
+          this.tacticalLayer.targetRingObjects.get(battleCellKey(ring.position)));
+        let target = useRingCenter ? ring.position : pickBattleTarget(at, visibleActorRegions, this.selected, ring?.position ?? currentSurfaceCell, this.targetCells);
+        const key = ring && target && !this.battleReview && this.tacticalLayer?.anchor.scene &&
+          visibleActorRegions.length === 1 && battleCellKey(visibleActorRegions[0].position) === battleCellKey(target)
+          ? coveredCenterKey({state:this.state, mode:this.battleMode, selectedAttackId:this.selectedAttackId},
+              ring, this.tacticalLayer.targetRingObjects.get(battleCellKey(ring.position)), target,
+              at, this.cameras.main.getWorldPoint(0,0), this.rotation, this.cameras.main.zoom) : undefined;
+        if (ring && key && key === lastCenter?.key && Math.hypot(lastCenter.x-p.x,lastCenter.y-p.y) <= MainScene.REPEAT_RADIUS_PX * this.bufferScale && this.selected && target &&
+            battleCellKey(this.selected) === battleCellKey(target)) target = ring.position;
         if (target !== undefined) {
           this.selectCell(target);
           this.onSelect(target);
+          this.previousCoveredCenter = key ? {key,x:p.x,y:p.y} : undefined;
         }
         return;
+      }
+      // 야외에서는 배우 위에 그려진 고리를 직접 누르면 출구만 선택한다. 이동은 패널에서 시작한다.
+      if (!this.state.battle && !this.state.map.safeTown) {
+        const selectedOutdoorRing = pickVisibleCityExit(at, this.children.list, this.state.map.connections, [], 0);
+        const selectedOutdoorExit = selectedOutdoorRing ?? (releasedWaypointLabel && visibleActorRegions.length === 0 && !fieldTargetIdentifiers.size
+          ? {column:releasedWaypointLabel.column, row:releasedWaypointLabel.row}
+          : undefined);
+        if (selectedOutdoorExit) {
+          this.selectCell(selectedOutdoorExit);
+          this.onSelect(selectedOutdoorExit, []);
+          return;
+        }
+      }
+      // 입구를 선택해도 이동은 기존 시설 패널의 접근 버튼에서만 시작한다.
+      if (this.state.map.safeTown && !this.state.battle) {
+        const selectedCityExit = pickVisibleCityExit(at, this.children.list, this.state.map.connections,
+          this.cityBuildingRegions, visibleActorRegions.length);
+        if (selectedCityExit) {
+          this.selectCell(selectedCityExit);
+          this.onSelect(selectedCityExit, []);
+          return;
+        }
+        const selectedCityEntrance = pickCityEntrance(at, this.cityBuildingRegions,
+          this.state.map.buildings ?? [], this.state.map.connections, this.project, visibleActorRegions.length);
+        if (selectedCityEntrance) {
+          const coveredBuildingId = releasedWaypointLabel?.coveredBuildingId;
+          const cityTargetChoices = coveredBuildingId && coveredBuildingId === pressedWaypointLabel?.coveredBuildingId && !fieldTargetIdentifiers.size
+            ? [FIELD_TARGET_PREFIX.building + coveredBuildingId, FIELD_TARGET_PREFIX.connection + releasedWaypointLabel.id] : [];
+          if (cityTargetChoices.length && (this.cityPairBlocked || this.pressedCityRevision !== this.cityPairRevision)) return;
+          this.selectCell(selectedCityEntrance);
+          this.onSelect(selectedCityEntrance, cityTargetChoices);
+          return;
+        }
+        // 화면에 남은 명패 안에서만 배우와 고리가 선택되지 않은 경우 연결된 칸을 선택한다.
+        if (releasedWaypointLabel && !visibleActorRegions.length && !fieldTargetIdentifiers.size) {
+          const selectedLabelPosition = {column:releasedWaypointLabel.column, row:releasedWaypointLabel.row};
+          this.selectCell(selectedLabelPosition);
+          this.onSelect(selectedLabelPosition, []);
+          return;
+        }
       }
       const matchingBuildingRegions = this.cityBuildingRegions.filter(currentBuildingRegion => currentBuildingRegion.polygons.some(currentBuildingPolygon => Phaser.Geom.Polygon.Contains(currentBuildingPolygon, at.x, at.y)));
       const currentBuildingHit = matchingBuildingRegions.length > 0;
@@ -1172,9 +1315,24 @@ export class MainScene extends Phaser.Scene {
       const reachableSurfaceCell = this.battleMode === BATTLE_ACTION_TYPE.move && currentSurfaceCell && this.state.battle?.tactics.canAct &&
         this.state.battle.tactics.moves.some(move => move.position.column === currentSurfaceCell.column && move.position.row === currentSurfaceCell.row)
         ? currentSurfaceCell : null;
+      // 출구와 명패는 앞에서 처리했다. 배우나 건물에 닿은 입력은 기존 판정에 맡긴다.
+      if (!this.state.battle && !this.state.map.safeTown && !currentBuildingHit &&
+          !visibleActorRegions.length && !fieldTargetIdentifiers.size && !releasedWaypointLabel) {
+        const releasedStory = this.pickStoryMarker(at);
+        if (pressedStory || releasedStory) {
+          if (!releasedStory || !pressedStory?.observe(releasedStory.identity)) return;
+          const {cell:goal, triangle} = releasedStory;
+          const elevation = (p:Position) => this.state?.map.elevations?.[p.row]?.[p.column] ?? 0;
+          if (triangle || (currentSurfaceCell && elevation(currentSurfaceCell) > elevation(goal))) {
+            this.selectCell(goal);
+            this.onSelect(goal, []);
+            return;
+          }
+        }
+      }
       const cell = pickActorPosition(at, visibleActorRegions, this.selected, reachableSurfaceCell)
         ?? ((currentSurfaceCell || currentBuildingHit) && this.state.map.safeTown && !this.state.battle
-          ? findNearestWalkableTile(at, this.state.map, this.project)
+          ? findNearestWalkableTile(at, this.state.map, this.project, currentSurfaceCell)
           : currentSurfaceCell);
       if (cell) {
         this.selectCell(cell);
@@ -1228,21 +1386,47 @@ export class MainScene extends Phaser.Scene {
     this.cameras.main.setZoom(Phaser.Math.Clamp(this.cameras.main.zoom+delta * this.bufferScale / WORLD_UNIT_MIGRATION,this.minimumZoom,this.maximumZoom));
   }
   setBattleMode(mode: BattleOverlayMode | null, selectedAttackId: string | null = null) {
+    this.previousCoveredCenter = undefined;
     this.selectedAttackId = selectedAttackId;
     this.battleMode = mode;
     if (this.sys.isActive()) this.draw();
   }
-  selectCell(position: Position | null, focus = false) {
+  private worldWalkDisplay:WorldWalkDisplay;
+  private worldWalkPrints:Phaser.GameObjects.Image[] = [];
+
+  // 다음 프레임이 리소스 로딩으로 지연되어도 이전 이동 표시는 남지 않는다.
+  private clearRouteMarks() {
+    for (const print of this.worldWalkPrints) print.destroy();
+    this.worldWalkPrints = [];
+    for (const {image} of this.meadowWindSprites) image.destroy();
+    this.meadowWindSprites = [];
+    this.selectionRipple?.destroy();
+    this.meadowDestinationFootprint?.destroy();
+    this.selectionRipple = undefined;
+    this.meadowDestinationFootprint = undefined;
+    this.selectedWindRouteCells = [];
+    this.meadowRouteSignature = "";
+  }
+
+  endWorldWalkDisplay(owner = this.worldWalkDisplay) {
+    if (!owner || owner!==this.worldWalkDisplay) return;
+    this.worldWalkDisplay = undefined;
+    this.clearRouteMarks();
+  }
+
+  private syncWorldWalkDisplay(snapshot:State) {
+    if (!this.worldWalkDisplay) return;
+    const remaining = remainingWorldWalk(this.worldWalkDisplay,snapshot,this.selected);
+    if (!remaining) this.endWorldWalkDisplay();
+    else if (this.selectedWindRouteCells.length!==remaining.length+1) this.clearRouteMarks();
+  }
+
+  selectCell(position: Position | null, focus = false, display?:WorldWalkDisplay) {
+    this.previousCoveredCenter = undefined;
     if(this.battleActionPresentation?.isPresentationActive())return;
-    if (position?.column !== this.selected?.column || position?.row !== this.selected?.row) {
-      // 리소스 대기로 다음 지도 그리기가 지연돼도 이전 선택의 홀씨와 종점은 즉시 지운다.
-      for (const { image } of this.meadowWindSprites) image.destroy();
-      this.meadowWindSprites = [];
-      this.selectionRipple?.destroy();
-      this.meadowDestinationFootprint?.destroy();
-      this.selectionRipple = undefined;
-      this.meadowDestinationFootprint = undefined;
-      this.meadowRouteSignature = "";
+    if (display || position?.column !== this.selected?.column || position?.row !== this.selected?.row) {
+      this.clearRouteMarks();
+      this.worldWalkDisplay = display;
       this.selectionStartedAt = position ? performance.now() : -Infinity;
     }
     this.selected = position;
@@ -1256,6 +1440,11 @@ export class MainScene extends Phaser.Scene {
     }
   }
   setState(s: State, observedReturn?:State['me']['storyPrologue']|null) {
+    // 같은 캔버스를 쓰는 필드 전환에서 이전 맵의 누름이 새 출구를 선택하지 않게 한다.
+    if (this.panStart && this.state && !this.state.battle && !s.battle && this.state.map.id !== s.map.id) {
+      this.panStart = null;
+      this.storyPress = undefined;
+    }
     s = withFieldPlayerActor(s);
     const previousFollowers = this.followers;
     this.syncFollowers(s);
@@ -1340,12 +1529,14 @@ export class MainScene extends Phaser.Scene {
       this.fieldPlayback=track?"playing":null;
       this.onFieldPlayback?.(this.fieldPlayback);
     }
+    this.syncWorldWalkDisplay(s);
     this.state = s;
     this.receivedStateTimestamp = performance.now();
     this.terrainPlan = prepareTerrain(this.state!, this.rotation, this.terrainPlan);
     this.viewSurface = this.terrainPlan.surface;
     this.syncFieldMotion();
     if (this.sys.isActive()) this.draw();
+    this.observeStoryPress();
   }
   update() {
     if (this.requestedBuffer) this.resizeMapBuffer();
@@ -1395,6 +1586,7 @@ export class MainScene extends Phaser.Scene {
       this.syncFieldMotion();
       this.draw();
     }
+    this.observeStoryPress();
     this.renderBattleBoardEffects();
   }
   private renderBattleBoardEffects() {
@@ -1581,6 +1773,7 @@ export class MainScene extends Phaser.Scene {
   private draw() {
     const s = this.state;
     if (!s || this.loadFailed) return;
+    this.prepareCityExits(s);
     if (!this.prepareCurrentMapImages(s)) return;
     // 맵의 지면 오버라이드는 원본 이름을 쓰고 클라이언트 기본 타일은 접두어로 등록된다.
     const currentGroundOverrides = (s.battle?.field ?? s.map).groundOverrides ?? [];
@@ -1594,10 +1787,11 @@ export class MainScene extends Phaser.Scene {
       this.registeredGroundOverrides = currentGroundOverrides;
     }
     this.restoreStoryObjects();
+    const preservedCityExits = new Set<Phaser.GameObjects.GameObject>(this.cityExitMarkers.values());
     this.actorEntries=[];
     this.actorRenderContext=createRenderContentSignature([s.location.id,s.generation,s.epoch,s.battle?.id,this.rotation,this.terrainPlan?.signature,s.map.imageManifest]);
     for (const child of [...this.children.list])
-      if (!this.battleActionPresentation?.ownsPresentationObject(child) && !this.actorRenderObjects.has(child) && !this.terrainObjects.has(child) && !this.buildingLayerObjects.has(child) && !this.sceneryLayerObjects.has(child) && child !== this.backdropLayer) child.destroy();
+      if (!preservedCityExits.has(child) && !this.battleActionPresentation?.ownsPresentationObject(child) && !this.actorRenderObjects.has(child) && !this.terrainObjects.has(child) && !this.buildingLayerObjects.has(child) && !this.sceneryLayerObjects.has(child) && child !== this.backdropLayer) child.destroy();
     this.blockedMarks.length = 0;
     this.trackGraphics = [];
     this.personalMarkerGraphics = [];
@@ -1660,7 +1854,64 @@ export class MainScene extends Phaser.Scene {
     }
   }
 
+  private storyMarker?: {graphic:Phaser.GameObjects.Graphics; identity:string; cell:Position};
+  private readonly storyShape = {width:34, height:18, stroke:2, tip:-25, base:-35, halfBase:6};
+  // Phaser의 기본 타원 분할 수에 맞춰 장면당 한 번만 계산한다.
+  private readonly storyOutline = new Phaser.Geom.Ellipse(0,0,this.storyShape.width,this.storyShape.height).getPoints(32);
+
+  private storyMarkerIdentity(state:State, cell:Position) {
+    const story = state.me.storyPrologue;
+    return createRenderContentSignature([state.generation,state.epoch,state.location.id,state.me.id,state.map.id,
+      state.me.achievementSeasonId,story?.sceneId,garamStep(story)?.stepId,garamStep(story)?.requestId,story?.objectiveAction,cell.column,cell.row,this.rotation]);
+  }
+
+  private storyPress?:StoryMarkerPress;
+
+  // 상태 응답과 화면 갱신 사이에 관측한 목표 소실도 기록한다. 일반 지면 드래그에는 관여하지 않는다.
+  private observeStoryPress() {
+    if (this.panStart && this.storyPress) this.storyPress.observe(this.visibleStoryMarker()?.identity);
+  }
+
+  private visibleStoryMarker() {
+    const marker = this.storyMarker;
+    const state = this.state;
+    if (!marker || !state || state.battle || state.map.safeTown || this.fieldPlayback ||
+        !marker.graphic.scene || !marker.graphic.visible || marker.graphic.alpha <= 0) return;
+    const region = storyDestinationRegion(state.me.storyPrologue);
+    if (!region || region.mapId !== state.map.id || region.cells.length !== 1 ||
+        this.storyMarkerIdentity(state,region.cells[0]) !== marker.identity) return;
+    const identity = createRenderContentSignature([marker.identity,marker.graphic.x,marker.graphic.y,cameraViewSignature(this.cameras.main,this.rotation)]);
+    return {marker,identity};
+  }
+
+  private pickStoryMarker(at:{x:number;y:number}) {
+    const visible = this.visibleStoryMarker();
+    if (!visible) return;
+    const {marker,identity} = visible;
+    const x = at.x - marker.graphic.x;
+    const y = at.y - marker.graphic.y;
+    const {tip,base,halfBase,width,height,stroke} = this.storyShape;
+    const projectionTolerance = 1e-9;
+    const triangle = y >= base - projectionTolerance && y <= tip + projectionTolerance &&
+      Math.abs(x) <= (tip-y)*halfBase/(tip-base) + projectionTolerance;
+    if (!triangle) {
+      if (Math.abs(x) > (width+stroke)/2 || Math.abs(y) > (height+stroke)/2) return;
+      let inside = true;
+      let onStroke = false;
+      for (const [index,a] of this.storyOutline.entries()) {
+        const b = this.storyOutline[(index+1)%this.storyOutline.length];
+        const dx = b.x-a.x, dy = b.y-a.y;
+        if (dx*(y-a.y) < dy*(x-a.x)) inside = false;
+        const fraction = Math.max(0,Math.min(1,((x-a.x)*dx+(y-a.y)*dy)/(dx*dx+dy*dy)));
+        if (Math.hypot(x-a.x-fraction*dx,y-a.y-fraction*dy) <= stroke/2) onStroke = true;
+      }
+      if (!inside && !onStroke) return;
+    }
+    return {cell:marker.cell, identity, triangle};
+  }
+
   private drawFieldMarkers(currentGameState: State) {
+    this.storyMarker = undefined;
     const currentStoryProgress = currentGameState.me.storyPrologue;
     const currentReturnDestination = isStoryReturnAction(currentStoryProgress?.objectiveAction ?? '')
       ? currentStoryProgress?.destination : undefined;
@@ -1672,11 +1923,16 @@ export class MainScene extends Phaser.Scene {
       for (const currentMarkerCell of currentStoryMarker.cells) {
         const currentMarkerPoint = this.project(currentMarkerCell);
         const currentStoryGraphic = this.add.graphics({x:currentMarkerPoint.x,y:currentMarkerPoint.y});
-        currentStoryGraphic.fillStyle(0xffd36e, 0.22).fillEllipse(0, 0, 34, 18);
-        currentStoryGraphic.lineStyle(2, 0xffe8a5, 0.95).strokeEllipse(0, 0, 34, 18);
-        currentStoryGraphic.fillStyle(0xffe8a5, 1).fillTriangle(0, -25, -6, -35, 6, -35);
+        const {width,height,stroke,tip,base,halfBase} = this.storyShape;
+        currentStoryGraphic.fillStyle(0xffd36e, 0.22).fillEllipse(0, 0, width, height);
+        currentStoryGraphic.lineStyle(stroke, 0xffe8a5, 0.95).strokeEllipse(0, 0, width, height);
+        currentStoryGraphic.fillStyle(0xffe8a5, 1).fillTriangle(0, tip, -halfBase, base, halfBase, base);
         currentStoryGraphic.setDepth(this.annotationDepth());
         this.hideForStory(currentStoryGraphic);
+        if (currentStoryProgress && currentStoryMarker.cells.length === 1 && !currentGameState.map.safeTown && !currentGameState.battle) {
+          this.storyMarker = {graphic:currentStoryGraphic, identity:this.storyMarkerIdentity(currentGameState,currentMarkerCell),
+            cell:{column:currentMarkerCell.column,row:currentMarkerCell.row}};
+        }
       }
     }
     const currentEstimatedServerTime = currentGameState.serverTime + (performance.now()-this.receivedStateTimestamp)/1000;
@@ -1710,7 +1966,17 @@ export class MainScene extends Phaser.Scene {
     }
     for (const gate of currentGameState.map.connections) {
       const p = this.project(gate);
-      this.hideForStory(drawWaypoint(this, gate, p.x, p.y, guardBounds.get(gate.id)).setDepth(this.annotationDepth()));
+      const retainedExitMarker = this.cityExitMarkers.get(gate.id);
+      if (retainedExitMarker) {
+        // 같은 깊이에서 기존의 시설 → 동적 표시 → 출구 순서를 유지한다.
+        this.children.bringToTop(retainedExitMarker);
+        this.children.queueDepthSort();
+        this.hideForStory(retainedExitMarker);
+        continue;
+      }
+      const currentExitMarker = drawWaypoint(this, gate, p.x, p.y, guardBounds.get(gate.id)).setDepth(this.annotationDepth());
+      if (currentGameState.map.safeTown) this.cityExitMarkers.set(gate.id,currentExitMarker);
+      this.hideForStory(currentExitMarker);
     }
   }
 
@@ -1868,18 +2134,20 @@ export class MainScene extends Phaser.Scene {
   private drawSelectedRoute(currentGameState: State,
     currentOverlaySelection: ReturnType<typeof resolveBattleOverlay>, usesTacticalLayer: boolean) {
     const {selectedBattlePath, selectedMove} = currentOverlaySelection;
-    const selectedFieldPath = selectedFieldRoute(currentGameState,this.selected);
+    const remaining = remainingWorldWalk(this.worldWalkDisplay,currentGameState,this.selected);
+    const selectedFieldPath = remaining ?? selectedFieldRoute(currentGameState,this.selected);
     const currentPreviewPath = usesTacticalLayer ? undefined : selectedBattlePath ?? selectedFieldPath;
     this.meadowWindSprites = [];
     this.selectionRipple = undefined;
     this.meadowDestinationFootprint = undefined;
     const fieldPathSelected = !currentGameState.battle && !!currentPreviewPath?.length;
     const meadowRouteSignature = !currentGameState.battle && this.selected ? JSON.stringify([currentGameState.map.id, this.selected.column, this.selected.row]) : "";
+    this.worldWalkPrints = [];
     if (this.meadowRouteSignature !== meadowRouteSignature) {
       this.meadowRouteSignature = meadowRouteSignature;
       this.selectedWindRouteCells = [];
     }
-    // 발자국은 남은 경로를 따르고, 홀씨는 선택 당시의 경로와 시각을 유지한다.
+    // 월드 보행의 홀씨는 위치가 바뀔 때만 다시 시작한다. 일반 미리보기는 선택 시각을 유지한다.
     if (selectedFieldPath?.length && !this.selectedWindRouteCells.length) {
       this.selectedWindRouteCells = [currentGameState.me.position, ...selectedFieldPath].map(cell => ({...cell}));
       this.meadowWindStartTime = this.time.now;
@@ -1892,9 +2160,10 @@ export class MainScene extends Phaser.Scene {
       const points = steps.map(p => this.project(p));
       const last = points.length - 1;
       for (const print of fieldRouteFootprints(points)) {
-        this.add.image(print.x, print.y, FIELD_FOOTPRINT_TEXTURE)
+        const image = this.add.image(print.x, print.y, FIELD_FOOTPRINT_TEXTURE)
           .setDisplaySize(8, 15).setAlpha(0.48).setRotation(print.rotation)
           .setFlipX(print.flipX).setDepth(this.annotationDepth());
+        if (remaining) this.worldWalkPrints.push(image);
       }
       if (fieldPathSelected) {
         const windRouteCells = this.selectedWindRouteCells;

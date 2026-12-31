@@ -157,3 +157,55 @@ test('연속 장면의 재생 설정을 작품과 플레이어별로 분리하�
   settings.set('slime.garam.reading.v1:'+scope,JSON.stringify({scope,automatic:true,speed:2}));
   assert.equal(storyPlayback(restored,'hero').speed,2);
 });
+
+test('새녘 완결 재열람은 마지막 발화를 넘긴 책갈피만 처음으로 연다', async () => {
+  const endingReaderBundle = await build({
+    entryPoints:['src/ui/FieldStoryReader.tsx'], bundle:true, write:false, format:'esm',
+    jsx:'automatic', jsxImportSource:'preact', define:{'import.meta.url':JSON.stringify(import.meta.url),'import.meta.env':'{}'},
+    plugins:[{name:'ending-reader',setup(bundleBuildContext) {
+      bundleBuildContext.onResolve({filter:/^preact\/hooks$|^\.\.\/i18n$/},
+        ({path})=>({path,namespace:'reading-fixture'}));
+      bundleBuildContext.onLoad({filter:/.*/,namespace:'reading-fixture'},()=>({contents:`
+        export const useTranslation=()=>({t:messageKey=>messageKey,locale:'ko'});
+        export const useState=initialValue=>[typeof initialValue==='function'?initialValue():initialValue,()=>{}];
+        export const useRef=initialValue=>({current:initialValue}), useContext=()=>null, useEffect=()=>{}, useLayoutEffect=()=>{};
+      `}));
+    }}],
+  });
+  const {FieldStoryReader} = await import('data:text/javascript;base64,'+
+    Buffer.from(endingReaderBundle.outputFiles[0].contents).toString('base64'));
+  const completedStoryStep = {
+    characterStory:'saenyeok', sceneId:'63.11', status:'COMPLETED', traceJourney:{endingReached:true},
+    traceLines:[{text:'첫 줄',textOnly:true},{text:' '},{text:'중간',textOnly:true},{text:'마지막'}],
+    illustration:{url:'ending.png',alt:'마지막 장면'}, options:[],
+  };
+  const readingBookmarkRef = {current:null};
+  function reopenStoryReader(stepOverrides = {}) {
+    return FieldStoryReader({
+      step:{...completedStoryStep,...stepOverrides}, bookmark:readingBookmarkRef, readingKey:'ending',
+      disabled:false, submit:()=>assert.fail('재열람 중 서버 명령이 발생함'),
+    }).props;
+  }
+  const initialStoryReader = reopenStoryReader();
+  assert.equal(initialStoryReader.initialReadingPage,0);
+  assert.equal(initialStoryReader.allowAutomaticPlayback,false);
+  assert.equal(initialStoryReader.waitForIllustration,true);
+  for (const otherStoryIdentifier of ['feinn','trace',undefined]) {
+    assert.equal(reopenStoryReader({characterStory:otherStoryIdentifier}).waitForIllustration,false);
+  }
+  for (const savedReadingPage of [1,2]) {
+    initialStoryReader.onReadingPageChange(savedReadingPage);
+    assert.equal(reopenStoryReader().initialReadingPage,savedReadingPage);
+  }
+  initialStoryReader.onReadingPageChange(3);
+  for (const stepOverrides of [{traceReview:true},{characterStory:'feinn'},{status:'WAIT_INPUT'},
+    {traceJourney:{endingReached:false}},{options:[{id:'CONTINUE'}]},{traceLines:[]}]){
+    assert.equal(reopenStoryReader(stepOverrides).initialReadingPage,3);
+  }
+  for (let readingCycleIndex=0;readingCycleIndex<2;readingCycleIndex++) {
+    const reopenedStoryReader = reopenStoryReader();
+    assert.equal(reopenedStoryReader.initialReadingPage,0);
+    reopenedStoryReader.onStoryAction('CONTINUE');
+    reopenedStoryReader.onReadingPageChange(3);
+  }
+});

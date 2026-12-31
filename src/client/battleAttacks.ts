@@ -1,3 +1,5 @@
+import {BATTLE_UNIT_SIDE} from './actorContract';
+import {isHealthDepleted} from './health-state.mjs';
 import {ATTACK_SKILL_ID} from './gameContract';
 import type {Battle} from './types';
 
@@ -50,13 +52,13 @@ const BROKEN_WEAPON = 'WEAPON_BROKEN';
 export const SKILL_REQUIREMENTS = 'requirements';
 
 // 정상 롱소드도 기본 공격이 비활성화된다. 파손 여부는 장착 슬롯에서 별도로 확인한다.
-export function shouldCheckLongsword(battle: Battle, actorId: string) {
+export function shouldCheckLongsword(battle: Battle, actorId: string, checkWithoutSlash = false) {
   const {canAct, attacks, attackBlocker, skillActions} = battle.tactics;
   if (!canAct || battle.order[battle.index] !== actorId || attacks.length) return false;
   if (attackBlocker) return attackBlocker === BROKEN_WEAPON;
   return battle.units.some(unit => unit.id === actorId && unit.basicAttackAvailable === false)
-    && !!skillActions?.some(action => action.actionId === ATTACK_SKILL_ID.longswordCut
-      && action.unavailableReason === SKILL_REQUIREMENTS && !action.targets.length);
+    && (checkWithoutSlash || !!skillActions?.some(action => action.actionId === ATTACK_SKILL_ID.longswordCut
+      && action.unavailableReason === SKILL_REQUIREMENTS && !action.targets.length));
 }
 
 export const NO_TARGET_HINT = 'battle.noTarget';
@@ -74,11 +76,11 @@ const attackMessages = {
 
 export type AttackBlocker = keyof typeof attackMessages;
 
-export function attackHint(battle: Battle, hasTargets: boolean, brokenLongsword = false) {
+export function attackHint(battle: Battle, hasTargets: boolean, brokenLongsword = false, saenyeok = false) {
   if (!battle.tactics.canAct) return attackMessages.NOT_YOUR_TURN;
   if (battle.rulesVersion !== AP_BATTLE_VERSION && battle.acted) return attackMessages.ALREADY_ACTED;
   const blocker = battle.tactics.attackBlocker;
-  if (brokenLongsword && !hasTargets && (!blocker || blocker === BROKEN_WEAPON)) return 'battle.longswordBroken';
+  if (brokenLongsword && !hasTargets && (!blocker || blocker === BROKEN_WEAPON)) return saenyeok ? 'battle.saenyeokBrokenSword' : 'battle.longswordBroken';
   // 기본 공격의 비용 부족은 서버가 별도로 허용한 검술까지 막지 않는다.
   if (blocker === BASIC_ATTACK_LOW_AP && hasTargets && !battle.tactics.attacks?.length && battle.tactics.skillActions?.some(
     currentSkillAction => LONGSWORD_SKILL_IDS.includes(currentSkillAction.skillId) && currentSkillAction.targets.length > 0
@@ -86,4 +88,43 @@ export function attackHint(battle: Battle, hasTargets: boolean, brokenLongsword 
   if (blocker) return Object.hasOwn(attackMessages, blocker) ? attackMessages[blocker] : attackMessages.DATA_MISMATCH;
   if (hasTargets) return null;
   return blocker === undefined ? attackMessages.NO_TARGET : attackMessages.DATA_MISMATCH;
+}
+
+// 지형 추가 비용이 있으면 기본 비용으로 계산한 잔액은 상한이다.
+// 이전 응답이나 서로 맞지 않는 비용 정보로는 제한 사유를 추정하지 않는다.
+function arrivalApUpperBound(ap: number, move: Battle['tactics']['moves'][number]) {
+  const {apCost, apAfter, expectedApCost, maximumApCost} = move;
+  if (apCost === undefined || !Number.isSafeInteger(apCost) || apCost <= 0 || apCost > ap) return null;
+  if (expectedApCost !== undefined || maximumApCost !== undefined) {
+    if (expectedApCost === undefined || maximumApCost === undefined ||
+        !Number.isFinite(expectedApCost) || !Number.isSafeInteger(maximumApCost) ||
+        expectedApCost < apCost || expectedApCost > maximumApCost) return null;
+  }
+  if (apAfter === undefined) return ap - apCost;
+  if (!Number.isSafeInteger(apAfter) || apAfter !== ap - (maximumApCost ?? apCost)) return null;
+  return apAfter;
+}
+
+// 서버가 허용한 공격과 조건부 공격이 없을 때만 원인을 좁힌다.
+// 확률 지형에서는 가장 적게 소모해도 공격 비용이 모자라는 경우만 부족으로 표시한다.
+export function basicAttackLimit(battle: Battle, actor: Battle['units'][number], move?: Battle['tactics']['moves'][number]) {
+  const {tactics} = battle;
+  const cost = tactics.basicAttackApCost;
+  const range = move ? move.attackRange : tactics.attackRange;
+  if (battle.rulesVersion !== AP_BATTLE_VERSION || battle.apRecoveryPolicyVersion !== 2 ||
+      !tactics.canAct || actor.basicAttackAvailable === false || actor.ap === undefined ||
+      !Number.isSafeInteger(actor.ap) || cost === undefined || !Number.isSafeInteger(cost) || cost <= 0 ||
+      !range?.length || move?.maxReachableSteps !== undefined ||
+      (move ? move.attacks.length || move.conditionalAttacks?.length : tactics.attacks.length)) return null;
+  if (tactics.attackBlocker && tactics.attackBlocker !== BASIC_ATTACK_LOW_AP) return null;
+  const enemies = battle.units.filter(unit => unit.side === BATTLE_UNIT_SIDE.enemy && !isHealthDepleted(unit));
+  if (!enemies.length) return null;
+  const distant = !enemies.some(enemy => range.some(cell =>
+    cell.column === enemy.position.column && cell.row === enemy.position.row));
+  const best = move ? arrivalApUpperBound(actor.ap, move) : actor.ap;
+  if (best === null) return null;
+  if (best < cost) {
+    return distant ? 'battle.saenyeokRangeAndAp' : 'battle.saenyeokLowAp';
+  }
+  return distant ? 'battle.saenyeokOutOfRange' : null;
 }

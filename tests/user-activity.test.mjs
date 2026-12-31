@@ -1302,3 +1302,81 @@ test('스토리 인계는 최신 단계에서 한 번만 보내고 충돌 뒤에
     assert.equal(client.state.me.storyPrologue.requestId,latest.me.storyPrologue.requestId);
   }
 });
+
+test('오픈월드 도시 재접속은 같은 순번에서도 새 지도를 받고 입장 명령을 자동 전송하지 않는다',async()=>{
+ const originals={WebSocket:globalThis.WebSocket,document:globalThis.document,location:globalThis.location};
+ const requests=[];
+ let ws;
+ class Socket {
+  static OPEN=1;readyState=1;sent=[];
+  constructor(){ws=this;}
+  send(data){this.sent.push(JSON.parse(data));}
+  close(){}
+ }
+ const client=new Client();
+ try{
+  Object.assign(globalThis,{WebSocket:Socket,document:{addEventListener(){},removeEventListener(){}},location:{href:'http://localhost/'}});
+  const pos={column:1,row:1};
+  const state={protocolVersion:2,generation:3,epoch:4,cursor:8,serverTime:100,location:{id:'room'},
+    map:{id:'town',safeTown:true,blocked:[]},me:{id:'hero',openWorldOnly:true,mode:'FIELD',position:pos,fp:7}};
+  client.stopped=false;
+  client.state=state;
+  client.request=async path=>{requests.push(path);return {ticket:'ticket',resumeSupported:true};};
+  const latest={...state,map:{...state.map,blocked:[pos]}};
+  for(let i=0;i<2;i++){
+   await client.connect();
+   ws.onopen();
+   assert.equal(ws.sent[0].resume,undefined);
+   ws.onmessage({data:JSON.stringify({type:'snapshot',state:latest})});
+   assert.deepEqual(client.state.map.blocked,[pos]);
+   assert.equal(client.state.me.fp,7);
+  }
+  assert.deepEqual(requests,['/v1/realtime/tickets','/v1/realtime/tickets']);
+  client.state={...state,me:{...state.me,regionReviewActive:true}};
+  await client.connect();
+  ws.onopen();
+  assert.equal(ws.sent[0].resume.cursor,8);
+ } finally {
+  client.disconnect();
+  for(const [key,value] of Object.entries(originals)){if(value===undefined)delete globalThis[key];else globalThis[key]=value;}
+ }
+});
+
+test('야외 재연결은 같은 순번과 중간 이벤트 이후 새 지도를 받아도 자동 입장하지 않는다',async()=>{
+ const originals={WebSocket:globalThis.WebSocket,document:globalThis.document,location:globalThis.location};
+ const requests=[];
+ let ws;
+ class Socket {
+  static OPEN=1;readyState=1;sent=[];
+  constructor(){ws=this;}
+  send(data){this.sent.push(JSON.parse(data));}
+  close(){}
+ }
+ const client=new Client();
+ try{
+  Object.assign(globalThis,{WebSocket:Socket,document:{addEventListener(){},removeEventListener(){}},location:{href:'http://localhost/'}});
+  const state={protocolVersion:2,generation:3,epoch:4,cursor:8,serverTime:100,location:{id:'room'},
+    map:{id:'field',safeTown:false,columns:3,rows:3,connections:[],blocked:[],contentGeneration:1},
+    me:{id:'hero',openWorldOnly:true,playMode:'WORLD_STORY',mode:'FIELD',position:{column:1,row:1},fp:7}};
+  client.stopped=false;
+  client.state=state;
+  client.request=async path=>{requests.push(path);return {ticket:'ticket',resumeSupported:true};};
+  const send=frame=>ws.onmessage({data:JSON.stringify(frame)});
+  await client.connect();
+  ws.onopen();
+  send({type:'resumed',...ws.sent[0].resume});
+  send({type:'state',state:{...state,cursor:9}});
+  assert.equal(client.state.cursor,9);
+  await client.connect();
+  ws.onopen();
+  assert.equal(ws.sent[0].resume.cursor,9);
+  const blocked=[{column:1,row:0},{column:0,row:1},{column:2,row:1},{column:1,row:2}];
+  send({type:'snapshot',state:{...state,cursor:9,map:{...state.map,blocked,contentGeneration:2}}});
+  assert.deepEqual(client.state.map.blocked,blocked);
+  assert.equal(client.state.map.contentGeneration,2);
+  assert.deepEqual(requests,['/v1/realtime/tickets','/v1/realtime/tickets']);
+ }finally{
+  client.disconnect();
+  for(const [key,value] of Object.entries(originals)){if(value===undefined)delete globalThis[key];else globalThis[key]=value;}
+ }
+});

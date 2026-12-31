@@ -47,6 +47,11 @@ export function CitizenshipPricePanel({gameSessionClient,currentFacilityIdentifi
     }catch(currentRequestError){if(citizenshipSessionMatches())setCurrentPriceNotice(currentRequestError as Error);}
     finally{pendingRequestReference.current=false;if(citizenshipSessionMatches())setCurrentRequestPending(false);}
   }
+  // 응답이 유실된 거래는 잔액이 이미 차감됐어도 최초 요청으로 확인할 수 있어야 한다.
+  function missingCoins() {
+    if (!currentPriceQuote || originalPurchaseReference.current) return 0;
+    return Math.max(0, currentPriceQuote.price - (gameSessionClient.state?.me.coins ?? 0));
+  }
   async function confirmCitizenshipPurchase(){
     if (actionsAreDisabled || pendingRequestReference.current || !citizenshipSessionMatches() || !currentPriceQuote) return;
     // 결과가 불분명한 발급은 만료 뒤에도 최초 본문으로만 재확인할 수 있다.
@@ -55,6 +60,7 @@ export function CitizenshipPricePanel({gameSessionClient,currentFacilityIdentifi
       setCurrentPriceNotice({key:CITIZENSHIP_QUOTE_CHANGED});
       return;
     }
+    if (missingCoins() > 0) return;
     pendingRequestReference.current=true;setCurrentRequestPending(true);setCurrentPriceNotice('');
     const currentOriginalRequest=originalPurchaseReference.current??{requestId:crypto.randomUUID(),expectedVersion:currentPriceQuote.playerVersion,
       policyVersion:currentPriceQuote.policyVersion,priceP:currentPriceQuote.price,quotedExpiresAt:currentPriceQuote.quotedExpiresAt};
@@ -64,7 +70,7 @@ export function CitizenshipPricePanel({gameSessionClient,currentFacilityIdentifi
       if (!citizenshipSessionMatches()) return;
       validateFacilityTradeResponse(currentPurchaseResponse, currentOriginalRequest, gameSessionClient.state,
         currentPurchaseReceipt => validateCitizenshipPurchaseReceipt(currentPurchaseReceipt, currentOriginalRequest,
-          currentFacilityIdentifier, originalSessionReference.current.map!, originalSessionReference.current.playerId!));
+          currentFacilityIdentifier, originalSessionReference.current.map!, originalSessionReference.current.playerId!), {citizenshipReplay:true});
       gameSessionClient.accept(currentPurchaseResponse.state);
       setCurrentPriceQuote(null);originalPurchaseReference.current=null;setCurrentPurchaseUncertain(false);
       setCurrentPriceNotice({key:'guild.citizenshipPurchased'});
@@ -98,6 +104,7 @@ export function CitizenshipPricePanel({gameSessionClient,currentFacilityIdentifi
     ? guildBalancePreview(gameSessionClient.state?.me, currentPriceQuote.playerVersion, -currentPriceQuote.price) : null;
   const quoteVersionChanged = currentPriceQuote && !currentPurchaseUncertain
     && currentPriceQuote.playerVersion !== gameSessionClient.state?.me.version;
+  const shortage = missingCoins();
   return <section class="guild-trade-panel">
     <button class="secondary compact" disabled={actionsAreDisabled||currentRequestPending||currentPurchaseUncertain} onClick={()=>void requestCitizenshipPrice()}>{translateCitizenshipText(embeddedPanelEnabled?'journal.refresh':('guild.citizenshipPrice'))}</button>
     {quoteVersionChanged && <p role="status">{translateCitizenshipText(CITIZENSHIP_QUOTE_CHANGED)}</p>}
@@ -111,7 +118,8 @@ export function CitizenshipPricePanel({gameSessionClient,currentFacilityIdentifi
           ? translateCitizenshipText('guild.citizenshipCash', {before:balance.before})
           : translateCitizenshipText('guild.citizenshipBalance', balance)}</strong>
           : <small>{translateCitizenshipText('guild.citizenshipPurchaseHelp',{price:currentPriceQuote.price})}</small>)}
-        <button class="compact" disabled={actionsAreDisabled||currentRequestPending} onClick={()=>void confirmCitizenshipPurchase()}>{translateCitizenshipText(currentPurchaseUncertain?'guild.citizenshipRetry':'guild.citizenshipPurchase')}</button></>}</div>}
+        {shortage > 0 && <p role="status">{translateCitizenshipText('guild.citizenshipShortage',{missing:shortage})}</p>}
+        <button class="compact" disabled={actionsAreDisabled||currentRequestPending||shortage>0} onClick={()=>void confirmCitizenshipPurchase()}>{translateCitizenshipText(currentPurchaseUncertain?'guild.citizenshipRetry':'guild.citizenshipPurchase')}</button></>}</div>}
     {currentPurchaseUncertain&&<p role="status">{translateCitizenshipText('guild.citizenshipUncertain')}</p>}
     {currentRequestPending&&<p role="status">{translateCitizenshipText('guild.pending')}</p>}
     {currentPriceNotice&&<p role="status">{noticeText(currentPriceNotice,currentCitizenshipLocale,translateCitizenshipText)}</p>}

@@ -45,6 +45,8 @@ function createRendererHarness(){
  const currentModulePromise=new Promise((resolveCurrentModule,rejectCurrentModule)=>{resolveRendererModule=resolveCurrentModule;rejectRendererModule=rejectCurrentModule;});
  const recordCurrentEvent=currentEventName=>(...currentEventValues)=>currentRecordedEvents.push([currentEventName,...currentEventValues]);
  const currentEffectContext={rendererFailureNotice, mountWorldRenderer, WORLD_DRAWER_ID: {story: "story"}, currentOutcomeScene:{current:null},
+  invalidateEncounterSelection:recordCurrentEvent('invalidateEncounterSelection'),
+  guidedWalk:{current:null},discardWalk:recordCurrentEvent('discardWalk'),stopWalkingDisplay:recordCurrentEvent('stopWalkingDisplay'),
   applyWorldSceneSnapshot:recordCurrentEvent('snapshot'), getLocale:()=> 'ko',inWorld:true,storyVolume:{current:0},currentBattleOverlayMode:{current:'MOVE'},container:{current:{}},renderer:{current:null},stopWalking:{current:false},
   battlePlaybackBlocked:{current:false},currentBattleAttackId:{current:null},
   pendingFieldFocus:{current:null},battleReport:null,battleReportSceneSnapshot:{current:null},stateRef:{current:null},
@@ -73,6 +75,8 @@ test('살아 있는 장면 콜백은 적용하고 종료 뒤 준비·선택·실
  currentRendererHarness.resolveRendererModule();await flushRendererCallbacks();
  const currentCallbacks=currentRendererHarness.currentRendererCallbacks;
  currentCallbacks.ready('field-one');currentCallbacks.select({column:1,row:2});currentCallbacks.failure('render-failure');
+ assert.equal(currentRendererHarness.currentRecordedEvents.filter(event=>event[0]==='invalidateEncounterSelection').length,1);
+ assert.equal(currentRendererHarness.currentRecordedEvents.filter(event=>event[0]==='stopWalkingDisplay').length,1);
  assert.ok(currentRendererHarness.currentRecordedEvents.some(currentEvent=>currentEvent[0]==='setRenderedLocation'&&currentEvent[1]==='field-one'));
  assert.ok(currentRendererHarness.currentRecordedEvents.some(currentEvent=>currentEvent[0]==='setSelected'));
  assert.ok(currentRendererHarness.currentRecordedEvents.some(currentEvent=>currentEvent[0]==='setRenderError'&&currentEvent[1]==='render-failure'));
@@ -202,7 +206,7 @@ test('월드 재접속과 뒤늦은 로그아웃은 입력을 유지하고 확�
     ts.isFunctionDeclaration(currentStatement) && currentStatement.name?.text === 'App');
   const sessionHandlerSource = appComponentSource.body.statements.filter(currentStatement =>
     ts.isFunctionDeclaration(currentStatement) && [
-      'clearFieldCandidates', 'clearPlayerInputs', 'clearSessionView', 'finishPlayerLogout',
+      'invalidateEncounterSelection', 'clearFieldCandidates', 'clearPlayerInputs', 'clearSessionView', 'finishPlayerLogout',
       'recoverPlayerSession', 'navigatePlayerPage',
     ].includes(currentStatement.name?.text)).map(currentStatement => currentStatement.getText(currentAppSource)).join('\n');
   const sessionHandlerCode = ts.transpileModule(sessionHandlerSource, {
@@ -210,6 +214,11 @@ test('월드 재접속과 뒤늦은 로그아웃은 입력을 유지하고 확�
   }).outputText;
   const sessionStateChanges = new Map();
   const currentSessionContext = {
+    cityPairActive: {current:true},
+    encounterSelectionRevision: {current: 0},
+    recentHitNames: {current: 'prior'},
+    renderer:{current:null},
+    discardWalk(){sessionStateChanges.set('discardWalk',true)},stopWalkingDisplay(){sessionStateChanges.set('discardWalk',true)},
     client: {logout: async () => false, connect() {}, disconnect() {}},
     usesDevelopmentAccounts: true, usesLocalCognito: false, requiresSessionLogin: false,
     run: currentSessionTask => currentSessionTask(),
@@ -218,9 +227,9 @@ test('월드 재접속과 뒤늦은 로그아웃은 입력을 유지하고 확�
   };
   for (const currentRefName of ['walkingTarget', 'interruptedTarget', 'pendingFieldFocus', 'pendingStoryReturn', 'sessionPlayback', 'sessionDialogue', 'storyReadingBookmark', 'automaticPatternDraft',
     'journalBagView', 'journalStoryRequest', 'escortStorage', 'stateRef', 'battleReportSceneSnapshot']) currentSessionContext[currentRefName] = {current: 'prior'};
-  for (const currentSetterName of ['setStoryRouteIds', 'setChat', 'setNickname', 'setPlayerPage', 'setSelectedBagEquipment', 'setSelectedWorldDestination', 'setFocusStoryExit',
+  for (const currentSetterName of ['setReviewReadingBookmarks','setStoryRouteIds', 'setChat', 'setNickname', 'setPlayerPage', 'setSelectedBagEquipment', 'setSelectedWorldDestination', 'setFocusStoryExit',
     'setAcknowledgedDefeat', 'setPendingArrival', 'setStoryEntryGeneration', 'setVerifiedDeveloperSession', 'setDrawer',
-    'setJournalDestinationOpen', 'setSelected', 'setTrackedMonsterId', 'setPickedFieldPositions', 'setChosenFieldTarget',
+    'setDeliveryRoute', 'setCurrentEncounterNotice', 'setJournalDestinationOpen', 'setSelected', 'setTrackedMonsterId', 'setPickedFieldPositions', 'setChosenFieldTarget',
     'setBattleReport', 'setBattleReportOpened', 'setSynchronizedOutcome', 'setWorldGeneration', 'setState', 'setConnected',
     'setRequiresSessionLogin', 'setChatReadyKey', 'setChatMessages', 'setPreparationError', 'setNeedsDevelopmentPlayer',
     'setPlayerRoute', 'setStatus', 'setShowLoginHelp', 'setCommunityOpen']) {
@@ -230,11 +239,21 @@ test('월드 재접속과 뒤늦은 로그아웃은 입력을 유지하고 확�
   currentSessionContext.recoverPlayerSession();
   await currentSessionContext.finishPlayerLogout();
   assert.equal(sessionStateChanges.size, 0);
+  assert.equal(currentSessionContext.encounterSelectionRevision.current, 0);
+  assert.equal(currentSessionContext.recentHitNames.current, 'prior');
   currentSessionContext.client.logout = async () => true;
   for (const currentExitHandler of ['finishPlayerLogout', 'recoverPlayerSession']) {
     sessionStateChanges.clear();
+    const previousSelectionRevision = currentSessionContext.encounterSelectionRevision.current;
+    currentSessionContext.recentHitNames.current = 'prior';
     currentSessionContext.requiresSessionLogin = true;
     await currentSessionContext[currentExitHandler]();
+    assert.equal(currentSessionContext.encounterSelectionRevision.current, previousSelectionRevision + 1);
+    assert.ok(sessionStateChanges.has('setCurrentEncounterNotice'));
+    assert.equal(sessionStateChanges.get('setCurrentEncounterNotice'), undefined);
+    assert.deepEqual(Array.from(sessionStateChanges.get('setDeliveryRoute')), []);
+    assert.equal(currentSessionContext.recentHitNames.current, null);
+    assert.equal(sessionStateChanges.get('discardWalk'),true);
     assert.equal(sessionStateChanges.get('setShowLoginHelp'), false);
     assert.equal(sessionStateChanges.get('setCommunityOpen'), false);
     assert.equal(sessionStateChanges.get('setFocusStoryExit'), false);
@@ -272,6 +291,7 @@ test('스토리 이동이 거절되면 대표 목적지에 오류를 남기고 �
   const context={
     state:{me:{id:'hero'},generation:1,map:{id:'map',connections:[]}},
     selectedStoryDestination:destination,activeGaramStep:{requestId:'request',sceneId:'scene'},
+    guidedWalk:{current:undefined},discardWalk(){},WALK_FP_SHORTAGE:"INSUFFICIENT_FP",
     renderer:{current:null},walkingTarget:{current:null},stopWalking:{current:false},
     travelConnection:{current:{}},client:{},ApiError,LocalizedError,isFieldStepFpError,
     clearFieldCandidates(){},setSelected(value){selection=value;},setStoryMoveFailure(value){notice=value;},
@@ -292,4 +312,78 @@ test('스토리 이동이 거절되면 대표 목적지에 오류를 남기고 �
   context.followFieldRoute=async()=>({storyEntryGeneration:null,reachedRouteEnd:true});
   assert.equal(await context.walk(entry,[entry]),true);
   assert.equal(notice,'');
+});
+
+test('새 장면 준비 시 현재 지역의 유효한 안내만 다시 표시한다',async()=>{
+ const h=createRendererHarness();
+ h.resolveRendererModule();await flushRendererCallbacks();
+ const exit={column:2,row:0},display={cells:[exit]};
+ const view={location:{id:'field'}};
+ h.currentEffectContext.stateRef.current=view;
+ h.currentEffectContext.guidedWalk.current={exit,display,visibleRoute:(state,to)=>state===view&&to===exit?[exit]:undefined};
+ h.currentRendererCallbacks.ready('old');
+ h.currentRendererCallbacks.ready('field');
+ h.currentEffectContext.stateRef.current={...view};
+ h.currentRendererCallbacks.ready('field');
+ assert.deepEqual(h.currentRecordedEvents.filter(e=>e[0]==='selectCell'),[['selectCell',exit,false,display]]);
+ h.cleanupCurrentEffect();
+});
+
+test('도시 중첩 후보는 정지 후 다시 눌러야 하며 연결이 잠시 끊겨도 복원하지 않는다',async()=>{
+  const currentTargetBundle = await build({entryPoints:['src/client/fieldTarget.ts'],platform:'node',bundle:true,format:'esm',write:false});
+  const currentTargetLibrary = await import('data:text/javascript;base64,'+Buffer.from(currentTargetBundle.outputFiles[0].contents).toString('base64'));
+  const currentAppText = currentAppSource.getFullText();
+  function extractSelectionCode(startingSourceText,endingSourceText) {
+    const currentStartIndex = currentAppText.indexOf(startingSourceText);
+    const currentEndIndex = currentAppText.indexOf(endingSourceText,currentStartIndex);
+    assert(currentStartIndex>=0 && currentEndIndex>currentStartIndex);
+    return currentAppText.slice(currentStartIndex,currentEndIndex);
+  }
+  const currentSelectionSource = `
+    let currentLayoutUpdate, currentPickedPositions, walking=null, connected=true;
+    const {cityOverlapPair,readFieldPickTargets,fieldPickButtonLabel}=currentTargetLibrary;
+    const stateRef={current:state},renderer={current:null},travelConnection={current:{online:true,revision:0}};
+    const useRef=current=>({current}),useLayoutEffect=currentEffectCallback=>currentLayoutUpdate=currentEffectCallback;
+    const ignoreSelectionUpdate=()=>{},invalidateEncounterSelection=ignoreSelectionUpdate,setSelected=ignoreSelectionUpdate;
+    const setChosenFieldTarget=ignoreSelectionUpdate,setTrackedMonsterId=ignoreSelectionUpdate;
+    const setPickedFieldPositions=currentPositionMap=>currentPickedPositions=currentPositionMap;
+    const setRequiresSessionLogin=ignoreSelectionUpdate,discardWalk=ignoreSelectionUpdate;
+    const setStatus=ignoreSelectionUpdate,setConnected=currentConnectionStatus=>connected=currentConnectionStatus;
+    const client={},getLocale=()=>currentDisplayNames.locale,t=()=>currentDisplayNames.shop;
+    const localizedMapName=()=>currentDisplayNames.road;
+    ${extractSelectionCode('const cityPairActive','const pendingFieldFocus =')}
+    ${extractSelectionCode('client.onStatus =','client.onChat =')}
+    function ${extractSelectionCode('onSelect(selectedFieldPosition, pickedFieldTargets) {','},\n      onReady')}}
+    return {
+      setMovementState(currentWalkingState){walking=currentWalkingState;currentLayoutUpdate()},
+      onSelect, onStatus:client.onStatus,
+      readCurrentLabels(){
+        const currentCityChoices=resolveCityPair(state,[...currentPickedPositions.keys()])??[];
+        return currentCityChoices.map(currentPickTarget=>fieldPickButtonLabel(currentPickTarget,currentCityChoices));
+      }
+    }
+  `;
+  const currentDisplayNames={locale:'en',shop:'Shop',road:'Road'};
+  const currentBuildingEntrance={column:3,row:2};
+  const currentTownState={me:{id:1},map:{safeTown:true,buildings:[{id:'shop',entrance:currentBuildingEntrance}],
+    connections:[{id:'east',target:'road',column:6,row:2}]}};
+  const createSelectionHarness=Function('currentTargetLibrary','state','currentDisplayNames',
+    ts.transpile(currentSelectionSource,{target:ts.ScriptTarget.ES2022}));
+  const currentSelectionHarness=createSelectionHarness(currentTargetLibrary,currentTownState,currentDisplayNames);
+  const selectOverlappingTargets=()=>currentSelectionHarness.onSelect(currentBuildingEntrance,['building:shop','connection:east']);
+  currentSelectionHarness.setMovementState(null);
+  selectOverlappingTargets();
+  assert.deepEqual(currentSelectionHarness.readCurrentLabels(),['Shop · (3, 2)','Road · (6, 2)']);
+  currentSelectionHarness.setMovementState({stopping:false});
+  selectOverlappingTargets();
+  currentSelectionHarness.setMovementState(null);
+  assert.deepEqual(currentSelectionHarness.readCurrentLabels(),[]);
+  selectOverlappingTargets();
+  Object.assign(currentDisplayNames,{locale:'ko',shop:'상점',road:'길'});
+  assert.deepEqual(currentSelectionHarness.readCurrentLabels(),['상점 · (3, 2)','길 · (6, 2)']);
+  currentSelectionHarness.onStatus(false);
+  currentSelectionHarness.onStatus(true);
+  assert.deepEqual(currentSelectionHarness.readCurrentLabels(),[]);
+  selectOverlappingTargets();
+  assert.equal(currentSelectionHarness.readCurrentLabels().length,2);
 });

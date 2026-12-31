@@ -1,3 +1,5 @@
+import {readFileSync} from 'node:fs';
+import {parse} from 'yaml';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {build} from 'esbuild';
@@ -9,7 +11,7 @@ const bundle=await build({entryPoints:['src/ui/StoryProloguePanel.tsx'],bundle:t
     ctx.onLoad({filter:/.*/,namespace:'locale'},()=>({contents:'export const useTranslation=()=>({t:key=>key});'}));
     ctx.onLoad({filter:/scenery\.asset-list\.yaml$/},()=>({contents:'export default {}'}));
   }}]});
-const {readStoryOpening,prepareStoryRetry,mustStopRestForStory}=await import('data:text/javascript;base64,'+Buffer.from(bundle.outputFiles[0].text).toString('base64'));
+const {readStoryOpening,prepareStoryRetry,storyRetryAdvice,storyRetryGuide,mustStopRestForStory}=await import('data:text/javascript;base64,'+Buffer.from(bundle.outputFiles[0].text).toString('base64'));
 const sceneId='CS-GARAM-SC0009';
 function player(){
   return {id:'hero',mode:'FIELD',hp:15,fieldRest:{active:true},lastResult:{result:'LOSE',storySceneId:sceneId,battleId:'guard'},
@@ -56,4 +58,51 @@ test('시작 연출은 404만 기본 장면으로 복구하고 서버 오류와 
   assert.equal((await readStoryOpening(new Response(null, {status: 404}))).hash, 'legacy');
   await assert.rejects(readStoryOpening(new Response(null, {status: 503})));
   await assert.rejects(readStoryOpening(Response.json({frames: [{op: 'show', url: '/other', durationMs: 1}]})));
+});
+
+test('새녘 27.04는 성장 포인트 없이 회복 후 준비만 가능하고 휴식 중이면 먼저 종료한다', async () => {
+  const scene = '27.04';
+  const defeated = {
+    ...player(), achievementSeasonId: 'saenyeok', cp: 0, sp: 0, maxHp: 10,
+    lastResult: {result: 'LOSE', storySceneId: scene, battleId: 'guard'},
+    storyPrologue: {
+      sceneId: scene, characterStory: 'saenyeok', status: 'WAIT_INPUT', stage: 'battle',
+      requestId: 'retry', options: [{id: 'battle'}],
+    },
+  };
+  for (const fp of [-1, 0, 1]) {
+    for (const active of [false, true]) {
+      for (const hp of [0, 4, 5]) {
+        const me = {...defeated, hp, fp, healthRecoveryPending: hp < 5, fieldRest: {active}};
+        const commands = [];
+        const client = {
+          state: {generation: 1, me},
+          async command(path) {
+            commands.push(path);
+            this.state = {generation: 1, me: {...me, fieldRest: {active: false}}};
+          },
+        };
+        assert.equal(storyRetryAdvice(me), 'journal.saenyeokRetryAdvice');
+        assert.deepEqual(storyRetryGuide(me), {
+          label: active ? 'journal.storyPrepareRetryAfterRest' : 'journal.storyPrepareRetry',
+          warnFp: hp >= 5 && fp <= 0,
+        });
+        assert.equal(await prepareStoryRetry(client, 'guard'), hp >= 5);
+        assert.deepEqual(commands, hp >= 5 && active ? ['/v1/game/rest/stop'] : []);
+      }
+    }
+  }
+  assert.equal(storyRetryAdvice(player()), 'journal.storyDefeatReady');
+  assert.equal(storyRetryAdvice({...player(), hp: 0}), 'journal.storyDefeatRest');
+});
+
+test('새녘의 한영 패배 안내는 성장 선택과 전투 시작을 구분한다', () => {
+  for (const [locale, optional, start] of [
+    ['ko', '선택 사항', '이야기 창에서 전투 시작'],
+    ['en', 'optional', 'choose to start the battle in the story panel'],
+  ]) {
+    const journal = parse(readFileSync(`src/i18n/locales/${locale}/journal.yaml`, 'utf8'));
+    assert.ok(journal.saenyeokRetryAdvice.includes(optional));
+    assert.ok(journal.saenyeokRetryAdvice.includes(start));
+  }
 });

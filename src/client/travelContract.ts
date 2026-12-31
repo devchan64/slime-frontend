@@ -1,3 +1,5 @@
+import {INITIAL_STORY_SEASON, STORY_MODE} from './worldSeriesContract';
+
 export {GAME_STATE_PATH, PLAYER_FIELD_MODE as FIELD_MODE, PLAYER_VERSION_CONFLICT as VERSION_CONFLICT} from './player-session-contract.mjs';
 export const MOVE_PATH = '/v1/game/moves';
 export const STALE_STATE = 'STALE_STATE';
@@ -21,11 +23,17 @@ export const STOP_FIELD_REST = '/v1/game/rest/stop';
 type WorldEntryLocation = {
   generation: number;
   epoch: number;
-  me: {id: string; openWorldOnly?: boolean};
-  map: {id: string};
+  me: {id: string; openWorldOnly?: boolean; playMode?: string; achievementSeasonId?: string; lastMapId?: string};
+  map: {id: string; safeTown?: boolean};
 };
+
+export function isGaramTown({me, map}: WorldEntryLocation) {
+  return me?.openWorldOnly !== true && me?.playMode === STORY_MODE &&
+    me.achievementSeasonId === INITIAL_STORY_SEASON && map?.safeTown === true && me.lastMapId === map.id;
+}
 
 /** 이전 캐릭터나 맵의 입장 응답이 늦게 도착해도 현재 필드에 안내를 남기지 않는다. */
 export function worldRecoveryKey(state: WorldEntryLocation) {
-  return state.me.openWorldOnly ? JSON.stringify([state.me.id, state.generation, state.epoch, state.map.id]) : null;
+  return state.me.openWorldOnly || isGaramTown(state)
+    ? JSON.stringify([state.me.id, state.generation, state.epoch, state.map.id]) : null;
 }

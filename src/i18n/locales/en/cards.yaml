@@ -1,6 +1,8 @@
 shop: Bookshop skill cards
 storage: Stored skill cards
-policy: Cards you buy or earn through the story go to account storage. Using a card consumes it and teaches its skill.
+policy: "You can buy cards without Literacy. Find them under Skill cards in account storage. Using a card consumes it and teaches its skill."
+literacyStart: "You haven’t learned Literacy yet. Take the free first lesson at the Iseulon bookshop to learn it at level 0."
+literacyGrowth: "For cards that require Literacy, spend SP in Player growth → Skills → Literacy to reach the required level before use."
 refresh: Refresh cards
 refreshFailed: The card action succeeded, but the latest list is unavailable. Refresh the card list.
 pending: Checking skill cards.
@@ -36,13 +38,16 @@ ready: Ready to learn
 missing: "Need {count} more Literacy"
 preview: "{player} · Learn at Lv. {level} · Costs 1 card"
 recipient: Current character
-recovery: "Recover intact materials after a hunt. Recovery can fail at low proficiency."
+recovery: "In the Open World, Dissection proficiency affects material quality. It can also affect drop chances for some targets."
+dissectionFirst: "Reach Literacy level 1, then use the card to learn Dissection at level 0. Check each skill’s SP cost in Player growth → Skills."
+dissectionNext: "Use the card to learn Dissection at level 0. Check the SP cost for level 1 in Player growth → Skills."
+dissectionSp: "Short on SP? Check your daily login reward status in Achievements → Open World."
 storeOnly: "Need {count} more Literacy. Store the card and raise Literacy before use."
 balance: "Balance {coins} P → {balance} P after purchase"
+incomeGuide: "Check prices under Sell materials at the guild. After your first kill of a species in the field, check the FP substitute hunt list for available targets. Each encounter costs at least 1 FP. Older 0 FP quotes cannot be selected. Hunts cost the listed FP even if nothing drops. Save FP for the trip back."
 shortfall: "Balance {coins} P · Short by {count} P"
 firstLesson: First literacy lesson
 lessonKnown: "You know Literacy at level {level}. Spend SP in skill growth to raise it."
 lessonDescription: Learn Literacy at level 0 without citizenship or a card. This costs no coins or FP.
 learnFree: Learn for free
 lessonFailed: Could not confirm the lesson. Check again at the bookshop entrance.
-incomeGuide: "Check prices under Sell materials at the guild. After your first kill of a species in the field, check the FP substitute hunt list for available targets. Each encounter costs at least 1 FP. Older 0 FP quotes cannot be selected. Hunts cost the listed FP even if nothing drops. Save FP for the trip back."

@@ -1,3 +1,5 @@
+import {BATTLE_UNIT_SIDE} from '../client/actorContract';
+import {SAENYEOK_SEASON} from '../client/worldSeriesContract';
 import {ACTIVE_BATTLE_STATUS, BATTLE_ACTION_TYPE, PHYSICAL_ACTIVITY_SKILL} from '../client/gameContract';
 import {PRESERVE_STRIKE, AP_BATTLE_VERSION, attackHint, resolveBattleAttack} from '../client/battleAttacks';
 import {isHealthDepleted} from '../client/health-state.mjs';
@@ -54,4 +56,40 @@ export function availableSkillAction(battle: Battle, actor: string, skill: strin
       || battle.status !== ACTIVE_BATTLE_STATUS || !battle.tactics.canAct || battle.order[battle.index] !== actor
       || (battle.rulesVersion !== AP_BATTLE_VERSION && battle.acted) || !battle.tactics.attacks.length) return null;
   return BATTLE_ACTION_TYPE.attack;
+}
+
+// 두 번째 검격은 다른 작품에서 쓰던 상시 좌표 표기를 유지한다.
+export function attackTargetLabel(currentBattleState: Battle, currentTargetUnit: Battle['units'][number],
+  achievementSeasonId: string | undefined, isSecondStrike = false, targetDisplayName = currentTargetUnit.name) {
+  if (!targetDisplayName) return targetDisplayName;
+  const label = battleRecordName(currentBattleState, currentTargetUnit.id, achievementSeasonId, targetDisplayName);
+  const showCoordinates = achievementSeasonId === SAENYEOK_SEASON
+    ? currentTargetUnit.side === BATTLE_UNIT_SIDE.enemy && !isHealthDepleted(currentTargetUnit) &&
+      currentBattleState.units.some(otherBattleUnit => otherBattleUnit.side === BATTLE_UNIT_SIDE.enemy &&
+        otherBattleUnit.id !== currentTargetUnit.id && otherBattleUnit.name === currentTargetUnit.name &&
+        !isHealthDepleted(otherBattleUnit))
+    : isSecondStrike;
+  if (!showCoordinates) return label;
+  const {column, row} = currentTargetUnit.position;
+  return `${label} (${column}, ${row})`;
+}
+
+// 과거 타격에 현재 좌표를 붙이지 않는다. 사망한 적도 전장 순번표에는 남는다.
+export function battleRecordName(currentBattleState: Battle, recordedUnitId: string, achievementSeasonId?: string, displayName?: string) {
+  const battleUnitRecords = currentBattleState.units;
+  const recordedBattleUnit = battleUnitRecords.find(currentUnitRecord => currentUnitRecord.id === recordedUnitId);
+  // 순번만 전장 자료에서 가져오고 호출부가 넘긴 번역명이나 가림 표시는 유지한다.
+  const name = displayName ?? (recordedBattleUnit?.name || (achievementSeasonId === SAENYEOK_SEASON ? '' : recordedUnitId));
+  if (achievementSeasonId !== SAENYEOK_SEASON || recordedBattleUnit?.side !== BATTLE_UNIT_SIDE.enemy ||
+      !recordedBattleUnit.name || !name) return name;
+  const duplicateEnemyName = battleUnitRecords.some(otherBattleUnit =>
+    otherBattleUnit.side === recordedBattleUnit.side && otherBattleUnit.id !== recordedUnitId &&
+    otherBattleUnit.name === recordedBattleUnit.name);
+  if (!duplicateEnemyName) return name;
+  const battleTurnOrder = currentBattleState.order;
+  const participatingUnitIds = new Set(battleUnitRecords.map(currentUnitRecord => currentUnitRecord.id));
+  if (!battleTurnOrder || battleTurnOrder.length !== battleUnitRecords.length ||
+      participatingUnitIds.size !== battleTurnOrder.length || new Set(battleTurnOrder).size !== battleTurnOrder.length ||
+      !battleTurnOrder.every(currentUnitId => participatingUnitIds.has(currentUnitId))) return name;
+  return name + ' #' + (battleTurnOrder.indexOf(recordedUnitId) + 1);
 }

@@ -1,28 +1,35 @@
 import type { Position, State } from '../client/types';
 import { heightAt } from '../game/terrain/elevation';
 import { useTranslation } from '../i18n';
-import { FieldLocationHelp, type Walking } from './FieldPanel';
+import { FieldLocationHelp, walkedLabel, type Walking } from './FieldPanel';
+import {FIELD_MODE} from '../client/travelContract';
 import { sameCell } from './fieldNavigation';
 import { TerrainLegend } from './TerrainLegend';
 import {PLAYER_GAME_MODE} from '../client/gameContract';
 import {MONSTER_COOLDOWN_STATE} from '../client/fieldTarget';
 
-export function FieldSelectionHelp({ walking, currentFieldState, selectedFieldPosition }: {
+export function FieldSelectionHelp({ walking, currentFieldState, selectedFieldPosition, guidedRoute }: {
+  guidedRoute?: Position[] | null;
   walking?: Walking | null;
   currentFieldState: State; selectedFieldPosition: Position | null;
 }) {
   const { t: translateHelpMessage } = useTranslation();
+  // 현재 응답의 출구와 좌표를 대조한다. 목적지 해제 및 재접속 후에도 이전 칸을 기억하지 않는다.
+  const {me,map}=currentFieldState;
+  const outsideGate = me.openWorldOnly && me.mode===FIELD_MODE && !currentFieldState.battle &&
+    map.connections.some(gate=>gate.roadProtection?.here===false && sameCell(gate,me.position));
   const selectedMonsterPresent = selectedFieldPosition !== null && currentFieldState.monsters.some(
     currentMonsterEntry => currentMonsterEntry.state !== MONSTER_COOLDOWN_STATE && sameCell(currentMonsterEntry.position, selectedFieldPosition),
   );
   return <div class="field-help-context" aria-live="polite">
+      {outsideGate && <p class="is-warning">{translateHelpMessage('app.routeStartOutside')}</p>}
       {!selectedFieldPosition ? <p>{translateHelpMessage('app.fieldPickHint')}</p>
         : selectedMonsterPresent ? <>
           <p class="field-help-coordinates">{translateHelpMessage('field.compactCoordinates', {
             column: selectedFieldPosition.column, row: selectedFieldPosition.row,
             height: heightAt(selectedFieldPosition, currentFieldState.map),
           })}</p>
-        </> : <FieldLocationHelp walking={walking} state={currentFieldState} selected={selectedFieldPosition} />}
+        </> : <FieldLocationHelp walking={walking} guidedRoute={guidedRoute} state={currentFieldState} selected={selectedFieldPosition} />}
     </div>;
 }
 
@@ -31,7 +38,7 @@ export function FieldMapHelp({ currentFieldState, walking }: { currentFieldState
   function positionStatus() {
     if (currentFieldState.me.mode === PLAYER_GAME_MODE.reserved) return translateHelpMessage('app.reserved');
     if (walking?.stopping) return translateHelpMessage('field.stopRequested');
-    if (walking) return translateHelpMessage('field.walked', { completed: walking.completed, total: walking.total });
+    if (walking) return walkedLabel(walking);
     if (currentFieldState.me.fieldRest?.active) return translateHelpMessage('field.resting');
     return translateHelpMessage('app.exploring');
   }

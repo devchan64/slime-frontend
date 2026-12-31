@@ -1,9 +1,11 @@
 import {battleMutation} from '../client/monsterText';
+import {partySurrenderStatus} from '../client/encounter-contract.mjs';
 import {battleSwingNotice} from "../client/battleSwingNotice";
 import {battleSporeNotices} from "../client/battleSporeNotice";
 import {type BattleOverlayMode, ACTIVE_BATTLE_STATUS, PREPARING_BATTLE_STATUS, PHYSICAL_ACTIVITY_SKILL, BATTLE_ACTION_TYPE, ATTACK_SKILL_ID} from '../client/gameContract';
 import {reachableBattlePath} from '../client/battleMovement';
-import {PRESERVE_STRIKE, AP_BATTLE_VERSION, NO_TARGET_HINT, SKILL_REQUIREMENTS, attackHint, battleAttackOptions, LONGSWORD_SKILL_IDS, selectBattleAttack, skillBlockerMessage} from '../client/battleAttacks';
+import {SAENYEOK_SEASON} from '../client/worldSeriesContract';
+import {PRESERVE_STRIKE, AP_BATTLE_VERSION, NO_TARGET_HINT, SKILL_REQUIREMENTS, basicAttackLimit, attackHint, battleAttackOptions, LONGSWORD_SKILL_IDS, selectBattleAttack, skillBlockerMessage} from '../client/battleAttacks';
 import {SkillDefenseNotice} from './SkillActionProgression';
 import {GameOptionSwitch} from './GameOptionSwitch';
 import { turnPlaque, PLAQUE_HEIGHT } from "@slime/engine/battle/turnPlaque";
@@ -21,7 +23,7 @@ import { BattleActionPoints } from "./BattleActionPoints";
 import { healthDisplay } from "../game/terrain/healthDisplay";
 import { TerrainLegend } from "./TerrainLegend";
 import { useEffect, useRef, useState } from "preact/hooks";
-import { resolveConfirmedAction, findLivingBattleUnitAt, defaultBattleMode, singleAttackTarget, availableSkillAction, type BattleMode } from "./battleSelection";
+import { battleRecordName, attackTargetLabel, resolveConfirmedAction, findLivingBattleUnitAt, defaultBattleMode, singleAttackTarget, availableSkillAction, type BattleMode } from "./battleSelection";
 import type { Battle, Position, Unit } from "../client/types";
 import {BATTLE_UNIT_SIDE} from '../client/actorContract';
 import {isWaterTerrainKind} from '../game/terrain/terrainContract';
@@ -145,6 +147,25 @@ export function BattleTurnOrder({ battle, selected, disabled, select }: {
   </nav>;
 }
 
+// 한 칸은 기본 비용을 낸 뒤 추가 비용으로 음수가 되어도 도착한다. 여러 칸은 합계만으로 중도 정지를 배제할 수 없다.
+// 추가 비용이 확정된 지형에서는 기본 비용보다 최솟값이 크다.
+function guaranteedArrivalAp(actor: Unit, move: Battle['tactics']['moves'][number], carryRemainingPoints: boolean) {
+  const ap = actor.ap;
+  const {apCost: baseApCost, minimumApCost, maximumApCost, expectedApCost, apAfter} = move;
+  if (move.maxReachableSteps !== undefined || ap === undefined || baseApCost === undefined ||
+      minimumApCost === undefined || maximumApCost === undefined || expectedApCost === undefined ||
+      ![ap, baseApCost, minimumApCost, maximumApCost].every(Number.isSafeInteger) || !Number.isFinite(expectedApCost) ||
+      baseApCost <= 0 || baseApCost > minimumApCost || minimumApCost > expectedApCost || expectedApCost > maximumApCost || baseApCost > ap) return;
+  const lastPathPosition = move.path.at(-1);
+  if (!lastPathPosition || !same(lastPathPosition, move.position) || move.cost !== move.path.length) return;
+  const mayOverspendAp = maximumApCost > ap;
+  if (mayOverspendAp && (!carryRemainingPoints || move.path.length !== 1 ||
+      Math.abs(actor.position.column - lastPathPosition.column) + Math.abs(actor.position.row - lastPathPosition.row) !== 1)) return;
+  if (apAfter !== undefined && (minimumApCost !== maximumApCost || apAfter !== ap - minimumApCost)) return;
+  return { minimumRemainingAp: ap - maximumApCost, maximumRemainingAp: ap - minimumApCost };
+
+}
+
 export function BattlePanel({ brokenLongsword, me, battle, actor, selected, disabled, select, execute, onMode, monsterLoreLevel = 0 }: {
   brokenLongsword?: boolean;
   me: State["me"]; battle: Battle; monsterLoreLevel?: number; actor: string; selected: Position | null; disabled: boolean;
@@ -219,6 +240,7 @@ export function BattlePanel({ brokenLongsword, me, battle, actor, selected, disa
     <h3>{t('battle.preparing')}</h3><p>{t('battle.preparingHelp')}</p>
   </section>;
   const player = battle.units.find(u => u.id === actor && u.side === BATTLE_UNIT_SIDE.ally);
+  const partySurrenderVote = partySurrenderStatus(battle, actor);
   const wards = battle.units.filter(unit => unit.ward && !isHealthDepleted(unit));
   // 방어 대상이 하나로 특정될 때만 행동 순서와 같은 유닛 이름을 안내한다.
   const wardTargets = wards.length === 1 && !wards[0].swarm
@@ -228,9 +250,13 @@ export function BattlePanel({ brokenLongsword, me, battle, actor, selected, disa
   const current = battle.units.find(u => u.id === battle.order[battle.index]);
   const currentActionCosts = battleActionCosts(battle.tactics, current?.ap);
   const carryRemainingPoints = battle.apRecoveryPolicyVersion === 2;
+  const manualSaenyeok = me.achievementSeasonId === SAENYEOK_SEASON && apBattle &&
+    !currentAutomaticEnabled && current?.id === actor && battle.tactics.canAct;
   const currentRulesMessage = current?.basicAttackAvailable === false
     ? t(carryRemainingPoints ? 'battle.movementRulesFloor' : 'battle.movementRules')
-    : t(carryRemainingPoints ? 'battle.apRulesFloor' : 'battle.apRules', {cost: currentActionCosts.basicAttackApCost});
+    : manualSaenyeok && carryRemainingPoints && battle.tactics.basicAttackApCost !== undefined
+      ? t('battle.saenyeokCarry', {cost: currentActionCosts.basicAttackApCost})
+      : t(carryRemainingPoints ? 'battle.apRulesFloor' : 'battle.apRules', {cost: currentActionCosts.basicAttackApCost});
   const guardCostValues = {cost: currentActionCosts.guardApCost};
   const currentGuardIdentifier = battle.tactics.guardActionId;
   const guardSkillLabel = currentGuardIdentifier === ATTACK_SKILL_ID.longswordGuard
@@ -245,7 +271,7 @@ export function BattlePanel({ brokenLongsword, me, battle, actor, selected, disa
   const own = !currentAutomaticEnabled && battle.tactics.canAct && current?.id === actor;
   const parry = battle.tactics.skillActions?.find(entry => entry.actionId === ATTACK_SKILL_ID.longswordParry);
   const parryHint = t('battle.parryHint') + (parry?.restTurns ? ' ' + t('battle.parryRest') : '');
-  const attackHintKey = attackHint(battle, currentAttackTargets.length > 0, brokenLongsword);
+  const attackHintKey = attackHint(battle, currentAttackTargets.length > 0, brokenLongsword, me.achievementSeasonId === SAENYEOK_SEASON);
   const apExhausted = own && battle.status === ACTIVE_BATTLE_STATUS && !!current && (actionPoints(current)?.value ?? 1) <= 0;
   const swordActionsOnly = !!me.battleSkillLoadout?.length &&
     me.battleSkillLoadout.every(id => LONGSWORD_SKILL_IDS.includes(id));
@@ -259,7 +285,10 @@ export function BattlePanel({ brokenLongsword, me, battle, actor, selected, disa
   const showSwordRequirements = manualSwordTurn && swordUnavailable;
   const showSwordHint = explainSword && attackHintKey === null;
   const suggestApproach = explainSword && canMove && attackHintKey === NO_TARGET_HINT;
+  const explainBasic = manualSaenyeok && current && !brokenLongsword && activeAttackOption.actionId === null;
+  const currentLimit = explainBasic && attackHintKey && basicAttackLimit(battle, current);
   const attackMessage = currentAutomaticEnabled ? t('battle.automaticActiveHelp')
+    : currentLimit ? t(currentLimit, {cost: currentActionCosts.basicAttackApCost})
     : suggestApproach ? t('battle.swordApproach') : attackHintKey && t(attackHintKey);
   const move = battle.tactics.moves.find(m => same(m.position, selected));
   const currentSelectedBlocked = selected !== null && battle.blocked.some(currentBlockedPosition => same(currentBlockedPosition, selected));
@@ -276,6 +305,15 @@ export function BattlePanel({ brokenLongsword, me, battle, actor, selected, disa
     if (move.expectedApCost !== undefined) {
       const preview = t('battle.terrainApPreview', {base:move.apCost!, expected:move.expectedApCost, max:move.maximumApCost!});
       const coversMaximum = current?.ap !== undefined && move.maximumApCost !== undefined && current.ap >= move.maximumApCost;
+      const arrival = apBattle && canActNow && currentOwnedUnit && battle.status === ACTIVE_BATTLE_STATUS
+        ? guaranteedArrivalAp(currentOwnedUnit, move, carryRemainingPoints) : undefined;
+      if (arrival) {
+        const { minimumRemainingAp, maximumRemainingAp } = arrival;
+        const balance = minimumRemainingAp === maximumRemainingAp
+          ? t('battle.arrivalAp', { remaining: minimumRemainingAp })
+          : t('battle.arrivalApRange', { minimum: minimumRemainingAp, maximum: maximumRemainingAp });
+        return ' · ' + preview + ' · ' + balance + (minimumRemainingAp < 0 ? ' · ' + t('battle.arrivalDebt') : '');
+      }
       return ' · ' + preview + (coversMaximum ? '' : ' · ' + t('battle.terrainApStopWarning'));
     }
     if (move.apCost === undefined || move.apAfter === undefined) return '';
@@ -284,6 +322,8 @@ export function BattlePanel({ brokenLongsword, me, battle, actor, selected, disa
   const currentMoveCostLabel = formatMoveCostLabel();
   const moveDestination = move ? t(movementStopsEarly ? 'battle.requestedCell' : 'battle.destinationCell',
     {column:move.position.column,row:move.position.row}) : '';
+  const attackTargetName = (currentTargetUnit: Battle['units'][number], isSecondStrike = false) =>
+    attackTargetLabel(battle, currentTargetUnit, me.achievementSeasonId, isSecondStrike);
   const target = findLivingBattleUnitAt(battle, selected);
   const attack = currentAttackTargets.find(a => a.targetId === target?.id);
   const [secondSwordTarget, setSecondSwordTarget] = useState<string | null>(null);
@@ -303,7 +343,7 @@ export function BattlePanel({ brokenLongsword, me, battle, actor, selected, disa
   const attackButtonLabel = activeAttackOption.name ?? t('battle.attack');
   function attackInstructions() {
     if (attack && target && valid) {
-      return t('battle.selectedAttackHint', {target: target.name, action: attackButtonLabel});
+      return t('battle.selectedAttackHint', {target: attackTargetName(target), action: attackButtonLabel});
     }
     return t(showAttackOptions ? 'battle.attackActionHint' : 'battle.attackHint');
   }
@@ -328,6 +368,7 @@ export function BattlePanel({ brokenLongsword, me, battle, actor, selected, disa
     else if (event.action === BATTLE_ACTION_TYPE.skill && event.actionId) label = longswordActionNames.get(event.actionId) ?? label;
     return movement ? `${label} · ${movement}` : label;
   }
+  const recordedUnitName = (recordedUnitId: string) => battleRecordName(battle, recordedUnitId, me.achievementSeasonId);
   const name = (id: string) => battle.units.find(u => u.id === id)?.name || id;
   // 전투기록이 화면 아래에 있어도 이번 턴에 누가 누구를 도왔는지 알 수 있게 한다.
   const latestEscortAction = [...battle.log].reverse().find(currentLogEntry =>
@@ -336,10 +377,11 @@ export function BattlePanel({ brokenLongsword, me, battle, actor, selected, disa
     const id = interceptorId(preview);
     return id ? ' · ' + t('battle.interceptedBy', {name:name(id)}) : '';
   }
+  const arrivalLimit = explainBasic && move && basicAttackLimit(battle, current, move);
   const moveTargetSummary = movementStopsEarly ? t('battle.moveStopsEarly', {count: currentReachablePath.length}) : [
     move?.attacks.length && t('battle.arrivalTargetNames', {names: move.attacks.map(a => name(a.targetId)).join(', ')}),
     move?.conditionalAttacks?.length && t('battle.conditionalTargetNames', {names: move.conditionalAttacks.map(currentAttackOption => name(currentAttackOption.targetId) + intercepted(currentAttackOption)).join(', ')}),
-  ].filter(Boolean).join(' · ') || t('battle.noArrivalTargets');
+  ].filter(Boolean).join(' · ') || (arrivalLimit ? t('battle.saenyeokArrival', {reason:t(arrivalLimit, {cost:currentActionCosts.basicAttackApCost})}) : t('battle.noArrivalTargets'));
   return <>
     <BorrowedExclusionNotice currentExcludedEntries={battle.excludedBorrowedParticipants ?? []}/>
   <section class="card battle-panel battle-control-card" aria-label={t('battle.controls')}>
@@ -363,6 +405,10 @@ export function BattlePanel({ brokenLongsword, me, battle, actor, selected, disa
     </div>
 <div class="battle-command-area">
     <BattleActionPoints battle={battle} selected={selected} />
+    {partySurrenderVote && partySurrenderVote.count > 0 && <p class="battle-action-hint" role="status">
+      {t(partySurrenderVote.agreed ? 'battle.fleeVoteRecorded' : 'battle.fleeVotePending',
+        {count:partySurrenderVote.count, total:partySurrenderVote.total})}
+    </p>}
     {latestEscortAction?.escortEffect && latestEscortAction.targetId && <p class="battle-action-hint" role="status">
       {name(latestEscortAction.unitId)} · {t(escortActionLabels[latestEscortAction.escortEffect])} → {name(latestEscortAction.targetId)}
       {' · '}{t(escortMessages[latestEscortAction.escortEffect])}
@@ -409,7 +455,7 @@ export function BattlePanel({ brokenLongsword, me, battle, actor, selected, disa
     <div class="battle-end-column"><button class={`${mode === BATTLE_ACTION_TYPE.endTurn ? "" : "secondary"}${apExhausted ? " battle-end-suggested" : ""}`}
       aria-pressed={mode === BATTLE_ACTION_TYPE.endTurn} disabled={disabled || !own} aria-haspopup="dialog" onClick={() => setPendingMode(BATTLE_ACTION_TYPE.endTurn)}>{t('battle.endTurn')}</button></div>
     <div class="battle-submit-row">
-      <button class="secondary battle-surrender" disabled={disabled} aria-haspopup="dialog"
+      <button class="secondary battle-surrender" disabled={disabled || partySurrenderVote?.agreed} aria-haspopup="dialog"
         onClick={() => { setPendingMode(null); setSurrenderDialogOpen(true); }}>{t('battle.surrender')}</button>
     </div>
     </div>
@@ -487,7 +533,7 @@ export function BattlePanel({ brokenLongsword, me, battle, actor, selected, disa
         <span>{t('battle.doubleHint')}</span>
         {secondTargetUnits.map(currentSecondUnit => <button class="secondary compact" disabled={disabled}
           aria-pressed={secondAttackTarget?.id === currentSecondUnit.id} onClick={() => setSecondSwordTarget(currentSecondUnit.id)}>
-          {currentSecondUnit.name} ({currentSecondUnit.position.column}, {currentSecondUnit.position.row})</button>)}
+          {attackTargetName(currentSecondUnit, true)}</button>)}
       </div>}
       <div class="battle-target-heading"><h4>{t('battle.targetCount',{count:currentAttackTargets.length})}</h4>
         {attack && target && <div class="battle-target-actions">
@@ -503,7 +549,7 @@ export function BattlePanel({ brokenLongsword, me, battle, actor, selected, disa
           return <button key={unit.id} class="secondary compact" aria-pressed={target?.id === unit.id}
             disabled={disabled || !own || (!apBattle && battle.acted)}
             onClick={() => selectAttackTarget(unit.position)}>
-              <span class="battle-target-name"><strong>{unit.name}</strong>{unit.worldMutation && <small>{battleMutation(unit,t)}</small>}{target?.id === unit.id && <small>{t('battle.selected')}</small>}</span>
+              <span class="battle-target-name"><strong>{attackTargetName(unit)}</strong>{unit.worldMutation && <small>{battleMutation(unit,t)}</small>}{target?.id === unit.id && <small>{t('battle.selected')}</small>}</span>
               <span class="battle-target-info">{healthLabel(unit)}{intercepted(candidate)} · {t('battle.expectedDamage',{damage:formatDamageRange(candidate)})}{candidate.apCost !== undefined && current?.ap !== undefined && <> · {t('battle.apPreview',{cost:candidate.apCost,remaining:current.ap-candidate.apCost})}</>}</span>
             </button>;
         })}
@@ -549,7 +595,7 @@ export function BattlePanel({ brokenLongsword, me, battle, actor, selected, disa
     <section class="battle-roster-details"><h4>{t('battle.unitCount',{count:visibleRosterUnits.length})}</h4>
     <div class="units" aria-label={t('battle.units')}>
       {visibleRosterUnits.map(u => <button class="secondary unit-row" disabled={isHealthDepleted(u)} onClick={() => { setPendingMode(null); select(u.position); }}>
-        <span>{u.side === BATTLE_UNIT_SIDE.ally ? t('battle.ally') : t('battle.enemy')} · {u.name}</span>
+        <span>{u.side === BATTLE_UNIT_SIDE.ally ? t('battle.ally') : t('battle.enemy')} · {attackTargetLabel(battle, u, me.achievementSeasonId)}</span>
         {u.protectingId && <span>{t('battle.protecting',{name:name(u.protectingId)})}</span>}
         {u.protectedById && <span>{t('battle.protectedBy',{name:name(u.protectedById)})}</span>}
         <span>{healthLabel(u)}{u.worldMutation && ` · ${battleMutation(u,t)}`}{u.stance && ` · ${t(STANCE_LABELS[u.stance])}`}{u.guard ? ` · ${t('battle.guard')}` : ""}</span>
@@ -559,13 +605,13 @@ export function BattlePanel({ brokenLongsword, me, battle, actor, selected, disa
     <section class="battle-records"><h4>{t('battle.logCount',{count:battle.log.length})}</h4>
       <div role="status" aria-atomic="true">{fallenAllyNames.length > 0 && <strong class="battle-exit-summary">{t('battle.allyExitSummary',{names:fallenAllyNames.join(', ')})}</strong>}</div>
       <ol class="battle-log">
-      {battle.log.map((event, index) => <li key={`${event.turnId}-${index}`}><span class="battle-log-turn">{t('battle.turnNumber',{turn:event.turnId})} · </span>{name(event.unitId)} · {logAction(event)}
-        {event.apCost !== undefined && event.apAfter !== undefined ? ` · ${t('battle.apPreview',{cost:event.apCost,remaining:event.apAfter})}` : ''}{event.movementStopped ? ` · ${t('battle.terrainMovementStopped')}` : ''}{event.autoGuard ? ` · ${t('battle.autoGuard')}` : ""}{event.intendedTargetId && ' · ' + t('battle.interceptedFor',{name:name(event.intendedTargetId)})}
+      {battle.log.map((event, index) => <li key={`${event.turnId}-${index}`}><span class="battle-log-turn">{t('battle.turnNumber',{turn:event.turnId})} · </span>{recordedUnitName(event.unitId)} · {logAction(event)}
+        {event.apCost !== undefined && event.apAfter !== undefined ? ` · ${t('battle.apPreview',{cost:event.apCost,remaining:event.apAfter})}` : ''}{event.movementStopped ? ` · ${t('battle.terrainMovementStopped')}` : ''}{event.autoGuard ? ` · ${t('battle.autoGuard')}` : ""}{event.intendedTargetId && ' · ' + t('battle.interceptedFor',{name:recordedUnitName(event.intendedTargetId)})}
         {event.targetId && (event.escortEffect
-          ? ' → ' + name(event.targetId) + ' · ' + t(escortMessages[event.escortEffect])
-          : event.damage == null ? ' → ' + name(event.targetId)
-          : t('battle.logDamage',{name:name(event.targetId),damage:String(event.damage)}))}
-        {event.protectionEnded?.map(end => <span> · {name(end.actorId)} → {name(end.targetId)} · {t('battle.release' + end.reason[0].toUpperCase() + end.reason.slice(1))}</span>)}</li>)}
+          ? ' → ' + recordedUnitName(event.targetId) + ' · ' + t(escortMessages[event.escortEffect])
+          : event.damage == null ? ' → ' + recordedUnitName(event.targetId)
+          : t('battle.logDamage',{name:recordedUnitName(event.targetId),damage:String(event.damage)}))}
+        {event.protectionEnded?.map(end => <span> · {recordedUnitName(end.actorId)} → {recordedUnitName(end.targetId)} · {t('battle.release' + end.reason[0].toUpperCase() + end.reason.slice(1))}</span>)}</li>)}
     </ol>{battle.log.length === 0 && <p>{t('battle.emptyLog')}</p>}</section>
 
     </div>
@@ -577,8 +623,9 @@ export function BattlePanel({ brokenLongsword, me, battle, actor, selected, disa
       execute(BATTLE_ACTION_TYPE.skill, undefined, ATTACK_SKILL_ID.longswordPoint, undefined, reservedSwordCell);
       setReservedSwordCell(null);
     }} />}
-  {surrenderDialogOpen && <BattleConfirmation
-    title={t('battle.confirmSurrender')} summary={t('battle.surrenderConfirmation')}
+  {surrenderDialogOpen && !partySurrenderVote?.agreed && <BattleConfirmation
+    title={t('battle.confirmSurrender')} summary={partySurrenderVote
+      ? t('battle.fleeUnanimous') + ' ' + t('battle.surrenderConfirmation') : t('battle.surrenderConfirmation')}
     disabled={disabled} close={() => setSurrenderDialogOpen(false)}
     confirm={() => { setSurrenderDialogOpen(false); execute(BATTLE_ACTION_TYPE.surrender); }} />}
   {actionConfirmationVisible && mode && <BattleConfirmation
@@ -589,8 +636,8 @@ export function BattlePanel({ brokenLongsword, me, battle, actor, selected, disa
     summary={mode === BATTLE_ACTION_TYPE.move && move ? moveDestination + currentMoveCostLabel
       : mode === BATTLE_ACTION_TYPE.attack && target && attack ?
         (activeAttackOption.actionId === ATTACK_SKILL_ID.longswordParry ? parryHint + ' ' : '')
-        + target.name + intercepted(attack) + ' · ' + t('battle.expectedDamage',{damage:formatDamageRange(attack)})
-        + (secondAttackPreview && secondAttackTarget ? ' / ' + secondAttackTarget.name + intercepted(secondAttackPreview)
+        + attackTargetName(target) + intercepted(attack) + ' · ' + t('battle.expectedDamage',{damage:formatDamageRange(attack)})
+        + (secondAttackPreview && secondAttackTarget ? ' / ' + attackTargetName(secondAttackTarget) + intercepted(secondAttackPreview)
           + ' · ' + t('battle.expectedDamage',{damage:formatDamageRange(secondAttackPreview)}) : '')
         + (attack.apCost !== undefined && current?.ap !== undefined ? ' · ' + t('battle.apPreview',{cost:attack.apCost,remaining:current.ap-attack.apCost}) : '')
       : apBattle ? endTurnSummary : battle.acted ? t('battle.endNoGuard') : t('battle.endWithGuard')}
@@ -607,7 +654,11 @@ export function BattlePanel({ brokenLongsword, me, battle, actor, selected, disa
       if (currentGuardIdentifier) execute(BATTLE_ACTION_TYPE.skill, undefined, currentGuardIdentifier);
       else execute(BATTLE_ACTION_TYPE.guard);
     } : undefined}
-    disabled={disabled || !valid} close={() => setPendingMode(null)}
+    disabled={disabled || !valid} close={() => {
+      setPendingMode(null);
+      // 공격 취소 시 현재 표시와 대상은 유지하고 지도 반복 선택 이력만 새로 시작한다.
+      if (pendingMode === BATTLE_ACTION_TYPE.attack) onMode?.(overlayMode, overlayAction);
+    }}
     confirm={() => {
       if (disabled || !confirmedBattleAction) return;
       setPendingMode(null);

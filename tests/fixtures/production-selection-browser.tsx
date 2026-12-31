@@ -61,8 +61,12 @@ function findProductionButton(currentLocaleKey:string){const currentButton=[...d
  assertProductionCondition(document.querySelectorAll('fieldset').length===2,'소모품 슬롯별 입력 표시');
  const currentOrderQuantity=document.querySelector<HTMLInputElement>('input[max="1000"]')!;
  currentOrderQuantity.value='2';currentOrderQuantity.dispatchEvent(new Event('input',{bubbles:true}));await settleProductionRender();
- assertProductionCondition(findProductionButton('workshop.quote').disabled,'주문 수량 변경 후 슬롯 부족 차단');
  currentMaterialInputs=[...document.querySelectorAll<HTMLInputElement>('fieldset input')];
+ assertProductionCondition(currentMaterialInputs[0].value==='4' && currentMaterialInputs[1].value==='2'
+  && !findProductionButton('workshop.quote').disabled,'단일 등급 재료는 주문 수량에 맞춰 자동 조정');
+ currentMaterialInputs[0].value='3';
+ currentMaterialInputs[0].dispatchEvent(new Event('input',{bubbles:true}));await settleProductionRender();
+ assertProductionCondition(findProductionButton('workshop.quote').disabled,'재료 수량을 줄이면 슬롯 부족 차단');
  for(const [currentInputIndex,currentInputQuantity] of [[0,5],[1,1]]){currentMaterialInputs[currentInputIndex].value=String(currentInputQuantity);currentMaterialInputs[currentInputIndex].dispatchEvent(new Event('input',{bubbles:true}));await settleProductionRender();}
  assertProductionCondition(findProductionButton('workshop.quote').disabled,'총합이 같아도 슬롯별 초과·부족 차단');
  for(const [currentInputIndex,currentInputQuantity] of [[0,4],[1,2]]){currentMaterialInputs[currentInputIndex].value=String(currentInputQuantity);currentMaterialInputs[currentInputIndex].dispatchEvent(new Event('input',{bubbles:true}));await settleProductionRender();}

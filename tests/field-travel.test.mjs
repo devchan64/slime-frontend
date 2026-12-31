@@ -2,9 +2,9 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 const {outputFiles} = await build({stdin:{contents:
-  "export {worldRecoveryKey} from './src/client/travelContract'; export * from './src/ui/fieldTravel'; export {isFieldStepFpError} from './src/ui/fieldStep'; export * from './src/client/response';",
+  "export {fieldRoute} from './src/ui/fieldNavigation'; export {worldRecoveryKey} from './src/client/travelContract'; export * from './src/ui/fieldTravel'; export {isFieldStepFpError} from './src/ui/fieldStep'; export * from './src/client/response';",
   resolveDir:process.cwd()},bundle:true,write:false,format:'esm',platform:'node'});
-const {worldRecoveryKey,isFieldStepFpError,fieldTravel,followFieldRoute,destinationAfterEncounter,ApiError} = await import('data:text/javascript;base64,'+Buffer.from(outputFiles[0].text).toString('base64'));
+const {fieldRoute,worldRecoveryKey,isFieldStepFpError,fieldTravel,followFieldRoute,destinationAfterEncounter,ApiError} = await import('data:text/javascript;base64,'+Buffer.from(outputFiles[0].text).toString('base64'));
 const tile = column => ({column,row:1});
 function setup() {
   const connection = {revision:0,online:true,ready:true};
@@ -301,4 +301,30 @@ test('같은 월드 목적지로 재접속해도 확정 위치와 FP만 복구�
   client.command=command;
   const next=fieldTravel(client.state,client,connection,()=>false,1);
   assert.equal((await next.move(tile(2))).me.fp,0);
+});
+
+test('오픈월드에서 FP 소진 후 회복하면 확정 위치 다음 칸부터 요청한다',async()=>{
+  const {client,connection,events}=setup();
+  Object.assign(client.state.map,{columns:4,rows:2,blocked:[],connections:[]});
+  const destination={mapId:'starwell',revision:1};
+  Object.assign(client.state.me,{openWorldOnly:true,worldDestination:{...destination},fp:1});
+  const progress=[];
+  function depart(){
+    const {me,map}=client.state;
+    const travel=fieldTravel(client.state,client,connection,()=>false,me.worldDestination.revision);
+    return followFieldRoute(fieldRoute(me.position,tile(2),map),travel,{
+      reportCompletedSteps:count=>progress.push(count),pauseBetweenSteps(){},
+    });
+  }
+  await assert.rejects(depart(),isFieldStepFpError);
+  assert.deepEqual(client.state.me.position,tile(1));
+  assert.deepEqual(client.state.me.worldDestination,destination);
+  assert.equal(client.state.me.fp,0);
+  assert.deepEqual(progress,[1]);
+  await assert.rejects(depart(),isFieldStepFpError);
+  assert.deepEqual(events,[1]);
+  client.state.me.fp=1;
+  assert.equal((await depart()).reachedRouteEnd,true);
+  assert.deepEqual(events,[1,2]);
+  assert.equal(client.state.me.fp,0);
 });

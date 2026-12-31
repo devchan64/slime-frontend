@@ -27,3 +27,30 @@ test('동일 건물은 상태 갱신에서 재사용하고 지형 변경·전투
   assert.equal(currentTestScene.disposedCount,2);assert.equal(currentTestScene.children.list.length,0);
  } finally {if(originalWindowDescriptor)Object.defineProperty(globalThis,'window',originalWindowDescriptor);else delete globalThis.window;}
 });
+
+test('도시 출구 표식은 FP와 시간 갱신에서 유지하고 위치와 출구 구성이 바뀌면 폐기한다',()=>{
+ const originalWindowDescriptor=Object.getOwnPropertyDescriptor(globalThis,'window');
+ Object.defineProperty(globalThis,'window',{configurable:true,value:{matchMedia:()=>({matches:false})}});
+ try {
+  const currentTestScene=new MainScene(()=>{},()=>{},()=>{});
+  const currentExitMarker={active:true};
+  const currentCityState={location:{id:1},map:{safeTown:true,connections:[{id:1,column:3,row:4}]},me:{id:2,position:{column:2,row:4},fp:3}};
+  currentTestScene.prepareCityExits(currentCityState);
+  currentTestScene.cityExitMarkers.set(1,currentExitMarker);
+  const initialExitRevision=currentTestScene.cityExitRevision;
+  currentTestScene.prepareCityExits({...structuredClone(currentCityState),serverTime:20,me:{...currentCityState.me,fp:4}});
+  assert.equal(currentTestScene.cityExitMarkers.get(1),currentExitMarker);
+  assert.equal(currentTestScene.cityExitRevision,initialExitRevision);
+  for(const changeCityState of [
+   ()=>currentCityState.me.position.row++,
+   ()=>currentCityState.map.connections[0].column++,
+   ()=>currentCityState.epoch=2,
+   ()=>currentCityState.battle={}
+  ]){
+   currentTestScene.cityExitMarkers.set(1,currentExitMarker);
+   changeCityState();
+   currentTestScene.prepareCityExits(currentCityState);
+   assert.equal(currentTestScene.cityExitMarkers.size,0);
+  }
+ } finally {if(originalWindowDescriptor)Object.defineProperty(globalThis,'window',originalWindowDescriptor);else delete globalThis.window;}
+});

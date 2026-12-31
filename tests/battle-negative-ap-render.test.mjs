@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { parse } from 'yaml';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { build } from 'esbuild';
@@ -8,8 +10,8 @@ const bundledPanelOutput = await build({entryPoints:['src/ui/BattlePanel.tsx'],b
  bundleBuildContext.onLoad({filter:/.*/,namespace:'plaque-test'},()=>({contents:'export const PLAQUE_HEIGHT=20, turnPlaque=()=>({url:"",width:20});'}));
  bundleBuildContext.onResolve({filter:/^preact\/hooks$|^\.\.\/i18n$/},importPathRecord=>({path:importPathRecord.path,namespace:'render-test'}));
  bundleBuildContext.onLoad({filter:/.*/,namespace:'render-test'},importPathRecord=>({contents:importPathRecord.path==='preact/hooks'?
-  'export const useState=(value)=>[typeof value==="function"?value():value,()=>{}];export const useRef=(value)=>({current:value});export const useEffect=()=>{};':
-  'export const useTranslation=()=>({locale:"ko",t:(key,values)=>key==="battle.wardTargets"?[values.ward,values.leader].join("/"):key==="battle.selectedAttackHint"?[values.target,values.action].join("/"):key==="battle.unitStats"?[values.speed,values.move].join("/"):key==="battle.limitedMoveRoute"||key==="battle.logMove"?key+":"+values.path:key==="battle.moveStopsEarly"||key==="battle.nextTurnAp"||key==="battle.apRecovery"?key+":"+values.count:key==="battle.terrainApPreview"?key+":"+[values.base,values.expected,values.max].join(","):key});',loader:'js'}));
+  'export const useState=(value)=>globalThis.battleMoveRenderFixture?.useState(value) ?? [typeof value==="function"?value():value,()=>{}];export const useRef=(value)=>({current:value});export const useEffect=()=>{};':
+  'export const useTranslation=()=>globalThis.battleMoveRenderFixture?.translation ?? ({locale:"ko",t:(key,values)=>key==="battle.wardTargets"?[values.ward,values.leader].join("/"):key==="battle.selectedAttackHint"?[values.target,values.action].join("/"):key==="battle.unitStats"?[values.speed,values.move].join("/"):key==="battle.limitedMoveRoute"||key==="battle.logMove"?key+":"+values.path:key==="battle.moveStopsEarly"||key==="battle.nextTurnAp"||key==="battle.apRecovery"?key+":"+values.count:key==="battle.terrainApPreview"?key+":"+[values.base,values.expected,values.max].join(","):key});',loader:'js'}));
 }}]});
 const { BattlePanel, BattleTurnOrder, BattleConfirmation } = await import(`data:text/javascript;base64,${Buffer.from(bundledPanelOutput.outputFiles[0].text).toString('base64')}`);
 function collectRenderedNodes(currentRenderNode) {
@@ -322,8 +324,8 @@ test('전투 FP는 서버 잔액과 진행자 부담을 표시하고 음수에�
   index:0, order:['me'], log:[], field:{columns:3, rows:3, cells:[], blocked:[]},
   tactics:{canAct:true, moves:[], attacks:[]},
   units:[{id:'me', name:'모험가', side:'ally', hp:10, maxHp:10, ap:2, maxAp:3, position:{column:1,row:1}}]};
- const render = (fp, participants) => collectRenderedNodes(BattlePanel({
-  me:{fp, skills:{}, battleSkillLoadout:[]}, battle:{...battle, participants}, actor:'me', selected:null,
+ const render = (fp, participants, votes) => collectRenderedNodes(BattlePanel({
+  me:{fp, skills:{}, battleSkillLoadout:[]}, battle:{...battle, participants, votes}, actor:'me', selected:null,
   disabled:false, select:()=>{}, execute:()=>{},
  }));
  const leader = render(-7, ['me']);
@@ -331,6 +333,14 @@ test('전투 FP는 서버 잔액과 진행자 부담을 표시하고 음수에�
  assert.ok(leader.some(node => node?.type === 'button' && node.props.children === 'battle.endTurn' && !node.props.disabled));
  const member = render(42, ['leader', 'me']);
  assert.ok(member.includes(42) && member.includes('battle.fpMember') && !member.includes('battle.fpDebt'));
+ const otherMemberAgreed = render(42, ['leader','me'], ['leader']);
+ const ownVoteRecorded = render(42, ['leader','me'], ['me']);
+ const surrenderButtonDisabled = renderedBattleNodes => renderedBattleNodes.find(
+   currentBattleNode => currentBattleNode?.type === 'button' && currentBattleNode.props.children === 'battle.surrender'
+ ).props.disabled;
+ assert.ok(otherMemberAgreed.includes('battle.fleeVotePending') && !surrenderButtonDisabled(otherMemberAgreed));
+ assert.ok(ownVoteRecorded.includes('battle.fleeVoteRecorded') && surrenderButtonDisabled(ownVoteRecorded));
+ assert.ok(!surrenderButtonDisabled(leader) && !surrenderButtonDisabled(member));
 });
 
 test('긴 이동 경로는 도착 비용과 공격 가능 안내 뒤에서 펼치며 AP 0도 표시한다',()=>{
@@ -343,3 +353,234 @@ test('긴 이동 경로는 도착 비용과 공격 가능 안내 뒤에서 펼�
  assert.ok(nodes.includes('도착 비용') && nodes.indexOf('도착 비용')<nodes.indexOf('공격 안내'));
  assert.ok(nodes.indexOf('공격 안내')<nodes.indexOf(details));
 });
+
+test('새녘 수동 턴만 기본 공격 제한을 구분하고 파손과 즉시 공격을 우선한다',()=>{
+ const hero={id:'me',side:'ally',hp:10,maxHp:10,ap:2,maxAp:4,nextTurnAp:4,position:{column:1,row:1}};
+ const enemy={id:'enemy',name:'적',side:'enemy',hp:5,maxHp:5,position:{column:3,row:1}};
+ const tactics={canAct:true,moves:[],attacks:[],attackRange:[{column:2,row:1}],attackBlocker:'INSUFFICIENT_AP',basicAttackApCost:3};
+ const battle={id:'battle',apRecoveryPolicyVersion:2,rulesVersion:'1.4.0',status:'ACTIVE',round:1,turnId:1,version:1,index:0,order:['me','enemy'],log:[],
+   field:{columns:5,rows:5,cells:[],blocked:[]},units:[hero,enemy],tactics};
+ function labels(achievementSeasonId='saenyeok',brokenLongsword=false){
+   return collectRenderedNodes(BattlePanel({me:{achievementSeasonId,skills:{},battleSkillLoadout:[]},battle,brokenLongsword,
+    actor:'me',selected:null,disabled:false,select:()=>{},execute:()=>assert.fail()})).filter(v=>typeof v==='string'&&v.startsWith('battle.saenyeok'));
+ }
+ assert.ok(labels().includes('battle.saenyeokRangeAndAp'));
+ assert.ok(labels().includes('battle.saenyeokCarry'));
+ for(const other of ['garam','trace','feinn']) assert.deepEqual(labels(other),[]);
+ hero.automaticPlay=true;
+ assert.deepEqual(labels(),[]);
+ hero.automaticPlay=false;
+ enemy.position={column:2,row:1};
+ assert.ok(labels().includes('battle.saenyeokLowAp'));
+ delete tactics.attackBlocker;
+ hero.basicAttackAvailable=false;
+ assert.deepEqual(labels(),[], '정상 롱소드 자체의 기본 공격 제한을 AP 부족으로 해석하지 않는다');
+ assert.deepEqual(labels('saenyeok',true),['battle.saenyeokBrokenSword']);
+ hero.basicAttackAvailable=true;
+ hero.ap=4;
+ tactics.attacks=[{targetId:'enemy',damage:2,apCost:3}];
+ assert.deepEqual(labels(),['battle.saenyeokCarry']);
+});
+
+function renderManualMovePreview(
+  ap,
+  extra = {},
+  auto = false,
+  units,
+  scene = '404',
+  version = '1.4.0',
+  policy = 2,
+) {
+  const dest = { column: 3, row: 1 };
+  const move = {
+    position: dest,
+    path: [{ column: 2, row: 1 }, dest],
+    cost: 2,
+    apCost: 2,
+    minimumApCost: 2,
+    maximumApCost: 4,
+    expectedApCost: 2.2,
+    attacks: [],
+    attackRange: [],
+    ...extra,
+  };
+  const team = units ?? [
+    {
+      id: 'me',
+      side: 'ally',
+      name: 'hero',
+      maxHp: 10,
+      hp: 10,
+      ap,
+      maxAp: 7,
+      position: { column: 1, row: 1 },
+      automaticPlay: auto,
+    },
+  ];
+  const actor = team[0].id;
+  const battle = {
+    id: 'b',
+    storySceneId: scene,
+    apRecoveryPolicyVersion: policy,
+    rulesVersion: version,
+    status: 'ACTIVE',
+    round: 1,
+    turnId: 1,
+    version: 1,
+    index: 0,
+    order: [actor],
+    log: [],
+    field: { columns: 15, rows: 15, cells: [] },
+    blocked: [],
+    units: team,
+    tactics: { canAct: true, basicAttackApCost: 3, moves: [move], attacks: [] },
+  };
+  const state = [];
+  let cursor;
+  battleMoveRenderFixture.useState = (v) => {
+    const i = cursor++;
+    if (!(i in state)) state[i] = typeof v === 'function' ? v() : v;
+    return [state[i], (x) => (state[i] = x)];
+  };
+  function render() {
+    cursor = 0;
+    return collectRenderedNodes(
+      BattlePanel({
+        me: { skills: {}, battleSkillLoadout: [] },
+        battle,
+        actor,
+        selected: move.position,
+        disabled: false,
+        select() {},
+        execute() {
+          assert.fail();
+        },
+      }),
+    );
+  }
+  const choice = render().find((n) => n?.props?.class === 'battle-move-choice');
+  if (auto) {
+    assert(!choice);
+    return '';
+  }
+  assert(choice);
+  const nodes = collectRenderedNodes(choice);
+  const text = nodes.find((n) => n?.props?.role === 'status').props.children.join('');
+  nodes
+    .filter((n) => n?.type === 'button')
+    .at(-1)
+    .props.onClick();
+  const confirmed = render();
+  const dialog = confirmed.find((n) => n?.props?.id === 'battle-confirm-description');
+  assert.equal(dialog?.props.children, text);
+  if (move.conditionalAttacks?.length) {
+    assert(nodes.some((x) => typeof x === 'string' && x.includes(globalThis.battleMoveRenderFixture.conditional)));
+    assert(
+      confirmed.some(
+        (n) =>
+          n?.props?.class === 'battle-move-targets' &&
+          JSON.stringify(n.props.children).includes(globalThis.battleMoveRenderFixture.conditional),
+      ),
+    );
+  }
+  return text;
+}
+for (const lang of ['ko', 'en'])
+  test(lang + ' 이동 조작부와 확인창의 잔여 AP', async (context) => {
+    globalThis.battleMoveRenderFixture = {};
+    const labels = parse(readFileSync('src/i18n/locales/' + lang + '/battle.yaml', 'utf8'));
+    globalThis.battleMoveRenderFixture.translation = {
+      locale: lang,
+      t: (key, o) => (labels[key.slice(7)] || key).replace(/\{(\w+)\}/g, (_, x) => o?.[x] ?? x),
+    };
+    context.after(() => {
+      delete globalThis.battleMoveRenderFixture;
+    });
+    const tag = labels.arrivalAp.split('{')[0];
+    await context.test('AP 7에서 비용 2~4와 추가 비용 확정 시 고정값을 구분한다', () => {
+      assert(renderManualMovePreview(7).includes(tag + (lang === 'ko' ? '3 ~ 5 AP' : '3 to 5 AP')));
+      assert(
+        renderManualMovePreview(7, { minimumApCost: 4, expectedApCost: 4, apAfter: 3 }).includes(
+          tag + '3 AP',
+        ),
+      );
+    });
+    await context.test('구 응답과 모순된 비용, 자동 전투에서는 잔여량을 단정하지 않는다', () => {
+      for (const extra of [
+        { minimumApCost: undefined },
+        { minimumApCost: 1 },
+        { maximumApCost: 2 },
+        { minimumApCost: 2.1 },
+        { expectedApCost: NaN },
+        { apAfter: 2 },
+        { maxReachableSteps: 1 },
+      ])
+        assert(!renderManualMovePreview(7, extra).includes(tag));
+      assert(!renderManualMovePreview(7, {}, true).includes(tag));
+      assert(!renderManualMovePreview(7, {}, false, undefined, 'other', '1.3.0').includes(tag));
+      for (const n of [-1, 0, 3]) {
+        const text = renderManualMovePreview(n);
+        assert(!text.includes(tag));
+        assert(text.includes(labels.terrainApStopWarning));
+      }
+    });
+    globalThis.battleMoveRenderFixture.conditional = labels.conditionalTargetNames.split('{')[0];
+    const dest = { column: 2, row: 1 };
+    const step = {
+      position: dest,
+      path: [dest],
+      cost: 1,
+      apCost: 1,
+      minimumApCost: 1,
+      expectedApCost: 1.35,
+      maximumApCost: 2,
+    };
+    await context.test('AP 1로 인접 칸 이동 시 확률 및 확정 초과 지출과 다음 턴 영향을 표시한다', () => {
+      for (const [move, expected] of [
+        [step, lang === 'ko' ? '-1 ~ 0' : '-1 to 0'],
+        [{ ...step, minimumApCost: 2, expectedApCost: 2, apAfter: -1 }, '-1'],
+      ]) {
+        const text = renderManualMovePreview(1, move);
+        assert(text.includes(tag + expected + ' AP'));
+        assert(text.includes(labels.arrivalDebt));
+        assert(!text.includes(labels.terrainApStopWarning));
+      }
+    });
+    await context.test(
+      '기본 비용 부족이나 경로 불일치 및 이전 회복 규칙에서는 초과 지출을 예고하지 않는다',
+      () => {
+        for (const move of [
+          { ...step, apCost: 2, minimumApCost: 2, expectedApCost: 2 },
+          { ...step, minimumApCost: undefined },
+          { ...step, cost: 2 },
+          { ...step, path: [] },
+        ]) {
+          const text = renderManualMovePreview(1, move);
+          assert(!text.includes(tag));
+          assert(text.includes(labels.terrainApStopWarning));
+        }
+        assert(!renderManualMovePreview(1, step, false, undefined, 'other', '1.4.0', 1).includes(tag));
+      },
+    );
+    await context.test('추가 비용에 따라 달라지는 공격 대상도 두 화면에서 보존한다', () => {
+      const conditional = { ...step, conditionalAttacks: [{ targetId: 'enemy', damage: 1, apCost: 3 }] };
+      const team = [
+        {
+          id: 'me',
+          side: 'ally',
+          name: 'hero',
+          maxHp: 10,
+          hp: 10,
+          ap: 4,
+          maxAp: 4,
+          position: { column: 1, row: 1 },
+        },
+        { id: 'enemy', side: 'enemy', name: 'enemy', hp: 4, maxHp: 4, position: { column: 3, row: 1 } },
+      ];
+      assert(
+        renderManualMovePreview(4, conditional, false, team).includes(
+          tag + (lang === 'ko' ? '2 ~ 3 AP' : '2 to 3 AP'),
+        ),
+      );
+    });
+  });

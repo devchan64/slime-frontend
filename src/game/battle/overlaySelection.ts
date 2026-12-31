@@ -1,6 +1,8 @@
+import {BATTLE_UNIT_SIDE} from '../../client/actorContract';
+import {actorSize} from '../terrain/sizes';
 import {resolveBattleAttack} from '../../client/battleAttacks';
 import {reachableBattlePath} from '../../client/battleMovement';
-import {BATTLE_ACTION_TYPE, type BattleOverlayMode} from '../../client/gameContract';
+import {ACTIVE_BATTLE_STATUS, BATTLE_ACTION_TYPE, type BattleOverlayMode} from '../../client/gameContract';
 import {isHealthDepleted} from '../../client/health-state.mjs';
 import type {Position, State, Unit} from '../../client/types';
 
@@ -62,4 +64,70 @@ export function resolveBattleOverlay(currentOverlayInput: OverlaySelectionInput)
     arrivalTargets: collectArrivalTargets(currentBattleUnits, selectedMove?.attacks),
     conditionalTargetCells: collectArrivalTargets(currentBattleUnits, selectedMove?.conditionalAttacks),
   };
+}
+
+const FAINT_EDGE_ALPHA_LIMIT = 16;
+const INNER_RING_RADIUS_RATIO = 0.25;
+type AttackFootRing = {position: Position; x:number; y:number; width:number; height:number};
+
+type RingDisplay = {
+  scene: unknown;
+  visible: boolean;
+  active: boolean;
+  alpha: number;
+  parentContainer?: RingDisplay | null;
+};
+
+function isRingDisplayed(display: RingDisplay | undefined): boolean {
+  if (!display?.scene || !display.visible || !display.active || !(display.alpha > 0)) return false;
+  return !display.parentContainer || isRingDisplayed(display.parentContainer);
+}
+
+// 고리 중심을 거의 투명한 픽셀 하나가 가로막을 때만 보정한다. 겹친 실루엣은 기존 순환 선택에 맡긴다.
+export function preferVisibleAttackCenter(
+  {state,mode,selectedAttackId}: Omit<OverlaySelectionInput,'selectedPosition'>,
+  currentFootRing: AttackFootRing, pointerWorldPoint: {x:number;y:number},
+  actorPixelAlpha: number, matchedActorCount: number, ringDisplay: RingDisplay | undefined,
+) {
+  const currentBattleState = state.battle;
+  if (mode !== BATTLE_ACTION_TYPE.attack || currentBattleState?.status !== ACTIVE_BATTLE_STATUS || !currentBattleState.tactics?.canAct ||
+      !isRingDisplayed(ringDisplay) || selectedAttackId != null ||
+      currentBattleState.order[currentBattleState.index] !== state.me.id ||
+      matchedActorCount !== 1 || actorPixelAlpha <= 0 || actorPixelAlpha >= FAINT_EDGE_ALPHA_LIMIT) return false;
+  const {x,y,width,height,position} = currentFootRing;
+  if (width <= 0 || height <= 0 ||
+      ((pointerWorldPoint.x-x)*2/width)**2 + ((pointerWorldPoint.y-y)*2/height)**2 > INNER_RING_RADIUS_RATIO**2) return false;
+  const currentAttackOption = resolveBattleAttack(currentBattleState,selectedAttackId);
+  if (currentAttackOption.actionId !== null) return false;
+  const occupyingBattleUnits = currentBattleState.units.filter(currentBattleUnit =>
+    battleCellKey(currentBattleUnit.position) === battleCellKey(position));
+  const [currentTargetUnit] = occupyingBattleUnits;
+  return occupyingBattleUnits.length === 1 && currentTargetUnit.side === BATTLE_UNIT_SIDE.enemy &&
+    !isHealthDepleted(currentTargetUnit) && actorSize(currentTargetUnit).scale < 1 &&
+    currentAttackOption.targets.some(attackTarget => attackTarget.targetId === currentTargetUnit.id);
+}
+
+type RepeatInput = Omit<OverlaySelectionInput,'selectedPosition'>;
+
+// 두 중형 적 중 앞쪽 한 명의 픽셀만 맞은 경우에 한해 다음 입력용 키를 만든다.
+export function coveredCenterKey({state, mode, selectedAttackId}: RepeatInput,
+  ring: AttackFootRing, display: RingDisplay | undefined, front: Position,
+  at: {x:number;y:number}, cameraOrigin: {x:number;y:number}, rotation:number, zoom:number) {
+  const battle = state.battle;
+  if (mode !== BATTLE_ACTION_TYPE.attack || selectedAttackId != null ||
+      battle?.status !== ACTIVE_BATTLE_STATUS || !battle.tactics?.canAct ||
+      battle.order[battle.index] !== state.me.id || !battle.id ||
+      battle.turnId == null || battle.version == null || !isRingDisplayed(display)) return;
+  if (ring.width <= 0 || ring.height <= 0 ||
+      ((at.x-ring.x)*2/ring.width)**2 + ((at.y-ring.y)*2/ring.height)**2 > INNER_RING_RADIUS_RATIO**2) return;
+  const action = resolveBattleAttack(battle,null);
+  if (action.actionId !== null || action.targets.length !== 2) return;
+  const pair = [front,ring.position].map(position => battle.units.filter(unit =>
+    battleCellKey(unit.position) === battleCellKey(position)));
+  if (pair.some(([unit,...others]) => !unit || others.length || unit.side !== BATTLE_UNIT_SIDE.enemy ||
+      isHealthDepleted(unit) || actorSize(unit).scale !== 1 ||
+      !action.targets.some(target => target.targetId === unit.id))) return;
+  if (pair[0][0].id === pair[1][0].id) return;
+  return JSON.stringify([battle.id,battle.turnId,battle.version,state.me.id,rotation,zoom,
+    cameraOrigin.x,cameraOrigin.y,ring.x,ring.y,...pair.map(([unit])=>[unit.id,battleCellKey(unit.position)])]);
 }

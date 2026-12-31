@@ -61,7 +61,7 @@ function isValidMapCatalog(receivedMapEntries: unknown): receivedMapEntries is D
     typeof currentMapEntry.nameTranslations?.en === 'string');
 }
 
-export function DeveloperToolsPanel({gameSessionClient,actionsAreDisabled,children,onAccessVerified,onStoryRestarted}:{onStoryRestarted?:(generation:number)=>void;onAccessVerified?:()=>void;children?:ComponentChildren;gameSessionClient:Client;actionsAreDisabled:boolean}){
+export function DeveloperToolsPanel({gameSessionClient,actionsAreDisabled,children,onAccessVerified,onStoryRestarted,onStoryReviewChanged}:{onStoryReviewChanged?:(active:boolean,previouslyActive:boolean)=>void;onStoryRestarted?:(generation:number)=>void;onAccessVerified?:()=>void;children?:ComponentChildren;gameSessionClient:Client;actionsAreDisabled:boolean}){
  const {t:translateDeveloperText,locale:currentDisplayLocale}=useTranslation();
  const [canFillFieldPoints,setCanFillFieldPoints]=useState(false);
  const [repairCount,setRepairCount]=useState<number|null>(null);
@@ -533,6 +533,7 @@ export function DeveloperToolsPanel({gameSessionClient,actionsAreDisabled,childr
          ? {action:STORY_SEEK,sceneId:currentReplaySceneId,beatIndex:reviewStep,
             ...(selectedReviewOption ? {reviewFact:selectedReviewOption.fact} : {})}
          : {action:'START',sceneId:currentReplaySceneId});
+        onStoryReviewChanged?.(true,currentStoryReplayActive);
         setCurrentReplaySceneId('');setReviewStep(0);setReviewFact('');
         if(onStoryRestarted)onStoryRestarted(result.state.generation);else await loadDeveloperPanelData();
        });
@@ -543,6 +544,7 @@ export function DeveloperToolsPanel({gameSessionClient,actionsAreDisabled,childr
       description={translateDeveloperText('app.developerStoryReplayRestoreConfirm')}
       onConfirm={()=>void runDeveloperPanelAction(async()=>{
        await gameSessionClient.command(DEVELOPER_API_PATH.storyReplay,{action:'RESTORE'});
+       onStoryReviewChanged?.(false,currentStoryReplayActive);
        setReviewFact('');
        await loadDeveloperPanelData();
       })}/>}

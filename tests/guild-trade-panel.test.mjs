@@ -68,6 +68,7 @@ test('판매 영수증이 확인되면 이전 재료를 숨기고 새로고침�
     tokens:{user_id:'owner'},state:{generation:1,epoch:1,map:{id:'iseulon'},me:{id:'hero',version:3,coins:30,mode:'FIELD',position:{column:1,row:1}}},
     async request(currentRequestPath, currentRequestBody) {
       currentRequestPaths.push(currentRequestPath);
+      if (currentRequestPath === '/v1/game/main-events') return {serverTime:4,playerVersion:3,entries:[]};
       if (currentRequestPath === materialCatalogPath) return {playerVersion:this.state.me.version,policyVersion:1,maximumQuantity:5,
         items:[{materialId:'herb',quantity:3,unitPriceP:2,nameTranslations:{ko:'약초',en:'Herb'}}]};
       if (currentRequestPath.endsWith('/material-quote?materialId=herb&quantity=1')) return {
@@ -152,3 +153,177 @@ test('판매 영수증이 확인되면 이전 재료를 숨기고 새로고침�
     assert.equal(findTradeSelection(renderTradePanel()).props.value,'');
   } finally {globalThis.guildPanelHarness=previousPanelHarness;}
 });
+
+for (const variant of ['short','last','reserved','enough','completed','legacy','offline','stale','story','storyLegacy','swap','quantity','cancel','generation','version','multiple','pending','mismatch','lateFailure']) {
+ test('타 도시 의뢰 재료 매각과 응답 유실 복구 '+variant, async () => {
+  const delayed = ['swap','quantity','cancel','generation','version','pending','lateFailure'].includes(variant);
+  const reads = [];
+  const available = variant==='last'?1:['enough','multiple'].includes(variant)?3:2;
+  const currentRequestPaths = [];
+  const appliedPlayerStates = [];
+  const materialCatalogPath = '/v1/game/guilds/iseulon-guild/materials';
+  const materialSalesPath = '/v1/game/guilds/iseulon-guild/material-sales';
+  const playerSnapshotPath = '/v1/game/state';
+  let originalSaleRequest;
+  let snapshotRequestCount = 0;
+  const currentSessionClient = {
+    tokens:{user_id:'owner'},state:{generation:1,epoch:1,map:{id:'iseulon'},me:{openWorldOnly:variant==='storyLegacy'?undefined:variant!=='story',id:'hero',version:3,mode:'FIELD',position:{column:1,row:1}}},
+    async request(currentRequestPath, currentRequestBody) {
+      currentRequestPaths.push(currentRequestPath);
+      if (currentRequestPath === '/v1/game/main-events') {
+        if (variant === 'offline') throw new Error('offline');
+        if (variant === 'legacy') return {};
+        const completed = variant === 'completed';
+        const npc = {id:'npc',name:'NPC',cityId:'other',facilityId:'other-bookshop'};
+        const entry = {eventId:'test',title:'Delivery',acceptedAt:1,completedAt:completed?2:null,
+          moneyP:5,status:completed?'COMPLETED':'ACCEPTED',materialsSufficient:!completed && available>=2,
+          giver:{...npc,id:'giver',cityId:'iseulon'},receiver:npc,
+          items:[{itemId:'herb',required:2,owned:available,nameTranslations:{ko:'약초',en:'Herb'}}]};
+        if (variant==='mismatch') entry.items[0].owned++;
+        const entries = variant==='multiple' ? [entry,{...entry,eventId:'second'}] : [entry];
+        const page = {serverTime:4,playerVersion:variant==='stale'?2:3,entries};
+        if (delayed) return new Promise((resolve,reject)=>reads.push({finish:()=>resolve(page),reject}));
+        return page;
+      }
+      if (currentRequestPath === materialCatalogPath) return {playerVersion:this.state.me.version,policyVersion:1,maximumQuantity:5,
+        items:[{materialId:'ore',quantity:2,unitPriceP:2,nameTranslations:{ko:'광석',en:'Ore'}},{materialId:'herb',quantity:available,unitPriceP:2,
+          ...(variant==='reserved' ? {totalQuantity:5,rawBatches:[
+            {batchId:'protected',source:'parcel',version:1,quantity:2,protected:true,reservedQuantity:0,availableQuantity:0},
+            {batchId:'partial',source:'parcel',version:1,quantity:3,protected:false,reservedQuantity:1,availableQuantity:2},
+          ]} : {}),nameTranslations:{ko:'약초',en:'Herb'}}]};
+      if (currentRequestPath.includes('/material-quote?')) {
+        const query = new URL(currentRequestPath,'https://example.org').searchParams;
+        const quantity = Number(query.get('quantity'));
+        return {playerVersion:3,policyVersion:1,maximumQuantity:5,materialId:query.get('materialId'),
+          quantity,unitPriceP:2,totalPriceP:2*quantity};
+      }
+      if (currentRequestPath === materialSalesPath) {
+        originalSaleRequest = currentRequestBody;
+        throw new TypeError('응답 유실');
+      }
+      if (currentRequestPath === '/v1/game/guild-sales/'+originalSaleRequest.requestId) {
+        return {...originalSaleRequest,facilityId:'iseulon-guild',completedAt:100,totalPriceP:2,saleId:'11111111-1111-4111-8111-111111111111'};
+      }
+      assert.equal(currentRequestPath,playerSnapshotPath);
+      snapshotRequestCount++;
+      if (snapshotRequestCount === 1) throw new Error('상태 조회 실패');
+      return {...this.state,me:{...this.state.me,version:snapshotRequestCount === 2 ? 3 : 4}};
+    },
+    accept(nextPlayerState) {this.state=nextPlayerState;appliedPlayerStates.push(nextPlayerState.me.version);},
+  };
+  const previousPanelHarness = globalThis.guildPanelHarness;
+  const savedHookValues = [];
+  const pendingPanelEffects = [];
+  let currentHookIndex = 0;
+  globalThis.guildPanelHarness = {
+    useState(initialHookValue) {
+      const currentHookSlot = currentHookIndex++;
+      if (!(currentHookSlot in savedHookValues)) savedHookValues[currentHookSlot] = initialHookValue;
+      return [savedHookValues[currentHookSlot], nextHookValue => {savedHookValues[currentHookSlot]=nextHookValue;}];
+    },
+    useRef(initialHookValue) {return savedHookValues[currentHookIndex++] ??= {current:initialHookValue};},
+    useEffect(currentPanelEffect) {const currentHookSlot = currentHookIndex++; if (!(currentHookSlot in savedHookValues)) {savedHookValues[currentHookSlot]=true;pendingPanelEffects.push(currentPanelEffect);}},
+  };
+  function renderTradePanel() {
+    currentHookIndex = 0;
+    return GuildTradePanel({gameSessionClient:currentSessionClient,currentFacilityIdentifier:'iseulon-guild',actionsAreDisabled:false,embeddedPanelEnabled:true});
+  }
+  function findTradeSelection(currentTreeNode) {
+    if (currentTreeNode?.type === 'select') return currentTreeNode;
+    return [currentTreeNode?.props?.children].flat(Infinity).filter(currentChildNode=>currentChildNode?.props)
+      .map(findTradeSelection).find(Boolean);
+  }
+  const finishPendingRequests = () => new Promise(resolvePendingRequests=>setImmediate(resolvePendingRequests));
+  async function clickTradeButton(currentButtonLabel) {
+    const selectedTradeButton = findPanelButton(renderTradePanel(), currentButtonLabel);
+    assert.ok(selectedTradeButton && !selectedTradeButton.props.disabled,currentButtonLabel);
+    selectedTradeButton.props.onClick();
+    await finishPendingRequests();
+  }
+  try {
+    renderTradePanel();
+    for (const currentPanelEffect of pendingPanelEffects) currentPanelEffect();
+    await finishPendingRequests();
+    findTradeSelection(renderTradePanel()).props.onChange({currentTarget:{value:'herb'}});
+    await clickTradeButton('guild.quote');
+    const visible = () => JSON.stringify(renderTradePanel(), (key,value)=>key==='__'?undefined:value);
+    function input(node) {
+      if (node?.type==='input') return node;
+      return [node?.props?.children].flat(Infinity).filter(child=>child?.props).map(input).find(Boolean);
+    }
+    const shown = key=>visible().includes('guild.'+key);
+    if (variant==='enough') {
+      assert.ok(!shown('keepDelivery'));
+      input(renderTradePanel()).props.onInput({currentTarget:{value:'3'}});
+      await clickTradeButton('guild.quote');
+      assert.ok(shown('deliveryRisk') && !shown('deliveryEnough'));
+      const requestCount = currentRequestPaths.length;
+      await clickTradeButton('guild.keepDelivery');
+      assert.equal(input(renderTradePanel()).props.value,1);
+      assert.equal(currentRequestPaths.length,requestCount);
+      assert.ok(!shown('confirm') && !shown('keepDelivery'));
+      await clickTradeButton('guild.quote');
+      assert.ok(!shown('deliveryRisk') && shown('deliveryEnough'));
+    } else {
+      assert.ok(!shown('deliveryEnough'));
+    }
+    assert.ok(!shown('keepDelivery'));
+    if (delayed) {
+      assert.ok(shown('checkingDelivery') && !shown('checkDelivery') && !shown('deliveryRisk'));
+      assert.equal(findPanelButton(renderTradePanel(),'guild.confirm').props.disabled,false);
+      if (variant==='pending') {
+        await clickTradeButton('guild.confirm');
+        const requestId = originalSaleRequest.requestId;
+        reads[0].finish();
+        await finishPendingRequests();
+        assert.ok(!shown('deliveryRisk') && !shown('checkingDelivery'));
+        await clickTradeButton('guild.retry');
+        assert.ok(requestId && currentRequestPaths.includes('/v1/game/guild-sales/'+requestId));
+        assert.equal(currentRequestPaths.filter(path=>path===materialSalesPath).length,1);
+        return;
+      }
+      if (variant==='version') currentSessionClient.state.me.version++;
+      else if (variant==='generation') currentSessionClient.state.generation++;
+      else if (variant==='quantity') {
+        input(renderTradePanel()).props.onInput({currentTarget:{value:'2'}});
+      } else findTradeSelection(renderTradePanel()).props.onChange({currentTarget:{value:variant==='swap'?'ore':variant==='cancel'?'':'herb'}});
+      assert.ok(!shown('checkingDelivery') && !shown('deliveryRisk'));
+      const renewed = ['swap','quantity','lateFailure'].includes(variant);
+      if (renewed) {
+        await clickTradeButton('guild.quote');
+        reads[1].finish();
+        await finishPendingRequests();
+      }
+      const expected = variant==='quantity'||variant==='lateFailure';
+      assert.equal(shown('deliveryRisk'),expected);
+      assert.ok(!shown('deliveryEnough'));
+      if (variant==='lateFailure') reads[0].reject(new Error('late'));
+      else reads[0].finish();
+      await finishPendingRequests();
+      assert.equal(shown('deliveryRisk'),expected);
+      assert.ok(!shown('deliveryEnough'));
+      assert.ok(!shown('checkingDelivery') && !shown('checkDelivery'));
+      assert.ok(!currentRequestPaths.includes(materialSalesPath));
+      return;
+    }
+    assert.equal(visible().includes('guild.deliveryRisk'),['short','last','reserved','multiple','story','storyLegacy'].includes(variant));
+    assert.equal(visible().includes('guild.checkDelivery'),['offline','legacy','stale','mismatch'].includes(variant));
+    findTradeSelection(renderTradePanel()).props.onChange({currentTarget:{value:''}});
+    assert.ok(!shown('deliveryRisk') && !shown('deliveryEnough'));
+    assert.equal(currentRequestPaths.includes(materialSalesPath),false);
+    findTradeSelection(renderTradePanel()).props.onChange({currentTarget:{value:'herb'}});
+    await clickTradeButton('guild.quote');
+    await clickTradeButton('guild.confirm');
+    assert.ok(!shown('deliveryRisk') && !shown('deliveryEnough'));
+    await clickTradeButton('guild.retry');
+    assert.equal(findTradeSelection(renderTradePanel()), undefined);
+    await clickTradeButton('journal.refresh');
+    assert.deepEqual(appliedPlayerStates, []);
+    await clickTradeButton('journal.refresh');
+    assert.deepEqual(appliedPlayerStates, [4]);
+    assert.equal(currentRequestPaths.filter(currentRequestPath=>currentRequestPath===materialSalesPath).length,1);
+    assert.deepEqual(currentRequestPaths.slice(-4),[playerSnapshotPath,playerSnapshotPath,playerSnapshotPath,materialCatalogPath]);
+    assert.ok(findTradeSelection(renderTradePanel()));
+  } finally {globalThis.guildPanelHarness=previousPanelHarness;}
+});
+}

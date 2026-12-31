@@ -1,5 +1,6 @@
+import {readWorldCatalog} from '../client/remote-delivery.mjs';
 import type {State,Position} from '../client/types';
-import {WorldRouteComparison,routeLines,useWorldRoutes,type RouteConnectionState} from './WorldRouteComparison';
+import {WorldRouteComparison,routeLines,useWorldRoutes,worldRoutePreview,type RouteConnectionState} from './WorldRouteComparison';
 import {useEffect,useRef,useState} from 'preact/hooks';
 import type {Client} from '../client/api';
 import {useTranslation} from '../i18n';
@@ -36,14 +37,20 @@ export function WorldMapPanel({deliveryCityId,gameSessionClient,currentMapIdenti
   const worldMapDragState=useRef<WorldMapDragState|null>(null);
   const dragSelectionSuppressed=useRef(false);
   const [worldMapNodes,setWorldMapNodes]=useState<WorldMapNode[]>([]);
-  const [selectedMapIdentifier,setSelectedMapIdentifier]=useState(initialSelectedMapIdentifier);
+  const [previewMap,setSelectedMapIdentifier]=useState(initialSelectedMapIdentifier);
+  const previousDestination = useRef(destination?.mapId);
+  const selectedMapIdentifier = worldRoutePreview(currentMapIdentifier, previewMap, previousDestination.current, destination);
+  useEffect(() => {
+    if (selectedMapIdentifier !== previewMap) setSelectedMapIdentifier(selectedMapIdentifier);
+    previousDestination.current = destination?.mapId;
+  }, [destination?.mapId, selectedMapIdentifier, previewMap]);
   const [worldMapZoom,setWorldMapZoom]=useState(1);
   const [worldRequestNotice,setWorldRequestNotice]=useState<Notice>('');
   const [worldRequestAttempt,setWorldRequestAttempt]=useState(0);
   useEffect(()=>{
     let worldRequestActive=true;
     setWorldRequestNotice('');setWorldMapNodes([]);
-    void gameSessionClient.request('/v2/maps/world').then(receivedWorldCatalog=>{
+    void readWorldCatalog(gameSessionClient).then(receivedWorldCatalog=>{
       const parsedWorldNodes=parseWorldMapCatalog(receivedWorldCatalog);
       if(parsedWorldNodes.some(currentWorldNode=>!currentWorldNode.thumbnailId||!Object.hasOwn(registeredThumbnailUrls,currentWorldNode.thumbnailId)))throw new Error('등록된 월드맵 썸네일이 없습니다. 에셋 버전을 확인하세요.');
       if(worldRequestActive)setWorldMapNodes(parsedWorldNodes);
@@ -233,7 +240,7 @@ export function WorldMapPanel({deliveryCityId,gameSessionClient,currentMapIdenti
       {deliveryRequirement &&
         <p class="is-warning">{translateWorldText(deliveryRequirement, {city:regionLabel(selectedWorldNode)})}</p>}
 
-        <p>{translateWorldText('app.worldMapConnections')}</p><div class="world-map-connections">{selectedWorldNode.connections.map(currentMapLink=>{const targetWorldNode=worldMapNodes.find(currentWorldNode=>currentWorldNode.id===currentMapLink.target)!;return <button class="secondary" key={currentMapLink.target} onClick={()=>selectWorldMapRegion(currentMapLink.target)}><MapKindIcon targetMapSafeTown={targetWorldNode.safeTown}/>{' '}{regionLabel(targetWorldNode)}</button>;})}</div></div>}
+        <p>{translateWorldText('app.worldMapConnections')} · {regionLabel(selectedWorldNode)}</p><div class="world-map-connections">{selectedWorldNode.connections.map(currentMapLink=>{const targetWorldNode=worldMapNodes.find(currentWorldNode=>currentWorldNode.id===currentMapLink.target)!;return <button class="secondary" key={currentMapLink.target} onClick={()=>selectWorldMapRegion(currentMapLink.target)}><MapKindIcon targetMapSafeTown={targetWorldNode.safeTown}/>{' '}{regionLabel(targetWorldNode)}</button>;})}</div></div>}
     </>}
   </section>;
 }

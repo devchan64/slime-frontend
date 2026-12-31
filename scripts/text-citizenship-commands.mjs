@@ -53,7 +53,7 @@ export async function executeCitizenshipCommand(currentTextClient,currentCommand
      validateFacilityTradeResponse(currentPurchaseResult, originalPurchaseRequest, currentGameState,
        currentPurchaseReceipt => validateCitizenshipPurchaseReceipt(currentPurchaseReceipt, originalPurchaseRequest,
          currentFacilityIdentifier, currentGameState.map.id, currentGameState.me.id),
-       {allowStateOnly:true});
+       {allowStateOnly:true,citizenshipReplay:true});
    },
  });
 }

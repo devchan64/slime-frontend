@@ -1,3 +1,6 @@
+import {battleRecordName} from './battleSelection';
+import {SAENYEOK_SEASON} from '../client/worldSeriesContract';
+import {localizedBattle, localizedBattleUnit, type BattleNameSource} from '../client/monsterText';
 import {BagItemIcon} from './BagItemIcon';
 import { battleMaterialName } from '../client/battleMaterialName';
 import { useTranslation } from '../i18n';
@@ -127,10 +130,25 @@ export function BattleReport({ result, definitions, units, defeatGuideBattleId, 
 
 type StoredResult = NonNullable<State["me"]["lastResult"]>;
 
+// 재열람 때의 언어로 이름을 고를 수 있게 당시의 표시 근거만 유지한다.
+export function hitNameSource(battleUnitRecord: Battle['units'][number]): BattleNameSource {
+  const {id, name, nameTranslations, owner, npcRole, storyOpponent, storyCompanion, monsterTypeId, appearance} = battleUnitRecord;
+  return {id, name, nameTranslations, owner, npcRole, storyOpponent, storyCompanion, monsterTypeId, appearance};
+}
+
+function finalHitUnitName(
+  battleUnitRecords: BattleNameSource[] | undefined,
+  recordedUnitId: string | undefined,
+  displayLanguageCode: 'ko' | 'en',
+) {
+  const matchingBattleUnit = battleUnitRecords?.find(battleUnitRecord => battleUnitRecord.id === recordedUnitId);
+  return matchingBattleUnit && localizedBattleUnit(matchingBattleUnit, displayLanguageCode).name;
+}
+
 export type RecentHitNames = {
   playerId: string;
   battleId: string;
-  units: Pick<Battle['units'][number], 'id' | 'name'>[];
+  units: BattleNameSource[];
 };
 type ResultPlayer = Pick<State['me'], 'id' | 'name'>;
 
@@ -140,17 +158,48 @@ function finalActionName(hit: StoredResult['finalAction'], definitions: State['m
     : hit?.action === BATTLE_ACTION_TYPE.attack ? basicAttack : undefined;
 }
 
-export function FinalHitSummary({hit, definitions, units}: {
+// 여러 대상을 타격했을 때 실제 마지막 대상의 쓰러짐만 결정타로 표시한다.
+function confirmedFinalTarget(finalBattleAction: StoredResult['finalAction']) {
+  const finalTargetId = finalBattleAction?.targetId;
+  if (!finalTargetId || !finalBattleAction?.damage || finalBattleAction.damage <= 0) return;
+  if (finalBattleAction.presentationHits?.some(hitPart =>
+    hitPart.targetId === finalTargetId && hitPart.targetHealthDepleted)) return finalTargetId;
+}
+
+// 결과만 수신하면 순번을 추정하지 않는다. 전장과 장면이 일치할 때만 표시용 사본에 이름을 남긴다.
+export function finalHitUnits(currentBattleState: Battle, storedBattleResult: StoredResult, achievementSeasonId?: string) {
+  const currentBattleUnits = currentBattleState.units;
+  if (achievementSeasonId !== SAENYEOK_SEASON || storedBattleResult.result !== BATTLE_WIN ||
+      !storedBattleResult.battleId || storedBattleResult.battleId !== currentBattleState.id ||
+      !storedBattleResult.storySceneId || storedBattleResult.storySceneId !== currentBattleState.storySceneId)
+    return currentBattleUnits;
+  const finalTargetId = confirmedFinalTarget(storedBattleResult.finalAction);
+  if (!finalTargetId) return currentBattleUnits;
+  const finalTargetUnit = currentBattleUnits.find(currentUnitRecord => currentUnitRecord.id === finalTargetId);
+  if (!finalTargetUnit?.name) return currentBattleUnits;
+  const localizedTargetLabel = (displayLanguageCode: 'ko' | 'en') =>
+    battleRecordName(localizedBattle(currentBattleState, displayLanguageCode), finalTargetId, achievementSeasonId);
+  const targetNameTranslations = {ko:localizedTargetLabel('ko'), en:localizedTargetLabel('en')};
+  if (targetNameTranslations.ko === localizedBattleUnit(finalTargetUnit, 'ko').name &&
+      targetNameTranslations.en === localizedBattleUnit(finalTargetUnit, 'en').name) return currentBattleUnits;
+  return currentBattleUnits.map(currentUnitRecord => currentUnitRecord === finalTargetUnit
+    ? {...currentUnitRecord, name:targetNameTranslations.ko, nameTranslations:targetNameTranslations}
+    : currentUnitRecord);
+}
+
+export function FinalHitSummary({hit, definitions, units, showFinalHitLabel = false}: {
+  showFinalHitLabel?: boolean;
   hit: StoredResult['finalAction'];
   definitions?: State['me']['skillDefinitions'];
   units: Battle['units'];
 }) {
-  const {t} = useTranslation();
+  const {t, locale} = useTranslation();
   if (hit?.damage == null) return null;
   const name = finalActionName(hit, definitions, t('battle.basicAttack'));
-  const actor = units.find(unit => unit.id === hit.unitId)?.name;
-  const target = units.find(unit => unit.id === hit.targetId)?.name;
-  return <span>{name && <b>{name} · </b>}{actor && target
+  const actor = finalHitUnitName(units, hit.unitId, locale);
+  const target = finalHitUnitName(units, hit.targetId, locale);
+  const confirmedFinalHit = showFinalHitLabel && confirmedFinalTarget(hit) !== undefined;
+  return <span>{confirmedFinalHit && <b>{t('battle.reportFinalAction')} · </b>}{name && <b>{name} · </b>}{actor && target
     ? t('battle.finalHitSummary', {actor, target, damage: hit.damage})
     : t('battle.reportDamage', {damage: hit.damage})}</span>;
 }
@@ -161,30 +210,30 @@ function FinalHit({hit, definitions, units, player}: {
   definitions?: State['me']['skillDefinitions'];
   units?: RecentHitNames['units'];
 }) {
-  const {t} = useTranslation();
+  const {t, locale} = useTranslation();
   // 장착 목록으로 추정하지 않고 서버의 마지막 타격 기록만 표시한다.
-  const attacker = units?.find(unit => unit.id === hit?.unitId);
-  const recipient = units?.find(unit => unit.id === hit?.targetId);
   const actionName = finalActionName(hit, definitions, t('battle.basicAttack'));
   if (hit?.damage == null || !actionName) return null;
   // 전장을 직접 보지 못한 경우에는 기록의 ID와 일치하는 현재 캐릭터만 식별한다.
-  const attackerName = attacker?.name ?? (player?.id && player.id === hit.unitId ? player.name : undefined);
+  const attackerName = finalHitUnitName(units, hit.unitId, locale) ??
+    (player?.id && player.id === hit.unitId ? player.name : undefined);
+  const recipientDisplayName = finalHitUnitName(units, hit.targetId, locale);
   return <section class="report-hit" aria-label={t('battle.reportFinalAction')}>
     <div>
       <span class="report-hit-label">{t('battle.reportFinalAction')}</span>
       <strong>{actionName}</strong>
-      {attackerName && <p>{attackerName}{recipient && <> → {recipient.name}</>}</p>}
+      {attackerName && <p>{attackerName}{recipientDisplayName && <> → {recipientDisplayName}</>}</p>}
     </div>
     <strong class="report-hit-damage">{t('battle.reportDamage', {damage:hit.damage})}</strong>
   </section>;
 }
 
 export function RecentBattleResult({result, definitions, player, names}: {result: StoredResult; names?: RecentHitNames | null; player?: ResultPlayer; definitions?: State['me']['skillDefinitions']}) {
-  const {t} = useTranslation();
+  const {t, locale} = useTranslation();
   const units = names && names.playerId === player?.id && names.battleId === result.battleId ? names.units : undefined;
   const targetId = result.finalAction?.targetId;
   const defeatedName = result.result === BATTLE_WIN && targetId
-    ? units?.find(unit => unit.id === targetId)?.name : undefined;
+    ? finalHitUnitName(units, targetId, locale) : undefined;
   const outcome = RESULT_LABELS[result.result] ? t(RESULT_LABELS[result.result]) : result.result;
   const received = result.rewardDistribution
     ? result.rewardDistribution.materials.reduce((sum, item) => sum + item.mineQuantity, 0)

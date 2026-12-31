@@ -1,3 +1,4 @@
+import {EXIT_RING_DATA_KEY, EXIT_CONNECTION_DATA_KEY} from './cityEntrancePick';
 import {FIELD_TARGET_PREFIX} from '../../client/fieldTarget';
 import { FIELD_OCCLUSION_ALPHA } from '@slime/engine/field';
 import {placeBuildingLabel, type ExitObstacle, placeExitLabel, waypointLabelBottom} from '../../../packages/field-renderer/town-display';
@@ -44,6 +45,7 @@ export function drawWaypoint(currentGameScene:Phaser.Scene,currentWaypointRecord
  const currentDestinationName=currentWaypointRecord.targetName??WAYPOINT_DESTINATION_NAMES[currentWaypointRecord.target];
  if(!currentDestinationName)throw Error('웨이포인트 목적지 이름이 없습니다: '+currentWaypointRecord.target);
  const marker = drawWaypointMarker(currentGameScene,currentDestinationName,currentScreenColumn,currentScreenRow,EXIT_LABEL_KIND);
+ marker.setData(EXIT_CONNECTION_DATA_KEY, currentWaypointRecord.id);
  // 지도 회전 시 표지와 함께 다시 만드는 월드 좌표다. 바닥 고리의 위치는 유지한다.
  if (guardBounds) marker.setData(GUARD_OBSTACLE, {
   x:guardBounds.centerX, halfWidth:guardBounds.width/2, top:guardBounds.top, bottom:guardBounds.bottom,
@@ -60,7 +62,7 @@ export function drawWaypointMarker(currentGameScene:Phaser.Scene,currentDestinat
  const currentGuideLabel=drawMapGuideLabel(currentGameScene,currentDestinationName,currentLabelKind,WAYPOINT_GUIDE_STYLE.labelY[currentLabelKind]);
  if (currentLabelKind === EXIT_LABEL_KIND) {
   return currentGameScene.add.container(currentScreenColumn, currentScreenRow, [currentGuideSprite, currentGuideLabel])
-    .setData('exitLabel', currentGuideLabel).setData('exitRing', currentGuideSprite).setDepth(WAYPOINT_GUIDE_STYLE.depth);
+    .setData('exitLabel', currentGuideLabel).setData(EXIT_RING_DATA_KEY, currentGuideSprite).setDepth(WAYPOINT_GUIDE_STYLE.depth);
  }
  const currentWaypointMarker=currentGameScene.add.container(currentScreenColumn,currentScreenRow,[currentGuideSprite,currentGuideLabel]).setData('fieldOcclusionBaseAlpha',1).setData('fieldOcclusionChildren',[currentGuideSprite]).setDepth(WAYPOINT_GUIDE_STYLE.depth);
  return currentWaypointMarker.setData(BUILDING_LABEL,currentGuideLabel);
@@ -116,7 +118,7 @@ export function updateWaypointLabels(scene: Phaser.Scene, markers: readonly Phas
   }
   if (!label) continue;
   const gate = marker;
-  const ring = gate.getData('exitRing') as Phaser.GameObjects.Sprite;
+  const ring = gate.getData(EXIT_RING_DATA_KEY) as Phaser.GameObjects.Sprite;
   const onRing = player && Math.hypot(player.x - gate.x, player.y - gate.y) < ring.displayWidth / 2;
   ring.setAlpha(onRing ? FIELD_OCCLUSION_ALPHA : 1);
   const guard = gate.getData(GUARD_OBSTACLE) as ExitObstacle | undefined;

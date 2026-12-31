@@ -175,6 +175,29 @@ test('전용 필드가 있는 캐릭터는 공통 월드 입장 화면을 연다
   assert.equal(buttons(render()).length, 7);
 });
 
+test('새녘 지역 검수에서만 대본 없이 입장 카드를 열고 복귀 후 대본을 다시 기다린다', () => {
+  const me = {achievementSeasonId:'saenyeok', saenyeokAvailable:true, storyPrologue:null};
+  const render = setup(me, {state:{me}}, true);
+  for (const flag of [undefined, false, 'true', 1]) {
+    me.regionReviewActive = flag;
+    assert.match(JSON.stringify(render()), /app.storyPreparing/);
+  }
+  me.regionReviewActive = true;
+  assert.equal(render().props.children[1], 'player');
+  me.regionReviewActive = false;
+  assert.match(JSON.stringify(render()), /app.storyPreparing/);
+  me.storyPrologue = {characterStory:'saenyeok', sceneId:'63.11'};
+  assert.equal(render().props.children[1], 'player');
+});
+
+test('지역 검수 표시만으로 잠긴 새녘을 선택할 수 없다', () => {
+  const render = setup({achievementSeasonId:'initial', regionReviewActive:true, saenyeokAvailable:false});
+  buttons(render())[0].onClick();
+  const saenyeok = buttons(render())[2];
+  assert.equal(saenyeok.disabled, true);
+  assert.equal(saenyeok.onClick, undefined);
+});
+
 test('새녘 설정에서 복귀하면 스토리를 재선택하지 않고 현재 플레이어 카드가 열린다', () => {
   const renderPlayerSelection = setup({achievementSeasonId:'saenyeok',storyPrologue:{}}, {}, true);
   assert.equal(renderPlayerSelection().props.children[1], 'player');

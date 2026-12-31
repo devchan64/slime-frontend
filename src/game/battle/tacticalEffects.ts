@@ -160,6 +160,7 @@ export function paintTacticalEffects(scene:MainScene,b:Battle,settings:Settings,
       }
     });
   }
+  const targetRingObjects = new Map<string, Phaser.GameObjects.Image | Phaser.GameObjects.Graphics>();
   const candidates=arrival?b.units.filter(u=>arrival.attacks.some(a=>a.targetId===u.id)):
     settings.mode===TACTICAL_MOVE_MODE?[]:plan.candidates;
   for(const unit of b.units){
@@ -180,13 +181,14 @@ export function paintTacticalEffects(scene:MainScene,b:Battle,settings:Settings,
         // 얇은 색 띠를 반투명 문양 아래에 두어 밝은 바닥에서도 선택 색상이 남는다.
         const alpha=0.94;
         ring.setAlpha(alpha);
+        targetRingObjects.set(key(unit.position), ring);
         scene.add.graphics().setDepth(z-1)
           .lineStyle(w*0.061*scale,ally?0x2c537c:0x912f28,0.76)
           .strokeEllipse(foot.x,foot.y,w*diameter*scale*0.77,h*(diameter-0.08)*scale*0.77);
         if(settings.glow)animations.push(time=>ring.setAlpha(alpha+0.06*Math.cos(time*Math.PI/1450)));
-      } else scene.add.graphics().setDepth(z).lineStyle(w*0.057,0x27202a,0.65)
+      } else targetRingObjects.set(key(unit.position), scene.add.graphics().setDepth(z).lineStyle(w*0.057,0x27202a,0.65)
         .strokeEllipse(foot.x,foot.y,w*0.65*scale,h*0.58*scale)
-        .lineStyle(w*0.032,tint,0.88).strokeEllipse(foot.x,foot.y,w*0.65*scale,h*0.58*scale);
+        .lineStyle(w*0.032,tint,0.88).strokeEllipse(foot.x,foot.y,w*0.65*scale,h*0.58*scale));
     }
     if(candidates.includes(unit)){
       const label=scene.add.text(foot.x,foot.y,unit.name,{
@@ -221,5 +223,5 @@ export function paintTacticalEffects(scene:MainScene,b:Battle,settings:Settings,
   }
   // 맵 준비·회전 등으로 MainScene이 표시물을 정리하면 다음 프레임에 재구성한다.
   const anchor=scene.add.zone(0,0,1,1);
-  return {anchor,animations};
+  return {anchor,animations,targetRingObjects};
 }

@@ -72,6 +72,7 @@ test('실제 씬에서 카메라 밖 개체의 몸체·그림자·이름표와 �
  scene.add={graphics:()=>make(),image:(x,y)=>{const actorImageDouble=make(x,y);actorImageDouble.type="Image";return actorImageDouble;},text:(x,y)=>make(x,y)};
  scene.project=p=>({x:p.column,y:p.row});scene.depth=()=>100;
  scene.viewSurface={columns:4000,rows:1000};
+ scene.scale={displayScale:{x:1,y:1}};
  scene.state={location:{kind:"FIELD"},battle:null,map:scene.viewSurface,me:{id:"hero"}};
  scene.cameras={main:{scrollX:0,scrollY:0,width:200,height:200,zoom:1}};
  scene.queueSceneActor('near',{position: {column:50,row:50}, color: 0xffffff, label: '주변', active: true, completed: false, motionKey: 'member:near'});
@@ -168,6 +169,7 @@ test('실제 씬은 필드 몸체·그림자·이름표를 함께 이동하고 �
  scene.cameras={main:{zoom:2}};
  scene.project=()=>({x:164,y:82});scene.depth=()=>30030;
  scene.viewSurface={columns:4000,rows:1000};
+ scene.scale={displayScale:{x:1,y:1}};
  scene.state={location:{kind:"FIELD"},battle:null,map:scene.viewSurface,me:{id:"hero"}};
  scene.selected={column:3,row:2};
  const now=performance.now();

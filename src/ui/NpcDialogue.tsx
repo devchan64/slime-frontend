@@ -1,9 +1,12 @@
+import {deliveryPlace} from '../client/delivery-place.mjs';
 import {GUILD_FACILITY_KIND,localGuildEntrance} from './cityFacilityServices';
+import {rememberDeliveryCities} from '../client/remote-delivery.mjs';
+import {DeliveryEntrance} from './DeliveryEntrance';
 import {matchesPreference} from "../client/guildPreferences";
 import {questMaterialKey,questRewardKey} from './questReward';
 import {parseTimedEventPage,validateTimedEventAction,type TimedEventPage,type TimedEventEntry, RANDOM_QUEST_TYPE} from '../client/timed-event-validation.mjs';
 import {createPositionIdentity} from '../client/positionIdentity';
-import {useEffect,useRef,useState} from 'preact/hooks';
+import {useEffect,useId,useRef,useState} from 'preact/hooks';
 import {canUseTimedEvents} from '../client/timedEvents';
 import type {Client} from '../client/api';
 import type {Position, State} from '../client/types';
@@ -37,6 +40,32 @@ export function questGiverEntrance(buildings: import('../client/types').CityBuil
   return {name, column: building.entrance.column, row: building.entrance.row};
 }
 
+// 현재 NPC가 보여 준 의뢰만 비교한다. 미수락 의뢰는 진행 중인 의뢰의 필요량에 더하지 않는다.
+function sharedDeliveryNeeds(delivery: NpcQuestEntry, entries: NpcQuestEntry[]) {
+  return delivery.items.flatMap(item=>{
+    const remaining = item.owned - item.required;
+    if (remaining < 0) return [];
+    const accepted: string[] = [];
+    let required = 0;
+    const offers = [];
+    for (const other of entries) {
+      if (other.eventId === delivery.eventId) continue;
+      const peer = other.items.find(candidate=>candidate.itemId === item.itemId);
+      if (!peer || peer.owned !== item.owned) continue;
+      if (other.status === QUEST_STATUS.accepted) {
+        accepted.push(other.title);
+        required += peer.required;
+      } else if (other.status === QUEST_STATUS.available && other.canExecute && remaining < peer.required) {
+        offers.push({item,remaining,required:peer.required,title:other.title,optional:true});
+      }
+    }
+    if (Number.isSafeInteger(required) && remaining < required) {
+      return [{item,remaining,required,title:accepted.join(', '),optional:false}];
+    }
+    return offers;
+  });
+}
+
 // 현재 입구와 이미 표시된 시민권 발급처는 중복 선택하지 않는다.
 export function canPreviewGiver(entrance: Position, map: State['map'] | undefined, here?: Position, guild?: Position) {
   return !!map?.safeTown && Number.isSafeInteger(entrance.column) && Number.isSafeInteger(entrance.row) &&
@@ -51,6 +80,7 @@ export function NpcDialogue({gameSessionClient,currentNpcIdentifier,currentNpcNa
   onShowGuild?: (entrance: import('../client/types').Position) => void;
 }){
   const {t:translateDialogueText,locale:currentDialogueLocale}=useTranslation();
+  const descriptionPrefix=useId();
   const [currentDialoguePage,setCurrentDialoguePage]=useState<NpcDialoguePage|TimedEventPage|null>(null);
   const [currentDialogueNotice,setCurrentDialogueNotice]=useState<Notice>('');
   const [dialogueRequestPending,setDialogueRequestPending]=useState(false);
@@ -92,7 +122,10 @@ export function NpcDialogue({gameSessionClient,currentNpcIdentifier,currentNpcNa
       }
       const receivedDialoguePage=currentQuestCategory===QUEST_JOURNAL_CATEGORY.timed?parseTimedEventPage(await gameSessionClient.request(`/v1/game/npcs/${encodeURIComponent(currentNpcIdentifier)}/timed-events?language=${requestedDialogueLocale}&offset=${currentPageOffset}`)):parseNpcDialogue(await gameSessionClient.request(`/v1/game/npcs/${encodeURIComponent(currentNpcIdentifier)}/main-events?language=${requestedDialogueLocale}&includeDestination=true`));
       if(receivedDialoguePage.npc?.id!==currentNpcIdentifier)throw new Error('대화 NPC가 요청과 다릅니다.');
-      if(dialogueSessionMatches()&&requestedDialogueLocale===getLocale())setCurrentDialoguePage(receivedDialoguePage);
+      if(dialogueSessionMatches()&&requestedDialogueLocale===getLocale()){
+        if(currentQuestCategory===QUEST_JOURNAL_CATEGORY.main)rememberDeliveryCities(gameSessionClient,receivedDialoguePage);
+        setCurrentDialoguePage(receivedDialoguePage);
+      }
     }catch(currentRequestError){if(dialogueSessionMatches())setCurrentDialogueNotice(currentRequestError as Error);}
     finally{pendingDialogueReference.current=false;if(dialogueSessionMatches()){setDialogueRequestPending(false);if(requestedDialogueLocale!==getLocale()||requestedPlayerVersion!==gameSessionClient.state?.me.version)void loadNpcDialogue(retainedDialogueNotice);}}
   }
@@ -127,6 +160,12 @@ export function NpcDialogue({gameSessionClient,currentNpcIdentifier,currentNpcNa
   }
   useEffect(()=>{activeDialogueReference.current=true;return()=>{activeDialogueReference.current=false;};},[]);
   useEffect(()=>{if(dialoguePanelOpened&&!pendingDialogueReference.current)void loadNpcDialogue(currentDialogueNotice);},[dialoguePanelOpened,currentPlayerVersion,currentDialogueLocale]);
+  // 현 버전의 타 도시 메인 납품만 요약한다. 시민권 보유 여부는 추정하지 않는다.
+  const state = gameSessionClient.state;
+  const showDeliverySummary = state?.me.openWorldOnly && state.map?.id && dialogueSessionMatches()
+    && !dialogueRequestPending && !currentDialogueNotice && currentQuestCategory===QUEST_JOURNAL_CATEGORY.main
+    && currentDialoguePage?.npc?.cityId===state.map.id && currentDialoguePage.npc.id===currentNpcIdentifier
+    && currentDialoguePage.playerVersion===currentPlayerVersion && currentPlayerVersion===state.me.version;
   const currentQuestEntries=currentDialoguePage?.entries??[];
   const currentQuestPageCount=Math.max(1,Math.ceil(currentQuestEntries.length/NPC_QUEST_PAGE_SIZE));
   const resolvedQuestPageIndex=Math.min(currentQuestPageIndex,currentQuestPageCount-1);
@@ -143,10 +182,17 @@ export function NpcDialogue({gameSessionClient,currentNpcIdentifier,currentNpcNa
       {currentDialoguePage&&<p>{translateDialogueText('npc.capacity',{count:currentDialoguePage.acceptedCount,max:currentDialoguePage.maximumAcceptedCount})}</p>}
       {currentDialoguePage&&!currentDialoguePage.entries.length&&<p>{translateDialogueText(currentQuestCategory===QUEST_JOURNAL_CATEGORY.timed?'timedquests.empty':'npc.empty')}</p>}
       {!selectedQuestEntry&&<>
-        <ul class="npc-quest-summary-list">{currentQuestEntries.slice(resolvedQuestPageIndex*NPC_QUEST_PAGE_SIZE,(resolvedQuestPageIndex+1)*NPC_QUEST_PAGE_SIZE).map(currentQuestEntry=>{
+        <ul class="npc-quest-summary-list">{currentQuestEntries.slice(resolvedQuestPageIndex*NPC_QUEST_PAGE_SIZE,(resolvedQuestPageIndex+1)*NPC_QUEST_PAGE_SIZE).map((currentQuestEntry,index)=>{
           const currentQuestIdentifier='offerId' in currentQuestEntry?currentQuestEntry.offerId:currentQuestEntry.eventId;
           const statusLabel = translateDialogueText(currentQuestEntry.status===QUEST_STATUS.expired?'timedquests.expired':`npc.${currentQuestEntry.status.toLowerCase()}`);
-          return <li key={currentQuestIdentifier}><button class="secondary" aria-label={`${currentQuestEntry.title} · ${statusLabel}`}
+          const remoteDestination = showDeliverySummary && 'receiverNpcId' in currentQuestEntry &&
+            currentQuestEntry.giverNpcId===currentNpcIdentifier && currentQuestEntry.items.length>0 &&
+            currentQuestEntry.destination && currentQuestEntry.destination.cityId!==state.map.id &&
+            (currentQuestEntry.status===QUEST_STATUS.available || currentQuestEntry.status===QUEST_STATUS.accepted)
+            ? currentQuestEntry.destination : undefined;
+          const descriptionId = remoteDestination ? `${descriptionPrefix}-delivery-${resolvedQuestPageIndex}-${index}` : undefined;
+          return <li key={currentQuestIdentifier} style={remoteDestination ? {minWidth:0,overflowWrap:'anywhere'} : undefined}>
+          <button class="secondary" aria-describedby={descriptionId} aria-label={`${currentQuestEntry.title} · ${statusLabel}`}
             ref={button=>focusQuestButton(button,currentQuestIdentifier)}
             disabled={dialogueRequestPending} onClick={()=>{
               clearDeliveryConfirmation();
@@ -155,7 +201,14 @@ export function NpcDialogue({gameSessionClient,currentNpcIdentifier,currentNpcNa
             }}>
             {matchesPreference(currentQuestEntry,gameSessionClient.state?.map?.id,gameSessionClient.state?.me.worldGuild?.benefits?.preferences) && <span>{translateDialogueText("guild.preferred")}</span>}
             <strong>{currentQuestEntry.title}</strong><span>{statusLabel}</span>
-          </button></li>;
+          </button>
+          {remoteDestination && <div id={descriptionId}>
+            {currentQuestEntry.items.map(item=><div key={item.itemId}><small>{translateDialogueText('npc.deliveryQuantity',{
+              name:item.nameTranslations[currentDialogueLocale],owned:item.owned,required:item.required,
+            })}</small></div>)}
+            <small>{translateDialogueText('npc.deliveryCondition',{city:remoteDestination.cityNameTranslations[currentDialogueLocale]})}</small>
+          </div>}
+          </li>;
         })}</ul>
         {currentQuestPageCount>1&&<nav class="npc-quest-pages" aria-label={translateDialogueText('npc.questPages')}>
           <button class="secondary" disabled={dialogueRequestPending||resolvedQuestPageIndex===0} onClick={()=>setCurrentQuestPageIndex(resolvedQuestPageIndex-1)}>{translateDialogueText('npc.previousPage')}</button>
@@ -173,6 +226,7 @@ export function NpcDialogue({gameSessionClient,currentNpcIdentifier,currentNpcNa
         <h4>{currentQuestEntry.title}</h4><small>{translateDialogueText(currentQuestEntry.status===QUEST_STATUS.expired?'timedquests.expired':`npc.${currentQuestEntry.status.toLowerCase()}`)}</small>
         <p>{currentQuestEntry.dialogue}</p>
         {'deliveryDeadline' in currentQuestEntry&&<><p>{translateDialogueText(currentQuestEntry.acceptedAt===null?'timedquests.acceptBefore':'timedquests.deliverBefore',{time:new Date((currentQuestEntry.acceptedAt===null?currentQuestEntry.acceptanceEndsAt:currentQuestEntry.deliveryDeadline)*1000).toLocaleString(currentDialogueLocale)})}</p>{currentQuestEntry.acceptedAt===null&&<p>{currentQuestEntry.type===RANDOM_QUEST_TYPE?translateDialogueText('timedquests.randomDeadline'):translateDialogueText('timedquests.seasonDeadline',{time:new Date(currentQuestEntry.deliveryDeadline*1000).toLocaleString(currentDialogueLocale)})}</p>}</>}
+        {'receiverNpcId' in currentQuestEntry && currentQuestEntry.status!==QUEST_STATUS.completed && <DeliveryEntrance map={gameSessionClient.state?.map} receiver={currentQuestEntry.destination ?? {npcId:currentQuestEntry.receiverNpcId}}/>}
         {currentQuestEntry.destination&&'cityNameTranslations' in currentQuestEntry.destination&&<p>{translateDialogueText('npc.destination',{city:currentQuestEntry.destination.cityNameTranslations[currentDialogueLocale],name:currentQuestEntry.destination.name})}</p>}
         {currentQuestEntry.destination&&'cityNameTranslations' in currentQuestEntry.destination&&currentQuestEntry.status!==QUEST_STATUS.completed&&currentQuestEntry.status!==QUEST_STATUS.expired&&
           !(currentQuestEntry.destination.cityId === gameSessionClient.state?.map?.id &&
@@ -182,8 +236,12 @@ export function NpcDialogue({gameSessionClient,currentNpcIdentifier,currentNpcNa
           name:currentMaterialItem.nameTranslations[currentDialogueLocale],owned:currentMaterialItem.owned,required:currentMaterialItem.required})}</p>)}
         {currentQuestEntry.status!==QUEST_STATUS.expired&&<p>{translateDialogueText(questRewardKey(currentQuestEntry),{amount:currentQuestEntry.moneyP})}</p>}
         {currentQuestEntry.blockedReasons.map(reason => {
+          const map = gameSessionClient.state?.map;
+          const displayedDelivery = reason === CITIZENSHIP_REQUIRED && 'receiverNpcId' in currentQuestEntry &&
+            currentQuestEntry.status !== QUEST_STATUS.completed
+            ? deliveryPlace(map, currentQuestEntry.destination ?? {npcId:currentQuestEntry.receiverNpcId}) : undefined;
           const guildGuide = reason === CITIZENSHIP_REQUIRED
-            ? citizenshipGuildGuidance(gameSessionClient.state?.map?.buildings) : undefined;
+            ? citizenshipGuildGuidance(map?.buildings, displayedDelivery) : undefined;
           const guild = guildGuide?.entrance;
           const giver = reason === GIVER_REQUIRED && 'giverNpcId' in currentQuestEntry
             ? questGiverEntrance(gameSessionClient.state?.map?.buildings, currentQuestEntry.giverNpcId)
@@ -225,6 +283,15 @@ export function NpcDialogue({gameSessionClient,currentNpcIdentifier,currentNpcNa
           {currentMaterialItem.owned >= currentMaterialItem.required && <> · {translateDialogueText('npc.deliveryRemaining',{
             remaining:currentMaterialItem.owned - currentMaterialItem.required})}</>}
         </p>)}
+        {showDeliverySummary && currentDialoguePage && !('nextOffset' in currentDialoguePage) &&
+          !('offerId' in pendingDeliveryEntry) && sharedDeliveryNeeds(pendingDeliveryEntry,currentDialoguePage.entries)
+            .map(({item,remaining,required,title,optional})=>
+              <p class={item.owned>=required?'is-warning':undefined}>
+                {translateDialogueText(optional?'npc.optionalMaterial':'npc.activeMaterial',{title,required})}{' '}
+                {translateDialogueText(item.owned>=required?'npc.materialShortAfter':'npc.materialAlreadyShort',{
+                  name:item.nameTranslations[currentDialogueLocale],owned:item.owned,remaining,
+                })}
+              </p>)}
         <p>{translateDialogueText(questRewardKey(pendingDeliveryEntry),{amount:pendingDeliveryEntry.moneyP})}</p>
         <button disabled={actionsAreDisabled||dialogueRequestPending} onClick={()=>void executeNpcQuest(pendingDeliveryEntry)}>{translateDialogueText('npc.deliveryConfirm')}</button>
         <button class="secondary" disabled={dialogueRequestPending} onClick={clearDeliveryConfirmation}>{translateDialogueText('npc.deliveryCancel')}</button>

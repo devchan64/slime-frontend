@@ -86,6 +86,7 @@ export type Battle = {
   rulesVersion?: string;
   apRecoveryPolicyVersion?: 1 | 2;
   ready?: string[];
+  votes?: string[];
   participants: string[];
   preparationDeadline?: number;
   chatRoomId?: string;
@@ -113,7 +114,7 @@ export type Battle = {
     attackBlocker?: import('./battleAttacks').AttackBlocker | null;
     attackRange?: Position[];
     skillActions?: {unavailableReason?: keyof typeof import('./battleAttacks').skillBlockerMessages; restTurns?: number; effect?: string; defenseBasisPoints?: number; attackRange?: Position[]; actionId: string; skillId: string; name: string; apCost: number; targets: {targetId: string; secondTargetIds?: string[]; escortEffect?: import('./skillText').EscortEffect; actualTargetId?: string; damage: number; minimumDamage?: number; healing?: number; effectiveHealingHundredths?: number; drainHealing?: number}[]}[];
-    moves: { position: Position; path: Position[]; cost: number; maxReachableSteps?: number; apCost?: number; apAfter?: number; conditionalAttacks?: {targetId:string;actualTargetId?:string;damage:number;minimumDamage?:number;apCost?:number}[]; expectedApCost?: number; maximumApCost?: number; attackRange: Position[]; attacks: { targetId: string; actualTargetId?: string; damage: number; minimumDamage?: number; apCost?: number }[] }[];
+    moves: { position: Position; path: Position[]; cost: number; maxReachableSteps?: number; apCost?: number; apAfter?: number; conditionalAttacks?: {targetId:string;actualTargetId?:string;damage:number;minimumDamage?:number;apCost?:number}[]; minimumApCost?: number; expectedApCost?: number; maximumApCost?: number; attackRange: Position[]; attacks: { targetId: string; actualTargetId?: string; damage: number; minimumDamage?: number; apCost?: number }[] }[];
     attacks: { targetId: string; secondTargetIds?: string[]; actualTargetId?: string; damage: number; minimumDamage?: number; apCost?: number }[];
   };
   log: { unitId: string; action: string; turnId: number; at?: number; enabled?: boolean;
@@ -319,6 +320,7 @@ export type State = {
       id: string; target: string; name?: string;
       targetName?: string;
       targetSafeTown?: boolean;
+      roadProtection?: {here:boolean; arrival:boolean};
       targetNameTranslations?: Record<'ko' | 'en', string>;
       direction?: "west" | "east" | "north" | "south";
       targetWaypointId?: string;
