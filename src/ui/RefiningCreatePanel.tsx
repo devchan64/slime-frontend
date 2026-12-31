@@ -1,6 +1,6 @@
 import {isCommandOutcomeUncertain} from '../client/response';
 import {PLAYER_RECORD_PATHS} from '../client/player-record-paths.mjs';
-import {parseMainEventJournal} from '../client/mainEventJournal';
+import {parseMainEventJournal, type JournalMaterialItem} from '../client/mainEventJournal';
 import {guildDeliveryNeed} from '../client/guildTrade';
 import {workshopSeasonTiming, workshopSeasonMessage} from './workshopSeasonTiming';
 import {MAX_WORKSHOP_QUANTITY, validWorkshopQuantity, workshopCitizenshipNotice, workshopQuoteBalance} from '../client/workshop';
@@ -29,6 +29,7 @@ export function RefiningCreatePanel({gameSessionClient,currentFacilityIdentifier
  const [currentRequestNotice,setCurrentRequestNotice]=useState<Notice>('');
  const [currentRequestPending,setCurrentRequestPending]=useState(false);
  const [deliveryNeed,setDeliveryNeed] = useState<number | null | undefined>(undefined);
+ const [inputNames,setInputNames] = useState<JournalMaterialItem['nameTranslations']>();
  const quoteButton=useRef<HTMLButtonElement>(null);
  const activePanelReference=useRef(false),pendingRequestReference=useRef(false);
  const currentCommandReference=useRef<{requestId:string;quote:RefiningQuoteData;submitted:boolean}|null>(null);
@@ -71,15 +72,24 @@ export function RefiningCreatePanel({gameSessionClient,currentFacilityIdentifier
  // 의뢰 조회가 늦어져도 새 견적이나 다른 플레이어의 안내를 덮어쓰지 않는다.
  async function checkDeliveryNeed(data: RefiningQuoteData) {
    let required: number | null = null;
+   let names: JournalMaterialItem['nameTranslations'] | undefined;
    try {
      const journal = parseMainEventJournal(await gameSessionClient.request(PLAYER_RECORD_PATHS.journal));
+     // 견적은 수집품 ID만 주므로 같은 버전의 의뢰장에 있는 이름만 사용한다.
+     if (journal.playerVersion === data.playerVersion) {
+       names = journal.entries.flatMap(entry => entry.items)
+         .find(item => item.itemId === data.quote.collectionId)?.nameTranslations;
+     }
      required = guildDeliveryNeed(journal, {
        expectedVersion: data.playerVersion, materialId: data.quote.collectionId,
      }, data.quote.ownedQuantity);
    } catch {
      // 의뢰장을 읽지 못해도 견적은 그대로 사용할 수 있다.
    }
-   if (matchesRefiningSession() && currentCommandReference.current?.quote === data) setDeliveryNeed(required);
+   if (matchesRefiningSession() && currentCommandReference.current?.quote === data) {
+     setDeliveryNeed(required);
+     setInputNames(names);
+   }
  }
 
  async function requestRefiningQuote() {
@@ -146,7 +156,7 @@ export function RefiningCreatePanel({gameSessionClient,currentFacilityIdentifier
  const currentControlsDisabled=actionsAreDisabled||currentRequestPending;
  const awaitingReceipt = !!currentCommandReference.current?.submitted;
  const editingDisabled = currentControlsDisabled || awaitingReceipt;
- function clearRefiningQuote(){setDeliveryNeed(undefined);setCurrentQuoteData(null);currentCommandReference.current=null;}
+ function clearRefiningQuote(){setInputNames(undefined);setDeliveryNeed(undefined);setCurrentQuoteData(null);currentCommandReference.current=null;}
  return <section class="workshop-panel" hidden={hidden}>
   <h3>{translateRefiningText('workshop.refiningCreate')}</h3>
   <button class="secondary compact" disabled={editingDisabled} onClick={()=>void runRefiningRequest(loadRefiningCatalog)}>{translateRefiningText('workshop.refiningBrowse')}</button>
@@ -168,7 +178,9 @@ export function RefiningCreatePanel({gameSessionClient,currentFacilityIdentifier
   </>}
   {currentQuoteData&&<div class="workshop-quote">
    <strong>{currentQuoteData.quote.outputMaterial[currentRefiningLocale===SUPPORTED_INTERFACE_LOCALE.korean?'name':'englishName']} × {currentQuoteData.quote.outputQuantity}</strong>
-   <p>{translateRefiningText('workshop.refiningSummary',{input:currentQuoteData.quote.inputQuantity,owned:currentQuoteData.quote.ownedQuantity,cost:currentQuoteData.quote.costP,seconds:currentQuoteData.quote.durationSeconds})}</p>
+   <p>{translateRefiningText(inputNames ? 'workshop.refiningNamedSummary' : 'workshop.refiningSummary',{
+     ...(inputNames ? {name:inputNames[currentRefiningLocale]} : {}),
+     input:currentQuoteData.quote.inputQuantity,owned:currentQuoteData.quote.ownedQuantity,cost:currentQuoteData.quote.costP,seconds:currentQuoteData.quote.durationSeconds})}</p>
    <p role="status">{remaining < 0
      ? translateRefiningText('workshop.refiningShortfall',{count:-remaining})
      : translateRefiningText('workshop.refiningRemaining',{count:remaining})}</p>
