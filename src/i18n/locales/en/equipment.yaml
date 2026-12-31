@@ -53,6 +53,9 @@ nextPage: Next
 historyPage: "Page {page}"
 inventoryPagination: Equipment inventory pages
 inventoryPageHelp: Shows equipment for the selected slot on the current page.
+baseStats: "Base stats"
+brokenStats: "Attack {attack} · Defense {defense} · Bonuses are inactive at zero durability."
+inactiveBaseStats: "Base stats · Bonuses are inactive at zero durability."
 compareDetails: Compare equipment
 weaponSkillLevel: "{name} · current level {level}"
 manageLoadout: Manage loadout

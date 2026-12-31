@@ -38,9 +38,10 @@ function EquipmentDetails({item}: {item: EquipmentInstanceEntry}) {
       <BagItemIcon itemId={item.definitionId} kind="equipment"/>
       <div><h4>{formatEquipmentItemName(item, locale)}</h4><p>{inventoryDescription(item, locale)}</p></div>
     </div>
+    {broken && <p class="gear-hint">{t('equipment.inactiveBaseStats')}</p>}
     <dl class="gear-stats">
-      <div><dt>{t('equipment.attack')}</dt><dd>+{broken ? 0 : item.statBonus.attackFlat}</dd></div>
-      <div><dt>{t('equipment.defense')}</dt><dd>+{broken ? 0 : item.statBonus.defenseFlat}</dd></div>
+      <div><dt>{t('equipment.attack')}</dt><dd>+{item.statBonus.attackFlat}</dd></div>
+      <div><dt>{t('equipment.defense')}</dt><dd>+{item.statBonus.defenseFlat}</dd></div>
       <div><dt>{t('equipment.itemWeight')}</dt><dd>{item.weightG} g</dd></div>
     </dl>
     <div class="gear-durability" data-broken={broken}>
@@ -234,13 +235,13 @@ export function EquipmentPanel({gameSessionClient, actionsAreDisabled, playerSta
         const broken = item.currentDurability === 0;
         return <li key={item.instanceId}>
           <EquipmentDetails item={item}/>
-          <div class="gear-comparison">
+          {!broken && !item.reserved && <div class="gear-comparison">
             <p>{translateEquipmentText('equipment.comparison', compareEquipment(item, selectedSlotEquipment))}</p>
             {preview && <p class="gear-preview" data-zero={equipmentMaximum(preview) === 0}>
               {translateEquipmentText('equipment.equipAp',{maximum:equipmentMaximum(preview)})}
             </p>}
             {preview && <AttackBudget summary={preview}/>}
-          </div>
+          </div>}
           <div class="equipment-item-actions">
             <button class="secondary" onClick={() => setHistoryInstanceIdentifier(item.instanceId)}>{translateEquipmentText('equipment.history')}</button>
             <button disabled={equipmentActionsLocked || item.reserved || broken}

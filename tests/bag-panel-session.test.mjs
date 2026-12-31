@@ -269,3 +269,15 @@ test('최근 승리의 재료만 표시하고 보유량이나 파티 전체 드�
     assert.ok(nodes.some(node=>node.type==='span' && [node.props.children].flat().join('')==='×28'));
   },{lastResult});
 });
+
+test('파손 장비는 슬롯 차이 대신 적용되지 않는 기본 성능을 보여 준다',()=>{
+  const sword={instanceId:'sword',definitionId:'training-longsword',slot:'main_hand',nameTranslations:{ko:'연습용 롱소드'},
+    maxDurability:30,weightG:900,statBonus:{attackFlat:3,defenseFlat:0}};
+  for(const currentDurability of [0,1]){
+    inspectBag({items:[{...sword,currentDurability}],slots:{},bag:{items:[],knownWeightG:900,capacityG:30000}},render=>{
+      const labels=render().map(node=>node.props.children);
+      assert.equal(labels.includes('equipment.brokenStats'),currentDurability===0);
+      assert.equal(labels.includes('equipment.comparison'),currentDurability>0);
+    });
+  }
+});

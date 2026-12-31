@@ -8,7 +8,7 @@ import {groupBagSupplies, recentLootByStack} from '../client/bagStacks';
 import {RawMaterialProtection} from './RawMaterialProtection';
 import type {ProtectionChange} from '../client/rawBatches';
 import {BagItemIcon} from './BagItemIcon';
-import {brokenEquipmentHint, preferredEquipmentSlot, type BagEquipmentSelection, compareEquipment, formatEquipmentItemName} from '../client/equipment';
+import {brokenEquipmentHint, preferredEquipmentSlot, type BagEquipmentSelection, formatEquipmentDifference, compareEquipment, formatEquipmentItemName} from '../client/equipment';
 import {isHealthFull} from '../client/health-state.mjs';
 import {PlayerCitizenships} from './PlayerCitizenships';
 import {TravelerPermitList} from './TravelerPermitList';
@@ -278,10 +278,15 @@ export function BagPanel({initialMaterialView, me, gameSessionClient, actionsAre
             value={currentEquipmentEntry.currentDurability} max={currentEquipmentEntry.maxDurability || 1}/>
           {currentEquipmentEntry.currentDurability === 0 && <small class="bag-broken">{translateBagText('equipment.broken')}</small>}
           {repairHint && <p>{translateBagText(repairHint)}</p>}
-          <details ref={currentEquipmentEntry.instanceId === initialBagSelection?.instanceId ? restoredEquipmentDetails : undefined}><summary>{translateBagText('equipment.compareDetails')}</summary>
+          <details ref={currentEquipmentEntry.instanceId === initialBagSelection?.instanceId ? restoredEquipmentDetails : undefined}><summary>{translateBagText(currentEquipmentEntry.currentDurability === 0 ? 'equipment.baseStats' : 'equipment.compareDetails')}</summary>
             {currentEquipmentEntry.definitionId === WORLD_TRAINING_STAFF &&
               <p>{inventoryDescription(currentEquipmentEntry, currentLocaleCode)}</p>}
-            <p>{translateBagText('equipment.comparison', compareEquipment(currentEquipmentEntry, currentLoadoutSlot && currentInventoryPage.slots[currentLoadoutSlot]))}</p>
+            {currentEquipmentEntry.currentDurability === 0
+              ? <p>{translateBagText('equipment.brokenStats', {
+                attack:formatEquipmentDifference(currentEquipmentEntry.statBonus.attackFlat),
+                defense:formatEquipmentDifference(currentEquipmentEntry.statBonus.defenseFlat),
+              })}</p>
+              : <p>{translateBagText('equipment.comparison', compareEquipment(currentEquipmentEntry, currentLoadoutSlot && currentInventoryPage.slots[currentLoadoutSlot]))}</p>}
             {currentEquipmentEntry.weaponSkill && <p>{translateBagText('equipment.weaponSkillLevel', {
               name:currentEquipmentEntry.weaponSkill.nameTranslations[currentLocaleCode],
               level:me.skills[currentEquipmentEntry.weaponSkill.id] ?? 0,

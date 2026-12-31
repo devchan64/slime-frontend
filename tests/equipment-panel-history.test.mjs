@@ -50,3 +50,18 @@ test('주무기를 다시 누르면 이력을 유지하고 방어구로 전환�
   slots()[0].props.onClick();
   assert.equal(history(),undefined);
 });
+
+test('장착할 수 없는 장비에는 교체 차이와 장착 후 AP를 예고하지 않는다',()=>{
+  const item={instanceId:'sword',slot:'main_hand',statBonus:{attackFlat:3,defenseFlat:0}};
+  for(const [currentDurability,reserved,canEquip] of [[0,false,false],[5,true,false],[5,false,true]]){
+    begin({items:[{...item,currentDurability,reserved}],slots:{},equipActionPoints:{sword:{effectiveMaxAp:18}}});
+    const labels=[];
+    function visit(node){
+      if(typeof node==='string') labels.push(node);
+      if(node?.props) for(const child of [node.props.children].flat(Infinity)) visit(child);
+    }
+    visit(EquipmentPanel({gameSessionClient:{}}));
+    assert.equal(labels.includes('equipment.comparison'),canEquip);
+    assert.equal(labels.includes('equipment.equipAp'),canEquip);
+  }
+});
