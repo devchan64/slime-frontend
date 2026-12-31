@@ -37,9 +37,10 @@ function showDestinationCity(currentCityIdentifier:string){render(<WorldMapPanel
  verifyDestinationCondition(!document.querySelector('.world-map-node[aria-pressed="true"]'),'미공개 도시를 다른 도시로 대체하지 않음');
  const fieldExit = {id:'east-gate', target:'reedhaven', column:7, row:3};
  let selectedExit:Position | undefined;
+ let cleared=0;
  render(null,document.getElementById('root')!);
  render(<WorldMapPanel gameSessionClient={currentFixtureClient as unknown as Client} currentMapIdentifier="iseulon"
-   focusInitialExit initialSelectedMapIdentifier="reedhaven" fieldConnections={[fieldExit]} onSelectExit={exit => {selectedExit=exit;}}/>,document.getElementById('root')!);
+   previewDestination="reedhaven" onClearPreview={()=>{cleared++;}} focusInitialExit initialSelectedMapIdentifier="reedhaven" fieldConnections={[fieldExit]} onSelectExit={exit => {selectedExit=exit;}}/>,document.getElementById('root')!);
  await waitRenderCycle();await waitRenderCycle();
  const exitLabel=t('app.worldMapSelectExit',{place:location.hash==='#en'?'Reedhaven':'갈대나루'});
  const showExit=[...document.querySelectorAll('button')].find(button=>button.textContent===exitLabel);
@@ -48,6 +49,12 @@ function showDestinationCity(currentCityIdentifier:string){render(<WorldMapPanel
  verifyDestinationCondition(showExit!.closest('.world-map-detail-heading') && !document.querySelector('.world-map-route-label'),'직행은 목적지 옆에 출구를 표시하고 경유지 배지를 생략');
  showExit!.click();
  verifyDestinationCondition(selectedExit===fieldExit,'첫 경유지의 실제 필드 출구 전달');
+ const clearButton=[...document.querySelectorAll('button')].find(button=>button.textContent===t('app.clearDestination'));
+ verifyDestinationCondition(clearButton && !cleared,'지정 해제는 직접 입력을 기다림');
+ clearButton!.click();
+ await waitRenderCycle();
+ verifyDestinationCondition(cleared===1 && document.activeElement===document.querySelector('.world-map-scroll'),'해제 후 지도에 초점 복귀');
+ verifyDestinationCondition(!document.querySelector('.world-map-destination-label'),'해제 후 현재 지역 표시');
  const selectedFacilityEntrances:Position[]=[];
  const currentGuideMap={name:'이슬온',buildings:[{id:'guild',name:'길드',facilityKind:'guild',entrance:{column:2,row:4}}]} as State['map'];
  render(<CityFacilityGuide currentGameState={{map:currentGuideMap,me:{mode:'FIELD',position:{column:0,row:0}}} as State} onSelectFacilityEntrance={currentEntrancePosition=>selectedFacilityEntrances.push(currentEntrancePosition)}/>,document.getElementById('root')!);

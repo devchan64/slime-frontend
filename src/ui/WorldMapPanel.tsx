@@ -24,7 +24,9 @@ const WORLD_MAP_ZOOM_MAXIMUM=1.8;
 const WORLD_MAP_ZOOM_STEP=0.2;
 const WORLD_MAP_WHEEL_ZOOM_FACTOR=0.001;
 type WorldMapDragState={pointerId:number;startClientX:number;startClientY:number;startScrollLeft:number;startScrollTop:number;dragged:boolean};
-export function WorldMapPanel({deliveryCityId,gameSessionClient,currentMapIdentifier,initialSelectedMapIdentifier=currentMapIdentifier,focusInitialExit=false,fieldConnections=[],onSelectExit,destination,destinationDisabled,onDestinationChange,onWalkRoute,routeConnectionState}:{
+export function WorldMapPanel({previewDestination,onClearPreview,deliveryCityId,gameSessionClient,currentMapIdentifier,initialSelectedMapIdentifier=currentMapIdentifier,focusInitialExit=false,fieldConnections=[],onSelectExit,destination,destinationDisabled,onDestinationChange,onWalkRoute,routeConnectionState}:{
+  previewDestination?:string;
+  onClearPreview?:()=>void;
   deliveryCityId?:string;
   routeConnectionState?:RouteConnectionState;
   onWalkRoute?:(exit:State['map']['connections'][number],steps:Position[])=>void;
@@ -68,6 +70,7 @@ export function WorldMapPanel({deliveryCityId,gameSessionClient,currentMapIdenti
   const minimumMapRow=Math.min(...worldMapNodes.map(currentWorldNode=>currentWorldNode.row));
   const worldCanvasWidth=(Math.max(...worldMapNodes.map(currentWorldNode=>currentWorldNode.column))-minimumMapColumn+1)*WORLD_MAP_CELL_WIDTH;
   const worldCanvasHeight=(Math.max(...worldMapNodes.map(currentWorldNode=>currentWorldNode.row))-minimumMapRow+1)*WORLD_MAP_CELL_HEIGHT;
+  const previewNode=worldMapNodes.find(node=>node.id===previewDestination);
   const savedNode=worldMapNodes.find(node=>node.id===destination?.mapId);
   const selectedWorldNode=worldMapNodes.find(currentWorldNode=>currentWorldNode.id===selectedMapIdentifier);
   const routes=useWorldRoutes(gameSessionClient,currentMapIdentifier,
@@ -178,6 +181,16 @@ export function WorldMapPanel({deliveryCityId,gameSessionClient,currentMapIdenti
   };
   return <section class="world-map-panel" onPointerDownCapture={()=>{pendingExitFocus.current=false;}} onKeyDownCapture={()=>{pendingExitFocus.current=false;}}>
     <p>{translateWorldText('app.worldMapHelp')}</p>
+    {!destination && worldMapNodes.length > 0 && previewDestination && onClearPreview && <div class="world-map-next-action">
+      <button class="secondary compact" disabled={!previewNode} onClick={()=>selectWorldMapRegion(previewDestination)}>
+        {translateWorldText('app.worldMapDestination')} · {previewNode ? regionLabel(previewNode) : translateWorldText('journal.destinationUnavailable')}
+      </button>
+      <button class="secondary compact" disabled={destinationDisabled} onClick={()=>{
+        onClearPreview();
+        selectWorldMapRegion(currentMapIdentifier);
+        worldScrollContainer.current?.focus({preventScroll:true});
+      }}>{translateWorldText('app.clearDestination')}</button>
+    </div>}
     {destination && onDestinationChange && <div class="world-map-next-action">
       {destination.mapId && <>
         <button class="secondary" disabled={!savedNode} onClick={()=>selectWorldMapRegion(destination.mapId!)}>
