@@ -929,3 +929,20 @@ test('추적 중인 몬스터가 이동하면 탐색 펼침은 유지하고 요�
   assert.notEqual(after.menu,explorationKeysForTarget(2,'first',2).menu);
   assert.notEqual(explorationKeysForTarget(1).menu,explorationKeysForTarget(2).menu);
 });
+
+test('절벽 조우는 출발점이 아닌 실제 접근 끝점의 높이 차를 표시한다',()=>{
+  const selected = {column:2,row:0};
+  const monster = {id:'high',name:'슬라임',state:'AVAILABLE',position:selected};
+  const state = createSelectionFixture([monster]);
+  state.map.terrainMovementVersion = 2;
+  state.map.elevations = [[1,0,5,5],[0,0,5,5],[0,0,5,5],[0,0,5,5]];
+  const render = () => JSON.stringify(FieldSelection({state,selected,disabled:false,now:0,walking:null}));
+  assert.match(render(), /높이 차 5단/);
+  state.me.position = {column:1,row:0};
+  assert.match(render(), /높이 차 5단/);
+  state.me.position = {column:3,row:0};
+  assert.doesNotMatch(render(), /높이 차/);
+  state.me.position = {column:1,row:0};
+  monster.state = 'ENGAGED';
+  assert.doesNotMatch(render(), /높이 차/);
+});

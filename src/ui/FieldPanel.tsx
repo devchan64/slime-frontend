@@ -342,12 +342,17 @@ export function FieldSelection({ stopButton, encounterButton, exitButton, pendin
       {monsters.map(m => {
         const distance = fieldDistance(state.me.position, m.position);
         const route = encounterRoute(state.me.position, m.position, state.map);
+        // 조우 거리는 플레이어가 도착할 칸과 몬스터 사이의 격자 거리로만 판정한다.
+        const approachEnd = route?.at(-1) ?? state.me.position;
+        const heightGap = route && m.state === MONSTER_AVAILABLE_STATE
+          ? Math.abs(heightAt(approachEnd, state.map) - heightAt(m.position, state.map)) : 0;
         const partyBlockReasons = field && m.state === MONSTER_AVAILABLE_STATE ? partyEncounterBlockReasons(state, m.position) : [];
         const canSpectateBattle = Boolean(m.spectatableBattleId) && field;
         return <div class="field-target" key={m.id}><div>
           <strong class={`monster-name ${m.disposition === AGGRESSIVE_MONSTER_DISPOSITION ? "is-aggressive" : "is-passive"}`}>{monsterName(localizedMonster(m, locale))}</strong>
           <small>{canSpectateBattle ? t('field.spectateFromHere') : m.state === MONSTER_AVAILABLE_STATE
             ? formatEncounterApproachCost(state.map, route, distance) : t('field.encounterBusy')}</small>
+          {!canSpectateBattle && heightGap > 1 && <small>{t('field.cliffEncounter', {gap:heightGap})}</small>}
           {partyBlockReasons.length > 0 && <div role="status">{partyBlockReasons.map(reason => <small>{reason}</small>)}</div>}</div>
           <button class="secondary compact" aria-label={t('field.clearSelection')} onClick={() => select(null)}>{t('field.clear')}</button>
           {canSpectateBattle ? <button class="compact" disabled={spectatorControlDisabled}
