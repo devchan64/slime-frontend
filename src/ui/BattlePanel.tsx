@@ -450,8 +450,10 @@ export function BattlePanel({ brokenLongsword, me, battle, actor, selected, disa
     {player?.healthRecoveryPending && <p class="battle-action-hint" role="status">{t("battle.recoveryPending")}</p>}
     <p id={!own || apExhausted ? "battle-attack-reason" : undefined} class={`battle-action-hint${apExhausted ? " battle-ap-exhausted" : ""}`} role="status" aria-live="polite">{automaticAllyTurn ? t('battle.automaticAllyTurn', {name: current.name}) : currentAutomaticEnabled ? t('battle.automaticActiveHelp') : apExhausted ? t("battle.apExhausted") : !own ? t('battle.waitFor',{name:current?.name ?? t('battle.participant')}) : skillsOpen ? t(menuSkillIdentifiers.length ? 'battle.selectSkillHelp' : 'battle.noSlottedSkills') : mode === BATTLE_ACTION_TYPE.move ? t('battle.moveHint') : mode === BATTLE_ACTION_TYPE.attack ? attackInstructions() : t('battle.endHint')}</p>
     {own && !skillsOpen && mode === BATTLE_ACTION_TYPE.move && !apExhausted && battle.tactics.movedSteps !== undefined &&
-      <div class="battle-range-legend" aria-label={t('battle.movementLegend')}>
-        <span>{t('battle.movementPace', {count:battle.tactics.movedSteps, extra:battle.tactics.nextMoveExtra ?? 0})}</span>
+      <div class="battle-range-legend" role="group" aria-label={t('battle.moveBudgetLegend')}>
+        <span>{battle.tactics.nextMoveExtra
+          ? t('battle.movementPace', {count:battle.tactics.movedSteps, extra:battle.tactics.nextMoveExtra})
+          : t('battle.movementBasePace', {count:battle.tactics.movedSteps})}</span>
         {visibleBands.map(([id, band]) => <span key={id}>
           <i class="range-key range-key-move" style={{background: '#' + band.color.toString(16)}} aria-hidden="true" />
           {t(band.label)}
@@ -587,7 +589,7 @@ export function BattlePanel({ brokenLongsword, me, battle, actor, selected, disa
     {apBattle && currentOwnedUnit && !currentAutomaticEnabled && <p class="battle-context-help">{t('battle.automaticManualHelp')}</p>}
     {!skillsOpen && mode === BATTLE_ACTION_TYPE.attack && <p class="battle-context-help">{t('battle.attackHelpDetail')}</p>}
     {!skillsOpen && mode !== null && <>
-    {mode === BATTLE_ACTION_TYPE.move && <div class="battle-range-legend" aria-label={t('battle.movementLegend')}>
+    {mode === BATTLE_ACTION_TYPE.move && <div class="battle-range-legend" role="group" aria-label={t('battle.movementLegend')}>
       {!visibleBands.length && <span><i class="range-key range-key-move" aria-hidden="true" />{t('battle.moveTiles')}</span>}
       <span><i class="range-key range-key-path" aria-hidden="true"/>{t('battle.pathLine')}</span>
       <span>{t('battle.blockedLegend')}</span>

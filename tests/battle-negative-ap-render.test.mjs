@@ -633,3 +633,21 @@ for (const locale of ['ko', 'en']) {
     assert.ok(render().includes(formatMessage(labels.saenyeokRangeAndAp, {cost: 3})));
   });
 }
+
+test('이동 AP 여유와 경로 기호의 접근성 이름을 구분하고 할증이 없으면 지형 비용만 안내한다', () => {
+  const position = {column:2,row:1};
+  const battle = {
+    id:'battle',rulesVersion:'1.4.0',status:'ACTIVE',round:1,turnId:1,version:1,index:0,order:['me'],log:[],
+    field:{columns:5,rows:5,cells:[]},blocked:[],
+    tactics:{canAct:true,moves:[{position,path:[position],cost:1,attacks:[],apReserve:'both'}],attacks:[]},
+    units:[{id:'me',name:'가람',side:'ally',hp:25,maxHp:25,ap:10,maxAp:18,position:{column:1,row:1}}],
+  };
+  for (const [movedSteps,nextMoveExtra,expected] of [[0,0,'battle.movementBasePace'],[5,1,'battle.movementPace']]) {
+    Object.assign(battle.tactics,{movedSteps,nextMoveExtra});
+    const nodes = collectRenderedNodes(BattlePanel({me:{skills:{},battleSkillLoadout:[]},battle,actor:'me',
+      selected:null,disabled:false,select:()=>{},execute:()=>{}}));
+    const legends = nodes.filter(n => n?.props?.class === 'battle-range-legend');
+    assert.deepEqual(legends.map(n => n.props['aria-label']), ['battle.moveBudgetLegend','battle.movementLegend']);
+    assert.ok(collectRenderedNodes(legends[0]).includes(expected));
+  }
+});
