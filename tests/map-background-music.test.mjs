@@ -32,6 +32,7 @@ test('맵·버전 변경, 음량, 무음 맵, 자동재생 제한 및 정리를 
   const renderCurrentMusic=async(currentMapIdentifier)=>{currentHookRuntime.cursor=0;const currentController=useMapBackgroundMusic(currentMapIdentifier);for(const currentEffectCallback of currentHookRuntime.effects.splice(0)){const currentCleanupCallback=currentEffectCallback();if(currentCleanupCallback)currentCleanupCallbacks.push(currentCleanupCallback);}await new Promise(currentResolveCallback=>setImmediate(currentResolveCallback));return currentController;};
   await renderCurrentMusic('wind-hills');
   let currentMusicController=await renderCurrentMusic('wind-hills');
+  assert.equal(currentAudioElement.volume,0.3);
   assert.equal(currentMusicController.currentPlaybackStatus,'blocked');
   currentAudioElement.blockPlayback=false;
   currentHookRuntime.listeners.get('pointerdown')();
@@ -170,4 +171,50 @@ test('맵 바로 아래의 채택 음원과 등록 버전이 일치하는 구 �
   for (const path of ['grove/grove-vocal-main.mp3', 'grove/v2/grove-mr.mp3', 'grove/../other.mp3', 'other/grove-instrumental-main.mp3']) {
     assert.equal(accepts(path), false);
   }
+});
+
+test('계정 변경 시 늦은 음량을 버리고 연속 조작의 마지막 값과 음소거를 계정에 저장한다', async () => {
+  currentHookRuntime.slots.length = 0;
+  globalThis.localStorage = {getItem: () => JSON.stringify({volume: 80, variant: "vocal"})};
+  globalThis.document = {hidden: false, addEventListener() {}, removeEventListener() {}};
+  globalThis.Audio = class {pause() {} load() {} removeAttribute() {} async play() {}};
+  const accountMusicRequests = [];
+  const accountMusicClient = {
+    tokens: {access_token: 'first'},
+    request: (path, body, method, token) => new Promise((resolve, reject) => {
+      assert.equal(path, '/v1/account/music-volume');
+      accountMusicRequests.push({body, method, token, resolve, reject});
+    }),
+  };
+  const musicCleanupCallbacks = [];
+  async function renderAccountMusic() {
+    currentHookRuntime.cursor = 0;
+    const currentMusicController = useMapBackgroundMusic('wind-hills', accountMusicClient);
+    for (const currentEffectCallback of currentHookRuntime.effects.splice(0)) {
+      const currentCleanupCallback = currentEffectCallback();
+      if (currentCleanupCallback) musicCleanupCallbacks.push(currentCleanupCallback);
+    }
+    await new Promise(resolve => setImmediate(resolve));
+    return currentMusicController;
+  }
+  assert.equal((await renderAccountMusic()).currentMusicPreference, null);
+  accountMusicClient.tokens.access_token = 'second';
+  await renderAccountMusic();
+  accountMusicRequests[1].resolve({volume: 0});
+  await renderAccountMusic();
+  accountMusicRequests[0].resolve({volume: 99});
+  await renderAccountMusic();
+  const currentMusicController = await renderAccountMusic();
+  assert.equal(currentMusicController.currentMusicPreference.volume, 0);
+  for (const selectedMusicVolume of [100, 42, 0])
+    currentMusicController.updateMusicPreference({volume: selectedMusicVolume, variant: 'vocal'});
+  assert.equal(accountMusicRequests.length, 3);
+  accountMusicRequests[2].resolve({volume: 100});
+  await renderAccountMusic();
+  assert.deepEqual(accountMusicRequests.slice(2).map(({method, token, body}) => [method, token, body.volume]),
+    [['POST', 'second', 100], ['POST', 'second', 0]]);
+  accountMusicRequests[3].reject(Error('offline'));
+  await renderAccountMusic();
+  assert.equal((await renderAccountMusic()).accountVolumeFailed, true);
+  for (const currentCleanupCallback of musicCleanupCallbacks) currentCleanupCallback();
 });

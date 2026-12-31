@@ -1,3 +1,4 @@
+import {useAccountMusicVolume, type MusicAccountClient} from './useAccountMusicVolume';
 import {createMusicPlayer, MusicStatus} from '@slime/engine/audio';
 import {useEffect, useRef, useState} from 'preact/hooks';
 import {useTranslation} from '../i18n';
@@ -46,7 +47,7 @@ export function fieldMusicKey(state: State, storyMusic?: string | null, step?: G
 }
 
 const MUSIC_PREFERENCE_STORAGE = 'slime.map-music.v1';
-const DEFAULT_MUSIC_PREFERENCE = {volume: 50, variant: 'instrumental' as const};
+const DEFAULT_MUSIC_PREFERENCE = {volume: 30, variant: 'instrumental' as const};
 type MapMusicPreference = {volume: number; variant: 'vocal' | 'instrumental'};
 function readMapMusicPreference(): MapMusicPreference {
   const currentStoredValue = localStorage.getItem(MUSIC_PREFERENCE_STORAGE);
@@ -55,10 +56,13 @@ function readMapMusicPreference(): MapMusicPreference {
   if (!currentStoredRecord || Object.keys(currentStoredRecord).sort().join() !== 'variant,volume' || !Number.isInteger(currentStoredRecord.volume) || currentStoredRecord.volume < 0 || currentStoredRecord.volume > 100 || !['vocal','instrumental'].includes(currentStoredRecord.variant)) throw Error('배경음악 설정 형식 오류');
   return currentStoredRecord;
 }
-export function useMapBackgroundMusic(currentMapIdentifier: string | null) {
-  const [currentMusicPreference, setCurrentMusicPreference] = useState<MapMusicPreference | null>(() => {
+export function useMapBackgroundMusic(currentMapIdentifier: string | null, accountMusicClient?: MusicAccountClient) {
+  const [browserMusicPreference, setBrowserMusicPreference] = useState<MapMusicPreference | null>(() => {
     try { return readMapMusicPreference(); } catch { return null; }
   });
+  const {accountMusicVolume, accountVolumeFailed, retryVolumeRead, saveAccountMusicVolume} = useAccountMusicVolume(accountMusicClient);
+  const currentMusicPreference = accountMusicVolume === undefined ? browserMusicPreference :
+    accountMusicVolume === null ? null : {...(browserMusicPreference ?? DEFAULT_MUSIC_PREFERENCE), volume: accountMusicVolume};
   const [currentPlaybackStatus, setCurrentPlaybackStatus] = useState<MusicStatus>(MusicStatus.idle);
   const [currentStorageFailure, setCurrentStorageFailure] = useState(false);
   const player = useRef<ReturnType<typeof createMusicPlayer> | null>(null);
@@ -84,17 +88,27 @@ export function useMapBackgroundMusic(currentMapIdentifier: string | null) {
   }, [currentTrackUrl, volume]);
 
   const updateMusicPreference = (nextMusicPreference: MapMusicPreference) => {
-    setCurrentMusicPreference(nextMusicPreference);
+    if (accountMusicVolume === null) return;
+    if (accountMusicVolume !== undefined) {
+      if (currentMusicPreference?.variant === nextMusicPreference.variant) {
+        void saveAccountMusicVolume(nextMusicPreference.volume);
+        return;
+      }
+      nextMusicPreference = {...nextMusicPreference, volume: browserMusicPreference?.volume ?? DEFAULT_MUSIC_PREFERENCE.volume};
+    }
+    setBrowserMusicPreference(nextMusicPreference);
     try { localStorage.setItem(MUSIC_PREFERENCE_STORAGE, JSON.stringify(nextMusicPreference)); setCurrentStorageFailure(false); }
     catch { setCurrentStorageFailure(true); }
   };
-  return {currentMusicPreference, currentPlaybackStatus, currentStorageFailure, currentTrackUrl, updateMusicPreference, resumeMusicPlayback};
+  return {accountMusicVolume, accountVolumeFailed, retryVolumeRead, currentMusicPreference, currentPlaybackStatus, currentStorageFailure, currentTrackUrl, updateMusicPreference, resumeMusicPlayback};
 }
 export function MapMusicSettingsControl({currentMusicController}: {currentMusicController: ReturnType<typeof useMapBackgroundMusic>}) {
   const {t: translateMusicLabel} = useTranslation();
-  const {currentMusicPreference, currentPlaybackStatus, currentStorageFailure, currentTrackUrl, updateMusicPreference, resumeMusicPlayback} = currentMusicController;
+  const {accountMusicVolume, accountVolumeFailed, retryVolumeRead, currentMusicPreference, currentPlaybackStatus, currentStorageFailure, currentTrackUrl, updateMusicPreference, resumeMusicPlayback} = currentMusicController;
   return <section><h2>{translateMusicLabel('music.title')}</h2>
-    {!currentMusicPreference ? <><p role="alert">{translateMusicLabel('music.invalid')}</p><button onClick={() => updateMusicPreference(DEFAULT_MUSIC_PREFERENCE)}>{translateMusicLabel('music.reset')}</button></> : <>
+    {accountMusicVolume === null ? (accountVolumeFailed
+      ? <button onClick={retryVolumeRead}>{translateMusicLabel('music.retry')}</button>
+      : <p role="status">{translateMusicLabel('music.loading')}</p>) : !currentMusicPreference ? <><p role="alert">{translateMusicLabel('music.invalid')}</p><button onClick={() => updateMusicPreference(DEFAULT_MUSIC_PREFERENCE)}>{translateMusicLabel('music.reset')}</button></> : <>
       <label>{translateMusicLabel('music.variant')}<select value={currentMusicPreference.variant} onChange={currentSelectEvent => updateMusicPreference({...currentMusicPreference, variant: currentSelectEvent.currentTarget.value as MapMusicPreference['variant']})}>
         <option value="instrumental">{translateMusicLabel('music.instrumental')}</option><option value="vocal">{translateMusicLabel('music.vocal')}</option>
       </select></label>
@@ -104,6 +118,6 @@ export function MapMusicSettingsControl({currentMusicController}: {currentMusicC
       {currentPlaybackStatus === MusicStatus.blocked && <button onClick={resumeMusicPlayback}>{translateMusicLabel('music.play')}</button>}
       {currentPlaybackStatus === MusicStatus.error && <p role="alert">{translateMusicLabel('music.error')}</p>}
     </>}
-    {currentStorageFailure && <p role="alert">{translateMusicLabel('music.storage')}</p>}
+    {(currentStorageFailure || (accountVolumeFailed && currentMusicPreference)) && <p role="alert">{translateMusicLabel('music.storage')}</p>}
   </section>;
 }
