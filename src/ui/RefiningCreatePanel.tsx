@@ -11,10 +11,12 @@ import {ProcessingDetails} from './ProcessingDetails';
 import {useEffect,useRef,useState} from 'preact/hooks';
 import type {Client} from '../client/api';
 import {parseRefiningCatalog,parseRefiningQuote,type RefiningCatalogData,type RefiningQuoteData} from '../client/refining';
-import {noticeText,type Notice} from '../client/notice';
+import {LocalizedError,noticeText,type Notice} from '../client/notice';
 import {useTranslation} from '../i18n';
 import {SUPPORTED_INTERFACE_LOCALE} from '../i18n/supportedLocales';
 
+const REFINING_STATE_CHANGED = 'workshop.refiningStateChanged';
+const REFINING_RECIPE_MISMATCH = 'workshop.refiningRecipeMismatch';
 const REFINING_CREATED_NOTICE = 'workshop.refiningCreated';
 const REFINING_MAXIMUM_QUANTITY=1000;
 export function RefiningCreatePanel({gameSessionClient,currentFacilityIdentifier,actionsAreDisabled,onRefiningCreated,hidden=false}:{hidden?:boolean;gameSessionClient:Client;currentFacilityIdentifier:string;actionsAreDisabled:boolean;onRefiningCreated?:()=>void}){
@@ -89,11 +91,19 @@ export function RefiningCreatePanel({gameSessionClient,currentFacilityIdentifier
    });
    const receivedQuoteData = parseRefiningQuote(await gameSessionClient.request(currentRefiningPaths.quote(currentQueryParameters)));
    if (!matchesRefiningSession()) return;
-   if (receivedQuoteData.playerVersion !== gameSessionClient.state?.me.version
-       || receivedQuoteData.quote.collectionId !== currentRecipeEntry.collectionId
+   if (receivedQuoteData.quote.collectionId !== currentRecipeEntry.collectionId
        || receivedQuoteData.quote.grade !== currentRecipeEntry.grade
        || receivedQuoteData.quote.outputQuantity !== requestedOutputQuantity) {
-     throw new Error('현재 상태 또는 요청한 재료·등급·수량과 가공 견적이 일치하지 않습니다.');
+     throw new LocalizedError(REFINING_RECIPE_MISMATCH);
+   }
+   // 견적이 화면보다 앞서면 FP 회복 때 쓰는 전체 상태 조회로 한 번만 동기화한다.
+   const before = gameSessionClient.state;
+   if (before && receivedQuoteData.playerVersion > before.me.version) {
+     await gameSessionClient.refreshFieldPoints(before);
+     if (!matchesRefiningSession()) return;
+   }
+   if (receivedQuoteData.playerVersion !== gameSessionClient.state?.me.version) {
+     throw new LocalizedError(REFINING_STATE_CHANGED);
    }
    setCurrentQuoteData(receivedQuoteData);
    currentCommandReference.current = {requestId: crypto.randomUUID(), quote: receivedQuoteData, submitted:false};

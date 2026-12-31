@@ -44,6 +44,8 @@ refiningBrowse: Browse processing recipes
 refiningUnavailable: Processing is not available in this city yet.
 refiningRecipe: Output material and grade
 refiningQuantity: Output quantity
+refiningStateChanged: Your character’s status changed. Check the quote again.
+refiningRecipeMismatch: The material, grade or quantity differs from your request. Reload the processing recipes.
 refiningQuote: Get quote
 refiningSummary: 'Requires {input} collectibles ({owned} available) · {cost} P · {seconds} seconds'
 refiningRemaining: 'Available after processing: {count}.'

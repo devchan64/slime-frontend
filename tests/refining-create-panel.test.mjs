@@ -93,14 +93,21 @@ for(const currentFirstSubmissionFails of [false,true])test('가공 의뢰 완료
  }finally{globalThis.refiningCreateHarness=previousTestHarness;}
 });
 
-for(const currentMismatchKind of ['facility','collection','grade','quantity'])test('요청 조건과 다른 가공 응답을 계약에 사용하지 않는다: '+currentMismatchKind,async()=>{
+for(const currentMismatchKind of ['facility','collection','grade','quantity','sync','stillBehind','moved','older'])test('가공 견적의 요청 조건과 상태 동기화 검증: '+currentMismatchKind,async()=>{
  const currentStateSlots=[],currentReferenceSlots=[],currentEffects=[],currentRequestCalls=[];
  let currentStateCursor=0,currentReferenceCursor=0;
  const currentRecipeEntry={collectionId:'hide',grade:'low',outputQuantity:1,inputQuantity:2,costP:1,durationSeconds:30,outputMaterial:{materialId:'leather-low',name:'하급 가죽',englishName:'Low leather'}};
- const currentClientMock={tokens:{user_id:'owner'},state:{generation:1,epoch:1,map:{id:'city'},location:{id:'city'},me:{id:'player',mode:'FIELD',battleId:null,position:{column:1,row:1},version:1}},request:async(currentRequestPath,currentRequestBody)=>{
+ let refreshes=0;
+ const newer=['sync','stillBehind','moved'].includes(currentMismatchKind);
+ const currentClientMock={refreshFieldPoints:async before=>{
+  refreshes++;
+  assert.equal(before,currentClientMock.state);
+  if(currentMismatchKind!=='stillBehind')before.me.version=2;
+  if(currentMismatchKind==='moved')before.me.position.column++;
+ },tokens:{user_id:'owner'},state:{generation:1,epoch:1,map:{id:'city'},location:{id:'city'},me:{id:'player',mode:'FIELD',battleId:null,position:{column:1,row:1},version:currentMismatchKind==='older'?2:1}},request:async(currentRequestPath,currentRequestBody)=>{
   currentRequestCalls.push({currentRequestPath,currentRequestBody});
   if(currentRequestPath.includes('catalog'))return {facilityId:currentMismatchKind==='facility'?'other':'workshop',available:true,unavailableReason:null,grades:['low'],entries:[currentRecipeEntry]};
-  return {quote:{...currentRecipeEntry,ownedQuantity:10,collectionId:currentMismatchKind==='collection'?'iron-ore':'hide',grade:currentMismatchKind==='grade'?'high':'low',outputQuantity:currentMismatchKind==='quantity'?2:1},quoteToken:'a'.repeat(64),playerVersion:1,ownedCoins:10};
+  return {quote:{...currentRecipeEntry,ownedQuantity:10,collectionId:currentMismatchKind==='collection'?'iron-ore':'hide',grade:currentMismatchKind==='grade'?'high':'low',outputQuantity:currentMismatchKind==='quantity'?2:1},quoteToken:'a'.repeat(64),playerVersion:newer?2:1,ownedCoins:10};
  }};
  const previousTestHarness=globalThis.refiningCreateHarness;
  globalThis.refiningCreateHarness={effects:currentEffects,useState:currentInitialValue=>{
@@ -119,8 +126,11 @@ for(const currentMismatchKind of ['facility','collection','grade','quantity'])te
    await new Promise(resolvePendingWork=>setImmediate(resolvePendingWork));
    currentPanelTree=renderRefiningMismatchPanel();
   }
-  assert.equal(findRefiningButton(currentPanelTree,'workshop.refiningSubmit'),null);
+  assert.equal(refreshes,newer?1:0);
+  assert.equal(!!findRefiningButton(currentPanelTree,'workshop.refiningSubmit'),currentMismatchKind==='sync');
   assert.equal(currentRequestCalls.filter(currentRequestCall=>currentRequestCall.currentRequestBody).length,0);
-  assert.match(currentStateSlots[4].message,/일치하지/);
+  if(currentMismatchKind==='facility')assert.match(currentStateSlots[4].message,/일치하지/);
+  else if(['older','stillBehind'].includes(currentMismatchKind))assert.equal(currentStateSlots[4].key,'workshop.refiningStateChanged');
+  else if(!newer)assert.equal(currentStateSlots[4].key,'workshop.refiningRecipeMismatch');
  }finally{globalThis.refiningCreateHarness=previousTestHarness;}
 });
