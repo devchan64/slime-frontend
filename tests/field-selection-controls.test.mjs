@@ -131,6 +131,17 @@ test('이야기 이동의 첫 칸이 막히면 재출발 대기를, 걸을 수 �
   assert.equal(storyFpWait({base:3},state.me,100,0), '다음 한 칸에 필요한 0 FP까지 약 3분 45초');
   state.me.fpNextChargeAt = 100;
   assert.doesNotMatch(view(), /0 FP까지|다음 한 칸에 필요한/);
+  const pending = findWait(FieldSelection({state,selected,disabled:false,now:100,walking:null}));
+  assert.match(JSON.stringify(pending.props.children[0]), /회복 확인 중/);
+  assert.equal(pending.props.children[1].props.children, null);
+  state.me.fpMax = 2;
+  assert.doesNotMatch(view(), /전체 경로 대기 시간|회복 확인 중/);
+  state.me.fpMax = 1000;
+  state.me.fp = 1;
+  assert.doesNotMatch(view(), /전체 경로 대기 시간|회복 확인 중/);
+  state.me.fp = -1;
+  state.me.fpNextChargeAt = 280;
+  assert.match(view(), /0 FP까지 3분 0초 · 다음 칸 1 FP까지 6분 0초/);
 });
 
 test('스토리 FP 대기는 첫 충전까지 남은 시간과 뒤이은 충전 주기를 구분한다', () => {

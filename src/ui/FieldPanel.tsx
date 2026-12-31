@@ -148,12 +148,17 @@ export function storyFpWait({base, max}: {base: number; max?: number},
 // 첫걸음이 막힌 동안에는 출발 시각을 먼저 보여 주고 전체 경로 대기는 펼쳐서 확인한다.
 function storyRouteWaitNotice(cost: {base:number; max?:number}, state: State, now: number, firstStepBase?: number) {
   const wait = storyFpWait(cost, state.me, now, firstStepBase);
-  if (!wait) return null;
-  const total = firstStepBase !== undefined && firstStepBase < cost.base
+  const {fp, fpNextChargeAt, fpMax} = state.me;
+  const separateWait = firstStepBase !== undefined && firstStepBase < cost.base;
+  // 충전 결과가 도착할 때까지 펼침 상태와 키보드 초점을 유지하고 지난 시간은 숨긴다.
+  const pending = separateWait && fp != null && fp < firstStepBase
+    && fpNextChargeAt != null && fpNextChargeAt <= now && (fpMax == null || cost.base <= fpMax);
+  if (!wait && !pending) return null;
+  const total = separateWait
     ? storyFpWait(cost, state.me, now) : null;
-  if (!total) return <small>{wait}</small>;
+  if (!total && !pending) return <small>{wait}</small>;
   return <details class="field-details">
-    <summary><small>{wait} · {t('field.routeWaitDetails')}</small></summary>
+    <summary><small>{pending ? t('field.chargePending') : wait} · {t('field.routeWaitDetails')}</small></summary>
     <small>{total}</small>
   </details>;
 }
