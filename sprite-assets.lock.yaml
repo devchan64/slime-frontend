@@ -2754,10 +2754,10 @@ files:
   sha256: b4949ecdfc09d1c45e3647287e8feb9591543fc982d7692b3349d07520d9d11e
 - path: assets/monsters/registered/musketeer/walk-main/sheet.png
   source_path: assets/sprites/monsters/registered/musketeer/walk-main/sheet.png
-  sha256: a230333cf44a2c836062d747fe00ecfad68b753405e6e9aacf79bbc21c3ab059
+  sha256: 3ed30a40aefa3ae8a605712795a85cf9725e7d2e94b6fb6e5f15cefb730eb1cf
 - path: assets/monsters/registered/musketeer/walk-main/sheet.animation.json
   source_path: assets/sprites/monsters/registered/musketeer/walk-main/sheet.animation.json
-  sha256: 712ebbb3eede82cc6c316a2cf9eab72e53747e93717ec02d9f780baae114a682
+  sha256: 0c664f67cca8e81677bdce7873f58b25ceab3d36e400452ad6cd09760f85aa6f
 - path: assets/monsters/registered/heavy-escort/idle-main/sheet.png
   source_path: assets/sprites/monsters/registered/heavy-escort/idle-main/sheet.png
   sha256: 64385fee2300e7747313966c952e437471f4921a0e2bdb275c04adca0c0c4487

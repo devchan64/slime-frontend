@@ -295,7 +295,7 @@ export const registeredMonsterSources = {
     }
   },
   "assets/sprites/monsters/registered/musketeer/walk-main/sheet.png": {
-    "referenceBodyHeight": 192,
+    "referenceBodyHeight": 252,
     "fieldShadow": {
       "height": 0.24,
       "kind": "ground",
