@@ -80,7 +80,7 @@ Pretendard 1.3.9와 Noto Serif KR의 Fontsource 5.3.2로 기록한다.
 
 ### 전투필드 미리보기 데이터
 
-전투필드 검수 화면과 테스트는 공개 샘플 `src/dev/community-battlefield.json`을 사용한다. `npm run prepare:battlefield-preview`로 샘플을 읽어 확인한다.
+공개 전장 미리보기는 `src/dev/community-battlefield.json`의 플레이어·유닛·턴·전술과 공개 에셋 저장소의 `assets/samples/community-battlefield-main.yaml` 지형을 결합한다. `npm run prepare:battlefield-preview`는 `terrainRef`의 관리 ID·버전·SHA-256을 발행 등록부 및 실제 파일과 대조한다. 에셋 DB와 관리 API를 실행할 필요가 없다. Node 검사에서는 `scripts/battlefield-preview-data.mjs`의 `readBattlefieldPreviewStates()`로 완성된 상태를 읽는다.
 
 ## 개발용 Cognito 로그인
 
