@@ -130,11 +130,17 @@ export function storyFpWait({base, max}: {base: number; max?: number},
   const needsFirstStep = firstStepBase !== undefined && fp < firstStepBase;
   const target = needsFirstStep ? firstStepBase : base;
   if (fpMax != null && target > fpMax) return null;
-  const remainingCharges = Math.ceil(target - fp) - 1;
-  const seconds = Math.ceil(fpNextChargeAt - now) + remainingCharges * FP_CHARGE_INTERVAL_SECONDS;
-  const duration = seconds < SECONDS_PER_MINUTE
-    ? t('field.fpWaitSeconds', {seconds})
-    : formatFpWait(seconds, 'field.fpWaitMinutes');
+  const until = (amount: number) => {
+    const remainingCharges = Math.ceil(amount - fp) - 1;
+    const seconds = Math.ceil(fpNextChargeAt - now) + remainingCharges * FP_CHARGE_INTERVAL_SECONDS;
+    return seconds < SECONDS_PER_MINUTE
+      ? t('field.fpWaitSeconds', {seconds})
+      : formatFpWait(seconds, 'field.fpWaitMinutes');
+  };
+  const duration = until(target);
+  // 음수에서 0으로 회복해도 기본 이동 비용을 더 충전해야 하는 칸이 있다.
+  if (needsFirstStep && fp < 0 && target > 0)
+    return t('field.worldDebtWait', {zero:until(0), base:target, step:duration});
   if (needsFirstStep) return t('field.storyStepWait', {duration, base: target});
   return t(max === base ? 'field.fixedRouteWait' : 'field.storyFpWait', {duration});
 }

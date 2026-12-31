@@ -125,9 +125,12 @@ test('이야기 이동의 첫 칸이 막히면 재출발 대기를, 걸을 수 �
   assert.match(view(), /남은 경로 전체의 최소 FP까지 약 3분 45초/);
   assert.doesNotMatch(view(), /다음 한 칸에 필요한/);
   state.me.fp = -1;
-  assert.match(view(), /다음 한 칸에 필요한 1 FP까지 약 3분 45초/);
+  assert.match(view(), /0 FP까지 45초 · 다음 칸 1 FP까지 3분 45초/);
+  state.me.fp = -2;
+  assert.match(view(), /0 FP까지 3분 45초 · 다음 칸 1 FP까지 6분 45초/);
+  assert.equal(storyFpWait({base:3},state.me,100,0), '다음 한 칸에 필요한 0 FP까지 약 3분 45초');
   state.me.fpNextChargeAt = 100;
-  assert.doesNotMatch(view(), /다음 한 칸에 필요한/);
+  assert.doesNotMatch(view(), /0 FP까지|다음 한 칸에 필요한/);
 });
 
 test('스토리 FP 대기는 첫 충전까지 남은 시간과 뒤이은 충전 주기를 구분한다', () => {
