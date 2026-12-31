@@ -253,7 +253,10 @@ export function BattlePanel({ brokenLongsword, me, battle, actor, selected, disa
   // 검술 편성은 장착 무기를 보장하지 않는다. 서버가 기본 검술의 요건 미충족을 알리면 일반 안내를 유지한다.
   const swordUnavailable = battle.tactics.skillActions?.some(action =>
     action.actionId === ATTACK_SKILL_ID.longswordCut && action.unavailableReason === SKILL_REQUIREMENTS);
-  const explainSword = swordActionsOnly && !swordUnavailable && !brokenLongsword && own && !disabled && !apExhausted && mode === BATTLE_ACTION_TYPE.move;
+  const manualSwordTurn = swordActionsOnly && !brokenLongsword && own && !disabled &&
+    !currentAutomaticEnabled && !apExhausted && mode === BATTLE_ACTION_TYPE.move;
+  const explainSword = manualSwordTurn && !swordUnavailable;
+  const showSwordRequirements = manualSwordTurn && swordUnavailable;
   const showSwordHint = explainSword && attackHintKey === null;
   const suggestApproach = explainSword && canMove && attackHintKey === NO_TARGET_HINT;
   const attackMessage = currentAutomaticEnabled ? t('battle.automaticActiveHelp')
@@ -400,7 +403,7 @@ export function BattlePanel({ brokenLongsword, me, battle, actor, selected, disa
         aria-describedby={value === BATTLE_ACTION_TYPE.attack && attackMessage ? "battle-attack-reason" : undefined}
         onClick={() => chooseMode(value)}>{t(LABELS[value])}</button>)}
     <div class="battle-skill-column"><button class="secondary" disabled={disabled || !own || (!menuSkillIdentifiers.length && !!me.battleSkillLoadout?.length)}
-      aria-describedby={showSwordHint ? "battle-sword-hint" : suggestApproach ? "battle-attack-reason" : undefined}
+      aria-describedby={showSwordHint || showSwordRequirements ? "battle-sword-hint" : suggestApproach ? "battle-attack-reason" : undefined}
       aria-expanded={skillsOpen} aria-controls="battle-skill-selection" onClick={() => { setSkillsOpen(!skillsOpen); setPendingMode(null); }}>{t("battle.skills")}</button></div>
     </div>
     <div class="battle-end-column"><button class={`${mode === BATTLE_ACTION_TYPE.endTurn ? "" : "secondary"}${apExhausted ? " battle-end-suggested" : ""}`}
@@ -427,7 +430,9 @@ export function BattlePanel({ brokenLongsword, me, battle, actor, selected, disa
             name(entry.actualTargetId ?? entry.targetId) + ' ' + formatDamageRange(entry)).join(', ') : t('battle.stanceUnavailable')}</span>)}
       </div>)}
     </details>}
-    {showSwordHint && <p id="battle-sword-hint" class="battle-action-hint">{t('battle.swordAttackMenu')}</p>}
+    {(showSwordHint || showSwordRequirements) && <p id="battle-sword-hint" class="battle-action-hint">
+      {t(showSwordRequirements ? 'battle.swordRequirements' : 'battle.swordAttackMenu')}
+    </p>}
     {own && !!battle.tactics.pointCells?.length && <div class="skill-loadout-options">
       <span>{t('battle.pointHint')} · {battle.tactics.pointApCost} AP</span>
       {battle.tactics.pointCells.map(currentPointCell => <button class="secondary compact" disabled={disabled}

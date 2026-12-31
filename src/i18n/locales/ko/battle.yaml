@@ -328,6 +328,7 @@ skillResting: "이번 턴은 대기 중입니다. 다음 자기 턴부터 사용
 skillRequirements: "장비나 신체 조건을 확인하세요."
 skillLowAp: "AP 부족"
 skillNoTarget: "조건에 맞는 대상 없음"
+swordRequirements: "베기 사용 불가 · 롱소드 장착 여부와 신체 조건을 확인하세요."
 swordAttackMenu: "장착한 검술은 ‘공격’에서 선택하세요."
 swordApproach: "적에게 가까이 이동한 뒤 ‘공격’에서 검술을 선택하세요."
 endCost: "{cost} AP 소모"
