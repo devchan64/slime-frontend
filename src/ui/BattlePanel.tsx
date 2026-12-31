@@ -5,7 +5,7 @@ import {battleSporeNotices} from "../client/battleSporeNotice";
 import {type BattleOverlayMode, ACTIVE_BATTLE_STATUS, PREPARING_BATTLE_STATUS, PHYSICAL_ACTIVITY_SKILL, BATTLE_ACTION_TYPE, ATTACK_SKILL_ID} from '../client/gameContract';
 import {reachableBattlePath} from '../client/battleMovement';
 import {SAENYEOK_SEASON} from '../client/worldSeriesContract';
-import {PRESERVE_STRIKE, AP_BATTLE_VERSION, NO_TARGET_HINT, SKILL_REQUIREMENTS, basicAttackLimit, attackHint, battleAttackOptions, LONGSWORD_SKILL_IDS, selectBattleAttack, skillBlockerMessage} from '../client/battleAttacks';
+import {BASIC_ATTACK_OUT_OF_RANGE, PRESERVE_STRIKE, AP_BATTLE_VERSION, NO_TARGET_HINT, SKILL_REQUIREMENTS, basicAttackLimit, attackHint, battleAttackOptions, LONGSWORD_SKILL_IDS, selectBattleAttack, skillBlockerMessage} from '../client/battleAttacks';
 import {SkillDefenseNotice} from './SkillActionProgression';
 import {GameOptionSwitch} from './GameOptionSwitch';
 import { turnPlaque, PLAQUE_HEIGHT } from "@slime/engine/battle/turnPlaque";
@@ -289,9 +289,12 @@ export function BattlePanel({ brokenLongsword, me, battle, actor, selected, disa
   const showSwordHint = explainSword && attackHintKey === null;
   const suggestApproach = explainSword && canMove && attackHintKey === NO_TARGET_HINT;
   const explainBasic = manualSaenyeok && current && !brokenLongsword && activeAttackOption.actionId === null;
+  function attackLimitMessage(limit: NonNullable<ReturnType<typeof basicAttackLimit>>) {
+    return limit === BASIC_ATTACK_OUT_OF_RANGE ? t(limit) : t(limit, {cost: currentActionCosts.basicAttackApCost});
+  }
   const currentLimit = explainBasic && attackHintKey && basicAttackLimit(battle, current);
   const attackMessage = currentAutomaticEnabled ? t('battle.automaticActiveHelp')
-    : currentLimit ? t(currentLimit, {cost: currentActionCosts.basicAttackApCost})
+    : currentLimit ? attackLimitMessage(currentLimit)
     : suggestApproach ? t('battle.swordApproach') : attackHintKey && t(attackHintKey);
   const move = battle.tactics.moves.find(m => same(m.position, selected));
   const currentSelectedBlocked = selected !== null && battle.blocked.some(currentBlockedPosition => same(currentBlockedPosition, selected));
@@ -384,7 +387,7 @@ export function BattlePanel({ brokenLongsword, me, battle, actor, selected, disa
   const moveTargetSummary = movementStopsEarly ? t('battle.moveStopsEarly', {count: currentReachablePath.length}) : [
     move?.attacks.length && t('battle.arrivalTargetNames', {names: move.attacks.map(a => name(a.targetId)).join(', ')}),
     move?.conditionalAttacks?.length && t('battle.conditionalTargetNames', {names: move.conditionalAttacks.map(currentAttackOption => name(currentAttackOption.targetId) + intercepted(currentAttackOption)).join(', ')}),
-  ].filter(Boolean).join(' · ') || (arrivalLimit ? t('battle.saenyeokArrival', {reason:t(arrivalLimit, {cost:currentActionCosts.basicAttackApCost})}) : t('battle.noArrivalTargets'));
+  ].filter(Boolean).join(' · ') || (arrivalLimit ? t('battle.saenyeokArrival', {reason:attackLimitMessage(arrivalLimit)}) : t('battle.noArrivalTargets'));
   return <>
     <BorrowedExclusionNotice currentExcludedEntries={battle.excludedBorrowedParticipants ?? []}/>
   <section class="card battle-panel battle-control-card" aria-label={t('battle.controls')}>

@@ -6,6 +6,7 @@ import type {Battle} from './types';
 // 서버가 보낸 동작 ID는 그대로 돌려보내고, 구형 응답도 동일한 공격 메뉴로 분류한다.
 export const PRESERVE_STRIKE = 'preserve_strike';
 export const AP_BATTLE_VERSION = '1.4.0';
+export const BASIC_ATTACK_OUT_OF_RANGE = 'battle.saenyeokOutOfRange';
 const BASIC_ATTACK_LOW_AP = 'INSUFFICIENT_AP';
 export const LONGSWORD_SKILL_IDS = ['longsword_technique', 'two_handed_swordsmanship'];
 
@@ -126,5 +127,5 @@ export function basicAttackLimit(battle: Battle, actor: Battle['units'][number],
   if (best < cost) {
     return distant ? 'battle.saenyeokRangeAndAp' : 'battle.saenyeokLowAp';
   }
-  return distant ? 'battle.saenyeokOutOfRange' : null;
+  return distant ? BASIC_ATTACK_OUT_OF_RANGE : null;
 }

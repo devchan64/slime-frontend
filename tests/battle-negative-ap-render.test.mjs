@@ -1,3 +1,4 @@
+import { formatMessage } from '../src/i18n/catalog.mjs';
 import { readFileSync } from 'node:fs';
 import { parse } from 'yaml';
 import { test } from 'node:test';
@@ -591,3 +592,44 @@ for (const lang of ['ko', 'en'])
       );
     });
   });
+
+for (const locale of ['ko', 'en']) {
+  test(locale + ' 새녘 첫 턴과 이동 예상 위치에서 사거리 안내를 실제 번역으로 표시한다', (context) => {
+    const labels = parse(readFileSync('src/i18n/locales/' + locale + '/battle.yaml', 'utf8'));
+    const messages = [];
+    globalThis.battleMoveRenderFixture = {
+      useState() { return undefined; },
+      translation: {
+        locale,
+        t(key, values) {
+          if (!key.startsWith('battle.saenyeok')) return key;
+          const message = formatMessage(labels[key.slice(7)], values);
+          messages.push(message);
+          return message;
+        },
+      },
+    };
+    context.after(() => { delete globalThis.battleMoveRenderFixture; });
+    const selected = {column: 2, row: 1};
+    const move = {position: selected, path: [selected], cost: 1, apCost: 1, attacks: [],
+      attackRange: [{column: 3, row: 1}]};
+    const battle = {
+      id: 'battle', storySceneId: '10.11', rulesVersion: '1.4.0', apRecoveryPolicyVersion: 2,
+      status: 'ACTIVE', round: 1, turnId: 1, version: 0, index: 0, order: ['me', 'enemy'], log: [],
+      field: {columns: 5, rows: 5, cells: []}, blocked: [],
+      units: [
+        {id: 'me', side: 'ally', hp: 10, maxHp: 10, ap: 4, maxAp: 4, position: {column: 1, row: 1}},
+        {id: 'enemy', side: 'enemy', hp: 5, maxHp: 5, position: {column: 4, row: 1}},
+      ],
+      tactics: {canAct: true, basicAttackApCost: 3, attackRange: [selected], moves: [move], attacks: []},
+    };
+    const render = () => collectRenderedNodes(BattlePanel({
+      me: {achievementSeasonId: 'saenyeok', skills: {}, battleSkillLoadout: []},
+      battle, actor: 'me', selected, disabled: false, select() {}, execute() { assert.fail(); },
+    }));
+    assert.ok(render().includes(labels.saenyeokOutOfRange));
+    assert.ok(messages.includes(formatMessage(labels.saenyeokArrival, {reason: labels.saenyeokOutOfRange})));
+    battle.units[0].ap = 2;
+    assert.ok(render().includes(formatMessage(labels.saenyeokRangeAndAp, {cost: 3})));
+  });
+}
