@@ -6,3 +6,5 @@ dist
 .env
 .env.*
 .model
+
+src/dev/battlefield-fixtures.json
