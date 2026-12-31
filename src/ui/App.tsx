@@ -43,7 +43,7 @@ import {CostumeInventoryPanel} from './CostumeInventoryPanel';
 import {channelListingContext} from '../client/channel-contract.mjs';
 import {ChannelPanel} from './ChannelPanel';
 import {WorldSeasonNotice} from './WorldSeasonNotice';
-import {advanceDeliveryRoute, previewNextExit, previewExitRoute} from '../client/worldMap';
+import {advanceDeliveryRoute, previewNextExit, previewExitRoute, rememberRoutePreview, restoreRoutePreview} from '../client/worldMap';
 import {WorldMapPanel} from './WorldMapPanel';
 import {MainEventJournal} from './MainEventJournal';
 import {PlayerSaveSlots} from './PlayerSaveSlots';
@@ -462,7 +462,13 @@ export function App() {
         setBattleReport(pendingBattleReport.latestBattleResult);
       }
       if (stateRef.current?.map.id !== receivedGameState.map.id) {
-        setDeliveryRoute(route => advanceDeliveryRoute(route, receivedGameState.map.id));
+        const savedPreview = restoreRoutePreview(receivedGameState);
+        if (!previousFieldState && savedPreview) {
+          setDeliveryRoute(savedPreview.route);
+          setIsDeliveryPreview(savedPreview.delivery);
+        } else {
+          setDeliveryRoute(route => advanceDeliveryRoute(route, receivedGameState.map.id));
+        }
       }
       setCurrentEncounterNotice(previousFieldNotice=>
         previousFieldNotice?.remainsVisible(receivedGameState) ? previousFieldNotice : undefined);
@@ -1862,6 +1868,7 @@ export function App() {
               fieldConnections={state.map.connections} onSelectExit={(exit, routeIds) => {
                 const deliveryTarget = journalDestinationOpen ? selectedWorldDestination : deliveryCityId;
                 const preview = previewExitRoute(state.map.id, routeIds, deliveryTarget);
+                rememberRoutePreview(state, preview);
                 setIsDeliveryPreview(preview.delivery);
                 setDeliveryRoute(preview.route);
                 if (routeIds.at(-1) === activeStoryDestination?.mapId) setStoryRouteIds(routeIds);

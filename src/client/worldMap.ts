@@ -126,3 +126,39 @@ export function previewExitRoute(currentMap: string, stops: readonly string[], d
     delivery: !!deliveryTarget && deliveryTarget === stops.at(-1),
   };
 }
+
+const ROUTE_PREVIEW_KEY = 'slime.storyRoutePreview';
+type RoutePreview = {route: readonly string[]; delivery: boolean};
+
+// 같은 탭에서 직접 표시한 경유지만 남긴다. 좌표와 보행 명령은 저장하지 않는다.
+export function rememberRoutePreview(state: State, preview: RoutePreview) {
+  try {
+    sessionStorage.removeItem(ROUTE_PREVIEW_KEY);
+    if (state.me.openWorldOnly || state.me.worldDestination || !previewNextExit(state.map, preview.route)) return;
+    sessionStorage.setItem(ROUTE_PREVIEW_KEY, JSON.stringify({
+      player: state.me.id, season: state.me.achievementSeasonId, route: preview.route, delivery: preview.delivery,
+    }));
+  } catch {
+    // 저장이 차단되어도 현재 화면의 출구 선택은 유지한다.
+  }
+}
+
+// 도착·이탈·연결 변경 시 이전 안내를 폐기한다. 복원된 안내는 출구 선택 버튼만 제공한다.
+export function restoreRoutePreview(state: State): RoutePreview | undefined {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(ROUTE_PREVIEW_KEY) ?? 'null');
+    sessionStorage.removeItem(ROUTE_PREVIEW_KEY);
+    if (!saved || state.me.openWorldOnly || state.me.worldDestination || !state.me.id ||
+        saved.player !== state.me.id || saved.season !== state.me.achievementSeasonId ||
+        typeof saved.delivery !== 'boolean' || !Array.isArray(saved.route) ||
+        !saved.route.every((id: unknown) => typeof id === 'string' && id.trim()) ||
+        new Set(saved.route).size !== saved.route.length) return;
+    const route = advanceDeliveryRoute(saved.route, state.map.id);
+    if (!previewNextExit(state.map, route)) return;
+    const preview = {route, delivery: saved.delivery};
+    rememberRoutePreview(state, preview);
+    return preview;
+  } catch {
+    return;
+  }
+}

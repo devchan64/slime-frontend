@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 const {outputFiles:compiledWorldOutputs}=await build({entryPoints:['src/client/worldMap.ts'],bundle:true,write:false,format:'esm',platform:'node'});
-const {previewNextExit,previewExitRoute,routeEntryDocument,advanceDeliveryRoute,deliveryRequirementKey,needsMapKind,findWorldMapRoute,parseWorldMapCatalog}=await import(`data:text/javascript;base64,${Buffer.from(compiledWorldOutputs[0].text).toString('base64')}`);
+const {rememberRoutePreview,restoreRoutePreview,previewNextExit,previewExitRoute,routeEntryDocument,advanceDeliveryRoute,deliveryRequirementKey,needsMapKind,findWorldMapRoute,parseWorldMapCatalog}=await import(`data:text/javascript;base64,${Buffer.from(compiledWorldOutputs[0].text).toString('base64')}`);
 function createWorldMapFixture(){return {version:1,maps:[{id:'field',name:'필드',nameTranslations:{ko:'필드',en:'Field'},safeTown:false,column:0,row:0,connections:[{target:'town',direction:'north'}]},{id:'town',name:'마을',nameTranslations:{ko:'마을',en:'Town'},safeTown:true,column:0,row:-1,connections:[{target:'field',direction:'south'}]}]};}
 test('전체 맵 배치와 마을 유형을 보존한다',()=>{const currentWorldFixture=createWorldMapFixture();assert.deepEqual(parseWorldMapCatalog(currentWorldFixture),currentWorldFixture.maps);});
 test('누락 대상, 중복 위치, 충돌 방향, 알 수 없는 필드를 거부한다',()=>{
@@ -139,4 +139,33 @@ test('미리 본 경로에서 맵 전환 후 다음 출구만 선택하고 이�
   for(const id of ['forest','elsewhere']) {
     assert.equal(previewNextExit(map,advanceDeliveryRoute(remaining,id)),undefined);
   }
+});
+
+test('같은 탭의 이야기 경로는 캐릭터·시즌·다음 출구가 일치할 때만 복원한다',t=>{
+  const original=Object.getOwnPropertyDescriptor(globalThis,'sessionStorage');
+  t.after(()=>{if(original)Object.defineProperty(globalThis,'sessionStorage',original);else delete globalThis.sessionStorage;});
+  let stored;
+  Object.defineProperty(globalThis,'sessionStorage',{configurable:true,value:{
+    getItem:()=>stored,setItem:(_,value)=>{stored=value;},removeItem:()=>{stored=undefined;},
+  }});
+  const state={me:{id:'hero',achievementSeasonId:'one'},map:{id:'city',connections:[{target:'field'}]}};
+  const preview=previewExitRoute('city',['field','port'],'port');
+  rememberRoutePreview(state,preview);
+  assert.deepEqual(restoreRoutePreview(state),preview);
+  assert.deepEqual(restoreRoutePreview({...state,map:{id:'field',connections:[{target:'port'}]}}),
+    {route:['field','port'],delivery:true});
+  assert.equal(restoreRoutePreview({...state,map:{id:'port',connections:[]}}),undefined);
+  assert.equal(stored,undefined);
+  for(const changes of [{id:'other'},{achievementSeasonId:'two'},{openWorldOnly:true},{worldDestination:{mapId:'port'}}]){
+    rememberRoutePreview(state,preview);
+    assert.equal(restoreRoutePreview({...state,me:{...state.me,...changes}}),undefined);
+    assert.equal(stored,undefined);
+  }
+  rememberRoutePreview(state,preview);
+  assert.equal(restoreRoutePreview({...state,map:{id:'city',connections:[]}}),undefined);
+  stored='{';
+  assert.equal(restoreRoutePreview(state),undefined);
+  delete globalThis.sessionStorage;
+  rememberRoutePreview(state,preview);
+  assert.equal(restoreRoutePreview(state),undefined);
 });
