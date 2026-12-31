@@ -283,6 +283,9 @@ export function BattlePanel({ brokenLongsword, me, battle, actor, selected, disa
     !currentAutomaticEnabled && !apExhausted && mode === BATTLE_ACTION_TYPE.move;
   const explainSword = manualSwordTurn && !swordUnavailable;
   const showSwordRequirements = manualSwordTurn && swordUnavailable;
+  // 장비·신체 조건 중 어느 쪽이 부족한지는 응답만으로 알 수 없어 대체 공격만 안내한다.
+  const suggestBasicAttack = showSwordRequirements && apBattle && current?.basicAttackAvailable !== false &&
+    activeAttackOption.actionId === null && (attackHintKey === null || (attackHintKey === NO_TARGET_HINT && canMove));
   const showSwordHint = explainSword && attackHintKey === null;
   const suggestApproach = explainSword && canMove && attackHintKey === NO_TARGET_HINT;
   const explainBasic = manualSaenyeok && current && !brokenLongsword && activeAttackOption.actionId === null;
@@ -477,7 +480,8 @@ export function BattlePanel({ brokenLongsword, me, battle, actor, selected, disa
       </div>)}
     </details>}
     {(showSwordHint || showSwordRequirements) && <p id="battle-sword-hint" class="battle-action-hint">
-      {t(showSwordRequirements ? 'battle.swordRequirements' : 'battle.swordAttackMenu')}
+      {t(suggestBasicAttack ? 'battle.swordBasicAlternative' :
+        showSwordRequirements ? 'battle.swordRequirements' : 'battle.swordAttackMenu')}
     </p>}
     {own && !!battle.tactics.pointCells?.length && <div class="skill-loadout-options">
       <span>{t('battle.pointHint')} · {battle.tactics.pointApCost} AP</span>

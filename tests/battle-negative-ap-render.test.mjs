@@ -276,7 +276,14 @@ test('검술만 장착한 수동 이동 턴에는 공격 메뉴로 안내한다'
  const unarmed=render(['longsword_technique']);
  assert.ok(!unarmed.some(node=>node?.props?.id==='battle-attack-reason' && node.props.children.includes('battle.swordApproach')));
  assert.ok(!unarmed.includes('battle.swordAttackMenu'));
- assert.ok(unarmed.includes('battle.swordRequirements'));
+ assert.ok(unarmed.includes('battle.swordBasicAlternative'));
+ battle.units[0].basicAttackAvailable=false;
+ assert.ok(render(['longsword_technique']).includes('battle.swordRequirements'));
+ delete battle.units[0].basicAttackAvailable;
+ battle.tactics.attackBlocker='INSUFFICIENT_AP';
+ assert.ok(!render(['longsword_technique']).includes('battle.swordBasicAlternative'));
+ delete battle.tactics.attackBlocker;
+ assert.ok(!render(['longsword_technique','healing_magic']).includes('battle.swordBasicAlternative'));
  const unavailableButton=unarmed.find(node=>node?.type==='button' && node.props.children==='battle.skills');
  assert.equal(unavailableButton.props['aria-describedby'],'battle-sword-hint');
  assert.ok(!render(['longsword_technique','healing_magic']).includes('battle.swordRequirements'));
