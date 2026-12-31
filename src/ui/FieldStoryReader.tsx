@@ -25,7 +25,7 @@ export function FieldStoryReader({step,hero,mapId,mapName,disabled,submit,bookma
   const storyId = step.characterStory ?? TRACE_SEASON;
   return <StoryScreenPlayer currentStoryScreen={screen} heroName={hero} actionsAreDisabled={disabled}
       renderSpeakerPortrait={storySpeakerName => fieldSpeakerPortrait(storyId, storySpeakerName)}
-      imageBaseUrl={screen.propImage ? import.meta.env.VITE_API_BASE_URL || "" : ""}
+      imageBaseUrl={screen.propImage || screen.finalPropImage || screen.readingTurns?.some(turn => turn.propImage) ? import.meta.env.VITE_API_BASE_URL || "" : ""}
       initialReadingPage={page} onReadingPageChange={reading.save} onPlaybackChange={reading.save}
       readingPlayback={playback} allowAutomaticPlayback={!!step.requestId}
       fallbackIllustration={art ? {url:art,alt:mapName,kind:'scene'} : undefined}
