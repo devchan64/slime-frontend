@@ -39,3 +39,4 @@ activeMaterial: 'Active quests ({title}) require {required} in total.'
 optionalMaterial: 'If you also accept “{title}”, you will need {required}.'
 materialShortAfter: 'Delivering now will leave too little {name}. Available now: {owned}. After delivery: {remaining}.'
 materialAlreadyShort: 'You already have too little {name}. Available now: {owned}. After delivery: {remaining}.'
+requirementsTitle: Requirements to meet

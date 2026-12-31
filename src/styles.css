@@ -1453,8 +1453,30 @@ header .message-notice-button:hover, header .message-notice-button.has-notices {
 .npc-quest-summary-list button{display:flex;justify-content:space-between;gap:8px;width:100%;text-align:left;min-height:44px}
 .npc-quest-summary-list strong{min-width:0;overflow-wrap:anywhere}
 .npc-quest-pages{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.npc-quest-detail{min-width:0}
-.npc-quest-detail>h4{margin:8px 0}
+.npc-dialogue .npc-dialogue-heading { flex-wrap: wrap; gap: 6px 12px; margin-bottom: 10px; }
+.npc-dialogue-heading > div { flex: 1 1 14rem; min-width: 0; overflow-wrap: anywhere; }
+.npc-dialogue .npc-dialogue-heading :is(h3,p) { margin: 0; }
+.npc-dialogue .npc-dialogue-heading p { margin-top: 4px; font-size: .85rem; color: #afc9ce; }
+.npc-dialogue .npc-quest-detail { min-width: 0; overflow-wrap: anywhere; line-height: 1.5; }
+.npc-quest-detail button { min-height: 44px; max-width: 100%; white-space: normal; }
+.npc-quest-detail .npc-quest-back { display: inline-flex; align-items: center; gap: 9px; padding: 0 10px; color: #9bead9; background: transparent; border-color: transparent; }
+.npc-quest-back::before { content: ""; width: 7px; height: 7px; border: solid currentColor; border-width: 0 0 2px 2px; transform: rotate(45deg); }
+.npc-quest-detail .npc-quest-back:hover { background: #1d4048; }
+.npc-quest-detail > div { display: grid; grid-template-columns: minmax(0,1fr); gap: 12px; padding-top: 4px; }
+.npc-dialogue .npc-quest-detail :is(p,h4) { margin: 0; line-height: 1.5; }
+.npc-quest-title { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 12px; }
+.npc-quest-title h4 { font-size: 1.18rem; }
+.npc-quest-title small { padding: 3px 10px; border-radius: 1rem; background: #263f50; color: #d9eaf2; font-weight: 650; }
+.npc-quest-title small.is-ready { background: #194b41; color: #adf5dc; }
+.npc-dialogue .npc-quest-speech { padding-left: 12px; border-left: 3px solid #63d4bb; color: #edf7f5; }
+.npc-quest-terms, .npc-quest-requirements { display: grid; gap: 6px; padding: 12px; background: #16373e; border-radius: 10px; }
+.npc-quest-terms:empty { display: none; }
+.npc-dialogue .npc-quest-material { color: #f1f8fa; font-weight: 600; }
+.npc-dialogue .npc-quest-reward { border-top: 1px solid #35565c; padding-top: 7px; color: #88ead0; font-weight: 700; }
+.npc-quest-requirements { background: #302e29; color: #ffda93; gap: 9px; }
+.npc-dialogue .npc-quest-requirements .is-warning { color: #f1e2c8; }
+.npc-quest-requirements button { display: block; margin-top: 6px; }
+.npc-quest-detail > div > button { justify-self: start; }
 
 /* 작업 화면은 공통 제목을 소유하고 패널은 내용만 이어서 표시한다. */
 .field-menu-page .panel-content-only { margin: 0; padding: 0; background: transparent; border: 0; box-shadow: none; }
