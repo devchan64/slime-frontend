@@ -131,9 +131,29 @@ export function GuildTradePanel({gameSessionClient,currentFacilityIdentifier,act
         await gameSessionClient.request(selectedQuotePath), currentMaterialIdentifier, currentSaleQuantity,
       );
       if (!guildSessionMatches()) return;
-      if (receivedSaleQuote.playerVersion !== currentMaterialCatalog.playerVersion
-          || receivedSaleQuote.playerVersion < gameSessionClient.state!.me.version) {
+      if (receivedSaleQuote.playerVersion < gameSessionClient.state!.me.version ||
+          receivedSaleQuote.playerVersion < currentMaterialCatalog.playerVersion) {
         throw new LocalizedError(GUILD_TRADE_NOTICE.changed);
+      }
+      // 견적이 더 최신이면 일반 재료의 판매 조건만 한 번 재확인한다. 묶음은 직접 다시 선택한다.
+      if (receivedSaleQuote.playerVersion > currentMaterialCatalog.playerVersion) {
+        if (batchId || !currentSelectedMaterial || currentSelectedMaterial.rawBatches) {
+          throw new LocalizedError(GUILD_TRADE_NOTICE.changed);
+        }
+        const latest = parseGuildMaterialCatalog(await gameSessionClient.request(currentGuildPaths.materials));
+        if (!guildSessionMatches()) return;
+        const item = latest.items.find(entry => entry.materialId === currentMaterialIdentifier);
+        if (latest.playerVersion !== receivedSaleQuote.playerVersion ||
+            latest.playerVersion !== gameSessionClient.state!.me.version ||
+            latest.policyVersion !== currentMaterialCatalog.policyVersion ||
+            latest.policyVersion !== receivedSaleQuote.policyVersion ||
+            latest.maximumQuantity !== currentMaterialCatalog.maximumQuantity ||
+            latest.maximumQuantity !== receivedSaleQuote.maximumQuantity ||
+            !item || item.rawBatches || item.quantity !== currentSelectedMaterial.quantity ||
+            item.unitPriceP !== currentSelectedMaterial.unitPriceP || item.unitPriceP !== receivedSaleQuote.unitPriceP) {
+          throw new LocalizedError(GUILD_TRADE_NOTICE.changed);
+        }
+        setCurrentMaterialCatalog(latest);
       }
       setCurrentSaleQuote(receivedSaleQuote);
       originalSaleReference.current = {
