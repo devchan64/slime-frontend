@@ -60,7 +60,7 @@ test('현장 이탈은 서점 목록만 무효화하고 보관함 목록에는 �
   }
 });
 
-async function mountCardShopPanel(t, storedCards, {facility='iseulon-bookshop', override={}, translate}={}) {
+async function mountCardShopPanel(t, storedCards, {facility='iseulon-bookshop', override={}, extraCards=[], translate}={}) {
   const previous = globalThis.skillCardPanelHarness;
   t.after(() => { globalThis.skillCardPanelHarness = previous; });
   const slots = [], requests = [];
@@ -82,7 +82,7 @@ async function mountCardShopPanel(t, storedCards, {facility='iseulon-bookshop', 
     state:{generation:1, epoch:1, location:{id:'channel'}, map:{id:'iseulon'},
       me:{id:'owner', version:242, mode:'FIELD', coins:153, position:{column:23,row:15}}},
     async request(path, body) {
-      if (!body) return {playerVersion:242, cards:storedCards ?? [], catalog:storedCards ? undefined : [card]};
+      if (!body) return {playerVersion:242, cards:storedCards ?? extraCards.filter(entry=>entry.owned), catalog:storedCards ? undefined : [card, ...extraCards.map(entry => ({...card,...entry}))]};
       requests.push(structuredClone(body));
       throw new TypeError('응답 유실');
     },
@@ -416,4 +416,23 @@ test('서점 시민권 거절 시 이전 구매 목록을 지우고 현재 길�
  button.props.onClick();
  assert.equal(selected.length,1);
  assert.deepEqual(requests,[]);
+});
+
+test('이미 배운 카드만 숨기고 미습득 보관 카드와 구매 후보는 유지한다', async t => {
+  const names = {ko:'정찰', en:'Scout'};
+  const learned = {cardId:'scouting-card', grantsSkill:'scouting', learned:true, nameTranslations:names};
+  const owned = {cardId:'healing-card', grantsSkill:'healing', learned:false, owned:true, literacyRequired:1, nameTranslations:names, definitionVersion:2, storage:"ACCOUNT", expiresAt:null, source:"purchase", acquiredAt:100, currentLiteracy:1};
+  const {render,requests} = await mountCardShopPanel(t, undefined, {extraCards:[learned,owned]});
+  const filter = () => render().props.children.find(child => child?.type === 'label').props.children[0];
+  assert.equal(filter().props.checked,false);
+  assert.match(JSON.stringify(render()), /cards\.learned"/);
+  filter().props.onChange({currentTarget:{checked:true}});
+  assert.doesNotMatch(JSON.stringify(render()), /cards\.learned"/);
+  assert.match(JSON.stringify(render()), /cards\.owned/);
+  assert.ok(findPanelButton(render(),'cards.buy'));
+  filter().props.onChange({currentTarget:{checked:false}});
+  assert.match(JSON.stringify(render()), /cards\.learned"/);
+  assert.equal(requests.length,0);
+  const allLearned = await mountCardShopPanel(t, undefined, {override:{learned:true}});
+  assert.doesNotMatch(JSON.stringify(allLearned.render()), /cards\.hideLearned/);
 });

@@ -3,6 +3,7 @@ storage: Stored skill cards
 policy: "You can buy cards without Literacy. Find them under Skill cards in account storage. Using a card consumes it and teaches its skill."
 literacyStart: "You haven’t learned Literacy yet. Take the free first lesson at the Iseulon bookshop to learn it at level 0."
 literacyGrowth: "For cards that require Literacy, spend SP in Player growth → Skills → Literacy to reach the required level before use."
+hideLearned: "Hide learned skills ({count})"
 refresh: Refresh cards
 refreshFailed: The card action succeeded, but the latest list is unavailable. Refresh the card list.
 pending: Checking skill cards.

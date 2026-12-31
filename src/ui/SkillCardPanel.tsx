@@ -31,6 +31,7 @@ export function SkillCardPanel({gameSessionClient,currentFacilityIdentifier,acti
  const [currentRequestPending,setCurrentRequestPending]=useState(false);
  const [currentUncertainRequest,setCurrentUncertainRequest]=useState(false);
  const [currentSelectedCard,setCurrentSelectedCard]=useState<StoredSkillCardEntry|null>(null);
+ const [hideLearned,setHideLearned]=useState(false);
  const cancelButton=useRef<HTMLButtonElement|null>(null);
  const useTrigger=useRef<HTMLButtonElement|null>(null);
  function cancelCardUse(){
@@ -149,6 +150,11 @@ export function SkillCardPanel({gameSessionClient,currentFacilityIdentifier,acti
      return definition ? [{ id, level, name: localizedSkill(definition, currentCardLocale).name }] : [];
     })
   : [];
+ const catalog = currentCardInventory?.catalog ?? [];
+ const unlearned = catalog.filter(card => !card.learned);
+ const learnedCount = catalog.length - unlearned.length;
+ const canFilter = !!currentFacilityIdentifier && learnedCount > 0 && unlearned.length > 0;
+ const visibleCatalog = canFilter && hideLearned ? unlearned : catalog;
  const availableCoins = currentPlayerState?.me.coins ?? 0;
  const player = currentPlayerState?.me;
  const literacyLevel = player?.skills?.literacy;
@@ -190,7 +196,11 @@ export function SkillCardPanel({gameSessionClient,currentFacilityIdentifier,acti
    </button>}
    <button class="secondary compact" disabled={currentRequestPending||currentUncertainRequest} onClick={()=>void loadCurrentCardInventory()}>{translateCardText('cards.refresh')}</button>
   </div>
-  {currentCardInventory&&<ul class="bag-items">{currentFacilityIdentifier?currentCardInventory.catalog?.map(card=>{
+  {canFilter && <label class="shop-skill-filter">
+   <input type="checkbox" checked={hideLearned} onChange={event => setHideLearned(event.currentTarget.checked)}/>
+   {translateCardText('cards.hideLearned',{count:learnedCount})}
+  </label>}
+  {currentCardInventory&&<ul class="bag-items">{currentFacilityIdentifier?visibleCatalog.map(card=>{
    const balance = availableCoins - card.priceP;
    const missing = card.literacyRequired - literacy;
    return <li key={card.cardId} class="shop-skill">
