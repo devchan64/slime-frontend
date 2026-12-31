@@ -477,7 +477,10 @@ export function FieldSelection({ onOpenCardStorage, guidedRoute, stopButton, enc
   }
   const showScoutingCardPath = !!gameSessionClient && needsScoutingCardHint(state.me.scouting, state.me.skills?.scouting) &&
     monsters.some(monster => monster.state === MONSTER_AVAILABLE_STATE);
-  const unavailable = !field ? t('field.finishPreparation') : disabled ? disabledReason ?? t('field.busy') : null;
+  // 이야기 경로에 회복 시점이 보이면 상단의 음수 FP 제한을 카드 하단에서 반복하지 않는다.
+  const showsDebtWait = debt && !monsters.length && !selectedCityBuilding && !!pathWait;
+  const unavailable = !field ? t('field.finishPreparation')
+    : disabled && !showsDebtWait ? disabledReason ?? t('field.busy') : null;
   return <section class="field-selection" aria-label={t('field.selectedLocation')}>
     <div class="field-command-body">
       {monsters.map(m => {

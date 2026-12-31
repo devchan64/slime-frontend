@@ -86,10 +86,12 @@ test('스토리 출구 이동은 첫 칸 부족, 도중 소진, 회복 대기와
     const start = render(fp, 0);
     assert.equal(start.disabled, fp < 1);
     assert.equal(start.text.includes('도중에 멈출 수'), fp === 1);
-    assert.equal(start.text.includes('FP가 음수'), fp < 0);
+    assert.doesNotMatch(start.text, /FP가 음수/);
+    assert.equal(start.text.includes('0 FP까지'), fp < 0);
     assert.equal(start.text.includes('남은 경로 전체에'), fp < 1);
     const gate = render(fp, 2);
     assert.equal(gate.disabled, fp < 0);
+    assert.equal(gate.text.includes('FP가 음수'), fp < 0);
     assert.doesNotMatch(gate.text, /남은 경로 전체에|도중에 멈출 수/);
   }
   const recovery = render(0, 1, true);
@@ -126,6 +128,9 @@ test('이야기 이동의 첫 칸이 막히면 재출발 대기를, 걸을 수 �
   assert.doesNotMatch(view(), /다음 한 칸에 필요한/);
   state.me.fp = -1;
   assert.match(view(), /0 FP까지 45초 · 다음 칸 1 FP까지 3분 45초/);
+  state.me.fpNextChargeAt = undefined;
+  assert.match(view(), /FP가 음수/);
+  state.me.fpNextChargeAt = 145;
   state.me.fp = -2;
   assert.match(view(), /0 FP까지 3분 45초 · 다음 칸 1 FP까지 6분 45초/);
   assert.equal(storyFpWait({base:3},state.me,100,0), '다음 한 칸에 필요한 0 FP까지 약 3분 45초');
