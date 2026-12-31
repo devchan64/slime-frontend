@@ -290,10 +290,16 @@ test('같은 지형 코드는 모든 필드에서 같은 재질을 선택한다'
  assert.equal(createTownWaterBlend(uncached,{...channel,terrainCodes:{w:'water'}},0),undefined);
  const town={id:'new-town',columns:2,rows:1,terrainRows:['gs'],terrainCodes:{g:'grass',s:'stone'},
   terrainRelief:{smoothSteps:true,levelMaterials:['water'],cliffShadow:.32}};
- for(const rise of [0,1,2]){
-  const blend=createTownTerrainBlend(currentSourceScene,{...town,elevations:[[0,rise]]},0);
-  assert.equal(Boolean(blend({column:0,row:0},'grass')?.blends(1,0)),rise<2);
-  assert.equal(Boolean(blend({column:1,row:0},'stone')?.blends(-1,0)),rise<2);
+ // 공용 기본값은 한 단의 높이 차를 남긴다. 연속 경사를 명시할 때만 한 단도 섞인다.
+ for(const [terrainRelief,expectedBlendByRise] of [
+  [town.terrainRelief,[true,false,false]],
+  [{...town.terrainRelief,stepRiseRatio:0},[true,true,false]],
+ ]){
+  for(const [rise,shouldBlendMaterials] of expectedBlendByRise.entries()){
+   const blend=createTownTerrainBlend(currentSourceScene,{...town,terrainRelief,elevations:[[0,rise]]},0);
+   assert.equal(Boolean(blend({column:0,row:0},'grass')?.blends(1,0)),shouldBlendMaterials);
+   assert.equal(Boolean(blend({column:1,row:0},'stone')?.blends(-1,0)),shouldBlendMaterials);
+  }
  }
  const lakeOverrides=channel.terrainRows.flatMap((line,row)=>[...line].map((code,column)=>({position:{column,row},textureKey:code==='q'?'lake-deep':'lake-calm'})));
  layers.length=0;
