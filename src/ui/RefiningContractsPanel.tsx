@@ -11,7 +11,7 @@ import {useTranslation} from '../i18n';
 import {WORKSHOP_CONTRACT_STATUS} from '../client/workshop-kinds.mjs';
 import {SUPPORTED_INTERFACE_LOCALE} from '../i18n/supportedLocales';
 
-export function RefiningContractsPanel({gameSessionClient,currentFacilityIdentifier,actionsAreDisabled}:{gameSessionClient:Client;currentFacilityIdentifier:string;actionsAreDisabled:boolean}) {
+export function RefiningContractsPanel({gameSessionClient,currentFacilityIdentifier,actionsAreDisabled,showCreate=true,showContracts=true}:{gameSessionClient:Client;currentFacilityIdentifier:string;actionsAreDisabled:boolean;showCreate?:boolean;showContracts?:boolean}) {
   const {t:translateRefiningText,locale:currentRefiningLocale}=useTranslation();
   const [currentContractPage,setCurrentContractPage]=useState<RefiningContractPage|null>(null);
   const [currentRequestNotice,setCurrentRequestNotice]=useState<Notice>('');
@@ -48,10 +48,11 @@ export function RefiningContractsPanel({gameSessionClient,currentFacilityIdentif
     finally {pendingRequestReference.current=false;if(matchesRefiningSession()) setCurrentRequestPending(false);}
   }
   useEffect(()=>{activePanelReference.current=true;return ()=>{activePanelReference.current=false;};},[]);
-  return <section class="workshop-panel">
-    <RefiningCreatePanel gameSessionClient={gameSessionClient} currentFacilityIdentifier={currentFacilityIdentifier} actionsAreDisabled={actionsAreDisabled||currentRequestPending} onRefiningCreated={()=>void loadRefiningContracts()}/>
+  return <section class="workshop-panel" hidden={!showCreate && !showContracts}>
+    <RefiningCreatePanel hidden={!showCreate} gameSessionClient={gameSessionClient} currentFacilityIdentifier={currentFacilityIdentifier} actionsAreDisabled={actionsAreDisabled||currentRequestPending} onRefiningCreated={()=>void loadRefiningContracts()}/>
+    {showContracts && <>
     <h3>{translateRefiningText('workshop.refiningContracts')}</h3>
-    <button class="secondary compact" disabled={actionsAreDisabled||currentRequestPending} onClick={()=>void loadRefiningContracts()}>{translateRefiningText('journal.refresh')}</button>
+    <button class="secondary compact" disabled={actionsAreDisabled||currentRequestPending} onClick={()=>void loadRefiningContracts()}>{translateRefiningText(currentContractPage ? 'journal.refresh' : 'workshop.loadRefiningContracts')}</button>
     {currentRequestPending&&<p role="status">{translateRefiningText('workshop.pending')}</p>}
     {currentRequestNotice&&<p role="alert">{noticeText(currentRequestNotice,currentRefiningLocale,translateRefiningText)}</p>}
     {currentContractPage&&!currentContractPage.entries.length&&<p>{translateRefiningText('workshop.empty')}</p>}
@@ -64,5 +65,6 @@ export function RefiningContractsPanel({gameSessionClient,currentFacilityIdentif
       {currentContractEntry.status===WORKSHOP_CONTRACT_STATUS.ready&&<button class="compact" disabled={actionsAreDisabled||currentRequestPending} onClick={()=>void loadRefiningContracts(null,currentContractEntry.contractId)}>{translateRefiningText('workshop.claim')}</button>}
     </li>)}</ul>
     {currentContractPage?.nextCursor&&<button class="secondary compact" disabled={actionsAreDisabled||currentRequestPending} onClick={()=>void loadRefiningContracts(currentContractPage.nextCursor)}>{translateRefiningText('workshop.next')}</button>}
+    </>}
   </section>;
 }

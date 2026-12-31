@@ -15,6 +15,7 @@ import {WORKSHOP_CONTRACT_KIND, WORKSHOP_CONTRACT_STATUS, INVENTORY_MATERIAL_SOU
 import {SUPPORTED_INTERFACE_LOCALE} from '../i18n/supportedLocales';
 const WORKSHOP_PANEL_VIEW = {
   request: 'request',
+  refining: 'refining',
   contracts: 'contracts',
 } as const;
 
@@ -32,7 +33,7 @@ function validateWorkshopMaterialSlot(currentMaterialSlot:WorkshopMaterialSelect
 export function WorkshopPanel({gameSessionClient,currentFacilityIdentifier,actionsAreDisabled,onShowGuild,embeddedPanelEnabled=false}:{onShowGuild?:(entrance:Position)=>void;gameSessionClient:Client;currentFacilityIdentifier:string;actionsAreDisabled:boolean;embeddedPanelEnabled?:boolean}){
   const {t:translateWorkshopText,locale:currentWorkshopLocale}=useTranslation();
   const [workshopPanelOpened,setWorkshopPanelOpened]=useState(embeddedPanelEnabled);
-  const [currentWorkshopView,setCurrentWorkshopView]=useState<'request'|'contracts'>('request');
+  const [currentWorkshopView,setCurrentWorkshopView]=useState<typeof WORKSHOP_PANEL_VIEW[keyof typeof WORKSHOP_PANEL_VIEW]>(WORKSHOP_PANEL_VIEW.request);
   const [currentContractKind,setCurrentContractKind]=useState<WorkshopContractKind>('craft');
   const [currentSelectionOptions,setCurrentSelectionOptions]=useState<WorkshopSelectionOption[]>([]);
   const [currentTargetIdentifier,setCurrentTargetIdentifier]=useState('');
@@ -207,8 +208,10 @@ export function WorkshopPanel({gameSessionClient,currentFacilityIdentifier,actio
       onClick={()=>{setWorkshopPanelOpened(!workshopPanelOpened);if(!workshopPanelOpened)void loadWorkshopContents(currentContractKind);}}>{translateWorkshopText('workshop.title')}</button>}
     {workshopPanelOpened&&<div>
       <nav class="workshop-controls" aria-label={translateWorkshopText('city.workshopNavigation')}>
-        <button class="secondary compact" aria-pressed={currentWorkshopView===WORKSHOP_PANEL_VIEW.request} onClick={()=>setCurrentWorkshopView('request')}>{translateWorkshopText('city.workshopRequest')}</button>
-        <button class="secondary compact" aria-pressed={currentWorkshopView===WORKSHOP_PANEL_VIEW.contracts} onClick={()=>setCurrentWorkshopView('contracts')}>{translateWorkshopText('city.workshopContracts')}</button>
+        <button class="secondary compact" aria-pressed={currentWorkshopView===WORKSHOP_PANEL_VIEW.request} onClick={()=>setCurrentWorkshopView(WORKSHOP_PANEL_VIEW.request)}>{translateWorkshopText('city.workshopRequest')}</button>
+        <button class="secondary compact" aria-pressed={currentWorkshopView===WORKSHOP_PANEL_VIEW.refining}
+          onClick={()=>setCurrentWorkshopView(WORKSHOP_PANEL_VIEW.refining)}>{translateWorkshopText('workshop.refiningCreate')}</button>
+        <button class="secondary compact" aria-pressed={currentWorkshopView===WORKSHOP_PANEL_VIEW.contracts} onClick={()=>setCurrentWorkshopView(WORKSHOP_PANEL_VIEW.contracts)}>{translateWorkshopText('city.workshopContracts')}</button>
       </nav>
       <p>{translateWorkshopText('workshop.citizenship')}</p>
       {currentWaterOffer && currentWorkshopView===WORKSHOP_PANEL_VIEW.request &&
@@ -222,9 +225,9 @@ export function WorkshopPanel({gameSessionClient,currentFacilityIdentifier,actio
         onClick={() => onShowGuild(guildEntrance)}>
         {translateWorkshopText('city.showFacilityEntrance', {name: translateWorkshopText('city.guild')})}
       </button>}
-      <div class="workshop-controls">{(['craft','consumable','material',REPAIR_CONTRACT_KIND] as const).map(currentKindOption=><button class="secondary compact" aria-pressed={currentContractKind===currentKindOption}
+      {currentWorkshopView !== WORKSHOP_PANEL_VIEW.refining && <div class="workshop-controls">{(['craft','consumable','material',REPAIR_CONTRACT_KIND] as const).map(currentKindOption=><button class="secondary compact" aria-pressed={currentContractKind===currentKindOption}
         disabled={currentControlsDisabled} onClick={()=>void loadWorkshopContents(currentKindOption)}>{translateWorkshopText(`workshop.${currentKindOption}`)}</button>)}
-        <button class="secondary compact" disabled={currentControlsDisabled} onClick={()=>void loadWorkshopContents(currentContractKind)}>{translateWorkshopText('journal.refresh')}</button></div>
+        <button class="secondary compact" disabled={currentControlsDisabled} onClick={()=>void loadWorkshopContents(currentContractKind)}>{translateWorkshopText('journal.refresh')}</button></div>}
       {currentWorkshopNotice&&<p role="alert">{noticeText(currentWorkshopNotice,currentWorkshopLocale,translateWorkshopText)}</p>}
       {workshopCreationUncertain&&<p role="status">{translateWorkshopText('workshop.uncertain')}</p>}
       {workshopRequestPending&&<p role="status">{translateWorkshopText('workshop.pending')}</p>}
@@ -321,8 +324,12 @@ export function WorkshopPanel({gameSessionClient,currentFacilityIdentifier,actio
         {currentContractEntry.status===WORKSHOP_CONTRACT_STATUS.ready&&<button class="compact" disabled={currentControlsDisabled} onClick={()=>void submitWorkshopContract(currentContractEntry.contractId)}>{translateWorkshopText('workshop.claim')}</button>}
       </li>)}</ul>
       {currentContractPage?.nextCursor&&<button class="secondary compact" disabled={currentControlsDisabled} onClick={()=>void loadWorkshopContents(currentContractKind,currentContractPage.nextCursor)}>{translateWorkshopText('workshop.next')}</button>}
-      <RefiningContractsPanel key={`${currentFacilityIdentifier}:${gameSessionClient.state?.generation}`} gameSessionClient={gameSessionClient} currentFacilityIdentifier={currentFacilityIdentifier} actionsAreDisabled={currentControlsDisabled} />
       </div>
+      <RefiningContractsPanel key={`${currentFacilityIdentifier}:${gameSessionClient.state?.generation}`}
+        gameSessionClient={gameSessionClient} currentFacilityIdentifier={currentFacilityIdentifier}
+        actionsAreDisabled={currentControlsDisabled}
+        showCreate={currentWorkshopView===WORKSHOP_PANEL_VIEW.refining}
+        showContracts={currentWorkshopView===WORKSHOP_PANEL_VIEW.contracts}/>
     </div>}
   </section>;
 }

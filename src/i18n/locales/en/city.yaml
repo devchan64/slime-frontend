@@ -19,7 +19,7 @@ workshopServices: Crafting, repairs and contracts
 noServices: No building services are currently available.
 serviceUnavailable: Finish combat or preparation to use this service.
 workshopNavigation: Workshop services
-workshopRequest: Craft, process and repair
+workshopRequest: Craft and repair
 workshopContracts: Contracts and collection
 entranceHelp: "Move to the entrance to see available services."
 guideTitle: "City facility guide"

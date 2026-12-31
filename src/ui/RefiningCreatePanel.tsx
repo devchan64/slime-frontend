@@ -16,7 +16,7 @@ import {SUPPORTED_INTERFACE_LOCALE} from '../i18n/supportedLocales';
 
 const REFINING_CREATED_NOTICE = 'workshop.refiningCreated';
 const REFINING_MAXIMUM_QUANTITY=1000;
-export function RefiningCreatePanel({gameSessionClient,currentFacilityIdentifier,actionsAreDisabled,onRefiningCreated}:{gameSessionClient:Client;currentFacilityIdentifier:string;actionsAreDisabled:boolean;onRefiningCreated?:()=>void}){
+export function RefiningCreatePanel({gameSessionClient,currentFacilityIdentifier,actionsAreDisabled,onRefiningCreated,hidden=false}:{hidden?:boolean;gameSessionClient:Client;currentFacilityIdentifier:string;actionsAreDisabled:boolean;onRefiningCreated?:()=>void}){
  const {t:translateRefiningText,locale:currentRefiningLocale}=useTranslation();
  const [currentCatalogData,setCurrentCatalogData]=useState<RefiningCatalogData|null>(null);
  const [selectedRecipeIndex,setSelectedRecipeIndex]=useState(0);
@@ -127,7 +127,7 @@ export function RefiningCreatePanel({gameSessionClient,currentFacilityIdentifier
  const citizenshipNotice = workshopCitizenshipNotice(gameSessionClient.state,currentCommandReference.current?.submitted === true);
  const currentControlsDisabled=actionsAreDisabled||currentRequestPending;
  function clearRefiningQuote(){setDeliveryNeed(undefined);setCurrentQuoteData(null);currentCommandReference.current=null;}
- return <section class="workshop-panel">
+ return <section class="workshop-panel" hidden={hidden}>
   <h3>{translateRefiningText('workshop.refiningCreate')}</h3>
   <button class="secondary compact" disabled={currentControlsDisabled} onClick={()=>void runRefiningRequest(loadRefiningCatalog)}>{translateRefiningText('workshop.refiningBrowse')}</button>
   {currentCatalogData&&!currentCatalogData.available&&<p>{translateRefiningText('workshop.refiningUnavailable')}</p>}

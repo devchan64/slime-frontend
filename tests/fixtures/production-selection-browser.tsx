@@ -39,6 +39,12 @@ function findProductionButton(currentLocaleKey:string){const currentButton=[...d
  findProductionButton('workshop.quote').click();await settleProductionRender();
  assertProductionCondition(currentQuotedRequests[0].materialInputs.every((currentEntry:any)=>currentEntry.quantity===2),'혼합 등급 2+2 견적 전송');
  assertProductionCondition(document.body.textContent!.includes('Lv.2'),'서버 산정 레벨 표시');
+ findProductionButton('workshop.refiningCreate').click();await settleProductionRender();
+ assertProductionCondition(!findProductionButton('workshop.refiningBrowse').closest('[hidden]') && findProductionButton('workshop.quote').closest('[hidden]')!==null,'가공 의뢰 탭에서 가공 품목만 노출');
+ findProductionButton('city.workshopContracts').click();await settleProductionRender();
+ assertProductionCondition(!!findProductionButton('workshop.refiningBrowse').closest('[hidden]') && !findProductionButton('workshop.loadRefiningContracts').closest('[hidden]'),'계약 탭에서 가공 조회와 의뢰 분리');
+ findProductionButton('city.workshopRequest').click();await settleProductionRender();
+ assertProductionCondition(!findProductionButton('workshop.closeQuote').closest('[hidden]'),'제작 탭 복귀 시 견적 유지');
  findProductionButton('workshop.closeQuote').click();await settleProductionRender();
  assertProductionCondition(!document.querySelector('.workshop-quote') && !currentCreatedRequests.length,'견적을 닫아도 계약 요청 없음');
  assertProductionCondition(document.activeElement===findProductionButton('workshop.quote'),'견적 조회 버튼으로 초점 복귀');
