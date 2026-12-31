@@ -1,3 +1,4 @@
+import {facilityLabel} from './facilityLabel';
 import {GateChannels} from './GateChannels';
 import {researchNotebook} from './WorldGuild';
 import {WorldTracks} from './WorldTracks';
@@ -271,7 +272,7 @@ export function FieldSelection({ stopButton, encounterButton, exitButton, pendin
   const walkingBuilding = routeEnd && selectedCityBuilding && sameCell(routeEnd, selectedCityBuilding.entrance)
     ? selectedCityBuilding : undefined;
   const walkingLabel = walkingBuilding
-    ? (walkingBuilding.name || t(`city.${walkingBuilding.facilityKind}`)) + ' · ' + t('field.walking')
+    ? facilityLabel(t(`city.${walkingBuilding.facilityKind}`), walkingBuilding.name).destination + ' · ' + t('field.walking')
     : t('field.walking');
   const walkingExit = routeEnd && state.map.connections.find(exit => sameCell(exit, routeEnd));
   const remainingSteps = walking?.route?.slice(walking.completed);
@@ -570,10 +571,10 @@ export function FieldLocationHelp({ walking, state: currentFieldState, selected:
 
 function FacilitySummary({building}: {building: CityBuilding}) {
   const {t} = useTranslation();
-  const category = t(`city.${building.facilityKind}`);
+  const {title, detail} = facilityLabel(t(`city.${building.facilityKind}`), building.name);
   return <>
-    <strong>{category}</strong>
-    {building.name !== category && <small>{building.name}</small>}
+    <strong>{title}</strong>
+    {detail && <small>{detail}</small>}
     {!!building.npcs?.length && <small>{t('city.staff', {names: building.npcs.map(npc => npc.name).join(', ')})}</small>}
   </>;
 }
