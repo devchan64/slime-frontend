@@ -16,7 +16,10 @@ function assertExplorationBrowser(currentCondition:unknown,currentMessage:string
   currentCommandCount++;
   currentResultHandler({state:{me:{bag:{items:[{kind:'material',id:'iron-ore',nameTranslations:{ko:'철광석',en:'Iron Ore'}}]}}},exploration:{mapId:'meadow',resourceKind:'mineral',position:{column:6,row:3},succeeded:true,fpCost:2,nextAttemptAt:86401,reward:{kind:'material',itemId:'iron-ore',quantity:1}}});
  };
- const renderExplorationPanel=()=>render(<FieldExploration currentGameState={currentGameState} currentTargetPosition={{column:6,row:3}} currentGameClient={currentGameClient} currentActionsDisabled={false} submitExplorationCommand={submitExplorationCommand}/>,currentRootElement);
+ let storageOpens=0;
+ let cardPathAlreadyVisible=false;
+ const renderExplorationPanel=()=>render(<FieldExploration onOpenCardStorage={()=>{storageOpens++;}}
+   cardPathAlreadyVisible={cardPathAlreadyVisible} currentGameState={currentGameState} currentTargetPosition={{column:6,row:3}} currentGameClient={currentGameClient} currentActionsDisabled={false} submitExplorationCommand={submitExplorationCommand}/>,currentRootElement);
  renderExplorationPanel();await currentWaitRender();
  const currentButtons=[...document.querySelectorAll('button')];
  assertExplorationBrowser(!currentButtons[0].disabled&&currentButtons[1].disabled,'미습득 종류 차단');
@@ -32,6 +35,16 @@ function assertExplorationBrowser(currentCondition:unknown,currentMessage:string
  assertExplorationBrowser(document.body.textContent!.includes(t('field.exploreRange',{range:2})),'거리 해결 안내');
  currentGameState.me.position={column:6,row:3};currentGameState.me.fp=1;renderExplorationPanel();await currentWaitRender();
  assertExplorationBrowser([...document.querySelectorAll('button')].every(currentButton=>currentButton.disabled),'FP 부족 차단');
+ currentGameState.me.exploration.options.treasure.skillAvailable=false;
+ renderExplorationPanel();await currentWaitRender();
+ const storageButton=()=>[...document.querySelectorAll('button')].find(button=>button.textContent===t('journal.traceCards'));
+ assertExplorationBrowser(storageButton()?.getAttribute('aria-haspopup')==='dialog','FP 부족 중에도 보관함 접근 가능');
+ storageButton()!.click();
+ assertExplorationBrowser(storageOpens===1&&currentCommandCount===1,'보관함 열기 시 탐색 명령 없음');
+ cardPathAlreadyVisible=true;
+ renderExplorationPanel();await currentWaitRender();
+ assertExplorationBrowser(!storageButton(),'정찰 안내가 있는 경우 보관함 버튼 중복 방지');
+ cardPathAlreadyVisible=false;
  currentGameState.me.fp=10;currentGameState.reservation={id:'encounter'};renderExplorationPanel();await currentWaitRender();
  assertExplorationBrowser([...document.querySelectorAll('button')].every(currentButton=>currentButton.disabled),'조우 중 차단');
  assertExplorationBrowser(document.documentElement.scrollWidth<=window.innerWidth,'모바일 폭');
