@@ -39,7 +39,13 @@ function findProductionButton(currentLocaleKey:string){const currentButton=[...d
  findProductionButton('workshop.quote').click();await settleProductionRender();
  assertProductionCondition(currentQuotedRequests[0].materialInputs.every((currentEntry:any)=>currentEntry.quantity===2),'혼합 등급 2+2 견적 전송');
  assertProductionCondition(document.body.textContent!.includes('Lv.2'),'서버 산정 레벨 표시');
+ findProductionButton('workshop.closeQuote').click();await settleProductionRender();
+ assertProductionCondition(!document.querySelector('.workshop-quote') && !currentCreatedRequests.length,'견적을 닫아도 계약 요청 없음');
+ assertProductionCondition(document.activeElement===findProductionButton('workshop.quote'),'견적 조회 버튼으로 초점 복귀');
+ findProductionButton('workshop.quote').click();await settleProductionRender();
+ assertProductionCondition(JSON.stringify(currentQuotedRequests[0].materialInputs)===JSON.stringify(currentQuotedRequests[1].materialInputs),'재조회 시 재료 선택 보존');
  findProductionButton('workshop.confirm').click();await settleProductionRender();
+ assertProductionCondition(!document.body.textContent!.includes(t('workshop.closeQuote')),'결과 불명 중 견적 닫기 숨김');
  assertProductionCondition(document.querySelector('fieldset')!.disabled,'결과 불명 중 선택 재료 변경 차단');
  findProductionButton('workshop.confirm').click();await settleProductionRender();
  assertProductionCondition(currentCreatedRequests.length===2&&JSON.stringify(currentCreatedRequests[0])===JSON.stringify(currentCreatedRequests[1]),'같은 재료·요청 ID·견적으로 재시도');

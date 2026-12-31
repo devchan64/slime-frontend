@@ -50,6 +50,7 @@ export function WorkshopPanel({gameSessionClient,currentFacilityIdentifier,actio
   const attemptedRefreshKeyReference=useRef('');
   const activeWorkshopReference=useRef(false);
   const pendingWorkshopReference=useRef(false);
+  const quoteButton = useRef<HTMLButtonElement>(null);
   const quotedRequestReference=useRef<Record<string,unknown>|null>(null);
   const originalSessionReference=useRef(captureFacilitySessionContext(gameSessionClient));
   const workshopRequestBase=workshopFacilityPath(currentFacilityIdentifier);
@@ -272,7 +273,7 @@ export function WorkshopPanel({gameSessionClient,currentFacilityIdentifier,actio
         {translateWorkshopText('workshop.missingPreview', {count:missingMaterials})}
       </p>}
       {selectionNotice && <p>{translateWorkshopText(selectionNotice)}</p>}
-      <button class="secondary compact" disabled={currentControlsDisabled||!currentBatchSelectionValid||!currentMaterialSelectionValid||!currentTargetIdentifier||(requiresWorkshopQuantity(currentContractKind)&&(!Number.isSafeInteger(currentRequestedQuantity)||currentRequestedQuantity<1||currentRequestedQuantity>1000))} onClick={()=>void requestWorkshopQuote()}>{translateWorkshopText('workshop.quote')}</button>
+      <button ref={quoteButton} class="secondary compact" disabled={currentControlsDisabled||!currentBatchSelectionValid||!currentMaterialSelectionValid||!currentTargetIdentifier||(requiresWorkshopQuantity(currentContractKind)&&(!Number.isSafeInteger(currentRequestedQuantity)||currentRequestedQuantity<1||currentRequestedQuantity>1000))} onClick={()=>void requestWorkshopQuote()}>{translateWorkshopText('workshop.quote')}</button>
       {currentQuoteResponse&&<div class="workshop-quote">
         {currentQuoteResponse.quote.productionResult&&<p>Lv.{currentQuoteResponse.quote.productionResult.itemLevel}</p>}
         {hasWorkshopUnitTime(currentQuoteResponse.quote)&&<p>{translateWorkshopText('workshop.quantityTime',{quantity:currentQuoteResponse.quote.quantity,seconds:currentQuoteResponse.quote.unitDurationSeconds})}</p>}
@@ -293,8 +294,16 @@ export function WorkshopPanel({gameSessionClient,currentFacilityIdentifier,actio
         <p class="workshop-terms"><strong>{translateWorkshopText('workshop.noCancel')}</strong> {translateWorkshopText('workshop.collectionHelp')}</p>
         {seasonTiming && <p>{workshopSeasonMessage(seasonTiming,currentWorkshopLocale,translateWorkshopText)}</p>}
         {citizenshipNotice && <p role="status">{translateWorkshopText(citizenshipNotice.message)}</p>}
-        <button class="compact" disabled={actionsAreDisabled || workshopRequestPending || seasonTiming?.blocked || citizenshipNotice?.blocked
-          || (!workshopCreationUncertain && balance?.insufficient)} onClick={()=>void submitWorkshopContract()}>{translateWorkshopText('workshop.confirm')}</button>
+        <div class="workshop-quote-actions">
+          {!workshopCreationUncertain && <button type="button" class="secondary compact" disabled={workshopRequestPending}
+            onClick={() => {
+              if (pendingWorkshopReference.current) return;
+              clearWorkshopQuote();
+              quoteButton.current?.focus();
+            }}>{translateWorkshopText('workshop.closeQuote')}</button>}
+          <button class="compact" disabled={actionsAreDisabled || workshopRequestPending || seasonTiming?.blocked || citizenshipNotice?.blocked
+            || (!workshopCreationUncertain && balance?.insufficient)} onClick={()=>void submitWorkshopContract()}>{translateWorkshopText('workshop.confirm')}</button>
+        </div>
     </div>}
       </div>
       <div hidden={currentWorkshopView!==WORKSHOP_PANEL_VIEW.contracts}>

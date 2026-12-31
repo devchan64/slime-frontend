@@ -25,3 +25,6 @@
 }
 .workshop-quote .workshop-terms { margin-block: 6px; color: #bdd6d9; }
 .workshop-terms strong { color: #ffd3b5; }
+
+.workshop-quote-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.workshop-quote-actions > button { flex: 1 1 auto; margin: 0; }
