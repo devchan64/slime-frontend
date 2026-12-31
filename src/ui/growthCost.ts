@@ -54,3 +54,9 @@ export function growthShortfall(cost: string, balance: number | undefined): bigi
   const missing = BigInt(cost) - BigInt(balance);
   return missing > 0n ? missing : 0n;
 }
+
+/** 잔액이 불확실하거나 부족하면 투자 후 잔액을 표시하지 않는다. */
+export function balanceAfterGrowth(cost: string, balance: number | undefined): string | undefined {
+  if (balance === undefined || growthShortfall(cost, balance) !== 0n) return undefined;
+  return (BigInt(balance) - BigInt(cost)).toString();
+}

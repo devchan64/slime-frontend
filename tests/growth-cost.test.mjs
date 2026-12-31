@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 const {outputFiles}=await build({entryPoints:['src/ui/growthCost.ts'],bundle:true,write:false,format:'esm',platform:'node'});
-const {growthCost, readPlayerGrowthCost, growthShortfall}=await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
+const {balanceAfterGrowth, growthCost, readPlayerGrowthCost, growthShortfall}=await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
 test('능력치와 스킬 비용은 각 분류의 상승 횟수만 반영한다',()=>{
  const attributes={body:3,intellect:2};
  const skills={literacy:1,speaking:0};
@@ -57,4 +57,12 @@ test('성장에 더 필요한 포인트와 조회 불가를 구분하고 큰 비
   assert.equal(growthShortfall('42', 50), 0n);
   assert.equal(growthShortfall('42', undefined), undefined);
   assert.equal(growthShortfall('9007199254740993', 1), 9007199254740992n);
+});
+
+test('성장 후 잔액은 투자 가능한 서버 견적에만 표시한다', () => {
+  assert.equal(balanceAfterGrowth('1', 6), '5');
+  assert.equal(balanceAfterGrowth('3', 3), '0');
+  assert.equal(balanceAfterGrowth('2', 1), undefined);
+  assert.equal(balanceAfterGrowth('1', undefined), undefined);
+  assert.equal(balanceAfterGrowth('9007199254740993', 3), undefined);
 });
