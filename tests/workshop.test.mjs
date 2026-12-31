@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 const currentCompiledBundle=await build({entryPoints:['src/client/workshop.ts'],bundle:true,write:false,platform:'node',format:'esm'});
-const {resizeWorkshopMaterials,workshopMissingMaterials,workshopQuantityAdjustments,workshopDurabilityChange,workshopQuoteBalance,workshopEmptyNotice,workshopCitizenshipNotice,hasWorkshopUnitTime,parseWorkshopQuote,parseWorkshopContracts,parseWorkshopCatalog}=await import(`data:text/javascript;base64,${Buffer.from(currentCompiledBundle.outputFiles[0].text).toString('base64')}`);
+const {formatWorkshopDuration,resizeWorkshopMaterials,workshopMissingMaterials,workshopQuantityAdjustments,workshopDurabilityChange,workshopQuoteBalance,workshopEmptyNotice,workshopCitizenshipNotice,hasWorkshopUnitTime,parseWorkshopQuote,parseWorkshopContracts,parseWorkshopCatalog}=await import(`data:text/javascript;base64,${Buffer.from(currentCompiledBundle.outputFiles[0].text).toString('base64')}`);
 const currentQuoteFixture={playerVersion:2,quoteToken:'a'.repeat(64),quote:{costP:23,durationSeconds:600,definitionSnapshot:{name:'철 롱소드',englishName:'Iron Longsword'}},materials:[{quantity:4,nameTranslations:{ko:'철광석',en:'Iron ore'}}]};
 const currentContractFixture={playerVersion:2,serverTime:30,nextCursor:null,entries:[{contractId:'11111111-1111-4111-8111-111111111111',kind:'craft',quote:currentQuoteFixture.quote,startedAt:1,readyAt:20,claimedAt:null,status:'READY'}]};
 test('제작·수리 견적과 계약 완료 상태를 검증한다',()=>{
@@ -404,5 +404,16 @@ test('구버전 및 잘못된 정제수 가격은 구매 제안에서 제외한�
  assert.equal(readWorkshopWaterOffer({waterOffer:validWaterOffer}).unitPriceP,2);
  for(const invalidWaterFields of [{materialId:'other'},{unitPriceP:0},{unitPriceP:1.5},{policyVersion:0},{playerVersion:-1},{availableQuantity:-1},{ownedCoins:-1}]){
   assert.equal(readWorkshopWaterOffer({waterOffer:{...validWaterOffer,...invalidWaterFields}}),null);
+ }
+});
+
+test('공방 견적은 긴 제작 시간을 초 단위까지 보존하고 빈 단위를 생략한다', () => {
+ for (const [seconds,ko,en] of [
+  [0,'0초','0 sec'], [30,'30초','30 sec'], [60,'1분','1 min'],
+  [390,'6분 30초','6 min 30 sec'], [420,'7분','7 min'],
+  [3601,'1시간 1초','1 hr 1 sec'], [3661,'1시간 1분 1초','1 hr 1 min 1 sec'],
+ ]) {
+  assert.equal(formatWorkshopDuration(seconds,'ko'),ko);
+  assert.equal(formatWorkshopDuration(seconds,'en'),en);
  }
 });

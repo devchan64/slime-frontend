@@ -9,7 +9,7 @@ noItems: 선택할 수 있는 품목이 없습니다.
 noRepairItems: 수리할 장비가 없습니다. 손상된 장비는 장착을 해제하세요. 예약 중이거나 최대 내구도가 1 이하인 장비는 수리할 수 없습니다.
 closeQuote: 견적 닫기
 quote: 견적 확인
-price: '비용 {cost} P · 소요 시간 {seconds}초'
+price: '비용 {cost} P · 소요 시간 {duration}'
 durability: '내구도 {before}/{beforeMax} → {after}/{afterMax}'
 durabilityLoss: '최대 내구도 {loss} 감소'
 noCancel: '계약 후에는 취소할 수 없습니다.'
@@ -29,7 +29,7 @@ uncertain: 응답을 확인하지 못했습니다. 아래 계약 버튼으로 �
 consumable: 소모품 제작
 
 quantity: '제작 수량 (1~1000)'
-quantityTime: '{quantity}개 · 개당 {seconds}초 · 다른 계약과 동시 제작'
+quantityTime: '{quantity}개 · 개당 {duration} · 다른 계약과 동시 제작'
 balance: '견적 시점 보유 {owned} P · 부족 {missing} P'
 materialBalance: '보유 {owned}개 · 부족 {missing}개'
 materialAllocation: "보유 {owned} · 사용 {used} · 부족 {missing}"
@@ -47,8 +47,8 @@ refiningQuantity: 제작 수량
 refiningStateChanged: 플레이어 상태가 변경되었습니다. 견적 확인을 다시 눌러 주세요.
 refiningRecipeMismatch: 요청한 재료·등급·수량과 견적이 다릅니다. 가공 품목을 다시 조회하세요.
 refiningQuote: 견적 확인
-refiningNamedSummary: '{name} {input}개 필요 (사용 가능 {owned}개) · {cost} P · {seconds}초'
-refiningSummary: '수집품 {input}개 필요 (사용 가능 {owned}개) · {cost} P · {seconds}초'
+refiningNamedSummary: '{name} {input}개 필요 (사용 가능 {owned}개) · {cost} P · {duration}'
+refiningSummary: '수집품 {input}개 필요 (사용 가능 {owned}개) · {cost} P · {duration}'
 refiningRemaining: '가공 후 사용 가능한 수집품 {count}개'
 deliveryUnknown: '납품 필요량을 확인하지 못했습니다. 가공 전에 의뢰장을 확인하세요.'
 deliveryRisk: '진행 중인 의뢰에 총 {required}개가 필요합니다. 이대로 가공하면 납품 수량이 부족합니다.'

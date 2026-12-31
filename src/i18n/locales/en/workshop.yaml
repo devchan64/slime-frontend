@@ -9,7 +9,7 @@ noItems: No eligible items.
 noRepairItems: No equipment available for repair. Unequip damaged gear first. Reserved gear and items with maximum durability of 1 or less cannot be repaired.
 closeQuote: Close quote
 quote: Review quote
-price: 'Cost {cost} P · Duration {seconds} seconds'
+price: 'Cost {cost} P · Duration {duration}'
 durability: 'Durability {before}/{beforeMax} → {after}/{afterMax}'
 durabilityLoss: 'Maximum durability decreases by {loss}'
 noCancel: 'Contracts cannot be cancelled.'
@@ -29,7 +29,7 @@ uncertain: The response was not confirmed. Use the contract button below to retr
 consumable: Consumable crafting
 
 quantity: 'Quantity (1–1000)'
-quantityTime: '{quantity} items · {seconds}s each · Other contracts run concurrently'
+quantityTime: '{quantity} items · {duration} each · Other contracts run concurrently'
 balance: 'Balance at quote: {owned} P · Shortfall: {missing} P'
 materialBalance: 'Owned: {owned} · Shortfall: {missing}'
 materialAllocation: "Owned {owned} · Used {used} · Missing {missing}"
@@ -47,8 +47,8 @@ refiningQuantity: Output quantity
 refiningStateChanged: Your character’s status changed. Check the quote again.
 refiningRecipeMismatch: The material, grade or quantity differs from your request. Reload the processing recipes.
 refiningQuote: Get quote
-refiningNamedSummary: 'Requires {name} × {input} ({owned} available) · {cost} P · {seconds} seconds'
-refiningSummary: 'Requires {input} collectibles ({owned} available) · {cost} P · {seconds} seconds'
+refiningNamedSummary: 'Requires {name} × {input} ({owned} available) · {cost} P · {duration}'
+refiningSummary: 'Requires {input} collectibles ({owned} available) · {cost} P · {duration}'
 refiningRemaining: 'Available after processing: {count}.'
 deliveryUnknown: 'Could not verify delivery quantities. Check your journal before processing.'
 deliveryRisk: 'Active deliveries require {required} in total. Processing this amount would leave too few.'

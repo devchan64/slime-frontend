@@ -7,7 +7,7 @@ import {RefiningContractsPanel} from './RefiningContractsPanel';
 import {useEffect,useRef,useState} from 'preact/hooks';
 import type {Client} from '../client/api';
 import {formatEquipmentItemName, loadRepairCandidates, type EquipmentInstanceEntry} from '../client/equipment';
-import {MAX_WORKSHOP_QUANTITY, validWorkshopQuantity, resizeWorkshopMaterials, workshopMissingMaterials, workshopQuantityAdjustments, workshopDurabilityChange, workshopQuoteBalance, workshopEmptyNotice, workshopCitizenshipNotice, hasWorkshopUnitTime, submitWorkshopCreation, workshopFacilityPath, workshopContractPath,parseWorkshopCatalog,parseWorkshopContracts,parseWorkshopQuote,type WorkshopMaterialSelection,type WorkshopBatchSlot,type WorkshopContractKind,type WorkshopContractPage,type WorkshopQuoteResponse} from '../client/workshop';
+import {formatWorkshopDuration, MAX_WORKSHOP_QUANTITY, validWorkshopQuantity, resizeWorkshopMaterials, workshopMissingMaterials, workshopQuantityAdjustments, workshopDurabilityChange, workshopQuoteBalance, workshopEmptyNotice, workshopCitizenshipNotice, hasWorkshopUnitTime, submitWorkshopCreation, workshopFacilityPath, workshopContractPath,parseWorkshopCatalog,parseWorkshopContracts,parseWorkshopQuote,type WorkshopMaterialSelection,type WorkshopBatchSlot,type WorkshopContractKind,type WorkshopContractPage,type WorkshopQuoteResponse} from '../client/workshop';
 import {noticeText,type Notice} from '../client/notice';
 import {useTranslation} from '../i18n';
 import './workshop.css';
@@ -286,8 +286,8 @@ export function WorkshopPanel({gameSessionClient,currentFacilityIdentifier,actio
       <button ref={quoteButton} class="secondary compact" disabled={currentControlsDisabled||!currentBatchSelectionValid||!currentMaterialSelectionValid||!currentTargetIdentifier||!quantityValid} onClick={()=>void requestWorkshopQuote()}>{translateWorkshopText('workshop.quote')}</button>
       {currentQuoteResponse&&<div class="workshop-quote">
         {currentQuoteResponse.quote.productionResult&&<p>Lv.{currentQuoteResponse.quote.productionResult.itemLevel}</p>}
-        {hasWorkshopUnitTime(currentQuoteResponse.quote)&&<p>{translateWorkshopText('workshop.quantityTime',{quantity:currentQuoteResponse.quote.quantity,seconds:currentQuoteResponse.quote.unitDurationSeconds})}</p>}
-        <p class="workshop-price">{translateWorkshopText('workshop.price',{cost:currentQuoteResponse.quote.costP,seconds:currentQuoteResponse.quote.durationSeconds})}</p>
+        {hasWorkshopUnitTime(currentQuoteResponse.quote)&&<p>{translateWorkshopText('workshop.quantityTime',{quantity:currentQuoteResponse.quote.quantity,duration:formatWorkshopDuration(currentQuoteResponse.quote.unitDurationSeconds, currentWorkshopLocale)})}</p>}
+        <p class="workshop-price">{translateWorkshopText('workshop.price',{cost:currentQuoteResponse.quote.costP,duration:formatWorkshopDuration(currentQuoteResponse.quote.durationSeconds, currentWorkshopLocale)})}</p>
         {currentQuoteResponse.quote.baseCostP!==undefined&&<>
           <p>{translateWorkshopText('workshop.costBreakdown',{base:currentQuoteResponse.quote.baseCostP,missing:currentQuoteResponse.quote.missingMaterialCostP!})}</p>
           <small>{translateWorkshopText('workshop.substitutionRule')}</small>

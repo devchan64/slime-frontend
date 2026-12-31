@@ -1,11 +1,28 @@
 import {INVENTORY_MATERIAL_SOURCE, WORKSHOP_CONTRACT_KIND} from './workshop-kinds.mjs';
 import {hasLocalCitizenship} from './citizenship-summary-validation.mjs';
 import {workshopFacilityPath} from './workshop-paths.mjs';
+import type {Locale} from '../i18n';
 import type {Client} from './api';
 import type {State} from './types';
 import {GAME_STATE_PATH} from './travelContract';
 import {matchesWorkshopMaterials,matchesWorkshopBatches} from './workshop-validation.mjs';
 import {ApiError, isCommandOutcomeUncertain} from './response';
+
+const SECONDS_PER_MINUTE = 60;
+const SECONDS_PER_HOUR = 60 * SECONDS_PER_MINUTE;
+
+// 계약의 초 단위 원값은 그대로 두고 견적에서만 0인 단위를 생략한다.
+export function formatWorkshopDuration(totalSeconds: number, locale: Locale) {
+  const hours = Math.floor(totalSeconds / SECONDS_PER_HOUR);
+  const minutes = Math.floor((totalSeconds % SECONDS_PER_HOUR) / SECONDS_PER_MINUTE);
+  const seconds = totalSeconds % SECONDS_PER_MINUTE;
+  const format = (value: number, unit: string) => new Intl.NumberFormat(locale, {style: 'unit', unit}).format(value);
+  const parts = [];
+  if (hours) parts.push(format(hours, 'hour'));
+  if (minutes) parts.push(format(minutes, 'minute'));
+  if (seconds || !parts.length) parts.push(format(seconds, 'second'));
+  return parts.join(' ');
+}
 
 /** 자격 정보가 없으면 서버 판정에 맡긴다. 미확정 요청은 기존 접수 결과부터 조회한다. */
 export function workshopCitizenshipNotice(state: State | null | undefined, uncertain: boolean) {

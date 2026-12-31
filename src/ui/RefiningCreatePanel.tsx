@@ -3,7 +3,7 @@ import {PLAYER_RECORD_PATHS} from '../client/player-record-paths.mjs';
 import {parseMainEventJournal, type JournalMaterialItem} from '../client/mainEventJournal';
 import {guildDeliveryNeed} from '../client/guildTrade';
 import {workshopSeasonTiming, workshopSeasonMessage} from './workshopSeasonTiming';
-import {MAX_WORKSHOP_QUANTITY, validWorkshopQuantity, workshopCitizenshipNotice, workshopQuoteBalance} from '../client/workshop';
+import {formatWorkshopDuration, MAX_WORKSHOP_QUANTITY, validWorkshopQuantity, workshopCitizenshipNotice, workshopQuoteBalance} from '../client/workshop';
 import {validateRefiningCreation} from '../client/refining-validation.mjs';
 import {refiningFacilityPaths} from '../client/workshop-paths.mjs';
 import {captureFacilitySessionContext, matchesFacilitySessionContext} from '../client/facilitySessionContext';
@@ -180,7 +180,7 @@ export function RefiningCreatePanel({gameSessionClient,currentFacilityIdentifier
    <strong>{currentQuoteData.quote.outputMaterial[currentRefiningLocale===SUPPORTED_INTERFACE_LOCALE.korean?'name':'englishName']} × {currentQuoteData.quote.outputQuantity}</strong>
    <p>{translateRefiningText(inputNames ? 'workshop.refiningNamedSummary' : 'workshop.refiningSummary',{
      ...(inputNames ? {name:inputNames[currentRefiningLocale]} : {}),
-     input:currentQuoteData.quote.inputQuantity,owned:currentQuoteData.quote.ownedQuantity,cost:currentQuoteData.quote.costP,seconds:currentQuoteData.quote.durationSeconds})}</p>
+     input:currentQuoteData.quote.inputQuantity,owned:currentQuoteData.quote.ownedQuantity,cost:currentQuoteData.quote.costP,duration:formatWorkshopDuration(currentQuoteData.quote.durationSeconds, currentRefiningLocale)})}</p>
    <p role="status">{remaining < 0
      ? translateRefiningText('workshop.refiningShortfall',{count:-remaining})
      : translateRefiningText('workshop.refiningRemaining',{count:remaining})}</p>
