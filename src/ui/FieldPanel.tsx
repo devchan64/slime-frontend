@@ -2,7 +2,7 @@ import {facilityLabel} from './facilityLabel';
 import {canContinueFieldAction, fieldActionContext} from './fieldActionContext';
 import {worldEncounterRestriction} from './encounterNavigation';
 import {findBridgeSurface} from '../../packages/field-surface/terrain-bridges.mjs';
-import {FIELD_TERRAIN_KIND} from '../game/terrain/terrainContract';
+import {FIELD_TERRAIN_KIND, TERRAIN_MAP_ID} from '../game/terrain/terrainContract';
 import {GateChannels} from './GateChannels';
 import {researchNotebook} from './WorldGuild';
 import {WorldTracks} from './WorldTracks';
@@ -493,7 +493,7 @@ export function FieldSelection({ onOpenCardStorage, guidedRoute, stopButton, enc
       {approachWarning && <div class="is-warning" role="status"><small>{approachWarning}</small></div>}
       {approachWait && <div><small>{approachWait}</small></div>}
       {showScoutingCardPath && <div>
-        <small>{t('field.skillCardPath')}</small>
+        <small>{t(state.me.openWorldOnly ? 'field.worldSkillCardPath' : 'field.skillCardPath')}</small>
         {skillCardStorageButton(t('journal.traceCards'),onOpenCardStorage)}
       </div>}
       {selectedCityBuilding && <div class="field-target"><div class="field-target-summary">
@@ -680,6 +680,20 @@ export function FieldPanel({ gameSessionClient, state, selected, disabled, now, 
       <h3>{t('field.nearby')} <span>{monsters.length}</span></h3>
       <p class="field-subtitle">{t('field.nearbyHelp')}</p>
     </div> : <p>{t('city.safeTown')}</p>}
+    {state.me.openWorldOnly && state.map.safeTown && !reservation && currentWaypointBuildings.length>0 &&
+      <details key={state.map.id}>
+        <summary>{t('field.visitTownGuide')}</summary>
+        {state.map.id === TERRAIN_MAP_ID.iseulon && <ol>
+          <li>{state.me.skills?.literacy == null ? t('cards.literacyStart') : t('field.learnedLiteracy',{level:state.me.skills.literacy})}</li>
+          <li>{t('field.prepareJelly')}</li>
+          <li>{t('field.fundTravel')}</li>
+        </ol>}
+        <p>{t('field.findResidents')}</p>
+        {currentWaypointBuildings.flatMap(({building}) => (building.npcs ?? []).map(resident =>
+          <button class="secondary compact" key={resident.id} onClick={()=>select(building.entrance)}>
+            {resident.name} · {building.name} ({building.entrance.column}, {building.entrance.row})
+          </button>))}
+      </details>}
     {currentWaypointBuildings.length ? <><h3>{t('city.facilities')}</h3>{currentWaypointBuildings.map(({building: currentCityBuilding, here, route})=><button
       key={currentCityBuilding.id} class="field-monster secondary field-waypoint"
       aria-current={here ? 'location' : undefined} onClick={()=>select(currentCityBuilding.entrance)}>

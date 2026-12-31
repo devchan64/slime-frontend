@@ -76,3 +76,13 @@ export function parseGuildMaterialCatalog(value: unknown) {
   }
   return catalog;
 }
+
+/** 사용자가 정한 잔액까지 선택한 배치만 팔 때의 예상치다. 판매를 요청하지 않는다. */
+export function planGuildSale(target: number, balance: number, unit: number, limit: number) {
+  if (![target, balance, unit, limit].every(Number.isSafeInteger) ||
+      target <= 0 || balance < 0 || unit <= 0 || limit < 0) return null;
+  const gap = Math.max(0, target - balance);
+  const quantity = Math.min(limit, Math.ceil(gap / unit));
+  const after = balance + quantity * unit;
+  return Number.isSafeInteger(after) ? {quantity, after, remaining:Math.max(0, target - after)} : null;
+}

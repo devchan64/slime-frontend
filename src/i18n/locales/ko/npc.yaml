@@ -40,3 +40,5 @@ optionalMaterial: '«{title}»도 수락한다면 {required}개가 필요합니�
 materialShortAfter: '지금 전달하면 납품 가능한 {name} 수량이 {owned}개에서 {remaining}개로 줄어 부족해집니다.'
 materialAlreadyShort: '납품 가능한 {name} 수량은 현재 {owned}개로 이미 부족합니다. 전달 후에는 {remaining}개가 남습니다.'
 requirementsTitle: 먼저 확인할 조건
+
+nextOffer: '이어서 살펴볼 의뢰 · 선택하면 상세가 열립니다'

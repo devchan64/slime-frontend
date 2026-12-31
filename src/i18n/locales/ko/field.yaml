@@ -201,6 +201,7 @@ exploreReward: "획득: {reward}"
 exploreBusy: 현재 행동을 마치고 필드에서 탐색하세요.
 exploreSafe: 안전지대 밖으로 이동한 뒤 탐색하세요.
 skillCardPath: '스킬 습득 · 시민권이 있는 도시의 서점에서 해당 카드를 구매한 뒤 계정 보관함 → 스킬카드에서 사용하세요.'
+worldSkillCardPath: '정찰·광물탐색·보물탐색은 문해 2가 필요합니다. 이슬온 서점 무료 첫 수업 → 내 플레이어에서 문해 2까지 성장 → 시민권이 있는 도시 서점에서 카드 구입 → 계정 보관함에서 사용 → 해당 스킬에 SP 투자.'
 exploreSkill: "{name} Lv. 1 필요"
 exploreLiteracy: "문해 Lv. {required} 필요 · 현재 Lv. {current}"
 exploreRange: "선택한 장소에서 {range}칸 이내로 이동하세요."
@@ -299,3 +300,8 @@ worldPositionRecovered: "저장된 위치에서 이동할 수 없어 같은 맵�
 hardenClue: "🛡 껍질 무늬"
 elasticClue: "〰 겹친 윤곽"
 absorbClue: "💧 맥동 무늬"
+visitTownGuide: "도시 둘러보기 · 주민 찾기"
+learnedLiteracy: "현재 문해 {level}레벨 · 카드마다 필요한 문해 레벨을 확인하세요."
+prepareJelly: "이끼 공터에서 슬라임을 사냥하세요. 해부 입문에 단백질젤리 1개, 첫 납품에 2개가 쓰입니다. 첫 납품은 길드에서 받아 시장의 모라에게 전하세요."
+fundTravel: "첫 납품 다음 의뢰에도 젤리 2개가 필요합니다. 남는 재료를 길드에서 팔아 스킬카드와 다음 도시 시민권 비용을 모으세요. 이동 전 의뢰장에서 납품 조건을 확인하세요."
+findResidents: "주민을 선택하면 시설 입구를 표시합니다. 방문자도 길드에서 재료를 팔 수 있습니다."

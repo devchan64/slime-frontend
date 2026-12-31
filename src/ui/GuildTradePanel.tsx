@@ -9,7 +9,7 @@ import {useEffect,useRef,useState} from 'preact/hooks';
 import type {Client} from '../client/api';
 import {ApiError, isCommandOutcomeUncertain} from '../client/response';
 import {LocalizedError,noticeText,type Notice} from '../client/notice';
-import {guildDeliveryNeed,guildBalancePreview,guildStockValue,countGuildRawMaterials,parseGuildMaterialCatalog,parseGuildMaterialQuote,validateGuildSaleReceipt,type GuildMaterialCatalog,type GuildMaterialQuote} from '../client/guildTrade';
+import {planGuildSale,guildDeliveryNeed,guildBalancePreview,guildStockValue,countGuildRawMaterials,parseGuildMaterialCatalog,parseGuildMaterialQuote,validateGuildSaleReceipt,type GuildMaterialCatalog,type GuildMaterialQuote} from '../client/guildTrade';
 import {useTranslation} from '../i18n';
 import './guildTrade.css';
 
@@ -33,6 +33,7 @@ export function GuildTradePanel({gameSessionClient,currentFacilityIdentifier,act
   const [currentMaterialCatalog,setCurrentMaterialCatalog]=useState<GuildMaterialCatalog|null>(null);
   const [currentMaterialIdentifier,setCurrentMaterialIdentifier]=useState('');
   const [batchId,setBatchId]=useState('');
+  const [targetCoinBalance,setTargetCoinBalance]=useState('');
   const [currentSaleQuantity,setCurrentSaleQuantity]=useState(1);
   const [deliveryNeed,setDeliveryNeed]=useState<DeliveryCheck|null>(null);
   const [currentSaleQuote,setCurrentSaleQuote]=useState<GuildMaterialQuote|null>(null);
@@ -261,6 +262,8 @@ export function GuildTradePanel({gameSessionClient,currentFacilityIdentifier,act
     ? guildBalancePreview(player, currentSaleQuote.playerVersion, currentSaleQuote.totalPriceP) : null;
   const stockBalance = stockValue !== null && currentMaterialCatalog && !currentSaleQuote && guildSessionMatches()
     ? guildBalancePreview(player, currentMaterialCatalog.playerVersion, stockValue) : null;
+  const currentSalePlan = stockBalance && currentSelectedMaterial
+    ? planGuildSale(Number(targetCoinBalance),stockBalance.before,currentSelectedMaterial.unitPriceP,currentMaximumQuantity) : null;
   const currentControlsDisabled=actionsAreDisabled||guildRequestPending||guildSaleUncertain;
   return <section class="guild-trade-panel">
     {!embeddedPanelEnabled && <button class="secondary compact" aria-expanded={guildPanelOpened} disabled={currentControlsDisabled} onClick={()=>{
@@ -269,6 +272,7 @@ export function GuildTradePanel({gameSessionClient,currentFacilityIdentifier,act
     {embeddedPanelEnabled&&<button class="secondary compact" disabled={currentControlsDisabled} onClick={()=>void runGuildRequest(()=>loadGuildMaterials(true))}>{translateGuildText('journal.refresh')}</button>}
     {guildPanelOpened&&<div>
       <p>{translateGuildText('guild.help')}</p>
+      {player?.openWorldOnly && currentMaterialCatalog?.items.length===0 && <p>{translateGuildText('guild.firstIncome')}</p>}
       {currentMaterialCatalog&&!currentMaterialCatalog.items.length&&!currentMaterialCatalog.unavailableMaterials?.length&&<p>{translateGuildText('guild.empty')}</p>}
       {currentMaterialCatalog?.unavailableMaterials?.map(item=>
         <p key={item.materialId}>{item.nameTranslations[currentGuildLocale]} · {translateGuildText('app.rawCounts',countGuildRawMaterials(item.rawBatches))}</p>)}
@@ -295,6 +299,16 @@ export function GuildTradePanel({gameSessionClient,currentFacilityIdentifier,act
             </option>)}
           </select>
         </label>}
+        {player?.openWorldOnly && stockBalance && currentSelectedMaterial && !currentSaleQuote && <details class="guild-sale-plan">
+          <summary>{translateGuildText('guild.planSale')}</summary>
+          <label>{translateGuildText('guild.targetCoins')}
+            <input type="number" min={1} step={1} inputMode="numeric" value={targetCoinBalance}
+              onInput={event=>setTargetCoinBalance(event.currentTarget.value)} />
+          </label>
+          {currentSalePlan && <p role="status">{translateGuildText(currentSalePlan.remaining ? 'guild.planResult' : 'guild.goalMet',currentSalePlan)}</p>}
+          {currentSalePlan && currentSalePlan.quantity>0 && <button class="secondary compact" disabled={currentControlsDisabled}
+            onClick={()=>changeSaleQuantity(currentSalePlan.quantity)}>{translateGuildText('guild.applyQuantity',{count:currentSalePlan.quantity})}</button>}
+        </details>}
         {currentSelectedMaterial && <div class="guild-sale-quantity">
           <span>{translateGuildText('guild.quantity',{max:currentMaximumQuantity})}</span>
           <button type="button" class="secondary" aria-label={translateGuildText('guild.decrease')}

@@ -145,6 +145,8 @@ test('길드 활동에서 정식 등급, 달성일, 주간 마감과 지급 여�
   guild.research[0].confirmed.push('sample');
   Object.assign(guild.research[0],{complete:true,undamaged:true,effects:['harden']});
   const reportPanel = () => text(WorldGuild({guild,locale:'ko',t,report:()=>{}}));
+  guild.regions=[];
+  assert.match(reportPanel(), /조사 완료 1종/);
   assert.match(reportPanel(), /온전한 표본.*효과 발동 확인.*최초 보고/);
   assert.match(reportPanel(), /표본 가공.*가죽.*2개.*표준 가죽.*이슬론.*경화를 소모/);
   assert.doesNotMatch(reportPanel(), /밀치는 거리|흡수 기회/);
@@ -154,6 +156,7 @@ test('길드 활동에서 정식 등급, 달성일, 주간 마감과 지급 여�
   guild.regions = [{mapId:'lake',mapNames:{ko:'호수'},reportedAt:null}];
   const regional = () => text(WorldGuild({guild,locale:'ko',t,reportRegion:()=>{}}));
   assert.match(regional(), /호수.*조사 제출/);
+  assert.match(regional(), /조사 완료 0종 · 지역 1곳/);
   guild.regions[0].reportedAt = 1798988300;
   assert.match(regional(), /호수.*보고 완료/);
   assert.doesNotMatch(regional(), /조사 제출/);
@@ -190,6 +193,7 @@ test('시즌 명세서는 계정 사용 가능 잔액과 원천 시즌별 지급
   const history = {balance:0,awards:[]};
   const render = () => text(PointStatement({history,locale:'ko',t}));
   assert.match(render(), /확정된 시즌 지급 내역이 없습니다/);
+  assert.match(render(), /시즌 포인트를 모으는 활동.*도시 탐방.*야외 조사.*직접 전투 승리.*길드 공적/);
   history.pendingSeasons = [{worldId:'main',seasonId:'s2',startYear:2026,annualNumber:2}];
   assert.match(render(), /시즌 포인트 정산 중.*2026년 시즌 2/);
   assert.doesNotMatch(render(), /지급액 0점|확정된 시즌 지급 내역이 없습니다/);

@@ -200,3 +200,5 @@ worldChooseBase: "Create an Open World character"
 worldSeparateCharacter: "You have no Open World character yet. Choose one and give them a new name. Your story progress stays intact."
 worldBonusGuide: "Starting bonuses from story progress"
 afterGrowth: "{remaining} {currency} left after upgrade"
+
+seasonGoalGuide: "Ways to earn season points"

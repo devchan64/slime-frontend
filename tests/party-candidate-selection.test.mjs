@@ -31,6 +31,7 @@ test('후보 선택 취소는 계약 요청 없이 편성 확인을 닫고 CP �
     const buttons={};
     function visit(node){
       if(!node?.props)return;
+      if(node.type==='input')buttons.availableCandidateFilter=node.props;
       if(node.type==='button')buttons[node.props.children]=node.props;
       [node.props.children].flat(Infinity).forEach(visit);
     }
@@ -46,5 +47,10 @@ test('후보 선택 취소는 계약 요청 없이 편성 확인을 닫고 CP �
     assert.equal(render()['formation.add'],undefined);
     candidate.status='CP_OUT_OF_RANGE';
     assert.equal(render()['formation.choose'].disabled,true);
+    render().availableCandidateFilter.onChange({currentTarget:{checked:true}});
+    assert.equal(render()['formation.choose'],undefined);
+    candidate.status='AVAILABLE';
+    assert.equal(render()['formation.choose'].disabled,false);
+    assert.equal(render()['formation.add'],undefined);
   } finally {delete globalThis.formationState;}
 });

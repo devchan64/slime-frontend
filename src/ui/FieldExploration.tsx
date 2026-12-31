@@ -92,7 +92,7 @@ export function FieldExploration({onOpenCardStorage,cardPathAlreadyVisible,curre
  {!cardPathAlreadyVisible && !currentSafePosition && !currentActionsDisabled && !currentGameState.reservation && !currentGameState.battle &&
    currentGameState.me.mode === FIELD_MODE && currentGameState.me.skills &&
    needsExplorationCardHint(currentPolicyRecord.options, currentGameState.me.skills) &&
-   <div><p>{translateExplorationText('field.skillCardPath')}</p>
+   <div><p>{translateExplorationText(currentGameState.me.openWorldOnly ? 'field.worldSkillCardPath' : 'field.skillCardPath')}</p>
      {skillCardStorageButton(translateExplorationText('journal.traceCards'),onOpenCardStorage)}
    </div>}
  {!currentSafePosition && !currentActionsDisabled && needsLiteracy &&

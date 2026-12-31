@@ -171,6 +171,9 @@ export function NpcDialogue({gameSessionClient,currentNpcIdentifier,currentNpcNa
   const currentQuestPageCount=Math.max(1,Math.ceil(currentQuestEntries.length/NPC_QUEST_PAGE_SIZE));
   const resolvedQuestPageIndex=Math.min(currentQuestPageIndex,currentQuestPageCount-1);
   const selectedQuestEntry=currentQuestEntries.find(currentQuestEntry=>('offerId' in currentQuestEntry?currentQuestEntry.offerId:currentQuestEntry.eventId)===selectedQuestIdentifier);
+  // 현재 NPC의 최신 응답에서 실제로 수락 가능한 의뢰만 이어서 살펴본다.
+  const followUpQuests = showDeliverySummary && selectedQuestEntry?.status===QUEST_STATUS.completed
+    ? currentQuestEntries.filter(entry=>entry.status===QUEST_STATUS.available && entry.canExecute) : [];
   return <section class="npc-dialogue">
     {!embeddedPanelEnabled && <button class="secondary compact" disabled={actionsAreDisabled||dialogueRequestPending} aria-expanded={dialoguePanelOpened}
       onClick={()=>{clearDeliveryConfirmation();setDialoguePanelOpened(!dialoguePanelOpened);}}>{translateDialogueText(currentQuestCategory===QUEST_JOURNAL_CATEGORY.timed?'timedquests.talk':'npc.talk',{name:currentNpcName})}</button>}
@@ -227,7 +230,7 @@ export function NpcDialogue({gameSessionClient,currentNpcIdentifier,currentNpcNa
         </nav>}
       </>}
       {selectedQuestEntry&&<section class="npc-quest-detail" aria-label={translateDialogueText('npc.questDetail')}>
-        <button class="secondary npc-quest-back" ref={button=>focusQuestButton(button,null)} disabled={dialogueRequestPending} onClick={()=>{
+        <button key={selectedQuestIdentifier} class="secondary npc-quest-back" ref={button=>focusQuestButton(button,null)} disabled={dialogueRequestPending} onClick={()=>{
           clearDeliveryConfirmation();
           pendingQuestFocus.current = {listId:selectedQuestIdentifier};
           setSelectedQuestIdentifier(null);
@@ -290,6 +293,16 @@ export function NpcDialogue({gameSessionClient,currentNpcIdentifier,currentNpcNa
         </div>}
         {currentQuestEntry.action&&<button class="compact" disabled={actionsAreDisabled||dialogueRequestPending||!currentQuestEntry.canExecute||currentDialoguePage?.playerVersion!==currentPlayerVersion}
           onClick={()=>currentQuestEntry.action===QUEST_ACTION.complete?selectDeliveryEntry(currentQuestEntry):void executeNpcQuest(currentQuestEntry)}>{translateDialogueText(`npc.${currentQuestEntry.action}`)}</button>}
+        {followUpQuests.length>0 && <div class="npc-quest-terms">
+          <strong>{translateDialogueText('npc.nextOffer')}</strong>
+          {followUpQuests.map(entry=>'eventId' in entry && <button key={entry.eventId} class="secondary compact"
+            disabled={actionsAreDisabled || dialogueRequestPending} onClick={()=>{
+              clearDeliveryConfirmation();
+              setCurrentQuestPageIndex(Math.floor(currentQuestEntries.findIndex(candidate=>candidate===entry)/NPC_QUEST_PAGE_SIZE));
+              pendingQuestFocus.current={listId:null};
+              setSelectedQuestIdentifier(entry.eventId);
+            }}>{entry.title} · {translateDialogueText(questRewardKey(entry),{amount:entry.moneyP})}</button>)}
+        </div>}
       </div>)}
       </section>}
       {!selectedQuestEntry&&currentDialoguePage&&'nextOffset' in currentDialoguePage&&currentDialoguePage.nextOffset!==null&&<button disabled={actionsAreDisabled||dialogueRequestPending} onClick={()=>{setCurrentQuestPageIndex(0);void loadNpcDialogue('',false,(currentDialoguePage as TimedEventPage).nextOffset!);}}>{translateDialogueText('timedquests.next')}</button>}

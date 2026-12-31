@@ -132,3 +132,12 @@ keepDelivery: 'Keep quest materials and set sale quantity to {count}'
 
 confirmRegister: "List {player} at the guild in {city}? Other players can borrow this character for 7 days."
 confirmUnregister: "Remove {player} from the guild listings in {city}? Existing loans will continue until they expire."
+
+firstIncome: 'Starting in Iseulon? Hunt slimes in Moss Clearing. After your first kill, check My Player → Hunt History for substitute hunts. Drops are not guaranteed. Save FP for the return trip.'
+planSale: Plan a sale for a savings goal
+targetCoins: 'Target balance after sale (P)'
+planResult: 'Sell {quantity} from this selection for an estimated balance of {after} P · Shortfall {remaining} P'
+applyQuantity: 'Set quantity to {count} without selling'
+rankProgress: "Progress toward next guild rank"
+pendingReports: "Unreported records · {species} researched species · {regions} regions"
+goalMet: "Estimated balance after selling {quantity}: {after} P · Target met"

@@ -1348,3 +1348,19 @@ test('절벽 조우는 출발점이 아닌 실제 접근 끝점의 높이 차를
   monster.state = 'ENGAGED';
   assert.doesNotMatch(render(), /높이 차/);
 });
+
+test('오픈월드 도시의 주민 바로가기는 현재 입구를 선택하고 이동하지 않는다',()=>{
+  const state=createSelectionFixture();
+  const entrance={column:1,row:2};
+  state.me.openWorldOnly=true;
+  Object.assign(state.map,{safeTown:true,connections:[],buildings:[
+    {id:'site',facilityKind:'market',facilityId:'market',entrance,npcs:[{id:'seller',name:'모라'}]},
+  ]});
+  let selectedTownEntrance;
+  const residentSelectionButton=()=>collectActionButtons(FieldPanel({state,select:cell=>{selectedTownEntrance=cell;},
+    command:()=>assert.fail()})).find(button=>button.key==='seller');
+  residentSelectionButton().props.onClick();
+  assert.deepEqual(selectedTownEntrance,entrance);
+  state.me.openWorldOnly=false;
+  assert.equal(residentSelectionButton(),undefined);
+});

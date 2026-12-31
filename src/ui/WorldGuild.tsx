@@ -98,6 +98,12 @@ function guildBenefits({guild,locale,t,configure,disabled}:Props) {
 export function WorldGuild({guild,locale,t,report,reportRegion,configure,disabled}:Props) {
   return <section>
     <h3>{t('guild.progress',{rank:t(ranks[guild.rankAt]),points:guild.points})}</h3>
+    {guild.nextAt != null && guild.nextAt > guild.rankAt && <progress
+      aria-label={t('guild.rankProgress')} max={guild.nextAt-guild.rankAt} value={Math.max(0,guild.points-guild.rankAt)}/>}
+    {guild.weekEndsAt != null && guild.research && guild.regions && <p>{t('guild.pendingReports',{
+      species:guild.research?.filter(entry=>entry.complete && entry.reportedAt===null).length ?? 0,
+      regions:guild.regions?.filter(region=>region.reportedAt===null).length ?? 0
+    })}</p>}
     {guildBenefits({guild,locale,t,configure,disabled})}
     {researchNotebook({guild,locale,t,report,disabled})}
     {guild.regions && <details>

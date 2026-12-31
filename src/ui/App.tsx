@@ -1640,6 +1640,14 @@ export function App() {
                   ? t('app.worldMapSelectExit', {place:localizedMapName(directExit.targetName ?? directExit.target, directExit.targetNameTranslations, locale)})
                   : t('journal.storyShowArrival')}</button>}
               </div>}
+              {state.me.openWorldOnly && state.me.worldDestination?.mapId && !selected && !walking &&
+                !state.reservation && !showDefeatGuide && !state.me.battleId &&
+                <button class="secondary compact" disabled={disabled} onClick={()=>{
+                  setFocusStoryExit(false);
+                  setSelectedWorldDestination(state.me.worldDestination?.mapId ?? undefined);
+                  setJournalDestinationOpen(false);
+                  setDrawer(WORLD_DRAWER_ID.worldMap);
+                }}>{t('app.compareNextLeg')}</button>}
               {nextPreviewExit && !selected && !walking && !state.reservation && !showDefeatGuide &&
                 <button class="secondary compact" disabled={disabled} onClick={() => previewFieldExit(nextPreviewExit)}>
                   {t('app.worldMapSelectExit', {place:localizedMapName(nextPreviewExit.targetName ?? nextPreviewExit.target, nextPreviewExit.targetNameTranslations, locale)})}

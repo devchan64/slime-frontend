@@ -1,4 +1,4 @@
-import {readWorkshopWaterOffer,WATER_PURCHASE_SUFFIX,type WorkshopWaterOffer} from '../client/workshop-water.mjs';
+import {CLEAN_WATER_MATERIAL,readWorkshopWaterOffer,WATER_PURCHASE_SUFFIX,type WorkshopWaterOffer} from '../client/workshop-water.mjs';
 import {workshopSeasonTiming, workshopSeasonMessage} from './workshopSeasonTiming';
 import type {State,Position} from '../client/types';
 import {localGuildEntrance} from './cityFacilityServices';
@@ -249,6 +249,9 @@ export function WorkshopPanel({gameSessionClient,currentFacilityIdentifier,actio
       {quantityValid && currentMaterialSlots.map(currentMaterialSelection=><fieldset key={currentMaterialSelection.defaultMaterialId} disabled={currentControlsDisabled}>
         <legend>{translateWorkshopText('workshop.materialSelection')}</legend>
         {currentMaterialSelection.source===INVENTORY_MATERIAL_SOURCE&&<p>{translateWorkshopText('workshop.ownedMaterialRequired')}</p>}
+        {currentMaterialSelection.defaultMaterialId===CLEAN_WATER_MATERIAL &&
+          currentMaterialSelection.choices.reduce((total,choice)=>total+choice.ownedQuantity,0)<currentMaterialSelection.requiredQuantity*currentQuantityMultiplier &&
+          <p class="is-warning">{translateWorkshopText('workshop.waterSource')}</p>}
         {currentMaterialSelection.choices.map(currentMaterialChoice=><label key={currentMaterialChoice.materialId}>{currentMaterialChoice.nameTranslations[currentWorkshopLocale]} · {translateWorkshopText('workshop.materialOwned',{quantity:currentMaterialChoice.ownedQuantity})}
           <input type="number" min="0" max={currentMaterialSelection.source===INVENTORY_MATERIAL_SOURCE?Math.min(currentMaterialSelection.requiredQuantity*currentQuantityMultiplier,currentMaterialChoice.ownedQuantity):currentMaterialSelection.requiredQuantity*currentQuantityMultiplier} step="1" value={currentMaterialQuantities[currentMaterialChoice.materialId]??0}
             onInput={event=>changeMaterialAmount(currentMaterialChoice.materialId,Number(event.currentTarget.value))}/>
@@ -268,6 +271,8 @@ export function WorkshopPanel({gameSessionClient,currentFacilityIdentifier,actio
       {quantityValid && currentBatchSlots.map(currentBatchSlot=><fieldset key={currentBatchSlot.materialId} disabled={currentControlsDisabled}>
         <legend>{currentBatchSlot.nameTranslations[currentWorkshopLocale]} · {translateWorkshopText('workshop.batchSelection')}</legend>
         <p>{translateWorkshopText('workshop.batchRequired')}</p>
+        {currentBatchSlot.choices.reduce((total,choice)=>total+choice.ownedQuantity,0)<currentBatchSlot.requiredQuantity*currentQuantityMultiplier &&
+          <p class="is-warning">{translateWorkshopText('workshop.batchSource',{name:currentBatchSlot.nameTranslations[currentWorkshopLocale]})}</p>}
         {currentBatchSlot.choices.map(currentBatchChoice=><label key={currentBatchChoice.batchId}>Lv.{currentBatchChoice.itemLevel} · {currentBatchChoice.batchId} · {translateWorkshopText('workshop.materialOwned',{quantity:currentBatchChoice.ownedQuantity})}
           <input type="number" min="0" max={Math.min(currentBatchSlot.requiredQuantity*currentQuantityMultiplier,currentBatchChoice.ownedQuantity)} step="1" value={currentBatchQuantities[currentBatchChoice.batchId]??0}
             onInput={currentBatchEvent=>{setCurrentBatchQuantities({...currentBatchQuantities,[currentBatchChoice.batchId]:Number(currentBatchEvent.currentTarget.value)});setCurrentQuoteResponse(null);quotedRequestReference.current=null;}}/>

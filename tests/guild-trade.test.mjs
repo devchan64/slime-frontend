@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 const currentCompiledBundle=await build({entryPoints:['src/client/guildTrade.ts'],bundle:true,write:false,platform:'node',format:'esm'});
-const {guildDeliveryNeed,guildBalancePreview,guildStockValue,countGuildRawMaterials,parseGuildMaterialCatalog,parseGuildMaterialQuote,validateGuildSaleReceipt}=await import(`data:text/javascript;base64,${Buffer.from(currentCompiledBundle.outputFiles[0].text).toString('base64')}`);
+const {planGuildSale,guildDeliveryNeed,guildBalancePreview,guildStockValue,countGuildRawMaterials,parseGuildMaterialCatalog,parseGuildMaterialQuote,validateGuildSaleReceipt}=await import(`data:text/javascript;base64,${Buffer.from(currentCompiledBundle.outputFiles[0].text).toString('base64')}`);
 const currentMaterialFixture={playerVersion:1,policyVersion:1,maximumQuantity:100,items:[{materialId:'herb',quantity:3,unitPriceP:2,nameTranslations:{ko:'약초',en:'Herb'}}]};
 const currentQuoteFixture={playerVersion:1,policyVersion:1,maximumQuantity:100,materialId:'herb',quantity:2,unitPriceP:2,totalPriceP:4};
 test('보유 수량·가격과 요청 대상이 일치하는 견적만 허용한다',()=>{
@@ -90,4 +90,12 @@ test('의뢰별 납품분은 판매 가능한 재고를 기준으로 합산하�
   assert.equal(need([entry(2),entry(1,7)]),null);
   assert.equal(need([entry(2)],6),null);
   assert.equal(need([entry(Number.MAX_SAFE_INTEGER),entry(1)]),null);
+});
+
+test('목표액을 넘는 최소 판매량과 배치 한도, 이미 달성한 잔액',()=>{
+  assert.deepEqual(planGuildSale(50,5,2,40),{quantity:23,after:51,remaining:0});
+  assert.deepEqual(planGuildSale(50,5,2,3),{quantity:3,after:11,remaining:39});
+  assert.deepEqual(planGuildSale(50,51,2,3),{quantity:0,after:51,remaining:0});
+  assert.equal(planGuildSale(50,5,0,10),null);
+  assert.equal(planGuildSale(1.5,0,1,1),null);
 });
