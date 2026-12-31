@@ -403,6 +403,10 @@ export function FieldSelection({ onOpenCardStorage, guidedRoute, stopButton, enc
   const exitGridDistance = gate && !state.map.safeTown && !blocked && !here
     ? fieldDistance(state.me.position, selected) : null;
   const worldExit = gate && state.me.openWorldOnly ? gate : undefined;
+  const routeCostLabel = pathCost ? formatFieldRouteCost(pathCost) : undefined;
+  const selectionCostLabel = gate && state.map.safeTown && !blocked && !here && path?.length
+    ? approachEstimateLabel(state.map, path, false, routeCostLabel)
+    : routeCostLabel;
   const selectedGuardCenter = gate && entryGuard(state,gate.id);
   const {citizenshipSummary, travelerPermitSummary} = state.me;
   const validHere = (record: {cityId:string; status:string; expiresAt:number}) =>
@@ -490,7 +494,7 @@ export function FieldSelection({ onOpenCardStorage, guidedRoute, stopButton, enc
           <strong>{blocked ? t(isWardTower(state.map, selected) ? 'field.wardTower' : 'field.blockedTerrain') : gate ? t('field.destinationHeading', {name:exitLabel(state, gate)}) : here ? t('field.currentPosition') : safe ? t('field.safeArea') : t('field.explorationPoint')}</strong>
           {exitGridDistance !== null && path && path.length > exitGridDistance &&
             <small>{storyRouteLengthLabel(path.length, exitGridDistance)}</small>}
-          {pathCost ? <small>{worldExit ? t('field.exitCost', {cost:formatFieldRouteCost(pathCost)}) : formatFieldRouteCost(pathCost)}</small>
+          {selectionCostLabel ? <small>{worldExit ? t('field.exitCost', {cost:selectionCostLabel}) : selectionCostLabel}</small>
             : here && needsPermit ? <small class="is-warning" role="status">{t('field.permitRequired')}</small>
             : here && gate && !travelBlocked && field && worldExit?.roadProtection?.arrival===false
               ? <small class="is-warning">{t('field.arrivalOutsideRoad')}</small>

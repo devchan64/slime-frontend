@@ -995,6 +995,20 @@ test('도시 시설은 현 위치와 실제 도보 거리 순으로 표시하고
   assert.deepEqual(buttons().map(button=>button.key),['site0','site1','site2','site3','site4']);
 });
 
+test('도시 출구 선택은 실제 우회 거리와 무료 이동을 표시하고 도착 후 숨긴다',()=>{
+  const state=createSelectionFixture();
+  const gate={column:2,row:0,id:'exit',target:'field',targetName:'초원'};
+  state.map.safeTown=true;
+  state.map.connections=[gate];
+  state.map.blocked=[{column:1,row:0}];
+  const render=()=>JSON.stringify(FieldSelection({state,selected:gate,disabled:false,walking:null}));
+  assert.match(render(),/경로 4칸 · 소모 0 FP/);
+  state.me.openWorldOnly=true;
+  assert.match(render(),/현재 출구까지 · 경로 4칸 · 소모 0 FP/);
+  state.me.position=gate;
+  assert.doesNotMatch(render(),/경로 4칸|소모 0 FP/);
+});
+
 test('마을 건물은 우회한 출입구 경로와 무료 이동을 표시하고 도착하면 경로를 숨긴다',()=>{
   const state = createSelectionFixture();
   const entrance = {column:2,row:0};
