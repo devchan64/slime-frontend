@@ -1,8 +1,15 @@
 const PURCHASED_CITIZENSHIP_SOURCE = 'purchase';
 const GUILD_SALE_IDENTIFIER = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 const CITIZENSHIP_QUOTE_FIELDS = 'cityId,expiresAt,policyVersion,priceP,serverTime';
-const MIN_CITIZENSHIP_PRICE = 100;
-const MAX_CITIZENSHIP_PRICE = 300;
+// 이전 서버와 현행 서버의 견적 범위를 섞어 승인하지 않는다.
+const CITIZENSHIP_PRICE_RANGES = new Map([
+    [1, [100, 300]], [2, [100, 300]], [3, [100, 300]], [4, [25, 75]],
+]);
+
+function matchesCitizenshipPriceRange({policyVersion, priceP}) {
+    const range = CITIZENSHIP_PRICE_RANGES.get(policyVersion);
+    return !!range && priceP >= range[0] && priceP <= range[1];
+}
 
 function requireGuildResponseCondition(currentValidationResult) {
     if (!currentValidationResult)
@@ -55,7 +62,7 @@ export function parseCitizenshipPriceQuote(currentResponseValue, currentCityIden
     if (!currentResponseValue || Object.keys(currentResponseValue).sort().join(',') !== CITIZENSHIP_QUOTE_FIELDS
         || currentResponseValue.cityId !== currentCityIdentifier || !isGuildPositiveInteger(currentResponseValue.policyVersion)
         || !isGuildPositiveInteger(currentResponseValue.priceP)
-        || currentResponseValue.priceP < MIN_CITIZENSHIP_PRICE || currentResponseValue.priceP > MAX_CITIZENSHIP_PRICE
+        || !matchesCitizenshipPriceRange(currentResponseValue)
         || !Number.isFinite(currentResponseValue.serverTime) || currentResponseValue.serverTime < 0
         || !Number.isFinite(currentResponseValue.expiresAt * 1000) || currentResponseValue.expiresAt <= currentResponseValue.serverTime
         || !Number.isFinite(currentResponseValue.expiresAt)) {

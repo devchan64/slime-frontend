@@ -1399,3 +1399,22 @@ test('오픈월드 도시의 주민 바로가기는 현재 입구를 선택하�
   state.me.openWorldOnly=false;
   assert.equal(residentSelectionButton(),undefined);
 });
+
+test('월드 복귀 시 서 있는 시설만 열고 이동이나 예약 중에는 바로가기를 숨긴다',()=>{
+  const state=createSelectionFixture();
+  const entrance={...state.me.position};
+  Object.assign(state.me,{openWorldOnly:true,mode:'FIELD'});
+  Object.assign(state.map,{safeTown:true,buildings:[{name:'길드',facilityKind:'guild',entrance}]});
+  let selectedTownPosition;
+  const entranceButtons=(walking=null)=>collectActionButtons(FieldSelectionHelp({
+    currentFieldState:state,selectedFieldPosition:null,walking,onOpenEntrance:cell=>{selectedTownPosition=cell;}
+  }));
+  entranceButtons()[0].props.onClick();
+  assert.deepEqual(selectedTownPosition,entrance);
+  assert.equal(entranceButtons({}).length,0);
+  state.reservation={};
+  assert.equal(entranceButtons().length,0);
+  state.reservation=null;
+  state.me.position={...entrance,row:entrance.row+1};
+  assert.equal(entranceButtons().length,0);
+});

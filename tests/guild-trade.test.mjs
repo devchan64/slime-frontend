@@ -24,6 +24,10 @@ test('시민권 가격의 도시·금액·만료 시각을 검증한다',async()
  const {parseCitizenshipPriceQuote}=await import(`data:text/javascript;base64,${Buffer.from(currentCompiledBundle.outputFiles[0].text).toString('base64')}`);
  const currentPriceFixture={cityId:'iseulon',policyVersion:1,priceP:100,serverTime:10,expiresAt:70};
  assert.equal(parseCitizenshipPriceQuote(currentPriceFixture,'iseulon').priceP,100);
+ for(const priceP of [25,50,75])
+  assert.equal(parseCitizenshipPriceQuote({...currentPriceFixture,policyVersion:4,priceP},'iseulon').priceP,priceP);
+ for(const [policyVersion,priceP] of [[4,24],[4,76],[4,200],[3,50],[5,50]])
+  assert.throws(()=>parseCitizenshipPriceQuote({...currentPriceFixture,policyVersion,priceP},'iseulon'));
  for(const currentInvalidPatch of [{cityId:'other'},{priceP:0},{priceP:99},{priceP:301},{surchargeP:20},{expiresAt:Number.MAX_VALUE},{priceP:'100'},{expiresAt:10},{serverTime:Infinity},{policyVersion:true}])
   assert.throws(()=>parseCitizenshipPriceQuote({...currentPriceFixture,...currentInvalidPatch},'iseulon'));
 });

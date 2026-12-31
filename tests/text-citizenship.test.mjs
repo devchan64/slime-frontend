@@ -68,8 +68,8 @@ test('시민권 최신 목록·상태 출력은 유효·만료 경계와 UTC 기
  assert.throws(()=>formatCitizenshipSummary({records:[{...currentCitizenRecord,extra:true}]},150));
 });
 
-for(const currentPriceAmount of [100,300])test('시민권 물가 경계 금액 '+currentPriceAmount+'P를 표시하고 전송한다',async()=>{
- const {currentTextClient,currentRequestCalls}=setupCitizenshipClient([{...createCitizenshipQuote(),priceP:currentPriceAmount},{state:createCitizenshipState()}]);
+for(const [policyVersion,currentPriceAmount] of [[3,100],[3,300],[4,25],[4,50],[4,75]])test('시민권 물가 경계 금액 '+currentPriceAmount+'P를 표시하고 전송한다',async()=>{
+ const {currentTextClient,currentRequestCalls}=setupCitizenshipClient([{...createCitizenshipQuote(),policyVersion,priceP:currentPriceAmount},{state:createCitizenshipState()}]);
  assert.ok((await currentTextClient.execute('citizenship quote iseulon-guild')).includes(currentPriceAmount+'P'));
  await currentTextClient.execute('citizenship buy iseulon-guild');
  assert.equal(currentRequestCalls[1].body.priceP,currentPriceAmount);

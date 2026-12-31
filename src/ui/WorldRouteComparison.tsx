@@ -9,6 +9,15 @@ import {useTranslation} from '../i18n';
 const ROUTE_QUERY='/v1/maps/route?destination=';
 type Route = {firstExit:string;firstWalk:Position[];expectedFp:number;maximumFp:number;steps:number;exposedMaps:string[]};
 type Option = {protected:Route|null;economy:Route;partial:boolean;maps:string[]};
+// 다음 지역 이후의 보행 좌표는 제공되지 않아 직행 경로만 합친다.
+function identicalDirectRoute({protected:safe,economy,partial,maps}:Option) {
+  return !partial && maps.length===1 && !!safe && safe.firstExit===economy.firstExit &&
+    safe.steps===safe.firstWalk.length && economy.steps===economy.firstWalk.length && safe.steps===economy.steps &&
+    safe.expectedFp===economy.expectedFp && safe.maximumFp===economy.maximumFp &&
+    !safe.exposedMaps.length && !economy.exposedMaps.length &&
+    safe.firstWalk.every((cell,index)=>cell.column===economy.firstWalk[index].column && cell.row===economy.firstWalk[index].row);
+}
+
 type Quote = {origin:string;originProtected?:boolean;position:Position;destination:string;options:Option[]};
 type Exit = State['map']['connections'][number];
 export type RouteConnectionState = {online:boolean;revision:number};
@@ -146,14 +155,14 @@ export function WorldRouteComparison({routes,nodes,regionLabel,exits,disabled,st
   };
   const destination = nodes.find(node => node.id === quote.destination);
   const startsInTown = nodes.some(node => node.id === quote.origin && node.safeTown);
-  const describe=(route:Route, safe:boolean, partial:boolean)=>{
+  const describe=(route:Route, safe:boolean, partial:boolean, combined=false)=>{
     const exit=exits.find(gate=>gate.id===route.firstExit);
     const restriction=routes.firstStepRestriction?.(route);
     const exposure = route.exposedMaps.map(id =>
       exit?.target===id && exit.roadProtection?.arrival===false
         ? t('app.routeOutsideArrival',{place:name(id)}) : name(id));
     return <div>
-      <strong>{t(safe?'app.routeProtected':'app.routeEconomy')}</strong>
+      <strong>{t(combined?'app.routeBothOptions':safe?'app.routeProtected':'app.routeEconomy')}</strong>
       <p>{t('app.routeEstimate',{steps:route.steps,expected:route.expectedFp.toFixed(2),maximum:route.maximumFp})}</p>
       {!partial && startsInTown && route.firstWalk.length > 0 && route.firstWalk.length < route.steps &&
         <p>{t('app.routeFreeStart', {steps: route.firstWalk.length})}</p>}
@@ -170,14 +179,16 @@ export function WorldRouteComparison({routes,nodes,regionLabel,exits,disabled,st
   };
   return <section aria-live="polite">
     {outsideRoad}
-    {quote.options.map(option=><div key={option.economy.firstExit}>
+    {quote.options.map(option=>{
+      const combined = identicalDirectRoute(option);
+      return <div key={option.economy.firstExit}>
       <h4>{option.maps.map(name).join(' → ')}</h4>
       {option.partial ? <p>{t('app.routePartial')}</p> : <>
         <p>{t('app.routeToEntrance', {place: name(quote.destination)})}</p>
         {destination?.safeTown && <p>{t('app.routeTownFacilities')}</p>}
       </>}
-      {option.protected ? describe(option.protected,true,option.partial) : <p>{t('app.routeNoProtection')}</p>}
-      {describe(option.economy,false,option.partial)}
-    </div>)}
+      {option.protected ? describe(option.protected,true,option.partial,combined) : <p>{t('app.routeNoProtection')}</p>}
+      {!combined && describe(option.economy,false,option.partial)}
+    </div>;})}
   </section>;
 }

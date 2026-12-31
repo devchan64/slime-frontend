@@ -187,6 +187,10 @@ test('동명 목적지의 입구 견적과 마을 무료 보행을 구분하고 
       routes:{quote,current:()=>true},
     }));
   }
+  const directRouteOption={...safe,steps:firstWalk.length,expectedFp:0,maximumFp:0};
+  const directRouteLabel=other=>render('meadow',{maps:['meadow'],protected:directRouteOption,economy:other,partial:false});
+  assert.equal(directRouteLabel({...directRouteOption}).match(/이슬 초원 방면 출구까지 걷기/g).length,1);
+  assert.equal(directRouteLabel({...directRouteOption,firstWalk:[{column:1,row:0},...firstWalk.slice(1)]}).match(/이슬 초원 방면 출구까지 걷기/g).length,2);
   const town=render('town',{maps:['meadow','town'],protected:safe,economy,partial:false});
   assert.match(town,/별우물 \(마을필드\) 입구까지/);
   assert.match(town,/시설까지는 도착 후/);

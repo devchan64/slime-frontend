@@ -376,3 +376,6 @@ rawIndirect: "직접 사냥 실적 제외"
 
 rawWorkshopPurchase: 공방 구매
 compareNextLeg: "저장한 목적지까지 경로 다시 비교"
+
+openCurrentFacility: "현재 위치 · {name} 열기"
+routeBothOptions: "보호 도로 우선 · FP 절약 경로와 동일"

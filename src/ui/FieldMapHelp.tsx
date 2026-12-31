@@ -8,7 +8,10 @@ import { TerrainLegend } from './TerrainLegend';
 import {PLAYER_GAME_MODE} from '../client/gameContract';
 import {MONSTER_COOLDOWN_STATE} from '../client/fieldTarget';
 
-export function FieldSelectionHelp({ walking, currentFieldState, selectedFieldPosition, guidedRoute }: {
+import {hasFacilityServices} from './cityFacilityServices';
+
+export function FieldSelectionHelp({ onOpenEntrance, walking, currentFieldState, selectedFieldPosition, guidedRoute }: {
+  onOpenEntrance?: (position:Position)=>void;
   guidedRoute?: Position[] | null;
   walking?: Walking | null;
   currentFieldState: State; selectedFieldPosition: Position | null;
@@ -16,6 +19,9 @@ export function FieldSelectionHelp({ walking, currentFieldState, selectedFieldPo
   const { t: translateHelpMessage } = useTranslation();
   // 현재 응답의 출구와 좌표를 대조한다. 목적지 해제 및 재접속 후에도 이전 칸을 기억하지 않는다.
   const {me,map}=currentFieldState;
+  const currentTownEntrance = onOpenEntrance && !selectedFieldPosition && !walking && map.safeTown &&
+    me.openWorldOnly && me.mode===FIELD_MODE && !currentFieldState.battle && !currentFieldState.reservation
+    ? map.buildings?.find(site=>sameCell(site.entrance,me.position) && hasFacilityServices(site)) : undefined;
   const outsideGate = me.openWorldOnly && me.mode===FIELD_MODE && !currentFieldState.battle &&
     map.connections.some(gate=>gate.roadProtection?.here===false && sameCell(gate,me.position));
   const selectedMonsterPresent = selectedFieldPosition !== null && currentFieldState.monsters.some(
@@ -23,7 +29,11 @@ export function FieldSelectionHelp({ walking, currentFieldState, selectedFieldPo
   );
   return <div class="field-help-context" aria-live="polite">
       {outsideGate && <p class="is-warning">{translateHelpMessage('app.routeStartOutside')}</p>}
-      {!selectedFieldPosition ? <p>{translateHelpMessage('app.fieldPickHint')}</p>
+      {currentTownEntrance && onOpenEntrance
+        ? <button class="secondary compact" onClick={()=>onOpenEntrance(currentTownEntrance.entrance)}>
+          {translateHelpMessage('app.openCurrentFacility',{name:currentTownEntrance.name})}
+        </button>
+        : !selectedFieldPosition ? <p>{translateHelpMessage('app.fieldPickHint')}</p>
         : selectedMonsterPresent ? <>
           <p class="field-help-coordinates">{translateHelpMessage('field.compactCoordinates', {
             column: selectedFieldPosition.column, row: selectedFieldPosition.row,
