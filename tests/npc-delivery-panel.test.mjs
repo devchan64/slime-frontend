@@ -101,7 +101,7 @@ for (const locale of ['ko','en']) test('타 도시 납품 목록은 현재 페�
     const described=rows.filter(row=>row.props.children[0].props['aria-describedby']);
     assert.equal(described.length,1);
     const row=described[0];
-    const [button,description]=row.props.children;
+    const [button,,description]=row.props.children;
     assert.equal(button.props['aria-label'],title+' · '+button.props.children.at(-1).props.children);
     assert.equal(button.props['aria-describedby'],description.props.id);
     assert.equal(button.props.disabled,false);
@@ -121,8 +121,16 @@ for (const locale of ['ko','en']) test('타 도시 납품 목록은 현재 페�
   assert.equal(checkPage('첫 의뢰',0,2),first);
   state.me.openWorldOnly=false;
   assert.doesNotMatch(JSON.stringify(render()),/npc.deliveryQuantity/);
-  state.me.openWorldOnly=true;
+  assert.doesNotMatch(JSON.stringify(render()),/npc.destination/);
+  findDeliveryButton(render(),'npc.nextPage').props.onClick();
+  const [storyButton,storyDestination]=deliveryRows(render())[0].props.children;
+  assert.equal(storyButton.props['aria-describedby'],storyDestination.props.id);
+  assert.ok(storyDestination.props.children.includes(locale==='en'?'Port':'항구'));
+  assert.ok(storyDestination.props.children.includes('서기'));
+  assert.doesNotMatch(JSON.stringify(render()),/npc.deliveryQuantity|npc.deliveryCondition/);
   state.me.version++;
+  assert.doesNotMatch(JSON.stringify(render()),/npc.destination/);
+  state.me.openWorldOnly=true;
   assert.doesNotMatch(JSON.stringify(render()),/npc.deliveryQuantity/);
   assert.equal(requests,1);
 });

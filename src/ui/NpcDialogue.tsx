@@ -162,10 +162,11 @@ export function NpcDialogue({gameSessionClient,currentNpcIdentifier,currentNpcNa
   useEffect(()=>{if(dialoguePanelOpened&&!pendingDialogueReference.current)void loadNpcDialogue(currentDialogueNotice);},[dialoguePanelOpened,currentPlayerVersion,currentDialogueLocale]);
   // 현 버전의 타 도시 메인 납품만 요약한다. 시민권 보유 여부는 추정하지 않는다.
   const state = gameSessionClient.state;
-  const showDeliverySummary = state?.me.openWorldOnly && state.map?.id && dialogueSessionMatches()
+  const currentMainDialogue = state?.map?.id && dialogueSessionMatches()
     && !dialogueRequestPending && !currentDialogueNotice && currentQuestCategory===QUEST_JOURNAL_CATEGORY.main
     && currentDialoguePage?.npc?.cityId===state.map.id && currentDialoguePage.npc.id===currentNpcIdentifier
     && currentDialoguePage.playerVersion===currentPlayerVersion && currentPlayerVersion===state.me.version;
+  const showDeliverySummary = currentMainDialogue && state.me.openWorldOnly;
   const currentQuestEntries=currentDialoguePage?.entries??[];
   const currentQuestPageCount=Math.max(1,Math.ceil(currentQuestEntries.length/NPC_QUEST_PAGE_SIZE));
   const resolvedQuestPageIndex=Math.min(currentQuestPageIndex,currentQuestPageCount-1);
@@ -190,8 +191,13 @@ export function NpcDialogue({gameSessionClient,currentNpcIdentifier,currentNpcNa
             currentQuestEntry.destination && currentQuestEntry.destination.cityId!==state.map.id &&
             (currentQuestEntry.status===QUEST_STATUS.available || currentQuestEntry.status===QUEST_STATUS.accepted)
             ? currentQuestEntry.destination : undefined;
-          const descriptionId = remoteDestination ? `${descriptionPrefix}-delivery-${resolvedQuestPageIndex}-${index}` : undefined;
-          return <li key={currentQuestIdentifier} style={remoteDestination ? {minWidth:0,overflowWrap:'anywhere'} : undefined}>
+          // 이야기 모드에서는 진행 중인 납품의 목적지만 표시한다. 입장·시민권 조건은 상세에서 확인한다.
+          const storyDestination = currentMainDialogue && !state.me.openWorldOnly &&
+            'receiverNpcId' in currentQuestEntry && currentQuestEntry.status===QUEST_STATUS.accepted &&
+            currentQuestEntry.items.length>0 && currentQuestEntry.destination &&
+            currentQuestEntry.destination.cityId!==state.map.id ? currentQuestEntry.destination : undefined;
+          const descriptionId = remoteDestination || storyDestination ? `${descriptionPrefix}-delivery-${resolvedQuestPageIndex}-${index}` : undefined;
+          return <li key={currentQuestIdentifier} style={descriptionId ? {minWidth:0,overflowWrap:'anywhere'} : undefined}>
           <button class="secondary" aria-describedby={descriptionId} aria-label={`${currentQuestEntry.title} · ${statusLabel}`}
             ref={button=>focusQuestButton(button,currentQuestIdentifier)}
             disabled={dialogueRequestPending} onClick={()=>{
@@ -202,6 +208,9 @@ export function NpcDialogue({gameSessionClient,currentNpcIdentifier,currentNpcNa
             {matchesPreference(currentQuestEntry,gameSessionClient.state?.map?.id,gameSessionClient.state?.me.worldGuild?.benefits?.preferences) && <span>{translateDialogueText("guild.preferred")}</span>}
             <strong>{currentQuestEntry.title}</strong><span>{statusLabel}</span>
           </button>
+          {storyDestination && <small id={descriptionId}>{translateDialogueText('npc.destination',{
+            city:storyDestination.cityNameTranslations[currentDialogueLocale],name:storyDestination.name,
+          })}</small>}
           {remoteDestination && <div id={descriptionId}>
             {currentQuestEntry.items.map(item=><div key={item.itemId}><small>{translateDialogueText('npc.deliveryQuantity',{
               name:item.nameTranslations[currentDialogueLocale],owned:item.owned,required:item.required,
