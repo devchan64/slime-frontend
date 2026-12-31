@@ -7,12 +7,23 @@ const currentBuildResult=await build({entryPoints:['src/ui/RefiningCreatePanel.t
 }}]});
 const {RefiningCreatePanel}=await import(`data:text/javascript;base64,${Buffer.from(currentBuildResult.outputFiles[0].text).toString('base64')}`);
 
+function findQuantityInput(node) {
+ if (node?.type === 'input' && node.props.type === 'number') return node;
+ for (const child of [node?.props?.children].flat(Infinity)) {
+  if (!child?.props) continue;
+  const input = findQuantityInput(child);
+  if (input) return input;
+ }
+}
 function findRefiningButton(currentNodeValue,currentButtonText){
  if(!currentNodeValue||typeof currentNodeValue!=='object')return null;
  if(currentNodeValue.type==='button'&&currentNodeValue.props.children===currentButtonText)return currentNodeValue;
  for(const currentChildNode of [currentNodeValue.props?.children].flat(Infinity)){const currentFoundNode=findRefiningButton(currentChildNode,currentButtonText);if(currentFoundNode)return currentFoundNode;}return null;
 }
-for(const currentFirstSubmissionFails of [false,true])test('가공 의뢰 완료 알림·세션 차단 및 전송 실패 재시도: '+currentFirstSubmissionFails,async()=>{
+for(const scenario of ['submit','retry','short','noDelivery','unverified'])test('가공 의뢰 수량 조정과 접수: '+scenario,async()=>{
+ const currentFirstSubmissionFails = scenario === 'retry';
+ const short = !['submit','retry'].includes(scenario);
+ const owned = short ? 28 : 2;
  const currentStateSlots=[],currentReferenceSlots=[],currentEffects=[];let currentStateCursor=0,currentReferenceCursor=0;
  const currentRecipeEntry={collectionId:'hide',grade:'low',outputQuantity:1,inputQuantity:2,costP:1,durationSeconds:30,outputMaterial:{materialId:'leather-low',name:'하급 가죽',englishName:'Low leather'}};
  const currentRequestCalls=[];
@@ -26,11 +37,12 @@ for(const currentFirstSubmissionFails of [false,true])test('가공 의뢰 완료
  let currentAcceptedCount=0,currentCreatedNotifications=0;
  const currentClientMock={readServerTimestamp:()=>currentServerTime,tokens:{user_id:'owner'},state:currentClientState,accept:()=>{currentAcceptedCount++;},request:async(currentPath,currentBody)=>{
   if (currentPath === '/v1/game/main-events') {
-   if (currentFirstSubmissionFails) throw new Error('offline');
+   if (currentFirstSubmissionFails || scenario === 'unverified') throw new Error('offline');
+   if (scenario === 'noDelivery') return {serverTime:4,playerVersion:1,entries:[]};
    const npc = {id:'npc',name:'NPC',cityId:'town',facilityId:'town-bookshop'};
    return {serverTime:4,playerVersion:1,entries:[{eventId:'test',title:'Delivery',acceptedAt:1,
     completedAt:null,moneyP:5,status:'ACCEPTED',materialsSufficient:true,giver:{...npc,id:'giver'},receiver:npc,
-    items:[{itemId:'hide',required:2,owned:2,nameTranslations:{ko:'가죽',en:'Hide'}}]}]};
+    items:[{itemId:'hide',required:2,owned,nameTranslations:{ko:'가죽',en:'Hide'}}]}]};
   }
   currentRequestCalls.push({currentPath,currentBody});
   if(currentBody){
@@ -38,7 +50,7 @@ for(const currentFirstSubmissionFails of [false,true])test('가공 의뢰 완료
    return {state:currentClientState};
   }
   if(currentPath.includes('catalog'))return {facilityId:'workshop',available:true,unavailableReason:null,grades:['low'],entries:[currentRecipeEntry]};
-  return {quote:{...currentRecipeEntry,ownedQuantity:2},quoteToken:'a'.repeat(64),playerVersion:1,ownedCoins:10};
+  return {quote:{...currentRecipeEntry,ownedQuantity:owned,outputQuantity:short?15:1,inputQuantity:short?30:2},quoteToken:'a'.repeat(64),playerVersion:1,ownedCoins:10};
  }};
  const previousTestHarness=globalThis.refiningCreateHarness;
  globalThis.refiningCreateHarness={effects:currentEffects,useState:currentInitialValue=>{
@@ -49,9 +61,26 @@ for(const currentFirstSubmissionFails of [false,true])test('가공 의뢰 완료
  try{
   let currentPanelTree=renderRefiningPanel();currentEffects[0]();
   findRefiningButton(currentPanelTree,'workshop.refiningBrowse').props.onClick();await new Promise(resolvePendingWork=>setImmediate(resolvePendingWork));
+  if (short) findQuantityInput(renderRefiningPanel()).props.onInput({currentTarget:{value:'15'}});
   currentPanelTree=renderRefiningPanel();findRefiningButton(currentPanelTree,'workshop.refiningQuote').props.onClick();await new Promise(resolvePendingWork=>setImmediate(resolvePendingWork));
   currentPanelTree=renderRefiningPanel();const currentSubmitButton=findRefiningButton(currentPanelTree,'workshop.refiningSubmit');assert.ok(currentSubmitButton);
   assert.ok(findRefiningButton(currentPanelTree,'workshop.closeQuote'));
+  if (short) {
+   assert.equal(currentSubmitButton.props.disabled,true);
+   assert.match(JSON.stringify(currentPanelTree),/workshop.refiningShortfall2/);
+   if (scenario === 'unverified') {
+    assert.match(JSON.stringify(currentPanelTree),/workshop.deliveryUnknown/);
+    assert.doesNotMatch(JSON.stringify(currentPanelTree),/workshop.keepDelivery|workshop.useAvailable/);
+    return;
+   }
+   if (scenario === 'short') assert.match(JSON.stringify(currentPanelTree),/workshop.refiningNamedSummary가죽/);
+   const adjustment = scenario === 'short' ? 'workshop.keepDelivery13' : 'workshop.useAvailable14';
+   findRefiningButton(currentPanelTree,adjustment).props.onClick();
+   assert.equal(findQuantityInput(renderRefiningPanel()).props.value,scenario === 'short' ? '13' : '14');
+   assert.equal(findRefiningButton(renderRefiningPanel(),'workshop.refiningSubmit'),null);
+   assert.equal(currentRequestCalls.filter(call=>call.currentBody).length,0);
+   return;
+  }
   assert.match(JSON.stringify(currentPanelTree),currentFirstSubmissionFails
     ? /workshop.refiningSummary/ : /workshop.refiningNamedSummary가죽/);
   assert.match(JSON.stringify(currentPanelTree),/workshop.refiningRemaining0/);

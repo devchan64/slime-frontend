@@ -117,9 +117,8 @@ export function RefiningCreatePanel({gameSessionClient,currentFacilityIdentifier
    }
    setCurrentQuoteData(receivedQuoteData);
    currentCommandReference.current = {requestId: crypto.randomUUID(), quote: receivedQuoteData, submitted:false};
-   if (receivedQuoteData.quote.ownedQuantity >= receivedQuoteData.quote.inputQuantity) {
-     void checkDeliveryNeed(receivedQuoteData);
-   }
+   // 재료가 부족한 견적도 납품분을 제외한 제작 수량을 제안하려면 의뢰장 확인이 필요하다.
+   void checkDeliveryNeed(receivedQuoteData);
  }
 
  // 응답이 불명확하면 같은 요청 ID와 견적을 보존한다. 확정 뒤에는 목록만 다시 조회한다.
@@ -149,7 +148,7 @@ export function RefiningCreatePanel({gameSessionClient,currentFacilityIdentifier
  const remaining = currentQuoteData ? currentQuoteData.quote.ownedQuantity - currentQuoteData.quote.inputQuantity : 0;
  const required = currentQuoteData?.playerVersion === gameSessionClient.state?.me.version ? deliveryNeed : null;
  const unitInput = currentCatalogData?.entries[selectedRecipeIndex]?.inputQuantity;
- const safeQuantity = currentQuoteData && required && required > remaining && unitInput
+ const safeQuantity = currentQuoteData && required != null && required > remaining && unitInput
    ? Math.floor((currentQuoteData.quote.ownedQuantity - required) / unitInput) : 0;
  const seasonTiming = workshopSeasonTiming(gameSessionClient, currentQuoteData?.quote.durationSeconds, currentCommandReference.current?.submitted === true);
  const citizenshipNotice = workshopCitizenshipNotice(gameSessionClient.state,currentCommandReference.current?.submitted === true);
@@ -184,15 +183,16 @@ export function RefiningCreatePanel({gameSessionClient,currentFacilityIdentifier
    <p role="status">{remaining < 0
      ? translateRefiningText('workshop.refiningShortfall',{count:-remaining})
      : translateRefiningText('workshop.refiningRemaining',{count:remaining})}</p>
-   {remaining >= 0 && required !== 0 && <p role="status" class={required && required > remaining ? 'is-warning' : undefined}>
+   {required !== 0 && <p role="status" class={required && required > remaining ? 'is-warning' : undefined}>
      {required === undefined ? translateRefiningText('guild.checkingDelivery')
        : required === null ? translateRefiningText('workshop.deliveryUnknown')
+       : remaining < 0 ? translateRefiningText('workshop.deliveryReserve', {required})
        : translateRefiningText(required > remaining ? 'workshop.deliveryRisk' : 'workshop.deliveryEnough', {required})}
    </p>}
    {safeQuantity > 0 && safeQuantity < requestedOutputQuantity && <button class="secondary compact"
      disabled={currentControlsDisabled || currentCommandReference.current?.submitted}
      onClick={() => {setQuantityInput(String(safeQuantity)); clearRefiningQuote(); quoteButton.current?.focus();}}>
-     {translateRefiningText('workshop.keepDelivery',{count:safeQuantity})}
+     {translateRefiningText(required === 0 ? 'workshop.useAvailable' : 'workshop.keepDelivery',{count:safeQuantity})}
    </button>}
    {balance && <p>{translateRefiningText(balance.message, balance.values)}</p>}
    {seasonTiming && <p>{workshopSeasonMessage(seasonTiming,currentRefiningLocale,translateRefiningText)}</p>}

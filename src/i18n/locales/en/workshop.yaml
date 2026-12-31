@@ -53,6 +53,8 @@ refiningRemaining: 'Available after processing: {count}.'
 deliveryUnknown: 'Could not verify delivery quantities. Check your journal before processing.'
 deliveryRisk: 'Active deliveries require {required} in total. Processing this amount would leave too few.'
 deliveryEnough: 'Enough will remain for active deliveries ({required} required).'
+deliveryReserve: 'Set aside {required} for active deliveries as well.'
+useAvailable: 'Set output to {count} based on available materials'
 keepDelivery: 'Set output to {count} to keep enough for deliveries'
 refiningShortfall: 'You need {count} more available collectibles.'
 refiningSubmit: Pay and request processing
