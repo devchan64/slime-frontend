@@ -793,6 +793,16 @@ test('경로 기본 비용 부족과 추가 소모 위험을 구분하고 최대
   assert.equal(routeFpWarning(route,undefined),null);
 });
 
+test('주변 탐색은 같은 칸의 몬스터와 인접한 몬스터를 구분한다',()=>{
+  const state=createSelectionFixture([0,1].map(column=>({
+    id:String(column),name:'슬라임',position:{column,row:0},state:'AVAILABLE',disposition:'PASSIVE',
+  })));
+  const [here,adjacent]=collectActionButtons(FieldPanel({state,select:()=>{}}));
+  assert.match(JSON.stringify(here.props.children),/현재 위치/);
+  assert.doesNotMatch(JSON.stringify(here.props.children),/인접/);
+  assert.match(JSON.stringify(adjacent.props.children),/인접/);
+});
+
 test('주변 탐색에서 동명 몬스터를 좌표로 구분하고 선택한 개체를 지도에 표시한다',()=>{
   const state=createSelectionFixture([3,1].map(column=>({
     id:String(column),name:'슬라임',position:{column,row:0},state:'AVAILABLE',disposition:'PASSIVE',

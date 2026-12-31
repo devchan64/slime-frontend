@@ -177,7 +177,7 @@ export function walkedLabel({completed, total}: Walking) {
 
 function formatEncounterApproachCost(fieldMap: State["map"], approachRoute: Position[] | null, gridDistance?: number) {
   if (!approachRoute) return t('field.noApproach');
-  if (!approachRoute.length) return t('field.adjacentCompact');
+  if (!approachRoute.length) return t(gridDistance === 0 ? 'field.currentPosition' : 'field.adjacentCompact');
   // 조우는 대상의 인접 칸에서 시작하므로 직행 거리는 격자 거리보다 한 칸 짧다.
   const detour = gridDistance !== undefined && approachRoute.length > gridDistance - 1;
   const count = approachRoute.length;
@@ -593,9 +593,10 @@ export function FieldPanel({ gameSessionClient, state, selected, disabled, now, 
   }
   function nearbyApproachLabel(target: Position) {
     const route = encounterRoute(state.me.position, target, state.map);
-    if (!route?.length || !state.map.movementCosts) return formatEncounterApproachCost(state.map, route);
+    const distance = fieldDistance(state.me.position, target);
+    if (!route?.length || !state.map.movementCosts) return formatEncounterApproachCost(state.map, route, distance);
     // 몬스터가 서 있는 칸은 접근 비용에 포함하지 않는다.
-    return nearbyRouteEstimate(route, fieldDistance(state.me.position, target) - 1);
+    return nearbyRouteEstimate(route, distance - 1);
   }
   const renderMonster = (m: State["monsters"][number]) => <button key={m.id}
     class={`field-monster nearby-target secondary ${(selectedMonsterId ? selectedMonsterId === m.id : selected && sameCell(selected, m.position)) ? "is-selected" : ""}`}
