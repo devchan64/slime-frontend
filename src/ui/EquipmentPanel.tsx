@@ -195,7 +195,11 @@ export function EquipmentPanel({gameSessionClient, actionsAreDisabled, playerSta
         {LOADOUT_SLOT_NAMES.map(slot => {
           const item = currentInventoryPage.slots[slot];
           return <button key={slot} class="secondary" aria-pressed={selectedEquipmentSlot === slot}
-            onClick={() => setSelectedEquipmentSlot(slot)}>
+            onClick={() => {
+              if (slot === selectedEquipmentSlot) return;
+              setHistoryInstanceIdentifier(null);
+              setSelectedEquipmentSlot(slot);
+            }}>
             <strong>{slotLabel(slot)}</strong>
             {actionPoints?.worldAttackBudget && item && currentInventoryPage.unequipActionPoints?.[slot] &&
               <span>{translateEquipmentText('equipment.unequipAp', {maximum:equipmentMaximum(currentInventoryPage.unequipActionPoints[slot])})}</span>}
