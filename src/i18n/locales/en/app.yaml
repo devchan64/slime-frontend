@@ -366,3 +366,5 @@ rawNormal: "Normal"
 rawIntact: "Intact"
 rawDirect: "Obtained through direct battle participation"
 rawIndirect: "Does not count as a direct hunt"
+
+rawWorkshopPurchase: Workshop purchase

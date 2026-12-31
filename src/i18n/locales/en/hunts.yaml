@@ -11,11 +11,12 @@ result: Result
 battle: Battle
 next: Next page
 substituteTitle: FP substitute hunt
-substituteHelp: Spend FP for materials from species you have hunted before. FP is spent even when no materials drop.
+substituteHelp: "After your first kill of a species, check the list to see if you can hunt it. Each encounter costs at least 1 FP. Older 0 FP quotes cannot be selected. Hunts cost the listed FP even if nothing drops. Save FP for the trip back."
 refreshTargets: Refresh targets
 processing: Processing.
 invalidState: Finish combat or reservations and return to the field or away mode.
 firstRequired: Complete this species’ first hunt achievement first.
+costPending: This older 0 FP quote cannot be used for substitute hunting.
 fpRequired: Not enough FP. Refresh after recovery.
 fpBalance: 'Available FP: {amount}'
 fpCost: 'FP cost: {amount}'

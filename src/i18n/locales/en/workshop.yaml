@@ -75,3 +75,7 @@ seasonSettlement: "This job will finish at or after the season ends. It will be 
 seasonReceipt: "This order has already been sent. Check the result using the same order ID."
 
 adjustMaterial: 'Set {name} quantity to {quantity}'
+
+waterOffer: "Clean water available: {quantity} · Balance: {balance}P"
+buyWater: "Buy clean water (100 mL) · {price}P"
+waterShort: "You need {amount}P more to buy clean water."

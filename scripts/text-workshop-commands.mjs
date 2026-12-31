@@ -1,3 +1,4 @@
+import {readWorkshopWaterOffer,WATER_PURCHASE_SUFFIX} from '../src/client/workshop-water.mjs';
 import { WORKSHOP_CONTRACT_KIND, WORKSHOP_CONTRACT_VALUES, INVENTORY_MATERIAL_SOURCE, requiresWorkshopQuantity } from '../src/client/workshop-kinds.mjs';
 import { PLAYER_FIELD_MODE } from './text-player-modes.mjs';
 import {parseWorkshopCatalog,parseWorkshopQuote,parseWorkshopContracts} from '../src/client/workshop-validation.mjs';
@@ -10,12 +11,14 @@ const WORKSHOP_CONTRACT_PATTERN=/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i
 const WORKSHOP_STATUS_LABELS={IN_PROGRESS:'작업 중',READY:'수령 가능',CLAIMED:'수령 완료'};
 const WORKSHOP_COMMAND_HELP='workshop craft|repair|consumable|material catalog 시설ID [다음커서] / quote 시설ID 품목ID [소모품·중간재 수량] [재료ID=수량 ...] [batch:배치ID=수량 ...] / create 시설ID / contracts 시설ID [다음커서] / claim 시설ID 계약ID';
 const WORKSHOP_COMMAND_ACTION = Object.freeze({
-  catalog: 'catalog', quote: 'quote', create: 'create', contracts: 'contracts', claim: 'claim',
+  buyWater: 'buy-water', catalog: 'catalog', quote: 'quote', create: 'create', contracts: 'contracts', claim: 'claim',
 });
 
 function acceptsWorkshopArguments(currentActionName, currentContractKind, commandArgumentCount) {
   const isRepairContract = currentContractKind === WORKSHOP_CONTRACT_KIND.repair;
   switch (currentActionName) {
+    case WORKSHOP_COMMAND_ACTION.buyWater:
+      return currentContractKind===WORKSHOP_CONTRACT_KIND.consumable && commandArgumentCount===0;
     case WORKSHOP_COMMAND_ACTION.catalog:
       return commandArgumentCount <= (isRepairContract ? 1 : 0);
     case WORKSHOP_COMMAND_ACTION.create:
@@ -58,12 +61,32 @@ export async function executeWorkshopCommand(currentTextClient,currentCommandArg
   ||currentGameState.me.position?.column!==currentWorkshopEntry.entrance?.column||currentGameState.me.position?.row!==currentWorkshopEntry.entrance?.row)throw new Error('전투·조우를 종료하고 해당 공방 입구로 이동하세요.');
  const currentRequestPrefix=workshopFacilityPath(currentFacilityIdentifier);
  const currentQuoteContext=captureWorkshopContext(currentTextClient);
+ if(currentActionName===WORKSHOP_COMMAND_ACTION.buyWater){
+  const displayedWaterOffer=currentTextClient.workshopWaterOffer;
+  if(!displayedWaterOffer||displayedWaterOffer.context!==currentQuoteContext||displayedWaterOffer.facility!==currentFacilityIdentifier)
+    throw new Error('현재 공방의 소모품 목록에서 정제수 가격을 먼저 확인하세요.');
+  const {unitPriceP,policyVersion,ownedCoins}=displayedWaterOffer.offer;
+  if(ownedCoins<unitPriceP)throw new Error('정제수 구입 비용이 부족합니다.');
+  currentTextClient.workshopWaterOffer=null;
+  currentTextClient.workshopPriceQuote=null;
+  return currentTextClient.command(currentRequestPrefix+WATER_PURCHASE_SUFFIX,{quantity:1,unitPriceP,policyVersion},
+    result=>'정제수 1개 구매 · '+result.receipt.costP+'P · 잔액 '+result.receipt.remainingCoins+'P');
+ }
  const currentCommandPrefix='workshop '+currentContractKind;
  if(currentActionName === WORKSHOP_COMMAND_ACTION.catalog){
-  if(currentContractKind!==WORKSHOP_CONTRACT_KIND.repair)return parseWorkshopCatalog(await currentTextClient.request(currentRequestPrefix+'/catalog?kind='+currentContractKind)).map(currentItemEntry=>{
+  if(currentContractKind!==WORKSHOP_CONTRACT_KIND.repair){
+   currentTextClient.workshopWaterOffer=null;
+   const currentCatalogResponse=await currentTextClient.request(currentRequestPrefix+'/catalog?kind='+currentContractKind);
+   const currentCatalogText=parseWorkshopCatalog(currentCatalogResponse).map(currentItemEntry=>{
    const currentMaterialSlots=currentItemEntry.materialSlots??(currentItemEntry.materialSelection?[currentItemEntry.materialSelection]:[]);
    return sanitizeWorkshopText(currentItemEntry.name)+' ['+sanitizeWorkshopText(currentItemEntry.id)+']'+currentMaterialSlots.map(currentSlot=>' · 개당 필요 '+currentSlot.requiredQuantity+(currentSlot.source===INVENTORY_MATERIAL_SOURCE?' · 보유 재료만 사용(부족분 구매 불가)':'')+' · '+currentSlot.choices.map(currentChoice=>sanitizeWorkshopText(currentChoice.nameTranslations.ko)+' ['+sanitizeWorkshopText(currentChoice.materialId)+'] 보유 '+currentChoice.ownedQuantity).join(' / ')).join('')+(currentItemEntry.batchSlots??[]).map(currentBatchSlot=>' · '+sanitizeWorkshopText(currentBatchSlot.nameTranslations.ko)+' 필요 '+currentBatchSlot.requiredQuantity+' · '+(currentBatchSlot.choices.map(currentBatchChoice=>'batch:'+sanitizeWorkshopText(currentBatchChoice.batchId)+' · Lv.'+currentBatchChoice.itemLevel+' · 보유 '+currentBatchChoice.ownedQuantity).join(' / ')||'보유 배치 없음')).join('');
   }).join('\n')||'제작 가능한 품목이 없습니다.';
+   const currentWaterOffer=readWorkshopWaterOffer(currentCatalogResponse);
+   if(currentContractKind!==WORKSHOP_CONTRACT_KIND.consumable||!currentWaterOffer||
+      currentWaterOffer.playerVersion!==currentGameState.me.version||captureWorkshopContext(currentTextClient)!==currentQuoteContext)return currentCatalogText;
+   currentTextClient.workshopWaterOffer={context:currentQuoteContext,facility:currentFacilityIdentifier,offer:currentWaterOffer};
+   return '정제수 1개(100mL) '+currentWaterOffer.unitPriceP+'P · 가용 '+currentWaterOffer.availableQuantity+'개 · '+currentCommandPrefix+' '+WORKSHOP_COMMAND_ACTION.buyWater+' '+currentFacilityIdentifier+'\n'+currentCatalogText;
+  }
   if(currentActionArguments.length&&!WORKSHOP_CONTRACT_PATTERN.test(currentActionArguments[0]))throw new Error(WORKSHOP_COMMAND_HELP);
   const currentInventoryPage=parseEquipmentInventory(await currentTextClient.request(equipmentInventoryPath(currentActionArguments[0])));
   return (currentInventoryPage.items.filter(isRepairCandidate)

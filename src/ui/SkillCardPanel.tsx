@@ -1,3 +1,4 @@
+import {hasOpenWorldService} from '../client/worldSeriesContract';
 import { localizedSkill, ownedSkillDefinition } from "../client/skillText";
 import {ACCOUNT_CARDS_PATH, bookshopCardPaths} from '../client/account-inventory-paths.mjs';
 import {useEffect,useRef,useState} from 'preact/hooks';
@@ -132,11 +133,18 @@ export function SkillCardPanel({gameSessionClient,currentFacilityIdentifier,acti
   : [];
  const availableCoins = currentPlayerState?.me.coins ?? 0;
  const literacy = currentPlayerState?.me.skills?.literacy ?? 0;
+ const player = currentPlayerState?.me;
+ const isOpenWorld = player?.openWorldOnly && hasOpenWorldService(player);
+ // 서점 목록에는 첫 처치 기록과 길드 매각 가능 수량이 없어 수입 경로는 조건부로만 안내한다.
+ const showIncomeGuide = isOpenWorld && currentFacilityIdentifier && currentCardInventory?.catalog?.some(
+   card => !card.learned && !card.owned && card.priceP > availableCoins
+ );
  const currentCardActionBlocked=currentPlayerState?.me.mode!==FIELD_MODE||!!currentPlayerState.me.battleId||!!currentPlayerState.battle||!!currentPlayerState.reservation;
  const currentActionsDisabled=!allowsCardMutationRequest()||currentRequestPending||currentUncertainRequest;
  return <section class="bag-panel" aria-label={embeddedPanelEnabled ? undefined : translateCardText(currentFacilityIdentifier?'cards.shop':'cards.storage')}>
   {currentFacilityIdentifier && <h3>{translateCardText('cards.shop')}</h3>}
   {currentFacilityIdentifier && currentCardInventory?.catalog && <p>{translateCardText('cards.policy')}</p>}
+  {showIncomeGuide && <p>{translateCardText('cards.incomeGuide')}</p>}
   {currentCardActionBlocked&&<p>{translateCardText('cards.fieldRequired')}</p>}
   {!currentCardActionBlocked&&!currentRequestPending&&!!currentCardInventory&&actionsAreDisabled&&<p>{translateCardText('cards.waitForConnection')}</p>}
   <div class="card-inventory-tools">

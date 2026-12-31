@@ -84,3 +84,17 @@ for(const [currentContractKind,currentProductIdentifier,currentMaterialIdentifie
  for(const currentInvalidBatch of ['=0','=1.5','=1 batch:'+CURRENT_INSTANCE_IDENTIFIER+'=1'])await assert.rejects(currentTextClient.execute('workshop '+currentContractKind+' quote iseulon-workshop '+currentProductIdentifier+(currentContractKind==='consumable'?' 1':'')+' '+currentMaterialIdentifier+'='+currentRequiredQuantity+' batch:'+CURRENT_INSTANCE_IDENTIFIER+currentInvalidBatch));
  assert.equal(currentRequestEntries.length,2);
 });
+
+test('공방 정제수 구매는 서버가 제시한 한 개의 가격을 확인한 뒤에만 보낸다',async()=>{
+ const currentWaterOffer={materialId:'clean-water',ownedCoins:2,unitPriceP:2,policyVersion:1,playerVersion:4,availableQuantity:0};
+ const currentWaterCommand='workshop consumable buy-water iseulon-workshop';
+ const {currentTextClient,currentRequestEntries}=createWorkshopClient([{items:[],waterOffer:currentWaterOffer},{state:createWorkshopState(),receipt:{costP:2,remainingCoins:0}}]);
+ await assert.rejects(currentTextClient.execute(currentWaterCommand),/목록/);
+ assert.match(await currentTextClient.execute('workshop consumable catalog iseulon-workshop'),/정제수 1개\(100mL\) 2P/);
+ assert.match(await currentTextClient.execute(currentWaterCommand),/잔액 0P/);
+ assert.equal(currentRequestEntries[1].body.quantity,1);
+ assert.equal(currentRequestEntries[1].body.unitPriceP,2);
+ assert.equal(currentRequestEntries[1].body.policyVersion,1);
+ await assert.rejects(currentTextClient.execute(currentWaterCommand),/목록/);
+ assert.equal(currentRequestEntries.length,2);
+});

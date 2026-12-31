@@ -396,3 +396,13 @@ test('제작 수량 변경 시 단일 재료만 맞추고 직접 배분한 등�
   assert.deepEqual(resizeWorkshopMaterials(slots,resized,1),inputs);
   for (const invalid of [0,1.5,1001,NaN]) assert.equal(resizeWorkshopMaterials(slots,inputs,invalid),inputs);
 });
+
+test('구버전 및 잘못된 정제수 가격은 구매 제안에서 제외한다',async()=>{
+ const {readWorkshopWaterOffer}=await import('../src/client/workshop-water.mjs');
+ const validWaterOffer={materialId:'clean-water',ownedCoins:2,unitPriceP:2,policyVersion:1,playerVersion:4,availableQuantity:0};
+ assert.equal(readWorkshopWaterOffer({}),null);
+ assert.equal(readWorkshopWaterOffer({waterOffer:validWaterOffer}).unitPriceP,2);
+ for(const invalidWaterFields of [{materialId:'other'},{unitPriceP:0},{unitPriceP:1.5},{policyVersion:0},{playerVersion:-1},{availableQuantity:-1},{ownedCoins:-1}]){
+  assert.equal(readWorkshopWaterOffer({waterOffer:{...validWaterOffer,...invalidWaterFields}}),null);
+ }
+});

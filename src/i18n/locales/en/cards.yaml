@@ -45,3 +45,4 @@ lessonKnown: "You know Literacy at level {level}. Spend SP in skill growth to ra
 lessonDescription: Learn Literacy at level 0 without citizenship or a card. This costs no coins or FP.
 learnFree: Learn for free
 lessonFailed: Could not confirm the lesson. Check again at the bookshop entrance.
+incomeGuide: "Check prices under Sell materials at the guild. After your first kill of a species in the field, check the FP substitute hunt list for available targets. Each encounter costs at least 1 FP. Older 0 FP quotes cannot be selected. Hunts cost the listed FP even if nothing drops. Save FP for the trip back."
