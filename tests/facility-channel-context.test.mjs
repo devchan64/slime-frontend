@@ -9,7 +9,7 @@ function findFacilityButton(currentTreeNode){
 for(const currentPanelName of ['CitizenshipPricePanel','GuildRecruitmentPanel','PartyFormationPanel']){
  const currentBuildResult=await build({entryPoints:['src/ui/'+currentPanelName+'.tsx'],bundle:true,write:false,format:'esm',platform:'node',jsx:'automatic',jsxImportSource:'preact',plugins:[{name:'facility-context-hooks',setup(currentBuildContext){
   currentBuildContext.onResolve({filter:/^preact\/hooks$|^\.\.\/i18n$/},currentImportValue=>({path:currentImportValue.path,namespace:'facility-context-test'}));
-  currentBuildContext.onLoad({filter:/.*/,namespace:'facility-context-test'},currentImportValue=>({loader:'js',contents:currentImportValue.path==='preact/hooks'?`export const useState=value=>[value===null && globalThis.recruitmentPage ? globalThis.recruitmentPage : value,()=>{}];export const useRef=value=>({current:value});export const useEffect=callback=>globalThis.facilityContextEffects.push(callback);`:`export const useTranslation=()=>({t:key=>key,locale:'ko'});`}));
+  currentBuildContext.onLoad({filter:/.*/,namespace:'facility-context-test'},currentImportValue=>({loader:'js',contents:currentImportValue.path==='preact/hooks'?`export const useId=()=>"confirm";export const useState=value=>[value===null && globalThis.recruitmentPage ? globalThis.recruitmentPage : value,()=>{}];export const useRef=value=>({current:value});export const useEffect=callback=>globalThis.facilityContextEffects.push(callback);`:`export const useTranslation=()=>({t:key=>key,locale:'ko'});`}));
  }}]});
  const currentPanelModule=await import(`data:text/javascript;base64,${Buffer.from(currentBuildResult.outputFiles[0].text).toString('base64')}`);
  if (currentPanelName === 'GuildRecruitmentPanel') {
@@ -26,7 +26,11 @@ for(const currentPanelName of ['CitizenshipPricePanel','GuildRecruitmentPanel','
      globalThis.recruitmentPage = {entries:registered ? [{cityId:'city'}] : []};
      const panel = currentPanelModule.GuildRecruitmentPanel({gameSessionClient:{state},actionsAreDisabled:false});
      const content = panel.props.children[1];
-     assert.equal(findFacilityButton(content).props.disabled, blocked);
+     const confirmation = content.props.children.find(child => child?.props?.onConfirm);
+     assert.equal(confirmation.props.disabled, blocked);
+     assert.equal(confirmation.props.description,registered ? 'guild.confirmUnregister' : 'guild.confirmRegister');
+     assert.equal(confirmation.props.label,registered ? 'guild.unregister' : 'guild.register');
+     assert.equal(confirmation.props.onClick,undefined);
      assert.equal(JSON.stringify(content).includes('guild.registrationCitizenship'), blocked);
     }
    } finally {

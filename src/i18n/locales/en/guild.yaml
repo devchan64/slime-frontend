@@ -129,3 +129,6 @@ deliveryEnough: 'Available for delivery after sale: {remaining}. Active quests n
 deliveryRisk: 'Available after sale: {remaining}. Active quests require {required} in total. You can reduce the sale quantity or gather the missing items again.'
 checkingDelivery: Checking delivery quantities for active quests.
 keepDelivery: 'Keep quest materials and set sale quantity to {count}'
+
+confirmRegister: "List {player} at the guild in {city}? Other players can borrow this character for 7 days."
+confirmUnregister: "Remove {player} from the guild listings in {city}? Existing loans will continue until they expire."

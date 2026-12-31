@@ -1,3 +1,5 @@
+import {ConfirmationButton} from './ConfirmationButton';
+import {localizedMapName} from '../client/mapText';
 import {hasLocalCitizenship} from '../client/citizenship-summary-validation.mjs';
 import {GUILD_RECRUITMENT_PATH, guildRegistrationPath} from '../client/guild-recruitment-validation.mjs';
 import {captureFacilitySessionContext, matchesFacilitySessionContext} from '../client/facilitySessionContext';
@@ -89,14 +91,23 @@ export function GuildRecruitmentPanel({gameSessionClient,currentFacilityIdentifi
   },[embeddedPanelEnabled,actionsAreDisabled]);
   const currentRegistrationEnabled=currentRegistrationPage?.entries.some(currentRegistrationEntry=>currentRegistrationEntry.cityId===initialSessionReference.current.map)??false;
   const needsCitizenship = !currentRegistrationEnabled && !canRegisterHere();
+  const state = gameSessionClient.state;
+  const registrationTarget = {
+    city: state ? localizedMapName(state.map.name,state.map.nameTranslations,currentRecruitmentLocale) : "",
+    player: state?.me.nickname || state?.me.name || translateRecruitmentText("app.unknownPartyMember"),
+  };
   return <section class="guild-trade-panel">
     <button class="secondary compact" disabled={actionsAreDisabled||currentRequestPending} onClick={()=>void loadRecruitmentStatus()}>{translateRecruitmentText(embeddedPanelEnabled?'journal.refresh':('guild.registrationStatus'))}</button>
-    {currentRegistrationPage&&<div>
+    {currentRegistrationPage&&state&&<div>
       <p>{translateRecruitmentText(currentRegistrationEnabled?'guild.registered':'guild.unregistered')}</p>
       {needsCitizenship
         ? <p role="status">{translateRecruitmentText('guild.registrationCitizenship')}</p>
         : <p>{translateRecruitmentText('guild.registrationHelp')}</p>}
-      <button class="compact" disabled={needsCitizenship||actionsAreDisabled||currentRequestPending||currentResultUncertain} onClick={()=>void changeRecruitmentStatus()}>{translateRecruitmentText(currentRegistrationEnabled?'guild.unregister':'guild.register')}</button>
+      <ConfirmationButton class="compact" key={String(currentRegistrationEnabled)}
+        label={translateRecruitmentText(currentRegistrationEnabled?'guild.unregister':'guild.register')}
+        description={translateRecruitmentText(currentRegistrationEnabled?'guild.confirmUnregister':'guild.confirmRegister',registrationTarget)}
+        disabled={needsCitizenship||actionsAreDisabled||currentRequestPending||currentResultUncertain}
+        onConfirm={()=>void changeRecruitmentStatus()}/>
     </div>}
     {currentResultUncertain&&<p role="status">{translateRecruitmentText('guild.registrationUncertain')}</p>}
     {currentRequestPending&&<p role="status">{translateRecruitmentText('guild.pending')}</p>}
