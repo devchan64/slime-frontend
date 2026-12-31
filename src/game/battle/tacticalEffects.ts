@@ -7,6 +7,7 @@ import {actorSize} from '../terrain/sizes';
 import {battleMonsterAppearance} from './unitAppearance';
 import atlas from '../../../../slime-assets/assets/ui/battle/tactical-effects-main.png';
 import {BATTLE_UNIT_SIDE} from '../../client/actorContract';
+import {reserveColors} from '../../client/movementReserve';
 const TACTICAL_MOVE_MODE = 'move';
 
 
@@ -71,6 +72,7 @@ export function paintTacticalEffects(scene:MainScene,b:Battle,settings:Settings,
     scene.add.image(x,y,sheet,index).setDepth(z).setDisplaySize(width,height).setAlpha(0.83);
   const route=selected && settings.mode===TACTICAL_MOVE_MODE?plan.paths.get(key(selected)):undefined;
   const arrival=route && b.tactics.moves.find(move=>key(move.position)===key(selected!));
+  const reserve = reserveColors(settings.mode === TACTICAL_MOVE_MODE ? b : undefined, key);
   const reachable=settings.mode===TACTICAL_MOVE_MODE?new Set(plan.paths.keys()):new Set(plan.range.map(key));
   if (arrival?.maxReachableSteps !== undefined) reachable.delete(key(arrival.position));
   const impact=plan.impact??[];
@@ -109,7 +111,8 @@ export function paintTacticalEffects(scene:MainScene,b:Battle,settings:Settings,
       const g=scene.add.graphics().setDepth(layer(cell));
       const corners=(s:number)=>[[0,-1],[1,0],[0,1],[-1,0]].map(([a,c])=>new Phaser.Geom.Point(x+a*w*s/2,y+c*h*s/2));
       if(reachable.has(id)){
-        g.fillStyle(trail.has(id)?0xa6efd1:color,trail.has(id)?0.38:selected?0.11:0.15).fillPoints(corners(1),true);
+        const band = reserve.get(id);
+        g.fillStyle(trail.has(id) ? 0xa6efd1 : band ?? color, trail.has(id) ? 0.38 : selected ? 0.11 : band ? 0.32 : 0.15).fillPoints(corners(1),true);
         const border=movementOutlineEdges(cell,b.field,rotation,reachable);
         if(border.length)edges.push(cell);
         const points=corners(0.94);

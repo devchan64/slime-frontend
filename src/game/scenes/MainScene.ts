@@ -16,6 +16,7 @@ import {monsterNameAnchorY, placeBattleName, placeFieldName, type Obstacle} from
 import {drawActiveTurnRing,loadTacticalAtlas,prepareTacticalAtlas,paintTacticalEffects} from '../battle/tacticalEffects';
 import {DEPOT_ROOM_KIND, depotRoom, storyActionBackground} from '../battle/battleBackgroundSelection.mjs';
 import {preloadDepot,depotBackdrop,depotTerrain} from '../battle/depot';
+import {reserveColors} from '../../client/movementReserve';
 import {reachableBattlePath} from '../../client/battleMovement';
 import {battleCellKey, coveredCenterKey, preferVisibleAttackCenter, resolveBattleOverlay} from '../battle/overlaySelection';
 import {composeCast,frameCast,obstructsCast,fitStoryCastZoom,frameOpeningFormation} from '../storyFraming.mjs';
@@ -1984,6 +1985,7 @@ export class MainScene extends Phaser.Scene {
     currentOverlaySelection: ReturnType<typeof resolveBattleOverlay>, usesTacticalLayer: boolean) {
     const {reachableBattleCells, selectedMove, previewPath, arrivalRange, arrivalTargets,
       conditionalTargetCells, targetUnits} = currentOverlaySelection;
+    const reserve = reserveColors(currentGameState.battle ?? undefined, battleCellKey);
     const hasTexturedSurface = !currentGameState.battle || !!currentGameState.battle.field.cells;
     const blocked = currentGameState.battle?.blocked || currentGameState.map.blocked;
     const attackCells = new Set(targetUnits.keys());
@@ -2051,8 +2053,9 @@ export class MainScene extends Phaser.Scene {
         }
         // 연결된 이동 영역은 지형이 비치는 한 면으로 읽히도록 바깥 변만 그린다.
         if (reachable && !usesTacticalLayer) {
-          g.fillStyle(onPath ? MOVE_OVERLAY.pathFill : MOVE_OVERLAY.fill,
-            onPath ? MOVE_OVERLAY.pathAlpha : selectedMove ? 0.07 : MOVE_OVERLAY.alpha);
+          const band = reserve.get(cellKey);
+          g.fillStyle(onPath ? MOVE_OVERLAY.pathFill : band ?? MOVE_OVERLAY.fill,
+            onPath ? MOVE_OVERLAY.pathAlpha : selectedMove ? 0.07 : band ? 0.32 : MOVE_OVERLAY.alpha);
           const corners = this.points(polygon);
           g.fillPoints(corners, true);
           const edges = movementOutlineEdges({ column, row }, this.surface(), this.rotation, reachableBattleCells);

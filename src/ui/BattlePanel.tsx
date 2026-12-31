@@ -3,6 +3,7 @@ import {partySurrenderStatus} from '../client/encounter-contract.mjs';
 import {battleSwingNotice} from "../client/battleSwingNotice";
 import {battleSporeNotices} from "../client/battleSporeNotice";
 import {type BattleOverlayMode, ACTIVE_BATTLE_STATUS, PREPARING_BATTLE_STATUS, PHYSICAL_ACTIVITY_SKILL, BATTLE_ACTION_TYPE, ATTACK_SKILL_ID} from '../client/gameContract';
+import {reserveBands} from '../client/movementReserve';
 import {reachableBattlePath} from '../client/battleMovement';
 import {SAENYEOK_SEASON} from '../client/worldSeriesContract';
 import {BASIC_ATTACK_OUT_OF_RANGE, PRESERVE_STRIKE, AP_BATTLE_VERSION, NO_TARGET_HINT, SKILL_REQUIREMENTS, basicAttackLimit, attackHint, battleAttackOptions, LONGSWORD_SKILL_IDS, selectBattleAttack, skillBlockerMessage} from '../client/battleAttacks';
@@ -309,7 +310,9 @@ export function BattlePanel({ brokenLongsword, me, battle, actor, selected, disa
   function formatMoveCostLabel() {
     if (!move || movementStopsEarly) return '';
     if (move.expectedApCost !== undefined) {
-      const preview = t('battle.terrainApPreview', {base:move.apCost!, expected:move.expectedApCost, max:move.maximumApCost!});
+      const preview = battle.tactics.movedSteps !== undefined && move.minimumApCost !== undefined
+        ? t('battle.moveApRange', {min:move.minimumApCost, max:move.maximumApCost!, expected:move.expectedApCost})
+        : t('battle.terrainApPreview', {base:move.apCost!, expected:move.expectedApCost, max:move.maximumApCost!});
       const coversMaximum = current?.ap !== undefined && move.maximumApCost !== undefined && current.ap >= move.maximumApCost;
       const arrival = apBattle && canActNow && currentOwnedUnit && battle.status === ACTIVE_BATTLE_STATUS
         ? guaranteedArrivalAp(currentOwnedUnit, move, carryRemainingPoints) : undefined;
@@ -384,10 +387,13 @@ export function BattlePanel({ brokenLongsword, me, battle, actor, selected, disa
     return id ? ' · ' + t('battle.interceptedBy', {name:name(id)}) : '';
   }
   const arrivalLimit = explainBasic && move && basicAttackLimit(battle, current, move);
-  const moveTargetSummary = movementStopsEarly ? t('battle.moveStopsEarly', {count: currentReachablePath.length}) : [
+  const targetAvailability = movementStopsEarly ? t('battle.moveStopsEarly', {count: currentReachablePath.length}) : [
     move?.attacks.length && t('battle.arrivalTargetNames', {names: move.attacks.map(a => name(a.targetId)).join(', ')}),
     move?.conditionalAttacks?.length && t('battle.conditionalTargetNames', {names: move.conditionalAttacks.map(currentAttackOption => name(currentAttackOption.targetId) + intercepted(currentAttackOption)).join(', ')}),
   ].filter(Boolean).join(' · ') || (arrivalLimit ? t('battle.saenyeokArrival', {reason:attackLimitMessage(arrivalLimit)}) : t('battle.noArrivalTargets'));
+  const moveTargetSummary = !movementStopsEarly && move?.apReserve && Object.hasOwn(reserveBands, move.apReserve)
+    ? t(reserveBands[move.apReserve].label) + ' · ' + targetAvailability
+    : targetAvailability;
   return <>
     <BorrowedExclusionNotice currentExcludedEntries={battle.excludedBorrowedParticipants ?? []}/>
   <section class="card battle-panel battle-control-card" aria-label={t('battle.controls')}>
@@ -571,7 +577,13 @@ export function BattlePanel({ brokenLongsword, me, battle, actor, selected, disa
     {!skillsOpen && mode === BATTLE_ACTION_TYPE.attack && <p class="battle-context-help">{t('battle.attackHelpDetail')}</p>}
     {!skillsOpen && mode !== null && <>
     {mode === BATTLE_ACTION_TYPE.move && <div class="battle-range-legend" aria-label={t('battle.movementLegend')}>
-      <span><i class="range-key range-key-move" aria-hidden="true" />{t('battle.moveTiles')}</span>
+      {battle.tactics.movedSteps !== undefined && <span>{t('battle.movementPace', {
+        count: battle.tactics.movedSteps, extra: battle.tactics.nextMoveExtra ?? 0,
+      })}</span>}
+      {battle.tactics.moves.some(option => option.apReserve) ? Object.entries(reserveBands).map(([id, band]) =>
+        battle.tactics.moves.some(option => option.apReserve === id) &&
+        <span key={id}><i class="range-key range-key-move" style={{background: '#' + band.color.toString(16)}} aria-hidden="true" />
+          {t(band.label)}</span>) : <span><i class="range-key range-key-move" aria-hidden="true" />{t('battle.moveTiles')}</span>}
       <span><i class="range-key range-key-path" aria-hidden="true"/>{t('battle.pathLine')}</span>
       <span>{t('battle.blockedLegend')}</span>
       {move && !movementStopsEarly && <span><i class="range-key range-key-arrival" aria-hidden="true" />{t('battle.arrivalLine')}</span>}
