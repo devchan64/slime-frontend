@@ -73,6 +73,7 @@ export function formatFieldRouteCost({ base, expected, max }: ReturnType<typeof 
 }
 
 const SECONDS_PER_MINUTE = 60;
+const MINUTES_PER_HOUR = 60;
 const FP_CHARGE_INTERVAL_SECONDS = 3 * SECONDS_PER_MINUTE;
 
 // 배치별 반경과 배회 후 위치는 서버에서만 안다. 현재 보이는 선공 몬스터 근처에만 비용을 안내한다.
@@ -98,6 +99,15 @@ function showWorldEncounterCost({map, me, monsters}: State, path: Position[]) {
   });
 }
 
+function formatFpWait(totalSeconds: number, minuteKey: 'field.worldWaitDuration' | 'field.fpWaitMinutes') {
+  const totalMinutes = Math.floor(totalSeconds / SECONDS_PER_MINUTE);
+  const seconds = totalSeconds % SECONDS_PER_MINUTE;
+  if (totalMinutes < MINUTES_PER_HOUR) return t(minuteKey, {minutes: totalMinutes, seconds});
+  return t('field.fpWaitHours', {
+    hours: Math.floor(totalMinutes / MINUTES_PER_HOUR), minutes: totalMinutes % MINUTES_PER_HOUR, seconds,
+  });
+}
+
 function worldStepWait({map, me}: State, first: Position, now: number) {
   const {fp, fpNextChargeAt} = me;
   if (!me.openWorldOnly || map.safeTown || fp == null || !map.movementCosts) return null;
@@ -106,7 +116,7 @@ function worldStepWait({map, me}: State, first: Position, now: number) {
   if (fpNextChargeAt == null || fpNextChargeAt <= now) return t('field.worldStepRequired', {base});
   const until = (target: number) => {
     const seconds = Math.ceil(fpNextChargeAt - now) + (target - fp - 1) * FP_CHARGE_INTERVAL_SECONDS;
-    return t('field.worldWaitDuration', {minutes: Math.floor(seconds / SECONDS_PER_MINUTE), seconds: seconds % SECONDS_PER_MINUTE});
+    return formatFpWait(seconds, 'field.worldWaitDuration');
   };
   const step = until(base);
   return fp < 0 ? t('field.worldDebtWait', {zero: until(0), base, step}) : t('field.worldStepWait', {base, step});
@@ -124,7 +134,7 @@ export function storyFpWait({base, max}: {base: number; max?: number},
   const seconds = Math.ceil(fpNextChargeAt - now) + remainingCharges * FP_CHARGE_INTERVAL_SECONDS;
   const duration = seconds < SECONDS_PER_MINUTE
     ? t('field.fpWaitSeconds', {seconds})
-    : t('field.fpWaitMinutes', {minutes: Math.floor(seconds / SECONDS_PER_MINUTE), seconds: seconds % SECONDS_PER_MINUTE});
+    : formatFpWait(seconds, 'field.fpWaitMinutes');
   if (needsFirstStep) return t('field.storyStepWait', {duration, base: target});
   return t(max === base ? 'field.fixedRouteWait' : 'field.storyFpWait', {duration});
 }

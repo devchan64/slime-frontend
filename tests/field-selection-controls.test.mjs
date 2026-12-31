@@ -114,6 +114,9 @@ test('이야기 이동의 첫 칸이 막히면 재출발 대기를, 걸을 수 �
 
 test('스토리 FP 대기는 첫 충전까지 남은 시간과 뒤이은 충전 주기를 구분한다', () => {
   const me = {fp:4,fpNextChargeAt:255};
+  assert.match(storyFpWait({base:20},{fp:0,fpNextChargeAt:280},101), /59분 59초/);
+  assert.match(storyFpWait({base:20},{fp:0,fpNextChargeAt:280},100), /1시간 0분 0초/);
+  assert.match(storyFpWait({base:31},{fp:7,fpNextChargeAt:132},100), /1시간 9분 32초/);
   assert.match(storyFpWait({base:18},me,100), /41분 35초/);
   assert.match(storyFpWait({base:15},{fp:0,fpNextChargeAt:248},100), /44분 28초/);
   assert.match(storyFpWait({base:5},me,254.5), /약 1초/);
