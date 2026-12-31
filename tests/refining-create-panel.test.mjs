@@ -51,6 +51,7 @@ for(const currentFirstSubmissionFails of [false,true])test('가공 의뢰 완료
   findRefiningButton(currentPanelTree,'workshop.refiningBrowse').props.onClick();await new Promise(resolvePendingWork=>setImmediate(resolvePendingWork));
   currentPanelTree=renderRefiningPanel();findRefiningButton(currentPanelTree,'workshop.refiningQuote').props.onClick();await new Promise(resolvePendingWork=>setImmediate(resolvePendingWork));
   currentPanelTree=renderRefiningPanel();const currentSubmitButton=findRefiningButton(currentPanelTree,'workshop.refiningSubmit');assert.ok(currentSubmitButton);
+  assert.ok(findRefiningButton(currentPanelTree,'workshop.closeQuote'));
   assert.match(JSON.stringify(currentPanelTree),/workshop.refiningRemaining0/);
   assert.match(JSON.stringify(currentPanelTree),/workshop.balanceAfter/);
   assert.match(JSON.stringify(currentPanelTree),currentFirstSubmissionFails ? /workshop.deliveryUnknown/ : /workshop.deliveryRisk/);
@@ -76,6 +77,11 @@ for(const currentFirstSubmissionFails of [false,true])test('가공 의뢰 완료
    currentServerTime=100;
    assert.match(JSON.stringify(renderRefiningPanel()),/workshop.seasonReceipt/);
    assert.equal(findRefiningButton(renderRefiningPanel(),'workshop.refiningSubmit').props.disabled,false);
+   const retryPanel=renderRefiningPanel();
+   assert.equal(findRefiningButton(retryPanel,'workshop.closeQuote'),null);
+   assert.ok(findRefiningButton(retryPanel,'workshop.refiningQuote').props.disabled);
+   assert.ok(findRefiningButton(retryPanel,'workshop.refiningBrowse').props.disabled);
+   assert.match(JSON.stringify(retryPanel),/workshop.uncertain/);
    assert.equal(currentCreatedNotifications,0);assert.equal(currentAcceptedCount,0);
    findRefiningButton(renderRefiningPanel(),'workshop.refiningSubmit').props.onClick();
    await new Promise(resolvePendingWork=>setImmediate(resolvePendingWork));

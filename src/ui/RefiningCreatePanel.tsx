@@ -1,3 +1,4 @@
+import {isCommandOutcomeUncertain} from '../client/response';
 import {PLAYER_RECORD_PATHS} from '../client/player-record-paths.mjs';
 import {parseMainEventJournal} from '../client/mainEventJournal';
 import {guildDeliveryNeed} from '../client/guildTrade';
@@ -25,6 +26,7 @@ export function RefiningCreatePanel({gameSessionClient,currentFacilityIdentifier
  const [currentRequestNotice,setCurrentRequestNotice]=useState<Notice>('');
  const [currentRequestPending,setCurrentRequestPending]=useState(false);
  const [deliveryNeed,setDeliveryNeed] = useState<number | null | undefined>(undefined);
+ const quoteButton=useRef<HTMLButtonElement>(null);
  const activePanelReference=useRef(false),pendingRequestReference=useRef(false);
  const currentCommandReference=useRef<{requestId:string;quote:RefiningQuoteData;submitted:boolean}|null>(null);
  const currentRefiningPaths = refiningFacilityPaths(currentFacilityIdentifier);
@@ -40,7 +42,13 @@ export function RefiningCreatePanel({gameSessionClient,currentFacilityIdentifier
    try {
      await currentRequestAction();
    } catch (currentRequestError) {
-     if (matchesRefiningSession()) setCurrentRequestNotice(currentRequestError as Error);
+     if (matchesRefiningSession()) {
+       // 명시적으로 거절된 계약만 다시 편집한다. 응답 유실 시에는 기존 요청을 보존한다.
+       if (currentCommandReference.current?.submitted && !isCommandOutcomeUncertain(currentRequestError)) {
+         currentCommandReference.current.submitted = false;
+       }
+       setCurrentRequestNotice(currentRequestError as Error);
+     }
    } finally {
      pendingRequestReference.current = false;
      if (matchesRefiningSession()) setCurrentRequestPending(false);
@@ -126,21 +134,23 @@ export function RefiningCreatePanel({gameSessionClient,currentFacilityIdentifier
  const seasonTiming = workshopSeasonTiming(gameSessionClient, currentQuoteData?.quote.durationSeconds, currentCommandReference.current?.submitted === true);
  const citizenshipNotice = workshopCitizenshipNotice(gameSessionClient.state,currentCommandReference.current?.submitted === true);
  const currentControlsDisabled=actionsAreDisabled||currentRequestPending;
+ const awaitingReceipt = !!currentCommandReference.current?.submitted;
+ const editingDisabled = currentControlsDisabled || awaitingReceipt;
  function clearRefiningQuote(){setDeliveryNeed(undefined);setCurrentQuoteData(null);currentCommandReference.current=null;}
  return <section class="workshop-panel" hidden={hidden}>
   <h3>{translateRefiningText('workshop.refiningCreate')}</h3>
-  <button class="secondary compact" disabled={currentControlsDisabled} onClick={()=>void runRefiningRequest(loadRefiningCatalog)}>{translateRefiningText('workshop.refiningBrowse')}</button>
+  <button class="secondary compact" disabled={editingDisabled} onClick={()=>void runRefiningRequest(loadRefiningCatalog)}>{translateRefiningText('workshop.refiningBrowse')}</button>
   {currentCatalogData&&!currentCatalogData.available&&<p>{translateRefiningText('workshop.refiningUnavailable')}</p>}
   {!!currentCatalogData?.entries.length&&<>
-   <label>{translateRefiningText('workshop.refiningRecipe')}<select disabled={currentControlsDisabled} value={selectedRecipeIndex} onChange={currentInputEvent=>{setSelectedRecipeIndex(Number(currentInputEvent.currentTarget.value));clearRefiningQuote();}}>
+   <label>{translateRefiningText('workshop.refiningRecipe')}<select disabled={editingDisabled} value={selectedRecipeIndex} onChange={currentInputEvent=>{setSelectedRecipeIndex(Number(currentInputEvent.currentTarget.value));clearRefiningQuote();}}>
     {currentCatalogData.entries.map((currentRecipeEntry,currentRecipeIndex)=><option value={currentRecipeIndex}>{currentRecipeEntry.outputMaterial[currentRefiningLocale===SUPPORTED_INTERFACE_LOCALE.korean?'name':'englishName']}</option>)}
    </select></label>
    <ProcessingDetails currentProcessingQuote={currentCatalogData.entries[selectedRecipeIndex]}/>
-   <label>{translateRefiningText('workshop.refiningQuantity')}<input type="number" min={1} max={REFINING_MAXIMUM_QUANTITY} step={1} value={requestedOutputQuantity} disabled={currentControlsDisabled} onInput={currentInputEvent=>{setRequestedOutputQuantity(Number(currentInputEvent.currentTarget.value));clearRefiningQuote();}}/></label>
-   <button class="compact" disabled={currentControlsDisabled||!Number.isSafeInteger(requestedOutputQuantity)||requestedOutputQuantity<1||requestedOutputQuantity>REFINING_MAXIMUM_QUANTITY} onClick={()=>void runRefiningRequest(requestRefiningQuote)}>{translateRefiningText('workshop.refiningQuote')}</button>
+   <label>{translateRefiningText('workshop.refiningQuantity')}<input type="number" min={1} max={REFINING_MAXIMUM_QUANTITY} step={1} value={requestedOutputQuantity} disabled={editingDisabled} onInput={currentInputEvent=>{setRequestedOutputQuantity(Number(currentInputEvent.currentTarget.value));clearRefiningQuote();}}/></label>
+   <button ref={quoteButton} class="secondary compact" disabled={editingDisabled||!Number.isSafeInteger(requestedOutputQuantity)||requestedOutputQuantity<1||requestedOutputQuantity>REFINING_MAXIMUM_QUANTITY} onClick={()=>void runRefiningRequest(requestRefiningQuote)}>{translateRefiningText('workshop.refiningQuote')}</button>
   </>}
-  {currentQuoteData&&<div>
-   <ProcessingDetails currentProcessingQuote={currentQuoteData.quote}/>
+  {currentQuoteData&&<div class="workshop-quote">
+   <strong>{currentQuoteData.quote.outputMaterial[currentRefiningLocale===SUPPORTED_INTERFACE_LOCALE.korean?'name':'englishName']} × {currentQuoteData.quote.outputQuantity}</strong>
    <p>{translateRefiningText('workshop.refiningSummary',{input:currentQuoteData.quote.inputQuantity,owned:currentQuoteData.quote.ownedQuantity,cost:currentQuoteData.quote.costP,seconds:currentQuoteData.quote.durationSeconds})}</p>
    <p role="status">{remaining < 0
      ? translateRefiningText('workshop.refiningShortfall',{count:-remaining})
@@ -152,13 +162,23 @@ export function RefiningCreatePanel({gameSessionClient,currentFacilityIdentifier
    </p>}
    {safeQuantity > 0 && safeQuantity < requestedOutputQuantity && <button class="secondary compact"
      disabled={currentControlsDisabled || currentCommandReference.current?.submitted}
-     onClick={() => {setRequestedOutputQuantity(safeQuantity); clearRefiningQuote();}}>
+     onClick={() => {setRequestedOutputQuantity(safeQuantity); clearRefiningQuote(); quoteButton.current?.focus();}}>
      {translateRefiningText('workshop.keepDelivery',{count:safeQuantity})}
    </button>}
    {balance && <p>{translateRefiningText(balance.message, balance.values)}</p>}
    {seasonTiming && <p>{workshopSeasonMessage(seasonTiming,currentRefiningLocale,translateRefiningText)}</p>}
    {citizenshipNotice && <p role="status">{translateRefiningText(citizenshipNotice.message)}</p>}
-   <button class="compact" disabled={currentControlsDisabled||seasonTiming?.blocked||citizenshipNotice?.blocked||currentQuoteData.ownedCoins<currentQuoteData.quote.costP||currentQuoteData.quote.ownedQuantity<currentQuoteData.quote.inputQuantity} onClick={()=>void runRefiningRequest(createRefiningContract)}>{translateRefiningText('workshop.refiningSubmit')}</button>
+   <p class="workshop-terms"><strong>{translateRefiningText('workshop.noCancel')}</strong> {translateRefiningText('workshop.collectionHelp')}</p>
+   {awaitingReceipt && !currentRequestPending && <p role="status">{translateRefiningText('workshop.uncertain')}</p>}
+   <div class="workshop-quote-actions">
+    {!awaitingReceipt && <button type="button" class="secondary compact" disabled={currentRequestPending}
+      onClick={() => {
+        if (pendingRequestReference.current || currentCommandReference.current?.submitted) return;
+        clearRefiningQuote();
+        quoteButton.current?.focus();
+      }}>{translateRefiningText('workshop.closeQuote')}</button>}
+    <button class="compact" disabled={currentControlsDisabled||seasonTiming?.blocked||citizenshipNotice?.blocked||currentQuoteData.ownedCoins<currentQuoteData.quote.costP||currentQuoteData.quote.ownedQuantity<currentQuoteData.quote.inputQuantity} onClick={()=>void runRefiningRequest(createRefiningContract)}>{translateRefiningText('workshop.refiningSubmit')}</button>
+   </div>
   </div>}
   {currentRequestPending&&<p role="status">{translateRefiningText('workshop.pending')}</p>}
   {currentRequestNotice&&<p role="status">{noticeText(currentRequestNotice,currentRefiningLocale,translateRefiningText)}</p>}

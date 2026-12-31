@@ -47,7 +47,11 @@ async function clickRefiningButton(currentTranslationKey:string){const currentBu
  const currentQuantityInput=document.querySelector<HTMLInputElement>('input[type="number"]')!;
  currentQuantityInput.value='2';currentQuantityInput.dispatchEvent(new Event('input',{bubbles:true}));await waitRenderCycle();
  await clickRefiningButton('workshop.refiningQuote');
+ await clickRefiningButton('workshop.closeQuote');
+ verifyCurrentCondition(currentQuantityInput.value==='2'&&document.activeElement===findNamedButton(t('workshop.refiningQuote')),'견적 닫기 후 수량과 초점 보존');
+ await clickRefiningButton('workshop.refiningQuote');
  await clickRefiningButton('workshop.refiningSubmit');
+ verifyCurrentCondition(currentQuantityInput.disabled&&!findNamedButton(t('workshop.closeQuote'))&&document.body.textContent!.includes(t('workshop.uncertain')),'응답 유실 시 편집 차단과 재시도 안내');
  verifyCurrentCondition(!document.querySelector('li'),'실패한 계약을 목록에 추가하지 않음');
  await clickRefiningButton('workshop.refiningSubmit');await waitRenderCycle();
  verifyCurrentCondition(JSON.stringify(currentMutationRequests[0])===JSON.stringify(currentMutationRequests[1]),'계약 재시도는 같은 요청 ID·견적·버전');
