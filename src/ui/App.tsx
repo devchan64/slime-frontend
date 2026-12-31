@@ -43,7 +43,7 @@ import {CostumeInventoryPanel} from './CostumeInventoryPanel';
 import {channelListingContext} from '../client/channel-contract.mjs';
 import {ChannelPanel} from './ChannelPanel';
 import {WorldSeasonNotice} from './WorldSeasonNotice';
-import {advanceDeliveryRoute, previewExitRoute} from '../client/worldMap';
+import {advanceDeliveryRoute, previewNextExit, previewExitRoute} from '../client/worldMap';
 import {WorldMapPanel} from './WorldMapPanel';
 import {MainEventJournal} from './MainEventJournal';
 import {PlayerSaveSlots} from './PlayerSaveSlots';
@@ -509,6 +509,8 @@ export function App() {
   const [trackedMonsterId, setTrackedMonsterId] = useState<string>();
   const trackedFieldMonster = state && trackedMonsterId ? resolveTrackedFieldMonster(state.monsters, trackedMonsterId) : undefined;
   const activeStoryDestination = storyFieldDestination(state?.me.storyPrologue);
+  const nextPreviewExit = state && !state.me.worldDestination?.mapId && !activeStoryDestination
+    ? previewNextExit(state.map, deliveryRoute) : undefined;
   const directExit = state && directStoryExit(state.map, activeStoryDestination?.mapId, storyRouteIds);
   const selectedDirectExit = directExit && selected && same(directExit, selected)
     && !hasMonsterSelection(trackedMonsterId, chosenFieldTarget);
@@ -1632,6 +1634,10 @@ export function App() {
                   ? t('app.worldMapSelectExit', {place:localizedMapName(directExit.targetName ?? directExit.target, directExit.targetNameTranslations, locale)})
                   : t('journal.storyShowArrival')}</button>}
               </div>}
+              {nextPreviewExit && !selected && !walking && !state.reservation && !showDefeatGuide &&
+                <button class="secondary compact" disabled={disabled} onClick={() => previewFieldExit(nextPreviewExit)}>
+                  {t('app.worldMapSelectExit', {place:localizedMapName(nextPreviewExit.targetName ?? nextPreviewExit.target, nextPreviewExit.targetNameTranslations, locale)})}
+                </button>}
               <div ref={selectedFieldCommands} class="field-selected-commands">
               {selectedStoryDestination && storyTravelRoute && !walking && <div class="story-route-summary">
                 <div id="story-route-details" ref={storyRouteDetails} tabIndex={-1}>

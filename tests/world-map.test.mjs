@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 const {outputFiles:compiledWorldOutputs}=await build({entryPoints:['src/client/worldMap.ts'],bundle:true,write:false,format:'esm',platform:'node'});
-const {previewExitRoute,routeEntryDocument,advanceDeliveryRoute,deliveryRequirementKey,needsMapKind,findWorldMapRoute,parseWorldMapCatalog}=await import(`data:text/javascript;base64,${Buffer.from(compiledWorldOutputs[0].text).toString('base64')}`);
+const {previewNextExit,previewExitRoute,routeEntryDocument,advanceDeliveryRoute,deliveryRequirementKey,needsMapKind,findWorldMapRoute,parseWorldMapCatalog}=await import(`data:text/javascript;base64,${Buffer.from(compiledWorldOutputs[0].text).toString('base64')}`);
 function createWorldMapFixture(){return {version:1,maps:[{id:'field',name:'필드',nameTranslations:{ko:'필드',en:'Field'},safeTown:false,column:0,row:0,connections:[{target:'town',direction:'north'}]},{id:'town',name:'마을',nameTranslations:{ko:'마을',en:'Town'},safeTown:true,column:0,row:-1,connections:[{target:'field',direction:'south'}]}]};}
 test('전체 맵 배치와 마을 유형을 보존한다',()=>{const currentWorldFixture=createWorldMapFixture();assert.deepEqual(parseWorldMapCatalog(currentWorldFixture),currentWorldFixture.maps);});
 test('누락 대상, 중복 위치, 충돌 방향, 알 수 없는 필드를 거부한다',()=>{
@@ -126,4 +126,17 @@ test('직접 고른 여행 경로는 경유지에서 이어지고 납품 안내�
   assert.equal(previewExitRoute('hill',stops,'town').delivery,true);
   assert.equal(previewExitRoute('hill',stops,'other').delivery,false);
   assert.deepEqual(previewExitRoute('hill',[]).route,[]);
+});
+
+test('미리 본 경로에서 맵 전환 후 다음 출구만 선택하고 이탈·도착·출구 삭제 시 숨긴다',()=>{
+  const exit={target:'forest',column:31,row:16};
+  const map={id:'orchard',connections:[{target:'road'},exit]};
+  const {route}=previewExitRoute('road',['orchard','forest']);
+  assert.equal(previewNextExit(map,route),undefined);
+  const remaining=advanceDeliveryRoute(route,map.id);
+  assert.equal(previewNextExit(map,remaining),exit);
+  assert.equal(previewNextExit({...map,connections:[]},remaining),undefined);
+  for(const id of ['forest','elsewhere']) {
+    assert.equal(previewNextExit(map,advanceDeliveryRoute(remaining,id)),undefined);
+  }
 });

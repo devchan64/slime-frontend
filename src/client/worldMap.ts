@@ -113,6 +113,12 @@ export function routeEntryDocument(state: State | null | undefined, cityId: stri
   if (permit) return {label: ENTRY_LABEL.permit, expiresAt: permit.expiresAt};
 }
 
+// 미리 본 경로가 현재 맵에서 이어질 때만 실제 출구를 선택 후보로 제공한다.
+export function previewNextExit(map: State['map'], route: readonly string[]) {
+  if (route.length < 2 || route[0] !== map.id) return;
+  return map.connections.find(exit => exit.target === route[1]);
+}
+
 // 출구 표시를 요청한 경로만 기억한다. 일반 여행에는 납품용 시민권 안내를 붙이지 않는다.
 export function previewExitRoute(currentMap: string, stops: readonly string[], deliveryTarget?: string) {
   return {
