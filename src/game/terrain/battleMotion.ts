@@ -23,6 +23,21 @@ function movementEnd(track:Track):number {
 export class BattleMotion {
   private space='';
   private logCount=0;
+  // 로그가 앞에서 잘려도 같은 이동을 가리키도록 서버의 절대 순번을 사용한다.
+  private arrivals = new Map<number, number>();
+  onMovingRows?: (battleId:string, rows:readonly number[]) => void;
+  private battleId = '';
+
+  updateMovingRows(now:number) {
+    if (!this.arrivals.size) return;
+    let changed = false;
+    for (const [row, arrival] of this.arrivals) {
+      if (now < arrival) continue;
+      this.arrivals.delete(row);
+      changed = true;
+    }
+    if (changed) this.onMovingRows?.(this.battleId, [...this.arrivals.keys()]);
+  }
   private positions=new Map<string,Position>();
   private livingUnitIds = new Set<string>();
   private battleExitEffects = new Map<string,{position:Position;started?:number}>();
@@ -48,6 +63,8 @@ export class BattleMotion {
   clear(){
     this.space='';
     this.logCount=0;
+    if (this.arrivals.size) this.onMovingRows?.(this.battleId, []);
+    this.arrivals.clear();
     this.positions.clear();
     this.tracks.clear();
     this.livingUnitIds.clear();
@@ -66,7 +83,10 @@ export class BattleMotion {
         if (event.escortEffect && event.executionId) this.seenEscortExecutions.add(event.executionId);
       }
     }
-    for(const event of battle.log.slice(this.logCount-offset)){
+    this.battleId = battle.id;
+    const previousRows = this.arrivals.size;
+    for(let row=this.logCount; row<total; row++){
+      const event = battle.log[row-offset];
       if (event.escortEffect) this.queueEscortPulse(battle, event);
       if(event.action!==BATTLE_ACTION_TYPE.move || !event.path?.length)continue;
       if (event.pathFacings !== undefined) {
@@ -101,9 +121,11 @@ export class BattleMotion {
       const pending=queue.filter(track=>movementEnd(track)>now);
       pending.push({points, startsAtTurn, stops:movementStopFlags, started:currentMovementStart, animationStartedAt, segmentWorldFacings});
       this.tracks.set(event.unitId,pending);
+      this.arrivals.set(row, movementEnd(pending[pending.length-1]));
       this.positions.set(event.unitId,event.path[event.path.length-1]);
     }
     this.logCount=total;
+    if (previousRows !== this.arrivals.size) this.onMovingRows?.(battle.id, [...this.arrivals.keys()]);
     for (const id of this.escortPulses.keys()) {
       if (!battle.units.some(unit => unit.id === id && unit.side === BATTLE_UNIT_SIDE.ally && !isHealthDepleted(unit))) {
         this.escortPulses.delete(id);

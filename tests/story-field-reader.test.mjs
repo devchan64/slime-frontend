@@ -180,12 +180,16 @@ test('새녘 완결 재열람은 마지막 발화를 넘긴 책갈피만 처음�
     illustration:{url:'ending.png',alt:'마지막 장면'}, options:[],
   };
   const readingBookmarkRef = {current:null};
-  function reopenStoryReader(stepOverrides = {}) {
+  function reopenStoryReader(stepOverrides = {}, justSubmitted = false) {
     return FieldStoryReader({
-      step:{...completedStoryStep,...stepOverrides}, bookmark:readingBookmarkRef, readingKey:'ending',
+      justSubmitted, step:{...completedStoryStep,...stepOverrides}, bookmark:readingBookmarkRef, readingKey:'ending',
       disabled:false, submit:()=>assert.fail('재열람 중 서버 명령이 발생함'),
     }).props;
   }
+  const completed = reopenStoryReader({}, true);
+  assert.equal(completed.initialReadingPage, 3);
+  assert.equal(completed.children[1].props.children[0].props.children, '마지막');
+  completed.children[1].props.children[1].props.onClick();
   const initialStoryReader = reopenStoryReader();
   assert.equal(initialStoryReader.initialReadingPage,0);
   assert.equal(initialStoryReader.allowAutomaticPlayback,false);

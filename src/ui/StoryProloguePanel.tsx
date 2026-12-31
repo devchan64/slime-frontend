@@ -1,3 +1,4 @@
+import {lastWalkEstimate} from './saenyeokLastWalk';
 import {firstNightSchedule} from '../client/saenyeokInterviews';
 import {storyPlayback} from './storyPlayback';
 import type {ComponentChildren} from 'preact';
@@ -202,6 +203,8 @@ const STORY_MISSING_TRANSLATION = {
 
 export type SceneDialogueHistory = {scope:string; lines:Map<string,[string,string]>};
 
+const RECORD_ROOM_MEETING = '21.01';
+
 export function StoryProloguePanel({sessionPlayback, sessionDialogue, serverNow, needsRepair, brokenLongsword, openEscortCards, openBattleGrowth, changeBattleRest, currentPlayerData, currentFieldMap, actionsAreDisabled, advanceStoryScene, openQuestJournal, resumeFieldMovement, storyReadingBookmark, reviewReadingBookmarks}: {
   openEscortCards?: () => void;
   openBattleGrowth?: () => void;
@@ -219,6 +222,7 @@ export function StoryProloguePanel({sessionPlayback, sessionDialogue, serverNow,
   advanceStoryScene: (currentStoryAction: StorySceneAction) => Promise<unknown>;
 }) {
   const {t, locale} = useTranslation();
+  const lastSubmittedScene = useRef<string>();
   const pendingActionReference = useRef(false);
   const [currentStoryError, setCurrentStoryError] = useState<Notice | {key:string; sceneNumber?:string}>('');
   const errorScene = typeof currentStoryError === 'object' && 'sceneNumber' in currentStoryError
@@ -230,6 +234,7 @@ export function StoryProloguePanel({sessionPlayback, sessionDialogue, serverNow,
   function submitSceneAction(currentStoryAction: StorySceneAction) {
     if (storyBlocked) return Promise.resolve();
     if (currentStoryAction !== RETRY_STORY_REWARDS) {
+      lastSubmittedScene.current = step?.traceReview ? undefined : step?.sceneId;
       const startingBattle = preparingBattle && currentStoryAction === step?.action;
       return runStoryCommand(() => advanceStoryScene(currentStoryAction), startingBattle);
     }
@@ -446,6 +451,7 @@ export function StoryProloguePanel({sessionPlayback, sessionDialogue, serverNow,
   const traceMapChange = step?.traceTravel && step.region && step.region.position.mapId !== currentFieldMap.id;
   const traceDestination = step?.tracePlace?.split(' (')[0] ?? '';
   if (step?.traceLines) {
+    const walkEstimate = lastWalkEstimate(step, currentFieldMap, currentPlayerData);
     const record = <>
       {step.traceJourney && <section class="trace-record">
         <strong>{step.traceJourney.endingReached ? t('journal.completed') : t('journal.traceRecord')}</strong>
@@ -499,6 +505,14 @@ export function StoryProloguePanel({sessionPlayback, sessionDialogue, serverNow,
         {step.traceTrap && <p role="status">{step.traceTrap}</p>}
         {recoveryPanel}
         {step.traceTravel ? <>
+          {step.characterStory === SAENYEOK_SEASON && step.sceneId === RECORD_ROOM_MEETING &&
+            <p>{t('journal.meetingLandmark')}</p>}
+          {walkEstimate && <p>
+            {walkEstimate.after != null
+              ? t('journal.lastWalkExit',{steps:walkEstimate.steps,after:walkEstimate.after})
+              : t('journal.lastWalkDirect',{steps:walkEstimate.steps})}
+            {walkEstimate.low && <> {t('journal.lastWalkLow')}</>}
+          </p>}
           {travelImage && <img class="story-travel-background" src={travelImage} alt={traceDestination}/>}
           {traceMapChange && <p role="status">
             <strong>{currentFieldMap.nameTranslations?.[locale] ?? currentFieldMap.name} → {traceDestination}</strong>
@@ -508,7 +522,7 @@ export function StoryProloguePanel({sessionPlayback, sessionDialogue, serverNow,
             {traceMapChange ? t('journal.traceDirections', {place:traceDestination}) : <>{t('journal.storyShowArrival')} · {step.tracePlace}</>}
           </button>
           {step.status===STORY_PLAYBACK_STATUS.completed && <p>{t('journal.completed')}</p>}
-        </> : <DialogueContext.Provider value={recentLines}><FieldStoryReader readingKey={readingKey} step={step} hero={hero}
+        </> : <DialogueContext.Provider value={recentLines}><FieldStoryReader justSubmitted={lastSubmittedScene.current === step.sceneId} readingKey={readingKey} step={step} hero={hero}
           mapId={currentFieldMap.id} mapName={currentFieldMap.name ?? step.tracePlace ?? hero}
           disabled={sceneActionsDisabled} submit={submitSceneAction}
           playback={readingPlayback} bookmark={currentReadingBookmark}/></DialogueContext.Provider>}

@@ -365,3 +365,19 @@ test('동료가 교대로 움직이면 기록 순서대로 출발하고 중복 �
  motion.sync('battle',null,point,duration*2.5);
  assert.equal(motion.offset('raon',duration*2.5).x,0);
 });
+
+test('이동 기록은 마지막 칸까지 진행 중이며 로그 잘림·재수신으로 다시 시작하지 않는다', () => {
+  const motion = new BattleMotion();
+  const updates = [];
+  motion.onMovingRows = (id, rows) => updates.push([id, rows]);
+  const snapshot = (position, log) => ({...state(position, log), id:'test', logOffset:12});
+  motion.sync('map', snapshot(start, []), point, 0);
+  motion.sync('map', snapshot(end, [move]), point, 10);
+  motion.sync('map', snapshot(end, [move]), point, 11);
+  motion.updateMovingRows(10 + 2 * movementTileDuration - 1);
+  assert.deepEqual(updates, [['test', [12]]]);
+  motion.updateMovingRows(10 + 2 * movementTileDuration);
+  assert.deepEqual(updates.at(-1), ['test', []]);
+  motion.sync('other', snapshot(end, [move]), point, 1000);
+  assert.equal(updates.length, 2);
+});

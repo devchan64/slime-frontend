@@ -167,7 +167,8 @@ function guaranteedArrivalAp(actor: Unit, move: Battle['tactics']['moves'][numbe
 
 }
 
-export function BattlePanel({ brokenLongsword, me, battle, actor, selected, disabled, select, execute, onMode, monsterLoreLevel = 0 }: {
+export function BattlePanel({ movingRows, brokenLongsword, me, battle, actor, selected, disabled, select, execute, onMode, monsterLoreLevel = 0 }: {
+  movingRows?: readonly number[];
   brokenLongsword?: boolean;
   me: State["me"]; battle: Battle; monsterLoreLevel?: number; actor: string; selected: Position | null; disabled: boolean;
   onMode?: (mode: BattleOverlayMode | null, selectedAttackId: string | null) => void;
@@ -364,9 +365,10 @@ export function BattlePanel({ brokenLongsword, me, battle, actor, selected, disa
   const longswordActionNames = new Map([...LONGSWORD_SKILL_IDS, PHYSICAL_ACTIVITY_SKILL].flatMap(currentSkillId =>
     me.skillDefinitions?.[currentSkillId]?.actions?.map(currentAttackAction =>
       [currentAttackAction.actionId,currentAttackAction.name] as const) ?? []));
-  function logAction(event: Battle['log'][number]) {
+  function logAction(event: Battle['log'][number], index:number) {
     const path = event.path?.map(point => `(${point.column}, ${point.row})`).join(' → ');
-    const movement = path ? t('battle.logMove', {path}) : '';
+    const moving = me.achievementSeasonId === SAENYEOK_SEASON && movingRows?.includes((battle.logOffset ?? 0) + index);
+    const movement = path ? t(moving ? 'battle.logMoving' : 'battle.logMove', {path}) : '';
     if (event.action === BATTLE_ACTION_TYPE.move && movement && !event.escortEffect) return movement;
 
     let label = LABELS[event.action] ? t(LABELS[event.action]) : event.action;
@@ -632,7 +634,7 @@ export function BattlePanel({ brokenLongsword, me, battle, actor, selected, disa
     <section class="battle-records"><h4>{t('battle.logCount',{count:battle.log.length})}</h4>
       <div role="status" aria-atomic="true">{fallenAllyNames.length > 0 && <strong class="battle-exit-summary">{t('battle.allyExitSummary',{names:fallenAllyNames.join(', ')})}</strong>}</div>
       <ol class="battle-log">
-      {battle.log.map((event, index) => <li key={`${event.turnId}-${index}`}><span class="battle-log-turn">{t('battle.turnNumber',{turn:event.turnId})} · </span>{recordedUnitName(event.unitId)} · {logAction(event)}
+      {battle.log.map((event, index) => <li key={`${event.turnId}-${index}`}><span class="battle-log-turn">{t('battle.turnNumber',{turn:event.turnId})} · </span>{recordedUnitName(event.unitId)} · {logAction(event, index)}
         {event.apCost !== undefined && event.apAfter !== undefined ? ` · ${t('battle.apPreview',{cost:event.apCost,remaining:event.apAfter})}` : ''}{event.movementStopped ? ` · ${t('battle.terrainMovementStopped')}` : ''}{event.autoGuard ? ` · ${t('battle.autoGuard')}` : ""}{event.intendedTargetId && ' · ' + t('battle.interceptedFor',{name:recordedUnitName(event.intendedTargetId)})}
         {event.targetId && (event.escortEffect
           ? ' → ' + recordedUnitName(event.targetId) + ' · ' + t(escortMessages[event.escortEffect])

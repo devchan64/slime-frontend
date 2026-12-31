@@ -51,7 +51,7 @@ function createRendererHarness(){
   battlePlaybackBlocked:{current:false},currentBattleAttackId:{current:null},
   pendingFieldFocus:{current:null},battleReport:null,battleReportSceneSnapshot:{current:null},stateRef:{current:null},
   loadRendererModule:()=>currentModulePromise,client:{disconnect:recordCurrentEvent('disconnect')},reportFrontendError:recordCurrentEvent('reportFrontendError'),console:{error:recordCurrentEvent('error')}};
- for(const currentSetterName of ['setRenderFailed','setRenderError','setRenderedLocation','setConnected','setStatus','setSelected','setTrackedMonsterId','setPickedFieldPositions','setChosenFieldTarget','setBattleSelectionIntent','setPlayingStoryMusic','setStoryPictures','setStoryCaption','setFieldPlayback'])currentEffectContext[currentSetterName]=recordCurrentEvent(currentSetterName);
+ for(const currentSetterName of ['setMovingLog','setRenderFailed','setRenderError','setRenderedLocation','setConnected','setStatus','setSelected','setTrackedMonsterId','setPickedFieldPositions','setChosenFieldTarget','setBattleSelectionIntent','setPlayingStoryMusic','setStoryPictures','setStoryCaption','setFieldPlayback'])currentEffectContext[currentSetterName]=recordCurrentEvent(currentSetterName);
  const cleanupCurrentEffect=vm.runInNewContext(currentEffectJavaScript+'\nexecuteWorldEffect();',currentEffectContext);
  const currentRendererModule={createGame(currentParentElement,currentSelectCallback,currentReadyCallback,currentFailureCallback){
   currentRecordedEvents.push(['create']);
@@ -74,6 +74,13 @@ test('살아 있는 장면 콜백은 적용하고 종료 뒤 준비·선택·실
  const currentRendererHarness=createRendererHarness();
  currentRendererHarness.resolveRendererModule();await flushRendererCallbacks();
  const currentCallbacks=currentRendererHarness.currentRendererCallbacks;
+ const currentMovementCallback=currentRendererHarness.currentEffectContext.renderer.current.scene.onMovingRows;
+ currentMovementCallback('active-battle',[5]);
+ const currentMovementEvents=currentRendererHarness.currentRecordedEvents.filter(event=>event[0]==='setMovingLog');
+ assert.equal(currentMovementEvents.length,2);
+ assert.equal(currentMovementEvents[0][1],undefined);
+ assert.equal(currentMovementEvents[1][1].battleId,'active-battle');
+ assert.deepEqual(currentMovementEvents[1][1].rows,[5]);
  currentCallbacks.ready('field-one');currentCallbacks.select({column:1,row:2});currentCallbacks.failure('render-failure');
  assert.equal(currentRendererHarness.currentRecordedEvents.filter(event=>event[0]==='invalidateEncounterSelection').length,1);
  assert.equal(currentRendererHarness.currentRecordedEvents.filter(event=>event[0]==='stopWalkingDisplay').length,1);
@@ -82,6 +89,7 @@ test('살아 있는 장면 콜백은 적용하고 종료 뒤 준비·선택·실
  assert.ok(currentRendererHarness.currentRecordedEvents.some(currentEvent=>currentEvent[0]==='setRenderError'&&currentEvent[1]==='render-failure'));
  currentRendererHarness.cleanupCurrentEffect();
  const currentOriginalEvents=[...currentRendererHarness.currentRecordedEvents];
+ currentMovementCallback('active-battle',[]);
  currentCallbacks.ready('old-field');currentCallbacks.select({column:3,row:4});currentCallbacks.failure('late-failure');
  currentCallbacks.webglcontextlost({preventDefault(){throw new Error('종료된 화면의 이벤트');}});
  assert.deepEqual(currentRendererHarness.currentRecordedEvents,currentOriginalEvents);

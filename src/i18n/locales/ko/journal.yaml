@@ -538,3 +538,8 @@ deliveryArrival: 도착 후 도시 시설에서 전달 NPC와 입구를 확인�
 deliveryValid: 전달 도시의 시민권이 현재 유효합니다. 다시 발급받을 필요가 없습니다. 납품할 때도 유효해야 합니다.
 deliveryInactive: 납품에 필요한 전달 도시의 유효한 시민권이 없습니다. 해당 도시 모험가 길드에서 발급 금액을 확인하세요.
 deliveryPending: 전달 도시의 시민권은 아직 효력이 시작되지 않았습니다. 유효기간이 시작된 뒤 납품하세요.
+meetingLandmark: "기록실을 기준으로 길을 찾으세요. 약속 장소는 빈 식당입니다."
+lastWalkExit: "출구까지 {steps}칸 · 무료 전환 후 통상 {after}칸"
+lastWalkDirect: "목적지까지 {steps}칸"
+lastWalkLow: "도중에 FP가 부족할 수 있습니다."
+readEndingAgain: "마지막 대사 다시 읽기"

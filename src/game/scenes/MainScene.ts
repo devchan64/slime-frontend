@@ -355,6 +355,9 @@ export class MainScene extends Phaser.Scene {
   private battleFollow?: {id:string; x:number; y:number; started:number};
   private battleEffectGraphics?: Phaser.GameObjects.Graphics;
   private battleMotion = new BattleMotion();
+  set onMovingRows(listener:BattleMotion['onMovingRows']) {
+    this.battleMotion.onMovingRows = listener;
+  }
   battlePlaybackBlocked = false;
   private battleActionPresentation:BattleActionPresentation|null=null;
   private movingObjects: {key:string;object:Phaser.GameObjects.Image;x:number;y:number;depth:number}[] = [];
@@ -1578,6 +1581,7 @@ export class MainScene extends Phaser.Scene {
     if (this.state && !this.state.battle) updateExitLabels(this, this.state.me.id, partyBounds);
     updateFieldActorOcclusion(this, {limitStackedAlpha: Boolean(this.state?.battle)});
     const actionTime = performance.now();
+    this.battleMotion.updateMovingRows(actionTime);
     this.battleActionPresentation?.updateActionPresentation(actionTime, this.battlePlaybackBlocked,
       id => this.battleMotion.isSettling(id, actionTime));
     // 건너뛰기와 재생 실패도 같은 프레임에서 실제 체력과 이탈 효과로 복귀한다.

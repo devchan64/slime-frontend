@@ -377,3 +377,4 @@ saenyeokLowAp: "적은 사거리 안에 있지만 기본 공격에 필요한 {co
 saenyeokOutOfRange: "기본 공격 범위 안에 적이 없습니다."
 saenyeokArrival: "도착 시 · {reason} 스킬 대상은 도착 후 확인하세요."
 saenyeokCarry: "지형별 이동 비용 · 기본 공격 {cost} AP · 턴 종료 후 남은 AP에 회복량이 더해지며 최대 AP를 넘지 않습니다."
+logMoving: "이동 중 {path}"

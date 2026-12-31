@@ -538,3 +538,8 @@ deliveryArrival: On arrival, check city facilities for the recipient and entranc
 deliveryValid: Your destination city citizenship is valid. You do not need to buy it again. It must still be valid at delivery.
 deliveryInactive: You need valid citizenship in the destination city for delivery. You currently have none there. Check the fee at that city’s Adventurers’ Guild.
 deliveryPending: Your citizenship in the destination city has not started yet. Make the delivery once it takes effect.
+meetingLandmark: "Use the archive as a landmark. The meeting is in the empty dining hall."
+lastWalkExit: "Tiles to exit: {steps} · Free crossing · Typical tiles after crossing: {after}"
+lastWalkDirect: "Tiles to destination: {steps}"
+lastWalkLow: "FP may run short on the way."
+readEndingAgain: "Read the ending again"

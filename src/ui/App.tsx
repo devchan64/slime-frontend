@@ -187,6 +187,7 @@ export function App() {
   }, []);
 
   const recentHitNames = useRef<RecentHitNames | null>(null);
+  const [movingLog, setMovingLog] = useState<{battleId:string; rows:readonly number[]}>();
   const battleReportSceneSnapshot = useRef<State | null>(null);
   const [synchronizedOutcome, setSynchronizedOutcome] = useState<string>();
   const [battleReportOpened, setBattleReportOpened] = useState<{pauseReturn: boolean} | null>(null);
@@ -693,6 +694,10 @@ export function App() {
         setStatus(currentFailureMessage);
       },
       onSceneCreated(currentWorldScene, isRendererActive) {
+        setMovingLog(undefined);
+        currentWorldScene.onMovingRows = (battleId, rows) => {
+          if (isRendererActive()) setMovingLog({battleId, rows});
+        };
         currentWorldScene.storyVolume = storyVolume.current;
         currentWorldScene.onStoryCaption = (currentCaptionText, currentCaptionPictures) => {
           if (!isRendererActive()) return;
@@ -1735,7 +1740,7 @@ export function App() {
                 hit={battleReport.finalAction} definitions={state.me.skillDefinitions} units={finalHitUnits(battle, battleReport, state.me.achievementSeasonId)}/>
               <button onClick={() => { if (!readBattleActionSettings().busy) setBattleReportOpened({pauseReturn: true}); }}>{t('battle.openBattleReport')}</button>
             </section>}
-            {battle && !battleReport && <BattlePanel brokenLongsword={brokenLongsword} me={state.me} battle={panelBattle ?? battle} actor={state.me.id} monsterLoreLevel={state.me.skills.monster_lore ?? 0} selected={selected}
+            {battle && !battleReport && <BattlePanel movingRows={movingLog?.battleId === battle.id ? movingLog?.rows : undefined} brokenLongsword={brokenLongsword} me={state.me} battle={panelBattle ?? battle} actor={state.me.id} monsterLoreLevel={state.me.skills.monster_lore ?? 0} selected={selected}
               disabled={disabled || currentBattleActionSettings.busy || state.me.requiresStartSpawn} onMode={(mode, selectedAttackId) => {
                 currentBattleOverlayMode.current=mode;
                 currentBattleAttackId.current=selectedAttackId;

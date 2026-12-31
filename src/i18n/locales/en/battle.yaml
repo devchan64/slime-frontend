@@ -377,3 +377,4 @@ saenyeokLowAp: "An enemy is in range, but you lack the {cost} AP needed for a ba
 saenyeokOutOfRange: "No enemy is within basic attack range."
 saenyeokArrival: "On arrival · {reason} Check skill targets after moving."
 saenyeokCarry: "Terrain affects movement costs. Basic attack costs {cost} AP. Remaining AP carries over and recovery is capped at maximum AP."
+logMoving: "Moving {path}"
