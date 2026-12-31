@@ -11,7 +11,10 @@ import { UI_REVIEW_MANIFEST_KIND } from './review-manifest-kind.mjs';
 const DIRTY_SOURCE_FLAG = 'true';
 
 
-const reviewProjectRoot=process.cwd();
+const storyDirectorSource=resolveReviewPath('src/game/storyDirector.mjs');
+const storyDirectorOutput='assets/story-director.js';
+const storyActorSource=resolveReviewPath('src/game/story-actors.ts');
+const battlefieldEntrySource=resolveReviewPath('review/battlefield-native.ts');
 const reviewStartedTime=new Date().toISOString();
 const reviewTimeParts=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).format(new Date()).replace(' ','_').replaceAll(':','-');
 mkdirSync(resolveReviewPath('.tmp'),{recursive:true});
@@ -28,7 +31,8 @@ for(const currentReviewPage of reviewCatalogValue.pages){
 }
 mkdirSync(reviewOutputRoot,{recursive:true});
 console.log(`${reviewStartedTime}/ui-review/build ${reviewOutputRoot}`);
-const currentReviewBuild=await buildReviewBundle({configFile:false,plugins:[createBattlefieldPreviewPlugin(),createAssetListPlugin()],base:'./',publicDir:false,esbuild:{jsx:'automatic',jsxImportSource:'preact'},build:{outDir:reviewOutputRoot,emptyOutDir:false,rollupOptions:{preserveEntrySignatures:'strict',input:[resolveReviewPath('review/battlefield-native.ts'),resolveReviewPath('src/game/story-actors.ts')]}}});
+const currentReviewBuild=await buildReviewBundle({configFile:false,plugins:[createBattlefieldPreviewPlugin(),createAssetListPlugin()],base:'./',publicDir:false,esbuild:{jsx:'automatic',jsxImportSource:'preact'},build:{outDir:reviewOutputRoot,emptyOutDir:false,rollupOptions:{preserveEntrySignatures:'strict',input:[battlefieldEntrySource,storyActorSource,storyDirectorSource],
+ output:{entryFileNames:entry=>entry.facadeModuleId===storyDirectorSource ? storyDirectorOutput : 'assets/[name]-[hash].js'}}}});
 function collectReviewFiles(currentDirectoryPath){
  return readdirSync(currentDirectoryPath,{withFileTypes:true}).flatMap(currentDirectoryEntry=>{
  const currentAbsolutePath=resolveReviewPath(currentDirectoryPath,currentDirectoryEntry.name);
@@ -37,9 +41,11 @@ function collectReviewFiles(currentDirectoryPath){
 }
 const reviewSourceCommit=process.env.UI_REVIEW_SOURCE_COMMIT;
 if(!/^[a-f0-9]{40}$/.test(reviewSourceCommit??''))throw new Error('검수 빌드 Git 커밋을 확인할 수 없습니다.');
-const currentBattleEntry=currentReviewBuild.output.find(currentOutputChunk=>currentOutputChunk.type==='chunk'&&currentOutputChunk.facadeModuleId===resolveReviewPath('review/battlefield-native.ts'));
+const currentBattleEntry=currentReviewBuild.output.find(currentOutputChunk=>currentOutputChunk.type==='chunk'&&currentOutputChunk.facadeModuleId===battlefieldEntrySource);
 if(!currentBattleEntry)throw new Error('전투필드 직접 마운트 모듈이 없습니다.');
-writeFileSync(resolveReviewPath(reviewOutputRoot,'assets/story-director.js'),readFileSync(resolveReviewPath('src/game/storyDirector.mjs')));
+// 리허설 로더의 고정 주소를 유지하면서 클라이언트 계약도 함께 번들링한다.
+if(!currentReviewBuild.output.some(entry=>entry.fileName===storyDirectorOutput && entry.facadeModuleId===storyDirectorSource))
+ throw Error('스토리 연출 모듈을 찾을 수 없습니다.');
 const reviewManifestValue={schemaVersion:2,componentModules:{'battlefield-layout':currentBattleEntry.fileName},kind:UI_REVIEW_MANIFEST_KIND,sourceCommit:reviewSourceCommit,sourceDirty:process.env.UI_REVIEW_SOURCE_DIRTY===DIRTY_SOURCE_FLAG,createdAt:reviewStartedTime,pages:reviewCatalogValue.pages,files:collectReviewFiles(reviewOutputRoot)};
 const matchingReviewBundle=findMatchingReviewBundle(resolveReviewPath('.tmp'),reviewManifestValue);
 if(matchingReviewBundle){
