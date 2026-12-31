@@ -139,6 +139,7 @@ skillPreviewOnly: "실행 가능한 액션이 없습니다. 해금 레벨·전�
 
 idleTurnNotice: "5초 동안 입력이 없습니다. 행동을 마쳤다면 턴 종료를 눌러 주세요."
 
+lastBattleReceived: "최근 전투에서 {count}개 획득"
 recentLoot: "전리품 {count}개"
 recentLost: "분실 {count}개"
 noLoot: "획득한 전리품이 없습니다."

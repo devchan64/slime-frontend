@@ -4,7 +4,7 @@ import {BAG_ITEM_KIND} from '../client/production-bag-validation.mjs';
 import {FIELD_MODE} from '../client/travelContract';
 import {inventoryDescription} from '../client/inventoryDescription';
 import {GAME_API_PATH} from '../client/gameContract';
-import {groupBagSupplies} from '../client/bagStacks';
+import {groupBagSupplies, recentLootByStack} from '../client/bagStacks';
 import {RawMaterialProtection} from './RawMaterialProtection';
 import type {ProtectionChange} from '../client/rawBatches';
 import {BagItemIcon} from './BagItemIcon';
@@ -121,6 +121,7 @@ export function BagPanel({initialMaterialView, me, gameSessionClient, actionsAre
   const supplies = groupBagSupplies(currentBagSummary?.items ?? []);
   const consumables = supplies.filter(({item}) => item.kind === BAG_ITEM_KIND.consumable);
   const materials = supplies.filter(({item}) => item.kind !== BAG_ITEM_KIND.consumable);
+  const recentLoot = recentLootByStack(me.lastResult, materials);
   const equipment = currentInventoryPage?.items ?? [];
   const hasMoreEquipment = !!currentInventoryPage?.nextCursor || equipmentPageCursorHistory.length > 1;
   const counts = {
@@ -220,6 +221,9 @@ export function BagPanel({initialMaterialView, me, gameSessionClient, actionsAre
       <ul class="bag-items bag-supplies">
         {currentSupplyEntries.slice(displayedSuppliesPageIndex*BAG_SUPPLIES_PAGE_SIZE,(displayedSuppliesPageIndex+1)*BAG_SUPPLIES_PAGE_SIZE).map(({item:currentMaterialEntry,quantity,usableItemId}) => <li key={currentMaterialEntry.id}>
           <div><BagItemIcon itemId={currentMaterialEntry.definitionId ?? currentMaterialEntry.id} kind={currentMaterialEntry.kind}/><strong>{currentMaterialEntry.nameTranslations[currentLocaleCode]}{currentMaterialEntry.itemLevel !== undefined ? ` · Lv.${currentMaterialEntry.itemLevel}` : ''}</strong><span>×{quantity}</span></div>
+          {recentLoot.has(currentMaterialEntry.id) && <small>
+            {translateBagText('battle.lastBattleReceived', {count:recentLoot.get(currentMaterialEntry.id)!})}
+          </small>}
           {currentMaterialEntry.kind === BAG_ITEM_KIND.collection && <small>{translateBagText('app.bagCollection')}</small>}
           {currentMaterialEntry.kind === BAG_ITEM_KIND.refined && currentMaterialEntry.grade && <small>{translateBagText('app.bagRefinedMaterial')} · {translateBagText(BAG_REFINING_GRADE_KEYS[currentMaterialEntry.grade])}</small>}
           <p>{inventoryDescription(currentMaterialEntry, currentLocaleCode)}</p>

@@ -247,3 +247,25 @@ test('의뢰 기록에서 돌아오면 재료 검색과 페이지를 복원하�
     },{},undefined,saved);
   }
 });
+
+test('최근 승리의 재료만 표시하고 보유량이나 파티 전체 드롭과 혼동하지 않는다', async () => {
+  const {outputFiles}=await build({entryPoints:['src/client/bagStacks.ts'],bundle:true,write:false,format:'esm'});
+  const {recentLootByStack}=await import('data:text/javascript;base64,'+Buffer.from(outputFiles[0].text).toString('base64'));
+  const item = {id:'protein-jelly',kind:'collection',nameTranslations:{ko:'단백질젤리'},description:'젤리',quantity:28,weightG:100};
+  const stacks = [{item,quantity:28}];
+  const drop = {materialId:item.id,quantity:1};
+  const lastResult = {result:'WIN',materials:[drop,drop]};
+  assert.equal(recentLootByStack(lastResult,stacks).get(item.id),2);
+  for (const mineQuantity of [undefined,0,1]) {
+    const rewardDistribution={materials:[{...drop,quantity:5,mineQuantity}]};
+    assert.equal(recentLootByStack({...lastResult,rewardDistribution},stacks).get(item.id),mineQuantity || undefined);
+  }
+  assert.equal(recentLootByStack({...lastResult,result:'LOSE'},stacks).size,0);
+  assert.equal(recentLootByStack(null,stacks).size,0);
+  assert.equal(recentLootByStack(lastResult,[...stacks,...stacks]).size,0);
+  inspectBag({items:[],slots:{},bag:{items:[item],knownWeightG:2800,capacityG:30000}},render=>{
+    const nodes=render();
+    assert.ok(nodes.some(node=>node.props.children==='battle.lastBattleReceived'));
+    assert.ok(nodes.some(node=>node.type==='span' && [node.props.children].flat().join('')==='×28'));
+  },{lastResult});
+});
