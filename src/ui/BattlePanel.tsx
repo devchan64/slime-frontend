@@ -24,7 +24,7 @@ import { BattleActionPoints } from "./BattleActionPoints";
 import { healthDisplay } from "../game/terrain/healthDisplay";
 import { TerrainLegend } from "./TerrainLegend";
 import { useEffect, useRef, useState } from "preact/hooks";
-import { battleRecordName, attackTargetLabel, resolveConfirmedAction, findLivingBattleUnitAt, defaultBattleMode, singleAttackTarget, availableSkillAction, type BattleMode } from "./battleSelection";
+import { battleRecordName, rosterUnitLabel, attackTargetLabel, resolveConfirmedAction, findLivingBattleUnitAt, defaultBattleMode, singleAttackTarget, availableSkillAction, type BattleMode } from "./battleSelection";
 import type { Battle, Position, Unit } from "../client/types";
 import {BATTLE_UNIT_SIDE} from '../client/actorContract';
 import {isWaterTerrainKind} from '../game/terrain/terrainContract';
@@ -332,7 +332,8 @@ export function BattlePanel({ brokenLongsword, me, battle, actor, selected, disa
   const moveDestination = move ? t(movementStopsEarly ? 'battle.requestedCell' : 'battle.destinationCell',
     {column:move.position.column,row:move.position.row}) : '';
   const attackTargetName = (currentTargetUnit: Battle['units'][number], isSecondStrike = false) =>
-    attackTargetLabel(battle, currentTargetUnit, me.achievementSeasonId, isSecondStrike);
+    isSecondStrike ? attackTargetLabel(battle, currentTargetUnit, me.achievementSeasonId, true)
+      : rosterUnitLabel(battle, currentTargetUnit, visibleRosterUnits, me.achievementSeasonId);
   const target = findLivingBattleUnitAt(battle, selected);
   const attack = currentAttackTargets.find(a => a.targetId === target?.id);
   const [secondSwordTarget, setSecondSwordTarget] = useState<string | null>(null);
@@ -585,7 +586,7 @@ export function BattlePanel({ brokenLongsword, me, battle, actor, selected, disa
   </section>
   <section class="card battle-help-card" aria-label={t('battle.help')}>
 
-    {target && <BattleUnitDetails unit={target} monsterLoreLevel={monsterLoreLevel} />}
+    {target && <BattleUnitDetails unit={target} displayName={attackTargetName(target)} monsterLoreLevel={monsterLoreLevel} />}
     {apBattle && currentOwnedUnit && !currentAutomaticEnabled && <p class="battle-context-help">{t('battle.automaticManualHelp')}</p>}
     {!skillsOpen && mode === BATTLE_ACTION_TYPE.attack && <p class="battle-context-help">{t('battle.attackHelpDetail')}</p>}
     {!skillsOpen && mode !== null && <>
@@ -621,7 +622,7 @@ export function BattlePanel({ brokenLongsword, me, battle, actor, selected, disa
     <section class="battle-roster-details"><h4>{t('battle.unitCount',{count:visibleRosterUnits.length})}</h4>
     <div class="units" aria-label={t('battle.units')}>
       {visibleRosterUnits.map(u => <button class="secondary unit-row" disabled={isHealthDepleted(u)} onClick={() => { setPendingMode(null); select(u.position); }}>
-        <span>{u.side === BATTLE_UNIT_SIDE.ally ? t('battle.ally') : t('battle.enemy')} · {attackTargetLabel(battle, u, me.achievementSeasonId)}</span>
+        <span>{u.side === BATTLE_UNIT_SIDE.ally ? t('battle.ally') : t('battle.enemy')} · {attackTargetName(u)}</span>
         {u.protectingId && <span>{t('battle.protecting',{name:name(u.protectingId)})}</span>}
         {u.protectedById && <span>{t('battle.protectedBy',{name:name(u.protectedById)})}</span>}
         <span>{healthLabel(u)}{u.worldMutation && ` · ${battleMutation(u,t)}`}{u.stance && ` · ${t(STANCE_LABELS[u.stance])}`}{u.guard ? ` · ${t('battle.guard')}` : ""}</span>

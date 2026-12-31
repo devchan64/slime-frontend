@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 const {outputFiles} = await build({entryPoints:['src/ui/battleSelection.ts'], bundle:true, write:false, format:'esm', platform:'node'});
-const {battleRecordName, attackTargetLabel, resolveConfirmedAction, findLivingBattleUnitAt, defaultBattleMode, singleAttackTarget, availableSkillAction} = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
+const {battleRecordName, rosterUnitLabel, attackTargetLabel, resolveConfirmedAction, findLivingBattleUnitAt, defaultBattleMode, singleAttackTarget, availableSkillAction} = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
 test('지도 표시 경로는 서버의 최대 걸음까지만 그리며 요청 원본을 유지한다', async () => {
   const bundledMovementModule = await build({entryPoints:['src/client/battleMovement.ts'],bundle:true,write:false,format:'esm'});
   const {reachableBattlePath} = await import('data:text/javascript;base64,'+Buffer.from(bundledMovementModule.outputFiles[0].text).toString('base64'));
@@ -249,4 +249,20 @@ test('새녘 공격 안내는 번역된 표시명에 기록과 같은 순번을 
   first.name = '';
   assert.equal(battleRecordName(battle, first.id, 'saenyeok'), '');
   assert.equal(attackTargetLabel(battle, first, 'saenyeok'), '');
+});
+
+test('참전자 버튼은 같은 이름의 적을 행동 순번으로 구별하며 가려진 적은 세지 않는다', () => {
+  for (const name of ['슬라임', 'Slime']) {
+    const first = {id:'a', side:'enemy', name, hp:5, position:{column:6,row:6}};
+    const second = {...first,id:'b',position:{column:7,row:4}};
+    const ally = {...first,id:'hero',side:'ally'};
+    const battle = {order:['hero','b','a'],units:[first,ally,second]};
+    assert.equal(rosterUnitLabel(battle, first, battle.units, 'garam'), name + ' #3');
+    assert.equal(rosterUnitLabel(battle, second, battle.units, 'garam'), name + ' #2');
+    assert.equal(rosterUnitLabel(battle, first, [first,ally], 'garam'), name);
+    assert.equal(rosterUnitLabel(battle, ally, battle.units, 'garam'), name);
+    assert.equal(rosterUnitLabel(battle, first, battle.units, 'saenyeok'), name + ' #3 (6, 6)');
+    battle.order = ['hero','b','b'];
+    assert.equal(rosterUnitLabel(battle, first, battle.units, 'garam'), name + ' (6, 6)');
+  }
 });

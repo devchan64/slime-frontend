@@ -651,3 +651,20 @@ test('이동 AP 여유와 경로 기호의 접근성 이름을 구분하고 할�
     assert.ok(collectRenderedNodes(legends[0]).includes(expected));
   }
 });
+
+test('같은 이름의 두 슬라임을 선택하면 참가자 버튼과 상세 설명이 같은 행동 순번을 표시한다', () => {
+  const hero = {id:'me',name:'가람',side:'ally',hp:25,maxHp:25,ap:18,maxAp:18,position:{column:1,row:1}};
+  const first = {id:'first',name:'슬라임',side:'enemy',hp:5,maxHp:5,position:{column:2,row:1}};
+  const second = {...first,id:'second',position:{column:1,row:2}};
+  const battle = {id:'battle',rulesVersion:'1.4.0',status:'ACTIVE',round:1,turnId:1,version:1,index:0,
+    order:['me','second','first'],units:[hero,first,second],log:[],blocked:[],field:{columns:5,rows:5,cells:[]},
+    tactics:{canAct:true,moves:[],attacks:[]}};
+  for (const [unit,label] of [[first,'슬라임 #3'],[second,'슬라임 #2']]) {
+    const nodes = collectRenderedNodes(BattlePanel({me:{skills:{},battleSkillLoadout:[]},battle,actor:'me',
+      selected:unit.position,disabled:false,select:()=>{},execute:()=>{}}));
+    for (const kind of ['battle-unit-details','secondary unit-row']) {
+      const rows = nodes.filter(node => node?.props?.class === kind);
+      assert.equal(rows.filter(row => collectRenderedNodes(row).includes(label)).length,1);
+    }
+  }
+});

@@ -86,6 +86,22 @@ export function battleRecordName(currentBattleState: Battle, recordedUnitId: str
     otherBattleUnit.side === recordedBattleUnit.side && otherBattleUnit.id !== recordedUnitId &&
     otherBattleUnit.name === recordedBattleUnit.name);
   if (!duplicateEnemyName) return name;
+  return numberedEnemyName(currentBattleState, recordedUnitId, name);
+}
+
+// 참전자 버튼은 화면의 행동 순번과 연결한다. 공격 확인창과 과거 로그는 기존 작품별 형식을 유지한다.
+export function rosterUnitLabel(battle: Battle, unit: Battle['units'][number], visible: Battle['units'], season?: string) {
+  if (season === SAENYEOK_SEASON) return attackTargetLabel(battle, unit, season);
+  if (unit.side !== BATTLE_UNIT_SIDE.enemy || !unit.name) return unit.name;
+  const duplicate = visible.some(other => other.side === unit.side && other.id !== unit.id && other.name === unit.name);
+  if (!duplicate) return unit.name;
+  const label = numberedEnemyName(battle, unit.id, unit.name);
+  if (label !== unit.name || isHealthDepleted(unit)) return label;
+  return `${label} (${unit.position.column}, ${unit.position.row})`;
+}
+
+function numberedEnemyName(currentBattleState: Battle, recordedUnitId: string, name: string) {
+  const battleUnitRecords = currentBattleState.units;
   const battleTurnOrder = currentBattleState.order;
   const participatingUnitIds = new Set(battleUnitRecords.map(currentUnitRecord => currentUnitRecord.id));
   if (!battleTurnOrder || battleTurnOrder.length !== battleUnitRecords.length ||

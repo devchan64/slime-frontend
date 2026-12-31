@@ -8,13 +8,13 @@ import {BATTLE_UNIT_SIDE} from '../client/actorContract';
 const UNREPORTED_STAT = "—";
 
 /** 선택 정보는 맵을 가리지 않는 하단 설명 영역에서 제공한다. */
-export function BattleUnitDetails({unit, monsterLoreLevel}: {unit?: Unit; monsterLoreLevel: number}) {
+export function BattleUnitDetails({unit, displayName, monsterLoreLevel}: {unit?: Unit; displayName?: string; monsterLoreLevel: number}) {
   const { t } = useTranslation();
   if (!unit) return <div class="battle-unit-details" aria-label={t('battle.unitDetails')}>{t('battle.selectUnitHelp')}</div>;
   const health = healthDisplay(unit, monsterLoreLevel);
   const points = unit.side === BATTLE_UNIT_SIDE.ally ? actionPoints(unit) : null;
   return <section class="battle-unit-details" aria-label={t('battle.unitDetails')} aria-live="polite">
-    <strong>{unit.side === BATTLE_UNIT_SIDE.ally ? t('battle.ally') : t('battle.enemy')} · {unit.name}</strong>
+    <strong>{unit.side === BATTLE_UNIT_SIDE.ally ? t('battle.ally') : t('battle.enemy')} · {displayName ?? unit.name}</strong>
     <p>{t(health.labelKey, health.values)} · {isHealthDepleted(unit) ? t('battle.incapacitated') : unit.guard ? t('battle.guarding') : t('battle.noGuard')}</p>
     {unit.side === BATTLE_UNIT_SIDE.ally && <>
       <p>{points ? t(points.maximum === undefined ? 'battle.apValue' : 'battle.apMaximum', points.maximum === undefined ? {value:points.value} : {value:points.value,maximum:points.maximum}) : t('battle.apUnknown')}</p>
