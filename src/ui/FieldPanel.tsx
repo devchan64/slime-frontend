@@ -139,6 +139,19 @@ export function storyFpWait({base, max}: {base: number; max?: number},
   return t(max === base ? 'field.fixedRouteWait' : 'field.storyFpWait', {duration});
 }
 
+// 첫걸음이 막힌 동안에는 출발 시각을 먼저 보여 주고 전체 경로 대기는 펼쳐서 확인한다.
+function storyRouteWaitNotice(cost: {base:number; max?:number}, state: State, now: number, firstStepBase?: number) {
+  const wait = storyFpWait(cost, state.me, now, firstStepBase);
+  if (!wait) return null;
+  const total = firstStepBase !== undefined && firstStepBase < cost.base
+    ? storyFpWait(cost, state.me, now) : null;
+  if (!total) return <small>{wait}</small>;
+  return <details class="field-details">
+    <summary><small>{wait} · {t('field.routeWaitDetails')}</small></summary>
+    <small>{total}</small>
+  </details>;
+}
+
 export function routeFpWarning(
   {base, max}: Pick<ReturnType<typeof fieldMovementEstimate>, 'base' | 'max'>,
   available?: number,
@@ -405,7 +418,7 @@ export function FieldSelection({ onOpenCardStorage, guidedRoute, stopButton, enc
   const pathCost = path?.length && state.map.movementCosts ? fieldMovementEstimate(state.map, path) : null;
   const stepWait = path?.length && !healthMovementLocked ? worldStepWait(state, path[0], now) : null;
   const pathWait = pathCost && !state.me.openWorldOnly && !healthMovementLocked
-    ? storyFpWait(pathCost, state.me, now, path?.length && !canAffordFirstStep(path) ? fieldMovementEstimate(state.map, [path[0]]).base : undefined) : null;
+    ? storyRouteWaitNotice(pathCost, state, now, path?.length && !canAffordFirstStep(path) ? fieldMovementEstimate(state.map, [path[0]]).base : undefined) : null;
   const pathWarning = pathCost && !healthMovementLocked && (!state.me.openWorldOnly || canAffordFirstStep(path)) ? routeFpWarning(pathCost, state.me.fp, !canAffordFirstStep(path), {map: state.map, steps: path}) : null;
   const here = sameCell(state.me.position, selected);
   const monsters = state.monsters.filter(m => m.state !== MONSTER_COOLDOWN_STATE && sameCell(m.position, selected) && (!chosenFieldTarget || chosenFieldTarget === FIELD_TARGET_PREFIX.monster + m.id));
@@ -420,7 +433,7 @@ export function FieldSelection({ onOpenCardStorage, guidedRoute, stopButton, enc
     ? routeFpWarning(approachCost, state.me.fp, firstStepBlocked, {map:state.map, steps:approach}) : null;
   const approachWait = approachCost && firstStepBlocked && approach
     ? state.me.openWorldOnly ? worldStepWait(state, approach[0], now)
-      : storyFpWait(approachCost, state.me, now, fieldMovementEstimate(state.map, [approach[0]]).base)
+      : storyRouteWaitNotice(approachCost, state, now, fieldMovementEstimate(state.map, [approach[0]]).base)
     : null;
   const gate = state.map.connections.find(g => sameCell(g, selected));
   const exitGridDistance = gate && !state.map.safeTown && !blocked && !here
@@ -491,7 +504,7 @@ export function FieldSelection({ onOpenCardStorage, guidedRoute, stopButton, enc
             currentActionsDisabled={disabled} currentGameClient={gameSessionClient} submitScoutCommand={command} />}</div>;
       })}
       {approachWarning && <div class="is-warning" role="status"><small>{approachWarning}</small></div>}
-      {approachWait && <div><small>{approachWait}</small></div>}
+      {approachWait && <div>{typeof approachWait === 'string' ? <small>{approachWait}</small> : approachWait}</div>}
       {showScoutingCardPath && <div>
         <small>{t('field.skillCardPath')}</small>
         {skillCardStorageButton(t('journal.traceCards'),onOpenCardStorage)}
@@ -530,7 +543,7 @@ export function FieldSelection({ onOpenCardStorage, guidedRoute, stopButton, enc
             : !blocked && !here && !path ? <small class="is-warning">{t('field.noApproach')}</small> : null}
           {gate && pathCost && !state.me.openWorldOnly && <small>{t('field.storyExitScope')}</small>}
           {pathWarning && <small class="is-warning" role="status">{pathWarning}</small>}
-          {pathWait && <small>{pathWait}</small>}
+          {pathWait}
           {stepWait && <small>{stepWait}</small>}
           {pathCost && pathCost.max > 0 && path && showWorldEncounterCost(state, path) &&
             <small>{t('field.worldEncounterCost')}</small>}

@@ -104,7 +104,23 @@ test('이야기 이동의 첫 칸이 막히면 재출발 대기를, 걸을 수 �
   const view = () => JSON.stringify(FieldSelection({state,selected,disabled:false,now:100,walking:null}));
   Object.assign(state.me, {fp:0, fpNextChargeAt:145});
   assert.match(view(), /다음 한 칸에 필요한 1 FP까지 약 45초/);
-  assert.doesNotMatch(view(), /경로 전체의 최소 FP까지/);
+  function findWait(node) {
+    if (node?.type === 'details' && JSON.stringify(node).includes('전체 경로 대기 시간')) return node;
+    for (const child of [node?.props?.children].flat(Infinity)) {
+      if (!child?.props) continue;
+      const match = findWait(child);
+      if (match) return match;
+    }
+  }
+  const notice = findWait(FieldSelection({state,selected,disabled:false,now:100,walking:null}));
+  assert.ok(notice && !notice.props.open);
+  assert.match(JSON.stringify(notice.props.children[0]), /다음 한 칸/);
+  assert.doesNotMatch(JSON.stringify(notice.props.children[0]), /경로 전체의 최소 FP까지/);
+  assert.match(JSON.stringify(notice.props.children[1]), /경로 전체의 최소 FP까지 약 6분 45초/);
+  state.me.fpMax = 2;
+  assert.doesNotMatch(view(), /전체 경로 대기 시간/);
+  state.me.fpMax = 1000;
+  assert.doesNotMatch(JSON.stringify(FieldSelection({state,selected:{column:1,row:0},disabled:false,now:100,walking:null})), /전체 경로 대기 시간/);
   state.me.fp = 1;
   assert.match(view(), /남은 경로 전체의 최소 FP까지 약 3분 45초/);
   assert.doesNotMatch(view(), /다음 한 칸에 필요한/);
