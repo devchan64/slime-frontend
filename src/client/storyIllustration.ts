@@ -1,9 +1,10 @@
-type PicturePage<T> = {finalTextOnly?: boolean; textOnly?: boolean; propImage?: T};
+type PicturePage<T> = {finalTextOnly?: boolean; finalPropImage?: T; textOnly?: boolean; propImage?: T};
 
-// 개별 대사의 그림은 단계 기본값보다 우선한다. 대본 전용이면 배경과 초상화를 함께 숨긴다.
+// 계속 버튼과 합친 마지막 발화도 앞 발화와 같은 규칙을 쓴다. 초상화는 재생기가 별도로 결정한다.
 export function storyIllustration<T>(screen: PicturePage<T>, turn?: PicturePage<T> | null, fallback?: T) {
-  const textOnly = (!turn && screen.finalTextOnly === true) ||
-    turn?.textOnly === true || (turn?.propImage == null && screen.textOnly === true);
-  const image = textOnly ? undefined : turn?.propImage ?? screen.propImage ?? fallback;
+  const override = turn ? turn.propImage : screen.finalPropImage;
+  const hidden = turn ? turn.textOnly : screen.finalTextOnly;
+  const textOnly = hidden === true || (override == null && screen.textOnly === true);
+  const image = textOnly ? undefined : override ?? screen.propImage ?? fallback;
   return {textOnly, image};
 }

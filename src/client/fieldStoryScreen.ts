@@ -7,6 +7,7 @@ import {CONTINUE_STORY_ACTION} from './story-playback.mjs';
 export function fieldStoryScreen(step:CharacterStep):StoryPlaybackScreen {
   const turns = (step.traceLines ?? []).filter(line=>line.text.trim()).map(line=>({
     speaker:line.actor ?? '', line:line.text, ...(line.textOnly ? {textOnly:true} : {}),
+    ...(line.propImage ? {propImage:line.propImage} : {}),
   }));
   const options = step.options ?? [];
   const read = options.length === 1 && options[0].id === CONTINUE_STORY_ACTION && turns.length > 0;
@@ -14,7 +15,10 @@ export function fieldStoryScreen(step:CharacterStep):StoryPlaybackScreen {
   return {
     sceneId:step.sceneId,
     readingTurns:read ? turns.slice(0,-1) : turns,
-    ...(read ? {speaker:turns.at(-1)?.speaker, line:turns.at(-1)?.line, finalTextOnly:turns.at(-1)?.textOnly} : {}),
+    ...(read ? {
+      speaker:turns.at(-1)?.speaker, line:turns.at(-1)?.line,
+      finalTextOnly:turns.at(-1)?.textOnly, finalPropImage:turns.at(-1)?.propImage,
+    } : {}),
     textOnly:step.textOnly,
     propImage:step.illustration && {...step.illustration,kind:'scene'},
     question:step.inquirySkill && step.traceQuestion

@@ -17,7 +17,7 @@ export type CharacterStep = CharacterStoryStep & {
   traceJourney?: {completed:number;total:number;captures:number;defeats?:number;endingReached:boolean;choices:string[]};
   traceQuestion?: string;
   inquirySkill?: string;
-  traceLines?: Array<{actor?:string; text:string; textOnly?:boolean}>;
+  traceLines?: Array<{actor?:string; text:string; textOnly?:boolean; propImage?:StoryPlaybackScreen['propImage']}>;
   tracePlace?: string;
   traceTravel?: boolean;
   traceAction?: string;
