@@ -482,7 +482,15 @@ export function FieldPanel({ state, selected, disabled, now, select, command, se
       : t('field.exitFpRisk');
     return <>{label}<span class="waypoint-fp-warning">{warning}</span></>;
   }
-  const currentWaypointBuildings = state.map.buildings?.filter(currentCityBuilding => currentCityBuilding.facilityKind !== RESIDENTIAL_FACILITY_KIND) ?? [];
+  // 안내에 쓰는 경로를 정렬에도 사용한다. 같은 거리의 시설은 지도 순서를 유지한다.
+  const currentWaypointBuildings = (state.map.buildings ?? [])
+    .filter(building => building.facilityKind !== RESIDENTIAL_FACILITY_KIND)
+    .map(building => {
+      const here = sameCell(state.me.position, building.entrance);
+      const route = state.map.safeTown && !here ? fieldRoute(state.me.position, building.entrance, state.map) : null;
+      return {building, here, route, distance: here ? 0 : route?.length ?? Infinity};
+    });
+  if (state.map.safeTown) currentWaypointBuildings.sort((a,b) => a.distance === b.distance ? 0 : a.distance - b.distance);
   const reservation = state.reservation;
   return <section class="card field-panel">
     {state.me.openWorldOnly && !reservation && state.me.worldGuild && researchNotebook({guild:state.me.worldGuild,locale,t})}
@@ -495,12 +503,12 @@ export function FieldPanel({ state, selected, disabled, now, select, command, se
       <h3>{t('field.nearby')} <span>{monsters.length}</span></h3>
       <p class="field-subtitle">{t('field.nearbyHelp')}</p>
     </div> : <p>{t('city.safeTown')}</p>}
-    {currentWaypointBuildings.length ? <><h3>{t('city.facilities')}</h3>{currentWaypointBuildings.map(currentCityBuilding=><button
+    {currentWaypointBuildings.length ? <><h3>{t('city.facilities')}</h3>{currentWaypointBuildings.map(({building: currentCityBuilding, here, route})=><button
       key={currentCityBuilding.id} class="field-monster secondary field-waypoint"
-      aria-current={sameCell(state.me.position, currentCityBuilding.entrance) ? 'location' : undefined} onClick={()=>select(currentCityBuilding.entrance)}>
+      aria-current={here ? 'location' : undefined} onClick={()=>select(currentCityBuilding.entrance)}>
       <span><FacilitySummary building={currentCityBuilding}/>
         {!hasFacilityServices(currentCityBuilding) && <small>{t('city.noServices')}</small>}</span>
-      {state.map.safeTown && <span class="waypoint-route">{waypointRouteLabel(currentCityBuilding.entrance)}</span>}
+      {state.map.safeTown && <span class="waypoint-route">{waypointRouteLabel(currentCityBuilding.entrance, route)}</span>}
     </button>)}</>:null}
     {state.me.mode === FIELD_MODE && !reservation && state.storyBattles?.map(({battleId,monsterId,name}) =>
       <button key={battleId} class="field-monster secondary" disabled={disabled}

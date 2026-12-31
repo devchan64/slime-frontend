@@ -748,6 +748,24 @@ test('주변 출구는 현재 칸부터 가까운 순으로 보여 주고 동거
   assert.equal(state.map.connections[0].id,'gate0');
 });
 
+test('도시 시설은 현 위치와 실제 도보 거리 순으로 표시하고 도달할 수 없는 입구는 마지막에 둔다',()=>{
+  const state = createSelectionFixture();
+  state.map.safeTown = true;
+  state.map.connections = [];
+  state.map.blocked = [{column:1,row:0}];
+  state.map.buildings = [[1,0],[2,0],[0,3],[1,2],[0,0]].map(([column,row],index)=>({
+    id:'site'+index, facilityKind:'guild', facilityId:'guild', entrance:{column,row},
+  }));
+  let picked;
+  const buttons = () => collectActionButtons(FieldPanel({state,select:cell=>{picked=cell;}}));
+  const sorted = buttons();
+  assert.deepEqual(sorted.map(button=>button.key),['site4','site2','site3','site1','site0']);
+  sorted[1].props.onClick();
+  assert.deepEqual(picked,{column:0,row:3});
+  state.map.safeTown = false;
+  assert.deepEqual(buttons().map(button=>button.key),['site0','site1','site2','site3','site4']);
+});
+
 test('마을 건물은 우회한 출입구 경로와 무료 이동을 표시하고 도착하면 경로를 숨긴다',()=>{
   const state = createSelectionFixture();
   const entrance = {column:2,row:0};
