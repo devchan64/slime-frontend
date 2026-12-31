@@ -11,11 +11,12 @@ result: 결과
 battle: 전투
 next: 다음 페이지
 substituteTitle: FP 대체 사냥
-substituteHelp: 첫 사냥을 완료한 몬스터의 수집품을 FP로 얻습니다. 재료가 나오지 않아도 FP는 소비됩니다.
+substituteHelp: "몬스터 첫 처치 후 목록에서 해당 종의 대체 사냥 가능 여부를 확인하세요. 한 번에 최소 1 FP가 필요합니다. 구버전 0 FP 견적은 선택할 수 없습니다. 재료가 나오지 않아도 표시된 FP를 쓰므로 귀환할 FP를 남겨 두세요."
 refreshTargets: 대상 새로고침
 processing: 처리 중입니다.
 invalidState: 전투·예약·정산을 종료하고 필드 또는 자리비움 상태에서 이용하세요.
 firstRequired: 해당 종의 첫 사냥 업적을 먼저 달성하세요.
+costPending: 구버전의 0 FP 견적으로는 대체 사냥을 할 수 없습니다.
 fpRequired: FP가 부족합니다. 회복 후 새로고침하세요.
 fpBalance: '보유 FP: {amount}'
 fpCost: '소비 FP: {amount}'

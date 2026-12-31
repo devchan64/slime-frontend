@@ -1,11 +1,11 @@
 import {useEffect,useRef,useState} from 'preact/hooks';
 import type {Client} from '../client/api';
-import {SUBSTITUTE_HUNT_CATALOG_PATH,parseSubstituteHuntCatalog,type SubstituteHuntCatalog,type SubstituteHuntReceipt} from '../client/substituteHunt';
+import {HUNT_COST_PENDING,SUBSTITUTE_HUNT_CATALOG_PATH,parseSubstituteHuntCatalog,type SubstituteHuntCatalog,type SubstituteHuntReceipt} from '../client/substituteHunt';
 import {currentHuntSessionIdentity,getSubstituteHuntCommand} from '../client/substituteHuntCommand';
 import {noticeText,type Notice} from '../client/notice';
 import {useTranslation} from '../i18n';
 const SUBSTITUTE_HUNT_PAGE_SIZE=10;
-const HUNT_UNAVAILABLE_LABELS:Record<string,string>={INVALID_STATE:'hunts.invalidState',FIRST_HUNT_REQUIRED:'hunts.firstRequired',INSUFFICIENT_FP:'hunts.fpRequired'};
+const HUNT_UNAVAILABLE_LABELS:Record<string,string>={[HUNT_COST_PENDING]:'hunts.costPending',INVALID_STATE:'hunts.invalidState',FIRST_HUNT_REQUIRED:'hunts.firstRequired',INSUFFICIENT_FP:'hunts.fpRequired'};
 export function SubstituteHuntPanel({gameSessionClient,actionsAreDisabled,isHuntPanelActive=true}:{gameSessionClient:Client;actionsAreDisabled:boolean;isHuntPanelActive?:boolean}){
  const {t:translateHuntText,locale:currentHuntLocale}=useTranslation();
  const [currentHuntCatalog,setCurrentHuntCatalog]=useState<SubstituteHuntCatalog|null>(null);
@@ -19,7 +19,7 @@ export function SubstituteHuntPanel({gameSessionClient,actionsAreDisabled,isHunt
  const currentSessionReference=useRef(currentHuntSessionIdentity(gameSessionClient));
  const currentHuntController=getSubstituteHuntCommand(gameSessionClient);
  function matchesHuntSession(){return currentMountedReference.current&&currentSessionReference.current===currentHuntSessionIdentity(gameSessionClient);}
- async function loadHuntCatalog(preserveTargetPage=false){
+ async function loadHuntCatalog(){
   if (currentBusyReference.current || !matchesHuntSession()) return;
   currentBusyReference.current=true;setCurrentRequestPending(true);setCurrentCatalogNotice('');
   try {
@@ -30,13 +30,16 @@ export function SubstituteHuntPanel({gameSessionClient,actionsAreDisabled,isHunt
       throw new Error('사냥 목록이 현재 상태보다 오래되었습니다. 다시 조회하세요.');
     }
     setCurrentHuntCatalog(receivedHuntCatalog);
-    if (!preserveTargetPage) setCurrentTargetPage(0);
+    const lastPageIndex = Math.max(0, Math.ceil(receivedHuntCatalog.encounters.length / SUBSTITUTE_HUNT_PAGE_SIZE) - 1);
+    if (currentTargetPage > lastPageIndex) setCurrentTargetPage(lastPageIndex);
   }
   catch(currentRequestError){if(matchesHuntSession())setCurrentCatalogNotice(currentRequestError as Error);}
   finally{currentBusyReference.current=false;if(matchesHuntSession())setCurrentRequestPending(false);}
  }
  async function executeHuntSelection(currentEncounterIdentifier:string){
   if(actionsAreDisabled||currentBusyReference.current||!matchesHuntSession()||(!currentHuntCatalog&&!currentHuntController.pendingHuntRequest))return;
+  if (!currentHuntController.pendingHuntRequest &&
+      !currentHuntCatalog?.encounters.some(entry => entry.encounterId === currentEncounterIdentifier && entry.available)) return;
   currentBusyReference.current=true;setCurrentRequestPending(true);setCurrentHuntNotice('');setCurrentCatalogNotice('');setCurrentHuntReceipt(null);
   try{
    const currentCommandReceipt=await currentHuntController.executeHuntCommand(currentEncounterIdentifier,currentHuntCatalog?.playerVersion??currentHuntController.pendingHuntRequest!.expectedVersion);
@@ -45,7 +48,7 @@ export function SubstituteHuntPanel({gameSessionClient,actionsAreDisabled,isHunt
   finally{currentBusyReference.current=false;if(matchesHuntSession()){setCurrentRequestPending(false);if(!currentHuntController.pendingHuntRequest)void loadHuntCatalog();}}
  }
  useEffect(()=>()=>{currentMountedReference.current=false;},[]);
- useEffect(()=>{if(isHuntPanelActive)void loadHuntCatalog(true);},[isHuntPanelActive]);
+ useEffect(()=>{if(isHuntPanelActive)void loadHuntCatalog();},[isHuntPanelActive]);
  const currentTargetPageCount=Math.max(1,Math.ceil((currentHuntCatalog?.encounters.length??0)/SUBSTITUTE_HUNT_PAGE_SIZE));
  const displayedTargetPageIndex=Math.min(currentTargetPage,currentTargetPageCount-1);
  return <section aria-label={translateHuntText('hunts.substituteTitle')}>

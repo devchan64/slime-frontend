@@ -2,19 +2,19 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {TextClient} from '../scripts/text-client-core.mjs';
 const currentQuoteRecord={policyVersion:1,encounterId:'passive',encounterCatalogVersion:1,speciesId:'slime',monsterReferenceVersion:2,csp:8,enemyCount:2,fpCost:16};
-function createHuntClientFixture(currentFailureCount=0,currentLoseReceipt=false){
+function createHuntClientFixture(currentFailureCount=0,currentLoseReceipt=false, currentHuntQuote=currentQuoteRecord){
  const currentRecordedCalls=[];
  let currentRemainingFailures=currentFailureCount;
  const currentTextClient=new TextClient('http://localhost',{fetcher:async(currentRequestUrl,currentRequestOptions)=>{
   const currentRequestBody=currentRequestOptions.body?JSON.parse(currentRequestOptions.body):null;
   currentRecordedCalls.push({url:currentRequestUrl,body:currentRequestBody});
-  if(currentRequestUrl.endsWith('/catalog'))return Response.json({playerVersion:3,fp:50,encounters:[{...currentQuoteRecord,skillVariantId:null,nameTranslations:{ko:'슬라임',en:'Slime'},eligible:true,available:true,unavailableReason:null}]});
+  if(currentRequestUrl.endsWith('/catalog?policyVersion=2'))return Response.json({playerVersion:3,fp:50,encounters:[{...currentHuntQuote,skillVariantId:null,nameTranslations:{ko:'슬라임',en:'Slime'},eligible:true,available:true,unavailableReason:null}]});
   if(currentRequestUrl.endsWith('/substitute-hunts')){
    if(currentLoseReceipt){currentLoseReceipt=false;throw new TypeError('응답 유실');}
-   return Response.json({ok:true,kind:'substitute_hunt',requestId:currentRequestBody.requestId,substituteHunt:{...currentQuoteRecord,dropCatalogVersion:1,dissectionPolicyVersion:1,materials:[],fpConsumed:16,fpRemaining:34,playerVersion:4}});
+   return Response.json({ok:true,kind:'substitute_hunt',requestId:currentRequestBody.requestId,substituteHunt:{...currentHuntQuote,dropCatalogVersion:1,dissectionPolicyVersion:1,materials:[],fpConsumed:currentHuntQuote.fpCost,fpRemaining:50-currentHuntQuote.fpCost,playerVersion:4}});
   }
   if(currentRemainingFailures-->0)throw new TypeError('상태 조회 실패');
-  return Response.json({protocolVersion:2,generation:1,epoch:2,cursor:0,me:{id:'actor',mode:'AWAY',version:4,fp:34}});
+  return Response.json({protocolVersion:2,generation:1,epoch:2,cursor:0,me:{id:'actor',mode:'AWAY',version:4,fp:50-currentHuntQuote.fpCost}});
  }});
  currentTextClient.tokens={user_id:'actor',access_token:'test'};
  currentTextClient.accept({protocolVersion:2,generation:1,epoch:1,cursor:0,me:{id:'actor',mode:'AWAY',version:3,fp:50}});
@@ -59,4 +59,31 @@ test('다른 세션에서 도착한 대체 사냥 목록을 출력하지 않는�
     return receivedHuntCatalog;
   };
   await assert.rejects(currentTextClient.execute('substitute list'), /세션/);
+});
+
+test('0 FP 대상은 목록에서 사유를 표시하고 직접 명령도 전송 전에 막는다',async()=>{
+ const {currentTextClient:client,currentRecordedCalls:calls}=createHuntClientFixture();
+ const request=client.request.bind(client);
+ client.request=async(path,...args)=>{
+  const result=await request(path,...args);
+  if(path.endsWith('/catalog?policyVersion=2'))result.encounters.unshift({...result.encounters[0],encounterId:'trial',csp:0,fpCost:0});
+  return result;
+ };
+ await assert.rejects(client.execute('substitute run trial'),/구버전 0 FP/);
+ assert.equal(calls.filter(call=>call.body).length,0);
+ const list=await client.execute('substitute list');
+ assert.match(list,/\[trial\].*구버전 0 FP/);
+ assert.match(list,/\[passive\].*실행 가능/);
+ assert.match(await client.execute('substitute run passive'),/소비 FP 16/);
+ assert.equal(calls.filter(call=>call.body).length,1);
+});
+
+test('두 마리의 CSP가 0이어도 정책 2에서는 응답 유실 후 조우당 1 FP만 확인한다',async()=>{
+ const {currentTextClient,currentRecordedCalls}=createHuntClientFixture(0,true,{...currentQuoteRecord,policyVersion:2,csp:0,fpCost:1});
+ assert.match(await currentTextClient.execute('substitute list'),/슬라임 .*1 FP.*실행 가능/);
+ assert.match(await currentTextClient.execute('substitute run passive'),/소비 FP 1 /);
+ const submittedHuntCommands=currentRecordedCalls.filter(call=>call.body);
+ assert.equal(submittedHuntCommands.length,2);
+ assert.deepEqual(submittedHuntCommands[0].body,submittedHuntCommands[1].body);
+ assert.equal(currentTextClient.state.me.fp,49);
 });

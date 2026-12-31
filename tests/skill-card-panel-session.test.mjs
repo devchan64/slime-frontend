@@ -1,3 +1,5 @@
+import {readFileSync} from "node:fs";
+import {parse} from "yaml";
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
@@ -227,4 +229,15 @@ test('서점 시민권 거절 시 이전 구매 목록을 지우고 현재 길�
  button.props.onClick();
  assert.equal(selected.length,1);
  assert.deepEqual(requests,[]);
+});
+
+for (const locale of ['ko','en']) test(`대체 사냥 비용과 귀환 안내 · ${locale}`, () => {
+  const messages = parse(readFileSync(`src/i18n/locales/${locale}/cards.yaml`, 'utf8'));
+  const hunts = parse(readFileSync(`src/i18n/locales/${locale}/hunts.yaml`, 'utf8'));
+  const conditions = locale === 'ko'
+    ? ['첫 처치', '최소 1 FP', '구버전 0 FP', '나오지 않아도', '귀환']
+    : ['first kill', 'at least 1 FP', 'Older 0 FP', 'nothing drops', 'trip back'];
+  for (const guide of [messages.incomeGuide, hunts.substituteHelp]) {
+    for (const condition of conditions) assert.ok(guide.includes(condition));
+  }
 });

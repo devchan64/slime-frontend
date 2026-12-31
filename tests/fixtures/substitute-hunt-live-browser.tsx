@@ -1,3 +1,4 @@
+import {SUBSTITUTE_HUNT_CATALOG_PATH} from '../../src/client/substituteHunt';
 import {render} from 'preact';
 import {AchievementsPage} from '../../src/ui/AchievementsPage';
 import {Client} from '../../src/client/api';
@@ -8,7 +9,7 @@ const originalBrowserFetch=window.fetch.bind(window);
 let currentDropFirstResponse=true;
 let rejectNextCatalogRequest=false;
 window.fetch=async(currentRequestInput,currentRequestOptions)=>{
- if(rejectNextCatalogRequest&&String(currentRequestInput)==='/v1/game/substitute-hunts/catalog'){rejectNextCatalogRequest=false;throw new TypeError('검사: 목록 조회 실패');}
+ if(rejectNextCatalogRequest&&String(currentRequestInput)===SUBSTITUTE_HUNT_CATALOG_PATH){rejectNextCatalogRequest=false;throw new TypeError('검사: 목록 조회 실패');}
  const currentHttpResponse=await originalBrowserFetch(currentRequestInput,currentRequestOptions);
  if(String(currentRequestInput)==='/v1/game/substitute-hunts'&&currentRequestOptions?.method==='POST'){
   currentRequestBodies.push(String(currentRequestOptions.body));
@@ -24,7 +25,7 @@ async function waitHuntBrowserCondition(currentCondition:()=>boolean){const curr
  currentGameClient.accept(await currentGameClient.request('/v1/game/state'));
  document.querySelector<HTMLButtonElement>('[aria-expanded="false"]')!.click();
  const currentBeforeState=currentGameClient.state!;
- const currentCatalogData=await currentGameClient.request('/v1/game/substitute-hunts/catalog');
+ const currentCatalogData=await currentGameClient.request(SUBSTITUTE_HUNT_CATALOG_PATH);
  const currentPassiveQuote=currentCatalogData.encounters.find((currentEntry:any)=>currentEntry.encounterId==='passive');
  await waitHuntBrowserCondition(()=>!!document.querySelector('[data-hunt-encounter]'));
  while(!document.querySelector('[data-hunt-encounter="passive"]')){

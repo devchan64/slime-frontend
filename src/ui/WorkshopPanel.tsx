@@ -1,3 +1,4 @@
+import {readWorkshopWaterOffer,WATER_PURCHASE_SUFFIX,type WorkshopWaterOffer} from '../client/workshop-water.mjs';
 import {workshopSeasonTiming, workshopSeasonMessage} from './workshopSeasonTiming';
 import type {State,Position} from '../client/types';
 import {localGuildEntrance} from './cityFacilityServices';
@@ -38,6 +39,7 @@ export function WorkshopPanel({gameSessionClient,currentFacilityIdentifier,actio
   const [currentRequestedQuantity,setCurrentRequestedQuantity]=useState(1);
   const [currentBatchQuantities,setCurrentBatchQuantities]=useState<Record<string,number>>({});
   const [currentMaterialQuantities,setCurrentMaterialQuantities]=useState<Record<string,number>>({});
+  const [currentWaterOffer,setCurrentWaterOffer]=useState<WorkshopWaterOffer|null>(null);
   const [currentQuoteResponse,setCurrentQuoteResponse]=useState<WorkshopQuoteResponse|null>(null);
   const [currentContractPage,setCurrentContractPage]=useState<WorkshopContractPage|null>(null);
   const [currentWorkshopNotice,setCurrentWorkshopNotice]=useState<Notice>('');
@@ -63,14 +65,36 @@ export function WorkshopPanel({gameSessionClient,currentFacilityIdentifier,actio
       const receivedContractPage=parseWorkshopContracts(await gameSessionClient.request(`${workshopContractPath(currentFacilityIdentifier)}?kind=${currentRequestedKind}${currentPageCursor?'&after='+encodeURIComponent(currentPageCursor):''}`),currentRequestedKind);
       if(!workshopSessionMatches())return;
       let receivedSelectionOptions:WorkshopSelectionOption[]=[];
-      if(currentRequestedKind!==REPAIR_CONTRACT_KIND)receivedSelectionOptions=parseWorkshopCatalog(await gameSessionClient.request(`${workshopRequestBase}/catalog?kind=${currentRequestedKind}`))
+      const workshopCatalogResponse=currentRequestedKind===REPAIR_CONTRACT_KIND ? null :
+        await gameSessionClient.request(`${workshopRequestBase}/catalog?kind=${currentRequestedKind}`);
+      if(currentRequestedKind!==REPAIR_CONTRACT_KIND)receivedSelectionOptions=parseWorkshopCatalog(workshopCatalogResponse)
         .map(currentCatalogItem=>({id:currentCatalogItem.id,materialSelection:currentCatalogItem.materialSelection,materialSlots:currentCatalogItem.materialSlots,batchSlots:currentCatalogItem.batchSlots,nameTranslations:{ko:currentCatalogItem.name,en:currentCatalogItem.englishName}}));
       else receivedSelectionOptions = await loadRepairCandidates(gameSessionClient, workshopSessionMatches, receivedContractPage.playerVersion);
-      if(workshopSessionMatches()){setCurrentContractKind(currentRequestedKind);setCurrentContractPage(receivedContractPage);contractObservedAtReference.current=performance.now();setCurrentContractCursor(currentPageCursor);attemptedRefreshKeyReference.current='';setCurrentSelectionOptions(receivedSelectionOptions);
+      if(workshopSessionMatches()){
+        setCurrentWaterOffer(currentRequestedKind===WORKSHOP_CONTRACT_KIND.consumable ? readWorkshopWaterOffer(workshopCatalogResponse) : null);
+        setCurrentContractKind(currentRequestedKind);setCurrentContractPage(receivedContractPage);contractObservedAtReference.current=performance.now();setCurrentContractCursor(currentPageCursor);attemptedRefreshKeyReference.current='';setCurrentSelectionOptions(receivedSelectionOptions);
         if (currentRequestedKind !== currentContractKind) setCurrentRequestedQuantity(1);
         setCurrentTargetIdentifier('');setCurrentQuoteResponse(null);quotedRequestReference.current=null;}
     });
   }
+  async function purchaseWorkshopWater() {
+    if(!currentWaterOffer || workshopCreationUncertain) return;
+    const {unitPriceP,policyVersion,playerVersion,ownedCoins}=currentWaterOffer;
+    if(ownedCoins<unitPriceP || gameSessionClient.state?.me.version!==playerVersion) return;
+    let purchaseWasAccepted=false;
+    await runWorkshopRequest(async()=>{
+      clearWorkshopQuote();
+      const response=await gameSessionClient.request(workshopRequestBase+WATER_PURCHASE_SUFFIX,{
+        quantity:1,unitPriceP,policyVersion,expectedVersion:playerVersion,requestId:crypto.randomUUID(),
+      });
+      if(!workshopSessionMatches()) return;
+      gameSessionClient.accept(response.state);
+      setCurrentWaterOffer(null);
+      purchaseWasAccepted=true;
+    });
+    if(purchaseWasAccepted) await loadWorkshopContents(currentContractKind);
+  }
+
   async function requestWorkshopQuote(){await runWorkshopRequest(async()=>{
     setCurrentQuoteResponse(null);quotedRequestReference.current=null;
     const currentSelectedMaterials=(currentMaterialSlots.length?currentMaterialSlots.flatMap(currentMaterialSlot=>currentMaterialSlot.choices):undefined)?.map(currentMaterialChoice=>({materialId:currentMaterialChoice.materialId,quantity:currentMaterialQuantities[currentMaterialChoice.materialId]??0})).filter(currentMaterialEntry=>currentMaterialEntry.quantity>0);
@@ -185,6 +209,13 @@ export function WorkshopPanel({gameSessionClient,currentFacilityIdentifier,actio
         <button class="secondary compact" aria-pressed={currentWorkshopView===WORKSHOP_PANEL_VIEW.contracts} onClick={()=>setCurrentWorkshopView('contracts')}>{translateWorkshopText('city.workshopContracts')}</button>
       </nav>
       <p>{translateWorkshopText('workshop.citizenship')}</p>
+      {currentWaterOffer && currentWorkshopView===WORKSHOP_PANEL_VIEW.request &&
+        currentWaterOffer.playerVersion===gameSessionClient.state?.me.version && <div>
+          <p>{translateWorkshopText('workshop.waterOffer',{quantity:currentWaterOffer.availableQuantity,balance:currentWaterOffer.ownedCoins})}</p>
+          <button class="secondary compact" disabled={currentControlsDisabled||currentWaterOffer.ownedCoins<currentWaterOffer.unitPriceP}
+            onClick={()=>void purchaseWorkshopWater()}>{translateWorkshopText('workshop.buyWater',{price:currentWaterOffer.unitPriceP})}</button>
+          {currentWaterOffer.ownedCoins<currentWaterOffer.unitPriceP&&<p>{translateWorkshopText('workshop.waterShort',{amount:currentWaterOffer.unitPriceP-currentWaterOffer.ownedCoins})}</p>}
+        </div>}
       {guildEntrance && onShowGuild && <button class="secondary compact" disabled={currentControlsDisabled}
         onClick={() => onShowGuild(guildEntrance)}>
         {translateWorkshopText('city.showFacilityEntrance', {name: translateWorkshopText('city.guild')})}

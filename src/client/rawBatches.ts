@@ -3,6 +3,7 @@ import {BAG_ITEM_KIND} from './production-bag-validation.mjs';
 const BATTLE_SOURCE = 'battle';
 
 export const RAW_SOURCE_LABEL = {
+  workshopPurchase: 'app.rawWorkshopPurchase',
   legacy: 'app.rawLegacy',
   [BATTLE_SOURCE]: 'app.rawBattle',
   parcel: 'app.rawParcel',
