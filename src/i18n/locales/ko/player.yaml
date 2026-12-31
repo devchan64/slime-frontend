@@ -108,9 +108,9 @@ worldWorkshopPending: "미수령 공방 계약이 있어 캐릭터를 삭제하�
 worldSettlementPending: "전투·장비·시즌 정산이 진행 중이라 캐릭터를 삭제하지 않았습니다. 정산이 끝나면 다시 시도하세요."
 worldDeleteError: "목록에서 삭제 결과를 확인하세요. 전투·파티·대여 중에는 삭제할 수 없습니다."
 worldBound: "오픈월드 전용 캐릭터"
-worldConfirm: "{name} 캐릭터를 새로 만들까요? 계정당 한 명만 만들 수 있으며 삭제해야 교체할 수 있습니다. 시작 CP·SP는 생성 시점의 스토리 진행도에 따라 정해집니다. 이후 스토리를 완결해도 이 캐릭터에 시작 포인트를 추가로 지급하지 않습니다."
+worldConfirm: "{name} 캐릭터를 만들까요? 생성 후에는 스토리를 더 진행해도 시작 포인트가 늘지 않습니다. 다른 캐릭터로 바꾸려면 삭제해야 합니다."
 worldHelp: "기본 3 CP · 3 SP로 시작합니다. 선택한 캐릭터의 스토리를 초반까지 완료하면 CP +1, 중반까지 SP +1, 종반까지 CP +1과 SP +1을 추가로 받습니다. FP는 계정에서 공유합니다."
-worldName: "캐릭터 이름"
+worldName: "오픈월드에서 사용할 이름"
 worldCreate: "전용 캐릭터 생성"
 worldEnter: "전용 캐릭터 선택"
 storyChoose: 캐릭터와 모드 선택
@@ -194,3 +194,7 @@ seasonTransitionPending: 새 시즌으로 전환 중입니다. 전환이 끝나�
 seasonEquipmentPending: 새 시즌 시작 장비를 준비 중입니다. 기존 캐릭터를 삭제할 필요가 없습니다. 잠시 후 목록을 다시 불러오세요.
 pointsPending: 시즌 포인트 정산 중
 pointsPendingHelp: 정산 중인 시즌은 잔액에 포함되지 않습니다. 잠시 후 명세서를 다시 열어 확인하세요.
+worldBaseGaram: "가람"
+worldChooseBase: "전용 캐릭터 만들기"
+worldSeparateCharacter: "아직 전용 캐릭터가 없습니다. 한 명을 골라 새 이름으로 시작하세요. 스토리 진행 기록은 그대로 유지됩니다."
+worldBonusGuide: "스토리 진행에 따른 시작 보너스"
