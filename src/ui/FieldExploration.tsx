@@ -32,7 +32,13 @@ function explorationBlockReason(currentGameState: State, currentExplorationCheck
   return null;
 }
 
-export function FieldExploration({cardPathAlreadyVisible,currentGameState,currentTargetPosition,currentGameClient,currentActionsDisabled,submitExplorationCommand}:{
+export function skillCardStorageButton(label:string, openStorage?:()=>void) {
+ return openStorage && <button type="button" class="secondary compact" aria-haspopup="dialog"
+   onClick={()=>openStorage()}>{label}</button>;
+}
+
+export function FieldExploration({onOpenCardStorage,cardPathAlreadyVisible,currentGameState,currentTargetPosition,currentGameClient,currentActionsDisabled,submitExplorationCommand}:{
+ onOpenCardStorage?:()=>void;
  cardPathAlreadyVisible?:boolean;
  currentGameState:State;currentTargetPosition:Position;currentGameClient:Client;currentActionsDisabled:boolean;
  submitExplorationCommand:(currentPath:string,currentBody:Record<string,unknown>,currentResultHandler:(currentResult:any)=>void)=>unknown;
@@ -86,7 +92,9 @@ export function FieldExploration({cardPathAlreadyVisible,currentGameState,curren
  {!cardPathAlreadyVisible && !currentSafePosition && !currentActionsDisabled && !currentGameState.reservation && !currentGameState.battle &&
    currentGameState.me.mode === FIELD_MODE && currentGameState.me.skills &&
    needsExplorationCardHint(currentPolicyRecord.options, currentGameState.me.skills) &&
-   <p>{translateExplorationText('field.skillCardPath')}</p>}
+   <div><p>{translateExplorationText('field.skillCardPath')}</p>
+     {skillCardStorageButton(translateExplorationText('journal.traceCards'),onOpenCardStorage)}
+   </div>}
  {!currentSafePosition && !currentActionsDisabled && needsLiteracy &&
    <p>{translateExplorationText('field.exploreLiteracy', {required: currentPolicyRecord.literacyRequired, current: literacy})}</p>}
  {currentSafePosition&&<p>{translateExplorationText('field.exploreSafe')}</p>}

@@ -1137,6 +1137,24 @@ test('도시 출구는 도보 거리 우선, 같은 길이는 기존 격자 거�
   assert.equal(state.map.connections[0].id,'exit0');
 });
 
+test('정찰 미습득 시 FP가 없어도 선택한 몬스터에서 보관함만 열 수 있다',()=>{
+  const position={column:2,row:0};
+  const state=createSelectionFixture([{id:'rabbit',name:'들토끼',position,state:'AVAILABLE'}]);
+  state.location={id:'channel'};
+  Object.assign(state.me,{fp:0,skills:{},scouting:{minimumUseLevel:1}});
+  let opened=0;
+  const buttons=()=>collectActionButtons(FieldSelection({state,selected:position,disabled:false,walking:null,
+    gameSessionClient:{state},onOpenCardStorage:()=>{opened++;},command:()=>assert.fail('명령 전송')}))
+    .filter(button=>button.props.children==='스킬카드 보관함 열기');
+  assert.equal(buttons().length,1);
+  const shortcut=buttons()[0];
+  assert.equal(shortcut.props['aria-haspopup'],'dialog');
+  shortcut.props.onClick();
+  assert.equal(opened,1);
+  state.me.skills.scouting=1;
+  assert.equal(buttons().length,0);
+});
+
 test('선택한 몬스터는 인접 칸까지만 부족량을 계산하고 첫 칸이 막힌 경우 충전 시각을 안내한다',()=>{
   const monster={id:'rabbit',name:'들토끼',position:{column:3,row:0},state:'AVAILABLE'};
   const state=createSelectionFixture([monster]);

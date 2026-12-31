@@ -14,7 +14,7 @@ import {type FieldCommandHandler, GAME_API_PATH, PLAYER_GAME_MODE} from '../clie
 import {recoveryGuide} from './recoveryGuide';
 import {canUseFacilityServices, hasFacilityServices} from './cityFacilityServices';
 import {BuildingFacilityNavigation} from './BuildingFacilityNavigation';
-import {FieldExploration} from './FieldExploration';
+import {FieldExploration, skillCardStorageButton} from './FieldExploration';
 import {isHealthDepleted, isHealthFull} from '../client/health-state.mjs';
 import {BorrowedParticipationPreview} from './BorrowedParticipation';
 import {needsScoutingCardHint} from '../client/scouting';
@@ -492,7 +492,10 @@ export function FieldSelection({ onOpenCardStorage, guidedRoute, stopButton, enc
       })}
       {approachWarning && <div class="is-warning" role="status"><small>{approachWarning}</small></div>}
       {approachWait && <div><small>{approachWait}</small></div>}
-      {showScoutingCardPath && <small>{t('field.skillCardPath')}</small>}
+      {showScoutingCardPath && <div>
+        <small>{t('field.skillCardPath')}</small>
+        {skillCardStorageButton(t('journal.traceCards'),onOpenCardStorage)}
+      </div>}
       {selectedCityBuilding && <div class="field-target"><div class="field-target-summary">
         <FacilitySummary building={selectedCityBuilding}/>
         {!atBuildingEntrance && !!currentEntranceRoute?.length && <small>{approachEstimateLabel(state.map, currentEntranceRoute)}</small>}
@@ -554,7 +557,7 @@ export function FieldSelection({ onOpenCardStorage, guidedRoute, stopButton, enc
         ])}>
           <summary>{t('field.exploreOptions')}</summary>
           <FieldExploration key={JSON.stringify([selected.column, selected.row])}
-            cardPathAlreadyVisible={showScoutingCardPath}
+            onOpenCardStorage={onOpenCardStorage} cardPathAlreadyVisible={showScoutingCardPath}
             currentGameState={state} currentTargetPosition={selected} currentGameClient={gameSessionClient}
             currentActionsDisabled={disabled || healthMovementLocked} submitExplorationCommand={command} />
         </details>}
