@@ -2598,10 +2598,10 @@ files:
   sha256: d6eb497383e794940ff873943e474ae291cf46c974500818977a3674dff5af53
 - path: assets/monsters/registered/sabel-enemy/ready-main/sheet.png
   source_path: assets/sprites/monsters/registered/sabel-enemy/ready-main/sheet.png
-  sha256: 910d1598d045be9c9e4bf9623cfdc008ffe6b3137ff35220601f10278022211d
+  sha256: 279692b1dc8dbdbb4e4c9f557c337191ba93545b3eaa7226f4b10989a27a9405
 - path: assets/monsters/registered/sabel-enemy/ready-main/sheet.animation.json
   source_path: assets/sprites/monsters/registered/sabel-enemy/ready-main/sheet.animation.json
-  sha256: 463dd6ebe2f0cfa236b9cc37b345eddb57951e70115223e525268557f68d5794
+  sha256: 479ace13291143b9e0f1709eb72e2597b2a8a5237e23c55cf4413f9704b6e13b
 - path: assets/monsters/registered/sabel-enemy/attack-main/sheet.png
   source_path: assets/sprites/monsters/registered/sabel-enemy/attack-main/sheet.png
   sha256: 7cdb688170dfd5642905431c61213b3f8cd0f00f31e67fd4ef6deb4642f01ccf
@@ -2616,10 +2616,10 @@ files:
   sha256: a1708fe755eff0ae272f24e9c83a4bcb5bcfdd5be22f3050c869e989b0bd83b5
 - path: assets/monsters/registered/dren-enemy/ready-main/sheet.png
   source_path: assets/sprites/monsters/registered/dren-enemy/ready-main/sheet.png
-  sha256: 63a9550813897283b0f2944d765b28589da22c7b5f29445fa4e56e5c22a352c5
+  sha256: bdaa5a2760121ef6aae349b79950d9b3aab4f61bbfa34eb09574b88de3176fbd
 - path: assets/monsters/registered/dren-enemy/ready-main/sheet.animation.json
   source_path: assets/sprites/monsters/registered/dren-enemy/ready-main/sheet.animation.json
-  sha256: c8b9be866a9f5a703d7622c131ad9ee721c15b0c9709158b45176f913bc26ef7
+  sha256: 17740a83116c6ce19905eb360b57365ceb4189de8b659f85e8b97088b54e2e67
 - path: assets/monsters/registered/dren-enemy/attack-main/sheet.png
   source_path: assets/sprites/monsters/registered/dren-enemy/attack-main/sheet.png
   sha256: 40788f60cc7fb46ad2b822f7cb8fcf2be73534ccc7330967736f37bc81eaa8a8
@@ -2652,10 +2652,10 @@ files:
   sha256: af7504d4fd0171d2725f65c375e14bc398979150cde221723af28161ddc5e794
 - path: assets/monsters/registered/barden-enemy/ready-main/sheet.png
   source_path: assets/sprites/monsters/registered/barden-enemy/ready-main/sheet.png
-  sha256: 6ab23df36e79efa088f2bea0c0cf81407d5db022a3c88e8bfea711f112c93acb
+  sha256: 7b1230054f4345f2c994fc12f5e56d654c80406bbffb0ef851afe01081a4b027
 - path: assets/monsters/registered/barden-enemy/ready-main/sheet.animation.json
   source_path: assets/sprites/monsters/registered/barden-enemy/ready-main/sheet.animation.json
-  sha256: acabeaa0f634f60074db843431e241c9be926853fa77827013f3eaf50aa3d025
+  sha256: 185ee54ee5b45caa30eda19fab3c743ecb0e694ff595526918c0fe068cddaf0d
 - path: assets/monsters/registered/barden-enemy/attack-main/sheet.png
   source_path: assets/sprites/monsters/registered/barden-enemy/attack-main/sheet.png
   sha256: e7fb4e5306171e95f85a5f10dd56d31e012fbad8541a99e41fa641d5520a8d0b
@@ -2670,10 +2670,10 @@ files:
   sha256: 4c4391168c7d72c61ade3a5854dbc97e311741f5b5174ac3bc42cbc691e5662f
 - path: assets/monsters/registered/musketeer/ready-main/sheet.png
   source_path: assets/sprites/monsters/registered/musketeer/ready-main/sheet.png
-  sha256: d615bdb5595ca19ec5ace7c5fa44777c9d3bac50c058772441465e3659802a9c
+  sha256: 53c08d3344a2ac35a059285f1b4915ac82a75d53d2cbe975b758e658f053c423
 - path: assets/monsters/registered/musketeer/ready-main/sheet.animation.json
   source_path: assets/sprites/monsters/registered/musketeer/ready-main/sheet.animation.json
-  sha256: 2e07173ed827a962978bab0c3c1fd8dc1972357273a03aee69e6a5a8152858f4
+  sha256: 7df00299f869748f54131e01fbce488ac30e42615697e3f8cb2c9f78a1204a24
 - path: assets/monsters/registered/musketeer/attack-main/sheet.png
   source_path: assets/sprites/monsters/registered/musketeer/attack-main/sheet.png
   sha256: a4f784f0dcb76a949d62496201b66394156e433ff09994a500aead6cb32d9e07
@@ -2688,10 +2688,10 @@ files:
   sha256: beccf31a3e792e53b419a058e4b1bb2dc55512a9436d5471faf8c588d746581c
 - path: assets/monsters/registered/heavy-escort/ready-main/sheet.png
   source_path: assets/sprites/monsters/registered/heavy-escort/ready-main/sheet.png
-  sha256: 66998bc4b41f070cca6dcc2ddedfb0f2e9df46680b6f28439c1cd3693781a4ea
+  sha256: 3b5c042a3dd49c292c486e6d565d0e2c303954263002d7a55ddde43342ad3612
 - path: assets/monsters/registered/heavy-escort/ready-main/sheet.animation.json
   source_path: assets/sprites/monsters/registered/heavy-escort/ready-main/sheet.animation.json
-  sha256: 87a5f55a061f6a0fd690ceb601333c3a356cf164337a2ca800ba68af518bca27
+  sha256: b67444556ccb9fcef4597ccc0ba19cd200f7f0bba7eda63b7ef43b20a554515a
 - path: assets/monsters/registered/heavy-escort/attack-main/sheet.png
   source_path: assets/sprites/monsters/registered/heavy-escort/attack-main/sheet.png
   sha256: 66998bc4b41f070cca6dcc2ddedfb0f2e9df46680b6f28439c1cd3693781a4ea
@@ -2869,3 +2869,9 @@ files:
 - path: assets/characters/garam/parry-v1/parry-main.animation.json
   source_path: assets/characters/garam/animations/light-leather/parry/parry-main.animation.json
   sha256: 6fb2c37e8faee2904be3dce8d4c219138e82c038b6352d4cf9b9dea7d602b70c
+- path: assets/characters/seon/animations/ready/ready-main.png
+  source_path: assets/characters/seon/animations/ready/ready-main.png
+  sha256: d94c0ad1a2e613e8b024cfc7e2ea9421b5b74a5ff95d958917244432cec31c4b
+- path: assets/characters/seon/animations/ready/ready-main.animation.json
+  source_path: assets/characters/seon/animations/ready/ready-main.animation.json
+  sha256: 7f96fb4d81b417c905e40687d00369106300abd65b29de731aab58fbfbd7f618
