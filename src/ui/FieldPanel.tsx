@@ -573,6 +573,12 @@ export function FieldPanel({ gameSessionClient, state, selected, disabled, now, 
     if (monster.disposition === PASSIVE_MONSTER_DISPOSITION) return t('field.passive');
     return t('field.available');
   }
+  function nearbyApproachLabel(target: Position) {
+    const route = encounterRoute(state.me.position, target, state.map);
+    if (!route?.length || !state.map.movementCosts) return formatEncounterApproachCost(state.map, route);
+    // 몬스터가 서 있는 칸은 접근 비용에 포함하지 않는다.
+    return nearbyRouteEstimate(route, fieldDistance(state.me.position, target) - 1);
+  }
   const renderMonster = (m: State["monsters"][number]) => <button key={m.id}
     class={`field-monster nearby-target secondary ${(selectedMonsterId ? selectedMonsterId === m.id : selected && sameCell(selected, m.position)) ? "is-selected" : ""}`}
     aria-pressed={selectedMonsterId ? selectedMonsterId === m.id : !!selected && sameCell(selected, m.position)} onClick={() => select(m.position, m.id)}>
@@ -587,14 +593,17 @@ export function FieldPanel({ gameSessionClient, state, selected, disabled, now, 
     </span>
     <span class="nearby-route">
       {gridDistanceLabel(fieldDistance(state.me.position, m.position))}
-      {m.state === MONSTER_AVAILABLE_STATE && <small>{formatEncounterApproachCost(state.map, encounterRoute(state.me.position, m.position, state.map), fieldDistance(state.me.position, m.position))}</small>}
+      {m.state === MONSTER_AVAILABLE_STATE && !m.spectatableBattleId && <small>{nearbyApproachLabel(m.position)}</small>}
     </span>
     <span class="nearby-chevron" aria-hidden="true">›</span>
   </button>;
   function waypointRouteLabel(entrance: Position, route = fieldRoute(state.me.position, entrance, state.map), gridDistance?: number) {
     if (sameCell(state.me.position, entrance)) return t('field.currentPosition');
     if (!route?.length) return t('field.noApproach');
-    const detour = gridDistance !== undefined && route.length > gridDistance;
+    return nearbyRouteEstimate(route, gridDistance);
+  }
+  function nearbyRouteEstimate(route: Position[], directSteps?: number) {
+    const detour = directSteps !== undefined && route.length > directSteps;
     const estimate = fieldMovementEstimate(state.map, route);
     const label = approachEstimateLabel(state.map, route, detour, formatFieldRouteCost(estimate));
     const available = state.me.fp;

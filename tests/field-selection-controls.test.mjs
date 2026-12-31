@@ -6,6 +6,7 @@ import { pathToFileURL } from 'node:url';
 import { build } from 'esbuild';
 import { parsePack } from '../src/i18n/catalog.mjs';
 
+const battleMessageCatalog = parsePack(await readFile('src/i18n/locales/ko/battle.yaml', 'utf8'), 'battle.yaml');
 const appMessageCatalog = parsePack(await readFile('src/i18n/locales/ko/app.yaml', 'utf8'), 'app.yaml');
 const fieldMessageCatalog = parsePack(await readFile('src/i18n/locales/ko/field.yaml', 'utf8'), 'field.yaml');
 const journalMessageCatalog = parsePack(await readFile('src/i18n/locales/ko/journal.yaml', 'utf8'), 'journal.yaml');
@@ -21,10 +22,11 @@ const { outputFiles: fieldBundleOutputs } = await build({
       pluginBuildContext.onLoad({ filter: /.*/, namespace: 'field-test' }, () => ({
         contents: `import {formatMessage} from ${JSON.stringify(pathToFileURL(resolve('src/i18n/catalog.mjs')).href)};
           const journalMessageCatalog = ${JSON.stringify(journalMessageCatalog)};
+          const battleMessageCatalog = ${JSON.stringify(battleMessageCatalog)};
           const appMessageCatalog = ${JSON.stringify(appMessageCatalog)};
           const fieldMessageCatalog = ${JSON.stringify(fieldMessageCatalog)};
           const cityMessageCatalog = ${JSON.stringify(cityMessageCatalog)};
-          export const t = (messageKey, messageValues) => formatMessage(messageKey.startsWith('app.')?appMessageCatalog[messageKey.slice(4)]:messageKey.startsWith('journal.')?journalMessageCatalog[messageKey.slice(8)]:messageKey.startsWith('city.')?cityMessageCatalog[messageKey.slice(5)]:fieldMessageCatalog[messageKey.replace('field.', '')], messageValues);
+          export const t = (messageKey, messageValues) => formatMessage(messageKey.startsWith('battle.')?battleMessageCatalog[messageKey.slice(7)]:messageKey.startsWith('app.')?appMessageCatalog[messageKey.slice(4)]:messageKey.startsWith('journal.')?journalMessageCatalog[messageKey.slice(8)]:messageKey.startsWith('city.')?cityMessageCatalog[messageKey.slice(5)]:fieldMessageCatalog[messageKey.replace('field.', '')], messageValues);
           export const getLocale = () => 'ko';
           export const useTranslation = () => ({t, locale:getLocale()});`,
         loader: 'js', resolveDir: process.cwd(),
@@ -1133,6 +1135,28 @@ test('도시 출구는 도보 거리 우선, 같은 길이는 기존 격자 거�
   state.map.safeTown=false;
   assert.deepEqual(order(),['exit5','exit0','exit2','exit3','exit4','exit1']);
   assert.equal(state.map.connections[0].id,'exit0');
+});
+
+test('주변 몬스터는 인접 칸까지의 FP 부족과 추가 비용 위험을 구분하고 지도 선택을 허용한다',()=>{
+  const monster={id:'one',name:'슬라임',position:{column:3,row:0},state:'AVAILABLE'};
+  const state=createSelectionFixture([monster]);
+  let picked;
+  const button=()=>collectActionButtons(FieldPanel({state,select:(_,id)=>{picked=id;}}))[0];
+  const label=()=>JSON.stringify(button().props.children);
+  state.me.fp=0;
+  assert.match(label(),/최소 2 FP 부족/);
+  button().props.onClick();
+  assert.equal(picked,monster.id);
+  state.me.fp=2;
+  assert.match(label(),/추가 소모 시 FP 부족 가능/);
+  state.me.fp=4;
+  assert.doesNotMatch(label(),/부족/);
+  state.me.fp=0;
+  monster.spectatableBattleId='battle';
+  assert.doesNotMatch(label(),/부족|경로/);
+  delete monster.spectatableBattleId;
+  monster.position={column:1,row:0};
+  assert.doesNotMatch(label(),/부족/);
 });
 
 test('주변 몬스터의 선공 경고와 비선공 표시는 조우 불가 상태와 구분한다',()=>{
