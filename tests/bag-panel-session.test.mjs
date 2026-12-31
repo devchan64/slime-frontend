@@ -181,6 +181,12 @@ test('재료 설명 검색은 묶음 전체에 적용하고 분류를 전환하�
     assert.equal(render().filter(node=>node.type==='li').length,1);
     search().props.onInput({currentTarget:{value:'없는물건'}});
     assert.ok(render().some(node=>node.props.children==='app.bagNoMatch'));
+    const clearSearch=()=>render().find(node=>node.props['aria-label']==='app.bagClearSearch');
+    clearSearch().props.onClick();
+    assert.equal(search().props.value,'');
+    assert.equal(clearSearch(),undefined);
+    assert.ok(render().some(node=>node.props.children==='app.bagSupplyTotal{"stacks":12,"quantity":"12"} · 60g'));
+    search().props.onInput({currentTarget:{value:'바느질'}});
     render().find(node=>node.key==='equipment').props.onClick();
     assert.equal(search(),undefined);
     render().find(node=>node.key==='materials').props.onClick();

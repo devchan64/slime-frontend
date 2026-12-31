@@ -191,6 +191,7 @@ bagLoad: "Carried weight"
 bagSupplyTotal: "Stacks: {stacks} · Total items: {quantity}"
 bagMatchedTotal: "Matching stacks: {stacks} · Total items: {quantity}"
 bagPageCount: "{count} on page"
+bagClearSearch: "Clear search"
 bagSearch: "Search names or descriptions"
 bagNoMatch: "No matching items."
 bagCategory: Bag category

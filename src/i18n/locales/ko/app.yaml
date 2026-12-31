@@ -191,6 +191,7 @@ bagLoad: "소지 무게"
 bagSupplyTotal: "보유 {stacks}묶음 · 총 {quantity}개"
 bagMatchedTotal: "검색 결과 {stacks}묶음 · 총 {quantity}개"
 bagPageCount: "이 페이지 {count}개"
+bagClearSearch: "검색어 지우기"
 bagSearch: "이름이나 설명으로 찾기"
 bagNoMatch: "일치하는 물품이 없습니다."
 bagCategory: 가방 분류

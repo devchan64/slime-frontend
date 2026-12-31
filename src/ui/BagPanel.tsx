@@ -52,6 +52,7 @@ export function BagPanel({initialMaterialView, me, gameSessionClient, actionsAre
   const [currentRequestNotice,setCurrentRequestNotice] = useState<Notice>('');
   const [currentRequestPending,setCurrentRequestPending] = useState(false);
   const [selectedCategory,setSelectedCategory] = useState<BagCategory | null>(initialBagSelection ? BAG_ITEM_CATEGORY.equipment : initialMaterialView ? BAG_ITEM_CATEGORY.materials : null);
+  const searchInput = useRef<HTMLInputElement>(null);
   const [search,setSearch] = useState(initialMaterialView?.search ?? '');
   const [currentSuppliesPage,setCurrentSuppliesPage] = useState(initialMaterialView?.page ?? 0);
   const [equipmentPageCursorHistory,setEquipmentPageCursorHistory] = useState<string[]>(initialBagSelection?.pageCursors ?? ['']);
@@ -186,12 +187,20 @@ export function BagPanel({initialMaterialView, me, gameSessionClient, actionsAre
         </button>)}
       </div>
       {showingSupplies && (activeSupplies.length >= BAG_SEARCH_THRESHOLD || search) &&
-        <input type="search" class="bag-search" value={search} placeholder={translateBagText('app.bagSearch')}
+        <div class="bag-search-row">
+        <input ref={searchInput} type="search" class="bag-search" value={search} placeholder={translateBagText('app.bagSearch')}
           aria-label={translateBagText('app.bagSearch')} onInput={event => {
             setSelectedCategory(currentBagCategory);
             setSearch(event.currentTarget.value);
             setCurrentSuppliesPage(0);
-          }}/>}
+          }}/>
+        {search && <button type="button" class="secondary" aria-label={translateBagText('app.bagClearSearch')}
+          onClick={() => {
+            setSearch('');
+            setCurrentSuppliesPage(0);
+            searchInput.current?.focus();
+          }}>×</button>}
+        </div>}
       {emptyBag ? <p class="bag-empty">{translateBagText('app.emptyBag')}</p>
         : currentBagCategory !== BAG_ITEM_CATEGORY.permits && !counts[currentBagCategory] &&
           <p class="bag-empty">{translateBagText('app.bagCategoryEmpty')}</p>}
