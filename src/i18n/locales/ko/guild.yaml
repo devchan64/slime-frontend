@@ -5,6 +5,9 @@ material: 판매할 재료
 choose: 재료를 선택하세요
 option: '{name} · 판매 가능 {count}개 · 개당 {price} P'
 quantity: '판매 수량 (최대 {max}개)'
+decrease: 판매 수량 줄이기
+increase: 판매 수량 늘리기
+maximum: 최대
 stockValue: '판매 가능 재료 총가치 · {value} P'
 stockBalance: '보유 현금 {before} P · 판매 가능 재료 포함 {after} P'
 citizenshipCash: '보유 현금 {before} P · 시민권 유효기간 1년'

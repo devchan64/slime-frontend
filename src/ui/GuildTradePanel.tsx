@@ -53,6 +53,11 @@ export function GuildTradePanel({gameSessionClient,currentFacilityIdentifier,act
     try{await currentRequestAction();}catch(currentRequestError){if(guildSessionMatches())setCurrentGuildNotice(currentRequestError as Error);}
     finally{pendingGuildReference.current=false;if(guildSessionMatches())setGuildRequestPending(false);}
   }
+  function changeSaleQuantity(quantity: number) {
+    setCurrentSaleQuantity(quantity);
+    clearSaleQuote();
+  }
+
   function clearSaleQuote() {
     originalSaleReference.current = null;
     setCurrentSaleQuote(null);
@@ -290,8 +295,21 @@ export function GuildTradePanel({gameSessionClient,currentFacilityIdentifier,act
             </option>)}
           </select>
         </label>}
-        {currentSelectedMaterial&&<label>{translateGuildText('guild.quantity',{max:currentMaximumQuantity})}<input type="number" min={1} max={currentMaximumQuantity} step={1}
-          value={currentSaleQuantity} disabled={currentControlsDisabled} onInput={currentInputEvent=>{setCurrentSaleQuantity(Number(currentInputEvent.currentTarget.value));clearSaleQuote();}}/></label>}
+        {currentSelectedMaterial && <div class="guild-sale-quantity">
+          <span>{translateGuildText('guild.quantity',{max:currentMaximumQuantity})}</span>
+          <button type="button" class="secondary" aria-label={translateGuildText('guild.decrease')}
+            disabled={currentControlsDisabled || !validSaleQuantity || currentSaleQuantity <= 1}
+            onClick={() => changeSaleQuantity(currentSaleQuantity - 1)}>−</button>
+          <input type="number" inputMode="numeric" min={1} max={currentMaximumQuantity} step={1}
+            aria-label={translateGuildText('guild.quantity',{max:currentMaximumQuantity})}
+            value={currentSaleQuantity} disabled={currentControlsDisabled}
+            onInput={event => changeSaleQuantity(Number(event.currentTarget.value))}/>
+          <button type="button" class="secondary" aria-label={translateGuildText('guild.increase')}
+            disabled={currentControlsDisabled || !validSaleQuantity || currentSaleQuantity >= currentMaximumQuantity}
+            onClick={() => changeSaleQuantity(currentSaleQuantity + 1)}>+</button>
+          <button type="button" class="secondary" disabled={currentControlsDisabled || currentMaximumQuantity < 1 || currentSaleQuantity === currentMaximumQuantity}
+            onClick={() => changeSaleQuantity(currentMaximumQuantity)}>{translateGuildText('guild.maximum')}</button>
+        </div>}
         {currentSelectedMaterial && validSaleQuantity && !guildSaleUncertain && !guildRequestPending &&
           <small role="status">
             {estimatedPayout !== null && Number.isSafeInteger(estimatedPayout) &&
@@ -318,8 +336,7 @@ export function GuildTradePanel({gameSessionClient,currentFacilityIdentifier,act
             )}</p>)}
         {adjustedQuantity > 0 && adjustedQuantity < currentSaleQuote.quantity &&
           <button type="button" class="secondary compact" disabled={currentControlsDisabled} onClick={()=>{
-            setCurrentSaleQuantity(adjustedQuantity);
-            clearSaleQuote();
+            changeSaleQuantity(adjustedQuantity);
             quoteButton.current?.focus();
           }}>{translateGuildText('guild.keepDelivery',{count:adjustedQuantity})}</button>}
         {!guildSaleUncertain && <button class="secondary compact" disabled={guildRequestPending} onClick={()=>{

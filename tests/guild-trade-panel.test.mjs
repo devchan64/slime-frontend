@@ -265,7 +265,18 @@ for (const variant of [...refreshedQuotes,'short','last','reserved','enough','co
     const shown = key=>visible().includes('guild.'+key);
     if (variant==='enough') {
       assert.ok(!shown('keepDelivery'));
-      input(renderTradePanel()).props.onInput({currentTarget:{value:'3'}});
+      const beforeEdits = currentRequestPaths.length;
+      assert.ok(findPanelButton(renderTradePanel(),'−').props.disabled);
+      await clickTradeButton('+');
+      assert.equal(input(renderTradePanel()).props.value,2);
+      assert.ok(!shown('confirm'));
+      await clickTradeButton('−');
+      assert.equal(input(renderTradePanel()).props.value,1);
+      await clickTradeButton('guild.maximum');
+      assert.equal(input(renderTradePanel()).props.value,3);
+      assert.ok(findPanelButton(renderTradePanel(),'+').props.disabled);
+      assert.ok(findPanelButton(renderTradePanel(),'guild.maximum').props.disabled);
+      assert.equal(currentRequestPaths.length,beforeEdits);
       await clickTradeButton('guild.quote');
       assert.ok(shown('deliveryRisk') && !shown('deliveryEnough'));
       const requestCount = currentRequestPaths.length;

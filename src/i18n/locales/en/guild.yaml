@@ -5,6 +5,9 @@ material: Material to sell
 choose: Select a material
 option: '{name} · Available {count} · {price} P each'
 quantity: 'Quantity (up to {max})'
+decrease: Decrease sale quantity
+increase: Increase sale quantity
+maximum: Max
 stockValue: 'Total value of sellable materials · {value} P'
 stockBalance: 'Cash {before} P · Including sellable materials {after} P'
 citizenshipCash: 'Cash {before} P · Citizenship valid for one year'
