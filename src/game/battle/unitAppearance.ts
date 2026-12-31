@@ -21,7 +21,8 @@ export function battleAttackMotion(kind:string,result:{action:string;actionId?:s
   if (action !== BATTLE_ACTION_TYPE.skill) return motion.none;
 
   if (actionId === ATTACK_SKILL_ID.longswordPoint || actionId === ATTACK_SKILL_ID.longswordThrust) return motion.thrust;
-  if (actionId === ATTACK_SKILL_ID.longswordDouble || actionId === ATTACK_SKILL_ID.longswordParry) return motion.slash;
+  if (actionId === ATTACK_SKILL_ID.longswordParry) return motion.parry;
+  if (actionId === ATTACK_SKILL_ID.longswordDouble) return motion.slash;
   if (actionId === ATTACK_SKILL_ID.longswordDisengage) return motion.risingSlash;
   // 구형 기록에 스킬 ID와 연출 정보가 함께 있으면 기존 시트 선택 순서를 유지한다.
   if (actionId === ATTACK_SKILL_ID.longswordCut || presentationMotion === motion.slash) return motion.slash;

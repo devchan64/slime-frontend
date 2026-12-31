@@ -1,7 +1,7 @@
 import type {companionPresentationSheets} from '../animation/companionBattle';
 import {BOARD_IDLE_ASSETS,type IdleActorKind} from '../animation/idleActors';
 import {HUMAN_READY_ASSET} from '../animation/humanReady';
-import {HUMAN_HURT_ASSET,HUMAN_SLASH_ASSET,HUMAN_PUSH_KICK_ASSET,HUMAN_HEAVY_SLASH_ASSET,HUMAN_RISING_SLASH_ASSET,HUMAN_THRUST_ASSET,HUMAN_STRONG_STRIKE_ASSET} from '../animation/humanSlash';
+import {HUMAN_HURT_ASSET,HUMAN_SLASH_ASSET,HUMAN_PUSH_KICK_ASSET,HUMAN_HEAVY_SLASH_ASSET,HUMAN_RISING_SLASH_ASSET,HUMAN_THRUST_ASSET,HUMAN_STRONG_STRIKE_ASSET,HUMAN_PARRY_ASSET} from '../animation/humanSlash';
 import {battleMonsterKind} from '../animation/monsterBattleAssets';
 import {firstHitMarkerFrame,hitMarkerFrames,hurtMarkerOffset} from '../animation/cellAnimation';
 import {getMonsterHurtDuration,MONSTER_ATTACK_ASSETS,MONSTER_HURT_ASSETS,MONSTER_READY_ASSETS} from '../animation/monsterAttack';
@@ -13,6 +13,7 @@ import {ACTOR_CLIP_ACTION} from '../animation/clipContract';
 import {BATTLE_PRESENTATION_MOTION} from './motionContract';
 const playerAttackSheets = new Map<string, typeof HUMAN_SLASH_ASSET>([
   [BATTLE_PRESENTATION_MOTION.strongStrike, HUMAN_STRONG_STRIKE_ASSET],
+  [BATTLE_PRESENTATION_MOTION.parry, HUMAN_PARRY_ASSET],
   [BATTLE_PRESENTATION_MOTION.thrust, HUMAN_THRUST_ASSET],
   [BATTLE_PRESENTATION_MOTION.risingSlash, HUMAN_RISING_SLASH_ASSET],
   [BATTLE_PRESENTATION_MOTION.heavySlash, HUMAN_HEAVY_SLASH_ASSET],

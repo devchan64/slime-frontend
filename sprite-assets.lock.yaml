@@ -2863,3 +2863,9 @@ files:
 - path: assets/structures/town-stonewarm-ledge-main.png
   source_path: assets/billboards/town-stonewarm-ledge-main.png
   sha256: ef02fac61b44eed86ae1c295bf4a14ed09ea737e5834f1065ee1a88d62ee1c5d
+- path: assets/characters/garam/parry-v1/parry-main.png
+  source_path: assets/characters/garam/animations/light-leather/parry/parry-main.png
+  sha256: a4c738c1c61a142338638bc0386c5c56547f75178486445a1908517d7f7a51f1
+- path: assets/characters/garam/parry-v1/parry-main.animation.json
+  source_path: assets/characters/garam/animations/light-leather/parry/parry-main.animation.json
+  sha256: 6fb2c37e8faee2904be3dce8d4c219138e82c038b6352d4cf9b9dea7d602b70c
