@@ -41,7 +41,7 @@ controls: "전투 컨트롤 카드"
 myTurn: "내 차례"
 waiting: "행동 대기"
 participant: "참가자"
-moveHint: "청록 영역 안에서 도착할 칸을 선택하세요."
+moveHint: "테두리 안에서 도착할 칸을 선택하세요."
 basicAttack: "일반 공격"
 attackType: "공격 방식"
 attackActionHint: "공격 방식을 고르고 지도나 목록에서 대상을 선택하세요."
@@ -58,7 +58,7 @@ attackCandidates: "공격 가능한 몹 목록"
 selected: "선택됨"
 help: "전투 도움말 카드"
 moveApRange: "{min}~{max} AP · 예상 {expected} AP"
-movementPace: "이번 턴 {count}칸 · 다음 칸 추가비용 +{extra} AP"
+movementPace: "이번 턴 {count}칸 · 다음 걸음 할증 +{extra} AP"
 reserveBoth: "공격+방어 AP"
 reserveAttack: "공격 AP"
 reserveConditional: "공격 AP 불확실"
@@ -67,7 +67,7 @@ movementLegend: "이동 범위 범례"
 moveTiles: "청록 외곽선 · 이동 범위"
 pathLine: "발자국 · 경로, 청록 링 · 도착 칸"
 arrivalLine: "주황 안쪽선 · 사거리, 빨간 링 · 공격 대상, 꺾쇠 · 조건부"
-chooseTile: "청록색 칸을 선택하면 이동을 미리 볼 수 있습니다. 유닛이 칸을 가리면 같은 곳을 다시 눌러 칸을 선택하세요."
+chooseTile: "표시된 칸을 선택하면 이동 비용과 도착 후 행동을 미리 볼 수 있습니다. 유닛이 가리면 같은 곳을 다시 누르세요."
 endAfterAction: "행동을 이미 사용했습니다. 추가 방어 없이 턴을 종료합니다."
 autoGuardHelp: "남은 이동을 포기하고 자동 방어합니다. 다음 자기 턴까지 받는 기본 공격 피해가 절반으로 줄어듭니다."
 arrivalHeading: "도착 후 공격 안내"
@@ -312,7 +312,7 @@ releaseExpired: 보호 만료
 releaseDistance: 거리 이탈로 보호 해제
 releaseDown: 전투 불능으로 보호 해제
 releaseFinished: 전투 종료로 보호 해제
-depotFloorHelp: "나무 바닥의 격자가 전투 구역입니다. 이동을 선택하면 이번 턴에 갈 수 있는 칸이 청록색으로 표시됩니다."
+depotFloorHelp: "나무 바닥의 격자가 전투 구역입니다. 이동을 선택하면 이번 턴에 갈 수 있는 칸이 표시됩니다."
 
 wardActive: '방어 장치를 파괴하면 적 지휘관의 방어력이 낮아집니다.'
 wardTargets: '{ward} 파괴 시 {leader}의 방어력이 낮아집니다.'
