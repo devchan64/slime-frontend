@@ -6,6 +6,9 @@ export const FIELD_TERRAIN_KIND = {
   drySoilBranches: 'dry-soil-branches', rock: 'rock', thicket: 'thicket', treeBase: 'tree-base',
 } as const;
 
+export const TERRAIN_SOURCE_PREFIX = 'terrain-source-';
+export const DIRT_ROAD_TEXTURE = TERRAIN_SOURCE_PREFIX + FIELD_TERRAIN_KIND.dirtRoad;
+
 export const TERRAIN_MAP_ID = {
   meadow: 'meadow', brineBank: 'brine-bank', iseulon: 'iseulon', saltford: 'saltford',
   waterknot: 'waterknot', potpass: 'potpass',

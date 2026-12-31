@@ -1,3 +1,4 @@
+import {DIRT_ROAD_TEXTURE} from './terrainContract';
 import wallAssetPaths from './wall.asset-list.yaml';
 import terrainAssetPaths from "./terrain.asset-list.yaml";
 const {
@@ -188,7 +189,7 @@ function clipRoad(ctx: CanvasRenderingContext2D, mask: number) {
 
 export function preloadTerrain(scene: Phaser.Scene) {
   for(const [currentWallName,currentWallSource] of Object.entries(wallAssetPaths))scene.load.image(currentWallName.replaceAll("_","-"),currentWallSource);
-  scene.load.image("terrain-source-dirt-road", packedDirtRoadSource);
+  scene.load.image(DIRT_ROAD_TEXTURE, packedDirtRoadSource);
   scene.load.image("terrain-source-stone-road", stoneSlabRoadSource);
   for(const [currentDecalKey,currentDecalSource] of Object.entries({ 'pebble-submerged-stones-v1':terrainAssetPaths.pebbleSubmergedStonesSource,'boar-hoof-pair-v1':terrainAssetPaths.boarHoofPairSource,'boar-hoof-trail-v1':terrainAssetPaths.boarHoofTrailSource,'boar-hoof-worn-v1':terrainAssetPaths.boarHoofWornSource }))scene.load.image(currentDecalKey,currentDecalSource);
   for (const kind of SOURCE_KINDS) scene.load.image(`terrain-source-${kind}`, SOURCES[kind]);

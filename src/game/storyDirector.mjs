@@ -1,5 +1,8 @@
+import {sampleActorRoute as sampleRoute} from '@slime/engine/actor/routeSample';
+export {followShotCenter} from '@slime/engine/camera/followShot';
 import {PLAYER_FIELD_MODE} from '../client/player-session-contract.mjs';
 import {STORY_STEP_OPERATION, STORY_PLAYBACK_STATUS, STORY_REQUIREMENT_KIND, STORY_CAMERA_MODE, STORY_BATTLE_RESULT} from '../client/story-playback.mjs';
+const WALK_CLIP = 'walk';
 const FADE_OUT_DIRECTION = 'out';
 const PLAY_MUSIC_ACTION = 'play';
 const PARALLEL_CHILD_EVENT = 'child';
@@ -25,11 +28,8 @@ export function resolveStoryCast(stage,field){
 }
 
 export function sampleActorRoute(origin,route,elapsed,durationMs){
-  const fractionDone=Math.min(1,Math.max(0,elapsed/durationMs));
-  const cursor=fractionDone*route.length;
-  const index=Math.floor(cursor);
-  return {cell:index?route[index-1]:origin,to:route[index],progress:cursor-index,
-    frameMs:fractionDone<1?elapsed:0,clip:fractionDone<1?'walk':null};
+  const {moving,...routeSample}=sampleRoute(origin,route,elapsed,durationMs);
+  return {...routeSample,clip:moving?WALK_CLIP:null};
 }
 
 // A live transition consumes the same per-step samples as the editor. The game
@@ -244,20 +244,6 @@ export function playDirection(sample,{elapsed=0,length,draw,audio,done,rate=1}) 
   audio?.(state.music,elapsed?[]:state.sounds);
   frame=requestAnimationFrame(tick);
   return ()=>cancelAnimationFrame(frame);
-}
-
-// Keep a follow shot inside the viewport from its first frame. The anchor is at the feet.
-export function followShotCenter(start, target, t, width, height, bodyHeight) {
-  const margin = bodyHeight * .12;
-  const halfX = Math.max(0, width / 2 - bodyHeight / 2 - margin);
-  const halfY = Math.max(0, (height - bodyHeight) / 2 - margin);
-  const limit = (value, radius) => Math.max(-radius, Math.min(radius, value));
-  const offsetX = limit(start.x - target.x, halfX);
-  const offsetY = limit(start.y - target.y + bodyHeight / 2, halfY) - bodyHeight / 2;
-  return {
-    x: target.x + offsetX * (1 - t),
-    y: target.y + offsetY * (1 - t) + Math.min(0, halfY - bodyHeight / 2) * t,
-  };
 }
 
 export function storyActorDepth(camera, name, groundDepth, annotationDepth) {

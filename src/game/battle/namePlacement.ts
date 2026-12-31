@@ -1,22 +1,9 @@
+import {nearestFreeX, type Obstacle} from '@slime/engine/actor/labelPlacement';
+export type {Obstacle} from '@slime/engine/actor/labelPlacement';
 import {placeActorNameplate} from '@slime/engine/actor/actorPlacement';
 
-export type Obstacle = {x:number; halfWidth:number; top:number; bottom:number};
 type View = {left:number; right:number; top:number; bottom:number};
 type Label = {x:number; y:number; width:number; height:number};
-
-function nearestFreeX(label:Obstacle, obstacles:readonly Obstacle[], view:View, gap:number, maxShift:number) {
-    const {x, halfWidth, top, bottom} = label;
-    const left=view.left+halfWidth, right=view.right-halfWidth;
-    const row=obstacles.filter(box=>box.bottom+gap>top && box.top-gap<bottom).map(box=>{
-      const distance=box.halfWidth+halfWidth+gap;
-      return {start:box.x-distance,end:box.x+distance};
-    });
-    const candidates=[x];
-    for (const interval of row) candidates.push(interval.start,interval.end);
-    return candidates.sort((a,b)=>Math.abs(a-x)-Math.abs(b-x)).find(candidate=>
-      candidate>=left && candidate<=right && Math.abs(candidate-x)<=maxShift &&
-      row.every(interval=>candidate<=interval.start || candidate>=interval.end));
-}
 
 /** 순번 위에 이름을 고정한다. 화면 위로 벗어날 때는 순번이나 몸 위로 밀지 않는다. */
 export function placeBattleName(label:Label, view:View, gap:number, badges:readonly Obstacle[] = []) {

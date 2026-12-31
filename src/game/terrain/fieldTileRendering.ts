@@ -1,5 +1,5 @@
 import {waterSurface,WATER_BLEND_WIDTH} from './cityDetails';
-import {isWaterTerrainKind,FIELD_TERRAIN_KIND} from './terrainContract';
+import {isWaterTerrainKind,FIELD_TERRAIN_KIND,TERRAIN_SOURCE_PREFIX} from './terrainContract';
 import {fieldTransition} from './fieldTransitions';
 import type {SurfaceRecord} from '../../../packages/field-surface/field-surface.mjs';
 import {composeGroundDecalTexture,type GroundDecalRecord} from './groundDecals';
@@ -9,7 +9,7 @@ import type Phaser from 'phaser';
 import type {Position} from '../../client/types';
 import {resolveFieldGroundMaterial} from '../../../packages/field-renderer/field-renderer.mjs';
 import {resolveCityCliffTexture,resolveMapGroundFrame,CLIFF_WALL_TEXTURE,RAMP_TREAD_TEXTURE} from './textures';
-export const TERRAIN_SOURCE_PREFIX = 'terrain-source-';
+export {TERRAIN_SOURCE_PREFIX} from './terrainContract';
 const BOULDER_TERRAIN = 'boulder';
 const GRASS_UNDERLAY = 'terrain-source-grass';
 const BRINE_GRAVEL_SHEET_KEYS=new Set(['brine-bank-gravel-wide-sheet-v1','brine-bank-gravel-sparse-sheet-v1','brine-bank-gravel-sheet-a-v1','brine-bank-gravel-sheet-b-v1','brine-bank-road-sheet-v1']);

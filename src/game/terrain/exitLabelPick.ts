@@ -1,3 +1,4 @@
+import {visibleLabelTransform,transformLabelOutline,insideLabelOutline} from '@slime/engine/town/labelPicking';
 import {RESIDENTIAL_FACILITY_KIND} from './terrainContract';
 import type Phaser from 'phaser';
 import {EXIT_CONNECTION_DATA_KEY, pickCityEntrance} from './cityEntrancePick';
@@ -19,28 +20,6 @@ export function registerExitLabel(plate:Plate, container:Label['container'], out
 export function cameraViewSignature(camera:Camera, rotation:number) {
   return [rotation, camera.scrollX, camera.scrollY, camera.zoomX, camera.zoomY,
     camera.x, camera.y, camera.width, camera.height];
-}
-
-function visibleLabelTransform({plate, container}:Label) {
-  const marker = container.parentContainer;
-  if (!marker || plate.parentContainer !== container ||
-      [marker, container, plate].some(item => !item.visible || !item.active || item.alpha <= 0)) return;
-  const matrix = plate.getWorldTransformMatrix();
-  return [matrix.a, matrix.b, matrix.c, matrix.d, matrix.tx, matrix.ty];
-}
-
-// 볼록한 명패의 채움 영역만 사용한다. 테두리와 모서리 바깥은 기존 판정에 맡긴다.
-function insideLabelOutline(point:Point, outline:readonly Point[]) {
-  if (outline.length < 3) return false;
-  let polygonWindingDirection = 0;
-  for (const [index, a] of outline.entries()) {
-    const b = outline[(index + 1) % outline.length];
-    if (a.x === b.x && a.y === b.y) continue;
-    const edgeWindingDirection = Math.sign((b.x-a.x)*(point.y-a.y) - (b.y-a.y)*(point.x-a.x));
-    if (!edgeWindingDirection || (polygonWindingDirection && edgeWindingDirection !== polygonWindingDirection)) return false;
-    polygonWindingDirection = edgeWindingDirection;
-  }
-  return polygonWindingDirection !== 0;
 }
 
 type FrameState = Pick<import('../../client/types').State, 'map'|'generation'|'epoch'>;
@@ -92,8 +71,7 @@ export class RenderedExitLabels {
       if (!label) continue;
       const transform = visibleLabelTransform(label);
       if (!transform) continue;
-      const [a,b,c,d,tx,ty] = transform;
-      const polygon = label.outline.map(({x,y}) => ({x:a*x+c*y+tx, y:b*x+d*y+ty}));
+      const polygon = transformLabelOutline(label.outline,transform);
       this.drawn.push({label,transform,polygon,exit:resolveLabelDestination(state,label)});
     }
   }

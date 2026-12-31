@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 
-const source = await build({entryPoints:['src/game/terrain/storyFollowers.ts'],write:false,format:'esm'});
+const source = await build({bundle:true,entryPoints:['src/game/terrain/storyFollowers.ts'],write:false,format:'esm'});
 const {followParty,spreadFollowers} = await import('data:text/javascript;base64,'+Buffer.from(source.outputFiles[0].contents).toString('base64'));
 const pos=(column,row)=>({column,row});
 const ids=['guard','scout'];
