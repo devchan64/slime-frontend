@@ -80,3 +80,5 @@ adjustMaterial: '{name} {quantity}개로 맞추기'
 waterOffer: "사용 가능한 정제수 {quantity}개 · 잔액 {balance}P"
 buyWater: "정제수 1개(100mL) 구매 · {price}P"
 waterShort: "정제수 구매에 {amount}P가 더 필요합니다."
+
+invalidQuantity: "제작 수량은 1부터 {max}까지 정수로 입력하세요."

@@ -80,3 +80,5 @@ adjustMaterial: 'Set {name} quantity to {quantity}'
 waterOffer: "Clean water available: {quantity} · Balance: {balance}P"
 buyWater: "Buy clean water (100 mL) · {price}P"
 waterShort: "You need {amount}P more to buy clean water."
+
+invalidQuantity: "Enter a whole number from 1 to {max} for the production quantity."

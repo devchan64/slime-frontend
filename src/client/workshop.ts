@@ -143,9 +143,14 @@ export function workshopDurabilityChange({before, after}: WorkshopPriceQuote) {
   };
 }
 
+export const MAX_WORKSHOP_QUANTITY = 1000;
+export function validWorkshopQuantity(quantity: number) {
+  return Number.isSafeInteger(quantity) && quantity >= 1 && quantity <= MAX_WORKSHOP_QUANTITY;
+}
+
 /** 다른 등급의 입력을 유지한 채 한 재료만 바꿔 필요량을 채울 수 있는 선택지를 구한다. */
 export function workshopQuantityAdjustments(slot: WorkshopMaterialSelection, amounts: Record<string,number>, multiplier: number) {
-  if (!Number.isSafeInteger(multiplier) || multiplier < 1 || multiplier > 1000) return [];
+  if (!validWorkshopQuantity(multiplier)) return [];
   const inventoryOnly = slot.source === INVENTORY_MATERIAL_SOURCE;
   let difference = slot.requiredQuantity * multiplier;
   for (const choice of slot.choices) {
@@ -176,7 +181,7 @@ export function workshopMissingMaterials(slots: WorkshopMaterialSelection[], amo
 
 // 등급 선택이나 보유분 배분이 필요 없는 재료만 제작 수량에 맞춘다.
 export function resizeWorkshopMaterials(slots: WorkshopMaterialSelection[], amounts: Record<string, number>, quantity: number) {
-  if (!Number.isSafeInteger(quantity) || quantity < 1 || quantity > 1000) return amounts;
+  if (!validWorkshopQuantity(quantity)) return amounts;
   const resized = {...amounts};
   for (const slot of slots) {
     if (slot.source === INVENTORY_MATERIAL_SOURCE || slot.choices.length !== 1) continue;

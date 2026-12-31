@@ -91,7 +91,16 @@ function findProductionButton(currentLocaleKey:string){const currentButton=[...d
  };
  findProductionButton('workshop.material').click();await settleProductionRender();
  const currentMaterialSelect=document.querySelector('select')!;currentMaterialSelect.value='leather-cord';currentMaterialSelect.dispatchEvent(new Event('change',{bubbles:true}));await settleProductionRender();
- const currentMaterialQuantity=document.querySelector<HTMLInputElement>('input[max="1000"]')!;currentMaterialQuantity.value='4';currentMaterialQuantity.dispatchEvent(new Event('input',{bubbles:true}));await settleProductionRender();
+ const currentMaterialQuantity=document.querySelector<HTMLInputElement>('input[max="1000"]')!;
+ for (const invalid of ['0','1.5','1001']) {
+  currentMaterialQuantity.value=invalid;
+  currentMaterialQuantity.dispatchEvent(new Event('input',{bubbles:true}));
+  await settleProductionRender();
+  assertProductionCondition(currentMaterialQuantity.getAttribute('aria-invalid')==='true' && !document.querySelector('fieldset') &&
+    findProductionButton('workshop.quote').disabled && document.body.textContent!.includes(t('workshop.invalidQuantity',{max:1000})),
+    '잘못된 주문량 안내와 재료 계산 숨김 '+invalid);
+ }
+ currentMaterialQuantity.value='4';currentMaterialQuantity.dispatchEvent(new Event('input',{bubbles:true}));await settleProductionRender();
  assertProductionCondition(findProductionButton('workshop.quote').disabled,'중간재 주문량에 맞지 않는 재료 차단');
  currentMaterialInputs=[...document.querySelectorAll<HTMLInputElement>('fieldset input')];
  for(const [currentInputIndex,currentInputQuantity] of [[0,3],[1,1]]){currentMaterialInputs[currentInputIndex].value=String(currentInputQuantity);currentMaterialInputs[currentInputIndex].dispatchEvent(new Event('input',{bubbles:true}));await settleProductionRender();}
