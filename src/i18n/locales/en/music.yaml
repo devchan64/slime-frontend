@@ -3,7 +3,9 @@ variant: Version
 instrumental: Instrumental (MR)
 vocal: Original with vocals
 volume: 'Volume {volume}%'
-help: Volume 0 mutes music. Settings are saved in this browser and music follows the current map.
+help: Volume is saved to your account and the version to this browser. Set volume to 0% to mute.
+loading: Loading account volume…
+retry: Could not load account volume. Try again
 unassigned: This map has no music for the selected version and remains silent.
 play: Allow music playback
 error: Music could not be loaded. Check the audio connection and enter again.

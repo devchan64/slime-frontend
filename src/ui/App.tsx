@@ -624,7 +624,7 @@ export function App() {
   const musicKey = state && worldGeneration === state.generation && state.me.mode !== PLAYER_GAME_MODE.lobby && state.me.mode !== PLAYER_GAME_MODE.away
     ? playbackMusicKey(state, outcomeScene, battleReportIsReady, storyMusicMap, activeGaramStep)
     : null;
-  const currentMusicController = useMapBackgroundMusic(musicKey);
+  const currentMusicController = useMapBackgroundMusic(musicKey, client);
   const storyVolume=useRef(0);
   storyVolume.current=(currentMusicController.currentMusicPreference?.volume??0)/100;
   useEffect(()=>{
