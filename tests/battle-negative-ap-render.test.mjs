@@ -150,7 +150,7 @@ test('이탈한 아군은 턴과 명단에서 빠지고 같은 칸의 적만 상
  assert.ok(collectRenderedNodes(selectedDetailNode).includes('파기조'));
 });
 
-test('공격 메뉴에 일반 공격과 롱소드 검술만 표시하고 대상 없는 동작은 비활성화한다',()=>{
+test('공격 메뉴에 일반 공격과 길바람만 표시하고 대상 없는 동작은 비활성화한다',()=>{
  const currentEnemyPosition={column:2,row:1};
  const currentBattleState={id:'battle',rulesVersion:'1.4.0',status:'ACTIVE',round:2,turnId:3,version:4,index:0,
   order:['me','enemy'],log:[],blocked:[],field:{columns:5,rows:5,cells:[]},

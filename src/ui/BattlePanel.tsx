@@ -337,6 +337,16 @@ export function BattlePanel({ movingRows, brokenLongsword, me, battle, actor, se
       : rosterUnitLabel(battle, currentTargetUnit, visibleRosterUnits, me.achievementSeasonId);
   const target = findLivingBattleUnitAt(battle, selected);
   const attack = currentAttackTargets.find(a => a.targetId === target?.id);
+  const windPathPreview = battle.tactics.skillActions?.find(entry =>
+    entry.actionId === ATTACK_SKILL_ID.longswordWindPath && entry.actionId === activeAttackOption.actionId
+  )?.targets.find(entry => entry.targetId === target?.id);
+  const windPathSummary = windPathPreview?.affectedTargetIds?.map(identifier => {
+    const affectedBattleUnit = battle.units.find(unit => unit.id === identifier);
+    const affectedTargetEntry = currentAttackTargets.find(entry => entry.targetId === identifier);
+    if (!affectedBattleUnit || !affectedTargetEntry) return '';
+    return attackTargetName(affectedBattleUnit) + intercepted(affectedTargetEntry) + ' · '
+      + t('battle.expectedDamage', {damage:formatDamageRange(affectedTargetEntry)});
+  }).join(' / ');
   const [secondSwordTarget, setSecondSwordTarget] = useState<string | null>(null);
   const [reservedSwordCell, setReservedSwordCell] = useState<Position | null>(null);
   useEffect(() => { setReservedSwordCell(null); setSecondSwordTarget(null); }, [battle.id, battle.version, battle.turnId]);
@@ -556,6 +566,9 @@ export function BattlePanel({ movingRows, brokenLongsword, me, battle, actor, se
       <SkillDefenseNotice currentSkillAction={battle.tactics.skillActions?.find(
         currentActionEntry => currentActionEntry.actionId === activeAttackOption.actionId,
       )} />
+      {activeAttackOption.actionId === ATTACK_SKILL_ID.longswordReturnWind && <p>{t('battle.returnWindHint')}</p>}
+      {activeAttackOption.actionId === ATTACK_SKILL_ID.longswordWindPath && <p>{t('battle.windPathHint')}</p>}
+      {windPathSummary && <p>{windPathPreview?.affectedCells?.map(cell => `(${cell.column}, ${cell.row})`).join(' → ')} · {windPathSummary}</p>}
       {activeAttackOption.actionId === ATTACK_SKILL_ID.longswordParry && <p>{parryHint}</p>}
       {activeAttackOption.actionId === ATTACK_SKILL_ID.longswordDisengage && <p>{t('battle.disengageHint')}</p>}
       {activeAttackOption.actionId === ATTACK_SKILL_ID.longswordDouble && <div class="skill-loadout-options">
@@ -665,7 +678,8 @@ export function BattlePanel({ movingRows, brokenLongsword, me, battle, actor, se
     summary={mode === BATTLE_ACTION_TYPE.move && move ? moveDestination + currentMoveCostLabel
       : mode === BATTLE_ACTION_TYPE.attack && target && attack ?
         (activeAttackOption.actionId === ATTACK_SKILL_ID.longswordParry ? parryHint + ' ' : '')
-        + attackTargetName(target) + intercepted(attack) + ' · ' + t('battle.expectedDamage',{damage:formatDamageRange(attack)})
+        + (activeAttackOption.actionId === ATTACK_SKILL_ID.longswordReturnWind ? t('battle.returnWindHint') + ' ' : '')
+        + (windPathSummary || attackTargetName(target) + intercepted(attack) + ' · ' + t('battle.expectedDamage',{damage:formatDamageRange(attack)}))
         + (secondAttackPreview && secondAttackTarget ? ' / ' + attackTargetName(secondAttackTarget) + intercepted(secondAttackPreview)
           + ' · ' + t('battle.expectedDamage',{damage:formatDamageRange(secondAttackPreview)}) : '')
         + (attack.apCost !== undefined && current?.ap !== undefined ? ' · ' + t('battle.apPreview',{cost:attack.apCost,remaining:current.ap-attack.apCost}) : '')

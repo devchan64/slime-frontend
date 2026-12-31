@@ -38,6 +38,8 @@ export function SkillActionProgression({currentSkillActions,currentSkillLevel}:{
         <p>{formatSkillRangeText(currentActionDefinition.minimumRange, currentActionDefinition.maximumRange, translateActionProgression)}</p>}
       {currentActionDefinition.actionId===ATTACK_SKILL_ID.longswordPushKick&&<p>{translateActionProgression('player.actionPushKick')}</p>}
       {currentActionDefinition.actionId===ATTACK_SKILL_ID.longswordHarassingCut&&<p>{translateActionProgression('player.actionHarassingCut')}</p>}
+      {currentActionDefinition.actionId===ATTACK_SKILL_ID.longswordWindPath && <p>{translateActionProgression('battle.windPathHint')}</p>}
+      {currentActionDefinition.actionId===ATTACK_SKILL_ID.longswordReturnWind && <p>{translateActionProgression('battle.returnWindHint')}</p>}
       {currentActionDefinition.actionId===ATTACK_SKILL_ID.longswordParry && <p>{translateActionProgression('battle.parryHint')} {translateActionProgression('battle.parryRest')}</p>}
       {currentActionDefinition.actionId===ATTACK_SKILL_ID.longswordDouble && <p>{translateActionProgression('battle.doubleHint')}</p>}
       {currentActionDefinition.actionId===ATTACK_SKILL_ID.longswordPoint && <p>{translateActionProgression('battle.pointHint')}</p>}

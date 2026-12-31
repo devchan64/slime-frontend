@@ -529,7 +529,7 @@ function createSkillActionPlayer() {
   return { skills: { longsword_technique: 2, scouting: 0 }, battleSkillLoadout: ['longsword_technique'],
     battleSkillSlotLimit: 5, skillDefinitions: {
       scouting: { name: '정찰', actions: [] },
-      longsword_technique: { name: '롱소드 검술', actions: [
+      longsword_technique: { name: '길바람', actions: [
         { actionId: 'longsword_cut', name: '베기', requiredLevel: 1, apCost: 3, powerBasisPoints: 11000, requiredEquipment: 'longsword' },
         { actionId: 'longsword_sweep', name: '큰 궤적 베기', requiredLevel: 3, apCost: 6, powerBasisPoints: 20000, requiredEquipment: 'longsword' },
         { actionId: 'longsword_crushing_cut', name: '분쇄 베기', requiredLevel: 6, apCost: 10, powerBasisPoints: 32500, requiredEquipment: 'longsword' },
@@ -1146,7 +1146,7 @@ test('서버 재시작 후 같은 세션으로 연결을 재시도하고 만료�
   assert.ok(calls.every(call => call.headers.Authorization === 'Bearer test-access'));
 });
 
-test('텍스트 클라이언트는 이전 롱소드 검술의 장비 조건과 서버 동작 ID를 함께 표시한다', () => {
+test('텍스트 클라이언트는 이전 길바람의 장비 조건과 서버 동작 ID를 함께 표시한다', () => {
   const previousSkillState = createSkillActionPlayer();
   const previousSkillDefinition = previousSkillState.skillDefinitions.longsword_technique;
   previousSkillDefinition.actions = [{...previousSkillDefinition.actions[0],actionId:'two_hand_cut',requiredEquipment:'two_handed_sword'}];

@@ -104,6 +104,7 @@ export const BATTLE_PREPARATION_FAILED = 'PREPARATION_FAILED';
 export const ATTACK_SKILL_ID = {
   longswordGuard: 'longsword_guard', physicalGuard: 'physical_guard', longswordParry: 'longsword_parry',
   longswordPoint: 'longsword_point', longswordDouble: 'longsword_turn_cut', longswordDisengage: 'longsword_disengage',
+  longswordWindPath: 'longsword_wind_path', longswordReturnWind: 'longsword_return_wind',
   longswordThrust: 'longsword_thrust',
   longswordCut: 'longsword_cut', longswordHarassingCut: 'longsword_harassing_cut',
   longswordGapThrust: 'longsword_gap_thrust', spearThrust: 'spear_thrust',

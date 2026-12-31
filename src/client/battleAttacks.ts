@@ -10,7 +10,7 @@ export const BASIC_ATTACK_OUT_OF_RANGE = 'battle.saenyeokOutOfRange';
 const BASIC_ATTACK_LOW_AP = 'INSUFFICIENT_AP';
 export const LONGSWORD_SKILL_IDS = ['longsword_technique', 'two_handed_swordsmanship'];
 
-// 서버의 무기·레벨·AP 검증을 통과한 후보만 사용한다. 기본 공격과 롱소드 검술의 사거리는 다를 수 있다.
+// 서버의 무기·레벨·AP 검증을 통과한 후보만 사용한다. 기본 공격과 길바람의 사거리는 다를 수 있다.
 export function battleAttackOptions(currentBattleState: Battle, preserveName: string | null = null) {
   const currentBattleTactics = currentBattleState.tactics;
   const basicAttackOption = {actionId:null, name:null,

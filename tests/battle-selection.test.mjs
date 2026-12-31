@@ -89,7 +89,7 @@ test('전투불능 아군의 이전 칸은 비어 있고 진입한 적만 선택
  assert.equal(findLivingBattleUnitAt(currentBattleState, fallenAllyUnit.position), fallenAllyUnit);
 });
 
-test('일반 공격이 닿지 않아도 롱소드 검술의 유효 대상이 있으면 공격 모드로 진입한다',()=>{
+test('일반 공격이 닿지 않아도 길바람의 유효 대상이 있으면 공격 모드로 진입한다',()=>{
  const currentBattleState=makeBattle();
  currentBattleState.rulesVersion='1.4.0';
  currentBattleState.tactics.moves=[];
@@ -105,7 +105,7 @@ test('일반 공격이 닿지 않아도 롱소드 검술의 유효 대상이 있
  assert.equal(singleAttackTarget(currentBattleState),null);
 });
 
-test('이전 서버의 롱소드 검술도 공격 메뉴에서 선택한다',()=>{
+test('이전 서버의 길바람도 공격 메뉴에서 선택한다',()=>{
  const currentBattleState=makeBattle();
  currentBattleState.tactics.moves=[];
  currentBattleState.tactics.attacks=[];

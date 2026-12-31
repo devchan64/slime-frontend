@@ -22,7 +22,7 @@ test('AP 이동만 좌표를 싣고 자동 행동 해제와 구형 공격은 턴
 test('검술의 두 번째 대상과 겨누기 칸만 좌표를 보내며 반응과 방어는 턴을 끝낸다', () => {
   const currentBattleState = {id: 'one', turnId: 3, rulesVersion: '1.4.0'};
   const chosenSkillPosition = {column: 3, row: 2};
-  for (const selectedActionId of ['longsword_guard','physical_guard','longsword_parry','longsword_point','longsword_turn_cut']) {
+  for (const selectedActionId of ['longsword_guard','physical_guard','longsword_return_wind','longsword_parry','longsword_point','longsword_turn_cut']) {
     const submittedSkillAction = buildBattleCommand(currentBattleState, {
       type: 'SKILL', actionId: selectedActionId, position: chosenSkillPosition,
     }).action;

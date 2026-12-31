@@ -3,7 +3,7 @@ import {PLAYER_RECORD_PATHS} from '../client/player-record-paths.mjs';
 import {useLayoutEffect, useRef, useState} from 'preact/hooks';
 import {useTranslation} from '../i18n';
 import type {State, AutomaticBattleRule} from '../client/types';
-import {BATTLE_ACTION_TYPE} from '../client/gameContract';
+import {ATTACK_SKILL_ID, BATTLE_ACTION_TYPE} from '../client/gameContract';
 const APPROACH_ACTION = 'APPROACH';
 const CONDITION_SELECTOR = '[data-rule-condition]';
 const UNCONDITIONAL_PATTERN_RULE = 'ALWAYS';
@@ -58,6 +58,9 @@ export function AutomaticBattlePatternPanel({currentPlayerState, currentActionsD
   const {equipped: currentAvailableActions} = battleLoadout(currentPlayerState);
   const equippedById = new Map(currentAvailableActions.map(action => [action.actionId, action]));
   const orderNotice = patternOrderNotice(currentPatternRules);
+  const needsSwordReselection = currentPlayerState.automaticPattern?.rules.some(rule =>
+    (rule.actionId === ATTACK_SKILL_ID.longswordThrust || rule.actionId === ATTACK_SKILL_ID.longswordParry)
+    && !equippedById.has(rule.actionId));
   const currentInvalidRules = currentPatternRules.some(currentRuleRecord =>
     (currentRuleRecord.condition !== UNCONDITIONAL_PATTERN_RULE && (!Number.isInteger(currentRuleRecord.hpPercent) || currentRuleRecord.hpPercent! < 1 || currentRuleRecord.hpPercent! > 100)) ||
     (currentRuleRecord.action === BATTLE_ACTION_TYPE.skill && !equippedById.has(currentRuleRecord.actionId ?? '')));
@@ -86,6 +89,7 @@ export function AutomaticBattlePatternPanel({currentPlayerState, currentActionsD
     {showPanelHeading&&<h2>{t('battle.patternTitle')}</h2>}
     <div class="pattern-mode">
       <strong>{t(currentPlayerState.automaticPattern ? 'battle.patternRegistered' : 'battle.patternNotRegistered')}</strong>
+      {needsSwordReselection && <p role="alert">{t('battle.windPatternNotice')}</p>}
       {!currentPlayerState.automaticPattern && <p>{t('battle.patternDefaultHelp')}</p>}
     </div>
     <p>{t('battle.patternHelp')}</p>

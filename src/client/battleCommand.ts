@@ -4,7 +4,7 @@ import {ATTACK_SKILL_ID, BATTLE_ACTION_TYPE, continuousBattleActions} from './ga
 
 const TURN_ENDING_SKILLS: readonly string[] = [
   ATTACK_SKILL_ID.physicalGuard, ATTACK_SKILL_ID.longswordGuard,
-  ATTACK_SKILL_ID.longswordParry, ATTACK_SKILL_ID.longswordPoint,
+  ATTACK_SKILL_ID.longswordReturnWind, ATTACK_SKILL_ID.longswordParry, ATTACK_SKILL_ID.longswordPoint,
 ];
 
 type BattleCommandSelection = {

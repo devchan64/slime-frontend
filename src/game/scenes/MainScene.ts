@@ -1846,7 +1846,8 @@ export class MainScene extends Phaser.Scene {
       const chosenTargetUnit = this.selected ? targetUnits.get(battleCellKey(this.selected)) : undefined;
       this.tacticalLayer = paintTacticalEffects(this, battle,
         {mode: currentDisplayMode, range: true, rings: true, marker: true, glow: true, speed: 1},
-        {actor, candidates: [...targetUnits.values()], range: currentAttackRange ?? [], paths: previewMovementPaths},
+        {actor, candidates: [...targetUnits.values()], range: currentAttackRange ?? [], paths: previewMovementPaths,
+          impact: currentSkillAction?.targets.find(entry => entry.targetId === chosenTargetUnit?.id)?.affectedCells},
         selectedMove?.position ?? chosenTargetUnit?.position ?? null, chosenTargetUnit);
     }
     this.renderFieldBattleEffects();
