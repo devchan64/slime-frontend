@@ -3,7 +3,7 @@ import {PLAYER_RECORD_PATHS} from '../client/player-record-paths.mjs';
 import {parseMainEventJournal} from '../client/mainEventJournal';
 import {guildDeliveryNeed} from '../client/guildTrade';
 import {workshopSeasonTiming, workshopSeasonMessage} from './workshopSeasonTiming';
-import {workshopCitizenshipNotice, workshopQuoteBalance} from '../client/workshop';
+import {MAX_WORKSHOP_QUANTITY, validWorkshopQuantity, workshopCitizenshipNotice, workshopQuoteBalance} from '../client/workshop';
 import {validateRefiningCreation} from '../client/refining-validation.mjs';
 import {refiningFacilityPaths} from '../client/workshop-paths.mjs';
 import {captureFacilitySessionContext, matchesFacilitySessionContext} from '../client/facilitySessionContext';
@@ -18,12 +18,13 @@ import {SUPPORTED_INTERFACE_LOCALE} from '../i18n/supportedLocales';
 const REFINING_STATE_CHANGED = 'workshop.refiningStateChanged';
 const REFINING_RECIPE_MISMATCH = 'workshop.refiningRecipeMismatch';
 const REFINING_CREATED_NOTICE = 'workshop.refiningCreated';
-const REFINING_MAXIMUM_QUANTITY=1000;
 export function RefiningCreatePanel({gameSessionClient,currentFacilityIdentifier,actionsAreDisabled,onRefiningCreated,hidden=false}:{hidden?:boolean;gameSessionClient:Client;currentFacilityIdentifier:string;actionsAreDisabled:boolean;onRefiningCreated?:()=>void}){
  const {t:translateRefiningText,locale:currentRefiningLocale}=useTranslation();
  const [currentCatalogData,setCurrentCatalogData]=useState<RefiningCatalogData|null>(null);
  const [selectedRecipeIndex,setSelectedRecipeIndex]=useState(0);
- const [requestedOutputQuantity,setRequestedOutputQuantity]=useState(1);
+ const [quantityInput,setQuantityInput]=useState('1');
+ const requestedOutputQuantity = Number(quantityInput);
+ const quantityValid = validWorkshopQuantity(requestedOutputQuantity);
  const [currentQuoteData,setCurrentQuoteData]=useState<RefiningQuoteData|null>(null);
  const [currentRequestNotice,setCurrentRequestNotice]=useState<Notice>('');
  const [currentRequestPending,setCurrentRequestPending]=useState(false);
@@ -83,8 +84,7 @@ export function RefiningCreatePanel({gameSessionClient,currentFacilityIdentifier
 
  async function requestRefiningQuote() {
    const currentRecipeEntry = currentCatalogData?.entries[selectedRecipeIndex];
-   if (!currentRecipeEntry || !Number.isSafeInteger(requestedOutputQuantity)
-       || requestedOutputQuantity < 1 || requestedOutputQuantity > REFINING_MAXIMUM_QUANTITY) return;
+   if (!currentRecipeEntry || !quantityValid) return;
    clearRefiningQuote();
    const currentQueryParameters = new URLSearchParams({
      collectionId: currentRecipeEntry.collectionId, grade: currentRecipeEntry.grade, quantity: String(requestedOutputQuantity),
@@ -156,8 +156,15 @@ export function RefiningCreatePanel({gameSessionClient,currentFacilityIdentifier
     {currentCatalogData.entries.map((currentRecipeEntry,currentRecipeIndex)=><option value={currentRecipeIndex}>{currentRecipeEntry.outputMaterial[currentRefiningLocale===SUPPORTED_INTERFACE_LOCALE.korean?'name':'englishName']}</option>)}
    </select></label>
    <ProcessingDetails currentProcessingQuote={currentCatalogData.entries[selectedRecipeIndex]}/>
-   <label>{translateRefiningText('workshop.refiningQuantity')}<input type="number" min={1} max={REFINING_MAXIMUM_QUANTITY} step={1} value={requestedOutputQuantity} disabled={editingDisabled} onInput={currentInputEvent=>{setRequestedOutputQuantity(Number(currentInputEvent.currentTarget.value));clearRefiningQuote();}}/></label>
-   <button ref={quoteButton} class="secondary compact" disabled={editingDisabled||!Number.isSafeInteger(requestedOutputQuantity)||requestedOutputQuantity<1||requestedOutputQuantity>REFINING_MAXIMUM_QUANTITY} onClick={()=>void runRefiningRequest(requestRefiningQuote)}>{translateRefiningText('workshop.refiningQuote')}</button>
+   <label>{translateRefiningText('workshop.refiningQuantity')}
+    <input type="number" min={1} max={MAX_WORKSHOP_QUANTITY} step={1} aria-invalid={!quantityValid}
+      value={quantityInput} disabled={editingDisabled} onInput={event=>{
+        setQuantityInput(event.currentTarget.value);
+        clearRefiningQuote();
+      }}/>
+   </label>
+   {!quantityValid && <p role="status" class="is-warning">{translateRefiningText('workshop.invalidQuantity',{max:MAX_WORKSHOP_QUANTITY})}</p>}
+   <button ref={quoteButton} class="secondary compact" disabled={editingDisabled||!quantityValid} onClick={()=>void runRefiningRequest(requestRefiningQuote)}>{translateRefiningText('workshop.refiningQuote')}</button>
   </>}
   {currentQuoteData&&<div class="workshop-quote">
    <strong>{currentQuoteData.quote.outputMaterial[currentRefiningLocale===SUPPORTED_INTERFACE_LOCALE.korean?'name':'englishName']} × {currentQuoteData.quote.outputQuantity}</strong>
@@ -172,7 +179,7 @@ export function RefiningCreatePanel({gameSessionClient,currentFacilityIdentifier
    </p>}
    {safeQuantity > 0 && safeQuantity < requestedOutputQuantity && <button class="secondary compact"
      disabled={currentControlsDisabled || currentCommandReference.current?.submitted}
-     onClick={() => {setRequestedOutputQuantity(safeQuantity); clearRefiningQuote(); quoteButton.current?.focus();}}>
+     onClick={() => {setQuantityInput(String(safeQuantity)); clearRefiningQuote(); quoteButton.current?.focus();}}>
      {translateRefiningText('workshop.keepDelivery',{count:safeQuantity})}
    </button>}
    {balance && <p>{translateRefiningText(balance.message, balance.values)}</p>}

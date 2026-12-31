@@ -45,6 +45,16 @@ async function clickRefiningButton(currentTranslationKey:string){const currentBu
  await clickRefiningButton('workshop.refiningBrowse');
  verifyCurrentCondition(document.body.textContent!.includes(t('workshop.processingMethodSmelting')),'실제 언어팩의 정련 분류 표시');
  const currentQuantityInput=document.querySelector<HTMLInputElement>('input[type="number"]')!;
+ const rangeHint=t('workshop.invalidQuantity',{max:1000});
+ for(const value of ['', '0', '1.5', '1001', '1000']){
+  currentQuantityInput.value=value;
+  currentQuantityInput.dispatchEvent(new Event('input',{bubbles:true}));
+  await waitRenderCycle();
+  const invalid=value!=='1000';
+  verifyCurrentCondition(currentQuantityInput.value===value &&
+    findNamedButton(t('workshop.refiningQuote'))?.disabled===invalid &&
+    document.body.textContent!.includes(rangeHint)===invalid,'가공 수량과 범위 안내: '+value);
+ }
  currentQuantityInput.value='2';currentQuantityInput.dispatchEvent(new Event('input',{bubbles:true}));await waitRenderCycle();
  await clickRefiningButton('workshop.refiningQuote');
  await clickRefiningButton('workshop.closeQuote');
