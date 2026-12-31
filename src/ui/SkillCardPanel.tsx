@@ -19,8 +19,9 @@ const DISSECTION_SKILL = 'monster_dissection';
 const CARD_REFRESH_FAILED = 'cards.refreshFailed';
 type PendingSkillCardCommand=PreparedSkillCardCommand & {epoch:number;payload:SkillCardRequestPayload};
 
-export function SkillCardPanel({gameSessionClient,currentFacilityIdentifier,actionsAreDisabled,onShowGuild,embeddedPanelEnabled}:{
+export function SkillCardPanel({gameSessionClient,currentFacilityIdentifier,actionsAreDisabled,onOpenCardStorage,onShowGuild,embeddedPanelEnabled}:{
  gameSessionClient:Client; currentFacilityIdentifier?:string; actionsAreDisabled:boolean;
+ onOpenCardStorage?: () => void;
  onShowGuild?: (entrance:Position) => void;
  embeddedPanelEnabled?:boolean;
 }){
@@ -183,6 +184,10 @@ export function SkillCardPanel({gameSessionClient,currentFacilityIdentifier,acti
    {!currentFacilityIdentifier && <strong>{currentCardInventory
      ? translateCardText('cards.count',{count:currentCardInventory.cards.length})
      : translateCardText('cards.storage')}</strong>}
+   {currentFacilityIdentifier && onOpenCardStorage && <button type="button" class="secondary compact" aria-haspopup="dialog"
+     disabled={currentRequestPending || currentUncertainRequest} onClick={() => onOpenCardStorage()}>
+     {translateCardText('rewards.title')}
+   </button>}
    <button class="secondary compact" disabled={currentRequestPending||currentUncertainRequest} onClick={()=>void loadCurrentCardInventory()}>{translateCardText('cards.refresh')}</button>
   </div>
   {currentCardInventory&&<ul class="bag-items">{currentFacilityIdentifier?currentCardInventory.catalog?.map(card=>{

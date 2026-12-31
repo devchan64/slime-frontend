@@ -313,13 +313,14 @@ function entryGuard(state:State, connectionId:string) {
   return findFieldGuardCenter(state.map,connectionId);
 }
 
-export function FieldSelection({ guidedRoute, stopButton, encounterButton, exitButton, pendingGuildFocus, exitDetails, chosenTargetName, chosenFieldTarget, state, selected, disabled, select, command, walking, walk, stop, encounter, disabledReason, gameSessionClient, now }: Props & {
+export function FieldSelection({ onOpenCardStorage, guidedRoute, stopButton, encounterButton, exitButton, pendingGuildFocus, exitDetails, chosenTargetName, chosenFieldTarget, state, selected, disabled, select, command, walking, walk, stop, encounter, disabledReason, gameSessionClient, now }: Props & {
   encounterButton?: import('preact').RefObject<HTMLButtonElement>;
   stopButton?: import('preact').RefObject<HTMLButtonElement>;
   pendingGuildFocus?: {current: Position | null};
   exitButton?: import('preact').RefObject<HTMLButtonElement>;
   exitDetails?: import('preact').Ref<HTMLDivElement>;
   chosenFieldTarget?: string; chosenTargetName?: string;
+  onOpenCardStorage?: () => void;
   gameSessionClient?: Client;
   walking: Walking | null; walk: (requestedWalkingDestination?: Position) => void; stop: () => void; encounter?: (monsterId: string) => void; disabledReason?: string;
 }) {
@@ -475,7 +476,7 @@ export function FieldSelection({ guidedRoute, stopButton, encounterButton, exitB
           if (sameCell(target, selectedCityBuilding.entrance)) button.focus();
         }} disabled={disabled || !field || !canStartFieldRoute(currentEntranceRoute)}
           onClick={()=>walk(selectedCityBuilding.entrance)}>{chosenTargetName ? t('field.namedEntrance',{name:chosenTargetName}) : t('city.approach')}</button>}</div>}
-      {selectedCityBuilding && atBuildingEntrance && field && gameSessionClient && <BuildingFacilityNavigation
+      {selectedCityBuilding && atBuildingEntrance && field && gameSessionClient && <BuildingFacilityNavigation onOpenCardStorage={onOpenCardStorage}
         key={`${state.generation}:${state.epoch}:${state.map.id}:${state.me.id}:${state.location.id}:${selectedCityBuilding.id}`}
         currentBuildingDefinition={selectedCityBuilding} gameSessionClient={gameSessionClient}
         onShowGuild={entrance => {

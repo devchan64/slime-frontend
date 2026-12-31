@@ -87,15 +87,30 @@ async function mountCardShopPanel(t, storedCards, {facility='iseulon-bookshop', 
       throw new TypeError('응답 유실');
     },
   };
-  function render(onShowGuild) {
+  function render(onShowGuild, onOpenCardStorage) {
     cursor = 0;
-    return SkillCardPanel({gameSessionClient:client,onShowGuild, embeddedPanelEnabled:!storedCards, currentFacilityIdentifier:storedCards ? undefined : facility, actionsAreDisabled:false});
+    return SkillCardPanel({gameSessionClient:client,onShowGuild,onOpenCardStorage, embeddedPanelEnabled:!storedCards, currentFacilityIdentifier:storedCards ? undefined : facility, actionsAreDisabled:false});
   }
   render();
   mount();
   await new Promise(resolve => setImmediate(resolve));
   return {client, render, requests};
 }
+
+test('서점에서만 보관함을 열고 구매나 새로고침을 요청하지 않는다', async t => {
+  const {render, requests} = await mountCardShopPanel(t);
+  let opened = 0;
+  const open = () => { opened++; };
+  const count = requests.length;
+  const button = findPanelButton(render(undefined, open), 'rewards.title');
+  assert.equal(button.props['aria-haspopup'], 'dialog');
+  assert.equal(button.props.disabled, false);
+  button.props.onClick();
+  assert.equal(opened, 1);
+  assert.equal(requests.length, count);
+  const storage = await mountCardShopPanel(t, []);
+  assert.equal(findPanelButton(storage.render(undefined, open), 'rewards.title'), null);
+});
 
 test('빈 보관함에서 현재 캐릭터의 0레벨 스킬도 확인하고 서점에는 표시하지 않는다', async t => {
   for (const stored of [[], undefined]) {

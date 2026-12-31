@@ -22,15 +22,16 @@ import {RESIDENTIAL_FACILITY_KIND} from '../game/terrain/terrainContract';
 const GUILD_ACTIVITY = 'guildActivity';
 const FORMATION_SERVICE = "formation";
 type BuildingServiceEntry={serviceIdentifier:string;serviceLabel:string;serviceContent:ComponentChildren;serviceAvailable:boolean};
-export function BuildingFacilityNavigation({currentBuildingDefinition,gameSessionClient,actionsAreDisabled,facilityInteractionAvailable,currentPlayerVersion,onShowGuild}:{
+export function BuildingFacilityNavigation({currentBuildingDefinition,gameSessionClient,actionsAreDisabled,facilityInteractionAvailable,currentPlayerVersion,onShowGuild,onOpenCardStorage}:{
   currentBuildingDefinition:CityBuilding;gameSessionClient:Client;actionsAreDisabled:boolean;facilityInteractionAvailable:boolean;currentPlayerVersion:number;
+  onOpenCardStorage?: () => void;
   onShowGuild?: (entrance: Position) => void;
 }){
   const {t:translateBuildingText,locale}=useTranslation();
   const [selectedServiceIdentifier,setSelectedServiceIdentifier]=useState('');
   const [visitedServiceIdentifiers,setVisitedServiceIdentifiers]=useState<string[]>([]);
   const currentFacilityIdentifier=currentBuildingDefinition.facilityId;
-  const sharedFacilityProperties={gameSessionClient,onShowGuild,currentFacilityIdentifier:currentFacilityIdentifier!,actionsAreDisabled,embeddedPanelEnabled:true};
+  const sharedFacilityProperties={gameSessionClient,onShowGuild,onOpenCardStorage,currentFacilityIdentifier:currentFacilityIdentifier!,actionsAreDisabled,embeddedPanelEnabled:true};
   const currentServiceEntries:BuildingServiceEntry[]=(currentBuildingDefinition.npcs??[]).map(currentBuildingNpc=>({
     serviceIdentifier:`npc:${currentBuildingNpc.id}`,serviceLabel:translateBuildingText('npc.talk',{name:currentBuildingNpc.name}),serviceAvailable:true,
     serviceContent:<NpcDialogue onShowGiver={onShowGuild} onShowGuild={currentBuildingDefinition.facilityKind === GUILD_FACILITY_KIND ? undefined : onShowGuild} gameSessionClient={gameSessionClient} currentNpcIdentifier={currentBuildingNpc.id} currentNpcName={currentBuildingNpc.name}
