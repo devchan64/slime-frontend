@@ -1,7 +1,7 @@
 .building-facility-layout{display:grid;grid-template-columns:minmax(120px,160px) minmax(0,1fr);gap:12px;margin-top:10px;align-items:start}
 .building-facility-navigation{display:flex;flex-direction:column;gap:4px}
 .building-facility-navigation button{text-align:left;justify-content:flex-start;width:100%;white-space:normal}
-.building-facility-navigation [aria-current=page]{border-color:var(--accent,#a0e7c9);background:#244b43;color:#fff}
+.building-facility-navigation [aria-current=page]{border-color:var(--accent,#a0e7c9);background:#244b43;color:#fff;text-decoration:underline 2px var(--accent,#a0e7c9);text-underline-offset:4px}
 .building-facility-content{min-width:0;border-left:1px solid var(--border);padding-left:12px}
 .building-facility-content>section[hidden]{display:none}
 .building-facility-content :is(.guild-trade-panel,.workshop-panel,.bag-panel,.npc-dialogue){margin:0}
@@ -10,6 +10,16 @@
  .building-facility-layout{grid-template-columns:minmax(0,1fr);gap:8px}
  .building-facility-navigation{flex-flow:row wrap;gap:6px}
  .building-facility-navigation button{width:auto;flex:1 1 84px;min-width:0;min-height:44px;text-align:center;justify-content:center;word-break:keep-all;overflow-wrap:anywhere}
+ /* 네 버튼과 간격 세 곳을 한 줄에 담을 수 없으면 같은 크기의 두 열로 나눈다. */
+ .building-facility-navigation:has(>button:nth-child(4):last-child){
+   display:grid;
+   grid-template-columns:repeat(4,minmax(0,1fr));
+ }
+ @media (max-width:419px) {
+   .building-facility-navigation:has(>button:nth-child(4):last-child){
+     grid-template-columns:repeat(2,minmax(0,1fr));
+   }
+ }
  .building-facility-content{border-left:0;border-top:1px solid var(--border);padding:8px 0 0}
 }
 .building-facility-layout.has-single-service{grid-template-columns:minmax(0,1fr)}
