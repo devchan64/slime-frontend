@@ -32,12 +32,13 @@ export function FieldStoryReader({step,hero,mapId,mapName,disabled,submit,bookma
   const art=fieldOverview[mapId];
   // 트레이스의 기존 진행 응답에는 characterStory가 없고, 다른 필드 대본은 편 ID를 보낸다.
   const storyId = step.characterStory ?? TRACE_SEASON;
+  const hasTraceIllustration = storyId === TRACE_SEASON && !!step.traceLines?.some(line => line.propImage);
   return <StoryScreenPlayer currentStoryScreen={screen} heroName={hero} actionsAreDisabled={disabled}
-      hidePortraitOnTextOnly={storyId === FEINN_SEASON}
+      hidePortraitOnTextOnly={storyId === FEINN_SEASON || (storyId === TRACE_SEASON && !!step.textOnly)}
       renderSpeakerPortrait={storySpeakerName => fieldSpeakerPortrait(storyId, storySpeakerName)}
       imageBaseUrl={screen.propImage || screen.finalPropImage || screen.readingTurns?.some(turn => turn.propImage) ? import.meta.env.VITE_API_BASE_URL || "" : ""}
       initialReadingPage={page} onReadingPageChange={reading.save} onPlaybackChange={reading.save}
-      readingPlayback={playback} waitForIllustration={storyId === SAENYEOK_SEASON} allowAutomaticPlayback={!!step.requestId}
+      readingPlayback={playback} waitForIllustration={storyId === SAENYEOK_SEASON || hasTraceIllustration} allowAutomaticPlayback={!!step.requestId}
       fallbackIllustration={art ? {url:art,alt:mapName,kind:'scene'} : undefined}
       onStoryAction={action=>{
         if (options?.some(option=>option.id===action)) submit(action);

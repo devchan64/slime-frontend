@@ -193,6 +193,12 @@ test('새녘 완결 재열람은 마지막 발화를 넘긴 책갈피만 처음�
   for (const otherStoryIdentifier of ['feinn','trace',undefined]) {
     assert.equal(reopenStoryReader({characterStory:otherStoryIdentifier}).waitForIllustration,false);
   }
+  for (const characterStory of ['trace', undefined]) {
+    const reader = reopenStoryReader({characterStory, illustration:undefined,
+      traceLines:[{text:'길목'}, {text:'개울', propImage:{url:'creek.webp',alt:'개울'}}]});
+    assert.equal(reader.waitForIllustration,true);
+    assert.equal(reopenStoryReader({characterStory,textOnly:true}).hidePortraitOnTextOnly,true);
+  }
   for (const savedReadingPage of [1,2]) {
     initialStoryReader.onReadingPageChange(savedReadingPage);
     assert.equal(reopenStoryReader().initialReadingPage,savedReadingPage);
