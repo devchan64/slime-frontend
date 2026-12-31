@@ -119,6 +119,10 @@ export function PartyFormationPanel({gameSessionClient,currentFacilityIdentifier
   // 선택한 후보를 다른 시점의 플레이어 버전으로 확정하지 않는다.
   const candidatePageOutdated = currentCandidatePage !== null
     && currentCandidatePage.playerVersion !== gameSessionClient.state?.me.version;
+  const [availableCandidatesOnly,setAvailableCandidatesOnly]=useState(false);
+  const selectedCandidateIds = new Set(currentSelectedMembers.filter(member=>!member.expired).map(member=>member.sourceId));
+  const displayedCandidateEntries = (currentCandidatePage?.entries ?? []).filter(candidate=>
+    !availableCandidatesOnly || (!selectedCandidateIds.has(candidate.candidateId) && SELECTABLE_CANDIDATE_STATUSES.has(candidate.status)));
   const currentControlsDisabled=actionsAreDisabled||currentRequestPending||currentFormationUncertain;
   return <section class="guild-trade-panel">
     <button class="secondary compact" disabled={currentControlsDisabled} onClick={()=>void runFormationRequest(()=>loadFormationContents())}>{translateFormationText(embeddedPanelEnabled?'journal.refresh':(currentFacilityIdentifier?'formation.title':'formation.manage'))}</button>
@@ -131,8 +135,16 @@ export function PartyFormationPanel({gameSessionClient,currentFacilityIdentifier
       {candidatePageOutdated && <p role="status">{translateFormationText('formation.refreshCandidates')}</p>}
       {currentCandidatePage && !candidatePageOutdated && <>
       {!currentCandidatePage.entries.length&&<p>{translateFormationText('formation.empty')}</p>}
-      <ul class="bag-items">{currentCandidatePage.entries.map(currentCandidateEntry=>{
-        const currentAlreadySelected=currentSelectedMembers.some(currentLoanEntry=>!currentLoanEntry.expired&&currentLoanEntry.sourceId===currentCandidateEntry.candidateId);
+      {!!currentCandidatePage.entries.length && <label>
+        <input type="checkbox" checked={availableCandidatesOnly} onChange={event=>{
+          setAvailableCandidatesOnly(event.currentTarget.checked);
+          setCurrentSelectedCandidate(null);
+        }}/> {translateFormationText('formation.availableOnly')}
+      </label>}
+      {currentCandidatePage.entries.length>0 && !displayedCandidateEntries.length &&
+        <p role="status">{translateFormationText('formation.noEligibleHere')}</p>}
+      <ul class="bag-items">{displayedCandidateEntries.map(currentCandidateEntry=>{
+        const currentAlreadySelected=selectedCandidateIds.has(currentCandidateEntry.candidateId);
         const cpBlocked = currentCandidateEntry.status === PARTY_CANDIDATE_STATUS.cpBlocked;
         const selected = currentSelectedCandidate?.candidateId === currentCandidateEntry.candidateId;
         return <li key={currentCandidateEntry.candidateId}>

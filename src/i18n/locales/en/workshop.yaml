@@ -85,3 +85,7 @@ buyWater: "Buy clean water (100 mL) · {price}P"
 waterShort: "You need {amount}P more to buy clean water."
 
 invalidQuantity: "Enter a whole number from 1 to {max} for the production quantity."
+
+waterSource: 'Buy clean water at the top of Craft and repair in the Iseulon workshop.'
+
+batchSource: 'Not enough {name}. Check Material crafting for ingredients and Request processing for processed materials.'

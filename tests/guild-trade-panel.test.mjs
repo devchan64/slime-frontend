@@ -168,7 +168,7 @@ for (const variant of [...refreshedQuotes,'short','last','reserved','enough','co
   let originalSaleRequest;
   let snapshotRequestCount = 0;
   const currentSessionClient = {
-    tokens:{user_id:'owner'},state:{generation:1,epoch:1,map:{id:'iseulon'},me:{openWorldOnly:variant==='storyLegacy'?undefined:variant!=='story',id:'hero',version:3,mode:'FIELD',position:{column:1,row:1}}},
+    tokens:{user_id:'owner'},state:{generation:1,epoch:1,map:{id:'iseulon'},me:{coins:5,openWorldOnly:variant==='storyLegacy'?undefined:variant!=='story',id:'hero',version:3,mode:'FIELD',position:{column:1,row:1}}},
     async request(currentRequestPath, currentRequestBody) {
       currentRequestPaths.push(currentRequestPath);
       if (currentRequestPath === '/v1/game/main-events') {
@@ -249,6 +249,15 @@ for (const variant of [...refreshedQuotes,'short','last','reserved','enough','co
     for (const currentPanelEffect of pendingPanelEffects) currentPanelEffect();
     await finishPendingRequests();
     findTradeSelection(renderTradePanel()).props.onChange({currentTarget:{value:'herb'}});
+    if (variant==='enough') {
+      const beforeEdits=currentRequestPaths.length;
+      input(renderTradePanel(),true).props.onInput({currentTarget:{value:'9'}});
+      assert.equal(input(renderTradePanel()).props.value,1);
+      await clickTradeButton('guild.applyQuantity');
+      assert.equal(input(renderTradePanel()).props.value,2);
+      await clickTradeButton('−');
+      assert.equal(currentRequestPaths.length,beforeEdits);
+    }
     if (refreshedQuotes.includes(variant)) currentSessionClient.state.me.version=4;
     await clickTradeButton('guild.quote');
     if (refreshedQuotes.includes(variant)) {
@@ -258,9 +267,9 @@ for (const variant of [...refreshedQuotes,'short','last','reserved','enough','co
       return;
     }
     const visible = () => JSON.stringify(renderTradePanel(), (key,value)=>key==='__'?undefined:value);
-    function input(node) {
-      if (node?.type==='input') return node;
-      return [node?.props?.children].flat(Infinity).filter(child=>child?.props).map(input).find(Boolean);
+    function input(node, targetBalanceInput=false) {
+      if (node?.type==='input' && (node.props.max===undefined)===targetBalanceInput) return node;
+      return [node?.props?.children].flat(Infinity).filter(child=>child?.props).map(child=>input(child,targetBalanceInput)).find(Boolean);
     }
     const shown = key=>visible().includes('guild.'+key);
     if (variant==='enough') {

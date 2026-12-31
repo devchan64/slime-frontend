@@ -1,4 +1,4 @@
-const CLEAN_WATER_MATERIAL = 'clean-water';
+export const CLEAN_WATER_MATERIAL = 'clean-water';
 export const WATER_PURCHASE_SUFFIX = '/water-purchases';
 
 // 이전 서버는 판매 제안을 보내지 않는다. 수량이나 가격이 불확실하면 구매를 표시하지 않는다.

@@ -19,6 +19,10 @@ type Props = {history:History;locale:Locale;t:typeof t};
 export function PointStatement({history,locale,t}:Props) {
   return <section>
     <h3>{t('player.availablePoints',{points:history.balance})}</h3>
+    {!history.awards.length && !history.pendingSeasons?.length && <details>
+      <summary>{t('player.seasonGoalGuide')}</summary>
+      <ul>{Object.values(goals).map(label=><li key={label}>{t(label)}</li>)}</ul>
+    </details>}
     {history.purchases?.map(order=><p key={order.requestId}>
       {order.nameTranslations?.[locale]??t('player.shopCoins',{amount:order.quantity})}
       {' · '}{t('player.shopHistory',{points:order.price,time:dateInSeoul(order.purchasedAt,locale)})}

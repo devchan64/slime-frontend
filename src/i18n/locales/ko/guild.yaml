@@ -132,3 +132,12 @@ keepDelivery: '의뢰분 남기고 판매 수량을 {count}개로 변경'
 
 confirmRegister: "{city} 길드의 모집 후보로 ‘{player}’ 캐릭터를 공개할까요? 다른 플레이어가 7일간 대여할 수 있습니다."
 confirmUnregister: "{city} 길드의 모집 후보에서 ‘{player}’ 캐릭터를 내릴까요? 기존 대여는 만료일까지 유지됩니다."
+
+firstIncome: '이슬온에서 시작했다면 이끼 공터의 슬라임을 사냥해 보세요. 첫 처치 후 내 플레이어 → 사냥 기록에서 FP 대체 사냥도 가능합니다. 빈손일 수 있으니 귀환 FP를 남기세요.'
+planSale: 목표 금액에 맞춰 판매량 계산
+targetCoins: '판매 후 원하는 보유금(P)'
+planResult: '현재 선택으로 {quantity}개 판매 시 예상 {after}P · 목표까지 {remaining}P 부족'
+applyQuantity: '판매 수량만 {count}개로 설정'
+rankProgress: "다음 길드 등급까지 진행도"
+pendingReports: "미보고 기록 · 조사 완료 {species}종 · 지역 {regions}곳"
+goalMet: "{quantity}개 판매 시 예상 보유금 {after}P · 목표 충족"

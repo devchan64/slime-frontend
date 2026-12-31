@@ -202,6 +202,7 @@ exploreReward: "Received: {reward}"
 exploreBusy: Finish your current action and return to the field to explore.
 exploreSafe: Move outside the safe zone before exploring.
 skillCardPath: 'To learn a skill, buy its card at a bookshop in a city where you hold citizenship. Use it in Account storage → Skill cards.'
+worldSkillCardPath: 'Scouting and mineral or treasure exploration require Literacy 2. Take the free first lesson in Iseulon, raise Literacy to 2 in My Player, buy a card at a bookshop where you hold citizenship, use it in Account Storage, then invest SP in the skill.'
 exploreSkill: "{name} Lv. 1 required"
 exploreLiteracy: "Literacy Lv. {required} required · Current Lv. {current}"
 exploreRange: "Move within {range} tiles of the selected spot."
@@ -300,3 +301,8 @@ worldPositionRecovered: "You could not move from your saved location, so you wer
 hardenClue: "🛡 Shell markings"
 elasticClue: "〰 Double outline"
 absorbClue: "💧 Pulsing markings"
+visitTownGuide: "Town guide · Find residents"
+learnedLiteracy: "Literacy Lv. {level} · Check the requirement on each card."
+prepareJelly: "Hunt slimes in the Moss Clearing. Set aside 1 protein jelly for the dissection lesson and 2 for First Delivery. Accept it at the guild and deliver to Mora at the market."
+fundTravel: "The next delivery also needs 2 jellies. Sell spare materials at the guild to save for skill cards and citizenship in your next town. Check delivery requirements in the journal before leaving."
+findResidents: "Select a resident to mark the entrance. Visitors can sell materials at the guild."

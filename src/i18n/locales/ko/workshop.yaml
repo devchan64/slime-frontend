@@ -85,3 +85,7 @@ buyWater: "정제수 1개(100mL) 구매 · {price}P"
 waterShort: "정제수 구매에 {amount}P가 더 필요합니다."
 
 invalidQuantity: "제작 수량은 1부터 {max}까지 정수로 입력하세요."
+
+waterSource: '정제수 구입처 · 이슬온 공방 → 제작·수리 상단'
+
+batchSource: '{name} 부족 · 공방 → 중간재 제작에서 이 품목의 재료를 확인하세요. 가공 재료는 가공 의뢰에서 확인할 수 있습니다.'

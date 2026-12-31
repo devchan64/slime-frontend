@@ -207,6 +207,16 @@ for (const locale of ['ko','en']) for (const [owned,status,expected] of [
   assert.equal(findDeliveryButton(render(),'npc.deliveryConfirm'),null);
   findDeliveryButton(render(),'npc.complete').props.onClick();
   assert.ok(findDeliveryButton(render(),'npc.deliveryConfirm'));
+  if (status==='AVAILABLE') {
+    findDeliveryButton(render(),'npc.deliveryCancel').props.onClick();
+    Object.assign(lesson,{status:'COMPLETED',action:null,canExecute:false});
+    effects.at(-1)();
+    await new Promise(resolve=>setImmediate(resolve));
+    assert.match(JSON.stringify(render()),/npc.nextOffer/);
+    findDeliveryButton(render(),'납품').props.onClick();
+    assert.ok(findDeliveryButton(render(),'npc.accept'));
+    assert.equal(requests,3);
+  }
   assert.doesNotMatch(JSON.stringify(render()),/npc\.(optionalMaterial|activeMaterial)/);
 });
 
