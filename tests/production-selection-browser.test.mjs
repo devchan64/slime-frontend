@@ -18,7 +18,10 @@ test('Chrome에서 혼합 등급 수량·견적·재시도 보존을 확인한�
   await build({entryPoints:['tests/fixtures/production-selection-browser.tsx'],bundle:true,platform:'browser',format:'iife',jsx:'automatic',jsxImportSource:'preact',outfile:`${CURRENT_OUTPUT_ROOT}/test.js`,plugins:[{
    name:'real-parcel-locales',setup(currentBuildContext){currentBuildContext.onLoad({filter:/\/i18n\/index\.ts$/},async({path:currentModulePath})=>({contents:(await readFile(currentModulePath,'utf8')).replace("import.meta.glob('./locales/*/*.yaml', { query: '?raw', import: 'default', eager: true })",JSON.stringify(currentLocaleSources)),loader:'ts'}));}
   }]});
-  const currentStylesText=(await readFile('src/styles.css','utf8')).replace('@import "./ui/design-system/tokens.css";',await readFile('src/ui/design-system/tokens.css','utf8'));
+  // 토큰만 먼저 펼치면 뒤의 공용 @import가 무시되므로 상대 경로의 스타일을 함께 묶는다.
+  const styleEntry = 'src/styles.css';
+  const {outputFiles} = await build({entryPoints:[styleEntry],bundle:true,write:false,external:['*.webp','*.png']});
+  const currentStylesText = outputFiles[0].text;
   await writeFile(`${CURRENT_OUTPUT_ROOT}/style.css`,currentStylesText);
   await writeFile(`${CURRENT_OUTPUT_ROOT}/index.html`,'<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="test.css"></head><body><div id="root"></div><script src="test.js"></script></body></html>');
   for(const currentLocaleName of ['ko','en']){
