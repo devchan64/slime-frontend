@@ -1049,9 +1049,9 @@ export function App() {
       {communityOpen && (state || signedInAtWelcome) && !battle && !battleReport && !state?.me.battleId &&
         <CommunityWindow returnHash={communityHash} key={state?.generation} close={()=>setCommunityOpen(false)}
           requestToken={()=>client.requestCommunityAccessToken()}/>}
-      {loading && !battleReport && <div class="location-loading" role="dialog" aria-modal="true" aria-label={t('app.loadingRegion')}>
+      {loading && !battleReport && <div class="location-loading" role="dialog" aria-modal="true" aria-labelledby="location-loading-title">
         <section class="loading-card" aria-live="polite">
-          <h2>{renderFailed ? t('app.loadingFailed') : !connected ? t('common.connecting') : t('app.loading')}</h2>
+          <h2 id="location-loading-title">{renderFailed ? t('app.loadingFailed') : !connected ? t('common.connecting') : t('app.loading')}</h2>
           {(renderFailed || !connected) && <p class="loading-notice">{renderError || status}</p>}
           <FieldInterruptionNotice interruption={state?.me.lastFieldInterruption} battleId={battle?.id} />
           {preparationError && <p role="alert">{preparationError}</p>}

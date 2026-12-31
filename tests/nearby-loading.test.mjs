@@ -34,3 +34,10 @@ for (const button of travelButtons) {
     }
   });
 }
+
+test('로딩 대화상자의 접근성 이름은 연결 확인과 렌더링 실패를 표시하는 제목을 따른다',()=>{
+  const dialog = source.match(/<div class="location-loading" role="dialog"[^>]*aria-labelledby="([^"]+)"/);
+  assert.ok(dialog);
+  const title = source.match(/<h2 id="([^"]+)">\{renderFailed [^}]*common\.connecting[^}]*\}/);
+  assert.equal(title?.[1],dialog[1]);
+});
