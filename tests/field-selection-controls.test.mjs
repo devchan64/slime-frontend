@@ -1137,6 +1137,22 @@ test('도시 출구는 도보 거리 우선, 같은 길이는 기존 격자 거�
   assert.equal(state.map.connections[0].id,'exit0');
 });
 
+test('선택한 몬스터는 인접 칸까지만 부족량을 계산하고 첫 칸이 막힌 경우 충전 시각을 안내한다',()=>{
+  const monster={id:'rabbit',name:'들토끼',position:{column:3,row:0},state:'AVAILABLE'};
+  const state=createSelectionFixture([monster]);
+  Object.assign(state.me,{fp:1,fpNextChargeAt:180});
+  const render=()=>JSON.stringify(FieldSelection({state,selected:monster.position,now:60,disabled:false,walking:null,encounter(){}}));
+  assert.match(render(),/최소 1 FP 부족으로 도중에 멈출 수/);
+  state.me.fp=0;
+  assert.match(render(),/남은 경로 전체에 최소 2 FP 부족/);
+  assert.match(render(),/다음 한 칸에 필요한 1 FP까지 약 2분 0초/);
+  monster.spectatableBattleId='battle';
+  assert.doesNotMatch(render(),/FP 부족|이동할 FP|다음 한 칸/);
+  delete monster.spectatableBattleId;
+  monster.position={column:1,row:0};
+  assert.doesNotMatch(render(),/FP 부족|이동할 FP|다음 한 칸/);
+});
+
 test('주변 몬스터는 인접 칸까지의 FP 부족과 추가 비용 위험을 구분하고 지도 선택을 허용한다',()=>{
   const monster={id:'one',name:'슬라임',position:{column:3,row:0},state:'AVAILABLE'};
   const state=createSelectionFixture([monster]);

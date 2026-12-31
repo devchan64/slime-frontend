@@ -409,6 +409,19 @@ export function FieldSelection({ onOpenCardStorage, guidedRoute, stopButton, enc
   const pathWarning = pathCost && !healthMovementLocked && (!state.me.openWorldOnly || canAffordFirstStep(path)) ? routeFpWarning(pathCost, state.me.fp, !canAffordFirstStep(path), {map: state.map, steps: path}) : null;
   const here = sameCell(state.me.position, selected);
   const monsters = state.monsters.filter(m => m.state !== MONSTER_COOLDOWN_STATE && sameCell(m.position, selected) && (!chosenFieldTarget || chosenFieldTarget === FIELD_TARGET_PREFIX.monster + m.id));
+  // 같은 칸의 몬스터는 인접 칸까지의 경로를 공유한다. 관전과 인접 조우에는 이동 비용이 없다.
+  const approach = monsters.some(m => m.state === MONSTER_AVAILABLE_STATE && !m.spectatableBattleId)
+    ? encounterRoute(state.me.position, selected, state.map) : null;
+  const movementRoute = monsters.length ? approach : path;
+  const firstStepBlocked = !!movementRoute?.length && !canAffordFirstStep(movementRoute);
+  const approachCost = approach?.length && state.map.movementCosts && !healthMovementLocked && !resting && !debt
+    ? fieldMovementEstimate(state.map, approach) : null;
+  const approachWarning = approachCost && (!state.me.openWorldOnly || !firstStepBlocked)
+    ? routeFpWarning(approachCost, state.me.fp, firstStepBlocked, {map:state.map, steps:approach}) : null;
+  const approachWait = approachCost && firstStepBlocked && approach
+    ? state.me.openWorldOnly ? worldStepWait(state, approach[0], now)
+      : storyFpWait(approachCost, state.me, now, fieldMovementEstimate(state.map, [approach[0]]).base)
+    : null;
   const gate = state.map.connections.find(g => sameCell(g, selected));
   const exitGridDistance = gate && !state.map.safeTown && !blocked && !here
     ? fieldDistance(state.me.position, selected) : null;
@@ -445,7 +458,7 @@ export function FieldSelection({ onOpenCardStorage, guidedRoute, stopButton, enc
     <div class="field-command-body">
       {monsters.map(m => {
         const distance = fieldDistance(state.me.position, m.position);
-        const route = encounterRoute(state.me.position, m.position, state.map);
+        const route = approach;
         // 조우 거리는 플레이어가 도착할 칸과 몬스터 사이의 격자 거리로만 판정한다.
         const approachEnd = route?.at(-1) ?? state.me.position;
         const heightGap = route && m.state === MONSTER_AVAILABLE_STATE
@@ -477,6 +490,8 @@ export function FieldSelection({ onOpenCardStorage, guidedRoute, stopButton, enc
           {gameSessionClient && <FieldScouting key={`${state.generation}:${state.me.id}:${state.location.id}:${m.id}`} currentGameState={state} currentTargetMonster={m} currentServerTime={now}
             currentActionsDisabled={disabled} currentGameClient={gameSessionClient} submitScoutCommand={command} />}</div>;
       })}
+      {approachWarning && <div class="is-warning" role="status"><small>{approachWarning}</small></div>}
+      {approachWait && <div><small>{approachWait}</small></div>}
       {showScoutingCardPath && <small>{t('field.skillCardPath')}</small>}
       {selectedCityBuilding && <div class="field-target"><div class="field-target-summary">
         <FacilitySummary building={selectedCityBuilding}/>
@@ -546,7 +561,7 @@ export function FieldSelection({ onOpenCardStorage, guidedRoute, stopButton, enc
       {resting && !healthMovementLocked && (!here || gate || showEncounterRest) && <p class="field-unavailable" role="status">{
         showEncounterRest ? t(encounterRestriction) : t(restMovementKey)
       }</p>}
-      {!!path?.length && !canAffordFirstStep(path) && !healthMovementLocked && !debt && !here && <p class="field-unavailable" role="status">{t('field.insufficientFp')}{worldExit && <> {t('field.resumeExitWalk',{action:t('app.routeWalk',{place:exitLabel(state,worldExit)})})}</>}</p>}
+      {firstStepBlocked && !approachWait && !healthMovementLocked && !debt && !here && <p class="field-unavailable" role="status">{t('field.insufficientFp')}{worldExit && <> {t('field.resumeExitWalk',{action:t('app.routeWalk',{place:exitLabel(state,worldExit)})})}</>}</p>}
       {healthMovementLocked && <p class="field-unavailable" role="status">{recoveryGuide(state.me,t)}</p>}
       {monsters.length > 0 && isHealthDepleted(state.me) && <p class="field-unavailable" role="status">{t('field.healthDepleted')}</p>}
       {unavailable && <p class="field-unavailable" role="status">{unavailable}</p>}
