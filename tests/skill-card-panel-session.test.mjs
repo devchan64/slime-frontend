@@ -87,9 +87,9 @@ async function mountCardShopPanel(t, storedCards, {facility='iseulon-bookshop', 
       throw new TypeError('응답 유실');
     },
   };
-  function render(onShowGuild, onOpenCardStorage, previewBookshop) {
+  function render(onShowGuild, onOpenCardStorage, previewBookshop, onViewSkills) {
     cursor = 0;
-    return SkillCardPanel({gameSessionClient:client,onShowGuild,onOpenCardStorage,previewBookshop, embeddedPanelEnabled:!storedCards, currentFacilityIdentifier:storedCards ? undefined : facility, actionsAreDisabled:false});
+    return SkillCardPanel({gameSessionClient:client,onShowGuild,onOpenCardStorage,previewBookshop,onViewSkills, embeddedPanelEnabled:!storedCards, currentFacilityIdentifier:storedCards ? undefined : facility, actionsAreDisabled:false});
   }
   render();
   mount();
@@ -110,6 +110,22 @@ test('서점에서만 보관함을 열고 구매나 새로고침을 요청하지
   assert.equal(requests.length, count);
   const storage = await mountCardShopPanel(t, []);
   assert.equal(findPanelButton(storage.render(undefined, open), 'rewards.title'), null);
+});
+
+test('보관함의 스킬 바로가기는 배운 스킬이 있을 때만 표시하고 접속이 바뀌면 열지 않는다', async t=>{
+  const {client,render,requests}=await mountCardShopPanel(t,[]);
+  let opened=0;
+  const shortcut=()=>findPanelButton(render(undefined,undefined,undefined,()=>opened++),'cards.viewSkills');
+  assert.equal(shortcut(),null);
+  client.state.me.skills={literacy:0};
+  const button=shortcut();
+  assert.equal(button.props.disabled,false);
+  button.props.onClick();
+  assert.equal(opened,1);
+  client.state.epoch++;
+  button.props.onClick();
+  assert.equal(opened,1);
+  assert.deepEqual(requests,[]);
 });
 
 test('빈 보관함에서 현재 캐릭터의 0레벨 스킬도 확인하고 서점에는 표시하지 않는다', async t => {

@@ -20,8 +20,9 @@ const DISSECTION_SKILL = 'monster_dissection';
 const CARD_REFRESH_FAILED = 'cards.refreshFailed';
 type PendingSkillCardCommand=PreparedSkillCardCommand & {epoch:number;payload:SkillCardRequestPayload};
 
-export function SkillCardPanel({previewBookshop,gameSessionClient,currentFacilityIdentifier,actionsAreDisabled,onOpenCardStorage,onShowGuild,embeddedPanelEnabled}:{
+export function SkillCardPanel({onViewSkills,previewBookshop,gameSessionClient,currentFacilityIdentifier,actionsAreDisabled,onOpenCardStorage,onShowGuild,embeddedPanelEnabled}:{
  gameSessionClient:Client; currentFacilityIdentifier?:string; actionsAreDisabled:boolean;
+ onViewSkills?: () => void;
  previewBookshop?: (entrance:Position) => void;
  onOpenCardStorage?: () => void;
  onShowGuild?: (entrance:Position) => void;
@@ -306,6 +307,10 @@ export function SkillCardPanel({previewBookshop,gameSessionClient,currentFacilit
     count: learnedSkills.length,
    })}</summary>
    <p>{translateCardText('cards.usedHint')}</p>
+   {onViewSkills && <button type="button" class="secondary compact" disabled={currentActionsDisabled}
+     onClick={()=>{
+       if (!currentPendingReference.current && allowsCardMutationRequest()) onViewSkills();
+     }}>{translateCardText('cards.viewSkills')}</button>}
    <ul>{learnedSkills.map(skill => <li key={skill.id}>{skill.name}<strong>Lv. {skill.level}</strong></li>)}</ul>
   </details>}
   {currentUncertainRequest&&<><p>{translateCardText('cards.uncertain')}</p><button disabled={currentRequestPending||!allowsCardMutationRequest()} onClick={()=>void executeCurrentCardRequest()}>{translateCardText('cards.retry')}</button></>}

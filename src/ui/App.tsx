@@ -116,6 +116,7 @@ const WORLD_DRAWER_ID = {
   facilities: 'facilities',
   player: 'player',
   storyGrowth: 'storyGrowth',
+  storageSkills: 'storageSkills',
   channels: 'channels',
   worldMap: 'worldMap',
   journal: 'journal',
@@ -135,6 +136,7 @@ const WORLD_DRAWER_TITLE = {
   [WORLD_DRAWER_ID.facilities]: 'city.guideTitle',
   [WORLD_DRAWER_ID.player]: 'player.identity',
   [WORLD_DRAWER_ID.storyGrowth]: 'player.identity',
+  [WORLD_DRAWER_ID.storageSkills]: 'player.identity',
   [WORLD_DRAWER_ID.channels]: 'channels.title',
   [WORLD_DRAWER_ID.worldMap]: 'app.worldMap',
   [WORLD_DRAWER_ID.journal]: 'journal.title',
@@ -1797,7 +1799,7 @@ export function App() {
             && !(drawer === WORLD_DRAWER_ID.nearby && (state.spectating || state.me.spectatorResult))
             && !(drawer === WORLD_DRAWER_ID.story && (!canOpenCharacterStory(state.me) || fieldPlayback || loading))
             && (inWorld || menuPage || drawer === WORLD_DRAWER_ID.rewards) && <WorldDrawer
-            key={drawer === WORLD_DRAWER_ID.storyGrowth || drawer === WORLD_DRAWER_ID.story ? drawer : undefined}
+            key={drawer === WORLD_DRAWER_ID.storageSkills || drawer === WORLD_DRAWER_ID.storyGrowth || drawer === WORLD_DRAWER_ID.story ? drawer : undefined}
             suspended={drawer === WORLD_DRAWER_ID.nearby && loading && !battleReport}
             preventDismissal={drawer === WORLD_DRAWER_ID.story && !defeatId && lockStoryDrawer(state.me)}
             title={t(worldDrawerTitleKey(drawer,
@@ -1805,6 +1807,10 @@ export function App() {
               (!state.me.storyPrologue && !!state.me.storyProloguePending)
             ))}
             onClose={() => {
+              if (drawer === WORLD_DRAWER_ID.storageSkills) {
+                openAccountStorageCategory();
+                return;
+              }
               const returnFromGrowth = drawer === WORLD_DRAWER_ID.storyGrowth && (isStoryBattlePreparation(state.me) || activeGaramStep?.fieldPractice);
               const returnFromCards = drawer === WORLD_DRAWER_ID.rewards && escortStorage.current && escortStorage.current === activeGaramStep?.requestId;
               const returnFromJournal = drawer === WORLD_DRAWER_ID.journal && journalStoryRequest.current !== undefined
@@ -1894,11 +1900,11 @@ export function App() {
                   }
                 }} />
               </section>}
-            {(drawer === WORLD_DRAWER_ID.player || drawer === WORLD_DRAWER_ID.storyGrowth) && !battle && (
+            {(drawer === WORLD_DRAWER_ID.player || drawer === WORLD_DRAWER_ID.storageSkills || drawer === WORLD_DRAWER_ID.storyGrowth) && !battle && (
               <PlayerSettings key={drawer} expanded
                 previewWorkshop={drawer === WORLD_DRAWER_ID.player && state.me.mode === FIELD_MODE && !walking && !state.reservation
                   ? previewFacilityEntrance : undefined}
-                initialPlayerCategory={drawer === WORLD_DRAWER_ID.storyGrowth && activeGaramStep?.fieldPractice ? "skills" : "attributes"}
+                initialPlayerCategory={drawer === WORLD_DRAWER_ID.storageSkills || (drawer === WORLD_DRAWER_ID.storyGrowth && activeGaramStep?.fieldPractice) ? "skills" : "attributes"}
                 me={state.me} gameSessionClient={client} disabled={disabled || !!walking} command={command} />
             )}
             {drawer === WORLD_DRAWER_ID.channels && <ChannelPanel key={channelListingContext(state) ?? undefined} gameSessionClient={client}
@@ -1949,6 +1955,8 @@ export function App() {
               serverNow={(clock + serverOffset.current) / 1000} playerStateVersion={state.me.version} gameSessionClient={client} actionsAreDisabled={busy || !connected} onShowDestinationCity={currentCityIdentifier=>{setFocusStoryExit(false); setSelectedWorldDestination(currentCityIdentifier);setJournalDestinationOpen(true);setDrawer(WORLD_DRAWER_ID.worldMap);}} /></div>}
             {drawer === WORLD_DRAWER_ID.loans && <BorrowedLoansPanel key={JSON.stringify([client.tokens?.user_id,state.me.id,state.generation])} gameSessionClient={client} actionsAreDisabled={busy || !connected} />}
             {drawer === WORLD_DRAWER_ID.rewards && <AccountRewardsPanel
+              onViewSkills={(inWorld || menuPage) && state.me.mode === FIELD_MODE && !battle && !walking && !state.reservation
+                ? () => setDrawer(WORLD_DRAWER_ID.storageSkills) : undefined}
               previewBookshop={state.me.mode === FIELD_MODE && !battle && !walking && !state.reservation ? previewFacilityEntrance : undefined}
               initialStorageCategory={initialStorageCategory} key={JSON.stringify([client.tokens?.user_id,state.me.id,state.generation])} gameSessionClient={client} actionsAreDisabled={busy || !connected} />}
             {drawer === WORLD_DRAWER_ID.nearby && !battle && <FieldPanel previewExit={previewFieldExit} previewFacility={previewFacilityEntrance} gameSessionClient={client} state={state} selectedMonsterId={trackedMonsterId} selected={activeFieldPosition} disabled={state.reservation ? reservationControlsDisabled : disabled} now={(clock + serverOffset.current) / 1000}
