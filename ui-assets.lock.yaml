@@ -355,3 +355,21 @@ files:
 - path: assets/ui/story/feinn-court-maroo-main.png
   source_path: assets/ui/story/feinn-court-maroo-main.png
   sha256: d4d3013c72f83896346be87d180f1ab6843c2ec57a8f0b92d095221b5bd66054
+- path: assets/ui/bag-icons/active/camp-tarp-main.png
+  source_path: assets/ui/bag-icons/active/camp-tarp-main.png
+  sha256: cfc5ad1acbb28468c539c24b6007efc45c6ac4c49541084e51d8acada35e256a
+- path: assets/ui/bag-icons/active/dissection-knife-main.png
+  source_path: assets/ui/bag-icons/active/dissection-knife-main.png
+  sha256: 488b471e5bfee8b4a72b491b8a53749c7e65ead78c1ec98e3421d7dd4ec5d00b
+- path: assets/ui/bag-icons/active/monster-incense-main.png
+  source_path: assets/ui/bag-icons/active/monster-incense-main.png
+  sha256: 9413c53cb0f99228dddf970f190b9b3bcbbdb69f9d5616ad990e950d45098ba5
+- path: assets/ui/bag-icons/active/reed-boots-main.png
+  source_path: assets/ui/bag-icons/active/reed-boots-main.png
+  sha256: abfc5609609025c99d05fd54d06cdad818c88fb7dc6853c38c093e3c55ba961b
+- path: assets/ui/bag-icons/active/slime-pudding-main.png
+  source_path: assets/ui/bag-icons/active/slime-pudding-main.png
+  sha256: 77aae9efcf58ad1a9a6fde0d6949aae277f729a899b6ca1d60e8e73dd3a218e8
+- path: assets/ui/bag-icons/active/starlight-scope-main.png
+  source_path: assets/ui/bag-icons/active/starlight-scope-main.png
+  sha256: c14053601594351ac3c56b74e361600a1f4560ad7730d35c50b1780daec9c802

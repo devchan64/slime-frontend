@@ -1,3 +1,4 @@
+import {worldWorkshopItemIds} from '../client/worldWorkshopItems';
 import {itemThumbnails} from './itemThumbnails';
 import type { State } from '../client/types';
 const TRAVELER_PERMIT_ICON = 'traveler-permit';
@@ -95,8 +96,11 @@ function bagIconUrl(key: string) {
 export function BagItemIcon({itemId, kind}: {itemId: string; kind: BagIconKind}) {
   const fallbackUrl = bagIconUrl(fallbackByKind[kind]);
   const iconKey = bagIconKeys.get(itemId);
+  const workshopIconUrl = worldWorkshopItemIds.has(itemId)
+    ? new URL(`../../../slime-assets/assets/ui/bag-icons/active/${itemId}-main.png`, import.meta.url).href
+    : undefined;
   return <img class="bag-item-icon" width={48} height={48} alt=""
-    src={itemThumbnails.get(itemId) ?? (iconKey ? bagIconUrl(iconKey) : fallbackUrl)}
+    src={workshopIconUrl ?? itemThumbnails.get(itemId) ?? (iconKey ? bagIconUrl(iconKey) : fallbackUrl)}
     onError={event => {
       if (event.currentTarget.src !== fallbackUrl) event.currentTarget.src = fallbackUrl;
     }} />;
