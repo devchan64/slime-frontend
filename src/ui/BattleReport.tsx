@@ -169,9 +169,12 @@ function confirmedFinalTarget(finalBattleAction: StoredResult['finalAction']) {
 // 결과만 수신하면 순번을 추정하지 않는다. 전장과 장면이 일치할 때만 표시용 사본에 이름을 남긴다.
 export function finalHitUnits(currentBattleState: Battle, storedBattleResult: StoredResult, achievementSeasonId?: string) {
   const currentBattleUnits = currentBattleState.units;
-  if (achievementSeasonId !== SAENYEOK_SEASON || storedBattleResult.result !== BATTLE_WIN ||
+  const sameField = !storedBattleResult.storySceneId && !currentBattleState.storySceneId;
+  const sameStory = achievementSeasonId === SAENYEOK_SEASON && !!storedBattleResult.storySceneId &&
+    storedBattleResult.storySceneId === currentBattleState.storySceneId;
+  if (storedBattleResult.result !== BATTLE_WIN ||
       !storedBattleResult.battleId || storedBattleResult.battleId !== currentBattleState.id ||
-      !storedBattleResult.storySceneId || storedBattleResult.storySceneId !== currentBattleState.storySceneId)
+      (!sameField && !sameStory))
     return currentBattleUnits;
   const finalTargetId = confirmedFinalTarget(storedBattleResult.finalAction);
   if (!finalTargetId) return currentBattleUnits;

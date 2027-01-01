@@ -62,7 +62,9 @@ export function availableSkillAction(battle: Battle, actor: string, skill: strin
 export function attackTargetLabel(currentBattleState: Battle, currentTargetUnit: Battle['units'][number],
   achievementSeasonId: string | undefined, isSecondStrike = false, targetDisplayName = currentTargetUnit.name) {
   if (!targetDisplayName) return targetDisplayName;
-  const label = battleRecordName(currentBattleState, currentTargetUnit.id, achievementSeasonId, targetDisplayName);
+  const label = achievementSeasonId === SAENYEOK_SEASON
+    ? battleRecordName(currentBattleState, currentTargetUnit.id, achievementSeasonId, targetDisplayName)
+    : targetDisplayName;
   const showCoordinates = achievementSeasonId === SAENYEOK_SEASON
     ? currentTargetUnit.side === BATTLE_UNIT_SIDE.enemy && !isHealthDepleted(currentTargetUnit) &&
       currentBattleState.units.some(otherBattleUnit => otherBattleUnit.side === BATTLE_UNIT_SIDE.enemy &&
@@ -80,7 +82,8 @@ export function battleRecordName(currentBattleState: Battle, recordedUnitId: str
   const recordedBattleUnit = battleUnitRecords.find(currentUnitRecord => currentUnitRecord.id === recordedUnitId);
   // 순번만 전장 자료에서 가져오고 호출부가 넘긴 번역명이나 가림 표시는 유지한다.
   const name = displayName ?? (recordedBattleUnit?.name || (achievementSeasonId === SAENYEOK_SEASON ? '' : recordedUnitId));
-  if (achievementSeasonId !== SAENYEOK_SEASON || recordedBattleUnit?.side !== BATTLE_UNIT_SIDE.enemy ||
+  const fieldBattle = !!currentBattleState.id && !currentBattleState.storySceneId;
+  if ((!fieldBattle && achievementSeasonId !== SAENYEOK_SEASON) || recordedBattleUnit?.side !== BATTLE_UNIT_SIDE.enemy ||
       !recordedBattleUnit.name || !name) return name;
   const duplicateEnemyName = battleUnitRecords.some(otherBattleUnit =>
     otherBattleUnit.side === recordedBattleUnit.side && otherBattleUnit.id !== recordedUnitId &&
@@ -89,7 +92,7 @@ export function battleRecordName(currentBattleState: Battle, recordedUnitId: str
   return numberedEnemyName(currentBattleState, recordedUnitId, name);
 }
 
-// 참전자 버튼은 화면의 행동 순번과 연결한다. 공격 확인창과 과거 로그는 기존 작품별 형식을 유지한다.
+// 참전자 버튼은 화면의 행동 순번과 연결한다. 과거 기록과 달리 현재 보이는 대상끼리 비교한다.
 export function rosterUnitLabel(battle: Battle, unit: Battle['units'][number], visible: Battle['units'], season?: string) {
   if (season === SAENYEOK_SEASON) return attackTargetLabel(battle, unit, season);
   if (unit.side !== BATTLE_UNIT_SIDE.enemy || !unit.name) return unit.name;

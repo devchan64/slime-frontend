@@ -296,6 +296,12 @@ test('새녘 승리 요약과 최근 기록은 같은 전장의 동명 적만 �
   }
   assert.equal(battle.units[1].name, '벌레');
   assert.equal(finalHitUnits(battle, result, 'garam'), battle.units);
+  const field={...battle,storySceneId:undefined};
+  const victory={...result,storySceneId:undefined};
+  assert.deepEqual(finalHitUnits(field,victory,'garam')[1].nameTranslations,{ko:'벌레 #3',en:'Bug #3'});
+  assert.equal(finalHitUnits(field,result,'garam'),battle.units);
+  assert.equal(finalHitUnits(field,{...victory,battleId:'old'},'garam'),battle.units);
+  assert.equal(finalHitUnits(field,{...victory,result:'LOSS'},'garam'),battle.units);
   assert.equal(finalHitUnits({...battle, order:undefined}, result, 'saenyeok'), battle.units);
   assert.equal(finalHitUnits(battle, {...result, battleId:'old'}, 'saenyeok'), battle.units);
 });

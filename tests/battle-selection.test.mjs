@@ -204,6 +204,10 @@ test('새녘 동명 적의 기록은 사망과 목록 정렬 후에도 전장 �
     assert.equal(battleRecordName(battle, 'a', 'saenyeok'), name + ' #2');
     assert.equal(battleRecordName(battle, 'b', 'saenyeok'), name + ' #3');
     assert.equal(battleRecordName(battle, 'hero', 'saenyeok'), name);
+    const field={...battle,id:'field'};
+    assert.equal(battleRecordName(field, 'b', 'garam'), name+' #3');
+    assert.equal(battleRecordName(field, 'a', 'garam'), name+' #2');
+    assert.equal(battleRecordName({...field,storySceneId:'1-399'}, 'b', 'garam'), name);
     assert.equal(battleRecordName(battle, 'b', 'garam'), name);
     for (const order of [undefined, ['hero', 'b'], ['hero', 'b', 'b']]) {
       assert.equal(battleRecordName({...battle, order}, 'b', 'saenyeok'), name);
