@@ -206,7 +206,7 @@ exploreReward: "획득: {reward}"
 exploreBusy: 현재 행동을 마치고 필드에서 탐색하세요.
 exploreSafe: 안전지대 밖으로 이동한 뒤 탐색하세요.
 learnScouting: '정찰·탐색 배우기'
-skillCardPath: '스킬 습득 · 시민권이 있는 도시의 서점에서 해당 카드를 구매한 뒤 계정 보관함 → 스킬카드에서 사용하세요.'
+skillCardPath: '문해 Lv. 2 필요 · 시민권이 있는 도시의 서점에서 카드를 구입하세요. 계정 보관함 → 스킬카드에서 사용하면 Lv. 0으로 배웁니다. 내 플레이어 → 스킬에서 SP로 Lv. 1까지 올리세요.'
 worldSkillCardPath: '정찰·광물탐색·보물탐색은 문해 2가 필요합니다. 이슬온 서점 무료 첫 수업 → 내 플레이어에서 문해 2까지 성장 → 시민권이 있는 도시 서점에서 카드 구입 → 계정 보관함에서 사용 → 해당 스킬에 SP 투자.'
 exploreSkill: "{name} Lv. 1 필요"
 exploreLiteracy: "문해 Lv. {required} 필요 · 현재 Lv. {current}"

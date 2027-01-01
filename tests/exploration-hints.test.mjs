@@ -14,7 +14,7 @@ for(const locale of ['ko','en']){
         ctx.onLoad({filter:/.*/,namespace:'fixture'},()=>({contents:`
           export const useEffect=()=>{},useState=value=>[value],useRef=current=>({current});
           const labels=${JSON.stringify(messages)};
-          export const useTranslation=()=>({locale:'${locale}',t:(key,params)=>labels[key.slice(6)].replace(/{(\\w+)}/g,(_,id)=>params[id])});
+          export const useTranslation=()=>({locale:'${locale}',t:(key,params)=>key==='journal.traceCards'?'storage':labels[key.slice(6)].replace(/{(\\w+)}/g,(_,id)=>params[id])});
         `}));
       }}],
     });
@@ -29,5 +29,9 @@ for(const locale of ['ko','en']){
     assert.match(render(7),/65%/);
     assert.doesNotMatch(render(8),/65%/);
     assert.match(render(8),/"disabled":true/);
+    Object.assign(option,{skillAvailable:false,skillId:'mineral_exploration'});
+    assert.match(render(7),/Lv\. 2.*Lv\. 0.*SP.*Lv\. 1/);
+    me.skills.mineral_exploration=0;
+    assert.ok(!render(7).includes(messages.skillCardPath));
   });
 }

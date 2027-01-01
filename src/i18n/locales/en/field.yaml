@@ -206,7 +206,7 @@ exploreReward: "Received: {reward}"
 exploreBusy: Finish your current action and return to the field to explore.
 exploreSafe: Move outside the safe zone before exploring.
 learnScouting: 'Learn scouting and exploration'
-skillCardPath: 'To learn a skill, buy its card at a bookshop in a city where you hold citizenship. Use it in Account storage → Skill cards.'
+skillCardPath: 'Requires Literacy Lv. 2. Buy the card at a bookshop where you hold local citizenship. Use it in Account storage → Skill cards to learn the skill at Lv. 0. Spend SP in My Player → Skills to reach Lv. 1.'
 worldSkillCardPath: 'Scouting and mineral or treasure exploration require Literacy 2. Take the free first lesson in Iseulon, raise Literacy to 2 in My Player, buy a card at a bookshop where you hold citizenship, use it in Account Storage, then invest SP in the skill.'
 exploreSkill: "{name} Lv. 1 required"
 exploreLiteracy: "Literacy Lv. {required} required · Current Lv. {current}"
