@@ -1370,6 +1370,10 @@ header .message-notice-button:hover, header .message-notice-button.has-notices {
   color: #91f4dd;
 }
 .account-storage .bag-items > li > button:enabled { color: var(--brand-ink); }
+.card-inventory-tools button[aria-busy="true"] {
+  cursor: progress;
+  color: var(--ui-text-muted);
+}
 .bag-panel .card-inventory-tools {
   display: flex;
   align-items: center;

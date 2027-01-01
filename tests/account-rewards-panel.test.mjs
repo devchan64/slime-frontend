@@ -357,6 +357,10 @@ test('빈 대여 보상 새로고침 중이나 실패 시 이전 빈 상태를 �
   assert.match(view(),/rewards\.empty/);
   fail=true;
   refresh();
+  const busyButton=findPanelButtons(panel.renderAccountPanel()).find(button=>button.props.children==='rewards.refresh');
+  assert.equal(busyButton.props.disabled,false);
+  assert.equal(busyButton.props['aria-disabled'],true);
+  assert.equal(busyButton.props['aria-busy'],true);
   assert.doesNotMatch(view(),/rewards\.empty/);
   await finishPendingPromises();
   assert.match(view(),/조회 실패/);

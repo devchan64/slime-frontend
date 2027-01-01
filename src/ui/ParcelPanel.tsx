@@ -1,3 +1,4 @@
+import {storageRefreshProps} from './storageRefresh';
 import {parcelListingPath, parcelClaimPath} from '../client/account-inventory-paths.mjs';
 import {canUseCostumes} from '../client/costumeAccess';
 import {useEffect,useRef,useState} from 'preact/hooks';
@@ -120,7 +121,7 @@ export function ParcelPanel({gameSessionClient,actionsAreDisabled}:{gameSessionC
  return <section class="guild-trade-panel" aria-label={translateParcelText('parcels.title')}>
   <div class="card-inventory-tools">
    <strong>{translateParcelText('parcels.title')}</strong>
-   <button class="secondary compact" disabled={actionsAreDisabled||currentRequestPending||!!currentUncertainParcel} onClick={()=>void loadParcelListing()}>{translateParcelText('parcels.refresh')}</button>
+   <button class="secondary compact" {...storageRefreshProps(actionsAreDisabled || !!currentUncertainParcel, currentRequestPending, loadParcelListing)}>{translateParcelText('parcels.refresh')}</button>
   </div>
   {emptyParcelStorage ? <div class="storage-empty">
    <strong>{translateParcelText('parcels.empty')}</strong>

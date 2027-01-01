@@ -1,3 +1,4 @@
+import {storageRefreshProps} from './storageRefresh';
 import { localizedSkill, ownedSkillDefinition } from "../client/skillText";
 import {ACCOUNT_CARDS_PATH, bookshopCardPaths} from '../client/account-inventory-paths.mjs';
 import {useEffect,useRef,useState} from 'preact/hooks';
@@ -213,7 +214,7 @@ export function SkillCardPanel({previewBookshop,gameSessionClient,currentFacilit
      disabled={currentRequestPending || currentUncertainRequest} onClick={() => onOpenCardStorage()}>
      {translateCardText('rewards.title')}
    </button>}
-   <button class="secondary compact" disabled={currentRequestPending||currentUncertainRequest} onClick={()=>void loadCurrentCardInventory()}>{translateCardText('cards.refresh')}</button>
+   <button class="secondary compact" {...storageRefreshProps(!!currentUncertainRequest, currentRequestPending, loadCurrentCardInventory)}>{translateCardText('cards.refresh')}</button>
   </div>
   {canFilter && <label class="shop-skill-filter">
    <input type="checkbox" checked={hideLearned} onChange={event => setHideLearned(event.currentTarget.checked)}/>

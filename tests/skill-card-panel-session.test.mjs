@@ -487,8 +487,35 @@ test('카드 조회 실패 후에는 이전 0장과 빈 목록을 확정하지 �
   assert.match(view(),/cards\.empty/);
   client.request=async()=>{throw new Error('조회 실패');};
   findPanelButton(render(),'cards.refresh').props.onClick();
+  const busyButton=findPanelButton(render(),'cards.refresh');
+  assert.equal(busyButton.props.disabled,false);
+  assert.equal(busyButton.props['aria-disabled'],true);
+  assert.equal(busyButton.props['aria-busy'],true);
   assert.doesNotMatch(view(),/cards\.(empty|count)/);
   await new Promise(resolve=>setImmediate(resolve));
   assert.match(view(),/조회 실패/);
   assert.doesNotMatch(view(),/cards\.(empty|count)/);
+});
+
+test('새로고침 응답 대기 중 기존 버튼과 다시 그린 버튼의 중복 입력을 모두 막는다', async t=>{
+  const {render,client}=await mountCardShopPanel(t,[]);
+  let resolveListing;
+  const listing=new Promise(resolve=>{resolveListing=resolve;});
+  let requests=0;
+  client.request=()=>{requests++;return listing;};
+  const refresh=()=>findPanelButton(render(),'cards.refresh');
+  const original=refresh();
+  original.props.onClick();
+  original.props.onClick();
+  const pending=refresh();
+  pending.props.onClick();
+  assert.equal(requests,1);
+  resolveListing({playerVersion:242,cards:[]});
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(refresh().props['aria-busy'],false);
+  pending.props.onClick();
+  assert.equal(requests,1);
+  refresh().props.onClick();
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(requests,2);
 });

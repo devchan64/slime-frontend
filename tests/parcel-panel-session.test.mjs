@@ -81,6 +81,10 @@ test('소포 새로고침 오류와 이전 빈 목록을 함께 표시하지 않
   assert.match(JSON.stringify(render()),/parcels\.empty/);
   fail=true;
   findPanelButton(render(),'parcels.refresh').props.onClick();
+  const busyButton=findPanelButton(render(),'parcels.refresh');
+  assert.equal(busyButton.props.disabled,false);
+  assert.equal(busyButton.props['aria-disabled'],true);
+  assert.equal(busyButton.props['aria-busy'],true);
   assert.doesNotMatch(JSON.stringify(render()),/parcels\.empty/);
   await new Promise(resolve=>setImmediate(resolve));
   assert.match(JSON.stringify(render()),/조회 실패/);

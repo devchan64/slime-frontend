@@ -1,3 +1,4 @@
+import {storageRefreshProps} from './storageRefresh';
 import type {Position} from '../client/types';
 import {accountRewardPagePath, accountRewardClaimPath, CLAIM_ALL_REWARDS_PATH} from '../client/account-rewards.mjs';
 import {GAME_STATE_PATH} from '../client/travelContract';
@@ -154,7 +155,7 @@ export function AccountRewardsPanel({previewBookshop, gameSessionClient, actions
     <div id="account-storage-rewards" hidden={selectedStorageCategory !== ACCOUNT_STORAGE_CATEGORY.rewards}>
     <div class="card-inventory-tools">
       <strong>{translateRewardText('rewards.loanRewards')}</strong>
-      <button class="secondary" disabled={actionsAreDisabled || rewardActionPending} onClick={() => void loadRewardPage()}>{translateRewardText('rewards.refresh')}</button>
+      <button class="secondary" {...storageRefreshProps(actionsAreDisabled || claimedRewardIdentifier !== null, isRewardLoading, loadRewardPage)}>{translateRewardText('rewards.refresh')}</button>
     </div>
     {!emptyRewardStorage && <>
       <p class="storage-terms">{translateRewardText('rewards.help')}</p>
