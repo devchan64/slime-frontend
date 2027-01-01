@@ -1,3 +1,4 @@
+import {workshopCitizenshipNotice} from '../client/workshop';
 import {hasLocalCitizenship} from '../client/citizenship-summary-validation.mjs';
 import type {CityBuilding, State} from '../client/types';
 import {RESIDENTIAL_FACILITY_KIND} from '../game/terrain/terrainContract';
@@ -66,6 +67,15 @@ export function hasFacilityServices(building: CityBuilding) {
   if (building.npcs?.length) return true;
   return building.facilityKind !== RESIDENTIAL_FACILITY_KIND
     && CITY_FACILITY_SERVICES[building.facilityKind].length > 0;
+}
+
+// 새 계약만 제한된다. 기존 계약을 찾으러 가는 이동은 그대로 허용한다.
+export function facilityApproachHelp(state:State, building:CityBuilding) {
+  if (!hasFacilityServices(building)) return 'city.noServices';
+  if (bookshopNeedsCitizenship(state, building)) return 'city.bookshopEntryRequirement';
+  if (state.map.safeTown && building.facilityId && building.facilityKind === WORKSHOP_KIND &&
+      workshopCitizenshipNotice(state, false)?.showGuild) return 'city.workshopEntryRequirement';
+  return undefined;
 }
 
 // 첫 화면이 시민권으로 잠긴 파티 편성일 때만 가격 조회로 안내한다.
