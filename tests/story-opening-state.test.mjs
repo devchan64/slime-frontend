@@ -453,6 +453,13 @@ test('새녘은 현재 삽화가 보인 뒤 발화 시간을 보장하고 이전
       const pendingStoryTree = renderStoryPage(null,null,{currentStoryScreen:{sceneId:'대기',options:{[pendingActionId]:'대기'}}});
       assert.ok(findStoryNode(pendingStoryTree,node=>node.props?.children==='대기'));
       assert.equal(scheduledReadingTimers.size,0);
+      assert.equal(currentReadingPlayback.automatic,true);
+      renderStoryPage(null,pendingActionId + ' 이후 대사');
+      assert.equal(currentReadingPlayback.speed,currentReadingSpeed);
+      assert.equal(scheduledReadingTimers.size,1);
+      const [resumeReading] = scheduledReadingTimers.keys();
+      resumeReading();
+      assert.deepEqual(submittedStoryActions.splice(1),['CONTINUE']);
     }
     assert.deepEqual(submittedStoryActions,['CONTINUE']);
     playerHookMount.close();

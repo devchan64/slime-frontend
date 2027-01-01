@@ -328,7 +328,8 @@ export function StoryScreenPlayer({
   const automaticTurnAllowed = allowAutomaticPlayback && currentStoryScreen.line && !primaryStoryAction &&
     !orderedChoiceKeys.length && imageViewMode === STORY_IMAGE_MODE.normal;
   useEffect(() => {
-    if (!automaticTurnAllowed) setAutomaticPlayback(false);
+    // 선택·전투 대기 중에는 다음 대사를 예약하지 않고 사용자가 켠 재생 설정은 유지한다.
+    if (imageViewMode !== STORY_IMAGE_MODE.normal) setAutomaticPlayback(false);
     if (waitingForIllustration || pauseAutomaticPlayback || !automaticTurnAllowed || !automaticPlaybackEnabled || actionsAreDisabled || lastAutomaticTurn.current === currentTurnKey) return;
     if (waitForIllustration && !playback.automatic) return;
     // 빠르게 다시 켜도 이미 취소된 콜백은 새 예약을 대신 실행할 수 없다.
@@ -347,7 +348,7 @@ export function StoryScreenPlayer({
     if (!waitForIllustration) return () => window.clearTimeout(readingTimer);
     cancelPendingReading.current = cancelReadingTimer;
     return cancelReadingTimer;
-  }, [currentTurnKey, waitForIllustration, playback, waitingForIllustration, pauseAutomaticPlayback, automaticTurnAllowed, automaticPlaybackEnabled, actionsAreDisabled, readingSpeedMultiplier]);
+  }, [currentTurnKey, waitForIllustration, playback, waitingForIllustration, pauseAutomaticPlayback, imageViewMode, automaticTurnAllowed, automaticPlaybackEnabled, actionsAreDisabled, readingSpeedMultiplier]);
   useEffect(() => {
     const currentViewer = imageViewerReference.current;
     if (imageViewMode !== STORY_IMAGE_MODE.normal && currentViewer && !currentViewer.open) currentViewer.showModal();
