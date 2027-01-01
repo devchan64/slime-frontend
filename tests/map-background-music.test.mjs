@@ -13,7 +13,7 @@ const currentBuildResult = await build({entryPoints:['src/ui/MapBackgroundMusic.
     export function useEffect(callback,deps){const index=runtime.cursor++;const previous=runtime.slots[index];if(!previous||deps.some((value,offset)=>value!==previous[offset])){runtime.slots[index]=deps;runtime.effects.push(callback);}}
   `:currentModuleRecord.path==='../i18n'?'export const useTranslation=()=>({t:key=>key});':'export default {"meadow-battle":{instrumental:"/grass.mp3"},"depot-maze-battle":{instrumental:"/guard.mp3"},"reed-crossing-battle":{instrumental:"/ford.mp3"},"broken-quarry-battle":{instrumental:"/stone.mp3"},"depot-maze":{instrumental:"/depot.mp3"},"wind-hills":{instrumental:"/mr.mp3",vocal:"/vocal.mp3"},meadow:{instrumental:"/meadow.mp3"}};',loader:'js'}));
 }}]});
-const {fieldMusicKey, playbackMusicKey, useMapBackgroundMusic} = await import('data:text/javascript;base64,'+Buffer.from(currentBuildResult.outputFiles[0].text).toString('base64'));
+const {fieldMusicKey, playbackMusicKey, useMapBackgroundMusic, MusicMuteButton} = await import('data:text/javascript;base64,'+Buffer.from(currentBuildResult.outputFiles[0].text).toString('base64'));
 const meadowAt = (column, row) => ({map:{id:'meadow'}, me:{position:{column,row}}, battle:null});
 const entrance = meadowAt(23,15);
 
@@ -43,6 +43,22 @@ test('맵·버전 변경, 음량, 무음 맵, 자동재생 제한 및 정리를 
   currentMusicController.updateMusicPreference({volume:25,variant:'instrumental'});
   currentMusicController=await renderCurrentMusic('wind-hills');
   assert.equal(currentAudioElement.volume,0.25);
+  assert.equal(currentAudioElement.currentTime,12);
+  const muteButton = MusicMuteButton({controller:currentMusicController, compact:true});
+  assert.equal(muteButton.props['aria-pressed'],false);
+  muteButton.props.onClick();
+  currentMusicController=await renderCurrentMusic('wind-hills');
+  assert.equal(currentAudioElement.paused,true);
+  assert.equal(currentMusicController.currentMusicPreference.volume,25);
+  currentHookRuntime.listeners.get('pointerdown')();
+  assert.equal(currentAudioElement.paused,true);
+  const settingsButton = MusicMuteButton({controller:currentMusicController});
+  assert.equal(settingsButton.props.title,'music.unmute');
+  assert.equal(MusicMuteButton({controller:currentMusicController, compact:true}).props['aria-pressed'],true);
+  settingsButton.props.onClick();
+  currentMusicController=await renderCurrentMusic('wind-hills');
+  assert.equal(currentAudioElement.volume,0.25);
+  assert.equal(currentAudioElement.paused,false);
   assert.equal(currentAudioElement.currentTime,12);
   currentMusicController.updateMusicPreference({volume:25,variant:'vocal'});
   currentMusicController=await renderCurrentMusic('wind-hills');
@@ -81,6 +97,19 @@ test('맵·버전 변경, 음량, 무음 맵, 자동재생 제한 및 정리를 
   document.hidden=false;currentHookRuntime.listeners.get('visibilitychange')();
   assert.equal(currentAudioElement.paused,false);
   assert.deepEqual(JSON.parse(currentSavedPreference),{volume:50,variant:'instrumental'});
+  localStorage.setItem=()=>{throw Error('storage unavailable');};
+  currentMusicController.toggleMute();
+  const battleMusic=await renderCurrentMusic('meadow-battle');
+  assert.equal(battleMusic.muteStorageFailed,true);
+  assert.equal(currentAudioElement.src,'/grass.mp3');
+  assert.equal(currentAudioElement.paused,true);
+  assert.equal(currentAudioElement.volume,0);
+  await battleMusic.resumeMusicPlayback();
+  assert.equal(currentAudioElement.paused,true);
+  battleMusic.toggleMute();
+  await renderCurrentMusic('meadow-battle');
+  assert.equal(currentAudioElement.volume,0.5);
+  assert.equal(currentAudioElement.paused,false);
   for(const currentCleanupCallback of currentCleanupCallbacks)currentCleanupCallback();
   assert.equal(currentAudioElement.src,'');
   assert.equal(currentAudioElement.paused,true);
@@ -175,7 +204,9 @@ test('맵 바로 아래의 채택 음원과 등록 버전이 일치하는 구 �
 
 test('계정 변경 시 늦은 음량을 버리고 연속 조작의 마지막 값과 음소거를 계정에 저장한다', async () => {
   currentHookRuntime.slots.length = 0;
-  globalThis.localStorage = {getItem: () => JSON.stringify({volume: 80, variant: "vocal"})};
+  const stored = new Map([['slime.map-music.v1', JSON.stringify({volume:80, variant:'vocal'})],
+    ['slime.map-music.muted.v1','true']]);
+  globalThis.localStorage = {getItem:key=>stored.get(key),setItem:(key,value)=>stored.set(key,value)};
   globalThis.document = {hidden: false, addEventListener() {}, removeEventListener() {}};
   globalThis.Audio = class {pause() {} load() {} removeAttribute() {} async play() {}};
   const accountMusicRequests = [];
@@ -206,6 +237,11 @@ test('계정 변경 시 늦은 음량을 버리고 연속 조작의 마지막 �
   await renderAccountMusic();
   const currentMusicController = await renderAccountMusic();
   assert.equal(currentMusicController.currentMusicPreference.volume, 0);
+  assert.equal(currentMusicController.muted,true);
+  currentMusicController.toggleMute();
+  assert.equal((await renderAccountMusic()).muted,false);
+  assert.equal(stored.get('slime.map-music.muted.v1'),'false');
+  assert.equal(accountMusicRequests.length,2);
   for (const selectedMusicVolume of [100, 42, 0])
     currentMusicController.updateMusicPreference({volume: selectedMusicVolume, variant: 'vocal'});
   assert.equal(accountMusicRequests.length, 3);

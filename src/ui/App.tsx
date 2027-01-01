@@ -34,7 +34,7 @@ import {BattleActionSettings,useBattleActionSettings} from './BattleActionSettin
 import {observeBattleMapLayout} from './battleMapLayout';
 import {MapViewportReturn, useCompactWorldLayout} from './MapViewportReturn';
 import {useRenderPerformanceSettings,RenderPerformanceSettings,RenderPerformanceOverlay} from './RenderPerformance';
-import {playbackMusicKey, useMapBackgroundMusic, MapMusicSettingsControl} from './MapBackgroundMusic';
+import {playbackMusicKey, useMapBackgroundMusic, MusicMuteButton, MapMusicSettingsControl} from './MapBackgroundMusic';
 import {DeveloperToolsPanel} from './DeveloperToolsPanel';
 import {AutomaticBattlePatternPanel} from './AutomaticBattlePatternPanel';
 import {DirectMessages} from './DirectMessages';
@@ -1328,6 +1328,7 @@ export function App() {
           {state && <i class={connected ? "online" : ""} aria-hidden="true" />}
           {state ? (connected ? t('common.connected') : t('common.connecting')) : t('common.start')}
         </div>
+        {state && <MusicMuteButton compact controller={currentMusicController}/>}
         {state && !connected && !loading && sessionRecoveryButton}
         {(state || signedInAtWelcome) && (
           <button

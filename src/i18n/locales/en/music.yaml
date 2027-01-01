@@ -3,7 +3,9 @@ variant: Version
 instrumental: Instrumental (MR)
 vocal: Original with vocals
 volume: 'Volume {volume}%'
-help: Volume is saved to your account and the version to this browser. Set volume to 0% to mute.
+mute: Mute background music
+unmute: Unmute background music
+help: Volume is saved to your account. Mute and version preferences are saved in this browser. At 0% volume, music stays silent even when unmuted.
 loading: Loading account volume…
 retry: Could not load account volume. Try again
 unassigned: This map has no music for the selected version and remains silent.

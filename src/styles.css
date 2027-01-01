@@ -2927,3 +2927,10 @@ label > input:is([type="checkbox"], [type="radio"]) { width: auto; min-height: 0
 .world-choice-details summary { color: #89e3d3; cursor: pointer; padding-block: 6px; }
 .world-start-menu .world-current-name { font-size: 1.25rem; font-weight: 700; text-align: center; margin: 12px 0; }
 .world-start-menu .world-roster-tools { margin-top: 18px; padding-top: 6px; border-top: 1px solid #396064; }
+
+button.music-mute { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+button.music-mute[aria-pressed="true"] { color: var(--brand-primary); border-color: currentColor; background: #183c39; }
+.app-shell > header > button.music-mute { width: var(--header-control-height); padding: 0; }
+@media (max-width: 480px) {
+  .app-shell > header:has(.music-mute) { flex-wrap: wrap; gap: 6px; }
+}

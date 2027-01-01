@@ -46,6 +46,7 @@ export function fieldMusicKey(state: State, storyMusic?: string | null, step?: G
   return storyMusic ?? mapId;
 }
 
+const MUSIC_MUTE_STORAGE = 'slime.map-music.muted.v1';
 const MUSIC_PREFERENCE_STORAGE = 'slime.map-music.v1';
 const DEFAULT_MUSIC_PREFERENCE = {volume: 30, variant: 'instrumental' as const};
 type MapMusicPreference = {volume: number; variant: 'vocal' | 'instrumental'};
@@ -63,6 +64,22 @@ export function useMapBackgroundMusic(currentMapIdentifier: string | null, accou
   const {accountMusicVolume, accountVolumeFailed, retryVolumeRead, saveAccountMusicVolume} = useAccountMusicVolume(accountMusicClient);
   const currentMusicPreference = accountMusicVolume === undefined ? browserMusicPreference :
     accountMusicVolume === null ? null : {...(browserMusicPreference ?? DEFAULT_MUSIC_PREFERENCE), volume: accountMusicVolume};
+  // 계정 음량은 이야기 효과음에도 쓰이므로 배경음악의 음소거만 브라우저에 따로 보관한다.
+  const [muted, setMuted] = useState(() => {
+    try { return localStorage.getItem(MUSIC_MUTE_STORAGE) === String(true); }
+    catch { return false; }
+  });
+  const [muteStorageFailed, setMuteStorageFailed] = useState(false);
+  function toggleMute() {
+    const nextMuted = !muted;
+    setMuted(nextMuted);
+    try {
+      localStorage.setItem(MUSIC_MUTE_STORAGE, String(nextMuted));
+      setMuteStorageFailed(false);
+    } catch {
+      setMuteStorageFailed(true);
+    }
+  }
   const [currentPlaybackStatus, setCurrentPlaybackStatus] = useState<MusicStatus>(MusicStatus.idle);
   const [currentStorageFailure, setCurrentStorageFailure] = useState(false);
   const player = useRef<ReturnType<typeof createMusicPlayer> | null>(null);
@@ -82,7 +99,7 @@ export function useMapBackgroundMusic(currentMapIdentifier: string | null, accou
     };
   }, []);
 
-  const volume = (currentMusicPreference?.volume ?? 0) / 100;
+  const volume = muted ? 0 : (currentMusicPreference?.volume ?? 0) / 100;
   useEffect(() => {
     player.current?.update(currentTrackUrl, volume);
   }, [currentTrackUrl, volume]);
@@ -100,12 +117,31 @@ export function useMapBackgroundMusic(currentMapIdentifier: string | null, accou
     try { localStorage.setItem(MUSIC_PREFERENCE_STORAGE, JSON.stringify(nextMusicPreference)); setCurrentStorageFailure(false); }
     catch { setCurrentStorageFailure(true); }
   };
-  return {accountMusicVolume, accountVolumeFailed, retryVolumeRead, currentMusicPreference, currentPlaybackStatus, currentStorageFailure, currentTrackUrl, updateMusicPreference, resumeMusicPlayback};
+  return {muted, toggleMute, muteStorageFailed, accountMusicVolume, accountVolumeFailed, retryVolumeRead, currentMusicPreference, currentPlaybackStatus, currentStorageFailure, currentTrackUrl, updateMusicPreference, resumeMusicPlayback};
 }
+export function MusicMuteButton({controller, compact = false}: {
+  controller: ReturnType<typeof useMapBackgroundMusic>;
+  compact?: boolean;
+}) {
+  const {t} = useTranslation();
+  const {muted, toggleMute} = controller;
+  const action = t(muted ? 'music.unmute' : 'music.mute');
+  return <button type="button" class="secondary music-mute" onClick={toggleMute}
+    aria-label={compact ? t('music.mute') : undefined} aria-pressed={compact ? muted : undefined} title={action}>
+    <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none"
+      stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M3 9h4l5-4v14l-5-4H3z"/>
+      {muted ? <path d="m16 10 5 5m0-5-5 5"/> : <path d="M16 9a5 5 0 0 1 0 6m3-9a9 9 0 0 1 0 12"/>}
+    </svg>
+    {!compact && action}
+  </button>;
+}
+
 export function MapMusicSettingsControl({currentMusicController}: {currentMusicController: ReturnType<typeof useMapBackgroundMusic>}) {
   const {t: translateMusicLabel} = useTranslation();
   const {accountMusicVolume, accountVolumeFailed, retryVolumeRead, currentMusicPreference, currentPlaybackStatus, currentStorageFailure, currentTrackUrl, updateMusicPreference, resumeMusicPlayback} = currentMusicController;
   return <section><h2>{translateMusicLabel('music.title')}</h2>
+    <MusicMuteButton controller={currentMusicController}/>
     {accountMusicVolume === null ? (accountVolumeFailed
       ? <button onClick={retryVolumeRead}>{translateMusicLabel('music.retry')}</button>
       : <p role="status">{translateMusicLabel('music.loading')}</p>) : !currentMusicPreference ? <><p role="alert">{translateMusicLabel('music.invalid')}</p><button onClick={() => updateMusicPreference(DEFAULT_MUSIC_PREFERENCE)}>{translateMusicLabel('music.reset')}</button></> : <>
@@ -118,6 +154,6 @@ export function MapMusicSettingsControl({currentMusicController}: {currentMusicC
       {currentPlaybackStatus === MusicStatus.blocked && <button onClick={resumeMusicPlayback}>{translateMusicLabel('music.play')}</button>}
       {currentPlaybackStatus === MusicStatus.error && <p role="alert">{translateMusicLabel('music.error')}</p>}
     </>}
-    {(currentStorageFailure || (accountVolumeFailed && currentMusicPreference)) && <p role="alert">{translateMusicLabel('music.storage')}</p>}
+    {(currentMusicController.muteStorageFailed || currentStorageFailure || (accountVolumeFailed && currentMusicPreference)) && <p role="alert">{translateMusicLabel('music.storage')}</p>}
   </section>;
 }
