@@ -524,16 +524,19 @@ export function FieldSelection({ facilityArrival, nearbyButton, onOpenCardStorag
       })}
       {approachWarning && <div class="is-warning" role="status"><small>{approachWarning}</small></div>}
       {approachWait && <div>{typeof approachWait === 'string' ? <small>{approachWait}</small> : approachWait}</div>}
-      {encounterLoadout && encounterLoadout.equipped.length > 0 && <details class="field-details">
-        <summary>{t('player.battleSlots')} · {encounterLoadout.equipped.length}</summary>
-        <small>{encounterLoadout.equipped.map(action => action.name).join(', ')}</small>
-        {hasLongswordAction(encounterLoadout.selected, encounterLoadout.byId) &&
-          <p>{t('player.slottedSwordRequirement')}</p>}
-        <small>{t('player.freeActions')}</small>
-      </details>}
-      {showScoutingCardPath && <div>
-        <small>{t(state.me.openWorldOnly ? 'field.worldSkillCardPath' : 'field.skillCardPath')}</small>
-        {skillCardStorageButton(t('journal.traceCards'),onOpenCardStorage)}
+      {(showScoutingCardPath || !!encounterLoadout?.equipped.length) && <div class="encounter-tools">
+        {encounterLoadout && encounterLoadout.equipped.length > 0 && <details key="loadout">
+          <summary>{t('player.battleSlots')} · {encounterLoadout.equipped.length}</summary>
+          <small>{encounterLoadout.equipped.map(action => action.name).join(', ')}</small>
+          {hasLongswordAction(encounterLoadout.selected, encounterLoadout.byId) &&
+            <p>{t('player.slottedSwordRequirement')}</p>}
+          <small>{t('player.freeActions')}</small>
+        </details>}
+        {showScoutingCardPath && <details key="scouting">
+          <summary>{t('field.learnScouting')}</summary>
+          <small>{t(state.me.openWorldOnly ? 'field.worldSkillCardPath' : 'field.skillCardPath')}</small>
+        </details>}
+        {showScoutingCardPath && skillCardStorageButton(t('journal.traceCards'),onOpenCardStorage)}
       </div>}
       {selectedCityBuilding && <div class="field-target"><div class="field-target-summary"
         ref={atBuildingEntrance ? facilityArrival : undefined} tabIndex={atBuildingEntrance ? -1 : undefined}>

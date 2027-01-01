@@ -394,6 +394,11 @@ a.brand {
 .field-waypoint .waypoint-route { text-align: end; margin-inline-start: auto; color: #bcd4d3; font-variant-numeric: tabular-nums; }
 .field-waypoint[aria-current="location"] .waypoint-route { color: #8de5cd; font-weight: 700; }
 .field-monster.is-selected { border-color: #a0e7c9; background: #24463e; }
+.encounter-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin-top: 8px; }
+.encounter-tools details { min-width: 0; font-size: var(--ui-font-body); }
+.encounter-tools details[open] { flex-basis: 100%; padding-bottom: 8px; }
+.encounter-tools summary { min-height: 44px; line-height: 1.5; padding: 12px 0; cursor: pointer; color: var(--brand-primary); }
+.encounter-tools p { margin: 6px 0; }
 .field-details { margin-top: 14px; border-top: 1px solid var(--border); padding-top: 12px; font-size: 12px; }
 .field-details summary { cursor: pointer; padding: 6px 0; color: #bbd0d5; }
 .field-reservation { padding-bottom: 14px; margin-bottom: 8px; border-bottom: 1px solid var(--border); }
