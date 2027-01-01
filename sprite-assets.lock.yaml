@@ -2664,10 +2664,10 @@ files:
   sha256: f6d2e9a62e4f9107d9c216cf2e7fafde396c31ee7101eb651ee1caf2b4923a68
 - path: assets/monsters/registered/barden-enemy/hurt-main/sheet.png
   source_path: assets/sprites/monsters/registered/barden-enemy/hurt-main/sheet.png
-  sha256: 47941e70a89d709a121bca5be27b2c3c0392a97ff06d5431a4afbf088ec1a1cb
+  sha256: 5cc4311c825effbbf4434fb67dff77ec07478f23c535ee25568441429b5bee83
 - path: assets/monsters/registered/barden-enemy/hurt-main/sheet.animation.json
   source_path: assets/sprites/monsters/registered/barden-enemy/hurt-main/sheet.animation.json
-  sha256: 4c4391168c7d72c61ade3a5854dbc97e311741f5b5174ac3bc42cbc691e5662f
+  sha256: 2c3f69b3e9fd6decf182b67ec4f067c0b5e05156d8f59bcfe30a8de15418f793
 - path: assets/monsters/registered/musketeer/ready-main/sheet.png
   source_path: assets/sprites/monsters/registered/musketeer/ready-main/sheet.png
   sha256: 53c08d3344a2ac35a059285f1b4915ac82a75d53d2cbe975b758e658f053c423
