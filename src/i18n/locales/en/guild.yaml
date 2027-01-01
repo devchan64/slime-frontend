@@ -15,7 +15,7 @@ citizenshipBalance: 'Cash {before} P · After issue {after} P · Valid for one y
 saleEstimateWithBalance: 'Estimated payout {value} P · Estimated balance after sale {after} P'
 saleEstimate: 'Estimated payout {value} P'
 afterSale: 'Available to sell afterward · {count} of this material'
-quote: Review payment
+quote: 'Review payout and main quest needs'
 total: 'Sell {count} · Receive {price} P'
 saleBalance: 'Current balance {before} P · Estimated balance after sale {after} P'
 closeQuote: Close quote
@@ -125,11 +125,11 @@ noRefining: No city workshop currently refines this material.
 counterHarden: The first direct hit that deals damage consumes hardening. Land a light hit before using a strong skill.
 counterElastic: Knockback is reduced by one tile. A one-tile push only deals damage, so leave extra space.
 counterAbsorb: Only the first basic attack each turn can heal this creature. Dodge it or reduce its damage to limit healing.
-checkDelivery: Could not check delivery requirements. Check your quest journal before selling.
-deliveryEnough: 'Available for delivery after sale: {remaining}. Active quests need {required} in total.'
-deliveryRisk: 'Available after sale: {remaining}. Active quests require {required} in total. You can reduce the sale quantity or gather the missing items again.'
-checkingDelivery: Checking delivery quantities for active quests.
-keepDelivery: 'Keep quest materials and set sale quantity to {count}'
+checkDelivery: 'Could not check main quest needs. Check your quest journal before selling.'
+deliveryEnough: 'Available for delivery after sale: {remaining}. Active main quests need {required} in total.'
+deliveryRisk: 'Available after sale: {remaining}. Active main quests need {required} in total. Reduce the sale quantity or gather the missing items again.'
+checkingDelivery: 'Checking delivery quantities for active main quests.'
+keepDelivery: 'Keep main quest materials and set sale quantity to {count}'
 
 confirmRegister: "List {player} at the guild in {city}? Other players can borrow this character for 7 days."
 confirmUnregister: "Remove {player} from the guild listings in {city}? Existing loans will continue until they expire."
