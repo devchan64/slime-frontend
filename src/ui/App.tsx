@@ -983,6 +983,7 @@ export function App() {
   // 준비·취소만 예약 중에도 가능하며 일반 행동은 필드 복귀까지 잠근다.
   const reservationControlsDisabled = !!battleReport || busy || !connected || renderFailed || loading;
   const disabled = reservationControlsDisabled || state?.me.mode === PLAYER_GAME_MODE.reserved;
+  const facilityArrival = useRef<HTMLDivElement>(null);
   const nearbyButton = useRef<HTMLButtonElement>(null);
   const pendingGuildFocus = useRef<Position | null>(null);
   const encounterButton = useRef<HTMLButtonElement>(null);
@@ -1020,6 +1021,7 @@ export function App() {
     if (!arrived && !(stopped && same(stopped, selected))) return;
     const button = exitButton.current ?? (stopped ? storyMoveButton.current : null);
     if (button && !button.disabled) button.focus();
+    else if (arrived && !button) facilityArrival.current?.focus();
   }, [walking, busy, drawer, disabled, loading, selected, state?.me.position, state?.me.mode]);
   const fpReading = useRef(false);
   const nextFpAttempt = useRef(0);
@@ -1718,7 +1720,7 @@ export function App() {
               {(!resumeStoryHere || !activeStoryDestination || (activeFieldPosition && !fieldSelectionExpired)) && (
                 <FieldSelectionHelp onOpenEntrance={!disabled && !fieldSelectionExpired ? selectField : undefined} walking={walking} guidedRoute={guidedRoute} currentFieldState={state} selectedFieldPosition={fieldSelectionExpired ? null : activeFieldPosition} />
               )}
-              <FieldSelection nearbyButton={nearbyButton} onOpenCardStorage={() => openAccountStorageCategory()} guidedRoute={guidedRoute} stopButton={stopButton} encounterButton={encounterButton} exitButton={exitButton} pendingGuildFocus={loading || loadingRequested ? undefined : pendingGuildFocus} exitDetails={exitDetails} chosenFieldTarget={trackedMonsterId ? FIELD_TARGET_PREFIX.monster + trackedMonsterId : selectedPickCandidate?.id} chosenTargetName={selectedPickCandidate?.name} state={state} selected={fieldSelectionExpired ? null : activeFieldPosition} disabled={disabled} gameSessionClient={client} now={(clock + serverOffset.current) / 1000}
+              <FieldSelection facilityArrival={facilityArrival} nearbyButton={nearbyButton} onOpenCardStorage={() => openAccountStorageCategory()} guidedRoute={guidedRoute} stopButton={stopButton} encounterButton={encounterButton} exitButton={exitButton} pendingGuildFocus={loading || loadingRequested ? undefined : pendingGuildFocus} exitDetails={exitDetails} chosenFieldTarget={trackedMonsterId ? FIELD_TARGET_PREFIX.monster + trackedMonsterId : selectedPickCandidate?.id} chosenTargetName={selectedPickCandidate?.name} state={state} selected={fieldSelectionExpired ? null : activeFieldPosition} disabled={disabled} gameSessionClient={client} now={(clock + serverOffset.current) / 1000}
                 disabledReason={renderFailed ? t('app.reconnectHelp') : !connected ? t('app.connectingHelp') : loading ? t('app.preparingMap') : t('app.processing')}
                 select={selectField} command={command} walking={walking} walk={requestedWalkingDestination => {if (guided===guidedWalk.current) void run(()=>walk(requestedWalkingDestination));}} encounter={id => void run(() => approachEncounter(id))}
                 stop={cancelWalking} />

@@ -347,9 +347,10 @@ function entryGuard(state:State, connectionId:string) {
   return findFieldGuardCenter(state.map,connectionId);
 }
 
-export function FieldSelection({ nearbyButton, onOpenCardStorage, guidedRoute, stopButton, encounterButton, exitButton, pendingGuildFocus, exitDetails, chosenTargetName, chosenFieldTarget, state, selected, disabled, select, command, walking, walk, stop, encounter, disabledReason, gameSessionClient, now }: Props & {
+export function FieldSelection({ facilityArrival, nearbyButton, onOpenCardStorage, guidedRoute, stopButton, encounterButton, exitButton, pendingGuildFocus, exitDetails, chosenTargetName, chosenFieldTarget, state, selected, disabled, select, command, walking, walk, stop, encounter, disabledReason, gameSessionClient, now }: Props & {
   encounterButton?: import('preact').RefObject<HTMLButtonElement>;
   stopButton?: import('preact').RefObject<HTMLButtonElement>;
+  facilityArrival?: import('preact').Ref<HTMLDivElement>;
   nearbyButton?: {current: HTMLButtonElement | null};
   pendingGuildFocus?: {current: Position | null};
   exitButton?: import('preact').RefObject<HTMLButtonElement>;
@@ -524,7 +525,8 @@ export function FieldSelection({ nearbyButton, onOpenCardStorage, guidedRoute, s
         <small>{t(state.me.openWorldOnly ? 'field.worldSkillCardPath' : 'field.skillCardPath')}</small>
         {skillCardStorageButton(t('journal.traceCards'),onOpenCardStorage)}
       </div>}
-      {selectedCityBuilding && <div class="field-target"><div class="field-target-summary">
+      {selectedCityBuilding && <div class="field-target"><div class="field-target-summary"
+        ref={atBuildingEntrance ? facilityArrival : undefined} tabIndex={atBuildingEntrance ? -1 : undefined}>
         <FacilitySummary building={selectedCityBuilding}/>
         {!atBuildingEntrance && !!currentEntranceRoute?.length && <small>{approachEstimateLabel(state.map, currentEntranceRoute)}</small>}
         <small>{atBuildingEntrance ? t('city.arrived') : !currentEntranceRoute?.length ? t('field.noRoute') : t(hasFacilityServices(selectedCityBuilding) ? 'city.entranceHelp' : 'city.noServices')}</small></div>

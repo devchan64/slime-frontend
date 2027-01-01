@@ -1066,10 +1066,14 @@ test('마을 건물은 우회한 출입구 경로와 무료 이동을 표시하�
   state.map.blocked = [{column:1,row:0}];
   state.map.buildings = [{id:'guild',facilityKind:'guild',facilityId:'guild',
     origin:{column:2,row:2},width:1,height:1,entrance}];
-  const render = () => JSON.stringify(FieldSelection({state,selected:entrance,disabled:false,walking:null}));
+  const facilityArrival = {current:null};
+  const render = () => JSON.stringify(FieldSelection({state,selected:entrance,disabled:false,walking:null,facilityArrival}),
+    (key,value)=>value===facilityArrival ? 'arrivalFocus' : value);
+  assert.doesNotMatch(render(), /arrivalFocus/);
   assert.match(render(), /경로 4칸 · 소모 0 FP/);
   state.me.position = entrance;
   assert.match(render(), /출입구에 도착했습니다/);
+  assert.match(render(), /arrivalFocus/);
   assert.doesNotMatch(render(), /경로 4칸/);
 });
 
