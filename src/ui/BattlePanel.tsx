@@ -47,7 +47,7 @@ type TurnEndPreview = {actor: Unit; cost: number; carry: boolean};
 
 export function BattleConfirmation({ movement, turnEnd, title, summary, disabled, close, confirm, confirmButtonLabel, alternateButtonLabel, alternateConfirmAction, alternateActionDisabled, alternateActionDetail }: {
   title: string; summary: string; disabled: boolean; close: () => void; confirm: () => void;
-  movement?: {route:string; count:number; ap?:number; targetSummary:string};
+  movement?: {route:string; count:number; ap?:number; movedSteps?:number; nextMoveExtra?:number; targetSummary:string};
   turnEnd?: TurnEndPreview;
   confirmButtonLabel?: string; alternateButtonLabel?: string; alternateConfirmAction?: () => void; alternateActionDisabled?: boolean; alternateActionDetail?: string;
 }) {
@@ -83,6 +83,10 @@ export function BattleConfirmation({ movement, turnEnd, title, summary, disabled
     </h2>
     <p id="battle-confirm-description">{alternateConfirmAction ? t('battle.turnEndPrompt') : summary}</p>
     {movement && <>
+      {movement.movedSteps !== undefined && movement.count > 0 && movement.nextMoveExtra !== undefined && movement.nextMoveExtra > 0 &&
+        <p>{t('battle.moveSurchargeIncluded', {
+          step:movement.movedSteps + 1, extra:movement.nextMoveExtra,
+        })}</p>}
       <p class="battle-move-targets">{movement.targetSummary}</p>
       <details class="battle-move-route">
         <summary>{t('battle.routeDetails',{count:movement.count})}</summary>
@@ -676,6 +680,7 @@ export function BattlePanel({ movingRows, brokenLongsword, me, battle, actor, se
   {actionConfirmationVisible && mode && <BattleConfirmation
     title={t('battle.confirmAction',{action:mode === BATTLE_ACTION_TYPE.attack && activeAttackOption.name ? activeAttackOption.name : t(LABELS[mode])})}
     movement={mode === BATTLE_ACTION_TYPE.move && currentRouteSummary ? {
+      movedSteps:battle.tactics.movedSteps, nextMoveExtra:movementStopsEarly ? undefined : battle.tactics.nextMoveExtra,
       route:currentRouteSummary, count:currentReachablePath.length, ap:current?.ap, targetSummary:moveTargetSummary,
     } : undefined}
     summary={mode === BATTLE_ACTION_TYPE.move && move ? moveDestination + currentMoveCostLabel

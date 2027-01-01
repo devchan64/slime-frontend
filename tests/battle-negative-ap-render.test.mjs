@@ -707,3 +707,11 @@ test('스킬 대상과 확인창에서 동명 적의 행동 순번을 유지한�
   click('battle.useSkillAction');
   assert.ok(render().some(node=>typeof node==='string'&&node.startsWith('슬라임 #3 · 슬라임 #2 ·')));
 });
+
+test('이동 확인은 다음 걸음의 추가 AP가 있을 때만 총비용에 포함됨을 설명한다',()=>{
+  const movement={route:'좌표',count:4,ap:14,targetSummary:'공격 안내',movedSteps:4,nextMoveExtra:1};
+  for(const [override,shown] of [[{},true],[{nextMoveExtra:0},false],[{movedSteps:undefined},false],[{nextMoveExtra:undefined},false],[{count:0},false]]){
+    const nodes=collectRenderedNodes(BattleConfirmation({title:'이동',summary:'도착 비용',movement:{...movement,...override}}));
+    assert.equal(nodes.includes('battle.moveSurchargeIncluded'),shown);
+  }
+});
