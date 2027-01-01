@@ -1,3 +1,4 @@
+import {HuntMonsterPortrait} from './HuntMonsterPortrait';
 import {huntLedgerPagePath} from '../client/player-record-paths.mjs';
 import {useEffect,useRef,useState} from 'preact/hooks';
 import type {Client} from '../client/api';
@@ -54,7 +55,7 @@ export function HuntLedgerPanel({gameSessionClient, isLedgerPanelActive=true, bo
     {currentLedgerPage&&<>
       <h4>{translateLedgerText('hunts.totals')}</h4>
       {!currentLedgerPage.totals.length?<p>{translateLedgerText('hunts.empty')}</p>:<ul class="hunt-totals">{[...currentLedgerPage.totals].sort((a,b)=>b.quantity-a.quantity).map(currentSpeciesTotal=>
-        <li key={currentSpeciesTotal.monsterTypeId}><span>{localizedHuntName(currentLedgerPage.monsterNames,currentSpeciesTotal.monsterTypeId,currentLocaleCode)}</span><strong>{currentSpeciesTotal.quantity.toLocaleString(currentLocaleCode)}</strong></li>)}</ul>}
+        <li key={currentSpeciesTotal.monsterTypeId}><HuntMonsterPortrait species={currentSpeciesTotal.monsterTypeId} /><span>{localizedHuntName(currentLedgerPage.monsterNames,currentSpeciesTotal.monsterTypeId,currentLocaleCode)}</span><strong>{currentSpeciesTotal.quantity.toLocaleString(currentLocaleCode)}</strong></li>)}</ul>}
       <h4>{translateLedgerText('hunts.page')}</h4>
       {(ledgerPageCursorHistory.length>1||currentLedgerPage.nextCursor!==null)&&<nav class="record-page-navigation" aria-label={translateLedgerText('hunts.pagination')}>
         <button class="secondary" disabled={currentRequestPending||ledgerPageCursorHistory.length===1} onClick={()=>void loadHuntLedger(ledgerPageCursorHistory.slice(0,-1))}>{translateLedgerText('hunts.previous')}</button>
