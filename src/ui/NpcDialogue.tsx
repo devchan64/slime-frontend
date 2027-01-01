@@ -18,6 +18,7 @@ import {QUEST_STATUS, QUEST_ACTION, QUEST_JOURNAL_CATEGORY} from '../client/ques
 import {FIELD_MODE} from '../client/travelContract';
 
 const NPC_QUEST_PAGE_SIZE=5;
+const RECEIVER_REQUIRED = 'RECEIVER_REQUIRED';
 const GIVER_REQUIRED = 'GIVER_REQUIRED';
 const CITIZENSHIP_REQUIRED = 'CITIZENSHIP_REQUIRED';
 
@@ -280,7 +281,7 @@ export function NpcDialogue({gameSessionClient,currentNpcIdentifier,currentNpcNa
           <strong>{translateDialogueText('npc.requirementsTitle')}</strong>
         {currentQuestEntry.blockedReasons.map(reason => {
           const map = gameSessionClient.state?.map;
-          const displayedDelivery = reason === CITIZENSHIP_REQUIRED && 'receiverNpcId' in currentQuestEntry &&
+          const displayedDelivery = (reason === CITIZENSHIP_REQUIRED || reason === RECEIVER_REQUIRED) && 'receiverNpcId' in currentQuestEntry &&
             currentQuestEntry.status !== QUEST_STATUS.completed
             ? deliveryPlace(map, currentQuestEntry.destination ?? {npcId:currentQuestEntry.receiverNpcId}) : undefined;
           const guildGuide = reason === CITIZENSHIP_REQUIRED
@@ -289,19 +290,22 @@ export function NpcDialogue({gameSessionClient,currentNpcIdentifier,currentNpcNa
           const giver = reason === GIVER_REQUIRED && 'giverNpcId' in currentQuestEntry
             ? questGiverEntrance(gameSessionClient.state?.map?.buildings, currentQuestEntry.giverNpcId)
             : undefined;
+          const receiver = reason === RECEIVER_REQUIRED && currentQuestEntry.status === QUEST_STATUS.accepted
+            ? displayedDelivery : undefined;
+          const target = receiver ? {...receiver, name: receiver.npc} : giver;
           return <p class="is-warning" key={reason}>{giver
             ? translateDialogueText('npc.giverEntrance', giver)
             : translateDialogueText(`npc.${reason.toLowerCase().replaceAll('_','')}`)}
-            {giver && onShowGiver && canPreviewGiver(giver, gameSessionClient.state?.map, gameSessionClient.state?.me.position,
+            {target && onShowGiver && canPreviewGiver(target, gameSessionClient.state?.map, gameSessionClient.state?.me.position,
               onShowGuild && currentQuestEntry.blockedReasons.includes(CITIZENSHIP_REQUIRED)
                 ? localGuildEntrance(gameSessionClient.state?.map?.buildings) : undefined) &&
               <button class="secondary compact"
                 disabled={actionsAreDisabled || dialogueRequestPending || currentDialoguePage?.playerVersion !== currentPlayerVersion}
                 onClick={() => {
                   if (dialogueSessionMatches() && currentDialoguePage?.playerVersion === gameSessionClient.state?.me.version)
-                    onShowGiver({column:giver.column, row:giver.row});
+                    onShowGiver({column:target.column, row:target.row});
                 }}>
-                {translateDialogueText('npc.showGiver', {name:giver.name})}
+                {translateDialogueText('npc.showGiver', {name:target.name})}
               </button>}
             {guild && guildGuide.showCoordinates && <strong> {translateDialogueText('city.guideEntrance',{
               name:translateDialogueText('city.guild'),column:guild.column,row:guild.row,

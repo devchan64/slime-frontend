@@ -86,10 +86,11 @@ for (const locale of ['ko','en']) test('타 도시 납품 목록은 현재 페�
         blockedReasons:['RECEIVER_REQUIRED'],items:[{...entry.items[0],owned:2}]}]};
   const state={generation:1,epoch:1,location:{id:'home'},map:{id:'home'},
     me:{id:'player',mode:'FIELD',openWorldOnly:true,version:2,position:{column:1,row:1}}};
+  const previews=[];
   const client={state,request:async()=>{requests++;return page;}};
   function render() {
     cursor=ref=0;
-    return NpcDialogue({gameSessionClient:client,currentNpcIdentifier:'seller',currentNpcName:'상인',
+    return NpcDialogue({onShowGiver:position=>previews.push(position),gameSessionClient:client,currentNpcIdentifier:'seller',currentNpcName:'상인',
       actionsAreDisabled:false,currentPlayerVersion:state.me.version,embeddedPanelEnabled:true});
   }
   render();
@@ -137,6 +138,19 @@ for (const locale of ['ko','en']) test('타 도시 납품 목록은 현재 페�
   assert.ok(storyDestination.props.children.includes(locale==='en'?'Port':'항구'));
   assert.ok(storyDestination.props.children.includes('서기'));
   assert.doesNotMatch(JSON.stringify(render()),/npc.deliveryQuantity|npc.deliveryCondition/);
+  Object.assign(state.map,{safeTown:true,name:'마을',columns:20,rows:20,
+    buildings:[{facilityId:'shop',name:'상점',npcs:[{id:'reader',name:'서기'}],entrance:{column:5,row:7}}]});
+  storyButton.props.onClick();
+  assert.equal(findDeliveryButton(render(),'npc.showGiver'),null);
+  page.entries.at(-1).destination={...destination,cityId:'home'};
+  const preview=findDeliveryButton(render(),'npc.showGiver');
+  assert.equal(preview.props.children,'npc.showGiver{"name":"서기"}');
+  preview.props.onClick();
+  assert.deepEqual(previews,[{column:5,row:7}]);
+  state.me.position={column:5,row:7};
+  assert.equal(findDeliveryButton(render(),'npc.showGiver'),null);
+  state.me.position={column:1,row:1};
+  findDeliveryButton(render(),'npc.backToList').props.onClick();
   state.me.version++;
   assert.doesNotMatch(JSON.stringify(render()),/npc.destination/);
   state.me.openWorldOnly=true;
