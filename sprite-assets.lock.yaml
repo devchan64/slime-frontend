@@ -2905,3 +2905,9 @@ files:
 - path: assets/characters/seon/animations/hurt/hurt-main.animation.json
   source_path: assets/characters/seon/animations/hurt/hurt-main.animation.json
   sha256: fc881ace59d846eb3e1209dbb67e7eb3900c4e234b9a0e552e90db478ef8a982
+- path: assets/characters/trace/animations/walk/walk-main.png
+  source_path: assets/characters/trace/animations/walk/walk-main.png
+  sha256: 9696f9e2bb1a81e05b11b792a4ce7c7da8f74f6d9da261bed71492397e6e98ee
+- path: assets/characters/trace/animations/walk/walk-main.animation.json
+  source_path: assets/characters/trace/animations/walk/walk-main.animation.json
+  sha256: e22293d18faac8fea61c45510bfc8198b53282e2bc4215bc4c4412f75fe91c40
