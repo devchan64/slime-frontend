@@ -599,7 +599,7 @@ export function FieldSelection({ nearbyMonsterSummary, facilityArrival, nearbyBu
           cityName={gate?.targetName} currentGuardDefinition={selectedGuardCenter} gameSessionClient={gameSessionClient}
           admitted={!!entryDocument} actionsAreDisabled={disabled} travelBlocked={travelBlocked}
           travelReason={travelReason} travel={travel}/>
-          : gate && here && !needsPermit && <button ref={exitButton} aria-describedby={FIELD_EXIT_DETAILS_ID} disabled={travelBlocked} title={travelReason} onClick={travel}>{t('field.travelTo',{name:exitLabel(state, gate)})} ↗</button>}
+          : gate && here && !needsPermit && <button ref={exitButton} aria-describedby={FIELD_EXIT_DETAILS_ID} disabled={travelBlocked} title={travelReason} onClick={travel}>{t('field.travelTo',{name:exitLabel(state, gate)})} <span aria-hidden="true">↗</span></button>}
       </div>}
       {gate && here && state.me.openWorldOnly && gameSessionClient &&
         <GateChannels key={JSON.stringify([state.me.id,state.generation,state.epoch,gate.id])}
@@ -777,9 +777,9 @@ export function FieldPanel({ gameSessionClient, state, selected, disabled, now, 
       {nearbyExits.map(({gate, here, route, gridDistance}) => {
         return <button class="field-monster secondary field-waypoint" aria-current={here ? 'location' : undefined} key={gate.id} onClick={() => previewExit(gate)}>
           <span><MapKindIcon targetMapSafeTown={gate.targetSafeTown}/>{' '}{exitLabel(state, gate)}</span>
-          {here ? <strong>{t('field.currentPosition')} ↗</strong>
-            : state.map.safeTown ? <span class="waypoint-route">{waypointRouteLabel(gate, route)} ↗</span>
-            : <span class="waypoint-route">{gridDistanceLabel(gridDistance)} ↗
+          {here ? <strong>{t('field.currentPosition')} <span aria-hidden="true">↗</span></strong>
+            : state.map.safeTown ? <span class="waypoint-route">{waypointRouteLabel(gate, route)} <span aria-hidden="true">↗</span></span>
+            : <span class="waypoint-route">{gridDistanceLabel(gridDistance)} <span aria-hidden="true">↗</span>
               <small>{waypointRouteLabel(gate, route, gridDistance)}</small>
             </span>}
         </button>;

@@ -246,8 +246,12 @@ test('관문은 온라인 파티 이동만 막고 대여 편성의 이동은 유
     Object.assign(currentGameState.me,{partyId:currentPartyIdentifier,borrowedPartyLoanIds:['loan']});
     const currentSelectionTree=FieldSelection({state:currentGameState,selected:{column:0,row:0},disabled:false,now:0,
       select(){},command(){},walking:null,walk(){},stop(){}});
-    const currentTravelButton=collectActionButtons(currentSelectionTree).find(currentButtonNode=>String(currentButtonNode.props.children).includes('↗'));
+    const currentTravelButton=collectActionButtons(currentSelectionTree).find(currentButtonNode=>currentButtonNode.props['aria-describedby']==='field-exit-details');
     assert.ok(currentTravelButton);
+    const children=currentTravelButton.props.children;
+    assert.equal(children[0],'숲 이동');
+    assert.equal(children.at(-1).props['aria-hidden'],'true');
+    assert.equal(children.at(-1).props.children,'↗');
     assert.equal(currentTravelButton.props.disabled,Boolean(currentPartyIdentifier));
     assert.equal(currentTravelButton.props.title,currentPartyIdentifier?fieldMessageCatalog.partyTravelBlocked:undefined);
   }
@@ -671,7 +675,7 @@ test('출구에 도착해도 서버 연결 대기·휴식·파티 제한 중에�
     Object.assign(state.me,{partyId,fieldRest:{active}});
     const panel=FieldSelection({state,selected:gate,disabled,disabledReason:'연결 대기',now:0,walking:null,
       select(){},command(){},walk(){},stop(){}});
-    const travel=collectActionButtons(panel).find(button=>String(button.props.children).includes('↗'));
+    const travel=collectActionButtons(panel).find(button=>button.props['aria-describedby']==='field-exit-details');
     assert.equal(travel.props.disabled,!available);
     assert.equal(JSON.stringify(panel).includes(fieldMessageCatalog.arrivalCompact),available);
   }
