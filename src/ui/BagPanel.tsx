@@ -38,7 +38,7 @@ const BAG_REFINING_GRADE_KEYS = {low:'app.refiningGradeLow',medium:'app.refining
 
 const BAG_INVENTORY_PATH = GAME_API_PATH.equipment + '?includeRefining=true&includeTravelerPermits=true';
 
-export type BagMaterialView = {search: string; page: number; recentFirst?: boolean};
+export type BagMaterialView = {search: string; page: number; recentFirst?: boolean; restoreJournalFocus?: boolean};
 
 export function BagPanel({initialMaterialView, me, gameSessionClient, actionsAreDisabled = true, submitConsumableUse, submitProtection, openQuestJournal, openEquipmentLoadout, initialBagSelection}: {
   submitProtection?: (change: ProtectionChange, onSuccess: () => void) => void;
@@ -61,6 +61,13 @@ export function BagPanel({initialMaterialView, me, gameSessionClient, actionsAre
   const [protectionResult, setProtectionResult] = useState<{name:string; count:number; protected:boolean} | null>(null);
   const restoredEquipmentDetails = useRef<HTMLDetailsElement>(null);
   const pendingEquipmentFocus = useRef(!!initialBagSelection);
+  const pendingJournalFocus = useRef(initialMaterialView?.restoreJournalFocus === true);
+  // 재료 목록이 비동기로 도착한 뒤 처음 표시되는 복귀 버튼에만 초점을 준다.
+  function restoreJournalFocus(button: HTMLButtonElement | null) {
+    if (!button || !pendingJournalFocus.current) return;
+    pendingJournalFocus.current = false;
+    button.focus();
+  }
   const activeRequestSequence = useRef(0);
   const activePanelReference = useRef(false);
   const initialSessionReference = useRef({owner:gameSessionClient.tokens?.user_id,
@@ -217,7 +224,8 @@ export function BagPanel({initialMaterialView, me, gameSessionClient, actionsAre
       <div class="bag-supply-summary">
         <p class="bag-supply-total" role="status">{supplySummary}</p>
         {currentBagCategory === BAG_ITEM_CATEGORY.materials && openQuestJournal &&
-          <button class="secondary compact" aria-haspopup="dialog" onClick={() => openQuestJournal({...initialMaterialView, search, page: displayedSuppliesPageIndex})}>{translateBagText('journal.title')}</button>}
+          <button ref={restoreJournalFocus} class="secondary compact" aria-haspopup="dialog"
+            onClick={() => openQuestJournal({...initialMaterialView, search, page: displayedSuppliesPageIndex, restoreJournalFocus:true})}>{translateBagText('journal.title')}</button>}
       </div>
       {currentSuppliesPageCount>1&&<nav class="record-page-navigation" aria-label={translateBagText('app.bagSuppliesPagination')}>
         <button class="secondary" disabled={currentRequestPending||displayedSuppliesPageIndex===0} onClick={()=>setCurrentSuppliesPage(displayedSuppliesPageIndex-1)}>{translateBagText('app.bagPreviousPage')}</button>

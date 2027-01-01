@@ -239,7 +239,7 @@ test('의뢰 기록에서 돌아오면 재료 검색과 페이지를 복원하�
     assert.equal(render().filter(node=>node.type==='li').length,2);
     render().find(node=>node.props.children==='journal.title').props.onClick();
   },{},view=>{saved=view;});
-  assert.deepEqual(saved,{search:'재료',page:1});
+  assert.deepEqual(saved,{search:'재료',page:1,restoreJournalFocus:true});
   for(const count of [12,6]){
     inspectBag({...page,bag:{...page.bag,items:items.slice(0,count)}},render=>{
       assert.equal(render().find(node=>node.type==='input').props.value,'재료');
@@ -261,7 +261,7 @@ test('최근 전투로 연 가방만 다음 페이지의 개인 전리품을 첫
       assert.equal(render().some(node=>node.props.children==='battle.lastBattleReceived'),recentFirst);
       render().find(node=>node.props.children==='journal.title').props.onClick();
     },{lastResult},view=>{saved=view;},initial);
-    assert.deepEqual(saved,initial);
+    assert.deepEqual(saved,{...initial,restoreJournalFocus:true});
     assert.equal(items[0].id,'0');
   }
 });
@@ -314,5 +314,20 @@ test('월드 가방은 원물과 생산 배치의 용도와 매각 가능 품목
       if(usageMessageKey)assert.equal(visibleMessageKeys.includes(usageMessageKey),openWorldOnly);
       assert.equal(visibleMessageKeys.includes('workshop.saleAtGuild'),openWorldOnly && guildSaleExpected);
     },{openWorldOnly});
+  }
+});
+
+test('의뢰 기록 복귀 시에만 재료 목록의 의뢰 버튼에 한 번 초점을 준다',()=>{
+  const items=[{id:'jelly',kind:'material',quantity:2,weightG:100,nameTranslations:{ko:'젤리'}}];
+  for(const restoreJournalFocus of [false,true]){
+    inspectBag({items:[],bag:{items,knownWeightG:200,capacityG:30000}},render=>{
+      const journal=render().find(node=>node.props.children==='journal.title');
+      let focused=0;
+      const button={focus:()=>focused++};
+      journal.ref(null);
+      journal.ref(button);
+      journal.ref(button);
+      assert.equal(focused,restoreJournalFocus?1:0);
+    },{},()=>{},{search:'',page:0,recentFirst:true,restoreJournalFocus});
   }
 });
