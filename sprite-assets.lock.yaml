@@ -2646,10 +2646,10 @@ files:
   sha256: c283cb5e7c4398611c9387b3009e04c01c1d7d8f7da376184ef766f951b36c4b
 - path: assets/monsters/registered/orsen-enemy/hurt-main/sheet.png
   source_path: assets/sprites/monsters/registered/orsen-enemy/hurt-main/sheet.png
-  sha256: 5a111708f7cf07fbbd042b8987eaa10884558ebac1f8538f4e11c6ab00c020dc
+  sha256: 47026747f2c187a8f949ee2851022c907fd04e992691e63c9668164246e1c1eb
 - path: assets/monsters/registered/orsen-enemy/hurt-main/sheet.animation.json
   source_path: assets/sprites/monsters/registered/orsen-enemy/hurt-main/sheet.animation.json
-  sha256: af7504d4fd0171d2725f65c375e14bc398979150cde221723af28161ddc5e794
+  sha256: 13fede69bb6c946e985899d8a509f28e76034b755f7aacdd408ecf227729373e
 - path: assets/monsters/registered/barden-enemy/ready-main/sheet.png
   source_path: assets/sprites/monsters/registered/barden-enemy/ready-main/sheet.png
   sha256: 7b1230054f4345f2c994fc12f5e56d654c80406bbffb0ef851afe01081a4b027
