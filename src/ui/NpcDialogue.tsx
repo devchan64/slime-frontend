@@ -102,6 +102,8 @@ export function NpcDialogue({gameSessionClient,currentNpcIdentifier,currentNpcNa
   const [pendingDeliveryEntry,setPendingDeliveryEntry]=useState<NpcQuestEntry|TimedEventEntry|null>(null);
   const [selectedQuestIdentifier,setSelectedQuestIdentifier]=useState<string|null>(null);
   const [currentQuestPageIndex,setCurrentQuestPageIndex]=useState(0);
+  const deliveryTrigger = useRef<HTMLButtonElement | null>(null);
+  const focusDeliveryCancel = useRef(false);
   const confirmedDeliveryReference=useRef<NpcQuestEntry|TimedEventEntry|null>(null);
   // 직접 목록과 상세를 오갈 때만 새로 생성된 버튼에 한 번 초점을 돌려준다.
   const pendingQuestFocus = useRef<{listId:string|null} | null>(null);
@@ -143,12 +145,19 @@ export function NpcDialogue({gameSessionClient,currentNpcIdentifier,currentNpcNa
     }catch(currentRequestError){if(dialogueSessionMatches())setCurrentDialogueNotice(currentRequestError as Error);}
     finally{pendingDialogueReference.current=false;if(dialogueSessionMatches()){setDialogueRequestPending(false);if(requestedDialogueLocale!==getLocale()||requestedPlayerVersion!==gameSessionClient.state?.me.version)void loadNpcDialogue(retainedDialogueNotice);}}
   }
+  function cancelDeliveryReview() {
+    if (pendingDialogueReference.current || !confirmedDeliveryReference.current) return;
+    clearDeliveryConfirmation();
+    deliveryTrigger.current?.focus();
+  }
   function clearDeliveryConfirmation(){
+    focusDeliveryCancel.current = false;
     confirmedDeliveryReference.current=null;setPendingDeliveryEntry(null);
   }
   function selectDeliveryEntry(currentQuestEntry:NpcQuestEntry|TimedEventEntry){
     if(actionsAreDisabled||pendingDialogueReference.current||!dialogueSessionMatches()||!currentQuestEntry.canExecute
       ||currentDialoguePage?.playerVersion!==gameSessionClient.state?.me.version)return;
+    focusDeliveryCancel.current = true;
     confirmedDeliveryReference.current=currentQuestEntry;setPendingDeliveryEntry(currentQuestEntry);
   }
   async function executeNpcQuest(currentQuestEntry:NpcQuestEntry|TimedEventEntry){
@@ -318,7 +327,7 @@ export function NpcDialogue({gameSessionClient,currentNpcIdentifier,currentNpcNa
           </p>;
         })}
         </div>}
-        {currentQuestEntry.action&&<button class="compact" disabled={actionsAreDisabled||dialogueRequestPending||!currentQuestEntry.canExecute||currentDialoguePage?.playerVersion!==currentPlayerVersion}
+        {currentQuestEntry.action&&<button ref={deliveryTrigger} class="compact" disabled={actionsAreDisabled||dialogueRequestPending||!currentQuestEntry.canExecute||currentDialoguePage?.playerVersion!==currentPlayerVersion}
           onClick={()=>currentQuestEntry.action===QUEST_ACTION.complete?selectDeliveryEntry(currentQuestEntry):void executeNpcQuest(currentQuestEntry)}>{translateDialogueText(`npc.${currentQuestEntry.action}`)}</button>}
         {followUpQuests.length>0 && <div class="npc-quest-terms">
           <strong>{translateDialogueText('npc.nextOffer')}</strong>
@@ -333,7 +342,13 @@ export function NpcDialogue({gameSessionClient,currentNpcIdentifier,currentNpcNa
       </div>)}
       </section>}
       {!selectedQuestEntry&&currentDialoguePage&&'nextOffset' in currentDialoguePage&&currentDialoguePage.nextOffset!==null&&<button disabled={actionsAreDisabled||dialogueRequestPending} onClick={()=>{setCurrentQuestPageIndex(0);void loadNpcDialogue('',false,(currentDialoguePage as TimedEventPage).nextOffset!);}}>{translateDialogueText('timedquests.next')}</button>}
-      {pendingDeliveryEntry&&currentDialoguePage?.playerVersion===currentPlayerVersion&&<section aria-label={translateDialogueText('npc.deliveryReview')}>
+      {pendingDeliveryEntry&&currentDialoguePage?.playerVersion===currentPlayerVersion&&<section aria-label={translateDialogueText('npc.deliveryReview')}
+        onKeyDown={event => {
+          if (event.key !== 'Escape' || event.isComposing) return;
+          event.preventDefault();
+          event.stopPropagation();
+          cancelDeliveryReview();
+        }}>
         <h4>{translateDialogueText('npc.deliveryReview')}: {pendingDeliveryEntry.title}</h4>
         <p>{translateDialogueText('npc.deliveryPlayer',{name:gameSessionClient.state?.me.name??''})}</p>
         {pendingDeliveryEntry.items.map(currentMaterialItem=><p key={currentMaterialItem.itemId}>{translateDialogueText('npc.deliveryMaterial',{
@@ -352,7 +367,12 @@ export function NpcDialogue({gameSessionClient,currentNpcIdentifier,currentNpcNa
               </p>)}
         <p>{translateDialogueText(questRewardKey(pendingDeliveryEntry),{amount:pendingDeliveryEntry.moneyP})}</p>
         <button disabled={actionsAreDisabled||dialogueRequestPending} onClick={()=>void executeNpcQuest(pendingDeliveryEntry)}>{translateDialogueText('npc.deliveryConfirm')}</button>
-        <button class="secondary" disabled={dialogueRequestPending} onClick={clearDeliveryConfirmation}>{translateDialogueText('npc.deliveryCancel')}</button>
+        <button class="secondary" disabled={dialogueRequestPending} onClick={cancelDeliveryReview}
+          ref={button => {
+            if (!button || !focusDeliveryCancel.current) return;
+            focusDeliveryCancel.current = false;
+            button.focus();
+          }}>{translateDialogueText('npc.deliveryCancel')}</button>
       </section>}
       {!selectedQuestEntry&&currentQuestCategory===QUEST_JOURNAL_CATEGORY.main&&canUseTimedEvents(gameSessionClient.state?.me)&&<NpcDialogue gameSessionClient={gameSessionClient} currentNpcIdentifier={currentNpcIdentifier} currentNpcName={currentNpcName} actionsAreDisabled={actionsAreDisabled||dialogueRequestPending} currentPlayerVersion={currentPlayerVersion} currentQuestCategory="timed" onShowGiver={onShowGiver} onShowGuild={onShowGuild}/>}
     </div>}

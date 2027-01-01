@@ -30,7 +30,18 @@ for(const currentChangeKind of ['none','version','epoch','location'])test('전�
   currentPanelTree=renderDeliveryPanel();assert.match(JSON.stringify(currentPanelTree),/여행자/);assert.match(JSON.stringify(currentPanelTree),/단백질젤리/);assert.match(JSON.stringify(currentPanelTree),/quantity\\?":2/);
   assert.match(JSON.stringify(currentPanelTree),/remaining\\?":1/);
   assert.equal(currentRequestCalls.filter(currentRequestCall=>currentRequestCall.currentRequestBody).length,0);
-  findDeliveryButton(currentPanelTree,'npc.deliveryCancel').props.onClick();assert.equal(findDeliveryButton(renderDeliveryPanel(),'npc.deliveryConfirm'),null);
+  const cancel=findDeliveryButton(currentPanelTree,'npc.deliveryCancel');
+  const focus=[];
+  const cancelNode={focus:()=>focus.push('cancel')};
+  cancel.ref(cancelNode);
+  cancel.ref(cancelNode);
+  findDeliveryButton(currentPanelTree,'npc.complete').ref.current={focus:()=>focus.push('trigger')};
+  if(currentChangeKind==='none'){
+    const review=currentPanelTree.props.children.find(node=>node?.type==="div").props.children.flat(Infinity).find(node=>node?.props?.['aria-label']==='npc.deliveryReview');
+    review.props.onKeyDown({key:'Escape',preventDefault(){},stopPropagation(){}});
+  }else cancel.props.onClick();
+  assert.deepEqual(focus,['cancel','trigger']);
+  assert.equal(findDeliveryButton(renderDeliveryPanel(),'npc.deliveryConfirm'),null);
   findDeliveryButton(renderDeliveryPanel(),'npc.complete').props.onClick();
   const currentConfirmButton=findDeliveryButton(renderDeliveryPanel(),'npc.deliveryConfirm');
   if(currentChangeKind==='version')currentClientState.me.version++;
