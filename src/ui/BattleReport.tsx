@@ -231,7 +231,7 @@ function FinalHit({hit, definitions, units, player}: {
   </section>;
 }
 
-export function RecentBattleResult({result, definitions, player, names}: {result: StoredResult; names?: RecentHitNames | null; player?: ResultPlayer; definitions?: State['me']['skillDefinitions']}) {
+export function RecentBattleResult({result, definitions, player, names, openMaterials}: {result: StoredResult; openMaterials?: () => void; names?: RecentHitNames | null; player?: ResultPlayer; definitions?: State['me']['skillDefinitions']}) {
   const {t, locale} = useTranslation();
   const units = names && names.playerId === player?.id && names.battleId === result.battleId ? names.units : undefined;
   const targetId = result.finalAction?.targetId;
@@ -255,6 +255,8 @@ export function RecentBattleResult({result, definitions, player, names}: {result
       <FinalHit hit={result.finalAction} definitions={definitions} player={player}
         units={units}/>
       <BattleLoot result={result}/>
+      {received > 0 && openMaterials && <button type="button" class="secondary compact"
+        aria-haspopup="dialog" onClick={openMaterials}>{t('battle.viewBagMaterials')}</button>}
     </div>
   </details>;
 }

@@ -305,3 +305,16 @@ test('새녘 승리 요약과 최근 기록은 같은 전장의 동명 적만 �
   assert.equal(finalHitUnits({...battle, order:undefined}, result, 'saenyeok'), battle.units);
   assert.equal(finalHitUnits(battle, {...result, battleId:'old'}, 'saenyeok'), battle.units);
 });
+
+test('주변의 최근 전투는 본인이 재료를 받았을 때만 가방을 연다',()=>{
+  let opened=0;
+  const solo={result:'WIN',coins:2,materials:[{materialId:'shell',quantity:2}]};
+  const button=result=>RecentBattleResult({result,openMaterials:()=>opened++})
+    .props.children[1].props.children.find(node=>node?.type==='button');
+  assert.equal(opened,0);
+  button(solo).props.onClick();
+  assert.equal(opened,1);
+  assert.equal(button({...solo,rewardDistribution:{materials:[{quantity:2,mineQuantity:0}]}}),undefined);
+  assert.equal(button({...solo,materials:[],lostMaterials:solo.materials}),undefined);
+  assert.doesNotMatch(text(RecentBattleResult({result:solo})),/viewBagMaterials/);
+});

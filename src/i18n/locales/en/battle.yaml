@@ -140,6 +140,7 @@ skillPreviewOnly: "No executable actions. Check unlock levels, battle slots, and
 idleTurnNotice: "No input for 5 seconds. End your turn when you have finished acting."
 
 lastBattleReceived: "Received in last battle: {count}"
+viewBagMaterials: 'View materials in bag'
 recentLoot: "Items gained: {count}"
 recentLost: "Items lost: {count}"
 noLoot: "No loot acquired."

@@ -1096,6 +1096,12 @@ export function App() {
         container.current?.scrollIntoView({block:"nearest", inline:"nearest", behavior:"instant"});
       }
     });
+  function openRecentBattleMaterials() {
+    journalBagView.current = {search: '', page: 0};
+    setSelectedBagEquipment(null);
+    setDrawer(WORLD_DRAWER_ID.bag);
+  }
+
   function previewFacilityEntrance(entrance: Position) {
     // 메뉴를 닫으며 선택한 입구에만 한 번 초점을 넘긴다. 이미 도착한 곳에는 이동 버튼이 없다.
     if (inWorld && state && !same(entrance, state.me.position)) pendingGuildFocus.current = entrance;
@@ -1978,7 +1984,7 @@ export function App() {
               })} />}
 
             {drawer === WORLD_DRAWER_ID.nearby && !battle && state.me.lastResult && (
-              <RecentBattleResult names={recentHitNames.current} player={state.me} definitions={state.me.skillDefinitions} key={state.me.lastResult.battleId} result={state.me.lastResult}/>
+              <RecentBattleResult openMaterials={openRecentBattleMaterials} names={recentHitNames.current} player={state.me} definitions={state.me.skillDefinitions} key={state.me.lastResult.battleId} result={state.me.lastResult}/>
             )}
           </WorldDrawer>}
       {battleReportIsReady && battleReport && <BattleReport defeatGuideBattleId={showDefeatGuide ? defeatId : undefined} returnsToStory={storyReturnGeneration !== null} initiallyPaused={battleReportOpened.pauseReturn} key={battleReport.battleId} result={battleReport} definitions={state?.me.skillDefinitions} units={battle && state ? finalHitUnits(battle, battleReport, state.me.achievementSeasonId) : undefined} onReturn={() => {
