@@ -22,7 +22,7 @@ import {needsScoutingCardHint} from '../client/scouting';
 import {FieldScouting} from './FieldScouting';
 import {MapKindIcon} from './MapKindIcon';
 import {GuardCenterDialog} from './GuardCenterDialog';
-import {findFieldGuardCenter} from '../client/travelerIssuance';
+import {findFieldGuardCenter, PERMIT_PRICE_P} from '../client/travelerIssuance';
 import type {Client} from '../client/api';
 import { canAffordFieldStep, fieldMovementEstimate } from "./terrainMovementCost";
 import { findCityBuilding } from "../game/terrain/cityBuildings";
@@ -472,6 +472,8 @@ export function FieldSelection({ nearbyMonsterSummary, facilityArrival, nearbyBu
   const entryNotice = entryDocument && t(citizenship ? 'field.citizenEntry' : 'field.permitEntry', {
     expires: new Date(entryDocument.expiresAt * 1000).toLocaleString(locale, {dateStyle:'medium',timeStyle:'short'}),
   });
+  const permitPrice = selectedGuardCenter && state.me.travelerPayment?.guardCenterId === selectedGuardCenter.id
+    ? state.me.travelerPayment.priceP : PERMIT_PRICE_P;
   const safe = state.map.safeTown || fieldDistance(state.map.startPoint, selected) <= state.map.safeRadius;
   const field = state.me.mode === FIELD_MODE;
   const facilityInteractionAvailable = canUseFacilityServices(state);
@@ -565,7 +567,9 @@ export function FieldSelection({ nearbyMonsterSummary, facilityArrival, nearbyBu
           select(entrance);
         }}
         actionsAreDisabled={disabled} facilityInteractionAvailable={facilityInteractionAvailable} currentPlayerVersion={state.me.version}/>}
-      {selectedGuardCenter && field && (entryNotice || !here) && <p class="field-target-summary" role="status">{entryNotice ?? t('field.guardCenterHelp')}</p>}
+      {selectedGuardCenter && field && (entryNotice || !here) && <p class="field-target-summary" role="status">{entryNotice ?? (needsPermit
+        ? t('field.permitBeforeDeparture',{price:permitPrice})
+        : t('field.guardCenterHelp'))}</p>}
       {!monsters.length && !selectedCityBuilding && <div class="field-target">
         <div class="field-target-summary" ref={gate ? exitDetails : undefined} tabIndex={gate ? -1 : undefined} id={gate ? FIELD_EXIT_DETAILS_ID : undefined}>
           <strong>{blocked ? t(isWardTower(state.map, selected) ? 'field.wardTower' : 'field.blockedTerrain') : gate ? t('field.destinationHeading', {name:exitLabel(state, gate)}) : here ? t('field.currentPosition') : safe ? t('field.safeArea') : t('field.explorationPoint')}</strong>

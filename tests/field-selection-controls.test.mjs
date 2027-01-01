@@ -587,6 +587,28 @@ test('도시 입구는 해당 도시의 유효 서류와 만료일을 우선 표
   assert.doesNotMatch(render(100),/입장 서류 필요/);
 });
 
+test('도시 출발 전 서류가 필요한 경우에만 해당 경비센터 발급료를 안내한다',()=>{
+  const state=createSelectionFixture([]);
+  const gate={id:'gate',column:2,row:0,target:'city',targetName:'도시',targetSafeTown:true};
+  state.map.id='field';
+  state.map.connections=[gate];
+  state.map.guardCenters=[{id:'guard',cityId:'city',connectionId:'gate',mapId:'field',name:'경비센터',position:gate}];
+  const render=()=>JSON.stringify(FieldSelection({state,selected:gate,disabled:false,now:90,walking:null,
+    select(){},command(){},walk(){},stop(){}}));
+  state.me.citizenshipSummary={records:[]};
+  assert.doesNotMatch(render(),/발급료/);
+  state.me.travelerPermitSummary={records:[]};
+  state.me.travelerPayment={guardCenterId:'other',priceP:9,materials:[]};
+  assert.match(render(),/발급료 5P.*현금이나 재료/);
+  state.me.travelerPayment.guardCenterId='guard';
+  assert.match(render(),/발급료 9P/);
+  state.me.travelerPermitSummary.records=[{cityId:'city',status:'VALID',expiresAt:100}];
+  assert.doesNotMatch(render(),/발급료/);
+  state.me.travelerPermitSummary.records=[];
+  state.me.openWorldOnly=true;
+  assert.doesNotMatch(render(),/발급료/);
+});
+
 test('1-23 보호 지점의 선택 단계에서 도착한 플레이어에게 복귀를 요구하지 않는다',()=>{
   const state=createSelectionFixture([]);
   state.map.id='town';

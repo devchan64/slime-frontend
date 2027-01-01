@@ -193,6 +193,7 @@ scoutRiskHigh: High risk
 scoutRiskVeryHigh: Very high risk
 scoutRiskUnknown: Risk unknown
 scoutRiskHelp: Compares combat growth with eligible party members. This is not a win probability and does not account for current health, terrain, or tactics.
+permitBeforeDeparture: 'Entry document required. A traveler permit costs {price}P. Pay with cash or materials at the guard center on arrival.'
 guardCenterHelp: A guard center serves this city entrance. Without local citizenship, obtain a traveler permit here to enter. The permit desk opens when you reach the entrance.
 exploreTarget: "Target ({column}, {row}) · Distance {distance}"
 exploreHelp: "Exploration costs {cost} FP. Discoveries are collected automatically."
