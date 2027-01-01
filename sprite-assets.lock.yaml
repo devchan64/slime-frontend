@@ -2736,10 +2736,10 @@ files:
   sha256: b1d7bfad95ab94080df093cd0c575b59225941fc0921335ddf036cc656c09722
 - path: assets/characters/tesa/animations/attack/attack-main.png
   source_path: assets/characters/tesa/animations/attack/attack-main.png
-  sha256: 7f2e02d796ed4c9773e84e5cd69546d2625e08ea9c19cbdfca2764b997fc9bef
+  sha256: 159ec4413abedd56b51bf1e5bdeb6c6e54ffe5a4c95bfaf05095d05df69cfa47
 - path: assets/characters/tesa/animations/attack/attack-main.animation.json
   source_path: assets/characters/tesa/animations/attack/attack-main.animation.json
-  sha256: 042712e9134e4c488302332edb13a39fa8048b717771d65e8e7f1680e62cce0e
+  sha256: 21b9752980c71eeb5cf971e08eab215b4ed8ca06fafea68540ebea1c4277e9bf
 - path: assets/characters/tesa/animations/hurt/hurt-main.png
   source_path: assets/characters/tesa/animations/hurt/hurt-main.png
   sha256: f585c802d9403c6615937a60149f745e398d3f7d88b70d2f60ba8b9b0f64d2d0
