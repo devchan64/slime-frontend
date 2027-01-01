@@ -302,13 +302,15 @@ export function GuildTradePanel({gameSessionClient,currentFacilityIdentifier,act
             </option>)}
           </select>
         </label>}
-        {player?.openWorldOnly && stockBalance && currentSelectedMaterial && !currentSaleQuote && <details class="guild-sale-plan">
+        {stockBalance && currentSelectedMaterial && !currentSaleQuote && <details class="guild-sale-plan">
           <summary>{translateGuildText('guild.planSale')}</summary>
           <label>{translateGuildText('guild.targetCoins')}
             <input type="number" min={1} step={1} inputMode="numeric" value={targetCoinBalance}
               onInput={event=>setTargetCoinBalance(event.currentTarget.value)} />
           </label>
-          {currentSalePlan && <p role="status">{translateGuildText(currentSalePlan.remaining ? 'guild.planResult' : 'guild.goalMet',currentSalePlan)}</p>}
+          {currentSalePlan && <p role="status">{currentSalePlan.remaining
+            ? translateGuildText('guild.planResult', currentSalePlan)
+            : translateGuildText('guild.goalMet', {quantity:currentSalePlan.quantity, after:currentSalePlan.after})}</p>}
           {currentSalePlan && currentSalePlan.quantity>0 && <button class="secondary compact" disabled={currentControlsDisabled}
             onClick={()=>changeSaleQuantity(currentSalePlan.quantity)}>{translateGuildText('guild.applyQuantity',{count:currentSalePlan.quantity})}</button>}
         </details>}

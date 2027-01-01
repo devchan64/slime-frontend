@@ -1,6 +1,15 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
+import {readFile} from 'node:fs/promises';
+import {parsePack,formatMessage} from '../src/i18n/catalog.mjs';
+
+const guildPacks = await Promise.all(['ko','en'].map(async locale =>
+  parsePack(await readFile('src/i18n/locales/'+locale+'/guild.yaml','utf8'),locale)));
+function formatPlan(key,values) {
+  const messages = guildPacks.map(pack=>formatMessage(pack[key.slice('guild.'.length)],values));
+  return messages.join(' / ');
+}
 const currentModuleBuild=await build({entryPoints:['src/ui/GuildTradePanel.tsx'],bundle:true,write:false,format:'esm',platform:'node',jsx:'automatic',jsxImportSource:'preact',plugins:[{name:'guild-panel-hooks',setup(currentBuildContext){
   currentBuildContext.onResolve({filter:/\.css$/},currentImportValue=>({path:currentImportValue.path,namespace:'guild-css-test'}));
   currentBuildContext.onLoad({filter:/.*/,namespace:'guild-css-test'},()=>({contents:'',loader:'js'}));
@@ -9,7 +18,7 @@ const currentModuleBuild=await build({entryPoints:['src/ui/GuildTradePanel.tsx']
     export const useState=value=>globalThis.guildPanelHarness.useState(value);
     export const useRef=value=>globalThis.guildPanelHarness.useRef(value);
     export const useEffect=callback=>globalThis.guildPanelHarness.useEffect(callback);
-  `:`export const useTranslation=()=>({t:(key,values)=>key==='guild.saleEstimateWithBalance'?key+values.value+'-'+values.after:key==='guild.saleBalance'?key+values.before+'-'+values.after:key==='guild.afterSale'?key+values.count:key,locale:'ko'});`}));
+  `:`export const useTranslation=()=>({t:(key,values)=>['guild.goalMet','guild.planResult'].includes(key)?globalThis.guildPanelHarness.formatPlan(key,values):key==='guild.saleEstimateWithBalance'?key+values.value+'-'+values.after:key==='guild.saleBalance'?key+values.before+'-'+values.after:key==='guild.afterSale'?key+values.count:key,locale:'ko'});`}));
 }}]});
 const {GuildTradePanel}=await import(`data:text/javascript;base64,${Buffer.from(currentModuleBuild.outputFiles[0].text).toString('base64')}`);
 function findPanelButton(currentTreeNode,currentButtonLabel){
@@ -228,6 +237,7 @@ for (const variant of [...refreshedQuotes,'short','last','reserved','enough','co
   const pendingPanelEffects = [];
   let currentHookIndex = 0;
   globalThis.guildPanelHarness = {
+    formatPlan,
     useState(initialHookValue) {
       const currentHookSlot = currentHookIndex++;
       if (!(currentHookSlot in savedHookValues)) savedHookValues[currentHookSlot] = initialHookValue;
@@ -257,9 +267,12 @@ for (const variant of [...refreshedQuotes,'short','last','reserved','enough','co
     for (const currentPanelEffect of pendingPanelEffects) currentPanelEffect();
     await finishPendingRequests();
     findTradeSelection(renderTradePanel()).props.onChange({currentTarget:{value:'herb'}});
-    if (variant==='enough') {
+    if (['enough','story','storyLegacy'].includes(variant)) {
       const beforeEdits=currentRequestPaths.length;
+      input(renderTradePanel(),true).props.onInput({currentTarget:{value:String(5 + available * 2 + 1)}});
+      assert.match(JSON.stringify(renderTradePanel()), /목표까지 1P 부족.*Shortfall 1 P/);
       input(renderTradePanel(),true).props.onInput({currentTarget:{value:'9'}});
+      assert.match(JSON.stringify(renderTradePanel()), /2개 판매 시 예상 보유금 9P.*Target met/);
       assert.equal(input(renderTradePanel()).props.value,1);
       await clickTradeButton('guild.applyQuantity');
       assert.equal(input(renderTradePanel()).props.value,2);
