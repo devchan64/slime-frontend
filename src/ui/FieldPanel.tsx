@@ -348,9 +348,10 @@ function entryGuard(state:State, connectionId:string) {
   return findFieldGuardCenter(state.map,connectionId);
 }
 
-export function FieldSelection({ facilityArrival, nearbyButton, onOpenCardStorage, guidedRoute, stopButton, encounterButton, exitButton, pendingGuildFocus, exitDetails, chosenTargetName, chosenFieldTarget, state, selected, disabled, select, command, walking, walk, stop, encounter, disabledReason, gameSessionClient, now }: Props & {
+export function FieldSelection({ nearbyMonsterSummary, facilityArrival, nearbyButton, onOpenCardStorage, guidedRoute, stopButton, encounterButton, exitButton, pendingGuildFocus, exitDetails, chosenTargetName, chosenFieldTarget, state, selected, disabled, select, command, walking, walk, stop, encounter, disabledReason, gameSessionClient, now }: Props & {
   encounterButton?: import('preact').RefObject<HTMLButtonElement>;
   stopButton?: import('preact').RefObject<HTMLButtonElement>;
+  nearbyMonsterSummary?: import('preact').Ref<HTMLDivElement>;
   facilityArrival?: import('preact').Ref<HTMLDivElement>;
   nearbyButton?: {current: HTMLButtonElement | null};
   pendingGuildFocus?: {current: Position | null};
@@ -497,13 +498,17 @@ export function FieldSelection({ facilityArrival, nearbyButton, onOpenCardStorag
           ? Math.abs(heightAt(approachEnd, state.map) - heightAt(m.position, state.map)) : 0;
         const partyBlockReasons = field && m.state === MONSTER_AVAILABLE_STATE ? partyEncounterBlockReasons(state, m.position) : [];
         const canSpectateBattle = Boolean(m.spectatableBattleId) && field;
-        return <div class="field-target" key={m.id}><div>
+        return <div class="field-target" key={m.id}><div tabIndex={-1} data-monster-id={m.id}
+          ref={monsters.length === 1 ? nearbyMonsterSummary : undefined}>
           <strong class={`monster-name ${m.disposition === AGGRESSIVE_MONSTER_DISPOSITION ? "is-aggressive" : "is-passive"}`}>{monsterName(localizedMonster(m, locale))}</strong>
           <small>{canSpectateBattle ? t('field.spectateFromHere') : m.state === MONSTER_AVAILABLE_STATE
             ? formatEncounterApproachCost(state.map, route, distance) : t('field.encounterBusy')}</small>
           {!canSpectateBattle && heightGap > 1 && <small>{t('field.cliffEncounter', {gap:heightGap})}</small>}
           {partyBlockReasons.length > 0 && <div role="status">{partyBlockReasons.map(reason => <small>{reason}</small>)}</div>}</div>
-          <button class="secondary compact" aria-label={t('field.clearSelection')} onClick={() => select(null)}>{t('field.clear')}</button>
+          <button class="secondary compact" aria-label={t('field.clearSelection')} onClick={() => {
+            select(null);
+            nearbyButton?.current?.focus();
+          }}>{t('field.clear')}</button>
           {canSpectateBattle ? <button class="compact" disabled={spectatorControlDisabled}
             onClick={() => command(GAME_API_PATH.joinSpectator, {monsterId:m.id, battleId:m.spectatableBattleId})}>{t('battle.spectatorTitle')}</button>
           : m.state === MONSTER_AVAILABLE_STATE && <button class="compact" data-monster-id={m.id}

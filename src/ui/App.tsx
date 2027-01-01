@@ -986,6 +986,15 @@ export function App() {
   const reservationControlsDisabled = !!battleReport || busy || !connected || renderFailed || loading;
   const disabled = reservationControlsDisabled || state?.me.mode === PLAYER_GAME_MODE.reserved;
   const facilityArrival = useRef<HTMLDivElement>(null);
+  const nearbyMonsterSummary = useRef<HTMLDivElement>(null);
+  const pendingNearbyMonster = useRef<string>();
+  // 주변 창을 닫은 직후에만 이름과 비용을 읽는다. 추적 중 좌표 변경에는 초점을 옮기지 않는다.
+  useEffect(() => {
+    if (drawer || !pendingNearbyMonster.current) return;
+    const target = pendingNearbyMonster.current;
+    pendingNearbyMonster.current = undefined;
+    if (nearbyMonsterSummary.current?.dataset.monsterId === target) nearbyMonsterSummary.current.focus();
+  }, [drawer]);
   const nearbyButton = useRef<HTMLButtonElement>(null);
   const pendingGuildFocus = useRef<Position | null>(null);
   const encounterButton = useRef<HTMLButtonElement>(null);
@@ -1732,7 +1741,7 @@ export function App() {
               {(!resumeStoryHere || !activeStoryDestination || (activeFieldPosition && !fieldSelectionExpired)) && (
                 <FieldSelectionHelp onOpenEntrance={!disabled && !fieldSelectionExpired ? selectField : undefined} walking={walking} guidedRoute={guidedRoute} currentFieldState={state} selectedFieldPosition={fieldSelectionExpired ? null : activeFieldPosition} />
               )}
-              <FieldSelection facilityArrival={facilityArrival} nearbyButton={nearbyButton} onOpenCardStorage={() => openAccountStorageCategory()} guidedRoute={guidedRoute} stopButton={stopButton} encounterButton={encounterButton} exitButton={exitButton} pendingGuildFocus={loading || loadingRequested ? undefined : pendingGuildFocus} exitDetails={exitDetails} chosenFieldTarget={trackedMonsterId ? FIELD_TARGET_PREFIX.monster + trackedMonsterId : selectedPickCandidate?.id} chosenTargetName={selectedPickCandidate?.name} state={state} selected={fieldSelectionExpired ? null : activeFieldPosition} disabled={disabled} gameSessionClient={client} now={(clock + serverOffset.current) / 1000}
+              <FieldSelection nearbyMonsterSummary={nearbyMonsterSummary} facilityArrival={facilityArrival} nearbyButton={nearbyButton} onOpenCardStorage={() => openAccountStorageCategory()} guidedRoute={guidedRoute} stopButton={stopButton} encounterButton={encounterButton} exitButton={exitButton} pendingGuildFocus={loading || loadingRequested ? undefined : pendingGuildFocus} exitDetails={exitDetails} chosenFieldTarget={trackedMonsterId ? FIELD_TARGET_PREFIX.monster + trackedMonsterId : selectedPickCandidate?.id} chosenTargetName={selectedPickCandidate?.name} state={state} selected={fieldSelectionExpired ? null : activeFieldPosition} disabled={disabled} gameSessionClient={client} now={(clock + serverOffset.current) / 1000}
                 disabledReason={renderFailed ? t('app.reconnectHelp') : !connected ? t('app.connectingHelp') : loading ? t('app.preparingMap') : t('app.processing')}
                 select={selectField} command={command} walking={walking} walk={requestedWalkingDestination => {if (guided===guidedWalk.current) void run(()=>walk(requestedWalkingDestination));}} encounter={id => void run(() => approachEncounter(id))}
                 stop={cancelWalking} />
@@ -1943,7 +1952,11 @@ export function App() {
               previewBookshop={state.me.mode === FIELD_MODE && !battle && !walking && !state.reservation ? previewFacilityEntrance : undefined}
               initialStorageCategory={initialStorageCategory} key={JSON.stringify([client.tokens?.user_id,state.me.id,state.generation])} gameSessionClient={client} actionsAreDisabled={busy || !connected} />}
             {drawer === WORLD_DRAWER_ID.nearby && !battle && <FieldPanel gameSessionClient={client} state={state} selectedMonsterId={trackedMonsterId} selected={activeFieldPosition} disabled={state.reservation ? reservationControlsDisabled : disabled} now={(clock + serverOffset.current) / 1000}
-              select={(position, monsterId) => { selectField(position, monsterId); setDrawer(null); }} command={command} />}
+              select={(position, monsterId) => {
+                pendingNearbyMonster.current = monsterId;
+                selectField(position, monsterId);
+                setDrawer(null);
+              }} command={command} />}
             {drawer === WORLD_DRAWER_ID.party && !battle && (
               <section class="card">
                 <PartyFormationPanel key={JSON.stringify([state.generation,state.epoch,state.me.id,state.location.id,state.me.position.column,state.me.position.row])}

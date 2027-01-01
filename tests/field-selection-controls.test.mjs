@@ -1480,3 +1480,23 @@ test('조우 전 장착 순서와 롱소드 조건을 표시하고 관전이나 
   state.me.battleActionLoadout = [];
   assert.ok(!render().includes(playerMessageCatalog.battleSlots));
 });
+
+test('동명 몬스터 선택은 해당 개체의 설명에만 초점을 연결하고 해제 시 주변으로 복귀한다',()=>{
+  const position={column:1,row:0};
+  const state=createSelectionFixture(['one','two'].map(id=>({id,name:'슬라임',state:'AVAILABLE',position})));
+  const actions=[];
+  const ref={current:null};
+  const render=chosenFieldTarget=>FieldSelection({state,selected:position,chosenFieldTarget,disabled:false,walking:null,
+    nearbyMonsterSummary:ref,nearbyButton:{current:{focus:()=>actions.push('focus')}},
+    select:point=>actions.push(point),command:()=>assert.fail('조우하지 않는다')});
+  function targets(node){
+    if(Array.isArray(node))return node.flatMap(targets);
+    if(!node?.props)return [];
+    return node.ref===ref?[node.props['data-monster-id']]:targets(node.props.children);
+  }
+  assert.deepEqual(targets(render(undefined)),[]);
+  const view=render('monster:two');
+  assert.deepEqual(targets(view),['two']);
+  collectActionButtons(view).find(node=>node.props.children==='해제').props.onClick();
+  assert.deepEqual(actions,[null,'focus']);
+});
