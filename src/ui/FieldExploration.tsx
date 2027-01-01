@@ -54,7 +54,11 @@ export function FieldExploration({onOpenCardStorage,cardPathAlreadyVisible,curre
  const resting = currentGameState.me.fieldRest?.active === true;
  const literacy = currentGameState.me.skills?.literacy ?? 0;
  const needsLiteracy = literacy < currentPolicyRecord.literacyRequired;
- return <div class="field-exploration"><p>{translateExplorationText('field.exploreHelp',{cost:currentPolicyRecord.fpCost})}</p>
+ return <div class="field-exploration">
+ <p><strong>{translateExplorationText('field.exploreTarget', {
+   column:currentTargetPosition.column, row:currentTargetPosition.row, distance:currentTargetDistance,
+ })}</strong></p>
+ <p>{translateExplorationText('field.exploreHelp',{cost:currentPolicyRecord.fpCost})}</p>
  {([MINERAL_RESOURCE_KIND,'treasure'] as const).map(currentResourceKind=>{
   const currentOptionRecord=currentPolicyRecord.options[currentResourceKind];
   const skillName = translateExplorationText('field.explore'+(currentResourceKind===MINERAL_RESOURCE_KIND?'Mineral':'Treasure'));
@@ -74,10 +78,10 @@ export function FieldExploration({onOpenCardStorage,cardPathAlreadyVisible,curre
       : currentBlockedReason === EXPLORATION_BLOCK_REASON.fatigue ? {cost: currentPolicyRecord.fpCost} : {};
     reason = translateExplorationText('field.' + currentBlockedReason, values);
   }
-  const title = currentButtonDisabled ? reason || undefined : translateExplorationText('field.exploreRequirements', {
+  const hint = currentButtonDisabled ? reason : translateExplorationText('field.exploreRequirements', {
     range: currentOptionRecord.range, chance: currentOptionRecord.successPercent,
   });
-  return <div><button disabled={currentButtonDisabled} title={title} onClick={()=>{
+  return <div><button disabled={currentButtonDisabled} title={hint || undefined} onClick={()=>{
    if(currentPendingReference.current||currentButtonDisabled||currentGameClient.state?.me.fieldRest?.active)return;
    currentPendingReference.current=true;setCurrentResultMessage('');
    const currentCommandContext=fieldActionContext(currentGameState);
@@ -87,7 +91,7 @@ export function FieldExploration({onOpenCardStorage,cardPathAlreadyVisible,curre
     setCurrentResultMessage((currentExplorationResult.succeeded?translateExplorationText('field.exploreReward',{reward:describeExplorationReward(currentExplorationResult,currentCommandResult.state?.me.bag?.items,currentLocaleCode)})+' ':'')+translateExplorationText(currentExplorationResult.succeeded?'field.exploreSuccess':'field.exploreFailure'));
    });
    void Promise.resolve(currentCommandPromise).finally(()=>{currentPendingReference.current=false;});
-  }}>{skillName}</button>{reason && <p>{reason}</p>}</div>;
+  }}>{skillName}</button>{hint && <p>{hint}</p>}</div>;
  })}
  {!cardPathAlreadyVisible && !currentSafePosition && !currentActionsDisabled && !currentGameState.reservation && !currentGameState.battle &&
    currentGameState.me.mode === FIELD_MODE && currentGameState.me.skills &&

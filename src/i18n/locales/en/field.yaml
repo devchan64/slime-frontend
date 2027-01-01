@@ -192,6 +192,7 @@ scoutRiskVeryHigh: Very high risk
 scoutRiskUnknown: Risk unknown
 scoutRiskHelp: Compares combat growth with eligible party members. This is not a win probability and does not account for current health, terrain, or tactics.
 guardCenterHelp: A guard center serves this city entrance. Without local citizenship, obtain a traveler permit here to enter. The permit desk opens when you reach the entrance.
+exploreTarget: "Target ({column}, {row}) · Distance {distance}"
 exploreHelp: "Exploration costs {cost} FP. Discoveries are collected automatically."
 exploreRequirements: "Range {range} · Success {chance}%"
 exploreMineral: Search for minerals
@@ -201,7 +202,7 @@ exploreFailure: Nothing found. Search this spot again after 30 seconds.
 exploreReward: "Received: {reward}"
 exploreBusy: Finish your current action and return to the field to explore.
 exploreSafe: Move outside the safe zone before exploring.
-learnScouting: 'Learn Scouting'
+learnScouting: 'Learn scouting and exploration'
 skillCardPath: 'To learn a skill, buy its card at a bookshop in a city where you hold citizenship. Use it in Account storage → Skill cards.'
 worldSkillCardPath: 'Scouting and mineral or treasure exploration require Literacy 2. Take the free first lesson in Iseulon, raise Literacy to 2 in My Player, buy a card at a bookshop where you hold citizenship, use it in Account Storage, then invest SP in the skill.'
 exploreSkill: "{name} Lv. 1 required"

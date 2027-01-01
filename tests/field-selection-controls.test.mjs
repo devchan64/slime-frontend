@@ -1196,7 +1196,7 @@ test('정찰 미습득 시 FP가 없어도 선택한 몬스터에서 보관함�
   let opened=0;
   const selection=()=>FieldSelection({state,selected:position,disabled:false,walking:null,
     gameSessionClient:{state},onOpenCardStorage:()=>{opened++;},command:()=>assert.fail('명령 전송')});
-  assert.match(JSON.stringify(selection()),/정찰 배우기/);
+  assert.match(JSON.stringify(selection()),/정찰·탐색 배우기/);
   const buttons=()=>collectActionButtons(selection())
     .filter(button=>button.props.children==='스킬카드 보관함 열기');
   assert.equal(buttons().length,1);
@@ -1205,7 +1205,7 @@ test('정찰 미습득 시 FP가 없어도 선택한 몬스터에서 보관함�
   shortcut.props.onClick();
   assert.equal(opened,1);
   state.me.skills.scouting=1;
-  assert.doesNotMatch(JSON.stringify(selection()),/정찰 배우기/);
+  assert.doesNotMatch(JSON.stringify(selection()),/정찰·탐색 배우기/);
   assert.equal(buttons().length,0);
 });
 
