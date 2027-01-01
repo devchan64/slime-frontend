@@ -1,5 +1,5 @@
 import {journalReceiverName} from './journalReceiver';
-import {JournalEntranceButton, type EntrancePreview} from './JournalEntranceButton';
+import {JournalEntranceButton, type EntrancePreview, type ShowDestinationCity} from './JournalEntranceButton';
 import {CITIZENSHIP_STATUS,hasLocalCitizenship,validateCitizenshipSummary} from '../client/citizenship-summary-validation.mjs';
 import {deliveryCityNames,requestMissingCities} from '../client/remote-delivery.mjs';
 import {DeliveryEntrance} from './DeliveryEntrance';
@@ -47,7 +47,7 @@ function deliveryCitizenship(client: Client, cityId: string, page: MainJournalPa
   return unknown;
 }
 
-export function MainEventJournal({serverNow,playerStateVersion,gameSessionClient,actionsAreDisabled,onShowDestinationCity,previewEntrance}:{serverNow?:number;playerStateVersion?:number;gameSessionClient:Client;actionsAreDisabled:boolean;previewEntrance?:EntrancePreview;onShowDestinationCity?:(currentCityIdentifier:string)=>void}) {
+export function MainEventJournal({serverNow,playerStateVersion,gameSessionClient,actionsAreDisabled,onShowDestinationCity,previewEntrance}:{serverNow?:number;playerStateVersion?:number;gameSessionClient:Client;actionsAreDisabled:boolean;previewEntrance?:EntrancePreview;onShowDestinationCity?:ShowDestinationCity}) {
   const {t:translateJournalText,locale:currentJournalLocale}=useTranslation();
   const [,refreshNames]=useState(0);
   const deliveryNames=deliveryCityNames(gameSessionClient);

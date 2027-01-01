@@ -317,6 +317,14 @@ export function App() {
     setDrawer(WORLD_DRAWER_ID.rewards);
   }
   const [journalDestinationOpen,setJournalDestinationOpen]=useState(false);
+  const journalDestinationTrigger = useRef<HTMLButtonElement | null>(null);
+  // 같은 도시로 가는 의뢰가 여럿이어도 지도를 연 버튼이 남아 있을 때만 복원한다.
+  useLayoutEffect(() => {
+    if (drawer === WORLD_DRAWER_ID.worldMap && journalDestinationOpen) return;
+    const trigger = journalDestinationTrigger.current;
+    journalDestinationTrigger.current = null;
+    if (drawer === WORLD_DRAWER_ID.journal && trigger?.isConnected && !trigger.disabled) trigger.focus();
+  }, [drawer, journalDestinationOpen]);
   const [focusStoryExit,setFocusStoryExit]=useState(false);
   const [routePreview, setRoutePreview] = useState<RoutePreview>({route:[], delivery:false});
   const {route:deliveryRoute, delivery:isDeliveryPreview, destinationNames} = routePreview;
@@ -1954,7 +1962,13 @@ export function App() {
               submitConsumableUse={currentItemIdentifier => command(GAME_API_PATH.useConsumable,{itemId:currentItemIdentifier})} />}
             {(drawer === WORLD_DRAWER_ID.journal || drawer === WORLD_DRAWER_ID.worldMap && journalDestinationOpen) && <div hidden={drawer !== "journal"} key={`${client.tokens?.user_id}:${state.generation}:${state.epoch}:${state.me.id}`}><MainEventJournal
               previewEntrance={state.me.mode === FIELD_MODE && !battle && !walking && !state.reservation ? previewFacilityEntrance : undefined}
-              serverNow={(clock + serverOffset.current) / 1000} playerStateVersion={state.me.version} gameSessionClient={client} actionsAreDisabled={busy || !connected} onShowDestinationCity={currentCityIdentifier=>{setFocusStoryExit(false); setSelectedWorldDestination(currentCityIdentifier);setJournalDestinationOpen(true);setDrawer(WORLD_DRAWER_ID.worldMap);}} /></div>}
+              serverNow={(clock + serverOffset.current) / 1000} playerStateVersion={state.me.version} gameSessionClient={client} actionsAreDisabled={busy || !connected} onShowDestinationCity={(cityId, trigger) => {
+                journalDestinationTrigger.current = trigger;
+                setFocusStoryExit(false);
+                setSelectedWorldDestination(cityId);
+                setJournalDestinationOpen(true);
+                setDrawer(WORLD_DRAWER_ID.worldMap);
+              }} /></div>}
             {drawer === WORLD_DRAWER_ID.loans && <BorrowedLoansPanel key={JSON.stringify([client.tokens?.user_id,state.me.id,state.generation])} gameSessionClient={client} actionsAreDisabled={busy || !connected} />}
             {drawer === WORLD_DRAWER_ID.rewards && <AccountRewardsPanel
               pendingSkillReturn={pendingSkillReturn}

@@ -3,6 +3,7 @@ import {useTranslation} from '../i18n';
 import {CITY_FACILITY_SERVICES} from './cityFacilityServices';
 
 type Recipient = {cityId:string; facilityId:string} & ({id:string} | {npcId:string});
+export type ShowDestinationCity = (cityId: string, trigger: HTMLButtonElement) => void;
 export type EntrancePreview = (entrance:Position) => void;
 
 // 도시·시설·NPC가 모두 일치하는 단일 입구만 선택한다. 이동과 납품은 별도 조작이다.
@@ -19,13 +20,13 @@ function localDeliveryBuilding(map: State['map'] | undefined, receiver: Recipien
 
 export function JournalEntranceButton({map, position, receiver, disabled, preview, onShowDestinationCity}: {
   map?: State['map']; position?: Position; receiver: Recipient; disabled: boolean; preview?: EntrancePreview;
-  onShowDestinationCity?: (cityId: string) => void;
+  onShowDestinationCity?: ShowDestinationCity;
 }) {
   const {t, locale} = useTranslation();
   const building = localDeliveryBuilding(map, receiver);
   if (!preview || !building) {
     return onShowDestinationCity ? <button type="button" class="secondary compact" disabled={disabled}
-      onClick={() => onShowDestinationCity(receiver.cityId)}>{t('journal.showDestination')}</button> : null;
+      onClick={event => onShowDestinationCity(receiver.cityId, event.currentTarget)}>{t('journal.showDestination')}</button> : null;
   }
   const {entrance, facilityKind, name} = building;
   const label = locale === 'en' && Object.hasOwn(CITY_FACILITY_SERVICES, facilityKind)

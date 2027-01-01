@@ -1,4 +1,4 @@
-import {JournalEntranceButton, type EntrancePreview} from './JournalEntranceButton';
+import {JournalEntranceButton, type EntrancePreview, type ShowDestinationCity} from './JournalEntranceButton';
 import {questMaterialBalance,questMaterialKey} from './questReward';
 import {renderJournalRecords} from './journalRecords';
 import {useEffect,useRef,useState} from 'preact/hooks';
@@ -8,7 +8,7 @@ import {noticeText} from '../client/notice';
 import {getLocale,useTranslation} from '../i18n';
 import {QUEST_STATUS} from '../client/quest-status.mjs';
 
-export function TimedEventJournal({gameSessionClient,actionsAreDisabled,onShowDestinationCity,previewEntrance}:{gameSessionClient:Client;actionsAreDisabled:boolean;previewEntrance?:EntrancePreview;onShowDestinationCity?:(currentCityIdentifier:string)=>void}){
+export function TimedEventJournal({gameSessionClient,actionsAreDisabled,onShowDestinationCity,previewEntrance}:{gameSessionClient:Client;actionsAreDisabled:boolean;previewEntrance?:EntrancePreview;onShowDestinationCity?:ShowDestinationCity}){
  const {t:translateTimedText,locale:currentDisplayLocale}=useTranslation();
  const [journalPageOffsetHistory,setJournalPageOffsetHistory]=useState<number[]>([0]);
  const [currentJournalPage,setCurrentJournalPage]=useState<TimedEventPage|null>(null);

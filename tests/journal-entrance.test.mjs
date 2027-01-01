@@ -59,8 +59,18 @@ test('납품처 입구를 확정하면 현지 안내만 표시하고 그 외에�
       const fallback=JournalEntranceButton({...props,...change});
       assert.equal(fallback.props.children,'journal.showDestination');
       assert.equal(JournalEntranceButton({...props,...change,disabled:true}).props.disabled,true);
-      fallback.props.onClick();
+      fallback.props.onClick({currentTarget:{}});
     }
     assert.deepEqual(selected,[entrance,'town','town','town']);
   }
+});
+
+test('같은 전달 도시라도 지도를 연 의뢰의 버튼을 전달한다',()=>{
+  const triggers=[];
+  for (const id of ['first','second']) {
+    const button=JournalEntranceButton({receiver:{...receiver,id},disabled:false,
+      onShowDestinationCity:(city,trigger)=>triggers.push([city,trigger])});
+    button.props.onClick({currentTarget:{id},target:{}});
+  }
+  assert.deepEqual(triggers,[['town',{id:'first'}],['town',{id:'second'}]]);
 });
