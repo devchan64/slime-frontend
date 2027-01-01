@@ -1016,6 +1016,25 @@ test('주변 출구에서 최소 부족량과 추가 소모 위험을 구분하�
   assert.doesNotMatch(exits()[1], /부족/);
 });
 
+test('야외 탐색 대상이 없을 때만 연결된 출구를 펼치고 거리순 설명을 생략한다',()=>{
+  const state=createSelectionFixture();
+  const render=()=>FieldPanel({state,select(){}});
+  const exits=()=>render().props.children.find(node=>node?.type==='details' && node.props.class==='field-details');
+  state.map.connections=[{column:1,row:0,id:'gate',target:'map',targetName:'지역'}];
+  assert.equal(exits().props.open,true);
+  assert.match(JSON.stringify(render()),/표시할 몬스터가 없습니다/);
+  assert.doesNotMatch(JSON.stringify(render()),/격자 거리순/);
+  state.map.safeTown=true;
+  assert.equal(exits().props.open,false);
+  state.map.safeTown=false;
+  state.monsters=[{id:'1',name:'슬라임',position:{column:1,row:0},state:'AVAILABLE',disposition:'PASSIVE'}];
+  assert.equal(exits().props.open,false);
+  assert.match(JSON.stringify(render()),/격자 거리순/);
+  state.monsters=[];
+  state.map.connections=[];
+  assert.equal(exits().props.open,false);
+});
+
 test('주변 출구는 현재 칸부터 가까운 순으로 보여 주고 동거리 순서와 원본을 유지한다',()=>{
   const state = createSelectionFixture();
   state.map.connections = [[3,3],[1,0],[0,1],[0,0]].map(([column,row],i)=>({

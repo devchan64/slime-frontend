@@ -733,7 +733,7 @@ export function FieldPanel({ gameSessionClient, state, selected, disabled, now, 
       <button class="secondary" disabled={disabled || !canRespond} onClick={() => submitReservationDecision(false)}>{t('field.cancelReservation')}</button></div>
     </div> : !state.map.safeTown ? <div class="nearby-heading">
       <h3>{t('field.nearby')} <span>{monsters.length}</span></h3>
-      <p class="field-subtitle">{t('field.nearbyHelp')}</p>
+      <p class="field-subtitle">{t(monsters.length ? 'field.nearbyHelp' : 'field.noMonsters')}</p>
     </div> : <p>{t('city.safeTown')}</p>}
     {state.me.openWorldOnly && state.map.safeTown && !reservation && currentWaypointBuildings.length>0 &&
       <details key={state.map.id}>
@@ -763,8 +763,8 @@ export function FieldPanel({ gameSessionClient, state, selected, disabled, now, 
       </button>)}
     {monsters.slice(0, NEARBY_LIMIT).map(renderMonster)}
     {monsters.length > NEARBY_LIMIT && <details class="field-details"><summary>{t('field.remainingMonsters',{count:monsters.length-NEARBY_LIMIT})}</summary>{monsters.slice(NEARBY_LIMIT).map(renderMonster)}</details>}
-    {!monsters.length && !state.map.safeTown && <p class="field-subtitle">{t('field.noMonsters')}</p>}
-    <details class="field-details"><summary>{t('field.connectedMaps',{count:state.map.connections.length})}</summary>
+    <details class="field-details" open={!reservation && !state.map.safeTown && !monsters.length && nearbyExits.length > 0}>
+      <summary>{t('field.connectedMaps',{count:state.map.connections.length})}</summary>
       {nearbyExits.map(({gate, here, route, gridDistance}) => {
         return <button class="field-monster secondary field-waypoint" aria-current={here ? 'location' : undefined} key={gate.id} onClick={() => previewExit(gate)}>
           <span><MapKindIcon targetMapSafeTown={gate.targetSafeTown}/>{' '}{exitLabel(state, gate)}</span>
