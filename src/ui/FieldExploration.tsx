@@ -54,6 +54,14 @@ export function FieldExploration({onOpenCardStorage,cardPathAlreadyVisible,curre
  const resting = currentGameState.me.fieldRest?.active === true;
  const literacy = currentGameState.me.skills?.literacy ?? 0;
  const needsLiteracy = literacy < currentPolicyRecord.literacyRequired;
+ // 휴식을 끄는 것만으로 실행할 수 있는 탐색이 있을 때만 해제를 권한다.
+ const optionBlockReason = (option:typeof currentPolicyRecord.options.mineral) => {
+   return explorationBlockReason(currentGameState, {
+     currentActionsDisabled, currentSafePosition, currentSkillUnavailable: !hasExplorationSkill(option) || needsLiteracy,
+     currentTargetDistance, currentSkillRange: option.range, requiredFatiguePoints: currentPolicyRecord.fpCost,
+   });
+ };
+ const canExploreAfterRest = resting && Object.values(currentPolicyRecord.options).some(option=>optionBlockReason(option)===null);
  return <div class="field-exploration">
  <p><strong>{translateExplorationText('field.exploreTarget', {
    column:currentTargetPosition.column, row:currentTargetPosition.row, distance:currentTargetDistance,
@@ -63,12 +71,7 @@ export function FieldExploration({onOpenCardStorage,cardPathAlreadyVisible,curre
   const currentOptionRecord=currentPolicyRecord.options[currentResourceKind];
   const skillName = translateExplorationText('field.explore'+(currentResourceKind===MINERAL_RESOURCE_KIND?'Mineral':'Treasure'));
   const needsSkill = !hasExplorationSkill(currentOptionRecord);
-  const currentSkillUnavailable = needsSkill || needsLiteracy;
-  const currentBlockedReason = explorationBlockReason(currentGameState, {
-    currentActionsDisabled, currentSafePosition, currentSkillUnavailable, currentTargetDistance,
-    currentSkillRange: currentOptionRecord.range,
-    requiredFatiguePoints: currentPolicyRecord.fpCost,
-  });
+  const currentBlockedReason = optionBlockReason(currentOptionRecord);
   const currentButtonDisabled=resting || currentBlockedReason!==null;
   let reason = '';
   if (currentBlockedReason === EXPLORATION_BLOCK_REASON.skill) {
@@ -102,7 +105,7 @@ export function FieldExploration({onOpenCardStorage,cardPathAlreadyVisible,curre
  {!currentSafePosition && !currentActionsDisabled && needsLiteracy &&
    <p>{translateExplorationText('field.exploreLiteracy', {required: currentPolicyRecord.literacyRequired, current: literacy})}</p>}
  {currentSafePosition&&<p>{translateExplorationText('field.exploreSafe')}</p>}
- {resting && <p>{translateExplorationText("field.stopRestToExplore")}</p>}
+ {canExploreAfterRest && <p>{translateExplorationText("field.stopRestToExplore")}</p>}
  {currentResultMessage&&<p role="status">{currentResultMessage}</p>}
  </div>;
 }

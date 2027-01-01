@@ -32,8 +32,9 @@ export function FieldScouting({currentGameState,currentTargetMonster,currentServ
     skill:currentGameState.me.skills.scouting, literacy:currentLiteracyLevel, safe:currentSafePosition, distance:currentTargetDistance, fp,
   });
   const resting = currentGameState.me.fieldRest?.active === true;
-  const currentScoutingDisabled=resting || currentActionsDisabled || currentGameState.me.mode!==FIELD_MODE || !!currentGameState.me.battleId
+  const blockedWithoutRest=currentActionsDisabled || currentGameState.me.mode!==FIELD_MODE || !!currentGameState.me.battleId
     || !available || !!reason;
+  const currentScoutingDisabled = resting || blockedWithoutRest;
   const currentVisibleResult=currentObservationResult && currentObservationResult.species===currentTargetMonster.monsterTypeId && currentObservationResult.expiresAt>currentServerTime && currentGameState.me.mode===FIELD_MODE
     && currentTargetMonster.state===MONSTER_AVAILABLE_STATE ? currentObservationResult:null;
   return <div class="field-scouting-controls"><button class="secondary compact" disabled={currentScoutingDisabled}
@@ -50,7 +51,7 @@ export function FieldScouting({currentGameState,currentTargetMonster,currentServ
       });
       void Promise.resolve(currentCommandPromise).finally(()=>{currentPendingReference.current=false;});
     }}>{t('field.scoutButton',{cost:currentScoutingPolicy.fpCost})}</button>
-    {resting && available && <small>{t("field.stopRestToScout")}</small>}
+    {resting && !blockedWithoutRest && <small>{t("field.stopRestToScout")}</small>}
     {reason && <small>{t(reason.key, reason.values)}</small>}
     {currentVisibleResult && <p role="status" aria-live="polite">{t('field.scoutAtObservation')} · {!currentVisibleResult.succeeded?t('field.scoutFailed'):
       currentVisibleResult.countBand!.maximumCount===null?t('field.scoutCountAtLeast',{minimum:currentVisibleResult.countBand!.minimumCount}):

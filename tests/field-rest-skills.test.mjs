@@ -35,10 +35,10 @@ for (const locale of ['ko','en']) test(locale+' 휴식 전 버튼도 최신 상�
   const submit=(path,body)=>{requests.push([path,body])};
   const position={column:3,row:3};
   const option={range:4,successPercent:60,skillAvailable:true};
-  function render(active, fp=15) {
+  function render(active, fp=15, skills={literacy:3,scouting:3}) {
     const state=client.state={
       location:{id:'field'},map:{startPoint:{column:0,row:0},safeRadius:1},
-      me:{id:'player',mode:'FIELD',position,fieldRest:{active},fp,skills:{literacy:3,scouting:3},
+      me:{id:'player',mode:'FIELD',position,fieldRest:{active},fp,skills,
         exploration:{fpCost:2,literacyRequired:2,options:{mineral:option,treasure:option}},
         scouting:{minimumUseLevel:1,literacyRequired:2,range:5,fpCost:1}},
     };
@@ -59,6 +59,15 @@ for (const locale of ['ko','en']) test(locale+' 휴식 전 버튼도 최신 상�
   }
   for (const button of [...before.buttons,...resting.buttons]) button.onClick();
   assert.deepEqual(requests,[]);
+  const untrained=render(true,15,{literacy:3});
+  assert.ok(!untrained.nodes.includes(catalog.stopRestToScout));
+  assert.ok(untrained.nodes.includes(catalog.stopRestToExplore));
+  const exhausted=render(true,0);
+  assert.ok(!exhausted.nodes.includes(catalog.stopRestToScout));
+  assert.ok(!exhausted.nodes.includes(catalog.stopRestToExplore));
+  const limited=render(true,1);
+  assert.ok(limited.nodes.includes(catalog.stopRestToScout));
+  assert.ok(!limited.nodes.includes(catalog.stopRestToExplore));
   const resumed=render(false);
   assert.deepEqual(resumed.buttons.map(b=>b.disabled),[false,false,false]);
   for (const button of resumed.buttons) {button.onClick(); await Promise.resolve()}
