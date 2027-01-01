@@ -6,6 +6,7 @@ import { pathToFileURL } from 'node:url';
 import { build } from 'esbuild';
 import { parsePack } from '../src/i18n/catalog.mjs';
 
+const playerMessageCatalog = parsePack(await readFile('src/i18n/locales/ko/player.yaml', 'utf8'), 'player.yaml');
 const battleMessageCatalog = parsePack(await readFile('src/i18n/locales/ko/battle.yaml', 'utf8'), 'battle.yaml');
 const appMessageCatalog = parsePack(await readFile('src/i18n/locales/ko/app.yaml', 'utf8'), 'app.yaml');
 const fieldMessageCatalog = parsePack(await readFile('src/i18n/locales/ko/field.yaml', 'utf8'), 'field.yaml');
@@ -24,9 +25,10 @@ const { outputFiles: fieldBundleOutputs } = await build({
           const journalMessageCatalog = ${JSON.stringify(journalMessageCatalog)};
           const battleMessageCatalog = ${JSON.stringify(battleMessageCatalog)};
           const appMessageCatalog = ${JSON.stringify(appMessageCatalog)};
+          const playerMessageCatalog = ${JSON.stringify(playerMessageCatalog)};
           const fieldMessageCatalog = ${JSON.stringify(fieldMessageCatalog)};
           const cityMessageCatalog = ${JSON.stringify(cityMessageCatalog)};
-          export const t = (messageKey, messageValues) => formatMessage(messageKey.startsWith('battle.')?battleMessageCatalog[messageKey.slice(7)]:messageKey.startsWith('app.')?appMessageCatalog[messageKey.slice(4)]:messageKey.startsWith('journal.')?journalMessageCatalog[messageKey.slice(8)]:messageKey.startsWith('city.')?cityMessageCatalog[messageKey.slice(5)]:fieldMessageCatalog[messageKey.replace('field.', '')], messageValues);
+          export const t = (messageKey, messageValues) => formatMessage(messageKey.startsWith('player.')?playerMessageCatalog[messageKey.slice(7)]:messageKey.startsWith('battle.')?battleMessageCatalog[messageKey.slice(7)]:messageKey.startsWith('app.')?appMessageCatalog[messageKey.slice(4)]:messageKey.startsWith('journal.')?journalMessageCatalog[messageKey.slice(8)]:messageKey.startsWith('city.')?cityMessageCatalog[messageKey.slice(5)]:fieldMessageCatalog[messageKey.replace('field.', '')], messageValues);
           export const getLocale = () => 'ko';
           export const useTranslation = () => ({t, locale:getLocale()});`,
         loader: 'js', resolveDir: process.cwd(),
@@ -1457,4 +1459,21 @@ test('시설 선택 해제 후 이동 없이 주변 버튼에 초점을 돌려�
     nearbyButton:{current:{focus:()=>actions.push('focus')}}});
   collectActionButtons(view).find(node=>node.props.children==='해제').props.onClick();
   assert.deepEqual(actions,[null,'focus']);
+});
+
+test('조우 전 장착 순서와 롱소드 조건을 표시하고 관전이나 빈 슬롯은 제외한다',()=>{
+  const position = {column:1,row:0};
+  const monster = {id:'target',name:'슬라임',state:'AVAILABLE',position};
+  const state = createSelectionFixture([monster]);
+  const skill = {id:'longsword_technique',actions:[
+    {actionId:'cut',name:'베기',requiredLevel:1},{actionId:'guard',name:'방어',requiredLevel:1}]};
+  Object.assign(state.me,{skills:{[skill.id]:1},skillDefinitions:{[skill.id]:skill},battleActionLoadout:['guard','cut']});
+  const render = ()=>JSON.stringify(FieldSelection({state,selected:position,disabled:false,walking:null}));
+  assert.match(render(),/방어, 베기/);
+  assert.ok(render().includes(playerMessageCatalog.slottedSwordRequirement));
+  monster.spectatableBattleId = 'spectate';
+  assert.ok(!render().includes(playerMessageCatalog.battleSlots));
+  delete monster.spectatableBattleId;
+  state.me.battleActionLoadout = [];
+  assert.ok(!render().includes(playerMessageCatalog.battleSlots));
 });

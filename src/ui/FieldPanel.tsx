@@ -1,3 +1,4 @@
+import {battleLoadout, hasLongswordAction} from '../client/battleLoadout';
 import {facilityLabel} from './facilityLabel';
 import {canContinueFieldAction, fieldActionContext} from './fieldActionContext';
 import {worldEncounterRestriction} from './encounterNavigation';
@@ -470,6 +471,8 @@ export function FieldSelection({ facilityArrival, nearbyButton, onOpenCardStorag
   const field = state.me.mode === FIELD_MODE;
   const facilityInteractionAvailable = canUseFacilityServices(state);
   const guardAvailable = selectedGuardCenter && here && facilityInteractionAvailable && gameSessionClient;
+  const encounterLoadout = field && monsters.some(m => m.state === MONSTER_AVAILABLE_STATE && !m.spectatableBattleId)
+    ? battleLoadout(state.me) : null;
   const showEncounterRest = encounterRestriction && monsters.some(m => m.state === MONSTER_AVAILABLE_STATE);
   const travelBlocked = disabled || !field || resting || healthMovementLocked || !!state.me.partyId;
   const travelReason = state.me.partyId ? t('field.partyTravelBlocked') : healthMovementLocked ? recoveryGuide(state.me,t)
@@ -521,6 +524,13 @@ export function FieldSelection({ facilityArrival, nearbyButton, onOpenCardStorag
       })}
       {approachWarning && <div class="is-warning" role="status"><small>{approachWarning}</small></div>}
       {approachWait && <div>{typeof approachWait === 'string' ? <small>{approachWait}</small> : approachWait}</div>}
+      {encounterLoadout && encounterLoadout.equipped.length > 0 && <details class="field-details">
+        <summary>{t('player.battleSlots')} · {encounterLoadout.equipped.length}</summary>
+        <small>{encounterLoadout.equipped.map(action => action.name).join(', ')}</small>
+        {hasLongswordAction(encounterLoadout.selected, encounterLoadout.byId) &&
+          <p>{t('player.slottedSwordRequirement')}</p>}
+        <small>{t('player.freeActions')}</small>
+      </details>}
       {showScoutingCardPath && <div>
         <small>{t(state.me.openWorldOnly ? 'field.worldSkillCardPath' : 'field.skillCardPath')}</small>
         {skillCardStorageButton(t('journal.traceCards'),onOpenCardStorage)}
