@@ -51,8 +51,8 @@ for(const locale of ['ko','en'])test('시민권 발급 응답 유실 후 견적�
   const changed=renderPricePanel();
   assert.ok(JSON.stringify(changed).includes(messages.citizenshipQuoteChanged));
   assert.equal(findActionButton(changed,messages.citizenshipPurchase),undefined);
+  // 백그라운드에서 타이머보다 화면 갱신이 먼저 실행되는 경우
   now=60000;
-  tick();
   const expired=renderPricePanel();
   assert.ok(JSON.stringify(expired).includes(messages.citizenshipExpired));
   assert.ok(!JSON.stringify(expired).includes(messages.citizenshipQuoteChanged));

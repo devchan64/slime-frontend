@@ -16,7 +16,7 @@ type CitizenshipPriceQuote={price:number;deadline:number;policyVersion:number;qu
 export function CitizenshipPricePanel({gameSessionClient,currentFacilityIdentifier,actionsAreDisabled,embeddedPanelEnabled=false}:{gameSessionClient:Client;currentFacilityIdentifier:string;actionsAreDisabled:boolean;embeddedPanelEnabled?:boolean}){
   const {t:translateCitizenshipText,locale:currentCitizenshipLocale}=useTranslation();
   const [currentPriceQuote,setCurrentPriceQuote]=useState<CitizenshipPriceQuote|null>(null);
-  const [currentRemainingSeconds,setCurrentRemainingSeconds]=useState(0);
+  const [,setQuoteClock]=useState(0);
   const [currentPriceNotice,setCurrentPriceNotice]=useState<Notice>('');
   const [currentRequestPending,setCurrentRequestPending]=useState(false);
   const [currentPurchaseUncertain,setCurrentPurchaseUncertain]=useState(false);
@@ -42,7 +42,6 @@ export function CitizenshipPricePanel({gameSessionClient,currentFacilityIdentifi
         const currentQuoteDeadline=currentRequestStarted+(currentReceivedQuote.expiresAt-currentReceivedQuote.serverTime)*1000;
         setCurrentPriceQuote({price:currentReceivedQuote.priceP,deadline:currentQuoteDeadline,policyVersion:currentReceivedQuote.policyVersion,
           quotedExpiresAt:currentReceivedQuote.expiresAt,playerVersion:quotedPlayerVersion});
-        setCurrentRemainingSeconds(Math.max(0,Math.ceil((currentQuoteDeadline-performance.now())/1000)));
         originalPurchaseReference.current=null;setCurrentPurchaseUncertain(false);
       }
     }catch(currentRequestError){if(citizenshipSessionMatches())setCurrentPriceNotice(currentRequestError as Error);}
@@ -96,10 +95,17 @@ export function CitizenshipPricePanel({gameSessionClient,currentFacilityIdentifi
     initialEmbeddedRequest.current=true;void requestCitizenshipPrice();
   },[embeddedPanelEnabled,actionsAreDisabled,alreadyIssued]);
   useEffect(()=>{
-    if(!currentPriceQuote)return;
-    const currentRefreshTimer=window.setInterval(()=>setCurrentRemainingSeconds(Math.max(0,Math.ceil((currentPriceQuote.deadline-performance.now())/1000))),CITIZENSHIP_PRICE_TICK_MS);
-    return()=>window.clearInterval(currentRefreshTimer);
-  },[currentPriceQuote]);
+    if (!currentPriceQuote || currentPurchaseUncertain || alreadyIssued) return;
+    const timer = window.setInterval(() => {
+      const now = performance.now();
+      if (now >= currentPriceQuote.deadline) window.clearInterval(timer);
+      setQuoteClock(now);
+    }, CITIZENSHIP_PRICE_TICK_MS);
+    return () => window.clearInterval(timer);
+  }, [currentPriceQuote, currentPurchaseUncertain, alreadyIssued]);
+  // 탭 복귀 시 타이머보다 먼저 그려져도 발급 버튼과 만료 판정이 일치해야 한다.
+  const currentRemainingSeconds = currentPriceQuote
+    ? Math.max(0, Math.ceil((currentPriceQuote.deadline - performance.now()) / 1000)) : 0;
   if (alreadyIssued) return <p role="status">{translateCitizenshipText('guild.citizenshipActive')}</p>;
   const balance = currentPriceQuote && !currentPurchaseUncertain && !currentRequestPending &&
       currentRemainingSeconds > 0 && citizenshipSessionMatches()
