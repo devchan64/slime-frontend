@@ -135,6 +135,7 @@ confirmRegister: "List {player} at the guild in {city}? Other players can borrow
 confirmUnregister: "Remove {player} from the guild listings in {city}? Existing loans will continue until they expire."
 
 firstIncome: 'Starting in Iseulon? Hunt slimes in Moss Clearing. After your first kill, check My Player → Hunt History for substitute hunts. Drops are not guaranteed. Save FP for the return trip.'
+refreshBalance: 'Your balance and material list are out of sync. Refresh to recalculate the estimated balance and sale quantity.'
 planSale: Plan a sale for a savings goal
 targetCoins: 'Target balance after sale (P)'
 planResult: 'Sell {quantity} from this selection for an estimated balance of {after} P · Shortfall {remaining} P'

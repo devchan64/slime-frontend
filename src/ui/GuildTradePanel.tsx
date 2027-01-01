@@ -265,6 +265,9 @@ export function GuildTradePanel({gameSessionClient,currentFacilityIdentifier,act
     ? guildBalancePreview(player, currentMaterialCatalog.playerVersion, estimatedPayout) : null;
   const stockBalance = stockValue !== null && currentMaterialCatalog && !currentSaleQuote && guildSessionMatches()
     ? guildBalancePreview(player, currentMaterialCatalog.playerVersion, stockValue) : null;
+  // 갱신 도중에도 입력한 목표와 펼침 상태를 보존하고 서로 다른 시점의 잔액 계산만 중단한다.
+  const needsBalanceRefresh = player && currentMaterialCatalog && !currentSaleQuote && !guildSaleUncertain &&
+    !guildRequestPending && guildSessionMatches() && player.version !== currentMaterialCatalog.playerVersion;
   const currentSalePlan = stockBalance && currentSelectedMaterial
     ? planGuildSale(Number(targetCoinBalance),stockBalance.before,currentSelectedMaterial.unitPriceP,currentMaximumQuantity) : null;
   const currentControlsDisabled=actionsAreDisabled||guildRequestPending||guildSaleUncertain;
@@ -302,10 +305,11 @@ export function GuildTradePanel({gameSessionClient,currentFacilityIdentifier,act
             </option>)}
           </select>
         </label>}
-        {stockBalance && currentSelectedMaterial && !currentSaleQuote && <details class="guild-sale-plan">
+        {needsBalanceRefresh && <small role="status">{translateGuildText('guild.refreshBalance')}</small>}
+        {currentSelectedMaterial && !currentSaleQuote && !guildSaleUncertain && <details class="guild-sale-plan">
           <summary>{translateGuildText('guild.planSale')}</summary>
           <label>{translateGuildText('guild.targetCoins')}
-            <input type="number" min={1} step={1} inputMode="numeric" value={targetCoinBalance}
+            <input type="number" min={1} step={1} inputMode="numeric" value={targetCoinBalance} disabled={!stockBalance}
               onInput={event=>setTargetCoinBalance(event.currentTarget.value)} />
           </label>
           {currentSalePlan && <p role="status">{currentSalePlan.remaining

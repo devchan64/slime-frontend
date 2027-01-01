@@ -136,7 +136,10 @@ test('판매 영수증이 확인되면 이전 재료를 숨기고 새로고침�
     assert.match(JSON.stringify(renderTradePanel()), /guild.saleEstimateWithBalance6-36/);
     currentSessionClient.state.me.version++;
     assert.doesNotMatch(JSON.stringify(renderTradePanel()), /guild.saleEstimateWithBalance/);
+    assert.match(JSON.stringify(renderTradePanel()), /guild.refreshBalance/);
+    assert.match(JSON.stringify(renderTradePanel()), /guild.planSale/);
     currentSessionClient.state.me.version--;
+    assert.doesNotMatch(JSON.stringify(renderTradePanel()), /guild.refreshBalance/);
     findTradeSelection(renderTradePanel()).props.onChange({currentTarget:{value:'herb'}});
     await clickTradeButton('guild.quote');
     assert.match(JSON.stringify(renderTradePanel()), /약초|Herb/);
@@ -274,6 +277,11 @@ for (const variant of [...refreshedQuotes,'short','last','reserved','enough','co
       input(renderTradePanel(),true).props.onInput({currentTarget:{value:'9'}});
       assert.match(JSON.stringify(renderTradePanel()), /2개 판매 시 예상 보유금 9P.*Target met/);
       assert.equal(input(renderTradePanel()).props.value,1);
+      currentSessionClient.state.me.version++;
+      assert.equal(input(renderTradePanel(),true).props.disabled,true);
+      assert.equal(input(renderTradePanel(),true).props.value,'9');
+      assert.equal(findPanelButton(renderTradePanel(),'guild.applyQuantity'),null);
+      currentSessionClient.state.me.version--;
       await clickTradeButton('guild.applyQuantity');
       assert.equal(input(renderTradePanel()).props.value,2);
       await clickTradeButton('−');
