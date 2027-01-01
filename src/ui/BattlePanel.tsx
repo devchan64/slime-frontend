@@ -310,6 +310,9 @@ export function BattlePanel({ movingRows, brokenLongsword, me, battle, actor, se
   const currentSelectedBlocked = selected !== null && battle.blocked.some(currentBlockedPosition => same(currentBlockedPosition, selected));
   const currentSelectedTerrain = battle.field.cells?.find(currentTerrainCell => same(currentTerrainCell, selected))?.terrain;
   const currentSelectedWater = currentSelectedTerrain !== undefined && isWaterTerrainKind(currentSelectedTerrain);
+  const moveHint = currentSelectedBlocked && !move
+    ? t(currentSelectedWater ? 'battle.blockedWater' : 'field.blockedTerrain')
+    : t('battle.moveHint');
   const currentReachablePath = move ? reachableBattlePath(move) : [];
   const movementStopsEarly = move?.maxReachableSteps !== undefined;
   const currentRouteSummary = move && t(movementStopsEarly ? 'battle.limitedMoveRoute' : 'battle.moveRoute', {
@@ -472,7 +475,7 @@ export function BattlePanel({ movingRows, brokenLongsword, me, battle, actor, se
       </p>)}
     </div>}
     {player?.healthRecoveryPending && <p class="battle-action-hint" role="status">{t("battle.recoveryPending")}</p>}
-    <p id={!own || apExhausted ? "battle-attack-reason" : undefined} class={`battle-action-hint${apExhausted ? " battle-ap-exhausted" : ""}`} role="status" aria-live="polite">{automaticAllyTurn ? t('battle.automaticAllyTurn', {name: current.name}) : currentAutomaticEnabled ? t('battle.automaticActiveHelp') : apExhausted ? t("battle.apExhausted") : !own ? t('battle.waitFor',{name:current?.name ?? t('battle.participant')}) : skillsOpen ? t(menuSkillIdentifiers.length ? 'battle.selectSkillHelp' : 'battle.noSlottedSkills') : mode === BATTLE_ACTION_TYPE.move ? t('battle.moveHint') : mode === BATTLE_ACTION_TYPE.attack ? attackInstructions() : t('battle.endHint')}</p>
+    <p id={!own || apExhausted ? "battle-attack-reason" : undefined} class={`battle-action-hint${apExhausted ? " battle-ap-exhausted" : ""}`} role="status" aria-live="polite">{automaticAllyTurn ? t('battle.automaticAllyTurn', {name: current.name}) : currentAutomaticEnabled ? t('battle.automaticActiveHelp') : apExhausted ? t("battle.apExhausted") : !own ? t('battle.waitFor',{name:current?.name ?? t('battle.participant')}) : skillsOpen ? t(menuSkillIdentifiers.length ? 'battle.selectSkillHelp' : 'battle.noSlottedSkills') : mode === BATTLE_ACTION_TYPE.move ? moveHint : mode === BATTLE_ACTION_TYPE.attack ? attackInstructions() : t('battle.endHint')}</p>
     {own && !skillsOpen && mode === BATTLE_ACTION_TYPE.move && !apExhausted && battle.tactics.movedSteps !== undefined &&
       <div class="battle-range-legend" role="group" aria-label={t('battle.moveBudgetLegend')}>
         <span>{battle.tactics.nextMoveExtra
@@ -628,7 +631,7 @@ export function BattlePanel({ movingRows, brokenLongsword, me, battle, actor, se
       {move && !movementStopsEarly && <span><i class="range-key range-key-arrival" aria-hidden="true" />{t('battle.arrivalLine')}</span>}
     </div>}
     <div class="battle-command-content">{mode !== BATTLE_ACTION_TYPE.attack && <div class="command-preview" aria-live="polite">
-      {mode === BATTLE_ACTION_TYPE.move ? move ? (movementStopsEarly ? currentRouteSummary : t('battle.moveSummary',{count:move.path.length})) : currentSelectedBlocked ? t(currentSelectedWater ? 'battle.blockedWater' : 'field.blockedTerrain') : t('battle.chooseTile')
+      {mode === BATTLE_ACTION_TYPE.move ? move ? (movementStopsEarly ? currentRouteSummary : t('battle.moveSummary',{count:move.path.length})) : t('battle.chooseTile')
         : apBattle ? endTurnSummary : battle.acted ? t('battle.endAfterAction') : t('battle.autoGuardHelp')}
     </div>}
     {mode === BATTLE_ACTION_TYPE.move && move && !movementStopsEarly && <div class="arrival-preview" aria-live="polite">

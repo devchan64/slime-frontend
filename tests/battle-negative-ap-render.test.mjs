@@ -95,7 +95,14 @@ test('선택한 물길은 서버가 차단한 경우에만 이동 불가라고 �
   units:[{id:'me',name:'모험가',side:'ally',hp:25,maxHp:25,ap:5,maxAp:5,position:{column:1,row:1}}]};
  const currentRenderPanel=()=>collectRenderedNodes(BattlePanel({me:{skills:{},battleSkillLoadout:[]},battle:currentBattleState,actor:'me',selected:currentWaterPosition,disabled:false,select:()=>{},execute:()=>{}}));
  assert.ok(currentRenderPanel().includes('battle.blockedWater'));
+ assert.ok(!currentRenderPanel().includes('battle.moveHint'));
+ currentBattleState.field.cells=[];
+ const blockedLand = currentRenderPanel();
+ assert.ok(blockedLand.some(node => node?.props?.role === 'status' && node.props.children === 'field.blockedTerrain'));
+ assert.ok(!blockedLand.includes('battle.moveHint'));
+ currentBattleState.field.cells=[{...currentWaterPosition,terrain:'water'}];
  currentBattleState.blocked=[];
+ assert.ok(currentRenderPanel().includes('battle.moveHint'));
  assert.ok(!currentRenderPanel().includes('battle.blockedWater'));
 });
 
