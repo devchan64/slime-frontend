@@ -10,6 +10,7 @@ const app = ts.createSourceFile('App.tsx',source,ts.ScriptTarget.Latest,true,ts.
 const travelButtons = [];
 function collectTravelButtons(node) {
   if (ts.isJsxElement(node) && node.openingElement.tagName.getText() === 'button' &&
+      node.parent?.openingElement?.attributes?.properties.some(attribute=>attribute.initializer?.text === "field-travel-actions") &&
       node.openingElement.attributes.properties.some(attribute =>
         attribute.name?.getText() === 'onClick' && /WORLD_DRAWER_ID\.(nearby|worldMap)\b/.test(attribute.getText()))) {
     travelButtons.push(node.getText());
@@ -25,7 +26,7 @@ for (const button of travelButtons) {
     for (const reservation of [false,true]) {
       for (const loading of [true,false]) {
         const props = vm.runInNewContext(code+'\nview', {
-          state:{reservation}, loading, battleReport:null, FieldDockIcon:()=>null,
+          nearbyButton:null, state:{reservation}, loading, battleReport:null, FieldDockIcon:()=>null,
           render:(_,props)=>props, t:key=>key,
         });
         assert.equal(Boolean(props.disabled),loading);

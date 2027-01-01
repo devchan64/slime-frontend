@@ -802,9 +802,11 @@ export function App() {
 
   const chatKey = state ? chatSessionKey(state) : '';
   const chatPending = inWorld && chatReadyKey !== chatKey;
+  const [playerLogoutPending, setPlayerLogoutPending] = useState(false);
   const loadingRequested = !battleReport && (transferPending || (inWorld && !!state &&
     (renderFailed || chatPending || renderedLocation !== state.location.id || !connected || !state.location.roomReady || state.battle?.status === PREPARING_BATTLE_STATUS)));
   const { loading, minimumElapsed } = useMinimumLoading(loadingRequested);
+  const showLocationLoading = loading && !battleReport && !playerLogoutPending && (inWorld || transferPending);
   useLayoutEffect(() => {
     travelConnection.current.ready = inWorld && connected && !loading && !loadingRequested;
     if (!inWorld) stopWalkingDisplay();
@@ -1094,6 +1096,13 @@ export function App() {
       finally { if(inWorld)setStoryEntryGeneration(state.generation); }
     });
   },[pendingArrival,state,disabled,fieldPlayback,inWorld]);
+  const worldScrollPanel = useRef<HTMLElement>(null);
+  // 필드에서 조우 버튼까지 스크롤한 위치가 첫 전투 화면에 남지 않게 한다.
+  useLayoutEffect(() => {
+    if (state?.me.openWorldOnly && state.battle && worldScrollPanel.current) {
+      worldScrollPanel.current.scrollTop = 0;
+    }
+  }, [state?.battle?.id, state?.me.openWorldOnly]);
   const battle = (battleReport ? battleReportSceneSnapshot.current : state)?.battle;
   // 장면에 새 로그를 전달하기 전 첫 렌더에서도 패널이 사망을 먼저 표시하지 않는다.
   const lastVisibleBattle = useRef<State['battle']>(null);
@@ -1230,7 +1239,12 @@ export function App() {
 
   async function finishPlayerLogout() {
     // 이전 세션의 로그아웃 응답은 새 플레이어의 화면을 닫지 않는다.
-    if (!await client.logout()) return;
+    setPlayerLogoutPending(true);
+    try {
+      if (!await client.logout()) return;
+    } finally {
+      setPlayerLogoutPending(false);
+    }
     clearSessionView();
     if (!usesDevelopmentAccounts) finishCognitoLogout();
     navigatePlayerPage(PLAYER_PAGE_HASH.players);
@@ -1294,7 +1308,7 @@ export function App() {
       {communityOpen && (state || signedInAtWelcome) && !battle && !battleReport && !state?.me.battleId &&
         <CommunityWindow returnHash={communityHash} key={state?.generation} close={()=>setCommunityOpen(false)}
           requestToken={()=>client.requestCommunityAccessToken()}/>}
-      {loading && !battleReport && <div class="location-loading" role="dialog" aria-modal="true" aria-labelledby="location-loading-title">
+      {showLocationLoading && <div class="location-loading" role="dialog" aria-modal="true" aria-labelledby="location-loading-title">
         <section class="loading-card" aria-live="polite">
           <h2 id="location-loading-title">{renderFailed ? t('app.loadingFailed') : !connected ? t('common.connecting') : t('app.loading')}</h2>
           {(renderFailed || !connected) && <p class="loading-notice">{renderError || status}</p>}
@@ -1598,7 +1612,7 @@ export function App() {
         </StartMenu>
       ) : (
         <main class="world-layout world-layout--immersive">
-          <section class={`world ${battle ? "is-battle" : "is-field"}`}>
+          <section ref={worldScrollPanel} class={`world ${battle ? "is-battle" : "is-field"}`}>
             <div class="world-title">
               <div>
                 <div class="eyebrow">
@@ -1778,7 +1792,7 @@ export function App() {
               <FieldSelection exitFailure={exitFailure && {connectionId:exitFailure.connectionId, message:noticeText(exitFailure.error,locale,t)}} nearbyMonsterSummary={nearbyMonsterSummary} facilityArrival={facilityArrival} nearbyButton={nearbyButton} onOpenCardStorage={() => openAccountStorageCategory()} guidedRoute={guidedRoute} stopButton={stopButton} encounterButton={encounterButton} exitButton={exitButton} pendingGuildFocus={loading || loadingRequested ? undefined : pendingGuildFocus} exitDetails={exitDetails} chosenFieldTarget={trackedMonsterId ? FIELD_TARGET_PREFIX.monster + trackedMonsterId : selectedPickCandidate?.id} chosenTargetName={selectedPickCandidate?.name} state={state} selected={fieldSelectionExpired ? null : activeFieldPosition} disabled={disabled} gameSessionClient={client} now={(clock + serverOffset.current) / 1000}
                 disabledReason={renderFailed ? t('app.reconnectHelp') : !connected ? t('app.connectingHelp') : loading ? t('app.preparingMap') : t('app.processing')}
                 select={selectField} command={command} walking={walking} walk={requestedWalkingDestination => {if (guided===guidedWalk.current) void run(()=>walk(requestedWalkingDestination));}} encounter={id => void run(() => approachEncounter(id))}
-                stop={cancelWalking} />
+                stop={showLocationLoading ? undefined : cancelWalking} />
               </>}
               </div>
               <div class="field-travel-actions">

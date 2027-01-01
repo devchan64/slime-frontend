@@ -361,7 +361,7 @@ export function FieldSelection({ exitFailure, nearbyMonsterSummary, facilityArri
   chosenFieldTarget?: string; chosenTargetName?: string;
   onOpenCardStorage?: () => void;
   gameSessionClient?: Client;
-  walking: Walking | null; walk: (requestedWalkingDestination?: Position) => void; stop: () => void; encounter?: (monsterId: string) => void; disabledReason?: string;
+  walking: Walking | null; walk: (requestedWalkingDestination?: Position) => void; stop?: () => void; encounter?: (monsterId: string) => void; disabledReason?: string;
 }) {
   const { t, locale } = useTranslation();
   state = {...state, map: localizedFieldMap(state.map, locale)};
@@ -421,7 +421,7 @@ export function FieldSelection({ exitFailure, nearbyMonsterSummary, facilityArri
       ? t('field.walkingToExit', {name:exitLabel(state, walkingExit)})
       : trackedMonster ? monsterName(localizedMonster(trackedMonster, locale)) : walkingLabel}</span>
       <h3>{walking.stopping ? t('field.stopping') : remainingEstimate ?? t(walking.approachRoute ? 'field.trackingHeading' : 'field.walkingHeading')}</h3></div>
-      <button ref={stopButton} class="secondary compact" disabled={walking.stopping} onClick={stop}>{walking.stopping ? t('field.stopRequested') : t('field.stop')}</button></div>
+      {stop && <button ref={stopButton} class="secondary compact" disabled={walking.stopping} onClick={stop}>{walking.stopping ? t('field.stopRequested') : t('field.stop')}</button>}</div>
     {remainingWarning && <p class="field-unavailable" role="status">{remainingWarning}</p>}
     {!!walking.approachRoute?.length && !walking.stopping && <small>{state.map.movementCosts ? t('field.trackingCost', {
       cost:formatEncounterApproachCost(state.map, walking.approachRoute),

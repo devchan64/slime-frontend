@@ -710,6 +710,12 @@ test('전투 바로가기는 행동명을 우선하고 행동명이 없으면 �
   }
 });
 
+test("로딩 창이 중지를 맡으면 필드 카드에 중지 버튼을 중복 표시하지 않는다", () => {
+  const walkingProgressPanel = FieldSelection({state:createSelectionFixture(), selected:{column:3,row:0},
+    disabled:true, now:0, walking:{completed:1,total:3,stopping:false}, walk(){}, select(){}, command(){}});
+  assert.equal(collectActionButtons(walkingProgressPanel).length, 0);
+});
+
 test('이동 중지 전에도 진행 중인 칸까지 이동함을 알리고 요청 후 중복 입력을 막는다', () => {
   for (const stopping of [false, true]) {
     const panel = FieldSelection({

@@ -852,6 +852,11 @@ body.battle-preview-shell .preview-hud { display: contents; }
   overflow-y: auto; overflow-x: hidden; padding: 0 var(--battle-card-padding) var(--battle-card-padding);
 }
 .world-shell .world.is-battle > .world-title { flex: 0 0 auto; }
+@media (max-width: 1024px) {
+  .world-shell .world.is-battle > .world-title:has(small[role="status"]) {
+    padding-top: 10px;
+  }
+}
 .world-shell .world.is-battle > .battle-map-card {
   position: relative; top: auto; flex: 0 0 auto;
   width: 100%; height: auto; min-height: 0; aspect-ratio: auto;
@@ -1220,6 +1225,7 @@ button.secondary.battle-end-option:disabled { opacity:1; background:#203536; col
 .app-shell > header > button { height: var(--header-control-height); min-height: var(--header-control-height); margin: 0; padding: 6px 10px; line-height: 1.2; }
 .app-shell > header > button { flex-shrink: 0; white-space: nowrap; }
 .app-shell > header .connection { white-space: nowrap; }
+.app-shell > header .language-select select { min-width: 80px; white-space: nowrap; }
 @media (max-width: 520px) {
   .app-shell > header { gap: 8px; padding-inline: 8px; }
   .app-shell > header .brand { font-size: 18px !important; letter-spacing: 2px; }
@@ -2415,7 +2421,15 @@ label > input:is([type="checkbox"], [type="radio"]) { width: auto; min-height: 0
 .guard-center-dialog .permit-quantity > div { max-width: 100%; }
 .guard-center-dialog .permit-quantity input { min-width: 44px; }
 
-.start-menu { margin-block: clamp(20px, 8vh, 84px); }
+.start-menu { width: min(100%, 550px); min-width: 0; margin-block: clamp(20px, 8vh, 84px); }
+@media (max-width: 640px) {
+  .start-menu {
+    margin-block: 16px 0;
+    padding-bottom: calc(64px + env(safe-area-inset-bottom));
+  }
+  .start-menu > .card { min-width: 0; overflow-wrap: anywhere; }
+  .world-start-menu button { margin-top: 10px; }
+}
 .start-menu h1 { text-align: center; margin: 0 0 16px; }
 .start-menu > .card > button, .start-roster button, .start-return button { min-height: 48px; }
 .start-menu button:disabled { opacity: .78; }
@@ -2490,9 +2504,8 @@ label > input:is([type="checkbox"], [type="radio"]) { width: auto; min-height: 0
 .start-return { max-width: 1060px; margin: 16px auto; padding-inline: 12px; }
 @media (max-width: 480px) {
   .start-menu:has(.start-roster) { margin-block: 20px; padding-inline: 12px; }
-  .world-start-menu { margin-block: 16px 72px; padding-inline: 12px; }
+  .world-start-menu { padding-inline: 12px; }
   .world-start-menu > .card { padding: 16px; word-break: keep-all; overflow-wrap: anywhere; }
-  .world-start-menu button { margin-top: 10px; }
   .start-roster .story-face { max-width: 72px; }
   .start-roster button { min-height: 120px; gap: 5px; padding-block: 10px; }
   .start-roster { grid-template-columns: repeat(2, minmax(0, 1fr)); }
