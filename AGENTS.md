@@ -31,53 +31,19 @@
 
 - 필드·메뉴의 짧은 보조 버튼은 텍스트 너비와 일정한 좌우 여백으로 배치하고, 남은 너비는 바깥 여백으로 둔다. 터치 영역은 최소 44×44px을 확보하고 긴 번역은 다음 줄에 배치한다.
 
-## 승인된 브라우저 E2E 검수 환경
-- 로컬 `test`는 사용자 전용이다. 에이전트는 기존 검수 DB에서 `test00`~`test09` 중 필요한 계정만 가입하고, 반복 검수 때 해당 번호의 본인 캐릭터 초기화를 사용한다. 가입 현황은 서버 저장소의 `.venv/bin/python -m scripts.local_player_accounts`로 확인한다.
+## 게임 화면 검수
 
-- 브라우저 E2E 검수를 진행할 때는 프로젝트에 이미 구성된 검수 환경과 DB를 사용한다. E2E용 격리 실험환경, DB 사본, 임시 서버 또는 모의 화면을 만들거나 사용하지 않는다.
-- 시나리오에 추가 사용자가 필요하면 같은 환경에 전용 테스트 계정을 정의한다. 실제 화면에서 재현할 수 없는 단계는 차단 사유와 함께 기록한다.
-- E2E 실행·기록 코드는 스펙 테스트 코드와 별도 경로에 둔다.
-
-## 장시간 스펙 테스트와 회귀 검사
-
-- 전체 스펙 테스트와 오래 걸리는 회귀 검사는 Docker 작업으로 비동기 실행한다. 실행기는 작업을 접수한 뒤 실행 ID와 보고서 위치를 반환한다. 개발 중 빠르게 결과가 필요한 선별 단위 테스트는 로컬에서 실행할 수 있다.
-- 테스트 실행기는 컨테이너가 종료된 뒤에도 읽을 수 있는 위치에 실행별 보고서를 저장한다. 보고서에는 검사 범위, 통과·실패·오류·건너뜀 수, 종료 코드, 소요 시간과 상세 로그 경로를 기록한다. 테스트 시작이나 집계에 실패하면 그 사유를 기록한다.
-- 에이전트는 접수 후 다른 작업을 진행한다. 완료 통지나 사용자 요청이 있을 때 해당 실행 ID의 최종 보고서를 확인한다. 같은 검사를 중복 접수하거나 진행률과 로그를 반복 조회하지 않는다.
+승인된 게임 E2E는 공통 `slime-game-qa` 절차로 진행한다. 로컬 `test`는 사용자 전용이다. 검수 계정의 기존 진행을 보존하고 초기화는 명시적으로 승인된 경우에만 수행한다. 화면 확인과 Node 회귀 결과를 구분한다.
 
 ## 클라이언트 책임
 
 - WebGL 화면과 입력, 서버 이벤트 해석, 번역, 게임별 렌더링 설정을 관리한다. 서버 판정은 버전이 있는 HTTP API로 받아 표시한다.
 - 개발 기본값은 운영 자원을 가리키지 않는다. 정적 배포 시 해시 파일은 장기 캐시하고 진입 파일은 짧게 캐시하거나 갱신한다. 이전 클라이언트와의 호환성과 롤백 경로를 확인한다.
 
-## Language Rules (Current default in this repository)
-- Runtime output/comments/docstrings/markdown should be Korean-first.
-- 코드 식별자와 파일명은 영어를 사용한다.
-- User/operation guidance should be Korean-first.
+## 클라이언트 코드와 배치
 
-## Source Code Naming and Declaration Rules
-- 함수·변수·파라미터·상수의 이름은 역할과 대상을 명확히 드러내는 영어로 작성한다.
-- 언어 관례에 따라 `snake_case`, `camelCase`, `UPPER_SNAKE_CASE`를 사용한다. 예: `calculate_party_reward`, `currentPlayerHealth`, `FIELD_RECOVERY_PER_MINUTE`.
-- 선언부는 언어의 유효 범위와 의존 관계를 지키면서 코드 전반부에 처리 로직보다 앞서 배치한다. 공통 상수와 설정은 모듈 상단 또는 전용 constants/config 모듈에 모으고, 선언 목적과 사용 맥락을 이해하는 데 필요한 주석을 함께 둔다.
-- 주석은 한국어로 작성하고 처음 참여하는 개발자의 온보딩을 기준으로 한다. 코드만으로 알기 어려운 목적·도메인 맥락·제약·주의할 부작용을 설명하고, 코드의 동작을 그대로 반복하는 주석은 피한다. 코드 식별자·표준 용어·고유명은 원문을 유지할 수 있으며, 변경 시 주석도 함께 갱신한다.
-- 새로 작성하거나 수정하는 코드에 적용하며, 기존 전체 코드의 일괄 이름 변경은 별도 리팩터링으로 진행한다. 외부 API·DB 필드·프레임워크가 요구하는 식별자는 계약 변경 없이 임의로 바꾸지 않는다.
-
-## Frontend Layout Rules
-- Do not hard-code layout constants inside frequently called functions.
-- Manage layout values as top-level constants or in a dedicated `constants` module.
-- Layout functions should only combine constants and compute derived values.
-
-## Commit Message Rules
-- All commit messages must follow **Conventional Commits**.
-- Default format: `type(scope): description` or `type: description`.
-- `type`과 선택적 `scope`는 영어로 작성하고, 설명(description)과 본문(body)은 한국어로 작성한다. 코드 식별자·표준 용어·고유명은 원문 표기를 유지한다.
-- 예: `feat(party): 파티원 보상 분배 규칙 추가`.
-- AGENTS.md-related commits follow the same rule.
-
-## Image Commit Rules
-- For image commits, verify only:
-  - File exists
-  - Filename matches
-  - Destination path matches
+- 안내·문서·주석은 한국어로, 식별자와 파일명은 영어로 작성한다. 외부 응답 필드와 번역 키를 임의로 바꾸지 않는다.
+- 화면 여백과 버튼 크기는 UI 상수 또는 스타일에서 관리한다. 반복 호출되는 배치 함수는 뷰포트와 번역문 길이로 표시 영역을 계산한다. 옵션으로 항목을 숨겨도 나머지 순서를 유지한다.
 
 ## Test and Script Maintenance
 - 로컬 반복 검증은 `node scripts/run-regression.mjs tests/<대상>.test.mjs`로 관련 검사만 실행한다. 번역·전체 타입 검사까지 필요하면 `--with-checks`를 명시한다. 배포 빌드의 필수 검사는 유지하며 선택 검사 결과를 전체 검증 완료로 보고하지 않는다.
@@ -96,15 +62,9 @@
 - 빌드·검사 스크립트는 실패한 단계와 명령, 로그 위치를 출력한다. 장시간 작업은 5초마다 진행 상황을 기록한다.
 - 클라이언트 운영 로그는 로컬에서 일 단위로 회전해 7일, 배포 환경의 CloudWatch Logs에서는 30일 보관한다. 게임 사건기록·채팅·업무 데이터의 보존 정책과 구분한다.
 
-## Security/Ops Baseline
-- Never commit secrets.
-- 클라이언트 번들에 운영 자격 증명을 포함하지 않는다.
-- Never store secrets/tokens/sensitive keys in `env` files including `.env.local`.
-- Keep repository/workflows/tests free from `OPENAI_API_KEY` dependency.
+## 클라이언트 보안
 
-## Change Management
-- Explain architecture/deployment/cost-impacting changes against this document.
-- For exceptions, document reason, duration, and mitigation.
+인증 토큰·비밀키·운영 자격 증명은 Git이나 클라이언트 환경 파일에 저장하지 않는다. 빌드 변수, 정적 번들과 로그에도 포함하지 않는다.
 
 ## 통합 검수
 
@@ -117,12 +77,9 @@
 - 게임 규칙과 화면 동작 명세는 `slime-system-docs`, 제작·보정·검수 도구의 기술 설계는 `slime-workflow`, 등록 에셋 원본과 출처는 `slime-assets`에서 관리한다. 예를 들어 어떤 정보를 화면에 공개할지는 시스템 명세에서 정하고, 서버가 공개한 값을 UI에 연결하는 방법은 프론트엔드에 기록한다.
 - 이관 전에는 기존 원본에서만 수정한다. 구현과 대조해 공개 가능한 기술 내용만 옮기고, 참조·색인·소비 경로를 검증한 뒤 이전 원본을 정리한다. 비공개 기획·제작 지시·내부 프롬프트와 운영 정보는 원본이나 요약을 공개하지 않는다. 공개판 설치·실행·검증에 비공개 문서를 요구하지 않는다.
 
-## Base Data Format
-- 프로젝트의 기본 데이터·콘텐츠 테이블·설정 파일은 JSON보다 YAML(`.yaml`)을 우선 사용한다.
-- 동일 데이터의 YAML·JSON 원본을 중복 관리하지 않는다.
-- 데이터 로딩 시 필수 필드·자료형·허용 값·알 수 없는 필드·중복 키를 엄격히 검증하고, 오류는 명확한 원인과 함께 즉시 실패시킨다.
-- API 요청·응답, DB 저장 표현, 도구·표준이 요구하는 JSON 파일과 생성 산출물은 해당 계약을 유지한다. 예: `package.json`, `tsconfig.json`, glTF 및 에셋 sidecar.
-- 기존 파일은 관련 작업에서 소비 코드·검증·배포 구성을 함께 변경할 때 전환하며, 확장자만 일괄 변경하지 않는다.
+## 클라이언트 데이터
+
+클라이언트가 소유한 번역·설정은 YAML을 우선하고 동일한 JSON 원본을 병행하지 않는다. 서버 응답, 패키지 설정, glTF와 등록 에셋은 각 소유자의 형식을 유지한다. 로더에서 필수 키·타입·허용값·중복 및 미등록 필드를 확인한다. 형식 변경 시 로더·검사·배포 입력을 함께 갱신한다.
 
 ## 스프라이트 소유권
 
