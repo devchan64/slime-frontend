@@ -2634,10 +2634,10 @@ files:
   sha256: 727a6508d58b3e03976cbda698f657701033e63a04aae6c50c28f060817a5689
 - path: assets/monsters/registered/orsen-enemy/ready-main/sheet.png
   source_path: assets/sprites/monsters/registered/orsen-enemy/ready-main/sheet.png
-  sha256: 68609f871c77118101815e6c3ec53ab51eccb27372dfacfa5f607f0daab33887
+  sha256: d9de1c2c768d1842d04334e9d7a2e0cc43bd1cbc3b4ba090f0a41eaac80cd9a2
 - path: assets/monsters/registered/orsen-enemy/ready-main/sheet.animation.json
   source_path: assets/sprites/monsters/registered/orsen-enemy/ready-main/sheet.animation.json
-  sha256: 20313d6b25b711b55e7ecb3016dc24f4aa56671ba4535103c05074e44ed79c6e
+  sha256: 9ae95751efd9910e96b34fa21f2d4a2ee7c3e7f4824f8ba5482ecb42302692ac
 - path: assets/monsters/registered/orsen-enemy/attack-main/sheet.png
   source_path: assets/sprites/monsters/registered/orsen-enemy/attack-main/sheet.png
   sha256: 14126347644368dcf4e2c1c07099aac1b57a6690fb6d610bb8daa27c1363cb83
