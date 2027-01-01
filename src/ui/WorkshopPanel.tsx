@@ -201,6 +201,8 @@ export function WorkshopPanel({gameSessionClient,currentFacilityIdentifier,actio
     ? localGuildEntrance(gameSessionClient.state?.map.buildings) : undefined;
   const durability = currentQuoteResponse && workshopDurabilityChange(currentQuoteResponse.quote);
   const balance = currentQuoteResponse && workshopQuoteBalance(currentQuoteResponse.ownedCoins, currentQuoteResponse.quote.costP);
+  const saleEntrance = balance?.insufficient && !guildEntrance && !workshopCreationUncertain && onShowGuild
+    ? localGuildEntrance(gameSessionClient.state?.map.buildings) : undefined;
   const selectionNotice = workshopEmptyNotice(currentContractKind, currentSelectionOptions.length,
     !!currentContractPage && !workshopRequestPending && !currentWorkshopNotice);
   return <section class="workshop-panel">
@@ -295,6 +297,15 @@ export function WorkshopPanel({gameSessionClient,currentFacilityIdentifier,actio
         {balance && <p class="workshop-balance" data-insufficient={balance.insufficient}>
           {translateWorkshopText(balance.message, balance.values)}
         </p>}
+        {saleEntrance && onShowGuild && <div class="workshop-controls">
+          <p>{translateWorkshopText('workshop.quoteIncome')}</p>
+          <button type="button" class="secondary compact" disabled={currentControlsDisabled}
+            onClick={() => {
+              if (!pendingWorkshopReference.current && workshopSessionMatches()) onShowGuild(saleEntrance);
+            }}>
+            {translateWorkshopText('city.showFacilityEntrance', {name: translateWorkshopText('city.guild')})}
+          </button>
+        </div>}
         {currentQuoteResponse.materials.map(currentMaterialRecord=><p>{currentMaterialRecord.nameTranslations[currentWorkshopLocale]} × {currentMaterialRecord.quantity}{currentMaterialRecord.ownedQuantity!==undefined&&<> · {currentMaterialRecord.missingQuantity!==undefined ? translateWorkshopText('workshop.materialAllocation',{owned:currentMaterialRecord.ownedQuantity,used:currentMaterialRecord.consumedQuantity!,missing:currentMaterialRecord.missingQuantity}) : translateWorkshopText('workshop.materialBalance',{owned:currentMaterialRecord.ownedQuantity,missing:Math.max(0,currentMaterialRecord.quantity-currentMaterialRecord.ownedQuantity)})}</>}</p>)}
         {durability && <p class="workshop-durability">
           <span>{translateWorkshopText('workshop.durability', durability.values)}</span>

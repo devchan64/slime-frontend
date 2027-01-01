@@ -14,6 +14,7 @@ durability: '내구도 {before}/{beforeMax} → {after}/{afterMax}'
 durabilityLoss: '최대 내구도 {loss} 감소'
 noCancel: '계약 후에는 취소할 수 없습니다.'
 collectionHelp: '비용·재료는 즉시 차감됩니다. 접속을 종료해도 작업은 계속됩니다. 완료 후 이 공방에서 수령하세요.'
+quoteIncome: "길드의 ‘재료 판매’에서 매입가를 확인하세요. 돌아오면 견적을 다시 확인하세요."
 balanceAfter: '견적 시점 보유 {owned} P · 계약 후 예상 잔액 {remaining} P'
 confirm: 비용 확인 후 계약
 contracts: 계약 목록

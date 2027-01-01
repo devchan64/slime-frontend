@@ -14,6 +14,7 @@ durability: 'Durability {before}/{beforeMax} → {after}/{afterMax}'
 durabilityLoss: 'Maximum durability decreases by {loss}'
 noCancel: 'Contracts cannot be cancelled.'
 collectionHelp: 'Payment and materials are deducted immediately. Work continues offline. Collect the result here when ready.'
+quoteIncome: "Check prices under Sell materials at the guild. Request a new quote when you return."
 balanceAfter: 'Balance at quote: {owned} P · Estimated balance after payment: {remaining} P'
 confirm: Accept cost and create contract
 contracts: Contracts
