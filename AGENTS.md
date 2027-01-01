@@ -1,4 +1,4 @@
-# AGENTS.md
+# SLIME 게임 클라이언트 작업 지침
 
 ## 자료 버전 규칙
 
@@ -34,7 +34,6 @@
 ## 승인된 브라우저 E2E 검수 환경
 - 로컬 `test`는 사용자 전용이다. 에이전트는 기존 검수 DB에서 `test00`~`test09` 중 필요한 계정만 가입하고, 반복 검수 때 해당 번호의 본인 캐릭터 초기화를 사용한다. 가입 현황은 서버 저장소의 `.venv/bin/python -m scripts.local_player_accounts`로 확인한다.
 
-
 - 브라우저 E2E 검수를 진행할 때는 프로젝트에 이미 구성된 검수 환경과 DB를 사용한다. E2E용 격리 실험환경, DB 사본, 임시 서버 또는 모의 화면을 만들거나 사용하지 않는다.
 - 시나리오에 추가 사용자가 필요하면 같은 환경에 전용 테스트 계정을 정의한다. 실제 화면에서 재현할 수 없는 단계는 차단 사유와 함께 기록한다.
 - E2E 실행·기록 코드는 스펙 테스트 코드와 별도 경로에 둔다.
@@ -45,63 +44,41 @@
 - 테스트 실행기는 컨테이너가 종료된 뒤에도 읽을 수 있는 위치에 실행별 보고서를 저장한다. 보고서에는 검사 범위, 통과·실패·오류·건너뜀 수, 종료 코드, 소요 시간과 상세 로그 경로를 기록한다. 테스트 시작이나 집계에 실패하면 그 사유를 기록한다.
 - 에이전트는 접수 후 다른 작업을 진행한다. 완료 통지나 사용자 요청이 있을 때 해당 실행 ID의 최종 보고서를 확인한다. 같은 검사를 중복 접수하거나 진행률과 로그를 반복 조회하지 않는다.
 
-## Scope
-- Web game project
-- WebGL frontend
-- AWS infrastructure
-## Architecture
-### Frontend
-- Deliver static assets via **S3 + CloudFront**.
-- Cache policy:
-  - Use hashed filenames for immutable assets.
-  - Use short TTL or invalidation for entry files (for example, `index.html`).
-### Backend
-- Provide API and database per service.
-- Keep API versioning paths (for example, `/v1`, `/v2`).
-### Deployment
-- Default deployment is **Lambda + API Gateway (HTTP API)**.
-- Ensure zero-downtime rollout and rollback path for both frontend and backend.
-## Zero-Downtime
-- DB migration order: **Expand → rollout → Contract**
-- Preserve compatibility with at least one previous API version.
-- Use release gates based on health checks, error rate, and latency.
-## Cost (Minimum-Cost Operations)
-- Target minimum cost without breaking required reliability/performance.
-- Use serverless-first in early stages.
-- Avoid fixed-cost resources unless clearly required.
-- Maximize CDN cache hit ratio.
-- 운영 로그는 로컬 개발환경에서 일 단위 회전·7일 보관, 배포환경에서는 AWS CloudWatch Logs 30일 보관을 적용한다. 게임 사건기록·채팅·업무 데이터의 별도 보존 정책과 구분한다.
-- Remove idle resources regularly.
-## Local Development Rules
-- Local backend stack: `FastAPI + uvicorn`, `DynamoDB Local (Docker)`, optional `SAM local`.
-- Separate environments by stage: `local/dev/prod`.
-- Local default config must never point to production resources.
+## 클라이언트 책임
+
+- WebGL 화면과 입력, 서버 이벤트 해석, 번역, 게임별 렌더링 설정을 관리한다. 서버 판정은 버전이 있는 HTTP API로 받아 표시한다.
+- 개발 기본값은 운영 자원을 가리키지 않는다. 정적 배포 시 해시 파일은 장기 캐시하고 진입 파일은 짧게 캐시하거나 갱신한다. 이전 클라이언트와의 호환성과 롤백 경로를 확인한다.
+
 ## Language Rules (Current default in this repository)
 - Runtime output/comments/docstrings/markdown should be Korean-first.
-- Keep identifiers (variables/functions/files), standard keywords, and AWS resource names in English.
+- 코드 식별자와 파일명은 영어를 사용한다.
 - User/operation guidance should be Korean-first.
+
 ## Source Code Naming and Declaration Rules
-- 프로젝트에서 정의하는 함수·변수·파라미터·상수의 이름은 의미 있는 영어 단어 **3개 이상**으로 구성한다.
+- 함수·변수·파라미터·상수의 이름은 역할과 대상을 명확히 드러내는 영어로 작성한다.
 - 언어 관례에 따라 `snake_case`, `camelCase`, `UPPER_SNAKE_CASE`를 사용한다. 예: `calculate_party_reward`, `currentPlayerHealth`, `FIELD_RECOVERY_PER_MINUTE`.
-- 단어 수를 맞추기 위한 무의미한 접두사·접미사를 붙이지 않고 역할·대상·의미가 드러나도록 이름을 정한다.
 - 선언부는 언어의 유효 범위와 의존 관계를 지키면서 코드 전반부에 처리 로직보다 앞서 배치한다. 공통 상수와 설정은 모듈 상단 또는 전용 constants/config 모듈에 모으고, 선언 목적과 사용 맥락을 이해하는 데 필요한 주석을 함께 둔다.
 - 주석은 한국어로 작성하고 처음 참여하는 개발자의 온보딩을 기준으로 한다. 코드만으로 알기 어려운 목적·도메인 맥락·제약·주의할 부작용을 설명하고, 코드의 동작을 그대로 반복하는 주석은 피한다. 코드 식별자·표준 용어·고유명은 원문을 유지할 수 있으며, 변경 시 주석도 함께 갱신한다.
 - 새로 작성하거나 수정하는 코드에 적용하며, 기존 전체 코드의 일괄 이름 변경은 별도 리팩터링으로 진행한다. 외부 API·DB 필드·프레임워크가 요구하는 식별자는 계약 변경 없이 임의로 바꾸지 않는다.
+
 ## Frontend Layout Rules
 - Do not hard-code layout constants inside frequently called functions.
 - Manage layout values as top-level constants or in a dedicated `constants` module.
 - Layout functions should only combine constants and compute derived values.
+
 ## Commit Message Rules
 - All commit messages must follow **Conventional Commits**.
 - Default format: `type(scope): description` or `type: description`.
 - `type`과 선택적 `scope`는 영어로 작성하고, 설명(description)과 본문(body)은 한국어로 작성한다. 코드 식별자·표준 용어·고유명은 원문 표기를 유지한다.
 - 예: `feat(party): 파티원 보상 분배 규칙 추가`.
 - AGENTS.md-related commits follow the same rule.
+
 ## Image Commit Rules
 - For image commits, verify only:
   - File exists
   - Filename matches
   - Destination path matches
+
 ## Test and Script Maintenance
 - 로컬 반복 검증은 `node scripts/run-regression.mjs tests/<대상>.test.mjs`로 관련 검사만 실행한다. 번역·전체 타입 검사까지 필요하면 `--with-checks`를 명시한다. 배포 빌드의 필수 검사는 유지하며 선택 검사 결과를 전체 검증 완료로 보고하지 않는다.
 - 테스트·스크립트는 실제 회귀 위험과 반복 운영 필요를 해결할 때만 추가한다. 작업 완료 증빙이나 검사 수 증가만을 위한 영구 파일은 만들지 않는다.
@@ -116,127 +93,59 @@
 - 변경 보고에는 추가·확장한 테스트와 영구 스크립트의 필요성, 기존 것으로 충족하지 못한 이유, 실행한 검증을 간단히 설명한다. 문서만 수정한 경우에는 문서 차이·형식 확인으로 마치며 새 테스트나 검사 스크립트를 만들지 않는다.
 
 ## Script Logging Rules
-- Workflow scripts must emit stepwise trace logs.
-- Keep a consistent log format including `timestamp/area/stage`.
-- On failure, print failing line/command via `trap` or equivalent.
-- Long-running jobs must emit heartbeat logs at least every **5 seconds**.
-- Heartbeat should include progress summary; during stalls include recent logs/line count/warnings and resource/artifact changes.
-- Persist execution logs to file and print tail on failure.
+- 빌드·검사 스크립트는 실패한 단계와 명령, 로그 위치를 출력한다. 장시간 작업은 5초마다 진행 상황을 기록한다.
+- 클라이언트 운영 로그는 로컬에서 일 단위로 회전해 7일, 배포 환경의 CloudWatch Logs에서는 30일 보관한다. 게임 사건기록·채팅·업무 데이터의 보존 정책과 구분한다.
+
 ## Security/Ops Baseline
 - Never commit secrets.
-- Enforce least-privilege IAM.
-- Maintain alerts, dashboards, and runbooks.
+- 클라이언트 번들에 운영 자격 증명을 포함하지 않는다.
 - Never store secrets/tokens/sensitive keys in `env` files including `.env.local`.
 - Keep repository/workflows/tests free from `OPENAI_API_KEY` dependency.
+
 ## Change Management
 - Explain architecture/deployment/cost-impacting changes against this document.
 - For exceptions, document reason, duration, and mitigation.
-- Default image commit review is filename/path check only.
-## Workflow Model Policy
-- Nodes must not select models from user input.
-- Model selection must be fixed by code/pipeline configuration.
-- Use `.model` only as model download/cache directory.
-- Validate model input/output schemas strictly; fail fast on violations.
-- Accept only allowed output formats; disallow permissive recovery parsing.
-- If rules conflict, model card I/O policy takes precedence.
-- For Musician-Llama nodes, prioritize natural-language input + pipe/comma MIDI tuple contract.
-- CPU inference is not allowed; fail immediately when GPU (CUDA/MPS) is unavailable.
-- GPU 상태 확인·모델 준비·GPU 추론은 샌드박스 밖에서 실행한다. 샌드박스 내부 접근 실패를 GPU 부재로 판단하지 않으며, 외부 실행에서도 GPU를 사용할 수 없을 때 명확한 원인으로 즉시 실패한다.
-- All music pipelines must prepare model artifacts before execution.
-- If prepare fails, fail immediately (no fallback) and print `model_id/model_root(or download_tmp_dir)/model_path(or bundle)/binary path` to stdout.
-- On successful prepare, log resolved output path and reuse it in runtime.
-- MIDI node defaults:
-  - `MUSIC_MIDI_COMPOSER_MODEL_ID=Ghanibhuti/Musician-Llama-3.2-1B-Instruct`
-  - `TEXT2MIDI_MODEL_ROOT=.model/music_midi_composer`
-- Recommended model prepare entrypoints:
-  - Ollama: `workflow.nodes.music_structure_plan.runtime.prepare`
-  - Magenta: `workflow.nodes.music_midi_generate.runtime.prepare`
-## Fail-Fast Rules
-- Do not add/keep fallback logic by default.
-- Unsupported input/missing dependency/invalid state must fail fast with explicit root-cause exception.
-- Prefer explicit exceptions over implicit failure return values.
-- Quality threshold misses (for example MIDI diversity) are not hard failures; record as `WARN` + `quality_warnings` and continue.
-- Final quality approval is the user’s responsibility.
-## Repository Boundary
-- 이 저장소의 책임은 WebGL 프론트엔드 구현이다.
-- 다른 저장소의 소스 또는 상대 경로를 런타임 의존성으로 사용하지 않는다.
-- 프론트엔드와 백엔드는 버전이 있는 HTTP API로 연결한다.
-- 워크플로 산출물은 검수 후 명시적으로 전달하며 프론트엔드에 직접 쓰지 않는다.
-## Integrated Review Tool
-- 사용자 검수는 `slime-workflow/gui/serve.py`가 제공하는 단일 워크플로 진입점에서 수행한다.
-- 애니메이션, 타일 후보, 게임 UI, 기존 웹 검수 페이지는 같은 워크플로의 검색·분류·이동 화면에 통합한다.
-- 개별 검수 HTML과 템플릿은 워크플로가 표시하는 내부 페이지 또는 생성 산출물이며, 사용자에게 독립 실행 경로로 제공하지 않는다.
-- 워크플로는 검수 대상의 명시적 사본과 해시 기록만 사용하며, 프론트엔드 소스를 런타임 의존성으로 직접 로드하지 않는다.
+
+## 통합 검수
+
+- 게임 UI 검수에는 공개 샘플과 검증된 빌드 입력을 사용한다. 통합 검수에 전달할 때는 대상 빌드와 해시를 명시한다. 제작 도구와 모델은 클라이언트 실행 의존성에 추가하지 않는다.
+- 필수 입력이 없거나 지원하지 않는 형식이면 원인을 표시한다. 대체 데이터로 통과시키지 않는다.
+
 ## Design Document Ownership
 - `slime-frontend`는 게임별 화면 구현, 입력·장면 전환, 서버 이벤트 해석, 번역, 타일·시트 선택, 엔진 연결과 클라이언트 검증 절차를 관리한다. 공개 기술 문서는 해당 저장소의 README와 `docs/`에 둔다.
 - `slime-engine`은 공용 렌더링 API, 좌표·투영·카메라, 방향·앵커·셀 재생, 이동 보간과 전투 연출의 기술 규격을 소유한다. 소비자는 사용 중인 패키지 버전과 연결 방법을 기록하고 공용 규격은 엔진 문서로 연결한다.
 - 게임 규칙과 화면 동작 명세는 `slime-system-docs`, 제작·보정·검수 도구의 기술 설계는 `slime-workflow`, 등록 에셋 원본과 출처는 `slime-assets`에서 관리한다. 예를 들어 어떤 정보를 화면에 공개할지는 시스템 명세에서 정하고, 서버가 공개한 값을 UI에 연결하는 방법은 프론트엔드에 기록한다.
 - 이관 전에는 기존 원본에서만 수정한다. 구현과 대조해 공개 가능한 기술 내용만 옮기고, 참조·색인·소비 경로를 검증한 뒤 이전 원본을 정리한다. 비공개 기획·제작 지시·내부 프롬프트와 운영 정보는 원본이나 요약을 공개하지 않는다. 공개판 설치·실행·검증에 비공개 문서를 요구하지 않는다.
+
 ## Base Data Format
 - 프로젝트의 기본 데이터·콘텐츠 테이블·설정 파일은 JSON보다 YAML(`.yaml`)을 우선 사용한다.
 - 동일 데이터의 YAML·JSON 원본을 중복 관리하지 않는다.
 - 데이터 로딩 시 필수 필드·자료형·허용 값·알 수 없는 필드·중복 키를 엄격히 검증하고, 오류는 명확한 원인과 함께 즉시 실패시킨다.
 - API 요청·응답, DB 저장 표현, 도구·표준이 요구하는 JSON 파일과 생성 산출물은 해당 계약을 유지한다. 예: `package.json`, `tsconfig.json`, glTF 및 에셋 sidecar.
 - 기존 파일은 관련 작업에서 소비 코드·검증·배포 구성을 함께 변경할 때 전환하며, 확장자만 일괄 변경하지 않는다.
-## 맵 타일 소유권
-- 에셋 종류별 상세 관리 규칙은 [에셋 저장소 지침](../slime-assets/AGENTS.md)을 따른다.
-- 지형 타일 원본은 `slime-assets/assets/tiles/`이며 ID·버전·경로·출처·SHA-256은 `content.asset_registrations`와 소유자별 YAML 원장에서 관리한다. 생성·크롭·후보·로그는 `slime-workflow`에 두고 사용자가 선택한 결과만 에셋 저장소에 등록한다.
-- 게임과 워크플로는 각각 등록 원본을 검증해 사용한다. 특정 맵에 적용할 때 양쪽의 선택·검수 경로를 갱신하고 에셋 버전·해시가 일치하는지 확인한다. 게임에만 적용한 상태를 검수 화면에도 반영한 것으로 보고하지 않는다.
-
-## Asset Generation and Output Ownership
-- `slime-workflow`는 에셋 생성 방식·모델 준비·제작 노드·파이프라인·검증·export를 관리한다.
-- 채택된 에셋의 원본 위치는 에셋 종류별 소유권을 따른다. 에셋 보관과 게임 런타임 채택은 구분한다.
-- 생성 과정의 중간 결과물(관절 모션·SMPL 피팅 결과·Depth·마스크·보정 전 프레임 등)은 `slime-workflow`에 보관한다. 실행별 경로와 출처를 유지하고 최종 전달 에셋과 구분한다.
-- MoMask 모션과 SMPL 피팅 산출물은 `slime-workflow`의 재사용 가능한 제작 자산이다. 실행별 임시 파일로 취급하지 않고 식별자·불변 버전·출처·호환 정보를 관리하며 캐시 정리로 삭제하지 않는다.
-- 동일 모션·피팅 산출물을 방향별 렌더와 호환되는 외형 생성에 재사용한다. 리그·관절·체형·좌표계·단위·프레임률 등의 호환 조건이 달라지면 재검증하고 필요 시 새 버전으로 피팅한다.
-- 실행 기록은 재사용 자산의 식별자·버전·해시를 참조한다. 모델 다운로드·캐시만 `.model`에 두고 재사용 자산·실행 산출물·임시 캐시의 보관 경로와 정리 정책을 구분한다.
-- 비공개 제작 지침·내부 프롬프트는 공개 저장소 밖의 비공개 작업공간에서 관리하고 공개 에셋과 함께 복제하지 않는다.
-## Unregistered Asset Experiments
-- 정식 등록 전 후보·실험 에셋은 해당 저장소의 `.tmp/YYYY-MM-DD_HH-mm-ss/`에 생성한다. 폴더명은 실험 시작 시각의 한국 시간(Asia/Seoul)을 사용하며 기존 실험 결과를 덮어쓰지 않는다.
-- 날짜시간 폴더 안에 실험 프롬프트, 참조 이미지, 생성 결과, 실행 로그와 모델·파라미터·출처 기록을 함께 보관한다. 실험 프롬프트는 `.tmp`에서 작성·수정하고 커밋하지 않는다. 정식 채택된 제작 프롬프트·제작 지침은 공개 저장소 밖의 비공개 작업공간에서 관리한다.
-- 후보는 정식 에셋 폴더·등록부·게임 런타임에 자동 등록하지 않는다. 사용자가 채택 또는 정식 등록을 지시하면 에셋 종류별 소유권에 따라 등록하고 관련 잠금 목록과 소비자를 갱신한다.
-- `.tmp/`는 각 저장소의 `.gitignore`에 등록하며 후보·실험 산출물은 커밋하지 않는다.
-- 이 규칙은 정식 등록되지 않은 후보·실험 에셋에 적용한다. 재사용 가능한 MoMask 모션·피팅·승인된 리그 및 버전이 고정된 제작 자산은 기존 보관 정책을 유지하며 `.tmp` 정리 대상에 포함하지 않는다.
-- 재사용 근거가 없고 폐기된 실험 프롬프트는 삭제한다. 현재 실행·재사용 근거가 확인된 제작 방식·정식 채택 에셋의 출처 기록만 유지하며 동일 프롬프트의 불필요한 복사본을 남기지 않는다.
 
 ## 스프라이트 소유권
-- 캐릭터 원본은 `slime-assets/assets/characters/<character>/`의 `animations/`과 `emotion-cutins/`에 둔다. 기본 캐릭터는 가람(프로필 ID `garam`)이다. 원본 폴더는 `garam`이며 기존 애니메이션 등록 ID는 보존한다. 몬스터·구조물·빌보드는 에셋 저장소의 `assets/sprites/monsters/`, `assets/buildings/`, `assets/billboards/`에서 관리한다. 애니메이션 시트·재생·앵커·출처 메타데이터와 불변 버전은 함께 관리한다. 등록부에 ID·불변 버전·출처·SHA-256을 보존한다.
-- 전투 컷인은 폐기했다. 전용 원본·표시 매핑은 등록부의 retired 이력으로 보존하고 신규 제작·활성 소비와 전용 프롬프트·프리셋·빈 작업 폴더 생성을 하지 않는다.
-- 신규 채택·수정은 에셋 저장소에 먼저 등록하고 소비자 잠금 목록과 참조를 갱신한다. 생성 중간 결과·후보·로그·모델은 워크플로의 보관 정책을 따른다.
+
+- 등록된 시트와 앵커, 재생 정보의 버전과 해시를 검증하고 장면별 표시 키를 선택한다. 후보·모델·생성 기록을 런타임에 포함하지 않는다.
+- 원본과 불변 버전은 `slime-assets`가 관리한다. 채택된 변경만 잠금 목록과 참조에 반영하고 폐기한 전투 컷인은 다시 연결하지 않는다.
 
 ## Direct Asset Consumption
 - 에셋 원본은 인접 `slime-assets/assets/`를 직접 참조한다. 프론트엔드의 `src/assets/`·`assets/` 전달 사본은 폐기한다.
 - 잠금 목록의 `path`는 논리 식별 경로이며 `source_path`와 SHA-256으로 원본을 검증한다. 준비 명령은 사본을 생성하지 않는다. UI 이미지·라벨·컷인 설정도 `assets/ui/`에서 관리하며 `ui-assets.lock.yaml`로 검증한다.
 - Vite 개발 서버는 원본을 제공하고 배포 빌드는 해시 파일명으로 정적 파일을 번들링한다. 배포 후에는 로컬 저장소 경로에 의존하지 않는다.
 
-## Building Sprite Standard
-- 건물용 벽·문·창문·지붕 타일은 폐기한다. 신규 건물은 `slime-assets/assets/buildings/`의 완성형 스프라이트로 등록하고 사용한다.
-- 지형용 바닥·절벽 타일과 건물 스프라이트는 구분하며, 블록 조립용 건물 타일 카탈로그·프리팹·로딩을 재도입하지 않는다.
+## 맵과 지형 표시
 
-## Terrain Tile Organization
-- 지형 타일은 `slime-assets/assets/tiles/terrain/road/`(도로)·`slime-assets/assets/tiles/terrain/non-road/`(통행 가능한 비도로)·`slime-assets/assets/tiles/terrain/blocked/`(진입 불가)로 구분한다. 도로에는 흙길·벽돌길·석판·포장 타일을, 비도로에는 풀·노출 바위 지면 등을, 진입 불가에는 물·큰 바위·나무 밑동·절벽 벽면을 둔다. 실제 셀 통행 판정은 백엔드 맵 데이터를 따른다. 마을별 하위 경로는 만들지 않는다.
-- 경로 변경 시 등록부·잠금 목록·게임과 검수 참조를 함께 갱신하고 기존 ID·버전·출처·SHA-256을 유지한다.
-
-## Map Original Direct Consumption
-- 맵 배치·통행·연결·시작점·이름의 관리 원본은 `slime-assets/assets/maps/`다. 기존 백엔드 `config/`의 맵 원본 및 워크플로 검수용 맵 JSON 사본은 폐기한다. 맵 데이터와 이미지의 소유권을 구분한다.
-- 백엔드는 `map-data.lock.yaml`으로 해시를 검증하여 원본을 직접 읽고 버전이 있는 HTTP API로 게임에 제공한다. 워크플로도 에셋 등록부의 동일 원본 YAML과 타일 이미지를 직접 읽어 제공하며 맵·타일 사본을 만들지 않는다.
-- 설계 문서와 생성·컴파일 결과는 기획·후보 자료다. 원본 갱신은 에셋 저장소 등록부와 소비자 잠금 목록을 함께 수정한다. 배포 시 원본 경로는 `SLIME_MAP_ASSET_ROOT`로 명시하며 누락 시 즉시 실패한다.
+- 공식 맵은 서버가 제공하는 배치·통행·연결 정보를 사용한다. 공개 미리보기의 `src/dev/community-battlefield.json`은 공식 맵의 편집 원본으로 사용하지 않는다.
+- 등록된 지형 타일, 완성형 건물 스프라이트, 빌보드를 구분해 선택한다. 타일 외형으로 통행을 판정하거나 건물 조립용 카탈로그를 재도입하지 않는다.
 
 ## Shared Map Renderer Ownership
 - 필드 본체·지형 투영·공통 상수·맵 이미지 로더·셀 재생·건물 그리기·카메라 경계·뷰포트 캐시·개체 표현·필드 이동 보간·전투 무대 및 타격 시간축·결과 표시의 원본은 `slime-engine`이다. 내부 구현은 엔진 진입점을 직접 사용한다. 공개 패키지 경로와 게임별 설정 결합부는 유지한다. 구현 변경은 엔진에서 검증하고 새 버전의 npm 패키지와 잠금 파일을 함께 갱신한다.
-- `slime-frontend`는 `packages/field-renderer/` 및 `packages/battle-renderer/` 배포 진입점, 전투 로그 동기화·체력 변화 해석·마을 안내 마커와 번역·타일 선택·리소스 계획·카탈로그·이동 요청 간격과 게임별 설정을 관리한다. 워크플로에 같은 규칙을 별도로 구현하지 않는다.
-- 워크플로의 `ui/map/vendor/field-renderer/`는 버전이 고정된 빌드 산출물이다. 직접 편집하거나 별도 소스 원본으로 관리하지 않는다. 엔진 배포 API에 게임별 어댑터를 전달해 빌드하고 두 manifest의 엔진 버전과 파일별 SHA-256을 검증한다.
-- 워크플로는 맵·에셋 조회, 검수 UI, 카메라 조작, 선택·캡처, 렌더 객체 수명 연결을 담당한다. 독립 렌더링 규칙이나 상수를 추가하지 않는다. 기존 어댑터의 중복 타일 선택·그리기 규칙을 변경할 때에는 엔진의 공용 함수 또는 프론트엔드의 게임별 어댑터로 통합한다.
-- 맵·타일 관리 원본은 계속 `slime-assets`다. 렌더러 소유권 변경을 이유로 원본 에셋이나 맵을 프론트엔드·워크플로에 복제하지 않는다. 검수 실행 시 다른 저장소 소스를 직접 import하거나 빌드하는 런타임 의존성을 만들지 않는다.
-
-- 워크플로에는 최신 채택 배포본 하나만 전달하고 과거 버전은 Git 이력에 보존한다. 소비 버전은 배포 manifest에서 읽으며 별도 field-surface vendor는 유지하지 않는다.
-
-## Billboard Asset Organization
-- 나무·식생·지면 장식 빌보드 원본은 `slime-assets/assets/billboards/`에서 관리한다. 구조물 경로와 구분하고 관리 ID·버전·출처·이미지 해시는 유지한다. 등록부·스프라이트 잠금 목록·카탈로그는 동일한 원본 경로를 참조한다.
+- `slime-frontend`는 `packages/field-renderer/` 및 `packages/battle-renderer/` 배포 진입점, 전투 로그 동기화·체력 변화 해석·마을 안내 마커와 번역·타일 선택·리소스 계획·카탈로그·이동 요청 간격과 게임별 설정을 관리한다. 공용 엔진과 게임별 어댑터의 변경을 구분해 검증한다.
+- 엔진 배포 API에 게임별 어댑터를 전달한다. 필드·전투 manifest에서 엔진 버전 일치와 파일별 SHA-256을 확인한다.
 
 ## 매직 스트링 금지
 
-- 신규·수정 코드에서 매직 스트링을 금지한다. 상태·이벤트·서비스·명령 ID, 경로, 저장 키, 오류 식별자처럼 동작을 결정하는 문자열은 한 번만 사용해도 의미가 드러나는 상수·열거형·등록표에 정의한다.
-- 기존 정의를 먼저 찾고 같은 계약은 한 곳에서 관리한다. 한 모듈에서만 쓰면 해당 모듈 상단에, 여러 모듈이 공유하면 소유 도메인의 공용 모듈에 둔다. 등록표에서만 쓰는 키는 해당 표에 직접 선언할 수 있다. 값이 같아도 의미와 변경 주기가 다른 항목은 분리한다.
-- 사용자에게 보여 주는 문구, 언어·프레임워크 표준값, 선언부의 API 필드명, 외부 계약을 독립 검증하는 테스트 기대값은 직접 쓸 수 있다. 화면 문구를 분기 조건으로 쓰지 않는다. 오류 코드가 없는 기존 연동은 호환 판정을 한 곳으로 모은다.
-- 검토 시 문자열의 정의와 호출부를 함께 확인한다. 기존 코드는 해당 흐름을 수정할 때 순차 적용하고, 전송값·저장 형식과 알 수 없는 값의 처리 결과가 유지되는지 검증한다.
+- 장면 전환·입력 액션·서버 이벤트·저장 키는 담당 모듈이 정의한다. 서버 코드와 번역 키는 경계에서 매핑하고 번역 결과를 상태 판정에 사용하지 않는다.
+- 동작을 결정하는 문자열은 한 번만 사용해도 소유 모듈의 상수·열거형·등록표에 정의한다. 변경 시 호출부와 알 수 없는 값의 처리 결과를 확인한다.
+- 화면 문구로 분기하지 않는다. 언어·프레임워크 표준값, 선언부 API 필드명, 표시 문구와 독립 계약 테스트 기대값은 직접 쓸 수 있다. 오류 코드가 없는 연동은 호환 판정을 한곳에 둔다.
