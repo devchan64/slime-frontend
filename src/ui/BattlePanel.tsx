@@ -391,7 +391,10 @@ export function BattlePanel({ movingRows, brokenLongsword, me, battle, actor, se
     return movement ? `${label} · ${movement}` : label;
   }
   const recordedUnitName = (recordedUnitId: string) => battleRecordName(battle, recordedUnitId, me.achievementSeasonId);
-  const name = (id: string) => battle.units.find(u => u.id === id)?.name || id;
+  const name = (id: string) => {
+    const unit = battle.units.find(candidate => candidate.id === id);
+    return unit ? attackTargetName(unit) : id;
+  };
   // 전투기록이 화면 아래에 있어도 이번 턴에 누가 누구를 도왔는지 알 수 있게 한다.
   const latestEscortAction = [...battle.log].reverse().find(currentLogEntry =>
     currentLogEntry.turnId === battle.turnId && currentLogEntry.escortEffect && currentLogEntry.targetId);
@@ -539,7 +542,7 @@ export function BattlePanel({ movingRows, brokenLongsword, me, battle, actor, se
       {slottedSkill === PHYSICAL_ACTIVITY_SKILL ? <>
         <p role="status">{t("battle.basicAttackSkillHelp")}</p>
         <button disabled={disabled || !skillAction} onClick={() => { if (skillAction) chooseMode(skillAction); }}>{t("battle.attack")}</button>
-      </> : <BattleSkillActionPanel selectedActionIdentifier={selectedActionIdentifier} setSelectedActionIdentifier={setSelectedActionIdentifier} key={`${battle.id}:${battle.version}:${slottedSkill}`} currentBattleState={battle}
+      </> : <BattleSkillActionPanel targetName={attackTargetName} selectedActionIdentifier={selectedActionIdentifier} setSelectedActionIdentifier={setSelectedActionIdentifier} key={`${battle.id}:${battle.version}:${slottedSkill}`} currentBattleState={battle}
         actionSlots={actionSlots} selectedSkillIdentifier={slottedSkill} selectedTargetPosition={selected} currentActionsDisabled={disabled || !own}
         selectTargetPosition={select} executeSkillCommand={execute} /> }
     </section>}
@@ -710,7 +713,8 @@ export function BattlePanel({ movingRows, brokenLongsword, me, battle, actor, se
   </>;
 }
 
-function BattleSkillActionPanel({actionSlots, selectedActionIdentifier, setSelectedActionIdentifier, currentBattleState, selectedSkillIdentifier, selectedTargetPosition, currentActionsDisabled, selectTargetPosition, executeSkillCommand}: {
+function BattleSkillActionPanel({targetName, actionSlots, selectedActionIdentifier, setSelectedActionIdentifier, currentBattleState, selectedSkillIdentifier, selectedTargetPosition, currentActionsDisabled, selectTargetPosition, executeSkillCommand}: {
+  targetName: (unit: Battle['units'][number]) => string;
   actionSlots?: string[];
   selectedActionIdentifier: string | null; setSelectedActionIdentifier: (id: string) => void;
   currentBattleState: Battle; selectedSkillIdentifier: string | null; selectedTargetPosition: Position | null; currentActionsDisabled: boolean;
@@ -726,7 +730,7 @@ function BattleSkillActionPanel({actionSlots, selectedActionIdentifier, setSelec
     : options.filter(action => action.skillId === selectedSkillIdentifier);
   const skillPreview = (entry: typeof currentSkillActions[number]['targets'][number]) => {
     const recipient = currentBattleState.units.find(unit => unit.id === interceptorId(entry));
-    return (recipient ? t('battle.interceptedBy',{name:recipient.name}) + ' · ' : '') + formatSkillEffectPreview(entry,t);
+    return (recipient ? t('battle.interceptedBy',{name:targetName(recipient)}) + ' · ' : '') + formatSkillEffectPreview(entry,t);
   };
   const selectedActionEntry = currentSkillActions.find(currentActionEntry => currentActionEntry.actionId === selectedActionIdentifier);
   const selectedTargetUnit = findLivingBattleUnitAt(currentBattleState, selectedTargetPosition);
@@ -757,14 +761,14 @@ function BattleSkillActionPanel({actionSlots, selectedActionIdentifier, setSelec
         return <button class="secondary compact" key={currentTargetEntry.targetId} disabled={currentActionsDisabled}
           aria-pressed={selectedTargetUnit?.id === currentTargetEntry.targetId}
           onClick={() => {selectTargetPosition(currentTargetUnit.position); setSkillConfirmationVisible(false);}}>
-          <strong>{currentTargetUnit.name}</strong> · {skillPreview(currentTargetEntry)}
+          <strong>{targetName(currentTargetUnit)}</strong> · {skillPreview(currentTargetEntry)}
           {selectedTargetUnit?.id === currentTargetEntry.targetId && <small> · {t('battle.selected')}</small>}
         </button>;
       })}</div>
     </section>}
     {skillConfirmationVisible && selectedActionEntry && selectedTargetPreview && selectedTargetUnit && <BattleConfirmation
       title={t('battle.confirmAction', {action: selectedActionEntry.name})}
-      summary={`${selectedTargetUnit.name} · ${skillPreview(selectedTargetPreview)} · ${t('battle.apPreview', {cost: selectedActionEntry.apCost, remaining: (currentActingUnit?.ap ?? 0) - selectedActionEntry.apCost})}`}
+      summary={`${targetName(selectedTargetUnit)} · ${skillPreview(selectedTargetPreview)} · ${t('battle.apPreview', {cost: selectedActionEntry.apCost, remaining: (currentActingUnit?.ap ?? 0) - selectedActionEntry.apCost})}`}
       disabled={currentActionsDisabled} close={() => setSkillConfirmationVisible(false)}
       confirm={() => {setSkillConfirmationVisible(false); executeSkillCommand(BATTLE_ACTION_TYPE.skill, selectedTargetUnit.id, selectedActionEntry.actionId);}} />}
   </>;

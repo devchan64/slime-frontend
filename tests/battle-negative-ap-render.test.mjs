@@ -668,3 +668,42 @@ test('같은 이름의 두 슬라임을 선택하면 참가자 버튼과 상세 
     }
   }
 });
+
+test('스킬 대상과 확인창에서 동명 적의 행동 순번을 유지한다', context => {
+  const state=[];
+  let cursor=0;
+  globalThis.battleMoveRenderFixture={translation:{locale:'ko',t:(key,values)=>key==='battle.interceptedBy'?values.name:key},
+    useState(initial) {
+    const index=cursor++;
+    if (!(index in state)) state[index]=typeof initial==='function'?initial():initial;
+    return [state[index],value=>{state[index]=value;}];
+  }};
+  context.after(()=>{delete globalThis.battleMoveRenderFixture;});
+  const first={id:'a',side:'enemy',name:'슬라임',hp:10,maxHp:10,position:{column:2,row:1}};
+  const second={...first,id:'b',position:{column:1,row:2}};
+  const hero={...first,id:'me',name:'가람',side:'ally',position:{column:1,row:1},ap:9,maxAp:9};
+  const action={actionId:'test-skill',skillId:'test',name:'시험 동작',apCost:3,
+    targets:[{targetId:'a',actualTargetId:'b',damage:3},{targetId:'b',damage:3}]};
+  const battle={id:'field',rulesVersion:'1.4.0',status:'ACTIVE',round:1,turnId:1,version:1,index:0,
+    order:['me','b','a'],units:[hero,first,second],log:[],blocked:[],field:{columns:5,rows:5,cells:[]},
+    tactics:{canAct:true,moves:[],attacks:[],skillActions:[action]}};
+  let selected=null;
+  function render(){
+    cursor=0;
+    return collectRenderedNodes(BattlePanel({me:{skills:{},battleSkillLoadout:[],battleActionLoadout:[action.actionId]},
+      battle,actor:'me',selected,disabled:false,select:point=>{selected=point;},execute:()=>assert.fail()}));
+  }
+  function click(label){
+    const button=render().find(node=>node?.type==='button'&&collectRenderedNodes(node).includes(label));
+    assert.ok(button,label);
+    button.props.onClick();
+  }
+  click('battle.skills');
+  click('시험 동작');
+  const targets=render().find(node=>node?.props?.class==='attack-candidates');
+  assert.deepEqual(targets.props.children.map(button=>button.props.children[0].props.children),['슬라임 #3','슬라임 #2']);
+  targets.props.children[0].props.onClick();
+  assert.deepEqual(selected,first.position);
+  click('battle.useSkillAction');
+  assert.ok(render().some(node=>typeof node==='string'&&node.startsWith('슬라임 #3 · 슬라임 #2 ·')));
+});
